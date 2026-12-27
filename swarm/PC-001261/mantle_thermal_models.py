@@ -2,35 +2,50 @@
 """
 PC-001261: Unified parameterized mantle-plate thermal evolution comparison.
 
-Compares 9 physical controls on the effective temperature dependence of
+Compares candidate physical controls and assumed-exponent parameterizations of
 convective mantle heat loss Q_conv(T_p, state) on a single common energy
 budget, isotope mix, and modern-Earth anchor (Q_0, T_p0, Ur_conv):
-  M0: Power-law benchmark Q ~ (T_p - T_s)^beta_eff (Christensen 1985)
-  M1: Temperature-dependent viscosity alone (classic Arrhenius, beta=1/3)
-  M2: Pseudoplastic yield-stress / plate-boundary dissipation (weak beta_y)
-  M3: Melt-dehydration stiffening + plate bending (Korenaga 2003, 2006, 2008)
-  M4: Grain-size damage + T-dependent healing (Foley & Bercovici 2014 Eq. 54-60)
-  M5a/b: Coupled thermal-water regassing/degassing (constant vs T-dependent
-         regassing efficiency; Crowley 2011; Sandu 2011; Thames & Foley 2026)
-  M6: High core heat-flow buffering + classic M1 (Driscoll & Bercovici 2014)
-  M7: Continental blanketing / evolving continental area + M1
-  M8: Delayed stagnant-to-mobile lid transition + M1 (Bonnet Gibet & Tosi 2026)
+  Explicitly modelled published laws:
+    M1_arrhenius:     Arrhenius T-dependent viscosity alone (beta_Ra in [0.25, 1/3])
+    M3_dehyd_bend:    Melt-dehydration stiffening + plate bending (Korenaga 2003, 2006, 2008)
+    M4_grain_damage:  Grain-size damage + T-dependent healing (Foley & Bercovici 2014
+                      Eq. 4, 54-60, 67, Table 1, with T_l = (T_p + T_s)/2)
+    M5a_water_const:  Coupled thermal-water cycling, constant regassing efficiency (Crowley+ 2011)
+    M5b_water_var:    Coupled thermal-water cycling, T-dependent regassing efficiency
+                      (Thames & Foley 2026)
+    M6_highQc_M1:     High core heat-flow buffering + classic M1 (Driscoll & Bercovici 2014)
+    M7_continents_M1: Continental blanketing / evolving continental area + M1
+    M8_stag_mob_M1:   Delayed stagnant-to-mobile lid transition + M1 (Bonnet Gibet & Tosi 2026)
+  Assumed-exponent parameterizations & author-modified variants:
+    M0_powerlaw:      Power-law benchmark Q ~ (T_p - T_s)^beta_eff
+    M2_weak_beta:     (Formerly M2_yield) Identical Arrhenius formula to M1_arrhenius,
+                      but assuming a weaker Nusselt-Rayleigh exponent beta_Ra in [0.05, 0.20]
+                      (as in Christensen 1985; Conrad & Hager 1999; Seales & Lenardic 2020)
+    M4_gd_fixTl:      Author-modified fixed-T_l variant of Foley & Bercovici (2014)
+                      (fixing T_l = (T_p0 + T_s)/2 = 955.5 K removes both lithospheric
+                      viscosity and grain-growth healing T-dependence so E_h drops out)
 
 Outputs:
-  - Exact analytical thermal-catastrophe boundary beta_crit(Ur, Q_0, T_max)
+  - Exact analytical thermal-catastrophe boundary beta_crit(Ur, Q_c, T_limit) for
+    both Herzberg et al. (2010) ambient bounds (1873 / 1923 / 2000 K) and wide
+    comparison bounds (2030 / 2150 / 2200 K)
   - Exact local exponent beta_eff(T_p) = d ln Q_conv / d ln (T_p - T_s)
     and curvature d beta_eff / d ln (T_p - T_s)
-  - Unified Monte Carlo prior-survival fraction ("without fine-tuning")
-    against two petrological envelopes: H10 (Herzberg+ 2010 / Frost+ 2022)
-    and S25 (Sudholz & Copley 2025 flat Proterozoic)
-  - Discriminant observable table (plate speed ratio v(3Ga)/v(0), water ratio
-    C_w(3Ga)/C_w(0), cooling rate dT_p/dt, T_p peak age) showing how to
-    break the mechanism degeneracy
-  - dt and N convergence checks (including one finer resolution beyond relied on)
+  - Unified Monte Carlo prior-survival fractions (N=2000 per model) across five
+    explicitly sourced petrological envelopes:
+      H10        (primary: Herzberg, Condie & Korenaga 2010 ambient mantle)
+      H10_25cap  (sensitivity: lowering only 2.5 Ga upper bound to 1873 K)
+      H10_wide   (sensitivity: original wider bracket, 2.5 Ga up to 2030 K)
+      GF17       (Ganne & Feng 2017 linear bounds as used in Seales & Lenardic 2020)
+      S25        (flat Proterozoic, motivated by Sudholz & Copley 2025)
+  - Per-(m, p) row breakdowns for M4_grain_damage and M4_gd_fixTl
+  - Discriminant observable statistics (implied v(3.5 Ga)/v_0, W(3.5 Ga)/W_0,
+    cooling rate, T_p peak age) for H10 survivors
+  - dt and N convergence checks (including scipy Radau verification)
 
 Single-core execution:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-      python3 submission/PC-001261/mantle_thermal_models.py
+      python3 mantle_thermal_models.py
 """
 from __future__ import annotations
 
@@ -44,7 +59,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 
 # ---------------------------------------------------------------------------
-# Common constants (matched to PC-001262 Earth structure)
+# Common Earth mantle constants
 # ---------------------------------------------------------------------------
 R_GAS = 8.314462618          # J mol^-1 K^-1
 N_A = 6.02214076e23          # mol^-1
@@ -66,17 +81,53 @@ ISOTOPES = [
     (240.0e-6, 0.000117, 0.11e-12, 1.74e-17, 0.03996), # 40K
 ]
 M_MANTLE = 4.043e24
+_ISO_WEIGHTS = [(c * a * e * N_A * lam / M, lam) for c, a, e, lam, M in ISOTOPES]
+_Q_RAD_RAW_0 = sum(w for w, _ in _ISO_WEIGHTS)
+
+# ---------------------------------------------------------------------------
+# Explicitly sourced petrological T_p envelopes (K) at 1.5, 2.5, 3.5 Ga
+# ---------------------------------------------------------------------------
+ENVELOPES = {
+    "H10": {
+        "label": "Herzberg et al. (2010) ambient mantle (primary)",
+        "T_1p5": (1698.0, 1878.0),  # 1425-1605 C: Fig. 1 Ur=0.23-0.38 (~1507-1554 C) & 1-2 Ga basalts +/-60 C (2-sigma PRIMELT2, Sec. 2.2 & 3.1)
+        "T_2p5": (1773.0, 1873.0),  # 1500-1600 C: Abstract p.79, Sec. 3.5 & 4 p.85 (150-250 C above modern 1350 C; also Ganne & Feng 2017)
+        "T_3p5": (1723.0, 1923.0),  # 1450-1650 C: Sec. 3.1 p.82 & Fig. 1 (+/-100 C scatter around Ur=0.38 curve ~1550 C; encloses 3.2-3.5 Ga basalts)
+    },
+    "H10_25cap": {
+        "label": "2.5 Ga upper bound lowered to 1873 K only (sensitivity)",
+        "T_1p5": (1670.0, 1880.0),  # Original 1.5 Ga range
+        "T_2p5": (1770.0, 1873.0),  # Only upper bound lowered from 2030 K to 1873 K (Herzberg+ 2010 1600 C)
+        "T_3p5": (1750.0, 2150.0),  # Loose pre-3 Ga ceiling (reflecting Herzberg+ 2010 p.82 caution prior to ~3 Ga)
+    },
+    "H10_wide": {
+        "label": "Original wide bracket (sensitivity; exceeds H10 ambient at 2.5 & 3.5 Ga)",
+        "T_1p5": (1670.0, 1880.0),
+        "T_2p5": (1770.0, 2030.0),  # Bonnet Gibet & Tosi (2026) 1955 K quote + 75 K margin (157 K above H10 1873 K ambient ceiling)
+        "T_3p5": (1750.0, 2150.0),  # Loose non-catastrophe ceiling
+    },
+    "GF17": {
+        "label": "Ganne & Feng (2017) linear bounds (as used in Seales & Lenardic 2020 Fig. 1)",
+        "T_1p5": (1638.0, 1873.0),  # ~1365-1600 C
+        "T_2p5": (1670.0, 1906.0),  # ~1397-1633 C
+        "T_3p5": (1701.0, 1939.0),  # ~1428-1666 C
+    },
+    "S25": {
+        "label": "Flat Proterozoic (Sudholz & Copley 2025: <50 C since Mesoproterozoic)",
+        "T_1p5": (1573.0, 1690.0),  # 1300-1417 C (modern 1623 K +/- 50 K with +17 K buffer)
+        "T_2p5": (1650.0, 1850.0),
+        "T_3p5": (1650.0, 2050.0),
+    },
+}
 
 
 def q_rad_norm(t_gyr: float) -> float:
     """Normalized radiogenic heat production Q_R(t)/Q_R(4.5 Gyr), t=0 is 4.5 Ga."""
     dt_s = (t_gyr - T_END) * SEC_PER_GYR  # negative in past
-    def raw(ds: float) -> float:
-        s = 0.0
-        for c, a, e, lam, M in ISOTOPES:
-            s += c * a * e * N_A * lam / M * math.exp(-lam * ds)
-        return s
-    return raw(dt_s) / raw(0.0)
+    s = 0.0
+    for w, lam in _ISO_WEIGHTS:
+        s += w * math.exp(-lam * dt_s)
+    return s / _Q_RAD_RAW_0
 
 
 def q_rad_earth(t_gyr: float, ur_conv: float, q0: float = Q_CONV_0) -> float:
@@ -108,17 +159,16 @@ def Q_M1_arrhenius(T_p: float, Ea_kJ: float, beta_nu: float = 1.0 / 3.0, q0: flo
     return q0 * (dT / DT_0) ** (1.0 + beta_nu) * (visc_ratio ** (-beta_nu))
 
 
-def Q_M2_yield_stress(T_p: float, Ea_kJ: float, beta_y: float = 0.15, q0: float = Q_CONV_0) -> float:
+def Q_M2_weak_beta(T_p: float, Ea_kJ: float, beta_ra: float = 0.15, q0: float = Q_CONV_0) -> float:
     """
-    Pseudoplastic brittle-ductile yielding / strong subduction zone scaling:
-    Q ~ Delta_T^(1 + beta_y) * eta(T_p)^(-beta_y_eff).
-    With constant yield stress, shear dissipation saturates and beta_y drops
-    relative to free-slip 1/3 (Grigne+ 2005 / Korenaga 2010 / Conrad & Hager 1999).
+    Assumed weaker Nusselt-Rayleigh heat-flow exponent parameterization
+    (formerly labeled Q_M2_yield_stress).
+    Formula is algebraically identical to Q_M1_arrhenius; only the assumed
+    exponent range beta_Ra in [0.05, 0.20] differs from M1's [0.25, 1/3]
+    (cf. Christensen 1985; Conrad & Hager 1999; Hoink et al. 2013;
+    Seales & Lenardic 2020 Eq. 5-7). Does NOT explicitly model yield stress.
     """
-    dT = max(T_p - T_SURF, 10.0)
-    Ea = Ea_kJ * 1.0e3
-    visc_ratio = math.exp(Ea / R_GAS * (1.0 / max(T_p, 600.0) - 1.0 / T_P0))
-    return q0 * (dT / DT_0) ** (1.0 + beta_y) * (visc_ratio ** (-beta_y))
+    return Q_M1_arrhenius(T_p, Ea_kJ, beta_ra, q0)
 
 
 def Q_M3_dehydration_bending(
@@ -134,18 +184,16 @@ def Q_M3_dehydration_bending(
     """
     Korenaga (2003, 2006, 2008) dehydration-stiffening + plate-bending model.
     Force balance between slab pull and (mantle viscous drag + bending resistance):
-      D_tot(T_p) = (1 - chi_bend) * eta_m(T_p)/eta_m0 + chi_bend * (h_D(T_p)/h_D0)^p_bend
+      R_rel(T_p) = (1 - chi_bend) * eta_m(T_p)/eta_m0 + chi_bend * (h_D(T_p)/h_D0)^p_bend
     where dry melting depth h_D(T_p) = max(5, h_D0 + dz_dT * (T_p - T_P0)).
-    Note: chi_bend = 0 recovers classical M1! chi_bend -> 1 with p_bend = 3 gives
-    negative beta_eff at high T_p (archean thermal hump).
+    Note: chi_bend = 0 recovers classical M1; chi_bend -> 1 with p_bend = 3 gives
+    negative beta_eff at high T_p.
     """
     dT = max(T_p - T_SURF, 10.0)
     Ea = Ea_kJ * 1.0e3
     eta_rel = math.exp(Ea / R_GAS * (1.0 / max(T_p, 600.0) - 1.0 / T_P0))
     h_D = max(5.0, h_D0_km + dz_dT_km_K * (T_p - T_P0))
-    # Bending dissipation scales as (h_D/h_D0)^p_bend (p_bend = 3 for elastic/viscous beam bending)
     R_rel = (1.0 - chi_bend) * eta_rel + chi_bend * ((h_D / h_D0_km) ** p_bend)
-    # Using velocity u ~ (dT / R_rel)^(2*beta_m) and Q ~ dT * u^(1/2) => Q ~ dT^(1+beta_m) * R_rel^(-beta_m)
     return q0 * (dT / DT_0) ** (1.0 + beta_m) * (R_rel ** (-beta_m))
 
 
@@ -158,16 +206,19 @@ def Q_M4_grain_damage(
     q0: float = Q_CONV_0,
 ) -> float:
     """
-    Foley & Bercovici (2014, arXiv:1410.7652) Eq. (4), (54)-(60), Table 1:
+    Foley & Bercovici (2014, arXiv:1410.7652) Eq. (4), (54)-(60), (67), Table 1:
     Transitional plate-tectonic regime scaling with T-dependent viscosity and
     T-dependent grain-growth healing (holding T_i' and L' fixed).
     Because D = f*mu_m*kappa/(gamma*A_0*d^2) scales linearly with mu_m,
-    H*h'_l scales with h_l, mu'_l = mu_l/mu_m, and Ra_0 ~ dT/mu_m:
+    H*h'_l scales with h_l (h_m cancels in D*h_m/(H*h_l)), mu'_l = mu_l/mu_m,
+    and Ra_0 ~ dT/mu_m:
       Q ~ dT^(1 + |b_Ra|) * mu_m^(-( |b_Ra| - b_mu - |b_D| )) * mu_l^(-b_mu) * h_l^(-|b_D|)
-    where mu(T) ~ exp(Ev/RT), h(T) ~ exp(-Eh/RT), and T_l = (T_p + T_s)/2
-    (or fixed brittle-ductile transition temperature T_l = (T_p0 + T_s)/2 = 955.5 K).
+    where mu(T) ~ exp(Ev/RT), h(T) ~ exp(-Eh/RT).
+    - tl_mode == "avg": Foley & Bercovici (2014) Eq. (68) definition T_l = (T_p + T_s)/2.
+    - tl_mode == "fixed": Author-modified fixed-T_l variant T_l = (T_p0 + T_s)/2 = 955.5 K.
+      NOTE: Fixing T_l sets (1/T_l - 1/T_l0) = 0 identically, removing BOTH lithospheric
+      viscosity (mu_l) and grain-growth healing (h_l, Eh) T-dependence completely!
     """
-    # Table 1 of Foley & Bercovici (2014): (beta_Ra, beta_D, beta_mu)
     coeffs = {
         "m2p4": (-0.6603, -0.3151, 0.2484),
         "m3p4": (-0.8515, -0.4919, 0.2598),
@@ -183,15 +234,10 @@ def Q_M4_grain_damage(
     if tl_mode == "avg":
         T_l = max(0.5 * (T_p + T_SURF), 400.0)
     else:
-        T_l = T_l0  # fixed brittle-ductile transition T
-    # Log-ratios relative to T_P0
+        T_l = T_l0  # fixed-T_l variant: (1/T_l - 1/T_l0) == 0 -> removes mu_l & h_l terms!
     ln_Q = (1.0 + abs_Ra) * math.log(dT / DT_0)
-    # Interior mantle viscosity factor: mu_m^(-(abs_Ra - b_mu - abs_D))
-    # (includes D ~ mu_m from Foley & Bercovici 2014 Eq. 4 & 54!)
     ln_Q += -(abs_Ra - b_mu - abs_D) * (Ev / R_GAS) * (1.0 / max(T_p, 600.0) - 1.0 / T_P0)
-    # Lithospheric viscosity factor: mu_l^(-b_mu)
     ln_Q += -b_mu * (Ev / R_GAS) * (1.0 / T_l - 1.0 / T_l0)
-    # Lithospheric healing factor: h_l^(-abs_D), with h_l ~ exp(-Eh/RT_l) => +abs_D*Eh/(R*T_l)
     ln_Q += +abs_D * (Eh / R_GAS) * (1.0 / T_l - 1.0 / T_l0)
     ln_Q = max(min(ln_Q, 12.0), -12.0)
     return q0 * math.exp(ln_Q)
@@ -211,10 +257,7 @@ def local_beta_eff(q_func: Callable[[float], float], T_p: float, eps: float = 1.
 
 
 def continent_factor(t_gyr: float, fc_now: float = 0.30, eps_c: float = 0.30, t_growth_gyr: float = 1.5) -> float:
-    """
-    Continental blanketing factor Q_conv / Q_ocean relative to present-day:
-    f_c(t) grows from 0 at t=0.5 Gyr (4.0 Ga) to fc_now at t=4.5 Gyr.
-    """
+    """Continental blanketing factor Q_conv / Q_ocean relative to present-day."""
     def fc(t: float) -> float:
         if t <= 0.5:
             return 0.0
@@ -225,15 +268,15 @@ def continent_factor(t_gyr: float, fc_now: float = 0.30, eps_c: float = 0.30, t_
 
 
 def lid_transition_factor(t_gyr: float, t_onset_gyr: float, width_gyr: float = 0.25, f_stag: float = 0.20) -> float:
-    """Smooth stagnant-to-mobile lid transition (Bonnet Gibet & Tosi 2026 style). t_gyr from 0 (4.5 Ga) to 4.5 (now)."""
-    t_switch = T_END - t_onset_gyr  # e.g., onset at 3.0 Ga => t_switch = 1.5 Gyr
+    """Smooth stagnant-to-mobile lid transition (Bonnet Gibet & Tosi 2026 style)."""
+    t_switch = T_END - t_onset_gyr
     s = 0.5 * (1.0 + math.tanh((t_gyr - t_switch) / max(width_gyr, 0.02)))
     s_now = 0.5 * (1.0 + math.tanh((T_END - t_switch) / max(width_gyr, 0.02)))
     return (f_stag + (1.0 - f_stag) * s) / (f_stag + (1.0 - f_stag) * s_now)
 
 
 # ---------------------------------------------------------------------------
-# Analytical thermal-catastrophe boundary for power-law M0
+# Backward 1D RK4 integrator & exact power-law threshold beta_crit
 # ---------------------------------------------------------------------------
 def backward_integrate_1d(
     q_func_t: Callable[[float, float], float],
@@ -249,7 +292,7 @@ def backward_integrate_1d(
     Returns (t_gyr ascending, T_p, Q_conv, diverged).
     """
     n_steps = int(round(T_END * 1000.0 / dt_myr))
-    dt = -dt_myr * 1.0e6 * SEC_PER_YR  # negative!
+    dt = -dt_myr * 1.0e6 * SEC_PER_YR  # negative
     t_arr = np.linspace(T_END, 0.0, n_steps + 1)
     T_arr = np.empty(n_steps + 1)
     Q_arr = np.empty(n_steps + 1)
@@ -284,14 +327,35 @@ def backward_integrate_1d(
     return t_arr[::-1], T_arr[::-1], Q_arr[::-1], diverged
 
 
-def solve_beta_crit(ur_conv: float, qc_now: float, T_limit: float, age_ga: float = 2.5,
-                    q0: float = Q_CONV_0, dt_myr: float = 5.0) -> float:
-    """Exact threshold beta_crit for M0 (Q ~ dT^beta) such that backward integration yields T_p(age_ga) = T_limit."""
+def solve_beta_crit(
+    ur_conv: float,
+    qc_now: float,
+    T_limit: float,
+    age_ga: float = 2.5,
+    q0: float = Q_CONV_0,
+    dt_myr: float = 5.0,
+    lo: float = -12.0,
+    hi: float = 30.0,
+) -> float | None:
+    """
+    Exact threshold beta_crit for M0 (Q ~ dT^beta) such that backward integration
+    yields T_p(age_ga) <= T_limit AND stays non-divergent (<6000 K) over 0-4.5 Ga.
+    Returns None if even beta = hi remains non-divergent and <= T_limit (unbounded,
+    e.g. when Q_R(0) + Q_c(0) >= Q_0 so the mantle is net warming today).
+    """
     t_target = T_END - age_ga
-    lo, hi = -1.0, 12.0
-    for _ in range(44):
+    t_hi, T_hi, _, div_hi = backward_integrate_1d(
+        lambda t, T: Q_M0_powerlaw(T, hi, q0),
+        ur_conv, qc_now, q0, dt_myr=dt_myr, T_cap=6000.0,
+    )
+    if (not div_hi) and float(np.interp(t_target, t_hi, T_hi)) <= T_limit:
+        return None
+    for _ in range(40):  # 42 / 2^40 < 4e-11
         mid = 0.5 * (lo + hi)
-        t_a, T_a, _, div = backward_integrate_1d(lambda t, T: Q_M0_powerlaw(T, mid, q0), ur_conv, qc_now, q0, dt_myr=dt_myr, T_cap=6000.0)
+        t_a, T_a, _, div = backward_integrate_1d(
+            lambda t, T: Q_M0_powerlaw(T, mid, q0),
+            ur_conv, qc_now, q0, dt_myr=dt_myr, T_cap=6000.0,
+        )
         T_val = float(np.interp(t_target, t_a, T_a))
         if div or T_val > T_limit:
             hi = mid
@@ -317,7 +381,6 @@ def Q_M5_water_qss(
     degassing F_deg ~ v_rel * h_m(T_p) * W and regassing F_reg ~ v_rel * chi_r(T_p)):
       W_eq(T_p) / W_0 = (h_m0 / h_m(T_p)) * exp(A_regas_K * (1/T_p - 1/T_P0))
     Returns (Q_conv, W_eq / W_0).
-    For A_regas_K = 0 (constant regassing), only melting-depth dehydration reduces W_eq.
     Effective activation energy: Ea_eff = Ea - r_water * R * A_regas_K.
     """
     dT = max(T_p - T_SURF, 10.0)
@@ -345,11 +408,7 @@ def run_water_coupled_forward(
     q0: float = Q_CONV_0,
     dt_myr: float = 5.0,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """
-    Stable FORWARD-in-time coupled 2-ODE (T_p, W_m) integrator from t=0 (4.5 Ga)
-    to t=4.5 Gyr (present), validating that dynamic trajectories track W_eq(T_p)
-    when regassing efficiency increases as the mantle cools (Thames & Foley 2026).
-    """
+    """Stable forward-in-time coupled 2-ODE (T_p, W_m) integrator from 4.5 Ga to present."""
     W_tot = x_w_0 + 1.0
     h_m0 = 60.0
     Ea = Ea_kJ * 1.0e3
@@ -395,31 +454,34 @@ def run_water_coupled_forward(
     return t_arr, T_arr, W_arr, Q_arr
 
 
-def eval_constraints(t_a: np.ndarray, T_a: np.ndarray, Q_a: np.ndarray, div: bool) -> Dict:
-    """Evaluate trajectory against H10 (Herzberg+ 2010 / Frost+ 2022) and S25 (Sudholz & Copley 2025)."""
+def check_envelope(T_1p5: float, T_2p5: float, T_3p5: float, div: bool, env_name: str) -> bool:
+    env = ENVELOPES[env_name]
+    b15, b25, b35 = env["T_1p5"], env["T_2p5"], env["T_3p5"]
+    return (not div) and (b15[0] <= T_1p5 <= b15[1]) and (b25[0] <= T_2p5 <= b25[1]) and (b35[0] <= T_3p5 <= b35[1])
+
+
+def eval_constraints(t_a: np.ndarray, T_a: np.ndarray, Q_a: np.ndarray, div: bool, q0: float = Q_CONV_0) -> Dict:
+    """Evaluate trajectory against all sourced petrological envelopes."""
     T_1p5 = float(np.interp(3.0, t_a, T_a))  # 1.5 Ga => t = 3.0
     T_2p5 = float(np.interp(2.0, t_a, T_a))  # 2.5 Ga => t = 2.0
     T_3p5 = float(np.interp(1.0, t_a, T_a))  # 3.5 Ga => t = 1.0
     T_4p0 = float(np.interp(0.5, t_a, T_a))  # 4.0 Ga => t = 0.5
     Q_2p5 = float(np.interp(2.0, t_a, Q_a))
     Q_3p5 = float(np.interp(1.0, t_a, Q_a))
-    dTdt_last2 = (T_2p5 - T_P0) / 2.5  # K/Gyr cooling over last 2.5 Gyr
-    # Plate speed proxy: Q ~ dT * sqrt(v) => v/v0 = (Q/Q0)^2 * (dT0/dT)^2
-    v_2p5 = (Q_2p5 / Q_CONV_0) ** 2 * (DT_0 / max(T_2p5 - T_SURF, 10.0)) ** 2
-    v_3p5 = (Q_3p5 / Q_CONV_0) ** 2 * (DT_0 / max(T_3p5 - T_SURF, 10.0)) ** 2
+    dTdt_last2 = (T_2p5 - T_P0) / 2.5
+    # Inferred plate speed proxy: Q ~ dT * sqrt(v) => v/v0 = (Q/Q0)^2 * (dT0/dT)^2
+    v_2p5 = (Q_2p5 / q0) ** 2 * (DT_0 / max(T_2p5 - T_SURF, 10.0)) ** 2
+    v_3p5 = (Q_3p5 / q0) ** 2 * (DT_0 / max(T_3p5 - T_SURF, 10.0)) ** 2
 
-    # H10 envelope (wide petrological bracket: Herzberg+ 2010 & Frost+ 2022)
-    # T_p(1.5 Ga) in [1670, 1880], T_p(2.5 Ga) in [1770, 2030], T_p(3.5 Ga) in [1750, 2150], not diverged
-    pass_H10 = (not div) and (1670.0 <= T_1p5 <= 1880.0) and (1770.0 <= T_2p5 <= 2030.0) and (1750.0 <= T_3p5 <= 2150.0)
-    # S25 envelope (flat Proterozoic, <50 K change since 1.5 Ga)
-    pass_S25 = (not div) and (1573.0 <= T_1p5 <= 1690.0) and (1650.0 <= T_2p5 <= 1850.0) and (1650.0 <= T_3p5 <= 2050.0)
-    # Non-catastrophic criterion alone (T_p(3.5 Ga) < 2200 K)
     no_cat = (not div) and (T_3p5 < 2200.0)
     return {
         "diverged": bool(div),
         "no_cat": bool(no_cat),
-        "pass_H10": bool(pass_H10),
-        "pass_S25": bool(pass_S25),
+        "pass_H10": bool(check_envelope(T_1p5, T_2p5, T_3p5, div, "H10")),
+        "pass_H10_25cap": bool(check_envelope(T_1p5, T_2p5, T_3p5, div, "H10_25cap")),
+        "pass_H10_wide": bool(check_envelope(T_1p5, T_2p5, T_3p5, div, "H10_wide")),
+        "pass_GF17": bool(check_envelope(T_1p5, T_2p5, T_3p5, div, "GF17")),
+        "pass_S25": bool(check_envelope(T_1p5, T_2p5, T_3p5, div, "S25")),
         "T_1p5": T_1p5,
         "T_2p5": T_2p5,
         "T_3p5": T_3p5,
@@ -434,33 +496,56 @@ def eval_constraints(t_a: np.ndarray, T_a: np.ndarray, Q_a: np.ndarray, div: boo
     }
 
 
+def _qstats(arr: List[float]):
+    a = np.array(arr, dtype=float)
+    a = a[np.isfinite(a)]
+    if len(a) == 0:
+        return None
+    return [float(x) for x in np.percentile(a, [16, 50, 84])]
+
+
 def main():
     out_dir = os.path.dirname(os.path.abspath(__file__))
-    results: Dict = {}
+    results: Dict = {"envelopes": ENVELOPES}
 
     tau_R = eff_decay_time_gyr()
     print(f"Q_R(4.5 Ga)/Q_R(0 Ga) = {q_rad_norm(0.0):.3f}, effective tau_R = {tau_R:.3f} Gyr")
 
-    # 1. Exact catastrophe threshold beta_crit(Ur_conv, Q_c) for M0 (Q ~ dT^beta)
+    # 1. Exact catastrophe threshold beta_crit(Ur_conv, Q_c) for M0 (both H10 ambient & wide bounds)
     ur_grid = [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.55, 0.65, 0.75]
-    qc_grid_TW = [0.0, 5.0, 10.0, 15.0]
+    qc_grid_TW = [0.0, 5.0, 7.0, 10.0, 15.0]
     beta_crit_table = []
+    def _r4(v):
+        return None if v is None else round(v, 4)
+
+    def _f2(v):
+        return "  unb" if v is None else f"{v:+5.2f}"
+
     for ur in ur_grid:
         row = {"Ur_conv": ur}
         for qc_tw in qc_grid_TW:
-            bc_25 = solve_beta_crit(ur, qc_tw * 1e12, 2030.0, age_ga=2.5)
-            bc_35 = solve_beta_crit(ur, qc_tw * 1e12, 2150.0, age_ga=3.5)
-            bc_40 = solve_beta_crit(ur, qc_tw * 1e12, 2200.0, age_ga=4.0)
-            row[f"qc{int(qc_tw)}_T2p5_2030"] = round(bc_25, 4)
-            row[f"qc{int(qc_tw)}_T3p5_2150"] = round(bc_35, 4)
-            row[f"qc{int(qc_tw)}_T4p0_2200"] = round(bc_40, 4)
+            tag = f"qc{int(qc_tw)}"
+            # Herzberg et al. (2010) ambient upper bounds (1873 / 1923 / 2000 K)
+            row[f"{tag}_T2p5_1873"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 1873.0, age_ga=2.5))
+            row[f"{tag}_T3p5_1923"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 1923.0, age_ga=3.5))
+            row[f"{tag}_T4p0_2000"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 2000.0, age_ga=4.0))
+            # Wide comparison bounds (2030 / 2150 / 2200 K)
+            row[f"{tag}_T2p5_2030"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 2030.0, age_ga=2.5))
+            row[f"{tag}_T3p5_2150"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 2150.0, age_ga=3.5))
+            row[f"{tag}_T4p0_2200"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 2200.0, age_ga=4.0))
         beta_crit_table.append(row)
     results["beta_crit_table"] = beta_crit_table
-    print("\n=== Exact beta_crit for M0 (T_p(2.5 Ga)<=2030 K / T_p(3.5 Ga)<=2150 K) ===")
+    print("\n=== Exact beta_crit for M0: H10 (1873/1923 K) vs Wide (2030/2150 K) ===")
     for r in beta_crit_table:
-        print(f"  Ur={r['Ur_conv']:.2f}: qc0={r['qc0_T2p5_2030']:+.2f}/{r['qc0_T3p5_2150']:+.2f}, qc5={r['qc5_T2p5_2030']:+.2f}/{r['qc5_T3p5_2150']:+.2f}, qc10={r['qc10_T2p5_2030']:+.2f}/{r['qc10_T3p5_2150']:+.2f}, qc15={r['qc15_T2p5_2030']:+.2f}/{r['qc15_T3p5_2150']:+.2f}")
+        print(
+            f"  Ur={r['Ur_conv']:.2f}: "
+            f"qc0={_f2(r['qc0_T2p5_1873'])}/{_f2(r['qc0_T3p5_1923'])} ({_f2(r['qc0_T2p5_2030'])}/{_f2(r['qc0_T3p5_2150'])}), "
+            f"qc5={_f2(r['qc5_T2p5_1873'])}/{_f2(r['qc5_T3p5_1923'])} ({_f2(r['qc5_T2p5_2030'])}/{_f2(r['qc5_T3p5_2150'])}), "
+            f"qc7={_f2(r['qc7_T2p5_1873'])}/{_f2(r['qc7_T3p5_1923'])} ({_f2(r['qc7_T2p5_2030'])}/{_f2(r['qc7_T3p5_2150'])}), "
+            f"qc10={_f2(r['qc10_T2p5_1873'])}/{_f2(r['qc10_T3p5_1923'])} ({_f2(r['qc10_T2p5_2030'])}/{_f2(r['qc10_T3p5_2150'])})"
+        )
 
-    # 2. Local beta_eff(T_p) & curvature profiles for every representative mechanism
+    # 2. Local beta_eff(T_p) & curvature profiles for representative cases
     T_scan = np.linspace(1500.0, 2150.0, 27)
     reps = {
         "M0_b0p1":            lambda T: Q_M0_powerlaw(T, 0.10),
@@ -468,8 +553,9 @@ def main():
         "M1_Ea300":           lambda T: Q_M1_arrhenius(T, 300.0, 1.0 / 3.0),
         "M1_Ea300_bRa0p1":    lambda T: Q_M1_arrhenius(T, 300.0, 0.10),
         "M1_Ea150":           lambda T: Q_M1_arrhenius(T, 150.0, 1.0 / 3.0),
-        "M2_yield_b0p15":     lambda T: Q_M2_yield_stress(T, 300.0, 0.15),
-        "M2_yield_b0p08":     lambda T: Q_M2_yield_stress(T, 300.0, 0.08),
+        "M2_weak_b0p15":      lambda T: Q_M2_weak_beta(T, 300.0, 0.15),
+        "M2_weak_b0p08":      lambda T: Q_M2_weak_beta(T, 300.0, 0.08),
+        "M3_dehyd_chi0p30":   lambda T: Q_M3_dehydration_bending(T, 300.0, 0.30, 60.0, 0.34, 3.0),
         "M3_dehyd_chi0p85":   lambda T: Q_M3_dehydration_bending(T, 300.0, 0.85, 60.0, 0.34, 3.0),
         "M3_dehyd_chi0p95":   lambda T: Q_M3_dehydration_bending(T, 300.0, 0.95, 60.0, 0.34, 3.0),
         "M4_gd_m2p4_Eh500":   lambda T: Q_M4_grain_damage(T, "m2p4", 300.0, 500.0, "avg"),
@@ -494,9 +580,9 @@ def main():
         rep_summary.append(ev)
         rep_trajs[name] = {"t_gyr": t_a[::8].tolist(), "T_p": T_a[::8].tolist(), "Q_TW": (Q_a[::8] / 1e12).tolist()}
 
-    # Add M5a (constant regassing QSS), M5b (T-dependent regassing QSS + forward 2-ODE check!), M6, M7, M8
     for name, kw in [
         ("M5a_water_const_regas", dict(Ea_kJ=300.0, r_water=1.5, A_regas_K=0.0)),
+        ("M5b_water_var_A15k",    dict(Ea_kJ=300.0, r_water=1.5, A_regas_K=15000.0)),
         ("M5b_water_var_regas",   dict(Ea_kJ=300.0, r_water=1.5, A_regas_K=22000.0)),
         ("M5b_water_var_exact",   dict(Ea_kJ=300.0, r_water=1.5, A_regas_K=24054.0)),
     ]:
@@ -511,10 +597,12 @@ def main():
             "W_3p5_over_W0": Q_M5_water_qss(ev["T_3p5"], **kw)[1],
         })
         rep_summary.append(ev)
-        rep_trajs[name] = {"t_gyr": t_a[::8].tolist(), "T_p": T_a[::8].tolist(), "Q_TW": (Q_a[::8] / 1e12).tolist(),
-                           "W_rel": [Q_M5_water_qss(float(Tv), **kw)[1] for Tv in T_a[::8]]}
+        rep_trajs[name] = {
+            "t_gyr": t_a[::8].tolist(), "T_p": T_a[::8].tolist(), "Q_TW": (Q_a[::8] / 1e12).tolist(),
+            "W_rel": [Q_M5_water_qss(float(Tv), **kw)[1] for Tv in T_a[::8]],
+        }
 
-    # Explicit forward 2-ODE dynamical check for M5b (confirming tracking of QSS equilibrium!)
+    # Forward 2-ODE stalling caveat check for extreme A_regas=22000 K
     tf_w, Tf_w, Wf_w, Qf_w = run_water_coupled_forward(
         T_p_init=1950.0, w_init_om=0.04, Ea_kJ=300.0, r_water=1.5, A_regas_K=22000.0,
         x_w_0=0.50, tau_w_gyr=0.5, ur_conv=0.30, qc_now=7.0e12, dt_myr=5.0
@@ -549,48 +637,81 @@ def main():
 
     print("\n=== Representative Trajectories (Ur_conv=0.30, Q_c=7 TW unless noted) ===")
     for s in rep_summary:
-        print(f"  {s['model']:22s} | b0={s['beta_eff_now']:+5.2f} | T1.5={s['T_1p5']:6.0f} | T2.5={s['T_2p5']:6.0f} | T3.5={s['T_3p5']:6.0f} | v3.5={s['v_rel_3p5']:5.2f} | H10={str(s['pass_H10']):5s} | S25={str(s['pass_S25']):5s} | div={s['diverged']}")
+        print(
+            f"  {s['model']:22s} | b0={s['beta_eff_now']:+5.2f} | "
+            f"T1.5={s['T_1p5']:6.0f} | T2.5={s['T_2p5']:6.0f} | T3.5={s['T_3p5']:6.0f} | "
+            f"v3.5={s['v_rel_3p5']:5.2f} | H10={str(s['pass_H10']):5s} | "
+            f"25cap={str(s['pass_H10_25cap']):5s} | wide={str(s['pass_H10_wide']):5s} | div={s['diverged']}"
+        )
 
-    # 3. Unified Prior-Survival ("Without Fine-Tuning") Monte Carlo Ensemble (N=2000 per mechanism!)
+    # 3. Unified Monte Carlo Ensemble (N=2000 per model, exact same seed & draw order as original!)
     rng = np.random.default_rng(20261226)
     N_MC = 2000
-    mechanisms = ["M0_powerlaw", "M1_arrhenius", "M2_yield", "M3_dehyd_bend", "M4_grain_damage",
-                  "M5a_water_const", "M5b_water_var", "M6_highQc_M1", "M7_continents_M1", "M8_stag_mob_M1",
-                  "M4_gd_fixTl"]
+    mechanisms = [
+        "M0_powerlaw", "M1_arrhenius", "M2_weak_beta", "M3_dehyd_bend", "M4_grain_damage",
+        "M5a_water_const", "M5b_water_var", "M6_highQc_M1", "M7_continents_M1", "M8_stag_mob_M1",
+        "M4_gd_fixTl",
+    ]
+    mech_category = {
+        "M0_powerlaw": "assumed_exponent",
+        "M1_arrhenius": "modelled_published",
+        "M2_weak_beta": "assumed_exponent",
+        "M3_dehyd_bend": "modelled_published",
+        "M4_grain_damage": "modelled_published",
+        "M5a_water_const": "modelled_published",
+        "M5b_water_var": "modelled_published",
+        "M6_highQc_M1": "modelled_published",
+        "M7_continents_M1": "modelled_published",
+        "M8_stag_mob_M1": "modelled_published",
+        "M4_gd_fixTl": "modified_variant",
+    }
     mc_summary = {}
     survivor_rows = []
+    env_keys = ["H10", "H10_25cap", "H10_wide", "GF17", "S25"]
+
     for mech in mechanisms:
         n_no_cat = 0
-        n_H10 = 0
-        n_S25 = 0
-        betas_H10, betas_S25, v35_H10, w35_H10, dTdt_H10, tpeak_H10, T25_all = [], [], [], [], [], [], []
+        env_counts = {ek: 0 for ek in env_keys}
+        env_stats = {
+            ek: {"beta": [], "v35": [], "w35": [], "dTdt": [], "tpeak": []}
+            for ek in ["H10", "H10_25cap", "H10_wide", "S25"]
+        }
+        T25_all = []
         n_conv = {}
+        mp_breakdown = None
+        if mech in ("M4_grain_damage", "M4_gd_fixTl"):
+            mp_breakdown = {
+                mp: {"n": 0, "no_cat": 0, **{ek: 0 for ek in env_keys}, "beta_H10": [], "beta_wide": []}
+                for mp in ["m2p4", "m3p4", "m3p5"]
+            }
+
         for i in range(N_MC):
-            # Common geochemical & core prior (uncertainties shared across ALL mechanisms!)
             ur = rng.uniform(0.20, 0.42)
             q0 = rng.uniform(35.0, 41.0) * 1e12
             qc = rng.uniform(4.0, 12.0) * 1e12
             qc_used = qc
+            mp_tag = ""
+            beta_ra_val = float("nan")
+            w35 = float("nan")
 
             if mech == "M0_powerlaw":
                 beta = rng.uniform(-0.3, 3.0)
                 t_a, T_a, Q_a, div = backward_integrate_1d(lambda t, T, b=beta, qq=q0: Q_M0_powerlaw(T, b, qq), ur, qc, q0, dt_myr=20.0)
                 b_eff = beta
-                w35 = float("nan")
             elif mech == "M1_arrhenius":
                 Ea = rng.uniform(150.0, 450.0)
                 bn = rng.uniform(0.25, 1.0 / 3.0)
+                beta_ra_val = bn
                 fn = lambda T, e=Ea, b=bn, qq=q0: Q_M1_arrhenius(T, e, b, qq)
                 t_a, T_a, Q_a, div = backward_integrate_1d(lambda t, T, f=fn: f(T), ur, qc, q0, dt_myr=20.0)
                 b_eff, _ = local_beta_eff(fn, T_P0)
-                w35 = float("nan")
-            elif mech == "M2_yield":
+            elif mech == "M2_weak_beta":
                 Ea = rng.uniform(150.0, 450.0)
                 by = rng.uniform(0.05, 0.20)
-                fn = lambda T, e=Ea, b=by, qq=q0: Q_M2_yield_stress(T, e, b, qq)
+                beta_ra_val = by
+                fn = lambda T, e=Ea, b=by, qq=q0: Q_M2_weak_beta(T, e, b, qq)
                 t_a, T_a, Q_a, div = backward_integrate_1d(lambda t, T, f=fn: f(T), ur, qc, q0, dt_myr=20.0)
                 b_eff, _ = local_beta_eff(fn, T_P0)
-                w35 = float("nan")
             elif mech == "M3_dehyd_bend":
                 Ea = rng.uniform(200.0, 400.0)
                 chi = rng.uniform(0.25, 0.95)
@@ -600,23 +721,22 @@ def main():
                 fn = lambda T, e=Ea, c=chi, hh=h0, d=dz, p=pb, qq=q0: Q_M3_dehydration_bending(T, e, c, hh, d, p, 1.0 / 3.0, qq)
                 t_a, T_a, Q_a, div = backward_integrate_1d(lambda t, T, f=fn: f(T), ur, qc, q0, dt_myr=20.0)
                 b_eff, _ = local_beta_eff(fn, T_P0)
-                w35 = float("nan")
             elif mech == "M4_grain_damage":
                 mp = str(rng.choice(["m2p4", "m3p4", "m3p5"]))
+                mp_tag = mp
                 Ev = rng.uniform(240.0, 360.0)
                 Eh = rng.uniform(350.0, 600.0)
                 fn = lambda T, m=mp, ev=Ev, eh=Eh, qq=q0: Q_M4_grain_damage(T, m, ev, eh, "avg", qq)
                 t_a, T_a, Q_a, div = backward_integrate_1d(lambda t, T, f=fn: f(T), ur, qc, q0, dt_myr=20.0)
                 b_eff, _ = local_beta_eff(fn, T_P0)
-                w35 = float("nan")
             elif mech == "M4_gd_fixTl":
                 mp = str(rng.choice(["m2p4", "m3p4", "m3p5"]))
+                mp_tag = mp
                 Ev = rng.uniform(240.0, 360.0)
                 Eh = rng.uniform(350.0, 600.0)
                 fn = lambda T, m=mp, ev=Ev, eh=Eh, qq=q0: Q_M4_grain_damage(T, m, ev, eh, "fixed", qq)
                 t_a, T_a, Q_a, div = backward_integrate_1d(lambda t, T, f=fn: f(T), ur, qc, q0, dt_myr=20.0)
                 b_eff, _ = local_beta_eff(fn, T_P0)
-                w35 = float("nan")
             elif mech == "M5a_water_const":
                 Ea = rng.uniform(200.0, 400.0)
                 rw = rng.uniform(1.0, 2.0)
@@ -641,7 +761,6 @@ def main():
                 fn = lambda T, e=Ea, qq=q0: Q_M1_arrhenius(T, e, 1.0 / 3.0, qq)
                 t_a, T_a, Q_a, div = backward_integrate_1d(lambda t, T, f=fn: f(T), ur, qc_hi, q0, dt_myr=20.0)
                 b_eff, _ = local_beta_eff(fn, T_P0)
-                w35 = float("nan")
             elif mech == "M7_continents_M1":
                 Ea = rng.uniform(150.0, 450.0)
                 fc = rng.uniform(0.20, 0.40)
@@ -649,7 +768,6 @@ def main():
                 fn = lambda T, e=Ea, qq=q0: Q_M1_arrhenius(T, e, 1.0 / 3.0, qq)
                 t_a, T_a, Q_a, div = backward_integrate_1d(lambda t, T, f=fn, fcc=fc, epp=ep: continent_factor(t, fcc, epp) * f(T), ur, qc, q0, dt_myr=20.0)
                 b_eff, _ = local_beta_eff(fn, T_P0)
-                w35 = float("nan")
             elif mech == "M8_stag_mob_M1":
                 Ea = rng.uniform(150.0, 450.0)
                 ton = rng.uniform(2.0, 4.0)
@@ -657,52 +775,84 @@ def main():
                 fn = lambda T, e=Ea, qq=q0: Q_M1_arrhenius(T, e, 1.0 / 3.0, qq)
                 t_a, T_a, Q_a, div = backward_integrate_1d(lambda t, T, f=fn, to=ton, fss=fs: lid_transition_factor(t, to, 0.25, fss) * f(T), ur, qc, q0, dt_myr=20.0)
                 b_eff, _ = local_beta_eff(fn, T_P0)
-                w35 = float("nan")
 
-            ev = eval_constraints(t_a, T_a, Q_a, div)
+            ev = eval_constraints(t_a, T_a, Q_a, div, q0=q0)
             T25_all.append(ev["T_2p5"])
-            if ev["no_cat"]: n_no_cat += 1
-            if ev["pass_H10"]:
-                n_H10 += 1
-                betas_H10.append(b_eff)
-                v35_H10.append(ev["v_rel_3p5"])
-                w35_H10.append(w35)
-                dTdt_H10.append(ev["dTdt_2p5_K_Gyr"])
-                tpeak_H10.append(ev["t_peak_Ga"])
-                if len(survivor_rows) < 10000:
-                    survivor_rows.append({
-                        "mech": mech, "Ur": ur, "qc_TW": qc_used / 1e12, "beta_eff": b_eff,
-                        "T_1p5": ev["T_1p5"], "T_2p5": ev["T_2p5"], "T_3p5": ev["T_3p5"],
-                        "v_rel_3p5": ev["v_rel_3p5"], "w_rel_3p5": w35,
-                        "dTdt_2p5": ev["dTdt_2p5_K_Gyr"], "t_peak_Ga": ev["t_peak_Ga"],
-                    })
-            if ev["pass_S25"]:
-                n_S25 += 1
-                betas_S25.append(b_eff)
+            if ev["no_cat"]:
+                n_no_cat += 1
+            if mp_breakdown is not None:
+                mp_breakdown[mp_tag]["n"] += 1
+                if ev["no_cat"]:
+                    mp_breakdown[mp_tag]["no_cat"] += 1
+
+            for ek in env_keys:
+                if ev[f"pass_{ek}"]:
+                    env_counts[ek] += 1
+                    if mp_breakdown is not None:
+                        mp_breakdown[mp_tag][ek] += 1
+                        if ek == "H10":
+                            mp_breakdown[mp_tag]["beta_H10"].append(b_eff)
+                        elif ek == "H10_wide":
+                            mp_breakdown[mp_tag]["beta_wide"].append(b_eff)
+                    if ek in env_stats:
+                        env_stats[ek]["beta"].append(b_eff)
+                        env_stats[ek]["v35"].append(ev["v_rel_3p5"])
+                        env_stats[ek]["w35"].append(w35)
+                        env_stats[ek]["dTdt"].append(ev["dTdt_2p5_K_Gyr"])
+                        env_stats[ek]["tpeak"].append(ev["t_peak_Ga"])
+
+            if ev["pass_H10"] and len(survivor_rows) < 10000:
+                survivor_rows.append({
+                    "mech": mech, "category": mech_category[mech], "mp_case": mp_tag,
+                    "beta_Ra": beta_ra_val, "Ur": ur, "qc_TW": qc_used / 1e12, "beta_eff": b_eff,
+                    "T_1p5": ev["T_1p5"], "T_2p5": ev["T_2p5"], "T_3p5": ev["T_3p5"],
+                    "v_rel_3p5": ev["v_rel_3p5"], "w_rel_3p5": w35,
+                    "dTdt_2p5": ev["dTdt_2p5_K_Gyr"], "t_peak_Ga": ev["t_peak_Ga"],
+                })
+
             if (i + 1) in (250, 500, 1000, 2000):
-                n_conv[str(i + 1)] = {"frac_H10": n_H10 / (i + 1), "frac_S25": n_S25 / (i + 1), "frac_nocat": n_no_cat / (i + 1)}
+                n_conv[str(i + 1)] = {
+                    "frac_H10": env_counts["H10"] / (i + 1),
+                    "frac_H10_25cap": env_counts["H10_25cap"] / (i + 1),
+                    "frac_H10_wide": env_counts["H10_wide"] / (i + 1),
+                    "frac_S25": env_counts["S25"] / (i + 1),
+                    "frac_nocat": n_no_cat / (i + 1),
+                }
 
-        def qstats(arr):
-            a = np.array(arr, dtype=float)
-            a = a[np.isfinite(a)]
-            if len(a) == 0:
-                return None
-            return [float(x) for x in np.percentile(a, [16, 50, 84])]
-
-        mc_summary[mech] = {
+        entry = {
             "N": N_MC,
+            "category": mech_category[mech],
             "frac_no_cat": n_no_cat / N_MC,
-            "frac_pass_H10": n_H10 / N_MC,
-            "frac_pass_S25": n_S25 / N_MC,
-            "T25_q16_50_84": qstats(T25_all),
-            "beta_H10_q16_50_84": qstats(betas_H10),
-            "beta_S25_q16_50_84": qstats(betas_S25),
-            "v35_H10_q16_50_84": qstats(v35_H10),
-            "w35_H10_q16_50_84": qstats(w35_H10),
-            "dTdt_H10_q16_50_84": qstats(dTdt_H10),
-            "tpeak_H10_q16_50_84": qstats(tpeak_H10),
+            "frac_pass_H10": env_counts["H10"] / N_MC,
+            "frac_pass_H10_25cap": env_counts["H10_25cap"] / N_MC,
+            "frac_pass_H10_wide": env_counts["H10_wide"] / N_MC,
+            "frac_pass_GF17": env_counts["GF17"] / N_MC,
+            "frac_pass_S25": env_counts["S25"] / N_MC,
+            "T25_q16_50_84": _qstats(T25_all),
+            "beta_H10_q16_50_84": _qstats(env_stats["H10"]["beta"]),
+            "beta_H10_25cap_q16_50_84": _qstats(env_stats["H10_25cap"]["beta"]),
+            "beta_H10_wide_q16_50_84": _qstats(env_stats["H10_wide"]["beta"]),
+            "beta_S25_q16_50_84": _qstats(env_stats["S25"]["beta"]),
+            "v35_H10_q16_50_84": _qstats(env_stats["H10"]["v35"]),
+            "v35_H10_wide_q16_50_84": _qstats(env_stats["H10_wide"]["v35"]),
+            "w35_H10_q16_50_84": _qstats(env_stats["H10"]["w35"]),
+            "w35_H10_wide_q16_50_84": _qstats(env_stats["H10_wide"]["w35"]),
+            "dTdt_H10_q16_50_84": _qstats(env_stats["H10"]["dTdt"]),
+            "tpeak_H10_q16_50_84": _qstats(env_stats["H10"]["tpeak"]),
             "N_convergence": n_conv,
         }
+        if mp_breakdown is not None:
+            entry["mp_breakdown"] = {
+                mp: {
+                    "n": d["n"],
+                    "frac_no_cat": d["no_cat"] / d["n"],
+                    **{f"frac_pass_{ek}": d[ek] / d["n"] for ek in env_keys},
+                    "beta_H10_q16_50_84": _qstats(d["beta_H10"]),
+                    "beta_wide_q16_50_84": _qstats(d["beta_wide"]),
+                }
+                for mp, d in mp_breakdown.items()
+            }
+        mc_summary[mech] = entry
 
     results["mc_summary"] = mc_summary
     with open(os.path.join(out_dir, "survivors_H10.csv"), "w", newline="") as f:
@@ -711,12 +861,12 @@ def main():
             w.writeheader()
             w.writerows(survivor_rows)
 
-    # 4. dt convergence & independent scipy Radau check (plus one finer dt=0.625 Myr!)
+    # 4. dt convergence & independent scipy Radau check (plus finer dt=0.625 Myr)
     conv_dt = []
     for dt_myr in [40.0, 20.0, 10.0, 5.0, 2.5, 1.25, 0.625]:
-        t1, T1, _, d1 = backward_integrate_1d(lambda t, T: Q_M3_dehydration_bending(T, 300.0, 0.65), 0.30, 7.0e12, dt_myr=dt_myr)
-        t2, T2, _, d2 = backward_integrate_1d(lambda t, T: Q_M5_water_qss(T, 300.0, 1.5, 22000.0)[0], 0.30, 7.0e12, dt_myr=dt_myr)
-        t3, T3, _, d3 = backward_integrate_1d(lambda t, T: Q_M4_grain_damage(T, "m2p4", 300.0, 500.0, "avg"), 0.30, 7.0e12, dt_myr=dt_myr)
+        t1, T1, _, _ = backward_integrate_1d(lambda t, T: Q_M3_dehydration_bending(T, 300.0, 0.65), 0.30, 7.0e12, dt_myr=dt_myr)
+        t2, T2, _, _ = backward_integrate_1d(lambda t, T: Q_M5_water_qss(T, 300.0, 1.5, 22000.0)[0], 0.30, 7.0e12, dt_myr=dt_myr)
+        t3, T3, _, _ = backward_integrate_1d(lambda t, T: Q_M4_grain_damage(T, "m2p4", 300.0, 500.0, "avg"), 0.30, 7.0e12, dt_myr=dt_myr)
         conv_dt.append({
             "dt_myr": dt_myr,
             "M3_T2p5": float(np.interp(2.0, t1, T1)), "M3_T3p5": float(np.interp(1.0, t1, T1)),
@@ -728,16 +878,34 @@ def main():
         (T_END, 0.0), [T_P0], method="Radau", t_eval=[2.0, 1.0], rtol=1e-10, atol=1e-10
     )
     results["dt_convergence"] = conv_dt
-    results["radau_M3_check"] = {"T_2p5": float(sol_r.y[0, 0]), "T_3p5": float(sol_r.y[0, 1]),
-                                  "diff_T2p5_vs_0p625Myr": abs(float(sol_r.y[0, 0]) - conv_dt[-1]["M3_T2p5"])}
+    results["radau_M3_check"] = {
+        "T_2p5": float(sol_r.y[0, 0]),
+        "T_3p5": float(sol_r.y[0, 1]),
+        "diff_T2p5_vs_0p625Myr": abs(float(sol_r.y[0, 0]) - conv_dt[-1]["M3_T2p5"]),
+    }
 
     with open(os.path.join(out_dir, "results_summary.json"), "w") as f:
         json.dump(results, f, indent=2)
 
     print(f"\nM5b forward 2-ODE check: {results['M5b_forward_check']}")
-    print(f"\n=== Unified Prior-Survival ('Without Fine-Tuning', N={N_MC} each) ===")
+    print(f"\n=== Unified Prior-Survival (N={N_MC} each) ===")
+    print("  Model              | Cat                | nocat |  H10  | 25cap |  wide |  GF17 |  S25  | b_H10 (q16/50/84)")
     for mech, d in mc_summary.items():
-        print(f"  {mech:18s} | nocat={d['frac_no_cat']:5.3f} | H10={d['frac_pass_H10']:5.3f} | S25={d['frac_pass_S25']:5.3f} | b_H10={str([round(x,2) for x in d['beta_H10_q16_50_84']]) if d['beta_H10_q16_50_84'] else 'None':22s} | v3.5={str([round(x,2) for x in d['v35_H10_q16_50_84']]) if d['v35_H10_q16_50_84'] else 'None'}")
+        bstr = str([round(x, 2) for x in d["beta_H10_q16_50_84"]]) if d["beta_H10_q16_50_84"] else "None"
+        print(
+            f"  {mech:18s} | {d['category']:18s} | {d['frac_no_cat']:5.3f} | "
+            f"{d['frac_pass_H10']:5.3f} | {d['frac_pass_H10_25cap']:5.3f} | {d['frac_pass_H10_wide']:5.3f} | "
+            f"{d['frac_pass_GF17']:5.3f} | {d['frac_pass_S25']:5.3f} | {bstr}"
+        )
+    print("\n=== M4 per-(m,p) row breakdown (within pooled N=2000) ===")
+    for mech in ("M4_grain_damage", "M4_gd_fixTl"):
+        print(f"  {mech}:")
+        for mp, dm in mc_summary[mech]["mp_breakdown"].items():
+            print(
+                f"    {mp} (n={dm['n']:3d}): H10={dm['frac_pass_H10']:5.3f}, "
+                f"25cap={dm['frac_pass_H10_25cap']:5.3f}, wide={dm['frac_pass_H10_wide']:5.3f}, "
+                f"GF17={dm['frac_pass_GF17']:5.3f}"
+            )
     print(f"\nRadau vs RK4(0.625 Myr) M3 T_2p5 diff: {results['radau_M3_check']['diff_T2p5_vs_0p625Myr']:.3e} K")
 
 
