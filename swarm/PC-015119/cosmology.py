@@ -251,7 +251,9 @@ def de_w_and_lnf(model_spec, a_nodes, p_de):
       - '2param': 'name' in TWO_PARAM_MODELS, p_de=[w0, wa]
       - 'Pade01': p_de=[w0, wa], w(a) = w0 / (1 + wa * (1 - a))
       - 'Pade_gen': p_de=[w0, wa, b], w(a) = w0 + wa * (1 - a) / (1 + b * (1 - a))
-      - 'Thawing': p_de=[w0, p] (or fixed 'p'), w(a) = -1 + (1 + w0) * a^p
+      - 'Thawing': p_de=[w0, p] (or fixed 'p'), optional 'b' (default 0.5 for DESI DR2 Eq. 15
+        algebraic thawing: 1+w(a) = (1+w0) a^p [(1+b)/(1+b a^-3)]^(1-p/3); b=0 gives simplified
+        power-law variant 1+w(a) = (1+w0) a^p)
       - 'LinearBasis': 'Phi' (d_de, len(a_nodes)) and optional quadrature info for exact ln f_DE
     """
     mtype = model_spec["type"]
@@ -315,14 +317,49 @@ def de_w_and_lnf(model_spec, a_nodes, p_de):
             p = model_spec["p_fixed"]
         else:
             p = p_de[:, 1:2]
+        b = float(model_spec.get("b", 0.5))
         a = a_nodes[None, :]
-        w = -1.0 + (1.0 + w0) * a ** p
-        # 3 int_a^1 (1+w0) a'^{p-1} da' = 3 (1+w0) (1 - a^p) / p
-        if np.ndim(p) == 0:
-            fac = (1.0 - a ** p) / p if p > 1e-8 else -np.log(a)
+        if b > 0.0:
+            # DESI DR2 Eq. (15) (arXiv:2503.14743):
+            # 1 + w(a) = (1 + w0) a^p [(1 + b)/(1 + b a^-3)]^(1 - p/3)
+            #          = (1 + w0) a^3 [(a^3 + b)/(1 + b)]^(p/3 - 1)  (underflow-safe)
+            r = (a ** 3 + b) / (1.0 + b)
+            L = np.log(r)
+            w = -1.0 + (1.0 + w0) * (a ** 3) * np.exp((p / 3.0 - 1.0) * L)
+            # Exact integral: 3 int_a^1 (1+w)/a' da' = 3(1+w0)(1+b)/p * [1 - r^(p/3)]
+            x = (p / 3.0) * L
+            if np.ndim(p) == 0:
+                if abs(p) > 1e-6:
+                    fac = -np.expm1(x) / p
+                else:
+                    fac = -(L / 3.0) * (1.0 + 0.5 * x + x * x / 6.0 + x ** 3 / 24.0)
+            else:
+                p_safe = np.where(np.abs(p) > 1e-12, p, 1.0)
+                fac = np.where(
+                    np.abs(x) > 1e-7,
+                    -np.expm1(x) / p_safe,
+                    -(L / 3.0) * (1.0 + 0.5 * x + x * x / 6.0 + x ** 3 / 24.0),
+                )
+            lnf = 3.0 * (1.0 + w0) * (1.0 + b) * fac
         else:
-            fac = np.where(np.abs(p) > 1e-6, (1.0 - a ** p) / np.where(np.abs(p) > 1e-12, p, 1.0), -np.log(a))
-        lnf = 3.0 * (1.0 + w0) * fac
+            # Simplified b=0 power-law variant: 1 + w(a) = (1 + w0) a^p
+            ln_a = np.log(a)
+            w = -1.0 + (1.0 + w0) * np.exp(p * ln_a)
+            # Exact integral: 3 (1 + w0) (1 - a^p) / p
+            x = p * ln_a
+            if np.ndim(p) == 0:
+                if abs(p) > 1e-6:
+                    fac = -np.expm1(x) / p
+                else:
+                    fac = -ln_a * (1.0 + 0.5 * x + x * x / 6.0 + x ** 3 / 24.0)
+            else:
+                p_safe = np.where(np.abs(p) > 1e-12, p, 1.0)
+                fac = np.where(
+                    np.abs(x) > 1e-7,
+                    -np.expm1(x) / p_safe,
+                    -ln_a * (1.0 + 0.5 * x + x * x / 6.0 + x ** 3 / 24.0),
+                )
+            lnf = 3.0 * (1.0 + w0) * fac
         return w, lnf
     elif mtype == "LinearBasis":
         # Phi_a: (d_de, M_a), I_a: (d_de, M_a) where I_a[k, m] = 3 * int_{a_m}^1 phi_k(a') da'/a'

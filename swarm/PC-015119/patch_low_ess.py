@@ -26,11 +26,17 @@ def fix_job(args):
 
     if tag == "b2":
         _, sn, mkey = path.split(".")
-        mname, _ = mkey.split("__")
         lik = lk.JointLikelihood(ra.DATA_DIR, sn_name=sn, cmb_mode="desi25")
-        spec = {"type": "2param", "name": mname}
+        if mkey in ("Thawing_alg", "Thawing_pow"):
+            b_val = 0.5 if mkey == "Thawing_alg" else 0.0
+            spec = {"type": "Thawing", "b": b_val}
+            pk = "thawing_alg"
+        else:
+            mname, _ = mkey.split("__")
+            spec = {"type": "2param", "name": mname}
+            pk = "desi_box"
         lik.set_model(spec)
-        lp, ps, _, _, _ = ra._make_prior("desi_box", 2)
+        lp, ps, _, _, _ = ra._make_prior(pk, 2)
         lnZ_l = b2_ref[sn]["LCDM"]["lnZ"]
         ll = lambda th: -0.5 * lik.chi2_batch(th)
         r1 = inf.smc_evidence(ll, ps, lp, rng, n_particles=3000, ess_frac=0.65, n_mcmc=16)
@@ -108,8 +114,10 @@ def main():
         print("Zero flagged entries; nothing to patch.")
         return
 
-    print(f"Fixing {len(jobs)} flagged entries via dual-SMC on 6 cores...")
-    with ProcessPoolExecutor(max_workers=6) as ex:
+    avail = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 2)
+    n_workers = min(6, avail)
+    print(f"Fixing {len(jobs)} flagged entries via dual-SMC on {n_workers} cores...")
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
         for fut in as_completed([ex.submit(fix_job, j) for j in jobs]):
             tag, path, upd = fut.result()
             print(f"  [FIXED] {path}: lnB={upd['lnB']:+.3f}±{upd['lnZ_err']:.3f}")

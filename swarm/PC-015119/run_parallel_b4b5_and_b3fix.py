@@ -333,7 +333,8 @@ def _b5_sn_worker(args):
 
 def main():
     t0 = time.time()
-    max_workers = 6
+    avail = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 2)
+    max_workers = min(6, avail)
     b2 = json.load(open(os.path.join(OUT_DIR, "block2_parametric.json")))
     b3 = json.load(open(os.path.join(OUT_DIR, "block3_noncrossing.json")))
 
@@ -395,7 +396,7 @@ def main():
     # --- Step 3: Block 5 (Chen+19, sum_mnu=0, SN G-convergence) across 5 cores ---
     t3 = time.time()
     out5 = {"chen19": {}, "mnu0": {}, "sn_G_conv": {}}
-    with ProcessPoolExecutor(max_workers=5) as ex:
+    with ProcessPoolExecutor(max_workers=min(5, avail)) as ex:
         futs5 = [ex.submit(_b5_sn_worker, (sn, 60000 + i * 100)) for i, sn in enumerate(SN_LIST)]
         for fut in as_completed(futs5):
             sn, ch_r, mnu_r = fut.result()

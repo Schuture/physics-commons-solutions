@@ -46,35 +46,40 @@ SN_COLORS = {
 
 
 def fig1_prior_vs_form(b2):
-    models_8 = ["CPL", "BA", "EXP", "LOG", "LOGb", "Pade1", "SIN"]
+    models_8 = ["CPL", "BA", "JBP", "EXP", "LOG", "LOGb", "Pade1", "SIN"]
     m_col = {
-        "CPL": "#1f77b4", "BA": "#d62728", "EXP": "#2ca02c",
+        "CPL": "#1f77b4", "BA": "#d62728", "JBP": "#e377c2", "EXP": "#2ca02c",
         "LOG": "#9467bd", "LOGb": "#ff7f0e", "Pade1": "#8c564b", "SIN": "#17becf",
     }
+    m_mk = {m: ("D" if m == "JBP" else "o") for m in models_8}
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.3), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.4), sharey=True)
     x = np.arange(len(SN_ORDER))
-    offsets = np.linspace(-0.27, 0.27, len(models_8))
+    offsets = np.linspace(-0.29, 0.29, len(models_8))
 
-    # Panel A: Li26 raw box prior [-3,2] x [-8,3]
+    # Panel A: Li26 raw box prior [-3,2] x [-8,3] (all 8 affine forms)
     ax = axes[0]
     for j, m in enumerate(models_8):
         ys = [b2[sn][f"{m}__Li26_box"]["lnB"] for sn in SN_ORDER]
-        ax.scatter(x + offsets[j], ys, color=m_col[m], s=32, label=m, zorder=3, edgecolors="k", linewidths=0.3)
-    ax.set_title("(a) Raw box prior $w_a\\in[-8,3]$\n(2.1–2.2 nat artificial spread)")
+        ax.scatter(x + offsets[j], ys, color=m_col[m], marker=m_mk[m],
+                   s=36 if m == "JBP" else 32, label=m, zorder=4 if m == "JBP" else 3,
+                   edgecolors="k", linewidths=0.35)
+    ax.set_title("(a) Raw box prior $w_a\\in[-8,3]$ (all 8 affine)\n(2.07–2.24 nat SN spread; 1.94–1.98 Occam)")
     ax.set_ylabel(r"$\ln B_{M/\Lambda\mathrm{CDM}}$")
 
-    # Panel B: Matched z=1 evolution prior Mz1(1.0)
+    # Panel B: Matched z=1 evolution prior Mz1(1.0) (all 8 affine forms + Eq. 15 Thawing_alg)
     ax = axes[1]
     for j, m in enumerate(models_8):
         ys = [b2[sn][f"{m}__Mz1_s1.0"]["lnB"] for sn in SN_ORDER]
-        ax.scatter(x + offsets[j], ys, color=m_col[m], s=32, label=m, zorder=3, edgecolors="k", linewidths=0.3)
-    # Overlay Thawing_alg (w >= -1, p <= 30)
+        ax.scatter(x + offsets[j], ys, color=m_col[m], marker=m_mk[m],
+                   s=36 if m == "JBP" else 32, label=m, zorder=4 if m == "JBP" else 3,
+                   edgecolors="k", linewidths=0.35)
+    # Overlay DESI DR2 Eq. (15) Thawing_alg (b=0.5, w >= -1, p <= 30)
     y_thaw = [b2[sn]["Thawing_alg"]["lnB"] for sn in SN_ORDER]
-    ax.scatter(x, y_thaw, marker="*", s=110, color="gold", edgecolors="k", linewidths=0.7,
-               label="Thawing_alg ($w\\geq -1$)", zorder=5)
-    ax.set_title("(b) Matched-$\\Delta w(z{=}1)$ prior ($\\sigma=1.0$)\n(0.23–0.28 nat spread; $\\sim 8\\times$ tighter)")
-    ax.legend(loc="upper left", ncol=2, frameon=True, framealpha=0.9)
+    ax.scatter(x, y_thaw, marker="*", s=115, color="gold", edgecolors="k", linewidths=0.7,
+               label="Thawing_alg (Eq. 15)", zorder=5)
+    ax.set_title("(b) Matched-$\\Delta w(z{=}1)$ ($\\sigma=1.0$; all 8 affine)\n(all 8: 0.96–1.92; 7 non-JBP: 0.23–0.28 on 3 SN)")
+    ax.legend(loc="upper left", ncol=2, frameon=True, framealpha=0.9, fontsize=7.2)
 
     # Panel C: Prior-width flexibility sweep for CPL (sigma = 0.25, 0.5, 1.0, 2.0) vs DESI box
     ax = axes[2]
@@ -86,7 +91,7 @@ def fig1_prior_vs_form(b2):
     for k, lbl, col, mk in widths:
         ys = [b2[sn][f"CPL__{k}"]["lnB"] for sn in SN_ORDER]
         ax.plot(x, ys, marker=mk, color=col, lw=1.4, ms=5.5, label=lbl, zorder=3)
-    ax.set_title("(c) CPL flexibility-width sweep\n(2.1–3.4 nat swing)")
+    ax.set_title("(c) CPL flexibility-width sweep\n(1.35–3.43 nat swing; 1.0–3.3× all-8 spread)")
     ax.legend(loc="upper left", frameon=True, framealpha=0.9)
 
     for ax in axes:
@@ -95,9 +100,9 @@ def fig1_prior_vs_form(b2):
         ax.axhline(2.5, color="#888888", lw=0.6, ls=":")
         ax.axhline(-2.5, color="#888888", lw=0.6, ls=":")
         ax.set_xticks(x)
-        ax.set_xticklabels([SN_LABEL[s] for s in SN_ORDER], fontsize=8)
+        ax.set_xticklabels([SN_LABEL[s] for s in SN_ORDER], fontsize=7.6)
         ax.grid(axis="y", alpha=0.25)
-        ax.set_ylim(-4.8, 6.2)
+        ax.set_ylim(-4.8, 5.8)
 
     axes[2].text(0.05, 2.62, "mod.", fontsize=6.8, color="#666666", ha="left")
     axes[2].text(0.05, -2.62, "mod. Λ", fontsize=6.8, color="#666666", ha="left", va="top")
@@ -175,7 +180,7 @@ def fig2_wz_and_zc(b2, b4):
     ax.set_yticks(y_pos)
     ax.set_yticklabels(["Padé-1" if m == "Pade1" else ("Padé[0/1]" if m == "Pade01" else m) for m in m_zc])
     ax.set_xlabel("Crossing redshift $z_c$ (median & 68% CI)")
-    ax.set_title("(c) $z_c$ shifts by $\\Delta z_c \\approx 0.18\\text{–}0.19$")
+    ax.set_title("(c) $z_c$ shifts by $\\Delta z_c \\approx 0.17\\text{–}0.19$")
     ax.set_xlim(0.15, 0.72)
     ax.grid(axis="x", alpha=0.25)
     ax.legend(loc="upper left", fontsize=7.5, frameon=True, framealpha=0.9)
@@ -278,7 +283,7 @@ def fig4_crossing_and_conv(b1, b2, b3, b5):
     w_bar = 0.34
     for offset, mkey, mspec, lbl in [
         (-w_bar / 2, "CPL__Mz1_s1.0", {"type": "2param", "name": "CPL"}, "CPL"),
-        (+w_bar / 2, "Thawing_alg", {"type": "Thawing"}, "Thaw_alg"),
+        (+w_bar / 2, "Thawing_alg", {"type": "Thawing", "b": 0.5}, "Thaw_alg (Eq. 15)"),
     ]:
         dB, dC, dS = [], [], []
         for sn in sn4:
@@ -300,7 +305,7 @@ def fig4_crossing_and_conv(b1, b2, b3, b5):
     ax.axhline(0, color="k", lw=0.8)
     ax.set_xticks(x4); ax.set_xticklabels(["Pantheon+", "DES-\nDovekie", "Union3", "DESY5"], fontsize=8)
     ax.set_ylabel(r"$-\Delta\chi^2$ contribution (vs $\Lambda$CDM)")
-    ax.set_title("(b) Why Thawing_alg beats CPL on SN\nbut loses 4.7–6.5 on BAO+CMB")
+    ax.set_title("(b) Eq. 15 Thawing_alg beats CPL on SN\nbut loses 4.5–6.5 on BAO+CMB")
     ax.legend(loc="upper left", fontsize=6.6, frameon=True, framealpha=0.9)
     ax.grid(axis="y", alpha=0.25)
 
@@ -326,6 +331,71 @@ def fig4_crossing_and_conv(b1, b2, b3, b5):
     plt.close(fig)
 
 
+def fig5_prior_norm_and_eq15_pmax(b2, b5):
+    fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.4))
+    fig.subplots_adjust(wspace=0.26)
+
+    # Panel A: Spread invariance across prior-matching norms (Li26_box vs Mz1 vs ML2 vs M_02_07)
+    ax = axes[0]
+    x = np.arange(len(SN_ORDER))
+    m8 = ["CPL", "BA", "JBP", "EXP", "LOG", "LOGb", "Pade1", "SIN"]
+    m7 = ["CPL", "BA", "EXP", "LOG", "LOGb", "Pade1", "SIN"]
+
+    def _sp(grp, pr):
+        return [max(b2[sn][f"{m}__{pr}"]["lnB"] for m in grp) - min(b2[sn][f"{m}__{pr}"]["lnB"] for m in grp) for sn in SN_ORDER]
+
+    sp_li8 = _sp(m8, "Li26_box")
+    sp_mz8 = _sp(m8, "Mz1_s1.0")
+    sp_ml8 = _sp(m8, "ML2_s1.0")
+    sp_p028 = [b5["pivot_matched_M0207"][sn]["spread_all8"] for sn in SN_ORDER]
+    sp_mz7 = _sp(m7, "Mz1_s1.0")
+    sp_p027 = [b5["pivot_matched_M0207"][sn]["spread_7nonJBP"] for sn in SN_ORDER]
+    kl_mz8 = [max(b2[sn][f"{m}__Mz1_s1.0"]["occam_kl"] for m in m8) - min(b2[sn][f"{m}__Mz1_s1.0"]["occam_kl"] for m in m8) for sn in SN_ORDER]
+
+    ax.plot(x, sp_li8, "k--s", lw=1.4, ms=5.5, label="Li26 box (all 8 affine)")
+    ax.plot(x, sp_mz8, "-o", color="#1f77b4", lw=1.6, ms=5.5, label=r"Mz1($\sigma=1$) (all 8 = all 9)")
+    ax.plot(x, sp_ml8, "-^", color="#ff7f0e", lw=1.3, ms=5.0, label=r"ML2($\sigma=1$) (all 8 = all 9)")
+    ax.plot(x, sp_p028, "-D", color="#9467bd", lw=1.3, ms=4.8, label=r"M$_{0.2,0.7}$ pivot (all 8)")
+    ax.plot(x, sp_mz7, ":o", color="#2ca02c", lw=1.6, ms=5.0, label=r"Mz1($\sigma=1$) (7 non-JBP)")
+    ax.plot(x, sp_p027, ":D", color="#17becf", lw=1.3, ms=4.6, label=r"M$_{0.2,0.7}$ (7 non-JBP)")
+    ax.plot(x, kl_mz8, "-v", color="#d62728", lw=1.3, ms=5.0, label="Mz1 Occam KL spread (all 8)")
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([SN_LABEL[s] for s in SN_ORDER], fontsize=8)
+    ax.set_ylabel(r"Spread across 2-param forms (nats)")
+    ax.set_title("(a) Spread invariance across 3 matched-prior norms\n(Mz1 Occam KL $\\leq 0.09$ on SN; JBP drives ~1 nat gap)")
+    ax.set_ylim(-0.05, 3.15)
+    ax.grid(axis="y", alpha=0.25)
+    ax.legend(loc="upper center", fontsize=6.7, ncol=2, frameon=True, framealpha=0.95)
+
+    # Panel B: Exact DESI DR2 Eq. (15) p_max transition sweep vs CPL(Mz1, s=1)
+    ax = axes[1]
+    p_vals = [1, 3, 5, 10, 15, 20, 30, 50, 100]
+    for sn in SN_ORDER:
+        ys = [b5["eq15_pmax_sweep"][sn][str(p)] for p in p_vals]
+        cpl_y = b2[sn]["CPL__Mz1_s1.0"]["lnB"]
+        col = SN_COLORS[sn]
+        lbl = SN_LABEL[sn].replace("\n", " ")
+        ax.plot(p_vals, ys, "-o", color=col, lw=1.6, ms=4.5, label=lbl)
+        ax.axhline(cpl_y, color=col, ls="--", lw=1.0, alpha=0.65)
+    ax.axvline(5.0, color="#666666", ls=":", lw=1.0, label="smooth $p_{\\max}=5$")
+    ax.axvline(30.0, color="k", ls="-.", lw=1.0, label="DESI Table 1 $p_{\\max}=30$")
+    ax.axhline(0.0, color="k", lw=0.7, alpha=0.4)
+    ax.set_xscale("log")
+    ax.set_xticks([1, 3, 5, 10, 20, 30, 50, 100])
+    ax.set_xticklabels(["1", "3", "5", "10", "20", "30", "50", "100"])
+    ax.set_xlabel("Upper prior cutoff $p_{\\max}$ in DESI DR2 Eq. (15) ($b=0.5$)")
+    ax.set_ylabel(r"$\ln B_{M/\Lambda\mathrm{CDM}}$ (solid: Eq. 15; dashed: CPL $\sigma=1$)")
+    ax.set_title("(b) Eq. (15) smooth ($p_{\\max}\\leq 5$) loses to CPL on 4/5 sets;\nsharp $p>5$ (95–99.8% posterior) overtakes CPL")
+    ax.set_ylim(-3.6, 7.1)
+    ax.grid(alpha=0.25)
+    ax.legend(loc="upper left", fontsize=6.8, ncol=2, frameon=True, framealpha=0.95)
+
+    fig.suptitle("PC-015119: Prior-Norm Invariance of Two-Parameter Spreads & Sharp-Thawing Transition in Eq. (15)", y=1.02, fontsize=11.2)
+    fig.savefig(os.path.join(FIG_DIR, "fig5_prior_norm_and_eq15_pmax.png"))
+    plt.close(fig)
+
+
 def main():
     b1 = json.load(open(os.path.join(RES_DIR, "block1_validation.json")))
     b2 = json.load(open(os.path.join(RES_DIR, "block2_parametric.json")))
@@ -337,7 +407,8 @@ def main():
     fig2_wz_and_zc(b2, b4)
     fig3_flexible_and_gp(b4)
     fig4_crossing_and_conv(b1, b2, b3, b5)
-    print("Generated all 4 figures in", FIG_DIR)
+    fig5_prior_norm_and_eq15_pmax(b2, b5)
+    print("Generated all 5 figures in", FIG_DIR)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-    python3 submission/PC-015119/run_all.py [block1 block2 ... | all]
+    python3 run_all.py [b1 b2 ... | all]
 """
 import json
 import os
@@ -511,11 +511,12 @@ def run_block2_parametric():
             rec["dBIC"] = rec["bic"] - rec_l["bic"]
             sn_res[lbl] = rec
 
-        # Thawing (strictly w >= -1)
+        # Thawing (strictly w >= -1): DESI DR2 Eq. (15) algebraic thawing (b=0.5) & simplified power-law (b=0)
         for nm, spec, pk, d_de, kw in [
-            ("Thawing_p1_s0.5", {"type": "Thawing", "p_fixed": 1.0}, "thawing_fixed_p", 1, dict(sig=0.5)),
-            ("Thawing_p2_s0.5", {"type": "Thawing", "p_fixed": 2.0}, "thawing_fixed_p", 1, dict(sig=0.5)),
-            ("Thawing_alg", {"type": "Thawing"}, "thawing_alg", 2, {}),
+            ("Thawing_p1_s0.5", {"type": "Thawing", "p_fixed": 1.0, "b": 0.0}, "thawing_fixed_p", 1, dict(sig=0.5)),
+            ("Thawing_p2_s0.5", {"type": "Thawing", "p_fixed": 2.0, "b": 0.0}, "thawing_fixed_p", 1, dict(sig=0.5)),
+            ("Thawing_alg", {"type": "Thawing", "b": 0.5}, "thawing_alg", 2, {}),
+            ("Thawing_pow", {"type": "Thawing", "b": 0.0}, "thawing_alg", 2, {}),
         ]:
             rec, _, _ = _run_model(lik, spec, pk, d_de, rng, n_eval=50000, n_adapt=15000, **kw)
             rec["lnB"] = rec["lnZ"] - lnZ_l

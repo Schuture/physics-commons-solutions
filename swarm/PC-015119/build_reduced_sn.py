@@ -91,8 +91,8 @@ def reduce_from_invcov(name, z_hd, z_hel, mu_obs, inv_cov, n_nodes=40):
 
 
 def main():
-    raw_dir = sys.argv[1] if len(sys.argv) > 1 else ".tmp/PC-015119/data"
-    out_dir = sys.argv[2] if len(sys.argv) > 2 else "submission/PC-015119/data"
+    raw_dir = sys.argv[1] if len(sys.argv) > 1 else "./raw_data"
+    out_dir = sys.argv[2] if len(sys.argv) > 2 else "./data"
     n_nodes = int(sys.argv[3]) if len(sys.argv) > 3 else 40
     os.makedirs(out_dir, exist_ok=True)
 

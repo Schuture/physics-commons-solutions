@@ -19,7 +19,7 @@ URLS = {
 
 
 def main():
-    outdir = sys.argv[1] if len(sys.argv) > 1 else ".tmp/PC-015119/data"
+    outdir = sys.argv[1] if len(sys.argv) > 1 else "./raw_data"
     os.makedirs(outdir, exist_ok=True)
     for fname, url in URLS.items():
         dest = os.path.join(outdir, fname)
