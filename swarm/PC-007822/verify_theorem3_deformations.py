@@ -318,7 +318,7 @@ def run_3a_finite_set_matching() -> dict:
             break
         J = jac_fd(x, f)
         # Damped minimum-norm Gauss-Newton step: (J J^T + lam I) w = -f, dx = J^T w
-        # (Exact for underdetermined systems n_eq=64 < n_p=72, stays near x=0!)
+        # The linearized system has 64 rows and 72 columns. Check actual descent below.
         JJt = J @ J.T
         accepted = False
         for _ in range(10):
@@ -416,13 +416,13 @@ def run_3a_finite_set_matching() -> dict:
 
 
 def run_3b_longitudinal_stack() -> dict:
-    """Verify exact J_x matching for H(+)H vs H(+)H* under time-symmetric x-polarized drive."""
+    """Test longitudinal equality for H(+)H and H(+)H* using an x-polarized pulse."""
     omega = 0.45
     E0 = 1.0
     n_cyc = 8
     Af, _, T = hs.make_smooth_pulse(E0, omega, eps=0.0, n_cyc=n_cyc, phi=0.0)
     Nt = 400
-    # Pulse symmetric about T/2. The argument itself does not require time symmetry.
+    # The vector potential is symmetric about T/2. The argument itself does not require time symmetry.
     ts = np.linspace(0.0, T, Nt, endpoint=False)
     results = {}
     for label, (H_fn, V_fn) in [

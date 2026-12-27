@@ -36,7 +36,7 @@ $$
  \frac{\int_0^{T_p}w_p(t)\mathbf J(t)e^{-in\omega_p t}\,dt}
  {\int_0^{T_p}w_p(t)\,dt},\qquad n\ge 2.
 $$
-The same definitions apply to sums over sample times. We use nonnegative windows with positive integral or sum, so $\|F_{pn}[\mathbf J]\|_2\le\sup_t\|\mathbf J(t)\|_2$. The exponent agrees with the code's FFT. We denote the whole array by $D(H)$ and its norm by $\|D\|_\infty=\max_{p,n}\|D_{pn}\|_{\mathbb C^2}$. We fix a finite set of pulses and recorded orders. For a fixed finite set of pulses, the same inequalities cover all orders in the continuous integral by replacing the maximum over orders with a supremum, since the projection bound is independent of $n$. It can sample, for example, intensity and ellipticity. A uniformly $\epsilon$-tolerant decoder must return $C(H)$ for **every** input $D(H)+\xi$ with $\|\xi\|_\infty\le\epsilon$ and every allowed $H$. It receives only the harmonic data and drive settings.
+The same definitions apply to sums over sample times. We use nonnegative windows with positive integral or sum, so $\|F_{pn}[\mathbf J]\|_2\le\sup_t\|\mathbf J(t)\|_2$. The exponent agrees with the code's FFT. We denote the whole array by $D(H)$ and its norm by $\|D\|_\infty=\max_{p,n}\|D_{pn}\|_{\mathbb C^2}$. We fix a finite set of pulses and recorded orders. For example, one can vary intensity and ellipticity independently across the pulses. For a fixed finite set of pulses, the same inequalities cover all orders in the continuous integral by replacing the maximum over orders with a supremum, since the projection bound is independent of $n$. A uniformly $\epsilon$-tolerant decoder must return $C(H)$ for **every** input $D(H)+\xi$ with $\|\xi\|_\infty\le\epsilon$ and every allowed $H$. It receives only the harmonic data and drive settings.
 
 Let $D^{\rm L}_{\nu}$ be the same measurements on the linear Landau current (1), including the turn-on, free motion, envelope, window and any sampling. For two distinct fillings define
 $$
@@ -97,7 +97,7 @@ $$
  \mathbf J_{\rm LL,\nu}(t)=\frac{n_\nu e^2}{m^*}\int_{t_0}^t
  e^{\Omega_c(t-u)}\mathbf E(u)\,du.
 $$
-For retarded response on the whole line take $t_0\to-\infty$. For the conductivity we use the phasor convention with time dependence $e^{-i\Omega t}$, writing $z=\Omega+i0^+$, Fourier transformation gives
+For retarded response on the whole line take $t_0\to-\infty$. For the conductivity we use the phasor convention with time dependence $e^{-i\Omega t}$. Writing $z=\Omega+i0^+$, we obtain by Fourier transformation
 $$
  \sigma_{xx}=\sigma_{yy}=\frac{|\nu|e^2}{h}
  \frac{-i\omega_{c0}z}{\omega_{c0}^2-z^2},\qquad
@@ -271,7 +271,7 @@ $$
         (\cos\omega t,\eta\sin\omega t),\quad
  T=\frac{2\pi N}{\omega},\quad \mathbf E=-\dot{\mathbf A}
 $$
-on $[0,T]$ and zero outside. Here $\eta$ is ellipticity (`eps` in code) and $N$ is the number of cycles. $E_0/\omega$ is a vector potential scale before polarization normalization. Write $H_n=\|F_{pn}[\mathbf J]\|_2$. Unless specified otherwise, numerical spectra use $t_j=jT/N_t$, $0\le j<N_t$, the symmetric Hann $w_j=\sin^2(\pi j/(N_t-1))$, and the FFT bin $nN$ divided by $\sum_jw_j$. A norm of a **difference** is always taken after subtracting the two complex vectors.
+on $[0,T]$ and zero outside. Here $\eta$ is ellipticity (`eps` in code) and $N$ is the number of cycles. $E_0/\omega$ is a vector potential scale before polarization normalization. Write $H_n=\|F_{pn}[\mathbf J]\|_2$. Unless specified otherwise, numerical spectra use $t_j=jT/N_t$, $0\le j<N_t$, the symmetric Hann $w_j=\sin^2(\pi j/(N_t-1))$, and the FFT bin $nN$ divided by $\sum_jw_j$. A norm of a **difference** is always taken after subtracting the two complex vectors. Numerical gaps in the tables are minimum direct gaps on the stated meshes. A sampled direct gap alone does not certify a common insulating energy interval. Sections 2–3 establish that interval analytically for the families used in the proofs.
 
 ### 4.1 Linear signal at the recorded harmonics
 
@@ -318,7 +318,7 @@ The last column is a complex-vector error at fixed sampling. The remaining chang
 
 All four rows satisfy the condition for $\epsilon=10^{-5}$. This checks the Landau term alone. For example, in the second row one must also make the sum of the two approximation errors less than $10^{-5}-L_{12}$ using (3) or (7). We make no assertion that a particular small $q$ in the tables below already suffices.
 
-**An exact zero for a finite window.** At $N=10,\omega=0.4$ the forced bins are $\pm9,\pm10,\pm11$ and the cyclotron bin has $|b|=25$ for either sign of $B$. Taking real and imaginary parts includes their reflections. Multiplication by the continuous Hann shifts these integer indices by at most one. None reaches $10n$ for **any** $n\ge2$. Fourier orthogonality gives the exact zero in the table for any amplitude and ellipticity, independently of $\nu$. This supplies pulse sets for which the two bounds give ambiguity at every positive tolerance, with the choice of $q$ or $\lambda$ depending on that tolerance. The periodic sampled Hann also gives zero up to roundoff on this grid (maximum individual amplitude below $2\times10^{-16}$). The symmetric sampled Hann need not.
+**An exact zero for a finite window.** At $N=10,\omega=0.4$ the forced bins are $\pm9,\pm10,\pm11$ and the cyclotron bin has $|b|=25$ for either sign of $B$. Taking real and imaginary parts includes their reflections. Multiplication by the continuous Hann shifts these integer indices by at most one. None reaches $10n$ for **any** $n\ge2$. Fourier orthogonality gives the exact zero in the table for any amplitude and ellipticity, independently of $\nu$. This supplies pulse sets for which the two bounds give ambiguity at every positive tolerance, with the choice of $q$ or $\lambda$ depending on that tolerance. For the five recorded orders on this grid the periodic sampled Hann also gives zero up to roundoff (maximum individual amplitude below $2\times10^{-16}$). The symmetric sampled Hann need not. The statement for arbitrarily high orders uses the continuous integral, since sampling can alias high frequencies.
 
 **A finite perturbation within the margin.** For the last continuous example use a square magnetic cell of side $\sqrt{2\pi}$ and $V(x)=\cos(Gx)+\tfrac12\sin(2Gx)$ with $G=\sqrt{2\pi}$. Then $\|V\|_\infty\le3/2$ and $\|\nabla V\|_\infty\le2G$. For $+1,+2$, $\lambda=10^{-8}$ and $T=50\pi$, (3) bounds the sum of the errors by
 $$
@@ -330,7 +330,7 @@ The perturbed gap is at least $1-3\times10^{-8}$. With $L_{12}=0$ this gives an 
 
 For the four-cycle pulse of Section 4.1, let $d_q$ and $d_{\rm L}$ be the two-component complex differences at $n=2$ ($+2$ minus $+1$) on the lattice and in (9), respectively. With the original $N_t=600$ symmetric Hann, $\|d_{\rm L}\|_2=0.00508841585$ from exact current samples. The $q$ limit in this table holds the window and output times fixed.
 
-| $q$ | Raw $\|d_q\|_2$ | Error $\|d_q-d_{\rm L}\|_2$ | $q\|d_q-d_{\rm L}\|_2$ |
+| $q$ | Raw $\Vert d_q\Vert _2$ | Error $\Vert d_q-d_{\rm L}\Vert _2$ | $q\Vert d_q-d_{\rm L}\Vert _2$ |
 |---:|---:|---:|---:|
 | 32 | 0.00697023 | 0.011842 | 0.379 |
 | 64 | 0.00724067 | 0.009857 | 0.631 |
@@ -401,9 +401,27 @@ In the dimensionless momentum of $\mathcal H_2$, the vector potential enters as 
 
 For nonzero $\nu$, the change in the third-harmonic vector at $q=32$ is about $30\%$ to $139\%$ of the base amplitude. For comparisons of two stacks, the common base cancels. Equation (8) leaves the **difference of the two windowed Landau currents** in the large-$q$ limit. This table does not establish vanishing differences or satisfaction of a specified noise threshold.
 
-### 4.5 Periodic scalar potential on a finite lattice
+### 4.5 Periodic scalar potentials
 
-For $q=20,\nu=+2$ and the strong-field pulse of Section 4.3, take $V_m=\lambda[\cos(2\pi m/q)+0.5\sin(4\pi m/q)]$. In `theorem1_2_supp.json`, at $\lambda=0.005,0.01,0.02,0.05,0.10,0.20$ the sampled gaps range from $0.7997$ to $0.8478$ and $C_{\rm FHS}=2$ to numerical precision. The corresponding values of $\|F_{p2}[\mathbf J_\lambda-\mathbf J_{\lambda=0}]\|_2$ are $4.65\times10^{-5}$, $9.85\times10^{-5}$, $2.18\times10^{-4}$, $6.75\times10^{-4}$, $1.71\times10^{-3}$ and $1.97\times10^{-3}$. This comparison at **one filling** measures the change induced by the potential, including changes in linear response. It neither isolates the nonlinear current nor tests the continuum bound (3) directly.
+**Continuum comparison of two fillings.** For the four-cycle pulse, `verify_periodic_windows.py` tests the approach to the linear difference using the potential of Section 4.1. Use $B=+1$ and write $X=x+k_y$, $P=-i\partial_X$. At fixed $k_y$, up to scalar phases, the Hamiltonian and velocity are
+$$
+ H=\tfrac12(P^2+X^2)+\lambda V(X-k_y)+A_xP+A_yX,
+ \qquad \mathbf v=(P+A_x,X+A_y).
+$$
+The lowest state cancels between the two fillings. We propagate the second eigenstate of the field-free perturbed Hamiltonian and evaluate $-\langle\mathbf v\rangle/(2\pi)$, averaging uniformly over a period of the guiding center $-k_y$. The potential is independent of $y$, so different $k_y$ sectors do not mix. The code projects the potential onto 40 oscillator levels using plane-wave matrix elements, checks these elements by Gauss–Hermite quadrature, and uses 12 guiding centers and the DOP853 integrator with relative tolerance $2\times10^{-10}$. The output times and symmetric Hann are as in Section 4.2.
+
+Let $d_\lambda$ denote the resulting $+2$ minus $+1$ vector at $n=2$. The reference $d_{\rm L}$ is the same as in Section 4.2.
+
+| $\lambda$ | Raw $\Vert d_\lambda\Vert_2$ | Error $\Vert d_\lambda-d_{\rm L}\Vert_2$ |
+|---:|---:|---:|
+| 0.01 | 0.00508936 | $2.188\times10^{-6}$ |
+| 0.02 | 0.00509218 | $8.664\times10^{-6}$ |
+| 0.05 | 0.00511173 | $5.163\times10^{-5}$ |
+| 0.10 | 0.00518242 | $1.795\times10^{-4}$ |
+
+At $\lambda=0$ the maximum error in the sampled time trace against (9) is below $10^{-11}$. At $\lambda=0.10$, increasing the level count to 56, doubling the center count to 24, or tightening the relative tolerance to $2\times10^{-12}$ separately changes the projected vectors by at most $2.91\times10^{-8}$, $1.91\times10^{-10}$ and $1.33\times10^{-13}$ respectively over $n=2,3,4,5,7$. With all three refinements together the largest changes at $\lambda=0.01$ and $0.10$ are $2.69\times10^{-10}$ and $2.90\times10^{-8}$ (`periodic_windows.json`). These finite-cutoff results illustrate the nonzero limit of the raw signal. The estimate for Corollary 1 comes from (3).
+
+**Fixed filling on the lattice.** For $q=20,\nu=+2$ and the strong-field pulse of Section 4.3, take $V_m=\lambda[\cos(2\pi m/q)+0.5\sin(4\pi m/q)]$. In `theorem1_2_supp.json`, at $\lambda=0.005,0.01,0.02,0.05,0.10,0.20$ the sampled gaps range from $0.7997$ to $0.8478$ and $C_{\rm FHS}=2$ to numerical precision. The corresponding values of $\|F_{p2}[\mathbf J_\lambda-\mathbf J_{\lambda=0}]\|_2$ are $4.65\times10^{-5}$, $9.85\times10^{-5}$, $2.18\times10^{-4}$, $6.75\times10^{-4}$, $1.71\times10^{-3}$ and $1.97\times10^{-3}$. This comparison at **one filling** measures the change induced by the potential, including changes in linear response. It neither isolates the nonlinear current nor tests the continuum bound (3) directly.
 
 ---
 
@@ -433,7 +451,7 @@ The target is $\mathcal H_2(M_0=2)+0.35\sin x\,\sigma_z$. Its gap is at least $2
 
 For $(\eta,E_0)\in\{0,0.6\}\times\{1.5,2.5\}$ at $\omega=3$, $N=4$, fit both complex components at $n=2,3$, giving 32 real entries of the observation vector $\mathbf y$. `run_3a_polish.py` uses damped Gauss–Newton steps on a $24\times24$ BZ grid at $N_t=240$. The Bloch-vector and complex two-component propagators agree to better than $10^{-12}$ per entry at the starting model. Using the latter for both final spectra gives the following residuals with **no refit** on the finer meshes.
 
-| $N_k$ | $N_t$ | $\|\mathbf y_{\rm def}-\mathbf y_{\rm tgt}\|_2$ |
+| $N_k$ | $N_t$ | $\Vert \mathbf y_{\rm def}-\mathbf y_{\rm tgt}\Vert _2$ |
 |---:|---:|---:|
 | 24 | 240 | $1.98\times10^{-16}$ |
 | 24 | 480 | $2.77\times10^{-5}$ |
@@ -472,7 +490,7 @@ For $M_0=2$, $N_k=32$, $N_t=400$, $\omega=0.45$, $E_0=1$, $\eta=0$ and $N=8$, `t
 $$
  h_0=0.15[\cos x+0.5\sin(2y)+0.3\cos(x+y)] .
 $$
-Its norm is at most $0.27$, leaving a spectral gap at least $2(7/16-0.27)=0.335$. The original amplitude $1.5$ allows energy ranges to overlap. At $(0,0)$ the lower energy is $0.95$, above the upper energy $\sqrt5-1.95$ at $(\pi,0)$. The smaller amplitude preserves an insulating state. The difference in the current trace for right-circular driving is below $10^{-13}$ on the $36\times36$ mesh (`theorem3_data.json`).
+Its norm is at most $0.27$, leaving a spectral gap at least $2(7/16-0.27)=0.335$. The original amplitude $1.5$ allows energy ranges to overlap. At $(0,0)$ the lower energy is $0.95$, above the upper energy $\sqrt5-1.95$ at $(\pi,0)$. On a $128\times128$ mesh the indirect gap (minimum upper energy minus maximum lower energy) changes from $-2.3454$ at amplitude $1.5$ to $1.0797$ at $0.15$. For the smaller shift, the maximum change in the current trace under right-circular driving is below $10^{-13}$ on the $36\times36$ mesh, using the pulse specified below (`theorem3_data.json`).
 
 **Deformations at fixed $C=-2$.** Multiplication of $\mathcal H_2(M_0=2)$ by $1+\alpha\cos x$ for $|\alpha|<1$ leaves the eigenstates and Berry curvature unchanged. Precomposition with $(x,y)\mapsto(x+\beta\sin x,y+\beta\sin y)$, $|\beta|<1$, is an orientation-preserving diffeomorphism of the BZ. This redistributes curvature and preserves its integral. Both paths keep a gap. The true gap is unchanged in the second case, although its sampled minimum can shift.
 
@@ -485,16 +503,16 @@ uses both emitted polarizations. `run_3c_fine.py` records these data in `theorem
 
 | Model / deformation ($N_k$) | $C_{\mathrm{FHS}}$ | Gap $g$ | $W$ | $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(3)}$ | $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)}$ | $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(7)}$ | $I_{\mathrm{LP}}^{(3)}$ | $I_{\mathrm{LP}}^{(5)}$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| $\mathcal{H}_1$ trivial ($M_0 = 4.0$, 64) | $0$ | 2.000 | 10.00 | $+0.715$ | $-0.415$ | $+0.273$ | $9.53 \times 10^{-7}$ | $1.31 \times 10^{-7}$ |
+| $\mathcal{H}_1$ trivial ($M_0 = 4.0$, 64) | $0$ | 2.000 | 10.00 | $+0.715$ | $-0.415$ | $+0.273$ | $9.53 \times 10^{-7}$ | $1.30 \times 10^{-7}$ |
 | $\mathcal{H}_1$ topological ($M_0 = 2.0$, 64) | $-1$ | 2.000 | 6.00 | $-0.223$ | $-0.826$ | $+0.796$ | $1.63 \times 10^{-5}$ | $1.03 \times 10^{-6}$ |
 | $\mathcal{H}_2$ trivial ($M_0 = 4.5$, 64) | $0$ | 3.000 | 11.00 | $+0.681$ | $+0.425$ | $+0.638$ | $1.38 \times 10^{-9}$ | $3.84 \times 10^{-10}$ |
 | $\mathcal{H}_2$ topological ($\alpha = 0.0$, 64) | $-2$ | 1.299 | 6.00 | $-0.059$ | $-0.982$ | $-0.765$ | $6.12 \times 10^{-5}$ | $4.33 \times 10^{-5}$ |
 | $\mathcal{H}_2$ scaled ($\alpha = +0.3$, 64) | $-2$ | 1.540 | 5.81 | $-0.183$ | $-0.864$ | $-0.975$ | $6.60 \times 10^{-6}$ | $2.50 \times 10^{-5}$ |
 | $\mathcal{H}_2$ scaled ($\alpha = +0.6$, 64) | $-2$ | 1.697 | 7.16 | $-0.617$ | $-0.632$ | $+0.521$ | $1.52 \times 10^{-5}$ | $2.57 \times 10^{-5}$ |
-| $\mathcal{H}_2$ scaled ($\alpha = -0.6$, 64) | $-2$ | 0.566 | 9.60 | $-0.846$ | $-0.912$ | $-0.750$ | $2.06 \times 10^{-4}$ | $3.40 \times 10^{-5}$ |
+| $\mathcal{H}_2$ scaled ($\alpha = -0.6$, 64) | $-2$ | 0.566 | 9.60 | $-0.846$ | $-0.911$ | $-0.750$ | $2.06 \times 10^{-4}$ | $3.40 \times 10^{-5}$ |
 | $\mathcal{H}_2$ warped ($\beta = +0.4$, 64) | $-2$ | 1.301 | 6.00 | $-0.404$ | $-0.982$ | $-0.335$ | $1.01 \times 10^{-4}$ | $2.91 \times 10^{-5}$ |
 | $\mathcal{H}_2$ warped ($\beta = -0.4$, 64) | $-2$ | 1.294 | 6.00 | $+0.266$ | $-0.653$ | $+0.923$ | $1.74 \times 10^{-5}$ | $5.96 \times 10^{-7}$ |
-| $\mathcal{H}_3$ trivial ($M = 2.5$, 72) | $0$ | 1.667 | 8.78 | $+0.999$ | $+0.575$ | $+0.980$ | $3.53 \times 10^{-6}$ | $3.21 \times 10^{-8}$ |
+| $\mathcal{H}_3$ trivial ($M = 2.5$, 72) | $0$ | 1.667 | 8.78 | $+0.999$ | $+0.575$ | $+0.980$ | $3.53 \times 10^{-6}$ | $3.20 \times 10^{-8}$ |
 | $\mathcal{H}_3$ topological ($M = 0.0$, 72) | $-3$ | 0.416 | 3.78 | $-0.637$ | $-0.379$ | $+0.295$ | $2.25 \times 10^{-5}$ | $3.81 \times 10^{-6}$ |
 
 At $N_k=64$ the displayed $C=-2$ models give a range of about $73$ in the ratio of largest to smallest $I_{\rm LP}^{(5)}$. They give both signs of the total dichroism at orders 3 and 7. In the same finite calculations $|\widetilde{\mathrm{CD}}_{\rm tot}^{(5)}|$ at $C=-2$ reaches $0.632$, below the $0.826$ at $C=-1$. These are examples of sensitivity of particular indicators.
@@ -529,7 +547,7 @@ It remains open here whether all polarization-resolved harmonics $n\ge2$ over a 
 
 ## 7. Reproduction
 
-Run the scripts in this folder with Python 3.10, NumPy, SciPy and Numba. The first two checks require only NumPy and the standard library. Each script writes the indicated file. The later computations include the original finite-grid examples and can be run separately.
+Run the scripts in this folder with Python 3.10, NumPy, SciPy and Numba. The first two checks require only NumPy and the standard library. The scripts write the indicated files, except for the final read-only check. The later computations include the original finite-grid examples and can be run separately.
 
 ```bash
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMBA_NUM_THREADS=1
@@ -537,12 +555,14 @@ python3 verify_pulse_windows.py          # pulse_windows.json
 python3 verify_certificates.py           # certificates.json, reads the saved two-band fit
 python3 verify_lattice_windows.py        # lattice_windows.json
 python3 plot_windows.py                  # window_convergence.svg from that file
+python3 verify_periodic_windows.py       # periodic_windows.json
 python3 verify_theorem1_2.py             # theorem1_2_data.json
 python3 verify_theorem1_2_supp.py        # theorem1_2_supp.json
 python3 verify_theorem3_deformations.py  # theorem3_data.json
 python3 run_3a_polish.py                 # theorem3a_exact.json
 python3 run_3c_fine.py                   # theorem3c_fine.json, including the refinements
 python3 verify_certificates.py           # recheck if the fit has been regenerated
+python3 verify_tables.py                 # check the tables and result.json against the data
 ```
 
 `hhg_solver.py` contains the pulse, FFT, FHS and propagation conventions. The original file names containing `theorem3` refer to examples. The `3a_finite_set_matching` field in `theorem3_data.json` is an unsuccessful exploratory fit with four orders. Section 5.1 uses only `theorem3a_exact.json` with two orders. Values at machine precision can vary across numerical libraries.

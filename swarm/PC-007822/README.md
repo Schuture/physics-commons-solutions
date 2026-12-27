@@ -27,8 +27,10 @@ The script writes [pulse_windows.json](pulse_windows.json). It checks the four-c
 
 For a direct lattice comparison, run `python3 verify_lattice_windows.py` with SciPy installed. It generates [lattice_windows.json](lattice_windows.json) for Section 4.2, including the raw complex vectors, their deviations from the corresponding linear vectors, and the mesh and time-step checks. Run `python3 plot_windows.py` to redraw the figure from the JSON.
 
+For the continuum comparison of the two fillings with a periodic potential, run `python3 verify_periodic_windows.py` with SciPy. It produces [periodic_windows.json](periodic_windows.json) and checks the basis cutoff, guiding-center quadrature and integration tolerance in Section 4.5.
+
 The standard-library command `python3 verify_certificates.py` checks the exact Fourier indices, the finite perturbation bound and the insulating path for the saved two-band fit. It produces [certificates.json](certificates.json).
 
 ## Other computations
 
-Section 7 lists the full commands. The simulation scripts write their corresponding JSON files in this folder. The original names containing `theorem3` refer to the examples in Section 5. The fit in `theorem3a_exact.json` concerns one discretization. The residual increases on refinement. Numerical checks are separate from the analytic proofs.
+Section 7 lists the full commands. Run `python3 verify_tables.py` to check the numerical tables against the JSON files and recompute the vector norms from the saved complex components. This read-only check uses the Python standard library. The simulation scripts write their corresponding JSON files in this folder. The original names containing `theorem3` refer to the examples in Section 5. The fit in `theorem3a_exact.json` concerns one discretization. The residual increases on refinement. Numerical checks are separate from the analytic proofs.

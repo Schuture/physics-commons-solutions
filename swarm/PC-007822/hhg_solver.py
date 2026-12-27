@@ -37,7 +37,7 @@ def fhs_chern_number(
     Returns
     -------
     chern : float
-        Quantized Chern number (exact integer up to branch-cut rounding, float).
+        Discrete FHS estimate. A coarse mesh can give a wrong integer.
     min_gap : float
         Minimum direct gap E_{n_occ} - E_{n_occ - 1} over the grid.
     bandwidth : float
@@ -74,8 +74,8 @@ def fhs_chern_number(
     plaq = Lx * Ly_xp * np.conj(Lx_yp) * np.conj(Ly)
     # Sign convention: C = (1 / 2pi) sum F_{xy}, with F_{xy} = -Im log(plaq) matching
     # A_j = i <u|d_j u>, Omega = d_x A_y - d_y A_x = i(<d_x u|d_y u> - <d_y u|d_x u>).
-    # Verify: plaq ~ exp(i(A_y(k+dx)-A_y(k)-A_x(k+dy)+A_x(k)) * dk^2) with <u(k)|u(k+dk)> ~ exp(-i A dk).
-    # Wait: <u(k)|u(k+dk)> ~ 1 - i A dk => plaq ~ exp(-i Omega dk^2), so -Im log(plaq) = +Omega dk^2!
+    # Each link <u(k)|u(k+dk)> ~ exp(-i A.dk), so the oriented product
+    # is exp(-i Omega dk_x dk_y) to leading order in the plaquette area.
     F = -np.angle(plaq)
     chern = float(np.sum(F) / (2.0 * np.pi))
     return chern, min_gap, bandwidth
@@ -309,7 +309,7 @@ def propagate_hofstadter_current(
             t_mid = 0.5 * (ts[m] + ts[m + 1])
             Axm, Aym = A_func(t_mid)
             Hmid, _, _ = hofstadter_bloch(q, KX + Axm, KY + Aym, sgn_B, pot_lambda, pot_asym)
-            # Exact midpoint exponential via batched eigh (exact unitarity, 1e-15 accuracy)
+            # Exponential of the midpoint Hamiltonian, unitary up to roundoff
             ev, vec = np.linalg.eigh(Hmid)
             ph = np.exp(-1.0j * ev * dt)
             proj = np.einsum("kji,kja->kia", vec.conj(), psi)
@@ -460,7 +460,7 @@ def make_H3_slice(M: float = 0.0, kz: float = 0.0, t0: float = 1.0, t1: float = 
 
     Expressed in primitive triangular reciprocal coordinates (u1, u2) with
     a*kx = 2*pi*(u1), a*sqrt(3)*ky = 2*pi*(2*u2 - u1), OR directly in Cartesian (kx, ky) with a = 1
-    using the primitive BZ spanned by b1 = (2*pi, -2*pi/sqrt(3)), b2 = (0, 4*pi/sqrt(3)).
+    using the primitive BZ spanned by b1 = (2*pi, 2*pi/sqrt(3)), b2 = (0, 4*pi/sqrt(3)).
     """
     sq3 = np.sqrt(3.0)
 

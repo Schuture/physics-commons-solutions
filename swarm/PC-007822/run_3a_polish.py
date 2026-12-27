@@ -212,7 +212,7 @@ def main() -> None:
             print(f"  it={it:2d}: stalled at ||r||={rn:.3e}")
             break
 
-    # Polish with exact un-damped central-difference Newton if needed (to reach 1e-14!)
+    # Refine with a central-difference Jacobian and an undamped Newton step if needed.
     for it_p in range(10):
         rn = float(np.linalg.norm(f))
         if rn < 1e-14:

@@ -5,6 +5,7 @@ norm conventions. It does not replace the proofs or simulate the systems.
 Requires only the standard library.
 """
 
+from fractions import Fraction
 import json
 import math
 from pathlib import Path
@@ -42,6 +43,30 @@ def agrees(cell, value):
     return abs(float(s) - value) <= absolute
 
 
+def vector(bin_data, key="raw"):
+    return [t for z in bin_data[key+"_xy_re_im"] for t in z]
+
+
+def check_vectors(record):
+    """Check each norm by flattening C² to four real coordinates."""
+    for b in record["bins"].values():
+        x, y = vector(b), vector(b, "linear")
+        assert len(x) == len(y) == 4
+        assert math.isclose(math.hypot(*x), b["raw_norm"], abs_tol=1e-15)
+        assert math.isclose(math.hypot(*y), b["linear_norm"], abs_tol=1e-15)
+        assert math.isclose(math.dist(x, y), b["residual_norm"], abs_tol=1e-15)
+
+
+def check_changes(refinements, baseline, key):
+    for refinement in refinements:
+        fine = refinement["fine"]
+        check_vectors(fine)
+        base = next(r for r in baseline if r[key] == fine[key])
+        for n, delta in refinement["bin_changes"].items():
+            he = math.dist(vector(base["bins"][n]), vector(fine["bins"][n]))
+            assert math.isclose(he, delta, abs_tol=1e-15)
+
+
 def check_numbers():
     pulse = load("pulse_windows.json")
     lattice = load("lattice_windows.json")
@@ -72,16 +97,15 @@ def check_numbers():
     expected.append(scan)
     pairs = []
     for run in ("four_cycle", "ten_cycle"):
-        for r in lattice[run]["rows"]:
-            for n, b in r["bins"].items():
-                x = [t for z in b["raw_xy_re_im"] for t in z]
-                y = [t for z in b["linear_xy_re_im"] for t in z]
-                assert math.isclose(math.hypot(*x), b["raw_norm"], abs_tol=1e-15)
-                assert math.isclose(math.hypot(*y), b["linear_norm"], abs_tol=1e-15)
+        rows = lattice[run]["rows"]
+        check_changes(lattice[run]["refinements"], rows, "q")
+        for r in rows:
+            check_vectors(r)
+            if run == "four_cycle":
+                b = r["bins"]["2"]
+                x, y = vector(b), vector(b, "linear")
                 error = math.dist(x, y)
-                assert math.isclose(error, b["residual_norm"], abs_tol=1e-15)
-                if n == "2" and run == "four_cycle":
-                    pairs.append([r["q"], math.hypot(*x), error, r["q"]*error])
+                pairs.append([r["q"], math.hypot(*x), error, r["q"]*error])
     expected.append(pairs)
     runs = main["hofstadter_q_scaling"]["runs"]
     strong = []
@@ -107,6 +131,20 @@ def check_numbers():
             j.append(value)
         ratios.append(j)
     expected.append(ratios)
+    periodic = load("periodic_windows.json")
+    assert periodic["drive"] == four["drive"] and periodic["Nt"] == 600
+    rows = periodic["rows"]
+    assert rows[0]["lambda"] == 0 and rows[0]["max_time_error_vs_Landau"] < 1e-8
+    for row in rows:
+        check_vectors(row)
+        for n, b in row["bins"].items():
+            same_bin = lattice["four_cycle"]["rows"][0]["bins"][n]
+            assert math.dist(vector(b, "linear"), vector(same_bin, "linear")) < 1e-14
+    for key, runs_p in periodic.items():
+        if key.startswith("refinements_lambda_"):
+            check_changes(runs_p, rows, "lambda")
+    expected.append([[r["lambda"], r["bins"]["2"]["raw_norm"],
+                      r["bins"]["2"]["residual_norm"]] for r in rows[1:]])
     expected.append([[24, 240, fit["final_residual_l2_2x2"]]]
                     + [[k, t, fit[f"fine_grid_Nk{k}_Nt{t}_residual_l2"]]
                        for k, t in ((24, 480), (36, 240), (36, 480))])
@@ -139,7 +177,32 @@ def check_numbers():
     ]
     for k, value in values:
         assert agrees(str(case[k]), value), (k, case[k], value)
+    # The continuous qualifying scan is identically zero, including all
+    # higher orders outside the scan by the separate support certificate.
+    good = result["qualifying_example"]
+    check = cert["pulse"]["ten_cycle"]
+    grid = pulse["commensurate_scan"]
+    assert good["omega_over_omega_c0"] == grid["omega"] and good["cycles"] == grid["n_cyc"]
+    assert good["L12"] == grid["maxima"]["continuous_hann"]["L12"] == 0
+    assert check["possible_positive_higher_harmonic_bins"] == []
+    assert check["rhs_Eq3_pair"] < check["combined_error_strict_upper"] < check["epsilon"]
+    assert good["epsilon"] == check["epsilon"]
+    assert good["periodic_potential_lambda"] == float(Fraction(check["lambda"]))
+    assert good["combined_error_strict_upper"] == check["combined_error_strict_upper"]
+    for section in ("commensurate_scan", "off_grid_scan"):
+        assert all(m["L12"] < good["epsilon"] for m in pulse[section]["maxima"].values())
+    assert good["nu"] == case["nu"] == pulse["pair"] == lattice["four_cycle"]["fillings"]
+    assert four["drive"] == lattice["four_cycle"]["drive"]
+    assert fit["target_C"] < -1.99 and abs(fit["deformed_C"]) < 1e-10
     assert cert["fit"]["gap_path_lower_decimal"] > 1
+    examples3 = load("theorem3_data.json")
+    shifts = examples3["3c_deformations_C0123"]
+    assert shifts["scalar_amplitude"] == cert["scalar"]["scalar_shift_amp"]
+    gaps = shifts["indirect_gap_Nk128_by_scalar_amplitude"]
+    assert gaps["1.5"] < 0 < gaps[str(shifts["scalar_amplitude"])]
+    assert agrees("-2.3454", gaps["1.5"]) and agrees("1.0797", gaps["0.15"])
+    assert shifts["scalar_h0_max_diff"] < 1e-13
+    assert all(z["max_diff_Jx_time"] < 1e-14 for z in examples3["3b_longitudinal_stack"].values())
     assert len(expected) == len(reported), (len(expected), len(reported))
     errors = []
     count = 0
