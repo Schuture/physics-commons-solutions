@@ -1,0 +1,18 @@
+{
+  "inviscid_rel_dE_dt2e3": 1.344753e-07,
+  "inviscid_rel_dE_dt1e3": 1.680957e-08,
+  "rk2_global_order": 3.0000,
+  "max_div_u": 2.151337e-16,
+  "max_div_b": 1.807112e-16,
+  "alfven_full_period_err": 1.939637e-07,
+  "alfven_quarter_bx_err": 4.865114e-08,
+  "straight_sheet_k_par": 0.000000e+00,
+  "straight_sheet_k_BxJ_rel_err": 5.140333e-14,
+  "galerkin_Tuu_cons_err": 5.386732e-16,
+  "galerkin_MHD_cons_err": 2.431849e-16,
+  "linear_decay_err_EK": 1.998401e-15,
+  "linear_decay_err_EM": 1.998401e-15,
+  "forcing_eps_meas": 1.000000000000,
+  "forcing_hel_inj": -2.810252e-16,
+  "gaussian_baseline": {"k_par": 3.4672, "k_BxJ": 4.9020, "k_BdJ": 3.4806, "k_rms": 7.7727, "fold_ratio": 1.4139, "rho_kB": -0.5908, "slope_kB": -0.9738, "kurt_B": 3.0338}
+}

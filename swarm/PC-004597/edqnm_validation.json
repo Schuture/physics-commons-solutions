@@ -1,0 +1,199 @@
+{
+  "inviscid_split0_sub0": {
+    "rel_tot": 1.3865801960022753e-16,
+    "vv_err": 5.023305854905799e-16,
+    "m2_err": 3.162808004404627e-16,
+    "v2m_err": 5.295948523368773e-17
+  },
+  "inviscid_split0_sub1": {
+    "rel_tot": 1.5462470064510222e-16,
+    "vv_err": 5.023305854905799e-16,
+    "m2_err": 3.327370065465185e-16,
+    "v2m_err": 5.295948523368773e-17
+  },
+  "inviscid_split1_sub0": {
+    "rel_tot": 1.3865801960022753e-16,
+    "vv_err": 5.023305854905799e-16,
+    "m2_err": 3.162808004404627e-16,
+    "v2m_err": 5.295948523368773e-17
+  },
+  "inviscid_split1_sub1": {
+    "rel_tot": 1.5462470064510222e-16,
+    "vv_err": 5.023305854905799e-16,
+    "m2_err": 3.327370065465185e-16,
+    "v2m_err": 5.295948523368773e-17
+  },
+  "kazantsev_convergence": [
+    {
+      "eta": 0.004,
+      "gamma_num": 1.1159,
+      "gamma_asym_inf": 2.5001,
+      "ratio_to_inf": 0.4464,
+      "k_peak": 12.7,
+      "slope_subvisc": 0.0271
+    },
+    {
+      "eta": 0.001,
+      "gamma_num": 1.5003,
+      "gamma_asym_inf": 2.5001,
+      "ratio_to_inf": 0.6001,
+      "k_peak": 21.4,
+      "slope_subvisc": 0.7237
+    },
+    {
+      "eta": 0.0001,
+      "gamma_num": 1.9491,
+      "gamma_asym_inf": 2.5001,
+      "ratio_to_inf": 0.7796,
+      "k_peak": 76.1,
+      "slope_subvisc": 1.1791
+    },
+    {
+      "eta": 1e-05,
+      "gamma_num": 2.4993,
+      "gamma_asym_inf": 2.5001,
+      "ratio_to_inf": 0.9997,
+      "k_peak": 181.0,
+      "slope_subvisc": 1.6615
+    },
+    {
+      "eta": 1e-06,
+      "gamma_num": 2.9715,
+      "gamma_asym_inf": 2.5001,
+      "ratio_to_inf": 1.1885,
+      "k_peak": 512.0,
+      "slope_subvisc": 1.4799
+    }
+  ],
+  "golitsyn_moffatt": {
+    "split_False": {
+      "exact_C_GM": 0.3333333333333333,
+      "M_num_over_M_ana": 0.99685,
+      "slope_300_1500": -3.6809
+    },
+    "split_True": {
+      "exact_C_GM": 0.6666666666666666,
+      "M_num_over_M_ana": 0.99372,
+      "slope_300_1500": -3.6774
+    }
+  },
+  "hydro_kolmogorov": {
+    "Cs_0.26": {
+      "slope_10_200": -1.6389,
+      "C_K": 1.1158
+    },
+    "Cs_0.36": {
+      "slope_10_200": -1.6464,
+      "C_K": 1.3816
+    }
+  },
+  "F_convergence_Pm1_nu5e4": [
+    {
+      "F": 6,
+      "N_shells": 79,
+      "Re_sat": 1772.68,
+      "chi_sat": 0.52876,
+      "kM_over_kV_sat": 2.53034,
+      "zeta_lin": 0.07313,
+      "R_ber_ratio": 4.6569,
+      "wall_s": 4.47
+    },
+    {
+      "F": 8,
+      "N_shells": 105,
+      "Re_sat": 1759.91,
+      "chi_sat": 0.536848,
+      "kM_over_kV_sat": 2.50321,
+      "zeta_lin": 0.07536,
+      "R_ber_ratio": 4.7831,
+      "wall_s": 1.62
+    },
+    {
+      "F": 10,
+      "N_shells": 131,
+      "Re_sat": 1752.0,
+      "chi_sat": 0.541285,
+      "kM_over_kV_sat": 2.48872,
+      "zeta_lin": 0.07653,
+      "R_ber_ratio": 4.4555,
+      "wall_s": 2.61
+    },
+    {
+      "F": 12,
+      "N_shells": 157,
+      "Re_sat": 1746.68,
+      "chi_sat": 0.54406,
+      "kM_over_kV_sat": 2.47971,
+      "zeta_lin": 0.07731,
+      "R_ber_ratio": 4.6107,
+      "wall_s": 4.3
+    },
+    {
+      "F": 16,
+      "N_shells": 209,
+      "Re_sat": 1740.0,
+      "chi_sat": 0.547333,
+      "kM_over_kV_sat": 2.46908,
+      "zeta_lin": 0.07808,
+      "R_ber_ratio": 4.3152,
+      "wall_s": 8.47
+    }
+  ],
+  "rtol_convergence_F8": [
+    {
+      "rtol": 0.0001,
+      "chi_sat": 0.536852,
+      "kM_over_kV_sat": 2.50319,
+      "zeta_lin": 0.07536,
+      "R_ber_ratio": 4.7853
+    },
+    {
+      "rtol": 1e-05,
+      "chi_sat": 0.536848,
+      "kM_over_kV_sat": 2.50321,
+      "zeta_lin": 0.07536,
+      "R_ber_ratio": 4.7831
+    },
+    {
+      "rtol": 1e-07,
+      "chi_sat": 0.536848,
+      "kM_over_kV_sat": 2.50322,
+      "zeta_lin": 0.07535,
+      "R_ber_ratio": 4.7827
+    }
+  ],
+  "subshell_sensitivity": {
+    "Pm1": {
+      "chi_on": 0.536848,
+      "chi_off": 0.536912,
+      "zeta_on": 0.07536,
+      "zeta_off": 0.07535
+    },
+    "Pm100_Re90": {
+      "chi_on": 0.562284,
+      "chi_off": 0.562297,
+      "zeta_on": 0.07968,
+      "zeta_off": 0.07967
+    }
+  },
+  "if_rk2_vs_bdf_nu1e3": [
+    {
+      "method": "BDF_1e-7",
+      "dt": 0.0,
+      "chi_sat": 0.495775,
+      "kM_over_kV_sat": 2.55786
+    },
+    {
+      "method": "IF-RK2",
+      "dt": 0.004,
+      "chi_sat": 0.495776,
+      "kM_over_kV_sat": 2.55788
+    },
+    {
+      "method": "IF-RK2",
+      "dt": 0.002,
+      "chi_sat": 0.495775,
+      "kM_over_kV_sat": 2.55787
+    }
+  ]
+}

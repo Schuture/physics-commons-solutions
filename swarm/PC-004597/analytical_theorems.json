@@ -1,0 +1,34 @@
+{
+  "theorem1_edqnm_kazantsev": {
+    "G_sym_pk_diff": "0",
+    "G_sym_pq_diff": "0",
+    "cons_VV": "0",
+    "cons_M2": "0",
+    "cons_PairA_MM": "0",
+    "cons_PairB_VM": "0",
+    "M2_flux_form_diff": "0",
+    "kazantsev_op_diff": "0",
+    "kazantsev_k32_gamma_coeff_exact": "1/2"
+  },
+  "theorem2_beresnyak_migration": {
+    "EM_kol_integral": "3*Ck*eps**(2/3)/(2*k_star**(2/3))",
+    "alpha_keq_kolmogorov_k53": "3/2",
+    "alpha_keq_IK_k32": "2"
+  },
+  "theorem3_low_pm_saturation": {
+    "angular_integral": "4/3",
+    "C_GM_symmetric_EDQNM": "1/3",
+    "C_GM_species_split_EDQNM": "2/3",
+    "C_GM_exact_linearized_MHD": "2/3",
+    "split_equals_exact_MHD": true,
+    "M_alfven_swept_resistive": "sqrt(3)*E_k*v_A/(6*eta*k)",
+    "slope_alfven_swept_on_k53": "-8/3",
+    "slope_GM_on_k53": "-11/3"
+  },
+  "theorem4_folded_geometry_baselines": {
+    "solenoidal_tensor_trace": "0",
+    "gaussian_kBxJ_over_kpar_exact": "sqrt(2)",
+    "gaussian_kBdJ_over_kpar_exact": "1",
+    "straight_sheet_kBxJ_over_k0_exact": "sqrt(3)/3"
+  }
+}
