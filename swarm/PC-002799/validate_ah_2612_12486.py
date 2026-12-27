@@ -593,10 +593,12 @@ def run_all():
             res_b["conv_1l_daN_pct"] = da
         out[name] = res_b
 
-    os.makedirs("submission/PC-002799/data", exist_ok=True)
-    with open("submission/PC-002799/data/phase1_ah_2612_12486.json", "w") as f:
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    os.makedirs(data_dir, exist_ok=True)
+    out_path = os.path.join(data_dir, "phase1_ah_2612_12486.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-002799/data/phase1_ah_2612_12486.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

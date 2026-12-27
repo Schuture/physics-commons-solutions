@@ -88,12 +88,13 @@ def solve_friedmann_jmak(
 
     def rhs(tau, y):
         Tf, rt_r, J0, J1, J2, J3, ndim, Ncum, lna = y
-        if Tf <= T_min:
+        if Tf <= T_min or not math.isfinite(rt_r):
             return [0.0] * 9
+        rt_r_c = min(max(rt_r, 1e-30), 1e6)
         rf = float(rf_spl(Tf))
         pf = float(pf_spl(Tf))
         drf = float(drf_dT_spl(Tf))
-        rt = max(rt_r * rho_fc, 1e-30 * rho_fc)
+        rt = max(rt_r_c * rho_fc, 1e-30 * rho_fc)
         pt = float(pt_of_rhot(rt))
         h = math.exp(-max(0.0, (4.0 * math.pi / 3.0) * (v_w ** 3) * J3))
         f = 1.0 - h
@@ -107,11 +108,9 @@ def solve_friedmann_jmak(
         dJ3 = 3.0 * J2
         # df/dtau = -dh/dtau = h * (4 pi / 3) v_w^3 * dJ3
         df = h * (4.0 * math.pi / 3.0) * (v_w ** 3) * dJ3
-        # Note (f'/f)(rf - rt) with smooth f -> 0 limit!
-        if f > 1e-12:
-            drt_r = -3.0 * h_r * (rt + pt) / rho_fc + (df / f) * (rf - rt) / rho_fc
-        else:
-            drt_r = -3.0 * h_r * (rt + pt) / rho_fc
+        # Smooth f -> 0 regularization avoids step discontinuity in Radau Jacobian
+        f_reg = f + 1e-10
+        drt_r = -3.0 * h_r * (rt + pt) / rho_fc + (df * f / (f_reg * f_reg)) * (rf - rt) / rho_fc
         dndim = gam * h - 3.0 * h_r * ndim
         dNcum = gam / (h_r ** 3)
         return [dTf, drt_r, dJ0, dJ1, dJ2, dJ3, dndim, dNcum, h_r]
@@ -127,10 +126,18 @@ def solve_friedmann_jmak(
     Tmin_event.terminal = True
     Tmin_event.direction = -1
 
+    def rho_zero_event(tau, y):
+        Tf = float(np.clip(y[0], T_min, T_c))
+        h = math.exp(-max(0.0, (4.0 * math.pi / 3.0) * (v_w ** 3) * y[5]))
+        rho_tot = (1.0 - h) * max(y[1] * rho_fc, 0.0) + h * float(rf_spl(Tf))
+        return rho_tot / rho_fc - 1e-3
+    rho_zero_event.terminal = True
+    rho_zero_event.direction = -1
+
     y0 = [T_c * 0.9995, float(rt_g[-1]) / rho_fc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     sol = integrate.solve_ivp(
         rhs, (0.0, 15.0), y0, method="Radau",
-        events=[done_event, Tmin_event], rtol=rtol, atol=atol, max_step=0.05
+        events=[done_event, Tmin_event, rho_zero_event], rtol=rtol, atol=atol, max_step=0.05
     )
 
     tau = sol.t

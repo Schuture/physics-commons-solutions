@@ -335,7 +335,7 @@ def compute_fluct_det_2field(r_in, h_in, s_in, M2_fn, M2_false, B0_3d, l_max=60,
     s_w = np.interp(r_wkb, r_in, s_in)
     dM2_w = np.array([M2_fn(float(hh), float(ss)) for hh, ss in zip(h_w, s_w)], dtype=float) - M2_false[None, :, :]
     tr1 = np.trace(dM2_w, axis1=1, axis2=2)
-    tr3 = np.einsum("nij,njk->n", dM2_w, dM2_w + 2.0 * M2_false[None, :, :])
+    tr3 = np.einsum("nij,nji->n", dM2_w, dM2_w + 2.0 * M2_false[None, :, :])
     M1 = float(integrate.simpson(r_wkb * tr1, x=r_wkb))
     M3 = float(integrate.simpson((r_wkb ** 3) * tr3, x=r_wkb))
 
@@ -455,6 +455,7 @@ def _self_test_against_bubbledet():
     r_split = min(0.05 * prof.R[-1], 50.0 * r0)
     r_g = np.unique(np.concatenate([np.geomspace(r0, r_split, 40), np.linspace(r_split, prof.R[-1], 1000)]))
     r_wkb = np.linspace(0.0, prof.R[-1], 2001)
+    dm2_s = 0.5 * np.interp(r_g, prof.R, prof.Phi) ** 2
     dm2_s_w = 0.5 * np.interp(r_wkb, prof.R, prof.Phi) ** 2
     M1s = float(integrate.simpson(r_wkb * dm2_s_w, x=r_wkb))
     M3s = float(integrate.simpson(r_wkb ** 3 * dm2_s_w * (dm2_s_w + 4.0), x=r_wkb))

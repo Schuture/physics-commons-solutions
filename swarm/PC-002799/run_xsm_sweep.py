@@ -40,7 +40,7 @@ from bounce_and_det import (
 )
 from friedmann_jmak import solve_friedmann_jmak, M_PL, EIGHT_PI_G_OVER_3
 
-DATA_DIR = "submission/PC-002799/data"
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 
 def f_rad_xsm(T):
@@ -557,21 +557,32 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--a2-list", type=str, default="0.85,0.90,0.95,1.00,1.02,1.04,1.05,1.061,1.08,1.10,1.12,1.15")
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
     os.makedirs(DATA_DIR, exist_ok=True)
     a2s = [float(x) for x in args.a2_list.split(",")]
     if args.quick:
         a2s = [0.90, 1.00, 1.08]
 
+    json_path = os.path.join(DATA_DIR, "xsm_sweep.json")
     results = []
+    done = set()
+    if args.resume and os.path.exists(json_path):
+        with open(json_path) as f:
+            results = json.load(f)
+        done = {round(float(r["a2"]), 4) for r in results}
     for a2 in a2s:
+        if round(a2, 4) in done:
+            print(f"a2={a2:.3f}: loaded from checkpoint", flush=True)
+            continue
         do_scales = a2 in (0.90, 0.95, 1.00, 1.05, 1.08, 1.12)
         do_conv = a2 in (0.95, 1.00, 1.06, 1.10)
         do_gy_conv = a2 in (1.00,)
         res = run_single_a2(a2, do_scales=do_scales, do_conv=do_conv, do_gy_conv=do_gy_conv)
         results.append(res)
         # Checkpoint after every point!
-        with open(os.path.join(DATA_DIR, "xsm_sweep.json"), "w") as f:
+        results.sort(key=lambda r: r["a2"])
+        with open(json_path, "w") as f:
             json.dump(results, f, indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o))
 
     # Save compact summary CSV

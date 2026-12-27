@@ -22,7 +22,7 @@ from run_xsm_sweep import (
 )
 from friedmann_jmak import solve_friedmann_jmak
 
-DATA_DIR = "submission/PC-002799/data"
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 
 def richardson_lmax(br_100, br_150):
@@ -37,10 +37,10 @@ def run_fine_point(a2, b4=1.0, mh2=125.0, v_w=0.6, l_max=150, do_ode_tol=False):
     pMZ = sm_xsm_msbar_at_MZ(mh2, a2, b4, one_loop_bsm=True)
     tc_lo, tsp = find_Tc_Tsp_3d(pMZ, "LO")
     tc_nnlo, _ = find_Tc_Tsp_3d(pMZ, "NNLO")
-    # Sample densely around the action minimum region [30, 0.90*tc_lo]
+    # Sample densely around the action minimum and nucleation region [34, 0.90*tc_lo]
     T_scan = np.concatenate([
-        np.linspace(0.90 * tc_lo, 70.0, 5),
-        np.linspace(67.0, 32.0, 15),
+        np.linspace(0.90 * tc_lo, 72.0, 7),
+        np.linspace(69.0, 34.0, 15),
     ])
     b_rows = []
     for t in T_scan:
@@ -114,7 +114,7 @@ def run_fine_point(a2, b4=1.0, mh2=125.0, v_w=0.6, l_max=150, do_ode_tol=False):
               f"bnu={_fmt(fj_ex['beta_nu_over_Hp'],'.1f')} bnu/b1p={_fmt(fj_ex['beta_nu_over_beta1p'],'.3f')} werr={_fmt(fj_ex['width_rel_err'],'.3f')} "
               f"| minB_eff={mbe['B_eff']:.1f}@{mbe['T']:.1f} dlnA(inf-150)={lnA_inf-b150['ln_A_tot']:+.2f}", flush=True)
     else:
-        print(f"a2={a2:.4f} ({time.time()-t0:.1f}s): INCOMP h_fin={fj_ex['h_final']:.3e} Tn={fj_ex['T_n']} Tp={fj_ex['T_p']} "
+        print(f"a2={a2:.4f} ({time.time()-t0:.1f}s): INCOMP h_fin={fj_ex['h_final']:.3e} Tn={fj_ex['T_n']} Tp={fj_ex['T_p']} b1p={fj_ex.get('beta1_p_over_Hp')} "
               f"minB0={mb0['B0']:.1f}@{mb0['T']:.1f} minB_eff={mbe['B_eff']:.1f}@{mbe['T']:.1f} dlnA(inf-150)={lnA_inf-b150['ln_A_tot']:+.2f}", flush=True)
 
     return {
@@ -140,12 +140,12 @@ def main():
         with open(json_path) as f:
             out = json.load(f)
         done = {round(r["a2"], 4) for r in out}
-    a2s = [1.020, 1.025, 1.028, 1.030, 1.032, 1.034, 1.035, 1.036, 1.038]
+    a2s = [1.010, 1.015, 1.018, 1.020, 1.024, 1.026, 1.028, 1.030, 1.031, 1.032, 1.034]
     for a2 in a2s:
         if round(a2, 4) in done:
             print(f"a2={a2:.4f}: loaded from checkpoint", flush=True)
             continue
-        res = run_fine_point(a2, l_max=150, do_ode_tol=(a2 in (1.030, 1.032, 1.034)))
+        res = run_fine_point(a2, l_max=150, do_ode_tol=(a2 in (1.020, 1.028, 1.030)))
         out.append(res)
         with open(json_path, "w") as f:
             json.dump(out, f, indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o))

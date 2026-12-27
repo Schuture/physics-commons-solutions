@@ -57,7 +57,9 @@ from xsm_3deft import (
 from xsm_4d_daisy import V4d_daisy
 from run_xsm_sweep import F_3d_phase, f_rad_xsm
 
-DATA_DIR = "submission/PC-002799/data"
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+DEFAULT_QCD_ROOT = ".tmp/collisions"
+DEFAULT_EW_COL_DIR = ".tmp/wg_sm_N11"
 
 
 def _cached_matcher(pMZ, T_cache_round=4):
@@ -249,6 +251,34 @@ class XSMWallGoModel(GenericModel):
         return self._eff_pot
 
 
+class XSMWallGoEWModel(GenericModel):
+    """Out-of-equilibrium TopL (6 d.o.f.) + TopR (6 d.o.f.) + SU(2) W/Z gauge bosons (9 d.o.f.),
+    matching WallGo's StandardModel QCD+EW 2->2 collision setup (matrixElements.ew.json)."""
+    def __init__(self, eff_pot, yt_eff, gw_eff):
+        self._eff_pot = eff_pot
+        self.yt = yt_eff
+        self.gw = gw_eff
+        self.clearParticles()
+        def top_msq(fields: Fields):
+            return 0.5 * (self.yt ** 2) * (fields.getField(0) ** 2)
+        def top_dmsq(fields: Fields):
+            return (self.yt ** 2) * np.transpose([fields.getField(0), 0.0 * fields.getField(1)])
+        def w_msq(fields: Fields):
+            return 0.25 * (self.gw ** 2) * (fields.getField(0) ** 2)
+        def w_dmsq(fields: Fields):
+            return 0.5 * (self.gw ** 2) * np.transpose([fields.getField(0), 0.0 * fields.getField(1)])
+        self.addParticle(Particle("TopL", index=0, msqVacuum=top_msq, msqDerivative=top_dmsq, statistics="Fermion", totalDOFs=6))
+        self.addParticle(Particle("TopR", index=1, msqVacuum=top_msq, msqDerivative=top_dmsq, statistics="Fermion", totalDOFs=6))
+        self.addParticle(Particle("W", index=4, msqVacuum=w_msq, msqDerivative=w_dmsq, statistics="Boson", totalDOFs=9))
+
+    @property
+    def fieldCount(self) -> int:
+        return 2
+
+    def getEffectivePotential(self) -> EffectivePotential:
+        return self._eff_pot
+
+
 def build_3d_free_energy_arrays(eff_pot, Tn, n_pts=450):
     """Build exact gauge-independent 3D EFT FreeEnergyArrays directly from eff_pot's
     matched spline tables (0.01s, <1e-14 consistency!)."""
@@ -300,7 +330,9 @@ def bodeker_moore_diagnostics(pMZ, Tn, order="NNLO"):
     dms2 = ms_t2 - ms_f2
     # P_LO = sum g_i c_i dm_i^2 T^2 / 24 (c_B=1, c_F=1/2)
     T2 = Tn * Tn
-    P_LO_sm = (6.0 * dmW2 + 3.0 * dmZ2 + 0.5 * 12.0 * dmt2) * T2 / 24.0
+    P_LO_top = (0.5 * 12.0 * dmt2) * T2 / 24.0
+    P_LO_ew = (6.0 * dmW2 + 3.0 * dmZ2) * T2 / 24.0
+    P_LO_sm = P_LO_ew + P_LO_top
     P_LO_with_s = P_LO_sm + 1.0 * max(0.0, dms2) * T2 / 24.0
     # P_NLO / gamma_w ~ sum_{V=W,Z} g_V (g_V^2 / (4 pi)) m_V T^3 ln(m_V / m_D) (Bodeker-Moore 2017, 1703.08215)
     mW = math.sqrt(max(dmW2, 1e-10))
@@ -314,8 +346,11 @@ def bodeker_moore_diagnostics(pMZ, Tn, order="NNLO"):
     Fm = F_3d_phase("-", Tn, pMZ, order=order)
     dV = (Fp - Fm) if (Fp is not None and Fm is not None) else None
     return {
-        "dV_Tn": dV, "P_LO_SM": P_LO_sm, "P_LO_SM_plus_S": P_LO_with_s,
+        "dV_Tn": dV, "P_LO_top": P_LO_top, "P_LO_EW": P_LO_ew,
+        "P_LO_SM": P_LO_sm, "P_LO_SM_plus_S": P_LO_with_s,
+        "dV_over_P_LO_top": (dV / P_LO_top) if (dV is not None and P_LO_top > 0) else None,
         "dV_over_P_LO_SM": (dV / P_LO_sm) if (dV is not None and P_LO_sm > 0) else None,
+        "dV_over_P_LO_SM_plus_S": (dV / P_LO_with_s) if (dV is not None and P_LO_with_s > 0) else None,
         "P_NLO_over_gamma": P_NLO_slope,
         "gamma_BM_est": ((dV - P_LO_sm) / P_NLO_slope) if (dV is not None and dV > P_LO_sm and P_NLO_slope > 0) else None,
         "v_4d": v_4d, "x_4d": x_4d,
@@ -356,15 +391,39 @@ def tachyonic_wall_diagnostics(res, pMZ, Tn):
     }
 
 
-def run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=30, include_offeq=True, col_dir=None, check_deton=True):
+def classify_steady_wall(wg, bm):
+    if wg.get("error") or wg.get("solve_error") or wg.get("solution_type") == "ERROR":
+        return "ERROR"
+    if wg.get("vw_outofeq") is not None:
+        return "STEADY_DEFLAGRATION"
+    if wg.get("deton_vw") is not None:
+        return "STEADY_DETONATION"
+    ratio = (bm or {}).get("dV_over_P_LO_SM")
+    if ratio is not None and ratio < 1.0:
+        return "UNDETERMINED_BELOW_BM_LO"
+    if ratio is not None and ratio >= 1.0:
+        return "EXCEEDS_BM_LO"
+    return "UNDETERMINED"
+
+
+def run_wallgo_case(
+    pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=30,
+    include_offeq=True, col_dir=None, check_deton=True,
+    species="top", w_mass_mode="su2", err_tol=1e-3, max_iter=20, smoothing=None,
+):
     t0 = time.time()
     pT = run_params_4d(pMZ, M_Z, 4.0 * math.pi * math.exp(-0.5772156649) * Tn)
     yt_eff = pT["yt"] if mode == "3d" else pMZ["yt"]
+    g_src = pT if mode == "3d" else pMZ
+    if w_mass_mode == "wz_avg":
+        gw_eff = math.sqrt(g_src["g"] ** 2 + g_src["gp"] ** 2 / 3.0)
+    else:
+        gw_eff = g_src["g"]
 
     if mode == "3d":
         pr = match_3d_eft(pMZ, Tn)
         if pr["mphi2_bar"] >= 0 or pr["mS2_bar"] >= 0:
-            return {"mode": mode, "error": "missing phase at Tn"}
+            return {"mode": mode, "species": species, "error": "missing phase at Tn"}
         v0 = math.sqrt(-pr["mphi2_bar"] / pr["lam_bar"]) * math.sqrt(Tn)
         x0 = math.sqrt(-pr["mS2_bar"] / pr["b4_bar"]) * math.sqrt(Tn)
         eff_pot = XSM3DEFTPotential(pMZ, Tn, order_hydro=order, xi=xi)
@@ -374,17 +433,20 @@ def run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=30, includ
         v0, x0 = 200.0, 100.0
         fe_high, fe_low = None, None
 
-    model = XSMWallGoModel(eff_pot, yt_eff)
+    if species == "top_W":
+        model = XSMWallGoEWModel(eff_pot, yt_eff, gw_eff)
+    else:
+        model = XSMWallGoModel(eff_pot, yt_eff)
     mgr = WallGoManager()
     mgr.setVerbosity(logging.WARNING)
     mgr.registerModel(model)
     mgr.config.configGrid.spatialGridSize = M
     mgr.config.configGrid.momentumGridSize = N
     mgr.config.configGrid.ratioPointsWall = 0.5
-    mgr.config.configGrid.smoothing = 0.1
-    mgr.config.configEOM.errTol = 1e-3
+    mgr.config.configGrid.smoothing = smoothing if smoothing is not None else (0.3 if species == "top_W" else 0.1)
+    mgr.config.configEOM.errTol = err_tol
     mgr.config.configEOM.pressRelErrTol = 0.1
-    mgr.config.configEOM.maxIterations = 20
+    mgr.config.configEOM.maxIterations = max_iter
     mgr.config.configHydrodynamics.tmin = 0.1
     mgr.config.configHydrodynamics.tmax = 5.0
     mgr.config.configHydrodynamics.relativeTol = 1e-6
@@ -394,7 +456,10 @@ def run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=30, includ
     mgr.config.configThermodynamics.phaseTracerTol = 1e-6
 
     if col_dir is None:
-        col_dir = f".tmp/PC-002799/collisions_N{N}"
+        if species == "top_W":
+            col_dir = DEFAULT_EW_COL_DIR
+        else:
+            col_dir = os.path.join(DEFAULT_QCD_ROOT, f"qcd_N{N}")
     mgr.setPathToCollisionData(pathlib.Path(col_dir).resolve())
 
     phase_info = PhaseInfo(temperature=Tn, phaseLocation1=Fields([0.0, x0]), phaseLocation2=Fields([v0, 0.0]))
@@ -403,17 +468,18 @@ def run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=30, includ
     try:
         mgr.setupThermodynamicsHydrodynamics(phase_info, dscale, freeEnergyArraysHighT=fe_high, freeEnergyArraysLowT=fe_low)
     except Exception as e:
-        return {"mode": mode, "order": order, "xi": xi, "N": N, "M": M, "error": f"setup failed: {e}"}
+        return {"mode": mode, "species": species, "w_mass_mode": w_mass_mode, "order": order, "xi": xi, "N": N, "M": M, "error": f"setup failed: {e}"}
 
     try:
         vw_lte = float(mgr.wallSpeedLTE())
-    except Exception as e:
+    except Exception:
         vw_lte = None
     vJ = float(mgr.hydrodynamics.vJ)
     vMin = float(mgr.hydrodynamics.vMin)
 
     out = {
-        "mode": mode, "order": order, "xi": xi, "N": N, "M": M, "Tn": Tn,
+        "mode": mode, "species": species, "w_mass_mode": w_mass_mode if species == "top_W" else None,
+        "order": order, "xi": xi, "N": N, "M": M, "Tn": Tn,
         "vw_LTE": vw_lte, "vJ": vJ, "vMin": vMin, "runtime_s": 0.0,
     }
     if not include_offeq:
@@ -432,9 +498,9 @@ def run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=30, includ
             "T_plus": float(res.temperaturePlus) if res.temperaturePlus is not None else None,
             "T_minus": float(res.temperatureMinus) if res.temperatureMinus is not None else None,
             "wall_widths_T": [float(w * Tn) for w in res.wallWidths] if res.wallWidths is not None else None,
-            "lin_crit_1": float(res.linearizationCriterion1) if res.linearizationCriterion1 is not None else None,
-            "lin_crit_2": float(res.linearizationCriterion2) if res.linearizationCriterion2 is not None else None,
-            "trunc_err": float(res.truncationError) if res.truncationError is not None else None,
+            "lin_crit_1": float(res.linearizationCriterion1) if getattr(res, "linearizationCriterion1", None) is not None else None,
+            "lin_crit_2": float(res.linearizationCriterion2) if getattr(res, "linearizationCriterion2", None) is not None else None,
+            "trunc_err": float(res.truncationError) if getattr(res, "truncationError", None) is not None else None,
             "eom_resid": [float(x) for x in res.eomResidual] if getattr(res, "eomResidual", None) is not None else None,
             "em_viol": [float(x) for x in res.violationOfEMConservation] if getattr(res, "violationOfEMConservation", None) is not None else None,
             "max_abs_deltaF": float(np.max(np.abs(res.deltaF))) if getattr(res, "deltaF", None) is not None else None,
@@ -449,8 +515,10 @@ def run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=30, includ
                     d0 = dlist[0]
                     out["deton_type"] = d0.solutionType.name
                     out["deton_vw"] = float(d0.wallVelocity) if d0.wallVelocity is not None else None
-                    out["deton_lin1"] = float(d0.linearizationCriterion1) if d0.linearizationCriterion1 is not None else None
-                    out["deton_lin2"] = float(d0.linearizationCriterion2) if d0.linearizationCriterion2 is not None else None
+                    l1 = getattr(d0, "linearizationCriterion1", None)
+                    l2 = getattr(d0, "linearizationCriterion2", None)
+                    out["deton_lin1"] = float(l1) if l1 is not None else None
+                    out["deton_lin2"] = float(l2) if l2 is not None else None
             except Exception as e:
                 out["deton_error"] = str(e)
     except Exception as e:
@@ -464,27 +532,63 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sweep-json", default=os.path.join(DATA_DIR, "xsm_sweep.json"))
     ap.add_argument("--fine-csv", default=os.path.join(DATA_DIR, "xsm_fine_turnover_smooth.csv"))
+    ap.add_argument("--qcd-col-root", default=DEFAULT_QCD_ROOT)
+    ap.add_argument("--ew-col-dir", default=DEFAULT_EW_COL_DIR)
     ap.add_argument("--conv-a2", type=float, default=1.00)
     ap.add_argument("--skip-conv-4d", action="store_true")
+    ap.add_argument("--skip-ew", action="store_true")
     args = ap.parse_args()
 
     with open(args.sweep_json) as f:
-        sweep = json.load(f)
-    # Include fine turnover points (1.025..1.036) with smooth T_n from xsm_fine_turnover_smooth.csv
+        sweep_raw = json.load(f)
+    # Build unified sorted list of points; for fine points (a2 >= 1.010), use smooth fine T_n when available
+    fine_map = {}
     if os.path.exists(args.fine_csv):
         with open(args.fine_csv) as f:
             for fr in csv.DictReader(f):
-                a2f = float(fr["a2"])
-                if a2f > 1.021 and fr.get("T_n") and fr["completed"] == "True":
-                    sweep.append({"a2": a2f, "Mh2": 125.0, "b4": 1.0, "fj_exact": {"T_n": float(fr["T_n"])}, "from_fine": True})
-        sweep.sort(key=lambda r: r["a2"])
+                a2f = round(float(fr["a2"]), 4)
+                if fr.get("T_n"):
+                    fine_map[a2f] = {
+                        "a2": float(fr["a2"]), "Mh2": 125.0, "b4": 1.0,
+                        "fj_exact": {"T_n": float(fr["T_n"]), "completed": fr["completed"] == "True"},
+                        "from_fine": True,
+                    }
+    sweep = []
+    seen = set()
+    for row in sweep_raw:
+        k = round(float(row["a2"]), 4)
+        if k in fine_map:
+            merged = dict(row)
+            merged["fj_exact"] = dict(row["fj_exact"])
+            merged["fj_exact"]["T_n"] = fine_map[k]["fj_exact"]["T_n"]
+            merged["from_fine"] = True
+            sweep.append(merged)
+        else:
+            sweep.append(row)
+        seen.add(k)
+    for k, frow in sorted(fine_map.items()):
+        if k not in seen:
+            sweep.append(frow)
+    sweep.sort(key=lambda r: r["a2"])
 
-    # Check available collision dirs
-    avail_N = sorted([int(d.split("collisions_N")[1]) for d in os.listdir(".tmp/PC-002799") if d.startswith("collisions_N") and os.listdir(os.path.join(".tmp/PC-002799", d))])
-    print(f"Available odd-N WallGoCollision dirs: {avail_N}", flush=True)
+    # Check available QCD odd-N collision dirs
+    avail_N = []
+    if os.path.isdir(args.qcd_col_root):
+        for d in os.listdir(args.qcd_col_root):
+            if d.startswith("qcd_N") and os.listdir(os.path.join(args.qcd_col_root, d)):
+                avail_N.append(int(d.split("qcd_N")[1]))
+    avail_N.sort()
+    print(f"Available odd-N QCD collision dirs in {args.qcd_col_root}: {avail_N}", flush=True)
     base_N = 11 if 11 in avail_N else avail_N[0]
+    qcd_dir = lambda n: os.path.join(args.qcd_col_root, f"qcd_N{n}")
 
-    results = {"sweep": [], "xi_check_3d": [], "conv_4d_xi": [], "convergence_N": [], "convergence_M": []}
+    results = {
+        "sweep": [], "ew_top_W": [], "xi_check_3d": [],
+        "conv_4d_xi": [], "convergence_N": [], "convergence_M": [],
+    }
+    fine_results = []
+    ew_targets = {0.90, 0.95, 1.00, 1.015, 1.020, 1.024}
+
     for row in sweep:
         a2 = row["a2"]
         fj = row["fj_exact"]
@@ -495,48 +599,71 @@ def main():
             continue
         pMZ = sm_xsm_msbar_at_MZ(row["Mh2"], a2, row["b4"], one_loop_bsm=True)
         bm = bodeker_moore_diagnostics(pMZ, Tn, order="NNLO")
-        wg = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=base_N, M=30, include_offeq=True)
+        wg = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=base_N, M=30, include_offeq=True, col_dir=qcd_dir(base_N), species="top")
         wg["a2"] = a2
+        wg["from_fine"] = bool(row.get("from_fine", False))
         wg["bodeker_moore"] = bm
-        print(f"a2={a2:.3f} Tn={Tn:.2f}: vw_LTE={wg.get('vw_LTE')} vJ={wg.get('vJ')} vw_oe={wg.get('vw_outofeq')} "
-              f"type={wg.get('solution_type')} lin1={wg.get('lin_crit_1')} dV/PLO={bm['dV_over_P_LO_SM']} err={wg.get('error') or wg.get('solve_error')} ({wg.get('runtime_s')}s)", flush=True)
+        wg["steady_wall_status"] = classify_steady_wall(wg, bm)
+        print(f"a2={a2:.3f} Tn={Tn:.2f} [top]: vw_LTE={wg.get('vw_LTE')} vJ={wg.get('vJ')} vw_oe={wg.get('vw_outofeq')} "
+              f"type={wg.get('solution_type')} status={wg['steady_wall_status']} dV/PLO={bm['dV_over_P_LO_SM']} ({wg.get('runtime_s')}s)", flush=True)
         results["sweep"].append(wg)
+        if row.get("from_fine"):
+            fine_results.append(wg)
+
+        # Electroweak TopL + TopR + W gauge-boson friction check at key points
+        if not args.skip_ew and os.path.isdir(args.ew_col_dir) and any(abs(a2 - t) < 1e-4 for t in ew_targets):
+            modes_w = ["su2", "wz_avg"] if any(abs(a2 - t) < 1e-4 for t in (0.95, 1.00, 1.020)) else ["su2"]
+            M_ew = 20 if a2 <= 0.96 else 15
+            for wm in modes_w:
+                we = run_wallgo_case(
+                    pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=M_ew,
+                    include_offeq=True, col_dir=args.ew_col_dir, species="top_W",
+                    w_mass_mode=wm, err_tol=2e-3, max_iter=15, smoothing=0.3,
+                )
+                we["a2"] = a2
+                we["bodeker_moore"] = bm
+                we["steady_wall_status"] = classify_steady_wall(we, bm)
+                print(f"  [top+W {wm:6s} M={M_ew}] a2={a2:.3f} Tn={Tn:.2f}: vw_oe={we.get('vw_outofeq')} type={we.get('solution_type')} "
+                      f"deton={we.get('deton_vw')} status={we['steady_wall_status']} lin1={we.get('lin_crit_1')} trunc={we.get('trunc_err')} ({we.get('runtime_s')}s)", flush=True)
+                results["ew_top_W"].append(we)
 
         # Explicit xi-invariance test for 3D EFT LTE + out-of-eq at a2 = conv_a2
         if abs(a2 - args.conv_a2) < 1e-4:
             for xi in [0.0, 1.0, 5.0, 20.0]:
-                wx = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=xi, N=base_N, M=30, include_offeq=True, check_deton=False)
+                wx = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=xi, N=base_N, M=30, include_offeq=True, col_dir=qcd_dir(base_N), check_deton=False)
                 print(f"  [3D xi={xi:4.1f}] vw_LTE={wx.get('vw_LTE')} vw_oe={wx.get('vw_outofeq')} err={wx.get('error') or wx.get('solve_error')}", flush=True)
                 results["xi_check_3d"].append(wx)
 
             # Convergence in spectral momentum grid N (odd!)
             for N_t in avail_N:
-                wn = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=N_t, M=30, include_offeq=True, check_deton=False)
+                wn = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=N_t, M=30, include_offeq=True, col_dir=qcd_dir(N_t), check_deton=False)
                 print(f"  [conv N={N_t:2d}] vw_oe={wn.get('vw_outofeq')} trunc={wn.get('trunc_err')} lin1={wn.get('lin_crit_1')} ({wn.get('runtime_s')}s)", flush=True)
                 results["convergence_N"].append(wn)
 
             # Convergence in spatial grid M
             for M_t in [15, 30, 50, 70]:
-                wm = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=base_N, M=M_t, include_offeq=True, check_deton=False)
-                print(f"  [conv M={M_t:2d}] vw_oe={wm.get('vw_outofeq')} trunc={wm.get('trunc_err')} eom={wm.get('eom_resid')} ({wm.get('runtime_s')}s)", flush=True)
-                results["convergence_M"].append(wm)
+                wm_r = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=base_N, M=M_t, include_offeq=True, col_dir=qcd_dir(base_N), check_deton=False)
+                print(f"  [conv M={M_t:2d}] vw_oe={wm_r.get('vw_outofeq')} trunc={wm_r.get('trunc_err')} eom={wm_r.get('eom_resid')} ({wm_r.get('runtime_s')}s)", flush=True)
+                results["convergence_M"].append(wm_r)
 
         # Conventional 4D daisy 1-loop xi sweep comparison
         if not args.skip_conv_4d and row.get("conv_4d") and a2 in (0.95, 1.00, 1.05):
             for cr in row["conv_4d"]:
                 if cr.get("mu_mode") == "MZ" and cr.get("Tn") is not None:
-                    wc = run_wallgo_case(pMZ, cr["Tn"], mode="4d_conv", xi=cr["xi"], N=base_N, M=30, include_offeq=True, check_deton=False)
+                    wc = run_wallgo_case(pMZ, cr["Tn"], mode="4d_conv", xi=cr["xi"], N=base_N, M=30, include_offeq=True, col_dir=qcd_dir(base_N), check_deton=False)
                     wc["a2"] = a2
                     print(f"  [4D conv a2={a2:.2f} xi={cr['xi']:4.1f}] Tn={cr['Tn']:.2f} vw_LTE={wc.get('vw_LTE')} vw_oe={wc.get('vw_outofeq')} err={wc.get('error')}", flush=True)
                     results["conv_4d_xi"].append(wc)
 
         with open(os.path.join(DATA_DIR, "wallgo_results.json"), "w") as f:
             json.dump(results, f, indent=2)
+        with open(os.path.join(DATA_DIR, "wallgo_fine_results.json"), "w") as f:
+            json.dump(fine_results, f, indent=2)
 
     # Compact CSV for sweep
     csv_path = os.path.join(DATA_DIR, "wallgo_summary.csv")
-    cols = ["a2", "Tn", "vw_LTE", "vJ", "vMin", "vw_outofeq", "solution_type", "deton_vw",
-            "dV_over_P_LO_SM", "gamma_BM_est", "lin_crit_1", "lin_crit_2", "trunc_err",
+    cols = ["a2", "Tn", "vw_LTE", "vJ", "vMin", "vw_outofeq", "solution_type", "steady_wall_status", "deton_vw",
+            "dV_over_P_LO_top", "dV_over_P_LO_SM", "gamma_BM_est", "lin_crit_1", "lin_crit_2", "trunc_err",
             "min_mS2_over_T2", "min_mG2_over_T2", "frac_wall_tach_scalar"]
     with open(csv_path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols)
@@ -549,13 +676,16 @@ def main():
             w.writerow({
                 "a2": r.get("a2"), "Tn": r.get("Tn"), "vw_LTE": r.get("vw_LTE"), "vJ": r.get("vJ"),
                 "vMin": r.get("vMin"), "vw_outofeq": r.get("vw_outofeq"), "solution_type": r.get("solution_type"),
-                "deton_vw": r.get("deton_vw"), "dV_over_P_LO_SM": bm.get("dV_over_P_LO_SM"),
+                "steady_wall_status": r.get("steady_wall_status"),
+                "deton_vw": r.get("deton_vw"),
+                "dV_over_P_LO_top": bm.get("dV_over_P_LO_top"),
+                "dV_over_P_LO_SM": bm.get("dV_over_P_LO_SM"),
                 "gamma_BM_est": bm.get("gamma_BM_est"), "lin_crit_1": r.get("lin_crit_1"),
                 "lin_crit_2": r.get("lin_crit_2"), "trunc_err": r.get("trunc_err"),
                 "min_mS2_over_T2": ta.get("min_mS2_over_T2"), "min_mG2_over_T2": ta.get("min_mG2_over_T2"),
                 "frac_wall_tach_scalar": ta.get("frac_wall_tach_scalar"),
             })
-    print(f"\nSaved {csv_path} and wallgo_results.json")
+    print(f"\nSaved {csv_path}, wallgo_results.json, and wallgo_fine_results.json")
 
 
 if __name__ == "__main__":
