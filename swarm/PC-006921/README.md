@@ -1,6 +1,6 @@
 # PC-006921 · Off-shell spectral weights for black-hole absorption
 
-**Partial result.** [Solution](solution.md) · [Static sign proof](PROOF.md) · [Issue text](issue.md) · [Review reply](RESPONSE.md) · [Claim and limitations](result.json)
+**Partial result.** [Solution](solution.md) · [Static sign proof](PROOF.md) · [Issue text](issue.md) · [Review reply](RESPONSE.md) · [Claim and limitations](result.json) · [Revision report](report.md)
 
 ## What is established
 
@@ -14,7 +14,9 @@ For either sign of Kerr $m\ne0$ this argument is conditional on the paired spect
 
 The numerical runs used Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3, mpmath 1.3.0 and SymPy 1.14.0. These package versions are listed in [requirements.txt](requirements.txt). Run from this folder. Numerical output is written next to the scripts.
 
-For a quick check of the saved data, run `python3 verify_results.py`. It needs only the standard library. To check the analytic work and regenerate the data, use
+For a quick check of the saved data, run `python3 verify_results.py`. It needs only the standard library. It recomputes the mode sums, the Schwarzschild Simpson integrals and the comparison with an analytically integrated unit-transmission term. The very small flux residuals in the data were computed before rounding the individual factors. Reproducing these residuals requires the wave solvers.
+
+To check the analytic work and regenerate all three data files, run
 
 ```bash
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
@@ -25,12 +27,12 @@ python3 verify_ode.py
 python3 verify_results.py
 ```
 
-The first two scripts check the local expansion, model examples, mode pairing and coefficient identities. See Secs. 4 and 6 of `solution.md` for normalizations, sampling and limitations.
+The first script checks the local expansion, the four principal values by direct quadrature and the static identities. The second checks mode pairing, low-frequency coefficients and radial recurrences. See Secs. 4 and 6 of `solution.md` for normalizations, sampling and limitations.
 
 | Data file | Contents | Command to regenerate just this file |
 |---|---|---|
 | [results.json](results.json) | MST flux benchmarks, low-frequency samples, Schwarzschild RW transmissions and quadratures | `python3 verify_pc006921.py --parts123` |
 | [results_part4_5.json](results_part4_5.json) | Both members of every Kerr pair, cutoff and precision comparisons, spectral examples | `python3 run_part4_5.py` |
-| [results_ode.json](results_ode.json) | Direct angular and radial calculations compared with the MST data | `python3 verify_ode.py` after creating the preceding file |
+| [results_ode.json](results_ode.json) | Direct Teukolsky comparisons for 72 Kerr factors and independent Schwarzschild quadratures at $E=2$ | `python3 verify_ode.py` after creating the preceding file |
 
-The singular [result.json](result.json) contains the scientific claim. The original `check_kerr_page.py` is retained as an exploratory calculation. It prints trial expressions with different normalizations. For the frequency convention here the identity is $(\omega-m\Omega_H)/\kappa_H=((1+\kappa)\epsilon-m\chi)/\kappa$, with $\kappa_H=\kappa/[R_S(1+\kappa)]$. The checks used in the solution are in `verify_modes_sympy.py`.
+The claim is recorded in [result.json](result.json). The original `check_kerr_page.py` is retained as an exploratory calculation. It prints trial expressions with different normalizations. For the frequency convention here the identity is $(\omega-m\Omega_H)/\kappa_H=((1+\kappa)\epsilon-m\chi)/\kappa$, with $\kappa_H=\kappa/[R_S(1+\kappa)]$. The checks used in the solution are in `verify_modes_sympy.py`.

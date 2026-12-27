@@ -2,7 +2,7 @@
 
 ## 1. Main result and scope
 
-**Partial result.** In a fixed-weight retarded dispersion model, matching the threshold slopes removes the unwanted logarithm. The static response depends on a different quantity, a moment over **all** intermediate masses. For integer spin and purely absorptive nonnegative weights this moment is strictly positive or diverges positively. Thus this class fails the zero-response requirement even when it passes the log test.
+**Partial result.** In a fixed-weight retarded dispersion model, equal one-sided slopes of the signed density at threshold remove the log specified in (ii). The static response depends on a different quantity, a moment over **all** intermediate masses. For integer spin, purely absorptive nonnegative weights with nonzero leading absorption make this moment strictly positive or positively divergent. Thus this class fails the zero-response requirement even when it passes the log test.
 
 The core sign argument for the Schwarzschild gravitational quadrupole is due to [Vidal, Dantas, Sturani & Menezes, arXiv:2410.23384](https://arxiv.org/abs/2410.23384), Sec. 4, Eq. (4.7) / (52) and the paragraph immediately following it. We apply it to the two mass channels for $s=0,\pm1,\pm2$, keep the heavy contribution explicit, and identify the extra sign assumption needed when masses below $M$ are allowed. We also give a local test that distinguishes the two lowest logarithms.
 
@@ -30,9 +30,9 @@ f_m(y)&=\nu'_m(y)=W_{s,m}(y)-\eta_s W_{u,m}(-y),\qquad
 \eta_s=(-1)^{2|s|}.
 \end{aligned}
 $$
-Here $\chi_m$ is the reduced susceptibility and $\chi$ without indices is the black-hole spin. The letters $s,u$ on $W$ label the direct and crossed channels. Common normalization factors and the change of mass variable are absorbed into $W$, the product of density and squared coupling in a diagonal absorptive channel. The orientation of the denominators fixes $\operatorname{Im}\chi_m(\omega+i0)=\pi f_m(\omega)$ at continuity points. Its real part is a principal value (PV). Below threshold this prescription measures **net** absorption for $\eta_s=+1$. Positive microscopic transition weights need not imply positive net flux.
+Here $\chi_m$ is the reduced susceptibility and $\chi$ without indices is the black-hole spin. The letters $s,u$ on $W$ label the direct and crossed channels. Common normalization factors and the change of mass variable are absorbed into $W$, the product of density and squared coupling in a diagonal absorptive channel. The orientation of the denominators fixes $\operatorname{Im}\chi_m(\omega+i0)=\pi f_m(\omega)$ at continuity points. Its real part is a principal value (PV). Below threshold this prescription measures **net** absorption for $\eta_s=+1$. Unitarity requires nonnegative products for absorbed radiation. Extending this sign to every off-shell mass is an assumption in the obstruction below. Positive microscopic transition weights need not imply positive net flux.
 
-The tests concern a response with no additional analytic term, a fixed prefactor and, unless stated otherwise, real weights independent of external frequency. We assume locally integrable densities without an atom at zero. No general reduction of arbitrary off-shell vertices or of the whole black-hole perturbation theory (BHPT) amplitude to this form is assumed. The static conservative response means the real coefficient left after removing the kinematic power. Setting the full amplitude to zero at $\omega=0$ would lose that coefficient for $\ell>0$.
+The tests concern a response with no additional analytic term, a fixed prefactor and, unless stated otherwise, real weights independent of external frequency. We assume locally integrable densities without an atom at zero. No general reduction of arbitrary off-shell vertices or of the whole black-hole perturbation theory (BHPT) amplitude to this form is assumed. The static conservative response means the real coefficient left after removing the kinematic power. We evaluate it as a symmetric moment at zero and check agreement with the boundary limit for regular data in [PROOF.md](PROOF.md). Setting the full amplitude to zero at $\omega=0$ would lose that coefficient for $\ell>0$.
 
 ### 2.2 Relation to the literature and the platform record
 
@@ -73,6 +73,12 @@ where $H$ is analytic and $\Delta D=D_+-D_-$. In particular $\Delta A=[\nu']$, $
 | $\epsilon^{2\lvert s\rvert}\log\epsilon$ | $-\Delta A$ | $\nu'(0^+)=\nu'(0^-)$ |
 | $\epsilon^{2\lvert s\rvert+1}\log\epsilon$ | $-\Delta B$ | $\nu''(0^+)=\nu''(0^-)$ |
 
+The same test can be applied directly to the two weights. Reflection of the crossed argument gives
+$$
+ [\nu']=[W_s]+\eta_s[W_u],\qquad [\nu'']=[W_s']-\eta_s[W_u'] .
+$$
+Here the jumps on the right use the mass variable $x$. For integer spin with nonnegative weights supported on $x\ge0$, removing the lower log requires both right limits to vanish. Removing the higher log requires equal right slopes, independently of those limits.
+
 **External-frequency dependence.** If $f_\pm(y,\omega)$ are jointly analytic up to the origin on their sides and the outer contribution remains analytic, the multiplier of $-\log(\omega/\delta)$ is
 $$
  f_+(\omega,\omega)-f_-(\omega,\omega)
@@ -88,6 +94,8 @@ The brackets here compare branches at $(y,\omega)=(0,0)$. Equivalently the secon
 | $cx,0$ | $c\Lambda+c\omega\log(1-\omega/\Lambda)-c\omega L$ | $(0,-c)$ |
 | $cx,cx$ | $2c\Lambda+c\omega\log((\Lambda-\omega)/(\Lambda+\omega))$ | $(0,0)$ |
 | $c\omega,c\omega$ frozen on shell | $c\omega\log(1-\omega^2/\Lambda^2)-2c\omega L$ | $(0,-2c)$ |
+
+As a check independent of polynomial division, `verify_integrals_sympy.py` uses SciPy’s Cauchy principal value quadrature for the direct term and ordinary quadrature for the crossed term. For each row it tests $(c,\Lambda)=(0.7,3.75),(1,10)$ and $\omega/\Lambda=10^{-4},1/7,0.5,0.8$. The largest absolute discrepancy from the displayed formulas across all 32 evaluations was $4.44\times10^{-13}$.
 
 In the symmetric fixed case $f$ is odd, so its slopes agree, but a jump at zero is possible. If $W(x)=cx+d x^2+\cdots$ for $x>0$, both first logs vanish while the reduced $\omega^2\log(\omega/\delta)$ coefficient is $-2d$. With Kerr crossing $f_m(-y)=-f_{-m}(y)$ for integer spin, write $f_m(y)=a_m+b_m y+\cdots$ for $y>0$. Then $\Delta A_m=a_m+a_{-m}$ and $\Delta B_m=b_m-b_{-m}$. The intercept must be odd in $m$ and the slope even in $m$ to cancel both. Crossing alone does not guarantee those relations.
 
@@ -121,7 +129,11 @@ $$
 $$
 In Schwarzschild with $m$ degeneracy, or for Kerr $m=0$, this is $2f_m(x)$. If net absorption is nonnegative throughout $(0,b)$ and positive on a set of nonzero measure, and the tail is nonnegative, the strict obstruction persists. Matching the positive Schwarzschild absorption on **that whole interval** is sufficient. It is a stronger input than condition (i). For example a detailed-balance pair with $W(-x)=e^{-\beta x}W(x)$, $\beta>0$, has $f(x)=(1-e^{-\beta x})W(x)$ on $(0,b)$. This illustrates a sign condition without assuming a thermal relation for all states.
 
-**Kerr with $m\ne0$.** The co-rotating horizon frequency is $\omega-m\Omega_H$ with $\Omega_H=\chi/[R_S(1+\kappa)]$. For integer-spin waves the flux factor has the sign of this frequency, as in [Aoude, Marinellis & Ochirov, arXiv:2612.29257](https://arxiv.org/html/2612.29257v1), Eqs. (169)–(173) for the gravitational example. At fixed $\chi>0$ and $m>0$ the $+m$ member can thus be negative in $0<\epsilon<m\chi/(1+\kappa)$. For $m<0$ that same member occurs in the crossed channel. If $f_{\pm m}(x)=N(x)\Gamma_{\ell,\pm m}(R_Sx)$ for a common $N(x)>0$, the sufficient sign test is positivity of the paired sum on the relevant interval. A direct positive $\Gamma_{\ell,-|m|}$ is insufficient. This argument is conditional for every nonzero $m$. Even a sign change would require evaluating the moment before drawing a conclusion.
+**Kerr with $m\ne0$.** The co-rotating horizon frequency is $\omega-m\Omega_H$ with $\Omega_H=\chi/[R_S(1+\kappa)]$. For integer-spin waves the flux factor has the sign of this frequency, as in [Aoude, Marinellis & Ochirov, arXiv:2612.29257](https://arxiv.org/html/2612.29257v1), Eqs. (169)–(173) for the gravitational example. At fixed $\chi>0$ and $m>0$ the $+m$ member can thus be negative in $0<\epsilon<m\chi/(1+\kappa)$. For $m<0$ that same member occurs in the crossed channel. If $f_{\pm m}(x)=N(x)\Gamma_{\ell,\pm m}(R_Sx)$ for a common $N(x)>0$, the overlap contribution to $C_m$ is
+$$
+ \int_0^b\frac{N(x)}{x}\left[\Gamma_{\ell m}(R_Sx)+\Gamma_{\ell,-m}(R_Sx)\right]dx.
+$$
+With a nonnegative heavy tail, positivity of the paired sum throughout this interval suffices for the obstruction. A direct positive $\Gamma_{\ell,-|m|}$ is insufficient. This argument is conditional for every nonzero $m$. Even a sign change would require evaluating the moment before drawing a conclusion.
 
 **Subtractions.** A divergent ultraviolet moment requires a regulator and additional high-frequency input or subtractions to define a finite response. The number of subtractions needed depends on the tail. A positive infrared divergence is a different failure. For a finite positive moment, imposing $C_m=0$ through an independent constant would change the model and violate the rule against tuning the static response.
 
@@ -157,7 +169,7 @@ $$
   =\int_0^\infty \rho_O(x)\frac{2x^3}{x^2-z^2}\,dx-\pi c\Lambda
   =-\frac{\pi c\Lambda z}{z+i\Lambda}.
 $$
-Indeed $2xz^2/(x^2-z^2)=2x^3/(x^2-z^2)-2x$. The first term after rewriting uses the fixed on-shell weight $x^2\rho_O(x)$ and has static value $\pi c\Lambda$. The external derivative supplies precisely the compensating constant. The original $\rho_O$ also has a divergent norm at zero. This example does not evade the fixed-weight argument. Replacing $z$ by $z-m\Omega_H$ in this same function gives $\operatorname{Re}\chi_{\rm der}(-m\Omega_H)=-\pi c\Lambda(m\Omega_H)^2/[\Lambda^2+(m\Omega_H)^2]$.
+Indeed $2xz^2/(x^2-z^2)=2x^3/(x^2-z^2)-2x$. The integral on the right uses the fixed weight $x^2\rho_O(x)$ and has static value $\pi c\Lambda$. The external derivative supplies precisely the compensating constant. The original $\rho_O$ also has a divergent norm at zero. This example does not evade the fixed-weight argument. Replacing $z$ by $z-m\Omega_H$ in this same function gives $\operatorname{Re}\chi_{\rm der}(-m\Omega_H)=-\pi c\Lambda(m\Omega_H)^2/[\Lambda^2+(m\Omega_H)^2]$.
 
 ### 3.4 A conditional half-integer example
 
@@ -190,13 +202,13 @@ $$
  \left|\frac{B^{\rm trans}}{B^{\rm inc}}\right|^2,\quad
  r_+=1+\kappa,\quad k_H=\omega-\frac{m\chi}{2r_+}.
 $$
-The code computes reflection $R$ separately. Sixteen benchmark modes at 40 decimal working digits and radial series bounds $-40\le n\le40$ have maximum flux residual $|R+T-1|\simeq8.0\times10^{-41}$. This checks the internal normalization. It is not an error bound on $T$. The stored low-frequency samples include, at $\chi=0.6$, $\epsilon=10^{-4}$, $s=-2$, $\ell=2$, the following comparison with [Bautista et al.](https://arxiv.org/html/2411.03382v2), Eqs. (12), (22)–(23).
+The code computes reflection $R$ separately. Sixteen benchmark points at 40 decimal working digits and radial series bounds $-40\le n\le40$ have maximum flux residual $|R+T-1|\simeq8.0\times10^{-41}$. This checks the internal normalization. It is not an error bound on $T$. The stored low-frequency samples include, at $\chi=0.6$, $\epsilon=10^{-4}$, $s=-2$, $\ell=2$, the following comparison with [Bautista et al.](https://arxiv.org/html/2411.03382v2), Eqs. (12), (22)–(23).
 
 | $m$ | $-2$ | $-1$ | $0$ | $1$ | $2$ |
 |---|---:|---:|---:|---:|---:|
 | $T/[-2(\beta^{(5)}\epsilon^5+\beta^{(6)}\epsilon^6)]$ | 1.000000441 | 1.000000526 | 1.000314397 | 1.000000141 | 1.000000123 |
 
-For $m=0$ the $\epsilon^5$ term vanishes, so only the leading nonzero power is used there. One caution concerning Sec. 3.1 comes directly from Eq. (22). Its $\beta^{(5)}$ is odd in $m$, and the odd part of $\beta^{(6)}$ is $\pi\beta^{(5)}$ (`verify_modes_sympy.py`). Thus even the slope of the raw $T/\epsilon^5$ need not be even in $m$. A claim of automatic cancellation for the matched response would require specifying how the flux is converted to its density beyond leading order.
+For $m=0$ the $\epsilon^5$ term vanishes, so only the leading nonzero power is used there. One caution concerning Sec. 3.1 comes directly from Eq. (22). Its $\beta^{(5)}$ is odd in $m$, and the odd part of $\beta^{(6)}$ is $\pi\beta^{(5)}$ (`verify_modes_sympy.py`). Thus the slope of the raw $T/\epsilon^5$ need not be even in $m$. A claim of automatic cancellation for the matched response would require specifying how the flux is converted to its density beyond leading order.
 
 ### 4.2 Schwarzschild real-frequency moments
 
@@ -235,14 +247,23 @@ The production grid uses composite Simpson integration with $h=0.00625$ on $[0,2
 
 The largest change on the last halving is $4.34\times10^{-7}$. For $(-2,2)$ the last change exceeds the preceding one, so we attach no fixed convergence order to these differences. At nine frequencies per mode we also increased both radial series orders to 32, used $r_{\rm end}=\max(18,60/\epsilon)$ and tightened the tolerances to $2\times10^{-13}$ and $2\times10^{-15}$. The largest relative change in $T$ was $1.21\times10^{-11}$. These are sensitivity checks.
 
-| $(s,\ell)$ | $I(12)$ | $B(12)$ | $I(2)+B(2)$ | $I(12)+B(12)$ |
-|---|---:|---:|---:|---:|
-| $(0,0)$ | 2.54025780 | 0.0416667 | 2.58192446 | 2.58192446 |
-| $(0,1)$ | 36.92159079 | 0.00347222 | 36.92506297 | 36.92506301 |
-| $(-1,1)$ | 15.94923394 | 0.000868056 | 15.95010199 | 15.95010200 |
-| $(-2,2)$ | 127.02619514 | 0.0000904225 | 127.02628540 | 127.02628556 |
+For a separate check of $I(2)$ we used the direct Teukolsky solver of Sec. 4.3 at $a=m=0$ with its tighter settings. With $\epsilon=t^2$ we integrated $4t\,g(t^2)$ up to $t=\sqrt{2}$ by Gauss–Legendre quadrature. Panel boundaries in $\epsilon$ were $0,0.25,0.5,0.75,1,1.5,2$. Increasing from 10 to 16 nodes per panel changed any of the four integrals by at most $5.27\times10^{-9}$. The largest absolute difference between the 16-node results and the finest Simpson values was $6.70\times10^{-8}$. For $(-2,2)$ the two methods gave $126.323160388$ and $126.323160403$, respectively. These differences estimate numerical sensitivity separately from the tail bound.
 
-The last two columns use the unit-transmission tail. The stored tables also include cutoffs 4 and 8. Digits are shown to compare runs. The positive real-axis integral belongs to the specified flux model. Its convergence does not fix the dispersion prescription for the matched response.
+On $[2,12]$, transmission is close to unity. To isolate the quadrature error from the known power law, let $Q$ be Simpson integration on this band at $h=0.025$. Compare the direct Simpson result $I_h(12)$ with
+$$
+ I_{\rm split}(12)=I_h(2)+B(2)-B(12)
+     - Q\!\left[\frac{2(1-\Gamma)}{C_{\rm LO}\epsilon^{2\ell+2}}\right].
+$$
+Both estimates use the finest $I_h(2)$ above. The split integrates the unit-transmission part analytically and retains the measured deviation over the finite band. We use the raw samples, whose largest numerical overshoot above unity is $1.33\times10^{-12}$ there. The last column bounds only the exact tail above 12, rounded up.
+
+| $(s,\ell)$ | $I_h(12)$ | $I_{\rm split}(12)$ | $I_h-I_{\rm split}$ | $B(12)$ |
+|---|---:|---:|---:|---:|
+| $(0,0)$ | 2.5402577970 | 2.5402577962 | $8.13\times10^{-10}$ | 0.0416667 |
+| $(0,1)$ | 36.9215907859 | 36.9215907493 | $3.66\times10^{-8}$ | 0.00347223 |
+| $(-1,1)$ | 15.9492339443 | 15.9492339352 | $9.15\times10^{-9}$ | 0.000868056 |
+| $(-2,2)$ | 127.0261951402 | 127.0261949802 | $1.60\times10^{-7}$ | 0.0000904225 |
+
+Digits are shown to compare methods. The difference equals the Simpson error for the unit-transmission term alone, as checked by `verify_results.py`. This explains why $I_h(E)+B(E)$ can rise slightly with cutoff in the raw table even though the exact $I(E)+B(E)$ cannot increase. The data also include cutoffs 4 and 8. The positive real-axis integral belongs to the specified flux model. Its convergence does not fix the dispersion prescription for the matched response.
 
 ### 4.3 Kerr mode pairs on a finite grid
 
@@ -282,13 +303,13 @@ The model checks use $c=R_S=1$, $\Lambda=10$. For example, as $\omega$ goes from
 | Half-integer leading real coefficient | $7.6\times10^{-55}$ | $7.2\times10^{-85}$ |
 | Paired static moment with the finite-interval emission example | $0$ | $0$ |
 
-A displayed zero is a residual below the arithmetic resolution of that run. The signed Gaussian has equal positive and negative contributions of magnitude $c\Lambda\sqrt{2/e}\simeq8.57764$ including both channels. For the emission example, `run_part4_5.py` fixes $A$ and then integrates the net density on different panels. It also checks a separate detailed-balance pair with $\beta=2$ only on $0<x<0.5$. In that test the prescribed net weight is $c x e^{-x^2/\Lambda^2}$, the positive-mass branch alone remains above $0.5$, and both evaluations give $c\Lambda\sqrt{\pi}\simeq17.72454$.
+A displayed zero is a residual below the arithmetic resolution of that run. The signed Gaussian has equal positive and negative contributions of magnitude $c\Lambda\sqrt{2/e}\simeq8.57764$ including both channels. For the emission example, `run_part4_5.py` fixes $A$ and then integrates the net density on different panels. It also checks a separate detailed-balance pair with $\beta=2$ only on $0<x<0.5$. In that test the prescribed net weight is $c x e^{-x^2/\Lambda^2}$, only the $x>0$ branch contributes for $x>0.5$, and both evaluations give $c\Lambda\sqrt{\pi}\simeq17.72454$.
 
 ## 5. What remains open
 
 * **Off-shell data.** The static sign proof is restricted to the fixed-weight model and the stated support or net sign assumptions. Leading on-shell absorption fixes neither both functions on the full mass range nor a general external-frequency-dependent vertex. No all-mass physical Kerr solution or general exclusion is obtained here.
 * **Rotating and fermionic modes.** For integer spin and $m\ne0$, the sign of the paired Kerr spectrum over the required interval, or an adequate direct bound on its moment, remains to be established. The half-integer construction is a leading-order example under an assumed crossing sign. Full Dirac and Rarita–Schwinger matching, including terms odd in $m$ in Kerr, is unresolved.
-* **From flux to response.** For a flux-normalized elastic coefficient $S$, the greybody factor $1-|S|^2$ fixes a modulus. Even the imaginary part of $(S-1)/(2i)$ also depends on the phase through $\operatorname{Re}S$. Identifying the normalized flux with the discontinuity of the matched tidal susceptibility at all frequencies requires additional input. The positive moments test that identification **together with** the unsubtracted representation. They cannot decide which hypothesis fails. The behavior on a large upper-half-plane semicircle, possible subtractions and separation of propagation effects from local response remain open here. See also [Vidal et al., Sec. 5](https://arxiv.org/html/2410.23384v2#S5) and [Kehagias & Riotto, arXiv:2607.26686](https://arxiv.org/html/2607.26686v1), Sec. 5.4.
+* **From flux to response.** For a flux-normalized elastic coefficient $S$, the greybody factor $1-|S|^2$ fixes a modulus. The imaginary part of $(S-1)/(2i)$ is $(1-\operatorname{Re}S)/2$, which also depends on the phase. Identifying the normalized flux with the discontinuity of the matched tidal susceptibility at all frequencies requires additional input. The positive moments test that identification **together with** the unsubtracted representation. They cannot decide which hypothesis fails. The behavior on a large upper-half-plane semicircle, possible subtractions and separation of propagation effects from local response remain open here. See also [Vidal et al., Sec. 5](https://arxiv.org/html/2410.23384v2#S5) and [Kehagias & Riotto, arXiv:2607.26686](https://arxiv.org/html/2607.26686v1), Sec. 5.4.
 
 ## 6. Reproducibility
 
@@ -303,7 +324,7 @@ python3 verify_ode.py
 python3 verify_results.py
 ```
 
-* `verify_integrals_sympy.py` integrates the polynomial branches by division, checks the two log tests separately, and verifies static identities. `verify_modes_sympy.py` checks the Kerr mode relations, the low-frequency factors and the radial recurrences.
+* `verify_integrals_sympy.py` integrates the polynomial branches by division, checks the two log coefficients separately, compares all four finite-cutoff PV formulas with direct quadrature, and verifies static identities. `verify_modes_sympy.py` checks the Kerr mode relations, the low-frequency factors and the radial recurrences.
 * `verify_pc006921.py --parts123` writes `results.json` with MST benchmarks, the RW comparison, raw Schwarzschild grid and moment tables. `run_part4_5.py` writes `results_part4_5.json` with the Kerr and model tests. Running `verify_pc006921.py` with no options does both.
-* `verify_ode.py` compares two independent integrations of the same grid with the saved MST factors and writes `results_ode.json`.
+* `verify_ode.py` compares direct Teukolsky integrations at two resolutions with the saved Kerr MST factors. It also computes the four Schwarzschild $I(2)$ integrals by Gauss–Legendre quadrature. Both checks are saved in `results_ode.json`.
 * `verify_results.py` uses the Python standard library to recompute the quadratures and mode sums from the saved data. [PROOF.md](PROOF.md) gives a separate sign proof that does not rely on the tables. The [README](README.md) lists the software versions and data files.

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Exact algebra checks for the local logs and the examples in Sec. 3.
+"""Exact algebra checks and a direct quadrature test for Sec. 3.
 
 The symbol L stands for log(w / Lambda) with 0 < w < Lambda.
 This script does not require any greybody data.
 """
 
+import math
+
 import sympy as sp
+from scipy.integrate import quad
 
 x, w, lam, c, v = sp.symbols("x w Lambda c v", positive=True)
 y, L = sp.symbols("y L", real=True)
@@ -42,6 +45,16 @@ def coeffs(expr):
 
 
 def test_fixed_and_external_jumps():
+    # Reflection exchanges the sides and reverses the slope in W_u(-y).
+    eta = sp.symbols("eta")
+    sp0, sn0, up0, un0 = sp.symbols("S_p S_n U_p U_n")
+    sp1, sn1, up1, un1 = sp.symbols("Sp_p Sp_n Up_p Up_n")
+    right = sp0 + sp1 * y - eta * (un0 - un1 * y)
+    left = sn0 + sn1 * y - eta * (up0 - up1 * y)
+    first, second, _ = coeffs(pv(right, left))
+    zero(first + (sp0 - sn0) + eta * (up0 - un0))
+    zero(second + (sp1 - sn1) - eta * (up1 - un1))
+
     ap, am, bp, bm, dp, dm = sp.symbols("A_p A_m B_p B_m D_p D_m")
     cp, cm, ep, em, gp, gm = sp.symbols("C_p C_m E_p E_m G_p G_m")
     p = ap + bp * y + dp * y**2
@@ -69,7 +82,12 @@ def test_fixed_and_external_jumps():
         ("direct linear only", c * y, 0, (0, -c, 0)),
         ("equal linear", c * y, c * y, (0, 0, 0)),
         ("equal frozen c*w", c * w, -c * w, (0, -2 * c, 0)),
-        ("equal quadratic correction", c * y + dp * y**2, c * y - dp * y**2, (0, 0, -2 * dp)),
+        (
+            "equal quadratic correction",
+            c * y + dp * y**2,
+            c * y - dp * y**2,
+            (0, 0, -2 * dp),
+        ),
         ("external and slope jumps cancel", c * (y - w), 0, (0, 0, 0)),
     ]
     for name, p, n, expected in examples:
@@ -80,6 +98,37 @@ def test_fixed_and_external_jumps():
     zero(pv(c * w, -c * w) - w * pv(c, -c))
     zero(pv(c * y, c * y) - c * (2 * lam + w * (sp.log(1 - w / lam) - sp.log(1 + w / lam))))
     zero(pv(c * y, 0) - c * (lam + w * (sp.log(1 - w / lam) - L)))
+
+
+def test_direct_channels():
+    """Numerically test the four PVs in Sec. 3.1 in the mass variable.
+
+    Only the direct integral needs the Cauchy principal value rule.
+    The crossed denominator is positive throughout the test interval.
+    """
+    errors = [0.0] * 4
+    tol = dict(epsabs=1e-12, epsrel=1e-12)
+    for norm, cutoff in [(0.7, 3.75), (1.0, 10.0)]:
+        for ratio in (1e-4, 1 / 7, 0.5, 0.8):
+            freq = cutoff * ratio
+            log_w = math.log(ratio)
+            base = norm * (math.log1p(-(ratio**2)) - 2 * log_w)
+            direct = norm * (cutoff + freq * (math.log1p(-ratio) - log_w))
+            pair = norm * (2 * cutoff + freq * (math.log1p(-ratio) - math.log1p(ratio)))
+            cases = [
+                (lambda t: norm, lambda t: norm, base),
+                (lambda t: norm * t, lambda t: 0.0, direct),
+                (lambda t: norm * t, lambda t: norm * t, pair),
+                (lambda t: norm * freq, lambda t: norm * freq, freq * base),
+            ]
+            for j, (s_weight, u_weight, target) in enumerate(cases):
+                value = quad(s_weight, 0, cutoff, weight="cauchy", wvar=freq, **tol)[0]
+                value += quad(lambda t: u_weight(t) / (t + freq), 0, cutoff, **tol)[0]
+                error = abs(value - target)
+                if not error < 5e-11:
+                    raise AssertionError((j, norm, cutoff, freq, value, target))
+                errors[j] = max(errors[j], error)
+    print("Direct mass-channel PVs, max absolute errors:", *(f"{e:.3g}" for e in errors))
 
 
 def test_static_pair():
@@ -142,6 +191,7 @@ def test_examples():
 
 if __name__ == "__main__":
     test_fixed_and_external_jumps()
+    test_direct_channels()
     test_static_pair()
     test_examples()
     print("All spectral identities passed.")

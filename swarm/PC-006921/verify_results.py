@@ -2,8 +2,9 @@
 """Audit the saved numerical data without running either wave solver.
 
 Uses only Python's standard library. Recomputes both-channel sums, the
-Schwarzschild quadratures from the individual T values, and summary rows.
-Run verify_pc006921.py to regenerate the input files from scratch.
+Schwarzschild Simpson integrals from individual T values, and summary rows.
+The flux residuals and precision changes are stored before rounding the
+amplitudes. To regenerate them, run verify_pc006921.py, then verify_ode.py.
 """
 
 import json
@@ -20,7 +21,8 @@ def require(ok, message):
 
 def near(got, expected, rel=2e-12, abs_tol=1e-14):
     require(
-        math.isclose(got, expected, rel_tol=rel, abs_tol=abs_tol), f"{got} differs from {expected}"
+        math.isclose(got, expected, rel_tol=rel, abs_tol=abs_tol),
+        f"{got} differs from {expected}",
     )
 
 
@@ -29,6 +31,7 @@ def schwarzschild(data):
     require(len(rows) == 16, "MST benchmark count")
     for r in rows:
         near(float(r["T"]) + float(r["R"]), 1)
+        require(0 <= float(r["abs_R_plus_T_minus_1"]) < 1e-20, "MST flux residual")
     print(
         f"16 MST benchmarks. Max flux residual "
         f"{max(float(r['abs_R_plus_T_minus_1']) for r in rows):.3g}"
@@ -40,10 +43,23 @@ def schwarzschild(data):
         near(abs(r["T_rw"] / float(r["T_mst"]) - 1), r["rel_diff"], abs_tol=1e-15)
     print(f"12 RW/MST comparisons. Max relative difference {max(r['rel_diff'] for r in rows):.4g}")
 
+    modes = {(0, 0): 4, (0, 1): 1 / 9, (-1, 1): 4 / 9, (-2, 2): 4 / 225}
+    require(len(data["lowfreq_checks"]) == len(modes), "Schwarzschild low-frequency count")
+    for group in data["lowfreq_checks"]:
+        c = modes[group["s"], group["l"]]
+        near(float(group["c_lo"]), c, rel=1e-11)
+        require(
+            [float(r["eps"]) for r in group["rows"]] == [0.01, 0.003, 0.001, 0.0001],
+            "low-frequency grid",
+        )
+        for r in group["rows"]:
+            expected = 1 + float(r["eps"]) * float(r["NLO_coeff_over_eps"])
+            near(float(r["Gamma_over_LO"]), expected, rel=1e-11)
+
     print("\nSchwarzschild. I(E) is the integral up to E. B(E) bounds the remaining tail.")
     print("s l E | h=0.05 | h=0.025 | I(E) | B(E) | I(E)+B(E)")
     max_refine = 0
-    for s, ell, c in ((0, 0, 4), (0, 1, 1 / 9), (-1, 1, 4 / 9), (-2, 2, 4 / 225)):
+    for (s, ell), c in modes.items():
         rec = data["dispersion_schwarzschild"][f"s={s},l={ell}"]
         near(rec["c_lo"], c)
         low = rec["Gamma_1_to_320_step_1_over_160"]
@@ -85,8 +101,37 @@ def schwarzschild(data):
                 f"{s:2d} {ell} {e:2d} | {row['I_h050']:.8f} | {row['I_h025']:.8f} | "
                 f"{trunc:.8f} | {bound:.8g} | {trunc + bound:.8f}"
             )
-        print(f"  change on [0,2], 0.0125 to 0.00625: {row['diff_low_0125_00625']:.3g}")
-        require(len(rec["refinement"]) == 9, "RW refinement count")
+        print(
+            f"  I(2) at h=0.0125: {row['I_low_h0125']:.8f}, "
+            f"change to h=0.00625: {row['diff_low_0125_00625']:.3g}"
+        )
+        # On [2,12] split Gamma = 1 - (1-Gamma). Integrate the power
+        # law for Gamma=1 exactly. Only the small residual needs Simpson.
+        # Use all signed residuals, including the roundoff above unity.
+        low_row, high_row = rec["table"][0], rec["table"][-1]
+        unit = low_row["tail_Gamma1"] - high_row["tail_Gamma1"]
+        deficit = {k: 2 * (1 - T[k]) / (c * (k / 160) ** n) for k in range(320, 1921, 4)}
+        integral_deficit = (
+            math.fsum(deficit[k] + 4 * deficit[k + 4] + deficit[k + 8] for k in range(320, 1920, 8))
+            / 120
+        )
+        split = low_row["I_trunc"] + unit - integral_deficit
+        excess = high_row["I_trunc"] - split
+        # The difference must be exactly the Simpson bias for the unit term
+        # up to floating-point arithmetic, independent of the measured T.
+        powers = [2 / (c * (2 + i / 40) ** n) for i in range(401)]
+        approx_unit = (
+            math.fsum(powers[i] + 4 * powers[i + 1] + powers[i + 2] for i in range(0, 400, 2)) / 120
+        )
+        near(excess, approx_unit - unit, abs_tol=5e-14)
+        print(
+            f"  I(12) with analytic unit term: {split:.10f}, "
+            f"raw minus split: {excess:.4g}, max T-1 above cutoff 2: {max(high) - 1:.3g}"
+        )
+        require(
+            [r["eps"] for r in rec["refinement"]] == [0.00625, 0.025, 0.1, 0.5, 1, 2, 4, 8, 12],
+            "RW refinement grid",
+        )
         for r in rec["refinement"]:
             rel = abs(r["T_refined"] / T[round(160 * r["eps"])] - 1)
             near(rel, r["rel_change"], abs_tol=1e-15)
@@ -95,6 +140,11 @@ def schwarzschild(data):
 
 
 def kerr(data):
+    low = data["check_2411_eq22"]
+    require([r["m"] for r in low] == [-2, -1, 0, 1, 2], "Kerr low-frequency modes")
+    for r in low:
+        near(float(r["T_mst"]) / float(r["T_2411"]), float(r["ratio"]), rel=1e-9)
+    print("\nKerr low-frequency ratios in increasing m:", *(r["ratio"] for r in low))
     cases = data["symmetric_positivity_checks"]
     expected = {
         (0, 1, 1, "0.8"),
@@ -107,7 +157,7 @@ def kerr(data):
     fractions = [0.2, 0.5, 0.85, 0.99, 1.01, 1.25]
     all_rows, refinements = [], []
     print("\nKerr at epsilon/epsilon_c = 0.50")
-    print("s l m chi | T_+ | T_- | sum")
+    print("s l m chi | T_+ | T_- | sum | min over 6 samples")
     for case in cases:
         key = (case["s"], case["l"], case["m"], case["chi"])
         require(key in expected, "unexpected/duplicate Kerr mode")
@@ -117,6 +167,7 @@ def kerr(data):
         ec = m * q / (1 + math.sqrt(1 - q * q))
         near(float(case["eps_c"]), ec)
         require([float(r["frac"]) for r in case["rows"]] == fractions, "frequencies")
+        minimum = min(float(r["T_sum"]) for r in case["rows"])
         for row in case["rows"]:
             frac = float(row["frac"])
             near(float(row["eps"]), frac * ec)
@@ -124,10 +175,14 @@ def kerr(data):
             near(p + n, float(row["T_sum"]), rel=5e-12, abs_tol=1e-19)
             require(n > 0 and p * (frac - 1) > 0, "Kerr channel signs")
             require(row["pos"] == (p + n > 0), "sum sign")
+            require(0 <= float(row["err_max"]) < 1e-20, "Kerr flux residual")
             if frac in (0.50, 1.25):
-                refinements.append(row["refinement"])
+                fine = row["refinement"]
+                for name in ("err_max", "abs_change_sum", "max_rel_change_T"):
+                    require(0 <= float(fine[name]) < 1e-20, f"Kerr refinement {name}")
+                refinements.append(fine)
             if frac == 0.5:
-                print(f"{s:2d} {ell} {m} {q} | {p:.8g} | {n:.8g} | {p + n:.8g}")
+                print(f"{s:2d} {ell} {m} {q} | {p:.8g} | {n:.8g} | {p + n:.8g} | {minimum:.6g}")
             all_rows.append(row)
         require(case["all_pos"] == all(t["pos"] for t in case["rows"]), "mode sign")
     require(not expected, "missing Kerr cases")
@@ -146,7 +201,14 @@ def ode_comparison(mst, ode):
         for g in mst["symmetric_positivity_checks"]
         for row in g["rows"]
     }
-    require(len(ode) == 2, "two ODE settings")
+    require(
+        [run["settings"] for run in ode]
+        == [
+            dict(order=24, far=25, rtol=2e-12, nang=20),
+            dict(order=32, far=28, rtol=1e-13, nang=28),
+        ],
+        "two ODE settings",
+    )
     for run in ode:
         seen = set()
         rel_errors, sum_errors = [], []
@@ -177,6 +239,7 @@ def schwarzschild_ode(rw, ode):
         require(key in records and key not in seen, "Schwarzschild direct integration modes")
         seen.add(key)
         near(group["c_lo"], records[key]["c_lo"])
+        require(group["eps_edges"] == [0, 0.25, 0.5, 0.75, 1, 1.5, 2], "GL boundaries")
         ref = records[key]["table"][0]["I_trunc"]
         require([r["n"] for r in group["runs"]] == [10, 16], "Gauss-Legendre orders")
         for run in group["runs"]:
@@ -199,7 +262,10 @@ def spectral(data):
             expected = math.log((100 - w * w) / (w * w))
             near(float(row["re"]), expected)
             near(float(r["naive_onshell"][k]["re_over_w"]), expected)
-            near(float(r["s_channel_only"][k]["re_minus_static_over_w"]), math.log((10 - w) / w))
+            near(
+                float(r["s_channel_only"][k]["re_minus_static_over_w"]),
+                math.log((10 - w) / w),
+            )
             near(
                 float(r["symmetric_linear"][k]["re_minus_static_over_w2"]),
                 -2 * math.atanh(w / 10) / w,
@@ -209,7 +275,10 @@ def spectral(data):
         near(float(r["ghost_NLO_s0"]["a2"]), 2 / 100 + 2 * math.sqrt(math.pi) / 10)
         near(float(r["detailed_balance_pair"]["I_pair"]), 10 * math.sqrt(math.pi))
         near(float(r["derivative_p1"]["eucl_num"]), -math.pi * 10 * 0.37 / 10.37)
-        near(float(r["derivative_p1"]["kerr_corot_Re_chi0"]), -math.pi * 10 * 0.25 / 100.25)
+        near(
+            float(r["derivative_p1"]["kerr_corot_Re_chi0"]),
+            -math.pi * 10 * 0.25 / 100.25,
+        )
         bump = r["below_threshold_caveat"]
         near(
             float(bump["Im_chi_025"]),
