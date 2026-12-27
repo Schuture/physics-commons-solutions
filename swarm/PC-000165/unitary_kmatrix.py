@@ -687,7 +687,9 @@ class CMSDataset:
     linear operators W_1, W_2 so every model evaluation is a fast single-core matrix multiply.
     """
 
-    def __init__(self, data_dir="submission/PC-000165/data", grid_step=0.0025):
+    def __init__(self, data_dir=None, grid_step=0.0025):
+        if data_dir is None:
+            data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
         self.df_jj = pd.read_csv(os.path.join(data_dir, "cms_run23_jpsi_jpsi.csv"))
         self.df_jp = pd.read_csv(os.path.join(data_dir, "cms_run23_jpsi_psi2s.csv"))
 
@@ -847,6 +849,22 @@ class CMSDataset:
         chi2_jj_all = float(np.sum((n1 - mu1) ** 2 / mu1))
         chi2_jp_all = float(np.sum((n2 - mu2) ** 2 / mu2))
 
+        # Regional deviance / Pearson chi2 breakdown (especially 7.0-7.4 GeV X(7100) window)
+        m1_70_74 = (self.jj_m >= 7.000) & (self.jj_m <= 7.400)
+        m2_70_74 = (self.jp_m >= 7.000) & (self.jp_m <= 7.400)
+        dev_70_74_jj = float(poisson_dev(n1[m1_70_74], mu1[m1_70_74]))
+        dev_70_74_jp = float(poisson_dev(n2[m2_70_74], mu2[m2_70_74]))
+        dev_70_74_tot = dev_70_74_jj + dev_70_74_jp
+        chi2_70_74_tot = float(
+            np.sum((n1[m1_70_74] - mu1[m1_70_74]) ** 2 / mu1[m1_70_74])
+            + np.sum((n2[m2_70_74] - mu2[m2_70_74]) ** 2 / mu2[m2_70_74])
+        )
+        m1_62_66 = (self.jj_m >= 6.200) & (self.jj_m <= 6.600)
+        dev_62_66_tot = float(poisson_dev(n1[m1_62_66], mu1[m1_62_66]))
+        m1_66_70 = (self.jj_m >= 6.600) & (self.jj_m <= 7.000)
+        m2_66_70 = (self.jp_m >= 6.600) & (self.jp_m <= 7.000)
+        dev_66_70_tot = float(poisson_dev(n1[m1_66_70], mu1[m1_66_70]) + poisson_dev(n2[m2_66_70], mu2[m2_66_70]))
+
         prior_pen = 0.0
         if spec.bkg_mode == "float_bkg":
             p = spec.unpack(theta)
@@ -866,6 +884,12 @@ class CMSDataset:
             "dev_jj_all": d1_all,
             "dev_jj_78": d1_78,
             "dev_jp_all": d2_all,
+            "dev_70_74_jj": dev_70_74_jj,
+            "dev_70_74_jp": dev_70_74_jp,
+            "dev_70_74_tot": dev_70_74_tot,
+            "chi2_70_74_tot": chi2_70_74_tot,
+            "dev_62_66_tot": dev_62_66_tot,
+            "dev_66_70_tot": dev_66_70_tot,
             "chi2_jj_78": chi2_jj_78,
             "chi2_jj_all": chi2_jj_all,
             "chi2_jp_all": chi2_jp_all,

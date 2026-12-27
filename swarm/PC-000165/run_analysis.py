@@ -5,17 +5,17 @@ Strictly Unitary, Analytic Coupled-Channel J^{PC} = 2^{++} K-Matrix / Chew-Mande
 Analysis of the 2026 CMS 315 fb^-1 Run 2+3 J/psi J/psi + J/psi psi(2S) Dataset
 (arXiv:2602.02252).
 
-Single-command offline reproduction (1 CPU core):
+Single-command offline reproduction (1 CPU core; optional --workers 2 gives bit-for-bit identical output):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-    python3 submission/PC-000165/run_analysis.py
+    python3 run_analysis.py
 
-Outputs:
-  - submission/PC-000165/data/{cms_run23_jpsi_jpsi.csv, cms_run23_jpsi_psi2s.csv, extraction_calibration.json}
-  - submission/PC-000165/results_summary.json  (100% of numbers quoted in solution.md)
-  - submission/PC-000165/figures/fig1_spectra_and_pulls.{pdf,png}
-  - submission/PC-000165/figures/fig2_model_selection_and_feeddown.{pdf,png}
-  - submission/PC-000165/figures/fig3_riemann_poles_and_bootstrap.{pdf,png}
-  - submission/PC-000165/figures/fig4_regge_and_widths.{pdf,png}
+Outputs (relative to this script's directory):
+  - data/{cms_run23_jpsi_jpsi.csv, cms_run23_jpsi_psi2s.csv, extraction_calibration.json}
+  - results_summary.json  (100% of numbers quoted in solution.md)
+  - figures/fig1_spectra_and_pulls.{pdf,png}
+  - figures/fig2_model_selection_and_feeddown.{pdf,png}
+  - figures/fig3_riemann_poles_and_bootstrap.{pdf,png}
+  - figures/fig4_regge_and_widths.{pdf,png}
 """
 
 import os
@@ -25,6 +25,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 os.environ["NUMBA_NUM_THREADS"] = "1"
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
 import sys
 import time
@@ -75,7 +76,7 @@ CMS_BW_TABLE1 = {
 
 
 def wilks_sigma(delta_d, df):
-    """Exact Wilks chi^2 p-value and equivalent two-sided / one-sided Gaussian Z-score."""
+    """Exact Wilks chi^2 p-value and equivalent two-sided Gaussian Z-score (strictly nested models only)."""
     if delta_d <= 0 or df <= 0:
         return 1.0, 0.0
     pval = float(chi2_dist.sf(delta_d, df))
@@ -85,6 +86,23 @@ def wilks_sigma(delta_d, df):
     else:
         z = float(norm.isf(pval / 2.0))
     return pval, z
+
+
+def is_strictly_nested(spec0, spec1):
+    """Return True iff spec0 is a strict parametric submodel of spec1."""
+    if (
+        spec0.basis != spec1.basis
+        or spec0.loop_type != spec1.loop_type
+        or spec0.bkg_mode != spec1.bkg_mode
+        or spec0.smear != spec1.smear
+    ):
+        return False
+    if spec0.n_poles > spec1.n_poles or spec0.k_order > spec1.k_order or spec0.p_order > spec1.p_order:
+        return False
+    # Guard ModelSpec's p_order >= 1 channel-count layout when n_poles == 0 vs > 0 for nc > 2:
+    if spec0.p_order >= 1 and spec0.n_poles == 0 and spec1.n_poles > 0 and spec0.nc > 2:
+        return False
+    return spec1.n_params > spec0.n_params
 
 
 def serialize_pole(po):
@@ -117,10 +135,18 @@ def serialize_audit(audit):
         ]
         if filtered:
             poles_out[sh] = filtered
+    # Verify non-ghost (positive real residue g_a^2 > 0) for any physical-sheet bound state
+    phys_sh = "+" * len(next(iter(audit["poles_by_sheet"].keys())))
+    bs_non_ghost = True
+    for po in audit["poles_by_sheet"].get(phys_sh, []):
+        g2 = po["g_GeV"] ** 2
+        if np.any(np.real(g2) < -1e-6) or np.any(np.abs(np.imag(g2)) > 1e-3):
+            bs_non_ghost = False
     return {
         "unitarity_err": float(f"{audit['unitarity_err']:.3e}"),
         "phys_sheet_winding_UHP": round(float(audit["causality"]["winding_UHP"]), 6),
         "bound_states_GeV": [round(float(x), 5) for x in audit["causality"]["bound_states_GeV"]],
+        "bound_states_non_ghost": bs_non_ghost,
         "ere_jj": {
             "a0_fm": round(float(np.real(audit["ere_jj"]["a0_fm"])), 4),
             "r0_fm": round(float(np.real(audit["ere_jj"]["r0_fm"])), 4),
@@ -455,82 +481,102 @@ def run_parametric_bootstrap(ds, spec, theta_mle, triplet_mle, n_boot=250, seed=
     return summary, samples
 
 
+def _bootstrap_worker(task):
+    """Top-level worker for deterministic parallel parametric bootstrap across independent models."""
+    bkey, data_dir, spec, theta_mle, triplet_mle, nb, sd, tk62 = task
+    ds_local = CMSDataset(data_dir=data_dir, grid_step=0.005)
+    bsum, braw = run_parametric_bootstrap(
+        ds_local, spec, theta_mle, triplet_mle, n_boot=nb, seed=sd, track_x6200=tk62
+    )
+    return bkey, bsum, braw
+
+
 def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_dir):
     os.makedirs(out_fig_dir, exist_ok=True)
     plt.rcParams.update({
         "font.size": 10.5,
         "axes.labelsize": 11,
         "axes.titlesize": 11.5,
-        "legend.fontsize": 8.8,
+        "legend.fontsize": 8.4,
         "figure.dpi": 150,
     })
 
     # =========================================================================
-    # Figure 1: Simultaneous Unitary Fits vs Pure Cusp (H0_lin) on JJ and JP
+    # Figure 1: Simultaneous Unitary Fits vs Zero-Bare-Pole Contact Models
     # =========================================================================
     fig, axes = plt.subplots(
-        2, 2, figsize=(12.5, 7.6), gridspec_kw={"height_ratios": [3.2, 1.0], "hspace": 0.08, "wspace": 0.22}
+        2, 2, figsize=(12.6, 7.8), gridspec_kw={"height_ratios": [3.2, 1.0], "hspace": 0.08, "wspace": 0.22}
     )
     m_jj, n_jj = ds.jj_m, ds.jj_N
     m_jp, n_jp = ds.jp_m, ds.jp_N
     err_jj = np.sqrt(np.maximum(n_jj, 1.0))
     err_jp = np.where(n_jp > 0, np.sqrt(n_jp), 1.0)
 
-    mu1_h0, mu2_h0, _ = ds.predict(fitted["3ch_psi3770_H0_lin"]["theta"], fitted["3ch_psi3770_H0_lin"]["spec"])
+    mu1_h0_3, mu2_h0_3, _ = ds.predict(fitted["3ch_psi3770_H0_lin"]["theta"], fitted["3ch_psi3770_H0_lin"]["spec"])
+    mu1_h0_4c, mu2_h0_4c, _ = ds.predict(fitted["4ch_H0_const"]["theta"], fitted["4ch_H0_const"]["spec"])
     mu1_3a, mu2_3a, c3a = ds.predict(fitted["3ch_psi3770_H3_nocontact"]["theta"], fitted["3ch_psi3770_H3_nocontact"]["spec"])
     mu1_3b, mu2_3b, _ = ds.predict(fitted["3ch_chic2_H3_nocontact"]["theta"], fitted["3ch_chic2_H3_nocontact"]["spec"])
     mu1_2c, mu2_2c, _ = ds.predict(fitted["2ch_H3_nocontact"]["theta"], fitted["2ch_H3_nocontact"]["spec"])
 
     # Left: J/psi J/psi
     ax = axes[0, 0]
+    ax.axvspan(7.0, 7.4, color="#fff3cd", alpha=0.55, zorder=0, label=r"$7.0\text{–}7.4\;\mathrm{GeV}$ $X(7100)$ window")
     ax.errorbar(m_jj, n_jj, yerr=err_jj, fmt="ko", ms=3.0, lw=0.8, label="CMS Run 2+3 data (315 fb$^{-1}$)", zorder=5)
-    ax.plot(m_jj, mu1_h0, color="#d62728", ls="--", lw=1.8, label=f"H0 pure cusp/contact ($D={fitted['3ch_psi3770_H0_lin']['metrics']['total_deviance']:.1f}$)")
+    ax.plot(m_jj, mu1_h0_3, color="#d62728", ls="--", lw=1.6, label=f"3-ch $+J/\\psi\\psi(3770)$ H0_lin ($D={fitted['3ch_psi3770_H0_lin']['metrics']['total_deviance']:.1f}$)")
+    ax.plot(m_jj, mu1_h0_4c, color="#ff7f0e", ls="--", lw=1.9, label=f"4-ch H0_const (0 poles, $D={fitted['4ch_H0_const']['metrics']['total_deviance']:.1f}$, BIC={fitted['4ch_H0_const']['metrics']['BIC']:.1f})")
     ax.plot(m_jj, mu1_3a, color="#1f77b4", ls="-", lw=2.0, label=f"3-ch $+J/\\psi\\psi(3770)$ H3 ($D={fitted['3ch_psi3770_H3_nocontact']['metrics']['total_deviance']:.1f}$)")
     ax.plot(m_jj, mu1_3b, color="#2ca02c", ls="-.", lw=1.6, label=f"3-ch $+\\chi_{{c2}}\\chi_{{c2}}$ H3 ($D={fitted['3ch_chic2_H3_nocontact']['metrics']['total_deviance']:.1f}$)")
     ax.plot(m_jj, c3a["bkg1"], color="gray", ls=":", lw=1.4, label="Incoherent bkg (incl. CMS feed-down)")
-    for th, lbl in [(2*MASS_JPSI, r"$2J/\psi$"), (MASS_JPSI+MASS_PSI2S, r"$J/\psi\psi(2S)$"), (MASS_JPSI+MASS_PSI3770, r"$J/\psi\psi(3770)$"), (2*MASS_CHIC2, r"$2\chi_{c2}$")]:
-        ax.axvline(th, color="0.75", lw=0.8, ls="--")
+    for th in (2*MASS_JPSI, MASS_JPSI+MASS_PSI2S, MASS_JPSI+MASS_PSI3770, 2*MASS_CHIC2, MASS_JPSI+MASS_PSI3S):
+        ax.axvline(th, color="0.75", lw=0.75, ls="--")
     ax.set_xlim(6.175, 9.0)
     ax.set_ylim(0, 670)
     ax.set_ylabel("Candidates / 25 MeV")
-    ax.set_title(r"$J/\psi J/\psi$ Spectrum ($J^{PC}=2^{++}$ Unitary Coupled-Channel Fit)")
-    ax.legend(loc="upper right", frameon=True, framealpha=0.92)
+    ax.set_title(r"$J/\psi J/\psi$ Spectrum ($J^{PC}=2^{++}$ Unitary Coupled-Channel Fits)")
+    ax.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=7.9)
     ax.tick_params(labelbottom=False)
 
     axp = axes[1, 0]
+    axp.axvspan(7.0, 7.4, color="#fff3cd", alpha=0.55, zorder=0)
     pull_3a = (n_jj - mu1_3a) / np.sqrt(np.maximum(mu1_3a, 1.0))
-    pull_h0 = (n_jj - mu1_h0) / np.sqrt(np.maximum(mu1_h0, 1.0))
+    pull_4c = (n_jj - mu1_h0_4c) / np.sqrt(np.maximum(mu1_h0_4c, 1.0))
     axp.axhline(0, color="k", lw=0.7)
     axp.axhline(2, color="0.75", lw=0.6, ls=":")
     axp.axhline(-2, color="0.75", lw=0.6, ls=":")
-    axp.plot(m_jj, pull_h0, color="#d62728", alpha=0.55, lw=1.0, label="H0 cusp pull")
-    axp.errorbar(m_jj, pull_3a, yerr=1.0, fmt="o", color="#1f77b4", ms=2.8, lw=0.7, label="3-ch H3 pull")
+    axp.plot(m_jj, pull_4c, color="#ff7f0e", alpha=0.75, lw=1.15, label="4-ch H0_const pull")
+    axp.errorbar(m_jj, pull_3a, yerr=1.0, fmt="o", color="#1f77b4", ms=2.6, lw=0.7, label="3-ch H3 pull")
     axp.set_xlim(6.175, 9.0)
     axp.set_ylim(-3.8, 3.8)
     axp.set_xlabel(r"$m_{J/\psi J/\psi}$ [GeV]")
     axp.set_ylabel("Pull")
+    axp.legend(loc="lower right", ncol=2, fontsize=7.5, framealpha=0.88)
 
     # Right: J/psi psi(2S)
     ax = axes[0, 1]
+    ax.axvspan(7.0, 7.4, color="#fff3cd", alpha=0.55, zorder=0)
     ax.errorbar(m_jp, n_jp, yerr=err_jp, fmt="ko", ms=3.5, lw=0.9, label="CMS Run 2+3 data", zorder=5)
-    ax.plot(m_jp, mu2_h0, color="#d62728", ls="--", lw=1.8, label="H0 pure cusp/contact")
+    ax.plot(m_jp, mu2_h0_3, color="#d62728", ls="--", lw=1.6, label=r"3-ch $+J/\psi\psi(3770)$ H0_lin")
+    ax.plot(m_jp, mu2_h0_4c, color="#ff7f0e", ls="--", lw=1.9, label="4-ch H0_const (0 poles)")
     ax.plot(m_jp, mu2_3a, color="#1f77b4", ls="-", lw=2.0, label=r"3-ch $+J/\psi\psi(3770)$ H3")
     ax.plot(m_jp, mu2_3b, color="#2ca02c", ls="-.", lw=1.6, label=r"3-ch $+\chi_{c2}\chi_{c2}$ H3")
-    ax.plot(m_jp, mu2_2c, color="#9467bd", ls=":", lw=1.6, label="2-ch H3 (lowest BIC)")
+    ax.plot(m_jp, mu2_2c, color="#9467bd", ls=":", lw=1.6, label="2-ch H3 (no contact)")
     ax.plot(m_jp, c3a["bkg2"], color="gray", ls=":", lw=1.3, label="Incoherent bkg")
     ax.set_xlim(6.76, 9.0)
     ax.set_ylim(0, 29)
     ax.set_ylabel("Candidates / 40 MeV")
     ax.set_title(r"$J/\psi\psi(2S)$ Spectrum (Simultaneous Fit)")
-    ax.legend(loc="upper right", frameon=True, framealpha=0.92)
+    ax.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=8.0)
     ax.tick_params(labelbottom=False)
 
     axp = axes[1, 1]
+    axp.axvspan(7.0, 7.4, color="#fff3cd", alpha=0.55, zorder=0)
     pull2_3a = (n_jp - mu2_3a) / np.sqrt(np.maximum(mu2_3a, 1.0))
+    pull2_4c = (n_jp - mu2_h0_4c) / np.sqrt(np.maximum(mu2_h0_4c, 1.0))
     axp.axhline(0, color="k", lw=0.7)
     axp.axhline(2, color="0.75", lw=0.6, ls=":")
     axp.axhline(-2, color="0.75", lw=0.6, ls=":")
-    axp.errorbar(m_jp, pull2_3a, yerr=1.0, fmt="o", color="#1f77b4", ms=3.0, lw=0.7)
+    axp.plot(m_jp, pull2_4c, color="#ff7f0e", alpha=0.75, lw=1.15)
+    axp.errorbar(m_jp, pull2_3a, yerr=1.0, fmt="o", color="#1f77b4", ms=2.8, lw=0.7)
     axp.set_xlim(6.76, 9.0)
     axp.set_ylim(-3.5, 3.5)
     axp.set_xlabel(r"$m_{J/\psi\psi(2S)}$ [GeV]")
@@ -542,25 +588,43 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
     plt.close(fig)
 
     # =========================================================================
-    # Figure 2: Nested Hypothesis Ladder (H0-H4) & X(6200) Feed-Down Sensitivity
+    # Figure 2: Cross-Basis Model Selection (AIC / BIC) & X(6200) Feed-Down
     # =========================================================================
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.8))
-    labels_2ch = ["H0c", "H0l", "H1", "H2", "H3", "H3+K", "H4"]
-    keys_2ch = ["2ch_H0_const", "2ch_H0_lin", "2ch_H1_nocontact", "2ch_H2_nocontact", "2ch_H3_nocontact", "2ch_H3_contact", "2ch_H4_nocontact"]
-    keys_3ch = ["3ch_psi3770_H0_const", "3ch_psi3770_H0_lin", "3ch_psi3770_H1_contact", "3ch_psi3770_H2_contact", "3ch_psi3770_H3_nocontact", "3ch_psi3770_H3_contact", "3ch_psi3770_H4_nocontact"]
-    x = np.arange(len(labels_2ch))
-    ax1.plot(x, [fitted[k]["metrics"]["total_deviance"] for k in keys_2ch], "o-", color="#9467bd", lw=2.0, label="2-ch Deviance $D$")
-    ax1.plot(x, [fitted[k]["metrics"]["BIC"] for k in keys_2ch], "s--", color="#9467bd", alpha=0.7, lw=1.4, label="2-ch BIC")
-    ax1.plot(x, [fitted[k]["metrics"]["total_deviance"] for k in keys_3ch], "o-", color="#1f77b4", lw=2.0, label=r"3-ch $+J/\psi\psi(3770)$ Deviance $D$")
-    ax1.plot(x, [fitted[k]["metrics"]["BIC"] for k in keys_3ch], "s--", color="#1f77b4", alpha=0.7, lw=1.4, label=r"3-ch $+J/\psi\psi(3770)$ BIC")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.0, 5.1))
+    comp_models = [
+        ("2ch\nH0c", "2ch_H0_const"),
+        ("2ch\nH2+K", "2ch_H2_contact"),
+        ("2ch\nH2+lin", "2ch_H2_lin"),
+        ("2ch\nH3", "2ch_H3_nocontact"),
+        ("3ch(3770)\nH0c", "3ch_psi3770_H0_const"),
+        ("3ch(3770)\nH2+K", "3ch_psi3770_H2_contact"),
+        ("3ch(3770)\nH3", "3ch_psi3770_H3_nocontact"),
+        ("3ch($\\chi_{c2}$)\nH0c", "3ch_chic2_H0_const"),
+        ("3ch($\\chi_{c2}$)\nH1+K", "3ch_chic2_H1_contact"),
+        ("3ch($\\chi_{c2}$)\nH2+K", "3ch_chic2_H2_contact"),
+        ("3ch($\\chi_{c2}$)\nH3", "3ch_chic2_H3_nocontact"),
+        ("4ch\nH0c", "4ch_H0_const"),
+        ("4ch\nH1+K", "4ch_H1_contact"),
+        ("4ch\nH3", "4ch_H3_nocontact"),
+    ]
+    x = np.arange(len(comp_models))
+    aics = [fitted[k]["metrics"]["AIC"] for _, k in comp_models]
+    bics = [fitted[k]["metrics"]["BIC"] for _, k in comp_models]
+    devs = [fitted[k]["metrics"]["total_deviance"] for _, k in comp_models]
+    ax1.plot(x, devs, "o-", color="#7f7f7f", lw=1.4, ms=4.5, label="Deviance $D$")
+    ax1.plot(x, aics, "s-", color="#1f77b4", lw=1.8, ms=5.5, label="AIC ($D + 2k$)")
+    ax1.plot(x, bics, "^--", color="#d62728", lw=1.8, ms=5.5, label="BIC ($D + k\\ln 169$)")
+    for sep in (3.5, 6.5, 10.5):
+        ax1.axvline(sep, color="0.80", lw=0.9, ls=":")
     ax1.set_xticks(x)
-    ax1.set_xticklabels(labels_2ch)
-    ax1.set_ylabel("Poisson Deviance $D$ / BIC")
-    ax1.set_title("Nested Pole-Hypothesis Selection (H0–H4)")
+    ax1.set_xticklabels([lbl for lbl, _ in comp_models], fontsize=7.4, rotation=32, ha="right")
+    ax1.set_ylim(130, 340)
+    ax1.set_ylabel("Deviance $D$, AIC, BIC")
+    ax1.set_title("Model Selection Across Bases (Contact vs. Bare-Pole Models)")
     ax1.grid(True, alpha=0.25)
-    ax1.legend(loc="upper right")
+    ax1.legend(loc="upper right", fontsize=8.4)
 
-    # Right panel: Threshold region 6.175-6.60 GeV showing feed-down vs virtual X(6200)
+    # Right panel: Threshold region 6.175-6.60 GeV showing feed-down vs virtual/bound X(6200)
     mask_th = m_jj < 6.625
     mu1_nf3, _, _ = ds.predict(fitted["2ch_nofd_H3"]["theta"], fitted["2ch_nofd_H3"]["spec"])
     mu1_nf4, _, _ = ds.predict(fitted["2ch_nofd_H4"]["theta"], fitted["2ch_nofd_H4"]["spec"])
@@ -575,7 +639,7 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
     ax2.set_xlabel(r"$m_{J/\psi J/\psi}$ [GeV]")
     ax2.set_ylabel("Candidates / 25 MeV")
     ax2.set_title(r"Threshold Region: $X(6200)$ vs. CMS Feed-Down Degeneracy")
-    ax2.legend(loc="upper left", fontsize=8.3)
+    ax2.legend(loc="upper left", fontsize=8.1)
     ax2.grid(True, alpha=0.2)
 
     fig.tight_layout()
@@ -586,12 +650,11 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
     # =========================================================================
     # Figure 3: Complex sqrt(s)-Plane Pole Map + Bootstrap Clouds vs CMS BW
     # =========================================================================
-    fig, ax = plt.subplots(figsize=(9.5, 5.6))
-    # Plot bootstrap clouds for 2ch_H3_nocontact and 3ch_psi3770_H3_nocontact
+    fig, ax = plt.subplots(figsize=(10.0, 5.8))
     for bkey, col, lbl in [
         ("2ch_H3_nocontact", "#9467bd", "2-ch H3 bootstrap (250 reps)"),
-        ("3ch_psi3770_H3_nocontact", "#1f77b4", r"3-ch $+J/\psi\psi(3770)$ H3 bootstrap (250 reps)"),
-        ("3ch_chic2_H3_nocontact", "#2ca02c", r"3-ch $+\chi_{c2}\chi_{c2}$ H3 bootstrap (250 reps)"),
+        ("3ch_psi3770_H3_nocontact", "#1f77b4", r"3-ch $+J/\psi\psi(3770)$ H3 bootstrap"),
+        ("3ch_chic2_H3_nocontact", "#2ca02c", r"3-ch $+\chi_{c2}\chi_{c2}$ H3 bootstrap"),
     ]:
         raw = boot_raw.get(bkey, {})
         first = True
@@ -603,7 +666,6 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
                 )
                 first = False
 
-    # Plot central primary + shadow poles for all 4 channel bases
     markers_cfg = [
         ("2ch_H3_nocontact", "#9467bd", "o", "2-ch H3 primary"),
         ("3ch_psi3770_H3_nocontact", "#1f77b4", "s", r"3-ch $+J/\psi\psi(3770)$ H3 primary"),
@@ -622,6 +684,19 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
             po = tr.get(pk)
             if po is not None:
                 ax.scatter([po["mass_MeV"]], [-0.5 * po["width_MeV"]], s=55, facecolors="none", edgecolors=col, marker=mkr, lw=1.4, zorder=6)
+
+    # Plot dynamically generated adjacent-sheet poles of 4ch_H0_const (0 bare poles, Z_tilde=0, no 7.1-7.2 pole)
+    tr_4h0c = triplets.get("4ch_H0_const", {})
+    first_h0 = True
+    for pk in ("X6600", "X6900"):
+        po = tr_4h0c.get(pk)
+        if po is not None:
+            ax.scatter(
+                [po["mass_MeV"]], [-0.5 * po["width_MeV"]],
+                s=95, color="#17becf", marker="X", edgecolor="k", lw=0.9, zorder=8,
+                label=(r"4-ch H0_const (0 poles, $\tilde{Z}\equiv 0$, no 7.1–7.2 pole)" if first_h0 else None),
+            )
+            first_h0 = False
 
     # Plot CMS non-unitary BW Table 1 with total error bars
     for i, nm in enumerate(["X6600", "X6900", "X7100"]):
@@ -642,15 +717,15 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
 
     for th, lbl in [(2*MASS_JPSI*1000, r"$2J/\psi$"), (6783.0, r"$J/\psi\psi(2S)$"), (6870.6, r"$J/\psi\psi(3770)$"), (7112.3, r"$2\chi_{c2}$"), (7135.9, r"$J/\psi\psi(3S)$")]:
         ax.axvline(th, color="0.72", lw=0.9, ls="--")
-        ax.text(th + 5, 18, lbl, rotation=90, va="bottom", ha="left", fontsize=7.8, color="0.35")
+        ax.text(th + 5, 16, lbl, rotation=90, va="bottom", ha="left", fontsize=7.8, color="0.35")
 
     ax.axhline(0.0, color="k", lw=0.8)
-    ax.set_xlim(6100, 7320)
-    ax.set_ylim(-410, 85)
+    ax.set_xlim(6050, 7320)
+    ax.set_ylim(-410, 88)
     ax.set_xlabel(r"$\mathrm{Re}\sqrt{s_p} = M_p$ [MeV]")
     ax.set_ylabel(r"$\mathrm{Im}\sqrt{s_p} = -\Gamma_p/2$ [MeV]")
-    ax.set_title("Unitary S-Matrix Poles (Filled: Primary; Open: Shadow) vs. CMS Non-Unitary BW")
-    ax.legend(loc="lower right", ncol=2, fontsize=8.0, framealpha=0.92)
+    ax.set_title("Unitary S-Matrix Poles (H3 Primary/Shadow & 4-ch H0_const) vs. CMS BW")
+    ax.legend(loc="lower right", ncol=2, fontsize=7.6, framealpha=0.94)
     ax.grid(True, alpha=0.2)
     fig.tight_layout()
     for ext in ("pdf", "png"):
@@ -658,13 +733,12 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
     plt.close(fig)
 
     # =========================================================================
-    # Figure 4: Radial Regge Trajectory & Width-Ratio Survival Test
+    # Figure 4: Radial Regge Trajectory & Width-Ratio Survival Test (H3 fits)
     # =========================================================================
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.8))
     ns = np.array([2.0, 3.0, 4.0])
     n_line = np.linspace(1.0, 4.5, 100)
 
-    # CMS BW
     m_cms = np.array([6.593, 6.847, 7.173])
     dm_cms = np.array([np.hypot(0.0145, 0.025), np.hypot(0.010, 0.015), np.hypot(0.0095, 0.013)])
     g_cms = np.array([446.0, 135.0, 73.0])
@@ -701,7 +775,7 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
     ax1.set_xticks([1, 2, 3, 4])
     ax1.set_xlabel("Radial index $n$")
     ax1.set_ylabel(r"Pole mass squared $M_p^2$ [GeV$^2$]")
-    ax1.set_title("Radial Regge Linearity Under Unitarization")
+    ax1.set_title("Radial Regge Linearity (3-Bare-Pole Fits)")
     ax1.legend(loc="upper left", fontsize=8.3)
     ax1.grid(True, alpha=0.25)
 
@@ -711,7 +785,7 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
     ax2.set_xticks([2, 3, 4])
     ax2.set_xlabel("Radial index $n$")
     ax2.set_ylabel(r"Pole width $\Gamma_p = -2\,\mathrm{Im}\sqrt{s_p}$ [MeV]")
-    ax2.set_title("Monotonic Width Decrease Under Unitarization")
+    ax2.set_title("Monotonic Width Decrease (3-Bare-Pole Fits)")
     ax2.legend(loc="upper right", fontsize=8.3)
     ax2.grid(True, which="both", alpha=0.25)
 
@@ -728,6 +802,7 @@ def main():
     parser.add_argument("--n-boot", type=int, default=250)
     parser.add_argument("--n-restarts-primary", type=int, default=60)
     parser.add_argument("--n-restarts-sys", type=int, default=30)
+    parser.add_argument("--workers", type=int, default=1, help="Parallel workers for Step 6 bootstrap (1 or 2; bit-for-bit identical)")
     args = parser.parse_args()
 
     t_global = time.perf_counter()
@@ -752,12 +827,32 @@ def main():
     triplets = {}
     multistart_conv = {}
 
-    def run_and_store(key, spec, n_restarts, seed, warm_from=None, audit_poles=True):
+    def run_and_store(
+        key,
+        spec,
+        n_restarts,
+        seed,
+        warm_from=None,
+        audit_poles=True,
+        stage1_maxiter=200,
+        n_polish=12,
+        ws_seed=None,
+    ):
         ws = []
         if warm_from:
+            ws_rng = rng if ws_seed is None else np.random.default_rng(ws_seed)
             for prev_key in warm_from:
-                ws.extend(build_nested_warm_starts(fitted[prev_key]["theta"], fitted[prev_key]["spec"], spec, rng))
-        res = multistart_fit(ds, spec, n_restarts=n_restarts, seed=seed, warm_starts=ws, verbose=True)
+                ws.extend(build_nested_warm_starts(fitted[prev_key]["theta"], fitted[prev_key]["spec"], spec, ws_rng))
+        res = multistart_fit(
+            ds,
+            spec,
+            n_restarts=n_restarts,
+            seed=seed,
+            warm_starts=ws,
+            stage1_maxiter=stage1_maxiter,
+            n_polish=n_polish,
+            verbose=True,
+        )
         res["spec"] = spec
         fitted[key] = res
 
@@ -768,9 +863,10 @@ def main():
             d60 = float(res["metrics"]["total_deviance"])
             multistart_conv[key] = {
                 "n_params": spec.n_params,
+                "n_restarts": n_restarts,
                 "D_after_30": round(d30, 3),
-                "D_after_60": round(d60, 3),
-                "delta_30_to_60": round(d30 - d60, 4),
+                "D_final": round(d60, 3),
+                "delta_30_to_final": round(d30 - d60, 4),
                 "n_within_0p5": res["n_within_0p5"],
                 "n_within_2p0": res["n_within_2p0"],
                 "n_valid_causal": res["n_valid_causal"],
@@ -782,12 +878,13 @@ def main():
         return res
 
     # =========================================================================
-    # Step 2: Nested Pole-Hypothesis Ladder (60 restarts on primary 3ch & 2ch)
+    # Step 2: Nested Pole-Hypothesis Ladders (with and without contact terms)
     # =========================================================================
     nR = args.n_restarts_primary
     nS = args.n_restarts_sys
+    nDeep = max(160, nR)
 
-    print(f"\n=== Step 2A: Nested Ladder on 2-ch {{J/psi J/psi, J/psi psi(2S)}} (CM, {nR} restarts) ===")
+    print(f"\n=== Step 2A: 2-ch {{J/psi J/psi, J/psi psi(2S)}} Ladders (CM, {nR} restarts) ===")
     run_and_store("2ch_H0_const",     ModelSpec("2ch", 0,  0, 0), nR, 1001, audit_poles=True)
     run_and_store("2ch_H0_lin",       ModelSpec("2ch", 0,  1, 1), nR, 1002, warm_from=["2ch_H0_const"], audit_poles=True)
     run_and_store("2ch_H1_nocontact", ModelSpec("2ch", 1, -1, 0), nR, 1003, audit_poles=False)
@@ -795,27 +892,48 @@ def main():
     run_and_store("2ch_H3_nocontact", ModelSpec("2ch", 3, -1, 0), nR, 1005, warm_from=["2ch_H2_nocontact"], audit_poles=True)
     run_and_store("2ch_H3_contact",   ModelSpec("2ch", 3,  0, 0), nR, 1006, warm_from=["2ch_H3_nocontact"], audit_poles=True)
     run_and_store("2ch_H4_nocontact", ModelSpec("2ch", 4, -1, 0), nR, 1007, warm_from=["2ch_H3_nocontact"], audit_poles=True)
+    # 2-ch contact-term ladder (Reviewer Point 2)
+    run_and_store("2ch_H1_contact",   ModelSpec("2ch", 1,  0, 0), nR, 1011, warm_from=["2ch_H0_const"], audit_poles=True, ws_seed=11011)
+    run_and_store("2ch_H2_contact",   ModelSpec("2ch", 2,  0, 0), max(80, nR), 22000, warm_from=["2ch_H1_contact"], audit_poles=True, ws_seed=11012)
+    run_and_store(
+        "2ch_H2_lin",
+        ModelSpec("2ch", 2, 1, 1),
+        max(80, nR),
+        2026,
+        warm_from=["2ch_H0_lin", "2ch_H2_nocontact", "2ch_H2_contact"],
+        audit_poles=True,
+        stage1_maxiter=800,
+        n_polish=16,
+        ws_seed=2026,
+    )
 
-    print(f"\n=== Step 2B: Nested Ladder on Primary 3-ch {{J/psi J/psi, J/psi psi(2S), J/psi psi(3770)}} (CM, {nR} restarts) ===")
+    print(f"\n=== Step 2B: Primary 3-ch {{J/psi J/psi, J/psi psi(2S), J/psi psi(3770)}} Ladder (CM, {nR} restarts) ===")
     run_and_store("3ch_psi3770_H0_const",     ModelSpec("3ch_psi3770", 0,  0, 0), nR, 2001, audit_poles=True)
     run_and_store("3ch_psi3770_H0_lin",       ModelSpec("3ch_psi3770", 0,  1, 1), nR, 2002, warm_from=["3ch_psi3770_H0_const"], audit_poles=True)
-    run_and_store("3ch_psi3770_H1_contact",   ModelSpec("3ch_psi3770", 1,  0, 0), nR, 2003, warm_from=["3ch_psi3770_H0_const"], audit_poles=False)
-    run_and_store("3ch_psi3770_H2_contact",   ModelSpec("3ch_psi3770", 2,  0, 0), nR, 2004, warm_from=["3ch_psi3770_H1_contact"], audit_poles=False)
+    run_and_store("3ch_psi3770_H1_contact",   ModelSpec("3ch_psi3770", 1,  0, 0), nR, 2003, warm_from=["3ch_psi3770_H0_const"], audit_poles=True)
+    run_and_store("3ch_psi3770_H2_contact",   ModelSpec("3ch_psi3770", 2,  0, 0), nR, 2004, warm_from=["3ch_psi3770_H1_contact"], audit_poles=True)
     run_and_store("3ch_psi3770_H3_nocontact", ModelSpec("3ch_psi3770", 3, -1, 0), nR, 2005, warm_from=["2ch_H3_nocontact"], audit_poles=True)
     run_and_store("3ch_psi3770_H3_contact",   ModelSpec("3ch_psi3770", 3,  0, 0), nR, 2006, warm_from=["3ch_psi3770_H2_contact", "3ch_psi3770_H3_nocontact"], audit_poles=True)
     run_and_store("3ch_psi3770_H4_nocontact", ModelSpec("3ch_psi3770", 4, -1, 0), nR, 2007, warm_from=["3ch_psi3770_H3_nocontact"], audit_poles=True)
     run_and_store("3ch_psi3770_H4_contact",   ModelSpec("3ch_psi3770", 4,  0, 0), nR, 2008, warm_from=["3ch_psi3770_H3_contact", "3ch_psi3770_H4_nocontact"], audit_poles=True)
 
     # =========================================================================
-    # Step 3: Channel-Basis Convergence (3ch_chic2 + 4ch) & CM vs -i*rho
+    # Step 3: Channel-Basis Convergence (3ch_chic2 + 4ch, incl. H0_const & contact ladders) & CM vs -i*rho
     # =========================================================================
-    print(f"\n=== Step 3: Channel-Basis Convergence (3ch_chic2, 4ch) & -i*rho Comparison ({nS} restarts) ===")
-    run_and_store("3ch_chic2_H0_lin",         ModelSpec("3ch_chic2", 0,  1, 1), nS, 3001, audit_poles=False)
+    print(f"\n=== Step 3: 3ch_chic2 & 4ch Complete Ladders (incl. H0_const & Contact) & -i*rho ===")
+    run_and_store("3ch_chic2_H0_const",       ModelSpec("3ch_chic2", 0,  0, 0), nDeep, 33000, audit_poles=True)
+    run_and_store("3ch_chic2_H0_lin",         ModelSpec("3ch_chic2", 0,  1, 1), max(120, nR), 33001, warm_from=["3ch_chic2_H0_const"], audit_poles=True, ws_seed=33011)
+    run_and_store("3ch_chic2_H1_contact",     ModelSpec("3ch_chic2", 1,  0, 0), nR, 3011, warm_from=["3ch_chic2_H0_const"], audit_poles=True, ws_seed=33012)
+    run_and_store("3ch_chic2_H2_contact",     ModelSpec("3ch_chic2", 2,  0, 0), max(120, nR), 55506, warm_from=["3ch_chic2_H1_contact"], audit_poles=True, ws_seed=33013)
     run_and_store("3ch_chic2_H3_nocontact",   ModelSpec("3ch_chic2", 3, -1, 0), nR, 3002, warm_from=["2ch_H3_nocontact"], audit_poles=True)
+    run_and_store("3ch_chic2_H3_contact",     ModelSpec("3ch_chic2", 3,  0, 0), nR, 3013, warm_from=["3ch_chic2_H2_contact", "3ch_chic2_H3_nocontact"], audit_poles=True, ws_seed=33014)
     run_and_store("3ch_chic2_H4_nocontact",   ModelSpec("3ch_chic2", 4, -1, 0), nS, 3003, warm_from=["3ch_chic2_H3_nocontact"], audit_poles=True)
 
-    run_and_store("4ch_H0_lin",               ModelSpec("4ch", 0,  1, 1), nS, 4001, audit_poles=False)
-    run_and_store("4ch_H3_nocontact",         ModelSpec("4ch", 3, -1, 0), nS, 4002, warm_from=["3ch_chic2_H3_nocontact"], audit_poles=True)
+    run_and_store("4ch_H0_const",             ModelSpec("4ch", 0,  0, 0), nDeep, 44000, audit_poles=True)
+    run_and_store("4ch_H0_lin",               ModelSpec("4ch", 0,  1, 1), max(120, nR), 44001, warm_from=["4ch_H0_const"], audit_poles=True, ws_seed=44011)
+    run_and_store("4ch_H1_contact",           ModelSpec("4ch", 1,  0, 0), nR, 4011, warm_from=["4ch_H0_const"], audit_poles=True, ws_seed=44012)
+    run_and_store("4ch_H2_contact",           ModelSpec("4ch", 2,  0, 0), max(40, nS), 4012, warm_from=["4ch_H1_contact"], audit_poles=True, ws_seed=44013)
+    run_and_store("4ch_H3_nocontact",         ModelSpec("4ch", 3, -1, 0), nR, 4002, warm_from=["3ch_chic2_H3_nocontact"], audit_poles=True)
 
     # -i*rho(s) phase-space systematic checks
     run_and_store("2ch_irho_H3_nocontact",         ModelSpec("2ch",         3, -1, 0, loop_type="irho"), nS, 5001, warm_from=["2ch_H3_nocontact"], audit_poles=True)
@@ -843,25 +961,39 @@ def main():
         ds_g = CMSDataset(data_dir=args.data_dir, grid_step=gstep)
         m2 = ds_g.deviance_and_metrics(fitted["2ch_H3_nocontact"]["theta"], fitted["2ch_H3_nocontact"]["spec"])["total_deviance"]
         m3 = ds_g.deviance_and_metrics(fitted["3ch_psi3770_H3_nocontact"]["theta"], fitted["3ch_psi3770_H3_nocontact"]["spec"])["total_deviance"]
-        grid_conv[f"{gstep*1000:.2f}_MeV"] = {"2ch_H3_D": round(m2, 5), "3ch_psi3770_H3_D": round(m3, 5)}
-        print(f"  grid_step={gstep*1000:5.2f} MeV: 2ch_H3 D={m2:.5f}, 3ch_psi3770_H3 D={m3:.5f}")
+        m4c = ds_g.deviance_and_metrics(fitted["4ch_H0_const"]["theta"], fitted["4ch_H0_const"]["spec"])["total_deviance"]
+        grid_conv[f"{gstep*1000:.2f}_MeV"] = {
+            "2ch_H3_D": round(m2, 5),
+            "3ch_psi3770_H3_D": round(m3, 5),
+            "4ch_H0_const_D": round(m4c, 5),
+        }
+        print(f"  grid_step={gstep*1000:5.2f} MeV: 2ch_H3 D={m2:.5f}, 3ch_psi3770_H3 D={m3:.5f}, 4ch_H0_const D={m4c:.5f}")
 
     # =========================================================================
     # Step 6: Parametric Bootstrap (>= 200 replicas on top models + no-FD X(6200))
     # =========================================================================
-    print(f"\n=== Step 6: Parametric Bootstrap ({args.n_boot} replicas per model) ===")
+    print(f"\n=== Step 6: Parametric Bootstrap ({args.n_boot} replicas per model, workers={args.workers}) ===")
     boot_results = {}
     boot_raw = {}
-    for bkey, sd, tk62 in [
+    boot_specs = [
         ("2ch_H3_nocontact", 9101, False),
         ("3ch_psi3770_H3_nocontact", 9102, False),
         ("3ch_chic2_H3_nocontact", 9103, False),
         ("2ch_nofd_H4", 9104, True),
-    ]:
+    ]
+    boot_tasks = []
+    for bkey, sd, tk62 in boot_specs:
         nb = args.n_boot if bkey != "2ch_nofd_H4" else max(200, args.n_boot - 50)
-        bsum, braw = run_parametric_bootstrap(
-            ds, fitted[bkey]["spec"], fitted[bkey]["theta"], triplets[bkey], n_boot=nb, seed=sd, track_x6200=tk62
-        )
+        boot_tasks.append((bkey, args.data_dir, fitted[bkey]["spec"], fitted[bkey]["theta"], triplets[bkey], nb, sd, tk62))
+
+    if args.workers > 1:
+        with ProcessPoolExecutor(max_workers=args.workers) as ex:
+            outputs = list(ex.map(_bootstrap_worker, boot_tasks))
+    else:
+        outputs = [_bootstrap_worker(t) for t in boot_tasks]
+
+    for bkey, bsum, braw in outputs:
+        nb = bsum["n_boot"]
         boot_results[bkey] = bsum
         boot_raw[bkey] = braw
         print(f"  Bootstrap {bkey:26s}: {bsum['n_triplet_tracked']}/{nb} triplets tracked ({bsum['elapsed_s']}s)")
@@ -875,37 +1007,68 @@ def main():
                 )
 
     # =========================================================================
-    # Step 7: Assemble Complete Hypothesis Tests, Regge Tests, and Save JSON
+    # Step 7: Assemble Complete Model Comparisons (Strict Nesting Guard!), Regge Tests, and Save JSON
     # =========================================================================
     lrt_tests = {}
     pairs = [
-        ("2ch_H0_const_vs_H3",         "2ch_H0_const",             "2ch_H3_nocontact"),
-        ("2ch_H0_lin_vs_H3",           "2ch_H0_lin",               "2ch_H3_nocontact"),
-        ("2ch_H1_vs_H2",               "2ch_H1_nocontact",         "2ch_H2_nocontact"),
-        ("2ch_H2_vs_H3",               "2ch_H2_nocontact",         "2ch_H3_nocontact"),
-        ("2ch_H3_vs_H4_nominal",       "2ch_H3_nocontact",         "2ch_H4_nocontact"),
-        ("2ch_H3_vs_H4_nofd",          "2ch_nofd_H3",              "2ch_nofd_H4"),
-        ("2ch_H3_vs_H4_float",         "2ch_float_H3",             "2ch_float_H4"),
-        ("3ch_H0_const_vs_H1",         "3ch_psi3770_H0_const",     "3ch_psi3770_H1_contact"),
-        ("3ch_H1_vs_H2",               "3ch_psi3770_H1_contact",   "3ch_psi3770_H2_contact"),
-        ("3ch_H2_vs_H3_contact",       "3ch_psi3770_H2_contact",   "3ch_psi3770_H3_contact"),
-        ("3ch_H0_lin_vs_H3_nocontact", "3ch_psi3770_H0_lin",       "3ch_psi3770_H3_nocontact"),
-        ("3ch_H0_lin_vs_H3_contact",   "3ch_psi3770_H0_lin",       "3ch_psi3770_H3_contact"),
-        ("3ch_H3_vs_H4_nocontact",     "3ch_psi3770_H3_nocontact", "3ch_psi3770_H4_nocontact"),
-        ("3ch_H3_vs_H4_contact",       "3ch_psi3770_H3_contact",   "3ch_psi3770_H4_contact"),
-        ("3ch_H3_vs_H4_nofd",          "3ch_psi3770_nofd_H3",      "3ch_psi3770_nofd_H4"),
-        ("3ch_chic2_H0_lin_vs_H3",     "3ch_chic2_H0_lin",         "3ch_chic2_H3_nocontact"),
-        ("4ch_H0_lin_vs_H3",           "4ch_H0_lin",               "4ch_H3_nocontact"),
+        # 2-ch: strictly nested ladders AND non-nested comparisons
+        ("2ch_H0_const_vs_H1_contact",   "2ch_H0_const",             "2ch_H1_contact"),
+        ("2ch_H1_vs_H2_contact",         "2ch_H1_contact",           "2ch_H2_contact"),
+        ("2ch_H2_vs_H3_contact",         "2ch_H2_contact",           "2ch_H3_contact"),
+        ("2ch_H0_const_vs_H3_contact",   "2ch_H0_const",             "2ch_H3_contact"),
+        ("2ch_H0_lin_vs_H2_lin",         "2ch_H0_lin",               "2ch_H2_lin"),
+        ("2ch_H2_contact_vs_H2_lin",     "2ch_H2_contact",           "2ch_H2_lin"),
+        ("2ch_H1_vs_H2_nocontact",       "2ch_H1_nocontact",         "2ch_H2_nocontact"),
+        ("2ch_H2_vs_H3_nocontact",       "2ch_H2_nocontact",         "2ch_H3_nocontact"),
+        ("2ch_H0_const_vs_H3_nocontact", "2ch_H0_const",             "2ch_H3_nocontact"),
+        ("2ch_H0_lin_vs_H3_nocontact",   "2ch_H0_lin",               "2ch_H3_nocontact"),
+        ("2ch_H2_contact_vs_H3_nocontact", "2ch_H2_contact",         "2ch_H3_nocontact"),
+        ("2ch_H3_nocontact_vs_H2_lin",   "2ch_H3_nocontact",         "2ch_H2_lin"),
+        ("2ch_H3_vs_H4_nominal",         "2ch_H3_nocontact",         "2ch_H4_nocontact"),
+        ("2ch_H3_vs_H4_nofd",            "2ch_nofd_H3",              "2ch_nofd_H4"),
+        ("2ch_H3_vs_H4_float",           "2ch_float_H3",             "2ch_float_H4"),
+        # 3-ch psi(3770)
+        ("3ch_H0_const_vs_H1_contact",   "3ch_psi3770_H0_const",     "3ch_psi3770_H1_contact"),
+        ("3ch_H1_vs_H2_contact",         "3ch_psi3770_H1_contact",   "3ch_psi3770_H2_contact"),
+        ("3ch_H2_vs_H3_contact",         "3ch_psi3770_H2_contact",   "3ch_psi3770_H3_contact"),
+        ("3ch_H0_const_vs_H3_contact",   "3ch_psi3770_H0_const",     "3ch_psi3770_H3_contact"),
+        ("3ch_H0_const_vs_H3_nocontact", "3ch_psi3770_H0_const",     "3ch_psi3770_H3_nocontact"),
+        ("3ch_H0_lin_vs_H3_nocontact",   "3ch_psi3770_H0_lin",       "3ch_psi3770_H3_nocontact"),
+        ("3ch_H0_lin_vs_H3_contact",     "3ch_psi3770_H0_lin",       "3ch_psi3770_H3_contact"),
+        ("3ch_H3_vs_H4_nocontact",       "3ch_psi3770_H3_nocontact", "3ch_psi3770_H4_nocontact"),
+        ("3ch_H3_vs_H4_contact",         "3ch_psi3770_H3_contact",   "3ch_psi3770_H4_contact"),
+        ("3ch_H3_vs_H4_nofd",            "3ch_psi3770_nofd_H3",      "3ch_psi3770_nofd_H4"),
+        # 3-ch chi_c2 chi_c2
+        ("3ch_chic2_H0_const_vs_H1_contact", "3ch_chic2_H0_const",   "3ch_chic2_H1_contact"),
+        ("3ch_chic2_H1_vs_H2_contact",       "3ch_chic2_H1_contact", "3ch_chic2_H2_contact"),
+        ("3ch_chic2_H2_vs_H3_contact",       "3ch_chic2_H2_contact", "3ch_chic2_H3_contact"),
+        ("3ch_chic2_H0_const_vs_H3_contact", "3ch_chic2_H0_const",   "3ch_chic2_H3_contact"),
+        ("3ch_chic2_H0_const_vs_H3_nocontact", "3ch_chic2_H0_const", "3ch_chic2_H3_nocontact"),
+        ("3ch_chic2_H0_lin_vs_H3_nocontact", "3ch_chic2_H0_lin",     "3ch_chic2_H3_nocontact"),
+        ("3ch_chic2_H3_nocontact_vs_H2_contact", "3ch_chic2_H3_nocontact", "3ch_chic2_H2_contact"),
+        ("3ch_chic2_H3_vs_H4_nocontact",     "3ch_chic2_H3_nocontact", "3ch_chic2_H4_nocontact"),
+        # 4-ch
+        ("4ch_H0_const_vs_H1_contact",   "4ch_H0_const",             "4ch_H1_contact"),
+        ("4ch_H1_vs_H2_contact",         "4ch_H1_contact",           "4ch_H2_contact"),
+        ("4ch_H0_const_vs_H3_nocontact", "4ch_H0_const",             "4ch_H3_nocontact"),
+        ("4ch_H0_lin_vs_H3_nocontact",   "4ch_H0_lin",               "4ch_H3_nocontact"),
     ]
     for label, k_null, k_alt in pairs:
+        s0, s1 = fitted[k_null]["spec"], fitted[k_alt]["spec"]
         m0, m1 = fitted[k_null]["metrics"], fitted[k_alt]["metrics"]
         dD = float(m0["total_deviance"] - m1["total_deviance"])
+        dD_70_74 = float(m0["dev_70_74_tot"] - m1["dev_70_74_tot"])
         dk = int(m1["n_params"] - m0["n_params"])
-        pval, z = wilks_sigma(dD, dk) if dk > 0 else (np.nan, np.nan)
+        nested = is_strictly_nested(s0, s1)
+        pval, z = wilks_sigma(dD, dk) if (nested and dk > 0) else (np.nan, np.nan)
         lrt_tests[label] = {
+            "null_model": k_null,
+            "alt_model": k_alt,
+            "nested": nested,
             "D_null": round(m0["total_deviance"], 3),
             "D_alt": round(m1["total_deviance"], 3),
             "delta_D": round(dD, 3),
+            "delta_D_70_74": round(dD_70_74, 3),
             "delta_k": dk,
             "delta_AIC": round(m1["AIC"] - m0["AIC"], 2),
             "delta_BIC": round(m1["BIC"] - m0["BIC"], 2),

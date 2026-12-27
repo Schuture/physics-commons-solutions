@@ -374,7 +374,7 @@ def main():
     )
     parser.add_argument(
         "--outdir",
-        default="submission/PC-000165/data",
+        default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"),
         help="Directory to save verified CSVs and calibration report",
     )
     args = parser.parse_args()

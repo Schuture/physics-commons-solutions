@@ -173,6 +173,8 @@ def multistart_fit(
     n_jp=None,
     warm_starts=None,
     enforce_causality=True,
+    stage1_maxiter=200,
+    n_polish=12,
     verbose=True,
 ):
     """
@@ -223,7 +225,7 @@ def multistart_fit(
                 method="L-BFGS-B",
                 jac=True,
                 bounds=bounds,
-                options={"maxiter": 200, "maxcor": 20, "ftol": 1e-9, "gtol": 1e-5},
+                options={"maxiter": stage1_maxiter, "maxcor": 20, "ftol": 1e-9, "gtol": 1e-5},
             )
             val = float(res.fun)
             th_opt = res.x.copy()
@@ -246,10 +248,10 @@ def multistart_fit(
     if not candidates:
         raise RuntimeError(f"All {n_restarts} restarts violated causality for {spec.basis} np={spec.n_poles}")
 
-    # Stage 2: Tight machine-precision polish on top 12 overall AND best from first 30 restarts
+    # Stage 2: Tight machine-precision polish on top n_polish overall AND best from first 30 restarts
     # (for fair apples-to-apples 30 vs 60 convergence comparison!)
     candidates.sort(key=lambda t: t[0])
-    polish_indices = list(range(min(12, len(candidates))))
+    polish_indices = list(range(min(n_polish, len(candidates))))
     # Also ensure the best 3 candidates with r < 30 are polished if n_restarts >= 60
     if n_restarts >= 60:
         n_f30 = 0
