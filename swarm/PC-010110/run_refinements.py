@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """
-Tighter convergence & diagnostic refinements for PC-010110:
-1. 2D MI spatial metric convergence up to m0*Lc = 8.0 + 45-deg isotropy check.
-2. 2D lensing WP -> geodesic ODE check (isolate Rayleigh diffraction / finite-b effects).
-3. 1D mass barrier CCM convergence (r=8..12, L=240, 480, 960).
-4. 1D generic XX bump modular Hamiltonian K_A profile recovery of v(x)/v_0.
+Supplementary finite-regulator checks for PC-010110.
+1. Scalar logarithmic slopes along axial and diagonal separations.
+2. Wave-packet angles and reference rays in known metrics.
+3. Finite-distance mutual-information slopes for a mass barrier.
+The unclipped interval modular test is in run_diagnostics.py.
 """
-import json, os, sys, time
+import json
+import os
+import time
+
 import numpy as np
-import scipy.sparse as sp
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 import run_experiments as rx
 
 
 def ref_2d_mi():
-    print("1. 2D MI convergence to m0*Lc = 8.0 + 45-deg isotropy...")
+    print("1. 2D radial MI slopes and a diagonal separation...")
     alpha = 0.25; rs = 0.16; eps_s = 0.16
     def make_geom(name):
         if name == "lapse_only":
@@ -36,7 +38,7 @@ def ref_2d_mi():
         # Box [-3, 3]^2 for Gaussians (center=0, r in [0.4, 0.8]), [-3.5, 3.5]^2 for Schw (probe=1.0, r in [0.4, 0.8])
         box = 6.0 if gname != "schwarzschild_iso" else 7.0
         for m0_phys in [4.0, 6.0, 8.0, 12.0]:
-            # Keep m0*a = 0.4 at m0=4,6,8 -> N = 61, 91, 121; for m0=12 use N=121 (m0*a=0.6? Wait: keep a=box/(N-1))
+            # Target ma = 0.4 at m=4,6,8. Round to an odd grid size. At m=12 use 121 sites.
             if m0_phys <= 8.0:
                 a_t = 0.4 / m0_phys
                 N = int(round(box / a_t)) + 1
@@ -55,7 +57,7 @@ def ref_2d_mi():
             j2 = c * N + (ic + r2)
             gp0, gq0 = rx.green_col_2d(Tinv0, V0, src, m0_phys, n_omega=24)
             gpG, gqG = rx.green_col_2d(TinvG, VG, src, m0_phys, n_omega=24)
-            # Differential decay of G_phi (note: MI decays as 2*d_phi when m0*(r2-r1)>>1; compare both!)
+            # Compare finite-difference logarithmic slopes of G_phi and MI to flat references.
             phi_ratio = float(np.log(gpG[j2] / gpG[j1]) / np.log(gp0[j2] / gp0[j1]))
             # Also compute MI ratio (using src + j1 + j2 for m0<=8)
             mi_ratio = None
@@ -69,7 +71,7 @@ def ref_2d_mi():
                 IG_1 = rx.bose_mi_2mode(gpG[src], gqG[src], gpG_1[j1], gqG_1[j1], gpG[j1], gqG[j1])
                 IG_2 = rx.bose_mi_2mode(gpG[src], gqG[src], gpG_2[j2], gqG_2[j2], gpG[j2], gqG[j2])
                 mi_ratio = float(np.log(IG_2 / IG_1) / np.log(I0_2 / I0_1))
-            # Check exact 2D radial continuum prediction at the SAME m0, correcting only lattice 2*asinh(m*a/2)/(m*a)
+            # Segment averages of the prescribed factors and a local constant-coefficient lattice estimate.
             x1 = (ic - c + r1) * a; x2 = (ic - c + r2) * a
             xs = np.linspace(x1, x2, 200)
             Om_avg = float(np.mean(Of(xs, np.zeros_like(xs))))
@@ -86,7 +88,7 @@ def ref_2d_mi():
             rows.append({
                 "N": N, "a": a, "m0_Lc": m0_phys, "m0_a": m0_phys * a,
                 "phi_ratio": phi_ratio, "mi_ratio": mi_ratio,
-                "Om_true_avg": Om_avg, "Om_lat_true_avg": Om_lat_avg,
+                "Om_true_avg": Om_avg, "Om_lat_estimate_avg": Om_lat_avg,
                 "opt_Om_over_N_avg": opt_avg, "diag_phi_ratio": diag_ratio,
             })
             print(f"  {gname:17s} N={N:3d} m0={m0_phys:4.1f} m0a={m0_phys*a:.2f}: MI={str(round(mi_ratio,5)) if mi_ratio else '  -  ':>7s} phi={phi_ratio:.5f} | Om_lat={Om_lat_avg:.5f} Om_cont={Om_avg:.5f} | opt={opt_avg:.5f} | diag={diag_ratio}")
@@ -95,11 +97,11 @@ def ref_2d_mi():
 
 
 def ref_2d_lensing_conv():
-    print("\n2. 2D lensing convergence with k0*Lc and sigma/b...")
-    alpha = 0.25; rs = 0.16; eps_s = 0.16
+    print("\n2. 2D lensing at several beam and lattice scales...")
+    alpha = 0.25
+    eps_s = 0.16
     out = {}
-    # Schw: check why wp=-0.359 vs cont=-0.272!
-    # Also check lapse_only with larger k0*Lc!
+    # Vary the packet and grid scales for the same imposed backgrounds.
     for name, box, x0, b, m0, rs_use, cfg_list in [
         ("lapse_only", 6.4, -2.0, 1.0, 1.0, 0.0, [(15.0, 0.26, 201), (20.0, 0.20, 241), (25.0, 0.16, 281)]),
         ("schwarzschild_iso", 8.0, -2.4, 1.2, 0.5, 0.16, [(15.0, 0.30, 201), (20.0, 0.24, 241), (25.0, 0.19, 281)]),
@@ -129,20 +131,20 @@ def ref_2d_lensing_conv():
             dth_l = rx.geodesic_2d_lattice_ode(Nf, gNf, Of, gOf, m0, k0, a, x0, b, T_end)
             dth_e, _, _ = rx.geodesic_2d_ode(one, z2, Of, gOf, m0, k0, x0, b, T_end)
             rows.append({
-                "k0": k0, "sig": sig, "N": N, "k0_a": k0*a, "b": b,
+                "k0": k0, "sig": sig, "N": N, "m0": m0, "k0_a": k0*a, "b": b,
                 "wp": wp["dtheta_rad"], "wp_traj": wp["dtheta_traj_rad"],
-                "lat": dth_l, "cont": dth_c, "ent_lim": dth_e,
+                "lat": dth_l, "cont": dth_c, "product": dth_e,
                 "wp_end": [wp["x_end"], wp["y_end"]], "ode_end": [xc_f, yc_f],
                 "rel_err_vs_lat": float(abs(wp["dtheta_rad"] - dth_l) / abs(dth_l)),
                 "dE_over_E": wp["rel_energy_drift"],
             })
-            print(f"  {name:20s} k0={k0:4.1f} sig={sig:.2f} N={N}: wp={wp['dtheta_rad']:+.5f} traj={wp['dtheta_traj_rad']:+.5f} lat={dth_l:+.5f} cont={dth_c:+.5f} ent={dth_e:+.5f} | end=({wp['x_end']:+.2f},{wp['y_end']:+.2f}) vs ({xc_f:+.2f},{yc_f:+.2f}) | err={rows[-1]['rel_err_vs_lat']:.3f}")
+            print(f"  {name:20s} k0={k0:4.1f} sig={sig:.2f} N={N}: wp={wp['dtheta_rad']:+.5f} traj={wp['dtheta_traj_rad']:+.5f} lat={dth_l:+.5f} cont={dth_c:+.5f} product={dth_e:+.5f} | end=({wp['x_end']:+.2f},{wp['y_end']:+.2f}) vs ({xc_f:+.2f},{yc_f:+.2f}) | err={rows[-1]['rel_err_vs_lat']:.3f}")
         out[name] = rows
     return out
 
 
-def ref_mass_barrier_and_bump_K():
-    print("\n3. 1D mass barrier CCM convergence...")
+def ref_mass_barrier():
+    print("\n3. 1D mass barrier finite-separation slopes...")
     mb = []
     for L in [240, 480, 960]:
         x = np.arange(L, dtype=float)
@@ -158,55 +160,13 @@ def ref_mass_barrier_and_bump_K():
             mi_in = -0.5 * np.log(rx.fermi_mi_pair(C, ic_in, ic_in + r2) / rx.fermi_mi_pair(C, ic_in, ic_in + r1))
             mi_out = -0.5 * np.log(rx.fermi_mi_pair(C, ic_out, ic_out + r2) / rx.fermi_mi_pair(C, ic_out, ic_out + r1))
             vals[f"r{r1}_{r2}"] = float(mi_in / mi_out)
-        # Check exact continuum/lattice mass ratio at center: 2 asinh(m_max) / 2 asinh(m0)
-        # (for staggered chain H0 = -0.5(c^\dag c + hc) + m(-1)^j, kappa = asinh(m)!)
+        # Compare with the long-distance inverse decay lengths for two constant masses.
+        # (for staggered chain H0 = -0.5(c^\dag c + hc) + m(-1)^j, kappa = asinh(m).)
         lat_ratio = float(np.arcsinh(m0 * (1.0 + gamma)) / np.arcsinh(m0))
         mb.append({"L": L, "m0_Lc": m0 * Lc, "ccm_ratios": vals, "lat_asinh_ratio": lat_ratio, "cont_ratio": 1.0 + gamma})
         print(f"  Mass barrier L={L:3d} m0*Lc={m0*Lc:4.1f}: r6_8={vals['r6_8']:.4f} r8_10={vals['r8_10']:.4f} r10_12={vals['r10_12']:.4f} | lat_asinh={lat_ratio:.4f} cont={1+gamma:.4f}")
 
-    print("\n4. Generic 1D XX bump modular Hamiltonian K_A profile vs curved-CFT...")
-    L = 200
-    x = np.arange(L, dtype=float)
-    v = 1.0 + 1.5 * np.exp(-((x - L / 2.0) / (L / 8.0)) ** 2)
-    H = np.zeros((L, L))
-    for j in range(L - 1):
-        H[j, j + 1] = H[j + 1, j] = -0.5 * v[j]
-    _, ec = np.linalg.eigh(H)
-    C = ec[:, :L // 2] @ ec[:, :L // 2].T
-    idxL = np.arange(L // 2)
-    K, _ = rx.fermi_mod_ham(C, idxL)
-    # Also compute uniform chain K0 for direct comparison!
-    H0 = np.zeros((L, L))
-    for j in range(L - 1):
-        H0[j, j + 1] = H0[j + 1, j] = -0.5
-    _, ec0 = np.linalg.eigh(H0)
-    C0 = ec0[:, :L // 2] @ ec0[:, :L // 2].T
-    K0, _ = rx.fermi_mod_ham(C0, idxL)
-    xt = np.zeros(L)
-    for j in range(L - 1):
-        xt[j + 1] = xt[j] + 1.0 / v[j]
-    Lt = xt[-1]
-    x0t = xt[L // 2 - 1] + 0.5 / v[L // 2 - 1]
-    # Note Cardy-Tonni formula for interval [0, x0] of open chain [0, Lt]:
-    # K = 2*pi * int_0^{x0} dx~ * (Lt/pi) * (cos(pi x~/Lt) - cos(pi x0~/Lt))/sin(pi x0~/Lt) * T~_00(x~)
-    # Since H = -0.5 sum v_j (c_j^dag c_{j+1}+hc) and K = sum k_j (c_j^dag c_{j+1}+hc) with k_j = -pi*(j_cut - j) for uniform:
-    # check ratio k_j / (0.5 * beta(x~) * v_j)!
-    prof = []
-    for j in range(L // 2 - 8, L // 2 - 1):
-        xmt = 0.5 * (xt[j] + xt[j + 1])
-        beta_cft = (2.0 * Lt / np.pi) * (np.cos(np.pi * xmt / Lt) - np.cos(np.pi * x0t / Lt)) / np.sin(np.pi * x0t / Lt)
-        # Note for uniform chain, beta_flat = (2 L / pi) * (cos(pi*(j+0.5)/L) - cos(pi*0.5)) / sin(pi*0.5)
-        k_pred = np.pi * 0.5 * beta_cft * v[j] # factor pi because at cut, d(beta)/dx~ = 2, and H has -0.5!
-        # Let's check uniform K0 / (j_cut - j - 0.5) = pi = 3.14159!
-        d_cut = (L // 2 - 1) - j
-        k_num = abs(K[j, j + 1])
-        k0_num = abs(K0[j, j + 1])
-        # Compute K_nn / (0.5 * pi * beta_cft) -> equals v_j!
-        v_rec = k_num / (0.5 * np.pi * beta_cft)
-        prof.append({"j": j, "d_cut": d_cut, "v_j": float(v[j]), "K_nn": float(k_num), "K0_nn": float(k0_num),
-                     "v_rec_from_K": float(v_rec), "ratio_K_over_K0": float(k_num / k0_num), "K_over_v": float(k_num / v[j])})
-        print(f"  j={j:3d} (d={d_cut}): v_j={v[j]:.4f} K_nn={k_num:.4f} K0_nn={k0_num:.4f} K/K0={k_num/k0_num:.4f} v_rec={v_rec:.4f}")
-    return {"mass_barrier": mb, "xx_bump_K_profile": prof}
+    return {"mass_barrier": mb}
 
 
 if __name__ == "__main__":
@@ -214,10 +174,11 @@ if __name__ == "__main__":
     out = {
         "mi_2d": ref_2d_mi(),
         "lensing_2d": ref_2d_lensing_conv(),
-        **ref_mass_barrier_and_bump_K(),
+        **ref_mass_barrier(),
     }
-    out["runtime_sec"] = round(time.time() - t0, 2)
+    elapsed = round(time.time() - t0, 2)
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "refinements_data.json")
     with open(p, "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nREFINEMENTS DONE in {out['runtime_sec']}s -> {p}")
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nREFINEMENTS DONE in {elapsed}s -> {os.path.basename(p)}")

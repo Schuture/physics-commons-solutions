@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
 """
-Diagnostics responding to independent verifier-2 review of PC-010110:
-1. Non-circular, unclipped modular Hamiltonian K_A test on a finite interval A=[20,31] (L=100)
-   on the steep slope of a Gaussian hopping bump (verifies eigenvalue conditioning and compares
-   K_nn / K0_nn directly against curved-CFT beta_cft(x~)*v_j / beta_flat(x) without circularity).
-2. Logged Schwarzschild decomposition (N_only / O_only / both), early-time wp_y vs ode_y,
-   central-difference sinc(k0*a) bias calibration, and weak-field finite-beam & b=10 ratio checks.
+PC-010110. Finite-interval modular data and lensing systematics.
+The trial modular profile uses the supplied hopping and is only a comparator.
+The product null ray uses the known spatial factor with the lapse set to one.
 """
-import json, os, sys, time
+import json
+import os
+import time
+
 import numpy as np
-import scipy.sparse as sp
 from scipy.integrate import solve_ivp
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 import run_experiments as rx
 
 
 def diag_unclipped_K_A():
-    print("1. Non-circular, unclipped K_A test on A=[20,31] (L=100, steep bump slope)...")
+    print("1. Unclipped K_A test on sites 20 through 30 (L=100)...")
     L = 100
     x = np.arange(L, dtype=float)
     v = 1.0 + 1.5 * np.exp(-((x - L / 2.0) / (L / 8.0)) ** 2)
@@ -31,40 +30,34 @@ def diag_unclipped_K_A():
     C = ec[:, :L // 2] @ ec[:, :L // 2].T
     C0 = ec0[:, :L // 2] @ ec0[:, :L // 2].T
 
-    # Steep slope interval A = [20, 31] (11 sites, sites 20..30)
+    # The Python slice [20:31] has 11 sites.
     idxA = np.arange(20, 31)
     Csub = C[np.ix_(idxA, idxA)]
     C0sub = C0[np.ix_(idxA, idxA)]
     ev, u = np.linalg.eigh(Csub)
     ev0, u0 = np.linalg.eigh(C0sub)
-    # NO clipping — verify eigenvalues strictly inside (0, 1) with wide margin!
+    # Check numerical conditioning before taking the matrix logarithm.
     min_margin = float(min(np.min(ev), np.min(1.0 - ev), np.min(ev0), np.min(1.0 - ev0)))
     assert min_margin > 1e-9, f"unexpectedly small margin: {min_margin}"
     K = (u * np.log((1.0 - ev) / ev)) @ u.T
     K0 = (u0 * np.log((1.0 - ev0) / ev0)) @ u0.T
 
-    # Exact curved-CFT entanglement weight on open chain [0, Lt] for interval [a~, b~]:
-    # Cardy-Tonni (2016) image mapping w(z) = sin(pi z / Lt) (wait: on strip [0, Lt] with OBC):
-    # conformal map from upper-half strip {Re(w) in [0, Lt]} to UHP is zeta = sin(pi w / (2 Lt))? No,
-    # for [0, Lt] real interval at t=0, w = x~ + i tau, z = exp(i pi w / Lt) maps strip to UHP!
-    # For interval [a, b] in (0, Lt), beta_OBC(x~) = (Lt/pi) * 2 * (cos(a') - cos(x'))*(cos(x') - cos(b')) / (sin(x') * (cos(a') - cos(b')))
-    # where x' = pi x~ / Lt. Check a=0: (cos 0 - cos x')(cos x' - cos b') / (sin x'(1 - cos b')).
-    # Wait: use exact local CFT conformal map f(x) = tan(pi x~ / (2 Lt))! Then for [a, b] on (0, inf):
-    # f(x) maps (0, Lt) -> (0, inf); map to UHP with g(z) = (z^2 - fa^2)/(fb^2 - z^2) -> beta(x~) = 2 / |d_x~ ln g(f(x~))|
-    # Check flat open chain: a=20, b=31, L=100!
+    # Keep the original trial weight for a forward comparison. It is a
+    # function of the input hopping, not an inverse estimate of that hopping.
+    # In particular this is not a derivation of the full interval modular kernel.
     xt = np.zeros(L)
     for j in range(L - 1):
         xt[j + 1] = xt[j] + 1.0 / v[j]
     Lt = xt[-1]
-    def beta_obc(xs, a_e, b_e, Ltot):
+    def trial_weight(xs, a_e, b_e, Ltot):
         f = np.tan(0.5 * np.pi * xs / Ltot)
         fp = (0.5 * np.pi / Ltot) / (np.cos(0.5 * np.pi * xs / Ltot) ** 2)
         fa = np.tan(0.5 * np.pi * a_e / Ltot)
         fb = np.tan(0.5 * np.pi * b_e / Ltot)
         # g(x) = (f^2 - fa^2)/(fb^2 - f^2), d/dx ln g = 2 f fp * (1/(f^2-fa^2) + 1/(fb^2-f^2))
         dln_g = 2.0 * f * fp * (1.0 / (f * f - fa * fa) + 1.0 / (fb * fb - f * f))
-        return 1.0 / dln_g  # normalized so d(beta)/dx = +1 at x=a_e, -1 at x=b_e!
-    # Check slope at endpoints: as f -> fa, dln_g -> 2 fa fp / (2 fa (f-fa)) = fp/(f-fa) = 1/(x-a_e) => beta -> x - a_e! EXACT!
+        return 1.0 / dln_g  # simple zeros at the endpoints
+    # The uniform version uses physical site coordinates.
     a_t, b_t = xt[20] - 0.5 / v[19], xt[30] + 0.5 / v[30]
     a_f, b_f = 19.5, 30.5
     rows = []
@@ -72,26 +65,24 @@ def diag_unclipped_K_A():
         j = int(idxA[loc])
         xmt = 0.5 * (xt[j] + xt[j + 1])
         xmf = j + 0.5
-        bc = float(beta_obc(xmt, a_t, b_t, Lt) * v[j])
-        bf = float(beta_obc(xmf, a_f, b_f, L - 1))
+        bc = float(trial_weight(xmt, a_t, b_t, Lt) * v[j])
+        bf = float(trial_weight(xmf, a_f, b_f, L - 1))
         kn = float(abs(K[loc, loc + 1]))
         k0n = float(abs(K0[loc, loc + 1]))
         rows.append({
             "bond_j": j, "v_j": float(v[j]),
             "K_nn": kn, "K0_nn": k0n,
             "ratio_K_over_K0": kn / k0n,
-            "ratio_cft_pred": bc / bf,
-            "K_over_pi_beta_cft_v": kn / (2.0 * np.pi * bc),  # near-cut slope should be ~1.0 (since H=-0.5 and 2pi T00)
-            "K0_over_pi_beta_flat": k0n / (2.0 * np.pi * bf),
+            "trial_profile_ratio": bc / bf,
         })
-        print(f"  j={j:2d} v={v[j]:.3f}: K={kn:.5f} K0={k0n:.5f} K/K0={kn/k0n:.5f} cft_pred={bc/bf:.5f} | K/(2pi*bc)={kn/(2*np.pi*bc):.4f} K0/(2pi*bf)={k0n/(2*np.pi*bf):.4f}")
-    # Also check left-right asymmetry across the interval (bond j=20 vs bond j=29, symmetric w.r.t. endpoints!)
+        print(f"  j={j:2d} v={v[j]:.3f}: K={kn:.5f} K0={k0n:.5f} K/K0={kn/k0n:.5f} trial={bc/bf:.5f}")
+    # Also check left-right asymmetry across the interval (bond j=20 vs bond j=29, symmetric w.r.t. endpoints)
     asym_K = float(abs(K[9, 10]) / abs(K[0, 1]))
     asym_K0 = float(abs(K0[9, 10]) / abs(K0[0, 1]))
-    asym_cft = float((beta_obc(0.5*(xt[29]+xt[30]), a_t, b_t, Lt)*v[29]) / (beta_obc(0.5*(xt[20]+xt[21]), a_t, b_t, Lt)*v[20]))
-    print(f"  Asymmetry j=29/j=20: K={asym_K:.5f}, K0={asym_K0:.5f}, CFT={asym_cft:.5f} (v[29]/v[20]={v[29]/v[20]:.4f})")
-    return {"L": L, "A": [20, 31], "min_eig_margin": min_margin, "rows": rows,
-            "asym_j29_over_j20_K": asym_K, "asym_j29_over_j20_K0": asym_K0, "asym_j29_over_j20_cft": asym_cft}
+    asym_trial = float((trial_weight(0.5*(xt[29]+xt[30]), a_t, b_t, Lt)*v[29]) / (trial_weight(0.5*(xt[20]+xt[21]), a_t, b_t, Lt)*v[20]))
+    print(f"  Asymmetry j=29/j=20: K={asym_K:.5f}, K0={asym_K0:.5f}, trial={asym_trial:.5f} (v[29]/v[20]={v[29]/v[20]:.4f})")
+    return {"L": L, "A_sites": idxA.tolist(), "min_eig_margin": min_margin, "rows": rows,
+            "asym_j29_over_j20_K": asym_K, "asym_j29_over_j20_K0": asym_K0, "asym_j29_over_j20_trial": asym_trial}
 
 
 def diag_schwarzschild_and_sinc():
@@ -117,7 +108,7 @@ def diag_schwarzschild_and_sinc():
         wp = rx.evolve_2d_scalar_lensing(N, a, Nf, Of, m0, k0, x0, b, sig, T_end, dt)
         dc, xc, yc = rx.geodesic_2d_ode(Nf, gNf, Of, gOf, m0, k0, x0, b, T_end)
         dl = rx.geodesic_2d_lattice_ode(Nf, gNf, Of, gOf, m0, k0, a, x0, b, T_end)
-        # Sinc-corrected momentum angle: dpx divides Px by sinc(k0*a) = sin(k0*a)/(k0*a)
+        # The central difference multiplies Px by sinc(k0*a) for an axial plane wave.
         sinc_f = np.sin(k0 * a) / (k0 * a)
         th_sinc_corr = float(np.arctan(np.tan(wp["dtheta_rad"]) * sinc_f))
         decomp[label] = {
@@ -134,7 +125,7 @@ def diag_schwarzschild_and_sinc():
                 return [Nv*np.sin(px*a)/(a*R), Nv*np.sin(py*a)/(a*R), -dNx*R, -dNy*R]
             sol = solve_ivp(rhs, (0, T_end), [x0, b, k0, 0.0], t_eval=ts, rtol=1e-11, atol=1e-13)
             early = [{"t": u[0], "wp_x": u[1], "ode_x": float(sol.y[0,i]), "wp_y": u[2], "ode_y": float(sol.y[1,i]),
-                      "dy_err": float(u[2] - sol.y[1,i])} for i, u in enumerate(wp["traj_sample"]) if u[0] <= 4.3]
+                      "dy_err": float(u[2] - sol.y[1,i])} for i, u in enumerate(wp["traj_sample"]) if u[0] <= 4.2]
             decomp["N_only_early_traj"] = early
             print(f"    N_only max|dy_err| for t<=4.2: {max(abs(r['dy_err']) for r in early):.4f}")
 
@@ -155,15 +146,15 @@ def diag_schwarzschild_and_sinc():
                 "expected_atan_tan_over_sinc": float(np.arctan(np.tan(th_true) / (np.sin(kx_t*a)/(kx_t*a) / (np.sin(ky_t*a)/(ky_t*a)))))}
     print(f"  sinc calibration (k0*a={k0*a:.2f}): true={th_true:.5f}, meas={th_meas:.5f}, pred={sinc_cal['expected_atan_tan_over_sinc']:.5f}")
 
-    # Weak-field null geodesic ratio ent / full at b = 10.0 (rs = 0.16, asymptotic x0 = -200, T = 400)
+    # Null product/full ratio at finite b=10, x0=-200, T=400, rs=0.16.
     dth_full_b10, _, _ = rx.geodesic_2d_ode(Nf_s, gNf_s, Of_s, gOf_s, 0.0, 1.0, -200.0, 10.0, 400.0)
-    dth_ent_b10, _, _ = rx.geodesic_2d_ode(one, z2, Of_s, gOf_s, 0.0, 1.0, -200.0, 10.0, 400.0)
-    wf_b10 = {"b": 10.0, "rs": rs, "dtheta_full": dth_full_b10, "dtheta_ent": dth_ent_b10,
-              "ratio_ent_over_full": float(dth_ent_b10 / dth_full_b10),
-              "analytic_full_2rs_over_b": float(-2.0 * rs / 10.0), "analytic_ent_rs_over_b": float(-rs / 10.0)}
-    print(f"  weak-field null b=10: full={dth_full_b10:.6f} (2rs/b={-2*rs/10:.6f}), ent={dth_ent_b10:.6f} (rs/b={-rs/10:.6f}), ratio={dth_ent_b10/dth_full_b10:.5f}")
+    dth_product_b10, _, _ = rx.geodesic_2d_ode(one, z2, Of_s, gOf_s, 0.0, 1.0, -200.0, 10.0, 400.0)
+    wf_b10 = {"b": 10.0, "rs": rs, "dtheta_full": dth_full_b10, "dtheta_product": dth_product_b10,
+              "ratio_product_over_full": float(dth_product_b10 / dth_full_b10),
+              "analytic_full_2rs_over_b": float(-2.0 * rs / 10.0), "analytic_product_rs_over_b": float(-rs / 10.0)}
+    print(f"  weak-field null b=10: full={dth_full_b10:.6f} (2rs/b={-2*rs/10:.6f}), product={dth_product_b10:.6f} (rs/b={-rs/10:.6f}), ratio={dth_product_b10/dth_full_b10:.5f}")
 
-    # Weak-field wave-packet convergence at fixed sig=0.35, rs=0.04, raising k0 (with sinc correction!)
+    # Fixed sig=0.35 and rs=0.04. Compare three k0 and grid choices.
     rs_w = 0.04
     Nf_w = lambda x, y: (1.0 - rs_w/(4*re(x,y))) / (1.0 + rs_w/(4*re(x,y)))
     def gNf_w(x, y):
@@ -191,8 +182,9 @@ def diag_schwarzschild_and_sinc():
 if __name__ == "__main__":
     t0 = time.time()
     out = {"unclipped_K_A": diag_unclipped_K_A(), "schwarzschild_and_sinc": diag_schwarzschild_and_sinc()}
-    out["runtime_sec"] = round(time.time() - t0, 2)
+    elapsed = round(time.time() - t0, 2)
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "diagnostics_data.json")
     with open(p, "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nDIAGNOSTICS DONE in {out['runtime_sec']}s -> {p}")
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nDIAGNOSTICS DONE in {elapsed}s -> {os.path.basename(p)}")
