@@ -313,6 +313,8 @@ def run_audit():
 
     # Also test exact BW scaling at large y and kappa=1 vs kappa -> 0 (maximum!)
     bw_table = []
+    bw_peak_check = []
+    max_err_bw_peak = mp.mpf("0")
     for ord_ in ["NH", "IH"]:
         Mbar, y_val, x, eta = mp.mpf("20.0"), mp.mpf("3.0"), mp.mpf("0.7"), mp.mpf("1.1")
         mu = mp.mpf("1e-13")  # ~ Gamma_N / Mbar at U^2 ~ 1e-8, M=20 GeV
@@ -321,6 +323,30 @@ def run_audit():
         U2 = sum(abs(theta[a, k]) ** 2 for a in range(3) for k in range(2))
         for a, b, lbl in [(0, 0, "ee"), (1, 1, "mumu"), (0, 1, "emu")]:
             t4, t5 = theta[a, 0] * theta[b, 0], theta[a, 1] * theta[b, 1]
+            C = abs(t4) ** 2 + abs(t5) ** 2
+            B = -2 * mp.im(t4 * mp.conj(t5)) / C
+            R = abs(t4 + t5) ** 2 / C
+            R_lead = 2 * mp.exp(-4 * y_val) * abs(w[a] / z[a] + w[b] / z[b]) ** 2
+            k_A = mp.sqrt(R)
+            k_S = R ** mp.mpf("0.25")
+            r45_A, r45_S = 1j / (k_A + 1j), 1j / (k_S + 1j)
+            Gm_A = C + 2 * mp.re(t4 * mp.conj(t5) * r45_A)
+            Gp_A = C + 2 * mp.re(mp.conj(t4) * t5 * r45_A)
+            A_peak = (Gm_A - Gp_A) / (Gm_A + Gp_A)
+            A_peak_ex = B / (2 * mp.sqrt(R))
+            Gm_S = C + 2 * mp.re(t4 * mp.conj(t5) * r45_S)
+            Gp_S = C + 2 * mp.re(mp.conj(t4) * t5 * r45_S)
+            A_S = (Gm_S - Gp_S) / (Gm_S + Gp_S)
+            S_peak = ((Gm_S + Gp_S) / (2 * C)) * A_S ** 2
+            S_peak_ex = B ** 2 / (1 + mp.sqrt(R)) ** 2
+            max_err_bw_peak = max(max_err_bw_peak, abs(A_peak - A_peak_ex), abs(S_peak - S_peak_ex))
+            bw_peak_check.append({
+                "ordering": ord_, "channel": lbl,
+                "B": float(B), "R": float(R), "R_lead": float(R_lead),
+                "kappa_A": float(k_A), "A_CP_max": float(A_peak),
+                "kappa_SNR": float(k_S), "SNR2_max_per_incoh_event": float(S_peak),
+                "B_squared": float(B ** 2),
+            })
             ca = 2 * mp.im(mp.exp(2j * x) * mp.conj(z[a]) * w[a]) / (abs(z[a]) ** 2)
             cb = 2 * mp.im(mp.exp(2j * x) * mp.conj(z[b]) * w[b]) / (abs(z[b]) ** 2)
             for kappa in [mp.mpf("1e-4"), mp.mpf("1e-3"), mp.mpf("1e-2"), mp.mpf("0.1"), mp.mpf("1.0"), mp.mpf("10.0")]:
@@ -349,8 +375,10 @@ def run_audit():
     results["checks"]["asym_leading_rel_err_at_imw5"] = mp.nstr(max_err_asym_expand, 6)
     results["checks"]["dM_even_P_plus_Pb_err"] = mp.nstr(max_err_dg0_even, 6)
     results["checks"]["bw_formula_abs_err"] = mp.nstr(max_err_bw_formula, 6)
+    results["checks"]["bw_peak_formula_abs_err"] = mp.nstr(max_err_bw_peak, 6)
     results["osc_asym_table"] = osc_table
     results["bw_table"] = bw_table
+    results["bw_peak_check"] = bw_peak_check
 
     # 3. 0nu beta beta exact check against 2407.10560 Eqs. (5.4), (C.1)-(C.5)
     # Test using 136Xe amplitude from App. B for M >= 0.1 GeV

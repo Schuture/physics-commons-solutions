@@ -407,6 +407,15 @@ def main():
         assert len(row["values"]) == 4
         for s in row["values"]:
             assert s["CR_rel"] <= 0.2 and min(s["SNR_Dir"], s["SNR_Maj"]) >= 3.0
+    aa = read("audit_algebra")
+    assert len(aa["bw_peak_check"]) == 6
+    for row in aa["bw_peak_check"]:
+        B, R = row["B"], row["R"]
+        close(row["kappa_A"], np.sqrt(R))
+        close(row["A_CP_max"], B / (2.0 * np.sqrt(R)))
+        close(row["kappa_SNR"], R**0.25)
+        close(row["SNR2_max_per_incoh_event"], (B**2) / (1.0 + np.sqrt(R)) ** 2)
+        assert row["SNR2_max_per_incoh_event"] <= row["B_squared"]
     print("PASS (all grids)")
 
 

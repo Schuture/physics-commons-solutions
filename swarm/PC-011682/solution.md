@@ -34,7 +34,7 @@ The primary inputs, called **IC19** below, are based on [NuFIT 6.0, Table 1, IC1
 
 ## 1. Which observables contain information about the angle?
 
-### 1.1 Casas–Ibarra Decomposition, Discrete Symmetries, and $e^{-2\mathrm{Im}\,\omega}$ Suppression
+### 1.1 Casas–Ibarra Decomposition, Discrete Symmetries, and Large-$\mathrm{Im}\,\omega$ Scaling
 
 Using the `arXiv:2407.10560v2` Eq. (2.23) Casas–Ibarra convention $\theta = i U_\nu \sqrt{m_\nu^d}\,\mathcal{R}\,(M^d)^{-1/2}$ with $M_4 = \bar M(1-\mu/2)$, $M_5 = \bar M(1+\mu/2)$, $\omega = x + i y$ ($x = \mathrm{Re}\,\omega$, $y = \mathrm{Im}\,\omega$), $\xi=+1$, and $(a_1,a_2) = (2,3)$ for NH ($m_1=0$) or $(1,2)$ for IH ($m_3=0$), define the complex flavor vectors:
 $$z_\alpha \equiv (U_\nu)_{\alpha a_1}\sqrt{m_{a_1}} - i\,(U_\nu)_{\alpha a_2}\sqrt{m_{a_2}}, \qquad w_\alpha \equiv (U_\nu)_{\alpha a_1}\sqrt{m_{a_1}} + i\,(U_\nu)_{\alpha a_2}\sqrt{m_{a_2}}.$$
@@ -73,7 +73,7 @@ A_{\rm CP}=\frac{B\kappa}{\kappa^2+R},\qquad
 \frac{N A_{\rm CP}^2}{N_{\rm incoh}}=
 \frac{B^2\kappa^2}{(\kappa^2+1)(\kappa^2+R)}.
 $$
-For fixed couplings and nonzero $B,R$, the asymmetry peaks at $\kappa=\sqrt R$ while the **rate-weighted** expression peaks at $\kappa=R^{1/4}$, as follows by differentiating in $\kappa^2$. In the approximate lepton-number limit $B\simeq e^{-2y}(c_a+c_b)$. A near-cancellation can increase $A_{\rm CP}$ at a cost in yield. In the $ee$ illustration ($\bar M=20$ GeV, $y=3$, $x=0.7$, $\eta=1.1$), $\kappa=0.01$ gives $A_{\rm CP}=0.168$ (NH) or 0.230 (IH) with only about $10^{-4}$ of the incoherent rate. Section 1.5 uses estimated event counts and optimistic phase factors.
+For fixed couplings and nonzero $B,R$, $|A_{\rm CP}|$ peaks at $\kappa=\sqrt R$ with value $|B|/(2\sqrt R)$, while the **rate-weighted** expression peaks at $\kappa=R^{1/4}$ with value $B^2/(1+\sqrt R)^2\le B^2$, as follows by differentiating in $\kappa^2$. In the approximate lepton-number limit ($\mu\ll e^{-2y}$), $B\simeq e^{-2y}(c_a+c_b)$ and $R\simeq 2e^{-4y}|w_a/z_a+w_b/z_b|^2$, so the $e^{-2y}$ factor cancels in $|B|/(2\sqrt R)\le 1/\sqrt 2$: a near-cancellation can raise $A_{\rm CP}$ to $\mathcal O(0.1\text{–}1)$ at a cost in yield, while the rate-weighted ceiling remains bounded by $B^2=\mathcal O(e^{-4y})$. In the $ee$ illustration ($\bar M=20$ GeV, $y=3$, $x=0.7$, $\eta=1.1$, where $e^{-2y}\approx 2.48\times 10^{-3}$), $\kappa=0.01$ gives $A_{\rm CP}=0.168$ (NH) or 0.230 (IH) with only about $10^{-4}$ of the incoherent rate, and maximizing over $\kappa$ gives $|A_{\rm CP}|_{\max}=0.372$ (NH) or $0.555$ (IH) while $N A_{\rm CP}^2/N_{\rm incoh}\le 3.14\times 10^{-6}$ (NH) or $5.78\times 10^{-6}$ (IH) (`bw_peak_check` in `data/audit_algebra.json`). Section 1.5 uses estimated event counts and optimistic phase factors.
 
 ### 1.4 60-Digit `mpmath` Verification Table
 
@@ -85,7 +85,7 @@ For fixed couplings and nonzero $B,R$, the asymmetry peaks at $\kappa=\sqrt R$ w
 | Exact $U^2, U_4^2, U_5^2, U_{\alpha 4}^2, U_{\alpha 5}^2, U_\alpha^2$ formulas | $4.27\times 10^{-61}$ |
 | Closed-form $P_{ab}^{\rm LNV}(\tau)\pm\bar P_{ab}^{\rm LNV}(\tau)$, $\Delta M$-evenness, CPT $A_{aa}^{\rm LNC}=0$ | $4.35\times 10^{-61},\ 3.26\times 10^{-61},\ 0.0$ |
 | Leading $A_{\mu\mu}^{\rm LNV}(\tau=1/\Delta M)$ vs exact at $y=5.0$ (NH / IH) | $9.36\times 10^{-8}\ /\ 9.79\times 10^{-7}$ |
-| Exact 3+2 Breit–Wigner formula (abs. err.) | $4.87\times 10^{-60}$ |
+| Exact 3+2 Breit–Wigner formula / peak identities (abs. err.) | $4.87\times 10^{-60}\ /\ 5.64\times 10^{-57}$ |
 | IH `2407.10560v2` Eqs. (C.1)–(C.2) / Eq. (5.4) (`-` sign) / $\lambda\to -\lambda$ degeneracy ($M=5\text{ GeV}$) | $9.6\times 10^{-62}\ /\ 8.6\times 10^{-10}\ /\ 8.7\times 10^{-62}$ |
 
 ### 1.5 Estimated SNR for CP asymmetries
@@ -363,7 +363,7 @@ For IC24 IH, the largest error occurs at the single extra upper-edge point in §
 | IH | 1.35 | 1.50 | $10^{-8}$ | $5\times10^{-7}$ | .00683 | $+6.63\times10^{-11}$ | .00114 | .019 | .021 | .024 | .032 |
 | IH | 1.35 | 1.00 | $10^{-7}$ | $10^{-6}$ | .00166 | $+2.39\times10^{-12}$ | .00318 | .025 | .050 | .034 | .060 |
 | IH | 1.35 | 1.00 | $10^{-7}$ | $10^{-5}$ | .00111 | $+2.29\times10^{-12}$ | .0331 | .026 | .051 | .048 | .070 |
-| IH | 1.52 | 1.00 | $10^{-7}$ | $10^{-5}$ | .00110 | $-1.15\times10^{-13}$ | .671 | .372 | 4.23 | .771 | **4.30** |
+| IH | 1.52 | 1.00 | $10^{-7}$ | $10^{-5}$ | .00110 | $-1.15\times10^{-13}$ | .670 | .372 | 4.23 | .771 | **4.30** |
 | IH | $\pi/2$ | 1.00 | $10^{-7}$ | $10^{-5}$ | .00109 | $-8.28\times10^{-13}$ | .094 | .051 | .664 | .107 | **.672** |
 | NH | 0.50 | 1.00 | $3\times10^{-8}$ | $5\times10^{-7}$ | .0182 | $+6.57\times10^{-12}$ | .00045 | .916 | 6.23 | .928 | **6.29** |
 | NH | 1.00 | 1.00 | $3\times10^{-8}$ | $5\times10^{-7}$ | .0215 | $-1.66\times10^{-10}$ | .00001 | .003 | .239 | .022 | .240 |
