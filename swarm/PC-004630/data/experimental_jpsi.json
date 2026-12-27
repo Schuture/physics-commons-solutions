@@ -1,0 +1,170 @@
+{
+  "metadata": {
+    "description": "Verbatim published experimental near-threshold J/psi photoproduction cross sections and lattice QCD / global PDF gravitational form factor benchmarks for PC-004630.",
+    "common_scheme": "MSbar",
+    "common_scale_GeV": 2.0,
+    "units": {
+      "E_gamma": "GeV",
+      "mt": "GeV^2 (-t > 0)",
+      "dsig_dt": "nb / GeV^2",
+      "sigma_tot": "nb",
+      "masses": "GeV"
+    },
+    "note_jpsi007_raw_csv": "The raw 97-point differential cross section CSV from Duran et al. Nature 615, 813 (2023) [arXiv:2207.05212] (and Joosten et al. 2602.14416) is not hosted on HEPData and Nature ESM returned HTTP 503 during collection; therefore zero raw J/psi-007 points are fabricated. Published J/psi-007 Table 1 GFF fits and Table 3 10-bin energy-sliced dipole parameters are included verbatim as published benchmarks."
+  },
+  "gluex_2023": {
+    "reference": "S. Adhikari et al. (GlueX Collaboration), Phys. Rev. C 108, 025201 (2023), arXiv:2304.03845, HEPData 10.17182/hepdata.140802",
+    "correlated_norm_syst_frac": 0.195,
+    "differential": [
+      {"mt": 0.92, "Eg": 9.14, "dsig_dt": 0.313, "stat": 0.092, "syst": 0.120, "E_bin": "8.20-9.28"},
+      {"mt": 1.25, "Eg": 8.96, "dsig_dt": 0.170, "stat": 0.018, "syst": 0.008, "E_bin": "8.20-9.28"},
+      {"mt": 1.72, "Eg": 8.80, "dsig_dt": 0.097, "stat": 0.010, "syst": 0.040, "E_bin": "8.20-9.28"},
+      {"mt": 2.24, "Eg": 8.77, "dsig_dt": 0.045, "stat": 0.007, "syst": 0.003, "E_bin": "8.20-9.28"},
+      {"mt": 2.94, "Eg": 8.78, "dsig_dt": 0.018, "stat": 0.003, "syst": 0.009, "E_bin": "8.20-9.28"},
+      {"mt": 3.92, "Eg": 8.95, "dsig_dt": 0.030, "stat": 0.006, "syst": 0.004, "E_bin": "8.20-9.28"},
+      {"mt": 4.95, "Eg": 9.10, "dsig_dt": 0.033, "stat": 0.013, "syst": 0.012, "E_bin": "8.20-9.28"},
+      {"mt": 0.69, "Eg": 10.00, "dsig_dt": 0.813, "stat": 0.088, "syst": 0.092, "E_bin": "9.28-10.36"},
+      {"mt": 0.87, "Eg": 9.85, "dsig_dt": 0.499, "stat": 0.061, "syst": 0.016, "E_bin": "9.28-10.36"},
+      {"mt": 1.21, "Eg": 9.83, "dsig_dt": 0.401, "stat": 0.037, "syst": 0.010, "E_bin": "9.28-10.36"},
+      {"mt": 1.71, "Eg": 9.83, "dsig_dt": 0.231, "stat": 0.027, "syst": 0.006, "E_bin": "9.28-10.36"},
+      {"mt": 2.24, "Eg": 9.82, "dsig_dt": 0.120, "stat": 0.021, "syst": 0.007, "E_bin": "9.28-10.36"},
+      {"mt": 2.97, "Eg": 9.84, "dsig_dt": 0.075, "stat": 0.011, "syst": 0.005, "E_bin": "9.28-10.36"},
+      {"mt": 3.89, "Eg": 9.86, "dsig_dt": 0.026, "stat": 0.008, "syst": 0.006, "E_bin": "9.28-10.36"},
+      {"mt": 5.06, "Eg": 9.76, "dsig_dt": 0.019, "stat": 0.005, "syst": 0.002, "E_bin": "9.28-10.36"},
+      {"mt": 6.37, "Eg": 9.93, "dsig_dt": 0.009, "stat": 0.004, "syst": 0.003, "E_bin": "9.28-10.36"},
+      {"mt": 0.46, "Eg": 10.96, "dsig_dt": 1.611, "stat": 0.187, "syst": 0.139, "E_bin": "10.36-11.44"},
+      {"mt": 0.60, "Eg": 10.87, "dsig_dt": 1.150, "stat": 0.084, "syst": 0.109, "E_bin": "10.36-11.44"},
+      {"mt": 0.88, "Eg": 10.85, "dsig_dt": 1.015, "stat": 0.089, "syst": 0.023, "E_bin": "10.36-11.44"},
+      {"mt": 1.18, "Eg": 10.86, "dsig_dt": 0.529, "stat": 0.042, "syst": 0.023, "E_bin": "10.36-11.44"},
+      {"mt": 1.69, "Eg": 10.86, "dsig_dt": 0.242, "stat": 0.029, "syst": 0.008, "E_bin": "10.36-11.44"},
+      {"mt": 2.24, "Eg": 10.83, "dsig_dt": 0.170, "stat": 0.025, "syst": 0.003, "E_bin": "10.36-11.44"},
+      {"mt": 2.87, "Eg": 10.82, "dsig_dt": 0.072, "stat": 0.012, "syst": 0.008, "E_bin": "10.36-11.44"},
+      {"mt": 3.92, "Eg": 10.81, "dsig_dt": 0.051, "stat": 0.009, "syst": 0.002, "E_bin": "10.36-11.44"},
+      {"mt": 4.93, "Eg": 10.78, "dsig_dt": 0.016, "stat": 0.005, "syst": 0.001, "E_bin": "10.36-11.44"},
+      {"mt": 6.97, "Eg": 10.70, "dsig_dt": 0.0058, "stat": 0.0026, "syst": 0.0008, "E_bin": "10.36-11.44"},
+      {"mt": 8.36, "Eg": 10.70, "dsig_dt": 0.0047, "stat": 0.0024, "syst": 0.0002, "E_bin": "10.36-11.44"}
+    ],
+    "total": [
+      {"E_lo": 8.20, "E_hi": 8.38, "Eg": 8.29, "sigma": 0.043, "stat": 0.012, "syst": 0.027},
+      {"E_lo": 8.38, "E_hi": 8.56, "Eg": 8.47, "sigma": 0.136, "stat": 0.022, "syst": 0.026},
+      {"E_lo": 8.56, "E_hi": 8.74, "Eg": 8.65, "sigma": 0.249, "stat": 0.029, "syst": 0.029},
+      {"E_lo": 8.74, "E_hi": 8.92, "Eg": 8.83, "sigma": 0.326, "stat": 0.048, "syst": 0.016},
+      {"E_lo": 8.92, "E_hi": 9.10, "Eg": 9.01, "sigma": 0.206, "stat": 0.059, "syst": 0.056},
+      {"E_lo": 9.10, "E_hi": 9.28, "Eg": 9.19, "sigma": 0.200, "stat": 0.060, "syst": 0.018},
+      {"E_lo": 9.28, "E_hi": 9.46, "Eg": 9.37, "sigma": 0.489, "stat": 0.087, "syst": 0.019},
+      {"E_lo": 9.46, "E_hi": 9.64, "Eg": 9.55, "sigma": 0.710, "stat": 0.134, "syst": 0.064},
+      {"E_lo": 9.64, "E_hi": 9.82, "Eg": 9.73, "sigma": 0.507, "stat": 0.080, "syst": 0.019},
+      {"E_lo": 9.82, "E_hi": 10.00, "Eg": 9.91, "sigma": 0.683, "stat": 0.100, "syst": 0.116},
+      {"E_lo": 10.00, "E_hi": 10.18, "Eg": 10.09, "sigma": 0.829, "stat": 0.119, "syst": 0.064},
+      {"E_lo": 10.18, "E_hi": 10.36, "Eg": 10.27, "sigma": 0.848, "stat": 0.123, "syst": 0.059},
+      {"E_lo": 10.36, "E_hi": 10.54, "Eg": 10.45, "sigma": 1.321, "stat": 0.193, "syst": 0.067},
+      {"E_lo": 10.54, "E_hi": 10.72, "Eg": 10.63, "sigma": 0.981, "stat": 0.134, "syst": 0.104},
+      {"E_lo": 10.72, "E_hi": 10.90, "Eg": 10.81, "sigma": 1.151, "stat": 0.140, "syst": 0.051},
+      {"E_lo": 10.90, "E_hi": 11.08, "Eg": 10.99, "sigma": 1.114, "stat": 0.126, "syst": 0.034},
+      {"E_lo": 11.08, "E_hi": 11.26, "Eg": 11.17, "sigma": 1.594, "stat": 0.208, "syst": 0.144},
+      {"E_lo": 11.26, "E_hi": 11.44, "Eg": 11.35, "sigma": 1.791, "stat": 0.344, "syst": 0.026}
+    ]
+  },
+  "clas12_2026": {
+    "reference": "P. Chatagnon et al. (CLAS Collaboration), Phys. Rev. C 113, 065203 (2026), arXiv:2602.22128 Tables V-VII",
+    "correlated_norm_syst_frac": 0.1113,
+    "note_syst": "Point-by-point syst in Table VI already includes the 10.39% efficiency correction and 4% virtual-photon flux (quadrature 11.13%); we analyze both (a) total quadrature diagonal error as published and (b) separated point-by-point + correlated global normalization nuisance.",
+    "differential": [
+      {"mt": 0.90, "Eg": 8.95, "dsig_dt": 0.473, "stat": 0.316, "syst": 0.225, "E_bin": "8.20-9.28"},
+      {"mt": 1.24, "Eg": 8.92, "dsig_dt": 0.221, "stat": 0.054, "syst": 0.044, "E_bin": "8.20-9.28"},
+      {"mt": 1.70, "Eg": 8.88, "dsig_dt": 0.097, "stat": 0.026, "syst": 0.023, "E_bin": "8.20-9.28"},
+      {"mt": 2.23, "Eg": 8.90, "dsig_dt": 0.089, "stat": 0.023, "syst": 0.019, "E_bin": "8.20-9.28"},
+      {"mt": 2.98, "Eg": 8.92, "dsig_dt": 0.030, "stat": 0.010, "syst": 0.008, "E_bin": "8.20-9.28"},
+      {"mt": 0.64, "Eg": 9.71, "dsig_dt": 0.506, "stat": 0.201, "syst": 0.146, "E_bin": "9.28-10.00"},
+      {"mt": 0.87, "Eg": 9.68, "dsig_dt": 0.451, "stat": 0.088, "syst": 0.100, "E_bin": "9.28-10.00"},
+      {"mt": 1.12, "Eg": 9.67, "dsig_dt": 0.457, "stat": 0.070, "syst": 0.073, "E_bin": "9.28-10.00"},
+      {"mt": 1.37, "Eg": 9.66, "dsig_dt": 0.305, "stat": 0.057, "syst": 0.080, "E_bin": "9.28-10.00"},
+      {"mt": 1.60, "Eg": 9.67, "dsig_dt": 0.175, "stat": 0.043, "syst": 0.029, "E_bin": "9.28-10.00"},
+      {"mt": 1.87, "Eg": 9.68, "dsig_dt": 0.189, "stat": 0.045, "syst": 0.055, "E_bin": "9.28-10.00"},
+      {"mt": 2.22, "Eg": 9.65, "dsig_dt": 0.105, "stat": 0.026, "syst": 0.022, "E_bin": "9.28-10.00"},
+      {"mt": 2.72, "Eg": 9.64, "dsig_dt": 0.098, "stat": 0.025, "syst": 0.024, "E_bin": "9.28-10.00"},
+      {"mt": 3.81, "Eg": 9.64, "dsig_dt": 0.023, "stat": 0.006, "syst": 0.004, "E_bin": "9.28-10.00"},
+      {"mt": 0.60, "Eg": 10.30, "dsig_dt": 1.176, "stat": 0.291, "syst": 0.356, "E_bin": "10.00-10.60"},
+      {"mt": 0.80, "Eg": 10.29, "dsig_dt": 0.991, "stat": 0.179, "syst": 0.300, "E_bin": "10.00-10.60"},
+      {"mt": 1.00, "Eg": 10.29, "dsig_dt": 0.609, "stat": 0.143, "syst": 0.179, "E_bin": "10.00-10.60"},
+      {"mt": 1.19, "Eg": 10.25, "dsig_dt": 0.575, "stat": 0.137, "syst": 0.156, "E_bin": "10.00-10.60"},
+      {"mt": 1.43, "Eg": 10.27, "dsig_dt": 0.354, "stat": 0.078, "syst": 0.135, "E_bin": "10.00-10.60"},
+      {"mt": 1.78, "Eg": 10.25, "dsig_dt": 0.213, "stat": 0.060, "syst": 0.037, "E_bin": "10.00-10.60"},
+      {"mt": 2.36, "Eg": 10.25, "dsig_dt": 0.136, "stat": 0.027, "syst": 0.034, "E_bin": "10.00-10.60"}
+    ],
+    "total": [
+      {"E_lo": 8.20, "E_hi": 8.65, "Eg": 8.45, "sigma": 0.107, "stat": 0.037, "syst": 0.031},
+      {"E_lo": 8.65, "E_hi": 8.90, "Eg": 8.78, "sigma": 0.146, "stat": 0.051, "syst": 0.037},
+      {"E_lo": 8.90, "E_hi": 9.05, "Eg": 8.97, "sigma": 0.280, "stat": 0.076, "syst": 0.080},
+      {"E_lo": 9.05, "E_hi": 9.20, "Eg": 9.13, "sigma": 0.373, "stat": 0.081, "syst": 0.070},
+      {"E_lo": 9.20, "E_hi": 9.50, "Eg": 9.36, "sigma": 0.456, "stat": 0.060, "syst": 0.110},
+      {"E_lo": 9.50, "E_hi": 9.70, "Eg": 9.60, "sigma": 0.526, "stat": 0.078, "syst": 0.116},
+      {"E_lo": 9.70, "E_hi": 10.00, "Eg": 9.82, "sigma": 0.783, "stat": 0.083, "syst": 0.153},
+      {"E_lo": 10.00, "E_hi": 10.20, "Eg": 10.08, "sigma": 1.050, "stat": 0.106, "syst": 0.181},
+      {"E_lo": 10.20, "E_hi": 10.40, "Eg": 10.29, "sigma": 1.233, "stat": 0.159, "syst": 0.312},
+      {"E_lo": 10.40, "E_hi": 10.60, "Eg": 10.52, "sigma": 1.220, "stat": 0.363, "syst": 0.405}
+    ],
+    "published_table_iii_benchmarks": {
+      "LO_GPD_CLAS12_only": {"chi2_ndf": 1.29, "Ag0": 0.414, "mA": [2.12, 0.08], "Cg0": [-1.36, 0.52], "mC": [0.89, 0.11]},
+      "LO_GPD_Combined": {"chi2_ndf": 1.37, "Ag0": 0.414, "mA": [2.08, 0.06], "Cg0": [-1.32, 0.52], "mC": [0.88, 0.12]},
+      "hQCD_CLAS12_only": {"chi2_ndf": 0.62, "Ag0": 0.414, "mA": [1.64, 0.05], "Cg0": [-0.38, 0.11], "mC": [1.12, 0.15]},
+      "hQCD_Combined": {"chi2_ndf": 1.05, "Ag0": 0.414, "mA": [1.70, 0.032], "Cg0": [-0.38, 0.03], "mC": [1.38, 0.09]}
+    }
+  },
+  "jpsi007_2023_benchmarks": {
+    "reference": "B. Duran et al., Nature 615, 813 (2023), arXiv:2207.05212 Tables 1 & 3",
+    "table1_tripole_fits": {
+      "hQCD": {"chi2_ndf": 0.925, "Ag0": 0.414, "mA": [1.575, 0.059], "mC": [1.12, 0.21], "Cg0": [-0.45, 0.132], "rm_g_fm": [0.755, 0.035], "rs_g_fm": [1.069, 0.056]},
+      "GPD_2021_old_norm": {"chi2_ndf": 0.924, "Ag0": 0.414, "mA": [2.71, 0.19], "mC": [1.28, 0.50], "Cg0": [-0.20, 0.11], "rm_g_fm": [0.472, 0.042], "rs_g_fm": [0.695, 0.071]}
+    }
+  },
+  "lattice_hackett_2024": {
+    "reference": "D. C. Hackett, D. A. Pefkou, P. E. Shanahan, PRL 132, 251904 (2024), arXiv:2310.08484 Table I & Supp. Table tab:fitparams",
+    "ensemble": {"a_fm": 0.091, "m_pi_GeV": 0.169, "L_over_a": 48, "T_over_a": 96, "mpi_L": 3.8, "t_range_GeV2": [0.0, 2.0]},
+    "scheme": "MSbar",
+    "mu_GeV": 2.0,
+    "dipole": {
+      "Ag": {"alpha": 0.501, "alpha_err": 0.027, "Lambda": 1.262, "Lambda_err": 0.018, "chi2_dof": 1.5},
+      "Aq": {"alpha": 0.510, "alpha_err": 0.025, "Lambda": 1.477, "Lambda_err": 0.044, "chi2_dof": 0.8},
+      "Jg": {"alpha": 0.255, "alpha_err": 0.013, "Lambda": 1.399, "Lambda_err": 0.049, "chi2_dof": 1.1},
+      "Jq": {"alpha": 0.251, "alpha_err": 0.021, "Lambda": 1.62, "Lambda_err": 0.13, "chi2_dof": 0.6},
+      "Dg": {"alpha": -2.57, "alpha_err": 0.84, "Lambda": 0.538, "Lambda_err": 0.065, "chi2_dof": 1.2},
+      "Dq": {"alpha": -1.30, "alpha_err": 0.49, "Lambda": 0.81, "Lambda_err": 0.14, "chi2_dof": 0.5}
+    },
+    "z_expansion_kmax2": {
+      "mpi_GeV": 0.169,
+      "t_max_opt_GeV": 2.0,
+      "Ag": {"a0": [0.271, 0.014], "a1": [-0.648, 0.035], "a2": [-0.089, 0.078], "F0_tableI": [0.526, 0.031], "chi2_dof": 1.5},
+      "Aq": {"a0": [0.314, 0.013], "a1": [-0.591, 0.039], "a2": [-0.06, 0.13], "F0_tableI": [0.552, 0.031], "chi2_dof": 0.8},
+      "Dg": {"a0": [-0.303, 0.028], "a1": [2.20, 0.30], "a2": [-5.2, 1.1], "F0_tableI": [-2.15, 0.32], "chi2_dof": 1.1},
+      "Dq": {"a0": [-0.378, 0.043], "a1": [1.49, 0.45], "a2": [-1.1, 1.7], "F0_tableI": [-1.20, 0.48], "chi2_dof": 0.6}
+    }
+  },
+  "lattice_etmc_2026": {
+    "reference": "C. Alexandrou et al. (ETMC), arXiv:2607.20337 (Jul 2026), Tables VIII-IX (4 physical-m_pi ensembles a=0.080, 0.068, 0.057, 0.049 fm -> continuum)",
+    "scheme": "MSbar",
+    "mu_GeV": 2.0,
+    "continuum_Q2_0": {
+      "Ag0": {"value": 0.372, "stat": 0.030, "exc": 0.008, "Q2": 0.0, "smear": 0.016, "total_err": 0.0349},
+      "Aq_udsc0": {"value": 0.623, "stat": 0.046, "exc": 0.021, "Q2": 0.001, "total_err": 0.0506},
+      "Aq_uds0": {"value": 0.598, "stat": 0.047, "exc": 0.022, "Q2": 0.003, "total_err": 0.0520},
+      "A_total0": {"value": 0.995, "stat": 0.060, "exc": 0.024, "Q2": 0.001, "smear": 0.016, "total_err": 0.0666},
+      "Bg0": {"value": 0.047, "stat": 0.044, "exc": 0.108, "Q2": 0.064, "smear": 0.015, "total_err": 0.1338}
+    },
+    "ensembles_Ag0": [
+      {"name": "B64", "a_fm": 0.080, "Ag0": 0.382, "err": 0.027},
+      {"name": "C80", "a_fm": 0.068, "Ag0": 0.430, "err": 0.039},
+      {"name": "D96", "a_fm": 0.057, "Ag0": 0.303, "err": 0.056},
+      {"name": "E112", "a_fm": 0.049, "Ag0": 0.373, "err": 0.069}
+    ]
+  },
+  "pdf_ct18": {
+    "reference": "T.-J. Hou et al., Phys. Rev. D 103, 014013 (2021), arXiv:1912.10053",
+    "scheme": "MSbar",
+    "mu_GeV": 2.0,
+    "Ag0": 0.414,
+    "Ag0_err": 0.008,
+    "Aq0": 0.586,
+    "Aq0_err": 0.008
+  }
+}
