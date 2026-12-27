@@ -1,0 +1,40 @@
+{
+  "nolub_p80": {
+    "N": 64,
+    "phi": 0.8,
+    "g0": 0.05,
+    "om": 0.1,
+    "include_lub": false,
+    "ds_sub": 0.0015,
+    "integrator": "midpoint",
+    "elapsed_s": 62.3,
+    "max_vw_ik_diff": 1.3877787807814457e-17,
+    "M_to_sCt_corr": 0.9544090185657762,
+    "M_to_sCt_err": 0.4993520401319388,
+    "sl_sym_err": 2.3473722782503943,
+    "sl_rw_err": 1.7800733185206838,
+    "sl_zero_err": 1.0,
+    "el_sym_err": 0.10514371885871142,
+    "el_rw_err": 0.07973321074147387,
+    "el_zero_err": 0.04479209362439943
+  },
+  "nolub_p86": {
+    "N": 64,
+    "phi": 0.86,
+    "g0": 0.05,
+    "om": 1.0,
+    "include_lub": false,
+    "ds_sub": 0.0015,
+    "integrator": "midpoint",
+    "elapsed_s": 52.5,
+    "max_vw_ik_diff": 0.0,
+    "M_to_sCt_corr": 0.9978042828709754,
+    "M_to_sCt_err": 0.439506418703039,
+    "sl_sym_err": 1.643466395581693,
+    "sl_rw_err": 0.45541236308565647,
+    "sl_zero_err": 1.0,
+    "el_sym_err": 0.05713199820282818,
+    "el_rw_err": 0.01583154871879586,
+    "el_zero_err": 0.03476310702574886
+  }
+}

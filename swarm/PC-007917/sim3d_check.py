@@ -402,23 +402,98 @@ class Suspension3D:
         self.xi = new_xi
         self.last_sliding = new_sl
 
+    def step_fast_midpoint(self, gdot, dt):
+        """2nd-order midpoint (RK2) step for time-reversible 3D fast minor loops."""
+        st0 = self.copy_state()
+        self.step_fast(gdot, 0.5 * dt)
+        ii, jj, rv, r, delta, n, li, lj, en, et_vec, Rn, Rt = self._pair_geom_lub()
+        K = len(ii)
+        cn, Ct = self._pair_operators(n, li, lj)
+        act = delta > 0.0
+        F_C = np.zeros(6 * self.N)
+        if np.any(act):
+            for idx in np.where(act)[0]:
+                i, j = int(ii[idx]), int(jj[idx])
+                fn_v = self.k_n * delta[idx]
+                xi_v = self._project_xi((i, j), n[idx])
+                ft_v = self.k_t * xi_v
+                ftn = float(np.linalg.norm(ft_v))
+                if ftn > self.mu * fn_v and ftn > 0.0:
+                    ft_v = ft_v * (self.mu * fn_v / ftn)
+                fc_loc = fn_v * cn[idx] - Ct[idx].T @ ft_v
+                for c in range(6):
+                    F_C[6 * i + c] += fc_loc[c]
+                    F_C[6 * j + c] += fc_loc[6 + c]
+        R_UU = self._assemble_mat(ii, jj, cn, Ct, Rn, Rt)
+        R_UE = np.zeros(6 * self.N)
+        if K > 0:
+            rhs_loc = -(Rn * en)[:, None] * cn - np.einsum('k,ka,kai->ki', Rt, et_vec, Ct)
+            for c in range(6):
+                np.add.at(R_UE, 6 * ii + c, rhs_loc[:, c])
+                np.add.at(R_UE, 6 * jj + c, rhs_loc[:, 6 + c])
+        u = spsolve(R_UU, R_UE * gdot + F_C)
+        if K > 0:
+            u_pair = np.empty((K, 12))
+            for c in range(6):
+                u_pair[:, c] = u[6 * ii + c]
+                u_pair[:, 6 + c] = u[6 * jj + c]
+            vt_mid = np.einsum('kai,ki->ka', Ct, u_pair) + et_vec * gdot
+        else:
+            vt_mid = np.zeros((0, 3))
+        dy_h = self.pos[:, 1] - st0['pos'][:, 1]
+        dy_h -= np.rint(dy_h / self.L) * self.L
+        y_mid_unw = st0['pos'][:, 1] + dy_h
+        pos_new = st0['pos'].copy()
+        pos_new[:, 0] += (u[0::6] + gdot * y_mid_unw) * dt
+        pos_new[:, 1] += u[1::6] * dt
+        pos_new[:, 2] += u[2::6] * dt
+        gamma_new = st0['gamma'] + gdot * dt
+        self.pos = le_wrap_3d(pos_new, self.L, gamma_new)
+        self.gamma = gamma_new
+        new_xi = {}
+        new_sl = {}
+        if K > 0:
+            dn = self.pos[jj] - self.pos[ii]
+            my = np.rint(dn[:, 1] / self.L)
+            dn[:, 1] -= my * self.L; dn[:, 0] -= my * self.gamma * self.L
+            dn[:, 0] -= np.rint(dn[:, 0] / self.L) * self.L
+            dn[:, 2] -= np.rint(dn[:, 2] / self.L) * self.L
+            rr = np.linalg.norm(dn, axis=1)
+            dnew = (self.a[ii] + self.a[jj]) - rr
+            xi0 = st0['xi']
+            for idx in np.where(dnew > 0.0)[0]:
+                nn = dn[idx] / rr[idx]
+                key = (int(ii[idx]), int(jj[idx]))
+                x0 = xi0.get(key)
+                x0p = np.zeros(3) if x0 is None else x0 - float(np.dot(x0, n[idx])) * n[idx]
+                xt = x0p + vt_mid[idx] * dt
+                xt = xt - float(np.dot(xt, nn)) * nn
+                xtn = float(np.linalg.norm(xt))
+                cap = self.mu * self.k_n * dnew[idx]
+                if self.k_t * xtn > cap and xtn > 0.0:
+                    new_xi[key] = xt * (cap / (self.k_t * xtn))
+                    new_sl[key] = True
+                else:
+                    new_xi[key] = xt
+                    new_sl[key] = False
+        self.xi = new_xi
+        self.last_sliding = new_sl
 
-def main():
+
+def _run_3d_case(phi, g0=0.05, om=0.5, n_steps=80, s_grid=None, ds_sub=2.5e-3):
     t0 = time.time()
-    print("=== 3D FRICTIONAL SPHERE SUSPENSION CHECK (N=64, phi=0.58, mu=0.5) ===", flush=True)
-    sim = Suspension3D(N=64, phi=0.58, mu=0.5, k_n=1000.0, delta_r=1e-2, seed=42)
-    g0, om = 0.05, 0.5
-    n_steps = 80
+    sim = Suspension3D(N=64, phi=phi, mu=0.5, k_n=1000.0, delta_r=1e-2, seed=42)
     dt = (2.0 * np.pi / om) / n_steps
     for k in range(n_steps + n_steps // 6):
         sim.step_fast(g0 * om * np.cos(om * (k + 0.5) * dt), dt)
     gd = g0 * om * np.cos(om * (n_steps + n_steps // 6) * dt)
     st = sim.copy_state()
     d = sim.solve_instantaneous(gd, return_details=True)
-    d0 = sim.solve_instantaneous(0.0)
+    d0 = sim.solve_instantaneous(0.0, return_details=True)
     d2 = sim.solve_instantaneous(2.0 * gd)
     eta_fd = (d2['sigma'] - d0['sigma']) / (2.0 * gd)
     vw_err = abs(d['sigma_res'] - (d['sr_n'] + d['sr_stk'] + d['sr_sld']))
+    pyth_err = abs(d['P_H'] - (d['eta_H_pure'] * gd * gd + d0['P_H']))
 
     dg = 1e-6; gf = 1e4 * sim.k_n; dtp = dg / gf
     p = sim.clone()
@@ -427,53 +502,47 @@ def main():
     Gp = (sp - d['sigma_res']) / dg; Gm = (d['sigma_res'] - sm) / dg
     dG_obs = Gm - Gp
 
-    s_grid = np.geomspace(1e-4, 0.15, 6)
+    if s_grid is None:
+        s_grid = np.geomspace(1e-4, 0.25, 6)
     Dp, Dm = [], []
     q = sim.clone()
+    max_ret_Lm = 0.0
+    d_sr_n_Lm = 0.0
     for s in s_grid:
         for lbl, dsgn, arr in [('+', +1.0, Dp), ('-', -1.0, Dm)]:
             q.set_state(st)
-            ns = max(2, int(np.ceil(s / 1e-2)))
+            ns = max(2, int(np.ceil(s / ds_sub)))
             dtt = (s / ns) / gf
-            for _ in range(ns): q.step_fast(dsgn * gf, dtt)
-            for _ in range(ns): q.step_fast(-dsgn * gf, dtt)
-            se = q.solve_instantaneous(0.0)['sigma']
-            arr.append(d['sigma_res'] - se if lbl == '+' else se - d['sigma_res'])
+            for _ in range(ns): q.step_fast_midpoint(dsgn * gf, dtt)
+            for _ in range(ns): q.step_fast_midpoint(-dsgn * gf, dtt)
+            de = q.solve_instantaneous(0.0, return_details=True)
+            arr.append(d['sigma_res'] - de['sigma'] if lbl == '+' else de['sigma'] - d['sigma_res'])
+            if lbl == '-' and s == s_grid[-1]:
+                dd = q.pos - st['pos']; dd -= np.rint(dd / sim.L) * sim.L
+                max_ret_Lm = float(np.max(np.linalg.norm(dd, axis=1)))
+                d_sr_n_Lm = float(de['sr_n'] - d0['sr_n'])
     Dp = np.array(Dp); Dm = np.array(Dm)
     M_max = float(0.5 * (Dp[-1] - Dm[-1]))
     el = time.time() - t0
+    print(f"=== 3D FRICTIONAL SPHERE SUSPENSION CHECK (N=64, phi={phi:.2f}, mu=0.5) ===", flush=True)
     print(f"  time={el:.1f}s, z={2*d['n_contacts']/64:.2f}, slide={d['n_slide']}/{d['n_contacts']}")
-    print(f"  power_res = {d['power_res']:.3e}")
-    print(f"  |d(sigma)/d(gdot) - eta_H_pure| = {abs(eta_fd - d['eta_H_pure']):.3e}")
-    print(f"  |s_res - (sr_n+sr_stk+sr_sld)|  = {vw_err:.3e}")
-    print(f"  G+={Gp:.2f}, G-={Gm:.2f}, dG_obs={dG_obs:.2f}, dG_ex={d['dG_exact']:.2f}")
-    print(f"  sH={d['sigma_H']:.4f}, sHpur={d['sigma_H_pure']:.4f}, sC={d['sigma_C']:.4f}")
-    print(f"  sr_n={d['sr_n']:.4f}, sr_stk={d['sr_stk']:.4f}, sr_sld={d['sr_sld']:.4f} | sr_t={d['sr_stk']+d['sr_sld']:.4f}")
-    print(f"  3D twin-loop M_max(0.15)={M_max:.4f}, Dp={np.round(Dp,4).tolist()}, Dm={np.round(Dm,4).tolist()}")
+    print(f"  power_res={d['power_res']:.3e}, |eta_fd-eta_p|={abs(eta_fd-d['eta_H_pure']):.3e}, vw_err={vw_err:.3e}, pyth_err={pyth_err:.3e}")
+    print(f"  G+={Gp:.2f}, G-={Gm:.2f}, dG_obs={dG_obs:.4f}, dG_ex={d['dG_exact']:.4f}")
+    print(f"  sH={d['sigma_H']:.4f}, sHpur={d['sigma_H_pure']:.4f}, sC={d['sigma_C']:.4f}, sHC/sC={d['sigma_H_from_C']/(abs(d['sigma_C'])+1e-12):+.4f}")
+    print(f"  sr_n={d['sr_n']:.4f}, sr_stk={d['sr_stk']:.4f}, sr_sld={d['sr_sld']:.4f} | sr_t={d['sr_stk']+d['sr_sld']:.4f} | sr_sld/sC_sld={d['sr_sld']/(d['sigma_C_t_slide']+1e-12):.2f}x")
+    print(f"  3D midpoint twin-loop (ds={ds_sub:.1e}): M_max({s_grid[-1]:.2f})={M_max:.4f} (M/sr_t={M_max/(d['sr_stk']+d['sr_sld']):.3f}), |dx|={max_ret_Lm:.2e}, d_sr_n={d_sr_n_Lm:+.2e}", flush=True)
+    return {k: float(v) for k, v in d.items() if np.isscalar(v)} | {
+        'Gp': float(Gp), 'Gm': float(Gm), 'dG_obs': float(dG_obs),
+        'pyth_err': float(pyth_err), 'M_max': M_max,
+        'ds_sub_midpoint': float(ds_sub), 'max_ret_disp_Lm': max_ret_Lm, 'spurious_d_sr_n_Lm': d_sr_n_Lm,
+        'Dp': Dp.tolist(), 'Dm': Dm.tolist(), 's_grid': s_grid.tolist(),
+    }
 
-    sim2 = Suspension3D(N=64, phi=0.64, mu=0.5, k_n=1000.0, delta_r=1e-2, seed=42)
-    for k in range(n_steps + n_steps // 6):
-        sim2.step_fast(g0 * om * np.cos(om * (k + 0.5) * dt), dt)
-    st2 = sim2.copy_state()
-    d2s = sim2.solve_instantaneous(gd, return_details=True)
-    d2_0 = sim2.solve_instantaneous(0.0); d2_2 = sim2.solve_instantaneous(2.0 * gd)
-    eta2_fd = (d2_2['sigma'] - d2_0['sigma']) / (2.0 * gd)
-    vw2_err = abs(d2s['sigma_res'] - (d2s['sr_n'] + d2s['sr_stk'] + d2s['sr_sld']))
-    p = sim2.clone()
-    p.set_state(st2); p.step_fast(+gf, dtp); sp2 = p.solve_instantaneous(0.0)['sigma']
-    p.set_state(st2); p.step_fast(-gf, dtp); sm2 = p.solve_instantaneous(0.0)['sigma']
-    Gp2 = (sp2 - d2s['sigma_res']) / dg; Gm2 = (d2s['sigma_res'] - sm2) / dg
-    dG2 = Gm2 - Gp2
-    print(f"\n=== 3D JAMMED CHECK (N=64, phi=0.64, mu=0.5) ===")
-    print(f"  z={2*d2s['n_contacts']/64:.2f}, slide={d2s['n_slide']}/{d2s['n_contacts']}")
-    print(f"  power_res = {d2s['power_res']:.3e}, |eta_fd - eta_p| = {abs(eta2_fd - d2s['eta_H_pure']):.3e}, vw_err = {vw2_err:.3e}")
-    print(f"  G+={Gp2:.2f}, G-={Gm2:.2f}, dG_obs={dG2:.2f}, dG_ex={d2s['dG_exact']:.2f}")
-    print(f"  sH={d2s['sigma_H']:.4f}, sHpur={d2s['sigma_H_pure']:.4f}, sHC/sC={d2s['sigma_H_from_C']/(abs(d2s['sigma_C'])+1e-12):.4f}")
-    print(f"  sr_n={d2s['sr_n']:.4f}, sr_stk={d2s['sr_stk']:.4f}, sr_sld={d2s['sr_sld']:.4f}")
 
+def main():
     res = {
-        'phi_058': {k: float(v) for k, v in d.items() if np.isscalar(v)} | {'Gp': float(Gp), 'Gm': float(Gm), 'dG_obs': float(dG_obs), 'M_max': M_max, 'Dp': Dp.tolist(), 'Dm': Dm.tolist(), 's_grid': s_grid.tolist()},
-        'phi_064': {k: float(v) for k, v in d2s.items() if np.isscalar(v)} | {'Gp': float(Gp2), 'Gm': float(Gm2), 'dG_obs': float(dG2)},
+        'phi_058': _run_3d_case(0.58),
+        'phi_064': _run_3d_case(0.64),
     }
     import os
     out_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'check_3d.json')

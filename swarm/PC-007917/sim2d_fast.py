@@ -262,7 +262,7 @@ class FastSuspension2D:
             xi_arr[idx] = g((int(ii[idx]), int(jj[idx])), 0.0)
         return xi_arr
 
-    def solve_instantaneous(self, gdot, return_details=False):
+    def solve_instantaneous(self, gdot, return_details=False, sgn_dir=None):
         ii, jj, dx, dy, r, delta, nx, ny, tx, ty, li, lj, en, et, Rn, Rt = self._pair_geom_and_lub()
         nz = (Rn > 0.0) | (Rt > 0.0) | (delta > 0.0)
         ii, jj, dx, dy, r, delta = ii[nz], jj[nz], dx[nz], dy[nz], r[nz], delta[nz]
@@ -382,11 +382,11 @@ class FastSuspension2D:
                     st_r = vtr_a * ft_a / self.A
                     sr_sld = float(np.sum(st_r[sl_m]))
                     sr_stk = float(np.sum(st_r[~sl_m]))
-                    sgn_dir = 1.0 if gdot >= 0.0 else -1.0
+                    sgn_dir_eff = (1.0 if gdot >= 0.0 else -1.0) if sgn_dir is None else float(sgn_dir)
                     if self.mu > 0.0:
                         # Exact signed sum over ALL cone contacts (factor 1/alpha = 2/3 for Hertzian, 1 for Hookean):
                         # q_c > 0 slides on +sgn_dir*dg (sign +1); q_c < 0 slides on -sgn_dir*dg (sign -1).
-                        q_c = sgn_dir * (sg_t * kte_a * vtr_a + inv_alpha * self.mu * kne_a * vnr_a)
+                        q_c = sgn_dir_eff * (sg_t * kte_a * vtr_a + inv_alpha * self.mu * kne_a * vnr_a)
                         sig_sl = np.where(q_c > 0.0, 1.0, np.where(q_c < 0.0, -1.0, 0.0))
                         dG_exact = float(np.sum(
                             sig_sl[at_cone] * (
@@ -544,8 +544,102 @@ class FastSuspension2D:
         return {'subdivided': False}
 
     def step_fast(self, gdot, dt):
-        """Direct single implicit step (used in fixed-dt fast probes)."""
+        """Direct single implicit step (1st-order Euler positions; used for infinitesimal dg probes)."""
         return self._single_step(gdot, dt)
+
+    def step_fast_midpoint(self, gdot, dt):
+        """
+        2nd-order explicit midpoint (RK2) step for fast minor-loop integration.
+        Eliminates O(ds_sub) explicit-Euler time-irreversibility error in closed loops
+        L_+/-(s) (cutting return position error and spurious normal-stress deficits by >10^3x).
+        Uses Lees-Edwards unwrapped midpoint y so boundary crossings remain continuous.
+        """
+        st0 = self.copy_state()
+        self._single_step(gdot, 0.5 * dt)
+
+        # Evaluate exact instantaneous velocity u_mid at the midpoint state
+        ii, jj, dx, dy, r, delta, nx, ny, tx, ty, li, lj, en, et, Rn, Rt = self._pair_geom_and_lub()
+        nz = (Rn > 0.0) | (Rt > 0.0) | (delta > 0.0)
+        ii, jj, dx, dy, r, delta = ii[nz], jj[nz], dx[nz], dy[nz], r[nz], delta[nz]
+        nx, ny, tx, ty, li, lj = nx[nz], ny[nz], tx[nz], ty[nz], li[nz], lj[nz]
+        en, et, Rn, Rt = en[nz], et[nz], Rn[nz], Rt[nz]
+
+        act = delta > 0.0
+        F_C = np.zeros(3 * self.N)
+        if np.any(act):
+            fn_a, _, kte_a = self._normal_force_and_stiff(delta[act])
+            xi_a = self._get_xi_arr(ii[act], jj[act], delta[act])
+            ft_a = kte_a * xi_a
+            if self.mu <= 0.0:
+                ft_a[:] = 0.0
+            else:
+                cap = self.mu * fn_a
+                ov = np.abs(ft_a) > cap
+                if np.any(ov):
+                    ft_a[ov] = np.sign(ft_a[ov]) * cap[ov]
+            ia, ja = ii[act], jj[act]
+            fcx = fn_a * nx[act] - ft_a * tx[act]
+            fcy = fn_a * ny[act] - ft_a * ty[act]
+            np.add.at(F_C, 3 * ja, fcx);  np.add.at(F_C, 3 * ja + 1, fcy); np.add.at(F_C, 3 * ja + 2, lj[act] * ft_a)
+            np.add.at(F_C, 3 * ia, -fcx); np.add.at(F_C, 3 * ia + 1, -fcy); np.add.at(F_C, 3 * ia + 2, li[act] * ft_a)
+
+        R_UU = self._build_sparse(ii, jj, nx, ny, tx, ty, li, lj, Rn, Rt)
+        R_UE = np.zeros(3 * self.N)
+        if len(ii) > 0:
+            rn_en = Rn * en; rt_et = Rt * et
+            rx = -(rn_en * nx + rt_et * tx)
+            ry = -(rn_en * ny + rt_et * ty)
+            np.add.at(R_UE, 3 * ii, -rx); np.add.at(R_UE, 3 * ii + 1, -ry); np.add.at(R_UE, 3 * ii + 2, rt_et * li)
+            np.add.at(R_UE, 3 * jj,  rx); np.add.at(R_UE, 3 * jj + 1,  ry); np.add.at(R_UE, 3 * jj + 2, rt_et * lj)
+
+        u_mid = spsolve(R_UU, R_UE * gdot + F_C)
+        uvx, uvy, uw = u_mid[0::3], u_mid[1::3], u_mid[2::3]
+
+        # Unwrapped midpoint y relative to st0['y'] avoids LE-boundary jump
+        dy_half = self.y - st0['y']
+        dy_half -= np.rint(dy_half / self.L) * self.L
+        y_mid_unw = st0['y'] + dy_half
+
+        if len(ii) > 0:
+            dux = uvx[jj] - uvx[ii]; duy = uvy[jj] - uvy[ii]
+            vt_mid = dux * tx + duy * ty - (li * uw[ii] + lj * uw[jj]) + et * gdot
+        else:
+            vt_mid = np.zeros(0)
+
+        x_new = st0['x'] + (uvx + gdot * y_mid_unw) * dt
+        y_new = st0['y'] + uvy * dt
+        gamma_new = st0['gamma'] + gdot * dt
+        self.x, self.y = le_wrap(x_new, y_new, self.L, gamma_new)
+        self.gamma = gamma_new
+
+        new_xi = {}
+        new_sliding = {}
+        if len(ii) > 0:
+            dxn = self.x[jj] - self.x[ii]; dyn = self.y[jj] - self.y[ii]
+            my = np.rint(dyn / self.L); dyn -= my * self.L; dxn -= my * self.gamma * self.L
+            dxn -= np.rint(dxn / self.L) * self.L
+            rr = np.sqrt(dxn * dxn + dyn * dyn)
+            dnew = (self.a[ii] + self.a[jj]) - rr
+            act_n = np.where(dnew > 0.0)[0]
+            if len(act_n) > 0:
+                fnn, _, kten = self._normal_force_and_stiff(dnew[act_n])
+                xi0 = st0['xi']
+                for loc_i, idx in enumerate(act_n):
+                    key = (int(ii[idx]), int(jj[idx]))
+                    xt = xi0.get(key, 0.0) + float(vt_mid[idx]) * dt
+                    fnv = float(fnn[loc_i]); ktv = float(kten[loc_i])
+                    if self.mu <= 0.0:
+                        new_xi[key] = 0.0; new_sliding[key] = False
+                    elif ktv * abs(xt) > self.mu * fnv:
+                        sgn = 1.0 if xt >= 0.0 else -1.0
+                        new_xi[key] = sgn * self.mu * fnv / ktv
+                        new_sliding[key] = True
+                    else:
+                        new_xi[key] = float(xt)
+                        new_sliding[key] = False
+        self.xi = new_xi
+        self.last_sliding = new_sliding
+        return {'midpoint': True}
 
     def measure_contact_overlap(self, ref_contacts):
         if not ref_contacts:

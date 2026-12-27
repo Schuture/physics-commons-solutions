@@ -66,7 +66,7 @@ def build_masing_basis(s_grid, sy_grid, r_stick_grid):
 
 def solve_rjtml_nnls(s_grid, Dp, Dm, dG0, sgn, lam_reg=1e-2, lam_dg=10.0,
                      r_max=0.90, n_r=9, n_sy=24, sy_max_fac=4.0,
-                     penalty='yield_sym', row_floor_frac=1e-8):
+                     penalty='yield_sym', row_floor_frac=1e-8, quad_weight=False):
     """
     Reconstruct (sr_sld_hat, sr_stk_hat, rel_fit, dG0_fit) from boundary twin-loop
     deficits (Dp, Dm) and initial sliding modulus dG0 = (Dp[0] - Dm[0]) / s_grid[0].
@@ -75,6 +75,10 @@ def solve_rjtml_nnls(s_grid, Dp, Dm, dG0, sgn, lam_reg=1e-2, lam_dg=10.0,
       - 'yield_sym' (default, unbiased w.r.t. r): L2 penalty on w * s_y.
       - 'r_weighted': L2 penalty on w * |r| * s_y (reported for sensitivity comparison;
         favors r < 1 slightly over r = 1 when yield distributions overlap).
+    quad_weight:
+      - If True, scales sticking regularization rows by sqrt(n_r) so total weight on
+        sticking columns vs. the single r=+1 sliding atom incurs equal L2 penalty
+        independent of n_r.
     """
     sy_grid = np.geomspace(s_grid[0], s_grid[-1] * sy_max_fac, n_sy)
     r_stick = np.linspace(-0.85, r_max, n_r)
@@ -94,11 +98,14 @@ def solve_rjtml_nnls(s_grid, Dp, Dm, dG0, sgn, lam_reg=1e-2, lam_dg=10.0,
 
     reg_sc = lam_reg * np.sqrt(len(s_grid)) / d_scale
     if penalty == 'yield_sym':
-        A_reg = np.diag(sy_col * reg_sc)
+        reg_vec = sy_col * reg_sc
     elif penalty == 'r_weighted':
-        A_reg = np.diag(np.maximum(np.abs(scoef), 1e-4 * s_grid[-1]) * reg_sc)
+        reg_vec = np.maximum(np.abs(scoef), 1e-4 * s_grid[-1]) * reg_sc
     else:
         raise ValueError(f"Unknown penalty: {penalty}")
+    if quad_weight:
+        reg_vec = np.where(is_sl, reg_vec, reg_vec * np.sqrt(n_r))
+    A_reg = np.diag(reg_vec)
     b_reg = np.zeros(len(sy_col))
 
     w, _ = nnls(np.vstack([A_p, A_m, A_dg, A_reg]), np.concatenate([b_p, b_m, b_dg, b_reg]))
@@ -142,8 +149,22 @@ def compute_lp_slide_bounds(s_grid, Dp, Dm, dG0, sgn, rel_tol=0.03, r_max=0.90,
     return vals[0], vals[1]
 
 
-def twin_minor_loops(sim, st, gdot, s_grid, gdot_probe, ds_sub=3e-3):
-    """Execute boundary-only twin minor loops L_+(s), L_-(s) from saved state st."""
+def twin_minor_loops(sim, st, gdot, s_grid, gdot_probe, ds_sub=1.5e-3, integrator='midpoint'):
+    """
+    Execute boundary-only twin minor loops L_+(s), L_-(s) from saved state st.
+
+    integrator:
+      - 'midpoint' (default): 2nd-order RK2 midpoint step (step_fast_midpoint),
+        eliminating O(ds_sub) Euler time-irreversibility drift on closed loops.
+      - 'euler': 1st-order Euler step_fast (retained for comparison with earlier runs).
+    """
+    if integrator == 'midpoint' and hasattr(sim, 'step_fast_midpoint'):
+        stepper = lambda obj, gd, dt: obj.step_fast_midpoint(gd, dt)
+    elif integrator == 'euler':
+        stepper = lambda obj, gd, dt: obj.step_fast(gd, dt)
+    else:
+        raise ValueError(f"Unsupported integrator={integrator!r} for {type(sim).__name__}")
+
     p = sim.clone()
     q = sim.clone()
     p.set_state(st)
@@ -160,13 +181,13 @@ def twin_minor_loops(sim, st, gdot, s_grid, gdot_probe, ds_sub=3e-3):
                 nsub = max(1, int(np.ceil(ds / ds_sub)))
                 dtt = (ds / nsub) / gdot_probe
                 for _ in range(nsub):
-                    p.step_fast(d_sgn * gdot_probe, dtt)
+                    stepper(p, d_sgn * gdot_probe, dtt)
                 s_cur = stgt
             q.set_state(p.copy_state())
             nret = max(1, int(np.ceil(stgt / ds_sub)))
             dtr = (stgt / nret) / gdot_probe
             for _ in range(nret):
-                q.step_fast(-d_sgn * gdot_probe, dtr)
+                stepper(q, -d_sgn * gdot_probe, dtr)
             send = q.solve_instantaneous(0.0)['sigma']
             Dout[j] = sgn * (s0 - send) if label == '+' else sgn * (send - s0)
     dG0 = float((Dp[0] - Dm[0]) / s_grid[0])
@@ -244,7 +265,114 @@ def run_synthetic_checks():
         'nnls_yield_sym': res2_sym,
         'nnls_r_weighted': res2_rw,
     }
+    out['raw_ik_nonidentifiability'] = check_raw_ik_nonidentifiability()
+    out['static_vw_vs_ik'] = check_static_vw_vs_ik_projection()
     return out
+
+
+def check_raw_ik_nonidentifiability():
+    """
+    Exact 2-particle 1-contact boundary non-identifiability certificate (Theorem 3b):
+    Two linear-regime overdamped systems with distinct lubrication partitioning
+    alpha = d_t / (d_t + 2 R_n) in {0.8, 0.2} share identical lumped boundary parameters
+    (eta_H^pure, G_eff, tau, sigma_res(0)) and therefore produce identical boundary stress
+    sigma_1(t) == sigma_2(t) under arbitrary imposed shear-rate protocols gdot(t)
+    (oscillation, cessation hold, step, ramp) while staying strictly compressive (f_n > 0)
+    with strictly positive background viscosity (eta_bg > 0), yet their raw Irving-Kirkwood
+    contact stresses differ by a factor alpha_1 / alpha_2 = 4.0 at every instant.
+    """
+    G_eff, tau, eta_pure, sres0, en, A = 10.0, 0.5, 25.0, 5.0, -1.0, 1.0
+
+    def make_sys(alpha):
+        kn = G_eff * A / (alpha ** 2 * en ** 2)
+        R_tot = 2.0 * kn * tau
+        dt_drag = alpha * R_tot
+        Rn = 0.5 * (1.0 - alpha) * R_tot
+        eta_lub = (dt_drag * Rn / R_tot) * (en ** 2) / A
+        eta_bg = eta_pure - eta_lub
+        fn0 = -sres0 * A / (alpha * en)
+        return dict(alpha=alpha, kn=kn, dt_drag=dt_drag, Rn=Rn, eta_bg=eta_bg, fn0=fn0)
+
+    s1, s2 = make_sys(0.8), make_sys(0.2)
+    t_grid = np.linspace(0.0, 1.5, 1501)
+
+    def gdot_fn(ti):
+        if ti < 0.4:
+            return 0.05 * np.cos(5.0 * ti)
+        elif ti < 0.8:
+            return 0.0
+        elif ti < 1.1:
+            return -0.05
+        return 0.05 * np.sin(8.0 * ti)
+
+    def sim_sys(sp):
+        fn = sp['fn0']
+        dt_d, Rn, kn, eb = sp['dt_drag'], sp['Rn'], sp['kn'], sp['eta_bg']
+        Rt = dt_d + 2.0 * Rn
+        sig, sH, sC, sr, fns = [], [], [], [], []
+        for i, ti in enumerate(t_grid):
+            gd = gdot_fn(ti)
+            vn = (dt_d * en * gd + 2.0 * fn) / Rt
+            s_C = -en * fn / A
+            s_H = eb * gd + Rn * vn * en / A
+            sig.append(s_H + s_C)
+            sH.append(s_H)
+            sC.append(s_C)
+            sr.append(-(dt_d / Rt) * en * fn / A)
+            fns.append(fn)
+            if i + 1 < len(t_grid):
+                h = t_grid[i + 1] - ti
+                def rhs(tt, f):
+                    return -kn * (dt_d * en * gdot_fn(tt) + 2.0 * f) / Rt
+                k1 = rhs(ti, fn)
+                k2 = rhs(ti + 0.5 * h, fn + 0.5 * h * k1)
+                k3 = rhs(ti + 0.5 * h, fn + 0.5 * h * k2)
+                k4 = rhs(ti + h, fn + h * k3)
+                fn += (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        return np.array(sig), np.array(sH), np.array(sC), np.array(sr), np.array(fns)
+
+    sig1, sH1, sC1, sr1, fn1 = sim_sys(s1)
+    sig2, sH2, sC2, sr2, fn2 = sim_sys(s2)
+    return {
+        'alpha_1': s1['alpha'], 'alpha_2': s2['alpha'],
+        'eta_bg_1': float(s1['eta_bg']), 'eta_bg_2': float(s2['eta_bg']),
+        'min_fn_1': float(np.min(fn1)), 'min_fn_2': float(np.min(fn2)),
+        'max_sigma_diff': float(np.max(np.abs(sig1 - sig2))),
+        'max_sres_diff': float(np.max(np.abs(sr1 - sr2))),
+        'sC1_t0': float(sC1[0]), 'sC2_t0': float(sC2[0]),
+        'sC_ratio_max_err': float(np.max(np.abs(sC2 / sC1 - s1['alpha'] / s2['alpha']))),
+        'sH1_t0': float(sH1[0]), 'sH2_t0': float(sH2[0]),
+    }
+
+
+def check_static_vw_vs_ik_projection():
+    """
+    Exact 3-contact static-equilibrium counterexample (force and torque balance F_C = 0,
+    tau_C = 0, so sigma_res == sigma_C identically):
+    A mobile disk has 1 compressive normal contact A along n_A = (-1, 1)/sqrt(2) (f_n = f0,
+    e_nA = -a) balanced in force and torque by 2 opposite tangential contacts B1, B2 at
+    n_B = +/-(1, 1)/sqrt(2) (f_tB1 = +f0/2, f_tB2 = -f0/2, e_tB1 = e_tB2 = 0).
+    In raw Irving-Kirkwood, sigma_C_n = a*f0/A (100% normal) and sigma_C_t = 0 (0% tangential).
+    Under lubrication squeeze resistance R_nA on A, hydrodynamic unit-rate motion suppresses
+    normal squeezing (v_nA^unit -> 0) and diverts virtual work entirely onto the tangential
+    contacts: sigma_res_n -> 0, sigma_res_t -> sigma_C as R_nA / (d_t + 2 R_tB) -> infinity.
+    """
+    a, f0, A_cell, d_t, R_tB = 1.0, 1.0, 1.0, 1.0, 1.0
+    e_nA = -a
+    sCn = -e_nA * f0 / A_cell
+    sCt = 0.0
+    sweep = []
+    for RnA in [0.0, 1.0, 10.0, 100.0, 1000.0]:
+        s = -RnA * a / (d_t + RnA + 2.0 * R_tB)
+        vnA = -s - a
+        vtB1, vtB2 = -s, +s
+        sr_n = -vnA * f0 / A_cell
+        sr_t = (vtB1 * (0.5 * f0) + vtB2 * (-0.5 * f0)) / A_cell
+        sweep.append({
+            'R_nA': RnA, 'sC': sCn + sCt, 'sCn': sCn, 'sCt': sCt,
+            's_res': sr_n + sr_t, 'sr_n': sr_n, 'sr_t': sr_t,
+        })
+    return sweep
 
 
 if __name__ == '__main__':
