@@ -2,18 +2,18 @@
 # Reproducibility script for PC-004644 ("Microscopic link between local rearrangement barriers,
 # glass excitations and liquid fragility").
 # Usage:
-#   bash submission/PC-004644/reproduce.sh quick   # Compile C++ engine, run exact derivative/Hessian/Voronoi
-#                                                  # unit tests + fast spot-check (~45s on 1 core), and
-#                                                  # regenerate summary tables & figures from saved data.
-#   bash submission/PC-004644/reproduce.sh full    # Full 4-worker recomputation of all 3 pillars & convergence.
+#   bash reproduce.sh quick   # Compile C++ engine, run exact derivative/Hessian/Voronoi
+#                             # unit tests + fast spot-check (~45s on 1 core), and
+#                             # refit/regenerate summary tables & figures from saved data/.
+#   bash reproduce.sh full    # Full recomputation of all pillars, convergence & extended runs.
 set -euo pipefail
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS=1
 
 MODE="${1:-quick}"
-SUB="submission/PC-004644"
-TMP=".tmp/PC-004644/repro"
+SUB="$(cd "$(dirname "$0")" && pwd)"
+TMP="${TMPDIR:-.tmp}/PC-004644/repro"
 mkdir -p "$TMP"
 
 echo "=== [1/3] Compiling C++17 glass_engine ==="
@@ -30,13 +30,15 @@ if [ "$MODE" = "quick" ]; then
         "$TMP/glass_engine" vdos_dipole "$M" 200 1.0 "$TMP/${M}_q" 4 "$TMP/${M}_q_vdos"
         "$TMP/glass_engine" aseer "$M" 200 1.0 "$TMP/${M}_q" 1 25 80.0 0.08 9 1e-9 "$TMP/${M}_q_aseer.csv"
     done
-    echo "=== Re-running master analysis & figure regeneration from bundled submission/PC-004644/data/ ==="
+    echo "=== Re-running master analysis, reheating refits, predicted-vs-measured table & figure regeneration ==="
     python3 "$SUB/analyze_all.py" --from-saved
     echo "=== QUICK REPRODUCTION PASSED ==="
 else
-    echo "=== [3/3] Launching full production workers 1..5 sequentially (or run in parallel across 4 cores) ==="
-    cp "$TMP/glass_engine" .tmp/PC-004644/glass_engine_v2
-    for W in 1 2 3 4 5; do
+    echo "=== [3/3] Launching full production workers 1..6 sequentially (or run in parallel) ==="
+    mkdir -p "${TMPDIR:-.tmp}/PC-004644"
+    cp "$TMP/glass_engine" "${TMPDIR:-.tmp}/PC-004644/glass_engine_v2"
+    export PC004644_BIN="${TMPDIR:-.tmp}/PC-004644/glass_engine_v2"
+    for W in 1 2 3 4 5 6; do
         python3 "$SUB/run_production.py" --worker "$W"
     done
     python3 "$SUB/analyze_all.py"

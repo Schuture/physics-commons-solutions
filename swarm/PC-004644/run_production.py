@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Unified 4-worker production & convergence runner for PC-004644.
-Usage: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-004644/run_production.py --worker {1,2,3,4}
+"""Unified production & convergence runner for PC-004644.
+Usage: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_production.py --worker {1,2,3,4,5,6}
 Skips any state point already completed on disk (non-empty output file)."""
 import subprocess, os, sys, time, json, glob, argparse
 
 ENV = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1')
-BIN = './.tmp/PC-004644/glass_engine_v2' if os.path.exists('./.tmp/PC-004644/glass_engine_v2') else './.tmp/PC-004644/glass_engine'
-OUT = '.tmp/PC-004644/prod'
+TMP_ROOT = os.environ.get('TMPDIR', '.tmp')
+BIN = os.environ.get('PC004644_BIN',
+                     f'{TMP_ROOT}/PC-004644/glass_engine_v2' if os.path.exists(f'{TMP_ROOT}/PC-004644/glass_engine_v2')
+                     else f'{TMP_ROOT}/PC-004644/glass_engine')
+OUT = os.environ.get('PC004644_PROD_DIR', f'{TMP_ROOT}/PC-004644/prod')
 os.makedirs(OUT, exist_ok=True)
 LOG = []
 
@@ -278,10 +281,67 @@ def worker5():
         s_T = tlist[2][0] if label == 'ss3_midJ' else tlist[0][0]
         run_umbrellas('poly_ss3', 200, rho, f"{OUT}/{label}_N200_T{s_T:.5f}_sads", s_T, dt, Kumb, max_n=4, seed_base=9800 if label=='ss3_midJ' else 9900)
 
+def worker6():
+    # Revision extensions:
+    # (A) Colder supercooled poly_ss3 states across rho=2.20, 1.68, 1.48 (equil_md + 4-pt reheat + ASEER)
+    ss3_ext = [
+        ('ss3_dense', 2.20, 0.00100, 3000, 120000, [0.00125, 0.00160, 0.00205, 0.00260], 15.0, True),
+        ('ss3_dense', 2.20, 0.00070, 3500, 160000, [0.00120, 0.00155, 0.00200, 0.00260], 15.0, True),
+        ('ss3_midJ',  1.68, 0.00045, 3000, 140000, [0.00056, 0.00072, 0.00092, 0.00117],  5.0, True),
+        ('ss3_midJ',  1.68, 0.00025, 3500, 160000, [0.00045, 0.00058, 0.00075, 0.00098],  5.0, True),
+        ('ss3_nearJ', 1.48, 0.00022, 3000, 140000, [0.000275, 0.00035, 0.00045, 0.00057], 2.0, False),
+        ('ss3_nearJ', 1.48, 0.00012, 3500, 160000, [0.00021, 0.00027, 0.00035, 0.00046],  2.0, False),
+        ('ss3_nearJ', 1.48, 0.00007, 4000,  40000, [0.00038, 0.00048, 0.00060, 0.00076],  2.0, False),
+    ]
+    for lbl, rho, Tp, sw, steps, Tps, kspr, do_as in ss3_ext:
+        pref = f"{OUT}/{lbl}_N200_T{Tp:.5f}"
+        if not done_csv(f"{pref}_fs.csv", 15):
+            run([BIN, 'equil_md', 'poly_ss3', '200', str(rho), str(Tp), '0.01', str(sw), str(steps), '12', '7.2', pref, '4242'], f"EQ_EXT {lbl} T={Tp}")
+        for Tpr in Tps:
+            run([BIN, 'reheat', 'poly_ss3', '200', str(rho), pref, '8', str(Tpr), '0.01', '50000', '7.2', str(5000 + int(Tpr * 1e6))], f"REH_EXT {lbl} {Tp}->{Tpr}")
+        if do_as and not done_csv(f"{pref}_aseer.csv", 8):
+            run([BIN, 'aseer', 'poly_ss3', '200', str(rho), pref, '6', '55', str(kspr), '0.08', '9', '1e-9', f"{pref}_aseer.csv"], f"ASEER_EXT {lbl} T={Tp}")
+
+    # (B) Binary LJ/Mie 4-point fast-reheating curves for wahn_12_6 and ka_8_5
+    for mod, rho, qstar, Tp, eqw, prst, Tlist, seed in [
+        ('wahn_12_6', 0.75, 6.30, 0.85, 20000, 30000, [(0.98, 2500), (1.14, 1500), (1.34, 1200), (1.58, 1000)], 5201),
+        ('wahn_12_6', 0.75, 6.30, 0.58, 80000, 80000, [(0.72, 8000), (0.84, 4500), (0.98, 2500), (1.16, 1800)], 5202),
+        ('ka_8_5',    1.20, 7.25, 0.38, 20000, 30000, [(0.44, 3000), (0.51, 2000), (0.60, 1400), (0.71, 1000)], 6201),
+        ('ka_8_5',    1.20, 7.25, 0.23, 80000, 80000, [(0.30, 12000),(0.35, 6000), (0.42, 3500), (0.50, 2000)], 6202),
+    ]:
+        pref = f"{OUT}/ext_{mod}_N200_T{Tp:.3f}"
+        if not os.path.exists(f"{pref}_snap_5.bin"):
+            run([BIN, 'equil_md', mod, '200', str(rho), str(Tp), '0.005', str(eqw), str(prst), '6', str(qstar), pref, str(seed)], f"EQ_EXT {mod} T={Tp}")
+        for Tpr, mst in Tlist:
+            run([BIN, 'reheat', mod, '200', str(rho), pref, '6', str(Tpr), '0.005', str(mst), str(qstar), str(seed + 50 + int(Tpr * 1000))], f"REH_EXT {mod} {Tp}->{Tpr}")
+
+    # (C) Expanded equal-protocol IPL12 ASEER catalogs (10 snaps x 100 Voronoi pairs) + pull-depth saturation (2 snaps x 280 pairs)
+    deep_specs = [
+        ('ipl12_m2',   0.140, 2000, 1101),
+        ('ipl12_m2',   0.115, 2500, 1102),
+        ('ipl12_m2',   0.100, 3000, 1103),
+        ('ipl12_minf', 0.140, 2000, 1201),
+        ('ipl12_minf', 0.115, 2500, 1202),
+        ('ipl12_minf', 0.100, 3000, 1203),
+    ]
+    for m, Tp, sw, seed in deep_specs:
+        pref = f"{OUT}/deep_{m}_N200_T{Tp:.3f}"
+        if not os.path.exists(f"{pref}_snap_9.bin"):
+            run([BIN, 'equil_md', m, '200', '1.0', f'{Tp}', '0.005', str(sw), '200', '10', '7.0', pref, str(seed)], f"EQ_DEEP {m} T={Tp}")
+        if not done_csv(f"{pref}_aseer.csv", 20):
+            run([BIN, 'aseer', m, '200', '1.0', pref, '10', '100', '80.0', '0.08', '9', '1e-9', f"{pref}_aseer.csv"], f"ASEER_DEEP {m} T={Tp}")
+    for m, Tp, sw, seed in [('ipl12_m2', 0.140, 2000, 2101), ('ipl12_m2', 0.100, 3000, 2102),
+                            ('ipl12_minf', 0.140, 2000, 2201), ('ipl12_minf', 0.100, 3000, 2202)]:
+        pref = f"{OUT}/pullsat_{m}_N200_T{Tp:.3f}"
+        if not os.path.exists(f"{pref}_snap_1.bin"):
+            run([BIN, 'equil_md', m, '200', '1.0', f'{Tp}', '0.005', str(sw), '200', '2', '7.0', pref, str(seed)], f"EQ_PULLSAT {m} T={Tp}")
+        if not done_csv(f"{pref}_pullsat.csv", 10):
+            run([BIN, 'aseer', m, '200', '1.0', pref, '2', '280', '80.0', '0.08', '9', '1e-9', f"{pref}_pullsat.csv"], f"PULLSAT {m} T={Tp}")
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--worker', type=int, required=True, choices=[1,2,3,4,5])
+    ap.add_argument('--worker', type=int, required=True, choices=[1,2,3,4,5,6])
     args = ap.parse_args()
-    [worker1, worker2, worker3, worker4, worker5][args.worker - 1]()
+    [worker1, worker2, worker3, worker4, worker5, worker6][args.worker - 1]()
     open(f"{OUT}/worker{args.worker}_log.json", "w").write(json.dumps(LOG, indent=2))
     print(f"WORKER {args.worker} ALL DONE!", flush=True)

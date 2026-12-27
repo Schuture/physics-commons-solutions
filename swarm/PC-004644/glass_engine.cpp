@@ -1397,7 +1397,7 @@ static int cmd_aseer(int argc, char** argv) {
     out << "snap,sad_id,Tp,E_fwd,E_rev,E_asym,dS_dimless,ln_nu_eff,omega_bar_min,lam1_mw,disp_norm,max_disp,N_core,"
         << "core_type,core_bsa,core_ico,core_kasper,core_f5,core_q6,core_vol,core_pe,"
         << "w_bsa,w_ico,w_kasper,w_f5,w_q6,w_vol,w_pe,"
-        << "sys_f_bsa,sys_f_ico,sys_f_kasper,sys_mean_f5,sys_mean_q6\n";
+        << "sys_f_bsa,sys_f_ico,sys_f_kasper,sys_mean_f5,sys_mean_q6,pull_idx\n";
 
     int saved_sad_count = 0;
     double Tp = 0;
@@ -1553,7 +1553,7 @@ static int cmd_aseer(int argc, char** argv) {
                 << (vor[core_i].is_ico ? 1 : 0) << "," << (vor[core_i].is_kasper ? 1 : 0) << ","
                 << vor[core_i].f5 << "," << vor[core_i].q6 << "," << vor[core_i].volume << "," << pe[core_i] << ","
                 << w_bsa << "," << w_ico << "," << w_kasp << "," << w_f5 << "," << w_q6 << "," << w_vol << "," << w_pe << ","
-                << sys_bsa << "," << sys_ico << "," << sys_kasp << "," << sys_f5 << "," << sys_q6 << "\n";
+                << sys_bsa << "," << sys_ico << "," << sys_kasp << "," << sys_f5 << "," << sys_q6 << "," << pi << "\n";
             out.flush();
 
             // Optionally save verified saddle triples for finite-T umbrella sampling!
