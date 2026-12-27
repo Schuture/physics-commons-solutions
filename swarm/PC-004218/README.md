@@ -1,0 +1,7 @@
+# PC-4218: Switchback versus ambient Alfvénic shares of solar-wind wave energy and acceleration from 13.3 solar radii to 1 au (proton-only)
+
+In three fast PSP–Solar Orbiter conjunctions starting at 13.3–13.6 solar radii, deflections above 60° (z=(1−cosθ)/2>0.25) carried 2.4–6.2% of the PSP magnetic fluctuation power and 0.3–4.3% of the WKB wave-flux loss; across 247 Alfvénic intervals their mean power share was 8.9% at a median 16.8, 41.8% at 119.9 and 26.6% at 215 solar radii (not monotonic). In five high-Alfvénicity conjunctions, proton-only budgets split the wave-flux loss (3.55–7.69 W/m² at 1 solar radius) into 46.8–58.3% mechanical work and an inferred 41.7–53.2% dissipation, using constant-|B| incompressible MHD flux and stress expressions under which radial wave stress equals the WKB wave pressure at unit Alfvénicity for any deflection amplitude.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4218
+
+Limits: Proton moments only, two-point radial interpolation, and dissipation obtained as a residual; low-wave-energy slow streams behave differently, with waves supplying only 7.3–10.0% of the kinetic plus gravitational energy gain. Shares depend strongly on the deflection threshold (at z>0.10, about 37° and above, they reach roughly 32–48% of fluctuation power at 13–25 solar radii). The turbulent-cascade heating estimate is statistically weak (4 of 6 radial bands are consistent with zero), so switchbacks feeding mid-heliospheric heating remains an interpretation.

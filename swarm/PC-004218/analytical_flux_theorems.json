@@ -1,0 +1,77 @@
+{
+  "symbolic_theorems": {
+    "theorem_1_S_R": "4*VA**2*rho0*z*(1 - z)*(VA*alpha + v0)",
+    "theorem_1_F_excess": "2*VA*rho0*z*(VA*alpha + v0)*(-VA*z*(2 - 2*alpha**2) + 2*VA + alpha*v0)",
+    "theorem_1_F_excess_alpha1": "2*VA*rho0*z*(VA + v0)*(2*VA + v0)",
+    "theorem_2_F_w_exact_vb": "2*VA**2*rho0*(-4*VA*alpha**3*varz*zbar + 2*VA*alpha**3*varz + 4*VA*alpha*varz*zbar - 2*VA*alpha*varz + 4*VA*alpha*zbar**3 - 6*VA*alpha*zbar**2 + 2*VA*alpha*zbar + 2*alpha**2*varz*vb - alpha**2*vb*zbar**2 + alpha**2*vb*zbar - 2*varz*vb - 2*vb*zbar**2 + 2*vb*zbar)",
+    "theorem_2_F_w_exact_alpha1": "2*VA**2*rho0*zbar*(zbar - 1)*(4*VA*zbar - 2*VA - 3*vb)",
+    "theorem_2_F_w_WKB": "VA**2*rho0*zbar*(1 - zbar)*(4*VA + 6*vb)",
+    "theorem_2_diff_exact_minus_WKB_alpha1": "8*VA**3*rho0*zbar**2*(zbar - 1)",
+    "theorem_3_T_RR_exact": "2*VA**2*rho0*(2*alpha**2*varz - 2*varz - zbar**2 + zbar)",
+    "theorem_3_T_RR_minus_PwWKB": "4*VA**2*rho0*varz*(alpha**2 - 1)",
+    "theorem_3_T_trans_sum_exact": "4*VA**2*rho0*(-alpha**2*varz - alpha**2*zbar**2 + alpha**2*zbar + varz)",
+    "theorem_3_spherical_anisotropy_2TRR_minus_Ttrans": "4*VA**2*rho0*(alpha - 1)*(alpha + 1)*(3*varz + zbar**2 - zbar)",
+    "theorem_3_spherical_anisotropy_alpha1": "0",
+    "theorem_4_S_R_Parker_bg": "VA**2*rho0*v0*sin(PhiP)**2",
+    "theorem_4_dS_R_Parker_z": "-2*VA**2*rho0*z*(z - 1)*(2*VA*alpha*cos(PhiP) + 3*v0*cos(PhiP)**2 - v0)"
+  },
+  "numerical_verifications": {
+    "ensemble_zbar": 0.17731854474838005,
+    "ensemble_z2bar": 0.10779462142616936,
+    "ensemble_varz": 0.07635275511448611,
+    "cases": {
+      "alpha_1.00": {
+        "F_w_exact": 3750383.5222499147,
+        "F_w_WKB": 3957316.644914889,
+        "ratio_F_exact_over_WKB": 0.9477087275967969,
+        "T_RR_exact": 2917.533568733931,
+        "P_w_WKB": 2917.533568733935,
+        "ratio_TRR_over_PwWKB": 0.9999999999999986,
+        "A_sph_over_2TRR": -2.805606901554331e-15,
+        "A_sph_formula_err": 2.805606901554331e-15,
+        "sb_frac_time": 0.252,
+        "sb_share_F_exact": 1.6310749609159783,
+        "sb_share_WKB": 0.739960916842803
+      },
+      "alpha_0.85": {
+        "F_w_exact": 2970897.6299001575,
+        "F_w_WKB": 3910756.6923152674,
+        "ratio_F_exact_over_WKB": 0.7596733480602472,
+        "T_RR_exact": 2070.017986963136,
+        "P_w_WKB": 2917.533568733935,
+        "ratio_TRR_over_PwWKB": 0.7095095697087116,
+        "A_sph_over_2TRR": -0.22302115741990236,
+        "A_sph_formula_err": 4.009211130504909e-15,
+        "sb_frac_time": 0.252,
+        "sb_share_F_exact": 1.6605694929214083,
+        "sb_share_WKB": 0.739960916842803
+      },
+      "alpha_0.70": {
+        "F_w_exact": 2332383.8294904977,
+        "F_w_WKB": 3864196.739715648,
+        "ratio_F_exact_over_WKB": 0.6035882711453582,
+        "T_RR_exact": 1359.9373643984152,
+        "P_w_WKB": 2917.533568733935,
+        "ratio_TRR_over_PwWKB": 0.46612569568087625,
+        "A_sph_over_2TRR": -0.6238906354516548,
+        "A_sph_formula_err": 6.102589259579021e-15,
+        "sb_frac_time": 0.252,
+        "sb_share_F_exact": 1.6688167081204706,
+        "sb_share_WKB": 0.739960916842803
+      },
+      "alpha_0.55": {
+        "F_w_exact": 1826562.3499897532,
+        "F_w_WKB": 3817636.7871160274,
+        "ratio_F_exact_over_WKB": 0.478453674837307,
+        "T_RR_exact": 787.2917010397697,
+        "P_w_WKB": 2917.533568733935,
+        "ratio_TRR_over_PwWKB": 0.2698483779164931,
+        "A_sph_over_2TRR": -1.4738922508859458,
+        "A_sph_formula_err": 1.0108170364304555e-14,
+        "sb_frac_time": 0.252,
+        "sb_share_F_exact": 1.634625348320056,
+        "sb_share_WKB": 0.739960916842803
+      }
+    }
+  }
+}
