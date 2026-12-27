@@ -280,28 +280,15 @@ def _compute_chi0_matsubara_c4v(E, U, T, n_bos):
                             # Wait: check sign! Re[ -(f_m - f_n)/(i*nu + E_m - E_n) ]
                             # = -(f_m - f_n)*(E_m - E_n) / (nu^2 + (E_m - E_n)^2) >= 0!!
                             dE2 = dE * dE
-                            # Precompute 4 orbital products w_ab = U_{a,m}(k) * U_{b,n}(k+q)
-                            # Wait: recall chi0_{ab,cd} has U_{d,m}(k) U_{a,m}(k) U_{b,n}(k+q) U_{c,n}(k+q)!
-                            # Note: in our orbital-pair index ab = 2*a + b, cd = 2*c + d:
-                            # U_{a,m} U_{b,n} U_{c,n} U_{d,m} -> symmetric under (a,d) and (b,c)!
-                            # Let's store u_m = (u0m, u1m), u_n = (u0n, u1n) explicitly to avoid mistakes!
+                            # Exact Graser convention: chi0_{ab,cd} = -T sum G_{ca}(k) G_{bd}(k+q)
+                            # = fac * U_{a,m}(k) * U_{c,m}(k) * U_{b,n}(k+q) * U_{d,n}(k+q),
+                            # manifestly symmetric (ab <-> cd) and positive-semidefinite at nu=0.
                             if pm == pn:
                                 for im in range(n_bos):
                                     if im == 0 and abs(dE) < 1e-10:
                                         fac = norm * df_stat[ix, iy, m]
                                     else:
                                         fac = norm * df * dE / (nu2[im] + dE2)
-                                    # Unroll 2x2x2x2 using u_m, u_n:
-                                    # chi0_{ab,cd} = fac * u_{a,m} * u_{d,m} * u_{b,n} * u_{c,n}
-                                    # Check: for ab=(0,0), cd=(0,0): u0m^2 u0n^2
-                                    # for ab=(0,0), cd=(1,1): u0m u1m u1n u0n
-                                    # for ab=(0,1), cd=(0,1): u0m u1m u1n u0n  (wait: a=0,b=1,c=0,d=1 -> u0m u1m u1n u0n!)
-                                    # for ab=(0,1), cd=(1,0): u0m^2 u1n^2!  (a=0,b=1,c=1,d=0 -> u0m u0m u1n u1n!)
-                                    # WAIT A SECOND!! CHECK THAT!!
-                                    # In chi0_{ab,cd} = -T sum G_{da}(k) G_{bc}(k+q):
-                                    # G_{da}(k) has U_{d,m} U_{a,m}; G_{bc}(k+q) has U_{b,n} U_{c,n}!
-                                    # YES!! For ab=(0,1) [x,z], cd=(1,0) [z,x]: d=0,a=0 => u0m^2; b=1,c=1 => u1n^2!
-                                    # That's the inter-orbital bubble G_xx(k) G_zz(k+q)!!
                                     m00 = u0m * u0m
                                     m01 = u0m * u1m
                                     m11 = u1m * u1m
@@ -310,20 +297,20 @@ def _compute_chi0_matsubara_c4v(E, U, T, n_bos):
                                     n11 = u1n * u1n
                                     # ab=0(00), 1(01), 2(10), 3(11); cd=0(00), 1(01), 2(10), 3(11)
                                     ce_loc[im, 0, 0] += fac * m00 * n00
-                                    ce_loc[im, 0, 1] += fac * m01 * n00
-                                    ce_loc[im, 0, 2] += fac * m00 * n01
+                                    ce_loc[im, 0, 1] += fac * m00 * n01
+                                    ce_loc[im, 0, 2] += fac * m01 * n00
                                     ce_loc[im, 0, 3] += fac * m01 * n01
                                     ce_loc[im, 1, 0] += fac * m00 * n01
-                                    ce_loc[im, 1, 1] += fac * m01 * n01
-                                    ce_loc[im, 1, 2] += fac * m00 * n11
+                                    ce_loc[im, 1, 1] += fac * m00 * n11
+                                    ce_loc[im, 1, 2] += fac * m01 * n01
                                     ce_loc[im, 1, 3] += fac * m01 * n11
                                     ce_loc[im, 2, 0] += fac * m01 * n00
-                                    ce_loc[im, 2, 1] += fac * m11 * n00
-                                    ce_loc[im, 2, 2] += fac * m01 * n01
+                                    ce_loc[im, 2, 1] += fac * m01 * n01
+                                    ce_loc[im, 2, 2] += fac * m11 * n00
                                     ce_loc[im, 2, 3] += fac * m11 * n01
                                     ce_loc[im, 3, 0] += fac * m01 * n01
-                                    ce_loc[im, 3, 1] += fac * m11 * n01
-                                    ce_loc[im, 3, 2] += fac * m01 * n11
+                                    ce_loc[im, 3, 1] += fac * m01 * n11
+                                    ce_loc[im, 3, 2] += fac * m11 * n01
                                     ce_loc[im, 3, 3] += fac * m11 * n11
                             else:
                                 for im in range(n_bos):
@@ -338,20 +325,20 @@ def _compute_chi0_matsubara_c4v(E, U, T, n_bos):
                                     n01 = u0n * u1n
                                     n11 = u1n * u1n
                                     co_loc[im, 0, 0] += fac * m00 * n00
-                                    co_loc[im, 0, 1] += fac * m01 * n00
-                                    co_loc[im, 0, 2] += fac * m00 * n01
+                                    co_loc[im, 0, 1] += fac * m00 * n01
+                                    co_loc[im, 0, 2] += fac * m01 * n00
                                     co_loc[im, 0, 3] += fac * m01 * n01
                                     co_loc[im, 1, 0] += fac * m00 * n01
-                                    co_loc[im, 1, 1] += fac * m01 * n01
-                                    co_loc[im, 1, 2] += fac * m00 * n11
+                                    co_loc[im, 1, 1] += fac * m00 * n11
+                                    co_loc[im, 1, 2] += fac * m01 * n01
                                     co_loc[im, 1, 3] += fac * m01 * n11
                                     co_loc[im, 2, 0] += fac * m01 * n00
-                                    co_loc[im, 2, 1] += fac * m11 * n00
-                                    co_loc[im, 2, 2] += fac * m01 * n01
+                                    co_loc[im, 2, 1] += fac * m01 * n01
+                                    co_loc[im, 2, 2] += fac * m11 * n00
                                     co_loc[im, 2, 3] += fac * m11 * n01
                                     co_loc[im, 3, 0] += fac * m01 * n01
-                                    co_loc[im, 3, 1] += fac * m11 * n01
-                                    co_loc[im, 3, 2] += fac * m01 * n11
+                                    co_loc[im, 3, 1] += fac * m01 * n11
+                                    co_loc[im, 3, 2] += fac * m11 * n01
                                     co_loc[im, 3, 3] += fac * m11 * n11
 
             # Populate all 8 C4v symmetry images of (qx, qy)
@@ -466,28 +453,28 @@ def compute_chi0_matsubara_submesh_c4v(E_fine, U_fine, Nq, T, n_bos):
                                         fac = norm * df_stat[ix, iy, m]
                                     else:
                                         fac = norm * df * dE / (nu2[im] + dE2)
-                                    ce_loc[im, 0, 0] += fac * w00; ce_loc[im, 0, 1] += fac * w01
-                                    ce_loc[im, 0, 2] += fac * w02; ce_loc[im, 0, 3] += fac * w03
-                                    ce_loc[im, 1, 0] += fac * w02; ce_loc[im, 1, 1] += fac * w03
-                                    ce_loc[im, 1, 2] += fac * w12; ce_loc[im, 1, 3] += fac * w13
-                                    ce_loc[im, 2, 0] += fac * w01; ce_loc[im, 2, 1] += fac * w21
-                                    ce_loc[im, 2, 2] += fac * w03; ce_loc[im, 2, 3] += fac * w23
-                                    ce_loc[im, 3, 0] += fac * w03; ce_loc[im, 3, 1] += fac * w23
-                                    ce_loc[im, 3, 2] += fac * w13; ce_loc[im, 3, 3] += fac * w33
+                                    ce_loc[im, 0, 0] += fac * w00; ce_loc[im, 0, 1] += fac * w02
+                                    ce_loc[im, 0, 2] += fac * w01; ce_loc[im, 0, 3] += fac * w03
+                                    ce_loc[im, 1, 0] += fac * w02; ce_loc[im, 1, 1] += fac * w12
+                                    ce_loc[im, 1, 2] += fac * w03; ce_loc[im, 1, 3] += fac * w13
+                                    ce_loc[im, 2, 0] += fac * w01; ce_loc[im, 2, 1] += fac * w03
+                                    ce_loc[im, 2, 2] += fac * w21; ce_loc[im, 2, 3] += fac * w23
+                                    ce_loc[im, 3, 0] += fac * w03; ce_loc[im, 3, 1] += fac * w13
+                                    ce_loc[im, 3, 2] += fac * w23; ce_loc[im, 3, 3] += fac * w33
                             else:
                                 for im in range(n_bos):
                                     if im == 0 and abs(dE) < 1e-10:
                                         fac = norm * df_stat[ix, iy, m]
                                     else:
                                         fac = norm * df * dE / (nu2[im] + dE2)
-                                    co_loc[im, 0, 0] += fac * w00; co_loc[im, 0, 1] += fac * w01
-                                    co_loc[im, 0, 2] += fac * w02; co_loc[im, 0, 3] += fac * w03
-                                    co_loc[im, 1, 0] += fac * w02; co_loc[im, 1, 1] += fac * w03
-                                    co_loc[im, 1, 2] += fac * w12; co_loc[im, 1, 3] += fac * w13
-                                    co_loc[im, 2, 0] += fac * w01; co_loc[im, 2, 1] += fac * w21
-                                    co_loc[im, 2, 2] += fac * w03; co_loc[im, 2, 3] += fac * w23
-                                    co_loc[im, 3, 0] += fac * w03; co_loc[im, 3, 1] += fac * w23
-                                    co_loc[im, 3, 2] += fac * w13; co_loc[im, 3, 3] += fac * w33
+                                    co_loc[im, 0, 0] += fac * w00; co_loc[im, 0, 1] += fac * w02
+                                    co_loc[im, 0, 2] += fac * w01; co_loc[im, 0, 3] += fac * w03
+                                    co_loc[im, 1, 0] += fac * w02; co_loc[im, 1, 1] += fac * w12
+                                    co_loc[im, 1, 2] += fac * w03; co_loc[im, 1, 3] += fac * w13
+                                    co_loc[im, 2, 0] += fac * w01; co_loc[im, 2, 1] += fac * w03
+                                    co_loc[im, 2, 2] += fac * w21; co_loc[im, 2, 3] += fac * w23
+                                    co_loc[im, 3, 0] += fac * w03; co_loc[im, 3, 1] += fac * w13
+                                    co_loc[im, 3, 2] += fac * w23; co_loc[im, 3, 3] += fac * w33
 
             qx_neg = (Nq - qx) % Nq
             qy_neg = (Nq - qy) % Nq
@@ -915,39 +902,39 @@ def compute_chi0_real_submesh_c4v(E_fine, U_fine, Nq, omega_grid, eta, T):
                                 inv3 = -inv2 / dE
                                 inv4 = -inv3 / dE
                                 if pm == pn:
-                                    te0[0,0]+=inv1*w00; te0[0,1]+=inv1*w01; te0[0,2]+=inv1*w02; te0[0,3]+=inv1*w03
-                                    te0[1,0]+=inv1*w02; te0[1,1]+=inv1*w03; te0[1,2]+=inv1*w12; te0[1,3]+=inv1*w13
-                                    te0[2,0]+=inv1*w01; te0[2,1]+=inv1*w21; te0[2,2]+=inv1*w03; te0[2,3]+=inv1*w23
-                                    te0[3,0]+=inv1*w03; te0[3,1]+=inv1*w23; te0[3,2]+=inv1*w13; te0[3,3]+=inv1*w33
-                                    te1[0,0]+=inv2*w00; te1[0,1]+=inv2*w01; te1[0,2]+=inv2*w02; te1[0,3]+=inv2*w03
-                                    te1[1,0]+=inv2*w02; te1[1,1]+=inv2*w03; te1[1,2]+=inv2*w12; te1[1,3]+=inv2*w13
-                                    te1[2,0]+=inv2*w01; te1[2,1]+=inv2*w21; te1[2,2]+=inv2*w03; te1[2,3]+=inv2*w23
-                                    te1[3,0]+=inv2*w03; te1[3,1]+=inv2*w23; te1[3,2]+=inv2*w13; te1[3,3]+=inv2*w33
-                                    te2[0,0]+=inv3*w00; te2[0,1]+=inv3*w01; te2[0,2]+=inv3*w02; te2[0,3]+=inv3*w03
-                                    te2[1,0]+=inv3*w02; te2[1,1]+=inv3*w03; te2[1,2]+=inv3*w12; te2[1,3]+=inv3*w13
-                                    te2[2,0]+=inv3*w01; te2[2,1]+=inv3*w21; te2[2,2]+=inv3*w03; te2[2,3]+=inv3*w23
-                                    te2[3,0]+=inv3*w03; te2[3,1]+=inv3*w23; te2[3,2]+=inv3*w13; te2[3,3]+=inv3*w33
-                                    te3[0,0]+=inv4*w00; te3[0,1]+=inv4*w01; te3[0,2]+=inv4*w02; te3[0,3]+=inv4*w03
-                                    te3[1,0]+=inv4*w02; te3[1,1]+=inv4*w03; te3[1,2]+=inv4*w12; te3[1,3]+=inv4*w13
-                                    te3[2,0]+=inv4*w01; te3[2,1]+=inv4*w21; te3[2,2]+=inv4*w03; te3[2,3]+=inv4*w23
-                                    te3[3,0]+=inv4*w03; te3[3,1]+=inv4*w23; te3[3,2]+=inv4*w13; te3[3,3]+=inv4*w33
+                                    te0[0,0]+=inv1*w00; te0[0,1]+=inv1*w02; te0[0,2]+=inv1*w01; te0[0,3]+=inv1*w03
+                                    te0[1,0]+=inv1*w02; te0[1,1]+=inv1*w12; te0[1,2]+=inv1*w03; te0[1,3]+=inv1*w13
+                                    te0[2,0]+=inv1*w01; te0[2,1]+=inv1*w03; te0[2,2]+=inv1*w21; te0[2,3]+=inv1*w23
+                                    te0[3,0]+=inv1*w03; te0[3,1]+=inv1*w13; te0[3,2]+=inv1*w23; te0[3,3]+=inv1*w33
+                                    te1[0,0]+=inv2*w00; te1[0,1]+=inv2*w02; te1[0,2]+=inv2*w01; te1[0,3]+=inv2*w03
+                                    te1[1,0]+=inv2*w02; te1[1,1]+=inv2*w12; te1[1,2]+=inv2*w03; te1[1,3]+=inv2*w13
+                                    te1[2,0]+=inv2*w01; te1[2,1]+=inv2*w03; te1[2,2]+=inv2*w21; te1[2,3]+=inv2*w23
+                                    te1[3,0]+=inv2*w03; te1[3,1]+=inv2*w13; te1[3,2]+=inv2*w23; te1[3,3]+=inv2*w33
+                                    te2[0,0]+=inv3*w00; te2[0,1]+=inv3*w02; te2[0,2]+=inv3*w01; te2[0,3]+=inv3*w03
+                                    te2[1,0]+=inv3*w02; te2[1,1]+=inv3*w12; te2[1,2]+=inv3*w03; te2[1,3]+=inv3*w13
+                                    te2[2,0]+=inv3*w01; te2[2,1]+=inv3*w03; te2[2,2]+=inv3*w21; te2[2,3]+=inv3*w23
+                                    te2[3,0]+=inv3*w03; te2[3,1]+=inv3*w13; te2[3,2]+=inv3*w23; te2[3,3]+=inv3*w33
+                                    te3[0,0]+=inv4*w00; te3[0,1]+=inv4*w02; te3[0,2]+=inv4*w01; te3[0,3]+=inv4*w03
+                                    te3[1,0]+=inv4*w02; te3[1,1]+=inv4*w12; te3[1,2]+=inv4*w03; te3[1,3]+=inv4*w13
+                                    te3[2,0]+=inv4*w01; te3[2,1]+=inv4*w03; te3[2,2]+=inv4*w21; te3[2,3]+=inv4*w23
+                                    te3[3,0]+=inv4*w03; te3[3,1]+=inv4*w13; te3[3,2]+=inv4*w23; te3[3,3]+=inv4*w33
                                 else:
-                                    to0[0,0]+=inv1*w00; to0[0,1]+=inv1*w01; to0[0,2]+=inv1*w02; to0[0,3]+=inv1*w03
-                                    to0[1,0]+=inv1*w02; to0[1,1]+=inv1*w03; to0[1,2]+=inv1*w12; to0[1,3]+=inv1*w13
-                                    to0[2,0]+=inv1*w01; to0[2,1]+=inv1*w21; to0[2,2]+=inv1*w03; to0[2,3]+=inv1*w23
-                                    to0[3,0]+=inv1*w03; to0[3,1]+=inv1*w23; to0[3,2]+=inv1*w13; to0[3,3]+=inv1*w33
-                                    to1[0,0]+=inv2*w00; to1[0,1]+=inv2*w01; to1[0,2]+=inv2*w02; to1[0,3]+=inv2*w03
-                                    to1[1,0]+=inv2*w02; to1[1,1]+=inv2*w03; to1[1,2]+=inv2*w12; to1[1,3]+=inv2*w13
-                                    to1[2,0]+=inv2*w01; to1[2,1]+=inv2*w21; to1[2,2]+=inv2*w03; to1[2,3]+=inv2*w23
-                                    to1[3,0]+=inv2*w03; to1[3,1]+=inv2*w23; to1[3,2]+=inv2*w13; to1[3,3]+=inv2*w33
-                                    to2[0,0]+=inv3*w00; to2[0,1]+=inv3*w01; to2[0,2]+=inv3*w02; to2[0,3]+=inv3*w03
-                                    to2[1,0]+=inv3*w02; to2[1,1]+=inv3*w03; to2[1,2]+=inv3*w12; to2[1,3]+=inv3*w13
-                                    to2[2,0]+=inv3*w01; to2[2,1]+=inv3*w21; to2[2,2]+=inv3*w03; to2[2,3]+=inv3*w23
-                                    to2[3,0]+=inv3*w03; to2[3,1]+=inv3*w23; to2[3,2]+=inv3*w13; to2[3,3]+=inv3*w33
-                                    to3[0,0]+=inv4*w00; to3[0,1]+=inv4*w01; to3[0,2]+=inv4*w02; to3[0,3]+=inv4*w03
-                                    to3[1,0]+=inv4*w02; to3[1,1]+=inv4*w03; to3[1,2]+=inv4*w12; to3[1,3]+=inv4*w13
-                                    to3[2,0]+=inv4*w01; to3[2,1]+=inv4*w21; to3[2,2]+=inv4*w03; to3[2,3]+=inv4*w23
-                                    to3[3,0]+=inv4*w03; to3[3,1]+=inv4*w23; to3[3,2]+=inv4*w13; to3[3,3]+=inv4*w33
+                                    to0[0,0]+=inv1*w00; to0[0,1]+=inv1*w02; to0[0,2]+=inv1*w01; to0[0,3]+=inv1*w03
+                                    to0[1,0]+=inv1*w02; to0[1,1]+=inv1*w12; to0[1,2]+=inv1*w03; to0[1,3]+=inv1*w13
+                                    to0[2,0]+=inv1*w01; to0[2,1]+=inv1*w03; to0[2,2]+=inv1*w21; to0[2,3]+=inv1*w23
+                                    to0[3,0]+=inv1*w03; to0[3,1]+=inv1*w13; to0[3,2]+=inv1*w23; to0[3,3]+=inv1*w33
+                                    to1[0,0]+=inv2*w00; to1[0,1]+=inv2*w02; to1[0,2]+=inv2*w01; to1[0,3]+=inv2*w03
+                                    to1[1,0]+=inv2*w02; to1[1,1]+=inv2*w12; to1[1,2]+=inv2*w03; to1[1,3]+=inv2*w13
+                                    to1[2,0]+=inv2*w01; to1[2,1]+=inv2*w03; to1[2,2]+=inv2*w21; to1[2,3]+=inv2*w23
+                                    to1[3,0]+=inv2*w03; to1[3,1]+=inv2*w13; to1[3,2]+=inv2*w23; to1[3,3]+=inv2*w33
+                                    to2[0,0]+=inv3*w00; to2[0,1]+=inv3*w02; to2[0,2]+=inv3*w01; to2[0,3]+=inv3*w03
+                                    to2[1,0]+=inv3*w02; to2[1,1]+=inv3*w12; to2[1,2]+=inv3*w03; to2[1,3]+=inv3*w13
+                                    to2[2,0]+=inv3*w01; to2[2,1]+=inv3*w03; to2[2,2]+=inv3*w21; to2[2,3]+=inv3*w23
+                                    to2[3,0]+=inv3*w03; to2[3,1]+=inv3*w13; to2[3,2]+=inv3*w23; to2[3,3]+=inv3*w33
+                                    to3[0,0]+=inv4*w00; to3[0,1]+=inv4*w02; to3[0,2]+=inv4*w01; to3[0,3]+=inv4*w03
+                                    to3[1,0]+=inv4*w02; to3[1,1]+=inv4*w12; to3[1,2]+=inv4*w03; to3[1,3]+=inv4*w13
+                                    to3[2,0]+=inv4*w01; to3[2,1]+=inv4*w03; to3[2,2]+=inv4*w21; to3[2,3]+=inv4*w23
+                                    to3[3,0]+=inv4*w03; to3[3,1]+=inv4*w13; to3[3,2]+=inv4*w23; to3[3,3]+=inv4*w33
                             elif pm == pn:
                                 for iw in range(Nw):
                                     w = omega_grid[iw]
@@ -960,14 +947,14 @@ def compute_chi0_real_submesh_c4v(E_fine, U_fine, Nq, omega_grid, eta, T):
                                             fac = 0.0 + 0j
                                     else:
                                         fac = norm * df / (w + 1j * eta + dE)
-                                    ce_loc[iw, 0, 0] += fac * w00; ce_loc[iw, 0, 1] += fac * w01
-                                    ce_loc[iw, 0, 2] += fac * w02; ce_loc[iw, 0, 3] += fac * w03
-                                    ce_loc[iw, 1, 0] += fac * w02; ce_loc[iw, 1, 1] += fac * w03
-                                    ce_loc[iw, 1, 2] += fac * w12; ce_loc[iw, 1, 3] += fac * w13
-                                    ce_loc[iw, 2, 0] += fac * w01; ce_loc[iw, 2, 1] += fac * w21
-                                    ce_loc[iw, 2, 2] += fac * w03; ce_loc[iw, 2, 3] += fac * w23
-                                    ce_loc[iw, 3, 0] += fac * w03; ce_loc[iw, 3, 1] += fac * w23
-                                    ce_loc[iw, 3, 2] += fac * w13; ce_loc[iw, 3, 3] += fac * w33
+                                    ce_loc[iw, 0, 0] += fac * w00; ce_loc[iw, 0, 1] += fac * w02
+                                    ce_loc[iw, 0, 2] += fac * w01; ce_loc[iw, 0, 3] += fac * w03
+                                    ce_loc[iw, 1, 0] += fac * w02; ce_loc[iw, 1, 1] += fac * w12
+                                    ce_loc[iw, 1, 2] += fac * w03; ce_loc[iw, 1, 3] += fac * w13
+                                    ce_loc[iw, 2, 0] += fac * w01; ce_loc[iw, 2, 1] += fac * w03
+                                    ce_loc[iw, 2, 2] += fac * w21; ce_loc[iw, 2, 3] += fac * w23
+                                    ce_loc[iw, 3, 0] += fac * w03; ce_loc[iw, 3, 1] += fac * w13
+                                    ce_loc[iw, 3, 2] += fac * w23; ce_loc[iw, 3, 3] += fac * w33
                             else:
                                 for iw in range(Nw):
                                     w = omega_grid[iw]
@@ -980,14 +967,14 @@ def compute_chi0_real_submesh_c4v(E_fine, U_fine, Nq, omega_grid, eta, T):
                                             fac = 0.0 + 0j
                                     else:
                                         fac = norm * df / (w + 1j * eta + dE)
-                                    co_loc[iw, 0, 0] += fac * w00; co_loc[iw, 0, 1] += fac * w01
-                                    co_loc[iw, 0, 2] += fac * w02; co_loc[iw, 0, 3] += fac * w03
-                                    co_loc[iw, 1, 0] += fac * w02; co_loc[iw, 1, 1] += fac * w03
-                                    co_loc[iw, 1, 2] += fac * w12; co_loc[iw, 1, 3] += fac * w13
-                                    co_loc[iw, 2, 0] += fac * w01; co_loc[iw, 2, 1] += fac * w21
-                                    co_loc[iw, 2, 2] += fac * w03; co_loc[iw, 2, 3] += fac * w23
-                                    co_loc[iw, 3, 0] += fac * w03; co_loc[iw, 3, 1] += fac * w23
-                                    co_loc[iw, 3, 2] += fac * w13; co_loc[iw, 3, 3] += fac * w33
+                                    co_loc[iw, 0, 0] += fac * w00; co_loc[iw, 0, 1] += fac * w02
+                                    co_loc[iw, 0, 2] += fac * w01; co_loc[iw, 0, 3] += fac * w03
+                                    co_loc[iw, 1, 0] += fac * w02; co_loc[iw, 1, 1] += fac * w12
+                                    co_loc[iw, 1, 2] += fac * w03; co_loc[iw, 1, 3] += fac * w13
+                                    co_loc[iw, 2, 0] += fac * w01; co_loc[iw, 2, 1] += fac * w03
+                                    co_loc[iw, 2, 2] += fac * w21; co_loc[iw, 2, 3] += fac * w23
+                                    co_loc[iw, 3, 0] += fac * w03; co_loc[iw, 3, 1] += fac * w13
+                                    co_loc[iw, 3, 2] += fac * w23; co_loc[iw, 3, 3] += fac * w33
 
             # Add far-off-shell Taylor terms to ce_loc, co_loc
             for iw in range(Nw):
@@ -1124,20 +1111,20 @@ def compute_chi0_real_c4v(E, U, omega_grid, eta, T):
                                     else:
                                         fac = norm * df / (w + 1j * eta + dE)
                                     ce_loc[iw, 0, 0] += fac * m00 * n00
-                                    ce_loc[iw, 0, 1] += fac * m01 * n00
-                                    ce_loc[iw, 0, 2] += fac * m00 * n01
+                                    ce_loc[iw, 0, 1] += fac * m00 * n01
+                                    ce_loc[iw, 0, 2] += fac * m01 * n00
                                     ce_loc[iw, 0, 3] += fac * m01 * n01
                                     ce_loc[iw, 1, 0] += fac * m00 * n01
-                                    ce_loc[iw, 1, 1] += fac * m01 * n01
-                                    ce_loc[iw, 1, 2] += fac * m00 * n11
+                                    ce_loc[iw, 1, 1] += fac * m00 * n11
+                                    ce_loc[iw, 1, 2] += fac * m01 * n01
                                     ce_loc[iw, 1, 3] += fac * m01 * n11
                                     ce_loc[iw, 2, 0] += fac * m01 * n00
-                                    ce_loc[iw, 2, 1] += fac * m11 * n00
-                                    ce_loc[iw, 2, 2] += fac * m01 * n01
+                                    ce_loc[iw, 2, 1] += fac * m01 * n01
+                                    ce_loc[iw, 2, 2] += fac * m11 * n00
                                     ce_loc[iw, 2, 3] += fac * m11 * n01
                                     ce_loc[iw, 3, 0] += fac * m01 * n01
-                                    ce_loc[iw, 3, 1] += fac * m11 * n01
-                                    ce_loc[iw, 3, 2] += fac * m01 * n11
+                                    ce_loc[iw, 3, 1] += fac * m01 * n11
+                                    ce_loc[iw, 3, 2] += fac * m11 * n01
                                     ce_loc[iw, 3, 3] += fac * m11 * n11
                             else:
                                 for iw in range(Nw):
@@ -1152,20 +1139,20 @@ def compute_chi0_real_c4v(E, U, omega_grid, eta, T):
                                     else:
                                         fac = norm * df / (w + 1j * eta + dE)
                                     co_loc[iw, 0, 0] += fac * m00 * n00
-                                    co_loc[iw, 0, 1] += fac * m01 * n00
-                                    co_loc[iw, 0, 2] += fac * m00 * n01
+                                    co_loc[iw, 0, 1] += fac * m00 * n01
+                                    co_loc[iw, 0, 2] += fac * m01 * n00
                                     co_loc[iw, 0, 3] += fac * m01 * n01
                                     co_loc[iw, 1, 0] += fac * m00 * n01
-                                    co_loc[iw, 1, 1] += fac * m01 * n01
-                                    co_loc[iw, 1, 2] += fac * m00 * n11
+                                    co_loc[iw, 1, 1] += fac * m00 * n11
+                                    co_loc[iw, 1, 2] += fac * m01 * n01
                                     co_loc[iw, 1, 3] += fac * m01 * n11
                                     co_loc[iw, 2, 0] += fac * m01 * n00
-                                    co_loc[iw, 2, 1] += fac * m11 * n00
-                                    co_loc[iw, 2, 2] += fac * m01 * n01
+                                    co_loc[iw, 2, 1] += fac * m01 * n01
+                                    co_loc[iw, 2, 2] += fac * m11 * n00
                                     co_loc[iw, 2, 3] += fac * m11 * n01
                                     co_loc[iw, 3, 0] += fac * m01 * n01
-                                    co_loc[iw, 3, 1] += fac * m11 * n01
-                                    co_loc[iw, 3, 2] += fac * m01 * n11
+                                    co_loc[iw, 3, 1] += fac * m01 * n11
+                                    co_loc[iw, 3, 2] += fac * m11 * n01
                                     co_loc[iw, 3, 3] += fac * m11 * n11
 
             qx_neg = (Nk - qx) % Nk
@@ -1740,19 +1727,51 @@ def add_local_paramagnon_real(rpa_r, w_grid, g_pm, w_pm=0.068, gamma_pm=0.042, c
     return out
 
 
+def extract_Tc_from_lams(T_grid, lams, Tc_cap=220.0):
+    """
+    Extract critical temperature Tc (in K) from Eliashberg eigenvalues lams(T_grid)
+    evaluated on an ascending temperature grid T_grid.
+
+    Cooling from the normal state, the physical transition occurs at the HIGHEST
+    temperature where lambda(T) = 1. Scanning from high T downward prevents a false
+    Tc = 0 when low-T Moriya capping (alpha_cap) + steep 1-loop Z_z growth bends
+    lambda(Ts[0]) slightly below 1 while lambda(Ts[i]) >= 1 at an intermediate T.
+    """
+    lams = np.asarray(lams, dtype=np.float64)
+    Ts = np.asarray(T_grid, dtype=np.float64)
+    if lams[-1] >= 1.0:
+        if len(Ts) >= 2 and lams[-2] > lams[-1]:
+            slope = (lams[-1] - lams[-2]) / np.log(Ts[-1] / Ts[-2])
+            return float(np.clip(Ts[-1] * np.exp((1.0 - lams[-1]) / slope), Ts[-1], Tc_cap))
+        return float(Ts[-1])
+    for i in range(len(Ts) - 2, -1, -1):
+        if lams[i] >= 1.0 and lams[i + 1] < 1.0:
+            frac = (1.0 - lams[i]) / (lams[i + 1] - lams[i])
+            return float(Ts[i] * (Ts[i + 1] / Ts[i]) ** frac)
+    # No grid point reached lambda >= 1: extrapolate below Ts[0] only if lambda rises on cooling
+    if len(Ts) >= 2 and lams[0] > 0.70 and lams[0] > lams[1]:
+        slope = (lams[1] - lams[0]) / np.log(Ts[1] / Ts[0])
+        return float(np.clip(Ts[0] * np.exp((1.0 - lams[0]) / slope), 0.0, Ts[0]))
+    return 0.0
+
+
 def find_Tc_unified(b_q, U, JH, Jpz, g_pm, g_el, eta_inter,
                     w_pm=0.068, gamma_pm=0.042, c_afm=0.45, alpha_cap=0.965,
                     T_grid=(38.0, 62.0, 92.0), nf_base=12, check_dwave=False,
                     b_sub=None):
     """
     Solve full-band 2D-BZ linearized Matsubara Eliashberg across T_grid to extract
-    exact Tc (via log-T interpolation of lambda(T)=1), diagonal gap nodelessness, Z_x, Z_z,
-    and optional d_{x2-y2} competing eigenvalue.
+    Tc (via log-T interpolation of the highest-T crossing lambda(T)=1), diagonal gap
+    nodelessness, Z_x, Z_z, and optional d_{x2-y2} competing eigenvalue.
     When b_sub (Nk_sub = M * Nq) is supplied, chi0(q, i*nu_m) is integrated over the fine
     internal submesh identical to real-frequency transport.
     """
     Nq = b_q["Nk"]
     lams = []
+    alpha_o_bare_T = []
+    alpha_o_eff_T = []
+    Z_x_T = []
+    Z_z_T = []
     diag_ref = np.nan
     lam_d_ref = np.nan
     Zx_ref, Zz_ref = np.nan, np.nan
@@ -1761,18 +1780,22 @@ def find_Tc_unified(b_q, U, JH, Jpz, g_pm, g_el, eta_inter,
     for itk, TK in enumerate(T_grid):
         TeV = TK * KB_EV
         w_cut = 0.28 * (nf_base / 12.0)
-        nf = max(10, min(nf_base + 8, int(round(w_cut / (2.0 * np.pi * TeV))) + 3))
+        nf = max(10, min(max(nf_base + 8, 40), int(round(w_cut / (2.0 * np.pi * TeV))) + 3))
         if b_sub is not None:
             ce, co = compute_chi0_matsubara_submesh_c4v(b_sub["E"], b_sub["U"], Nq, T=TeV, n_bos=2 * nf + 4)
         else:
             ce, co = compute_chi0_matsubara_fft(b_q["E"], b_q["U"], T=TeV, n_bos=2 * nf + 4)
         rm = build_rpa_vertices_matsubara(ce, co, U=U, JH=JH, Jperp=Jpz, alpha_cap=alpha_cap)
+        alpha_o_bare_T.append(float(rm["alpha_o"]))
+        alpha_o_eff_T.append(float(rm["alpha_o_eff"]))
         rm = add_local_paramagnon_matsubara(rm, TeV, g_pm, w_pm=w_pm, gamma_pm=gamma_pm, c_afm=c_afm)
         res = solve_eliashberg_matsubara(b_q, rm["Vsig_e"], rm["Vsig_o"],
                                          rm["Vpair_e"], rm["Vpair_o"], TeV,
                                          n_ferm=nf, gamma_imp=g_el, eta_inter=eta_inter,
                                          symmetry="spm", include_self_energy=True, tol=1e-4)
         lams.append(res["lam"])
+        Z_x_T.append(float(res["Z_x"]))
+        Z_z_T.append(float(res["Z_z"]))
         if itk == idx_mid:
             diag_E = np.diag(b_q["E"][:, :, 2])
             diag_g = np.diag(res["gap_b"][:, :, 2])
@@ -1789,27 +1812,11 @@ def find_Tc_unified(b_q, U, JH, Jpz, g_pm, g_el, eta_inter,
                 lam_d_ref = float(res_d["lam"])
     lams = np.array(lams, dtype=np.float64)
     Ts = np.array(T_grid, dtype=np.float64)
-    if lams[0] < 1.0:
-        if lams[0] > 0.70 and lams[0] > lams[1]:
-            slope = (lams[1] - lams[0]) / np.log(Ts[1] / Ts[0])
-            Tc = float(np.clip(Ts[0] * np.exp((1.0 - lams[0]) / slope), 0.0, Ts[0]))
-        else:
-            Tc = 0.0
-    elif lams[-1] >= 1.0:
-        if lams[-2] > lams[-1]:
-            slope = (lams[-1] - lams[-2]) / np.log(Ts[-1] / Ts[-2])
-            Tc = float(np.clip(Ts[-1] * np.exp((1.0 - lams[-1]) / slope), Ts[-1], 220.0))
-        else:
-            Tc = float(Ts[-1])
-    else:
-        Tc = 0.0
-        for i in range(len(Ts) - 1):
-            if lams[i] >= 1.0 and lams[i + 1] < 1.0:
-                frac = (1.0 - lams[i]) / (lams[i + 1] - lams[i])
-                Tc = float(Ts[i] * (Ts[i + 1] / Ts[i]) ** frac)
-                break
+    Tc = extract_Tc_from_lams(Ts, lams, Tc_cap=220.0)
     return dict(
         Tc_K=Tc, lams=[float(x) for x in lams], T_grid=[float(x) for x in Ts],
+        alpha_o_bare_T=alpha_o_bare_T, alpha_o_eff_T=alpha_o_eff_T,
+        Z_x_T=Z_x_T, Z_z_T=Z_z_T,
         diag_gap_ratio=diag_ref, lam_dwave_60K=lam_d_ref,
         Z_x_60K=Zx_ref, Z_z_60K=Zz_ref, alpha_o_60K=ao_ref,
     )

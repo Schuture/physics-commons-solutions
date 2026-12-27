@@ -172,10 +172,9 @@ def fit_exp_iso(T_arr, rho_arr, T_min, T_max):
 
 def run_isotropic_nogo_study():
     """
-    Compute the exact single-channel isotropic benchmark results answering the first half
-    of PC-008197's still_open:
-      1. Exact coupling-strength invariance test (da/dlambda == 0 at fixed Omega_sf).
-      2. Iso-Tc = 60 K trajectory across Omega_sf in [12, 90] meV for both DHO and Lorentzian.
+    Compute the single-channel isotropic Eliashberg + Ziman-Holstein benchmark results:
+      1. Coupling-strength invariance test (da/dlambda == 0 at fixed boson spectrum without MIR).
+      2. Iso-Tc = 60 K trajectory across Omega_sf in [10, 80] meV for both DHO and Lorentzian.
       3. Bergmann-Rainer pairing efficiency vs Ziman-Holstein transport weight vs Omega.
     """
     T_list = np.concatenate([np.linspace(8.0, 52.0, 12), np.linspace(55.0, 200.0, 30)])

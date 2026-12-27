@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
 Analytical & numerical limiting-case verification suite for PC-008197.
-Verifies 8 exact mathematical and physical identities of bilayer_engine.py
+Verifies 10 exact mathematical and physical identities of bilayer_engine.py
 and isotropic_benchmark.py:
   1. t_perp = 0 decoupled-monolayer symmetry: chi0_e == chi0_o to < 1e-13.
   2. C4v orbital-sign symmetry (including d_{x2-y2} -> -d_{x2-y2} swap sign) vs brute force < 1e-13.
-  3. Exact Kramers-Kronig identity for BOTH RPA bare chi0 (< 1e-2) AND RIXS DHO paramagnon (< 2e-3).
+  3. Exact Kramers-Kronig identity for BOTH RPA bare chi0 (diagonal & inter-orbital, < 1e-2) AND RIXS DHO paramagnon (< 2e-3).
   4. Exact single-band parabolic Hall coefficient R_H = -1/(n*e) to < 1e-3.
   5. Exact Ziman-Holstein FL T^2 (T << w_sf, a = 2.000) and equipartition T-linear (T >> Omega_UV, a = 1.000).
   6. Exact Anderson's theorem for s_++ (< 2%) vs Abrikosov-Gor'kov pair breaking for s_pm.
   7. Exact single-channel coupling-strength invariance (da/d(lambda) == 0 at fixed Omega_sf).
   8. Bilayer RPA symmetry hierarchy (s_pm dominates over d_{x2-y2} by > 5x).
+  9. Graser orbital-index consistency: static chi0 symmetry & positive-definiteness across all 4
+     chi0 routines plus exact orbital-number conservation at V = J_H = 0, U' > 0.
+ 10. Tc crossing extraction: highest-T crossing found cleanly even when lambda(T_low) dips < 1.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -60,7 +63,7 @@ def run_all_limiting_tests(verbose=True):
                         for b in range(2):
                             for c in range(2):
                                 for d in range(2):
-                                    val = fac * U[ix, iy, a, m] * U[ix, iy, d, m] * U[jx, jy, b, n] * U[jx, jy, c, n]
+                                    val = fac * U[ix, iy, a, m] * U[ix, iy, c, m] * U[jx, jy, b, n] * U[jx, jy, d, n]
                                     if (m < 2) == (n < 2):
                                         ce_bf[2 * a + b, 2 * c + d] += val
                                     else:
@@ -77,6 +80,7 @@ def run_all_limiting_tests(verbose=True):
     dw_kk = np.gradient(w_kk)
     _, co_rw = be.compute_chi0_real_c4v(b_c4["E"], b_c4["U"], w_kk, eta=0.015, T=0.01)
     kk_rpa_errs = []
+    kk_rpa_xz_dyn_errs = []
     for im in [0, 1, 2]:
         nu_m = 2.0 * np.pi * im * 0.01
         kk_o = (1.0 / np.pi) * np.sum(dw_kk * (2.0 * w_kk / (w_kk ** 2 + nu_m ** 2)) * np.imag(co_rw[:, 12, 12, 3, 3]))
@@ -84,6 +88,15 @@ def run_all_limiting_tests(verbose=True):
         rel = float(abs(kk_o - mat_o) / abs(mat_o))
         assert rel < 0.02
         kk_rpa_errs.append(rel)
+        if im > 0:
+            # Inter-orbital chi0_{xz,xz}(w) obeys Im chi_{xz,xz}(-w) = -Im chi_{zx,zx}(+w),
+            # so Re chi_{xz,xz}(i*nu_m) transforms via 0.5*(Im chi_{11} + Im chi_{22}) (im>0 avoids dE=0 Curie term).
+            im_sym = 0.5 * (np.imag(co_rw[:, 12, 12, 1, 1]) + np.imag(co_rw[:, 12, 12, 2, 2]))
+            kk_xz = (1.0 / np.pi) * np.sum(dw_kk * (2.0 * w_kk / (w_kk ** 2 + nu_m ** 2)) * im_sym)
+            mat_xz = co_c4[im, 12, 12, 1, 1]
+            rel_xz = float(abs(kk_xz - mat_xz) / abs(mat_xz))
+            assert rel_xz < 0.02
+            kk_rpa_xz_dyn_errs.append(rel_xz)
 
     w_dho = np.linspace(1e-4, 5.0, 20000)
     dw_dho = np.gradient(w_dho)
@@ -98,6 +111,7 @@ def run_all_limiting_tests(verbose=True):
         kk_dho_errs.append(rel)
     out["test3_kramers_kronig"] = dict(
         rpa_rel_errs_m012=[round(x, 5) for x in kk_rpa_errs],
+        rpa_xz_sym_rel_errs_m12=[round(x, 5) for x in kk_rpa_xz_dyn_errs],
         dho_rel_errs=[round(x, 6) for x in kk_dho_errs],
         passed=True,
     )
@@ -254,10 +268,75 @@ def run_all_limiting_tests(verbose=True):
         ratio=round(ratio_sd, 2), passed=True,
     )
 
+    # 9. Graser chi0 symmetry, positive-definiteness across all 4 chi0 routines, and
+    #    exact orbital-number conservation in the uncoupled V = J_H = 0, U' = 0.4 limit
+    b_sub_t = be.build_hamiltonian(24, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                   ez_renorm_shift=-0.165, tpz_val=-0.503, Zx_bare=0.45, Zz_bare=0.28, Z_perp=0.65)
+    ce_m1, co_m1 = be.compute_chi0_matsubara_fft(b_sub_t["E"], b_sub_t["U"], T=0.005, n_bos=2)
+    ce_m2, co_m2 = be.compute_chi0_matsubara_submesh_c4v(b_sub_t["E"], b_sub_t["U"], 12, T=0.005, n_bos=2)
+    w0_arr = np.array([0.0, 0.02], dtype=np.float64)
+    ce_r1, co_r1 = be.compute_chi0_real_c4v(b_sub_t["E"], b_sub_t["U"], w0_arr, eta=1e-4, T=0.005)
+    ce_r2, co_r2 = be.compute_chi0_real_submesh_c4v(b_sub_t["E"], b_sub_t["U"], 12, w0_arr, eta=1e-4, T=0.005)
+    max_asym = max(
+        float(np.max(np.abs(ce_m1[0] - np.swapaxes(ce_m1[0], -1, -2)))),
+        float(np.max(np.abs(co_m1[0] - np.swapaxes(co_m1[0], -1, -2)))),
+        float(np.max(np.abs(ce_m2[0] - np.swapaxes(ce_m2[0], -1, -2)))),
+        float(np.max(np.abs(co_m2[0] - np.swapaxes(co_m2[0], -1, -2)))),
+        float(np.max(np.abs(ce_r1[0].real - np.swapaxes(ce_r1[0].real, -1, -2)))),
+        float(np.max(np.abs(co_r1[0].real - np.swapaxes(co_r1[0].real, -1, -2)))),
+        float(np.max(np.abs(ce_r2[0].real - np.swapaxes(ce_r2[0].real, -1, -2)))),
+        float(np.max(np.abs(co_r2[0].real - np.swapaxes(co_r2[0].real, -1, -2)))),
+    )
+    min_eig_e = float(np.min(np.linalg.eigvalsh(ce_m1[0])))
+    min_eig_o = float(np.min(np.linalg.eigvalsh(co_m1[0])))
+    # Check exact agreement between real_submesh (M=1) and real_c4v (to Taylor tolerance < 5e-4)
+    ce_r_m1, co_r_m1 = be.compute_chi0_real_submesh_c4v(b_sub_t["E"], b_sub_t["U"], 24, w0_arr, eta=1e-4, T=0.005)
+    sub_vs_full_err = float(max(np.max(np.abs(ce_r_m1 - ce_r1)), np.max(np.abs(co_r_m1 - co_r1))))
+    # Orbital-number conservation at V = 0, J_H = 0, U' = U = 0.4
+    p_unc = dict(be.PARAMS_FILM_BASE)
+    p_unc["t3xz"] = 0.0; p_unc["t20xz"] = 0.0; p_unc["t4xz"] = 0.0
+    b_unc = be.build_hamiltonian(16, p=p_unc, n_target=3.0, T_mu=0.01)
+    ce_u, co_u = be.compute_chi0_matsubara_fft(b_unc["E"], b_unc["U"], T=0.01, n_bos=4)
+    rm_u = be.build_rpa_vertices_matsubara(ce_u, co_u, U=0.4, JH=0.0, Jperp=0.0)
+    spur_vpair12 = float(max(np.max(np.abs(rm_u["Vpair_e"][..., 1, 2])),
+                             np.max(np.abs(rm_u["Vpair_o"][..., 1, 2]))))
+    spur_chiS12 = float(max(np.max(np.abs(rm_u["chiS_e"][..., 1, 2])),
+                            np.max(np.abs(rm_u["chiS_o"][..., 1, 2]))))
+    chiS11_ref = ce_u[..., 1, 1] / (1.0 - 0.4 * ce_u[..., 1, 1])
+    chiS11_err = float(np.max(np.abs(rm_u["chiS_e"][..., 1, 1] - chiS11_ref)))
+    assert max_asym < 1e-13, f"Test 9 asymmetry: {max_asym}"
+    assert min_eig_e > 0.0 and min_eig_o > 0.0, f"Test 9 non-PD: {min_eig_e}, {min_eig_o}"
+    assert sub_vs_full_err < 5e-4, f"Test 9 submesh vs full: {sub_vs_full_err}"
+    assert spur_vpair12 < 1e-13 and spur_chiS12 < 1e-13 and chiS11_err < 1e-13
+    out["test9_graser_index_and_orbital_conservation"] = dict(
+        max_static_asym=max_asym,
+        min_eig_even=round(min_eig_e, 5),
+        min_eig_odd=round(min_eig_o, 5),
+        submesh_vs_full_real_err=round(sub_vs_full_err, 7),
+        uncoupled_Vpair12_max=spur_vpair12,
+        uncoupled_chiS12_max=spur_chiS12,
+        uncoupled_chiS11_exact_err=chiS11_err,
+        passed=True,
+    )
+
+    # 10. Tc crossing extraction: highest-T crossing handles low-T non-monotonic dip
+    Ts_t = (38.0, 62.0, 92.0)
+    tc_dip = be.extract_Tc_from_lams(Ts_t, [0.9944, 1.0005, 0.9323])
+    tc_mon = be.extract_Tc_from_lams(Ts_t, [1.0520, 1.0179, 0.9391])
+    tc_cap = be.extract_Tc_from_lams(Ts_t, [1.45, 1.38, 1.29])
+    tc_zero = be.extract_Tc_from_lams(Ts_t, [0.60, 0.56, 0.53])
+    assert 62.0 < tc_dip < 63.0, f"Test 10 non-monotonic crossing failed: {tc_dip}"
+    assert 67.0 < tc_mon < 69.0, f"Test 10 monotonic crossing failed: {tc_mon}"
+    assert abs(tc_cap - 220.0) < 1e-9 and tc_zero == 0.0
+    out["test10_tc_crossing_logic"] = dict(
+        tc_nonmono_K=round(tc_dip, 2), tc_mono_K=round(tc_mon, 2),
+        tc_cap_K=round(tc_cap, 2), tc_zero_K=tc_zero, passed=True,
+    )
+
     out["elapsed_s"] = round(time.time() - t0, 2)
     out["all_passed"] = True
     if verbose:
-        print(f"ALL 8 LIMITING-CASE TESTS PASSED in {out['elapsed_s']:.2f} s!")
+        print(f"ALL 10 LIMITING-CASE TESTS PASSED in {out['elapsed_s']:.2f} s!")
         for k, v in out.items():
             if k not in ("elapsed_s", "all_passed"):
                 print(f"  {k}: {v}")

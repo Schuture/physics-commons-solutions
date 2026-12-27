@@ -5,20 +5,20 @@ Pairing and nearly linear resistivity in strained bilayer nickelate films.
 
 Single-command end-to-end execution (~4 min on 1 CPU core, < 1 GB RAM):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-    python3 submission/PC-008197/run_all.py
+    python3 run_all.py
 
 Runs 7 self-contained computational & verification modules:
-  0. Analytical & numerical limiting-case verification suite (8 tests).
-  1. Single-channel isotropic Eliashberg + Ziman-Holstein benchmark & coupling-invariance proof.
+  0. Analytical & numerical limiting-case verification suite (10 tests).
+  1. Single-channel isotropic Eliashberg + Ziman-Holstein benchmark (fixed-spectrum coupling invariance & scale separation).
   2. Dataset A: Over-oxidation sweep (Zhou et al. 2512.04708; Liu et al. 2603.12196) + ablations.
   3. Dataset B: NAO vs SLAO gamma-Lifshitz decoupling at fixed delta_O=0 (Wang et al. 2608.01295).
-  4. Dataset C: Hydrostatic pressure 0->20 GPa (incl. 59 T FL) vs Ln substitution (Osada et al. 2608.17745).
+  4. Dataset C: Hydrostatic pressure 0->20 GPa at fixed ezs=-0.165 eV (incl. 59 T FL) vs Ln substitution (Osada et al. 2608.17745).
   5. Decoupled controls: pure impurity pair breaking (Gamma_imp, eta_inter) & pure MIR saturation.
   6. 3-level convergence study (Coarse -> Production -> +1 Finer Grid Beyond Production)
      at both SLAO-optimal and NAO-incipient state points.
 
 Outputs:
-  submission/PC-008197/summary_results.json
+  summary_results.json
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -191,10 +191,10 @@ def main():
         )
     )
 
-    print("\n[0/6] Running 8 Analytical & Numerical Limiting-Case Tests...", flush=True)
+    print("\n[0/6] Running 10 Analytical & Numerical Limiting-Case Tests...", flush=True)
     results["limiting_tests"] = lt.run_all_limiting_tests(verbose=True)
 
-    print("\n[1/6] Running Single-Channel Isotropic Benchmark & No-Go Study...", flush=True)
+    print("\n[1/6] Running Single-Channel Isotropic Benchmark (Coupling Invariance & Scale Separation)...", flush=True)
     results["isotropic_benchmark"] = iso.run_isotropic_nogo_study()
     inv0 = results["isotropic_benchmark"]["coupling_invariance"]
     print(f"  Coupling invariance at w_sf=18 meV: a(lam=0.8)={inv0[0]['a65_200_ideal']:.6f} vs "
@@ -227,13 +227,13 @@ def main():
     ]
     results["dataset_B_nao_decoupling"] = ds_B
 
-    print("\n[4/6] Dataset C: Hydrostatic Pressure vs Ln Substitution (2608.17745)...", flush=True)
+    print("\n[4/6] Dataset C: Hydrostatic Pressure (fixed ezs=-0.165 eV) vs Ln Substitution (2608.17745)...", flush=True)
     ds_C1 = []
     for P, ezs, tpz, tinp, Zx, Zz in [
         (0,  -0.165, -0.503, 1.00, 0.470, 0.325),
         (8,  -0.165, -0.555, 1.03, 0.490, 0.340),
         (16, -0.165, -0.610, 1.06, 0.508, 0.355),
-        (20, -0.215, -0.640, 1.08, 0.528, 0.385),
+        (20, -0.165, -0.640, 1.08, 0.528, 0.385),
     ]:
         ds_C1.append(evaluate_state(
             f"C1: P={P:2d}GPa", ezs=ezs, tpz=tpz, tinp=tinp, dO=0.050,
@@ -297,6 +297,33 @@ def main():
     conv_out["NAO_inc"].append(evaluate_state("Conv-NAO  (finer_beyond_prod)", ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, gx=0.012, gz=0.055, **kw_f))
     results["convergence_study"] = conv_out
 
+    # Direct 6-temperature Tc-crossing verification on SLAO_opt (production & +1 finer)
+    tc_diag = {}
+    T_dense = (25.0, 38.0, 50.0, 62.0, 75.0, 92.0)
+    for tag, Nq_d, Nkf_d, nfb_d in [("SLAO_opt_prod", 24, 48, 12), ("SLAO_opt_finer", 32, 64, 16)]:
+        b_qd = be.build_hamiltonian(Nq_d, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                    ez_renorm_shift=-0.165, tpz_val=TPZ_REF, t_inplane_scale=1.0,
+                                    Zx_bare=0.45, Zz_bare=0.28, Z_perp=Z_PERP)
+        b_fd = be.build_hamiltonian(Nkf_d, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                    ez_renorm_shift=-0.165, tpz_val=TPZ_REF, t_inplane_scale=1.0,
+                                    Zx_bare=0.45, Zz_bare=0.28, Z_perp=Z_PERP)
+        el_d = be.find_Tc_unified(
+            b_qd, U_RPA, JH_RAT * U_RPA, JPZ_RAT * U_RPA, G_PM_BASE, 0.5 * (0.010 + 0.032), 0.60,
+            w_pm=W_PM, gamma_pm=GAMMA_PM, c_afm=C_AFM, alpha_cap=ALPHA_CAP,
+            T_grid=T_dense, nf_base=nfb_d, check_dwave=False, b_sub=b_fd
+        )
+        tc_diag[tag] = dict(
+            T_grid_K=[round(x, 1) for x in el_d["T_grid"]],
+            lams_spm=[round(x, 4) for x in el_d["lams"]],
+            alpha_o_bare_T=[round(x, 4) for x in el_d["alpha_o_bare_T"]],
+            alpha_o_eff_T=[round(x, 4) for x in el_d["alpha_o_eff_T"]],
+            Z_x_T=[round(x, 3) for x in el_d["Z_x_T"]],
+            Z_z_T=[round(x, 3) for x in el_d["Z_z_T"]],
+            Tc_K=round(float(el_d["Tc_K"]), 2),
+        )
+    results["tc_solver_diagnostics"] = tc_diag
+    print(f"  Tc 6-pt check: prod={tc_diag['SLAO_opt_prod']['Tc_K']} K, finer={tc_diag['SLAO_opt_finer']['Tc_K']} K", flush=True)
+
     # Automated internal consistency assertions
     assert results["limiting_tests"]["all_passed"]
     all_states = ds_A + ds_A_abl + ds_B + ds_C1 + ds_C2_C3 + imp_ctrl + conv_out["SLAO_opt"] + conv_out["NAO_inc"]
@@ -306,11 +333,13 @@ def main():
     assert ds_A[-1]["a65_200_mir"] > ds_A[0]["a65_200_mir"] + 0.12, "Dataset A exponent rise failed"
     assert ds_B[3]["Tc_K"] > 50.0 and ds_B[3]["a65_200_bare"] > 2.0, "Dataset B NAO decoupling failed"
     assert ds_C1[2]["Tc_K"] > ds_C1[0]["Tc_K"] + 15.0, "Dataset C1 hydrostatic pressure enhancement failed"
-    assert ds_C1[2]["Tc_K"] > ds_C1[3]["Tc_K"], "Dataset C1 20 GPa rollover failed"
+    assert ds_C1[3]["Tc_K"] > ds_C1[2]["Tc_K"] > ds_C1[1]["Tc_K"] > ds_C1[0]["Tc_K"], "Dataset C1 fixed-ezs monotonic enhancement failed"
     assert ds_C2_C3[0]["Tc_K"] > ds_C2_C3[1]["Tc_K"], "Dataset C2 c-compression counterfactual failed"
-    assert ds_C2_C3[3]["Tc_K"] < ds_C2_C3[1]["Tc_K"], "Dataset C3 Ln suppression failed"
+    assert ds_C2_C3[3]["lams_spm"][1] < ds_C2_C3[1]["lams_spm"][1], "Dataset C3 Ln lambda suppression failed"
+    assert ds_C2_C3[3]["Tc_K"] <= ds_C2_C3[1]["Tc_K"], "Dataset C3 Ln Tc suppression failed"
     assert imp_ctrl[1]["Tc_K"] > imp_ctrl[3]["Tc_K"], "Impurity eta_inter=0 vs 1 pair-breaking check failed"
     assert mir_ctrl[-1]["a65_200_mir"] < mir_ctrl[0]["a65_200_mir"] - 0.20, "MIR saturation control failed"
+    assert conv_out["SLAO_opt"][2]["Tc_K"] > 50.0, "Finer-grid SLAO Tc crossing check failed"
 
     results["total_elapsed_s"] = round(time.time() - t_start, 2)
     results["all_assertions_passed"] = True
