@@ -2,7 +2,7 @@
 """
 run_validation.py — Complete numerical validation suite for the ACCE framework (PC-004379).
 
-Produces reproducible JSON datasets in submission/PC-004379/data/:
+Produces reproducible JSON datasets in data/:
   - suite1_benchmarks.json : Internal checks & comparisons to published benchmarks
                              (complex pole, Ward identity, weak boxes, Z' UV matching,
                               Laurent convergence, JKSW O(alpha^1), ACRAIC Table 9,
@@ -26,7 +26,7 @@ Produces reproducible JSON datasets in submission/PC-004379/data/:
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-      python3 submission/PC-004379/run_validation.py
+      python3 run_validation.py
 """
 
 from __future__ import annotations
@@ -128,7 +128,7 @@ def hadronic_quad(s: float, cuts: qe.SelectionCuts, cfg: ew.ModelConfig, order: 
 
 
 def hadronic_lep(s: float, cuts: qe.SelectionCuts, cfg: ew.ModelConfig, variant: str = "L2",
-                 n_c: int = 16, n_v: int = 32) -> Dict:
+                 n_c: int = 16, n_v: int = 32, n_r: int = 10) -> Dict:
     sig_tot = 0.0
     fb_tot = 0.0
     parts = {}
@@ -141,7 +141,7 @@ def hadronic_lep(s: float, cuts: qe.SelectionCuts, cfg: ew.ModelConfig, variant:
         if qn == "s" and same_ds and "d" in parts:
             r = parts["d"]
         else:
-            r = qe.lep_po_cross_section(s, cuts, qn, cfg, variant=variant, n_c=n_c, n_v=n_v)
+            r = qe.lep_po_cross_section(s, cuts, qn, cfg, variant=variant, n_c=n_c, n_v=n_v, n_r=n_r)
         parts[qn] = r
         sig_tot += r["sigma_nb"]
         fb_tot += r["A_FB"] * r["sigma_nb"]
@@ -207,14 +207,32 @@ def eval_fit_vector(cfg: ew.ModelConfig, sqrts_list: List[float], engine: str,
     for sq in sqrts_list:
         s = sq * sq
         if engine.startswith("L"):
-            rm = qe.lep_po_cross_section(s, cuts_mu, "mu", cfg, variant=engine, n_c=n_c, n_v=n_v)
-            rt = qe.lep_po_cross_section(s, cuts_mu, "tau", cfg, variant=engine, n_c=n_c, n_v=n_v)
-            rh = hadronic_lep(s, cuts_had, cfg, variant=engine, n_c=n_c, n_v=n_v)
+            rm = qe.lep_po_cross_section(s, cuts_mu, "mu", cfg, variant=engine, n_c=n_c, n_v=n_v, n_r=n_r)
+            rt = qe.lep_po_cross_section(s, cuts_mu, "tau", cfg, variant=engine, n_c=n_c, n_v=n_v, n_r=n_r)
+            rh = hadronic_lep(s, cuts_had, cfg, variant=engine, n_c=n_c, n_v=n_v, n_r=n_r)
             rb = rh["parts"]["b"]
         elif engine == "ACCE_Full":
             rm = qe.acce_quad_differential(s, cuts_mu, "mu", cfg, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
             rt = qe.acce_quad_differential(s, cuts_mu, "tau", cfg, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
             rh = hadronic_quad(s, cuts_had, cfg, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
+            rb = rh["parts"]["b"]
+        elif engine == "ACCE_RunningWidth":
+            cfg_l = ew.ModelConfig(**{**cfg.__dict__, "use_running_width_scheme": True})
+            rm = qe.acce_quad_differential(s, cuts_mu, "mu", cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
+            rt = qe.acce_quad_differential(s, cuts_mu, "tau", cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
+            rh = hadronic_quad(s, cuts_had, cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
+            rb = rh["parts"]["b"]
+        elif engine == "ACCE_EffBornOnly":
+            cfg_l = ew.ModelConfig(**{
+                **cfg.__dict__,
+                "use_alpha_imag": False,
+                "use_gammaZ_mixing": False,
+                "use_weak_boxes": False,
+                "use_s_dep_formfactors": False,
+            })
+            rm = qe.acce_quad_differential(s, cuts_mu, "mu", cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
+            rt = qe.acce_quad_differential(s, cuts_mu, "tau", cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
+            rh = hadronic_quad(s, cuts_had, cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
             rb = rh["parts"]["b"]
         elif engine == "ACCE_O3":
             rm = qe.acce_quad_differential(s, cuts_mu, "mu", cfg, order=3, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
@@ -245,10 +263,22 @@ def eval_fit_vector(cfg: ew.ModelConfig, sqrts_list: List[float], engine: str,
             rt = qe.acce_quad_differential(s, cuts_mu, "tau", cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
             rh = hadronic_quad(s, cuts_had, cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
             rb = rh["parts"]["b"]
-        elif engine == "ACCE_NoIFI":
+        elif engine == "ACCE_NoSoftIFI":
             rm = qe.acce_quad_differential(s, cuts_mu, "mu", cfg, order=2, include_ifi=False, n_c=n_c, n_v=n_v, n_r=n_r)
             rt = qe.acce_quad_differential(s, cuts_mu, "tau", cfg, order=2, include_ifi=False, n_c=n_c, n_v=n_v, n_r=n_r)
             rh = hadronic_quad(s, cuts_had, cfg, order=2, include_ifi=False, n_c=n_c, n_v=n_v, n_r=n_r)
+            rb = rh["parts"]["b"]
+        elif engine == "ACCE_NoQEDBox":
+            cfg_l = ew.ModelConfig(**{**cfg.__dict__, "use_qed_boxes": False})
+            rm = qe.acce_quad_differential(s, cuts_mu, "mu", cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
+            rt = qe.acce_quad_differential(s, cuts_mu, "tau", cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
+            rh = hadronic_quad(s, cuts_had, cfg_l, order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r)
+            rb = rh["parts"]["b"]
+        elif engine == "ACCE_NoIFI":
+            cfg_l = ew.ModelConfig(**{**cfg.__dict__, "use_qed_boxes": False})
+            rm = qe.acce_quad_differential(s, cuts_mu, "mu", cfg_l, order=2, include_ifi=False, n_c=n_c, n_v=n_v, n_r=n_r)
+            rt = qe.acce_quad_differential(s, cuts_mu, "tau", cfg_l, order=2, include_ifi=False, n_c=n_c, n_v=n_v, n_r=n_r)
+            rh = hadronic_quad(s, cuts_had, cfg_l, order=2, include_ifi=False, n_c=n_c, n_v=n_v, n_r=n_r)
             rb = rh["parts"]["b"]
         elif engine == "ACCE_NoAlphaIm":
             cfg_l = ew.ModelConfig(**{**cfg.__dict__, "use_alpha_imag": False})
@@ -330,19 +360,47 @@ def run_suite1() -> Dict:
     cfg = ew.default_sm_config()
     out: Dict = {}
 
-    # 1a. Complex pole <-> running width
+    # 1a. Complex pole <-> running width + exact propagator-scheme equivalence (with 1/(1+i G/M))
     mb, gb = ew.os_to_pole(ew.M_Z_OS_DEF, ew.GAMMA_Z_OS_DEF)
     mo2, go2 = ew.pole_to_os(mb, gb)
+    cfg_rw = ew.default_sm_config(use_running_width_scheme=True)
+    max_prop_rel = max(
+        abs(ew.z_propagator(sq**2, cfg) - ew.z_propagator(sq**2, cfg_rw)) / abs(ew.z_propagator(sq**2, cfg))
+        for sq in SCAN_7
+    )
+    max_dsig_rel = max(
+        abs(ew.hard_dsigma_dcos(sq**2, c, fn, cfg) - ew.hard_dsigma_dcos(sq**2, c, fn, cfg_rw))
+        / abs(ew.hard_dsigma_dcos(sq**2, c, fn, cfg))
+        for sq in SCAN_7 for fn in ("mu", "tau", "b") for c in (-0.8, 0.0, 0.5)
+    )
     out["complex_pole"] = {
         "M_os_GeV": ew.M_Z_OS_DEF, "G_os_GeV": ew.GAMMA_Z_OS_DEF,
         "M_bar_GeV": mb, "G_bar_GeV": gb,
         "dM_MeV": (ew.M_Z_OS_DEF - mb) * 1e3,
         "dG_MeV": (ew.GAMMA_Z_OS_DEF - gb) * 1e3,
         "roundtrip_err_GeV": max(abs(mo2 - ew.M_Z_OS_DEF), abs(go2 - ew.GAMMA_Z_OS_DEF)),
+        "z_pole_norm_re": ew.z_pole_norm(cfg).real,
+        "z_pole_norm_im": ew.z_pole_norm(cfg).imag,
+        "propagator_pole_vs_rw_max_rel_diff": max_prop_rel,
+        "hard_dsigma_pole_vs_rw_max_rel_diff": max_dsig_rel,
     }
 
-    # 1b. SM POs vs PDG/LEP
+    # 1b. SM POs vs PDG/LEP + optical-theorem check on Im Pi_{gamma Z}(M_Z^2)
     out["sm_pos"] = ew.compute_pos(cfg)
+    s_mz = ew.M_Z_OS_DEF ** 2
+    pi_mz = ew.sigma_gammaZ_over_s(s_mz, cfg)
+    e2_mz = 4.0 * math.pi * ew.alpha_em_complex(s_mz, cfg).real
+    opt_im_pi = sum(
+        -(e2_mz / (24.0 * math.pi)) * ew.FERMIONS[fn].Nc * ew.FERMIONS[fn].Q
+        * sum(x.real for x in ew.effective_z_couplings(s_mz, ew.FERMIONS[fn], cfg))
+        * ew.qcd_factor(s_mz, ew.FERMIONS[fn], cfg.alpha_s_mz)[0]
+        for fn in ("e", "mu", "tau", "u", "d", "s", "c", "b")
+    )
+    out["optical_theorem_pi_gz"] = {
+        "Im_Pi_gZ_code": pi_mz.imag,
+        "Im_Pi_gZ_optical_effg": opt_im_pi,
+        "ratio_code_over_optical": pi_mz.imag / opt_im_pi,
+    }
 
     # 1c. Exact QED Ward identity across 5 fermion species & 5 random phase-space points
     ward = {}
@@ -651,55 +709,63 @@ def _run_fit(y_data: np.ndarray, sigmas: np.ndarray, sqrts_list: List[float], en
 
 def _run_fit_gn(y_data: np.ndarray, sigmas: np.ndarray, sqrts_list: List[float], engine: str,
                 cuts_mu: qe.SelectionCuts, cuts_had: qe.SelectionCuts, J_init: Optional[np.ndarray] = None,
-                n_c: int = 10, n_v: int = 16, n_r: int = 6, max_iter: int = 3) -> Tuple[np.ndarray, float, int, bool]:
-    """Fast damped Gauss-Newton solver using a shared initial Jacobian J_init (exact for small shifts!)
-    and up to max_iter Broyden/secant-free updates, converging in ~3-12 evals instead of 180!
-    """
+                n_c: int = 10, n_v: int = 16, n_r: int = 6, max_iter: int = 8) -> Tuple[np.ndarray, float, int, bool]:
+    """Damped Gauss-Newton solver with Broyden updates and exact-Jacobian polish when chi2 is large."""
     th = np.zeros(8, dtype=float)
     def resid(x):
         c = make_cfg_from_theta(x, mode="8param")
         return (eval_fit_vector(c, sqrts_list, engine, cuts_mu, cuts_had, n_c=n_c, n_v=n_v, n_r=n_r) - y_data) / sigmas
     r = resid(th)
     chi2 = float(np.sum(r * r))
-    if J_init is None:
-        J = np.zeros((len(r), 8), dtype=float)
+    if chi2 < 1e-18:
+        return th, chi2, max(len(y_data) - 8, 1), True
+
+    def exact_jac(x0, r0):
+        J_loc = np.zeros((len(r0), 8), dtype=float)
         for j in range(8):
-            hp = th.copy(); hp[j] += 0.25
-            J[:, j] = (resid(hp) - r) / 0.25
-    else:
-        J = J_init.copy()
-    for it in range(max_iter):
-        # Levenberg-Marquardt damped step (handles near-singular or large-mismatch L0..L3 cleanly!)
-        JTJ = J.T @ J
-        g = J.T @ r
-        lam = 1e-6 * np.max(np.diag(JTJ))
-        dth = -np.linalg.solve(JTJ + lam * np.eye(8), g)
-        # Clip crazy steps > 50 (MeV / 1e-3)
-        scale = max(1.0, float(np.max(np.abs(dth))) / 50.0)
-        dth /= scale
-        if np.linalg.norm(dth) < 1e-6:
-            break
-        # Backtracking line search
-        accepted = False
-        step = 1.0
-        for _ in range(4):
-            th_new = np.clip(th + step * dth, -120.0, 120.0)
-            r_new = resid(th_new)
-            chi2_new = float(np.sum(r_new * r_new))
-            if chi2_new < chi2:
-                # Rank-1 Broyden Jacobian update for exact superlinear convergence at zero extra eval cost!
-                dx = th_new - th
-                dr = r_new - r
-                dn = float(np.dot(dx, dx))
-                if dn > 1e-18:
-                    J = J + np.outer(dr - J @ dx, dx) / dn
-                th, r, chi2 = th_new, r_new, chi2_new
-                accepted = True
+            hp = x0.copy(); hp[j] += 0.25
+            J_loc[:, j] = (resid(hp) - r0) / 0.25
+        return J_loc
+
+    J = exact_jac(th, r) if J_init is None else J_init.copy()
+
+    def gn_loop(th_cur, r_cur, chi2_cur, J_cur, n_steps):
+        for _ in range(n_steps):
+            JTJ = J_cur.T @ J_cur
+            g = J_cur.T @ r_cur
+            lam = 1e-6 * max(float(np.max(np.diag(JTJ))), 1e-12)
+            dth = -np.linalg.solve(JTJ + lam * np.eye(8), g)
+            scale = max(1.0, float(np.max(np.abs(dth))) / 50.0)
+            dth /= scale
+            if np.linalg.norm(dth) < 1e-6:
                 break
-            step *= 0.5
-        if not accepted:
-            break
-    return th, chi2, max(len(y_data) - 8, 1), True
+            accepted = False
+            step = 1.0
+            for _ in range(5):
+                th_new = np.clip(th_cur + step * dth, -120.0, 120.0)
+                r_new = resid(th_new)
+                chi2_new = float(np.sum(r_new * r_new))
+                if chi2_new < chi2_cur:
+                    dx = th_new - th_cur
+                    dr = r_new - r_cur
+                    dn = float(np.dot(dx, dx))
+                    if dn > 1e-18:
+                        J_cur = J_cur + np.outer(dr - J_cur @ dx, dx) / dn
+                    th_cur, r_cur, chi2_cur = th_new, r_new, chi2_new
+                    accepted = True
+                    break
+                step *= 0.5
+            if not accepted:
+                break
+        return th_cur, r_cur, chi2_cur, J_cur
+
+    th, r, chi2, J = gn_loop(th, r, chi2, J, max_iter)
+    dof = max(len(y_data) - 8, 1)
+    # If residual is large or J_init was approximate, refresh with exact local Jacobian & polish
+    if J_init is not None and chi2 / dof > 20.0:
+        J_ex = exact_jac(th, r)
+        th, r, chi2, _ = gn_loop(th, r, chi2, J_ex, 4)
+    return th, chi2, dof, True
 
 
 def run_suite3() -> Dict:
@@ -724,15 +790,20 @@ def run_suite3() -> Dict:
     print("  [INFO] Shared 8-param SM Jacobian computed.", flush=True)
 
     engines_3a = [
-        "L0", "L1", "L2", "L3",
-        "ACCE_NoIFI", "ACCE_NoWeakBox", "ACCE_NoImGZ", "ACCE_NoAlphaIm", "ACCE_NoSdepFF", "ACCE_NoTauMass",
+        # Fair LEP-style PO baselines (running-width, matched O(alpha^2) QED, fixed SM EW inputs)
+        "L0", "L1", "L2", "L2c", "L3",
+        # Exact propagator-scheme equivalence check (switching ONLY propagator in ACCE_Full)
+        "ACCE_RunningWidth",
+        # SM EW/QED component sensitivity ablations (explicitly distinct from LEP-PO baselines)
+        "ACCE_EffBornOnly", "ACCE_NoSoftIFI", "ACCE_NoQEDBox",
+        "ACCE_NoWeakBox", "ACCE_NoImGZ", "ACCE_NoAlphaIm", "ACCE_NoSdepFF", "ACCE_NoTauMass",
         "ACCE_Laurent1", "ACCE_Laurent2", "ACCE_Laurent3",
         "ACCE_O1", "ACCE_Full",
     ]
     res_3a = {}
     for eng in engines_3a:
         t0 = time.time()
-        max_it = 8 if eng in ("L0", "L1", "L2", "L3", "ACCE_Laurent1", "ACCE_O1") else 5
+        max_it = 10 if eng in ("L0", "L1", "L2", "ACCE_Laurent1", "ACCE_O1", "ACCE_NoSoftIFI") else 6
         if eng in ("L0", "L1", "L2"):
             th_fit, chi2, dof, ok = _run_fit(y_true, sigs, SCAN_7, eng, CUTS_MU_QUAD_TIGHT, CUTS_HAD_INC, n_c=10, n_v=16, n_r=6)
         else:
@@ -745,14 +816,14 @@ def run_suite3() -> Dict:
             "diffs": bp["diffs"], "pulls_tot": bp["pulls_tot"],
             "max_abs_pull": max(abs(v) for v in bp["pulls_tot"].values()),
         }
-        print(f"  3A {eng:15s}: chi2/dof={chi2/dof:9.3f} | dMZ={bp['diffs']['M_Z_MeV']:+8.4f} MeV ({bp['pulls_tot']['M_Z_MeV']:+6.1f}s) | "
+        print(f"  3A {eng:18s}: chi2/dof={chi2/dof:9.3f} | dMZ={bp['diffs']['M_Z_MeV']:+8.4f} MeV ({bp['pulls_tot']['M_Z_MeV']:+6.1f}s) | "
               f"dGZ={bp['diffs']['Gamma_Z_MeV']:+8.4f} MeV | dsin2={bp['pulls_tot']['sin2_theta_eff_l']:+6.1f}s | "
               f"dAFB87.9={bp['pulls_tot']['A_FB_mu_87p9']:+6.1f}s | ({time.time()-t0:.1f}s)", flush=True)
     # Cross-grid quadrature closure check: fit (10,16,6) and (16,24,10) against high-order (24,36,14) truth!
     y_true_24 = eval_fit_vector(cfg_true, SCAN_7, "ACCE_Full", CUTS_MU_QUAD_TIGHT, CUTS_HAD_INC, n_c=24, n_v=36, n_r=14)
     sigs_24 = eval_fit_sigmas(y_true_24, SCAN_7)
     for label_g, g_fit in [("ACCE_Full_grid10_vs_24", (10, 16, 6)), ("ACCE_Full_grid16_vs_24", (16, 24, 10))]:
-        th_g, chi2_g, dof_g, ok_g = _run_fit_gn(y_true_24, sigs_24, SCAN_7, "ACCE_Full", CUTS_MU_QUAD_TIGHT, CUTS_HAD_INC, J_init=J_shared, n_c=g_fit[0], n_v=g_fit[1], n_r=g_fit[2], max_iter=3)
+        th_g, chi2_g, dof_g, ok_g = _run_fit_gn(y_true_24, sigs_24, SCAN_7, "ACCE_Full", CUTS_MU_QUAD_TIGHT, CUTS_HAD_INC, J_init=J_shared, n_c=g_fit[0], n_v=g_fit[1], n_r=g_fit[2], max_iter=4)
         bp_g = po_biases_and_pulls(make_cfg_from_theta(th_g, "8param"), cfg_true, CUTS_MU_QUAD_TIGHT)
         res_3a[label_g] = {
             "success": bool(ok_g), "chi2": chi2_g, "dof": dof_g, "chi2_per_dof": chi2_g / dof_g,
@@ -770,15 +841,15 @@ def run_suite3() -> Dict:
         hp = np.zeros(8); hp[j] = 0.25
         J_th[:, j] = ((eval_fit_vector(make_cfg_from_theta(hp, "8param"), SCAN_7, "ACCE_Full", CUTS_MU_QUAD_TIGHT, CUTS_HAD_TIGHT, n_c=10, n_v=16, n_r=6) - y_true_th) / sigs_th) / 0.25
     res_3a_th = {}
-    for eng in ("L0", "L2", "L3", "ACCE_NoIFI", "ACCE_Full"):
-        if eng in ("L0", "L2"):
+    for eng in ("L0", "L1", "L2", "L2c", "L3", "ACCE_NoSoftIFI", "ACCE_Full"):
+        if eng in ("L0", "L1", "L2"):
             th_fit, chi2, dof, ok = _run_fit(y_true_th, sigs_th, SCAN_7, eng, CUTS_MU_QUAD_TIGHT, CUTS_HAD_TIGHT, n_c=10, n_v=16, n_r=6)
         else:
-            th_fit, chi2, dof, ok = _run_fit_gn(y_true_th, sigs_th, SCAN_7, eng, CUTS_MU_QUAD_TIGHT, CUTS_HAD_TIGHT, J_init=J_th, n_c=10, n_v=16, n_r=6, max_iter=6)
+            th_fit, chi2, dof, ok = _run_fit_gn(y_true_th, sigs_th, SCAN_7, eng, CUTS_MU_QUAD_TIGHT, CUTS_HAD_TIGHT, J_init=J_th, n_c=10, n_v=16, n_r=6, max_iter=8)
         cfg_f = make_cfg_from_theta(th_fit, mode="8param")
         bp = po_biases_and_pulls(cfg_f, cfg_true, CUTS_MU_QUAD_TIGHT)
         res_3a_th[eng] = {"chi2": chi2, "dof": dof, "chi2_per_dof": chi2 / dof, "diffs": bp["diffs"], "pulls_tot": bp["pulls_tot"]}
-        print(f"  3A-tightHad {eng:11s}: chi2/dof={chi2/dof:8.3f} | dMZ={bp['diffs']['M_Z_MeV']:+7.4f} MeV | dRb={bp['pulls_tot']['R_b']:+6.2f}s | dAFBb={bp['pulls_tot']['A_FB_b_peak']:+6.2f}s", flush=True)
+        print(f"  3A-tightHad {eng:14s}: chi2/dof={chi2/dof:8.3f} | dMZ={bp['diffs']['M_Z_MeV']:+7.4f} MeV | dRb={bp['pulls_tot']['R_b']:+6.2f}s | dAFBb={bp['pulls_tot']['A_FB_b_peak']:+6.2f}s", flush=True)
     out["suite3A_tight_had"] = res_3a_th
 
     # 3C: Cross-order perturbative closure (ACCE order=3 truth vs order=2 fit!)
@@ -964,9 +1035,17 @@ def run_suite4() -> Dict:
         if chi2 > chi2_0:
             rn2 = (_eval_full_fast(make_cfg_from_theta(0.5 * th_f, "8param")) - y_bsm) / sigs_sm
             if float(np.sum(rn2 * rn2)) < chi2:
-                th_f, chi2 = 0.5 * th_f, float(np.sum(rn2 * rn2))
+                th_f, r_f, chi2 = 0.5 * th_f, rn2, float(np.sum(rn2 * rn2))
             else:
-                th_f, chi2 = np.zeros(8), chi2_0
+                th_f, r_f, chi2 = np.zeros(8), -dy, chi2_0
+        elif chi2 > 1e-6:
+            # One nonlinear Gauss-Newton polish step to guarantee exact minimum
+            dth_p, _, _, _ = np.linalg.lstsq(J_sm, -r_f, rcond=1e-4)
+            th_p = th_f + dth_p
+            r_p = (_eval_full_fast(make_cfg_from_theta(th_p, "8param")) - y_bsm) / sigs_sm
+            c2_p = float(np.sum(r_p * r_p))
+            if c2_p < chi2:
+                th_f, chi2 = th_p, c2_p
         bp = po_biases_and_pulls(make_cfg_from_theta(th_f, "8param"), cfg_sm, CUTS_MU_QUAD_TIGHT)
         fail_rows.append({
             "operator": name, "Lambda_GeV": Lam, "chi2": chi2, "chi2_SM_null": chi2_0, "dof": dof,

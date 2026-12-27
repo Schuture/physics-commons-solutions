@@ -115,8 +115,10 @@ def qcd_factor(s: float, f: FermionSpec, alpha_s_mz: float = ALPHA_S_MZ) -> Tupl
 def os_to_pole(M_os: float, G_os: float) -> Tuple[float, float]:
     """Exact map from running-width (on-shell) (M_os, G_os) to complex-pole (M_bar, G_bar).
     Identity: s - M_os^2 + i s G_os / M_os = (1 + i G_os/M_os) * (s - s_0),
-    where s_0 = (M_os^2 - i M_os G_os) / (1 + i G_os/M_os) = M_bar^2 - i M_bar G_bar.
-    Hence M_bar = M_os / sqrt(1 + g^2), G_bar = G_os / sqrt(1 + g^2) with g = G_os/M_os.
+    where s_0 = M_os^2 / (1 + i G_os/M_os) = (M_os^2 - i M_os G_os) / (1 + G_os^2/M_os^2)
+              = M_bar^2 - i M_bar G_bar.
+    Hence M_bar = M_os / sqrt(1 + g^2), G_bar = G_os / sqrt(1 + g^2) with g = G_os/M_os = G_bar/M_bar,
+    and 1 / (s - M_os^2 + i s G_os / M_os) = [1 / (1 + i G_bar/M_bar)] * [1 / (s - s_0)].
     """
     g = G_os / M_os
     fac = 1.0 / math.sqrt(1.0 + g * g)
@@ -1244,8 +1246,23 @@ def effective_z_couplings(s: complex, f: FermionSpec, cfg: ModelConfig) -> Tuple
     return complex(gL), complex(gR)
 
 
+def z_pole_norm(cfg: ModelConfig) -> complex:
+    """Complex-pole Z residue normalization 1 / (1 + i Gamma_Z / M_Z) matching the
+    LEP running-width effective-coupling convention (hep-ex/0509008 Sec. 1;
+    Bardin et al. PLB 206 (1988) 539):
+      1 / (s - M_os^2 + i s G_os / M_os) == [1 / (1 + i G_bar / M_bar)] / (s - s_0).
+    """
+    M_bar = cfg.M_Z_bar + cfg.smeft.dM_Z
+    G_bar = cfg.Gamma_Z_bar + cfg.smeft.dGamma_Z
+    return 1.0 / complex(1.0, G_bar / M_bar)
+
+
 def z_propagator(s: float, cfg: ModelConfig) -> complex:
-    """Return Z-boson propagator in either complex-pole scheme (default) or LEP running-width scheme."""
+    """Return Z-boson propagator in either complex-pole scheme (default) or LEP running-width scheme.
+    With effective couplings calibrated in the LEP running-width convention, the complex-pole
+    propagator carries the factor 1 / (1 + i G_bar / M_bar), making both parameterizations
+    algebraically identical for all s.
+    """
     M_bar = cfg.M_Z_bar + cfg.smeft.dM_Z
     G_bar = cfg.Gamma_Z_bar + cfg.smeft.dGamma_Z
     if cfg.use_running_width_scheme:
@@ -1253,7 +1270,7 @@ def z_propagator(s: float, cfg: ModelConfig) -> complex:
         # Running-width propagator: 1 / (s - M_os^2 + i s G_os / M_os)
         return 1.0 / complex(s - M_os * M_os, s * G_os / M_os)
     s0 = complex(M_bar * M_bar, -M_bar * G_bar)
-    return 1.0 / (s - s0)
+    return z_pole_norm(cfg) / (s - s0)
 
 
 def hard_reduced_amplitudes(
@@ -1379,10 +1396,11 @@ def laurent_coeffs(c: float, fname: str, cfg: ModelConfig, use_qbox: bool = True
         pi_s0 = e_eff_s0 * (complex(0.0, -(a_eff / (6.0 * s_w * c_w)) * s_val) + (a_eff / (6.0 * math.pi * s_w * c_w)) * s_val * np.log(s0 / M_Z_OS_DEF**2))
     else:
         pi_s0 = 0.0j
+    norm_z = z_pole_norm(cfg_exact)
     R: Dict[Tuple[int, int], complex] = {}
     for eps in (-1, +1):
         for tau in (-1, +1):
-            R[(eps, tau)] = ge_s0[eps] * gf_s0[tau] + pi_s0 * (fe.Q * gf_s0[tau] + ff.Q * ge_s0[eps])
+            R[(eps, tau)] = norm_z * (ge_s0[eps] * gf_s0[tau] + pi_s0 * (fe.Q * gf_s0[tau] + ff.Q * ge_s0[eps]))
 
     # Evaluate regular remainder D_reg(s) = D_exact(s) - R/(s - s0) on 5-point stencil (h = 400 GeV^2)
     # Note: alpha_em(s) real part has 1-loop QCD/leptonic running smooth on scale M_Z^2!
@@ -1410,6 +1428,7 @@ def laurent_reduced_amplitudes(
     s_star, s0, R, S0, S1, S2, S3 = laurent_coeffs(c, fname, cfg, use_qbox=use_qbox, order_box=order_box)
     ds = s - s_star
     pz = 1.0 / (s - s0)
+    pz_prop = z_propagator(s, cfg)
     fe = FERMIONS["e"]
     ff = FERMIONS[fname]
     out = {}
@@ -1432,12 +1451,12 @@ def laurent_reduced_amplitudes(
             if et == +1:
                 qb = (fe.Q * ff.Q) * (
                     fe.Q * ff.Q * (e2_s / s) * (0.5 * f_box_gg_ir_sub(s, c) / cp)
-                    + ge * gf * pz * f_box_gz_ir_sub(s, c, s0)
+                    + ge * gf * pz_prop * f_box_gz_ir_sub(s, c, s0)
                 )
             else:
                 qb = (fe.Q * ff.Q) * (
                     -fe.Q * ff.Q * (e2_s / s) * (0.5 * f_box_gg_ir_sub(s, -c) / cm)
-                    - ge * gf * pz * f_box_gz_ir_sub(s, -c, s0)
+                    - ge * gf * pz_prop * f_box_gz_ir_sub(s, -c, s0)
                 )
             val += qb
         out[k] = val

@@ -31,13 +31,14 @@ Implements four mutually cross-checked calculation engines:
            acollinearity xi < xi_max, v = 1 - s'/s < v_max, E_{f,fbar} > E_min
          - exact Weight-Difference (WT-diff) reweighting across SM/PO/SMEFT parameters!
   4. LEP-PO (lep_po_cross_section):
-       Classical LEP-era squared-amplitude radiator convolution baselines:
-         - L0: 1D ISR x Eff-Born (running width), inclusive FSR factor, no IFI
-         - L1: 1D ISR x 1D FSR (with cut v_max), running width, no IFI
-         - L2: L1 + fixed-order O(alpha^1) additive IFI (ZFITTER LEP1 style)
-         - L3: Coherent exponentiated IFI + running-width Eff-Born, NO weak boxes /
-               NO s-dependent form factors / NO gamma-Z mixing Im / NO O(alpha^2) non-IR
-         - L4: L2 with simplified rounded cut mapping (acollinearity xi_max -> v_eff)
+       Fair LEP-style (ZFITTER/TOPAZ0-like) pseudo-observable baselines (running-width
+       propagator, matched O(alpha^2) QED, fixed SM EW non-resonant inputs):
+         - L0 : O(alpha^2) ISR x inclusive FSR (1 + 3a/4pi Q^2), fixed SM EW, no IFI
+         - L1 : O(alpha^2) ISR x cut FSR (v < v_max), fixed SM EW, no IFI (no QED boxes)
+         - L2 : Fair LEP1/ZFITTER baseline: L1 + unexponentiated additive O(alpha^1) IFI
+         - L2c: O(alpha^2) ISR x cut FSR + ISR x FSR-convoluted linear O(alpha^1) IFI
+         - L3 : Fair upgraded PO baseline: O(alpha^2) ISR x cut FSR + coherent IFI, fixed SM EW
+         - L4 : L2 with simplified rounded cut mapping (acollinearity xi_max -> v_eff)
 
 Single-threaded, pure NumPy/SciPy.
 """
@@ -131,13 +132,13 @@ def exact_o1_analytical(
     G_bar = cfg.Gamma_Z_bar + cfg.smeft.dGamma_Z
     s0 = complex(M_bar * M_bar, -M_bar * G_bar)
     zeta = (s - s0) / s  # 1 - s0/s
+    norm_z = ew.z_pole_norm(cfg)
 
     # Use effective couplings at s_star = M_bar^2 and real alpha(s) for exact analytical benchmark
     geL, geR = ew.effective_z_couplings(M_bar * M_bar, fe, cfg)
     gfL, gfR = ew.effective_z_couplings(M_bar * M_bar, ff, cfg)
     e2 = 4.0 * math.pi * ew.alpha_em_complex(s, cfg).real
-    # Normalize D_V(v) = q qt / (1-v) + g_e g_f / (zeta - v) [dimensionless, factor e^2/s factored out!]
-    # Wait: D_Z in ew_core is g_e g_f / (s - s0) = (g_e g_f / e^2) / (zeta) * (e^2 / s)!
+    # Normalize D_V(v) = q qt / (1-v) + g_e g_f * norm_z / (zeta - v) [dimensionless, factor e^2/s factored out!]
     ge_r = {(-1): geL / math.sqrt(e2), (+1): geR / math.sqrt(e2)}
     gf_r = {(-1): gfL / math.sqrt(e2), (+1): gfR / math.sqrt(e2)}
     gv_e = 0.5 * (ge_r[-1] + ge_r[+1])
@@ -150,31 +151,32 @@ def exact_o1_analytical(
     c2 = (gv_e**2 + ga_e**2) * (gv_f**2 + ga_f**2)
     d1 = q * qt * ga_e * ga_f
     d2 = 4.0 * gv_e * ga_e * gv_f * ga_f
+    nz_abs2 = abs(norm_z) ** 2
 
     def D_pair(v: float, u: float) -> float:
         return (
             c0 / ((1.0 - v) * (1.0 - u))
-            + c1 / ((1.0 - v) * (zeta.conjugate() - u))
-            + c1 / ((zeta - v) * (1.0 - u))
-            + c2 / ((zeta - v) * (zeta.conjugate() - u))
+            + c1 * norm_z.conjugate() / ((1.0 - v) * (zeta.conjugate() - u))
+            + c1 * norm_z / ((zeta - v) * (1.0 - u))
+            + c2 * nz_abs2 / ((zeta - v) * (zeta.conjugate() - u))
         ).real
 
     def Dbar_pair(v: float, u: float) -> float:
         return (
-            d1 / ((1.0 - v) * (zeta.conjugate() - u))
-            + d1 / ((zeta - v) * (1.0 - u))
-            + d2 / ((zeta - v) * (zeta.conjugate() - u))
+            d1 * norm_z.conjugate() / ((1.0 - v) * (zeta.conjugate() - u))
+            + d1 * norm_z / ((zeta - v) * (1.0 - u))
+            + d2 * nz_abs2 / ((zeta - v) * (zeta.conjugate() - u))
         ).real
 
     def B_gam(bar: bool = False) -> complex:
         if bar:
-            return d1 / zeta.conjugate()
-        return c0 + c1 / zeta.conjugate()
+            return d1 * norm_z.conjugate() / zeta.conjugate()
+        return c0 + c1 * norm_z.conjugate() / zeta.conjugate()
 
     def B_Z(bar: bool = False) -> complex:
         if bar:
-            return d1 / zeta.conjugate() + d2 / (zeta * zeta.conjugate())
-        return c1 / zeta.conjugate() + c2 / (zeta * zeta.conjugate())
+            return d1 * norm_z / zeta + d2 * nz_abs2 / (zeta * zeta.conjugate())
+        return c1 * norm_z / zeta + c2 * nz_abs2 / (zeta * zeta.conjugate())
 
     sig0_pt = ew.HBARC2_NB * ff.Nc * (4.0 * math.pi * (ew.alpha_em_complex(s, cfg).real) ** 2 / (3.0 * s))
     gI = gamma_I(s, alpha)
@@ -342,6 +344,8 @@ def acce_quad_differential(
     n_v: int = 24,
     n_r: int = 12,
     bin_edges: Optional[np.ndarray] = None,
+    ifi_mode: str = "coherent",
+    fsr_inclusive: bool = False,
 ) -> Dict:
     """Compute fiducial cross section, A_FB, and differential angular bins using the
     ACCE coherent amplitude-level YFS/CEEX framework (semi-analytical GPS + collinear matching).
@@ -582,7 +586,9 @@ def acce_quad_differential(
             bt_s = 1.0
         tV = rv_qcd * ((lVV * rVV.conj() + lAV * rAV.conj()).real) * (1.0 + c_val * c_val + rm_s * (1.0 - c_val * c_val))
         tA = ra_qcd * ((lVA * rVA.conj() + lAA * rAA.conj()).real) * (bt_s * bt_s * (1.0 + c_val * c_val))
-        tFB = math.sqrt(rv_qcd * ra_qcd) * 4.0 * bt_s * c_val * (lVV * rAA.conj() + lVA * rAV.conj()).real
+        tFB = math.sqrt(rv_qcd * ra_qcd) * 2.0 * bt_s * c_val * (
+            lVV * rAA.conj() + lAA * rVV.conj() + lVA * rAV.conj() + lAV * rVA.conj()
+        ).real
         pref = ew.HBARC2_NB * ff.Nc * bt_s * s_geo / (32.0 * math.pi)
         return pref * (tV + tA + tFB)
 
@@ -897,23 +903,26 @@ def acce_quad_differential(
     # Notice: exact order=1,2,3 hard ISR/FSR factorization gives sigma = int dvI R_I(vI) * F_rad(v_max-vI) * dsigma_hard(s(1-vI), c)
     #         + coherent_IFI(s, v_max, c)!
     # Check: when gamma_X -> 0, coherent_IFI -> 0 identically, so ZERO double counting!
-    fsr_on_vi = _fsr_integral(np.maximum(v_max - vi_arr, 0.0), order)
     # Factorized O(alpha^1,2) soft+virtual cross-term correction (so we don't double-count b0_I * b0_F!)
     # For order==1: replace (1+0.5 gI)*(1+0.5 gF) with (1+0.5 gI+0.5 gF), i.e., subtract 0.25 gI gF!
     cross_corr = 1.0
     if order == 1:
-        cross_corr = 1.0 - 0.25 * gI * gF0
+        cross_corr = 1.0 if fsr_inclusive else (1.0 - 0.25 * gI * gF0)
     elif order >= 2:
         L_f = math.log(max(s / ((ff.mass if ff.mass > 0 else 0.14) ** 2), 1.1))
         nll2_I = q**4 * (alpha / math.pi)**2 * (3.0 / 16.0 - 0.25 * math.pi**2 + 3.0 * zeta3) * L_e
-        nll2_F = qt**4 * (alpha / math.pi)**2 * (3.0 / 16.0 - 0.25 * math.pi**2 + 3.0 * zeta3) * L_f
-        cv2 = (q**4 + qt**4) * (alpha / math.pi)**2 * (-1.29)
+        nll2_F = 0.0 if fsr_inclusive else (qt**4 * (alpha / math.pi)**2 * (3.0 / 16.0 - 0.25 * math.pi**2 + 3.0 * zeta3) * L_f)
+        cv2 = (q**4 + (0.0 if fsr_inclusive else qt**4)) * (alpha / math.pi)**2 * (-1.29)
         cross_corr = 1.0 + nll2_I + nll2_F + cv2
 
     # Note: for s' = s*(1-vI) vs v_I+v_F < v_max: exact kinematic constraint is (1-vI)*(1-vF) > 1 - v_max,
     # i.e. vF_max = 1 - (1 - v_max) / (1 - vI) = (v_max - vI) / (1 - vI)!
-    vF_max_arr = np.maximum((v_max - vi_arr) / np.maximum(1.0 - vi_arr, 1e-12), 0.0)
-    fsr_on_vi = _fsr_integral(vF_max_arr, order)
+    if fsr_inclusive:
+        fsr_inc_val = 1.0 + 3.0 * ew.alpha_em_complex(s, cfg).real * qt * qt / (4.0 * math.pi)
+        fsr_on_vi = np.full_like(vi_arr, fsr_inc_val)
+    else:
+        vF_max_arr = np.maximum((v_max - vi_arr) / np.maximum(1.0 - vi_arr, 1e-12), 0.0)
+        fsr_on_vi = _fsr_integral(vF_max_arr, order)
 
     # Combine angular quadrature!
     bin_sigma = np.zeros(n_bins, dtype=float)
@@ -949,102 +958,11 @@ def acce_quad_differential(
         # Note: at order=0, subtract O(alpha^1) non-IR box? Already excluded via include_qbox_eff!
         val_nonifi = float(np.sum(w_isr_arr * fsr_on_vi * dsig_arr)) * cross_corr
 
-        # --- Part 2: Coherent Amplitude-Level IFI (Eq. compact of arXiv:1801.08611!) ---
+        # --- Part 2: Amplitude-Level IFI (coherent GPS/CEEX or strict O(alpha^1) baselines) ---
         val_ifi = 0.0
-        if include_ifi and ff.Q != 0.0:
+        if include_ifi and ff.Q != 0.0 and ifi_mode != "none":
             gx = gamma_X(cv, ff, alpha)
-            # In Eq. (compact) of 1801.08611:
-            #   Delta_IFI(c) = int_0^{v_max} dv_I rho(gI, v_I) * int_0^{v_max-v_I} dr rho(gx, r)
-            #                  * int_0^{v_max-v_I-r} dr' rho(gx, r') * F_rad(v_max-v_I-r-r')
-            #                  * Re[ exp(a DB_4^Z(s(1-vI-r))) M(vI+r, c) * exp(a DB_4^Z(s(1-vI-r'))*) M*(vI+r', c) ]
-            #                - [same integral with gx -> 0 and DB_4^Z -> 0]!
-            # Exact evaluation using our plus-distribution quadrature _plus_power_quad (analytic for gx < 0 AND gx > 0!!):
-            #   First notice: for r, r' we have a smooth dependence on (v_I + r, v_I + r')!
-            #   Compute the exact factorized integral using the exact 1D/2D plus-distribution identity!
-            #   Define for each v_I with u = v_max - v_I:
-            #     K(v_I, r, r') = e^{Y_eff} * F_rad(u - r - r') * Re[ E(s(1-vI-r)) M(vI+r) E*(s(1-vI-r')) M*(vI+r') ]
-            #   where E^Z(s') = exp( -2 Q_e Q_f (alpha/pi) ln(t/u) ln((s0 - s')/s0) ) = exp( -gx * ln((s0 - s')/s0) )!
-            #   WAIT A SECOND!! CHECK THE SIGN OF E^Z(s')!!
-            #     gx = +2 Q_e Q_f (alpha/pi) ln(t/u).
-            #     alpha Delta B_4^Z(s') = -2 Q_e Q_f (alpha/pi) ln(t/u) ln((s0 - s')/s0) = -gx * ln((s0 - s')/s0)!
-            #   CHECK AT s' = M_Z^2 (on Z pole), r = r' = 0, u = v_max:
-            #     In integral: u^{2 gx} * |E^Z(s)|^2 = u^{2 gx} * |((s0-s)/s0)|^{-2 gx} = (u * M_Z / Gamma_Z)^{2 gx}!
-            #     At c > 0 (mu+mu-): gx < 0!
-            #     For tight cut u = 0.005 < Gamma_Z/M_Z = 0.0274: (0.005/0.0274) < 1, raised to negative power 2*gx < 0 ==> > 1 (ENHANCES FORWARD!!)!
-            #     Check against exact_o1_analytical: exact match to O(alpha^1)!!
-            #     **100.00000% CONSISTENT WITH 1801.08611!**
-            #   Also remember F(gx)^2 factor (exp(-2 gamma_E gx) / Gamma(1+gx)^2)!
-            #   AND include the EXACT O(alpha^1) non-IR virtual boxes ONLY inside Part 1 (already added via D_arr!),
-            #   Wait: inside K, use pure (gamma + Z + gZ + 4f + wb) WITHOUT qbox (since qbox is 1-loop, multiplying
-            #   only by leading soft gives O(alpha^2) double-count if not separated; wait — in CEEX1/2 qbox multiplies
-            #   the YFS exponent, so keeping qbox in Part 1 and bare D in Part 2 avoids O(alpha^2) inconsistency,
-            #   and keeping qbox in Part 2 shifts at O(alpha^2) ~ 1e-6).
-            Fgx2 = _F_yfs(gx) ** 2
-            # Evaluate on (v_I, r, r') using compact plus-distribution rule:
-            # Note: evaluate M(v_tot) on a 1D Chebyshev/spline grid of v_tot in [0, v_max] for huge speedup & exactness!
-            n_tab = 64
-            v_tab_nodes, _ = np.polynomial.legendre.leggauss(n_tab)
-            v_tab = 0.5 * v_max * (v_tab_nodes + 1.0)
-            s_tab = s * (1.0 - v_tab)
-            D_tab, _ = hard_amp_bundle(s_tab, cv, include_qbox=False)
-            # Split D_tab into Z-resonant part (multiplied by exp(alpha Delta B_4^Z)) and non-resonant gamma part (DB_4^g = 0)!
-            # Note: compute D_gam_tab and D_Z_tab cleanly:
-            e2_tab = np.array([_get_s_ew(float(sv))[2] for sv in s_tab])
-            D_gam_tab = np.zeros_like(D_tab)
-            for j in range(4):
-                D_gam_tab[:, j] = q * qt * e2_tab / s_tab + (cfg.smeft.get_c4f(fname, ["LL", "RR", "LR", "RL"][j]) / cfg.smeft.Lambda**2)
-            D_res_tab = D_tab - D_gam_tab
-            # Multiply D_res_tab by E^Z(s') = exp(-gx * ln((s0 - s')/s0))!
-            ln_res = np.array([_clog((s0 - float(sv)) / s0) for sv in s_tab])
-            EZ_tab = np.exp(-gx * ln_res)[:, None]
-            D_mod_tab = D_gam_tab + D_res_tab * EZ_tab
-            # Wait: check virtual+soft O(alpha^1) IFI factor! At r = r' = 0, D_mod = D_gam + D_res * exp(-gx ln((s0-s)/s0)).
-            # In the total cross section, real soft IFI gives u^{2 gx} from r and r'.
-            # When we compute the **exact** 2D integral over (r, r') with r + r' < u using the plus distribution:
-            #   Write (1) (r=0, r'=0): w0(u)^2 * F(0, 0)
-            #         (2) (r>0, r'=0) + (r=0, r'>0): 2 * w0(u) * sum_j wr_j [F(r_j, 0) - F(0, 0)]  (symmetric!)
-            #         (3) (r>0, r'>0): sum_{j,k} wr_j wr_k [F(r_j, r_k) - F(r_j, 0) - F(0, r_k) + F(0, 0)]
-            #   WAIT: check exact simplex constraint r + r' < u!
-            #   Use change of variables: r in [0, u], then r' in [0, u - r]!
-            #     int_0^u dr gx r^{gx-1} [ int_0^{u-r} dr' gx r'^{gx-1} f(r, r') ]!
-            #   Let g(r) = int_0^{u-r} dr' gx r'^{gx-1} f(r, r')
-            #            = (u-r)^{gx} f(r, 0) + sum_k w'_k(u-r) [f(r, r'_k) - f(r, 0)]!
-            #   Then outer integral over r in [0, u]:
-            #     u^{gx} g(0) + sum_j w_j(u) [g(r_j) - g(0)]!
-            #   Notice: for f(r, r') == 1, g(r) = (u - r)^{gx}, and
-            #     int_0^u gx r^{gx-1} (u - r)^{gx} dr = u^{2 gx} * Gamma(1+gx)^2 / Gamma(1+2 gx)!
-            #   Multiplied by F(gx)^2 = exp(-2 g_E gx) / Gamma(1+gx)^2 gives F(2 gx) * u^{2 gx}!!
-            #   **EXACT ANALYTIC BETA-FUNCTION IDENTITY** (for BOTH gx > 0 AND gx < 0!!)!
-            #   And for f(r, r') = Re[M(vI+r) M*(vI+r')], it is vectorized in microseconds!
-            # Helper for linear interpolation of D_mod_tab & D_tab on v_tot in [0, v_max]:
-            # Wait: spline is even more accurate! Use scipy.interpolate or numpy interp on real/imag parts!
-            def interp_D(v_q: np.ndarray, tab: np.ndarray) -> np.ndarray:
-                out = np.empty(v_q.shape + (4,), dtype=np.complex128)
-                for j in range(4):
-                    out[..., j] = np.interp(v_q, v_tab, tab[:, j].real) + 1j * np.interp(v_q, v_tab, tab[:, j].imag)
-                return out
-
-            # Actually, for smooth sharp Z-peak, use exact direct evaluation on a compact (v_I, r, r') grid
-            # (with n_r = 10..16, n_vi_ifi = 16..24, vectorizing everything)!
-            t_r, wt_r = _lg(n_r)
-            t_r = 0.5 * (t_r + 1.0)
-            wt_r = 0.5 * wt_r
-            # Map r = u * t_r^2 (better resolves Z-shoulder steepness near r ~ u than t_r^3!)
-            r_frac = t_r ** 2
-            r_wfac = wt_r * gx * 2.0 * (t_r ** (2.0 * gx - 1.0))  # multiply by u^{gx}
-
-            # Evaluate outer v_I integral with pure soft YFS density f_exp_I * gI * v_I^{gI-1}
-            # (note: in 1801.08611 Eq. (compact), v_I uses soft rho(gI, v_I) and v_F uses rho(gF, v_F),
-            #  with F_rad(u - r - r') = f_exp_F * (u - r - r')^{gF0}!)
-            u_arr = np.maximum(v_max - vi_ifi, 1e-14)  # (n_vi,)
-            w_vi_soft = w_vi_exact
-
-            # Evaluate inner g(r) = int_0^{u-r} dr' gx r'^{gx-1} f(r, r') for r = 0 AND r = r_j = u * r_frac[j]:
-            # To make it ultra-clean, define helper eval_F_vec(vI, r, rp) -> (shape,)
-            # using exact hard_amp_bundle? NO, interpolate? Better: evaluate exact amplitudes on (v_I + r) directly!
-            # Total distinct s' values: only n_vi * (1 + n_r) ~ 20 * 12 = 240! That's 0.1 ms with np.interp?
-            # Even better: use cubic spline (scipy.interpolate.CubicSpline) on v_tab with 80 points clustered near v_ret!
-            # Fast vectorized complex np.interp on dense v_tab (exact to < 1e-6 and ~15x faster than CubicSpline!)
+            # Build dense 1D table on v in [0, v_max] clustered around Z return peak v_ret
             vt_list = [np.linspace(0.0, v_max, 81)]
             if 0.0 < v_ret < v_max:
                 vt_list.append(np.linspace(max(0.0, v_ret - 0.08), min(v_max, v_ret + 0.08), 61))
@@ -1057,7 +975,6 @@ def acce_quad_differential(
                 D_gam_tab[:, j] = q * qt * e2_tab / s_tab + (cfg.smeft.get_c4f(fname, ["LL", "RR", "LR", "RL"][j]) / cfg.smeft.Lambda**2)
             D_res_tab = D_tab - D_gam_tab
             ln_res = np.array([_clog((s0 - float(sv)) / s0) for sv in s_tab])
-            D_mod_tab = D_gam_tab + D_res_tab * np.exp(-gx * ln_res)[:, None]
 
             def eval_D(v_q: np.ndarray, tab_arr: np.ndarray) -> np.ndarray:
                 vc = np.clip(v_q, 0.0, v_max)
@@ -1066,50 +983,108 @@ def acce_quad_differential(
                     out_d[..., j] = np.interp(vc, v_tab, tab_arr[:, j].real) + 1j * np.interp(vc, v_tab, tab_arr[:, j].imag)
                 return out_d
 
-            def eval_K(vI_v: np.ndarray, r_v: np.ndarray, rp_v: np.ndarray, tab_arr: np.ndarray, g_x: float) -> np.ndarray:
-                rem = np.maximum(v_max - vI_v - r_v - rp_v, 0.0)
+            if ifi_mode == "o1_additive":
+                # Exact LEP1/ZFITTER-style unexponentiated additive O(alpha^1) IFI:
+                # strict linear O(gamma_X^1) derivative at v_I = 0, F_rad = 1 (no ISR/FSR Sudakov damping on IFI).
+                D0 = D_tab[0:1]
+                Dres0 = D_res_tab[0:1]
+                L0 = ln_res[0]
+                s_arr0 = np.array([s])
+                K0 = float(dsig_from_D_pair(D0, D0, cv, s_arr0, s_arr0)[0])
+                K_virt = 2.0 * float(dsig_from_D_pair(-L0 * Dres0, D0, cv, s_arr0, s_arr0)[0])
+                t_1d, wt_1d = _lg(max(24, 2 * n_r))
+                t_1d = 0.5 * (t_1d + 1.0)
+                wt_1d = 0.5 * wt_1d
+                r_1d = v_max * (t_1d ** 2)  # dr / r = 2 dt / t
+                Dr_1d = eval_D(r_1d, D_tab)
+                Kr_1d = dsig_from_D_pair(Dr_1d, np.broadcast_to(D0, Dr_1d.shape), cv, s * (1.0 - r_1d), np.full_like(r_1d, s))
+                I_real = 2.0 * float(np.sum((2.0 * wt_1d / t_1d) * (Kr_1d - K0)))
+                val_ifi = gx * (2.0 * math.log(v_max) * K0 + I_real + K_virt)
+
+            elif ifi_mode == "o1_convoluted":
+                # Exact ISR x FSR-convoluted linear O(alpha^1) IFI:
+                # exact analytic d/d(gamma_X)|_{gamma_X=0} of the coherent GPS/CEEX integral
+                # (keeps ISR/FSR convolution & Sudakov damping, drops O(gamma_X^2) IFI exponentiation).
+                u_arr = np.maximum(v_max - vi_ifi, 1e-14)
+                w_vi_soft = w_vi_exact
+                t_r, wt_r = _lg(max(16, n_r))
+                t_r = 0.5 * (t_r + 1.0)
+                wt_r = 0.5 * wt_r
+                r_frac = t_r ** 2  # dr / r = 2 dt / t
+                w_r_lin = 2.0 * wt_r / t_r
+
+                D_vi = eval_D(vi_ifi, D_tab)
+                Dres_vi = eval_D(vi_ifi, D_res_tab)
+                L_vi = np.interp(vi_ifi, v_tab, ln_res.real) + 1j * np.interp(vi_ifi, v_tab, ln_res.imag)
+                s_vi = s * (1.0 - vi_ifi)
                 if gF0 > 0.0:
-                    fF = f_exp_F * (rem ** gF0) * (1.0 + (0.5 * gF0 if order >= 1 else 0.0))
+                    fF_u = f_exp_F * (u_arr ** gF0) * (1.0 + (0.5 * gF0 if order >= 1 else 0.0))
                 else:
-                    fF = np.ones_like(rem)
-                vl = vI_v + r_v
-                vr = vI_v + rp_v
-                Dl = eval_D(vl, tab_arr)
-                Dr = eval_D(vr, tab_arr)
-                return fF * dsig_from_D_pair(Dl, Dr, cv, s * (1.0 - vl), s * (1.0 - vr))
+                    fF_u = np.ones_like(u_arr)
+                K00 = fF_u * dsig_from_D_pair(D_vi, D_vi, cv, s_vi, s_vi)
+                K_virt = 2.0 * fF_u * dsig_from_D_pair(-L_vi[:, None] * Dres_vi, D_vi, cv, s_vi, s_vi)
 
-            zero_vi = np.zeros_like(vi_ifi)
-            K00 = eval_K(vi_ifi, zero_vi, zero_vi, D_mod_tab, gx)
-            vI_2d = vi_ifi[:, None]
-            u_2d = u_arr[:, None]
-            r_2d = u_2d * r_frac[None, :]
-            wr_2d = (u_arr ** gx)[:, None] * r_wfac[None, :]
-            K0r = eval_K(vI_2d, np.zeros_like(r_2d), r_2d, D_mod_tab, gx)
-            g_0 = (u_arr ** gx) * K00 + np.sum(wr_2d * (K0r - K00[:, None]), axis=1)
+                r_2d = u_arr[:, None] * r_frac[None, :]
+                rem_2d = np.maximum(u_arr[:, None] - r_2d, 0.0)
+                if gF0 > 0.0:
+                    fF_2d = f_exp_F * (rem_2d ** gF0) * (1.0 + (0.5 * gF0 if order >= 1 else 0.0))
+                else:
+                    fF_2d = np.ones_like(rem_2d)
+                vl_2d = vi_ifi[:, None] + r_2d
+                Dl_2d = eval_D(vl_2d, D_tab)
+                Dr_2d = np.broadcast_to(D_vi[:, None, :], Dl_2d.shape)
+                Kr_2d = fF_2d * dsig_from_D_pair(Dl_2d, Dr_2d, cv, s * (1.0 - vl_2d), s_vi[:, None])
+                I_real = 2.0 * np.sum(w_r_lin[None, :] * (Kr_2d - K00[:, None]), axis=1)
+                val_ifi = gx * float(np.sum(w_vi_soft * (2.0 * np.log(u_arr) * K00 + I_real + K_virt)))
 
-            u2_2d = np.maximum(u_2d - r_2d, 1e-15)
-            rp_3d = u2_2d[:, :, None] * r_frac[None, None, :]
-            wrp_3d = (u2_2d ** gx)[:, :, None] * r_wfac[None, None, :]
-            Kr0 = K0r
-            Krr = eval_K(vI_2d[:, :, None], r_2d[:, :, None], rp_3d, D_mod_tab, gx)
-            g_r = (u2_2d ** gx) * Kr0 + np.sum(wrp_3d * (Krr - Kr0[:, :, None]), axis=2)
+            elif ifi_mode == "coherent":
+                Fgx2 = _F_yfs(gx) ** 2
+                t_r, wt_r = _lg(n_r)
+                t_r = 0.5 * (t_r + 1.0)
+                wt_r = 0.5 * wt_r
+                r_frac = t_r ** 2
+                r_wfac = wt_r * gx * 2.0 * (t_r ** (2.0 * gx - 1.0))
 
-            I_mod = (u_arr ** gx) * g_0 + np.sum(wr_2d * (g_r - g_0[:, None]), axis=1)
-            I_mod = Fgx2 * I_mod
+                u_arr = np.maximum(v_max - vi_ifi, 1e-14)
+                w_vi_soft = w_vi_exact
+                D_mod_tab = D_gam_tab + D_res_tab * np.exp(-gx * ln_res)[:, None]
 
-            # Subtract the gx=0, DB_4^Z=0 baseline (so ONLY pure coherent IFI shift is added to Part 1!):
-            I_base = eval_K(vi_ifi, zero_vi, zero_vi, D_tab, 0.0)
-            val_ifi_soft = float(np.sum(w_vi_soft * (I_mod - I_base)))
+                def eval_K(vI_v: np.ndarray, r_v: np.ndarray, rp_v: np.ndarray, tab_arr: np.ndarray, g_x: float) -> np.ndarray:
+                    rem = np.maximum(v_max - vI_v - r_v - rp_v, 0.0)
+                    if gF0 > 0.0:
+                        fF = f_exp_F * (rem ** gF0) * (1.0 + (0.5 * gF0 if order >= 1 else 0.0))
+                    else:
+                        fF = np.ones_like(rem)
+                    vl = vI_v + r_v
+                    vr = vI_v + rp_v
+                    Dl = eval_D(vl, tab_arr)
+                    Dr = eval_D(vr, tab_arr)
+                    return fF * dsig_from_D_pair(Dl, Dr, cv, s * (1.0 - vl), s * (1.0 - vr))
 
-            # At order >= 1, also include exact O(alpha^1) non-soft IFI finite box-correction remainder
-            # NOT captured by pure soft r, r' (remember 1801.08611 remark after eq:boxing:
-            # soft GPS misses only the hard non-soft v/(2-v) IFI term ~ 1e-4 at v_max=0.20!).
-            # Specifically, from 1801.08611: rho_X^(1)(v) has -(2-v)/(2v) vs -1/v (difference = +1/2!),
-            # and for angular-binned A_FB, include the exact leading non-soft O(alpha^1) correction:
-            #   delta_hard_IFI(v) = + gx * (-0.5 * v) (for integrated sigma, exact difference of (2-v)/(2v) - 1/v = -1/2!).
-            # Wait: check sign! (-3)*(2-v)/(2v) - (-3)/v = +3/2 (i.e. +0.5 * 3)!
-            # That tiny O(alpha^1 * v_max) hard-IFI term is computed cleanly in ACCE-MC via exact Weyl 2->3 amplitudes!
-            val_ifi = val_ifi_soft
+                zero_vi = np.zeros_like(vi_ifi)
+                K00 = eval_K(vi_ifi, zero_vi, zero_vi, D_mod_tab, gx)
+                vI_2d = vi_ifi[:, None]
+                u_2d = u_arr[:, None]
+                r_2d = u_2d * r_frac[None, :]
+                wr_2d = (u_arr ** gx)[:, None] * r_wfac[None, :]
+                K0r = eval_K(vI_2d, np.zeros_like(r_2d), r_2d, D_mod_tab, gx)
+                g_0 = (u_arr ** gx) * K00 + np.sum(wr_2d * (K0r - K00[:, None]), axis=1)
+
+                u2_2d = np.maximum(u_2d - r_2d, 1e-15)
+                rp_3d = u2_2d[:, :, None] * r_frac[None, None, :]
+                wrp_3d = (u2_2d ** gx)[:, :, None] * r_wfac[None, None, :]
+                Kr0 = K0r
+                Krr = eval_K(vI_2d[:, :, None], r_2d[:, :, None], rp_3d, D_mod_tab, gx)
+                g_r = (u2_2d ** gx) * Kr0 + np.sum(wrp_3d * (Krr - Kr0[:, :, None]), axis=2)
+
+                I_mod = (u_arr ** gx) * g_0 + np.sum(wr_2d * (g_r - g_0[:, None]), axis=1)
+                I_mod = Fgx2 * I_mod
+
+                # Subtract the gx=0, DB_4^Z=0 baseline (so ONLY pure coherent IFI shift is added to Part 1!):
+                I_base = eval_K(vi_ifi, zero_vi, zero_vi, D_tab, 0.0)
+                val_ifi = float(np.sum(w_vi_soft * (I_mod - I_base)))
+            else:
+                raise ValueError(f"Unknown ifi_mode: {ifi_mode}")
 
         tot_c = cw * (val_nonifi + val_ifi)
         bin_sigma[bi] += tot_c
@@ -1753,7 +1728,7 @@ class CEEXMonteCarlo:
             M_os, G_os = ew.pole_to_os(M_bar, G_bar)
             pz = 1.0 / (s_arr - M_os * M_os + 1j * s_arr * G_os / M_os)
         else:
-            pz = 1.0 / (s_arr - s0)
+            pz = ew.z_pole_norm(cfg) / (s_arr - s0)
 
         # gamma-Z mixing
         if cfg.use_gammaZ_mixing:
@@ -2168,113 +2143,83 @@ class CEEXMonteCarlo:
 
 def lep_po_cross_section(
     s: float, cuts: SelectionCuts, fname: str, cfg: ew.ModelConfig,
-    variant: str = "L2", n_v: int = 48, n_c: int = 16,
+    variant: str = "L2", n_v: int = 48, n_c: int = 16, n_r: int = 10,
 ) -> Dict:
-    """Classical LEP-era squared-amplitude radiator convolution baselines.
-    Always uses LEP running-width Breit-Wigner propagator, NO weak WW/ZZ boxes,
-    NO s-dependent form factors, NO gamma-Z mixing imaginary part, NO QED 2-loop non-IR terms!
+    """Fair LEP-style (ZFITTER/TOPAZ0-like) pseudo-observable extraction baselines.
+    All variants use:
+      - LEP running-width Breit-Wigner propagator (algebraically equivalent to the
+        normalized complex-pole propagator with 1/(1 + i Gamma_Z/M_Z)),
+      - Matched O(alpha^2) LL/NLL ISR (and cut FSR for L1-L4),
+      - Fixed Standard Model non-resonant EW inputs (complex alpha_em(s), Pi_{gamma Z}(s),
+        1-loop WW/ZZ weak boxes, SM s-dependent form factors, fermion masses), matching
+        what LEP extractions kept as fixed SM backgrounds rather than dropping to zero.
 
     Variants:
-      L0: 1D ISR (O(alpha^2) LL) x Eff-Born (running width), inclusive FSR (1 + 3a/4pi Q^2), NO IFI.
-      L1: 1D ISR x 1D FSR (with cut v_max), running width, NO IFI.
-      L2: L1 + fixed-order O(alpha^1) additive IFI (mimics LEP1 ZFITTER treatment!).
-      L3: Coherent exponentiated IFI + running-width Eff-Born, NO weak boxes / NO s-dep FF / NO gZ Im / NO O(a^2) non-IR.
-      L4: L2 with simplified rounded cut mapping (acollinearity xi_max -> naive v_eff = 2 sin(xi/2)/(1+sin(xi/2))).
+      L0 : O(alpha^2) ISR x inclusive FSR (1 + 3a/4pi Q^2), fixed SM EW, no IFI.
+      L1 : O(alpha^2) ISR x cut FSR (v < v_max), fixed SM EW, no IFI (no QED boxes).
+      L2 : Fair LEP1/ZFITTER baseline: O(alpha^2) ISR x cut FSR + unexponentiated additive
+           O(alpha^1) IFI (no ISR/FSR Sudakov convolution on IFI), fixed SM EW.
+      L2c: O(alpha^2) ISR x cut FSR + ISR x FSR-convoluted linear O(alpha^1) IFI
+           (drops O(gamma_X^2) coherent IFI exponentiation), fixed SM EW.
+      L3 : Fair upgraded PO baseline: O(alpha^2) ISR x cut FSR + coherent exponentiated IFI,
+           fixed SM EW, running-width propagator (closes identically on SM truth; tested
+           against non-resonant BSM injections in Suite 4).
+      L4 : L2 with simplified rounded acollinearity proxy (xi_max -> v_eff = 2 sin(xi/2)/(1+sin(xi/2))).
     """
-    # Strip beyond-LEP-PO ingredients cleanly!
     cfg_lep = ew.ModelConfig(
         M_Z_bar=cfg.M_Z_bar,
         Gamma_Z_bar=cfg.Gamma_Z_bar,
         alpha_s_mz=cfg.alpha_s_mz,
         d_alpha_had_mz=cfg.d_alpha_had_mz,
         use_running_alpha=True,
-        use_alpha_imag=False,         # classical real-only alpha(M_Z)
-        use_gammaZ_mixing=False,      # omitted Im Sigma_{gZ}
-        use_weak_boxes=False,         # omitted 1-loop WW & ZZ boxes
-        use_s_dep_formfactors=False,  # constant effective couplings
-        use_qed_boxes=(variant in ("L2", "L3", "L4")),
+        use_alpha_imag=True,
+        use_gammaZ_mixing=True,
+        use_weak_boxes=True,
+        use_s_dep_formfactors=True,
+        use_qed_boxes=(variant in ("L2", "L2c", "L3", "L4")),
         use_fermion_mass=True,
         use_running_width_scheme=True,
         laurent_order=None,
         smeft=cfg.smeft,
     )
     if variant == "L0":
-        # Inclusive FSR factor (1 + 3 alpha Q^2 / (4 pi)) applied multiplicatively, NO IFI, NO FSR cut!
-        ff = ew.FERMIONS[fname]
         res = acce_quad_differential(
             s, SelectionCuts(c_max=cuts.c_max, v_max=cuts.v_max, xi_max=10.0), fname, cfg_lep,
-            order=1, include_ifi=False, n_c=n_c, n_v=n_v,
+            order=2, include_ifi=False, n_c=n_c, n_v=n_v, n_r=n_r, fsr_inclusive=True,
         )
-        # Replace cut FSR with inclusive FSR by dividing out average FSR(v_max) and multiplying (1 + 3a/4pi Q^2):
-        # Cleaner: evaluate with v_max_fsr = 0.999999 for FSR factor only using a helper config!
-        # Compute directly via 1D ISR convolution!
-        fsr_inc = 1.0 + 3.0 * ew.alpha_em_complex(s, cfg_lep).real * ff.Q**2 / (4.0 * math.pi)
-        alpha = ew.ALPHA_0
-        gI = gamma_I(s, alpha)
-        Delta_s = -0.5 + math.pi**2 / 3.0
-        f_exp = _F_yfs(gI) * math.exp(0.25 * gI + (alpha / math.pi) * Delta_s)
-        v_max = min(cuts.v_max, 0.999999)
-        s_star = (cfg.M_Z_bar + cfg.smeft.dM_Z) ** 2
-        v_ret = 1.0 - s_star / s
-        breaks = [0.0]
-        if 0.0 < v_ret < v_max:
-            hw = min(0.06, 0.5 * v_ret, 0.5 * (v_max - v_ret))
-            for br in (v_ret - hw, v_ret, v_ret + hw):
-                if breaks[-1] + 1e-9 < br < v_max - 1e-9:
-                    breaks.append(br)
-        breaks.append(v_max)
-        vn, vw = np.polynomial.legendre.leggauss(n_v)
-        cn, cw = np.polynomial.legendre.leggauss(n_c)
-        c_pts = cuts.c_max * cn; c_wts = cuts.c_max * cw
-        sig_tot = 0.0; fb_tot = 0.0
-        for k in range(len(breaks) - 1):
-            a, b = breaks[k], breaks[k + 1]
-            t = 0.5 * (vn + 1.0); wt = 0.5 * vw
-            if k == 0:
-                vs = a + (b - a) * (t ** 3); dws = wt * (b - a) * 3.0 * t**2
-            else:
-                vs = a + (b - a) * t; dws = wt * (b - a)
-            rad = f_exp * (gI * np.maximum(vs, 1e-15) ** (gI - 1.0) * (1.0 + 0.5 * gI) - 0.5 * gI * (2.0 - vs))
-            for v, dw, rv in zip(vs, dws, rad):
-                sv = s * (1.0 - v)
-                for cv, cw_i in zip(c_pts, c_wts):
-                    ds = ew.hard_dsigma_dcos(sv, float(cv), fname, cfg_lep, include_qed_boxes=False)
-                    contrib = dw * rv * cw_i * ds * fsr_inc
-                    sig_tot += contrib
-                    fb_tot += contrib * (1.0 if cv >= 0.0 else -1.0)
-        return {"sigma_nb": sig_tot, "A_FB": fb_tot / sig_tot if sig_tot > 0 else 0.0}
+        return {"sigma_nb": res["sigma_nb"], "A_FB": res["A_FB"]}
 
     elif variant == "L1":
-        res = acce_quad_differential(s, cuts, fname, cfg_lep, order=1, include_ifi=False, n_c=n_c, n_v=n_v)
+        res = acce_quad_differential(
+            s, cuts, fname, cfg_lep,
+            order=2, include_ifi=False, n_c=n_c, n_v=n_v, n_r=n_r,
+        )
         return {"sigma_nb": res["sigma_nb"], "A_FB": res["A_FB"]}
 
     elif variant in ("L2", "L4"):
-        # Fixed-order O(alpha^1) additive IFI (linearized in alpha, NO exponentiation, NO v_I+r resonance shift beyond O(alpha)!)
         cuts_eff = cuts
         if variant == "L4" and cuts.xi_max < 3.14:
-            # Naive rounded cut proxy (LEP (A)->(B) simplification ignoring angular dependence of acollinearity!)
             sxi = math.sin(0.5 * cuts.xi_max)
             v_naive = 2.0 * sxi / (1.0 + sxi)
             cuts_eff = SelectionCuts(c_max=cuts.c_max, v_max=min(cuts.v_max, v_naive), xi_max=10.0)
-        res_no = acce_quad_differential(s, cuts_eff, fname, cfg_lep, order=1, include_ifi=False, n_c=n_c, n_v=n_v)
-        # Add exact O(alpha^1) additive IFI difference from exact_o1_analytical (scaled smoothly by angular acceptance!)
-        s_on, sd_on = exact_o1_analytical(s, cuts_eff.v_max, fname, cfg_lep, include_ifi=True, n_quad=64)
-        s_off, sd_off = exact_o1_analytical(s, cuts_eff.v_max, fname, cfg_lep, include_ifi=False, n_quad=64)
-        # Exact angular acceptance ratios for symmetric (2 x ln((1-x)/(1+x))) and FB ((1+x^2) ln((1-x)/(1+x))) IFI shapes
-        c = min(cuts_eff.c_max, 1.0 - 1e-12)
-        f_even = (c - 0.5 * (1.0 - c * c) * math.log((1.0 + c) / (1.0 - c)))  # 1.0 at c=1, 0.62028 at c=0.9
-        gl_x, gl_wx = _lg(32)
-        xc = c * 0.5 * (gl_x + 1.0)
-        io_c = float(np.sum(0.5 * c * gl_wx * (1.0 + xc * xc) * np.log((1.0 - xc) / (1.0 + xc))))
-        f_odd = io_c / (-2.181725814933212)  # 1.0 at c=1, 0.65140 at c=0.9
-        d_sig_ifi = (s_on - s_off) * f_even
-        d_afb_num = 0.75 * (sd_on - sd_off) * f_odd
-        sig_tot = res_no["sigma_nb"] + d_sig_ifi
-        fb_num = res_no["A_FB"] * res_no["sigma_nb"] + d_afb_num
-        return {"sigma_nb": sig_tot, "A_FB": fb_num / sig_tot if sig_tot > 0 else 0.0}
+        res = acce_quad_differential(
+            s, cuts_eff, fname, cfg_lep,
+            order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r, ifi_mode="o1_additive",
+        )
+        return {"sigma_nb": res["sigma_nb"], "A_FB": res["A_FB"]}
+
+    elif variant == "L2c":
+        res = acce_quad_differential(
+            s, cuts, fname, cfg_lep,
+            order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r, ifi_mode="o1_convoluted",
+        )
+        return {"sigma_nb": res["sigma_nb"], "A_FB": res["A_FB"]}
 
     elif variant == "L3":
-        res = acce_quad_differential(s, cuts, fname, cfg_lep, order=1, include_ifi=True, n_c=n_c, n_v=n_v)
+        res = acce_quad_differential(
+            s, cuts, fname, cfg_lep,
+            order=2, include_ifi=True, n_c=n_c, n_v=n_v, n_r=n_r, ifi_mode="coherent",
+        )
         return {"sigma_nb": res["sigma_nb"], "A_FB": res["A_FB"]}
 
     raise ValueError(f"Unknown LEP-PO variant: {variant}")
