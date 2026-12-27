@@ -2,11 +2,11 @@
 
 ## 1. Result and scope
 
-**Two incident colours suffice for coherent interference over the emitting layer in the example below.** In the central H22 angular window the forward 3D calculation gives an enantiomer contrast of **+0.225%** for a 1.2 mm gas slab. The absorption scenario gives a **5.44 µm intensity attenuation length**, hence a **10.88 µm field weighting length**. The estimated chiral mismatch and chiral–achiral slip accumulate only 0.109 and 0.0058 rad in that field length. Moving to a different angle, density or harmonic can change this ordering.
+**Two incident colours suffice for coherent interference over the emitting layer in the example below.** With 1770 nm and 885 nm beams at 1° half-angle, 60 µm waists, 0.500 bar at 490 K and 0.5% prescribed ionization, the forward 3D calculation in the central H22 angular window gives an enantiomer contrast of **+0.225%** for a 1.2 mm gas slab. The 250 Mb analogue scenario gives a **5.44 µm intensity attenuation length**, hence a **10.88 µm field weighting length**. The estimated chiral mismatch and chiral–achiral slip accumulate only 0.109 and 0.0058 rad in that field length. Moving to a different angle, density or harmonic can change this ordering.
 
-This is a partial result for a prescribed, phase-locked continuous-wave field and a randomly oriented model molecule. I use a nonperturbative two-colour strong-field approximation (SFA) for the local dipole, a carvone-based **dispersion model**, and a **limonene-based absorption scale** with a sensitivity sweep. The contrast is conditional on those choices. The real carrier constraints have a different status from the yield calculation. At equal angles under normal dispersion the two colours cannot exactly match both real source wave vectors in the same plane wave. A third frequency provides one way to meet that stronger requirement. Even with both mismatches zero, absorption limits the contributing depth.
+This is a partial result for a prescribed, phase-locked continuous-wave field and a randomly oriented model molecule. I use a nonperturbative two-colour strong-field approximation (SFA) for the local dipole, a carvone-based **dispersion model**, and a **limonene-based absorption scale** with a sensitivity sweep. The contrast is conditional on those choices. For equal-angle plane waves in a normally dispersive gas with nonnegative plasma density and no differential dipole-phase gradients, the two colours cannot exactly match both real source wave vectors to one outgoing mode. A third frequency provides one way to meet that stronger requirement. Even with both mismatches zero, absorption limits the contributing depth.
 
-The open part concerns crossing beams and high orders. [Löhr et al.](https://arxiv.org/abs/2610.05271) treated third-harmonic sensing in free space and a capillary. [Li et al.](https://arxiv.org/abs/2609.12944) treated third-harmonic topological charge in thin powder films. I use the former as a dispersion reference and a separate low-order check. The propagated high-order two-colour source here is calculated throughout the gas. The alternative three-colour source in Section 6 is illustrative only.
+The open part concerns crossing beams and high orders. [Löhr et al.](https://arxiv.org/abs/2610.05271) treated third-harmonic sensing in free space and a capillary. [Li et al.](https://arxiv.org/abs/2609.12944) treated third-harmonic topological charge in thin powder films. I use Löhr et al. as a dispersion reference and a separate low-order check. [Mayer et al.](https://arxiv.org/pdf/2612.09919) studied high harmonics from focused vector beams using a thin gas jet. Here the two-colour high-order calculation evaluates the microscopic source throughout the crossing-beam volume and propagates it to the exit. The alternative three-colour source in Section 6 is illustrative only.
 
 ## 2. Gas density, dispersion and absorption
 
@@ -50,7 +50,9 @@ The fit residuals are $+1.91,-3.50,+1.72$ percent. Both the extension to 1770 nm
 
 H21 and H22 correspond to 14.71 and 15.41 eV. I use the gas-phase **limonene** spectrum of [M. A. Śmiałek et al., *Phys. Chem. Chem. Phys.* 14, 2056–2064 (2012), Fig. 11 and §§3.3, 5.4](https://doi.org/10.1039/C2CP22847E). Limonene ($\mathrm{C}_{10}\mathrm{H}_{16}$) shares the cyclic, unsaturated ten-carbon framework of carvone ($\mathrm{C}_{10}\mathrm{H}_{14}\mathrm O$). The carbonyl and differing electronic structure make the transfer uncertain. At these energies the authors inferred **total photoabsorption** from electron energy loss extrapolated to the optical limit, normalized to photon absorption at 9 eV. The reported electron-impact uncertainty is about 10% for limonene. It does not cover transferring the scale to carvone.
 
-To make the coarse estimate reproducible I approximate the broad rise in [Fig. 11, p. 2062](https://scispace.com/pdf/limonene-electronic-state-spectroscopy-by-high-resolution-svogjo9h1h.pdf#page=7) by a line from about 100 Mb near 10 eV to about 325 Mb near the 17–19 eV maximum (use 18 eV), then hold 325 Mb to 19 eV. Rounding the rising branch to tens of Mb gives **230 Mb at H21 and 250 Mb at H22**. These are scenario inputs from that interpolation, without pointwise or molecule-specific accuracy. I also propagate **20 and 100 Mb** as the independent lower-loss cases suggested in review. None is a measured carvone cross section. The code uses $1\ {\rm Mb}=10^{-18}\ {\rm cm}^2=10^{-22}\ {\rm m}^2$ and
+I use two anchors for an approximate cross section. The first row of the [MPI-Mainz tabulation](https://www.uv-vis-spectral-atlas-mainz.org/uvvis_data/cross_sections/Terpenes/Limonene%28C10H16%29_Smialek%282012%29_298K_116-285nm.txt) of the 298 K photon data is 116.0 nm, $1.094888\times10^{-16}$ cm$^2$ (10.6883 eV, 109.4888 Mb). This [spectral atlas](https://doi.org/10.5194/essd-5-365-2013) series stops below the energies of H21 and H22. For the high-energy anchor I use the approximate scale of the broad maximum of the electron-scattering curve in [Fig. 11, p. 2062](https://scispace.com/pdf/limonene-electronic-state-spectroscopy-by-high-resolution-svogjo9h1h.pdf#page=7), about 325 Mb around 17–19 eV. In `absorption.py` the scenario rises linearly from the 116 nm value to 325 Mb at 18 eV and stays at 325 Mb to 19 eV. This gives 228.0 Mb at H21 and 248.7 Mb at H22, rounded to **230 and 250 Mb**. The linear interpolation is my approximation. No pointwise measurement at either harmonic or measured carvone cross section is assumed. The **20 and 100 Mb** cases suggested in review independently test sensitivity to much weaker absorption.
+
+The code uses $1\ {\rm Mb}=10^{-18}\ {\rm cm}^2=10^{-22}\ {\rm m}^2$ and
 
 $$
 \mu_q=N_n\sigma_q,\qquad
@@ -77,9 +79,9 @@ $$
 \qquad \mathbf E_2\propto i\sin\psi_2\,\hat y .
 $$
 
-The pseudoscalar $[\mathbf E_2^*\cdot(\mathbf E_1^*\times\mathbf E_1)](\mathbf E_1\cdot\mathbf E_1)$ is generically nonzero. The numerical fields include the local Gaussian envelopes, curvatures and Gouy phases in tilted coordinates $x_\pm=x\cos\alpha\mp z\sin\alpha$, $z_\pm=z\cos\alpha\pm x\sin\alpha$.
+The pseudoscalar $[\mathbf E_2^*\cdot(\mathbf E_1^*\times\mathbf E_1)](\mathbf E_1\cdot\mathbf E_1)$ is generically nonzero. The prescribed paraxial fields include the local Gaussian envelopes, curvatures and Gouy phases in tilted coordinates $x_\pm=x\cos\alpha\mp z\sin\alpha$, $z_\pm=z\cos\alpha\pm x\sin\alpha$.
 
-At a common angular sample write $\mathbf E_{R,S}=\mathbf E_a\pm\mathbf E_c$. I report
+The labels $R,S$ mean the model coordinates in Section 7.1 and their inversion, respectively. Swapping those labels reverses the reported contrast. At a common angular sample write $\mathbf E_{R,S}=\mathbf E_a\pm\mathbf E_c$. I report
 
 $$
 \Delta I=I_R-I_S=4\,{\rm Re}(\mathbf E_a^\dagger\mathbf E_c),
@@ -179,7 +181,7 @@ For the main H22 density, with the same waists and nominal order, the uniform-so
 | 5° | 10.64 | 5.91 | 0.0885 |
 | 10° | 2.652 | 5.95 | 0.0060 |
 
-The individual phase length falls below $\ell_F$ at large angles. At 1°, taking 20 rather than 250 Mb would also give significant individual mismatch ($1.36$ rad per field length) with relatively little slip ($0.072$ rad). These values describe a chosen pair. They do not include its strength, polarization or near-cancellation with other channels.
+The individual phase length falls below $\ell_F$ at large angles. At 1°, the 20 Mb case gives significant individual mismatch ($1.36$ rad per field length) with relatively little slip ($0.072$ rad). These values describe a chosen pair. They do not include its strength, polarization or near-cancellation with other channels.
 
 As a sensitivity test only, add $-N_n r_e(\lambda/q)^2 Z_{\rm eff}/(2\pi)$ to the real harmonic index. Taking $Z_{\rm eff}=0,2,8,16$ gives $\Delta_c=-9999,-6664,+3339,+16677$ m$^{-1}$ at 1°. The common output contribution cancels from the pair slip. A measured dispersive spectrum could substantially shift any setting based on individual mismatch, including the tuning examples in Section 6.
 
@@ -198,7 +200,7 @@ for the carrier-free $y$ component. Here $h=1$ µm. Filtering the Fourier index 
 
 ### 5.1 Focused two-colour HHG
 
-The gas extends from $-0.6$ to $+0.6$ mm, with the beam waists at zero. The fundamental peak field parameter is 0.022 a.u. ($1.70\times10^{13}$ W cm$^{-2}$ for the corresponding linear field), and the second-harmonic field ratio is 0.08 in each beam. The model has $I_p=8.59$ eV and the monochromatic $I_p+3.17 U_p$ cutoff estimate is H34.75. The full SFA source includes both half cycles of the short trajectory. Section 7 gives its numerical specification.
+The gas extends from $-0.6$ to $+0.6$ mm, with the beam waists at zero. The two fundamental beam amplitudes are each half the peak field parameter of 0.022 a.u. ($1.70\times10^{13}$ W cm$^{-2}$ for the corresponding linear field), and the second-harmonic field ratio is 0.08 in each beam. The model has $I_p=8.59$ eV and the monochromatic $I_p+3.17 U_p$ cutoff estimate is H34.75. The two-colour SFA source includes both half cycles of the short trajectory. Section 7 gives its numerical specification.
 
 For an absorption-only comparison I reuse exactly the same source at the **main** density for all rows. Let $Y=(I_a+I_c)/(I_a+I_c)_{\sigma=0}$ and $J=\Delta I/(I_a+I_c)_{\sigma=0}$ in the H22 window. Only $C$ is normalized to the surviving signal in that row.
 
@@ -209,13 +211,17 @@ For an absorption-only comparison I reuse exactly the same source at the **main*
 | 100 | 0.02668 | $+5.99\times10^{-5}$ | +0.2245 | +0.2271 |
 | 250, proxy | 0.004390 | $+9.87\times10^{-6}$ | +0.2248 | +0.2273 |
 
-The ratio can increase while far less light exits. Suppressing upstream contributions changes cancellations. In particular the small lossless window difference is sensitive to phase and source modelling. In the **dilute** case the same H22 calculation gives $C=+0.249\%$ at 250 Mb. Relative contrast alone gives no absolute sensitivity.
+At a fixed exit of $+0.6$ mm, the last 10, 50 and 100 µm contribute 0.361, 0.981 and 0.99987 times the full-slab $\Delta I$ at 250 Mb. These are ratios of coherent results with different entrance positions. The corresponding ratios at 20 Mb are 0.0128, 0.245 and 0.687. They need not be monotone, since earlier fields can subtract from later ones.
 
-For context, the following two-colour runs use identical beam parameters, pressure and temperature. The thin reference is the single source plane $z=0$ with the same projection. The lossless controls also use the revised density, source cutoff and quadrature.
+The H22 contrast increases in magnitude while the mean intensity falls to 0.439% of its lossless value at 250 Mb. Suppressing upstream contributions changes cancellations. In particular the small lossless window difference is sensitive to phase and source modelling. In the **dilute** case the same H22 calculation gives $C=+0.249\%$ at 250 Mb. Relative contrast alone gives no absolute sensitivity.
+
+**Separating density from loss.** As a formal control only, I repeated this focused calculation at 0.500 bar and 404 K using exactly the revised source prescription, grid and detector (`exit_layer.json`, `formal_only`). At 0, 20, 100 and 250 Mb its window contrasts are $+0.25251\%,+0.19877\%,+0.21826\%,+0.21806\%$. Refining the grid as in the combined check of Section 7.2 gives $+0.25248\%$ and $+0.21807\%$ at the two endpoints. Thus changing density has a large effect on the lossless cancellation in this example. At 250 Mb the change between the two temperatures is only 0.0068 percentage points. The controlled rows supersede the original contrasts, which also used different weak-field handling and sampling.
+
+The following two-colour runs all use the main density, ionization and beam parameters. The thin reference is the single source plane $z=0$ with the same projection. The lossless controls also use the revised density, source cutoff and quadrature.
 
 | $q$ | $m$ | Proxy (Mb) | $\ell_{\rm abs}$ (µm) | Thin $C$ (%) | Lossless 3D $C$ (%) | Absorbing 3D $C$ (%) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 16 | 0 | 130 | 10.46 | +0.066 | +0.160 | +0.048 |
+| 16 | 0 | 120 | 11.33 | +0.066 | +0.160 | +0.048 |
 | 18 | 0 | 170 | 8.00 | +0.123 | +0.190 | +0.090 |
 | 20 | 0 | 210 | 6.48 | +0.206 | +0.153 | +0.148 |
 | 21 | 1 | 230 | 5.91 | −0.018 | −0.043 | +0.085 |
@@ -225,7 +231,7 @@ For context, the following two-colour runs use identical beam parameters, pressu
 
 ### 5.2 What becomes of the 20 mm comparison?
 
-I reran the wide-beam comparison with the operating points of Section 6, both with loss and with $\sigma=0$. Both use 300 µm waists. H22 is the two-colour SFA window. H21 here is the on-axis three-colour illustration, **not** the H21 SFA row above. The different orders, detectors and microscopic models preclude an absolute comparison between them. Normalize within each trace.
+I reran the wide-beam comparison with the operating points of Section 6, both with loss and with $\sigma=0$. Both use 300 µm waists. H22 is the two-colour SFA window. H21 here uses the on-axis three-colour illustration. The H21 row in Section 5.1 uses the two-colour SFA source. The different orders, detectors and microscopic models preclude an absolute comparison between them. Normalize within each trace.
 
 * **Fixed exit** at $+10$ mm. Add gas upstream, keeping the emitting end and the optical phases there fixed. At the proxy losses the 20 mm signal has effectively saturated after about 0.1 mm. Even at 20 Mb, the H22 and H21 fractions at 1 mm are 0.9977 and 0.9986.
 * **Fixed entrance** at $-10$ mm. Move the exit from $-10$ to $+10$ mm, as in the original comparison. Although the contributing depth is short, the exit samples different beam envelopes and relative optical phases. Sign changes in such a scan are not evidence of coherent accumulation over the whole gas.
@@ -240,9 +246,11 @@ I reran the wide-beam comparison with the operating points of Section 6, both wi
 | Two colours, H22, lossless | 1 | 1.456 | 1.121 | 0.227 |
 | Two colours, H22, 250 Mb | 1 | $\simeq0$ | 1.134 | 0.264 |
 | Three colours, H21, lossless | 1 | 4.177 | 8.862 | 13.473 |
-| Three colours, H21, 230 Mb | 1 | 1.115 | 1.032 | 0.795 |
+| Three colours, H21, 230 Mb | 1 | 1.114 | 1.032 | 0.795 |
 
 **I withdraw the interpretation of the 20 mm lossless curves as physical coherent buildup in this vapour.** For a perfectly matched, uniform H21 source at the three-colour point, $\ell_F=11.93$ µm. At 20 mm the squared effective length divided by $L^2$ is only $3.56\times10^{-7}$ (even at 20 Mb, $4.71\times10^{-5}$). Exact real matching cannot change this limit.
+
+**Control with the posted H21 source.** The revised H21 example also changes the source and detector (Section 6.2). To isolate absorption, `legacy_control.py` separately retains the posted Gaussian powers, spin coefficient and scalar sum over transverse wave numbers. At the old formal density it recovers the posted lossless ratios $1.00,4.30,9.89,16.79$. That cumulative quadrature gave the moving endpoint full weight at intermediate lengths and half weight at 20 mm. Integrating each interval as in Section 3.2 gives a 20-to-5 mm ratio of 17.697 without loss, 0.767 at 230 Mb. At the **main** density with retuned angle the corresponding ratios are 17.410 and 0.804 (0.814 at 20 Mb). At 230 Mb the 20 mm difference is only $2.93\times10^{-7}$ of its lossless value there. With this old source the conclusion is the same. `legacy_control.json` gives the 81- and 321-plane comparisons.
 
 ![Absorbing H22 and H21 with a fixed or moving exit, with lossless controls](fig2_two_vs_three_color.png)
 
@@ -257,7 +265,7 @@ k_2-2k_1=2k_0(1-\eta)(n_{2,0}-n_{1,0})+\frac{3\omega_p^2}{4c\omega}>0 .
 $$
 Consequently $\delta N_2(k_2-2k_1)\cos\alpha$ cannot vanish for forward propagation. The **focal estimate** has the same obstruction for $w_{02}\ge w_{01}/2$ with negligible differential dipole-phase gradient. At unequal angles a minimal exchange of two fundamental photons against one second harmonic still fails the vector triangle test. These statements concern the specified channels and carrier model. Finite beams have angular width and additional phase gradients. See [proof.md](proof.md) for the derivations, including the precise minimal-exchange restriction.
 
-If long, transparent, simultaneously matched buildup is required and the equal-angle geometry, normal dispersion and negligible differential phase terms are held fixed, one must change the available phase-matching degrees of freedom. An independently injected third carrier can supply that freedom. It is neither a general requirement for detection nor sufficient for matching just by being present. For example, a spectator exchange with collinear $2\omega,4\omega$ still has $k_4-2k_2>0$ under normal dispersion between those two frequencies.
+If long, transparent, simultaneously matched buildup is required and the equal-angle geometry, normal dispersion and negligible differential phase terms are held fixed, one must change the available phase-matching degrees of freedom. An independently injected third carrier can supply that freedom. If the only allowed change is to inject more frequencies, the equal-angle obstruction requires at least one extra frequency for exact matching. The H21 construction below exhibits one such choice. There is no general frequency threshold for detecting a finite signal. For example, a spectator exchange with collinear $2\omega,4\omega$ still has $k_4-2k_2>0$ under normal dispersion between those two frequencies.
 
 ### 6.1 Two-colour settings
 
@@ -288,7 +296,7 @@ P_B=0.05(1+0.3i)\,g_1^{17}g_4
 $$
 These use the actual fundamental phase powers and one spin projection per beam ([tensor check](proof.md#2-checks-on-the-exceptions)). The arbitrary coefficient is illustrative. I integrate over $x,y$ for the axial Fourier component at each $z$ and use the same absorbing vector propagator. This changes the old envelope prescription and detector. The lossless row in Section 5.2 uses these **same revised sources**, so the loss comparison itself does not change them.
 
-The neglected achiral $21\omega$ term driven by the fundamental alone has $21k_1-k_{21}=4k_1-k_4=-2186$ m$^{-1}$ at the main point. This is only 0.026 rad in one field length. Absorption therefore also prevents relying on destructive propagation to filter that background. The comparison predicts no advantage in absolute yield or contrast for the three-colour scheme.
+The neglected achiral $21\omega$ term driven by the fundamental alone has $21k_1-k_{21}=4k_1-k_4=-2186$ m$^{-1}$ at the main point. This is only 0.026 rad in one field length. Absorption therefore also prevents relying on destructive propagation to filter that background. The illustrative coefficient and omitted channels leave any absolute yield or contrast advantage undetermined.
 
 | Real-phase condition | 0.500 bar, 490 K | 0.020 bar, 404 K |
 |---|---|---|
@@ -310,13 +318,13 @@ $$
 \mathbf M_{R,S}=A\mathbf k_r+B\mathbf k_i\pm C_m(\mathbf k_r\times\mathbf k_i).
 $$
 
-I tabulate these coefficients on $15\times13\times11$ nodes in the two magnitudes and their angle cosine. The SFA solves the complex-time return equations for $\mathbf p=-\int_{t_i}^{t_r}\mathbf A\,dt/(t_r-t_i)$, $(\mathbf p+\mathbf A(t_i))^2/2=-I_p$, $(\mathbf p+\mathbf A(t_r))^2/2=q\omega-I_p$, using continuation from linear driving. Each saddle contributes its Hessian and spreading factors, the action phase $e^{-iS}$ with
+I tabulate these coefficients on $15\times13\times11$ uniformly spaced nodes in $\lvert\mathbf k_r\rvert\in[0.15,2.25]$, $\lvert\mathbf k_i\rvert\in[0.05,1.35]$ (a.u.) and their angle cosine in $[-0.95,0.95]$. The SFA solves the complex-time return equations for $\mathbf p=-\int_{t_i}^{t_r}\mathbf A\,dt/(t_r-t_i)$, $(\mathbf p+\mathbf A(t_i))^2/2=-I_p$, $(\mathbf p+\mathbf A(t_r))^2/2=q\omega-I_p$, using continuation from linear driving. Each saddle contributes its Hessian and spreading factors, the action phase $e^{-iS}$ with
 $$
 S=\int_{t_i}^{t_r}\left[\tfrac12(\mathbf p+\mathbf A)^2+I_p\right]dt-q\omega t_r,
 $$
 and the tabulated molecular factor at the **real parts** of the saddle momenta. This last replacement and clamping of the molecular interpolation coordinates at their table edges are model approximations. A prescribed $\eta$ is used independently of the microscopic ionization amplitude.
 
-At each voxel the fundamental ellipse is reduced by a rotation and a common phase to $F(\hat x+i\varepsilon\hat z)/\sqrt{1+\varepsilon^2}$. The orthogonal field is $r F e^{-i\phi}\hat y$ in this frame. The canonical table demodulates the action, Fourier analyzes 12 phases of $\phi$ using reflection symmetry, retains $\lvert N_2\rvert\le3$, and uses cubic interpolation on 11 field, 5 nonnegative ellipticity and 5 ratio nodes. I solve the spline equations directly to resolve weak chiral coefficients. The table covers the active field region. For the propagated model the low-field cutoff is
+At each voxel the fundamental ellipse is reduced by a rotation and a common phase to $F(\hat x+i\varepsilon\hat z)/\sqrt{1+\varepsilon^2}$. The orthogonal field is $r F e^{-i\phi}\hat y$ in this frame. The canonical table demodulates the action, Fourier analyzes 12 phases of $\phi$ using reflection symmetry, retains $\lvert N_2\rvert\le3$, and uses cubic interpolation on 11 field, 5 nonnegative ellipticity and 5 ratio nodes. I solve the canonical field-table spline equations directly to resolve weak chiral coefficients. The table covers the active field region. For the propagated model the low-field cutoff is
 $$
 F_{\min}=\max\left(0.011,\ 1.05\times2\omega^{3/2}\sqrt{(q-I_p/\omega)/3.17}\right)
 $$
@@ -325,10 +333,10 @@ in atomic units. Below it I set the source to zero. Across the next 0.001 a.u. I
 ### 7.2 Checks on what is numerically resolved
 
 * **Propagation.** Analytic constant and linearly varying sources test both choices of exit, zero loss and nonzero loss up to optical depth 5883. The maximum error normalized to the largest analytic amplitude is below $2\times10^{-14}$. A two-carrier oblique test at $k_x=0.45 k_q$ including the complex longitudinal wave number gives relative error below $10^{-12}$. This checks the sign and factor of two in the field attenuation.
-* **Model probes.** At the test momenta in `material_checks` the chiral norm is $1.982\times10^{-3}$, falling below $10^{-15}$ for a planar control. Relative changes in the achiral and chiral norms at 2048 versus 10976 orientations are $2.42\times10^{-10}$ and $1.25\times10^{-10}$. Molecular table errors there are $4.76\times10^{-5}$ and $1.71\times10^{-3}$. At five in-plateau H22 fields, direct saddle evaluation and the canonical interpolant differ by at most 0.21% and 0.47%, respectively. These are probes, not global error bounds.
+* **Model probes.** At the test momenta in `material_checks` the chiral norm is $1.982\times10^{-3}$, falling below $10^{-15}$ for a planar control. Relative changes in the achiral and chiral norms at 2048 versus 10976 orientations are $2.42\times10^{-10}$ and $1.25\times10^{-10}$. Molecular table errors there are $4.76\times10^{-5}$ and $1.71\times10^{-3}$. At five in-plateau H22 fields, direct saddle evaluation and the canonical interpolant differ by at most 0.21% and 0.47%, respectively. These probes provide local checks only.
 * **Low-order reference.** The separate characteristic-equation test `verify_2610_table1` gives 4.713, 39.947 and 8.431 mm versus 4.69, 38.82 and 8.40 mm in [Löhr et al., Table I](https://arxiv.org/pdf/2610.05271) for their THG, FWM and SFG parameters. It checks the low-order mode convention only.
 
-The production transverse box spans $2.4w_0$ in both directions. The tapered source vanishes at its edges. There is a direct Fourier sum at Gauss–Legendre nodes in the specified $k_x$ aperture and an FFT along $y$. The following are independent changes for H22 with 250 Mb. $\Delta I$ uses a common arbitrary scale throughout this table.
+The production transverse box spans $2.4w_0$ in both directions. The tapered source vanishes at its edges. There is a direct Fourier sum at Gauss–Legendre nodes in the specified $k_x$ aperture and an FFT along $y$. The following tests vary the H22 grid at 250 Mb. $\Delta I$ uses a common arbitrary scale throughout this table.
 
 | Check | $N_x,N_y,N_z,N_{k_x}$ | Window $C$ (%) | $\Delta I$ |
 |---|---|---:|---:|
@@ -341,3 +349,34 @@ The production transverse box spans $2.4w_0$ in both directions. The tapered sou
 | Combined | 512, 64, 241, 24 | 0.224851 | 0.0066934 |
 
 With the same real-space grid, increasing aperture quadrature from 16 to 24 nodes changes $C$ by less than $10^{-6}$ percentage points. The proxy on-axis to displaced-ray power ratio is below $10^{-25}$. On the wide-beam grids the interior step changes from 50 to 25 µm, with 5 µm spacing within 100 µm of either end. Refining the two-colour transverse grid from $512\times48$ to $768\times64$ and the axial grid together changes the moving-exit 20-to-5 mm ratio from 0.26373 to 0.26387. For the illustrative three-colour calculation the corresponding change ($64^2$ to $96^2$) is 0.79548 to 0.79547. Near zeros, ratios of small differences are sensitive and I round accordingly.
+
+**Axial integration.** With 10 µm spacing the intensity attenuation length is smaller than one step. The exponential varies rapidly even when the demodulated source changes slowly. On the displaced ray a trapezoid applied to the *full integrand* overestimates $I_a+I_c$ by 14% relative to the exponential integration at 2.5 µm. With the exponential integrated analytically the 10 µm result is 0.0086% below that reference. This check uses the same transverse sampling in both calculations.
+
+**Direct exit-layer check.** `exit_layer.py` resamples the last 240 µm of the focused H22 calculation at 0.25 µm intervals. It applies Simpson's rule to the full complex integrand, evaluates the $y$-source projection explicitly, and forms $I_R$ and $I_S$ separately. It shares the beam and SFA model but uses independent propagation quadrature. At 250 Mb, 240 µm is about 22 field lengths. The check gives $C=0.224854\%$ and $\Delta I=0.00669468$. The latter differs from the full-slab production result by 0.0141%. It also gives 0.999874 for the ratio of the last 100 to the last 240 µm. At 200 and 300 Mb the corresponding 240 µm contrasts are $0.22493\%$ and $0.22477\%$, while $I_a+I_c$ changes from 4.644 to 2.069 in the same arbitrary units. This tests the local sensitivity to the interpolated cross section. It does not assign a confidence interval to the analogue.
+
+**Microscopic sensitivity.** Retabulating H22 at $15\times9\times7$ field, ellipticity and ratio nodes with 16 phases and $\lvert N_2\rvert\le5$ gives $C=0.22629\%$ on the main propagation grid, a change of 0.00145 percentage points. Both short-trajectory half cycles were returned at every sampled point (1375 per standard table and 6615 on the finer table). The $(0,+1)$ slip slopes on the finer table are 342.23 and 409.61 m$^{-1}$ at focus and exit, compared with 342.27 and 409.56 m$^{-1}$ on the standard table. Changing the 0.001 a.u. taper width to 0, 0.0005 and 0.0015 a.u. gives $0.22359\%,0.22420\%,0.22544\%$, respectively. The microscopic choices have a larger effect here than the spatial refinements.
+
+![Axial integration and sensitivity of the angular-window contrast](fig3_convergence.png)
+
+## 8. Interpretation and reproduction
+
+The main result concerns interference from **two crossing colours at nonperturbative high orders in a model gas**. It is possible to have useful phase coherence over the last few micrometres even though perfect real phase matching fails. The short emitting depth limits both the accumulated slip and the available signal. A localized exit layer can still be sensitive to the relative optical phase *at that exit*. The far-field mode and the way the length is varied must therefore be specified.
+
+The principal material uncertainties are the complex carvone spectrum and actual ionization history. The calculation omits ion absorption, resonant structure, thermal changes of the molecular response, depletion, Kerr effects, time-dependent plasma and pulse evolution. The model orbital, continuum and short-trajectory prescription do not establish the magnitude or sign for a real molecule. The capillary solutions address the real propagation constants. Predicting their signal would require modal overlaps, coupling and wall losses. A comparison of absolute two- and three-colour yields would also require a microscopic three-colour calculation with competing channels.
+
+### Reproduction
+
+From the directory containing this file, use Python with NumPy, SciPy and Matplotlib. Versions used here were Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3 and Matplotlib 3.10.8. No downloads are needed with those packages installed.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 benchmarks_and_scans.py
+python3 legacy_control.py
+python3 exit_layer.py
+python3 make_figures.py
+python3 verify.py
+```
+
+* `python3 benchmarks_and_scans.py --analytic` prints the gas, phase, tuning and propagation-kernel tests without rebuilding the microscopic tables. The full command writes `results_data.json`. Inputs and tabulation details are in `analytic` and `sfa_tables`. `focused`, `wide`, `convergence` and `microscopic` contain the numerical results. `losses` holds the fixed-entrance runs and `fixed_exit` the upstream extensions. `CD_pct` denotes $100C$.
+* `absorption.py` supplies the cross-section anchors and vapour fit. `dispersion.py` and `three_color_and_capillary.py` supply the wave numbers and phase settings. `chiral_sfa.py` and `maxwell_3d.py` supply the response, beam geometry, angular transforms and field propagation. The separate `legacy_control.py` writes `legacy_control.json`. `exit_layer.py` writes the direct quadrature and the separate formal H22 density control to `exit_layer.json`.
+* `python3 verify.py` by itself uses the saved data and the Python standard library. It independently recomputes the density, absorption, dispersion fit, vector residuals and uniform-slab factors, checks the stored traces and refinements, and compares the historical ratios. It does not recompute molecular orbitals. See [proof.md](proof.md) for the analytical restrictions.

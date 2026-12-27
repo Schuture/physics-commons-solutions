@@ -19,7 +19,7 @@ mpl.rcParams.update({
     'axes.edgecolor':'#A2B5C7','axes.labelcolor':INK,'text.color':INK,
     'axes.spines.top':False, 'axes.spines.right':False, 'axes.axisbelow':True,
     'xtick.color':GREY,'ytick.color':GREY, 'xtick.minor.size':0, 'ytick.minor.size':0,
-    'legend.frameon':False, 'legend.fontsize':9, 'legend.handlelength':2.4,
+    'legend.frameon':True, 'legend.framealpha':1., 'legend.edgecolor':'none', 'legend.fontsize':9, 'legend.handlelength':2.4,
     'lines.linewidth':2.2, 'lines.markersize':5, 'lines.solid_capstyle':'round',
     'grid.color':GRID, 'grid.linewidth':.75, 'mathtext.fontset':'dejavusans',
     'savefig.facecolor':'white'
@@ -51,7 +51,7 @@ def angle_plot(data):
         ax.set_xticks([.5,1,2,5,10],['0.5','1','2','5','10'])
         ax.set_xlabel('Crossing half-angle (degrees)')
         ax.grid(axis='y')
-        ax.axvline(1., color=GREY, lw=1, ls=':')
+        ax.axvline(1., color=GREY, lw=.8, alpha=.6, ls=':')
     a.set_title('A    Focal phase and field lengths', loc='left')
     a.set_yscale('log')
     a.set_ylim(1,13500)
@@ -65,7 +65,7 @@ def angle_plot(data):
     a.plot(1.,ref['Lc_ch']*1e6,'o',color=BLUE)
     a.text(2.,7000,r'Slip $L_s$',color=TEAL)
     a.text(1.10,403,r'Chiral $L_c$',color=BLUE)
-    a.text(.565,51,r'$\ell_F$  20–100 Mb',color='#963F0D',size=9.5)
+    a.text(1.07,40,r'$\ell_F$  20–100 Mb',color='#963F0D',size=9.5)
     a.text(.565,4.25,rf'$\ell_F$  {proxy:g} Mb',color=GOLD,size=9.5)
     b.set_title('B    Uniform-source interference factor',loc='left')
     b.set_ylabel(r'$R_\infty$ relative to matching with the same loss')
@@ -113,7 +113,7 @@ def lengths_plot(data):
         bottom.axhline(0, color=GREY, lw=.8)
         bottom.set_xlabel('Length from entrance at −10 mm (mm)')
         bottom.set_ylabel(r'$\Delta I$  /  peak $|\Delta I|$ of each trace')
-        bottom.legend(loc='lower left' if j else 'lower right')
+        bottom.legend(loc='center left' if j else 'upper left',borderaxespad=.65)
     save(fig,'fig2_two_vs_three_color.png')
 
 
@@ -137,7 +137,7 @@ def convergence_plot(data):
     a.set_xlim(2.25,45)
     a.grid(axis='y')
     a.legend(loc='upper left')
-    a.text(.04,.045,'Reference: exponential integration at 2.5 μm',
+    a.text(.04,.045,'Relative to exponential integration at 2.5 μm',
            transform=a.transAxes,fontsize=8.8,color=GREY)
     a.set_ylim(2.5e-6,20)
     b.set_title('B    Change in window contrast',loc='left')

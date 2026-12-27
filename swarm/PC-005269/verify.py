@@ -160,6 +160,9 @@ def analytic(a):
         used[r['q']] = 10*round(sigma/10) if en<18 else 325
         close(r['used_Mb'],used[r['q']],'proxy rounding')
     require(set(used)==set(ORDERS),'harmonics missing')
+    require(used[21]==230 and used[22]==250,'central absorption inputs')
+    for r in a['states']['formal']['H22_by_sigma'][1:]:
+        require(r['Lfield_um']<353,'formal absorption check')
     for tag,(p,t) in GASES.items():
         s = a['states'][tag]
         close(s['p_bar'],p,tag+' pressure')
@@ -182,8 +185,180 @@ def analytic(a):
         print(f"{tag:7s}   p_sat = {s['psat_bar']:.5f} bar   "
               f"Lc = {r['Lc_ch']*1e3:.5f} mm   Ls = {r['Lc_slip']*1e3:.5f} mm   "
               f"Labs = {r['slab']['Labs_um']:.4f} um")
+        u,w,c,h = s['unequal_m0'],s['wide_2c'],s['capillary'][1],s['three_color']
+        print(f"          wide H22 {w['alpha_deg']:.5f} deg  "
+              f"unequal {u['alpha1_deg']:.5f}, {u['alpha2_deg']:.5f} deg  "
+              f"TE03 radius {c['a_um']:.3f} um   H21 {h['alpha3_mrad']:.4f} mrad")
     for key,rows in a.items():
         if key.endswith('_scan'):
             for r in rows:
                 phase_lengths(r)
     return used
+
+
+def check_observables(ia,ic,delta,cd):
+    require(ia>=0 and ic>=0,'negative power')
+    require(abs(delta)<=4*m.sqrt(ia*ic)*(1+1e-12),'Cauchy bound on interference')
+    if cd is not None:
+        close(cd,100*delta/(ia+ic),'contrast normalization',absolute=1.e-12)
+
+
+def at_length(row, mm):
+    c = row['curve']
+    i = min(range(len(c['L_mm'])), key=lambda i:abs(c['L_mm'][i]-mm))
+    close(c['L_mm'][i],mm,'sample length',absolute=1.e-12)
+    return c['dI'][i]
+
+
+def spectra(s,proxy,formal=False):
+    p,t,eta = s['p_bar'],s['T_K'],s['eta']
+    if formal:
+        require((p,t)==GASES['formal'] and p>pressure(t),'formal control labelling')
+    else:
+        require(p<pressure(t),'production state exceeds saturation')
+    require(s['losses'][-1]['sigma_Mb']==proxy[s['q']],'wrong absorption scenario')
+    key = 'window' if 'thin_focus' in s else 'axis'
+    for scan in ('losses','fixed_exit'):
+        for i,row in enumerate(s.get(scan,[])):
+            mu = attenuation(p,t,eta,row['sigma_Mb'])
+            close(row['mu_per_m'],mu,'absorption coefficient')
+            if mu:
+                close(row['Labs_um'],1.e6/mu,'simulated intensity depth')
+            for obs in row['end'].values():
+                check_observables(obs['Iach'],obs['Ich'],obs['dI'],obs['CD_pct'])
+            end = row['end'][key]
+            if 'curve' in row:
+                c = row['curve']
+                require(all(len(vals)==s['grid'][2] for vals in c.values()),'spectrum size')
+                require(c['CD_pct'][0] is None and c['dI'][0]==0,'zero-length limit')
+                require(all(a<b for a,b in zip(c['L_mm'],c['L_mm'][1:])),'length ordering')
+                close(c['L_mm'][-1],s['length_mm'],'slab length')
+                for args in zip(c['Iach'],c['Ich'],c['dI'],c['CD_pct']):
+                    check_observables(*args)
+                for k,v in end.items():
+                    close(c[k][-1],v,'trace endpoint')
+                    close(s['losses'][i]['end'][key][k],v,'two exit conventions',tol=2e-7)
+            if 'samples' in row:
+                r = row['samples']
+                for length,v,ratio in zip((5,10,15,20),r['dI'],r['ratio_to_5mm']):
+                    if 'curve' in row:
+                        close(v,at_length(row,length),'moving boundary sample')
+                    close(ratio,v/r['dI'][0],'normalized trace')
+                close(r['dI'][-1],end['dI'],'20 mm endpoint')
+
+
+def numerical(d,proxy):
+    k = d['kernel']
+    require(max(r['max_norm_error'] for r in k['ramps'])<1e-11,'linear-source integral')
+    require(k['oblique_relative']<1e-10,'oblique-source integral')
+    for name,s in d['sfa_tables'].items():
+        count = len(s['F'])*len(s['eps'])*(1+(len(s['ratio'])-1)*s['nphi']//2)
+        require(count==s['saddle_samples'] and not s['incomplete_pairs'],name+' saddle check')
+    c,w = d['convergence'], d['wide']
+    for case in [*d['focused'].values(),*w.values(),c['dilute'],c['dense_summary']]:
+        spectra(case,proxy)
+    focused = d['focused']['22']
+    ref = focused['losses'][0]['end']['window']
+    denom = ref['Iach']+ref['Ich']
+    print('Focused H22  sigma (Mb)    Y           J          C (%)')
+    for r in focused['losses']:
+        v = r['end']['window']
+        print(f"             {r['sigma_Mb']:>8g}     {(v['Iach']+v['Ich'])/denom:9.6f} "
+              f" {v['dI']/denom:12.5g}   {v['CD_pct']:+.6f}")
+    for row in focused['fixed_exit'][1:]:
+        ratios = [at_length(row,mm)/at_length(row,1.2) for mm in (.01,.05,.1)]
+        print(f"  {row['sigma_Mb']:g} Mb, 10, 50, 100 um at the focused exit  "
+              + ' '.join(f'{v:.6f}' for v in ratios))
+    last = focused['losses'][-1]
+    require(last['center_to_ray_power']<1e-25,'axial node')
+    ref = last['end']['window']['CD_pct']
+    close(ref,.2248424,'main H22 window',tol=1e-4)
+    close(ref,c['spatial']['combined']['CD_pct'],'combined spatial grid',tol=.0002)
+    close(ref,c['fine_table']['CD_pct'],'SFA refinement',tol=.01)
+    for r in c['axial']:
+        close(r['kernel_ray_power_over_fine'],r['ray_power']/c['axial'][-1]['ray_power'],
+              'axial refinement')
+    for r in c['slopes']+c['slopes_fine']+c['fine_table_slopes']:
+        for tag in ('plus','minus','sum'):
+            b = r[tag]
+            close(b['dk_slip'],b['dk_ach']-b['dk_ch'],'source slope difference')
+            for j in ('ach','ch','slip'):
+                close(b['Lc_'+j+'_mm'],1000*m.pi/abs(b['dk_'+j]),'local length')
+    for tag in ('two','three'):
+        case = w[tag]
+        proxy_row = case['fixed_exit'][-1]
+        ratios = [at_length(proxy_row,mm)/at_length(proxy_row,20) for mm in (.01,.05,.1,5.)]
+        require(abs(ratios[2]-1)<.001,'saturation test at 100 um')
+        weak = case['fixed_exit'][1]
+        require(abs(at_length(weak,1)/at_length(weak,20)-1)<.003,'saturation at 20 Mb')
+        end = case['losses'][-1]['samples']['ratio_to_5mm'][-1]
+        fine = w[tag+'_fine']['losses'][-1]['samples']['ratio_to_5mm'][-1]
+        close(end,fine,'wide refinement',tol=.001)
+        print(f"{tag} colours, fixed exit at 10, 50, 100, 5000 um  "
+              + ' '.join(f'{v:.6f}' for v in ratios))
+        print(f"  moving exit 20-to-5 mm ratio   {end:.6f}   refined {fine:.6f}")
+
+
+def legacy():
+    old = json.loads((HERE/'legacy_control.json').read_text())
+    published = old['formal_coarse']['as_posted_lossless']['ratio_to_5mm']
+    require([round(x,2) for x in published]==[1.,4.30,9.89,16.79],'posted trace')
+    for label in ('formal','main'):
+        s = old[label+'_fine']
+        require(s['formal_only']==(label=='formal'),'historical gas label')
+        for i,r in enumerate(s['losses']):
+            close(r['mu_per_m'],attenuation(*GASES[label],s['eta'],r['sigma_Mb']),'historical loss')
+            for x,y in zip(r['dI'],r['ratio_to_5mm']):
+                close(x/r['dI'][0],y,'historical ratio')
+            close(r['ratio_to_5mm'][-1],old[label+'_coarse']['losses'][i]['ratio_to_5mm'][-1],
+                  'legacy grid comparison',tol=2.e-5)
+        print('Posted source at',label,'density, 20-to-5 mm ratios',
+              [round(r['ratio_to_5mm'][-1],6) for r in s['losses']])
+
+
+
+def layer(d):
+    r = json.loads((HERE/'exit_layer.json').read_text())
+    for label,case in r['formal_only'].items():
+        spectra(case,{22:250},formal=True)
+        current = d['focused']['22'] if label=='base' else d['convergence']['dense_summary']
+        for name in ['grid','p_bar','q','m','eta','waist_um','alpha_deg','taper','length_mm']:
+            require(case[name]==current[name],'source geometry changed in formal control')
+        ratios = []
+        for row,main in zip(case['losses'],current['losses']):
+            close(row['sigma_Mb'],main['sigma_Mb'],'formal control cross section')
+            ratios.append(round(row['end']['window']['CD_pct'],6))
+        print(f"Formal 404 K H22 {label} C (%) at 0, 20, 100, 250 Mb  {ratios}")
+    close(r['dz_um'],.25,'direct integration step')
+    close(r['exit_mm']-r['entrance_mm'],.24,'layer depth')
+    slab = d['focused']['22']['fixed_exit'][-1]
+    for case in r['cases']:
+        sigma = case['sigma_Mb']
+        close(case['mu_per_m'],attenuation(.5,490.,.005,sigma),'layer absorption')
+        v = case['simpson'][-1]
+        for field in ('dI','power'):
+            fine = case['fine_trapezoid'][field]
+            coarse = case['coarse_trapezoid'][field]
+            close(v[field],(4*fine-coarse)/3,'intensity-level quadrature agreement',tol=1e-6)
+        for obs in case['simpson']:
+            close(obs['CD_pct'],100*obs['dI']/obs['power'],'layer contrast')
+        print(f"Last 240 um at {sigma:g} Mb   power = {v['power']:.6f}  "
+              f"dI = {v['dI']:.8g}   C = {v['CD_pct']:.6f} %")
+        if sigma==250:
+            full = slab['end']['window']
+            close(full['Iach']+full['Ich'],v['power'],'truncated vs full intensity',tol=.0003)
+            close(full['CD_pct'],v['CD_pct'],'truncated vs full contrast',tol=.0003)
+            close(full['dI'],v['dI'],'truncated vs full difference',tol=.0003)
+            for depth,obs in zip(case['depths_um'],case['simpson']):
+                if depth%10==0:
+                    close(obs['dI'],at_length(slab,depth*.001),'near-exit check',tol=.0005)
+
+
+
+if __name__=='__main__':
+    results = json.loads((HERE/'results_data.json').read_text())
+    proxies = analytic(results['analytic'])
+    numerical(results,proxies)
+    legacy()
+    layer(results)
+    print('All numerical consistency checks passed.')
