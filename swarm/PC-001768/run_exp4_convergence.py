@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Exp 4 (patched): High-frequency regression test, equilibrium Vlasov residual,
-numerical convergence (+1 refinement beyond headline), and robustness audit
+Exp 4 (revised): High-frequency regression test, equilibrium Vlasov residual,
+numerical convergence (N_e, N_i, N_u, and multi-resolution (k_par, k_y) grid
+convergence across C1, C2, C3 inside |k_par|, k_y <= 0.8), and robustness audit
 for PC-001768 (stratified_vlasov.py).
 """
 from __future__ import annotations
@@ -10,6 +11,7 @@ import numpy as np
 from numpy.polynomial.hermite import hermgauss
 from numpy.polynomial.laguerre import laggauss
 import stratified_vlasov as sv
+from run_exp3_coupling import find_peak_fine
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "exp4_convergence.json")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
@@ -34,7 +36,6 @@ def check_high_freq_identity():
         assert m_abs < 1e-7, f"D_eq(w->inf) FAILED for {label}: {m_abs:.3e}"
         rows.append({"label": label, "max_abs_Deq": m_abs, "max_abs_xy_yx": m_xy})
         print(f"  {label:22s}: max|D_eq(1e4)|={m_abs:.2e} max|xy,yx|={m_xy:.2e}")
-    # Also electrostatic beta_e=1e-3 chi_eq check at w=0.01+0.015j
     p_es = sv.PlasmaParams(beta_e=1e-3, L_T=25.0, H_over_L_T=1/3, q_model="krook", eps_q=0.02, include_q_grad=True, N_e=5)
     k = np.array([0.30, 0.50, 0.0])
     ce = sv.dispersion_components(0.01 + 0.015j, 0.30, 0.50, 0.0, p_es)["e_q"]
@@ -108,14 +109,11 @@ def main():
     eq = check_equilibrium_vlasov()
     out["equilibrium_check"] = eq
     print(f"  max Vlasov rel res = {eq['max_vlasov_rel_residual']:.2e}")
-    print(f"  hK: dn={eq['hK_delta_n']:.2e}, ux={eq['hK_u_x']:.2e}, Pzz={eq['hK_delta_Pzz']:.2e}, q={eq['hK_q_par_over_qfs']:.6f}")
 
-    # Primary coupled reference point: C2 eb=2.0, kp=-0.70, ky=0.25 (constructive whistler-eMTI resonance!)
     kp_c, ky_c = -0.70, 0.25
     p_ref = sv.PlasmaParams(beta_e=100.0, L_T=25.0, H_over_L_T=1/3, q_model="krook", eps_q=0.02,
                             include_q_grad=True, ion_model="unmagnetized_kinetic", N_e=12)
     w_ref, _ = sv.solve_root(-0.0026 + 0.0031j, kp_c, ky_c, 0.0, p_ref, min_abs_w=1e-5)
-    print(f"\n  Reference C2 (kp={kp_c}, ky={ky_c}, Ne=12): w=({w_ref.real:+.7e}, {w_ref.imag:+.7e})")
 
     print("\n=== Exp 4-2: Electron harmonic truncation N_e (kp=-0.70, ky=0.25) ===")
     ne_rows = []
@@ -125,7 +123,6 @@ def main():
         wn, svn = sv.solve_root(w_ref, kp_c, ky_c, 0.0, pn, min_abs_w=1e-5)
         rel = float(abs(wn - w_ref) / abs(w_ref))
         ne_rows.append({"N_e": ne, "wr": float(wn.real), "wi": float(wn.imag), "sv": float(svn), "rel_err_vs_12": rel})
-        print(f"  N_e={ne:2d}: w=({wn.real:+.6e},{wn.imag:+.6e}) rel={rel:.2e} sv={svn:.1e}")
     out["N_e_convergence"] = ne_rows
 
     print("\n=== Exp 4-3: Ion harmonic truncation N_i vs UK+closure vs Boltz+closure (C2, kp=-0.70, ky=0.25) ===")
@@ -135,7 +132,6 @@ def main():
                              include_q_grad=True, ion_model="magnetized_full", N_e=5, N_i=ni)
         wi, svi = sv.solve_root(w_ref, kp_c, ky_c, 0.0, pi, min_abs_w=1e-5)
         ni_rows.append({"model": f"mag_Ni_{ni}", "N_i": ni, "wr": float(wi.real), "wi": float(wi.imag), "sv": float(svi)})
-        print(f"  mag N_i={ni:3d}: w=({wi.real:+.6e},{wi.imag:+.6e}) sv={svi:.1e}")
     w_ni120 = ni_rows[-1]["wr"] + 1j * ni_rows[-1]["wi"]
     for m_name in ["boltzmann", "unmagnetized_kinetic"]:
         pm = sv.PlasmaParams(beta_e=100.0, L_T=25.0, H_over_L_T=1/3, q_model="krook", eps_q=0.02,
@@ -144,7 +140,6 @@ def main():
         rel = float(abs(wm - w_ni120) / abs(w_ni120))
         ni_rows.append({"model": f"{m_name}+closure", "N_i": None, "wr": float(wm.real), "wi": float(wm.imag),
                         "sv": float(svm), "rel_vs_Ni120": rel})
-        print(f"  {m_name:20s}+closure: w=({wm.real:+.6e},{wm.imag:+.6e}) rel_vs_120={rel:.2e}")
     for r in ni_rows:
         if "rel_vs_Ni120" not in r:
             r["rel_vs_Ni120"] = float(abs((r["wr"] + 1j * r["wi"]) - w_ni120) / abs(w_ni120))
@@ -162,28 +157,49 @@ def main():
         q_nu = ns["ql_heat_flux_rate"](w_ref, kp_c, ky_c, 0.0, p_ql)
         nu_rows.append({"N_u": nu, "dq_par_dt": q_nu["dq_par_dt"],
                         "dKtot_dt": q_nu["dKtot_dt"], "energy_cons_err": q_nu["energy_cons_err"]})
-        print(f"  N_u={nu:2d}: dq={q_nu['dq_par_dt']:+.8e} e_err={q_nu['energy_cons_err']:.2e}")
     out["N_u_convergence"] = nu_rows
 
-    print("\n=== Exp 4-5: k-grid refinement (+1 refinement) on eMTI-only interior peak (beta=100, L_T=25) ===")
-    kg_rows = []
-    p_e_kg = sv.PlasmaParams(beta_e=100.0, L_T=25.0, H_over_L_T=1/3, q_model="none",
+    print("\n=== Exp 4-5: Multi-resolution (k_par, k_y) grid convergence inside |k_par|, k_y <= 0.8 ===")
+    from concurrent.futures import ProcessPoolExecutor
+    def _kgrid_case(args):
+        name, beta, LT = args
+        pe = sv.PlasmaParams(beta_e=beta, L_T=LT, H_over_L_T=1/3, q_model="none",
                              ion_model="unmagnetized_kinetic", N_e=5)
-    for nkp, nky in [(9, 5), (15, 9), (21, 13), (27, 17)]:
-        kpg = np.linspace(0.08, 0.85, nkp)
-        kyg = np.linspace(0.20, 1.30, nky)
-        best = None
-        for kp in kpg:
-            for ky in kyg:
-                wTe = -0.5 * ky / 25.0; wPe = -0.5 * ky / (25.0 / 3.0)
-                g112 = np.sqrt(0.5 * np.sqrt(np.pi) * (wTe**2 / kp) * abs(0.5 * wTe - wPe))
-                ws, svv = sv.solve_root((1.0 + 1j) * g112, float(kp), float(ky), 0.0, p_e_kg, min_abs_w=1e-5, max_muller=24)
-                if svv < 1e-7 and ws.imag > 0 and (best is None or ws.imag > best[2].imag):
-                    best = (float(kp), float(ky), ws)
-        kg_rows.append({"n_kp": nkp, "n_ky": nky, "kp_peak": best[0], "ky_peak": best[1],
-                        "wr_peak": float(best[2].real), "wi_peak": float(best[2].imag)})
-        print(f"  grid ({nkp:2d}x{nky:2d}): kp*={best[0]:.3f} ky*={best[1]:.3f} w*=({best[2].real:+.6e},{best[2].imag:+.6e})", flush=True)
-    out["kgrid_convergence"] = kg_rows
+        pw = sv.PlasmaParams(beta_e=beta, q_model="krook", eps_q=2.0/beta,
+                             ion_model="unmagnetized_kinetic", N_e=5)
+        pc = sv.PlasmaParams(beta_e=beta, L_T=LT, H_over_L_T=1/3, q_model="krook", eps_q=2.0/beta,
+                             include_q_grad=True, ion_model="unmagnetized_kinetic", N_e=5)
+        rows_k = []
+        for label_g, dk, polish in [("dk=0.20", 0.20, False), ("dk=0.10", 0.10, False),
+                                    ("polished", 0.10, True)]:
+            n_pos = int(round(0.80 / dk))
+            kpg_p = np.linspace(dk, 0.80, n_pos)
+            kpg_a = np.concatenate([-kpg_p[::-1], kpg_p])
+            kyg = np.linspace(0.0, 0.80, n_pos + 1)
+            re = find_peak_fine(pe, kpg_p, kyg[1:], polish=polish, want_ql=False,
+                                kp_bounds=(0.02, 0.80), ky_bounds=(0.02, 0.80))
+            rw = find_peak_fine(pw, kpg_p, np.array([0.0]), polish=polish, want_ql=False,
+                                kp_bounds=(0.02, 0.80), ky_bounds=(0.0, 0.0))
+            rc = find_peak_fine(pc, kpg_a, kyg, polish=polish, want_ql=False,
+                                kp_bounds=(-0.80, 0.80), ky_bounds=(0.0, 0.80))
+            syn = float(rc["wi"] / max(re["wi"], rw["wi"], 1e-30))
+            rows_k.append({
+                "grid": label_g, "dk": dk, "n_kp_total": len(kpg_a), "n_ky": len(kyg),
+                "emti_wi": re["wi"], "emti_k": [re["kp"], re["ky"]],
+                "whfi_wi": rw["wi"], "whfi_k": [rw["kp"], rw["ky"]],
+                "coupled_wi": rc["wi"], "coupled_k": [rc["kp"], rc["ky"]],
+                "synergy_vs_max": syn,
+                "emti_on_ky_edge": re["on_ky_edge"], "coupled_on_ky_edge": rc["on_ky_edge"],
+            })
+        return name, rows_k
+    kgrid_conv = {}
+    for name, beta, LT in [("C1_b40_LT15", 40.0, 15.0), ("C2_b100_LT25", 100.0, 25.0), ("C3_b1000_LT80", 1000.0, 80.0)]:
+        nm, rows_k = _kgrid_case((name, beta, LT))
+        kgrid_conv[nm] = rows_k
+        for r in rows_k:
+            print(f"  {nm} {r['grid']:8s}: eMTI={r['emti_wi']:.5e}({r['emti_k'][0]:+.3f},{r['emti_k'][1]:.3f}) "
+                  f"WHFI={r['whfi_wi']:.5e} C={r['coupled_wi']:.5e}({r['coupled_k'][0]:+.3f},{r['coupled_k'][1]:.3f}) syn={r['synergy_vs_max']:.4f}", flush=True)
+    out["kgrid_convergence"] = kgrid_conv
 
     print("\n=== Exp 4-6: Physical parameter robustness (C2, eb=2.0, kp=-0.70, ky=0.25) ===")
     rob = {}
@@ -202,7 +218,6 @@ def main():
                              include_q_grad=True, ion_model="unmagnetized_kinetic", N_e=5, **kwargs)
         wr, svr = sv.solve_root(w_ref, kp_c, ky_c, 0.0, pr, min_abs_w=1e-5)
         rob[label] = {"wr": float(wr.real), "wi": float(wr.imag), "sv": float(svr)}
-        print(f"  {label:14s}: w=({wr.real:+.5e},{wr.imag:+.5e}) sv={svr:.1e}")
     out["robustness_C2"] = rob
 
     with open(OUT, "w") as f:

@@ -50,13 +50,13 @@ def fig1_benchmarks():
     for beta, col, mk in [(20.0, "tab:blue", "o"), (100.0, "tab:orange", "s"), (1000.0, "tab:green", "^")]:
         sub = [r for r in wh if r["beta_e"] == beta]
         ax.plot([r["eps_q_beta"] for r in sub], [r["wi_beta"] for r in sub],
-                marker=mk, color=col, lw=1.8, label=rf"$\beta_e={int(beta)}$ ($+\,k_\parallel$)")
+                marker=mk, color=col, lw=1.8, label=r"$\beta_e=" + f"{int(beta)}" + r"$ ($v_{{\rm ph},\parallel}>0$)")
         ax.plot([r["eps_q_beta"] for r in sub], [r["wi_neg_kp"] * beta for r in sub],
                 marker=mk, color=col, ls="--", mfc="none", alpha=0.6)
     ax.axhline(0, color="gray", lw=0.8)
     ax.set_xlabel(r"$\epsilon_q \beta_e$  ($q_\parallel/q_{\rm fs} = \frac{5}{4}\epsilon_q$)")
     ax.set_ylabel(r"$\beta_e \gamma_{\rm max} / \Omega_e$")
-    ax.set_title(r"(b) WHFI Benchmark ($+k_\parallel$ solid, $-k_\parallel$ dashed)")
+    ax.set_title(r"(b) WHFI Benchmark ($v_{{\rm ph},\parallel}>0$ solid, $<0$ dashed)")
     ax.legend(fontsize=8)
     ax.grid(alpha=0.3)
 
@@ -170,28 +170,29 @@ def fig3_coupling_2d():
     wi_e = to_arr(m["emti"]["wi"]) * 100
     wi_w = to_arr(m["whfi"]["wi"]) * 100
     wi_c = to_arr(m["coupled"]["wi"]) * 100
-    prh_c = to_arr(m["coupled"]["P_RH_B"])
-    bpar_c = to_arr(m["coupled"]["B_par_frac"])
 
-    vmax = np.nanpercentile(np.maximum(wi_c, 0), 99)
+    vmax = np.nanpercentile(np.maximum(wi_c, 0), 99.5)
     cmap_v = plt.get_cmap("viridis").copy()
     cmap_v.set_bad(color="#e6e6e6")
 
     fig, axes = plt.subplots(2, 2, figsize=(11.5, 9.0))
 
     im = axes[0, 0].pcolormesh(K_Y, K_P, np.where(wi_e > 0, wi_e, np.nan), shading="auto", cmap=cmap_v, vmin=0, vmax=max(np.nanmax(wi_e), 0.1))
+    axes[0, 0].axvline(0.8, color="w", ls=":", lw=1.2)
     plt.colorbar(im, ax=axes[0, 0], label=r"$\beta_e \gamma / \Omega_e$")
     axes[0, 0].set_title(r"(a) eMTI-only ($\beta_e=100,\,L_T=25,\,\epsilon_q=0$; own scale)")
     axes[0, 0].set_ylabel(r"$k_\parallel \rho_e$")
 
     im = axes[0, 1].pcolormesh(K_Y, K_P, np.where(wi_w > 0, wi_w, np.nan), shading="auto", cmap=cmap_v, vmin=0, vmax=max(np.nanmax(wi_w), 0.1))
+    axes[0, 1].axvline(0.8, color="k", ls=":", lw=1.0, alpha=0.6)
     plt.colorbar(im, ax=axes[0, 1], label=r"$\beta_e \gamma / \Omega_e$")
     axes[0, 1].set_title(r"(b) WHFI-only ($\beta_e=100,\,L_T=\infty,\,\epsilon_q\beta_e=2$; own scale)")
 
-    # (c) Coupled full map across k_par in [-0.85, +0.85] with synergy contour
+    # (c) Coupled full map across k_par in [-0.95, +0.95], k_y in [0, 1.20]
     im = axes[1, 0].pcolormesh(K_Y, K_P, np.where(wi_c > 0, wi_c, np.nan), shading="auto", cmap=cmap_v, vmin=0, vmax=vmax)
     diff = wi_c - np.maximum(np.nan_to_num(wi_e, nan=0.0), np.nan_to_num(wi_w, nan=0.0))
-    axes[1, 0].contour(K_Y, K_P, np.nan_to_num(diff, nan=0.0), levels=[0.05, 0.12], colors=["w"], linewidths=1.0, linestyles="--")
+    axes[1, 0].contour(K_Y, K_P, np.nan_to_num(diff, nan=0.0), levels=[0.08, 0.16], colors=["w"], linewidths=1.0, linestyles="--")
+    axes[1, 0].axvline(0.8, color="cyan", ls=":", lw=1.3, label=r"$k_y\rho_e=0.8$ box edge")
     axes[1, 0].axhline(0.0, color="w", lw=0.6, alpha=0.5)
     axes[0, 0].axhline(0.0, color="k", lw=0.5, alpha=0.4)
     axes[0, 1].axhline(0.0, color="k", lw=0.5, alpha=0.4)
@@ -199,6 +200,7 @@ def fig3_coupling_2d():
     axes[1, 0].set_title(r"(c) Coupled Full ($\beta_e=100,\,L_T=25,\,\epsilon_q\beta_e=2$)")
     axes[1, 0].set_xlabel(r"$k_y \rho_e$")
     axes[1, 0].set_ylabel(r"$k_\parallel \rho_e$")
+    axes[1, 0].legend(fontsize=7.5, loc="upper right")
 
     # (d) k_par slice in [-0.85, +0.85] at C2 (k_y = 0.25)
     ax = axes[1, 1]
@@ -220,9 +222,9 @@ def fig3_coupling_2d():
             ax.plot([x["kp"] for x in pts_p], [x["wi"] * 100 for x in pts_p], ls="--", color=col, lw=1.3, alpha=0.8)
     ax.axvline(0, color="gray", lw=0.7)
     ax.axhline(0, color="gray", lw=0.7)
-    ax.set_xlabel(r"$k_\parallel \rho_e$  (at $k_y\rho_e = 0.25$)")
+    ax.set_xlabel(r"$k_\parallel \rho_e$  (at fixed $k_y\rho_e = +0.25$)")
     ax.set_ylabel(r"$\beta_e \gamma / \Omega_e$")
-    ax.set_title(r"(d) $\pm k_\parallel$ Resonance & Suppression ($k_y\rho_e=0.25$)")
+    ax.set_title(r"(d) Fixed-$k_y$ Asymmetry ($k_\parallel<0 \Rightarrow v_{{\rm ph},x}>0,\,v_{{\rm ph},y}<0$)")
     ax.legend(fontsize=6.8, loc="upper center")
     ax.grid(alpha=0.3)
 
@@ -245,7 +247,7 @@ def fig4_ablation_ql():
     ax.plot(eb, [r["coupled_full"]["wi"] * 100 for r in rows], "ro-", ms=5, lw=1.8, label="Coupled (full Vlasov)")
     ax.set_xlabel(r"$\epsilon_q \beta_e$")
     ax.set_ylabel(r"$\beta_e \gamma_{\rm max} / \Omega_e$")
-    ax.set_title(r"(a) C2 Ablations ($\beta_e=100,\,L_T=25,\,|k_\parallel|,k_y\leq 0.8$)")
+    ax.set_title(r"(a) C2 Fine-Grid Ablations ($|k_\parallel|,k_y\leq 0.8$; $k_y=0.8$ edge)")
     ax.legend(fontsize=7.5)
     ax.grid(alpha=0.3)
 

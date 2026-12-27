@@ -4,6 +4,9 @@ Exact linear stratified Vlasov-Maxwell dispersion solver in electron units.
 Equilibrium (Xu & Kunz 2016, JPP 82, 905820507, arXiv:1608.05316, Secs. 3-4):
   B_0 = B_0 e_x,  g = -g e_z,  E_0 = E_0 e_z,
   d ln P_s / dz = -1/H < 0,  d ln T_s / dz = -1/L_T < 0.
+  Note that B_0 is strictly perpendicular to g and grad(T_0), so b_0 . grad(T_0) = 0
+  (no field-aligned equilibrium temperature gradient); any parallel heat flux q_par
+  (eps_q) is therefore an externally imposed free parameter independent of L_T.
   F_{0e}(Z_e, E_e, v_x) = F_{M,e}(Z_e, E_e) [1 + h_q(Z_e, E_e, v_x)]
   where Z_e = z - v_y/Omega_e, E_e = m_e v^2/2 + q_e Phi_e(z), and v_x
   are exact constants of motion, so the stratified Vlasov equation is
@@ -835,6 +838,7 @@ def solve_root(
     maxfev: int = 50,
     min_abs_w: float = 1e-12,
     max_muller: int = 32,
+    use_hybr: bool = True,
 ) -> tuple[complex, float]:
     """
     Polish a complex root using Muller's method (3-point complex quadratic
@@ -874,7 +878,7 @@ def solve_root(
         z0, z1, z2 = pts
         f0, f1, f2 = vals
         h0, h1 = z1 - z0, z2 - z1
-        if abs(h0) < 1e-15 or abs(h1) < 1e-15:
+        if abs(h0) < 1e-15 or abs(h1) < 1e-15 or abs(h1 + h0) < 1e-15:
             break
         d0 = (f1 - f0) / h0
         d1 = (f2 - f1) / h1
@@ -883,7 +887,7 @@ def solve_root(
         c = f2
         disc = np.sqrt(b * b - 4.0 * a * c)
         den = b + disc if abs(b + disc) >= abs(b - disc) else b - disc
-        if abs(den) < 1e-30:
+        if abs(den) < 1e-30 or not np.isfinite(den.real) or not np.isfinite(den.imag):
             break
         step = -2.0 * c / den
         # Clamp wild jumps to 0.8x |z2| so we stay on the intended branch
@@ -902,7 +906,7 @@ def solve_root(
             break
 
     # Stage 2: tight trust-region hybr polish only if already near a root
-    if 1e-11 < best_sv < 5e-3:
+    if use_hybr and 1e-11 < best_sv < 5e-3:
         def f_vec(xy):
             val, _ = eval_both(xy[0] + 1j * xy[1])
             return np.array([val.real, val.imag])
@@ -1154,6 +1158,11 @@ def eigenmode_diagnostics(
     # Note: pow_em = (|k x E|^2) * gamma / |w|^2 > 0 (magnetic energy growth rate!)
     # Check exact balance: pow_em + pow_buoy + pow_emax + pow_eq + pow_ion = 0!
     # So species energy input = -pow_s -> wave+buoyancy receives pow_em + pow_buoy!
+    sgn_wr = 1.0 if w_hat.real >= 0.0 else -1.0
+    P_RH_E_phys = float(sgn_wr * P_RH_E)
+    P_RH_B_phys = float(sgn_wr * P_RH_B)
+    vph_par = float(w_hat.real / k_par) if abs(k_par) > 0.0 else float("nan")
+
     denom = pow_em + abs(pow_buoy) + 1e-30
     return {
         "E_par_frac": float(abs(E[0])),
@@ -1161,6 +1170,9 @@ def eigenmode_diagnostics(
         "B_perp_frac": float(np.sqrt(b_perp2)),
         "P_RH_E": P_RH_E,
         "P_RH_B": P_RH_B,
+        "P_RH_E_phys": P_RH_E_phys,
+        "P_RH_B_phys": P_RH_B_phys,
+        "vph_par": vph_par,
         "pow_emax": pow_emax,
         "pow_eq": pow_eq,
         "pow_ion": pow_ion,
