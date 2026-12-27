@@ -3,11 +3,16 @@ Script 4 for PC-002065 (CeCoIn5 Q-phase):
 1. Converged 7x7 dynamical coupled-channel RPA spin resonance Im chi_zz(Q1, omega) & Im chi_{dbar,dbar}(Q1, omega)
    below H_Q in Model B (clean spin-exciton gap = 0.557 t), calibrated to w0(H=0) = 0.28 t:
      - Check 0: Exact 7x7 analytical dynamical susceptibility vs brute-force 4x4 eigh (< 1e-13).
+     - Uniform q=0 p-wave stability audit at T=0.01 (Nk=512): Vt_NM^allq = Vt_NM(q=0, h=0.3116) = 1.0851
+       (verifying Vt=0.95 is strictly all-q-stable with Tc_p=0.00427 < 0.01, whereas momentum-independent
+       Vt=3.50 and Vt=4.505 condense uniform p-wave in the normal state and beat d-wave even at h=0).
      - Nk convergence table: Nk = 96, 128, 192, 256, and 320 (one size beyond reported 256).
-     - Fine Ising anisotropy sweep J_d/J_z in [0.94 .. 1.00] (at Vt=0 and Vt=3.5 < Vt_NM) pinpointing
-       the exact experimental intensity asymmetry I_-/I_+ ~ 2 with zero low-field chi_{dbar,dbar}.
+     - Fine Ising anisotropy sweep J_d/J_z in [0.94 .. 1.00] comparing Vt=0 vs all-q-stable Vt=0.95
+       (< Vt_NM^allq = 1.0851), plus a clearly labeled Q1-peaked reference diagnostic at Vt(Q1)=3.50
+       (requiring Vt(Q1)/Vt(0) > 3.23 to avoid q=0 condensation).
      - Full 5-regime field evolution (Heisenberg SDW, Strong-Ising SDW, Partial-Ising SDW,
-       Cooperative Partial-Ising SDW + Subdominant PDW, and Primary PDW) all calibrated to exact w0(0)=0.28!
+       All-q-Stable Coop Partial-Ising SDW + Weak PDW at Vt=0.95, and Counterfactual Primary PDW
+       at Vt=4.505) all calibrated to exact w0(0)=0.28!
 2. Exact numerical verification of Theorem 4 (S_Q = T_{pi/Q1} e^{i pi N / 2} M_dbar Polarization Selection Rule)
    for the Nov 2026 central spin resonance mode (Tam et al., arXiv:2611.30395):
      - Verified on EVEN supercell L=8 (exact S_Q to ~1e-17) and ODD supercell L=9 (q=4/9, umklapp ~1e-10)
@@ -25,7 +30,8 @@ import json, time, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from script1_susceptibility_and_nogo import MODELS, Q1
+from script1_susceptibility_and_nogo import fast_static_blockA, MODELS, Q1
+from script2_selfconsistent_phase_diagram import eps_grid, calibrate_Vd, audit_uniform_pwave_4x4, find_Tc_p
 
 sx = np.array([[0, 1], [1, 0]], dtype=complex)
 sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
@@ -256,7 +262,11 @@ if __name__ == "__main__":
     t_start = time.time()
     out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
     os.makedirs(out_dir, exist_ok=True)
-    results = {"rpa_convergence": [], "ising_sweep": [], "rpa_regimes": {}, "selection_rule_L8": {}, "selection_rule_L9": {}, "qphase_central_rpa": {}}
+    results = {
+        "q0_stability_audit": {}, "rpa_convergence": [], "ising_sweep": [],
+        "ising_sweep_Q1_peaked_ref": [], "rpa_regimes": {},
+        "selection_rule_L8": {}, "selection_rule_L9": {}, "qphase_central_rpa": {},
+    }
 
     # ===== CHECK 0: Verify fast 7x7 dynamical chi against brute-force 4x4 eigh =====
     def _ref_chi7_check(Nk=32, h_c=0.10, w_c=0.20, eta_c=0.008):
@@ -298,15 +308,50 @@ if __name__ == "__main__":
     assert err_dyn < 1e-13
     results["check0_max_diff"] = err_dyn
 
+    # ===== CHECK 1: Uniform q=0 p-Wave Normal-State Stability Audit in Model B (T=0.01) =====
+    print("\n=== CHECK 1: All-q Normal-State Stability Audit in Model B (T=0.01, Nk=512) ===")
+    eps_B, eta_B = eps_grid(MODELS["ModelB_hotspot"], 256)
+    Vd_B = calibrate_Vd(eps_B, eta_B, D_target=0.40, T=0.005)
+    c0_h0, _, _ = fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.0, 0.0, 0.01, (0.0, 0.0))
+    c0_h20, _, _ = fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.0, 0.20, 0.01, (0.0, 0.0))
+    c0_h31, _, _ = fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.0, 0.3116, 0.01, (0.0, 0.0))
+    cQ_h20, _, _ = fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.0, 0.20, 0.01, Q1)
+    cQ_h31, _, _ = fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.0, 0.3116, 0.01, Q1)
+    Vt_NM_0_h0 = float(1.0 / np.linalg.eigvalsh(c0_h0[1:, 1:])[-1])
+    Vt_NM_0_h20 = float(1.0 / np.linalg.eigvalsh(c0_h20[1:, 1:])[-1])
+    Vt_NM_allq_B = float(1.0 / np.linalg.eigvalsh(c0_h31[1:, 1:])[-1])
+    Vt_NM_Q1_h20 = float(1.0 / np.linalg.eigvalsh(cQ_h20[1:, 1:])[-1])
+    Vt_NM_Q1_h31 = float(1.0 / np.linalg.eigvalsh(cQ_h31[1:, 1:])[-1])
+    Vt_safe = 0.95  # Strictly below Vt_NM_allq_B = 1.0851 (0.876 * Vt_NM_allq_B)
+    au_safe_0 = audit_uniform_pwave_4x4(MODELS["ModelB_hotspot"], Vd_B, Vt_safe, 0.0, 0.01, Nk=192)
+    au_safe_31 = audit_uniform_pwave_4x4(MODELS["ModelB_hotspot"], Vd_B, Vt_safe, 0.3116, 0.01, Nk=192)
+    au_350_0 = audit_uniform_pwave_4x4(MODELS["ModelB_hotspot"], Vd_B, 3.50, 0.0, 0.01, Nk=192)
+    au_350_31 = audit_uniform_pwave_4x4(MODELS["ModelB_hotspot"], Vd_B, 3.50, 0.3116, 0.01, Nk=192)
+    au_4505_0 = audit_uniform_pwave_4x4(MODELS["ModelB_hotspot"], Vd_B, 4.505, 0.0, 0.01, Nk=192)
+    tcp_safe = find_Tc_p(MODELS["ModelB_hotspot"], Vt_safe, 0.3116)
+    assert not au_safe_0["pwave_condenses_NM"] and not au_safe_31["pwave_condenses_NM"] and not au_safe_0["pwave_beats_dwave"]
+    assert au_350_0["pwave_condenses_NM"] and au_350_0["pwave_beats_dwave"]
+    results["q0_stability_audit"] = {
+        "Vd_B": float(Vd_B), "T": 0.01,
+        "Vt_NM_q0_h0": Vt_NM_0_h0, "Vt_NM_q0_h0.20": Vt_NM_0_h20, "Vt_NM_allq_h0.3116": Vt_NM_allq_B,
+        "Vt_NM_Q1_h0.20": Vt_NM_Q1_h20, "Vt_NM_Q1_h0.3116": Vt_NM_Q1_h31,
+        "R_preempt_h0.3116": Vt_NM_Q1_h31 / Vt_NM_allq_B,
+        "Vt_safe": Vt_safe, "Tc_p_safe_h0.3116": tcp_safe,
+        "Vt_safe_h0": au_safe_0, "Vt_safe_h0.3116": au_safe_31,
+        "Vt_3.50_h0": au_350_0, "Vt_3.50_h0.3116": au_350_31, "Vt_4.505_h0": au_4505_0,
+    }
+    print(f"  Vt_NM(q=0): h=0 -> {Vt_NM_0_h0:.4f}, h=0.20 -> {Vt_NM_0_h20:.4f}, h=0.3116 -> {Vt_NM_allq_B:.4f} (vs Vt_NM(Q1)={Vt_NM_Q1_h31:.4f}, ratio={Vt_NM_Q1_h31/Vt_NM_allq_B:.3f})")
+    print(f"  All-q-safe Vt={Vt_safe:.2f}: Tc_p(h=0.3116)={tcp_safe:.5f} < 0.01, dOm_p(h=0)={au_safe_0['dOm_pwave_unitary']:+.6f} -> STABLE")
+    print(f"  Superseded Vt=3.50: dOm_p(h=0)={au_350_0['dOm_pwave_unitary']:+.6f} < dOm_d={au_350_0['dOm_dwave']:+.6f} -> UNSTABLE (beats d-wave!)")
+    print(f"  Primary    Vt=4.505: dOm_p(h=0)={au_4505_0['dOm_pwave_unitary']:+.6f} < dOm_d={au_4505_0['dOm_dwave']:+.6f} -> UNSTABLE (at q=0 AND Q1!)")
+
     # ===== PART 1A: Nk Convergence Table (96, 128, 192, 256, and 320 = one size beyond reported 256) =====
     print("\n=== PART 1A: Nk Convergence of Dynamical 7x7 RPA Resonance (Model B, h=0.05, Jd=0.985*Jz) ===")
     omegas_conv = np.linspace(0.02, 0.55, 266)
     cw_cal = compute_chi7_omega_fast(192, MODELS["ModelB_hotspot"], 0.4, 0.0, 0.01, Q1, [0.28], eta=0.008)[0]
     Jz_28 = float(1.0 / cw_cal[0, 0].real)
     Vt_28 = float(1.0 / cw_cal[5, 5].real)
-    cw_nm = compute_chi7_omega_fast(192, MODELS["ModelB_hotspot"], 0.0, 0.20, 0.01, Q1, [0.0], eta=1e-6)[0]
-    Vt_NM_B = float(1.0 / np.linalg.eigvalsh(cw_nm[np.ix_([4,5],[4,5])])[-1])
-    print(f"  Calibrated (Model B, Nk=192, w0=0.28): Jz_28={Jz_28:.5f}, Vt_28(Re_dd)={Vt_28:.5f}, Vt_NM(h=0.20)={Vt_NM_B:.5f}")
+    print(f"  Calibrated (Model B, Nk=192, w0=0.28): Jz_28={Jz_28:.5f}, Vt_28(Re_dd)={Vt_28:.5f}")
 
     I7 = np.eye(7)
     V_conv = np.diag([Jz_28, 0.985*Jz_28, 0.80*Jz_28, 0.0, 0.0, 0.0, 0.0])
@@ -321,8 +366,24 @@ if __name__ == "__main__":
         pstr = ", ".join([f"w={p['w']:.5f}(wt={p['weight']:.4f})" for p in pks[:2]])
         print(f"  Nk={Nk:3d} ({dt:.2f}s): {pstr} | I_-/I_+ = {rat:.4f}")
 
+    # Also verify Nk = 192 -> 256 convergence of revised all-q-stable Regime 4 (Vt = 0.95, h = 0.06, Jd/Jz = 0.985)
+    print(f"  [Convergence check for revised all-q-stable Regime 4 (Vt={Vt_safe:.2f}, h=0.06, Jd/Jz=0.985)]")
+    results["rpa_convergence_regime4"] = []
+    om_c4 = np.linspace(0.02, 0.56, 271)
+    for Nk in [192, 256]:
+        cw0_c4 = compute_chi7_omega_fast(Nk, MODELS["ModelB_hotspot"], 0.4, 0.0, 0.01, Q1, [0.28], eta=0.008)[0]
+        p_idx = [3, 4, 5, 6]
+        M_pp_c4 = np.eye(4) - Vt_safe * cw0_c4[np.ix_(p_idx, p_idx)]
+        Jz_c4 = float(1.0 / (cw0_c4[0, 0] + Vt_safe * (cw0_c4[0, p_idx] @ np.linalg.solve(M_pp_c4, cw0_c4[p_idx, 0]))).real)
+        V_c4 = np.diag([Jz_c4, 0.985*Jz_c4, 0.80*Jz_c4, Vt_safe, Vt_safe, Vt_safe, Vt_safe])
+        cw_c4 = compute_chi7_omega_fast(Nk, MODELS["ModelB_hotspot"], 0.4, 0.06, 0.01, Q1, om_c4, eta=0.008)
+        im_zz_c4 = np.array([np.linalg.solve(I7 - cw_c4[i] @ V_c4, cw_c4[i])[0, 0].imag for i in range(len(om_c4))])
+        pks_c4 = extract_peaks(om_c4, im_zz_c4, thresh=2.0)
+        rat_c4 = pks_c4[0]["weight"] / pks_c4[1]["weight"]
+        results["rpa_convergence_regime4"].append({"Nk": Nk, "Jz": Jz_c4, "peaks": pks_c4[:2], "ratio_Iminus_Iplus": rat_c4})
+        print(f"    Nk={Nk:3d}: Jz={Jz_c4:.5f}, w-={pks_c4[0]['w']:.5f}(wt={pks_c4[0]['weight']:.4f}), w+={pks_c4[1]['w']:.5f}(wt={pks_c4[1]['weight']:.4f}), I-/I+={rat_c4:.4f}")
+
     # ===== PART 1B: Exact Full-Block Calibration & Fine Ising Anisotropy Sweep (Nk=192) =====
-    # Exact 7x7 Schur complement for Sz coupled to ALL 4 PDW channels [3,4,5,6] at h=0, w=0.28:
     def Jz_exact_for_w0(Vt_val):
         c = cw_cal
         p_idx = [3, 4, 5, 6]
@@ -336,9 +397,9 @@ if __name__ == "__main__":
     h_vals = [0.0, 0.03, 0.06, 0.09, 0.12]
     cw_cache = {h: compute_chi7_omega_fast(192, MODELS["ModelB_hotspot"], 0.4, h, 0.01, Q1, omegas_scan, eta=0.008) for h in h_vals}
 
-    print("\n=== PART 1B: Fine Ising Anisotropy Sweep J_d/J_z at h=0.06 (Vt=0 vs Vt=3.50 < Vt_NM) ===")
-    Jz_coop = Jz_exact_for_w0(3.50)
-    for Vt_sw, Jz_sw in [(0.0, Jz_28), (3.50, Jz_coop)]:
+    print(f"\n=== PART 1B: Fine Ising Anisotropy Sweep J_d/J_z at h=0.06 (Vt=0 vs all-q-stable Vt={Vt_safe:.2f} < Vt_NM^allq={Vt_NM_allq_B:.4f}) ===")
+    Jz_coop_safe = Jz_exact_for_w0(Vt_safe)
+    for Vt_sw, Jz_sw in [(0.0, Jz_28), (Vt_safe, Jz_coop_safe)]:
         for frac in [1.00, 0.99, 0.985, 0.98, 0.97, 0.96, 0.94]:
             Vmat = np.diag([Jz_sw, frac*Jz_sw, 0.80*Jz_sw, Vt_sw, Vt_sw, Vt_sw, Vt_sw])
             cw = cw_cache[0.06]
@@ -353,14 +414,26 @@ if __name__ == "__main__":
             r_str = f"{rat:.3f}" if rat is not None else "inf"
             print(f"  Vt={Vt_sw:.2f}, Jd/Jz={frac:.3f}: [{s_zz}] | I_-/I_+={r_str} | n_dbar={len(p_db)}")
 
+    # Diagnostic Q1-peaked reference (requires Vt(Q1)/Vt(0) > 3.23; UNSTABLE for q-independent Vt!)
+    Jz_350 = Jz_exact_for_w0(3.50)
+    print(f"\n  [Diagnostic Q1-peaked reference only: Vt(Q1)=3.50, Jz={Jz_350:.4f}; requires Vt(Q1)/Vt(0) > {3.50/Vt_NM_allq_B:.2f}]")
+    for frac in [1.00, 0.99, 0.985, 0.98, 0.97, 0.96, 0.94]:
+        Vmat = np.diag([Jz_350, frac*Jz_350, 0.80*Jz_350, 3.50, 3.50, 3.50, 3.50])
+        cw = cw_cache[0.06]
+        im_zz = np.array([np.linalg.solve(I7 - cw[i] @ Vmat, cw[i])[0, 0].imag for i in range(len(omegas_scan))])
+        p_zz = extract_peaks(omegas_scan, im_zz, thresh=5.0)
+        rat = p_zz[0]["weight"]/p_zz[1]["weight"] if len(p_zz) >= 2 else None
+        results["ising_sweep_Q1_peaked_ref"].append({"Vt_Q1": 3.50, "Jz": Jz_350, "Jd_over_Jz": frac, "peaks_zz": p_zz[:2], "ratio_Iminus_Iplus": rat})
+        print(f"    Vt(Q1)=3.50, Jd/Jz={frac:.3f}: I_-/I_+={rat:.3f}")
+
     # ===== PART 1C: 5 Physical Regimes Field Evolution (ALL calibrated to exact w0(h=0)=0.28!) =====
     print("\n=== PART 1C: 5 Physical Regimes Field Evolution (Model B, Nk=192, w0(h=0)=0.28) ===")
     reg_defs = [
-        ("1_Heisenberg_SDW",     Jz_28,   Jz_28,         Jz_28,        0.0),
-        ("2_StrongIsing_SDW",    Jz_28,   0.0,           0.0,          0.0),
-        ("3_PartialIsing_SDW",   Jz_28,   0.985*Jz_28,   0.80*Jz_28,   0.0),
-        ("4_Coop_Ising_SDW_PDW", Jz_coop, 0.980*Jz_coop, 0.80*Jz_coop, 3.50),
-        ("5_Primary_PDW",        0.30*Jz_28, 0.30*Jz_28, 0.30*Jz_28,   0.97*Vt_28),
+        ("1_Heisenberg_SDW",          Jz_28,        Jz_28,              Jz_28,             0.0),
+        ("2_StrongIsing_SDW",         Jz_28,        0.0,                0.0,               0.0),
+        ("3_PartialIsing_SDW",        Jz_28,        0.985*Jz_28,        0.80*Jz_28,        0.0),
+        ("4_Coop_Ising_SDW_PDW_allq", Jz_coop_safe, 0.985*Jz_coop_safe, 0.80*Jz_coop_safe, Vt_safe),
+        ("5_Primary_PDW",             0.30*Jz_28,   0.30*Jz_28,         0.30*Jz_28,        0.97*Vt_28),
     ]
     for rname, Jz, Jd, Jdb, Vt in reg_defs:
         print(f"\n  --- {rname} (Jz={Jz:.4f}, Jd={Jd:.4f}, Jdb={Jdb:.4f}, Vt={Vt:.4f}) ---")
@@ -403,7 +476,6 @@ if __name__ == "__main__":
     # ===== PART 2C: Explicit Central-Mode RPA Pole inside Ordered Q-Phase (L=8, Ag Bardasis-Schrieffer V_s) =====
     print("\n=== PART 2C: Explicit Central-Mode RPA Spectrum inside Q-Phase (chi_zz vs chi_dbar, L=8) ===")
     om_q = np.linspace(0.05, 0.45, 81)
-    # Use h=0.08 so the BdG spin gap (~0.40) cleanly accommodates an in-gap Ag Bardasis-Schrieffer pole at w_central=0.25!
     res_q = verify_selection_rule_with_SOC(L=8, p_num=3, Nk_par=4, Nk_perp=16, h=0.08, lam_soc=0.20, eta=0.010, omegas=om_q)
     chi_full = res_q["Full_Qphase_with_ddb_SOC"]["chi_full_w"]
     iw_c = int(np.argmin(np.abs(om_q - 0.25)))

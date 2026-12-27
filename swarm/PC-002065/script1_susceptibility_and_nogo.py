@@ -9,14 +9,19 @@ Script 1 for PC-002065 (CeCoIn5 Q-phase):
        - Exact analytical 2x2 Bogoliubov evaluator vs brute-force 4x4 eigh (< 1e-13).
        - Free-electron 2D Pauli susceptibility limit vs exact complete elliptic integral K(k).
        - Zero-field symmetry check: chi_{Sz, Re_dd}(h=0) = chi_{Im_dz, Re_dd}(h=0) = 0 (< 1e-15).
-  3. k-mesh convergence table: Nk = 128, 256, 512, 1024, and 1536 (one size beyond reported 1024).
+  3. k-mesh convergence table: Nk = 128, 256, 512, 1024, and 1536 at Q1, plus Nk = 128..1024
+     convergence of the uniform q=0 equal-spin triplet eigenvalue lam_PP^NM(0).
   4. SC vs Normal-State No-Go Bounds (Theorem 2):
-       - Exact 2x2 non-unitary triplet PDW eigenvalue lam_PP(SC) vs lam_PP(NM) across h.
-       - Minimum magnetic coupling J_min and maximum PDW eigenvector weight w_PDW^max
-         consistent with absence of magnetic or PDW order in the normal state above Hc2.
-  5. Wavevector q-scans along [110] (uniform-triplet preemption vs SDW nesting) and
-     field evolution of peak wavevectors Q*_SDW(h) vs q*_FFLO(h).
-  6. T -> 0 scaling in Model A at Nk = 1024.
+       - Exact 2x2 non-unitary triplet PDW eigenvalue lam_PP(SC) vs lam_PP(NM) at Q1 and q=0.
+       - Preemption threshold ratios R_preempt(h, T) = lam_PP^NM(0) / lam_PP^NM(Q1) across
+         Models A, B, C, fields h, and temperatures T.
+       - Primary all-momentum normal-state stability bounds (Vt <= Vt_NM(0) for static
+         q-independent Vt, as required for any translationally invariant V(k-k') projected
+         onto f_-(p)) alongside Q1-only ceiling bounds (Vt(Q1) <= Vt_NM(Q1), reachable only
+         for a Q1-peaked kernel with Vt(Q1)/Vt(0) > R_preempt).
+  5. Wavevector q-scans along [110] (Models A, B, C), full 2D BZ global-maximum audit of
+     lam_PP^NM(q), and field evolution of peak wavevectors Q*_SDW(h) vs q*_FFLO(h).
+  6. T -> 0 scaling in Model A at Nk = 1024 and T-scaling of R_preempt(T) across Models A, B, C.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -185,7 +190,26 @@ def fast_static_blockA(Nk, model, Delta0, h, T, Q):
     norm = 0.5 / (Nk * Nk)
     return acc * norm, float(acc_sdb * norm), float(acc_fflo * norm)
 
+def _coupled_bounds_at_Vt(csc, Vt_cap):
+    """Exact Schur-complement J_min, w_PDW^max, and |Delta^t/M|^max at triplet ceiling Vt_cap."""
+    v_sp = csc[0, 1:]
+    M_pp = np.eye(2) / Vt_cap - csc[1:, 1:]
+    eig_pp = np.linalg.eigvalsh(M_pp)
+    if eig_pp[0] > 0.0:
+        chi_SS_eff_max = float((csc[0, 0] + v_sp @ np.linalg.solve(M_pp, v_sp.conj())).real)
+        J_min = 1.0 / chi_SS_eff_max
+        V_edge = np.diag([J_min, Vt_cap, Vt_cap])
+        sqV = np.sqrt(V_edge)
+        _, evecs = np.linalg.eigh(sqV @ csc @ sqV)
+        vec = evecs[:, -1]
+        w_pdw = float(abs(vec[1])**2 + abs(vec[2])**2)
+        op_vec = np.sqrt(np.diag(V_edge)) * vec
+        ratio_DM = float(np.sqrt(abs(op_vec[1])**2 + abs(op_vec[2])**2) / max(1e-12, abs(op_vec[0])))
+        return J_min, w_pdw, ratio_DM
+    return 0.0, 1.0, None
+
 if __name__ == "__main__":
+    t_start = time.time()
     out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
     os.makedirs(out_dir, exist_ok=True)
 
@@ -217,11 +241,12 @@ if __name__ == "__main__":
             "pauli_exact": chi_pauli_exact, "pauli_num": float(chi_pauli_num[0,0].real), "pauli_rel_err": pauli_rel,
             "h0_chi_S_Redd": float(abs(chi_h0[0,2])), "h0_chi_Imdz_Redd": float(abs(chi_h0[1,2])),
         },
-        "convergence": {}, "sc_vs_nm": {}, "q_scans": {}, "peak_q_vs_h": {}, "T_scaling_ModelA": [],
+        "convergence": {}, "convergence_q0": {}, "sc_vs_nm": {}, "q_scans": {},
+        "bz_max_lam_PP_NM": {}, "T_preempt_ratio": {}, "peak_q_vs_h": {}, "T_scaling_ModelA": [],
     }
 
     # ===== 3. Nk Convergence Table (128, 256, 512, 1024, and 1536 = one size beyond reported) =====
-    print("\n=== Nk CONVERGENCE TABLE (T=0.015, Delta0=0.4, h=0.25, Q1=(0.88pi, 0.88pi)) ===")
+    print("\n=== Nk CONVERGENCE TABLE AT Q1 (T=0.015, Delta0=0.4, h=0.25, Q1=(0.88pi, 0.88pi)) ===")
     for mname in ["ModelA_nodal", "ModelB_hotspot", "ModelC_curved"]:
         results["convergence"][mname] = []
         print(f"  [{mname}]")
@@ -238,57 +263,67 @@ if __name__ == "__main__":
             print(f"    Nk={Nk:4d} ({dt:.2f}s): SS={row['chi_SS']:.6f}, Im_dz={row['chi_Im_dz']:.6f}, Re_dd={row['chi_Re_dd']:.6f}, "
                   f"|S,Im|={row['chi_S_Imdz']:.6f}, |S,Re|={row['chi_S_Redd']:.6f}, |Im,Re|={row['chi_Imdz_Redd']:.6f}")
 
-    # ===== 4. SC vs Normal State across h and Exact Normal-State No-Go Bounds (Nk=512) =====
-    print("\n=== SC vs NORMAL STATE & EXACT NO-GO BOUNDS (Nk=512, T=0.015, Delta0=0.4) ===")
+    print("\n=== Nk CONVERGENCE OF UNIFORM q=0 TRIPLET EIGENVALUE (T=0.015, Delta0=0, h=0.25) ===")
+    for mname in ["ModelA_nodal", "ModelB_hotspot", "ModelC_curved"]:
+        results["convergence_q0"][mname] = []
+        for Nk in [128, 256, 512, 1024]:
+            c0, _, _ = fast_static_blockA(Nk, MODELS[mname], 0.0, 0.25, 0.015, (0.0, 0.0))
+            lam0 = float(np.linalg.eigvalsh(c0[1:, 1:])[-1])
+            results["convergence_q0"][mname].append({"Nk": Nk, "lam_PP_NM_q0": lam0, "Vt_NM_q0": 1.0 / lam0})
+        last = results["convergence_q0"][mname]
+        print(f"  {mname}: " + ", ".join([f"Nk={r['Nk']}: {r['lam_PP_NM_q0']:.6f} (Vt0={r['Vt_NM_q0']:.6f})" for r in last]))
+
+    # ===== 4. SC vs Normal State across h and Exact All-q & Q1-Only No-Go Bounds (Nk=512) =====
+    print("\n=== SC vs NORMAL STATE & EXACT ALL-q vs Q1-ONLY NO-GO BOUNDS (Nk=512, T=0.015, Delta0=0.4) ===")
     for mname in ["ModelA_nodal", "ModelB_hotspot", "ModelC_curved"]:
         results["sc_vs_nm"][mname] = []
         print(f"  [{mname}]")
         for h in [0.0, 0.10, 0.15, 0.20, 0.25, 0.28, 0.30, 0.3116, 0.35]:
             csc, _, _ = fast_static_blockA(512, MODELS[mname], 0.4, h, 0.015, Q1)
             cnm, _, _ = fast_static_blockA(512, MODELS[mname], 0.0, h, 0.015, Q1)
+            c0_sc, _, _ = fast_static_blockA(512, MODELS[mname], 0.4, h, 0.015, (0.0, 0.0))
+            c0_nm, _, _ = fast_static_blockA(512, MODELS[mname], 0.0, h, 0.015, (0.0, 0.0))
+
             J_NM = 1.0 / float(cnm[0,0].real)
             lam_pp_nm = float(np.linalg.eigvalsh(cnm[1:, 1:])[-1])
             lam_pp_sc = float(np.linalg.eigvalsh(csc[1:, 1:])[-1])
-            Vt_NM = 1.0 / lam_pp_nm
-            v_sp = csc[0, 1:]
-            M_pp = np.eye(2) / Vt_NM - csc[1:, 1:]
-            eig_pp = np.linalg.eigvalsh(M_pp)
-            if eig_pp[0] > 0:
-                chi_SS_eff_max = float((csc[0,0] + v_sp @ np.linalg.solve(M_pp, v_sp.conj())).real)
-                J_min_coop = 1.0 / chi_SS_eff_max
-                V_edge = np.diag([J_min_coop, Vt_NM, Vt_NM])
-                sqV = np.sqrt(V_edge)
-                _, evecs = np.linalg.eigh(sqV @ csc @ sqV)
-                vec = evecs[:, -1]
-                w_pdw_max = float(abs(vec[1])**2 + abs(vec[2])**2)
-                op_vec = np.sqrt(np.diag(V_edge)) * vec
-                ratio_D_over_M_max = float(np.sqrt(abs(op_vec[1])**2 + abs(op_vec[2])**2) / max(1e-12, abs(op_vec[0])))
-            else:
-                J_min_coop = 0.0
-                w_pdw_max = 1.0
-                ratio_D_over_M_max = None
+            lam_pp_nm_q0 = float(np.linalg.eigvalsh(c0_nm[1:, 1:])[-1])
+            lam_pp_sc_q0 = float(np.linalg.eigvalsh(c0_sc[1:, 1:])[-1])
+            Vt_NM_Q1 = 1.0 / lam_pp_nm
+            Vt_NM_q0 = 1.0 / lam_pp_nm_q0
+            R_preempt_NM = lam_pp_nm_q0 / lam_pp_nm
+            R_preempt_SC = lam_pp_sc_q0 / lam_pp_sc
+            R_preempt_cross = lam_pp_nm_q0 / lam_pp_sc
 
+            J_min_allq, w_pdw_allq, r_DM_allq = _coupled_bounds_at_Vt(csc, Vt_NM_q0)
+            J_min_Q1, w_pdw_Q1, r_DM_Q1 = _coupled_bounds_at_Vt(csc, Vt_NM_Q1)
             J_pure_SC = 1.0 / float(csc[0,0].real)
+
             row = {
                 "h": h, "chi_SS_SC": float(csc[0,0].real), "chi_SS_NM": float(cnm[0,0].real),
                 "chi_Im_SC": float(csc[1,1].real), "chi_Re_SC": float(csc[2,2].real),
                 "lam_PP_SC": lam_pp_sc, "lam_PP_NM": lam_pp_nm,
+                "lam_PP_SC_q0": lam_pp_sc_q0, "lam_PP_NM_q0": lam_pp_nm_q0,
+                "R_preempt_NM": R_preempt_NM, "R_preempt_SC": R_preempt_SC, "R_preempt_cross": R_preempt_cross,
                 "chi_S_Im": float(abs(csc[0,1])), "chi_S_Re": float(abs(csc[0,2])), "chi_Im_Re": float(abs(csc[1,2])),
-                "J_NM": J_NM, "J_pure_SC": J_pure_SC, "Vt_NM": Vt_NM,
-                "J_min_coop_at_VtNM": J_min_coop, "w_pdw_max": w_pdw_max, "ratio_D_over_M_max": ratio_D_over_M_max,
+                "J_NM": J_NM, "J_pure_SC": J_pure_SC,
+                "Vt_NM_allq": Vt_NM_q0, "J_min_allq": J_min_allq, "w_pdw_max_allq": w_pdw_allq, "ratio_D_over_M_max_allq": r_DM_allq,
+                "Vt_NM_Q1": Vt_NM_Q1, "J_min_Q1only": J_min_Q1, "w_pdw_max_Q1only": w_pdw_Q1, "ratio_D_over_M_max_Q1only": r_DM_Q1,
                 "SC_exceeds_NM_SS": bool(csc[0,0].real > cnm[0,0].real),
                 "SC_exceeds_NM_PP": bool(lam_pp_sc > lam_pp_nm),
             }
             results["sc_vs_nm"][mname].append(row)
-            r_str = f"{ratio_D_over_M_max:.3f}" if ratio_D_over_M_max is not None else "inf"
+            r0_str = f"{r_DM_allq:.3f}" if r_DM_allq is not None else "inf"
+            rQ_str = f"{r_DM_Q1:.3f}" if r_DM_Q1 is not None else "inf"
             print(f"    h={h:.4f}: SS(SC/NM)={row['chi_SS_SC']:.4f}/{row['chi_SS_NM']:.4f} | "
-                  f"lamPP(SC/NM)={lam_pp_sc:.4f}/{lam_pp_nm:.4f} | "
-                  f"Vt_NM={Vt_NM:.3f}, J_min={J_min_coop:.3f}, w_PDW^max={w_pdw_max:.3f}, |Dt/M|^max={r_str}")
+                  f"lamPP_Q1(SC/NM)={lam_pp_sc:.4f}/{lam_pp_nm:.4f} | R_pre={R_preempt_NM:.3f} | "
+                  f"ALL-q(Vt0={Vt_NM_q0:.3f}): Jmin={J_min_allq:.3f}, w={w_pdw_allq:.3f}, |Dt/M|={r0_str} | "
+                  f"Q1-only(VtQ1={Vt_NM_Q1:.3f}): Jmin={J_min_Q1:.3f}, w={w_pdw_Q1:.3f}, |Dt/M|={rQ_str}")
 
-    # ===== 5. Wavevector q-scans along [110] (Nk=512, T=0.015) =====
+    # ===== 5. Wavevector q-scans along [110] (Models A, B, C; Nk=512, T=0.015) + 2D BZ global max =====
     print("\n=== WAVEVECTOR q-SCANS ALONG [110] (Nk=512, h=0.25, T=0.015) ===")
     qfracs = [0.0, 0.015, 0.03, 0.045, 0.06, 0.08, 0.12, 0.20, 0.30, 0.38, 0.42, 0.44, 0.46, 0.48, 0.50]
-    for mname in ["ModelA_nodal", "ModelB_hotspot"]:
+    for mname in ["ModelA_nodal", "ModelB_hotspot", "ModelC_curved"]:
         results["q_scans"][mname] = []
         print(f"  [{mname}]")
         for qf in qfracs:
@@ -302,6 +337,82 @@ if __name__ == "__main__":
             results["q_scans"][mname].append(row)
             print(f"    q={qf:.3f}: SS_SC={row['SS_SC']:.4f} (NM={row['SS_NM']:.4f}) | "
                   f"lam_PP_SC={lam_sc:.4f} (NM={lam_nm:.4f}) | FFLO_NM={fflo_nm:.4f}")
+
+    print("\n=== FULL 2D BZ ALL-CHANNEL TRIPLET GLOBAL-MAXIMUM AUDIT (21x21 wedge, f_-/f_+/d_bar, Nk=128, T=0.015) ===")
+    def _normal_triplet_4ch(Nk, model, h_v, T_v, Q):
+        s_t, tp_m, tpp_m, mu_m = model["sign_t"], model["tp"], model["tpp"], model["mu"]
+        ks_g = np.linspace(-np.pi, np.pi, Nk, endpoint=False)
+        kx_g, ky_g = np.meshgrid(ks_g, ks_g, indexing='ij')
+        Qx_v, Qy_v = Q
+        e1 = s_t*2*(np.cos(kx_g)+np.cos(ky_g)) - 4*tp_m*np.cos(kx_g)*np.cos(ky_g) - 2*tpp_m*(np.cos(2*kx_g)+np.cos(2*ky_g)) - mu_m
+        e2 = s_t*2*(np.cos(kx_g+Qx_v)+np.cos(ky_g+Qy_v)) - 4*tp_m*np.cos(kx_g+Qx_v)*np.cos(ky_g+Qy_v) - 2*tpp_m*(np.cos(2*(kx_g+Qx_v))+np.cos(2*(ky_g+Qy_v))) - mu_m
+        fm_g = np.sin(kx_g + 0.5*Qx_v) - np.sin(ky_g + 0.5*Qy_v)
+        fp_g = np.sin(kx_g + 0.5*Qx_v) + np.sin(ky_g + 0.5*Qy_v)
+        def pk(ea, eb):
+            fa = 1.0 / (np.exp(np.clip(ea / T_v, -500, 500)) + 1.0)
+            fb = 1.0 / (np.exp(np.clip(eb / T_v, -500, 500)) + 1.0)
+            Esum = ea + eb
+            sm = np.abs(Esum) < 1e-11
+            return np.where(sm, fa*(1.0 - fa)/T_v, (1.0 - fa - fb) / np.where(sm, 1.0, Esum))
+        Kpp = pk(e1 - h_v, e2 - h_v); Kmm = pk(e1 + h_v, e2 + h_v)
+        Kpm = 0.5 * (pk(e1 - h_v, e2 + h_v) + pk(e1 + h_v, e2 - h_v))
+        return (
+            float(max(np.mean(fm_g*fm_g * Kpp), np.mean(fm_g*fm_g * Kmm))),
+            float(max(np.mean(fp_g*fp_g * Kpp), np.mean(fp_g*fp_g * Kmm))),
+            float(np.mean(fm_g*fm_g * Kpm)),
+            float(np.mean(fp_g*fp_g * Kpm)),
+        )
+
+    c_4ch_chk, _, _ = fast_static_blockA(128, MODELS["ModelA_nodal"], 0.0, 0.25, 0.015, Q1)
+    diff_4ch = abs(float(np.linalg.eigvalsh(c_4ch_chk[1:, 1:])[-1]) - _normal_triplet_4ch(128, MODELS["ModelA_nodal"], 0.25, 0.015, Q1)[0])
+    assert diff_4ch < 1e-13
+    results["checks"]["bz_4ch_kernel_diff"] = diff_4ch
+
+    q2d = np.linspace(0.0, 0.5, 21)
+    for mname, h_list in [
+        ("ModelA_nodal",   [0.0, 0.25, 0.40]),
+        ("ModelB_hotspot", [0.0, 0.25, 0.3116]),
+        ("ModelC_curved",  [0.0, 0.25, 0.35]),
+    ]:
+        results["bz_max_lam_PP_NM"][mname] = {}
+        for h_v in h_list:
+            l0 = _normal_triplet_4ch(128, MODELS[mname], h_v, 0.015, (0.0, 0.0))[0]
+            max_v = [-1.0]*4; max_q = [None]*4
+            sec_fm, sec_q = -1.0, (0.0, 0.0)
+            for qx in q2d:
+                for qy in q2d:
+                    if qy > qx + 1e-9:
+                        continue
+                    vals = _normal_triplet_4ch(128, MODELS[mname], h_v, 0.015, (2*np.pi*qx, 2*np.pi*qy))
+                    for k in range(4):
+                        if vals[k] > max_v[k]:
+                            max_v[k] = vals[k]; max_q[k] = [float(qx), float(qy)]
+                    if (qx > 0 or qy > 0) and vals[0] > sec_fm:
+                        sec_fm, sec_q = vals[0], (float(qx), float(qy))
+            assert abs(max(max_v) - l0) < 1e-12 and max_q[0] == [0.0, 0.0] and max_q[1] == [0.0, 0.0], \
+                f"Global max across all triplet channels not at q=0 for {mname} h={h_v}!"
+            results["bz_max_lam_PP_NM"][mname][f"h{h_v:.4f}"] = {
+                "global_max_all_ch": max(max_v), "max_fm_eq": max_v[0], "max_fm_q": max_q[0],
+                "max_fp_eq": max_v[1], "max_fp_q": max_q[1],
+                "max_fm_dbar": max_v[2], "max_fm_dbar_q": max_q[2],
+                "max_fp_dbar": max_v[3], "max_fp_dbar_q": max_q[3],
+                "max_nonzero_q_fm": sec_fm, "max_nonzero_q": list(sec_q),
+            }
+            print(f"  {mname:14s} h={h_v:.4f}: max(f-,f+)={max_v[0]:.5f}@(0,0), max_dbar(f-/f+)={max_v[2]:.5f}/{max_v[3]:.5f} (next f- nonzero q: {sec_fm:.5f}@{sec_q})")
+
+    # ===== 5B. T-dependence of R_preempt^NM(T) = lam_PP^NM(0)/lam_PP^NM(Q1) =====
+    print("\n=== T-DEPENDENCE OF PREEMPTION RATIO R_preempt^NM(T) (Nk=512, h=0.25) ===")
+    for mname in ["ModelA_nodal", "ModelB_hotspot", "ModelC_curved"]:
+        results["T_preempt_ratio"][mname] = []
+        print(f"  [{mname}]")
+        for T_val in [0.04, 0.02, 0.015, 0.01, 0.005]:
+            c0, _, _ = fast_static_blockA(512, MODELS[mname], 0.0, 0.25, T_val, (0.0, 0.0))
+            cQ, _, _ = fast_static_blockA(512, MODELS[mname], 0.0, 0.25, T_val, Q1)
+            l0 = float(np.linalg.eigvalsh(c0[1:, 1:])[-1])
+            lQ = float(np.linalg.eigvalsh(cQ[1:, 1:])[-1])
+            row = {"T": T_val, "lam_PP_NM_q0": l0, "Vt_NM_q0": 1.0/l0, "lam_PP_NM_Q1": lQ, "Vt_NM_Q1": 1.0/lQ, "R_preempt_NM": l0/lQ}
+            results["T_preempt_ratio"][mname].append(row)
+            print(f"    T={T_val:.4f}: lam0={l0:.5f} (Vt0={1/l0:.4f}), lamQ1={lQ:.5f} (VtQ1={1/lQ:.4f}), R_preempt={l0/lQ:.4f}")
 
     # ===== 6. Field evolution of peak wavevectors Q*_SDW(h) vs q*_FFLO(h) =====
     print("\n=== FIELD EVOLUTION OF PEAK WAVEVECTORS Q*_SDW(h) vs q*_FFLO(h) (Nk=256, T=0.015) ===")
@@ -333,4 +444,4 @@ if __name__ == "__main__":
     out_path = os.path.join(out_dir, "script1_results.json")
     with open(out_path, "w") as f:
         json.dump(results, f, indent=2)
-    print(f"\nSaved {out_path} successfully.")
+    print(f"\nSaved {out_path} successfully in {time.time()-t_start:.1f}s.")

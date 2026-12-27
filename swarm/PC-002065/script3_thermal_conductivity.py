@@ -10,8 +10,9 @@ Checks & Convergence:
   4. Limiting Check 4 (Half-filling L=2, Q=(pi,pi)): exact C4 isotropy kappa_||/kappa_perp == 1.000000!
   5. Convergence Table: N_eff = 180, 270, 360, 540, and 720 (one size beyond reported 540) at L=9 (q=4/9),
      plus exact q = 11/25 = 0.4400 (L=25) at matched N_eff = 350!
-  6. Physical comparison across Models A, B, C (pure SDW, finite-Q1 Im_dz, finite-Q1 Re_dd, and
-     self-consistent Regimes II & III), Gamma/T sensitivity, and long-wavelength nodal LO-FFLO!
+  6. Physical comparison across Models A, B, C (pure SDW, finite-Q1 Im_dz, finite-Q1 Re_dd,
+     self-consistent all-q-stable Regimes II & III from script2 at h=0.36, and parametric large-PDW
+     stress test), Gamma/T sensitivity, and long-wavelength nodal LO-FFLO!
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -190,15 +191,36 @@ def compute_kappa_exact(L, p_num, Nk_par, Nk_perp, model,
     norm = 1.0 / (2.0 * L * Nk_red)
     return float(kap_d * norm), float(kap_dbar * norm), float(dos_0 * norm)
 
+def _load_sc_regime_amps(out_dir):
+    """Load exact all-q-stable Regime II and III amplitudes at h=0.36 from script2_results.json."""
+    reg2 = (0.17717, -0.01709, +0.01249)
+    reg3 = (0.16241, -0.03209, +0.02667)
+    s2_path = os.path.join(out_dir, "script2_results.json")
+    if os.path.isfile(s2_path):
+        d2 = json.load(open(s2_path))
+        if "qphase_selfconsistent" in d2:
+            for rname, key in [("RegimeII_WeakVt", "r2"), ("RegimeIII_MaxCoop", "r3")]:
+                rows = d2["qphase_selfconsistent"].get(rname, {}).get("rows", [])
+                for row in rows:
+                    if abs(row["h"] - 0.36) < 1e-6:
+                        tup = (float(row["M_sdw_rms"]), float(row["D_im_dz_rms"]), float(row["D_re_dd_rms"]))
+                        if key == "r2":
+                            reg2 = tup
+                        else:
+                            reg3 = tup
+    return reg2, reg3
+
 if __name__ == "__main__":
     t_start = time.time()
     out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
     os.makedirs(out_dir, exist_ok=True)
-    results = {"checks": {}, "convergence": [], "models_comparison": {}, "fflo_scan": [], "gamma_T_sensitivity": []}
+    reg2_amps, reg3_amps = _load_sc_regime_amps(out_dir)
+    results = {"checks": {}, "convergence": [], "models_comparison": {}, "fflo_scan": [], "gamma_T_sensitivity": [],
+               "regime_amps_used": {"RegimeII_h0.36": list(reg2_amps), "RegimeIII_h0.36": list(reg3_amps)}}
     GAM = 0.05
     TEMP = 0.02
 
-    # ===== CHECK 1: Exact Wiedemann-Franz free-electron limit (T = 0.001, matched 512x256 mesh -> rel err < 5e-4!) =====
+    # ===== CHECK 1: Exact Wiedemann-Franz free-electron limit =====
     kd_free, kdb_free, _ = compute_kappa_exact(1, 0, 512, 256, MODELS["ModelA_nodal"], Delta0=0.0, h=0.0, Gamma=GAM, T=0.001)
     kd_g = np.linspace(0, 2*np.pi, 512, endpoint=False)
     kdb_g = np.linspace(0, np.pi, 256, endpoint=False)
@@ -241,7 +263,7 @@ if __name__ == "__main__":
     results["checks"]["half_filling_L2"] = {"SDW_ratio": kd_hfs/kdb_hfs, "SDW_pct": 100*(kd_hfs/kd_hf0-1),
                                             "PDW_ratio": kd_hfp/kdb_hfp, "PDW_pct": 100*(kd_hfp/kd_hf0-1)}
 
-    # ===== CONVERGENCE TABLE: N_eff = 180, 270, 360, 540, and 720 (one beyond 540!) + L=25 exact q=11/25 =====
+    # ===== CONVERGENCE TABLE: N_eff = 180, 270, 360, 540, and 720 + L=25 exact q=11/25 =====
     print(f"\n=== CONVERGENCE TABLE (Model A, M=0.12, D_im=0.08, D_re=0.05, Gamma={GAM}, T={TEMP}) ===")
     for Lc, pc, nkp, nkpp in [(9, 4, 20, 90), (9, 4, 30, 135), (9, 4, 40, 180), (9, 4, 60, 270), (9, 4, 80, 360), (25, 11, 14, 175)]:
         t0 = time.time()
@@ -254,35 +276,38 @@ if __name__ == "__main__":
         print(f"  L={Lc:2d} (q={pc/Lc:.4f}), N_eff=({Lc*nkp:3d}x{2*nkpp:3d}) [{dt:.2f}s]: kap_||={kd:.6f}, kap_perp={kdb:.6f}, ratio={kd/kdb:.6f}")
 
     # ===== CONVERGED MODELS A, B, C COMPARISON (L=9, N_eff=360x360) =====
+    r2_M, r2_Im, r2_Re = reg2_amps
+    r3_M, r3_Im, r3_Re = reg3_amps
     print(f"\n=== CONVERGED MODELS A, B, C COMPARISON (L=9, N_eff=360x360, Gamma={GAM}, T={TEMP}) ===")
+    print(f"  Using exact all-q-stable script2 amplitudes at h=0.36: RegII={reg2_amps}, RegIII={reg3_amps}")
     for mname in ["ModelA_nodal", "ModelB_hotspot", "ModelC_curved"]:
         k0_d, k0_db, _ = compute_kappa_exact(1, 0, 360, 180, MODELS[mname], Delta0=0.4, h=0.25, Gamma=GAM, T=TEMP)
         m_rows = []
         print(f"  [{mname}, uniform baseline kap_0={k0_d:.5f}]")
         for label, M, dimz, dred in [
-            ("Pure SDW (M=0.10)",                         0.10,  0.00, 0.00),
-            ("Pure SDW (M=0.16)",                         0.16,  0.00, 0.00),
-            ("Pure finite-Q1 Im_dz (0.15)",               0.00, -0.15, 0.00),
-            ("Pure finite-Q1 Re_dd (0.15)",               0.00,  0.00, 0.15),
-            ("SC Regime II (M=0.201,Im=-0.035,Re=0.022)", 0.2006, -0.0348, 0.0219),
-            ("SC Regime III (M=0.173,Im=-0.068,Re=0.057)",0.1729, -0.0679, 0.0571),
-            ("Large PDW (M=0.10,Im=-0.15,Re=0.15)",       0.100, -0.150, 0.150),
+            ("Pure SDW (M=0.10)",                                           0.10,  0.00, 0.00),
+            ("Pure SDW (M=0.16)",                                           0.16,  0.00, 0.00),
+            ("Pure finite-Q1 Im_dz (0.15)",                                 0.00, -0.15, 0.00),
+            ("Pure finite-Q1 Re_dd (0.15)",                                 0.00,  0.00, 0.15),
+            (f"SC Regime II all-q ({r2_M:.4f},{r2_Im:+.4f},{r2_Re:+.4f})",  r2_M,  r2_Im, r2_Re),
+            (f"SC Regime III all-q ({r3_M:.4f},{r3_Im:+.4f},{r3_Re:+.4f})", r3_M,  r3_Im, r3_Re),
+            ("Parametric Large PDW (0.10,-0.15,+0.15)",                     0.100, -0.150, 0.150),
         ]:
             kd, kdb, dos = compute_kappa_exact(9, 4, 40, 180, MODELS[mname], Delta0=0.4, h=0.25,
                                                M_sdw_rms=M, D_im_dz_rms=dimz, D_re_dd_rms=dred, Gamma=GAM, T=TEMP)
             row = {"label": label, "M": M, "D_im": dimz, "D_re": dred, "kap_par": kd, "kap_perp": kdb,
                    "d_par_pct": 100*(kd/k0_d - 1), "d_perp_pct": 100*(kdb/k0_db - 1), "ratio": kd/kdb}
             m_rows.append(row)
-            print(f"    {label:46s}: d_par={row['d_par_pct']:+6.2f}%, d_perp={row['d_perp_pct']:+6.2f}%, kap_||/kap_perp={row['ratio']:.4f}")
+            print(f"    {label:52s}: d_par={row['d_par_pct']:+6.2f}%, d_perp={row['d_perp_pct']:+6.2f}%, kap_||/kap_perp={row['ratio']:.4f}")
         results["models_comparison"][mname] = {"baseline": k0_d, "rows": m_rows}
 
-    # ===== GAMMA & T SENSITIVITY =====
-    print("\n=== GAMMA & T SENSITIVITY (Model A & Model C, M=0.1729, D_im=-0.0679, D_re=0.0571) ===")
+    # ===== GAMMA & T SENSITIVITY (Revised All-q-Stable Regime III) =====
+    print(f"\n=== GAMMA & T SENSITIVITY (Model A & Model C, Revised Regime III: {reg3_amps}) ===")
     for mname in ["ModelA_nodal", "ModelC_curved"]:
         for Gam_s, T_s, nkp_s, nkpp_s in [(0.03, 0.015, 60, 270), (0.05, 0.02, 40, 180), (0.08, 0.02, 40, 180), (0.05, 0.04, 40, 180)]:
             k0, _, _ = compute_kappa_exact(1, 0, 9*nkp_s, nkpp_s, MODELS[mname], Delta0=0.4, h=0.25, Gamma=Gam_s, T=T_s)
             kd, kdb, _ = compute_kappa_exact(9, 4, nkp_s, nkpp_s, MODELS[mname], Delta0=0.4, h=0.25,
-                                             M_sdw_rms=0.1729, D_im_dz_rms=-0.0679, D_re_dd_rms=0.0571, Gamma=Gam_s, T=T_s)
+                                             M_sdw_rms=r3_M, D_im_dz_rms=r3_Im, D_re_dd_rms=r3_Re, Gamma=Gam_s, T=T_s)
             row = {"model": mname, "Gamma": Gam_s, "T": T_s, "N_eff": 9*nkp_s,
                    "d_par_pct": 100*(kd/k0-1), "d_perp_pct": 100*(kdb/k0-1), "ratio": kd/kdb}
             results["gamma_T_sensitivity"].append(row)
