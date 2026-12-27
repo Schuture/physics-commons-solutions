@@ -1,7 +1,28 @@
-# PC-11434: Conditional anisotropic Sobolev spaces and projective cones for d≥3 dispersing billiards, with obstructions to lifting d=2 methods
+# PC-011434 · Partial result at t = 1
 
-For d≥3 finite-horizon no-corner C^3 dispersing billiards, assuming subexponential singularity complexity (G2) and subexponential perimeter, slice and (for d≥4) weighted light-boundary covering complexity (G3), a space pairing densities with W^{β,p} test functions on full stable balls (p≥2, 0<β<1/p, further parameter restrictions) has uniform Lasota-Yorke inequalities for t∈[1,2], a spectral gap and exponential mixing at t=1, and a spectral gap for t∈[1,t_*) with non-explicit t_*>1. Assuming also a d-dimensional uniform box-mixing lemma, the text outlines sequential Hilbert-metric contraction of projective cones at t=1 and relates the cone order norm to the space's norm; separately, a product Anosov example on T^{2(d-1)} shows that keeping the m_W^{-1/p} weight on disconnected finite-perimeter leaf domains gives essential spectral radius equal to spectral radius e^{P_*(t)} for all t≥1.
+[solution.md](solution.md) gives a conditional construction for the unweighted collision map. Start with §4 for the geometric assumptions, §5.3 for the estimates with an arbitrary finite-perimeter domain and §6 for the norm estimates. The spectral gap requires ordinary mixing. Sections 7–8 treat nearby sequences under (Seq) and compare the cone norm at the chosen scale.
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11434
+The full-ball partition, extension and matching assumptions (G3+) are additional to the graph and singularity assumptions (A) and the geometry (G1). They have not been verified on an explicit billiard table. No weighted spectral interval or associated family of measures is claimed. [ANOSOV.md](ANOSOV.md) treats a different norm on a product torus.
 
-Limits: The positive results are conditional: (G2) and (G3) are not shown to hold for any d≥3 table, and the cone theorem is given only as a proof outline with an assumed mixing lemma. The interval above t=1 is non-explicit, and the 3D numerical probe is empirical only, not evidence that the hypotheses hold.
+The revised platform text is in [issue.md](issue.md), the reply in [RESPONSE.md](RESPONSE.md), and the machine-readable scope in [result.json](result.json). The [revision report](report.md) lists sources, checks and remaining questions.
+
+## Reproduce the checks
+
+From this folder, with Python 3, run
+
+```bash
+python3 verify_estimates.py
+python3 probe_tables.py --verify
+```
+
+The first script uses rational arithmetic for the model folds, the shrinking squares and the sample exponents. The second checks the four tables in §9 against [probe_results.json](probe_results.json). Omitting `--verify` prints the tables.
+
+The full numerical probe needs NumPy. For a one-core rerun with a separate output file, run
+
+```bash
+OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 probe_3d_billiard.py probe_rerun.json
+python3 probe_tables.py probe_rerun.json --verify
+cmp probe_results.json probe_rerun.json
+```
+
+The reference rerun used Python 3.10.19 and NumPy 2.2.6. Long trajectories are sensitive to floating-point differences across platforms. The raw JSON retains the original field names. Section 9 describes their interpretation and why sampled labels, grid edges and orbit statistics cannot certify the geometric hypotheses.

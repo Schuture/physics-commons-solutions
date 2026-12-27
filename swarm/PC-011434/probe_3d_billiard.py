@@ -4,18 +4,15 @@ Numerical geometric & singularity-complexity probe of explicit 3D finite-horizon
 no-corner dispersing billiards on T^3 from Nandori & Toth (arXiv:2612.15017v1, Table 1).
 
 Single CPU core, deterministic seeds.
-Computes:
-  1. Exact pairwise minimum obstacle separation tau_min and principal curvatures K_min, K_max.
-  2. Trajectory statistics (20000 collisions): observed tau_min/tau_max/tau_mean,
-     SRB entropy/Lyapunov sum chi_SRB = E[log det(I + tau B^+)], min/p1/median 1-step
-     p-metric expansion, and max number of other balls passing within 1e-3 / 1e-2 of
-     a free-flight segment (near-simultaneous grazing indicator).
-  3. Local singularity cutting of 2D cone-unstable disks W in M^4 under T^n (n = 1..4),
-     which by billiard time-reversal (q,p) -> (q,-p) equals cutting of 2D cone-stable
-     disks under T^{-n}. Measures itinerary count K_{W,n} and Crofton-corrected perimeter
-     Per(D_{W_i}) / delta across shrinking disk radii delta = 0.02, 0.005, 0.001, 0.0002
-     and grid refinement grid_n = 41, 81, 121.
-  4. Nested half-space cut width sum test in B_1(0) subset R^2 (obstruction O5).
+Reports floating-point gaps, orbit statistics and finite-grid labels.
+Legacy names containing "exact", "bound", "SRB", or "K" in the JSON are
+retained for compatibility. The expansion factor is a normal-incidence
+comparison. The reported spread divides the sample's population standard
+deviation by sqrt(n) without correcting for serial correlation.
+The local disks are sampled with a velocity tilt. Cone membership is not
+certified. Labels are obstacle and shift tuples after coordinate wrapping.
+Neither the label counts nor edge lengths bound true branch complexity.
+See solution.md, section 9 for limitations.
 """
 import itertools
 import json
@@ -260,11 +257,7 @@ def sample_disk_spec(centers, radii, rng, grazing_bias=False):
             return j0, n0, p0
 
 def eval_unstable_disk_cuts(centers, radii, C_all, R_all, R2_all, J_all, S_all, specs, grid_n, delta, max_n=4):
-    """
-    Create small 2D diverging (cone-unstable!) disks W on obstacle boundaries:
-      p_loc = normalize(p0 + (1/radius_j0) * du)   (positive wavefront curvature B^+ >= K_min > 0).
-    Under forward map T^n, this equals time-reversed backward map T^{-n} on a 2D cone-stable disk.
-    """
+    """Count distinct finite-grid labels and estimate per-label grid perimeter."""
     u_vals = np.linspace(-delta, delta, grid_n)
     h = 2.0 * delta / (grid_n - 1)
     uu, vv = np.meshgrid(u_vals, u_vals, indexing="ij")
@@ -280,7 +273,7 @@ def eval_unstable_disk_cuts(centers, radii, C_all, R_all, R2_all, J_all, S_all, 
         n_loc = radii[j0] * n0[None, :] + du
         n_loc /= np.linalg.norm(n_loc, axis=1, keepdims=True)
         Q = (centers[j0][None, :] + radii[j0] * n_loc) % 1.0
-        # Cone-unstable tilt: diverging front! (v_loc = p0 + K*du_tan, <du, dv> > 0)
+        # A velocity tilt at the sampled positions.
         P = p0[None, :] + (1.0 / radii[j0]) * du
         P /= np.linalg.norm(P, axis=1, keepdims=True)
         alive = np.einsum("ni,ni->n", P, n_loc) > 0.02
@@ -336,7 +329,7 @@ def eval_unstable_disk_cuts(centers, radii, C_all, R_all, R2_all, J_all, S_all, 
     return summary
 
 def nested_halfspace_test():
-    """Verify obstruction O5: nested half-space cuts of B_1(0) in R^2 can yield sum w_j >> 1."""
+    """Sum the widths removed by finitely many cuts on an inscribed polygon."""
     def clip(poly, n, c):
         proj = poly @ n
         out = []
@@ -404,7 +397,7 @@ def main():
             for k in ("1", "2", "3", "4"):
                 print(f"    n={k}: max_K={ds[k]['max_K']:3d}, mean_K={ds[k]['mean_K']:5.2f}, max_Per/d={ds[k]['max_per_over_delta']:6.3f}, mean_Per/d={ds[k]['mean_per_over_delta']:6.3f}")
 
-    out_path = sys.argv[1] if len(sys.argv) > 1 else "./.tmp/PC-011434/probe_results_v2.json"
+    out_path = sys.argv[1] if len(sys.argv) > 1 else "probe_results_rerun.json"
     with open(out_path, "w") as f:
         json.dump(results, f, indent=2)
     print(f"Saved {out_path} (total elapsed: {time.time()-t0:.1f}s)")

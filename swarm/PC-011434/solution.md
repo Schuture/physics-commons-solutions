@@ -1,596 +1,746 @@
-# Transfer-Operator Spaces and Projective Cones for Multidimensional Dispersing Billiards ($d \ge 3$)
+# Transfer operators and projective cones for dispersing billiards in dimension $d\ge3$
 
-**Problem ID:** PC-011434 (Problem 8.12 of Demers & Liverani, `arXiv:2606.10155v1`)  
-**Verdict:** `partial`  
-**Scope:**
-1. Exact audit of **six** distinct $d=2 \to d \ge 3$ obstructions **(O1)–(O6)** — including explicit counterexamples showing that:
-   - the connected-component form of Baladi–Demers Lemma 3.1 is **false** in $d \ge 3$ **(O1)**;
-   - connectedness without a perimeter bound destroys $L^1$-precompactness of $(d-1)$-dimensional leaf domains **(O3)**;
-   - even with a perimeter bound $\operatorname{Per}(D_W) \le C_P \delta_0^{d-2}$, lifting Baladi–Demers's $m_W(W)^{-1/p}$ weight to arbitrary disconnected finite-perimeter domains yields $r_{\mathrm{ess}}(\mathcal{L}_t) = e^{P_*(t)}$ (no spectral gap for any $t \ge 1$, **even for a linear Anosov automorphism on $\mathbb{T}^{2(d-1)}$!**) and breaks cone contraction **(O6)**.
-2. Self-contained proofs of the key multidimensional geometric and analytic lemmas: unique non-grazing obstacle-lift branch (Lemma 3.2), universal $d$-dimensional determinant cancellation and regularity up to $\cos\varphi(Ty) = 0$ (Lemma 3.3), perimeter bisection in $\mathbb{R}^{d-1}$ (Lemma 5.1), 1D fractional Hardy inequality for $0 < \beta p < 1$ (Lemma 5.2), and $K$-functional anisotropic Sobolev contraction without aspect-ratio loss (Lemma 5.3).
-3. Complete conditional construction of the **full-ball fractional-Sobolev anisotropic Banach space** $\mathcal{B}_{\mathrm{Sob}}$ (paired with $W^{\beta,p}(B_{\delta_0})$, $1 < p < \infty$, $0 < \beta < 1/p$, eliminating the $M$-ball cloud obstruction **(O6)** and eliminating both **(G4)** and **(G5)**!), proving compact embedding (Theorem 5.4), Lasota–Yorke inequalities, quasi-compactness, spectral gap, exponential mixing for $t = 1$, and Keller–Liverani perturbation to a nonempty interval $t \in [1, t_*)$ ($t_* > 1$) yielding mixing $T$-invariant Gibbs-like measures $\mu_t$ (Theorem 6.1) under explicitly stated geometric-combinatorial hypotheses **(G1)–(G3)**.
-4. Construction of the corresponding projective cone $\mathcal{C}^{\mathrm{Sob}}_{c,A,L}(\delta)$, conditional invariance and uniform sequential Hilbert-metric contraction (Theorem 7.1), and exact equivalence between the cone order norm $\|\cdot\|_*$ and $\|\cdot\|_{\mathcal{B}_{\mathrm{Sob}}(\delta)}$ (Theorem 8.1).
-5. Single-core computational probe of the explicit Lean-verified $\mathbb{T}^3$ finite-horizon no-corner dispersing billiards of Nándori & Tóth (`arXiv:2612.15017v1`, Table 1), plus numerical checks of **(O1)**, **(O5)**, **(O6)**, and Lemma 5.2.
+**PC-011434 · Revised partial result**
 
-*No claim is made that hypotheses **(G2)** or **(G3)** hold unconditionally or for any specific $d \ge 3$ billiard table, nor that $\log \lambda_t = P(-t \log J^u T)$ / uniqueness over all invariant measures is proved here; see Section 10.*
+We treat **only the unweighted collision operator at $t=1$**. On the space in §5, Theorem 6.1 gives a conditional bound on the essential spectral radius strictly below one. With ordinary mixing of the collision measure it gives a spectral gap. Theorem 7.1 gives contraction for sufficiently long blocks near a mixing reference map, subject to additional uniform assumptions. The norm comparison is in §8.
 
----
+The main new estimate is (5.6). It charges a cut due to an arbitrary test set $D$ to its perimeter **once**, after summing with the leaf Jacobians. Equation (5.7) handles the fact that the two preimages of $D$ in a comparison can differ. Neither estimate counts components of $D$.
 
-## 1. Literature Context and Open Status (through December 2026)
+These results require the graph and full-ball hypotheses **(A)** and **(G3+)** in §4 in addition to the table geometry **(G1)**. They include extension, overlap, matching and summability requirements. We have not deduced them from the former complexity assumptions or verified them on a billiard table. The numerical examples in §9 concern the geometry and finite samples only. The weighted part of the problem remains open here.
 
-In spatial dimension $d = 2$, the transfer-operator theory for finite-horizon dispersing (Sinai) billiards without corner points is well developed:
-- **Baladi & Demers (2022)** (*J. Mod. Dyn.* **18**, 415–493; `arXiv:2009.10936`) construct anisotropic Banach spaces $\mathcal{B}(t_0, t_1)$ of distributions integrated against $C^\beta$/$C^\alpha$ test functions along homogeneous 1D stable curves (with weight $|W|^{-1/p}$), proving quasi-compactness, a spectral gap, unique equilibrium states, and analyticity of pressure for $\mathcal{L}_t f = (f |J^s T|^{1-t}) \circ T^{-1}$ on $t \in (0, t_*)$ with $t_* > 1$.
-- **Demers & Liverani (2023)** (*Commun. Math. Phys.* **401**, 841–923; `arXiv:2104.06947`) construct real projective cones $\mathcal{C}_{c,A,L}(\delta)$ for the unweighted ($t = 1$) transfer operator $\mathcal{L} f = f \circ T^{-1}$ on families $\mathcal{F}(\tau_*, K_*, E_*)$ of planar dispersing billiards, proving uniform Hilbert-metric contraction under $N_{\mathcal{F}}$-admissible sequences.
-- **Demers & Liverani (2026)** (`arXiv:2606.10155v1`, June 8, 2026) prove in Theorem 6.1 that the cone norm $\|\cdot\|_*$ and the anisotropic Banach norm $\|\cdot\|_{\mathcal{B}}$ are equivalent (for $t = 1$ using $\widehat{\mathcal{W}}^s_H$), and in **Problem 8.12** ask to construct transfer-operator function spaces and projective cones for multidimensional ($d \ge 3$) dispersing billiards.
+## 1. Relation to the problem and earlier work
 
-In dimension $d \ge 3$:
-- **Bálint, Chernov, Szász & Tóth (2003)** (*Astérisque* **286**, 119–150; denoted `BCST03`) prove uniform transversality of $u$/$s$-manifolds (Theorem 4.7), uniform Euclidean curvature bounds for $(d-1)$-dimensional $u$/$s$-manifolds (Theorem 5.5), distortion bounds on homogeneous manifolds with exponent $1/3$ for $q = 2$ homogeneity layers (Sublemma 5.6, Theorem 5.7), and absolute continuity of holonomies (Theorem 5.9). Crucially, `BCST03` Section 3.1 proves that already the **2-step** singularity set $\mathcal{S}_2$ has **unbounded curvature** (Whitney-umbrella pathology near doubly-tangential reflections with orthogonal obstacle normals).
-- **Bálint & Tóth (2008)** (*Ann. Henri Poincaré* **9**, 1309–1369; ESI Preprint 2084) prove exponential decay of correlations and the CLT for $d \ge 3$ finite-horizon no-corner dispersing billiards via Young towers, introducing the **regularized Chernov–Dolgopyat metric** $g = g_{\mathrm{C\text{-}D}} + \varepsilon_g g_e$ (Proposition 2.5 of ESI 2084) to get strict one-step expansion $\Lambda > 1$, **conditionally** on sub-expansion complexity $\gamma K_{n_0} < \Lambda^{n_0}$ (Proposition 3.2 of ESI 2084).
-- **Bálint & Tóth (2012)** (*Nonlinearity* **25**, 1275–1297; cited via `arXiv:2612.15017`) construct a finite-horizon 3D dispersing billiard in which $K_n$ grows exponentially and faster than $\Lambda^n$, showing sub-expansion complexity does not hold universally.
-- **Eslami (Nov 2026)** (`arXiv:2611.25175v1`) gives an explicit 38-ball finite-horizon no-corner billiard on $\mathbb{T}^3$ (horizon $H < 453601$). **Nándori & Tóth (Dec 2026)** (`arXiv:2612.15017v1`) give explicit Lean-verified configurations of 7 balls (Theorem 4.2) and 8 equal balls (Theorem 4.3) on $\mathbb{T}^3$ (plus 5 balls / 7 equal balls on lattice tori $\mathbb{R}^3/\Lambda$ and 774 balls on $\mathbb{T}^4$), and explicitly confirm in Section 1.2 that **no single explicit $d \ge 3$ finite-horizon no-corner dispersing billiard has yet been proved to satisfy sub-expansion complexity**.
+[Demers and Liverani, Problem 8.12](https://arxiv.org/pdf/2606.10155#page=42) ask for transfer-operator spaces and cones in higher dimensions. The planar constructions of [Baladi and Demers](https://arxiv.org/abs/2009.10936) and [Demers and Liverani](https://arxiv.org/abs/2104.06947) motivate the tests along stable graphs and their comparison across graphs. The present question includes estimates for nonconstant thermodynamic weights. We address the reference operator and the sequential question conditionally.
 
-No published work through December 2026 constructs anisotropic Banach spaces, weighted transfer-operator Lasota–Yorke inequalities, or contracting projective cones for $d \ge 3$ dispersing billiards.
+In higher dimensions [Bálint, Chernov, Szász and Tóth, §3.1](https://www.numdam.org/article/AST_2003__286__119_0.pdf) describe curvature blow-up for second singularities. [Bálint and Tóth](https://doi.org/10.1007/s00023-008-0389-1) obtain statistical results by a different method under a complexity condition. [Nándori and Tóth, §1.2 and Table 1](https://arxiv.org/pdf/2612.15017) discuss the difficulty of checking sub-expansion complexity and give explicit tables satisfying the basic geometric requirements. We keep mixing separate from the estimates on the new space. In particular we do not infer mixing, bounded extension overlap, or matching of full graphs from finite itinerary counts.
 
----
+## 2. Collision map and the weight
 
-## 2. Setup and Notation for $d \ge 3$
+Let $m=d-1\ge2$. In a torus with disjoint smooth convex scatterers removed, write $q$ for the collision point, $v$ for the outgoing unit velocity, $n(q)$ for the normal into the free region and $c(q,v)=\langle v,n(q)\rangle$. The phase space $M$ has $c\ge0$. The next collision is the first forward hit followed by specular reflection. As usual, discard the grazing sets and their iterates when defining the dynamics almost everywhere. The invariant collision probability is
+$$
+ d\mu=\frac{c(q,v)}{\omega_m\,\operatorname{vol}_m(\partial Q)}
+             \,d\operatorname{vol}_{\partial Q}(q)\,d\sigma(v),
+ \qquad \omega_m=|B_1^m|.
+$$
+Indeed the flux of the unit-speed free flow through the boundary has density $c$ on the outgoing section, reflection preserves absolute flux, and orthogonal projection of a hemisphere onto the unit tangent ball has Jacobian $c$.
 
-Let $d \ge 3$ and $Q = \mathbb{T}^d \setminus \bigcup_{i=1}^K \operatorname{int}(B_i)$, where $B_1, \dots, B_K \subset \mathbb{T}^d = \mathbb{R}^d/\mathbb{Z}^d$ are pairwise disjoint compact strictly convex domains with $C^3$ boundaries. The collision phase space is the compact $2(d-1)$-dimensional manifold with boundary
-$$M = \bigcup_{i=1}^K \big\{(q, v) : q \in \partial B_i,\; v \in \mathbb{S}^{d-1},\; \langle v, n(q)\rangle \ge 0\big\},$$
-where $n(q)$ is the unit normal to $\partial B_i$ pointing into $Q$. Denote $\cos\varphi(q,v) := \langle v, n(q)\rangle \in [0, 1]$, grazing boundary $\mathcal{S}_0 = \partial M = \{\cos\varphi = 0\}$, free-flight time $\tau(q, v)$, and shape operator $\mathcal{K}(q) : T_q\partial B_i \to T_q\partial B_i$. Set $\mathcal{S}_n := \bigcup_{j=0}^n T^{-j}\mathcal{S}_0$ and $\mathcal{S}_{-n} := \bigcup_{j=0}^n T^j \mathcal{S}_0$.
+For densities relative to $\mu$, put $\mathcal L=\mathcal L_1$, $\mathcal L f=f\circ T^{-1}$. On a regular piece $V$ of a preimage of a cone-stable graph $W$ let $J_VT^n$ be the positive Jacobian between the induced leaf volume measures. Then
+$$
+ \int_W \mathcal L^n f\,\psi\,dm_W
+   =\sum_V\int_V f\,(\psi\circ T^n)\,J_VT^n\,dm_V . \tag{2.1}
+$$
+All leaf integrals are restricted to the physical part in $M$. Section 4 specifies the pieces, including the null sets that may be discarded.
 
-The collision map $T : M \setminus \mathcal{S}_1 \to M$ preserves the smooth probability measure
-$$d\mu_{\mathrm{SRB}}(q, v) = c_d \langle v, n(q)\rangle \, d\mathrm{vol}_{\partial Q}(q) \, d\sigma_{\mathbb{S}^{d-1}}(v), \qquad c_d = \big(\omega_{d-1}\,\mathrm{vol}_{d-1}(\partial Q)\big)^{-1},$$
-where $\omega_m$ is the volume of the unit ball in $\mathbb{R}^m$ (orthogonal projection $\mathbb{S}_+^{d-1} \to B_1^{d-1} \subset T_q\partial B_i$ has Jacobian $\cos\varphi$).
+**Reason for the restriction.** For the previously proposed operator with weight $|J^sT|^{t-1}$, the factor at $y\in V$ would instead be
+$$
+ J_VT^n(y)\prod_{i=0}^{n-1}|J^sT(T^iy)|^{t-1}. \tag{2.2}
+$$
+Here $J^s$ uses the actual invariant stable bundle. Even writing (2.2) on an arbitrary graph requires suitable traces. Tangency to a stable cone does not identify its tangent planes with that bundle. Replacing (2.2) by $(J_VT^n)^t$ on these graphs was unjustified.
 
-Following `BCST03` §§2.1–2.2 and 4.1, for $x = (q, v) \in M$ write $\mathcal{T} = T_q\partial B_i$, $\mathcal{J} = v^\perp \subset \mathbb{R}^d$, and define
-$$V : \mathcal{J} \to \mathcal{T}, \quad V u = u - \frac{\langle u, n\rangle}{\cos\varphi} v, \qquad V^* : \mathcal{T} \to \mathcal{J}, \quad V^* w = w - \frac{\langle w, v\rangle}{\cos\varphi} n,$$
-with inverses $V^{-1} w = w - \langle w, v\rangle v$ and $(V^*)^{-1} u = u - \langle u, n\rangle n$. A wavefront with second fundamental form $B^-$ before collision and $B^+$ after collision satisfies
-$$B^+ = B^- + 2\cos\varphi\, V^*\mathcal{K}V, \qquad B^-_1 = \big((B^+)^{-1} + \tau I\big)^{-1} = B^+(I + \tau B^+)^{-1}$$
-(after parallel transport across free flight and reflection), and induces a $(d-1)$-dimensional submanifold of $M$ with tangent graph $\{(\delta q, F\delta q) : \delta q \in \mathcal{T}\}$, where $F = B^- V^{-1} + \cos\varphi\, V^*\mathcal{K} : \mathcal{T} \to \mathcal{J}$ (`BCST03` eq. (4.4)).
+For a direct check, use the local stable and unstable coordinates of the linear example in §3.6. There $T(s,u)=(\lambda^{-1}s,\lambda u)$, $\lambda>1$. On $V=\{u=Hs\}$ the Euclidean area ratio is
+$$
+ J_VT=\lambda^{-m}
+       \sqrt{\frac{\det(I+\lambda^4 H^\top H)}{\det(I+H^\top H)}}.
+$$
+Indeed the two parametrizations have derivatives $(I,H)$ and $(\lambda^{-1} I,\lambda H)$ in block-column notation. For any nonzero $H$ the displayed ratio exceeds the stable Jacobian $\lambda^{-m}$, even when $H$ is small enough for both graphs to lie in a prescribed open stable cone. Thus the distinction already occurs in smooth linear dynamics.
 
-Fix $q > 1$ (we take $q \ge 2$ below) and define the homogeneity layers
-$$\mathbb{H}_k = \big\{(q,v) \in M : (k+1)^{-q} \le \langle v, n(q)\rangle < k^{-q}\big\} \;\;(k \ge 1), \qquad \mathbb{H}_0 = \big\{(q,v) \in M : \langle v, n(q)\rangle \ge k_0^{-q}\big\}$$
-(for a fixed cutoff $k_0 \ge 1$, defining $\mathbb{H}_k$ for $k \ge k_0$). Set $\mathcal{S}_0^H := \mathcal{S}_0 \cup \bigcup_{k \ge k_0} \{\cos\varphi = k^{-q}\}$, $\mathcal{S}_n^H := \bigcup_{j=0}^n T^{-j}\mathcal{S}_0^H$, and $\mathcal{S}_{-n}^H := \bigcup_{j=0}^n T^j \mathcal{S}_0^H$.
+A size bound alone gives neither a Sobolev multiplier bound nor preservation of the completion in §5. We withdraw the weighted Lasota–Yorke, perturbation, spectral and measure conclusions. Every application of (2.1) below uses exponent one.
 
-For $t \ge 1$, the weighted transfer operator (on densities relative to $\mu_{\mathrm{SRB}}$) is
-$$(\mathcal{L}_t f)(x) = f(T^{-1} x)\, |J^s T(T^{-1} x)|^{t-1},$$
-so that for any $(d-1)$-dimensional local stable leaf $W$ and test function $\psi$ on $W$,
-$$\int_W (\mathcal{L}_t^n f)\,\psi\, dm_W = \sum_{W_i \in \mathcal{G}_n(W)} \int_{W_i} f\, (\psi \circ T^n)\, |J_{W_i} T^n|^t\, dm_{W_i}$$
-(exact on actual stable manifolds $W_i$ for all $t \ge 1$, and exact on cone-stable manifolds $W_i \in \widehat{\mathcal{W}}^s$ for $t = 1$ since $t - 1 = 0$), where $m_W$ is the induced $(d-1)$-dimensional Euclidean volume measure on $W$ and $J_{W_i} T^n = |\det(DT^n|_{TW_i})|$. By $\mu_{\mathrm{SRB}}$-invariance and symplecticity, $|J^s T|^{-1} = |J^u T|$ up to the coboundary $\cos\varphi(x)/\cos\varphi(Tx)$ and uniformly bounded angle factors, so $-t\log J^u T$ and $t\log J^s T$ are cohomologous potentials.
+## 3. What can go wrong with a direct planar argument
 
----
+The examples below have different scopes. The local optics and the model folds illustrate estimates one would need to check. The last example concerns a different dynamical system and a different norm.
 
-## 3. Exact Audit of Six $d=2 \to d \ge 3$ Obstructions (O1)–(O6)
+### 3.1. Obstacles and components (O1)
 
-### Obstruction (O1): Disconnection of the Single Non-Grazing Branch — and Fix
+**Example 3.1.** Put unit balls at $(1,0,1),(-1,0,2),(0,0,4),(0,0,-1)$ in $\mathbb R^3$. The minimum center distance is $\sqrt5>2$. Launch parallel vertical rays downwards from the lower cap of the third ball, with base $(x,y)$ near $(0,0)$. To reach the fourth with no intervening contact requires
+$$
+ (x-1)^2+y^2>1,\qquad (x+1)^2+y^2>1,
+ \quad\text{or equivalently}\quad y^2>2|x|-x^2.
+$$
+The positive and negative $y$ portions cannot be joined inside a small disk satisfying this condition. Both hit the fourth ball with incidence cosine tending to one. This is a local visibility example. It cautions against counting connected components by counting target lifts. It does not specify a finite-horizon table or prove that these parallel rays belong to a prescribed class of invariant fronts.
 
-In `arXiv:2009.10936` Lemma 3.1 ($d = 2$), for a short curve $W$ with $|W| \le \bar\delta$, $T^{-1} W$ has at most $\tau_{\max}/\tau_{\min} + 1$ connected components and **at most one** makes a non-tangential collision. In $d \ge 3$, this connected-component statement is **false**:
+**Lemma 3.2 (counting lifts).** For a fixed table as in (G1), a sufficiently short family of backward rays meets only a bounded number of possible first obstacle lifts. Given any fixed positive incidence threshold, at most one lift can be a first hit above the threshold, provided the family has sufficiently small diameter in phase space.
 
-**Counterexample 3.1.** Take four unit balls in $\mathbb{R}^3$ centered at
-$$c_1 = (1, 0, 1), \quad c_2 = (-1, 0, 2), \quad c_3 = (0, 0, 4), \quad c_4 = (0, 0, -1),$$
-each of radius $r = 1$. Their pairwise surface gaps are $\sqrt{5}-2, \sqrt{10}-2, \sqrt{5}-2, \sqrt{5}-2, \sqrt{10}-2, 3$ (all $\ge \sqrt{5}-2 \approx 0.2361 > 0$). The ray $(0, 0, s)$ leaves $B_3$ normally at $(0, 0, 3)$ with velocity $p = (0, 0, -1)$, grazes $B_1$ at $(0, 0, 1)$ and $B_2$ at $(0, 0, 2)$, and hits $B_4$ normally at $(0, 0, 0)$ ($\cos\varphi = 1$). On a small disk $W = \{(x, y, 4 - \sqrt{1-x^2-y^2}) : x^2 + y^2 < \delta^2\}$ on $\partial B_3$ with cone-stable velocity field $p(x, y) = (-\alpha x, -\alpha y, -\sqrt{1 - \alpha^2(x^2+y^2)})$ ($\alpha \in [0, 1/3)$):
-- Along $y = 0$, $x(z) = x(1 - \alpha(z_0 - z)) + O(\delta^3)$, hitting $\operatorname{int}(B_1)$ for $x > 0$ (since $1 - 2\alpha > 0$) and $\operatorname{int}(B_2)$ for $x < 0$ (since $1 - \alpha > 0$).
-- Along $x = 0, y = \pm\varepsilon$ ($\varepsilon \in (0, \delta)$), the ray stays in $\{x = 0\}$ at distance $\ge \sqrt{1 + y(z)^2} > 1$ from both $c_1$ and $c_2$, hitting $B_4$ transversely.
+*Proof.* Work near a fixed lift of the starting point. Only finitely many copies meet the bounded flight region, by periodicity and finite horizon. Otherwise take families of diameter tending to zero with distinct first hits above the threshold. Pass to a common limiting ray, two fixed lifts and limiting hit times. These times are positive, are distinct by disjointness, and correspond to transverse entries by the positive threshold. The limiting ray passes through the interior of the earlier obstacle before the later time. All sufficiently close rays do so too, a contradiction. Compactness gives the assertion uniformly for this table. This argument says nothing about the number of components for the one lift. $\square$
 
-Numerical ray-tracing at $\delta = 0.01$ confirms for $\alpha \in \{0.0, 0.1, 0.2, 0.3, 0.32\}$ that `top` $(0,\delta)$ and `bot` $(0,-\delta)$ hit $B_4$ with $\cos\varphi \approx 1.0000$, while `right` $(\delta,0)$ hits $B_1$ ($\cos\varphi \in [0.0848, 0.1411]$) and `left` $(-\delta,0)$ hits $B_2$ ($\cos\varphi \in [0.1165, 0.1411]$). Thus the set of points in $W$ hitting $B_4$ transversely splits into **two** cusp-shaped connected components (for $\alpha = 0$, precisely $\{y^2 > 2|x| - x^2\}$). If $\Lambda < 2$, summing $|J_{V_i} T|$ over connected components violates the connected-component form of Baladi–Demers Lemma 3.1.
+### 3.2. A determinant estimate (O2)
 
-**Lemma 3.2 (Unique non-grazing obstacle-lift branch, any $d \ge 2$).**  
-*Assume **(G1)**. There exists $N_{\max} = N_{\max}(\tau_*, K_*) \in \mathbb{N}$ such that for every $\bar k_0 \ge 1$ there exists $\bar\delta = \bar\delta(\bar k_0) > 0$ such that for any subset $W \subset M$ with $\operatorname{diam}(W) \le \bar\delta$:*
-1. *At most $N_{\max}$ obstacle lifts $B_j + \mathbf{m}$ ($\mathbf{m} \in \mathbb{Z}^d$) in the universal cover $\mathbb{R}^d$ are hit by backward rays from $W$ (without splitting into connected components).*
-2. *At most **one** obstacle lift intersects $\mathbb{H}_0 \cup \bigcup_{k_0 \le k < \bar k_0} \mathbb{H}_k$.*
-3. *Picking any $x \in W$ and letting $B_{j_*} + \mathbf{m}_*$ be the first transverse obstacle lift hit by the backward ray from $x$, every other obstacle lift $B_j + \mathbf{m} \ne B_{j_*} + \mathbf{m}_*$ meeting $W$ satisfies $\cos\varphi(y) \le C(\tau_*, K_*)\,\operatorname{diam}(W)^{1/2}$ for all $y \in T^{-1}_{B_j+\mathbf{m}}(W)$.*
-
-*Proof.* Trace backward rays $\gamma_{x'}(s) = q(x') - s v_-(x')$ for $s \in (0, \tau_*^{-1}]$, where $v_-(x') = v(x') - 2\langle v(x'), n(q(x'))\rangle n(q(x'))$ is smooth all the way to $\cos\varphi = 0$. Since principal curvatures lie in $[K_*, K_*^{-1}]$, each obstacle lift $B_j + \mathbf{m}$ contains a ball of radius $K_*$ and is contained in a ball of radius $K_*^{-1}$ (Blaschke's rolling theorem). Every lift meeting $B_{\tau_*^{-1} + \tau_*}(q(x))$ is contained in $B_{\tau_*^{-1} + \tau_* + 2K_*^{-1}}(q(x))$, so by disjointness at most $N_{\max} := \lfloor ((\tau_*^{-1} + \tau_* + 2K_*^{-1})/K_*)^d \rfloor$ lifts can be reached from $W$ (for $\bar\delta \le \tau_*$).
-
-For any $x \in M$, let $s_* \in [\tau_*, \tau_*^{-1}]$ be the first transverse entry time of $\gamma_x$ into an obstacle lift $B_{j_*} + \mathbf{m}_*$; thus $\gamma_x(s_* + \epsilon_0) \in \operatorname{int}(B_{j_*} + \mathbf{m}_*)$ for some $\epsilon_0 > 0$. By continuity, there exists $\bar\delta(x, \bar k_0) > 0$ such that every ray from $B_{\bar\delta(x, \bar k_0)}(x)$ enters $\operatorname{int}(B_{j_*} + \mathbf{m}_*)$ before reaching any lift strictly past $s_* + \epsilon_0$, and passes within distance $h = C_1(\tau_*) \bar\delta(x, \bar k_0)$ of the tangent plane $T_{p_0}\partial(B_{j_r}+\mathbf{m}_r)$ of each lift grazed by $\gamma_x$ on $(0, s_*)$. For any obstacle $B$ with principal curvatures in $[K_*, K_*^{-1}]$ and height function $f(u)$ over its tangent plane $T_{p_0}\partial B$ parallel to $v$, Taylor expansion on the small-slope region gives $f(u) \ge \frac{1}{2} K_* \|u\|^2$ and $\|D^2 f\| \le 2^{3/2} K_*^{-1}$. Hence $f(u) \le h$ yields $\|u\| \le \sqrt{2h/K_*}$ and
-$$\cos\varphi = |\langle v, n(q)\rangle| \le |\nabla f(u)| \le 2^{3/2} K_*^{-1} \|u\| \le 4 K_*^{-3/2} h^{1/2}.$$
-Shrinking $\bar\delta(x, \bar k_0)$ so that $4 K_*^{-3/2} (C_1 \bar\delta(x, \bar k_0))^{1/2} < \bar k_0^{-q}$ ensures all grazed lifts map into $\bigcup_{k \ge \bar k_0} \mathbb{H}_k$. Covering the compact manifold $M$ by finitely many balls $B_{\bar\delta(x_m, \bar k_0)/2}(x_m)$ and setting $\bar\delta := \min_m \bar\delta(x_m, \bar k_0)/2$ proves (1) and (2). For (3), if $x \in W$ misses $B_j + \mathbf{m}$ (or grazes it) while $x' \in W$ hits $B_j + \mathbf{m}$ at time $s' \le s_* + \epsilon_0$ (noting $\operatorname{dist}(B_j + \mathbf{m}, B_{j_*} + \mathbf{m}_*) \ge \tau_*$, so no lift strictly past $s_* + \epsilon_0$ can be reached), then by the intermediate value theorem applied to $s \in (0, s_* + \epsilon_0]$ along the straight segment joining $(q(x), v_-(x))$ and $(q(x'), v_-(x'))$, some intermediate ray at distance $\le C_1 \operatorname{diam}(W)$ from $x'$ is tangent to $B_j + \mathbf{m}$, giving $\cos\varphi(y) \le 4 K_*^{-3/2}(C_1 \operatorname{diam}(W))^{1/2}$. $\square$
-
----
-
-### Obstruction (O2): Universal Determinant Cancellation and Regularity at $\cos\varphi(Ty) = 0$
-
-In $d \ge 3$, the Euclidean Jacobian of $T$ along a stable leaf contains $\det V_x = (\cos\varphi(x))^{-1}$ ($x = Ty$), which is NOT aligned with the grazing eigenvector of the previous bounce. The exact Schur-complement inequality below cancels $(\cos\varphi(x))^{-1}$ with constant $1$, and shows the resulting factor stays $C^1$ all the way to $\cos\varphi(x) = 0$.
-
-**Lemma 3.3 (Universal $d$-dimensional determinant cancellation).**  
-*Let $x = Ty \in M \setminus \mathcal{S}_0$, $\tau = \tau(y) \ge \tau_*$, $\mathcal{K} = \mathcal{K}(q(x)) \succeq K_* I$, and let $B^+_{\mathrm{back}}(x) = B^-_{\mathrm{back}}(x) + 2\cos\varphi(x)\, V_x^* \mathcal{K} V_x$ be the post-reflection curvature operator of a backward-diverging (cone-stable) front at $x$ with $B^-_{\mathrm{back}}(x) \succeq 0$. Then for every $d \ge 2$ and every $c := \cos\varphi(x) \in (0, 1]$,*
-$$\det\!\big(I + \tau B^+_{\mathrm{back}}(x)\big) \;\ge\; 1 + \frac{2\tau_* K_*}{c}.$$
-*Consequently, on any cone-stable manifold $V_i \subset \mathbb{H}_k$ with $T V_i \subset M$,*
-$$J_{V_i} T(y) = \frac{\det V_x}{\det V_y}\frac{\det G_y}{\det G_x}\big|\det(I + \tau B^+_{\mathrm{back}}(x))\big|^{-1} \;\le\; C(\tau_*, K_*)\,\cos\varphi(y) \;\le\; C(\tau_*, K_*)\,k^{-q},$$
-*and in the regularized Chernov–Dolgopyat metric $g = g_{\mathrm{C\text{-}D}} + \varepsilon_g g_e$,*
-$$J_{V_i, g} T(y) \;\le\; C(\tau_*, K_*)\,\varepsilon_g^{-(d-1)/2}\,k^{-q},$$
-*uniformly as $c = \cos\varphi(x) \to 0$. Moreover, if $y \notin \mathcal{S}_0$ (so $\tau$ is $C^1$ up to $c = 0$) and the leaf $W \ni x$ has uniformly bounded graph curvature $\|D F_x\| \le \bar B$, then $x \mapsto \frac{\det V_x}{\det(I + \tau B^+_{\mathrm{back}}(x))}$ extends to a $C^1$ function bounded away from $0$ and $\infty$ all the way to $c = 0$.*
-
-*Proof.* Set $P := I + \tau B^-_{\mathrm{back}}(x) \succeq I$, and write
-$$I + \tau B^+_{\mathrm{back}}(x) = V_x^* M_x V_x, \qquad M_x := (V_x^*)^{-1} P V_x^{-1} + 2\tau c\,\mathcal{K}.$$
-Choose an orthonormal basis $(e_1, e_2, \dots, e_{d-1})$ of $\mathcal{T}_x$ with $e_1$ parallel to the tangential projection of $v(x)$. Since $\|V_x^{-1} w\|^2 = \|w\|^2 - (1 - c^2)\langle w, e_1\rangle^2$, we have $(V_x^*)^{-1} V_x^{-1} = \operatorname{diag}(c^2, 1, \dots, 1) \preceq (V_x^*)^{-1} P V_x^{-1}$. By Löwner monotonicity of $\det$ on positive definite matrices,
-$$\det(M_x) \ge \det\!\big(\operatorname{diag}(c^2, 1, \dots, 1) + 2\tau c\,\mathcal{K}\big).$$
-Partition the right-hand matrix into $a = c^2 + 2\tau c\,\mathcal{K}_{11}$, $b = 2\tau c\,\mathcal{K}_{1,\perp} \in \mathbb{R}^{d-2}$, and $D = I_{d-2} + 2\tau c\,\mathcal{K}_{\perp,\perp} \succeq I_{d-2}$. Since $\mathcal{K}_{\perp,\perp} \succ 0$ and $(2\tau c)^{-1} I_{d-2} + \mathcal{K}_{\perp,\perp} \succ \mathcal{K}_{\perp,\perp}$,
-$$b^T D^{-1} b = 2\tau c\,\mathcal{K}_{1,\perp}^T\big((2\tau c)^{-1} I_{d-2} + \mathcal{K}_{\perp,\perp}\big)^{-1}\mathcal{K}_{1,\perp} \le 2\tau c\,\mathcal{K}_{1,\perp}^T \mathcal{K}_{\perp,\perp}^{-1} \mathcal{K}_{1,\perp}.$$
-By the Schur complement lower bound, $\mathcal{K}_{11} - \mathcal{K}_{1,\perp}^T \mathcal{K}_{\perp,\perp}^{-1}\mathcal{K}_{1,\perp} = ((\mathcal{K}^{-1})_{11})^{-1} \ge \lambda_{\min}(\mathcal{K}) \ge K_*$, so $a - b^T D^{-1} b \ge c^2 + 2\tau_* K_* c$. Since $\det(D) \ge 1$ and $\det(V_x^*)\det(V_x) = c^{-2}$, we obtain $\det(I + \tau B^+_{\mathrm{back}}(x)) = c^{-2}\det(M_x) \ge 1 + 2\tau_* K_*/c$.
-
-Thus $\det V_x / \det(I + \tau B^+_{\mathrm{back}}(x)) = c / \det(M_x) \le (c + 2\tau_* K_*)^{-1} \le (2\tau_* K_*)^{-1}$. Combined with $\det V_y = (\cos\varphi(y))^{-1}$ and $\det G_y, \det G_x \in [1, (1 + C_F^2)^{(d-1)/2}]$ (`BCST03` Corollary 4.4), this gives the Euclidean bound; $\varepsilon_g g_e \le g \le C_g g_e$ yields the $g$-metric bound. Finally, matching signs with `BCST03` eq. (4.4) (for a backward-diverging $s$-front, $\delta v = -F_s \delta q$ in outgoing coordinates, so $F_x := -F_s = B^-_{\mathrm{back}} V_x^{-1} + c V_x^* \mathcal{K}$), substituting gives $M_x = \operatorname{diag}(c^2, I_{d-2}) + \tau(V_x^*)^{-1} F_x + \tau c\,\mathcal{K}$. Since $V_x^{-1} e_1 = c \hat j_1$ (with $\hat j_1 \in \mathcal{J}_x$ unit), the first row of $(V_x^*)^{-1} F_x$ is $c\langle \hat j_1, F_x(\cdot)\rangle$ and by symmetry the first column shares the same factor $c$. Dividing the first row of $M_x$ by $c$ yields a matrix whose entries are all $C^1$ up to $c = 0$ (since $F_x, (V_x^*)^{-1}, \mathcal{K}$ are $C^1$ along $W$ up to $c = 0$, and $\tau$ is $C^1$ up to $c = 0$ whenever $y \notin \mathcal{S}_0$, as $d\tau = -\langle dq + \tau dv, n(q_y)\rangle/\cos\varphi(y)$) and whose determinant is $\det(M_x)/c \ge c + 2\tau_* K_* \ge 2\tau_* K_* > 0$. $\square$
-
----
-
-### Obstruction (O3): Connectedness Does Not Imply $L^1$-Precompactness
-
-In $d = 2$, connected subsets of $[-\delta_0, \delta_0]$ form a compact family in $L^1$. In $d \ge 3$, allowing arbitrary connected open domains $D_W \subset B_{\delta_0}(q_0) \subset \mathbb{R}^{d-1}$ destroys compact embedding $\mathcal{B} \hookrightarrow \mathcal{B}_w$:
-
-**Counterexample 3.4 (Connected comb).** On the flat 2D leaf $W_0 = [0, 1]^2$, let
-$$D_n^+ := \operatorname{int}\!\left(\big([0, 1] \times [0, 10^{-2}]\big) \cup \bigcup_{k=0}^{n-1} \Big[\frac{k}{n}, \frac{k + 1/2}{n}\Big] \times [0, 1]\right) \qquad (n \ge 1).$$
-Each $D_n^+$ is path-connected with $m_2(D_n^+) = 0.505$ and perimeter $\operatorname{Per}(D_n^+) = 2n + O(1) \to \infty$. Let $f_n(x, y)$ be a $C^1$ mollification of $\operatorname{sgn}(\sin(2\pi n x))$ at scale $1/(100n)$ (independent of unstable coordinates, $\|f_n\|_\infty \le 1$). Then $\|f_n\|_s \le C$ and $\|f_n\|_u = 0$, while for all dyadic indices $m = 2^j \ne n = 2^{j'}$, taking $\psi \equiv 1$ on $D_n^+$ yields $\int_{D_n^+} (f_n - f_m)\,dx\,dy \ge 0.46 \not\to 0$.
-
-**Fix:** Whenever domain indicators $\mathbf{1}_D$ appear (in $|\cdot|_w$ and $\|\cdot\|_u$ below), restrict $D$ to open sets of finite perimeter satisfying $\operatorname{Per}(D) \le C_P \delta_0^{d-2}$; by $BV \Subset L^1$ compactness (Evans–Gariepy, Theorem 5.2.3), this family is precompact in $L^1(B_{\delta_0})$.
-
----
-
-### Obstruction (O4): Oscillating Boundary Pullback vs. Glaeser's Inequality
-
-**Example 3.5.** For the model grazing map $T(u_1, u') = (\frac{1}{2} u_1^2, u')$ on $\mathbb{H}_k = \{(k+1)^{-q} \le u_1 < k^{-q}\} \times [0, \delta_0]^{d-2}$, the image $T(\mathbb{H}_k)$ has $u_1$-thickness $h_k \asymp k^{-2q-1}$. A sawtooth graph $\Gamma : \tilde u_1 = c_k + \frac{1}{4} h_k \sin(2\pi M u_2 / \delta_0)$ with $M = \lfloor \delta_0 / h_k \rfloor$ has $|\partial_{u_2}\tilde u_1| \le \pi/2$ and $\mathcal{H}^{d-2}(\Gamma) \asymp \delta_0^{d-2}$, yet its pullback satisfies $\mathcal{H}^{d-2}(T^{-1}(\Gamma) \cap \mathbb{H}_k) \asymp M k^{-q-1} \delta_0^{d-3} \asymp k^q \delta_0^{d-2} \to \infty$ as $k \to \infty$.
-
-By contrast, for a **single** $C^2$ singularity hypersurface $\tilde u_1 = h(u_2) \ge 0$ with $|h''| \le C$ (such as $\mathcal{S}_1$), **Glaeser's inequality** gives $|h'(u_2)| \le \sqrt{2 C h(u_2)}$, so $\big|\frac{d}{du_2}\sqrt{2h(u_2)}\big| \le \sqrt{C}$ and $\mathcal{H}^1(T^{-1}(\Gamma) \cap \mathbb{H}_k) \le \sqrt{1 + C}\,\delta_0$ uniformly in $k$. Because higher-step singularities $\mathcal{S}_n$ ($n \ge 2$) develop Whitney-umbrella curvature blow-ups (`BCST03` §3.1), bounding the perimeter and slice/covering complexity of cut leaves remains a genuine hypothesis **(G3)**.
-
----
-
-### Obstruction (O5): Grazing-Strip Subdivision Multiplicity at $t = 1$
-
-When a thin strip $U = [0, \delta_0] \times [0, \eta]^{d-2}$ ($\eta \ll \delta_0$) meets $\mathcal{S}_{-1}$, it hits $T(\mathbb{H}_k)$ for $k \ge c \delta_0^{-1/(2q)}$. The preimage $V_k = T^{-1}(U \cap T(\mathbb{H}_k))$ has length $L_k \asymp q k^{-q-1}$ along $u_1$, requiring $M_k = \lceil L_k / \delta_0 \rceil \le 1 + C k^{-q-1}/\delta_0$ subdivisions at scale $\delta_0$. Summing $|J_{V_{k,m}} T|^t$ yields
-$$\sum_{k \ge c\delta_0^{-1/(2q)}} \left(1 + \frac{C k^{-q-1}}{\delta_0}\right) k^{-qt} \;\asymp\; \delta_0^{\frac{qt - 1}{2q}} + \delta_0^{\frac{t - 1}{2}},$$
-which vanishes as $\delta_0 \to 0$ for all $t > 1$ (and $q > 1/t$), stays $O(1)$ per grazing obstacle at $t = 1$, and diverges for $t < 1$. Moreover, the exposed width sum $\sum_{j=1}^N w_j$ of $N$ nested half-space cuts of $B_1(0) \subset \mathbb{R}^2$ is **not** bounded by a universal constant: Table 4 in Section 9 gives $\sum w_j = 25.3064$ for golden-angle cuts shaving fraction $f = 0.01$ over $N = 2000$ steps.
-
-*(Notice: in our full-ball fractional-Sobolev space $\mathcal{B}_{\mathrm{Sob}}$ below, we do **not** subdivide interior grazing slabs into short pieces with weight $m_W^{-1/p}$ — interior $\delta_0$-balls go straight into the weak norm $|f|_w$, and only cut balls with $k \ge k_* = (c_0\delta_0)^{-1/(q+1)}$ enter the Type 2 remainder, which scales as $\delta_0^{\frac{q-1}{q+1}(1-1/p)} \to 0$ **even at $t = 1$**! Thus $\mathcal{B}_{\mathrm{Sob}}$ completely bypasses **(O5)** at $t = 1$.)*
-
----
-
-### Obstruction (O6): The $M$-Ball Cloud Refutes Naive $m_W(W)^{-1/p}$ Spaces in $d \ge 3$
-
-In $d = 2$, a connected interval $I$ has boundary measure $\mathcal{H}^0(\partial I) = 2$, which does not vanish as $|I| \to 0$. In $d \ge 3$, a ball $B_r \subset \mathbb{R}^{d-1}$ has perimeter $\mathcal{H}^{d-2}(\partial B_r) = c_d r^{d-2} \to 0$ as $r \to 0$. This **scale-supercriticality** destroys any naive lift of Baladi–Demers's $m_W(W)^{-1/p}$ weight to arbitrary finite-perimeter domains, **even with zero singularities**:
-
-**Counterexample 3.6 ($M$-ball cloud on a product Anosov automorphism).** Let $d \ge 3$ and let $T := A^{\times(d-1)}$ on $\mathbb{T}^{2(d-1)} = (\mathbb{T}^2)^{d-1}$, where $A = \bigl(\begin{smallmatrix} 2 & 1 \\ 1 & 1 \end{smallmatrix}\bigr) \in \mathrm{SL}(2, \mathbb{Z})$ has eigenvalues $\lambda = \phi^2 = \frac{3+\sqrt{5}}{2} > 1$ and $\lambda^{-1} = \phi^{-2}$ ($\phi = \frac{1+\sqrt{5}}{2}$) with orthonormal eigenvectors $e_u = (\phi^2+1)^{-1/2}(\phi, 1)$ and $e_s = (\phi^2+1)^{-1/2}(1, -\phi)$. Define the naive space $\mathcal{B}_{\mathrm{naive}}(C_P)$ with parameters $p > 1$, $0 < \beta < \alpha$, $0 < \gamma < 1/p$, $\delta_0 \in (0, 1/4)$, using **exact** (flat) local stable leaves
-$$\mathcal{W}^s(C_P) := \big\{G_W(D_W) : D_W \subset B_{\delta_0}(q_0) \subset E^s \text{ open},\; \operatorname{Per}(D_W) \le C_P \delta_0^{d-2},\; u \equiv u_0 \in E^u\big\}$$
-($C_P \ge (d-1)\omega_{d-1}$) and strong stable norm
-$$\|f\|_s := \sup_{W \in \mathcal{W}^s(C_P)} \sup_{\substack{\psi \in C^\beta(W) \\ |\psi|_{C^\beta(W)} \le m_W(W)^{-1/p}}} \left|\int_W f\,\psi\,dm_W\right|,$$
-with $|\cdot|_w$ and $\|\cdot\|_u$ defined analogously (using $|\psi|_{C^\alpha} \le 1$ and $d_{\mathcal{W}^s}(W^1, W^2) = \delta_0^{-(d-2)} m_{d-1}(D_1 \triangle D_2) + |u_1 - u_2|$). Note first that the potential pressure satisfies $e^{n P_*(t)} = \lambda^{-(d-1)(t-1)n}$, and covering $T^{-n} W$ by $\le C \lambda^{(d-1)n}$ cubes of side $\delta_0$ (with Hölder's inequality for $\sum (m_{Q_j}/m_W)^{1/p}$) yields $r(\mathcal{L}_t|_{\mathcal{B}_{\mathrm{naive}}(C_P)}) \le e^{P_*(t)}$ for all $t \ge 1$.
-
-Now fix any $n \ge 1$ and any $M \ge \lambda^{2(d-1)n}$. Set $r := \delta_0 M^{-1/(d-2)}$ and let $D_M := \bigcup_{m=1}^M B_r(x_m) \subset B_{\delta_0}(0) \subset E^s$ be $M$ pairwise disjoint balls centered on a uniform grid in $B_{\delta_0}(0)$ (for $M$ large, grid spacing $\asymp \delta_0 M^{-1/(d-1)} \gg r$). Then:
-- $\operatorname{Per}(D_M) = M \cdot (d-1)\omega_{d-1} r^{d-2} = (d-1)\omega_{d-1} \delta_0^{d-2} \le C_P \delta_0^{d-2}$, so $W_M := D_M \times \{0\} \in \mathcal{W}^s(C_P)$.
-- $m_{W_M}(W_M) = M \omega_{d-1} r^{d-1} = \omega_{d-1} \delta_0^{d-1} M^{-1/(d-2)} \to 0$ as $M \to \infty$.
-
-Set $\eta := \frac{1}{20}(\lambda^n \delta_0)^{-1}$ and consider the rectangle $R_{n,\eta} := B_{\lambda^n \delta_0}(0) \times B_\eta(0) \subset E^s \times E^u \cong (\mathbb{R}^2)^{d-1}$. For every nonzero lattice vector $(p, q) \in \mathbb{Z}^2 \setminus \{0\}$ in a single $\mathbb{T}^2$ factor, its $(s, u)$ coordinates obey the exact golden-ratio Hurwitz bound
-$$|s \cdot u| = \frac{|(p - q\phi)(p\phi + q)|}{\phi^2 + 1} = \frac{\phi\,|p^2 - pq - q^2|}{\phi^2 + 1} \ge \frac{1}{\sqrt{5}} \approx 0.4472$$
-(since $x^2 - x - 1$ is irreducible over $\mathbb{Q}$). For any two points in $R_{n,\eta}$ (or one point in $R_{n,\eta}$ and one in a flat stable leaf $U$ of radius $\delta_0$), each factor satisfies $|\Delta s_j| \le 2\lambda^n\delta_0 + 2\delta_0 \le 3\lambda^n\delta_0$ and $|\Delta u_j| \le 2\eta = \frac{1}{10}(\lambda^n\delta_0)^{-1}$, so $|\Delta s_j \Delta u_j| \le 0.3 < 1/\sqrt{5}$. Hence $R_{n,\eta}$ embeds **injectively** into $\mathbb{T}^{2(d-1)}$, and **every** flat stable leaf $U \in \mathcal{W}^s(C_P)$ meets $\pi(R_{n,\eta})$ in **at most one** connected $B_{\delta_0}$-slice (eliminating all wrapping!).
-
-Let $h_M := m_{W_M}(W_M)^{-1 + 1/p}$, and define $f_M \in C^1(\mathbb{T}^{2(d-1)})$ as the pushforward from $R_{n,\eta}$ of $h_M \phi_M(s)\rho_\eta(u)$, where $\phi_M \in C_c^1(B_{\lambda^n\delta_0}(0), [0,1])$ is supported on $\lambda^n D_M$ (equal to $1$ on each concentric half-radius ball $B_{\frac{1}{2}\lambda^n r}(\lambda^n x_m)$) and $\rho_\eta \in C_c^1(B_\eta(0), [0,1])$ satisfies $\rho_\eta(0) = 1$ and $|\nabla\rho_\eta| \le C_1 \eta^{-1}$. Since $M \ge \lambda^{2(d-1)n}$, any ball $B_{\delta_0}(q_0) \subset E^s$ hits at most $C_0 M \lambda^{-(d-1)n}$ balls of $\lambda^n D_M$ (with $C_0$ depending **only on $d$**, independent of $n$ and $M$!), giving $m_{d-1}(B_{\delta_0}(q_0) \cap \lambda^n D_M) \le C_0 m_{W_M}(W_M)$ and $\operatorname{Per}(B_{\delta_0}(q_0) \cap \lambda^n D_M) \le (C_0 \lambda^{-n} + 1)(d-1)\omega_{d-1}\delta_0^{d-2}$. Therefore, for each fixed $n \ge 1$ as $M \to \infty$:
-1. $\|f_M\|_s \le h_M \sup_U m_U(U)^{-1/p} m(U \cap \operatorname{supp}(f_M)) \le h_M (C_0 m_{W_M}(W_M))^{1-1/p} = C_0^{1-1/p}$ (independent of $n$ and $M$!);
-2. $|f_M|_w \le h_M C_0 m_{W_M}(W_M) = C_0 m_{W_M}(W_M)^{1/p} \to 0$;
-3. $\|f_M\|_u \le \sup_{0<\varepsilon\le\varepsilon_0} \varepsilon^{-\gamma} \big(C_0 C_1 \eta^{-1}\varepsilon\, m_{W_M}(W_M)^{1/p} + C_0 h_M \min(\delta_0^{d-2}\varepsilon,\, m_{W_M}(W_M))\big) \le C_0 C_1 \eta^{-1}\varepsilon_0^{1-\gamma} m_{W_M}(W_M)^{1/p} + C_0 \delta_0^{\gamma(d-2)} m_{W_M}(W_M)^{1/p - \gamma} \to 0$ (since $\gamma < 1/p$ and $n, \eta$ are fixed as $M \to \infty$);
-4. Testing $\mathcal{L}_t^n f_M$ on $W_M$ with constant $\psi \equiv m_{W_M}(W_M)^{-1/p}$ (using $\rho_\eta(0) = 1$) gives
-   $$\|\mathcal{L}_t^n f_M\|_s \ge m_{W_M}(W_M)^{-1/p} \lambda^{-(d-1)tn} \int_{\lambda^n D_M} h_M \phi_M(s)\,ds \ge 2^{-(d-1)} \lambda^{-(d-1)(t-1)n} = 2^{-(d-1)} e^{n P_*(t)}!$$
-
-Since $\mathcal{B}_{\mathrm{naive}}(C_P) \hookrightarrow \mathcal{B}_{w,\mathrm{naive}}(C_P)$ is compact and $|f_M|_w \to 0$, for every compact operator $K$ on $\mathcal{B}_{\mathrm{naive}}(C_P)$ a subsequence satisfies $\|K f_{M_j}\|_{\mathcal{B}_{\mathrm{naive}}} \to 0$ (any limit point has weak norm $0$, hence is $0$ by injectivity). Thus $\inf_K \|\mathcal{L}_t^n - K\|_{\mathcal{B}_{\mathrm{naive}}} \ge 2^{-(d-1)} C_0^{-(1-1/p)} e^{n P_*(t)}$ for all $n \ge 1$. By Nussbaum's formula, $r_{\mathrm{ess}}(\mathcal{L}_t|_{\mathcal{B}_{\mathrm{naive}}(C_P)}) \ge e^{P_*(t)}$; combined with $r(\mathcal{L}_t|_{\mathcal{B}_{\mathrm{naive}}(C_P)}) \le e^{P_*(t)}$, we obtain
-$$r_{\mathrm{ess}}\!\big(\mathcal{L}_t|_{\mathcal{B}_{\mathrm{naive}}(C_P)}\big) = r\!\big(\mathcal{L}_t|_{\mathcal{B}_{\mathrm{naive}}(C_P)}\big) = e^{P_*(t)} \qquad \forall t \ge 1!$$
-*(The same sequence $g_M = 1 + \delta^{(d-1)(1-1/p)} f_M$ sits in the naive $m_W(W)^{-q_0}$ projective cone with $q_0 = 1/p$ and fails to contract Condition 2 for every $n \ge 1$, taking $M$ large after $n$. Illustrative values at $d = 3, \delta = 0.01, p = 4, \gamma = 0.1$: $\operatorname{Per}(D_M)/\delta = 2\pi$ while $m_{W_M}(W_M)^{1/p} = 2.37 \times 10^{-2}, 4.21 \times 10^{-3}, 7.49 \times 10^{-4}$ for $M = 10^3, 10^6, 10^9$.)*
-
-**Fix:** Remove cut domains $D_W$ and the $m_W(W)^{-1/p}$ weight from $\|\cdot\|_s$ entirely, pairing $f$ against the **fractional Sobolev space $W^{\beta,p}(W)$** ($1 < p < \infty$, $0 < \beta < 1/p$) on **full** balls $W = G_W(B_{\delta_0}(q_0))$! This kills **(O6)** dead, removes **(G4)** and **(G5)**, and handles cut pieces $\mathbf{1}_{W_i}$ cleanly via the 1D fractional Hardy inequality (Lemma 5.2).
-
----
-
-## 4. Explicit Hypotheses (G1)–(G3)
-
-Fix $d \ge 3$ and constants $\tau_*, K_*, E_* > 0$.
-
-- **(G1) Uniform billiard geometry.** $Q = \mathbb{T}^d \setminus \bigcup_{i=1}^K \operatorname{int}(B_i)$ has pairwise disjoint compact strictly convex $C^3$ obstacles with $\tau_* \le \tau_{\min} \le \tau_{\max} \le \tau_*^{-1}$, principal curvatures in $[K_*, K_*^{-1}]$, and $\|\partial B_i\|_{C^3} \le E_*$. By `BCST03` and `BT08`, $T$ admits strictly invariant cones $\mathcal{C}^s, \mathcal{C}^u$, a regularized Chernov–Dolgopyat $C^1$ metric $g = g_{\mathrm{C\text{-}D}} + \varepsilon_g g_e$ with strict one-step expansion $\|DT^{-1} v\|_g \ge \Lambda \|v\|_g$ ($\Lambda > 1$) for $v \in \mathcal{C}^s$, uniform transversality, uniform Euclidean curvature bounds $\bar B$ for $(d-1)$-dimensional $s$/$u$-manifolds (`BCST03` Theorem 5.5), distortion exponent $1/(q+1)$ on adjacent homogeneity layers $\mathbb{H}_k \cup \mathbb{H}_{k+1}$ for any $q > 1$ (proof of `BCST03` Sublemma 5.6 and Theorem 5.7, replacing $(k+1)^{-2}$ by $(k+1)^{-q}$; since $(k+2)^{-q}/k^{-q} \ge 3^{-q}$, the constant increases by at most $3^q$), and absolute continuity of holonomies. *(Non-vacuous: e.g., `arXiv:2612.15017`, `arXiv:2611.25175`.)*
-
-- **(G2) Subexponential singularity complexity.** Both the forward and backward singularity complexities $K_n = \sup_{x \in M} K_{x, n}$ and $K_n^- = \sup_{x \in M} K_{x, n}^-$ (maximum number of connected components of $B_r(x) \setminus \mathcal{S}_n$, resp. $B_r(x) \setminus \mathcal{S}_{-n}$, over small local $u$/$s$-balls) satisfy $\lim_{n\to\infty} \frac{1}{n}\log K_n = \lim_{n\to\infty} \frac{1}{n}\log K_n^- = 0$ (by billiard time-reversal symmetry, $K_n^- = K_n$). In particular, $\gamma K_{n_0} < \Lambda^{n_0}$ for large $n_0$, so by `BT08` Proposition 3.2, $T$ satisfies Chernov's growth lemma: there exist $C_1, C_2, \delta_* > 0$ and $\vartheta \in (0, 1)$ such that for any local stable ball $B_r(x_0)$ ($r \le \delta_*$), all $k \ge 1$, and all $s > 0$,
-  $$m_{B_r}\big(\{x \in B_r : r_k(x) < s\}\big) \le \Big(C_1 \vartheta^k \frac{s}{r} + C_2 \frac{s}{\delta_*}\Big) m_{B_r}(B_r), \tag{4.1}$$
-  where $r_k(x) = d(T^{-k} x, \partial(T^{-k} B_r \setminus \mathcal{S}_k))$ (noting $T^{-k}(\mathcal{S}_{-k}) = \mathcal{S}_k$, so $T^{-k} B_r \setminus \mathcal{S}_k = T^{-k}(B_r \setminus \mathcal{S}_{-k})$); and $\mu_{\mathrm{SRB}}$ is exponentially mixing (hence mixing).
-
-- **(G3) Subexponential perimeter, weighted light-boundary covering, and slice complexity.** There exist $C_P \ge 4\omega_{d-2}$ and non-decreasing subexponential sequences $P_n \ge C_P$ and $N_{\mathrm{slice}, n} \ge 1$ ($\lim_{n\to\infty} \frac{1}{n}\log P_n = \lim_{n\to\infty} \frac{1}{n}\log N_{\mathrm{slice}, n} = 0$) such that for every full cone-stable ball $W = G_W(B_{\delta_0}(q_0))$ (with $\delta_0 \le \bar\delta$), every $n \ge 1$, and every connected component $W_i$ of $T^{-n}(W \cap M) \setminus \mathcal{S}_n$ (or of a vertical-holonomy matched set $U_{\ell,\ell'}^k$ between $W^1, W^2 \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)$ with $\|\varphi_1 - \varphi_2\|_{C^1} \le \varepsilon_0$):
-  1. *(Slice complexity)* For every $\delta_0$-ball $Q_j$ in a fixed chart atlas meeting $W_i$, for each coordinate direction $e_r$ ($r = 1, \dots, d-1$), a.e. line $L$ parallel to $e_r$ intersects $W_i \cap Q_j$ in at most $N_{\mathrm{slice}, n}$ open intervals. *(Note: strictly weaker than bounded curvature; e.g., a cubic Whitney umbrella meets any line in $\le 3$ points.)*
-  2. *(Perimeter)* $\operatorname{Per}(T^n W_i) \le P_n \delta_0^{d-2}$ (Euclidean perimeter of $T^n W_i$), and after $\delta_0$-grid intersection (and for any shifted homogeneity-layer slice $\widetilde S_{i,k} = T^{-1}(U_i \cap N_{\eta_i}(T(\{\cos\varphi = k^{-q}\})))$ in Theorem 6.1(1c)), $\operatorname{Per}(D_{U_{\ell,\ell'}^k \cap Q_j}) \le P_n \delta_0^{d-2}$, $\operatorname{Per}(D_{W_i \cap Q_j}) \le P_n \delta_0^{d-2}$, and $\operatorname{Per}(D_{\widetilde S_{i,k} \cap Q_j}) \le P_{i+1} \delta_0^{d-2}$.
-  3. *(Weighted light-boundary covering, needed only for $d \ge 4$)* Over a fixed grid of side-$\delta_0$ cubes $Q_j$ meeting $W_i$, the light cubes ($m_{d-1}(Q_j \cap W_i) < \frac{1}{4}\delta_0^{d-1}$) avoiding Type 2 satisfy
-     $$\sum_{\substack{\text{light } Q_j \subset W_i \\ \text{not Type 2}}} |J_{W_i} T^n|_{C^0(Q_j)} \le P_n \Lambda^{-n}.$$
-     *(For **$d = 3$**, this follows automatically from connectedness of $W_i$ and $\operatorname{Per}(T^n W_i) \le P_n \delta_0$; see Theorem 6.1(1b) below.)*
-
-*(Note: For the sequential cone Theorem 7.1, we additionally assume uniform mixing of $n_*$-blocks in $\mathcal{F}(T_0, \kappa)$ across a fixed finite family of $(d-1)\times(d-1)$ approximate boxes $D'_{2\delta_0}$, the $d$-dimensional analogue of `arXiv:2104.06947` Lemma 6.6.)*
-
----
-
-## 5. Full-Ball Fractional-Sobolev Space $\mathcal{B}_{\mathrm{Sob}}$ and Core Lemmas
-
-### 5.1. Three Self-Contained Technical Lemmas
-
-**Lemma 5.1 (Perimeter Bisection in $\mathbb{R}^{d-1}$).**  
-*Let $d \ge 3$, $\delta_0 > 0$, and $C_P \ge 4\omega_{d-2}$. Let $A \subset B_{\delta_0}(q_0) \subset \mathbb{R}^{d-1}$ be an open set of finite perimeter with $\operatorname{Per}(A) \le M C_P \delta_0^{d-2}$ ($M \ge 1$). Then there exist pairwise disjoint open sets $\{A_\sigma\}_{\sigma=1}^K$ contained in $A$ with $K = 2^{\lceil\log_2(2M)\rceil} < 4M$ such that $m_{d-1}(A \setminus \bigcup_\sigma A_\sigma) = 0$ and $\operatorname{Per}(A_\sigma) \le C_P \delta_0^{d-2}$ for all $\sigma$. The partition is produced by affine hyperplane cuts, so two matched leaves sharing a domain $D$ can be bisected simultaneously with identical cuts.*
-
-*Proof.* Let $\mu := \mathcal{H}^{d-2}\llcorner\partial^* A$, where $\partial^* A$ is De Giorgi's reduced boundary carrying outer normal $\nu_A(x) \in \mathbb{S}^{d-2}$ $\mu$-a.e. (Maggi, *Sets of Finite Perimeter*, Theorem 15.9). A hyperplane $H_{v,t} = \{x \cdot v = t\}$ has $\mu(H_{v,t}) > 0$ only if $\mathcal{H}^{d-2}(\{x \in \partial^* A : \nu_A(x) = \pm v\}) > 0$; since $\mu(\partial^* A) < \infty$, the exceptional directions $v \in \mathbb{S}^{d-2}$ are at most countable. Pick a non-exceptional $v \in \mathbb{S}^{d-2}$. Then $t \mapsto \mu(\{x \cdot v < t\})$ is continuous, so by IVT there exists $t_*$ with $\mu(\{x \cdot v < t_*\}) = \mu(\{x \cdot v > t_*\}) = \frac{1}{2}\operatorname{Per}(A)$ and $\mu(H_{v,t_*}) = 0$. Setting $A_1 = A \cap \{x \cdot v < t_*\}$, $A_2 = A \cap \{x \cdot v > t_*\}$, Maggi Theorem 16.3 gives
-$$\operatorname{Per}(A_j) \le \frac{1}{2}\operatorname{Per}(A) + \mathcal{H}^{d-2}(B_{\delta_0}(q_0) \cap H_{v,t_*}) \le \frac{1}{2}\operatorname{Per}(A) + \omega_{d-2}\delta_0^{d-2}.$$
-Iterating $L := \lceil\log_2(2M)\rceil$ times produces $K = 2^L < 4M$ pieces, each satisfying
-$$\operatorname{Per}(A_\sigma) \le 2^{-L} M C_P \delta_0^{d-2} + \Big(\sum_{j=0}^{L-1} 2^{-j}\Big)\omega_{d-2}\delta_0^{d-2} \le \frac{1}{2} C_P \delta_0^{d-2} + 2\omega_{d-2}\delta_0^{d-2} \le C_P \delta_0^{d-2}. \quad \square$$
-
-**Lemma 5.2 (Self-contained 1D fractional Hardy inequality and slice multiplier bound).**  
-*Let $p \in (1, \infty)$ and $0 < \beta < 1/p$. Then:*
-1. *For every $u \in W^{\beta, p}(\mathbb{R})$ and every $a \in \mathbb{R}$,*
-   $$\left(\int_a^\infty \frac{|u(s)|^p}{(s - a)^{\beta p}}\,ds\right)^{1/p} \le \frac{2^{-1/p}}{1 - \kappa}\,[u]_{W^{\beta, p}((a, \infty))}, \qquad \kappa := \frac{2^{1 + \beta - 1/p} - 1}{1 + \beta - 1/p} \in (0, 1),$$
-   *where $[u]_{W^{\beta, p}(I)}^p := \iint_{I \times I} |u(s) - u(t)|^p |s - t|^{-(1 + \beta p)}\,ds\,dt$ (and symmetrically on $(-\infty, a)$).*
-2. *Consequently, for any open set $D \subset \mathbb{R}^{d-1}$ whose a.e. line parallel to each coordinate axis intersects $D$ in at most $N$ open intervals, and any $g \in W^{\beta, p}(\mathbb{R}^{d-1})$,*
-   $$\|\mathbf{1}_D\, g\|_{W^{\beta, p}(\mathbb{R}^{d-1})} \le C(\beta, p, d)\, N^{1/p}\, \|g\|_{W^{\beta, p}(\mathbb{R}^{d-1})}.$$
-   *Moreover, for any set $D \subset B_{\delta_0}$ of finite perimeter, the Slobodeckij seminorm obeys the Gagliardo bound*
-   $$[\mathbf{1}_D]_{W^{\beta, p}(\mathbb{R}^{d-1})}^p \le C(\beta, p, d)\, m_{d-1}(D)^{1 - \beta p}\, \operatorname{Per}(D)^{\beta p}. \tag{5.1}$$
-
-*Proof.*  
-**(1)** By translation invariance put $a = 0$, and assume first $u \in C_c^\infty(\mathbb{R})$ (so $\|s^{-\beta} u\|_{L^p(\mathbb{R}_+)} < \infty$ because $\beta p < 1$). For $s > 0$,
-$$|u(s)| \le \frac{1}{s}\int_s^{2s} |u(s) - u(t)|\,dt + \frac{1}{s}\int_s^{2s} |u(t)|\,dt.$$
-Apply Minkowski's inequality in $L^p(\mathbb{R}_+, s^{-\beta p}\,ds)$: $\|s^{-\beta} u\|_{L^p(\mathbb{R}_+)} \le I_1 + I_2$. By Jensen's inequality and $0 < t - s < s$ on $t \in (s, 2s)$,
-$$I_1^p \le \int_0^\infty \int_s^{2s} \frac{|u(s) - u(t)|^p}{s^{1+\beta p}}\,dt\,ds \le \int_0^\infty \int_s^{2s} \frac{|u(s) - u(t)|^p}{|t - s|^{1+\beta p}}\,dt\,ds \le \frac{1}{2}[u]_{W^{\beta, p}(\mathbb{R}_+)}^p.$$
-For $I_2$, substitute $t = \lambda s$ ($\lambda \in [1, 2]$), apply Minkowski's integral inequality, and substitute $w = \lambda s$:
-$$I_2 = \left\|\int_1^2 s^{-\beta}|u(\lambda s)|\,d\lambda\right\|_{L^p(\mathbb{R}_+)} \le \int_1^2 \lambda^{\beta - 1/p}\, \|w^{-\beta} u\|_{L^p(\mathbb{R}_+)}\,d\lambda = \kappa\, \|s^{-\beta} u\|_{L^p(\mathbb{R}_+)},$$
-where $r := 1 + \beta - 1/p \in (0, 1)$ gives $\kappa = (2^r - 1)/r < 1$ by strict convexity of $r \mapsto 2^r$ on $[0, 1]$. Subtracting $\kappa \|s^{-\beta} u\|_{L^p(\mathbb{R}_+)}$ yields (1) for $C_c^\infty(\mathbb{R})$; density of $C_c^\infty(\mathbb{R})$ in $W^{\beta, p}(\mathbb{R})$ and Fatou's lemma extend it to all $u \in W^{\beta, p}(\mathbb{R})$.
-
-*(Numerical sanity check: at $p = 2, \beta = 0.25$, $2^{-1/2}/(1-\kappa) = 7.775$; test functions $e^{-s^2}$, smooth cutoff bump, and $\sin(3s)e^{-s}$ give ratios $1.0354, 0.8915, 0.4551$.)*
-
-**(2)** First, for $D_1 = \bigcup_{m=1}^N I_m \subset \mathbb{R}$ ($I_m = (a_m, b_m)$ disjoint) and $u \in W^{\beta, p}(\mathbb{R})$,
-$$[\mathbf{1}_{D_1} u]_{W^{\beta, p}(\mathbb{R})}^p \le [u]_{W^{\beta, p}(\mathbb{R})}^p + 2\sum_{m=1}^N \int_{I_m} |u(s)|^p \left(\int_{\mathbb{R}\setminus I_m} \frac{dt}{|s-t|^{1+\beta p}}\right) ds$$
-$$\le [u]_{W^{\beta, p}(\mathbb{R})}^p + \frac{2}{\beta p} \sum_{m=1}^N \int_{I_m} |u(s)|^p \big((s - a_m)^{-\beta p} + (b_m - s)^{-\beta p}\big)\,ds \le \big(1 + C_1(\beta, p) N\big) [u]_{W^{\beta, p}(\mathbb{R})}^p$$
-by part (1). In $\mathbb{R}^{d-1}$, the Slobodeckij seminorm $[v]_{W^{\beta, p}(\mathbb{R}^{d-1})}^p$ is equivalent (with constants depending only on $\beta, p, d$) to the coordinate-slice sum $\sum_{r=1}^{d-1} \int_{\mathbb{R}^{d-2}} [v(x', \cdot)]_{W^{\beta, p}(\mathbb{R})}^p\,dx'$: indeed, the triangle inequality $|v(x) - v(y)|^p \le (d-1)^{p-1} \sum_{r=1}^{d-1} |v(x^{(r-1)}) - v(x^{(r)})|^p$ integrated out over the remaining $d - 2$ coordinates yields the upper bound, and averaging $v(x) - v(y) = (v(x) - v(z)) - (v(y) - v(z))$ over $z$ in a box of side $|x_r - y_r|$ yields the lower bound. Applying the 1D bound on a.e. line proves the multiplier estimate (since $\|\mathbf{1}_D g\|_{L^p} \le \|g\|_{L^p}$).
-
-For (5.1), since $|\mathbf{1}_D(x) - \mathbf{1}_D(y)|^p = |\mathbf{1}_D(x) - \mathbf{1}_D(y)| \in \{0, 1\}$, substituting $y = x + h$ gives
-$$[\mathbf{1}_D]_{W^{\beta, p}(\mathbb{R}^{d-1})}^p = \int_{\mathbb{R}^{d-1}} \frac{\|\mathbf{1}_D(\cdot + h) - \mathbf{1}_D(\cdot)\|_{L^1}}{|h|^{d-1+\beta p}}\,dh.$$
-Bound the numerator by $\min\{2 m_{d-1}(D),\, |h|\operatorname{Per}(D)\}$ (the second bound is standard for all sets of finite perimeter: Maggi, Proposition 12.15). Splitting the $h$-integral at $|h| = R := 2 m_{d-1}(D)/\operatorname{Per}(D)$ and integrating in polar coordinates (using $0 < \beta p < 1$) yields
-$$[\mathbf{1}_D]_{W^{\beta, p}(\mathbb{R}^{d-1})}^p \le c_{d-1}\left(\operatorname{Per}(D) \frac{R^{1-\beta p}}{1-\beta p} + 2 m_{d-1}(D) \frac{R^{-\beta p}}{\beta p}\right) = C(\beta, p, d)\, m_{d-1}(D)^{1-\beta p}\,\operatorname{Per}(D)^{\beta p}. \quad \square$$
-
-**Lemma 5.3 ($K$-functional anisotropic Sobolev contraction without aspect-ratio loss).**  
-*Let $p \in (1, \infty)$ and $\beta \in (0, 1)$. For any ball $B_r(x_0) \subset \mathbb{R}^{d-1}$, define the scale-normalized norm*
-$$\|u\|_{W^{\beta, p}_{\mathrm{norm}}(B_r)} := r^{-\frac{d-1}{p}} \|u\|_{L^p(B_r)} + r^{\beta - \frac{d-1}{p}} [u]_{W^{\beta, p}(B_r)}.$$
-*Let $W = G_W(B_{\delta_0}(q_0))$ be a leaf, identify the local chart around $W$ with $\mathbb{R}^{d-1}$, and let $\{Q_j\}$ be a boundedly overlapping family (overlap $\le C_d$) of balls of radius $\delta_0$ on which $T^n$ extends as a $C^2$ diffeomorphism onto $T^n Q_j \subset \mathbb{R}^{d-1}$ with image overlap $\le M_{\mathrm{ov}}$, satisfying $\|DT^n\|_{C^0(Q_j)} \le C_g \Lambda^{-n}$ and uniform Jacobian distortion $|\det DT^n(y_1) / \det DT^n(y_2)| \le e^{C_d}$ on each $Q_j$. Then for every $v \in W^{\beta, p}(\mathbb{R}^{d-1})$,*
-$$\sum_j |J_{Q_j} T^n|_{C^0}\, \delta_0^{p\beta - (d-1)}\, [v \circ T^n]_{W^{\beta, p}(Q_j)}^p \;\le\; C(\beta, p, d, C_d, C_g)\, M_{\mathrm{ov}}\, \Lambda^{-\beta p n}\, \delta_0^{p\beta - (d-1)}\, [v]_{W^{\beta, p}(\mathbb{R}^{d-1})}^p.$$
-*In particular, taking $v = E\psi$ (the constant-preserving extension of $\psi \in W^{\beta,p}(W)$ constructed in the proof; $M_{\mathrm{ov}} = C_d$ for interior balls and $M_{\mathrm{ov}} = C_d K_n$ for Type 1 cut balls) yields*
-$$\sum_j |J_{Q_j} T^n|_{C^0}\, \delta_0^{p\beta - (d-1)}\, [E\psi \circ T^n]_{W^{\beta, p}(Q_j)}^p \;\le\; C'(\beta, p, d, C_d, C_g)\, M_{\mathrm{ov}}\, \Lambda^{-\beta p n}\, \|\psi\|_{W^{\beta, p}_{\mathrm{norm}}(W)}^p.$$
-
-*Proof.* Note the exact scale invariance: rescaling $B_{\delta_0}$ to $B_1$ cancels $\delta_0$ on both sides. Fix a universal constant-preserving linear extension operator $E : W^{\beta, p}(B_{\delta_0}) \to W^{\beta, p}(\mathbb{R}^{d-1})$ (explicitly, $Ev := E_0(v - \fint_{B_{\delta_0}} v) + \fint_{B_{\delta_0}} v$, where $E_0$ is a standard Stein/reflection extension bounded on both $L^p$ and $W^{1,p}$, so that $K_{\mathbb{R}^{d-1}}(s, Ev) \le C' K_{B_{\delta_0}}(s, v)$ simultaneously for all $s > 0$ by Poincaré on $B_{\delta_0}$ and scaling!) with $\delta_0^{\beta - (d-1)/p} [E\psi]_{W^{\beta, p}(\mathbb{R}^{d-1})} \le C_E \|\psi\|_{W^{\beta, p}_{\mathrm{norm}}(B_{\delta_0})}$. By the real-interpolation ($K$-functional) characterization $W^{\beta, p}(\mathbb{R}^{d-1}) = (L^p(\mathbb{R}^{d-1}), \dot W^{1, p}(\mathbb{R}^{d-1}))_{\beta, p}$ (Bergh–Löfström, Theorem 6.4.5), for $s > 0$ let
-$$K_\Omega(s, u) := \inf_{u = u_0 + u_1} \big(\|u_0\|_{L^p(\Omega)} + s \|\nabla u_1\|_{L^p(\Omega)}\big).$$
-On each ball $Q_j$ (a uniform extension domain), $[v]_{W^{\beta, p}(Q_j)}^p \le C_K \int_0^\infty s^{-\beta p} K_{Q_j}(s, v)^p \frac{ds}{s}$ with $C_K = C_K(\beta, p, d)$ independent of $\delta_0$ (applying the $\mathbb{R}^{d-1}$ equivalence to $Ew$ with $w = v - \fint_{Q_j} v$). For any decomposition $v = u_0 + u_1$ on $\mathbb{R}^{d-1}$, pulling back to $Q_j$ and changing variables $x = T^n y$ (using $|\det DT^n(y)| \ge e^{-C_d} |J_{Q_j} T^n|_{C^0}$ and $\|DT^n\| \le C_g \Lambda^{-n}$) gives
-$$|J_{Q_j} T^n|_{C^0}\, K_{Q_j}(s, v \circ T^n)^p \le 2^{p-1} e^{C_d} \Big(\|u_0\|_{L^p(T^n Q_j)}^p + (C_g \Lambda^{-n} s)^p \|\nabla u_1\|_{L^p(T^n Q_j)}^p\Big).$$
-Notice $|J_{Q_j} T^n|_{C^0}$ and $|J_{Q_j} T^n|_{C^0}^{-1}$ cancel identically! Summing over $j$ (if the images $\{T^n Q_j\}$ have overlap $\le M_{\mathrm{ov}}$, the sum picks up the single factor $M_{\mathrm{ov}}$), optimizing over $v = u_0 + u_1$, multiplying by $\delta_0^{\beta p - (d-1)} s^{-\beta p} \frac{ds}{s}$, integrating over $s \in (0, \infty)$, and substituting $\tilde s = C_g \Lambda^{-n} s$ yields
-$$\sum_j |J_{Q_j} T^n|_{C^0}\, \delta_0^{\beta p - (d-1)}\, [v \circ T^n]_{W^{\beta, p}(Q_j)}^p \le C'\, M_{\mathrm{ov}}\, (C_g \Lambda^{-n})^{\beta p}\, \delta_0^{\beta p - (d-1)}\, [v]_{W^{\beta, p}(\mathbb{R}^{d-1})}^p.$$
-Setting $v = E\psi$ yields the second inequality (since $\delta_0^{\beta-(d-1)/p}[E\psi]_{W^{\beta,p}(\mathbb{R}^{d-1})} \le C_E \|\psi\|_{W^{\beta,p}_{\mathrm{norm}}(W)}$). $\square$
-
----
-
-### 5.2. Definition of $\mathcal{B}_{\mathrm{Sob}}$ and $\mathcal{B}_{w,\mathrm{Sob}}$
-
-Fix parameters (concrete valid choice: $q = 2$, $p = 4$, $\beta = 1/5$, $\alpha = 1/3$, $\gamma = 1/25$):
-$$q \ge 2, \qquad p \in [2, \infty), \qquad 0 < \beta < \frac{1}{p}, \qquad \beta < \alpha \le \frac{1}{q+1}, \qquad 0 < \gamma \le \min\!\Big\{\alpha - \beta,\; \frac{1}{p} - \beta,\; \frac{q}{2q+1}\Big(1 - \frac{1}{p}\Big)\Big\}.$$
-(Also fix $\beta' \in (\beta, \alpha - \gamma]$; for the concrete choice above, $\beta' = 1/4$ gives $\beta = 0.2 < \beta' = 0.25 < \alpha - \gamma = 0.293$, and $\frac{q}{2q+1}(1 - 1/p) = 0.30 > \gamma = 0.04$.)
-
-Let $\widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)$ denote the family of all **full** cone-stable graph balls $W = G_W(B_{\delta_0}(q_0)) = \{(q, \varphi_W(q)) : q \in B_{\delta_0}(q_0)\}$ over a fixed finite atlas of charts on $\partial B_1, \dots, \partial B_K$, with $\|D\varphi_W\|_{C^0} \le C_F$ and $\|D^2\varphi_W\|_{C^0} \le \bar B$ (and $B^-_{\mathrm{back}}$ in the invariant cone; note we do **not** require $W \subset M$ — integrals restrict to $W \cap M$, and we do **not** require $W$ to lie in a single homogeneity layer!). Fix $C_P \ge 4\omega_{d-2}$.
-
-For $f \in C^1(M)$ (extended by $0$ outside $M$), define:
-$$|f|_w := \sup_{W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)} \sup_{\substack{D \subset B_{\delta_0}(q_0) \text{ open} \\ \operatorname{Per}(D) \le C_P \delta_0^{d-2}}} \sup_{\substack{\psi \in C^\alpha(G_W(D)) \\ |\psi|_{C^\alpha} \le 1}} \left|\int_{G_W(D) \cap M} f\,\psi\,dm_W\right|,$$
-$$\|f\|_s := \sup_{W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)} \sup_{\substack{\psi \in W^{\beta, p}(W) \\ \|\psi\|_{W^{\beta, p}_{\mathrm{norm}}(W)} \le 1}} \left|\int_{W \cap M} f\,\psi\,dm_W\right|,$$
-$$\|f\|_u := \sup_{0 < \varepsilon \le \varepsilon_0} \sup_{\substack{W^1, W^2 \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0) \\ \|\varphi_{W^1} - \varphi_{W^2}\|_{C^1(B_{\delta_0})} \le \varepsilon}} \sup_{\substack{D \subset B_{\delta_0}(q_0) \text{ open} \\ \operatorname{Per}(D) \le C_P \delta_0^{d-2}}} \sup_{\substack{\psi_\ell \in C^\alpha(G_{W^\ell}(D)),\, |\psi_\ell|_{C^\alpha} \le 1 \\ d_0(\psi_1, \psi_2) = 0}} \varepsilon^{-\gamma} \left|\int_{G_{W^1}(D) \cap M} f\psi_1 - \int_{G_{W^2}(D) \cap M} f\psi_2\right|,$$
-where $d_0(\psi_1, \psi_2) := \|\psi_1 \circ G_{W^1} - \psi_2 \circ G_{W^2}\|_{C^0(D)}$ (and both $W^1, W^2$ share the same chart and base ball $B_{\delta_0}(q_0)$). Set $\|f\|_{\mathcal{B}_{\mathrm{Sob}}} := \|f\|_s + c_u \|f\|_u$ for $c_u > 0$ chosen in Theorem 6.1. Let $\mathcal{B}_{w,\mathrm{Sob}}$ and $\mathcal{B}_{\mathrm{Sob}}$ be the completions of $C^1(M)$ under $|\cdot|_w$ and $\|\cdot\|_{\mathcal{B}_{\mathrm{Sob}}}$, respectively.
-
-*(Notice why this hybrid works: **$\|\cdot\|_s$ lives solely on full balls $W = G_W(B_{\delta_0})$**, killing the $M$-ball cloud **(O6)** completely; putting $D$ with $\operatorname{Per}(D) \le C_P \delta_0^{d-2}$ in $|\cdot|_w$ preserves compact embedding via $BV \Subset L^1$ + Gagliardo while giving $|\mathcal{L}_t^n f|_w \le C M^n |f|_w$ for Keller–Liverani perturbation; and putting identical $D$ in $\|\cdot\|_u$ handles matched cut domains without losing $\varepsilon^{-\alpha}$!)*
-
----
-
-### 5.3. Embeddings, Compactness, and Density
-
-**Theorem 5.4 (Embeddings, compact embedding, and $C^1$ density).**  
-*Assume **(G1)**. Then:*
-1. *$C^1(M) \hookrightarrow \mathcal{B}_{\mathrm{Sob}} \hookrightarrow \mathcal{B}_{w,\mathrm{Sob}} \hookrightarrow (C^\alpha(M))^* \hookrightarrow (C^1(M))^*$ continuously, with $C^1(M) \hookrightarrow \mathcal{B}_{\mathrm{Sob}}$ and $\mathcal{B}_{\mathrm{Sob}} \hookrightarrow \mathcal{B}_{w,\mathrm{Sob}}$ injective.*
-2. *The closed unit ball of $\mathcal{B}_{\mathrm{Sob}}$ is relatively compact in $\mathcal{B}_{w,\mathrm{Sob}}$.*
-3. *$\mathcal{L}_1(C^1(M)) \subset \mathcal{B}_{\mathrm{Sob}}$ (unconditionally, with no `BDL18` lemma needed!).*
-
-*Proof.*  
-**(1) Inclusions & injectivity.** For $f \in C^1(M)$:
-- $|\int_{W \cap M} f\psi\,dm_W| \le \|f\|_{C^0} m_W(W)^{1-1/p} \|\psi\|_{L^p(W)} \le C \delta_0^{d-1} \|f\|_{C^0} \|\psi\|_{W^{\beta, p}_{\mathrm{norm}}(W)}$, so $\|f\|_s \le C \delta_0^{d-1} \|f\|_{C^0}$.
-- For $\|f\|_u$, the $D$-integral over $G_{W^1}(D) \cap G_{W^2}(D) \cap M$ is bounded by $C \|f\|_{C^1} \delta_0^{d-1} \varepsilon$, and since $\partial M = \mathcal{S}_0$ is smooth and uniformly transverse to $\mathcal{C}^s$, $m_{d-1}(G_{W^1}(D) \cap M \triangle G_{W^2}(D) \cap M) \le C \delta_0^{d-2} \varepsilon$ (giving $C \|f\|_{C^0} \delta_0^{d-2} \varepsilon$). Thus $\|f\|_u \le C' \|f\|_{C^1}$.
-- For $|f|_w \le C \|f\|_s$: extend $\psi \in C^\alpha(G_W(D))$ via McShane's extension to $\tilde\psi \in C^\alpha(W)$ with $|\tilde\psi|_{C^\alpha(W)} \le C_0$. By the product rule and (5.1) (using $\operatorname{Per}(D) \le C_P \delta_0^{d-2}$),
-  $$\|\mathbf{1}_D \tilde\psi\|_{W^{\beta, p}_{\mathrm{norm}}(W)} \le C\big(\|\tilde\psi\|_{W^{\beta, p}_{\mathrm{norm}}(W)} + \|\tilde\psi\|_{C^0} \delta_0^{\beta - (d-1)/p} [\mathbf{1}_D]_{W^{\beta, p}}\big) \le C_1\big(1 + C_P^\beta\big)|\tilde\psi|_{C^\alpha(W)}, \tag{5.2}$$
-  so $|f|_w \le C_1 C_0 (1 + C_P^\beta) \|f\|_s$. *(More generally, using $\beta' > \beta$: $\|\mathbf{1}_D \tilde\psi\|_{W^{\beta, p}_{\mathrm{norm}}} \le C(\|\tilde\psi\|_{C^{\beta'}} + \|\tilde\psi\|_{C^0}(1 + \operatorname{Per}(D)^\beta \delta_0^{-\beta(d-2)}))$!)*
-- For $\mathcal{B}_{w,\mathrm{Sob}} \hookrightarrow (C^\alpha(M))^*$: cover $M$ by finitely many charts foliated by flat cone-stable balls $W_{\ell, y} \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)$ (with $D = B_{\delta_0}$); since $\cos\varphi \in C^1(W_{\ell, y})$, integrating over $y$ gives $|\int_M f\varphi\,d\mu_{\mathrm{SRB}}| \le C |\varphi|_{C^\alpha(M)} |f|_w$. (Injectivity of $C^1 \hookrightarrow \mathcal{B}_{\mathrm{Sob}}$ follows.)
-- Injectivity of $\mathcal{B}_{\mathrm{Sob}} \hookrightarrow \mathcal{B}_{w,\mathrm{Sob}}$: if $|f|_w = 0$, then taking $D = B_{\delta_0}$, $\int_{W \cap M} f\psi\,dm_W = 0$ for all $\psi \in C^\alpha(W)$; since $C^\alpha(W)$ is dense in $W^{\beta, p}(W)$ ($1 < p < \infty$), $\|f\|_s = 0$, and taking $G_{W^\ell}(D)$ gives $\|f\|_u = 0$.
-
-**(2) Compact embedding.** Fix $\eta > 0$ and let $f \in C^1(M)$ with $\|f\|_{\mathcal{B}_{\mathrm{Sob}}} \le 1$. By compactness of obstacle charts, Arzelà–Ascoli on $\{\varphi_W : \|\varphi_W\|_{C^2} \le \bar B\}$ in $C^1(B_{\delta_0})$, $BV \Subset L^1$ compactness on $\{\mathbf{1}_D : \operatorname{Per}(D) \le C_P \delta_0^{d-2}\}$ in $L^1(B_{\delta_0})$, and Arzelà–Ascoli on $\{\tilde\psi : |\tilde\psi|_{C^\alpha(B_{\delta_0})} \le C_0\}$ in $C^{\beta'}(B_{\delta_0})$ ($\beta < \beta' < \alpha$), fix finite nets:
-- $\{W_m\}_{m=1}^M \subset \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)$ such that every $W$ shares a chart/ball with some $W_m$ satisfying $\|\varphi_W - \varphi_{W_m}\|_{C^1} \le \varepsilon$;
-- $\{D_r\}_{r=1}^R$ with $\operatorname{Per}(D_r) \le C_P \delta_0^{d-2}$ such that every $D$ satisfies $m_{d-1}(D \triangle D_r) \le \varepsilon_D \delta_0^{d-1}$;
-- $\{\tilde\psi_s\}_{s=1}^S \subset C^\alpha(B_{\delta_0})$ such that every McShane extension $\tilde\psi$ satisfies $\|\tilde\psi - \tilde\psi_s\|_{C^{\beta'}} \le \varepsilon_\psi$.
-
-Writing $\hat\psi_s := \tilde\psi_s \circ G_W^{-1}$ on $W$ and $\hat\psi_{s,m} := \tilde\psi_s \circ G_{W_m}^{-1}$ on $W_m$ (so $d_0(\hat\psi_s, \hat\psi_{s,m}) = 0$ and $|\hat\psi_s|_{C^\alpha} \le C_2$), we decompose:
-$$\int_{G_W(D)\cap M} f\psi - \int_{G_{W_m}(D_r)\cap M} f\hat\psi_{s,m} = \int_{W\cap M} f\big(\mathbf{1}_D\tilde\psi - \mathbf{1}_{D_r}\tilde\psi_s\big) + \Big(\int_{G_W(D_r)\cap M} f\hat\psi_s - \int_{G_{W_m}(D_r)\cap M} f\hat\psi_{s,m}\Big).$$
-The second term is $\le C_2 \varepsilon^\gamma \|f\|_u$. In the first term, split $\mathbf{1}_D\tilde\psi - \mathbf{1}_{D_r}\tilde\psi_s = \mathbf{1}_D(\tilde\psi - \tilde\psi_s) + (\mathbf{1}_D - \mathbf{1}_{D_r})\tilde\psi_s$; by (5.1) and (5.2),
-$$\|\mathbf{1}_D(\tilde\psi - \tilde\psi_s)\|_{W^{\beta, p}_{\mathrm{norm}}} \le C(1 + C_P^\beta)\varepsilon_\psi, \qquad \|(\mathbf{1}_D - \mathbf{1}_{D_r})\tilde\psi_s\|_{W^{\beta, p}_{\mathrm{norm}}} \le C(C_P^\beta \varepsilon_D^{\frac{1}{p} - \beta} + \varepsilon_D^{1/p}).$$
-(Using $\operatorname{Per}(D \triangle D_r) \le 2 C_P \delta_0^{d-2}$ and $m(D \triangle D_r) \le \varepsilon_D \delta_0^{d-1}$ in (5.1), noting $\frac{1}{p} - \beta > 0$!) Choosing $\varepsilon, \varepsilon_D, \varepsilon_\psi$ small makes all errors $< \eta/4$, and a finite $\eta/4$-net for the bounded functionals $\{\int_{G_{W_m}(D_r)\cap M} f\hat\psi_{s,m}\}$ in $\mathbb{C}^{MRS}$ gives total boundedness of the unit ball of $\mathcal{B}_{\mathrm{Sob}}$ in $|\cdot|_w$.
-
-**(3) Density $\mathcal{L}_1(C^1(M)) \subset \mathcal{B}_{\mathrm{Sob}}$.** Let $f \in C^1(M)$, $\mathcal{L}_1 f = f \circ T^{-1}$, and let $g_\eta = \rho_\eta * (\mathcal{L}_1 f)$ be the mollification at scale $\eta$ in local charts (extending $\mathcal{L}_1 f$ by $0$ outside $M$). For $x \in W \cap M \cap T(\mathbb{H}_k)$ with $k \le \eta^{-1/(2q+1)}$ and $d(x, \mathcal{S}_{-1} \cup \partial M) \ge \eta$, the ball $B_\eta(x)$ stays in $\le 3$ adjacent layers around $\mathbb{H}_k$ and avoids $\mathcal{S}_{-1}$, so $d(T^{-1} x, T^{-1} z) \le C k^q \eta \le C \eta^{(q+1)/(2q+1)}$ for all $z \in B_\eta(x)$, giving $|\mathcal{L}_1 f(x) - g_\eta(x)| \le C \|f\|_{C^1} \eta^{(q+1)/(2q+1)}$. The complementary set $W \cap N_\eta(\mathcal{S}_{-1} \cup \partial M) \cup \bigcup_{k > \eta^{-1/(2q+1)}} (W \cap T(\mathbb{H}_k))$ has volume $\le C N_{\max} \delta_0^{d-2} \eta^{2q/(2q+1)}$ (since $\mathcal{S}_{-1}, \partial M$ are smooth codim-1 hypersurfaces uniformly transverse to $\mathcal{C}^s$, and $T(\mathbb{H}_k)$ has width $\le C k^{-2q-1}$). Since $W^{\beta, p} \hookrightarrow L^p$, Hölder gives (with $1/p' = 1 - 1/p$):
-$$\|\mathcal{L}_1 f - g_\eta\|_{L^{p'}(W)} \le C \|f\|_{C^1} \eta^{\kappa_0}, \qquad \kappa_0 := \min\!\left\{\frac{q+1}{2q+1},\; \frac{2q}{2q+1}\Big(1 - \frac{1}{p}\Big)\right\} > 0.$$
-Thus $\|\mathcal{L}_1 f - g_\eta\|_s \le C(\delta_0) \|f\|_{C^1} \eta^{\kappa_0} \to 0$. For $\|\mathcal{L}_1 f - g_\eta\|_u$: if $\eta^{\kappa_0} < \varepsilon^{2\gamma}$, the difference is bounded by $2 \varepsilon^{-\gamma} C(\delta_0) \|f\|_{C^1} \eta^{\kappa_0} \le 2 C(\delta_0) \|f\|_{C^1} \eta^{\kappa_0/2}$; if $\eta^{\kappa_0} \ge \varepsilon^{2\gamma}$, the difference for $\mathcal{L}_1 f$ is bounded by $C \|f\|_{C^1} \varepsilon^{\alpha}$ (unmatched collar of volume $\le C \delta_0^{d-2}\varepsilon$ plus matched pieces using $\|f\|_{C^1}\varepsilon$ and distortion $\varepsilon^\alpha$), and the same bound holds for $g_\eta$ by writing $g_\eta(x) = \int_{B_\eta(0)} \eta^{-2(d-1)}\rho(z/\eta) (\mathcal{L}_1 f)(x - z)\,dz$ and shifting $G_{W^\ell}(D)$ by $-z$ (keeping identical shifted domains $D - z_q$). Dividing by $\varepsilon^\gamma$ gives $C \|f\|_{C^1} \varepsilon^{\alpha - \gamma} \le C \|f\|_{C^1} \eta^{\kappa_0(\alpha-\gamma)/(2\gamma)} \to 0$. Hence $g_\eta \to \mathcal{L}_1 f$ in $\mathcal{B}_{\mathrm{Sob}}$. $\square$
-
----
-
-## 6. Lasota–Yorke Inequalities, Spectral Gap ($t = 1$), and Perturbation ($t \in [1, t_*)$)
-
-**Theorem 6.1 (Lasota–Yorke inequalities, spectral gap at $t = 1$, and perturbation to $t \in [1, t_*)$).**  
-*Assume **(G1)–(G3)**, and fix $q \ge 2$, $p \in [2, \infty)$, $\beta \in (0, 1/p)$, $\alpha \in (\beta, 1/(q+1)]$, $\beta' \in (\beta, \alpha)$, and $\gamma \in \big(0, \min\{\alpha - \beta',\, 1/p - \beta,\, \frac{q}{2q+1}(1 - 1/p)\}\big]$. Then for any $\sigma \in (\max\{\Lambda^{-\beta}, \Lambda^{-\gamma}\}, 1)$, there exist $k_0 \ge 2$, $n_0 \ge 1$, $\delta_0 \in (0, \min\{\bar\delta(k_0), \delta_*\})$, $\varepsilon_0 \in (0, c_\varepsilon \delta_0^{(2q+1)/q}]$ (with $c_\varepsilon \in (0, 1]$ depending only on **(G1)**), $c_u > 0$, $C > 0$, and $M > 1$ such that:*
-1. *(Uniform Lasota–Yorke inequalities for $t \in [1, 2]$)* *For all $f \in \mathcal{B}_{\mathrm{Sob}}$, all $n \ge 0$, and all $t \in [1, 2]$,*
-   $$|\mathcal{L}_t^n f|_w \le C M^n |f|_w, \tag{6.1}$$
-   $$\|\mathcal{L}_t^{n_0} f\|_s \le \frac{1}{2}\sigma^{n_0} \|f\|_s + C_{n_0} |f|_w, \tag{6.2}$$
-   $$\|\mathcal{L}_t^{n_0} f\|_u \le \frac{1}{2}\sigma^{n_0} \|f\|_u + C'_{n_0} \|f\|_s + C''_{n_0} |f|_w, \tag{6.3}$$
-   *and hence (with $\sup_{0 \le r < n_0, t \in [1,2]} \|\mathcal{L}_t^r\|_{\mathcal{B}_{\mathrm{Sob}}} < \infty$ and suitable $c_u > 0$) $\|\mathcal{L}_t^n f\|_{\mathcal{B}_{\mathrm{Sob}}} \le C \sigma^n \|f\|_{\mathcal{B}_{\mathrm{Sob}}} + C M^n |f|_w$ for all $n \ge 1$ and $t \in [1, 2]$.*
-2. *(Quasi-compactness & spectral gap at $t = 1$)* *$\mathcal{L}_1 : \mathcal{B}_{\mathrm{Sob}} \to \mathcal{B}_{\mathrm{Sob}}$ has spectral radius $1$, essential spectral radius $\le \sigma < 1$, a simple leading eigenvalue $1$ with eigenfunction $1$ and eigenfunctional $\mu_{\mathrm{SRB}}$, and no other spectrum on $\{|\lambda| = 1\}$. In particular, $\mu_{\mathrm{SRB}}$ mixes exponentially for all $C^\alpha$ (and hence all Hölder) observables.*
-3. *(Keller–Liverani perturbation to $t \in [1, t_*)$)* *There exists $t_* > 1$ such that for every $t \in [1, t_*)$, $\mathcal{L}_t$ is quasi-compact on $\mathcal{B}_{\mathrm{Sob}}$ with a simple leading eigenvalue $\lambda_t > \sigma' > \sigma$ ($\lambda_1 = 1$, $\lambda_t$ continuous in $t$) and a spectral gap; the leading eigenfunction/eigenfunctional pair $(\nu_t, \tilde\nu_t)$ defines a mixing $T$-invariant probability measure $\mu_t(\psi) = \langle \nu_t, \psi \tilde\nu_t\rangle / \langle \nu_t, \tilde\nu_t\rangle$ (converging weakly to $\mu_{\mathrm{SRB}}$ as $t \to 1^+$) with exponential decay of correlations for all $C^\alpha$ observables.*
-
-*Proof.* By density of $C^1(M)$, let $f \in C^1(M)$ and $t \in [1, 2]$. Note first the uniform bound: since $T$ strictly contracts stable leaves in the $g$-metric by $\Lambda^{-1}$, $|J_{W_i} T^n|_g \le \Lambda^{-(d-1)n}$, so in the Euclidean metric $|J_{W_i} T^n| \le C_J \Lambda^{-(d-1)n}$ and $|J_{W_i} T^n|^{t-1} \le C_J^{t-1} \le C_J$ (taking $C_J \ge 1$) for all $n \ge 1, t \in [1, 2]$. Thus $|J_{W_i} T^n|^t \le C_J |J_{W_i} T^n|$.
-
-First fix the homogeneity cutoff $k_0 \ge 2$ large enough that (via Lemma 3.3 and $q \ge 2$)
-$$\Lambda^{-(d-1)} + (N_{\max} + 1) C_3 \varepsilon_g^{-(d-1)/2} \sum_{k \ge k_0} k^{-q} \le 1,$$
-and let $\bar\delta(k_0)$ be the associated scale from Lemma 3.2 and `BT08` Proposition 3.2. Set $k_* := (c_0 \delta_0)^{-1/(q+1)}$ with $c_0 := 12 \cdot 2^{q+1} C_g C_{\cos}/q$, so that for any $k < k_*$, the $\cos\varphi$-width of $\mathbb{H}_k$ obeys $k^{-q} - (k+1)^{-q} \ge q(k+1)^{-q-1} \ge q 2^{-q-1} k^{-q-1} > 12 C_g C_{\cos}\delta_0$. Since $\|DT^m\| \le C_g \Lambda^{-m} \le C_g$ on stable leaves, any set $T^m(W_i \cap 3Q_j)$ (where $Q_j$ is a grid cube of side $\delta_0$ or $\delta_0$-ball and $3Q_j$ has diameter $\le 6\delta_0$) avoiding $\{\cos\varphi \le k_*^{-q}\}$ has $\cos\varphi$-variation $\le 6 C_g C_{\cos}\delta_0$ and hence meets **at most two** adjacent homogeneity layers $\mathbb{H}_k \cup \mathbb{H}_{k+1}$! Moreover, for every $k \ge k_*$, the $u_1$-width of $\mathbb{H}_k$ is $\le q k^{-q-1} \le q c_0\delta_0 = O(\delta_0)$, so each pullback $T^{-1}_{B_b}(U_\ell \cap Q') \cap \mathbb{H}_k$ is covered by $O(1)$ grid cubes/balls of size $\delta_0$.
-
-**(1a) Weak norm (6.1).** We prove $|\mathcal{L}_t^n f|_w \le C_w M^n |f|_w$ uniformly in $t \in [1, 2]$ (and with $C_w \ge 1, M \ge 2$ independent of $\delta_0$) by strong induction on $n \ge 0$ (base case $n = 0$ is trivial since $C_w \ge 1$). Assume the bound holds for all $0 \le m < n$. Let $W = G_W(B_{\delta_0}) \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)$, $D \subset B_{\delta_0}$ with $\operatorname{Per}(D) \le C_P \delta_0^{d-2}$, and $|\psi|_{C^\alpha(G_W(D))} \le 1$. Partition $T^{-n}(G_W(D) \cap M) \setminus \mathcal{S}_n$ into connected components $W_i$, cover each $W_i$ by disjoint grid cubes $Q_j$ of side $\delta_0/\sqrt{d-1}$ (each contained in a $\delta_0$-ball, adding zero $\delta_0^{-\alpha}$ loss from smooth cutoffs), and split pairs $(W_i, Q_j)$ into:
-- *Non-Type-2 pairs* (for all $0 \le m \le n - 1$, $T^m(W_i \cap 3Q_j)$ avoids $\{\cos\varphi \le k_*^{-q}\}$): By distortion on $\mathbb{H}_k \cup \mathbb{H}_{k+1}$, $|(\psi \circ T^n) |J_{W_i} T^n|^t|_{C^\alpha(W_i \cap Q_j)} \le C_\alpha |J_{W_i} T^n|^t_{C^0(Q_j)}$. By **(G3)(2)** and **Lemma 5.1**, each $W_i \cap Q_j$ is bisected into $\le 4 P_n / C_P$ domains of perimeter $\le C_P \delta_0^{d-2}$. Summing $|J_{W_i} T^n|^t_{C^0(Q_j)}$ over: (i) *heavy* pairs ($m_{d-1}(W_i \cap Q_j) \ge \frac{1}{4}\delta_0^{d-1}$), using disjointness of $T^n(W_i \cap Q_j) \subset W$, gives $\le 4 C_J e^{C_d} C_d C_g \omega_{d-1}$ (independent of $n, \delta_0, t$); and (ii) *light* non-Type-2 pairs, using the weighted bound proved in (1b) below for $d = 3$ and weighted **(G3)(3)** for $d \ge 4$, gives $\le C_J C' K_n P_n \Lambda^{-n}$. Hence all non-Type-2 pairs contribute at most $C_1 (P_n + K_n P_n^2 \Lambda^{-n}) |f|_w \le \frac{1}{2} C_w M^n |f|_w$ once $M \ge 2$ and $C_w$ is chosen large (independent of $n, \delta_0, t$, since $K_n, P_n$ are subexponential).
-- *Type 2 pairs:* Group points by the **largest** index $m \in \{0, \dots, n - 1\}$ at which $T^m$ hits $\{\cos\varphi \le k_*^{-q}\}$, and set $r := n - m \in \{1, \dots, n\}$. Doing the partition backward from $G_W(D) \cap M$, the $(r-1)$-step pieces $U_\ell \cap Q'$ are non-Type-2 (so $\sum |J_{U_\ell} T^{r-1}|^t_{C^0} \le A_3 := \max\{1, 4 C_J e^{C_d} C_d C_g \omega_{d-1} + C_J C' \sup_{s \ge 1} K_s P_s \Lambda^{-s}\}$). Pulling back 1 more step by $T^{-1}$ into at most $N_{\max}$ obstacle lifts (Lemma 3.2(1)) and slicing along $\partial\mathbb{H}_k$ for $k \ge k_*$ gives pieces $V_{k,\nu} \subset \mathbb{H}_k$ (covered by $O(1)$ disjoint cubes $Q''$, since $k \ge k_* \implies k^{-q-1} \le c_0\delta_0$), with $|J_{V_{k,\nu}} T|^t_{C^0} \le C_J C k^{-q}$ (as $t \ge 1$) and $\sum_{k \ge k_*} k^{-q} \le C k_*^{1-q} \le B_0$ (in fact $O(\delta_0^{(q-1)/(q+1)})$, independent of $n, \delta_0, t$). Each $V_{k,\nu} \cap Q''$ is contained in one of at most $K_r$ components of $Q'' \setminus \mathcal{S}_r$ (by **(G2)**), cut only by $\partial\mathbb{H}_k$ and the 1-step pullback of the flat faces of $\partial Q'$ (each meeting a line in $O(1)$ points by the quadratic grazing relation, adding $\le C_d'\delta_0^{d-2}$ perimeter), hence has perimeter $\le (P_r + C_d')\delta_0^{d-2}$ by **(G3)(2)** and bisects into $\le 4(P_r + C_d')/C_P$ domains. Since $\|DT\| \le C_g$ and $V_{k,\nu} \subset \mathbb{H}_k$, the pullback test function has $C^\alpha$-norm $\le C_\alpha |J_{U_\ell} T^{r-1}|^t_{C^0} |J_{V_{k,\nu}} T|^t_{C^0}$. Applying the induction hypothesis $|\mathcal{L}_t^m f|_w \le C_w M^m |f|_w$ and summing over $r = 1, \dots, n$ yields at most
-  $$C_w M^n |f|_w \sum_{r=1}^n C_3 K_r P_r M^{-r} \le \frac{1}{2} C_w M^n |f|_w$$
-  upon choosing $M \ge 2$ large enough that $\sum_{r=1}^\infty C_3 K_r P_r M^{-r} \le \frac{1}{2}$ (converges by subexponentiality of $K_r, P_r$). This closes the induction and proves (6.1)!
-
-**(1b) Strong stable norm (6.2) — with strictly acyclic choice of $(k_0, n_0, \delta_0, \varepsilon_0)$.**  
-With $k_0$ fixed above, choose $n_0 \ge 1$ large first (independent of $\delta_0$!), and then pick $\delta_0 = \delta_0(k_0, n_0) \in (0, \min\{\bar\delta(k_0), \delta_*\})$ small. Let $W = G_W(B_{\delta_0}(q_0)) \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)$ and $\psi \in W^{\beta, p}(W)$ with $\|\psi\|_{W^{\beta, p}_{\mathrm{norm}}(W)} \le 1$. Extend $\psi$ via the constant-preserving extension of Lemma 5.3 to $E\psi \in W^{\beta, p}(\mathbb{R}^{d-1})$ with $\delta_0^{\beta-(d-1)/p}[E\psi]_{W^{\beta, p}(\mathbb{R}^{d-1})} \le C_E$ and $\delta_0^{-(d-1)/p}\|E\psi\|_{L^p(\mathbb{R}^{d-1})} \le C_E$. Partition $T^{-n_0}(W \cap M) \setminus \mathcal{S}_{n_0}$ into connected components $\{W_i\}$, and cover each $W_i$ by a grid of side-$\delta_0$ cubes/squares $Q_j$ (each contained in a $\delta_0$-ball, with concentric $3Q_j$ of diameter $\le 6\delta_0$ and overlap $\le 9$ — or boundedly overlapping balls of radius $\delta_0$ with concentric $3Q_j$, multiplicity $\le C_d$) and a smooth partition of unity $\sum_j \chi_j \equiv 1$ ($0 \le \chi_j \le 1$, $|\nabla \chi_j| \le C \delta_0^{-1}$). Classify each pair $(W_i, Q_j)$ (with $W_i \cap Q_j \ne \emptyset$) into three types:
-
-- **Type 2 (Near-grazing layers):** For some $m \in \{0, \dots, n_0 - 1\}$, $T^m(W_i \cap 3Q_j)$ intersects $\{\cos\varphi \le k_*^{-q}\}$.  
-  Consider first a single-step grazing fold $T(u_1, u') = (\frac{1}{2} u_1^2, u')$ on $V_{\mathrm{fold}} = \{0 \le u_1 \le U\} \times B_{\delta_0}^{d-2}$ with $U := 6 k_*^{-q} = 6 c_0^{q/(q+1)} \delta_0^{q/(q+1)} \gg \delta_0$ (the local model of $T$ near $\mathcal{S}_0$ by strict convexity and Lemma 3.3, up to uniform $C^1$ factors; by Lemma 3.3, $|J T(u)| = u_1 h_0(u)$ with $h_0 \in C^1$ bounded away from $0$ and $\infty$, so for $t \in [1, 2]$ and $u_1 \le v_1 \le U \le 1$, we have $u_1^t \le u_1$ and $|v_1^t - u_1^t| \le t v_1^{t-1}(v_1 - u_1) \le 2(v_1 - u_1)$, giving the exact same bounds uniformly in $t \in [1, 2]$ up to a factor $C_J'$). Cover $V_{\mathrm{fold}}$ by $M_f := \lceil U/\delta_0 \rceil \asymp \delta_0^{-1/(q+1)}$ slices $u_1 \in [j\delta_0, (j+1)\delta_0]$ ($j = 0, \dots, M_f - 1$), mapped to disjoint strips $I_j = [\frac{1}{2}(j\delta_0)^2, \frac{1}{2}((j+1)\delta_0)^2]$ (and let $\Phi \in W^{\beta, p}(\mathbb{R}^{d-1})$ be the target test function, with $L^p_{\mathrm{norm}}$ and $W^{\beta,p}_{\mathrm{norm}}$ evaluated on $I_j$ and $\mathbb{R}$ in the $u_1$-variable, integrating over $u' \in B_{\delta_0}^{d-2}$). On slice $j$:
-  - *Normalized $L^p$ norm:* $\delta_0^{-1} \int_{j\delta_0}^{(j+1)\delta_0} u_1^p |\Phi(\frac{1}{2}u_1^2)|^p\,du_1 = \delta_0^{-1} \int_{I_j} (2s)^{\frac{p-1}{2}} |\Phi(s)|^p\,ds \le ((j+1)\delta_0)^{p-1} \|\Phi\|_{L^p_{\mathrm{norm}}(I_j)}^p$.
-  - *Lower fold boundary cross-term ($j = 0$, $u_1 = 0$):* $\delta_0^{\beta p - 1} \int_0^{\delta_0} u_1^{p - \beta p} |\Phi(\frac{1}{2}u_1^2)|^p\,du_1 = \delta_0^{\beta p - 1} \int_{I_0} (2s)^{\frac{p-1-\beta p}{2}} |\Phi(s)|^p\,ds \le \delta_0^{p-1} \|\Phi\|_{L^p_{\mathrm{norm}}(I_0)}^p$ (since $p \ge 2$ and $\beta < 1/p$ imply $p - 1 - \beta p > p - 2 \ge 0$).
-  - *Upper fold cutoff cross-term ($j = M_f - 1$, $u_1 = U$):* setting $S := \frac{1}{2} U^2$ and using $U - u_1 = (S - s)/(\frac{U+u_1}{2}) \ge (S - s)/U$ and $u_1^{p-1} \le U^{p-1}$, **Lemma 5.2(1)** on $(-\infty, S)$ yields
-    $$\delta_0^{\beta p - 1} \int_{(M_f-1)\delta_0}^U \frac{u_1^p |\Phi(\frac{1}{2}u_1^2)|^p}{(U - u_1)^{\beta p}}\,du_1 \le \delta_0^{\beta p - 1} U^{p - 1 + \beta p} \int_{-\infty}^S \frac{|\Phi(s)|^p}{(S - s)^{\beta p}}\,ds \le C_H U^{p - 1 + \beta p} [\Phi]_{W^{\beta,p}_{\mathrm{norm}}((-\infty, S))}^p.$$
-    (For smooth $\chi_j$, the commutator term $|\chi_j(u_1) - \chi_j(v_1)| \le C\delta_0^{-1}|u_1 - v_1|$ yields $C((j+1)\delta_0)^{p-1}\|\Phi\|_{L^p_{\mathrm{norm}}(I_j)}^p$ with exact cancellation of $\delta_0$.)
-  - *Slobodeckij seminorm ($0 < u_1 < v_1$ inside slice $j$):*
-    - For $u_1 < v_1/2$ (so $v_1 - u_1 > v_1/2$): bound $|u_1\Phi(s) - v_1\Phi(t)|^p \le 2^{p-1}(u_1^p|\Phi(s)|^p + v_1^p|\Phi(t)|^p)$ and integrate $(v_1 - u_1)^{-1-\beta p}$ over $u_1 \in (0, v_1/2)$ (resp. $v_1 \in (2u_1, \infty)$), giving $C \delta_0^{\beta p - 1} \int_{I_j} (2t)^{(p-1-\beta p)/2}|\Phi(t)|^p\,dt \le C \delta_0^{\beta p}((j+1)\delta_0)^{p-1-\beta p}\|\Phi\|_{L^p_{\mathrm{norm}}(I_j)}^p \le C((j+1)\delta_0)^{p-1}\|\Phi\|_{L^p_{\mathrm{norm}}(I_j)}^p$ (using $p - 1 - \beta p > 0$ and $j + 1 \ge 1$).
-    - For $u_1 \in [v_1/2, v_1)$: split $u_1\Phi(s) - v_1\Phi(t) = u_1(\Phi(s) - \Phi(t)) + (u_1 - v_1)\Phi(t)$. In the first term, $t - s \le v_1(v_1 - u_1)$ and $du_1 dv_1 = \frac{ds\,dt}{u_1 v_1}$ give $2^{p-1}((j+1)\delta_0)^{p-1+\beta p} [\Phi]_{W^{\beta,p}_{\mathrm{norm}}(I_j)}^p$. In the second term, integrate over $u_1 \in [v_1/2, v_1)$ **first**: $\int_{v_1/2}^{v_1} (v_1 - u_1)^{p - 1 - \beta p}\,du_1 = \frac{(v_1/2)^{p-\beta p}}{p-\beta p}$ (converging since $p - \beta p > p - 1 \ge 1$), and then integrate over $v_1$ to get $C\delta_0^{\beta p - 1}\int_{I_j}(2t)^{(p-1-\beta p)/2}|\Phi(t)|^p\,dt \le C((j+1)\delta_0)^{p-1}\|\Phi\|_{L^p_{\mathrm{norm}}(I_j)}^p$ (using $p - 1 - \beta p > p - 2 \ge 0$!).
-  *(In the $d - 2$ transverse coordinates, $T$ is a diffeomorphism with bounded Jacobian, canceling $\delta_0^{-(d-2)}$ against $\delta_0^{d-2}$.)*
-
-  Summing the $p$-th roots over $j = 0, \dots, M_f - 1$ by Hölder with $(p', p)$ (and noting $U \le M_f\delta_0 \le M_f^2\delta_0$ and $U^{\beta p} \le 1$):
-  $$\sum_{j=0}^{M_f - 1} \|\mathbf{1}_{V_{\mathrm{fold}}} \chi_j (\Phi \circ T) |J T|^t\|_{W^{\beta, p}_{\mathrm{norm}}(Q_j)} \le C \left(\sum_{j=0}^{M_f - 1} (j+1)\delta_0\right)^{1-1/p} \|\Phi\|_{W^{\beta, p}_{\mathrm{norm}}(\mathbb{R}^{d-1})} \le C (M_f^2 \delta_0)^{1-1/p} \|\Phi\|_{W^{\beta, p}_{\mathrm{norm}}(\mathbb{R}^{d-1})}$$
-  $$\le C'\, \delta_0^{\frac{q-1}{q+1}\left(1 - \frac{1}{p}\right)}\, \|\Phi\|_{W^{\beta, p}_{\mathrm{norm}}(\mathbb{R}^{d-1})},$$
-  since $M_f^2 \delta_0 \asymp \delta_0^{1 - 2/(q+1)} = \delta_0^{(q-1)/(q+1)} \to 0$ as $\delta_0 \to 0$ (as $q \ge 2 > 1$)!
-
-  For general $m \in \{0, \dots, n_0 - 1\}$ (taking $m$ to be the **largest** index where $T^m$ hits $\{\cos\varphi \le k_*^{-q}\}$ and setting $r := n_0 - m \in \{1, \dots, n_0\}$), the $(r-1)$-step preimages $U'_\ell \in \mathcal{G}_{r-1}(W)$ are non-Type-2; slicing $\Psi_{\ell, Q'} := \mathbf{1}_{U'_\ell \cap Q'} \chi_{Q'} (E\psi \circ T^{r-1}_{B_\ell}) |J_{U'_\ell} T^{r-1}|^t \in W^{\beta,p}_{\mathrm{norm}}(\mathbb{R}^{d-1})$ via **Lemma 5.2(2) + (G3)(1)** gives $\sum_{\ell, Q'} \|\Psi_{\ell, Q'}\|_{W^{\beta,p}_{\mathrm{norm}}(\mathbb{R}^{d-1})} \le C'(r-1) \|E\psi\|_{W^{\beta,p}_{\mathrm{norm}}(\mathbb{R}^{d-1})}$ (with $C'(r-1)$ independent of $\delta_0$, by the Interior and Type 1 bounds below at step $r - 1$). Applying the 1-step fold bound above to each $\Psi_{\ell, Q'}$ (across at most $N_{\max}$ obstacle lifts) and slicing the resulting connected component $\mathbf{1}_{U_i}$ via **Lemma 5.2(2) + (G3)(1)** (factor $C N_{\mathrm{slice}, r}^{1/p}$), then pairing against $\mathcal{L}_t^m f$ yields at most
-  $$\sum_{m=0}^{n_0 - 1} C_*(n_0 - m)\, N_{\mathrm{slice}, n_0 - m}^{1/p}\, \delta_0^{\frac{q-1}{q+1}\left(1 - \frac{1}{p}\right)}\, \|\mathcal{L}_t^m f\|_s.$$
-  Crucially, strong induction on $n = 0, 1, \dots, n_0$ establishes $\|\mathcal{L}_t^m f\|_s \le C_m \|f\|_s + C'_m |f|_w$ **non-circularly** with $C_m, C'_m$ completely **independent of $\delta_0$** (base case $m = 0$: $C_0 = 1, C'_0 = 0$; at $n = 1$, only $m = 0$ appears!). Thus the total Type 2 contribution at step $n_0$ is at most
-  $$C_{\mathrm{T2}}(n_0)\, \delta_0^{\frac{q-1}{q+1}\left(1 - \frac{1}{p}\right)}\big(\|f\|_s + |f|_w\big),$$
-  with $C_{\mathrm{T2}}(n_0)$ independent of $\delta_0$!
-
-- **Interior (uncut) balls $Q_j$:** Not Type 2, and $Q_j \subset W_i$ for a single component $W_i$ (so $Q_j$ avoids $\mathcal{S}_{n_0}$ and $\partial(T^{-n_0} W)$). Here every $T^m(Q_j)$ ($0 \le m \le n_0 - 1$) meets at most 2 adjacent layers $\mathbb{H}_{k_m} \cup \mathbb{H}_{k_m+1}$, so by `BCST03` Theorem 5.7 (and Lemma 3.3 up to $\cos\varphi(Ty) = 0$), $|\log(J_{Q_j} T^{n_0}(y_1)/J_{Q_j} T^{n_0}(y_2))| \le C_d d(y_1, y_2)^{1/(q+1)}$ and $|J_{Q_j} T^{n_0}|^t_{C^{1/(q+1)}(Q_j)} \le (1 + 2 C_d) |J_{Q_j} T^{n_0}|^t_{C^0(Q_j)}$. Set $c_j := \fint_{Q_j} E\psi \circ T^{n_0}$, and write
-  $$\chi_j (E\psi \circ T^{n_0}) |J_{Q_j} T^{n_0}|^t = \chi_j (E\psi \circ T^{n_0} - c_j) |J_{Q_j} T^{n_0}|^t + c_j \chi_j |J_{Q_j} T^{n_0}|^t.$$
-  The second term goes straight into $|f|_w$ (since $\chi_j |J_{Q_j} T^{n_0}|^t \in C^\alpha(Q_j)$ with $|\cdot|_{C^\alpha} \le C |J_{Q_j} T^{n_0}|^t_{C^0}$ and $|c_j| \le C \|\psi\|_{L^p_{\mathrm{norm}}(W)}$, giving $\le C_0 |f|_w$, independent of $n_0$ and $\delta_0$!). For the first term, by fractional Poincaré on $Q_j$ (scale-invariant: $\|\chi_j(u - c_j)\|_{W^{\beta, p}_{\mathrm{norm}}(Q_j)} \le C_P' \delta_0^{\beta-(d-1)/p}[u]_{W^{\beta, p}(Q_j)}$) and the $C^\alpha$ multiplier bound for $|J_{Q_j} T^{n_0}|^t$ (since $\alpha > \beta$), Hölder's inequality with $(p', p)$ and **Lemma 5.3** ($M_{\mathrm{ov}} = C_d$) give
-  $$\sum_{Q_j\text{ int}} |J_{Q_j} T^{n_0}|^t_{C^0}\, C \delta_0^{\beta-(d-1)/p}[E\psi \circ T^{n_0}]_{W^{\beta, p}(Q_j)}$$
-  $$\le C \Big(\sum_{Q_j\text{ int}} |J_{Q_j} T^{n_0}|^t_{C^0}\Big)^{1-1/p} \Big(\sum_{Q_j\text{ int}} |J_{Q_j} T^{n_0}|_{C^0}\, \delta_0^{\beta p - (d-1)} [E\psi \circ T^{n_0}]_{W^{\beta, p}(Q_j)}^p\Big)^{1/p} \le C_0\, \Lambda^{-\beta n_0}\, \|\psi\|_{W^{\beta, p}_{\mathrm{norm}}(W)},$$
-  using $|J_{Q_j} T^{n_0}|^{t-1} \le C_J$ (for $t \ge 1$) and $\sum_{Q_j\text{ int}} |J_{Q_j} T^{n_0}|_{C^0} \le C_d' \delta_0^{-(d-1)} \sum m_W(T^{n_0} Q_j) \le C_d''$ (independent of $n_0$ and $\delta_0$!).
-
-- **Type 1 (Cut balls meeting $\mathcal{S}_{n_0} \cup \partial(T^{-n_0} W)$, not Type 2):** Since $(W_i, Q_j)$ is not Type 2, the smooth branch map $T^{n_0}_{B_i}$ extends as a $C^2$ diffeomorphism across $3Q_j$ with distortion $e^{C_d}$ and $\|DT^{n_0}_{B_i}\| \le C_g \Lambda^{-n_0}$. By **Lemma 5.2(2)** and **(G3)(1)**,
-  $$\|\mathbf{1}_{W_i \cap Q_j} \chi_j (E\psi \circ T^{n_0}_{B_i}) |J_{W_i} T^{n_0}|^t\|_{W^{\beta, p}_{\mathrm{norm}}(Q_j)} \le C N_{\mathrm{slice}, n_0}^{1/p}\, |J_{W_i} T^{n_0}|^t_{C^0(Q_j)}\, \Big(\|E\psi \circ T^{n_0}_{B_i}\|_{L^p_{\mathrm{norm}}(Q_j)} + \delta_0^{\beta-(d-1)/p}[E\psi \circ T^{n_0}_{B_i}]_{W^{\beta, p}(Q_j)}\Big).$$
-  Because $T^{n_0}_{B_i}$ is injective on $\bigcup_{Q_j \cap W_i \ne \emptyset} Q_j$ and there are at most $K_{n_0}^- = K_{n_0}$ components $W_i$, the extended images $\{T^{n_0}_{B_i} Q_j\}$ have overlap at most $M_{\mathrm{ov}} = C_d K_{n_0}$. Applying Hölder $(p', p)$ across the entire sum, changing variables in the $L^p$ sum, and applying **Lemma 5.3 directly to the summed family** in the Slobodeckij sum (with $M_{\mathrm{ov}} = C_d K_{n_0}$ and $|J_{W_i} T^{n_0}|^{t-1} \le C_J$) yields
-  $$\sum_{(i,j)\text{ Type 1}} \|\mathbf{1}_{W_i \cap Q_j} \chi_j (E\psi \circ T^{n_0}_{B_i}) |J_{W_i} T^{n_0}|^t\|_{W^{\beta, p}_{\mathrm{norm}}(Q_j)} \le C'' (N_{\mathrm{slice}, n_0} K_{n_0})^{1/p}\, \Big(\sum_{(i, j)\text{ Type 1}} |J_{W_i} T^{n_0}|_{C^0(Q_j)}\Big)^{1-1/p}\, \|\psi\|_{W^{\beta, p}_{\mathrm{norm}}(W)}.$$
-  Now split Type 1 pairs $(W_i, Q_j)$ into **heavy** ($m_{d-1}(W_i \cap Q_j) \ge \frac{1}{4}\delta_0^{d-1}$) and **light** ($m_{d-1}(W_i \cap Q_j) < \frac{1}{4}\delta_0^{d-1}$):
-  - *Heavy pairs:* Every point $x \in T^{n_0}(W_i \cap Q_j)$ lies in $\{x \in W : r_{n_0}(x) < 2\delta_0\}$ (since $Q_j$ meets $\partial W_i$ and has diameter $\le 2\delta_0$). Thus $|J_{W_i} T^{n_0}|_{C^0(Q_j)} \le 4 e^{C_d} \delta_0^{-(d-1)} m_W(T^{n_0}(W_i \cap Q_j))$, and **Chernov's growth lemma (4.1)** gives
-    $$\sum_{\text{heavy}} |J_{W_i} T^{n_0}|_{C^0(Q_j)} \le C_1' \vartheta^{n_0} + C_2' \frac{\delta_0}{\delta_*}.$$
-  - *Light pairs:* For **$d \ge 4$**, weighted **(G3)(3)** directly gives $\sum_{\text{light } Q_j \subset W_i, \text{ not Type 2}} |J_{W_i} T^{n_0}|_{C^0(Q_j)} \le P_{n_0} \Lambda^{-n_0}$, and summing over $\le K_{n_0}$ components gives $\le K_{n_0} P_{n_0} \Lambda^{-n_0}$. For **$d = 3$** (2D leaves), we **prove** this weighted bound directly from connectedness of $W_i$ and **(G3)(2)** ($\operatorname{Per}(T^{n_0} W_i) \le P_{n_0} \delta_0$):
-    - If $\operatorname{diam}(W_i) < 5\delta_0$, $W_i$ fits inside a $5\delta_0 \times 5\delta_0$ box, which meets at most $6 \times 6 = 36$ grid squares $Q_j$, each with $|J_{W_i} T^{n_0}|_{C^0(Q_j)} \le C_J \Lambda^{-2n_0}$, giving $\le 36 C_J \Lambda^{-2n_0}$.
-    - If $\operatorname{diam}(W_i) \ge 5\delta_0$, consider any light non-Type-2 square $Q_j$ centered at $c_j$ and its $3\times 3$ block $3Q_j$. If some square $Q' \subset 3Q_j$ is heavy ($m_2(Q' \cap W_i) \ge \frac{1}{4}\delta_0^2$), the relative isoperimetric inequality on $3Q_j$ (since $m_2(3Q_j \setminus W_i) \ge m_2(Q_j \setminus W_i) > \frac{3}{4}\delta_0^2$) gives $\operatorname{Per}_{\mathrm{chart}}(W_i; 3Q_j) \ge c_1 \delta_0$. If all 9 squares in $3Q_j$ are light, then $m_2(W_i \cap (B_{3\delta_0/2}(c_j) \setminus B_{\delta_0}(c_j))) \le \frac{9}{4}\delta_0^2$, so the radii $r \in [\delta_0, 3\delta_0/2]$ with $\partial B_r(c_j) \subset W_i$ have measure $\le \frac{9}{8\pi}\delta_0 < 0.36\delta_0$; since $W_i$ connects $Q_j \subset B_{\delta_0}(c_j)$ to $\mathbb{R}^2 \setminus 3Q_j \subset \mathbb{R}^2 \setminus B_{3\delta_0/2}(c_j)$, for a.e. remaining radius $r$ (measure $\ge 0.14\delta_0$), $\partial B_r(c_j)$ meets both $W_i$ and $\mathbb{R}^2 \setminus W_i$, hence contains $\ge 2$ points of $\partial^* W_i$, giving $\operatorname{Per}_{\mathrm{chart}}(W_i; 3Q_j) \ge 0.28\delta_0$ by the coarea formula. Setting $c_1' := \min\{c_1, 0.28\}$ and converting chart to Euclidean perimeter via the graph-slope factor $C(C_F) = (1 + C_F^2)^{1/2}$, we obtain $\mathcal{H}^1(\partial^* W_i \cap 3Q_j) \ge \frac{c_1'}{C(C_F)}\delta_0$. Because $(W_i, Q_j)$ is not Type 2, $T^{n_0}_{B_i}$ extends as a $C^2$ diffeomorphism across $3Q_j$ with distortion $e^{C_d}$; letting $\mu_1(y) \ge \mu_2(y) > 0$ be the singular values of $DT^{n_0}|_{TW_i}(y)$ and $\tau$ a unit tangent to $\partial^* W_i$ at $y$, we have $J_{W_i} T^{n_0}(y) = \mu_1(y)\mu_2(y)$ and $d\mathcal{H}^1(x) = \|DT^{n_0}(y)\tau\|\,d\mathcal{H}^1(y) \ge \mu_2(y)\,d\mathcal{H}^1(y)$ ($x = T^{n_0} y$), so $J_{W_i} T^{n_0}(y)\,d\mathcal{H}^1(y) \le \mu_1(y)\,d\mathcal{H}^1(x) \le C_g \Lambda^{-n_0}\,d\mathcal{H}^1(x)$ pointwise (with **no** homogeneity hypothesis!). Thus
-      $$|J_{W_i} T^{n_0}|_{C^0(Q_j)} \le \frac{C(C_F) e^{C_d}}{c_1' \delta_0} \int_{\partial^* W_i \cap 3Q_j} J_{W_i} T^{n_0}(y)\,d\mathcal{H}^1(y) \le \frac{C(C_F) e^{C_d} C_g}{c_1' \delta_0} \Lambda^{-n_0}\,\mathcal{H}^1\big(\partial^*(T^{n_0} W_i) \cap T^{n_0}_{B_i}(3Q_j)\big).$$
-      Summing over all light non-Type-2 squares $Q_j$ (overlap of $\{3Q_j\}$ is $\le 9$, and $T^{n_0}_{B_i}$ is injective on $W_i$) and applying **(G3)(2)** gives $\le C P_{n_0} \Lambda^{-n_0}$.
-    - Summing both cases over all $\le K_{n_0}$ components $W_i$ gives (in both $d = 3$ and $d \ge 4$):
-      $$\sum_{\text{light}} |J_{W_i} T^{n_0}|_{C^0(Q_j)} \le K_{n_0} \big(36 C_J \Lambda^{-2n_0} + C P_{n_0} \Lambda^{-n_0}\big) \le C' K_{n_0} P_{n_0} \Lambda^{-n_0}.$$
-
-Combining Interior, Type 1, and Type 2, the coefficient of $\|f\|_s$ is bounded by
-$$C_0 \Lambda^{-\beta n_0} + C'' (N_{\mathrm{slice}, n_0} K_{n_0})^{1/p}\Big(\big(C_1' \vartheta^{n_0} + C' K_{n_0} P_{n_0} \Lambda^{-n_0}\big)^{1-1/p} + \Big(C_2' \frac{\delta_0}{\delta_*}\Big)^{1-1/p}\Big) + C_{\mathrm{T2}}(n_0)\, \delta_0^{\frac{q-1}{q+1}\left(1 - \frac{1}{p}\right)}.$$
-Since $\sigma > \max\{\Lambda^{-\beta}, \Lambda^{-\gamma}\}$, $\vartheta < 1$, and $K_n, P_n, N_{\mathrm{slice}, n}$ are subexponential, we choose **$n_0$ large first** so that the $n_0$-terms above sum to $\le \frac{1}{4}\sigma^{n_0}$ and the non-Type-2 Term II factor in (6.3) satisfies $\frac{4 P_{n_0}}{C_P} A_3' C n_0^\gamma \Lambda^{-\gamma n_0} \le \frac{1}{8}\sigma^{n_0}$ (where $A_3' := 4 C_J e^{C_d} C_d C_g \omega_{d-1} + C_J C' \sup_{r \ge 1} K_r^2 P_r \Lambda^{-r} < \infty$ is independent of $n_0, k_0, \delta_0$), and **then** choose **$\delta_0 = \delta_0(k_0, n_0)$ small** so that the $\delta_0$-terms above sum to $\le \frac{1}{4}\sigma^{n_0}$ and the Type 2 Term II factor $C_{\mathrm{T2}, u}(n_0) \delta_0^{(q-1)/(q+1)} \le \frac{1}{8}\sigma^{n_0}$ below. This proves (6.2) uniformly for all $t \in [1, 2]$! *(And for every fixed $r \in \{0, \dots, n_0 - 1\}$, $\|\mathcal{L}_t^r f\|_s \le C_r \|f\|_s + C'_r |f|_w$ uniformly in $t \in [1, 2]$.)*
-
-**(1c) Strong unstable norm (6.3).** Choose $c_\varepsilon \in (0, 1]$ small enough that $(c_1 C_{\mathrm{v}} c_\varepsilon)^{q/(2q+1)} \le 1$ (where $C_{\mathrm{v}}$ bounds the backward vertical-segment length $C_{\mathrm{v}}\Lambda^{-i}\varepsilon$ and $c_1 > 0$ ensures that for $k \le K_\eta := \lfloor (c_1\eta)^{-1/(2q+1)}\rfloor$, $N_\eta(T(\{\cos\varphi = k^{-q}\})) \subset T(\mathbb{H}_{k-1} \cup \mathbb{H}_k \cup \mathbb{H}_{k+1})$), and shrink $\delta_0$ if needed so $K_{C_{\mathrm{v}}\varepsilon_0} \ge k_0$. Let $0 < \varepsilon \le \varepsilon_0 \le c_\varepsilon \delta_0^{(2q+1)/q}$, $W^1, W^2 \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)$ with $\|\varphi_1 - \varphi_2\|_{C^1(B_{\delta_0})} \le \varepsilon$, $D \subset B_{\delta_0}$ with $\operatorname{Per}(D) \le C_P \delta_0^{d-2}$, and $\psi_\ell \in C^\alpha(G_{W^\ell}(D))$ with $|\psi_\ell|_{C^\alpha} \le 1$ and $d_0(\psi_1, \psi_2) = 0$. For each $x \in T^{-n_0}(G_{W^1}(D) \cap M)$, attach the vertical segment $\gamma_q(s) = (q, (1-s)\varphi_1(q) + s\varphi_2(q))$ at $q = q(T^{n_0} x) \in D$ (strictly in $\mathcal{C}^u$), whose preimage under $T^{-n_0}$ (when uncut by $\mathcal{S}_{n_0}^H$) has length $\le C_{\mathrm{v}} \Lambda^{-n_0} \varepsilon$. This partitions $T^{-n_0}(G_{W^\ell}(D) \cap M)$ into:
-- **Matched open pairs $(U_{\ell,\ell'}^1, U_{\ell,\ell'}^2)$** sharing the same $q$-domain $D_{\ell,\ell'}$ (putting the $O(\Lambda^{-n_0}\varepsilon)$ boundary overhang into the unmatched collar, as in `arXiv:2009.10936` §4.2, and noting there are at most $K_{n_0}^2$ matched components). Intersect each matched pair with the fixed $\delta_0$-grid cubes $Q_j$ first (so each $U_{\ell,\ell'}^k \cap Q_j$ lies in a $\delta_0$-ball and satisfies $\operatorname{Per}(D_{U_{\ell,\ell'}^k \cap Q_j}) \le P_{n_0}\delta_0^{d-2}$ by **(G3)(2)**), then bisect each pair simultaneously with identical affine cuts (**Lemma 5.1**) into $\le 4 P_{n_0} / C_P$ pairs $(U_m^1, U_m^2)$ sharing domain $D_m$ with $\operatorname{Per}(D_m) \le C_P \delta_0^{d-2}$.
-  - By the `BCST03` Riccati equations (4.4), (5.15)–(5.16), (5.23)–(5.24) and the $C^1$-regularity of $M_x$ and $(B^+_{\mathrm{back}}(x))^{-1}$ up to $c = 0$ (Lemma 3.3), the curvature operators $B^-_{\mathrm{back}}$ contract along the matched orbit with no $(\cos\varphi)^{-1}$ blow-up, giving $\|\varphi_{U_m^1} - \varphi_{U_m^2}\|_{C^1(Q_j)} \le C n_0 \Lambda^{-n_0} \varepsilon$. By `BCST03` Sublemma 5.6 along each step, $|1 - J_{U_m^1} T^{n_0}(x)/J_{U_m^2} T^{n_0}(\bar x)| \le C' \varepsilon^{1/(q+1)}$.
-  - Split into **Term I** ($\int_{U_m^1} f(\psi_1 \circ T^{n_0}|J_1|^t - \tilde\psi_2|\tilde J_2|^t)$, with $C^{\beta'}$-norm $\le C |J_1|^t_{C^0} \varepsilon^{\alpha - \beta'}$ by interpolation as in `arXiv:2009.10936` Sublemma 4.8(b) since $\alpha \le 1/(q+1)$, multiplied by $\mathbf{1}_{D_m}$ via (5.2) giving $\le C P_{n_0} \varepsilon^{\alpha - \beta'} \|f\|_s$ after summing over the $\le 4P_{n_0}/C_P$ bisected pieces and using (1a) for $\sum |J_1|^t_{C^0}$) and **Term II** ($\int_{U_m^1} f\tilde\psi_2|\tilde J_2|^t - \int_{U_m^2} f(\psi_2\circ T^{n_0})|J_2|^t$, where $d_0 = 0$ and $\operatorname{Per}(D_m) \le C_P \delta_0^{d-2}$).
-  - For **Term II**, classify each pair $(U_{\ell,\ell'}^2, Q_j)$ exactly as in (1b):
-    - *Heavy non-Type-2* ($m_{d-1}(U_{\ell,\ell'}^2 \cap Q_j) \ge \frac{1}{4}\delta_0^{d-1}$): disjointness of $T^{n_0}(U_{\ell,\ell'}^2 \cap Q_j) \subset G_{W^2}(D)$ yields $\sum |J_2|^t_{C^0(Q_j)} \le 4 C_J e^{C_d} C_d C_g \omega_{d-1}$ (independent of $n_0, k_0, \delta_0$).
-    - *Light non-Type-2*: by the $d = 3$ proved bound (using connectedness and **(G3)(2)**) or $d \ge 4$ weighted **(G3)(3)** summed over $\le K_{n_0}^2$ matched components, $\sum |J_2|^t_{C^0(Q_j)} \le C_J C' K_{n_0}^2 P_{n_0} \Lambda^{-n_0}$. Together, Heavy + Light non-Type-2 contribute at most $\frac{4 P_{n_0}}{C_P} A_3' C n_0^\gamma \Lambda^{-\gamma n_0} \varepsilon^\gamma \|f\|_u \le \frac{1}{8}\sigma^{n_0} \varepsilon^\gamma \|f\|_u$!
-    - *Type 2 matched pairs*: stop at the **largest** $m \in \{0, \dots, n_0 - 1\}$ where $T^m$ hits $\{\cos\varphi \le k_*^{-q}\}$ and set $r := n_0 - m \in \{1, \dots, n_0\}$. Pull back the non-Type-2 $(r-1)$-step matched pairs (whose $|J_2|^t_{C^0}$-sum is $\le A_3'$) one more step into $\{\cos\varphi \le k_*^{-q}\}$, slicing along $\partial\mathbb{H}_k$ for $k \ge k_*$ (any $\gamma_q$ crossing $\partial\mathbb{H}_k$ moves to Unmatched below!). Each slice $k \ge k_*$ is covered by $O(1)$ balls $Q''$ (since $k^{-q-1} \le c_0\delta_0$), carries $|J_{V_k^2} T|^t_{C^0} \le C_J C k^{-q}$ with $\sum_{k \ge k_*} k^{-q} \le C' \delta_0^{(q-1)/(q+1)}$, and bisects into $\le 4(P_r + C_d')/C_P$ matched pairs (with $\|\varphi_{V_k^1} - \varphi_{V_k^2}\|_{C^1} \le C r \Lambda^{-r}\varepsilon$). Testing Term II against $\mathcal{L}_t^{n_0 - r} f$ (and Term I against $\|\mathcal{L}_t^{n_0 - r} f\|_s$) and using the non-circular strong-induction bound $\|\mathcal{L}_t^{n_0 - r} f\|_u \le C_{n_0 - r}\|f\|_u + C'_{n_0 - r}\|f\|_s + C''_{n_0 - r}|f|_w$ (where $C_{n_0 - r}$ is **independent of $\delta_0$**, since $C_0 = 1$ and $\sum_{k \ge k_*} k^{-q} \le 1$!) yields at most
-      $$C_{\mathrm{T2}, u}(n_0)\, \delta_0^{\frac{q-1}{q+1}}\, \varepsilon^\gamma \|f\|_u + \big(\widetilde C'_{n_0}\|f\|_s + \widetilde C''_{n_0}|f|_w\big)\varepsilon^\gamma \le \frac{1}{8}\sigma^{n_0}\varepsilon^\gamma \|f\|_u + \big(\widetilde C'_{n_0}\|f\|_s + \widetilde C''_{n_0}|f|_w\big)\varepsilon^\gamma$$
-      by our choice of $\delta_0 = \delta_0(k_0, n_0)$. Summing non-Type-2 and Type 2 gives $\le \frac{1}{4}\sigma^{n_0} \varepsilon^\gamma \|f\|_u$! (Plus Term I gives $\le C'_{n_0}\varepsilon^{\alpha-\beta'}\|f\|_s$, which divides by $\varepsilon^\gamma$ since $\gamma \le \alpha - \beta'$.)
-- **Unmatched pieces $V_{j,i}^\ell$**, grouped by the first time $i \in \{0, \dots, n_0 - 1\}$ at which $T^{n_0 - i}\gamma_q$ hits $\mathcal{S}_{-1}^H$ (within vertical length $\eta_i := C_{\mathrm{v}}\Lambda^{-i}\varepsilon \le C_{\mathrm{v}}\varepsilon_0$), plus the $\partial M = \mathcal{S}_0$ collar at $i = 0$. *(Note: at $i = 0$, the curves $\{\cos\varphi(x) = k^{-q}\}$ on $W^1, W^2$ themselves do **not** cause a cut, because for $y = T^{-1} x \notin \mathcal{S}_0$, Lemma 3.3 ensures $T^{-1}$ and the $x$-Jacobian factor remain $C^1$ all the way to $\cos\varphi(x) = 0$!)* For any set $S \subset B_{\delta_0}$ with $m(S) \le C\delta_0^{d-2}\eta$ ($\eta \le \delta_0$) and $\operatorname{Per}(S) \le C P \delta_0^{d-2}$, and any $|\tilde\psi|_{C^\alpha(B_{\delta_0})} \le C_0$, the Gagliardo bound (5.1) plus the $\alpha$-Hölder integral $\iint_{S\times S} |x-y|^{(\alpha-\beta)p-(d-1)}\,dx\,dy \le C m(S)\delta_0^{(\alpha-\beta)p}$ yield
-  $$\|\mathbf{1}_S \tilde\psi\|_{W^{\beta,p}_{\mathrm{norm}}(B_{\delta_0})} \le C\big(P^\beta (\eta/\delta_0)^{1/p - \beta} + (1 + \delta_0^\alpha)(\eta/\delta_0)^{1/p}\big) \le C' P^\beta (\eta/\delta_0)^{1/p - \beta}. \tag{6.4}$$
-  Put $K_{\eta_i} := \lfloor (c_1\eta_i)^{-1/(2q+1)}\rfloor \ge k_0$, and split the unmatched region on $U_i \in \mathcal{G}_i(G_{W^1}(D))$ (testing against $\|\mathcal{L}_t^{n_0 - i - 1} f\|_s$ for (ii)–(iii), and $\|\mathcal{L}_t^{n_0} f\|_s$ for (i)) into three parts:
-  - *(i) $\mathcal{S}_0$ / $\partial M$ collar at $i = 0$:* Smooth and uniformly transverse to $\mathcal{C}^s$, so volume $\le C\delta_0^{d-2}\varepsilon$ and perimeter $\le C P_0\delta_0^{d-2}$; (6.4) gives $\le C(\varepsilon/\delta_0)^{1/p-\beta}\|\mathcal{L}_t^{n_0} f\|_s$.
-  - *(ii) Individual homogeneity slices $k \in [k_0, K_{\eta_i}]$:* Pull each strip $S_{i,k} := U_i \cap N_{\eta_i}(T(\{\cos\varphi = k^{-q}\})) \subset T(\mathbb{H}_{k-1}\cup\mathbb{H}_k\cup\mathbb{H}_{k+1})$ back **one step** by $T^{-1}$ (at most $N_{\max}$ obstacle lifts) into $\widetilde S_{i,k}$. Since $k \le K_{\eta_i}$, the $u_1$-width is $\le C k^q \eta_i \le C c_1^{-q/(2q+1)} \eta_i^{(q+1)/(2q+1)} \le C'\delta_0^{(q+1)/q} \ll \delta_0$ and transverse width is $\le C\delta_0$, so $O(1)$ balls $Q$ cover $\widetilde S_{i,k}$, with volume $\le C\delta_0^{d-2} k^q \eta_i$, perimeter $\le P_{i+1}\delta_0^{d-2}$ (by **(G3)(2)**), and Jacobian $|J_{\widetilde S_{i,k}} T|^t_{C^0} \le C_J C k^{-qt}$ (with $C^\alpha$ distortion across 3 adjacent layers, as $k_0 \ge 2$). Applying (6.4) and summing over $k$ yields
-    $$\sum_{k=k_0}^{K_{\eta_i}} C k^{-qt}\, P_{i+1}^\beta \Big(\frac{k^q \eta_i}{\delta_0}\Big)^{1/p - \beta} \|\mathcal{L}_t^{n_0 - i - 1} f\|_s = C P_{i+1}^\beta \Big(\frac{\eta_i}{\delta_0}\Big)^{1/p - \beta} \|\mathcal{L}_t^{n_0 - i - 1} f\|_s \sum_{k=k_0}^{K_{\eta_i}} k^{-q(t - 1/p + \beta)},$$
-    where $q \ge 2, p \ge 2, t \ge 1, \beta > 0$ imply $q(t - 1/p + \beta) \ge 2(\frac{1}{2} + \beta) = 1 + 2\beta > 1$, so the sum converges **uniformly** in $\eta_i, \delta_0, t$!
-  - *(iii) Tail $k > K_{\eta_i}$:* Pull $U_i \cap T(\{\cos\varphi \le (K_{\eta_i}+1)^{-q}\})$ back one step into the fold $V_{\mathrm{tail}} = \{0 \le u_1 \le U_{\mathrm{tail}}\} \times B_{\delta_0}^{d-2}$, where $U_{\mathrm{tail}} := (K_{\eta_i}+1)^{-q} < (c_1\eta_i)^{q/(2q+1)} \le \delta_0$ (a single slice, $M_f = 1$). On $V_{\mathrm{tail}}$, the integrand factor $h := |J_{V_{\mathrm{tail}}} T|^t (\psi_1 \circ T^{i+1}) |J_{U_i} T^i|^t$ obeys $|h(u)| \le C |J_{U_i} T^i|^t_{C^0} U_{\mathrm{tail}}$ and $|h(u) - h(v)| \le C |J_{U_i} T^i|^t_{C^0} (|u_1 - v_1| + U_{\mathrm{tail}}|u - v|^\alpha)$ (by Lemma 3.3, $t \in [1, 2]$, and $\|DT\| \le C_g$). Directly computing the $L^p$, fold cross-terms ($u_1 = 0, U_{\mathrm{tail}}$), and interior Slobodeckij integrals (integrating out $v' \in \mathbb{R}^{d-2}$ first) gives $\|\mathbf{1}_{V_{\mathrm{tail}}} h\|_{W^{\beta,p}_{\mathrm{norm}}(Q)} \le C |J_{U_i} T^i|^t_{C^0} \delta_0 (U_{\mathrm{tail}}/\delta_0)^{1 + 1/p - \beta}$. Slicing by $\mathbf{1}_{U_{i+1}\cap Q}$ via **Lemma 5.2(2) + (G3)(1)** (factor $C N_{\mathrm{slice}, i+1}^{1/p}$) yields
-    $$C N_{\mathrm{slice}, i+1}^{1/p}\, |J_{U_i} T^i|^t_{C^0}\, \delta_0^{\beta - 1/p}\, \eta_i^{\frac{q}{2q+1}\left(1 + \frac{1}{p} - \beta\right)}\, \|\mathcal{L}_t^{n_0 - i - 1} f\|_s.$$
-  Using $\gamma \le \min\{\frac{1}{p} - \beta,\, \frac{q}{2q+1}(1 - \frac{1}{p})\}$ (note $1 + \frac{1}{p} - \beta > 1 > 1 - \frac{1}{p}$), summing over $i = 0, \dots, n_0 - 1$ (and over $U_i$ via (1a)), applying $\|\mathcal{L}_t^m f\|_s \le C_m \|f\|_s + C'_m |f|_w$, and dividing by $\varepsilon^\gamma$ bounds all unmatched pieces by $C''_{n_0}(\|f\|_s + |f|_w)$! This establishes (6.3).
-
-Finally, pick $c_u > 0$ small enough that $c_u C'_{n_0} \le \frac{1}{4}\sigma^{n_0}$, so $\|\mathcal{L}_t^{n_0} f\|_{\mathcal{B}_{\mathrm{Sob}}} \le \frac{3}{4}\sigma^{n_0} \|f\|_{\mathcal{B}_{\mathrm{Sob}}} + \tilde C_{n_0} |f|_w$ uniformly for $t \in [1, 2]$. Iterating in blocks of $n_0$ (using $\sup_{0 \le r < n_0, t \in [1,2]} \|\mathcal{L}_t^r\|_{\mathcal{B}_{\mathrm{Sob}}} < \infty$ and (6.1)) proves the full Doeblin–Fortet / Lasota–Yorke inequality for all $n \ge 1$ and $t \in [1, 2]$.
-
-**(2) Quasi-compactness and spectral gap at $t = 1$.**  
-By Theorem 5.4(2), Hennion's theorem gives $r_{\mathrm{ess}}(\mathcal{L}_1|_{\mathcal{B}_{\mathrm{Sob}}}) \le \sigma < 1$. For any $f, \varphi \in C^1(M)$, $|\langle \mathcal{L}_1^n f, \varphi\rangle| = |\int_M f(\varphi\circ T^n)\,d\mu_{\mathrm{SRB}}| \le \|f\|_{C^0}\|\varphi\|_{C^0}$, which rules out peripheral Jordan blocks and gives $r(\mathcal{L}_1) \le 1$ (and $\mathcal{L}_1 1 = 1 \implies r(\mathcal{L}_1) = 1$). For any peripheral eigenvalue $e^{i\theta}$ with spectral projection $\Pi_\theta$ and any $f, \varphi \in C^1(M)$,
-$$\langle \Pi_\theta f, \varphi\rangle = \lim_{N\to\infty} \frac{1}{N}\sum_{n=0}^{N-1} e^{-in\theta} \int_M f(\varphi\circ T^n)\,d\mu_{\mathrm{SRB}} = \begin{cases} (\int f\,d\mu_{\mathrm{SRB}})(\int \varphi\,d\mu_{\mathrm{SRB}}) & \theta \in 2\pi\mathbb{Z}, \\ 0 & \theta \notin 2\pi\mathbb{Z}, \end{cases}$$
-by mixing of $\mu_{\mathrm{SRB}}$ from **(G2)**. By density of $C^1(M)$ in $\mathcal{B}_{\mathrm{Sob}}$ and injectivity of $\mathcal{B}_{\mathrm{Sob}} \hookrightarrow (C^\alpha(M))^*$, $\Pi_\theta = 0$ for $\theta \notin 2\pi\mathbb{Z}$ and $\Pi_0 f = (\int f\,d\mu_{\mathrm{SRB}})\cdot 1$, giving exponential decay of correlations for all $C^\alpha$ (and by interpolation, all Hölder) observables!
-
-**(3) Keller–Liverani perturbation to $t \in [1, t_*)$.**  
-Let $f \in C^1(M)$ with $\|f\|_{\mathcal{B}_{\mathrm{Sob}}} \le 1$, $W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta_0)$, $D \subset B_{\delta_0}$ ($\operatorname{Per}(D) \le C_P \delta_0^{d-2}$), and $|\psi|_{C^\alpha(G_W(D))} \le 1$. **First** extend $\psi$ by McShane's extension to $\tilde\psi \in C^\alpha(W)$ ($|\tilde\psi|_{C^\alpha(W)} \le C_0$) and set $\Psi := \mathbf{1}_D \tilde\psi \in W^{\beta, p}(W)$; by (5.2), $\|\Psi\|_{W^{\beta,p}_{\mathrm{norm}}(W)} \le C_1 C_0 (1 + C_P^\beta) =: C_\Psi$, completely independent of $D$'s slice complexity (so Lemma 5.2(2) is **never** applied to $T^{-1}(D)$!). Write
-$$\int_{G_W(D)\cap M} (\mathcal{L}_t - \mathcal{L}_1) f\,\psi\,dm_W = \int_{W \cap M} (\mathcal{L}_t - \mathcal{L}_1) f\,\Psi\,dm_W = \sum_{W_i} \int_{W_i} f\,(\Psi\circ T)\,\big(|J_{W_i} T|^{t-1} - 1\big)\,|J_{W_i} T|\,dm_{W_i}.$$
-For $t \in (1, 2]$, set $r_0 := \frac{1}{q(1 - 1/p - \beta)} > 0$ (well-defined since $p \ge 2, \beta < 1/p \implies 1 - 1/p - \beta > 0$) and
-$$K := \max\!\big\{k_*,\, \lceil \delta_0^{-1/q}\rceil,\, \lceil (t - 1)^{-r_0}\rceil\big\}, \qquad U := K^{-q} \le \delta_0.$$
-Partition the 1-step preimages (across $\le N_{\max}$ obstacle lifts, Lemma 3.2(1)) into:
-- *Tail ($\cos\varphi \le K^{-q}$):* Lies inside the single-slice fold $V_{\mathrm{tail}} = \{0 \le u_1 \le U\} \times B_{\delta_0}^{d-2}$ ($M_f = 1$). Applying the 1-step fold bound from (1b) separately to $|J_{W_i} T|^t$ and $|J_{W_i} T|$ against $E\Psi$ (using **Lemma 5.2(1)** at $u_1 = U$ and **Lemma 5.2(2) + (G3)(1)** only for $\mathbf{1}_{W_i}$ with constant $C N_{\mathrm{slice}, 1}^{1/p}$), and noting $U^{p-1} \le \delta_0^{\beta p} U^{p-1-\beta p}$ and $U^{p-1+\beta p} \le \delta_0^{\beta p} U^{p-1-\beta p}$ (since $U \le \delta_0 \le 1$), yields at most
-  $$C(\delta_0)\, U^{1 - 1/p - \beta}\, C_\Psi\, \|f\|_s = C(\delta_0)\, K^{-q(1 - 1/p - \beta)}\, C_\Psi\, \|f\|_s \le C'(\delta_0)\, (t - 1)\, \|f\|_s.$$
-- *Non-tail ($\cos\varphi > K^{-q}$):* On $k < k_*$, finitely many balls $Q_j$ (number depending only on $\delta_0$, not $K$ or $t$) each meet $\le 2$ adjacent layers $\mathbb{H}_k \cup \mathbb{H}_{k+1}$; on $k \in [k_*, K]$, each strip $V_k = W_i \cap \mathbb{H}_k$ fits in $O(1)$ balls $Q$ (since $k^{-q-1} \le c_0\delta_0$) and extends linearly past $u_1 = (k+1)^{-q}, k^{-q}$ to a $C^2$ diffeomorphism $\widetilde T_k$ on $Q$ with distortion $e^{C_d}$ and $\|D\widetilde T_k\| \le C_g$. On every piece, $c_1 K^{-q} \le |J T| \le C_J$ gives $\big||J T|^{t-1} - 1\big|_{C^\alpha} \le C(t - 1)\log K$ (by `BCST03` Theorem 5.7, since $\alpha \le 1/(q+1)$ and $t \in (1, 2]$). Applying Lemma 5.2(2) + (G3)(1) for $\mathbf{1}_{W_i \cap \mathbb{H}_k}$ (constant $C(N_{\mathrm{slice}, 1} + 2)^{1/p}$) and **Lemma 5.3** separately on $k < k_*$ ($M_{\mathrm{ov}} = C_d K_1$) and on each single layer $k \in [k_*, K]$ ($M_{\mathrm{ov}} = C_d$, yielding $|J_{V_k} T|_{C^0}^{1 - 1/p} \le C k^{-q(1 - 1/p)}$!) gives at most
-  $$C(\delta_0)(t - 1)\log K \Big(1 + \sum_{k=k_*}^K k^{-q(1 - 1/p)}\Big) C_\Psi \|f\|_s \le C''(\delta_0)\, (t - 1)(\log K)^2\, \|f\|_s$$
-  (since $q, p \ge 2 \implies q(1 - 1/p) \ge 1$; when $q(1 - 1/p) > 1$, e.g. $q = 2, p = 4$, the sum is $O(1)$ and the bound improves to $C''(\delta_0)(t - 1)\log\frac{1}{t-1}$).
-
-Combining tail and non-tail gives
-$$\sup_{\|f\|_{\mathcal{B}_{\mathrm{Sob}}} \le 1} |(\mathcal{L}_t - \mathcal{L}_1) f|_w \le C'''(\delta_0)\, (t - 1)\Big(\log\frac{1}{t - 1}\Big)^2 \xrightarrow{t \to 1^+} 0.$$
-Together with the uniform Lasota–Yorke estimates of part (1) and the spectral gap of part (2), Keller–Liverani's perturbation theorem (1999, Theorem 1) yields $t_* > 1$ such that for all $t \in [1, t_*)$, $\mathcal{L}_t$ has essential spectral radius $\le \sigma < \sigma' < \lambda_t$ and a simple isolated leading eigenvalue $\lambda_t$ ($\lambda_t \to 1$ as $t \to 1^+$) with spectral projection $\Pi_t f = \langle f, \tilde\nu_t\rangle \nu_t$ converging to $\Pi_1$ in the weak-strong topology. Since $\mathcal{L}_t$ preserves positivity on $C^1(M)$ and $\langle \Pi_t 1, 1\rangle \to 1$, $\mu_t(\psi) := \langle \nu_t, \psi \tilde\nu_t\rangle / \langle \nu_t, \tilde\nu_t\rangle$ is a well-defined $T$-invariant probability measure converging weakly to $\mu_{\mathrm{SRB}}$ as $t \to 1^+$, with exponential decay of correlations for all $C^\alpha$ observables (since $\langle \mathcal{L}_t^n(\psi_1 \nu_t), \psi_2 \tilde\nu_t\rangle = \lambda_t^n \langle \nu_t, \psi_1 \tilde\nu_t\rangle \langle \nu_t, \psi_2 \tilde\nu_t\rangle + O((\sigma')^n)$ and multiplication by $C^\alpha$ is bounded on $\mathcal{B}_{\mathrm{Sob}}$!). $\square$
-
----
-
-## 7. Projective Cones for Sequential $d \ge 3$ Dispersing Billiards ($t = 1$)
-
-Let $\mathcal{F}(\tau_*, K_*, E_*)$ be a family of $d \ge 3$ dispersing billiard maps satisfying **(G1)–(G3)** uniformly on a common collision phase space $M$ (fixing obstacle diffeomorphism types and atlas charts, as in `arXiv:2104.06947` §2.1). For scale $\delta \in (0, \delta_0/3)$, use $\widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta)$ (full cone-stable graph balls of radius $\delta$) and scale-normalized norm $\|g\|_{s,\delta} := \sup_{W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta)} \sup_{\|\psi\|_{W^{\beta,p}_{\mathrm{norm}}(W)} \le 1} |\int_{W \cap M} g\psi\,dm_W|$.
-
-For exponents $p \ge 2$, $0 < \beta < 1/p$, $\beta < \alpha \le 1/(q+1)$, $\beta' \in (\beta, \alpha)$, $\gamma \in \big(0, \min\{\alpha - \beta',\, 1/p - \beta,\, \frac{q}{2q+1}(1 - 1/p)\}\big]$, and parameters $a, c, A, L > 1$, set $\varepsilon_0 := c_\varepsilon \delta^{(2q+1)/q}$ (with $c_\varepsilon \in (0, 1]$ from Theorem 6.1(1c), defining the $\|\cdot\|_{u,\delta}$ norm of $\mathcal{B}_{\mathrm{Sob}}(\delta)$ at the same $\varepsilon_0$). Define the positive Hölder test-function cone
-$$\mathcal{D}_{a,\eta}(W) := \Big\{\psi \in C^0(W) : \psi > 0,\; \frac{\psi(x)}{\psi(y)} \le e^{a\,d_W(x,y)^\eta}\;\forall x,y \in W\Big\}.$$
-Let $\widehat{\mathcal{W}}^s_{\mathrm{ball}, M}(\delta) := \{W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta) : W \subset M\}$ (so $m_W(W) \in [\omega_{d-1} \delta^{d-1}, C_g \omega_{d-1} \delta^{d-1}]$). Define the functionals
-$$|||g|||_+ := \sup_{W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}, M}(\delta)} \sup_{\psi \in \mathcal{D}_{a,\beta'}(W)} \frac{\int_W g\psi\,dm_W}{\int_W \psi\,dm_W}, \qquad |||g|||_- := \inf_{W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}, M}(\delta)} \inf_{\psi \in \mathcal{D}_{a,\beta'}(W)} \frac{\int_W g\psi\,dm_W}{\int_W \psi\,dm_W},$$
-and the projective cone $\mathcal{C}^{\mathrm{Sob}}_{c,A,L}(\delta)$ consisting of all $g \in \mathcal{B}_{\mathrm{Sob}}(\delta) \setminus \{0\}$ satisfying:
-1. $|||g|||_+ \le L\, |||g|||_-$,
-2. $\|g\|_{s,\delta} \le A\, \delta^{d-1}\, |||g|||_-$,
-3. For all $W^1, W^2 \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta)$ sharing a chart/base ball with $\|\varphi_{W^1} - \varphi_{W^2}\|_{C^1(B_\delta)} \le \varepsilon \le \varepsilon_0 = c_\varepsilon \delta^{(2q+1)/q}$, all nonempty open $D \subset B_\delta$ with $\operatorname{Per}(D) \le C_P \delta^{d-2}$, and all $\psi_\ell \in \mathcal{D}_{a,\alpha}(G_{W^\ell}(D))$ with $d_0(\psi_1, \psi_2) = 0$,
-   $$\left|\frac{\int_{G_{W^1}(D)\cap M} g\psi_1\,dm_{W^1}}{\fint_{G_{W^1}(D)} \psi_1\,dm_{W^1}} - \frac{\int_{G_{W^2}(D)\cap M} g\psi_2\,dm_{W^2}}{\fint_{G_{W^2}(D)} \psi_2\,dm_{W^2}}\right| \le \varepsilon^\gamma \delta^{d-1-\gamma}\, cA\, |||g|||_- .$$
-
-*(Sanity check for $g \equiv 1$: $|||1|||_\pm = 1$, Condition 1 holds for $L \ge 1$, Condition 2 holds for $A \ge C_g \omega_{d-1}$ since $m_W(W) \le C_g \omega_{d-1}\delta^{d-1}$, and Condition 3 reads $\big|m(G_1(D)\cap M) - m(G_2(D)\cap M)\big| + O(\delta^{d-1}\varepsilon) \le C \delta^{d-2}\varepsilon \le \varepsilon^\gamma \delta^{d-1-\gamma} cA$, holding for $cA \ge C \delta^{1-\gamma}$ since $\varepsilon \le \varepsilon_0 \le \delta$ and $\partial M$ is smooth and uniformly transverse to $\mathcal{C}^s$. Note why $\mathcal{D}_{a,\beta'}$ with $\beta' > \beta$ is essential: $C^\beta \not\hookrightarrow W^{\beta,p}$ because $\iint d(x,y)^{-(d-1)}$ diverges logarithmically, whereas $C^{\beta'} \hookrightarrow W^{\beta,p}$ continuously!)*
-
-**Theorem 7.1 (Cone invariance and sequential Hilbert-metric contraction in $d \ge 3$).**  
-*Assume $\mathcal{F}(\tau_*, K_*, E_*)$ satisfies **(G1)–(G3)** uniformly, and assume that around each $T_0 \in \mathcal{F}$ there is a neighborhood $\mathcal{F}(T_0, \kappa)$ such that all blocks of length $n_*$ from $\mathcal{F}(T_0, \kappa)$ uniformly mix across a fixed finite family of $(d-1)\times(d-1)$ approximate boxes $D'_{2\delta_0}$ (the $d$-dimensional analogue of `arXiv:2104.06947` Lemma 6.6). Then for sufficiently large $a, L, A, c$, sufficiently small $\delta_0, \delta > 0$ ($\delta \ll \delta_0$), and sufficiently large $N_{\mathcal{F}} \in \mathbb{N}$, there exists $\chi \in (0, 1)$ such that for every sequence $\{\iota_j\}_{j=1}^{N_{\mathcal{F}}} \subset \mathcal{I}(T_0, \kappa)$,*
-$$\mathcal{L}_{T_{\iota_{N_{\mathcal{F}}}}} \cdots \mathcal{L}_{T_{\iota_1}}\,\mathcal{C}^{\mathrm{Sob}}_{c,A,L}(\delta) \;\subset\; \mathcal{C}^{\mathrm{Sob}}_{\chi c, \chi A, \chi L}(\delta).$$
-*Consequently, the Hilbert projective metric contracts uniformly with finite diameter $\Delta := \operatorname{diam}_{\mathcal{C}^{\mathrm{Sob}}_{c,A,L}(\delta)}(\mathcal{C}^{\mathrm{Sob}}_{\chi c, \chi A, \chi L}(\delta)) < \infty$, yielding exponential loss of memory for all $N_{\mathcal{F}}$-admissible sequences in $\mathcal{F}$:*
-$$\left|\int_M (g_1 - g_2)\,\varphi \circ (T_{\iota_n} \circ \cdots \circ T_{\iota_1})\,d\mu_{\mathrm{SRB}}\right| \le C\,\vartheta^n\,\|\varphi\|_{C^1}\,\|g_1\|_{C^1}$$
-*for all $g_1, g_2 \in C^1 \cap \mathcal{C}^{\mathrm{Sob}}_{c,A,L}(\delta)$ with $\int g_1\,d\mu_{\mathrm{SRB}} = \int g_2\,d\mu_{\mathrm{SRB}} = 1$, where $\vartheta = \tanh(\Delta/4)^{1/N_{\mathcal{F}}} < 1$.*
-
-*Proof outline (explicitly recording every $d \ge 3$ step).*
-1. *Test-function cone contraction:* Since $d(T_n x, T_n y) \le C_1^{-1}\Lambda^{-n} d(x, y)$ and `BCST03` Theorem 5.7 gives $|\log(J_{W_i} T_n(x)/J_{W_i} T_n(y))| \le C_d d(x, y)^{1/(q+1)}$, we have $\psi \circ T_n \cdot J_{W_i} T_n \in \mathcal{D}_{\sigma_a a, \eta}(Q_j)$ ($\eta \in \{\beta', \alpha\}$) with $\sigma_a < 1$ on every non-Type-2 ball $Q_j$ for $n \ge n_{\mathrm{tf}}$.
-2. *Bounds on $|||\mathcal{L}_n g|||_\pm$:* For $W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}, M}(\delta)$, partition $T^{-n} W$ into interior (uncut) balls $Q_j$ (every such $Q_j$ lies inside $T^{-n} W \subset M$, hence $Q_j \in \widehat{\mathcal{W}}^s_{\mathrm{ball}, M}(\delta)$, and $\psi \circ T^n \cdot J_{Q_j} T^n \in \mathcal{D}_{a,\beta'}(Q_j)$, each contributing in $[|||g|||_-, |||g|||_+] \int_{T^n Q_j} \psi$) plus Type 1 and Type 2 cut balls. For $\psi \in \mathcal{D}_{a,\beta'}(W)$ (with $e^{a(2\delta)^{\beta'}} \le 2$), $|\psi|_{C^{\beta'}(W)} \le C_a \fint_W \psi$ and, since $\beta' > \beta$, $\|\psi\|_{W^{\beta,p}_{\mathrm{norm}}(W)} \le C |\psi|_{C^{\beta'}(W)} \le C' \fint_W \psi$. Applying the exact cut-ball bound from Theorem 6.1(1b) and Condition 2 gives error $\le 2 \varepsilon_{\mathrm{cut}}(n, \delta) A |||g|||_- \int_W \psi$, where
-   $$\varepsilon_{\mathrm{cut}}(n, \delta) = C(N_{\mathrm{slice}, n} K_n)^{1/p}\Big(\big(C_1' \vartheta^n + C' K_n P_n \Lambda^{-n}\big)^{1-1/p} + \Big(C_2' \frac{\delta}{\delta_*}\Big)^{1-1/p}\Big) + C_{\mathrm{T2}}(n)\,\delta^{\frac{q-1}{q+1}\left(1 - \frac{1}{p}\right)}.$$
-   Choosing $n \ge n_1(A)$ large and $\delta = \delta(n, A)$ small makes $2 \varepsilon_{\mathrm{cut}}(n, \delta) A \le 1/4$, yielding $|||\mathcal{L}_n g|||_- \ge \frac{1}{2} |||g|||_-$, $|||\mathcal{L}_n g|||_+ \le |||g|||_+ + \frac{1}{4} |||g|||_-$, and $|||\mathcal{L}_n g|||_+ / |||\mathcal{L}_n g|||_- \le 3L$.
-3. *Contraction of $A$:* By Theorem 6.1(1b) (at $t = 1$, keeping the $c_j \chi_j$ weak-norm term bounded directly by $C_0 \delta^{d-1} |||g|||_+ \le C_0 L \delta^{d-1} |||g|||_-$ since $\sum_j |J_{Q_j} T^n| \le C_d$ independently of $n$ and $\delta$!),
-   $$\|\mathcal{L}_n g\|_{s,\delta} \le \big(\sigma^n A + C_0 L\big)\delta^{d-1}|||g|||_- \le \big(2\sigma^n + 2 C_0 L/A\big) A \delta^{d-1} |||\mathcal{L}_n g|||_-.$$
-   Choosing $A > 16 C_0 L$ and $n_1(A)$ so $2\sigma^{n_1} \le 1/8$ gives $A \mapsto \frac{1}{2} A$! Moreover, for all $k \ge 0$ in the subexponential range where $2\varepsilon_{\mathrm{cut}}(k,\delta)A \le 1/4$ (for $k \ge n_1$) and by the finite-step bound $\|\mathcal{L}_k g\|_{s,\delta} \le C_k \|g\|_{s,\delta} + C'_k |g|_w$ (for $0 \le k < n_1$, using $|g|_w \le C\|g\|_{s,\delta}$), we have $\|\mathcal{L}_k g\|_{s,\delta} \le C(n_1) A \delta^{d-1} |||g|||_-$. *(No **(G5)** needed!)*
-4. *Contraction of $c$:* Use the matched/unmatched decomposition of Theorem 6.1(1c) with $\varepsilon \le \varepsilon_0 = c_\varepsilon \delta^{(2q+1)/q}$. Matched Term II (non-Type-2 and Type 2) contracts as $\big(C P_n n^\gamma \Lambda^{-\gamma n} + C_{\mathrm{T2}, u}(n)\delta^{(q-1)/(q+1)}\big) cA$; Matched Term I gives $\le C P_n \varepsilon^{\alpha - \beta'} A \delta^{d-1} |||g|||_- = O(P_n \delta^\gamma \varepsilon^{\alpha - \beta' - \gamma}) A \delta^{d-1-\gamma}\varepsilon^\gamma |||g|||_- \ll cA \delta^{d-1-\gamma}\varepsilon^\gamma |||g|||_-$. For unmatched pieces grouped by first cut time $i \in \{0, \dots, n-1\}$ (using $\|\mathcal{L}_k g\|_{s,\delta} \le C(n_1) A \delta^{d-1} |||g|||_- $ from Step 3 and splitting into (i) $\partial M$ collar, (ii) individual strips $k \in [k_0, K_{\eta_i}]$ giving $C P_{i+1}^\beta (\eta_i/\delta)^{1/p-\beta} \le C P_{i+1}^\beta \Lambda^{-i\gamma} \delta^{-\gamma}\varepsilon^\gamma$ since $\gamma \le 1/p - \beta$ and $\eta_i \le C\delta$, and (iii) tail $k > K_{\eta_i}$ giving $C N_{\mathrm{slice}, i+1}^{1/p}\delta^{\beta - 1/p}\eta_i^{\frac{q}{2q+1}(1+1/p-\beta)} \le C N_{\mathrm{slice}, i+1}^{1/p}\Lambda^{-i\frac{q}{2q+1}}\delta^{1 - \frac{q+1}{q}\gamma}\delta^{-\gamma}\varepsilon^\gamma$ since $\varepsilon \le \delta^{(2q+1)/q}$ and $1 - \frac{q+1}{q}\gamma > \frac{1}{4} > 0$), summing over $i = 0, \dots, n-1$ gives $\le C'' A \delta^{d-1-\gamma}\varepsilon^\gamma |||g|||_-$. Note the normalization mismatch $|\fint_{G_2(D)}\hat\psi_2 - 1| \le 3C\varepsilon$ multiplies $\|g\|_{s,\delta}$ giving $O(C_P^\beta A \delta^{d-1}\varepsilon) \ll cA \delta^{d-1-\gamma}\varepsilon^\gamma$. Choosing $c$ large (depending on $L$, independent of $A, \delta, n_1$), $n \ge n_0$ large, and $\delta$ small yields $c \mapsto \chi c$.
-5. *Contraction of $L$:* Define scale-$\delta_0$ functionals $|||g|||^0_\pm$ over $\widehat{\mathcal{W}}^s_{\mathrm{ball}, M}(\delta_0)$. On any $W^0 = G_{W^0}(B_{\delta_0}(q_0)) \in \widehat{\mathcal{W}}^s_{\mathrm{ball}, M}(\delta_0)$ and $\psi \in \mathcal{D}_{a,\beta'}(W^0)$, use the exact translated disjoint-ball lattice average in chart coordinates:
-   $$c_{\mathrm{lat}}^{-1} \fint_{[0, 2\delta)^{d-1}} \sum_{m \in \mathbb{Z}^{d-1}} \mathbf{1}_{B_\delta(2\delta m + t)}(q)\,dt = 1 \qquad \forall q \in B_{\delta_0}(q_0), \qquad c_{\mathrm{lat}} := \frac{\omega_{d-1}}{2^{d-1}}.$$
-   For each $t$, interior balls $B_\delta(2\delta m + t) \subset B_{\delta_0}(q_0)$ yield leaves $W_{m,t} \in \widehat{\mathcal{W}}^s_{\mathrm{ball}, M}(\delta)$ with $\psi|_{W_{m,t}} \in \mathcal{D}_{a,\beta'}(W_{m,t})$ (no cutoff functions!), contributing in $[|||g|||_-, |||g|||_+] \int_{W_{m,t}} \psi$, while at most $C_d(\delta_0/\delta)^{d-2}$ boundary lenses $B_\delta(2\delta m + t) \cap B_{\delta_0}(q_0)$ lie in the width-$2\delta$ collar. By Lemma 5.2(2) with $N = 1$ (since $B_{\delta_0}$ is convex), each lens contributes $\le C \|g\|_{s,\delta}\fint_{W^0}\psi \le C A \delta^{d-1}|||g|||_-\fint_{W^0}\psi$; summing gives collar error $O(A \delta^{d-1}(\delta_0/\delta)^{d-2} |||g|||_-\fint_{W^0}\psi) = O(A (\delta/\delta_0) |||g|||_- \int_{W^0}\psi)$. Conversely, for $W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta)$, take $n_2 = N(\delta)_- := \lceil\frac{\log(16 L C_1 \delta_0/\delta)}{|\log\vartheta|}\rceil$ and $\delta_0 \ll \delta_*$ so that by Chernov's growth lemma (4.1), $m_W(\{r_{n_2} < \delta_0\}) < \frac{1}{8L} m_W(W)$. Since $n_2 = O(\log(\delta_0/\delta))$ and $K_n, P_n, N_{\mathrm{slice}, n}$ are subexponential, the non-Type-2 part of $\varepsilon_{\mathrm{cut}}(n_2(\delta), \delta)$ vanishes as $\delta \to 0$; for the Type 2 sum over $j = 1, \dots, n_2$ (with $n_2 - j$ steps remaining), substituting Step 3's cone bound $\|\mathcal{L}_{n_2 - j} g\|_{s,\delta} \le C(n_1) A \delta^{d-1} |||g|||_- $ into the Type 2 estimate of Theorem 6.1(1b) gives
-   $$n_2\, C(n_1)\, (N_{\mathrm{slice}, n_2}^2 K_{n_2})^{1/p}\, \delta^{\frac{q-1}{q+1}\left(1 - \frac{1}{p}\right)}\, A\, |||g|||_- \int_W \psi = O\!\Big(\delta^{\frac{q-1}{q+1}\left(1 - \frac{1}{p}\right) - o(1)}\Big)\, A\, |||g|||_- \int_W \psi \xrightarrow{\delta \to 0} 0.$$
-   Combining with the assumed uniform mixing of $n_*$-blocks across the fixed finite family of approximate boxes $D'_{2\delta_0}$ (`arXiv:2104.06947` §6.2) contracts $L \mapsto \chi L$.
-6. *Finite diameter & loss of memory:* Follows verbatim from Birkhoff's theorem and `arXiv:2104.06947` Proposition 6.13 / Theorem 2.3 (using $\|1\|_* = 1$ and $\mathcal{L}_n 1 = 1$). $\square$
-
----
-
-## 8. Equivalence of the Cone Norm $\|\cdot\|_*$ and $\|\cdot\|_{\mathcal{B}_{\mathrm{Sob}}(\delta)}$
-
-Define the order norm associated to $\mathcal{C}^{\mathrm{Sob}}_{c,A,L}(\delta)$ with order unit $e = 1$:
-$$\|g\|_* := \inf\big\{\lambda > 0 : \lambda \pm g \in \mathcal{C}^{\mathrm{Sob}}_{c,A,L}(\delta) \cup \{0\}\big\}.$$
-
-**Theorem 8.1 ($d$-dimensional analogue of `arXiv:2606.10155` Theorem 6.1).**  
-*Assume $L > 3$, $A > 3 C_g \omega_{d-1}$, and $cA > 2 C_0(1 + C_P^\beta)$, with $\varepsilon_0 = c_\varepsilon \delta^{(2q+1)/q}$ in both $\mathcal{B}_{\mathrm{Sob}}(\delta)$ and $\mathcal{C}^{\mathrm{Sob}}_{c,A,L}(\delta)$. Then there exist constants $K_1, K_2 > 0$ (depending on $a, c, A, L, C_P, C_g, p, \beta, \beta', \alpha, \gamma, d$, independent of $\delta$ for $\delta$ small) such that for all $g \in \mathcal{B}_{\mathrm{Sob}}(\delta)$,*
-$$K_1^{-1}\big(\delta^{-(d-1)}\|g\|_{s,\delta} + \delta^{\gamma - (d-1)}\|g\|_{u,\delta}\big) \;\le\; \|g\|_* \;\le\; K_2\big(\delta^{-(d-1)}\|g\|_{s,\delta} + \delta^{\gamma - (d-1)}\|g\|_{u,\delta}\big).$$
-
-*Proof.* By density, let $g \in C^1(M)$. Note that for any $W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}}(\delta)$, $\eta \in \{\beta', \alpha\}$ (so $\eta > \beta$), and $\psi \in \mathcal{D}_{a,\eta}(W)$ (with $e^{a(2\delta)^\eta} \le 2$), we have $\frac{1}{2}\fint_W \psi \le \psi \le 2\fint_W \psi$ and $|\psi(x) - \psi(y)| \le 4 a d_W(x, y)^\eta \fint_W \psi$, hence $|\psi|_{C^\eta(W)} \le 2(1 + 2a)\fint_W \psi$ and (since $C^\eta \hookrightarrow W^{\beta,p}$ continuously!) $\|\psi\|_{W^{\beta,p}_{\mathrm{norm}}(W)} \le C_a \fint_W \psi$. Also $\|1\|_{s,\delta} \le (C_g \omega_{d-1})^{1-1/p}\delta^{d-1} \le C_g \omega_{d-1}\delta^{d-1}$ (since $C_g \ge 1$ and $\omega_{d-1} \ge 2$).
-
-- *Upper bound:* Let $\lambda := K_2(\delta^{-(d-1)}\|g\|_{s,\delta} + \delta^{\gamma-(d-1)}\|g\|_{u,\delta})$ with $K_2 \ge 2$ large. Then $|||g|||_+ \le C_a \delta^{-(d-1)}\|g\|_{s,\delta} \le \lambda/2$ (since $m_W(W) \ge \omega_{d-1} \delta^{d-1}$ for all $W \in \widehat{\mathcal{W}}^s_{\mathrm{ball}, M}(\delta)$), so $|||\lambda \pm g|||_- \ge \lambda/2$ and $|||\lambda \pm g|||_+ \le \frac{3}{2}\lambda \le L |||\lambda \pm g|||_-$ (Condition 1). Also $\|\lambda \pm g\|_{s,\delta} \le \lambda\|1\|_{s,\delta} + \|g\|_{s,\delta} \le \frac{3}{2} C_g \omega_{d-1}\lambda\delta^{d-1} \le A\delta^{d-1}(\lambda/2)$ since $A > 3 C_g \omega_{d-1}$ (Condition 2). For Condition 3, take $W^1, W^2, D, \psi_1, \psi_2$ with $\varepsilon \le \varepsilon_0 \le \delta$ and $d_0(\psi_1, \psi_2) = 0$ and rescale so $\fint_{G_1(D)}\psi_1 = 1$. Since $\frac{1}{2} \le \psi_\ell \le 2$ on $G_\ell(D)$ and $JG_\ell \ge 1$ with $|JG_2 - JG_1| \le C\varepsilon$, we have $|\psi_\ell|_{C^\alpha} \le 2(1 + 2a)$ and
-  $$\left|\fint_{G_2(D)}\psi_2 - 1\right| = \left|\frac{\int_D \psi_1(G_1)(JG_2 - JG_1)}{\int_D JG_2} + \frac{\int_D (JG_1 - JG_2)}{\int_D JG_2}\right| \le 3C\varepsilon, \qquad \left|\frac{1}{\fint_{G_2(D)}\psi_2} - 1\right| \le 6C\varepsilon$$
-  (for $\delta$ small so $3C\varepsilon_0 \le 1/2$), unconditionally (even when $D$ crosses $\partial M$). Using $\|g\|_{u,\delta}\varepsilon^\gamma$ for the $d_0 = 0$ difference and $C'(1 + C_P^\beta)\|g\|_{s,\delta}\varepsilon$ for the normalization mismatch (via (5.2), since $\varepsilon \le \varepsilon_0 \le \delta \implies \varepsilon \le \delta^{1-\gamma}\varepsilon^\gamma$) proves Condition 3 for $K_2$ large! *(Notice: neither Lemma 5.1 nor $\gamma \le \frac{1}{p+1}$ is required!)*
-- *Lower bound:* Let $f := \|g\|_* \cdot 1$, so $f \pm g \in \mathcal{C}^{\mathrm{Sob}}_{c,A,L}(\delta) \cup \{0\}$. Condition 2 gives $\|g\|_{s,\delta} \le \frac{1}{2}(\|f+g\|_{s,\delta} + \|f-g\|_{s,\delta}) \le A\delta^{d-1} \cdot \frac{1}{2}(|||f+g|||_- + |||f-g|||_- ) \le A\delta^{d-1}|||f|||_+ = A\delta^{d-1}\|g\|_*$. For $\|g\|_{u,\delta}$, given $|\psi_\ell|_{C^\alpha(G_\ell(D))} \le 1$ with $d_0(\psi_1, \psi_2) = 0$, decompose $\psi_\ell = \psi_\ell^+ - \psi_\ell^-$ where $\psi_\ell^+ := \psi_\ell + 2 + a^{-1} \in \mathcal{D}_{a,\alpha}(G_\ell(D))$ and $\psi_\ell^- := 2 + a^{-1} \in \mathcal{D}_{a,\alpha}(G_\ell(D))$, preserving $d_0(\psi_1^\pm, \psi_2^\pm) = 0$. Applying Condition 3 to $f \pm g$ with $\psi^\pm$ and bounding the normalization mismatch via $\|g\|_{s,\delta} \le A\delta^{d-1}\|g\|_*$ yields $\delta^{\gamma-(d-1)}\|g\|_{u,\delta} \le C\|g\|_*$. $\square$
-
----
-
-## 9. Computational Probe of Explicit 3D Finite-Horizon Billiards (`arXiv:2612.15017`)
-
-To verify that **(G1)** is non-vacuous and to inspect empirically the quantities appearing in **(G2)**, **(G3)**, and **(O5)**, we wrote a reproducible single-core Python script [`probe_3d_billiard.py`](file://probe_3d_billiard.py) implementing the two explicit Lean-verified $\mathbb{T}^3$ finite-horizon no-corner dispersing billiards of Nándori & Tóth (`arXiv:2612.15017v1`, Table 1):
-- **`7balls_T3`** (Theorem 4.2): 7 spheres (radii $2499/5000$, $1017/5000 \times 3$, $2069/10000 \times 3$).
-- **`8equal_T3`** (Theorem 4.3): 8 equal spheres (radius $33/125 = 0.264$).
-
-*Command to reproduce:*
-```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-011434/probe_3d_billiard.py submission/PC-011434/probe_results.json
-```
-
-### Table 1: Exact geometry and 20,000-collision orbit probe (`seed=42`, `warmup=200`, 0 fallbacks beyond `box_r=2`)
-
-| Metric | `7balls_T3` (Thm 4.2) | `8equal_T3` (Thm 4.3) |
+**Lemma 3.3.** In the wavefront coordinates of [Bálint et al., §2](https://www.numdam.org/article/AST_2003__286__119_0.pdf), let $V:v^\perp\to T_q\partial Q$ be projection along $v$, with $c=\langle v,n\rangle>0$. Its singular values are $c^{-1},1,\ldots,1$, by projecting back orthogonally onto $v^\perp$. For a symmetric $B^-\succeq0$, shape operator $\mathcal K\succeq K_* I$ and $\tau\ge\tau_*>0$, set $B^+=B^-+2cV^*\mathcal K V$. Then
+$$
+ \det(I+\tau B^+)\ge (1+2\tau_*K_*/c)(1+2\tau_*K_*c)^{m-1},
+ \qquad \frac{|\det V|}{\det(I+\tau B^+)}\le\frac1{c+2\tau_*K_*}.
+$$
+This follows by monotonicity of the determinant on positive definite matrices applied to $I+2\tau_*K_*cV^*V$. This algebraic cancellation gives no comparison between an invariant-bundle weight and a graph Jacobian.
+
+### 3.3. Compactness of domains (O3)
+
+**Example 3.4.** In the unit square unite a bottom band of height $1/100$ with the left halves of the $2^j$ equal vertical columns, taking the interior of the union of closed rectangles. These connected combs have perimeter tending to infinity. For different $j$ the indicators differ on area $(99/100)/2$ by the dyadic subdivision above the band. Connectedness alone gives no $L^1$ precompactness. This motivates the perimeter bound in the weak and transverse tests.
+
+### 3.4. Oscillating pullbacks (O4)
+
+**Example 3.5.** For the model $F(u,y)=(u^2/2,y)$, take the layer $a=(k+1)^{-2}<u<b=k^{-2}$, $0<y<1$. Over $y$ draw a triangular wave making $k^5$ up-down cycles, between $a^2/2$ and $b^2/2$. Take $D$ below the wave in the unit square. Its graph has length
+$$
+ L_k=\sqrt{1+[k^5(b^2-a^2)]^2}\le\sqrt{17}.
+$$
+The remaining boundary has bounded length. The inverse graph has total variation $V_k=2k^5(b-a)$ in the $u$ coordinate, so its length $L'_k$ obeys
+$$
+ V_k\le L'_k\le 1+V_k,\qquad V_k\sim 4k^2,\qquad
+ (\sup J_F)L'_k\le b(1+V_k)\le 5. \tag{3.1}
+$$
+The last two upper bounds follow from the mean value theorem for $x^{-4}$ and $x^{-2}$. The graph length can therefore grow even though both the target perimeter and the **Jacobian-weighted** inverse length stay bounded. This is the $q=2$ version of the $k^q$ effect. Taking products with a fixed box gives the same growth in higher leaf dimension. Section 5 proves a summed estimate for general domains, including the cuts made by the original partition.
+
+### 3.5. Subdivision near grazing (O5)
+
+For the same fold with layer endpoints $(k+1)^{-q},k^{-q}$, $q>1$, inverse lengths are of order $k^{-q-1}$. At target scale $\delta$ the elementary subdivision cost at exponent one is of order
+$$
+ \sum_{k\gtrsim\delta^{-1/(2q)}}(1+\delta^{-1}k^{-q-1})k^{-q}
+ \asymp \delta^{(q-1)/(2q)}+1 .
+$$
+This follows by comparison with the corresponding integrals. One cannot discard the second term as a small error. Section 4 accounts for all layers in its sums, including arbitrarily small Jacobians.
+
+### 3.6. The volume penalty (O6)
+
+**Example 3.6.** For $M$ disjoint balls of radius $r=\delta M^{-1/(m-1)}$ in $B_\delta^m$, total perimeter is $m\omega_m\delta^{m-1}$ while total volume is $\omega_m\delta^m M^{-1/(m-1)}$. Such balls fit on a grid for large $M$. A test allowance proportional to inverse volume to the power $1/p$ can thus become arbitrarily large with fixed perimeter. The separate [product Anosov example](ANOSOV.md) explains the spectral obstruction for a precisely specified version of that norm. Our strong stable test uses the entire ball with no such volume penalty.
+
+## 4. Precise hypotheses
+
+**(G1) Table.** Let $Q=\mathbb T^d\setminus\bigcup_i\operatorname{int} B_i$ with finitely many scatterers whose lifts are pairwise disjoint compact strictly convex bodies with $C^3$ boundaries. Assume no corners, principal curvatures in $[K_*,K_*^{-1}]$, bounded $C^3$ charts and regular flight lengths in $[\tau_*,\tau_*^{-1}]$ for positive $K_*,\tau_*$. We use the collision dynamics and probability of §2.
+
+**Parameters.** Fix
+$$
+ 2\le p<\infty,\quad 0<\beta<1/p,\quad
+ \beta<\beta'<\alpha\le 1/3,\quad 0<\xi\le1,\qquad
+ 0<\gamma\le \xi\min\{\alpha-\beta',\,1/p-\beta\}.
+ \tag{4.1}
+$$
+For example $(p,\beta,\beta',\alpha,\xi,\gamma)=(4,1/5,1/4,1/3,4/5,1/25)$ works. Write $1/p'=1-1/p$. All perimeters are **total** Euclidean perimeters of sets in base coordinates, extending their indicators by zero. Use
+$$
+ v(E)=|E|/\delta^m,\qquad P(E)=\operatorname{Per}(E)/\delta^{m-1},
+ \qquad C_P\ge\max\{4\omega_{m-1},m\omega_m,1\}.
+$$
+
+### 4.1. Graphs and the one-step map
+
+**(A) Test atlas and singular tubes.** At scale $0<\delta\le1$ fix a finite cover by coordinate base balls $B$ of radius $\delta$ on the scatterers, with velocity charts. Within each chart use a family of full $C^2$ graphs $G(x)=(x,\varphi(x))$ on $\overline B$ tangent to the chosen stable cones on the physical part. By a stable cone field we mean tangent cones containing $m$-planes with $DT^{-1}_z\mathcal C^s_z\subseteq\mathcal C^s_{T^{-1}z}$ at regular inverse collisions. The tangent planes of the test graphs may vary within these cones. They may continue past $c=0$. Use induced leaf density $j_G\,dx=dm_G$. Assume the following.
+
+* Charts, slopes, second derivatives, $j_G$ and $1/j_G$ are uniformly bounded, and $|j_{G_1}-j_{G_2}|\le C\|\varphi_1-\varphi_2\|_{C^1}$ on a common base. Full graphs in smooth foliation boxes cover $M$ with a finite subordinate partition of unity. Each test graph belongs to a local $C^2$ foliation by admissible graphs over the same base, with nonsingular transverse coordinates, or is a $C^1$ limit of such graphs. These richness conditions are used for the distribution interpretation. We assume the graph families and their limits have $|\{x\in B:|c(Gx)|<r\}|\le C_\delta r$ for small $r$.
+* For a closed singular set $\Sigma\supset\partial M$ of the one-step inverse, assume
+  $$
+  |\{x\in B:Gx\in M,\ \operatorname{dist}(Gx,\Sigma)<r\}|\le C_\delta r,
+  \qquad
+  \|DT^{-1}(z)\|\le C_\delta/r\quad
+       (\operatorname{dist}(z,\Sigma)\ge r).
+  \tag{4.2}
+  $$
+  The inverse is $C^1$ off $\Sigma$. Constants may depend on the fixed scale. The layer around $\partial M$ in the first bullet includes the exterior side.
+
+Use $0<\varepsilon_0\le\delta^{5/2}$ for graph comparisons. Only graphs over the same member of the finite base cover and in the same chart are compared. This convention avoids using a finite net with an exactly prescribed center varying over a continuum. In particular, the existence of extensions to graphs on the chosen bases is part of the following assumptions.
+
+### 4.2. Full-ball cuts, including near grazing
+
+**What changes from (G2) and (G3).** The former (G2) concerns subexponential local forward and backward component counts $K_n^\pm$ for the singularity sets. The former (G3) bounds slices, perimeters and a weighted covering of light boundary cubes for full-ball pieces. Neither supplies a count for a further intersection with an arbitrary $D$. We replace their use in the estimates by the following explicit **(G3+)** package. It includes additional geometric requirements, and we claim no implication from the former conditions. There is no special exemption for two-dimensional leaves. No assumption below is imposed on how many pieces or slices $D$ itself has.
+
+The estimates below distinguish between the **actual images** of the cells, which partition the target, and the **extended images** used to estimate a fractional Sobolev seminorm. Only the latter need the overlap hypothesis (4.5). The cost of imposing $D$ is computed using the former.
+
+We state the checks for a block $S=T^n$ or, in §7, a composition of $n$ maps. All conditions apply before choosing $D$ or a test function. All bounds are uniform over the tested graphs.
+
+**(G3+ a) Single-graph partition.** For every target $G:B\to W$ there is an at most countable list of nonempty open cells $A_j\subset B_j$ of finite perimeter, admissible full source graphs $G_j$ over $B_j$, and one-to-one $C^1$ branch diffeomorphisms $F_j:A_j\to F_j(A_j)\subset B$. We require
+$$
+ G_j(A_j)\subset M,\quad S G_j=G F_j,\qquad
+ J_j=\frac{j_G\circ F_j}{j_{G_j}}|\det DF_j|.
+ \tag{4.3}
+$$
+The images $F_j(A_j)$ are disjoint up to null sets and cover $\{x\in B:Gx\in M\}$ up to null sets, with the indicated regular inverse on each. A cell may be disconnected. Assume
+$$
+ \operatorname{Lip}(F_j|_{A_j})\le \ell_n,\qquad
+ |\det DF_j|\ge w_j/C_*,\qquad
+ \|J_j\|_{C^\alpha(A_j)}\le H_n w_j,\qquad
+ \sum_j w_j(1+P(A_j))\le R_n .
+ \tag{4.4}
+$$
+Here $w_j=\sup_{A_j}J_j>0$, $C_*\ge1$ is a uniform distortion and chart constant, and Hölder and Lipschitz bounds compare **all** points in the indicated set. The sums include every regular piece needed at grazing, even when infinitely many layers are used.
+
+**(G3+ b) Extensions for the strong stable estimate.** For the single-graph partition, $F_j$ extends to a $C^1$ diffeomorphism $\widehat F_j$ of $B_j$ onto its image in $\mathbb R^m$ with $\|D\widehat F_j\|\le\ell_n$ and $|\det D\widehat F_j|\ge w_j/C_*$. The extension need not be a physical branch outside $A_j$. Split the indices into at most countably many groups $I$. For each group fix finite $N_I,M_I\ge1$. Almost every line parallel to each coordinate axis meets each $A_j$ in at most $N_I$ intervals up to null sets, and the images $\widehat F_j(B_j)$ have overlap at most $M_I$ almost everywhere. Require
+$$
+ S_n^{\rm ext}:=\sum_I (N_I M_I)^{1/p}
+                 \left(\sum_{j\in I}w_j\right)^{1/p'}\le R_n .
+ \tag{4.5}
+$$
+The disjointness in (a) concerns the actual images only. It does not give (4.5) for extensions. Grouping permits a separate sum for thin layers.
+
+**(G3+ c) Matching two full graphs.** For $G^1,G^2$ on $B$ with $\|\varphi^1-\varphi^2\|_{C^1}\le\varepsilon\le\varepsilon_0$, assume a partition for each as in (a), possibly different from the single-graph one, with matched indices $j$ sharing the same source chart, base $B_j$ and cell $A_j$ and with remaining single indices on each side. For a matched index use $w_j=\max_i\sup J_j^i$ in (4.4) for **both** maps, including the lower determinant bound. Count both lists in the sum, increasing $R_n$ if necessary. The following are required, with $D_{n,\delta}<\infty$ independent of the pair and of $\varepsilon$:
+$$
+\begin{aligned}
+ \|\varphi_j^1-\varphi_j^2\|_{C^1(B_j)}
+    &\le b_n\varepsilon &&\text{for each matched pair of full source graphs},\\
+ \|F_j^1-F_j^2\|_{\infty,A_j}
+    &\le D_{n,\delta}\varepsilon^\xi &&\text{on each matched cell},\\
+ \sum_{\rm matched}\|J_j^1-J_j^2\|_{\infty,A_j}
+    &\le D_{n,\delta}\varepsilon^{\xi\alpha},\\
+ \sum_{\rm single} w_j v(A_j)&\le D_{n,\delta}\varepsilon^\xi .
+\end{aligned} \tag{4.6}
+$$
+Singles include all losses to singularities, overhangs, the physical boundary and unmatched layers. There is no slice or branch extension requirement (b) for this comparison partition. In particular a bound on true stable holonomy alone would not establish the first line on the **full** source balls.
+
+**(G3+ d) Scale and growth quantifiers.** There is an unbounded set of block lengths $n$ with a choice of scale $\delta=\delta_n$, atlas and $\varepsilon_0$ for each, such that (A) and (a)–(c) hold for that block and for one step on the **same** atlas. Along these block lengths, for some $\Lambda>1$,
+$$
+ R_n,H_n\ge1,\qquad \log(R_n H_n)=o(n),\qquad
+ 0<\ell_n,b_n\le R_n\Lambda^{-n}. \tag{4.7}
+$$
+The chart bounds in the first bullet of (A) and $C_*$ are uniform along these block lengths, except for the explicitly scale-dependent tube constants. At a chosen scale take positive finite one-step bounds, with no growth restriction as the scale changes. No growth control on $D_{n,\delta}$ or $C_\delta$ is needed. We will choose one block and then keep its scale and space fixed. These are geometric sums and comparisons, with no assumed inequality on transfer operators.
+
+**(Mix)** For simplicity of the peripheral spectrum we additionally assume ordinary mixing of $\mu$ for the reference table, meaning convergence of correlations to the product of integrals for smooth observables. No quantitative rate is assumed. One sufficient source of this input is [Bálint–Tóth, Assumptions 1.1–1.3 and Theorem 1.6](https://www.renyi.hu/~bp/pub/hdedc070207.pdf#page=4) when their full assumptions, including subexponential complexity, hold. Their [Definition 2.7](https://www.renyi.hu/~bp/pub/hdedc070207.pdf#page=15) counts ambient continuity components meeting a set. It does not count components **of the intersection** with that set. We use no such count after imposing $D$. Conditions for nearby sequences are in §7.
+
+## 5. The space and estimates for sets
+
+### 5.1. Tests
+
+Write
+$$
+\begin{aligned}
+ [h]_{\beta,p;U}^p&=\iint_{U\times U}
+       \frac{|h(x)-h(y)|^p}{|x-y|^{m+\beta p}}\,dx\,dy,\\
+ \|h\|_{\beta,p;U,\delta}
+ &=\delta^{-m/p}\|h\|_{L^p(U)}
+      +\delta^{\beta-m/p}[h]_{\beta,p;U}.
+\end{aligned}
+$$
+When $U$ is a base ball we abbreviate the norm by $\|h\|_{\beta,p;\delta}$. Work in base coordinates throughout. Set
+$$
+ I_G(f,h)=\int_{\{x\in B:Gx\in M\}} f(Gx)h(x)j_G(x)\,dx .
+$$
+For $f\in C^1(M)$ take the three suprema
+$$
+\begin{aligned}
+ |f|_w &=\sup_{G,D,\psi}|I_G(f,\mathbf1_D\psi)|,\\
+ \|f\|_s&=\sup_{G,\ \|h\|_{\beta,p;\delta}\le1}|I_G(f,h)|,\\
+ \|f\|_u&=\sup_{\varepsilon,G^1,G^2,D,\psi}\varepsilon^{-\gamma}
+       |I_{G^1}(f,\mathbf1_D\psi)-I_{G^2}(f,\mathbf1_D\psi)|.
+\end{aligned} \tag{5.1}
+$$
+The stable test is a function on the full base ball. Using base coordinates for the tests keeps the common-test requirement explicit. On each graph the parametrization and its inverse are uniformly Lipschitz, with bounded volume density and reciprocal. Thus on the chosen graph family the base and induced graph Hölder and fractional norms are comparable by change of variables in their definitions. The unstable seminorm compares evaluations on nearby graphs in the transverse velocity coordinate. In the first and third lines $D\subset B$ is **any open set** with $P(D)\le C_P$, and $\|\psi\|_{C^\alpha(D)}\le1$ (supremum plus Hölder seminorm). Sets are considered up to null sets in the integrals. There is no restriction on connectedness or the number of slices. In the third line $0<\varepsilon\le\varepsilon_0$, the graphs are as in (4.6), and $D$ and the base-coordinate test $\psi$ are identical on the two graphs. The test may be extended to $B$ by the Hölder extension formula in the metric $|x-y|^\alpha$ and truncation, componentwise for complex tests, with norm $\le C$. Write $\mathcal B_w,\mathcal B=\mathcal B_{\rm Sob}$ for the respective completions under $|\cdot|_w$ and
+$$
+ \|f\|_{\mathcal B}=\|f\|_s+c_u\|f\|_u,\qquad c_u>0 .
+$$
+Use the complexification for spectra and the real space for cones.
+
+### 5.2. Three analytic tools
+
+**Lemma 5.1 (bisection).** Any open finite-perimeter $E\subset B$ can be partitioned up to a null set into at most $4(1+P(E)/C_P)$ disjoint open sets of normalized perimeter at most $C_P$. Identical cuts work on a pair of identical base sets.
+
+*Proof.* The boundary variation measure $|D\mathbf1_E|$ is finite and atomless since $m\ge2$ and it is surface measure on the reduced boundary. For almost every direction its projection on the corresponding line is atomless. Indeed, integrate over directions the product measure of pairs having equal projection. The diagonal has measure zero, and for two distinct points the exceptional directions have spherical measure zero. Cut at a median of such a projection. Each side has at most half the old perimeter plus the area of the section of $B$, at most $\omega_{m-1}\delta^{m-1}$. This last bound also follows by approximating the half-space indicator by a linear ramp, using the product rule for variation and lower semicontinuity. After $l$ successive levels the bound is $2^{-l}P(E)+2\omega_{m-1}$ in normalized units. Use $l=\lceil\log_2(2\max(1,P(E)/C_P))\rceil$. The cuts are made on the set as a whole, never separately on its connected components. $\square$
+
+**Measurable domains.** One can also allow all Lebesgue measurable $D\subset B$ with $P(D)\le C_P$ in the two domain suprema of (5.1), with equivalent norms. Here is a way to see why the open-set convention loses no estimate. Mollify the zero-extended indicator to $u_r$. Then $\int |\nabla u_r|\le\operatorname{Per}(D)$, so by coarea some $t_r\in(1/4,3/4)$ gives $\operatorname{Per}(\{u_r>t_r\})\le 2\operatorname{Per}(D)$. Intersecting with $B$ gives an open set $D_r$ with $P(D_r)\le 3 C_P$ and $|D_r\triangle D|\le4\|u_r-\mathbf1_D\|_1\to0$. Use Lemma 5.1 and the **same** partition on a pair of graphs, testing with a Hölder extension of the original base test. This controls the evaluations for $D_r$ by a fixed multiple of the open-set norms, including after division by $\varepsilon^\gamma$. For smooth input pass to the limit for each fixed pair and $\varepsilon>0$ before taking the supremum. Density extends the comparison to the completions. Conversely open tests are included among measurable ones. For measurable sets the bisection argument itself gives measurable pieces, so one may just use that convention throughout (1a) and (1c).
+
+**Lemma 5.2 (indicator estimates).** For a measurable $E\subset B$ of finite perimeter and $h\in C^\eta(B)$, $\beta<\eta\le1$,
+$$
+ \|\mathbf1_E h\|_{\beta,p;\delta}\le
+ C\|h\|_{C^\eta}\big[v(E)^{1/p}+v(E)^{1/p-\beta}P(E)^\beta\big]. \tag{5.2}
+$$
+In particular $|f|_w\le C(1+C_P^\beta)\|f\|_s$. If almost every line in each coordinate direction meets $A\subset B$ in at most $N\ge1$ intervals modulo null sets, then
+$$
+ \|\mathbf1_A h\|_{\beta,p;\delta}
+       \le C N^{1/p}\|h\|_{\beta,p;\delta},\qquad h\in W^{\beta,p}(B).
+ \tag{5.3}
+$$
+The second estimate is only used for the **full-ball** cells of (4.5).
+
+*Proof.* The translation estimate
+$\|\mathbf1_E(\cdot+z)-\mathbf1_E\|_1\le\min(2|E|,|z|\operatorname{Per}(E))$
+follows by smoothing the indicator and integrating the derivative along segments. With $0<\beta p<1$, splitting its integral against $|z|^{-m-\beta p}$ at $2|E|/\operatorname{Per}(E)$ gives
+$$
+ [\mathbf1_E]_{\beta,p;\mathbb R^m}^p
+    \le C |E|^{1-\beta p}\operatorname{Per}(E)^{\beta p}.
+$$
+The zero-volume case is immediate. The other term in the difference of $\mathbf1_E h$ is bounded in $p$-th power by $C[h]_{C^\eta}^p |E|\delta^{(\eta-\beta)p}$ by radial integration. This proves (5.2). A test initially defined on a subset may be extended with a fixed Hölder constant first.
+
+Here are details of (5.3). On the line, for smooth compactly supported $u$, bound $|u(s)|$ by the averages of $|u(s)-u(t)|$ and $|u(t)|$ over $s<t<2s$, $s>0$. After multiplication by $s^{-\beta}$ the $L^p$ norm of the first average is at most $2^{-1/p}[u]_{\beta,p;(0,\infty)}$ by Jensen and $t-s\le s$. The second is at most
+$\int_1^2 \lambda^{\beta-1/p}d\lambda\,\|s^{-\beta}u\|_p$
+by Minkowski. The coefficient is strictly below one. Absorption and density give the fractional Hardy estimate at any endpoint by translation and reflection. For each interval $(a,b)$ the cross integral against its complement costs at most
+$$
+ \frac{2}{\beta p}\int_a^b |u(s)|^p
+ \big((s-a)^{-\beta p}+(b-s)^{-\beta p}\big)\,ds .
+$$
+Summing the Hardy bound at the endpoints gives the multiplier estimate with $C N^{1/p}$ on the line.
+
+The whole-space seminorm to the $p$-th power is equivalent to the sum of the integrated coordinate-line seminorms. For the upper bound telescope a translation by $z$ into coordinate translations and integrate the other coordinates in the kernel. For the reverse bound write $\Delta_z h=h(\cdot+z)-h$. Average
+$\|\Delta_{te_i}h\|_p^p\le 2^{p-1}(\|\Delta_z h\|_p^p+\|\Delta_{te_i-z}h\|_p^p)$
+over $|z|<|t|$ and integrate against $|t|^{-1-\beta p}dt$. Both terms are bounded by the whole-space seminorm to the $p$-th power since the inner kernel integral is bounded by $C\int_{|z|/2}^\infty t^{-1-m-\beta p}dt$ after relabeling. This proves the assertion by slicing. For a ball, first use a bounded extension to the whole space, scaled from the unit ball, then restrict the result. One such extension reflects the radial coordinate $r$ to $2-r$ on $1<r<3/2$ and multiplies by a smooth cutoff equal to one through $r=1$ and supported in $r<3/2$. The reflection is bi-Lipschitz on the annulus and for an interior $x$ and an exterior $y$ one has $|x-y^{\rm refl}|\le|x-y|$. Splitting interior, exterior and cross pairs thus bounds the fractional seminorm, with the Lipschitz cutoff costing only the $L^p$ term at unit scale. $\square$
+
+**Lemma 5.3 (summed composition on extended balls).** For a group $I$ of (4.5), $u\in W^{\beta,p}(\mathbb R^m)$, and $u_j=u\circ\widehat F_j$,
+$$
+\begin{aligned}
+ \sum_{j\in I} w_j \|u_j\|_{L^p(B_j)}^p
+       &\le C_*M_I\|u\|_p^p,\\
+ \sum_{j\in I} w_j [u_j]_{\beta,p;B_j}^p
+       &\le C M_I\ell_n^{\beta p}[u]_{\beta,p;\mathbb R^m}^p .
+\end{aligned} \tag{5.4}
+$$
+There is no bound on the condition number of $D\widehat F_j$ in this estimate.
+
+*Proof.* The first inequality is change of variables. For a convex ball $U$ put
+$K_U(s,h)=\inf_{h=a+b}(\|a\|_{L^p(U)}+s\|\nabla b\|_{L^p(U)})$
+with $b\in W^{1,p}(U)$. On $U\cap(U-z)$ the $L^p$ norm of $\Delta_z h$ is at most $2\|a\|_p+|z|\|\nabla b\|_p$ by convexity. Hence
+$[h]_{\beta,p;U}^p\le C\int_0^\infty K_U(s,h)^p s^{-1-\beta p}ds$.
+For the reverse inequality on $\mathbb R^m$, take $b=\rho_s*h$ with a smooth probability mollifier supported in $B_s$ and $a=h-b$. By cancellation of $\nabla\rho_s$ and Jensen,
+$$
+ K_{\mathbb R^m}(s,h)^p\le C s^{-m}
+              \int_{|z|\le s}\|\Delta_z h\|_p^p\,dz .
+$$
+Integration in $s$ gives the reverse bound by Fubini. Now pull a **single** decomposition of $u$ back to all $B_j$ in a group, use the chain rule, the first change of variables and the overlap bound, then take the infimum. This gives
+$$
+ \sum_{j\in I} w_j K_{B_j}(s,u_j)^p
+      \le C M_I K_{\mathbb R^m}(s\ell_n,u)^p .
+$$
+Integration and the substitution $s\ell_n$ give (5.4). The chain rule can first be applied to smooth approximations, using the lower determinant bound for convergence. $\square$
+
+### 5.3. Cutting by an arbitrary test domain
+
+The following calculation is the main point of the revision. It applies separately to a single-graph partition and to each side of a comparison partition. Fix **any** allowed $D$ in the target base. Set
+$$
+ E_j=A_j\cap F_j^{-1}D .
+ \tag{5.5}
+$$
+Each $E_j$ is treated as **one set**, however many components it contains.
+
+**Weighted perimeter.** For the disjoint actual images of §4.2 under (4.3)–(4.4),
+$$
+ \boxed{\displaystyle
+ \sum_j w_j P(E_j)\le\sum_j w_j P(A_j)+C_*\ell_n P(D).}
+ \tag{5.6}
+$$
+For the proof extend $\mathbf1_D$ by zero on $\mathbb R^m$ and let $u_r=\rho_r*\mathbf1_D$. Then $0\le u_r\le1$, $u_r\to\mathbf1_D$ in $L^1$, and $\int|\nabla u_r|\le\operatorname{Per}(D)$. The variation on $\mathbb R^m$ of $\mathbf1_{A_j}(u_r\circ F_j)$ is bounded by
+$$
+ \operatorname{Per}(A_j)+\ell_n\int_{A_j}|\nabla u_r|(F_j(y))\,dy .
+$$
+Indeed $u_r\circ F_j$ is Lipschitz on $A_j$ by (4.4). Extend it as a Lipschitz function with values in $[0,1]$ and use the product rule for a Lipschitz function times a $BV$ indicator. The contribution along the old cell boundary is at most its total perimeter. For the other part,
+$$
+ \sum_j w_j\int_{A_j}|\nabla u_r|(F_j(y))\,dy
+ \le C_*\sum_j\int_{F_j(A_j)}|\nabla u_r|(x)\,dx
+ \le C_*\operatorname{Per}(D).
+$$
+The first inequality uses the **lower** determinant bound and the second uses disjointness. For each $j$ the same change of variables gives $L^1$ convergence on $A_j$ to the pulled-back indicator. Lower semicontinuity of variation and Fatou for the countable sum, followed by division by $\delta^{m-1}$, prove (5.6). Even if $w_j$ tends to zero, every nonempty cell has $w_j>0$ and each $E_j$ has finite perimeter. No unweighted uniform bound on those perimeters has been used.
+
+**Moving the domain in a matched pair.** Write $E_j^i=A_j\cap(F_j^i)^{-1}D$ and $h=\sup_{\rm matched}\|F_j^1-F_j^2\|_\infty$, taking $h=0$ for an empty list. Then
+$$
+ \boxed{\displaystyle
+ \sum_{\rm matched} w_j v(E_j^1\triangle E_j^2)
+             \le C C_* (h/\delta) P(D).}
+ \tag{5.7}
+$$
+For $h=0$ this is immediate. For $h>0$ the pushforward of $\sum_j w_j\,dy|_{A_j}$ on the disjoint union of the matched cells by **either** family of maps has Lebesgue density at most $C_*$. Replace the two indicators in the difference by $u_h$ as above. The two errors before volume normalization are bounded together by $2C_*\|u_h-\mathbf1_D\|_1\le C C_* h\operatorname{Per}(D)$ by the translation estimate. For $|x-z|\le h$,
+$$
+ |u_h(x)-u_h(z)|\le h\sup_{B_h(x)}|\nabla u_h|
+   \le C h^{1-m}|D\mathbf1_D|(B_{2h}(x)).
+$$
+Here $|D\mathbf1_D|$ denotes the variation measure. Integrate with $x=F_j^1(y)$, $z=F_j^2(y)$, use the first marginal bound, and apply Fubini. The integral of $|D\mathbf1_D|(B_{2h}(x))$ in $x$ is $\omega_m(2h)^m\operatorname{Per}(D)$. This proves (5.7). In particular we never assume a tube-volume estimate for the topological boundary of $D$.
+
+**Small pieces.** For a family $Z_j\subset A_j$ of finite-perimeter sets, let $V=\sum w_j v(Z_j)$, $P=\sum w_j P(Z_j)$ and $W_0=\sum w_j$. If $\|h_j\|_{C^\alpha(A_j)}\le H w_j$, extend from $A_j$ to $B_j$. By (5.2) and Hölder's inequality for the weighted sum,
+$$
+ \sum_j\|\mathbf1_{Z_j}h_j\|_{\beta,p;\delta}
+ \le C H W_0^{1-1/p}\left(V^{1/p}+V^{1/p-\beta}P^\beta\right).
+ \tag{5.8}
+$$
+The exponents on $v(Z_j),P(Z_j)$ and $1$ in the last sum are $1/p-\beta,\beta,1-1/p$. In particular, for $Z_j=E_j^1\setminus E_j^2$ or the reverse difference, (5.6) bounds $P$ by the sum for the two sides by the $BV$ intersection and difference inequalities. Equation (5.7) bounds $V$. For the unmatched cells use $Z_j=E_j$ and $v(E_j)\le v(A_j)$. This covers sets that are merely measurable in the auxiliary error terms. With the open-set convention in (5.1), the pieces used for the weak and paired unstable tests in §6 are open.
+
+**An infinite grazing sum in Example 3.5.** Take $\delta=1$ and split $(0,1)^2$ into the cells $A_k=((k+1)^{-2},k^{-2})\times(0,1)$, $k\ge1$. For $F(u,y)=(u^2/2,y)$, $\ell=1$, $w_k=k^{-2}$, $w_k/4\le J_F\le w_k$ on $A_k$, and $\operatorname{Per}(A_k)\le4$. Their actual images are disjoint. Since $\sum_{k\ge1}k^{-2}\le2$, (5.6) gives, for **any** finite-perimeter $D$ in the base ball,
+$$
+ \sum_{k\ge1} k^{-2}\operatorname{Per}(A_k\cap F^{-1}D)
+       \le 8+4\operatorname{Per}(D).
+$$
+For the translated map $F_h=F+(h,0)$ the weighted sum of the symmetric-difference areas is at most $4|h|\operatorname{Per}(D)$, directly by change of variables and the translation estimate. The constants are uniform over all truncations. This is compatible with (3.1), which concerned a single **unweighted** inverse length.
+
+One can also check the local test estimates in this model. On $A_k$, $[J_F]_{C^{1/3}}\le(k^{-2}-(k+1)^{-2})^{2/3}\le2^{2/3}w_k$. Continue the first coordinate linearly with the tangent slopes outside the layer endpoints to obtain an extension to the full source ball with derivative norm at most one and determinant at least $w_k/4$. In singleton groups (4.5) costs $\sum k^{-2/p'}$, finite for $p>2$, which includes the sample parameters. These calculations concern a single model fold. They do not check the block or graph hypotheses for a billiard.
+
+**A check with many components.** In $A=(0,1)^2\subset B_1((1/2,1/2))$, let $D_J$ be the union of the first $J$ open squares with lower left corners $(2^{-j},0)$ and sides $s_j=2^{-j-2}$, $j\ge1$. Then $\operatorname{Per}(D_J)=4\sum s_j=1-2^{-J}$. The infinite union has perimeter one by lower semicontinuity and by summing the separate boundary measures away from the accumulation point. For every $J$, all lines of height $0<y<s_J$ see at least $J$ intervals in the infinite union. There is no uniform almost-everywhere slice bound.
+
+Take $F_1(x,y)=(3x/4,y)$ and $F_2(x,y)=(3x/4+h_J,y)$, $h_J=2^{-J-3}$. The squares and their translates by $-h_J$ are within the first image and do not overlap other columns. With $w=3/4$ and $E_i=A\cap F_i^{-1}D_J$, each inverse rectangle has sides $s_j/w,s_j$ and the symmetric difference for this column has area $2h_Js_j/w$. Thus
+$$
+ \frac{w\operatorname{Per}(E_i)}{\operatorname{Per}(D_J)}=\frac78,\qquad
+ \frac{w|E_1\triangle E_2|}{h_J\operatorname{Per}(D_J)}=\frac12 .
+$$
+[The exact-arithmetic check](verify_estimates.py) computes these ratios for $J=1,8,32,128$ from rectangle intersections and verifies the bounds of (3.1) at four layer indices. These are tests of the two calculations, independent of (G3+).
+
+### 5.4. Completion, compactness and the unweighted operator
+
+**Theorem 5.4.** Under (G1) and (A), the inclusions $C^1(M)\to\mathcal B\to\mathcal B_w$ are continuous and injective, $\mathcal B\to\mathcal B_w$ is compact, and the pairing with $\mu$ gives a continuous map $\mathcal B_w\to(C^\alpha(M))^*$ which separates points of $\mathcal B$ already on $C^1(M)$ observables. Moreover $\mathcal L(C^1(M))\subset\mathcal B$.
+
+*Proof.* The strong stable norm on $C^1$ is at most $C\delta^m\|f\|_\infty$. In a transverse comparison the integrands on the common physical base portion differ by $O(\|f\|_{C^1}\varepsilon)$ for identical tests, including the leaf densities. The base portions where just one graph belongs to $M$ have volume $O_\delta(\varepsilon)$ by (A). Thus $C^1\to\mathcal B$ is continuous. Inequality (5.2) gives the weak bound. Pairings in (5.1) extend continuously to the completions where bounded, and their suprema still define the norms there, since convergence in a supremum norm is uniform on its defining tests.
+
+Use the foliation cover and a partition of unity in (A) to integrate a global test against $f\,d\mu$, first along full graphs and then in the transverse coordinates. The density of $\mu$, the coordinate determinant, partition functions and $1/j_G$ give uniformly $C^\alpha$ factors on these finitely many boxes at fixed $\delta$. As $D=B$ is admissible, this gives
+$|\int f a\,d\mu|\le C_\delta |f|_w\|a\|_{C^\alpha}$.
+It also proves injectivity on smooth densities. A strong element mapping to zero in $\mathcal B_w$ has zero full-ball evaluations on smooth tests. These are dense in $W^{\beta,p}(B)$ by extension and smoothing. Its unstable evaluations are differences of weak evaluations at each fixed $\varepsilon$, hence also vanish. This proves strong-to-weak injectivity.
+
+For separation by global observables, suppose a strong element annihilates $C^1(M)$. On a foliated graph take a smooth base test compactly supported inside $B$ and in the physical interior. In foliation coordinates $(x,z)$ multiply this test by a smooth transverse bump near the graph and by $j_{G_z}$ divided by the local density of $\mu$ in $(x,z)$. With support in the interior this gives a $C^1$ global test after extension by zero. The resulting transverse integral of the leaf evaluations vanishes for all such bumps. The evaluations depend continuously on $z$ by (5.1), so they vanish on the graph. This passes to limiting graphs by the same continuity. For a smooth test on the whole ball remove collars of thickness $r$ at $\partial B$ and $|c\circ G|\le r$ by smooth cutoffs. The removed function has support of volume $O_\delta(r)$ on the base, bounded supremum and Lipschitz constant $O_\delta(1/r)$. Its normalized Sobolev norm is $O_\delta(r^{1/p-\beta})$ by integrating $\min(1,|x-y|/r)^p$ in the seminorm with one point in the support. The part supported strictly outside $M$ has zero evaluation by density. Letting $r\downarrow0$ now gives zero on all smooth full-ball tests. Density gives zero stable norm, then (5.2) and injectivity give the claim.
+
+For compactness work on each of the finitely many bases. Graphs are totally bounded in $C^1$ by the $C^2$ bounds, extended tests in $C^{\beta'}$ by the $C^\alpha$ bound, and indicators in $L^1$ by bounded variation and bounded support. For the last fact one can smooth at a small fixed scale using the translation estimate and apply Arzelà–Ascoli to the smoothed family. Use finite nets with representatives in the families. Replacing a graph costs $O(\varepsilon^\gamma\|f\|_u)$ at $C^1$ distance $\varepsilon\le\varepsilon_0$, keeping the same $D$ and base test. Replacing a test costs $O(\|\psi-\psi'\|_{C^{\beta'}}\|f\|_s)$ by (5.2). Replacing $D$ by $D'$ costs
+$C(v(D\triangle D')^{1/p}+v(D\triangle D')^{1/p-\beta})\|f\|_s$
+by applying (5.2) separately to the two set differences. The errors tend uniformly to zero on the strong unit ball. The evaluations at the finite net are a bounded subset of a finite-dimensional space. This proves total boundedness in the weak norm.
+
+Finally let $g=f\circ T^{-1}$ for $f\in C^1(M)$, with zero values assigned on $\Sigma$. Choose a smooth cutoff zero within distance $r$ of $\Sigma$ and one beyond $3r$, with derivative $O(1/r)$, obtained by smoothing a distance cutoff in charts. Its product $g_r$ with $g$ lies in $C^1(M)$ and $\|g_r\|_{C^1}\le C_\delta r^{-1}\|f\|_{C^1}$ by (4.2). The support of $g-g_r$ on each physical graph has volume $O_\delta(r)$, so $\|g-g_r\|_s\le C_\delta r^{1/p'}\|f\|_{C^1}$. Before dividing by $\varepsilon^\gamma$, the transverse difference for $g$ is
+$O_\delta(\|f\|_{C^1}\sqrt\varepsilon)$. To see this, replace $g$ by $g_{\sqrt\varepsilon}$, paying the tube volume for the two errors and the derivative bound for the smooth part. For $g-g_r$ use the $O_\delta(r)$ volume bound if $\varepsilon\ge r^2$, and the two bounds $O_\delta(\sqrt\varepsilon)$ and $O_\delta(\varepsilon/r)$ if $\varepsilon<r^2$, in units of $\|f\|_{C^1}$. Both give
+$\|g-g_r\|_u\le C_\delta r^{1-2\gamma}\|f\|_{C^1}$.
+Since $\gamma<1/2$, the cutoff approximations converge in the defining tests. This proves the assertion for $\mathcal L$ on smooth inputs. Boundedness on the completion needs the next estimates. $\square$
+
+## 6. Unweighted Lasota–Yorke estimates and spectrum
+
+**Theorem 6.1 ($t=1$ only).** Assume (G1), (A), (G3+), and (4.1). For any
+$\max\{\Lambda^{-\beta},\Lambda^{-\gamma}\}<\sigma<1$
+one can select a block length $N$, its atlas and scales, and $c_u>0$ so that $\mathcal L$ acts boundedly on $\mathcal B$ and $\mathcal B_w$. For constants at these fixed choices, $M_0\ge1$, $k\ge0$, we have
+$$
+ |\mathcal L^k f|_w\le M_0^k |f|_w,\qquad
+ \|\mathcal L^k f\|_{\mathcal B}\le C\sigma^k\|f\|_{\mathcal B}
+                                  +C M_0^k|f|_w, \tag{6.1}
+$$
+$$
+ \|\mathcal L^N f\|_s\le \tfrac12\sigma^N\|f\|_s+B_N |f|_w, \tag{6.2}
+$$
+$$
+ \|\mathcal L^N f\|_u\le \tfrac12\sigma^N\|f\|_u+B'_N\|f\|_s . \tag{6.3}
+$$
+The spectral radius on $\mathcal B$ is one and the essential spectral radius is at most $\sigma$. Under (Mix), $1$ is simple, with projection $f\mapsto\mu(f)\mathbf1$, and the rest of the spectrum is in a strictly smaller disk. This implies exponential decay of correlations for Hölder observables.
+
+### (1a) Weak norm for arbitrary $D$
+
+We first bound the pullback formula for a block $S$ satisfying §4, including the one-step block. Denote its action on functions by $P_S f=f\circ S^{-1}$. Later we identify its extension with the product of the one-step operators. For $f$ smooth, an admissible $G,D,\psi$ and the cells of (4.3), change variables **in the full-ball partition**, obtaining
+$$
+ I_G(P_S f,\mathbf1_D\psi)=
+       \sum_j I_{G_j}(f,\mathbf1_{E_j}h_j),\qquad
+ h_j=(\widetilde\psi\circ F_j)J_j,\quad E_j=A_j\cap F_j^{-1}D .
+$$
+Here $\widetilde\psi$ is one extension in the target base. By (4.4),
+$\|h_j\|_{C^\alpha(A_j)}\le Q_n w_j$ with $Q_n=C(H_n+\ell_n^\alpha)$.
+For **each** $j$ apply Lemma 5.1 directly to $E_j$. These open sets have finite perimeter by (5.6). The total cost for this test is at most
+$$
+\begin{aligned}
+ 4Q_n |f|_w\sum_j w_j(1+P(E_j)/C_P)
+ &\le 4 Q_n |f|_w
+ \left[\sum_j w_j(1+P(A_j)/C_P)+ C_*\ell_n P(D)/C_P\right]\\
+ &\le 4 Q_n (R_n+C_*\ell_n)|f|_w .
+\end{aligned} \tag{6.4}
+$$
+The right side also bounds the sum of the absolute contributions. For one step take $M_0=\max\{1,4 Q_1(R_1+C_*\ell_1)\}$ and iterate after extension. In particular, **no** factor counting the connected components of a preimage of $G(D)$ occurs in (6.4).
+
+### (1b) Strong stable norm on the full ball
+
+A smoothing split makes it unnecessary to bound each local mean of a Sobolev test by its global normalized $L^p$ norm. Let $\|\psi\|_{\beta,p;\delta}\le1$ on $B$, and use the extension in Lemma 5.2 to obtain $u$ on $\mathbb R^m$ with $\|u\|_{\beta,p;\mathbb R^m,\delta}\le C$. Set $a=\rho_r*u$ and $v=u-a$, where
+$r=\delta\min(1,\ell_n)$. Translation averaging as in Lemma 5.3 gives
+$$
+ \|v\|_{L^p}\le C r^\beta[u]_{\beta,p;\mathbb R^m},\qquad
+ [v]_{\beta,p;\mathbb R^m}\le2[u]_{\beta,p;\mathbb R^m}.
+$$
+Thus $\delta^{-m/p}\|v\|_p\le C\ell_n^\beta$. The restriction of $a$ has $C^\alpha$ norm at most a finite $C_{n,\delta}$ by convolution, so the term with $a$ costs $C_{n,\delta}|f|_w$ by (6.4) with $D=B$.
+
+Put $v_j=v\circ\widehat F_j$. Extend $J_j$ from $A_j$ with $C^\alpha$ norm $\le C H_n w_j$. Multiplication by this extension on $W^{\beta,p}(B_j)$ costs at most $C H_n w_j$, by the product difference estimate and $\delta^{\alpha-\beta}$ radial integration before normalization. For $j\in I$ use (5.3) for $A_j$ to obtain
+$$
+ \|\mathbf1_{A_j} J_j v_j\|_{\beta,p;\delta}
+       \le C N_I^{1/p} H_n w_j\|v_j\|_{\beta,p;\delta}.
+$$
+Hölder's inequality with weights $w_j$ and both parts of (5.4) yield
+$$
+\begin{aligned}
+ \sum_{j\in I} w_j\|v_j\|_{\beta,p;\delta}
+ &\le \left(\sum_{j\in I}w_j\right)^{1/p'}
+     C M_I^{1/p}
+       \left(\delta^{-m/p}\|v\|_p
+                 +\delta^{\beta-m/p}\ell_n^\beta[v]_{\beta,p;\mathbb R^m}\right)\\
+ &\le C M_I^{1/p}\left(\sum_{j\in I}w_j\right)^{1/p'}\ell_n^\beta .
+\end{aligned}
+$$
+Sum over $I$ using (4.5) and test against $\|f\|_s$. We have shown
+$$
+ \|P_S f\|_s
+ \le C H_n R_n\ell_n^\beta\|f\|_s+C_{n,\delta}|f|_w .
+ \tag{6.5}
+$$
+All groups are included. The weak coefficient can be large because the smoothing scale depends on the block. The strong coefficient uses only $H_n,R_n,\ell_n$ and constants uniform in scale and block length. No indicator of a further test domain occurs in this step.
+
+### (1c) Strong unstable norm for arbitrary $D$
+
+Take two graphs, $D,\psi$ and $\varepsilon$ as in (5.1). Match the **full** graphs by (4.6), then impose the domain restrictions. For a matched pair write
+$$
+ E_j^i=A_j\cap(F_j^i)^{-1}D,\qquad
+ h_j^i=J_j^i(\widetilde\psi\circ F_j^i),\quad i=1,2,
+ \qquad E_j=E_j^1\cap E_j^2.
+$$
+There is a common extension $\widetilde\psi$ since the base tests agree on $D$. The difference of the two integrals equals the sum of the following contributions.
+
+* On $E_j$, **Term I** is $I_{G_j^1}(f,\mathbf1_{E_j}(h_j^1-h_j^2))$.
+* On $E_j$, **Term II** is $I_{G_j^1}(f,\mathbf1_{E_j}h_j^2)-I_{G_j^2}(f,\mathbf1_{E_j}h_j^2)$.
+* The remaining terms are the signed individual integrals with $h_j^i$ on $E_j^i\setminus E_j^{3-i}$ and, for the full-graph singles, on $E_j^i$ itself.
+
+This is an exact decomposition. In particular a matched pair before cutting need not have the same pulled-back domain. By (5.6) applied to the two lists and the perimeter inequality for intersections,
+$$
+ \sum_{\rm matched}w_j P(E_j)
+ \le R_n+2C_*\ell_n C_P .
+ \tag{6.6}
+$$
+The same upper bound holds for each list of one-sided differences.
+
+**Term I.** Let $a_j=\|h_j^1-h_j^2\|_{\infty,A_j}$. The weight comparison in (4.6), the Hölder bound on $\widetilde\psi$ and the displacement of $F_j^i$ give
+$$
+ \sum_j a_j
+ \le C\sum_j\|J_j^1-J_j^2\|_\infty
+        +C\sum_j w_j(D_{n,\delta}\varepsilon^\xi)^\alpha
+ \le C_{n,\delta}\varepsilon^{\xi\alpha}.
+$$
+Both tests have $C^\alpha(A_j)$ norm $\le Q_n w_j$. With $\theta=1-\beta'/\alpha$, interpolation gives
+$$
+ \|h_j^1-h_j^2\|_{C^{\beta'}(A_j)}
+ \le C a_j^\theta (Q_n w_j)^{1-\theta}
+$$
+by taking the smaller of twice the supremum and the Hölder difference bound. Extend the difference with this norm and apply (5.2). The sum of the absolute values of Term I is bounded by
+$$
+ C Q_n^{1-\theta}\|f\|_s
+ \left(\sum_j a_j\right)^\theta
+ \left(\sum_j w_j(1+P(E_j)^\beta)^{1/(1-\theta)}\right)^{1-\theta}
+ \le C_{n,\delta}\varepsilon^{\xi(\alpha-\beta')}\|f\|_s .
+ \tag{6.7}
+$$
+Indeed $\beta/(1-\theta)=\beta\alpha/\beta'<1$, so (6.6) suffices.
+
+**Term II.** Suppose first $b_n\varepsilon\le\varepsilon_0$. Bisect the common open set $E_j$ by Lemma 5.1 with exactly the same cuts on both source graphs. Each resulting base test is the restriction of the *same* $h_j^2$. The sum of the absolute values is at most
+$$
+\begin{aligned}
+ 4 Q_n (b_n\varepsilon)^\gamma\|f\|_u
+       \sum_j w_j(1+P(E_j)/C_P)
+ &\le C Q_n (R_n+C_*\ell_n)b_n^\gamma\varepsilon^\gamma\|f\|_u .
+\end{aligned} \tag{6.8}
+$$
+This uses full-source-graph closeness in (4.6), not just closeness on the pieces surviving the cuts. If $b_n\varepsilon>\varepsilon_0$, bound the original two integrals by (6.4) and use $\varepsilon^{-\gamma}\le (b_n/\varepsilon_0)^\gamma$ and $|f|_w\le C\|f\|_s$. This costs a finite coefficient of $\|f\|_s$ only.
+
+**Different domains and singles.** For the two mismatch lists, (5.7) bounds $\sum w_j v(E_j^i\setminus E_j^{3-i})$ by
+$C C_* C_P D_{n,\delta}\delta^{-1}\varepsilon^\xi$.
+For full-graph singles the last line of (4.6) bounds the corresponding sum by $D_{n,\delta}\varepsilon^\xi$, since $E_j^i\subset A_j$. Their perimeter sums are bounded by (5.6) and (6.6), also at arbitrarily small grazing scales. Use (5.8) on each list with $H=Q_n$. The total absolute contribution is at most
+$$
+ C_{n,\delta}\left(\varepsilon^{\xi/p}
+             +\varepsilon^{\xi(1/p-\beta)}\right)\|f\|_s .
+ \tag{6.9}
+$$
+Only the full-ball cells in (1b) require a multiplier for arbitrary Sobolev tests. Here the factors on the small sets are Hölder tests, so (5.2) suffices even for unbounded slice counts.
+
+Divide by $\varepsilon^\gamma$. By (4.1) both (6.7) and (6.9) have nonnegative remaining powers of $\varepsilon$. Thus
+$$
+ \|P_S f\|_u\le C Q_n(R_n+C_*\ell_n)b_n^\gamma\|f\|_u
+                       + C_{n,\delta,\varepsilon_0}\|f\|_s .
+ \tag{6.10}
+$$
+All sums are absolutely bounded after the indicated pairing or subtraction. No bound here contains the number of components of $D$, of its inverse, or of a matching error set.
+
+### Closing the estimates on the completion
+
+At one step Theorem 5.4 gives membership of $P_T f$ for every smooth $f$. Equations (6.4), (6.5) and (6.10), with finite one-step constants, therefore give bounded extensions on both completions, agreeing under the injection. This proves the weak inequality in (6.1). For measurable domains one may use the equivalent norms of §5.2, or use measurable bisection directly in (6.4) and (6.8). Equations (5.6)–(5.8) already hold for measurable sets.
+
+There is a small identification issue when applying the block estimates. For every fixed weak test, the right side of the one-step formula in (1a) extends to $\mathcal B$ as an absolutely convergent series by (6.4) and bisection. Consequently if an input in $\mathcal B$ has the same weak evaluations as a bounded function on the graphs, the output has the weak evaluations given by the geometric pullback of that function. Indeed each summand is a finite sum of allowed evaluations after bisection and the countable sum agrees with change of variables. Starting with smooth $f$ proves this for all powers or products by induction. Null parts of a previous graph stay null under its regular image. For full-ball Sobolev evaluations pass from smooth tests by density, since a bounded function defines a continuous functional there. Thus the block estimates just obtained apply to actual products, including when intermediate densities have jumps.
+
+The two leading coefficients in (6.5) and (6.10) are respectively at most
+$e^{o(n)}\Lambda^{-\beta n}$ and $e^{o(n)}\Lambda^{-\gamma n}$
+by (4.7). Select a sufficiently large available $N$ that both are at most $\sigma^N/2$, then retain its atlas and scales. This gives (6.2) and (6.3). Choose $c_u>0$ small enough that $c_u B'_N\le\sigma^N/4$. We obtain
+$$
+ \|\mathcal L^N f\|_{\mathcal B}\le a\|f\|_{\mathcal B}+B_N|f|_w,
+       \qquad a=3\sigma^N/4<1. \tag{6.11}
+$$
+Iteration uses $\sum_{i=0}^{r-1}a^{r-1-i}M_0^{iN}\le M_0^{rN}/(1-a)$ for $r$ blocks. The finitely many shorter remainders are bounded by the one-step norm. This proves (6.1).
+
+### (2) Spectral consequences
+
+By Theorem 5.4 and (6.1), the [two-norm theorem of Hennion](https://ems.press/content/serial-article-files/51142#page=42) gives $r_{\rm ess}(\mathcal L|\mathcal B)\le\sigma$. In detail, the image of the strong unit ball is relatively compact in the weak norm, and the coefficients of the strong and weak norms in the bound for the $k$th iterate are $C\sigma^k$ and $C M_0^k$. The former has $k$th root tending to $\sigma$. Constants are fixed by $\mathcal L$, and $\mu$ is invariant as a functional by continuity.
+
+For a smooth input, $|\mathcal L^k f|_w\le C\delta^m\|f\|_\infty$ for all $k$ by the geometric identification. Applying (6.11) successively gives a bounded **strong** orbit for each such $f$. On any finite-dimensional spectral subspace outside the essential disk, the projection of smooth inputs is the entire subspace by density. Its commutation with $\mathcal L$ shows that every orbit in that subspace is bounded. Thus no eigenvalue has modulus greater than one and there are no Jordan blocks on the unit circle. Since $\mathcal L\mathbf1=\mathbf1$, the spectral radius is one.
+
+Under (Mix), let $\Pi_z$ be the spectral projection for $|z|=1$. By quasi-compactness and semisimplicity just proved, for smooth $f,b$,
+$$
+ \langle \Pi_z f,b\rangle
+ =\lim_{r\to\infty}\frac1r\sum_{k=0}^{r-1}z^{-k}
+       \int f\,(b\circ T^k)\,d\mu
+ =\begin{cases}\mu(f)\mu(b),&z=1,\\0,&z\ne1.\end{cases}
+$$
+Separation in Theorem 5.4 and density give the stated rank-one projection and exclude every other peripheral eigenvalue. The remaining spectral radius is strictly below one. Hence there are $C<\infty$ and $0<\rho<1$ with
+$\|\mathcal L^k f-\mu(f)\mathbf1\|_{\mathcal B}\le C\rho^k\|f\|_{\mathcal B}$.
+For smooth observables use Theorem 5.4 on both sides of the pairing. For observables of Hölder exponent $\zeta\in(0,1]$ approximate both by chart mollifications at scale $h$ with supremum errors $O(h^\zeta)$ and $C^1$ norms $O(h^{-1})$ for unit Hölder norm. The correlation error is $O(h^\zeta+\rho^k h^{-2})$. Taking $h=\rho^{k/3}$ gives exponential decay. $\square$
+
+## 7. A projective cone for nearby sequences at $t=1$
+
+Work on the fixed real space of Theorem 6.1. We describe the additional hypotheses and give a block argument. This replaces the earlier appeal to an unspecified higher-dimensional box-mixing lemma.
+
+### 7.1. Definition and assumptions
+
+Write $e=\mathbf1$, and set
+$$
+ X(g)=\delta^{-m}\|g\|_s+\delta^{\gamma-m}\|g\|_u .
+$$
+This is equivalent to $\|\cdot\|_{\mathcal B}$ at the chosen scale. For fixed $a_0>0$ let
+$\mathcal D_\eta(D)$ consist of positive functions with
+$|\log\psi(x)-\log\psi(y)|\le a_0|x-y|^\eta$ on $D$. Let $l_-(g),l_+(g)$ be the infimum and supremum over the averages
+$$
+ \mu(g),\qquad
+ \frac{I_G(g,\psi)}{\int_B\psi j_G\,dx}
+ \quad(G(B)\subset M,\ \psi\in\mathcal D_{\beta'}(B)).
+$$
+Including the common invariant mass as an average is a change to the original cone. It gives a shared normalization for a block of maps. For the pairs and nonempty $D$ of (5.1), take identical $\psi\in\mathcal D_\alpha(D)$ and put
+$$
+ \overline\psi_i=\frac{\int_D\psi j_{G^i}\,dx}{\int_D j_{G^i}\,dx},
+ \qquad U(g)=\sup\varepsilon^{-\gamma}
+ \left|\frac{I_{G^1}(g,\mathbf1_D\psi)}{\overline\psi_1}
+        -\frac{I_{G^2}(g,\mathbf1_D\psi)}{\overline\psi_2}\right|.
+$$
+The denominators use all of $D$ even for graphs crossing the physical boundary. For $L>1$ and $A,c_0>0$, define the closed cone $\mathcal C$ by
+$$
+ l_+\le L l_-,\qquad
+ \delta^{-m}\|g\|_s\le A l_-,\qquad
+ \delta^{\gamma-m}U(g)\le c_0 A l_- . \tag{7.1}
+$$
+Choose $A>\delta^{-m}\|e\|_s$ and $c_0 A>\delta^{\gamma-m} U(e)$ strictly. All quantities are finite by §8. This cone in the distribution space tests positivity of averages. It contains a neighborhood of the constant density and can contain signed elements. The projective distance below uses its order, including when applied to nonnegative densities.
+
+**(Seq) Uniform geometry and continuity.** Take a family satisfying (G1) on a common collision space with the **same** invariant probability $\mu$. Fix $T$ in this family satisfying (Mix). For the unbounded set of lengths in (G3+ d), require a common atlas and scales at each length and uniform (A), (4.3)–(4.7) for the single maps and the mixed blocks. Thus at each listed $n$ the full-ball hypotheses for the $n$-step map must hold for every word of length $n$ from the family, with constants independent of the word. It does not suffice to check powers of the individual maps. Select $N$ jointly by §6 and keep its atlas and norms. This yields (6.11) with common $a<1,B_N$ for every length-$N$ block. Require inverse maps to approach the reference in the following sense as $S$ approaches $T$ in the family:
+$$
+ \sup_G\int_{\{x:Gx\in M\}}
+ \operatorname{dist}\big(S^{-1}Gx,T^{-1}Gx\big)j_G(x)\,dx
+       \longrightarrow 0 . \tag{7.2}
+$$
+Use a bounded metric on the common compact space. For instance, uniform convergence off each fixed singular tube of $T^{-1}$ suffices by (4.2), first keeping that tube fixed, then shrinking it. We make no assertion that a given table variation satisfies (Seq).
+
+### 7.2. Contraction
+
+**Theorem 7.1.** Under (Seq), there is a neighborhood of $T$ in the family and a block length $k_*$ such that every product of $k_*$ operators from that neighborhood maps $\mathcal C\setminus\{0\}$ into a subset of projective diameter at most $\log 9$ in $\mathcal C$, with contraction factor at most $1/2$. Sequences made of such blocks have exponential loss of memory for equal-mass densities in $\mathcal B$, tested against $C^\alpha$ observables. The cone assertion is at block times.
+
+*Proof.* By §8, for some $0<r<R$,
+$$
+ \mathcal K_r\subset\mathcal C\subset\mathcal K_R,\qquad
+ \mathcal K_s=\{g:\mu(g)\ge0,\ X(g-\mu(g)e)\le s\mu(g)\}.
+ \tag{7.3}
+$$
+We first prove that a long nearby product contracts $\ker\mu$ in the strong norm as much as needed.
+
+Let $\mathcal L_S$ denote the one-step operator for $S$. Equation (7.2) gives
+$|(\mathcal L_S-\mathcal L)f|_w\to0$ for smooth $f$, uniformly over the weak tests by their supremum bound. The uniform weak bound and density extend this convergence to each fixed weak element. Theorem 5.4 gives finite nets in the weak norm for the strong unit ball. The uniform weak bound applied to the net errors gives
+$$
+ \sup_{\|f\|_{\mathcal B}\le1}|(\mathcal L_S-\mathcal L)f|_w\longrightarrow 0 .
+$$
+For any fixed integer $j$, the same convergence holds for all nearby products $P_j=\mathcal L_{S_j}\cdots\mathcal L_{S_1}$ relative to $\mathcal L^j$. Telescope the difference with the factors after a changed map bounded on the weak space and earlier reference powers bounded on the strong space.
+
+Let $P_0=I$. For $\mu(f)=0$ iteration of (6.11) on mixed blocks gives
+$$
+ \|P_{sN} f\|_{\mathcal B}
+ \le a^s\|f\|_{\mathcal B}
+       + B_N\sum_{i=0}^{s-1}a^{s-1-i}|P_{iN} f|_w .
+$$
+With reference powers the right side divided by $\|f\|_{\mathcal B}$ tends to zero, since $|\mathcal L^{iN} f|_w\le C\rho^{iN}\|f\|_{\mathcal B}$. First take $s$ large and then shrink the neighborhood for the finitely many $iN$ above. Norm equivalence at the fixed scale gives
+$$
+ X(P_{k_*} f)\le \frac{r}{2R}X(f)\quad(\mu(f)=0),\qquad k_*=sN. \tag{7.4}
+$$
+Since every factor preserves $\mu$ and fixes $e$, (7.3)–(7.4) send $\mathcal C$ into $\mathcal K_{r/2}$. For unit-mass $g,h\in\mathcal K_{r/2}$ we have $\mu(3h-g)=2$ and
+$X((3h-g)-2e)\le2r$. Thus $3h-g,3g-h\in\mathcal K_r\subset\mathcal C$. Every nonzero cone element has positive mass by (7.3). Writing
+$M(g/h)=\inf\{b>0:bh-g\in\mathcal C\}$,
+the Hilbert distance $\log(M(g/h)M(h/g))$ is therefore at most $\log9$ on the nonzero image. The [Birkhoff contraction theorem](https://arxiv.org/pdf/1304.7921#page=9) gives the factor $\tanh((\log9)/4)=1/2$ for pairs at finite distance. The first block brings even initially incomparable nonzero elements to finite distance.
+
+For equal-mass $g,h$, iterate (7.4) on $g-h$ and bound a remaining product shorter than $k_*$ by the uniform one-step bound. For any admissible prefix and test $b$ this gives
+$$
+ |\langle P_k(g-h),b\rangle|\le
+      C(r/(2R))^{\lfloor k/k_*\rfloor} X(g-h)\|b\|_{C^\alpha}.
+$$
+For smooth input densities the left side is the difference of expectations of $b\circ S_k\circ\cdots\circ S_1$ by invariance and §6. For example, $e+u$ with $\mu(u)=0$ and sufficiently small $\|u\|_{C^1}$ is a positive probability density in $\mathcal K_r$ by Theorem 5.4. Its geometric images stay nonnegative, with the cone inclusion at block times. The distance is computed in the order (7.1). This argument does not require projective contraction by a single collision. $\square$
+
+## 8. Cone norm and the two anisotropic tests
+
+**Theorem 8.1.** With the strict choices in §7, (7.3) holds and the order-unit norm
+$$
+ \|g\|_*=\inf\{\lambda>0:\lambda e+g,\lambda e-g\in\mathcal C\}
+$$
+is equivalent to $X(g)$ at the fixed scale. We do not assert uniformity as the scale tends to zero.
+
+*Proof.* A positive log-Hölder test rescaled to have average one on its domain has supremum bounded by $\exp(a_0(2\delta)^\eta)$ and Hölder seminorm bounded by a constant depending on $a_0,\eta,\delta$. This follows by the log bound and the mean value theorem for the exponential. Thus $\beta'>\beta$, (5.2) and the density bounds give uniform continuity of the full-ball averages in $X$. The additional functional $\mu$ is continuous by Theorem 5.4.
+
+For the paired tests rescale so $\overline\psi_1=1$. Since $|j_{G^1}-j_{G^2}|\le C\varepsilon$ and both densities are bounded below, one has $|\overline\psi_2-1|+|1/\overline\psi_2-1|\le C\varepsilon$ uniformly even for small $|D|$. Indeed the numerator differences and the denominator differences are both $O(\varepsilon |D|)$ before division. The common test comparison in (5.1) and (5.2) for the normalization error imply
+$$
+ U(g)\le C\big(\|g\|_u+\varepsilon_0^{1-\gamma}\|g\|_s\big).
+$$
+Conversely a real $C^\alpha(D)$ unit test is the difference of $\psi+2+a_0^{-1}$ and $2+a_0^{-1}$, both in $\mathcal D_\alpha(D)$ by the lower bound and the Lipschitz constant of the logarithm on their ranges. Their averages are uniformly bounded, and undoing the normalizations costs the same $O(\varepsilon)$ relative error. Thus
+$\|g\|_u\le C(U(g)+\varepsilon_0^{1-\gamma}\|g\|_s)$.
+
+The inequalities (7.1) define a closed convex cone by subadditivity on the left and superadditivity of $l_-$. The second inequality gives $l_-\ge0$, and $l_-\le\mu(g)$. The bounds just proved imply $X(g)\le C\mu(g)$ on $\mathcal C$, so it is pointed and contained in $\mathcal K_R$ for large $R$. Every defining average equals one on $e$. The strict inequalities at $e$ and the uniform continuity bounds put an $X$-ball about $e$ inside $\mathcal C$, which by scaling gives the other inclusion of (7.3). The same ball gives $\|g\|_*\le C X(g)$. Finally if $\lambda e\pm g\in\mathcal C$, then
+$2 X(g)\le X(\lambda e+g)+X(\lambda e-g)\le 2C\lambda$.
+Taking the infimum proves the reverse bound. $\square$
+
+## 9. Reproducible checks and numerical context
+
+[verify_estimates.py](verify_estimates.py) checks the exponents in (6.7) and (6.9), the model examples and the cone diameter calculation. For the parameters of (4.1), the two gains before division by $\varepsilon^\gamma$ are $1/15$ and $1/25$ respectively, with $\gamma=1/25$. In (3.1) the lower bounds $V_k$ on the inverse lengths at $k=4,16,64,128$ are $46.080000$, $935.418685$, $16007.846627$, $64775.922601$. The corresponding upper bounds $b(1+V_k)$ on the weighted lengths are $2.942500$, $3.657885$, $3.908410$, $3.953670$. These are bounds from the model, not measurements of billiard singularities.
+
+The following numerical context from the original submission is retained. [probe_3d_billiard.py](probe_3d_billiard.py) uses the [Nándori–Tóth configurations, Table 1](https://arxiv.org/pdf/2612.15017#page=11). Their geometric results supply the finite-horizon examples. A finite orbit cannot certify finite horizon, much less (A), (G3+) or (Seq). [probe_results.json](probe_results.json) was reproduced byte for byte in a single-core rerun. [probe_tables.py](probe_tables.py) generates and checks these tables. See [README.md](README.md) for commands.
+
+### Table 1. Orbit summaries
+
+There are 20,000 recorded collisions per configuration after 200 warmup steps, with seed 42. The closest-pair search uses center shifts in $\{-1,0,1\}^3$ including nontrivial self-copies. Indices start at zero. All displayed gaps are rounded floating-point values. The expansion statistics are computed from $I+\tau B^+$ in the code. The naive spread is the standard deviation of the log determinants divided by the square root of the sample length, without a correction for temporal dependence. The comparison factor $1+2\tau_{\min}K_{\min}$ is a normal-incidence benchmark. Its power exceeding 16 gives no certified block length for Theorem 6.1.
+
+| Metric | 7balls_T3 | 8equal_T3 |
 |---|---:|---:|
-| Number of spheres $K$ | 7 | 8 |
-| Exact $\tau_{\min}$ (closest pair) | `1.473170e-04` (1,5,[-1, 0, 0]) | `2.034433e-03` (1,7,[1, 0, -1]) |
-| Curvature range $[K_{\min}, K_{\max}]$ | `[2.0008, 4.9164]` | `[3.7879, 3.7879]` |
-| Observed $\tau_{\min},\, \tau_{\mathrm{mean}},\, \tau_{\max}$ | `0.00064`, `0.16345`, `1.38469` | `0.00250`, `0.21745`, `1.74384` |
-| Observed $\min \cos\varphi$ | `0.00573` | `0.00873` |
-| $\chi_{\mathrm{SRB}} = \mathbb{E}[\log\det(I + \tau B^+)]$ | `1.9346 +/- 0.0076` | `2.3037 +/- 0.0086` |
-| 1-step $p$-metric $\lambda_{\min}$: min / p01 / median | `1.0121` / `1.0831` / `1.9758` | `1.0410` / `1.1074` / `2.3178` |
-| Optimistic 1-step factor $1 + 2\tau_{\min} K_{\min}$ | `1.0005895` | `1.0154124` |
-| $n_0$ lower bound for $(1 + 2\tau_{\min} K_{\min})^{n_0} > 16$ | `4705` | `182` |
-| Max near-grazing balls within $10^{-3}$ / $10^{-2}$ | `2` / `4` | `2` / `3` |
+| Spheres | 7 | 8 |
+| Closest gap, pair and shift | 1.473170e-04 [1, 5, [-1, 0, 0]] | 2.034433e-03 [1, 7, [1, 0, -1]] |
+| Curvature range | [2.0008, 4.9164] | [3.7879, 3.7879] |
+| Flight time, min / mean / max | 0.00064 / 0.16345 / 1.38469 | 0.00250 / 0.21745 / 1.74384 |
+| Smallest incidence cosine | 0.00573 | 0.00873 |
+| Log determinant, mean / naive spread | 1.9346 / 0.0076 | 2.3037 / 0.0086 |
+| Small eigenvalue, min / percentile 1 / median | 1.0121 / 1.0831 / 1.9758 | 1.0410 / 1.1074 / 2.3178 |
+| Comparison factor | 1.0005895 | 1.0154124 |
+| First power exceeding 16 | 4705 | 182 |
+| Near misses, maxima at 0.001 / 0.01 | 2 / 4 | 2 / 3 |
 
-*(Note: In `arXiv:2612.15017`, the 2-periodic orbit between the two closest balls of `8equal_T3` gives $\lambda \approx 1.132$ and $n_0 \ge 23$; the much larger $n_0 = 182$ above reflects the more conservative single-step bound $1 + 2\tau_{\min} K_{\min}$ with $B^- = 0$ and $\cos\varphi = 1$. In `BT08`, the guaranteed uniform 1-step expansion $\Lambda$ in the regularized C-D metric is smaller still because $\cos\varphi$ approaches $0$.)*
+The ray search uses a finite box of copies, with no recorded orbit fallback beyond radius two. A near miss in this statistic requires the perpendicular projection of the center to lie strictly inside the flight segment. A change in floating-point implementation may change long individual trajectories.
 
-### Table 2: Local singularity cutting of 16 grazing-biased 2D cone-unstable disks (`grid_n=61`, $n = 1\dots 4$)
+### Table 2. Labels from 16 local disks per table
 
-By billiard time-reversal $(q, p) \mapsto (q, -p)$, forward iteration $T^n$ of a diverging (cone-unstable) disk equals backward iteration $T^{-n}$ of a cone-stable disk. Perimeter ratios $\mathrm{Per}/\delta$ use the 4-neighbor grid edge count with the $\pi/4$ Crofton correction (an uncut disk at `grid_n=61` yields `6.388`, converging to $2\pi \approx 6.283$).
+For a grid of side 61 and disk seed 100 each entry is the maximum and mean number of distinct sampled labels, followed in parentheses by the maximum edge statistic. Labels encode the sequence of obstacle indices and shifts in the simulation, whose positions are wrapped into the unit cube after each collision. The edge statistic is the largest four-neighbor edge count of any one label on a disk, multiplied by the mesh size and $\pi/4$ and divided by the disk radius. The grid orientation can bias this statistic.
 
-| Table | $\delta$ | $n=1$ max/mean $K$ (max $\mathrm{Per}/\delta$) | $n=2$ max/mean $K$ (max $\mathrm{Per}/\delta$) | $n=3$ max/mean $K$ (max $\mathrm{Per}/\delta$) | $n=4$ max/mean $K$ (max $\mathrm{Per}/\delta$) |
+| Table | Radius | 1 hit | 2 hits | 3 hits | 4 hits |
 |---|---:|---:|---:|---:|---:|
-| `7balls_T3` | `0.02` | `5` / `1.31` (`6.388`) | `17` / `4.69` (`6.597`) | `57` / `23.00` (`6.388`) | `238` / `110.88` (`6.021`) |
-| `7balls_T3` | `0.005` | `2` / `1.12` (`6.388`) | `4` / `1.50` (`6.388`) | `9` / `2.88` (`6.388`) | `34` / `10.25` (`6.388`) |
-| `7balls_T3` | `0.001` | `1` / `1.00` (`6.388`) | `2` / `1.06` (`6.388`) | `3` / `1.19` (`6.388`) | `8` / `2.12` (`6.388`) |
-| `7balls_T3` | `0.0002` | `1` / `1.00` (`6.388`) | `1` / `1.00` (`6.388`) | `1` / `1.00` (`6.388`) | `2` / `1.12` (`6.388`) |
-| `8equal_T3` | `0.02` | `4` / `1.94` (`6.388`) | `27` / `9.38` (`6.388`) | `166` / `65.69` (`5.550`) | `703` / `362.00` (`4.346`) |
-| `8equal_T3` | `0.005` | `2` / `1.12` (`6.388`) | `8` / `2.25` (`6.388`) | `47` / `10.94` (`6.388`) | `322` / `73.56` (`5.760`) |
-| `8equal_T3` | `0.001` | `1` / `1.00` (`6.388`) | `2` / `1.12` (`6.388`) | `4` / `1.81` (`6.388`) | `20` / `5.69` (`6.388`) |
-| `8equal_T3` | `0.0002` | `1` / `1.00` (`6.388`) | `1` / `1.00` (`6.388`) | `1` / `1.00` (`6.388`) | `7` / `1.75` (`6.388`) |
+| 7balls_T3 | 0.02 | 5 / 1.31 (6.388) | 17 / 4.69 (6.597) | 57 / 23.00 (6.388) | 238 / 110.88 (6.021) |
+| 7balls_T3 | 0.005 | 2 / 1.12 (6.388) | 4 / 1.50 (6.388) | 9 / 2.88 (6.388) | 34 / 10.25 (6.388) |
+| 7balls_T3 | 0.001 | 1 / 1.00 (6.388) | 2 / 1.06 (6.388) | 3 / 1.19 (6.388) | 8 / 2.12 (6.388) |
+| 7balls_T3 | 0.0002 | 1 / 1.00 (6.388) | 1 / 1.00 (6.388) | 1 / 1.00 (6.388) | 2 / 1.12 (6.388) |
+| 8equal_T3 | 0.02 | 4 / 1.94 (6.388) | 27 / 9.38 (6.388) | 166 / 65.69 (5.550) | 703 / 362.00 (4.346) |
+| 8equal_T3 | 0.005 | 2 / 1.12 (6.388) | 8 / 2.25 (6.388) | 47 / 10.94 (6.388) | 322 / 73.56 (5.760) |
+| 8equal_T3 | 0.001 | 1 / 1.00 (6.388) | 2 / 1.12 (6.388) | 4 / 1.81 (6.388) | 20 / 5.69 (6.388) |
+| 8equal_T3 | 0.0002 | 1 / 1.00 (6.388) | 1 / 1.00 (6.388) | 1 / 1.00 (6.388) | 7 / 1.75 (6.388) |
 
-*(Note: At `7balls_T3`, $\delta = 0.02$, $n = 2$, `max Per/delta = 6.597` slightly exceeds the uncut disk value `6.388` due to a curved concave indentation inside one cut piece.)*
+### Table 3. Grid sensitivity on the first four disks
 
-### Table 3: Grid-resolution convergence check (first 4 grazing-biased disks, $\delta = 0.005$, $n = 4$)
+Radius $0.005$, four collisions. The mean edge statistic uses each disk's maximum rounded to three decimals as stored in the JSON.
 
-| Table | `grid_n` | max $K_{W,4}$ | mean $K_{W,4}$ | max $\mathrm{Per}/\delta$ | mean $\mathrm{Per}/\delta$ |
+| Table | Grid | Labels, max | Labels, mean | Edge statistic, max | Edge statistic, mean |
 |---|---:|---:|---:|---:|---:|
-| `7balls_T3` | `41` | `13` | `6.75` | `6.440` | `5.871` |
-| `7balls_T3` | `81` | `16` | `7.50` | `6.362` | `5.841` |
-| `7balls_T3` | `121` | `17` | `7.75` | `6.336` | `5.825` |
-| `8equal_T3` | `41` | `85` | `38.75` | `5.576` | `4.280` |
-| `8equal_T3` | `81` | `116` | `51.25` | `5.537` | `4.300` |
-| `8equal_T3` | `121` | `132` | `57.25` | `5.524` | `4.339` |
+| 7balls_T3 | 41 | 13 | 6.75 | 6.440 | 5.871 |
+| 7balls_T3 | 81 | 16 | 7.50 | 6.362 | 5.841 |
+| 7balls_T3 | 121 | 17 | 7.75 | 6.336 | 5.825 |
+| 8equal_T3 | 41 | 85 | 38.75 | 5.576 | 4.280 |
+| 8equal_T3 | 81 | 116 | 51.25 | 5.537 | 4.300 |
+| 8equal_T3 | 121 | 132 | 57.25 | 5.524 | 4.339 |
 
-Notice that on `8equal_T3` at $\delta = 0.005, n = 4$, `max K` rises monotonically with grid refinement (`85 -> 116 -> 132`) because tiny sliver components at grazing intersections become newly resolved, while `max Per/delta` converges steadily downward (`5.576 -> 5.537 -> 5.524`, matching uncut-disk convergence `6.440 -> 6.362 -> 6.336 -> 6.283`). Thus these finite-$n$ disk counts are strictly lower bounds on the true topological complexity $K_{W,n}$, not upper bounds.
+The maximum label count for the eight-ball table changes from 85 to 132. Sampling can miss narrow pieces, a label can occur on disconnected pieces, and shifts can change at a coordinate seam. Membership of these test disks in the admissible cone family has not been checked. We infer neither upper nor lower bounds on the local topological complexity or the perimeter sums of §4 from these data.
 
-### Table 4: Nested half-space cut width sum $\sum_{j=1}^N w_j$ in $B_1(0) \subset \mathbb{R}^2$ (Obstruction O5)
+### Table 4. Sum of widths removed in successive planar cuts
 
-| Shave fraction $f$ | $N=50$ | $N=200$ | $N=500$ | $N=2000$ |
+Starting from an inscribed regular 1024-gon, the program rotates the cut normal by $\pi(3-\sqrt5)$ per step and shaves the specified fraction of the current directional width. Columns give the numbers of cuts.
+
+| Shave fraction | 50 | 200 | 500 | 2000 |
 |---:|---:|---:|---:|---:|
-| `0.05` | `4.4253` | `12.0383` | `16.5141` | `17.4472` |
-| `0.01` | `0.9903` | `3.8151` | `8.8651` | `25.3064` |
+| 0.05 | 4.4253 | 12.0383 | 16.5141 | 17.4472 |
+| 0.01 | 0.9903 | 3.8151 | 8.8651 | 25.3064 |
 
-**Key empirical takeaways (NOT a proof of (G2) or (G3)):**
-1. Exact obstacle gaps are small ($\tau_{\min} = 1.473 \times 10^{-4}$ for `7balls_T3`, $2.034 \times 10^{-3}$ for `8equal_T3`), making the optimistic 1-step lower bound $1 + 2\tau_{\min} K_{\min}$ require $n_0 = 4705$ (`7balls_T3`) and $n_0 = 182$ (`8equal_T3`) steps to exceed $16$ — quantitatively illustrating why the algebraic certification strategy proposed in `arXiv:2612.15017` §1.2 is far from feasible on these tables.
-2. Typical expansion is substantial ($\chi_{\mathrm{SRB}} \approx 1.93$ for `7balls_T3`, $2.30$ for `8equal_T3`, computed as $\mathbb{E}[\log\det(I + \tau B^+)]$ in the $p$-metric, which equals the sum of positive Lyapunov exponents / metric entropy up to bounded coboundaries).
-3. Along 20,000 simulated collisions per table, at most 2 distinct obstacle copies passed within $10^{-3}$ of an open free-flight segment (3–4 within $10^{-2}$), showing that simultaneous near-grazing occurs regularly in $\mathbb{T}^3$ billiards (relevant to **(O1)** and **(O5)**).
-4. Table 4 directly confirms **(O5)**: for nested golden-angle half-space cuts of $B_1(0) \subset \mathbb{R}^2$ ($f = 0.01, N = 2000$), $\sum w_j = 25.3064$, showing that no universal geometric constant bounds $\sum w_j$.
+These finite sums illustrate subdivision costs. They make no assertion about an infinite sequence.
 
----
+## 10. What remains open in this submission
 
-## 10. Weakest Step and What Remains Open
+* The central geometric question is whether a multidimensional table admits the test atlas and **simultaneous** full-ball estimates of (4.2)–(4.7). In particular, one must control extension overlap, distortion, the weighted perimeter sum of the original cells and the matching losses. Equation (5.6) controls the additional cost of an arbitrary domain once those data are available. Neither the regularity of a single obstacle nor the former count $K_n^\pm$ verifies the package here.
+* A spectral gap uses (Mix). The sequential statement further requires (Seq), a common measure and uniform bounds for mixed products near a reference. We have not established those hypotheses for a changing family of multidimensional tables or proved a higher-dimensional box-mixing theorem.
+* Nonconstant thermodynamic weights remain outside the result. In particular the true bundle Jacobian on test graphs, its multiplier estimates, preservation of the strong completion, a weighted spectral interval, pressure and equilibrium states remain unresolved here. There is no conclusion about maximal entropy, flows or hard-ball gases.
 
-**Weakest steps:**
-1. **Hypothesis (G3) (subexponential coordinate-slice complexity $N_{\mathrm{slice}, n}$, perimeter $P_n$, and for $d \ge 4$ light-boundary covering number $\mathcal{N}_{\delta_0}^{\mathrm{light}}(\partial W_i)$):** We do **not** prove (G3) from **(G1)–(G2)** alone, because (O4) shows $T^{-1}$ can amplify an oscillating $(d-2)$-dimensional boundary by $k^q$ inside $\mathbb{H}_k$ and `BCST03` §3.1 shows $\mathcal{S}_2$ has Whitney-umbrella curvature blow-ups. Note that $N_{\mathrm{slice}, n}$ is strictly weaker than bounded curvature (allowing cusps and Whitney umbrellas), and for $d = 3$ the light-boundary covering bound **(G3)(3)** is proved from connectedness + perimeter rather than assumed.
-2. **Hypothesis (G2) (subexponential singularity complexity $K_n$):** Still unproved for any explicit $d \ge 3$ finite-horizon no-corner dispersing billiard (per `arXiv:2612.15017` §1.2).
-3. **Uniform box-crossing/mixing assumption in Theorem 7.1:** The $d$-dimensional analogue of `arXiv:2104.06947` Lemma 6.6 (uniform mixing of $n_*$-blocks in $\mathcal{F}(T_0, \kappa)$ across approximate $(d-1)\times(d-1)$ boxes $D'_{2\delta_0}$) is stated explicitly rather than re-proved from scratch.
-4. **In Theorem 6.1(3) (Keller–Liverani perturbation):** The interval $[1, t_*)$ is non-explicitly small above $1$ and does not yet establish the variational principle $\log\lambda_t = P(-t\log J^u T)$ or uniqueness of $\mu_t$ among all $T$-invariant probability measures.
+## References
 
-**Still open:**
-- Proving **(G2)** for *any* explicit or generic $d \ge 3$ finite-horizon no-corner dispersing billiard.
-- Proving **(G3)** (subexponential slice, perimeter, and light-boundary covering complexity) from **(G1)** alone — or eliminating **(G3)** via a microlocal/semiclassical or contact-flow Banach space.
-- Extending the spectral theorem to $t \in [0, 1)$ (especially $t = 0$, the measure of maximal entropy) and to an explicit large interval $(0, t_{\mathrm{loc}})$ with $t_{\mathrm{loc}} > 1$, proving $\log\lambda_t = P(-t\log J^u T)$, uniqueness among all invariant measures, and analyticity of $P(t)$ in $d \ge 3$.
-- Checking whether our $M$-ball cloud obstruction **(O6)** extends to connected domains in $d \ge 4$ (where thin tubes of radius $\epsilon$ have $(d-2)$-dimensional surface area $c_d \epsilon^{d-3} L \to 0$ as $\epsilon \to 0$).
-- Extending to multidimensional billiard flows and hard-ball gases (semi-dispersing / non-uniformly hyperbolic).
-
----
-
-## References (all opened directly except those explicitly cited through opened papers)
-
-- **V. Baladi and M. F. Demers**, *Thermodynamic formalism for dispersing billiards*, J. Mod. Dyn. **18** (2022), 415–493; `arXiv:2009.10936` (opened).
-- **P. Bálint, N. Chernov, D. Szász, and I. P. Tóth**, *Geometry of multi-dimensional dispersing billiards*, Astérisque **286** (2003), 119–150 (`BCST03`, opened via Numdam).
-- **P. Bálint and I. P. Tóth**, *An application of Young's tower method: exponential decay of correlations in multidimensional dispersing billiards*, ESI Preprint 2084 (2008) (opened; overview of *Ann. Henri Poincaré* **9** (2008), 1309–1369).
-- **P. Bálint and I. P. Tóth**, *Example for exponential growth of complexity in a finite horizon multi-dimensional dispersing billiard*, Nonlinearity **25** (2012), 1275–1297 (cited via `arXiv:2612.15017`).
-- **M. F. Demers and C. Liverani**, *Projective cones for sequential dispersing billiards*, Commun. Math. Phys. **401** (2023), 841–923; `arXiv:2104.06947` (opened).
-- **M. F. Demers and C. Liverani**, *Recent Progress in the Application of Transfer Operators to Dispersing Billiards*, `arXiv:2606.10155v1` (June 2026) (opened).
-- **P. Eslami**, *An Explicit Three-Dimensional Dispersing Billiard with Finite Horizon*, `arXiv:2611.25175v1` (Nov 2026) (opened).
-- **P. Nándori and I. P. Tóth**, *Explicit examples of dispersing billiards on the torus with finite horizon and no corner points*, `arXiv:2612.15017v1` (Dec 2026) (opened).
-- Standard analysis/GMT references cited: J. Bergh & J. Löfström, *Interpolation Spaces* (Thm 6.4.5); L. C. Evans & R. F. Gariepy, *Measure Theory and Fine Properties of Functions* (Thm 5.2.3); G. Keller & C. Liverani, *Stability of the spectrum for transfer operators*, Ann. Scuola Norm. Sup. Pisa **28** (1999), 141–152 (Thm 1); F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems* (Prop 12.15, Thms 15.9, 16.3).
+* V. Baladi and M. F. Demers, [Thermodynamic formalism for dispersing billiards](https://arxiv.org/abs/2009.10936), *J. Mod. Dyn.* 18 (2022), 415–493.
+* P. Bálint, N. Chernov, D. Szász and I. P. Tóth, [Geometry of multi-dimensional dispersing billiards](https://www.numdam.org/article/AST_2003__286__119_0.pdf), *Astérisque* 286 (2003), 119–150.
+* P. Bálint and I. P. Tóth, [Exponential decay of correlations in multi-dimensional dispersing billiards](https://doi.org/10.1007/s00023-008-0389-1), *Ann. Henri Poincaré* 9 (2008), 1309–1369.
+* M. F. Demers and C. Liverani, [Projective cones for sequential dispersing billiards](https://arxiv.org/abs/2104.06947), *Commun. Math. Phys.* 401 (2023), 841–923, and [Recent Progress in the Application of Transfer Operators to Dispersing Billiards](https://arxiv.org/abs/2606.10155), Problem 8.12.
+* P. Nándori and I. P. Tóth, [Explicit examples of dispersing billiards on the torus with finite horizon and no corner points](https://arxiv.org/abs/2612.15017), §1.2, Theorems 4.2–4.3 and Table 1.
+* F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems*, Cambridge University Press (2012), for $BV$ variation, reduced boundaries and elementary perimeter inequalities.
+* H. Hennion, [Sur un théorème spectral et son application aux noyaux lipchitziens](https://doi.org/10.1090/S0002-9939-1993-1129880-8), Proc. Amer. Math. Soc. 118 (1993), 627–634, in the [two-norm formulation of Lee and Sun, Theorem 7.3](https://ems.press/content/serial-article-files/51142#page=42).
+* G. Birkhoff, *Extensions of Jentzsch's theorem*, Trans. Amer. Math. Soc. 85 (1957), 219–227, for Hilbert-metric contraction.
