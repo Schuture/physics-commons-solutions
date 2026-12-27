@@ -142,7 +142,7 @@ def make_fig2(fp: dict, out_dir: pathlib.Path):
         ("C_bg_plus_path_len", q_ref, "C: Path len (cons.)", "#1f77b4", "--"),
         ("D2_full_psp_dBw003", q_ref, r"D2: Full PSP 0.03 (cons.)", "#ff7f0e", ":"),
         ("E3_ext_to_1au_dBw003", q_ref, r"E3: Ext 1 au 0.03 (cons.)", "#9467bd", "-."),
-        ("C_drag_path_only", q_dref, "C_drag: Path len only", "#1f77b4", "-"),
+        ("C_drag_path_only", q_dref, r"C_drag: Path len only ($\kappa=2$)", "#1f77b4", "-"),
         ("E1_drag_dips_only_dBw003", q_dref, r"E1_drag: Dips only (0.03)", "#17becf", "-"),
         ("D1_drag_full_dBw001", q_dref, r"D1_drag: Full PSP (0.01)", "#2ca02c", "-"),
         ("D2_drag_full_dBw003", q_dref, r"D2_drag: Full PSP (0.03)", "#d62728", "-"),
@@ -150,7 +150,6 @@ def make_fig2(fp: dict, out_dir: pathlib.Path):
     ]:
         dq = (np.array(ab[key]["q_tot_norm"]) - ref) / ref * 100.0
         ax.semilogx(r_au, dq, ls=ls, color=col, label=lbl)
-    ax.axhline(-10.0, color="gray", ls=":", lw=1.0)
     ax.axvspan(28.0 / 215.0, 65.0 / 215.0, color="#1f77b4", alpha=0.08)
     ax.set_xlabel("Heliocentric distance $r$ (au)")
     ax.set_ylabel(r"$\Delta q_e(r) / q_{\rm ref}(r)$ (%)")
@@ -206,8 +205,8 @@ def make_fig3(fp: dict, out_dir: pathlib.Path):
     fig, axs = plt.subplots(1, 3, figsize=(15.0, 4.6))
     panels = [
         ("psp_window_drag", "dq_1au_rel", r"(a) Core-thermalizing $q_e(1\,\mathrm{au})$ drop" "\n" r"(PSP $28\text{–}65\,R_\odot$, dips only)", [1, 2, 5, 10], r"$q_e(1\,\mathrm{au})$ drop (%)"),
-        ("extended_drag", "dq_1au_rel", r"(b) Core-thermalizing $q_e(1\,\mathrm{au})$ drop" "\n" r"(Ext. $28\text{–}215\,R_\odot$, dips only)", [5, 10, 20, 30], r"$q_e(1\,\mathrm{au})$ drop (%)"),
-        ("psp_window_28_65Rs", "dmu_030au_rel", r"(c) Heat-flux efficiency $\langle\mu\rangle(0.3\,\mathrm{au})$ drop" "\n" r"(PSP $28\text{–}65\,R_\odot$, dips only)", [10, 30, 50], r"$\langle\mu\rangle(0.3\,\mathrm{au})$ drop (%)"),
+        ("extended_drag", "dq_1au_rel", r"(b) Core-thermalizing $q_e(1\,\mathrm{au})$ drop" "\n" r"(Ext. $28\text{–}215\,R_\odot$, dips only)", [2, 5, 10], r"$q_e(1\,\mathrm{au})$ drop (%)"),
+        ("psp_window_28_65Rs", "dmu_030au_rel", r"(c) Heat-flux efficiency $\langle\mu\rangle(0.3\,\mathrm{au})$ drop" "\n" r"(PSP $28\text{–}65\,R_\odot$, dips only)", [10, 20, 30, 40], r"$\langle\mu\rangle(0.3\,\mathrm{au})$ drop (%)"),
     ]
     for ax, (mkey, field, title, clevs, cblbl) in zip(axs, panels):
         mp = fp["threshold_maps"][mkey]
@@ -215,11 +214,11 @@ def make_fig3(fp: dict, out_dir: pathlib.Path):
         dbw = np.array(mp["dBw_grid"])
         Z = -np.array(mp[field]) * 100.0
         X, Y = np.meshgrid(fe, dbw, indexing="ij")
-        vmax = max(12.0, float(np.max(Z)))
+        vmax = max(12.0, float(np.max(Z))) if mkey != "psp_window_drag" else max(7.0, float(np.max(Z)))
         cf = ax.contourf(X, Y, Z, levels=np.linspace(0.0, vmax, 15), cmap="viridis", extend="max")
         valid_levs = [lv for lv in clevs if float(np.min(Z)) < lv < float(np.max(Z))]
         if valid_levs:
-            cs = ax.contour(X, Y, Z, levels=valid_levs, colors=["white", "yellow", "red", "cyan"][:len(valid_levs)], linewidths=1.8)
+            cs = ax.contour(X, Y, Z, levels=valid_levs, colors=["white", "yellow", "red", "black"][:len(valid_levs)], linewidths=1.8)
             ax.clabel(cs, fmt="%d%%", fontsize=8.0)
         ax.set_xscale("log")
         ax.set_yscale("log")
@@ -234,7 +233,7 @@ def make_fig3(fp: dict, out_dir: pathlib.Path):
         if mkey == "psp_window_drag":
             ax.legend(fontsize=7.0, loc="lower left", framealpha=0.88)
 
-    fig.suptitle(r"PC-005910: Critical Threshold Maps for Switchback-Dip Scattering (excl. path lengthening)", fontsize=11.8, y=0.995)
+    fig.suptitle(r"PC-005910: Critical Threshold Maps for Switchback-Dip Scattering ($P_{\rm SB}\nu_{\rm SB}$, excl. path lengthening)", fontsize=11.5, y=0.995)
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     fig.savefig(out_dir / "fig3_critical_threshold_contours.png")
     plt.close(fig)
@@ -281,13 +280,15 @@ def make_fig4(boris: dict, fp: dict, out_dir: pathlib.Path):
     conv = fp["convergence"]
     labs_c = [f"{r['n_r']}×{r['n_mu']}×{r['n_W']}" for r in conv]
     xi = np.arange(len(conv))
-    ax.plot(xi, [r["dq_drag_1au_pct"] for r in conv], "o-", color="#d62728", label=r"$\Delta q_e(1\,\mathrm{au})$ drag (%) [D2]")
+    dq_d_vals = [r["dq_drag_1au_pct"] for r in conv]
+    ax.plot(xi, dq_d_vals, "o-", color="#d62728", label=r"$\Delta q_e(1\,\mathrm{au})$ drag (%) [D2]")
     ax.set_xticks(xi)
     ax.set_xticklabels(labs_c, fontsize=7.5)
     ax.set_xlabel(r"FP grid $(N_r \times N_\mu \times N_W)$")
     ax.set_ylabel(r"$\Delta q_{e,\rm drag}(1\,\mathrm{au})$ (%)", color="#d62728")
     ax.axvline(2, color="gray", ls=":", lw=1.0)
-    ax.text(2.06, -12.885, "headline", fontsize=7.2, color="gray")
+    ylo, yhi = ax.get_ylim()
+    ax.text(2.06, ylo + 0.08 * (yhi - ylo), "headline", fontsize=7.2, color="gray")
     axr = ax.twinx()
     axr.plot(xi, [r["paw_300_03au_sb"] for r in conv], "s--", color="#1f77b4", label=r"PAW$_{300}(0.3\,\mathrm{au})$ [deg]")
     axr.set_ylabel(r"PAW$_{300}(0.3\,\mathrm{au})$ (deg)", color="#1f77b4")
@@ -296,30 +297,40 @@ def make_fig4(boris: dict, fp: dict, out_dir: pathlib.Path):
     ax.legend(h1 + h2, l1 + l2, fontsize=7.2, loc="center right")
     ax.set_title("(c) Stage-2 FP grid convergence (+1 refinement)")
 
-    # (d) Sensitivity summary (drag model & conservative path/dip comparison)
+    # (d) Path-length & drag sensitivity summary (data-derived + unconstrained lambda_SB)
     ax = axs[1, 1]
     sens = fp["sensitivity"]
     ab = fp["ablations"]
+    pm = sens["path_model_sweep"]
+    ul = {r["lambda_const"]: r for r in sens["unconstrained_lambda_sweep"]["rows"]}
     q_dref = ab["B_drag_ref"]["q_1au_norm"]
     items = [
         ("Cons. D2 (no drag)", (ab["D2_full_psp_dBw003"]["q_1au_norm"] - ab["B_coulomb_plus_bg_whistler"]["q_1au_norm"]) / ab["B_coulomb_plus_bg_whistler"]["q_1au_norm"] * 100.0),
-        ("Cons. E3 (ext 1 au)", (ab["E3_ext_to_1au_dBw003"]["q_1au_norm"] - ab["B_coulomb_plus_bg_whistler"]["q_1au_norm"]) / ab["B_coulomb_plus_bg_whistler"]["q_1au_norm"] * 100.0),
-        ("Drag: dips only", (ab["E1_drag_dips_only_dBw003"]["q_1au_norm"] - q_dref) / q_dref * 100.0),
-        ("Drag: path only (κ=1)", sens["coulomb_slowdown_ablation"]["dq_path_1au_pct"]),
-        ("Drag: full D2 (κ=1)", sens["coulomb_slowdown_ablation"]["dq_full_1au_pct"]),
+        ("Drag: dips only (E1)", pm["no_path_len"]["dq_full_drag_1au_pct"]),
+        (r"Drag: Li+26 med ($\kappa=1$)", pm["li2026_med_k1.0"]["dq_full_drag_1au_pct"]),
+        (r"Drag: Li+26 path only ($\kappa=2$)", pm["li2026_hairpin_k2.0_nom"]["dq_path_drag_1au_pct"]),
+        (r"Drag: Li+26 full D2 ($\kappa=2$)", pm["li2026_hairpin_k2.0_nom"]["dq_full_drag_1au_pct"]),
+        (r"3D cont. slow-down D2 ($\kappa=2$)", fp["continuous_slowdown_benchmark"]["D2_full_k2_dq_pct"]),
+        ("Drag: Badman+21 floor (full)", pm["badman2021_floor"]["dq_full_drag_1au_pct"]),
         ("Drag: ext. E3 (1 au)", (ab["E3_drag_ext_1au_dBw003"]["q_1au_norm"] - q_dref) / q_dref * 100.0),
-        ("Drag 2× dense wind", sens["coulomb_slowdown_2x_dense_wind"]["dq_full_1au_pct"]),
+        ("Drag: 2× dense wind (D2)", sens["coulomb_slowdown_2x_dense_wind"]["dq_full_1au_pct"]),
+        (r"Unconstr. $\lambda_{\rm SB}=1.20$ (full)", ul[1.20]["dq_full_drag_1au_pct"]),
+        (r"Unconstr. $\lambda_{\rm SB}=1.30$ (full)", ul[1.30]["dq_full_drag_1au_pct"]),
+        (r"Unconstr. $\lambda_{\rm SB}=1.50$ (full)", ul[1.50]["dq_full_drag_1au_pct"]),
     ]
     yi = np.arange(len(items))
     vals = [v for _, v in items]
-    cols_s = ["#1f77b4", "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b"]
+    cols_s = [
+        "#1f77b4", "#ff7f0e", "#2ca02c", "#17becf", "#d62728", "#b22222",
+        "#9467bd", "#8c564b", "#e377c2", "#7f7f7f", "#555555", "#222222",
+    ]
     ax.barh(yi, vals, color=cols_s, alpha=0.88)
     ax.set_yticks(yi)
-    ax.set_yticklabels([k for k, _ in items], fontsize=7.6)
+    ax.set_yticklabels([k for k, _ in items], fontsize=6.7)
     ax.invert_yaxis()
     ax.axvline(-10.0, color="gray", ls=":", lw=1.0)
     ax.set_xlabel(r"$\Delta q_e(1\,\mathrm{au})$ vs. matched baseline B (%)")
-    ax.set_title(r"(d) Conservative vs. core-thermalizing (drag) sensitivity")
+    ax.set_title(r"(d) Data-derived vs. unconstrained $\lambda_{\rm SB}$ sensitivity")
 
     fig.suptitle("PC-005910: Convergence & Parameter Sensitivity Summary", fontsize=12, y=0.995)
     fig.tight_layout(rect=[0, 0, 1, 0.97])
@@ -329,7 +340,7 @@ def make_fig4(boris: dict, fp: dict, out_dir: pathlib.Path):
 
 def main():
     _style()
-    base = pathlib.Path("submission/PC-005910")
+    base = pathlib.Path(__file__).resolve().parent
     data_dir = base / "data"
     boris = json.loads((data_dir / "boris_dip_results.json").read_text())
     fp = json.loads((data_dir / "fp_transport_results.json").read_text())

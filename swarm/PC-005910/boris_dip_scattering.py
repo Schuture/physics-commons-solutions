@@ -858,7 +858,8 @@ def run_convergence_tests(c_tilde: float = 87.0) -> dict:
 
 def main():
     t0 = time.time()
-    out_dir = pathlib.Path("submission/PC-005910/data")
+    base_dir = pathlib.Path(__file__).resolve().parent
+    out_dir = base_dir / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
     ckpt_dir = pathlib.Path(".tmp/PC-005910")
     ckpt_dir.mkdir(parents=True, exist_ok=True)

@@ -56,17 +56,27 @@ def solar_wind_background(
     ambipolar_factor: float = 0.80,
     sb_filling_mode: str = "li2026_cap050",
     sb_nu_mode: str = "li2026_plateau",
-    kappa_fold: float = 1.0,
+    sb_path_mode: str = "li2026_size_rate_plateau",
+    kappa_fold: float = 2.0,
+    lambda_const: float = 1.0,
 ) -> dict:
     """Empirical PSP/Helios radial solar-wind background (10 R_sun -> 1 au).
 
     - T_e(r) ~ r^(-0.5) (Halekas+2020/2021)
     - n_e(r) ~ r^(-2), B_r(r) ~ r^(-2), Parker spiral B_phi(r)
     - Ambipolar potential drop: dPsi/dr = ambipolar_factor * (2 + alpha_T) * k_B T_e / r
-      (ambipolar_factor = 0.8 gives ~200 eV drop across 10 R_sun -> 1 au, realistic
-      polytropic solar wind; also sweep 0.0 and 1.0 for sensitivity.)
-    - Switchback filling fraction P_SB(r) and local rate nu_SB(r) from Li+2026
-      (arXiv:2607.10516, 10-55 R_sun) and Pecora+2022 plateau (0.2-0.7 au -> 1 au).
+    - Switchback statistics from Li+2026 (arXiv:2607.10516, 10-55 R_sun, Sec. III & Fig. 4):
+      * P_SB(r): fraction of path in 1-hour intervals containing >=1 switchback.
+      * nu_SB_cond(r): spatial occurrence rate WITHIN switchback-containing intervals.
+      * nu_SB_avg(r) = P_SB(r) * nu_SB_cond(r): global path-averaged encounter rate.
+      * D_SB_med(r) = 0.003 * r (plateaued at 55 R_sun in baseline): median spatial scale.
+      * f_SB_med(r) = nu_SB_avg(r) * D_SB_med(r): median-size switchback-occupied path fraction.
+      * Exact magnetostatic flux conservation (div B = 0, |B| = const) gives
+        lambda_SB(r) = 1 / <cos theta> = 1 / (1 - kappa_fold * f_SB_med(r)),
+        where kappa_fold = 2 * z_in * c_mean combines mean deflection z_in in [0.5, 1]
+        and mean/median size ratio c_mean (~1.5-1.9 for tau^(-5/2) tail; nominal kappa_fold = 2.0).
+      * Also supports linear size extrapolation, Badman+2021 inverted-B_R upper floor,
+        and an unconstrained constant sensitivity parameter lambda_const.
     """
     r_rs = r / R_SUN
     r_au = r / AU
@@ -94,7 +104,8 @@ def solar_wind_background(
     wce = E_CHARGE * B_mag / M_E
     wpe_wce = wpe / wce
 
-    # Li+2026 (10-55 R_sun): P_SB ~ 0.15 at 10 R_sun -> ~0.50 at 55 R_sun, power law r^0.8
+    # Li+2026 (10-55 R_sun, Sec. III(3) & Fig. 4h):
+    # P_SB = share of path in 1-hour intervals containing >=1 switchback (~15% at 10 R_sun -> ~50% at 55 R_sun)
     P_raw = 0.15 * (r_rs / 10.0) ** 0.8
     if sb_filling_mode == "none":
         P_sb = np.zeros_like(r)
@@ -107,20 +118,43 @@ def solar_wind_background(
     else:
         raise ValueError(f"Unknown sb_filling_mode={sb_filling_mode}")
 
-    # Li+2026: nu_SB ~ 0.8 per 1e6 km at 10 R_sun -> 1.3 per 1e6 km at 55 R_sun, power law r^0.3
+    # Li+2026 (Sec. III(3) & Fig. 4i): local rate WITHIN switchback-containing intervals
     nu_raw = 0.8e-9 * (r_rs / 10.0) ** 0.3  # per meter
     if sb_nu_mode == "li2026_plateau":
-        nu_sb = np.where(r_rs <= 55.0, nu_raw, 0.8e-9 * (55.0 / 10.0) ** 0.3)
+        nu_sb_cond = np.where(r_rs <= 55.0, nu_raw, 0.8e-9 * (55.0 / 10.0) ** 0.3)
     elif sb_nu_mode == "li2026_extrap":
-        nu_sb = nu_raw
+        nu_sb_cond = nu_raw
     elif sb_nu_mode == "pecora_ramp":
         # Zero below 20 R_sun, linear ramp to 1.3e-9 at 48 R_sun (~0.22 au), plateau beyond
         ramp = np.clip((r_rs - 20.0) / (48.0 - 20.0), 0.0, 1.0)
-        nu_sb = 1.3e-9 * ramp
+        nu_sb_cond = 1.3e-9 * ramp
     else:
         raise ValueError(f"Unknown sb_nu_mode={sb_nu_mode}")
 
-    lambda_sb = 1.0 + kappa_fold * P_sb
+    # Global path-averaged switchback encounter rate across all solar wind: nu_SB_avg = P_SB * nu_SB_cond
+    nu_sb_avg = P_sb * nu_sb_cond
+
+    # Li+2026 (Sec. IV(4) & Fig. 4k): median spatial intercept scale D_SB_med = 0.003 * r
+    D_sb_med = 0.003 * np.minimum(r, 55.0 * R_SUN)
+    D_sb_med_extrap = 0.003 * r
+    f_sb_med = nu_sb_avg * D_sb_med
+
+    if sb_path_mode == "li2026_size_rate_plateau":
+        lambda_sb = 1.0 / np.maximum(1.0 - kappa_fold * f_sb_med, 0.25)
+    elif sb_path_mode == "li2026_size_rate_extrap":
+        f_ext = np.minimum(nu_sb_avg * D_sb_med_extrap, 0.30)
+        lambda_sb = 1.0 / np.maximum(1.0 - kappa_fold * f_ext, 0.25)
+    elif sb_path_mode == "badman2021_floor":
+        # Badman+2021 (A&A 650, A18, arXiv:2009.06844, Fig. 8): inverted-B_R floor <3% at 0.13 au -> <=20% at 1 au
+        f_inv = np.clip(0.20 * r_au, 0.0, 0.25)
+        lambda_sb = 1.0 / np.maximum(1.0 - 2.0 * f_inv, 0.25)
+    elif sb_path_mode == "constant":
+        lambda_sb = np.full_like(r, float(lambda_const))
+    elif sb_path_mode == "legacy_1_plus_Psb":
+        # Retained ONLY for diagnostic comparison against the original unrevised path-length assumption
+        lambda_sb = 1.0 + kappa_fold * P_sb
+    else:
+        raise ValueError(f"Unknown sb_path_mode={sb_path_mode}")
 
     return {
         "r": r,
@@ -137,7 +171,11 @@ def solar_wind_background(
         "dpsi_dr_ev": dpsi_dr_ev,
         "wpe_wce": wpe_wce,
         "P_sb": P_sb,
-        "nu_sb": nu_sb,
+        "nu_sb_cond": nu_sb_cond,
+        "nu_sb_avg": nu_sb_avg,
+        "nu_sb": nu_sb_avg,
+        "D_sb_med": D_sb_med,
+        "f_sb_med": f_sb_med,
     }
 
 
@@ -177,7 +215,7 @@ def background_whistler_nu(
 class BorisVarInterpolator:
     """Interpolates per-dip <(Delta mu)^2> directly from Stage-1 Boris results JSON."""
 
-    def __init__(self, boris_json_path: pathlib.Path, delta_B_dip: float = 0.30):
+    def __init__(self, boris_json_path: pathlib.Path, delta_B_dip: float = 0.30, use_all_dmu_rms: bool = False):
         data = json.loads(boris_json_path.read_text())
         grid = data["sweeps"]["broadband_grid"]
         self.mu_grid = np.array(data["sweeps"]["mu_grid"], dtype=np.float64)
@@ -197,7 +235,10 @@ class BorisVarInterpolator:
             j = dbw_idx[row["dB_w_over_B0"]]
             k = e_idx[row["e_ev"]]
             for m, pm in enumerate(row["per_mu"]):
-                val = pm["var_dmu"] if pm["var_dmu"] is not None else 0.0
+                if use_all_dmu_rms:
+                    val = (pm["dmu_rms_all"] ** 2) if pm.get("dmu_rms_all") is not None else 0.0
+                else:
+                    val = pm["var_dmu"] if pm["var_dmu"] is not None else 0.0
                 self.var4[i, j, k, m] = max(val, 1e-18)
                 if row["delta_B_dip"] == 0.0:
                     self.var4_unif[j, k, m] = max(val, 1e-18)
@@ -290,6 +331,8 @@ def solve_single_energy_fp(
     bg_energy_exp: float = -0.5,
     coulomb_loss_fac: float = 0.0,
     T_loss_ev: float = 120.0,
+    divide_nu_by_lambda: bool = True,
+    use_radial_wpe_wce: bool = False,
 ) -> dict:
     """Solve conservative steady-state 2D focused-transport PDE at fixed total energy W_ev."""
     r = bg["r"]
@@ -350,15 +393,26 @@ def solve_single_energy_fp(
             active = (mu_f > 0.0).astype(np.float64) if sb_active_mu == "pos_only" else np.ones_like(mu_f)
             # Compute at each radius where g_cs > 0
             idx_act = np.where(g_cs > 0.0)[0]
+            # Convert path-averaged switchback rate (per background Parker meter) to per folded arc-length meter
+            # so gamma_dip * ds_cell counts exact N_dips * P_SB * nu_SB * ds_Parker without lambda_SB double-counting.
+            nu_sb_eff = bg["nu_sb_avg"] / (bg["lambda_sb"] if (use_path_lengthening and divide_nu_by_lambda) else 1.0)
+            b_min_dip = max(1.0 - delta_B_dip, 0.25)
+            w_hat_max = 0.18 / b_min_dip
+            e_res_min_dip = (
+                0.5 * 510998.95 / (87.0 ** 2) * (b_min_dip ** 2) * ((1.0 - w_hat_max) ** 3) / w_hat_max
+                if w_hat_max < 1.0 else 0.0
+            )
             for i in idx_act:
-                k_arr = np.full(len(mu_f), K_ev[i], dtype=np.float64)
+                k_query = K_ev[i] * ((bg["wpe_wce"][i] / 87.0) ** 2) if use_radial_wpe_wce else K_ev[i]
+                k_arr = np.full(len(mu_f), k_query, dtype=np.float64)
                 if eta_override is None:
                     var_d = boris_interp.var_dmu_dip(k_arr, abs_mf, dB_w_sb, delta_B_dip=delta_B_dip)
                 else:
                     var_d = eta_override * boris_interp.var_dmu_unif(k_arr, abs_mf, dB_w_sb)
-                # Rate of crossing dips: N_dips/SB * nu_SB * v * |mu|
-                # Taper smoothly to 0 as |mu| -> 1 using sin^2 factor already inside Boris var_dmu (vanishes at mu=1!)
-                gamma_dip = n_dips_per_sb * bg["nu_sb"][i] * v[i] * abs_mf
+                if use_radial_wpe_wce and k_query < e_res_min_dip:
+                    var_d = var_d * math.exp(-((e_res_min_dip - k_query) / 5.0) ** 2)
+                # Rate of crossing dips: N_dips/SB * (P_SB * nu_SB / lambda_SB) * v * |mu|
+                gamma_dip = n_dips_per_sb * nu_sb_eff[i] * v[i] * abs_mf
                 D_sb_row = 0.5 * gamma_dip * f_wh_dip * g_cs[i] * var_d * active
                 D_mumu[i] += D_sb_row
 
@@ -676,6 +730,160 @@ def integrate_strahl_spectrum(
     }
 
 
+def solve_continuous_slowdown_fp(
+    bg: dict,
+    *,
+    n_mu: int = 64,
+    n_W: int = 48,
+    T_s_0_ev: float = 95.0,
+    sigma_alpha_deg: float = 20.0,
+    use_path_lengthening: bool = False,
+    nu_bg_ref: float = 1.0e-5,
+    boris_interp: BorisVarInterpolator | None = None,
+    dB_w_sb: float = 0.03,
+    delta_B_dip: float = 0.30,
+    f_wh_dip: float = 0.15,
+    n_dips_per_sb: float = 2.0,
+    g_cs_inner: float = 0.50,
+    g_cs_outer: float = 0.0,
+    coulomb_drag_fac: float = 1.0,
+    ln_lambda: float = 24.0,
+) -> dict:
+    """Exact particle-number-conserving 3D (s, W, mu) continuous Coulomb slowing-down PDE.
+
+    Replaces the linear Chandrasekhar sink nu_loss=(Gamma_ee/v^3)*(2K/T_loss) with exact
+    high-speed e-e dynamical friction +(m_e * Gamma_ee / B) * df/dW, solved by downward
+    upwind energy marching from K(1 au)=1500 eV down to 40 eV (zero free T_loss parameter;
+    global discrete particle balance across spatial + bottom-W boundaries holds to ~1e-15).
+    """
+    r = bg["r"]
+    r_rs = bg["r_rs"]
+    B = bg["B"]
+    n_r = len(r)
+    ds_dr = bg["ds_dr_sb"] if use_path_lengthening else bg["ds_dr_parker"]
+    psi_1au = float(bg["psi_ev"][-1])
+
+    k1_edges = np.geomspace(40.0, 1500.0, n_W + 1)
+    k1_c = np.sqrt(k1_edges[:-1] * k1_edges[1:])
+    dW_ev = np.diff(k1_edges)
+    W_c = k1_c + psi_1au
+
+    dr_cell = np.empty(n_r, dtype=np.float64)
+    dr_cell[0] = 0.5 * (r[1] - r[0])
+    dr_cell[-1] = 0.5 * (r[-1] - r[-2])
+    dr_cell[1:-1] = 0.5 * (r[2:] - r[:-2])
+    ds_cell = dr_cell * ds_dr
+
+    mu_e = np.linspace(-1.0, 1.0, n_mu + 1)
+    dmu = mu_e[1] - mu_e[0]
+    mu_c = 0.5 * (mu_e[:-1] + mu_e[1:])
+    mu_f = mu_e[1:-1]
+    one_m_mu2_f = 1.0 - mu_f * mu_f
+    j_pos = np.where(mu_c > 0.0)[0]
+    j_neg = np.where(mu_c < 0.0)[0]
+    ang_beam = np.exp(-np.maximum(0.0, 1.0 - mu_c * mu_c) / (math.radians(sigma_alpha_deg) ** 2))
+
+    dlnB_dr = np.gradient(np.log(B), r, edge_order=2)
+    gamma_ee = bg["n_e"] * E_CHARGE ** 4 * ln_lambda / (4.0 * math.pi * EPS0 ** 2 * M_E ** 2)
+    c_W = coulomb_drag_fac * (M_E * gamma_ee / (E_CHARGE * B))
+
+    q_tot = np.zeros(n_r, dtype=np.float64)
+    flux_in_tot = 0.0
+    flux_out_right_tot = 0.0
+    flux_out_left_tot = 0.0
+    flux_out_bottom = 0.0
+    f_above = np.zeros((n_r, n_mu), dtype=np.float64)
+
+    for k in range(n_W - 1, -1, -1):
+        W_ev = float(W_c[k])
+        dWk = float(dW_ev[k])
+        K_ev = W_ev - bg["psi_ev"]
+        v = np.sqrt(2.0 * E_CHARGE * K_ev / M_E)
+        v2_B = (v * v) / B
+        v_B = v / B
+        foc_rate_r = (-bg["dpsi_dr_ev"] / K_ev - dlnB_dr) / ds_dr
+
+        nu_c = coulomb_deflection_nu(bg["n_e"], bg["T_e_ev"], v, ln_lambda=ln_lambda)
+        nu_bg = background_whistler_nu(r, K_ev, nu_bg_ref=nu_bg_ref)
+        D_mumu = 0.5 * (nu_c[:, None] + nu_bg[:, None]) * one_m_mu2_f[None, :]
+        if boris_interp is not None and f_wh_dip > 0.0 and dB_w_sb > 0.0:
+            g_cs = np.zeros(n_r, dtype=np.float64)
+            g_cs[(r_rs >= 28.0) & (r_rs <= 65.0)] = g_cs_inner
+            g_cs[r_rs > 65.0] = g_cs_outer
+            idx_act = np.where(g_cs > 0.0)[0]
+            if len(idx_act) > 0:
+                abs_mf = np.abs(mu_f)
+                active = (mu_f > 0.0).astype(np.float64)
+                nu_sb_eff = bg["nu_sb_avg"] / (bg["lambda_sb"] if use_path_lengthening else 1.0)
+                for i in idx_act:
+                    var_d = boris_interp.var_dmu_dip(np.full(len(mu_f), K_ev[i]), abs_mf, dB_w_sb, delta_B_dip=delta_B_dip)
+                    D_mumu[i] += 0.5 * (n_dips_per_sb * nu_sb_eff[i] * v[i] * abs_mf) * f_wh_dip * g_cs[i] * var_d * active
+
+        N = n_r * n_mu
+        rows, cols, vals = [], [], []
+        rhs = np.zeros(N, dtype=np.float64)
+        ii = np.arange(n_r - 1)[:, None]
+        jj = np.arange(n_mu)[None, :]
+        idx_l = ii * n_mu + jj
+        idx_r = (ii + 1) * n_mu + jj
+        pos_j = (mu_c > 0.0)[None, :]
+        mask_p = pos_j.repeat(n_r - 1, axis=0)
+        c_pos = (mu_c[None, :] * v2_B[:-1, None] * dmu) * pos_j
+        rows.extend([idx_l[mask_p], idx_r[mask_p]])
+        cols.extend([idx_l[mask_p], idx_l[mask_p]])
+        vals.extend([c_pos[mask_p], -c_pos[mask_p]])
+        neg_j = ~pos_j
+        mask_n = neg_j.repeat(n_r - 1, axis=0)
+        c_neg = (mu_c[None, :] * v2_B[1:, None] * dmu) * neg_j
+        rows.extend([idx_l[mask_n], idx_r[mask_n]])
+        cols.extend([idx_r[mask_n], idx_r[mask_n]])
+        vals.extend([c_neg[mask_n], -c_neg[mask_n]])
+
+        K0_ev = W_ev - float(bg["psi_ev"][0])
+        f_in = math.exp(-K0_ev / T_s_0_ev) * ang_beam
+        rhs[j_pos] += mu_c[j_pos] * v2_B[0] * dmu * f_in[j_pos]
+        rows.append(j_neg); cols.append(j_neg); vals.append(-mu_c[j_neg] * v2_B[0] * dmu)
+        base_last = (n_r - 1) * n_mu
+        rows.append(base_last + j_pos); cols.append(base_last + j_pos); vals.append(mu_c[j_pos] * v2_B[-1] * dmu)
+
+        i_all = np.arange(n_r)[:, None]
+        j_in = np.arange(n_mu - 1)[None, :]
+        idx_b = (i_all * n_mu + j_in).ravel()
+        idx_t = (i_all * n_mu + (j_in + 1)).ravel()
+        a_face = 0.5 * one_m_mu2_f[None, :] * v2_B[:, None] * foc_rate_r[:, None] * ds_cell[:, None]
+        d_face = v_B[:, None] * D_mumu * (ds_cell[:, None] / dmu)
+        c_b = (np.maximum(a_face, 0.0) + d_face).ravel()
+        c_t = (np.minimum(a_face, 0.0) - d_face).ravel()
+        rows.extend([idx_b, idx_b, idx_t, idx_t])
+        cols.extend([idx_b, idx_t, idx_b, idx_t])
+        vals.extend([c_b, c_t, -c_b, -c_t])
+
+        if coulomb_drag_fac > 0.0:
+            w_coeff = (c_W / dWk) * ds_cell * dmu
+            diag_w = np.repeat(w_coeff, n_mu)
+            all_idx = np.arange(N)
+            rows.append(all_idx); cols.append(all_idx); vals.append(diag_w)
+            rhs += diag_w * f_above.ravel()
+
+        mat = sp.csc_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(N, N))
+        f = spla.spsolve(mat, rhs).reshape((n_r, n_mu))
+        f_above = f
+
+        q_tot += dWk * K_ev * v * v * np.sum(f * mu_c[None, :], axis=1) * dmu
+        flux_in_tot += dWk * float(np.sum(f_in[j_pos] * mu_c[j_pos]) * v2_B[0] * dmu)
+        flux_out_left_tot += dWk * float(np.sum(f[0, j_neg] * (-mu_c[j_neg])) * v2_B[0] * dmu)
+        flux_out_right_tot += dWk * float(np.sum(f[-1, j_pos] * mu_c[j_pos]) * v2_B[-1] * dmu)
+        if k == 0:
+            flux_out_bottom = float(np.sum(c_W[:, None] * f * ds_cell[:, None] * dmu))
+
+    return {
+        "q_1au_norm": float(q_tot[-1] / q_tot[0]),
+        "global_particle_balance_rel_err": float(abs((flux_out_right_tot + flux_out_left_tot + flux_out_bottom) - flux_in_tot) / flux_in_tot),
+        "core_thermalized_frac": float(flux_out_bottom / flux_in_tot),
+        "n_W": n_W,
+    }
+
+
 def run_exospheric_benchmark() -> dict:
     """Verify exact collisionless exospheric limit (D=0, Psi=0):
     flux conservation and adiabatic magnetic moment focusing sin^2(alpha)/B = const.
@@ -710,8 +918,9 @@ def run_exospheric_benchmark() -> dict:
 
 def main():
     t0 = time.time()
-    boris_path = pathlib.Path("submission/PC-005910/data/boris_dip_results.json")
-    out_dir = pathlib.Path("submission/PC-005910/data")
+    base_dir = pathlib.Path(__file__).resolve().parent
+    boris_path = base_dir / "data" / "boris_dip_results.json"
+    out_dir = base_dir / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
     ckpt_dir = pathlib.Path(".tmp/PC-005910")
     ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -727,7 +936,18 @@ def main():
     # Headline resolution: N_r = 160, N_mu = 64, N_W = 12 (convergence verified up to 320x128x16!)
     N_r, N_mu, N_W = 160, 64, 12
     r_grid = np.geomspace(10.0 * R_SUN, AU, N_r)
-    bg = solar_wind_background(r_grid, ambipolar_factor=0.80, sb_filling_mode="li2026_cap050", sb_nu_mode="li2026_plateau")
+    # Revised PSP-anchored baseline:
+    #   - Path-averaged dip-encounter rate: nu_SB_avg = P_SB * nu_SB_cond (divided by lambda_SB in PDE arc length)
+    #   - Path lengthening from Li+2026 size x rate: f_SB_med = P_SB * nu_SB_cond * D_SB_med (plateaued > 55 R_sun),
+    #     lambda_SB = 1 / (1 - kappa_fold * f_SB_med) with nominal kappa_fold = 2.0 (hairpin / mean-size weighted).
+    bg = solar_wind_background(
+        r_grid,
+        ambipolar_factor=0.80,
+        sb_filling_mode="li2026_cap050",
+        sb_nu_mode="li2026_plateau",
+        sb_path_mode="li2026_size_rate_plateau",
+        kappa_fold=2.0,
+    )
 
     # Check Colomban+2024 calibration of background strahl-aligned whistlers (0.5 -> 0.75 au ~ +10 deg broadening)
     print("[fp] Checking Colomban+2024 background calibration...")
@@ -853,13 +1073,16 @@ def main():
         print(f"  {name:32s}: dQ(1au)={dq1:+6.2f}%, d<mu>(0.3au)={dmu03:+6.2f}%, PAW03={r_ab['paw_hwhm_300_03au']:4.1f}")
 
     # 2D Critical Threshold Maps in (f_eff = f_{wh|dip} * g_cs * N_dips/2, dB_w/B0):
-    #   (1) psp_window_28_65Rs: conservative (coulomb_loss_fac=0), recording BOTH dQ(1 au) and d<mu>(0.3 au) & dPAW!
-    #   (2) extended_28_215Rs: conservative, extended counter-streaming to 1 au.
-    #   (3) psp_window_drag: WITH exact Coulomb slowing-down (coulomb_loss_fac=1.0, T_loss=95 eV), dips + NO path len.
-    #   (4) extended_drag: WITH Coulomb slowing-down + extended counter-streaming to 1 au!
+    # Uses path-averaged switchback rate nu_SB_avg = P_SB * nu_SB_cond (dips only, excl. path lengthening).
+    # Matched-grid (n_mu=48, n_W=8) baselines eliminate grid-mismatch offset at f_eff -> 0.
     print("\n[fp] Computing critical threshold contour maps...")
-    f_eff_grid = np.geomspace(0.01, 2.0, 12)
+    # Include exact nominal PSP value f_eff = 0.15 * 0.50 = 0.075 directly on the grid
+    f_eff_grid = np.sort(np.unique(np.append(np.geomspace(0.01, 5.0, 14), 0.075)))
     dBw_grid = np.geomspace(0.002, 0.10, 12)
+    b_map_cons = integrate_strahl_spectrum(bg, n_mu=48, n_W=8, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal)
+    b_map_drag = integrate_strahl_spectrum(
+        bg, n_mu=48, n_W=8, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal, coulomb_loss_fac=1.0, T_loss_ev=95.0
+    )
     threshold_maps = {}
     for map_name, g_out, cl_fac in (
         ("psp_window_28_65Rs", 0.0, 0.0),
@@ -867,7 +1090,11 @@ def main():
         ("psp_window_drag", 0.0, 1.0),
         ("extended_drag", 0.50, 1.0),
     ):
-        ref_val = q_drag_ref if cl_fac > 0.0 else q_ref_1au
+        b_ref_m = b_map_drag if cl_fac > 0.0 else b_map_cons
+        ref_val = b_ref_m["q_1au_norm"]
+        mu_ref_m = b_ref_m["mu_mean_030au"]
+        paw_ref_m = b_ref_m["paw_hwhm_300_03au"]
+        alpha_ref_m = b_ref_m["alpha_q_013_1au"]
         dq1_mat = np.zeros((len(f_eff_grid), len(dBw_grid)))
         dmu03_mat = np.zeros((len(f_eff_grid), len(dBw_grid)))
         dpaw03_mat = np.zeros((len(f_eff_grid), len(dBw_grid)))
@@ -882,9 +1109,9 @@ def main():
                     coulomb_loss_fac=cl_fac, T_loss_ev=95.0,
                 )
                 dq1_mat[i_f, i_b] = (r_m["q_1au_norm"] - ref_val) / ref_val
-                dmu03_mat[i_f, i_b] = (r_m["mu_mean_030au"] - mu_ref_030) / mu_ref_030
-                dpaw03_mat[i_f, i_b] = r_m["paw_hwhm_300_03au"] - ablations["B_coulomb_plus_bg_whistler"]["paw_hwhm_300_03au"]
-                da_mat[i_f, i_b] = r_m["alpha_q_013_1au"] - ablations["B_coulomb_plus_bg_whistler"]["alpha_q_013_1au"]
+                dmu03_mat[i_f, i_b] = (r_m["mu_mean_030au"] - mu_ref_m) / mu_ref_m
+                dpaw03_mat[i_f, i_b] = r_m["paw_hwhm_300_03au"] - paw_ref_m
+                da_mat[i_f, i_b] = r_m["alpha_q_013_1au"] - alpha_ref_m
         threshold_maps[map_name] = {
             "f_eff_grid": f_eff_grid.tolist(),
             "dBw_grid": dBw_grid.tolist(),
@@ -894,9 +1121,186 @@ def main():
             "d_alpha_q": da_mat.tolist(),
         }
 
-    # Sensitivity sweeps (ambipolar factor, kappa_fold, sb_nu_mode, delta_B_dip, eta_override, halo BC)
+    # Sensitivity sweeps: path-length models (data-derived + unconstrained constant), reviewer diagnostic,
+    # ambipolar factor, sb_nu_mode, delta_B_dip, and 1x / 2x Coulomb slowing-down
     print("[fp] Running sensitivity sweeps...")
     sens = {}
+
+    # 1. Data-derived path-length models (Li+2026 size x rate with kappa_fold=0,1,1.5,2, extrap, Badman+2021)
+    path_models = {}
+    i_28 = int(np.argmin(np.abs(bg["r_rs"] - 28.0)))
+    i_55 = int(np.argmin(np.abs(bg["r_rs"] - 55.0)))
+    path_specs = [
+        ("no_path_len", dict(sb_path_mode="constant", lambda_const=1.0)),
+        ("li2026_med_k1.0", dict(sb_path_mode="li2026_size_rate_plateau", kappa_fold=1.0)),
+        ("li2026_med_k1.5", dict(sb_path_mode="li2026_size_rate_plateau", kappa_fold=1.5)),
+        ("li2026_hairpin_k2.0_nom", dict(sb_path_mode="li2026_size_rate_plateau", kappa_fold=2.0)),
+        ("li2026_extrap_k1.0", dict(sb_path_mode="li2026_size_rate_extrap", kappa_fold=1.0)),
+        ("badman2021_floor", dict(sb_path_mode="badman2021_floor")),
+    ]
+    for pname, pkw in path_specs:
+        bg_p = solar_wind_background(r_grid, **pkw)
+        rc_c = integrate_strahl_spectrum(bg_p, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal)
+        rd_c = integrate_strahl_spectrum(
+            bg_p, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+        )
+        rc_d = integrate_strahl_spectrum(
+            bg_p, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
+        rd_d = integrate_strahl_spectrum(
+            bg_p, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
+        path_models[pname] = {
+            "lambda_10Rs": float(bg_p["lambda_sb"][0]),
+            "lambda_28Rs": float(bg_p["lambda_sb"][i_28]),
+            "lambda_55Rs": float(bg_p["lambda_sb"][i_55]),
+            "lambda_1au": float(bg_p["lambda_sb"][-1]),
+            "dq_path_cons_1au_pct": (rc_c["q_1au_norm"] - q_ref_1au) / q_ref_1au * 100.0,
+            "dq_full_cons_1au_pct": (rd_c["q_1au_norm"] - q_ref_1au) / q_ref_1au * 100.0,
+            "dq_path_drag_1au_pct": (rc_d["q_1au_norm"] - q_drag_ref) / q_drag_ref * 100.0,
+            "dq_full_drag_1au_pct": (rd_d["q_1au_norm"] - q_drag_ref) / q_drag_ref * 100.0,
+            "alpha_q_path_drag": rc_d["alpha_q_013_1au"],
+            "alpha_q_full_drag": rd_d["alpha_q_013_1au"],
+            "paw_300_03au_full": rd_c["paw_hwhm_300_03au"],
+            "dmu_030au_full_pct": (rd_c["mu_mean_030au"] - mu_ref_030) / mu_ref_030 * 100.0,
+        }
+        print(f"  path[{pname:24s}]: lam(28/55/1au)={bg_p['lambda_sb'][i_28]:.3f}/{bg_p['lambda_sb'][i_55]:.3f}/{bg_p['lambda_sb'][-1]:.3f} | "
+              f"C_drag={path_models[pname]['dq_path_drag_1au_pct']:+6.2f}%, D2_drag={path_models[pname]['dq_full_drag_1au_pct']:+6.2f}%")
+    sens["path_model_sweep"] = path_models
+
+    # 2. Unconstrained constant path-length sensitivity sweep: lambda_SB in [1.00, 1.50]
+    lam_grid = [1.00, 1.05, 1.10, 1.15, 1.20, 1.25, 1.30, 1.35, 1.40, 1.50]
+    unconstrained_rows = []
+    for lc in lam_grid:
+        bg_l = solar_wind_background(r_grid, sb_path_mode="constant", lambda_const=lc)
+        rc_d = integrate_strahl_spectrum(
+            bg_l, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
+        rd_d = integrate_strahl_spectrum(
+            bg_l, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
+        rd_c = integrate_strahl_spectrum(
+            bg_l, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+        )
+        unconstrained_rows.append({
+            "lambda_const": lc,
+            "dq_path_drag_1au_pct": (rc_d["q_1au_norm"] - q_drag_ref) / q_drag_ref * 100.0,
+            "dq_full_drag_1au_pct": (rd_d["q_1au_norm"] - q_drag_ref) / q_drag_ref * 100.0,
+            "dq_full_cons_1au_pct": (rd_c["q_1au_norm"] - q_ref_1au) / q_ref_1au * 100.0,
+            "alpha_q_path_drag": rc_d["alpha_q_013_1au"],
+            "alpha_q_full_drag": rd_d["alpha_q_013_1au"],
+            "paw_300_03au_full": rd_c["paw_hwhm_300_03au"],
+            "dmu_030au_full_pct": (rd_c["mu_mean_030au"] - mu_ref_030) / mu_ref_030 * 100.0,
+        })
+    lams_arr = np.array([x["lambda_const"] for x in unconstrained_rows])
+    dqp_arr = np.array([-x["dq_path_drag_1au_pct"] for x in unconstrained_rows])
+    dqf_arr = np.array([-x["dq_full_drag_1au_pct"] for x in unconstrained_rows])
+    sens["unconstrained_lambda_sweep"] = {
+        "rows": unconstrained_rows,
+        "lambda_crit_10pct_path_only": float(np.interp(10.0, dqp_arr, lams_arr)),
+        "lambda_crit_10pct_with_dips": float(np.interp(10.0, dqf_arr, lams_arr)),
+    }
+    print(f"  Unconstrained lambda_crit for 10% drag drop: path_only={sens['unconstrained_lambda_sweep']['lambda_crit_10pct_path_only']:.3f}, "
+          f"with_dips={sens['unconstrained_lambda_sweep']['lambda_crit_10pct_with_dips']:.3f}")
+
+    # 2b. Unconstrained constant lambda_SB threshold in 2x dense slow wind (coulomb_loss_fac=2.0)
+    b_d2x = integrate_strahl_spectrum(bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal, coulomb_loss_fac=2.0, T_loss_ev=95.0)
+    lam_grid_2x = [1.00, 1.05, 1.10, 1.15, 1.20, 1.25]
+    dqp2, dqf2 = [], []
+    for lc in lam_grid_2x:
+        bg_l = solar_wind_background(r_grid, sb_path_mode="constant", lambda_const=lc)
+        rc2 = integrate_strahl_spectrum(bg_l, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal, coulomb_loss_fac=2.0, T_loss_ev=95.0)
+        rd2 = integrate_strahl_spectrum(
+            bg_l, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+            coulomb_loss_fac=2.0, T_loss_ev=95.0,
+        )
+        dqp2.append(-(rc2["q_1au_norm"] - b_d2x["q_1au_norm"]) / b_d2x["q_1au_norm"] * 100.0)
+        dqf2.append(-(rd2["q_1au_norm"] - b_d2x["q_1au_norm"]) / b_d2x["q_1au_norm"] * 100.0)
+    sens["unconstrained_lambda_2x_dense_wind"] = {
+        "lambda_grid": lam_grid_2x,
+        "dq_path_drop_pct": dqp2,
+        "dq_full_drop_pct": dqf2,
+        "lambda_crit_10pct_path_only": float(np.interp(10.0, dqp2, lam_grid_2x)),
+        "lambda_crit_10pct_with_dips": float(np.interp(10.0, dqf2, lam_grid_2x)),
+    }
+
+    # 3. Diagnostic bridge reproducing Reviewer Point 2's isolated check (60.1 -> 51.1 deg) and full revision
+    bg_leg = solar_wind_background(r_grid, sb_path_mode="legacy_1_plus_Psb", kappa_fold=1.0)
+    bg_leg_unscaled = dict(bg_leg)
+    bg_leg_unscaled["nu_sb_avg"] = bg_leg["nu_sb_cond"]
+    r_leg_orig = integrate_strahl_spectrum(
+        bg_leg_unscaled, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+        boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+        divide_nu_by_lambda=False,
+    )
+    r_leg_p2 = integrate_strahl_spectrum(
+        bg_leg, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+        boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+        divide_nu_by_lambda=False,
+    )
+    r_leg_p2_div = integrate_strahl_spectrum(
+        bg_leg, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+        boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+        divide_nu_by_lambda=True,
+    )
+    r_rev_nodiv = integrate_strahl_spectrum(
+        bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+        boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+        divide_nu_by_lambda=False,
+    )
+    r_rev_nodiv_d = integrate_strahl_spectrum(
+        bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+        boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+        coulomb_loss_fac=1.0, T_loss_ev=95.0, divide_nu_by_lambda=False,
+    )
+    sens["reviewer_point2_diagnostic"] = {
+        "orig_legacy_nu_cond_paw300_03au": r_leg_orig["paw_hwhm_300_03au"],
+        "p2_only_Psb_nu_legacy_path_paw300_03au": r_leg_p2["paw_hwhm_300_03au"],
+        "p2_plus_arc_norm_legacy_path_paw300_03au": r_leg_p2_div["paw_hwhm_300_03au"],
+        "revised_baseline_no_arc_norm_paw300_03au": r_rev_nodiv["paw_hwhm_300_03au"],
+        "revised_baseline_no_arc_norm_D2_drag_pct": (r_rev_nodiv_d["q_1au_norm"] - q_drag_ref) / q_drag_ref * 100.0,
+        "revised_baseline_D2_paw300_03au": ablations["D2_full_psp_dBw003"]["paw_hwhm_300_03au"],
+        "revised_dips_only_E1_paw300_03au": ablations["E1_no_path_only_dips_dBw003"]["paw_hwhm_300_03au"],
+    }
+
+    # 3b. Verify threshold-map (48x8) vs headline (64x12) accuracy at key points
+    map_res_chk = []
+    for lbl, fe, dbw, g_out, cl in (
+        ("psp_drag_nom_0.075_0.03", 0.075, 0.03, 0.0, 1.0),
+        ("psp_drag_max_5.0_0.10", 5.0, 0.10, 0.0, 1.0),
+        ("ext_drag_10pct_1.8_0.10", 1.8, 0.10, 1.0, 1.0),
+        ("psp_cons_nom_0.075_0.03", 0.075, 0.03, 0.0, 0.0),
+    ):
+        r48 = integrate_strahl_spectrum(
+            bg, n_mu=48, n_W=8, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=dbw, delta_B_dip=0.30, f_wh_dip=fe, g_cs_inner=1.0, g_cs_outer=g_out,
+            coulomb_loss_fac=cl, T_loss_ev=95.0,
+        )
+        r64 = integrate_strahl_spectrum(
+            bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=dbw, delta_B_dip=0.30, f_wh_dip=fe, g_cs_inner=1.0, g_cs_outer=g_out,
+            coulomb_loss_fac=cl, T_loss_ev=95.0,
+        )
+        ref48 = b_map_drag if cl > 0.0 else b_map_cons
+        ref64 = ablations["B_drag_ref"] if cl > 0.0 else ablations["B_coulomb_plus_bg_whistler"]
+        map_res_chk.append({
+            "case": lbl,
+            "dq_48x8_pct": (r48["q_1au_norm"] - ref48["q_1au_norm"]) / ref48["q_1au_norm"] * 100.0,
+            "dq_64x12_pct": (r64["q_1au_norm"] - ref64["q_1au_norm"]) / ref64["q_1au_norm"] * 100.0,
+            "dmu_48x8_pct": (r48["mu_mean_030au"] - ref48["mu_mean_030au"]) / ref48["mu_mean_030au"] * 100.0,
+            "dmu_64x12_pct": (r64["mu_mean_030au"] - ref64["mu_mean_030au"]) / ref64["mu_mean_030au"] * 100.0,
+        })
+    sens["map_resolution_check_48x8_vs_64x12"] = map_res_chk
+
     for af in (0.0, 0.5, 0.8, 1.0):
         bg_s = solar_wind_background(r_grid, ambipolar_factor=af)
         rb = integrate_strahl_spectrum(bg_s, n_mu=N_mu, n_W=N_W, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal)
@@ -904,22 +1308,23 @@ def main():
             bg_s, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
             boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
         )
+        rb_d = integrate_strahl_spectrum(
+            bg_s, n_mu=N_mu, n_W=N_W, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
+        rd_d = integrate_strahl_spectrum(
+            bg_s, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
         sens[f"ambipolar_{af}"] = {
             "psi_1au_ev": float(bg_s["psi_ev"][-1]),
             "q_ref_1au": rb["q_1au_norm"],
             "q_sb_1au": rd["q_1au_norm"],
             "dq_1au_pct": (rd["q_1au_norm"] - rb["q_1au_norm"]) / rb["q_1au_norm"] * 100.0,
+            "dq_drag_1au_pct": (rd_d["q_1au_norm"] - rb_d["q_1au_norm"]) / rb_d["q_1au_norm"] * 100.0,
             "alpha_q_ref": rb["alpha_q_013_1au"],
             "alpha_q_sb": rd["alpha_q_013_1au"],
-        }
-    for kf in (0.5, 1.0, 2.0):
-        bg_s = solar_wind_background(r_grid, kappa_fold=kf)
-        rc = integrate_strahl_spectrum(bg_s, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal)
-        sens[f"path_only_kfold_{kf}"] = {
-            "lambda_sb_1au": float(bg_s["lambda_sb"][-1]),
-            "dq_1au_pct": (rc["q_1au_norm"] - q_ref_1au) / q_ref_1au * 100.0,
-            "dq_030au_pct": (rc["q_030au_norm"] - q_ref_030) / q_ref_030 * 100.0,
-            "d_alpha_q": rc["alpha_q_013_1au"] - ablations["B_coulomb_plus_bg_whistler"]["alpha_q_013_1au"],
         }
     for nu_mode in ("li2026_plateau", "li2026_extrap", "pecora_ramp"):
         bg_s = solar_wind_background(r_grid, sb_nu_mode=nu_mode)
@@ -927,9 +1332,15 @@ def main():
             bg_s, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
             boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
         )
+        rd_d = integrate_strahl_spectrum(
+            bg_s, n_mu=N_mu, n_W=N_W, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
         sens[f"nu_mode_{nu_mode}"] = {
             "dq_1au_pct": (rd["q_1au_norm"] - q_ref_1au) / q_ref_1au * 100.0,
-            "dq_030au_pct": (rd["q_030au_norm"] - q_ref_030) / q_ref_030 * 100.0,
+            "dq_drag_1au_pct": (rd_d["q_1au_norm"] - q_drag_ref) / q_drag_ref * 100.0,
+            "paw_300_03au": rd["paw_hwhm_300_03au"],
         }
     # Isolate pure dip-enhancement factor eta_dip vs uniform whistlers (delta_B = 0) at dB_w=0.03
     for dB_d in (0.0, 0.15, 0.30, 0.50):
@@ -937,9 +1348,14 @@ def main():
             bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal,
             boris_interp=bi, dB_w_sb=0.03, delta_B_dip=dB_d, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
         )
+        rd_d = integrate_strahl_spectrum(
+            bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=dB_d, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
         sens[f"dip_depth_{dB_d:.2f}_dBw003_nopath"] = {
             "dq_1au_pct": (rd["q_1au_norm"] - q_ref_1au) / q_ref_1au * 100.0,
-            "dq_030au_pct": (rd["q_030au_norm"] - q_ref_030) / q_ref_030 * 100.0,
+            "dq_drag_1au_pct": (rd_d["q_1au_norm"] - q_drag_ref) / q_drag_ref * 100.0,
             "paw_300_03au": rd["paw_hwhm_300_03au"],
         }
     # Coulomb slowing-down (core thermalization) ablation: exact T_loss = T_s0 = 95 eV, plus 2x dense slow-wind check!
@@ -983,6 +1399,10 @@ def main():
             bg_c, n_mu=nm, n_W=nw, use_path_lengthening=False, use_coulomb=True, nu_bg_ref=nu_bg_cal,
             coulomb_loss_fac=1.0, T_loss_ev=95.0,
         )
+        rc_dc = integrate_strahl_spectrum(
+            bg_c, n_mu=nm, n_W=nw, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
         rd_dc = integrate_strahl_spectrum(
             bg_c, n_mu=nm, n_W=nw, use_path_lengthening=True, use_coulomb=True, nu_bg_ref=nu_bg_cal,
             boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
@@ -993,6 +1413,7 @@ def main():
             "q_ref_1au": rb_c["q_1au_norm"],
             "q_sb_1au": rd_c["q_1au_norm"],
             "dq_1au_pct": (rd_c["q_1au_norm"] - rb_c["q_1au_norm"]) / rb_c["q_1au_norm"] * 100.0,
+            "dq_path_drag_1au_pct": (rc_dc["q_1au_norm"] - rb_dc["q_1au_norm"]) / rb_dc["q_1au_norm"] * 100.0,
             "dq_drag_1au_pct": (rd_dc["q_1au_norm"] - rb_dc["q_1au_norm"]) / rb_dc["q_1au_norm"] * 100.0,
             "dmu_030au_pct": (rd_c["mu_mean_030au"] - rb_c["mu_mean_030au"]) / rb_c["mu_mean_030au"] * 100.0,
             "paw_300_03au_sb": rd_c["paw_hwhm_300_03au"],
@@ -1005,23 +1426,172 @@ def main():
             "min_f": min(rb_c["min_f_all"], rd_c["min_f_all"]),
         }
         conv.append(row)
-        print(f"  ({nr:3d},{nm:3d},{nw:2d}): dQ={row['dq_1au_pct']:+6.2f}%, dQ_drag={row['dq_drag_1au_pct']:+6.2f}%, "
-              f"d<mu>03={row['dmu_030au_pct']:+6.2f}%, PAW03={row['paw_300_03au_sb']:4.1f}, face_err={row['max_flux_rel_err']:.2e}")
+        print(f"  ({nr:3d},{nm:3d},{nw:2d}): dQ={row['dq_1au_pct']:+6.2f}%, dQ_path_drag={row['dq_path_drag_1au_pct']:+6.2f}%, "
+              f"dQ_drag={row['dq_drag_1au_pct']:+6.2f}%, d<mu>03={row['dmu_030au_pct']:+6.2f}%, "
+              f"PAW03={row['paw_300_03au_sb']:4.1f}, face_err={row['max_flux_rel_err']:.2e}")
 
+    # Richardson O(1/N_r) continuum extrapolation across the 5-grid convergence sequence
+    inv_nr = np.array([1.0 / r["n_r"] for r in conv], dtype=np.float64)
+    richardson = {}
+    for field in ("dq_1au_pct", "dq_path_drag_1au_pct", "dq_drag_1au_pct", "dmu_030au_pct", "paw_300_03au_sb", "paw_300_1au_sb"):
+        vals = np.array([r[field] for r in conv], dtype=np.float64)
+        _, y_inf3 = np.polyfit(inv_nr[-3:], vals[-3:], 1)
+        _, y_inf5 = np.polyfit(inv_nr, vals, 1)
+        y_pair = (320.0 * vals[-1] - 240.0 * vals[-2]) / 80.0
+        richardson[field] = {
+            "headline_160": float(vals[2]),
+            "finest_320": float(vals[-1]),
+            "richardson_240_320": float(y_pair),
+            "linear_fit_finest3": float(y_inf3),
+            "linear_fit_all5": float(y_inf5),
+        }
+
+    # Benchmark linear Chandrasekhar sink against exact particle-conserving 3D (s,W,mu) continuous slowing-down PDE
+    print("[fp] Running particle-conserving 3D (s,W,mu) continuous slowing-down benchmark (n_W=96 + n_W sweep)...")
+    nw_cs = 96
+    cs_B = solve_continuous_slowdown_fp(bg, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=False, nu_bg_ref=nu_bg_cal)
+    cs_C = solve_continuous_slowdown_fp(bg, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=True, nu_bg_ref=nu_bg_cal)
+    cs_E1 = solve_continuous_slowdown_fp(bg, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=False, nu_bg_ref=nu_bg_cal, boris_interp=bi, dB_w_sb=0.03)
+    cs_D2 = solve_continuous_slowdown_fp(bg, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=True, nu_bg_ref=nu_bg_cal, boris_interp=bi, dB_w_sb=0.03)
+    # Also verify O(1/n_W) energy-grid convergence across n_W = 24, 48, 96
+    cs_nw_conv = []
+    for nwc in (24, 48):
+        b_t = solve_continuous_slowdown_fp(bg, n_mu=N_mu, n_W=nwc, use_path_lengthening=False, nu_bg_ref=nu_bg_cal)
+        c_t = solve_continuous_slowdown_fp(bg, n_mu=N_mu, n_W=nwc, use_path_lengthening=True, nu_bg_ref=nu_bg_cal)
+        e_t = solve_continuous_slowdown_fp(bg, n_mu=N_mu, n_W=nwc, use_path_lengthening=False, nu_bg_ref=nu_bg_cal, boris_interp=bi, dB_w_sb=0.03)
+        d_t = solve_continuous_slowdown_fp(bg, n_mu=N_mu, n_W=nwc, use_path_lengthening=True, nu_bg_ref=nu_bg_cal, boris_interp=bi, dB_w_sb=0.03)
+        qbt = b_t["q_1au_norm"]
+        cs_nw_conv.append({
+            "n_W": nwc,
+            "C_path_dq_pct": (c_t["q_1au_norm"] - qbt) / qbt * 100.0,
+            "E1_dips_dq_pct": (e_t["q_1au_norm"] - qbt) / qbt * 100.0,
+            "D2_full_dq_pct": (d_t["q_1au_norm"] - qbt) / qbt * 100.0,
+            "part_err": d_t["global_particle_balance_rel_err"],
+        })
+    qb_cs = cs_B["q_1au_norm"]
+    cs_nw_conv.append({
+        "n_W": nw_cs,
+        "C_path_dq_pct": (cs_C["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "E1_dips_dq_pct": (cs_E1["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "D2_full_dq_pct": (cs_D2["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "part_err": cs_D2["global_particle_balance_rel_err"],
+    })
+    # Pairwise Richardson (48, 96) continuum limit in 1/n_W
+    cs_rich = {
+        "C_path_dq_pct": 2.0 * cs_nw_conv[2]["C_path_dq_pct"] - cs_nw_conv[1]["C_path_dq_pct"],
+        "E1_dips_dq_pct": 2.0 * cs_nw_conv[2]["E1_dips_dq_pct"] - cs_nw_conv[1]["E1_dips_dq_pct"],
+        "D2_full_dq_pct": 2.0 * cs_nw_conv[2]["D2_full_dq_pct"] - cs_nw_conv[1]["D2_full_dq_pct"],
+    }
+    bg_k1 = solar_wind_background(r_grid, sb_path_mode="li2026_size_rate_plateau", kappa_fold=1.0)
+    cs_k1C = solve_continuous_slowdown_fp(bg_k1, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=True, nu_bg_ref=nu_bg_cal)
+    cs_k1D = solve_continuous_slowdown_fp(bg_k1, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=True, nu_bg_ref=nu_bg_cal, boris_interp=bi, dB_w_sb=0.03)
+    bg_bad = solar_wind_background(r_grid, sb_path_mode="badman2021_floor")
+    cs_badC = solve_continuous_slowdown_fp(bg_bad, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=True, nu_bg_ref=nu_bg_cal)
+    cs_badD = solve_continuous_slowdown_fp(bg_bad, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=True, nu_bg_ref=nu_bg_cal, boris_interp=bi, dB_w_sb=0.03)
+    lams_cs = [1.25, 1.30, 1.35, 1.40]
+    dqp_cs, dqf_cs = [], []
+    for lc in lams_cs:
+        bgl = solar_wind_background(r_grid, sb_path_mode="constant", lambda_const=lc)
+        rc_s = solve_continuous_slowdown_fp(bgl, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=True, nu_bg_ref=nu_bg_cal)
+        rd_s = solve_continuous_slowdown_fp(bgl, n_mu=N_mu, n_W=nw_cs, use_path_lengthening=True, nu_bg_ref=nu_bg_cal, boris_interp=bi, dB_w_sb=0.03)
+        dqp_cs.append(-(rc_s["q_1au_norm"] - qb_cs) / qb_cs * 100.0)
+        dqf_cs.append(-(rd_s["q_1au_norm"] - qb_cs) / qb_cs * 100.0)
+    cont_bench = {
+        "n_W": nw_cs,
+        "B_q1_norm": qb_cs,
+        "B_particle_balance_err": cs_B["global_particle_balance_rel_err"],
+        "C_particle_balance_err": cs_C["global_particle_balance_rel_err"],
+        "D2_particle_balance_err": cs_D2["global_particle_balance_rel_err"],
+        "B_core_thermalized_frac": cs_B["core_thermalized_frac"],
+        "D2_core_thermalized_frac": cs_D2["core_thermalized_frac"],
+        "C_path_k2_dq_pct": (cs_C["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "E1_dips_dq_pct": (cs_E1["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "D2_full_k2_dq_pct": (cs_D2["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "Li26_k1_path_dq_pct": (cs_k1C["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "Li26_k1_full_dq_pct": (cs_k1D["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "Badman21_path_dq_pct": (cs_badC["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "Badman21_full_dq_pct": (cs_badD["q_1au_norm"] - qb_cs) / qb_cs * 100.0,
+        "lambda_crit_10pct_path_only": float(np.interp(10.0, dqp_cs, lams_cs)),
+        "lambda_crit_10pct_with_dips": float(np.interp(10.0, dqf_cs, lams_cs)),
+        "n_W_convergence": cs_nw_conv,
+        "richardson_48_96_continuum": cs_rich,
+    }
+    print(f"  Continuous 3D (s,W,mu) [n_W={nw_cs}]: part_err={cs_D2['global_particle_balance_rel_err']:.2e}, "
+          f"C={cont_bench['C_path_k2_dq_pct']:+.2f}% (cont {cs_rich['C_path_dq_pct']:+.2f}%), "
+          f"E1={cont_bench['E1_dips_dq_pct']:+.2f}% (cont {cs_rich['E1_dips_dq_pct']:+.2f}%), "
+          f"D2={cont_bench['D2_full_k2_dq_pct']:+.2f}% (cont {cs_rich['D2_full_dq_pct']:+.2f}%), "
+          f"lam_crit={cont_bench['lambda_crit_10pct_path_only']:.3f}/{cont_bench['lambda_crit_10pct_with_dips']:.3f}")
+
+    # Radially varying wpe/wce(r) sensitivity check via exact non-relativistic cold-plasma similarity scaling
+    print("[fp] Running radially varying wpe/wce(r) sensitivity check...")
+    rad_c_sens = {}
+    for lbl, up, g_out in (("E1_dips_only", False, 0.0), ("D2_full_psp", True, 0.0), ("E3_ext_1au", True, 0.50)):
+        rc_r = integrate_strahl_spectrum(
+            bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=up, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=g_out,
+            use_radial_wpe_wce=True,
+        )
+        rd_r = integrate_strahl_spectrum(
+            bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=up, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi, dB_w_sb=0.03, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=g_out,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0, use_radial_wpe_wce=True,
+        )
+        rad_c_sens[lbl] = {
+            "dq_cons_1au_pct": (rc_r["q_1au_norm"] - q_ref_1au) / q_ref_1au * 100.0,
+            "dq_drag_1au_pct": (rd_r["q_1au_norm"] - q_drag_ref) / q_drag_ref * 100.0,
+            "paw_300_03au": rc_r["paw_hwhm_300_03au"],
+            "paw_300_1au": rc_r["paw_hwhm_300_1au"],
+            "dmu_030au_pct": (rc_r["mu_mean_030au"] - mu_ref_030) / mu_ref_030 * 100.0,
+        }
+        print(f"  radial_wpe_wce[{lbl:12s}]: drag_dQ={rad_c_sens[lbl]['dq_drag_1au_pct']:+.2f}%, "
+              f"PAW(0.3/1au)={rad_c_sens[lbl]['paw_300_03au']:.1f}/{rad_c_sens[lbl]['paw_300_1au']:.1f}, d<mu>03={rad_c_sens[lbl]['dmu_030au_pct']:+.2f}%")
+
+    # Trapped-particle upper-bound sensitivity check using dmu_rms_all^2 (all particles incl. dip-trapped/reflected)
+    print("[fp] Running trapped-inclusive (dmu_rms_all^2) upper-bound sensitivity check...")
+    bi_all = BorisVarInterpolator(boris_path, delta_B_dip=0.30, use_all_dmu_rms=True)
+    trap_ub = {}
+    for lbl, dbw, up in (("E1_dBw003", 0.03, False), ("D2_dBw003", 0.03, True), ("D3_dBw010", 0.10, True)):
+        rc_t = integrate_strahl_spectrum(
+            bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=up, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi_all, dB_w_sb=dbw, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+        )
+        rd_t = integrate_strahl_spectrum(
+            bg, n_mu=N_mu, n_W=N_W, use_path_lengthening=up, use_coulomb=True, nu_bg_ref=nu_bg_cal,
+            boris_interp=bi_all, dB_w_sb=dbw, delta_B_dip=0.30, f_wh_dip=0.15, g_cs_inner=0.50, g_cs_outer=0.0,
+            coulomb_loss_fac=1.0, T_loss_ev=95.0,
+        )
+        trap_ub[lbl] = {
+            "dq_cons_1au_pct": (rc_t["q_1au_norm"] - q_ref_1au) / q_ref_1au * 100.0,
+            "dq_drag_1au_pct": (rd_t["q_1au_norm"] - q_drag_ref) / q_drag_ref * 100.0,
+            "paw_300_03au": rc_t["paw_hwhm_300_03au"],
+            "dmu_030au_pct": (rc_t["mu_mean_030au"] - mu_ref_030) / mu_ref_030 * 100.0,
+        }
+        print(f"  trapped_ub[{lbl:10s}]: drag_dQ={trap_ub[lbl]['dq_drag_1au_pct']:+.2f}%, "
+              f"PAW03={trap_ub[lbl]['paw_300_03au']:.1f} deg, d<mu>03={trap_ub[lbl]['dmu_030au_pct']:+.2f}%")
+
+    r_sum = (10.0, 28.0, 35.7, 43.0, 55.0, 65.0, 107.5, 215.0)
     payload = {
         "elapsed_s": time.time() - t0,
         "headline_grid": {"n_r": N_r, "n_mu": N_mu, "n_W": N_W},
         "nu_bg_cal": nu_bg_cal,
+        "path_model_headline": {
+            "sb_path_mode": "li2026_size_rate_plateau",
+            "kappa_fold": 2.0,
+            "dip_rate_formula": "P_SB * nu_SB_cond / lambda_SB (exact N_dips * P_SB * nu_SB_cond per background Parker km)",
+        },
         "background_summary": {
-            "r_rs": [10.0, 28.0, 35.7, 43.0, 65.0, 107.5, 215.0],
-            "n_e_cm3": [float(np.interp(rr, bg["r_rs"], bg["n_e"] * 1e-6)) for rr in (10, 28, 35.7, 43, 65, 107.5, 215)],
-            "B_nT": [float(np.interp(rr, bg["r_rs"], bg["B"] * 1e9)) for rr in (10, 28, 35.7, 43, 65, 107.5, 215)],
-            "T_e_ev": [float(np.interp(rr, bg["r_rs"], bg["T_e_ev"])) for rr in (10, 28, 35.7, 43, 65, 107.5, 215)],
-            "psi_ev": [float(np.interp(rr, bg["r_rs"], bg["psi_ev"])) for rr in (10, 28, 35.7, 43, 65, 107.5, 215)],
-            "wpe_wce": [float(np.interp(rr, bg["r_rs"], bg["wpe_wce"])) for rr in (10, 28, 35.7, 43, 65, 107.5, 215)],
-            "P_sb": [float(np.interp(rr, bg["r_rs"], bg["P_sb"])) for rr in (10, 28, 35.7, 43, 65, 107.5, 215)],
-            "lambda_sb": [float(np.interp(rr, bg["r_rs"], bg["lambda_sb"])) for rr in (10, 28, 35.7, 43, 65, 107.5, 215)],
-            "nu_sb_per_1e6km": [float(np.interp(rr, bg["r_rs"], bg["nu_sb"] * 1e9)) for rr in (10, 28, 35.7, 43, 65, 107.5, 215)],
+            "r_rs": list(r_sum),
+            "n_e_cm3": [float(np.interp(rr, bg["r_rs"], bg["n_e"] * 1e-6)) for rr in r_sum],
+            "B_nT": [float(np.interp(rr, bg["r_rs"], bg["B"] * 1e9)) for rr in r_sum],
+            "T_e_ev": [float(np.interp(rr, bg["r_rs"], bg["T_e_ev"])) for rr in r_sum],
+            "psi_ev": [float(np.interp(rr, bg["r_rs"], bg["psi_ev"])) for rr in r_sum],
+            "wpe_wce": [float(np.interp(rr, bg["r_rs"], bg["wpe_wce"])) for rr in r_sum],
+            "P_sb": [float(np.interp(rr, bg["r_rs"], bg["P_sb"])) for rr in r_sum],
+            "nu_sb_cond_per_1e6km": [float(np.interp(rr, bg["r_rs"], bg["nu_sb_cond"] * 1e9)) for rr in r_sum],
+            "nu_sb_avg_per_1e6km": [float(np.interp(rr, bg["r_rs"], bg["nu_sb_avg"] * 1e9)) for rr in r_sum],
+            "D_sb_med_Rs": [float(np.interp(rr, bg["r_rs"], bg["D_sb_med"] / R_SUN)) for rr in r_sum],
+            "f_sb_med": [float(np.interp(rr, bg["r_rs"], bg["f_sb_med"])) for rr in r_sum],
+            "lambda_sb": [float(np.interp(rr, bg["r_rs"], bg["lambda_sb"])) for rr in r_sum],
         },
         "exospheric_benchmark": exo,
         "bg_calibration": calib,
@@ -1029,6 +1599,10 @@ def main():
         "threshold_maps": threshold_maps,
         "sensitivity": sens,
         "convergence": conv,
+        "richardson_extrapolation": richardson,
+        "continuous_slowdown_benchmark": cont_bench,
+        "radial_wpe_wce_sensitivity": rad_c_sens,
+        "trapped_inclusive_upper_bound": trap_ub,
     }
     out_path = out_dir / "fp_transport_results.json"
     out_path.write_text(json.dumps(payload, indent=2))
