@@ -3,12 +3,21 @@
 
   1. (h, hbar, QL, QR) character coefficients at three cutoffs.
   2. Circle currents, sector moding and the N=3 twisted-state example.
-  3. Mirror phase groups, their generators and minimal-monomial GSO parities.
-  4. Numerical comparisons of critical values for seven specified potentials.
-     B2 uses both exponentiated GLSM equations. B1 uses the reduced sigma_2
-     equation. kP denotes the fixed dual parameter Y_P in these routines.
-  5. Mirror-map series and the cubic change of coordinates.
-  6. Spectral thresholds, conditional central charges and allowed polynomials.
+  3. Mirror phase groups, their generators, minimal-monomial GSO parities,
+     G_1-orbifold Witten indices across all deformations (including a=0),
+     and GLSM superpotential monomial uniqueness.
+  4. Numerical comparisons of critical values for seven specified potentials
+     (including full enumeration of all 45 non-origin saddles and their
+     Hessian determinants), plus exact symbolic generic-a nondegeneracy,
+     UV-discriminant drop, and a=0 degeneracy checks for all four linear
+     models (including N=2). B2 uses both exponentiated GLSM equations. B1
+     uses the reduced sigma_2 equation. kP denotes the fixed dual parameter
+     Y_P in these routines.
+  5. Mirror-map series, exact Picard-Fuchs period/j(Q) rational checks for
+     all three elliptic families (N=3; N=2,4; N=6), and cubic DFT identities.
+  6. Spectral thresholds, conditional central charges, allowed polynomials,
+     and 1-loop modular T/S invariance of the Type II partition functions for
+     all 16 Class I spin-structure pairs and Class II G2, G4 models.
   7. RK4 comparison with the solution of the one-loop beta functions.
   8. Exact Jacobian classes and finite representatives, via verify_family_b.
 
@@ -328,6 +337,73 @@ def check_gso_involution():
     return {"cases_verified": count, "orbifold_groups": group_info}
 
 
+def check_orbifold_index_and_glsm_monomials():
+    """Verify G_1-orbifold Witten index invariance and GLSM monomial uniqueness."""
+    print("\n=== [3b] G_1-orbifold Witten indices and GLSM superpotential monomials ===")
+    u = fb.U
+    orb_specs = [
+        ("G2", 2, (4, 4, 2), 2, (1, 3, 0), 4),
+        ("G3", 3, (3, 3, 3), 2, (1, 2, 0), 3),
+        ("G4", 4, (4, 4, 2), 1, (1, 0, 1), 2),
+        ("G5", 6, (6, 3, 2), 0, (0, 0, 0), 1),
+    ]
+    indices = {}
+    for label, n, ds, j, g1_ph, ord_g1 in orb_specs:
+        t = u[j]
+        v, w = [x for x in u if x != t]
+        for r in range(1, ord_g1):
+            for idx in range(3):
+                assert ((r * g1_ph[idx]) % ord_g1 == 0) == (idx == j)
+        fermat = sum(x**d for x, d in zip(u, ds))
+        W0 = fermat + math.prod(u)
+        cases = [("W0_a1", W0), ("W0_a0", fermat), ("Wlin_a1", W0 + t), ("Wlin_a0", fermat + t)]
+        if n > 2:
+            cases += [("Wtun_a1", W0 + t**(n-1)),
+                      ("Walt_a1", W0 + t**(n-1)/2 - v*w/(2*n))]
+        rec = {}
+        totals = []
+        for cname, W in cases:
+            G = fb.basis(fb.gradients(W))
+            lead = [p.LM(order=G.order).exponents for p in G.polys]
+            lim = [min(e[k] for e in lead if e[k] and e[k] == sum(e)) for k in range(3)]
+            mons = [e for e in product(*(range(b) for b in lim))
+                    if not any(all(i >= k for i, k in zip(e, m)) for m in lead)]
+            untw = sum(1 for e in mons if sum(e[i]*g1_ph[i] for i in range(3)) % ord_g1 == 0)
+            fix_deg = sp.Poly(sp.diff(sp.expand(W.subs({v: 0, w: 0})), t), t).degree()
+            tw = (ord_g1 - 1) * fix_deg
+            tot = untw + tw
+            totals.append(tot)
+            rec[cname] = {"cover": len(mons), "untwisted_G1_inv": untw,
+                          "twisted": tw, "total": tot}
+        assert len(set(totals)) == 1
+        indices[label] = {"|G1|": ord_g1, "invariant_index": totals[0], "cases": rec}
+        print(f"  {label} (|G1|={ord_g1}): G1-orbifold Witten index = {totals[0]} across all {len(cases)} cases")
+
+    glsm_specs = [
+        ("G2",     (1, 1, 2, -4, 0), (0, 0, 1, 0, -2), (0, 0, 2, 1)),
+        ("G3_sg1", (1, 1, 1, -3, 0), (0, 0, 1, 0, -3), (0, 0, 3, 1)),
+        ("G3_sg0", (1, 1, 1, -3, 0), (0, 0, 2, 0, -3), (0, 0, 3, 2)),
+        ("G4_sg1", (1, 1, 2, -4, 0), (0, 1, 0, 0, -4), (0, 4, 0, 1)),
+        ("G4_sg0", (1, 1, 2, -4, 0), (0, 3, 0, 0, -4), (0, 4, 0, 3)),
+        ("G5_sg1", (1, 2, 3, -6, 0), (1, 0, 0, 0, -6), (6, 0, 0, 1)),
+        ("G5_sg0", (1, 2, 3, -6, 0), (5, 0, 0, 0, -6), (6, 0, 0, 5)),
+    ]
+    unique_monomials = {}
+    for name, Q1, Q2, expected in glsm_specs:
+        d = -Q1[3]
+        sols = [
+            (a1, a2, a3, r)
+            for a1, a2, a3 in product(range(d + 1), repeat=3)
+            if a1*Q1[0] + a2*Q1[1] + a3*Q1[2] + Q1[3] == 0
+            for r in range(1, d + 1)
+            if a1*Q2[0] + a2*Q2[1] + a3*Q2[2] + r*Q2[4] == 0
+        ]
+        assert sols == [expected]
+        unique_monomials[name] = list(expected)
+    print("  Verified uniqueness of P_0*Phi_{-N}^m*X_tw^N across all 7 GLSM charge tables.")
+    return {"G1_orbifold_indices": indices, "unique_glsm_phi_monomials": unique_monomials}
+
+
 def newton_system(f, x0, tol=1e-14, max_iter=80):
     x = np.array(x0, dtype=np.complex128)
     n = len(x)
@@ -576,30 +652,244 @@ def check_glsm_mirror_all():
     return results, comparisons
 
 
+def check_all_saddle_branches():
+    """Verify all 45 non-origin saddles (section 4.2) and their Hessian formulas."""
+    print("\n=== [4a] Full enumeration of all 45 non-origin saddles and Hessian determinants ===")
+    specs = [
+        ("G2",     2, (1, 1, 2, -4, 0), (0, 0, 1, 0, -2), (4, 4, 2), 2, 1, 9),
+        ("G3_sg1", 3, (1, 1, 1, -3, 0), (0, 0, 1, 0, -3), (3, 3, 3), 2, 1, 8),
+        ("G3_sg0", 3, (1, 1, 1, -3, 0), (0, 0, 2, 0, -3), (3, 3, 3), 2, 2, 4),
+        ("G4_sg1", 4, (1, 1, 2, -4, 0), (0, 1, 0, 0, -4), (4, 4, 2), 1, 1, 9),
+        ("G4_sg0", 4, (1, 1, 2, -4, 0), (0, 3, 0, 0, -4), (4, 4, 2), 1, 3, 3),
+        ("G5_sg1", 6, (1, 2, 3, -6, 0), (1, 0, 0, 0, -6), (6, 3, 2), 0, 1, 10),
+        ("G5_sg0", 6, (1, 2, 3, -6, 0), (5, 0, 0, 0, -6), (6, 3, 2), 0, 5, 2),
+    ]
+    t1, YP = 1.35 + 0.27j, -3.4 + 0.19j
+    summary = {}
+    total_pts = 0
+    for name, n, Q1, Q2, ds, j, m, expected in specs:
+        d, msum = -Q1[3], n - m
+        a_val, mu_val = cmath.exp(t1 / d), cmath.exp(-YP / n)
+        other = [k for k in range(3) if k != j]
+        p, q = ds[other[0]], ds[other[1]]
+        pts = []
+        t0 = (-m * mu_val / n) ** (1.0 / msum)
+        for r in range(msum):
+            u = [0j, 0j, 0j]
+            u[j] = t0 * cmath.exp(2j * math.pi * r / msum)
+            pts.append((u, 1.0, "B1"))
+        if n == 2:
+            for kr in range(4):
+                rho = 1j ** kr
+                B = 1 - (rho**2) * a_val**2 / 8
+                tv = -m * mu_val / (n * B)
+                vr = cmath.sqrt(-a_val * rho * tv / 4)
+                for sgn in (1, -1):
+                    u = [0j, 0j, 0j]
+                    u[j], u[other[0]], u[other[1]] = tv, sgn * vr, rho * sgn * vr
+                    pts.append((u, B, "B2"))
+        elif n == 3:
+            B = 1 + a_val**3 / 27
+            t0 = (-m * mu_val / (n * B)) ** (1.0 / msum)
+            for r in range(msum):
+                tv = t0 * cmath.exp(2j * math.pi * r / msum)
+                for kr in range(3):
+                    rho = cmath.exp(2j * math.pi * kr / 3)
+                    vv = -a_val * rho * tv / 3
+                    u = [0j, 0j, 0j]
+                    u[j], u[other[0]], u[other[1]] = tv, vv, rho * vv
+                    pts.append((u, B, "B2"))
+        elif n == 4:
+            B = 1 - a_val**4 / 64
+            t0 = (-m * mu_val / (n * B)) ** (1.0 / msum)
+            for r in range(msum):
+                tv = t0 * cmath.exp(2j * math.pi * r / msum)
+                for sgn in (1, -1):
+                    vv = sgn * a_val * tv / math.sqrt(8)
+                    u = [0j, 0j, 0j]
+                    u[j], u[other[0]], u[other[1]] = tv, vv, -a_val * tv * vv / 2
+                    pts.append((u, B, "B2"))
+        elif n == 6:
+            B = 1 - a_val**6 / 432
+            t0 = (-m * mu_val / (n * B)) ** (1.0 / msum)
+            for r in range(msum):
+                tv = t0 * cmath.exp(2j * math.pi * r / msum)
+                vv = a_val**2 * tv**2 / 6
+                u = [0j, 0j, 0j]
+                u[j], u[other[0]], u[other[1]] = tv, vv, -a_val * tv * vv / 2
+                pts.append((u, B, "B2"))
+        unique = []
+        for item in pts:
+            if not any(max(abs(item[0][k] - prev[0][k]) for k in range(3)) < 1e-8 for prev in unique):
+                unique.append(item)
+        assert len(unique) == expected
+        total_pts += len(unique)
+        Wmir, gmir = mirror_from_charges(Q1, Q2, a_val, mu_val)
+        max_grad = max_hess = max_coulomb = 0.0
+        for u, B, br in unique:
+            W_val = Wmir(u)
+            max_grad = max(max_grad, max(abs(g) for g in gmir(u)) / (1 + abs(W_val)))
+            H = np.array([
+                [ds[0]*(ds[0]-1)*u[0]**(ds[0]-2), a_val*u[2], a_val*u[1]],
+                [a_val*u[2], ds[1]*(ds[1]-1)*u[1]**(ds[1]-2), a_val*u[0]],
+                [a_val*u[1], a_val*u[0], ds[2]*(ds[2]-1)*u[2]**(ds[2]-2)],
+            ], dtype=np.complex128)
+            if m >= 2:
+                H[j, j] += m*(m-1)*mu_val*u[j]**(m-2)
+            det_vw = (-a_val**2 * u[j]**2) if br == "B1" else (((p-1)*(q-1)-1) * a_val**2 * u[j]**2)
+            pred_det = det_vw * (n * msum * B * u[j]**(n-2))
+            max_hess = max(max_hess, abs(np.linalg.det(H) / pred_det - 1))
+            if br == "B2":
+                y0, yPhi = a_val * u[0] * u[1] * u[2], mu_val * u[j]**m
+                ys = [u[0]**ds[0], u[1]**ds[1], u[2]**ds[2], y0, yPhi]
+                s1, s2 = -y0 / d, -yPhi / n
+                zs = [Q1[i]*s1 + Q2[i]*s2 for i in range(5)]
+                max_coulomb = max(max_coulomb, max(abs(yi - zi) / (1 + abs(yi)) for yi, zi in zip(ys, zs)))
+                assert abs((-msum * s2) / W_val - 1) < 1e-12
+        assert max(max_grad, max_hess, max_coulomb) < 1e-12
+        summary[name] = {
+            "distinct_non_origin_points": expected,
+            "max_relative_gradient": float(max_grad),
+            "max_hessian_formula_error": float(max_hess),
+            "max_b2_coulomb_map_error": float(max_coulomb),
+        }
+        print(f"  {name:6s}: {expected:2d} pts | grad={max_grad:.2e}, Hess={max_hess:.2e}, B2 z_i=y_i={max_coulomb:.2e}")
+    assert total_pts == 45
+    return summary
+
+
 def check_linear_models():
-    """Exact checks of the generic linear examples and the special a=0 limit."""
+    """Exact checks of the generic linear models over QQ(a) and the a=0 limit."""
+    print("\n=== [4b] Linear mirror models: generic a!=0 nondegeneracy and a=0 limit ===")
+    uv_disc_expected = {
+        2: (fb.a**4 - 64, fb.a**2 - 8, 2, 5),
+        3: (fb.a**3 + 27, fb.a + 3, 1, 2),
+        4: (fb.a**4 - 64, fb.a**2 - 8, 2, 3),
+        6: (fb.a**6 - 432, fb.a**6 - 432, 6, 5),
+    }
     records = {}
     for n, ds, j in ((2, (4, 4, 2), 2), (3, (3, 3, 3), 2),
                      (4, (4, 4, 2), 1), (6, (6, 3, 2), 0)):
         u = fb.U
         t = u[j]
-        # At a=mu=1, count distinct nondegenerate points directly.
+        others = [x for x in u if x != t]
         fermat = sum(x**d for x, d in zip(u, ds))
+        W0 = fermat + fb.a*math.prod(u)
+        # Weighted rescaling sets any nonzero mu to 1 via mu = sigma**(d*(N-1)/N).
+        deg = math.lcm(*ds)
+        scale = {x: x*fb.mu**(deg//d) for x, d in zip(u, ds)}
+        W_gen = W0 + t
+        assert sp.expand((W0 + fb.mu**(deg*(n-1)//n)*t).subs(scale) - fb.mu**deg*W_gen) == 0
+        # Over QQ(a), grad(W) and det(Hess W) generate the unit ideal.
+        grad_gen = fb.gradients(W_gen)
+        Hdet_gen = sp.expand(sp.hessian(W_gen, u).det())
+        assert sp.groebner(grad_gen + [Hdet_gen], *u, order="grevlex",
+                           domain=sp.QQ.frac_field(fb.a)).contains(sp.Integer(1))
+        # Eliminating u1,u2,u3 over QQ[u1,u2,u3,a] proves a=0 is the unique finite degeneracy locus.
+        G_elim = sp.groebner(grad_gen + [Hdet_gen], *u, fb.a, order="lex", domain=sp.QQ)
+        a_polys = [p.as_expr() for p in G_elim.polys if set(p.as_expr().free_symbols) <= {fb.a}]
+        assert len(a_polys) == 1 and sp.Poly(a_polys[0], fb.a).monoms() == [(4,)]
+        # Verify the UV discriminant locus of W0 (where B2 solutions escape to infinity).
+        uv_poly_exp, disc_factor, deg_a, finite_at_disc = uv_disc_expected[n]
+        eqs_proj = [sp.diff(W0, x).subs(t, 1) for x in u]
+        G_uv = sp.groebner(eqs_proj, *others, fb.a, order="lex", domain=sp.QQ)
+        uv_polys = [p.as_expr() for p in G_uv.polys if set(p.as_expr().free_symbols) == {fb.a}]
+        assert len(uv_polys) == 1 and sp.simplify(uv_polys[0] / uv_poly_exp).is_number
+        # At the UV discriminant, finite critical points drop below prod(d_j-1).
+        G_disc = sp.groebner(grad_gen + [disc_factor], *u, fb.a, order="grevlex", domain=sp.QQ)
+        assert G_disc.is_zero_dimensional
+        lead_d = [p.LM(order=G_disc.order).exponents for p in G_disc.polys]
+        lim_d = [min(e[k] for e in lead_d if e[k] and e[k] == sum(e)) for k in range(4)]
+        dim_d = sum(not any(all(i >= k for i, k in zip(e, m)) for m in lead_d)
+                    for e in product(*(range(b) for b in lim_d)))
+        assert dim_d == deg_a * finite_at_disc
+        assert sp.groebner(grad_gen + [disc_factor, Hdet_gen], *u, fb.a,
+                           order="grevlex", domain=sp.QQ).contains(sp.Integer(1))
+        # At a=mu=1, count distinct nondegenerate points directly.
         W = fermat + math.prod(u) + t
         grad = fb.gradients(W)
         size = fb.length(fb.basis(grad))
         assert size == math.prod(d-1 for d in ds)
         assert fb.basis(grad + [sp.hessian(W, u).det()]).contains(sp.Integer(1))
-        # The a=0 polynomial splits into powers and a deformed single variable.
-        assert all(sp.diff(fermat + t, x, t) == 0 for x in u if x != t)
+        # The a=0 polynomial splits into untouched powers and a deformed single variable.
+        W_a0 = fermat + t
+        assert all(sp.diff(W_a0, x, t) == 0 for x in others)
+        grad_a0 = fb.gradients(W_a0)
+        H_a0 = sp.hessian(W_a0, u)
+        G_a0 = fb.basis(grad_a0)
+        assert fb.length(G_a0) == size
+        assert not fb.basis(grad_a0 + [sp.expand(H_a0.det())]).contains(sp.Integer(1))
         powers = [d for i, d in enumerate(ds) if i != j]
+        per_point_mult = math.prod(p-1 for p in powers)
+        assert size == (n-1) * per_point_mult
         c = 3*sum(1-Fraction(2, d) for d in powers)
+        # Enumerate all H-invariant, GSO-odd monomials with 0 < UV weight <= 1 at m=1.
+        H_lin = phase_group(n, ds, j, 1)
+        sg_list = (0, 1) if n == 2 else (1,)
+        allowed_mons = None
+        for sg in sg_list:
+            s3 = (1 + n*sg) % 2
+            eta = 1 if sg else -1
+            mons_sg = []
+            for e in product(*(range(d + 1) for d in ds)):
+                uv_w = sum(Fraction(ei, d) for ei, d in zip(e, ds))
+                if not (0 < uv_w <= 1):
+                    continue
+                if not all((sum(Fraction(ei*ki, d) for ei, ki, d in zip(e, h, ds))
+                            - Fraction(h[3], n)).denominator == 1 for h in H_lin):
+                    continue
+                gso_ph = uv_w*(n*sg - s3) + Fraction(eta*s3, n)
+                if gso_ph.denominator != 1 or int(gso_ph) % 2 != 1:
+                    continue
+                mons_sg.append(str(math.prod(x**ei for x, ei in zip(u, e))))
+            assert allowed_mons is None or allowed_mons == mons_sg
+            allowed_mons = mons_sg
+        expected_mons = ["u1*u2", "u3"] if n == 2 else [str(t)]
+        assert sorted(allowed_mons) == expected_mons
+        t_in_fermat_jac = fb.basis(fb.gradients(fermat)).contains(t)
+        assert t_in_fermat_jac == (n == 2)
+        rec = {
+            "simple_points_at_a_mu_1": size,
+            "generic_a_all_simple_over_QQ_a": True,
+            "finite_degeneracy_a_elimination": str(a_polys[0]),
+            "uv_discriminant": str(sp.expand(uv_poly_exp)),
+            "finite_points_at_uv_discriminant": finite_at_disc,
+            "allowed_H_inv_GSO_odd_monomials_uv_le_1": sorted(allowed_mons),
+            "u_tw_vanishes_in_a_zero_jacobian": t_in_fermat_jac,
+            "a_zero_critical_point_count": n - 1,
+            "a_zero_multiplicity_per_point": per_point_mult,
+            "a_zero_total_multiplicity": size,
+            "a_zero_degenerate": True,
+            "a_zero_untouched_powers": powers,
+            "a_zero_untouched_c": str(c),
+        }
         if n == 2:
             translated = (fermat + fb.mu*t).subs(t, t-fb.mu/2)
             assert sp.expand(translated - fermat + fb.mu**2/4) == 0
-            assert fb.basis(fb.gradients(fermat)).contains(t)
-        records[f"N{n}"] = {"simple_points_at_a_mu_1": size,
-                            "a_zero_untouched_powers": powers, "a_zero_untouched_c": str(c)}
+            # Check exact shift equivalence for all normalized N=2 representatives at a!=0.
+            c_par = sp.Symbol("c")
+            W2_c = W0 + fb.mu*((1 - c_par)*t - fb.a*c_par*others[0]*others[1]/2)
+            shift_diff = sp.factor(sp.expand((W0 + fb.mu*t).subs(t, t - fb.mu*c_par/2) - W2_c))
+            assert shift_diff == c_par*fb.mu**2*(c_par - 2)/4
+            # At a=0, u1*u2 stays nonzero in Jac(W0|_{a=0}) and W0|_{a=0}+u1*u2 has 9 simple pts.
+            u1u2 = others[0]*others[1]
+            assert not fb.basis(fb.gradients(fermat)).contains(u1u2)
+            W_a0_u1u2 = fermat + u1u2
+            g_a0_u1u2 = fb.gradients(W_a0_u1u2)
+            assert fb.length(fb.basis(g_a0_u1u2)) == size
+            assert fb.basis(g_a0_u1u2 + [sp.expand(sp.hessian(W_a0_u1u2, u).det())]).contains(sp.Integer(1))
+            pt = {others[0]: 0, others[1]: 0, t: -sp.Rational(1, 2)}
+            assert all(g.subs(pt) == 0 for g in grad_a0)
+            assert H_a0.subs(pt).det() == 0 and H_a0.subs(pt).rank() == 1
+            # Certify (0,0,-1/2) is the unique critical point at a=0, mu=1.
+            assert all(G_a0.contains((x - pt[x])**size) for x in u)
+            rec["a_zero_unique_point_at_mu_1"] = [str(pt[x]) for x in u]
+            rec["a_zero_hessian_rank"] = 1
+            rec["N2_representative_shift_constant"] = str(shift_diff)
+            rec["N2_a_zero_u1u2_simple_points"] = size
+        records[f"N{n}"] = rec
+        print(f"  N={n}: generic_a_elim={a_polys[0]}, uv_disc={uv_poly_exp} (finite pts drop {size}->{finite_at_disc}), "
+              f"a=0: {n-1} degenerate pt(s) of mult {per_point_mult} (c={c})")
     return records
 
 
@@ -683,8 +973,65 @@ def check_mirror_map_convergence():
     assert abs(a1_vals[1] - 6 * w ** 2) < 1e-12
     assert abs(a1_vals[2] - 6 * w) < 1e-12
     print("  Verified Z_3 DFT (<1e-11) and a_1(a_2=6*omega^m) = [0, 6*omega^2, 6*omega] (only m=0 gives a_1=0).")
+
+    # Exact rational Picard-Fuchs mirror-map check for all three elliptic families
+    # (Cubic N=3, Quartic N=2,4, Sextic N=6): L = theta^2 - D*z*(theta+a1)*(theta+a2).
+    z_sym, Q_sym = sp.symbols("z Q")
+    order_pf = 6
+    j_expected = [1, 744, 196884, 21493760, 864299970, 20245856256]
+    pf_specs = [
+        ("N3_cubic", 3, (1, 1, 1), 27, sp.Rational(1, 3), sp.Rational(2, 3),
+         lambda zz: (1 + 216*zz)**3 / (zz * (1 - 27*zz)**3), 0),
+        ("N2_N4_quartic", 4, (1, 1, 2), 64, sp.Rational(1, 4), sp.Rational(3, 4),
+         lambda zz: (1 + 192*zz)**3 / (zz * (1 - 64*zz)**2), 1728),
+        ("N6_sextic", 6, (1, 2, 3), 432, sp.Rational(1, 6), sp.Rational(5, 6),
+         lambda zz: 1 / (zz * (1 - 432*zz)), 0),
+    ]
+    def h_sum(m):
+        return sum(sp.Rational(1, j_i) for j_i in range(1, m + 1))
+
+    pf_records = {}
+    for label, d_deg, ws, disc_D, al1, al2, j_fn, j_at_a0 in pf_specs:
+        cs = [sp.Integer(1)]
+        ds_log = [sp.Integer(0)]
+        for k_idx in range(1, order_pf + 1):
+            cn = sp.factorial(d_deg * k_idx) // (
+                sp.factorial(ws[0]*k_idx) * sp.factorial(ws[1]*k_idx) * sp.factorial(ws[2]*k_idx))
+            assert k_idx**2 * cn == disc_D * (k_idx - 1 + al1) * (k_idx - 1 + al2) * cs[-1]
+            cs.append(cn)
+            ds_log.append(cn * (d_deg * h_sum(d_deg * k_idx) - sum(w_i * h_sum(w_i * k_idx) for w_i in ws)))
+        w0_pf = sum(cs[k_idx] * z_sym**k_idx for k_idx in range(order_pf + 1))
+        w1_reg = sum(ds_log[k_idx] * z_sym**k_idx for k_idx in range(1, order_pf + 1))
+        def apply_pf(expr, D=disc_D, a1=al1, a2=al2):
+            th1 = z_sym * sp.diff(expr, z_sym)
+            th2 = z_sym * sp.diff(th1, z_sym)
+            return sp.expand(th2 - D * z_sym * (th2 + (a1 + a2)*th1 + a1*a2*expr))
+        assert sp.series(apply_pf(w0_pf), z_sym, 0, order_pf).removeO() == 0
+        assert sp.series(apply_pf(w0_pf * sp.log(z_sym) + w1_reg), z_sym, 0, order_pf).removeO() == 0
+        q_of_z = sp.series(z_sym * sp.exp(sp.series(w1_reg / w0_pf, z_sym, 0, order_pf).removeO()),
+                           z_sym, 0, order_pf + 1).removeO()
+        z_of_q = Q_sym
+        for k_idx in range(2, order_pf + 1):
+            ck = sp.Symbol(f"ck_{k_idx}")
+            res = sp.series(q_of_z.subs(z_sym, z_of_q + ck * Q_sym**k_idx) - Q_sym,
+                            Q_sym, 0, k_idx + 1).removeO()
+            sol = sp.solve(sp.Poly(res, Q_sym).coeff_monomial(Q_sym**k_idx), ck)[0]
+            z_of_q = z_of_q + sol * Q_sym**k_idx
+        j_q = sp.series(j_fn(z_of_q), Q_sym, 0, order_pf - 1).removeO()
+        j_coeffs = [int(sp.expand(j_q).coeff(Q_sym, p)) for p in range(-1, order_pf - 1)]
+        assert j_coeffs == j_expected
+        # Also verify j at a=0 (z -> oo):
+        assert sp.limit(j_fn(z_sym), z_sym, sp.oo) == j_at_a0
+        pf_records[label] = {
+            "singularity_D": disc_D,
+            "z_of_Q": str(z_of_q),
+            "j_Q_coeffs_matched": j_coeffs,
+            "j_at_a_zero": j_at_a0,
+        }
+    print("  Verified exact rational Picard-Fuchs mirror maps against j(Q) through Q^4 for all 3 elliptic families.")
     return table, {"rho": [float(rho_test.real), float(rho_test.imag)], "M_reference": 50,
-                   "abs_j_reference": float(abs(j_ref)), "DFT_symbolic": check_cubic_identities()}
+                   "abs_j_reference": float(abs(j_ref)), "DFT_symbolic": check_cubic_identities(),
+                   "picard_fuchs_exact": pf_records}
 
 
 def winding_bound(n, r, winding, scalar):
@@ -733,6 +1080,27 @@ def check_table2_staircase_and_classII():
         assert k == expected == 2*n*msum
         assert winding_bound(n, m, 0 if sg else -1, True) == k
         assert Fraction(m, 2*n) + k/(4*n*n) == Fraction(1, 2)
+        # For Family B (sg=0, N=3,4,6), certify that NO other k3=0 or k3!=0 mode
+        # (including oscillator-matched states) enters the leading window (N, 2N).
+        if sg == 0 and n > 2:
+            all_k0 = set()
+            for r in range(n):
+                for w3 in range(-4, 5):
+                    if r == 0 and w3 == 0:
+                        continue
+                    weff = w3 + Fraction(r, n)
+                    if (s3*w3 + sg*r) % 2 == 1 and Fraction(r, 2*n) < Fraction(1, 2):
+                        all_k0.add(winding_bound(n, r, w3, True))
+                    if r > 0 and (s3*w3 + sg*r) % 2 == 0 and Fraction(n-r, 2*n) < Fraction(1, 2):
+                        all_k0.add(winding_bound(n, r, w3, False))
+                    # Level matching + AM-GM gives h+hbar >= 2*h0 + 2*|k3*weff| for k3!=0.
+                    for k3 in range(1, 6):
+                        if (s3*w3 + sg*r) % 2 == 1:
+                            assert 2*Fraction(r, 2*n) + 2*abs(k3*weff) >= 1
+                        if r > 0 and (s3*w3 + sg*r) % 2 == 0:
+                            assert 2*Fraction(n-r, 2*n) + 2*abs(k3*weff) >= 1
+            ordered = sorted(all_k0, reverse=True)
+            assert ordered[0] == 2*n and ordered[1] == n
         bounds[f"N{n}_sg{sg}"] = int(k)
     assert winding_bound(3, 0, 1, True) == 2
     print(f"  Class I leading twisted k_crit: {bounds}")
@@ -783,6 +1151,166 @@ def check_table2_staircase_and_classII():
     return extra, {"leading_k_crit": bounds, "class_II": class_ii, "staircase": staircase}
 
 
+def check_modular_partition_functions():
+    """Verify 1-loop T and S modular invariance for Class I (all 16 pairs) and Class II."""
+    print("\n=== [6b] One-loop Type II modular invariance (Class I & Class II) ===")
+
+    def th(a, b, tau, M=22):
+        ns = np.arange(-M, M + 1, dtype=np.float64) + a
+        return complex(np.sum(np.exp(1j * math.pi * tau * ns**2 + 2j * math.pi * ns * b)))
+
+    def eta_val(tau, M=50):
+        q = cmath.exp(2j * math.pi * tau)
+        p = 1.0 + 0j
+        for n in range(1, M + 1):
+            p *= 1.0 - q**n
+        return cmath.exp(1j * math.pi * tau / 12.0) * p
+
+    def chi(a, b, u, v, tau, et):
+        sL = (-1.0) ** (2*a + 2*b + 4*a*b)
+        return sL * cmath.exp(-2j*math.pi*b*u) * (th(a, b, tau)**3) * th(a + u, b + v, tau) / (et**4)
+
+    def g_act(n, r, x1, x2):
+        r %= n
+        if n == 2:
+            return (x1, x2) if r == 0 else (-x1, -x2)
+        for _ in range(r):
+            x1, x2 = -x2, x1
+        return (x1, x2)
+
+    def fp_sum(n, h, g, s1, s2, delta, pb):
+        pts = [(Fraction(0), Fraction(0)), (Fraction(1, 2), Fraction(0)),
+               (Fraction(0), Fraction(1, 2)), (Fraction(1, 2), Fraction(1, 2))]
+        tot = 0
+        for x1, x2 in pts:
+            hx1, hx2 = g_act(n, h, x1, x2)
+            gx1, gx2 = g_act(n, g, x1, x2)
+            n1, n2, m1, m2 = x1 - hx1, x2 - hx2, x1 - gx1, x2 - gx2
+            if n1.denominator == n2.denominator == m1.denominator == m2.denominator == 1:
+                tot += ((-1)**(int(m1)*s1 + int(m2)*s2))**delta * ((-1)**(int(n1)*s1 + int(n2)*s2))**pb
+        return tot
+
+    rg5 = np.arange(-5, 6, dtype=np.float64)
+    k1g, k2g, w1g, w2g = np.meshgrid(rg5, rg5, rg5, rg5, indexing="ij")
+    ks_base = np.arange(-12, 13, dtype=np.float64)
+
+    def z_t2_untw(tau, n, s1=0, s2=0, T_mod=1.2j):
+        U_mod = cmath.exp(2j*math.pi/3) if n in (3, 6) else 1j
+        im_T, im_U = T_mod.imag, U_mod.imag
+        et = eta_val(tau)
+        par = (s1 * w1g.astype(int) + s2 * w2g.astype(int)) % 2
+        res = {}
+        for delta in (0, 1):
+            A = (k2g + 0.5*s2*delta) - U_mod * (k1g + 0.5*s1*delta)
+            B = w1g + U_mod * w2g
+            pL2 = np.abs(A + T_mod * B)**2 / (2.0 * im_T * im_U)
+            pR2 = np.abs(A + T_mod.conjugate() * B)**2 / (2.0 * im_T * im_U)
+            terms = np.exp(1j * math.pi * tau * pL2 - 1j * math.pi * tau.conjugate() * pR2)
+            res[delta] = (complex(np.sum(terms[par == 0])) / abs(et)**4,
+                          complex(np.sum(terms[par == 1])) / abs(et)**4)
+        return res
+
+    def z_model(tau, R, n, sg, s3, s1=0, s2=0):
+        et = eta_val(tau)
+        t2_00 = z_t2_untw(tau, n, s1, s2)
+        total = 0.0 + 0j
+        for h in range(n):
+            for g in range(n):
+                u, v = h / n, g / n
+                if h == 0 and g == 0:
+                    zb_osc = 1.0
+                else:
+                    d = math.gcd(math.gcd(h, g), n)
+                    zb_osc = abs(et / th(0.5 + u, 0.5 + v, tau))**2
+                    chi_fp = 4.0 * math.sin(math.pi * d / n)**2
+                cL = {(a, b): chi(a, b, u, v, tau, et) for a in (0.0, 0.5) for b in (0.0, 0.5)}
+                sec = 0.0 + 0j
+                for a in (0.0, 0.5):
+                    for ab in (0.0, 0.5):
+                        delta = 1 if a != ab else 0
+                        s1_e = s1_o = 0.0 + 0j
+                        ks = ks_base + 0.5 * s3 * delta
+                        for w3 in range(-10, 11):
+                            weff = w3 + u
+                            qL = ks / (math.sqrt(2.0) * R) + (R / math.sqrt(2.0)) * weff
+                            qR = ks / (math.sqrt(2.0) * R) - (R / math.sqrt(2.0)) * weff
+                            val = complex(np.sum(np.exp(
+                                1j * math.pi * tau * (qL**2)
+                                - 1j * math.pi * tau.conjugate() * (qR**2)
+                                + 2j * math.pi * ks * v)))
+                            if w3 % 2 == 0:
+                                s1_e += val
+                            else:
+                                s1_o += val
+                        s1_e /= abs(et)**2
+                        s1_o /= abs(et)**2
+                        spin_lift = (-1.0) ** (sg * delta * g)
+                        for b in (0.0, 0.5):
+                            fL = cL[(a, b)]
+                            for bb in (0.0, 0.5):
+                                fR = cL[(ab, bb)].conjugate()
+                                pb = int(round(2*b + 2*bb))
+                                if h == 0 and g == 0:
+                                    t2_e, t2_o = t2_00[delta]
+                                    sgn_o = (-1.0) ** (pb * s3)
+                                    lat = (t2_e * s1_e + (-1.0)**pb * t2_o * s1_e
+                                           + sgn_o * t2_e * s1_o + (-1.0)**pb * sgn_o * t2_o * s1_o)
+                                    sec += 0.25 * fL * fR * lat
+                                else:
+                                    fp = chi_fp if (s1 == 0 and s2 == 0) else fp_sum(n, h, g, s1, s2, delta, pb)
+                                    sgn_e = (-1.0) ** (pb * (sg * h))
+                                    sgn_o = (-1.0) ** (pb * (s3 + sg * h))
+                                    sec += 0.25 * spin_lift * fp * fL * fR * (sgn_e * s1_e + sgn_o * s1_o)
+                total += zb_osc * sec
+        return total / (n * (tau.imag**2.5) * (abs(et)**10))
+
+    tau = 0.23 + 1.17j
+    R = 1.35
+    class_i_rec = {}
+    max_allowed_err = 0.0
+    min_forbidden_err = 1e9
+    for n in (2, 3, 4, 6):
+        for sg in (0, 1):
+            for s3 in (0, 1):
+                allowed = ((n*sg + s3) % 2 == 1)
+                z0 = z_model(tau, R, n, sg, s3)
+                errT = float(abs(z_model(tau + 1.0, R, n, sg, s3) - z0) / abs(z0))
+                errS = float(abs(z_model(-1.0 / tau, R, n, sg, s3) - z0) / abs(z0))
+                if allowed:
+                    assert max(errT, errS) < 1e-13 and abs(z0.imag) / abs(z0) < 1e-13
+                    max_allowed_err = max(max_allowed_err, errT, errS)
+                else:
+                    assert max(errT, errS) > 1e-2
+                    min_forbidden_err = min(min_forbidden_err, max(errT, errS))
+                class_i_rec[f"N{n}_sg{sg}_s3{s3}"] = {
+                    "allowed": allowed, "errT": errT, "errS": errS,
+                }
+    class_ii_rec = {}
+    class_ii_max_err = 0.0
+    for label, n, sg, s1, s2, allowed in (
+        ("G2_s10_sg0", 2, 0, 1, 0, True), ("G2_s10_sg1", 2, 1, 1, 0, True),
+        ("G2_s01_sg0", 2, 0, 0, 1, True), ("G2_s01_sg1", 2, 1, 0, 1, True),
+        ("G2_s11_sg0", 2, 0, 1, 1, True), ("G2_s11_sg1", 2, 1, 1, 1, True),
+        ("G4_s11_sg0", 4, 0, 1, 1, True), ("G4_s11_sg1", 4, 1, 1, 1, True),
+        ("G4_s10_sg0_forbidden", 4, 0, 1, 0, False),
+    ):
+        z0 = z_model(tau, R, n, sg, 1, s1, s2)
+        errT = float(abs(z_model(tau + 1.0, R, n, sg, 1, s1, s2) - z0) / abs(z0))
+        errS = float(abs(z_model(-1.0 / tau, R, n, sg, 1, s1, s2) - z0) / abs(z0))
+        if allowed:
+            assert max(errT, errS) < 1e-13 and abs(z0.imag) / abs(z0) < 1e-13
+            class_ii_max_err = max(class_ii_max_err, errT, errS)
+        else:
+            assert max(errT, errS) > 1e-1
+        class_ii_rec[label] = {"allowed": allowed, "errT": errT, "errS": errS}
+    print(f"  Class I: 8 allowed max(errT,errS)={max_allowed_err:.2e}; 8 forbidden min max-err={min_forbidden_err:.2e}")
+    print(f"  Class II: 8 allowed (G2/G4, sg=0,1) max(errT,errS)={class_ii_max_err:.2e}; "
+          f"G4(1,0) forbidden errT={class_ii_rec['G4_s10_sg0_forbidden']['errT']:.2e}")
+    return {"class_I": class_i_rec, "class_II": class_ii_rec,
+            "max_allowed_error": max(max_allowed_err, class_ii_max_err),
+            "min_forbidden_error": min_forbidden_err}
+
+
 def check_bkt_rk_sanity():
     print("\n=== [7] BKT / anisotropic O(3) GN RG equations at R=sqrt(2 alpha') (beta=1) ===")
     def rhs(x, lam):
@@ -822,10 +1350,13 @@ def main():
     r1 = check_a2_equivalence()
     r2 = check_enhanced_currents()
     r3 = check_gso_involution()
+    r3b = check_orbifold_index_and_glsm_monomials()
     r4, comparisons = check_glsm_mirror_all()
+    all_saddles = check_all_saddle_branches()
     linear = check_linear_models()
     r5, reference = check_mirror_map_convergence()
     r6, thresholds = check_table2_staircase_and_classII()
+    r6b = check_modular_partition_functions()
     r7 = check_bkt_rk_sanity()
     print("\n=== [8] Exact Family B critical-point and field-translation checks ===")
     rb = fb.verify()
@@ -839,14 +1370,17 @@ def main():
         "a2_qexp_checks": r1,
         "enhanced_currents_and_moding": r2,
         "gso_involution": r3,
+        "orbifold_indices_and_glsm_monomials": r3b,
         "glsm_mirror_exact_complex_errors": r4,
         "glsm_mirror_comparisons": comparisons,
+        "all_non_origin_saddles": all_saddles,
         "linear_mirrors": linear,
         "mirror_map_j_convergence": r5,
         "mirror_map_reference": reference,
         "one_loop_RK4": r7,
         "family_b_extra_ops": r6,
         "thresholds_and_staircase": thresholds,
+        "modular_partition_functions": r6b,
         "family_b_representatives": rb,
     }
     result_path = Path(__file__).resolve().with_name("verify_results.json")
