@@ -686,14 +686,25 @@ def fit_pwqc(theta0, y_obs, L_inv, sectors, lv_map, max_nfev=160):
     return sol.x * scales, float(np.sum(sol.fun**2)), bool(sol.success)
 
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(SCRIPT_DIR, "data")
+
+
 def main():
     t0 = time.time()
-    h5_path = ".tmp/PC-000204/papers/energylevels.h5"
-    if not os.path.exists(h5_path):
-        print(f"ERROR: missing {h5_path}", file=sys.stderr)
+    candidates = [
+        os.environ.get("ENERGYLEVELS_H5", ""),
+        os.path.join(DATA_DIR, "energylevels.h5"),
+        os.path.join(SCRIPT_DIR, "energylevels.h5"),
+        "energylevels.h5",
+        ".tmp/PC-000204/papers/energylevels.h5",
+    ]
+    h5_path = next((p for p in candidates if p and os.path.exists(p)), None)
+    if h5_path is None:
+        print("ERROR: missing energylevels.h5 (set ENERGYLEVELS_H5 or place in data/energylevels.h5)", file=sys.stderr)
         sys.exit(1)
 
-    os.makedirs("submission/PC-000204/data", exist_ok=True)
+    os.makedirs(DATA_DIR, exist_ok=True)
     raw = load_basc_h5(h5_path)
 
     # Save compact summary of energylevels.h5 (no large arrays)
@@ -707,7 +718,7 @@ def main():
                 "dE_mean_MeV": raw[ens][st]["dE_mean"].tolist(),
                 "dE_cov_MeV2": raw[ens][st]["dE_cov"].tolist(),
             }
-    with open("submission/PC-000204/data/basc_energylevels_summary.json", "w") as f:
+    with open(os.path.join(DATA_DIR, "basc_energylevels_summary.json"), "w") as f:
         json.dump(summary_out, f, indent=2)
 
     print("=== Step 1a: PWQC Validation vs BaSc 2610.23332 Tables XII & XIII (NLOwSD) ===")
@@ -957,9 +968,10 @@ def main():
         "comparison_283_295_MeV": comparison,
         "runtime_sec": float(time.time() - t0),
     }
-    with open("submission/PC-000204/data/stage1_pwqc_results.json", "w") as f:
+    out_path = os.path.join(DATA_DIR, "stage1_pwqc_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-000204/data/stage1_pwqc_results.json in {time.time()-t0:.1f}s")
+    print(f"\nSaved {out_path} in {time.time()-t0:.1f}s")
 
 
 if __name__ == "__main__":

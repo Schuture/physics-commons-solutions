@@ -265,7 +265,9 @@ def main():
     ksw_2611_literal_check()
 
     # Load Stage 1 correlated PWQC results!
-    s1_path = "submission/PC-000204/data/stage1_pwqc_results.json"
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    data_dir = os.path.join(script_dir, "data")
+    s1_path = os.path.join(data_dir, "stage1_pwqc_results.json")
     if not os.path.exists(s1_path):
         print(f"ERROR: run stage1_basc_pwqc.py first ({s1_path} missing)", file=sys.stderr)
         sys.exit(1)
@@ -801,9 +803,10 @@ def main():
         "weinberg_fits": w_fits,
         "su4_breaking": su4,
     }
-    with open("submission/PC-000204/data/stage2_eft_results.json", "w") as f:
+    out_path = os.path.join(data_dir, "stage2_eft_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-000204/data/stage2_eft_results.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

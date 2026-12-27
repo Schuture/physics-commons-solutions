@@ -160,6 +160,99 @@ def solve_yamaguchi_doublet_B3(a_t_fm, r_t_fm, a_s_fm, r_s_fm, MN=938.9187, N=80
     return {"bound": True, "B3_MeV": float(b3), "K3_MeV": float(k3), "beta_t_MeV": bt, "beta_s_MeV": bs, "max_ev_thr": float(f_lo + 1.0)}
 
 
+class Yamaguchi3NF:
+    """UV-finite rank-1 Yamaguchi 2N + rank-1 separable 3N force:
+    K_3N(p, q) = (2 * c3 / pi) * h_i(p) * h_j(q),
+    with h_i(p) = beta_i^{-2} * (beta_3^2 / (p^2 + beta_3^2)), anchored to exact B_3^phys = 8.482 MeV."""
+
+    def __init__(self, beta3_MeV=400.0, N=80):
+        self.beta3 = float(beta3_MeV)
+        self.N = int(N)
+        x, w = np.polynomial.legendre.leggauss(N)
+        scale = 0.4 * max(350.0, beta3_MeV)
+        self.q = scale * (1.0 + x) / (1.0 - x)
+        self.dq = w * 2.0 * scale / (1.0 - x)**2
+        self.q2dq = self.q**2 * self.dq
+        self.h0 = (self.beta3**2) / (self.q**2 + self.beta3**2)
+
+    def _build_S0_and_u(self, K3, a_t_fm, r_t_fm, a_s_fm, r_s_fm):
+        bt, ct, kt = yamaguchi_params(a_t_fm, r_t_fm)
+        bs, cs, ks = yamaguchi_params(a_s_fm, r_s_fm)
+        q, q2dq, N = self.q, self.q2dq, self.N
+        ME = -K3**2
+        Ztt = Z_yamaguchi(q[:, None], q[None, :], ME, bt, bt)
+        Zts = Z_yamaguchi(q[:, None], q[None, :], ME, bt, bs)
+        Zss = Z_yamaguchi(q[:, None], q[None, :], ME, bs, bs)
+        tt = tau_yam(q, ME, bt, ct)
+        ts = tau_yam(q, ME, bs, cs)
+        sw = np.sqrt(np.concatenate([q2dq * tt, q2dq * ts]))
+        K0 = np.empty((2 * N, 2 * N))
+        K0[:N, :N] = 0.5 * Ztt / np.pi
+        K0[:N, N:] = 1.5 * Zts / np.pi
+        K0[N:, :N] = 1.5 * Zts.T / np.pi
+        K0[N:, N:] = 0.5 * Zss / np.pi
+        S0 = (sw[:, None] * K0) * sw[None, :]
+        u = np.concatenate([self.h0 / (bt**2), self.h0 / (bs**2)])
+        return S0, sw, u, kt, ks, bt, bs
+
+    def find_c3_for_K3(self, K3_target, a_t_fm, r_t_fm, a_s_fm, r_s_fm):
+        """Exact Weinstein-Aronszajn solve for c3 giving a bound state at K3_target."""
+        S0, sw, u, *_ = self._build_S0_and_u(K3_target, a_t_fm, r_t_fm, a_s_fm, r_s_fm)
+        v = sw * u
+        y = np.linalg.solve(np.eye(2 * self.N) - S0, v)
+        return float((np.pi / 2.0) / np.dot(v, y))
+
+    def max_ev(self, K3, a_t_fm, r_t_fm, a_s_fm, r_s_fm, c3):
+        S0, sw, u, kt, ks, *_ = self._build_S0_and_u(K3, a_t_fm, r_t_fm, a_s_fm, r_s_fm)
+        v = sw * u
+        S = S0 + (2.0 * c3 / np.pi) * np.outer(v, v)
+        return float(np.linalg.eigvalsh(S)[-1]), kt, ks
+
+    def solve_B3(self, a_t_fm, r_t_fm, a_s_fm, r_s_fm, c3, MN=938.9187, k_hi=300.0):
+        _, _, kt = yamaguchi_params(a_t_fm, r_t_fm)
+        _, _, ks = yamaguchi_params(a_s_fm, r_s_fm)
+        thr = max(kt if np.isfinite(kt) else 0.0, ks if np.isfinite(ks) else 0.0, 0.0)
+        k_lo = thr + 0.2 if thr > 0 else 0.2
+        ev_lo, _, _ = self.max_ev(k_lo, a_t_fm, r_t_fm, a_s_fm, r_s_fm, c3)
+        bd = thr**2 / MN if thr > 0 else 0.0
+        if ev_lo <= 1.0:
+            return {"bound": False, "B3_sep_MeV": 0.0, "B3_tot_MeV": 0.0, "K3_MeV": 0.0, "max_ev_thr": ev_lo, "B_d_MeV": float(bd)}
+        k3 = brentq(lambda k: self.max_ev(k, a_t_fm, r_t_fm, a_s_fm, r_s_fm, c3)[0] - 1.0, k_lo, k_hi, xtol=1e-5)
+        b3_tot = k3**2 / MN
+        return {"bound": True, "B3_sep_MeV": float(b3_tot - bd), "B3_tot_MeV": float(b3_tot), "K3_MeV": float(k3),
+                "max_ev_thr": ev_lo, "B_d_MeV": float(bd)}
+
+    def doublet_a_half(self, a_t_fm, r_t_fm, a_s_fm, r_s_fm, c3):
+        """Doublet nd scattering length a_nd^{1/2} in Yamaguchi + rank-1 3N force."""
+        bt, ct, kt = yamaguchi_params(a_t_fm, r_t_fm)
+        bs, cs, _ = yamaguchi_params(a_s_fm, r_s_fm)
+        q, q2dq, N = self.q, self.q2dq, self.N
+        ME = -kt**2
+        Ztt = Z_yamaguchi(q[:, None], q[None, :], ME, bt, bt)
+        Zts = Z_yamaguchi(q[:, None], q[None, :], ME, bt, bs)
+        Zss = Z_yamaguchi(q[:, None], q[None, :], ME, bs, bs)
+        Z0t = Z_yamaguchi(np.array([[1e-6]]), q[None, :], ME, bt, bt)[0]
+        Z0s = Z_yamaguchi(np.array([[1e-6]]), q[None, :], ME, bt, bs)[0]
+        Z00 = Z_yamaguchi(np.array([[1e-6]]), np.array([[1e-6]]), ME, bt, bt)[0, 0]
+        tt = tau_yam(q, ME, bt, ct)
+        ts = tau_yam(q, ME, bs, cs)
+        w = np.concatenate([q2dq * tt, q2dq * ts])
+        u = np.concatenate([self.h0 / (bt**2), self.h0 / (bs**2)])
+        u0 = 1.0 / (bt**2)
+        Kfull = np.empty((2 * N, 2 * N))
+        Kfull[:N, :N] = 0.5 * Ztt / np.pi
+        Kfull[:N, N:] = 1.5 * Zts / np.pi
+        Kfull[N:, :N] = 1.5 * Zts.T / np.pi
+        Kfull[N:, N:] = 0.5 * Zss / np.pi
+        Kfull += (2.0 * c3 / np.pi) * np.outer(u, u)
+        k0_vec = np.concatenate([0.5 * Z0t, 1.5 * Z0s]) + (2.0 * c3 * u0) * u
+        k00 = 0.5 * Z00 + 2.0 * c3 * (u0**2)
+        ext_fac = (4.0 / 3.0) * kt * bt * (bt + kt)**3
+        t = np.linalg.solve(np.eye(2 * N) - Kfull * w[None, :], ext_fac * k0_vec)
+        f0 = ext_fac * k00 + float(np.dot((k0_vec / np.pi) * w, t))
+        return float(-f0 * HC)
+
+
 def main():
     print("=== Independent Yamaguchi Rank-1 Separable Faddeev 3N Cross-Check ===")
     # 1. Quartet nd physical benchmark (classic Yamaguchi: a_3/2 ~ 6.28 fm, zero-range limit -> 5.09 fm!)
@@ -173,7 +266,10 @@ def main():
     print(f"  Quartet unitary check: a_nd/a_t = {rq_u['a_q_fm']/500.0:.5f} (exact: 1.17907)")
 
     # 2. Doublet Yamaguchi triton B_3 at Phys, J250 (Tab III & PWQC corr), D251, C103
-    s1 = json.load(open("submission/PC-000204/data/stage1_pwqc_results.json"))
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    data_dir = os.path.join(script_dir, "data")
+    s1 = json.load(open(os.path.join(data_dir, "stage1_pwqc_results.json")))
+    s2 = json.load(open(os.path.join(data_dir, "stage2_eft_results.json")))
     j_m = s1["combined_correlated"]["J250"]["mean"]
     cases = [
         ("Phys_138", 5.42, 1.754, -22.1, 2.68, 938.9),
@@ -201,18 +297,167 @@ def main():
         print(f"  Convergence N={N:3d}: a_3/2={aq:.6f} fm, B3={b3:.6f} MeV")
         conv.append({"N": N, "a_q_fm": aq, "B3_MeV": b3})
 
-    # Also test a_3/2 along a trajectory point M_pi = 180 MeV vs STM LO+NLO!
+    # 3. Finite-range (no-3NF) Yamaguchi cross-check of Borromean window & physical-point K_B3_tot
+    M0_c, c1_c, g_c = s2["ksw_diag"]["params"][:3]
+    def mn_of(mp):
+        return (M0_c - 4.0 * c1_c * (mp / 1000.0)**2 - 3.0 * np.pi * g_c**2 * (mp / 1000.0)**3 / (32.0 * np.pi**2 * M0_c**2)) * 1000.0
+    dMN_dMpi_phys = -8.0 * c1_c * 0.1381 - 9.0 * g_c**2 * (0.1381**2) / (32.0 * np.pi * M0_c**2)
+
+    borr_yam = {}
+    print("\n  Yamaguchi finite-range (no 3NF) Borromean upper edge along Weinberg trajectories:")
+    for wkey in ("diag_L400", "corr_L400", "corr_L450"):
+        wfw = s2["weinberg_fits"][wkey]
+        mps_w = np.array(wfw["Mpi_grid_MeV"])
+        tr_w = np.array(wfw["traj_grid_central"])
+        mk = (mps_w >= 130.0) & np.all(np.isfinite(tr_w), axis=1)
+        mps_w, tr_w = mps_w[mk], tr_w[mk]
+        mp_dw = float(brentq(lambda m: float(np.interp(m, mps_w, tr_w[:, 0])), 180.0, 260.0, xtol=0.01))
+        def f_yam(m):
+            at_v = float(np.interp(m, mps_w, tr_w[:, 0]))
+            rt_v = float(np.interp(m, mps_w, tr_w[:, 1]))
+            as_v = float(np.interp(m, mps_w, tr_w[:, 2]))
+            rs_v = float(np.interp(m, mps_w, tr_w[:, 3]))
+            if abs(at_v) < 1e-4:
+                at_v = -1e-4
+            ry = solve_yamaguchi_doublet_B3(1.0 / at_v, rt_v, 1.0 / as_v, rs_v, MN=mn_of(m), N=64)
+            return ry["max_ev_thr"] - 1.0
+        rt_y = float(brentq(f_yam, mp_dw + 0.5, 260.0, xtol=0.05))
+        print(f"    [{wkey}] M_pi*(d)={mp_dw:.2f} -> M_pi*(t,Yamaguchi)={rt_y:.2f} MeV (width={rt_y - mp_dw:.2f} MeV)")
+        borr_yam[wkey] = {
+            "Mpi_star_d_MeV": mp_dw,
+            "Mpi_star_t_MeV": rt_y,
+            "Delta_Borr_MeV": float(rt_y - mp_dw),
+        }
+
+    # Physical-point sensitivities K_d, K_{B3-Bd}, K_{B3,tot} in Yamaguchi (no 3NF) for Weinberg_corr_L400
+    wf400 = s2["weinberg_fits"]["corr_L400"]
+    at_inv_phys = s2["phys"]["a_inv_t"] * HC
+    as_inv_phys = s2["phys"]["a_inv_s"] * HC
+    r_t_phys, r_s_phys, MN_phys = 1.754, 2.68, 938.9187
+    dat0 = wf400["da_inv_dMpi_I0"][0]
+    dat1 = wf400["da_inv_dMpi_I1"][0]
+    drt0 = wf400["dr0_dMpi_I0_fm_per_MeV"]
+    drs0 = wf400["dr0_dMpi_I1_fm_per_MeV"]
+    phys_K_yam = {}
+    for lbl, drt_, drs_ in [("dr_zero", 0.0, 0.0), ("dr_corr_L400", drt0, drs0)]:
+        d = 0.5
+        vals = []
+        for dm in (-d, 0.0, +d):
+            at_v = (at_inv_phys + dat0 * dm) / HC
+            as_v = (as_inv_phys + dat1 * dm) / HC
+            rt_v = r_t_phys + drt_ * dm
+            rs_v = r_s_phys + drs_ * dm
+            mn_v = MN_phys + dMN_dMpi_phys * dm
+            ry = solve_yamaguchi_doublet_B3(1.0 / at_v, rt_v, 1.0 / as_v, rs_v, MN=mn_v, N=80)
+            _, _, kt_y = yamaguchi_params(1.0 / at_v, rt_v)
+            bd_y = kt_y**2 / mn_v
+            b3_tot_y = ry["K3_MeV"]**2 / mn_v
+            vals.append([bd_y, ry["B3_MeV"], b3_tot_y])
+        vals = np.array(vals)
+        Ks = (138.1 / (2.0 * vals[1])) * ((vals[2] - vals[0]) / (2.0 * d))
+        phys_K_yam[lbl] = {
+            "B_d_MeV": float(vals[1, 0]),
+            "B3_sep_MeV": float(vals[1, 1]),
+            "B3_tot_MeV": float(vals[1, 2]),
+            "K_d": float(Ks[0]),
+            "K_B3_minus_Bd": float(Ks[1]),
+            "K_B3_tot": float(Ks[2]),
+        }
+        print(f"  Yamaguchi phys K [{lbl}]: Bd={vals[1,0]:.3f}, B3_tot={vals[1,2]:.3f} MeV | "
+              f"K_d={Ks[0]:+.3f}, K_sep={Ks[1]:+.3f}, K_tot={Ks[2]:+.3f}")
+
+    # 4. Anchored UV-finite Yamaguchi + rank-1 3N force (exact B_3^phys = 8.482 MeV) across beta_3 = 200..600 MeV
+    print("\n  Anchored finite-range Yamaguchi + rank-1 3N force (exact B_3^phys = 8.482 MeV):")
+    K3_phys = np.sqrt(MN_phys * 8.482)
+    at_phys_fm = HC / at_inv_phys
+    as_phys_fm = HC / as_inv_phys
+    ym_3nf_rows = []
+    # Preload central trajectories for diag_L400, corr_L400, corr_L450
+    traj_cache = {}
+    for wkey in ("diag_L400", "corr_L400", "corr_L450"):
+        wfw = s2["weinberg_fits"][wkey]
+        mps_w = np.array(wfw["Mpi_grid_MeV"]); tr_w = np.array(wfw["traj_grid_central"])
+        mk = (mps_w >= 130.0) & np.all(np.isfinite(tr_w), axis=1)
+        mps_w, tr_w = mps_w[mk], tr_w[mk]
+        mp_dw = float(brentq(lambda m: float(np.interp(m, mps_w, tr_w[:, 0])), 180.0, 260.0, xtol=0.01))
+        traj_cache[wkey] = (mps_w, tr_w, mp_dw)
+
+    for beta3 in (200.0, 300.0, 400.0, 500.0, 600.0):
+        ym = Yamaguchi3NF(beta3_MeV=beta3, N=80)
+        c3 = ym.find_c3_for_K3(K3_phys, at_phys_fm, r_t_phys, as_phys_fm, r_s_phys)
+        a12 = ym.doublet_a_half(at_phys_fm, r_t_phys, as_phys_fm, r_s_phys, c3)
+        a12_no3n = ym.doublet_a_half(at_phys_fm, r_t_phys, as_phys_fm, r_s_phys, 0.0)
+        ks_dict = {}
+        for lbl, drt_, drs_ in [("dr_zero", 0.0, 0.0), ("dr_corr_L400", drt0, drs0)]:
+            d = 0.5
+            vals = []
+            for dm in (-d, 0.0, +d):
+                at_f = HC / (at_inv_phys + dat0 * dm)
+                as_f = HC / (as_inv_phys + dat1 * dm)
+                rt_f = r_t_phys + drt_ * dm
+                rs_f = r_s_phys + drs_ * dm
+                mn_f = MN_phys + dMN_dMpi_phys * dm
+                rr = ym.solve_B3(at_f, rt_f, as_f, rs_f, c3, MN=mn_f)
+                vals.append([rr["B_d_MeV"], rr["B3_sep_MeV"], rr["B3_tot_MeV"]])
+            vals = np.array(vals)
+            Ks = (138.1 / (2.0 * vals[1])) * ((vals[2] - vals[0]) / (2.0 * d))
+            ks_dict[lbl] = {"K_d": float(Ks[0]), "K_B3_minus_Bd": float(Ks[1]), "K_B3_tot": float(Ks[2])}
+        borr_3nf = {}
+        for wkey, (mps_w, tr_w, mp_dw) in traj_cache.items():
+            if beta3 != 400.0 and wkey != "corr_L400":
+                continue
+            def f_ym3(m):
+                at_v = float(np.interp(m, mps_w, tr_w[:, 0]))
+                rt_v = float(np.interp(m, mps_w, tr_w[:, 1]))
+                as_v = float(np.interp(m, mps_w, tr_w[:, 2]))
+                rs_v = float(np.interp(m, mps_w, tr_w[:, 3]))
+                if abs(at_v) < 1e-4:
+                    at_v = -1e-4
+                ev, _, _ = ym.max_ev(0.2, 1.0 / at_v, rt_v, 1.0 / as_v, rs_v, c3)
+                return ev - 1.0
+            rt_3 = float(brentq(f_ym3, mp_dw + 0.1, 260.0, xtol=0.05))
+            borr_3nf[wkey] = {"Mpi_star_d_MeV": mp_dw, "Mpi_star_t_MeV": rt_3, "Delta_Borr_MeV": float(rt_3 - mp_dw)}
+        rj_3 = ym.solve_B3(1.0 / j_m[0], j_m[1], 1.0 / j_m[3], j_m[4], c3, MN=969.0)
+        row_3 = {
+            "beta3_MeV": beta3, "c3_beta3_sq": float(c3 * beta3**2),
+            "a_half_fm": a12, "a_half_no3nf_fm": a12_no3n,
+            "phys_K_corr_L400": ks_dict,
+            "borromean_window": borr_3nf,
+            "J250_PWQC_corr_max_ev_thr": rj_3["max_ev_thr"],
+            "J250_PWQC_corr_bound": rj_3["bound"],
+        }
+        ym_3nf_rows.append(row_3)
+        b400 = borr_3nf["corr_L400"]
+        print(f"    beta3={beta3:5.0f}: a_1/2={a12:+.3f} fm | K_tot(dr=0)={ks_dict['dr_zero']['K_B3_tot']:+.3f}, "
+              f"K_tot(dr!=0)={ks_dict['dr_corr_L400']['K_B3_tot']:+.3f} | "
+              f"corr_L400 M_pi*(t)={b400['Mpi_star_t_MeV']:.2f} (w={b400['Delta_Borr_MeV']:.2f}) | "
+              f"J250 max_ev={rj_3['max_ev_thr']:.4f}")
+
+    # Quadrature convergence check for Yamaguchi3NF at beta3=400 MeV (N=48, 80, 128)
+    conv_3nf = []
+    for N_c in (48, 80, 128):
+        ym_c = Yamaguchi3NF(beta3_MeV=400.0, N=N_c)
+        c3_c = ym_c.find_c3_for_K3(K3_phys, at_phys_fm, r_t_phys, as_phys_fm, r_s_phys)
+        a12_c = ym_c.doublet_a_half(at_phys_fm, r_t_phys, as_phys_fm, r_s_phys, c3_c)
+        conv_3nf.append({"N": N_c, "c3_beta3_sq": float(c3_c * 400.0**2), "a_half_fm": a12_c})
+        print(f"    Yamaguchi+3NF conv (beta3=400) N={N_c:3d}: c3*b3^2={c3_c*400.0**2:+.8f}, a_1/2={a12_c:+.6f} fm")
+
     out = {
         "quartet_phys": rq_phys,
         "quartet_zero_range_limit": rq_zr,
         "quartet_unitary_ratio": float(rq_u["a_q_fm"] / 500.0),
         "doublet_ensembles": rows,
         "convergence": conv,
+        "borromean_window_yamaguchi": borr_yam,
+        "phys_K_yamaguchi_corr_L400": phys_K_yam,
+        "anchored_yamaguchi_3nf": ym_3nf_rows,
+        "anchored_yamaguchi_3nf_convergence": conv_3nf,
     }
-    os.makedirs("submission/PC-000204/data", exist_ok=True)
-    with open("submission/PC-000204/data/stage3_yamaguchi_results.json", "w") as f:
+    os.makedirs(data_dir, exist_ok=True)
+    out_path = os.path.join(data_dir, "stage3_yamaguchi_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-000204/data/stage3_yamaguchi_results.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":
