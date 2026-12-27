@@ -1,0 +1,5 @@
+model,true_tau_ns,df_rel_RMS_pct,dGamma_rel_RMS_pct,max_df_resid_ppm,app_tau_A1g1_ns,app_tau_A1g2_ns,app_tau_A1g3_ns,app_tau_ratio_A1g1_over_A1g2,spurious_dc66_MPa,spurious_dc66_over_c_1e5
+Single_Debye_95.7ns,95.66,13.4,12.2,1.35,93.7,94.9,95.2,0.987,0.269,0.41
+Single_Debye_116.9ns,116.88,17.0,14.2,1.32,113.1,116.8,115.9,0.968,0.282,0.43
+Single_Debye_69.0ns,69.03,9.5,9.3,0.85,67.9,68.4,68.6,0.993,0.133,0.2
+Minimax_multi_tau_wtau1.503,95.66,11.3,12.2,1.1,93.4,95.7,95.1,0.976,0.216,0.33

@@ -1,0 +1,271 @@
+{
+  "description": "Exact rational (fractions.Fraction) Sturm-theorem continuous [0, inf] dual proof certificates for all A1g minimax in-band dispersion bounds (degree-9 rational polynomials) and all c66 conditional two-frequency lower bounds (degree-3/degree-5 rational polynomials using conservative pi_hi = 3141592654/10^9 > pi). Zero positive real roots + P(0)>0 + P_lead>0 certifies strict non-negativity across all tau in [0, inf] with zero discretization error.",
+  "a1g_minimax_certificates": {
+    "A1g1_band21": {
+      "certified": true,
+      "M_cert": 2.06745,
+      "M_cert_frac": "41349/20000",
+      "wtau_frac": "1685469949/918065017",
+      "band_ratios_frac": [
+        "1679/2500",
+        "2817/2500",
+        "1679/2500",
+        "2817/2500"
+      ],
+      "dual_y1_y2_u1_u2_frac": [
+        "525302333440/9754999",
+        "-63122215600/2151987",
+        "0/1",
+        "362461357186/7274915"
+      ],
+      "dual_obj_lt_0": -0.999999999996097,
+      "inf_limit_ge_0": 1.0000000000049352,
+      "polynomial_degree": 9,
+      "P0_gt_0": 53849.552771865994,
+      "Plead_gt_0": 0.32796696667391173,
+      "sturm_positive_real_roots": 0
+    },
+    "A1g1_Re21_eta22": {
+      "certified": true,
+      "M_cert": 2.34002,
+      "M_cert_frac": "117001/50000",
+      "wtau_frac": "1685469949/918065017",
+      "band_ratios_frac": [
+        "1679/2500",
+        "2817/2500",
+        "434/625",
+        "1567/1250"
+      ],
+      "dual_y1_y2_u1_u2_frac": [
+        "353287579843/5155442",
+        "-293716021443/7868762",
+        "0/1",
+        "596350138089/9343441"
+      ],
+      "dual_obj_lt_0": -0.999999999994117,
+      "inf_limit_ge_0": 0.9999999999772453,
+      "polynomial_degree": 9,
+      "P0_gt_0": 68527.11752804124,
+      "Plead_gt_0": 0.43396274017753095,
+      "sturm_positive_real_roots": 0
+    },
+    "A1g2_band21": {
+      "certified": true,
+      "M_cert": 1.62885,
+      "M_cert_frac": "32577/20000",
+      "wtau_frac": "531156979/489885044",
+      "band_ratios_frac": [
+        "1679/2500",
+        "2817/2500",
+        "1679/2500",
+        "2817/2500"
+      ],
+      "dual_y1_y2_u1_u2_frac": [
+        "237440450182/5021769",
+        "-433309494975/9936187",
+        "0/1",
+        "524341704845/8658904"
+      ],
+      "dual_obj_lt_0": -0.9999999999981701,
+      "inf_limit_ge_0": 12960.34539928446,
+      "polynomial_degree": 9,
+      "P0_gt_0": 47282.232651880244,
+      "Plead_gt_0": 4250.565167628534,
+      "sturm_positive_real_roots": 0
+    },
+    "A1g2_Re21_eta22": {
+      "certified": true,
+      "M_cert": 1.81713,
+      "M_cert_frac": "181713/100000",
+      "wtau_frac": "531156979/489885044",
+      "band_ratios_frac": [
+        "1679/2500",
+        "2817/2500",
+        "434/625",
+        "1567/1250"
+      ],
+      "dual_y1_y2_u1_u2_frac": [
+        "171992511618/9206747",
+        "-107492039843/6238475",
+        "0/1",
+        "157652183193/7315831"
+      ],
+      "dual_obj_lt_0": -0.9999999999969998,
+      "inf_limit_ge_0": 2542.68051684651,
+      "polynomial_degree": 9,
+      "P0_gt_0": 18681.138041264738,
+      "Plead_gt_0": 1103.4286045118404,
+      "sturm_positive_real_roots": 0
+    },
+    "A1g3_band21": {
+      "certified": true,
+      "M_cert": 2.00312,
+      "M_cert_frac": "25039/12500",
+      "wtau_frac": "1036022315/616035029",
+      "band_ratios_frac": [
+        "1679/2500",
+        "2817/2500",
+        "1679/2500",
+        "2817/2500"
+      ],
+      "dual_y1_y2_u1_u2_frac": [
+        "521481235045/8375152",
+        "-236284799930/6381849",
+        "0/1",
+        "385386846880/6655381"
+      ],
+      "dual_obj_lt_0": -1.0000000000065326,
+      "inf_limit_ge_0": 0.9999999999998974,
+      "polynomial_degree": 9,
+      "P0_gt_0": 62265.28605630083,
+      "Plead_gt_0": 0.3279669666722595,
+      "sturm_positive_real_roots": 0
+    },
+    "A1g3_Re21_eta22": {
+      "certified": true,
+      "M_cert": 2.26508,
+      "M_cert_frac": "56627/25000",
+      "wtau_frac": "1036022315/616035029",
+      "band_ratios_frac": [
+        "1679/2500",
+        "2817/2500",
+        "434/625",
+        "1567/1250"
+      ],
+      "dual_y1_y2_u1_u2_frac": [
+        "606536718638/8625009",
+        "-8018046894/191747",
+        "0/1",
+        "576174089749/8715319"
+      ],
+      "dual_obj_lt_0": -1.0000000000091382,
+      "inf_limit_ge_0": 0.9999999999879364,
+      "polynomial_degree": 9,
+      "P0_gt_0": 70323.02443255422,
+      "Plead_gt_0": 0.4339627401821705,
+      "sturm_positive_real_roots": 0
+    },
+    "Shared_tau_rank1_band21": {
+      "certified": true,
+      "M_cert": 1.91289,
+      "M_cert_frac": "191289/100000",
+      "wtau_frac": "1086350714/722959181",
+      "band_ratios_frac": [
+        "1679/2500",
+        "2817/2500",
+        "1679/2500",
+        "2817/2500"
+      ],
+      "dual_y1_y2_u1_u2_frac": [
+        "26835431695/451462",
+        "-354576367720/8963371",
+        "0/1",
+        "533282793865/9577562"
+      ],
+      "dual_obj_lt_0": -0.9999999999979251,
+      "inf_limit_ge_0": 0.9999999999982285,
+      "polynomial_degree": 9,
+      "P0_gt_0": 59441.174882935884,
+      "Plead_gt_0": 0.32796696667171216,
+      "sturm_positive_real_roots": 0
+    },
+    "Shared_tau_rank1_Re21_eta22": {
+      "certified": true,
+      "M_cert": 2.16101,
+      "M_cert_frac": "216101/100000",
+      "wtau_frac": "1086350714/722959181",
+      "band_ratios_frac": [
+        "1679/2500",
+        "2817/2500",
+        "434/625",
+        "1567/1250"
+      ],
+      "dual_y1_y2_u1_u2_frac": [
+        "623555687408/9134081",
+        "-115861725386/2550231",
+        "0/1",
+        "233487442846/3591005"
+      ],
+      "dual_obj_lt_0": -1.0000000000108296,
+      "inf_limit_ge_0": 0.9999999999821045,
+      "polynomial_degree": 9,
+      "P0_gt_0": 68266.93209836874,
+      "Plead_gt_0": 0.43396274017963965,
+      "sturm_positive_real_roots": 0
+    }
+  },
+  "c66_conditional_bound_certificates": {
+    "eta2_169_global": {
+      "certified": true,
+      "objective_kind": "eta2_169",
+      "eta1_max_Pa_s": null,
+      "B_lp_mP": 0.312274,
+      "B_cert_mP": 0.312224,
+      "pi_upper_bound_frac": "1570796327/500000000",
+      "dual_nu1_nu2_lam_frac": [
+        "26495463/95088298",
+        "-1108813/3978743",
+        "0/1"
+      ],
+      "tau0_cond_nu1_plus_nu2_le_0": -4.362050163585079e-05,
+      "polynomial_degree": 3,
+      "P0_gt_0": 4.362050163585079e-05,
+      "Plead_gt_0": 636.6197722844561,
+      "sturm_positive_real_roots": 0
+    },
+    "eta2_169_con0.02": {
+      "certified": true,
+      "objective_kind": "eta2_169",
+      "eta1_max_Pa_s": 0.02,
+      "B_lp_mP": 0.60223,
+      "B_cert_mP": 0.60218,
+      "pi_upper_bound_frac": "1570796327/500000000",
+      "dual_nu1_nu2_lam_frac": [
+        "69789347/69823810",
+        "-63418447/63446995",
+        "98300007/59640940"
+      ],
+      "tau0_cond_nu1_plus_nu2_le_0": -4.3620501635805e-05,
+      "polynomial_degree": 3,
+      "P0_gt_0": 4.3620501635805e-05,
+      "Plead_gt_0": 8168.4836226583775,
+      "sturm_positive_real_roots": 0
+    },
+    "diff_103_169_global": {
+      "certified": true,
+      "objective_kind": "diff_103_169",
+      "eta1_max_Pa_s": null,
+      "B_lp_mP": 0.521605,
+      "B_cert_mP": 0.521555,
+      "pi_upper_bound_frac": "1570796327/500000000",
+      "dual_nu1_nu2_lam_frac": [
+        "38003005/81645237",
+        "-46236365/99232496",
+        "0/1"
+      ],
+      "tau0_cond_nu1_plus_nu2_le_0": -0.0004746979684371611,
+      "polynomial_degree": 5,
+      "P0_gt_0": 0.0004746979684371611,
+      "Plead_gt_0": 1820166.2117841202,
+      "sturm_positive_real_roots": 0
+    },
+    "diff_103_169_con0.02": {
+      "certified": true,
+      "objective_kind": "diff_103_169",
+      "eta1_max_Pa_s": 0.02,
+      "B_lp_mP": 0.9988,
+      "B_cert_mP": 0.99875,
+      "pi_upper_bound_frac": "1570796327/500000000",
+      "dual_nu1_nu2_lam_frac": [
+        "127959434/77789435",
+        "-6887438/4156653",
+        "57186641/21282537"
+      ],
+      "tau0_cond_nu1_plus_nu2_le_0": -0.012021095642317667,
+      "polynomial_degree": 5,
+      "P0_gt_0": 0.012021095642317667,
+      "Plead_gt_0": 22825309.230660032,
+      "sturm_positive_real_roots": 0
+    }
+  }
+}

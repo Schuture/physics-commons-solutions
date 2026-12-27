@@ -1,0 +1,5 @@
+channel,wtau_2.5MHz,tau_ns,single_Debye_1.68_2.82MHz,single_Debye_1.74_3.13MHz,all_overdamped_minimax_1.68_2.82MHz,all_overdamped_minimax_Re21_eta22,eta_1.74_3.13_if_Re_le_1.10x
+A1g1,1.8359,116.88,2.095,2.399,2.068,2.34,2.697
+A1g2,1.0842,69.03,1.629,1.817,1.629,1.817,2.36
+A1g3,1.6818,107.06,2.017,2.303,2.003,2.265,2.65
+Shared_tau_rank1,1.5026,95.66,1.916,2.178,1.913,2.161,2.585
