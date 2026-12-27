@@ -322,7 +322,7 @@ def run_part_A():
 # ---- Part B: Exact 18-component O(3) & O(4) Bounce (Lower Bound via K2=K3=0) ----
 
 def solve_bounce_OD(beta, D=3, Rmax=None, N=201, K1=1.0, ansatz="18d",
-                    init_R=None, init_w=2.5, seed=0):
+                    init_R=None, init_w=2.5, seed=0, noise_amp=0.03):
     """
     Find the exact O(D)-symmetric (D=3 thermal, D=4 quantum) bounce of the isotropic-gradient
     18-component GL functional (K1=1, K2=K3=0 -> rigorous LOWER bound on the full K1=K2=K3=1
@@ -374,7 +374,7 @@ def solve_bounce_OD(beta, D=3, Rmax=None, N=201, K1=1.0, ansatz="18d",
     if seed > 0:
         rng = np.random.default_rng(seed)
         bump = np.exp(-((rs - init_R) / (2.0 * init_w))**2)[:, None]
-        X0 = X0 + 0.08 * bump * rng.normal(size=X0.shape)
+        X0 = X0 + noise_amp * bump * rng.normal(size=X0.shape)
 
     if ansatz == "linear":
         # 1-component straight-line path X(r) = xA + phi(r) * (xB - xA)
@@ -601,12 +601,13 @@ def run_part_B():
         })
         print(f"  [SC x{mult:.2f}] Ec/kBT >= {b3['S_dimless']*conv_E:.3e}, SE/hbar >= {b4['S_dimless']*conv_S:.3e}")
 
-    # Multi-start uniqueness check at (29.3 bar, 0.67 Tc)
+    # Multi-start uniqueness check at (29.3 bar, 0.67 Tc) with structured 0.03 random perturbations
     R3_0 = 2.0 * 0.88 * fB0 / eps0
-    for seed in [1, 2, 3, 4]:
-        # Initialize with slightly perturbed wall inside guaranteed V<0 region
+    for seed in [0, 1, 2, 3, 4]:
+        # Initialize with baseline (seed=0) and 0.03 wall-localized random perturbations (seeds 1..4)
         b3 = solve_bounce_OD(beta0, D=3, Rmax=1.65*R3_0 + 25.0, N=181, K1=1.0, ansatz="18d",
-                             init_R=(1.35 + 0.04 * seed) * R3_0, init_w=1.5 + 0.5 * seed, seed=seed)
+                             init_R=(1.35 + 0.04 * seed) * R3_0, init_w=1.5 + 0.5 * seed,
+                             seed=seed, noise_amp=0.03)
         if b3 is None:
             results["multistart_29.3_0.67"].append({"seed": seed, "status": "V>=0_skip"})
             print(f"  [multistart s={seed}] V>=0_skip")
@@ -978,6 +979,39 @@ def run_part_C():
     print(f"  [3D E=0 B-bubble] R0={R0_3d:.3f}, E0={r3['E'][0]:.2e}, drift={results['3d_E0_B_bubble']['E_drift_abs']:.2e}, "
           f"min_vmax={results['3d_E0_B_bubble']['min_vmax_after_t1']:.4f}, virial_err={results['3d_E0_B_bubble']['virial_rel_err']:.3e}")
 
+    # 4b. Short-time T=8.0 3D radial virial O(dr^2) refinement check (dr=0.50 -> dr=0.25)
+    ref_rows = []
+    for dr_r, dt_r, nsteps_r in [(0.50, 0.02, 400), (0.25, 0.01, 800)]:
+        Nr = int(round(Rmax3 / dr_r)) + 1
+        rs_r = np.linspace(0.0, Rmax3, Nr)
+        def _E_bub_r(R0):
+            sr = 0.5 * (1.0 - np.tanh((rs_r - R0) / 2.0))
+            Xd = (1.0 - sr[:, None]) * xA3[None, :] + sr[:, None] * xB3[None, :]
+            rm = 0.5 * (rs_r[:-1] + rs_r[1:])
+            dXd = (Xd[1:] - Xd[:-1]) / dr_r
+            EG = float(np.sum(4.0 * math.pi * rm**2 * dr_r * np.sum(dXd**2, axis=1)))
+            fb, _ = bulk_f_grad_grid(Xd, beta3)
+            EV = float(np.trapezoid(4.0 * math.pi * rs_r**2 * (fb - fA3), dx=dr_r))
+            return EG + EV
+        R0_r = brentq(_E_bub_r, 10.0, 105.0)
+        sr0 = 0.5 * (1.0 - np.tanh((rs_r - R0_r) / 2.0))
+        X0_r = (1.0 - sr0[:, None]) * xA3[None, :] + sr0[:, None] * xB3[None, :]
+        rr = tdgl_3d_radial_run(beta3, X0_r, np.zeros_like(X0_r), dr=dr_r, dt=dt_r, n_steps=nsteps_r, f_ref=fA3)
+        lhs_r = 2.0 * float(np.trapezoid(3.0 * rr["K"] + rr["G"], rr["t"]))
+        dX_r = np.zeros_like(rr["X_final"])
+        dX_r[1:-1] = (rr["X_final"][2:] - rr["X_final"][:-2]) / (2.0 * dr_r)
+        ev_r = float(np.trapezoid(4.0 * math.pi * rs_r**2 * (2.0 * rs_r * np.sum(dX_r * rr["V_final"], axis=1)), dx=dr_r))
+        bdry_r = -4.0 * math.pi * Rmax3**3 * float(np.trapezoid(rr["Gb"], rr["t"]))
+        rhs_r = 3.0 * float(np.mean(rr["E"])) * rr["t"][-1] - bdry_r - ev_r
+        verr_r = float(abs(lhs_r - rhs_r) / max(abs(lhs_r), 1e-12))
+        ref_rows.append({"T": 8.0, "dr": dr_r, "dt": dt_r, "R0_E0": float(R0_r), "virial_rel_err": verr_r})
+    results["3d_virial_refinement_T8"] = {
+        "runs": ref_rows,
+        "convergence_ratio": float(ref_rows[0]["virial_rel_err"] / ref_rows[1]["virial_rel_err"]),
+    }
+    print(f"  [3D virial T=8 refinement] dr=0.50: {ref_rows[0]['virial_rel_err']:.3e}, "
+          f"dr=0.25: {ref_rows[1]['virial_rel_err']:.3e} (ratio={results['3d_virial_refinement_T8']['convergence_ratio']:.2f}x)")
+
     # 5. Toy complex scalar check of K_Gamma != 0
     kg = check_kgamma_toy()
     results["kgamma_toy_check"] = kg
@@ -995,10 +1029,11 @@ def main():
     partB = run_part_B()
     partC = run_part_C()
     out = {"part_A": partA, "part_B": partB, "part_C": partC, "runtime_s": round(time.time() - t0, 2)}
-    os.makedirs("submission/PC-015972", exist_ok=True)
-    with open("submission/PC-015972/gl_wall_bounce_tdgl_data.json", "w") as f:
+    here = os.path.dirname(os.path.abspath(__file__))
+    out_path = os.path.join(here, "gl_wall_bounce_tdgl_data.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"[done] saved submission/PC-015972/gl_wall_bounce_tdgl_data.json in {time.time()-t0:.2f}s")
+    print(f"[done] saved {out_path} in {time.time()-t0:.2f}s")
 
 
 if __name__ == "__main__":

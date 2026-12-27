@@ -988,10 +988,11 @@ def main():
         "R_A_manifold_check": ra_res,
         "runtime_s": round(time.time() - t0, 2),
     }
-    os.makedirs("submission/PC-015972", exist_ok=True)
-    with open("submission/PC-015972/gl_landscape_data.json", "w") as f:
+    here = os.path.dirname(os.path.abspath(__file__))
+    out_path = os.path.join(here, "gl_landscape_data.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"[done] saved submission/PC-015972/gl_landscape_data.json in {time.time()-t0:.2f}s")
+    print(f"[done] saved {out_path} in {time.time()-t0:.2f}s")
 
 
 if __name__ == "__main__":

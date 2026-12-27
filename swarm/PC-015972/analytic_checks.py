@@ -13,9 +13,12 @@ Independent algebraic and numerical checks of the exact theorems used in solutio
    verified across all u = r2/lambda2c in (0, 1] and all points of tye_wohns_data.json.
 4. Verification of the 5-term comparison between strong-coupling GL energy scale
    f_A - f_B and Tye & Wohns (2011) Sec. 2 values, plus Tye & Wohns typo audit.
-5. Exact check of the generalized CPS stress-tensor virial identity (Theorem 1 & 2)
+5. Exact check of the generalized stress-tensor virial identity (Theorem 1 & 2)
    on the 3D BBM logarithmic oscillon (Saffin, Padilla & Copeland 2008, arXiv:0804.3801)
-   and on a 1D Dirichlet box mode.
+   and verification of what Theorem 1 & 2 add beyond Cardella, Elitzur & Rabinovici
+   (2008, arXiv:0807.1732, Sec. III.A): K1-K2-K3 pointwise indefiniteness vs global
+   dot{H}^1(R^3) IBP coercivity on a slowly decaying 1/r Goldstone-like tail, and the
+   exact Dirichlet boundary-stress identity for general K1, K2, K3.
 6. Check of Barton & Moore (1974) inert state list completeness against random
    18D stationary-point search and exact 18x18 Hessian eigenvalues at (29.3 bar, 0.67 Tc).
 """
@@ -28,7 +31,8 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import minimize
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import gl_landscape as gl
 
 
@@ -97,7 +101,7 @@ def check_inert_instability_theorem():
         A_out[name] = {"numeric_d2beta": float(num), "analytic_d2beta": float(analytic), "abs_err": float(abs(num - analytic))}
 
     # Check margin of beta1 < 0, beta5 < 0, beta345 > 0 across ALL 120 (P, T) points in gl_landscape_data.json
-    grid = json.load(open("submission/PC-015972/gl_landscape_data.json"))["grid"]
+    grid = json.load(open(os.path.join(HERE, "gl_landscape_data.json")))["grid"]
     max_b1, max_b5, min_b345 = -1e9, -1e9, 1e9
     all_planar_unstable = True
     all_only_AB = True
@@ -252,27 +256,182 @@ def check_tw_phi_upper_bound():
     strictly_inc = bool(np.all(np.diff(gs) > 0))
     I_all, _ = quad(lambda x: x**1.5 * math.sqrt(1.0 + x**2), 0.0, 1.0)
     I_grow, _ = quad(lambda x: x**1.5 * math.sqrt(1.0 + x**2 / 3.0), 0.0, 1.0)
+    I_grow_tight, _ = quad(lambda x: x**1.5 * math.sqrt(1.0 - x**2 / 3.0), 0.0, 1.0)
     C1_all = (8.0 / math.pi) * I_all
     C1_grow = (8.0 / math.pi) * I_grow
+    C1_grow_tight = (8.0 / math.pi) * I_grow_tight
 
     # Verify against all 90 grid points in tye_wohns_data.json
-    tw = json.load(open("submission/PC-015972/tye_wohns_data.json"))
+    tw = json.load(open(os.path.join(HERE, "tye_wohns_data.json")))
     violations = 0
+    violations_tight = 0
     max_ratio = 0.0
     for r in tw["grid_2d"]:
         if not r["has_window"]:
             continue
         lhs = r["max_ln_Phi_over_SE_AB"]
         rhs = 0.5 + C1_grow * math.sqrt(r["s1_s2"])
+        rhs_tight = 0.5 + C1_grow_tight * math.sqrt(r["s1_s2"])
         max_ratio = max(max_ratio, lhs)
         if lhs > rhs + 1e-12:
             violations += 1
+        if lhs > rhs_tight + 1e-12:
+            violations_tight += 1
     return {
         "g_strictly_increasing_on_0_1": strictly_inc,
         "g_at_1": g1, "g_max": g_max,
-        "C1_all_u": C1_all, "C1_growing_B_u_ge_2_3": C1_grow,
+        "C1_all_u": C1_all,
+        "C1_growing_B_u_ge_2_3": C1_grow,
+        "C1_growing_B_u_ge_2_3_tight": C1_grow_tight,
         "tw_grid_bound_violations": violations,
+        "tw_grid_bound_violations_tight": violations_tight,
         "tw_grid_max_lnPhi_over_SE_AB": max_ratio,
+    }
+
+
+def check_theorem1_k123_and_goldstone():
+    """
+    Verify concrete technical additions of Theorem 1 & 2 beyond Cardella, Elitzur & Rabinovici
+    (2008, JHEP 09 (2008) 077, arXiv:0807.1732, Sec. III.A):
+    1. Pointwise symmetric/antisymmetric decomposition of the 3He gradient energy:
+         f_grad(dA) = (K1 + K3)||S||_F^2 + (K1 - K3)||W||_F^2 + K2|Tr S|^2,
+       showing that f_grad vanishes pointwise on nonzero purely skew derivatives at weak
+       coupling (K1=K2=K3=1) and is pointwise negative for K3 > K1 (even when K1>0, K2+K3>=0).
+    2. Global dot{H}^1(R^3) double integration by parts on an explicit slowly decaying 1/r
+       Goldstone-like field v_rot(r) = (-y, x, 0)/(1 + r^2) in dot{H}^1(R^3) \\ L^2(R^3):
+       int_{B_R} |v|^2 d^3x diverges ~ (8*pi/3)*R, yet int_{R^3} |grad v|^2 d^3x = 5*pi^2/3,
+       div(v) = 0, f_grad(0) = 2(K1 - K3) <= 0 for K3 >= K1, and
+       int_{B_R} (v_{j,k} v_{k,j} - |div v|^2) d^3x = -(8*pi/3) R^3/(1+R^2)^2 -> 0 as R -> inf,
+       so int_{R^3} f_grad d^3x = (5*pi^2/3) K1 > 0 strictly.
+    3. Exact Dirichlet boundary-stress identity on dV:
+         n_i x^j T^i_j|_{dV} = -(x . n) [K1 |d_n A|^2 + (K2 + K3) sum_a |n . d_n A_a|^2]
+       for general K1, K2, K3.
+    """
+    rng = np.random.default_rng(42)
+    M = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
+    S = 0.5 * (M + M.T)
+    W = 0.5 * (M - M.T)
+    max_decomp_err = 0.0
+    for K1, K2, K3 in [(1.0, 1.0, 1.0), (1.0, 0.5, 1.5), (1.0, -0.5, 0.5)]:
+        f_dir = (K1 * np.sum(np.abs(M)**2)
+                 + K2 * abs(np.trace(M))**2
+                 + K3 * np.sum(np.conj(M) * M.T).real)
+        f_dec = ((K1 + K3) * np.sum(np.abs(S)**2)
+                 + (K1 - K3) * np.sum(np.abs(W)**2)
+                 + K2 * abs(np.trace(S))**2)
+        max_decomp_err = max(max_decomp_err, float(abs(f_dir - f_dec)))
+    assert max_decomp_err < 1e-13
+
+    M_skew = np.array([[0, 1 + 0.5j, -0.3], [-(1 + 0.5j), 0, 0.7j], [0.3, -0.7j, 0]], dtype=complex)
+    skew_norm2 = float(np.sum(np.abs(M_skew)**2))
+    f_skew_wc = float(np.sum(np.abs(M_skew)**2) + np.sum(np.conj(M_skew) * M_skew.T).real)
+    f_skew_k3gt = float(1.0 * np.sum(np.abs(M_skew)**2) + 1.5 * np.sum(np.conj(M_skew) * M_skew.T).real)
+    assert abs(f_skew_wc) < 1e-14 and f_skew_k3gt < 0.0
+
+    # Slowly decaying 1/r rotational Goldstone-like field v_rot = (-y, x, 0)/(1 + r^2)
+    def fr(r): return 1.0 / (1.0 + r**2)
+    def fpr(r): return -2.0 * r / (1.0 + r**2)**2
+    radii_rows = []
+    for R in [10.0, 100.0, 1000.0]:
+        l2_sq, _ = quad(lambda r: 4.0 * math.pi * r**2 * (2.0 / 3.0) * r**2 * fr(r)**2, 0.0, R)
+        grad_sq, _ = quad(
+            lambda r: 4.0 * math.pi * r**2 * (2.0 * fr(r)**2 + (4.0 / 3.0) * r * fr(r) * fpr(r)
+                                              + (2.0 / 3.0) * r**2 * fpr(r)**2),
+            0.0, R,
+        )
+        k3_int, _ = quad(
+            lambda r: 4.0 * math.pi * r**2 * (-2.0 * fr(r)**2 - (4.0 / 3.0) * r * fr(r) * fpr(r)),
+            0.0, R,
+        )
+        exact_bdry = -(8.0 * math.pi / 3.0) * R**3 * fr(R)**2
+        assert abs(k3_int - exact_bdry) < 1e-10
+        radii_rows.append({
+            "R": R, "L2_norm_sq_B_R": float(l2_sq), "grad_norm_sq_B_R": float(grad_sq),
+            "k3_minus_div_sq_B_R": float(k3_int), "analytic_bdry_term": float(exact_bdry),
+        })
+    grad_inf, _ = quad(
+        lambda r: 4.0 * math.pi * r**2 * (2.0 * fr(r)**2 + (4.0 / 3.0) * r * fr(r) * fpr(r)
+                                          + (2.0 / 3.0) * r**2 * fpr(r)**2),
+        0.0, np.inf,
+    )
+    assert abs(grad_inf - 5.0 * math.pi**2 / 3.0) < 1e-10
+
+    # Smooth C_c^infty radial virial cutoff chi_R boundary integral on the same 1/r field
+    # for K1=1, K2=0.5, K3=1.5: int_{R<=r<=2R} (x_i x_j/(r R)) chi'(r/R) T^i_j d^3x = O(1/R) -> 0
+    def _chi_prime(s):
+        if s <= 1.0 or s >= 2.0:
+            return 0.0
+        u = s - 1.0
+        ea = math.exp(-1.0 / u)
+        eb = math.exp(-1.0 / (1.0 - u))
+        return -ea * eb * (1.0 / u**2 + 1.0 / (1.0 - u)**2) / (ea + eb)**2
+
+    rs_g, wr_g = np.polynomial.legendre.leggauss(64)
+    mus_g, wm_g = np.polynomial.legendre.leggauss(32)
+    cutoff_rows = []
+    K1_c, K2_c, K3_c = 1.0, 0.5, 1.5
+    for R in [10.0, 100.0, 1000.0]:
+        rs_R = 0.5 * R * (rs_g + 3.0)
+        wrs_R = 0.5 * R * wr_g
+        tot_c = 0.0
+        for r, wr in zip(rs_R, wrs_R):
+            cp = _chi_prime(float(r) / R)
+            if cp == 0.0:
+                continue
+            fv = fr(float(r))
+            fpv = fpr(float(r))
+            for mu, wm in zip(mus_g, wm_g):
+                st = math.sqrt(max(0.0, 1.0 - float(mu)**2))
+                x0, z0 = float(r) * st, float(r) * float(mu)
+                nv = np.array([st, 0.0, float(mu)])
+                Mv = np.array([
+                    [0.0, -fv, 0.0],
+                    [fv + x0**2 * fpv / float(r), 0.0, x0 * z0 * fpv / float(r)],
+                    [0.0, 0.0, 0.0],
+                ])
+                divv = float(np.trace(Mv))
+                Gv = K1_c * float(np.sum(Mv**2)) + K2_c * divv**2 + K3_c * float(np.sum(Mv * Mv.T))
+                Mn = Mv @ nv
+                Pn = 2.0 * K1_c * (Mv @ nv) + 2.0 * K2_c * divv * nv + 2.0 * K3_c * (Mv.T @ nv)
+                nTn = -float(np.dot(Pn, Mn)) + Gv
+                tot_c += (float(r) / R) * cp * nTn * (2.0 * math.pi * float(r)**2) * float(wr) * float(wm)
+        cutoff_rows.append({"R": R, "chi_R_virial_bdry_integral": float(tot_c), "R_times_integral": float(R * tot_c)})
+    assert abs(cutoff_rows[-1]["chi_R_virial_bdry_integral"]) < 5e-3
+
+    # Dirichlet boundary-stress identity for general K1, K2, K3
+    n = np.array([0.3, -0.5, math.sqrt(1.0 - 0.09 - 0.25)])
+    x = np.array([1.2, -0.7, 2.1])
+    g = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
+    dA = g[:, :, None] * n[None, None, :]
+    K1, K2, K3 = 1.0, 0.7, 1.3
+    G_val = float(K1 * np.sum(np.abs(dA)**2)
+                  + K2 * np.sum(np.abs(np.einsum("ajj->a", dA))**2)
+                  + K3 * np.einsum("ajk,akj->", np.conj(dA), dA).real)
+    G_bdry = float(K1 * np.sum(np.abs(g)**2) + (K2 + K3) * np.sum(np.abs(g @ n)**2))
+    divA = np.einsum("all->a", dA)
+    P = np.zeros((3, 3, 3), dtype=complex)
+    for i in range(3):
+        for m in range(3):
+            P[:, m, i] = K1 * dA[:, m, i] + (K2 * divA if i == m else 0.0) + K3 * dA[:, i, m]
+    T = np.zeros((3, 3))
+    for i in range(3):
+        for j in range(3):
+            T[i, j] = -2.0 * float(np.sum(P[:, :, i] * np.conj(dA[:, :, j])).real) + (G_val if i == j else 0.0)
+    n_x_T = float(n @ T @ x)
+    expected = -float(np.dot(x, n)) * G_val
+    assert abs(G_val - G_bdry) < 1e-13 and abs(n_x_T - expected) < 1e-12
+
+    return {
+        "max_sym_skew_decomp_err": max_decomp_err,
+        "purely_skew_norm2": skew_norm2,
+        "purely_skew_f_grad_K111": f_skew_wc,
+        "purely_skew_f_grad_K1_0p5_1p5": f_skew_k3gt,
+        "goldstone_1_over_r_field_grad_inf": float(grad_inf),
+        "goldstone_1_over_r_exact_5pi2_over_3": float(5.0 * math.pi**2 / 3.0),
+        "goldstone_1_over_r_radii": radii_rows,
+        "chi_R_virial_cutoff_radii": cutoff_rows,
+        "dirichlet_bdry_G_err": float(abs(G_val - G_bdry)),
+        "dirichlet_bdry_stress_err": float(abs(n_x_T - expected)),
     }
 
 
@@ -336,7 +495,8 @@ def check_cps_virial_on_bbm_oscillon():
 
 
 def check_physical_energy_scales():
-    """Compare RWS strong-coupling GL condensation energy and surface tension to TW (2011) Sec. 2."""
+    """Compare RWS strong-coupling GL condensation energy, dipole sub-phase scaling, and surface tension to TW (2011) Sec. 2."""
+    xi_D = 10e-6  # 10 um nuclear dipole length
     rows = []
     for p, t in [(34.0, 0.70), (29.3, 0.67), (22.0, 0.60)]:
         mp = gl.mat_params(p)
@@ -346,12 +506,24 @@ def check_physical_energy_scales():
         fA = -es["f_scale"] / (4.0 * bi["A"])
         fB = -es["f_scale"] / (4.0 * bi["B"])
         eps_AB = fA - fB
+        xi = es["xi_T"]
+        f_D = (xi / xi_D)**2 * abs(fB)
+        sig_AB = 0.904 * abs(fB) * xi
+        sig_D = (xi / xi_D) * abs(fB) * xi
+        s_rat = sig_D / sig_AB
+        e_rat_fD = f_D / eps_AB
+        e_rat_tw = 0.1 * f_D / eps_AB
         rows.append({
             "p_bar": p, "t_red": t, "Tc_mK": mp["Tc"]*1e3,
-            "xi_T_nm": es["xi_T"]*1e9,
+            "xi_T_nm": xi*1e9,
             "fB_abs_J_m3": abs(fB),
             "eps_AB_J_m3": eps_AB,
-            "kBT_over_fB_xi3": (gl.KB * t * mp["Tc"]) / (abs(fB) * es["xi_T"]**3),
+            "absfB_over_eps_AB": abs(fB) / eps_AB,
+            "kBT_over_fB_xi3": (gl.KB * t * mp["Tc"]) / (abs(fB) * xi**3),
+            "dipole_sigma1_over_sigma2": float(s_rat),
+            "dipole_eps1_over_eps2_at_fD": float(e_rat_fD),
+            "dipole_SE_ratio_at_fD": float((s_rat**4) / (e_rat_fD**3)),
+            "dipole_SE_ratio_thinwall_0p1fD": float((s_rat**4) / (e_rat_tw**3)),
         })
     return rows
 
@@ -361,6 +533,7 @@ def main():
         "inert_instability_theorem": check_inert_instability_theorem(),
         "A_manifold_cartesian": check_A_manifold_cartesian(),
         "tw_phi_upper_bound": check_tw_phi_upper_bound(),
+        "theorem1_k123_and_goldstone": check_theorem1_k123_and_goldstone(),
         "cps_virial_bbm_oscillon": check_cps_virial_on_bbm_oscillon(),
         "physical_energy_scales": check_physical_energy_scales(),
     }
@@ -372,17 +545,24 @@ def main():
     print("[R_A Cartesian] multi-min count (gz>gD):", out["A_manifold_cartesian"]["n_with_multiple_distinct_local_min"],
           "/", out["A_manifold_cartesian"]["n_trials_gz_gt_gD"])
     print("[TW Phi bound] strictly inc?", out["tw_phi_upper_bound"]["g_strictly_increasing_on_0_1"],
-          f"C1_all={out['tw_phi_upper_bound']['C1_all_u']:.4f}, C1_grow={out['tw_phi_upper_bound']['C1_growing_B_u_ge_2_3']:.4f}, "
-          f"violations={out['tw_phi_upper_bound']['tw_grid_bound_violations']}, "
+          f"C1_all={out['tw_phi_upper_bound']['C1_all_u']:.4f}, "
+          f"C1_grow={out['tw_phi_upper_bound']['C1_growing_B_u_ge_2_3']:.4f}, "
+          f"C1_tight={out['tw_phi_upper_bound']['C1_growing_B_u_ge_2_3_tight']:.4f}, "
+          f"violations={out['tw_phi_upper_bound']['tw_grid_bound_violations']}/{out['tw_phi_upper_bound']['tw_grid_bound_violations_tight']}, "
           f"max(lnP/SE_AB)={out['tw_phi_upper_bound']['tw_grid_max_lnPhi_over_SE_AB']:.6f}")
+    tk = out["theorem1_k123_and_goldstone"]
+    print(f"[Thm1 K1-K3 & dot H^1] decomp_err={tk['max_sym_skew_decomp_err']:.2e}, "
+          f"skew_K111={tk['purely_skew_f_grad_K111']:.2e}, skew_K3gt={tk['purely_skew_f_grad_K1_0p5_1p5']:.3f}, "
+          f"grad_inf={tk['goldstone_1_over_r_field_grad_inf']:.6f}, bdry_err={tk['dirichlet_bdry_stress_err']:.2e}")
     print("[BBM virial] rel_err =", f"{out['cps_virial_bbm_oscillon']['rel_err']:.3e}")
     for r in out["physical_energy_scales"]:
         print(f"[scale] P={r['p_bar']}, T={r['t_red']}Tc: xi(T)={r['xi_T_nm']:.1f}nm, "
               f"|fB|={r['fB_abs_J_m3']:.3e} J/m^3, eps_AB={r['eps_AB_J_m3']:.3e} J/m^3, "
               f"kBT/(|fB|xi^3)={r['kBT_over_fB_xi3']:.3e}")
-    with open("submission/PC-015972/analytic_checks_data.json", "w") as f:
+    out_path = os.path.join(HERE, "analytic_checks_data.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("[done] saved submission/PC-015972/analytic_checks_data.json")
+    print(f"[done] saved {out_path}")
 
 
 if __name__ == "__main__":

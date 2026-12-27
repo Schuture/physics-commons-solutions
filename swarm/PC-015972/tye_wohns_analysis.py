@@ -16,7 +16,11 @@ Checks:
      eps1/eps2     ~ (xi / xi_D)^2 ~ 10^-6 .. 10^-4,
    and compares the BEST-CASE resonant suppression -ln(P_max) against the TRUE single-barrier
    A->B Euclidean action S_E^{A->B} (not just S_E^{A->A'}!).
-4. Also checks the exact case of Tye & Wohns Fig. 6 (TunRate.pdf) parameter point.
+4. Maps the actual parameter domain of Tye & Wohns Fig. 6 (TunRate.pdf: fixed sigma1,
+   eps1 with sigma2/sigma1 in [1, 5], eps2/eps1 in [1, 8]), locating the exact growing-B
+   Theta = Phi matching wedge (including sigma1/sigma2 = eps1/eps2 = 0.3) and contrasting
+   it with the out-of-range hybrid combination pairing Fig. 6's (sigma1, eps1) with
+   Section 2's bulk 3He values (sigma2/sigma1 = 372, eps2/eps1 = 130).
 5. Quantifies the exact violation of the classical/Euclidean field equations by the
    double-bubble MPEP ansatz phi_0(|x|, lambda) in Region III (lambda_A < lambda < lambda_Lambda).
 """
@@ -299,14 +303,261 @@ def scan_single_ratio(s_ratio, e_ratio, n_pts=80, resonant_only=True):
     }
 
 
-def verify_tye_wohns_fig6():
+def _fast_r2_max_growing(sr, er):
     """
-    Reproduce Tye & Wohns (2011) Fig. 6 (TunRate.pdf) parameter values:
-      eps1 = 1.0e-4 J/m^3, sigma1 = 2.5e-11 J/m^2, vF = 55 m/s.
-    Note: SE_AAp = (27 pi^2 / 2) * s1^4 / (e1^3 * vF * hbar) ~ 9.0e3 (TW states ~8e3).
-    Compare with real 3He values from TW Sec. 2: sigma2 = 9.3e-9 J/m^2, eps2 = 0.013 J/m^3
-    => sigma1/sigma2 = 2.69e-3, eps1/eps2 = 7.69e-3!
-    Check what the actual -ln(P_max) is compared to BOTH SE_AAp AND SE_AB!
+    Find upper endpoint r2_max in (2, 3) of the growing-B allowed window (s2=e2=1, l2c=3).
+    Returns None if no growing-B window exists.
+    """
+    l1c = 3.0 * sr / er
+    def hw(r2):
+        r1 = solve_r1(r2, sr, 1.0, er, 1.0)
+        d = r1 - l1c
+        return (2.0 * r1**2 * d) / (l1c + 2.0 * d) - r2**2
+    if hw(2.0 + 1e-7) <= 0.0:
+        return None
+    r2m = brentq(hw, 2.0 + 1e-7, 3.0 * (1.0 - 1e-12), xtol=1e-13)
+    # Also verify second-barrier condition at r2_lo = 2 + 1e-7
+    r1_lo = solve_r1(2.0 + 1e-7, sr, 1.0, er, 1.0)
+    if 2.0 * (sr + 1.0) >= r1_lo * er + (2.0 + 1e-7):
+        return None
+    return r2m
+
+
+def analyze_tye_wohns_fig6_domain():
+    """
+    Analyze the ACTUAL parameter range plotted in Tye & Wohns (2011) Fig. 6 (TunRate.pdf):
+      fixed sigma1 = 2.5e-11 J/m^2, eps1 = 1.0e-4 J/m^3, vF = 55 m/s
+      => S_E^{A->A'}/hbar = 8973.35 (~8e3 quoted in TW caption),
+      plotted over sigma2/sigma1 in [1, 5] and eps2/eps1 in [1, 8]
+      (corresponding to sigma2 in [2.5e-11, 1.25e-10] J/m^2 and
+       eps2 in [1.0e-4, 8.0e-4] J/m^3).
+
+    Computes:
+    (a) Exact lower and upper eps2/eps1 boundaries of the growing-B (r2 > 2/3 l2c)
+        exact-matching wedge (Theta = Phi) across sigma2/sigma1 in [2.3, 5.0].
+    (b) Coarse 2D classification across [1.2, 5.0] x [1.0, 8.0] (20 x 15 = 300 points).
+    (c) Detailed benchmark at sigma1/sigma2 = eps1/eps2 = 0.3 (sigma2/sigma1 = eps2/eps1 = 10/3),
+        including exact r2*/l2c, discrete Bohr-Sommerfeld modes, and Lorentzian EOM check.
+    """
+    hbar = 1.054571817e-34
+    s1_fig6, e1_fig6, vF = 2.5e-11, 1.0e-4, 55.0
+    SE_AAp_fig6 = (27.0 * math.pi**2 / 2.0) * s1_fig6**4 / (e1_fig6**3 * vF * hbar)
+
+    def diff_at_r2_lo(s21, e21):
+        sr, er = 1.0 / s21, 1.0 / e21
+        if _fast_r2_max_growing(sr, er) is None:
+            return None
+        res = analyze_r2(2.0 + 1e-7, sr, 1.0, er, 1.0)
+        return res["log_Theta_over_Phi"] if res is not None else None
+
+    def diff_at_r2_max(s21, e21):
+        sr, er = 1.0 / s21, 1.0 / e21
+        r2m = _fast_r2_max_growing(sr, er)
+        if r2m is None:
+            return None
+        res = analyze_r2(r2m - 1e-7 * (r2m - 2.0), sr, 1.0, er, 1.0)
+        return res["log_Theta_over_Phi"] if res is not None else None
+
+    # (a) Exact growing-B matching wedge boundaries
+    C1_grow = (8.0 / math.pi) * quad(lambda x: x**1.5 * math.sqrt(1.0 + x**2 / 3.0), 0.0, 1.0)[0]
+    C1_tight = (8.0 / math.pi) * quad(lambda x: x**1.5 * math.sqrt(1.0 - x**2 / 3.0), 0.0, 1.0)[0]
+    wedge_slices = []
+    for s21 in [2.3, 2.4, 2.5, 3.0, 10.0 / 3.0, 3.5, 4.0, 4.5, 5.0]:
+        e_grid = np.linspace(1.0, 9.0, 81)
+        lo_vals = [(float(e), diff_at_r2_lo(s21, float(e))) for e in e_grid]
+        hi_vals = [(float(e), diff_at_r2_max(s21, float(e))) for e in e_grid]
+        e_lo = None
+        for (e1g, v1), (e2g, v2) in zip(lo_vals[:-1], lo_vals[1:]):
+            if v1 is not None and v2 is not None and v1 <= 0.0 <= v2:
+                e_lo = float(brentq(lambda e: diff_at_r2_lo(s21, e), e1g, e2g, xtol=1e-7))
+                break
+        e_hi = None
+        for (e1g, v1), (e2g, v2) in zip(hi_vals[:-1], hi_vals[1:]):
+            if v1 is not None and v2 is not None and v1 <= 0.0 <= v2:
+                e_hi = float(brentq(lambda e: diff_at_r2_max(s21, e), e1g, e2g, xtol=1e-7))
+                break
+        sr = 1.0 / s21
+        e21_thm4_grow = float(((1.0 + 2.0 * C1_grow * math.sqrt(sr)) * s21**4) ** (1.0 / 3.0))
+        e21_thm4_tight = float(((1.0 + 2.0 * C1_tight * math.sqrt(sr)) * s21**4) ** (1.0 / 3.0))
+        has_match = (e_lo is not None and e_hi is not None and e_lo < e_hi)
+        wedge_slices.append({
+            "sigma2_over_sigma1": float(s21),
+            "growing_B_matching_exists": has_match,
+            "eps2_over_eps1_min": e_lo if has_match else None,
+            "eps2_over_eps1_max": e_hi if has_match else None,
+            "SE_AAp_over_SE_ApB_min": float((e_lo**3) / (s21**4)) if has_match else None,
+            "SE_AAp_over_SE_ApB_max": float((e_hi**3) / (s21**4)) if has_match else None,
+            "thm4_upper_bound_eps2_over_eps1_C1_1.108": e21_thm4_grow,
+            "thm4_upper_bound_eps2_over_eps1_C1_0.918": e21_thm4_tight,
+        })
+
+    # (b) Fast 2D box census over [1.2, 5.0] x [1.0, 8.0]
+    s21_vals = np.linspace(1.2, 5.0, 20)
+    e21_vals = np.linspace(1.0, 8.0, 15)
+    n_win, n_match, n_theta_gt_phi, n_theta_lt_phi = 0, 0, 0, 0
+    for s21 in s21_vals:
+        for e21 in e21_vals:
+            sr, er = 1.0 / float(s21), 1.0 / float(e21)
+            r2m = _fast_r2_max_growing(sr, er)
+            if r2m is None:
+                continue
+            r_lo = analyze_r2(2.0 + 1e-6, sr, 1.0, er, 1.0)
+            r_hi = analyze_r2(r2m - 1e-6 * (r2m - 2.0), sr, 1.0, er, 1.0)
+            if r_lo is None or r_hi is None:
+                continue
+            n_win += 1
+            d_lo = r_lo["log_Theta_over_Phi"]
+            d_hi = r_hi["log_Theta_over_Phi"]
+            if d_lo >= 0.0 >= d_hi or d_hi >= 0.0 >= d_lo:
+                n_match += 1
+            elif d_lo > 0.0 and d_hi > 0.0:
+                n_theta_gt_phi += 1
+            else:
+                n_theta_lt_phi += 1
+
+    # (c) Benchmark inside Fig. 6: s1/s2 = e1/e2 = 0.3 (s2/s1 = e2/e1 = 10/3)
+    s1_b, e1_b, s2_b, e2_b = 0.3, 0.3, 1.0, 1.0
+    l2c = 3.0
+    r2_max_b = _fast_r2_max_growing(s1_b, e1_b)
+    r2_star_b = float(brentq(lambda r2: analyze_r2(r2, s1_b, s2_b, e1_b, e2_b)["log_Theta_over_Phi"],
+                             2.0 + 1e-6, r2_max_b - 1e-6, xtol=1e-13))
+    res_star = analyze_r2(r2_star_b, s1_b, s2_b, e1_b, e2_b)
+    scale = SE_AAp_fig6 / res_star["SE_AAp"]
+    W_star_phys = float(res_star["W"] * scale)
+    lnT_star_phys = float(res_star["ln_Theta"] * scale)
+    SE_ApB_phys = float(res_star["SE_AB"] * scale)
+    n_near = round(W_star_phys / math.pi - 0.5)
+    discrete_modes = []
+    for n in [n_near - 1, n_near, n_near + 1]:
+        target_W = (n + 0.5) * math.pi / scale
+        r2_n = float(brentq(lambda r2: analyze_r2(r2, s1_b, s2_b, e1_b, e2_b)["W"] - target_W,
+                            2.0 + 1e-6, r2_max_b - 1e-6, xtol=1e-13))
+        rn = analyze_r2(r2_n, s1_b, s2_b, e1_b, e2_b)
+        diff_phys = abs(rn["log_Theta_over_Phi"]) * scale
+        P_res = 4.0 / (math.exp(diff_phys) + math.exp(-diff_phys))**2
+        neg_ln_P = -math.log(P_res)
+        discrete_modes.append({
+            "n": int(n),
+            "r2_over_l2c": float(r2_n / l2c),
+            "abs_ln_Theta_over_Phi": float(diff_phys),
+            "neg_ln_P": float(neg_ln_P),
+            "P_res": float(P_res),
+            "TW_enhancement_SE_AAp_over_neg_ln_P": float(SE_AAp_fig6 / neg_ln_P),
+        })
+    lp_Lam_b = math.sqrt(res_star["lam_Lam"]**2 - res_star["Lam"]**2)
+    a_out_b = e1_b / s1_b - 2.0 / res_star["lam_Lam"]
+    a_in_b = e2_b / s2_b - 2.0 / lp_Lam_b
+
+    # (d) Exact discrete Bohr-Sommerfeld black-dot peaks inside Fig. 6 (-SE_AAp/(hbar ln P) > 1000)
+    def _W_star_at(s21, e21):
+        sr_l, er_l = 1.0 / s21, 1.0 / e21
+        r2m_l = _fast_r2_max_growing(sr_l, er_l)
+        r2s_l = float(brentq(lambda r2: analyze_r2(r2, sr_l, 1.0, er_l, 1.0)["log_Theta_over_Phi"],
+                             2.0 + 1e-6, r2m_l - 1e-6, xtol=1e-13))
+        res_l = analyze_r2(r2s_l, sr_l, 1.0, er_l, 1.0)
+        sc_l = SE_AAp_fig6 / res_l["SE_AAp"]
+        return float(res_l["W"] * sc_l), float(r2s_l / 3.0)
+
+    e21_exact_res = float(brentq(lambda e21: _W_star_at(10.0 / 3.0, e21)[0] - (n_near + 0.5) * math.pi,
+                                 3.30, 3.38, xtol=1e-10))
+    W_exact_res, r2_exact_res = _W_star_at(10.0 / 3.0, e21_exact_res)
+
+    black_dot_samples = []
+    for s21_g, e21_g in [(3.5, 3.5), (4.0, 4.5), (4.5, 5.5), (5.0, 6.0), (5.0, 6.5)]:
+        sr_g, er_g = 1.0 / s21_g, 1.0 / e21_g
+        r2m_g = _fast_r2_max_growing(sr_g, er_g)
+        r2s_g = float(brentq(lambda r2: analyze_r2(r2, sr_g, 1.0, er_g, 1.0)["log_Theta_over_Phi"],
+                             2.0 + 1e-6, r2m_g - 1e-6, xtol=1e-13))
+        res_g = analyze_r2(r2s_g, sr_g, 1.0, er_g, 1.0)
+        sc_g = SE_AAp_fig6 / res_g["SE_AAp"]
+        Ws_g = float(res_g["W"] * sc_g)
+        n0_g = round(Ws_g / math.pi - 0.5)
+        best_mode = None
+        for ng in [n0_g - 1, n0_g, n0_g + 1]:
+            tW_g = (ng + 0.5) * math.pi / sc_g
+            try:
+                r2n_g = float(brentq(lambda r2: analyze_r2(r2, sr_g, 1.0, er_g, 1.0)["W"] - tW_g,
+                                     2.0 + 1e-6, r2m_g - 1e-6, xtol=1e-13))
+                rn_g = analyze_r2(r2n_g, sr_g, 1.0, er_g, 1.0)
+                dp_g = abs(rn_g["log_Theta_over_Phi"]) * sc_g
+                P_g = 4.0 / (math.exp(dp_g) + math.exp(-dp_g))**2
+                nlp_g = -math.log(P_g)
+                if best_mode is None or nlp_g < best_mode["neg_ln_P"]:
+                    best_mode = {
+                        "sigma2_over_sigma1": s21_g, "eps2_over_eps1": e21_g,
+                        "r2_star_over_l2c": float(r2s_g / 3.0),
+                        "W_star_phys": Ws_g, "best_n": int(ng),
+                        "neg_ln_P": float(nlp_g), "P_res": float(P_g),
+                        "TW_enhancement_SE_AAp_over_neg_ln_P": float(SE_AAp_fig6 / nlp_g),
+                    }
+            except Exception:
+                pass
+        if best_mode is not None:
+            black_dot_samples.append(best_mode)
+
+    return {
+        "fixed_params": {
+            "sigma1_J_m2": s1_fig6, "eps1_J_m3": e1_fig6, "vF_m_s": vF,
+            "SE_AAp_hbar": float(SE_AAp_fig6),
+        },
+        "plotted_range": {
+            "sigma2_over_sigma1": [1.0, 5.0],
+            "eps2_over_eps1": [1.0, 8.0],
+            "implied_sigma2_J_m2": [s1_fig6, 5.0 * s1_fig6],
+            "implied_eps2_J_m3": [e1_fig6, 8.0 * e1_fig6],
+        },
+        "box_census_300pts": {
+            "grid_shape": [20, 15],
+            "sigma2_over_sigma1_range": [1.2, 5.0],
+            "eps2_over_eps1_range": [1.0, 8.0],
+            "n_has_growing_B_window": n_win,
+            "n_exact_matching_growing_B": n_match,
+            "n_Theta_gt_Phi_everywhere": n_theta_gt_phi,
+            "n_Theta_lt_Phi_on_growing_B_catalyzed": n_theta_lt_phi,
+        },
+        "growing_B_matching_wedge": wedge_slices,
+        "exact_P1_resonance_near_ratio_0p3": {
+            "sigma2_over_sigma1": 10.0 / 3.0,
+            "eps2_over_eps1": e21_exact_res,
+            "r2_star_over_l2c": r2_exact_res,
+            "W_star_phys": W_exact_res,
+            "mode_n": int(n_near),
+            "P_res": 1.0,
+        },
+        "discrete_black_dot_samples_gt_1000": black_dot_samples,
+        "benchmark_ratio_0p3": {
+            "sigma1_over_sigma2": 0.3, "eps1_over_eps2": 0.3,
+            "sigma2_over_sigma1": 10.0 / 3.0, "eps2_over_eps1": 10.0 / 3.0,
+            "implied_sigma2_J_m2": float(s1_fig6 / 0.3),
+            "implied_eps2_J_m3": float(e1_fig6 / 0.3),
+            "SE_ApB_hbar": SE_ApB_phys,
+            "growing_B_r2_over_l2c_window": [2.0 / 3.0, float(r2_max_b / l2c)],
+            "r2_star_over_l2c": float(r2_star_b / l2c),
+            "ln_Theta_eq_ln_Phi_over_SE_ApB": float(res_star["ln_Theta"] / res_star["SE_AB"]),
+            "ln_Theta_eq_ln_Phi_phys": lnT_star_phys,
+            "W_star_phys": W_star_phys,
+            "discrete_Bohr_Sommerfeld_modes": discrete_modes,
+            "eom_check_dimless_s2_e2_eq_1": {
+                "r1": float(res_star["r1"]), "r2": float(r2_star_b),
+                "lamA": float(res_star["lamA"]), "Lam": float(res_star["Lam"]),
+                "lam_Lam": float(res_star["lam_Lam"]), "lp_Lam": float(lp_Lam_b),
+                "outer_wall_accel_a_out": float(a_out_b),
+                "lower_bound_e1_over_3s1": float(e1_b / (3.0 * s1_b)),
+                "inner_wall_accel_a_in": float(a_in_b),
+            },
+        },
+    }
+
+
+def verify_hybrid_fig6_sec2_point():
+    """
+    Out-of-range hybrid combination pairing Tye & Wohns (2011) Fig. 6's fixed
+    (sigma1 = 2.5e-11 J/m^2, eps1 = 1.0e-4 J/m^3, vF = 55 m/s) with the bulk 3He
+    A-B parameters quoted in Sec. 2 (sigma2 = 9.3e-9 J/m^2, eps2 = 0.013 J/m^3).
+    Note: sigma2/sigma1 = 372 and eps2/eps1 = 130 lie far outside Fig. 6's plotted
+    domain ([1, 5] x [1, 8]); here SE_AAp/SE_AB = 1.15e-4 << 1, so growing-B matching
+    fails in the Theta < Phi direction (NOT via Theorem 4), while Theta = Phi occurs
+    only for collapsing inner B bubbles (r2/l2c in [0.647, 0.667)).
     """
     hbar = 1.054571817e-34
     s1, e1 = 2.5e-11, 1.0e-4
@@ -321,6 +572,9 @@ def verify_tye_wohns_fig6():
         "SE_AB_hbar": float(SE_AB),
         "s1_s2": float(s1 / s2),
         "e1_e2": float(e1 / e2),
+        "sigma2_over_sigma1": float(s2 / s1),
+        "eps2_over_eps1": float(e2 / e1),
+        "inside_fig6_plotted_range": False,
         "resonant_A_to_B": scan_res,
         "including_catalyzed": scan_cat,
     }
@@ -439,12 +693,22 @@ def main():
               f"max(lnP)/SE_AB={r['max_ln_Phi_over_SE_AB']:.3e}, "
               f"min(S_res)/SE_AB={r['min_Sres_over_SE_AB']:.3e}")
 
-    # Also test catalyzed + resonant for TW Fig. 6 point!
-    fig6 = verify_tye_wohns_fig6()
-    print(f"[TW Fig. 6 check] SE_AAp={fig6['SE_AAp_hbar']:.3e}, SE_AB={fig6['SE_AB_hbar']:.3e}, "
-          f"match_AB={fig6['resonant_A_to_B']['matching_possible']}, "
-          f"min(S_res)/SE_AB={fig6['resonant_A_to_B']['min_Sres_over_SE_AB']}, "
-          f"min(S_res)/SE_AAp={fig6['resonant_A_to_B']['min_Sres_over_SE_AAp']}")
+    # Analyze actual Fig. 6 domain ([1,5] x [1,8]) AND the out-of-range hybrid Sec. 2 combination
+    fig6_domain = analyze_tye_wohns_fig6_domain()
+    c = fig6_domain["box_census_300pts"]
+    b03 = fig6_domain["benchmark_ratio_0p3"]
+    print(f"[TW Fig. 6 domain] 300-pt box [1.2,5]x[1,8]: window={c['n_has_growing_B_window']}, "
+          f"exact growing-B matching={c['n_exact_matching_growing_B']}, "
+          f"Theta>Phi={c['n_Theta_gt_Phi_everywhere']}, Theta<Phi(cat)={c['n_Theta_lt_Phi_on_growing_B_catalyzed']}")
+    print(f"  benchmark s1/s2=e1/e2=0.3: r2*/l2c={b03['r2_star_over_l2c']:.6f}, "
+          f"W*={b03['W_star_phys']:.2f}, best mode -ln(P)={min(m['neg_ln_P'] for m in b03['discrete_Bohr_Sommerfeld_modes']):.4f}, "
+          f"a_out={b03['eom_check_dimless_s2_e2_eq_1']['outer_wall_accel_a_out']:.4f} > 0")
+
+    hybrid_check = verify_hybrid_fig6_sec2_point()
+    print(f"[Out-of-range hybrid s2/s1=372, e2/e1=130] SE_AAp={hybrid_check['SE_AAp_hbar']:.3e}, "
+          f"SE_AB={hybrid_check['SE_AB_hbar']:.3e}, match_AB={hybrid_check['resonant_A_to_B']['matching_possible']}, "
+          f"min(S_res)/SE_AB={hybrid_check['resonant_A_to_B']['min_Sres_over_SE_AB']}, "
+          f"min(S_res)/SE_AAp={hybrid_check['resonant_A_to_B']['min_Sres_over_SE_AAp']}")
 
     # Print which points in the 2D grid DO achieve matching (Theta = Phi)
     print("[grid points with Theta=Phi matching OR S_res < SE_AB]:")
@@ -480,16 +744,18 @@ def main():
             "note": "Off by length^4; exact asymptotic window check derived directly from Eqs. (15) & (17)."
         },
         "dipole_line": dipole_line,
-        "tw_fig6_check": fig6,
+        "tw_fig6_domain": fig6_domain,
+        "tw_fig6_sec2_hybrid_out_of_range": hybrid_check,
         "grid_2d": grid,
         "s1_s2_1e3_slice": boundary_slice,
         "mpep_eom_violation": eom_viol,
         "runtime_s": round(time.time() - t0, 2),
     }
-    os.makedirs("submission/PC-015972", exist_ok=True)
-    with open("submission/PC-015972/tye_wohns_data.json", "w") as f:
+    here = os.path.dirname(os.path.abspath(__file__))
+    out_path = os.path.join(here, "tye_wohns_data.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"[done] saved submission/PC-015972/tye_wohns_data.json in {time.time()-t0:.2f}s")
+    print(f"[done] saved {out_path} in {time.time()-t0:.2f}s")
 
 
 if __name__ == "__main__":
