@@ -7,7 +7,7 @@ psp_hourly_merged_2018_2026.csv.gz.
 Outputs:
   .tmp/pc007145/psp_1min_patch_E01_E28.npz   (compact float32 arrays)
   .tmp/pc007145/psp_10min_patch_E01_E28.csv.gz  (10-min aggregated series + ballistic coords)
-  submission/PC-007145/data/encounter_summary.csv
+  data/encounter_summary.csv
 
 Key conventions verified empirically:
   - HG_LON is Carrington rotating longitude (verified HGI_LON - HG_LON = 14.184398 deg/day).
@@ -251,7 +251,8 @@ def process_encounter(enc, mag_df, hr_df, spi_vr_df=None):
                 continue
             rg = np.linspace(R_SS_RS, r_hr[j], 40)
             vg = v_inf[j] * (1.0 - np.exp(-(rg - 1.0) / r_acc))
-            dt_hr = np.trapz(RS_KM / (vg * 3600.0), rg)
+            _trapz = getattr(np, "trapezoid", np.trapz)
+            dt_hr = _trapz(RS_KM / (vg * 3600.0), rg)
             out[j] = phi_sc_hr[j] + OMEGA_CARR_DEG_PER_HR * dt_hr
         return out
 
@@ -460,10 +461,12 @@ def process_encounter(enc, mag_df, hr_df, spi_vr_df=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tmp-dir", default=".tmp/pc007145")
-    ap.add_argument("--out-data", default="data")
-    ap.add_argument("--spi-ctx", default=".tmp/pc006666/context_6min_E01_E24.csv.gz")
+    ap.add_argument("--out-data", default=".tmp/pc007145")
+    ap.add_argument("--summary-dir", default="data")
+    ap.add_argument("--spi-ctx", default=".tmp/pc007145/spi_vr_backfill.csv.gz")
     args = ap.parse_args()
     os.makedirs(args.out_data, exist_ok=True)
+    os.makedirs(args.summary_dir, exist_ok=True)
     t0 = time.time()
 
     mag = np.load(os.path.join(args.tmp_dir, "psp_mag_1min_E01_E28.npz"))
@@ -502,7 +505,7 @@ def main():
     full10.to_csv(out10, index=False)
 
     st_df = pd.DataFrame(stats_all)
-    st_df.to_csv(os.path.join(args.out_data, "encounter_summary.csv"), index=False)
+    st_df.to_csv(os.path.join(args.summary_dir, "encounter_summary.csv"), index=False)
 
     m1_cat = {k: np.concatenate(v) for k, v in m1_list.items()}
     np.savez_compressed(os.path.join(args.tmp_dir, "psp_1min_patch_E01_E28.npz"), **m1_cat)

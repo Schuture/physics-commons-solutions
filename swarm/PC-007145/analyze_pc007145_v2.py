@@ -694,7 +694,7 @@ def detect_patches(df, col="lz_pk_rn", sigma_sm_min=20.0, sigma_det_hr=12.0, z_t
         sub = df[df["enc"] == enc].sort_values("t_ns").reset_index(drop=True)
         hc = sub["hcs_clean"].values.astype(bool)
         sm = smooth_1d_nan(np.where(~hc, sub[col].values.astype(np.float64), np.nan), sigma_sm_min / 10.0)
-        yd = gauss_detrend_1d(sm, sigma_det_hr * 6.0)
+        yd = gauss_detrend_1d(sm, sigma_det_hr * 6.0) if (sigma_det_hr is not None and np.isfinite(sigma_det_hr)) else sm
         ok = np.isfinite(yd) & (~hc) & np.isfinite(sub["vss_eff"].values)
         if ok.sum() < 100:
             continue
@@ -738,6 +738,154 @@ def detect_patches(df, col="lz_pk_rn", sigma_sm_min=20.0, sigma_det_hr=12.0, z_t
     return pd.DataFrame(rows)
 
 
+def extract_corot_bands(ag, min_cnt=120):
+    """Summary persistence & spatial-sign diagnostics from aggregated 2D pair stats."""
+    cc = corr_mat(ag["sp2"], ag["sxx2"], ag["syy2"], ag["cnt2"], min_cnt=min_cnt)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        th = ag["sth2"] / ag["cnt2"]
+        dt = ag["sdt2"] / ag["cnt2"]
+    w = ag["cnt2"]
+
+    def bm(mask):
+        m = mask & np.isfinite(cc)
+        return float(np.sum(w[m] * cc[m]) / np.sum(w[m])) if m.any() else np.nan
+
+    c_sh = bm((th < 1.3) & (dt >= 0.33) & (dt < 0.85))
+    c_me = bm((th < 1.3) & (dt >= 1.25) & (dt < 3.10))
+    c_lo = bm((th < 1.3) & (dt >= 6.70) & (dt <= 14.01))
+    c_lo_far = bm((th >= 3.8) & (dt >= 6.70) & (dt <= 14.01))
+    c_far = bm((th >= 3.8) & (th < 7.0) & (dt >= 1.25) & (dt < 3.10))
+    msl = (th >= 1.9) & (th < 9.5) & (dt >= 0.85) & (dt < 3.10) & np.isfinite(cc)
+    c_min = float(np.nanmin(cc[msl])) if msl.any() else np.nan
+    r_lo_me = float(c_lo / c_me) if (np.isfinite(c_lo) and np.isfinite(c_me) and c_me > 0.02) else np.nan
+    return {
+        "c_sh": c_sh, "c_me": c_me, "c_lo": c_lo, "c_lo_far": c_lo_far,
+        "r_lo_me": r_lo_me, "c_far": c_far, "c_min_sp": c_min,
+        "d_lo_sp": float(c_lo - c_lo_far) if (np.isfinite(c_lo) and np.isfinite(c_lo_far)) else np.nan,
+    }
+
+
+def compute_revisit_curve(df, col="lz_pk_rn", enc_sub=True, B_boot=1000, seed=77, stride=3):
+    """Un-detrended same-longitude (|dth|<1.5 deg) vs far (|dth|>=5 deg) revisit correlation out to 54 hr."""
+    lag_bins = [(0.33, 0.85), (0.85, 1.75), (1.75, 3.5), (3.5, 6.7), (6.7, 14.0), (14.0, 28.0), (28.0, 54.0)]
+    nb = len(lag_bins)
+    encs = sorted(df["enc"].unique())
+    pe = {int(e): {k: np.zeros(nb) for k in ("sp_n", "sx_n", "sy_n", "cn_n", "sp_f", "sx_f", "sy_f", "cn_f")} for e in encs}
+
+    for e in encs:
+        sub = df[df["enc"] == e].sort_values("t_ns").reset_index(drop=True)
+        hc = sub["hcs_clean"].values.astype(bool)
+        y = np.where(~hc, sub[col].values.astype(np.float64), np.nan)
+        ok = np.isfinite(y) & np.isfinite(sub["phi_eff"].values) & np.isfinite(sub["lat_deg"].values)
+        if ok.sum() < 100:
+            continue
+        ys = np.where(ok, (y - np.mean(y[ok])) / max(np.std(y[ok]), 1e-9), np.nan) if enc_sub else np.where(ok, y, np.nan)
+        hcs_cs = np.concatenate([[0], np.cumsum(hc.astype(np.int32))])
+        idx = np.arange(0, len(sub), stride)
+        t = sub["t_hr"].values[idx]
+        phi = sub["phi_eff"].values[idx]
+        lat = sub["lat_deg"].values[idx]
+        y_s = ys[idx]
+        ok_s = np.isfinite(y_s)
+        max_lag = min(len(t), int(np.ceil(54.5 * 6.0 / stride)) + 1)
+        for lag in range(1, max_lag):
+            dt = t[lag:] - t[:-lag]
+            no_hcs = (hcs_cs[idx[lag:] + 1] - hcs_cs[idx[:-lag]]) == 0
+            m = ok_s[:-lag] & ok_s[lag:] & no_hcs & (dt >= 0.33) & (dt < 54.0)
+            if not m.any():
+                continue
+            dt_m = dt[m]
+            dphi = phi[lag:][m] - phi[:-lag][m]
+            dlat = lat[lag:][m] - lat[:-lag][m]
+            cosl = np.cos(np.radians(0.5 * (lat[lag:][m] + lat[:-lag][m])))
+            dth = np.sqrt((cosl * dphi) ** 2 + dlat ** 2)
+            y1 = y_s[:-lag][m]
+            y2 = y_s[lag:][m]
+            for k, (d0, d1) in enumerate(lag_bins):
+                mb = (dt_m >= d0) & (dt_m < d1)
+                if not mb.any():
+                    continue
+                mn = mb & (dth < 1.5)
+                mf = mb & (dth >= 5.0)
+                if mn.any():
+                    pe[e]["sp_n"][k] += (y1[mn] * y2[mn]).sum()
+                    pe[e]["sx_n"][k] += (y1[mn] ** 2).sum()
+                    pe[e]["sy_n"][k] += (y2[mn] ** 2).sum()
+                    pe[e]["cn_n"][k] += mn.sum()
+                if mf.any():
+                    pe[e]["sp_f"][k] += (y1[mf] * y2[mf]).sum()
+                    pe[e]["sx_f"][k] += (y1[mf] ** 2).sum()
+                    pe[e]["sy_f"][k] += (y2[mf] ** 2).sum()
+                    pe[e]["cn_f"][k] += mf.sum()
+
+    tot = {k: sum(pe[e][k] for e in encs) for k in pe[encs[0]]}
+    with np.errstate(invalid="ignore", divide="ignore"):
+        cn = np.where(tot["cn_n"] >= 100, tot["sp_n"] / np.sqrt(tot["sx_n"] * tot["sy_n"]), np.nan)
+        cf = np.where(tot["cn_f"] >= 100, tot["sp_f"] / np.sqrt(tot["sx_f"] * tot["sy_f"]), np.nan)
+
+    bn, bf = [], []
+    if B_boot > 0:
+        rng = np.random.default_rng(seed)
+        for _ in range(B_boot):
+            dr = rng.choice(encs, size=len(encs), replace=True)
+            uq, mc = np.unique(dr, return_counts=True)
+            bt = {k: sum(m * pe[int(e)][k] for e, m in zip(uq, mc)) for k in tot}
+            with np.errstate(invalid="ignore", divide="ignore"):
+                bn.append(np.where(bt["cn_n"] >= 50, bt["sp_n"] / np.sqrt(bt["sx_n"] * bt["sy_n"]), np.nan))
+                bf.append(np.where(bt["cn_f"] >= 50, bt["sp_f"] / np.sqrt(bt["sx_f"] * bt["sy_f"]), np.nan))
+        bn, bf = np.array(bn), np.array(bf)
+
+    rows = []
+    for k, (d0, d1) in enumerate(lag_bins):
+        row = {
+            "dt_lo_hr": float(d0), "dt_hi_hr": float(d1), "dt_mid_hr": float(np.sqrt(d0 * d1)),
+            "n_near": int(tot["cn_n"][k]), "c_near": float(cn[k]) if np.isfinite(cn[k]) else None,
+            "n_far": int(tot["cn_f"][k]), "c_far": float(cf[k]) if np.isfinite(cf[k]) else None,
+        }
+        if B_boot > 0:
+            vn = bn[:, k][np.isfinite(bn[:, k])]
+            vf = bf[:, k][np.isfinite(bf[:, k])]
+            row["c_near_ci95"] = [float(np.percentile(vn, 2.5)), float(np.percentile(vn, 97.5))] if len(vn) >= 20 else [None, None]
+            row["c_far_ci95"] = [float(np.percentile(vf, 2.5)), float(np.percentile(vf, 97.5))] if len(vf) >= 20 else [None, None]
+        rows.append(row)
+    return rows
+
+
+def boot_corot_and_r2(per_enc, enc_list, B_band=1000, B_fit=400, seed=2028, min_cnt=120):
+    """Encounter-cluster bootstrap for corotation persistence bands AND temporal/mixed R^2."""
+    rng = np.random.default_rng(seed)
+    keys = ("sp2", "sxx2", "syy2", "cnt2", "sth2", "sdt2")
+    st_b = {k: [] for k in ("c_sh", "c_me", "c_lo", "r_lo_me", "c_far", "d_lo_sp")}
+    st_f = {k: [] for k in ("r2_t", "r2_m", "tau0", "dth0")}
+    for b in range(B_band):
+        dr = rng.choice(enc_list, size=len(enc_list), replace=True)
+        uq, mc = np.unique(dr, return_counts=True)
+        ag = {k: sum(m * per_enc[int(e)][k] for e, m in zip(uq, mc)) for k in keys}
+        bd = extract_corot_bands(ag, min_cnt=min_cnt)
+        for k in st_b:
+            if np.isfinite(bd[k]):
+                st_b[k].append(bd[k])
+        if b < B_fit:
+            cc = corr_mat(ag["sp2"], ag["sxx2"], ag["syy2"], ag["cnt2"], min_cnt=min_cnt)
+            with np.errstate(invalid="ignore", divide="ignore"):
+                th = ag["sth2"] / ag["cnt2"]
+                dt = ag["sdt2"] / ag["cnt2"]
+            ft = fit_2d_global(th, dt, cc, ag["cnt2"], model="temporal_exp")
+            fm = fit_2d_global(th, dt, cc, ag["cnt2"], model="mixed_exp")
+            st_f["r2_t"].append(ft["w_r2"])
+            st_f["r2_m"].append(fm["w_r2"])
+            st_f["tau0"].append(fm["params"]["tau0"])
+            st_f["dth0"].append(fm["params"]["dth0"])
+
+    def summ(arr):
+        a = np.array(arr)
+        return {"median": float(np.median(a)), "ci95_lo": float(np.percentile(a, 2.5)), "ci95_hi": float(np.percentile(a, 97.5))} if len(a) >= 20 else None
+
+    out = {k: summ(v) for k, v in st_b.items()}
+    out.update({k: summ(v) for k, v in st_f.items()})
+    return out
+
+
 def clean_json(obj):
     if isinstance(obj, dict):
         return {k: clean_json(v) for k, v in obj.items()}
@@ -754,7 +902,7 @@ def clean_json(obj):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="data/psp_10min_patch_E01_E28.csv.gz")
+    ap.add_argument("--data", default=".tmp/pc007145/psp_10min_patch_E01_E28.csv.gz")
     ap.add_argument("--m1-npz", default=".tmp/pc007145/psp_1min_patch_E01_E28.npz")
     ap.add_argument("--out-json", default="analysis_results.json")
     ap.add_argument("--boot-B", type=int, default=1000)
@@ -906,7 +1054,7 @@ def main():
         }
         print(f"  {name:24s} (E={len(el_s):2d}): dth0={fm['params']['dth0']:6.2f} tau0={fm['params']['tau0']:5.2f} R2={fm['w_r2']:.3f} rmse(m/s/t)={fm['w_rmse']:.3f}/{fs['w_rmse']:.3f}/{ft['w_rmse']:.3f}")
 
-    # 6. Discrete patches on radial-normalized lz_pk_rn
+    # 6. Discrete patches on radial-normalized lz_pk_rn (both det12 and detNone)
     print("[discrete] Detecting patches on radial-normalized lz_pk_rn...")
     disc = {}
     for zth in (0.25, 0.50, 0.75):
@@ -927,9 +1075,107 @@ def main():
                 "cad_med_hr": float(sl["cad_hr"].median()) if sl["cad_hr"].notna().any() else None,
                 "dth_cad_med_deg": float(sl["dth_cad_deg"].median()) if sl["dth_cad_deg"].notna().any() else None,
             })
-        disc[f"zthr_{zth:.2f}"] = {"n_total": int(len(pdf)), "bins": bins}
+        disc[f"zthr_{zth:.2f}"] = {
+            "n_total": int(len(pdf)),
+            "all_dur_med_hr": float(pdf["dur_hr"].median()),
+            "all_fwhm_med_hr": float(pdf["fwhm_hr"].median()),
+            "all_cad_med_hr": float(pdf["cad_hr"].median()) if pdf["cad_hr"].notna().any() else None,
+            "bins": bins,
+        }
         if zth == 0.50:
+            print("  z_thr=0.50 (det12) ALL:", round(disc["zthr_0.50"]["all_dur_med_hr"], 2), round(disc["zthr_0.50"]["all_fwhm_med_hr"], 2), round(disc["zthr_0.50"]["all_cad_med_hr"], 2))
             print("  z_thr=0.50 bins:", [(round(b["v_med"], 2), b["n"], round(b["r_med"], 1), round(b["dur_med_hr"], 2), round(b["fwhm_med_hr"], 2), round(b["cad_med_hr"], 2), round(b["dth_med_deg"], 2)) for b in bins])
+
+    pdf_nodet = detect_patches(df, col="lz_pk_rn", sigma_sm_min=20.0, sigma_det_hr=None, z_thr=0.50)
+    disc["zthr_0.50_nodet"] = {
+        "n_total": int(len(pdf_nodet)),
+        "all_dur_med_hr": float(pdf_nodet["dur_hr"].median()),
+        "all_fwhm_med_hr": float(pdf_nodet["fwhm_hr"].median()),
+        "all_cad_med_hr": float(pdf_nodet["cad_hr"].median()) if pdf_nodet["cad_hr"].notna().any() else None,
+        "slow_lt02_dur_hr": float(pdf_nodet[pdf_nodet["vss_dhr"] < 0.2]["dur_hr"].median()),
+        "fast_gt13_dur_hr": float(pdf_nodet[pdf_nodet["vss_dhr"] > 1.3]["dur_hr"].median()),
+    }
+
+    # 6b. Un-detrended near-corotation persistence, revisit curve (out to 54 hr), & VR residual diagnostics!
+    print("[corot-persist] Computing det20/det40/detNone persistence bands, bootstrap CIs & 54-hr revisits...")
+    undet_summary = {}
+    for dlab, sdet in [("det20", 20.0), ("det40", 40.0), ("detNone", None)]:
+        pe_u = pe if dlab == "det20" else build_pair_stats(df, col="lz_pk_rn", sigma_det_hr=sdet, dt_min_hr=0.33, dt_max_hr=14.0, stride=2)[0]
+        el_u = sorted(pe_u.keys())
+        ag_u = agg_enc(pe_u, el_u)
+        cu = corr_mat(ag_u["sp2"], ag_u["sxx2"], ag_u["syy2"], ag_u["cnt2"], min_cnt=120)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            thu = ag_u["sth2"] / ag_u["cnt2"]; dtu = ag_u["sdt2"] / ag_u["cnt2"]
+        fu = {}
+        for m in ("spatial_exp", "temporal_exp", "mixed_exp", "mixed_2comp"):
+            fm_u = fit_2d_global(thu, dtu, cu, ag_u["cnt2"], model=m)
+            fu[m] = {k: v for k, v in fm_u.items() if k != "x"}
+        bands = extract_corot_bands(ag_u, min_cnt=120)
+        bci = boot_corot_and_r2(pe_u, el_u, B_band=args.boot_B, B_fit=min(400, args.boot_B), seed=2028 + len(dlab), min_cnt=120)
+        undet_summary[dlab] = {"fits": fu, "bands": bands, "boot_ci95": bci}
+        print(f"  {dlab:7s}: R2(m/t/s)={fu['mixed_exp']['w_r2']:.3f}/{fu['temporal_exp']['w_r2']:.3f}/{fu['spatial_exp']['w_r2']:.3f} "
+              f"tau0={fu['mixed_exp']['params']['tau0']:.2f} | Cme={bands['c_me']:.3f} Clo={bands['c_lo']:+.3f} "
+              f"Rlm={bands['r_lo_me']:.3f} [{bci['r_lo_me']['ci95_lo']:.3f},{bci['r_lo_me']['ci95_hi']:.3f}] "
+              f"Cfar={bands['c_far']:+.3f} [{bci['c_far']['ci95_lo']:+.3f},{bci['c_far']['ci95_hi']:+.3f}]")
+
+    revisit_encsub = compute_revisit_curve(df, col="lz_pk_rn", enc_sub=True, B_boot=args.boot_B, seed=77, stride=3)
+    revisit_nosub = compute_revisit_curve(df, col="lz_pk_rn", enc_sub=False, B_boot=args.boot_B, seed=78, stride=3)
+    print("  Revisit (enc-mean, |dth|<1.5 deg):", [(f"{r['dt_lo_hr']:.0f}-{r['dt_hi_hr']:.0f}h", round(r["c_near"], 3), [round(x, 3) for x in r["c_near_ci95"]]) for r in revisit_encsub[4:]])
+
+    # Un-detrended robustness across indicators, mappings, radii, and VR positive control
+    detnone_robust = {}
+    dn_specs = [
+        ("lz_pk_rn", dict(col="lz_pk_rn")),
+        ("lz_pk_eps4_rn", dict(col="lz_pk_eps4_rn")),
+        ("z_pk_rn_linear", dict(col="z_pk_rn")),
+        ("ldB_pk_rn", dict(col="ldB_pk_rn")),
+        ("lz_m24_rn", dict(col="lz_m24_rn")),
+        ("ball_Vbg12", dict(col="lz_pk_rn", phi_col="phi_ss12_deg", v_col="vss12_dhr", require_vr=True)),
+        ("ball_const350", dict(col="lz_pk_rn", phi_col="phi_ss_c350_deg", v_col="vss_c350_dhr")),
+        ("ball_parker_acc", dict(col="lz_pk_rn", phi_col="phi_ss_pk_deg", v_col="vss_pk_dhr", require_vr=True)),
+        ("pure_orbital_sc", dict(col="lz_pk_rn", phi_col="phi_sc_deg", v_col="vsc_dhr")),
+        ("r_18_35Rs", dict(col="lz_pk_rn", r_range=(18.0, 35.0))),
+        ("r_ge_35Rs", dict(col="lz_pk_rn", r_range=(35.0, 80.0))),
+        ("plasma_VR_control", dict(col="VR_kms", require_vr=True)),
+    ]
+    for nm, kw in dn_specs:
+        pe_r, _ = build_pair_stats(df, sigma_det_hr=None, stride=2, **kw)
+        ag_r = agg_enc(pe_r, sorted(pe_r.keys()))
+        cr = corr_mat(ag_r["sp2"], ag_r["sxx2"], ag_r["syy2"], ag_r["cnt2"], min_cnt=100)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            thr = ag_r["sth2"] / ag_r["cnt2"]; dtr = ag_r["sdt2"] / ag_r["cnt2"]
+        fm_r = fit_2d_global(thr, dtr, cr, ag_r["cnt2"], model="mixed_exp")
+        ft_r = fit_2d_global(thr, dtr, cr, ag_r["cnt2"], model="temporal_exp")
+        bd_r = extract_corot_bands(ag_r, min_cnt=100)
+        detnone_robust[nm] = {
+            "tau0": fm_r["params"]["tau0"], "dth0": fm_r["params"]["dth0"],
+            "r2_mixed": fm_r["w_r2"], "r2_temporal": ft_r["w_r2"],
+            **bd_r,
+        }
+
+    # Empirical VR - Vbg24 hourly residual statistics
+    lags_v = [1, 2, 4, 6, 12, 24]
+    spv_r = np.zeros(len(lags_v)); sxv_r = np.zeros(len(lags_v)); syv_r = np.zeros(len(lags_v))
+    all_dv_hr = []
+    for e in el:
+        gh = df[df["enc"] == e].sort_values("t_ns").iloc[::6].reset_index(drop=True)
+        ok_v = (~gh["hcs_clean"].values) & np.isfinite(gh["VR_kms"].values) & np.isfinite(gh["vbg24_kms"].values)
+        dv = np.where(ok_v, gh["VR_kms"].values - gh["vbg24_kms"].values, np.nan)
+        all_dv_hr.append(dv[ok_v])
+        for k, L in enumerate(lags_v):
+            mv = ok_v[:-L] & ok_v[L:]
+            if mv.any():
+                a, b = dv[:-L][mv], dv[L:][mv]
+                spv_r[k] += (a * b).sum(); sxv_r[k] += (a * a).sum(); syv_r[k] += (b * b).sum()
+    all_dv_hr = np.concatenate(all_dv_hr)
+    vr_resid_stats = {
+        "n_hr": int(len(all_dv_hr)),
+        "std_kms": float(np.std(all_dv_hr)),
+        "iqr_sigma_kms": float((np.percentile(all_dv_hr, 75) - np.percentile(all_dv_hr, 25)) / 1.34898),
+        "p10_p90_kms": [float(np.percentile(all_dv_hr, 10)), float(np.percentile(all_dv_hr, 90))],
+        "acf_hr": {str(L): float(spv_r[k] / np.sqrt(sxv_r[k] * syv_r[k])) for k, L in enumerate(lags_v)},
+    }
+    print("[vr-resid]", vr_resid_stats)
 
     # 7. Shi et al. (2022) benchmarks
     shi = {
@@ -967,6 +1213,13 @@ def main():
         "acf_1min": acf_1m, "psd_48hr": psd_48, "rv_table": rv_table,
         "sensitivity": sens, "discrete": disc, "shi2022_benchmarks": shi,
         "zero_lag_xcorr": xcorr,
+        "undetrended_corotation": {
+            "det_comparison": undet_summary,
+            "revisit_encsub": revisit_encsub,
+            "revisit_nosub": revisit_nosub,
+            "detnone_robustness": detnone_robust,
+            "vr_resid_stats": vr_resid_stats,
+        },
     }
     with open(args.out_json, "w") as f:
         json.dump(clean_json(out), f, indent=2)

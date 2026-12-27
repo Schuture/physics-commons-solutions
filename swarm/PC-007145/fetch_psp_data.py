@@ -5,7 +5,7 @@ and hourly merged ephemeris/plasma (PSP_HELIO1HR_POSITION + PSP_COHO1HR_MERGED_M
 for all PSP encounters E01-E28 (+-8 days around perihelion) from NASA CDAWeb HAPI.
 
 Usage:
-  python3 fetch_psp_data.py --out-dir ../../.tmp/pc007145
+  python3 fetch_psp_data.py --out-dir .tmp/pc007145
 """
 import argparse
 import io
@@ -234,6 +234,47 @@ def main():
     sum_df = pd.DataFrame(summary_rows).sort_values("enc").reset_index(drop=True)
     sum_df.to_csv(os.path.join(args.out_dir, "encounter_summary.csv"), index=False)
     print(f"[done] Saved {len(full)} 1-min rows across {(sum_df['n_valid_B']>0).sum()} encounters in {time.time()-t_start:.1f} s -> {out_mag}")
+
+    # 5. Self-contained SPI L3 MOM VR backfill for encounters where COHO1HR has <24 valid VR hours (E10, E14)
+    missing_vr = sum_df[sum_df["n_valid_VR_hr"] < 24]
+    if len(missing_vr) > 0:
+        spi_path = os.path.join(args.out_dir, "spi_vr_backfill.csv.gz")
+        print(f"[spi] Backfilling VR from PSP_SWP_SPI_SF00_L3_MOM for encounters: {missing_vr['enc'].tolist()}")
+        info = hapi_get(f"{HAPI_BASE}/info?id=PSP_SWP_SPI_SF00_L3_MOM", timeout=30).json()
+        spi_tlen = int(info["parameters"][0]["length"])
+        spi_frames = []
+        for row in missing_vr.itertuples():
+            tp = pd.Timestamp(row.t_peri, tz="UTC") if pd.Timestamp(row.t_peri).tzinfo is None else pd.Timestamp(row.t_peri)
+            t0 = (tp - pd.Timedelta(days=args.half_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            t1 = (tp + pd.Timedelta(days=args.half_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            url = (
+                f"{HAPI_BASE}/data?id=PSP_SWP_SPI_SF00_L3_MOM"
+                f"&parameters=Time,VEL_RTN_SUN&time.min={t0}&time.max={t1}&format=binary"
+            )
+            r = hapi_get(url, retries=5, timeout=120)
+            raw = r.content
+            if not raw or raw.lstrip().startswith(b"{"):
+                continue
+            fdt = "<f8" if (len(raw) % (spi_tlen + 24) == 0) else "<f4"
+            dt = np.dtype([("Time", f"S{spi_tlen}"), ("VR", fdt), ("VT", fdt), ("VN", fdt)])
+            arr = np.frombuffer(raw, dtype=dt)
+            ts = pd.to_datetime([x.decode("ascii").rstrip("\x00 ") for x in arr["Time"]], utc=True)
+            vr = arr["VR"].astype(np.float64)
+            vr[(vr < 100.0) | (vr > 1200.0) | (~np.isfinite(vr))] = np.nan
+            sdf = pd.DataFrame({"t": ts, "VR": vr}).dropna()
+            if len(sdf) == 0:
+                continue
+            sdf["t6"] = sdf["t"].dt.floor("6min")
+            g = sdf.groupby("t6")["VR"].median().reset_index()
+            spi_frames.append(pd.DataFrame({
+                "enc": int(row.enc),
+                "t0": (g["t6"].astype("int64") // 10**9).values,
+                "VR_kms": g["VR"].values,
+            }))
+            print(f"  [spi] E{int(row.enc):02d}: {len(g)} 6-min median VR bins, med={g['VR'].median():.1f} km/s")
+        if spi_frames:
+            pd.concat(spi_frames, ignore_index=True).to_csv(spi_path, index=False)
+            print(f"[spi] Saved {spi_path}")
 
 
 if __name__ == "__main__":

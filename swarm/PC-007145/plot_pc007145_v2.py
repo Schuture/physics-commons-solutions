@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate 5 publication-grade figures for PC-007145 v2."""
+"""Generate 6 publication-grade figures for PC-007145 (revised after review)."""
+import argparse
 import json
 import os
 
@@ -10,10 +11,10 @@ import numpy as np
 import pandas as pd
 
 plt.rcParams.update({
-    "font.size": 10,
-    "axes.titlesize": 10.8,
-    "axes.labelsize": 9.8,
-    "legend.fontsize": 7.8,
+    "font.size": 9.8,
+    "axes.titlesize": 10.5,
+    "axes.labelsize": 9.6,
+    "legend.fontsize": 7.4,
     "figure.dpi": 150,
 })
 
@@ -77,7 +78,6 @@ def make_fig2(an, out_path):
     thm = np.array([[np.nan if v is None else v for v in r] for r in an["th_2d_mean"]], dtype=float)
     dtm = np.array([[np.nan if v is None else v for v in r] for r in an["dt_2d_mean"]], dtype=float)
 
-    # (a) 2D ACF heatmap + mixed_exp contours
     ax = axes[0]
     TH, DT = np.meshgrid(th_e, dt_e, indexing="ij")
     im = ax.pcolormesh(TH, DT, c2, cmap="RdYlBu_r", vmin=-0.06, vmax=0.55, shading="flat")
@@ -90,11 +90,10 @@ def make_fig2(an, out_path):
     ax.clabel(cs, fmt="%.2f", fontsize=7.5)
     ax.set_xlabel(r"Source-surface separation $|\Delta\theta_{\rm ss}|$ [deg]")
     ax.set_ylabel(r"Time lag $\Delta t$ [hr]")
-    ax.set_title(rf"(a) 2D $C(|\Delta\theta_{{\rm ss}}|,\Delta t)$ ($E={an['n_enc']}$, $R^2={an['fits_2d']['mixed_exp']['w_r2']:.3f}$)")
+    ax.set_title(rf"(a) 2D $C(|\Delta\theta_{{\rm ss}}|,\Delta t)$ ($\sigma_{{\rm det}}=20$h, $R^2={an['fits_2d']['mixed_exp']['w_r2']:.3f}$)")
     cb = plt.colorbar(im, ax=ax, pad=0.02)
     cb.set_label("Pearson correlation")
 
-    # (b) Horizontal cuts: fixed dt, varying |dth_ss| (SMOKING GUN vs pure spatial!)
     ax = axes[1]
     dt_idx = [(1, "0.55–0.85 hr"), (3, "1.25–1.75 hr"), (5, "2.35–3.1 hr"), (7, "4.0–5.2 hr")]
     cols = ["#1f77b4", "#2ca02c", "#ff7f0e", "#d62728"]
@@ -104,18 +103,16 @@ def make_fig2(an, out_path):
         if ok.sum() < 3:
             continue
         ax.plot(xv[ok], yv[ok], "o-", color=col, ms=4.5, lw=1.2, label=rf"$\Delta t={lbl}$")
-    # Show pure spatial 5-deg slope reference
     xg = np.linspace(0.2, 12.0, 60)
-    ax.plot(xg, 0.42 * np.exp(-xg / 5.0), "k--", lw=1.2, alpha=0.65, label=r"Pure spatial $\Delta\theta_0=5^\circ$ ref")
+    ax.plot(xg, 0.42 * np.exp(-xg / 5.0), "k--", lw=1.2, alpha=0.65, label=r"Noiseless $\Delta\theta_0=5^\circ$ ref")
     ax.set_xlabel(r"Source-surface separation $|\Delta\theta_{\rm ss}|$ [deg]")
     ax.set_ylabel("Correlation $C$")
-    ax.set_title(r"(b) Fixed-$\Delta t$ slices stay flat across $|\Delta\theta_{\rm ss}|$")
+    ax.set_title(r"(b) Fixed-$\Delta t$ slices remain positive across $|\Delta\theta_{\rm ss}|$")
     ax.set_xlim(0, 14)
     ax.set_ylim(-0.08, 0.48)
     ax.legend(fontsize=7.3, frameon=True, loc="upper right")
     ax.grid(alpha=0.25)
 
-    # (c) Vertical cuts: fixed |dth_ss|, varying dt + 2comp fit
     ax = axes[2]
     p2c = an["fits_2d"]["mixed_2comp"]["params"]
     th_idx = [(0, "0–0.25°"), (3, "0.85–1.3°"), (6, "2.7–3.8°"), (9, "7.0–9.5°")]
@@ -130,7 +127,7 @@ def make_fig2(an, out_path):
         ax.plot(dd, p2c["Af"] * np.exp(-dd / p2c["tf"]) + p2c["Ap"] * np.exp(-thb / p2c["dth0"] - dd / p2c["tp"]) + p2c["c0"], "-", color=col, lw=1.1, alpha=0.75)
     ax.set_xlabel(r"Time lag $\Delta t$ [hr]")
     ax.set_ylabel("Correlation $C$")
-    ax.set_title(rf"(c) Fixed-$|\Delta\theta|$ slices collapse ($\tau_f={p2c['tf']*60:.0f}$m, $\tau_p={p2c['tp']:.1f}$h)")
+    ax.set_title(rf"(c) Fixed-$|\Delta\theta|$ slices ($\tau_f={p2c['tf']*60:.0f}$m, $\tau_p={p2c['tp']:.1f}$h)")
     ax.set_xlim(0, 14)
     ax.set_ylim(-0.08, 0.56)
     ax.legend(fontsize=7.3, frameon=True, loc="upper right")
@@ -141,8 +138,8 @@ def make_fig2(an, out_path):
     plt.close(fig)
 
 
-def make_fig3(an, out_path):
-    fig, axes = plt.subplots(2, 2, figsize=(12.4, 8.2))
+def make_fig3(an, syn, out_path):
+    fig, axes = plt.subplots(2, 2, figsize=(12.6, 8.4))
 
     # (a) 1-min ACF curves across v_ss = 0.08..4.06 deg/hr
     ax = axes[0, 0]
@@ -154,9 +151,9 @@ def make_fig3(an, out_path):
         ax.plot(lags, cv, "o-", color=col, ms=3.5, lw=1.35, label=rf"$v={row['v_mean']:.2f}^\circ$/h ($r={row['r_mean']:.0f}\,R_\odot$)")
     ax.set_xscale("log")
     ax.set_xlabel(r"Time lag $\Delta t$ [min]")
-    ax.set_ylabel("1-min ACF $C(\\Delta t)$")
+    ax.set_ylabel("1-min ACF $C(\\Delta t)$ (un-detrended)")
     ax.set_title(r"(a) 1-min ACF: invariant $0.08\to 1.3^\circ$/h; $r<15\,R_\odot$ amplitude drop")
-    ax.legend(fontsize=6.9, frameon=True, loc="upper right")
+    ax.legend(fontsize=6.8, frameon=True, loc="upper right")
     ax.grid(alpha=0.25, which="both")
 
     # (b) Ratio C(120m)/C(30m) & C(60m)/C(10m) vs v_ss
@@ -174,15 +171,15 @@ def make_fig3(an, out_path):
     rf = a1["ratio_fit_120_30"]
     ax.plot(vg, np.exp(-1.5 * (rf["inv_tau0_hr"]["est"] + rf["inv_dth0_deg"]["est"] * vg)), ":", color="#1f77b4", lw=1.4,
             label=rf"Fit: $\tau_0={rf['tau0_est_hr']:.1f}$h, $\Delta\theta_0={rf['dth0_est_deg']:.1f}^\circ$ ($\geq {rf['dth0_ci95_lo_deg']:.1f}^\circ$)")
-    ax.plot(vg, 0.51 * np.exp(-1.5 * vg / 5.0), "k--", lw=1.2, alpha=0.65, label=r"If $\Delta\theta_0=5^\circ$ spatial")
+    ax.plot(vg, 0.51 * np.exp(-1.5 * vg / 5.0), "k--", lw=1.2, alpha=0.65, label=r"Noiseless $\Delta\theta_0=5^\circ$ ref")
     ax.set_xlabel(r"Source-surface scan speed $v_{\rm ss}$ [deg/hr]")
     ax.set_ylabel("ACF decay ratio (divides out wave noise)")
     ax.set_title(r"(b) Weak, non-significant slope at $v_{\rm ss}>2^\circ$/h ($r<15\,R_\odot$)")
     ax.set_ylim(0.05, 0.85)
-    ax.legend(fontsize=7.3, frameon=True, loc="lower left")
+    ax.legend(fontsize=7.2, frameon=True, loc="lower left")
     ax.grid(alpha=0.25)
 
-    # (c) 48-hr PSD f*P(f) collapse across 19x scan speed!
+    # (c) 48-hr PSD f*P(f)
     ax = axes[1, 0]
     psd = an["psd_48hr"]
     cmap2 = plt.cm.viridis(np.linspace(0.05, 0.90, len(psd)))
@@ -195,10 +192,10 @@ def make_fig3(an, out_path):
     ax.set_xlabel(r"Period $T = 1/f$ [hr]")
     ax.set_ylabel(r"Normalized $f\,P(f)$")
     ax.set_title(r"(c) 48-hr PSD: scale-free $f^{-0.9}$ continuum (no $v_{\rm ss}/5^\circ$ bump)")
-    ax.legend(fontsize=7.0, frameon=True, loc="upper right")
+    ax.legend(fontsize=6.9, frameon=True, loc="upper right")
     ax.grid(alpha=0.25, which="both")
 
-    # (d) Discrete patches: flat in t (consistent w/ f^-0.9 filter null)
+    # (d) Discrete patches: explicitly overlaid with noisy static 5 deg control (Review Point 2!)
     ax = axes[1, 1]
     bins = an["discrete"]["zthr_0.50"]["bins"]
     vb = np.array([b["v_med"] for b in bins])
@@ -206,16 +203,24 @@ def make_fig3(an, out_path):
     fwhm = np.array([b["fwhm_med_hr"] for b in bins])
     cad = np.array([b["cad_med_hr"] for b in bins])
     dth = np.array([b["dth_med_deg"] for b in bins])
-    ax.plot(vb, cad, "^-", color="#d62728", ms=6.5, lw=1.5, label=r"Cadence [hr] (~5.1 h; $f^{-0.9}$ null: 5.3 h)")
-    ax.plot(vb, dur, "o-", color="#1f77b4", ms=6.0, lw=1.4, label=r"Duration [hr] (~1.3–1.5 h; null: 1.7 h)")
-    ax.plot(vb, fwhm, "s--", color="#2ca02c", ms=5.5, lw=1.3, label=r"FWHM [hr] (~1.17 h; null: 1.17 h)")
-    ax.plot(vb, dth, "D:", color="#9467bd", ms=6.0, lw=1.6, label=r"Mapped $\Delta\theta_{\rm patch}$ [deg] ($0.11\to 3.73^\circ$)")
+    ax.plot(vb, cad, "^-", color="#d62728", ms=6.2, lw=1.5, label=r"Obs cadence [hr] (med 5.2 h)")
+    ax.plot(vb, dur, "o-", color="#1f77b4", ms=5.8, lw=1.4, label=r"Obs duration [hr] (med 1.33 h)")
+    ax.plot(vb, fwhm, "s--", color="#2ca02c", ms=5.2, lw=1.3, label=r"Obs FWHM [hr] (med 1.17 h)")
+    ax.plot(vb, dth, "D:", color="#9467bd", ms=5.6, lw=1.5, label=r"Obs mapped $\Delta\theta$ [deg] ($0.11\to 3.7^\circ$)")
+    if syn and "discrete_controls" in syn:
+        dc = {r["scenario"]: r for r in syn["discrete_controls"]}
+        if "sp5_jit3_n50" in dc:
+            r5 = dc["sp5_jit3_n50"]["det12"]
+            ax.plot(vb, r5["by_vss_cad_med"], "^--", color="#555555", ms=4.2, lw=1.1, alpha=0.85,
+                    label=rf"Static $5^\circ$+3°jit+50%n cad ({r5['cad_hr']['med']:.1f}h)")
+            ax.plot(vb, r5["by_vss_dur_med"], "o--", color="#555555", ms=4.2, lw=1.1, alpha=0.85,
+                    label=rf"Static $5^\circ$+3°jit+50%n dur ({r5['dur_hr']['med']:.2f}h)")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel(r"Patch median scan speed $v_{\rm ss}$ [deg/hr]")
     ax.set_ylabel("Timescale [hr] or angular width [deg]")
-    ax.set_title(rf"(d) Filtered patches ($z_{{th}}=0.5\sigma$, $N={an['discrete']['zthr_0.50']['n_total']}$): rejects fixed $5^\circ$ scale")
-    ax.legend(fontsize=7.1, frameon=True, loc="lower right")
+    ax.set_title(rf"(d) Filtered patches ($z_{{th}}=0.5\sigma$, $N={an['discrete']['zthr_0.50']['n_total']}$): matched by noisy static $5^\circ$")
+    ax.legend(fontsize=6.5, frameon=True, loc="lower right", ncol=1)
     ax.grid(alpha=0.25, which="both")
 
     plt.tight_layout()
@@ -289,107 +294,352 @@ def make_fig4(an, out_path):
     ax1.set_xlim(0, 46); ax2.set_xlim(0, 12.2)
     ax1.set_xlabel(r"Spatial scale $\Delta\theta_0$ [deg] (cap 45)")
     ax2.set_xlabel(r"Temporal scale $\tau_0$ [hr] (cap 12)")
-    ax1.set_title(r"(a) $\Delta\theta_0$ across 35 specifications")
-    ax2.set_title(r"(b) $\tau_0$ across 35 specifications")
+    ax1.set_title(r"(a) $\Delta\theta_0$ across 35 specifications ($\sigma_{\rm det}=20$ h)")
+    ax2.set_title(r"(b) $\tau_0$ across 35 specifications ($\sigma_{\rm det}=20$ h)")
     ax1.legend(loc="lower right", fontsize=8); ax2.legend(loc="lower right", fontsize=8)
     ax1.grid(alpha=0.2, axis="x"); ax2.grid(alpha=0.2, axis="x")
     plt.tight_layout(); plt.savefig(out_path, bbox_inches="tight"); plt.close(fig)
 
 
 def make_fig5(an, syn, out_path):
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 5.4))
-    obs_d = an["fits_2d"]["mixed_exp"]["params"]["dth0"]
-    obs_t = an["fits_2d"]["mixed_exp"]["params"]["tau0"]
-    bc = an["boot_conv"]["B_2000"]
-    cap = 65.0
-    offsets_a = {
-        "pure_spatial_3deg": (-18, -12),
-        "pure_spatial_5deg": (5, 4),
-        "pure_spatial_10deg": (5, 4),
-        "pure_sp5_relu2": (5, -9),
-        "pure_sp5_SBnoise035": (-36, -12),
-        "pure_sp5_SBnoise035_LARGE": (6, 3),
-        "pure_sp5_phiJit1.5": (5, 4),
-        "pure_sp5_phiJit3.0": (5, 4),
-        "pure_sp5_ballV50": (5, 4),
-        "pure_sp5_ballV100": (-16, 6),
-        "pure_temporal_1.6hr": (-6, 6),
-        "pure_temporal_1.6hr_LARGE": (-18, -12),
-        "mixed_5deg_1.6hr": (-28, -12),
-        "mixed_5deg_1.6hr_LARGE": (-6, 7),
-        "mixed_10deg_1.6hr": (-10, -12),
-        "mixed_obs_exp": (-24, 6),
-    }
-    offsets_b = {
-        "pure_spatial_3deg": (5, 3),
-        "pure_spatial_5deg": (5, 3),
-        "pure_spatial_10deg": (5, 3),
-        "pure_sp5_relu2": (5, -10),
-        "pure_sp5_SBnoise035": (5, 4),
-        "pure_sp5_SBnoise035_LARGE": (-44, -12),
-        "pure_sp5_phiJit1.5": (-26, 5),
-        "pure_sp5_phiJit3.0": (-20, 6),
-        "pure_sp5_ballV50": (-46, -10),
-        "pure_sp5_ballV100": (-24, -11),
-        "pure_temporal_1.6hr": (-20, 8),
-        "pure_temporal_1.6hr_LARGE": (-26, -12),
-        "mixed_5deg_1.6hr": (5, 5),
-        "mixed_5deg_1.6hr_LARGE": (-36, -12),
-        "mixed_10deg_1.6hr": (5, 4),
-        "mixed_obs_exp": (-42, 6),
-    }
-    for row in syn:
-        sc = row["scenario"]
-        col = "#9467bd" if "mixed" in sc else ("#ff7f0e" if "temporal" in sc else ("#17becf" if ("ball" in sc or "Jit" in sc or "relu" in sc or "noise" in sc) else "#2ca02c"))
-        mk = "D" if "LARGE" in sc else "o"
-        x, y = min(row["dth0_med"], cap), min(row["tau0_med"], cap)
-        ax1.plot(x, y, mk, color=col, ms=7.2, alpha=0.9)
-        lbl = sc.replace("pure_spatial_", "sp").replace("pure_temporal_", "tm").replace("pure_sp5_", "sp5+").replace("_LARGE", "*")
-        ax1.annotate(lbl, (x, y), xytext=offsets_a.get(sc, (4, 3)), textcoords="offset points", fontsize=6.1, alpha=0.9)
-    ax1.errorbar([obs_d], [obs_t],
-                 xerr=[[obs_d - bc["dth0"]["ci95_lo"]], [min(bc["dth0"]["ci95_hi"], cap) - obs_d]],
-                 yerr=[[obs_t - bc["tau0"]["ci95_lo"]], [bc["tau0"]["ci95_hi"] - obs_t]],
-                 fmt="*", color="#d62728", ms=15, capsize=4, zorder=10, label="Observed PSP E01–E28 (95% CI)")
-    ax1.set_xscale("log"); ax1.set_yscale("log")
-    ax1.set_xlim(1.5, 95); ax1.set_ylim(1.0, 95)
-    ax1.set_xlabel(r"Recovered $\Delta\theta_0$ [deg] (cap 65)")
-    ax1.set_ylabel(r"Recovered $\tau_0$ [hr] (cap 65)")
-    ax1.set_title("(a) Synthetic RFF recovery & adversarial tests")
-    ax1.legend(loc="lower right", fontsize=8, frameon=True)
-    ax1.grid(alpha=0.25, which="both")
+    """4-panel diagnostic figure answering Review Points 1 & 2."""
+    fig, axes = plt.subplots(2, 2, figsize=(13.6, 10.0))
+    acfs = {r["scenario"]: r for r in syn["acf_controls"]}
+    uc = an["undetrended_corotation"]
+    d20 = uc["det_comparison"]["det20"]
+    dN = uc["det_comparison"]["detNone"]
 
-    obs_ds = an["fits_2d"]["spatial_exp"]["w_rmse"] - an["fits_2d"]["mixed_exp"]["w_rmse"]
-    obs_dt = an["fits_2d"]["temporal_exp"]["w_rmse"] - an["fits_2d"]["mixed_exp"]["w_rmse"]
-    for row in syn:
-        sc = row["scenario"]
-        col = "#9467bd" if "mixed" in sc else ("#ff7f0e" if "temporal" in sc else ("#17becf" if ("ball" in sc or "Jit" in sc or "relu" in sc or "noise" in sc) else "#2ca02c"))
-        mk = "D" if "LARGE" in sc else "o"
-        ds, dt = row["d_rmse_sp_minus_mx_med"], row["d_rmse_tm_minus_mx_med"]
-        ax2.plot(ds, dt, mk, color=col, ms=7.2, alpha=0.9)
-        lbl = sc.replace("pure_spatial_", "sp").replace("pure_temporal_", "tm").replace("pure_sp5_", "sp5+").replace("_LARGE", "*")
-        ax2.annotate(lbl, (ds, dt), xytext=offsets_b.get(sc, (4, 2)), textcoords="offset points", fontsize=6.1, alpha=0.9)
-    ax2.plot(obs_ds, obs_dt, "*", color="#d62728", ms=16, zorder=10, label="Observed PSP E01–E28")
-    ax2.set_xlabel(r"$\Delta$RMSE (pure spatial $-$ mixed)")
-    ax2.set_ylabel(r"$\Delta$RMSE (pure temporal $-$ mixed)")
-    ax2.set_title("(b) Model-discrimination signature")
-    ax2.legend(loc="upper right", fontsize=8, frameon=True)
-    ax2.grid(alpha=0.25)
-    plt.tight_layout(); plt.savefig(out_path, bbox_inches="tight"); plt.close(fig)
+    grp_style = {
+        "baseline":          ("#7f7f7f", "o", "Noiseless / pure baselines"),
+        "single_err":        ("#bcbd22", "s", "Single-error static controls"),
+        "combined_static":   ("#1f77b4", "^", "Combined static 3–10° (jit/V50 + 0.4h noise)"),
+        "combined_ampmatch": ("#17becf", "D", "Combined static (amp-matched + emp ΔV)"),
+        "adv_monotonic":     ("#2ca02c", "v", "Alt monotonic static (Gauss/2D/k^-0.9)"),
+        "adv_extreme":       ("#ff7f0e", "P", "Extreme error / τ_n=0.8h static"),
+        "adv_bandpass":      ("#9467bd", "X", "Bandpass oscillatory static (λ=10°)"),
+        "mixture_bound":     ("#e377c2", "h", "Mixture f_stat (0–30%) + τ=2.5h"),
+    }
+
+    # --- Panel (a): Why det20 R2_t and tau0 do NOT cleanly separate combined static controls ---
+    ax = axes[0, 0]
+    seen = set()
+    plot_a = [
+        "pure_spatial_5deg", "pure_sp5_phiJit3.0", "pure_sp5_ballV50", "pure_sp5_SBnoise035",
+        "comb_sp3_jit2_n45", "comb_sp5_jit2_n45", "comb_sp5_jit3_n50", "comb_sp10_jit3_n50",
+        "comb_sp3_V50_n45", "comb_sp5_V50_n50", "comb_sp10_V50_n50",
+        "comb_sp5_jit3_ar40_w25", "comb_sp5_V50_ar40_w25", "comb_sp5_empDV_ar40_w25",
+        "adv_exp5_j3_ar50_tau0.8", "adv_bp10_j3_T12_ar30w25",
+        "mix_fstat00_tm2.5", "mix_fstat10_tm2.5", "pure_temporal_1.6hr",
+    ]
+    short_lbl = {
+        "pure_spatial_5deg": "sp5 clean",
+        "pure_sp5_phiJit3.0": "sp5+3°jit",
+        "pure_sp5_ballV50": "sp5+V50",
+        "pure_sp5_SBnoise035": "sp5+n35",
+        "comb_sp3_jit2_n45": "sp3+2°+n45",
+        "comb_sp5_jit2_n45": "sp5+2°+n45",
+        "comb_sp5_jit3_n50": "sp5+3°+n50",
+        "comb_sp10_jit3_n50": "sp10+3°+n50",
+        "comb_sp3_V50_n45": "sp3+V50+n45",
+        "comb_sp5_V50_n50": "sp5+V50+n50",
+        "comb_sp10_V50_n50": "sp10+V50+n50",
+        "comb_sp5_jit3_ar40_w25": "sp5+3°+n40w25",
+        "comb_sp5_V50_ar40_w25": "sp5+V50+n40w25",
+        "comb_sp3_jit3_ar40_w20": "sp3+3°+n40w20",
+        "comb_sp5_empDV_ar40_w25": "sp5+empΔV",
+        "adv_exp5_j3_ar50_tau0.8": "sp5+3°+τ0.8h",
+        "adv_bp10_j3_T12_ar30w25": "bp10+3°T12",
+        "adv_bp10_j3_T6_ar35w25": "bp10+3°T6",
+        "adv_bp10_relu2_j3_T12": "bp10 relu2",
+        "adv_gau5_jit3_ar40_w25": "gauss5+3°",
+        "adv_2D_sp5_jit3_ar40_w20": "2D sp5+3°",
+        "adv_2D_sp3_jit3_ar40_w20": "2D sp3+3°",
+        "adv_pl09_jit3_ar35_w25": "k^-0.9+3°",
+        "adv_exp5_jit6_T6_ar35w25": "sp5+6°jit",
+        "adv_exp5_jit10_T18_a35w25": "sp5+10°T18",
+        "adv_exp5_V100_T4_a35w25": "sp5+V100T4",
+        "mix_fstat00_tm2.5": "f_st=0%",
+        "mix_fstat10_tm2.5": "f_st=10%",
+        "mix_fstat15_tm2.5": "f_st=15%",
+        "mix_fstat20_tm2.5": "f_st=20%",
+        "mix_fstat30_tm2.5": "f_st=30%",
+        "pure_temporal_1.6hr": "pure tm 1.6h",
+    }
+    for nm in plot_a:
+        if nm not in acfs:
+            continue
+        r = acfs[nm]
+        col, mk, glbl = grp_style[r["group"]]
+        lbl = glbl if r["group"] not in seen else None
+        seen.add(r["group"])
+        x, y = r["r2_t_20"]["med"], min(r["tau0_20"]["med"], 15.0)
+        ax.plot(x, y, mk, color=col, ms=6.8, alpha=0.9, label=lbl)
+        if nm in ("comb_sp5_jit3_n50", "comb_sp3_V50_n45", "adv_exp5_j3_ar50_tau0.8", "pure_sp5_phiJit3.0", "pure_sp5_ballV50", "mix_fstat10_tm2.5"):
+            off_a = {
+                "comb_sp5_jit3_n50": (4, -9),
+                "comb_sp3_V50_n45": (-18, -12),
+                "adv_exp5_j3_ar50_tau0.8": (4, 3),
+                "pure_sp5_phiJit3.0": (4, 2),
+                "pure_sp5_ballV50": (4, 2),
+                "mix_fstat10_tm2.5": (-6, 6),
+            }.get(nm, (4, 3))
+            ax.annotate(short_lbl.get(nm, nm), (x, y), xytext=off_a, textcoords="offset points", fontsize=6.4)
+    obs_r2t20 = d20["fits"]["temporal_exp"]["w_r2"]
+    obs_t20 = d20["fits"]["mixed_exp"]["params"]["tau0"]
+    ci_r2 = d20["boot_ci95"]["r2_t"]
+    ci_t20 = an["boot_conv"]["B_2000"]["tau0"]
+    ax.errorbar([obs_r2t20], [obs_t20],
+                xerr=[[max(obs_r2t20 - ci_r2["ci95_lo"], 0)], [max(ci_r2["ci95_hi"] - obs_r2t20, 0)]],
+                yerr=[[obs_t20 - ci_t20["ci95_lo"]], [ci_t20["ci95_hi"] - obs_t20]],
+                fmt="*", color="#d62728", ms=14, capsize=3.5, zorder=10, label="Obs PSP E01–E28 (95% CI)")
+    ax.set_yscale("log")
+    ax.set_xlim(0.73, 0.99); ax.set_ylim(0.8, 18.0)
+    ax.set_xlabel(r"Time-only fit $R^2_{\rm temporal}$ ($\sigma_{\rm det}=20$ h)")
+    ax.set_ylabel(r"Recovered $\tau_0$ [hr] ($\sigma_{\rm det}=20$ h)")
+    ax.set_title(r"(a) Detrended ($\sigma_{\rm det}=20$ h): combined static controls overlap data")
+    ax.legend(fontsize=6.3, loc="upper left", frameon=True)
+    ax.grid(alpha=0.25, which="both")
+
+    # --- Panel (b): Un-detrended Bochner Pincer (R_lo/me vs C_far) ---
+    ax = axes[0, 1]
+    ax.axvspan(0.45, 0.90, color="#ffe6e6", alpha=0.45, label=r"1D monotonic Bochner bound ($\geq 0.45$)")
+    ax.axhline(0.0, color="k", ls="--", lw=1.0, alpha=0.65)
+    seen2 = set()
+    plot_b = [
+        "comb_sp3_jit2_n45", "comb_sp5_jit2_n45", "comb_sp5_jit3_n50", "comb_sp10_jit3_n50",
+        "comb_sp3_V50_n45", "comb_sp5_V50_n50", "comb_sp10_V50_n50",
+        "comb_sp5_jit3_ar40_w25", "comb_sp5_V50_ar40_w25", "comb_sp3_jit3_ar40_w20", "comb_sp5_empDV_ar40_w25",
+        "adv_gau5_jit3_ar40_w25", "adv_2D_sp5_jit3_ar40_w20", "adv_2D_sp3_jit3_ar40_w20", "adv_pl09_jit3_ar35_w25",
+        "adv_exp5_jit6_T6_ar35w25", "adv_exp5_jit10_T18_a35w25", "adv_exp5_V100_T4_a35w25", "adv_exp5_j3_ar50_tau0.8",
+        "adv_bp10_j3_T6_ar35w25", "adv_bp10_j3_T12_ar30w25", "adv_bp10_relu2_j3_T12",
+        "mix_fstat00_tm2.5", "mix_fstat10_tm2.5", "mix_fstat15_tm2.5", "mix_fstat20_tm2.5", "mix_fstat30_tm2.5",
+    ]
+    ann_b = {
+        "comb_sp5_jit3_n50": (-34, 6), "comb_sp5_V50_n50": (6, -10), "comb_sp3_jit3_ar40_w20": (5, -10),
+        "comb_sp5_empDV_ar40_w25": (-36, 7), "adv_2D_sp3_jit3_ar40_w20": (-16, -11), "adv_exp5_jit10_T18_a35w25": (5, 7),
+        "adv_exp5_j3_ar50_tau0.8": (-44, -10), "adv_bp10_j3_T12_ar30w25": (5, -2), "adv_bp10_relu2_j3_T12": (5, 3),
+        "mix_fstat00_tm2.5": (5, -4), "mix_fstat10_tm2.5": (-34, 6), "mix_fstat15_tm2.5": (5, 6), "mix_fstat20_tm2.5": (5, -10),
+    }
+    for nm in plot_b:
+        if nm not in acfs:
+            continue
+        r = acfs[nm]
+        col, mk, glbl = grp_style[r["group"]]
+        lbl = glbl if r["group"] not in seen2 else None
+        seen2.add(r["group"])
+        x, y = r["r_lo_me_N"]["med"], r["c_far_N"]["med"]
+        ax.plot(x, y, mk, color=col, ms=6.8, alpha=0.9, label=lbl)
+        if nm in ann_b:
+            ax.annotate(short_lbl.get(nm, nm), (x, y), xytext=ann_b[nm], textcoords="offset points", fontsize=6.3)
+    obs_rlm = dN["bands"]["r_lo_me"]
+    obs_cfar = dN["bands"]["c_far"]
+    ci_rlm = dN["boot_ci95"]["r_lo_me"]
+    ci_cfar = dN["boot_ci95"]["c_far"]
+    ax.errorbar([obs_rlm], [obs_cfar],
+                xerr=[[obs_rlm - ci_rlm["ci95_lo"]], [ci_rlm["ci95_hi"] - obs_rlm]],
+                yerr=[[obs_cfar - ci_cfar["ci95_lo"]], [ci_cfar["ci95_hi"] - obs_cfar]],
+                fmt="*", color="#d62728", ms=15, capsize=3.5, zorder=10, label="Obs PSP E01–E28 (95% CI)")
+    ax.set_xlim(-0.04, 0.86); ax.set_ylim(-0.16, 0.36)
+    ax.set_xlabel(r"Un-detrended persistence $R_{\rm lo/me} = C_{6.7-14{\rm h}} / C_{1.25-3.1{\rm h}}$ ($|\Delta\theta|<1.3^\circ$)")
+    ax.set_ylabel(r"Mid-separation $C_{\rm far}$ ($|\Delta\theta|\in[3.8,7^\circ]$, $\Delta t=1.25$–$3.1$ h)")
+    ax.set_title(r"(b) Un-detrended Bochner pincer: $0\%$ overlap ($\leq 6^\circ$ jit / $\leq 100$ km/s / bp)")
+    ax.legend(fontsize=6.0, loc="lower right", frameon=True)
+    ax.grid(alpha=0.25)
+
+    # --- Panel (c): Same-longitude revisit decay out to 54 hr + static-fraction bound ---
+    ax = axes[1, 0]
+    rev = uc["revisit_encsub"]
+    rev_no = uc["revisit_nosub"]
+    t_mid = np.array([r["dt_mid_hr"] for r in rev])
+    c_obs = np.array([r["c_near"] for r in rev])
+    c_lo = np.array([r["c_near_ci95"][0] for r in rev])
+    c_hi = np.array([r["c_near_ci95"][1] for r in rev])
+    ax.errorbar(t_mid, c_obs, yerr=[c_obs - c_lo, c_hi - c_obs], fmt="*-", color="#d62728", ms=10, lw=2.0, capsize=3.5, zorder=10,
+                label=r"Obs PSP ($|\Delta\theta|<1.5^\circ$, enc-mean, 95% CI)")
+    ax.plot(t_mid, [r["c_near"] for r in rev_no], "o:", color="#d62728", ms=4.0, lw=1.0, alpha=0.6, label="Obs PSP (no enc-mean sub)")
+
+    curve_specs = [
+        ("comb_sp5_jit3_ar40_w25", "#1f77b4", "--", r"Static $5^\circ$+3°jit+n40w25"),
+        ("comb_sp5_V50_ar40_w25",  "#17becf", "-.", r"Static $5^\circ$+V50+n40w25"),
+        ("comb_sp3_jit3_ar40_w20", "#2ca02c", ":",  r"Static $3^\circ$+3°jit+n40w20"),
+        ("mix_fstat10_tm2.5",      "#e377c2", "-",  r"Mix $f_{\rm stat}=10\%$ + $\tau=2.5$h"),
+        ("mix_fstat20_tm2.5",      "#9467bd", "--", r"Mix $f_{\rm stat}=20\%$ + $\tau=2.5$h"),
+    ]
+    for nm, col, ls, lbl in curve_specs:
+        if nm in acfs and "revisit_curve_near_med" in acfs[nm]:
+            ym = np.array(acfs[nm]["revisit_curve_near_med"])
+            yiqr = np.array(acfs[nm]["revisit_curve_near_iqr"])
+            ax.plot(t_mid, ym, ls=ls, color=col, lw=1.5, label=lbl)
+            if nm in ("comb_sp5_jit3_ar40_w25", "mix_fstat10_tm2.5"):
+                ax.fill_between(t_mid, yiqr[:, 0], yiqr[:, 1], color=col, alpha=0.14)
+    ax.axhline(0.0, color="k", lw=0.8, alpha=0.5)
+    ax.set_xscale("log")
+    ax.set_xlabel(r"Time lag $\Delta t$ [hr] (same-longitude revisits, $|\Delta\theta_{\rm ss}|<1.5^\circ$)")
+    ax.set_ylabel("Un-detrended Pearson correlation $C$")
+    ax.set_title(r"(c) Same-longitude revisits decay to $0$ by 14–28 h ($f_{\rm stat}\lesssim 15$–$20\%$)")
+    ax.set_ylim(-0.10, 0.52)
+    ax.legend(fontsize=6.5, loc="upper right", frameon=True)
+    ax.grid(alpha=0.25, which="both")
+
+    # --- Panel (d): Discrete-patch controls vs scan speed (Review Point 2) ---
+    ax = axes[1, 1]
+    bins = an["discrete"]["zthr_0.50"]["bins"]
+    vb = np.array([b["v_med"] for b in bins])
+    ax.plot(vb, [b["cad_med_hr"] for b in bins], "^-", color="#d62728", ms=6.5, lw=1.8, label="Obs cadence (med 5.2 h)")
+    ax.plot(vb, [b["dur_med_hr"] for b in bins], "o-", color="#d62728", ms=6.0, lw=1.8, label="Obs duration (med 1.33 h)")
+    dc = {r["scenario"]: r for r in syn["discrete_controls"]}
+    for nm, col, ls, short in [
+        ("sp5_clean",    "#2ca02c", "--", r"Static $5^\circ$ noiseless"),
+        ("sp5_jit3_n50", "#1f77b4", "-.", r"Static $5^\circ$+3°jit+50%n"),
+        ("sp5_V50_n50",  "#17becf", ":",  r"Static $5^\circ$+V50+50%n"),
+    ]:
+        if nm in dc:
+            r12 = dc[nm]["det12"]
+            ax.plot(vb, r12["by_vss_cad_med"], "^", ls=ls, color=col, ms=4.8, lw=1.35, label=f"{short} cad ({r12['cad_hr']['med']:.1f}h)")
+            ax.plot(vb, r12["by_vss_dur_med"], "o", ls=ls, color=col, ms=4.5, lw=1.35, label=f"{short} dur ({r12['dur_hr']['med']:.2f}h)")
+    ax.set_xscale("log"); ax.set_yscale("log")
+    ax.set_xlabel(r"Patch median scan speed $v_{\rm ss}$ [deg/hr]")
+    ax.set_ylabel("Median cadence or duration [hr]")
+    ax.set_title(r"(d) Discrete patches ($N_{\rm real}=12$): noisy static $5^\circ$ matches data")
+    ax.set_ylim(0.55, 16.0)
+    ax.legend(fontsize=6.1, loc="lower left", frameon=True, ncol=2)
+    ax.grid(alpha=0.25, which="both")
+
+    plt.tight_layout()
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+
+
+def make_fig6(extra, out_path):
+    """3-panel figure: exact analytic Static+OU profile fit & paired turnaround revisits."""
+    fig, axes = plt.subplots(1, 3, figsize=(14.6, 4.6))
+
+    # (a) Exact analytic Static(3-10 deg) + OU Jitter + Short-Lag Noise profile on detNone 2D ACF
+    ax = axes[0]
+    anp = extra["analytic_static_ou_profile"]
+    sigs = [r["sig_cap_deg"] for r in anp["profile_physical_c0"]]
+    r2_phys = [r["w_r2"] for r in anp["profile_physical_c0"]]
+    r2_free = [r["w_r2"] for r in anp["profile_free_c0"]]
+    ax.plot(sigs, r2_phys, "o-", color="#1f77b4", lw=1.8, ms=6.0, label=r"Static+OU (exp, physical $c_0\geq -0.03$)")
+    ax.plot(sigs, r2_free, "s--", color="#ff7f0e", lw=1.5, ms=5.5, label=r"Static+OU (exp, unconstrained $c_0$)")
+    gau_pts = [r for r in anp["profile_extra_variants"] if r["kernel"] == "gauss"]
+    if gau_pts:
+        ax.plot([r["sig_cap_deg"] for r in gau_pts], [r["w_r2"] for r in gau_pts], "^", color="#2ca02c", ms=7.0, label=r"Static+OU (Gaussian, phys. $c_0$)")
+    r2_t2 = anp["ref_temporal_2comp"]["w_r2"]
+    r2_m2 = anp["ref_mixed_2comp"]["w_r2"]
+    ax.axhline(r2_m2, color="#d62728", ls="-", lw=1.6, label=rf"Mixed 2-comp ($R^2={r2_m2:.3f}$)")
+    ax.axhline(r2_t2, color="#d62728", ls=":", lw=1.5, label=rf"Temporal 2-comp ($R^2={r2_t2:.3f}$)")
+    ax.axvspan(1.5, 3.0, color="gold", alpha=0.18, label=r"Modest jitter ($1.5$–$3^\circ$)")
+    syn_s = anp["synthetic_sanity_sp5_jit3_ar40_w25"]
+    ax.text(0.03, 0.04,
+            f"Sanity check on synth. static $5^\\circ$+3°jit:\n"
+            f"Static+OU $R^2={syn_s['r2_so']:.3f}$ vs Temp.2c ${syn_s['r2_t2']:.3f}$",
+            transform=ax.transAxes, fontsize=6.7, bbox=dict(boxstyle="round,pad=0.3", fc="#f8f9fa", ec="#cccccc"))
+    ax.set_xscale("log")
+    ax.set_xlim(1.3, 60.0); ax.set_ylim(0.71, 0.94)
+    ax.set_xlabel(r"Max allowed longitude jitter $\sigma_\phi$ [deg]")
+    ax.set_ylabel(r"Weighted $R^2$ on un-detrended 2D ACF")
+    ax.set_title(r"(a) Optimally tuned Static+OU profile fit ($\Delta\theta_0\in[3,10^\circ]$)")
+    ax.legend(fontsize=6.5, loc="upper left", frameon=True)
+    ax.grid(alpha=0.25, which="both")
+
+    # (b) Paired opposite-leg corotation-turnaround revisits (identical (t1, t2) pairs)
+    ax = axes[1]
+    pt = extra["paired_turnarounds"]["series"]
+    x_idx = np.arange(4)
+    x_lbl = ["3–8 h\n(4.6k)", "8–16 h\n(14.7k)", "16–32 h\n(27.7k)", "32–60 h\n(9.9k)"]
+    series_cfg = [
+        ("r2np_rn",  "#2ca02c", "s-",  r"Rad-norm $r^2 n_p$ (stream density)"),
+        ("vr_rn",    "#1f77b4", "o-",  r"Rad-norm $V_R$ (solar wind speed)"),
+        ("tp_rn",    "#ff7f0e", "^--", r"Rad-norm $T_p$ (proton temp.)"),
+        ("lz_pk_rn", "#d62728", "*-",  r"$\log_{10}(z_{\rm parker}+0.005)$ (SB patches)"),
+    ]
+    for k, (key, col, fmt, lbl) in enumerate(series_cfg):
+        rows = pt[key]["by_lag"]
+        yv = np.array([r["r"] for r in rows])
+        ylo = np.array([r["ci95"][0] for r in rows])
+        yhi = np.array([r["ci95"][1] for r in rows])
+        ms = 10.5 if key == "lz_pk_rn" else 5.8
+        lw = 2.1 if key == "lz_pk_rn" else 1.4
+        dx = (k - 1.5) * 0.06
+        ax.errorbar(x_idx + dx, yv, yerr=[yv - ylo, yhi - yv], fmt=fmt, color=col, ms=ms, lw=lw, capsize=3.0, label=lbl)
+    if "synthetic_turnaround_and_radial" in extra:
+        st_map = {r["scenario"]: r for r in extra["synthetic_turnaround_and_radial"]}
+        if "comb_sp5_jit3_ar40_w25" in st_map:
+            r5 = st_map["comb_sp5_jit3_ar40_w25"]
+            ax.errorbar([2.24], [r5["turn_16_32h_med"]],
+                        yerr=[[r5["turn_16_32h_med"] - r5["turn_16_32h_iqr"][0]], [r5["turn_16_32h_iqr"][1] - r5["turn_16_32h_med"]]],
+                        fmt="D", color="#555555", ms=6.0, capsize=2.8,
+                        label=rf"Synth. static $5^\circ$+3°jit ({r5['turn_16_32h_med']:+.2f})")
+        if "comb_sp5_empDV_ar40_w25" in st_map:
+            re = st_map["comb_sp5_empDV_ar40_w25"]
+            ax.errorbar([2.36], [re["turn_16_32h_med"]],
+                        yerr=[[re["turn_16_32h_med"] - re["turn_16_32h_iqr"][0]], [re["turn_16_32h_iqr"][1] - re["turn_16_32h_med"]]],
+                        fmt="P", color="#7f7f7f", ms=6.2, capsize=2.8,
+                        label=rf"Synth. static $5^\circ$+emp$\Delta V$ ({re['turn_16_32h_med']:+.2f})")
+    ax.axhline(0.0, color="k", lw=0.8, alpha=0.5)
+    ax.set_xticks(x_idx); ax.set_xticklabels(x_lbl, fontsize=8.4)
+    ax.set_ylim(-0.26, 1.00)
+    ax.set_xlabel("Turnaround revisit lag (paired pair count)")
+    ax.set_ylabel("Un-detrended correlation $r$ (95% CI)")
+    ax.set_title(r"(b) Paired opposite-leg revisits ($|\Delta\theta|<1.5^\circ$)")
+    ax.legend(fontsize=6.8, loc="upper right", frameon=True)
+    ax.grid(alpha=0.25)
+
+    # (c) 16-32 hr longitude-offset shift scan across turnarounds
+    ax = axes[2]
+    for key, col, fmt, lbl in series_cfg:
+        rows = pt[key]["shift_16_32h"]
+        xv = np.array([r["dphi_deg"] for r in rows])
+        yv = np.array([np.nan if r["r"] is None else r["r"] for r in rows])
+        ylo = np.array([np.nan if r["ci95"][0] is None else r["ci95"][0] for r in rows])
+        yhi = np.array([np.nan if r["ci95"][1] is None else r["ci95"][1] for r in rows])
+        ms = 10.0 if key == "lz_pk_rn" else 5.5
+        lw = 2.0 if key == "lz_pk_rn" else 1.35
+        ax.errorbar(xv, yv, yerr=[yv - ylo, yhi - yv], fmt=fmt, color=col, ms=ms, lw=lw, capsize=2.8, alpha=0.92, label=lbl)
+    ax.axhline(0.0, color="k", lw=0.8, alpha=0.5)
+    ax.axvline(0.0, color="k", ls=":", lw=0.9, alpha=0.5)
+    ax.set_xlim(-7.0, 7.0); ax.set_ylim(-0.42, 1.16)
+    ax.set_xlabel(r"Longitude offset $\cos(\mathrm{lat})\,\Delta\phi_{\rm ss}$ [deg] ($\Delta t=16$–$32$ h)")
+    ax.set_ylabel("Un-detrended correlation $r$ (95% CI)")
+    ax.set_title(r"(c) Shift scan at 16–32 h: no hidden shifted SB peak")
+    ax.legend(fontsize=6.4, loc="upper center", ncol=2, frameon=True)
+    ax.grid(alpha=0.25)
+
+    plt.tight_layout()
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
 
 
 def main():
-    base = "submission/PC-007145"
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--base", default=".")
+    ap.add_argument("--data", default=".tmp/pc007145/psp_10min_patch_E01_E28.csv.gz")
+    args = ap.parse_args()
+
+    base = args.base
     fig_dir = os.path.join(base, "figures")
     os.makedirs(fig_dir, exist_ok=True)
-    df = pd.read_csv(os.path.join(base, "data", "psp_10min_patch_E01_E28.csv.gz"))
+    data_path = args.data
+    if not os.path.exists(data_path):
+        for cand in [os.path.join("..", args.data), os.path.join(base, "data", "psp_10min_patch_E01_E28.csv.gz")]:
+            if os.path.exists(cand):
+                data_path = cand
+                break
+    df = pd.read_csv(data_path)
     an = json.load(open(os.path.join(base, "analysis_results.json")))
+    syn_p = os.path.join(base, "synthetic_results.json")
+    syn = json.load(open(syn_p)) if os.path.exists(syn_p) else None
+
     make_fig1(df, os.path.join(fig_dir, "fig1_trajectories_and_timeseries.png"))
     make_fig2(an, os.path.join(fig_dir, "fig2_2d_spacetime_acf.png"))
-    make_fig3(an, os.path.join(fig_dir, "fig3_scan_speed_crossover.png"))
+    make_fig3(an, syn, os.path.join(fig_dir, "fig3_scan_speed_crossover.png"))
     make_fig4(an, os.path.join(fig_dir, "fig4_sensitivity_forest.png"))
-    syn_p = os.path.join(base, "synthetic_results.json")
-    if os.path.exists(syn_p):
-        make_fig5(an, json.load(open(syn_p)), os.path.join(fig_dir, "fig5_synthetic_calibration.png"))
+    if syn is not None:
+        make_fig5(an, syn, os.path.join(fig_dir, "fig5_synthetic_calibration.png"))
+    ext_p = os.path.join(base, "extra_discriminator_results.json")
+    if os.path.exists(ext_p):
+        make_fig6(json.load(open(ext_p)), os.path.join(fig_dir, "fig6_analytic_profile_and_turnarounds.png"))
     print(f"[done] Generated figures in {fig_dir}")
 
 
