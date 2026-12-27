@@ -11,11 +11,11 @@ Experiments:
   - Exp 3: Joint (f, epsilon_AP) parameter recovery + mismatched-fiducial AP tests
            (Omega_m^fid = 0.25, 0.35 vs true 0.30) with Hartlap-corrected mock covariance
   - Exp 4: Out-of-sample cosmologies (Omega_m=0.25/sigma8=0.70, Omega_m=0.35/sigma8=0.90)
-           and second void-finder setting (R_G=10, delta_th=-0.38, R_ex=22), zero refitting
+           and second void-finder setting (R_G=10, delta_th=-0.35, R_ex=22), zero refitting
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-      python3 -u submission/PC-006998/run_experiments.py
+      python3 -u run_experiments.py
 """
 
 from __future__ import annotations
@@ -32,12 +32,12 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("NUMBA_NUM_THREADS", "1")
 
-N_WORKERS = 3
+N_WORKERS = int(os.environ.get("N_WORKERS", min(2, os.cpu_count() or 1)))
 M_MC_PROD = 65536
 _SPAWN_CTX = multiprocessing.get_context("spawn")
 
 import numpy as np
-from scipy import fft, special
+from scipy import fft, special, stats as sp_stats
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
@@ -241,6 +241,21 @@ def run_exp0(cosmo: ct.FlatLCDM) -> dict:
     ir = float(np.trapezoid(m.xi_vv_r(np.hypot(12.0, sl_f)), sl_f))
     is_ = float(np.trapezoid(m.xi_vv_s_caseA(np.full_like(sl_f, 12.0), sl_f, y_half=90.0, n_quad=180), sl_f))
     lim4_rel = float(abs(is_ - ir) / abs(ir))
+    # Direct check on unified Kac-Rice Case A (sharp hard cut Theta(r - R_ex) only)
+    r_f = np.hypot(12.0, sl_f)
+    ir_kr = float(np.trapezoid(np.where(r_f < m.R_ex, -1.0, pred.xi_vv_pk_iso(r_f)), sl_f))
+    is_kr = float(np.trapezoid(pred.xi_vv_s_caseA_kr(np.full_like(sl_f, 12.0), sl_f, use_py=False, y_half=90.0, n_quad=180), sl_f))
+    lim4_kr_rel = float(abs(is_kr - ir_kr) / abs(ir_kr))
+
+    # Limit 4b: 2-pt Kac-Rice r -> inf vs analytic BBKS n_raw^2
+    det_g1 = float(np.linalg.det(pred.C11_iso[np.ix_((1, 2, 3), (1, 2, 3))]))
+    n2_kr_inf = float(pred.n2_inf_iso / (((2.0 * np.pi) ** 3) * det_g1))
+    n2_bbks = float(m.n_raw ** 2)
+    lim4b = {
+        "n2_kr_inf": n2_kr_inf,
+        "n2_bbks": n2_bbks,
+        "ratio": round(n2_kr_inf / n2_bbks, 5),
+    }
 
     # Limit 5: Pure 3D Gaussian field check (4 independent 128^3 boxes, ZERO nonlinear gravity!)
     g_x0 = []
@@ -285,9 +300,21 @@ def run_exp0(cosmo: ct.FlatLCDM) -> dict:
         c_nq.append({"n_quad": nq, "xi_vv_A_15_15": round(v, 7)})
 
     c_nk = []
+    C12_nk160 = None
     for nk in (160, 280, 480):
         pr = kr.KacRiceVoidPredictor(m, m_mc=M_MC_PROD, n_mu_k=24, n_k=nk, b_each=0.9)
-        c_nk.append({"n_k": nk, "xi_pk_s_27p5_mu0p7": round(float(pr.xi_vv_pk_s(27.5 * np.sqrt(1 - 0.49), 27.5 * 0.7, eulerian_adv=False)), 6)})
+        sp_t, sl_t = 27.5 * np.sqrt(1 - 0.49), 27.5 * 0.7
+        _, C12_t = kr._build_kr_cov_aniso(sp_t, sl_t, pr.k, pr.wk, pr.P_sm_s, pr.muk, pr.wmu)
+        if C12_nk160 is None:
+            C12_nk160 = C12_t
+            cov_diff = 0.0
+        else:
+            cov_diff = float(np.max(np.abs(C12_t - C12_nk160)))
+        c_nk.append({
+            "n_k": nk,
+            "xi_pk_s_27p5_mu0p7": round(float(pr.xi_vv_pk_s(sp_t, sl_t, eulerian_adv=False)), 6),
+            "max_abs_C12_diff_vs_160": float(f"{cov_diff:.3e}"),
+        })
 
     # --- Simulation convergence tables: N (64, 128, 192, 256), L (400, 640, 960), steps (2LPT, 6, 12, 24) ---
     c_N = []
@@ -327,6 +354,8 @@ def run_exp0(cosmo: ct.FlatLCDM) -> dict:
             "hard_sphere_erfc_max_abs": lim2_err,
             "kaiser_limit": lim3,
             "pair_conservation_1d_rel": lim4_rel,
+            "caseA_kr_pair_conservation_1d_rel": lim4_kr_rel,
+            "kac_rice_r_inf_vs_bbks_nraw2": lim4b,
             "pure_gaussian_4box_vs_kacrice": lim5_rows,
         },
         "convergence": {"m_mc": c_mmc, "n_quad": c_nq, "n_k": c_nk, "N_mesh": c_N, "L_box": c_L, "pm_steps": c_steps},
@@ -343,8 +372,10 @@ def run_exp0(cosmo: ct.FlatLCDM) -> dict:
 def _eval_unified_predictions(cosmo: ct.FlatLCDM, z: float, finder: dict, b_g: float = 1.0, m_mc: int = M_MC_PROD):
     m = ct.UnifiedVoidModel(cosmo, z=z, **finder, b_g=b_g, use_py=True)
     pred = kr.KacRiceVoidPredictor(m, m_mc=m_mc, n_mu_k=20, n_k=260, b_each=0.9)
-    # 1. Unified Case A xi_vv^s (Kac-Rice + R_ex + Desjacques+08 streaming)
-    vvA0, vvA2, vvA4 = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: pred.xi_vv_s_caseA_kr(p, l, y_half=65.0, n_quad=140), n_sub_s=3, n_mu=14)
+    # 1. Unified Case A xi_vv^s (Kac-Rice + sharp hard cut Theta(r-R_ex) + Desjacques+08 streaming; no g_PY)
+    vvA0, vvA2, vvA4 = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: pred.xi_vv_s_caseA_kr(p, l, use_py=False, y_half=65.0, n_quad=140), n_sub_s=3, n_mu=14)
+    # 1b. Ablation: Case A Kac-Rice WITH Percus-Yevick g_PY(r/R_ex; eta_ex)
+    vvA0_py, vvA2_py, _ = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: pred.xi_vv_s_caseA_kr(p, l, use_py=True, y_half=65.0, n_quad=140), n_sub_s=3, n_mu=14)
     # 2. Case A xi_vv^s WITHOUT hard-sphere exclusion (isolates exclusion-induced quadrupole!)
     vvA0_nox, vvA2_nox, _ = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: pred.xi_vv_s_caseA_kr(p, l, include_exclusion=False, y_half=65.0, n_quad=140), n_sub_s=3, n_mu=14)
     # 3. Unified Case B xi_vv^s (aniso Kac-Rice + sharp s-space R_ex; Chuang+17: no z-space +1 advection on n_v^s!)
@@ -365,7 +396,8 @@ def _eval_unified_predictions(cosmo: ct.FlatLCDM, z: float, finder: dict, b_g: f
     # Baselines:
     k0_A, k2_A, k4_A = m.xi_vv_kaiser_multipoles(S_CENTERS, b_v=m.b_v_lin, beta_override=m.f / m.b_v_lin)
     k0_B, k2_B, k4_B = m.xi_vv_kaiser_multipoles(S_CENTERS, b_v=m.b_vs_lin, beta_override=m.f / m.b_g)
-    oldA0, oldA2, _ = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: m.xi_vv_s_caseA(p, l, y_half=65.0, n_quad=120), n_sub_s=2, n_mu=10)
+    oldA0, oldA2, _ = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: m.xi_vv_s_caseA(p, l, use_py=True, y_half=65.0, n_quad=120), n_sub_s=2, n_mu=10)
+    oldA0_nopy, _, _ = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: m.xi_vv_s_caseA(p, l, use_py=False, y_half=65.0, n_quad=120), n_sub_s=2, n_mu=10)
     # Real-space predictions
     vv_r_th = np.where(S_CENTERS < finder["R_ex"], -1.0, pred.xi_vv_pk_iso(S_CENTERS))
     vg_r_th = m.xi_vg_r(S_CENTERS)
@@ -376,6 +408,7 @@ def _eval_unified_predictions(cosmo: ct.FlatLCDM, z: float, finder: dict, b_g: f
 
     return m, pred, {
         "vvA0": vvA0, "vvA2": vvA2, "vvA4": vvA4,
+        "vvA0_py": vvA0_py, "vvA2_py": vvA2_py,
         "vvA0_nox": vvA0_nox, "vvA2_nox": vvA2_nox,
         "vvB0": vvB0, "vvB2": vvB2, "vvB4": vvB4,
         "vvB0_adv": vvB0_adv, "vvB2_adv": vvB2_adv,
@@ -383,7 +416,7 @@ def _eval_unified_predictions(cosmo: ct.FlatLCDM, z: float, finder: dict, b_g: f
         "vgB0": vgB0, "vgB2": vgB2, "vgB4": vgB4,
         "kaiser_A0": k0_A, "kaiser_A2": k2_A,
         "chuang17_B0": k0_B, "chuang17_B2": k2_B,
-        "old_bv2_A0": oldA0, "old_bv2_A2": oldA2,
+        "old_bv2_A0": oldA0, "old_bv2_A2": oldA2, "old_bv2_A0_nopy": oldA0_nopy,
         "vv_r": vv_r_th, "vg_r": vg_r_th, "v_vg": v_vg_th, "v_vv": v_vv_th,
         "sig_v_desjacques": m.sigma_v_1d, "sig_v_naive_WG": sig_v_naive,
     }
@@ -423,8 +456,9 @@ def run_exp1_and_exp3(cosmo: ct.FlatLCDM) -> tuple[dict, dict, dict]:
     stats = {}
     for lab, mk, tk, idxs in [
         ("vvA0", "vvA0", "vvA0", idx_vv), ("vvA2", "vvA2", "vvA2", idx_vv),
+        ("vvA0_py", "vvA0", "vvA0_py", idx_vv), ("vvA2_py", "vvA2", "vvA2_py", idx_vv),
         ("vvA_kaiser0", "vvA0", "kaiser_A0", idx_vv), ("vvA_kaiser2", "vvA2", "kaiser_A2", idx_vv),
-        ("vvA_old0", "vvA0", "old_bv2_A0", idx_vv),
+        ("vvA_old0", "vvA0", "old_bv2_A0", idx_vv), ("vvA_old0_nopy", "vvA0", "old_bv2_A0_nopy", idx_vv),
         ("vvB0", "vvB0", "vvB0", idx_vv), ("vvB2", "vvB2", "vvB2", idx_vv),
         ("vvB0_adv", "vvB0", "vvB0_adv", idx_vv), ("vvB2_adv", "vvB2", "vvB2_adv", idx_vv),
         ("vvB_chuang0", "vvB0", "chuang17_B0", idx_vv), ("vvB_chuang2", "vvB2", "chuang17_B2", idx_vv),
@@ -441,6 +475,85 @@ def run_exp1_and_exp3(cosmo: ct.FlatLCDM) -> tuple[dict, dict, dict]:
         c2b, _, _, _ = _cov_and_chi2(stack("vvB2")[:M_sub], th["vvB2"], np.arange(4, 14))
         s_diag = np.mean(np.std(stack("vvA0")[:M_sub, 4:14], axis=0, ddof=1))
         cov_conv.append({"M_box": M_sub, "mean_1box_std_vvA0": round(float(s_diag), 5), "chi2_vvA0_1box": round(c2a / M_sub, 2), "chi2_vvB2_1box": round(c2b / M_sub, 2)})
+
+    # Error-separation diagnostics on Case A vvA and vgA (isolates real-space profile vs. velocity pull vs. dispersion)
+    r_tab = m._r_tab
+    dlnk_m = np.gradient(m.lnk)
+    wk_m = m.dk_fac * dlnk_m
+    j1_m = m._j1(r_tab[:, None] * m.k[None, :])
+    v_void_pull = -m.f * m.b_g * (j1_m @ (wk_m * (m.k ** (-1)) * m.W_vel * m.Pk))
+    v_vg_with_pull = m._v_vm_r_tab + v_void_pull
+    v_vg_with_pull_div = m._v_vm_r_tab + v_void_pull / np.maximum(1.0 + m._xi_vm_r_tab, 0.1)
+    xi_vg_pm_tab = np.where(r_tab <= S_CENTERS[-1], np.interp(r_tab, S_CENTERS, means["vg_r0"]), m._xi_vm_r_tab)
+    v_vg_pm_tab = np.where(r_tab <= S_CENTERS[-1], np.interp(r_tab, S_CENTERS, means["v_vg"]), m._v_vm_r_tab)
+
+    err_sep_vg = {}
+    for lab_es, xtab, vtab in [
+        ("theory_plus_void_pull", m._xi_vm_r_tab, v_vg_with_pull),
+        ("theory_plus_void_pull_div_1pxi", m._xi_vm_r_tab, v_vg_with_pull_div),
+        ("pm_xi_r_plus_th_v_r", xi_vg_pm_tab, m._v_vm_r_tab),
+        ("th_xi_r_plus_pm_v_r", m._xi_vm_r_tab, v_vg_pm_tab),
+        ("pm_xi_r_plus_pm_v_r_th_sig", xi_vg_pm_tab, v_vg_pm_tab),
+    ]:
+        mt_es = ct.UnifiedVoidModel(cosmo, z=Z_OUT, **FID_FINDER, b_g=1.0)
+        mt_es._xi_vm_r_tab = xtab.copy()
+        mt_es._v_vm_r_tab = vtab.copy()
+        x0_e, x2_e, _ = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: mt_es.xi_vg_s_caseA(p, l, y_half=65.0, n_quad=140), n_sub_s=2, n_mu=14)
+        c0_e, d0_e, _, _ = _cov_and_chi2(stack("vgA0"), x0_e, idx_vg)
+        c2_e, d2_e, _, _ = _cov_and_chi2(stack("vgA2"), x2_e, idx_vg)
+        err_sep_vg[lab_es] = {
+            "vgA0_chi2": round(c0_e, 2), "vgA0_chi2_per_dof": round(c0_e / d0_e, 2),
+            "vgA2_chi2": round(c2_e, 2), "vgA2_chi2_per_dof": round(c2_e / d2_e, 2),
+            "dof": int(d0_e),
+        }
+
+    r_pm_hi = S_CENTERS[4:]
+    xi_vv_pm_hi = means["vv_r0"][4:]
+    v_vv_pm_hi = means["v_vv"][4:]
+
+    def _make_vv_es_fn(use_pm_xi: bool, use_pm_v: bool):
+        def _fn(s_perp, s_para):
+            sp, sl = np.broadcast_arrays(np.asarray(s_perp, dtype=float), np.asarray(s_para, dtype=float))
+            shape = sp.shape; sp_f, sl_f = sp.ravel(), sl.ravel(); out = np.empty_like(sp_f)
+            xi_gl, wi_gl = np.polynomial.legendre.leggauss(140)
+            slope_x = (xi_vv_pm_hi[1] - xi_vv_pm_hi[0]) / 5.0
+            for i in range(sp_f.size):
+                p, l = sp_f[i], sl_f[i]; panels = []; lo_a, hi_a = l - 65.0, l + 65.0
+                if p < m.R_ex:
+                    y0 = np.sqrt(max(m.R_ex ** 2 - p ** 2, 0.0))
+                    pts = sorted([lo_a, hi_a] + [x for x in (-y0, y0) if lo_a < x < hi_a])
+                    for a, b in zip(pts[:-1], pts[1:]):
+                        if abs(0.5 * (a + b)) >= y0 - 1e-12:
+                            panels.append((a, b))
+                else:
+                    panels.append((lo_a, hi_a))
+                acc = 0.0
+                for a, b in panels:
+                    half = 0.5 * (b - a); mid = 0.5 * (a + b); rp = mid + half * xi_gl; w = half * wi_gl
+                    r_v = np.hypot(p, rp); mur = np.where(r_v > 1e-12, rp / r_v, 0.0)
+                    xr = np.where(r_v < 22.5, np.maximum(xi_vv_pm_hi[0] + slope_x * (r_v - 22.5), -1.0), np.interp(r_v, r_pm_hi, xi_vv_pm_hi, right=0.0)) if use_pm_xi else pred.xi_vv_pk_iso(r_v)
+                    vr = mur * (np.interp(r_v, r_pm_hi, v_vv_pm_hi, right=0.0) if use_pm_v else m.v12_vv_r(r_v))
+                    sg = m.sigma_vv_para(r_v, mur)
+                    G = np.exp(-0.5 * ((l - rp - vr) / sg) ** 2) / (np.sqrt(2.0 * np.pi) * sg)
+                    acc += float(np.sum(w * (1.0 + xr) * G))
+                out[i] = acc - 1.0
+            return out.reshape(shape)
+        return _fn
+
+    err_sep_vv = {}
+    for lab_es, upx, upv in [
+        ("pm_xi_vv_r_plus_th_stream", True, False),
+        ("th_xi_vv_r_plus_pm_v12", False, True),
+        ("pm_xi_vv_r_plus_pm_v12_th_sig", True, True),
+    ]:
+        x0_e, x2_e, _ = _bin_avg_multipoles_2d(S_EDGES, _make_vv_es_fn(upx, upv), n_sub_s=3, n_mu=14)
+        c0_e, d0_e, _, _ = _cov_and_chi2(stack("vvA0"), x0_e, idx_vv)
+        c2_e, d2_e, _, _ = _cov_and_chi2(stack("vvA2"), x2_e, idx_vv)
+        err_sep_vv[lab_es] = {
+            "vvA0_chi2": round(c0_e, 2), "vvA0_chi2_per_dof": round(c0_e / d0_e, 2),
+            "vvA2_chi2": round(c2_e, 2), "vvA2_chi2_per_dof": round(c2_e / d2_e, 2),
+            "dof": int(d0_e),
+        }
 
     # Exclusion-induced quadrupole quantification & large-scale sign flip
     exp1 = {
@@ -463,6 +576,11 @@ def run_exp1_and_exp3(cosmo: ct.FlatLCDM) -> tuple[dict, dict, dict]:
         "measured_se": {k: [round(float(x), 5) for x in v] for k, v in ses.items()},
         "theory": {k: [round(float(x), 5) for x in v] for k, v in th.items() if isinstance(v, np.ndarray)},
         "chi2_summary": stats,
+        "error_separation": {
+            "vvA": err_sep_vv,
+            "vgA": err_sep_vg,
+            "v_vg_with_void_pull": [round(float(np.interp(sv, r_tab, v_vg_with_pull)), 4) for sv in S_CENTERS],
+        },
         "cov_convergence": cov_conv,
     }
 
@@ -576,7 +694,18 @@ def run_exp1_and_exp3(cosmo: ct.FlatLCDM) -> tuple[dict, dict, dict]:
             x0, x2, _ = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: _kaiser_2d(p * qp, l * ql, fv), n_sub_s=2, n_mu=10)
             T_kai[fi, ei] = np.concatenate([x0[idx_vv_fit], x2[idx_vv_fit]])
 
-    def fit_2d_grid(data_mat: np.ndarray, T_grid: np.ndarray, fg: np.ndarray, eg: np.ndarray, f_t: float, e_t: float, label: str, return_surface: bool = False) -> dict:
+    def fit_2d_grid(
+        data_mat: np.ndarray,
+        T_grid: np.ndarray,
+        fg: np.ndarray,
+        eg: np.ndarray,
+        f_t: float,
+        e_t: float,
+        label: str,
+        return_surface: bool = False,
+        s_bins: list[float] | None = None,
+        truth_vec: np.ndarray | None = None,
+    ) -> dict:
         M = data_mat.shape[0]
         p = data_mat.shape[1]
         mean = np.mean(data_mat, axis=0)
@@ -602,15 +731,23 @@ def run_exp1_and_exp3(cosmo: ct.FlatLCDM) -> tuple[dict, dict, dict]:
         pe = np.sum(L, axis=0); pe /= np.sum(pe)
         f_std = float(np.sqrt(np.sum(pf * (ff - np.sum(pf * ff)) ** 2)))
         e_std = float(np.sqrt(np.sum(pe * (ee - np.sum(pe * ee)) ** 2)))
+        dof = int(p - 2)
+        p_val = float(sp_stats.chi2.sf(c2_min, dof))
         out_d = {
             "label": label, "f_true": round(f_t, 4), "eps_true": round(e_t, 4),
             "f_best": round(f_best, 4), "f_sigma_24": round(f_std, 4), "f_bias_sig24": round((f_best - f_t) / max(f_std, 1e-6), 2),
             "f_bias_sig1box": round((f_best - f_t) / max(f_std * np.sqrt(M), 1e-6), 2),
             "eps_best": round(e_best, 5), "eps_sigma_24": round(e_std, 5), "eps_bias_sig24": round((e_best - e_t) / max(e_std, 1e-6), 2),
             "eps_bias_sig1box": round((e_best - e_t) / max(e_std * np.sqrt(M), 1e-6), 2),
-            "chi2_min": round(c2_min, 2), "dof": int(p - 2),
+            "chi2_min": round(c2_min, 2), "dof": dof, "chi2_red": round(c2_min / dof, 2),
+            "p_value": float(f"{p_val:.3e}"),
             "at_bound": bool(bi in (0, ff.size - 1) or bj in (0, ee.size - 1)),
         }
+        if s_bins is not None:
+            out_d["s_bins"] = [float(x) for x in s_bins]
+        if truth_vec is not None:
+            dt = mean - truth_vec
+            out_d["chi2_at_truth"] = round(float(dt @ (icov_m @ dt)), 2)
         if return_surface:
             out_d["surface"] = {"fg": fg.tolist(), "eg": eg.tolist(), "chi2": np.round(chi2, 3).tolist()}
         return out_d
@@ -673,20 +810,50 @@ def run_exp1_and_exp3(cosmo: ct.FlatLCDM) -> tuple[dict, dict, dict]:
         "f_sigma_24": round(fb_std, 4), "f_bias_sig24": round((fb_best - f_true) / max(fb_std, 1e-6), 2),
         "f_bias_sig1box": round((fb_best - f_true) / max(fb_std * np.sqrt(24.0), 1e-6), 2),
         "chi2_min": round(float(cb_f[bi_b]), 2), "dof": 4,
+        "chi2_red": round(float(cb_f[bi_b]) / 4.0, 2),
+        "p_value": float(f"{sp_stats.chi2.sf(float(cb_f[bi_b]), 4):.3e}"),
+        "s_bins": S_CENTERS[idx_vv_fit[sl_vb]].tolist(),
     }
+
+    th_vg_10 = np.concatenate([th["vgA0"][idx_vg_fit[sl_vg]], th["vgA2"][idx_vg_fit[sl_vg]]])
+    th_vv_10 = np.concatenate([th["vvA0"][idx_vv_fit[sl_vv]], th["vvA2"][idx_vv_fit[sl_vv]]])
+    th_joint_14 = np.concatenate([
+        th["vvA0"][idx_vv_fit[sl_v3]], th["vvA2"][idx_vv_fit[sl_v3]],
+        th["vgA0"][idx_vg_fit[sl_g4]], th["vgA2"][idx_vg_fit[sl_g4]],
+    ])
+
+    # Diagnostic: Exp 3 vgA fits WITH the missing void-center peculiar-velocity pull term
+    T_vgA_vpull = np.empty((fg_vg.size, eg_vg.size, 2 * idx_vg_fit.size))
+    mb_vp = ct.UnifiedVoidModel(cosmo, z=Z_OUT, **FID_FINDER, b_g=1.0)
+    for fi, fv in enumerate(fg_vg):
+        sf_ = fv / f_true
+        mf = ct.UnifiedVoidModel(cosmo, z=Z_OUT, **FID_FINDER, b_g=1.0)
+        mf.f = fv; mf.sigma_v_1d = mb_vp.sigma_v_1d * sf_; mf.sigma_m_1d = mb_vp.sigma_m_1d * sf_
+        mf._v_vm_r_tab = v_vg_with_pull * sf_
+        mf._psi_vm_perp = mb_vp._psi_vm_perp * sf_ ** 2
+        mf._psi_vm_para = mb_vp._psi_vm_para * sf_ ** 2
+        for ei, ev in enumerate(eg_vg):
+            qp = (1.0 + ev) ** (-1.0); ql = (1.0 + ev) ** 2
+            x0_vp, x2_vp, _ = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: mf.xi_vg_s_caseA(p * qp, l * ql, y_half=65.0, n_quad=120), n_sub_s=2, n_mu=12)
+            T_vgA_vpull[fi, ei] = np.concatenate([x0_vp[idx_vg_fit], x2_vp[idx_vg_fit]])
 
     exp3 = {
         "hartlap_note": "M=24 independent boxes; Hartlap factor (M-p-2)/(M-1) applied to every inverse covariance.",
+        "varied_params_note": "Only the velocity-field amplitude f (scaling v and sigma linearly at fixed P_L(k) and fixed real-space profile) and the AP distortion eps_AP (with isotropic alpha fixed to alpha_true) are varied.",
         "fits": [
-            fit_2d_grid(d_vgA_0[:, idx_10_vg], T_vgA[:, :, idx_10_vg], fg_vg, eg_vg, f_true, 0.0, "vgA_0_2_true_cosmo", return_surface=True),
-            fit_2d_grid(d_vgA_0[:, idx_8_vg30], T_vgA[:, :, idx_8_vg30], fg_vg, eg_vg, f_true, 0.0, "vgA_0_2_smin32p5"),
-            fit_2d_grid(d_vgA_0[:, idx_8_vg40], T_vgA[:, :, idx_8_vg40], fg_vg, eg_vg, f_true, 0.0, "vgA_0_2_smin42p5"),
-            fit_2d_grid(d_vgA_0[:, idx_q_vg], T_vgA[:, :, idx_q_vg], fg_vg, eg_vg, f_true, 0.0, "vgA_quad_only_true"),
-            fit_2d_grid(d_vvA_0[:, idx_10_vv], T_vvA[:, :, idx_10_vv], fg_vv, eg_vv, f_true, 0.0, "vvA_0_2_true_cosmo"),
-            fit_2d_grid(d_joint, T_joint, fg_vv, eg_vv, f_true, 0.0, "joint_vvA_vgA_true"),
-            fit_2d_grid(d_vgA_lo[:, idx_10_vg], T_vgA_lo[:, :, idx_10_vg], fg_vg, eg_vg, f_true, eps_true_lo, "vgA_mismatched_OmFid025", return_surface=True),
-            fit_2d_grid(d_vgA_hi[:, idx_10_vg], T_vgA_hi[:, :, idx_10_vg], fg_vg, eg_vg, f_true, eps_true_hi, "vgA_mismatched_OmFid035", return_surface=True),
-            fit_2d_grid(d_vvA_0[:, idx_10_vv], T_kai[:, :, idx_10_vv], fg_vv, eg_vv, f_true, 0.0, "baseline_naive_Kaiser_vvA"),
+            fit_2d_grid(d_vgA_0[:, idx_10_vg], T_vgA[:, :, idx_10_vg], fg_vg, eg_vg, f_true, 0.0, "vgA_0_2_true_cosmo", return_surface=True, s_bins=S_CENTERS[idx_vg_fit[sl_vg]].tolist(), truth_vec=th_vg_10),
+            fit_2d_grid(d_vgA_0[:, idx_8_vg30], T_vgA[:, :, idx_8_vg30], fg_vg, eg_vg, f_true, 0.0, "vgA_0_2_smin32p5", s_bins=S_CENTERS[idx_vg_fit[sl_vg_30]].tolist()),
+            fit_2d_grid(d_vgA_0[:, idx_8_vg40], T_vgA[:, :, idx_8_vg40], fg_vg, eg_vg, f_true, 0.0, "vgA_0_2_smin42p5", s_bins=S_CENTERS[idx_vg_fit[sl_vg_40]].tolist()),
+            fit_2d_grid(d_vgA_0[:, idx_q_vg], T_vgA[:, :, idx_q_vg], fg_vg, eg_vg, f_true, 0.0, "vgA_quad_only_true", s_bins=S_CENTERS[idx_vg_fit[sl_vg]].tolist(), truth_vec=th["vgA2"][idx_vg_fit[sl_vg]]),
+            fit_2d_grid(d_vvA_0[:, idx_10_vv], T_vvA[:, :, idx_10_vv], fg_vv, eg_vv, f_true, 0.0, "vvA_0_2_true_cosmo", s_bins=S_CENTERS[idx_vv_fit[sl_vv]].tolist(), truth_vec=th_vv_10),
+            fit_2d_grid(d_joint, T_joint, fg_vv, eg_vv, f_true, 0.0, "joint_vvA_vgA_true", s_bins=(S_CENTERS[idx_vv_fit[sl_v3]].tolist() + S_CENTERS[idx_vg_fit[sl_g4]].tolist()), truth_vec=th_joint_14),
+            fit_2d_grid(d_vgA_lo[:, idx_10_vg], T_vgA_lo[:, :, idx_10_vg], fg_vg, eg_vg, f_true, eps_true_lo, "vgA_mismatched_OmFid025", return_surface=True, s_bins=S_CENTERS[idx_vg_fit[sl_vg]].tolist()),
+            fit_2d_grid(d_vgA_hi[:, idx_10_vg], T_vgA_hi[:, :, idx_10_vg], fg_vg, eg_vg, f_true, eps_true_hi, "vgA_mismatched_OmFid035", return_surface=True, s_bins=S_CENTERS[idx_vg_fit[sl_vg]].tolist()),
+            fit_2d_grid(d_vvA_0[:, idx_10_vv], T_kai[:, :, idx_10_vv], fg_vv, eg_vv, f_true, 0.0, "baseline_naive_Kaiser_vvA", s_bins=S_CENTERS[idx_vv_fit[sl_vv]].tolist()),
+        ],
+        "vpull_diagnostic_fits": [
+            fit_2d_grid(d_vgA_0[:, idx_10_vg], T_vgA_vpull[:, :, idx_10_vg], fg_vg, eg_vg, f_true, 0.0, "vgA_0_2_true_with_vpull", s_bins=S_CENTERS[idx_vg_fit[sl_vg]].tolist()),
+            fit_2d_grid(d_vgA_0[:, idx_q_vg], T_vgA_vpull[:, :, idx_q_vg], fg_vg, eg_vg, f_true, 0.0, "vgA_quad_only_with_vpull", s_bins=S_CENTERS[idx_vg_fit[sl_vg]].tolist()),
         ],
         "vvB2_1d_fit": vvB2_1d,
         "eps_true_fid025": round(float(eps_true_lo), 5),
@@ -716,10 +883,27 @@ def run_exp2(cosmo: ct.FlatLCDM) -> dict:
         xgA0.append(c0); xgA2.append(c2); xgB0.append(d0); xgB2.append(d2)
     bg_mean = float(np.mean(bgs))
     m_g, _, th_g = _eval_unified_predictions(cosmo, Z_OUT, finder_g, b_g=bg_mean, m_mc=M_MC_PROD)
+    # Void-center velocity pull diagnostic for biased tracers (b_g ~ 1.965: predicts vgA2 sign flip!)
+    dlnk_g = np.gradient(m_g.lnk)
+    wk_g = m_g.dk_fac * dlnk_g
+    j1_g = m_g._j1(m_g._r_tab[:, None] * m_g.k[None, :])
+    v_pull_g = -m_g.f * m_g.b_g * (j1_g @ (wk_g * (m_g.k ** (-1)) * m_g.W_vel * m_g.Pk))
+    m_g_vp = ct.UnifiedVoidModel(cosmo, z=Z_OUT, **finder_g, b_g=bg_mean)
+    m_g_vp._v_vm_r_tab = m_g._v_vm_r_tab + v_pull_g
+    vgA0_vp_g, vgA2_vp_g, _ = _bin_avg_multipoles_2d(S_EDGES, lambda p, l: m_g_vp.xi_vg_s_caseA(p, l, y_half=65.0, n_quad=140), n_sub_s=2, n_mu=14)
+    th_g["vgA0_vpull"] = vgA0_vp_g
+    th_g["vgA2_vpull"] = vgA2_vp_g
     idx_fit2 = np.arange(5, 13)  # 8 bins (safe Hartlap for M=12)
     c2_exp2 = {}
-    for lab, mat in [("vvA0", xA0), ("vvA2", xA2), ("vvB0", xB0), ("vvB2", xB2), ("vgA0", xgA0), ("vgA2", xgA2), ("vgB0", xgB0), ("vgB2", xgB2)]:
-        c2v, dofv, _, _ = _cov_and_chi2(np.array(mat), th_g[lab], idx_fit2)
+    for lab, mat, tk in [
+        ("vvA0", xA0, "vvA0"), ("vvA2", xA2, "vvA2"),
+        ("vvA0_py", xA0, "vvA0_py"), ("vvA2_py", xA2, "vvA2_py"),
+        ("vvB0", xB0, "vvB0"), ("vvB2", xB2, "vvB2"),
+        ("vgA0", xgA0, "vgA0"), ("vgA2", xgA2, "vgA2"),
+        ("vgA0_vpull", xgA0, "vgA0_vpull"), ("vgA2_vpull", xgA2, "vgA2_vpull"),
+        ("vgB0", xgB0, "vgB0"), ("vgB2", xgB2, "vgB2"),
+    ]:
+        c2v, dofv, _, _ = _cov_and_chi2(np.array(mat), th_g[tk], idx_fit2)
         c2_exp2[lab] = {"chi2_12box": round(c2v, 2), "dof": int(dofv), "chi2_per_dof": round(c2v / dofv, 2), "chi2_1box": round(c2v / 12.0, 2)}
     out = {
         "n_boxes": 12, "b_g_meas_mean": round(bg_mean, 3), "b_g_meas_std": round(float(np.std(bgs)), 3),
@@ -774,9 +958,15 @@ def run_exp4() -> dict:
         m, _, th = _eval_unified_predictions(c, Z_OUT, fcfg, b_g=1.0, m_mc=M_MC_PROD)
         idx_fit = np.arange(5, 13)  # 8 bins (safe Hartlap for M=12!)
         summary_c2 = {}
-        for k in ("vvA0", "vvA2", "vvB0", "vvB2", "vgA0", "vgA2", "vgB0", "vgB2"):
-            mat = np.array([b[k] for b in bxs])
-            c2, dof, _, _ = _cov_and_chi2(mat, th[k], idx_fit)
+        for k, mk, tk in [
+            ("vvA0", "vvA0", "vvA0"), ("vvA2", "vvA2", "vvA2"),
+            ("vvA0_py", "vvA0", "vvA0_py"), ("vvA2_py", "vvA2", "vvA2_py"),
+            ("vvB0", "vvB0", "vvB0"), ("vvB2", "vvB2", "vvB2"),
+            ("vgA0", "vgA0", "vgA0"), ("vgA2", "vgA2", "vgA2"),
+            ("vgB0", "vgB0", "vgB0"), ("vgB2", "vgB2", "vgB2"),
+        ]:
+            mat = np.array([b[mk] for b in bxs])
+            c2, dof, _, _ = _cov_and_chi2(mat, th[tk], idx_fit)
             summary_c2[k] = {"chi2_12box": round(c2, 2), "dof": int(dof), "chi2_per_dof": round(c2 / dof, 2), "chi2_1box": round(c2 / 12.0, 2)}
         out[name] = {
             "cosmo": ccfg, "finder": fcfg, "f_true": round(c.f(Z_OUT), 4),
@@ -787,7 +977,7 @@ def run_exp4() -> dict:
             "s_centers": S_CENTERS.tolist(),
             "measured_mean": {k: [round(float(x), 5) for x in np.mean([b[k] for b in bxs], 0)] for k in ("vvA0", "vvA2", "vvB0", "vvB2", "vgA0", "vgA2", "vgB0", "vgB2")},
             "measured_se": {k: [round(float(x), 5) for x in np.std([b[k] for b in bxs], 0, ddof=1) / np.sqrt(12)] for k in ("vvA0", "vvA2", "vvB0", "vvB2", "vgA0", "vgA2", "vgB0", "vgB2")},
-            "theory": {k: [round(float(x), 5) for x in th[k]] for k in ("vvA0", "vvA2", "vvB0", "vvB2", "vgA0", "vgA2", "vgB0", "vgB2")},
+            "theory": {k: [round(float(x), 5) for x in th[k]] for k in ("vvA0", "vvA2", "vvA0_py", "vvA2_py", "vvB0", "vvB2", "vgA0", "vgA2", "vgB0", "vgB2")},
         }
         print(f"  {name}: N_A={out[name]['N_A_mean']}/{out[name]['N_A_theory']} sig_v={out[name]['sig_v_mean']}/{out[name]['sig_v_theory']} vgA2 chi2/dof={summary_c2['vgA2']['chi2_per_dof']} vvB2 chi2/dof={summary_c2['vvB2']['chi2_per_dof']}")
     out["runtime_s"] = round(time.time() - t0, 2)

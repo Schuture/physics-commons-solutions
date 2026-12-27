@@ -102,8 +102,8 @@ def main():
     ax = axes[0]
     m_s = s >= 12.0
     ax.errorbar(s[m_s], np.array(mm["vvA0"])[m_s], yerr=np.array(se["vvA0"])[m_s], fmt="o", ms=4, color="k", label=r"PM Case A $\xi_{vv,0}^s$")
-    ax.plot(s[m_s], np.array(th["vvA0"])[m_s], "-", lw=2.0, color="#1f77b4", label=r"Exact 20×20 Kac–Rice + $R_{\rm ex}$")
-    ax.plot(s[m_s], np.array(th["old_bv2_A0"])[m_s], "--", lw=1.7, color="#ff7f0e", label=r"Linear $b_v(k)^2 P_L + R_{\rm ex}$")
+    ax.plot(s[m_s], np.array(th["vvA0"])[m_s], "-", lw=2.0, color="#1f77b4", label=r"Exact 20×20 Kac–Rice + $\Theta(r-R_{\rm ex})$")
+    ax.plot(s[m_s], np.array(th["old_bv2_A0"])[m_s], "--", lw=1.7, color="#ff7f0e", label=r"Linear $b_v(k)^2 P_L + \Theta g_{\rm PY}$")
     ax.axhline(0, color="k", lw=0.7, alpha=0.4)
     ax.set_xlabel(r"$s\ [h^{-1}\,\mathrm{Mpc}]$")
     ax.set_ylabel(r"$\xi_{vv,0}^s(s)$")
@@ -149,12 +149,12 @@ def main():
     fig.savefig(os.path.join(SCRIPT_DIR, "fig2_kacrice_biased_outofsample.png"), dpi=160)
     plt.close(fig)
 
-    # Figure 3: Joint (f, eps_AP) 68%/95% recovery contours (true + mismatched fiducial cosmologies)
+    # Figure 3: Formal Delta chi^2 = 2.30, 6.18 contours for rejected vgA model (5 bins, only f and eps_AP varied)
     e3 = r["exp3_parameter_recovery"]
     surf_fits = [row for row in e3["fits"] if "surface" in row]
     if surf_fits:
         from scipy.interpolate import RectBivariateSpline
-        fig, ax = plt.subplots(1, 1, figsize=(6.8, 5.2))
+        fig, ax = plt.subplots(1, 1, figsize=(7.0, 5.4))
         cmap_c = {
             "vgA_0_2_true_cosmo": ("#1f77b4", r"$\Omega_m^{\rm fid}=0.30$ (true)"),
             "vgA_mismatched_OmFid025": ("#2ca02c", r"$\Omega_m^{\rm fid}=0.25$"),
@@ -162,7 +162,8 @@ def main():
         }
         for row in surf_fits:
             lab = row["label"]
-            col, lbl = cmap_c.get(lab, ("#333333", lab))
+            col, base_lbl = cmap_c.get(lab, ("#333333", lab))
+            lbl = rf"{base_lbl} ($\chi^2_{{\rm min}}/\mathrm{{dof}}={row['chi2_min']:.1f}/{row['dof']}$)"
             fg = np.array(row["surface"]["fg"])
             eg = np.array(row["surface"]["eg"])
             c2 = np.array(row["surface"]["chi2"])
@@ -177,11 +178,17 @@ def main():
         ax.axhline(surf_fits[0]["f_true"], color="k", lw=0.7, alpha=0.3)
         ax.axvline(0.0, color="k", lw=0.7, alpha=0.3)
         ax.set_xlabel(r"AP distortion $\epsilon_{\rm AP} = (q_\parallel / q_\perp)^{1/3} - 1$")
-        ax.set_ylabel(r"Linear growth rate $f(z=0.5)$")
-        ax.set_title(r"$\xi_{vg,0+2}^{s,\rm A}$ recovery: 68% / 95% $\Delta\chi^2$ (24 boxes, $6.29\,h^{-3}\mathrm{Gpc}^3$)")
+        ax.set_ylabel(r"Velocity-field amplitude $f(z=0.5)$")
+        ax.set_title(r"$\xi_{vg,0+2}^{s,\rm A}$ formal $\Delta\chi^2=2.30, 6.18$ contours (model rejected; 5 bins, 24 boxes)")
+        ax.text(
+            0.02, 0.03,
+            r"5 bins ($s = 22.5$–$62.5\,h^{-1}\,\mathrm{Mpc}$); only velocity $f$ & $\epsilon_{\rm AP}$ varied; $p<10^{-11}$ (formal contours, not valid coverage)",
+            transform=ax.transAxes, fontsize=7.2, color="#333333",
+            bbox=dict(boxstyle="round,pad=0.25", facecolor="white", alpha=0.88, edgecolor="#cccccc"),
+        )
         ax.set_xlim(-0.012, 0.012)
         ax.set_ylim(0.62, 0.88)
-        ax.legend(fontsize=8.2, loc="upper left")
+        ax.legend(fontsize=8.0, loc="upper left")
         ax.grid(alpha=0.25)
         fig.tight_layout()
         fig.savefig(os.path.join(SCRIPT_DIR, "fig3_recovery_contours.png"), dpi=160)

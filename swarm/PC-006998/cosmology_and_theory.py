@@ -17,15 +17,21 @@ Physics included:
      W_vel(k) = (1 - (sigma_0^2 / sigma_1^2) k^2) W_G(k R_G) and scale-/angle-dependent
      pairwise velocity variance Psi_perp(r), Psi_para(r) & mean streaming v_12(r).
   5. Exact Percus-Yevick (Wertheim 1963 / Thiele 1963) hard-sphere radial distribution
-     function g_PY(r / R_ex; eta) at finite packing fraction eta = (pi/6) n_v R_ex^3.
+     function g_PY(r / R_ex; eta) at finite packing fraction eta = (pi/6) n_v R_ex^3
+     (used in the linear-bias baseline UnifiedVoidModel.xi_vv_s_caseA / old_bv2_A0
+     and optional ablation; the unified Kac-Rice model in kac_rice.py applies only
+     the sharp hard-sphere cut Theta(r - R_ex) by default).
   6. Case A (real-space-found voids, peculiar-velocity-shifted centers):
      Exact Gaussian streaming model mapping isotropic real-space hard-sphere exclusion
-     Theta(r - R_ex) into an anisotropic redshift-space exclusion dip (quadrupole &
-     hexadecapole at s ~ R_ex), plus joint xi_vg^{s,A}(s, mu) with zero (M, Q).
+     Theta(r - R_ex) (with g_PY in UnifiedVoidModel.xi_vv_s_caseA, or sharp cut only
+     in KacRiceVoidPredictor.xi_vv_s_caseA_kr) into an anisotropic redshift-space
+     exclusion dip (quadrupole & hexadecapole at s ~ R_ex), plus joint xi_vg^{s,A}(s, mu)
+     with zero (M, Q).
   7. Case B (voids identified directly in the redshift-space tracer field delta_g^s):
      Combines exact anisotropic Gaussian-smoothed tracer-RSD moments and Chuang et al.
      (2017, arXiv:1605.05352) beta_v = f / b_g scaling with:
-       - isotropic redshift-space hard-sphere exclusion Theta(s - R_ex) * g_PY(s/R_ex; eta_s)
+       - isotropic redshift-space hard-sphere exclusion Theta(s - R_ex) (with optional
+         g_PY in UnifiedVoidModel.xi_vv_s_caseB; sharp cut only in kac_rice.py)
          for xi_vv^{s,B}(s, mu), and
        - exact anisotropic Gaussian conditional expectation <delta_g^s(s) | min in delta_{G,g}^s>
          (mapped via spherical expansion) for xi_vg^{s,B}(s, mu).

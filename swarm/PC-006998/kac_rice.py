@@ -528,16 +528,31 @@ class KacRiceVoidPredictor:
         s_perp: np.ndarray,
         s_para: np.ndarray,
         include_exclusion: bool = True,
+        use_py: bool = False,
         y_half: float = 65.0,
         n_quad: int = 180,
     ) -> np.ndarray:
-        """Unified Case A xi_vv^s combining exact Kac-Rice xi_vv_pk_iso + R_ex + Desjacques+08 streaming."""
+        """Unified Case A xi_vv^s combining exact Kac-Rice xi_vv_pk_iso + sharp hard-sphere
+        cut Theta(r - R_ex) + Desjacques+08 streaming.
+
+        By default (use_py=False), applies only the sharp cut Theta(r - R_ex) with no
+        Percus-Yevick packing bump g_PY. Setting use_py=True multiplies (1 + xi_r) for
+        r >= R_ex by exact Wertheim/Thiele g_PY(r/R_ex; eta_ex) for ablation testing.
+        """
         m = self.model
         sp, sl = np.broadcast_arrays(np.asarray(s_perp, dtype=float), np.asarray(s_para, dtype=float))
         shape = sp.shape
         sp_f, sl_f = sp.ravel(), sl.ravel()
         out = np.empty_like(sp_f)
         xi_gl, wi_gl = np.polynomial.legendre.leggauss(n_quad)
+        if include_exclusion and use_py and m.R_ex > 0.0:
+            if not hasattr(self, "_g_py_above_cache"):
+                r_above = np.linspace(m.R_ex, 220.0, 500)
+                g_above = ct.percus_yevick_g(r_above / m.R_ex, m.eta_ex)
+                self._g_py_above_cache = (r_above, g_above)
+            r_above, g_above = self._g_py_above_cache
+        else:
+            r_above = g_above = None
         for i in range(sp_f.size):
             p, l = sp_f[i], sl_f[i]
             panels = []
@@ -558,9 +573,12 @@ class KacRiceVoidPredictor:
                 r = np.hypot(p, rp)
                 mu_r = np.where(r > 1e-12, rp / r, 0.0)
                 xi_r = self.xi_vv_pk_iso(r)
+                factor = 1.0 + xi_r
+                if r_above is not None:
+                    factor = factor * np.interp(r, r_above, g_above, left=g_above[0], right=1.0)
                 v12 = mu_r * m.v12_vv_r(r)
                 sig = m.sigma_vv_para(r, mu_r)
                 G = np.exp(-0.5 * ((l - rp - v12) / sig) ** 2) / (np.sqrt(2.0 * np.pi) * sig)
-                acc += float(np.sum(w * (1.0 + xi_r) * G))
+                acc += float(np.sum(w * factor * G))
             out[i] = acc - 1.0
         return out.reshape(shape)
