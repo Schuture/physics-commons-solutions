@@ -1,5 +1,6 @@
 """Targeted multigrid polish of unconverged (g > 0.05) S^1 2D soliton rows + convergence row."""
 import json
+import os
 import sys
 import numpy as np
 from scipy.optimize import minimize, brentq
@@ -136,10 +137,11 @@ def mg(L, beta, rho_IR, Nr, Nw, save_profile=False):
 
 
 if __name__ == "__main__":
-    with open("submission/PC-008098/data/b_curves.json") as f:
+    DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    with open(os.path.join(DATA, "b_curves.json")) as f:
         bc = json.load(f)
     b1_map = {r["beta"]: r["B1"] for r in bc["b1"]}
-    with open("submission/PC-008098/data/soliton2d_results.json") as f:
+    with open(os.path.join(DATA, "soliton2d_results.json")) as f:
         sd = json.load(f)
     c_dirac = np.pi * (np.euler_gamma - np.log(2.0))
 
@@ -155,7 +157,7 @@ if __name__ == "__main__":
             nr["c_match"] = float(c_match); nr["c_fp_eq"] = float(0.25 * (c_match - np.pi * np.log(2.0)))
             prof = nr.pop("profile", None)
             if prof is not None:
-                with open("submission/PC-008098/data/crossover_L20_b1.json", "w") as pf:
+                with open(os.path.join(DATA, "crossover_L20_b1.json"), "w") as pf:
                     json.dump(prof, pf, indent=2)
             print(f"  POLISHED beta={beta:3.1f} L={L:4.1f}: E={row['E_tot']:.5f}->{nr['E_tot']:.5f}  c={row['c_match']:+.4f}->{c_match:+.4f} (Dirac {c_dirac:+.4f})  g={row['grad_inf']:.1e}->{nr['grad_inf']:.1e}")
             row.update(nr)
@@ -171,6 +173,6 @@ if __name__ == "__main__":
             row.update(nr)
             sys.stdout.flush()
 
-    with open("submission/PC-008098/data/soliton2d_results.json", "w") as f:
+    with open(os.path.join(DATA, "soliton2d_results.json"), "w") as f:
         json.dump(sd, f, indent=2)
     print("SOLITON2D POLISH DONE")

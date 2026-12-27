@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-3}"
-export TMPDIR="$PWD/.tmp/PC-008098"
-BIN=".tmp/PC-008098/wuyang5d"
-OUT="submission/PC-008098/data"
-mkdir -p "$OUT" "$TMPDIR"
+DIR="$(cd "$(dirname "$0")" && pwd)"
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
+BIN="${BIN:-$DIR/wuyang5d}"
+OUT="${OUT:-$DIR/data}"
+mkdir -p "$OUT"
+if [ ! -x "$BIN" ]; then
+  gcc -O3 -fopenmp "$DIR/wuyang5d.c" -o "$BIN" -lm
+fi
 
 run() {
   local name="$1"; shift
@@ -31,7 +34,7 @@ run s1_l4_beta2_th90_v06_b0 s1 2.0 40 36  8 0.5 0.6  90 0.0 6.0 0.2 120
 
 # 3. Critical 5D impact parameter b5_crit scan on S^1 (m_W L = 4, 6, 8)
 for b5 in 0.125 0.25 0.375 0.50; do
-  run "s1_l4_th90_v06_b${b5}" s1 1.0 40 36 8 0.5 0.6 90 "$b5" 6.0 0.2 120 "$OUT/slice_s1_l4_b${b5}.dat"
+  run "s1_l4_th90_v06_b${b5}" s1 1.0 40 36  8 0.5 0.6 90 "$b5" 6.0 0.2 120 "$OUT/slice_s1_l4_b${b5}.dat"
 done
 for b5 in 0.0 0.167 0.25 0.333 0.417 0.50; do
   run "s1_l6_th90_v06_b${b5}" s1 1.0 40 36 12 0.5 0.6 90 "$b5" 6.0 0.2 120 "$OUT/slice_s1_l6_b${b5}.dat"
@@ -42,14 +45,14 @@ done
 
 # 4. Velocity & Coulomb deflection check (attractive th=135 v=0.3 vs repulsive th=45 v=0.6 vs th=90 v=0.3)
 for b5 in 0.25 0.375 0.50; do
-  run "s1_l4_th90_v03_b${b5}"  s1 1.0 40 36  8 0.5 0.3  90 "$b5" 6.0 0.2 220
-  run "s1_l6_th135_v03_b${b5}" s1 1.0 40 36 12 0.5 0.3 135 "$b5" 6.0 0.2 220
+  run "s1_l4_th90_v03_b${b5}"  s1 1.0 40 36  8 0.5 0.3  90 "$b5" 6.0 0.2 220 "$OUT/slice_s1_l4_th90_v03_b${b5}.dat"
+  run "s1_l6_th135_v03_b${b5}" s1 1.0 40 36 12 0.5 0.3 135 "$b5" 6.0 0.2 220 "$OUT/slice_s1_l6_th135_v03_b${b5}.dat"
 done
 for b5 in 0.167 0.25 0.375; do
   run "s1_l6_th45_v06_b${b5}"  s1 1.0 40 36 12 0.5 0.6  45 "$b5" 6.0 0.2 120
 done
 
-# 5. Orbifold S^1/Z_2 same-plane vs opposite-plane (bridge test!)
+# 5. Orbifold S^1/Z_2 same-plane vs opposite-plane (bridge test)
 run orb_same_l4_th90_v06  orb_same 1.0 40 36  8 0.5 0.6  90 0.0 6.0 0.2 120 "$OUT/slice_orb_same_l4.dat"
 run orb_opp_l4_th90_v06   orb_opp  1.0 40 36  8 0.5 0.6  90 0.0 6.0 0.2 120 "$OUT/slice_orb_opp_l4.dat"
 run orb_same_l4_th90_v03  orb_same 1.0 40 36  8 0.5 0.3  90 0.0 6.0 0.2 220

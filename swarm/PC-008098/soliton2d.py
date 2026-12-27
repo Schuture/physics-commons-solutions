@@ -476,8 +476,9 @@ def solve_orbifold_w2_position(ell, w0, beta, rho_IR=None, Nr=120, Nw=80, maxite
 
 
 if __name__ == "__main__":
-    os.makedirs("submission/PC-008098/data", exist_ok=True)
-    with open("submission/PC-008098/data/b_curves.json") as f:
+    DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    os.makedirs(DATA, exist_ok=True)
+    with open(os.path.join(DATA, "b_curves.json")) as f:
         bc = json.load(f)
     b1_map = {r["beta"]: r["B1"] for r in bc["b1"]}
     c_dirac = np.pi * (np.euler_gamma - np.log(2.0))
@@ -506,7 +507,7 @@ if __name__ == "__main__":
             row["c_fp_eq"] = float(0.25 * (c_match - np.pi * np.log(2.0)))
             prof = row.pop("profile", None)
             if prof is not None:
-                with open("submission/PC-008098/data/crossover_L20_b1.json", "w") as pf:
+                with open(os.path.join(DATA, "crossover_L20_b1.json"), "w") as pf:
                     json.dump(prof, pf, indent=2)
             s1_rows.append(row)
             print(f"  beta={beta:3.1f} L={L:4.1f} rho_IR={rho_IR:5.1f} ({Nr},{Nw}): E={row['E_tot']:.6f}  c_match={c_match:+.5f} (Dirac {c_dirac:+.5f})  nit={row['nit']} g={row['grad_inf']:.1e}")
@@ -537,7 +538,7 @@ if __name__ == "__main__":
             print(f"  beta={beta:3.1f} w0/ell={r['w0_over_ell']:.4f} (w0={r['w0']:.3f}): E={r['E_tot']:.5f}  dmu_num={r['dmu_num']:+.5f}  dmu_Dirac={r['dmu_dirac']:+.5f}  nit={r['nit']}")
             sys.stdout.flush()
 
-    with open("submission/PC-008098/data/soliton2d_results.json", "w") as f:
+    with open(os.path.join(DATA, "soliton2d_results.json"), "w") as f:
         json.dump({
             "c_match_dirac": float(c_dirac),
             "c_fp_dirac_f_orb_units": float(np.pi * (np.euler_gamma - 2.0 * np.log(2.0))),

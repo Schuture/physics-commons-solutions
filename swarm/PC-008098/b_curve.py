@@ -341,7 +341,8 @@ def _solve_axisym_r3(m, beta, R_max=30.0, Nr=96, Nth=48, maxiter=1500):
 
 
 if __name__ == "__main__":
-    os.makedirs("submission/PC-008098/data", exist_ok=True)
+    DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    os.makedirs(DATA, exist_ok=True)
     betas = [0.0, 0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0]
     print("=== 1D Isolated R^3 Monopole B_1(beta) ===")
     b1_rows = []
@@ -372,5 +373,5 @@ if __name__ == "__main__":
         b2, nit, _ = solve_charge2_r3(1.0, R_max=Rmax, Nr=Nr, Nth=Nth, maxiter=2500)
         print(f"  Rmax={Rmax}, ({Nr},{Nth}): B2={b2:.6f} (nit={nit})")
 
-    with open("submission/PC-008098/data/b_curves.json", "w") as f:
+    with open(os.path.join(DATA, "b_curves.json"), "w") as f:
         json.dump({"b1": b1_rows, "b2": b2_rows}, f, indent=2)

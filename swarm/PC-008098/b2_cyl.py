@@ -1,5 +1,6 @@
 """Fast multigrid 2D axisymmetric (rho, w) solver for charge-m (m=1, 2) isolated monopoles in R^3."""
 import json
+import os
 import sys
 import numpy as np
 from scipy.optimize import minimize, brentq
@@ -148,7 +149,8 @@ def solve_mg(m, beta, R_max=30.0, levels=(40, 75, 110), mis=(1500, 2500, 4000)):
 
 
 if __name__ == "__main__":
-    with open("submission/PC-008098/data/b_curves.json") as f:
+    DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    with open(os.path.join(DATA, "b_curves.json")) as f:
         bc = json.load(f)
     b1_map = {r["beta"]: r["B1"] for r in bc["b1"]}
 
@@ -187,6 +189,6 @@ if __name__ == "__main__":
     bc["m1_2d_crosscheck"] = m1_rows
     bc["b2"] = rows
     bc["b2_conv"] = conv
-    with open("submission/PC-008098/data/b_curves.json", "w") as f:
+    with open(os.path.join(DATA, "b_curves.json"), "w") as f:
         json.dump(bc, f, indent=2)
     print("B2 DONE")

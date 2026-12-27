@@ -92,7 +92,7 @@ static inline Quat q_to_z(Vec3 h) {
 }
 
 /* Exact Bessel K_1(x) via trapezoidal integral (accurate to ~1e-13 for all x > 0!) */
-static double bessel_k1(double x) {
+static double bessel_k1_exact(double x) {
     if (x > 45.0) return 0.0;
     double tmax = (x < 0.01) ? 14.0 : fmin(10.0, log(80.0 / x) + 2.0);
     int N = 64;
@@ -102,10 +102,41 @@ static double bessel_k1(double x) {
         double t = i * h;
         double ct = cosh(t);
         double arg = x * ct;
-        if (arg > 60.0) break;
+        if (arg > 80.0) break;
         s += exp(-arg) * ct;
     }
     return h * s;
+}
+/* Precomputed cubic table for f(u) = x * exp(x) * K_1(x) on u = log(x), x in [1e-5, 45.5] (<1e-12 rel err) */
+#define K1_NTAB 4096
+static double k1_f[K1_NTAB + 1];
+static double k1_umin, k1_inv_du;
+static int k1_ready = 0;
+static void init_k1_table(void) {
+    if (k1_ready) return;
+    k1_umin = log(1e-5);
+    double du = (log(45.5) - k1_umin) / K1_NTAB;
+    k1_inv_du = 1.0 / du;
+    for (int i = 0; i <= K1_NTAB; i++) {
+        double x = exp(k1_umin + i * du);
+        k1_f[i] = x * exp(x) * bessel_k1_exact(x);
+    }
+    k1_ready = 1;
+}
+static inline double bessel_k1(double x) {
+    if (x > 45.0) return 0.0;
+    if (x < 1e-5 || !k1_ready) return bessel_k1_exact(x);
+    double pos = (log(x) - k1_umin) * k1_inv_du;
+    int i = (int)pos;
+    if (i < 1) i = 1;
+    if (i > K1_NTAB - 2) i = K1_NTAB - 2;
+    double t = pos - i;
+    double y0 = k1_f[i-1], y1 = k1_f[i], y2 = k1_f[i+1], y3 = k1_f[i+2];
+    double c0 = y1;
+    double c1 = (-2.0*y0 - 3.0*y1 + 6.0*y2 - y3) * (1.0/6.0);
+    double c2 = (y0 - 2.0*y1 + y2) * 0.5;
+    double c3 = (-y0 + 3.0*y1 - 3.0*y2 + y3) * (1.0/6.0);
+    return (c0 + t * (c1 + t * (c2 + t * c3))) * exp(-x) / x;
 }
 
 /* Periodic Dirac A_phi^3(rho, dw; L) = -(4/L) * rho * sum_{m>=1} K_1(2*pi*m*rho/L) sin(2*pi*m*dw/L) */
@@ -150,8 +181,9 @@ static void prof_HK(double r, double beta, double *H, double *K) {
  * Step: dxp = a_x, dzp = a_z, dwp = a_w.
  */
 static inline double wrap_dw(double dw, double L) {
-    while (dw >= 0.5 * L) dw -= L;
-    while (dw < -0.5 * L) dw += L;
+    double half = 0.5 * L - 1e-11 * L;
+    while (dw >= half) dw -= L;
+    while (dw < half - L) dw += L;
     return dw;
 }
 
@@ -192,11 +224,12 @@ static Quat wuyang_link_ph(double x1, double z1, double w1, double x2, double z2
         Quat U_diff = {cos(ang), 0.0, 0.0, sin(ang)};
         Uu = q_mul(U_diff, Uu);
     }
-    if (dw2_unwrapped >= 0.5 * L) {
+    double cut = 0.5 * L - 1e-11 * L;
+    if (dw2_unwrapped >= cut) {
         double phi = atan2(zm, xm) - phi0;
         Quat gw = {cos(phi), 0.0, 0.0, sin(phi)};
         Uu = q_mul(Uu, gw);
-    } else if (dw2_unwrapped < -0.5 * L) {
+    } else if (dw2_unwrapped < cut - L) {
         double phi = atan2(zm, xm) - phi0;
         Quat gw = {cos(phi), 0.0, 0.0, -sin(phi)};
         Uu = q_mul(Uu, gw);
@@ -855,6 +888,40 @@ static Quat wuyang_orb_fp(double x1, double z1, double w1, double x2, double z2,
  * String 1: t1 = (sin(th/2), cos(th/2), 0), n1 = (cos(th/2), -sin(th/2), 0), z1 = -z_sep/2, w1 = 0 (or L/2 for S^1), v = +v z_hat
  * String 2: t2 = (-sin(th/2), cos(th/2), 0), n2 = (cos(th/2), +sin(th/2), 0), z2 = +z_sep/2, w2 = w1 + b5*L (or ell for orb_opp), v = -v z_hat
  */
+/* Exact antipodal-cut + core-A_phi-matched U(1)_3 gauge phase alpha_k(xp, zp, rz, dw) for S^1 pairs
+ * with nonzero 5D impact parameter b5 = b5_frac * L.
+ *
+ * Physics: Applying a w-dependent smooth gauge patch (such as sin(pi*dw/L) or linear-in-w) creates
+ * a large pure-gauge A_{k,w}^3 = d_w alpha_k inside the partner string's non-Abelian W-boson core,
+ * generating spurious commutator magnetic energy [A_{k,w}^3 tau_3, A_{k',i}^perp] in the product
+ * ansatz U_1 * U_2. Instead, in the partner string's half-space (where string k is purely Abelian
+ * and phi_k = atan2(zp, xp) is smooth and single-valued without crossing +-pi), a piecewise-constant-in-w
+ * U(1)_3 gauge transform moves string k's transition wrap g_wrap(phi_k) from dw_k = +-L/2 to the plane
+ * antipodal to the partner core (dw_{k'} = +-L/2) while keeping A_{k,w}^3 = 0 identically inside the
+ * partner core, and adds the w-independent shift c_k = -delta/L so A_{k,phi}^3(w_{k'}) matches the
+ * b5 = 0 value (reducing smoothly to alpha_k = 0 as b5 -> 0). A C^1 cubic Hermite ramp s_k(rz)
+ * supported on |rz| <= 0.15 * z_sep transitions purely inside the Abelian midplane region.
+ */
+static inline double s1_antipodal_alpha(int k, double xp, double zp, double rz, double dw,
+                                        double b5_frac, double L, double z_sep) {
+    double delta = wrap_dw((k == 0 ? +b5_frac : -b5_frac) * L, L);
+    if (fabs(delta) < 1e-12) return 0.0;
+    double sgn = (k == 0) ? 1.0 : -1.0;
+    double hw = 0.15 * fmax(z_sep, 2.0);
+    double u = 0.5 * (sgn * rz / hw + 1.0);
+    if (u <= 0.0) return 0.0;
+    double sk = (u >= 1.0) ? 1.0 : (u * u * (3.0 - 2.0 * u));
+    double dw_w = wrap_dw(dw, L);
+    double arc = 0.0;
+    if (delta > 0.0) {
+        if (dw_w < delta - 0.5 * L - 1e-11 * L) arc = +1.0;
+    } else {
+        if (dw_w >= delta + 0.5 * L - 1e-11 * L) arc = -1.0;
+    }
+    double c_const = -delta / L;
+    return sk * atan2(zp, xp) * (arc + c_const);
+}
+
 static void init_wuyang_pair4d(Lat4D *g, double v, double theta_deg, double b5_frac,
                                double z_sep, int is_orb, int orb_opp, int single_only) {
     int Nx=g->Nx, Ny=g->Ny, Nz=g->Nz, Nw=g->Nw, Nh=Nw/2;
@@ -868,17 +935,15 @@ static void init_wuyang_pair4d(Lat4D *g, double v, double theta_deg, double b5_f
     double eps = 0.25 * a;
     int w_loop = is_orb ? Nh : Nw;
     int orb_same = (is_orb && !orb_opp && !single_only);
-    int s1_pair  = (!is_orb && !single_only && fabs(sin(M_PI * b5_frac)) > 0.05);
+    int s1_pair  = (!is_orb && !single_only && fabs(b5_frac) > 1e-6);
     double z_sw = 0.2 * fmax(z_sep, 2.0);
     double ell_p = 0.5 * L;
     double gzsep = gam * z_sep;
-    /* Exact smooth U(1)_3 gauge patch so partner string's transition wrap vanishes identically
-     * along the ENTIRE 20-unit length of each string core!
-     * - s1_pair (b5!=0): beta_k(xp,z,dw) = -a0_k(xp,z) * sin(pi*dw/L)  (0 at dw=0; +-a0_k at dw=+-L/2)
-     * - orb_same:        beta_k(xp,z,w)  = +a0_k(xp,z) * 0.5*(1+cos(pi*w/ell))  (a0_k at w=0; 0 at w=ell)
+    /* Smooth U(1)_3 gauge patch for orb_same (and exact antipodal-cut s1_antipodal_alpha for S^1 b5 != 0):
+     * - orb_same:        beta_k(xp,z,w) = +a0_k(xp,z) * 0.5*(1+cos(pi*w/ell))  (a0_k at w=0; 0 at w=ell)
+     * - s1_pair (b5!=0): s1_antipodal_alpha moves string k's wrap cut antipodal to partner core with A_{k,w}^3 = 0.
      */
     #define A0_K(k, xp, rz) (0.5 * ((k)==0 ? (0.5*(1.0+tanh((rz)/z_sw))*atan2(+gzsep, (xp))) : (0.5*(1.0-tanh((rz)/z_sw))*atan2(-gzsep, (xp)))))
-    #define BETA_S1(k, xp, rz, dw) (-A0_K(k, xp, rz) * sin(M_PI * wrap_dw((dw), L) / L))
     #define BETA_ORB(k, xp, rz, rw) (A0_K(k, xp, rz) * 0.5 * (1.0 + cos(M_PI * fmin(fmax((rw), 0.0), ell_p) / ell_p)))
     #define Q_GZ(ang) ((Quat){cos(ang), 0.0, 0.0, sin(ang)})
 
@@ -913,42 +978,48 @@ static void init_wuyang_pair4d(Lat4D *g, double v, double theta_deg, double b5_f
                     dHs[k] = -sv * v * gam * (hp - hm) / (2.0 * eps);
 
                     #define LNK(ax,az,aw,bx,bz,bw) (is_orb ? wuyang_orb_fp(ax,az,aw,bx,bz,bw,wk,L,g->beta) : wuyang_link(ax,az,aw,bx,bz,bw,L,g->beta))
-                    #define BK(xpv, rzv, wv) (orb_same ? BETA_ORB(k, xpv, rzv, wv) : (s1_pair ? BETA_S1(k, xpv, rzv, wv) : 0.0))
-                    Quat g0 = (orb_same || s1_pair) ? Q_GZ(BK(xp, rz, wp)) : (Quat){1,0,0,0};
+                    #define BK(xpv, zpv, rzv, wv) (orb_same ? BETA_ORB(k, xpv, rzv, wv) : (s1_pair ? s1_antipodal_alpha(k, xpv, zpv, rzv, wv, b5_frac, L, z_sep) : 0.0))
+                    Quat g0 = (orb_same || s1_pair) ? Q_GZ(BK(xp, zp, rz, wp)) : (Quat){1,0,0,0};
                     if (x < Nx-1) {
                         Quat uk = LNK(xp,zp,wp, xp+nx*a,zp,wp);
-                        if (orb_same || s1_pair) uk = q_mul_conj(q_mul(g0, uk), Q_GZ(BK(xp+nx*a, rz, wp)));
+                        if (orb_same || s1_pair) uk = q_mul_conj(q_mul(g0, uk), Q_GZ(BK(xp+nx*a, zp, rz, wp)));
                         Utot[0] = q_norm(q_mul(Utot[0], uk));
                     }
                     if (y < Ny-1) {
                         Quat uk = LNK(xp,zp,wp, xp+ny*a,zp,wp);
-                        if (orb_same || s1_pair) uk = q_mul_conj(q_mul(g0, uk), Q_GZ(BK(xp+ny*a, rz, wp)));
+                        if (orb_same || s1_pair) uk = q_mul_conj(q_mul(g0, uk), Q_GZ(BK(xp+ny*a, zp, rz, wp)));
                         Utot[1] = q_norm(q_mul(Utot[1], uk));
                     }
                     if (z < Nz-1) {
                         Quat uk = LNK(xp,zp,wp, xp,zp+gam*a,wp);
-                        if (orb_same || s1_pair) uk = q_mul_conj(q_mul(g0, uk), Q_GZ(BK(xp, rz+a, wp)));
+                        if (orb_same || s1_pair) uk = q_mul_conj(q_mul(g0, uk), Q_GZ(BK(xp, zp+gam*a, rz+a, wp)));
                         Utot[2] = q_norm(q_mul(Utot[2], uk));
                     }
                     {
                         Quat uk = LNK(xp,zp,wp, xp,zp,wp+a);
-                        if (orb_same || s1_pair) uk = q_mul_conj(q_mul(g0, uk), Q_GZ(BK(xp, rz, wp+a)));
+                        if (orb_same || s1_pair) {
+                            double wp_n = is_orb ? (wp + a) : ((((w + 1) % Nw) + 0.5) * a - wk);
+                            uk = q_mul_conj(q_mul(g0, uk), Q_GZ(BK(xp, zp, rz, wp_n)));
+                        }
                         Utot[3] = q_norm(q_mul(Utot[3], uk));
                     }
 
-                    double pf = 2.0 / (eps * eps), bf = -sv * v * gam;
-                    Quat pzx = q_mul_conj(
-                        q_mul(LNK(xp,zp,wp, xp,zp+eps,wp), LNK(xp,zp+eps,wp, xp+eps,zp+eps,wp)),
-                        q_mul(LNK(xp,zp,wp, xp+eps,zp,wp), LNK(xp+eps,zp,wp, xp+eps,zp+eps,wp)));
-                    Quat pzw = q_mul_conj(
-                        q_mul(LNK(xp,zp,wp, xp,zp+eps,wp), LNK(xp,zp+eps,wp, xp,zp+eps,wp+eps)),
-                        q_mul(LNK(xp,zp,wp, xp,zp,wp+eps), LNK(xp,zp,wp+eps, xp,zp+eps,wp+eps)));
+                    if (fabs(v) > 1e-12) {
+                        double pf = 2.0 / (eps * eps), bf = -sv * v * gam;
+                        Quat uz_e = LNK(xp,zp,wp, xp,zp+eps,wp);
+                        Quat pzx = q_mul_conj(
+                            q_mul(uz_e, LNK(xp,zp+eps,wp, xp+eps,zp+eps,wp)),
+                            q_mul(LNK(xp,zp,wp, xp+eps,zp,wp), LNK(xp+eps,zp,wp, xp+eps,zp+eps,wp)));
+                        Quat pzw = q_mul_conj(
+                            q_mul(uz_e, LNK(xp,zp+eps,wp, xp,zp+eps,wp+eps)),
+                            q_mul(LNK(xp,zp,wp, xp,zp,wp+eps), LNK(xp,zp,wp+eps, xp,zp+eps,wp+eps)));
+                        Vec3 ezx = {pzx.x, pzx.y, pzx.z}, ezw = {pzw.x, pzw.y, pzw.z};
+                        if (orb_same || s1_pair) { ezx = q_rot(g0, ezx); ezw = q_rot(g0, ezw); }
+                        Etot[0].x += bf * nx * pf * ezx.x; Etot[0].y += bf * nx * pf * ezx.y; Etot[0].z += bf * nx * pf * ezx.z;
+                        Etot[1].x += bf * ny * pf * ezx.x; Etot[1].y += bf * ny * pf * ezx.y; Etot[1].z += bf * ny * pf * ezx.z;
+                        Etot[3].x += bf * pf * ezw.x;      Etot[3].y += bf * pf * ezw.y;      Etot[3].z += bf * pf * ezw.z;
+                    }
                     #undef LNK
-                    Vec3 ezx = {pzx.x, pzx.y, pzx.z}, ezw = {pzw.x, pzw.y, pzw.z};
-                    if (orb_same || s1_pair) { ezx = q_rot(g0, ezx); ezw = q_rot(g0, ezw); }
-                    Etot[0].x += bf * nx * pf * ezx.x; Etot[0].y += bf * nx * pf * ezx.y; Etot[0].z += bf * nx * pf * ezx.z;
-                    Etot[1].x += bf * ny * pf * ezx.x; Etot[1].y += bf * ny * pf * ezx.y; Etot[1].z += bf * ny * pf * ezx.z;
-                    Etot[3].x += bf * pf * ezw.x;      Etot[3].y += bf * pf * ezw.y;      Etot[3].z += bf * pf * ezw.z;
                 }
                 Pitot = (Vec3){0, 0, dHs[0]*Hs[1] + Hs[0]*dHs[1]};
                 size_t s4 = idx4(g, x, y, z, w);
@@ -991,10 +1062,9 @@ static void init_wuyang_pair4d(Lat4D *g, double v, double theta_deg, double b5_f
     }
     #undef BK
     #undef A0_K
-    #undef BETA_S1
-    #undef BETA_ORB
+        #undef BETA_ORB
     #undef Q_GZ
-    project_gauss4d(g, 400);
+    if (fabs(v) > 1e-12) project_gauss4d(g, 400);
     /* Do NOT call enforce_orb_parity4d after project_gauss4d: it would break exact Gauss law
      * by zeroing E_w[Nw-1].x instead of midpoint E_w_mid.x! */
     /* Strictly zero momenta on frozen outer (x,y,z) walls -> zero boundary work! */
@@ -1149,6 +1219,7 @@ static void save_xy_slice4d(const Lat4D *g, const char *path) {
 }
 
 int main(int argc, char **argv) {
+    init_k1_table();
     if (argc < 2) { fprintf(stderr, "Usage: %s <relax3d|fission3d|reconnect4d> ...\n", argv[0]); return 1; }
     if (strcmp(argv[1], "relax3d") == 0) {
         double beta=atof(argv[2]); int Nxy=atoi(argv[3]), Nw=atoi(argv[4]);
