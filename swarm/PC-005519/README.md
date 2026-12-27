@@ -1,0 +1,7 @@
+# PC-5519: No supported radio-loudness bimodality in SDSS BOSS/eBOSS quasars with LoTSS, FIRST and VLASS (0.2 ≤ z < 3.4)
+
+For 36,263 optically selected SDSS DR16Q BOSS/eBOSS quasars in 15 (z, M_i) bins (0.2 ≤ z < 3.4, −28 ≤ M_i < −22), LoTSS 144 MHz fits converted to rest-frame log R show no statistically supported second maximum (non-parametric free-spline vs. unimodal-envelope 2ΔObj ≤ 2.05 in every bin), although a single Gaussian is strongly disfavoured (ΔBIC = 60.5 to 704.6); joint LoTSS+FIRST+VLASS 5 GHz fits, assuming a population spectral-index prior, give 2ΔObj ≤ 2.32 in 7 of 8 core bins. In the tested models, a bimodal AGN component added to host star formation is disfavoured (ΔBIC = 6.3 to 21.0 in 8 bins), and Doppler beaming creates no second mode from a unimodal parent in 48 configurations, but compact-core beaming can erase an intrinsic dip.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5519
+
+Limits: Radio-quiet 5 GHz values rest largely on extrapolation from 144 MHz, and the injection-recovery bound (dip ratio D ≤ 0.70 disfavoured, 0.2 ≤ z < 2.6) applies only to the injected two-component shapes, whose minima lie at log R ≈ 1.4–1.6 rather than at R = 10. Some parametric two-Gaussian posteriors do favour bimodality (up to P = 0.99 in one bin), and one core bin has non-parametric 2ΔObj = 7.40, though its tail shows no significant non-monotonicity in a separate LoTSS DR2 sky patch.
