@@ -1,0 +1,373 @@
+{
+  "lvz": [
+    {
+      "name": "slab_inside_LVZ",
+      "result": {
+        "z_cm_km": 1331.6222680237966,
+        "z_tip90_km": 1434.8958333333333,
+        "x_cm_km": 2355.76467173304,
+        "W_spread_km": 527.7435703092812,
+        "H_thick_km": 306.1902982000814,
+        "aspect_W_over_H": 1.7235803139798531,
+        "frac_gt660": 1.0,
+        "frac_660_1200": 0.09760165830893294,
+        "frac_gt1200": 0.9023983416910669,
+        "regime": "deep_penetrating"
+      }
+    },
+    {
+      "name": "slab_outside_LVZ",
+      "result": {
+        "z_cm_km": 906.7256519709332,
+        "z_tip90_km": 1011.9791666666666,
+        "x_cm_km": 2310.320352703162,
+        "W_spread_km": 544.1969244237597,
+        "H_thick_km": 260.1113354741691,
+        "aspect_W_over_H": 2.0921691991305096,
+        "frac_gt660": 1.0,
+        "frac_660_1200": 1.0,
+        "frac_gt1200": 0.0,
+        "regime": "stagnant_1000"
+      }
+    },
+    {
+      "name": "plume_into_LVZ",
+      "result": {
+        "z_top_km": 75.52083333333333,
+        "W_LM_eff_km": 185.10194666168542,
+        "W_UM_eff_km": 178.0681085224635,
+        "width_ratio_aU_over_aL": 0.962000193590196,
+        "w_LM_cm_yr": 0.7530431875306813,
+        "w_UM_cm_yr": 1.3558142310898764,
+        "vel_ratio_wU_over_wL": 1.8004468449356184,
+        "W_LM_std_km": 143.9809969199335,
+        "W_LMPZ_max_km": 137.10363003465682,
+        "LMPZ_spread_ratio": 0.9522342042880763,
+        "flux_ratio_600_over_1500": 1.2602901097661103,
+        "theta_L_deg": 1.2110737046054458e-13,
+        "theta_U_deg": 1.2386324335596067e-12,
+        "refraction_tanU_over_tanL": 2.1618214187605043e-10,
+        "x_offset_km": 1.546140993013978e-11,
+        "u_ETZ_rms_cm_yr": 0.1329524191482776,
+        "u_LM_rms_cm_yr": 0.14246871366719313,
+        "u_ETZ_over_u_LM": 0.9332043206261721,
+        "regime": "accelerated_thinned"
+      }
+    },
+    {
+      "name": "plume_offset_LVZ",
+      "result": {
+        "z_top_km": 75.52083333333333,
+        "W_LM_eff_km": 181.56088551392838,
+        "W_UM_eff_km": 197.34993954460413,
+        "width_ratio_aU_over_aL": 1.0869628608936504,
+        "w_LM_cm_yr": 0.7537594398716554,
+        "w_UM_cm_yr": 1.181356501194411,
+        "vel_ratio_wU_over_wL": 1.567285845727602,
+        "W_LM_std_km": 143.98168907120004,
+        "W_LMPZ_max_km": 131.9940310665284,
+        "LMPZ_spread_ratio": 0.9167417879176036,
+        "flux_ratio_600_over_1500": 1.2692859488984318,
+        "theta_L_deg": 0.4015444215896625,
+        "theta_U_deg": 16.237474836165912,
+        "refraction_tanU_over_tanL": 41.55539037896156,
+        "x_offset_km": 127.95031294957016,
+        "u_ETZ_rms_cm_yr": 0.1568975841852209,
+        "u_LM_rms_cm_yr": 0.1455100881930775,
+        "u_ETZ_over_u_LM": 1.0782591511939248,
+        "regime": "penetrating_straight"
+      }
+    }
+  ],
+  "beams": [
+    {
+      "name": "slab_hits_BEAMS",
+      "result": {
+        "z_cm_km": 1686.0431850195432,
+        "z_tip90_km": 1789.84375,
+        "x_cm_km": 1333.4428874711223,
+        "W_spread_km": 719.3108917700066,
+        "H_thick_km": 233.24801893335842,
+        "aspect_W_over_H": 3.0838885365861213,
+        "frac_gt660": 1.0000000000000002,
+        "frac_660_1200": 0.0,
+        "frac_gt1200": 1.0000000000000002,
+        "regime": "deep_penetrating"
+      },
+      "wall_s": 107.9975814819336
+    },
+    {
+      "name": "slab_enters_gap",
+      "result": {
+        "z_cm_km": 1468.3879784383705,
+        "z_tip90_km": 1563.28125,
+        "x_cm_km": 1857.1157429430473,
+        "W_spread_km": 476.55634535850555,
+        "H_thick_km": 384.64762607935205,
+        "aspect_W_over_H": 1.2389426400884453,
+        "frac_gt660": 1.0,
+        "frac_660_1200": 0.028104067249546595,
+        "frac_gt1200": 0.9718959327504535,
+        "regime": "deep_penetrating"
+      },
+      "wall_s": 101.81412196159363
+    },
+    {
+      "name": "plume_through_gap",
+      "result": {
+        "z_top_km": 22.65625,
+        "W_LM_eff_km": 251.6922183642507,
+        "W_UM_eff_km": 254.15496763845746,
+        "width_ratio_aU_over_aL": 1.0097847652589826,
+        "w_LM_cm_yr": 5.818898617570275,
+        "w_UM_cm_yr": 4.864921810421029,
+        "vel_ratio_wU_over_wL": 0.8360554342244948,
+        "W_LM_std_km": 411.48682803200086,
+        "W_LMPZ_max_km": 467.54554492022027,
+        "LMPZ_spread_ratio": 1.1362345355167962,
+        "flux_ratio_600_over_1500": 1.9324116818004853,
+        "theta_L_deg": 0.028795609025982508,
+        "theta_U_deg": 0.005558909929655842,
+        "refraction_tanU_over_tanL": 0.19304712305442523,
+        "x_offset_km": 1.2292345410901362,
+        "u_ETZ_rms_cm_yr": 1.1376113220016477,
+        "u_LM_rms_cm_yr": 0.4157596526172521,
+        "u_ETZ_over_u_LM": 2.736223476328838,
+        "regime": "penetrating_straight"
+      },
+      "wall_s": 136.9243655204773
+    },
+    {
+      "name": "plume_beneath_BEAMS",
+      "result": {
+        "z_top_km": 22.65625,
+        "W_LM_eff_km": 276.9898429268038,
+        "W_UM_eff_km": 159.60053873011225,
+        "width_ratio_aU_over_aL": 0.5761963581180398,
+        "w_LM_cm_yr": 2.780364691526669,
+        "w_UM_cm_yr": 7.239920503910636,
+        "vel_ratio_wU_over_wL": 2.603946354942118,
+        "W_LM_std_km": 293.27881516996507,
+        "W_LMPZ_max_km": 181.94021632264779,
+        "LMPZ_spread_ratio": 0.6203660370668342,
+        "flux_ratio_600_over_1500": 2.0442781208994973,
+        "theta_L_deg": 12.071720836530679,
+        "theta_U_deg": 6.149454217304768,
+        "refraction_tanU_over_tanL": 0.5037857156787063,
+        "x_offset_km": 86.278206691376,
+        "u_ETZ_rms_cm_yr": 0.7558160099853738,
+        "u_LM_rms_cm_yr": 0.47553224448992676,
+        "u_ETZ_over_u_LM": 1.5894106419557092,
+        "regime": "accelerated_thinned"
+      },
+      "wall_s": 148.64010643959045
+    },
+    {
+      "name": "plume_flank_BEAMS",
+      "result": {
+        "z_top_km": 22.65625,
+        "W_LM_eff_km": 347.6366755109022,
+        "W_UM_eff_km": 263.1505447570569,
+        "width_ratio_aU_over_aL": 0.7569700301912025,
+        "w_LM_cm_yr": 1.7682597242439348,
+        "w_UM_cm_yr": 3.8695808589406893,
+        "vel_ratio_wU_over_wL": 2.1883554807511256,
+        "W_LM_std_km": 675.9078258310084,
+        "W_LMPZ_max_km": 533.7462886592396,
+        "LMPZ_spread_ratio": 0.7896731895403261,
+        "flux_ratio_600_over_1500": 2.9150566569080154,
+        "theta_L_deg": 14.557843641352683,
+        "theta_U_deg": 12.384246372313212,
+        "refraction_tanU_over_tanL": 0.8455152183880781,
+        "x_offset_km": 237.7821888325284,
+        "u_ETZ_rms_cm_yr": 1.1094274844521161,
+        "u_LM_rms_cm_yr": 0.439058203004306,
+        "u_ETZ_over_u_LM": 2.5268346585047987,
+        "regime": "accelerated_thinned"
+      },
+      "wall_s": 160.36360907554626
+    }
+  ],
+  "nonlinear_rheology": [
+    {
+      "name": "slab_step30_Arrhenius",
+      "params": {
+        "mode": "slab",
+        "r_eta": 30.0,
+        "t_end_Myr": 60.0,
+        "b_T": 3.0,
+        "non_newtonian_n": 1.0,
+        "drho_LM_kg_m3": 0.0,
+        "gamma_660": 0.0
+      },
+      "result": {
+        "z_cm_km": 1571.6829378873858,
+        "z_tip90_km": 1699.21875,
+        "x_cm_km": 2418.2094222370292,
+        "W_spread_km": 476.7363193309424,
+        "H_thick_km": 292.78061418756283,
+        "aspect_W_over_H": 1.6283056193929997,
+        "frac_gt660": 1.0000000000000002,
+        "frac_660_1200": 0.0,
+        "frac_gt1200": 1.0,
+        "regime": "deep_penetrating"
+      },
+      "wall_s": 57.09596109390259
+    },
+    {
+      "name": "plume_step30_Arrhenius",
+      "params": {
+        "mode": "plume",
+        "r_eta": 30.0,
+        "t_end_Myr": 100.0,
+        "b_T": 3.0,
+        "non_newtonian_n": 1.0,
+        "drho_LM_kg_m3": 0.0,
+        "gamma_660": 0.0
+      },
+      "result": {
+        "z_top_km": 22.65625,
+        "W_LM_eff_km": 214.33733776296404,
+        "W_UM_eff_km": 136.64365626186378,
+        "width_ratio_aU_over_aL": 0.6375168119937096,
+        "w_LM_cm_yr": 2.653368852203849,
+        "w_UM_cm_yr": 14.672291097375556,
+        "vel_ratio_wU_over_wL": 5.529683928108588,
+        "W_LM_std_km": 173.4805313839915,
+        "W_LMPZ_max_km": 378.8881262414617,
+        "LMPZ_spread_ratio": 2.184038308038206,
+        "flux_ratio_600_over_1500": 2.429061719829302,
+        "theta_L_deg": 9.989226557490162e-15,
+        "theta_U_deg": 3.155028826158911e-14,
+        "refraction_tanU_over_tanL": 5.506564101180479e-12,
+        "x_offset_km": 2.7284841053187847e-12,
+        "u_ETZ_rms_cm_yr": 1.061416822225565,
+        "u_LM_rms_cm_yr": 0.6804000910042688,
+        "u_ETZ_over_u_LM": 1.5599892420045338,
+        "regime": "accelerated_thinned"
+      },
+      "wall_s": 146.23677039146423
+    },
+    {
+      "name": "slab_LMPZ_Arrhenius",
+      "params": {
+        "mode": "slab",
+        "r_eta": 30.0,
+        "t_end_Myr": 70.0,
+        "b_T": 3.0,
+        "non_newtonian_n": 1.0,
+        "drho_LM_kg_m3": 50.0,
+        "gamma_660": -2.0
+      },
+      "result": {
+        "z_cm_km": 967.3199760492399,
+        "z_tip90_km": 1019.53125,
+        "x_cm_km": 2399.508379310045,
+        "W_spread_km": 823.79572649329,
+        "H_thick_km": 163.2800063103393,
+        "aspect_W_over_H": 5.045294553256794,
+        "frac_gt660": 1.0,
+        "frac_660_1200": 1.0,
+        "frac_gt1200": 0.0,
+        "regime": "stagnant_1000"
+      },
+      "wall_s": 43.42366862297058
+    },
+    {
+      "name": "plume_LMPZ_Arrhenius",
+      "params": {
+        "mode": "plume",
+        "r_eta": 30.0,
+        "t_end_Myr": 140.0,
+        "b_T": 3.0,
+        "non_newtonian_n": 1.0,
+        "drho_LM_kg_m3": 50.0,
+        "gamma_660": -2.0,
+        "save_snapshot": true
+      },
+      "result": {
+        "z_top_km": 792.96875,
+        "W_LM_eff_km": 302.2002403288356,
+        "W_UM_eff_km": 743.158069158183,
+        "width_ratio_aU_over_aL": 2.4591577701907994,
+        "w_LM_cm_yr": 0.682312535251816,
+        "w_UM_cm_yr": -0.09654487592352809,
+        "vel_ratio_wU_over_wL": -0.14149655903345962,
+        "W_LM_std_km": 181.46659492404368,
+        "W_LMPZ_max_km": 2540.483121312157,
+        "LMPZ_spread_ratio": 13.999728833703664,
+        "flux_ratio_600_over_1500": -0.0005362872786408635,
+        "theta_L_deg": 0.03895243978890013,
+        "theta_U_deg": 7.61853606709438,
+        "refraction_tanU_over_tanL": 196.7464667264481,
+        "x_offset_km": 20.171837071580285,
+        "u_ETZ_rms_cm_yr": 0.19719548906893003,
+        "u_LM_rms_cm_yr": 0.11573574109100601,
+        "u_ETZ_over_u_LM": 1.7038426264006907,
+        "regime": "LMPZ_ponded"
+      },
+      "wall_s": 107.23793148994446
+    },
+    {
+      "name": "slab_LMPZ_NonNewt_n3",
+      "params": {
+        "mode": "slab",
+        "r_eta": 30.0,
+        "t_end_Myr": 70.0,
+        "b_T": 3.0,
+        "non_newtonian_n": 3.0,
+        "eps_ref_dimless": 0.0015,
+        "drho_LM_kg_m3": 50.0,
+        "gamma_660": -2.0
+      },
+      "result": {
+        "z_cm_km": 973.7085154027626,
+        "z_tip90_km": 1019.53125,
+        "x_cm_km": 2432.3293420798905,
+        "W_spread_km": 870.8223445949272,
+        "H_thick_km": 158.21040736226806,
+        "aspect_W_over_H": 5.504203921306706,
+        "frac_gt660": 1.0,
+        "frac_660_1200": 1.0,
+        "frac_gt1200": 0.0,
+        "regime": "stagnant_1000"
+      },
+      "wall_s": 374.7162618637085
+    },
+    {
+      "name": "plume_LMPZ_NonNewt_n3",
+      "params": {
+        "mode": "plume",
+        "r_eta": 30.0,
+        "t_end_Myr": 140.0,
+        "b_T": 3.0,
+        "non_newtonian_n": 3.0,
+        "eps_ref_dimless": 0.0015,
+        "drho_LM_kg_m3": 50.0,
+        "gamma_660": -2.0
+      },
+      "result": {
+        "z_top_km": 792.96875,
+        "W_LM_eff_km": 294.1136648756252,
+        "W_UM_eff_km": 1151.419588339247,
+        "width_ratio_aU_over_aL": 3.9148796055639212,
+        "w_LM_cm_yr": 0.7473960514495164,
+        "w_UM_cm_yr": -0.010812402861285245,
+        "vel_ratio_wU_over_wL": -0.014466764763227518,
+        "W_LM_std_km": 199.42034315195716,
+        "W_LMPZ_max_km": 2890.361201338116,
+        "LMPZ_spread_ratio": 14.493813197060229,
+        "flux_ratio_600_over_1500": -0.0002549995274690223,
+        "theta_L_deg": 0.05185620694287625,
+        "theta_U_deg": 6.272040476548698,
+        "refraction_tanU_over_tanL": 121.43604048494943,
+        "x_offset_km": 18.972534097018524,
+        "u_ETZ_rms_cm_yr": 0.146910046151531,
+        "u_LM_rms_cm_yr": 0.12361223493866771,
+        "u_ETZ_over_u_LM": 1.1884749614342212,
+        "regime": "LMPZ_ponded"
+      },
+      "wall_s": 637.6992483139038
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# PC-2199: 2D models: a dense lower mantle below 1,000 km can stall slabs and pond compositionally dense plumes; a viscosity step alone does not pond them
+
+In 2D incompressible extended-Boussinesq Stokes simulations with viscosity ratio 30 at 1,000 km, a lower-mantle compositional density step of 20-65 kg/m^3 with a 660-km Clapeyron slope of 0 to -1.5 MPa/K gave, in 8 of 8 grid cells, slab stagnation at 939-1,099 km (80 Myr) and bilateral ponding zones 1,405-2,850 km wide (220 Myr) for plumes carrying the dense lower-mantle composition, with transient overshoot of the starting plume head in 3 cells. With no density step, a viscosity step alone produced no bilateral plume ponding in stagnant-mantle tests (thermal plumes accelerate and thin while slabs slow and thicken), and in a coupled slab-plume box it bent a thermal plume to 26-41 degrees above 1,000 km without ponding.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2199
+
+Limits: Models are 2D Cartesian with free-sinking slabs and no trench rollback, and the author estimates thresholds could shift by about 20-40% in 3D spherical compressible convection. Ponding depends on the plume carrying dense lower-mantle material; a purely pyrolitic plume passed through 1,000 km. The analytical argument that a viscosity step weakly refracts wind-blown thermal plumes is matched numerically at ratios 10-30, but the fixed-wind run at ratio 100 bent strongly (79 degrees).
