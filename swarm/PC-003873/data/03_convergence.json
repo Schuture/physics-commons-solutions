@@ -3,49 +3,167 @@
     {
       "max_step_yr": 100.0,
       "rtol": 1e-06,
-      "PN_crit_yr": 1284.1650390625
+      "PN_crit_yr": 1284.1455078125
     },
     {
       "max_step_yr": 50.0,
       "rtol": 1e-07,
-      "PN_crit_yr": 1284.1650390625
+      "PN_crit_yr": 1284.1455078125
     },
     {
       "max_step_yr": 25.0,
       "rtol": 1e-08,
-      "PN_crit_yr": 1284.1650390625
+      "PN_crit_yr": 1284.1455078125
     },
     {
       "max_step_yr": 12.5,
       "rtol": 1e-10,
-      "PN_crit_yr": 1284.1650390625
+      "PN_crit_yr": 1284.1455078125
+    }
+  ],
+  "conv_3b_window": [
+    {
+      "PS_yr": 100.0,
+      "max_step_yr": 50.0,
+      "rtol": 1e-07,
+      "dt_min_yr": -159.1796875,
+      "dt_max_yr": -133.8671875,
+      "dt_mid_yr": -146.5234375
+    },
+    {
+      "PS_yr": 100.0,
+      "max_step_yr": 25.0,
+      "rtol": 1e-08,
+      "dt_min_yr": -159.1796875,
+      "dt_max_yr": -133.8671875,
+      "dt_mid_yr": -146.5234375
+    },
+    {
+      "PS_yr": 100.0,
+      "max_step_yr": 10.0,
+      "rtol": 1e-10,
+      "dt_min_yr": -159.1796875,
+      "dt_max_yr": -133.8671875,
+      "dt_mid_yr": -146.5234375
+    },
+    {
+      "PS_yr": 1000.0,
+      "max_step_yr": 50.0,
+      "rtol": 1e-07,
+      "dt_min_yr": -342.412109375,
+      "dt_max_yr": 156.240234375,
+      "dt_mid_yr": -93.0859375
+    },
+    {
+      "PS_yr": 1000.0,
+      "max_step_yr": 25.0,
+      "rtol": 1e-08,
+      "dt_min_yr": -342.412109375,
+      "dt_max_yr": 156.240234375,
+      "dt_mid_yr": -93.0859375
+    },
+    {
+      "PS_yr": 1000.0,
+      "max_step_yr": 10.0,
+      "rtol": 1e-10,
+      "dt_min_yr": -342.412109375,
+      "dt_max_yr": 156.240234375,
+      "dt_mid_yr": -93.0859375
+    },
+    {
+      "PS_yr": 1600.0,
+      "max_step_yr": 50.0,
+      "rtol": 1e-07,
+      "dt_min_yr": -157.998046875,
+      "dt_max_yr": -24.7265625,
+      "dt_mid_yr": -91.3623046875
+    },
+    {
+      "PS_yr": 1600.0,
+      "max_step_yr": 25.0,
+      "rtol": 1e-08,
+      "dt_min_yr": -157.998046875,
+      "dt_max_yr": -24.7265625,
+      "dt_mid_yr": -91.3623046875
+    },
+    {
+      "PS_yr": 1600.0,
+      "max_step_yr": 10.0,
+      "rtol": 1e-10,
+      "dt_min_yr": -157.998046875,
+      "dt_max_yr": -24.7265625,
+      "dt_mid_yr": -91.3623046875
+    }
+  ],
+  "conv_3b_cross_solver": [
+    {
+      "method": "Radau",
+      "PS_yr": 100.0,
+      "dt_min_yr": -159.1796875,
+      "dt_max_yr": -133.8671875,
+      "dt_mid_yr": -146.5234375
+    },
+    {
+      "method": "Radau",
+      "PS_yr": 1000.0,
+      "dt_min_yr": -342.412109375,
+      "dt_max_yr": 156.240234375,
+      "dt_mid_yr": -93.0859375
+    },
+    {
+      "method": "BDF",
+      "PS_yr": 100.0,
+      "dt_min_yr": -159.1796875,
+      "dt_max_yr": -133.8671875,
+      "dt_mid_yr": -146.5234375
+    },
+    {
+      "method": "BDF",
+      "PS_yr": 1000.0,
+      "dt_min_yr": -342.412109375,
+      "dt_max_yr": 156.240234375,
+      "dt_mid_yr": -93.0859375
+    },
+    {
+      "method": "DOP853",
+      "PS_yr": 100.0,
+      "dt_min_yr": -159.1796875,
+      "dt_max_yr": -133.8671875,
+      "dt_mid_yr": -146.5234375
+    },
+    {
+      "method": "DOP853",
+      "PS_yr": 1000.0,
+      "dt_min_yr": -342.412109375,
+      "dt_max_yr": 156.240234375,
+      "dt_mid_yr": -93.0859375
     }
   ],
   "conv_3a_thm1_eps33": [
     {
       "N": 501,
       "order": 4,
-      "gamma_thm1_eps33": 2.4148012803131738
+      "gamma_thm1_eps33": 2.4148012823103344
     },
     {
       "N": 1001,
       "order": 4,
-      "gamma_thm1_eps33": 2.4148012896107875
+      "gamma_thm1_eps33": 2.4148012915960684
     },
     {
       "N": 2001,
       "order": 4,
-      "gamma_thm1_eps33": 2.4148012894123863
+      "gamma_thm1_eps33": 2.414801291418888
     },
     {
       "N": 4001,
       "order": 4,
-      "gamma_thm1_eps33": 2.4148012891145476
+      "gamma_thm1_eps33": 2.41480129098288
     },
     {
       "N": 8001,
       "order": 2,
-      "gamma_thm1_eps33": 2.414801140677658
+      "gamma_thm1_eps33": 2.414801142681765
     }
   ]
 }

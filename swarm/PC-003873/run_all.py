@@ -2,7 +2,7 @@
 
 Usage:
     export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-    python3 submission/PC-003873/run_all.py
+    python3 run_all.py
 """
 
 import os

@@ -49,9 +49,14 @@ T_P = 1.52
 T_M = 0.3
 V_P = 0.77
 V_M = 0.3526554620064224
-T_MELT_YR = 470.0
-EPS_REF = T_DIFF_YR / T_MELT_YR
+T_MELT_REF_YR = 470.0
+EPS_REF = T_DIFF_YR / T_MELT_REF_YR
 GAMMA_REF = 3.8
+
+
+def theta_melt_yr(eps: float) -> float:
+    """GIS melt timescale (yr) for fixed ocean diffusive timescale T_DIFF_YR = 180 yr."""
+    return T_DIFF_YR / eps
 
 A3 = -1.0
 A2 = 3.0 * (V_M + V_P) / 2.0
@@ -159,7 +164,7 @@ def simulate_overshoot(
     amp = T_peak - T_BG
     ratio = amp / (T_P - T_BG)
     tau_T_yr = D_T_yr / (2.0 * np.arccosh(np.sqrt(ratio)))
-    tau_T = tau_T_yr / T_MELT_YR  # in slow time units
+    tau_T = tau_T_yr / theta_melt_yr(eps)  # slow time units (theta_melt = T_DIFF_YR / eps)
 
     t_pad = max(12.0 * tau_T, 20.0)
     t_center = t_pad
@@ -229,7 +234,7 @@ def test_theorem2_renormalization(cb: dict, gf: dict) -> dict:
         against the 3D ODE melt rate dV/dtau at fixed V=V0, T=1.8 degC (below AMOC fold).
     (b) Exact singular fold-jump threshold T_fold(V0, eps, gamma, dT_off).
     """
-    eps = 0.383
+    eps = EPS_REF
     gamma = GAMMA_REF
     rows = []
     V_test = gf["V0"]
@@ -373,12 +378,25 @@ def test_theorem2_renormalization(cb: dict, gf: dict) -> dict:
             "abs_err_degC": float(abs(T_ode - T_pred)) if (T_ode is not None and np.isfinite(T_ode)) else None,
         })
 
+    # Exact analytical SymPy verification of Cessi cusp Lambda_crit and Q_inflection
+    import sympy as sp
+    Q_sym = sp.Symbol("Q", positive=True)
+    d_sym = sp.sqrt((Q_sym - 1) / sp.Rational(62, 10))
+    F_sym = (sp.Rational(3600) / (sp.Rational(3600) + Q_sym) - d_sym) * Q_sym
+    f_dF_ex = sp.lambdify(Q_sym, sp.diff(F_sym, Q_sym), "numpy")
+    f_d2F_ex = sp.lambdify(Q_sym, sp.diff(F_sym, Q_sym, 2), "numpy")
+    Q_infl_exact = float(brentq(f_d2F_ex, 1.1, 2.5, xtol=1e-15))
+    Lambda_crit_exact = float(f_dF_ex(Q_infl_exact))
+
     return {
         "renormalization_at_eps0383_T165": rows,
         "fold_divergence_eps16_dT3": div_rows,
         "cusp_unfolding": {
             "Lambda_crit_cessi": Lambda_crit,
+            "Lambda_crit_exact_sympy": Lambda_crit_exact,
+            "Lambda_crit_abs_diff": float(abs(Lambda_crit - Lambda_crit_exact)),
             "Q_inflection": Q_inflect,
+            "Q_inflection_exact_sympy": Q_infl_exact,
             "dT_off_cusp_at_eps16_gam38": dT_off_cusp_eps16,
             "dT_off_cusp_at_epsref_gam38": dT_off_cusp_ref,
         },
@@ -414,12 +432,15 @@ def main() -> None:
             print(f"  dT_off={r['dT_off_degC']:.1f} C  Lam={r['Lambda']:.4f}>={r['Lambda_crit']:.4f} (UNFOLDED!)  "
                   f"T_fold={r['T_fold_analytic_degC']:.4f} C  smooth Q(+0.5)={r['Q_end_at_Tpred_plus_0p5']:.3f}")
 
-    # Phase diagram in (T_peak, D_T_yr) for fast GIS eps = 1.6 (dur ~ 2000 yr), dT_off = 3.0 degC
-    # Compare symmetric regrowth vs melt-only capped, and compare with uncoupled dT_off = 0!
+    # Phase diagram in (T_peak, D_T_yr) for fast GIS eps = 1.6 (theta_melt = 112.5 yr,
+    # GIS tipping duration ~2049 yr) and reference eps = EPS_REF (theta_melt = 470 yr,
+    # dur ~8562 yr), at dT_off = 3.0 degC. Compare symmetric regrowth vs melt-only capped,
+    # and compare with uncoupled dT_off = 0.
     T_peaks = [1.8, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]
-    D_Ts = [250.0, 500.0, 1000.0, 1500.0, 2000.0, 3000.0, 4500.0, 6000.0]
+    D_Ts_eps16 = [250.0, 500.0, 750.0, 1000.0, 1250.0, 1500.0, 2000.0, 2500.0]
+    D_Ts_ref = [250.0, 500.0, 1000.0, 1500.0, 2000.0, 3000.0, 4500.0, 6000.0]
 
-    def scan_grid(eps: float, dT_off: float, sym: bool) -> list[dict]:
+    def scan_grid(eps: float, dT_off: float, sym: bool, D_Ts: list[float]) -> list[dict]:
         rows = []
         for Tp in T_peaks:
             for Dt in D_Ts:
@@ -433,9 +454,9 @@ def main() -> None:
                 })
         return rows
 
-    grid_eps16_dT3_sym = scan_grid(1.6, 3.0, True)
-    grid_eps16_dT3_cap = scan_grid(1.6, 3.0, False)
-    grid_epsref_dT3_sym = scan_grid(EPS_REF, 3.0, True)
+    grid_eps16_dT3_sym = scan_grid(1.6, 3.0, True, D_Ts_eps16)
+    grid_eps16_dT3_cap = scan_grid(1.6, 3.0, False, D_Ts_eps16)
+    grid_epsref_dT3_sym = scan_grid(EPS_REF, 3.0, True, D_Ts_ref)
 
     def count_regimes(rows):
         c = {}
@@ -444,81 +465,90 @@ def main() -> None:
         return c
 
     print("\n=== PHASE DIAGRAM COUNTS ===")
-    print("  eps=1.6, dT_off=3.0 C (symmetric):", count_regimes(grid_eps16_dT3_sym))
-    print("  eps=1.6, dT_off=3.0 C (melt-only):", count_regimes(grid_eps16_dT3_cap))
-    print("  eps=0.383, dT_off=3.0 C (sym):    ", count_regimes(grid_epsref_dT3_sym))
+    print("  eps=1.6 (theta_melt=112.5 yr), dT_off=3.0 C (symmetric):", count_regimes(grid_eps16_dT3_sym))
+    print("  eps=1.6 (theta_melt=112.5 yr), dT_off=3.0 C (melt-only):", count_regimes(grid_eps16_dT3_cap))
+    print("  eps=0.383 (theta_melt=470 yr), dT_off=3.0 C (sym):      ", count_regimes(grid_epsref_dT3_sym))
 
     # Critical overshoot duration D_T_first_tip(T_peak) AND re-entrant rescue onset D_T_reentry(T_peak)
-    # Scans D_T in [2000, 12000] yr (plus a point at 500 yr) to avoid missing non-monotonic tipping islands!
+    # At eps = 1.6, theta_melt = 180 / 1.6 = 112.5 yr.
+    # Scans D_T in [100, 3000] yr (step 100 yr, refined to <= 1 yr) to capture non-monotonic tipping islands.
+    eps_scan = 1.6
+    tm_scan = theta_melt_yr(eps_scan)
+    D_scan_max = 3000.0
+    D_scan_step = 100.0
     dt_crit_rows = []
-    print("\n=== CRITICAL GIS OVERSHOOT DURATION & RE-ENTRANT RESCUE AT eps=1.6 (scan 500..12000 yr) ===")
+    print(f"\n=== CRITICAL GIS OVERSHOOT DURATION & RE-ENTRANT RESCUE AT eps={eps_scan} (theta_melt={tm_scan:.1f} yr, scan 100..{D_scan_max:.0f} yr) ===")
     print("  T_peak  PT_Thm1  Unc_ODE  | dT1 (tip / res)       | dT2 (tip / res)       | dT3 (tip / res)       | dT4 (tip / res)")
     for Tp in [2.0, 2.5, 3.0, 3.5, 4.0, 5.0]:
-        tau_pt_yr = np.sqrt(gf["delta_T"] / gf["sigma0"]) / (Tp - T_P) * T_MELT_YR
+        tau_pt_yr = np.sqrt(gf["delta_T"] / gf["sigma0"]) / (Tp - T_P) * tm_scan
         D_pt_yr = float(2.0 * tau_pt_yr * np.arccosh(np.sqrt((Tp - T_BG) / (T_P - T_BG))))
 
-        def scan_D_boundaries(dT_off: float, gamma: float, sym: bool = True, D_start: float = 2000.0) -> dict:
-            # Fine scan: step 500 yr from max(1500, D_start) to 12000 yr (plus 500 yr check)
-            grid_D = np.concatenate([[500.0], np.arange(max(1500.0, D_start), 12000.1, 500.0)])
-            tips_flags = [simulate_overshoot(Tp, float(D), 1.6, gamma, dT_off, cb, gf["V0"], sym)["gis_tipped"] for D in grid_D]
+        def scan_D_boundaries(dT_off: float, gamma: float, sym: bool = True, D_start: float = 300.0) -> dict:
+            grid_D = np.concatenate([[100.0], np.arange(max(300.0, D_start), D_scan_max + 0.1, D_scan_step)])
+            tips_flags = [simulate_overshoot(Tp, float(D), eps_scan, gamma, dT_off, cb, gf["V0"], sym)["gis_tipped"] for D in grid_D]
             if not any(tips_flags):
-                return {"first_tip_yr": None, "reentry_rescue_yr": None, "tips_intervals_yr": [], "amoc_off_at_tip": None}
-            # Extract contiguous tipping intervals on grid
+                return {
+                    "first_tip_yr": None,
+                    "reentry_rescue_yr": None,
+                    "amoc_off_at_tip": None,
+                    "amoc_off_at_rescue": None,
+                    "scanned_max_yr": D_scan_max,
+                    "grid_step_yr": D_scan_step,
+                    "n_grid_tip_points": 0,
+                }
             idx_tip = np.where(tips_flags)[0]
             first_i = int(idx_tip[0])
-            # Refine first_tip_yr between grid_D[first_i-1] and grid_D[first_i]
             lo, hi = float(grid_D[first_i - 1]), float(grid_D[first_i])
-            while hi - lo > 5.0:
+            while hi - lo > 1.0:
                 m = 0.5 * (lo + hi)
-                if simulate_overshoot(Tp, m, 1.6, gamma, dT_off, cb, gf["V0"], sym)["gis_tipped"]:
+                if simulate_overshoot(Tp, m, eps_scan, gamma, dT_off, cb, gf["V0"], sym)["gis_tipped"]:
                     hi = m
                 else:
                     lo = m
             first_tip = float(0.5 * (lo + hi))
-            r_tip = simulate_overshoot(Tp, hi, 1.6, gamma, dT_off, cb, gf["V0"], sym)
+            r_tip = simulate_overshoot(Tp, hi, eps_scan, gamma, dT_off, cb, gf["V0"], sym)
 
-            # Check for re-entrant rescue (first False strictly after first_i)
             reentry = None
             amoc_off_rescue = None
             after_false = [j for j in range(first_i + 1, len(grid_D)) if not tips_flags[j]]
             if after_false:
                 j_res = after_false[0]
                 lo_r, hi_r = float(grid_D[j_res - 1]), float(grid_D[j_res])
-                while hi_r - lo_r > 5.0:
+                while hi_r - lo_r > 1.0:
                     m = 0.5 * (lo_r + hi_r)
-                    if simulate_overshoot(Tp, m, 1.6, gamma, dT_off, cb, gf["V0"], sym)["gis_tipped"]:
+                    if simulate_overshoot(Tp, m, eps_scan, gamma, dT_off, cb, gf["V0"], sym)["gis_tipped"]:
                         lo_r = m
                     else:
                         hi_r = m
                 reentry = float(0.5 * (lo_r + hi_r))
-                amoc_off_rescue = bool(simulate_overshoot(Tp, hi_r, 1.6, gamma, dT_off, cb, gf["V0"], sym)["amoc_ever_off"])
+                amoc_off_rescue = bool(simulate_overshoot(Tp, hi_r, eps_scan, gamma, dT_off, cb, gf["V0"], sym)["amoc_ever_off"])
 
             return {
                 "first_tip_yr": first_tip,
                 "reentry_rescue_yr": reentry,
                 "amoc_off_at_tip": bool(r_tip["amoc_ever_off"]),
                 "amoc_off_at_rescue": amoc_off_rescue,
-                "scanned_max_yr": 12000.0,
-                "grid_step_yr": 500.0,
+                "scanned_max_yr": D_scan_max,
+                "grid_step_yr": D_scan_step,
                 "n_grid_tip_points": int(len(idx_tip)),
             }
 
-        unc_info = scan_D_boundaries(0.0, 0.0, D_start=1500.0)
+        unc_info = scan_D_boundaries(0.0, 0.0, D_start=300.0)
         D_unc = unc_info["first_tip_yr"]
-        D_lo_start = max(1500.0, 500.0 * np.floor((D_unc - 500.0) / 500.0)) if D_unc is not None else 1500.0
-        row = {"T_peak": Tp, "D_T_poschl_teller_yr": D_pt_yr, "D_T_uncoupled_yr": D_unc}
+        D_lo_start = max(300.0, D_scan_step * np.floor((D_unc - D_scan_step) / D_scan_step)) if D_unc is not None else 300.0
+        row = {"T_peak": Tp, "theta_melt_yr": tm_scan, "D_T_poschl_teller_yr": D_pt_yr, "D_T_uncoupled_yr": D_unc}
         parts = []
         for dTo in [1.0, 2.0, 3.0, 4.0]:
             info = scan_D_boundaries(dTo, GAMMA_REF, sym=True, D_start=D_lo_start)
             row[f"dT{int(dTo)}"] = info
-            ft = f"{info['first_tip_yr']:6.0f}" if info["first_tip_yr"] is not None else "  none"
-            rr = f"{info['reentry_rescue_yr']:6.0f}" if info["reentry_rescue_yr"] is not None else "   -- "
+            ft = f"{info['first_tip_yr']:6.1f}" if info["first_tip_yr"] is not None else "  none"
+            rr = f"{info['reentry_rescue_yr']:6.1f}" if info["reentry_rescue_yr"] is not None else "   -- "
             parts.append(f"{ft} / {rr}")
         dt_crit_rows.append(row)
         print(f"  {Tp:5.1f}   {D_pt_yr:7.1f}  {D_unc:7.1f}  | " + "  | ".join(parts))
 
     # Sustained warming relaxation oscillations: T_const in (T_fold_exact, T_M + dT_off)
-    # Test strong coupling (gamma=6.0, eps=1.6, dT_off=3.0) where T_fold < T_M + dT_off = 3.30 C!
+    # Test strong coupling (gamma=6.0, eps=1.6, dT_off=3.0) and faster GIS (gamma=3.8, eps=2.4, dT_off=3.0).
     osc_rows = []
     for (gam_o, eps_o, dTo_o, T_list) in [
         (3.8, 1.6, 3.0, [4.25, 4.40, 4.60]),
@@ -527,6 +557,7 @@ def main() -> None:
     ]:
         beta_o = dTo_o / cb["Delta_Q_collapse"]
         Lam_o = gam_o * eps_o * S_HEAT * beta_o
+        tm_o = theta_melt_yr(eps_o)
         # Exact T_fold at V = V_P
         ds_o = np.linspace(0.05, 0.90, 30000)
         Qs_o = 1.0 + MU2_C * ds_o**2
@@ -551,26 +582,29 @@ def main() -> None:
                 V_o = sol_o.y[0]
                 Q2 = Q_o[2000:]; t2 = sol_o.t[2000:]
                 cr = np.where((Q2[:-1] >= 2.0) & (Q2[1:] < 2.0))[0]
-                per_yr = float(np.mean(np.diff(t2[cr])) * T_MELT_YR) if len(cr) >= 2 else None
+                per_tau = float(np.mean(np.diff(t2[cr]))) if len(cr) >= 2 else None
+                per_yr = float(per_tau * tm_o) if per_tau is not None else None
                 osc_rows.append({
-                    "gamma": gam_o, "eps": eps_o, "dT_off_degC": dTo_o, "T_const_degC": T_c,
+                    "gamma": gam_o, "eps": eps_o, "theta_melt_yr": tm_o,
+                    "dT_off_degC": dTo_o, "T_const_degC": T_c,
                     "symmetric_regrowth": sym,
                     "T_fold_VP_degC": T_fold_o, "T_regrow_degC": T_regrow_o,
                     "in_osc_window": bool(T_fold_o < T_c < T_regrow_o),
                     "n_collapses_after_transient": int(len(cr)),
+                    "period_tau": per_tau,
                     "period_yr": per_yr,
                     "V_range_final_half": [float(np.min(V_o[3000:])), float(np.max(V_o[3000:]))],
                     "Q_range_final_half": [float(np.min(Q_o[3000:])), float(np.max(Q_o[3000:]))],
                 })
     print("\n=== SUSTAINED WARMING RELAXATION OSCILLATIONS ===")
     for r in osc_rows:
-        print(f"  gam={r['gamma']:.1f} eps={r['eps']:.1f} T={r['T_const_degC']:.2f} sym={str(r['symmetric_regrowth']):5s} "
+        print(f"  gam={r['gamma']:.1f} eps={r['eps']:.1f} (tm={r['theta_melt_yr']:.1f} yr) T={r['T_const_degC']:.2f} sym={str(r['symmetric_regrowth']):5s} "
               f"(fold={r['T_fold_VP_degC']:.2f}, regr={r['T_regrow_degC']:.2f}) n={r['n_collapses_after_transient']:2d} "
-              f"per={r['period_yr']} V={np.round(r['V_range_final_half'],3).tolist()}")
+              f"per_yr={r['period_yr']} V={np.round(r['V_range_final_half'],3).tolist()}")
 
-    # Re-entrant rescue table at T_peak=3.0 C, dT_off=1.0 C, eps=1.6 (sym=True vs sym=False!)
+    # Re-entrant rescue table at T_peak=3.0 C, dT_off=1.0 C, eps=1.6 (theta_melt=112.5 yr; sym=True vs sym=False!)
     reentrant_rows = []
-    for DT in [2000.0, 4000.0, 6000.0, 8000.0, 9000.0, 10000.0, 12000.0, 16000.0]:
+    for DT in [500.0, 1000.0, 1500.0, 1800.0, 2000.0, 2200.0, 2500.0, 3000.0, 4000.0]:
         unc = simulate_overshoot(3.0, DT, 1.6, 0.0, 0.0, cb, gf["V0"])
         rs = simulate_overshoot(3.0, DT, 1.6, GAMMA_REF, 1.0, cb, gf["V0"], symmetric_regrowth=True)
         rc = simulate_overshoot(3.0, DT, 1.6, GAMMA_REF, 1.0, cb, gf["V0"], symmetric_regrowth=False)
@@ -579,32 +613,137 @@ def main() -> None:
             "sym": {k: rs[k] for k in ("gis_tipped", "amoc_ever_off", "amoc_off_end", "V_min", "V_end", "Q_min")},
             "cap": {k: rc[k] for k in ("gis_tipped", "amoc_ever_off", "amoc_off_end", "V_min", "V_end", "Q_min")},
         })
-    print("\n=== RE-ENTRANT RESCUE AT T_peak=3.0 C, dT_off=1.0 C, eps=1.6 ===")
+    print("\n=== RE-ENTRANT RESCUE AT T_peak=3.0 C, dT_off=1.0 C, eps=1.6 (theta_melt=112.5 yr) ===")
     for rr in reentrant_rows:
         print(f"  DT={rr['D_T_yr']:5.0f}: unc={str(rr['unc_gis_tips']):5s} | "
               f"sym(gis={rr['sym']['gis_tipped']}, amoc_ever={rr['sym']['amoc_ever_off']}, end={rr['sym']['amoc_off_end']}, Vmin={rr['sym']['V_min']:.3f}) | "
               f"cap(gis={rr['cap']['gis_tipped']}, amoc_ever={rr['cap']['amoc_ever_off']}, end={rr['cap']['amoc_off_end']}, Vmin={rr['cap']['V_min']:.3f})")
 
-    # Sensitivity in (dT_off, gamma) at T_peak=3.5 C, D_T=4500 yr, eps=1.6 (where uncoupled GIS TIPS!)
+    # Sensitivity in (dT_off, gamma) at T_peak=3.5 C, D_T=1100 yr, eps=1.6 (theta_melt=112.5 yr; uncoupled GIS TIPS!)
     dg_rows = []
-    unc_fix = simulate_overshoot(3.5, 4500.0, 1.6, 0.0, 0.0, cb, gf["V0"])
+    D_T_dg = 1100.0
+    unc_fix = simulate_overshoot(3.5, D_T_dg, 1.6, 0.0, 0.0, cb, gf["V0"])
     for dTo in [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0]:
         for gam in [0.0, 1.0, 2.0, 3.0, 3.8, 5.0, 7.0]:
-            res = simulate_overshoot(3.5, 4500.0, 1.6, gam, dTo, cb, gf["V0"], symmetric_regrowth=True)
+            res = simulate_overshoot(3.5, D_T_dg, 1.6, gam, dTo, cb, gf["V0"], symmetric_regrowth=True)
             dg_rows.append({"dT_off": dTo, "gamma": gam, "regime": classify_regime(res, unc_fix["gis_tipped"]), **res})
-    print("\n=== (dT_off, gamma) AT T_peak=3.5 C, D_T=4500 yr, eps=1.6 (uncoupled GIS tips:", unc_fix["gis_tipped"], ") ===")
+    print(f"\n=== (dT_off, gamma) AT T_peak=3.5 C, D_T={D_T_dg:.0f} yr, eps=1.6 (uncoupled GIS tips:", unc_fix["gis_tipped"], ") ===")
     print("  counts:", count_regimes(dg_rows))
 
-    # Convergence check of Radau rtol on a borderline rescue/cascade case
+    # Direct ODE verification of Theorem 2 weak-melting D_T scaling at reference eps = 180/470 (theta_melt = 470 yr)
+    weak_rows = []
+    print("\n=== THEOREM 2 WEAK-MELTING D_T SCALING AT eps_ref = 180/470 (theta_melt = 470 yr) ===")
+    for Tp in [2.0, 2.5, 3.0]:
+        def find_D_ref(dT_off: float, gam: float) -> float:
+            lo_r, hi_r = 1000.0, 15000.0
+            while not simulate_overshoot(Tp, hi_r, EPS_REF, gam, dT_off, cb, gf["V0"])["gis_tipped"]:
+                hi_r *= 1.5
+            while hi_r - lo_r > 2.0:
+                m = 0.5 * (lo_r + hi_r)
+                if simulate_overshoot(Tp, m, EPS_REF, gam, dT_off, cb, gf["V0"])["gis_tipped"]:
+                    hi_r = m
+                else:
+                    lo_r = m
+            return float(0.5 * (lo_r + hi_r))
+        D0_ref = find_D_ref(0.0, 0.0)
+        entry = {"T_peak": Tp, "theta_melt_yr": T_MELT_REF_YR, "D_unc_yr": D0_ref, "cases": []}
+        for dTo in [1.0, 3.0, 5.0]:
+            Dc_ref = find_D_ref(dTo, GAMMA_REF)
+            beta_r = dTo / cb["Delta_Q_collapse"]
+            tau_lin = float(1.0 + S_HEAT * beta_r * GAMMA_REF * EPS_REF * cb["abs_dQ_dF_at_F0"])
+            ratio_ode = float(Dc_ref / D0_ref)
+            entry["cases"].append({
+                "dT_off_degC": dTo,
+                "D_crit_yr": Dc_ref,
+                "ode_ratio": ratio_ode,
+                "thm2_linear_F0_ratio": tau_lin,
+                "rel_diff": float((ratio_ode - tau_lin) / ratio_ode),
+            })
+            print(f"  Tp={Tp:.1f} C, dT_off={dTo:.1f} C: D0={D0_ref:.1f} -> Dc={Dc_ref:.1f} yr "
+                  f"(ODE ratio={ratio_ode:.4f} vs Thm2 F0={tau_lin:.4f})")
+        weak_rows.append(entry)
+
+    # Convergence check of Radau rtol at T_peak=3.5 C, D_T=600 yr, eps=1.6, dT_off=3.0 C (same dimensionless point as old 2500 yr)
     conv_rows = []
     for rtol in [1e-6, 1e-8, 1e-10, 1e-12]:
-        res = simulate_overshoot(3.5, 2500.0, 1.6, GAMMA_REF, 3.0, cb, gf["V0"], symmetric_regrowth=True, rtol=rtol)
-        conv_rows.append({"rtol": rtol, "V_min": res["V_min"], "V_end": res["V_end"], "Q_min": res["Q_min"], "gis_tipped": res["gis_tipped"], "amoc_ever_off": res["amoc_ever_off"]})
-    print("\n=== RADAU CONVERGENCE (T_peak=3.5 C, D_T=2500 yr, eps=1.6, dT_off=3.0 C) ===")
+        res = simulate_overshoot(3.5, 600.0, 1.6, GAMMA_REF, 3.0, cb, gf["V0"], symmetric_regrowth=True, rtol=rtol)
+        conv_rows.append({"rtol": rtol, "D_T_yr": 600.0, "V_min": res["V_min"], "V_end": res["V_end"], "Q_min": res["Q_min"], "gis_tipped": res["gis_tipped"], "amoc_ever_off": res["amoc_ever_off"]})
+    print("\n=== RADAU CONVERGENCE (T_peak=3.5 C, D_T=600 yr, eps=1.6, dT_off=3.0 C) ===")
     for r in conv_rows:
         print(f"  rtol={r['rtol']:.0e}  V_min={r['V_min']:.8f}  Q_min={r['Q_min']:.8f}  gis={r['gis_tipped']}  amoc={r['amoc_ever_off']}")
 
+    # Independent BDF vs Radau cross-solver check on key Module 4 durations and oscillation periods
+    xsolver_rows = []
+    def sim_with_method(Tp: float, DT: float, eps: float, gam: float, dTo: float, method: str) -> bool:
+        beta_v = dTo / cb["Delta_Q_collapse"]
+        amp = Tp - T_BG
+        tau_T = DT / (2.0 * np.arccosh(np.sqrt(amp / (T_P - T_BG)))) / theta_melt_yr(eps)
+        tc = max(12.0 * tau_T, 20.0)
+        te = tc + max(15.0 * tau_T, 50.0)
+        def rhs_m(tau, s):
+            V, x, y = s
+            dT = T_BG + amp * sech2_safe((tau - tc) / tau_T)
+            Q = cessi_Q(x, y)
+            dV = f0_gis(V) - S_HEAT * (dT - beta_v * (cb["Q0"] - Q))
+            return [dV, (-ALPHA_C * (x - 1.0) - x * Q) / eps, (F0_C - gam * eps * dV - y * Q) / eps]
+        sol = solve_ivp(rhs_m, (0.0, te), [gf["V0"], cb["x0"], cb["y0"]],
+                        method=method, rtol=1e-9, atol=1e-11, max_step=max(tau_T / 8.0, 0.2))
+        return bool(sol.y[0, -1] < 0.5)
+
+    for label, Tp_x, gam_x, dTo_x, br_x, want_tip in [
+        ("Tp=2.5 unc", 2.5, 0.0, 0.0, (1340.0, 1380.0), True),
+        ("Tp=2.5 dT4", 2.5, GAMMA_REF, 4.0, (2590.0, 2635.0), True),
+        ("Tp=3.0 dT1 1st", 3.0, GAMMA_REF, 1.0, (1305.0, 1345.0), True),
+        ("Tp=3.0 dT1 rescue", 3.0, GAMMA_REF, 1.0, (2115.0, 2155.0), False),
+    ]:
+        vals = {}
+        for mth in ["Radau", "BDF"]:
+            lo_x, hi_x = br_x
+            while hi_x - lo_x > 0.5:
+                mid_x = 0.5 * (lo_x + hi_x)
+                t_flag = sim_with_method(Tp_x, mid_x, 1.6, gam_x, dTo_x, mth)
+                if (t_flag and want_tip) or ((not t_flag) and (not want_tip)):
+                    hi_x = mid_x
+                else:
+                    lo_x = mid_x
+            vals[mth] = float(0.5 * (lo_x + hi_x))
+        xsolver_rows.append({"case": label, "Radau_yr": vals["Radau"], "BDF_yr": vals["BDF"],
+                             "abs_diff_yr": float(abs(vals["Radau"] - vals["BDF"]))})
+
+    for gam_o, eps_o, T_c in [(6.0, 1.6, 3.20), (3.8, 2.4, 3.25)]:
+        beta_o = 3.0 / cb["Delta_Q_collapse"]
+        tm_o = theta_melt_yr(eps_o)
+        def rhs_ox(tau, s, T_c=T_c, beta_o=beta_o, gam_o=gam_o, eps_o=eps_o):
+            V, x, y = s
+            Q = cessi_Q(x, y)
+            dV = f0_gis(V) - S_HEAT * (T_c - beta_o * (cb["Q0"] - Q))
+            return [dV, (-ALPHA_C * (x - 1.0) - x * Q) / eps_o, (F0_C - gam_o * eps_o * dV - y * Q) / eps_o]
+        tg_x = np.linspace(0.0, 600.0, 6001)
+        vals = {}
+        for mth in ["Radau", "BDF"]:
+            sol = solve_ivp(rhs_ox, (0.0, 600.0), [gf["V0"], cb["x0"], cb["y0"]],
+                            method=mth, rtol=1e-9, atol=1e-11, t_eval=tg_x)
+            Q2 = cessi_Q(sol.y[1], sol.y[2])[2000:]
+            t2 = tg_x[2000:]
+            cr = np.where((Q2[:-1] >= 2.0) & (Q2[1:] < 2.0))[0]
+            vals[mth] = float(np.mean(np.diff(t2[cr])) * tm_o)
+        xsolver_rows.append({"case": f"osc gam={gam_o} eps={eps_o} T={T_c}",
+                             "Radau_yr": vals["Radau"], "BDF_yr": vals["BDF"],
+                             "abs_diff_yr": float(abs(vals["Radau"] - vals["BDF"]))})
+
+    print("\n=== CROSS-SOLVER CHECK (Radau vs BDF) ===")
+    for xr in xsolver_rows:
+        print(f"  {xr['case']:28s}: Radau={xr['Radau_yr']:.2f} yr  BDF={xr['BDF_yr']:.2f} yr  diff={xr['abs_diff_yr']:.2f} yr")
+
     out = {
+        "timescale_convention": {
+            "theta_diff_yr": T_DIFF_YR,
+            "theta_melt_ref_yr": T_MELT_REF_YR,
+            "eps_ref": EPS_REF,
+            "theta_melt_formula": "theta_diff_yr / eps",
+            "theta_melt_eps16_yr": theta_melt_yr(1.6),
+            "theta_melt_eps24_yr": theta_melt_yr(2.4),
+        },
         "cessi_basics": cb,
         "gis_normal_form": gf,
         "theorem2_checks": thm2,
@@ -614,8 +753,10 @@ def main() -> None:
         "critical_duration_curves": dt_crit_rows,
         "relaxation_oscillations": osc_rows,
         "reentrant_rescue_T30_dT10": reentrant_rows,
-        "phase_dToff_gamma_T35_D4500": dg_rows,
+        "phase_dToff_gamma_T35_D1100": dg_rows,
+        "weak_melting_epsref_scaling": weak_rows,
         "radau_convergence": conv_rows,
+        "cross_solver_bdf_check": xsolver_rows,
     }
     path = os.path.join(OUT_DIR, "04_bidirectional_gis_amoc.json")
     with open(path, "w") as f:

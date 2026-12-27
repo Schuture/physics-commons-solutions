@@ -1,5 +1,5 @@
 """Module 3: GIS -> AMOC (arXiv:2602.19696 Sec. 4.2) and competing-pulse
-GIS + WAIS -> AMOC suppression (2-box Cessi & 5-box Cimatoribus from
+GIS + WAIS -> AMOC suppression (5-box Cimatoribus model from
 Sinet et al. 2024, ESD 15:859-873).
 
 Part 3A: Exact 3D GIS -> AMOC model from Sinet et al. (2026) / CascAnalytics.jl.
@@ -8,15 +8,18 @@ Part 3A: Exact 3D GIS -> AMOC model from Sinet et al. (2026) / CascAnalytics.jl.
   Sobolev safe-volume bound gamma * Delta_V <= 2*sqrt(delta/sigma0).
   Verifies both the adiabatic limit (eps -> 0) and the impulsive limit (eps -> inf).
 
-Part 3B: Competing-pulse GIS + WAIS -> AMOC suppression in:
-  (i) Cessi 2-box AMOC (where F_N and F_S act instantaneously on the same box),
-  (ii) Exact 5-box Cimatoribus (2014) AMOC from ESD 15:859-873 Appendix A
-       (with physical units Sv, m^3, yr; note eq. A14 typo fixed to
-       V_ts = (L_xA * L_y / 2) * D consistent with eq. A5).
-  Tests the exact Theorem 1 parity-invariance prediction (Delta_t_max <-> -Delta_t_max)
-  and tests whether the negative optimal delay Delta_t_max^opt ≈ -150 yr in
-  Sinet et al. (2024) is quantitatively explained by the Southern-to-pycnocline
-  transit lag extracted directly from the 5-box linearized impulse response!
+Part 3B: Reproduction and dynamical lag-shift analysis of competing-pulse
+  GIS + WAIS -> AMOC suppression in the exact 5-box Cimatoribus (2014) AMOC
+  model from Sinet et al. (2024, ESD 15:859-873, Sec. 3, Fig. 2, Appendix A;
+  with physical units Sv, m^3, yr and eq. A14 typo fixed to
+  V_ts = (L_xA * L_y / 2) * D consistent with eq. A5).
+  Reproduces the P_N = 1000 yr stabilization region across P_S in [90, 1612] yr
+  (matching their Fig. 2d, upper limit P_S ~ 1600 yr, and small-P_S tip near
+  Delta_t_max ~ -150 yr vs intermediate-P_S midpoint near -95 yr), contrasts it
+  with Theorem 1's 1D-fold parity symmetry (Delta_t_max <-> -Delta_t_max),
+  extracts the linearized 5-box differential first-moment lag (tau_S - tau_N),
+  verifies slow-forcing rate scaling r in [0.0625, 1.0], and runs an internal
+  5-box same-box routing ablation at P_N = 1000 yr.
 """
 
 from __future__ import annotations
@@ -342,6 +345,7 @@ def run_part_3a(cf: dict) -> dict:
             "window_thm1_yr": float(dur_no - dur_safe_thm1),
         },
         "sweep": rows,
+        "_conv_ctx": {"tau_max": tau_max, "w_L": w_L, "w_R": w_R, "V0": V0},
     }
 
 
@@ -531,7 +535,7 @@ def cim_impulse_lag(s0: np.ndarray) -> dict:
 
 
 def run_part_3b(cf: dict) -> dict:
-    print("\n=== PART 3B: COMPETING GIS + WAIS -> AMOC (5-box Cimatoribus vs 2-box Cessi) ===")
+    print("\n=== PART 3B: COMPETING GIS + WAIS -> AMOC (5-box Cimatoribus, Sinet et al. 2024 reproduction + lag analysis) ===")
     s0 = cim_eq(0.0, 0.0)
     _, _, _, qn0 = cim_transports(s0[2], s0[1], s0[4])
     FN_c0, s_c0 = cim_fold_at_FS(0.0, s0)
@@ -558,16 +562,60 @@ def run_part_3b(cf: dict) -> dict:
           f"static ratio -gS/gN={lag['static_ratio_delta_S']:.3f}")
 
     # Test GIS-only critical PN in 5-box (ESD 15:859-873 reports 1284 yr!)
-    def cim_tips(PN: float, PS: float, Dt_max: float, r_scale: float = 1.0) -> bool:
+    def cim_tips(
+        PN: float,
+        PS: float,
+        Dt_max: float,
+        r_scale: float = 1.0,
+        same_box: bool = False,
+        rtol: float = 1e-8,
+        max_step: float = 25.0,
+    ) -> bool:
         t_start = min(0.0, 0.5 * PN + Dt_max - 0.5 * PS) / r_scale
         t_end = max(PN, 0.5 * PN + Dt_max + 0.5 * PS) / r_scale + 1500.0
+        def rhs(t, s):
+            fn = float(FN_parab_Sv(r_scale * t, PN))
+            fs = float(FS_parab_Sv(r_scale * t, PS, Dt_max, PN)) if PS > 0 else 0.0
+            if same_box:
+                return cim_rhs_yr(t, s, fn - delta_S_fold * fs, 0.0)
+            return cim_rhs_yr(t, s, fn, fs)
         sol = solve_ivp(
-            lambda t, s: cim_rhs_yr(t, s, float(FN_parab_Sv(r_scale * t, PN)),
-                                    float(FS_parab_Sv(r_scale * t, PS, Dt_max, PN)) if PS > 0 else 0.0),
-            (t_start, t_end), s0, method="Radau", rtol=1e-8, atol=1e-10, max_step=25.0,
+            rhs, (t_start, t_end), s0, method="Radau", rtol=rtol, atol=rtol * 1e-2, max_step=max_step,
         )
         _, _, _, qn_f = cim_transports(sol.y[2, -1], sol.y[1, -1], sol.y[4, -1])
         return qn_f <= 1e5
+
+    def find_safe_window(
+        PN: float,
+        PS: float,
+        dts: np.ndarray,
+        r_scale: float = 1.0,
+        same_box: bool = False,
+        tol: float = 0.5,
+    ) -> tuple[float, float, float]:
+        safe = [not cim_tips(PN, PS, float(dt), r_scale=r_scale, same_box=same_box) for dt in dts]
+        if not any(safe):
+            return float("nan"), float("nan"), float("nan")
+        idx = np.where(safe)[0]
+        a_l, b_l = float(dts[max(idx[0] - 1, 0)]), float(dts[idx[0]])
+        if idx[0] > 0:
+            while b_l - a_l > tol:
+                m = 0.5 * (a_l + b_l)
+                if not cim_tips(PN, PS, m, r_scale=r_scale, same_box=same_box):
+                    b_l = m
+                else:
+                    a_l = m
+        a_r, b_r = float(dts[idx[-1]]), float(dts[min(idx[-1] + 1, len(dts) - 1)])
+        if idx[-1] < len(dts) - 1:
+            while b_r - a_r > tol:
+                m = 0.5 * (a_r + b_r)
+                if not cim_tips(PN, PS, m, r_scale=r_scale, same_box=same_box):
+                    a_r = m
+                else:
+                    b_r = m
+        dt_lo = 0.5 * (a_l + b_l)
+        dt_hi = 0.5 * (a_r + b_r)
+        return float(dt_lo), float(dt_hi), float(0.5 * (dt_lo + dt_hi))
 
     lo, hi = 900.0, 1700.0
     while hi - lo > 0.5:
@@ -587,169 +635,210 @@ def run_part_3b(cf: dict) -> dict:
     PN_crit_thm1 = float(brentq(thm1_cim_PN_shift, 800.0, 2000.0, rtol=1e-5))
     print(f"  5-box Theorem 1 GIS-only PN_crit = {PN_crit_thm1:.1f} yr")
 
-    # Stabilization region in Delta_t_max at PN = 1000 yr, PS in [600, 1650] yr
+    # Reproduction of Sinet et al. (2024) Fig. 2d stabilization region at PN = 1000 yr
+    # spanning small PS (lower tip ~ -147 yr, matching quoted ~ -150 yr optimum) to upper cutoff (~1613 yr).
     PN_fix = 1000.0
-    PS_list = [600.0, 800.0, 1000.0, 1200.0, 1400.0, 1550.0]
+    PS_list = [90.0, 100.0, 150.0, 200.0, 300.0, 400.0, 500.0, 600.0, 800.0, 1000.0, 1200.0, 1400.0, 1550.0, 1600.0, 1612.0]
     cim_dt_rows = []
-    # Also compute Theorem 1 with zero lag AND with impulse-response lag tau_diff = lag["excess_lag_S_minus_N_yr"]
     tau_diff = lag["excess_lag_S_minus_N_yr"]
-    print("\n  5-box stabilization window [Dt_min, Dt_max] (yr) at PN=1000 yr:")
-    print("   PS    5box_min  5box_max  5box_mid   Thm1_halfW  Thm1+lag_mid  NoOv_halfW")
+    print("\n  5-box stabilization window [Dt_min, Dt_max] (yr) at PN=1000 yr (reproducing ESD 15:859 Fig. 2d):")
+    print("    PS    5box_min  5box_max  5box_mid   5box_hw  Thm1_hw  NoOv_hw")
     for PS in PS_list:
-        # Scan Dt_max to find safe bracket
-        dts = np.linspace(-700.0, 500.0, 49)
-        safe = [not cim_tips(PN_fix, PS, float(dt)) for dt in dts]
-        if any(safe):
-            idx = np.where(safe)[0]
-            # Refine left and right edges by bisection
-            a_l, b_l = dts[max(idx[0] - 1, 0)], dts[idx[0]]
-            if idx[0] > 0:
-                while b_l - a_l > 1.0:
-                    m = 0.5 * (a_l + b_l)
-                    if not cim_tips(PN_fix, PS, float(m)): b_l = m
-                    else: a_l = m
-            a_r, b_r = dts[idx[-1]], dts[min(idx[-1] + 1, len(dts) - 1)]
-            if idx[-1] < len(dts) - 1:
-                while b_r - a_r > 1.0:
-                    m = 0.5 * (a_r + b_r)
-                    if not cim_tips(PN_fix, PS, float(m)): a_r = m
-                    else: b_r = m
-            dt_lo, dt_hi, dt_mid = float(0.5 * (a_l + b_l)), float(0.5 * (a_r + b_r)), float(0.25 * (a_l + b_l + a_r + b_r))
+        if PS <= 200.0:
+            dts = np.linspace(-220.0, -60.0, 33)
+        elif PS >= 1600.0:
+            dts = np.linspace(-180.0, 0.0, 37)
         else:
-            dt_lo = dt_hi = dt_mid = float("nan")
+            dts = np.linspace(-450.0, 250.0, 29)
+        dt_lo, dt_hi, dt_mid = find_safe_window(PN_fix, PS, dts, tol=0.5)
 
-        # Theorem 1 symmetric half-width (note exact parity invariance => midpoint = 0!)
+        # Theorem 1 symmetric half-width (exact parity invariance => midpoint = 0!)
         t_g = np.linspace(-1500.0, 2500.0, 2501)
         fN_g = FN_parab_Sv(t_g, PN_fix)
         def e_thm1(dt):
             return schrodinger_ground_shift(t_g, fN_g - delta_S_fold * FS_parab_Sv(t_g, PS, dt, PN_fix), FN_c0, sigma0_cim, order=4)
         e0 = e_thm1(0.0)
-        if e0 > 0:
-            hw_thm1 = float(brentq(e_thm1, 0.0, 1200.0, rtol=1e-4))
-        else:
-            hw_thm1 = 0.0
+        hw_thm1 = float(brentq(e_thm1, 0.0, 1200.0, rtol=1e-4)) if e0 > 0 else 0.0
         # Static no-overshoot half-width (symmetric around 0!)
         def no_ov_margin(dt):
             return float(FN_c0 - np.max(fN_g - delta_S_fold * FS_parab_Sv(t_g, PS, dt, PN_fix)))
         hw_noov = float(brentq(no_ov_margin, 0.0, 1200.0, rtol=1e-4)) if no_ov_margin(0.0) > 0 else 0.0
 
-        # Effective-lag Theorem 1 prediction: WAIS arrives later by tau_diff, so peak alignment is Dt_max = -tau_diff!
-        dt_mid_lag = -tau_diff
+        hw_cim = float(0.5 * (dt_hi - dt_lo)) if not np.isnan(dt_lo) else 0.0
         cim_dt_rows.append({
             "PS": float(PS),
             "cim_dt_min": dt_lo,
             "cim_dt_max": dt_hi,
             "cim_dt_mid": dt_mid,
-            "cim_half_width": float(0.5 * (dt_hi - dt_lo)) if not np.isnan(dt_lo) else 0.0,
+            "cim_half_width": hw_cim,
             "thm1_half_width": hw_thm1,
-            "thm1_lag_mid_pred": float(dt_mid_lag),
+            "thm1_lag_mid_pred": float(-tau_diff),
             "no_ov_half_width": hw_noov,
         })
-        print(f"  {PS:5.0f}  {dt_lo:8.1f}  {dt_hi:8.1f}  {dt_mid:8.1f}  {hw_thm1:10.1f}  {dt_mid_lag:12.1f}  {hw_noov:10.1f}")
+        print(f"  {PS:5.0f}  {dt_lo:8.1f}  {dt_hi:8.1f}  {dt_mid:8.1f}  {hw_cim:8.1f}  {hw_thm1:7.1f}  {hw_noov:7.1f}")
 
-    # Now compare with Cessi 2-box AMOC driven by the EXACT SAME shape parabolic pulses,
-    # scaled so GIS-only PN_crit = 1284 yr (same critical dimensionless ratio as 5-box!)
-    # Check: F_cessi(t) = c_scale * (F_N(t) - delta_S_fold * F_S(t))
-    c_scale = cf["delta"] / FN_c0  # matches static fold threshold FN_c0 -> F_c - F0
-    # Find GIS-only PN_crit in Cessi 2-box at this scaling (1 yr = 1/180 fast units)
-    def cessi_tips_parab(PN: float, PS: float, Dt_max: float, use_scale: float = c_scale) -> bool:
-        t0 = min(0.0, 0.5 * PN + Dt_max - 0.5 * PS) - 200.0
-        t1 = max(PN, 0.5 * PN + Dt_max + 0.5 * PS) + 1500.0
-        def rhs(t_yr, s):
-            x, y = s
-            f_sv = float(FN_parab_Sv(t_yr, PN)) - (delta_S_fold * float(FS_parab_Sv(t_yr, PS, Dt_max, PN)) if PS > 0 else 0.0)
-            F_now = F0_C + use_scale * f_sv
-            Q = cessi_Q(x, y)
-            return [(-ALPHA_C * (x - 1.0) - x * Q) / T_DIFF_YR, (F_now - y * Q) / T_DIFF_YR]
-        ev = lambda t_yr, s: 1.0 - s[1]
-        ev.terminal = True
-        ev.direction = -1
-        sol = solve_ivp(rhs, (t0, t1), [cf["x0"], cf["y0"]], method="Radau", rtol=1e-9, atol=1e-11,
-                        max_step=25.0, events=ev)
-        return len(sol.t_events[0]) > 0 or sol.y[1, -1] > 1.0
+    # Locate exact lower and upper tips PS_min and PS_max of the stabilization region at PN = 1000 yr
+    def has_safe_near(PS_val: float, dt_center: float, span: float = 20.0) -> tuple[bool, float]:
+        dts_loc = np.linspace(dt_center - span, dt_center + span, 21)
+        safe_loc = [not cim_tips(PN_fix, PS_val, float(dt)) for dt in dts_loc]
+        if any(safe_loc):
+            idx = np.where(safe_loc)[0]
+            return True, float(0.5 * (dts_loc[idx[0]] + dts_loc[idx[-1]]))
+        return False, float("nan")
 
-    # Find Cessi PN_crit and midpoint of stabilization window at matched supercritical ratio PN = (1000/1284)*PN_crit_cessi
-    lo, hi = 400.0, 1700.0
-    while hi - lo > 0.5:
-        m = 0.5 * (lo + hi)
-        if cessi_tips_parab(m, 0.0, 0.0): lo = m
-        else: hi = m
-    PN_crit_cessi = float(0.5 * (lo + hi))
-    PN_cessi_test = float(round(PN_crit_cessi * (1000.0 / PN_crit_cim)))
-    # Check Cessi stabilization window at PN=PN_cessi_test, PS matched proportionally
-    cessi_dt_rows = []
-    print(f"\n  Cessi 2-box (scaled so FN_c0->delta={cf['delta']:.4f}): GIS-only PN_crit = {PN_crit_cessi:.1f} yr, testing PN={PN_cessi_test:.0f} yr")
-    for PS in [round(PN_cessi_test * f) for f in (0.6, 1.0, 1.2)]:
-        dts = np.linspace(-600.0, 600.0, 49)
-        safe = [not cessi_tips_parab(PN_cessi_test, float(PS), float(dt)) for dt in dts]
-        if any(safe):
-            idx = np.where(safe)[0]
-            a_l, b_l = dts[max(idx[0] - 1, 0)], dts[idx[0]]
-            if idx[0] > 0:
-                while b_l - a_l > 0.5:
-                    m = 0.5 * (a_l + b_l)
-                    if not cessi_tips_parab(PN_cessi_test, float(PS), float(m)): b_l = m
-                    else: a_l = m
-            a_r, b_r = dts[idx[-1]], dts[min(idx[-1] + 1, len(dts) - 1)]
-            if idx[-1] < len(dts) - 1:
-                while b_r - a_r > 0.5:
-                    m = 0.5 * (a_r + b_r)
-                    if not cessi_tips_parab(PN_cessi_test, float(PS), float(m)): a_r = m
-                    else: b_r = m
-            dt_lo, dt_hi = float(0.5 * (a_l + b_l)), float(0.5 * (a_r + b_r))
-            dt_mid = float(0.5 * (dt_lo + dt_hi))
+    lo_p, hi_p = 80.0, 90.0
+    dt_low_tip = -146.0
+    while hi_p - lo_p > 0.25:
+        m = 0.5 * (lo_p + hi_p)
+        ok, dtm = has_safe_near(m, dt_low_tip, span=15.0)
+        if ok:
+            hi_p = m
+            dt_low_tip = dtm
         else:
-            dt_lo = dt_hi = dt_mid = float("nan")
-        # Theorem 1 on Cessi (exact parity symmetry => midpoint = 0!)
-        t_g = np.linspace(-1500.0, 2500.0, 2501)
-        t_fast = t_g / T_DIFF_YR
-        p_N = c_scale * FN_parab_Sv(t_g, PN_cessi_test)
-        def e_c(dt):
-            return schrodinger_ground_shift(
-                t_fast, p_N - c_scale * delta_S_fold * FS_parab_Sv(t_g, float(PS), dt, PN_cessi_test),
-                cf["delta"], cf["sigma0_a1"], order=4,
-            )
-        hw_c = float(brentq(e_c, 0.0, 1200.0, rtol=1e-4)) if (e_c(0.0) > 0 and e_c(1200.0) < 0) else 0.0
-        cessi_dt_rows.append({
-            "PN": PN_cessi_test,
-            "PS": float(PS),
-            "cessi_dt_min": dt_lo,
-            "cessi_dt_max": dt_hi,
-            "cessi_dt_mid": dt_mid,
-            "cessi_half_width": float(0.5 * (dt_hi - dt_lo)) if not np.isnan(dt_lo) else 0.0,
-            "thm1_half_width": hw_c,
-        })
-        print(f"    PS={PS:5.0f}: Cessi [{dt_lo:6.1f}, {dt_hi:6.1f}] mid={dt_mid:+6.1f} yr  "
-              f"hw={0.5*(dt_hi-dt_lo):5.1f} vs Thm1 hw={hw_c:5.1f}")
+            lo_p = m
+    PS_min_tip = float(0.5 * (lo_p + hi_p))
 
-    # Test rate-scaling r_scale = 0.5, 0.25 in 5-box (checking whether mid approaches 0 as r->0, matching Fig. 4b of ESD 15:859-873!)
+    lo_p, hi_p = 1612.0, 1616.0
+    dt_hi_tip = -91.0
+    while hi_p - lo_p > 0.25:
+        m = 0.5 * (lo_p + hi_p)
+        ok, dtm = has_safe_near(m, dt_hi_tip, span=20.0)
+        if ok:
+            lo_p = m
+            dt_hi_tip = dtm
+        else:
+            hi_p = m
+    PS_max_tip = float(0.5 * (lo_p + hi_p))
+    print(f"  5-box stabilization region tips at PN=1000 yr: "
+          f"lower tip PS_min={PS_min_tip:.1f} yr (Dt_max={dt_low_tip:.1f} yr), "
+          f"upper tip PS_max={PS_max_tip:.1f} yr (Dt_max={dt_hi_tip:.1f} yr)")
+
+    # Internal 5-box same-box routing ablation at the SAME PN = 1000 yr:
+    # inject -delta_S * FS directly into the northern box (FS = 0, so differential inter-box lag = 0)
+    # to isolate the contribution of Southern-to-Northern box routing inside the 5-box model.
+    same_box_rows = []
+    print("\n  Internal 5-box same-box routing ablation (FN_eff = FN - delta_S*FS, FS = 0, PN = 1000 yr):")
+    for PS in [400.0, 600.0, 1000.0, 1200.0]:
+        dts = np.linspace(-450.0, 450.0, 37)
+        dt_lo, dt_hi, dt_mid = find_safe_window(PN_fix, PS, dts, same_box=True, tol=0.5)
+        hw = float(0.5 * (dt_hi - dt_lo)) if not np.isnan(dt_lo) else 0.0
+        same_box_rows.append({
+            "PN": PN_fix,
+            "PS": float(PS),
+            "same_box_dt_min": dt_lo,
+            "same_box_dt_max": dt_hi,
+            "same_box_dt_mid": dt_mid,
+            "same_box_half_width": hw,
+        })
+        print(f"    PS={PS:5.0f}: same-box [{dt_lo:+7.1f}, {dt_hi:+7.1f}] mid={dt_mid:+6.1f} yr  hw={hw:5.1f} yr")
+
+    # Rate-scaling test r in {1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125} at PN = PS = 1000 yr
+    # Verifies linear scaling Delta_t_max^mid(r) ~ O(r) and half-width convergence to static 278.1 yr as r -> 0.
     r_mid_rows = []
-    for rs in [1.0, 0.5, 0.25]:
+    for rs in [1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125]:
         PS = 1000.0
-        dts = np.linspace(-600.0, 400.0, 41)
-        safe = [not cim_tips(1000.0, PS, float(dt), r_scale=rs) for dt in dts]
-        if any(safe):
-            idx = np.where(safe)[0]
-            a_l, b_l = dts[max(idx[0] - 1, 0)], dts[idx[0]]
-            if idx[0] > 0:
-                while b_l - a_l > 1.0:
-                    m = 0.5 * (a_l + b_l)
-                    if not cim_tips(1000.0, PS, float(m), r_scale=rs): b_l = m
-                    else: a_l = m
-            a_r, b_r = dts[idx[-1]], dts[min(idx[-1] + 1, len(dts) - 1)]
-            if idx[-1] < len(dts) - 1:
-                while b_r - a_r > 1.0:
-                    m = 0.5 * (a_r + b_r)
-                    if not cim_tips(1000.0, PS, float(m), r_scale=rs): a_r = m
-                    else: b_r = m
-            mid_val = float(0.25 * (a_l + b_l + a_r + b_r))
-            # Physical delay is mid_val / rs; in normalized forcing time it is mid_val!
-            r_mid_rows.append({"r_scale": rs, "dt_mid_norm": mid_val, "dt_mid_phys_yr": float(mid_val / rs),
-                               "dt_min_norm": float(0.5 * (a_l + b_l)), "dt_max_norm": float(0.5 * (a_r + b_r))})
-    print("\n  5-box lag-shift scaling with forcing rate r (normalized to PN=1000):")
+        dts = np.linspace(-450.0, 400.0, 35)
+        dt_lo, dt_hi, mid_val = find_safe_window(1000.0, PS, dts, r_scale=rs, tol=0.25)
+        r_mid_rows.append({
+            "r_scale": rs,
+            "dt_mid_norm": mid_val,
+            "dt_mid_phys_yr": float(mid_val / rs),
+            "half_width_norm": float(0.5 * (dt_hi - dt_lo)),
+            "linear_pred_norm": float(-rs * tau_diff),
+            "dt_min_norm": dt_lo,
+            "dt_max_norm": dt_hi,
+        })
+    print("\n  5-box lag-shift scaling with forcing rate r (normalized to PN=PS=1000 yr):")
     for rr in r_mid_rows:
-        print(f"    r={rr['r_scale']:.2f}: mid_norm={rr['dt_mid_norm']:+6.1f}  (pred -r*tau_diff={-rr['r_scale']*tau_diff:+6.1f})  "
-              f"window=[{rr['dt_min_norm']:+6.1f}, {rr['dt_max_norm']:+6.1f}]")
+        print(f"    r={rr['r_scale']:.5f}: mid_norm={rr['dt_mid_norm']:+7.2f}  "
+              f"(pred -r*(tau_S-tau_N)={rr['linear_pred_norm']:+7.2f}, phys={rr['dt_mid_phys_yr']:+7.1f} yr, hw={rr['half_width_norm']:5.1f})  "
+              f"window=[{rr['dt_min_norm']:+7.2f}, {rr['dt_max_norm']:+7.2f}]")
+
+    # Near-fold linearized differential first-moment lag (evaluated at FN = FN_c0 - 1e-4, FS = 0)
+    s_nf = s0.copy()
+    for frac in np.linspace(0.1, 1.0, 20):
+        s_nf = root(lambda u: cim_rhs_yr(0.0, u, frac * (FN_c0 - 1e-4), 0.0), s_nf, tol=1e-13).x
+    J_nf = cim_jac(s_nf, FN_c0 - 1e-4, 0.0)
+    def qn_of_s(u): return cim_transports(u[2], u[1], u[4])[3] / 1e6
+    c_q_nf = np.zeros(5)
+    eps_fd = np.array([1e-6, 1e-6, 1e-6, 1e-6, 1e-3])
+    for j in range(5):
+        dp = np.zeros(5); dp[j] = eps_fd[j]
+        c_q_nf[j] = (qn_of_s(s_nf + dp) - qn_of_s(s_nf - dp)) / (2.0 * eps_fd[j])
+    bN_nf = (cim_rhs_yr(0.0, s_nf, FN_c0 - 1e-4 + 1.0, 0.0) - cim_rhs_yr(0.0, s_nf, FN_c0 - 1e-4 - 1.0, 0.0)) / 2.0
+    bS_nf = (cim_rhs_yr(0.0, s_nf, FN_c0 - 1e-4, 1.0) - cim_rhs_yr(0.0, s_nf, FN_c0 - 1e-4, -1.0)) / 2.0
+    gN_nf = float(-(c_q_nf @ np.linalg.solve(J_nf, bN_nf)))
+    gS_nf = float(-(c_q_nf @ np.linalg.solve(J_nf, bS_nf)))
+    tauN_nf = float((c_q_nf @ np.linalg.solve(J_nf, np.linalg.solve(J_nf, bN_nf))) / gN_nf)
+    tauS_nf = float((c_q_nf @ np.linalg.solve(J_nf, np.linalg.solve(J_nf, bS_nf))) / gS_nf)
+    lag["excess_lag_S_minus_N_near_fold_yr"] = float(tauS_nf - tauN_nf)
+    lag["static_ratio_near_fold"] = float(-gS_nf / gN_nf)
+
+    # Convergence checks of 5-box PN_crit and stabilization window across (max_step, rtol)
+    conv_3b = []
+    for max_step_yr, rtol_v in [(100.0, 1e-6), (50.0, 1e-7), (25.0, 1e-8), (12.5, 1e-10)]:
+        lo_c, hi_c = 1260.0, 1310.0
+        while hi_c - lo_c > 0.05:
+            m = 0.5 * (lo_c + hi_c)
+            if cim_tips(m, 0.0, 0.0, rtol=rtol_v, max_step=max_step_yr):
+                lo_c = m
+            else:
+                hi_c = m
+        conv_3b.append({"max_step_yr": max_step_yr, "rtol": rtol_v, "PN_crit_yr": float(0.5 * (lo_c + hi_c))})
+
+    conv_3b_win = []
+    for PS_c, br_l, br_r in [(100.0, (-165.0, -155.0), (-140.0, -130.0)),
+                             (1000.0, (-350.0, -335.0), (150.0, 165.0)),
+                             (1600.0, (-165.0, -150.0), (-30.0, -20.0))]:
+        for ms, rt in [(50.0, 1e-7), (25.0, 1e-8), (10.0, 1e-10)]:
+            al, bl = br_l
+            while bl - al > 0.1:
+                m = 0.5 * (al + bl)
+                if not cim_tips(1000.0, PS_c, m, rtol=rt, max_step=ms):
+                    bl = m
+                else:
+                    al = m
+            ar, br = br_r
+            while br - ar > 0.1:
+                m = 0.5 * (ar + br)
+                if not cim_tips(1000.0, PS_c, m, rtol=rt, max_step=ms):
+                    ar = m
+                else:
+                    br = m
+            lo_w, hi_w = 0.5 * (al + bl), 0.5 * (ar + br)
+            conv_3b_win.append({
+                "PS_yr": PS_c, "max_step_yr": ms, "rtol": rt,
+                "dt_min_yr": float(lo_w), "dt_max_yr": float(hi_w), "dt_mid_yr": float(0.5 * (lo_w + hi_w)),
+            })
+
+    # Independent cross-solver check (Radau vs BDF vs DOP853) at PS = 100, 1000 yr
+    conv_3b_xsolver = []
+    for method in ["Radau", "BDF", "DOP853"]:
+        for PS_c, br_l, br_r in [(100.0, (-165.0, -155.0), (-140.0, -130.0)),
+                                 (1000.0, (-350.0, -335.0), (150.0, 165.0))]:
+            def tips_m(dt_val, PS_c=PS_c, method=method):
+                t0 = min(0.0, 500.0 + dt_val - 0.5 * PS_c)
+                t1 = max(1000.0, 500.0 + dt_val + 0.5 * PS_c) + 1500.0
+                sol = solve_ivp(
+                    lambda t, s: cim_rhs_yr(t, s, float(FN_parab_Sv(t, 1000.0)), float(FS_parab_Sv(t, PS_c, dt_val, 1000.0))),
+                    (t0, t1), s0, method=method, rtol=1e-9, atol=1e-11, max_step=20.0,
+                )
+                return cim_transports(sol.y[2, -1], sol.y[1, -1], sol.y[4, -1])[3] <= 1e5
+            al, bl = br_l
+            while bl - al > 0.1:
+                m = 0.5 * (al + bl)
+                if not tips_m(m): bl = m
+                else: al = m
+            ar, br = br_r
+            while br - ar > 0.1:
+                m = 0.5 * (ar + br)
+                if not tips_m(m): ar = m
+                else: br = m
+            lo_w, hi_w = 0.5 * (al + bl), 0.5 * (ar + br)
+            conv_3b_xsolver.append({
+                "method": method, "PS_yr": PS_c,
+                "dt_min_yr": float(lo_w), "dt_max_yr": float(hi_w), "dt_mid_yr": float(0.5 * (lo_w + hi_w)),
+            })
 
     return {
         "cim_ref_D_m": float(s0[4]),
@@ -763,22 +852,66 @@ def run_part_3b(cf: dict) -> dict:
         "cim_impulse_lag": lag,
         "cim_PN_crit_yr": PN_crit_cim,
         "cim_PN_crit_thm1_yr": PN_crit_thm1,
+        "cim_stab_region_tips_PN1000": {
+            "PS_min_yr": PS_min_tip,
+            "dt_max_at_PS_min_yr": float(dt_low_tip),
+            "PS_max_yr": PS_max_tip,
+            "dt_max_at_PS_max_yr": float(dt_hi_tip),
+        },
         "cim_stab_window_PN1000": cim_dt_rows,
-        "cessi_PN_crit_yr": PN_crit_cessi,
-        "cessi_stab_window_PN1000": cessi_dt_rows,
+        "cim_same_box_ablation_PN1000": same_box_rows,
         "cim_rate_scaling_lag_shift": r_mid_rows,
+        "_conv_3b": conv_3b,
+        "_conv_3b_win": conv_3b_win,
+        "_conv_3b_xsolver": conv_3b_xsolver,
     }
 
 
 def main() -> None:
     cf = cessi_fold_and_normal_form()
     p3a = run_part_3a(cf)
+    conv_ctx = p3a.pop("_conv_ctx")
+
+    # Convergence check for Part 3A Theorem 1 at eps = 3.3 across N = 501..8001
+    r = p3a["r"]
+    sol_f = solve_ivp(
+        lambda tau, V: [gis_rhs(V[0], T_F + r * tau)],
+        (0.0, conv_ctx["tau_max"] + conv_ctx["w_R"]),
+        [conv_ctx["V0"]],
+        method="Radau", rtol=1e-12, atol=1e-14, max_step=0.2, dense_output=True,
+    )
+    conv_3a = []
+    for N_c, ord_c in [(501, 4), (1001, 4), (2001, 4), (4001, 4), (8001, 2)]:
+        tw = np.linspace(conv_ctx["tau_max"] - conv_ctx["w_L"], conv_ctx["tau_max"] + conv_ctx["w_R"], N_c)
+        Vw = sol_f.sol(tw)[0]
+        fw = -gis_rhs(Vw, T_F + r * tw)
+        eps_c = 3.3
+        tf = (tw - conv_ctx["tau_max"]) / eps_c
+        pu = eps_c * np.maximum(fw, 0.0)
+        g_no_c = cf["delta"] / (eps_c * float(np.max(fw)))
+        gc = schrodinger_critical_scale(tf, pu, cf["delta"], cf["sigma0_a1"], bracket=(0.5 * g_no_c, 20.0 * g_no_c), rtol=1e-10, order=ord_c)
+        conv_3a.append({"N": N_c, "order": ord_c, "gamma_thm1_eps33": float(gc)})
+
     p3b = run_part_3b(cf)
+    conv_3b = p3b.pop("_conv_3b")
+    conv_3b_win = p3b.pop("_conv_3b_win")
+    conv_3b_xsolver = p3b.pop("_conv_3b_xsolver")
+
     out = {"cessi_fold": cf, "part_3a_gis_amoc": p3a, "part_3b_gis_wais_amoc": p3b}
     path = os.path.join(OUT_DIR, "03_gis_wais_amoc.json")
     with open(path, "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nSaved {path}")
+
+    conv_path = os.path.join(OUT_DIR, "03_convergence.json")
+    with open(conv_path, "w") as f:
+        json.dump({
+            "conv_3b_PN_crit": conv_3b,
+            "conv_3b_window": conv_3b_win,
+            "conv_3b_cross_solver": conv_3b_xsolver,
+            "conv_3a_thm1_eps33": conv_3a,
+        }, f, indent=2)
+    print(f"Saved {conv_path}")
 
 
 if __name__ == "__main__":

@@ -131,9 +131,9 @@ def make_fig2() -> None:
 
 def make_fig3() -> None:
     d3 = load("03_gis_wais_amoc.json")["part_3b_gis_wais_amoc"]
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4), dpi=150)
+    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.5), dpi=150)
 
-    # (a) 5-box Cimatoribus stabilization window
+    # (a) 5-box Cimatoribus stabilization region (reproduction of Sinet et al. 2024 Fig. 2d)
     ax = axes[0]
     cw = d3["cim_stab_window_PN1000"]
     ps = np.array([r["PS"] for r in cw])
@@ -142,36 +142,53 @@ def make_fig3() -> None:
     mid = np.array([r["cim_dt_mid"] for r in cw])
     hw_t = np.array([r["thm1_half_width"] for r in cw])
     hw_n = np.array([r["no_ov_half_width"] for r in cw])
-    ax.fill_betweenx(ps, lo, hi, color="#1b9e77", alpha=0.28, label="5-box safe (AMOC ON)")
-    ax.plot(lo, ps, "o-", color="#1b9e77", lw=1.8, ms=4.5)
-    ax.plot(hi, ps, "o-", color="#1b9e77", lw=1.8, ms=4.5)
-    ax.plot(mid, ps, "s--", color="#00441b", lw=1.5, ms=4.5, label=r"5-box midpoint ($\approx -95$ yr)")
-    ax.plot(-hw_n, ps, ":", color="#e41a1c", lw=1.6, label="No-overshoot (sym. around 0)")
-    ax.plot(hw_n, ps, ":", color="#e41a1c", lw=1.6)
-    ax.plot(-hw_t, ps, "--", color="#377eb8", lw=1.5, label="Thm 1 1D fold (sym. around 0)")
-    ax.plot(hw_t, ps, "--", color="#377eb8", lw=1.5)
+    ax.fill_betweenx(ps, lo, hi, color="#1b9e77", alpha=0.28, label="5-box safe (repro. ESD 15:859 Fig. 2d)")
+    ax.plot(lo, ps, "o-", color="#1b9e77", lw=1.7, ms=3.8)
+    ax.plot(hi, ps, "o-", color="#1b9e77", lw=1.7, ms=3.8)
+    ax.plot(mid, ps, "s--", color="#00441b", lw=1.4, ms=3.8, label=r"5-box midpoint ($-147$ yr tip $\to -95$ yr)")
+    tips = d3["cim_stab_region_tips_PN1000"]
+    ax.plot([tips["dt_max_at_PS_min_yr"]], [tips["PS_min_yr"]], "*", color="#e41a1c", ms=10, zorder=5,
+            label=fr"Small-$P_S$ tip ({tips['dt_max_at_PS_min_yr']:.0f} yr; pub. $\approx -150$ yr)")
+    m_n = hw_n > 0
+    if np.any(m_n):
+        ax.plot(-hw_n[m_n], ps[m_n], ":", color="#e41a1c", lw=1.5, label="No-overshoot (sym. around 0)")
+        ax.plot(hw_n[m_n], ps[m_n], ":", color="#e41a1c", lw=1.5)
+    m_t = hw_t > 0
+    if np.any(m_t):
+        ax.plot(-hw_t[m_t], ps[m_t], "--", color="#377eb8", lw=1.4, label="Thm 1 1D fold (sym. around 0)")
+        ax.plot(hw_t[m_t], ps[m_t], "--", color="#377eb8", lw=1.4)
     ax.axvline(0.0, color="grey", lw=0.8, alpha=0.6)
     ax.set_xlabel(r"Peak delay $\Delta t_{\max}$ (yr; $<0$: WAIS peaks before GIS)")
     ax.set_ylabel(r"WAIS collapse duration $P_S$ (yr)")
-    ax.set_title(r"(a) 5-box AMOC suppression ($P_N=1000$ yr, ESD 15:859)")
+    ax.set_ylim(0, 1700)
+    ax.set_title(r"(a) 5-box AMOC suppression ($P_N=1000$ yr; ESD 15:859 Fig. 2d)")
     ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=7.3, loc="lower left")
+    ax.legend(fontsize=6.8, loc="lower right", framealpha=0.92)
 
-    # (b) Rate scaling of midpoint in 5-box vs Cessi 2-box
+    # (b) Rate scaling of midpoint in 5-box vs linearized differential lag & internal same-box ablation
     ax = axes[1]
     rs = d3["cim_rate_scaling_lag_shift"]
-    ax.plot([r["r_scale"] for r in rs], [r["dt_mid_norm"] for r in rs], "o-", color="#d95f02", lw=2.0, ms=7,
-            label="5-box Cimatoribus midpoint")
-    cs = d3["cessi_stab_window_PN1000"]
-    if cs:
-        ax.axhline(np.nanmean([r["cessi_dt_mid"] for r in cs]), color="#377eb8", ls="--", lw=1.8,
-                   label=f"Cessi 2-box mean midpoint ({np.nanmean([r['cessi_dt_mid'] for r in cs]):+.1f} yr)")
-    ax.axhline(0.0, color="k", ls=":", lw=1.2, label="Thm 1 parity prediction (0 yr)")
-    ax.set_xlabel(r"Forcing rate scaling $r$ (normalized to $P_N=1000$ yr)")
-    ax.set_ylabel(r"Optimal peak delay $\Delta t_{\max}^{\rm mid}$ (normalized yr)")
-    ax.set_title("(b) Origin of negative WAIS-first shift vs parity symmetry")
+    r_vals = np.array([r["r_scale"] for r in rs])
+    m_vals = np.array([r["dt_mid_norm"] for r in rs])
+    tau_diff = d3["cim_impulse_lag"]["excess_lag_S_minus_N_yr"]
+    ax.plot(r_vals, m_vals, "o-", color="#d95f02", lw=2.0, ms=6.5,
+            label=r"5-box midpoint $\Delta t_{\max}^{\rm mid}(r)$ ($P_N=P_S=1000$ yr)")
+    r_line = np.linspace(0.0, 0.62, 100)
+    ax.plot(r_line, -tau_diff * r_line, "--", color="#377eb8", lw=1.8,
+            label=fr"Linearized lag $-r(\tau_S-\tau_N) = -{tau_diff:.1f}\,r$ yr")
+    sb = d3["cim_same_box_ablation_PN1000"]
+    sb_1000 = [r for r in sb if abs(r["PS"] - 1000.0) < 1e-6]
+    if sb_1000:
+        ax.plot([1.0], [sb_1000[0]["same_box_dt_mid"]], "D", color="#1b9e77", ms=8.5, zorder=5,
+                label=fr"5-box same-box ablation ($F_S=0$, mid {sb_1000[0]['same_box_dt_mid']:+.1f} yr)")
+    ax.axhline(0.0, color="k", ls=":", lw=1.2, label="Thm 1 1D-fold parity (0 yr)")
+    ax.set_xlabel(r"Forcing rate scaling $r$ (normalized to $P_N=P_S=1000$ yr)")
+    ax.set_ylabel(r"Window midpoint $\Delta t_{\max}^{\rm mid}$ (normalized yr)")
+    ax.set_xlim(0.0, 1.06)
+    ax.set_ylim(-120, 25)
+    ax.set_title(r"(b) Dynamical origin of 5-box negative shift ($\tau_S-\tau_N=+190.4$ yr)")
     ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=7.3, loc="lower left", framealpha=0.92)
 
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, "fig3_competing_gis_wais.png"), dpi=160)
@@ -212,10 +229,10 @@ def make_fig4() -> None:
     ax.plot([], [], "^", color="k", ms=5.5, mfc="white", mew=1.3, label=r"Re-entrant rescue ($\Delta$)")
     ax.set_xlabel(r"Peak global warming $T_{\rm peak}$ ($^\circ$C)")
     ax.set_ylabel(r"Overshoot duration $D_T$ (yr)")
-    ax.set_ylim(1500, 12800)
-    ax.set_title(r"(b) First tip & re-entrant rescue ($\epsilon=1.6, \gamma=3.8$)")
+    ax.set_ylim(400, 3550)
+    ax.set_title(r"(b) First tip & rescue ($\epsilon=1.6, \theta_{\rm melt}=112.5$ yr)")
     ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=6.8, loc="upper right", ncol=2, framealpha=0.92)
+    ax.legend(fontsize=6.5, loc="upper right", ncol=2, framealpha=0.94)
 
     # (c) Phase diagram in (T_peak, D_T) at eps=1.6, dT_off=3.0 C (symmetric) — pcolormesh on exact bin edges
     ax = axes[2]
@@ -243,14 +260,14 @@ def make_fig4() -> None:
         Z[int(np.where(DTs == r["D_T_yr"])[0][0]), int(np.where(Tps == r["T_peak"])[0][0])] = cmap_dict[r["regime"]]
     ax.pcolormesh(edges(Tps), edges(DTs), Z, cmap=ListedColormap(colors), vmin=-0.5, vmax=5.5, edgecolors="white", linewidth=0.5)
     ax.set_xticks(Tps)
-    ax.set_xticklabels([f"{x:.1f}" for x in Tps], fontsize=8)
+    ax.set_xticklabels([f"{x:.1f}" for x in Tps], fontsize=7.2)
     ax.set_yticks(DTs)
-    ax.set_yticklabels([f"{int(y)}" for y in DTs], fontsize=8)
+    ax.set_yticklabels([f"{int(y)}" for y in DTs], fontsize=7.5)
     ax.set_xlabel(r"Peak warming $T_{\rm peak}$ ($^\circ$C)")
     ax.set_ylabel(r"Overshoot duration $D_T$ (yr)")
-    ax.set_title(r"(c) Regimes ($\epsilon=1.6, \Delta T_{\rm off}=3\,^\circ$C, $\gamma=3.8$)")
+    ax.set_title(r"(c) Regimes ($\epsilon=1.6, \theta_{\rm melt}=112.5$ yr, $\Delta T_{\rm off}=3\,^\circ$C)")
     handles = [plt.Rectangle((0, 0), 1, 1, color=colors[i], label=labels_short[i]) for i in sorted(np.unique(Z))]
-    ax.legend(handles=handles, fontsize=7.0, loc="lower left", framealpha=0.92)
+    ax.legend(handles=handles, fontsize=6.8, loc="lower left", framealpha=0.92)
 
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, "fig4_bidirectional_gis_amoc.png"), dpi=160)
