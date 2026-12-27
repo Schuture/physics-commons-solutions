@@ -1,0 +1,18 @@
+Distinct-seed checks at lambda=1/3 and a=1/4
+n   archive_p  check_p   check_se  difference / combined SE   jump mean z
+ 101  0.463867  0.464479  0.001714  +0.312               -0.975
+ 201  0.403292  0.403292  0.001837  +0.000               +0.479
+ 401  0.350125  0.346075  0.001900  -1.658               -0.352
+ 801  0.300417  0.301917  0.001783  +0.630               +0.599
+1601  0.254833  0.259306  0.003668  +1.049               -3.692
+3201  0.219312  0.217500  0.004452  -0.374               -0.897
+Scores on new measurements for fixed predictions from all seven archived sizes
+power_P            7.883827
+pade_P             3.820966
+log_corrected_P    6.169038
+mult over 19 w     3.898076 to 5.175531
+Six-size refits on the same size window, separately for each sample
+archive varied-w beta 0.22628 to 0.28232, chi2 1.604487 to 2.568652
+1/P fits, power beta=0.26808 chi2=1.554638, log k=2.61486 chi2=2.614377
+check varied-w beta 0.21728 to 0.25170, chi2 3.215492 to 3.505015
+1/P fits, power beta=0.23809 chi2=3.190465, log k=2.40791 chi2=4.124144

@@ -238,7 +238,7 @@ static inline void arw_stabilize(ARW *a, int init_mode,
             }
         }
     } else {
-        /* Exact 64-bit threshold for arbitrary lambda (zero rounding error beyond 2^-64) */
+        /* General lambda: 64-bit thresholds computed with long double */
         const uint64_t ts = th_sleep, tl = th_left;
         for (;;) {
             if (cur == 0) {
@@ -391,7 +391,7 @@ int main(int argc, char **argv) {
     const int JBINS = 64;
     int64_t *jhist = (int64_t *)calloc((size_t)JBINS, sizeof(int64_t));
 
-    const int NBINS = 20;
+    const int NBINS = n < 20 ? n : 20;
     double *prof_sum = (double *)calloc((size_t)NBINS, sizeof(double));
     const int BEDGE = 64;
     int bedge = (n / 2 < BEDGE) ? (n / 2) : BEDGE;

@@ -5,12 +5,12 @@ Uses a completely independent implementation from arw_sim.c:
   - Python random.Random (Mersenne Twister) instead of xoshiro256**
   - Explicit FIFO collections.deque of active sites (different toppling order)
   - Separate sitewise stack check for Abelian invariance of (final config, R_n)
-  - Exact transition-matrix stationary distribution for n=3,4,5
-  - Independent check of the variance-to-extent theorem, Green's function, and
-    exit conservation across small and medium n.
+  - Numerical solution of the full stationary transition matrix for n=3,4,5
+  - Check of both extent bounds in their stated range and the zero-extent
+    identity at small n. Jump and exit means are displayed at n=101.
 
 Usage:
-    python3 submission/PC-013976/indep_verify.py [data_dir]
+    python3 indep_verify.py [data_dir]
 """
 import collections
 import math
@@ -21,7 +21,7 @@ import numpy as np
 
 
 def exact_arw(n, lam):
-    """Exact Markov-chain stationary law pi_n and P(R_n = r) by linear solve."""
+    """Finite-state Markov-chain stationary law pi_n and P(R_n = r) by linear solve."""
     x0 = (n + 1) // 2 - 1  # 0-indexed ceil(n/2)
     p_s = lam / (1.0 + lam)
     p_j = 0.5 / (1.0 + lam)
@@ -116,7 +116,13 @@ def exact_arw(n, lam):
     occ = sum(bin(m).count("1") * pi[m] for m in range(nstates))
     # Also compute exact Var(|sigma(J_m)|) and verify theorem bound
     thm_ok = True
-    for m in range(1, n // 2 + 1):
+    assert np.allclose(P.sum(axis=1), 1., rtol=0, atol=1.e-10)
+    assert np.min(pi) >= -1.e-10 and np.max(np.abs(pi @ P - pi)) < 1.e-10
+    assert abs(rprob.sum() - 1) < 1.e-10
+    if n >= 3:
+        occ_center = sum(pi[mk] for mk in range(nstates) if (mk >> x0) & 1)
+        assert abs(rprob[0] - p_s*(1-occ_center)) < 1.e-10
+    for m in range(1, (n-1) // 2 + 1):
         # J_m = [x0 - m + 1, x0 + m - 1]
         lo, hi = x0 - m + 1, x0 + m - 1
         cnts = np.array([sum((mk >> i) & 1 for i in range(lo, hi + 1)) for mk in range(nstates)], float)
@@ -124,7 +130,7 @@ def exact_arw(n, lam):
         var = float(pi @ ((cnts - mu) ** 2))
         p_ge_m = float(rprob[m:].sum())
         lb = 1.0 / (4.0 * math.sqrt(var) + 1.0)
-        if p_ge_m + 1e-12 < lb:
+        if p_ge_m + 1e-12 < max(lb, 1/(2*m)):
             thm_ok = False
     return pi, rprob, occ, thm_ok
 
@@ -206,12 +212,12 @@ def fifo_arw_run(n, lam, M, T, seed=777):
 
 
 def main():
-    data_dir = sys.argv[1] if len(sys.argv) > 1 else "submission/PC-013976/data"
-    print("=== 1. Exact Markov-chain + variance-bound theorem check ===")
+    data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    print("=== 1. Finite-state numerical solve and checks of both bounds ===")
     for n, lam in [(3, 1.0), (4, 1.0 / 3.0), (4, 1.0), (4, 0.2), (5, 1.0 / 3.0), (5, 1.0)]:
         pi, rp, occ, ok = exact_arw(n, lam)
         assert ok, f"Theorem violated at n={n}, lam={lam}"
-        print(f"  n={n} lam={lam:.4f}: exact_rho={occ/n:.6f} exact_R={np.round(rp, 6)} thm_OK={ok}")
+        print(f"  n={n} lam={lam:.4f}: rho={occ/n:.6f} P(R)={np.round(rp, 6)} thm_OK={ok}")
 
     print("\n=== 2. Independent FIFO/MT cross-check at n=101 vs arw_sim.c ===")
     for tag, lam in [("lam1o3", 1.0 / 3.0), ("lam1", 1.0)]:
