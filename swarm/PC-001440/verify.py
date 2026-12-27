@@ -390,7 +390,8 @@ if __name__=='__main__':
     p.add_argument('--seeds',action='store_true',help='rebuild random H input coordinates with search.py')
     p.add_argument('--skip-single-points',action='store_true',help='run before the separate LAMMPS check')
     args=p.parse_args()
-    assert __debug__,'Enable Python assertions'
+    if not __debug__:
+        raise RuntimeError('Enable Python assertions')
     checks=check_pools(args.seeds)
     check_tables(*checks)
     check_reference_tests()
