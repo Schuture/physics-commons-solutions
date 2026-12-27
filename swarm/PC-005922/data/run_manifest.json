@@ -1,0 +1,254 @@
+[
+  {
+    "name": "S25_64_M32",
+    "role": "Primary baseline (beta_e*mi/me=25, 64x64x24, M=32)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 24, "M": 32,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 100, "coll_pow": 6, "eps": 1.0, "sigma": 0,
+      "init_amp": 0.25, "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 3e-3, "cfl": 2.0, "t_end": 2.6, "t_snap_start": 0.9, "snap_dt": 0.10,
+      "diag_every": 40, "threads": 1, "seed": 201,
+      "save_state": "{OUT_ROOT}/S25_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "S25_48_M32",
+    "role": "Spatial Level 1 (48x48x16, M=32)",
+    "args": {
+      "mode": 0, "nx": 48, "ny": 48, "nz": 16, "M": 32,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 1e-8, "nu_z": 0,
+      "nu_coll": 100, "coll_pow": 6, "eps": 1.0, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 3e-3, "cfl": 2.0, "t_end": 0.90, "t_snap_start": 0.25, "snap_dt": 0.065,
+      "diag_every": 40, "threads": 1, "seed": 202,
+      "load_state": "{OUT_ROOT}/S25_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "S25_96_M32",
+    "role": "Spatial Level 3 (96x96x24, M=32)",
+    "args": {
+      "mode": 0, "nx": 96, "ny": 96, "nz": 24, "M": 32,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 2.2e-11, "nu_z": 0,
+      "nu_coll": 100, "coll_pow": 6, "eps": 1.0, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 3e-3, "cfl": 2.0, "t_end": 0.20, "t_snap_start": 0.06, "snap_dt": 0.02,
+      "diag_every": 20, "threads": 1, "seed": 210,
+      "load_state": "{OUT_ROOT}/S25_64_M32/state.bin",
+      "save_state": "{OUT_ROOT}/S25_96_M32/state.bin"
+    }
+  },
+  {
+    "name": "S25_128_M32",
+    "role": "Spatial Level 4 beyond relied-on (128x128x32, M=32)",
+    "args": {
+      "mode": 0, "nx": 128, "ny": 128, "nz": 32, "M": 32,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 2e-12, "nu_z": 0,
+      "nu_coll": 100, "coll_pow": 6, "eps": 1.0, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 2e-3, "cfl": 2.0, "t_end": 0.08, "t_snap_start": 0.025, "snap_dt": 0.011,
+      "diag_every": 15, "threads": 1, "seed": 211,
+      "load_state": "{OUT_ROOT}/S25_96_M32/state.bin"
+    }
+  },
+  {
+    "name": "S25_64_M16",
+    "role": "Hermite Level 1 (64x64x24, M=16)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 24, "M": 16,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 80, "coll_pow": 6, "eps": 1.0, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 3e-3, "cfl": 2.0, "t_end": 0.90, "t_snap_start": 0.25, "snap_dt": 0.065,
+      "diag_every": 40, "threads": 1, "seed": 203,
+      "load_state": "{OUT_ROOT}/S25_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "S25_64_M64",
+    "role": "Hermite Level 3 (64x64x24, M=64)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 24, "M": 64,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 150, "coll_pow": 6, "eps": 1.0, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 3e-3, "cfl": 2.0, "t_end": 0.55, "t_snap_start": 0.15, "snap_dt": 0.05,
+      "diag_every": 40, "threads": 1, "seed": 208,
+      "load_state": "{OUT_ROOT}/S25_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "S25_64_nucoll50",
+    "role": "Hypercollision sensitivity (nu_coll halved to 50)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 24, "M": 32,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 50, "coll_pow": 6, "eps": 1.0, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 3e-3, "cfl": 2.0, "t_end": 0.80, "t_snap_start": 0.20, "snap_dt": 0.06,
+      "diag_every": 40, "threads": 1, "seed": 204,
+      "load_state": "{OUT_ROOT}/S25_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "S25_64_LB",
+    "role": "Physical Lenard-Bernstein collision operator (coll_pow=1, nu_LB=0.8)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 24, "M": 32,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 0.8, "coll_pow": 1, "eps": 1.0, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 3e-3, "cfl": 2.0, "t_end": 0.80, "t_snap_start": 0.20, "snap_dt": 0.06,
+      "diag_every": 40, "threads": 1, "seed": 205,
+      "load_state": "{OUT_ROOT}/S25_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "S25_64_cfl1",
+    "role": "Timestep halving check (cfl=1.0)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 24, "M": 32,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 100, "coll_pow": 6, "eps": 1.0, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 3e-3, "cfl": 1.0, "t_end": 0.65, "t_snap_start": 0.15, "snap_dt": 0.05,
+      "diag_every": 40, "threads": 1, "seed": 206,
+      "load_state": "{OUT_ROOT}/S25_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "S25_64_imb07",
+    "role": "Imbalanced sub-ion turbulence (sigma_eps=0.7, beta_e*mi/me=25)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 24, "M": 32,
+      "rho_i": 1.25, "d_e": 0.25, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 100, "coll_pow": 6, "eps": 1.0, "sigma": 0.7,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.25,
+      "dt": 3e-3, "cfl": 2.0, "t_end": 1.00, "t_snap_start": 0.35, "snap_dt": 0.065,
+      "diag_every": 40, "threads": 1, "seed": 207,
+      "load_state": "{OUT_ROOT}/S25_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "Adk_b1_64_M16",
+    "role": "Adkins+2025 beta=1 Hermite Level 1 (M=16)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 16, "M": 16,
+      "rho_i": 0.6283185, "d_e": 0.6283185, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 20, "coll_pow": 6, "eps": 0.5, "sigma": 0, "init_amp": 0.25,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.4,
+      "dt": 1e-2, "cfl": 2.0, "t_end": 3.8, "t_snap_start": 1.4, "snap_dt": 0.22,
+      "diag_every": 50, "threads": 1, "seed": 304
+    }
+  },
+  {
+    "name": "Adk_b1_64_M32",
+    "role": "Adkins+2025 beta=1 Hermite Level 2 (M=32)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 16, "M": 32,
+      "rho_i": 0.6283185, "d_e": 0.6283185, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 25, "coll_pow": 6, "eps": 0.5, "sigma": 0, "init_amp": 0.25,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.4,
+      "dt": 1e-2, "cfl": 2.0, "t_end": 3.8, "t_snap_start": 1.4, "snap_dt": 0.22,
+      "diag_every": 50, "threads": 1, "seed": 305,
+      "save_state": "{OUT_ROOT}/Adk_b1_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "C_adkins_M64",
+    "role": "Adkins+2025 beta=1 Hermite Level 3 (M=64)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 16, "M": 64,
+      "rho_i": 0.6283185, "d_e": 0.6283185, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 35, "coll_pow": 6, "eps": 0.5, "sigma": 0, "init_amp": 0.25,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.4,
+      "dt": 1e-2, "cfl": 2.0, "t_end": 4.5, "t_snap_start": 1.8, "snap_dt": 0.25,
+      "diag_every": 50, "threads": 1, "seed": 103
+    }
+  },
+  {
+    "name": "Adk_b1_64_M128",
+    "role": "Adkins+2025 beta=1 Hermite Level 4 beyond relied-on (M=128)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 16, "M": 128,
+      "rho_i": 0.6283185, "d_e": 0.6283185, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 55, "coll_pow": 6, "eps": 0.5, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.4,
+      "dt": 5e-3, "cfl": 2.0, "t_end": 2.4, "t_snap_start": 0.8, "snap_dt": 0.16,
+      "diag_every": 50, "threads": 1, "seed": 306,
+      "load_state": "{OUT_ROOT}/Adk_b1_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "Adk_b1_96_M32",
+    "role": "Adkins+2025 beta=1 spatial drainage test (96x96x24, 22.7x smaller nu_perp)",
+    "args": {
+      "mode": 0, "nx": 96, "ny": 96, "nz": 24, "M": 32,
+      "rho_i": 0.6283185, "d_e": 0.6283185, "nu_perp": 2.2e-11, "nu_z": 0,
+      "nu_coll": 25, "coll_pow": 6, "eps": 0.5, "sigma": 0,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.4,
+      "dt": 5e-3, "cfl": 2.0, "t_end": 0.55, "t_snap_start": 0.15, "snap_dt": 0.05,
+      "diag_every": 40, "threads": 1, "seed": 307,
+      "load_state": "{OUT_ROOT}/Adk_b1_64_M32/state.bin"
+    }
+  },
+  {
+    "name": "P_b0p5_64_M32",
+    "role": "Parameter scan beta_e*mi/me = 0.5 (sub-unity)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 16, "M": 32,
+      "rho_i": 0.6283185, "d_e": 0.8885766, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 20, "coll_pow": 6, "eps": 0.5, "sigma": 0, "init_amp": 0.12,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.4,
+      "dt": 1e-2, "cfl": 2.0, "t_end": 3.5, "t_snap_start": 1.3, "snap_dt": 0.22,
+      "diag_every": 50, "threads": 1, "seed": 301
+    }
+  },
+  {
+    "name": "P_b4_64_M32",
+    "role": "Parameter scan beta_e*mi/me = 4.0 (transitional)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 16, "M": 32,
+      "rho_i": 0.8, "d_e": 0.4, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 45, "coll_pow": 6, "eps": 0.6, "sigma": 0, "init_amp": 0.12,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.35,
+      "dt": 5e-3, "cfl": 2.0, "t_end": 3.0, "t_snap_start": 1.1, "snap_dt": 0.19,
+      "diag_every": 50, "threads": 1, "seed": 302
+    }
+  },
+  {
+    "name": "A_zhou20",
+    "role": "High-beta Zhou+2023 regime (beta_e*mi/me = 400, M=24)",
+    "args": {
+      "mode": 0, "nx": 64, "ny": 64, "nz": 16, "M": 24,
+      "rho_i": 1.5, "d_e": 0.075, "nu_perp": 1e-9, "nu_z": 0,
+      "nu_coll": 300, "coll_pow": 6, "eps": 1.2, "sigma": 0, "init_amp": 0.3,
+      "kf_min": 1.0, "kf_max": 2.1, "tau_f": 0.2,
+      "dt": 2e-3, "cfl": 2.0, "t_end": 1.8, "t_snap_start": 0.7, "snap_dt": 0.1,
+      "diag_every": 50, "threads": 1, "seed": 101
+    }
+  },
+  {
+    "name": "OT_b100_64_M32",
+    "role": "Coherent decaying 3D Orszag-Tang (beta_e*mi/me = 100)",
+    "args": {
+      "mode": 3, "nx": 64, "ny": 64, "nz": 24, "M": 32,
+      "rho_i": 1.5, "d_e": 0.15, "nu_perp": 2e-10, "nu_z": 0,
+      "nu_coll": 180, "coll_pow": 6, "eps": 0, "init_amp": 0.8,
+      "dt": 2e-3, "cfl": 2.0, "t_end": 0.55, "t_snap_start": 0.15, "snap_dt": 0.04,
+      "diag_every": 25, "threads": 1, "seed": 42
+    }
+  },
+  {
+    "name": "OT_sharp_64_M32",
+    "role": "Coherent decaying RMHD-to-sub-ion 3D Orszag-Tang collapse (beta_e*mi/me = 25)",
+    "args": {
+      "mode": 3, "nx": 64, "ny": 64, "nz": 16, "M": 32,
+      "rho_i": 0.35, "d_e": 0.07, "nu_perp": 5e-10, "nu_z": 0,
+      "nu_coll": 100, "coll_pow": 6, "eps": 0, "init_amp": 1.2,
+      "dt": 2e-3, "cfl": 2.0, "t_end": 1.2, "t_snap_start": 0.35, "snap_dt": 0.08,
+      "diag_every": 40, "threads": 1, "seed": 42
+    }
+  }
+]

@@ -1,0 +1,7 @@
+# PC-5922: 3D KREHM simulations: Hermite flux is enriched in current sheets at injection but nearly volume-filling at high order
+
+In 20 forced and decaying 3D low-beta drift-kinetic KREHM runs (up to 128^2x32, M=16-128, beta_e m_i/m_e from 0.5 to 400, with hypercollisional or Lenard-Bernstein dissipation), regions with |J_z|>J_rms (about 31-33% of volume) hold 55.4-58.0% of the m=1 to 2 Hermite flux, but the flux fraction at m=7 is 32.1-39.2% and most runs' collisional heating fraction is close to the volume fraction. At beta_e m_i/m_e=1, the collisional share of dissipation falls from 19.4% to 2.0% as M goes from 16 to 128 while the net Hermite flux stays positive at every order at M=128, with perpendicular kinetic-moment dissipation taking up 63% of the total there.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5922
+
+Limits: The evidence is numerical at modest resolution (current kurtosis about 3); the analytic statements are a local flux identity, a relation conditional on the lowest-order phase-mixing recurrence, and an algebraic factorization, and do not by themselves establish the spatial result. The m=1 enrichment is much weaker for high-pass-filtered current sheets (34-36% of flux in about 29% of volume). At beta_e m_i/m_e=25 the m=7 bulk echo-cancellation ratio rises with resolution (0.049 to 0.181) and the collisional dissipation share also shifts (0.54 to 0.68), and some runs are not fully stationary.

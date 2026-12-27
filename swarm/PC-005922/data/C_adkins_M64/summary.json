@@ -1,0 +1,9 @@
+{
+  "nx": 64, "ny": 64, "nz": 16, "M": 64,
+  "tau": 1, "rho_i": 0.628319, "rho_s": 0.444288, "d_e": 0.628319, "Lambda": 1, "beta_e_mi_me": 1,
+  "nu_perp": 5.000000e-10, "nu_z": 0.000000e+00, "nu_coll": 3.500000e+01, "coll_pow": 6,
+  "eps_inj_target": 0.5, "sigma_eps": 0, "dt": 1.000000e-02, "nsteps": 3703, "nsnaps": 11,
+  "elapsed_s": 930.472,
+  "avg_eps_inj": 5.00000000e-01, "avg_Dfl_perp": 2.48904523e-01, "avg_Dkin_perp": 3.99139186e-01, "avg_Dcoll": 4.62875288e-02,
+  "avg_Wfl": 1.49447506e+00, "avg_Wkin": 4.51722669e-01, "Dcoll_over_eps": 0.092575, "Jz_kurtosis": 3.169541
+}
