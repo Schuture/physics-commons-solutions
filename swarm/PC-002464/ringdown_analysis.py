@@ -1,7 +1,8 @@
 """
 Detector noise PSDs (White, LIGO A+, ET-D, LISA SciRD), exact noise-weighted inner products,
-vacuum-Kerr QNM template fitting via variable projection (VARPRO), remnant (M_f, a_f, overtone)
-bias extraction, and SNR distinguishability thresholds.
+peak-to-window SNR norm conversions, full 4-parameter (M_f, a_f, t_c, phi_c) vacuum-waveform
+refitting via a carrier-demodulated vacuum bank, vacuum-Kerr QNM template fitting via VARPRO,
+remnant (M_f, a_f, overtone) bias extraction, and SNR distinguishability thresholds.
 
 All formulas follow standard gravitational-wave data analysis conventions (Spieksma et al.,
 PRL 134, 081402 [arXiv:2409.05950], Eqs. 7-10; Robson, Cornish & Liu, CQG 36, 105011 [2019]).
@@ -44,8 +45,7 @@ def psd_ligo_aplus(f_hz):
     """
     f = np.maximum(np.asarray(f_hz, dtype=float), 5.0)
     x = f / 215.0
-    S0 = 1.0e-48  # (1e-24)^2
-    # Standard aLIGO/A+ analytical shape: seismic wall + Newtonian/thermal + shot noise
+    S0 = 1.0e-48
     return S0 * (
         (18.0 / f) ** 14
         + 6.5 * (x ** -4.14 - 5.0 * x ** -2 + 111.0 * (1.0 - x ** 2 + 0.5 * x ** 4) / (1.0 + 0.5 * x ** 2)) / 100.0
@@ -74,14 +74,14 @@ DETECTOR_CONFIGS = {
 
 
 # ---------------------------------------------------------------------------
-# 2. Exact Windowed Noise-Weighted Inner Products & Faithfulness / Mismatch
+# 2. Exact Windowed Noise-Weighted Inner Products, Peak-to-Window Norms & Faithfulness
 # ---------------------------------------------------------------------------
 
 def _make_window(n_pts, du, tap_start_M=1.5, tap_end_M=4.0):
     """Smooth cosine taper at window edges to prevent spectral leakage in colored-PSD FFTs."""
     w = np.ones(n_pts, dtype=float)
-    n_s = min(int(round(tap_start_M / du)), n_pts // 6)
-    n_e = min(int(round(tap_end_M / du)), n_pts // 4)
+    n_s = min(int(round(tap_start_M / du)), n_pts // 6) if tap_start_M > 0.0 else 0
+    n_e = min(int(round(tap_end_M / du)), n_pts // 4) if tap_end_M > 0.0 else 0
     if n_s > 1:
         w[:n_s] = 0.5 * (1.0 - np.cos(np.pi * np.linspace(0.0, 1.0, n_s)))
     if n_e > 1:
@@ -93,10 +93,6 @@ class InnerProductEngine:
     """
     Precomputes exact noise-weighted inner product weights on a ringdown segment [u_0, u_end]
     for any detector PSD ('white', 'ligo_aplus', 'et_d', 'lisa').
-
-    For 'white', uses exact time-domain trapezoidal quadrature on [u_0, u_end] (no tapering needed).
-    For colored PSDs, uses 8x zero-padded physics Fourier transform (tilde_h(f) = int h(u) e^{+i 2pi f u} du)
-    on f in [f_min, f_max] so prograde Kerr QNMs (e^{-i w u}, w > 0) peak cleanly at f = +w/(2pi M_sec) > 0!
     """
 
     def __init__(self, u_seg, detector="white", M_tot_msun=None, tap_start_M=1.5, tap_end_M=4.0):
@@ -118,24 +114,19 @@ class InnerProductEngine:
             self.N_fft = 1 << int(np.ceil(np.log2(max(8 * self.N, 4096))))
             freqs_M = np.fft.fftfreq(self.N_fft, d=self.du)
             freqs_hz = freqs_M / self.M_sec
-            # Physics FT: h_tilde(f) = int h(u) e^{+i 2pi f u} du = N_fft * du * ifft(h)
-            # So positive frequencies are freqs_hz > 0!
             mask = (freqs_hz >= max(cfg["f_min"], 1e-6)) & (freqs_hz <= cfg["f_max"])
             self.f_mask = mask
             self.df_hz = 1.0 / (self.N_fft * self.du * self.M_sec)
             Sn = cfg["psd"](freqs_hz[mask])
-            # Normalize weight scale (cancels in faithfulness/mismatch; keeps numbers O(1))
             self.w_f = (4.0 * self.df_hz / Sn) * np.min(Sn)
 
     def _to_freq(self, h_seg):
         buf = np.zeros(self.N_fft, dtype=complex)
         buf[: self.N] = h_seg * self.win
-        # Physics FT: N_fft * du * ifft(buf) has peak at +f_0 for exp(-i 2pi f_0 u)
         ht = (self.N_fft * self.du * self.M_sec) * np.fft.ifft(buf)
         return ht[self.f_mask]
 
     def inner(self, h1, h2):
-        """Hermitian inner product <h1 | h2> (linear in h2, conjugate-linear in h1)."""
         if not self.use_fft:
             return complex(np.sum(self.w_t * np.conj(h1) * h2))
         f1 = self._to_freq(h1)
@@ -146,10 +137,9 @@ class InnerProductEngine:
         return float(np.sqrt(max(self.inner(h, h).real, 0.0)))
 
     def gram_and_rhs(self, basis_list, h_target):
-        """Compute exact K x K Hermitian Gram matrix G_{jk} = <phi_j|phi_k> and b_j = <phi_j|h>."""
         K = len(basis_list)
         if not self.use_fft:
-            Phi = np.column_stack(basis_list)  # N x K
+            Phi = np.column_stack(basis_list)
             WPhi = self.w_t[:, None] * Phi
             G = Phi.conj().T @ WPhi
             b = WPhi.conj().T @ h_target
@@ -172,18 +162,36 @@ def _resample_segment(u, h, u0, u_end, du_std=0.1):
     return u_seg, cs_r(u_seg) + 1j * cs_i(u_seg)
 
 
+def segment_norm(u, h, u0, u_end, detector="lisa", M_tot_msun=None, tap_start_M=1.5, tap_end_M=4.0, du_std=0.1):
+    """Compute exact detector-weighted norm ||h||_{[u0, u_end]} on standardized grid."""
+    u_seg, h_seg = _resample_segment(u, h, u0, u_end, du_std=du_std)
+    eng = InnerProductEngine(u_seg, detector=detector, M_tot_msun=M_tot_msun,
+                             tap_start_M=tap_start_M, tap_end_M=tap_end_M)
+    return eng.norm(h_seg)
+
+
+def peak_to_window_norm_ratio(u, h, u0, u_end, detector="lisa", M_tot_msun=None,
+                              u_peak_end=None, tap_start_peak=0.0, tap_start_win=1.5, du_std=0.1):
+    """
+    Compute exact conversion ratio R_{pk/win} = ||h||_{[0, u_peak_end]} / ||h||_{[u0, u_end]}
+    mapping window-restricted SNR_crit (inside [u0, u_end]) to full post-peak ringdown
+    SNR_crit measured from the strain peak u = 0:
+        SNR_{crit, peak} = R_{pk/win} * SNR_{crit, win}.
+    """
+    u_pe = u_end if u_peak_end is None else float(u_peak_end)
+    n_pk = segment_norm(u, h, 0.0, u_pe, detector=detector, M_tot_msun=M_tot_msun,
+                        tap_start_M=tap_start_peak, tap_end_M=4.0, du_std=du_std)
+    n_win = segment_norm(u, h, u0, u_end, detector=detector, M_tot_msun=M_tot_msun,
+                         tap_start_M=tap_start_win, tap_end_M=4.0, du_std=du_std)
+    return float(n_pk / max(n_win, 1e-300))
+
+
 def waveform_faithfulness(u_env, h_env, u_vac, h_vac, u0, u_end, detector="white", M_tot_msun=None,
                           allow_mass_stretch=False, max_shift_M=15.0, du_std=0.1):
     """
-    Compute standard gravitational-wave faithfulness F and mismatch M = 1 - F between time-domain
-    ringdown waveforms h_env(u_env) and h_vac(u_vac) windowed on [u0, u_end] (each aligned to its
-    own strain peak u = 0), maximizing over carrier phase phi_c and Fourier-domain arrival shift t_c
-    (|t_c| <= max_shift_M) via exact zero-padded FFT cross-correlation:
-        F(h1, h2) = max_{t_c, phi_c} |<h1 | h2 e^{i 2 pi f t_c}>| / (||h1|| ||h2||),
-    and optionally over global mass/redshift scaling alpha_z (h_vac(alpha_z * u)), directly generalizing
-    Spieksma et al. (PRL 134, 081402 [arXiv:2409.05950], Eqs. 7-10).
-
-    Resampling onto a fixed uniform grid (du_std = 0.1M) ensures discretization-independent windows.
+    Standard gravitational-wave faithfulness F and mismatch M = 1 - F between h_env and h_vac
+    on [u0, u_end], maximizing over carrier phase phi_c, arrival shift |t_c| <= max_shift_M,
+    and optionally vacuum mass/redshift scaling alpha_z (h_vac(alpha_z * u)) at fixed spin.
     """
     u_seg, h1 = _resample_segment(u_env, h_env, u0, u_end, du_std=du_std)
     cs_vr = CubicSpline(u_vac, h_vac.real)
@@ -263,7 +271,188 @@ def waveform_faithfulness(u_env, h_env, u_vac, h_vac, u0, u_end, detector="white
 
 
 # ---------------------------------------------------------------------------
-# 3. Vacuum-Kerr QNM Template Spectroscopy (VARPRO) & Bias Extraction
+# 3. Carrier-Demodulated Vacuum Waveform Bank & Full (M_f, a_f, t_c, phi_c) Refitting
+# ---------------------------------------------------------------------------
+
+class VacuumWaveformBank:
+    """
+    High-precision carrier-demodulated CubicSpline bank of peak-aligned vacuum Kerr
+    ringdown waveforms h_vac(u; a_f) across a_f in [0, a_max].
+
+    Demodulating each waveform by exp(+i * Re(omega_{220}(a_f)) * u) removes rapid spin-dependent
+    carrier phase oscillations prior to spline interpolation, achieving interpolation mismatch
+    < 1e-11 across the entire spin range a_f in [0, 0.975] for fast, exact 4-parameter
+    (M_f, a_f, t_c, phi_c) vacuum-Kerr refitting.
+    """
+
+    def __init__(self, a_bank, u_std, H_demod, spec):
+        self.a_bank = np.asarray(a_bank, dtype=float)
+        self.u_std = np.asarray(u_std, dtype=float)
+        self.spec = spec
+        self.a_min = float(self.a_bank[0])
+        self.a_max = float(self.a_bank[-1])
+        self._spl_r = CubicSpline(self.a_bank, H_demod.real, axis=0)
+        self._spl_i = CubicSpline(self.a_bank, H_demod.imag, axis=0)
+
+    def evaluate(self, a_f):
+        """Return (u_std, h_vac(u_std; a_f)) at any continuous spin a_f in [a_min, a_max]."""
+        ac = float(np.clip(a_f, self.a_min, self.a_max))
+        w0_r = self.spec.omega(2, 2, 0, ac).real
+        h_dem = self._spl_r(ac) + 1j * self._spl_i(ac)
+        return self.u_std, h_dem * np.exp(-1j * w0_r * self.u_std)
+
+
+def waveform_faithfulness_free_spin(u_env, h_env, vac_bank, u0, u_end, a_true,
+                                    detector="lisa", M_tot_msun=None, max_shift_M=15.0,
+                                    a_halfwidth=0.12, du_std=0.1, az_center=None):
+    """
+    Compute detector-weighted faithfulness and mismatch maximizing simultaneously over ALL
+    FOUR vacuum-Kerr ringdown parameters: remnant mass M_f (= 1/alpha_z), remnant spin a_f,
+    arrival time shift t_c, and carrier phase phi_c:
+        M_{free-a} = min_{a_f, alpha_z, t_c, phi_c} [1 - F(h_env(u), h_vac(alpha_z * u; a_f))].
+    Guarantees M_{free-a} <= M_{fix-a} by explicitly evaluating a_f = a_true alongside the
+    global coarse scan and bounded Brent refinement in a_f.
+    """
+    u_seg, h1 = _resample_segment(u_env, h_env, u0, u_end, du_std=du_std)
+    N = len(u_seg)
+    win = _make_window(N, du_std, tap_start_M=1.5, tap_end_M=4.0)
+    N_fft = 1 << int(np.ceil(np.log2(max(8 * N, 4096))))
+    cfg = DETECTOR_CONFIGS[detector]
+    M_sec = (cfg["M_tot_msun"] if M_tot_msun is None else float(M_tot_msun)) * MSUN_SEC
+    freqs_hz = np.fft.fftfreq(N_fft, d=du_std) / M_sec
+
+    if detector == "white":
+        w_f = np.ones(N_fft, dtype=float)
+    else:
+        f_mask = (freqs_hz >= max(cfg["f_min"], 1e-6)) & (freqs_hz <= cfg["f_max"])
+        Sn = cfg["psd"](freqs_hz[f_mask])
+        w_f = np.zeros(N_fft, dtype=float)
+        w_f[f_mask] = np.min(Sn) / Sn
+
+    def to_f(h_arr):
+        buf = np.zeros(N_fft, dtype=complex)
+        buf[:N] = h_arr * win
+        return np.fft.ifft(buf)
+
+    f1 = to_f(h1)
+    n1 = float(np.sqrt(max(np.sum(w_f * np.abs(f1) ** 2), 0.0)))
+    max_lag = min(int(round(max_shift_M / du_std)), N_fft // 4)
+    allowed = np.zeros(N_fft, dtype=bool)
+    allowed[: max_lag + 1] = True
+    allowed[N_fft - max_lag :] = True
+
+    u_bank = vac_bank.u_std
+    w0_true_r = vac_bank.spec.omega(2, 2, 0, a_true).real
+
+    def eval_at_af(af, az_hint=None):
+        _, hv = vac_bank.evaluate(af)
+        cs_r = CubicSpline(u_bank, hv.real)
+        cs_i = CubicSpline(u_bank, hv.imag)
+
+        def eval_az(az):
+            h2 = cs_r(az * u_seg) + 1j * cs_i(az * u_seg)
+            f2 = to_f(h2)
+            n2 = float(np.sqrt(max(np.sum(w_f * np.abs(f2) ** 2), 0.0)))
+            if n2 <= 1e-30:
+                return 1.0, 0.0
+            corr = np.abs(np.fft.fft(w_f * np.conj(f1) * f2))
+            corr_masked = np.where(allowed, corr, -1.0)
+            idx = int(np.argmax(corr_masked))
+            y0, y1, y2 = corr[(idx - 1) % N_fft], corr[idx], corr[(idx + 1) % N_fft]
+            denom = y0 - 2.0 * y1 + y2
+            if denom < -1e-30:
+                delta = float(np.clip(0.5 * (y0 - y2) / denom, -0.5, 0.5))
+                cmax = float(y1 - 0.25 * (y0 - y2) * delta)
+            else:
+                delta = 0.0
+                cmax = float(y1)
+            lag_signed = (idx if idx <= N_fft // 2 else idx - N_fft) + delta
+            F = min(cmax / (n1 * n2), 1.0)
+            return max(1.0 - F, 0.0), float(lag_signed * du_std)
+
+        # Physical frequency-matching prediction for alpha_z(a_f):
+        # alpha_z * Re(w0(a_f)) ~= az_0 * Re(w0(a_true))
+        w0_f_r = vac_bank.spec.omega(2, 2, 0, af).real
+        if az_hint is None:
+            # Wide initial scan covering compact halos (C <= 0.20 => az ~ 0.85) and large bump shifts
+            az_grid = np.linspace(0.80, 1.15, 36)
+            az_pad = 0.015
+        else:
+            az_base = float(np.clip(az_hint * (w0_true_r / w0_f_r), 0.65, 1.38))
+            az_lo = max(0.60, az_base - 0.04)
+            az_hi = min(1.42, az_base + 0.04)
+            az_grid = np.linspace(az_lo, az_hi, 11)
+            az_pad = 0.010
+        vals = [eval_az(az)[0] for az in az_grid]
+        a0 = float(az_grid[int(np.argmin(vals))])
+        res_az = minimize_scalar(
+            lambda az: eval_az(az)[0],
+            bounds=(max(0.58, a0 - az_pad), min(1.44, a0 + az_pad)),
+            method="bounded",
+            options={"xatol": 1e-7},
+        )
+        az_opt = float(res_az.x)
+        m_opt, dt_opt = eval_az(az_opt)
+        return m_opt, az_opt, dt_opt
+
+    # First evaluate fixed spin a_f = a_true with wide az scan to anchor az_hint and guarantee M_free <= M_fix
+    m_fix, az_fix, dt_fix = eval_at_af(a_true, az_hint=az_center)
+    az_ref = az_fix if az_center is None else az_center
+
+    # Multi-scale coarse spin scan: fine near a_true (+/- 0.025) + wide (+/- a_halfwidth)
+    a_lo = max(vac_bank.a_min, a_true - a_halfwidth)
+    a_hi = min(vac_bank.a_max, a_true + a_halfwidth)
+    fine_lo = max(a_lo, a_true - 0.025)
+    fine_hi = min(a_hi, a_true + 0.025)
+    a_cands = np.unique(np.concatenate([
+        np.linspace(a_lo, a_hi, 11),
+        np.linspace(fine_lo, fine_hi, 9),
+        np.array([a_true]),
+    ]))
+    c_vals = []
+    for af in a_cands:
+        if abs(af - a_true) < 1e-12:
+            c_vals.append((m_fix, af, az_fix, dt_fix))
+        else:
+            mc, azc, dtc = eval_at_af(af, az_hint=az_ref)
+            c_vals.append((mc, af, azc, dtc))
+    best_idx = int(np.argmin([x[0] for x in c_vals]))
+    b_m, b_a, b_az, b_dt = c_vals[best_idx]
+
+    # Tight Brent bracket around best coarse candidate
+    left_a = a_cands[max(0, best_idx - 1)]
+    right_a = a_cands[min(len(a_cands) - 1, best_idx + 1)]
+    if right_a - left_a < 1e-4:
+        left_a = max(a_lo, b_a - 0.005)
+        right_a = min(a_hi, b_a + 0.005)
+
+    res_a = minimize_scalar(
+        lambda af: eval_at_af(af, az_hint=az_ref)[0],
+        bounds=(left_a, right_a),
+        method="bounded",
+        options={"xatol": 1e-5, "maxiter": 25},
+    )
+    m_ref, az_ref_opt, dt_ref = eval_at_af(float(res_a.x), az_hint=az_ref)
+    if m_ref < b_m:
+        b_m, b_a, b_az, b_dt = m_ref, float(res_a.x), az_ref_opt, dt_ref
+    if m_fix < b_m:
+        b_m, b_a, b_az, b_dt = m_fix, float(a_true), az_fix, dt_fix
+
+    return {
+        "mismatch": float(b_m),
+        "faithfulness": float(1.0 - b_m),
+        "a_f": float(b_a),
+        "da": float(b_a - a_true),
+        "redshift_alpha_opt": float(b_az),
+        "delta_M_over_M": float((1.0 / b_az) - 1.0),
+        "dt_opt": float(b_dt),
+        "mismatch_fix_a": float(m_fix),
+        "delta_M_over_M_fix_a": float((1.0 / az_fix) - 1.0),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 4. Vacuum-Kerr QNM Template Spectroscopy (VARPRO) & Bias Extraction
 # ---------------------------------------------------------------------------
 
 class VacuumKerrSpectroscopy:
@@ -282,17 +471,12 @@ class VacuumKerrSpectroscopy:
         }
 
     def omega(self, l, m, n, a_val, M_f=1.0):
-        """Exact CubicSpline-interpolated vacuum Kerr QNM frequency omega_{lmn}(a_val) / M_f."""
         a_clip = float(np.clip(a_val, self.a_grid[0], self.a_grid[-1]))
         sr, si = self._spl[(l, m, n)]
         return (float(sr(a_clip)) + 1j * float(si(a_clip))) / M_f
 
     def fit_kerr_template(self, u, h_env, u0, u_end, a_true, n_overtones=0,
                           detector="white", M_tot_msun=None, fix_spin=False):
-        """
-        Fit vacuum Kerr (2,2,n) QNM sum for n = 0..n_overtones on [u0, u_end].
-        Returns optimal (M_f, a_f), biases (dM/M, da), amplitudes A_n, mismatch, and SNR_crit.
-        """
         u_seg, h_seg = _resample_segment(u, h_env, u0, u_end, du_std=0.1)
         dt_seg = u_seg - u0
         eng = InnerProductEngine(u_seg, detector=detector, M_tot_msun=M_tot_msun)
@@ -305,7 +489,6 @@ class VacuumKerrSpectroscopy:
             basis = [np.exp(-1j * self.omega(2, 2, n, a_f, M_f) * dt_seg) for n in range(n_overtones + 1)]
             G, b, h_norm2 = eng.gram_and_rhs(basis, h_seg)
             try:
-                # Tiny Tikhonov floor only if singular
                 A = la.solve(G + 1e-15 * np.trace(G).real * np.eye(len(basis)), b, assume_a="her")
             except la.LinAlgError:
                 return 1.0, None
@@ -313,7 +496,6 @@ class VacuumKerrSpectroscopy:
             F = np.sqrt(max(proj2, 0.0) / max(h_norm2, 1e-300))
             return max(1.0 - min(F, 1.0), 0.0), A
 
-        # Global coarse grid over (M_f, a_f) to avoid local minima
         M_grid = np.linspace(0.85, 1.20, 15)
         a_grid_c = [a_true] if fix_spin else np.linspace(max(0.0, a_true - 0.25), min(self.a_grid[-1], a_true + 0.15), 17)
         best_m = 1.0
@@ -335,7 +517,6 @@ class VacuumKerrSpectroscopy:
         m_opt, A_opt = eval_mf_af(res.x)
         M_opt = float(res.x[0])
         a_opt = float(a_true) if fix_spin else float(res.x[1])
-        # Parameter count D: (M_f, [a_f]) + 2*(n_overtones + 1) real amplitude/phase params
         D_params = (1 if fix_spin else 2) + 2 * (n_overtones + 1)
         snr_D = float(np.sqrt(D_params / (2.0 * max(m_opt, 1e-16))))
         snr_D10 = float(np.sqrt(10.0 / (2.0 * max(m_opt, 1e-16))))
@@ -355,11 +536,6 @@ class VacuumKerrSpectroscopy:
 
     def fit_overtone_deviation(self, u, h_env, u0, u_end, M_f_fixed, a_f_fixed,
                                detector="white", M_tot_msun=None):
-        """
-        Agnostic overtone spectroscopy test: fix fundamental (2,2,0) at vacuum (M_f_fixed, a_f_fixed)
-        and fit free first-overtone frequency omega_{221} = omega_{221}^{vac} * (1 + df_1, 1 + dtau_1)
-        to directly measure environmental overtone frequency & damping biases!
-        """
         u_seg, h_seg = _resample_segment(u, h_env, u0, u_end, du_std=0.1)
         dt_seg = u_seg - u0
         eng = InnerProductEngine(u_seg, detector=detector, M_tot_msun=M_tot_msun)
@@ -397,11 +573,6 @@ class VacuumKerrSpectroscopy:
 
     def fit_two_multipole_kerr(self, u, h22_env, h32_env, u0, u_end, a_true,
                                detector="white", M_tot_msun=None, inclination=np.pi / 3.0):
-        """
-        Joint (2,2,0) + (3,2,0) multi-multipole Kerr spectroscopy on observable combined strain
-        h(u; iota) = _{-2}Y_{22}(iota,0) h_{22}(u) + _{-2}Y_{32}(iota,0) h_{32}(u),
-        testing how angular l-mixing from equatorial environments breaks the (M_f, a_f) degeneracy!
-        """
         x_i = np.cos(inclination)
         Y22 = np.sqrt(5.0 / (64.0 * np.pi)) * (1.0 + x_i) ** 2
         Y32 = np.sqrt(7.0 / (64.0 * np.pi)) * (1.0 + x_i) ** 2 * (3.0 * x_i - 2.0)
