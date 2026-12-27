@@ -1,0 +1,7 @@
+# PC-8020: La0.8Ca0.2NiO2 beyond the cuprate dome: Luttinger bound on filling, beta-pocket hybridization, and O 2p admixture in model FLEX
+
+Assuming a paramagnetic Fermi liquid with only the alpha and beta bands at E_F, Luttinger's theorem gives a bulk alpha-band doping p = x + n_beta, which with the measured n_beta = 0.025 is 0.225 at x = 0.20 rather than the quasi-2D ARPES value 0.28, but is still about 0.29 at x = 0.27. In FLEX plus linearized Eliashberg calculations on a 3D d-s Wannier model, symmetry-allowed d-wave d-s hybridization lowers the d-wave eigenvalue by 17.3-18.4% (U_d/t_d = 4.5) or 9.5-10.5% (U_d/t_d = 6.0), relative to zero hybridization. In three-orbital Emery FLEX at matched T/W = 0.0030, LaNiO2 parameters versus CaCuO2 parameters move the doping where lambda_d = 0.50 upward by 0.046 at equal bare U_d = 2.432 eV, but by only 0.010 when U_d is reduced to match the mass enhancement.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8020
+
+Limits: The pairing results are FLEX eigenvalue trends, not Tc or dome edges: the equal-U_d case gives mass enhancements above the ARPES range, and the mass-matched gain becomes nearly flat or slightly negative at equal physical temperature. The attribution of the ARPES excess to k_z broadening, orbital mixing and surface charge is not a closed quantitative budget. The small-cluster diagonalization link to the XAS crossover uses a charge-transfer energy of 5.5-7.0 eV, above the 4.39 eV Wannier value used for LaNiO2 in FLEX.
