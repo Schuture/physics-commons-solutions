@@ -12,29 +12,29 @@
     "cpu": "AMD EPYC 7302 16-Core Processor",
     "system": "Linux",
     "affinity": [
-      3
+      16
     ],
     "threads": 1
   },
-  "import_rss_mib": 72.03515625,
+  "import_rss_mib": 72.33203125,
   "solve": {
-    "cpu": 1.261257975,
-    "wall": 8.564137475565076
+    "cpu": 0.9669134240000001,
+    "wall": 0.9682784038595855
   },
-  "solve_rss_mib": 385.80859375,
+  "solve_rss_mib": 387.6484375,
   "P_vac": 0.2881847456115113,
   "cert": {
     "failure": "no candidate: NumericalError"
   },
   "verification": {
-    "cpu": 3.5959999999946035e-05,
-    "wall": 3.382004797458649e-05
+    "cpu": 4.2249999999910415e-05,
+    "wall": 4.0430109947919846e-05
   },
   "total": {
-    "cpu": 1.2612939349999999,
-    "wall": 8.56417129561305
+    "cpu": 0.966955674,
+    "wall": 0.9683188339695334
   },
-  "peak_mib": 385.80859375,
+  "peak_mib": 387.6484375,
   "y": [
     0.0,
     0.0,
@@ -119,8 +119,8 @@
   "rows": 2701,
   "nnz": 23760,
   "tol": 1e-06,
-  "model_wall": 0.12598115764558315,
-  "ipm_wall": 8.235210958868265,
+  "model_wall": 0.01298211794346571,
+  "ipm_wall": 0.9095769170671701,
   "polar": false,
   "merge": "clique_graph",
   "compact": true

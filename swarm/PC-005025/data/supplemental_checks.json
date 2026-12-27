@@ -208,5 +208,42 @@
       "power": 1.9539925233402755e-14
     }
   ],
+  "newton_dual_checks": [
+    {
+      "N": 2,
+      "polar_vs_field_rel": 8.881784197001244e-16,
+      "field_vs_cert_rel": 6.661338147750938e-16
+    },
+    {
+      "N": 3,
+      "polar_vs_field_rel": 1.4579134127029717e-16,
+      "field_vs_cert_rel": 0.0
+    },
+    {
+      "N": 4,
+      "polar_vs_field_rel": 1.725247365729816e-16,
+      "field_vs_cert_rel": 1.7252473657298157e-16
+    },
+    {
+      "N": 5,
+      "polar_vs_field_rel": 2.179760407652243e-15,
+      "field_vs_cert_rel": 2.3474342851639486e-15
+    },
+    {
+      "N": 6,
+      "polar_vs_field_rel": 1.545035926533012e-15,
+      "field_vs_cert_rel": 1.6737889204107604e-15
+    },
+    {
+      "N": 8,
+      "polar_vs_field_rel": 4.780070123952367e-16,
+      "field_vs_cert_rel": 6.373426831936485e-16
+    },
+    {
+      "N": 12,
+      "polar_vs_field_rel": 1.6360553522666946e-15,
+      "field_vs_cert_rel": 1.6360553522666944e-16
+    }
+  ],
   "rejected_bad_witnesses": 4
 }

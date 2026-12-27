@@ -6,7 +6,9 @@
     "nnzH": 10,
     "nnzL": 10,
     "max_col": 4,
-    "factor_arrays_mib": 0.00034332275390625
+    "factor_arrays_mib": 0.00034332275390625,
+    "dense_newton_hessian_mib": 0.00061798095703125,
+    "dense_newton_arrays_mib": 0.00821685791015625
   },
   {
     "N": 3,
@@ -15,7 +17,9 @@
     "nnzH": 45,
     "nnzL": 45,
     "max_col": 9,
-    "factor_arrays_mib": 0.001544952392578125
+    "factor_arrays_mib": 0.001544952392578125,
+    "dense_newton_hessian_mib": 0.00275421142578125,
+    "dense_newton_arrays_mib": 0.03545379638671875
   },
   {
     "N": 4,
@@ -24,7 +28,9 @@
     "nnzH": 136,
     "nnzL": 136,
     "max_col": 16,
-    "factor_arrays_mib": 0.004669189453125
+    "factor_arrays_mib": 0.004669189453125,
+    "dense_newton_hessian_mib": 0.00830841064453125,
+    "dense_newton_arrays_mib": 0.10562896728515625
   },
   {
     "N": 5,
@@ -33,7 +39,9 @@
     "nnzH": 303,
     "nnzL": 321,
     "max_col": 23,
-    "factor_arrays_mib": 0.011020660400390625
+    "factor_arrays_mib": 0.011020660400390625,
+    "dense_newton_hessian_mib": 0.01984405517578125,
+    "dense_newton_arrays_mib": 0.25078582763671875
   },
   {
     "N": 6,
@@ -42,7 +50,9 @@
     "nnzH": 532,
     "nnzL": 634,
     "max_col": 29,
-    "factor_arrays_mib": 0.02176666259765625
+    "factor_arrays_mib": 0.02176666259765625,
+    "dense_newton_hessian_mib": 0.04065704345703125,
+    "dense_newton_arrays_mib": 0.5121231079101562
   },
   {
     "N": 8,
@@ -51,7 +61,9 @@
     "nnzH": 1176,
     "nnzL": 1726,
     "max_col": 43,
-    "factor_arrays_mib": 0.05925750732421875
+    "factor_arrays_mib": 0.05925750732421875,
+    "dense_newton_hessian_mib": 0.12696075439453125,
+    "dense_newton_arrays_mib": 1.5939102172851562
   },
   {
     "N": 12,
@@ -60,7 +72,9 @@
     "nnzH": 3208,
     "nnzL": 6929,
     "max_col": 71,
-    "factor_arrays_mib": 0.23788833618164062
+    "factor_arrays_mib": 0.23788833618164062,
+    "dense_newton_hessian_mib": 0.6372146606445312,
+    "dense_newton_arrays_mib": 7.980628967285156
   },
   {
     "N": 16,
@@ -69,7 +83,9 @@
     "nnzH": 6232,
     "nnzL": 16546,
     "max_col": 99,
-    "factor_arrays_mib": 0.5680618286132812
+    "factor_arrays_mib": 0.5680618286132812,
+    "dense_newton_hessian_mib": 2.0078201293945312,
+    "dense_newton_arrays_mib": 25.125160217285156
   },
   {
     "N": 24,
@@ -78,7 +94,9 @@
     "nnzH": 15256,
     "nnzL": 55575,
     "max_col": 155,
-    "factor_arrays_mib": 1.9080162048339844
+    "factor_arrays_mib": 1.9080162048339844,
+    "dense_newton_hessian_mib": 10.142585754394531,
+    "dense_newton_arrays_mib": 126.84391021728516
   },
   {
     "N": 32,
@@ -87,7 +105,9 @@
     "nnzH": 28248,
     "nnzL": 123130,
     "max_col": 211,
-    "factor_arrays_mib": 4.227333068847656
+    "factor_arrays_mib": 4.227333068847656,
+    "dense_newton_hessian_mib": 32.03125762939453,
+    "dense_newton_arrays_mib": 400.50016021728516
   },
   {
     "N": 48,
@@ -96,7 +116,9 @@
     "nnzH": 66136,
     "nnzL": 368259,
     "max_col": 323,
-    "factor_arrays_mib": 12.643169403076172
+    "factor_arrays_mib": 12.643169403076172,
+    "dense_newton_hessian_mib": 162.07032012939453,
+    "dense_newton_arrays_mib": 2026.1251602172852
   },
   {
     "N": 64,
@@ -105,6 +127,8 @@
     "nnzH": 119896,
     "nnzL": 771786,
     "max_col": 435,
-    "factor_arrays_mib": 26.497169494628906
+    "factor_arrays_mib": 26.497169494628906,
+    "dense_newton_hessian_mib": 512.1250076293945,
+    "dense_newton_arrays_mib": 6402.000160217285
   }
 ]

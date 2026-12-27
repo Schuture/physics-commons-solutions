@@ -87,13 +87,23 @@ def worker(args):
     a = stamp()
     prob = build_2d_tm_qcqp(N)
     polar = engine.startswith("polar")
-    if engine == "reference":
-        r = newton(prob)
+    if engine in ("reference", "newton", "newton_floor"):
+        if args.mu_end is not None:
+            r = newton(prob, last_mu=args.mu_end)
+        elif engine == "newton_floor":
+            r = newton(prob, last_mu=args.target / (N * N))
+        else:
+            r = newton(prob)
         sol = dict(
             steps=r["steps"],
+            iters=r["steps"],
             mu=r["mu"],
+            mu_end=r["mu"],
+            raw=r["raw_upper"],
+            raw_other=r["raw_lower"],
             raw_lower=r["raw_lower"],
             raw_upper=r["raw_upper"],
+            status="Candidate",
             y=r["y"],
         )
     else:
@@ -165,7 +175,13 @@ def main():
     for rep in range(args.first, args.first + args.reps):
         for N in args.N:
             for engine in args.engine if rep % 2 else args.engine[::-1]:
-                if engine.split("_")[0] not in ("reference", "sparse", "field", "polar"):
+                if engine.split("_")[0] not in (
+                    "reference",
+                    "newton",
+                    "sparse",
+                    "field",
+                    "polar",
+                ):
                     raise ValueError(engine)
                 dest = args.outdir / f"{engine}_{N:02d}_{rep}.json"
                 command = [

@@ -1,4 +1,4 @@
-sparse      N= 2 Candidate cert={'upper': 1.0000001323163545, 'min_pivot': 0.9875469276077149, 'augmented_nnz': 15, 'P_vac_lower': 0.30127727709978824, 'bits': 192} cpu=0.07201s wall=0.27544s peak=74.90 MiB
+sparse      N= 2 Candidate cert={'upper': 1.0000001323163545, 'min_pivot': 0.9875469276077149, 'augmented_nnz': 15, 'P_vac_lower': 0.30127727709978824, 'bits': 192} cpu=0.04782s wall=0.04787s peak=75.44 MiB
 -------------------------------------------------------------
            Clarabel.rs v0.11.1  -  Clever Acronym                
 
@@ -40,9 +40,9 @@ iter    pcost        dcost       gap       pres      dres      k/t        μ    
  10  +1.0000e+00  +1.0000e+00  9.53e-08  1.00e-08  2.91e-08  7.22e-08  8.29e-08  9.89e-01  
 ---------------------------------------------------------------------------------------------
 Terminated with status = Solved
-solve time = 31.539171ms
-polar       N= 2 Solved cert={'upper': 1.0000000257141883, 'min_pivot': 0.9798919584296244, 'augmented_nnz': 15, 'P_vac_lower': 0.30127727709978824, 'bits': 192} cpu=0.02427s wall=0.12915s peak=77.66 MiB
-sparse      N= 3 Candidate cert={'upper': 3.046071374659089, 'min_pivot': 0.0075884030672817996, 'augmented_nnz': 55, 'P_vac_lower': 0.2300625511330828, 'bits': 192} cpu=0.16055s wall=0.75648s peak=76.92 MiB
+solve time = 1.857343ms
+polar       N= 2 Solved cert={'upper': 1.0000000257141883, 'min_pivot': 0.9798919584296244, 'augmented_nnz': 15, 'P_vac_lower': 0.30127727709978824, 'bits': 192} cpu=0.01657s wall=0.01658s peak=78.43 MiB
+sparse      N= 3 Candidate cert={'upper': 3.046071374659089, 'min_pivot': 0.0075884030672817996, 'augmented_nnz': 55, 'P_vac_lower': 0.2300625511330828, 'bits': 192} cpu=0.11333s wall=0.11336s peak=75.83 MiB
 -------------------------------------------------------------
            Clarabel.rs v0.11.1  -  Clever Acronym                
 
@@ -83,9 +83,9 @@ iter    pcost        dcost       gap       pres      dres      k/t        μ    
   9  +3.0461e+00  +3.0461e+00  8.16e-07  1.64e-07  3.89e-07  1.76e-06  2.33e-06  9.58e-01  
 ---------------------------------------------------------------------------------------------
 Terminated with status = Solved
-solve time = 283.196291ms
-polar       N= 3 Solved cert={'upper': 3.0460637288240906, 'min_pivot': 0.001019053936507836, 'augmented_nnz': 55, 'P_vac_lower': 0.2300625511330828, 'bits': 192} cpu=0.10474s wall=0.41324s peak=78.39 MiB
-sparse      N= 4 Candidate cert={'upper': 2.5740673538205594, 'min_pivot': 0.02144615434130933, 'augmented_nnz': 153, 'P_vac_lower': 0.2615897452219636, 'bits': 192} cpu=0.29634s wall=1.39360s peak=76.95 MiB
+solve time = 57.268196ms
+polar       N= 3 Solved cert={'upper': 3.0460637288240906, 'min_pivot': 0.001019053936507836, 'augmented_nnz': 55, 'P_vac_lower': 0.2300625511330828, 'bits': 192} cpu=0.07939s wall=0.08062s peak=78.69 MiB
+sparse      N= 4 Candidate cert={'upper': 2.5740673538205594, 'min_pivot': 0.02144615434130933, 'augmented_nnz': 153, 'P_vac_lower': 0.2615897452219636, 'bits': 192} cpu=0.20448s wall=0.20452s peak=76.89 MiB
 -------------------------------------------------------------
            Clarabel.rs v0.11.1  -  Clever Acronym                
 
@@ -127,9 +127,9 @@ iter    pcost        dcost       gap       pres      dres      k/t        μ    
  10  +2.5741e+00  +2.5741e+00  2.02e-07  4.31e-08  9.96e-08  3.43e-07  7.43e-07  9.58e-01  
 ---------------------------------------------------------------------------------------------
 Terminated with status = Solved
-solve time = 891.358964ms
-polar       N= 4 Solved cert={'upper': 2.5740616880512235, 'min_pivot': 0.0018278884374166471, 'augmented_nnz': 153, 'P_vac_lower': 0.2615897452219636, 'bits': 192} cpu=0.27600s wall=1.14737s peak=91.33 MiB
-sparse      N= 5 Candidate cert={'upper': 2.648537516714908, 'min_pivot': 0.0003124509640737118, 'augmented_nnz': 347, 'P_vac_lower': 0.327977679736401, 'bits': 192} cpu=0.49818s wall=2.37891s peak=75.36 MiB
+solve time = 171.979118ms
+polar       N= 4 Solved cert={'upper': 2.5740616880512235, 'min_pivot': 0.0018278884374166471, 'augmented_nnz': 153, 'P_vac_lower': 0.2615897452219636, 'bits': 192} cpu=0.20893s wall=0.21025s peak=92.50 MiB
+sparse      N= 5 Candidate cert={'upper': 2.648537516714908, 'min_pivot': 0.0003124509640737118, 'augmented_nnz': 347, 'P_vac_lower': 0.327977679736401, 'bits': 192} cpu=0.34783s wall=0.34786s peak=77.33 MiB
 -------------------------------------------------------------
            Clarabel.rs v0.11.1  -  Clever Acronym                
 
@@ -172,9 +172,9 @@ iter    pcost        dcost       gap       pres      dres      k/t        μ    
  11  +2.6485e+00  +2.6485e+00  9.66e-08  1.89e-08  4.68e-08  1.63e-07  3.67e-07  9.46e-01  
 ---------------------------------------------------------------------------------------------
 Terminated with status = Solved
-solve time = 6.579134843s
-polar       N= 5 Solved cert={'upper': 2.6485302360170033, 'min_pivot': 2.0910737907735984e-05, 'augmented_nnz': 347, 'P_vac_lower': 0.327977679736401, 'bits': 192} cpu=1.50273s wall=6.96026s peak=164.89 MiB
-sparse      N= 6 Candidate cert={'upper': 3.449161949218113, 'min_pivot': 0.00025437093388959653, 'augmented_nnz': 671, 'P_vac_lower': 0.28818474561151125, 'bits': 192} cpu=1.17158s wall=5.05467s peak=77.39 MiB
+solve time = 1.027265896s
+polar       N= 5 Solved cert={'upper': 2.6485302360170033, 'min_pivot': 2.0910737907735984e-05, 'augmented_nnz': 347, 'P_vac_lower': 0.327977679736401, 'bits': 192} cpu=1.08964s wall=1.09097s peak=165.37 MiB
+sparse      N= 6 Candidate cert={'upper': 3.449161949218113, 'min_pivot': 0.00025437093388959653, 'augmented_nnz': 671, 'P_vac_lower': 0.28818474561151125, 'bits': 192} cpu=0.70638s wall=0.70642s peak=76.20 MiB
 -------------------------------------------------------------
            Clarabel.rs v0.11.1  -  Clever Acronym                
 
@@ -220,5 +220,5 @@ iter    pcost        dcost       gap       pres      dres      k/t        μ    
  14  +3.4492e+00  +3.4492e+00  1.51e-07  2.53e-08  8.81e-08  3.39e-07  8.35e-07  9.41e-01  
 ---------------------------------------------------------------------------------------------
 Terminated with status = Solved
-solve time = 39.980377314s
-polar       N= 6 Solved cert={'upper': 3.4491573454376225, 'min_pivot': 1.642010799631449e-05, 'augmented_nnz': 671, 'P_vac_lower': 0.28818474561151125, 'bits': 192} cpu=9.61974s wall=40.70952s peak=442.16 MiB
+solve time = 6.80658348s
+polar       N= 6 Solved cert={'upper': 3.4491573454376225, 'min_pivot': 1.642010799631449e-05, 'augmented_nnz': 671, 'P_vac_lower': 0.28818474561151125, 'bits': 192} cpu=6.92982s wall=6.93200s peak=441.96 MiB

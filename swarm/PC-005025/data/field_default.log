@@ -38,5 +38,5 @@ iter    pcost        dcost       gap       pres      dres      k/t        μ    
   1  +0.0000e+00  +2.1463e+02  2.15e+02  8.80e-01  1.33e+01  1.00e+00  1.00e+00  0.00e+00  
 ---------------------------------------------------------------------------------------------
 Terminated with status = NumericalError
-solve time = 8.229582736s
-field_default N= 6 NumericalError cert={'failure': 'no candidate: NumericalError'} cpu=1.26129s wall=8.56417s peak=385.81 MiB
+solve time = 904.751902ms
+field_default N= 6 NumericalError cert={'failure': 'no candidate: NumericalError'} cpu=0.96696s wall=0.96832s peak=387.65 MiB

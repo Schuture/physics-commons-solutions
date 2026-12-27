@@ -220,24 +220,24 @@ def primal(data, T, L):
     check(max(Q, obj.a - obj.r) >= exact(L).a, "invalid lower endpoint")
 
 
-def show_times(records, baseline, candidate):
-    """Recompute the two reported medians from worker logs, excluding pilots."""
+def show_times(records, baseline, candidate, base_reps=(2, 3, 4), cand_reps=(1, 2, 3)):
+    """Recompute reported medians from worker logs, excluding pilots."""
 
     def observations(method, repetitions):
         cases = [records[method, i] for i in repetitions]
         for r in cases:
             check(r["machine"]["threads"] == 1, "thread count")
             check(len(r["machine"]["affinity"]) == 1, "affinity")
-            if method == baseline:
+            if method in ("polar", "field"):
                 check(
                     r["tol"] == 1e-6 and r["cone"] == 2 * r["m"] + 1, "Clarabel configuration"
                 )
         return median(r["total"]["cpu"] for r in cases), median(r["peak_mib"] for r in cases)
 
-    c, m = observations(baseline, (2, 3, 4))
-    s, n = observations(candidate, (1, 2, 3))
+    c, m = observations(baseline, base_reps)
+    s, n = observations(candidate, cand_reps)
     print(
-        f"  {baseline} / calibrated sparse: CPU {c:.3f} / {s:.3f} s ({c / s:.2f}x), "
+        f"  {baseline} / {candidate}: CPU {c:.3f} / {s:.3f} s ({c / s:.2f}x), "
         f"RSS {m:.1f} / {n:.1f} MiB ({m / n:.2f}x)"
     )
 
@@ -292,10 +292,20 @@ def run(N):
         u = Fraction(u)
         values[engine].add(u)
         check(u >= L, "upper below reference")
-        if engine in {"sparse", "polar", "sparse_matched", "sparse_fieldmatched", "field"}:
+        if engine in {
+            "newton",
+            "newton_floor",
+            "sparse",
+            "polar",
+            "sparse_matched",
+            "sparse_fieldmatched",
+            "field",
+        }:
             check(u <= limit * L, "objective tolerance")
     required = (
-        {"sparse", "polar", "sparse_matched", "field", "polar_loose"} if N <= 6 else {"sparse"}
+        {"newton", "newton_floor", "sparse", "polar", "sparse_matched", "field", "polar_loose"}
+        if N <= 6
+        else {"newton", "newton_floor", "sparse"}
     )
     if N == 8:
         required.update(("polar", "sparse_matched"))
@@ -303,9 +313,21 @@ def run(N):
     check(all(len(v) == 1 for v in values.values()), "different endpoints for repeated runs")
     u = {k: next(iter(v)) for k, v in values.items()}
     check(u["sparse"] / L - 1 < Fraction(366, 10**8), "fixed-schedule excess")
-    print(f"  sparse excess cap ~{float(u['sparse'] / L - 1):.6g}")
+    check(u["newton"] <= R and u["newton"] < u["sparse"], "newton strictly tighter than sparse")
+    print(
+        f"  newton excess cap ~{float(u['newton'] / L - 1):.6g}, "
+        f"sparse excess cap ~{float(u['sparse'] / L - 1):.6g}"
+    )
+    show_times(
+        records,
+        "sparse",
+        "newton",
+        base_reps=(2, 3, 4) if N <= 8 else (1, 2, 3),
+        cand_reps=(1, 2, 3),
+    )
     if N <= 8:
         c, s = u["polar"], u["sparse_matched"]
+        check(u["newton"] < c, "newton strictly tighter than polar Clarabel")
         check(c > R, "comparison denominator")
         mismatch = abs(c - s) / (c - R)
         check(mismatch < Fraction(12, 1000), "mismatched achieved excesses")
@@ -314,12 +336,12 @@ def run(N):
             f"mismatch cap ~{float(mismatch):.4%}"
         )
         if N == 8:
-            check(mismatch < Fraction(28, 10000), "single matched comparison")
-        else:
-            show_times(records, "polar", "sparse_matched")
+            check(mismatch < Fraction(28, 10000), "N=8 matched comparison")
+        show_times(records, "polar", "sparse_matched")
         if 3 <= N <= 6:
             show_times(records, "field", "sparse_fieldmatched")
             c, s = u["field"], u["sparse_fieldmatched"]
+            check(u["newton"] < c, "newton strictly tighter than field Clarabel")
             check(c > R, "field comparison denominator")
             mismatch = abs(c - s) / (c - R)
             check(mismatch < Fraction(42, 1000), "field error mismatch")

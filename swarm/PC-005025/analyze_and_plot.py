@@ -60,7 +60,18 @@ def summarize(runs, R):
         passes_target=accepted(u, R),
         iters=first["iters"],
     )
-    for key in ("tol", "mu_end", "nnzH", "nnzL", "max_col", "cone", "merge", "raw_other"):
+    for key in (
+        "tol",
+        "mu_end",
+        "factors",
+        "gradients",
+        "nnzH",
+        "nnzL",
+        "max_col",
+        "cone",
+        "merge",
+        "raw_other",
+    ):
         if key in first:
             stats[key] = first[key]
     if "history" in first:
@@ -75,7 +86,12 @@ def summarize(runs, R):
             if section == "total":
                 stats[key + "_range"] = [min(vals), max(vals)]
     peaks = [r["peak_mib"] for r in runs]
-    stats.update(peak_mib=median(peaks), peak_range=[min(peaks), max(peaks)])
+    inc_peaks = [r["peak_mib"] - r["import_rss_mib"] for r in runs]
+    stats.update(
+        peak_mib=median(peaks),
+        peak_range=[min(peaks), max(peaks)],
+        incremental_peak_mib=median(inc_peaks),
+    )
     return stats
 
 
@@ -151,32 +167,85 @@ def summary():
             ),
             archived=legacy,
         )
-        reps = [2, 3, 4] if N in OVERLAP else [1]
-        if N == 8:
-            reps = [2]  # separate paired measurement on same CPU model
+        reps = [2, 3, 4] if N <= 8 else [1, 2, 3]
         entry["sparse"] = summarize([load("sparse", N, i) for i in reps], R)
         require(entry["sparse"]["passes_target"], "fixed sparse schedule missed tolerance")
+        entry["newton"] = summarize([load("newton", N, i) for i in (1, 2, 3)], R)
+        require(entry["newton"]["passes_target"], "dense Newton missed tolerance")
+        require(
+            entry["newton"]["upper"] <= R["upper"]
+            and entry["newton"]["upper"] < entry["sparse"]["upper"],
+            "dense Newton bound ordering",
+        )
+        entry["newton_vs_sparse"] = dict(
+            sparse_over_newton_CPU=entry["sparse"]["total_cpu_s"]
+            / entry["newton"]["total_cpu_s"],
+            sparse_over_newton_wall=entry["sparse"]["total_wall_s"]
+            / entry["newton"]["total_wall_s"],
+            newton_over_sparse_RSS=entry["newton"]["peak_mib"] / entry["sparse"]["peak_mib"],
+        )
+        entry["newton_floor"] = summarize([load("newton_floor", N, i) for i in (1, 2, 3)], R)
+        require(entry["newton_floor"]["passes_target"], "matched-floor Newton missed tolerance")
+        entry["newton_floor_vs_sparse"] = dict(
+            sparse_over_newton_floor_CPU=entry["sparse"]["total_cpu_s"]
+            / entry["newton_floor"]["total_cpu_s"],
+            newton_floor_over_sparse_RSS=entry["newton_floor"]["peak_mib"]
+            / entry["sparse"]["peak_mib"],
+        )
         if N == 8:
-            record = load("polar", N)
             require(counts["polar"][N] == 1, "expected a dense N=8 baseline")
-            entry["polar"] = summarize([record], R)
+            entry["polar"] = summarize([load("polar", N, i) for i in reps], R)
             require(entry["polar"]["passes_target"], "N=8 true error")
+            require(
+                entry["newton"]["upper"] < entry["polar"]["upper"],
+                "dense Newton tighter than N=8 polar",
+            )
             entry["polar"]["cone_count"] = counts["polar"][N]
-            entry["sparse_matched"] = summarize([load("sparse_matched", N)], R)
+            entry["newton_vs_polar"] = dict(
+                polar_over_newton_CPU=entry["polar"]["total_cpu_s"]
+                / entry["newton"]["total_cpu_s"],
+                polar_over_newton_wall=entry["polar"]["total_wall_s"]
+                / entry["newton"]["total_wall_s"],
+                polar_over_newton_RSS=entry["polar"]["peak_mib"] / entry["newton"]["peak_mib"],
+            )
+            entry["sparse_matched"] = summarize(
+                [load("sparse_matched", N, i) for i in (1, 2, 3)], R
+            )
             require(
                 entry["sparse_matched"]["mu_end"] == calibrated_mu(RUNS, N), "N=8 calibration"
             )
             require(entry["sparse_matched"]["passes_target"], "N=8 match")
-            entry["single_mismatch_max"] = pair(entry["polar"], entry["sparse_matched"], R)[
-                "relative_mismatch_max"
-            ]
-            require(entry["single_mismatch_max"] < 0.0028, "N=8 matched errors")
+            for key in ("sparse_matched", "polar"):
+                stats = entry[key]
+                stats["with_reference_cpu_s"] = (
+                    stats["total_cpu_s"] + entry["reference"]["cpu_s"]
+                )
+                stats["with_reference_peak_mib"] = max(
+                    stats["peak_mib"], entry["reference"]["peak_mib"]
+                )
+            entry["fixed_pair"] = pair(entry["polar"], entry["sparse"], R)
+            entry["matched_pair"] = pair(entry["polar"], entry["sparse_matched"], R)
+            require(
+                entry["matched_pair"]["relative_mismatch_max"] < 0.0028, "N=8 matched errors"
+            )
         if N in OVERLAP:
             for key, idx in (("polar", reps), ("field", reps), ("sparse_matched", [1, 2, 3])):
                 entry[key] = summarize([load(key, N, i) for i in idx], R)
                 require(entry[key]["passes_target"], f"{key} missed tolerance N={N}")
                 if key in counts:
                     entry[key]["cone_count"] = counts[key][N]
+            require(
+                entry["newton"]["upper"] < entry["polar"]["upper"]
+                and entry["newton"]["upper"] < entry["field"]["upper"],
+                "dense Newton tighter than Clarabel",
+            )
+            entry["newton_vs_polar"] = dict(
+                polar_over_newton_CPU=entry["polar"]["total_cpu_s"]
+                / entry["newton"]["total_cpu_s"],
+                polar_over_newton_wall=entry["polar"]["total_wall_s"]
+                / entry["newton"]["total_wall_s"],
+                polar_over_newton_RSS=entry["polar"]["peak_mib"] / entry["newton"]["peak_mib"],
+            )
             require(
                 entry["sparse_matched"]["mu_end"] == calibrated_mu(RUNS, N), "check calibration"
             )
@@ -223,7 +292,11 @@ def summary():
     return dict(
         criterion="U / reference.lower - 1 <= 1e-4",
         units="seconds, MiB",
-        ratios="Clarabel divided by sparse, including upper check. field_pair uses the field formulation, other pairs use polarization.",
+        ratios=(
+            "Clarabel divided by sparse for pair entries; newton_vs_sparse gives sparse/newton CPU "
+            "and newton/sparse RSS; newton_vs_polar gives polar/newton CPU and RSS. All timings "
+            "include the identical upper-bound check."
+        ),
         runs=rows,
     )
 
@@ -287,10 +360,17 @@ def tables(res):
         "RSS ratio",
     ]
     fieldpairs = []
-    old, fix, cl, match, field, ref, loose = [], [], [], [], [], [], []
+    old, fix, nw, nwf, cl, match, field, ref, loose = [], [], [], [], [], [], [], [], []
     for row in res["runs"]:
         N, n = row["N"], row["n"]
-        r, s, a = row["reference"], row["sparse"], row["archived"]
+        r, s, d, df, a = (
+            row["reference"],
+            row["sparse"],
+            row["newton"],
+            row["newton_floor"],
+            row["archived"],
+        )
+        ns, nfs = row["newton_vs_sparse"], row["newton_floor_vs_sparse"]
         interval = f"[{decimal_bound(r['lower'], False)}, {decimal_bound(r['upper'])}]"
         old.append(
             [
@@ -317,6 +397,33 @@ def tables(res):
                 f"{s['peak_mib']:.1f}",
             ]
         )
+        nw.append(
+            [
+                N,
+                d["iters"],
+                decimal_bound(d["upper"]),
+                ceiling_sci(d["true_excess"][1]),
+                f"{d['total_cpu_s']:.3f}",
+                f"{d['verification_cpu_s']:.3f}",
+                f"{d['total_wall_s']:.3f}",
+                f"{d['peak_mib']:.1f}",
+                f"{ns['sparse_over_newton_CPU']:.2f}",
+                f"{ns['newton_over_sparse_RSS']:.2f}",
+            ]
+        )
+        nwf.append(
+            [
+                N,
+                f"{df['mu_end']:.4g}",
+                df["iters"],
+                decimal_bound(df["upper"]),
+                ceiling_sci(df["true_excess"][1]),
+                f"{df['total_cpu_s']:.3f}",
+                f"{df['peak_mib']:.1f}",
+                f"{nfs['sparse_over_newton_floor_CPU']:.2f}",
+                f"{nfs['newton_floor_over_sparse_RSS']:.2f}",
+            ]
+        )
         if "polar" not in row:
             continue
         c = row["polar"]
@@ -333,10 +440,11 @@ def tables(res):
                 f"{c['peak_mib']:.1f}",
             ]
         )
+        if "matched_pair" in row:
+            match.append(comparison_row(N, c, row["sparse_matched"], row["matched_pair"]))
         if N not in OVERLAP:
             continue
-        t, f, p = row["sparse_matched"], row["field"], row["matched_pair"]
-        match.append(comparison_row(N, c, t, p))
+        f = row["field"]
         if "field_pair" in row:
             fieldpairs.append(
                 comparison_row(N, f, row["sparse_fieldmatched"], row["field_pair"])
@@ -395,6 +503,35 @@ def tables(res):
             ],
             fix,
         ),
+        newton=table(
+            [
+                "$N$",
+                "Steps",
+                "Newton $U$",
+                "Excess cap",
+                "CPU",
+                "Check CPU",
+                "Wall",
+                "MiB",
+                "Sparse/Newton CPU",
+                "Newton/Sparse RSS",
+            ],
+            nw,
+        ),
+        newton_floor=table(
+            [
+                "$N$",
+                "Final $\\mu$",
+                "Steps",
+                "Newton $U$",
+                "Excess cap",
+                "CPU",
+                "MiB",
+                "Sparse/Newton CPU",
+                "Newton/Sparse RSS",
+            ],
+            nwf,
+        ),
         polar=table(
             [
                 "$N$",
@@ -437,17 +574,16 @@ def plot(res):
     from matplotlib.ticker import FuncFormatter
 
     rows = res["runs"]
-    small = [r for r in rows if r["N"] in OVERLAP]
     colors = {
+        "newton": "#c97a00",
         "sparse": "#006c73",
-        "sparse_matched": "#006c73",
         "polar": "#bb4725",
         "field": "#7558a1",
         "archived": "#6c7787",
     }
     markers = {
+        "newton": "v",
         "sparse": "o",
-        "sparse_matched": "o",
         "polar": "s",
         "field": "^",
         "archived": "D",
@@ -464,9 +600,9 @@ def plot(res):
             "axes.labelcolor": "#263c52",
         }
     )
-    fig = plt.figure(figsize=(12, 7.4), layout="constrained")
-    fig.get_layout_engine().set(hspace=0.085, wspace=0.025)
-    grid = fig.add_gridspec(2, 2, height_ratios=[1.04, 1])
+    fig = plt.figure(figsize=(12, 7.6), layout="constrained")
+    fig.get_layout_engine().set(hspace=0.09, wspace=0.03)
+    grid = fig.add_gridspec(2, 2, height_ratios=[1.06, 1])
     acc, time, ram = (
         fig.add_subplot(grid[0, :]),
         fig.add_subplot(grid[1, 0]),
@@ -491,12 +627,11 @@ def plot(res):
         )
 
     index = np.arange(len(rows))
-    short = index[: len(small)]
     acc.set_yscale("log")
     acc.axhline(1.0e-4, color="#985123", ls="--", lw=1.2)
     acc.text(
         0.99,
-        1.3e-4,
+        1.35e-4,
         "Target  0.0001",
         ha="right",
         va="bottom",
@@ -519,31 +654,62 @@ def plot(res):
         "polar",
         "Clarabel, polarization",
     )
+    # Dense Newton N=2 excess cap is 2.22e-16 (below axis); plot N>=3 and annotate N=2.
+    nw_idx = [i for i, r in enumerate(rows) if r["N"] >= 3]
+    draw(
+        acc,
+        nw_idx,
+        [rows[i]["newton"]["true_excess"][1] for i in nw_idx],
+        "newton",
+        "Dense Newton (reference.py)",
+    )
+    acc.annotate(
+        "Dense Newton\nN=2: 2.2e-16",
+        xy=(0, 1.05e-10),
+        xytext=(0.18, 8.0e-10),
+        fontsize=8.5,
+        color=colors["newton"],
+        arrowprops=dict(arrowstyle="->", color=colors["newton"], lw=1.1),
+    )
     acc.set_xticks(index, [f"N = {r['N']}\n{r['n']} fields" for r in rows])
-    acc.set_ylim(1.0e-8, 1.0e-3)
+    acc.set_ylim(1.0e-10, 1.0e-3)
     acc.set_ylabel("Relative excess, upper endpoint")
     acc.set_title(
         "Objective error against verified SDP intervals", fontweight="bold", loc="left", pad=13
     )
-    acc.legend(loc="lower right", frameon=False, ncol=3, fontsize=9)
+    acc.legend(
+        loc="center right",
+        bbox_to_anchor=(0.995, 0.34),
+        frameon=True,
+        facecolor="white",
+        framealpha=0.92,
+        edgecolor="none",
+        ncol=2,
+        fontsize=9,
+    )
     for ax, metric, title, unit in [
         (time, "total_cpu_s", "CPU time including the dual check", "Seconds"),
         (ram, "peak_mib", "Peak process memory", "MiB"),
     ]:
         for k, label in [
-            ("sparse_matched", "Sparse, calibrated"),
+            ("newton", "Dense Newton (reference.py)"),
+            ("sparse", "Sparse, fixed schedule"),
             ("polar", "Clarabel, polarization"),
             ("field", "Clarabel, field cliques"),
         ]:
-            draw(ax, short, [r[k][metric] for r in small], k, label)
-        ax.set_xticks(short, [f"{r['N']}" for r in small])
+            xs = [i for i, r in enumerate(rows) if k in r]
+            draw(ax, xs, [rows[i][k][metric] for i in xs], k, label)
+        ax.set_xticks(index, [f"{r['N']}" for r in rows])
         ax.set_title(title, fontweight="bold", loc="left", pad=10)
         ax.set_xlabel("Design side N")
         ax.set_ylabel(unit)
     time.set_yscale("log")
     time.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
-    time.set_ylim(0.01, 100)
-    ram.set_ylim(bottom=0)
+    time.set_ylim(0.01, 250)
+    ram.set_yscale("log")
+    ram.set_yticks([50, 100, 200, 500, 1000, 2000, 5000])
+    ram.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ram.set_ylim(50, 5500)
     ram.legend(loc="upper left", frameon=False, fontsize=9)
     fig.savefig(HERE / "scaling_plots.png", dpi=170, facecolor="white", bbox_inches="tight")
     plt.close(fig)

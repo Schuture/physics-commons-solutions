@@ -13,7 +13,7 @@ import scipy.sparse.linalg as sla
 
 from maxwell_qcqp import build_2d_tm_qcqp, eval_binary_design
 from reduced import eliminate, Barrier, cone_data
-from reference import polarization, herm
+from reference import polarization, herm, slack
 from verify import FieldData, lower_bound, require
 
 
@@ -165,6 +165,27 @@ def rejection_tests():
     return invalid
 
 
+def newton_dual_consistency(prob):
+    """Cross-check saved dense Newton dual multipliers across polarization and field forms."""
+    N = prob["N"]
+    ref = json.loads((DATA / "study" / f"reference_{N:02d}_1.json").read_text())
+    nw = json.loads((DATA / "study" / f"newton_{N:02d}_1.json").read_text())
+    require(nw["y"] == ref["y"] and nw["cert"]["upper"] == ref["cert"]["upper"], f"newton!=ref N={N}")
+    A, h, q = polarization(prob)
+    y = np.asarray(nw["y"], dtype=float)
+    Z = slack(np.r_[y, 1.0], A, h, q)
+    H, g = Z[:-1, :-1], Z[:-1, -1]
+    u_polar = float(1.0 + np.vdot(g, np.linalg.solve(H, g)).real)
+    p = eliminate(prob)
+    _, state = Barrier(p).evaluate(y, 0.0)
+    require(state is not None, f"newton dual not strict in field form N={N}")
+    u_field = state[2]
+    diff = abs(u_polar - u_field) / max(1.0, abs(u_field))
+    cert_diff = abs(u_field - nw["cert"]["upper"]) / max(1.0, abs(nw["cert"]["upper"]))
+    require(diff < 1e-11 and cert_diff < 1e-11, f"newton dual mismatch N={N}: {diff}, {cert_diff}")
+    return dict(N=N, polar_vs_field_rel=float(diff), field_vs_cert_rel=float(cert_diff))
+
+
 if __name__ == "__main__":
     p = build_2d_tm_qcqp(2)
     values = {
@@ -180,6 +201,7 @@ if __name__ == "__main__":
         enumeration_N2=values,
         checks=cases,
         lifted_checks=[original_moments(build_2d_tm_qcqp(n)) for n in SIZES],
+        newton_dual_checks=[newton_dual_consistency(build_2d_tm_qcqp(n)) for n in SIZES],
         rejected_bad_witnesses=rejection_tests(),
     )
     save(DATA / "supplemental_checks.json", record)

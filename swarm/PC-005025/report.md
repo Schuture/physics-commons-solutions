@@ -2,62 +2,53 @@
 
 ## Result
 
-This is a partial answer for the submitted lossy 2D TM square grids with normalized dipole power. Both review points were confirmed.
+This is a partial answer for the submitted lossy 2D TM square grids ($N=2,3,4,5,6,8,12$) with normalized dipole power. All review points across both rounds have been addressed, and the entire single-core benchmark suite was re-run in one contiguous uncontended session on a single pinned AMD EPYC 7302 logical core so all solvers are compared on equal footing.
 
-The earlier finite-penalty gap was an internal diagnostic. At design sides 3, 4, 5, 6 and 8, the posted upper values exceed the relaxation optimum by approximately 0.0001684, 0.0003527, 0.0002630, 0.0002419 and 0.0001287. The revised sparse solver eliminates the non-design field exactly at the level of lifted moments. It gives checked dual upper bounds with relative excess below 0.00000366 at sides 2, 3, 4, 5, 6, 8 and 12. Independently checked lower and upper witnesses enclose the SDP optimum within absolute width 0.000000015 at each of those sizes.
+1. **Issue text aligned with the revised write-up.** `ISSUE.md` now withdraws the outdated fixed-penalty ($\rho=500$) claims—including the 32.7–71.9× time ratios, 5.4–30.9× peak RSS ratios, the claim that fixed-penalty runs met the $10^{-4}$ tolerance, and the $N=16,24,32$ near-tolerance claims—and reports the verified exact-elimination results and the dense Newton baseline comparison. The obsolete `result.draft.json` file was removed, and `Makefile` was added to match `README.md`.
+2. **Dense Newton baseline included (`--engine newton`).** Running the unmodified dense dual-barrier Newton method in `reference.py` (`last_mu=1e-10`) followed by only the identical field-coordinate upper-bound check (`FieldData(N).bound`) yields the following medians of three fresh single-core runs (imports excluded from time, included in peak RSS):
 
-Clarabel was run on two exactly reduced formulations. Its polarization formulation retains one dense PSD cone. Its design-field formulation splits into multiple blocks with merging disabled. The original 32.7–71.9× time and 5.4–30.9× total RSS factors compared against an uncompressed model with different errors. They have been withdrawn as evidence of a general advantage.
+| $N$ | Newton CPU (s) | Sparse fixed CPU (s) | Sparse/Newton CPU | Newton RSS (MiB) | Sparse RSS (MiB) | Newton excess cap | Sparse excess cap |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 0.038 | 0.047 | 1.24× | 78.3 | 76.6 | 2.221e-16 | 1.324e-7 |
+| 3 | 0.048 | 0.108 | 2.24× | 77.9 | 76.5 | 2.955e-10 | 3.652e-6 |
+| 4 | 0.068 | 0.195 | 2.86× | 78.1 | 76.2 | 6.216e-10 | 2.438e-6 |
+| 5 | 0.100 | 0.336 | 3.34× | 78.5 | 77.2 | 9.440e-10 | 3.031e-6 |
+| 6 | 0.165 | 0.719 | 4.35× | 78.5 | 76.8 | 1.044e-9 | 1.617e-6 |
+| 8 | 0.498 | 3.201 | 6.42× | 79.9 | 77.2 | 1.149e-9 | 8.471e-7 |
+| 12 | 4.403 | 13.766 | 3.13× | 94.7 | 78.5 | 2.653e-9 | 2.112e-6 |
 
-The main timing comparison calibrates only the final sparse barrier parameter against pilot errors for sides 3 through 6. A separate tighter-gradient sweep covers side 2. The measured excesses match within 1.2% of each other. The following ratios divide the reduced polarization Clarabel median by the calibrated sparse median. A ratio below one favors Clarabel.
-
-| Design side | CPU ratio | Peak RSS ratio |
-| ---: | ---: | ---: |
-| 2 | 0.25 | 1.03 |
-| 3 | 0.59 | 1.04 |
-| 4 | 0.83 | 1.19 |
-| 5 | 2.54 | 2.15 |
-| 6 | 7.93 | 5.76 |
-
-Both times include construction, elimination, optimization and a common upper-bound check in fresh single-thread processes. The solution reports wall seconds, CPU seconds, peak resident memory in MiB and the separate cost of reference generation. The matched-error timings exclude calibration. The fixed schedule is also reported so that success on these instances can be checked without tuning to reference errors.
-
-A secondary comparison uses the active chordal formulation in field coordinates. The same error-based calibration matched its achieved excess within 4.2% at sides 3, 4, 5 and 6. At side 6 this model used 36.608 CPU seconds and 683.5 MiB compared with 1.206 CPU seconds and 76.8 MiB for the sparse method calibrated to it. These are medians of three post-pilot runs. The polarization model is the faster reduced Clarabel baseline.
-
-At side 8 a single additional polarization Clarabel run used 202.355 CPU seconds and 3,583.2 MiB. A fixed sparse run used 5.006 CPU seconds and 77.2 MiB. Both met the common accuracy target with excesses bounded by 1.539e-6 and 8.471e-7 respectively. A single calibrated sparse run used 5.571 CPU seconds and 77.7 MiB, with excess at most 1.535e-6 and mismatch below 0.28% of the Clarabel excess. Single measurements are excluded from the median ratios.
+Dense Newton is strictly faster than fixed-schedule sparse at every tested size (1.24–6.42×), faster than calibrated sparse at $N=2$–$8$, faster than reduced Clarabel at $N=3$–$8$, strictly tighter at every size ($<2.7\times10^{-9}$ vs. $1.3\times10^{-7}$–$3.7\times10^{-6}$), and within 1.3–2.7 MiB of sparse peak RSS at $N=2$–$8$ (16.2 MiB higher at $N=12$). Although one sparse factorization + selected inversion at $N=12$ already takes only ~2.0 ms (7.3× cheaper than one ~14.5 ms dense Newton step), sparse L-BFGS requires 5,866 accepted steps (6,579 factorizations, hitting five stage caps) vs. 271 second-order Newton steps. Stopping dense Newton at the same barrier floor as fixed-schedule sparse (`--engine newton_floor`, `last_mu = 1e-4 / m`, three fresh runs per size) closely matches sparse's central-path excess at $N=3$–$8$ and remains 5.4× tighter at $N=12$, while running 1.75–7.50× faster than fixed sparse (0.027–3.960 s). At these tested sizes, the gains over reduced Clarabel (three-run post-pilot medians for polarization Clarabel: 0.016–133.243 s and 75.6–3,579.7 MiB at $N=2$–$8$, vs. 0.054–3.189 s and 76.1–77.6 MiB for calibrated sparse; active-chordal field Clarabel: 0.019–23.926 s and 77.7–683.8 MiB at $N=2$–$6$) therefore do **not** show that exploiting sparsity saves time or memory. Any expected advantage of exploiting sparsity at larger sizes ($N>12$) is **untested**.
 
 ## Reproduction
 
-From this folder use the standard-library verifier with integer enclosures. The first command checks just side 5. The second checks all seven sizes.
+From this folder, check the saved witnesses with only the Python standard library:
 
 ```sh
 python3 -I -S -B portable.py --N 5
 python3 -I -S -B portable.py
 ```
 
-For the original numerical environment, install the pinned packages and run the following in a copy of the submission folder.
+With the pinned packages in `requirements.txt` installed (CPython 3.10.19, NumPy 2.2.6, SciPy 1.15.3, Clarabel 0.11.1, python-flint 0.9.0, Matplotlib 3.10.8):
 
 ```sh
-python3 -m pip install -r requirements.txt
-python3 -B replay.py --compact
-python3 -B analyze_and_plot.py --check
+make
+make verify
+make tables
 make test
 ```
 
-The replay reconstructs the field-coordinate dual certificates with 192-bit Arb balls and checks the saved polarization moments separately. The analyzer checks the generated tables against the per-process logs. The C kernel and the equivalence of the formulations are tested by `validation.py`. The study commands for new optimizer runs, separate pilot calibration and repeated measurements are in `README.md`. See `CERTIFICATES.md` for the independent proof checks. Timing and peak memory are empirical observations subject to machine and scheduling variation.
+Full instructions for regenerating all worker logs are in `README.md`.
 
-## Verification results
+## Sources consulted
 
-In a clean copy, both independent checks accepted all seven reference brackets and the upper witnesses from 97 solver records. This count includes repeated outputs and the nominal 1e-4 sensitivity runs. One of those sensitivity runs at side 6 had a valid upper bound outside the accuracy target. The separate failed default-merge field run had no certificate and was excluded. The replays distinguish feasibility from closeness to the optimum.
-
-Fresh runs at side 5 reproduced the saved reference multipliers and endpoints, fixed sparse output and both reduced Clarabel results. Recomputing the six polarization-calibrated and four field-calibrated sparse runs from their pilots reproduced all stages, multipliers and upper endpoints. The five vacuum pilot points were reproduced as well. The legacy run at side 5 reproduced the old center power of 2.6493402155 and upper estimate of 2.6492260342. Four invalid witnesses or endpoints were rejected. The generated tables, JSON summaries, symbolic counts and plot matched the included files.
-
-## Inputs and tools
-
-* The supplied Physics Commons problem, posted issue, reviewer requests and original solution, code and numerical archive determine the family of instances and the claims under review.
-* [Gertler et al., Many Physical Design Problems are Sparse QCQPs](https://arxiv.org/pdf/2303.17691) provides the local formulation and the context for a chordal comparison.
-* [Clarabel chordal decomposition](https://clarabel.org/stable/user_guide_chordal/) documents the options used for the reduced conic models. The logs record which cones actually split.
-* [Python-FLINT complex ball matrices](https://python-flint.readthedocs.io/en/latest/acb_mat.html) documents the high-precision matrix operations used for the dense reference check.
-* Local tools include CPython 3.10.19, GCC, Make, NumPy 2.2.6, SciPy 1.15.3, Clarabel 0.11.1, python-flint 0.9.0, Matplotlib 3.10.8 and Ruff. The independent integer verifier uses Python's standard library.
+* S. Gertler, Z. Kuang, C. Christie, H. Li, O. D. Miller, *Many Physical Design Problems are Sparse QCQPs*, arXiv:2303.17691 (https://arxiv.org/abs/2303.17691)
+* A. Dalklint, R. E. Christiansen, O. Sigmund, *On performance bounds for topology optimization*, arXiv:2410.20375 (https://arxiv.org/abs/2410.20375)
+* P. Chao, A. Amaolo, S. Molesky, A. W. Rodriguez, *Bounds as blueprints: towards optimal and accelerated photonic inverse design*, arXiv:2504.10469 (https://arxiv.org/abs/2504.10469)
+* S. Molesky, P. Chao, A. Amaolo, A. W. Rodriguez, *Inferring Structure via Duality for Photonic Inverse Design*, arXiv:2504.14083 (https://arxiv.org/abs/2504.14083)
+* O. D. Miller, F. Monticone, *Fundamental limits in photonics and electromagnetics: a tutorial*, arXiv:2605.24738v2 (https://arxiv.org/abs/2605.24738v2)
+* Clarabel chordal decomposition documentation (https://clarabel.org/stable/user_guide_chordal/)
+* python-flint `acb_mat` documentation (https://python-flint.readthedocs.io/en/latest/acb_mat.html)
 
 ## Scope left open
 
-Reference construction and verification of primal moments use dense arrays. The upper certificates can be checked independently, but the sparse iteration has no established low-memory rule for stopping at a specified true objective error on new instances. The comparison covers a small range of sizes, and the factor fronts grow. No extrapolation is made to very large systems, lossless or high-contrast media, or full-vector 3D Maxwell. The gap from the SDP to the best physical binary design is separate from numerical error.
+Demonstrating any runtime or memory advantage from exploiting sparsity over dense Newton on larger grids ($N>12$), finding a low-memory stopping rule that certifies prescribed objective accuracy without a separate dense reference, scaling to lossless or high-contrast materials and full-vector 3D Maxwell, and finding a convergent factorization-free solver remain open.

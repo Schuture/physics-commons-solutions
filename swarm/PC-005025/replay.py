@@ -48,6 +48,7 @@ def check_all(folder, N, compact=False):
             require(field.bound(test["y"])["upper"] <= test["upper"], "invalid vacuum pilot")
     count = 0
     methods = set()
+    uppers = {}
     for file in sorted(folder.glob(f"*_{N:02d}_*.json")):
         if file == path:
             continue
@@ -70,15 +71,34 @@ def check_all(folder, N, compact=False):
                 f"  {file.name:30s} U={u:.13g} excess=[{max(e[0], 0):.6g},"
                 f"{e[1]:.6g}]  {'PASS' if ok else 'OUTSIDE TARGET'}"
             )
-        if name in ("sparse", "polar", "sparse_matched", "sparse_fieldmatched", "field"):
+        if name in (
+            "newton",
+            "newton_floor",
+            "sparse",
+            "polar",
+            "sparse_matched",
+            "sparse_fieldmatched",
+            "field",
+        ):
             require(ok, f"{file.name} exceeds 1e-4")
         if name == "sparse":
             require(F(u) / F(R["lower"]) - 1 < F(366, 10**8), f"{file.name} excess")
+        if name == "newton":
+            require(F(u) <= F(R["upper"]), f"{file.name} above reference upper")
         if name == "polar_loose" and N == 6:
             require(F(u) / F(R["upper"]) - 1 > F(218, 10**6), "loose Clarabel excess")
+        uppers.setdefault(name, set()).add(F(u))
         count += 1
         methods.add(name)
-    require("sparse" in methods, f"N={N} missing sparse solution")
+    require(
+        {"sparse", "newton", "newton_floor"} <= methods,
+        f"N={N} missing sparse or newton solution",
+    )
+    require(max(uppers["newton"]) < min(uppers["sparse"]), f"N={N} newton not tighter than sparse")
+    if "polar" in uppers:
+        require(max(uppers["newton"]) < min(uppers["polar"]), f"N={N} newton not tighter than polar")
+    if "field" in uppers:
+        require(max(uppers["newton"]) < min(uppers["field"]), f"N={N} newton not tighter than field")
     if 3 <= N <= 6:
         require("sparse_fieldmatched" in methods, "missing matched field comparison")
     if N == 8:

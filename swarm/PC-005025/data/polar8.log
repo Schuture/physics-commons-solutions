@@ -44,5 +44,5 @@ iter    pcost        dcost       gap       pres      dres      k/t        μ    
  15  +5.5743e+00  +5.5743e+00  4.27e-07  9.19e-08  2.72e-07  1.55e-06  5.58e-06  8.45e-01  
 ---------------------------------------------------------------------------------------------
 Terminated with status = Solved
-solve time = 879.072829835s
-polar       N= 8 Solved cert={'upper': 5.574268340390708, 'min_pivot': 0.0005454533475722251, 'augmented_nnz': 1790, 'P_vac_lower': 0.21757478775627642, 'bits': 192} cpu=202.35517s wall=882.90773s peak=3583.22 MiB
+solve time = 131.016422071s
+polar       N= 8 Solved cert={'upper': 5.574268340390708, 'min_pivot': 0.0005454533475722251, 'augmented_nnz': 1790, 'P_vac_lower': 0.21757478775627642, 'bits': 192} cpu=131.65270s wall=131.67468s peak=3579.69 MiB

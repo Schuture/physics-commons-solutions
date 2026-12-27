@@ -20,14 +20,22 @@ def symbolic(N):
     A = R + sp.eye(N * N) + sp.kron(E, identity) + sp.kron(identity, E)
     H = (A.T @ A).tocsc()
     L = SparseHermitianLDL(H, field_order(N))
+    m = N * N
+    k = 2 * m + 1
+    dense_hess_bytes = 8 * k * k
+    # P, Q, W (3 complex128 k x k) + K (1 float64 k x k) + U, V, UR, VR (4 complex128 k x (m+1))
+    # + Z, L, R (3 complex128 (m+1) x (m+1)) allocated in reference.py's newton loop.
+    dense_arr_bytes = 56 * k * k + 64 * k * (m + 1) + 48 * (m + 1) * (m + 1)
     return dict(
         N=N,
         n=(N + 6) ** 2,
-        m=N * N,
+        m=m,
         nnzH=L.nnz_orig,
         nnzL=L.nnzL,
         max_col=L.max_col,
         factor_arrays_mib=L.nnzL * 36 / 2**20,
+        dense_newton_hessian_mib=dense_hess_bytes / 2**20,
+        dense_newton_arrays_mib=dense_arr_bytes / 2**20,
     )
 
 

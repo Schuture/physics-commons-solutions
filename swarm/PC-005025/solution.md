@@ -2,7 +2,7 @@
 
 **Partial answer.** For the discrete dipole-power problem below, a sparse dual log-barrier solver with exact elimination of the non-design fields returns verified upper bounds within $10^{-4}$ relative error of the SDP optimum at $N=2,3,4,5,6,8,12$. This is an **instance-by-instance** statement. The evidence for accuracy includes independently checked feasible SDP moments. Computing those reference moments uses dense matrices. The sparse solver alone certifies the upper side.
 
-The earlier stopping test gave a false impression of accuracy at $N=3,4,5,6,8$. The earlier speedup also depended on retaining all non-design fields in the Clarabel model. At closely matched objective errors, reduced polarization Clarabel took fewer CPU seconds at $N=2,3,4$. The sparse solver took fewer at $N=5,6$ and used about one sixth of Clarabel's peak memory at $N=6$. Sections 2 and 6 give the corrections and measurements.
+The earlier stopping test gave a false impression of accuracy at $N=3,4,5,6,8$. The earlier speedup also depended on retaining all non-design fields in the Clarabel model. At closely matched objective errors, reduced polarization Clarabel took fewer CPU seconds at $N=2,3,4$, while the calibrated sparse solver took fewer at $N=5,6,8$ and used roughly 5.7–46× less peak memory at $N=6,8$. **However, when the dense dual-barrier Newton method in `reference.py` is run as a solver baseline with the same upper-bound check on one core, it is faster than the sparse solver at every tested size $N=2,3,4,5,6,8,12$ (by factors of 1.24–6.42× against the fixed schedule), returns strictly tighter verified bounds (relative excess below $2.7\times10^{-9}$), and uses comparable peak process memory (77.9–94.7 MiB versus 76.2–78.5 MiB).** At these sizes, the gains over Clarabel therefore do **not** show that exploiting sparsity saves time or memory; any expected advantage of the sparse solver over dense methods at larger sizes ($N>12$) is **untested**. Sections 2 and 6 give the corrections and measurements.
 
 ## 1. Problem and normalization
 
@@ -78,7 +78,7 @@ $$
 $$
 The constraints become $\bar z_i(K_z z-h_z t)_i=0$, and the power is $|t|^2+\operatorname{Im}(\bar t\,G_{oD}z)/P$. Since $z=Ax-bt$ and $A$ is invertible when $F$ and $L_b$ are, these too are congruent SDPs. Section 5 verifies the inversions for each reported grid. Both reductions retain all $2m$ real design equations. Neither places a penalty on a non-design node.
 
-## 4. Revised sparse solver and Clarabel models
+## 4. Revised sparse solver, dense Newton baseline, and Clarabel models
 
 Write $R=[A,-b]$, $S=[A-sI,-b]$ in field coordinates or $R=[I,0]$, $S=[K_z,-h_z]$ in polarization coordinates. The objective matrix is
 $$
@@ -112,6 +112,10 @@ Three stages hit the cap at $N=8$ and five at $N=12$. At $N=12$ even the last st
 `reduced.py` forms the affine slack before passing it to Clarabel 0.11.1. For either coordinate choice the real PSD constraint has order $2m+1$ instead of $2n+1$. Realify $H$ as the block matrix with rows $(\operatorname{Re}H,-\operatorname{Im}H)$ and $(\operatorname{Im}H,\operatorname{Re}H)$, stack the real and imaginary parts of $g$, and keep one last real coordinate. A common phase makes any homogeneous coordinate real without changing the quadratic form. The code packs the upper triangle by columns, scaling off-diagonal entries by $\sqrt2$.
 
 We enable [Clarabel's chordal decomposition](https://clarabel.org/stable/user_guide_chordal/) with compact storage and set absolute gap, relative gap and feasibility tolerances to $10^{-6}$. The polarization baseline uses `clique_graph`. Its dense Green coupling leaves a single cone. The separate design-field baseline uses the same sparse operators as RDLB-LDL, with merging disabled so the decomposition is visible when available. Section 6 distinguishes those cases. We check the returned multipliers for both baselines. The raw Clarabel cost alone need not be an upper bound.
+
+### 4.3 Dense dual-barrier Newton baseline (`reference.py`)
+
+To separate the effect of exploiting sparsity from the effect of avoiding a general-purpose conic IPM, we also benchmark the dense dual-barrier Newton method in `reference.py` (`newton(prob)`, default `last_mu=1e-10`) as an upper-bound solver baseline (`--engine newton`). It eliminates the shell via polarization coordinates, forms the $(2m+1)\times(2m+1)$ real Newton Hessian directly from the rank-one outer products of the $m+1$ augmented slack inverse without lifting constraints into an $\binom{2m+2}{2}$-dimensional `svec` cone, and follows the barrier path down to $\mu=10^{-10}$ (including its six final primal projection steps, left unmodified). In the solver comparison (`--engine newton`), its returned multipliers `y` are verified by the **exact same** Section 5.1 upper-bound check `FieldData(N).bound(y)` used for the sparse and Clarabel solvers, omitting the separate dense ball-arithmetic primal check `lower_bound(N, T)`. Asymptotically, dense Newton requires $\Theta(m^2)=\Theta(N^4)$ storage and $\Theta(m^3)=\Theta(N^6)$ flops per step, whereas sparse nested-dissection $LDL^\dagger$ uses $\Theta(N^2\log N)$ factor nonzeros; however, Section 6 shows that at all tested sizes $N\le 12$ the dense baseline is faster, strictly tighter, and within 16.2 MiB of the sparse solver's total peak RSS.
 
 ## 5. Verifying feasibility and true objective error
 
@@ -151,11 +155,11 @@ We require **$10000U\le10001L_*$** using exact rational comparisons of stored en
 
 ## 6. Timings and scope
 
-### 6.1 Fixed settings and common acceptance criterion
+### 6.1 Fixed settings, dense Newton baseline, and common acceptance criterion
 
-All runs use the Section 1 instances. Each worker is a fresh Linux process pinned to one logical CPU on an AMD EPYC 7302. BLAS, OpenMP, Rayon, Clarabel and FLINT use one thread. CPU seconds are process time. Wall seconds include descheduling on a shared machine, which varied substantially between runs. We use CPU time for the ratios and also give elapsed time. Peak resident set size is Linux `ru_maxrss` divided by 1024 in **MiB**, including imports and verification. We make no subtraction for an estimated interpreter baseline.
+All runs use the Section 1 instances. Each worker is a fresh Linux process pinned to the same single logical CPU on an AMD EPYC 7302 in one contiguous session. BLAS, OpenMP, Rayon, Clarabel and FLINT use one thread. CPU seconds are process time; wall seconds match CPU seconds within 2% across all worker logs in this uncontended session, and both are reported. Peak resident set size is Linux `ru_maxrss` divided by 1024 in **MiB**, including imports and verification. We make no subtraction for an estimated interpreter baseline.
 
-Both clocks start after identical imports and before building the physical instance. Totals include the vacuum normalization, elimination, matrix construction, solver setup, optimization and the complete Section 5.1 upper check. “Check CPU” is the included verification component. The times exclude Python startup, file output and the separate reference calculation. For $N=2$ through 6 we give component-wise medians of three fresh runs. The fixed sparse and Clarabel methods each had one earlier pilot. Calibration runs are described below. Larger sizes are single measurements. The $N=2$ through 6 field comparison was repeated in a separate session on the same CPU model with the same package versions. At $N=8$ we use the second sparse run for the comparison on the same logical CPU as the Clarabel run. The first produced the same upper endpoint and is also archived. The logs include the individual times, memory measurements, raw costs and multipliers. Repeated candidates on the same schedule gave identical verified endpoints.
+Both clocks start after identical imports and before building the physical instance. Totals include the vacuum normalization, elimination, matrix construction, solver setup, optimization and the complete Section 5.1 upper check. “Check CPU” is the included verification component. The times exclude Python startup, file output and the separate two-sided reference calculation. For fixed sparse ($N=2$–$12$), dense Newton (`newton` and `newton_floor`, $N=2$–$12$), reduced polarization Clarabel ($N=2$–$8$), active-chordal field Clarabel ($N=2$–$6$), and calibrated sparse ($N=2$–$8$ against polarization Clarabel; $N=3$–$6$ against field Clarabel), every main table entry is the component-wise median of three fresh post-pilot runs. The default sparse and Clarabel methods each had one earlier pilot (excluded from medians at $N=2$–$8$ for sparse and polarization Clarabel, and at $N=2$–$6$ for field Clarabel). Calibration runs are described below. The logs include the individual times, memory measurements, raw costs and multipliers. Repeated candidates on the same schedule gave identical verified endpoints.
 
 Every reported success uses the same $10^{-4}$ true relative error criterion, checked **after** solving. “Excess cap” is $U/L_*-1$ rounded up. The $U$ columns round upward to ten decimal places. The caps use the original full-precision endpoints.
 
@@ -165,15 +169,51 @@ Every reported success uses the same $10^{-4}$ true relative error criterion, ch
 
 | $N$ | nnz($L_f$) | Steps | Sparse $U$ | Excess cap | CPU | Check CPU | Wall | MiB |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 10 | 77 | 1.0000001324 | 1.324e-7 | 0.076 | 0.014 | 0.421 | 76.7 |
-| 3 | 45 | 270 | 3.0460713747 | 3.652e-6 | 0.175 | 0.025 | 0.887 | 75.9 |
-| 4 | 136 | 507 | 2.5740673539 | 2.438e-6 | 0.290 | 0.040 | 1.324 | 76.6 |
-| 5 | 321 | 792 | 2.6485375168 | 3.031e-6 | 0.499 | 0.068 | 2.354 | 76.5 |
-| 6 | 634 | 1544 | 3.4491619493 | 1.617e-6 | 1.116 | 0.105 | 5.942 | 77.2 |
-| 8 | 1726 | 4433 | 5.5742644858 | 8.471e-7 | 5.006 | 0.206 | 14.564 | 77.2 |
-| 12 | 6929 | 5866 | 5.4287912188 | 2.112e-6 | 22.609 | 0.761 | 96.505 | 78.6 |
+| 2 | 10 | 77 | 1.0000001324 | 1.324e-7 | 0.047 | 0.010 | 0.047 | 76.6 |
+| 3 | 45 | 270 | 3.0460713747 | 3.652e-6 | 0.108 | 0.017 | 0.108 | 76.5 |
+| 4 | 136 | 507 | 2.5740673539 | 2.438e-6 | 0.195 | 0.028 | 0.195 | 76.2 |
+| 5 | 321 | 792 | 2.6485375168 | 3.031e-6 | 0.336 | 0.045 | 0.336 | 77.2 |
+| 6 | 634 | 1544 | 3.4491619493 | 1.617e-6 | 0.719 | 0.069 | 0.719 | 76.8 |
+| 8 | 1726 | 4433 | 5.5742644858 | 8.471e-7 | 3.201 | 0.145 | 3.202 | 77.2 |
+| 12 | 6929 | 5866 | 5.4287912188 | 2.112e-6 | 13.766 | 0.500 | 13.768 | 78.5 |
 
 <!-- END:fixed -->
+
+**Dense Newton baseline (`reference.py`) with the identical upper-bound check.** Each worker runs `newton(prob)` (unmodified, `last_mu=1e-10`) followed only by `FieldData(N).bound(y)`, excluding `lower_bound(N, T)`. “Sparse/Newton CPU” divides the fixed-schedule sparse median CPU time above by the dense Newton median CPU time (values above 1 favor dense Newton). “Newton/Sparse RSS” divides dense Newton's median peak RSS by the fixed-schedule sparse median peak RSS.
+
+<!-- TABLE:newton -->
+
+| $N$ | Steps | Newton $U$ | Excess cap | CPU | Check CPU | Wall | MiB | Sparse/Newton CPU | Newton/Sparse RSS |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 128 | 1.0000000001 | 2.221e-16 | 0.038 | 0.010 | 0.038 | 78.3 | 1.24 | 1.02 |
+| 3 | 132 | 3.0460602529 | 2.955e-10 | 0.048 | 0.017 | 0.048 | 77.9 | 2.24 | 1.02 |
+| 4 | 138 | 2.5740610806 | 6.216e-10 | 0.068 | 0.028 | 0.068 | 78.1 | 2.86 | 1.02 |
+| 5 | 140 | 2.6485294934 | 9.440e-10 | 0.100 | 0.045 | 0.101 | 78.5 | 3.34 | 1.02 |
+| 6 | 158 | 3.4491563767 | 1.044e-9 | 0.165 | 0.070 | 0.165 | 78.5 | 4.35 | 1.02 |
+| 8 | 201 | 5.5742597703 | 1.149e-9 | 0.498 | 0.145 | 0.499 | 79.9 | 6.42 | 1.04 |
+| 12 | 271 | 5.4287797688 | 2.653e-9 | 4.403 | 0.498 | 4.403 | 94.7 | 3.13 | 1.21 |
+
+<!-- END:newton -->
+
+Across **every tested size** $N=2,3,4,5,6,8,12$, dense Newton is strictly faster than the fixed-schedule sparse solver (by factors of 1.24× to 6.42×; at $N=6,8,12$ the medians are 0.165, 0.498 and 4.403 CPU seconds against 0.719, 3.201 and 13.766 CPU seconds, with completely disjoint three-run ranges at every size), and also faster than the calibrated sparse runs in Sections 6.2–6.3. Simultaneously, dense Newton delivers strictly tighter certified upper bounds than both sparse schedules and both Clarabel baselines at every size (relative excess below $2.7\times10^{-9}$, two to three orders of magnitude tighter than sparse and Clarabel). Its total peak RSS stays within 1.3–2.7 MiB of the sparse solver at $N=2$–$8$ (77.9–79.9 MiB vs. 76.2–77.2 MiB) and is 94.7 MiB vs. 78.5 MiB at $N=12$ (a 16.2 MiB, 1.21× difference). The six final primal projection steps inside unmodified `newton(prob)` account for only ~0.5–1% of total CPU time (~24 ms at $N=12$).
+
+The per-step cost explains why dense Newton wins at these sizes. At $N=12$, one sparse factorization and selected inversion takes about 2.0 ms (already 7.3× cheaper than one dense Newton step at about 14.5 ms), and ~89% of `solve_sparse`'s time is spent inside the compiled C sparse $LDL^\dagger$ factorization (~38%) and Takahashi selected inversion (~51%), with only ~5% Python overhead. Dense Newton still wins because the first-order L-BFGS schedule requires 5,866 accepted steps (6,579 factorizations, hitting the 1,000-iteration stage cap on five stages), whereas second-order Newton reaches $\mu=10^{-10}$ in 271 steps. As a sensitivity check (`--engine newton_floor`), stopping dense Newton at the **same** barrier floor $\mu_{\rm end}=10^{-4}/m$ used by fixed-schedule sparse matches the central-path excess within 0.5% at $N=3$–$8$ and remains 5.4× tighter at $N=12$ (where sparse hits stage caps), while widening dense Newton's CPU advantage to 1.75–7.50× (medians of three fresh runs):
+
+<!-- TABLE:newton_floor -->
+
+| $N$ | Final $\mu$ | Steps | Newton $U$ | Excess cap | CPU | MiB | Sparse/Newton CPU | Newton/Sparse RSS |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 2.5e-05 | 69 | 1.0000001370 | 1.370e-7 | 0.027 | 76.4 | 1.75 | 1.00 |
+| 3 | 1.111e-05 | 79 | 3.0460713686 | 3.650e-6 | 0.039 | 75.7 | 2.77 | 0.99 |
+| 4 | 6.25e-06 | 85 | 2.5740673381 | 2.432e-6 | 0.055 | 77.5 | 3.52 | 1.02 |
+| 5 | 4e-06 | 89 | 2.6485375087 | 3.028e-6 | 0.083 | 77.9 | 4.07 | 1.01 |
+| 6 | 2.778e-06 | 107 | 3.4491619410 | 1.615e-6 | 0.139 | 78.3 | 5.19 | 1.02 |
+| 8 | 1.563e-06 | 158 | 5.5742644623 | 8.429e-7 | 0.427 | 79.8 | 7.50 | 1.03 |
+| 12 | 6.944e-07 | 227 | 5.4287818603 | 3.880e-7 | 3.960 | 94.2 | 3.48 | 1.20 |
+
+<!-- END:newton_floor -->
+
+**Plain conclusion on sparsity at the tested sizes.** Because the dense Newton baseline in `reference.py` beats the sparse solver in CPU time and objective accuracy at every tested size $N=2$–$12$ while using comparable peak memory, **the runtime and memory gains over Clarabel at these sizes do not demonstrate that exploiting sparsity saves time or memory**. Those gains over Clarabel reflect eliminating the non-design shell and avoiding general-purpose conic IPM lifting overhead ($\binom{2m+2}{2}$-dimensional `svec` cones and KKT matrices), which dense Newton avoids just as effectively—at $N=3,4,5,6,8$, dense Newton is also 1.63×, 3.04×, 10.91×, 42.42× and 267.31× faster than reduced polarization Clarabel, using 44.8× less peak RSS at $N=8$ (79.9 vs. 3,579.7 MiB). Although dense Newton's $\Theta(m^2)=\Theta(N^4)$ storage and $\Theta(m^3)=\Theta(N^6)$ per-step work grow faster asymptotically than the sparse nested-dissection factor (notice the Sparse/Newton CPU ratio drops from 6.42× at $N=8$ to 3.13× at $N=12$, while sparse also hits iteration caps on five stages at $N=12$), **any expected time or memory advantage of exploiting sparsity at larger sizes ($N>12$) is untested here**.
 
 **Clarabel with the shell eliminated in polarization coordinates.** The cone order is $2m+1$. For example, the $N=6$ raw cost falls below the reference interval. Recomputing $U$ at the returned $y$ corrects the small infeasibility of that scalar.
 
@@ -181,16 +221,16 @@ Every reported success uses the same $10^{-4}$ true relative error criterion, ch
 
 | $N$ | PSD order | Raw cost | Clarabel $U$ | Excess cap | CPU | Check CPU | Wall | MiB |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 9 | 1.0000000129 | 1.0000000258 | 2.572e-8 | 0.021 | 0.012 | 0.079 | 78.1 |
-| 3 | 19 | 3.0460601286 | 3.0460637289 | 1.142e-6 | 0.102 | 0.024 | 0.500 | 78.6 |
-| 4 | 33 | 2.5740613020 | 2.5740616881 | 2.367e-7 | 0.278 | 0.042 | 1.399 | 91.5 |
-| 5 | 51 | 2.6485297108 | 2.6485302361 | 2.814e-7 | 1.492 | 0.067 | 7.274 | 165.2 |
-| 6 | 73 | 3.4491561962 | 3.4491573455 | 2.820e-7 | 9.510 | 0.108 | 50.238 | 442.1 |
-| 8 | 129 | 5.5742619582 | 5.5742683404 | 1.539e-6 | 202.355 | 0.207 | 882.908 | 3583.2 |
+| 2 | 9 | 1.0000000129 | 1.0000000258 | 2.572e-8 | 0.016 | 0.010 | 0.016 | 75.6 |
+| 3 | 19 | 3.0460601286 | 3.0460637289 | 1.142e-6 | 0.079 | 0.017 | 0.080 | 80.3 |
+| 4 | 33 | 2.5740613020 | 2.5740616881 | 2.367e-7 | 0.207 | 0.028 | 0.209 | 91.8 |
+| 5 | 51 | 2.6485297108 | 2.6485302361 | 2.814e-7 | 1.096 | 0.045 | 1.097 | 165.1 |
+| 6 | 73 | 3.4491561962 | 3.4491573455 | 2.820e-7 | 7.015 | 0.070 | 7.017 | 442.4 |
+| 8 | 129 | 5.5742619582 | 5.5742683404 | 1.539e-6 | 133.243 | 0.145 | 133.256 | 3579.7 |
 
 <!-- END:polar -->
 
-The $N=8$ comparison uses one timed run per method at the fixed settings. There are 64 design cells and 196 complex field samples including the shell. Clarabel used 202.355 CPU seconds and 3,583.2 MiB at this size. Its verified relative excess is about 1.8 times the sparse solver's. We include the individual measurements for scaling context and exclude this pair from the matched ratios.
+At $N=8$ (64 design cells, 196 complex field samples including the shell), the three post-pilot polarization Clarabel runs took 132.649–135.510 CPU seconds (median 133.243 s) and 3,579.7 MiB peak RSS, with verified relative excess about 1.8 times the fixed sparse solver's (and over 1,300 times dense Newton's).
 
 As a sensitivity check we also ran this reduced Clarabel model once per size from $N=2$ through 6 at a nominal $10^{-4}$. Despite a `Solved` status at $N=6$, the actual excess there exceeds $2.18\times10^{-4}$. This is why we retain the tighter Clarabel setting across sizes.
 
@@ -198,17 +238,17 @@ As a sensitivity check we also ran this reduced Clarabel model once per size fro
 
 | $N$ | Clarabel $U$ | Excess cap | Pass | CPU | Wall | MiB |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 1.0000060321 | 6.033e-6 | yes | 0.025 | 0.130 | 75.4 |
-| 3 | 3.0461474516 | 2.863e-5 | yes | 0.105 | 0.617 | 77.9 |
-| 4 | 2.5741773822 | 4.519e-5 | yes | 0.247 | 1.727 | 92.8 |
-| 5 | 2.6486746848 | 5.483e-5 | yes | 1.275 | 7.817 | 164.6 |
-| 6 | 3.4499097986 | 2.185e-4 | no | 7.773 | 48.687 | 441.8 |
+| 2 | 1.0000060321 | 6.033e-6 | yes | 0.016 | 0.016 | 78.1 |
+| 3 | 3.0461474516 | 2.863e-5 | yes | 0.078 | 0.079 | 77.8 |
+| 4 | 2.5741773822 | 4.519e-5 | yes | 0.183 | 0.185 | 91.9 |
+| 5 | 2.6486746848 | 5.483e-5 | yes | 0.912 | 0.913 | 165.8 |
+| 6 | 3.4499097986 | 2.185e-4 | no | 5.588 | 5.590 | 442.2 |
 
 <!-- END:loose -->
 
-### 6.2 Matching the achieved errors more closely
+### 6.2 Matching the achieved errors more closely against Clarabel
 
-A common tolerance can still leave one solver substantially more accurate. We also compare with the same Clarabel runs after calibrating the final sparse barrier parameter by size. For this **retrospective** comparison only, `match.py` takes the ratio of the two pilot excesses above the reference midpoint (Clarabel divided by sparse), multiplies the default final $\mu$ by that ratio and rounds to four significant figures. The vacuum case $N=2$ is sensitive to the gradient threshold. There we use a tighter threshold $\max(2\cdot10^{-8},0.01\mu)$ and choose the closest excess from five pilot barrier endpoints near $1.08\times 10^{-5}$ (see `data/study/vacuum_pilots.json`). Calibration uses no timing measurements. The three new sparse runs start from the original strict initialization. The pilot and dense reference costs are excluded from these timings. This experiment compares cost at similar error and does not predict the correct barrier parameter on unseen grids.
+A common tolerance can still leave one solver substantially more accurate. We also compare the sparse solver against the same polarization Clarabel runs after calibrating the final sparse barrier parameter by size. For this **retrospective** comparison only, `match.py` takes the ratio of the two pilot excesses above the reference midpoint (Clarabel divided by sparse), multiplies the default final $\mu$ by that ratio and rounds to four significant figures. The vacuum case $N=2$ is sensitive to the gradient threshold. There we use a tighter threshold $\max(2\cdot10^{-8},0.01\mu)$ and choose the closest excess from five pilot barrier endpoints near $1.08\times 10^{-5}$ (see `data/study/vacuum_pilots.json`). Calibration uses no timing measurements. The three new sparse runs start from the original strict initialization. The pilot and dense reference costs are excluded from these timings. This experiment compares sparse against Clarabel at similar error and does not predict the correct barrier parameter on unseen grids.
 
 Both error columns bound relative excess. “Mismatch cap” bounds the difference in excess as a fraction of the Clarabel excess. Times and MiB here refer to the calibrated sparse runs. Both cost ratios are the polarization Clarabel median from Section 6.1 divided by the corresponding calibrated sparse median. A CPU ratio below one favors Clarabel.
 
@@ -216,50 +256,49 @@ Both error columns bound relative excess. “Mismatch cap” bounds the differen
 
 | $N$ | Final $\mu$ | Sparse $U$ | Clarabel cap | Sparse cap | Mismatch cap | CPU | Wall | MiB | CPU ratio | RSS ratio |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 1.08e-05 | 1.0000000259 | 2.572e-8 | 2.582e-8 | 0.41% | 0.085 | 0.525 | 75.6 | 0.25 | 1.03 |
-| 3 | 3.473e-06 | 3.0460637361 | 1.142e-6 | 1.144e-6 | 0.21% | 0.174 | 0.668 | 75.3 | 0.59 | 1.04 |
-| 4 | 6.059e-07 | 2.5740616916 | 2.367e-7 | 2.380e-7 | 0.58% | 0.335 | 1.300 | 76.7 | 0.83 | 1.19 |
-| 5 | 3.708e-07 | 2.6485302438 | 2.814e-7 | 2.843e-7 | 1.04% | 0.587 | 2.335 | 77.0 | 2.54 | 2.15 |
-| 6 | 4.836e-07 | 3.4491573565 | 2.820e-7 | 2.852e-7 | 1.14% | 1.200 | 4.870 | 76.8 | 7.93 | 5.76 |
+| 2 | 1.08e-05 | 1.0000000259 | 2.572e-8 | 2.582e-8 | 0.41% | 0.054 | 0.054 | 76.3 | 0.30 | 0.99 |
+| 3 | 3.473e-06 | 3.0460637361 | 1.142e-6 | 1.144e-6 | 0.21% | 0.111 | 0.112 | 76.1 | 0.71 | 1.06 |
+| 4 | 6.059e-07 | 2.5740616916 | 2.367e-7 | 2.380e-7 | 0.58% | 0.227 | 0.227 | 76.3 | 0.92 | 1.20 |
+| 5 | 3.708e-07 | 2.6485302438 | 2.814e-7 | 2.843e-7 | 1.04% | 0.374 | 0.374 | 76.9 | 2.93 | 2.15 |
+| 6 | 4.836e-07 | 3.4491573565 | 2.820e-7 | 2.852e-7 | 1.14% | 0.771 | 0.771 | 77.5 | 9.10 | 5.71 |
+| 8 | 2.839e-06 | 5.5742683173 | 1.539e-6 | 1.535e-6 | 0.28% | 3.189 | 3.189 | 77.6 | 41.79 | 46.12 |
 
 <!-- END:matched -->
 
-At $N=2,3,4,5,6$ the achieved relative excesses agree within 1.2% **of one another**. For two checked endpoints $U_S,U_C$ with $U_C>R_*$ this follows directly from
+At $N=2,3,4,5,6,8$ the achieved relative excesses agree within 1.2% **of one another** (within 0.28% at $N=8$). For two checked endpoints $U_S,U_C$ with $U_C>R_*$ this follows directly from
 $$
  \left|\frac{U_S-p^*}{U_C-p^*}-1\right|
  =\frac{|U_S-U_C|}{U_C-p^*} \le \frac{|U_S-U_C|}{U_C-R_*}.
 $$
 
-At $N=2,3,4$ Clarabel uses fewer CPU seconds. At $N=5,6$ the sparse run uses fewer, by factors of about 2.54 and 7.93. The CPU ranges of the three repetitions are disjoint at each size. For example, at $N=6$ they are 1.182–1.202 seconds for sparse and 9.486–9.556 seconds for Clarabel, rounded to milliseconds. At $N=4$ the wall-time ordering is reversed, a reason to avoid inferring a universal crossover. The peak memory difference is small at the smallest sizes and increases to about 5.76-fold at $N=6$.
-
-A separate $N=8$ check used the one available polarization Clarabel run for calibration. With $\mu=2.839\times10^{-6}$ the single calibrated sparse run returned $U\le 5.5742683173$, excess at most $1.535\times10^{-6}$ and mismatch below 0.28%. It used 5.571 CPU seconds, 15.934 wall seconds and 77.7 MiB. We do not infer a median speedup from this single comparison.
+At $N=2,3,4$ polarization Clarabel uses fewer CPU seconds than the calibrated sparse solver. At $N=5,6,8$ the calibrated sparse solver uses fewer than polarization Clarabel, by factors of about 2.93, 9.10 and 41.79, with disjoint three-run CPU ranges at every size (for example, at $N=6$ they are 0.767–0.787 seconds for calibrated sparse and 6.972–7.033 seconds for Clarabel, compared with 0.165–0.170 seconds for dense Newton; at $N=8$ they are 3.182–3.207 seconds for calibrated sparse and 132.649–135.510 seconds for Clarabel, compared with 0.496–0.499 seconds for dense Newton). The peak memory ratio against polarization Clarabel grows to about 5.71-fold at $N=6$ and 46.12-fold at $N=8$, but as Section 6.1 shows, dense Newton uses nearly the same peak memory as sparse (78.5 vs. 77.5 MiB at $N=6$; 79.9 vs. 77.6 MiB at $N=8$) while running 4.66× faster than calibrated sparse at $N=6$ and 6.40× faster at $N=8$ and achieving strictly tighter bounds.
 
 ### 6.3 Design-field baseline with active chordal decomposition
 
-The polarization model retained a single dense cone with chordal decomposition enabled. To compare with **active** chordal decomposition we pass the design-field model to Clarabel with `merge=none`, keeping compact storage. The block counts are taken from the solver log in `data/field.log`. For example, the two largest reported triangle lengths at $N=6$ are 2,080 each, corresponding to blocks of order 64 in a model of initial order 73. In a separate $N=6$ test with `clique_graph`, the field formulation returned `NumericalError`. That failed run supplies no bound or speed comparison. Section 6.2 uses the faster polarization baseline for its ratios.
+The polarization model retained a single dense cone with chordal decomposition enabled. To compare with **active** chordal decomposition we pass the design-field model to Clarabel with `merge=none`, keeping compact storage. The block counts are taken from the solver log in `data/field.log`. For example, the two largest reported triangle lengths at $N=6$ are 2,080 each, corresponding to blocks of order 64 in a model of initial order 73. In a separate $N=6$ test with `clique_graph`, the field formulation returned `NumericalError`. That failed run supplies no bound or speed comparison. Section 6.2 uses the faster polarization baseline for its Clarabel ratios.
 
 <!-- TABLE:field -->
 
 | $N$ | PSD blocks | Clarabel $U$ | Excess cap | CPU | Wall | MiB |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 2 | 1.0000000476 | 4.760e-8 | 0.026 | 0.092 | 78.0 |
-| 3 | 2 | 3.0460620804 | 6.003e-7 | 0.156 | 0.805 | 80.8 |
-| 4 | 2 | 2.5740616751 | 2.316e-7 | 0.889 | 4.588 | 106.9 |
-| 5 | 4 | 2.6485302595 | 2.903e-7 | 5.499 | 26.363 | 250.6 |
-| 6 | 10 | 3.4491582937 | 5.569e-7 | 36.608 | 170.814 | 683.5 |
+| 2 | 2 | 1.0000000476 | 4.760e-8 | 0.019 | 0.019 | 77.7 |
+| 3 | 2 | 3.0460620804 | 6.003e-7 | 0.115 | 0.117 | 80.4 |
+| 4 | 2 | 2.5740616751 | 2.316e-7 | 0.603 | 0.604 | 106.9 |
+| 5 | 4 | 2.6485302595 | 2.903e-7 | 3.584 | 3.586 | 250.7 |
+| 6 | 10 | 3.4491582937 | 5.569e-7 | 23.926 | 23.933 | 683.8 |
 
 <!-- END:field -->
 
-For $N=3,4,5,6$ we also calibrated the sparse endpoint to the **decomposed field runs**. The same pilot ratio rule as in Section 6.2 uses field Clarabel in place of polarization Clarabel. This is a separate series of sparse runs. The mismatch is bounded by 4.2% of the field Clarabel excess, with the largest difference at $N=4$. Here the cost ratios divide the field Clarabel medians above by these sparse medians. For example, at $N=4$ field Clarabel used 2.86 times the sparse CPU time, while polarization Clarabel used 0.83 times the sparse CPU time in its own matched comparison.
+For $N=3,4,5,6$ we also calibrated the sparse endpoint to the **decomposed field runs**. The same pilot ratio rule as in Section 6.2 uses field Clarabel in place of polarization Clarabel. This is a separate series of sparse runs. The mismatch is bounded by 4.2% of the field Clarabel excess, with the largest difference at $N=4$. Here the cost ratios divide the field Clarabel medians above by these sparse medians. For example, at $N=4$ field Clarabel used 2.97 times the sparse CPU time, while polarization Clarabel used 0.92 times the sparse CPU time in its own matched comparison, and dense Newton remained faster than all three (0.068 s at $N=4$ and 0.165 s at $N=6$).
 
 <!-- TABLE:fieldpairs -->
 
 | $N$ | Final $\mu$ | Sparse $U$ | Clarabel cap | Sparse cap | Mismatch cap | CPU | Wall | MiB | CPU ratio | RSS ratio |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 3 | 1.826e-06 | 3.0460620892 | 6.003e-7 | 6.032e-7 | 0.49% | 0.174 | 0.766 | 75.4 | 0.90 | 1.07 |
-| 4 | 5.93e-07 | 2.5740616998 | 2.316e-7 | 2.412e-7 | 4.16% | 0.311 | 1.063 | 75.5 | 2.86 | 1.42 |
-| 5 | 3.825e-07 | 2.6485302672 | 2.903e-7 | 2.932e-7 | 1.01% | 0.595 | 2.094 | 76.4 | 9.24 | 3.28 |
-| 6 | 9.561e-07 | 3.4491583031 | 5.569e-7 | 5.596e-7 | 0.50% | 1.206 | 3.999 | 76.8 | 30.36 | 8.90 |
+| 3 | 1.826e-06 | 3.0460620892 | 6.003e-7 | 6.032e-7 | 0.49% | 0.111 | 0.111 | 75.9 | 1.04 | 1.06 |
+| 4 | 5.93e-07 | 2.5740616998 | 2.316e-7 | 2.412e-7 | 4.16% | 0.203 | 0.204 | 77.3 | 2.97 | 1.38 |
+| 5 | 3.825e-07 | 2.6485302672 | 2.903e-7 | 2.932e-7 | 1.01% | 0.373 | 0.374 | 77.1 | 9.60 | 3.25 |
+| 6 | 9.561e-07 | 3.4491583031 | 5.569e-7 | 5.596e-7 | 0.50% | 0.741 | 0.741 | 77.3 | 32.30 | 8.85 |
 
 <!-- END:fieldpairs -->
 
@@ -267,35 +306,35 @@ The posted **32.7–71.9×** time and **5.4–30.9×** total peak RSS ratios con
 
 ![Verified objective excess, processor time and peak memory](scaling_plots.png)
 
-The top panel shows the upper endpoints of the relative excess intervals for the posted values, fixed sparse schedule and reduced polarization baseline. The lower panels cover the repeated comparison sizes. Their sparse curve uses the calibration to polarization Clarabel in Section 6.2.
+The top panel shows the upper endpoints of the relative excess intervals for the posted values, fixed sparse schedule, reduced polarization Clarabel and the dense Newton baseline (`reference.py`, whose $N=2$ excess cap is $2.22\times10^{-16}$, below the plotted axis). The lower panels show three-run median CPU time (including the common dual check) and peak process memory across all tested sizes $N=2$–$12$ for dense Newton, the fixed sparse schedule, and both reduced Clarabel baselines.
 
 ### 6.4 Cost of establishing accuracy
 
-The upper certificate travels with each solver output. The independent primal check and reference construction make a separate, **dense** benchmark. Their combined reference-worker costs, including checking both endpoints, are below. For an end-to-end audit from scratch these costs must also be accounted for. They can be shared across all solvers on one grid.
+The upper certificate travels with each solver output. The independent primal check and reference construction (`--engine reference`) run both dense Newton and the dense 192-bit ball-arithmetic `lower_bound(N, T)` check. Their combined reference-worker costs are below. Most of the extra time and memory relative to `--engine newton` in Section 6.1 comes from the ball-arithmetic full-grid Green solve and primal congruence check rather than the dense Newton iteration itself. For an end-to-end two-sided audit from scratch these costs must also be accounted for. They can be shared across all solvers on one grid.
 
 <!-- TABLE:ref -->
 
 | $N$ | CPU | Wall | MiB |
 | ---: | ---: | ---: | ---: |
-| 2 | 0.135 | 0.396 | 82.7 |
-| 3 | 0.154 | 0.600 | 86.6 |
-| 4 | 0.250 | 1.078 | 90.4 |
-| 5 | 0.401 | 1.373 | 96.1 |
-| 6 | 0.720 | 2.752 | 104.6 |
-| 8 | 1.821 | 6.435 | 128.4 |
-| 12 | 10.979 | 41.777 | 214.8 |
+| 2 | 0.099 | 0.099 | 83.2 |
+| 3 | 0.116 | 0.116 | 86.6 |
+| 4 | 0.181 | 0.181 | 90.4 |
+| 5 | 0.281 | 0.281 | 97.3 |
+| 6 | 0.512 | 0.512 | 104.9 |
+| 8 | 1.247 | 1.247 | 128.4 |
+| 12 | 7.566 | 7.569 | 215.1 |
 
 <!-- END:ref -->
 
-For a single two-sided audit at $N=6$, adding one reference run to each Section 6.2 median gives 1.919 CPU seconds for the calibrated sparse solver and 10.230 for polarization Clarabel. Taking the larger of the two separate process peaks in each case gives 104.6 and 442.1 MiB. These are sums and maxima of recorded measurements, with calibration still excluded. At $N=12$ the verified sparse upper bound uses under 80 MiB in its run, while constructing and checking the reference takes about 215 MiB. The latter cost prevents interpreting this as a low-memory procedure that autonomously detects the requested accuracy.
+For a single two-sided audit at $N=6$, adding one reference run to each Section 6.2 median gives 1.283 CPU seconds for the calibrated sparse solver and 7.527 for polarization Clarabel. Taking the larger of the two separate process peaks in each case gives 104.9 and 442.4 MiB. These are sums and maxima of recorded measurements, with calibration still excluded. At $N=12$ the verified sparse upper bound uses 78.5 MiB in its run (and dense Newton with the same upper check uses 94.7 MiB in 4.403 s), while constructing and certifying the two-sided reference takes 7.566 s and 215.1 MiB. The latter cost prevents interpreting the sparse solver as a low-memory procedure that autonomously detects the requested accuracy.
 
-### 6.5 What the factor counts measure
+### 6.5 What the factor counts and incremental memory measure
 
-Small process RSS differences can hide the actual sparse storage. At $N=2,3,4$ even the reduced factor pattern is dense. The $N=12$ factor has 6,929 entries and maximum column length 71. A symbolic check (`fill.py`, `data/fill.json`) continues the same ordering without optimizing. At $N=16,32,64$ the counts are 16,546, 123,130 and 771,786, with maximum columns 99, 211 and 435. At $N=64$ the complex factor and selected inverse plus 32-bit row indices alone take $36\times771786/2^{20}\simeq26.5$ MiB. This excludes other workspace and supplies no evidence of convergence at these sizes.
+Small process RSS differences can hide the actual algorithmic storage beneath the ~72 MiB Python/library import footprint. Across $N=2,3,4,5,6,8,12$, measured median incremental peak RSS above imports (`peak_mib - import_rss_mib`, recorded in `data/scaling_summary.json`) stays at 3.8–6.2 MiB for fixed-schedule sparse and 5.4–7.6 MiB for dense Newton at $N=2$–$8$, rising to 22.5 MiB for dense Newton at $N=12$ (versus 369.8 MiB at $N=6$ and 3,507.3 MiB at $N=8$ for reduced polarization Clarabel). At $N=2,3,4$ even the reduced factor pattern is dense. The $N=12$ factor has 6,929 entries (`0.24 MiB` for complex factor, selected inverse and 32-bit row indices) and maximum column length 71, while the dense arrays allocated inside `reference.py`'s Newton loop (`P, Q, W, K, U, V, UR, VR, Z, L, R`) total `7.98 MiB` (`0.64 MiB` for the real Hessian `K` alone). A symbolic check (`fill.py`, `data/fill.json`) continues the same ordering without optimizing: at $N=16,32,64$ the sparse factor counts are 16,546, 123,130 and 771,786 (maximum columns 99, 211 and 435), taking `0.57`, `4.23` and `26.5 MiB`, whereas `reference.py`'s dense working arrays grow as $\Theta(N^4)$ to `25.1`, `400.5` and `6,402 MiB` (`2.01`, `32.0` and `512.1 MiB` for `K` alone). However, this symbolic comparison excludes other workspace, supplies no evidence of convergence for the sparse solver at $N>12$, and leaves any runtime or memory crossover over dense Newton **untested**.
 
 ## 7. Reproduction and limitations
 
-The upper witnesses and the second moments for the lower checks are included. From this folder, `python3 -I -S -B portable.py --N 5` verifies one instance without dependencies. Omit `--N 5` for all sizes. After installing the packages in `requirements.txt`, the following also check the recorded witnesses, summaries and tables without compiling C or running either optimizer.
+The upper witnesses and the second moments for the lower checks are included. From this folder, `python3 -I -S -B portable.py --N 5` verifies one instance without dependencies. Omit `--N 5` for all sizes. After installing the packages in `requirements.txt`, the following also check the recorded witnesses, summaries and tables without compiling C or running any optimizer.
 
 ```sh
 python3 -B replay.py --compact
@@ -306,4 +345,4 @@ For a quick single-size check use `python3 -B replay.py --N 5`. To rebuild the n
 
 As a numerical cross-check, `validation.py` lifts the saved polarization moments back to the full grid using a separate dense inverse action. Across the seven sizes the largest absolute residual of the original SDP equalities is below $2.01\times10^{-14}$. The largest difference from the reported moment power is below $1.96\times10^{-14}$. These double-precision checks in `data/supplemental_checks.json` test the coordinate conventions. The error guarantees use the enclosures in Section 5.
 
-This remains a **partial** answer to PC-005025. Both sides of the grid grow, but the matched comparison covers small instances. The supplied upper check uses sparse elimination and growing fronts. It gives no a priori guarantee of convergence or of sufficient interval precision at larger sizes. A practical low-memory way to decide objective accuracy without a separate dense reference, scaling past these grids, and performance for lossless or high-contrast media and full-vector 3D Maxwell remain open here. No accuracy conclusion is drawn from the old scalar 3D or factorization-free trials.
+This remains a **partial** answer to PC-005025. Both sides of the grid grow, but the comparison covers small instances ($N=2$–$12$), and on all of them the dense Newton baseline in `reference.py` is faster than the sparse solver, produces strictly tighter verified bounds, and uses comparable peak memory. Consequently, these benchmarks do not show that exploiting sparsity saves time or memory at the tested sizes, and any expected advantage at larger sizes ($N>12$) is untested. The supplied upper check uses sparse elimination and growing fronts. It gives no a priori guarantee of convergence or of sufficient interval precision at larger sizes. Demonstrating a practical time or memory advantage over dense Newton on larger grids, finding a low-memory way to decide objective accuracy without a separate dense reference, and handling lossless or high-contrast media and full-vector 3D Maxwell remain open here. No accuracy conclusion is drawn from the old scalar 3D or factorization-free trials.
