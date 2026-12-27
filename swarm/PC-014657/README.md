@@ -1,0 +1,7 @@
+# PC-14657: Aerosol forcing vs cloud feedback: fixed-SST null, historical-warming selection effects, and bounded warm-rain coupling
+
+With fixed-SST aerosol forcing (Zelinka et al. 2023), net ERFaci and net cloud feedback show no significant cross-model correlation (CMIP6, N=19: r=-0.098, permutation p=0.685; CMIP5+6 interactive-aerosol models, N=26: r=+0.060, p=0.770), while splitting 18 CMIP6 models by agreement with historical warming gives r=-0.622 inside the band and r=+0.420 outside, a sign flip that a Gaussian, linearized energy-balance selection model predicts at zero intrinsic correlation. Base-state LWP and warm-rain residence time shift the forcing-feedback correlation by at most 0.117, and an idealized 1D liquid-cloud condensate-budget model with entrainment keeps warm-rain coupling negatively signed, with median magnitude reduced from 0.114 to 0.094 under observational constraints.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-14657
+
+Limits: Samples are small: the primary in-band and out-of-band correlations are not significant at 0.05 (p=0.077 and 0.269), and the Smith et al. (2020) Table 6 forcing gives r=-0.511 (p=0.043, p=0.125 after family adjustment). The warm-rain diagnostics are monthly grid-box proxies, and the condensate-budget model covers only a single liquid layer, without ice, convection or SST-pattern effects.
