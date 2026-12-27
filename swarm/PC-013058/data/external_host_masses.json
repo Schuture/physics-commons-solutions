@@ -1,0 +1,1460 @@
+{
+  "provenance": {
+    "z0mgs": "Leroy et al. (2019), ApJS 244, 24, VizieR J/ApJS/244/24/table4 (WISE+GALEX, Chabrier IMF)",
+    "neill09": "Neill et al. (2009), ApJ 707, 1449, arXiv:0911.0690 Tables 1-2 (PEGASE.2 SED)",
+    "uddin20": "Uddin et al. (2020), ApJ 901, 143, arXiv:2006.15164 csp1mass.txt (CSP-I median logM*)",
+    "hostgal_override": "PantheonPlusSH0ES/DataRelease Pantheon+_Data/1_DATA/header_overrides/HOSTGAL_LOGMASS.txt"
+  },
+  "z0mgs_calibrators": {
+    "1981B": {
+      "host": "N4536",
+      "ceph_dist": 30.8338,
+      "pgc": 41823,
+      "z0_dist_mpc": 15.2,
+      "ceph_dist_mpc": 14.68,
+      "z0_logM": 10.19,
+      "z0_logM_at_ceph_dist": 10.1598,
+      "sep_arcsec": 55.9
+    },
+    "1990N": {
+      "host": "N4639",
+      "ceph_dist": 31.8115,
+      "pgc": 42741,
+      "z0_dist_mpc": 22.0,
+      "ceph_dist_mpc": 23.03,
+      "z0_logM": 10.21,
+      "z0_logM_at_ceph_dist": 10.2498,
+      "sep_arcsec": 62.3
+    },
+    "1994ae": {
+      "host": "N3370",
+      "ceph_dist": 32.1194,
+      "pgc": 32207,
+      "z0_dist_mpc": 20.9,
+      "ceph_dist_mpc": 26.54,
+      "z0_logM": 9.77,
+      "z0_logM_at_ceph_dist": 9.9775,
+      "sep_arcsec": 31.3
+    },
+    "1995al": {
+      "host": "N3021",
+      "ceph_dist": 32.4626,
+      "pgc": 28357,
+      "z0_dist_mpc": 20.6,
+      "ceph_dist_mpc": 31.08,
+      "z0_logM": 9.88,
+      "z0_logM_at_ceph_dist": 10.2373,
+      "sep_arcsec": 15.7
+    },
+    "1997bp": {
+      "host": "N4680",
+      "ceph_dist": 32.5982,
+      "pgc": 43118,
+      "z0_dist_mpc": 26.1,
+      "ceph_dist_mpc": 33.09,
+      "z0_logM": 9.81,
+      "z0_logM_at_ceph_dist": 10.016,
+      "sep_arcsec": 24.4
+    },
+    "1997bq": {
+      "host": "N3147",
+      "ceph_dist": 33.0131,
+      "pgc": 30019,
+      "z0_dist_mpc": 39.8,
+      "ceph_dist_mpc": 40.05,
+      "z0_logM": 11.3,
+      "z0_logM_at_ceph_dist": 11.3055,
+      "sep_arcsec": 78.5
+    },
+    "1998aq": {
+      "host": "N3982",
+      "ceph_dist": 31.7216,
+      "pgc": 37520,
+      "z0_dist_mpc": 20.5,
+      "ceph_dist_mpc": 22.1,
+      "z0_logM": 9.9,
+      "z0_logM_at_ceph_dist": 9.9651,
+      "sep_arcsec": 22.8
+    },
+    "1998dh": {
+      "host": "N7541",
+      "ceph_dist": 32.4996,
+      "pgc": 70795,
+      "z0_dist_mpc": 33.9,
+      "ceph_dist_mpc": 31.62,
+      "z0_logM": 10.64,
+      "z0_logM_at_ceph_dist": 10.5794,
+      "sep_arcsec": 54.3
+    },
+    "1999cp": {
+      "host": "N5468",
+      "ceph_dist": 33.1156,
+      "pgc": 50323,
+      "z0_dist_mpc": 30.0,
+      "ceph_dist_mpc": 41.99,
+      "z0_logM": 9.86,
+      "z0_logM_at_ceph_dist": 10.152,
+      "sep_arcsec": 59.3
+    },
+    "1999dq": {
+      "host": "N0976",
+      "ceph_dist": 33.7082,
+      "pgc": 9776,
+      "z0_dist_mpc": 47.6,
+      "ceph_dist_mpc": 55.16,
+      "z0_logM": 10.66,
+      "z0_logM_at_ceph_dist": 10.7881,
+      "sep_arcsec": 7.7
+    },
+    "2001bg": {
+      "host": "N2608",
+      "ceph_dist": 32.6114,
+      "pgc": 24111,
+      "z0_dist_mpc": 36.3,
+      "ceph_dist_mpc": 33.29,
+      "z0_logM": 10.34,
+      "z0_logM_at_ceph_dist": 10.2647,
+      "sep_arcsec": 28.3
+    },
+    "2001el": {
+      "host": "N1448",
+      "ceph_dist": 31.2859,
+      "pgc": 13727,
+      "z0_dist_mpc": 16.8,
+      "ceph_dist_mpc": 18.08,
+      "z0_logM": 10.4,
+      "z0_logM_at_ceph_dist": 10.4637,
+      "sep_arcsec": 22.9
+    },
+    "2002cr": {
+      "host": "N5468",
+      "ceph_dist": 33.1156,
+      "pgc": 50323,
+      "z0_dist_mpc": 30.0,
+      "ceph_dist_mpc": 41.99,
+      "z0_logM": 9.86,
+      "z0_logM_at_ceph_dist": 10.152,
+      "sep_arcsec": 64.2
+    },
+    "2002dp": {
+      "host": "N7678",
+      "ceph_dist": 33.1859,
+      "pgc": 71534,
+      "z0_dist_mpc": 44.9,
+      "ceph_dist_mpc": 43.37,
+      "z0_logM": 10.48,
+      "z0_logM_at_ceph_dist": 10.4499,
+      "sep_arcsec": 45.5
+    },
+    "2002fk": {
+      "host": "N1309",
+      "ceph_dist": 32.5404,
+      "pgc": 12626,
+      "z0_dist_mpc": 24.1,
+      "ceph_dist_mpc": 32.22,
+      "z0_logM": 10.05,
+      "z0_logM_at_ceph_dist": 10.3021,
+      "sep_arcsec": 12.7
+    },
+    "2003du": {
+      "host": "U9391",
+      "ceph_dist": 32.8472,
+      "pgc": 52091,
+      "z0_dist_mpc": 27.9,
+      "ceph_dist_mpc": 37.11,
+      "z0_logM": 8.73,
+      "z0_logM_at_ceph_dist": 8.9777,
+      "sep_arcsec": 15.6
+    },
+    "2005W": {
+      "host": "N0691",
+      "ceph_dist": 32.8293,
+      "pgc": 6793,
+      "z0_dist_mpc": 30.6,
+      "ceph_dist_mpc": 36.8,
+      "z0_logM": 10.53,
+      "z0_logM_at_ceph_dist": 10.6903,
+      "sep_arcsec": 56.2
+    },
+    "2005cf": {
+      "host": "N5917",
+      "ceph_dist": 32.3624,
+      "pgc": 54817,
+      "z0_dist_mpc": 27.7,
+      "ceph_dist_mpc": 29.68,
+      "z0_logM": 9.4,
+      "z0_logM_at_ceph_dist": 9.46,
+      "sep_arcsec": 125.4
+    },
+    "2005df": {
+      "host": "N1559",
+      "ceph_dist": 31.4903,
+      "pgc": 14814,
+      "z0_dist_mpc": 19.8,
+      "ceph_dist_mpc": 19.86,
+      "z0_logM": 10.2,
+      "z0_logM_at_ceph_dist": 10.2028,
+      "sep_arcsec": 53.7
+    },
+    "2006D": {
+      "host": "M1337",
+      "ceph_dist": 32.9183,
+      "pgc": 43690,
+      "z0_dist_mpc": 32.0,
+      "ceph_dist_mpc": 38.34,
+      "z0_logM": 9.55,
+      "z0_logM_at_ceph_dist": 9.707,
+      "sep_arcsec": 13.8
+    },
+    "2006bh": {
+      "host": "N7329",
+      "ceph_dist": 33.245,
+      "pgc": 69453,
+      "z0_dist_mpc": 45.7,
+      "ceph_dist_mpc": 44.57,
+      "z0_logM": 10.91,
+      "z0_logM_at_ceph_dist": 10.8882,
+      "sep_arcsec": 53.5
+    },
+    "2007af": {
+      "host": "N5584",
+      "ceph_dist": 31.7708,
+      "pgc": 51344,
+      "z0_dist_mpc": 23.1,
+      "ceph_dist_mpc": 22.6,
+      "z0_logM": 9.85,
+      "z0_logM_at_ceph_dist": 9.8311,
+      "sep_arcsec": 46.4
+    },
+    "2007sr": {
+      "host": "N4038",
+      "ceph_dist": 31.6025,
+      "pgc": 37969,
+      "z0_dist_mpc": 21.6,
+      "ceph_dist_mpc": 20.92,
+      "z0_logM": 10.51,
+      "z0_logM_at_ceph_dist": 10.4821,
+      "sep_arcsec": 316.4
+    },
+    "2008fv_comb": {
+      "host": "N3147",
+      "ceph_dist": 33.0131,
+      "pgc": 30019,
+      "z0_dist_mpc": 39.8,
+      "ceph_dist_mpc": 40.05,
+      "z0_logM": 11.3,
+      "z0_logM_at_ceph_dist": 11.3055,
+      "sep_arcsec": 37.3
+    },
+    "2009Y": {
+      "host": "N5728",
+      "ceph_dist": 33.0928,
+      "pgc": 52521,
+      "z0_dist_mpc": 24.8,
+      "ceph_dist_mpc": 41.55,
+      "z0_logM": 10.52,
+      "z0_logM_at_ceph_dist": 10.9682,
+      "sep_arcsec": 22.8
+    },
+    "2009ig": {
+      "host": "N1015",
+      "ceph_dist": 32.5621,
+      "pgc": 9988,
+      "z0_dist_mpc": 33.0,
+      "ceph_dist_mpc": 32.54,
+      "z0_logM": 10.37,
+      "z0_logM_at_ceph_dist": 10.3578,
+      "sep_arcsec": 22.6
+    },
+    "2011by": {
+      "host": "N3972",
+      "ceph_dist": 31.6336,
+      "pgc": 37466,
+      "z0_dist_mpc": 17.1,
+      "ceph_dist_mpc": 21.22,
+      "z0_logM": 9.71,
+      "z0_logM_at_ceph_dist": 9.8974,
+      "sep_arcsec": 18.0
+    },
+    "2011fe": {
+      "host": "M101",
+      "ceph_dist": 29.177,
+      "pgc": 50063,
+      "z0_dist_mpc": 7.0,
+      "ceph_dist_mpc": 6.85,
+      "z0_logM": 10.39,
+      "z0_logM_at_ceph_dist": 10.3706,
+      "sep_arcsec": 276.7
+    },
+    "2012cg": {
+      "host": "N4424",
+      "ceph_dist": 30.8433,
+      "pgc": 40809,
+      "z0_dist_mpc": 16.4,
+      "ceph_dist_mpc": 14.75,
+      "z0_logM": 9.89,
+      "z0_logM_at_ceph_dist": 9.7976,
+      "sep_arcsec": 17.0
+    },
+    "2012fr": {
+      "host": "N1365",
+      "ceph_dist": 31.3773,
+      "pgc": 13179,
+      "z0_dist_mpc": 18.1,
+      "ceph_dist_mpc": 18.86,
+      "z0_logM": 10.75,
+      "z0_logM_at_ceph_dist": 10.7856,
+      "sep_arcsec": 49.1
+    },
+    "2012ht": {
+      "host": "N3447",
+      "ceph_dist": 31.9348,
+      "pgc": 32694,
+      "z0_dist_mpc": 20.9,
+      "ceph_dist_mpc": 24.38,
+      "z0_logM": 9.24,
+      "z0_logM_at_ceph_dist": 9.3736,
+      "sep_arcsec": 22.0
+    },
+    "2013aa": {
+      "host": "N5643",
+      "ceph_dist": 30.5454,
+      "pgc": 51969,
+      "z0_dist_mpc": 11.8,
+      "ceph_dist_mpc": 12.86,
+      "z0_logM": 10.06,
+      "z0_logM_at_ceph_dist": 10.1344,
+      "sep_arcsec": 194.1
+    },
+    "2013dy": {
+      "host": "N7250",
+      "ceph_dist": 31.6272,
+      "pgc": 68535,
+      "z0_dist_mpc": 14.1,
+      "ceph_dist_mpc": 21.16,
+      "z0_logM": 8.97,
+      "z0_logM_at_ceph_dist": 9.3224,
+      "sep_arcsec": 25.0
+    },
+    "2015F": {
+      "host": "N2442",
+      "ceph_dist": 31.4489,
+      "pgc": 21373,
+      "z0_dist_mpc": 21.5,
+      "ceph_dist_mpc": 19.49,
+      "z0_logM": 10.84,
+      "z0_logM_at_ceph_dist": 10.7547,
+      "sep_arcsec": 97.3
+    },
+    "2017cbv": {
+      "host": "N5643",
+      "ceph_dist": 30.5454,
+      "pgc": 51969,
+      "z0_dist_mpc": 11.8,
+      "ceph_dist_mpc": 12.86,
+      "z0_logM": 10.06,
+      "z0_logM_at_ceph_dist": 10.1344,
+      "sep_arcsec": 161.6
+    },
+    "2017erp": {
+      "host": "N5861",
+      "ceph_dist": 32.2221,
+      "pgc": 54097,
+      "z0_dist_mpc": 28.0,
+      "ceph_dist_mpc": 27.82,
+      "z0_logM": 10.27,
+      "z0_logM_at_ceph_dist": 10.2645,
+      "sep_arcsec": 48.5
+    },
+    "2018gv": {
+      "host": "N2525",
+      "ceph_dist": 32.0504,
+      "pgc": 22721,
+      "z0_dist_mpc": 15.4,
+      "ceph_dist_mpc": 25.71,
+      "z0_logM": 9.87,
+      "z0_logM_at_ceph_dist": 10.3151,
+      "sep_arcsec": 64.4
+    },
+    "2019np": {
+      "host": "N3254",
+      "ceph_dist": 32.3302,
+      "pgc": 30895,
+      "z0_dist_mpc": 21.8,
+      "ceph_dist_mpc": 29.24,
+      "z0_logM": 10.09,
+      "z0_logM_at_ceph_dist": 10.3452,
+      "sep_arcsec": 74.5
+    },
+    "2021hpr": {
+      "host": "N3147",
+      "ceph_dist": 33.0131,
+      "pgc": 30019,
+      "z0_dist_mpc": 39.8,
+      "ceph_dist_mpc": 40.05,
+      "z0_logM": 11.3,
+      "z0_logM_at_ceph_dist": 11.3055,
+      "sep_arcsec": 64.3
+    },
+    "2021pit": {
+      "host": "N1448",
+      "ceph_dist": 31.2859,
+      "pgc": 13727,
+      "z0_dist_mpc": 16.8,
+      "ceph_dist_mpc": 18.08,
+      "z0_logM": 10.4,
+      "z0_logM_at_ceph_dist": 10.4637,
+      "sep_arcsec": 48.1
+    },
+    "ASASSN-15so": {
+      "host": "N3583",
+      "ceph_dist": 32.8026,
+      "pgc": 34232,
+      "z0_dist_mpc": 33.0,
+      "ceph_dist_mpc": 36.35,
+      "z0_logM": 10.61,
+      "z0_logM_at_ceph_dist": 10.694,
+      "sep_arcsec": 1.3
+    }
+  },
+  "z0mgs_noncalibrators": {
+    "1992G": {
+      "zCMB": 0.00611,
+      "z0_dist_mpc": 24.0,
+      "z0_logM": 10.38,
+      "sep_arcsec": 29.4
+    },
+    "1992al": {
+      "zCMB": 0.01434,
+      "z0_dist_mpc": 61.9,
+      "z0_logM": 10.32,
+      "sep_arcsec": 20.9
+    },
+    "1994DRichmond": {
+      "zCMB": 0.00299,
+      "z0_dist_mpc": 16.9,
+      "z0_logM": 10.92,
+      "sep_arcsec": 12.9
+    },
+    "1994S": {
+      "zCMB": 0.01619,
+      "z0_dist_mpc": 70.7,
+      "z0_logM": 10.56,
+      "sep_arcsec": 15.7
+    },
+    "1996bv": {
+      "zCMB": 0.01673,
+      "z0_dist_mpc": 60.2,
+      "z0_logM": 9.85,
+      "sep_arcsec": 6.4
+    },
+    "1997Y": {
+      "zCMB": 0.01661,
+      "z0_dist_mpc": 79.6,
+      "z0_logM": 10.27,
+      "sep_arcsec": 4.6
+    },
+    "1997br": {
+      "zCMB": 0.00801,
+      "z0_dist_mpc": 26.5,
+      "z0_logM": 9.29,
+      "sep_arcsec": 54.7
+    },
+    "1997do": {
+      "zCMB": 0.01048,
+      "z0_dist_mpc": 42.3,
+      "z0_logM": 9.8,
+      "sep_arcsec": 3.7
+    },
+    "1998dm": {
+      "zCMB": 0.00567,
+      "z0_dist_mpc": 23.2,
+      "z0_logM": 9.56,
+      "sep_arcsec": 35.7
+    },
+    "1998es": {
+      "zCMB": 0.00957,
+      "z0_dist_mpc": 36.6,
+      "z0_logM": 9.83,
+      "sep_arcsec": 12.4
+    },
+    "1999aa": {
+      "zCMB": 0.01579,
+      "z0_dist_mpc": 74.1,
+      "z0_logM": 10.97,
+      "sep_arcsec": 29.9
+    },
+    "1999ac": {
+      "zCMB": 0.00979,
+      "z0_dist_mpc": 37.5,
+      "z0_logM": 9.96,
+      "sep_arcsec": 36.9
+    },
+    "1999dk": {
+      "zCMB": 0.014,
+      "z0_dist_mpc": 69.0,
+      "z0_logM": 10.25,
+      "sep_arcsec": 27.0
+    },
+    "1999ej": {
+      "zCMB": 0.01534,
+      "z0_dist_mpc": 69.1,
+      "z0_logM": 10.74,
+      "sep_arcsec": 26.1
+    },
+    "2000dm": {
+      "zCMB": 0.01472,
+      "z0_dist_mpc": 63.9,
+      "z0_logM": 10.48,
+      "sep_arcsec": 5.2
+    },
+    "2001bf": {
+      "zCMB": 0.01556,
+      "z0_dist_mpc": 64.0,
+      "z0_logM": 10.4,
+      "sep_arcsec": 10.4
+    },
+    "2001bt": {
+      "zCMB": 0.01407,
+      "z0_dist_mpc": 57.6,
+      "z0_logM": 10.97,
+      "sep_arcsec": 21.5
+    },
+    "2001cn": {
+      "zCMB": 0.01509,
+      "z0_dist_mpc": 60.2,
+      "z0_logM": 10.26,
+      "sep_arcsec": 18.1
+    },
+    "2001cz": {
+      "zCMB": 0.01275,
+      "z0_dist_mpc": 59.2,
+      "z0_logM": 10.57,
+      "sep_arcsec": 32.7
+    },
+    "2001en": {
+      "zCMB": 0.01534,
+      "z0_dist_mpc": 73.1,
+      "z0_logM": 10.83,
+      "sep_arcsec": 26.7
+    },
+    "2001fe": {
+      "zCMB": 0.01448,
+      "z0_dist_mpc": 57.8,
+      "z0_logM": 10.31,
+      "sep_arcsec": 11.9
+    },
+    "2002cs": {
+      "zCMB": 0.01538,
+      "z0_dist_mpc": 68.6,
+      "z0_logM": 11.14,
+      "sep_arcsec": 25.3
+    },
+    "2002dj": {
+      "zCMB": 0.01051,
+      "z0_dist_mpc": 29.6,
+      "z0_logM": 10.95,
+      "sep_arcsec": 11.7
+    },
+    "2002er": {
+      "zCMB": 0.00853,
+      "z0_dist_mpc": 25.4,
+      "z0_logM": 9.51,
+      "sep_arcsec": 11.3
+    },
+    "2002ha": {
+      "zCMB": 0.0122,
+      "z0_dist_mpc": 53.7,
+      "z0_logM": 11.09,
+      "sep_arcsec": 30.5
+    },
+    "2002jy": {
+      "zCMB": 0.0187,
+      "z0_dist_mpc": 92.0,
+      "z0_logM": 10.74,
+      "sep_arcsec": 59.9
+    },
+    "2003fa": {
+      "zCMB": 0.04015,
+      "z0_dist_mpc": 25.0,
+      "z0_logM": 9.05,
+      "sep_arcsec": 49.9
+    },
+    "2003gt": {
+      "zCMB": 0.01422,
+      "z0_dist_mpc": 67.0,
+      "z0_logM": 10.76,
+      "sep_arcsec": 8.0
+    },
+    "2003ic": {
+      "zCMB": 0.05196,
+      "z0_dist_mpc": 235.4,
+      "z0_logM": 11.82,
+      "sep_arcsec": 8.3
+    },
+    "2003kf": {
+      "zCMB": 0.00769,
+      "z0_dist_mpc": 21.9,
+      "z0_logM": 9.47,
+      "sep_arcsec": 14.7
+    },
+    "2004S": {
+      "zCMB": 0.0098,
+      "z0_dist_mpc": 32.0,
+      "z0_logM": 9.39,
+      "sep_arcsec": 41.9
+    },
+    "2004eo": {
+      "zCMB": 0.0142,
+      "z0_dist_mpc": 62.4,
+      "z0_logM": 11.18,
+      "sep_arcsec": 59.8
+    },
+    "2005al": {
+      "zCMB": 0.01629,
+      "z0_dist_mpc": 63.4,
+      "z0_logM": 10.91,
+      "sep_arcsec": 18.1
+    },
+    "2005am": {
+      "zCMB": 0.00841,
+      "z0_dist_mpc": 29.0,
+      "z0_logM": 10.76,
+      "sep_arcsec": 36.1
+    },
+    "2005bo": {
+      "zCMB": 0.01503,
+      "z0_dist_mpc": 64.1,
+      "z0_logM": 10.47,
+      "sep_arcsec": 13.9
+    },
+    "2005de": {
+      "zCMB": 0.01495,
+      "z0_dist_mpc": 78.5,
+      "z0_logM": 10.64,
+      "sep_arcsec": 32.8
+    },
+    "2005el": {
+      "zCMB": 0.01483,
+      "z0_dist_mpc": 60.1,
+      "z0_logM": 10.57,
+      "sep_arcsec": 44.6
+    },
+    "2005eq": {
+      "zCMB": 0.02831,
+      "z0_dist_mpc": 123.9,
+      "z0_logM": 10.84,
+      "sep_arcsec": 30.6
+    },
+    "2005kc": {
+      "zCMB": 0.01386,
+      "z0_dist_mpc": 56.5,
+      "z0_logM": 10.99,
+      "sep_arcsec": 11.9
+    },
+    "2006N": {
+      "zCMB": 0.01416,
+      "z0_dist_mpc": 64.3,
+      "z0_logM": 10.64,
+      "sep_arcsec": 5.6
+    },
+    "2006dd": {
+      "zCMB": 0.00551,
+      "z0_dist_mpc": 21.0,
+      "z0_logM": 11.61,
+      "sep_arcsec": 16.7
+    },
+    "2006et": {
+      "zCMB": 0.0214,
+      "z0_dist_mpc": 83.2,
+      "z0_logM": 10.61,
+      "sep_arcsec": 10.5
+    },
+    "2006td": {
+      "zCMB": 0.01504,
+      "z0_dist_mpc": 71.1,
+      "z0_logM": 9.83,
+      "sep_arcsec": 4.0
+    },
+    "2007bd": {
+      "zCMB": 0.03141,
+      "z0_dist_mpc": 133.7,
+      "z0_logM": 10.88,
+      "sep_arcsec": 9.1
+    },
+    "2007ca": {
+      "zCMB": 0.01509,
+      "z0_dist_mpc": 67.6,
+      "z0_logM": 9.96,
+      "sep_arcsec": 30.0
+    },
+    "2007cv": {
+      "zCMB": 0.01361,
+      "z0_dist_mpc": 42.5,
+      "z0_logM": 10.97,
+      "sep_arcsec": 26.7
+    },
+    "2007gi": {
+      "zCMB": 0.00505,
+      "z0_dist_mpc": 23.2,
+      "z0_logM": 10.78,
+      "sep_arcsec": 25.4
+    },
+    "2007hj": {
+      "zCMB": 0.01288,
+      "z0_dist_mpc": 57.7,
+      "z0_logM": 10.54,
+      "sep_arcsec": 16.4
+    },
+    "2007le": {
+      "zCMB": 0.00552,
+      "z0_dist_mpc": 21.2,
+      "z0_logM": 10.11,
+      "sep_arcsec": 17.1
+    },
+    "2007ss": {
+      "zCMB": 0.01619,
+      "z0_dist_mpc": 71.2,
+      "z0_logM": 10.87,
+      "sep_arcsec": 7.7
+    },
+    "2008C": {
+      "zCMB": 0.01709,
+      "z0_dist_mpc": 77.2,
+      "z0_logM": 10.29,
+      "sep_arcsec": 3.0
+    },
+    "2008R": {
+      "zCMB": 0.0126,
+      "z0_dist_mpc": 56.4,
+      "z0_logM": 11.22,
+      "sep_arcsec": 14.3
+    },
+    "2008bc": {
+      "zCMB": 0.01572,
+      "z0_dist_mpc": 61.7,
+      "z0_logM": 9.82,
+      "sep_arcsec": 19.6
+    },
+    "2008ec": {
+      "zCMB": 0.01506,
+      "z0_dist_mpc": 70.9,
+      "z0_logM": 11.03,
+      "sep_arcsec": 14.2
+    },
+    "2008eo": {
+      "zCMB": 0.01539,
+      "z0_dist_mpc": 73.0,
+      "z0_logM": 9.67,
+      "sep_arcsec": 5.7
+    },
+    "2008hv": {
+      "zCMB": 0.0136,
+      "z0_dist_mpc": 54.0,
+      "z0_logM": 10.86,
+      "sep_arcsec": 38.4
+    },
+    "2009ab": {
+      "zCMB": 0.01189,
+      "z0_dist_mpc": 46.9,
+      "z0_logM": 10.59,
+      "sep_arcsec": 36.3
+    },
+    "2009an": {
+      "zCMB": 0.00921,
+      "z0_dist_mpc": 24.7,
+      "z0_logM": 9.93,
+      "sep_arcsec": 27.2
+    },
+    "2009fv": {
+      "zCMB": 0.03072,
+      "z0_dist_mpc": 132.6,
+      "z0_logM": 11.69,
+      "sep_arcsec": 8.2
+    },
+    "2009gf": {
+      "zCMB": 0.01925,
+      "z0_dist_mpc": 83.2,
+      "z0_logM": 11.11,
+      "sep_arcsec": 31.1
+    },
+    "2009kk": {
+      "zCMB": 0.01244,
+      "z0_dist_mpc": 54.0,
+      "z0_logM": 9.85,
+      "sep_arcsec": 22.8
+    },
+    "2009kq": {
+      "zCMB": 0.01247,
+      "z0_dist_mpc": 51.1,
+      "z0_logM": 9.99,
+      "sep_arcsec": 24.6
+    },
+    "2010Y": {
+      "zCMB": 0.01142,
+      "z0_dist_mpc": 55.5,
+      "z0_logM": 10.27,
+      "sep_arcsec": 8.4
+    },
+    "2010kg": {
+      "zCMB": 0.01595,
+      "z0_dist_mpc": 70.6,
+      "z0_logM": 10.68,
+      "sep_arcsec": 10.8
+    },
+    "2011B": {
+      "zCMB": 0.00458,
+      "z0_dist_mpc": 23.8,
+      "z0_logM": 10.99,
+      "sep_arcsec": 38.8
+    },
+    "2011ao": {
+      "zCMB": 0.01168,
+      "z0_dist_mpc": 34.5,
+      "z0_logM": 9.32,
+      "sep_arcsec": 10.5
+    },
+    "2011df": {
+      "zCMB": 0.01402,
+      "z0_dist_mpc": 59.3,
+      "z0_logM": 10.34,
+      "sep_arcsec": 52.6
+    },
+    "2011im": {
+      "zCMB": 0.01493,
+      "z0_dist_mpc": 70.6,
+      "z0_logM": 10.92,
+      "sep_arcsec": 22.1
+    },
+    "2011iv": {
+      "zCMB": 0.00594,
+      "z0_dist_mpc": 20.2,
+      "z0_logM": 11.01,
+      "sep_arcsec": 10.4
+    },
+    "2013E": {
+      "zCMB": 0.01042,
+      "z0_dist_mpc": 33.0,
+      "z0_logM": 10.12,
+      "sep_arcsec": 19.8
+    },
+    "2013cs": {
+      "zCMB": 0.01029,
+      "z0_dist_mpc": 33.6,
+      "z0_logM": 9.26,
+      "sep_arcsec": 30.4
+    },
+    "2013fa": {
+      "zCMB": 0.01429,
+      "z0_dist_mpc": 70.0,
+      "z0_logM": 11.0,
+      "sep_arcsec": 9.5
+    },
+    "2013gh": {
+      "zCMB": 0.00775,
+      "z0_dist_mpc": 30.6,
+      "z0_logM": 10.7,
+      "sep_arcsec": 3.3
+    },
+    "2013gq": {
+      "zCMB": 0.01457,
+      "z0_dist_mpc": 59.9,
+      "z0_logM": 11.13,
+      "sep_arcsec": 9.2
+    },
+    "2013gy": {
+      "zCMB": 0.01309,
+      "z0_dist_mpc": 58.7,
+      "z0_logM": 10.21,
+      "sep_arcsec": 34.2
+    },
+    "2014bv": {
+      "zCMB": 0.00548,
+      "z0_dist_mpc": 27.0,
+      "z0_logM": 10.52,
+      "sep_arcsec": 26.1
+    },
+    "2015bp": {
+      "zCMB": 0.00603,
+      "z0_dist_mpc": 22.6,
+      "z0_logM": 10.09,
+      "sep_arcsec": 37.8
+    },
+    "2016coj": {
+      "zCMB": 0.00489,
+      "z0_dist_mpc": 23.9,
+      "z0_logM": 11.13,
+      "sep_arcsec": 11.9
+    },
+    "2017cfd": {
+      "zCMB": 0.01222,
+      "z0_dist_mpc": 55.8,
+      "z0_logM": 10.48,
+      "sep_arcsec": 6.9
+    },
+    "2019ein": {
+      "zCMB": 0.00837,
+      "z0_dist_mpc": 30.9,
+      "z0_logM": 10.99,
+      "sep_arcsec": 38.5
+    },
+    "ASASSN-16ad": {
+      "zCMB": 0.01522,
+      "z0_dist_mpc": 71.2,
+      "z0_logM": 9.33,
+      "sep_arcsec": 14.0
+    },
+    "ASASSN-16jf": {
+      "zCMB": 0.0104,
+      "z0_dist_mpc": 48.7,
+      "z0_logM": 9.46,
+      "sep_arcsec": 53.0
+    },
+    "AT2017cfd": {
+      "zCMB": 0.01222,
+      "z0_dist_mpc": 55.8,
+      "z0_logM": 10.48,
+      "sep_arcsec": 6.9
+    },
+    "ATLAS16dpb": {
+      "zCMB": 0.02238,
+      "z0_dist_mpc": 99.5,
+      "z0_logM": 10.89,
+      "sep_arcsec": 7.3
+    },
+    "PSNJ2043531": {
+      "zCMB": 0.01449,
+      "z0_dist_mpc": 70.0,
+      "z0_logM": 11.0,
+      "sep_arcsec": 13.9
+    },
+    "PTF10icb": {
+      "zCMB": 0.009,
+      "z0_dist_mpc": 41.1,
+      "z0_logM": 9.45,
+      "sep_arcsec": 4.2
+    },
+    "SN2016ajf": {
+      "zCMB": 0.01978,
+      "z0_dist_mpc": 73.0,
+      "z0_logM": 10.89,
+      "sep_arcsec": 45.9
+    },
+    "SN2016coj": {
+      "zCMB": 0.00489,
+      "z0_dist_mpc": 23.9,
+      "z0_logM": 11.13,
+      "sep_arcsec": 11.9
+    },
+    "iPTF13dge": {
+      "zCMB": 0.01581,
+      "z0_dist_mpc": 76.5,
+      "z0_logM": 10.9,
+      "sep_arcsec": 29.9
+    },
+    "iPTF13ebh": {
+      "zCMB": 0.01238,
+      "z0_dist_mpc": 58.2,
+      "z0_logM": 11.19,
+      "sep_arcsec": 20.6
+    },
+    "iPTF14bdn": {
+      "zCMB": 0.01636,
+      "z0_dist_mpc": 71.2,
+      "z0_logM": 9.37,
+      "sep_arcsec": 5.0
+    },
+    "iPTF16auf": {
+      "zCMB": 0.01566,
+      "z0_dist_mpc": 68.2,
+      "z0_logM": 9.42,
+      "sep_arcsec": 5.0
+    }
+  },
+  "neill09_logM": {
+    "1980N": 11.79,
+    "1981B": 10.47,
+    "1981D": 11.79,
+    "1990N": 10.14,
+    "1991T": 10.78,
+    "1991U": 11.04,
+    "1991ag": 9.07,
+    "1992A": 11.33,
+    "1992P": 10.34,
+    "1992ag": 10.02,
+    "1992bc": 9.72,
+    "1992bl": 11.81,
+    "1992bo": 12.13,
+    "1993H": 10.51,
+    "1993ae": 10.35,
+    "1994M": 11.04,
+    "1994Q": 9.84,
+    "1994S": 10.5,
+    "1994ae": 9.69,
+    "1995D": 10.2,
+    "1995E": 10.66,
+    "1995al": 9.87,
+    "1995bd": 10.65,
+    "1996C": 9.99,
+    "1996X": 10.85,
+    "1996Z": 10.94,
+    "1996ai": 10.93,
+    "1996bo": 10.37,
+    "1996bv": 10.15,
+    "1997E": 11.52,
+    "1997Y": 10.42,
+    "1997bp": 10.24,
+    "1997bq": 11.31,
+    "1997br": 8.71,
+    "1997cw": 10.87,
+    "1997do": 9.3,
+    "1998V": 10.85,
+    "1998ab": 10.59,
+    "1998aq": 10.02,
+    "1998bu": 11.26,
+    "1998de": 11.25,
+    "1998dh": 10.66,
+    "1998dm": 8.93,
+    "1998dx": 11.72,
+    "1998ec": 10.57,
+    "1998eg": 11.32,
+    "1998es": 10.0,
+    "1999X": 10.13,
+    "1999aa": 10.72,
+    "1999ac": 9.89,
+    "1999cc": 10.99,
+    "1999cl": 11.03,
+    "1999cp": 9.48,
+    "1999da": 10.91,
+    "1999dk": 10.2,
+    "1999dq": 10.78,
+    "1999ee": 10.72,
+    "1999gd": 10.38,
+    "2000E": 10.96,
+    "2000ca": 10.04,
+    "2000ce": 10.5,
+    "2000cx": 11.89,
+    "2000dk": 11.54,
+    "2000fa": 9.82,
+    "2001N": 10.77,
+    "2001V": 10.78,
+    "2001ay": 10.62,
+    "2001az": 10.68,
+    "2001ba": 10.98,
+    "2001da": 10.35,
+    "2001el": 10.69,
+    "2001en": 10.38,
+    "2001ep": 10.37,
+    "2001fe": 10.22,
+    "2001ie": 10.99,
+    "2002bf": 10.62,
+    "2002bo": 10.83,
+    "2002cd": 10.68,
+    "2002ck": 10.97,
+    "2002cr": 9.48,
+    "2002de": 10.83,
+    "2002dj": 11.34,
+    "2002dp": 10.4,
+    "2002er": 10.56,
+    "2002es": 11.08,
+    "2002fk": 9.94,
+    "2002ha": 11.09,
+    "2002he": 11.12,
+    "2002hu": 10.27,
+    "2002hw": 10.38,
+    "2002jy": 10.46,
+    "2003U": 10.74,
+    "2003W": 10.55,
+    "2003cg": 10.7,
+    "2003du": 8.6,
+    "2003fa": 10.81,
+    "2003hu": 10.9,
+    "2003hx": 10.02,
+    "2003ic": 11.7,
+    "2003kc": 10.67,
+    "2003kf": 9.58,
+    "2004L": 10.35,
+    "2004as": 9.28,
+    "2004eo": 11.17,
+    "2004fu": 9.64,
+    "2005am": 11.51,
+    "2005eq": 10.58,
+    "2005hc": 10.54,
+    "2005hk": 9.54,
+    "2005iq": 10.34,
+    "2005ir": 10.15,
+    "2005kc": 10.97,
+    "2005ke": 10.9,
+    "2005ki": 11.15,
+    "2005ls": 9.86,
+    "2005mc": 10.95,
+    "2005ms": 10.32,
+    "2005mz": 11.24,
+    "2006N": 10.82,
+    "2006S": 10.46,
+    "2006X": 10.81,
+    "2006ac": 10.92,
+    "2006ak": 10.52,
+    "2006al": 10.26,
+    "2006ar": 9.72,
+    "2006ax": 10.81,
+    "2006az": 11.28,
+    "2006bk": 11.59,
+    "2006bq": 10.76,
+    "2006br": 10.94,
+    "2006bt": 11.09,
+    "2006bw": 10.03,
+    "2006cc": 10.46,
+    "2006cj": 10.42,
+    "2006cm": 10.41,
+    "2006cp": 9.88,
+    "2006ef": 10.7,
+    "2006ej": 11.0,
+    "2006en": 10.69,
+    "2006gj": 11.96,
+    "2006gz": 10.44,
+    "2006hb": 10.95,
+    "2006kf": 10.97,
+    "2006le": 10.19,
+    "2006mo": 10.82,
+    "2006nz": 10.62,
+    "2006ob": 11.25,
+    "2006on": 10.3,
+    "2006os": 11.59,
+    "2006sr": 10.7,
+    "2006te": 10.31,
+    "2007F": 10.06,
+    "2007O": 10.7,
+    "2007R": 10.98,
+    "2007S": 9.88,
+    "2007ae": 11.44,
+    "2007af": 9.82,
+    "2007ap": 10.35,
+    "2007au": 12.24,
+    "2007bc": 10.76,
+    "2007bd": 10.76,
+    "2007bm": 10.23,
+    "2007bz": 9.38,
+    "2007cg": 10.76,
+    "2007ci": 11.13,
+    "2007sr": 10.05,
+    "2008af": 11.48,
+    "2008bf": 11.39
+  },
+  "uddin20_logM": {
+    "2004dt": 10.57,
+    "2004ef": 10.74,
+    "2004eo": 11.16,
+    "2004ey": 10.06,
+    "2004gs": 10.63,
+    "2004gu": 10.02,
+    "2005A": 11.19,
+    "2005ag": 10.9,
+    "2005al": 10.49,
+    "2005am": 10.83,
+    "2005be": 10.4,
+    "2005bg": 9.91,
+    "2005bl": 11.01,
+    "2005bo": 10.5,
+    "2005el": 10.84,
+    "2005eq": 10.56,
+    "2005gj": 8.81,
+    "2005hc": 10.6,
+    "2005hj": 9.32,
+    "2005hk": 9.46,
+    "2005iq": 10.54,
+    "2005ir": 9.23,
+    "2005kc": 11.06,
+    "2005ke": 10.43,
+    "2005ki": 10.8,
+    "2005ku": 10.04,
+    "2005lu": 9.86,
+    "2005M": 8.8,
+    "2005mc": 10.95,
+    "2005na": 10.97,
+    "2005W": 9.9,
+    "2006ax": 10.92,
+    "2006bd": 10.77,
+    "2006bh": 10.43,
+    "2006br": 10.97,
+    "2006bt": 10.84,
+    "2006D": 9.76,
+    "2006mr": 11.19,
+    "2006ef": 10.35,
+    "2006ej": 10.63,
+    "2006eq": 10.19,
+    "2006et": 10.8,
+    "2006ev": 10.75,
+    "2006fw": 9.42,
+    "2006gj": 10.53,
+    "2006gt": 9.93,
+    "2006hb": 10.22,
+    "2006hx": 10.31,
+    "2006is": 7.1,
+    "2006kf": 10.82,
+    "2006lu": 10.29,
+    "2006ob": 11.26,
+    "2006os": 10.81,
+    "2006ot": 11.27,
+    "2006py": 9.1,
+    "2006X": 9.33,
+    "2007af": 9.52,
+    "2007ai": 9.91,
+    "2007al": 9.47,
+    "2007as": 10.36,
+    "2007ax": 10.23,
+    "2007ba": 10.99,
+    "2007bc": 10.73,
+    "2007bd": 10.82,
+    "2007bm": 10.27,
+    "2007ca": 9.69,
+    "2007cg": 10.37,
+    "2007hj": 10.45,
+    "2007hx": 10.55,
+    "2007jd": 10.13,
+    "2007jg": 8.1,
+    "2007jh": 10.99,
+    "2007le": 9.85,
+    "2007N": 10.19,
+    "2007nq": 11.21,
+    "2007ol": 9.82,
+    "2007on": 11.04,
+    "2007S": 9.98,
+    "2007so": 10.97,
+    "2007st": 10.95,
+    "2007ux": 10.3,
+    "2008ae": 10.44,
+    "2008ar": 10.21,
+    "2008bc": 10.1,
+    "2008bd": 11.07,
+    "2008bi": 10.38,
+    "2008bq": 10.82,
+    "2008bt": 10.85,
+    "2008bz": 10.5,
+    "2008C": 10.49,
+    "2008cc": 10.48,
+    "2008cd": 9.54,
+    "2008cf": 8.73,
+    "2008fl": 10.94,
+    "2008fp": 10.2,
+    "2008fr": 7.73,
+    "2008fu": 10.72,
+    "2008fw": 10.49,
+    "2008gg": 10.73,
+    "2008gl": 10.86,
+    "2008go": 10.94,
+    "2008gp": 10.73,
+    "2008ha": 8.15,
+    "2008hj": 10.4,
+    "2008hu": 10.99,
+    "2008hv": 10.55,
+    "2008ia": 10.77,
+    "2008J": 10.35,
+    "2008O": 11.33,
+    "2008R": 11.25,
+    "2009aa": 10.6,
+    "2009ab": 10.35,
+    "2009ad": 10.58,
+    "2009ag": 10.2,
+    "2009al": 10.72,
+    "2009cz": 10.75,
+    "2009D": 10.43,
+    "2009dc": 10.57,
+    "2009ds": 10.77,
+    "2009F": 10.79,
+    "2009I": 10.74,
+    "2009J": 10.48,
+    "2009le": 10.84,
+    "2009P": 9.87,
+    "2009Y": 10.76,
+    "2010ae": 9.29
+  },
+  "hostgal_override_lines_1_45": {
+    "2018gv": {
+      "line": 1,
+      "logM": 10.06
+    },
+    "1981B": {
+      "line": 2,
+      "logM": 9.686
+    },
+    "1990N": {
+      "line": 3,
+      "logM": 9.802
+    },
+    "2005W": {
+      "line": 4,
+      "logM": 10.827
+    },
+    "2006D": {
+      "line": 5,
+      "logM": 9.554
+    },
+    "2007A": {
+      "line": 6,
+      "logM": 10.123
+    },
+    "2009Y": {
+      "line": 7,
+      "logM": 10.636
+    },
+    "2015F": {
+      "line": 8,
+      "logM": 12.198
+    },
+    "1994ae": {
+      "line": 9,
+      "logM": 10.196
+    },
+    "1997bp": {
+      "line": 10,
+      "logM": 9.75
+    },
+    "1997bq": {
+      "line": 11,
+      "logM": 12.588
+    },
+    "1997do": {
+      "line": 12,
+      "logM": 9.594
+    },
+    "1998aq": {
+      "line": 13,
+      "logM": 10.199
+    },
+    "1998dh": {
+      "line": 14,
+      "logM": 10.935
+    },
+    "1999cp": {
+      "line": 15,
+      "logM": 10.441
+    },
+    "1999dq": {
+      "line": 16,
+      "logM": 10.854
+    },
+    "2001bg": {
+      "line": 17,
+      "logM": 10.449
+    },
+    "2002cr": {
+      "line": 18,
+      "logM": 10.426
+    },
+    "2002dp": {
+      "line": 19,
+      "logM": 10.53
+    },
+    "2002fk": {
+      "line": 20,
+      "logM": 9.89
+    },
+    "2002fk_v2": {
+      "line": 21,
+      "logM": 9.89
+    },
+    "2003du": {
+      "line": 22,
+      "logM": 9.345
+    },
+    "2005cf": {
+      "line": 23,
+      "logM": 9.184
+    },
+    "2005df": {
+      "line": 24,
+      "logM": 10.375
+    },
+    "2006bh": {
+      "line": 25,
+      "logM": 10.501
+    },
+    "2007af": {
+      "line": 26,
+      "logM": 10.331
+    },
+    "2007sr": {
+      "line": 27,
+      "logM": 10.682
+    },
+    "2008fv": {
+      "line": 28,
+      "logM": 11.702
+    },
+    "2009ig": {
+      "line": 29,
+      "logM": 9.906
+    },
+    "2011by": {
+      "line": 30,
+      "logM": 10.417
+    },
+    "2011fe": {
+      "line": 31,
+      "logM": 10.677
+    },
+    "2012cg": {
+      "line": 32,
+      "logM": 9.633
+    },
+    "2012ht": {
+      "line": 33,
+      "logM": 9.53
+    },
+    "2013aa": {
+      "line": 34,
+      "logM": 10.53
+    },
+    "2013cs": {
+      "line": 35,
+      "logM": 9.413
+    },
+    "2013dy": {
+      "line": 36,
+      "logM": 9.131
+    },
+    "2019np": {
+      "line": 37,
+      "logM": 10.63
+    },
+    "2017cbv": {
+      "line": 38,
+      "logM": 10.449
+    },
+    "2017erp": {
+      "line": 39,
+      "logM": 10.591
+    },
+    "ASASSN-15so": {
+      "line": 40,
+      "logM": 10.95
+    },
+    "2001el": {
+      "line": 41,
+      "logM": 11.28
+    },
+    "1995al": {
+      "line": 42,
+      "logM": 10.296
+    },
+    "1995al_v2": {
+      "line": 43,
+      "logM": 10.296
+    },
+    "2012fr": {
+      "line": 44,
+      "logM": 10.732
+    },
+    "2005df_ANU": {
+      "line": 45,
+      "logM": 9.552
+    }
+  },
+  "hostgal_override_2008fv_comb": [
+    [
+      1011,
+      8.37261
+    ]
+  ]
+}
