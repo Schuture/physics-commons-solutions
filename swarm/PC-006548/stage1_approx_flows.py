@@ -483,9 +483,9 @@ def main():
                   f"maxQ={r['max_Q']:.2e}, relErr(G=1,5)={r['rel_err_Q_vs_approx_G1_G5']}")
 
     out = {"heuristic": heur, "perturbed_pde": pdes}
-    with open("submission/PC-006548/stage1_results.json", "w") as f:
+    with open(os.path.join(BASE, "stage1_results.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-006548/stage1_results.json")
+    print("\nSaved stage1_results.json")
 
 
 if __name__ == "__main__":

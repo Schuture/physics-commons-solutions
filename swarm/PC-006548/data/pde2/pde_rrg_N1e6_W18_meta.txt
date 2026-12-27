@@ -1,0 +1,1 @@
+mode=rrg N=1e+06 theta0=-0.1 W=18 w0=1 K=360 n_eta=18 alpha=0.06 evolve_E=0 batches=3000 n_over_N_final=44.7268 w_final=0.0139014 max_mass_err=2.66454e-15 max_frob_rel_err=3.45788e-15

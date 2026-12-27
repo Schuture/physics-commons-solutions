@@ -1,0 +1,1 @@
+mode=rrg N=4096 theta0=-0.1 W=22 w0=1 n_real=3 evolve_E=0 avg_steps_per_N=32.0039 avg_up_jumps=1678.33 worst_frob_rel_err=0

@@ -43,6 +43,39 @@ def load_hist(path):
     return out
 
 
+def interp_cum(h, w_cut, col="n_dec_cum_over_N"):
+    """Exact cumulative count down to a common cutoff w >= w_cut by log-linear
+    interpolation within the bin [w_lo, w_hi] containing w_cut (constant density
+    per unit ln w across a single histogram bin). Returns None if w_cut < min(w_lo).
+    """
+    w_hi = h["w_hi"]
+    w_lo = h["w_lo"]
+    cum = h[col]
+    if col == "n_dec_cum_over_N":
+        dn = h["dn_over_N"]
+    elif col == "n_res1_cum_over_N":
+        dn = h["dn_res1_over_N"]
+    elif col == "n_res2_cum_over_N":
+        dn = h["dn_res2_over_N"]
+    else:
+        raise ValueError(f"Unsupported cumulative column: {col}")
+    if w_cut >= w_hi[0]:
+        return 0.0
+    if w_cut < w_lo[-1] * (1.0 - 1e-12):
+        return None
+    for k in range(len(w_hi)):
+        if w_lo[k] * (1.0 - 1e-12) <= w_cut <= w_hi[k] * (1.0 + 1e-12):
+            if w_cut <= w_lo[k]:
+                return float(cum[k])
+            if w_cut >= w_hi[k]:
+                return float(cum[k] - dn[k])
+            frac = math.log(w_hi[k] / w_cut) / math.log(w_hi[k] / w_lo[k])
+            return float((cum[k] - dn[k]) + frac * dn[k])
+        if k + 1 < len(w_hi) and w_hi[k + 1] < w_cut < w_lo[k]:
+            return float(cum[k])
+    return None
+
+
 def compute_theta(h, smooth_sigma=0.0, use_res1=False):
     w = h["w_mid"]
     if use_res1:

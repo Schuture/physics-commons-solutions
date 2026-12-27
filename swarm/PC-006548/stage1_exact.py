@@ -17,8 +17,10 @@ import json
 import math
 import numpy as np
 from scipy.integrate import solve_ivp
+import os
 import sys
-sys.path.insert(0, "submission/PC-006548")
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
 from stage1_approx_flows import solve_perturbed_functional_pde
 
 
@@ -173,9 +175,9 @@ def main():
                   f"relErr={r['rel_err_Q_vs_approx_G1_G5']}", flush=True)
 
     out = {"heuristic": heur, "perturbed_pde": pdes}
-    with open("submission/PC-006548/stage1_results.json", "w") as f:
+    with open(os.path.join(BASE, "stage1_results.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-006548/stage1_results.json", flush=True)
+    print("Saved stage1_results.json", flush=True)
 
 
 if __name__ == "__main__":

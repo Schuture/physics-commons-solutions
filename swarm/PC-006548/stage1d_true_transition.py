@@ -12,11 +12,13 @@ Also runs a tight check on whether theta_c depends on w0 and eps, and tests dl=0
 """
 import json
 import math
+import os
 import sys
 import time
 import numpy as np
 
-sys.path.insert(0, "submission/PC-006548")
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
 from stage1c_clean_scaling import solve_perturbed_split
 from analyze_flows import fit_critical_models
 
@@ -112,9 +114,9 @@ def main():
     out["localized_phase_G500"] = loc_check
 
     out["runtime_s"] = time.time() - t0
-    with open("submission/PC-006548/stage1d_results.json", "w") as f:
+    with open(os.path.join(BASE, "stage1d_results.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-006548/stage1d_results.json in {out['runtime_s']:.1f}s", flush=True)
+    print(f"\nSaved stage1d_results.json in {out['runtime_s']:.1f}s", flush=True)
 
 
 if __name__ == "__main__":

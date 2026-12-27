@@ -1,0 +1,1 @@
+mode=lrp N=1e+08 theta0=0.4 W=10 w0=1 K=400 n_eta=18 alpha=0.06 evolve_E=0 batches=3000 n_over_N_final=45 w_final=0.00403178 max_mass_err=2.9976e-15 max_frob_rel_err=2.82338e-15

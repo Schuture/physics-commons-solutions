@@ -50,6 +50,7 @@ struct Config {
     int n_E_bins = 400;
     std::string out_prefix = "pde_out";
     double record_ratio = 1.05; // geometric bin ratio for rho_dec/rho_res output
+    bool rec_on_grid = false;   // record directly on exact PDE grid cells (eliminates bin-beating)
 };
 
 static inline double tri_cdf_abs(double om, double W) {
@@ -460,6 +461,7 @@ int main(int argc, char** argv) {
         else if (a == "--n_E_bins") cfg.n_E_bins = std::stoi(next());
         else if (a == "--out") cfg.out_prefix = next();
         else if (a == "--rec_ratio") cfg.record_ratio = std::stod(next());
+        else if (a == "--rec_on_grid") cfg.rec_on_grid = (std::stoi(next()) != 0);
         else { std::cerr << "Unknown arg: " << a << "\n"; return 1; }
     }
 
@@ -561,11 +563,11 @@ int main(int argc, char** argv) {
     ed.init(cfg.W, cfg.evolve_E, cfg.n_E_bins);
 
     // Output log-bins for rho_dec(w) and rho_res(w) (both |om|<w and |om|<=2w)
-    const double r_rec = cfg.record_ratio;
-    const double lrec = std::log(r_rec);
+    const double r_rec = cfg.rec_on_grid ? std::exp(g.dl) : cfg.record_ratio;
+    const double lrec = cfg.rec_on_grid ? g.dl : std::log(r_rec);
     const double w_rec_max = 100.0;
     const double w_rec_min = std::max(1e-13, cfg.w_stop * 0.5);
-    const int n_rec = static_cast<int>(std::ceil(std::log(w_rec_max / w_rec_min) / lrec));
+    const int n_rec = cfg.rec_on_grid ? (g.K + 1) : static_cast<int>(std::ceil(std::log(w_rec_max / w_rec_min) / lrec));
     std::vector<double> bin_dec(n_rec, 0.0);    // number of rotations dn/N in bin
     std::vector<double> bin_res1(n_rec, 0.0);   // dn_res/N with |om| < w
     std::vector<double> bin_res2(n_rec, 0.0);   // dn_res/N with |om| <= 2w
@@ -625,6 +627,7 @@ int main(int argc, char** argv) {
         double w2_sum = 0.0;
         double w_bulk_start = 0.0;
         int k_peel = k_top;
+        std::vector<std::pair<int, double>> peeled_chunks;
         while (k_peel >= 1 && dP < dP_target * (1.0 - 1e-12)) {
             if (w_bulk_start > 0.0 && g.xc[k_peel] < w_bulk_start * 0.95 && dP >= 0.25 * dP_target) break;
             double avail = P[k_peel];
@@ -635,6 +638,7 @@ int main(int argc, char** argv) {
                 P[0] += take;
                 dP += take;
                 w2_sum += take * g.x2[k_peel];
+                if (cfg.rec_on_grid) peeled_chunks.push_back({k_peel, take});
                 if (w_bulk_start == 0.0 && dP >= 0.05 * dP_target) w_bulk_start = g.xc[k_peel];
                 if (avail >= rem) break;
             }
@@ -648,17 +652,31 @@ int main(int argc, char** argv) {
         double dn_over_N = dn / N;
 
         // Record decimation and resonance counts using pre-rotation w_cur and energy dist
-        double p_res1 = ed.cdf_abs(w_cur);
-        double p_res2 = ed.cdf_abs(2.0 * w_cur);
         double p0 = ed.p_omega_zero();
-        int ri = rec_idx(w_cur);
-        if (ri >= 0) {
-            bin_dec[ri] += dn_over_N;
-            bin_res1[ri] += dn_over_N * p_res1;
-            bin_res2[ri] += dn_over_N * p_res2;
-            bin_frob[ri] += dn_over_N * (w2_sum / dP);
-            bin_p0[ri] += dn_over_N * p0;
-            bin_n[ri] = n_over_N;
+        if (cfg.rec_on_grid) {
+            for (const auto& ch : peeled_chunks) {
+                int kk = ch.first;
+                double dnk_over_N = (M * ch.second) / N;
+                double wk = g.xc[kk];
+                bin_dec[kk] += dnk_over_N;
+                bin_res1[kk] += dnk_over_N * ed.cdf_abs(wk);
+                bin_res2[kk] += dnk_over_N * ed.cdf_abs(2.0 * wk);
+                bin_frob[kk] += dnk_over_N * g.x2[kk];
+                bin_p0[kk] += dnk_over_N * p0;
+                bin_n[kk] = n_over_N;
+            }
+        } else {
+            double p_res1 = ed.cdf_abs(w_cur);
+            double p_res2 = ed.cdf_abs(2.0 * w_cur);
+            int ri = rec_idx(w_cur);
+            if (ri >= 0) {
+                bin_dec[ri] += dn_over_N;
+                bin_res1[ri] += dn_over_N * p_res1;
+                bin_res2[ri] += dn_over_N * p_res2;
+                bin_frob[ri] += dn_over_N * (w2_sum / dP);
+                bin_p0[ri] += dn_over_N * p0;
+                bin_n[ri] = n_over_N;
+            }
         }
         frob_dec_cum += 2.0 * (w2_sum / dP) * dn / N; // matches frob_init = (N+1)*E[x^2] = V^2/N!
         // Check normalization of frob_init vs frob_dec_cum:
@@ -721,16 +739,31 @@ int main(int argc, char** argv) {
     fout << "w_mid,w_lo,w_hi,dn_over_N,rho_dec_logw_over_N,dn_res1_over_N,rho_res1_logw_over_N,"
             "dn_res2_over_N,rho_res2_logw_over_N,frob_bin_over_N,p_omega_0\n";
     fout << std::setprecision(12);
-    for (int i = 0; i < n_rec; ++i) {
-        if (bin_dec[i] > 0.0) {
-            double w_hi = w_rec_max * std::exp(-i * lrec);
-            double w_lo = w_hi / r_rec;
-            double w_mid = std::sqrt(w_hi * w_lo);
-            fout << w_mid << "," << w_lo << "," << w_hi << ","
-                 << bin_dec[i] << "," << (2.0 * bin_dec[i] / lrec) << ","
-                 << bin_res1[i] << "," << (bin_res1[i] / lrec) << ","
-                 << bin_res2[i] << "," << (bin_res2[i] / lrec) << ","
-                 << bin_frob[i] << "," << (bin_p0[i] / bin_dec[i]) << "\n";
+    if (cfg.rec_on_grid) {
+        for (int k = g.K; k >= 1; --k) {
+            if (bin_dec[k] > 0.0) {
+                double w_lo = g.edges[k - 1];
+                double w_hi = g.edges[k];
+                double w_mid = g.xc[k];
+                fout << w_mid << "," << w_lo << "," << w_hi << ","
+                     << bin_dec[k] << "," << (2.0 * bin_dec[k] / lrec) << ","
+                     << bin_res1[k] << "," << (bin_res1[k] / lrec) << ","
+                     << bin_res2[k] << "," << (bin_res2[k] / lrec) << ","
+                     << bin_frob[k] << "," << (bin_p0[k] / bin_dec[k]) << "\n";
+            }
+        }
+    } else {
+        for (int i = 0; i < n_rec; ++i) {
+            if (bin_dec[i] > 0.0) {
+                double w_hi = w_rec_max * std::exp(-i * lrec);
+                double w_lo = w_hi / r_rec;
+                double w_mid = std::sqrt(w_hi * w_lo);
+                fout << w_mid << "," << w_lo << "," << w_hi << ","
+                     << bin_dec[i] << "," << (2.0 * bin_dec[i] / lrec) << ","
+                     << bin_res1[i] << "," << (bin_res1[i] / lrec) << ","
+                     << bin_res2[i] << "," << (bin_res2[i] / lrec) << ","
+                     << bin_frob[i] << "," << (bin_p0[i] / bin_dec[i]) << "\n";
+            }
         }
     }
     fout.close();

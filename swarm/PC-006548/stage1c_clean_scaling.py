@@ -23,11 +23,13 @@ Tests:
 """
 import json
 import math
+import os
 import sys
 import time
 import numpy as np
 
-sys.path.insert(0, "submission/PC-006548")
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
 from analyze_flows import fit_critical_models
 
 
@@ -261,9 +263,9 @@ def main():
                 print(f"    {k:18s}: AIC={v['aic']:+8.2f} BIC={v['bic']:+8.2f} RMSE={v['rmse']:.5f} params={[round(x,5) for x in v['params']]}", flush=True)
 
     out["runtime_s"] = time.time() - t0
-    with open("submission/PC-006548/stage1c_results.json", "w") as f:
+    with open(os.path.join(BASE, "stage1c_results.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-006548/stage1c_results.json in {out['runtime_s']:.1f}s", flush=True)
+    print(f"\nSaved stage1c_results.json in {out['runtime_s']:.1f}s", flush=True)
 
 
 if __name__ == "__main__":

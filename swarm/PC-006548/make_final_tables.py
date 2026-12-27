@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """
 Master reproducible analysis & table generator for PC-006548.
-Reads ONLY archived outputs inside submission/PC-006548/:
+Reads ONLY archived outputs inside this submission directory:
   - stage1_results.json       (exact heuristic flow Eq. eq:Heuristic)
   - stage1b_results.json      (toy shift PDE, non-commuting f(eps|G), eps=0 qlFlow, eps->0 check)
   - stage1c_results.json      (split-FFT check — note G=135.3 clamp fixed in stage1d/1e)
   - stage1d_results.json      (roundoff-free Eq. eqn:qlFlowPerturbed, dl=0.04 sweep + conv)
   - stage1e_dl02_results.json (dl=0.02 sweep + free-beta fit for Eq. eqn:qlFlowPerturbed)
-  - data/pde2/                (full nonlinear Eq. eqn:FullFlow PDE: LRP W=10, SPARSE, LRP W=1, RRG, conv, evolve_E)
-  - data/dsmc/                (independent zero-binning DSMC Eq. eqn:FullFlow: LRP W=10, LRP W=1, RRG, evolve_E)
+  - data/pde2/                (full nonlinear Eq. eqn:FullFlow PDE: beat-free --rec_on_grid 1 families,
+                               RRG N=16384 and N=1e6, convergence, N-independence, evolve_E)
+  - data/dsmc/                (independent zero-binning DSMC Eq. eqn:FullFlow: LRP, RRG N=512..4096, evolve_E)
   - data/rrg/                 (exact 3-regular RRG Jacobi: N=128..4096, W=6..22, random_sign)
 
 Writes:
-  - submission/PC-006548/final_tables.json
-  - submission/PC-006548/figures/summary_PC006548.png
+  - final_tables.json
+  - figures/summary_PC006548.png
 """
 import glob
 import json
@@ -21,13 +22,13 @@ import math
 import os
 import sys
 import numpy as np
-from scipy.optimize import least_squares
 
-sys.path.insert(0, "submission/PC-006548")
-from analyze_flows import load_hist, compute_theta, fit_critical_models
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
+from analyze_flows import load_hist, interp_cum, compute_theta, fit_critical_models
 
 
-def ols_theta(h, w_lo, w_hi, use_res1=False, trim_end=2):
+def ols_theta_window(h, w_lo, w_hi, use_res1=False, trim_end=1):
     w = h["w_mid"]
     y = h["rho_res1_logw_over_N"] if use_res1 else h["rho_dec_logw_over_N"]
     shift = 0.0 if use_res1 else 1.0
@@ -40,7 +41,6 @@ def ols_theta(h, w_lo, w_hi, use_res1=False, trim_end=2):
     x = np.log(w[m])
     ly = np.log(y[m])
     sl, ic = np.polyfit(x, ly, 1)
-    # Standard error of slope
     res = ly - (sl * x + ic)
     n = int(np.sum(m))
     s2 = float(np.sum(res ** 2) / max(n - 2, 1))
@@ -61,7 +61,16 @@ def cross_level_desc(w, arr, lvl):
     return float(math.exp(math.log(w[k - 1]) + f * (math.log(w[k]) - math.log(w[k - 1]))))
 
 
-def cross_theta_down(wt, th, lvl, w_max=0.70):
+def cross_theta_down_exact(w, rho_dec, lvl=0.0, w_max=0.70):
+    """Find first downward crossing of central-difference theta_dec(w) on beat-free grid data."""
+    if len(w) < 5:
+        return None
+    # Ensure descending w
+    od = np.argsort(-w)
+    w = w[od]
+    rd = rho_dec[od]
+    th = 1.0 + np.log(rd[:-2] / rd[2:]) / np.log(w[:-2] / w[2:])
+    wt = w[1:-1]
     for k in range(1, len(th)):
         if wt[k] < w_max and th[k - 1] >= lvl and th[k] < lvl:
             f = (th[k - 1] - lvl) / max(th[k - 1] - th[k], 1e-30)
@@ -69,13 +78,48 @@ def cross_theta_down(wt, th, lvl, w_max=0.70):
     return None
 
 
+def compare_pair_exact(p1, p2, ws=(0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005)):
+    """Compare two histograms at identical common cutoffs w using exact bin-edge interpolation."""
+    if not (os.path.exists(p1) and os.path.exists(p2)):
+        return None
+    h1, h2 = load_hist(p1), load_hist(p2)
+    rows = []
+    for wt in ws:
+        nd1 = interp_cum(h1, wt, "n_dec_cum_over_N")
+        nd2 = interp_cum(h2, wt, "n_dec_cum_over_N")
+        nr1 = interp_cum(h1, wt, "n_res1_cum_over_N")
+        nr2 = interp_cum(h2, wt, "n_res1_cum_over_N")
+        if nd1 is None or nd2 is None or nr1 is None or nr2 is None:
+            continue
+        rows.append({
+            "w": float(wt),
+            "nd1": nd1, "nd2": nd2,
+            "nd_ratio": float(nd1 / max(nd2, 1e-30)),
+            "nd_rel_pct": 100.0 * (nd2 - nd1) / max(nd2, 1e-30),
+            "nr1": nr1, "nr2": nr2,
+            "nr_ratio": float(nr1 / max(nr2, 1e-30)),
+            "nr_rel_pct": 100.0 * (nr2 - nr1) / max(nr2, 1e-30),
+        })
+    return rows
+
+
+def interval_avg_rho_res1(h, intervals):
+    """Exact interval-averaged rho_res1(ln w)/N = (C(w_lo) - C(w_hi)) / ln(w_hi / w_lo)."""
+    out = {}
+    for lo, hi in intervals:
+        c_lo = interp_cum(h, lo, "n_res1_cum_over_N")
+        c_hi = interp_cum(h, hi, "n_res1_cum_over_N")
+        if c_lo is not None and c_hi is not None:
+            out[f"[{lo:g},{hi:g}]"] = float((c_lo - c_hi) / math.log(hi / lo))
+    return out
+
+
 def main():
-    base = "submission/PC-006548"
-    os.makedirs(f"{base}/figures", exist_ok=True)
+    os.makedirs(f"{BASE}/figures", exist_ok=True)
     out = {}
 
     # --- 1. Stage 1 Heuristic & Perturbed PDE summaries ---
-    with open(f"{base}/stage1_results.json") as f:
+    with open(f"{BASE}/stage1_results.json") as f:
         s1 = json.load(f)
     out["heuristic"] = {
         name: {
@@ -88,7 +132,7 @@ def main():
         for name, v in s1["heuristic"].items()
     }
 
-    with open(f"{base}/stage1b_results.json") as f:
+    with open(f"{BASE}/stage1b_results.json") as f:
         s1b = json.load(f)
     out["appendixA_checks"] = {
         "toy_shift_pde": s1b["toy_shift_pde"],
@@ -100,9 +144,9 @@ def main():
         "eps_to_zero_check": s1b["eps_to_zero_check"],
     }
 
-    with open(f"{base}/stage1d_results.json") as f:
+    with open(f"{BASE}/stage1d_results.json") as f:
         s1d = json.load(f)
-    with open(f"{base}/stage1e_dl02_results.json") as f:
+    with open(f"{BASE}/stage1e_dl02_results.json") as f:
         s1e = json.load(f)
     out["perturbed_pde"] = {
         "tc_neg_bracket_dl006": s1d["tc_neg_bracket"],
@@ -116,165 +160,173 @@ def main():
         "convergence_dl": s1d["convergence_dl"],
     }
 
-    # --- 2. Full nonlinear Eq. (eqn:FullFlow) PDE families ---
-    def summarize_pde_family(items, th_smooth=2.2, w_max_cross=0.70):
+    # --- 2. Full nonlinear Eq. (eqn:FullFlow) beat-free (--rec_on_grid 1) PDE families ---
+    def summarize_grid_pde_family(items, w_max_cross=0.70):
         rows = []
         for th0, path in items:
             if not os.path.exists(path):
                 continue
             h = load_hist(path)
-            h_trim = {k: v[:-2] for k, v in h.items()} if len(h["w_mid"]) > 8 else h
-            wt, th = compute_theta(h_trim, smooth_sigma=th_smooth)
-            od = np.argsort(-wt)
-            wt, th = wt[od], th[od]
-            w_all = h_trim["w_mid"]
-            w_min = float(np.min(w_all))
-            dec_lo = ols_theta(h, w_min, min(0.5, 5.0 * w_min), use_res1=False, trim_end=2)
-            dec_hi = ols_theta(h, min(0.2, 5.0 * w_min), min(0.5, 25.0 * w_min), use_res1=False, trim_end=2)
-            res_lo = ols_theta(h, w_min, min(0.5, 5.0 * w_min), use_res1=True, trim_end=2)
+            # Trim single partially-filled final bin
+            w = h["w_mid"][:-1]
+            rd = h["rho_dec_logw_over_N"][:-1]
+            w_min = float(np.min(w))
+            dec_lo = ols_theta_window(h, w_min, min(0.5, 3.0 * w_min), use_res1=False, trim_end=1)
+            dec_hi = ols_theta_window(h, min(0.2, 3.0 * w_min), min(0.5, 9.0 * w_min), use_res1=False, trim_end=1)
+            res_lo = ols_theta_window(h, w_min, min(0.5, 3.0 * w_min), use_res1=True, trim_end=1)
+            th_cd = 1.0 + np.log(rd[:-2] / rd[2:]) / np.log(w[:-2] / w[2:])
+            th_last = float(th_cd[-1])
+            w0 = cross_theta_down_exact(w, rd, 0.0, w_max=w_max_cross)
+            wm01 = cross_theta_down_exact(w, rd, -0.1, w_max=w_max_cross)
+            drift_3x = (dec_lo["theta"] - dec_hi["theta"]) if (dec_lo and dec_hi) else None
+            if w0 is not None and th_last < 0.0:
+                status = "crossed_zero_negative"
+            elif drift_3x is not None and drift_3x < -0.015:
+                status = "unresolved_drifting_down"
+            else:
+                status = "positive_slow_drift"
+            rel_path = os.path.relpath(path, BASE)
             rows.append({
                 "theta0": th0,
-                "path": path,
+                "path": rel_path,
                 "w_min": w_min,
-                "n_dec_max": float(h_trim["n_dec_cum_over_N"][-1]),
-                "n_res1_max": float(h_trim["n_res1_cum_over_N"][-1]),
-                "n_res2_max": float(h_trim["n_res2_cum_over_N"][-1]),
-                "w_cross_0": cross_theta_down(wt, th, 0.0, w_max=w_max_cross),
-                "w_cross_m01": cross_theta_down(wt, th, -0.1, w_max=w_max_cross),
-                "w_nres_0p1": cross_level_desc(w_all, h_trim["n_res1_cum_over_N"], 0.10),
-                "w_nres_0p15": cross_level_desc(w_all, h_trim["n_res1_cum_over_N"], 0.15),
-                "w_nres_0p2": cross_level_desc(w_all, h_trim["n_res1_cum_over_N"], 0.20),
-                "w_ndec_10": cross_level_desc(w_all, h_trim["n_dec_cum_over_N"], 10.0),
+                "n_dec_max": float(h["n_dec_cum_over_N"][-2]),
+                "n_res1_max": float(h["n_res1_cum_over_N"][-2]),
+                "n_res2_max": float(h["n_res2_cum_over_N"][-2]),
+                "w_cross_0": w0,
+                "w_cross_m01": wm01,
                 "theta_dec_tail": dec_lo["theta"] if dec_lo else None,
                 "theta_dec_tail_se": dec_lo["se"] if dec_lo else None,
                 "theta_dec_prev": dec_hi["theta"] if dec_hi else None,
+                "theta_drift_3x": drift_3x,
+                "theta_dec_last": th_last,
                 "theta_res1_tail": res_lo["theta"] if res_lo else None,
+                "status": status,
             })
         rows.sort(key=lambda r: r["theta0"])
         res = {"rows": rows}
-        # Fit w_cross_0
         pts = [(r["theta0"], r["w_cross_0"]) for r in rows if r["w_cross_0"] is not None]
         if len(pts) >= 5:
             res["fits_w_cross_0"] = fit_critical_models(
                 np.array([p[0] for p in pts]), np.array([p[1] for p in pts])
             )
-        # Fit theta*(theta0) linear vs sqrt for clean localized runs (theta_dec_tail > 0.06 and w_min <= 1e-3)
-        loc = [(r["theta0"], r["theta_dec_tail"]) for r in rows
-               if r["theta_dec_tail"] is not None and r["theta_dec_tail"] > 0.06 and r["w_min"] <= 1.2e-3]
-        if len(loc) >= 4:
-            tx = np.array([p[0] for p in loc]); ty = np.array([p[1] for p in loc])
-            lin = np.polyfit(tx, ty, 1)
-            rss_lin = float(np.sum((ty - np.polyval(lin, tx)) ** 2))
-            # sqrt fit: y = A * sqrt(x - xc)
-            tc_hi = float(np.min(tx)) - 1e-4
-            rr = least_squares(lambda p: p[1] * np.sqrt(np.maximum(tx - p[0], 0.0)) - ty,
-                               [tc_hi - 0.02, 1.0], bounds=([0.0, 0.01], [tc_hi, 20.0]))
-            rss_sq = float(np.sum(rr.fun ** 2))
-            res["theta_star_fits"] = {
-                "n": len(loc),
-                "linear": {"slope": float(lin[0]), "tc_intercept": float(-lin[1] / lin[0]),
-                           "rmse": math.sqrt(rss_lin / len(loc))},
-                "sqrt": {"tc": float(rr.x[0]), "A": float(rr.x[1]),
-                         "rmse": math.sqrt(rss_sq / len(loc))},
-            }
         return res
 
-    # Deduplicate LRP W=10 taking the deepest run available for each theta0
-    lrp10_map = {}
-    for p in sorted(glob.glob(f"{base}/data/pde2/fast_lrpW10_N262144_th*_hist.csv")):
-        th = float(os.path.basename(p).split("_th")[1].replace("_hist.csv", ""))
-        lrp10_map[th] = p
-    for pat in ["deep_lrpW10_N1e8_th*_hist.csv", "tight_lrpW10_th*_hist.csv"]:
-        for p in sorted(glob.glob(f"{base}/data/pde2/{pat}")):
+    def load_grid_family(prefix):
+        m = {}
+        for p in sorted(glob.glob(f"{BASE}/data/pde2/{prefix}_th*_hist.csv")):
             th = float(os.path.basename(p).split("_th")[1].replace("_hist.csv", ""))
-            lrp10_map[th] = p
-    out["pde_lrp_W10"] = summarize_pde_family(sorted(lrp10_map.items()))
+            m[th] = p
+        return sorted(m.items())
 
-    sp_map = {}
-    for pat in ["deep_sp005_N1e9_th*_hist.csv", "tight_sp005_th*_hist.csv"]:
-        for p in sorted(glob.glob(f"{base}/data/pde2/{pat}")):
-            th = float(os.path.basename(p).split("_th")[1].replace("_hist.csv", ""))
-            sp_map[th] = p
-    out["pde_sparse_c005_W1"] = summarize_pde_family(sorted(sp_map.items()))
+    out["pde_lrp_W10"] = summarize_grid_pde_family(load_grid_family("grid_lrpW10_N1e8"))
+    out["pde_sparse_c005_W1"] = summarize_grid_pde_family(load_grid_family("grid_sp005_N1e9"))
+    out["pde_lrp_W1"] = summarize_grid_pde_family(load_grid_family("grid_lrpW1_N1e8"))
 
-    w1_map = {}
-    for pat in ["deep_lrpW1_N1e8_th*_hist.csv", "tight_lrpW1_th*_hist.csv"]:
-        for p in sorted(glob.glob(f"{base}/data/pde2/{pat}")):
-            th = float(os.path.basename(p).split("_th")[1].replace("_hist.csv", ""))
-            w1_map[th] = p
-    out["pde_lrp_W1"] = summarize_pde_family(sorted(w1_map.items()))
-
-    # --- 3. PDE convergence, N-independence, evolve_E, and DSMC cross-checks ---
-    def compare_pair(p1, p2, ws=(0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005)):
-        if not (os.path.exists(p1) and os.path.exists(p2)):
-            return None
-        h1, h2 = load_hist(p1), load_hist(p2)
-        rows = []
-        for wt in ws:
-            if wt < max(h1["w_mid"].min(), h2["w_mid"].min()) or wt > min(h1["w_mid"].max(), h2["w_mid"].max()):
-                continue
-            j1 = int(np.argmin(np.abs(h1["w_mid"] - wt)))
-            j2 = int(np.argmin(np.abs(h2["w_mid"] - wt)))
-            nd1, nd2 = float(h1["n_dec_cum_over_N"][j1]), float(h2["n_dec_cum_over_N"][j2])
-            nr1, nr2 = float(h1["n_res1_cum_over_N"][j1]), float(h2["n_res1_cum_over_N"][j2])
-            rows.append({
-                "w": float(wt), "w1": float(h1["w_mid"][j1]), "w2": float(h2["w_mid"][j2]),
-                "nd1": nd1, "nd2": nd2, "nd_rel_pct": 100.0 * (nd2 - nd1) / max(nd2, 1e-30),
-                "nr1": nr1, "nr2": nr2, "nr_rel_pct": 100.0 * (nr2 - nr1) / max(nr2, 1e-30),
-            })
-        return rows
-
-    out["pde_grid_conv_th045"] = compare_pair(
-        f"{base}/data/pde2/fast_lrpW10_N262144_th0.45_hist.csv",
-        f"{base}/data/pde2/conv_K720_a03_N262144_th0.45_hist.csv",
+    # --- 3. PDE convergence, N-independence, evolve_E, and DSMC cross-checks (EXACT common cutoffs!) ---
+    out["pde_grid_conv_th045"] = compare_pair_exact(
+        f"{BASE}/data/pde2/fast_lrpW10_N262144_th0.45_hist.csv",
+        f"{BASE}/data/pde2/conv_K720_a03_N262144_th0.45_hist.csv",
+    )
+    out["pde_grid_conv_th070"] = compare_pair_exact(
+        f"{BASE}/data/pde2/grid_lrpW10_N1e8_th0.70_hist.csv",
+        f"{BASE}/data/pde2/check_lrpW10_th0.70_hires_hist.csv",
+        ws=(0.1, 0.02, 0.005, 0.001, 0.0002, 0.0001),
     )
     out["pde_N_indep_th045"] = {
-        "16k_vs_262k": compare_pair(
-            f"{base}/data/pde2/fast_lrpW10_N16384_th0.45_hist.csv",
-            f"{base}/data/pde2/fast_lrpW10_N262144_th0.45_hist.csv",
+        "16k_vs_262k": compare_pair_exact(
+            f"{BASE}/data/pde2/fast_lrpW10_N16384_th0.45_hist.csv",
+            f"{BASE}/data/pde2/fast_lrpW10_N262144_th0.45_hist.csv",
         ),
-        "262k_vs_1M": compare_pair(
-            f"{base}/data/pde2/fast_lrpW10_N262144_th0.45_hist.csv",
-            f"{base}/data/pde2/fast_lrpW10_N1048576_th0.45_hist.csv",
+        "262k_vs_1M": compare_pair_exact(
+            f"{BASE}/data/pde2/fast_lrpW10_N262144_th0.45_hist.csv",
+            f"{BASE}/data/pde2/fast_lrpW10_N1048576_th0.45_hist.csv",
         ),
     }
-    out["pde_vs_dsmc_lrpW10_th045"] = compare_pair(
-        f"{base}/data/pde2/fast_lrpW10_N262144_th0.45_hist.csv",
-        f"{base}/data/dsmc/lrpW10_N2048_th0.45_hist.csv",
+    out["pde_N_indep_th050"] = compare_pair_exact(
+        f"{BASE}/data/pde2/check_lrpW10_N1e6_th0.50_hist.csv",
+        f"{BASE}/data/pde2/grid_lrpW10_N1e8_th0.50_hist.csv",
+        ws=(0.1, 0.05, 0.02, 0.005, 0.002, 0.001),
     )
-    out["pde_evolveE_th040"] = compare_pair(
-        f"{base}/data/pde2/fast_lrpW10_N262144_th0.40_hist.csv",
-        f"{base}/data/pde2/fixed_lrpW10eE_N262144_th0.40_hist.csv",
+    out["pde_vs_dsmc_lrpW10_th045"] = compare_pair_exact(
+        f"{BASE}/data/pde2/fast_lrpW10_N262144_th0.45_hist.csv",
+        f"{BASE}/data/dsmc/lrpW10_N2048_th0.45_hist.csv",
     )
-    out["dsmc_evolveE_th040"] = compare_pair(
-        f"{base}/data/dsmc/lrpW10_N1024f_th0.40_hist.csv",
-        f"{base}/data/dsmc/lrpW10eE_N1024_th0.40_hist.csv",
+    out["pde_evolveE_th040"] = compare_pair_exact(
+        f"{BASE}/data/pde2/fast_lrpW10_N262144_th0.40_hist.csv",
+        f"{BASE}/data/pde2/fixed_lrpW10eE_N262144_th0.40_hist.csv",
+    )
+    out["dsmc_evolveE_th040"] = compare_pair_exact(
+        f"{BASE}/data/dsmc/lrpW10_N1024f_th0.40_hist.csv",
+        f"{BASE}/data/dsmc/lrpW10eE_N1024_th0.40_hist.csv",
     )
 
-    # --- 4. SJA (DSMC + PDE) vs Exact RRG Jacobi ---
+    # --- 4. SJA (DSMC + PDE) vs Exact RRG Jacobi at EXACT common cutoffs & size scaling ---
     rrg_sja_cmp = {}
     for W in [10, 14, 18, 22]:
         rrg_sja_cmp[str(W)] = {
-            "dsmc_vs_exact_N1024": compare_pair(
-                f"{base}/data/dsmc/rrg_N1024_W{W}_hist.csv",
-                f"{base}/data/rrg/rrg_N1024_W{W}_hist.csv",
+            "dsmc_vs_exact_N1024": compare_pair_exact(
+                f"{BASE}/data/dsmc/rrg_N1024_W{W}_hist.csv",
+                f"{BASE}/data/rrg/rrg_N1024_W{W}_hist.csv",
                 ws=(0.5, 0.25, 0.15, 0.10, 0.05, 0.025),
             ),
-            "pde16k_vs_exact1024": compare_pair(
-                f"{base}/data/pde2/fast_rrg_N16384_W{W}_hist.csv",
-                f"{base}/data/rrg/rrg_N1024_W{W}_hist.csv",
-                ws=(0.5, 0.25, 0.15, 0.10, 0.05, 0.03),
+            "pde1e6_vs_exact1024": compare_pair_exact(
+                f"{BASE}/data/pde2/pde_rrg_N1e6_W{W}_hist.csv",
+                f"{BASE}/data/rrg/rrg_N1024_W{W}_hist.csv",
+                ws=(0.5, 0.25, 0.15, 0.10, 0.05, 0.025),
             ),
         }
     out["sja_vs_exact_rrg"] = rrg_sja_cmp
 
-    # --- 5. Exact RRG Jacobi size scaling N=128..4096 ---
+    # Size scaling of SJA vs Exact RRG at w = 0.025 (and 0.10, 0.05) for W=10, 22 (plus W=14, 18)
+    sja_size = {}
+    for W in [10, 14, 18, 22]:
+        entries = []
+        candidates = [
+            ("SJA-DSMC", 512, f"{BASE}/data/dsmc/rrg_N512_W{W}_hist.csv"),
+            ("SJA-DSMC", 1024, f"{BASE}/data/dsmc/rrg_N1024_W{W}_hist.csv"),
+            ("SJA-DSMC", 2048, f"{BASE}/data/dsmc/rrg_N2048_W{W}_hist.csv"),
+            ("SJA-DSMC", 4096, f"{BASE}/data/dsmc/rrg_N4096_W{W}_hist.csv"),
+            ("SJA-PDE", 16384, f"{BASE}/data/pde2/pde_rrg_N16384_W{W}_hist.csv"),
+            ("SJA-PDE", 1000000, f"{BASE}/data/pde2/pde_rrg_N1e6_W{W}_hist.csv"),
+            ("Exact-RRG", 512, f"{BASE}/data/rrg/rrg_N512_W{W}_hist.csv"),
+            ("Exact-RRG", 1024, f"{BASE}/data/rrg/rrg_N1024_W{W}_hist.csv"),
+            ("Exact-RRG", 2048, f"{BASE}/data/rrg/rrg_N2048_W{W}_hist.csv"),
+            ("Exact-RRG", 4096, f"{BASE}/data/rrg/rrg_N4096_W{W}_hist.csv"),
+        ]
+        for method, N, p in candidates:
+            if not os.path.exists(p):
+                continue
+            h = load_hist(p)
+            row = {"method": method, "N": N}
+            for wt, tag in [(0.10, "0p10"), (0.05, "0p05"), (0.025, "0p025")]:
+                row[f"nd_{tag}"] = interp_cum(h, wt, "n_dec_cum_over_N")
+                row[f"nr1_{tag}"] = interp_cum(h, wt, "n_res1_cum_over_N")
+            entries.append(row)
+        sja_size[str(W)] = entries
+    out["sja_rrg_size_scaling"] = sja_size
+
+    # Interval-averaged rho_res1(ln w)/N at W=22 (and W=30, 45) testing runaway growth vs flat/decay
+    intervals_22 = [(0.15, 0.30), (0.07, 0.15), (0.035, 0.07), (0.02, 0.035), (0.015, 0.02), (0.011, 0.015)]
+    out["sja_rrg_W22_rho_res1"] = {
+        "DSMC_N512": interval_avg_rho_res1(load_hist(f"{BASE}/data/dsmc/rrg_N512_W22_hist.csv"), intervals_22),
+        "DSMC_N1024": interval_avg_rho_res1(load_hist(f"{BASE}/data/dsmc/rrg_N1024_W22_hist.csv"), intervals_22),
+        "DSMC_N2048": interval_avg_rho_res1(load_hist(f"{BASE}/data/dsmc/rrg_N2048_W22_hist.csv"), intervals_22),
+        "DSMC_N4096": interval_avg_rho_res1(load_hist(f"{BASE}/data/dsmc/rrg_N4096_W22_hist.csv"), intervals_22),
+        "PDE_N1e6_K360": interval_avg_rho_res1(load_hist(f"{BASE}/data/pde2/pde_rrg_N1e6_W22_hist.csv"), intervals_22),
+        "PDE_N1e6_K600": interval_avg_rho_res1(load_hist(f"{BASE}/data/pde2/pde_rrg_N1e6_W22_hires_hist.csv"), intervals_22),
+        "Exact_N1024": interval_avg_rho_res1(load_hist(f"{BASE}/data/rrg/rrg_N1024_W22_hist.csv"), intervals_22),
+        "PDE_N1e6_W30": interval_avg_rho_res1(load_hist(f"{BASE}/data/pde2/pde_rrg_N1e6_W30_hist.csv"), intervals_22),
+        "PDE_N1e6_W45": interval_avg_rho_res1(load_hist(f"{BASE}/data/pde2/pde_rrg_N1e6_W45_hist.csv"), intervals_22),
+    }
+
+    # --- 5. Exact RRG Jacobi size scaling N=128..4096 (exact interpolated fixed-w counts!) ---
     rrg_table = []
     wb_fits = {}
     for W in [6, 8, 10, 12, 14, 15, 16, 17, 18, 19, 20, 22]:
         wbs = []
         for N in [128, 256, 512, 1024, 2048, 4096]:
-            p = f"{base}/data/rrg/rrg_N{N}_W{W}_hist.csv"
+            p = f"{BASE}/data/rrg/rrg_N{N}_W{W}_hist.csv"
             if not os.path.exists(p):
                 continue
             h = load_hist(p)
@@ -283,26 +335,22 @@ def main():
             m = wt < 0.70
             ib = int(np.argmin(th[m]))
             wb, thm = float(wt[m][ib]), float(th[m][ib])
-            # Ramp peak above wb (search [0.05, 0.90] after bare w=1 jump)
             mr = (wt >= 0.05) & (wt <= 0.85)
             wpk = float(wt[mr][int(np.argmax(th[mr]))]) if np.any(mr) else None
-            # n_res1 at fixed w values
-            def at_w(wtgt, col="n_res1_cum_over_N"):
-                if wtgt < h["w_mid"].min() * 0.95:
-                    return None
-                j = int(np.argmin(np.abs(h["w_mid"] - wtgt)))
-                return float(h[col][j])
             row = {
-                "W": W, "N": N, "w_min": float(h["w_mid"].min()),
+                "W": W, "N": N, "w_min": float(h["w_lo"].min()),
                 "w_ramp_peak": wpk, "w_bounce": wb, "theta_min": thm,
-                "nr1_0p05": at_w(0.05), "nr1_0p01": at_w(0.01), "nr1_0p005": at_w(0.005),
-                "nr1_0p002": at_w(0.002), "nr1_end": float(h["n_res1_cum_over_N"][-1]),
+                "nr1_0p05": interp_cum(h, 0.05, "n_res1_cum_over_N"),
+                "nr1_0p01": interp_cum(h, 0.01, "n_res1_cum_over_N"),
+                "nr1_0p005": interp_cum(h, 0.005, "n_res1_cum_over_N"),
+                "nr1_0p002": interp_cum(h, 0.002, "n_res1_cum_over_N"),
+                "nr1_end": float(h["n_res1_cum_over_N"][-1]),
                 "nr1_end_se": float(h["n_res1_cum_se"][-1]) if "n_res1_cum_se" in h else None,
                 "nr2_end": float(h["n_res2_cum_over_N"][-1]),
                 "res2_over_res1": float(h["n_res2_cum_over_N"][-1] / max(h["n_res1_cum_over_N"][-1], 1e-30)),
             }
             rrg_table.append(row)
-            if wb < 0.12:  # genuine dense bounce separated from w_ramp ~ 1/W!
+            if wb < 0.12:
                 wbs.append((N, wb))
         if len(wbs) >= 3:
             lx = np.log([x[0] for x in wbs]); ly = np.log([x[1] for x in wbs])
@@ -311,23 +359,22 @@ def main():
     out["rrg_exact_table"] = rrg_table
     out["rrg_wbounce_fits"] = wb_fits
 
-    # Random-sign check
+    # Random-sign check (exact common cutoffs)
     out["rrg_random_sign"] = {}
     for W in [14, 18]:
-        out["rrg_random_sign"][str(W)] = compare_pair(
-            f"{base}/data/rrg/rrg_N512_W{W}_hist.csv",
-            f"{base}/data/rrg/rrg_rs_N512_W{W}_hist.csv",
+        out["rrg_random_sign"][str(W)] = compare_pair_exact(
+            f"{BASE}/data/rrg/rrg_N512_W{W}_hist.csv",
+            f"{BASE}/data/rrg/rrg_rs_N512_W{W}_hist.csv",
             ws=(0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.002),
         )
 
-    # Fit n_res1(w=0.005)/N and n_res1(w=0.002)/N vs W_c - W (W_c = 18.1) for N=1024 and N=2048
+    # Fit n_res1(w=0.002)/N and n_res1(w=0.005)/N vs W_c - W (W_c = 18.1)
     out["rrg_nres_critical_fits"] = {}
     for N, col in [(1024, "nr1_0p002"), (2048, "nr1_0p002"), (4096, "nr1_0p005")]:
         pts = [(r["W"], r[col]) for r in rrg_table if r["N"] == N and r["W"] < 18.0 and r[col] is not None]
         if len(pts) >= 4:
             Ws = np.array([p[0] for p in pts], dtype=float)
             nrs = np.array([p[1] for p in pts], dtype=float)
-            # Fit log(nr) vs log(18.1 - W) (power law), sqrt(-log((18.1-W)/18.1)), and 1/sqrt(18.1-W)
             D = 18.1 - Ws
             res_f = {}
             for name, x in [
@@ -340,9 +387,9 @@ def main():
                 res_f[name] = {"slope": float(p[0]), "intercept": float(p[1]), "rmse_log": math.sqrt(rss / len(pts))}
             out["rrg_nres_critical_fits"][f"N{N}_{col}"] = res_f
 
-    with open(f"{base}/final_tables.json", "w") as f:
+    with open(f"{BASE}/final_tables.json", "w") as f:
         json.dump(out, f, indent=2)
-    print(f"Wrote {base}/final_tables.json", flush=True)
+    print(f"Wrote {BASE}/final_tables.json", flush=True)
 
     # --- 6. Generate concise 2x2 summary figure ---
     try:
@@ -350,7 +397,7 @@ def main():
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
-        fig, axes = plt.subplots(2, 2, figsize=(11, 8.2))
+        fig, axes = plt.subplots(2, 2, figsize=(11.2, 8.4))
 
         # (a) Heuristic flow Eq. (eq:Heuristic) exact asymptotic verification
         ax = axes[0, 0]
@@ -384,52 +431,59 @@ def main():
         ax.legend(fontsize=8)
         ax.grid(alpha=0.3)
 
-        # (c) Full nonlinear Eq. (eqn:FullFlow) LRP W=10 theta(w) curves
+        # (c) Full nonlinear Eq. (eqn:FullFlow) LRP W=10 beat-free theta(w) curves
         ax = axes[1, 0]
-        for th0 in [0.25, 0.40, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75]:
-            p = lrp10_map.get(th0)
-            if p and os.path.exists(p):
+        for th0 in [0.40, 0.45, 0.50, 0.52, 0.54, 0.57, 0.60, 0.65, 0.70]:
+            p = f"{BASE}/data/pde2/grid_lrpW10_N1e8_th{th0:.2f}_hist.csv"
+            if os.path.exists(p):
                 h = load_hist(p)
-                h_t = {k: v[:-5] for k, v in h.items()} if len(h["w_mid"]) > 12 else h
-                wt, th = compute_theta(h_t, smooth_sigma=2.5)
-                od = np.argsort(wt); wt, th = wt[od], th[od]
-                ax.semilogx(wt, th, label=f"θ0={th0:.2f}")
-        ax.axhline(0, color="k", ls="--", lw=0.8)
-        ax.set_ylim(-0.6, 0.9)
+                w = h["w_mid"][:-1]
+                rd = h["rho_dec_logw_over_N"][:-1]
+                th_cd = 1.0 + np.log(rd[:-2] / rd[2:]) / np.log(w[:-2] / w[2:])
+                wt = w[1:-1]
+                m = wt <= 0.35
+                ax.semilogx(wt[m], th_cd[m], label=f"θ0={th0:.2f}")
+        ax.axhline(0, color="k", ls="--", lw=0.9)
+        ax.set_ylim(-0.25, 0.55)
         ax.set_xlabel(r"$w$")
-        ax.set_ylabel(r"$\theta(w)$")
-        ax.set_title(r"(c) Full Eq. (eqn:FullFlow): LRP $W=10$ ($N=2.6\times10^5$–$10^8$)")
+        ax.set_ylabel(r"$\theta(w)$ (beat-free PDE grid)")
+        ax.set_title(r"(c) Full Eq. (eqn:FullFlow): LRP $W=10$ ($N=10^8$)")
         ax.legend(fontsize=7, ncol=2)
         ax.grid(alpha=0.3)
 
-        # (d) Exact RRG Jacobi n_res1(w)/N vs SJA DSMC (N=1024)
+        # (d) RRG SJA size dependence vs Exact RRG (W=10 and W=22)
         ax = axes[1, 1]
-        for W, col in [(6, "C0"), (10, "C1"), (14, "C2"), (18, "C3"), (22, "C4")]:
-            p = f"{base}/data/rrg/rrg_N1024_W{W}_hist.csv"
+        for label, p, ls, col in [
+            ("Exact W=10 (N=1024)", f"{BASE}/data/rrg/rrg_N1024_W10_hist.csv", "-", "C0"),
+            ("SJA-DSMC W=10 (N=1024)", f"{BASE}/data/dsmc/rrg_N1024_W10_hist.csv", "--", "C1"),
+            ("SJA-DSMC W=10 (N=4096)", f"{BASE}/data/dsmc/rrg_N4096_W10_hist.csv", "-.", "C2"),
+            ("SJA-PDE W=10 (N=1e6)", f"{BASE}/data/pde2/pde_rrg_N1e6_W10_hist.csv", ":", "C3"),
+            ("Exact W=22 (N=1024)", f"{BASE}/data/rrg/rrg_N1024_W22_hist.csv", "-", "C4"),
+            ("SJA-PDE W=22 (N=1e6)", f"{BASE}/data/pde2/pde_rrg_N1e6_W22_hist.csv", "--", "C5"),
+        ]:
             if os.path.exists(p):
                 h = load_hist(p)
-                ax.semilogx(h["w_mid"], h["n_res1_cum_over_N"], "-", color=col, label=f"Exact W={W}")
-            pd = f"{base}/data/dsmc/rrg_N1024_W{W}_hist.csv"
-            if os.path.exists(pd) and W in (10, 22):
-                hd = load_hist(pd)
-                ax.semilogx(hd["w_mid"], hd["n_res1_cum_over_N"], "--", color=col, label=f"SJA-DSMC W={W}")
-        ax.set_xlabel(r"$w$")
-        ax.set_ylabel(r"$n_{\mathrm{res}}(w)/N$ ($|\omega|<w$)")
-        ax.set_title(r"(d) Exact 3-regular RRG ($N=1024$) vs SJA")
-        ax.legend(fontsize=7, ncol=2)
+                m = (h["w_lo"] >= 0.012) & (h["w_lo"] <= 0.5)
+                ax.semilogx(h["w_lo"][m], h["n_dec_cum_over_N"][m], ls, color=col, lw=1.4, label=label)
+        ax.axvline(0.025, color="gray", ls=":", lw=0.8)
+        ax.set_xlabel(r"cutoff $w$")
+        ax.set_ylabel(r"cumulative $n_{\mathrm{dec}}(w)/N$")
+        ax.set_title(r"(d) RRG Exact Jacobi vs SJA ($W=10, 22$ size scaling)")
+        ax.legend(fontsize=7, loc="upper right")
         ax.grid(alpha=0.3)
 
         fig.tight_layout()
-        fig.savefig(f"{base}/figures/summary_PC006548.png", dpi=160)
+        fig.savefig(f"{BASE}/figures/summary_PC006548.png", dpi=160)
         plt.close(fig)
-        print(f"Wrote {base}/figures/summary_PC006548.png", flush=True)
+        print(f"Wrote {BASE}/figures/summary_PC006548.png", flush=True)
     except Exception as e:
         print(f"Figure skipped: {e}", flush=True)
 
     # Compact console digest
-    print("\n=== LRP W=10 theta* fits ===", out["pde_lrp_W10"].get("theta_star_fits"))
-    print("=== SPARSE theta* fits ===", out["pde_sparse_c005_W1"].get("theta_star_fits"))
-    print("=== LRP W=1 theta* fits ===", out["pde_lrp_W1"].get("theta_star_fits"))
+    print("\n=== SJA vs Exact RRG (N=1024, w=0.025, exact cutoff) ===")
+    for W in ["10", "14", "18", "22"]:
+        r = [x for x in out["sja_vs_exact_rrg"][W]["dsmc_vs_exact_N1024"] if abs(x["w"] - 0.025) < 1e-9][0]
+        print(f"  W={W}: nd {r['nd1']:.2f} / {r['nd2']:.2f} ({r['nd_ratio']:.2f}x) | nr1 {r['nr1']:.3f} / {r['nr2']:.3f} ({r['nr_ratio']:.2f}x)")
     print("=== RRG w_bounce fits ===", {k: (round(v["exponent"], 3), round(v["prefactor"], 3)) for k, v in wb_fits.items()})
 
 
