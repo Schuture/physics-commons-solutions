@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """Follow-up verification script for PC-003787:
-  1. True F3 ghost-gradient bisections (all-ever-bounced & mixed->collapse) at N=128, 256, 512.
-  2. F1 sub-Hubble shear check at rel_expand_stop=0.15 (separating bounce entry from recollapse).
+  1. Large-f3 ghost-gradient mixed-phoenix snapshot at rel_expand_stop=0.8 (no global collapse up to f3=4.0;
+     see run_revision_checks.py / revision_checks.csv for full rel_expand_stop & H_crunch_stop sensitivity).
+  2. F1 sub-Hubble shear check at rel_expand_stop=0.15 (separating bounce entry from post-bounce turnaround).
   3. F3_flagship_phoenix stop-time censoring check (rel_expand_stop=0.8, 1.5, 2.5, 4.0)
-     and interface-caustic profile dump at t=187.4.
+     and interface-caustic profile check at t=187.4.
 
-Usage: OMP_NUM_THREADS=1 python3 submission/PC-003787/run_followup_checks.py
+Usage: OMP_NUM_THREADS=1 python3 run_followup_checks.py
 """
 import csv
 import json
 import math
+import os
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-WORK = ROOT.parent.parent / ".tmp" / "pc003787"
+WORK = Path(os.environ.get("TMPDIR", str(Path.cwd() / ".tmp"))) / "pc003787"
 WORK.mkdir(parents=True, exist_ok=True)
-BIN = WORK / "gh1d_bounce"
+BIN = Path(os.environ.get("GH1D_BIN", str(WORK / "gh1d_bounce")))
 LAM = -0.3
 LAM_FAC = 1.0 + LAM * LAM + (1.0 + LAM) ** 2
 
@@ -58,34 +60,20 @@ def write_csv(path, rows):
 def main():
     rows = []
 
-    # 1. F3 ghost-gradient all-ever-bounced bisection + large-f3 analytic fraction test
-    for N in [128, 256, 512]:
-        lo, hi = (0.40, 0.60) if N < 512 else (0.515, 0.525)
-        for it in range(10):
-            mid = 0.5 * (lo + hi)
-            d = run_one(f"f3a_{N}_{it}", ["--N", str(N), "--k1", "0.0316", "--f3", f"{mid:.12g}", "--rel_expand_stop", "1.5"])
-            if d["n_ever_bounced"] == N:
-                lo = mid
-            else:
-                hi = mid
-        rows.append({"kind": "F3_all_ever_bounced", "N": N, "val_lo": lo, "val_hi": hi,
-                     "s_i_mid": LAM_FAC * (0.5 * (lo + hi)) ** 2, "last_Hn": d["max_H_adm_norm"]})
-        print(f"F3_all_ever N={N}: [{lo:.6f}, {hi:.6f}] s_i~{LAM_FAC*(0.5*(lo+hi))**2:.4f}")
-
-    # Large-f3 mixed-phoenix fraction vs local Bianchi-I prediction (2/pi)*arcsin(1/(f3*sqrt(LAM_FAC)))
+    # 1. Large-f3 mixed-phoenix snapshot at rel_expand_stop=0.8 (verifying no global collapse up to f3=4.0;
+    #    prior F3_all_ever_bounced bisection at rel_expand_stop=1.5 was withdrawn as stop-dependent,
+    #    and run_revision_checks.py demonstrates stop/H_crunch_stop dependence of bouncing fractions).
     f3_sweep = [(256, v) for v in [0.55, 0.65, 0.75, 0.80, 0.85, 1.00, 1.25, 1.50, 2.00, 2.50, 4.00]]
     f3_sweep += [(512, v) for v in [0.80, 1.00, 1.50]]
     for N, f3v in f3_sweep:
         d = run_one(f"f3lg_{N}_{f3v}", ["--N", str(N), "--k1", "0.0316", "--f3", f"{f3v:.6g}", "--rel_expand_stop", "0.8"])
-        arg = 1.0 / (f3v * math.sqrt(LAM_FAC))
-        pred_frac = 1.0 if arg >= 1.0 else (2.0 / math.pi) * math.asin(arg)
         rows.append({"kind": "F3_large_f3_frac", "N": N, "f3_val": f3v, "s_i_max": LAM_FAC * f3v * f3v,
                      "outcome": d["outcome"], "stop_reason": d["stop_reason"],
                      "n_bounced_now": d["n_bounced_now"], "n_ever_bounced": d["n_ever_bounced"],
-                     "bounced_frac": d["bounced_frac"], "analytic_local_frac": pred_frac,
+                     "bounced_frac": d["bounced_frac"],
                      "last_Hn": d["max_H_adm_norm"], "max_H0_norm": d["max_H0_norm"],
                      "max_ko_cfl": d["max_ko_cfl"]})
-        print(f"F3_large N={N} f3={f3v:.2f} (s_i={LAM_FAC*f3v*f3v:.3f}): {d['outcome']:15s} bf={d['bounced_frac']:.3f} ne/N={d['n_ever_bounced']/N:.3f} pred={pred_frac:.3f} Hn={d['max_H_adm_norm']:.2e}")
+        print(f"F3_large N={N} f3={f3v:.2f} (s_i={LAM_FAC*f3v*f3v:.3f}): {d['outcome']:15s} bf={d['bounced_frac']:.3f} ne/N={d['n_ever_bounced']/N:.3f} Hn={d['max_H_adm_norm']:.2e}")
 
     # 2. F1 sub-Hubble shear check at rel_expand_stop=0.15
     Ec0 = ekpx_Ec0()

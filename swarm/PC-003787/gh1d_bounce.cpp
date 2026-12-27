@@ -1007,6 +1007,8 @@ int main(int argc, char** argv) {
     //   pkH  : pre-bounce peak |Hloc| (while Hloc < 0)
     std::vector<int> pt_bounced(N, 0);
     std::vector<double> pt_tbounce(N, -1.0);
+    std::vector<int> pt_turned(N, 0);
+    std::vector<double> pt_tturn(N, -1.0);
     std::vector<double> pt_Nmin(N, 0.0);
     std::vector<double> pt_Hmin(N, 0.0);
     std::vector<double> pt_Hmax(N, -1e99);
@@ -1030,6 +1032,7 @@ int main(int argc, char** argv) {
     double max_H_adm_norm = 0.0, max_H0_norm = 0.0, max_H1_norm = 0.0, min_N_mean = 0.0;
     double max_H_adm_l2_tb = 0.0, max_H0_l2_tb = 0.0;
     double first_tb = -1.0, last_tb = -1.0;
+    double first_turn_t = -1.0, first_turn_dN = -1.0;
     double global_aH_pk_ratio = 1.0, global_wphi_max = -1e99;
     bool global_prebounce_saved = false;
     std::vector<DiagPoint> prebounce_diags;
@@ -1112,6 +1115,11 @@ int main(int argc, char** argv) {
                 if (first_tb < 0.0) first_tb = tcur;
                 last_tb = tcur;
             }
+            if (pt_bounced[i] && prev_theta[i] > 0.0 && d.theta <= 0.0 && !pt_turned[i]) {
+                pt_turned[i] = 1;
+                pt_tturn[i] = tcur;
+                if (first_turn_t < 0.0) first_turn_t = tcur;
+            }
             if (d.theta > 0.0) ++nbounced;
             pt_Nmin[i] = std::min(pt_Nmin[i], y[NINT][i]);
             pt_Hmin[i] = std::min(pt_Hmin[i], d.Hloc);
@@ -1143,6 +1151,7 @@ int main(int argc, char** argv) {
         }
         N_mean /= N;
         min_N_mean = std::min(min_N_mean, N_mean);
+        if (first_turn_t == tcur && first_turn_dN < 0.0) first_turn_dN = N_mean - min_N_mean;
         H_l2 = std::sqrt(H_l2 / N);
         M_l2 = std::sqrt(M_l2 / N);
         H0_l2 = std::sqrt(H0_l2 / N);
@@ -1316,6 +1325,9 @@ int main(int argc, char** argv) {
     // Final per-point classification
     compute_all_diags(p, y, L, diags);
     int n_bounced_now = 0, n_ever_bounced = 0, n_collapsed = 0;
+    int n_ever_turnaround = 0, n_turnaround_now = 0;
+    double end_sig_Echi_min = 1e99, end_sig_Echi_max = 0.0;
+    double end_gphi_Echi_max = 0.0, end_R3_Echi_max = 0.0;
     double N_min_glob = 1e99, N_end_min = 1e99, N_end_max = -1e99, N_end_mean = 0.0;
     double H_min_glob = 1e99, H_max_glob = -1e99;
     double end_H_l2 = 0.0, end_M_l2 = 0.0, end_H0_l2 = 0.0, end_H1_l2 = 0.0;
@@ -1342,6 +1354,15 @@ int main(int argc, char** argv) {
             ++n_collapsed;
         }
         if (pt_bounced[i]) ++n_ever_bounced;
+        if (pt_turned[i]) ++n_ever_turnaround;
+        if (pt_bounced[i] && !bnow) ++n_turnaround_now;
+        {
+            double aEc_e = std::max(std::abs(d.Echi), 1e-30);
+            end_sig_Echi_min = std::min(end_sig_Echi_min, d.sig2 / aEc_e);
+            end_sig_Echi_max = std::max(end_sig_Echi_max, d.sig2 / aEc_e);
+            end_gphi_Echi_max = std::max(end_gphi_Echi_max, d.grad_phi / aEc_e);
+            end_R3_Echi_max = std::max(end_R3_Echi_max, 0.5 * std::abs(d.R3) / aEc_e);
+        }
         N_min_glob = std::min(N_min_glob, pt_Nmin[i]);
         N_end_min = std::min(N_end_min, y[NINT][i]);
         N_end_max = std::max(N_end_max, y[NINT][i]);
@@ -1490,8 +1511,12 @@ int main(int argc, char** argv) {
        << ", \"dt_cfl_last\": " << jnum(dt_cfl_last) << ", \"dt_dyn_last\": " << jnum(dt_dyn_last)
        << ", \"dt_ko_last\": " << jnum(dt_ko_last) << ",\n"
        << "  \"n_bounced_now\": " << n_bounced_now << ", \"n_ever_bounced\": " << n_ever_bounced
+       << ", \"n_ever_turnaround\": " << n_ever_turnaround << ", \"n_turnaround_now\": " << n_turnaround_now
        << ", \"bounced_frac\": " << jnum((double)n_bounced_now / N) << ",\n"
-       << "  \"first_tb\": " << jnum(first_tb) << ", \"last_tb\": " << jnum(last_tb) << ",\n"
+       << "  \"first_tb\": " << jnum(first_tb) << ", \"last_tb\": " << jnum(last_tb)
+       << ", \"first_turn_t\": " << jnum(first_turn_t) << ", \"first_turn_dN\": " << jnum(first_turn_dN) << ",\n"
+       << "  \"end_sig_Echi_min\": " << jnum(end_sig_Echi_min) << ", \"end_sig_Echi_max\": " << jnum(end_sig_Echi_max)
+       << ", \"end_gphi_Echi_max\": " << jnum(end_gphi_Echi_max) << ", \"end_R3_Echi_max\": " << jnum(end_R3_Echi_max) << ",\n"
        << "  \"N_min_glob\": " << jnum(N_min_glob) << ", \"N_end_min\": " << jnum(N_end_min)
        << ", \"N_end_max\": " << jnum(N_end_max) << ", \"N_end_mean\": " << jnum(N_end_mean) << ",\n"
        << "  \"H_min_glob\": " << jnum(H_min_glob) << ", \"H_max_glob\": " << jnum(H_max_glob) << ",\n"

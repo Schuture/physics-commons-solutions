@@ -7,22 +7,23 @@ Produces:
   - flagship_ekpx_grad_wl.csv, flagship_ekpx_phoenix_wl.csv, flagship_ekpx_shear_wl.csv
   - (Also records pre-turnaround Eq69 check and two-mode test.)
 
-Uses at most 3 parallel workers (OMP/CPU safe).
+Uses at most 2 parallel workers (OMP/CPU safe).
 Usage: python3 run_final_suite.py
 """
 import concurrent.futures
 import csv
 import json
 import math
+import os
 import subprocess
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-WORK = ROOT.parent.parent / ".tmp" / "pc003787"
+WORK = Path(os.environ.get("TMPDIR", str(Path.cwd() / ".tmp"))) / "pc003787"
 WORK.mkdir(parents=True, exist_ok=True)
-BIN = WORK / "gh1d_bounce"
-MAX_WORKERS = 3
+BIN = Path(os.environ.get("GH1D_BIN", str(WORK / "gh1d_bounce")))
+MAX_WORKERS = 2
 LAM = -0.3
 LAM_FAC = 1.0 + LAM * LAM + (1.0 + LAM) ** 2
 
@@ -235,38 +236,13 @@ def main():
 
     rows_C = run_batch(jobs_C, WORK / "_conv_runs.csv")
 
-    # 6) 4-resolution critical bisections:
-    #    (a) shear threshold sig_r_bg at k1=0.80, f1=0.03 (sgn=+1)
-    #    (b) ghost gradient threshold f3_crit at k1=0.0316
-    #    (c) upper strong-gradient k1_crit at f1=0.03
+    # 6) 4-resolution critical bisection:
+    #    upper strong-gradient k1_crit at f1=0.03 (eps_ko=0.025).
+    #    (Prior C6_bisect_shear at rel_expand_stop=0.8 and C7_bisect_f3 at rel_expand_stop=1.5
+    #     were withdrawn as stop-criterion-dependent; see run_revision_checks.py / revision_checks.csv.)
     bis_rows = []
     for N in [128, 256, 512, 1024]:
-        # (a) shear
-        lo, hi = 0.05, 1.35
-        for it in range(12):
-            mid = 0.5 * (lo + hi)
-            s_sh = math.sqrt(2.0 * mid * bg["Echi0_abs"] / LAM_FAC)
-            d = run_one(f"ba_N{N}_{it}", base_noN + ["--k1", 0.80, "--f1", 0.03, "--s_shear", f"{s_sh:.14g}", "--N", N])
-            if d["outcome"] == "global_bounce":
-                lo = mid
-            else:
-                hi = mid
-        print(f"  BIS_SHEAR (k1=0.80,f1=0.03) N={N:4d}: sig_r_bg in [{lo:.6f}, {hi:.6f}] (last_Hn={d.get('max_H_adm_norm',-1):.2e})", flush=True)
-        bis_rows.append({"suite": "C6_bisect_shear", "tag": f"bis_shear_N{N}", "N_res": N,
-                         "val_lo": lo, "val_hi": hi, "val_mid": 0.5 * (lo + hi)})
-        # (b) ghost grad f3 (all-ever-bounced threshold; unpinned bracket [0.40, 0.65])
-        lo, hi = 0.40, 0.65
-        for it in range(12):
-            mid = 0.5 * (lo + hi)
-            d = run_one(f"bb_N{N}_{it}", base_noN + ["--k1", 0.0316, "--f3", f"{mid:.12g}", "--N", N, "--rel_expand_stop", 1.5])
-            if d["n_ever_bounced"] == N:
-                lo = mid
-            else:
-                hi = mid
-        print(f"  BIS_F3    (k1=0.0316,ever)  N={N:4d}: f3_crit  in [{lo:.6f}, {hi:.6f}] (s_i~{LAM_FAC*(0.5*(lo+hi))**2:.4f})", flush=True)
-        bis_rows.append({"suite": "C7_bisect_f3", "tag": f"bis_f3_N{N}", "N_res": N,
-                         "val_lo": lo, "val_hi": hi, "val_mid": 0.5 * (lo + hi)})
-        # (c) upper k1 at f1=0.03 (eps_ko=0.025, bracket [1.85, 2.05] spanning bounce->mixed->collapse)
+        # upper k1 at f1=0.03 (eps_ko=0.025, bracket [1.85, 2.05] spanning bounce->mixed->collapse)
         b_k1 = [x for i, x in enumerate(base_noN) if x != "--eps_ko" and (i == 0 or base_noN[i - 1] != "--eps_ko")] + ["--eps_ko", "0.025"]
         lo, hi = 1.85, 2.05
         for it in range(10):

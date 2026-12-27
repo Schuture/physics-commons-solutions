@@ -11,19 +11,20 @@ Covers:
   6. B3 Eq69_marginal N=128 (ko=0.1) & N=256 (ko=0.025) post-t=135 check.
   7. B2 sgn=+1 completion check (max_steps=600000).
 
-Usage: OMP_NUM_THREADS=1 python3 submission/PC-003787/run_probe_H.py
+Usage: OMP_NUM_THREADS=1 python3 run_probe_H.py
 """
 import csv
 import json
 import math
+import os
 import subprocess
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-WORK = ROOT.parent.parent / ".tmp" / "pc003787"
+WORK = Path(os.environ.get("TMPDIR", str(Path.cwd() / ".tmp"))) / "pc003787"
 WORK.mkdir(parents=True, exist_ok=True)
-BIN = WORK / "gh1d_bounce"
+BIN = Path(os.environ.get("GH1D_BIN", str(WORK / "gh1d_bounce")))
 LAM = -0.3
 LAM_FAC = 1.0 + LAM * LAM + (1.0 + LAM) ** 2
 

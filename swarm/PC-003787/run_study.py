@@ -23,11 +23,11 @@ import numpy as np
 from scipy.integrate import solve_ivp
 
 ROOT = Path(__file__).resolve().parent
-WORK = ROOT.parent.parent / ".tmp" / "pc003787"
+WORK = Path(os.environ.get("TMPDIR", str(Path.cwd() / ".tmp"))) / "pc003787"
 WORK.mkdir(parents=True, exist_ok=True)
 SRC = ROOT / "gh1d_bounce.cpp"
-BIN = WORK / "gh1d_bounce"
-MAX_WORKERS = 3
+BIN = Path(os.environ.get("GH1D_BIN", str(WORK / "gh1d_bounce")))
+MAX_WORKERS = 2
 
 
 def compile_bin():

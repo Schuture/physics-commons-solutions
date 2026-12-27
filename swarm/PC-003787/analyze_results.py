@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Reproducible quantitative audit and independent proper-time cross-check for PC-003787.
 
-Reads CSV outputs in submission/PC-003787/ and prints/saves analysis_summary.json.
+Reads CSV outputs in the submission folder and prints/saves analysis_summary.json.
 Uses 1 CPU core and <200 MB RAM.
-Usage: OMP_NUM_THREADS=1 python3 submission/PC-003787/analyze_results.py
+Usage: OMP_NUM_THREADS=1 python3 analyze_results.py
 """
 import csv
 import json
@@ -312,8 +312,8 @@ def main():
                       f"tb=[{fval(r,'first_tb'):.4f},{fval(r,'last_tb'):.4f}] Nmin={fval(r,'N_min_glob'):.6f} "
                       f"H_l2={fval(r,'max_H_adm_l2'):.3e} Hn={fval(r,'max_H_adm_norm'):.3e} H0n={fval(r,'max_H0_norm'):.3e}")
 
-        print("\n=== CONVERGENCE: C6-C8 BISECTIONS ===")
-        for suite in ["C6_bisect_shear", "C7_bisect_f3", "C8_bisect_k1hi"]:
+        print("\n=== CONVERGENCE: C8 UPPER k1 BISECTION (C6/C7 WITHDRAWN AS STOP-DEPENDENT) ===")
+        for suite in ["C8_bisect_k1hi"]:
             sub = sorted([x for x in crows if x["suite"] == suite], key=lambda r: int(r["N_res"]))
             for r in sub:
                 print(f"  {r['tag']:16s} N={int(r['N_res']):4d}: [{float(r['val_lo']):.6f}, {float(r['val_hi']):.6f}] mid={float(r['val_mid']):.6f}")
@@ -361,6 +361,52 @@ def main():
             print(f"  f3={f3:.2f}: analytic={pred:.6f}, PDE_init={got:.6f}, rel_err={rel:.2e}, outcome={r['outcome']}")
         summary["f3_analytic_formula"] = {"LAM_FAC": LAM_FAC, "f3_crit_analytic": 1.0 / math.sqrt(LAM_FAC)}
         print(f"  Exact analytic critical f3 (where max_x sig^2/|Echi| = 1): 1/sqrt(LAM_FAC) = {1.0/math.sqrt(LAM_FAC):.6f}")
+
+    # 6. Revision stop-sensitivity & turnaround-separation audit (revision_checks.csv)
+    if (ROOT / "revision_checks.csv").exists():
+        rrows = read_csv("revision_checks.csv")
+        rev_out = {}
+        print("\n=== REVISION CHECKS: STOP-SENSITIVITY & TURNAROUND SEPARATION ===")
+        for suite in ["R1_f3_stop_sens", "R2_f3_large_sens", "R3_F1_stop_turnaround",
+                      "R4_F1_first_bounce_pos", "R5_F1_neg_ultralocal", "R6_secondary_audits"]:
+            sub = [r for r in rrows if r["suite"] == suite]
+            print(f"\n  -- {suite} ({len(sub)} rows) --")
+            rev_out[suite] = []
+            for r in sub:
+                N = int(r["N"])
+                ne = int(r["n_ever_bounced"])
+                nb = int(r["n_bounced_now"])
+                nt = int(r["n_ever_turnaround"])
+                print(f"    {r['tag']:34s} {r['outcome']:16s} stop={r['stop_reason']:17s} "
+                      f"nb={nb:4d}/{N:4d} ne={ne:4d}/{N:4d} ({ne/N:.3f}) nt={nt:4d} "
+                      f"t={fval(r,'t_end',-1):6.2f} tb=[{fval(r,'first_tb',-1):5.1f},{fval(r,'last_tb',-1):5.1f}] "
+                      f"t_trn={fval(r,'first_turn_t',-1):5.1f} dN_trn={fval(r,'first_turn_dN',-1):5.3f} "
+                      f"sig_end=[{fval(r,'end_sig_Echi_min',-1):.3f},{fval(r,'end_sig_Echi_max',-1):.3f}] "
+                      f"Hn={fval(r,'max_H_adm_norm',-1):.2e}")
+                rev_out[suite].append({
+                    k: r[k] for k in ["tag", "outcome", "stop_reason", "N", "n_bounced_now",
+                                      "n_ever_bounced", "n_ever_turnaround", "n_turnaround_now",
+                                      "t_end", "first_tb", "last_tb", "first_turn_t", "first_turn_dN",
+                                      "end_sig_Echi_min", "end_sig_Echi_max", "end_gphi_Echi_max",
+                                      "end_R3_Echi_max", "max_H_adm_norm", "max_H0_norm", "max_ko_cfl"]
+                    if k in r
+                })
+        summary["revision_checks"] = rev_out
+
+    # 7. Independent synchronous-gauge cross-check & large-f3 shift audit (sync_crosscheck.csv)
+    if (ROOT / "sync_crosscheck.csv").exists():
+        srows = read_csv("sync_crosscheck.csv")
+        sync_out = {}
+        print("\n=== INDEPENDENT SYNCHRONOUS-GAUGE CROSS-CHECK & SHIFT AUDIT ===")
+        for suite in ["S1_sync_bianchi", "S2_F1m_stop_sens", "S3_F1m_first_bnc",
+                      "S4_sync_caustics", "S5_f3_shift_audit", "S6_C8_sync"]:
+            sub = [r for r in srows if r["suite"] == suite]
+            print(f"\n  -- {suite} ({len(sub)} rows) --")
+            sync_out[suite] = sub
+            for r in sub:
+                print(f"    {r['tag']:28s} {r['outcome']:15s} ne={r['n_ever_bounced']:>3s}/{r['N']:>3s} "
+                      f"nt={r['n_ever_turnaround']:>3s} tau={fval(r,'tau_end',-1):6.3f} Hn={fval(r,'max_H_adm_norm',-1):.2e}")
+        summary["sync_crosscheck"] = sync_out
 
     out_path = ROOT / "analysis_summary.json"
     with open(out_path, "w") as f:
