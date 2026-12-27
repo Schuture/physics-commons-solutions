@@ -145,16 +145,28 @@ def summarize(prefix, label, t_lo=0.0, t_hi=1e9, qth=0.3):
         r["r_coll_mean"] = float(sub["r_coll"].mean())
         r["St_eff_ev_mean"] = float(sub["St_eff"].mean())
     else:
-        for k in ["frac_pos","frac_neg","frac_spos","frac_sneg","Q_mean","cos_spos","cos_sneg"]:
-            r[k] = m.get(k, np.nan)
-        r["n_coll"] = int(m.get("n_tot", 0))
-        r["dv_tot"] = m.get("dv_tot_mean", np.nan)
-        r["dv0_tot"] = m.get("dv0_tot_mean", np.nan)
-        r["dv_pos"] = m.get("dv_pos_mean", np.nan)
-        r["dv_neg"] = m.get("dv_neg_mean", np.nan)
-        r["dv_spos"] = m.get("dv_spos_mean", np.nan)
-        r["dv_sneg"] = m.get("dv_sneg_mean", np.nan)
-        r["r_coll_mean"] = m.get("r_coll_mean", np.nan)
+        sub_window = (t_hi < r["t_end_full"] - 1e-6) or (t_lo > 1e-6)
+        if sub_window:
+            r["n_coll"] = np.nan
+            for k in ["frac_pos","frac_neg","frac_spos","frac_sneg","Q_mean",
+                      "dv_tot","dv0_tot","dv_pos","dv_neg","dv_spos","dv_sneg",
+                      "dv0_spos","dv0_sneg","cos_spos","cos_sneg","r_coll_mean"]:
+                r[k] = np.nan
+        else:
+            for k in ["frac_pos","frac_neg","frac_spos","frac_sneg","Q_mean"]:
+                r[k] = m.get(k, np.nan)
+            r["cos_spos"] = m.get("cos_spos_mean", np.nan)
+            r["cos_sneg"] = m.get("cos_sneg_mean", np.nan)
+            r["n_coll"] = int(m.get("n_tot", 0))
+            r["dv_tot"] = m.get("dv_tot_mean", np.nan)
+            r["dv0_tot"] = m.get("dv0_tot_mean", np.nan)
+            r["dv_pos"] = m.get("dv_pos_mean", np.nan)
+            r["dv_neg"] = m.get("dv_neg_mean", np.nan)
+            r["dv_spos"] = m.get("dv_spos_mean", np.nan)
+            r["dv_sneg"] = m.get("dv_sneg_mean", np.nan)
+            r["dv0_spos"] = m.get("dv0_spos_mean", np.nan)
+            r["dv0_sneg"] = m.get("dv0_sneg_mean", np.nan)
+            r["r_coll_mean"] = m.get("r_coll_mean", np.nan)
     return r
 
 def main():
@@ -212,6 +224,11 @@ def main():
         if e1 is not None and e2 is not None:
             e1["seed"] = sn; e2["seed"] = sn
             eon_l.append(e1); eoff_l.append(e2)
+    if not (eon_l and eoff_l):
+        raise RuntimeError(
+            "Missing per-collision event files for p128_s1..s3 (ON_Ri3/OFF_air). "
+            "Run 'bash code/regenerate_data.sh --missing-only p128_3seed' first."
+        )
     eon = pd.concat(eon_l, ignore_index=True); eoff = pd.concat(eoff_l, ignore_index=True)
 
     st_rows = []
@@ -284,6 +301,8 @@ def main():
         if not (os.path.exists(f"{po}_coll.txt") and os.path.exists(f"{p1}_coll.txt")): continue
         t_hi = 12.0 if "12]" in lbl else 1e9
         ro = summarize(po, off_n, 0.0, t_hi); r1 = summarize(p1, on_n, 0.0, t_hi)
+        ej_on = r1.get("ej3_inst_sneg", np.nan); ej_off = ro.get("ej3_inst_sneg", np.nan)
+        ej_pct = 100*(ej_on/ej_off - 1) if (pd.notna(ej_on) and pd.notna(ej_off) and ej_off) else np.nan
         cp_rows.append({
             "case": lbl, "N_OFF": ro["n_coll"], "N_ON": r1["n_coll"],
             "N_pct": 100*(r1["n_coll"]/ro["n_coll"]-1),
@@ -292,7 +311,7 @@ def main():
             "f_sn_pct": 100*(r1["frac_sneg"]/ro["frac_sneg"]-1),
             "dv_pct": 100*(r1["dv_tot"]/ro["dv_tot"]-1),
             "dv_sn_pct": 100*(r1["dv_sneg"]/ro["dv_sneg"]-1),
-            "ej3i_pct": 100*(r1["ej3_inst_sneg"]/ro["ej3_inst_sneg"]-1) if ("ej3_inst_sneg" in r1 and ro.get("ej3_inst_sneg")) else np.nan,
+            "ej3i_pct": ej_pct,
             "E_end_pct": 100*(r1["E_end"]/ro["E_end"]-1),
             "eps_end_pct": 100*(r1["eps_end"]/ro["eps_end"]-1),
             "kmax_eta_min": r1["kmax_eta_min"],
@@ -307,7 +326,13 @@ def main():
     make_fig4(eon, eoff)
     make_fig5(s1_dir)
     make_fig6(df_s1, df_cp)
-    print(f"Done: {len(df_all)} runs, {len(pairs)} 3-seed pairs, {len(df_cp)} conv/sens pairs, 6 figures.")
+    n_ev_present = sum(
+        os.path.exists(os.path.join(DATA, lbl + "_events.txt.gz")) or os.path.exists(os.path.join(DATA, lbl + "_events.txt"))
+        for lbl in df_all["label"]
+    )
+    print(f"Done: {len(df_all)} runs ({n_ev_present} with bundled event files), {len(pairs)} 3-snapshot pairs, {len(df_cp)} conv/sens pairs, 6 figures.")
+    if n_ev_present < len(df_all) - 4:
+        print("Note: to regenerate the remaining optional *_events.txt.gz files from scratch, run 'bash code/regenerate_data.sh --missing-only'.")
 
 def make_fig1(s1):
     fig, ax = plt.subplots(2, 2, figsize=(10.6, 7.5))
@@ -341,16 +366,20 @@ def make_fig2(df_s1):
     sub = df_s1.set_index("label"); ref = sub.loc["OFF_air"]
     present = [(r, n) for r, n in [(0.0,"OFF_air"),(0.04,"ON_Ri0p04"),(0.3,"ON_Ri0p3"),(1.0,"ON_Ri1"),(3.0,"ON_Ri3"),(6.0,"ON_Ri6")] if n in sub.index]
     ris = np.array([x[0] for x in present]); nms = [x[1] for x in present]
+    def pfin(a, ys, *args, **kwargs):
+        arr = np.asarray(ys, dtype=float)
+        m = np.isfinite(arr)
+        if m.any(): a.plot(ris[m], arr[m], *args, **kwargs)
     fig, ax = plt.subplots(1, 3, figsize=(12.2, 3.8))
-    ax[0].plot(ris, [100*(sub.loc[n,"n_coll"]/ref["n_coll"]-1) for n in nms], "o-", color="#d62828", label=r"Raw count $N_{[0,12]}$")
-    ax[0].plot(ris, [100*(sub.loc[n,"rate_over_ST_full"]/ref["rate_over_ST_full"]-1) for n in nms], "s--", color="#1d3557", label=r"Norm. $K/\Gamma_{\mathrm{ST}}$ (full run)")
+    pfin(ax[0], [100*(sub.loc[n,"n_coll"]/ref["n_coll"]-1) for n in nms], "o-", color="#d62828", label=r"Raw count $N_{[0,12]}$")
+    pfin(ax[0], [100*(sub.loc[n,"rate_over_ST_full"]/ref["rate_over_ST_full"]-1) for n in nms], "s--", color="#1d3557", label=r"Norm. $K/\Gamma_{\mathrm{ST}}$ (full run)")
     ax[0].axhline(0, color="k", lw=0.7, ls=":"); ax[0].set_xlabel(r"$\mathrm{Ri}_{\eta,0}$"); ax[0].set_ylabel("% change vs OFF_air"); ax[0].set_title("(a) Collision rate response"); ax[0].legend(frameon=False); ax[0].grid(alpha=0.25)
-    ax[1].plot(ris, [100*(sub.loc[n,"frac_sneg"]/ref["frac_sneg"]-1) for n in nms], "o-", color="#1d3557", label=r"$f(Q<-0.3)$ (strain)")
-    ax[1].plot(ris, [100*(sub.loc[n,"frac_spos"]/ref["frac_spos"]-1) for n in nms], "s-", color="#d62828", label=r"$f(Q>+0.3)$ (vortex)")
-    ax[1].plot(ris, [100*(sub.loc[n,"ej3_inst_sneg"]/ref["ej3_inst_sneg"]-1) for n in nms], "^--", color="#2a9d8f", label=r"Vortex eject. ($t_{\mathrm{str}}\leq 3\tau_\eta(t)$)")
+    pfin(ax[1], [100*(sub.loc[n,"frac_sneg"]/ref["frac_sneg"]-1) for n in nms], "o-", color="#1d3557", label=r"$f(Q<-0.3)$ (strain)")
+    pfin(ax[1], [100*(sub.loc[n,"frac_spos"]/ref["frac_spos"]-1) for n in nms], "s-", color="#d62828", label=r"$f(Q>+0.3)$ (vortex)")
+    pfin(ax[1], [100*(sub.loc[n,"ej3_inst_sneg"]/ref["ej3_inst_sneg"]-1) if "ej3_inst_sneg" in sub.columns else np.nan for n in nms], "^--", color="#2a9d8f", label=r"Vortex eject. ($t_{\mathrm{str}}\leq 3\tau_\eta(t)$)")
     ax[1].axhline(0, color="k", lw=0.7, ls=":"); ax[1].set_xlabel(r"$\mathrm{Ri}_{\eta,0}$"); ax[1].set_ylabel("% change vs OFF_air"); ax[1].set_title("(b) Topology & ejection shift"); ax[1].legend(frameon=False, fontsize=7.6); ax[1].grid(alpha=0.25)
-    ax[2].plot(ris, [100*(sub.loc[n,"dv_tot"]/ref["dv_tot"]-1) for n in nms], "o-", color="#222222", label=r"All $\langle \Delta v_\parallel/v_\eta\rangle$")
-    ax[2].plot(ris, [100*(sub.loc[n,"dv_sneg"]/ref["dv_sneg"]-1) for n in nms], "s--", color="#1d3557", label=r"Strain ($Q<-0.3$)")
+    pfin(ax[2], [100*(sub.loc[n,"dv_tot"]/ref["dv_tot"]-1) for n in nms], "o-", color="#222222", label=r"All $\langle \Delta v_\parallel/v_\eta\rangle$")
+    pfin(ax[2], [100*(sub.loc[n,"dv_sneg"]/ref["dv_sneg"]-1) for n in nms], "s--", color="#1d3557", label=r"Strain ($Q<-0.3$)")
     ax[2].axhline(0, color="k", lw=0.7, ls=":"); ax[2].set_xlabel(r"$\mathrm{Ri}_{\eta,0}$"); ax[2].set_ylabel("% change vs OFF_air"); ax[2].set_title("(c) Approach-speed response"); ax[2].legend(frameon=False); ax[2].grid(alpha=0.25)
     plt.tight_layout(); plt.savefig(os.path.join(FIG, "fig2_ri_sweep_matched0_12.png")); plt.close()
 
@@ -418,17 +447,25 @@ def make_fig6(df_s1, df_cp):
     fig, ax = plt.subplots(1, 2, figsize=(11.2, 4.0))
     # Panel (a): 4-way separation of effects relative to FIXED_R ([0, 12], s1)
     sub = df_s1.set_index("label")
-    if all(k in sub.index for k in ["FIXED_R","OFF_air","OFF_noLH","ON_fixed_r_Ri3","ON_Ri3","ON_moist_Ri3"]):
+    if "FIXED_R" in sub.index and np.isfinite(sub.loc["FIXED_R", "n_coll"]):
         ref = sub.loc["FIXED_R"]
-        cases = ["OFF_air","OFF_noLH","ON_fixed_r_Ri3","ON_Ri3","ON_moist_Ri3"]
-        lbls = ["Growth only\n(OFF_air)", "Growth no-LH\n(OFF_noLH)", "Airflow only\n(ON_fixed_r)", "Full ON\n(Ri0=3)", "Full moist\n(Ri0=3)"]
-        x = np.arange(len(cases)); w = 0.25
-        ax[0].bar(x-w, [100*(sub.loc[c,"n_coll"]/ref["n_coll"]-1) for c in cases], w, color="#d62828", label=r"$N_{[0,12]}$")
-        ax[0].bar(x,   [100*(sub.loc[c,"dv_sneg"]/ref["dv_sneg"]-1) for c in cases], w, color="#1d3557", label=r"$\Delta v_\parallel/v_\eta$ ($Q<-0.3$)")
-        ax[0].bar(x+w, [100*(sub.loc[c,"frac_sneg"]/ref["frac_sneg"]-1) for c in cases], w, color="#2a9d8f", label=r"$f(Q<-0.3)$")
-        ax[0].axhline(0, color="k", lw=0.7); ax[0].set_xticks(x); ax[0].set_xticklabels(lbls, fontsize=8.0)
-        ax[0].set_ylabel("% change vs FIXED_R"); ax[0].set_title(r"(a) Separation of effects ($\mathrm{Ri}_{\eta,0}=3$, $t\leq 12\tau_{\eta,0}$)")
-        ax[0].legend(frameon=False, fontsize=7.6); ax[0].grid(alpha=0.25, axis="y")
+        cand = [
+            ("OFF_air", "Growth only\n(OFF_air)"),
+            ("OFF_noLH", "Growth no-LH\n(OFF_noLH)"),
+            ("ON_fixed_r_Ri3", "Airflow only\n(ON_fixed_r)"),
+            ("ON_Ri3", "Full ON\n(Ri0=3)"),
+            ("ON_moist_Ri3", "Full moist\n(Ri0=3)"),
+        ]
+        avail = [(c, l) for c, l in cand if c in sub.index and np.isfinite(sub.loc[c, "n_coll"])]
+        if avail:
+            cases = [c for c, _ in avail]; lbls = [l for _, l in avail]
+            x = np.arange(len(cases)); w = 0.25
+            ax[0].bar(x-w, [100*(sub.loc[c,"n_coll"]/ref["n_coll"]-1) for c in cases], w, color="#d62828", label=r"$N_{[0,12]}$")
+            ax[0].bar(x,   [100*(sub.loc[c,"dv_sneg"]/ref["dv_sneg"]-1) for c in cases], w, color="#1d3557", label=r"$\Delta v_\parallel/v_\eta$ ($Q<-0.3$)")
+            ax[0].bar(x+w, [100*(sub.loc[c,"frac_sneg"]/ref["frac_sneg"]-1) for c in cases], w, color="#2a9d8f", label=r"$f(Q<-0.3)$")
+            ax[0].axhline(0, color="k", lw=0.7); ax[0].set_xticks(x); ax[0].set_xticklabels(lbls, fontsize=8.0)
+            ax[0].set_ylabel("% change vs FIXED_R"); ax[0].set_title(r"(a) Separation of effects ($\mathrm{Ri}_{\eta,0}=3$, $t\leq 12\tau_{\eta,0}$)")
+            ax[0].legend(frameon=False, fontsize=7.6); ax[0].grid(alpha=0.25, axis="y")
     # Panel (b): St0 and Sv sensitivity (96^3, ON_Ri3 vs OFF_air)
     st_cases = [("96^3 St0=0.25", "St0=0.25"), ("96^3 base (dt=0.025, a=0.15, tri)", "St0=0.60"),
                 ("96^3 St0=1.00", "St0=1.00"), ("96^3 settling (Sv=0.5)", "St0=0.60\nSv=0.5")]
