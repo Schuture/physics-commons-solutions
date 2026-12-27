@@ -176,6 +176,84 @@
     "cd_E8": "1/2",
     "E8xE8_scope": "factorwise color rows only"
   },
+  "E8xE8_full": {
+    "irreps": [
+      "1_+",
+      "1_-",
+      "(3875,1)",
+      "(27000,1)",
+      "(248,248)_S",
+      "(248,1)",
+      "(30380,1)",
+      "(248,248)_A"
+    ],
+    "n_V": 496,
+    "v_m1_su_minus_tu": [
+      "0",
+      "0",
+      "15/7",
+      "-15/7",
+      "0",
+      "1/3",
+      "-1/3",
+      "0"
+    ],
+    "singlet_plus_odd_weights": [
+      "248",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "1",
+      "1"
+    ],
+    "singlet_plus_odd_contractions_m1a_m1b_u2intra_u2mix_dintra_dmix": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "1"
+    ],
+    "singlet_free_intra_weights": [
+      "0",
+      "0",
+      "62/247",
+      "62/247",
+      "0",
+      "123/494",
+      "123/494",
+      "0"
+    ],
+    "singlet_free_intra_contractions": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "1/2",
+      "0"
+    ],
+    "singlet_free_mix_weights": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "1/2",
+      "0",
+      "0",
+      "1/2"
+    ],
+    "singlet_free_mix_contractions": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1"
+    ],
+    "asymmetric_G1xG2_no_Z2_identity_residual": "0"
+  },
   "two_shift_check": {
     "scope": "X_0 adds no pole and only shifts W_gh^o and S_12 as specified in Section 4.2",
     "trace_identity_residual": "0",
@@ -209,5 +287,242 @@
         "diff_lhs_rhs": 0.0
       }
     }
+  },
+  "uniform_mixed_bound": {
+    "amgm_identity_residual": "0",
+    "collective_ray_identity_residual": "0",
+    "C_D_q_over_alpha_over_w0_exact": {
+      "5": {
+        "0": "sqrt(2)/2",
+        "1": "sqrt(2)/(3*pi)",
+        "2": "sqrt(2)/60",
+        "3": "2*sqrt(2)/(315*pi)"
+      },
+      "6": {
+        "0": "sqrt(2)/2",
+        "1": "sqrt(2)/8",
+        "2": "sqrt(2)/48",
+        "3": "sqrt(2)/384"
+      },
+      "8": {
+        "0": "sqrt(2)/2",
+        "1": "sqrt(2)/8",
+        "2": "sqrt(2)/48",
+        "3": "sqrt(2)/384"
+      },
+      "10": {
+        "0": "sqrt(2)/2",
+        "1": "15*sqrt(2)/128",
+        "2": "3*sqrt(2)/160",
+        "3": "7*sqrt(2)/3072"
+      }
+    },
+    "C_D_q_over_alpha_over_w0_float": {
+      "5": {
+        "0": 0.7071067811865476,
+        "1": 0.15005271935951767,
+        "2": 0.023570226039551584,
+        "3": 0.0028581470354193846
+      },
+      "6": {
+        "0": 0.7071067811865476,
+        "1": 0.1767766952966369,
+        "2": 0.02946278254943948,
+        "3": 0.003682847818679935
+      },
+      "8": {
+        "0": 0.7071067811865476,
+        "1": 0.1767766952966369,
+        "2": 0.02946278254943948,
+        "3": 0.003682847818679935
+      },
+      "10": {
+        "0": 0.7071067811865476,
+        "1": 0.16572815184059708,
+        "2": 0.026516504294495532,
+        "3": 0.003222491841344943
+      }
+    },
+    "kappa_10_q0_to_q3": [
+      "6",
+      "128/5",
+      "160",
+      "9216/7"
+    ],
+    "multi_harmonic_D10_checks": {
+      "g3_plus_2_bp_g4": {
+        "kappa_Phi_exact": "286/5",
+        "C_Phi_exact": "15*sqrt(2)/286",
+        "C_Phi_float": 0.0741720399846029,
+        "laplace_quad_err": 5.510129769479473e-40
+      },
+      "g3_minus_1over8_bp_g4": {
+        "kappa_Phi_exact": "14/5",
+        "C_Phi_exact": "15*sqrt(2)/14",
+        "C_Phi_float": 1.5152288168283161,
+        "laplace_quad_err": 4.591774807899561e-41
+      },
+      "g3_minus_half_bp_g4_plus_1over20_bp2_g5": {
+        "kappa_Phi_exact": "6/5",
+        "C_Phi_exact": "5*sqrt(2)/2",
+        "C_Phi_float": 3.5355339059327378,
+        "laplace_quad_err": 5.739718509874451e-41
+      }
+    },
+    "sharp_SO_N_factor": {
+      "W1_free_weights_W1_to_W6": [
+        "0",
+        "N*(N - 2)/(N**2 - 8)",
+        "0",
+        "6*N/(N**2 - 8)",
+        "1",
+        "(2*N - 8)/(N**2 - 8)"
+      ],
+      "gamma_N": "(4*N - 8)/(N**2 - 8)",
+      "gamma_SO32": "15/127",
+      "sqrt_gamma_SO32_float": 0.34367169831173533,
+      "two_shift_SO32_alpha1_omega1_factor_sq": "620/5247",
+      "two_shift_SO32_alpha1_omega1_factor_float": 0.34374810497251274,
+      "C_10_0_SO32_base_float": 0.24301258837812542,
+      "C_10_1_SO32_base_float": 0.056956075401123143
+    },
+    "gggh_pole_residue_by_power_m": {
+      "1": "-1/t",
+      "0": "0",
+      "-1": "0",
+      "-2": "0",
+      "-3": "0"
+    },
+    "gggh_KR_EYM_ward_residual": "0",
+    "gggh_KR_EYM_cm": "m**3*sin(th)/2",
+    "d01_impact_parameter_checks": {
+      "4": {
+        "exact_L2_ratios_J1_3_5": [
+          2,
+          12,
+          30
+        ],
+        "hat_d01_m320_J401": 0.5587175109389411,
+        "bessel_limit": 0.5579365079100996,
+        "diff": 0.0007810030288414139
+      },
+      "10": {
+        "exact_L2_ratios_J1_3_5": [
+          8,
+          30,
+          60
+        ],
+        "hat_d01_m320_J401": 0.16880896773751103,
+        "bessel_limit": 0.1673689944226673,
+        "diff": 0.001439973314843712
+      }
+    },
+    "laplace_bessel_max_err_q0_to_q3": {
+      "4.5": 7.346839692639297e-40,
+      "5": 7.346839692639297e-40,
+      "6": 7.346839692639297e-40,
+      "10": 2.938735877055719e-39
+    }
+  },
+  "scale_mismatched_counterexample": {
+    "scope": "D=10, SO(N) (N>=4) and E_8 with W_mix(b)=int g_3(b*p)*p*d mu_mix(p) and c_mix=int p^{-2} d mu_mix(p)",
+    "W_over_hD_at_F1_half": [
+      "0",
+      "1/(N - 2)",
+      "(N - 3)/(N - 2)",
+      "0",
+      "1/(N - 2)",
+      "(N - 3)/(N - 2)"
+    ],
+    "E8_W_over_hD_at_F1_m3half_F2_3half": [
+      "0",
+      "1/7",
+      "6/7",
+      "1",
+      "0"
+    ],
+    "m7_exact": "35*pi/524288",
+    "int_u_minus2_dmu0": "64/21",
+    "int_u_minus3_dmu0": "4194304/(225225*pi)",
+    "moment_ratio": "65536/(10725*pi)",
+    "SO32_p0_times_abs_cmix_over_cG": "32768*sqrt(15)/(160875*pi)",
+    "SO32_p0_times_abs_cmix_over_cG_float": 0.25110602421765005,
+    "h0_equals_g4_sq_max_err": 2.2958874039497803e-41,
+    "SO32_samples": {
+      "1": {
+        "c_G": 6.095238095238095,
+        "c_mix": -1.5305510047552002,
+        "abs_c_mix_over_c_G": 0.25110602421765005
+      },
+      "0.1": {
+        "c_G": 60.95238095238095,
+        "c_mix": -153.05510047552002,
+        "abs_c_mix_over_c_G": 2.5110602421765003
+      },
+      "0.01": {
+        "c_G": 609.5238095238095,
+        "c_mix": -15305.510047552003,
+        "abs_c_mix_over_c_G": 25.110602421765005
+      }
+    }
+  },
+  "degenerate_kappa_zero_counterexample": {
+    "scope": "D=10, SO(N) (N>=4) with scale-matched degenerate Phi_deg(z) = g_3(z) - (3/80)*z^2*g_5(z), kappa_Phi = 0",
+    "c_G_plus_exact": "1276/189",
+    "c_G_dom_exact": "1276*sqrt(2)/189 + 2552/189",
+    "h_plus_lower_bound_0_to_2": "26221/14400",
+    "analytic_M0": 22,
+    "F_antiderivative_max_err": 9.757521466786566e-41,
+    "W_mix_identity_err": 5.739718509874451e-42,
+    "max_sampled_psi_over_h_dom": 0.20574354983455595,
+    "asymptotic_growth": "c_mix / c_G = ln(1/p_0) / (88 * sqrt((N-2)/2) * c_G_dom) -> infinity as p_0 -> 0+"
+  },
+  "spinning_x0_extension": {
+    "scope": "Non-pointwise spinning X_0 shift (pole-free X_0, unchanged gg/hh diagonals, W_gh^o = 2h_K + h_X, S_12 = -alpha*tilde_h_X) and multi-polarization Frobenius-PSD block extension",
+    "split_identity_residual": "0",
+    "singlet_amgm_residual": "0",
+    "moment_identity_residual": "0",
+    "kappa_PsiX_q2_exact": "(nu + 1)*(nu + 2)",
+    "kappa_PsiX_q2_D10": 20,
+    "exact_threshold": "A = |alpha|*sqrt(n_V*omega)*|kappa_{Psi_X}|/(D-4) >= 1/2",
+    "SO32_spinning_q2_paired_A": "5/3",
+    "SO32_spinning_q2_paired_factor_sq": "375/2923",
+    "SO32_spinning_q2_paired_factor_float": 0.358179912630283,
+    "SO32_spinning_q2_unit_factor_sq": "186000/1574737",
+    "SO32_spinning_q2_unit_factor_float": 0.3436785728248917,
+    "SO_N_pure_singlet_W_over_hD": [
+      "4/(N*(N - 1))",
+      "0",
+      "4*(N - 2)*(N + 2)/(3*N*(N - 1))",
+      "2*(N - 2)/(3*N)",
+      "0",
+      "0"
+    ],
+    "SO_N_sharp_attainment_W_over_hD": [
+      "4*(N - 4)/((N - 1)*(N**2 - 8))",
+      "0",
+      "2*(N - 3)*(N - 2)*(N + 2)/((N - 1)*(N**2 - 8))",
+      "0",
+      "4*(N - 2)/(N**2 - 8)",
+      "0"
+    ],
+    "E8_pure_singlet_W_over_hD": [
+      "1/124",
+      "1/4",
+      "54/31",
+      "0",
+      "0"
+    ],
+    "A_lt_half_counterexample_c_X": 8,
+    "A_lt_half_counterexample_c_weq": "80/3",
+    "A_lt_half_counterexample_c_G_formula": "8*(A - 1/2)",
+    "A_lt_half_w_eq_transform_max_err": 4.591774807899561e-41,
+    "multi_block_frobenius_rank1_residual": "0",
+    "multi_block_D10_3x3_q01_exact": "sqrt(8642)/128",
+    "multi_block_D10_3x3_q01_float": 0.7262684216682562,
+    "multi_block_D10_4x4_q0112_exact": "sqrt(56897)/320",
+    "multi_block_D10_4x4_q0112_float": 0.7454091263360008,
+    "multi_singlet_3_4_10_A_multi": "1/2",
+    "corollary2_sharp_ray_residual": "0"
   }
 }
