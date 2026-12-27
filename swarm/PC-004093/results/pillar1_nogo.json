@@ -9,7 +9,13 @@
     "m4": "q*s*(24*J**3 + J**2*s*(36*q - 36) + J*s**2*(q - 2)*(12*q - 12) + s**3*(q - 3)*(q - 2)*(q - 1))",
     "bdi_transient_pgf_verified": true,
     "subsampling_nb_invariance_verified": true,
-    "steady_state_limits_PMC8891377_eLife49900_verified": true
+    "steady_state_limits_PMC8891377_eLife49900_verified": true,
+    "multinomial_3split_moments_verified": true,
+    "campbell_repeated_immigration_verified": true,
+    "repeated_immigration_counterexample_Pc_seq": 1,
+    "repeated_immigration_counterexample_Pc_lineage": 0,
+    "compound_poisson_I3_monotonicity_verified": true,
+    "m2b_1d_jacobian_cancellation_verified": true
   },
   "master_equation": {
     "T": 35.0,
@@ -699,9 +705,10 @@
         "M_T": 6.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 9.757982961370328e-05,
         "I3_subcritical_upper_bound": 9.757982961370328e-05,
         "shortfall_factor": 3730279.110355025,
-        "I2_subcritical_upper_bound": 8.938413837653334
+        "I2_plus_3I3_lineage_upper_bound": 8.938413837653334
       },
       {
         "celltype": "CD4",
@@ -710,9 +717,10 @@
         "M_T": 6.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0002764761839054926,
         "I3_subcritical_upper_bound": 0.0002764761839054926,
         "shortfall_factor": 1316569.097772362,
-        "I2_subcritical_upper_bound": 15.642224215893334
+        "I2_plus_3I3_lineage_upper_bound": 15.642224215893334
       },
       {
         "celltype": "CD4",
@@ -721,9 +729,10 @@
         "M_T": 6.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.006090607698388647,
         "I3_subcritical_upper_bound": 0.006090607698388647,
         "shortfall_factor": 59764.15130074806,
-        "I2_subcritical_upper_bound": 82.68032799829334
+        "I2_plus_3I3_lineage_upper_bound": 82.68032799829334
       },
       {
         "celltype": "CD4",
@@ -732,9 +741,10 @@
         "M_T": 10.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0002710550822602869,
         "I3_subcritical_upper_bound": 0.0002710550822602869,
         "shortfall_factor": 1342900.479727809,
-        "I2_subcritical_upper_bound": 14.89735639608889
+        "I2_plus_3I3_lineage_upper_bound": 14.89735639608889
       },
       {
         "celltype": "CD4",
@@ -743,9 +753,10 @@
         "M_T": 10.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0005475312661657795,
         "I3_subcritical_upper_bound": 0.0005475312661657795,
         "shortfall_factor": 664802.2176870342,
-        "I2_subcritical_upper_bound": 21.60116677432889
+        "I2_plus_3I3_lineage_upper_bound": 21.60116677432889
       },
       {
         "celltype": "CD4",
@@ -754,9 +765,10 @@
         "M_T": 10.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0073374610767859665,
         "I3_subcritical_upper_bound": 0.0073374610767859665,
         "shortfall_factor": 49608.44032980454,
-        "I2_subcritical_upper_bound": 88.63927055672889
+        "I2_plus_3I3_lineage_upper_bound": 88.63927055672889
       },
       {
         "celltype": "CD4",
@@ -765,9 +777,10 @@
         "M_T": 20.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0010842203290411475,
         "I3_subcritical_upper_bound": 0.0010842203290411475,
         "shortfall_factor": 335725.1199319523,
-        "I2_subcritical_upper_bound": 29.79471279217778
+        "I2_plus_3I3_lineage_upper_bound": 29.79471279217778
       },
       {
         "celltype": "CD4",
@@ -776,9 +789,10 @@
         "M_T": 20.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0016046460869808983,
         "I3_subcritical_upper_bound": 0.0016046460869808983,
         "shortfall_factor": 226841.2972513191,
-        "I2_subcritical_upper_bound": 36.49852317041778
+        "I2_plus_3I3_lineage_upper_bound": 36.49852317041778
       },
       {
         "celltype": "CD4",
@@ -787,9 +801,10 @@
         "M_T": 20.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.010834071637943667,
         "I3_subcritical_upper_bound": 0.010834071637943667,
         "shortfall_factor": 33597.71027590215,
-        "I2_subcritical_upper_bound": 103.53662695281778
+        "I2_plus_3I3_lineage_upper_bound": 103.53662695281778
       },
       {
         "celltype": "CD4",
@@ -798,9 +813,10 @@
         "M_T": 30.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0024394957403425822,
         "I3_subcritical_upper_bound": 0.0024394957403425822,
         "shortfall_factor": 149211.164414201,
-        "I2_subcritical_upper_bound": 44.69206918826667
+        "I2_plus_3I3_lineage_upper_bound": 44.69206918826667
       },
       {
         "celltype": "CD4",
@@ -809,9 +825,10 @@
         "M_T": 30.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.003203871072316591,
         "I3_subcritical_upper_bound": 0.003203871072316591,
         "shortfall_factor": 113612.56173670126,
-        "I2_subcritical_upper_bound": 51.39587956650667
+        "I2_plus_3I3_lineage_upper_bound": 51.39587956650667
       },
       {
         "celltype": "CD4",
@@ -820,9 +837,10 @@
         "M_T": 30.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.014872792363621943,
         "I3_subcritical_upper_bound": 0.014872792363621943,
         "shortfall_factor": 24474.22051627135,
-        "I2_subcritical_upper_bound": 118.43398334890668
+        "I2_plus_3I3_lineage_upper_bound": 118.43398334890668
       },
       {
         "celltype": "CD4",
@@ -831,9 +849,10 @@
         "M_T": 6.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.00011395457106009747,
         "I3_subcritical_upper_bound": 0.00011395457106009747,
         "shortfall_factor": 3194255.365219473,
-        "I2_subcritical_upper_bound": 9.912311045333336
+        "I2_plus_3I3_lineage_upper_bound": 9.912311045333336
       },
       {
         "celltype": "CD4",
@@ -842,9 +861,10 @@
         "M_T": 6.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0003228712846702762,
         "I3_subcritical_upper_bound": 0.0003228712846702762,
         "shortfall_factor": 1127384.2465480492,
-        "I2_subcritical_upper_bound": 17.346544329333337
+        "I2_plus_3I3_lineage_upper_bound": 17.346544329333337
       },
       {
         "celltype": "CD4",
@@ -853,9 +873,10 @@
         "M_T": 6.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.007112664477001084,
         "I3_subcritical_upper_bound": 0.007112664477001084,
         "shortfall_factor": 51176.32093809569,
-        "I2_subcritical_upper_bound": 91.68887716933335
+        "I2_plus_3I3_lineage_upper_bound": 91.68887716933335
       },
       {
         "celltype": "CD4",
@@ -864,9 +885,10 @@
         "M_T": 10.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.00031654047516693746,
         "I3_subcritical_upper_bound": 0.00031654047516693746,
         "shortfall_factor": 1149931.93147901,
-        "I2_subcritical_upper_bound": 16.520518408888893
+        "I2_plus_3I3_lineage_upper_bound": 16.520518408888893
       },
       {
         "celltype": "CD4",
@@ -875,9 +897,10 @@
         "M_T": 10.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0006394117598372137,
         "I3_subcritical_upper_bound": 0.0006394117598372137,
         "shortfall_factor": 569273.2334054505,
-        "I2_subcritical_upper_bound": 23.954751692888895
+        "I2_plus_3I3_lineage_upper_bound": 23.954751692888895
       },
       {
         "celltype": "CD4",
@@ -886,9 +909,10 @@
         "M_T": 10.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.008568750662768996,
         "I3_subcritical_upper_bound": 0.008568750662768996,
         "shortfall_factor": 42479.93836272664,
-        "I2_subcritical_upper_bound": 98.29708453288892
+        "I2_plus_3I3_lineage_upper_bound": 98.29708453288892
       },
       {
         "celltype": "CD4",
@@ -897,9 +921,10 @@
         "M_T": 20.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0012661619006677498,
         "I3_subcritical_upper_bound": 0.0012661619006677498,
         "shortfall_factor": 287482.9828697525,
-        "I2_subcritical_upper_bound": 33.04103681777779
+        "I2_plus_3I3_lineage_upper_bound": 33.04103681777779
       },
       {
         "celltype": "CD4",
@@ -908,9 +933,10 @@
         "M_T": 20.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0018739196129882697,
         "I3_subcritical_upper_bound": 0.0018739196129882697,
         "shortfall_factor": 194245.25869577873,
-        "I2_subcritical_upper_bound": 40.47527010177779
+        "I2_plus_3I3_lineage_upper_bound": 40.47527010177779
       },
       {
         "celltype": "CD4",
@@ -919,9 +945,10 @@
         "M_T": 20.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.012652122792422489,
         "I3_subcritical_upper_bound": 0.012652122792422489,
         "shortfall_factor": 28769.875693745562,
-        "I2_subcritical_upper_bound": 114.8176029417778
+        "I2_plus_3I3_lineage_upper_bound": 114.8176029417778
       },
       {
         "celltype": "CD4",
@@ -930,9 +957,10 @@
         "M_T": 30.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.002848864276502437,
         "I3_subcritical_upper_bound": 0.002848864276502437,
         "shortfall_factor": 127770.2146087789,
-        "I2_subcritical_upper_bound": 49.561555226666684
+        "I2_plus_3I3_lineage_upper_bound": 49.561555226666684
       },
       {
         "celltype": "CD4",
@@ -941,9 +969,10 @@
         "M_T": 30.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0037415084164732003,
         "I3_subcritical_upper_bound": 0.0037415084164732003,
         "shortfall_factor": 97286.96543815653,
-        "I2_subcritical_upper_bound": 56.995788510666685
+        "I2_plus_3I3_lineage_upper_bound": 56.995788510666685
       },
       {
         "celltype": "CD4",
@@ -952,9 +981,10 @@
         "M_T": 30.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.017368575872409857,
         "I3_subcritical_upper_bound": 0.017368575872409857,
         "shortfall_factor": 20957.388946218518,
-        "I2_subcritical_upper_bound": 131.3381213506667
+        "I2_plus_3I3_lineage_upper_bound": 131.3381213506667
       },
       {
         "celltype": "CD4",
@@ -963,9 +993,10 @@
         "M_T": 6.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0003903193184548131,
         "I3_subcritical_upper_bound": 0.0003903193184548131,
         "shortfall_factor": 932569.7775887563,
-        "I2_subcritical_upper_bound": 17.876827675306668
+        "I2_plus_3I3_lineage_upper_bound": 17.876827675306668
       },
       {
         "celltype": "CD4",
@@ -974,9 +1005,10 @@
         "M_T": 6.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0011059047356219705,
         "I3_subcritical_upper_bound": 0.0011059047356219705,
         "shortfall_factor": 329142.2744430905,
-        "I2_subcritical_upper_bound": 31.284448431786668
+        "I2_plus_3I3_lineage_upper_bound": 31.284448431786668
       },
       {
         "celltype": "CD4",
@@ -985,9 +1017,10 @@
         "M_T": 6.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.024362430793554588,
         "I3_subcritical_upper_bound": 0.024362430793554588,
         "shortfall_factor": 14941.037825187015,
-        "I2_subcritical_upper_bound": 165.36065599658667
+        "I2_plus_3I3_lineage_upper_bound": 165.36065599658667
       },
       {
         "celltype": "CD4",
@@ -996,9 +1029,10 @@
         "M_T": 10.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.0010842203290411475,
         "I3_subcritical_upper_bound": 0.0010842203290411475,
         "shortfall_factor": 335725.1199319523,
-        "I2_subcritical_upper_bound": 29.79471279217778
+        "I2_plus_3I3_lineage_upper_bound": 29.79471279217778
       },
       {
         "celltype": "CD4",
@@ -1007,9 +1041,10 @@
         "M_T": 10.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.002190125064663118,
         "I3_subcritical_upper_bound": 0.002190125064663118,
         "shortfall_factor": 166200.55442175854,
-        "I2_subcritical_upper_bound": 43.20233354865778
+        "I2_plus_3I3_lineage_upper_bound": 43.20233354865778
       },
       {
         "celltype": "CD4",
@@ -1018,9 +1053,10 @@
         "M_T": 10.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.029349844307143866,
         "I3_subcritical_upper_bound": 0.029349844307143866,
         "shortfall_factor": 12402.110082451136,
-        "I2_subcritical_upper_bound": 177.27854111345778
+        "I2_plus_3I3_lineage_upper_bound": 177.27854111345778
       },
       {
         "celltype": "CD4",
@@ -1029,9 +1065,10 @@
         "M_T": 20.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.00433688131616459,
         "I3_subcritical_upper_bound": 0.00433688131616459,
         "shortfall_factor": 83931.27998298807,
-        "I2_subcritical_upper_bound": 59.58942558435556
+        "I2_plus_3I3_lineage_upper_bound": 59.58942558435556
       },
       {
         "celltype": "CD4",
@@ -1040,9 +1077,10 @@
         "M_T": 20.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.006418584347923593,
         "I3_subcritical_upper_bound": 0.006418584347923593,
         "shortfall_factor": 56710.324312829776,
-        "I2_subcritical_upper_bound": 72.99704634083557
+        "I2_plus_3I3_lineage_upper_bound": 72.99704634083557
       },
       {
         "celltype": "CD4",
@@ -1051,9 +1089,10 @@
         "M_T": 20.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.04333628655177467,
         "I3_subcritical_upper_bound": 0.04333628655177467,
         "shortfall_factor": 8399.427568975538,
-        "I2_subcritical_upper_bound": 207.07325390563557
+        "I2_plus_3I3_lineage_upper_bound": 207.07325390563557
       },
       {
         "celltype": "CD4",
@@ -1062,9 +1101,10 @@
         "M_T": 30.0,
         "q_max": 1,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.009757982961370329,
         "I3_subcritical_upper_bound": 0.009757982961370329,
         "shortfall_factor": 37302.79110355025,
-        "I2_subcritical_upper_bound": 89.38413837653334
+        "I2_plus_3I3_lineage_upper_bound": 89.38413837653334
       },
       {
         "celltype": "CD4",
@@ -1073,9 +1113,10 @@
         "M_T": 30.0,
         "q_max": 10,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.012815484289266365,
         "I3_subcritical_upper_bound": 0.012815484289266365,
         "shortfall_factor": 28403.140434175315,
-        "I2_subcritical_upper_bound": 102.79175913301334
+        "I2_plus_3I3_lineage_upper_bound": 102.79175913301334
       },
       {
         "celltype": "CD4",
@@ -1084,9 +1125,10 @@
         "M_T": 30.0,
         "q_max": 100,
         "I3_obs": 364,
+        "I3_lineage_subcritical_upper_bound": 0.05949116945448777,
         "I3_subcritical_upper_bound": 0.05949116945448777,
         "shortfall_factor": 6118.555129067838,
-        "I2_subcritical_upper_bound": 236.86796669781336
+        "I2_plus_3I3_lineage_upper_bound": 236.86796669781336
       },
       {
         "celltype": "CD8",
@@ -1095,9 +1137,10 @@
         "M_T": 6.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.0007372470467924352,
         "I3_subcritical_upper_bound": 0.0007372470467924352,
         "shortfall_factor": 778572.1251747573,
-        "I2_subcritical_upper_bound": 23.862834575999997
+        "I2_plus_3I3_lineage_upper_bound": 23.862834575999997
       },
       {
         "celltype": "CD8",
@@ -1106,9 +1149,10 @@
         "M_T": 6.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.0020888666325785663,
         "I3_subcritical_upper_bound": 0.0020888666325785663,
         "shortfall_factor": 274790.16182638495,
-        "I2_subcritical_upper_bound": 41.75996050799999
+        "I2_plus_3I3_lineage_upper_bound": 41.75996050799999
       },
       {
         "celltype": "CD8",
@@ -1117,9 +1161,10 @@
         "M_T": 6.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.046016503170627825,
         "I3_subcritical_upper_bound": 0.046016503170627825,
         "shortfall_factor": 12473.785717085566,
-        "I2_subcritical_upper_bound": 220.73121982799995
+        "I2_plus_3I3_lineage_upper_bound": 220.73121982799995
       },
       {
         "celltype": "CD8",
@@ -1128,9 +1173,10 @@
         "M_T": 10.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.0020479084633123197,
         "I3_subcritical_upper_bound": 0.0020479084633123197,
         "shortfall_factor": 280285.96506291267,
-        "I2_subcritical_upper_bound": 39.77139095999999
+        "I2_plus_3I3_lineage_upper_bound": 39.77139095999999
       },
       {
         "celltype": "CD8",
@@ -1139,9 +1185,10 @@
         "M_T": 10.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.004136775095890886,
         "I3_subcritical_upper_bound": 0.004136775095890886,
         "shortfall_factor": 138755.42824896667,
-        "I2_subcritical_upper_bound": 57.66851689199999
+        "I2_plus_3I3_lineage_upper_bound": 57.66851689199999
       },
       {
         "celltype": "CD8",
@@ -1150,9 +1197,10 @@
         "M_T": 10.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.055436882101864496,
         "I3_subcritical_upper_bound": 0.055436882101864496,
         "shortfall_factor": 10354.117660247974,
-        "I2_subcritical_upper_bound": 236.63977621199996
+        "I2_plus_3I3_lineage_upper_bound": 236.63977621199996
       },
       {
         "celltype": "CD8",
@@ -1161,9 +1209,10 @@
         "M_T": 20.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.008191633853249279,
         "I3_subcritical_upper_bound": 0.008191633853249279,
         "shortfall_factor": 70071.49126572817,
-        "I2_subcritical_upper_bound": 79.54278191999998
+        "I2_plus_3I3_lineage_upper_bound": 79.54278191999998
       },
       {
         "celltype": "CD8",
@@ -1172,9 +1221,10 @@
         "M_T": 20.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.012123618102808934,
         "I3_subcritical_upper_bound": 0.012123618102808934,
         "shortfall_factor": 47345.60220657308,
-        "I2_subcritical_upper_bound": 97.43990785199998
+        "I2_plus_3I3_lineage_upper_bound": 97.43990785199998
       },
       {
         "celltype": "CD8",
@@ -1183,9 +1233,10 @@
         "M_T": 20.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.08185490127859342,
         "I3_subcritical_upper_bound": 0.08185490127859342,
         "shortfall_factor": 7012.40843289749,
-        "I2_subcritical_upper_bound": 276.4111671719999
+        "I2_plus_3I3_lineage_upper_bound": 276.4111671719999
       },
       {
         "celltype": "CD8",
@@ -1194,9 +1245,10 @@
         "M_T": 30.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.018431176169810878,
         "I3_subcritical_upper_bound": 0.018431176169810878,
         "shortfall_factor": 31142.885006990295,
-        "I2_subcritical_upper_bound": 119.31417287999997
+        "I2_plus_3I3_lineage_upper_bound": 119.31417287999997
       },
       {
         "celltype": "CD8",
@@ -1205,9 +1257,10 @@
         "M_T": 30.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.02420627803635162,
         "I3_subcritical_upper_bound": 0.02420627803635162,
         "shortfall_factor": 23712.85660430733,
-        "I2_subcritical_upper_bound": 137.21129881199997
+        "I2_plus_3I3_lineage_upper_bound": 137.21129881199997
       },
       {
         "celltype": "CD8",
@@ -1216,9 +1269,10 @@
         "M_T": 30.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.11236873738194698,
         "I3_subcritical_upper_bound": 0.11236873738194698,
         "shortfall_factor": 5108.1823412231215,
-        "I2_subcritical_upper_bound": 316.18255813199994
+        "I2_plus_3I3_lineage_upper_bound": 316.18255813199994
       },
       {
         "celltype": "CD8",
@@ -1227,9 +1281,10 @@
         "M_T": 6.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.0009669049154858002,
         "I3_subcritical_upper_bound": 0.0009669049154858002,
         "shortfall_factor": 593646.7907101354,
-        "I2_subcritical_upper_bound": 28.59142810000001
+        "I2_plus_3I3_lineage_upper_bound": 28.59142810000001
       },
       {
         "celltype": "CD8",
@@ -1238,9 +1293,10 @@
         "M_T": 6.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.0027395639272097673,
         "I3_subcritical_upper_bound": 0.0027395639272097673,
         "shortfall_factor": 209522.39672122427,
-        "I2_subcritical_upper_bound": 50.03499917500002
+        "I2_plus_3I3_lineage_upper_bound": 50.03499917500002
       },
       {
         "celltype": "CD8",
@@ -1249,9 +1305,10 @@
         "M_T": 6.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.060350981808238696,
         "I3_subcritical_upper_bound": 0.060350981808238696,
         "shortfall_factor": 9511.03002472847,
-        "I2_subcritical_upper_bound": 264.4707099250001
+        "I2_plus_3I3_lineage_upper_bound": 264.4707099250001
       },
       {
         "celltype": "CD8",
@@ -1260,9 +1317,10 @@
         "M_T": 10.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.0026858469874605564,
         "I3_subcritical_upper_bound": 0.0026858469874605564,
         "shortfall_factor": 213712.84465564872,
-        "I2_subcritical_upper_bound": 47.65238016666668
+        "I2_plus_3I3_lineage_upper_bound": 47.65238016666668
       },
       {
         "celltype": "CD8",
@@ -1271,9 +1329,10 @@
         "M_T": 10.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.005425410914670323,
         "I3_subcritical_upper_bound": 0.005425410914670323,
         "shortfall_factor": 105798.43794834097,
-        "I2_subcritical_upper_bound": 69.09595124166668
+        "I2_plus_3I3_lineage_upper_bound": 69.09595124166668
       },
       {
         "celltype": "CD8",
@@ -1282,9 +1341,10 @@
         "M_T": 10.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.07270587795055726,
         "I3_subcritical_upper_bound": 0.07270587795055726,
         "shortfall_factor": 7894.822484508634,
-        "I2_subcritical_upper_bound": 283.53166199166674
+        "I2_plus_3I3_lineage_upper_bound": 283.53166199166674
       },
       {
         "celltype": "CD8",
@@ -1293,9 +1353,10 @@
         "M_T": 20.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.010743387949842226,
         "I3_subcritical_upper_bound": 0.010743387949842226,
         "shortfall_factor": 53428.21116391218,
-        "I2_subcritical_upper_bound": 95.30476033333336
+        "I2_plus_3I3_lineage_upper_bound": 95.30476033333336
       },
       {
         "celltype": "CD8",
@@ -1304,9 +1365,10 @@
         "M_T": 20.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.015900214165766494,
         "I3_subcritical_upper_bound": 0.015900214165766494,
         "shortfall_factor": 36100.14267831904,
-        "I2_subcritical_upper_bound": 116.74833140833337
+        "I2_plus_3I3_lineage_upper_bound": 116.74833140833337
       },
       {
         "celltype": "CD8",
@@ -1315,9 +1377,10 @@
         "M_T": 20.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.10735330408879844,
         "I3_subcritical_upper_bound": 0.10735330408879844,
         "shortfall_factor": 5346.831239821084,
-        "I2_subcritical_upper_bound": 331.18404215833345
+        "I2_plus_3I3_lineage_upper_bound": 331.18404215833345
       },
       {
         "celltype": "CD8",
@@ -1326,9 +1389,10 @@
         "M_T": 30.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.024172622887145008,
         "I3_subcritical_upper_bound": 0.024172622887145008,
         "shortfall_factor": 23745.871628405414,
-        "I2_subcritical_upper_bound": 142.95714050000004
+        "I2_plus_3I3_lineage_upper_bound": 142.95714050000004
       },
       {
         "celltype": "CD8",
@@ -1337,9 +1401,10 @@
         "M_T": 30.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.031746711391783776,
         "I3_subcritical_upper_bound": 0.031746711391783776,
         "shortfall_factor": 18080.612915029502,
-        "I2_subcritical_upper_bound": 164.40071157500006
+        "I2_plus_3I3_lineage_upper_bound": 164.40071157500006
       },
       {
         "celltype": "CD8",
@@ -1348,9 +1413,10 @@
         "M_T": 30.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.14737242420196073,
         "I3_subcritical_upper_bound": 0.14737242420196073,
         "shortfall_factor": 3894.8941982075585,
-        "I2_subcritical_upper_bound": 378.8364223250001
+        "I2_plus_3I3_lineage_upper_bound": 378.8364223250001
       },
       {
         "celltype": "CD8",
@@ -1359,9 +1425,10 @@
         "M_T": 6.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.0029489881871697407,
         "I3_subcritical_upper_bound": 0.0029489881871697407,
         "shortfall_factor": 194643.03129368933,
-        "I2_subcritical_upper_bound": 47.725669151999995
+        "I2_plus_3I3_lineage_upper_bound": 47.725669151999995
       },
       {
         "celltype": "CD8",
@@ -1370,9 +1437,10 @@
         "M_T": 6.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.008355466530314265,
         "I3_subcritical_upper_bound": 0.008355466530314265,
         "shortfall_factor": 68697.54045659624,
-        "I2_subcritical_upper_bound": 83.51992101599998
+        "I2_plus_3I3_lineage_upper_bound": 83.51992101599998
       },
       {
         "celltype": "CD8",
@@ -1381,9 +1449,10 @@
         "M_T": 6.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.1840660126825113,
         "I3_subcritical_upper_bound": 0.1840660126825113,
         "shortfall_factor": 3118.4464292713915,
-        "I2_subcritical_upper_bound": 441.4624396559999
+        "I2_plus_3I3_lineage_upper_bound": 441.4624396559999
       },
       {
         "celltype": "CD8",
@@ -1392,9 +1461,10 @@
         "M_T": 10.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.008191633853249279,
         "I3_subcritical_upper_bound": 0.008191633853249279,
         "shortfall_factor": 70071.49126572817,
-        "I2_subcritical_upper_bound": 79.54278191999998
+        "I2_plus_3I3_lineage_upper_bound": 79.54278191999998
       },
       {
         "celltype": "CD8",
@@ -1403,9 +1473,10 @@
         "M_T": 10.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.016547100383563544,
         "I3_subcritical_upper_bound": 0.016547100383563544,
         "shortfall_factor": 34688.85706224167,
-        "I2_subcritical_upper_bound": 115.33703378399998
+        "I2_plus_3I3_lineage_upper_bound": 115.33703378399998
       },
       {
         "celltype": "CD8",
@@ -1414,9 +1485,10 @@
         "M_T": 10.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.22174752840745798,
         "I3_subcritical_upper_bound": 0.22174752840745798,
         "shortfall_factor": 2588.5294150619934,
-        "I2_subcritical_upper_bound": 473.2795524239999
+        "I2_plus_3I3_lineage_upper_bound": 473.2795524239999
       },
       {
         "celltype": "CD8",
@@ -1425,9 +1497,10 @@
         "M_T": 20.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.032766535412997115,
         "I3_subcritical_upper_bound": 0.032766535412997115,
         "shortfall_factor": 17517.872816432042,
-        "I2_subcritical_upper_bound": 159.08556383999996
+        "I2_plus_3I3_lineage_upper_bound": 159.08556383999996
       },
       {
         "celltype": "CD8",
@@ -1436,9 +1509,10 @@
         "M_T": 20.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.04849447241123574,
         "I3_subcritical_upper_bound": 0.04849447241123574,
         "shortfall_factor": 11836.40055164327,
-        "I2_subcritical_upper_bound": 194.87981570399995
+        "I2_plus_3I3_lineage_upper_bound": 194.87981570399995
       },
       {
         "celltype": "CD8",
@@ -1447,9 +1521,10 @@
         "M_T": 20.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.3274196051143737,
         "I3_subcritical_upper_bound": 0.3274196051143737,
         "shortfall_factor": 1753.1021082243724,
-        "I2_subcritical_upper_bound": 552.8223343439998
+        "I2_plus_3I3_lineage_upper_bound": 552.8223343439998
       },
       {
         "celltype": "CD8",
@@ -1458,9 +1533,10 @@
         "M_T": 30.0,
         "q_max": 1,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.07372470467924351,
         "I3_subcritical_upper_bound": 0.07372470467924351,
         "shortfall_factor": 7785.721251747574,
-        "I2_subcritical_upper_bound": 238.62834575999995
+        "I2_plus_3I3_lineage_upper_bound": 238.62834575999995
       },
       {
         "celltype": "CD8",
@@ -1469,9 +1545,10 @@
         "M_T": 30.0,
         "q_max": 10,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.09682511214540648,
         "I3_subcritical_upper_bound": 0.09682511214540648,
         "shortfall_factor": 5928.214151076832,
-        "I2_subcritical_upper_bound": 274.42259762399993
+        "I2_plus_3I3_lineage_upper_bound": 274.42259762399993
       },
       {
         "celltype": "CD8",
@@ -1480,9 +1557,10 @@
         "M_T": 30.0,
         "q_max": 100,
         "I3_obs": 574,
+        "I3_lineage_subcritical_upper_bound": 0.44947494952778794,
         "I3_subcritical_upper_bound": 0.44947494952778794,
         "shortfall_factor": 1277.0455853057804,
-        "I2_subcritical_upper_bound": 632.3651162639999
+        "I2_plus_3I3_lineage_upper_bound": 632.3651162639999
       }
     ],
     "qmin_table": [
@@ -1782,162 +1860,216 @@
         "N_pool": 75000000000.0,
         "M_T": 6.0,
         "q_max": 1,
-        "Pc_clone_upper_bound": 1.6e-10,
+        "Pc_lineage_upper_bound": 1.6e-10,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 2.5873765792665177e-09,
         "Pc_emp_cross_replicate": 7.224548020810099e-08,
-        "shortfall_factor": 451.53425130063124
+        "lineage_shortfall_factor": 451.53425130063124,
+        "seq_OLGA_shortfall_factor": 27.92229039523172
       },
       {
         "celltype": "CD4",
         "N_pool": 75000000000.0,
         "M_T": 6.0,
         "q_max": 10,
-        "Pc_clone_upper_bound": 2.8e-10,
+        "Pc_lineage_upper_bound": 2.8e-10,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 2.7073765792665177e-09,
         "Pc_emp_cross_replicate": 7.224548020810099e-08,
-        "shortfall_factor": 258.01957217178926
+        "lineage_shortfall_factor": 258.01957217178926,
+        "seq_OLGA_shortfall_factor": 26.684680942195982
       },
       {
         "celltype": "CD4",
         "N_pool": 75000000000.0,
         "M_T": 6.0,
         "q_max": 100,
-        "Pc_clone_upper_bound": 1.48e-09,
+        "Pc_lineage_upper_bound": 1.48e-09,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 3.907376579266518e-09,
         "Pc_emp_cross_replicate": 7.224548020810099e-08,
-        "shortfall_factor": 48.81451365412229
+        "lineage_shortfall_factor": 48.81451365412229,
+        "seq_OLGA_shortfall_factor": 18.48951047909048
       },
       {
         "celltype": "CD4",
         "N_pool": 75000000000.0,
         "M_T": 10.0,
         "q_max": 1,
-        "Pc_clone_upper_bound": 2.666666666666667e-10,
+        "Pc_lineage_upper_bound": 2.666666666666667e-10,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 2.6940432459331844e-09,
         "Pc_emp_cross_replicate": 7.224548020810099e-08,
-        "shortfall_factor": 270.9205507803787
+        "lineage_shortfall_factor": 270.9205507803787,
+        "seq_OLGA_shortfall_factor": 26.816748512541423
       },
       {
         "celltype": "CD4",
         "N_pool": 75000000000.0,
         "M_T": 10.0,
         "q_max": 10,
-        "Pc_clone_upper_bound": 3.866666666666667e-10,
+        "Pc_lineage_upper_bound": 3.866666666666667e-10,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 2.8140432459331844e-09,
         "Pc_emp_cross_replicate": 7.224548020810099e-08,
-        "shortfall_factor": 186.84175915888187
+        "lineage_shortfall_factor": 186.84175915888187,
+        "seq_OLGA_shortfall_factor": 25.673194721690628
       },
       {
         "celltype": "CD4",
         "N_pool": 75000000000.0,
         "M_T": 10.0,
         "q_max": 100,
-        "Pc_clone_upper_bound": 1.5866666666666666e-09,
+        "Pc_lineage_upper_bound": 1.5866666666666666e-09,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 4.014043245933185e-09,
         "Pc_emp_cross_replicate": 7.224548020810099e-08,
-        "shortfall_factor": 45.53286567737457
+        "lineage_shortfall_factor": 45.53286567737457,
+        "seq_OLGA_shortfall_factor": 17.998181828583004
       },
       {
         "celltype": "CD4",
         "N_pool": 75000000000.0,
         "M_T": 20.0,
         "q_max": 1,
-        "Pc_clone_upper_bound": 5.333333333333334e-10,
+        "Pc_lineage_upper_bound": 5.333333333333334e-10,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 2.960709912599851e-09,
         "Pc_emp_cross_replicate": 7.224548020810099e-08,
-        "shortfall_factor": 135.46027539018934
+        "lineage_shortfall_factor": 135.46027539018934,
+        "seq_OLGA_shortfall_factor": 24.401404507968486
       },
       {
         "celltype": "CD4",
         "N_pool": 75000000000.0,
         "M_T": 20.0,
         "q_max": 10,
-        "Pc_clone_upper_bound": 6.533333333333334e-10,
+        "Pc_lineage_upper_bound": 6.533333333333334e-10,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 3.0807099125998514e-09,
         "Pc_emp_cross_replicate": 7.224548020810099e-08,
-        "shortfall_factor": 110.57981664505253
+        "lineage_shortfall_factor": 110.57981664505253,
+        "seq_OLGA_shortfall_factor": 23.450919514564774
       },
       {
         "celltype": "CD4",
         "N_pool": 75000000000.0,
         "M_T": 20.0,
         "q_max": 100,
-        "Pc_clone_upper_bound": 1.8533333333333333e-09,
+        "Pc_lineage_upper_bound": 1.8533333333333333e-09,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 4.2807099125998514e-09,
         "Pc_emp_cross_replicate": 7.224548020810099e-08,
-        "shortfall_factor": 38.98137421300413
+        "lineage_shortfall_factor": 38.98137421300413,
+        "seq_OLGA_shortfall_factor": 16.87698575309985
       },
       {
         "celltype": "CD8",
         "N_pool": 25000000000.0,
         "M_T": 6.0,
         "q_max": 1,
-        "Pc_clone_upper_bound": 4.8e-10,
+        "Pc_lineage_upper_bound": 4.8e-10,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 2.907376579266518e-09,
         "Pc_emp_cross_replicate": 7.209202219966811e-08,
-        "shortfall_factor": 150.19171291597522
+        "lineage_shortfall_factor": 150.19171291597522,
+        "seq_OLGA_shortfall_factor": 24.796245080111262
       },
       {
         "celltype": "CD8",
         "N_pool": 25000000000.0,
         "M_T": 6.0,
         "q_max": 10,
-        "Pc_clone_upper_bound": 8.4e-10,
+        "Pc_lineage_upper_bound": 8.4e-10,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 3.267376579266518e-09,
         "Pc_emp_cross_replicate": 7.209202219966811e-08,
-        "shortfall_factor": 85.82383595198584
+        "lineage_shortfall_factor": 85.82383595198584,
+        "seq_OLGA_shortfall_factor": 22.064191393528258
       },
       {
         "celltype": "CD8",
         "N_pool": 25000000000.0,
         "M_T": 6.0,
         "q_max": 100,
-        "Pc_clone_upper_bound": 4.44e-09,
+        "Pc_lineage_upper_bound": 4.44e-09,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 6.867376579266518e-09,
         "Pc_emp_cross_replicate": 7.209202219966811e-08,
-        "shortfall_factor": 16.236941936862184
+        "lineage_shortfall_factor": 16.236941936862184,
+        "seq_OLGA_shortfall_factor": 10.49775287077209
       },
       {
         "celltype": "CD8",
         "N_pool": 25000000000.0,
         "M_T": 10.0,
         "q_max": 1,
-        "Pc_clone_upper_bound": 8e-10,
+        "Pc_lineage_upper_bound": 8e-10,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 3.227376579266518e-09,
         "Pc_emp_cross_replicate": 7.209202219966811e-08,
-        "shortfall_factor": 90.11502774958512
+        "lineage_shortfall_factor": 90.11502774958512,
+        "seq_OLGA_shortfall_factor": 22.33765426160847
       },
       {
         "celltype": "CD8",
         "N_pool": 25000000000.0,
         "M_T": 10.0,
         "q_max": 10,
-        "Pc_clone_upper_bound": 1.16e-09,
+        "Pc_lineage_upper_bound": 1.16e-09,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 3.587376579266518e-09,
         "Pc_emp_cross_replicate": 7.209202219966811e-08,
-        "shortfall_factor": 62.14829499971389
+        "lineage_shortfall_factor": 62.14829499971389,
+        "seq_OLGA_shortfall_factor": 20.09602856202183
       },
       {
         "celltype": "CD8",
         "N_pool": 25000000000.0,
         "M_T": 10.0,
         "q_max": 100,
-        "Pc_clone_upper_bound": 4.76e-09,
+        "Pc_lineage_upper_bound": 4.76e-09,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 7.187376579266518e-09,
         "Pc_emp_cross_replicate": 7.209202219966811e-08,
-        "shortfall_factor": 15.145382815056324
+        "lineage_shortfall_factor": 15.145382815056324,
+        "seq_OLGA_shortfall_factor": 10.030366630243437
       },
       {
         "celltype": "CD8",
         "N_pool": 25000000000.0,
         "M_T": 20.0,
         "q_max": 1,
-        "Pc_clone_upper_bound": 1.6e-09,
+        "Pc_lineage_upper_bound": 1.6e-09,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 4.027376579266518e-09,
         "Pc_emp_cross_replicate": 7.209202219966811e-08,
-        "shortfall_factor": 45.05751387479256
+        "lineage_shortfall_factor": 45.05751387479256,
+        "seq_OLGA_shortfall_factor": 17.900491990445502
       },
       {
         "celltype": "CD8",
         "N_pool": 25000000000.0,
         "M_T": 20.0,
         "q_max": 10,
-        "Pc_clone_upper_bound": 1.96e-09,
+        "Pc_lineage_upper_bound": 1.96e-09,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 4.387376579266518e-09,
         "Pc_emp_cross_replicate": 7.209202219966811e-08,
-        "shortfall_factor": 36.781643979422505
+        "lineage_shortfall_factor": 36.781643979422505,
+        "seq_OLGA_shortfall_factor": 16.431692355827014
       },
       {
         "celltype": "CD8",
         "N_pool": 25000000000.0,
         "M_T": 20.0,
         "q_max": 100,
-        "Pc_clone_upper_bound": 5.56e-09,
+        "Pc_lineage_upper_bound": 5.56e-09,
+        "Pc_conv_beta_OLGA_qsel13": 2.427376579266518e-09,
+        "Pc_seq_OLGA_upper_bound": 7.987376579266518e-09,
         "Pc_emp_cross_replicate": 7.209202219966811e-08,
-        "shortfall_factor": 12.966191043105775
+        "lineage_shortfall_factor": 12.966191043105775,
+        "seq_OLGA_shortfall_factor": 9.025744746629728
       }
     ]
   }

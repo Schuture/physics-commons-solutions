@@ -15,8 +15,8 @@ human_T_alpha and human_T_beta models), including:
 4. Validation against eLife.49900 (de Greef et al., 2020) published P_gen quantiles and
    selection-adjusted P_sel(sigma) = f(P_gen) * P_gen(sigma) / Z.
 
-Saves compact reproducible calibration table to submission/PC-004093/data/olga_pgen_summary.json
-and binned density arrays to submission/PC-004093/data/olga_pgen_bins.npz.
+Saves compact reproducible calibration table to data/olga_pgen_summary.json
+and binned density arrays to data/olga_pgen_bins.npz.
 """
 
 import os
@@ -26,14 +26,10 @@ import time
 import collections
 import numpy as np
 
-# Allow locating OLGA from .tmp/PC-004093/OLGA or installed package
-OLGA_PATHS = [
-    os.path.join(os.path.dirname(__file__), "..", "..", "..", ".tmp", "PC-004093", "OLGA"),
-    os.path.join(os.getcwd(), ".tmp", "PC-004093", "OLGA"),
-]
-for p in OLGA_PATHS:
-    if os.path.isdir(p) and p not in sys.path:
-        sys.path.insert(0, p)
+# Optional override via OLGA_DIR environment variable if OLGA is installed locally
+olga_env = os.environ.get("OLGA_DIR")
+if olga_env and os.path.isdir(olga_env) and olga_env not in sys.path:
+    sys.path.insert(0, olga_env)
 
 import olga.load_model as load_model
 import olga.generation_probability as pgen
@@ -265,7 +261,7 @@ def main():
         beta_logp=arr_b["raw_logp"],
         beta_zflag=arr_b["raw_zflag"],
     )
-    print("Saved OLGA calibration files to submission/PC-004093/data/")
+    print(f"Saved OLGA calibration files to {DATA_DIR}")
 
 
 if __name__ == "__main__":

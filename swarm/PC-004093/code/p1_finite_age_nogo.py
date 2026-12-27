@@ -7,7 +7,10 @@ This script performs:
 1. Symbolic (SymPy) verification of the exact Kendall (1948) time-inhomogeneous BDI
    probability generating function (PGF), universal subcritical geometric tail bound
    rho(t0, T) <= M(T)/(1 + M(T)), clustered thymic export burst-size factorial-moment
-   bounds, and K-replicate split-subsampling inclusion-exclusion formulas.
+   bounds for single introduction events (Theorem 1B), without-replacement multinomial
+   3-split factorial moment identity, and Campbell's repeated-immigration decomposition
+   showing why repeated immigration of the same clonotype adds a convergent term
+   (E[Y_sigma])^2 not bounded by Theorem 1B alone.
 2. High-precision (mpmath 50-digit) and exact master-equation ODE numerical verification
    (including convergence tables in ODE tolerance / state truncation K_max) and limiting-case
    checks recovering Dessalles et al. (2022, PMC8891377) Eq. 11 and de Greef et al. (2020,
@@ -173,6 +176,61 @@ def symbolic_proof_checks():
     elife_ratio = sp.simplify(rho_s_inf / (r / (r + eps)) - eta / (eta + (1 - eta) * theta))
     assert elife_ratio == 0
 
+    # 1e. Exact without-replacement multinomial 3-split joint factorial moment:
+    # Given X cells split into 3 disjoint subsamples (prob eta each, 1-3*eta unsampled),
+    # PGF is H(z1, z2, z3) = (1 - 3*eta + eta*z1 + eta*z2 + eta*z3)^X.
+    # Verify E[k1*k2*k3 | X] = eta^3 * X*(X-1)*(X-2) and E[k1*k2 | X] = eta^2 * X*(X-1).
+    z1, z2, z3, Xsym = sp.symbols("z1 z2 z3 Xsym", positive=True)
+    H_mult = (1 - 3 * eta + eta * z1 + eta * z2 + eta * z3) ** Xsym
+    Ek1k2k3 = sp.simplify(sp.diff(H_mult, z1, z2, z3).subs({z1: 1, z2: 1, z3: 1}))
+    Ek1k2 = sp.simplify(sp.diff(H_mult, z1, z2).subs({z1: 1, z2: 1, z3: 1}))
+    assert sp.simplify(Ek1k2k3 - eta**3 * Xsym * (Xsym - 1) * (Xsym - 2)) == 0
+    assert sp.simplify(Ek1k2 - eta**2 * Xsym * (Xsym - 1)) == 0
+
+    # 1f. Campbell's theorem for repeated Poisson immigration of a single clonotype:
+    # If clonotype sigma receives K ~ Poisson(m_arr) independent introduction events each
+    # with PGF F_q(z) = F_gen(z)^q, total count Y_sigma has PGF G_sig(z) = exp(m_arr*(F_q(z) - 1)).
+    # Verify E[Y_sigma] = m_arr * E[X_e] and E[Y_sigma^(2)] = (E[Y_sigma])^2 + m_arr * E[X_e^(2)],
+    # plus counterexample r = mu = 0 (s = 1, J = 0, q = 1): Pc_seq = 1 while Pc_lineage = 0!
+    m_arr = sp.symbols("m_arr", positive=True)
+    G_sig = sp.exp(m_arr * (Fq - 1))
+    EY = sp.simplify(sp.diff(G_sig, z, 1).subs(z, 1))
+    EY2 = sp.simplify(sp.diff(G_sig, z, 2).subs(z, 1))
+    assert sp.simplify(EY - m_arr * m1_exp) == 0
+    assert sp.simplify(EY2 - (EY**2 + m_arr * m2_exp)) == 0
+    # Counterexample check: single clonotype with s=1, J=0, q=1
+    pc_seq_counter = sp.simplify((EY2 / EY**2).subs({s: 1, J: 0, q: 1}))
+    pc_lin_counter = sp.simplify(((m_arr * m2_exp) / EY**2).subs({s: 1, J: 0, q: 1}))
+    assert pc_seq_counter == 1 and pc_lin_counter == 0
+
+    # 1g. Monotonicity of 7-subset compound-Poisson P(I_sigma = 3 | p; r1, r2, r3):
+    # Proves dP3/dr1 >= 0, dP3/dr2 >= 0, dP3/dr3 >= 0 for all r1, r2, r3 >= 0, so
+    # plugging Theorem 1B's universal single-event upper bounds (Q1_max, Q2_max, Q3_max)
+    # into sum_sigma P(I_sigma = 3) yields a strict upper bound across ALL heterogeneous
+    # sequence-independent subcritical birth-death schedules!
+    r1s, r2s, r3s = sp.symbols("r1s r2s r3s", nonnegative=True)
+    v1s, v2s, v3s = sp.exp(-r1s), sp.exp(-r2s), sp.exp(-r3s)
+    u1s, u2s, u3s = 1 - v1s, 1 - v2s, 1 - v3s
+    P3_7sub = u3s + v3s * (3 * u2s**2 * v2s + u2s**3 + 3 * u2s * v2s**2 * u1s + v2s**3 * u1s**3)
+    P3_ie = 1 - 3 * v1s * v2s**2 * v3s + 3 * v1s**2 * v2s**3 * v3s - v1s**3 * v2s**3 * v3s
+    assert sp.simplify(P3_7sub - P3_ie) == 0
+    assert sp.simplify(sp.diff(P3_ie, r1s) - 3 * v1s * v2s**2 * v3s * ((1 - v2s) + v2s * (1 - v1s)**2)) == 0
+    assert sp.simplify(sp.diff(P3_ie, r2s) - 3 * v1s * v2s**2 * v3s * (2 * (1 - v2s) + v2s * (1 - v1s) * (2 - v1s))) == 0
+    assert sp.simplify(sp.diff(P3_ie, r3s) - v1s * v2s**2 * v3s * (3 * (1 - v1s * v2s) + v1s**2 * v2s)) == 0
+
+    # 1h. Exact singularity-free 1D Jacobian pushforward identity for Michaelis-Menten M2b:
+    # For a(n; K) = (ln(n/q0) - (r_max/mu)*ln((1 - n/K)/(1 - q0/K))) / (r_max - mu),
+    # changing variable to u = -ln(1 - n/K) (so K(u) = n / (1 - e^{-u})) cancels both n and e^{-u}:
+    #   |da/dn| * |dK/du| = (1 + (r_max/mu - 1)*(1 - e^{-u})) / ((r_max - mu)*(1 - e^{-u})^2).
+    n_s, K_s, q0_s, rm_s, u_s = sp.symbols("n_s K_s q0_s rm_s u_s", positive=True)
+    br_s = rm_s / mu
+    a_mm = (sp.log(n_s / q0_s) - br_s * sp.log((1 - n_s / K_s) / (1 - q0_s / K_s))) / (rm_s - mu)
+    da_dn_mm = sp.diff(a_mm, n_s)
+    K_u = n_s / (1 - sp.exp(-u_s))
+    jac_mm = da_dn_mm.subs(K_s, K_u) * (-sp.diff(K_u, u_s))
+    jac_mm_exp = (1 + (br_s - 1) * (1 - sp.exp(-u_s))) / ((rm_s - mu) * (1 - sp.exp(-u_s)) ** 2)
+    assert sp.simplify((jac_mm - jac_mm_exp).rewrite(sp.exp)) == 0
+
     return {
         "ode_residual": "0 (exact)",
         "F_crit": str(F_crit),
@@ -184,6 +242,12 @@ def symbolic_proof_checks():
         "bdi_transient_pgf_verified": True,
         "subsampling_nb_invariance_verified": True,
         "steady_state_limits_PMC8891377_eLife49900_verified": True,
+        "multinomial_3split_moments_verified": True,
+        "campbell_repeated_immigration_verified": True,
+        "repeated_immigration_counterexample_Pc_seq": int(pc_seq_counter),
+        "repeated_immigration_counterexample_Pc_lineage": int(pc_lin_counter),
+        "compound_poisson_I3_monotonicity_verified": True,
+        "m2b_1d_jacobian_cancellation_verified": True,
     }
 
 
@@ -452,10 +516,15 @@ def loophole_closure_bounds(exp1, exp2, supp1):
                 "eta_facs": eta_facs,
             }
 
-    # --- Theorem 1B exact single-clone upper bounds for CD4 beta and CD8 beta ---
-    # For any subcritical BDI repertoire (r_i(t) <= mu_i(t), M_i(T) <= M_T, burst <= q_max):
-    # E[I3_clone] <= eta^2 * n_s * ((q_max-1)*(q_max-2) + 6*(q_max-1)*M_T + 6*M_T^2)
-    # E[I2_clone + I3_clone] <= 3 * eta * n_s * ((q_max-1) + 2*M_T)
+    # --- Theorem 1B exact single-introduction-event (lineage) upper bounds for CD4 beta and CD8 beta ---
+    # For any collection of single introduction events {e} evolving under subcritical linear
+    # birth-death dynamics (0 <= r_e(t) <= mu_e(t), M_e(T) <= M_T, burst q_e <= q_max) with
+    # total expected pool size N_pool = sum_e E[X_e(T)], under 3 disjoint subsamples (fraction eta):
+    #   E[I3_lineage] <= eta^2 * n_s * ((q_max-1)*(q_max-2) + 6*(q_max-1)*M_T + 6*M_T^2)
+    #   E[I2_lineage + 3*I3_lineage] <= 3 * eta * n_s * ((q_max-1) + 2*M_T)
+    # Note: this bounds single-introduction-event lineages ONLY; repeated independent
+    # introductions of the same sequence (convergent V(D)J recombination) are evaluated
+    # numerically under OLGA P_gen in Pillar 2 (M0_subcritical, M_T = 10 and 20).
     nogo_table = []
     for ct in ["CD4", "CD8"]:
         m = exp2_meta[(ct, "beta")]
@@ -487,9 +556,10 @@ def loophole_closure_bounds(exp1, exp2, supp1):
                         "M_T": M_T,
                         "q_max": q_max,
                         "I3_obs": m["I3"],
+                        "I3_lineage_subcritical_upper_bound": I3_max,
                         "I3_subcritical_upper_bound": I3_max,
                         "shortfall_factor": m["I3"] / max(I3_max, 1e-30),
-                        "I2_subcritical_upper_bound": 3.0 * eta_val * ns_val * f2,
+                        "I2_plus_3I3_lineage_upper_bound": 3.0 * eta_val * ns_val * f2,
                     })
 
     # Compute exact minimal burst size q_min (uniform q AND optimal 2-point mixture where fraction f_big of cells have burst q_big)
@@ -640,12 +710,14 @@ def loophole_closure_bounds(exp1, exp2, supp1):
                 "dist_free_upper_bound_eps_0.050": df_bound_050,
             })
 
-    # --- Intra-individual clonal coincidence bound vs eLife.49900 Exp. 2 empirical cross-replicate Pc ---
-    # Note: PMC13322710 reports INTER-individual HLA-matched Pc = 1.9e-9 (thymic selection convergence),
-    # while INTRA-individual TABLO adult Chao1 ~ 1e7 implies Pc_intra ~ 1e-8 to 1e-7, matching the
-    # direct model-independent cross-replicate coincidence in eLife.49900 Exp. 2:
-    #   Pc_emp(CD4beta) = (I2/3 + I3) / n_eff_sub^2 = 7.26e-8 (with clonal fraction >95%!)
-    #   Pc_emp(CD8beta) = (I2/3 + I3) / n_eff_sub^2 = 7.05e-8
+    # --- Single-introduction-event coincidence bound Pc_lineage vs empirical cross-replicate Pc ---
+    # Also report numerical total sequence coincidence bound Pc_seq <= Pc_conv(OLGA, q_sel=1/3) + Pc_lineage
+    # under sequence-independent post-export subcritical dynamics (Campbell's theorem).
+    with open(os.path.join(DATA_DIR, "olga_pgen_summary.json")) as f_olga:
+        olga_sum = json.load(f_olga)
+    pc_conv_beta_qsel13 = (
+        olga_sum["beta"]["quantile_convergence"][-1]["mean_pgen_cond_prod"] / (1.0 / 3.0)
+    )
     pc_table = []
     for ct in ["CD4", "CD8"]:
         m = exp2_meta[(ct, "beta")]
@@ -653,14 +725,18 @@ def loophole_closure_bounds(exp1, exp2, supp1):
         for M_T in [6.0, 10.0, 20.0]:
             for q_max in [1, 10, 100]:
                 pc_bound = (q_max - 1 + 2 * M_T) / m["N_pool"]
+                pc_seq_bound = pc_conv_beta_qsel13 + pc_bound
                 pc_table.append({
                     "celltype": ct,
                     "N_pool": m["N_pool"],
                     "M_T": M_T,
                     "q_max": q_max,
-                    "Pc_clone_upper_bound": pc_bound,
+                    "Pc_lineage_upper_bound": pc_bound,
+                    "Pc_conv_beta_OLGA_qsel13": pc_conv_beta_qsel13,
+                    "Pc_seq_OLGA_upper_bound": pc_seq_bound,
                     "Pc_emp_cross_replicate": pc_emp,
-                    "shortfall_factor": pc_emp / pc_bound,
+                    "lineage_shortfall_factor": pc_emp / pc_bound,
+                    "seq_OLGA_shortfall_factor": pc_emp / pc_seq_bound,
                 })
 
     return {
