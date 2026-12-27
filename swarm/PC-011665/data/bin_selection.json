@@ -1,0 +1,9632 @@
+{
+  "n_input": 50,
+  "Q_min_cut_GeV": 35,
+  "n_after_Q_cut": 48,
+  "indexing": "Zero-based bin indices in thrust_hepdata.json. Former float test for comparison only.",
+  "windows": {
+    "ME35_6Q_0.12": {
+      "tau_min": "6 GeV / Q",
+      "tau_max": 0.12,
+      "old": {
+        "n_spectra": 41,
+        "n_Q": 29,
+        "Q_range_GeV": [
+          65.4,
+          207.0
+        ],
+        "n_pts": 170,
+        "zero_bins": [
+          "AMY_52.0",
+          "DELPHI_45.0",
+          "JADE_44.0",
+          "L3_41.4",
+          "L3_55.3",
+          "TASSO_35.0",
+          "TASSO_44.0"
+        ],
+        "bins_by_experiment": {
+          "ALEPH": 28,
+          "DELPHI": 83,
+          "L3": 42,
+          "OPAL": 15,
+          "SLD": 2
+        }
+      },
+      "revised": {
+        "n_spectra": 41,
+        "n_Q": 29,
+        "Q_range_GeV": [
+          65.4,
+          207.0
+        ],
+        "n_pts": 173,
+        "zero_bins": [
+          "AMY_52.0",
+          "DELPHI_45.0",
+          "JADE_44.0",
+          "L3_41.4",
+          "L3_55.3",
+          "TASSO_35.0",
+          "TASSO_44.0"
+        ],
+        "bins_by_experiment": {
+          "ALEPH": 28,
+          "DELPHI": 86,
+          "L3": 42,
+          "OPAL": 15,
+          "SLD": 2
+        }
+      },
+      "added": [
+        {
+          "key": "DELPHI_133.0",
+          "index": 5,
+          "tau_lo": 0.1,
+          "tau_hi": 0.14
+        },
+        {
+          "key": "DELPHI_161.0",
+          "index": 5,
+          "tau_lo": 0.1,
+          "tau_hi": 0.14
+        },
+        {
+          "key": "DELPHI_172.0",
+          "index": 5,
+          "tau_lo": 0.1,
+          "tau_hi": 0.14
+        }
+      ],
+      "dropped": [],
+      "exactly_half": [
+        {
+          "key": "ALEPH_200.0",
+          "index": 1,
+          "tau_lo": 0.02,
+          "tau_hi": 0.04
+        },
+        {
+          "key": "DELPHI_133.0",
+          "index": 5,
+          "tau_lo": 0.1,
+          "tau_hi": 0.14
+        },
+        {
+          "key": "DELPHI_161.0",
+          "index": 5,
+          "tau_lo": 0.1,
+          "tau_hi": 0.14
+        },
+        {
+          "key": "DELPHI_172.0",
+          "index": 5,
+          "tau_lo": 0.1,
+          "tau_hi": 0.14
+        }
+      ],
+      "spectra": [
+        {
+          "key": "ALEPH_91.2",
+          "exp": "ALEPH",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "ALEPH_133.0",
+          "exp": "ALEPH",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "ALEPH_161.0",
+          "exp": "ALEPH",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "ALEPH_172.0",
+          "exp": "ALEPH",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "ALEPH_183.0",
+          "exp": "ALEPH",
+          "Q_GeV": 183.0,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "ALEPH_189.0",
+          "exp": "ALEPH",
+          "Q_GeV": 189.0,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "ALEPH_200.0",
+          "exp": "ALEPH",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "ALEPH_206.0",
+          "exp": "ALEPH",
+          "Q_GeV": 206.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "AMY_52.0",
+          "exp": "AMY",
+          "Q_GeV": 52.0,
+          "indices": [],
+          "old_indices": []
+        },
+        {
+          "key": "DELPHI_45.0",
+          "exp": "DELPHI",
+          "Q_GeV": 45.0,
+          "indices": [],
+          "old_indices": []
+        },
+        {
+          "key": "DELPHI_66.0",
+          "exp": "DELPHI",
+          "Q_GeV": 66.0,
+          "indices": [
+            9,
+            10
+          ],
+          "old_indices": [
+            9,
+            10
+          ]
+        },
+        {
+          "key": "DELPHI_76.0",
+          "exp": "DELPHI",
+          "Q_GeV": 76.0,
+          "indices": [
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "DELPHI_91.2",
+          "exp": "DELPHI",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_133.0",
+          "exp": "DELPHI",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "DELPHI_161.0",
+          "exp": "DELPHI",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "DELPHI_172.0",
+          "exp": "DELPHI",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "DELPHI_183.0",
+          "exp": "DELPHI",
+          "Q_GeV": 183.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "DELPHI_189.0",
+          "exp": "DELPHI",
+          "Q_GeV": 189.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "DELPHI_192.0",
+          "exp": "DELPHI",
+          "Q_GeV": 192.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "DELPHI_196.0",
+          "exp": "DELPHI",
+          "Q_GeV": 196.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "DELPHI_200.0",
+          "exp": "DELPHI",
+          "Q_GeV": 200.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "DELPHI_202.0",
+          "exp": "DELPHI",
+          "Q_GeV": 202.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "DELPHI_205.0",
+          "exp": "DELPHI",
+          "Q_GeV": 205.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "DELPHI_207.0",
+          "exp": "DELPHI",
+          "Q_GeV": 207.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "JADE_44.0",
+          "exp": "JADE",
+          "Q_GeV": 44.0,
+          "indices": [],
+          "old_indices": []
+        },
+        {
+          "key": "L3_41.4",
+          "exp": "L3",
+          "Q_GeV": 41.4,
+          "indices": [],
+          "old_indices": []
+        },
+        {
+          "key": "L3_55.3",
+          "exp": "L3",
+          "Q_GeV": 55.3,
+          "indices": [],
+          "old_indices": []
+        },
+        {
+          "key": "L3_65.4",
+          "exp": "L3",
+          "Q_GeV": 65.4,
+          "indices": [
+            4
+          ],
+          "old_indices": [
+            4
+          ]
+        },
+        {
+          "key": "L3_75.7",
+          "exp": "L3",
+          "Q_GeV": 75.7,
+          "indices": [
+            4
+          ],
+          "old_indices": [
+            4
+          ]
+        },
+        {
+          "key": "L3_82.3",
+          "exp": "L3",
+          "Q_GeV": 82.3,
+          "indices": [
+            3,
+            4
+          ],
+          "old_indices": [
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_85.1",
+          "exp": "L3",
+          "Q_GeV": 85.1,
+          "indices": [
+            3,
+            4
+          ],
+          "old_indices": [
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_91.2",
+          "exp": "L3",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4
+          ],
+          "old_indices": [
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_130.1",
+          "exp": "L3",
+          "Q_GeV": 130.1,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_136.1",
+          "exp": "L3",
+          "Q_GeV": 136.1,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_161.3",
+          "exp": "L3",
+          "Q_GeV": 161.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_172.3",
+          "exp": "L3",
+          "Q_GeV": 172.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_182.8",
+          "exp": "L3",
+          "Q_GeV": 182.8,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_188.6",
+          "exp": "L3",
+          "Q_GeV": 188.6,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_194.4",
+          "exp": "L3",
+          "Q_GeV": 194.4,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_200.0",
+          "exp": "L3",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "L3_206.2",
+          "exp": "L3",
+          "Q_GeV": 206.2,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "OPAL_91.0",
+          "exp": "OPAL",
+          "Q_GeV": 91.0,
+          "indices": [
+            6,
+            7
+          ],
+          "old_indices": [
+            6,
+            7
+          ]
+        },
+        {
+          "key": "OPAL_133.0",
+          "exp": "OPAL",
+          "Q_GeV": 133.0,
+          "indices": [
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "OPAL_172.0",
+          "exp": "OPAL",
+          "Q_GeV": 172.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "OPAL_199.0",
+          "exp": "OPAL",
+          "Q_GeV": 199.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "SLD_91.2",
+          "exp": "SLD",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4
+          ],
+          "old_indices": [
+            3,
+            4
+          ]
+        },
+        {
+          "key": "TASSO_35.0",
+          "exp": "TASSO",
+          "Q_GeV": 35.0,
+          "indices": [],
+          "old_indices": []
+        },
+        {
+          "key": "TASSO_44.0",
+          "exp": "TASSO",
+          "Q_GeV": 44.0,
+          "indices": [],
+          "old_indices": []
+        }
+      ]
+    },
+    "ME35_6Q_0.15": {
+      "tau_min": "6 GeV / Q",
+      "tau_max": 0.15,
+      "old": {
+        "n_spectra": 43,
+        "n_Q": 31,
+        "Q_range_GeV": [
+          52.0,
+          207.0
+        ],
+        "n_pts": 215,
+        "zero_bins": [
+          "DELPHI_45.0",
+          "JADE_44.0",
+          "L3_41.4",
+          "TASSO_35.0",
+          "TASSO_44.0"
+        ],
+        "bins_by_experiment": {
+          "ALEPH": 38,
+          "AMY": 1,
+          "DELPHI": 97,
+          "L3": 57,
+          "OPAL": 19,
+          "SLD": 3
+        }
+      },
+      "revised": {
+        "n_spectra": 45,
+        "n_Q": 33,
+        "Q_range_GeV": [
+          44.0,
+          207.0
+        ],
+        "n_pts": 228,
+        "zero_bins": [
+          "L3_41.4",
+          "TASSO_35.0",
+          "TASSO_44.0"
+        ],
+        "bins_by_experiment": {
+          "ALEPH": 38,
+          "AMY": 1,
+          "DELPHI": 109,
+          "JADE": 1,
+          "L3": 57,
+          "OPAL": 19,
+          "SLD": 3
+        }
+      },
+      "added": [
+        {
+          "key": "DELPHI_45.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_66.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_76.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_91.2",
+          "index": 13,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_183.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_189.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_192.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_196.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_200.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_202.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_205.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_207.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "JADE_44.0",
+          "index": 7,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        }
+      ],
+      "dropped": [],
+      "exactly_half": [
+        {
+          "key": "ALEPH_200.0",
+          "index": 1,
+          "tau_lo": 0.02,
+          "tau_hi": 0.04
+        },
+        {
+          "key": "DELPHI_45.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_66.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_76.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_91.2",
+          "index": 13,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_183.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_189.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_192.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_196.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_200.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_202.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_205.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_207.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "JADE_44.0",
+          "index": 7,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        }
+      ],
+      "spectra": [
+        {
+          "key": "ALEPH_91.2",
+          "exp": "ALEPH",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "ALEPH_133.0",
+          "exp": "ALEPH",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_161.0",
+          "exp": "ALEPH",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_172.0",
+          "exp": "ALEPH",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_183.0",
+          "exp": "ALEPH",
+          "Q_GeV": 183.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_189.0",
+          "exp": "ALEPH",
+          "Q_GeV": 189.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_200.0",
+          "exp": "ALEPH",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_206.0",
+          "exp": "ALEPH",
+          "Q_GeV": 206.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "AMY_52.0",
+          "exp": "AMY",
+          "Q_GeV": 52.0,
+          "indices": [
+            2
+          ],
+          "old_indices": [
+            2
+          ]
+        },
+        {
+          "key": "DELPHI_45.0",
+          "exp": "DELPHI",
+          "Q_GeV": 45.0,
+          "indices": [
+            12
+          ],
+          "old_indices": []
+        },
+        {
+          "key": "DELPHI_66.0",
+          "exp": "DELPHI",
+          "Q_GeV": 66.0,
+          "indices": [
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_76.0",
+          "exp": "DELPHI",
+          "Q_GeV": 76.0,
+          "indices": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_91.2",
+          "exp": "DELPHI",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "DELPHI_133.0",
+          "exp": "DELPHI",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "DELPHI_161.0",
+          "exp": "DELPHI",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "DELPHI_172.0",
+          "exp": "DELPHI",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "DELPHI_183.0",
+          "exp": "DELPHI",
+          "Q_GeV": 183.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_189.0",
+          "exp": "DELPHI",
+          "Q_GeV": 189.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_192.0",
+          "exp": "DELPHI",
+          "Q_GeV": 192.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_196.0",
+          "exp": "DELPHI",
+          "Q_GeV": 196.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_200.0",
+          "exp": "DELPHI",
+          "Q_GeV": 200.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_202.0",
+          "exp": "DELPHI",
+          "Q_GeV": 202.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_205.0",
+          "exp": "DELPHI",
+          "Q_GeV": 205.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_207.0",
+          "exp": "DELPHI",
+          "Q_GeV": 207.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "JADE_44.0",
+          "exp": "JADE",
+          "Q_GeV": 44.0,
+          "indices": [
+            7
+          ],
+          "old_indices": []
+        },
+        {
+          "key": "L3_41.4",
+          "exp": "L3",
+          "Q_GeV": 41.4,
+          "indices": [],
+          "old_indices": []
+        },
+        {
+          "key": "L3_55.3",
+          "exp": "L3",
+          "Q_GeV": 55.3,
+          "indices": [
+            5
+          ],
+          "old_indices": [
+            5
+          ]
+        },
+        {
+          "key": "L3_65.4",
+          "exp": "L3",
+          "Q_GeV": 65.4,
+          "indices": [
+            4,
+            5
+          ],
+          "old_indices": [
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_75.7",
+          "exp": "L3",
+          "Q_GeV": 75.7,
+          "indices": [
+            4,
+            5
+          ],
+          "old_indices": [
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_82.3",
+          "exp": "L3",
+          "Q_GeV": 82.3,
+          "indices": [
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_85.1",
+          "exp": "L3",
+          "Q_GeV": 85.1,
+          "indices": [
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_91.2",
+          "exp": "L3",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_130.1",
+          "exp": "L3",
+          "Q_GeV": 130.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_136.1",
+          "exp": "L3",
+          "Q_GeV": 136.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_161.3",
+          "exp": "L3",
+          "Q_GeV": 161.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_172.3",
+          "exp": "L3",
+          "Q_GeV": 172.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_182.8",
+          "exp": "L3",
+          "Q_GeV": 182.8,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_188.6",
+          "exp": "L3",
+          "Q_GeV": 188.6,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_194.4",
+          "exp": "L3",
+          "Q_GeV": 194.4,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_200.0",
+          "exp": "L3",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_206.2",
+          "exp": "L3",
+          "Q_GeV": 206.2,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "OPAL_91.0",
+          "exp": "OPAL",
+          "Q_GeV": 91.0,
+          "indices": [
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_133.0",
+          "exp": "OPAL",
+          "Q_GeV": 133.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_172.0",
+          "exp": "OPAL",
+          "Q_GeV": 172.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_199.0",
+          "exp": "OPAL",
+          "Q_GeV": 199.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "SLD_91.2",
+          "exp": "SLD",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "TASSO_35.0",
+          "exp": "TASSO",
+          "Q_GeV": 35.0,
+          "indices": [],
+          "old_indices": []
+        },
+        {
+          "key": "TASSO_44.0",
+          "exp": "TASSO",
+          "Q_GeV": 44.0,
+          "indices": [],
+          "old_indices": []
+        }
+      ]
+    },
+    "ME35_6Q_0.18": {
+      "tau_min": "6 GeV / Q",
+      "tau_max": 0.18,
+      "old": {
+        "n_spectra": 47,
+        "n_Q": 34,
+        "Q_range_GeV": [
+          41.4,
+          207.0
+        ],
+        "n_pts": 265,
+        "zero_bins": [
+          "TASSO_35.0"
+        ],
+        "bins_by_experiment": {
+          "ALEPH": 41,
+          "AMY": 2,
+          "DELPHI": 124,
+          "JADE": 2,
+          "L3": 73,
+          "OPAL": 19,
+          "SLD": 3,
+          "TASSO": 1
+        }
+      },
+      "revised": {
+        "n_spectra": 47,
+        "n_Q": 34,
+        "Q_range_GeV": [
+          41.4,
+          207.0
+        ],
+        "n_pts": 274,
+        "zero_bins": [
+          "TASSO_35.0"
+        ],
+        "bins_by_experiment": {
+          "ALEPH": 48,
+          "AMY": 2,
+          "DELPHI": 124,
+          "JADE": 2,
+          "L3": 73,
+          "OPAL": 19,
+          "SLD": 4,
+          "TASSO": 2
+        }
+      },
+      "added": [
+        {
+          "key": "ALEPH_133.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_161.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_172.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_183.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_189.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_200.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_206.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "SLD_91.2",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "TASSO_44.0",
+          "index": 7,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        }
+      ],
+      "dropped": [],
+      "exactly_half": [
+        {
+          "key": "ALEPH_133.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_161.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_172.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_183.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_189.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_200.0",
+          "index": 1,
+          "tau_lo": 0.02,
+          "tau_hi": 0.04
+        },
+        {
+          "key": "ALEPH_200.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "ALEPH_206.0",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "SLD_91.2",
+          "index": 6,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        },
+        {
+          "key": "TASSO_44.0",
+          "index": 7,
+          "tau_lo": 0.16,
+          "tau_hi": 0.2
+        }
+      ],
+      "spectra": [
+        {
+          "key": "ALEPH_91.2",
+          "exp": "ALEPH",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        {
+          "key": "ALEPH_133.0",
+          "exp": "ALEPH",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_161.0",
+          "exp": "ALEPH",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_172.0",
+          "exp": "ALEPH",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_183.0",
+          "exp": "ALEPH",
+          "Q_GeV": 183.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_189.0",
+          "exp": "ALEPH",
+          "Q_GeV": 189.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_200.0",
+          "exp": "ALEPH",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_206.0",
+          "exp": "ALEPH",
+          "Q_GeV": 206.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "AMY_52.0",
+          "exp": "AMY",
+          "Q_GeV": 52.0,
+          "indices": [
+            2,
+            3
+          ],
+          "old_indices": [
+            2,
+            3
+          ]
+        },
+        {
+          "key": "DELPHI_45.0",
+          "exp": "DELPHI",
+          "Q_GeV": 45.0,
+          "indices": [
+            12,
+            13
+          ],
+          "old_indices": [
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_66.0",
+          "exp": "DELPHI",
+          "Q_GeV": 66.0,
+          "indices": [
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_76.0",
+          "exp": "DELPHI",
+          "Q_GeV": 76.0,
+          "indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_91.2",
+          "exp": "DELPHI",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "DELPHI_133.0",
+          "exp": "DELPHI",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "DELPHI_161.0",
+          "exp": "DELPHI",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "DELPHI_172.0",
+          "exp": "DELPHI",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "DELPHI_183.0",
+          "exp": "DELPHI",
+          "Q_GeV": 183.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_189.0",
+          "exp": "DELPHI",
+          "Q_GeV": 189.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_192.0",
+          "exp": "DELPHI",
+          "Q_GeV": 192.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_196.0",
+          "exp": "DELPHI",
+          "Q_GeV": 196.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_200.0",
+          "exp": "DELPHI",
+          "Q_GeV": 200.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_202.0",
+          "exp": "DELPHI",
+          "Q_GeV": 202.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_205.0",
+          "exp": "DELPHI",
+          "Q_GeV": 205.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "DELPHI_207.0",
+          "exp": "DELPHI",
+          "Q_GeV": 207.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "JADE_44.0",
+          "exp": "JADE",
+          "Q_GeV": 44.0,
+          "indices": [
+            7,
+            8
+          ],
+          "old_indices": [
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_41.4",
+          "exp": "L3",
+          "Q_GeV": 41.4,
+          "indices": [
+            6
+          ],
+          "old_indices": [
+            6
+          ]
+        },
+        {
+          "key": "L3_55.3",
+          "exp": "L3",
+          "Q_GeV": 55.3,
+          "indices": [
+            5,
+            6
+          ],
+          "old_indices": [
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_65.4",
+          "exp": "L3",
+          "Q_GeV": 65.4,
+          "indices": [
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_75.7",
+          "exp": "L3",
+          "Q_GeV": 75.7,
+          "indices": [
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_82.3",
+          "exp": "L3",
+          "Q_GeV": 82.3,
+          "indices": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_85.1",
+          "exp": "L3",
+          "Q_GeV": 85.1,
+          "indices": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_91.2",
+          "exp": "L3",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_130.1",
+          "exp": "L3",
+          "Q_GeV": 130.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_136.1",
+          "exp": "L3",
+          "Q_GeV": 136.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_161.3",
+          "exp": "L3",
+          "Q_GeV": 161.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_172.3",
+          "exp": "L3",
+          "Q_GeV": 172.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_182.8",
+          "exp": "L3",
+          "Q_GeV": 182.8,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_188.6",
+          "exp": "L3",
+          "Q_GeV": 188.6,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_194.4",
+          "exp": "L3",
+          "Q_GeV": 194.4,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_200.0",
+          "exp": "L3",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_206.2",
+          "exp": "L3",
+          "Q_GeV": 206.2,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "OPAL_91.0",
+          "exp": "OPAL",
+          "Q_GeV": 91.0,
+          "indices": [
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_133.0",
+          "exp": "OPAL",
+          "Q_GeV": 133.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_172.0",
+          "exp": "OPAL",
+          "Q_GeV": 172.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_199.0",
+          "exp": "OPAL",
+          "Q_GeV": 199.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "SLD_91.2",
+          "exp": "SLD",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "TASSO_35.0",
+          "exp": "TASSO",
+          "Q_GeV": 35.0,
+          "indices": [],
+          "old_indices": []
+        },
+        {
+          "key": "TASSO_44.0",
+          "exp": "TASSO",
+          "Q_GeV": 44.0,
+          "indices": [
+            6,
+            7
+          ],
+          "old_indices": [
+            6
+          ]
+        }
+      ]
+    },
+    "ME35_6Q_0.22": {
+      "tau_min": "6 GeV / Q",
+      "tau_max": 0.22,
+      "old": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 330,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 52,
+          "AMY": 2,
+          "DELPHI": 142,
+          "JADE": 4,
+          "L3": 98,
+          "OPAL": 23,
+          "SLD": 4,
+          "TASSO": 5
+        }
+      },
+      "revised": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 330,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 52,
+          "AMY": 2,
+          "DELPHI": 142,
+          "JADE": 4,
+          "L3": 98,
+          "OPAL": 23,
+          "SLD": 4,
+          "TASSO": 5
+        }
+      },
+      "added": [],
+      "dropped": [],
+      "exactly_half": [
+        {
+          "key": "ALEPH_200.0",
+          "index": 1,
+          "tau_lo": 0.02,
+          "tau_hi": 0.04
+        },
+        {
+          "key": "DELPHI_45.0",
+          "index": 15,
+          "tau_lo": 0.2,
+          "tau_hi": 0.24
+        },
+        {
+          "key": "DELPHI_66.0",
+          "index": 15,
+          "tau_lo": 0.2,
+          "tau_hi": 0.24
+        },
+        {
+          "key": "DELPHI_76.0",
+          "index": 15,
+          "tau_lo": 0.2,
+          "tau_hi": 0.24
+        },
+        {
+          "key": "TASSO_35.0",
+          "index": 8,
+          "tau_lo": 0.2,
+          "tau_hi": 0.24
+        },
+        {
+          "key": "TASSO_44.0",
+          "index": 8,
+          "tau_lo": 0.2,
+          "tau_hi": 0.24
+        }
+      ],
+      "spectra": [
+        {
+          "key": "ALEPH_91.2",
+          "exp": "ALEPH",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ]
+        },
+        {
+          "key": "ALEPH_133.0",
+          "exp": "ALEPH",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "ALEPH_161.0",
+          "exp": "ALEPH",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "ALEPH_172.0",
+          "exp": "ALEPH",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "ALEPH_183.0",
+          "exp": "ALEPH",
+          "Q_GeV": 183.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "ALEPH_189.0",
+          "exp": "ALEPH",
+          "Q_GeV": 189.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "ALEPH_200.0",
+          "exp": "ALEPH",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "ALEPH_206.0",
+          "exp": "ALEPH",
+          "Q_GeV": 206.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "AMY_52.0",
+          "exp": "AMY",
+          "Q_GeV": 52.0,
+          "indices": [
+            2,
+            3
+          ],
+          "old_indices": [
+            2,
+            3
+          ]
+        },
+        {
+          "key": "DELPHI_45.0",
+          "exp": "DELPHI",
+          "Q_GeV": 45.0,
+          "indices": [
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_66.0",
+          "exp": "DELPHI",
+          "Q_GeV": 66.0,
+          "indices": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_76.0",
+          "exp": "DELPHI",
+          "Q_GeV": 76.0,
+          "indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_91.2",
+          "exp": "DELPHI",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_133.0",
+          "exp": "DELPHI",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "DELPHI_161.0",
+          "exp": "DELPHI",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "DELPHI_172.0",
+          "exp": "DELPHI",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "DELPHI_183.0",
+          "exp": "DELPHI",
+          "Q_GeV": 183.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "DELPHI_189.0",
+          "exp": "DELPHI",
+          "Q_GeV": 189.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "DELPHI_192.0",
+          "exp": "DELPHI",
+          "Q_GeV": 192.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "DELPHI_196.0",
+          "exp": "DELPHI",
+          "Q_GeV": 196.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "DELPHI_200.0",
+          "exp": "DELPHI",
+          "Q_GeV": 200.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "DELPHI_202.0",
+          "exp": "DELPHI",
+          "Q_GeV": 202.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "DELPHI_205.0",
+          "exp": "DELPHI",
+          "Q_GeV": 205.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "DELPHI_207.0",
+          "exp": "DELPHI",
+          "Q_GeV": 207.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "JADE_44.0",
+          "exp": "JADE",
+          "Q_GeV": 44.0,
+          "indices": [
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "L3_41.4",
+          "exp": "L3",
+          "Q_GeV": 41.4,
+          "indices": [
+            6,
+            7
+          ],
+          "old_indices": [
+            6,
+            7
+          ]
+        },
+        {
+          "key": "L3_55.3",
+          "exp": "L3",
+          "Q_GeV": 55.3,
+          "indices": [
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "L3_65.4",
+          "exp": "L3",
+          "Q_GeV": 65.4,
+          "indices": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "L3_75.7",
+          "exp": "L3",
+          "Q_GeV": 75.7,
+          "indices": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "L3_82.3",
+          "exp": "L3",
+          "Q_GeV": 82.3,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "L3_85.1",
+          "exp": "L3",
+          "Q_GeV": 85.1,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "L3_91.2",
+          "exp": "L3",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "L3_130.1",
+          "exp": "L3",
+          "Q_GeV": 130.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_136.1",
+          "exp": "L3",
+          "Q_GeV": 136.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_161.3",
+          "exp": "L3",
+          "Q_GeV": 161.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_172.3",
+          "exp": "L3",
+          "Q_GeV": 172.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_182.8",
+          "exp": "L3",
+          "Q_GeV": 182.8,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_188.6",
+          "exp": "L3",
+          "Q_GeV": 188.6,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_194.4",
+          "exp": "L3",
+          "Q_GeV": 194.4,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_200.0",
+          "exp": "L3",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_206.2",
+          "exp": "L3",
+          "Q_GeV": 206.2,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_91.0",
+          "exp": "OPAL",
+          "Q_GeV": 91.0,
+          "indices": [
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "OPAL_133.0",
+          "exp": "OPAL",
+          "Q_GeV": 133.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "OPAL_172.0",
+          "exp": "OPAL",
+          "Q_GeV": 172.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "OPAL_199.0",
+          "exp": "OPAL",
+          "Q_GeV": 199.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "SLD_91.2",
+          "exp": "SLD",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "TASSO_35.0",
+          "exp": "TASSO",
+          "Q_GeV": 35.0,
+          "indices": [
+            7,
+            8
+          ],
+          "old_indices": [
+            7,
+            8
+          ]
+        },
+        {
+          "key": "TASSO_44.0",
+          "exp": "TASSO",
+          "Q_GeV": 44.0,
+          "indices": [
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            6,
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    "ME35_6Q_0.25": {
+      "tau_min": "6 GeV / Q",
+      "tau_max": 0.25,
+      "old": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 368,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 62,
+          "AMY": 3,
+          "DELPHI": 151,
+          "JADE": 5,
+          "L3": 114,
+          "OPAL": 23,
+          "SLD": 5,
+          "TASSO": 5
+        }
+      },
+      "revised": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 368,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 62,
+          "AMY": 3,
+          "DELPHI": 151,
+          "JADE": 5,
+          "L3": 114,
+          "OPAL": 23,
+          "SLD": 5,
+          "TASSO": 5
+        }
+      },
+      "added": [],
+      "dropped": [],
+      "exactly_half": [
+        {
+          "key": "ALEPH_200.0",
+          "index": 1,
+          "tau_lo": 0.02,
+          "tau_hi": 0.04
+        }
+      ],
+      "spectra": [
+        {
+          "key": "ALEPH_91.2",
+          "exp": "ALEPH",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24
+          ]
+        },
+        {
+          "key": "ALEPH_133.0",
+          "exp": "ALEPH",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "ALEPH_161.0",
+          "exp": "ALEPH",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "ALEPH_172.0",
+          "exp": "ALEPH",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "ALEPH_183.0",
+          "exp": "ALEPH",
+          "Q_GeV": 183.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "ALEPH_189.0",
+          "exp": "ALEPH",
+          "Q_GeV": 189.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "ALEPH_200.0",
+          "exp": "ALEPH",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "ALEPH_206.0",
+          "exp": "ALEPH",
+          "Q_GeV": 206.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "AMY_52.0",
+          "exp": "AMY",
+          "Q_GeV": 52.0,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "old_indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "key": "DELPHI_45.0",
+          "exp": "DELPHI",
+          "Q_GeV": 45.0,
+          "indices": [
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_66.0",
+          "exp": "DELPHI",
+          "Q_GeV": 66.0,
+          "indices": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_76.0",
+          "exp": "DELPHI",
+          "Q_GeV": 76.0,
+          "indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_91.2",
+          "exp": "DELPHI",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_133.0",
+          "exp": "DELPHI",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "DELPHI_161.0",
+          "exp": "DELPHI",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "DELPHI_172.0",
+          "exp": "DELPHI",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "DELPHI_183.0",
+          "exp": "DELPHI",
+          "Q_GeV": 183.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_189.0",
+          "exp": "DELPHI",
+          "Q_GeV": 189.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_192.0",
+          "exp": "DELPHI",
+          "Q_GeV": 192.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_196.0",
+          "exp": "DELPHI",
+          "Q_GeV": 196.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_200.0",
+          "exp": "DELPHI",
+          "Q_GeV": 200.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_202.0",
+          "exp": "DELPHI",
+          "Q_GeV": 202.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_205.0",
+          "exp": "DELPHI",
+          "Q_GeV": 205.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "DELPHI_207.0",
+          "exp": "DELPHI",
+          "Q_GeV": 207.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "key": "JADE_44.0",
+          "exp": "JADE",
+          "Q_GeV": 44.0,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_41.4",
+          "exp": "L3",
+          "Q_GeV": 41.4,
+          "indices": [
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_55.3",
+          "exp": "L3",
+          "Q_GeV": 55.3,
+          "indices": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_65.4",
+          "exp": "L3",
+          "Q_GeV": 65.4,
+          "indices": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_75.7",
+          "exp": "L3",
+          "Q_GeV": 75.7,
+          "indices": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_82.3",
+          "exp": "L3",
+          "Q_GeV": 82.3,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_85.1",
+          "exp": "L3",
+          "Q_GeV": 85.1,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_91.2",
+          "exp": "L3",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "L3_130.1",
+          "exp": "L3",
+          "Q_GeV": 130.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_136.1",
+          "exp": "L3",
+          "Q_GeV": 136.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_161.3",
+          "exp": "L3",
+          "Q_GeV": 161.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_172.3",
+          "exp": "L3",
+          "Q_GeV": 172.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_182.8",
+          "exp": "L3",
+          "Q_GeV": 182.8,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_188.6",
+          "exp": "L3",
+          "Q_GeV": 188.6,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_194.4",
+          "exp": "L3",
+          "Q_GeV": 194.4,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_200.0",
+          "exp": "L3",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_206.2",
+          "exp": "L3",
+          "Q_GeV": 206.2,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "OPAL_91.0",
+          "exp": "OPAL",
+          "Q_GeV": 91.0,
+          "indices": [
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "OPAL_133.0",
+          "exp": "OPAL",
+          "Q_GeV": 133.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "OPAL_172.0",
+          "exp": "OPAL",
+          "Q_GeV": 172.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "OPAL_199.0",
+          "exp": "OPAL",
+          "Q_GeV": 199.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "SLD_91.2",
+          "exp": "SLD",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "key": "TASSO_35.0",
+          "exp": "TASSO",
+          "Q_GeV": 35.0,
+          "indices": [
+            7,
+            8
+          ],
+          "old_indices": [
+            7,
+            8
+          ]
+        },
+        {
+          "key": "TASSO_44.0",
+          "exp": "TASSO",
+          "Q_GeV": 44.0,
+          "indices": [
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            6,
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    "ME35_6Q_0.30": {
+      "tau_min": "6 GeV / Q",
+      "tau_max": 0.3,
+      "old": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 429,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 74,
+          "AMY": 4,
+          "DELPHI": 166,
+          "JADE": 6,
+          "L3": 139,
+          "OPAL": 27,
+          "SLD": 6,
+          "TASSO": 7
+        }
+      },
+      "revised": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 437,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 74,
+          "AMY": 4,
+          "DELPHI": 172,
+          "JADE": 6,
+          "L3": 139,
+          "OPAL": 27,
+          "SLD": 6,
+          "TASSO": 9
+        }
+      },
+      "added": [
+        {
+          "key": "DELPHI_183.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_189.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_196.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_200.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_205.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_207.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "TASSO_35.0",
+          "index": 10,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "TASSO_44.0",
+          "index": 10,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        }
+      ],
+      "dropped": [],
+      "exactly_half": [
+        {
+          "key": "ALEPH_200.0",
+          "index": 1,
+          "tau_lo": 0.02,
+          "tau_hi": 0.04
+        },
+        {
+          "key": "DELPHI_183.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_189.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_196.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_200.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_205.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "DELPHI_207.0",
+          "index": 17,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "TASSO_35.0",
+          "index": 10,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        },
+        {
+          "key": "TASSO_44.0",
+          "index": 10,
+          "tau_lo": 0.28,
+          "tau_hi": 0.32
+        }
+      ],
+      "spectra": [
+        {
+          "key": "ALEPH_91.2",
+          "exp": "ALEPH",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29
+          ]
+        },
+        {
+          "key": "ALEPH_133.0",
+          "exp": "ALEPH",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_161.0",
+          "exp": "ALEPH",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_172.0",
+          "exp": "ALEPH",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_183.0",
+          "exp": "ALEPH",
+          "Q_GeV": 183.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_189.0",
+          "exp": "ALEPH",
+          "Q_GeV": 189.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_200.0",
+          "exp": "ALEPH",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_206.0",
+          "exp": "ALEPH",
+          "Q_GeV": 206.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "AMY_52.0",
+          "exp": "AMY",
+          "Q_GeV": 52.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "DELPHI_45.0",
+          "exp": "DELPHI",
+          "Q_GeV": 45.0,
+          "indices": [
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_66.0",
+          "exp": "DELPHI",
+          "Q_GeV": 66.0,
+          "indices": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_76.0",
+          "exp": "DELPHI",
+          "Q_GeV": 76.0,
+          "indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_91.2",
+          "exp": "DELPHI",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        {
+          "key": "DELPHI_133.0",
+          "exp": "DELPHI",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "DELPHI_161.0",
+          "exp": "DELPHI",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "DELPHI_172.0",
+          "exp": "DELPHI",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "DELPHI_183.0",
+          "exp": "DELPHI",
+          "Q_GeV": 183.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_189.0",
+          "exp": "DELPHI",
+          "Q_GeV": 189.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_192.0",
+          "exp": "DELPHI",
+          "Q_GeV": 192.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_196.0",
+          "exp": "DELPHI",
+          "Q_GeV": 196.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_200.0",
+          "exp": "DELPHI",
+          "Q_GeV": 200.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_202.0",
+          "exp": "DELPHI",
+          "Q_GeV": 202.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_205.0",
+          "exp": "DELPHI",
+          "Q_GeV": 205.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_207.0",
+          "exp": "DELPHI",
+          "Q_GeV": 207.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "JADE_44.0",
+          "exp": "JADE",
+          "Q_GeV": 44.0,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "L3_41.4",
+          "exp": "L3",
+          "Q_GeV": 41.4,
+          "indices": [
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_55.3",
+          "exp": "L3",
+          "Q_GeV": 55.3,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_65.4",
+          "exp": "L3",
+          "Q_GeV": 65.4,
+          "indices": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_75.7",
+          "exp": "L3",
+          "Q_GeV": 75.7,
+          "indices": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_82.3",
+          "exp": "L3",
+          "Q_GeV": 82.3,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_85.1",
+          "exp": "L3",
+          "Q_GeV": 85.1,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_91.2",
+          "exp": "L3",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "L3_130.1",
+          "exp": "L3",
+          "Q_GeV": 130.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_136.1",
+          "exp": "L3",
+          "Q_GeV": 136.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_161.3",
+          "exp": "L3",
+          "Q_GeV": 161.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_172.3",
+          "exp": "L3",
+          "Q_GeV": 172.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_182.8",
+          "exp": "L3",
+          "Q_GeV": 182.8,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_188.6",
+          "exp": "L3",
+          "Q_GeV": 188.6,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_194.4",
+          "exp": "L3",
+          "Q_GeV": 194.4,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_200.0",
+          "exp": "L3",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_206.2",
+          "exp": "L3",
+          "Q_GeV": 206.2,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "OPAL_91.0",
+          "exp": "OPAL",
+          "Q_GeV": 91.0,
+          "indices": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "OPAL_133.0",
+          "exp": "OPAL",
+          "Q_GeV": 133.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "OPAL_172.0",
+          "exp": "OPAL",
+          "Q_GeV": 172.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "OPAL_199.0",
+          "exp": "OPAL",
+          "Q_GeV": 199.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "SLD_91.2",
+          "exp": "SLD",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "TASSO_35.0",
+          "exp": "TASSO",
+          "Q_GeV": 35.0,
+          "indices": [
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "key": "TASSO_44.0",
+          "exp": "TASSO",
+          "Q_GeV": 44.0,
+          "indices": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    "ME35_6Q_0.33": {
+      "tau_min": "6 GeV / Q",
+      "tau_max": 0.33,
+      "old": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 458,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 77,
+          "AMY": 5,
+          "DELPHI": 173,
+          "JADE": 7,
+          "L3": 154,
+          "OPAL": 27,
+          "SLD": 6,
+          "TASSO": 9
+        }
+      },
+      "revised": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 458,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 77,
+          "AMY": 5,
+          "DELPHI": 173,
+          "JADE": 7,
+          "L3": 154,
+          "OPAL": 27,
+          "SLD": 6,
+          "TASSO": 9
+        }
+      },
+      "added": [],
+      "dropped": [],
+      "exactly_half": [
+        {
+          "key": "ALEPH_200.0",
+          "index": 1,
+          "tau_lo": 0.02,
+          "tau_hi": 0.04
+        }
+      ],
+      "spectra": [
+        {
+          "key": "ALEPH_91.2",
+          "exp": "ALEPH",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ]
+        },
+        {
+          "key": "ALEPH_133.0",
+          "exp": "ALEPH",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_161.0",
+          "exp": "ALEPH",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_172.0",
+          "exp": "ALEPH",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_183.0",
+          "exp": "ALEPH",
+          "Q_GeV": 183.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_189.0",
+          "exp": "ALEPH",
+          "Q_GeV": 189.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_200.0",
+          "exp": "ALEPH",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "ALEPH_206.0",
+          "exp": "ALEPH",
+          "Q_GeV": 206.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "AMY_52.0",
+          "exp": "AMY",
+          "Q_GeV": 52.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "DELPHI_45.0",
+          "exp": "DELPHI",
+          "Q_GeV": 45.0,
+          "indices": [
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_66.0",
+          "exp": "DELPHI",
+          "Q_GeV": 66.0,
+          "indices": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_76.0",
+          "exp": "DELPHI",
+          "Q_GeV": 76.0,
+          "indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_91.2",
+          "exp": "DELPHI",
+          "Q_GeV": 91.2,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ]
+        },
+        {
+          "key": "DELPHI_133.0",
+          "exp": "DELPHI",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "DELPHI_161.0",
+          "exp": "DELPHI",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "DELPHI_172.0",
+          "exp": "DELPHI",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "DELPHI_183.0",
+          "exp": "DELPHI",
+          "Q_GeV": 183.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        {
+          "key": "DELPHI_189.0",
+          "exp": "DELPHI",
+          "Q_GeV": 189.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        {
+          "key": "DELPHI_192.0",
+          "exp": "DELPHI",
+          "Q_GeV": 192.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_196.0",
+          "exp": "DELPHI",
+          "Q_GeV": 196.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        {
+          "key": "DELPHI_200.0",
+          "exp": "DELPHI",
+          "Q_GeV": 200.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        {
+          "key": "DELPHI_202.0",
+          "exp": "DELPHI",
+          "Q_GeV": 202.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        {
+          "key": "DELPHI_205.0",
+          "exp": "DELPHI",
+          "Q_GeV": 205.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        {
+          "key": "DELPHI_207.0",
+          "exp": "DELPHI",
+          "Q_GeV": 207.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        {
+          "key": "JADE_44.0",
+          "exp": "JADE",
+          "Q_GeV": 44.0,
+          "indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "key": "L3_41.4",
+          "exp": "L3",
+          "Q_GeV": 41.4,
+          "indices": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "L3_55.3",
+          "exp": "L3",
+          "Q_GeV": 55.3,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "L3_65.4",
+          "exp": "L3",
+          "Q_GeV": 65.4,
+          "indices": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "L3_75.7",
+          "exp": "L3",
+          "Q_GeV": 75.7,
+          "indices": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "L3_82.3",
+          "exp": "L3",
+          "Q_GeV": 82.3,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "L3_85.1",
+          "exp": "L3",
+          "Q_GeV": 85.1,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "L3_91.2",
+          "exp": "L3",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "L3_130.1",
+          "exp": "L3",
+          "Q_GeV": 130.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "L3_136.1",
+          "exp": "L3",
+          "Q_GeV": 136.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "L3_161.3",
+          "exp": "L3",
+          "Q_GeV": 161.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "L3_172.3",
+          "exp": "L3",
+          "Q_GeV": 172.3,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "L3_182.8",
+          "exp": "L3",
+          "Q_GeV": 182.8,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "L3_188.6",
+          "exp": "L3",
+          "Q_GeV": 188.6,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "L3_194.4",
+          "exp": "L3",
+          "Q_GeV": 194.4,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "L3_200.0",
+          "exp": "L3",
+          "Q_GeV": 200.0,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "L3_206.2",
+          "exp": "L3",
+          "Q_GeV": 206.2,
+          "indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "OPAL_91.0",
+          "exp": "OPAL",
+          "Q_GeV": 91.0,
+          "indices": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "OPAL_133.0",
+          "exp": "OPAL",
+          "Q_GeV": 133.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "OPAL_172.0",
+          "exp": "OPAL",
+          "Q_GeV": 172.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "OPAL_199.0",
+          "exp": "OPAL",
+          "Q_GeV": 199.0,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "SLD_91.2",
+          "exp": "SLD",
+          "Q_GeV": 91.2,
+          "indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "TASSO_35.0",
+          "exp": "TASSO",
+          "Q_GeV": 35.0,
+          "indices": [
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "key": "TASSO_44.0",
+          "exp": "TASSO",
+          "Q_GeV": 44.0,
+          "indices": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "old_indices": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      ]
+    },
+    "ME35_05_0.15": {
+      "tau_min": 0.05,
+      "tau_max": 0.15,
+      "old": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 222,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 31,
+          "AMY": 2,
+          "DELPHI": 94,
+          "JADE": 4,
+          "L3": 64,
+          "OPAL": 16,
+          "SLD": 3,
+          "TASSO": 8
+        }
+      },
+      "revised": {
+        "n_spectra": 48,
+        "n_Q": 35,
+        "Q_range_GeV": [
+          35.0,
+          207.0
+        ],
+        "n_pts": 249,
+        "zero_bins": [],
+        "bins_by_experiment": {
+          "ALEPH": 38,
+          "AMY": 2,
+          "DELPHI": 109,
+          "JADE": 6,
+          "L3": 64,
+          "OPAL": 16,
+          "SLD": 4,
+          "TASSO": 10
+        }
+      },
+      "added": [
+        {
+          "key": "ALEPH_133.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_161.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_172.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_183.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_189.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_200.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_206.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "DELPHI_45.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_66.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_76.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_91.2",
+          "index": 13,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_133.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "DELPHI_161.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "DELPHI_172.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "DELPHI_183.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_189.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_192.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_196.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_200.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_202.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_205.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_207.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "JADE_44.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "JADE_44.0",
+          "index": 7,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "SLD_91.2",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "TASSO_35.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "TASSO_44.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        }
+      ],
+      "dropped": [],
+      "exactly_half": [
+        {
+          "key": "ALEPH_133.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_161.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_172.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_183.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_189.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_200.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "ALEPH_206.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "DELPHI_45.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_66.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_76.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_91.2",
+          "index": 13,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_133.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "DELPHI_161.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "DELPHI_172.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "DELPHI_183.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_189.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_192.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_196.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_200.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_202.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_205.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "DELPHI_207.0",
+          "index": 12,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "JADE_44.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "JADE_44.0",
+          "index": 7,
+          "tau_lo": 0.14,
+          "tau_hi": 0.16
+        },
+        {
+          "key": "SLD_91.2",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "TASSO_35.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        },
+        {
+          "key": "TASSO_44.0",
+          "index": 2,
+          "tau_lo": 0.04,
+          "tau_hi": 0.06
+        }
+      ],
+      "spectra": [
+        {
+          "key": "ALEPH_91.2",
+          "exp": "ALEPH",
+          "Q_GeV": 91.2,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "key": "ALEPH_133.0",
+          "exp": "ALEPH",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_161.0",
+          "exp": "ALEPH",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_172.0",
+          "exp": "ALEPH",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_183.0",
+          "exp": "ALEPH",
+          "Q_GeV": 183.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_189.0",
+          "exp": "ALEPH",
+          "Q_GeV": 189.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_200.0",
+          "exp": "ALEPH",
+          "Q_GeV": 200.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "ALEPH_206.0",
+          "exp": "ALEPH",
+          "Q_GeV": 206.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "AMY_52.0",
+          "exp": "AMY",
+          "Q_GeV": 52.0,
+          "indices": [
+            1,
+            2
+          ],
+          "old_indices": [
+            1,
+            2
+          ]
+        },
+        {
+          "key": "DELPHI_45.0",
+          "exp": "DELPHI",
+          "Q_GeV": 45.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_66.0",
+          "exp": "DELPHI",
+          "Q_GeV": 66.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_76.0",
+          "exp": "DELPHI",
+          "Q_GeV": 76.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_91.2",
+          "exp": "DELPHI",
+          "Q_GeV": 91.2,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "key": "DELPHI_133.0",
+          "exp": "DELPHI",
+          "Q_GeV": 133.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "DELPHI_161.0",
+          "exp": "DELPHI",
+          "Q_GeV": 161.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "DELPHI_172.0",
+          "exp": "DELPHI",
+          "Q_GeV": 172.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "DELPHI_183.0",
+          "exp": "DELPHI",
+          "Q_GeV": 183.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_189.0",
+          "exp": "DELPHI",
+          "Q_GeV": 189.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_192.0",
+          "exp": "DELPHI",
+          "Q_GeV": 192.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_196.0",
+          "exp": "DELPHI",
+          "Q_GeV": 196.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_200.0",
+          "exp": "DELPHI",
+          "Q_GeV": 200.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_202.0",
+          "exp": "DELPHI",
+          "Q_GeV": 202.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_205.0",
+          "exp": "DELPHI",
+          "Q_GeV": 205.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "DELPHI_207.0",
+          "exp": "DELPHI",
+          "Q_GeV": 207.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "key": "JADE_44.0",
+          "exp": "JADE",
+          "Q_GeV": 44.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "L3_41.4",
+          "exp": "L3",
+          "Q_GeV": 41.4,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_55.3",
+          "exp": "L3",
+          "Q_GeV": 55.3,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_65.4",
+          "exp": "L3",
+          "Q_GeV": 65.4,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_75.7",
+          "exp": "L3",
+          "Q_GeV": 75.7,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_82.3",
+          "exp": "L3",
+          "Q_GeV": 82.3,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_85.1",
+          "exp": "L3",
+          "Q_GeV": 85.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_91.2",
+          "exp": "L3",
+          "Q_GeV": 91.2,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_130.1",
+          "exp": "L3",
+          "Q_GeV": 130.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_136.1",
+          "exp": "L3",
+          "Q_GeV": 136.1,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_161.3",
+          "exp": "L3",
+          "Q_GeV": 161.3,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_172.3",
+          "exp": "L3",
+          "Q_GeV": 172.3,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_182.8",
+          "exp": "L3",
+          "Q_GeV": 182.8,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_188.6",
+          "exp": "L3",
+          "Q_GeV": 188.6,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_194.4",
+          "exp": "L3",
+          "Q_GeV": 194.4,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_200.0",
+          "exp": "L3",
+          "Q_GeV": 200.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "L3_206.2",
+          "exp": "L3",
+          "Q_GeV": 206.2,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "OPAL_91.0",
+          "exp": "OPAL",
+          "Q_GeV": 91.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_133.0",
+          "exp": "OPAL",
+          "Q_GeV": 133.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_172.0",
+          "exp": "OPAL",
+          "Q_GeV": 172.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "OPAL_199.0",
+          "exp": "OPAL",
+          "Q_GeV": 199.0,
+          "indices": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "old_indices": [
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "key": "SLD_91.2",
+          "exp": "SLD",
+          "Q_GeV": 91.2,
+          "indices": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "old_indices": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "key": "TASSO_35.0",
+          "exp": "TASSO",
+          "Q_GeV": 35.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "key": "TASSO_44.0",
+          "exp": "TASSO",
+          "Q_GeV": 44.0,
+          "indices": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "old_indices": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      ]
+    }
+  }
+}

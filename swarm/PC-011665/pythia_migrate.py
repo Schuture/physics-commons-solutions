@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Genuine Pythia 8.319 hadron-mass-scheme migration matrices (p, E, D schemes),
+Pythia 8.319 hadron-mass-scheme migration matrices (p, E, D schemes),
 systematics (tunes, Lund string, VINCIA, limitTau0, neutrinos, b-quarks),
 MST (1209.3781) soft-particle r = p_T/m_T distributions, parton-level baseline,
 and MC convergence checks for PC-011665.
@@ -22,6 +22,7 @@ Notes on conventions:
 """
 
 import argparse
+from pathlib import Path
 import json
 import math
 import os
@@ -33,7 +34,7 @@ import pythia8mc
 
 
 # ---------------------------------------------------------------------------
-# Numba-accelerated exact multi-start Brandt-Dahmen thrust & D-scheme decay
+# Numba-accelerated multi-start Brandt-Dahmen thrust & D-scheme decay
 # ---------------------------------------------------------------------------
 
 def make_fibonacci_axes(n_axes: int) -> np.ndarray:
@@ -164,12 +165,6 @@ def compute_thrust_numba(px, py, pz, n, seed_axes, has_hint, hx, hy, hz):
 
 
 @njit(cache=False)
-def _g_tau_approx_table():
-    # Exact lookup not needed in numba; we compute g_tau in python from r bins
-    pass
-
-
-@njit(cache=False)
 def process_event_ped(
     px, py, pz, E, m, n,
     u1, u2,
@@ -227,9 +222,6 @@ def process_event_ped(
             q2z = pz[i] - q1z
             pxD[nD] = q1x; pyD[nD] = q1y; pzD[nD] = q1z; nD += 1
             pxD[nD] = q2x; pyD[nD] = q2y; pzD[nD] = q2z; nD += 1
-            if do_soft:
-                # Track daughter contribution to soft observable relative to p-thrust axis
-                pass
         else:
             pxD[nD] = px[i]; pyD[nD] = py[i]; pzD[nD] = pz[i]; nD += 1
 
@@ -311,7 +303,6 @@ def compute_mst_ratios_from_rhist(r_hist, r_hist_mT):
     gt_uw = float(np.sum(r_hist * g_tau) / s_uw)
     ge_mT = float(np.sum(r_hist_mT * g_E) / s_mT)
     gt_mT = float(np.sum(r_hist_mT * g_tau) / s_mT)
-    # Also compute exact 1-sigma r-mean
     return {
         "n_soft": float(s_uw),
         "r_mean_uw": float(np.sum(r_hist * centers) / s_uw),
@@ -566,7 +557,7 @@ def run_sample(
         if 0 <= ip < nu and 0 <= iD < nu:
             T_D_u[ip, iD] += 1
 
-        # Exact experimental dataset bins
+        # Histogram grid from successive lower edges (see the gap check in review_checks.py)
         for key, st in ds_state.items():
             ed = st["edges"]
             jp = bin_idx(tau_p, ed)
@@ -691,10 +682,11 @@ def run_sample(
 
 
 def main():
+    data = Path(__file__).resolve().parent / "data"
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
-    ap.add_argument("--out", default="submission/PC-011665/data/pythia_migrations.json")
-    ap.add_argument("--hepdata", default="submission/PC-011665/data/thrust_hepdata.json")
+    ap.add_argument("--out", default=str(data / "pythia_migrations.json"))
+    ap.add_argument("--hepdata", default=str(data / "thrust_hepdata.json"))
     args = ap.parse_args()
 
     # Warm up numba
@@ -780,7 +772,7 @@ def main():
         print(f"  Q={Q:5.1f}  N={nev:6d}  {r['elapsed_s']:6.1f}s ({r['ev_per_s']:6.1f} ev/s)  "
               f"<p>={r['mean_tau_p']:.5f} <E>={r['mean_tau_E']:.5f} <D>={r['mean_tau_D']:.5f}  "
               f"dE_win={r['mean_dE_win']:+.5f} dD_win={r['mean_dD_win']:+.5f}", flush=True)
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w") as f:
         json.dump(result, f)
 
@@ -834,7 +826,7 @@ def main():
     }
     print(f"  D(5 rep): <D>={rd5['mean_tau_D']:.5f} dD_win={rd5['mean_dD_win']:+.5f}", flush=True)
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w") as f:
         json.dump(result, f)
     sz = os.path.getsize(args.out) / (1024 * 1024)

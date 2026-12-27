@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """
-Exact perturbative + non-perturbative thrust theory module for PC-011665.
+Numerical perturbative + non-perturbative thrust theory module for PC-011665.
 
 Implements:
   1. 4-loop QCD running coupling alpha_s(mu) (n_f = 5).
   2. SCET N3LL' + NNLO (and NNLL' + NLO, NLL' + LO) factorized thrust
-     distribution in the R-gap scheme AND MS-bar scheme, using the exact
+     distribution in the R-gap scheme and MS-bar scheme, using the
      momentum-space plus-function formula of Abbate et al. (1006.3080)
-     Appendix A, updated with exact constants from 2412.15164:
+     Appendix A, with numerical constants from 2412.15164:
        Gamma_3^cusp = 141.246, j_3 = -128.651,
        s_2 = -40.6804, s_3 = -1030.2166.
   3. 2024 profile functions (2412.15164 Table 2, Hoang et al. 1411.6633)
-     with exact OPE-compatible treatment (2412.15164 Eq. eq:hadronleveldistrv1)
-     and exact R-evolution D^{(k)}(alpha_s(R), alpha_s(R_0)).
+     with OPE-compatible profiles (2412.15164 Eq. eq:hadronleveldistrv1)
+     and numerical R-evolution.
   4. Analytic O(alpha_s) non-singular f_1(tau) (2412.15164 eq:OasNonSing) and
      O(alpha_s^2, alpha_s^3) non-singular f_2(tau), f_3(tau) extracted from
      Weinzierl 2009 Table 1 (0904.1077) by subtracting the exact fixed-order
      singular series at mu = Q (with smooth log-polynomial continuation below
-     tau = 0.015).
+     tau = 0.015 and 0.025, respectively).
   5. Pure fixed-order NNLO (O(alpha_s^3)) thrust distribution normalized to
      sigma_NNLO (matching 2301.03607 / 2501.18173).
   6. Non-perturbative models:
@@ -25,21 +25,28 @@ Implements:
        - 'msbar_sf' : MS-bar shape function convolution (delta=0, Delta_0=0)
        - 'shift'    : Pure 2-jet shift tau -> tau - 2*Omega_1/Q (and optional
                       3-jet CFRMNO zeta(tau) shift from 2301.03607 Fig. 2)
-       - 'gauss_sf' : Gaussian shape function (2502.01570)
        - 'cfrmno_fo': Fixed-order NNLO + dispersive CMW alpha_0(2 GeV) shift
                       (2301.03607 eq:npshift, eq:schemeA), for Table 7 check!
 
-Also includes an independent Laplace-space N3LL+NNLO cross-check (2502.01570
-Appendix) with Minimal Prescription contour integration.
+A separate fixed-scale Laplace diagnostic uses the first three exponent
+functions of 2502.01570. It is not used in the fits.
 """
 
 import json
 import math
-import os
+from pathlib import Path
+from functools import lru_cache
 import numpy as np
+
+# Optional serial acceleration of scalar loops. No fast-math or parallelism.
+try:
+    from numba import njit
+except ImportError:
+    def njit(f):
+        return f
+
 from scipy.interpolate import CubicSpline
-from scipy.special import digamma, polygamma, gammaln, gamma as sp_gamma, expi
-from scipy.integrate import quad
+from scipy.special import polygamma, gamma as sp_gamma
 
 # ---------------------------------------------------------------------------
 # Fundamental QCD constants (SU(3), n_f = 5)
@@ -72,13 +79,7 @@ BETA3 = (
 # Cusp anomalous dimension Gamma^{cusp} = sum_{n=0} G_n (alpha_s/(4pi))^{n+1}
 GCUSP_0 = 4.0 * CF  # 16/3
 GCUSP_1 = 4.0 * CF * ((67.0 / 9.0 - PI**2 / 3.0) * CA / 2.0 - 5.0 * NF / 9.0) * 2.0  # 36.84359...
-GCUSP_2 = 64.0 * (
-    (25.0 + 3.0 * PI**2) / 243.0 * NF**2
-    + (288.0 * Z3 - 72.0 * PI**2 - 2381.0) / 324.0 * NF
-    + (77515.0 - 390.0 * PI**2 - 35640.0 * Z3 + 198.0 * PI**4) / 1080.0
-)  # 617.612? Check: 1006.3080 eq:betaCusp gives 239.208!
-# WHOA! CHECK GCUSP_2 RIGHT NOW: 2502.01570 A_3 = 9.65019, 64*A_3 = 617.612;
-# 1006.3080 uses exact Moch-Vermaseren-Vogt 2004 Gamma_2^cusp:
+# Three-loop quark cusp in the convention of 1006.3080 Appendix A.
 GCUSP_2_MVV = (
     4.0 * CF * (
         CA**2 * (245.0 / 6.0 - 134.0 * PI**2 / 27.0 + 11.0 * PI**4 / 45.0 + 22.0 / 3.0 * Z3)
@@ -126,6 +127,7 @@ DELTA0_REF = 0.05  # GeV (2412.15164 Eq. after eq:shapeFun)
 # ---------------------------------------------------------------------------
 # 4-loop QCD running coupling alpha_s(mu)
 # ---------------------------------------------------------------------------
+@njit
 def _beta_func(a: float, nloop: int = 4) -> float:
     x = a / (4.0 * PI)
     s = BETA0
@@ -138,17 +140,16 @@ def _beta_func(a: float, nloop: int = 4) -> float:
     return -2.0 * a * x * s
 
 
-_AS_CACHE = {}
-
-
+@lru_cache(maxsize=200000)
 def alpha_s_run(mu: float, as_mz: float, mu_ref: float = MZ, nloop: int = 4) -> float:
-    """Exact RK4 integration of QCD beta function (n_f = 5), with small dict cache."""
+    """RK4 integration of the QCD beta function, cached at full precision."""
+    return _run_rk4(mu, as_mz, mu_ref, nloop)
+
+
+@njit
+def _run_rk4(mu, as_mz, mu_ref, nloop):
     if abs(mu - mu_ref) < 1e-12:
         return as_mz
-    key = (round(mu, 10), round(as_mz, 12), round(mu_ref, 6), nloop)
-    hit = _AS_CACHE.get(key)
-    if hit is not None:
-        return hit
     mu_eff = max(mu, 0.35)
     t_end = math.log(mu_eff / mu_ref)
     n_steps = max(16, int(abs(t_end) * 20))
@@ -163,9 +164,6 @@ def alpha_s_run(mu: float, as_mz: float, mu_ref: float = MZ, nloop: int = 4) -> 
         if a > 3.0:
             a = 3.0
             break
-    if len(_AS_CACHE) > 200000:
-        _AS_CACHE.clear()
-    _AS_CACHE[key] = a
     return a
 
 
@@ -261,35 +259,18 @@ def K_kernel(g_mult: float, gamma_coeffs: tuple, mu: float, mu0: float, as_mz: f
     return (G0 / (2.0 * BETA0**2)) * val + omega_gamma(gamma_coeffs, mu, mu0, as_mz, order=order)
 
 
-def _upper_gamma_neg_real(c: float, t: float) -> complex:
-    """
-    Accurate real-part combination e^{i pi b1} Gamma(-b1 - j, -u) with u > 0.
-    Uses exact analytic continuation via Kummer/series/asymptotic representation
-    so Gamma(c, -u) = e^{-i pi c} int_{-u}^{inf} ... Wait: we compute the
-    real R-evolution integral directly by Gauss-Legendre quadrature!
-    """
-    raise NotImplementedError
+@lru_cache(maxsize=None)
+def legendre(n):
+    return np.polynomial.legendre.leggauss(n)
 
 
 def delta_bar_diff(R: float, mu_s: float, as_mz: float, order: int = 3,
                    R0: float = R0_REF, mu0: float = MU0_REF) -> float:
     """
-    Exact perturbative shift bar_Delta(R, mu_s) - bar_Delta(R0, mu0)
-    by directly integrating the R-RGE (1006.3080 eq:RRGE):
-      R d/dR bar_Delta(R, R) = -R sum_{n=0}^{order-1} gamma_n^R (alpha_s(R)/(4pi))^{n+1}
-      mu d/dmu bar_Delta(R, mu) = 2 R e^{gamma_E} sum_{n=0}^{order} G_n^cusp (alpha_s(mu)/(4pi))^{n+1}
-    Wait: check consistency with 1006.3080 eq:DeltaSoln!
-    In eq:DeltaSoln:
-      bar_Delta(R, mu) - bar_Delta(R0, mu0) = R e^{gE} omega(G^cusp, mu, R)
-                                             + R0 e^{gE} omega(G^cusp, R0, mu0)
-                                             + (bar_Delta(R, R) - bar_Delta(R0, R0))
-    Wait: CHECK SIGN of omega!
-      omega(G, mu, R) = 2 int_{a(R)}^{a(mu)} da/beta(a) G(a) = int_R^mu (d mu'/mu') G(a(mu'))
-      So mu d/dmu [R e^{gE} omega(G, mu, R)] = R e^{gE} G(a(mu))! Wait: eq:RRGE has factor 2!
-      Check: omega = 2 int da/beta G, and mu da/dmu = beta(a), so mu d/dmu omega = 2 G(a(mu))!!
-      EXACT! So mu d/dmu [R e^{gE} omega(G, mu, R)] = 2 R e^{gE} G(a(mu))!
-    And direct integration of d/dR bar_Delta(R, R) avoids any branch-cut issues
-    with incomplete Gamma functions AND is exact at 4-loop running alpha_s!
+    Evaluate bar_Delta(R, mu_s) - bar_Delta(R0, mu0) using the evolution
+    equations of 1006.3080. Integrate along the diagonal in log R and
+    add the two fixed-R scale changes. The omega kernel includes the
+    factor of two in the cusp term.
     """
     if order <= 1:
         # gamma_0^R = 0, only mu-evolution term
@@ -300,7 +281,7 @@ def delta_bar_diff(R: float, mu_s: float, as_mz: float, order: int = 3,
         if abs(R - R0) < 1e-12:
             r_term = 0.0
         else:
-            x, w = np.polynomial.legendre.leggauss(32)
+            x, w = legendre(32)
             a, b = math.log(R0), math.log(R)
             lr = 0.5 * (b - a) * x + 0.5 * (b + a)
             s = 0.0
@@ -403,15 +384,22 @@ def jet_raw_coeffs(order: int = 3):
     return J
 
 
+_BINOM = np.array([[math.comb(n+k, k) for k in range(6)] for n in range(6)], dtype=float)
+
+
+@njit
 def _shift_plus_coeffs(raw: np.ndarray, lx: float) -> np.ndarray:
     """Shift S_n(alpha_s) -> S_n[alpha_s, x] with lx = log(x)."""
     out = np.zeros_like(raw)
     out[0] = raw[0].copy()
     for n in range(0, 6):
-        out[0] += raw[n + 1] * (lx**(n + 1) / (n + 1))
+        factor = lx**(n + 1) / (n + 1)
+        for j in range(raw.shape[1]):
+            out[0, j] += raw[n + 1, j] * factor
     for n in range(0, 6):
         for k in range(0, 6 - n):
-            out[n + 1] += (math.factorial(n + k) / (math.factorial(n) * math.factorial(k))) * raw[n + k + 1] * (lx**k)
+            for j in range(raw.shape[1]):
+                out[n + 1, j] += _BINOM[n, k] * raw[n + k + 1, j] * (lx**k)
     return out
 
 
@@ -425,7 +413,7 @@ def _taylor_V_ab(max_ord: int = 12):
                  = (1/a + 1/b) * (exp(sum_{r=2} (-1)^r zeta(r)/r (a^r + b^r - (a+b)^r)) - 1).
     """
     from math import factorial
-    # Use high-order mpmath? We only need p+q <= 11! Compute in float via poly expansion of log Gamma(1+z)
+    # Compute the polynomial expansion of log Gamma(1+z) at high precision.
     import mpmath as mp
     mp.mp.dps = 40
     # g(a,b) = Gamma(1+a)Gamma(1+b)/Gamma(1+a+b) - 1 = sum_{p>=1, q>=1} g_{p,q} a^p b^q
@@ -510,62 +498,45 @@ S_RAW = soft_raw_coeffs(3)
 J_RAW = jet_raw_coeffs(3)
 
 
-_POLYGAMMA_1 = [float(polygamma(r, 1.0)) for r in range(16)]
-_FACTORIAL = [math.factorial(r) for r in range(16)]
+_POLYGAMMA_1 = polygamma(np.arange(16), 1.0)
+_FACTORIAL = np.array([math.factorial(r) for r in range(16)], dtype=float)
 
 
-def _V_l_k(k: int, a: float) -> np.ndarray:
-    """
-    Returns array of length k+3 (for l = -1 .. k+1) containing V_l^k(a)
-    from 1006.3080 eq:Vkna_def. Computed via exact Taylor series in b around 0!
-    """
-    out = np.zeros(k + 3, dtype=np.float64)
-    if k == -1:
-        out[0] = 1.0  # l=-1
-        out[1] = a    # l=0
-        return out
-
-    M = k + 2
-    c = np.zeros(M + 1, dtype=np.float64)
-    is_small = abs(a) < 1e-6
-    for r in range(1, M + 1):
-        if is_small:
+@njit
+def _V_table(a, psi):
+    """V_l^k(a) from 1006.3080, sharing the Taylor coefficients for all k."""
+    # k=-1,...,11. Arrays indexed by k+1 and l+1.
+    out = np.zeros((13, 14))
+    out[0, 0] = 1.0
+    out[0, 1] = a
+    c = np.zeros(13)
+    g = np.zeros(13)
+    g[0] = 1.0
+    for r in range(1, 13):
+        if abs(a) < 1e-6:
             c[r] = (-a * _POLYGAMMA_1[r] - 0.5 * a * a * _POLYGAMMA_1[r + 1]) / _FACTORIAL[r]
         else:
-            c[r] = (_POLYGAMMA_1[r - 1] - float(polygamma(r - 1, 1.0 + a))) / _FACTORIAL[r]
-
-    # Exponentiate sum_{r=1}^M c_r b^r to get g(a,b) = sum_{r=1}^M g_r b^r (since g_0 = 0!)
-    g = np.zeros(M + 1, dtype=np.float64)
-    g[0] = 1.0
-    for n in range(1, M + 1):
-        s = 0.0
-        for j in range(1, n + 1):
-            s += j * c[j] * g[n - j]
-        g[n] = s / n
-    g[0] = 0.0  # subtract 1
-
-    # W_r = (1/r!) d^r/db^r [V(a,b)/(a+b)]|_{b=0} = g_{r+1} / a (finite as a->0!)
-    if abs(a) < 1e-6:
-        # Compute g_{r+1}/a directly from d_r = c_r / a!
-        da = c / a if a != 0.0 else np.array([0.0] + [-float(polygamma(r, 1.0)) / math.factorial(r) for r in range(1, M + 1)])
-        W = np.array([da[r + 1] for r in range(k + 1)], dtype=np.float64)
-    else:
-        W = np.array([g[r + 1] / a for r in range(k + 1)], dtype=np.float64)
-    # V_r = (1/r!) d^r/db^r [V(a,b)]|_{b=0} = g_{r+1} + a * W_r?
-    # Check: V(a,b) = g(a,b)/b + g(a,b)/a = sum_{r>=0} (g_{r+1} + g_r/a) b^r!
-    V = np.zeros(k + 1, dtype=np.float64)
-    for r in range(k + 1):
-        g_r_over_a = (W[r - 1] if r >= 1 else 0.0)
-        V[r] = g[r + 1] + g_r_over_a
-
-    # Now assemble V_l^k(a):
-    #   l = -1: a * k! * W[k]
-    out[0] = a * math.factorial(k) * W[k]
-    #   0 <= l <= k: a * C(k,l) * (k-l)! * V[k-l] + delta_{lk} = a * (k!/l!) * V[k-l] + delta_{lk}
-    for l in range(0, k + 1):
-        out[l + 1] = a * (math.factorial(k) / math.factorial(l)) * V[k - l] + (1.0 if l == k else 0.0)
-    #   l = k + 1: a / (k + 1)
-    out[k + 2] = a / (k + 1)
+            c[r] = (_POLYGAMMA_1[r - 1] - psi[r - 1]) / _FACTORIAL[r]
+        # Exponentiate the series through this order.
+        t = 0.0
+        for j in range(1, r + 1):
+            t += j * c[j] * g[r - j]
+        g[r] = t / r
+    # W[k] is g[k+1]/a, using the small-a expansion near a=0.
+    W = np.zeros(12)
+    V = np.zeros(12)
+    for k in range(12):
+        if a == 0.0:
+            W[k] = -_POLYGAMMA_1[k+1] / _FACTORIAL[k+1]
+        elif abs(a) < 1e-6:
+            W[k] = c[k+1] / a
+        else:
+            W[k] = g[k+1] / a
+        V[k] = g[k+1] + (W[k-1] if k >= 1 else 0.0)
+        out[k+1, 0] = a * _FACTORIAL[k] * W[k]
+        for l in range(k+1):
+            out[k+1, l+1] = a * (_FACTORIAL[k] / _FACTORIAL[l]) * V[k-l] + (1.0 if l == k else 0.0)
+        out[k+1, k+2] = a / (k + 1)
     return out
 
 
@@ -801,10 +772,7 @@ class NonSingularModel:
                 f20 = float(self.sp_f2(tau))
             else:
                 f20 = 0.0
-            # f_{21} = (beta_0/2) f_{10} (2412.15164 eq:fNonSing recursion, beta_0 = 23/3)
-            # Wait: check mu d(a2)/dmu = -2 a2 [beta_0 (a2/2) + beta_1 (a2/2)^2 + ...]
-            # So d/dL [a2 f10 + a2^2 (f20 + f21 L)] = -beta_0 a2^2 f10 + a2^2 f21 = 0 => f21 = +beta_0 f10!
-            # Check 2412.15164 recursion: f_{21} = 1 * (1 * beta_0 / 2^0) f_{10} = beta_0 f_{10}!
+            # With a2 = alpha_s/(2*pi) the log coefficient is beta_0 * f10.
             f21 = BETA0 * f10
             val += a2**2 * (f20 + f21 * L)
         if order >= 3:
@@ -820,6 +788,34 @@ class NonSingularModel:
             f32 = BETA0**2 * f10
             val += a2**3 * (f30 + f31 * L + f32 * L * L)
         return val
+
+    def f_ns_orders(self, tau, mu_ns, Q, a2, order):
+        """Batch form of f_ns, returning all partial sums for the convolution."""
+        out = np.zeros((4, len(tau)))
+        active = (tau > 1e-4) & (tau <= 0.42)
+        t = tau[active]
+        L = math.log(mu_ns / Q)
+        f10 = np.array([f1_nonsing(ti) for ti in t])
+        out[1, active] = a2 * f10
+        if order >= 2:
+            f20 = np.zeros_like(t)
+            lo = t < 0.015
+            mid = (~lo) & (t <= 0.385)
+            if np.any(lo):
+                f20[lo] = np.polyval(self.p_f2_sm, np.log(np.maximum(t[lo], 0.005)))
+            f20[mid] = self.sp_f2(t[mid])
+            out[2, active] = out[1, active] + a2**2 * (f20 + BETA0 * f10 * L)
+        if order >= 3:
+            f30 = np.zeros_like(t)
+            lo = t < 0.025
+            mid = (~lo) & (t <= 0.385)
+            if np.any(lo):
+                f30[lo] = np.polyval(self.p_f3_sm, np.log(np.maximum(t[lo], 0.008)))
+            f30[mid] = self.sp_f3(t[mid])
+            f31 = 0.5 * BETA1 * f10 + 2.0 * BETA0 * f20
+            f32 = BETA0**2 * f10
+            out[3, active] = out[2, active] + a2**3 * (f30 + f31 * L + f32 * L * L)
+        return out
 
     def fo_dsigma_dtau(self, tau: float, Q: float, as_mz: float, x_mu: float = 1.0,
                        order: int = 3, norm_to_tot: bool = True, smooth_C: bool = True) -> float:
@@ -840,8 +836,7 @@ class NonSingularModel:
             if order >= 2: val += a2**2 * B_mu
             if order >= 3: val += a2**3 * C_mu
             return val
-        # Normalized to sigma_tot (exact RGE including -2*BETA0*SIG1*lR*A; restores RGE invariance
-        # broken in 2301.03607 eq:Sigma_NNLO when sigma_2's beta_0*lR*sigma_1 piece is omitted):
+        # Normalize to sigma_tot including the running of its order-a2 term.
         Bn = B + A * (BETA0 * lR - SIG1)
         Cn = C + B * (2.0 * BETA0 * lR - SIG1) + A * (0.5 * BETA1 * lR + BETA0**2 * lR * lR - 2.0 * BETA0 * SIG1 * lR + SIG1**2 - SIG2)
         val = a2 * A
@@ -851,22 +846,15 @@ class NonSingularModel:
 
 
 # ---------------------------------------------------------------------------
-# Precompute 32-point Gauss-Legendre rule on [0, 1]
+# Gauss-Legendre rule on [0, 1]
 # ---------------------------------------------------------------------------
-_GL_X, _GL_W = np.polynomial.legendre.leggauss(32)
-_GL_U = 0.5 * (_GL_X + 1.0)
-_GL_WU = 0.5 * _GL_W
-
-# Finer 64-pt rule for convergence checks
-_GL64_X, _GL64_W = np.polynomial.legendre.leggauss(64)
-_GL64_U = 0.5 * (_GL64_X + 1.0)
-_GL64_WU = 0.5 * _GL64_W
+@lru_cache(maxsize=None)
+def _unit_legendre(n):
+    """Gauss-Legendre nodes and weights on [0,1] of the requested order."""
+    x, w = np.polynomial.legendre.leggauss(n)
+    return 0.5 * (x + 1.0), 0.5 * w
 
 
-# ---------------------------------------------------------------------------
-# Shape function F_tau(k) = 128 k^3 e^{-4k/lam} / (3 lam^4) theta(k)
-# and its exact derivatives up to 3rd order (for exp(-2 delta d/dk) F_tau)
-# ---------------------------------------------------------------------------
 def _sf_and_derivs(k: np.ndarray, lam: float):
     """Returns (F, F', F'', F''') evaluated at array k >= 0."""
     # F(k) = C * k^3 * exp(-b k), b = 4/lam, C = b^4 / 6
@@ -887,6 +875,65 @@ def _sf_and_derivs(k: np.ndarray, lam: float):
 
 
 # ---------------------------------------------------------------------------
+# Order-by-order hard, jet and soft convolution
+# ---------------------------------------------------------------------------
+@njit
+def _convolution_coeffs(order, max_r, as_H, as_J, as_S, a_exp, psi, h, e_del, Jsh, Ssh):
+    # Compute P(Q, xi*u, mu_J) coefficient c_l^{(p)} of L_l^a(u) at total order p=0..order
+    # for l = -1 .. 10 (max m+n+2)
+    c_l = np.zeros((13, 4), dtype=np.float64)  # [l+1][deriv r] ALREADY multiplied by as_H^pH as_J^pJ as_S^pS e_del[r, pD]
+    # Precompute V_l^k(a_exp) for k = -1..11
+    Vlk_list = _V_table(a_exp, psi)
+
+    # Order-by-order expansion of H * J * S * exp(-2 delta d/dk) up to total perturbative power p <= order
+    # Note: pH + pJ + pS + pD <= order
+    asH_p = (1.0, as_H, as_H**2, as_H**3)
+    asJ_p = (1.0, as_J, as_J**2, as_J**3)
+    asS_p = (1.0, as_S, as_S**2, as_S**3)
+
+    # Combine (H, e_del) weights per (p_rest, r) first for speed:
+    # We need sum_{pH + pD <= order - pJ - pS} h[pH]*asH^pH * e_del[r, pD]*asS^pD
+    w_hd = np.zeros((4, max_r + 1), dtype=np.float64)  # [p_max][r] = cumulative sum up to p_max
+    for r in range(max_r + 1):
+        for p_max in range(order + 1):
+            s = 0.0
+            for pH in range(p_max + 1):
+                for pD in range(p_max - pH + 1):
+                    s += h[pH] * asH_p[pH] * e_del[r, pD] * asS_p[pD]
+            w_hd[p_max, r] = s
+
+    # Sum over m, n, pJ, pS
+    for pJ in range(order + 1):
+        for pS in range(order - pJ + 1):
+            rem = order - pJ - pS
+            # Skip if no J or S contribution
+            w_r = w_hd[rem]  # length max_r+1
+            fac_as = asJ_p[pJ] * asS_p[pS]
+            for m in range(-1, 6):
+                jm = Jsh[m + 1, pJ]
+                if jm == 0.0:
+                    continue
+                for n in range(-1, 6):
+                    sn = Ssh[n + 1, pS]
+                    if sn == 0.0:
+                        continue
+                    js = jm * sn * fac_as
+                    kmax = m + n + 1
+                    for k in range(-1, kmax + 1):
+                        vk = VKMN[m + 1, n + 1, k + 1]
+                        if vk == 0.0:
+                            continue
+                        coeff_k = js * vk
+                        vlk = Vlk_list[k + 1]
+                        for l in range(-1, k + 2):
+                            val = coeff_k * vlk[l + 1]
+                            for r in range(max_r + 1):
+                                c_l[l + 1, r] += val * w_r[r]
+
+    return c_l
+
+
+# ---------------------------------------------------------------------------
 # Main SCET resummed differential cross section evaluator
 # ---------------------------------------------------------------------------
 def eval_scet_thrust(
@@ -896,7 +943,7 @@ def eval_scet_thrust(
     Omega1: float,
     ns_model: NonSingularModel,
     order: int = 3,           # 1=NLL'+LO, 2=NNLL'+NLO, 3=N3LL'+NNLO
-    np_mode: str = "rgap_sf", # 'rgap_sf', 'msbar_sf', 'shift', 'partonic', 'gauss_sf'
+    np_mode: str = "rgap_sf", # 'rgap_sf', 'msbar_sf', 'shift', 'partonic'
     profile_params: dict = None,
     sigma_np: float = 0.006,
     n_quad: int = 32,
@@ -918,7 +965,7 @@ def eval_scet_thrust(
         as0 = alpha_s_run(MU0_REF, as_mz, nloop=min(4, order + 1))
         del0 = math.exp(GE) * R0_REF * (d10 * as0 + d20 * as0**2 + d30 * as0**3)
         tau_prof = max(1e-4, tau - 2.0 * (Omega1 + del0) / Q)
-    elif np_mode in ("msbar_sf", "shift", "gauss_sf") and ope_profiles:
+    elif np_mode in ("msbar_sf", "shift") and ope_profiles:
         tau_prof = max(1e-4, tau - 2.0 * Omega1 / Q)
     else:
         tau_prof = tau
@@ -982,11 +1029,6 @@ def eval_scet_thrust(
         dbar = 0.0
         e_del = np.zeros((4, 4), dtype=np.float64)
         e_del[0, 0] = 1.0
-    elif np_mode == "gauss_sf":
-        lam_sf = sigma_np * Q
-        dbar = Omega1
-        e_del = np.zeros((4, 4), dtype=np.float64)
-        e_del[0, 0] = 1.0
     else:
         raise ValueError(f"Unknown np_mode={np_mode}")
 
@@ -1003,59 +1045,9 @@ def eval_scet_thrust(
     # E_S prefactor including Q / xi (so result is d(sigma)/d(tau), dimensionless!)
     ES = (Q / xi) * math.exp(2.0 * KS) * ((xi / mu_s)**a_exp) * math.exp(-GE * a_exp) / sp_gamma(1.0 + a_exp)
 
-    # Compute P(Q, xi*u, mu_J) coefficient c_l^{(p)} of L_l^a(u) at total order p=0..order
-    # for l = -1 .. 10 (max m+n+2)
-    c_l = np.zeros((13, 4), dtype=np.float64)  # [l+1][deriv r] ALREADY multiplied by as_H^pH as_J^pJ as_S^pS e_del[r, pD]
-    # Precompute V_l^k(a_exp) for k = -1..11
-    Vlk_list = [_V_l_k(k, a_exp) for k in range(-1, 12)]
-
-    # Order-by-order expansion of H * J * S * exp(-2 delta d/dk) up to total perturbative power p <= order
-    # Note: pH + pJ + pS + pD <= order
-    asH_p = (1.0, as_H, as_H**2, as_H**3)
-    asJ_p = (1.0, as_J, as_J**2, as_J**3)
-    asS_p = (1.0, as_S, as_S**2, as_S**3)
     max_r = 3 if np_mode == "rgap_sf" else 0
-
-    # Combine (H, e_del) weights per (p_rest, r) first for speed:
-    # We need sum_{pH + pD <= order - pJ - pS} h[pH]*asH^pH * e_del[r, pD]*asS^pD
-    w_hd = np.zeros((4, max_r + 1), dtype=np.float64)  # [p_max][r] = cumulative sum up to p_max
-    for r in range(max_r + 1):
-        for p_max in range(order + 1):
-            s = 0.0
-            for pH in range(p_max + 1):
-                for pD in range(p_max - pH + 1):
-                    s += h[pH] * asH_p[pH] * e_del[r, pD] * asS_p[pD]
-            w_hd[p_max, r] = s
-
-    # Sum over m, n, pJ, pS
-    for pJ in range(order + 1):
-        for pS in range(order - pJ + 1):
-            rem = order - pJ - pS
-            # Skip if no J or S contribution
-            w_r = w_hd[rem]  # length max_r+1
-            if not np.any(w_r):
-                continue
-            fac_as = asJ_p[pJ] * asS_p[pS]
-            for m in range(-1, 6):
-                jm = Jsh[m + 1, pJ]
-                if jm == 0.0:
-                    continue
-                for n in range(-1, 6):
-                    sn = Ssh[n + 1, pS]
-                    if sn == 0.0:
-                        continue
-                    js = jm * sn * fac_as
-                    kmax = m + n + 1
-                    for k in range(-1, kmax + 1):
-                        vk = VKMN[m + 1, n + 1, k + 1]
-                        if vk == 0.0:
-                            continue
-                        coeff_k = js * vk
-                        vlk = Vlk_list[k + 1]
-                        for l in range(-1, k + 2):
-                            val = coeff_k * vlk[l + 1]
-                            for r in range(max_r + 1):
-                                c_l[l + 1, r] += val * w_r[r]
+    psi = polygamma(np.arange(12), 1.0 + a_exp)
+    c_l = _convolution_coeffs(order, max_r, as_H, as_J, as_S, a_exp, psi, h, e_del, Jsh, Ssh)
 
     # Now evaluate integral over u in [0, 1] of L_l^a(u) * [xi * F^{(r)}(xi*(1-u))]
     if np_mode in ("shift", "partonic"):
@@ -1063,53 +1055,16 @@ def eval_scet_thrust(
         # L_{-1}^a(1) = 0; L_l^a(1) = (d^l/da^l)[1^{a-1}] = delta_{l,0}!
         sig_val = UH * ES * c_l[1, 0]
         ns_val = ns_model.f_ns(tau - 2.0 * dbar / Q, mu_ns, Q, as_mz, order=order)
-    elif np_mode == "gauss_sf":
-        # Gaussian smearing around tau - 2*Omega1/Q with width sigma_np (2502.01570)
-        # Keep integration on [0, 1] where g(u) = xi * G(xi*(1-u) - 0)
-        u_arr, wu_arr = (_GL64_U, _GL64_WU) if n_quad >= 64 else (_GL_U, _GL_W * 0.5)
-        sig_k = max(1e-3, lam_sf)
-        # g(u) = xi * exp(-(xi*u)^2 / (2 sig_k^2)) / (sqrt(2 pi) sig_k)
-        # Normalize truncated Gaussian? It's tiny at u=1 for tail tau > 0.04
-        g_u = (xi / (math.sqrt(2.0 * PI) * sig_k)) * np.exp(-0.5 * (xi * u_arr / sig_k)**2)
-        g_0 = xi / (math.sqrt(2.0 * PI) * sig_k)
-        # Truncate upper edge where exp < 1e-16? Use direct GL on [0, min(1, 7*sig_k/xi)]!
-        u_hi = min(1.0, 7.0 * sig_k / xi)
-        u_g = u_hi * u_arr
-        wu_g = u_hi * wu_arr
-        g_u = (xi / (math.sqrt(2.0 * PI) * sig_k)) * np.exp(-0.5 * (xi * u_g / sig_k)**2)
-        # Wait: exact plus-function identity on [0, 1] = integral on [0, u_hi] of (g-g0) + integral on [u_hi, 1] of (-g0)!
-        sig_sum = c_l[0, 0] * g_0
-        ln_u = np.log(u_g)
-        ua = u_g**(a_exp - 1.0)
-        dg = g_u - g_0
-        for l in range(0, 12):
-            cl0 = c_l[l + 1, 0]
-            if abs(cl0) < 1e-16:
-                continue
-            I_part1 = float(np.sum(wu_g * ua * (ln_u**l) * dg))
-            if u_hi < 1.0:
-                # int_{u_hi}^1 u^{a-1} ln^l(u) (-g0) du
-                u_t = u_hi + (1.0 - u_hi) * u_arr
-                wu_t = (1.0 - u_hi) * wu_arr
-                I_part2 = float(np.sum(wu_t * (u_t**(a_exp - 1.0)) * (np.log(u_t)**l) * (-g_0)))
-            else:
-                I_part2 = 0.0
-            sig_sum += cl0 * (I_part1 + I_part2)
-        sig_val = UH * ES * sig_sum
-        # Convolve non-singular with Gaussian
-        k_g = u_g * xi
-        ns_g = np.array([ns_model.f_ns(tau - 2.0 * dbar / Q - kg / Q, mu_ns, Q, as_mz, order=order) for kg in k_g])
-        ns_val = float(np.sum(wu_g * g_u * ns_g))
     else:
         # R-gap or MS-bar shape function convolution (exact derivatives F0..F3!)
         # Note optional omega2_scale changes shape function width/exponent:
         #   if omega2_scale == 1.0: standard cubic gamma F ~ k^3 e^{-4k/lam} (Omega2/Omega1^2 = 1.25)
         #   for general shape alpha > 0: F ~ k^alpha e^{-(alpha+1) k / lam} (Omega2/Omega1^2 = (alpha+2)/(alpha+1))
-        u_arr, wu_arr = (_GL64_U, _GL64_WU) if n_quad >= 64 else (_GL_U, _GL_WU)
+        u_arr, wu_arr = _unit_legendre(n_quad)
         # Note k' = xi * (1 - u); as u -> 0, k' -> xi where F^{(r)}(xi) = g_0^{(r)}.
         # Also as u -> 0, u^{a-1} ln^l(u) needs accurate integration if xi/lam_sf is large
         # (because F^{(r)}(xi*(1-u)) varies on scale du ~ lam_sf/xi!).
-        # Split [0, 1] at u_split = min(0.5, 6*lam_sf/xi) for exact exponential accuracy!
+        # Use a split rule to resolve the endpoints when lam_sf/xi is small.
         if omega2_scale == 1.0:
             F_0_at_0 = _sf_and_derivs(np.array([xi]), lam_sf)
             g0_vec = np.array([xi * f[0] for f in F_0_at_0])
@@ -1138,9 +1093,8 @@ def eval_scet_thrust(
             F0, F1, F2, F3 = _sf_and_derivs(kp, lam_sf)
             G_mat = [xi * F0, xi * F1, xi * F2, xi * F3]
         else:
-            # General gamma shape (no gap deriv variation beyond r=0; used only for Omega2 sensitivity!)
-            # Omega2/Omega1^2 = (alpha + 2)/(alpha + 1) => alpha = (2 - r)/(r - 1) - 1?
-            # Wait: E[X] = (alpha+1)/b, E[X^2] = (alpha+1)(alpha+2)/b^2 => ratio = (alpha+2)/(alpha+1) = 1.25*omega2_scale
+            # For k^alpha exp(-b k), the raw moment ratio is
+            # (alpha+2)/(alpha+1) = 1.25 * omega2_scale before clipping.
             rat = max(1.08, min(1.80, 1.25 * omega2_scale))
             alpha_sh = (2.0 - rat) / (rat - 1.0)
             b_sh = (alpha_sh + 1.0) / lam_sf
@@ -1199,15 +1153,8 @@ def eval_scet_thrust(
         t_shift = tau - (2.0 * dbar + k_ns) / Q
         # Evaluate f_ns at each order 1..order (compute a2 once!)
         a2_ns = alpha_s_run(mu_ns, as_mz, nloop=min(4, order + 1)) / (2.0 * PI)
-        f_ns_ord = np.zeros((4, len(k_ns)), dtype=np.float64)
-        for j, tj in enumerate(t_shift):
-            if tj > 1e-4:
-                v1 = ns_model.f_ns(tj, mu_ns, Q, as_mz, order=1, a2_pre=a2_ns)
-                f_ns_ord[1, j] = v1
-                if order >= 2:
-                    f_ns_ord[2, j] = ns_model.f_ns(tj, mu_ns, Q, as_mz, order=2, a2_pre=a2_ns)
-                if order >= 3:
-                    f_ns_ord[3, j] = ns_model.f_ns(tj, mu_ns, Q, as_mz, order=3, a2_pre=a2_ns)
+        f_ns_ord = ns_model.f_ns_orders(t_shift, mu_ns, Q, a2_ns, order)
+        asS_p = (1.0, as_S, as_S**2, as_S**3)
         for r in range(max_r + 1):
             for pD in range(order):
                 wt = e_del[r, pD] * asS_p[pD]
@@ -1249,15 +1196,9 @@ def zeta_thrust(tau: float, mode: str = "3j") -> float:
 def cfrmno_shift(tau: float, Q: float, as_mz: float, alpha0: float,
                  x_mu: float = 0.5, mu_I: float = 2.0, zeta_mode: str = "3j") -> float:
     """
-    2301.03607 eq:npshift dispersive shift delta_tau(tau) in scheme (a)
-    (linear piece; Milan factor M = 1.490 for n_f = 5? Check: M = 1.490 for n_f=3, 1.490/1.795!).
-    Wait: Milan factor M for n_f = 5 (2301.03607 / Dokshitzer et al.):
-      M = (15 pi^2/128) ... = 1.490 for n_f=3, 1.520 for n_f=4, 1.551? Wait:
-      Exact Dokshitzer-Lucenti-Marchesini-Salam (hep-ph/9802381): M = 1.490 (n_f=3)!
-      Wait: in 2301.03607 / 2501.18173, for n_f=5: M = 1.490 (fixed in 2301.03607 eq:mifacnumeric) -> let's check alpha_0 ~ 0.54-0.64!
+    Linear dispersive shift for the fixed-order comparison. The implementation
+    uses M = 1.490 (the n_f = 3 Milan factor) and five-flavour running.
     """
-    # Note: M = 1.490 is the standard n_f = 3 DMW Milan factor (2301.03607 eq:mifacnumeric uses
-    # 1.5485 for n_f = 5; this 3.9% factor rescales alpha_0 only with negligible effect on alpha_s).
     M = 1.490
     muR = x_mu * Q
     aR = alpha_s_run(muR, as_mz, nloop=4)
@@ -1294,7 +1235,7 @@ def eval_cfrmno_fo_bin(
     Scheme (a) of 2301.03607: Sigma(tau - delta_tau(tau)), averaged over bin [tau_lo, tau_hi]
     via d/dtau Sigma(tau - delta_tau(tau)) = (1 - d(delta_tau)/dtau) dsigma/dtau(tau - delta_tau).
     """
-    # 2-point Gauss-Legendre in bin via finite diff of cumulative shifting -> exact endpoint diff!
+    # Estimate the shift derivative by a centred finite difference.
     def _d_shifted(t):
         eps = 1e-4
         d0 = cfrmno_shift(t, Q, as_mz, alpha0, x_mu=x_mu, zeta_mode=zeta_mode)
@@ -1307,14 +1248,14 @@ def eval_cfrmno_fo_bin(
         return (1.0 - deriv) * ns_model.fo_dsigma_dtau(t_eff, Q, as_mz, x_mu=x_mu, order=order, norm_to_tot=True)
 
     # 4-pt GL inside bin
-    x, w = np.polynomial.legendre.leggauss(4)
+    x, w = legendre(4)
     ts = 0.5 * (tau_hi - tau_lo) * x + 0.5 * (tau_hi + tau_lo)
     vals = [_d_shifted(float(t)) for t in ts]
     return float(0.5 * np.sum(w * vals))
 
 
 # ---------------------------------------------------------------------------
-# Independent Laplace-space N3LL+NNLO cross-check (2502.01570 Appendix)
+# Fixed-scale Laplace diagnostic with f1, f2 and f3 (2502.01570 Appendix)
 # ---------------------------------------------------------------------------
 def _laplace_fn_1to3(lam: complex, n_order: int = 3):
     """Exact f_1, f_2, f_3 from 2502.01570 Appendix (beta_0 here = BETA0/4)."""
@@ -1375,14 +1316,14 @@ def eval_laplace_cumulant(tau: float, Q: float, as_mz: float, n_order: int = 3) 
     a = alpha_s_run(Q, as_mz, nloop=4)
     ap = a / PI
     b0 = (11.0 * CA - 2.0 * NF) / 12.0
-    # Contour: N = c + t * exp(i * phi), c = 2.0, phi = 3*pi/4 (Minimal Prescription)
+    # Contour: N = c + t * exp(i * phi), c = 2.0, phi = 0.72*pi (Minimal Prescription)
     c = 2.0
     phi = 0.72 * PI
     ep = np.exp(1j * phi)
-    # Gauss-Legendre on t in [0, Tmax] mapped via t = tan(theta) or log
+    # Gauss-Legendre on the contour parameter with a quadratic map
     # For tau >= 0.01, exp(N*tau) decays fast as exp(t*cos(phi)*tau)
     t_max = 60.0 / max(tau, 0.01)
-    x, w = np.polynomial.legendre.leggauss(96)
+    x, w = legendre(96)
     # Map s in [0,1] -> t = t_max * s^2 (clusters near t=0)
     s = 0.5 * (x + 1.0)
     ws = 0.5 * w
@@ -1402,11 +1343,11 @@ def eval_laplace_cumulant(tau: float, Q: float, as_mz: float, n_order: int = 3) 
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
     import time
-    ns = NonSingularModel("submission/PC-011665/data/weinzierl_thrust.json")
+    ns = NonSingularModel(Path(__file__).resolve().parent / "data" / "weinzierl_thrust.json")
     print("=== VALIDATION OF thrust_theory.py ===")
-    print(f"1. O(alpha_s) A - s1 vs analytic f1_nonsing max rel err (all): {ns.f1_diff_max:.3e}, "
-          f"(tau>=0.025): {float(np.max(np.abs((ns.A[2:35] - ns.s1[2:35]) - np.array([f1_nonsing(t) for t in ns.taus[2:35]])) / np.maximum(1.0, np.abs(ns.A[2:35])))):.3e}")
-    print(f"2. f3 UnivariateSpline chi2/dof vs Weinzierl Table 1: {ns.f3_chi2_dof:.3f}")
+    print(f"1. O(alpha_s) A - s1 vs weighted f1, maximum discrepancy / max(1, |A|): {ns.f1_diff_max:.3e}, "
+          f"(pointwise f1, tau>=0.025): {float(np.max(np.abs((ns.A[2:35] - ns.s1[2:35]) - np.array([f1_nonsing(t) for t in ns.taus[2:35]])) / np.maximum(1.0, np.abs(ns.A[2:35])))):.3e}")
+    print(f"2. f3 weighted residual sum of squares per point vs Weinzierl Table 1: {ns.f3_chi2_dof:.3f}")
     # Check 4-loop alpha_s vs 1006.3080 eq:alphas
     for mu in (2.0, 10.0, 44.0, 91.1876, 189.0, 206.0):
         a = alpha_s_run(mu, 0.1180)
@@ -1439,9 +1380,8 @@ if __name__ == "__main__":
               f"q64-q32={v64-v32:+.2e}, FO_NNLO={vf:.5f}")
     print(f"   eval loop time: {time.time()-t0:.2f}s")
 
-    # Check self-normalization integral of SCET R-gap over [0, 0.42]
     # Check ALEPH 91.2 experimental values at tau=0.065, 0.095, 0.125, 0.155
-    with open("submission/PC-011665/data/thrust_hepdata.json") as f:
+    with open(Path(__file__).resolve().parent / "data" / "thrust_hepdata.json") as f:
         hd = json.load(f)["datasets"]
     aleph = [d for d in hd if d["exp"] == "ALEPH" and abs(d["Q"] - 91.2) < 0.1][0]
     print("7. Quick comparison vs ALEPH 91.2 GeV (alpha_s=0.1140, Omega1=0.31):")
@@ -1453,7 +1393,7 @@ if __name__ == "__main__":
               f"N3LL'={v:.4f} (ratio={v/b['val']:.4f})  NNLL'={v2:.4f}")
 
     # Check Laplace-space N3LL vs SCET partonic (pure resummation sanity check)
-    print("8. Laplace N3LL cumulant derivative vs SCET partonic (Q=91.2, alpha_s=0.114):")
+    print("8. Laplace f1..f3 cumulant derivative vs SCET partonic (Q=91.2, alpha_s=0.114):")
     for t in (0.065, 0.105, 0.145, 0.205):
         dt = 0.002
         # Hard factor C(alpha_s) = 1 + (as/pi)*CF*(-5/4 + 3gE/2 - gE^2)
@@ -1463,4 +1403,4 @@ if __name__ == "__main__":
         dL = C_fac * (eval_laplace_cumulant(t + dt, 91.2, 0.114, 3) - eval_laplace_cumulant(t - dt, 91.2, 0.114, 3)) / (2.0 * dt)
         dL_ns = dL + ns.f_ns(t, 91.2, 91.2, 0.114, 3)
         v_p = eval_scet_thrust(t, 91.2, 0.114, 0.0, ns, 3, "partonic")
-        print(f"   tau={t:.3f}: Laplace_N3LL+NS={dL_ns:.5f}, SCET_partonic={v_p:.5f}, ratio={dL_ns/v_p:.4f}")
+        print(f"   tau={t:.3f}: Laplace_f1..3+NS={dL_ns:.5f}, SCET_partonic={v_p:.5f}, ratio={dL_ns/v_p:.4f}")
