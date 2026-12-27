@@ -1,0 +1,486 @@
+{
+  "SDC25_V06_rc05_Q12": {
+    "rc": 0.5,
+    "V0": 0.6,
+    "Vc_max": 0.9427,
+    "X_Rd": 2.485,
+    "comps": [
+      [
+        1.2,
+        1.0
+      ]
+    ],
+    "modes": {
+      "m=2": {
+        "rigid": {
+          "m_Omega_p": 0.7362,
+          "beta": 0.02768,
+          "R_CR": 2.544,
+          "R_OLR": 3.9,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 0.7409,
+          "beta": 0.03517,
+          "R_CR": 2.528,
+          "R_OLR": 3.88,
+          "f_halo_re": 0.0135,
+          "f_halo_im": 0.0067
+        }
+      },
+      "m=3": {
+        "rigid": {
+          "m_Omega_p": 2.4228,
+          "beta": 0.05177,
+          "R_CR": 1.096,
+          "R_OLR": 1.724,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 2.4172,
+          "beta": 0.0771,
+          "R_CR": 1.1,
+          "R_OLR": 1.728,
+          "f_halo_re": 0.0097,
+          "f_halo_im": 0.0183
+        }
+      },
+      "m=4": {
+        "rigid": {
+          "m_Omega_p": 2.4269,
+          "beta": 0.02335,
+          "R_CR": 1.529,
+          "R_OLR": 2.102,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 2.424,
+          "beta": 0.02526,
+          "R_CR": 1.533,
+          "R_OLR": 2.106,
+          "f_halo_re": 0.0008,
+          "f_halo_im": 0.0046
+        }
+      }
+    }
+  },
+  "SDC25_V07_rc05_Q12": {
+    "rc": 0.5,
+    "V0": 0.7,
+    "Vc_max": 1.0106,
+    "X_Rd": 2.859,
+    "comps": [
+      [
+        1.2,
+        1.0
+      ]
+    ],
+    "modes": {
+      "m=2": {
+        "rigid": {
+          "m_Omega_p": 0.6574,
+          "beta": 0.01093,
+          "R_CR": 3.009,
+          "R_OLR": 4.568,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 0.6592,
+          "beta": 0.01614,
+          "R_CR": 3.005,
+          "R_OLR": 4.56,
+          "f_halo_re": 0.0119,
+          "f_halo_im": 0.008
+        }
+      },
+      "m=3": {
+        "rigid": {
+          "m_Omega_p": 1.12,
+          "beta": 0.01748,
+          "R_CR": 2.679,
+          "R_OLR": 3.685,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 2.9971,
+          "beta": 0.02775,
+          "R_CR": 0.921,
+          "R_OLR": 1.486,
+          "f_halo_re": 0.0413,
+          "f_halo_im": 0.0283
+        }
+      },
+      "m=4": {
+        "rigid": {
+          "m_Omega_p": 1.4931,
+          "beta": 0.03469,
+          "R_CR": 2.683,
+          "R_OLR": 3.45,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 1.492,
+          "beta": 0.03512,
+          "R_CR": 2.683,
+          "R_OLR": 3.454,
+          "f_halo_re": -0.0003,
+          "f_halo_im": 0.0021
+        }
+      }
+    }
+  },
+  "SDC25_V08_rc05_Q12": {
+    "rc": 0.5,
+    "V0": 0.8,
+    "Vc_max": 1.0817,
+    "X_Rd": 3.276,
+    "comps": [
+      [
+        1.2,
+        1.0
+      ]
+    ],
+    "modes": {
+      "m=2": {
+        "rigid": {
+          "m_Omega_p": 0.6856,
+          "beta": 0.0031,
+          "R_CR": 3.092,
+          "R_OLR": 4.723,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 0.6917,
+          "beta": 0.00822,
+          "R_CR": 3.065,
+          "R_OLR": 4.691,
+          "f_halo_re": 0.0174,
+          "f_halo_im": 0.0053
+        }
+      },
+      "m=3": {
+        "rigid": {
+          "m_Omega_p": 1.3625,
+          "beta": 0.01891,
+          "R_CR": 2.377,
+          "R_OLR": 3.331,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 1.3614,
+          "beta": 0.02012,
+          "R_CR": 2.381,
+          "R_OLR": 3.335,
+          "f_halo_re": 0.0008,
+          "f_halo_im": 0.0033
+        }
+      },
+      "m=4": {
+        "rigid": {
+          "m_Omega_p": 2.7827,
+          "beta": 0.02712,
+          "R_CR": 1.533,
+          "R_OLR": 2.106,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 2.7793,
+          "beta": 0.02827,
+          "R_CR": 1.533,
+          "R_OLR": 2.106,
+          "f_halo_re": -0.0002,
+          "f_halo_im": 0.0055
+        }
+      }
+    }
+  },
+  "LargeCore_V07_rc10_Q12": {
+    "rc": 1.0,
+    "V0": 0.7,
+    "Vc_max": 0.9921,
+    "X_Rd": 2.714,
+    "comps": [
+      [
+        1.2,
+        1.0
+      ]
+    ],
+    "modes": {
+      "m=2": {
+        "rigid": {
+          "m_Omega_p": 0.666,
+          "beta": 0.00592,
+          "R_CR": 2.945,
+          "R_OLR": 4.512,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 0.8419,
+          "beta": 0.00573,
+          "R_CR": 2.357,
+          "R_OLR": 3.729,
+          "f_halo_re": 0.0541,
+          "f_halo_im": 0.0062
+        }
+      },
+      "m=3": {
+        "rigid": {
+          "m_Omega_p": 1.7769,
+          "beta": 0.03518,
+          "R_CR": 1.641,
+          "R_OLR": 2.452,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 1.7786,
+          "beta": 0.0455,
+          "R_CR": 1.637,
+          "R_OLR": 2.452,
+          "f_halo_re": 0.0083,
+          "f_halo_im": 0.0094
+        }
+      },
+      "m=4": {
+        "rigid": {
+          "m_Omega_p": 1.8468,
+          "beta": 0.02674,
+          "R_CR": 2.146,
+          "R_OLR": 2.854,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 3.6803,
+          "beta": 0.04485,
+          "R_CR": 0.921,
+          "R_OLR": 1.43,
+          "f_halo_re": 0.0119,
+          "f_halo_im": 0.0157
+        }
+      }
+    }
+  },
+  "Cold1C_V07_rc05_Q10": {
+    "rc": 0.5,
+    "V0": 0.7,
+    "Vc_max": 1.0106,
+    "X_Rd": 2.859,
+    "comps": [
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "modes": {
+      "m=2": {
+        "rigid": {
+          "m_Omega_p": 0.5547,
+          "beta": 0.00681,
+          "R_CR": 3.498,
+          "R_OLR": 5.168,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 0.8388,
+          "beta": 0.01969,
+          "R_CR": 2.4,
+          "R_OLR": 3.757,
+          "f_halo_re": 0.0173,
+          "f_halo_im": 0.0048
+        }
+      },
+      "m=3": {
+        "rigid": {
+          "m_Omega_p": 1.5365,
+          "beta": 0.04399,
+          "R_CR": 1.971,
+          "R_OLR": 2.818,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 1.535,
+          "beta": 0.04702,
+          "R_CR": 1.975,
+          "R_OLR": 2.818,
+          "f_halo_re": 0.0017,
+          "f_halo_im": 0.0031
+        }
+      },
+      "m=4": {
+        "rigid": {
+          "m_Omega_p": 2.0526,
+          "beta": 0.09114,
+          "R_CR": 1.967,
+          "R_OLR": 2.619,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 2.0506,
+          "beta": 0.09221,
+          "R_CR": 1.971,
+          "R_OLR": 2.619,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0024
+        }
+      }
+    }
+  },
+  "TwoComp_V07_rc05_25cold": {
+    "rc": 0.5,
+    "V0": 0.7,
+    "Vc_max": 1.0106,
+    "X_Rd": 2.859,
+    "comps": [
+      [
+        1.4,
+        0.75
+      ],
+      [
+        0.5,
+        0.25
+      ]
+    ],
+    "modes": {
+      "m=2": {
+        "rigid": {
+          "m_Omega_p": 0.6791,
+          "beta": 0.00964,
+          "R_CR": 2.925,
+          "R_OLR": 4.457,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 0.9135,
+          "beta": 0.01948,
+          "R_CR": 2.21,
+          "R_OLR": 3.502,
+          "f_halo_re": 0.035,
+          "f_halo_im": 0.0111
+        }
+      },
+      "m=3": {
+        "rigid": {
+          "m_Omega_p": 0.9906,
+          "beta": 0.03053,
+          "R_CR": 2.997,
+          "R_OLR": 4.075,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 1.4809,
+          "beta": 0.03175,
+          "R_CR": 2.046,
+          "R_OLR": 2.909,
+          "f_halo_re": 0.0012,
+          "f_halo_im": 0.0033
+        }
+      },
+      "m=4": {
+        "rigid": {
+          "m_Omega_p": 1.4992,
+          "beta": 0.05801,
+          "R_CR": 2.671,
+          "R_OLR": 3.438,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 1.4982,
+          "beta": 0.05841,
+          "R_CR": 2.671,
+          "R_OLR": 3.442,
+          "f_halo_re": -0.0003,
+          "f_halo_im": 0.0023
+        }
+      }
+    }
+  },
+  "TwoComp_V07_rc10_30cold": {
+    "rc": 1.0,
+    "V0": 0.7,
+    "Vc_max": 0.9921,
+    "X_Rd": 2.714,
+    "comps": [
+      [
+        1.6,
+        0.7
+      ],
+      [
+        0.5,
+        0.3
+      ]
+    ],
+    "modes": {
+      "m=2": {
+        "rigid": {
+          "m_Omega_p": 0.6582,
+          "beta": 0.00564,
+          "R_CR": 2.977,
+          "R_OLR": 4.552,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 0.7477,
+          "beta": 0.01447,
+          "R_CR": 2.643,
+          "R_OLR": 4.107,
+          "f_halo_re": 0.0366,
+          "f_halo_im": 0.0113
+        }
+      },
+      "m=3": {
+        "rigid": {
+          "m_Omega_p": 1.759,
+          "beta": 0.02199,
+          "R_CR": 1.661,
+          "R_OLR": 2.476,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 2.0168,
+          "beta": 0.03241,
+          "R_CR": 1.41,
+          "R_OLR": 2.178,
+          "f_halo_re": 0.0153,
+          "f_halo_im": 0.0135
+        }
+      },
+      "m=4": {
+        "rigid": {
+          "m_Omega_p": 2.3893,
+          "beta": 0.03452,
+          "R_CR": 1.625,
+          "R_OLR": 2.249,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live": {
+          "m_Omega_p": 2.3874,
+          "beta": 0.03875,
+          "R_CR": 1.625,
+          "R_OLR": 2.253,
+          "f_halo_re": 0.0017,
+          "f_halo_im": 0.0048
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# PC-87: Bars still form in tested live-halo exponential disks where vigorous m≥3 spirals might have suppressed them (numerical)
+
+In 3D N-body runs of isolated collisionless exponential disks (one- and two-component, cold fraction ≤0.30) in adiabatically compressed, non-rotating cored-isothermal live halos (G=M_d=R_d=1, V_c,max 0.93–1.083, r_c 0.5–1.5, Q 1.0–2.5, t≤340), every production run with all disk harmonics m∈{0,2–8} formed a strong bar (final |A(2,0)|=0.181–0.292), while the rigid-halo controls that were run stayed unbarred (0.006–0.019). At V0=0.7, r_c=0.5, Q=1.2, halo response in m=0,2 alone gave a bar (0.271) and in m=0,3,4 alone did not (0.011); odd-m disk spirals delayed bar onset by 45–100 time units in four of six boundary models (V_c,max 1.011–1.083), but not in the other two.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-87
+
+Limits: Numerical evidence over a finite set of models with 30K–150K particles each in disk and halo; bar amplitude and onset time vary noticeably with timestep, softening and particle number, and an exploratory V0=0.8 run showed no bar by t=240. The 3D rigid-halo controls were not run for every model, and the m=2-only rigid control at V0=0.7 was also unbarred, so these runs do not by themselves isolate rigid-halo m≥3 suppression in 3D. The linear halo response omits halo self-gravity dressing, and the cold component is collisionless.
