@@ -123,6 +123,24 @@ def check_slabs():
         else:
             ref = next(r for r in threshold["slab_witnesses"] if r["chi_re"]==cr)
             near(ref["L"],L)
+            # Independently verify Theorem 1(b) with-slack hypotheses on V = ker(W) cap ker(O) cap span{s,o,p0}^perp.
+            Sr = np.column_stack([s,s.conj()])
+            p0 = Sr @ solve(Sr.conj().T@Sr, np.array([2j/K,0.]))
+            V = null_space(Sr.conj().T)
+            require(norm(W@V)<1e-12 and norm(V.conj().T@p0)<1e-12, "Slab kernel subspace V")
+            H = (1/chi).real*I - R
+            A = b*I + W
+            ev_v = eigvalsh(herm(V.conj().T@H@V))
+            nu_m, nu_p = -ev_v[0], ev_v[-1]
+            S = (np.vdot(s,p0).imag - np.vdot(p0,A@p0).real)/b
+            Delta = np.vdot(s,p0).real - np.vdot(p0,H@p0).real
+            require(nu_m>0. and nu_p>0. and S>0. and -nu_m*S<=Delta<=nu_p*S, "Slab Thm 1(b) slack range")
+            near(nu_m, ref["mu_minus"])
+            near(nu_p, ref["mu_plus"])
+            near(S*b, ref["real_slack"])
+            near(Delta, ref["reactive_residual_p0"])
+            near((Delta+nu_m*S)/(nu_p+nu_m), ref["sq_plus"])
+            near((nu_p*S-Delta)/(nu_p+nu_m), ref["sq_minus"])
             p = complex_array([ref["p_re"],ref["p_im"]])
             residual = np.vdot(s,p)-np.vdot(p,U@p)
             require(abs(residual)<2.e-9, "Slab witness balance")
@@ -432,6 +450,118 @@ def check_spectral():
         near(row["scaled"],row["ratio"]*row["chi_im"]**2)
     print("Spectral model: separate and global currents reproduce dual values")
     print("  loss-squared times ratio", [round(r["scaled"],5) for r in table["dielectric"][-3:]])
+    # Also check the zero-slack ratio B_g / B_rp and its b -> 0 limit in this W=0 model.
+    cr0 = table["dielectric"][-1]["chi_re"]
+    b_min = -(1/(cr0+1j*table["dielectric"][-1]["chi_im"])).imag
+    brp_min = norm(s)**2 / b_min
+    ratio_rp = table["dielectric"][-1]["global_balance"]["bound"] / brp_min
+    a0 = 1./cr0
+    g0 = 2./cr0 - a0
+    H0 = a0*np.eye(len(G)) - G
+    lim_rp = g0*np.vdot(s, solve(H0 + g0*np.eye(len(G)), s)).real / norm(s)**2
+    near(ratio_rp, lim_rp, rtol=1e-6)
+    near(lim_rp, 0.22284819, rtol=1e-6)
+    print(f"  W=0 spectral zero-slack B_g/B_rp at chi''=1e-4: {ratio_rp:.6f} (b->0 limit {lim_rp:.6f})")
+
+
+def check_theorem_1b_zero_slack():
+    """Verify exact primal/dual values for the Theorem 1(b) zero-slack 3x3 cases."""
+    H = np.diag([1., -1., 1.])
+    s = np.array([1., 0., 0.], dtype=complex)
+    o = np.array([1j, 0., 0.], dtype=complex)
+    v_minus = np.array([0., 1., 0.], dtype=complex)
+    v_plus = np.array([0., 0., 1.], dtype=complex)
+    for w1, target_lim in ((0., 0.5), (1., 1.0)):
+        W = np.diag([w1, 0., 0.])
+        for b in (1e-1, 1e-2, 1e-3, 1e-4, 1e-5):
+            A = b*np.eye(3) + W
+            U = H + 1j*A
+            p0 = np.array([1j/(w1+b), 0., 0.], dtype=complex)
+            brp = 1./(w1+b)
+            near(np.vdot(o, p0).real, brp)
+            # Check v_plus, v_minus belong to V = ker(W) cap ker(O) cap span{s,o,p0}^perp.
+            for v, lam in ((v_plus, 1.), (v_minus, -1.)):
+                require(norm(W@v) == 0. and abs(np.vdot(s, v)) == 0.
+                        and abs(np.vdot(o, v)) == 0. and abs(np.vdot(p0, v)) == 0.,
+                        "Reduced kernel subspace membership")
+                near(np.vdot(v, H@v).real, lam)
+            near(np.vdot(v_plus, H@v_minus), 0.)
+            P0 = np.vdot(s, p0).imag
+            # Real-power slack b*S = P0 - p0^H A p0 vanishes identically here.
+            require(abs(P0 - np.vdot(p0, A@p0).real) <= 1e-12*P0, "Zero slack check")
+            H0 = np.vdot(p0, H@p0).real
+            Delta = np.vdot(s, p0).real - H0
+            sigma = -1.
+            nu = 1.
+            frac = abs(Delta)/(nu*P0/b - sigma*H0)
+            eta = 1. - frac
+            t = np.sqrt(eta*frac*P0/b)
+            pw = eta*p0 + t*v_minus
+            require(abs(np.vdot(s, pw) - np.vdot(pw, U@pw))/max(1., norm(pw)**2) < 1e-12,
+                    "Thm 1(b) witness balance")
+            near(np.vdot(o, pw).real, eta*brp)
+            # Exact primal and boundary dual (plus a strictly interior dual check).
+            beta = 1./np.sqrt(1.+b*b)
+            alpha = beta*b
+            psi = alpha - 1j*beta
+            Z = alpha*H + beta*A
+            z = o + np.conj(psi)*s
+            require(eigvalsh(Z)[0] > -1e-15 and abs(z[1]) == 0., "Boundary dual feasibility")
+            bg_dual = 0.25*abs(z[0])**2/Z[0, 0].real
+            # Strictly interior dual with Z > 0 approaches bg_dual from above.
+            psi_int = alpha*(1.-1e-10) - 1j*beta
+            Z_int = herm(U*psi_int)
+            z_int = o + np.conj(psi_int)*s
+            require(eigvalsh(Z_int)[0] > 0., "Interior dual definiteness")
+            bg_int = 0.25*np.vdot(z_int, solve(Z_int, z_int)).real
+            near(bg_int, bg_dual, rtol=1e-9)
+            x1 = b/(2.*(w1+2.*b))
+            y1 = (1.+np.sqrt(1.+b*b))/(2.*(w1+2.*b))
+            p2 = np.sqrt(x1*x1 + y1*y1 - x1)
+            p_opt = np.array([x1+1j*y1, p2, 0.], dtype=complex)
+            require(abs(np.vdot(s, p_opt) - np.vdot(p_opt, U@p_opt))/max(1., norm(p_opt)**2) < 1e-12,
+                    "Exact primal balance")
+            near(np.vdot(o, p_opt).real, bg_dual, rtol=1e-11)
+            require(eta*brp <= bg_dual*(1.+1e-12) and bg_dual <= brp*(1.+1e-12), "Bound ordering")
+        near(bg_dual/brp, target_lim, rtol=1e-4)
+        # Verify the exact transition threshold (b=sqrt(3) for w1=0; unique positive root
+        # b_* ~= 1.170086 of b^3+2b^2-2b-2=0 for w1=1) and the large-b interior branch (b=2).
+        if w1 == 0.:
+            b_crit = np.sqrt(3.)
+        else:
+            roots = np.roots([1., 2., -2., -2.])
+            b_crit = float(np.real(roots[(abs(roots.imag) < 1e-12) & (roots.real > 0.)][0]))
+            near(b_crit, 1.170086486626034, rtol=1e-12)
+        c_e = w1 + b_crit
+        A_e = b_crit*np.eye(3) + W
+        U_e = H + 1j*A_e
+        x1 = b_crit/(2.*(w1+2.*b_crit))
+        y1 = (1.+np.sqrt(1.+b_crit*b_crit))/(2.*(w1+2.*b_crit))
+        near(x1*x1 + y1*y1 - x1, 0., atol=1e-12)
+        near(y1, c_e/(1.+c_e*c_e), rtol=1e-12)
+        p_e = np.array([x1+1j*y1, 0., 0.], dtype=complex)
+        require(abs(np.vdot(s, p_e) - np.vdot(p_e, U_e@p_e)) < 1e-12, "Threshold primal balance")
+        beta_e = 1./np.sqrt(1.+b_crit*b_crit)
+        alpha_e = beta_e*b_crit
+        psi_e = alpha_e - 1j*beta_e
+        Z_e = alpha_e*H + beta_e*A_e
+        z_e = o + np.conj(psi_e)*s
+        require(eigvalsh(Z_e)[0] > -1e-14 and abs(z_e[1]) == 0., "Threshold dual feasibility")
+        near(0.25*abs(z_e[0])**2/Z_e[0, 0].real, y1, rtol=1e-12)
+        b_hi = 2.0
+        c = w1 + b_hi
+        A_hi = b_hi*np.eye(3) + W
+        U_hi = H + 1j*A_hi
+        p_hi = np.array([(1.+1j*c)/(1.+c*c), 0., 0.], dtype=complex)
+        require(abs(np.vdot(s, p_hi) - np.vdot(p_hi, U_hi@p_hi)) < 1e-12, "Large-b primal balance")
+        beta_hi = (c*c - 1.)/(c*c + 1.)
+        alpha_hi = 2.*c/(c*c + 1.)
+        psi_hi = alpha_hi - 1j*beta_hi
+        Z_hi = herm(U_hi*psi_hi)
+        z_hi = o + np.conj(psi_hi)*s
+        require(eigvalsh(Z_hi)[0] > 0., "Large-b strict interior dual")
+        near(0.25*np.vdot(z_hi, solve(Z_hi, z_hi)).real, c/(1.+c*c), rtol=1e-12)
+    print("Theorem 1(b) zero-slack 3x3 checks passed: W=0 -> 1/2, W=diag(1,0,0) -> 1")
 
 
 def check_TE_ratios():
@@ -528,6 +658,7 @@ def check_TE_lifts():
 
 
 if __name__=="__main__":
+    check_theorem_1b_zero_slack()
     check_slabs()
     check_absorption_lifts()
     check_designs()
