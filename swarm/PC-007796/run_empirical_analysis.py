@@ -178,7 +178,10 @@ def analyze_family(fid, meta):
             sub_results[str(s_idx)] = entry
 
     # Out-of-sample tail extrapolation: from earliest feasible saved snapshot (N1) -> largest physical snapshot (N_max)
+    # Plus mid-to-late sensitivity check from intermediate saved snapshot (when >= 3 edge snapshots exist)
     oos = None
+    oos_at_early_kmin = None
+    oos_mid_to_late = None
     if sub_results:
         # Pick smallest saved snapshot with feasible subsample FSS and N_max / N1 >= 2.0
         N_max = lrt_series[-1]["N"]
@@ -201,6 +204,26 @@ def analyze_family(fid, meta):
             oos["early_label"] = chosen_early["label"]
             oos["late_label"] = lrt_series[-1]["label"]
             oos["kmin_oos"] = int(km_oos)
+            oos["early_kmin"] = int(chosen_early["kmin"])
+            if km_oos != chosen_early["kmin"]:
+                oos_at_early_kmin = core_fss.out_of_sample_tail_prediction(
+                    deg_early, chosen_early, deg_max, chosen_early["kmin"]
+                )
+                oos_at_early_kmin["early_label"] = chosen_early["label"]
+                oos_at_early_kmin["late_label"] = lrt_series[-1]["label"]
+                oos_at_early_kmin["kmin_oos"] = int(chosen_early["kmin"])
+        if len(cand_s) >= 3 and cand_s[1]["N"] < N_max and np.isfinite(cand_s[1]["d_pruned"]):
+            mid_sr = cand_s[1]
+            if chosen_early is None or mid_sr["idx"] != chosen_early["idx"]:
+                deg_mid = deg_npz[f"deg_{mid_sr['idx']}"].astype(np.int64)
+                km_mid = max(mid_sr["kmin"], kmin_ref)
+                if np.sum(deg_mid >= km_mid) < 20:
+                    km_mid = mid_sr["kmin"]
+                oos_mid_to_late = core_fss.out_of_sample_tail_prediction(deg_mid, mid_sr, deg_max, km_mid)
+                oos_mid_to_late["early_label"] = mid_sr["label"]
+                oos_mid_to_late["late_label"] = lrt_series[-1]["label"]
+                oos_mid_to_late["kmin_oos"] = int(km_mid)
+                oos_mid_to_late["early_kmin"] = int(mid_sr["kmin"])
 
     # Extract largest-snapshot subsample summary for convenient printing/comparison
     latest_sub = sub_results[str(max(int(k) for k in sub_results.keys()))] if sub_results else None
@@ -244,6 +267,8 @@ def analyze_family(fid, meta):
         "subsample_fss": sub_results,
         "latest_subsample": latest_sub,
         "oos_prediction": oos,
+        "oos_prediction_at_early_kmin": oos_at_early_kmin,
+        "oos_prediction_mid_to_late": oos_mid_to_late,
     }
 
 

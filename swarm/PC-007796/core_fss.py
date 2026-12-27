@@ -1068,22 +1068,19 @@ def run_physical_fss(snapshots, kmin_fixed=None, gamma_ref=None):
     }
 
 
-def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin):
+def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin, boot_B=2000, boot_seed=12345):
     """
     Direct out-of-sample test of the FSS hypothesis:
     Take smaller snapshot G(N1), use its subsample FSS parameters (gamma_sub, d_sub) and
-    master curve F(x) = P_1(k) k^{gamma_sub} (evaluated at x = k * N1^{d_sub}), and predict
-    the larger physical snapshot G(N2) via:
-        P_pred(k, N2) = k^{-gamma_sub} F(k * N2^{d_sub})
-                      = (N2 / N1)^{-d_sub * gamma_sub} * P_1(k * (N2 / N1)^{d_sub})
-    Wait: check carefully! Since F(x) = P_1(k_1) k_1^{gamma} with x = k_1 N_1^d,
-    evaluating at k_1 = k * (N2 / N1)^d gives:
-        P_pred(k, N2) = k^{-gamma} * P_1(k_1) * k_1^{gamma} = (N2 / N1)^{d * gamma} * P_1(k * (N2 / N1)^d)
-    and then renormalizing on k >= kmin (since P_pred(kmin, N2) = 1)!
-    Notice:
-      - If P_1(k) ~ k^{-gamma} g(k/K_c1), then P_pred(k, N2) = (k/kmin)^{-gamma} g(k / [K_c1 * (N2/N1)^{-d}])
-        shifts the upper cutoff by factor (N2/N1)^{-d_sub}!!
-    Evaluate prediction errors for BOTH Serafino pruned d_sub and raw d_raw (-1), plus static null (d=0)!
+    master curve F(x) = P_1(k) k^{gamma_sub}, and predict the larger physical snapshot G(N2).
+    Evaluates BOTH:
+      - matching pruned tail-count ratio n2*/n1* (matching the n* variable against which d_sub was fitted),
+      - operational raw size ratio N2/N1 (applicable when future n2* is unknown prior to observing G(N2)),
+      - raw induced-subgraph d_raw (~ -1) with N2/N1, and
+      - static no-growth baseline (d = 0).
+    Also quantifies single-snapshot sampling uncertainty via nonparametric multinomial vertex-degree
+    bootstrap (B resamples propagating tail-degree, n*, and d_sub fit SE), top-1 hub k^4 weight,
+    r32 = <k^3>/<k^2>, and leave-top-1-hub-out diagnostics.
     """
     d1 = np.asarray(deg_small, dtype=np.int64)
     d2 = np.asarray(deg_large, dtype=np.int64)
@@ -1099,14 +1096,46 @@ def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin):
     n1_star, n2_star = len(t1), len(t2)
 
     # Observed upper-tail scales in G(N2) vs G(N1)
-    obs_kmax_2 = float(np.max(t2))
-    obs_kmax_1 = float(np.max(t1))
-    obs_r32_2 = float(np.mean(t2.astype(float) ** 3) / np.mean(t2.astype(float) ** 2))
-    obs_r32_1 = float(np.mean(t1.astype(float) ** 3) / np.mean(t1.astype(float) ** 2))
-    obs_r43_2 = float(np.mean(t2.astype(float) ** 4) / np.mean(t2.astype(float) ** 3))
-    obs_r43_1 = float(np.mean(t1.astype(float) ** 4) / np.mean(t1.astype(float) ** 3))
+    t1f = t1.astype(np.float64)
+    t2f = t2.astype(np.float64)
+    obs_kmax_2 = float(np.max(t2f))
+    obs_kmax_1 = float(np.max(t1f))
+    obs_r32_2 = float(np.mean(t2f ** 3) / np.mean(t2f ** 2))
+    obs_r32_1 = float(np.mean(t1f ** 3) / np.mean(t1f ** 2))
+    obs_r43_2 = float(np.mean(t2f ** 4) / np.mean(t2f ** 3))
+    obs_r43_1 = float(np.mean(t1f ** 4) / np.mean(t1f ** 3))
 
-    def eval_predictor(name, d_pred, gamma_pred, size_ratio):
+    # Top-1 hub weight in sum(k^4) and leave-top-1-hub-out diagnostic
+    top1_w1 = float((obs_kmax_1 ** 4) / np.sum(t1f ** 4))
+    top1_w2 = float((obs_kmax_2 ** 4) / np.sum(t2f ** 4))
+    t1_s = np.sort(t1f)[:-1]
+    t2_s = np.sort(t2f)[:-1]
+    obs_r43_ratio_drop1 = float(
+        (np.mean(t2_s ** 4) / np.mean(t2_s ** 3)) / (np.mean(t1_s ** 4) / np.mean(t1_s ** 3))
+    )
+
+    # Nonparametric multinomial vertex-degree bootstrap (resampling full degree arrays d1, d2)
+    def _boot_moments(d_arr, km, B, rng_b):
+        uniq, cnts = np.unique(d_arr, return_counts=True)
+        p = cnts.astype(np.float64) / float(len(d_arr))
+        draws = rng_b.multinomial(len(d_arr), p, size=B)
+        mask = uniq >= km
+        u_t = uniq[mask].astype(np.float64)
+        dr_t = draws[:, mask].astype(np.float64)
+        nstar_b = np.maximum(np.sum(dr_t, axis=1), 1.0)
+        s2 = np.maximum(dr_t @ (u_t ** 2), 1e-30)
+        s3 = np.maximum(dr_t @ (u_t ** 3), 1e-30)
+        s4 = np.maximum(dr_t @ (u_t ** 4), 1e-30)
+        return nstar_b, s3 / s2, s4 / s3
+
+    rng_b = np.random.default_rng(boot_seed)
+    n1s_b, r32_1_b, r43_1_b = _boot_moments(d1, kmin, boot_B, rng_b)
+    n2s_b, r32_2_b, r43_2_b = _boot_moments(d2, kmin, boot_B, rng_b)
+    rat_r43_b = r43_2_b / r43_1_b
+    rat_r32_b = r32_2_b / r32_1_b
+    rat_nstar_b = n2s_b / n1s_b
+
+    def eval_predictor(name, d_pred, d_err, gamma_pred, size_ratio, size_ratio_boot):
         scale = size_ratio ** (-d_pred)  # Predicted multiplicative shift in upper-tail k_c
         pred_kmax = obs_kmax_1 * scale
         pred_r32 = obs_r32_1 * scale
@@ -1136,13 +1165,34 @@ def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin):
         if np.sum(upper) < 3:
             upper = np.ones_like(P2, dtype=bool)
         log10_rmse = float(np.sqrt(np.mean((np.log10(np.maximum(P_pred[upper], 1e-12)) - np.log10(P2[upper])) ** 2)))
+
+        # Propagate snapshot bootstrap + d_pred standard error
+        if np.isfinite(d_err) and d_err > 0.0:
+            d_b = rng_b.normal(d_pred, d_err, size=boot_B)
+        else:
+            d_b = np.full(boot_B, d_pred, dtype=np.float64)
+        scale_b = np.power(size_ratio_boot, -d_b)
+        err_r43_b = (scale_b / rat_r43_b) - 1.0
+        err_r32_b = (scale_b / rat_r32_b) - 1.0
+        ci95_43 = [float(x) for x in np.percentile(err_r43_b, [2.5, 97.5])]
+        ci68_43 = [float(x) for x in np.percentile(err_r43_b, [16.0, 84.0])]
+        ci95_32 = [float(x) for x in np.percentile(err_r32_b, [2.5, 97.5])]
+
         return {
             "d_pred": float(d_pred),
+            "d_pred_err": float(d_err) if np.isfinite(d_err) else 0.0,
             "size_ratio": float(size_ratio),
             "cutoff_scale_factor": float(scale),
             "pred_r43": float(pred_r43),
             "obs_r43": float(obs_r43_2),
             "rel_err_r43": float((pred_r43 - obs_r43_2) / obs_r43_2),
+            "rel_err_r43_ci95": ci95_43,
+            "rel_err_r43_ci68": ci68_43,
+            "ci95_excludes_zero": bool(ci95_43[0] > 0.0 or ci95_43[1] < 0.0),
+            "pred_r32": float(pred_r32),
+            "obs_r32": float(obs_r32_2),
+            "rel_err_r32": float((pred_r32 - obs_r32_2) / obs_r32_2),
+            "rel_err_r32_ci95": ci95_32,
             "pred_kmax": float(pred_kmax),
             "obs_kmax": float(obs_kmax_2),
             "rel_err_kmax": float((pred_kmax - obs_kmax_2) / obs_kmax_2),
@@ -1152,16 +1202,28 @@ def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin):
 
     g_sub = sub_res_small["gamma_fss"] if np.isfinite(sub_res_small["gamma_fss"]) else sub_res_small["gamma_mle"]
     d_sub = sub_res_small["d_pruned"]
+    d_sub_err = sub_res_small.get("d_pruned_err", 0.0)
     d_raw = sub_res_small["d_raw"]
+    d_raw_err = sub_res_small.get("d_raw_err", 0.0)
+    N_rat_b = np.full(boot_B, float(N2 / N1), dtype=np.float64)
 
     return {
         "valid": True,
+        "boot_B": int(boot_B),
         "N1": int(N1), "N2": int(N2), "N_ratio": float(N2 / N1),
         "n1_star": int(n1_star), "n2_star": int(n2_star), "nstar_ratio": float(n2_star / n1_star),
+        "nstar_ratio_ci95": [float(x) for x in np.percentile(rat_nstar_b, [2.5, 97.5])],
         "obs_r43_ratio": float(obs_r43_2 / obs_r43_1),
+        "obs_r43_ratio_ci95": [float(x) for x in np.percentile(rat_r43_b, [2.5, 97.5])],
+        "obs_r43_ratio_ci68": [float(x) for x in np.percentile(rat_r43_b, [16.0, 84.0])],
+        "obs_r43_ratio_drop_top1": obs_r43_ratio_drop1,
+        "obs_r32_ratio": float(obs_r32_2 / obs_r32_1),
+        "obs_r32_ratio_ci95": [float(x) for x in np.percentile(rat_r32_b, [2.5, 97.5])],
         "obs_kmax_ratio": float(obs_kmax_2 / obs_kmax_1),
-        "serafino_pruned_using_N": eval_predictor("serafino_N", d_sub, g_sub, N2 / N1) if np.isfinite(d_sub) else None,
-        "serafino_pruned_using_nstar": eval_predictor("serafino_nstar", d_sub, g_sub, n2_star / n1_star) if np.isfinite(d_sub) else None,
-        "raw_subsample_using_N": eval_predictor("raw_N", d_raw, g_sub, N2 / N1) if np.isfinite(d_raw) else None,
-        "static_null_d0": eval_predictor("static_d0", 0.0, g_sub, N2 / N1),
+        "top1_hub_weight_k4_small": top1_w1,
+        "top1_hub_weight_k4_large": top1_w2,
+        "serafino_pruned_using_N": eval_predictor("serafino_N", d_sub, d_sub_err, g_sub, N2 / N1, N_rat_b) if np.isfinite(d_sub) else None,
+        "serafino_pruned_using_nstar": eval_predictor("serafino_nstar", d_sub, d_sub_err, g_sub, n2_star / n1_star, rat_nstar_b) if np.isfinite(d_sub) else None,
+        "raw_subsample_using_N": eval_predictor("raw_N", d_raw, d_raw_err, g_sub, N2 / N1, N_rat_b) if np.isfinite(d_raw) else None,
+        "static_null_d0": eval_predictor("static_d0", 0.0, 0.0, g_sub, N2 / N1, N_rat_b),
     }

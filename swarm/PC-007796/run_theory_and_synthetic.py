@@ -392,6 +392,86 @@ def verify_exact_theorems():
                           "delta_log10_Lambda_rms": resid_log10, "slope_ratio_4h": 4.0 ** h})
 
     results["theorem_2_lambda_curvature"] = {"lognormal_scan": ln_scan, "weibull_scan": weib_scan}
+
+    # --- Discrete CCDF O(1/k) correction check for Proposition 2A Eq. (7) ---
+    # For discrete pure power law p0(K) ~ K^{-(g+1)}, P_sub(k;q)/P0(k/q) - 1 = (1-q)*g*(g+1)/(2k) + O(k^{-2})
+    g_ccdf = 1.5
+    Ks_pl = np.arange(1, 100001, dtype=np.float64)
+    p0_pl = Ks_pl ** (-(g_ccdf + 1.0))
+    p0_pl /= p0_pl.sum()
+    P0_pl = np.cumsum(p0_pl[::-1])[::-1]
+    ccdf_o1k_rows = []
+    q_chk = 0.25
+    for k in [20, 50, 100, 200]:
+        mask = Ks_pl >= k
+        P_sub_k = float(np.sum(p0_pl[mask] * stats.binom.sf(k - 1, Ks_pl[mask].astype(np.int64), q_chk)))
+        P0_kq = float(P0_pl[int(round(k / q_chk)) - 1])
+        emp_d = P_sub_k / P0_kq - 1.0
+        th_d = (1.0 - q_chk) * g_ccdf * (g_ccdf + 1.0) / (2.0 * k)
+        ccdf_o1k_rows.append({"q": q_chk, "k": k, "emp_delta": emp_d, "theory_delta": th_d, "ratio": emp_d / th_d})
+    results["proposition_2a_ccdf_o1k"] = ccdf_o1k_rows
+
+    # --- Correlated empirical-graph check (bitcoin_otc) for Propositions 1A & 1B ---
+    btc_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "bitcoin_otc_degrees.npz")
+    if os.path.exists(btc_path):
+        btc_npz = np.load(btc_path)
+        last_key = sorted(btc_npz.files, key=lambda s: int(s.split("_")[1]))[-1]
+        K_btc = btc_npz[last_key].astype(np.int64)
+        N_btc = len(K_btc)
+        uniq_Kb, cnt_Kb = np.unique(K_btc, return_counts=True)
+        # Check Proposition 1A falling-factorial identity on real bitcoin_otc degree sequence
+        btc_ff_errs = []
+        for q_b in [0.25, 0.50, 0.75]:
+            n_b = int(round(q_b * N_btc))
+            for m_b in [1, 2, 3, 4]:
+                num, den = 1.0, 1.0
+                for j in range(m_b):
+                    num *= (n_b - 1 - j)
+                    den *= (N_btc - 1 - j)
+                ff_K = np.ones(N_btc, dtype=np.float64)
+                for j in range(m_b):
+                    ff_K *= (K_btc - j)
+                pred_b = (num / den) * float(np.mean(ff_K))
+                dir_b = 0.0
+                for kv, cv in zip(uniq_Kb, cnt_Kb):
+                    if kv >= m_b:
+                        ks_b = np.arange(m_b, min(kv, n_b - 1) + 1)
+                        pmf_b = stats.hypergeom.pmf(ks_b, N_btc - 1, kv, n_b - 1)
+                        ff_k = np.ones_like(ks_b, dtype=np.float64)
+                        for j in range(m_b):
+                            ff_k *= (ks_b - j)
+                        dir_b += (cv / float(N_btc)) * float(np.sum(pmf_b * ff_k))
+                btc_ff_errs.append(abs(dir_b - pred_b) / max(pred_b, 1e-30))
+        # Check Proposition 1B KL-Chernoff bounds on bitcoin_otc at q=0.25
+        p0_b = cnt_Kb.astype(np.float64) / float(N_btc)
+        n_b25 = int(round(0.25 * N_btc))
+        qt_b = (n_b25 - 1.0) / (N_btc - 1.0)
+        btc_sand = []
+        for k_b in [10, 20, 40, 80]:
+            m_k = uniq_Kb >= k_b
+            P_sub_b = float(np.sum(p0_b[m_k] * stats.hypergeom.sf(k_b - 1, N_btc - 1, uniq_Kb[m_k], n_b25 - 1)))
+            best_lo, best_hi = 0.0, 1.0
+            for eps in np.linspace(0.05, 0.70, 66):
+                kp = int(math.ceil((1.0 + eps) * k_b / qt_b))
+                km = int(math.floor((1.0 - eps) * k_b / qt_b))
+                rp = k_b / float(kp)
+                dkl_p = rp * math.log(rp / qt_b) + (1.0 - rp) * math.log((1.0 - rp) / (1.0 - qt_b))
+                P0_kp = float(np.sum(p0_b[uniq_Kb >= kp]))
+                best_lo = max(best_lo, (1.0 - math.exp(-kp * dkl_p)) * P0_kp)
+                if km > k_b:
+                    rm = k_b / float(km)
+                    dkl_m = rm * math.log(rm / qt_b) + (1.0 - rm) * math.log((1.0 - rm) / (1.0 - qt_b))
+                    P0_km = float(np.sum(p0_b[uniq_Kb >= km]))
+                    best_hi = min(best_hi, P0_km + math.exp(-km * dkl_m))
+            btc_sand.append({"k": k_b, "P_sub_exact": P_sub_b, "lo": best_lo, "hi": best_hi,
+                             "holds": bool(best_lo <= P_sub_b <= best_hi)})
+        results["empirical_graph_prop1_check_bitcoin_otc"] = {
+            "N": int(N_btc),
+            "prop1a_max_rel_err": float(max(btc_ff_errs)),
+            "prop1b_all_hold": all(r["holds"] for r in btc_sand),
+            "prop1b_rows": btc_sand,
+        }
+
     return results
 
 
@@ -415,7 +495,7 @@ def run_synthetic_benchmark():
     Ns = [5000, 10000, 20000, 40000, 80000, 160000, 320000]
 
     all_out = {}
-    for m_name, d_true_theory, gamma_true_theory, kmin_hint in models:
+    for m_idx, (m_name, d_true_theory, gamma_true_theory, kmin_hint) in enumerate(models):
         t0 = time.time()
         print(f"\n=== Synthetic Model: {m_name} (theory d_phys={d_true_theory:.4f}, gamma={gamma_true_theory}) ===", flush=True)
         snaps = []
@@ -430,8 +510,8 @@ def run_synthetic_benchmark():
         gamma_40k = None
 
         for idx_n, N in enumerate(Ns):
-            # Average physical degree statistics over 3 seeds at small N, 1 seed at N >= 160k (already huge!)
-            A = generate_model_graph(m_name, N, seed=1000 + 37 * idx_n)
+            # Distinct non-overlapping seed per (model, N), matching r=0 of run_ensemble_and_extra_checks.py
+            A = generate_model_graph(m_name, N, seed=100000 * (m_idx + 1) + 997 * idx_n + 3)
             deg = np.diff(A.indptr).astype(np.int64)
             csn = core_fss.full_csn_and_lrt(deg)
             snaps.append({"label": f"N={N}", "degrees": deg})
@@ -513,8 +593,9 @@ def run_synthetic_benchmark():
                     "S_pruned": r_csn_km["S_pruned"], "serafino_class": r_csn_km["serafino_class"],
                 }
 
-        # Out-of-sample tail extrapolation: N1 = 20k -> N2 = 320k (16x growth!)
-        oos = core_fss.out_of_sample_tail_prediction(deg_20k, sub_20k, deg_320k, km_phys) if (sub_20k and deg_320k is not None) else None
+        # Out-of-sample tail extrapolation: N1 = 20k -> N2 = 320k (16x growth!) using early snapshot's kmin
+        km_oos_20k = sub_20k["kmin"] if sub_20k else km_phys
+        oos = core_fss.out_of_sample_tail_prediction(deg_20k, sub_20k, deg_320k, km_oos_20k) if (sub_20k and deg_320k is not None) else None
 
         print(f"  => PHYS(to 160k): d_phys={phys_160k['d_phys']:+.3f}+-{phys_160k['d_phys_err']:.3f}, S={phys_160k['S_phys_fixed']:.2f} | "
               f"PHYS(to 320k): d_phys={phys_320k['d_phys']:+.3f}+-{phys_320k['d_phys_err']:.3f}, d_kmax={phys_320k['d_kmax']:+.3f}, S={phys_320k['S_phys_fixed']:.2f} "
