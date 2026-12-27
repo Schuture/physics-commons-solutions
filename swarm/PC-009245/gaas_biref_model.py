@@ -14,7 +14,7 @@ and Ma et al. (2026a, 2026b).
 
 Reproduction command:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-    python3 submission/PC-009245/gaas_biref_model.py
+    python3 gaas_biref_model.py
 """
 
 import json
@@ -47,7 +47,7 @@ def zincblende_permittivity_tensor(n0, r41, E_vec, clamped=True, p44=-0.072, d14
     By exact block-matrix inversion, the Schur complement for k || z (Dz = 0) equals
     (B_{perp,perp})^{-1} IDENTICALLY, cancelling Ex and Ey to ALL orders in the linear
     Pockels tensor:
-      eps_t^{[011],[0-11]} = diag(n0^2 / (1 + n0^2 r_eff Ez), n0^2 / (1 - n0^2 r_eff Ez)).
+      eps_t^{[011],[01-1]} = diag(n0^2 / (1 + n0^2 r_eff Ez), n0^2 / (1 - n0^2 r_eff Ez)).
     """
     r_eff = r41 if clamped else (r41 + p44 * d14)
     Ex, Ey, Ez = E_vec
@@ -104,6 +104,51 @@ def transfer_matrix_4x4_anisotropic(n_inc, eps_t_layers, d_layers, n_sub, lam):
     P_inc = 0.5 * (A + B / n_inc)
     P_ref = 0.5 * (A - B / n_inc)
     return P_ref @ np.linalg.inv(P_inc)
+
+
+def solve_multilayer_ez_fourier(k_perp, d_layers, eps_layers, eps_vac, eps_sub, z1, z2):
+    """
+    Exact 2D Fourier-space Poisson BVP solver for a piecewise-constant layered dielectric
+    stack (vacuum eps_vac for z < 0, semi-infinite substrate eps_sub for z > L_tot) with
+    point sheet charges +1 at z1 and -1 at z2 (normalized by e / eps0).
+    Returns exact layer-averaged E_z(k_perp) in each layer.
+    """
+    N = len(d_layers)
+    z_edges = np.concatenate([[0.0], np.cumsum(d_layers)])
+    pts = sorted(set(list(z_edges) + [z1, z2]))
+    M = len(pts) - 1
+    slab_eps, slab_dz = [], []
+    for m in range(M):
+        zm = 0.5 * (pts[m] + pts[m + 1])
+        idx = min(max(int(np.searchsorted(z_edges, zm, side="right") - 1), 0), N - 1)
+        slab_eps.append(eps_layers[idx])
+        slab_dz.append(pts[m + 1] - pts[m])
+
+    A = np.zeros((M + 1, M + 1), dtype=np.float64)
+    rhs = np.zeros(M + 1, dtype=np.float64)
+    k = float(k_perp)
+    A[0, 0] += eps_vac * k
+    A[M, M] += eps_sub * k
+    for m in range(M):
+        h, em = slab_dz[m], slab_eps[m]
+        kh = k * h
+        if kh < 1e-5:
+            c_diag = (em / h) * (1.0 + kh * kh / 3.0)
+            c_off = (em / h) * (1.0 - kh * kh / 6.0)
+        else:
+            c_diag = em * k / np.tanh(kh)
+            c_off = em * k / np.sinh(kh)
+        A[m, m] += c_diag
+        A[m, m + 1] -= c_off
+        A[m + 1, m] -= c_off
+        A[m + 1, m + 1] += c_diag
+    rhs[pts.index(z1)] = +1.0
+    rhs[pts.index(z2)] = -1.0
+    phi = np.linalg.solve(A, rhs)
+    ez_layer = np.zeros(N)
+    for idx in range(N):
+        ez_layer[idx] = -(phi[pts.index(z_edges[idx + 1])] - phi[pts.index(z_edges[idx])]) / d_layers[idx]
+    return ez_layer
 
 
 def analyze_bragg_stack(name, n_inc, n_layers, d_layers, n_sub, lam, r41_layers, eps_dc_layers, Nz=401):
@@ -365,7 +410,11 @@ def hg_intensity_norm_uv(m, n, U, V):
     return pref * (Hm**2) * (Hn**2) * np.exp(-(U**2 + V**2))
 
 
-def hg_mode_ratios_2d(N_gl_half=80, L_u=6.0, kappas=(0.0, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 1e6)):
+def hg_mode_ratios_2d(
+    N_gl_half=80,
+    L_u=6.0,
+    kappas=(0.0, 0.25, 0.5, 1.0, 2.0, 3.0, 56.0 / 18.0, 59.0 / 18.0, 5.0, 145.0 / 18.0, 10.0, 1e6),
+):
     """
     Exact split-domain 2D Gauss-Legendre quadrature on [0, L_u]^2 (by even symmetry in u, v,
     multiplying by 4). Splitting at u=0, v=0 avoids any fractional-power singularity |v|^(2p)
@@ -437,6 +486,8 @@ def finite_correlation_length_effect(xi_vals=(0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.
     fboth = f00 + f01
     F00_dual_k1 = np.fft.fft2(f00 * (1.0 + fboth)**0.25)
     F01_dual_k1 = np.fft.fft2(f01 * (1.0 + fboth)**0.25)
+    F00_dual_inf = np.fft.fft2(f00 * (fboth**0.25))
+    F01_dual_inf = np.fft.fft2(f01 * (fboth**0.25))
 
     rows = []
     for xi in xi_vals:
@@ -450,6 +501,9 @@ def finite_correlation_length_effect(xi_vals=(0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.
         cov_d = float(np.real(np.sum(F00_dual_k1 * np.conj(F01_dual_k1) * kern)))
         s00_d = float(np.sum(np.abs(F00_dual_k1)**2 * kern))
         s01_d = float(np.sum(np.abs(F01_dual_k1)**2 * kern))
+        cov_inf = float(np.real(np.sum(F00_dual_inf * np.conj(F01_dual_inf) * kern)))
+        s00_inf = float(np.sum(np.abs(F00_dual_inf)**2 * kern))
+        s01_inf = float(np.sum(np.abs(F01_dual_inf)**2 * kern))
         rows.append({
             "xi_ell_over_w0": float(xi),
             "S01_S00_b0_analytic": float(r01_an),
@@ -458,8 +512,60 @@ def finite_correlation_length_effect(xi_vals=(0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.
             "S01_S00_b05_fft": r01_b05,
             "Corr_b0_analytic": float(corr_an),
             "Corr_k1_dual_fft": float(cov_d / np.sqrt(s00_d * s01_d)),
+            "Corr_inf_dual_fft": float(cov_inf / np.sqrt(s00_inf * s01_inf)),
         })
-    return rows
+
+    # Exact 1-sigma upper bounds on xi = ell_c / w0 from Yu et al. Fig. 12 (Corr <= 0.59 + 0.18 = 0.77)
+    def corr_b0_fn(xi_v):
+        dm = 1.0 + 2.0 * xi_v**2
+        r01 = 1.0 - 1.0 / dm + 0.75 / (dm**2)
+        return (1.0 - 0.5 / dm) / np.sqrt(r01)
+
+    def corr_fft_fn(F0, F1, xi_v):
+        kn = np.exp(-K2 * (xi_v**2))
+        cv = float(np.real(np.sum(F0 * np.conj(F1) * kn)))
+        return cv / np.sqrt(float(np.sum(np.abs(F0)**2 * kn)) * float(np.sum(np.abs(F1)**2 * kn)))
+
+    xi_yu_b0 = float(brentq(lambda x: corr_b0_fn(x) - 0.77, 0.0, 2.0))
+    xi_yu_k1 = float(brentq(lambda x: corr_fft_fn(F00_dual_k1, F01_dual_k1, x) - 0.77, 0.0, 2.0))
+    xi_yu_inf = float(brentq(lambda x: corr_fft_fn(F00_dual_inf, F01_dual_inf, x) - 0.77, 0.0, 2.0))
+
+    # Grid convergence check on FFT correlation-length bounds (N_fft = 128, 256, 512)
+    fft_conv = []
+    for Nf_c in (128, 256, 512):
+        du_c = L_box / Nf_c
+        u1_c = (np.arange(Nf_c) - Nf_c // 2) * du_c
+        Uc, Vc = np.meshgrid(u1_c, u1_c, indexing="ij")
+        f00_c = hg_intensity_norm_uv(0, 0, Uc, Vc)
+        f01_c = hg_intensity_norm_uv(0, 1, Uc, Vc)
+        fb_c = f00_c + f01_c
+        ku_c = 2.0 * np.pi * np.fft.fftfreq(Nf_c, d=du_c)
+        KUc, KVc = np.meshgrid(ku_c, ku_c, indexing="ij")
+        K2_c = KUc**2 + KVc**2
+        F0c_k1, F1c_k1 = np.fft.fft2(f00_c * (1.0 + fb_c)**0.25), np.fft.fft2(f01_c * (1.0 + fb_c)**0.25)
+        F0c_inf, F1c_inf = np.fft.fft2(f00_c * (fb_c**0.25)), np.fft.fft2(f01_c * (fb_c**0.25))
+        def _corr_c(F0, F1, xi_v):
+            kn = np.exp(-K2_c * (xi_v**2))
+            return float(np.real(np.sum(F0 * np.conj(F1) * kn))) / np.sqrt(
+                float(np.sum(np.abs(F0)**2 * kn)) * float(np.sum(np.abs(F1)**2 * kn))
+            )
+        fft_conv.append({
+            "N_fft": Nf_c,
+            "xi_max_dual_k1": float(brentq(lambda x: _corr_c(F0c_k1, F1c_k1, x) - 0.77, 0.0, 2.0)),
+            "xi_max_dual_inf": float(brentq(lambda x: _corr_c(F0c_inf, F1c_inf, x) - 0.77, 0.0, 2.0)),
+        })
+
+    bounds = {
+        "yu_corr_1sigma_upper": 0.77,
+        "xi_max_b0_analytic": xi_yu_b0,
+        "ell_c_max_Si5_um_b0": xi_yu_b0 * 482.0,
+        "xi_max_dual_k1": xi_yu_k1,
+        "ell_c_max_Si5_um_k1": xi_yu_k1 * 482.0,
+        "xi_max_dual_inf": xi_yu_inf,
+        "ell_c_max_Si5_um_inf": xi_yu_inf * 482.0,
+        "fft_grid_convergence": fft_conv,
+    }
+    return rows, bounds
 
 
 # =============================================================================
@@ -542,12 +648,39 @@ def run_all():
             "sw_tpa_depth_eff_nm": s_tmp["sw_tpa_depth_eff_nm"],
         })
 
+    # Exact 3D multilayer electrostatic Green's function verification of Gauss-law point-dipole coupling
+    def check_stack_electrostatics(n_lay, d_lay, n_sub_opt, lam_v, r41_lay, eps_lay, eps_sub_dc, w0_ref):
+        r0_e, _, _ = transfer_matrix_2x2(1.0, n_lay, d_lay, n_sub_opt, lam_v)
+        dd_dE_all = np.zeros(len(n_lay))
+        for ki in range(len(n_lay)):
+            np_a = n_lay.copy(); np_a[ki] += 1e-7
+            nm_a = n_lay.copy(); nm_a[ki] -= 1e-7
+            rp_e, _, _ = transfer_matrix_2x2(1.0, np_a, d_lay, n_sub_opt, lam_v)
+            rm_e, _, _ = transfer_matrix_2x2(1.0, nm_a, d_lay, n_sub_opt, lam_v)
+            dd_dE_all[ki] = np.imag(((rp_e - rm_e) / 2e-7) / r0_e) * 0.5 * (n_lay[ki]**3) * abs(r41_lay[ki]) * lam_v / (4.0 * np.pi)
+        z_ed = np.concatenate([[0.0], np.cumsum(d_lay)])
+        rows_e = []
+        for lbl_e, i1, i2 in [("top_bilayer", 0, 2), ("top_3_bilayers", 0, 6), ("full_stack", 0, len(n_lay))]:
+            q_g = float(np.sum(dd_dE_all[i1:i2] / eps_lay[i1:i2]))
+            row_e = {"dipole": lbl_e, "dz_um": float((z_ed[i2] - z_ed[i1]) * 1e6)}
+            for mult_k, tag_k in [(1e-4, "k_to_0"), (1.0, "kw0_1"), (2.0, "kw0_2"), (10.0, "kw0_10")]:
+                ez_k = solve_multilayer_ez_fourier(mult_k / w0_ref, d_lay, eps_lay, 1.0, eps_sub_dc, z_ed[i1], z_ed[i2])
+                row_e[f"q_exact_over_q_gauss_{tag_k}"] = float(np.sum(dd_dE_all * ez_k) / q_g)
+            rows_e.append(row_e)
+        return rows_e
+
+    multilayer_elec_check = {
+        "stack_A_on_Si_w0_294um": check_stack_electrostatics(n_A, d_A, 3.48, 1542e-9, r41_A, eps_dc_A_cryo, 11.7, 294e-6),
+        "stack_C_on_SiO2_w1_496um": check_stack_electrostatics(n_C, d_C, 1.45, 1542e-9, r41_C, eps_dc_C_rt, 3.9, 496e-6),
+    }
+
     out["part1_bragg_eo"] = {
         "stack_A_Si5_Si6": stack_A,
         "stack_B_Tanioka": stack_B,
         "stack_C_Ma2026": stack_C,
         "secondary_piezo_frac_unclamped": float(piezo_corr_frac),
         "convergence_Nz": conv_Nz,
+        "multilayer_electrostatic_green_check": multilayer_elec_check,
     }
 
     # -------------------------------------------------------------------------
@@ -665,12 +798,35 @@ def run_all():
             "rel_err_01_b05": r_tmp["beta_sweep"][2]["rel_err_01"],
         })
     hg_prod = hg_mode_ratios_2d(N_gl_half=80, L_u=6.0)
-    corr_len_table = finite_correlation_length_effect()
+    corr_len_table, corr_len_bounds = finite_correlation_length_effect()
+
+    # Dedicated summary at Si6's reported single-polarization powers (P_sat = 18 mW)
+    si6_hg_rows = []
+    P_sat_mW_ref = 18.0
+    for Pc_mW, kap_target in [
+        (0.0, 0.0),
+        (18.0, 1.0),
+        (56.0, 56.0 / P_sat_mW_ref),
+        (59.0, 59.0 / P_sat_mW_ref),
+        (145.0, 145.0 / P_sat_mW_ref),
+        (float("inf"), 1e6),
+    ]:
+        match = min(hg_prod["kappa_sweep"], key=lambda r: abs(r["P_c_over_P_sat"] - kap_target))
+        si6_hg_rows.append({
+            "P_c_mW": "inf" if np.isinf(Pc_mW) else Pc_mW,
+            "P_c_over_P_sat": "inf" if np.isinf(Pc_mW) else float(kap_target),
+            "S_01_over_S_00": match["S_01_over_S_00"],
+            "S_11_over_S_00": match["S_11_over_S_00"],
+            "S_02_over_S_00": match["S_02_over_S_00"],
+            "Corr_00_01_dual": match["Corr_00_01_dual"],
+        })
 
     out["part3_spatial_hg"] = {
         "convergence_2d_quad": conv_2d,
         "hg_production_160_split": hg_prod,
+        "si6_hg_mode_predictions_Psat18mW": si6_hg_rows,
         "finite_correlation_length": corr_len_table,
+        "finite_correlation_length_bounds": corr_len_bounds,
     }
 
     # -------------------------------------------------------------------------
@@ -689,27 +845,139 @@ def run_all():
         ("Si5 124K 2.0W @ 0.1Hz (Yu Fig.5b purple /4)", 124.0, 0.212, 482e-6, 2.0, 0.1, 6.25e-34),
     ]
     cryo_audit = []
-    u_w3_list = []
+    u_w2_list, u_w3_list = [], []
+    u_w2_si6, u_w2_si5_kedar = [], []
     u_w3_si6, u_w3_si5_kedar = [], []
+    w0_arr, Sd_arr, Pc_arr, f_arr = [], [], [], []
     for lbl, TK, Lm, w0, Pc, fHz, Sd in cryo_points:
         uw2 = (w0**2) * Sd * (fHz**1.5) / np.sqrt(Pc)
         uw3 = (w0**3) * Sd * (fHz**1.5) / np.sqrt(Pc)
+        u_w2_list.append(uw2)
         u_w3_list.append(uw3)
+        w0_arr.append(w0); Sd_arr.append(Sd); Pc_arr.append(Pc); f_arr.append(fHz)
         if "Si6" in lbl:
+            u_w2_si6.append(uw2)
             u_w3_si6.append(uw3)
         elif "Kedar Fig.5b" in lbl:
+            u_w2_si5_kedar.append(uw2)
             u_w3_si5_kedar.append(uw3)
         cryo_audit.append({
             "dataset": lbl, "T_K": TK, "w0_um": w0 * 1e6, "P_c_W": Pc, "f_Hz": fHz,
             "S_d_m2_Hz": Sd, "w0_2_Sd_f15_sqrtPc": uw2, "w0_3_Sd_f15_sqrtPc": uw3,
         })
+
+    def summarize_scaling(arr):
+        a = np.asarray(arr, dtype=np.float64)
+        mean_v = float(np.mean(a))
+        std_pop = float(np.std(a, ddof=0))
+        std_smp = float(np.std(a, ddof=1))
+        return {
+            "mean": mean_v,
+            "std_sample_ddof1": std_smp,
+            "cv_sample_pct": float(100.0 * std_smp / mean_v),
+            "std_pop_ddof0": std_pop,
+            "cv_pop_pct": float(100.0 * std_pop / mean_v),
+        }
+
+    def fit_w0_exponent(idxs):
+        x = np.log(np.asarray(w0_arr)[idxs])
+        y = np.log(np.asarray(Sd_arr)[idxs] * (np.asarray(f_arr)[idxs]**1.5) / np.sqrt(np.asarray(Pc_arr)[idxs]))
+        slope, intercept = np.polyfit(x, y, 1)
+        yhat = slope * x + intercept
+        se = float(np.sqrt(np.sum((y - yhat)**2) / (len(x) - 2) / np.sum((x - np.mean(x))**2)))
+        return {"n_fit": float(-slope), "n_se": se}
+
+    P_sat_Si6 = 0.018
+
+    def si6_dark_boost(kap):
+        I_kap = (2.0 / (15.0 * kap**2)) * ((1.0 + kap)**1.5 * (3.0 * kap - 2.0) + 2.0)
+        return float(I_kap / (0.4 * np.sqrt(kap)))
+
+    boosts_si6 = np.array([si6_dark_boost(Pc / P_sat_Si6) if "Si6" in lbl else 1.0 for lbl, *_rest in cryo_points
+                           for Pc in [_rest[3]]])
+    u_w2_darkcorr = np.asarray(u_w2_list) / boosts_si6
+    u_w3_darkcorr = np.asarray(u_w3_list) / boosts_si6
+
+    # Physically consistent saturation intensity I_sat = 2*P_sat(Si6)/(pi*w_Si6^2) applied to BOTH Si6 (18.0 mW) and Si5 (48.4 mW)
+    I_sat_consistent = 2.0 * P_sat_Si6 / (np.pi * (294e-6)**2)
+    P_sat_both_arr = 0.5 * np.pi * (np.asarray(w0_arr)**2) * I_sat_consistent
+    boosts_both = np.array([si6_dark_boost(Pc_i / Ps_i) for Pc_i, Ps_i in zip(Pc_arr, P_sat_both_arr)])
+    u_w2_Isat_both = np.asarray(u_w2_list) / boosts_both
+    u_w3_Isat_both = np.asarray(u_w3_list) / boosts_both
+
+    # Check subtracting Kedar Optica 2023 measured Si6 global residual noise S_res,y(f) = 3.37e-33 / f
+    S_res_y_Si6_coeff = 3.37e-33
+    L_Si6 = 0.06
+    Sd_arr_np = np.asarray(Sd_arr)
+    f_arr_np = np.asarray(f_arr)
+    Sd_res_sub = np.array([
+        Sd - (L_Si6**2) * (S_res_y_Si6_coeff / fHz) if "Si6" in lbl else Sd
+        for (lbl, _TK, _Lm, _w0, _Pc, fHz, Sd) in cryo_points
+    ])
+    u_w2_ressub = (np.asarray(w0_arr)**2) * Sd_res_sub * (f_arr_np**1.5) / np.sqrt(np.asarray(Pc_arr))
+    u_w3_ressub = (np.asarray(w0_arr)**3) * Sd_res_sub * (f_arr_np**1.5) / np.sqrt(np.asarray(Pc_arr))
+    u_w2_Isat_ressub = u_w2_ressub / boosts_both
+    u_w3_Isat_ressub = u_w3_ressub / boosts_both
+
+    # Quantify effect of unsubtracted Si6 global residual noise at 0.1 Hz on single-pol HG01/HG00 ratio
+    si6_hg_res_caveat = []
+    for Pc_mW, Sy_tot_01, row_idx in [(18.0, 1.4e-31, 1), (59.0, 2.0e-31, 3), (145.0, 3.5e-31, 4)]:
+        f_res = (S_res_y_Si6_coeff / 0.1) / Sy_tot_01
+        r_pure = si6_hg_rows[row_idx]["S_01_over_S_00"]
+        si6_hg_res_caveat.append({
+            "P_c_mW": Pc_mW,
+            "f_res_at_0p1Hz": float(f_res),
+            "S01_S00_pure_biref": float(r_pure),
+            "S01_S00_with_unsubtracted_Sres": float((1.0 - f_res) * r_pure + f_res),
+            "S01_S00_vinet_with_unsubtracted_Sres": float((1.0 - f_res) * 0.75 + f_res),
+        })
+
+    spot_scaling_comparison = {
+        "kedar_6_pts": {
+            "w0_2": {**summarize_scaling(u_w2_list[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w2_si5_kedar) / np.mean(u_w2_si6))},
+            "w0_3": {**summarize_scaling(u_w3_list[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w3_si5_kedar) / np.mean(u_w3_si6))},
+            "power_law_fit": fit_w0_exponent(slice(0, 6)),
+        },
+        "all_7_pts": {
+            "w0_2": summarize_scaling(u_w2_list),
+            "w0_3": summarize_scaling(u_w3_list),
+            "power_law_fit": fit_w0_exponent(slice(0, 7)),
+        },
+        "kedar_6_pts_after_consistent_Isat_correction": {
+            "I_sat_W_m2": float(I_sat_consistent),
+            "P_sat_Si5_mW": float(0.5 * np.pi * (482e-6)**2 * I_sat_consistent * 1e3),
+            "w0_2": {**summarize_scaling(u_w2_Isat_both[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w2_Isat_both[3:6]) / np.mean(u_w2_Isat_both[:3]))},
+            "w0_3": {**summarize_scaling(u_w3_Isat_both[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w3_Isat_both[3:6]) / np.mean(u_w3_Isat_both[:3]))},
+        },
+        "all_7_pts_after_consistent_Isat_correction": {
+            "w0_2": summarize_scaling(u_w2_Isat_both),
+            "w0_3": summarize_scaling(u_w3_Isat_both),
+        },
+        "kedar_6_pts_after_consistent_Isat_and_Si6_Sres_subtraction": {
+            "w0_2": {**summarize_scaling(u_w2_Isat_ressub[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w2_Isat_ressub[3:6]) / np.mean(u_w2_Isat_ressub[:3]))},
+            "w0_3": {**summarize_scaling(u_w3_Isat_ressub[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w3_Isat_ressub[3:6]) / np.mean(u_w3_Isat_ressub[:3]))},
+        },
+        "kedar_6_pts_after_Si6_Psat18mW_dark_correction": {
+            "w0_2": {**summarize_scaling(u_w2_darkcorr[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w2_darkcorr[3:6]) / np.mean(u_w2_darkcorr[:3]))},
+            "w0_3": {**summarize_scaling(u_w3_darkcorr[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w3_darkcorr[3:6]) / np.mean(u_w3_darkcorr[:3]))},
+        },
+        "kedar_6_pts_after_Si6_Sres_subtraction": {
+            "w0_2": {**summarize_scaling(u_w2_ressub[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w2_ressub[3:6]) / np.mean(u_w2_ressub[:3]))},
+            "w0_3": {**summarize_scaling(u_w3_ressub[:6]), "Si5_over_Si6_ratio": float(np.mean(u_w3_ressub[3:6]) / np.mean(u_w3_ressub[:3]))},
+        },
+        "all_7_pts_after_Si6_Sres_subtraction": {
+            "w0_2": summarize_scaling(u_w2_ressub),
+            "w0_3": summarize_scaling(u_w3_ressub),
+        },
+    }
+
     U_cryo_mean = float(np.mean(u_w3_list))
-    U_cryo_std = float(np.std(u_w3_list))
+    U_cryo_std = float(np.std(u_w3_list, ddof=0))
+    U_cryo_std_sample = float(np.std(u_w3_list, ddof=1))
     si5_over_si6_kedar_ratio = float(np.mean(u_w3_si5_kedar) / np.mean(u_w3_si6))
 
     # Si6 power-saturation curve with P_sat = 18 mW
     si6_sat_curve = []
-    P_sat_Si6 = 0.018
     I_ref_145 = float(np.sum(ws_gl * s_gl * np.sqrt(1.0 + (0.145 / P_sat_Si6) * s_gl)))
     for Pc_mW in [2.0, 5.0, 10.0, 18.0, 59.0, 145.0]:
         kap = (Pc_mW * 1e-3) / P_sat_Si6
@@ -753,6 +1021,28 @@ def run_all():
     ) * d_tpa_eff_C
     G_led890_top3 = (2.9e-6 / hw_890) * (0.28 * 3.0 / 39.0)
     G_led535_rear = 3.4e-6 / hw_535
+
+    # Quantitative bimolecular vs linear SRH recombination regime audit (Sec. 3.1)
+    d_tpa_A = stack_A["sw_tpa_depth_eff_nm"] * 1e-9
+    l_eff_2pa = 300e-9  # optical 2PA concentration thickness (~top 3 GaAs layers)
+    bimolecular_regime_audit = []
+    for lbl_b, TK_b, Pc_b, w0_b, dtpa_b, B_cm3 in [
+        ("Ma 297K P0=1 uW (plane)", 297.0, 1e-6 / T_ma, w1_ma, d_tpa_eff_C, 2.0e-10),
+        ("Ma 297K P=52 uW (plane)", 297.0, 52e-6 / T_ma, w1_ma, d_tpa_eff_C, 2.0e-10),
+        ("Si6 4.7K Pc=18 mW", 4.7, 0.018, 294e-6, d_tpa_A, 1.0e-8),
+        ("Si6 4.7K Pc=145 mW", 4.7, 0.145, 294e-6, d_tpa_A, 1.0e-8),
+        ("Si5 124K Pc=0.287 W", 124.0, 0.287, 482e-6, d_tpa_A, 1.0e-9),
+        ("Si5 124K Pc=2.0 W", 124.0, 2.00, 482e-6, d_tpa_A, 1.0e-9),
+    ]:
+        I_pk_b = 2.0 * Pc_b / (np.pi * w0_b**2)
+        G_ar_b = (beta_tpa_GaAs * I_pk_b**2 / (2.0 * hw_1542)) * dtpa_b
+        G_vol_cm3 = (G_ar_b / l_eff_2pa) * 1e-6
+        bimolecular_regime_audit.append({
+            "case": lbl_b, "T_K": TK_b, "I_peak_W_m2": float(I_pk_b),
+            "G_vol_cm3_s": float(G_vol_cm3), "B_rad_cm3_s": B_cm3,
+            "n_bim_cm3": float(np.sqrt(G_vol_cm3 / B_cm3)),
+            "tau_bim_s": float(1.0 / np.sqrt(B_cm3 * G_vol_cm3)),
+        })
 
     # Ma 2026 297 K transient & MDEV convergence + comparison
     def ma_transient_half(t, P_trans, c_rate):
@@ -818,10 +1108,110 @@ def run_all():
     a0_wu = 1.96e-22
     c_wu_1064 = a0_wu / hw_1064
 
+    # Exact algebraic bridge to Wu et al. (2512.00594v3) Eq. (14) & Eq. (11) on Stack B (1064 nm):
+    # Wu writes delta_phi_biref = 2 * eta * C_EO_ext * delta_sigma / eps0 (vacuum eps0),
+    # while our exact Gauss-law layer sum gives dphi/dsigma = (4*pi/lam) * dd_dsigma_uniform.
+    # Thus eta_Wu = eta_geom * (dphi_dsigma_uniform * EPS0) / C_EO_ext.
+    C_EO_ext_1064 = 1.3e-10
+    dphi_dsigma_B = (4.0 * np.pi / 1064e-9) * stack_B["dd_dsigma_uniform_m3_per_C"]
+    eps_r_eff_B = stack_B["C_EO_phi_rad_per_Vm"] / (dphi_dsigma_B * EPS0)
+    eta_wu_int_lo = stack_B["dd_dsigma_bilayer0_frac"] * (dphi_dsigma_B * EPS0) / C_EO_ext_1064
+    eta_wu_int_hi = 1.0 * (dphi_dsigma_B * EPS0) / C_EO_ext_1064
+    tanioka_ext_factor = C_EO_ext_1064 / stack_B["C_EO_phi_rad_per_Vm"]
+    wu_eta_bridge = {
+        "C_EO_ext_1064_rad_per_Vm": C_EO_ext_1064,
+        "C_EO_int_1064_rad_per_Vm": stack_B["C_EO_phi_rad_per_Vm"],
+        "tanioka_ext_over_int_ratio": float(tanioka_ext_factor),
+        "eps_r_eff_1064": float(eps_r_eff_B),
+        "eta_Wu_internal_range": [float(eta_wu_int_lo), float(eta_wu_int_hi)],
+        "eta_Wu_ext_scaled_range": [float(eta_wu_int_lo * tanioka_ext_factor), float(eta_wu_int_hi * tanioka_ext_factor)],
+        "wu_eq11_empirical_bound": [6.58e-4, 1.0],
+    }
+
+    # 297 K e_th sensitivity sweep (quantifying why e_th <= 0.1 s^-1 fails to flatten tau=10-50 s)
+    mdev_297_eth_sweep = []
+    for e_th_v in [0.0, 0.1, 0.5, 1.5, 3.0]:
+        row_e = {"e_th_s_inv": float(e_th_v)}
+        for tau_v in [1.0, 10.0, 20.0, 50.0]:
+            om_v = 2.0 * Ug / tau_v
+            mv = []
+            for Pt in [52e-6, 13e-6]:
+                Pc_v = Pt / T_ma
+                I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+                I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+                St_v = S_srh_kww_mirror(om_v, I1_v, w1_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, e_th_v) + \
+                       S_srh_kww_mirror(om_v, I2_v, w2_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, e_th_v)
+                mv.append(float(np.sqrt(np.sum(WUg * Kg * St_v) / tau_v)))
+            row_e[f"drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
+        mdev_297_eth_sweep.append(row_e)
+
     nabp_comp = {}
     for label_t, TK, w0 in [("Si6_4.7K", 4.7, 294e-6), ("Si6_16.7K", 16.7, 294e-6), ("Si5_124K", 124.0, 482e-6)]:
         S_psi_293 = (1.2e-11 * 0.0014)**2
         nabp_comp[label_t] = float(2.0 * (1542e-9 / (4.0 * np.pi))**2 * S_psi_293 * (TK / 293.0) * (1500e-6 / w0)**2)
+
+    # Exact finite-frequency full-Faddeeva 2D HG01/HG00 check across 0.01-1.0 Hz on Si6
+    x_ff, w_ff = np.polynomial.legendre.leggauss(60)
+    ug_ff, wg_ff = 0.5 * 6.0 * (x_ff + 1.0), 0.5 * 6.0 * w_ff
+    U_ff, V_ff = np.meshgrid(ug_ff, ug_ff, indexing="ij")
+    W2_ff = 4.0 * np.outer(wg_ff, wg_ff)
+    F00_ff = hg_intensity_norm_uv(0, 0, U_ff, V_ff)
+    F01_ff = hg_intensity_norm_uv(0, 1, U_ff, V_ff)
+    I_sat_Si6 = 2.0 * P_sat_Si6 / (np.pi * (294e-6)**2)
+    G_dark_Si6_ff = c_cryo_est * I_sat_Si6
+    si6_hg_finite_freq_check = []
+    for Pc_mW in [18.0, 59.0, 145.0]:
+        kap_ff = (Pc_mW * 1e-3) / P_sat_Si6
+        G00_ff = G_dark_Si6_ff * (1.0 + kap_ff * F00_ff)
+        G01_ff = G_dark_Si6_ff * (1.0 + kap_ff * F01_ff)
+        r_asy = float(np.sum(W2_ff * F01_ff**2 * np.sqrt(1.0 + kap_ff * F01_ff)) /
+                      np.sum(W2_ff * F00_ff**2 * np.sqrt(1.0 + kap_ff * F00_ff)))
+        row_ff = {"P_c_mW": Pc_mW, "P_c_over_P_sat": float(kap_ff), "S01_S00_high_freq_asy": r_asy}
+        for fHz_ff in [0.01, 0.1, 1.0]:
+            om_ff = 2.0 * np.pi * fHz_ff
+            s00_ff = float(np.sum(W2_ff * F00_ff**2 * J_kww_half_exact(om_ff, G00_ff)))
+            s01_ff = float(np.sum(W2_ff * F01_ff**2 * J_kww_half_exact(om_ff, G01_ff)))
+            row_ff[f"S01_S00_{str(fHz_ff).replace('.', 'p')}Hz"] = s01_ff / s00_ff
+        si6_hg_finite_freq_check.append(row_ff)
+
+    # Sensitivity check: Ma et al. (2602.04724 Eq. 6) two-component relaxation (A=0.579, beta=0.51, tau1/tau2=2.92/1.65)
+    A_ma, r_ge_gs, beta_ma_fit = 0.579, 2.92 / 1.65, 0.510
+    def ma_tr_2comp(t, P_trans, c_s):
+        Pc = P_trans / T_ma
+        I1 = 2.0 * Pc / (np.pi * w1_ma**2)
+        I2 = 2.0 * Pc / (np.pi * w2_ma**2)
+        tr1 = np.sum(ws_gl * (A_ma * np.exp(-(c_s * I1 * s_gl * t)**beta_ma_fit) + (1.0 - A_ma) * np.exp(-r_ge_gs * c_s * I1 * s_gl * t)))
+        tr2 = np.sum(ws_gl * (A_ma * np.exp(-(c_s * I2 * s_gl * t)**beta_ma_fit) + (1.0 - A_ma) * np.exp(-r_ge_gs * c_s * I2 * s_gl * t)))
+        return 0.5 * (tr1 + tr2)
+    c_s_2comp = brentq(lambda c: ma_tr_2comp(1.3, 10e-6, c) - 0.5, 1e-9, 1e-4)
+    t49_2comp = brentq(lambda t: ma_tr_2comp(t, 49e-6, c_s_2comp) - 0.5, 1e-3, 10.0)
+    def S_2comp_mirror(omega_arr, I_peak, w0, k_cap, k_opt, e_th, N_s=48):
+        nd, wt = np.polynomial.legendre.leggauss(N_s)
+        s = 0.5 * (nd + 1.0); ws = 0.5 * wt
+        om = np.asarray(omega_arr)[:, None]
+        I_s = I_peak * s[None, :]
+        R_fill = k_cap * I_s; R_empty = e_th + k_opt * I_s
+        Gs = R_fill + R_empty; Ge = r_ge_gs * Gs
+        v_t = (R_fill * R_empty) / (Gs * Gs)
+        J = A_ma * J_kww_half_exact(om, Gs) + (1.0 - A_ma) * (Ge / (Ge**2 + om**2))
+        return (2.0 / (np.pi * w0**2)) * np.sum(ws[None, :] * s[None, :] * v_t * J, axis=1)
+    ma_2comp_drops = {}
+    for tau_v in [1.0, 10.0, 20.0, 50.0]:
+        om_v = 2.0 * Ug / tau_v
+        mv = []
+        for Pt in [52e-6, 13e-6]:
+            Pc_v = Pt / T_ma
+            I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+            I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+            St_v = S_2comp_mirror(om_v, I1_v, w1_ma, 0.1 * c_s_2comp, 0.9 * c_s_2comp, 1.5) + \
+                   S_2comp_mirror(om_v, I2_v, w2_ma, 0.1 * c_s_2comp, 0.9 * c_s_2comp, 1.5)
+            mv.append(float(np.sqrt(np.sum(WUg * Kg * St_v) / tau_v)))
+        ma_2comp_drops[f"drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
+    ma_eq6_two_component_check = {
+        "c_s_2comp_m2_per_Ws": float(c_s_2comp),
+        "t_half_49uW_s": float(t49_2comp),
+        "mdev_drops_eth_1p5": ma_2comp_drops,
+    }
 
     # Prediction #1: Exact 2D Gaussian-averaged LED crossover for cryogenic Si6 (16 K, P_c = 0.15 W, f = 0.1 Hz)
     # Comparing:
@@ -849,7 +1239,8 @@ def run_all():
 
     S_amb_dark_base = S_led_2d_ambipolar(0.0, G_dark_Si6)
     S_amb_zero_base = S_led_2d_ambipolar(0.0, 0.0)
-    S_uni_base = S_led_2d_unipolar(0.0, G_dark_Si6)
+    S_uni_base_05 = S_led_2d_unipolar(0.0, G_dark_Si6, f_cap0=0.5)
+    S_uni_base_01 = S_led_2d_unipolar(0.0, G_dark_Si6, f_cap0=0.1)
     led_crossover_2d = []
     for M_led in [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0, 30000.0]:
         G_eff = G_dark_Si6 + G_peak_Si6 * np.sqrt(1.0 + M_led**2)
@@ -858,15 +1249,21 @@ def run_all():
             "f_star_peak_Hz": float(G_eff / (2.0 * np.pi)),
             "ambipolar_Psat18mW_ratio": S_led_2d_ambipolar(M_led, G_dark_Si6) / S_amb_dark_base,
             "ambipolar_Gdark0_ratio": S_led_2d_ambipolar(M_led, 0.0) / S_amb_zero_base,
-            "unipolar_Psat18mW_ratio": S_led_2d_unipolar(M_led, G_dark_Si6) / S_uni_base,
+            "unipolar_Psat18mW_fcap05_ratio": S_led_2d_unipolar(M_led, G_dark_Si6, f_cap0=0.5) / S_uni_base_05,
+            "unipolar_Psat18mW_fcap01_ratio": S_led_2d_unipolar(M_led, G_dark_Si6, f_cap0=0.1) / S_uni_base_01,
         })
 
     out["part4_quantitative_audit"] = {
         "pref_high_exact": float(pref_high),
         "ffm_mdev_exact_closed": float(ffm_exact_closed),
         "cryo_datasets": cryo_audit,
+        "spot_scaling_comparison": spot_scaling_comparison,
+        "si6_hg_residual_noise_caveat": si6_hg_res_caveat,
+        "si6_hg_finite_freq_check": si6_hg_finite_freq_check,
+        "wu_eta_bridge_1064nm": wu_eta_bridge,
         "U_cryo_mean_w03": U_cryo_mean,
         "U_cryo_std_w03": U_cryo_std,
+        "U_cryo_std_sample_w03": U_cryo_std_sample,
         "Si5_over_Si6_Kedar_w03_ratio": si5_over_si6_kedar_ratio,
         "si6_saturation_curve": si6_sat_curve,
         "c_cryo_est_m2_per_Ws": float(c_cryo_est),
@@ -888,10 +1285,13 @@ def run_all():
         "G_led890_top3_m2s": float(G_led890_top3),
         "G_tpa_mode_avg_over_led890_ratio": float(G_tpa_mode_avg_2mir / G_led890_top3),
         "G_led535_rear_m2s": float(G_led535_rear),
+        "bimolecular_regime_audit": bimolecular_regime_audit,
         "c_wu_1064_m2_per_Ws": float(c_wu_1064),
         "a0_wu_cm2": float(a0_wu * 1e4),
         "conv_mdev": conv_mdev,
         "mdev_297_srh": mdev_297_srh,
+        "mdev_297_eth_sensitivity": mdev_297_eth_sweep,
+        "ma_eq6_two_component_check": ma_eq6_two_component_check,
         "nabp_p63_comparison_S_d_1Hz_m2_Hz": nabp_comp,
         "led_crossover_2d_0p1Hz": led_crossover_2d,
     }
@@ -902,19 +1302,32 @@ def run_all():
         json.dump(out, f, indent=2)
 
     print(f"Completed in {out['runtime_sec']:.2f} s -> {out_path}")
-    print(f"[Fix 1] Ex all-orders resid (4x4): {stack_A['dphi_Ex_all_orders_resid']:.2e}, Schur(1e8 V/m): {stack_A['schur_Ex_exact_resid_1e8Vm']:.2e}")
-    print(f"[Fix 2] Stack C d_tpa_eff (with nH^2): {stack_C['sw_tpa_depth_eff_nm']:.3f} nm; "
+    print(f"[Part 1] Ex all-orders resid (4x4): {stack_A['dphi_Ex_all_orders_resid']:.2e}, Schur(1e8 V/m): {stack_A['schur_Ex_exact_resid_1e8Vm']:.2e}")
+    print(f"[Part 1] Stack C d_tpa_eff (with nH^2): {stack_C['sw_tpa_depth_eff_nm']:.3f} nm; "
           f"G_tpa_peak={G_tpa_peak_plane:.3e}, G_tpa_mode_avg_2mir={G_tpa_mode_avg_2mir:.3e} vs G_led890={G_led890_top3:.3e} (ratio={G_tpa_mode_avg_2mir/G_led890_top3:.2f})")
+    st_row = scaling_table[4]
+    print(f"[Part 2] Exact stationary root r={st_row['omega_over_Gamma_star']:.6f}, J={st_row['J_exact']:.6f}, alpha_eff={st_row['alpha_eff']:.6f}, beta_I={st_row['beta_I_exact']:.2e}")
+    print(f"[Part 3] Split-domain 2D HG (160^2) beta_I=0.5 rel_err: {conv_2d[3]['rel_err_01_b05']:.2e}; "
+          f"S01/S00 @ 18/59/145/inf mW (Psat=18mW): "
+          f"{si6_hg_rows[1]['S_01_over_S_00']:.4f}/{si6_hg_rows[3]['S_01_over_S_00']:.4f}/"
+          f"{si6_hg_rows[4]['S_01_over_S_00']:.4f}/{si6_hg_rows[5]['S_01_over_S_00']:.4f}")
+    print(f"[Part 3] Yu Fig.12 1-sigma ell_c bound (Si5): {corr_len_bounds['ell_c_max_Si5_um_inf']:.1f}-{corr_len_bounds['ell_c_max_Si5_um_b0']:.1f} um "
+          f"(xi <= {corr_len_bounds['xi_max_dual_inf']:.3f}-{corr_len_bounds['xi_max_b0_analytic']:.3f})")
+    k6 = spot_scaling_comparison["kedar_6_pts"]
+    a7 = spot_scaling_comparison["all_7_pts"]
+    print(f"[Part 4] Table 4 Kedar 6 CV(ddof=1): w0^2={k6['w0_2']['cv_sample_pct']:.1f}% vs w0^3={k6['w0_3']['cv_sample_pct']:.1f}%; "
+          f"All 7 CV(ddof=1): w0^2={a7['w0_2']['cv_sample_pct']:.1f}% vs w0^3={a7['w0_3']['cv_sample_pct']:.1f}%; "
+          f"U_w03 = ({U_cryo_mean:.2e} +- {U_cryo_std_sample:.2e} [sample])")
+    print(f"[Part 4] Wu Eq.11 bridge (1064nm): eta_Wu={wu_eta_bridge['eta_Wu_internal_range'][0]:.3e}-{wu_eta_bridge['eta_Wu_internal_range'][1]:.3e} "
+          f"(ext-scaled: {wu_eta_bridge['eta_Wu_ext_scaled_range'][0]:.3e}-{wu_eta_bridge['eta_Wu_ext_scaled_range'][1]:.3e}; Wu bound: 6.58e-4 < eta < 1)")
     pk_dark = max(led_crossover_2d, key=lambda x: x["ambipolar_Psat18mW_ratio"])
     pk_zero = max(led_crossover_2d, key=lambda x: x["ambipolar_Gdark0_ratio"])
-    print(f"[Fix 3] 2D LED crossover @0.1Hz: ambipolar(Psat=18mW) peak={pk_dark['ambipolar_Psat18mW_ratio']:.2f}x at M={pk_dark['M_led_Ieq_over_Ipeak']}, "
+    print(f"[Part 4] 2D LED crossover @0.1Hz: ambipolar(Psat=18mW) peak={pk_dark['ambipolar_Psat18mW_ratio']:.2f}x at M={pk_dark['M_led_Ieq_over_Ipeak']}, "
           f"ambipolar(Gd=0) peak={pk_zero['ambipolar_Gdark0_ratio']:.2f}x at M={pk_zero['M_led_Ieq_over_Ipeak']}, "
-          f"unipolar at M=300: {led_crossover_2d[6]['unipolar_Psat18mW_ratio']:.4f}x")
-    print(f"[Fix 3-bonus] Split-domain 2D HG (160^2) beta_I=0.5 rel_err: {conv_2d[3]['rel_err_01_b05']:.2e}")
-    print(f"[Fix 4] Cryo U_w03 = ({U_cryo_mean:.2e} +- {U_cryo_std:.2e}), Si5/Si6 Kedar ratio={si5_over_si6_kedar_ratio:.3f}, "
-          f"K_amp(297/cryo)={K_amp_297/K_amp_cryo_v009:.2f}, Gauss scope Gd=1: b_cav={gauss_scaling_scope[2]['beta_cav']:.4f} vs naive={gauss_scaling_scope[2]['naive_gamma_peak_times_alpha_minus_1']:.4f}")
-    st_row = scaling_table[4]
-    print(f"[Fix 5] Exact stationary root r={st_row['omega_over_Gamma_star']:.6f}, J={st_row['J_exact']:.6f}, alpha_eff={st_row['alpha_eff']:.6f}, beta_I={st_row['beta_I_exact']:.2e}")
+          f"unipolar(fcap0=0.5)@M=300: {led_crossover_2d[6]['unipolar_Psat18mW_fcap05_ratio']:.4f}x, "
+          f"unipolar(fcap0=0.1)@M=10/300/3e4: {led_crossover_2d[3]['unipolar_Psat18mW_fcap01_ratio']:.2f}x/"
+          f"{led_crossover_2d[6]['unipolar_Psat18mW_fcap01_ratio']:.2f}x/{led_crossover_2d[10]['unipolar_Psat18mW_fcap01_ratio']:.4f}x")
+    print(f"[Part 4] K_amp(297/cryo)={K_amp_297/K_amp_cryo_v009:.2f}, Gauss scope Gd=1: b_cav={gauss_scaling_scope[2]['beta_cav']:.4f} vs naive={gauss_scaling_scope[2]['naive_gamma_peak_times_alpha_minus_1']:.4f}")
 
 
 if __name__ == "__main__":
