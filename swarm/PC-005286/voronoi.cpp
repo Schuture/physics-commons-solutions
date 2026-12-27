@@ -1380,6 +1380,8 @@ int main(int argc, char** argv) {
     int bisect_steps = 28;
     int max_iter = 200000;
     double dgamma_post = 2e-3; // step size for post-critical linear scan, or 0 for log grid
+    double dgamma_max = 0.1601; // max delta_gamma on post-critical log grid
+    int strict_step = 0;       // 1: keep post-critical step <= dgamma_post (0.004 above 0.15) with 1e-9 intermediate tol
     std::string mode = "fss";  // "fss" (bisect + log grid) or "scan" (uniform scan like Huang et al.)
     std::string out_path = "";
 
@@ -1401,6 +1403,8 @@ int main(int argc, char** argv) {
         else if (a == "--bisect") bisect_steps = next_i();
         else if (a == "--maxiter") max_iter = next_i();
         else if (a == "--dgpost") dgamma_post = next_d();
+        else if (a == "--dgmax") dgamma_max = next_d();
+        else if (a == "--strictstep") strict_step = next_i();
         else if (a == "--mode") mode = argv[++i];
         else if (a == "--out") out_path = argv[++i];
     }
@@ -1411,9 +1415,9 @@ int main(int argc, char** argv) {
         if (!fp) { std::cerr << "Cannot open " << out_path << "\n"; return 1; }
     }
 
-    // Logarithmic delta_gamma grid above gamma_c (compact 19 pts for fast high-statistics FSS, or dense)
+    // Logarithmic delta_gamma grid above gamma_c (2 pts per factor of 2, ~7 per decade)
     std::vector<double> dgs;
-    for (double x = 1e-4; x <= 0.1601; x *= 1.4142135623730951) { // 2 pts per factor of 2 (~7 per decade)
+    for (double x = 1e-4; x <= dgamma_max; x *= 1.4142135623730951) {
         dgs.push_back(x);
     }
 
@@ -1549,11 +1553,14 @@ int main(int argc, char** argv) {
             bool step_conv = true;
             while (cur_dg + 1e-12 < target_dg) {
                 double rem = target_dg - cur_dg;
-                double step_cap = (target_dg <= 0.02) ? dgamma_post : std::max(dgamma_post, 0.01);
+                double step_cap = strict_step
+                    ? ((target_dg <= 0.15) ? dgamma_post : std::min(0.004, std::max(dgamma_post, 0.004)))
+                    : ((target_dg <= 0.02) ? dgamma_post : std::max(dgamma_post, 0.01));
                 double st = (dgamma_post > 0.0) ? std::min(rem, step_cap) : rem;
                 sys.apply_affine_shear(st);
                 bool is_final = (cur_dg + st + 1e-12 >= target_dg);
-                double stol = is_final ? ftol : std::max(ftol, 1e-11);
+                double inter_tol = strict_step ? 1e-9 : 1e-11;
+                double stol = is_final ? ftol : std::max(ftol, inter_tol);
                 auto res = sys.minimize_fire(stol, max_iter);
                 step_flips += res.flips;
                 if (!res.converged) step_conv = false;
