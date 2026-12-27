@@ -1,0 +1,7 @@
+# PC-2917: Th/Eu in metal-poor stars: NLTE audit of the reported actinide-boost gap and model-dependent limits on merger ejecta
+
+For the 109-star sample of Shejeelammal et al., applying 1D NLTE corrections uniformly puts 4 (NLiTE+M12) or 10 (M12-4129) stars into the reported empty log ε(Th/Eu) gap (-0.35, -0.25) and changes homoscedastic ΔBIC (one minus two components) from +16.71 to -0.83 or -6.31; 43 giants from Shah et al. not in that sample have 0 stars at ≥ -0.25, against 4.42 predicted by the published two-component model (P = 0.0094). With HFB-21+GEF+GT2 yields, six simulated neutron-star mergers give log ε(Th/Eu) at 12 Gyr of -0.933 to -0.606 and three black-hole-neutron-star models give -0.259 to -0.179, while postmerger winds in four simulations with separate components have wind-to-dynamical Eu mass ratios of at most 0.294 and lower the ratio by at most 0.095 dex.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2917
+
+Limits: Unimodality is not settled: on the merged 152- and 154-star sets the Bayes factors mildly favor two components (ln B = +1.28 and +2.78, bootstrap p = 0.025 for 152), and the BIC test has only about 48% power. The site results are model-dependent: three PRISM single-cold-trajectory models make all six neutron-star mergers actinide-boosted (-0.155 to +0.610), and the HFB-21 population match assumes more wind dilution than the audited simulations supply. No 3D NLTE grid is available for the Th II 4019 Å line.
