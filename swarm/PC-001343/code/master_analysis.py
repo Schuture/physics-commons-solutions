@@ -18,9 +18,10 @@ Performs:
        - Reciprocal-space sampling (N_dir, dq, dr) and order-parameter cutoffs (d6, n_conn, theta_c)
        - Full-box liquid-background subtraction check S_tot(q) - (1-X)*S_liq(q)
   5. Integrates EDMD-measured (c*, kappa_domain, alpha, L_dom) with exact JMAK / Harland-van Megen
-     population balance and physical upper bounds (Stokes sedimentation, V_scat, cuvette geometry,
-     causality) to tabulate the exact matched-conditions bias B(eta) and joint (delta_phi, B(eta))
-     reconciliation against all 7 published experimental Bragg/light-scattering datasets.
+     population balance and physical upper bounds (finite-Pe_g Stokes sedimentation, whole-crystal
+     cell-size geometry, and primary-nucleus sparsity diagnostics) to tabulate the exact
+     matched-conditions bias B(eta) and joint (delta_phi, B(eta)) reconciliation against all 7
+     published experimental Bragg/light-scattering datasets.
 """
 import argparse
 import json
@@ -32,7 +33,9 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import curve_fit
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "data"))
+sys.path.insert(0, SCRIPT_DIR)
 from jmak_bragg_bounds import (
     load_published_data,
     build_consensus_sim_curves,
@@ -161,151 +164,196 @@ def read_log_DL(runs_dir, tag):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs_dir", default=".tmp/PC-001343/work/runs")
-    ap.add_argument("--ana_bin", default=".tmp/PC-001343/work/analyze_bragg")
-    ap.add_argument("--fb_bin", default=".tmp/PC-001343/work/fullbox_bg_check")
+    ap.add_argument("--runs_dir", default=None)
+    ap.add_argument("--ana_bin", default=None)
+    ap.add_argument("--fb_bin", default=None)
+    ap.add_argument("--from_saved", action="store_true",
+                    help="Recompute derived per-grown-particle metrics, matched-size table, and master bias JSON from saved CSVs.")
     args = ap.parse_args()
 
-    runs_dir = args.runs_dir
-    sq_dir = os.path.join(os.path.dirname(runs_dir), "sq_all")
-    os.makedirs(sq_dir, exist_ok=True)
-    os.makedirs("submission/PC-001343/data", exist_ok=True)
-    ana_bin = args.ana_bin
+    os.makedirs(DATA_DIR, exist_ok=True)
+    snap_csv = os.path.join(DATA_DIR, "edmd_snapshots_full.csv")
+    traj_csv = os.path.join(DATA_DIR, "edmd_trajectory_master.csv")
+    match_csv = os.path.join(DATA_DIR, "edmd_matched_size.csv")
+    bias_json = os.path.join(DATA_DIR, "master_bias_table.json")
 
-    # Load all queue logs present in runs_dir
-    log_files = [os.path.join(runs_dir, fn) for fn in ["queue1_analysis.txt", "queue2_analysis.txt", "queue3_extra.txt", "repro_analysis.txt"] if os.path.exists(os.path.join(runs_dir, fn))]
-    meta, df = parse_queues(log_files)
+    if args.from_saved or args.runs_dir is None:
+        df = pd.read_csv(snap_csv)
+        tdf = pd.read_csv(traj_csv)
+        # Recompute / ensure bias-governing per-grown-particle and per-grown-volume columns exist
+        dN_arr = np.maximum(1.0, tdf["N_cl_end"].values - tdf["N_seed"].values)
+        rho_end = []
+        for _, tr in tdf.iterrows():
+            sub = df[(df["tag"] == tr["tag"]) & np.isclose(df["time"], tr["t_end"])]
+            rho_end.append(float(sub["rho_cl"].iloc[0]) if not sub.empty else np.nan)
+        rho_end = np.array(rho_end)
+        tdf["dN_grown"] = dN_arr.astype(int)
+        tdf["fit_per_dN"] = np.where(~np.isnan(tdf["M_fit"]), np.maximum(0.0, tdf["M_fit"] - 1.0) / dN_arr, np.nan)
+        tdf["raw_per_dN"] = np.maximum(0.0, tdf["M_raw111"] - 1.0) / dN_arr
+        tdf["eff3d_per_dN"] = np.maximum(0.0, tdf["N_eff_3d"] - 1.0) / dN_arr
+        tdf["m220_per_dN"] = np.maximum(0.0, tdf["M_220"] - 1.0) / dN_arr
+        tdf["kd_fit_over_c"] = rho_end * tdf["fit_per_dN"]
+        tdf["L_dom_fit"] = np.where(tdf["kd_fit_over_c"] > 1e-12, (1.0 / tdf["kd_fit_over_c"]) ** (1.0 / 3.0), np.nan)
+        tdf.to_csv(traj_csv, index=False)
+        runs_dir = None
+        fb_bin = None
+    else:
+        runs_dir = args.runs_dir
+        sq_dir = os.path.join(os.path.dirname(runs_dir), "sq_all")
+        os.makedirs(sq_dir, exist_ok=True)
+        ana_bin = args.ana_bin
+        fb_bin = args.fb_bin
 
-    # Run triplet deconvolution on every snapshot with N_cl >= 200
-    deconv_cols = {k: [] for k in ["q111_fit", "w111_fit", "L_fit", "M_fit", "M_fit_HvM", "S_100", "S_002", "S_101"]}
-    for idx, row in df.iterrows():
-        if row["N_cl"] >= 200 and "liq" not in row["tag"]:
-            snap_path = os.path.join(runs_dir, row["snap"])
-            sq_path = os.path.join(sq_dir, row["snap"].replace(".bin", ".csv"))
-            if not os.path.exists(sq_path):
-                subprocess.run(
-                    [ana_bin, "--snap", snap_path, "--dq", "0.005", "--dr", "0.002", "--save_sq", sq_path],
-                    stdout=subprocess.DEVNULL, check=True, env={**os.environ, "OMP_NUM_THREADS": "1"}
-                )
-            V_cl = row["N_cl"] / row["rho_cl"]
-            res = deconvolve_sq_file(sq_path, V_cl)
-            for k in deconv_cols:
-                deconv_cols[k].append(res[k])
-        else:
-            for k in deconv_cols:
-                deconv_cols[k].append(np.nan)
-    for k, v in deconv_cols.items():
-        df[k] = v
+        # Load all queue logs present in runs_dir
+        log_files = [os.path.join(runs_dir, fn) for fn in ["queue1_analysis.txt", "queue2_analysis.txt", "queue3_extra.txt", "repro_analysis.txt"] if os.path.exists(os.path.join(runs_dir, fn))]
+        meta, df = parse_queues(log_files)
 
-    df.to_csv("submission/PC-001343/data/edmd_snapshots_full.csv", index=False)
+        # Run triplet deconvolution on every snapshot with N_cl >= 200
+        deconv_cols = {k: [] for k in ["q111_fit", "w111_fit", "L_fit", "M_fit", "M_fit_HvM", "S_100", "S_002", "S_101"]}
+        for idx, row in df.iterrows():
+            if row["N_cl"] >= 200 and "liq" not in row["tag"]:
+                snap_path = os.path.join(runs_dir, row["snap"])
+                sq_path = os.path.join(sq_dir, row["snap"].replace(".bin", ".csv"))
+                if not os.path.exists(sq_path):
+                    subprocess.run(
+                        [ana_bin, "--snap", snap_path, "--dq", "0.005", "--dr", "0.002", "--save_sq", sq_path],
+                        stdout=subprocess.DEVNULL, check=True, env={**os.environ, "OMP_NUM_THREADS": "1"}
+                    )
+                V_cl = row["N_cl"] / row["rho_cl"]
+                res = deconvolve_sq_file(sq_path, V_cl)
+                for k in deconv_cols:
+                    deconv_cols[k].append(res[k])
+            else:
+                for k in deconv_cols:
+                    deconv_cols[k].append(np.nan)
+        for k, v in deconv_cols.items():
+            df[k] = v
 
-    # Summarize all trajectories
-    traj_rows = []
-    for tag, g in df.groupby("tag"):
-        if "liq" in tag:
-            continue
-        g = g.sort_values("time")
-        m = meta.get(tag, {})
-        DL, tauL, Z0 = read_log_DL(runs_dir, tag)
-        gg = g[g["N_cl"] >= 200]
-        if len(gg) < 2:
-            gg = g[g["N_cl"] >= 50]
-        if len(gg) < 1:
-            continue
-        gg_grow = gg[gg["time"] >= 20.0] if (gg["time"] >= 20.0).sum() >= 2 else gg
-        c_edmd = float(np.polyfit(gg_grow["time"].values, gg_grow["R_eq"].values, 1)[0]) if len(gg_grow) >= 2 else np.nan
-        c_star = c_edmd * tauL if (not np.isnan(c_edmd) and not np.isnan(tauL)) else np.nan
+        df.to_csv(snap_csv, index=False)
 
-        last = gg.iloc[-1]
-        rho_cl = float(last["rho_cl"])
-        N_cl_end = float(last["N_cl"])
-        N_seed_i = int(m.get("N_seed", 0))
-        dN_grown = max(1.0, N_cl_end - N_seed_i)  # Newly grown crystal volume (removes seed-size confounding!)
-        V_cl_end = N_cl_end / rho_cl
+        # Summarize all trajectories
+        traj_rows = []
+        for tag, g in df.groupby("tag"):
+            if "liq" in tag:
+                continue
+            g = g.sort_values("time")
+            m = meta.get(tag, {})
+            DL, tauL, Z0 = read_log_DL(runs_dir, tag)
+            gg = g[g["N_cl"] >= 200]
+            if len(gg) < 2:
+                gg = g[g["N_cl"] >= 50]
+            if len(gg) < 1:
+                continue
+            gg_grow = gg[gg["time"] >= 20.0] if (gg["time"] >= 20.0).sum() >= 2 else gg
+            c_edmd = float(np.polyfit(gg_grow["time"].values, gg_grow["R_eq"].values, 1)[0]) if len(gg_grow) >= 2 else np.nan
+            c_star = c_edmd * tauL if (not np.isnan(c_edmd) and not np.isnan(tauL)) else np.nan
 
-        kd_3d = rho_cl * c_star * (float(last["N_dom_3d"]) / N_cl_end) if (c_star and c_star > 0) else np.nan
-        kd_eff3d_dN = rho_cl * c_star * (max(0.0, float(last["N_eff_3d"]) - 1.0) / dN_grown) if (c_star and c_star > 0) else np.nan
-        kd_raw_dN = rho_cl * c_star * (max(0.0, float(last["M_cal111"]) - 1.0) / dN_grown) if (c_star and c_star > 0) else np.nan
-        kd_220_dN = rho_cl * c_star * (max(0.0, float(last["M_cal220"]) - 1.0) / dN_grown) if (c_star and c_star > 0) else np.nan
-        kd_fit = rho_cl * c_star * (float(last["M_fit"]) / N_cl_end) if (c_star and c_star > 0 and not np.isnan(last["M_fit"])) else np.nan
-        kd_fit_dN = rho_cl * c_star * (max(0.0, float(last["M_fit"]) - 1.0) / dN_grown) if (c_star and c_star > 0 and not np.isnan(last["M_fit"])) else np.nan
-        kd_rhcp = rho_cl * c_star * (float(last["N_dom_rhcp"]) / N_cl_end) if (c_star and c_star > 0) else np.nan
+            last = gg.iloc[-1]
+            rho_cl = float(last["rho_cl"])
+            N_cl_end = float(last["N_cl"])
+            N_seed_i = int(m.get("N_seed", 0))
+            dN_grown = max(1.0, N_cl_end - N_seed_i)  # Newly grown crystal volume (removes seed-size confounding!)
+            V_cl_end = N_cl_end / rho_cl
 
-        # Power-law exponents M ~ R^alpha over steady-state growing window (t >= 40, N_cl >= 1000) and full window (t >= 20)
-        gfit = gg[(gg["time"] >= 40.0) & (gg["N_cl"] >= 1000) & (~gg["M_fit"].isna())]
-        if len(gfit) < 3:
-            gfit = gg[(gg["time"] >= 20.0) & (gg["N_cl"] >= 400) & (~gg["M_fit"].isna())]
-        alpha_fit, alpha_raw, alpha_3d, alpha_rhcp, alpha_eff3d = [np.nan] * 5
-        if len(gfit) >= 3 and (gfit["R_eq"].max() / gfit["R_eq"].min() > 1.08):
-            lr = np.log(gfit["R_eq"].values)
-            alpha_fit = float(np.polyfit(lr, np.log(np.maximum(0.2, gfit["M_fit"].values)), 1)[0])
-            alpha_raw = float(np.polyfit(lr, np.log(np.maximum(0.2, gfit["M_cal111"].values)), 1)[0])
-            alpha_3d = float(np.polyfit(lr, np.log(np.maximum(1.0, gfit["N_dom_3d"].values)), 1)[0])
-            alpha_eff3d = float(np.polyfit(lr, np.log(np.maximum(1.0, gfit["N_eff_3d"].values)), 1)[0])
-            alpha_rhcp = float(np.polyfit(lr, np.log(np.maximum(1.0, gfit["N_dom_rhcp"].values)), 1)[0])
+            fit_per_dN = max(0.0, float(last["M_fit"]) - 1.0) / dN_grown if not np.isnan(last["M_fit"]) else np.nan
+            raw_per_dN = max(0.0, float(last["M_cal111"]) - 1.0) / dN_grown
+            eff3d_per_dN = max(0.0, float(last["N_eff_3d"]) - 1.0) / dN_grown
+            m220_per_dN = max(0.0, float(last["M_cal220"]) - 1.0) / dN_grown
+            kd_fit_over_c = rho_cl * fit_per_dN if not np.isnan(fit_per_dN) else np.nan
+            L_dom_fit = (1.0 / kd_fit_over_c) ** (1.0 / 3.0) if (not np.isnan(kd_fit_over_c) and kd_fit_over_c > 1e-12) else np.nan
 
-        traj_rows.append({
-            "tag": tag,
-            "N": int(m.get("N", last["N_tot"])),
-            "eta_target": float(m.get("eta_target", np.nan)),
-            "eta_fl_end": float(last["eta_fl"]),
-            "eta_fl_mid": float(gg_grow["eta_fl"].mean()),
-            "poly": float(m.get("poly", 0.0)),
-            "seed_type": m.get("seed_type", "?"),
-            "N_seed": int(m.get("N_seed", 0)),
-            "t_end": float(last["time"]),
-            "DL_edmd": DL,
-            "tauL_edmd": tauL,
-            "c_edmd": c_edmd,
-            "c_star": c_star,
-            "N_cl_end": int(N_cl_end),
-            "R_eq_end": float(last["R_eq"]),
-            "f_fcc": float(last["f_fcc"]),
-            "f_hcp": float(last["f_hcp"]),
-            "N_dom_3d": int(last["N_dom_3d"]),
-            "N_eff_3d": float(last["N_eff_3d"]),
-            "N_dom_rhcp": int(last["N_dom_rhcp"]),
-            "N_eff_rhcp": float(last["N_eff_rhcp"]),
-            "L_fit": float(last["L_fit"]),
-            "M_fit": float(last["M_fit"]),
-            "M_fit_HvM": float(last["M_fit_HvM"]),
-            "M_raw111": float(last["M_cal111"]),
-            "M_220": float(last["M_cal220"]),
-            "kd_fit": kd_fit,
-            "kd_fit_dN": kd_fit_dN,
-            "kd_raw_dN": kd_raw_dN,
-            "kd_eff3d_dN": kd_eff3d_dN,
-            "kd_220_dN": kd_220_dN,
-            "kd_3d": kd_3d,
-            "kd_rhcp": kd_rhcp,
-            "p_twin_fit": float(last["M_fit"]) / V_cl_end if not np.isnan(last["M_fit"]) else np.nan,
-            "alpha_fit": alpha_fit,
-            "alpha_raw": alpha_raw,
-            "alpha_3d": alpha_3d,
-            "alpha_eff3d": alpha_eff3d,
-            "alpha_rhcp": alpha_rhcp,
-            "dT_rel": float(m.get("done_dT/T", np.nan)),
-            "min_gap_end": float(m.get("done_min_gap", np.nan)),
-        })
+            kd_3d = rho_cl * c_star * (float(last["N_dom_3d"]) / N_cl_end) if (c_star and c_star > 0) else np.nan
+            kd_eff3d_dN = rho_cl * c_star * eff3d_per_dN if (c_star and c_star > 0) else np.nan
+            kd_raw_dN = rho_cl * c_star * raw_per_dN if (c_star and c_star > 0) else np.nan
+            kd_220_dN = rho_cl * c_star * m220_per_dN if (c_star and c_star > 0) else np.nan
+            kd_fit = rho_cl * c_star * (float(last["M_fit"]) / N_cl_end) if (c_star and c_star > 0 and not np.isnan(last["M_fit"])) else np.nan
+            kd_fit_dN = rho_cl * c_star * fit_per_dN if (c_star and c_star > 0 and not np.isnan(fit_per_dN)) else np.nan
+            kd_rhcp = rho_cl * c_star * (float(last["N_dom_rhcp"]) / N_cl_end) if (c_star and c_star > 0) else np.nan
 
-    tdf = pd.DataFrame(traj_rows).sort_values(["poly", "seed_type", "N", "eta_target", "tag"])
-    tdf.to_csv("submission/PC-001343/data/edmd_trajectory_master.csv", index=False)
+            # Power-law exponents M ~ R^alpha over steady-state growing window (t >= 40, N_cl >= 1000) and full window (t >= 20)
+            gfit = gg[(gg["time"] >= 40.0) & (gg["N_cl"] >= 1000) & (~gg["M_fit"].isna())]
+            if len(gfit) < 3:
+                gfit = gg[(gg["time"] >= 20.0) & (gg["N_cl"] >= 400) & (~gg["M_fit"].isna())]
+            alpha_fit, alpha_raw, alpha_3d, alpha_rhcp, alpha_eff3d = [np.nan] * 5
+            if len(gfit) >= 3 and (gfit["R_eq"].max() / gfit["R_eq"].min() > 1.08):
+                lr = np.log(gfit["R_eq"].values)
+                alpha_fit = float(np.polyfit(lr, np.log(np.maximum(0.2, gfit["M_fit"].values)), 1)[0])
+                alpha_raw = float(np.polyfit(lr, np.log(np.maximum(0.2, gfit["M_cal111"].values)), 1)[0])
+                alpha_3d = float(np.polyfit(lr, np.log(np.maximum(1.0, gfit["N_dom_3d"].values)), 1)[0])
+                alpha_eff3d = float(np.polyfit(lr, np.log(np.maximum(1.0, gfit["N_eff_3d"].values)), 1)[0])
+                alpha_rhcp = float(np.polyfit(lr, np.log(np.maximum(1.0, gfit["N_dom_rhcp"].values)), 1)[0])
 
-    print("=" * 125)
+            traj_rows.append({
+                "tag": tag,
+                "N": int(m.get("N", last["N_tot"])),
+                "eta_target": float(m.get("eta_target", np.nan)),
+                "eta_fl_end": float(last["eta_fl"]),
+                "eta_fl_mid": float(gg_grow["eta_fl"].mean()),
+                "poly": float(m.get("poly", 0.0)),
+                "seed_type": m.get("seed_type", "?"),
+                "N_seed": int(m.get("N_seed", 0)),
+                "t_end": float(last["time"]),
+                "DL_edmd": DL,
+                "tauL_edmd": tauL,
+                "c_edmd": c_edmd,
+                "c_star": c_star,
+                "N_cl_end": int(N_cl_end),
+                "R_eq_end": float(last["R_eq"]),
+                "f_fcc": float(last["f_fcc"]),
+                "f_hcp": float(last["f_hcp"]),
+                "N_dom_3d": int(last["N_dom_3d"]),
+                "N_eff_3d": float(last["N_eff_3d"]),
+                "N_dom_rhcp": int(last["N_dom_rhcp"]),
+                "N_eff_rhcp": float(last["N_eff_rhcp"]),
+                "L_fit": float(last["L_fit"]),
+                "M_fit": float(last["M_fit"]),
+                "M_fit_HvM": float(last["M_fit_HvM"]),
+                "M_raw111": float(last["M_cal111"]),
+                "M_220": float(last["M_cal220"]),
+                "kd_fit": kd_fit,
+                "kd_fit_dN": kd_fit_dN,
+                "kd_raw_dN": kd_raw_dN,
+                "kd_eff3d_dN": kd_eff3d_dN,
+                "kd_220_dN": kd_220_dN,
+                "kd_3d": kd_3d,
+                "kd_rhcp": kd_rhcp,
+                "p_twin_fit": float(last["M_fit"]) / V_cl_end if not np.isnan(last["M_fit"]) else np.nan,
+                "alpha_fit": alpha_fit,
+                "alpha_raw": alpha_raw,
+                "alpha_3d": alpha_3d,
+                "alpha_eff3d": alpha_eff3d,
+                "alpha_rhcp": alpha_rhcp,
+                "dT_rel": float(m.get("done_dT/T", np.nan)),
+                "min_gap_end": float(m.get("done_min_gap", np.nan)),
+                "dN_grown": int(dN_grown),
+                "fit_per_dN": fit_per_dN,
+                "raw_per_dN": raw_per_dN,
+                "eff3d_per_dN": eff3d_per_dN,
+                "m220_per_dN": m220_per_dN,
+                "kd_fit_over_c": kd_fit_over_c,
+                "L_dom_fit": L_dom_fit,
+            })
+
+        tdf = pd.DataFrame(traj_rows).sort_values(["poly", "seed_type", "N", "eta_target", "tag"])
+        tdf.to_csv(traj_csv, index=False)
+
+    print("=" * 135)
     print("MASTER EDMD + DECONVOLVED BRAGG SUMMARY (ALL TRAJECTORIES)")
-    print("=" * 125)
+    print("=" * 135)
     cols = ["tag", "N", "eta_target", "eta_fl_end", "c_star", "N_cl_end", "R_eq_end", "f_hcp",
-            "N_dom_3d", "N_eff_3d", "N_dom_rhcp", "L_fit", "M_fit", "M_raw111", "M_220", "kd_fit_dN", "kd_raw_dN", "kd_eff3d_dN", "alpha_fit"]
+            "N_eff_3d", "M_fit", "M_raw111", "M_220", "fit_per_dN", "m220_per_dN", "eff3d_per_dN", "kd_fit_dN", "L_dom_fit"]
     print(tdf[cols].to_string(index=False, float_format=lambda x: f"{x:.3f}" if abs(x) >= 0.01 else f"{x:.2e}"))
 
     # Matched-cluster-size comparison table (N_cl in [2300, 4150]) removing seed/size confounding!
-    print("\n" + "=" * 125)
+    print("\n" + "=" * 135)
     print("MATCHED-CLUSTER-SIZE COMPARISON ACROSS SUPERSATURATION (fcc seeds, N_cl in [2300, 4150])")
-    print("=" * 125)
+    print("=" * 135)
     m_rows = []
-    for tag in ["m16k_e515_fcc_s1", "m16k_e520_fcc_s1", "m16k_e520_fcc_s2", "m16k_e525_fcc_s1",
+    for tag in ["m16k_e515_fcc_s1", "m16k_e515_fcc_s2", "m16k_e515_fcc_s3", "m32k_e515_fcc_s1",
+                "m16k_e520_fcc_s1", "m16k_e520_fcc_s2", "m32k_e520_fcc_s1", "m16k_e525_fcc_s1",
                 "m16k_e530_fcc_s1", "m16k_e530_fcc_s2", "m16k_e535_fcc_s1", "m16k_e535_fcc_s2",
-                "m32k_e535_fcc_s1", "m65k_e535_fcc_s1", "m131k_e535_fcc_s1", "m16k_e540_fcc_s1"]:
+                "m32k_e535_fcc_s1", "m65k_e535_fcc_s1", "m131k_e535_fcc_s1",
+                "m16k_e535_n900_s1", "m16k_e535_n900_s2", "m16k_e540_fcc_s1"]:
         sub = df[(df["tag"] == tag) & (df["N_cl"] >= 2300) & (df["N_cl"] <= 4150)]
         if sub.empty:
             continue
@@ -315,33 +363,93 @@ def main():
         dN = max(1.0, float(r["N_cl"]) - float(tm["N_seed"]))
         cs = float(tm["c_star"])
         rc = float(r["rho_cl"])
+        fit_pdN = max(0.0, float(r["M_fit"]) - 1.0) / dN
+        raw_pdN = max(0.0, float(r["M_cal111"]) - 1.0) / dN
+        eff_pdN = max(0.0, float(r["N_eff_3d"]) - 1.0) / dN
+        m220_pdN = max(0.0, float(r["M_cal220"]) - 1.0) / dN
+        kd_oc = rc * fit_pdN
         m_rows.append({
             "tag": tag, "eta": tm["eta_target"], "time": r["time"], "N_cl": int(r["N_cl"]),
-            "dN": int(dN), "f_hcp": r["f_hcp"], "N_eff_3d": r["N_eff_3d"], "N_rhcp": int(r["N_dom_rhcp"]),
+            "dN": int(dN), "c_star": cs, "f_hcp": r["f_hcp"], "N_eff_3d": r["N_eff_3d"], "N_rhcp": int(r["N_dom_rhcp"]),
             "M_fit": r["M_fit"], "M_raw111": r["M_cal111"], "M_220": r["M_cal220"],
-            "kd_fit_dN": rc * cs * max(0.0, r["M_fit"] - 1.0) / dN,
-            "kd_raw_dN": rc * cs * max(0.0, r["M_cal111"] - 1.0) / dN,
-            "kd_eff3d_dN": rc * cs * max(0.0, r["N_eff_3d"] - 1.0) / dN,
+            "fit_per_dN": fit_pdN, "raw_per_dN": raw_pdN, "eff3d_per_dN": eff_pdN, "m220_per_dN": m220_pdN,
+            "kd_fit_over_c": kd_oc,
+            "L_dom_fit": (1.0 / kd_oc) ** (1.0 / 3.0) if kd_oc > 1e-12 else np.nan,
+            "kd_fit_dN": rc * cs * fit_pdN,
+            "kd_raw_dN": rc * cs * raw_pdN,
+            "kd_eff3d_dN": rc * cs * eff_pdN,
+            "kd_220_dN": rc * cs * m220_pdN,
         })
     mdf = pd.DataFrame(m_rows)
-    mdf.to_csv("submission/PC-001343/data/edmd_matched_size.csv", index=False)
-    print(mdf.to_string(index=False, float_format=lambda x: f"{x:.3f}" if abs(x) >= 0.01 else f"{x:.2e}"))
+    mdf.to_csv(match_csv, index=False)
+    mcols = ["tag", "eta", "time", "N_cl", "dN", "c_star", "f_hcp", "N_eff_3d", "M_fit", "M_220",
+             "fit_per_dN", "m220_per_dN", "eff3d_per_dN", "kd_fit_dN", "L_dom_fit"]
+    print(mdf[mcols].to_string(index=False, float_format=lambda x: f"{x:.3f}" if abs(x) >= 0.01 else f"{x:.2e}"))
+
+    # Seed-independent outer-shell incremental domain formation (N_cl ~ 3000 -> end, eliminating seed core completely)
+    print("\n" + "=" * 135)
+    print("SEED-INDEPENDENT OUTER-SHELL INCREMENTAL DOMAIN FORMATION (N_cl ~ 3000 -> END)")
+    print("=" * 135)
+    sh_rows = []
+    for _, mr in mdf.iterrows():
+        tag = mr["tag"]
+        sub = df[(df["tag"] == tag) & (df["time"] > mr["time"]) & (~df["M_fit"].isna())].sort_values("time")
+        if sub.empty:
+            continue
+        r2 = sub.iloc[-1]
+        dN_sh = float(r2["N_cl"]) - float(mr["N_cl"])
+        if dN_sh < 1500.0:
+            continue
+        dM_fit = float(r2["M_fit"]) - float(mr["M_fit"])
+        dNeff = float(r2["N_eff_3d"]) - float(mr["N_eff_3d"])
+        rho_sh = float(r2["rho_cl"])
+        L_sh = (1.0 / (rho_sh * dM_fit / dN_sh)) ** (1.0 / 3.0) if dM_fit > 0 else np.nan
+        sh_rows.append({
+            "tag": tag, "eta": mr["eta"], "N1": int(mr["N_cl"]), "N2": int(r2["N_cl"]),
+            "M1": mr["M_fit"], "M2": float(r2["M_fit"]),
+            "dM_fit_dNsh": dM_fit / dN_sh, "dNeff_dNsh": dNeff / dN_sh, "L_dom_sh": L_sh,
+        })
+    if sh_rows:
+        shdf = pd.DataFrame(sh_rows)
+        print(shdf.to_string(index=False, float_format=lambda x: f"{x:.3f}" if abs(x) >= 0.01 else f"{x:.2e}"))
+
+    # Power-law scaling test kappa_domain ~ (c*)^gamma (gamma=1: constant per-grown-volume domain density; gamma=0: WS)
+    def _fit_gamma(c_arr, kd_arr, lbl):
+        x, y = np.log(c_arr), np.log(kd_arr)
+        sl, _ = np.polyfit(x, y, 1)
+        n = len(x)
+        s2 = np.sum((y - (sl * x + np.mean(y - sl * x))) ** 2) / max(1, n - 2)
+        se = math.sqrt(s2 / np.sum((x - x.mean()) ** 2))
+        print(f"  Scaling kappa_dom ~ (c*)^gamma [{lbl}, n={n}]: gamma = {sl:.2f} +/- {se:.2f}")
+
+    m_400_600 = mdf[(~mdf["tag"].str.contains("_n900_")) & (mdf["eta"] >= 0.520)]
+    m_900 = mdf[(mdf["eta"] == 0.515) | (mdf["tag"].str.contains("_n900_"))]
+    if len(m_400_600) >= 3:
+        _fit_gamma(m_400_600["c_star"].values, m_400_600["kd_fit_dN"].values, "matched eta>=0.520 N_seed=400-600")
+    if len(m_900) >= 3:
+        _fit_gamma(m_900["c_star"].values, m_900["kd_fit_dN"].values, "matched N_seed=900 (eta=0.515 & 0.535)")
+    if len(sh_rows) >= 3:
+        sh_c = np.array([float(mdf[mdf["tag"] == r["tag"]]["c_star"].iloc[0]) for r in sh_rows])
+        sh_rho = np.array([float(df[(df["tag"] == r["tag"]) & (df["N_cl"] == r["N2"])]["rho_cl"].iloc[0]) for r in sh_rows])
+        sh_kd = sh_rho * sh_c * np.array([r["dM_fit_dNsh"] for r in sh_rows])
+        _fit_gamma(sh_c, sh_kd, "seed-independent outer shell")
 
     # 4-size finite-size convergence table at eta=0.535
-    print("\n" + "=" * 125)
+    print("\n" + "=" * 135)
     print("4-SIZE FINITE-SIZE CONVERGENCE TABLE AT eta=0.535 (fcc, N_seed=400; N=16k, 32k, 65k, 131k)")
-    print("=" * 125)
+    print("=" * 135)
     fs_tags = ["m16k_e535_fcc_s1", "m16k_e535_fcc_s2", "m32k_e535_fcc_s1", "m65k_e535_fcc_s1", "m131k_e535_fcc_s1"]
     fs = df[(df["tag"].isin(fs_tags)) & (df["time"].isin([20.0, 40.0]))].sort_values(["time", "N_tot", "tag"])
     print(fs[["time", "tag", "N_tot", "eta_fl", "N_cl", "R_eq", "f_hcp", "N_dom_3d", "N_eff_3d", "N_dom_rhcp", "L_fit", "M_fit", "M_cal111", "M_cal220"]].to_string(index=False))
 
     # Full-box liquid-background subtraction check using matched pure fluid
-    fb_bin = args.fb_bin
-    if os.path.exists(fb_bin):
-        print("\n" + "=" * 125)
+    if fb_bin and runs_dir and os.path.exists(fb_bin):
+        sq_dir = os.path.join(os.path.dirname(runs_dir), "sq_all")
+        print("\n" + "=" * 135)
         print("FULL-BOX LIQUID-BACKGROUND SUBTRACTION CHECK S_sub(q) = S_tot(q) - (1-X)*S_liq(q)")
-        print("=" * 125)
+        print("=" * 135)
         for snap_tag, tval, liq_tag in [
+            ("m16k_e520_fcc_s1", 120.0, "m16k_liq520"),
             ("m16k_e535_fcc_s1", 40.0, "m16k_liq530"),
             ("m16k_e535_fcc_s1", 100.0, "m16k_liq520"),
             ("m16k_e535_deca5_s1", 100.0, "m16k_liq520"),
@@ -359,9 +467,7 @@ def main():
                     [fb_bin, crys_f, liq_f, f"{X_c:.5f}", out_csv],
                     env={**os.environ, "OMP_NUM_THREADS": "1"}, text=True
                 ).strip()
-                # Also fit rhcp triplet to S_sub(q) from fullbox CSV!
                 fb_df = pd.read_csv(out_csv)
-                # Write temporary 2-col q, S_sub for triplet fitter
                 tmp_sq = out_csv.replace(".csv", "_sub.csv")
                 fb_df[["q", "S_sub"]].to_csv(tmp_sq, index=False)
                 V_cl = r0["N_cl"] / r0["rho_cl"]
@@ -371,17 +477,15 @@ def main():
                 print(f"    Isolated-cluster Debye: w111_raw={r0['w111']:.4f}, w111_fit={r0['w111_fit']:.4f}, M_fit={r0['M_fit']:.2f}")
                 print(f"    Full-box subtracted   : w111_fit={dec_fb['w111_fit']:.4f}, M_fit={dec_fb['M_fit']:.2f}")
 
-    # Save master JSON combining EDMD scaling + JMAK/Stokes/calibration decomposition
+    # Save master JSON combining EDMD scaling + JMAK/Stokes/cell-size decomposition
     pub = load_published_data()
     logk_hom, c_ws = build_consensus_sim_curves(pub)
 
-    # Also tabulate EDMD-calibrated matched-condition bias vs supersaturation!
-    # Use BOTH our measured EDMD alpha_fit (typically ~0.5..1.4) and worst-case alpha=3 with measured L_fit / kd_fit!
-    print("\n" + "=" * 125)
+    print("\n" + "=" * 135)
     print("EDMD-CALIBRATED MATCHED-CONDITIONS BRAGG BIAS log10(B_HvM_norm) vs PHYSICAL UPPER BOUNDS")
-    print("=" * 125)
-    fcc_sub = tdf[(tdf["seed_type"] == "fcc") & (tdf["poly"] == 0.0) & (tdf["N"] == 16384)]
-    print(f"{'eta':>6} {'log10_kh':>8} {'c*_EDMD':>8} {'M_fit':>6} {'kd_fit_dN':>10} {'kd_eff3d_dN':>11} | {'B_a1(norm)':>10} {'B_a3(kd_dN)':>11} {'B_WS':>6} | {'Max(Pe=.01,xi=1/3)':>18} {'Max(Pe=.3,xi=1/3)':>17} {'Geom(Pe=0)':>10}")
+    print("=" * 135)
+    fcc_sub = tdf[(tdf["seed_type"] == "fcc") & (tdf["poly"] == 0.0) & (tdf["N"] == 16384) & (~tdf["tag"].str.contains("_n900_"))]
+    print(f"{'eta':>6} {'log10_kh':>8} {'c*_EDMD':>8} {'M_fit':>6} {'fit/dN':>10} {'kd_fit_dN':>10} | {'B_a1(norm)':>10} {'B_a3(kd_dN)':>11} {'B_WS':>6} | {'Pe=.01(x1/3)':>12} {'Pe=.3(x1/3)':>11} {'Cell(R=H/2)':>11}")
     bias_table = []
     for eta in [0.515, 0.520, 0.525, 0.530, 0.535, 0.540]:
         lk = float(logk_hom(eta))
@@ -389,17 +493,17 @@ def main():
         e_rows = fcc_sub[np.isclose(fcc_sub["eta_target"], eta)]
         c_ed = float(e_rows["c_star"].mean()) if not e_rows.empty else float(c_ws(eta))
         m_ed = float(e_rows["M_fit"].mean()) if not e_rows.empty else 1.5
+        fit_pdN = float(e_rows["fit_per_dN"].mean()) if not e_rows.empty else 2e-4
+        kd_oc = float(e_rows["kd_fit_over_c"].mean()) if not e_rows.empty else 2e-4
         kd_fd = float(e_rows["kd_fit_dN"].mean()) if not e_rows.empty else 2e-4
         kd_3d = float(e_rows["kd_eff3d_dN"].mean()) if not e_rows.empty else 3e-4
         R_ed = float(e_rows["R_eq_end"].mean()) if not e_rows.empty else 10.0
-        # Unbiased alpha=1 linear scaling anchored strictly to (M_fit - 1) > 0 (no artificial floor!)
         if m_ed > 1.01:
             L_eff_a1 = ((4.0 * math.pi / 3.0) ** (1.0 / 3.0)) * R_ed / (m_ed - 1.0)
             r_a1 = jmak_exact_observables(kh, c_ed, alpha=1.0, M0=1.0, L_dom=L_eff_a1)
             b_a1_norm = r_a1["B_HvM_norm"]
         else:
             b_a1_norm = 1.0
-        # Constant-domain-size alpha=3 using EDMD excess kd_fit_dN -> L_dom = (c_ed / kd_fd)^(1/3)
         if kd_fd > 1e-12:
             L_dom_kd = (c_ed / kd_fd) ** (1.0 / 3.0)
             r_kd = jmak_exact_observables(kh, c_ed, alpha=3.0, M0=1.0, L_dom=L_dom_kd)
@@ -414,12 +518,13 @@ def main():
         b01_3 = physical_upper_bounds(eta, kh, c_ed, L_exp=20.0, Pe_g=1e-2, xi_SE=3.0)
         b30_1 = physical_upper_bounds(eta, kh, c_ed, L_exp=20.0, Pe_g=0.30, xi_SE=1.0)
         b30_3 = physical_upper_bounds(eta, kh, c_ed, L_exp=20.0, Pe_g=0.30, xi_SE=3.0)
-        b_g0  = physical_upper_bounds(eta, kh, c_ed, L_exp=20.0, Pe_g=0.0,  xi_SE=1.0)
+        b_c0  = physical_upper_bounds(eta, kh, c_ed, L_exp=20.0, Pe_g=0.0,  xi_SE=1.0)
 
-        print(f"{eta:6.3f} {lk:8.2f} {c_ed:8.3f} {m_ed:6.2f} {kd_fd:10.2e} {kd_3d:11.2e} | {math.log10(b_a1_norm):10.2f} {math.log10(b_a3_norm):11.2f} {math.log10(b_ws):6.2f} | "
-              f"{b01_1['log10_B_phys_max']:7.2f} / {b01_3['log10_B_phys_max']:4.2f}     {b30_1['log10_B_phys_max']:6.2f} / {b30_3['log10_B_phys_max']:4.2f}     {b_g0['log10_B_phys_max']:10.2f}")
+        print(f"{eta:6.3f} {lk:8.2f} {c_ed:8.3f} {m_ed:6.2f} {fit_pdN:10.2e} {kd_fd:10.2e} | {math.log10(b_a1_norm):10.2f} {math.log10(b_a3_norm):11.2f} {math.log10(b_ws):6.2f} | "
+              f"{b01_1['log10_B_phys_max']:5.2f} / {b01_3['log10_B_phys_max']:4.2f} {b30_1['log10_B_phys_max']:5.2f} / {b30_3['log10_B_phys_max']:4.2f} {b_c0['log10_B_phys_max']:11.2f}")
         bias_table.append({
             "eta": eta, "log10_kh": lk, "c_star_edmd": c_ed, "M_fit_edmd": m_ed,
+            "fit_per_dN_edmd": fit_pdN, "kd_fit_over_c_edmd": kd_oc,
             "kd_fit_dN_edmd": kd_fd, "kd_eff3d_dN_edmd": kd_3d,
             "L_dom_kd_edmd": L_dom_kd if math.isfinite(L_dom_kd) else None,
             "log10_B_edmd_a1_norm": math.log10(b_a1_norm),
@@ -429,14 +534,15 @@ def main():
             "log10_B_phys_Pe001_xi3": b01_3["log10_B_phys_max"],
             "log10_B_phys_Pe03_xi1": b30_1["log10_B_phys_max"],
             "log10_B_phys_Pe03_xi3": b30_3["log10_B_phys_max"],
-            "log10_B_geom_Pe0": b_g0["log10_B_phys_max"],
+            "log10_B_cell_Pe0": b_c0["log10_B_phys_max"],
             "R_star_sig": b01_1["R_star_sig"],
             "R_sed_Pe001_xi1_sig": b01_1["R_sed_sig"],
             "R_sed_Pe03_xi1_sig": b30_1["R_sed_sig"],
             "N_nuc_Vscat": b01_1["N_nuc_Vscat"],
+            "N_nuc_1cm3": b01_1["N_nuc_1cm3"],
         })
 
-    with open("submission/PC-001343/data/master_bias_table.json", "w") as f:
+    with open(bias_json, "w") as f:
         json.dump(bias_table, f, indent=2)
 
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 jmak_bragg_bounds.py — Exact JMAK / Harland-van Megen Bragg-Scattering Rate Bias,
-Model-Independent Physical Upper Bounds (Causality, Scattering Volume, Stokes
-Sedimentation, Domain-Size Floor), and Joint (delta_phi, B(eta)) Gap Decomposition
-for Hard-Sphere Crystal Nucleation (PC-001343).
+Model-Independent Physical Upper Bounds (Finite-Pe_g Stokes Sedimentation,
+Whole-Crystal Cell-Size Geometry, and Primary-Nucleus Sparsity Diagnostics),
+and Joint (delta_phi, B(eta)) Gap Decomposition for Hard-Sphere Crystal Nucleation (PC-001343).
 
 All published experimental and simulation rate curves are loaded directly from
-submission/PC-001343/data/published_rates.json (extracted with <1e-5 precision
+data/published_rates.json (extracted with <1e-5 precision
 from the vector PDFs of Wohler & Schilling, PRL 128, 238001 / arXiv:2205.06040,
 plus Wohler & Schilling Tables I-II and Gispen & Dijkstra, JCP 2023 / arXiv:2309.06216 Table I).
 
@@ -22,6 +22,7 @@ import os
 import numpy as np
 from scipy.integrate import quad
 from scipy.interpolate import PchipInterpolator, interp1d
+from scipy.optimize import brentq
 
 
 # =============================================================================
@@ -52,7 +53,12 @@ GISPEN_TABLE1_MONO = [
 ]
 
 
-def load_published_data(json_path="submission/PC-001343/data/published_rates.json"):
+DEFAULT_PUB_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "published_rates.json")
+
+
+def load_published_data(json_path=None):
+    if json_path is None:
+        json_path = DEFAULT_PUB_JSON
     with open(json_path) as f:
         return json.load(f)
 
@@ -244,18 +250,24 @@ def physical_upper_bounds(eta, kappa_hom, c_star, L_exp=20.0, sigma_nm=500.0,
     """
     Exact physical constraints on Bragg domain-overcounting bias B(eta) at state point eta:
       (1) JMAK crystallization timescale t* = (c*^3 kappa_hom)^(-1/4) and cluster radius R* = c* t*
-      (2) Mean number of primary nuclei inside scattering volume V_scat:
+      (2) Primary-nucleus sparsity / powder-averaging diagnostics:
             N_nuc_scat = 0.83927 * (kappa_hom/c*)^(3/4) * V_scat/sigma^3
-          where 0.83927 = int_0^1 exp(-pi/3 u^4) du (exact to 5 digits).
+            N_nuc_1cm3 = 0.83927 * (kappa_hom/c*)^(3/4) * (1 cm^3)/sigma^3
+          where 0.839274 = int_0^1 exp(-pi/3 u^4) du. Note: sparsity in V_scat is a
+          statistical/powder-averaging diagnostic, NOT a deterministic cap on domains per
+          crystal (crystals observed in the beam can nucleate outside V_scat).
       (3) Stokes settling distance Delta_z(t*) of a growing crystal of radius R(t) = c t from 0 to t*,
-          with crystal-fluid buoyancy contrast dphi_sf = eta_s(eta) - eta (~0.041-0.045) and
-          low-shear suspension viscosity ratio xi_SE = (eta_susp/eta_0)/(D_0/D_L) >= 1:
+          with conservative effective solid-fluid packing contrast dphi_sf = 0.043 (matching
+          finite-size EDMD cluster-fluid contrast; bulk Carnahan-Starling/Speedy EOS gives 0.058
+          at eta = 0.520) and low-shear suspension viscosity ratio xi_SE = (eta_susp/eta_0)/(D_0/D_L) >= 1:
             Delta_z / sigma = (4 / (9 * xi_SE)) * dphi_sf * Pe_g * (R*/sigma)^3 / c*
           Survival condition Delta_z <= H_cell gives exact ceiling:
             R_sed / sigma = [9 * xi_SE * c* * (H_cell/sigma) / (4 * dphi_sf * Pe_g)]^(1/3) ~ xi_SE^(+1/3)
             B_sed_max = (4*pi/3) * (R_sed / L_exp)^3 ~ xi_SE^(+1)  (+1.00 dec per 10x viscosity!)
-      (4) Zero-gravity / xi_SE -> infinity geometric ceiling: R_max <= min(H_cell/2, R_scat):
-            B_geom_max = (4*pi/3) * (R_geom / L_exp)^3
+      (4) Zero-gravity / xi_SE -> infinity whole-crystal cell-size ceiling: R_max <= H_cell / 2
+          (inscribed sphere of diameter H_cell; whole crystal bounded by cell, not by V_scat):
+            B_cell_max = (4*pi/3) * ((H_cell/2) / L_exp)^3
+          (A full H_cell^3 cubic cell has V_cell / L_exp^3 = (H_cell / L_exp)^3, +0.28 dec higher.)
       (5) Unconstrained JMAK ceiling at given L_exp (alpha=3, exact HvM at t*):
             B_JMAK_Lexp = (4*pi/3) * (R* / L_exp)^3
     """
@@ -264,12 +276,11 @@ def physical_upper_bounds(eta, kappa_hom, c_star, L_exp=20.0, sigma_nm=500.0,
     sigma_mm = sigma_nm * 1e-6
     H_sig = H_cell_mm / sigma_mm
     V_scat_sig3 = V_scat_mm3 / (sigma_mm ** 3)
-    R_scat_sig = (3.0 * V_scat_sig3 / (4.0 * math.pi)) ** (1.0 / 3.0)
 
-    gamma_1 = 0.8392708462  # exact int_0^1 exp(-pi/3 u^4) du
+    gamma_1 = 0.839273711116665  # exact int_0^1 exp(-pi/3 u^4) du
     n_hom_tstar = gamma_1 * ((kappa_hom / c_star) ** 0.75)
     N_nuc_scat = n_hom_tstar * V_scat_sig3
-    N_nuc_1cm3 = n_hom_tstar * (1000.0 / (sigma_mm ** 3))
+    N_nuc_1cm3 = n_hom_tstar * ((H_cell_mm ** 3) / (sigma_mm ** 3))
 
     # Stokes settling distance at t*
     dz_tstar_sig = (4.0 / (9.0 * xi_SE)) * dphi_sf * Pe_g * (R_star ** 3) / c_star
@@ -283,15 +294,16 @@ def physical_upper_bounds(eta, kappa_hom, c_star, L_exp=20.0, sigma_nm=500.0,
         R_sed_sig = float("inf")
         B_sed_max = float("inf")
 
-    # Scattering-volume / cell-height geometry ceiling (R <= min(H/2, R_scat))
-    R_geom_sig = min(0.5 * H_sig, R_scat_sig)
-    B_geom_max = (4.0 * math.pi / 3.0) * ((R_geom_sig / L_exp) ** 3)
+    # Whole-crystal cell-size geometry ceiling (R <= H_cell/2; does NOT cap at V_scat!)
+    R_cell_sig = 0.5 * H_sig
+    B_cell_max = (4.0 * math.pi / 3.0) * ((R_cell_sig / L_exp) ** 3)
+    B_cell_cube = (H_sig / L_exp) ** 3
 
     # Unconstrained JMAK alpha=3 bias at t* with domain size L_exp
     B_JMAK_unconstrained = (4.0 * math.pi / 3.0) * ((R_star / L_exp) ** 3)
 
-    # Effective physically realizable ceiling = min(B_JMAK, B_sed, B_geom)
-    B_phys_max = min(B_JMAK_unconstrained, B_sed_max, B_geom_max)
+    # Effective physically realizable ceiling = min(B_JMAK, B_sed, B_cell)
+    B_phys_max = min(B_JMAK_unconstrained, B_sed_max, B_cell_max)
 
     return {
         "eta": eta,
@@ -306,10 +318,11 @@ def physical_upper_bounds(eta, kappa_hom, c_star, L_exp=20.0, sigma_nm=500.0,
         "dz_tstar_mm": dz_tstar_mm,
         "R_sed_sig": R_sed_sig,
         "R_sed_mm": R_sed_sig * sigma_mm if math.isfinite(R_sed_sig) else float("inf"),
-        "R_geom_sig": R_geom_sig,
+        "R_cell_sig": R_cell_sig,
         "log10_B_JMAK": math.log10(max(1.0, B_JMAK_unconstrained)),
         "log10_B_sed_max": math.log10(max(1.0, B_sed_max)) if math.isfinite(B_sed_max) else float("inf"),
-        "log10_B_geom_max": math.log10(max(1.0, B_geom_max)),
+        "log10_B_cell_max": math.log10(max(1.0, B_cell_max)),
+        "log10_B_cell_cube": math.log10(max(1.0, B_cell_cube)),
         "log10_B_phys_max": math.log10(max(1.0, B_phys_max)),
     }
 
@@ -318,10 +331,10 @@ def main():
     pub = load_published_data()
     logk_hom, c_ws = build_consensus_sim_curves(pub)
 
-    print("=" * 110)
-    print("1. AUDIT OF WOHLER & SCHILLING (2022) EQ.(9): IMPLIED L_dom, R*, t*, N_nuc, STOKES & GEOM CEILINGS")
-    print("=" * 110)
-    print(f"{'eta':>6} {'log10_kh':>8} {'c*':>6} {'L_dom_WS':>8} {'t*(tauL)':>10} {'R*(sig)':>9} {'R*(mm)':>8} {'N_nuc(1mm3)':>11} {'dz(mm,Pe=.01)':>13} {'Max(xi=1/3)':>11} {'Geom(Pe=0)':>10}")
+    print("=" * 116)
+    print("1. AUDIT OF WOHLER & SCHILLING (2022) EQ.(9): IMPLIED L_dom, R*, t*, N_nuc, STOKES & CELL-SIZE CEILINGS")
+    print("=" * 116)
+    print(f"{'eta':>6} {'log10_kh':>8} {'c*':>6} {'L_dom_WS':>8} {'t*(tauL)':>10} {'R*(sig)':>9} {'R*(mm)':>8} {'N_nuc(1mm3)':>11} {'dz(mm,Pe=.01)':>13} {'Pe=.01(x1/3)':>12} {'Pe=.3(x1/3)':>11} {'Cell(R=H/2)':>11}")
     kd_ws = 5e-4
     for eta in [0.515, 0.520, 0.525, 0.528, 0.531, 0.534, 0.538, 0.542]:
         lk = float(logk_hom(eta))
@@ -330,9 +343,12 @@ def main():
         L_dom_ws = (cs / kd_ws) ** (1.0 / 3.0)
         b1 = physical_upper_bounds(eta, kh, cs, L_exp=20.0, sigma_nm=500.0, H_cell_mm=10.0, V_scat_mm3=1.0, Pe_g=1e-2, xi_SE=1.0)
         b3 = physical_upper_bounds(eta, kh, cs, L_exp=20.0, sigma_nm=500.0, H_cell_mm=10.0, V_scat_mm3=1.0, Pe_g=1e-2, xi_SE=3.0)
-        bg = physical_upper_bounds(eta, kh, cs, L_exp=20.0, sigma_nm=500.0, H_cell_mm=10.0, V_scat_mm3=1.0, Pe_g=0.0,  xi_SE=1.0)
+        u1 = physical_upper_bounds(eta, kh, cs, L_exp=20.0, sigma_nm=500.0, H_cell_mm=10.0, V_scat_mm3=1.0, Pe_g=0.30, xi_SE=1.0)
+        u3 = physical_upper_bounds(eta, kh, cs, L_exp=20.0, sigma_nm=500.0, H_cell_mm=10.0, V_scat_mm3=1.0, Pe_g=0.30, xi_SE=3.0)
+        bc = physical_upper_bounds(eta, kh, cs, L_exp=20.0, sigma_nm=500.0, H_cell_mm=10.0, V_scat_mm3=1.0, Pe_g=0.0,  xi_SE=1.0)
         print(f"{eta:6.3f} {lk:8.2f} {cs:6.3f} {L_dom_ws:8.2f} {b1['t_star_tauL']:10.2e} {b1['R_star_sig']:9.1f} {b1['R_star_mm']:8.3f} "
-              f"{b1['N_nuc_Vscat']:11.2e} {b1['dz_tstar_mm']:13.2e} {b1['log10_B_phys_max']:5.2f}/{b3['log10_B_phys_max']:5.2f} {bg['log10_B_phys_max']:10.2f}")
+              f"{b1['N_nuc_Vscat']:11.2e} {b1['dz_tstar_mm']:13.2e} {b1['log10_B_phys_max']:5.2f}/{b3['log10_B_phys_max']:5.2f} "
+              f"{u1['log10_B_phys_max']:5.2f}/{u3['log10_B_phys_max']:5.2f} {bc['log10_B_phys_max']:11.2f}")
 
     print("\n" + "=" * 110)
     print("2. EXACT HARLAND-VAN MEGEN BRAGG BIAS log10(B_HvM_norm = B_HvM/(16/27)) vs EXPONENT alpha (L_dom=20 sig)")
@@ -371,7 +387,8 @@ def main():
         ("Small-domain sensitivity (L=10, xi=1)",     500, 10.0, 1e-2, ced520, 1.0),
         ("Large-domain sensitivity (L=40, xi=1)",     500, 40.0, 1e-2, ced520, 1.0),
         ("Ultra-density-matched (Pe=1e-3, xi=1)",     500, 20.0, 1e-3, ced520, 1.0),
-        ("Zero-gravity / xi->inf geom ceiling (Pe=0)",500, 20.0, 0.0,  ced520, 1.0),
+        ("Ultra-density-matched (Pe=1e-3, xi=3)",     500, 20.0, 1e-3, ced520, 3.0),
+        ("Zero-gravity cell-size ceiling (R=H/2)",    500, 20.0, 0.0,  ced520, 1.0),
         ("Non-density-matched He495 (Pe=0.3, xi=1)",  500, 20.0, 0.30, ced520, 1.0),
         ("Non-density-matched He495 (Pe=0.3, xi=3)",  500, 20.0, 0.30, ced520, 3.0),
         ("Non-density-matched Sinn (900nm, xi=1)",    900, 20.0, 0.30, ced520, 1.0),
@@ -382,15 +399,15 @@ def main():
         rs = f"{b['R_sed_sig']:8.1f}" if math.isfinite(b["R_sed_sig"]) else "     inf"
         print(f"{lbl:<45} {sig:4d} {Lx:4.0f} {pe:6.3g} {xi:4.1f} {b['R_star_mm']:7.2f} {rs} {b['N_nuc_Vscat']:11.2e} {b['log10_B_phys_max']:11.2f}")
 
-    print("\n" + "=" * 110)
-    print("4. JOINT (delta_phi, B(eta)) GAP DECOMPOSITION AGAINST PUBLISHED BRAGG EXPERIMENTS (c_WS & c_EDMD, xi_SE=1 & 3)")
-    print("=" * 110)
+    print("\n" + "=" * 116)
+    print("4. JOINT (delta_phi, B(eta)) GAP DECOMPOSITION AGAINST PUBLISHED BRAGG EXPERIMENTS (c_EDMD, xi_SE=1 & 3, Cell R=H/2)")
+    print("=" * 116)
     exp_groups = {
         "Lower branch (weak sed, Pe_g~0.01: He215/Schoepe/Franke)": ["Exp_He215_1996", "Exp_Schoepe_2006", "Exp_Franke_2014"],
         "Upper branch (strong sed, Pe_g~0.3: Schaetzel/He495/Sinn)": ["Exp_Schaetzel_1993", "Exp_He495_1996", "Exp_Sinn_2001"],
     }
-    # Smooth PCHIP of EDMD c*(eta) for Table 8 comparison
-    c_edmd_interp = PchipInterpolator([0.515, 0.520, 0.525, 0.530, 0.535, 0.540], [0.304, 0.559, 1.066, 1.207, 1.677, 2.602])
+    # Smooth PCHIP of EDMD c*(eta) for Table 8 comparison (3-run mean 0.268 at eta=0.515)
+    c_edmd_interp = PchipInterpolator([0.515, 0.520, 0.525, 0.530, 0.535, 0.540], [0.268, 0.559, 1.066, 1.207, 1.677, 2.602])
     for label, ds_list in exp_groups.items():
         print(f"\n--- {label} ---")
         Pe = 1e-2 if "weak" in label else 0.3
@@ -413,13 +430,126 @@ def main():
                 cs = float(c_edmd_interp(min(0.540, et)))
                 b1 = physical_upper_bounds(et, 10.0 ** lk_sim, cs, L_exp=20.0, Pe_g=Pe, xi_SE=1.0)
                 b3 = physical_upper_bounds(et, 10.0 ** lk_sim, cs, L_exp=20.0, Pe_g=Pe, xi_SE=3.0)
-                bg = physical_upper_bounds(et, 10.0 ** lk_sim, cs, L_exp=20.0, Pe_g=0.0, xi_SE=1.0)
+                bc = physical_upper_bounds(et, 10.0 ** lk_sim, cs, L_exp=20.0, Pe_g=0.0, xi_SE=1.0)
                 r1 = gap - b1["log10_B_phys_max"]
                 r3 = gap - b3["log10_B_phys_max"]
-                rg = gap - bg["log10_B_phys_max"]
+                rc = gap - bc["log10_B_phys_max"]
                 print(f"    dphi=+{dphi:.4f} (eta={et:.4f}): sim={lk_sim:6.2f}, gap={gap:5.2f}, N_nuc={b1['N_nuc_Vscat']:8.2e}, "
-                      f"B_max(xi=1/3/geom)={b1['log10_B_phys_max']:4.2f}/{b3['log10_B_phys_max']:4.2f}/{bg['log10_B_phys_max']:4.2f}, "
-                      f"resid={r1:+5.2f}/{r3:+5.2f}/{rg:+5.2f}")
+                      f"B_max(xi=1/3/cell)={b1['log10_B_phys_max']:4.2f}/{b3['log10_B_phys_max']:4.2f}/{bc['log10_B_phys_max']:4.2f}, "
+                      f"resid={r1:+5.2f}/{r3:+5.2f}/{rc:+5.2f}")
+
+    print("\n" + "=" * 116)
+    print("5. PER-DATASET STOKES CEILING CHECK AT eta_nom = 0.520, delta_phi = 0 (USING EACH DATASET'S PARTICLE DIAMETER)")
+    print("=" * 116)
+    lk520 = float(logk_hom(0.520))
+    for ds, sig, pe in [
+        ("Exp_He215_1996",     215, 1e-2),
+        ("Exp_Schoepe_2006",   500, 1e-2),
+        ("Exp_Franke_2014",    640, 1e-2),
+        ("Exp_Sinn_2001",      900, 0.30),
+        ("Exp_He495_1996",     495, 0.30),
+        ("Exp_Schaetzel_1993", 500, 0.30),
+    ]:
+        pts = pub["fig1_hom"][ds]
+        ev = float(np.interp(0.520, [p["eta_mono"] for p in pts], [p["log10_kappa"] for p in pts]))
+        gap = ev - lk520
+        b_ws1 = physical_upper_bounds(0.520, kh520, cws520, L_exp=20.0, sigma_nm=sig, Pe_g=pe, xi_SE=1.0)["log10_B_phys_max"]
+        b_ed1 = physical_upper_bounds(0.520, kh520, ced520, L_exp=20.0, sigma_nm=sig, Pe_g=pe, xi_SE=1.0)["log10_B_phys_max"]
+        b_ed3 = physical_upper_bounds(0.520, kh520, ced520, L_exp=20.0, sigma_nm=sig, Pe_g=pe, xi_SE=3.0)["log10_B_phys_max"]
+        print(f"  {ds:<20} sig={sig:3d}nm Pe={pe:4.2f}: exp={ev:6.2f}, gap={gap:5.2f}, "
+              f"B_max(ws1/ed1/ed3)={b_ws1:4.2f}/{b_ed1:4.2f}/{b_ed3:4.2f}, min_resid(xi=3)={gap-b_ed3:+5.2f}")
+
+    print("\n" + "=" * 116)
+    print("6. ANALYTICAL CONSISTENCY CHECKS: JMAK CONSTANTS, BULK EOS, THRESHOLDS & SUPERPOSED BRAGG-PEAK FWHM")
+    print("=" * 116)
+    gamma_1_ex, _ = quad(lambda u: math.exp(-math.pi / 3.0 * u ** 4), 0.0, 1.0, epsabs=1e-14, epsrel=1e-14)
+    gamma_inf_ex = math.gamma(1.25) * ((3.0 / math.pi) ** 0.25)
+    Xs_tstar = 1.0 - math.exp(-math.pi / 3.0)
+    inst_vs_avg = (4.0 * math.pi / 3.0) / Xs_tstar
+    print(f"  JMAK constants: gamma_1={gamma_1_ex:.10f}, gamma_inf={gamma_inf_ex:.5f}, "
+          f"X_s(t*)={Xs_tstar:.5f}, inst/avg={inst_vs_avg:.4f} (+{math.log10(inst_vs_avg):.3f} dec), "
+          f"16/27={16.0/27.0:.5f} ({math.log10(16.0/27.0):.3f} dec)")
+
+    # Bulk equal-pressure hard-sphere EOS (Carnahan-Starling fluid vs Speedy 1998 FCC crystal) at eta=0.520
+    def Z_cs(e):
+        return (1.0 + e + e ** 2 - e ** 3) / ((1.0 - e) ** 3)
+
+    def Z_speedy_fcc(e):
+        z = e / (math.pi / (3.0 * math.sqrt(2.0)))
+        return 3.0 / (1.0 - z) - 0.5921 * (z - 0.7072) / (z - 0.601)
+
+    eta_s_eos = brentq(lambda e: e * Z_speedy_fcc(e) - 0.520 * Z_cs(0.520), 0.54, 0.72)
+    dphi_eos = eta_s_eos - 0.520
+    print(f"  Bulk EOS at eta=0.520: eta_s={eta_s_eos:.4f}, dphi_sf={dphi_eos:.4f} "
+          f"(tightens B_sed_max by {math.log10(0.043 / dphi_eos):+.3f} dec vs conservative 0.043)")
+
+    # Threshold xi_SE / Pe_g, pre-settling X_s(t_sed), dz(t*) for c_EDMD, and cell-size checks at eta=0.520
+    b_ed1 = physical_upper_bounds(0.520, kh520, ced520, L_exp=20.0, Pe_g=1e-2, xi_SE=1.0)
+    b_ed3 = physical_upper_bounds(0.520, kh520, ced520, L_exp=20.0, Pe_g=1e-2, xi_SE=3.0)
+    b_215c = physical_upper_bounds(0.520, kh520, ced520, L_exp=20.0, sigma_nm=215.0, Pe_g=0.0)
+    lo_vals = [float(np.interp(0.520, [p["eta_mono"] for p in pub["fig1_hom"][ds]],
+                               [p["log10_kappa"] for p in pub["fig1_hom"][ds]]))
+               for ds in ["Exp_He215_1996", "Exp_Schoepe_2006", "Exp_Franke_2014"]]
+    gap_lo520 = float(np.mean(lo_vals)) - lk520
+    u_sed = b_ed3["R_sed_sig"] / b_ed3["R_star_sig"]
+    Xs_sed = 1.0 - math.exp(-math.pi / 3.0 * (u_sed ** 4))
+    xi_req = 10.0 ** (gap_lo520 - b_ed1["log10_B_sed_max"])
+    pe_req = 1e-2 / xi_req
+    print(f"  eta=0.520 (c_EDMD={ced520:.3f}): dz(t*, Pe=.01, xi=1)={b_ed1['dz_tstar_mm']/1e3:.2e} m, "
+          f"N_nuc(1cm3)={b_ed1['N_nuc_1cm3']:.3f}, X_s(t_sed, Pe=.01, xi=3)={Xs_sed:.2e}, "
+          f"X_bulk_ss(3/7)={3.0/7.0*Xs_sed:.2e}, gap_lo={gap_lo520:.4f}, xi_req={xi_req:.2e}, Pe_req={pe_req:.2e}")
+    print(f"  Stokes conservativeness: height-avg <B_sed>/B_sed_max=1/2 ({math.log10(0.5):+.3f} dec), "
+          f"diffusion-limited R~t^(1/2) factor=2/3 ({math.log10(2.0/3.0):+.3f} dec), porous f_int cancels exactly at fixed c_h")
+    print(f"  Cell-size limits (L=20): R=H/2 (500nm)={b_ed1['log10_B_cell_max']:.4f}, "
+          f"1cm3 cube={b_ed1['log10_B_cell_cube']:.4f}, R=H/2 (215nm)={b_215c['log10_B_cell_max']:.4f}, "
+          f"N=32k c*=0.721 shift=+{math.log10(0.721 / ced520):.3f} dec")
+
+    # Exact superposed polydisperse Bragg-peak FWHM check vs <1/L>_V harmonic mean in JMAK
+    R_star_520 = cws520 * ((cws520 ** 3 * kh520) ** (-0.25))
+    t_star_520 = (cws520 ** 3 * kh520) ** (-0.25)
+
+    def superposed_nB(alpha, kern, u_val):
+        ns = 400
+        s = (np.arange(ns) + 0.5) * (u_val / ns)
+        wb = np.exp(-math.pi / 3.0 * (s ** 4))
+        R = R_star_520 * (u_val - s)
+        V = (4.0 * math.pi / 3.0) * (R ** 3)
+        if alpha == 0.0:
+            M = np.ones_like(V)
+        else:
+            M = np.minimum(np.maximum(1.0, V), np.maximum(1.0, 1.0 + ((4.0 * math.pi / 3.0) ** (alpha / 3.0)) * ((R / 20.0) ** alpha)))
+        L = (V / M) ** (1.0 / 3.0)
+
+        def prof(x):
+            u = x * L
+            if kern == "lorentz":
+                K = 1.0 / (1.0 + (2.0 * u) ** 2)
+            elif kern == "gauss":
+                K = np.exp(-4.0 * math.log(2.0) * (u ** 2))
+            else:
+                # sinc(2.783114756 * u)^2 has FWHM = 1; np.sinc(y) = sin(pi*y)/(pi*y)
+                K = np.sinc((2.783114756 / math.pi) * u) ** 2
+            return float(np.sum(wb * V * L * K))
+
+        I0 = prof(0.0)
+        x_hi = 1.0 / float(np.min(L))
+        while prof(x_hi) > 0.5 * I0:
+            x_hi *= 2.0
+        x_half = brentq(lambda x: prof(x) - 0.5 * I0, 0.0, x_hi)
+        L_sup = 1.0 / (2.0 * x_half)
+        L_hrm = float(np.sum(wb * V) / np.sum(wb * V / L))
+        X = 1.0 - math.exp(-math.pi / 3.0 * (u_val ** 4))
+        return X / (L_sup ** 3), X / (L_hrm ** 3)
+
+    for kern in ["gauss", "lorentz", "sinc2"]:
+        nBs0, nBh0 = superposed_nB(0.0, kern, 0.05)
+        pref_s = nBs0 / (kh520 * 0.05 * t_star_520)
+        pref_h = nBh0 / (kh520 * 0.05 * t_star_520)
+        diffs = []
+        for a in [0.0, 1.0, 2.0, 3.0]:
+            nBs1, nBh1 = superposed_nB(a, kern, 1.0)
+            diffs.append(f"a={a:.0f}:raw={math.log10(nBs1 / nBh1):+.3f}/norm={math.log10((nBs1 / pref_s) / (nBh1 / pref_h)):+.3f}")
+        print(f"  Superposed peak ({kern:7s}): untwinned_pref={pref_s:.4f} (harm={pref_h:.4f}); u=1 " + ", ".join(diffs))
 
 
 if __name__ == "__main__":
