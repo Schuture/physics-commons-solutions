@@ -15,11 +15,15 @@ Exact 0nu beta beta inversion & degeneracy analysis for PC-011682:
 """
 import json
 import os
+from pathlib import Path
 import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hnl_rates as hr
+
+
+DATA = Path(__file__).resolve().parent / "data"
 
 
 def loop_l_prime(x):
@@ -63,8 +67,7 @@ def mbb_range(ordering):
 
 
 def main():
-    os.makedirs(".tmp/PC-011682", exist_ok=True)
-    os.makedirs("submission/PC-011682/data", exist_ok=True)
+    DATA.mkdir(exist_ok=True)
 
     M_grid = [0.2, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 10.0, 14.0, 20.0]
     mbb_IH_min, mbb_IH_max, mbb_IH_med = mbb_range("IH")
@@ -152,9 +155,7 @@ def main():
         "bands": bands,
         "two_isotope_conditioning": two_iso,
     }
-    with open(".tmp/PC-011682/bb_inversion.json", "w") as f:
-        json.dump(out, f, indent=2)
-    with open("submission/PC-011682/data/bb_inversion.json", "w") as f:
+    with open(DATA / "bb_inversion.json", "w") as f:
         json.dump(out, f, indent=2)
 
 

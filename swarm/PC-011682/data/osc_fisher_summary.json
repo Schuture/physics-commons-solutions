@@ -1,11 +1,24 @@
 {
   "limits": {
+    "M_GeV": 14.0,
+    "benchmark_theta_mu_sq": 9e-08,
+    "Gamma_ueV": 26.532321734165336,
+    "beta_gamma": 3.1799351767126236,
+    "BR_mujj": 0.5129824226207591,
+    "N_mujj": 29690.894854434966,
+    "L_min_m": 0.0004,
+    "L_max_m": 1.0,
+    "D": 1.0,
     "P_LNV_dM0": 0.0,
     "P_LNC_dM0": 1.0,
-    "P_LNV_dMinf": 0.49909523924570603,
-    "P_LNC_dMinf": 0.5009047607542939,
-    "R_ll_dMinf": 0.9963874938903297,
-    "unitarity_err": 1.5379005672055968e-05
+    "finite_dM_eV": 0.01,
+    "P_LNV_finite": 0.5001176423331406,
+    "P_LNC_finite": 0.49988235766685946,
+    "R_ll_finite": 1.000470680076367,
+    "P_LNV_dMinf": 0.5,
+    "P_LNC_dMinf": 0.5,
+    "R_ll_dMinf": 1.0,
+    "unitarity_err": 0.0
   },
   "benchmarks_2308": [
     {

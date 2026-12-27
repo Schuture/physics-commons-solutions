@@ -11,10 +11,11 @@ Also includes:
     spanning unresolved, resolved sweet-spot, and washed-out regimes
   - Convergence tables (tau bins, true-tau quadrature, boost quadrature, MC trials)
 
-All output JSON saved to .tmp/PC-011682/osc_fisher_mle.json (and compact summary to submission/PC-011682/data/).
+The JSON summary and grid arrays are saved to data/ next to the script.
 """
 import json
 import os
+from pathlib import Path
 import sys
 import time
 import numpy as np
@@ -25,6 +26,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hnl_rates as hr
 
 HBAR_C_GEV_M = hr.HBAR_C_GEV_M
+
+
+DATA = Path(__file__).resolve().parent / "data"
 
 
 def _bin_gauss_prob(edges, mu, sigma):
@@ -297,7 +301,7 @@ def poisson_mle_validate(basis, N_exp, D, dM_true, dM_search_range, n_mc=500, se
     rmse = float(np.sqrt(np.mean((estimates - dM_true) ** 2)))
     mad_sig = float(1.4826 * np.median(np.abs(estimates - dM_true)))
     q16, q50, q84, q95 = np.quantile(estimates, [0.16, 0.50, 0.84, 0.95])
-    # Catastrophic alias: off by > 25% when CR < 10%, or > 3 * sigma_cr
+    # Threshold for the alias fraction reported in the table.
     cat_frac = float(np.mean(np.abs(estimates - dM_true) > max(0.3 * dM_true, 4.0 * sigma_cr))) if np.isfinite(sigma_cr) else 1.0
     return {
         "dM_true_eV": float(dM_true * 1e9),
@@ -318,10 +322,10 @@ def poisson_mle_validate(basis, N_exp, D, dM_true, dM_search_range, n_mc=500, se
 def eval_unbinned_fisher_and_snr(Mbar, Gamma_GeV, is_fccee, L_min, L_max, sigma_L, sigma_p,
                                   N_exp, D, dM_GeV, n_true=600, p_mean=30.0, n_p=32):
     """
-    Exact unbinned-equivalent Fisher information I(dM) and global oscillation detection
+    Local Fisher information I(dM) and expected simple-hypothesis
     SNR_osc (vs washed-out Majorana R_ll=1 and vs pure Dirac dM=0) using the exact
     Gaussian phase-damping factor exp(-0.5 * (dM * sigma_x / hbar_c)^2) at each true proper time x.
-    Eliminates artificial histogram Nyquist washout!
+    The damping uses a linearized proper-time error. No frequency trials factor.
     """
     if N_exp <= 0 or Gamma_GeV <= 0:
         return 0.0, 0.0, 0.0, 0.0
@@ -385,7 +389,7 @@ def eval_unbinned_fisher_and_snr(Mbar, Gamma_GeV, is_fccee, L_min, L_max, sigma_
 
 def make_grid_map(experiment, ordering, eta, M_grid, logU2_grid, logdM_grid, cfg):
     """
-    Evaluate relative CR precision sigma(dM)/dM AND global detectability SNR_osc
+    Evaluate relative CR precision sigma(dM)/dM AND expected simple-hypothesis SNR_osc
     (vs washed-out Majorana and vs pure Dirac) across (Mbar, U^2, dM).
     Uses unbinned Gaussian phase-damping (zero Nyquist binning artifact).
     """
@@ -439,29 +443,57 @@ def make_grid_map(experiment, ordering, eta, M_grid, logU2_grid, logdM_grid, cfg
     return rel_cr, snr_maj_map, snr_dir_map, N_exp_map, ctau_map
 
 
+def integrated_tag_probabilities(dM_GeV, gamma, bg, L_min, L_max):
+    """Ideal tags and no smearing, conditioned on decay in the whole vessel.
+
+    With u = Gamma * L / (beta*gamma*hbar*c), the mean cosine is
+    Re[int(exp[-(1-i*dM/Gamma)*u]) / int(exp[-u])].
+    This expression remains valid when the oscillation period is far
+    shorter than a bin. dM_GeV and gamma are both energies in GeV.
+    """
+    u0 = L_min * gamma / (bg * HBAR_C_GEV_M)
+    du = (L_max-L_min) * gamma / (bg * HBAR_C_GEV_M)
+    w = dM_GeV / gamma
+    z = 1.-1j*w
+    cos_average = (np.exp(1j*w*u0) * np.expm1(-z*du) /
+                   (z * np.expm1(-du))).real
+    return float(.5*(1.-cos_average)), float(.5*(1.+cos_average))
+
+
+def limiting_cases():
+    """Analytic time integral at 14 GeV, including the finite 10 meV test."""
+    Mbar = 14.
+    mix = [0.,9.e-8,0.]
+    gamma = hr.hnl_total_width(Mbar, mix)
+    _, bg = hr.fccee_gamma_betagamma(Mbar)
+    lnv0, lnc0 = integrated_tag_probabilities(0.,gamma,bg,4.e-4,1.)
+    dM_eV = 1.e-2
+    lnv, lnc = integrated_tag_probabilities(dM_eV*1.e-9,gamma,bg,4.e-4,1.)
+    ratio = lnv/lnc
+    br = hr.br_N_to_ljj(Mbar,mix,1)
+    mujj = hr.fccee_produced_hnls(Mbar,mix,N_Z=5.e12)*br
+    return dict(M_GeV=Mbar,benchmark_theta_mu_sq=mix[1],
+                Gamma_ueV=float(1.e15*gamma),beta_gamma=float(bg),
+                BR_mujj=float(br),N_mujj=float(mujj),
+                L_min_m=4.e-4,L_max_m=1.,D=1.,
+                P_LNV_dM0=lnv0,P_LNC_dM0=lnc0,finite_dM_eV=dM_eV,
+                P_LNV_finite=lnv,P_LNC_finite=lnc,R_ll_finite=ratio,
+                P_LNV_dMinf=.5,P_LNC_dMinf=.5,R_ll_dMinf=1.,
+                unitarity_err=max(abs(lnv0+lnc0-1.),abs(lnv+lnc-1.)))
+
+
 def main():
     t0 = time.time()
-    out_dir = ".tmp/PC-011682"
-    sub_data = "submission/PC-011682/data"
-    os.makedirs(out_dir, exist_ok=True)
-    os.makedirs(sub_data, exist_ok=True)
+    sub_data = DATA
+    DATA.mkdir(exist_ok=True)
 
     # 1. Limiting-case verification
     print("=== 1. LIMITING-CASE CHECKS ===")
     Mbar = 14.0
     Gamma = hr.hnl_total_width(Mbar, [0.0, 9e-8, 0.0])
     _, bg = hr.fccee_gamma_betagamma(Mbar)
-    edges = np.linspace(0.0, 0.08, 81)
-    pt0, po0, _, pdet0 = compute_templates_mono(0.0, Mbar, Gamma, bg, 4e-4, 1.0, 0.0, 0.0, edges, n_true=800)
-    pt_inf, po_inf, _, _ = compute_templates_mono(1e-2, Mbar, Gamma, bg, 4e-4, 1.0, 0.0, 0.0, edges, n_true=800)
-    p_lnv_0 = 0.5 * (pt0 - po0).sum() / pt0.sum()
-    p_lnc_0 = 0.5 * (pt0 + po0).sum() / pt0.sum()
-    p_lnv_inf = 0.5 * (pt_inf - po_inf).sum() / pt_inf.sum()
-    p_lnc_inf = 0.5 * (pt_inf + po_inf).sum() / pt_inf.sum()
-    R_ll_inf = p_lnv_inf / p_lnc_inf
-    unitarity_err = abs(pt0.sum() - 1.0)
-    print(f"  Delta M -> 0 (Dirac): P_LNV={p_lnv_0:.3e}, P_LNC={p_lnc_0:.6f}, unitarity |sum P - 1|={unitarity_err:.3e}")
-    print(f"  Delta M -> inf (dM=10 meV, Maj): P_LNV={p_lnv_inf:.6f}, P_LNC={p_lnc_inf:.6f}, R_ll={R_ll_inf:.6f}")
+    limits = limiting_cases()
+    print(json.dumps(limits,indent=2))
 
     # 2. Check 2308.07297 Table 1 benchmark points BM1-BM4 (M=14 GeV, |theta_mu|^2=9e-8, L in [400 um, 1.0 m])
     print("\n=== 2. 2308.07297 BENCHMARK POINTS (M=14 GeV, |theta_mu|^2=9e-8, N_evt=29700, L in [0.4 mm, 1 m]) ===")
@@ -662,11 +694,7 @@ def main():
         fcc_N_NH_100=fcc_N_NH_100, fcc_N_NH_1mm=fcc_N_NH_1mm,
     )
     summary = {
-        "limits": {
-            "P_LNV_dM0": float(p_lnv_0), "P_LNC_dM0": float(p_lnc_0),
-            "P_LNV_dMinf": float(p_lnv_inf), "P_LNC_dMinf": float(p_lnc_inf),
-            "R_ll_dMinf": float(R_ll_inf), "unitarity_err": float(unitarity_err),
-        },
+        "limits": limits,
         "benchmarks_2308": bm_res,
         "ship_cfg": ship_cfg, "fcc_cfg_100": fcc_cfg_100,
         "ship_slices_IH": ship_sum_IH, "ship_slices_NH": ship_sum_NH,
@@ -678,8 +706,6 @@ def main():
         "convergence": conv,
         "runtime_s": float(time.time() - t0),
     }
-    with open(os.path.join(out_dir, "osc_fisher_mle.json"), "w") as f:
-        json.dump(summary, f, indent=2)
     with open(os.path.join(sub_data, "osc_fisher_summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
     print(f"\nDone in {time.time() - t0:.1f}s")

@@ -1,24 +1,13 @@
 #!/usr/bin/env python3
 """
-Focused, zero-noise production run of 3+2 leptogenesis QKE propagation -> sigma(Y_B)/|Y_B|
-using the verified numba kernel from bau_propagation.py with component-wise tolerances
-(rtol=1e-7, atol=1e-10 on r_N, atol_mu=1e-15 on mu_d, z_cut_factor=7.0), plus explicit
-zcf=7 vs zcf=12 convergence check on benchmark points.
-
-Directly produces:
-1. 2407.10560 Fig. 5-6 viability check (IH & NH, mu=0.1, 0.01, 0.001, incl. extreme flavour hierarchy)
-2. Regime-by-regime joint posterior propagation across (Mbar, U^2, Delta M) for NH & IH:
-   - SHiP oscillation-resolvable strip (M=0.75, 1.0, 1.5 GeV, mu << dM^EW/M)
-   - FCC-ee oscillation-resolvable strip (below, AT, and above dM^EW = 753 ueV IH / 41.7 meV NH!)
-   - Blind intermediate desert (1e-11 < mu < 1e-4)
-   - IH 0nu beta beta 100x non-observation cancellation band (mu = mu_c, M = 0.75, 1.0, 2.0, 5.0 GeV)
-     with exact NME shift (M(0) in [2.0, 3.5], g_1^{pipi} in [0.17, 0.36]) & sigma(delta) = 15 deg
-   - IH 0nu beta beta signal detection (T_{1/2} = 1e28 y) + kinematic dM (10%) with discrete lambda -> -lambda jump!
-3. Clean 2D (Mbar, mu) Re(omega)-blindness map at U^2 = 1e-8 (NH & IH) and U^2 = 3e-8 (SHiP overlap).
-4. Dedicated convergence check (rtol/atol_mu and z_cut_factor) at representative points.
+Original SVD-based benchmarks and double-beta calculation for sections 3.1-3.3.
+The stored nearest-grid assignments use the original detector eta=0.50.
+These historical assignments are for comparison only. For the SHiP window
+use matched_bau.py, which re-evaluates both detector and QKE at the same eta.
 """
 import json
 import os
+from pathlib import Path
 import sys
 import time
 import numpy as np
@@ -28,6 +17,9 @@ import hnl_rates as hr
 import qke_leptogenesis as qk
 import bb_inversion as bbi
 import bau_propagation as bp
+
+
+DATA = Path(__file__).resolve().parent / "data"
 
 
 def yb(ord_, M, mu, rw, U2, eta, delta=None, rtol=1e-8, atol=1e-10, atol_mu=1e-16, zcf=8.0):
@@ -40,11 +32,11 @@ def yb(ord_, M, mu, rw, U2, eta, delta=None, rtol=1e-8, atol=1e-10, atol_mu=1e-1
 
 def main():
     t0 = time.time()
-    os.makedirs(".tmp/PC-011682", exist_ok=True)
-    os.makedirs("submission/PC-011682/data", exist_ok=True)
-    fmaps = np.load("submission/PC-011682/data/fisher_maps.npz")
+    DATA.mkdir(exist_ok=True)
+    fmaps = np.load(DATA / "fisher_maps.npz", allow_pickle=False)
 
     def get_dm_info(ord_, Mbar, U2, dM_eV):
+        """Legacy nearest-grid estimates for reproducing the original diagnostics."""
         ld, lu = np.log10(dM_eV), np.log10(U2)
         if Mbar <= 4.8:
             Ms, lUs, lds = fmaps["ship_M"], fmaps["ship_logU2"], fmaps["ship_logdM"]
@@ -61,7 +53,7 @@ def main():
         i = int(np.argmin(np.abs(Ms - Mbar)))
         j = int(np.argmin(np.abs(lUs - lu)))
         k = int(np.argmin(np.abs(lds - ld)))
-        if sm[i, j, k] >= 3.0 and sd[i, j, k] >= 3.0 and cr[i, j, k] <= 0.5:
+        if sm[i, j, k] >= 3.0 and sd[i, j, k] >= 3.0 and cr[i, j, k] <= 0.2:
             return float(cr[i, j, k]), src
         return None, "blind"
 
@@ -243,7 +235,7 @@ def main():
             flush=True,
         )
 
-    # 5. Clean 2D (Mbar, mu) Re(omega)-blindness map at U^2 = 1e-8 (NH & IH, zero noise!)
+    # 5. Four-point diagnostic on the sparse, fixed-phase grid.
     print("\n=== 5. 2D (Mbar, mu) Re(omega)-BLINDNESS MAP (U^2 = 1e-8) ===", flush=True)
     map_rows = []
     rws_4 = [0.0, np.pi / 4.0, np.pi / 2.0, 3.0 * np.pi / 4.0]
@@ -267,6 +259,7 @@ def main():
                 )
 
     out = {
+        "scope": "Legacy QKE comparisons. The nearest-grid detector labels and propagation totals use eta=0.50 for the detector only. For window (a) use matched_bau.py. The bb_cancel_and_detection entries do not use the detector map.",
         "convergence": conv_rows,
         "viability_2407": viab_rows,
         "propagation": prop_out,
@@ -274,9 +267,7 @@ def main():
         "re_w_blindness_map_U2_1e8": map_rows,
         "runtime_s": float(time.time() - t0),
     }
-    with open(".tmp/PC-011682/bau_final.json", "w") as f:
-        json.dump(out, f, indent=2)
-    with open("submission/PC-011682/data/bau_final.json", "w") as f:
+    with open(DATA / "bau_final.json", "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nDone in {time.time() - t0:.1f}s", flush=True)
 

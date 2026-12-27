@@ -1,34 +1,38 @@
-# PC-011682: Laboratory Determination of $\Delta M$ and $\mathrm{Re}\,\omega$ and BAU Predictability in the Minimal 3+2 Seesaw
+# PC-011682 · Laboratory constraints on an unresolved heavy-neutrino pair and the baryon asymmetry
 
-## Exact Claim & Scope
+## Result and scope
 
-Consider the **minimal 3+2 low-scale type-I seesaw** (Standard Model + 2 Majorana singlets $N_4, N_5$ with average mass $\bar M = (M_4 + M_5)/2 \in [0.5, 70]\text{ GeV}$, splitting $\Delta M = M_5 - M_4 = \mu \bar M$ with $\mu \le 0.1$, massless lightest active neutrino $m_{\rm lightest} = 0$, and Casas–Ibarra complex angle $\omega = \mathrm{Re}\,\omega + i\,\mathrm{Im}\,\omega$ with $\mathrm{Im}\,\omega \gtrsim 1$ for collider-accessible mixings $U^2 = \sum_{\alpha, i}|\theta_{\alpha i}|^2 \gg m_\nu / \bar M$). Primary runs use **NuFIT 6.0 IC19 without SK atmospheric data** central values (`arXiv:2410.05380v1`, Table 1; with a minor NO $\sin^2\theta_{12}=0.308$ vs $0.307$ typo checked to shift `dM^EW`, IH, and `bb_cancel` by $0.00\%$ and NH benchmarks by $0.2\text{–}5.3\%$), accompanied by a dedicated sensitivity comparison against **true NuFIT 6.0 IC24 with SK atmospheric data** (Section 3.2, `data/revision_checks.json`), parameterized SHiP (HI-ECN3, $6\times 10^{20}$ PoT, $L\in[35,85]\text{ m}$) and FCC-ee Tera-Z ($5\times 10^{12}$ $Z$, $L_{\min}\in\{100\,\mu\text{m},1\,\text{mm}\}$, $L_{\max}=1.5\text{ m}$) detector models, chiral-EFT $^{136}\text{Xe}$/$^{76}\text{Ge}$ $0\nu\beta\beta$ amplitudes (`arXiv:2407.10560v2`, App. B), and the momentum-averaged 3+2 leptogenesis quantum kinetic equations (QKEs; cross-checked to $0.05\text{–}0.11\%$ against `ulysses 3.0.2` `EtaB_ARS_INTERP` and against `arXiv:2305.14427v2` Table 2), we establish:
+**The forecast is conditional on the Majorana phase.** In the minimal two-singlet model the oscillation frequency can give the physical mass splitting $\Delta M$ even when the two mass peaks cannot be separated. The CP asymmetries in oscillations and in meson or $W$ decays studied here have estimated signal-to-noise ratio (SNR) below one for $\operatorname{Im}\omega\ge1$ on the benchmark scans. At some points the asymmetry of the Universe is insensitive enough to $x=\operatorname{Re}\omega$ that measuring $x$ is unnecessary. At others a sufficiently strong neutrinoless double-beta decay limit would constrain a combination containing $x$. These are two distinct ways to test leptogenesis.
 
-1. **Exact algebraic & quantitative no-go for non-$0\nu\beta\beta$ laboratory probes of $\mathrm{Re}\,\omega$:** Verified to $60$-digit precision in `mpmath`, at $\mathrm{Im}\,\omega \gtrsim 1$ every non-$0\nu\beta\beta$ observable has $\mathrm{Re}\,\omega$ exposure suppressed by at least $e^{-2\mathrm{Im}\,\omega}$ (or $\mu e^{-2\mathrm{Im}\,\omega}$ in $U_\alpha^2, U^2$). In particular, (i) the CP-odd oscillation asymmetries $A_{ab}^{\rm LNV/LNC}(\tau)$ satisfy the exact discrete invariance $(\Delta M, \mathrm{Re}\,\omega) \mapsto (-\Delta M, \mathrm{Re}\,\omega + \pi/2)$ (so $\mathrm{sign}(\Delta M)$ cannot be separated from $\mathrm{Re}\,\omega \pmod{\pi}$), have per-event Fisher information strictly bounded by $\le 4 e^{-4\mathrm{Im}\,\omega}$, and obey a $U^2$-independent long-lived scaling $\mathrm{SNR}^2 \propto \bar M^4 m_\nu^2$, capping maximal $\mathrm{SNR}$ for $\mathrm{Im}\,\omega \ge 1$ at $\le 0.42$ (NH) / $0.34$ (IH) at FCC-ee Tera-Z ($\le 0.60/0.68$ for $\mathrm{Im}\,\omega \ge 0$) and at SHiP ($[35,85]\text{ m}$, `data/revision_checks.json`) at $\le 0.29$ (NH) / $0.47$ (IH) for $b$-tagged events ($\le 0.32/0.66$ even with optimistic $(a,b)$-tagging; $\le 0.34/0.71$ for $\mathrm{Im}\,\omega \ge 0$); (ii) 3+2 Breit–Wigner CP asymmetries $A_{\rm CP}^{\rm LNV}$ in $W^\pm \to \ell^\pm\ell^\pm jj$ and $B^\pm \to \mu^\pm\mu^\pm X$ with full propagator interference peak at $\Delta M / \Gamma_N \sim \max(\mu, e^{-2\mathrm{Im}\,\omega})$ rather than $\Gamma_N$, and remain below $\mathrm{SNR} \le 0.015$ (NH) / $0.010$ (IH) in $\mu\mu jj$ and $0.002/0.021$ in $eejj$ at HL-LHC ($\epsilon=1\%$), $\le 0.122/0.077$ in $\mu\mu jj$ and $0.013/0.166$ in $eejj$ at FCC-hh ($\epsilon=1\%$; $\le 0.432/0.273$ in $\mu\mu jj$ even for ideal $\epsilon=100\%$ at $\kappa=1$), and $\le 4.0\times 10^{-5}$ (NH) / $6.3\times 10^{-5}$ (IH) at Belle II ($5\times 10^{10}$ $B\bar B$). Thus **only $0\nu\beta\beta$ decay** (for $\bar M \lesssim 16\text{ GeV}$, dominantly IH) exposes $\mathrm{Re}\,\omega$ in the laboratory for $\mathrm{Im}\,\omega \gtrsim 1$.
-2. **Disjoint $\Delta M$ resolution windows vs $0\nu\beta\beta$:** Requiring both local Cramér–Rao precision $\sigma_{\rm CR}(\Delta M)/\Delta M \le 0.2$ and global oscillation detectability $\mathrm{SNR}_{\rm osc} \ge 3$ (against both washed-out Majorana $R_{\ell\ell}=1$ and pure Dirac $\Delta M = 0$; validated with $N_{\rm MC}=500$ global+local Poisson-MLE pseudo-experiments), SHiP resolves $\Delta M \in [1.0\times 10^{-9}, 1.0\times 10^{-4}]\text{ eV}$ ($\mu \in [6.7\times 10^{-19}, 2.0\times 10^{-13}]$) for $\bar M \in [0.5, 3.0]\text{ GeV}$ ($U^2 \ge 5.6\times 10^{-9}$ IH, $1.0\times 10^{-8}$ NH; no $3\sigma+20\%$ reach at $\bar M \ge 4\text{ GeV}$), while FCC-ee Tera-Z ($L_{\min}=100\,\mu\text{m}$) resolves $\Delta M \in [5.6\times 10^{-7}, 0.1]\text{ eV}$ ($\mu \in [1.1\times 10^{-16}, 2.0\times 10^{-11}]$) for $\bar M \in [5, 45]\text{ GeV}$ (IH; up to $30\text{ GeV}$ NH; $L_{\min}=1\text{ mm}$ loses the $45\text{ GeV}$ slice). Both strips lie **8–14 orders of magnitude below** the $100\times$ improved $^{136}\text{Xe}$ $0\nu\beta\beta$ cancellation band ($\mu_c \sim 1.8\times 10^{-3}\text{–}4.7\times 10^{-2}$, $\Delta M_c \sim 1.5\text{–}233\text{ MeV}$ for $U_e^2 \sim 10^{-7}$), leaving a vast blind intermediate desert ($\sim 10^{-12} \lesssim \mu \lesssim 10^{-4}$).
-3. **Genuine BAU predictability $\sigma(Y_B)/|Y_B| \le 0.5$ — two distinct mechanisms:** Properly reconstructing the symmetric-phase mass matrix $M_R = \hat M_N - \frac{1}{2}(\theta^\dagger\theta \hat M_N + \hat M_N \theta^T \theta^*)$ (whose EW-shift splitting is $\Delta M^{\rm EW} = 752.8\,\mu\text{eV}$ [IC19] / $757.1\,\mu\text{eV}$ [IC24 w/ SK] in IH and $41.68\text{ meV}$ [IC19] / $41.48\text{ meV}$ [IC24 w/ SK] in NH; note 1-loop heavy self-energy corrections scale as $\bar M^3 U^2/(4\pi v)^2 \approx 0.01\text{–}8.5\text{ meV}$ over $\bar M\in[1,3]\text{ GeV}, U^2\in[10^{-7},3\times 10^{-6}]$ and are $\mathrm{Re}\,\omega$-independent at leading order) reveals that the baryon asymmetry becomes predictable **without measuring $\mathrm{Re}\,\omega$** in the EW-shift-locked sub-window where the $\mathrm{Re}\,\omega$-independent linear-seesaw contribution $|Y_B^{(0)}|$ dominates over the $\Delta M_{\rm phys}$-proportional $\mathrm{Re}\,\omega$ term:
-   - **SHiP EW-locked sub-window ($\bar M \in [0.5, 1.5]\text{ GeV}$, $\Delta M_{\rm phys} \le 10^{-4}\text{ eV}$, $U^2 \le 10^{-7}$ [IH $1.5\text{ GeV}$: $U^2 \le 3\times 10^{-8}$ under IC19, $\le 10^{-7}$ under IC24 w/ SK]; NH away from $\eta$-zeros up to $U^2 \le 3.2\times 10^{-7}$):** At representative benchmark points near $Y_B^{\rm obs} = 8.66\times 10^{-11}$, $\mathrm{Re}\,\omega$ contributes only $\sigma_{\mathrm{Re}\,\omega}(Y_B)/|Y_B| = 0.001\text{–}0.316$ (IH, zero sign flips; $0.001\text{–}0.003$ for $\Delta M \le 5\times 10^{-7}\text{ eV}$) and $0.000\text{–}0.143$ (NH $\eta=1.0$, zero sign flips). Total propagated precision reaches **$\sigma(Y_B)/|Y_B| = 0.024\text{–}0.034$ (best case) and $0.030\text{–}0.060$ (realistic $\sigma(\delta)=15^\circ$)** in IH, and **$0.022$ (best) / $0.240$ (realistic)** in NH away from $\eta$-zeros (at $\eta = 0.50$ under IC19, $\sigma(\eta)$ and $\sigma(\delta)$ drive total error to $0.93 / 6.30$ despite $\sigma_{\mathrm{Re}\,\omega} = 0.000$; under IC24 w/ SK, $\eta=0.50$ shifts away from the zero to $Y_B=-2.31\times 10^{-10}$). **By contrast, the upper-mass/high-$U^2$ corner of SHiP's oscillation strip ($\bar M = 1.5\text{ GeV}, U^2 \ge 10^{-7}$ [IH IC19] and $\bar M = 2.0\text{–}3.0\text{ GeV}, U^2 \ge 3\times 10^{-7}$) fails into strong washout** ($|Y_B|\sim 10^{-16}\text{–}10^{-13}$) with $\sigma_{\mathrm{Re}\,\omega} = 0.61\text{–}1.59$ and frequent sign flips (Section 3.2, `data/revision_checks.json`).
-   - **IH $100\times$ $0\nu\beta\beta$ non-observation cancellation band ($T_{1/2}^{0\nu}(^{136}\text{Xe}) > 3.8\times 10^{28}\text{ y}$, $\bar M \in [0.75, 1.0]\text{ GeV}$, $U^2 = 10^{-7}$, $\mu_c \in [3.5, 5.4]\times 10^{-3}$, $\Delta M_c = 2.7\text{–}5.4\text{ MeV}$):** Non-observation pins $\lambda \approx 0$ unimodally ($|\lambda| \le 10.7^\circ\text{–}11.1^\circ$ at $\eta=1.35$), giving $Y_B = (1.3\text{–}1.4)\times 10^{-10}$ [IC19] / $(0.95\text{–}1.24)\times 10^{-10}$ [IC24 w/ SK] with **$\sigma(Y_B)/|Y_B| = 0.16\text{–}0.23$ (best) / $0.25\text{–}0.27$ (realistic)** under IC19 and **$0.16\text{–}0.26$ (best) / $0.37\text{–}0.44$ (realistic)** under IC24 w/ SK (both strictly $\le 0.5$!). At $U^2 = 3\times 10^{-7}$ ($\bar M = 1.0\text{ GeV}$), best case is $0.116$ but realistic $\sigma(\delta)=15^\circ$ degrades to $1.01$. Conversely, a $T_{1/2}^{0\nu}=10^{28}\text{ y}$ *detection* introduces a two-fold $\lambda \to -\lambda$ degeneracy splitting $Y_B$ by **$43\%\text{–}83\%$** at $\bar M = 0.75\text{–}2.0\text{ GeV}$ and **flipping its sign** ($200\%$) at $\bar M = 5.0\text{ GeV}$.
-   - **FCC-ee Tera-Z oscillation strip ($\bar M \ge 14\text{ GeV}$, $U^2 \ge 10^{-8}$) and the entire desert ($10^{-12}\lesssim \mu\lesssim 10^{-4}$):** **BLIND** to the BAU (both magnitude and sign, $\sigma_{\mathrm{Re}\,\omega} \ge 0.715$, flipping sign across $\mathrm{Re}\,\omega \in [0,\pi)$). Notably, at $\bar M = 14\text{ GeV}, U^2 = 10^{-8}$ (NH), strong washout suppresses the $\mathrm{Re}\,\omega$-independent floor to $Y_B^{(0)}\approx 10^{-16}$ so the linear $\mu$-term $Y_B \simeq \pm 6.06\,\mu\,\sin(2\mathrm{Re}\,\omega)$ dominates by $10^2\text{–}10^5\times$ even for $\Delta M_{\rm phys} \ll \Delta M^{\rm EW}$. (At ultra-low $U^2 = 5.6\times 10^{-9}, \Delta M = 1.8\times 10^{-6}\text{ eV}$ in IH, $\sigma_{\mathrm{Re}\,\omega} = 0.025$ with no sign flip, though $|Y_B|\approx 2.3\times 10^{-15}$ is far below $Y_B^{\rm obs}$.) For NH, $0\nu\beta\beta$ cannot close the loop even at $100\times$ sensitivity (requires $\gtrsim 10^3\times$).
+We use $\bar M=(M_4+M_5)/2$, $\Delta M=M_5-M_4\ge0$ after electroweak symmetry breaking, $\mu=\Delta M/\bar M$, $U^2=\sum_\alpha U_\alpha^2$, and $\omega=x+iy$. The study covers selected points in $0.5$–$70$ GeV, $\mu\le0.1$, with a massless lightest neutrino. IH and NH denote inverted and normal light-neutrino ordering. **$\eta$ is in radians**, with $U_\nu=V(\delta)\operatorname{diag}(1,e^{i\eta},1)$, so $\alpha_{21}=2\eta$ and $\alpha_{31}=0$. We take $\xi=+1$ and the positive-$y$ branch. The individual flavor mixings at a given point follow from §1.1. The phase quoted for a forecast denotes its central value.
 
-### Summary Regime Map (Minimal 3+2, $m_{\rm lightest} = 0$)
+* **(a) SHiP oscillations.** We claim a relative BAU error of at most 0.5 without a measurement of $x$ only for the passing points of §3.2 at **IH $\eta=1.35$** and **NH $\eta=1.00$**. The mass grid is $0.5,0.75,1,1.5$ GeV for IH and $0.75,1,1.5$ GeV for NH, with $U^2\le10^{-7}$ and an additional IH cap of $3\times10^{-8}$ at $1.5$ GeV for IC19. At $1$ GeV, $U^2=3\times10^{-8}$ and $\Delta M=5\times10^{-7}$ eV, the extended IC19 error is 0.035 (IH) or 0.240 (NH). **Both orderings exclude phases near zeros of $Y_B$.** For example, in IH at $1$ GeV, $U^2=10^{-7}$ and $\Delta M=10^{-5}$ eV, the same error rises from 0.070 at $\eta=1.35$ to 4.30 at $\eta=1.52$. The locations of the zeros depend on the inputs.
+* **(b) Double-beta decay.** The claim is for **IH $\eta=1.35$ only**, $\bar M=0.75$ or $1.00$ GeV and $U^2=10^{-7}$. A hypothetical $^{136}\mathrm{Xe}$ limit $T_{1/2}^{0\nu}>3.8\times10^{28}$ years would require destructive interference near $\lambda=2x+\phi=0$ and constrain $\mu$. At the two cancellation centers the conditional fractional errors are 0.16–0.44 across the scenarios in §3.2. Here $\eta,\bar M,U^2$ are held fixed. The limit constrains a band and does not independently determine both parameters exactly. At $1$ GeV and $\eta=0.50$ the $\lambda$ contribution alone is 4.80.
+* **Phase coverage.** Neither statement extrapolates to a continuous interval in $\eta$, including the complement of any particular exclusion. We require a resolved local branch of the phase inferred from flavor measurements. An ambiguity between branches would have to be propagated separately.
 
-| Regime | $\bar M$ [GeV] | $\mu = \Delta M/\bar M$ | $\Delta M$ probe | $\mathrm{Re}\,\omega$ probe | Ordering | $\sigma(Y_B)/|Y_B| \le 0.5$? |
-|---|---|---|---|---|---|---|
-| SHiP EW-locked sub-window | $0.5\text{–}1.5$ ($U^2\le 10^{-7}$*) | $10^{-18}\text{–}2\times 10^{-13}$ | SHiP $\tau$-osc. ($20\%, 3\sigma$) | None needed ($\sigma_{\mathrm{Re}\,\omega}\le 0.32$) | IH & NH | **Yes** (IH $2.4\text{–}6.0\%$; NH $2.2\text{–}24\%$ away from $\eta$-zeros) |
-| SHiP high-$M$/high-$U^2$ corner | $1.5$ ($U^2\ge 10^{-7}$*)–$3.0$ ($U^2\ge 3\times 10^{-7}$) | $10^{-15}\text{–}10^{-13}$ | SHiP $\tau$-osc. ($20\%, 3\sigma$) | Blind (washout) | IH & NH | **No** ($\sigma_{\mathrm{Re}\,\omega}=0.61\text{–}1.59$, sign flips) |
-| FCC-ee osc. window ($\bar M\ge 14, U^2\ge 10^{-8}$) | $14\text{–}45$ | $10^{-16}\text{–}10^{-11}$ | FCC-ee $\tau$-osc. ($L_{\min}=100\,\mu\text{m}$) | Blind (max $\mathrm{SNR}\le 0.42$) | IH & NH | **No** ($\sigma_{\mathrm{Re}\,\omega}\ge 0.715$, sign flips; *see note for IH $5.6\times 10^{-9}$*) |
-| Blind intermediate desert | $0.5\text{–}70$ | $10^{-12}\text{–}10^{-4}$ | Blind (washed out / unresolved) | Blind (except tiny $0\nu\beta\beta$ tail) | IH & NH | **No** (magnitude & sign blind) |
-| $0\nu\beta\beta$ $100\times$ cancellation | $0.75\text{–}1.0$ ($U^2\sim 10^{-7}$) | $(3.5\text{–}5.4)\times 10^{-3}$ | $0\nu\beta\beta$ (+ kinematic $\Delta M_c=2.7\text{–}5.4\text{ MeV}$) | $0\nu\beta\beta$ pins $\lambda\approx 0$ ($\le 11^\circ$) | **IH only** | **Yes** (IC19: $16\text{–}23\%$ / $25\text{–}27\%$; IC24: $16\text{–}26\%$ / $37\text{–}44\%$) |
-| $0\nu\beta\beta$ $100\times$ cancellation | $2.0\text{–}5.0$ ($U^2\sim 3\times 10^{-7}$) | $(0.4\text{–}1.0)\times 10^{-2}$ | $0\nu\beta\beta$ (+ kinematic) | $0\nu\beta\beta$ pins $\lambda\approx 0$ | IH only | Best $11\%$ at $2\text{ GeV}$, **No** realistic ($\sigma_\delta$) |
-| $0\nu\beta\beta$ detection ($10^{28}\text{ y}$) | $0.75\text{–}5.0$ | $\sim 10^{-3}\text{–}10^{-2}$ | Kinematic ($\sigma_{\Delta M}/\Delta M=10\%$) | 2-fold $\lambda\to -\lambda$ | IH | **No** ($43\text{–}200\%$ discrete split; sign flip at $5\text{ GeV}$) |
-| NH $0\nu\beta\beta$ ($100\times$) | All | All | — | Below sensitivity (needs $\sim 10^3\times$) | NH | **No** |
+**Which splittings can SHiP measure?** With the mass and common mixing cuts of (a), the archived detector grid at $\eta=0.50$ gives **$5.6\times10^{-9}$–$1.8\times10^{-5}$ eV in IH** and **$1.0\times10^{-8}$–$1.8\times10^{-5}$ eV in NH**, with no passing NH cell at $0.5$ GeV. The stricter IC19 IH cap raises the IH lower edge to $1.8\times10^{-8}$ eV. The two extremes of the full SHiP grid, **$10^{-9}$ and $10^{-4}$ eV, both require $U^2\simeq3.16\times10^{-6}$ and lie outside (a)**. The detector uses flavor-dependent rates. We therefore recomputed it at the BAU phases before propagating errors (§§2.2, 3.2). For the primary IC19 inputs the **joint** projections are $1.8\times10^{-8}$–$1.8\times10^{-5}$ eV for IH and $1.8\times10^{-8}$–$1.0\times10^{-5}$ eV for NH. The IC24 IH calculation admits one additional upper-edge splitting of $3.2\times10^{-5}$ eV at $1.5$ GeV. All ranges below are envelopes of discrete cells. They do not mean that all intervening points, or all mixings at each mass, pass.
 
-*(*IH $1.5\text{ GeV}$ crosses $\sigma_{\mathrm{Re}\,\omega}=0.5$ between $U^2=3\times 10^{-8}$ [`0.276`] and $10^{-7}$ [`0.611` IC19 / `0.465` IC24] at $\Delta M=10^{-4}\text{ eV}$; NH $\eta=1.0$ stays $\le 0.143$ up to $U^2=3.2\times 10^{-7}$ for $\bar M\le 1.5\text{ GeV}$. At IH $\bar M=14\text{ GeV}, U^2=5.6\times 10^{-9}, \Delta M=1.8\times 10^{-6}\text{ eV}$, $\sigma_{\mathrm{Re}\,\omega}=0.025$ with $|Y_B|\approx 2.3\times 10^{-15}$. For $\bar M \in [5, 8]\text{ GeV}$ at smaller $U^2 \sim 10^{-8}$, $\sigma_{\mathrm{Re}\,\omega}$ crosses $0.5$ around $\Delta M_{\rm phys} \sim 10^{-4}\text{ eV}$ (IH) and $7\times 10^{-4}\text{ eV}$ (NH); see Section 3.3.)*
+The quoted errors are conditional experimental sensitivity estimates. They use zero-background parameterizations, a momentum-averaged quantum kinetic equation (QKE) and instantaneous sphaleron freeze-out. **They exclude the QKE theory uncertainty**, which can exceed 50% (§4). The observed $Y_B$ is never used to determine $\Delta M$, $x$ or a passing cell. A small error may accompany a wrong sign or magnitude, in which case the prediction would disfavor the benchmark. In particular the NH example in (a) gives a negative $Y_B$.
+
+The primary inputs, called **IC19** below, are based on [NuFIT 6.0, Table 1, IC19 without SK-atm](https://arxiv.org/html/2410.05380v1), retaining the submitted NH $\sin^2\theta_{12}=0.308$ in place of $0.307$ for comparability. Section 3.2 reports the effect of this difference. **IC24** uses the IC24 with SK-atm column. Neither discrete comparison marginalizes over the full oscillation likelihood.
+
+### Summary regime map
+
+| Regime | $\bar M$ in GeV | $\Delta M$ and probe | $\mu$ envelope | Information on $x$ and BAU |
+|---|---|---|---|---|
+| (a) IH, SHiP detector projection at $\eta=0.50$, $U^2\le10^{-7}$ | 0.5–1.5 | $5.6\times10^{-9}$–$1.8\times10^{-5}$ eV by decay-time oscillations | $3.75\times10^{-18}$–$2.37\times10^{-14}$ | Detector cuts only. With the IC19 cap at 1.5 GeV the lower edges become $1.8\times10^{-8}$ eV and $1.19\times10^{-17}$. |
+| (a) NH, same projection and cap $U^2\le10^{-7}$ | 0.75–1.5 | $1.0\times10^{-8}$–$1.8\times10^{-5}$ eV by decay-time oscillations | $6.67\times10^{-18}$–$1.33\times10^{-14}$ | Detector cuts only. No NH reach at 0.5 GeV under this cap. |
+| (a) Joint tests, IH $\eta=1.35$ | 0.5–1.5 | IC19 $1.8\times10^{-8}$–$1.8\times10^{-5}$ eV, IC24 $5.6\times10^{-9}$–$3.2\times10^{-5}$ eV | See §3.2 | Without measuring $x$, 118/118 IC19 and 161/161 IC24 detector cells pass. |
+| (a) Joint tests, NH $\eta=1.00$ | 0.75–1.5 | IC19 $1.8\times10^{-8}$–$1.0\times10^{-5}$ eV, IC24 $1.0\times10^{-8}$–$1.8\times10^{-5}$ eV | See §3.2 | Without measuring $x$, 77/104 IC19 and 94/94 IC24 detector cells pass. |
+| Larger SHiP masses and mixings | 2, 3 | Selected oscillation points | See §3.3 | Strong washout can make $Y_B$ tiny and the $x$ dependence important. |
+| FCC-ee, full $100\,\mu\mathrm m$ map at $\eta=0.50$ | 5–45 IH, 5–30 NH | $5.6\times10^{-7}$–0.10 eV by angular and time correlations | $1.1\times10^{-16}$–$2.0\times10^{-11}$ | Measuring $\Delta M$ alone leaves sign ambiguities in the 14 GeV examples. |
+| (b) IH cancellation at $\eta=1.35$, $U^2=10^{-7}$ | 0.75, 1.00 | $^{136}\mathrm{Xe}$ limit, centers at about 2.6–5.4 MeV | $(3.5$–$5.4)\times10^{-3}$ | $\lambda$ confined near zero. Conditional relative errors of 0.16–0.44. |
+| IH detection, $T_{1/2}^{0\nu}=10^{28}$ years, $\eta=1.35$ | 0.75–5 | Assume independent $\Delta M$ near the center | See §3.2 | The two signs of $\lambda$ give different $Y_B$, including a sign reversal at 5 GeV. |
+| NH, same projected xenon limit as (b) | Tested masses | Upper limit only in the inversion of §1.6 | — | No analogous phase determination demonstrated. |
 
 ---
 
-## 1. Exact Algebraic Observability Audit (`audit_algebra.py`, `hnl_rates.py`, `bb_inversion.py`)
+## 1. Which observables contain information about the angle?
 
 ### 1.1 Casas–Ibarra Decomposition, Discrete Symmetries, and $e^{-2\mathrm{Im}\,\omega}$ Suppression
 
@@ -39,35 +43,41 @@ $$\theta_{\alpha 4} = \frac{i}{2\sqrt{M_4}}\left(e^{y-ix} z_\alpha + e^{-y+ix} w
 With $z^\dagger z = w^\dagger w = m_{a_1}+m_{a_2}$ and $w^\dagger z = m_{a_1}-m_{a_2}$, the exact squared mixings follow immediately (matching `2407.10560v2` Eqs. (2.42)–(2.45)):
 $$U^2 = \frac{(m_{a_1}+m_{a_2})\cosh(2y) + \frac{\mu}{2}(m_{a_1}-m_{a_2})\cos(2x)}{\bar M(1-\mu^2/4)}, \qquad U_{4,5}^2 = \frac{(m_{a_1}+m_{a_2})\cosh(2y) \pm (m_{a_1}-m_{a_2})\cos(2x)}{2\bar M(1\mp\mu/2)},$$
 $$U_{\alpha 4,5}^2 = \frac{e^{2y}|z_\alpha|^2 + e^{-2y}|w_\alpha|^2 \pm 2\,\mathrm{Re}(e^{-2ix} w_\alpha^* z_\alpha)}{4 M_{4,5}}, \qquad U_\alpha^2 = \frac{e^{2y}|z_\alpha|^2 + e^{-2y}|w_\alpha|^2 + \mu\,\mathrm{Re}(e^{-2ix} w_\alpha^* z_\alpha)}{2\bar M(1-\mu^2/4)}.$$
-Thus for $y \gtrsim 1, \mu \ll 1$, the $\mathrm{Re}\,\omega$-dependent fractional variation is suppressed by $2 e^{-2y}$ in $U_{\alpha 4}^2 / U_{\alpha 5}^2$, by $2\frac{|m_{a_1}-m_{a_2}|}{m_{a_1}+m_{a_2}}e^{-2y}$ in $U_4^2, U_5^2$ (extra factor $\sim 0.0075$ in IH), and by $\mu e^{-2y}$ in $U_\alpha^2$ and $U^2$.
+For $y\gg1$ the common $e^{y-ix}$ term dominates unless $z_\alpha$ is small. Dependence on $x$ in a fixed-flavor rate enters through interference with the $e^{-y+ix}$ term, typically a relative order $e^{-2y}$ times flavor factors. For the pair sum $U_\alpha^2$ the interference carries the additional factor $\mu$. For individual flavor rates these power countings are not uniform near a cancellation of $z_\alpha$. The leading fractions $f_\alpha=|z_\alpha|^2/(m_{a_1}+m_{a_2})$ make explicit how the laboratory $U_\alpha^2$ determine the flavor inputs. For example, the IH electron fraction in (b) is about 0.928 with IC19.
 
-**Exact discrete symmetries** (all checked to 60 digits in `mpmath` in `.tmp/PC-011682/audit_algebra.json`):
-1. $\omega \to \omega + \pi$ sends $\theta \to -\theta$ (unphysical global sign; physical period of $\mathrm{Re}\,\omega$ is $\pi$).
-2. $(\omega, \mu) \to (\omega + \pi/2, -\mu)$ maps $(\theta_{\alpha 4}, \theta_{\alpha 5}) \to (-\theta_{\alpha 5}, +\theta_{\alpha 4})$, leaving all physical observables invariant. Hence $(\mu > 0, \mathrm{Re}\,\omega \in [0,\pi))$ covers the full parameter space, and **no observable can distinguish $\mathrm{sign}(\Delta M)$ independently of $\mathrm{Re}\,\omega \pmod{\pi}$**.
-3. $\xi = -1$ satisfies $\theta(\omega, \xi=-1) = \theta(-\omega, \xi=+1)\,\mathrm{diag}(1,-1)$ (redundant with $\omega \in \mathbb{C}$).
+**Discrete symmetries** (`data/audit_algebra.json`). A shift $\omega\to\omega+\pi$ reverses both column signs. The transformation $(\omega,\mu)\to(\omega+\pi/2,-\mu)$ maps $(\theta_{\alpha4},\theta_{\alpha5})$ to $(-\theta_{\alpha5},\theta_{\alpha4})$. Relabeling the two states in this way leaves the physical predictions invariant, so we fix $\mu\ge0$ and $0\le x<\pi$. The Casas–Ibarra sign $\xi=-1$ is equivalent to $\omega\to-\omega$ with a compensating sign of the second column.
 
-### 1.2 Time-Resolved Oscillations and CP-Odd Asymmetry $A_{ab}^{\rm LNV/LNC}(\tau)$
+### 1.2 Time-dependent CP asymmetries
 
-For equal decay widths $\Gamma_4=\Gamma_5=\bar\Gamma$, define $c_a \equiv 2\,\mathrm{Im}(e^{2ix} z_a^* w_a)/|z_a|^2$. The coherent flavor-to-flavor probabilities satisfy:
-$$P_{ab}^{\rm LNV}(\tau) + \bar P_{ab}^{\rm LNV}(\tau) = 2 e^{-\bar\Gamma\tau}\left[|\theta_{a4}\theta_{b4}|^2 + |\theta_{a5}\theta_{b5}|^2 + 2\,\mathrm{Re}(\theta_{a4}\theta_{b4}\theta_{a5}^*\theta_{b5}^*)\cos(\Delta M\tau)\right],$$
-$$P_{ab}^{\rm LNV}(\tau) - \bar P_{ab}^{\rm LNV}(\tau) = -4 e^{-\bar\Gamma\tau}\,\mathrm{Im}(\theta_{a4}\theta_{b4}\theta_{a5}^*\theta_{b5}^*)\sin(\Delta M\tau).$$
-Expanding for $y \gtrsim 1, \mu \ll 1$ gives the **exact leading CP-odd asymmetries**:
-$$A_{ab}^{\rm LNV}(\tau) \equiv \frac{P_{ab}^{\rm LNV}-\bar P_{ab}^{\rm LNV}}{P_{ab}^{\rm LNV}+\bar P_{ab}^{\rm LNV}} = +\cot\!\left(\frac{\Delta M\tau}{2}\right) e^{-2y}(c_a + c_b) + \mathcal{O}(\mu^2, e^{-4y}),$$
-$$A_{ab}^{\rm LNC}(\tau) \equiv \frac{P_{ab}^{\rm LNC}-\bar P_{ab}^{\rm LNC}}{P_{ab}^{\rm LNC}+\bar P_{ab}^{\rm LNC}} = -\tan\!\left(\frac{\Delta M\tau}{2}\right) e^{-2y}(c_a - c_b) + \mathcal{O}(\mu^2, e^{-4y}),$$
-with $A_{aa}^{\rm LNC}(\tau) \equiv 0$ identically by CPT.
-- **No-go at $\mathcal{O}(1)$:** At leading order in $e^{-2y}$, both $P_{ab}^{\rm LNV/LNC}(\tau)$ and $A_{ab}^{\rm LNV/LNC}(\tau)$ are blind to $\mathrm{Re}\,\omega$ and even in $\Delta M$.
-- **Exact structure at $\mathcal{O}(e^{-2y})$:** $A_{ab}^{\rm LNV/LNC}(\tau)$ exposes only the product $\mathrm{sign}(\Delta M)\cdot(c_a \pm c_b)$ via $\sin(\Delta M\tau)$. Although $\cot(\Delta M\tau/2)$ peaks near $\Delta M\tau \sim \max(\mu, e^{-2y})$, the rate $P+\bar P$ vanishes as $\sin^2(\Delta M\tau/2)$ there, so the per-event Fisher information over all $(a,b)$ events satisfies $\mathcal{I}_{\rm per\ evt} \propto \frac{(P-\bar P)^2}{P+\bar P} \le 4 e^{-4y}(c_a+c_b)^2$. Note also that in $f_b |w_b/z_b|^2 = |w_b|^2 / \sum_c |z_c|^2$, any $|z_e| \to 0$ enhancement in NH cancels exactly against the production/decay fraction $f_e$.
-- **$U^2$-cancellation theorem (long-lived regime):** For $L_{\max} \ll \beta\gamma c\tau_N$ at FCC-ee ($Z \to \nu N$), $N_{\rm det} \propto U^2 P_{\rm decay} \propto \bar M^6 U^4$, while $A_{ab}^2 \propto e^{-4y} \propto m_\nu^2/(\bar M^2 U^4)$, yielding $\mathrm{SNR}^2 \propto \bar M^4 m_\nu^2$, **independent of $U^2$**. Verified to $0.03\%$ across $U^2 \in [3\times 10^{-10}, 3\times 10^{-8}]$ at $\bar M = 14\text{ GeV}$ (`NH`: $5.813\to 5.829\times 10^{-31}$; `IH`: $2.206\to 2.274\times 10^{-29}$ in `.tmp/PC-011682/audit_algebra.json`).
+Let $\Gamma_4=\Gamma_5=\bar\Gamma$ and use natural units. Write $t_i=\theta_{ai}\theta_{bi}$ for lepton-number violation (LNV), or $t_i=\theta_{ai}\theta^*_{bi}$ for lepton-number conservation (LNC). For $u=\Delta M\tau$ the time dependences of the conjugate rates are
+$$
+P+\bar P=2e^{-\bar\Gamma\tau}\left(|t_4|^2+|t_5|^2+2\operatorname{Re}(t_4t_5^*)\cos u\right),
+\qquad
+P-\bar P=-4e^{-\bar\Gamma\tau}\operatorname{Im}(t_4t_5^*)\sin u .
+$$
+The leading CP-even oscillation measures $\Delta M$. For $c_a=2\operatorname{Im}(e^{2ix}z_a^*w_a)/|z_a|^2$, expanding the asymmetry $A=(P-\bar P)/(P+\bar P)$ at small $\mu$ and large $y$, away from rate zeros, gives
+$$
+A_{ab}^{\rm LNV}\simeq e^{-2y}(c_a+c_b)\cot(u/2),
+\qquad A_{ab}^{\rm LNC}\simeq-e^{-2y}(c_a-c_b)\tan(u/2).
+$$
+For $a=b$, $A_{aa}^{\rm LNC}=0$ in this model. A large ratio near a zero of the CP-even rate need not carry much statistical information. For example, weighting the squared LNV asymmetry by its leading rate cancels the $\sin^{-2}(u/2)$ singularity. Similarly $f_b|w_b/z_b|^2=|w_b|^2/\sum_c|z_c|^2$. The finite-rate estimates below should not be interpreted as rigorous bounds on the Fisher information of every observable.
 
-### 1.3 Exact 3+2 Breit–Wigner CP Asymmetry in $W$ and Meson Decays
+For long-lived particles at FCC-ee, with decay length much larger than the detector, the leading scalings $N_{\rm det}\propto\bar M^6 U^4$ and $e^{-4y}\propto(m_{a_1}+m_{a_2})^2/(\bar M^2 U^4)$ approximately cancel the mixing dependence of the squared SNR. This holds at fixed phase and kinematics, away from thresholds. In the 14 GeV test in `audit_algebra.py` the squared-SNR proxy changes by about 0.28% (NH) and 3.1% (IH) between $y=2.5$ and 4.5. The large-$y$ expansion is less accurate near the lower end of the scan.
 
-Evaluating the coherent propagator overlap $\mathcal{I}_{45}/\mathcal{I}_{44} = i\bar\Gamma/(\Delta M + i\bar\Gamma)$ in terms of $\kappa \equiv \Delta M/\bar\Gamma$ (comparing `arXiv:2610.24063v1` Eq. (2) and `arXiv:2011.03686`, where the additional $W$-frame factor $r(r+2)/[r^2\kappa^2+1]$ comes from the lab-frame time integral $\Delta E = r\Delta M$, $r=M_N/M_W$) with full interference kept in the denominator gives:
-$$A_{\rm CP}^{\rm LNV}(a,b) = \frac{-2\,\mathrm{Im}(t_4 t_5^*)\,\frac{\kappa}{\kappa^2+1}}{|t_4|^2 + |t_5|^2 + 2\,\mathrm{Re}(t_4 t_5^*)\,\frac{1}{\kappa^2+1}} \simeq +\frac{e^{-2y}(c_a + c_b)}{\kappa} \quad (\max(\mu, e^{-2y}) \ll \kappa),$$
-where $t_i = \theta_{ai}\theta_{bi}$. Because $|t_4|^2+|t_5|^2+2\,\mathrm{Re}(t_4 t_5^*)/(\kappa^2+1) \propto \kappa^2/(\kappa^2+1)$ for $\kappa \gg \max(\mu,e^{-2y})$, the true maximum of $\mathrm{SNR}^2/\text{incoh. evt}$ occurs at $\kappa \sim \max(\mu, e^{-2y})$ (where $A_{\rm CP}$ reaches $\mathcal{O}(0.2)$ at the price of a $10^{-4}$ rate suppression), **not** at $\kappa = 1$ (where $A_{\rm CP} \approx 1.8\times 10^{-3}$ NH / $2.4\times 10^{-3}$ IH at $\bar M=20\text{ GeV}, y=3.0$). In all cases, $\mathrm{SNR}^2 \le N_{\rm incoh}\cdot \min(1, 4 e^{-4y}(c_a+c_b)^2)$. Unlike the 3-RHN scenario of `2610.24063v1` (where $N_3$ lifts the $e^{-2y}$ suppression), minimal 3+2 cannot produce an observable Breit–Wigner CP asymmetry.
+### 1.3 Breit–Wigner interference in meson and $W$ decays
+
+In the equal-width overlap model $\mathcal I_{45}/\mathcal I_{44}=i/(\kappa+i)$ with $\kappa=\Delta M/\bar\Gamma$. For LNV set $C=|t_4|^2+|t_5|^2$, $B=-2\operatorname{Im}(t_4t_5^*)/C$ and $R=|t_4+t_5|^2/C$. Including the interference in the denominator gives
+$$
+A_{\rm CP}=\frac{B\kappa}{\kappa^2+R},\qquad
+\frac{N}{N_{\rm incoh}}=\frac{\kappa^2+R}{\kappa^2+1},\qquad
+\frac{N A_{\rm CP}^2}{N_{\rm incoh}}=
+\frac{B^2\kappa^2}{(\kappa^2+1)(\kappa^2+R)}.
+$$
+For fixed couplings and nonzero $B,R$, the asymmetry peaks at $\kappa=\sqrt R$ while the **rate-weighted** expression peaks at $\kappa=R^{1/4}$, as follows by differentiating in $\kappa^2$. In the approximate lepton-number limit $B\simeq e^{-2y}(c_a+c_b)$. A near-cancellation can increase $A_{\rm CP}$ at a cost in yield. In the $ee$ illustration ($\bar M=20$ GeV, $y=3$, $x=0.7$, $\eta=1.1$), $\kappa=0.01$ gives $A_{\rm CP}=0.168$ (NH) or 0.230 (IH) with only about $10^{-4}$ of the incoherent rate. Section 1.5 uses estimated event counts and optimistic phase factors.
 
 ### 1.4 60-Digit `mpmath` Verification Table
 
-| Identity / Check (`.tmp/PC-011682/audit_algebra.json`, `dps=60`) | Max Error |
+| Identity / Check (`data/audit_algebra.json`, `dps=60`) | Max Error |
 |---|---|
 | Exact $(z_\alpha, w_\alpha)$ decomposition of $\theta_{\alpha 4}, \theta_{\alpha 5}$ | $2.77\times 10^{-61}$ |
 | Seesaw sum rule $\theta M_N \theta^T = -U_\nu m_\nu^d U_\nu^T$ | $8.51\times 10^{-58}$ |
@@ -76,48 +86,73 @@ where $t_i = \theta_{ai}\theta_{bi}$. Because $|t_4|^2+|t_5|^2+2\,\mathrm{Re}(t_
 | Closed-form $P_{ab}^{\rm LNV}(\tau)\pm\bar P_{ab}^{\rm LNV}(\tau)$, $\Delta M$-evenness, CPT $A_{aa}^{\rm LNC}=0$ | $4.35\times 10^{-61},\ 3.26\times 10^{-61},\ 0.0$ |
 | Leading $A_{\mu\mu}^{\rm LNV}(\tau=1/\Delta M)$ vs exact at $y=5.0$ (NH / IH) | $9.36\times 10^{-8}\ /\ 9.79\times 10^{-7}$ |
 | Exact 3+2 Breit–Wigner formula (abs. err.) | $4.87\times 10^{-60}$ |
-| `2407.10560v2` Eqs. (C.1)–(C.2) / Eq. (5.4) (`-` sign) / $\lambda\to -\lambda$ degeneracy ($M=5\text{ GeV}$) | $9.6\times 10^{-62}\ /\ 8.6\times 10^{-10}\ /\ 8.7\times 10^{-62}$ |
+| IH `2407.10560v2` Eqs. (C.1)–(C.2) / Eq. (5.4) (`-` sign) / $\lambda\to -\lambda$ degeneracy ($M=5\text{ GeV}$) | $9.6\times 10^{-62}\ /\ 8.6\times 10^{-10}\ /\ 8.7\times 10^{-62}$ |
 
-### 1.5 Quantitative $\mathrm{SNR}$ Ceilings for $\mathrm{Re}\,\omega$ (Non-$0\nu\beta\beta$ Probes, $\mathrm{Im}\,\omega \ge 1$)
+### 1.5 Estimated SNR for CP asymmetries
 
-From `hnl_rates.py` (`hnl_ceilings.json`), `extra_ceilings.json`, and `revision_checks.py` (`data/revision_checks.json`):
+The following values are maxima among the benchmark scans of the counting proxy $\sqrt{N}\,|A|$, rounded as shown. The oscillation estimates use optimistic flavor and time weighting. For example, for a tagged final flavor $b$, set $q_b=w_b/z_b$, $\bar q=\sum_a f_a q_a$. The proxy uses $N_{\rm det}\min(1,e^{-4y}\sum_b 4 f_b|\bar q+q_b|^2)$ for its **square**. Separate optimization of phase factors overestimates what a single common $x$ can achieve in the leading approximation. These estimates do not include a joint phase fit. The SHiP CP estimate uses a visible fraction of 0.55 and full log-normal quadrature, distinct from the reconstruction efficiencies and truncated spectrum in §2.2. See `revision_checks.py`, `hnl_rates.py` and the archived channel records in `data/extra_ceilings.json` (muon channels and the fine FCC-ee phase scan). The electron-channel estimates use the restricted $y\ge1$ scan in `data/hnl_ceilings.json`.
 
-| Probe | Ordering | Peak $\bar M$ [GeV] | Optimal $U^2$ ($\mathrm{Im}\,\omega$) | $N_{\rm evt}$ | Max SNR on $\mathrm{Re}\,\omega$ |
+| Probe | Ordering | Peak $\bar M$ [GeV] | Optimal $U^2$ ($\mathrm{Im}\,\omega$) | $N_{\rm evt}$ | SNR estimate, $y\ge1$ |
 |---|---|---|---|---|---|
 | SHiP $A_{ab}^{\rm LNV}(\tau)$ ($6\times 10^{20}$ PoT, $[35,85]\text{ m}$, $\mathrm{Im}\,\omega\ge 1$) | NH / IH | $1.5$ | $(1.58/2.51)\times 10^{-10}$ ($1.04/1.00$) | $0.54 / 3.05$ | $0.294 / 0.470$ $b$-tag ($0.322 / 0.664$ $(a,b)$-tag) |
-| SHiP $A_{ab}^{\rm LNV}(\tau)$ ($6\times 10^{20}$ PoT, $[35,85]\text{ m}$, $\mathrm{Im}\,\omega\ge 0$) | NH / IH | $1.5$ | $(0.79/0.79\text{–}1.26)\times 10^{-10}$ ($0.66/0.31\text{–}0.63$) | $0.14 / 0.31\text{–}0.77$ | $0.310 / 0.553$ $b$-tag ($0.339 / 0.705$ $(a,b)$-tag) |
 | FCC-ee $A_{ab}^{\rm LNV}(\tau)$ ($5\times 10^{12}$ $Z$, fine $\eta$, $\mathrm{Im}\,\omega\ge 1$) | NH / IH | $45$ | $(5.6/10)\times 10^{-12}$ ($1.07/1.10$) | $1.26 / 2.34$ | $0.419\ /\ 0.342$ |
-| FCC-ee $A_{ab}^{\rm LNV}(\tau)$ ($5\times 10^{12}$ $Z$, $\mathrm{Im}\,\omega\ge 0$) | NH / IH | $50$ | $(2.0/2.5)\times 10^{-12}$ ($0.56/0.36$) | $0.36 / 0.48$ | $0.603\ /\ 0.684$ |
 | HL-LHC $W^\pm\to \mu^\pm\mu^\pm jj$ ($3\text{ ab}^{-1}, \epsilon=1\%$) | NH / IH | $40$ | $(6.3/10)\times 10^{-12}$ ($1.07/1.03$) | $2.6\times 10^{-4} / 1.1\times 10^{-4}$ | $0.015\ /\ 0.010$ ($ee$: $0.002/0.021$) |
-| FCC-hh $W^\pm\to \mu^\pm\mu^\pm jj$ ($30\text{ ab}^{-1}, \epsilon=1\%$) | NH / IH | $40$ | $(6.3/10)\times 10^{-12}$ ($1.07/1.03$) | $0.017 / 0.007$ | $0.122\ /\ 0.077$ ($\epsilon=1,\kappa=1$: $0.432/0.273$; $ee$ $\epsilon=1\%$: $0.013/0.166$) |
+| FCC-hh $W^\pm\to \mu^\pm\mu^\pm jj$ ($30\text{ ab}^{-1}, \epsilon=1\%$) | NH / IH | $40$ | $(6.3/10)\times 10^{-12}$ ($1.07/1.03$) | $0.017 / 0.007$ | $0.122\ /\ 0.077$ ($\epsilon=1,\kappa=1$: $0.432/0.273$, $ee$ $\epsilon=1\%$: $0.013/0.166$) |
 | Belle II $B^\pm\to\mu^\pm\mu^\pm X$ ($5\times 10^{10}$ $B\bar B$) | NH / IH | $3.0\text{–}4.0$ | $(1.3/7.9)\times 10^{-10}$ ($1.42/1.93$) | $2\times 10^{-9}/5\times 10^{-9}$ | $4.0\times 10^{-5}\ /\ 6.3\times 10^{-5}$ |
 
-*(SHiP $[5,55]\text{ m}$ agrees with $[35,85]\text{ m}$ to $<10^{-5}$ because $L_{\rm dec}\gg 85\text{ m}$; `hnl_ceilings.json['ship_Aab_tau']` is unused/empty, superseded by `revision_checks.json['ship_Aab_tau_ceilings']`.)*
 
-### 1.6 $0\nu\beta\beta$ Inversion, NME Shift, and Two-Isotope Conditioning (`bb_inversion.py`)
+### 1.6 Double-beta inversion and isotope dependence
 
-Using `2407.10560v2` App. B amplitudes for $^{136}\text{Xe}$ ($G_{01}=1.4\times 10^{-14}\text{ y}^{-1}$, $T_{1/2}^{\rm curr}=3.8\times 10^{26}\text{ y}$, $100\times$: $3.8\times 10^{28}\text{ y} \Leftrightarrow |\bar m_{\beta\beta}| < 3.7\text{ meV}$, $1000\times$: $3.8\times 10^{29}\text{ y} \Leftrightarrow 1.2\text{ meV}$) and $^{76}\text{Ge}$ ($G_{01}=2.2\times 10^{-15}\text{ y}^{-1}$), NuFIT 6.0 active masses span $|m_{\beta\beta}| \in [18.30, 48.48]\text{ meV}$ (IH) and $[1.50, 3.71]\text{ meV}$ (NH):
-- **IH $100\times$ allowed band** (matching `2407.10560v2` Fig. 3): $\mu U_e^2 \in [1.26, 4.84]\times 10^{-10}$ ($0.5\text{ GeV}$), $[3.48, 12.6]\times 10^{-10}$ ($1.0\text{ GeV}$), $[7.46, 26.8]\times 10^{-10}$ ($2.0\text{ GeV}$), $[2.04, 7.28]\times 10^{-9}$ ($5.0\text{ GeV}$), $[6.10, 21.8]\times 10^{-9}$ ($14\text{ GeV}$). The radiative naturalness ceiling Eq. (5.5) ($\mu U_e^2 < 1.39\times 10^{-8}$ at $14\text{ GeV}$, $< 5.96\times 10^{-9}$ at $20\text{ GeV}$) cuts off the HNL cancellation window at $\bar M \approx 16\text{ GeV}$.
-- **Phase & splitting in cancellation band** (`2407.10560v2` Eqs. (5.7)–(5.9)): Evaluation at the midpoint active mass $|m_{\beta\beta}|=33.4\text{ meV}$ and $U_e^2 = 10^{-7}$ gives $|\lambda|_{\max} = 7.7^\circ$ ($0.5\text{ GeV}$), $6.6^\circ$ ($1.0\text{ GeV}$), and $6.4^\circ$ ($\ge 2\text{ GeV}$), pinning $\mathrm{Re}\,\omega$ unimodally to $\pm 3.2^\circ\text{–}3.9^\circ$ (no $\lambda\to -\lambda$ split when $|\bar m_{\beta\beta}|\to 0$), while $\mu_c(U_e^2=10^{-7}) = 3.05\times 10^{-3}$ ($1.53\text{ MeV}$ at $0.5\text{ GeV}$), $8.05\times 10^{-3}$ ($8.05\text{ MeV}$ at $1.0\text{ GeV}$), $1.71\times 10^{-2}$ ($34.2\text{ MeV}$ at $2.0\text{ GeV}$), and $4.66\times 10^{-2}$ ($233\text{ MeV}$ at $5.0\text{ GeV}$). *(Reconciling with Section 0 / `bau_final.json` at $\eta=1.35$, $U^2=10^{-7}$: there $|m_{\beta\beta}|=20.77\text{ meV}$ and $f_e=0.928$, giving $|\lambda|_{\max}=10.67^\circ$ and $\mu_c=5.39\times 10^{-3}$ at $1.0\text{ GeV}$, verified in `data/revision_checks.json['bb_reconciliation_1GeV']`.)* Varying $\mathcal{M}(0)\in[2.0,3.5]$ and $g_1^{\pi\pi}\in[0.17,0.36]$ shifts $\mu_c$ by $\pm 12\%$ ($0.5\text{ GeV}$), $\pm 5\%$ ($1.0\text{ GeV}$), $\pm 1\%$ ($1.5\text{ GeV}$), and $\pm 21\%$ ($\bar M \ge 2\text{ GeV}$).
-- **NH $1000\times$:** A lower bound on $\mu U_e^2$ first appears at $1000\times$ ($3.8\times 10^{29}\text{ y}$), e.g. $[6.90\times 10^{-12}, 1.19\times 10^{-10}]$ at $1.0\text{ GeV}$ with $|\lambda|_{\max}=27.8^\circ$; at $100\times$, NH gives only an upper bound.
-- **Two-isotope ($^{136}\text{Xe}$ vs $^{76}\text{Ge}$) conditioning:** The ratio $r_{\rm iso}(\bar M) = c_2/c_1$ differs by $14.2\%$ ($0.5\text{ GeV}$), $12.8\%$ ($1.0\text{ GeV}$), and $6.9\%$ ($\bar M \ge 2\text{ GeV}$). Because the $\pm 21\%$ NME shift at $\bar M \ge 2\text{ GeV}$ exceeds the $6.9\%$ isotope lever arm, combining $^{136}\text{Xe}$ and $^{76}\text{Ge}$ cannot break $(\mu, \lambda)$ without independent $\Delta M$ measurement or sub-$5\%$ NMEs.
+We use the nuclear amplitudes $\mathcal A$ of [de Vries et al., Appendix B](https://arxiv.org/html/2407.10560v2) as implemented in `hnl_rates.py`. The finite-splitting effective mass is
+$$
+\bar m_{\beta\beta}=m_{\beta\beta}+
+\sum_{i=4,5} \theta_{ei}^2 M_i\mathcal A(M_i)/\mathcal A(0),
+\qquad m_{\beta\beta}=\sum_k (U_\nu)_{ek}^2 m_k .
+$$
+At small $\mu$, the seesaw sum rule cancels the constant heavy term against part of $m_{\beta\beta}$. The two competing magnitudes in the leading approximation are $c_1 |m_{\beta\beta}|$ and $c_2\mu U_e^2$, with $c_1=|1-\mathcal A(\bar M)/\mathcal A(0)|$ and $c_2=\bar M^2|\mathcal A'(\bar M)/\mathcal A(0)|/2$. In IH their relative phase, with zero denoting destructive interference, is $\lambda=2x+\phi$ with $\phi=\arg(w_e^2/m_{\beta\beta})$. The resulting correlated constraint is given in §3.2(b).
+
+With the central $^{136}\mathrm{Xe}$ matrix elements, $3.8\times10^{28}$ years corresponds to $|\bar m_{\beta\beta}|<3.70$ meV. The active $|m_{\beta\beta}|$ ranges on the original phase grid are 18.30–48.48 meV (IH) and 1.50–3.71 meV (NH). Thus IH requires a heavy contribution at the selected masses. In NH the same projected limit gives no phase-independent lower bound on $\mu U_e^2$ in the tabulated scan. At 1 GeV such a bound appears in the stronger $3.8\times10^{29}$ year scenario.
+
+As a check on scales, at 1 GeV the IH envelope over $\eta$ at $3.8\times10^{28}$ years is $\mu U_e^2\simeq(3.48$–$12.6)\times10^{-10}$. Using the midpoint $|m_{\beta\beta}|=33.4$ meV and **electron mixing** $U_e^2=10^{-7}$ gives $\mu_c\simeq8.05\times10^{-3}$. Window (b) uses **total mixing** $U^2=10^{-7}$ and a fixed phase, hence a different center. At 14 GeV the analogous $\mu U_e^2$ envelope is $(6.10$–$21.8)\times10^{-9}$. At 20 GeV its lower edge $8.88\times10^{-9}$ exceeds the assumed radiative-naturalness bound $5.96\times10^{-9}$. We infer no precise mass cutoff from these discrete tests.
+
+The $^{136}\mathrm{Xe}$ and $^{76}\mathrm{Ge}$ ratios $c_2/c_1$ differ by about 14% at 0.5 GeV, 13% at 1 GeV and 7% at the 2, 5 and 10 GeV samples. The assumed NME variation can move $\mu_c$ by about 21% at those higher masses. This makes two-isotope inversion poorly conditioned without better nuclear input. See `data/bb_inversion.json` and `bb_reconciliation_1GeV` in `data/revision_checks.json`.
 
 ---
 
-## 2. Quantitative $\Delta M$ Fisher and Poisson-MLE Sensitivity Maps (`osc_fisher_mle.py`)
+## 2. Measuring the physical splitting
 
-### 2.1 Setup, Unbinned Phase Damping, Limits, and `2308.07297v1` Benchmark
+### 2.1 Definition of a passing detector cell
 
-Using proper time $x = c\tau = L/(\beta\gamma)$ with $\beta\gamma = p/\bar M$, the exact Gaussian proper-time resolution variance is
-$$\sigma_x^2(x; p) = \left(\frac{\sigma_L}{p/\bar M}\right)^2 + \left(x\,\frac{\sigma_p}{p}\right)^2.$$
-We evaluate both binned templates and the **unbinned-equivalent Fisher information** with exact Gaussian phase damping $A(x) = D\cos(\Delta M x/\hbar c)\exp[-\frac{1}{2}(\Delta M\sigma_x/\hbar c)^2]$ (eliminating artificial histogram Nyquist washout), plus global Poisson KL detection significances $\mathrm{SNR}_{\rm Maj}$ (vs $A=0$, $R_{\ell\ell}=1$) and $\mathrm{SNR}_{\rm Dir}$ (vs $\Delta M=0$). A point $(\bar M, U^2, \Delta M)$ is classified as **$\Delta M$-resolved** iff $\sigma_{\rm CR}(\Delta M)/\Delta M \le 0.2$, $\mathrm{SNR}_{\rm Maj} \ge 3$, and $\mathrm{SNR}_{\rm Dir} \ge 3$.
+In the detector calculation write $\ell=c\tau=L/(\beta\gamma)$ with $\beta\gamma=p/\bar M$. The linearized variance for independent Gaussian length and momentum errors is
+$$
+\sigma_\ell^2=\left(\frac{\sigma_L}{p/\bar M}\right)^2
++\left(\ell\frac{\sigma_p}{p}\right)^2.
+$$
+For a tag dilution $D$, the local Gaussian approximation to the oscillation contrast and the tag probabilities is
+$$
+A=D\cos\!\left(\frac{\Delta M\ell}{\hbar c}\right)
+\exp\!\left[-\frac{1}{2}\left(\frac{\Delta M\sigma_\ell}{\hbar c}\right)^2\right],
+\qquad p_\pm(A)=\tfrac12(1\pm A).
+$$
+Let $\langle\cdot\rangle$ average over momentum and proper decay length conditional on a decay inside the vessel, and let $N$ be the expected reconstructed count. `eval_unbinned_fisher_and_snr` in `osc_fisher_mle.py` computes
+$$
+I=N\left\langle\frac{(\partial_{\Delta M} A)^2}{1-A^2}\right\rangle,\qquad
+Z(A_0)^2=2N\left\langle\sum_{\pm} p_\pm(A)\log\frac{p_\pm(A)}{p_\pm(A_0)}\right\rangle .
+$$
+The derivative includes the damping term. The precision forecast is $q=1/(\Delta M\sqrt I)$. The expected log-likelihood comparisons use the washed-out Majorana value $A_0=0$ and the Dirac value $A_0=D$. We retain a detector cell only if **all three** conditions hold at the same inputs,
+$$
+q\le 0.20,\qquad \mathrm{SNR}_{\rm Maj}=Z(0)\ge3,\qquad
+\mathrm{SNR}_{\rm Dir}=Z(D)\ge3.
+$$
+The significances compare fixed hypotheses. The calculation includes neither a trials correction for searching frequencies nor a guarantee of a unique likelihood maximum. The local Cramér–Rao forecast can be optimistic even when the comparisons pass (§2.3). Throughout, the detector model uses the leading fractions from §1.1 and assigns each state half of $U_\alpha^2$ for its width.
 
-- **Decay width & yield calibration:** At the `2308.07297v1` Table 1 benchmark ($\bar M=14\text{ GeV}$, $|\theta_\mu|^2=9\times 10^{-8}$, $N_Z=5\times 10^{12}$), `hnl_rates.py` gives $\Gamma_N = 26.53\,\mu\text{eV}$ ($24.91\,\mu\text{eV}$ tree-level vs $22.6\,\mu\text{eV}$ MadGraph in `2308.07297v1`, $10\text{–}17\%$ match including 2-loop QCD), $\mathrm{BR}(N\to\mu jj)=0.513$, and $N(\mu jj)=29{,}691$ (vs $29{,}700$ in `2308.07297v1`). For BM1–BM4 ($L\in[0.4\text{ mm}, 1\text{ m}]$, $\sigma_L=20\,\mu\text{m}$, $\sigma_p/p=0.1\%$), we obtain $\sigma_{\rm CR}/\Delta M$ (2D angle / $A_{\rm FB}$): BM1 ($10\,\mu\text{eV}$): $0.110/0.127$; BM2 ($82.7\,\mu\text{eV}$): $0.0145/0.0168$; BM3 ($743\,\mu\text{eV}$): $0.00229/0.00265$; BM4 ($42.3\text{ meV}$): $6.0\times 10^{-5}/6.9\times 10^{-5}$ (confirming the $\sqrt{4/3}=1.155$ optimal 2D angular gain over hemisphere $A_{\rm FB}$).
-- **Mandatory limits:** $\Delta M \to 0$ gives $P_{\rm LNV}=0.000, P_{\rm LNC}=1.000$ (Dirac), unitarity $|\sum P - 1|=1.54\times 10^{-5}$ (residual from $3\sigma$ Gaussian tail outside histogram range); $\Delta M=10\text{ meV}$ gives $P_{\rm LNV}=0.4991, P_{\rm LNC}=0.5009, R_{\ell\ell}=0.9964$ (Majorana).
+**Benchmark and limits.** For the [14 GeV benchmark of Antusch et al.](https://arxiv.org/abs/2308.07297), the original normalization test uses $9\times10^{-8}$ as the argument to both the single-state width and the production routines. It gives $\Gamma_N=26.53\,\mu$eV, $\mathrm{BR}(N\to\mu jj)=0.513$ and 29,691 decays before displacement cuts for $5\times10^{12}$ $Z$ bosons. The reference numbers are $22.6\,\mu$eV and 29,700. The width convention in this standalone test differs from the pair prescription above.
 
-### 2.2 SHiP & FCC-ee Tera-Z 20% + $3\sigma$ Resolvable Windows (IH; NH in parentheses)
+For ideal tags and zero smearing, `limiting_cases` integrates the exponential decay law over $0.4$ mm to $1$ m. With $u=\Gamma_N\ell/(\hbar c)$, $P_{\rm LNV}=(1-\langle\cos[(\Delta M/\Gamma_N)u]\rangle)/2$. At zero splitting $P_{\rm LNV}=0$ and $P_{\rm LNC}=1$. At 10 meV ($10^{-11}$ GeV) the respective values are 0.500118 and 0.499882. In the rapid-oscillation limit both approach 0.5. The analytic integral corrects the units and removes undersampling in the earlier limiting-case test. The detector maps use their own eV-to-GeV conversion and are unaffected.
 
-**SHiP baseline** ($6\times 10^{20}$ PoT, $L\in[35,85]\text{ m}$, $\sigma_L=0.2\text{ m}$ unreconstructed target vertex, $\sigma_p/p=1\%$, $D=0.4$ from `1912.05520` $a\approx 0.70$, log-normal $\langle p_N\rangle = 30\text{ GeV}$ for $M\le 1.9\text{ GeV}$ and $40\text{ GeV}$ above, $\mathrm{BR}_{\rm rec}=0.10/0.05$):
+### 2.2 SHiP and FCC-ee envelopes at 20% precision and $3\sigma$
+
+**Full SHiP grid at $\eta=0.50$.** We take $6\times10^{20}$ protons on target and $L\in[35,85]$ m, with $\sigma_L=0.2$ m, $\sigma_p/p=1\%$ and $D=0.4$ (a nominal tag accuracy of 0.70, motivated by [SHiP simulations](https://arxiv.org/abs/1912.05520)). The momentum distribution is log-normal with log standard deviation 0.65 and is truncated to $[5,250]$ GeV. Its mean before truncation and the reconstruction fraction are 30 GeV and 0.10 up to 1.9 GeV in mass, then 40 GeV and 0.05. The original grid runs in quarter decades from $10^{-10}$ to $10^{-5.5}$ in $U^2$ and from $10^{-9}$ to $10^{-2}$ eV in $\Delta M$. Only the final column below includes NH.
 
 | $\bar M$ [GeV] | $U^2$ range (IH) | $\Delta M$ [eV] (IH) | $\mu = \Delta M/\bar M$ (IH) | Best $\sigma_{\rm CR}/\Delta M$ (IH / NH) |
 |---|---|---|---|---|
@@ -129,15 +164,72 @@ We evaluate both binned templates and the **unbinned-equivalent Fisher informati
 | $3.00$ | $[5.6\times 10^{-7}, 3.2\times 10^{-6}]$ | $[3.2\times 10^{-8}, 5.6\times 10^{-6}]$ | $[1.1\times 10^{-17}, 1.9\times 10^{-15}]$ | $4.01\times 10^{-3}\ /\ 4.69\times 10^{-3}$ |
 | $4.0\text{–}4.8$ | None | None | None | — / — |
 
-**SHiP sensitivity variations** at $\bar M=1.0\text{ GeV}, U^2=3\times 10^{-8}$ (IH, $N_{\rm exp}=528$ at baseline; `supplement_checks.json`):
-- $N_{\rm pot}$: $2\times 10^{20}$ ($N=176$): $[5.6\times 10^{-8}, 1.8\times 10^{-6}]\text{ eV}$ vs $6\times 10^{20}$ ($N=528$): $[3.2\times 10^{-8}, 5.6\times 10^{-6}]\text{ eV}$.
-- $[L_{\min}, L_{\max}]$: $[5,55]\text{ m}$: $[5.6\times 10^{-8}, 1.0\times 10^{-5}]\text{ eV}$; $[35,85]$ & $[50,100]\text{ m}$: $[3.2\times 10^{-8}, 5.6\times 10^{-6}]\text{ eV}$.
-- $\sigma_L$: $0.01, 0.2, 0.5\text{ m}$: identical $[3.2\times 10^{-8}, 5.6\times 10^{-6}]\text{ eV}$ (**$\sigma_p/p$ dominates over target-length uncertainty**).
-- $\sigma_p/p$: $0.5\%\to [3.2\times 10^{-8}, 1.0\times 10^{-5}]$; $1\%\to [3.2\times 10^{-8}, 5.6\times 10^{-6}]$; $2\%\to [3.2\times 10^{-8}, 3.2\times 10^{-6}]$; $5\%\to [3.2\times 10^{-8}, 1.0\times 10^{-6}]\text{ eV}$.
-- $D$: $0.2\to [1.8\times 10^{-7}, 1.0\times 10^{-6}]$; $0.4\to [3.2\times 10^{-8}, 5.6\times 10^{-6}]$; $0.6\to [3.2\times 10^{-8}, 1.0\times 10^{-5}]$; $1.0\to [1.0\times 10^{-8}, 1.8\times 10^{-5}]\text{ eV}$.
-- $\langle p_N\rangle$: $15\text{ GeV}$ ($N=908$): $[1.8\times 10^{-8}, 5.6\times 10^{-6}]$; $30\text{ GeV}$ ($528$): $[3.2\times 10^{-8}, 5.6\times 10^{-6}]$; $50\text{ GeV}$ ($326$): $[5.6\times 10^{-8}, 5.6\times 10^{-6}]\text{ eV}$.
+#### SHiP reach under the cuts of (a)
 
-**FCC-ee Tera-Z baseline** ($5\times 10^{12}$ $Z$, exact 2-body boost $\gamma = (M_Z^2+\bar M^2)/(2M_Z\bar M)$, $L_{\min}=100\,\mu\text{m}$ [vs $1\text{ mm}$], $L_{\max}=1.5\text{ m}$, $\sigma_L=20\,\mu\text{m}$, $\sigma_p/p=0.1\%$, 2D angular dilution $A_N^{\rm FB}\sqrt{4/3}$, $e+\mu$ hadronic modes):
+The preceding SHiP table spans the **full mixing grid**. To obtain the restriction in the regime map, `window_reach.py` first applies the three tests of §2.1 to each stored cell of `data/fisher_maps.npz`. It then imposes $\bar M\le1.5$ GeV and $U^2\le10^{-7}$. For example, with `o` equal to `"IH"` or `"NH"` and `f` the opened NPZ, the projection can be reproduced as follows.
+
+```python
+M = f["ship_M"]
+U2, dM = 10.0**f["ship_logU2"], 10.0**f["ship_logdM"]
+ok = ((f["ship_"+o] <= 0.20) & (f["ship_sm_"+o] >= 3)
+      & (f["ship_sd_"+o] >= 3) & (M[:, None, None] <= 1.5)
+      & (U2[None, :, None] <= 1e-7))
+i, j, k = np.nonzero(ok)
+mu = dM[k] / (1e9*M[i])
+print(len(k), dM[k].min(), dM[k].max(), mu.min(), mu.max())
+```
+
+Here `sm` and `sd` refer to the Majorana and Dirac comparisons, respectively. We compute $\mu$ before taking extrema, so the numerator and denominator belong to the same cell. **Archived map, $\eta=0.50$ for both orderings** (`data/ship_reach.json`, key `low`):
+
+| $\bar M$ [GeV] | IH cells | IH $\Delta M$ [eV] | NH cells | NH $\Delta M$ [eV] |
+|---|---:|---|---:|---|
+| 0.50 | 8 | $1.0\times10^{-7}$–$5.6\times10^{-6}$ | 0 | — |
+| 0.75 | 29 | $3.2\times10^{-8}$–$1.8\times10^{-5}$ | 18 | $5.6\times10^{-8}$–$1.0\times10^{-5}$ |
+| 1.00 | 42 | $1.8\times10^{-8}$–$1.8\times10^{-5}$ | 31 | $1.8\times10^{-8}$–$1.0\times10^{-5}$ |
+| 1.50 | 73 | $5.6\times10^{-9}$–$1.8\times10^{-5}$ | 59 | $1.0\times10^{-8}$–$1.8\times10^{-5}$ |
+| **Union** | **152** | **$5.6\times10^{-9}$–$1.8\times10^{-5}$** | **108** | **$1.0\times10^{-8}$–$1.8\times10^{-5}$** |
+
+For NH at $0.5$ GeV, even dropping the precision cut, the largest $\min(\mathrm{SNR}_{\rm Maj},\mathrm{SNR}_{\rm Dir})$ among the 377 cells with $U^2\le10^{-7}$ is 2.894, attained at $U^2=10^{-7}$ and $\Delta M=10^{-6}$ eV. This independently checks the empty NH row on this grid.
+
+The additional IC19 IH selection $U^2\le3\times10^{-8}$ at $1.5$ GeV leaves 31 cells there ($1.8\times10^{-8}$–$10^{-5}$ eV), 110 overall, spanning $1.8\times10^{-8}$–$1.8\times10^{-5}$ eV. This is a literal cut. The adjacent grid values are $1.778\times10^{-8}$ and $3.162\times10^{-8}$, so the example at exactly $3\times10^{-8}$ is evaluated separately. The cap retains the original conservative selection based on the large-splitting stress test. It is not an inferred boundary of failure at smaller splittings.
+
+The full IH lower extreme of $10^{-9}$ eV occurs at $1.5$ GeV and $U^2=10^{-5.5}$ ($\sigma_{\rm CR}/\Delta M=0.144$, $\mathrm{SNR}_{\rm Dir}=3.48$). Every accepted cell at $10^{-4}$ eV also has $U^2=10^{-5.5}$, for example IH at $1$ GeV has $\mathrm{SNR}_{\rm Maj}=4.18$. The `edges` records in `ship_reach.json` enumerate every such cell. Neither extreme is inside (a).
+
+**Recalculation at the BAU phases.** The leading fractions $f_\alpha=|z_\alpha|^2/\sum_\beta |z_\beta|^2$ change with $\eta$ and $\delta$. This changes production, lifetime and hence the Fisher error and the two significances. We reran `make_grid_map` on the restricted axes at the same central phases and input sets as the QKE. The table gives detector cuts *before* applying the BAU criterion (`data/matched_reach.json`, `window_a_detector`). All four rows use $U^2\le10^{-7}$, with the extra 1.5 GeV cap in the first row only.
+
+| Inputs and ordering | $\eta$ [rad] | Accepted cells at 0.50 / 0.75 / 1.00 / 1.50 GeV | Total | $\Delta M$ projection [eV] |
+|---|---:|---|---:|---|
+| IC19 IH | 1.35 | 11 / 31 / 44 / 32 | 118 | $1.8\times10^{-8}$–$1.8\times10^{-5}$ |
+| IC19 NH | 1.00 | 0 / 17 / 29 / 58 | 104 | $1.0\times10^{-8}$–$1.8\times10^{-5}$ |
+| IC24 IH | 1.35 | 11 / 31 / 44 / 75 | 161 | $5.6\times10^{-9}$–$3.2\times10^{-5}$ |
+| IC24 NH | 1.00 | 0 / 13 / 28 / 53 | 94 | $1.0\times10^{-8}$–$1.8\times10^{-5}$ |
+
+To express these benchmarks in flavor coordinates, multiply $U^2$ by $(f_e,f_\mu,f_\tau)$. The IC19 triples are $(0.9279,0.0112,0.0609)$ for IH at $\eta=1.35$ and $(0.1096,0.2539,0.6364)$ for NH at $\eta=1.00$. With IC24 they are $(0.9278,0.0164,0.0558)$ and $(0.1211,0.1829,0.6960)$, respectively. These are leading-order fractions as used in the detector model (see the `fractions` arrays in `data/matched_reach.json`).
+
+The extra upper IC24 IH point is a single $1.5$ GeV, $U^2=10^{-7}$ cell at $10^{-4.5}$ eV with $\mathrm{SNR}_{\rm Maj}=3.12$. It is sensitive to assumptions near the threshold. The archived projection and the recalculated projection answer different questions. In particular, $\eta=0.50$ in the archived detector table is **not** a BAU phase assumption for (a).
+
+**Numerical stability.** As a separate check, `ship_quadrature.py` shares the production and width functions but reimplements the integration over log momentum and lab displacement. It uses the derivative with respect to $\log\Delta M$ and tests $I_{\log\Delta M}\ge25$. On the restricted axes, it reproduces the cell selections for both archived projections and all four recalculations at $(32,400)$ quadrature points. Refining to $(64,800)$ and $(128,1600)$ changes **zero** selections in each of the six maps. The masks and counts are in `data/ship_quadrature.npz` and `data/ship_quadrature.json`.
+
+In `precision_checks.py` the 14 selected endpoint examples retain their detector classification as the numbers of momentum and true-time integration points change from $(32,400)$ to $(64,800)$, $(128,1600)$ and $(256,1600)$. For the extra IC24 IH upper point the four Majorana significances are 3.115, 3.108, 3.116 and 3.112. See `data/precision_checks.json` for both significances and the local precision. This tests numerical quadrature only. The model variations below can move an edge by multiple grid steps.
+
+![SHiP splitting selections under the mixing cut and the IH phase diagnostic](data/window_checks.png)
+
+*Left* — Filled points pass for at least one $U^2\le10^{-7}$. Open points require larger mixing on the archived grid. The additional IC19 cap is absent here. *Right* — The IH stress test at $10^{-4}$ eV is outside this restricted reach. The lines join sampled values of the spread $r_x$ under variations in $x$ only (§3.2).
+
+**Dependence on detector assumptions.** At $1$ GeV, $U^2=3\times10^{-8}$ and IH $\eta=0.50$, the baseline gives 528 expected reconstructed events. The following changes are applied one at a time (`data/supplement_checks.json`, `ship_var_U2_3e8`).
+
+| SHiP assumption | Lower edge [eV] | Upper edge [eV] |
+|---|---:|---:|
+| Baseline | $3.2\times10^{-8}$ | $5.6\times10^{-6}$ |
+| $2\times10^{20}$ protons on target | $5.6\times10^{-8}$ | $1.8\times10^{-6}$ |
+| $L\in[5,55]$ m | $5.6\times10^{-8}$ | $1.0\times10^{-5}$ |
+| $\sigma_L=0.01$ or $0.50$ m | $3.2\times10^{-8}$ | $5.6\times10^{-6}$ |
+| $\sigma_p/p=0.5\%$ | $3.2\times10^{-8}$ | $1.0\times10^{-5}$ |
+| $\sigma_p/p=5\%$ | $3.2\times10^{-8}$ | $1.0\times10^{-6}$ |
+| $D=0.2$ | $1.8\times10^{-7}$ | $1.0\times10^{-6}$ |
+| $D=0.6$ | $3.2\times10^{-8}$ | $1.0\times10^{-5}$ |
+
+**Full FCC-ee Tera-Z grid, $\eta=0.50$** ($5\times 10^{12}$ $Z$, exact 2-body boost $\gamma = (M_Z^2+\bar M^2)/(2M_Z\bar M)$, $L_{\min}=100\,\mu\text{m}$ [vs $1\text{ mm}$], $L_{\max}=1.5\text{ m}$, $\sigma_L=20\,\mu\text{m}$, $\sigma_p/p=0.1\%$, 2D angular dilution $A_N^{\rm FB}\sqrt{4/3}$, $e+\mu$ hadronic modes):
 
 | $\bar M$ [GeV] | $U^2$ range (IH, $100\,\mu\text{m}$) | $\Delta M$ [eV] (IH, $100\,\mu\text{m}$) | $\mu$ (IH, $100\,\mu\text{m}$) | $L_{\min}=1\text{ mm}$ (IH) | NH ($100\,\mu\text{m}$) $\Delta M$ [eV] |
 |---|---|---|---|---|---|
@@ -149,24 +241,26 @@ We evaluate both binned templates and the **unbinned-equivalent Fisher informati
 | $45.0$ | $[1.8\times 10^{-8}, 3.2\times 10^{-8}]$ | $[3.2\times 10^{-3}, 3.2\times 10^{-3}]$ | $7.0\times 10^{-14}$ | **None** | **None** |
 | $60\text{–}70$ | None | None | None | None | None |
 
-**FCC-ee sensitivity variations** at $\bar M=14\text{ GeV}, U^2=10^{-7}$ (IH, $N=26{,}041$): $\sigma_L$ shifts the upper wall sharply ($5\,\mu\text{m}\to 0.10\text{ eV}$, $20\,\mu\text{m}\to 0.032\text{ eV}$, $100\,\mu\text{m}\to 0.010\text{ eV}$, $300\,\mu\text{m}\to 0.0032\text{ eV}$); $\sigma_p/p$ modestly shifts it ($0.05\text{–}0.1\%\to 0.032\text{ eV}$, $0.5\text{–}1\%\to 0.018\text{ eV}$); $N_Z=10^{12}$ ($N=5{,}208$) narrows to $[1.0\times 10^{-5}, 0.018]\text{ eV}$ vs $6\times 10^{12}$ ($N=31{,}249$): $[5.6\times 10^{-6}, 0.032]\text{ eV}$.
+At $\bar M=14$ GeV and $U^2=10^{-7}$ (IH), the upper FCC-ee edge is $0.10$, $0.032$, $0.010$ or $0.0032$ eV for $\sigma_L=5,20,100$ or $300\,\mu$m respectively. See `fcc_variations` in `data/osc_fisher_summary.json` for the remaining variations.
 
-### 2.3 Poisson-MLE Validation ($N_{\rm MC} = 500$) and Convergence Tables
+### 2.3 Binned Poisson maximum likelihood and its limitations
+
+The first six rows use the original 500 pseudo-experiments per point with 80 bins (`osc_fisher_summary.json`, `mle_validation`), IH and $\eta=0.50$. SHiP uses $1$ GeV and $3\times10^{-8}$, FCC-ee $14$ GeV and $10^{-7}$. The last two rows are additional archived tests from `data/final_checks.json`. The unbinned columns use §2.1. The binned likelihood uses Gaussian smearing and integrates over tags and the momentum distribution in each proper-length bin. The quoted MAD is 1.4826 times the median absolute deviation from the injected value, while the RMSE uses the mean squared error. The alias fraction counts deviations exceeding $\max(0.3\Delta M,4\sigma_{\rm CR}^{\rm bin})$.
 
 | Experiment / Regime | $\Delta M_{\rm true}$ [eV] | $N_{\rm exp}$ | $\sigma_{\rm CR}^{\rm bin}/\Delta M$ | $\sigma_{\rm CR}^{\rm unb}/\Delta M$ | $\mathrm{SNR}_{\rm Maj}$ / $\mathrm{SNR}_{\rm Dir}$ | MLE MAD/$\Delta M$ | MLE RMSE/$\Delta M$ | Alias frac. |
 |---|---|---|---|---|---|---|---|---|
-| SHiP unresolved | $3.0\times 10^{-8}$ | $528$ | $0.380$ | $0.171$ | $7.46 / 3.73$ | $0.388$ | $0.432$ | $0.000$ |
+| SHiP low frequency | $3.0\times 10^{-8}$ | $528$ | $0.380$ | $0.171$ | $7.46 / 3.73$ | $0.388$ | $0.432$ | $0.000$ |
 | SHiP resolved | $5.0\times 10^{-7}$ | $528$ | $0.0195$ | $0.0122$ | $6.52 / 11.8$ | $0.0198$ | $0.946^*$ | $0.002^*$ |
-| SHiP washed out | $3.0\times 10^{-4}$ | $528$ | $2.62\times 10^{-4}$ (fake!) | **$16.45$** | **$0.00$** / $9.59$ | $1.440$ | $0.969$ | $0.878$ |
+| SHiP washed out | $3.0\times 10^{-4}$ | $528$ | $2.62\times 10^{-4}$ | **$16.45$** | **$0.00$** / $9.59$ | $1.440$ | $0.969$ | $0.878$ |
 | FCC-ee unresolved | $1.0\times 10^{-6}$ | $26{,}041$ | $2.182$ | $2.090$ | $20.6 / 0.24$ | $1.483$ | $1.124$ | $0.000$ |
 | FCC-ee resolved | $1.0\times 10^{-4}$ | $26{,}041$ | $0.00713$ | $0.00696$ | $14.6 / 25.1$ | **$0.00717$** | **$0.00728$** | $0.000$ |
 | FCC-ee 80-bin Nyquist | $2.0\times 10^{-2}$ | $26{,}041$ | $3.59\times 10^{-5}$ | $2.17\times 10^{-4}$ | $8.11 / 22.0$ | $1.474$ | $0.994$ | $1.000$ |
-| FCC-ee true washed out (600 bins) | $0.12$ | $26{,}041$ | $5.86\times 10^{-6}$ (fake!) | **$0.471$** | **$0.00$** / — | $1.089$ | $0.733$ | $1.000$ |
+| FCC-ee washed out (600 bins) | $0.12$ | $26{,}041$ | $5.86\times 10^{-6}$ | **$0.471$** | **$0.00$** / — | $1.089$ | $0.733$ | $1.000$ |
 | FCC-ee fine-bin (1600 bins) | $0.02$ | $26{,}041$ | $3.52\times 10^{-5}$ | $2.17\times 10^{-4}$ | $8.30$ / — | $0.00862$ | $0.246$ | $0.290^\dagger$ |
 
-*$^*$Single secondary-harmonic jump ($1/500$ trials) inflates RMSE while MAD matches CR to $1.01\times$. $^\dagger$Coarse search grid step ($2.5\times 10^{-4}\text{ eV}$) exceeds local peak width ($\sim 4\times 10^{-6}\text{ eV}$).*
+The low-frequency SHiP point passes the unbinned forecast but loses precision in the binned analysis. At $5\times10^{-7}$ eV a single large outlier in 500 trials inflates the SHiP RMSE ($*$). At 0.02 eV the FCC-ee fit is sensitive to binning and the spacing of trial frequencies ($\dagger$). Where the rapidly oscillating binned quadrature is undersampled, its tiny nominal CR errors are spurious. The simulations illustrate limitations of the local forecast. They do not establish global likelihood coverage for the ranges in §2.2.
 
-**Numerical convergence (oscillation module, one refinement beyond relied-upon settings):**
+**Numerical checks of binned results.** The Monte Carlo convergence series uses a separate seed.
 
 | Sweep | Values & $\sigma_{\rm CR}/\Delta M$ |
 |---|---|
@@ -177,24 +271,45 @@ We evaluate both binned templates and the **unbinned-equivalent Fisher informati
 
 ---
 
-## 3. 3+2 Leptogenesis QKE Validation and Joint Propagation into $\sigma(Y_B)/|Y_B|$ (`qke_leptogenesis.py`, `bau_propagation.py`, `run_bau_maps.py`)
+## 3. From laboratory inputs to $Y_B$
 
-### 3.1 Symmetric-Phase Reconstruction & Three-Way QKE Validation
+### 3.1 Symmetric-phase masses and solver checks
 
-Before EWSB, the symmetric-phase RHN Majorana mass matrix is reconstructed as $M_R = \hat M_N - \frac{1}{2}(\theta^\dagger\theta \hat M_N + \hat M_N \theta^T \theta^*)$ and Takagi-diagonalized ($M_R = \tilde V \tilde M_N \tilde V^T$), with $Y = (\sqrt{2}/v)\theta \hat M_N \tilde V^*$ ($v=246.22\text{ GeV}$). Verified to 60 digits in `mpmath`: when $\Delta M_{\rm phys} \to 0$, $\Delta M_{\rm sym}$ locks to the light-neutrino splitting $\Delta M^{\rm EW} = 753.2\,\mu\text{eV}$ (IH) and $41.68\text{ meV}$ (NH) (`2305.14427v2` Eqs. 108–109); right at $\Delta M_{\rm phys} = \Delta M^{\rm EW}$, $\Delta M_{\rm sym}$ swings from $\sim 10\,\mu\text{eV}$ ($\mathrm{Re}\,\omega=0$) to $2\Delta M^{\rm EW}$ ($\mathrm{Re}\,\omega=\pi/2$).
+The quantity measured by oscillations is the **broken-phase** splitting. The kinetic calculation instead needs the singlet Majorana mass matrix above the electroweak transition. At the seesaw order used here we reconstruct
+$$
+M_R = D_M - \tfrac12(\theta^\dagger\theta D_M + D_M \theta^T\theta^*),
+\qquad M_R=\tilde V\tilde D_M\tilde V^T,
+\qquad Y=\frac{\sqrt{2}}{v}\theta D_M\tilde V^*,
+$$
+where $D_M=\operatorname{diag}(M_4,M_5)$ and $v=246.22$ GeV. In the limit $\Delta M_{\rm phys}\to0$ the induced splitting is $|m_{a_2}-m_{a_1}|$ to this order. It is $753.17$ ($757.16$) $\mu$eV for IH and $41.68$ ($41.48$) meV for NH with IC19 (IC24), using the light mass differences of [Sandner et al., Eqs. 108–109](https://arxiv.org/html/2305.14427v2). At exactly equal physical masses a real rotation of the two heavy states removes $x$. A small physical splitting can thus leave a substantial $x$-independent contribution to $Y_B$. Near a phase zero or in strong washout that contribution can itself be very small. The size of $\Delta M/\Delta M^{\rm EW}$ alone does not bound the fractional error on $Y_B$.
 
-We solve the 11-component momentum-averaged ARS+resonant density-matrix equations (`2305.14427v2` Eq. 44, including the non-diagonal susceptibility matrix $\chi$, thermal Majorana mass $V_N^M$ of Eq. 72, mass- and temperature-dependent rate tables from `ulysses 3.0.2`, and non-relativistic Bessel factors $K_1, K_2$), with a `numba`-compiled RHS and `LSODA` integration using component-wise tolerances (`rtol=1e-8`, `atol_r=1e-10`, `atol_mu=1e-16`, `z_cut_factor=8.0`). *(Note: using a single naive `atol=1e-9` with `zcf=4.0` produced spurious $10^{-11}$ noise on strongly washed-out $M=14\text{ GeV}$ points where true $|Y_B|\sim 10^{-15}$; component-wise `atol_mu=1e-16` eliminated this completely.)*
+**Small-splitting numerics.** The smallest physical splittings can disappear when two GeV-scale masses are subtracted in double precision. For the new §3.2(a) results, `small_splitting.py` forms the traceless part of $M_R M_R^\dagger$ before diagonalizing. Let $s=m_{a_1}+m_{a_2}$, $d=m_{a_1}-m_{a_2}$ and $h=\sqrt{1-\mu^2/4}$. By unitarity of $U_\nu$, $M_R=aI+b\sigma_3+(c+i f)\sigma_1$ with
+$$
+a=\bar M-\tfrac12s\cosh(2y),\quad b=-\tfrac12(\bar M\mu+d\cos 2x),\quad
+c=-\frac{d\sin 2x}{2h},\quad f=-\frac{\mu s\sinh 2y}{4h}.
+$$
+The eigenvalue gap of
+$$
+2\begin{pmatrix} ab & ac-i b f \\ ac+i b f & -ab \end{pmatrix}
+$$
+is the symmetric-phase **squared** mass difference used in the oscillation Hamiltonian. The eigenvectors, rephased so that $\tilde V^\dagger M_R\tilde V^*$ has positive diagonal, give the Takagi rotation. This implements the same reconstruction as the original solver. The original direct SVD gave e.g. $752.84$ instead of $753.17\,\mu$eV at $\bar M=1$ GeV, $x=0.7$, $y=3$ and $\mu=0$ in IH. We keep the original SVD for reproducing the review examples and legacy comparisons.
 
-- **Check A (`2305.14427v2` Table 2 degenerate-limit analytic formulas, `check_2305_table2.json`):**
-  - Regime 1 (wHC, $M=1\text{ GeV}$): analytic $+1.016\times 10^{-11}$, QKE(approx) $+8.576\times 10^{-12}$, QKE(full, Tab. 1) $+9.646\times 10^{-12}$ (5% match; $T$-dependent rates with instant sphaleron freeze-out give $+9.89\times 10^{-11}$, the $\mathcal{O}(10)$ EWPT-rate enhancement noted in `2305.14427v2` Sec. 4.5.3).
-  - Regime 2 (sHC, $M=100\text{ GeV}$): analytic $+6.438\times 10^{-11}$, QKE(approx) $+2.888\times 10^{-11}$, QKE(full, Tab. 1) $+4.413\times 10^{-11}$ (same sign and magnitude).
-- **Check B (`ulysses 3.0.2` `EtaB_ARS_INTERP`, exact same $(M_1, M_2, Y)$, $V_N^M$ off):**
-  - IH ($1.0\text{ GeV}, \mu=10^{-8}$): ours $-2.3830\times 10^{-7}$ vs `ulysses` $-2.3817\times 10^{-7}$ (**rel. diff. $5.61\times 10^{-4}$**).
-  - NH ($1.0\text{ GeV}, \mu=5\times 10^{-9}$): ours $+1.2076\times 10^{-8}$ vs `ulysses` $+1.2070\times 10^{-8}$ (**rel. diff. $4.72\times 10^{-4}$**).
-  - IH ($0.5\text{ GeV}, \mu=4\times 10^{-8}$): ours $-7.3811\times 10^{-8}$ vs `ulysses` $-7.3728\times 10^{-8}$ (**rel. diff. $1.12\times 10^{-3}$**).
-  - `numba` vs pure-Python `qke_leptogenesis.py`: rel. diff. $9.47\times 10^{-8}$.
-- **Check C (`2407.10560v2` Fig. 6 viability band, $|Y_B|\ge 5\times 10^{-11}$):** Matches IH $\mu=10^{-2}$ ($1\text{ GeV}, U^2=10^{-8}, \delta=0, \eta=\pi/2$: $8.47\times 10^{-11}$, viable), IH $\mu=10^{-3}$ ($1\text{ GeV}, U^2=3\times 10^{-8}$: $4.31\times 10^{-10}$, viable; $5\text{ GeV}, U^2=10^{-8}$, NuFIT 6.0 bf: $4.45\times 10^{-10}$, viable), IH $\mu=0.1$ ($0.5\text{ GeV}$: $7.79\times 10^{-12}$, excluded), and NH $\mu=0.1$ ($1\text{–}2\text{ GeV}$: $\le 1.18\times 10^{-12}$, excluded).
-- **Check D (ODE tolerance & stitching convergence, `bau_final.json`):**
+**Kinetics.** We solve the 11-component momentum-averaged density-matrix equations with zero initial abundances and charges, $z=T_{\rm EW}/T$ from $10^{-6}$ to 1, $T_{\rm EW}=131.7$ GeV and $g_*=106.75$. The solver includes the susceptibility matrix and thermal Majorana term of [Sandner et al., Eqs. 44 and 72](https://arxiv.org/html/2305.14427v2), the temperature- and mass-dependent [ULYSSES 3.0.2](https://pypi.org/project/ulysses/3.0.2/) rate tables and Bessel factors. For rapid oscillations it switches to diagonal evolution after $8 z_{\rm osc}$ if this occurs before freeze-out. `bau_propagation.py` uses LSODA with relative tolerance $10^{-8}$ and absolute tolerances $10^{-10}$ for the density matrices and $10^{-16}$ for chemical potentials. The original solver caches rate tables by $\log_{10}(M_1/\mathrm{GeV})$ rounded to three decimals. Run order can thus affect low digits. Numerical agreement within this approximation does not bound the model error.
+
+As an independent check, `precision_checks.py` constructs $M_R$ from all three flavors at 60 decimal places using `audit_algebra.py`. Over 50 cases in both orderings (including $\Delta M=0$), the maximum relative difference in the squared-mass gap is $4.1\times10^{-15}$, and the largest norm difference between the lightest singlet eigenprojectors is $4.3\times10^{-16}$. These test the algebra and numerical precision at the retained seesaw order.
+
+**Other checks of the original SVD implementation.** For the two Table 2 tests of [Sandner et al.](https://arxiv.org/abs/2305.14427), `data/check_2305_table2.json` gives the following values. The second mass is a solver test outside the detector scan.
+
+| Mass | Analytic | Approximate kinetics | Full kinetics with Table 1 rates |
+|---|---:|---:|---:|
+| 1 GeV | $1.016\times10^{-11}$ | $8.576\times10^{-12}$ | $9.646\times10^{-12}$ |
+| 100 GeV | $6.438\times10^{-11}$ | $2.888\times10^{-11}$ | $4.412\times10^{-11}$ |
+
+The earlier comparison in `bau_propagation.py` to the ULYSSES `EtaB_ARS_INTERP` solver supplied both implementations with the same masses and Yukawas and turned off $V_N^M$. It reported relative differences of $5.61\times10^{-4}$ for IH at 1 GeV and $\mu=10^{-8}$, $4.72\times10^{-4}$ for NH at 1 GeV and $\mu=5\times10^{-9}$, and $1.12\times10^{-3}$ for IH at 0.5 GeV and $\mu=4\times10^{-8}$. This comparison concerns implementation agreement under common assumptions.
+
+The `viability_2407` entries in `data/bau_final.json` are maxima over just four $x$ values per point. For example, for IH at $1$ GeV, $U^2=10^{-8}$, $\delta=0$, $\eta=1.5707$ and $\mu=10^{-2}$, the maximum sampled $|Y_B|$ is $8.47\times10^{-11}$. Such comparisons neither exclude unsampled phases nor select forecasts in §3.2.
+
+**ODE tolerances and switch to diagonal evolution.** The triples in this archived convergence check in `data/bau_final.json` give relative tolerance, absolute tolerance for chemical potentials and the multiplier of $z_{\rm osc}$.
 
 | Benchmark | (`1e-6`, `1e-14`, `zcf=4`) | (`1e-7`, `1e-15`, `zcf=6`) | Relied (`1e-8`, `1e-16`, `zcf=8`) | Refined (`1e-9`, `1e-17`, `zcf=14`) | Rel. diff (8 vs 14) |
 |---|---|---|---|---|---|
@@ -202,102 +317,189 @@ We solve the 11-component momentum-averaged ARS+resonant density-matrix equation
 | `FCCee_IH_14GeV_EW` | $+6.68178\times 10^{-15}$ | $+6.47934\times 10^{-15}$ | $+5.81133\times 10^{-15}$ | $+5.81143\times 10^{-15}$ | $1.67\times 10^{-5}$ |
 | `FCCee_NH_14GeV_EW` | $+1.77779\times 10^{-11}$ | $+1.77778\times 10^{-11}$ | $+1.77774\times 10^{-11}$ | $+1.77775\times 10^{-11}$ | $3.91\times 10^{-6}$ |
 
-### 3.2 Joint Parameter-Error Propagation into $\sigma(Y_B)/|Y_B|$ (`bau_final.json`, `final_checks.json`)
+### 3.2 Conditional BAU errors and the role of the Majorana phase
 
-Best-case includes $\sigma(\bar M)/\bar M=0.5\%$, $\sigma(U^2)/U^2=1\%$, $\sigma(\eta)$ from $1\%\,(e,\mu)/5\%\,(\tau)$ flavor fractions, $\sigma(\Delta M)/\Delta M$ from the Fisher maps (or $0\nu\beta\beta$), and $\mathrm{Re}\,\omega$ marginalized over $[0,\pi)$ unless constrained by $0\nu\beta\beta$; realistic adds $\sigma(\delta)=15^\circ$ and $^{136}\text{Xe}$ NME range $\mathcal{M}(0)\in[2.0,3.5], g_1^{\pi\pi}\in[0.17,0.36]$.
+#### (a) Error budget at a measured splitting
 
-| Benchmark | $\bar M$ [GeV] | $U^2$ | $\mu$ | $\Delta M$ src | $Y_B$ | $\sigma_{\mathrm{Re}\,\omega}$ (flip) | $\sigma_\eta$ | $\sigma_{\delta,15^\circ}$ | Best | Realistic |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `SHiP_IH_osc` | $0.75$ | $3\times 10^{-8}$ | $5\times 10^{-16}$ | SHiP | $+2.44\times 10^{-11}$ | $0.001$ (0) | $0.019$ | $0.018$ | **$0.024$** | **$0.030$** |
-| `SHiP_IH_osc` | $1.00$ | $3\times 10^{-8}$ | $5\times 10^{-16}$ | SHiP | $+1.93\times 10^{-11}$ | $0.001$ (0) | $0.019$ | $0.025$ | **$0.025$** | **$0.035$** |
-| `SHiP_IH_osc` | $1.50$ | $3\times 10^{-8}$ | $3\times 10^{-16}$ | SHiP | $+1.16\times 10^{-11}$ | $0.002$ (0) | $0.022$ | $0.039$ | **$0.029$** | **$0.049$** |
-| `SHiP_IH_osc` ($Y_B^{\rm obs}$) | $1.50$ | $1\times 10^{-8}$ | $3.3\times 10^{-16}$ | SHiP | $+6.63\times 10^{-11}$ | $0.002$ (0) | — | $0.021$ | $\le 0.03$ | $\le 0.04$ |
-| `SHiP_IH_osc_hiU` | $1.00$ | $1\times 10^{-7}$ | $1\times 10^{-15}$ | SHiP | $+2.39\times 10^{-12}$ | $0.003$ (0) | $0.025$ | $0.050$ | **$0.034$** | **$0.060$** |
-| `SHiP_IH_top_edge` | $1.00$ | $3\times 10^{-8}$ | $1\times 10^{-13}$ | SHiP | $[+1.3,+2.5]\times 10^{-11}$ | **$0.235$ (0)** | — | — | $<0.35$ | $<0.35$ |
-| `SHiP_NH_osc` ($\eta=0.5$) | $1.00$ | $3\times 10^{-8}$ | $5\times 10^{-16}$ | SHiP | $+6.57\times 10^{-12}$ | $0.000$ (0) | $0.916$ | $6.23$ | $0.928$ | $6.30$ |
-| `SHiP_NH_osc` ($\eta=1.0$) | $1.00$ | $3\times 10^{-8}$ | $5\times 10^{-16}$ | SHiP | $-1.66\times 10^{-10}$ | $0.000$ (0) | $0.003$ | $0.239$ | **$0.022$** | **$0.240$** |
-| `SHiP_NH_top_edge` ($\eta=1.0$) | $1.00$ | $3\times 10^{-8}$ | $1\times 10^{-13}$ | SHiP | $-1.66\times 10^{-10}$ | **$0.002$ (0)** | — | — | $<0.05$ | $<0.25$ |
-| `SHiP_IH_desert` | $1.00$ | $3\times 10^{-8}$ | $1\times 10^{-10}$ | blind | $-6.22\times 10^{-9}$ | $0.730$ (1) | $0.001$ | $0.022$ | blind | blind |
-| `SHiP_NH_desert` | $1.00$ | $3\times 10^{-8}$ | $1\times 10^{-10}$ | blind | $+8.27\times 10^{-10}$ | $0.714$ (1) | $0.014$ | $0.031$ | blind | blind |
-| `FCCee_IH_belowEW` | $14.0$ | $1\times 10^{-8}$ | $7\times 10^{-15}$ | FCC-ee | $+7.49\times 10^{-16}$ | $0.736$ (1) | $0.009$ | $0.187$ | $0.743$ | $0.766$ |
-| `FCCee_IH_atEW` | $14.0$ | $1\times 10^{-8}$ | $5.4\times 10^{-14}$ | FCC-ee | $+5.81\times 10^{-15}$ | $0.720$ (1) | $0.008$ | $0.063$ | $0.722$ | $0.724$ |
-| `FCCee_NH_belowEW` | $14.0$ | $1\times 10^{-8}$ | $7\times 10^{-15}$ | FCC-ee | $+4.22\times 10^{-14}$ | $0.722$ (1) | $0.000$ | $0.000$ | $0.723$ | $0.723$ |
-| `FCCee_IH_30GeV_EW` | $30.0$ | $1\times 10^{-8}$ | $2.5\times 10^{-14}$ | FCC-ee | $+3.87\times 10^{-16}$ | $0.915$ (1) | $0.565$ | $1.15$ | $1.28$ | $1.72$ |
+The local forecast evaluates $Y_0=Y_B(x_0)$ at the benchmark $x_0=0.70$ rad. For $x$ unmeasured we sample $x_j=j\pi/n$ with $0\le j<n$. We keep two normalizations separate,
+$$
+r_x=\frac{\operatorname{std}_j(Y_B(x_j))}{\operatorname{mean}_j |Y_B(x_j)|},
+\qquad
+s_x=\frac{\operatorname{std}_j(Y_B(x_j))}{|Y_0|}.
+$$
+The first reproduces the phase diagnostic of `revision_checks.py`. The second enters the propagated error, as in `run_bau_maps.py`. Both use the population standard deviation. A large $r_x$ indicates that omitting $x$ is risky. A small $r_x$ alone does **not** establish BAU precision.
 
-*(Note: At $\bar M=14\text{ GeV}, U^2=10^{-8}$, NH, $\eta=0.50$, $Y_B(\mu, \mathrm{Re}\,\omega) \simeq \pm A\,\mu\,\sin(2\mathrm{Re}\,\omega)$ with $A = 6.15, 6.08, 6.05, 6.06, 6.06$ across $\mu = 10^{-15}, 10^{-14}, 5.3\times 10^{-14}, 2\times 10^{-13}, 10^{-12}$ — exact linear scaling verified in `supplement_checks.json`. On a pure $\sin(2\mathrm{Re}\,\omega)$ curve, discrete `std/mean|Y_B|` equals $1.414$ [4-pt], $1.225$ [6-pt], and $1.125$ [16-pt], converging to the exact continuous value $\pi/(2\sqrt 2)=1.111$; `revision_checks.json['re_w_grid_std_over_mean_abs']`. The `SHiP_IH_osc (Y_B^obs)` point is persisted in `revision_checks.json['yb_obs_matched']`; `final_checks.json['fccee_true_washed_out_mle']` is an unused `null` key superseded by `fccee_true_washed_out['mle']`.)*
+For each measured splitting let $q=\sigma_{\rm CR}(\Delta M)/\Delta M$ from §2.1, evaluated at the same mass, $U^2$, ordering, $\eta$ and input set as the QKE. We use the original finite-displacement prescription at $x_0$.
 
-**SHiP Window 1 boundary & high-$U^2$ washout breakdown (`data/revision_checks.json['ship_window1_audit']`, `rtol=1e-8, atol_mu=1e-16, zcf=8.0`):**
+* The fractional responses $s_M$ and $s_U$ are the absolute changes from $Y_0$ divided by $|Y_0|$ for a 0.5% increase in $\bar M$ at fixed $\mu$, and a 1% increase in $U^2$, respectively.
+* The local phase estimate is $\sigma_\eta=[\sum_\alpha(\partial_\eta f_\alpha/\sigma_{f_\alpha})^2]^{-1/2}$ at fixed $\delta$, capped at 0.5 rad. The assumed fractional errors on $(f_e,f_\mu,f_\tau)$ are $(1,1,5)\%$, with a $10^{-6}$ absolute floor. The derivative uses a centered $10^{-3}$ rad step. This treats the fractions as independent proxies, neglects their normalization covariance and does not resolve disconnected phase solutions.
+* For $\eta\pm\sigma_\eta$, $\delta\pm15^\circ$, and $\mu(1\pm q)$, each response is the absolute difference of the two shifted yields divided by $2|Y_0|$. Then
+$$
+S_{\rm best}^2=s_x^2+s_M^2+s_U^2+s_\eta^2+s_{\Delta M}^2,\qquad
+S_{\rm ext}^2=S_{\rm best}^2+s_\delta^2 .
+$$
+We use $S_{\rm ext}$ as the estimate of $\sigma(Y_B)/|Y_B|$. We require the three detector cuts, $S_{\rm ext}\le0.5$, and no sign reversal among the sampled $Y_B(x_j)$. The quadrature estimate assumes independent errors and is a sensitivity measure, without a posterior or coverage interpretation. In particular it is unreliable for inference near zero. We show large ratios there to indicate failure of the precision criterion.
 
-| Ordering | $\bar M$ [GeV] | $U^2$ | $\Delta M$ [eV] | $Y_B$ range over $\mathrm{Re}\,\omega$ | $\sigma_{\mathrm{Re}\,\omega}$ (flip) | `zcf=8` vs `12` |
-|---|---|---|---|---|---|---|
-| IH ($\eta=1.35$) | $0.5\text{–}1.0$ | $\le 10^{-7}$ | $\le 10^{-4}$ | $[+1.35\times 10^{-12}, +2.57\times 10^{-11}]$ | **$0.001\text{–}0.316$ (0)** | — |
-| IH ($\eta=1.35$) | $1.5$ | $3\times 10^{-8}$ | $10^{-4}$ | $[+7.19\times 10^{-12}, +1.61\times 10^{-11}]$ | **$0.276$ (0)** | — |
-| IH ($\eta=1.35$) | $1.5$ | $10^{-7}$ | $10^{-4}$ | $[+1.42\times 10^{-13}, +1.32\times 10^{-12}]$ | **$0.611$ (0)** *(IC24: `0.465`)* | — |
-| IH ($\eta=1.35$) | $1.0$ | $3.2\times 10^{-7}$ | $10^{-4}$ | $[-1.87\times 10^{-14}, +2.54\times 10^{-13}]$ | **$0.845$ (1)** | — |
-| IH ($\eta=1.35$) | $2.0$ | $3.2\times 10^{-7}$ | $1.8\times 10^{-5}$ | $[-4.82, -4.27]\times 10^{-14}$ | $0.043$ (0, washed out) | $0.0$ |
-| IH ($\eta=1.35$) | $2.0$ | $1.0\text{–}3.2\times 10^{-6}$ | $1.8\times 10^{-5}$ | $[-1.48\times 10^{-13}, +1.67\times 10^{-14}]$ | **$1.105\text{–}1.588$ (1)** | $0.0$ |
-| IH ($\eta=1.35$) | $3.0$ | $5.6\times 10^{-7}$ | $5.6\times 10^{-6}$ | $[-3.49, +6.68]\times 10^{-15}$ | **$1.170$ (1)** | $0.0$ |
-| NH ($\eta=1.00$) | $0.5\text{–}1.5$ | $\le 3.2\times 10^{-7}$ | $\le 10^{-4}$ | $[-6.60\times 10^{-10}, -1.39\times 10^{-13}]$ | **$0.000\text{–}0.143$ (0)** | — |
-| NH ($\eta=1.00$) | $2.0$ | $3.0\times 10^{-7}$ | $1.8\times 10^{-5}$ | $[-8.40, -0.94]\times 10^{-15}$ | **$0.653$ (0)** | $0.0$ |
-| NH ($\eta=1.00$) | $2.0$ | $5.6\times 10^{-7}$ | $1.0\times 10^{-5}$ | $[-5.49, +8.25]\times 10^{-16}$ | **$1.229$ (1)** | $0.0$ |
-| NH ($\eta=1.00$) | $3.0$ | $1.0\times 10^{-6}$ | $3.2\times 10^{-6}$ | $[-3.62, +2.68]\times 10^{-16}$ | **$1.354$ (1)** | $0.0$ |
+**Which cells pass both tests?** The [table by mass and mixing](reach_by_mixing.md) gives the accepted splittings at each tested mixing with any reach. We performed the kinetic calculation at every selected detector cell from §2.2 at the stated central phases with $n=12$. The intervals in this table use only the cells that pass the BAU test as well. The numbers in the last two columns are ranges across cells. No condition on the observed value of $Y_B$ was applied.
 
-**NuFIT 6.0 dataset sensitivity (`arXiv:2410.05380v1` Table 1; `data/revision_checks.json['nufit_comparison']`):**
+| Inputs | Order, $\eta$ [rad] | Pass / detector cells | $\Delta M$ [eV] | $\mu$ | $S_{\rm best}$ | $S_{\rm ext}$ |
+|---|---|---:|---|---|---:|---:|
+| IC19 | IH, 1.35 | 118 / 118 | $1.8\times10^{-8}$–$1.8\times10^{-5}$ | $1.19\times10^{-17}$–$2.37\times10^{-14}$ | .023–.071 | .028–.088 |
+| IC19 | NH, 1.00 | 77 / 104 | $1.8\times10^{-8}$–$1.0\times10^{-5}$ | $1.19\times10^{-17}$–$1.33\times10^{-14}$ | .021–.031 | .205–.497 |
+| IC24 | IH, 1.35 | 161 / 161 | $5.6\times10^{-9}$–$3.2\times10^{-5}$ | $3.75\times10^{-18}$–$2.37\times10^{-14}$ | .027–.195 | .039–.458 |
+| IC24 | NH, 1.00 | 94 / 94 | $1.0\times10^{-8}$–$1.8\times10^{-5}$ | $6.67\times10^{-18}$–$1.19\times10^{-14}$ | .018–.025 | .092–.140 |
 
-| Benchmark | `IC19 w/o SK` (`NO s12^2=0.308`, primary) | `IC19 w/o SK` (`NO s12^2=0.307`, exact) | **`IC24 w/ SK` (true Table 1)** |
+The 27 IC19 NH failures are all at 1.5 GeV. At $U^2=10^{-7.25}\simeq5.62\times10^{-8}$ the 13 detector-selected splittings have $S_{\rm ext}=0.607$–0.609. At $10^{-7}$ all 14 have $S_{\rm ext}=0.822$–0.829. In these two groups $s_\delta$ alone exceeds 0.60, while $S_{\rm best}<0.046$ and none changes sign under the sampled $x$ variation. Thus even at $\eta=1.00$ the combined forecast requires a tighter selection than the detector projection. The largest mixing among the passing IC19 NH cells at 1.5 GeV is $10^{-7.5}\simeq3.16\times10^{-8}$. For IC24 NH the assumed $15^\circ$ displacement is around a different central $\delta$ and the other oscillation inputs also change. All 94 detector-selected cells then pass. All passing NH cells in both input sets have negative $Y_0$.
+
+For IC24 IH, the largest error occurs at the single extra upper-edge point in §2.2 ($1.5$ GeV, $10^{-7}$, $10^{-4.5}$ eV). There $s_x=0.186$, $s_\delta=0.414$ and $S_{\rm ext}=0.458$. The small central yield $Y_0=7.48\times10^{-13}$ illustrates why a precise forecast can still disfavor a benchmark. This cell uses $\eta=1.35$ with IC24 inputs and is outside the archived $\eta=0.50$ projection.
+
+**Direct IC19 benchmarks.** In `matched_bau.py` we evaluate the detector at the specified inputs, including off-grid values. The following data are in `data/matched_examples.json`. Each row passes all three detector cuts. The rows with large BAU uncertainty illustrate the exclusions.
+
+| Order | $\eta$ | $\bar M$ [GeV] | $U^2$ | $\Delta M$ [eV] | $q$ | $Y_0$ | $s_x$ | $s_\eta$ | $s_\delta$ | $S_{\rm best}$ | $S_{\rm ext}$ |
+|---|---:|---:|---|---|---:|---|---:|---:|---:|---:|---:|
+| IH | 1.35 | 0.75 | $3\times10^{-8}$ | $3.75\times10^{-7}$ | .0345 | $+2.44\times10^{-11}$ | .00084 | .019 | .018 | .024 | .030 |
+| IH | 1.35 | 1.00 | $3\times10^{-8}$ | $5\times10^{-7}$ | .0104 | $+1.93\times10^{-11}$ | .00118 | .019 | .025 | .025 | .035 |
+| IH | 1.35 | 1.50 | $3\times10^{-8}$ | $4.5\times10^{-7}$ | .00249 | $+1.16\times10^{-11}$ | .00124 | .022 | .039 | .029 | .049 |
+| IH | 1.35 | 1.50 | $10^{-8}$ | $5\times10^{-7}$ | .00683 | $+6.63\times10^{-11}$ | .00114 | .019 | .021 | .024 | .032 |
+| IH | 1.35 | 1.00 | $10^{-7}$ | $10^{-6}$ | .00166 | $+2.39\times10^{-12}$ | .00318 | .025 | .050 | .034 | .060 |
+| IH | 1.35 | 1.00 | $10^{-7}$ | $10^{-5}$ | .00111 | $+2.29\times10^{-12}$ | .0331 | .026 | .051 | .048 | .070 |
+| IH | 1.52 | 1.00 | $10^{-7}$ | $10^{-5}$ | .00110 | $-1.15\times10^{-13}$ | .671 | .372 | 4.23 | .771 | **4.30** |
+| IH | $\pi/2$ | 1.00 | $10^{-7}$ | $10^{-5}$ | .00109 | $-8.28\times10^{-13}$ | .094 | .051 | .664 | .107 | **.672** |
+| NH | 0.50 | 1.00 | $3\times10^{-8}$ | $5\times10^{-7}$ | .0182 | $+6.57\times10^{-12}$ | .00045 | .916 | 6.23 | .928 | **6.29** |
+| NH | 1.00 | 1.00 | $3\times10^{-8}$ | $5\times10^{-7}$ | .0215 | $-1.66\times10^{-10}$ | .00001 | .003 | .239 | .022 | .240 |
+
+For example, the 1 GeV, $3\times10^{-8}$, $5\times10^{-7}$ eV benchmarks have expected oscillation counts of about 730 in IH at $\eta=1.35$ and 171 in NH at $\eta=1.00$. The assumed flavor errors yield $\sigma_\eta=0.0044$ and 0.0132 rad, respectively. Those precision inputs would require independent information. The selected oscillation sample alone does not establish the assumed 1% accuracies in the flavor fractions and $U^2$.
+
+At IH $\eta=1.52$ the sampled asymmetry changes sign and $r_x=1.116$. At $\eta=\pi/2$ the spread is much smaller ($r_x=0.108$) but the $\delta$ term alone exceeds 0.5. At NH $\eta=0.50$ the $\eta$ and $\delta$ terms dominate. Even the NH forecast at $\eta=1.00$ is conditional on other parameters. For example, at $1$ GeV, $U^2=10^{-7}$ and $\Delta M=10^{-6}$ eV we obtain $S_{\rm ext}=0.497$, close to the threshold.
+
+**Checks near the decision threshold.** In `bau_stability.py` we selected the largest passing $S_{\rm ext}$ in each row of the grid table, the smallest failing value, and the in-reach IH phase failure at $\eta=1.52$. We tightened the relative tolerance to $10^{-9}$ and the two absolute tolerances to $10^{-11}$ and $10^{-17}$, increased the switch multiplier to 14 and started each case with an empty rate cache. Taking alternate samples from the refined $x$ grid separates the change in solver settings from doubling the number of angles.
+
+| Inputs and test | $\bar M$ [GeV] | $U^2$ | $\Delta M$ [eV] | Original, 12 angles | Refined, 12 | Refined, 24 |
+|---|---:|---|---|---:|---:|---:|
+| IC19 IH pass | 1.0 | $10^{-7}$ | $10^{-4.75}$ | .087920 | .087917 | .087917 |
+| IC19 NH pass | 1.0 | $10^{-7}$ | $10^{-5}$ | .497069 | .497069 | .497069 |
+| IC19 NH fail | 1.5 | $10^{-7.25}$ | $10^{-8}$ | .607494 | .607494 | .607494 |
+| IC24 IH pass | 1.5 | $10^{-7}$ | $10^{-4.5}$ | .457617 | .457617 | .457616 |
+| IC24 NH pass | 1.5 | $10^{-7}$ | $10^{-4.75}$ | .139589 | .139589 | .139589 |
+| IC19 IH, $\eta=1.52$ | 1.0 | $10^{-7}$ | $10^{-5}$ | 4.296266 | 4.295935 | 4.295935 |
+
+All six decisions are unchanged. For the five grid points the maximum absolute change in $S_{\rm ext}$ from the solver settings is $2.53\times10^{-6}$ and from the sampling refinement $4.10\times10^{-7}$. The larger solver sensitivity of the final row occurs near a zero of $Y_B$. These extra digits describe numerical stability only. The corresponding experimental and theory limitations remain (§4).
+
+#### IH phase check at the former upper edge
+
+The original $\Delta M=10^{-4}$ eV calculation at $U^2\le10^{-7}$ is a **QKE stress test outside the restricted SHiP reach**. We retain it to test the phase dependence independently of the detector. With the original IC19 solver, `phase_checks.py` evaluates $r_x$ at six and 24 equally spaced $x$ values. At $\bar M=1$ GeV and $U^2=10^{-7}$ the phase grid is $1.35,1.36,\ldots,1.65$ plus $\pi/2$. All 17 samples between 1.45 and 1.60 inclusive exceed 0.5. On this grid the first and last failures are 1.42 and 1.63. The neighboring samples 1.41 and 1.64 give 0.487 and 0.473 for $n=24$. These are sampled crossings for a single statistic at one point. They do not define a cut for other masses, splittings or error budgets.
+
+| $\bar M$ [GeV] | $U^2$ | $\eta$ | $r_x$ (6) | $r_x$ (24) | Both signs at 24? |
+|---:|---|---:|---:|---:|---|
+| 1.00 | $10^{-7}$ | 1.35 | .316 | .316 | No |
+| 1.00 | $10^{-7}$ | 1.45 | .770 | .759 | Yes |
+| 1.00 | $10^{-7}$ | 1.52 | 1.220 | 1.116 | Yes |
+| 1.00 | $10^{-7}$ | $\pi/2$ | .891 | .907 | Yes |
+| 1.00 | $10^{-7}$ | 1.60 | .695 | .695 | No |
+| 0.50 | $10^{-7}$ | $\pi/2$ | 1.084 | 1.085 | Yes |
+| 1.50 | $3\times10^{-8}$ | $\pi/2$ | .955 | .987 | Yes |
+
+At $\eta=1.35$ instead of $\pi/2$ the last two 24-point spreads are 0.231 and 0.276. See `data/phase_checks.json` for every $Y_B(x_j)$. At $1.5$ GeV, $U^2=10^{-7}$ and $\eta=1.35$ the six-point stress test gives 0.611 (IC19) and 0.465 (IC24). This motivated the tighter IC19 selection. Neither figure is an experimental error at a measured $10^{-4}$ eV splitting.
+
+We also repeated the 24-angle test with the stable reconstruction of §3.1 and tighter solver settings at $1$ GeV for $\eta=1.45,1.52,\pi/2,1.60$ and at the two other masses for $\eta=\pi/2$. All six remain above 0.5. The maximum absolute change in $r_x$ from the original calculation is $5.16\times10^{-4}$ (see `phase_controls` in `data/bau_stability.json`).
+
+#### Sensitivity to the oscillation inputs
+
+At $1$ GeV, $U^2=3\times10^{-8}$, $\Delta M=5\times10^{-7}$ eV and $x=0.70$, the original solver gives the following $Y_B$ values (`data/revision_checks.json`, `nufit_comparison`). The IC19 NH $\sin^2\theta_{12}$ change shifts the examples by 0.24% and 5.3% respectively. IH is unchanged. Switching to IC24 can move a phase zero far enough to reverse the sign. This comparison does not substitute for a joint fit.
+
+| Order, $\eta$ | IC19 primary | IC19 Table 1 | IC24 with SK-atm |
 |---|---|---|---|
-| $\Delta M^{\rm EW}$ (IH / NH) | $752.84\,\mu\text{eV}$ / $41.68\text{ meV}$ | $752.84\,\mu\text{eV}$ / $41.68\text{ meV}$ | $757.06\,\mu\text{eV}$ / $41.48\text{ meV}$ |
-| `SHiP_IH_1GeV` ($3\times 10^{-8}, \mu=5\times 10^{-16}$) | $+1.928\times 10^{-11}$ | $+1.928\times 10^{-11}$ | $+1.993\times 10^{-11}$ ($1.03\times$) |
-| `SHiP_IH_1.5GeV` ($10^{-8}, \Delta M=5\times 10^{-7}$) | $+6.625\times 10^{-11}$ | $+6.625\times 10^{-11}$ | $+6.808\times 10^{-11}$ ($1.03\times$) |
-| `SHiP_NH_1GeV` ($\eta=1.0$) | $-1.659\times 10^{-10}$ | $-1.663\times 10^{-10}$ ($+0.24\%$) | $-3.808\times 10^{-10}$ ($2.30\times$) |
-| `SHiP_NH_1GeV` ($\eta=0.5$, near IC19 zero) | $+6.567\times 10^{-12}$ | $+6.217\times 10^{-12}$ ($-5.3\%$) | $-2.310\times 10^{-10}$ (sign flip) |
-| `NH M=2, U^2=3e-7, dM=1.8e-5` ($\eta=1.0$) | $-4.319\times 10^{-16}$ | $-4.548\times 10^{-16}$ | $-7.845\times 10^{-14}$ ($182\times$) |
-| `bb_cancel` IH $0.75\text{ GeV}$ ($U^2=10^{-7}$, best / real) | $+1.44\times 10^{-10}$ (`0.234` / `0.249`) | identical | $+1.24\times 10^{-10}$ (**`0.259` / `0.370`**) |
-| `bb_cancel` IH $1.0\text{ GeV}$ ($U^2=10^{-7}$, best / real) | $+1.26\times 10^{-10}$ (`0.159` / `0.265`) | identical | $+9.47\times 10^{-11}$ (**`0.159` / `0.444`**) |
+| IH, 1.35 | $+1.928\times10^{-11}$ | $+1.928\times10^{-11}$ | $+1.993\times10^{-11}$ |
+| NH, 1.00 | $-1.659\times10^{-10}$ | $-1.663\times10^{-10}$ | $-3.808\times10^{-10}$ |
+| NH, 0.50 | $+6.567\times10^{-12}$ | $+6.217\times10^{-12}$ | $-2.310\times10^{-10}$ |
 
-*(Both Window 1's EW-locked sub-window and Window 2's IH $100\times$ $0\nu\beta\beta$ cancellation band remain $\sigma(Y_B)/|Y_B| \le 0.5$ under true `IC24 w/ SK`!)*
+For the two IC19 NH threshold tests above we recomputed both the detector and the 12-angle forecast with $\sin^2\theta_{12}=0.307$. The combined error moves from 0.4971 to 0.4961 in the passing example and from 0.6075 to 0.6064 in the failing example (`solar_controls` in `data/bau_stability.json`). The full IC19 NH grid uses 0.308.
 
-**IH $100\times$ $0\nu\beta\beta$ cancellation band ($T_{1/2}^{0\nu}(^{136}\text{Xe}) > 3.8\times 10^{28}\text{ y}$, $\mu=\mu_c$, $\eta=1.35$) & $10^{28}\text{ y}$ detection degeneracy:**
+#### (b) IH double-beta cancellation at fixed $\eta=1.35$
 
-| $\bar M$ [GeV] | $U^2$ | $\mu_c$ ($\Delta M_c$ [MeV]) | $Y_{B,c}$ | $\sigma_\lambda$ | $\sigma_{\mu,\rm exp}$ | $\sigma_{\mu,\rm NME}$ | $\sigma_{\delta,15^\circ}$ | Best | Realistic | $10^{28}\text{ y}$ $\lambda\to -\lambda$ split (flip) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| $0.75$ | $10^{-7}$ | $3.54\times 10^{-3}$ ($2.7$) | $+1.44\times 10^{-10}$ | $0.202$ | $0.119$ | $0.049$ | $0.071$ | **$0.234$** | **$0.249$** | $83\%$ (0, $\pm 21.5^\circ$) |
-| $1.00$ | $10^{-7}$ | $5.39\times 10^{-3}$ ($5.4$) | $+1.26\times 10^{-10}$ | $0.116$ | $0.109$ | $0.026$ | $0.210$ | **$0.159$** | **$0.265$** | $48\%$ (0, $\pm 20.8^\circ$) |
-| $1.00$ | $3\times 10^{-7}$ | $1.80\times 10^{-3}$ ($1.8$) | $+5.78\times 10^{-11}$ | $0.105$ | $0.048$ | $0.012$ | $1.003$ | **$0.116$** | $1.010$ | $43\%$ (0, $\pm 20.8^\circ$) |
-| $2.00$ | $3\times 10^{-7}$ | $3.82\times 10^{-3}$ ($7.6$) | $+7.21\times 10^{-13}$ | $0.106$ | $0.037$ | $0.042$ | $4.584$ | **$0.113$** | $4.585$ | $44\%$ (0, $\pm 20.2^\circ$) |
-| $5.00$ | $3\times 10^{-7}$ | $1.04\times 10^{-2}$ ($52.1$) | $+2.62\times 10^{-19}$ | $0.778$ | $0.074$ | $0.607$ | $105.5$ | $0.781$ | $105.5$ | **$200\%$ (1, $\pm 20.0^\circ$)** |
+For fixed $U^2=10^{-7}$ and the two stated masses, the leading inversion of §1.6 gives $\mu_c=c_1|m_{\beta\beta}|/(c_2 U_e^2)$ and $x_c=-\phi/2\bmod\pi$. In units of $c_1 |m_{\beta\beta}|$ the limit is approximately
+$$
+\left|1-\frac{\mu}{\mu_c}e^{i\lambda}\right| < t,\qquad
+t=\frac{\bar m_{\rm lim}}{c_1|m_{\beta\beta}|},\qquad
+\lambda=2x+\phi .
+$$
+For $t<1$ this gives $|\lambda|<\arcsin t$ and $1-t<\mu/\mu_c<1+t$ on projection. These are correlated bounds. At $1$ GeV (IC19), $f_e=0.928$, $|m_{\beta\beta}|=20.77$ meV and $|\lambda|_{\max}=10.67^\circ$. This restricts $x$ within about $5.3^\circ$ of its cancellation value on the assumed phase branch. No separate kinematic mass measurement is used for (b).
 
-*(At $\bar M=1.0\text{ GeV}, U^2=10^{-7}, \eta=0.50$, $Y_{B,c}=-5.3\times 10^{-14}$ is suppressed so $\sigma_\lambda=4.80$.)*
+At the center we take the absolute half-difference in $Y_B$ under each pair of displacements, divided by $|Y_{B,c}|$. For the best case we combine $\lambda=\pm\arcsin t$ and $\mu=\mu_c(1\pm t)$ in quadrature. The extended case adds $\delta\pm15^\circ$ and a nuclear matrix element (NME) contribution. We use the half-range of $\mu_c$ divided by its mean across $\mathcal M(0)\in\{2.0,2.7,3.5\}$ and $g_1^{\pi\pi}\in\{0.17,0.36\}$ as the fractional NME displacement. **The limit is not a Gaussian measurement.** These are conditional sensitivity estimates at fixed $\bar M,U^2,\eta$, without their uncertainties or a joint probability distribution for $(\mu,\lambda)$. Thus the two error budgets in (b) have different inputs from (a).
 
-### 3.3 2D $(\bar M, \mu)$ $\mathrm{Re}\,\omega$-Blindness Boundary at $U^2 = 10^{-8}$ (`bau_final.json`)
+| Inputs | $\bar M$ [GeV] | $\mu_c$ | $\Delta M_c$ [MeV] | $\lvert\lambda\rvert_{\max}$ | $Y_{B,c}$ | Best | Extended |
+|---|---:|---|---:|---:|---|---:|---:|
+| IC19 | 0.75 | $3.539\times10^{-3}$ | 2.654 | $11.05^\circ$ | $+1.44\times10^{-10}$ | .234 | .249 |
+| IC19 | 1.00 | $5.394\times10^{-3}$ | 5.394 | $10.67^\circ$ | $+1.26\times10^{-10}$ | .159 | .265 |
+| IC24 | 0.75 | $3.520\times10^{-3}$ | 2.640 | $11.11^\circ$ | $+1.24\times10^{-10}$ | .259 | .370 |
+| IC24 | 1.00 | $5.365\times10^{-3}$ | 5.365 | $10.73^\circ$ | $+9.47\times10^{-11}$ | .159 | .444 |
 
-The transition $\sigma_{\mathrm{Re}\,\omega}(Y_B)/|Y_B| = 0.5$ separates the EW-shift-locked region (left/bottom, $\mathrm{Re}\,\omega$ unneeded) from the $\mathrm{Re}\,\omega$-blind region (right/top, sign flips):
+These entries use `data/revision_checks.json` and `data/bau_final.json`. For example, the four IC19 contributions $(s_\lambda,s_{\mu,\rm exp},s_{\mu,\rm NME},s_\delta)$ are $(.202,.119,.049,.071)$ at 0.75 GeV and $(.116,.109,.026,.210)$ at 1 GeV. At **$\eta=0.50$** and 1 GeV, $U^2=10^{-7}$, the cancellation moves to $\mu_c=0.01487$. Then $Y_{B,c}=-5.30\times10^{-14}$, **$s_\lambda=4.80$** and the extended estimate is 8.84. At $\eta=1.35$ but $U^2=3\times10^{-7}$ the corresponding 1 GeV estimate is 1.01. Neither example belongs to (b).
 
-- **IH ($U^2=10^{-8}, \eta=1.35$):** $\sigma_{\mathrm{Re}\,\omega} \le 0.5$ holds for $\mu \lesssim 2.3\times 10^{-13}$ at $1\text{ GeV}$ ($Y_B\approx +8.7\times 10^{-11}$), $\mu \lesssim 1.0\times 10^{-13}$ at $2\text{ GeV}$ ($+5.1\times 10^{-11}$), $\mu \lesssim 1.7\times 10^{-14}$ at $5\text{ GeV}$ ($-3.3\times 10^{-12}$), and collapses to $\mu < 10^{-16}$ at $14\text{ GeV}$ (at smaller $U^2=10^{-9}$, $\mu \lesssim 1.8\times 10^{-14}$, $Y_B\approx -2.2\times 10^{-11}$, outside FCC-ee oscillation reach).
-- **NH ($U^2=10^{-8}, \eta=0.50$):** $\sigma_{\mathrm{Re}\,\omega} \le 0.5$ holds for $\mu \lesssim 8.6\times 10^{-12}$ at $1\text{ GeV}$ ($Y_B\approx -3.7\times 10^{-10}$), $\mu \lesssim 5.9\times 10^{-13}$ at $2\text{ GeV}$ ($+8.4\times 10^{-11}$, right on $Y_B^{\rm obs}$!), $\mu \lesssim 1.4\times 10^{-13}$ at $5\text{ GeV}$ ($+3.4\times 10^{-11}$), and $\mu \sim 10^{-16}$ at $14\text{ GeV}$ (at $U^2=3\times 10^{-10}$, $\mu \lesssim 7.1\times 10^{-14}$, outside FCC-ee oscillation reach).
+The direct rerun `xenon_check.py` gives the same rounded extended errors at all four centers and $s_\lambda=4.80$ at $\eta=0.50$. Substituting the four $\eta=1.35$ centers into the finite-splitting amplitude of §1.6 gives residuals below $2.3\times10^{-4}$ meV compared with the adopted limit of 3.70 meV. This tests the centers only. The shape and probability weight of the band merit a separate analysis.
 
-Thus **the SHiP EW-locked sub-window ($\bar M \in [0.5, 1.5]\text{ GeV}, U^2 \le 10^{-7}$ [IH $1.5\text{ GeV}$: $\le 3\times 10^{-8}$ IC19], $\Delta M \le 10^{-4}\text{ eV}$) falls cleanly inside the $\mathrm{Re}\,\omega$-insensitive region**, while the high-$M$/high-$U^2$ SHiP corner ($\bar M = 2\text{–}3\text{ GeV}, U^2 \ge 3\times 10^{-7}$) and the FCC-ee oscillation strip at $\bar M \ge 14\text{ GeV}, U^2 \ge 10^{-8}$ sit above the $\mathrm{Re}\,\omega$ blindness wall (at IH $\bar M=14\text{ GeV}, U^2=5.6\times 10^{-9}, \Delta M=1.8\times 10^{-6}\text{ eV}$, $\sigma_{\mathrm{Re}\,\omega}=0.025$ with no flip, though $|Y_B|\approx 2.3\times 10^{-15}$ is strongly washed out; `revision_checks.json['fccee_14GeV_lowU2']`).
+A *detection* instead of a limit can leave two branches for $\lambda$ even if $\mu$ is independently known. For $T_{1/2}^{0\nu}=10^{28}$ years at $\mu_c$, the two signs of $\lambda$ give $2|Y_+-Y_-|/(|Y_+|+|Y_-|)$ of approximately 83% and 48% at 0.75 and 1 GeV (IC19, $10^{-7}$, $\eta=1.35$). At 5 GeV and $3\times10^{-7}$ the signs of the two yields differ. These are discrete separations, distinct from the conditional uncertainty for a non-observation.
+
+### 3.3 Where measuring the splitting can be insufficient
+
+The checks here probe the effect of $x$ alone. The earlier `ship_window1_audit` in `data/revision_checks.json` uses six samples. For IH at $\eta=1.35$, $2$ GeV and $\Delta M=1.8\times10^{-5}$ eV, $r_x$ changes from 0.043 at $U^2=3.2\times10^{-7}$ to 1.105 at $10^{-6}$ and 1.588 at $3.2\times10^{-6}$. The latter two examples change sign. In NH at $\eta=1.00$, $2$ GeV and $3\times10^{-7}$, the same splitting gives $r_x=0.653$. The suppression of the absolute yield and sensitivity to $x$ are separate issues.
+
+At $14$ GeV, $U^2=10^{-8}$ and $\Delta M=9.8\times10^{-5}$ eV, the sampled $Y_B$ ranges are $[-7.53,+6.14]\times10^{-16}$ for IH ($\eta=1.35$) and $[-3.72,+3.75]\times10^{-14}$ for NH ($\eta=0.50$). The respective $s_x$ values are 0.736 and 0.722. In the NH example the approximate dependence is $Y_B\simeq6.06\,\mu\sin(2x)$ at $\mu=2\times10^{-13}$ and $10^{-12}$ (`data/supplement_checks.json`). A small physical splitting compared with the electroweak contribution can still dominate a strongly suppressed yield. Conversely at 14 GeV in IH, $U^2=5.6\times10^{-9}$, $\eta=1.35$ and $\Delta M=1.8\times10^{-6}$ eV, $r_x=0.025$ but $|Y_B|\simeq2.3\times10^{-15}$. These are finite examples, without a general exclusion for all FCC-ee points.
+
+The four-point diagnostic at $U^2=10^{-8}$ in `data/bau_final.json` (`re_w_blindness_map_U2_1e8`) is likewise conditional on IH $\eta=1.35$ and NH $\eta=0.50$. For IH at 1 GeV it gives $r_x=0.115$ at $\mu=5.3\times10^{-14}$ and 1.061 at $\mu=3\times10^{-12}$. These coarse samples cannot locate a continuous BAU boundary. For a pure sine the discrete $r_x$ is 1.414, 1.225 or 1.125 for 4, 6 or 16 samples, respectively, approaching $\pi/(2\sqrt 2)=1.111$. Sampling matters particularly near zero crossings.
 
 ---
 
-## 4. Caveats, Weakest Step, and Closest Prior Work
+## 4. Scope of the result and earlier work
 
-- **Scope & caveats:** Strictly minimal $3+2$ ($n_s=2$, $m_{\rm lightest}=0$); does not apply to $3+3$. QKE uses momentum averaging ($\mathcal{O}(1)$ theory uncertainty), instant sphaleron freeze-out at $T_{\rm EW}=131.7\text{ GeV}$ (can differ by up to $\mathcal{O}(10)$ from smooth freeze-out for modes equilibrating right at $T_{\rm EW}$), constant $g_*=106.75$, high-$T$ susceptibility $\chi$, and interpolated rates capped at $M\in[0.1,100]\text{ GeV}$. Leading 1-loop heavy-neutrino self-energy corrections scale as $\bar M^3 U^2/(4\pi v)^2$ ($0.010\text{ meV}$ at $1\text{ GeV}, 10^{-7}$; $0.28\text{ meV}$ at $3\text{ GeV}, 10^{-7}$; $8.46\text{ meV}$ at $3\text{ GeV}, 3\times 10^{-6}$; $2.87\text{ meV}$ at $14\text{ GeV}, 10^{-8}$) and are $\mathrm{Re}\,\omega$-independent at leading order. Detector models assume zero background, parameterized log-normal SHiP momentum spectrum and classifier dilution $D=0.4$ (varied across $0.2\text{–}1.0$, $\langle p_N\rangle = 15\text{–}50\text{ GeV}$), and central NuFIT 6.0 `IC19 w/o SK` oscillation angles (except $\sigma(\delta)=15^\circ$; Section 3.2 compares directly against `IC24 w/ SK`).
-- **Weakest step:** The momentum-averaged QKE with instant sphaleron freeze-out (particularly for borderline strong-washout points near $T_{\rm EW}$), together with the parameterized (non-GEANT/non-LightGBM) SHiP acceptance/classifier model.
-- **Papers opened and directly checked:** `arXiv:1609.09069v2` (PDF), `arXiv:1912.05520` (HTML), `arXiv:2011.03686` (HTML excerpts), `arXiv:2305.14427v2` (HTML), `arXiv:2308.07297v1` (HTML), `arXiv:2407.10560v2` (HTML), `arXiv:2410.05380` (HTML table verification), `arXiv:2610.24063v1` (HTML), plus `ulysses 3.0.2` source (`etabARS.py`, `ulsbase.py`).
-- **What is new beyond closest prior results:** `2407.10560v2` maps $0\nu\beta\beta$ constraints on $\mu U_e^2$ and $\lambda$ without quantifying non-$0\nu\beta\beta$ $\mathrm{Re}\,\omega$ ceilings, Fisher/MLE $\Delta M$ maps, or propagating $(\Delta M, \mathrm{Re}\,\omega)$ into $\sigma(Y_B)/|Y_B|$; `2308.07297v1` simulates FCC-ee $\Delta M$ oscillations at four $14\text{ GeV}$ points without $\mathrm{Re}\,\omega$ or BAU propagation; `2305.14427v2` proves BAU predictability only in the exact symmetric-phase degenerate limit $\Delta M_{\rm sym}=0$ (noting $\mu\lesssim 5\times 10^{-16}$ is $\theta$-independent at their benchmark); `2610.24063v1` studies $3$-RHN $W$-decay CP asymmetries fixing $\Delta M_{21}\sim\Gamma_N$ rather than inverting minimal $3+2$ observables. This work closes the loop by proving the quantitative no-go on all non-$0\nu\beta\beta$ $\mathrm{Re}\,\omega$ probes, deriving the disjoint SHiP/FCC-ee Fisher+MLE $\Delta M$ maps (catching the binned-Nyquist and local-CR washed-out traps), and establishing the exact NH/IH $\sigma(Y_B)/|Y_B| \le 0.5$ predictability regions — uncovering EW-shift-locked predictability in the SHiP EW-locked sub-window ($\bar M\in[0.5,1.5]\text{ GeV}, U^2\le 10^{-7}$ [IH $1.5\text{ GeV}$: $\le 3\times 10^{-8}$ IC19, $\le 10^{-7}$ IC24; NH $\eta=1.0$: $\le 3.2\times 10^{-7}$]) without measuring $\mathrm{Re}\,\omega$, alongside the IH $100\times$ $0\nu\beta\beta$ cancellation window at $\bar M=0.75\text{–}1.0\text{ GeV}$.
+The most important limitation is the use of momentum-averaged QKEs with instantaneous freeze-out, high-temperature susceptibility and interpolated rates with masses capped at 0.1–100 GeV. Order-one theoretical shifts are possible, especially for modes equilibrating during the electroweak crossover. The QKE comparisons in §3.1 do not include smooth sphaleron freeze-out, higher-order mass corrections or a scan of theory systematics. The detectors assume zero background, parameterized efficiencies, a log-normal SHiP momentum distribution and a classifier dilution $D=0.4$. These are forecasts under assumed measurement errors. A search over many frequencies, model uncertainties, backgrounds, and non-Gaussian tails would require a dedicated likelihood study. The treatment of flavor and nuclear uncertainties also limits the inference.
 
-## 5. Exact Reproduction Commands
+[Antusch, Hajer and Oliveira](https://arxiv.org/abs/2308.07297) demonstrated the FCC-ee oscillation observable. [De Vries et al.](https://arxiv.org/abs/2407.10560) derived the double-beta constraints and studied their intersection with successful leptogenesis. [Sandner et al.](https://arxiv.org/abs/2305.14427) analyzed predictivity for degeneracy **above** the electroweak transition and also discussed small nonzero splittings. In (a) the **physical** splitting is varied and the reconstructed symmetric-phase masses need not be degenerate. In (b) we use the laboratory constraint before comparing with the observed asymmetry. The additional calculation here is the conditional error propagation at specified laboratory points, with phase and detector cuts made explicit.
 
-All scripts live in `submission/PC-011682/` and write compact JSON/NPZ outputs to `submission/PC-011682/data/` (and `.tmp/PC-011682/`):
+These results leave open the full joint reach in mass, mixing, splitting and phases, including branch degeneracies, a detector analysis with realistic backgrounds and a momentum-dependent calculation with smooth freeze-out. They concern two singlets and do not extend to three singlets.
+
+## 5. Reproduction
+
+Run from the directory containing this document. The calculations use Python 3.10, NumPy 2.2.6, SciPy 1.15.3, Numba 0.61.2 and mpmath 1.3.0. The only third-party inputs needed for the revised QKE runs are the included numeric rate tables. Their [MIT license](data/ULYSSES-LICENSE.txt) accompanies the arrays. To rebuild them, supply the [ULYSSES 3.0.2 wheel](https://pypi.org/project/ulysses/3.0.2/) to `python3 pack_rates.py path/to/wheel.whl`. Missing rates now cause an error instead of a switch to constant rates.
+
+**Fast check of the saved results** (NumPy only).
 
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-011682/audit_algebra.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-011682/hnl_rates.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-011682/bb_inversion.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-011682/osc_fisher_mle.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u submission/PC-011682/run_bau_maps.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u submission/PC-011682/revision_checks.py
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+python3 verify_revision.py
+python3 window_reach.py --archived-only
 ```
 
-Key generated files in `submission/PC-011682/data/`: `bb_inversion.json`, `check_2305_table2.json`, `extra_ceilings.json`, `fisher_maps.npz`, `osc_fisher_summary.json`, `bau_final.json`, `fccee_lowU2_check.json`, `final_checks.json`, `supplement_checks.json`, `revision_checks.json`. Optional `ulysses 3.0.2` cross-check (`0.047%–0.112%` match) is runnable via `.tmp/PC-011682/venv/bin/python` using the `DirectARS` subclass snippet in `bau_propagation.py` with `RUN_ULYSSES=1`.
+The verifier independently selects cells in the original and recalculated arrays, checks extrema and recomputes phase spreads, sign flags and quadrature sums from the stored yields. It checks the recorded arithmetic, without validating the physical assumptions.
+
+**Recompute the revision.** `precision_checks.py` includes a 60-digit check of the electroweak reconstruction. `matched_bau.py` runs the examples and all four matched QKE grids. For a shorter run use `--part examples` or `--part IC19_IH`, `IC19_NH`, `IC24_IH` or `IC24_NH` separately.
+
+```bash
+python3 window_reach.py
+python3 ship_quadrature.py
+python3 phase_checks.py
+python3 precision_checks.py
+python3 xenon_check.py
+python3 -u matched_bau.py
+python3 bau_stability.py
+python3 build_result.py
+python3 verify_revision.py
+```
+
+All paths in the scripts are relative to the script location. `window_reach.py` writes `data/ship_reach.json`, `data/matched_fisher.npz` and `data/matched_reach.json`. The matched grid stores the mass and two log axes, both significances, the CR error, expected event count and selected mask. `matched_bau.py` writes `data/matched_examples.json` and four `data/cells_*.json` files with the zero-based axis indices, phase, raw $Y_B$ samples, error components and pass/fail flags. The diagnostic scripts write their namesake JSON files in `data/`. `build_result.py` writes `result.json` and `reach_by_mixing.md` from the saved selections. To redraw the two-panel figure run `python3 plot_windows.py` with Matplotlib 3.10.8 installed.
+
+**Earlier supporting calculations.** The archived detector map and the first six Poisson simulations in §2.3 can be regenerated with `osc_fisher_mle.py` before the preceding commands. The scripts below include the older SVD-based QKE comparisons, with their nearest-cell detector labels at $\eta=0.50$ retained for reference. Those labels and the old propagation totals in `bau_final.json` are superseded for (a) by the matched calculation. The cancellation and phase diagnostics are independent of those labels.
+
+```bash
+python3 audit_algebra.py
+python3 hnl_rates.py
+python3 bb_inversion.py
+python3 osc_fisher_mle.py
+python3 -u run_bau_maps.py
+python3 -u revision_checks.py
+python3 supporting_checks.py
+```
+
+`supporting_checks.py` re-evaluates the detector variations of §2.2 at $U^2=3\times10^{-8}$, checks the 10 meV integral by numerical quadrature and extracts the CP estimates and Poisson examples from the benchmark files. The fine-phase FCC-ee and muon-channel records in `extra_ceilings.json` and the final two Poisson runs in `final_checks.json` are archived inputs.
+
+`qke_leptogenesis.py` contains the original Table 2 solver check. For the optional comparison to the external solver in §3.1, `RUN_ULYSSES=1 python3 bau_propagation.py` uses `ULYSSES_PYTHON` if set, otherwise the current interpreter, with the full `ulysses==3.0.2` package installed. The external solver is not needed to reproduce either revised window.

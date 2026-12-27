@@ -1,29 +1,13 @@
 #!/usr/bin/env python3
 """
-Fast numba-accelerated 3+2 QKE solver + joint posterior propagation into sigma(Y_B)/|Y_B|
-across (Mbar, U^2, Delta M) for both NH and IH (minimal 3+2 seesaw, m_lightest = 0).
-
-Pipeline:
-1. Cross-check fast numba kernel against pure-Python qke_leptogenesis.py (< 1e-8 rel diff)
-   AND directly against ulysses 3.0.2 EtaB_ARS_INTERP (including small-mu point with z_osc > 0.1!).
-2. Reproduce 2407.10560 Figs. 5-6 leptogenesis viability contours (IH & NH, mu = 1e-1, 1e-2, 1e-3, 1e-4)
-   by maximizing |Y_B| over (eta, Re omega) at each (Mbar, U^2, mu) (verifying NH mu=0.1 fails!).
-3. Map exact joint error propagation sigma(Y_B)/|Y_B| across (Mbar, U^2, Delta M) for NH & IH:
-   - Scenario A (Oscillation-measured Delta M): Delta M from SHiP / FCC-ee Fisher maps,
-     Re omega UNCONSTRAINED (marginalized over [0, pi)) since neither A_ab(tau) nor BW A_CP
-     nor 0nu beta beta exposes Re omega at mu <= 1e-12!
-   - Scenario B (0nu beta beta 100x non-observation cancellation band, IH, Mbar <= 10 GeV):
-     (mu, lambda) constrained by T_{1/2}^{0nu}(136Xe) > 3.8e28 y (2407.10560 Eqs. 5.7-5.9),
-     both best-case (sigma(delta)=0, sigma(NME)=0) and realistic (sigma(delta)=15 deg,
-     M(0) in [2.0, 3.5], g_1^{pipi} in [0.17, 0.36]).
-   - Scenario C (0nu beta beta signal + kinematic Delta M measurement, e.g. sigma(dM)/dM = 10%):
-     includes discrete lambda -> -lambda degeneracy!
-   - Scenario D (Blind intermediate desert, 1e-12 < mu < 1e-4): both Delta M and Re omega blind!
-4. Identify explicitly every (Mbar, U^2, Delta M) cell (NH & IH) achieving sigma(Y_B)/|Y_B| <= 0.5
-   (and viable |Y_B| ~ Y_B^obs) vs blind!
+Numba-accelerated 3+2 QKE kernel and earlier exploratory checks.
+Use matched_bau.py for the SHiP phase-specific results and run_bau_maps.py
+for the original fixed-phase calculations and the double-beta benchmarks.
+The optional external solver comparison requires RUN_ULYSSES=1.
 """
 import json
 import os
+from pathlib import Path
 import sys
 import time
 import numpy as np
@@ -35,6 +19,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hnl_rates as hr
 import qke_leptogenesis as qk
 import bb_inversion as bbi
+
+
+DATA = Path(__file__).resolve().parent / "data"
 
 
 @njit(cache=False)
@@ -311,7 +298,12 @@ def get_rate_table_for_M(M1, z_ini=1e-6, z_end=1.0, n_z=400, include_vnm=True):
     return out
 
 
-def solve_qke_fast(Y, M1, M2, rtol=1e-8, atol=1e-10, atol_mu=1e-16, z_cut_factor=8.0, include_vnm=True, z_ini=1e-6):
+def solve_qke_fast(Y, M1, M2, rtol=1e-8, atol=1e-10, atol_mu=1e-16, z_cut_factor=8.0,
+                   include_vnm=True, z_ini=1e-6, mass_squared_difference=None):
+    """For tiny physical splittings, pass the directly computed symmetric-phase
+    squared-mass difference (GeV^2) to avoid subtracting two almost equal masses.
+    The default preserves the calculation used in the original diagnostic tests.
+    """
     F = np.ascontiguousarray(Y, dtype=np.complex128)
     FH = np.ascontiguousarray(F.conj().T)
     FT = np.ascontiguousarray(F.T)
@@ -325,7 +317,8 @@ def solve_qke_fast(Y, M1, M2, rtol=1e-8, atol=1e-10, atol_mu=1e-16, z_cut_factor
     FFd_d = np.ascontiguousarray(np.real(np.sum(F * FC, axis=1)))
     FM2FH_d = np.ascontiguousarray(np.real(np.sum((FC @ M_mat) * (F @ M_mat), axis=1)))
     dM = M2 - M1
-    dM2 = 2.0 * M1 * dM + dM * dM
+    dM2 = (2.0 * M1 * dM + dM * dM if mass_squared_difference is None
+           else float(mass_squared_difference))
     s0 = np.array([[1.0, 0.0], [0.0, 1.0]], dtype=np.complex128)
     s1 = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=np.complex128)
     s2 = np.array([[0.0, -1j], [1j, 0.0]], dtype=np.complex128)
@@ -364,6 +357,8 @@ def solve_qke_fast(Y, M1, M2, rtol=1e-8, atol=1e-10, atol_mu=1e-16, z_cut_factor
             ),
             (z_ini, z_cut), y0, method="Radau", rtol=rtol, atol=atol_vec1,
         )
+    if not sol1.success:
+        raise RuntimeError(sol1.message)
     ye = sol1.y[:, -1]
     if stitched:
         y0_2 = np.array([
@@ -386,6 +381,8 @@ def solve_qke_fast(Y, M1, M2, rtol=1e-8, atol=1e-10, atol_mu=1e-16, z_cut_factor
                 ),
                 (z_cut, 1.0), y0_2, method="Radau", rtol=rtol, atol=atol_vec2,
             )
+        if not sol2.success:
+            raise RuntimeError(sol2.message)
         mu_d = sol2.y[4:7, -1]
     else:
         mu_d = ye[8:11]
@@ -402,14 +399,13 @@ def yb_from_params(ordering, Mbar, mu_phys, re_w, U2, eta, delta=None, **kw):
 
 def main():
     t0 = time.time()
-    os.makedirs(".tmp/PC-011682", exist_ok=True)
-    os.makedirs("submission/PC-011682/data", exist_ok=True)
+    DATA.mkdir(exist_ok=True)
 
     # 1. Warmup numba & cross-check vs pure Python qke_leptogenesis.py and ulysses 3.0.2!
     print("=== 1. NUMBA KERNEL & ULYSSES 3.0.2 CROSS-CHECK ===", flush=True)
     Ms_t, Y_t = qk.seesaw_to_symmetric_phase("IH", 10.0, 1e-6, 0.7, 2.5, 0.5)
     t_nb0 = time.time()
-    yb_nb = solve_qke_fast(Y_t, Ms_t[0], Ms_t[1], rtol=1e-8, atol=1e-11, z_cut_factor=5.0)
+    solve_qke_fast(Y_t, Ms_t[0], Ms_t[1], rtol=1e-8, atol=1e-11, z_cut_factor=5.0)
     t_nb1 = time.time()
     yb_nb2 = solve_qke_fast(Y_t, Ms_t[0], Ms_t[1], rtol=1e-8, atol=1e-11, z_cut_factor=5.0)
     t_nb2 = time.time()
@@ -431,7 +427,7 @@ def main():
     ul_check = []
     if os.environ.get("RUN_ULYSSES", "0") == "1":
         import subprocess
-        venv_py = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.tmp/PC-011682/venv/bin/python")
+        venv_py = os.environ.get("ULYSSES_PYTHON", sys.executable)
         payload = json.dumps([
             {"M1": p["M1"], "M2": p["M2"], "Y_re": np.real(p["Y"]).tolist(), "Y_im": np.imag(p["Y"]).tolist()}
             for p in ul_pts
@@ -511,8 +507,8 @@ print("JSON:" + json.dumps(out))
 
     # 4. Joint posterior propagation sigma(Y_B)/|Y_B| across (Mbar, U^2, Delta M) for BOTH NH & IH!
     print("\n=== 4. JOINT ERROR PROPAGATION -> sigma(Y_B)/|Y_B| (NH & IH) ===", flush=True)
-    # Load Fisher maps for exact sigma(dM)/dM at SHiP & FCC-ee
-    fmaps = np.load("submission/PC-011682/data/fisher_maps.npz")
+    # Legacy nearest-cell estimates at detector eta=0.50, for comparison only.
+    fmaps = np.load(DATA / "fisher_maps.npz", allow_pickle=False)
 
     def get_best_sigma_dM(ord_, Mbar, U2, dM_eV):
         """Return best relative sigma(dM)/dM across SHiP (M<=4.8) & FCC-ee 100um (M>=5)."""
@@ -531,7 +527,7 @@ print("JSON:" + json.dumps(out))
         i = int(np.argmin(np.abs(Ms - Mbar)))
         j = int(np.argmin(np.abs(lUs - lu)))
         k = int(np.argmin(np.abs(lds - ld)))
-        if sm[i, j, k] >= 3.0 and sd[i, j, k] >= 3.0 and cr[i, j, k] <= 0.5:
+        if sm[i, j, k] >= 3.0 and sd[i, j, k] >= 3.0 and cr[i, j, k] <= 0.2:
             return float(cr[i, j, k]), "osc_SHiP" if Mbar <= 4.8 else "osc_FCCee"
         return None, "blind"
 
@@ -565,11 +561,8 @@ print("JSON:" + json.dumps(out))
         hnl_term = c2 * mu * Ue2
         light_term = mbb_abs * c1
         bb_ratio = hnl_term / max(light_term, 1e-30)
-        # In cancellation band if IH, light_term > mbb_lim_100, and 0.7 < bb_ratio < 1.3
+        # In cancellation band if IH, light_term > mbb_lim_100, and 0.5 < bb_ratio < 1.5
         in_bb_cancel = (ord_ == "IH") and (light_term > mbb_lim_100) and (0.5 < bb_ratio < 1.5) and (Mbar <= 16.0)
-        # Detectable HNL shift in 0nu bb (even outside cancellation) if hnl_term > 0.1 * light_term & measurable T12
-        in_bb_meas = (hnl_term > 0.1 * max(light_term, mbb_lim_100)) and (Mbar <= 16.0) and (mu * Ue2 <= 2e-7)
-
         # (c) Finite-difference sensitivities for (Mbar, U2, eta, delta, mu) when measured
         sig_M = abs(yb_from_params(ord_, Mbar * 1.005, mu, rw_true, U2, eta_true, delta=d_true, rtol=1e-6, atol=1e-9, z_cut_factor=4.0) - yb_true) / denom
         sig_U = abs(yb_from_params(ord_, Mbar, mu, rw_true, U2 * 1.01, eta_true, delta=d_true, rtol=1e-6, atol=1e-9, z_cut_factor=4.0) - yb_true) / denom
@@ -744,9 +737,7 @@ print("JSON:" + json.dumps(out))
         "re_w_blindness_map": map_rows,
         "runtime_s": float(time.time() - t0),
     }
-    with open(".tmp/PC-011682/bau_propagation.json", "w") as f:
-        json.dump(out, f, indent=2)
-    with open("submission/PC-011682/data/bau_propagation.json", "w") as f:
+    with open(DATA / "bau_propagation.json", "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nDone in {time.time() - t0:.1f}s", flush=True)
 

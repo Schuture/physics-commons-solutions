@@ -1,23 +1,15 @@
 #!/usr/bin/env python3
 """
-Exact 50-digit mpmath algebraic observability audit for the minimal 3+2 seesaw
+60-digit mpmath algebraic observability audit for the minimal 3+2 seesaw
 (m_lightest = 0, both NH and IH).
 
-Verifies:
-1. Casas-Ibarra exact decomposition into (z_alpha, w_alpha), discrete symmetries
-   (omega -> omega + pi, omega -> omega + pi/2 with Delta M -> -Delta M, xi = +-1),
-   and exact e^{-2 Im omega} suppression in U^2, U_i^2, U_alpha^2, U_{alpha i}^2.
-2. Time-resolved LNV/LNC oscillations P_{ab}^{LNV/LNC}(tau) and CP-odd asymmetries
-   A_{ab}^{LNV/LNC}(tau), including finite mu = Delta M / Mbar and Delta Gamma != 0,
-   plus exact bound on per-event Fisher information and the SNR^2 scaling.
-3. 0nu beta beta modified effective mass mbar_{bb} (exact sum vs 2407.10560 Eq. (5.4),
-   (C.1)-(C.5)), discrete degeneracies (lambda -> -lambda, Re omega -> Re omega + pi),
-   and amplitude table (136Xe and 76Ge) for Mbar >= 0.1 GeV.
-4. 3+2 Breit-Wigner CP asymmetry with full propagator interference (checking both
-   Delta M ~ Gamma_N and the exact Delta M -> 0 Dirac limit, plus peak SNR).
+Tests sampled algebraic identities and leading approximations for the
+Casas-Ibarra mixings, discrete symmetries, time-dependent amplitudes,
+double-beta decay and Breit-Wigner interference. The SNR scaling check
+compares a counting proxy at selected mixings.
 """
 import json
-import os
+from pathlib import Path
 import mpmath as mp
 
 mp.mp.dps = 60  # 60 working digits, check errors < 1e-45
@@ -42,6 +34,9 @@ NUFIT60 = {
         "delta": mp.mpf("285") * mp.pi / 180,
     },
 }
+
+
+DATA = Path(__file__).resolve().parent / "data"
 
 
 def light_masses_and_pmns(ordering, eta, delta=None, alpha31=mp.mpf("0")):
@@ -374,8 +369,7 @@ def run_audit():
         g1_pN = mp.mpf("0")  # 2407.10560 App B: "We consider only g_1^NN and g_1^pipi"
         if M_gev < mp.mpf("2.0"):
             M_int = M0 / (1 + M_gev / m_a + (M_gev / m_b) ** 2)
-            g_nu = g_nu_NN0 / (1 + (M_gev / m_c) ** 2 * (M_gev / m_d) ** 2)  # note m_d > 0
-            # Wait: check sign in 2407.10560 Eq. (B.3) (numerator has + (m_i/m_c)^2 sign(m_d^2))
+            # The numerator in Eq. (B.3) uses the positive m_d^2 sign.
             g_nu = g_nu_NN0 * (1 + (M_gev / m_c) ** 2) / (1 + (M_gev / m_c) ** 2 * (M_gev / m_d) ** 2)
             return -M_int - 2 * g_nu * m_pi ** 2 * M_Fsd / (gA ** 2)
         else:
@@ -385,10 +379,6 @@ def run_audit():
             mt = mp.mpf("172.76")
             mu0 = mp.mpf("2.0")
             aZ = mp.mpf("0.1179")
-            def run_as(q2, q1, nf):
-                b0 = 11 - mp.mpf(2) / 3 * nf
-                return aZ_inv_to_a(1 / q1_inv + b0 / (2 * mp.pi) * mp.log(q2 / q1))
-            def aZ_inv_to_a(inv): return 1 / inv
             def alpha_s(q):
                 # Continuous 1-loop matching at mt and mb
                 b6 = 11 - 4
@@ -484,10 +474,10 @@ def run_audit():
         })
     results["checks"]["mbar_bb_checks"] = bb_checks
 
-    # 5. Exact check of SNR^2 scaling theorem in long-lived regime
+    # 5. Check of the leading squared-SNR scaling in long-lived regime
     # For N_evt = N_0 * (L_max / (gamma * c * tau_N)), gamma = M_Z / (2 Mbar), Gamma_N ~ C_G * G_F^2 Mbar^5 U^2
     # => N_det ~ Mbar^6 U^4, while A_CP^2 ~ e^{-4y} ~ m_nu^2 / (Mbar^2 U^4)
-    # => SNR^2 = N_det * A_CP^2 ~ Mbar^4 m_nu^2 (U^2 cancels identically!)
+    # => SNR^2 = N_det * A_CP^2 ~ Mbar^4 m_nu^2 (leading U^2 dependence cancels)
     snr_scaling = []
     for ord_ in ["NH", "IH"]:
         Mbar = mp.mpf("14.0")
@@ -519,8 +509,8 @@ def run_audit():
             })
     results["snr_scaling_check"] = snr_scaling
 
-    os.makedirs(".tmp/PC-011682", exist_ok=True)
-    with open(".tmp/PC-011682/audit_algebra.json", "w") as f:
+    DATA.mkdir(exist_ok=True)
+    with open(DATA / "audit_algebra.json", "w") as f:
         json.dump(results, f, indent=2)
 
     print("=== 60-DIGIT MPMATH AUDIT SUMMARY ===")

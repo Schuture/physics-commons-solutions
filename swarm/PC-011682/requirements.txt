@@ -1,0 +1,5 @@
+# Tested on Python 3.10. The six ULYSSES rate arrays and their axes are bundled.
+numpy==2.2.6
+scipy==1.15.3
+numba==0.61.2
+mpmath==1.3.0

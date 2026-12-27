@@ -1,24 +1,13 @@
 #!/usr/bin/env python3
 """
-Targeted revision checks addressing PC-011682 independent verification (#66/#67):
-1. Exact SHiP A_{ab}^{LNV}(tau) Re(omega) SNR ceiling (both Im omega >= 0 and Im omega >= 1,
-   fine eta grid, both [35, 85] m and [5, 55] m, both (a,b)-tagged and b-only).
-2. Exhaustive SHiP Window 1 (Mbar, U^2, dM) EW-lock audit (IH & NH, tight rtol=1e-8,
-   atol=1e-10, atol_mu=1e-16, zcf=8.0, plus zcf=12 check on suppressed |Y_B| < 1e-13),
-   explicitly pinning the Mbar in [0.5, 1.5] GeV, U^2 <= 1e-7 safe region vs Mbar = 2-3 GeV
-   high-U^2 strong-washout breakdown, and comparing 4-pt / 6-pt / 16-pt Re(omega) grids.
-3. NuFIT 6.0 exact Table 1 audit [arXiv:2410.05380v1]:
-   - IC19 w/o SK-atm (hardcoded NO s12^2=0.308)
-   - IC19 w/o SK-atm (exact NO s12^2=0.307)
-   - True IC24 w/ SK-atm (NO: s23^2=0.470, s13^2=0.02215, delta=212, dm3l^2=+2.513e-3;
-                          IO: s23^2=0.550, s13^2=0.02231, delta=274, dm3l^2=-2.484e-3)
-   on dM^EW, SHiP benchmarks, M=2 GeV U^2=3e-7, and IH 100x 0nu beta beta cancellation band.
-4. Persist yb_obs_matched benchmarks, FCC-ee M=14 GeV low-U^2 comparison (IH 5.6e-9 vs NH 1e-8),
-   1-loop heavy self-energy scale, and 0nu beta beta framing reconciliation (eta=1.35 vs mbb_mid).
+Original IC19 and IC24 checks for PC-011682. The Re omega spreads in
+ship_window1_audit are diagnostics at specified phases, not SHiP reach.
+The nufit_comparison also computes both conditional double-beta error budgets.
 """
 import copy
 import json
 import os
+from pathlib import Path
 import sys
 import time
 import numpy as np
@@ -40,6 +29,9 @@ NUFIT60_IC24_SK = {
 }
 
 IC19_HARDCODED = copy.deepcopy(hr.NUFIT60)
+
+
+DATA = Path(__file__).resolve().parent / "data"
 
 
 def set_nufit(params):
@@ -172,7 +164,7 @@ def ship_window1_audit(nufit_label="IC19_hardcoded"):
 
 
 def dm_ew_from_params(ord_):
-    # Exact leading symmetric-phase EW shift: dM^EW = sqrt((m1^2+m2^2)...) = (m_a2 - m_a1) * ... Wait: compute directly via exact M_R reconstruction!
+    # Reproduce the original direct double-precision SVD diagnostic.
     Ms, _ = qk.seesaw_to_symmetric_phase(ord_, 1.0, 0.0, 0.7, 3.0, 1.35, include_EW_shift=True)
     return float((Ms[1] - Ms[0]) * 1e9)  # eV
 
@@ -272,7 +264,6 @@ def main():
 
     print("\n=== 4. EXTRA PERSISTED CHECKS (YB_obs, FCC-ee 14 GeV low-U^2, 4/6/16-pt rw, 1-loop self-energy) ===", flush=True)
     # 4a. yb_obs_matched (under IC19_hardcoded)
-    dlt_ih = hr.NUFIT60["IH"]["delta"]
     yb_obs_pts = [
         ("IH", 1.5, 1e-8, 5e-7, 1.35),
         ("IH", 1.5, 1e-8, 5e-7, 1.10),
@@ -353,10 +344,10 @@ def main():
         "bb_reconciliation_1GeV": bb_reconcile,
         "runtime_s": float(time.time() - t0),
     }
-    os.makedirs("submission/PC-011682/data", exist_ok=True)
-    with open("submission/PC-011682/data/revision_checks.json", "w") as f:
+    DATA.mkdir(exist_ok=True)
+    with open(DATA / "revision_checks.json", "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-011682/data/revision_checks.json in {time.time() - t0:.1f}s", flush=True)
+    print(f"\nSaved data/revision_checks.json in {time.time() - t0:.1f}s", flush=True)
 
 
 if __name__ == "__main__":

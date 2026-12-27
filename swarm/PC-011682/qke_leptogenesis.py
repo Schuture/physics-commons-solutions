@@ -8,17 +8,18 @@ cross-checked against:
   (D) ODE tolerance (rtol/atol) and z_cut / z_osc stitching convergence sweeps
 
 Includes:
-  - Exact symmetric-phase M_R = M_N - 0.5*(theta^dag theta M_N + M_N theta^T theta*)
+  - Leading seesaw-order symmetric-phase M_R = M_N - 0.5*(theta^dag theta M_N + M_N theta^T theta*)
     Takagi diagonalization (essential when Delta M_phys <= Delta M^EW!)
   - Thermal Majorana mass V_N^M (2305.14427 Eq. 72) in the Hamiltonian
-  - Mass- and temperature-dependent momentum-averaged rates (from ulysses data tables
-    if available, with fallback to 2305.14427 Table 1 constant rates for exact analytic cross-check)
+  - Tabulated ULYSSES rates for the forecasts. Constant rates are used only
+    when explicitly selected for comparison.
   - Joint error propagation of (Mbar, Im w, eta, delta, Delta M, Re w) -> sigma(Y_B)/|Y_B|
     under best-case (known delta, NME) and realistic (sigma(delta)=15 deg, sigma(NME)=20%)
     assumptions across (Mbar, U^2, Delta M) for both NH and IH!
 """
 import json
 import os
+from pathlib import Path
 import sys
 import time
 import numpy as np
@@ -50,37 +51,30 @@ CONV_MUD_TO_YB = (28.0 / 79.0) * (15.0 / (2.0 * np.pi ** 2 * G_STAR))
 Y_B_OBS = 8.66e-11
 TO_YB = 45.0 * ZETA3 / ((43.0 / 11.0) * np.pi ** 4)  # eta_B = Y_B / ToYb (~1/7.04)
 
-# Locate ulysses rate tables (for T- and M-dependent rates)
+# Use the exact tabulated data used for the forecasts. Never silently
+# substitute constant rates when the requested numerical input is missing.
+DATA = Path(__file__).resolve().parent / "data"
+
+
 def load_ulysses_rate_tables():
-    search_paths = [
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.tmp/PC-011682/venv/lib/python3.10/site-packages/ulysses/data"),
-    ]
-    try:
-        import ulysses
-        search_paths.insert(0, os.path.join(os.path.dirname(ulysses.__file__), "data"))
-    except Exception:
-        pass
-    for d in search_paths:
-        if os.path.exists(os.path.join(d, "g0log_massdep.txt")):
-            M2tab = np.loadtxt(os.path.join(d, "Log_M.txt"))
-            z2tab = np.loadtxt(os.path.join(d, "Log_z.txt"))
-            def mk(fn):
-                tab = np.loadtxt(os.path.join(d, fn))
-                return RectBivariateSpline(M2tab, z2tab, tab)
-            return {
-                "G0": mk("g0log_massdep.txt"), "G1": mk("g1log_massdep.txt"), "G2": mk("g2log_massdep.txt"),
-                "S0": mk("s0log_massdep.txt"), "S1": mk("s1log_massdep.txt"), "S2": mk("s2log_massdep.txt"),
-                "M_bounds": (float(M2tab.min()), float(M2tab.max())),
-                "z_bounds": (float(z2tab.min()), float(z2tab.max())),
-            }
-    return None
+    """Load the eight numeric arrays packed by pack_rates.py (ULYSSES 3.0.2)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data",
+                        "ulysses_rates_3.0.2.npz")
+    with np.load(path, allow_pickle=False) as data:
+        M, z = data["logM"], data["logz"]
+        tables = {name: RectBivariateSpline(M, z, data[name])
+                  for name in ("G0", "G1", "G2", "S0", "S1", "S2")}
+        tables.update(M_bounds=(float(M.min()), float(M.max())),
+                      z_bounds=(float(z.min()), float(z.max())))
+        return tables
+
 
 RATE_TABLES = load_ulysses_rate_tables()
 
 
 def eval_rates(M, z, use_interp=True, include_table1=False):
     """Return (G0, G1, G2, S0, S1, S2) where S_n are already multiplied by z^2 / T_EW^2."""
-    if include_table1 or (not use_interp) or (RATE_TABLES is None):
+    if include_table1 or (not use_interp):
         if include_table1:
             g0, g1, g2 = 0.0091, 0.0051, -0.0022
             s0, s1, s2 = 0.0434, 0.0086, -0.0165
@@ -458,17 +452,17 @@ def verify_rate_table_signs():
     """Verify ulysses rate table signs match constant values at T = 1e6 GeV (z = 1.3e-4), M = 1 GeV."""
     g = eval_rates(1.0, T_EW / 1e6, use_interp=True)
     c = eval_rates(1.0, T_EW / 1e6, include_table1=True)
-    print(f"Rate check @ T=1e6 GeV, M=1 GeV:")
+    print("Rate check @ T=1e6 GeV, M=1 GeV:")
     print(f"  interp: G=({g[0]:.4e}, {g[1]:.4e}, {g[2]:.4e})  S/z^2*Tew^2=({g[3]/(T_EW/1e6/T_EW)**2:.4e}, {g[4]/(T_EW/1e6/T_EW)**2:.4e}, {g[5]/(T_EW/1e6/T_EW)**2:.4e})")
     print(f"  Tab 1 : G=({c[0]:.4e}, {c[1]:.4e}, {c[2]:.4e})  S/z^2*Tew^2=({c[3]/(T_EW/1e6/T_EW)**2:.4e}, {c[4]/(T_EW/1e6/T_EW)**2:.4e}, {c[5]/(T_EW/1e6/T_EW)**2:.4e})")
     return g, c
 
 
 def run_ulysses_cross_check(points):
-    """Call ulysses 3.0.2 EtaB_ARS_INTERP in subprocess (if installed in .tmp venv)."""
+    """Call ulysses 3.0.2 EtaB_ARS_INTERP in subprocess (if RUN_ULYSSES=1)."""
     import subprocess
-    venv_py = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.tmp/PC-011682/venv/bin/python")
-    if not os.path.exists(venv_py):
+    venv_py = os.environ.get("ULYSSES_PYTHON", sys.executable)
+    if os.environ.get("RUN_ULYSSES") != "1":
         return None
     payload = json.dumps([
         {"M1": p["M1"], "M2": p["M2"], "Y_re": np.real(p["Y"]).tolist(), "Y_im": np.imag(p["Y"]).tolist()}
@@ -502,10 +496,8 @@ print("JSON:" + json.dumps(out))
 
 def main():
     t0 = time.time()
-    out_dir = ".tmp/PC-011682"
-    sub_data = "submission/PC-011682/data"
-    os.makedirs(out_dir, exist_ok=True)
-    os.makedirs(sub_data, exist_ok=True)
+    sub_data = DATA
+    DATA.mkdir(exist_ok=True)
 
     print("=== 0. RATE TABLE SIGN CHECK ===")
     verify_rate_table_signs()
@@ -609,8 +601,6 @@ def main():
         "regime_Re_w_scan": regime_scan,
         "runtime_s": float(time.time() - t0),
     }
-    with open(os.path.join(out_dir, "qke_validation.json"), "w") as f:
-        json.dump(out, f, indent=2)
     with open(os.path.join(sub_data, "qke_validation.json"), "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nDone in {time.time() - t0:.1f}s")

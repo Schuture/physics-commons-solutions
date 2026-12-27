@@ -1,4 +1,5 @@
 {
+  "scope": "Legacy QKE comparisons. The nearest-grid detector labels and propagation totals use eta=0.50 for the detector only. For window (a) use matched_bau.py. The bb_cancel_and_detection entries do not use the detector map.",
   "convergence": [
     {
       "label": "SHiP_IH_1GeV",

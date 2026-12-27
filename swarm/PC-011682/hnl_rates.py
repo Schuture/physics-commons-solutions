@@ -8,10 +8,10 @@ Shared physics library for PC-011682:
   validated against 2308.07297 Table 1 at M = 14 GeV)
 - 0nu beta beta amplitudes A(m_i) for 136Xe and 76Ge (2407.10560 App. B, M >= 0.1 GeV)
 - Production yields and proper-time / boost distributions for SHiP and FCC-ee Tera-Z
-- Quantitative SNR ceilings for A_{ab}^{LNV}(tau) and Breit-Wigner A_CP^{LNV}
+- Benchmark SNR estimates for A_{ab}^{LNV}(tau) and Breit-Wigner A_CP^{LNV}
 """
 import json
-import os
+from pathlib import Path
 import numpy as np
 
 # Fundamental constants (PDG 2024)
@@ -77,6 +77,9 @@ BB_PARAMS = {
         "T_curr": 1.8e26, "T_100x": 1.8e28, "T_1000x": 1.8e29,
     },
 }
+
+
+DATA = Path(__file__).resolve().parent / "data"
 
 
 def light_masses_and_pmns(ordering, eta, delta=None):
@@ -350,7 +353,7 @@ def fccee_produced_hnls(M, U_alpha_sq, N_Z=5.0e12):
     Note: BR(Z -> nu_alpha nubar_alpha) = 0.0667; summing over nu + nubar gives factor 2.
     For a Dirac pair with total mixing U_alpha^2 = 2 |theta_{alpha,4}|^2,
     BR(Z -> nu N_4 + nubar N_4 + nu N_5 + nubar N_5) = 2 * BR(Z->nu nubar) * U_alpha^2 * f_Z(M).
-    Wait: check 2308.07297! For |theta_D|^2 = 9e-8, 2 * 0.0667 * 9e-8 * 0.965 * 5e12 * 0.51 = 29,600!
+    Normalization of the 2308.07297 example. For |theta_D|^2 = 9e-8, 2 * 0.0667 * 9e-8 * 0.965 * 5e12 * 0.51 = 29,600!
     """
     if M >= MZ:
         return 0.0
@@ -434,18 +437,19 @@ def run_selftest_and_ceilings():
     G_14 = hnl_total_width(14.0, [0.0, 9e-8, 0.0]) * 1e15  # ueV
     n_fcc_14 = fccee_produced_hnls(14.0, [0.0, 9e-8, 0.0], N_Z=5.0e12)
     br_mujj_14 = br_N_to_ljj(14.0, [0.0, 9e-8, 0.0], 1)
-    print(f"2308.07297 benchmark check (M=14 GeV, |theta_mu|^2=9e-8):")
+    print("2308.07297 benchmark check (M=14 GeV, |theta_mu|^2=9e-8):")
     print(f"  Gamma_N = {G_14:.2f} ueV (2308.07297 Table 1: 22.6 ueV)")
     print(f"  c*tau_N = {hnl_ctau_m(14.0, [0.0, 9e-8, 0.0])*1e3:.3f} mm")
     print(f"  N_prod(Z->nu N, 5e12 Z) = {n_fcc_14:.0f}, BR(N->mu jj) = {br_mujj_14:.3f}, N(mu jj) = {n_fcc_14*br_mujj_14:.0f} (2308: 29700)")
     print(f"  SHiP check (M=1.0 GeV, U_mu^2=4e-8, 2e20 PoT): N_prod_acc = {ship_produced_hnls(1.0, [0.0, 4e-8, 0.0], 2e20):.3e}, ctau = {hnl_ctau_m(1.0, [0, 2e-8, 0]):.1f} m")
 
-    # 2. Compute exact quantitative SNR ceiling for Re omega via:
+    # 2. Compute sampled SNR estimates for Re omega via:
     #    (a) Time-resolved A_{ab}^{LNV}(tau) at FCC-ee Tera-Z (5e12 Z, L in [100 um, 1.5 m])
-    #    (b) Time-resolved A_{ab}^{LNV}(tau) at SHiP (6e20 PoT, L in [5 m, 55 m])
+    #    (b) The separate SHiP calculation is in revision_checks.py.
     #    (c) Breit-Wigner A_CP^{LNV} in W -> l l j j at HL-LHC (3 ab^-1, sigma_W=200 nb, eps=0.01) & FCC-hh (30 ab^-1, 1.3 ub, eps=0.01)
     # Using maximal phase factor |c_a + c_b| (scanning Re w in [0, pi) and eta in [0, pi))
-    ceilings = {"fccee_Aab_tau": [], "ship_Aab_tau": [], "bw_W_decay": []}
+    ceilings = {"min_im_w": 1.0, "fccee_Aab_tau": [], "bw_W_decay": [],
+                "ship_source": "revision_checks.json, ship_Aab_tau_ceilings"}
 
     print("\n=== QUANTITATIVE MAX SNR FOR Re(omega) FROM A_{ab}^{LNV}(tau) AT FCC-ee Tera-Z (5e12 Z) ===")
     for ord_ in ["NH", "IH"]:
@@ -455,11 +459,10 @@ def run_selftest_and_ceilings():
             for logU2 in np.linspace(-12, -5, 71):
                 U2 = 10.0 ** logU2
                 y = im_w_from_U2(ord_, Mbar, U2)
-                if y < 0.0:
+                if y < 1.0:
                     continue
                 # Maximize sum_{a,b} f_a f_b e^{-4y} (c_a + c_b)^2 over (eta, Re w) coarse grid
                 # Use single optimal (eta, x) representative:
-                f_best = 0.0
                 for eta in [0.0, 0.5, 1.0, 1.57]:
                     frac = flavor_fractions_leading(ord_, eta)
                     U_a = frac * U2
@@ -502,7 +505,7 @@ def run_selftest_and_ceilings():
                     f"N_det={best_pt[2]:.1e}, max SNR(b-tag)={best_pt[3]:.3f}, max SNR(a,b-tag)={best_pt[4]:.3f}"
                 )
 
-    print("\n=== QUANTITATIVE MAX SNR FOR Re(omega) FROM BW A_CP^LNV IN W -> e e j j (3+2, optimistically P_det=1, dM ~ e^-2y Gamma_N) ===")
+    print("\n=== QUANTITATIVE MAX SNR FOR Re(omega) FROM BW A_CP^LNV IN W -> e e j j (3+2, 1 m decay length cut, optimistic phase factor) ===")
     for collider, L_int_fb, sig_W_nb in [("HL-LHC", 3000.0, 200.0), ("FCC-hh", 30000.0, 1300.0)]:
         N_W = L_int_fb * sig_W_nb * 1e6  # 1 nb * 1 fb^-1 = 1e6
         eps = 0.01
@@ -514,7 +517,7 @@ def run_selftest_and_ceilings():
                 for logU2 in np.linspace(-11, -4, 71):
                     U2 = 10.0 ** logU2
                     y = im_w_from_U2(ord_, Mbar, U2)
-                    if y < 0.0:
+                    if y < 1.0:
                         continue
                     r = Mbar / MW
                     br_W_eN = (GF * MW ** 3 / (6.0 * np.sqrt(2.0) * np.pi * GAMMA_W)) * (1.0 - r * r) ** 2 * (1.0 + 0.5 * r * r)
@@ -526,18 +529,16 @@ def run_selftest_and_ceilings():
                         br_incoh = br_W_eN * U_e2 * br_N_ejj
                         # Decay probability within L = 1 m, typical p_N ~ M_W/2
                         ctau = hnl_ctau_m(Mbar, 0.5 * frac * U2)
-                        gamma_b = (MW * MW + Mbar * Mbar) / (2.0 * MW * Mbar)
                         bg = (MW * MW - Mbar * Mbar) / (2.0 * MW * Mbar)
                         P_dec = 1.0 - np.exp(-1.0 / (bg * ctau)) if (bg * ctau > 0 and np.isfinite(ctau)) else 0.0
-                        # Upper bound on rate_ratio * A_CP^2 in 3+2: <= 4 * e^{-4y} * (2 |w_e|/|z_e|)^2 * (1/2)
+                        # Leading CP coefficient for the chosen flavor.
                         m, U = light_masses_and_pmns(ord_, eta)
                         i1, i2 = (1, 2) if ord_ == "NH" else (0, 1)
                         z = U[0, i1] * np.sqrt(m[i1]) - 1j * U[0, i2] * np.sqrt(m[i2])
                         w = U[0, i1] * np.sqrt(m[i1]) + 1j * U[0, i2] * np.sqrt(m[i2])
                         c_e_max = 4.0 * abs(w) / max(abs(z), 1e-30)  # |2 c_e| max
-                        # Exact peak of (kappa/(k^2+1))^2 / (k^2/(k^2+1))? No:
-                        # max over kappa of [4 e^-4y c_e^2 / (k^2 + eps^2)] is attained at k = eps, value = 2 * e^-2y * c_e (bounded by 1)!
-                        # Specifically SNR2/incoh_evt = 4 e^{-4y} c_e^2 * k^2 / ((k^2+1)(k^2 + d0^2)) <= 4 e^{-4y} c_e^2
+                        # Optimistic counting proxy from the original scan.
+                        # Section 1.3 gives the rate-weighted kappa dependence.
                         snr2_peak = N_W * eps * br_incoh * P_dec * min(1.0, 4.0 * np.exp(-4.0 * y) * c_e_max ** 2)
                         if snr2_peak > best_snr:
                             best_snr = snr2_peak
@@ -555,8 +556,8 @@ def run_selftest_and_ceilings():
                         f"max SNR={best_row['max_SNR_ee']:.3f}, Gamma/M={best_row['Gamma_over_M']:.1e}"
                     )
 
-    os.makedirs(".tmp/PC-011682", exist_ok=True)
-    with open(".tmp/PC-011682/hnl_ceilings.json", "w") as f:
+    DATA.mkdir(exist_ok=True)
+    with open(DATA / "hnl_ceilings.json", "w") as f:
         json.dump(ceilings, f, indent=2)
 
 
