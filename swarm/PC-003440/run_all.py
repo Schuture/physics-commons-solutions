@@ -15,15 +15,21 @@ Runs:
   3. Passes the actual 2D PDE-computed normalized enrichment progress f_eq directly into
      polycrystal Monte Carlo convergence (N_MC=2000..80000) & mechanistically calibrated
      validation against Alloy 725 (PMC466962 + Lu & Wang micropillars), Pure Ni
-     (arXiv:2512.02979), and Alloy 718 / 945X vs Alloy 725 (PMC7524752, PMC11117190)
-     under ONE unified Ni GB cohesive law (15.5 GPa, chi=0.50) and ONE unified HESIV law.
-  4. Physical-parameter sensitivity sweeps (N_T_precip, chi_HEDE, h_SB, eta_sh, f_eq PDZ).
-  5. Generates 4 publication-quality figures and writes full numeric tables to
-     submission/PC-003440/results_tables.json.
+     (arXiv:2512.02979), and conditional Alloy 718 vs Alloy 725 contrast (PMC11117190
+     Sec. 2.3.3.2, Zhang et al. Acta Mater. 2016) under ONE unified Ni GB cohesive law
+     (15.5 GPa, chi=0.50) and ONE unified HESIV law, mapping explicit triaxiality T and
+     flaw-size a_flaw thresholds.
+  4. Expanded one-at-a-time (OAT) physical & mesoscale sensitivity sweeps for Alloy 725
+     (including flaw geometry rho_flaw_eff, a_flaw_med, clean GB strength sigma_c0_GB,
+     E_b_GB, slip_conc_factor alongside N_T_precip, chi_HEDE, h_SB, eta_sh, f_eq PDZ),
+     N_MC=40k verification of key OAT extremes, joint two-parameter bounds, and 10D
+     Latin-Hypercube global sensitivity + standardized variance decomposition.
+  5. Generates 5 publication-quality figures and writes full numeric tables to
+     results_tables.json.
 
 Repro command:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-    python3 submission/PC-003440/run_all.py
+    python3 run_all.py
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "2")
@@ -37,6 +43,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 from dataclasses import replace
 
 from pileup_solver import (
@@ -58,10 +65,14 @@ from competition_model import (
     get_alloy718_params,
     simulate_strain_race,
 )
+from scipy.interpolate import RegularGridInterpolator
 from benchmarks import (
     run_alloy725_mc_ensemble,
     run_pure_ni_mc_ensemble,
     run_alloy718_vs_725_contrast,
+    compute_alloy718_conditional_thresholds,
+    run_alloy718_945x_polycrystal_mc,
+    run_alloy725_lhs_global_sensitivity,
 )
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -274,6 +285,37 @@ def run_h_transport_convergence():
     )
     f_eq_Ni_pde = float(res_ni_pde["f_eq_enrichment_final"])
 
+    # Alloy 718-specific 2D PDE verification (h_SB=40 nm, t_load=800 s, N_T=4500 appm + 40 nm PDZ)
+    mu718, nu718, tau718, B718, h718 = 79e9, 0.30, 508e6, 0.20e-6, 40e-9
+    L718 = B718 * mu718 / (np.pi * (1.0 - nu718) * tau718)
+    xc7, _, dx7 = make_stretched_grid_1d(81, 8.0e-6, stretch=4.4)
+    yc7, _, dy7 = make_stretched_grid_1d(81, 8.0e-6, stretch=4.4)
+    XX7, YY7 = np.meshgrid(xc7, yc7, indexing="ij")
+    _, _, _, sh7_raw = evaluate_continuum_finite_band(
+        XX7, YY7, L718, tau718, nu718, h718, n_th=120, n_y=24, core_reg=0.5 * h718
+    )
+    sh7 = 4.5e9 * np.tanh(sh7_raw / 4.5e9)
+    res_718_unif = solve_transient_h_pileup(
+        sh7, xc7, yc7, dx7, dy7, D_app_725, 21.7e-6, 800.0, 80,
+        V_H=2.0e-6, T=300.0, ramp_mode="linear", sigma_h_cap=10.0e9
+    )
+    in_pdz7 = (XX7 >= 0.0) & (np.abs(YY7) <= 0.5 * h718)
+    res_718_pdz = solve_transient_h_pileup(
+        sh7, xc7, yc7, dx7, dy7, D_lat_Ni, 21.7e-6, 800.0, 80,
+        V_H=2.0e-6, T=300.0, ramp_mode="linear", sigma_h_cap=10.0e9,
+        trap_list=[
+            {"n_T": np.where(in_pdz7, 0.0, 4500e-6), "K": K_gpp, "dynamic": False},
+            {"n_T": np.where(in_pdz7, 500e-6, 0.0), "K": K_disl, "dynamic": True},
+        ],
+    )
+    pt40 = np.array([[-40e-9, -40e-9]])
+    sh40 = float(RegularGridInterpolator((xc7, yc7), sh7)(pt40)[0])
+    psi40 = sh40 * 2.0e-6 / (R_GAS * 300.0)
+    th40_u = float(RegularGridInterpolator((xc7, yc7), res_718_unif["theta_final"])(pt40)[0])
+    th40_p = float(RegularGridInterpolator((xc7, yc7), res_718_pdz["theta_final"])(pt40)[0])
+    f_eq_718_unif_40 = float((th40_u / 21.7e-6 - 1.0) / (np.exp(psi40) - 1.0))
+    f_eq_718_pdz_40 = float((th40_p / 21.7e-6 - 1.0) / (np.exp(psi40) - 1.0))
+
     return {
         "spatial_temporal_convergence": spatial_temporal_table,
         "strain_rate_kinetic_crossover": strain_rate_table,
@@ -294,6 +336,17 @@ def run_h_transport_convergence():
             "equil_ratio": res_ni_pde["equilibration_ratio_final"],
             "f_eq_enrichment": f_eq_Ni_pde,
             "ss_exact_rel_err": res_ni_pde["ss_exact_max_rel_err"],
+        },
+        "alloy718_2d_pde_check": {
+            "h_SB_nm": 40.0,
+            "t_load_s": 800.0,
+            "L_cont_um": float(L718 * 1e6),
+            "probe_nm": [-40.0, -40.0],
+            "probe_sh_GPa": float(sh40 * 1e-9),
+            "uniform_f_eq_at_minus1h": f_eq_718_unif_40,
+            "uniform_ss_exact_rel_err": res_718_unif["ss_exact_max_rel_err"],
+            "oriani_pdz_4500_f_eq_at_minus1h": f_eq_718_pdz_40,
+            "oriani_pdz_ss_exact_rel_err": res_718_pdz["ss_exact_max_rel_err"],
         },
         "coupled_f_eq_725_uniform": f_eq_725_uniform,
         "coupled_f_eq_725_pdz": f_eq_725_pdz,
@@ -360,27 +413,45 @@ def run_all_benchmarks_and_sensitivity(f_eq_725, f_eq_725_pdz, f_eq_Ni):
         ni_results.append({"label": label, **r})
 
     contrast_718_725 = run_alloy718_vs_725_contrast(f_eq_725=f_eq_725)
+    thresholds_718 = compute_alloy718_conditional_thresholds(f_eq_725=f_eq_725)
+    poly_mc_718_945 = run_alloy718_945x_polycrystal_mc(f_eq_725=f_eq_725, N_MC=20000)
 
-    print("[4/5] Running independent physical-parameter sensitivity sweeps...")
+    print("[4/5] Running expanded one-at-a-time (OAT) & joint sensitivity sweeps (Alloy 725)...")
     base_725 = get_alloy725_params()
     sensitivity = []
+    # (desc, sweep_group, mat_variant, shielding_override, f_eq_val, a_flaw_med_m)
     sweep_specs = [
-        ("Baseline (PDE uniform f_eq, N_T=3000, chi=0.50, h=60nm)", base_725, None, f_eq_725),
-        ("Coupled PDE PDZ-conduit f_eq", base_725, None, f_eq_725_pdz),
-        ("N_T_precip = 2000 appm", replace(base_725, N_T_precip=2000e-6), None, f_eq_725),
-        ("N_T_precip = 4000 appm", replace(base_725, N_T_precip=4000e-6), None, f_eq_725),
-        ("chi_HEDE = 0.45", replace(base_725, chi_HEDE=0.45), None, f_eq_725),
-        ("chi_HEDE = 0.55", replace(base_725, chi_HEDE=0.55), None, f_eq_725),
-        ("h_SB = 40 nm", replace(base_725, h_SB=40e-9), None, f_eq_725),
-        ("h_SB = 80 nm", replace(base_725, h_SB=80e-9), None, f_eq_725),
-        ("Shielding OFF (eta_sh = 0.00)", base_725, 0.0, f_eq_725),
-        ("Shielding MAX (eta_sh = 0.35)", base_725, 0.35, f_eq_725),
+        ("Baseline (PDE uniform f_eq, N_T=3000, chi=0.50, sc0=15.5, rho=260, h=60)", "baseline", base_725, None, f_eq_725, 2.5e-6),
+        ("Coupled PDE PDZ-conduit f_eq (0.5654)", "oat_fixed_flaw_sc0", base_725, None, f_eq_725_pdz, 2.5e-6),
+        ("N_T_precip = 2000 appm", "oat_fixed_flaw_sc0", replace(base_725, N_T_precip=2000e-6), None, f_eq_725, 2.5e-6),
+        ("N_T_precip = 4000 appm", "oat_fixed_flaw_sc0", replace(base_725, N_T_precip=4000e-6), None, f_eq_725, 2.5e-6),
+        ("chi_HEDE = 0.45", "oat_fixed_flaw_sc0", replace(base_725, chi_HEDE=0.45), None, f_eq_725, 2.5e-6),
+        ("chi_HEDE = 0.55", "oat_fixed_flaw_sc0", replace(base_725, chi_HEDE=0.55), None, f_eq_725, 2.5e-6),
+        ("h_SB = 40 nm", "oat_fixed_flaw_sc0", replace(base_725, h_SB=40e-9), None, f_eq_725, 2.5e-6),
+        ("h_SB = 80 nm", "oat_fixed_flaw_sc0", replace(base_725, h_SB=80e-9), None, f_eq_725, 2.5e-6),
+        ("Shielding OFF (eta_sh = 0.00)", "oat_fixed_flaw_sc0", base_725, 0.0, f_eq_725, 2.5e-6),
+        ("Shielding MAX (eta_sh = 0.35)", "oat_fixed_flaw_sc0", base_725, 0.35, f_eq_725, 2.5e-6),
+        # Expanded OAT sweeps: flaw geometry, clean GB cohesive strength, GB segregation & slip closure
+        ("rho_flaw_eff = 200 nm", "oat_flaw_and_gb", replace(base_725, rho_flaw_eff=200e-9), None, f_eq_725, 2.5e-6),
+        ("rho_flaw_eff = 350 nm", "oat_flaw_and_gb", replace(base_725, rho_flaw_eff=350e-9), None, f_eq_725, 2.5e-6),
+        ("a_flaw_med = 2.0 um", "oat_flaw_and_gb", base_725, None, f_eq_725, 2.0e-6),
+        ("a_flaw_med = 3.0 um", "oat_flaw_and_gb", base_725, None, f_eq_725, 3.0e-6),
+        ("sigma_c0_GB = 14.0 GPa", "oat_flaw_and_gb", replace(base_725, sigma_c0_GB=14.0e9), None, f_eq_725, 2.5e-6),
+        ("sigma_c0_GB = 17.0 GPa", "oat_flaw_and_gb", replace(base_725, sigma_c0_GB=17.0e9), None, f_eq_725, 2.5e-6),
+        ("E_b_GB = 0.19 eV", "oat_flaw_and_gb", replace(base_725, E_b_GB_eV=0.190), None, f_eq_725, 2.5e-6),
+        ("E_b_GB = 0.23 eV", "oat_flaw_and_gb", replace(base_725, E_b_GB_eV=0.230), None, f_eq_725, 2.5e-6),
+        ("slip_conc_factor = 0.10", "oat_flaw_and_gb", replace(base_725, slip_conc_factor=0.10), None, f_eq_725, 2.5e-6),
+        ("slip_conc_factor = 0.18", "oat_flaw_and_gb", replace(base_725, slip_conc_factor=0.18), None, f_eq_725, 2.5e-6),
+        # Joint two-parameter bounds (flaw root radius + clean GB strength shifted simultaneously)
+        ("Joint benign (rho=350 nm, sigma_c0=17.0 GPa)", "joint_two_param", replace(base_725, rho_flaw_eff=350e-9, sigma_c0_GB=17.0e9), None, f_eq_725, 2.5e-6),
+        ("Joint severe (rho=200 nm, sigma_c0=14.0 GPa)", "joint_two_param", replace(base_725, rho_flaw_eff=200e-9, sigma_c0_GB=14.0e9), None, f_eq_725, 2.5e-6),
     ]
-    for desc, m_var, sh_ov, feq_v in sweep_specs:
-        r_lo = run_alloy725_mc_ensemble(1451.0, N_MC=15000, seed=42, mat=m_var, f_eq=feq_v, shielding_override=sh_ov, f_slip_obs=0.25)
-        r_hi = run_alloy725_mc_ensemble(3972.0, N_MC=15000, seed=42, mat=m_var, f_eq=feq_v, shielding_override=sh_ov, f_slip_obs=0.276)
+    for desc, grp, m_var, sh_ov, feq_v, a_med in sweep_specs:
+        r_lo = run_alloy725_mc_ensemble(1451.0, N_MC=15000, seed=42, mat=m_var, f_eq=feq_v, shielding_override=sh_ov, f_slip_obs=0.25, a_flaw_med=a_med)
+        r_hi = run_alloy725_mc_ensemble(3972.0, N_MC=15000, seed=42, mat=m_var, f_eq=feq_v, shielding_override=sh_ov, f_slip_obs=0.276, a_flaw_med=a_med)
         sensitivity.append({
             "case": desc,
+            "group": grp,
             "LowH_frac_IG_slip": r_lo["frac_IG_slip"],
             "LowH_frac_NoSlip": r_lo["frac_IG_noslip"],
             "LowH_dt_IGS_um": r_lo["mean_dt_IGS_um"],
@@ -389,6 +460,38 @@ def run_all_benchmarks_and_sensitivity(f_eq_725, f_eq_725_pdz, f_eq_Ni):
             "HighH_phi_gt60": r_hi["frac_angle_gt60"],
         })
 
+    oat_fixed = [s["HighH_frac_NoSlip"] for s in sensitivity if s["group"] in ("baseline", "oat_fixed_flaw_sc0")]
+    oat_all = [s["HighH_frac_NoSlip"] for s in sensitivity if s["group"] in ("baseline", "oat_fixed_flaw_sc0", "oat_flaw_and_gb")]
+    joint_all = [s["HighH_frac_NoSlip"] for s in sensitivity if s["group"] == "joint_two_param"]
+    sensitivity_summary = {
+        "oat_fixed_flaw_and_sigma_c0_range": [min(oat_fixed), max(oat_fixed)],
+        "oat_expanded_all_10_params_range": [min(oat_all), max(oat_all)],
+        "joint_rho_and_sigma_c0_range": [min(joint_all), max(joint_all)],
+    }
+
+    # High-resolution N_MC=40,000 verification of the four key flaw-radius & clean-GB-strength OAT extremes
+    oat_40k_check = []
+    for desc, m_var in [
+        ("rho_flaw_eff = 200 nm", replace(base_725, rho_flaw_eff=200e-9)),
+        ("rho_flaw_eff = 350 nm", replace(base_725, rho_flaw_eff=350e-9)),
+        ("sigma_c0_GB = 14.0 GPa", replace(base_725, sigma_c0_GB=14.0e9)),
+        ("sigma_c0_GB = 17.0 GPa", replace(base_725, sigma_c0_GB=17.0e9)),
+    ]:
+        r_hi40 = run_alloy725_mc_ensemble(3972.0, N_MC=40000, seed=42, mat=m_var, f_eq=f_eq_725, f_slip_obs=0.276)
+        oat_40k_check.append({
+            "case": desc,
+            "N_MC": 40000,
+            "HighH_frac_IG_slip": r_hi40["frac_IG_slip"],
+            "HighH_frac_TG_slip": r_hi40["frac_TG_slip"],
+            "HighH_frac_NoSlip": r_hi40["frac_IG_noslip"],
+            "HighH_phi_gt60": r_hi40["frac_angle_gt60"],
+        })
+
+    # 10D Latin-Hypercube global sensitivity & standardized variance decomposition (M=128, N_MC=5000)
+    lhs_global = run_alloy725_lhs_global_sensitivity(
+        f_eq_uniform=f_eq_725, f_eq_pdz=f_eq_725_pdz, M_lhs=128, N_MC=5000, seed=2026
+    )
+
     return {
         "mc_convergence_alloy725": mc_conv_725,
         "mc_convergence_pure_ni": mc_conv_ni,
@@ -396,12 +499,17 @@ def run_all_benchmarks_and_sensitivity(f_eq_725, f_eq_725_pdz, f_eq_Ni):
         "benchmark1b_micropillar_cutoff": pillar_sweep,
         "benchmark2_pure_ni": ni_results,
         "benchmark3_alloy718_vs_725": contrast_718_725,
+        "benchmark3_alloy718_thresholds": thresholds_718,
+        "benchmark3_alloy718_945x_polycrystal_mc": poly_mc_718_945,
         "sensitivity_alloy725": sensitivity,
+        "sensitivity_alloy725_summary": sensitivity_summary,
+        "sensitivity_alloy725_oat_40k_check": oat_40k_check,
+        "sensitivity_alloy725_lhs_10d": lhs_global,
     }
 
 
 def make_figures(pileup_res, transport_res, bench_res):
-    print("[5/5] Generating 4 publication-grade figures...")
+    print("[5/5] Generating 5 publication-grade figures...")
     plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.25})
     f_eq_725 = transport_res["coupled_f_eq_725_uniform"]
 
@@ -487,19 +595,58 @@ def make_figures(pileup_res, transport_res, bench_res):
     axes[1].text(2.8, 0.42, "Mode IG-Slip\n(Arrested-slip\nGB / CTB decohesion)", ha="center", fontsize=9, fontweight="bold", color="#0d47a1")
     axes[1].text(0.36, 1.95, "Mode IG-NoSlip\n(Direct HEDE at flaws /\ninclusions / GB phases)", ha="center", fontsize=9, fontweight="bold", color="#b71c1c")
 
-    c7 = bench_res["benchmark3_alloy718_vs_725"]
+    c7_by_name = {d["case"]: d for d in bench_res["benchmark3_alloy718_vs_725"]}
+    d_725_lo = c7_by_name["Alloy 725 (Low-H, 1451 appm, T=1/3, a=4.5 um)"]
+    d_725_md = c7_by_name["Alloy 725 (Med-H, 2824 appm, T=1/3, a=4.5 um)"]
+    d_725_hi = c7_by_name["Alloy 725 (High-H, 3972 appm, T=1/3, a=4.5 um)"]
+    d_718_lo_uniax = c7_by_name["Alloy 718 (1500 appm, T=1/3, a=3.5 um)"]
+    d_718_lo_hiT = c7_by_name["Alloy 718 (1500 appm, T=0.85, a=3.5 um)"]
+    d_718_md_hiT_35 = c7_by_name["Alloy 718 (3000 appm, T=0.85, a=3.5 um)"]
+    d_718_md_hiT_45 = c7_by_name["Alloy 718 (3000 appm, T=0.85, a=4.5 um)"]
+    d_718_delta = c7_by_name["Alloy 718 + GB delta-phase (2500 appm, T=0.85, a=3.5 um)"]
+
+    # Curved dashed arrow showing conditional shift in Alloy 718 (1500 appm) from T=1/3 -> T=0.85
+    # Curves cleanly underneath the Alloy 725 Low-H circle marker
+    axes[1].annotate(
+        "",
+        xy=(d_718_lo_hiT["Pi_IG_TG"] * 1.04, d_718_lo_hiT["Pi_slip_HEDE"] * 0.94),
+        xytext=(d_718_lo_uniax["Pi_IG_TG"], d_718_lo_uniax["Pi_slip_HEDE"] * 0.93),
+        arrowprops=dict(
+            arrowstyle="->", color="#1b5e20", lw=1.5, ls="--",
+            connectionstyle="arc3,rad=-0.26",
+        ),
+        zorder=4,
+    )
+    axes[1].text(
+        1.45, 0.59, r"718 (1500): $T=1/3 \to 0.85$",
+        fontsize=7.6, color="#1b5e20", ha="center", fontweight="bold",
+        bbox=dict(facecolor="white", alpha=0.82, edgecolor="none", pad=1.2), zorder=7,
+    )
+
+    # Dotted arrow showing conditional flaw-size shift in Alloy 718 (3000 appm, T=0.85): a=3.5 -> 4.5 um
+    axes[1].annotate(
+        "",
+        xy=(d_718_md_hiT_45["Pi_IG_TG"], d_718_md_hiT_45["Pi_slip_HEDE"] * 0.985),
+        xytext=(d_718_md_hiT_35["Pi_IG_TG"], d_718_md_hiT_35["Pi_slip_HEDE"] * 1.015),
+        arrowprops=dict(arrowstyle="->", color="#b71c1c", lw=1.4, ls=":"),
+    )
+
     pts = [
-        ("725 Low-H", c7[1], "o", "#1f77b4", (1.08, 0.96), "left"),
-        ("725 Med-H", c7[2], "o", "#ff7f0e", (1.08, 0.97), "left"),
-        ("725 High-H", c7[3], "o", "#d62728", (1.08, 1.02), "left"),
-        ("718/945X\n(unified, Low-H)", c7[4], "^", "#2ca02c", (0.90, 0.90), "right"),
-        ("718 + GB delta", c7[6], "D", "#9467bd", (0.98, 1.15), "center"),
+        ("725 Low-H (T=1/3)", d_725_lo, "o", "#1f77b4", (0.94, 1.10), "center"),
+        ("725 Med-H", d_725_md, "o", "#ff7f0e", (1.10, 0.98), "left"),
+        ("725 High-H", d_725_hi, "o", "#d62728", (1.10, 1.02), "left"),
+        ("718 (1500,\nT=1/3)", d_718_lo_uniax, "^", "#1f77b4", (1.12, 0.92), "left"),
+        ("718 (1500,\nT=0.85, a=3.5)", d_718_lo_hiT, "^", "#2ca02c", (0.86, 0.89), "right"),
+        ("718 (3000, T=0.85,\na=3.5 -> 4.5)", d_718_md_hiT_45, "s", "#d62728", (0.84, 1.04), "right"),
+        ("", d_718_md_hiT_35, "s", "#2ca02c", (1.0, 1.0), "left"),
+        ("718 + GB delta", d_718_delta, "D", "#9467bd", (0.96, 1.14), "center"),
     ]
     for lbl, d, mk, col, (fx_l, fy_l), ha_l in pts:
         px = np.clip(d["Pi_IG_TG"], 0.1, 5.5)
         py = np.clip(d["Pi_slip_HEDE"], 0.32, 2.6)
-        axes[1].plot(px, py, mk, color=col, ms=9, mec="k", mew=0.8)
-        axes[1].text(px * fx_l, py * fy_l, lbl, fontsize=8.3, fontweight="bold", ha=ha_l)
+        axes[1].plot(px, py, mk, color=col, ms=8.5, mec="k", mew=0.8, zorder=5)
+        if lbl:
+            axes[1].text(px * fx_l, py * fy_l, lbl, fontsize=7.6, fontweight="bold", ha=ha_l, zorder=6)
     axes[1].set_xscale("log")
     axes[1].set_yscale("log")
     axes[1].set_xlim(0.08, 6.0)
@@ -591,6 +738,101 @@ def make_figures(pileup_res, transport_res, bench_res):
     fig.savefig(os.path.join(OUT_DIR, "fig4_pure_ni_and_718.png"), dpi=180)
     plt.close(fig)
 
+    # --- Figure 5: Alloy 725 Global Sensitivity Decomposition & Alloy 718 (T, a_flaw) Conditionality ---
+    fig, axes = plt.subplots(1, 3, figsize=(16.0, 4.8))
+
+    # Panel (a): OAT Tornado Chart + 10D LHS Variance Decomposition (sorted by variance share)
+    sens_map = {s["case"]: s["HighH_frac_NoSlip"] * 100.0 for s in bench_res["sensitivity_alloy725"]}
+    base_ns = sens_map["Baseline (PDE uniform f_eq, N_T=3000, chi=0.50, sc0=15.5, rho=260, h=60)"]
+    lhs = bench_res["sensitivity_alloy725_lhs_10d"]
+    var_map = {d["param"]: d["variance_share_pct"] for d in lhs["variance_decomposition"]}
+
+    tornado_rows = [
+        ("rho_eff_nm",      r"$\rho_{\mathrm{eff}}$ (200–350 nm)",     sens_map["rho_flaw_eff = 350 nm"], sens_map["rho_flaw_eff = 200 nm"], "#d62728"),
+        ("sigma_c0_GPa",    r"$\sigma_{c,0}^{\mathrm{GB}}$ (14–17 GPa)",sens_map["sigma_c0_GB = 17.0 GPa"], sens_map["sigma_c0_GB = 14.0 GPa"], "#d62728"),
+        ("a_flaw_med_um",   r"$a_{\mathrm{flaw,med}}$ (2.0–3.0 $\mu$m)",sens_map["a_flaw_med = 2.0 um"], sens_map["a_flaw_med = 3.0 um"], "#d62728"),
+        ("chi_HEDE",        r"$\chi_{\mathrm{HEDE}}$ (0.45–0.55)",     sens_map["chi_HEDE = 0.45"], sens_map["chi_HEDE = 0.55"], "#1f77b4"),
+        ("N_T_precip_appm", r"$N_T^{\gamma''}$ (2000–4000 appm)",       sens_map["N_T_precip = 4000 appm"], sens_map["N_T_precip = 2000 appm"], "#1f77b4"),
+        ("E_b_GB_eV",       r"$E_b^{\mathrm{GB}}$ (0.19–0.23 eV)",      sens_map["E_b_GB = 0.19 eV"], sens_map["E_b_GB = 0.23 eV"], "#ff7f0e"),
+        ("lambda_SB",       r"$\lambda_{\mathrm{SB}}$ (0.10–0.18)",     sens_map["slip_conc_factor = 0.18"], sens_map["slip_conc_factor = 0.10"], "#ff7f0e"),
+        ("h_SB_nm",         r"$h_{\mathrm{SB}}$ (40–80 nm)",            sens_map["h_SB = 40 nm"], sens_map["h_SB = 80 nm"], "#1f77b4"),
+        ("eta_sh",          r"$\eta_{\mathrm{sh}}$ (0.00–0.35)",        sens_map["Shielding OFF (eta_sh = 0.00)"], sens_map["Shielding MAX (eta_sh = 0.35)"], "#1f77b4"),
+        ("f_eq",            r"$f_{\mathrm{eq}}$ (0.441–0.565)",         base_ns, sens_map["Coupled PDE PDZ-conduit f_eq (0.5654)"], "#1f77b4"),
+    ]
+    tornado_rows.sort(key=lambda r: var_map[r[0]])  # bottom-to-top ascending so top is largest!
+    y_idx = np.arange(len(tornado_rows))
+    for yi, (pkey, lbl, lo_v, hi_v, col) in enumerate(tornado_rows):
+        axes[0].barh(yi, hi_v - lo_v, left=lo_v, height=0.62, color=col, alpha=0.80, edgecolor="k", lw=0.6)
+        axes[0].text(max(hi_v, base_ns) + 1.4, yi, f"{var_map[pkey]:.1f}%", va="center", ha="left", fontsize=8.0, fontweight="bold")
+    l_base = axes[0].axvline(base_ns, color="k", ls="--", lw=1.2, label="Baseline (44.3%)")
+    l_fix = axes[0].axvspan(26.7, 61.4, color="#1f77b4", alpha=0.08, label="Fixed-flaw OAT (26.7–61.4%)")
+    p_red = Patch(facecolor="#d62728", edgecolor="k", lw=0.6, alpha=0.80, label="Flaw & clean GB")
+    p_blu = Patch(facecolor="#1f77b4", edgecolor="k", lw=0.6, alpha=0.80, label="Original 5 OAT")
+    p_org = Patch(facecolor="#ff7f0e", edgecolor="k", lw=0.6, alpha=0.80, label=r"$E_b^{\mathrm{GB}}$ & $\lambda_{\mathrm{SB}}$")
+    axes[0].set_yticks(y_idx)
+    axes[0].set_yticklabels([r[1] for r in tornado_rows], fontsize=8.3)
+    axes[0].set_xlabel("High-H Alloy 725 No-Slip Share (%)  [labels: 10D var. share]")
+    axes[0].set_xlim(12, 88)
+    axes[0].set_title("(a) OAT Tornado & 10D Variance Share")
+    axes[0].legend(handles=[p_red, p_blu, p_org, l_base, l_fix], loc="lower right", fontsize=6.9, framealpha=0.92)
+
+    # Panel (b): 10D LHS Joint Low-H vs High-H Scatter (M = 128 simultaneous draws)
+    lo_s = np.array(lhs["samples_low_H_NoSlip"]) * 100.0
+    hi_s = np.array(lhs["samples_high_H_NoSlip"]) * 100.0
+    axes[1].scatter(lo_s, hi_s, s=26, c="#1f77b4", alpha=0.72, edgecolors="k", linewidths=0.4, label=f"10D LHS (M={lhs['M_lhs']})")
+    axes[1].plot([0, 100], [0, 100], "k--", lw=1.2, label="No-shift line (High = Low)")
+    axes[1].plot(3.0, base_ns, "*", color="#d62728", ms=12, mec="k", mew=0.7, zorder=6, label="Baseline (3.0%, 44.3%)")
+    p05, p95 = lhs["high_H_NoSlip_summary"]["p05_p95"]
+    axes[1].axhspan(p05 * 100.0, p95 * 100.0, color="#ff7f0e", alpha=0.14, label=f"High-H 5–95%: {p05*100:.1f}–{p95*100:.1f}%")
+    axes[1].text(
+        0.52, 0.14,
+        f"Monotonic rise:\n{lhs['monotonic_rise_count']}/{lhs['M_lhs']} (100%)\nLinear $R^2={lhs['linear_R2']*100:.1f}\\%$\nFlaw+$\\sigma_{{c,0}}$: {lhs['flaw_plus_sigma_c0_variance_share_pct']:.1f}% var.",
+        transform=axes[1].transAxes, fontsize=8.0,
+        bbox=dict(facecolor="white", alpha=0.88, edgecolor="#cccccc", pad=3.5),
+    )
+    axes[1].set_xlim(-1, 38)
+    axes[1].set_ylim(0, 105)
+    axes[1].set_xlabel("Low-H (1451 appm) No-Slip Share (%)")
+    axes[1].set_ylabel("High-H (3972 appm) No-Slip Share (%)")
+    axes[1].set_title("(b) 10D Joint LHS Global Uncertainty")
+    axes[1].legend(loc="upper left", fontsize=7.4)
+
+    # Panel (c): Alloy 718 (3000 appm) Conditional Mode Map in (T, a_flaw) Space
+    a718 = get_alloy718_params()
+    T_vec = np.linspace(1.0 / 3.0, 1.05, 45)
+    a_vec = np.linspace(2.0, 5.2, 41)
+    m_grid = np.zeros((len(a_vec), len(T_vec)))
+    mc_map = {"No-Crack": 0, "TG-Slip": 1, "IG-Slip": 2, "IG-NoSlip": 3}
+    for ia, a_u in enumerate(a_vec):
+        for it, t_u in enumerate(T_vec):
+            rr = simulate_strain_race(a718, 3000e-6, 45e-6, triaxiality=float(t_u), f_eq=f_eq_725, a_flaw=float(a_u) * 1e-6, eps_max=0.18, n_eps=200)
+            m_grid[ia, it] = mc_map[rr["winner"]]
+    cmap5 = matplotlib.colors.ListedColormap(["#e0e0e0", "#2ca02c", "#1f77b4", "#d62728"])
+    axes[2].pcolormesh(T_vec, a_vec, m_grid, cmap=cmap5, vmin=-0.5, vmax=3.5, shading="auto", alpha=0.72)
+    axes[2].axvline(0.828, color="k", ls="-", lw=1.4)
+    axes[2].axvline(0.749, color="#1b5e20", ls="--", lw=1.3, label=r"1500 appm $T_{\mathrm{crit}}=0.749$")
+    axes[2].axhline(3.87, color="k", ls="-", lw=1.4)
+    # Key points
+    axes[2].plot(1.0 / 3.0, 3.5, "o", color="white", mec="k", ms=8, mew=1.2, zorder=6)
+    axes[2].text(0.355, 3.30, "Uniaxial T=1/3\n(IG-Slip)", fontsize=7.4, fontweight="bold", color="white")
+    axes[2].plot(0.70, 3.5, "o", color="#ffdd57", mec="k", ms=6.5, mew=0.9, zorder=6, label=r"$T=0.70, 0.80$: IG-Slip")
+    axes[2].plot(0.80, 3.5, "o", color="#ffdd57", mec="k", ms=6.5, mew=0.9, zorder=6)
+    axes[2].plot(0.85, 3.5, "^", color="#7CFC00", mec="k", ms=8.5, mew=1.1, zorder=7)
+    axes[2].text(0.865, 3.25, "(0.85, 3.5)\nTG-Slip", fontsize=7.4, fontweight="bold", color="k", bbox=dict(facecolor="white", alpha=0.75, edgecolor="none", pad=1.0))
+    axes[2].plot(0.85, 4.5, "s", color="#ffcccc", mec="k", ms=8.0, mew=1.1, zorder=7)
+    axes[2].text(0.865, 4.55, "(0.85, 4.5)\nIG-NoSlip", fontsize=7.4, fontweight="bold", color="white")
+    axes[2].text(0.58, 2.58, "Mode IG-Slip", fontsize=9.0, fontweight="bold", color="white", ha="center")
+    axes[2].text(0.94, 2.35, "TG-Slip", fontsize=9.0, fontweight="bold", color="white", ha="center")
+    axes[2].text(0.535, 4.63, "Mode IG-NoSlip\n" + r"($a_{\mathrm{flaw}} \geq 3.87\,\mu$m at $T=0.85$)", fontsize=7.8, fontweight="bold", color="white", ha="center")
+    axes[2].set_xlabel(r"Assumed Local Stress Triaxiality $T$")
+    axes[2].set_ylabel(r"Flaw Half-Size $a_{\mathrm{flaw}}$ ($\mu$m)")
+    axes[2].set_title("(c) Alloy 718 (3000 appm) Conditional Map")
+    axes[2].legend(loc="lower left", fontsize=7.2, framealpha=0.92)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT_DIR, "fig5_sensitivity_and_conditionality.png"), dpi=180)
+    plt.close(fig)
+
 
 def main():
     t0 = time.time()
@@ -616,7 +858,7 @@ def main():
     full_out["runtime_seconds"] = round(time.time() - t0, 2)
     with open(out_path, "w") as f:
         json.dump(full_out, f, indent=2)
-    print(f"\nDONE in {full_out['runtime_seconds']:.1f}s. Saved {out_path} and 4 PNG figures.")
+    print(f"\nDONE in {full_out['runtime_seconds']:.1f}s. Saved {out_path} and 5 PNG figures.")
 
 
 if __name__ == "__main__":

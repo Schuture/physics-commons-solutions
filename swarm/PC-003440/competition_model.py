@@ -19,7 +19,11 @@ increases from 0 in an initially crack-free bulk metal:
 ONE unified Ni grain-boundary cohesive law (sigma_c0_GB = 15.5 GPa, chi_HEDE = 0.50,
 E_b_GB = 0.210-0.215 eV) and ONE unified HESIV vacancy-coalescence law (g_nuc_v0 = 3.0e-6,
 E_fv0 = 1.40 eV, E_b_vH = 0.26 eV, n_vH_max = 3.0, f_c0 = 0.15, f_c_H = 0.035) are used
-across Alloy 725, Pure Ni, and Alloy 718 / 945X without fitting fracture-mode transitions.
+across Alloy 725, Pure Ni, and Alloy 718 without fitting fracture-mode transitions.
+Note: Intragranular (TG-Slip) initiation in Alloy 718 is conditional on an assumed elevated
+local stress triaxiality T above uniaxial 1/3 (T_crit = 0.75 at 1500 appm, 0.83 at 3000 appm)
+and a flaw size below a_flaw_crit (3.87 um at 3000 appm); at uniaxial T = 1/3 both Alloy 718
+cases initiate at the boundary (IG-Slip) or at flaws (IG-NoSlip for a_flaw = 4.5 um at 3000 appm).
 """
 import numpy as np
 from dataclasses import dataclass
@@ -139,18 +143,23 @@ def get_pure_ni_params():
 
 def get_alloy718_params():
     """
-    Mechanistically calibrated parameters for delta-free peak-aged Alloy 718 / Alloy 945X
-    (Zhang et al. 2016/2017 cited in PMC466962 & PMC11117190 Sec. 2.3.3.2; Alloy 945X PMC7524752):
+    Representative parameters for delta-free peak-aged Alloy 718 (transgranular intersecting-DSB
+    cracking: Z. Zhang et al., Acta Mater. 113, 272-283 (2016), reviewed in PMC11117190 Sec. 2.3.3.2
+    & PMC466962). Note: Alloy 945X (Zhang et al., Nat. Commun. 11, 4890 (2020), PMC7524752) is NOT
+    grouped here as an intragranular benchmark because PMC7524752 reports twin-boundary-related
+    cracking along ~40 nm gamma''-denuded CTB channels; PMC7524752 is cited only for that ~40 nm
+    gamma''-denuded band width and a representative peak-aged gamma''-alloy yield strength
+    (sigma_y = 1178 MPa, matching typical peak-aged Alloy 718 yield strengths of ~1100-1200 MPa).
       - Keeps the EXACT SAME unified Ni GB cohesive law (sigma_c0_GB=15.5 GPa, chi_HEDE=0.50,
         E_b_GB=0.210 eV) AND EXACT SAME unified HESIV law (g_nuc_v0=3.0e-6, E_b_vH=0.26 eV,
-        n_vH_max=3.0, f_c_H=0.035) as Alloy 725!
-      - Changes ONLY independently measured alloy microstructure:
-        sigma_y=1178 MPa (PMC7524752 Methods: 1178 +- 11 MPa), h_SB=40 nm (PMC7524752 Fig. 6b),
-        N_T_precip=4500 appm (higher gamma'' volume fraction), d_grain=80 um, and intersecting
-        non-parallel {111} DSB triaxiality T=0.85 (PMC11117190 Fig. 22b-c).
+        n_vH_max=3.0, f_c_H=0.035) as Alloy 725.
+      - Uses sigma_y=1178 MPa, h_SB=40 nm, N_T_precip=4500 appm, d_grain=80 um.
+      - IMPORTANT CONDITIONAL INPUTS: a_flaw_typ=3.5 um (vs 4.5 um in Alloy 725) and any elevated
+        local triaxiality T > 1/3 (e.g. T=0.85 in conditional intersecting-DSB cases) are ASSUMED
+        mesoscale inputs, NOT values reported in PMC466962 or PMC11117190.
     """
     return MaterialParams(
-        name="Alloy 718 / 945X (unified GB+HESIV)",
+        name="Alloy 718 (delta-free peak-aged)",
         E=205e9, mu=79e9, nu=0.30, b=0.250e-9,
         sigma_y=1178e6, K_hard=700e6, n_hard=0.40,
         tau_f_int=385e6, tau_f_pdz=135e6,

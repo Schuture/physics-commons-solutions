@@ -8,15 +8,16 @@ HESIV vacancy-coalescence law across:
      PMC6107512 Hanson et al. 2018; PMC7524752 Zhang et al. 2020)
      + Lu & Wang (D < 5 um) micropillar zero-crack cutoff.
   2. Pure Ni 4-14.5 wppm H dataset (arXiv:2512.02979 Quan et al. 2025).
-  3. Transgranular Alloy 718 / 945X vs Intergranular Alloy 725 contrast
-     (PMC466962, PMC7524752, PMC11117190 Sec. 2.3.3.2).
+  3. Conditional transgranular Alloy 718 vs Intergranular Alloy 725 contrast
+     (PMC466962, PMC11117190 Sec. 2.3.3.2, Zhang et al. Acta Mater. 2016; noting that
+     Alloy 945X in PMC7524752 reports twin-boundary-related rather than intragranular cracking).
 
 Directly consumes the PDE-computed normalized drift-enrichment progress f_eq from
 h_transport_2d.py (no decoupled hardcoded constants!).
 """
 import numpy as np
 from dataclasses import replace
-from scipy.stats import binom
+from scipy.stats import binom, qmc, spearmanr
 from competition_model import (
     R_GAS,
     get_alloy725_params,
@@ -95,6 +96,10 @@ def run_alloy725_mc_ensemble(
     n_eps=240,
     shielding_override=None,
     f_slip_obs=0.30,
+    a_flaw_med=2.5e-6,
+    triaxiality=1.0 / 3.0,
+    L_med=40e-6,
+    L_max=125e-6,
 ):
     """
     Vectorized polycrystalline Monte Carlo ensemble for Alloy 725 at total near-surface
@@ -131,7 +136,7 @@ def run_alloy725_mc_ensemble(
     obs_was_twin = (u_obs < 0.44)
     obs_unobstructed = (u_obs >= 0.80)
 
-    L_band = np.clip(np.exp(np.log(40e-6) + 0.35 * rng.standard_normal(N_MC)), 8e-6, 125e-6)
+    L_band = np.clip(np.exp(np.log(L_med) + 0.35 * rng.standard_normal(N_MC)), 8e-6, L_max)
     if L_cap is not None:
         L_band = np.minimum(L_band, L_cap)
 
@@ -147,8 +152,8 @@ def run_alloy725_mc_ensemble(
     sigma_c0 = mat.sigma_c0_GB * np.clip(1.0 + 0.10 * rng.standard_normal(N_MC), 0.78, 1.25)
     E_seg = np.clip(mat.E_b_GB_eV + 0.020 * rng.standard_normal(N_MC), 0.14, 0.28)
 
-    # Preexisting microflaw/inclusion/triple-junction distribution (median 2.5 um, tail up to 9 um)
-    a_flaw = np.clip(np.exp(np.log(2.5e-6) + 0.48 * rng.standard_normal(N_MC)), 0.4e-6, 9.0e-6)
+    # Preexisting microflaw/inclusion/triple-junction distribution (default median 2.5 um, tail up to 9 um)
+    a_flaw = np.clip(np.exp(np.log(a_flaw_med) + 0.48 * rng.standard_normal(N_MC)), 0.4e-6, 9.0e-6)
     if L_cap is not None:
         a_flaw = np.minimum(a_flaw, 0.04 * L_cap)
     K_t_flaw = 1.0 + 2.0 * np.sqrt(a_flaw / mat.rho_flaw_eff)
@@ -212,7 +217,7 @@ def run_alloy725_mc_ensemble(
                 if np.any(sub_tg):
                     ii = idx_s[sub_tg]
                     gp_crit, _, _ = critical_tg_slip_strain(
-                        c_L, np.maximum(tau_f[ii], tau_app[sub_tg]), mat, triaxiality=1.0 / 3.0
+                        c_L, np.maximum(tau_f[ii], tau_app[sub_tg]), mat, triaxiality=triaxiality
                     )
                     gp_now = dt_now[sub_tg] / mat.h_SB
                     hit_tg = gp_now >= gp_crit
@@ -414,39 +419,317 @@ def run_pure_ni_mc_ensemble(
 
 def run_alloy718_vs_725_contrast(f_eq_725=0.441):
     """
-    Quantitative contrast of Alloy 725 vs Alloy 718 / 945X using the EXACT SAME unified
-    Ni GB cohesive law (15.5 GPa, chi=0.50) AND unified HESIV vacancy law (g_nuc_v0=3.0e-6,
-    f_c_H=0.035), plus an explicit sensitivity row for jog-intersection vacancy enhancement
-    and a GB delta-phase reversion row (PMC11117190 Fig. 24b).
+    Deterministic contrast of Alloy 725 vs delta-free peak-aged Alloy 718 using the EXACT SAME
+    unified Ni GB cohesive law (15.5 GPa, chi=0.50) AND unified HESIV vacancy law
+    (g_nuc_v0=3.0e-6, f_c_H=0.035), explicitly mapping dependence on the assumed local stress
+    triaxiality T and flaw half-size a_flaw (neither T=0.85 nor a_flaw=3.5 um is taken from
+    PMC466962 or PMC11117190). Alloy 945X is NOT labeled intragranular here because PMC7524752
+    reports twin-boundary-related hydrogen cracking along gamma''-denuded CTB channels.
     """
     a725 = get_alloy725_params()
     a718 = get_alloy718_params()
     cases = []
+
+    # --- Alloy 725 baseline (T = 1/3, a_flaw = 4.5 um) ---
     for label, c_appm in [
-        ("Alloy 725 (H-free, 5 appm)", 5.0),
-        ("Alloy 725 (Low-H, 1451 appm)", 1451.0),
-        ("Alloy 725 (Med-H, 2824 appm)", 2824.0),
-        ("Alloy 725 (High-H, 3972 appm)", 3972.0),
+        ("Alloy 725 (H-free, 5 appm, T=1/3, a=4.5 um)", 5.0),
+        ("Alloy 725 (Low-H, 1451 appm, T=1/3, a=4.5 um)", 1451.0),
+        ("Alloy 725 (Med-H, 2824 appm, T=1/3, a=4.5 um)", 2824.0),
+        ("Alloy 725 (High-H, 3972 appm, T=1/3, a=4.5 um)", 3972.0),
     ]:
         r = simulate_strain_race(a725, c_appm * 1e-6, 45e-6, triaxiality=1.0 / 3.0, f_eq=f_eq_725, eps_max=0.18)
-        cases.append({"case": label, **r})
+        cases.append({"case": label, "triaxiality": 1.0 / 3.0, "a_flaw_um": 4.5, **r})
 
-    # Primary Alloy 718 / 945X delta-free (UNIFIED GB + HESIV law; only measured sigma_y=1178 MPa, h_SB=40 nm, T=0.85!)
-    for label, c_appm in [
-        ("Alloy 718/945X unified (Low-H, 1500 appm)", 1500.0),
-        ("Alloy 718/945X unified (Med-H, 3000 appm)", 3000.0),
+    # Matched-T control on Alloy 725 (showing T=0.85 also flips Alloy 725 Low-H to TG-Slip)
+    r_725_hiT = simulate_strain_race(a725, 1451e-6, 45e-6, triaxiality=0.85, f_eq=f_eq_725, a_flaw=4.5e-6, eps_max=0.18)
+    cases.append({
+        "case": "Alloy 725 control (Low-H, 1451 appm, T=0.85, a=4.5 um)",
+        "triaxiality": 0.85, "a_flaw_um": 4.5, **r_725_hiT,
+    })
+
+    # --- Alloy 718 baseline at uniaxial T = 1/3 (same T as Alloy 725) ---
+    for label, c_appm, a_um in [
+        ("Alloy 718 (1500 appm, T=1/3, a=3.5 um)", 1500.0, 3.5),
+        ("Alloy 718 (3000 appm, T=1/3, a=3.5 um)", 3000.0, 3.5),
+        ("Alloy 718 (1500 appm, T=1/3, a=4.5 um)", 1500.0, 4.5),
+        ("Alloy 718 (3000 appm, T=1/3, a=4.5 um)", 3000.0, 4.5),
     ]:
-        r = simulate_strain_race(a718, c_appm * 1e-6, 45e-6, triaxiality=0.85, f_eq=f_eq_725, eps_max=0.18)
-        cases.append({"case": label, **r})
+        r = simulate_strain_race(a718, c_appm * 1e-6, 45e-6, triaxiality=1.0 / 3.0, f_eq=f_eq_725, a_flaw=a_um * 1e-6, eps_max=0.18)
+        cases.append({"case": label, "triaxiality": 1.0 / 3.0, "a_flaw_um": a_um, **r})
+
+    # --- Alloy 718 triaxiality & flaw-size sweep (T = 0.70, 0.80, 0.85) ---
+    for T_val in [0.70, 0.80, 0.85]:
+        for c_appm in [1500.0, 3000.0]:
+            r = simulate_strain_race(a718, c_appm * 1e-6, 45e-6, triaxiality=T_val, f_eq=f_eq_725, a_flaw=3.5e-6, eps_max=0.18)
+            cases.append({
+                "case": f"Alloy 718 ({int(c_appm)} appm, T={T_val:.2f}, a=3.5 um)",
+                "triaxiality": T_val, "a_flaw_um": 3.5, **r,
+            })
+
+    # Alloy 718 at T = 0.85 with Alloy 725's flaw size (a_flaw = 4.5 um)
+    for c_appm in [1500.0, 3000.0]:
+        r = simulate_strain_race(a718, c_appm * 1e-6, 45e-6, triaxiality=0.85, f_eq=f_eq_725, a_flaw=4.5e-6, eps_max=0.18)
+        cases.append({
+            "case": f"Alloy 718 ({int(c_appm)} appm, T=0.85, a=4.5 um)",
+            "triaxiality": 0.85, "a_flaw_um": 4.5, **r,
+        })
 
     # Alloy 718 + GB delta-phase (weakened GB/delta interface sigma_c0=10.5 GPa, PMC11117190 Fig. 24b)
     r_delta = simulate_strain_race(
-        a718, 2500e-6, 45e-6, triaxiality=0.85, f_eq=f_eq_725, sigma_c0_override=10.5e9, eps_max=0.18
+        a718, 2500e-6, 45e-6, triaxiality=0.85, f_eq=f_eq_725, a_flaw=3.5e-6, sigma_c0_override=10.5e9, eps_max=0.18
     )
-    cases.append({"case": "Alloy 718 + GB delta-phase (2500 appm)", **r_delta})
+    cases.append({
+        "case": "Alloy 718 + GB delta-phase (2500 appm, T=0.85, a=3.5 um)",
+        "triaxiality": 0.85, "a_flaw_um": 3.5, **r_delta,
+    })
 
-    # Sensitivity row: intersecting-DSB jog-vacancy boost (10x g_nuc_v0)
+    # Alloy 945X parallel-CTB-channel check (PMC7524752: sigma_y=1178 MPa, h_SB=40 nm,
+    # parallel gamma''-denuded CTB channels => uniaxial T=1/3, ~70 wppm ~ 4076 appm H).
+    # Predicts boundary/interface initiation (IG-Slip or IG-NoSlip, NEVER TG-Slip, Pi_IG/TG=3.03),
+    # consistent with Zhang et al. (Nat. Commun. 2020) twin-boundary-related cracking (~2% elongation).
+    for a_um in [2.5, 3.5, 4.5]:
+        r_945 = simulate_strain_race(a718, 4076e-6, 45e-6, triaxiality=1.0 / 3.0, f_eq=f_eq_725, a_flaw=a_um * 1e-6, eps_max=0.18)
+        cases.append({
+            "case": f"Alloy 945X parallel-CTB check (4076 appm ~70 wppm, T=1/3, a={a_um:.1f} um)",
+            "triaxiality": 1.0 / 3.0, "a_flaw_um": a_um, **r_945,
+        })
+
+    # Sensitivity rows: 10x jog-intersection vacancy boost (g_nuc_v0 = 3e-5) at T=1/3 and T=0.85
     a718_jog = replace(a718, g_nuc_v0=3.0e-5)
-    r_jog = simulate_strain_race(a718_jog, 1500e-6, 45e-6, triaxiality=0.85, f_eq=f_eq_725, eps_max=0.18)
-    cases.append({"case": "Alloy 718 sensitivity (10x jog vacancy, 1500 appm)", **r_jog})
+    for T_val in [1.0 / 3.0, 0.85]:
+        r_jog = simulate_strain_race(a718_jog, 1500e-6, 45e-6, triaxiality=T_val, f_eq=f_eq_725, a_flaw=3.5e-6, eps_max=0.18)
+        t_lbl = "1/3" if abs(T_val - 1.0 / 3.0) < 1e-3 else f"{T_val:.2f}"
+        cases.append({
+            "case": f"Alloy 718 sensitivity (10x jog vacancy, 1500 appm, T={t_lbl}, a=3.5 um)",
+            "triaxiality": T_val, "a_flaw_um": 3.5, **r_jog,
+        })
     return cases
+
+
+def compute_alloy718_conditional_thresholds(f_eq_725=0.441):
+    """
+    Compute exact transition thresholds T_crit (Pi_IG/TG = 1, IG-Slip -> TG-Slip) and
+    a_flaw_crit (Pi_slip/HEDE = 1, Slip -> IG-NoSlip) for Alloy 718 (and Alloy 725 control)
+    at L = 45 um so all conditional boundaries reported in solution.md are reproducible.
+    """
+    a718 = get_alloy718_params()
+    a725 = get_alloy725_params()
+    a718_jog = replace(a718, g_nuc_v0=3.0e-5)
+
+    def find_T_crit(mat, c_appm, a_um):
+        Ts = np.linspace(0.33, 1.40, 1071)
+        for T_val in Ts:
+            r = simulate_strain_race(mat, c_appm * 1e-6, 45e-6, triaxiality=float(T_val), f_eq=f_eq_725, a_flaw=a_um * 1e-6, eps_max=0.18)
+            if r["Pi_IG_TG"] < 1.0:
+                return float(T_val), r["winner"], float(r["Pi_slip_HEDE"])
+        return None, None, None
+
+    def find_a_crit(mat, c_appm, T_val):
+        as_um = np.linspace(2.5, 8.0, 551)
+        for a_um in as_um:
+            r = simulate_strain_race(mat, c_appm * 1e-6, 45e-6, triaxiality=T_val, f_eq=f_eq_725, a_flaw=float(a_um) * 1e-6, eps_max=0.18)
+            if r["winner"] == "IG-NoSlip":
+                return float(a_um), r["winner"], float(r["Pi_slip_HEDE"])
+        return None, None, None
+
+    thresholds = []
+    for desc, mat, c_appm, a_um in [
+        ("Alloy 718 (1500 appm, unified HESIV, a=3.5 um)", a718, 1500.0, 3.5),
+        ("Alloy 718 (3000 appm, unified HESIV, a=3.5 um)", a718, 3000.0, 3.5),
+        ("Alloy 718 (1500 appm, 10x jog vacancy, a=3.5 um)", a718_jog, 1500.0, 3.5),
+        ("Alloy 718 (3000 appm, 10x jog vacancy, a=3.5 um)", a718_jog, 3000.0, 3.5),
+        ("Alloy 725 control (1451 appm, unified HESIV, a=4.5 um)", a725, 1451.0, 4.5),
+    ]:
+        tc, win_tc, psh_tc = find_T_crit(mat, c_appm, a_um)
+        thresholds.append({
+            "case": desc,
+            "T_crit_IG_to_TG": round(tc, 3) if tc is not None else None,
+            "winner_at_T_crit": win_tc,
+            "Pi_slip_HEDE_at_T_crit": round(psh_tc, 4) if psh_tc is not None else None,
+        })
+
+    flaw_thresholds = []
+    for desc, c_appm, T_val in [
+        ("Alloy 718 (1500 appm, T=1/3)", 1500.0, 1.0 / 3.0),
+        ("Alloy 718 (1500 appm, T=0.85)", 1500.0, 0.85),
+        ("Alloy 718 (3000 appm, T=1/3)", 3000.0, 1.0 / 3.0),
+        ("Alloy 718 (3000 appm, T=0.85)", 3000.0, 0.85),
+    ]:
+        ac, win_ac, psh_ac = find_a_crit(a718, c_appm, T_val)
+        flaw_thresholds.append({
+            "case": desc,
+            "a_flaw_crit_um": round(ac, 2) if ac is not None else None,
+            "winner_at_or_above_a_crit": win_ac,
+            "Pi_slip_HEDE_at_a_crit": round(psh_ac, 4) if psh_ac is not None else None,
+        })
+
+    return {
+        "triaxiality_thresholds": thresholds,
+        "flaw_size_thresholds": flaw_thresholds,
+    }
+
+
+def run_alloy718_945x_polycrystal_mc(f_eq_725=0.4409, N_MC=20000):
+    """
+    Polycrystal Monte Carlo ensembles (N_MC=20,000) for Alloy 718 (1500 & 3000 appm across
+    T in {1/3, 0.60, 0.70, 0.85}), Alloy 945X (~70 wppm / 4076 appm, parallel CTB T=1/3),
+    and a matched-T Alloy 725 Low-H control, all sharing Alloy 725's EXACT lognormal flaw
+    distribution (a_flaw_med=2.5 um, rho_eff=260 nm) and unified GB + HESIV laws.
+    """
+    a718 = get_alloy718_params()
+    a725 = get_alloy725_params()
+    rows = []
+    for c_appm in [1500.0, 3000.0]:
+        for T_val in [1.0 / 3.0, 0.60, 0.70, 0.85]:
+            t_lbl = "1/3" if abs(T_val - 1.0 / 3.0) < 1e-3 else f"{T_val:.2f}"
+            r = run_alloy725_mc_ensemble(
+                c_appm, N_MC=N_MC, seed=718, mat=a718, f_eq=f_eq_725,
+                f_slip_obs=0.35, a_flaw_med=2.5e-6, triaxiality=T_val,
+                L_med=35e-6, L_max=100e-6,
+            )
+            rows.append({
+                "case": f"Alloy 718 polycrystal ({int(c_appm)} appm, T={t_lbl})",
+                "triaxiality": float(T_val),
+                "eps_end": r["eps_end"],
+                "frac_IG_slip": r["frac_IG_slip"],
+                "frac_TG_slip": r["frac_TG_slip"],
+                "frac_IG_noslip": r["frac_IG_noslip"],
+            })
+
+    r945 = run_alloy725_mc_ensemble(
+        4076.0, N_MC=N_MC, seed=718, mat=a718, f_eq=f_eq_725,
+        f_slip_obs=0.35, a_flaw_med=2.5e-6, triaxiality=1.0 / 3.0,
+        L_med=35e-6, L_max=100e-6,
+    )
+    rows.append({
+        "case": "Alloy 945X polycrystal (4076 appm ~70 wppm, T=1/3)",
+        "triaxiality": 1.0 / 3.0,
+        "eps_end": r945["eps_end"],
+        "frac_IG_slip": r945["frac_IG_slip"],
+        "frac_TG_slip": r945["frac_TG_slip"],
+        "frac_IG_noslip": r945["frac_IG_noslip"],
+    })
+
+    for T_val in [1.0 / 3.0, 0.60, 0.70, 0.85]:
+        t_lbl = "1/3" if abs(T_val - 1.0 / 3.0) < 1e-3 else f"{T_val:.2f}"
+        r725 = run_alloy725_mc_ensemble(
+            1451.0, N_MC=N_MC, seed=42, mat=a725, f_eq=f_eq_725,
+            f_slip_obs=0.25, a_flaw_med=2.5e-6, triaxiality=T_val,
+            L_med=40e-6, L_max=125e-6,
+        )
+        rows.append({
+            "case": f"Alloy 725 control polycrystal (1451 appm, T={t_lbl})",
+            "triaxiality": float(T_val),
+            "eps_end": r725["eps_end"],
+            "frac_IG_slip": r725["frac_IG_slip"],
+            "frac_TG_slip": r725["frac_TG_slip"],
+            "frac_IG_noslip": r725["frac_IG_noslip"],
+        })
+    return rows
+
+
+def run_alloy725_lhs_global_sensitivity(f_eq_uniform=0.4409, f_eq_pdz=0.5654, M_lhs=128, N_MC=5000, seed=2026):
+    """
+    10-dimensional Latin-Hypercube Sampling (LHS) global sensitivity and standardized
+    linear variance decomposition for Alloy 725 Low-H (1451 appm) vs High-H (3972 appm)
+    no-slip initiation fraction across all 10 uncertain physical & mesoscale parameters
+    varied simultaneously.
+    """
+    base = get_alloy725_params()
+    param_specs = [
+        ("rho_eff_nm",     "Flaw root radius rho_eff (200-350 nm)",     200.0,  350.0),
+        ("a_flaw_med_um",  "Median flaw size a_flaw,med (2.0-3.0 um)",  2.0,    3.0),
+        ("sigma_c0_GPa",   "Clean GB strength sigma_c0 (14-17 GPa)",    14.0,   17.0),
+        ("chi_HEDE",       "HEDE slope chi_HEDE (0.45-0.55)",           0.45,   0.55),
+        ("N_T_precip_appm","gamma'' trap density N_T (2000-4000 appm)", 2000.0, 4000.0),
+        ("E_b_GB_eV",      "GB seg. energy E_b^GB (0.19-0.23 eV)",      0.19,   0.23),
+        ("h_SB_nm",        "Slip-band width h_SB (40-80 nm)",           40.0,   80.0),
+        ("lambda_SB",      "Shear conc. lambda_SB (0.10-0.18)",         0.10,   0.18),
+        ("eta_sh",         "Elastic shielding eta_sh (0.00-0.35)",      0.00,   0.35),
+        ("f_eq",           "PDE enrichment f_eq (0.4409-0.5654)",       float(f_eq_uniform), float(f_eq_pdz)),
+    ]
+    d = len(param_specs)
+    sampler = qmc.LatinHypercube(d=d, seed=seed)
+    U = sampler.random(n=M_lhs)
+    X = np.empty_like(U)
+    for j, (_, _, lo, hi) in enumerate(param_specs):
+        X[:, j] = lo + (hi - lo) * U[:, j]
+
+    low_ns = np.empty(M_lhs)
+    high_ns = np.empty(M_lhs)
+    high_phi = np.empty(M_lhs)
+    for i in range(M_lhs):
+        rho, amed, sc0, chi, nt, ebgb, hsb, lsb, eta, feq_i = X[i]
+        m_i = replace(
+            base,
+            rho_flaw_eff=rho * 1e-9,
+            sigma_c0_GB=sc0 * 1e9,
+            chi_HEDE=chi,
+            N_T_precip=nt * 1e-6,
+            E_b_GB_eV=ebgb,
+            h_SB=hsb * 1e-9,
+            slip_conc_factor=lsb,
+        )
+        r_lo = run_alloy725_mc_ensemble(
+            1451.0, N_MC=N_MC, seed=42 + i, mat=m_i, f_eq=feq_i,
+            shielding_override=eta, f_slip_obs=0.25, a_flaw_med=amed * 1e-6,
+        )
+        r_hi = run_alloy725_mc_ensemble(
+            3972.0, N_MC=N_MC, seed=42 + i, mat=m_i, f_eq=feq_i,
+            shielding_override=eta, f_slip_obs=0.276, a_flaw_med=amed * 1e-6,
+        )
+        low_ns[i] = r_lo["frac_IG_noslip"]
+        high_ns[i] = r_hi["frac_IG_noslip"]
+        high_phi[i] = r_hi["frac_angle_gt60"]
+
+    # Standardized linear regression variance decomposition & Spearman rank correlation
+    Xz = (X - X.mean(axis=0)) / X.std(axis=0)
+    yz = (high_ns - high_ns.mean()) / high_ns.std()
+    beta, _, _, _ = np.linalg.lstsq(Xz, yz, rcond=None)
+    r2_linear = float(1.0 - np.sum((yz - Xz @ beta) ** 2) / np.sum(yz ** 2))
+    beta2_sum = float(np.sum(beta ** 2))
+
+    decomp = []
+    for j, (key, label, lo, hi) in enumerate(param_specs):
+        rho_s, _ = spearmanr(X[:, j], high_ns)
+        decomp.append({
+            "param": key,
+            "label": label,
+            "bounds": [lo, hi],
+            "variance_share_pct": float((beta[j] ** 2) / beta2_sum * 100.0),
+            "std_beta": float(beta[j]),
+            "spearman_rho": float(rho_s),
+        })
+    decomp.sort(key=lambda d_item: d_item["variance_share_pct"], reverse=True)
+
+    delta_ns = high_ns - low_ns
+    return {
+        "M_lhs": int(M_lhs),
+        "N_MC_per_draw": int(N_MC),
+        "seed": int(seed),
+        "linear_R2": r2_linear,
+        "low_H_NoSlip_summary": {
+            "median": float(np.median(low_ns)),
+            "iqr": [float(np.percentile(low_ns, 25)), float(np.percentile(low_ns, 75))],
+            "p05_p95": [float(np.percentile(low_ns, 5)), float(np.percentile(low_ns, 95))],
+            "min_max": [float(np.min(low_ns)), float(np.max(low_ns))],
+        },
+        "high_H_NoSlip_summary": {
+            "median": float(np.median(high_ns)),
+            "iqr": [float(np.percentile(high_ns, 25)), float(np.percentile(high_ns, 75))],
+            "p05_p95": [float(np.percentile(high_ns, 5)), float(np.percentile(high_ns, 95))],
+            "min_max": [float(np.min(high_ns)), float(np.max(high_ns))],
+        },
+        "monotonic_rise_count": int(np.sum(high_ns > low_ns)),
+        "monotonic_rise_fraction": float(np.mean(high_ns > low_ns)),
+        "delta_High_minus_Low_summary": {
+            "median": float(np.median(delta_ns)),
+            "min_max": [float(np.min(delta_ns)), float(np.max(delta_ns))],
+        },
+        "variance_decomposition": decomp,
+        "flaw_plus_sigma_c0_variance_share_pct": float(
+            sum(d_item["variance_share_pct"] for d_item in decomp if d_item["param"] in ("rho_eff_nm", "a_flaw_med_um", "sigma_c0_GPa"))
+        ),
+        "samples_low_H_NoSlip": [round(float(v), 5) for v in low_ns],
+        "samples_high_H_NoSlip": [round(float(v), 5) for v in high_ns],
+    }

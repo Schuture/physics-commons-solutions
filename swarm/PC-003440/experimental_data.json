@@ -101,14 +101,23 @@
       {"label": "NaOH -15 mA/cm2", "H_wppm": 14.47, "RA_ratio": 0.42, "A_IG": 0.65, "eps_f_Fig4": 0.31}
     ]
   },
-  "alloy945X_718_PMC7524752": {
+  "alloy945X_PMC7524752": {
     "citation": "Z. Zhang et al., Nature Communications 11, 4890 (2020), PMCID: PMC7524752",
+    "observed_cracking_mode": "Twin-boundary-related hydrogen cracking in ~40 nm gamma''-denuded slip bands flanking V-shaped gamma'' twin-boundary complexions (NOT bulk intragranular slip-band-intersection cracking)",
+    "H_charged_wppm_approx": 70.0,
+    "H_penetration_depth_um": [150.0, 200.0],
     "yield_strength_MPa": "1178 +/- 11",
     "elongation_uncharged_pct": "18-23.4",
     "elongation_H_charged_pct": 2.0,
     "TB_energy_matrix_mJ_m2": 10.6,
     "TB_energy_V_shaped_gamma_pp_mJ_m2": 0.6,
     "gamma_pp_denuded_slip_band_offset_nm": 40.0
+  },
+  "alloy718_Zhang2016_PMC11117190": {
+    "citation": "Z. Zhang, G. Obasi, R. Morana, M. Preuss, Acta Materialia 113, 272-283 (2016), DOI: 10.1016/j.actamat.2016.05.003; reviewed in H. Yu et al., Chem. Rev. 124, 6271 (2024), PMCID: PMC11117190 Sec. 2.3.3.2 & Fig. 22, and discussed in PMC466962",
+    "observed_cracking_mode_delta_free": "Transgranular / intragranular nanovoid nucleation and cracking along planar {111} dislocation slip bands and at non-parallel slip-band intersections",
+    "observed_cracking_mode_with_GB_delta": "Intergranular hydrogen cracking along grain-boundary delta-phase interfaces (PMC11117190 Fig. 24b)",
+    "note_on_conditional_model_inputs": "Neither local triaxiality T=0.85 nor flaw half-size a_flaw=3.5 um is reported in PMC466962 or PMC11117190; both are treated as explicit conditional mesoscale inputs in benchmarks.py."
   },
   "bcdi_316SS_arXiv_2501_12364": {
     "citation": "D. Yang et al., Adv. Mater. (2025), arXiv:2501.12364",
