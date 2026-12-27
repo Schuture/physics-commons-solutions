@@ -5,7 +5,7 @@ Part III: Cross-Model Freshwater-Hosing & Temperature-Forcing Tests.
 Tests whether square-root scaling (beta = 1/2) and/or absent CSD in Psi(26N) hold across:
   A. Freshwater hosing in other coupled models:
      - Bern3D (3 configurations: lowTP, midTP, highTP; ultra-slow 24,500-yr hysteresis)
-     - HadGEM3-GC2 (eddy-permitting GCM: 0, 0.1, 0.2, 0.3, 0.5, 1.0 Sv + 11 recoveries)
+     - HadGEM3-GC2 (eddy-permitting GCM: 0, 0.1, 0.2, 0.3, 0.5, 1.0 Sv + 15 recoveries)
      - NAHosMIP (5 CMIP6 coupled GCMs: MPI-ESM1-2-LR [0, 0.1, 0.3, 0.5 Sv], MPI-ESM1-2-HR,
        HadGEM3-GC3-1LL, IPSL-CM6A-LR, CanESM5; plus control F_ovS vs van Westen Eq. 15)
   B. Temperature / CO2 forcing in coupled GCMs & EMICs:

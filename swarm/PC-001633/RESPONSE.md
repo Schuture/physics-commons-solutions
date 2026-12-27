@@ -1,0 +1,22 @@
+Our revised main claim is that the six CESM1.0.5 constant-forcing equilibria do not robustly distinguish square-root from linear scaling, and that the 0.16% and 0.45% slow-mode variance caps in Ψ(26°N) are strictly conditional on an unconfirmed freshwater-projection noise assumption (direct two-component AMOC fits yield 13.6–15.6× larger total low-frequency diffusivity, raising those caps to 2.05–2.43% and 5.85–6.95% and lowering infinite-window τ_detect from 5,980 yr to 384–456 yr).
+
+Thank you for the careful review. We have updated the code, `results_summary.json`, `solution.md`, `result.json`, and `ISSUE.md` to address all three points:
+
+1. **Equilibrium scaling headline, weighting, and exponent interval (`part1_scaling_and_closures.py`, `solution.md` Executive Summary & Section 2.1, `result.json`, `ISSUE.md`):**
+   - Revised the headline across all files to state that the six CESM1.0.5 equilibria do not robustly distinguish square-root from linear behavior.
+   - Separated unweighted OLS, Newey–West WLS (`NW15`), moving-block-bootstrap WLS (`MBB20`), and DerSimonian–Laird random-effects (`DL-RE`) fits in Table 1b (50–300 yr tails). At 150 yr (F_c = 0.5025 Sv), minimized weighted χ² favors linear under both NW15 (102.17 vs. 111.70) and MBB20 (94.72 vs. 104.40), whereas true OLS gives RMSE 0.255 vs. 0.305 Sv (0.256 vs. 0.312 Sv were unweighted residuals of the weighted NW15 fits) and DL-RE gives χ² 4.07 vs. 5.72. Preference switches with tail length (at 300 yr OLS/DL-RE favor linear while WLS favors square-root) and PI-baseline/LOO subsets (Table 1c: NW15 favors linear on all six subsets; OLS flips to linear on PI 1500–2950 and the five hosed runs alone: 0.229 vs. 0.279 Sv).
+   - Paired β = 0.65–0.77 everywhere with its dispersion-adjusted F_{1,2} 95% interval [0.10, 2.00] spanning the full search range (plus fixed-F_c F_{1,3} intervals: [0.12, 1.57] OLS, [0.10, 2.00] WLS).
+
+2. **Direct tests of σ²_{Ψ,slow} = σ²_W/C²_W and noise-amplitude sensitivity (`part2_dynamical_consistency.py`, `part4_synthetic_validation.py`, `solution.md` Sections 3.3 & 5, `result.json`, `ISSUE.md`):**
+   - Tested the freshwater-projection assumption directly on CESM Ψ(26°N). In `CESM_QE` 400-yr subwindows (yrs 400–1700), 20-yr MA Ψ variance (0.032–0.090 Sv²) is 68–177× larger than Var(W_MA20)/C²_W with weak correlation (r = −0.21 to +0.29, coherence 0.23–0.32). Two-component GLS-Kalman MLE (τ_s = 180 yr, linear trend profiled; Table 3a, corroborated by AR(1)/AR(2)+OU Whittle MLE) gives total low-frequency AMOC diffusivity 0.00190 Sv²/yr ([0.00108, 0.00325]) in `PI_control` and 0.00165 Sv²/yr ([0.00083, 0.00300]) across the five stationary branches—13.6–15.6× larger than 1.22×10⁻⁴ Sv²/yr and consistent with Part IV's 0.0016 Sv²/yr power test. Exact 3-component (`AR(1)+oscillator+OU`) REML (Table 3b) attributes much of `PI_control`'s excess to a ~208-yr damped oscillation (residual real-OU ≤ 5.0×10⁻⁴ Sv²/yr, consistent with 1.22×10⁻⁴ and 5D LIM's 0.7–6.1×10⁻⁴), but leaves a wide 95% upper bound of 0.00231 Sv²/yr on the shorter 300-yr hosed branches.
+   - Framed the 0.16%/0.45% caps strictly as conditional on σ²_W/C²_W, and added Table 3c plus multi-amplitude 2D SDE and 6-point power sweeps (Section 5): across 5.0×10⁻⁴, 0.0016–0.0019, and 0.00231–0.00325 Sv²/yr, 70-/200-yr caps rise to 0.64%/1.82%, 2.05–2.43%/5.85–6.95%, and 2.96–4.16%/8.46–11.90%, and τ_detect falls to 1,463, 384–456, and 224–315 yr, while finite-window detrended variance increases remain ≤0.4–2.9% of Var_fast. At 1.6–1.9×10⁻³ Sv²/yr (τ = 180 yr), Part IV reproduces CESM's scatter (0.24–0.29 Sv) and puts β = 0.65–0.77 inside both β = 0.5 and β = 1.0 ranges.
+
+3. **Alignment of `solution.md` and `result.json` (`solution.md` Executive Summary, Sections 3.1–3.5 & 6; `result.json`):**
+   - Removed all claims that the paradox is resolved, that the mechanism has zero free parameters, or that predicted relaxation times match direct fits; set `result.json` `"verdict"` to `"partial result"`.
+   - Reported in Section 3.1 (Table 2, with residual MBB30 CIs) that 1-box predictions (40.9, 99.5, 116.7 yr) systematically underpredict direct fits (178, 295, >440 yr for Ψ; 184 [92–1000], 135 [113–163], 416 [264–1000] yr for F_ovS) by 3.0–4.5× (except `1500_QE` F_ovS at 1.36×).
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
+
+/recheck

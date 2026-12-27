@@ -5,8 +5,10 @@ Part I: Statistical & Physical Audit of Square-Root Freshwater-Forcing Scaling i
 Tests whether mean AMOC strength Psi(26N, 1000m) on the strong branch obeys
 Psi_bar(F) - Psi_c = A * (F_c - F)^beta (beta = 1/2) using:
   1. Stationary fixed-F_H CESM1.0.5 equilibrium branches (PI control F_H=0 + 5 ON branches up to 0.495 Sv)
-     with sensitivity to equilibration tail length (50..300 yr) and autocorrelation-aware inference
-     (Newey-West HAC, moving-block bootstrap over b=5..40 yr, and dispersion-scaled F-test / random-effects).
+     with sensitivity to equilibration tail length (50..300 yr), weighting scheme
+     (unweighted OLS, Newey-West HAC WLS, moving-block bootstrap WLS, and DerSimonian-Laird
+     random-effects WLS), PI baseline & leave-one-out subsets, and dispersion-adjusted
+     profile F-test confidence intervals on beta (both fixed Fc=0.5025 Sv and bounded Fc).
   2. Quasi-equilibrium ramping runs (CESM_QE at 3e-4 Sv/yr and CESM_QE_half at 1.5e-4 Sv/yr),
      explicitly quantifying rate-induced undershoot lag relative to stationary equilibria.
   3. Direct audit of the van Westen, Vanderborght & Dijkstra (2025 ESD) reduced freshwater-budget
@@ -43,37 +45,49 @@ def moving_block_bootstrap_mean_se(x, block_len=20, n_boot=1000, rng=None):
     return float(np.std(means, ddof=1))
 
 
-def fit_scaling_family(F, Y, SE, fc_bounds=(0.4955, 0.510), fc_mid=0.5025, include_extra_sigma=True):
+def fit_scaling_family(F, Y, SE=None, fc_bounds=(0.4955, 0.510), fc_mid=0.5025):
     """
-    Fit competing functional forms to (F, Y +/- SE):
-      M1: Linear: Psi0 - a * F                                (k=2)
-      M2a: Sqrt fixed Fc=fc_mid: Psi_c + A * sqrt(Fc - F)     (k=2)
-      M2b: Sqrt bounded Fc in fc_bounds                       (k=3)
-      M2c: Sqrt free Fc in [max(F)+1e-4, 2.0]                 (k=3)
-      M3: Free power law: Psi_c + A * (Fc - F)^beta           (k=4, Fc in fc_bounds)
-      M4: Quadratic: c0 + c1*F + c2*F^2                       (k=3)
-    Reports weighted chi2, unweighted RMSE, dispersion-scaled AICc, and 95% profile-CI on beta.
+    Fit competing functional forms to (F, Y) with weights W = 1/SE^2 (or W = 1 for OLS when SE is None):
+      M1:  Linear: Psi0 - a * F                                (k=2)
+      M2a: Sqrt fixed Fc=fc_mid: Psi_c + A * sqrt(Fc - F)      (k=2)
+      M2b: Sqrt bounded Fc in fc_bounds                        (k=3)
+      M2c: Sqrt free Fc in [max(F)+1e-4, 2.5]                  (k=3)
+      M3a: Power law fixed Fc=fc_mid: Psi_c + A*(fc_mid-F)^b   (k=3, df=n-3)
+      M3:  Power law bounded Fc: Psi_c + A*(Fc-F)^beta         (k=4, df=n-4)
+      M4:  Quadratic: c0 + c1*F + c2*F^2                       (k=3)
+    Reports exact minimized weighted objective (chi2, wrmse), unweighted residual RMSE of the fit
+    (equals OLS RMSE when SE is None; explicitly labeled unweighted_rmse_of_fit when weighted),
+    Gaussian AICc (for OLS / equal-variance comparison), and dispersion-adjusted profile 95% CIs on beta.
     """
     F = np.asarray(F, dtype=float)
     Y = np.asarray(Y, dtype=float)
-    SE = np.asarray(SE, dtype=float)
     n = len(F)
-    W = 1.0 / np.maximum(SE, 1e-5) ** 2
+    is_ols = SE is None
+    if is_ols:
+        W = np.ones(n, dtype=float)
+    else:
+        SE = np.asarray(SE, dtype=float)
+        W = 1.0 / np.maximum(SE, 1e-5) ** 2
     sw = np.sqrt(W)
+    Wsum = float(np.sum(W))
 
     def wls(X):
         c = np.linalg.lstsq(X * sw[:, None], Y * sw, rcond=None)[0]
         yhat = X @ c
-        chi2 = float(np.sum(W * (Y - yhat) ** 2))
-        rmse = float(np.sqrt(np.mean((Y - yhat) ** 2)))
-        rss_u = float(np.sum((Y - yhat) ** 2))
-        return c, yhat, chi2, rmse, rss_u
+        resid = Y - yhat
+        chi2 = float(np.sum(W * resid ** 2))
+        wrmse = float(np.sqrt(chi2 / Wsum))
+        rmse_u = float(np.sqrt(np.mean(resid ** 2)))
+        rss_u = float(np.sum(resid ** 2))
+        return c, yhat, chi2, wrmse, rmse_u, rss_u
 
     # M1: Linear
-    c1, yh1, chi1, rms1, rss1 = wls(np.column_stack([np.ones(n), F]))
+    c1, yh1, chi1, wrms1, rms1, rss1 = wls(np.column_stack([np.ones(n), F]))
 
     # M2a: Sqrt fixed Fc_mid
-    c2a, yh2a, chi2a, rms2a, rss2a = wls(np.column_stack([np.ones(n), np.sqrt(np.maximum(fc_mid - F, 0.0))]))
+    c2a, yh2a, chi2a, wrms2a, rms2a, rss2a = wls(
+        np.column_stack([np.ones(n), np.sqrt(np.maximum(fc_mid - F, 0.0))])
+    )
 
     # M2b: Sqrt bounded Fc
     fc_lo = max(fc_bounds[0], float(F.max()) + 1e-4)
@@ -83,7 +97,7 @@ def fit_scaling_family(F, Y, SE, fc_bounds=(0.4955, 0.510), fc_mid=0.5025, inclu
         bounds=(fc_lo, fc_hi), method="bounded"
     )
     fc2b = float(res2b.x)
-    c2b, yh2b, chi2b, rms2b, rss2b = wls(np.column_stack([np.ones(n), np.sqrt(fc2b - F)]))
+    c2b, yh2b, chi2b, wrms2b, rms2b, rss2b = wls(np.column_stack([np.ones(n), np.sqrt(fc2b - F)]))
 
     # M2c: Sqrt free Fc
     res2c = optimize.minimize_scalar(
@@ -91,12 +105,30 @@ def fit_scaling_family(F, Y, SE, fc_bounds=(0.4955, 0.510), fc_mid=0.5025, inclu
         bounds=(float(F.max()) + 1e-4, 2.5), method="bounded"
     )
     fc2c = float(res2c.x)
-    c2c, yh2c, chi2c, rms2c, rss2c = wls(np.column_stack([np.ones(n), np.sqrt(fc2c - F)]))
+    c2c, yh2c, chi2c, wrms2c, rms2c, rss2c = wls(np.column_stack([np.ones(n), np.sqrt(fc2c - F)]))
 
-    # M3: Free power law with Fc in [fc_lo, fc_hi]
+    # M3a: Power law at fixed Fc = fc_mid (k=3, df=n-3)
+    beta_grid = np.linspace(0.10, 2.00, 191)
+    prof_chi2_fix = np.zeros_like(beta_grid)
+    for i, b in enumerate(beta_grid):
+        prof_chi2_fix[i] = wls(np.column_stack([np.ones(n), np.maximum(fc_mid - F, 1e-12) ** b]))[2]
+    res3a = optimize.minimize_scalar(
+        lambda b: wls(np.column_stack([np.ones(n), np.maximum(fc_mid - F, 1e-12) ** b]))[2],
+        bounds=(0.10, 2.00), method="bounded"
+    )
+    beta3a = float(res3a.x)
+    c3a, yh3a, chi3a, wrms3a, rms3a, rss3a = wls(
+        np.column_stack([np.ones(n), np.maximum(fc_mid - F, 1e-12) ** beta3a])
+    )
+    df3a = max(n - 3, 1)
+    f_crit_fix = float(stats.f.ppf(0.95, 1, df3a)) if n > 3 else 3.8415
+    thresh_disp_fix = chi3a * (1.0 + f_crit_fix / df3a) if n > 3 else chi3a + 3.8415
+    ci_disp_fix = beta_grid[prof_chi2_fix <= thresh_disp_fix]
+
+    # M3: Free power law with bounded Fc in [fc_lo, fc_hi] (k=4, df=n-4)
     def obj_pl(params):
         fc, beta = params
-        if not (fc_lo <= fc <= fc_hi and 0.05 <= beta <= 2.5):
+        if not (fc_lo <= fc <= fc_hi and 0.10 <= beta <= 2.00):
             return 1e15
         return wls(np.column_stack([np.ones(n), (fc - F) ** beta]))[2]
 
@@ -107,23 +139,19 @@ def fit_scaling_family(F, Y, SE, fc_bounds=(0.4955, 0.510), fc_mid=0.5025, inclu
             if r.fun < best3[0]:
                 best3 = (r.fun, r.x)
     fc3, beta3 = float(best3[1][0]), float(best3[1][1])
-    c3, yh3, chi3, rms3, rss3 = wls(np.column_stack([np.ones(n), (fc3 - F) ** beta3]))
+    c3, yh3, chi3, wrms3, rms3, rss3 = wls(np.column_stack([np.ones(n), (fc3 - F) ** beta3]))
 
-    # Profile over beta (both weighted chi2 and unweighted RSS for F-distribution CI when overdispersed!)
-    beta_grid = np.linspace(0.10, 2.00, 77)
+    # Profile over beta with bounded Fc in [fc_lo, fc_hi]
     prof_chi2 = np.zeros_like(beta_grid)
-    prof_rssu = np.zeros_like(beta_grid)
     for i, b in enumerate(beta_grid):
         rb = optimize.minimize_scalar(
             lambda fc: wls(np.column_stack([np.ones(n), (fc - F) ** b]))[2],
             bounds=(fc_lo, fc_hi), method="bounded"
         )
         prof_chi2[i] = rb.fun
-        prof_rssu[i] = wls(np.column_stack([np.ones(n), (rb.x - F) ** b]))[4]
 
-    # Dispersion-adjusted 95% CI on beta using F_{1, df} when chi2/df > 1!
     df3 = max(n - 4, 1)
-    phi_disp = max(1.0, chi3 / df3)  # overdispersion factor (accounts for unmodeled centennial scatter!)
+    phi_disp = max(1.0, chi3 / df3)
     f_crit = float(stats.f.ppf(0.95, 1, df3)) if n > 4 else 3.8415
     thresh_chi2 = chi3 + 3.8415
     thresh_disp = chi3 * (1.0 + f_crit / df3) if n > 4 else chi3 + 3.8415
@@ -131,11 +159,10 @@ def fit_scaling_family(F, Y, SE, fc_bounds=(0.4955, 0.510), fc_mid=0.5025, inclu
     ci_disp = beta_grid[prof_chi2 <= thresh_disp]
 
     # M4: Quadratic
-    c4, yh4, chi4, rms4, rss4 = wls(np.column_stack([np.ones(n), F, F ** 2]))
+    c4, yh4, chi4, wrms4, rms4, rss4 = wls(np.column_stack([np.ones(n), F, F ** 2]))
 
-    # Gaussian-residual AICc (using unweighted RSS so overdispersion doesn't distort AICc!)
+    # Gaussian-residual AICc (exact for OLS; for WLS, computed on weighted MSE chi2/Wsum)
     def aicc_gauss(rss, k):
-        # k_eff includes residual variance sigma^2
         ke = k + 1
         aic = n * np.log(max(rss / n, 1e-12)) + 2 * ke
         corr = (2 * ke * (ke + 1)) / (n - ke - 1) if (n - ke - 1) > 0 else np.nan
@@ -143,18 +170,46 @@ def fit_scaling_family(F, Y, SE, fc_bounds=(0.4955, 0.510), fc_mid=0.5025, inclu
 
     return {
         "n": n,
-        "linear": {"chi2": chi1, "rmse": rms1, "aicc": aicc_gauss(rss1, 2), "Psi0": float(c1[0]), "slope": float(c1[1])},
-        "sqrt_mid": {"chi2": chi2a, "rmse": rms2a, "aicc": aicc_gauss(rss2a, 2), "Fc": fc_mid, "Psi_c": float(c2a[0]), "A": float(c2a[1])},
-        "sqrt_bnd": {"chi2": chi2b, "rmse": rms2b, "aicc": aicc_gauss(rss2b, 3), "Fc": fc2b, "Psi_c": float(c2b[0]), "A": float(c2b[1])},
-        "sqrt_free": {"chi2": chi2c, "rmse": rms2c, "aicc": aicc_gauss(rss2c, 3), "Fc": fc2c, "Psi_c": float(c2c[0]), "A": float(c2c[1])},
+        "weighting": "OLS" if is_ols else "WLS",
+        "objective_favors_sqrt_over_lin": bool(chi2a < chi1),
+        "linear": {
+            "chi2": chi1, "wrmse": wrms1, "rmse": rms1,
+            "aicc_ols_rss": aicc_gauss(rss1, 2),
+            "Psi0": float(c1[0]), "slope": float(c1[1]),
+        },
+        "sqrt_mid": {
+            "chi2": chi2a, "wrmse": wrms2a, "rmse": rms2a,
+            "aicc_ols_rss": aicc_gauss(rss2a, 2),
+            "Fc": fc_mid, "Psi_c": float(c2a[0]), "A": float(c2a[1]),
+        },
+        "sqrt_bnd": {
+            "chi2": chi2b, "wrmse": wrms2b, "rmse": rms2b,
+            "aicc_ols_rss": aicc_gauss(rss2b, 3),
+            "Fc": fc2b, "Psi_c": float(c2b[0]), "A": float(c2b[1]),
+        },
+        "sqrt_free": {
+            "chi2": chi2c, "wrmse": wrms2c, "rmse": rms2c,
+            "aicc_ols_rss": aicc_gauss(rss2c, 3),
+            "Fc": fc2c, "Psi_c": float(c2c[0]), "A": float(c2c[1]),
+        },
+        "power_law_fixFc": {
+            "chi2": chi3a, "wrmse": wrms3a, "rmse": rms3a,
+            "Fc": fc_mid, "beta": beta3a, "Psi_c": float(c3a[0]), "A": float(c3a[1]),
+            "beta_ci95_disp": [float(ci_disp_fix[0]), float(ci_disp_fix[-1])] if len(ci_disp_fix) else [np.nan, np.nan],
+        },
         "power_law": {
-            "chi2": chi3, "rmse": rms3, "aicc": aicc_gauss(rss3, 4),
+            "chi2": chi3, "wrmse": wrms3, "rmse": rms3,
+            "aicc_ols_rss": aicc_gauss(rss3, 4),
             "Fc": fc3, "beta": beta3, "Psi_c": float(c3[0]), "A": float(c3[1]),
             "dispersion_factor": float(phi_disp),
             "beta_ci95_naive": [float(ci_naive[0]), float(ci_naive[-1])] if len(ci_naive) else [np.nan, np.nan],
             "beta_ci95_disp": [float(ci_disp[0]), float(ci_disp[-1])] if len(ci_disp) else [np.nan, np.nan],
         },
-        "quadratic": {"chi2": chi4, "rmse": rms4, "aicc": aicc_gauss(rss4, 3), "coefs": [float(x) for x in c4]},
+        "quadratic": {
+            "chi2": chi4, "wrmse": wrms4, "rmse": rms4,
+            "aicc_ols_rss": aicc_gauss(rss4, 3),
+            "coefs": [float(x) for x in c4],
+        },
     }
 
 
@@ -175,7 +230,7 @@ def run_part1(data):
     rng = np.random.default_rng(2026)
 
     # ------------------------------------------------------------------
-    # 1. Stationary CESM1.0.5 Equilibria (tail-length & block-SE audit)
+    # 1. Stationary CESM1.0.5 Equilibria (tail-length & weighting audit: OLS, NW15, MBB20, DL-RE)
     # ------------------------------------------------------------------
     pi_cal = data["cesm_pi_psi26_cal"]  # 2950 yr, calibrated to native AMOC_transport_depth_0-1000m.nc
     on_keys = [
@@ -204,23 +259,53 @@ def run_part1(data):
             SE_mbb20.append(smbb)
             pts.append({"branch": nm, "FH": fh, "mean": m, "se_nw15": snw, "se_mbb20": smbb})
 
-        fits_nw = fit_scaling_family(F_arr, Y_arr, SE_nw15)
-        fits_mbb = fit_scaling_family(F_arr, Y_arr, SE_mbb20)
-        # Also block-bootstrap the parameter estimates directly by resampling each branch!
+        fits_ols = fit_scaling_family(F_arr, Y_arr, SE=None)
+        fits_nw = fit_scaling_family(F_arr, Y_arr, SE=SE_nw15)
+        fits_mbb = fit_scaling_family(F_arr, Y_arr, SE=SE_mbb20)
+        # Random-effects (DerSimonian-Laird-style between-branch variance tau^2 added to SE_nw15^2)
+        n_pts = len(F_arr)
+        tau2 = max(0.0, (fits_ols["sqrt_mid"]["rmse"] ** 2 * n_pts / (n_pts - 2)) - float(np.mean(np.square(SE_nw15))))
+        SE_re = np.sqrt(np.square(SE_nw15) + tau2)
+        fits_re = fit_scaling_family(F_arr, Y_arr, SE=SE_re)
+        fits_re["tau_between_Sv"] = float(np.sqrt(tau2))
+
+        # Exact leave-one-out cross-validation (LOOCV) & standardized equal-k Bayes factor (sqrt_mid vs linear)
+        Fa, Ya = np.asarray(F_arr, float), np.asarray(Y_arr, float)
+        def _loocv(xv, yv):
+            errs = []
+            for ii in range(len(yv)):
+                mm = np.arange(len(yv)) != ii
+                X_tr = np.column_stack([np.ones(len(yv) - 1), xv[mm]])
+                cc = np.linalg.lstsq(X_tr, yv[mm], rcond=None)[0]
+                errs.append(yv[ii] - (cc[0] + cc[1] * xv[ii]))
+            return float(np.sqrt(np.mean(np.square(errs))))
+        rss_l_ols = float(n_pts * fits_ols["linear"]["rmse"] ** 2)
+        rss_s_ols = float(n_pts * fits_ols["sqrt_mid"]["rmse"] ** 2)
+        bf_sqrt_over_lin = float((rss_l_ols / max(rss_s_ols, 1e-12)) ** ((n_pts - 2) / 2.0))
+
         tail_results[f"tail_{tail}yr"] = {
             "points": pts,
+            "fits_ols": fits_ols,
             "fits_nw15": fits_nw,
             "fits_mbb20": fits_mbb,
+            "fits_re_dl": fits_re,
+            "loocv_and_bayes_factor_ols": {
+                "loocv_rmse_lin": _loocv(Fa, Ya),
+                "loocv_rmse_sqrt_mid": _loocv(np.sqrt(0.5025 - Fa), Ya),
+                "bf_sqrt_over_lin_std_jeffreys": bf_sqrt_over_lin,
+                "log10_bf": float(np.log10(bf_sqrt_over_lin)),
+            },
         }
 
     # Moving-block bootstrap distribution of beta & linear-vs-sqrt delta-RMSE for tail=150yr across b=5,10,20,40
+    # Note: within-branch MBB reflects only short-to-decadal within-branch sampling uncertainty, NOT between-branch centennial dispersion!
     mbb_sens = {}
     tail_ref = 150
     raw_segs = [pi_cal[-tail_ref:]] + [data[f"cesm_br_{nm}_psi"][-tail_ref:] for nm, _ in on_keys]
     F_ref = np.array([0.0] + [fh for _, fh in on_keys])
     for b_len in [5, 10, 20, 40]:
         betas_boot = []
-        drms_boot = []  # rms_lin - rms_sqrt_mid (>0 means sqrt beats linear)
+        drms_boot = []  # rms_lin - rms_sqrt_mid (>0 means sqrt beats linear under OLS)
         n_boot = 600
         for _ in range(n_boot):
             yb = []
@@ -231,14 +316,12 @@ def run_part1(data):
                 idx = np.concatenate([np.arange(s, s + b_len) for s in st])[:n_s]
                 yb.append(np.mean(seg[idx]))
             yb = np.array(yb)
-            # Linear vs sqrt_mid unweighted RMSE
             c_l = np.polyfit(F_ref, yb, 1)
             r_l = np.sqrt(np.mean((yb - np.polyval(c_l, F_ref)) ** 2))
             Xs = np.column_stack([np.ones(len(F_ref)), np.sqrt(0.5025 - F_ref)])
             c_s = np.linalg.lstsq(Xs, yb, rcond=None)[0]
             r_s = np.sqrt(np.mean((yb - Xs @ c_s) ** 2))
             drms_boot.append(r_l - r_s)
-            # Best beta at Fc=0.5025
             res_b = optimize.minimize_scalar(
                 lambda beta: np.sum((yb - np.column_stack([np.ones(len(F_ref)), (0.5025 - F_ref) ** beta]) @
                                      np.linalg.lstsq(np.column_stack([np.ones(len(F_ref)), (0.5025 - F_ref) ** beta]), yb, rcond=None)[0]) ** 2),
@@ -250,23 +333,26 @@ def run_part1(data):
         mbb_sens[f"b_{b_len}yr"] = {
             "beta_median": float(np.median(betas_boot)),
             "beta_ci95": [float(np.percentile(betas_boot, 2.5)), float(np.percentile(betas_boot, 97.5))],
-            "frac_sqrt_beats_lin": float(np.mean(drms_boot > 0)),
-            "mean_drms_lin_minus_sqrt": float(np.mean(drms_boot)),
+            "frac_sqrt_beats_lin_ols": float(np.mean(drms_boot > 0)),
+            "mean_drms_lin_minus_sqrt_ols": float(np.mean(drms_boot)),
         }
 
     out["stationary_equilibria"] = tail_results
     out["stationary_mbb_sensitivity"] = mbb_sens
 
-    # Explicit PI-baseline & Leave-One-Out (LOO) sensitivity on unweighted tail=150yr fits
-    # (addresses PI control secular drift 18.72->16.71 Sv, yr 2750-2850 branching epoch, and 1550_QE slow transient)
+    # Explicit PI-baseline & Leave-One-Out (LOO) sensitivity on BOTH OLS and WLS(NW15) at tail=150yr
     def eval_subset(F_sub, Y_sub, SE_sub):
         F_sub, Y_sub, SE_sub = np.asarray(F_sub, float), np.asarray(Y_sub, float), np.asarray(SE_sub, float)
         n = len(F_sub)
-        c_l = np.polyfit(F_sub, Y_sub, 1)
-        rms_l = float(np.sqrt(np.mean((Y_sub - np.polyval(c_l, F_sub)) ** 2)))
+        W = 1.0 / np.maximum(SE_sub, 1e-5) ** 2
+        sw = np.sqrt(W)
+        Xl = np.column_stack([np.ones(n), F_sub])
         Xs = np.column_stack([np.ones(n), np.sqrt(0.5025 - F_sub)])
-        c_s = np.linalg.lstsq(Xs, Y_sub, rcond=None)[0]
-        rms_s = float(np.sqrt(np.mean((Y_sub - Xs @ c_s) ** 2)))
+        # True OLS
+        cl_o = np.linalg.lstsq(Xl, Y_sub, rcond=None)[0]
+        cs_o = np.linalg.lstsq(Xs, Y_sub, rcond=None)[0]
+        rms_l = float(np.sqrt(np.mean((Y_sub - Xl @ cl_o) ** 2)))
+        rms_s = float(np.sqrt(np.mean((Y_sub - Xs @ cs_o) ** 2)))
         res_b = optimize.minimize_scalar(
             lambda b: np.sum((Y_sub - np.column_stack([np.ones(n), (0.5025 - F_sub) ** b]) @
                               np.linalg.lstsq(np.column_stack([np.ones(n), (0.5025 - F_sub) ** b]), Y_sub, rcond=None)[0]) ** 2),
@@ -275,10 +361,30 @@ def run_part1(data):
         b_u = float(res_b.x)
         Xb = np.column_stack([np.ones(n), (0.5025 - F_sub) ** b_u])
         rms_b = float(np.sqrt(np.mean((Y_sub - Xb @ np.linalg.lstsq(Xb, Y_sub, rcond=None)[0]) ** 2)))
+        # True WLS (NW15)
+        cl_w = np.linalg.lstsq(Xl * sw[:, None], Y_sub * sw, rcond=None)[0]
+        cs_w = np.linalg.lstsq(Xs * sw[:, None], Y_sub * sw, rcond=None)[0]
+        chi2_l = float(np.sum(W * (Y_sub - Xl @ cl_w) ** 2))
+        chi2_s = float(np.sum(W * (Y_sub - Xs @ cs_w) ** 2))
+        # Exact OLS LOOCV & equal-k Bayes factor
+        def _loocv_sub(xv, yv):
+            errs = []
+            for ii in range(len(yv)):
+                mm = np.arange(len(yv)) != ii
+                Xtr = np.column_stack([np.ones(len(yv) - 1), xv[mm]])
+                cc = np.linalg.lstsq(Xtr, yv[mm], rcond=None)[0]
+                errs.append(yv[ii] - (cc[0] + cc[1] * xv[ii]))
+            return float(np.sqrt(np.mean(np.square(errs))))
+        bf_sub = float(((n * rms_l ** 2) / max(n * rms_s ** 2, 1e-12)) ** ((n - 2) / 2.0))
         return {
             "n": n, "F_points": [float(x) for x in F_sub], "Y_means": [float(x) for x in Y_sub],
-            "rmse_lin": rms_l, "rmse_sqrt_mid": rms_s, "rmse_pl_mid": rms_b, "beta_unweighted_Fc05025": b_u,
-            "sqrt_beats_lin": bool(rms_s < rms_l),
+            "ols_rmse_lin": rms_l, "ols_rmse_sqrt_mid": rms_s, "ols_rmse_pl_mid": rms_b,
+            "beta_ols_Fc05025": b_u, "ols_sqrt_beats_lin": bool(rms_s < rms_l),
+            "ols_loocv_lin": _loocv_sub(F_sub, Y_sub),
+            "ols_loocv_sqrt_mid": _loocv_sub(np.sqrt(0.5025 - F_sub), Y_sub),
+            "ols_bf_sqrt_over_lin": bf_sub,
+            "wls_nw15_chi2_lin": chi2_l, "wls_nw15_chi2_sqrt_mid": chi2_s,
+            "wls_nw15_sqrt_beats_lin": bool(chi2_s < chi2_l),
         }
 
     base_pts = tail_results["tail_150yr"]["points"]
@@ -305,7 +411,7 @@ def run_part1(data):
     }
 
     # ------------------------------------------------------------------
-    # 2. CESM_QE & CESM_QE_half Ramping Fits (Fit-Window Sensitivity + Rate-Induced Lag!)
+    # 2. CESM_QE & CESM_QE_half Ramping Fits (Fit-Window Sensitivity + Rate-Induced Lag)
     # ------------------------------------------------------------------
     t_qe = data["cesm_qe_time"][:1700]
     y_qe = data["cesm_qe_psi26"][:1700]
@@ -320,7 +426,6 @@ def run_part1(data):
         ("near_0.30_0.495", 0.30, 0.495),
         ("near_0.36_0.495", 0.36, 0.495),
     ]:
-        # 50-yr (0.015 Sv) non-overlapping bins inside [fmin, fmax]
         m = (F_qe >= fmin) & (F_qe <= fmax)
         F_sub, Y_sub = F_qe[m], y_qe[m]
         bin_w = 50
@@ -331,12 +436,19 @@ def run_part1(data):
         Fb = np.array([np.mean(F_sub[i * bin_w:(i + 1) * bin_w]) for i in range(nb)])
         Yb = np.array([np.mean(Y_sub[i * bin_w:(i + 1) * bin_w]) for i in range(nb)])
         SEb = np.array([newey_west_se(Y_sub[i * bin_w:(i + 1) * bin_w], max_lag=10) for i in range(nb)])
-        qe_windows[wlbl] = fit_scaling_family(Fb, Yb, SEb, fc_bounds=(max(0.4955, float(Fb.max()) + 1e-4), 0.525))
+        fc_b = (max(0.4955, float(Fb.max()) + 1e-4), 0.525)
+        w_fit = fit_scaling_family(Fb, Yb, SEb, fc_bounds=fc_b)
+        o_fit = fit_scaling_family(Fb, Yb, None, fc_bounds=fc_b)
+        w_fit["ols_comparison"] = {
+            "linear_rmse": o_fit["linear"]["rmse"],
+            "sqrt_mid_rmse": o_fit["sqrt_mid"]["rmse"],
+            "beta_fixFc": o_fit["power_law_fixFc"]["beta"],
+            "beta_bndFc": o_fit["power_law"]["beta"],
+        }
+        qe_windows[wlbl] = w_fit
 
-    # Quantify rate-induced undershoot lag between QE (3e-4), QE_half (1.5e-4), and stationary equilibria
     y_qeh = data["cesm_qeh_psi26"]
     fov_qeh = data["cesm_qeh_fov34s"]
-    F_qeh = 0.450 + 0.00015 * np.arange(len(y_qeh))
     lag_table = []
     for nm, fh in on_keys:
         iqe = int(round(fh / 0.0003))
@@ -357,8 +469,6 @@ def run_part1(data):
             "FovS_lag_QE_minus_Stat": f_qe - f_st,
         })
 
-    # Rate-lag-corrected CESM_QE branch: interpolate lag(F_H) linearly from (0,0) -> (0.18, lag18) -> (0.45..0.495)
-    # and also check exact van Westen reduced model residuals against stationary points!
     F_stat6 = np.array([0.0] + [fh for _, fh in on_keys])
     Y_stat6 = np.array([float(np.mean(pi_cal[-100:]))] + [float(np.mean(data[f"cesm_br_{nm}_psi"][-100:])) for nm, _ in on_keys])
     psi_vw_std, fc_vw_std = van_westen_reduced_model(F_stat6, Psi0=16.0, FovS0=0.22, c1=0.52, c2=20.0, eff=0.86)
@@ -376,62 +486,50 @@ def run_part1(data):
     F_surf = data["cesm_qe_fw_surf"][:1700]
     W_tot  = data["cesm_qe_fw_tot"][:1700] / SV_YR
 
-    # 20-yr averages (85 bins, matching van Westen et al. 2025 Fig. 7!)
     def avg20(x):
         return x[:1700].reshape(85, 20).mean(axis=1)
 
     p20, f20, s20, g20, n20, fs20, fh20, w20 = map(avg20, [y_qe, fov_qe, S_limb, F_gyre, F_ovN, F_surf, F_qe, W_tot])
     dWdt20 = np.gradient(w20, 20.0)
 
-    # Eq. 3: FovS = -S_limb * Psi / 35
     r2_eq3 = float(np.corrcoef(f20, -s20 * p20 / 35.0)[0, 1] ** 2)
     rmse_eq3 = float(np.sqrt(np.mean((f20 + s20 * p20 / 35.0) ** 2)))
 
-    # Eq. 4: Psi(S_limb) linear vs quadratic vs piecewise (local slope)
     sl_ps, ic_ps = np.polyfit(s20, p20, 1)
     r2_eq4_lin = float(np.corrcoef(s20, p20)[0, 1] ** 2)
     rmse_eq4_lin = float(np.sqrt(np.mean((p20 - (sl_ps * s20 + ic_ps)) ** 2)))
     q_ps = np.polyfit(s20, p20, 2)
     rmse_eq4_quad = float(np.sqrt(np.mean((p20 - np.polyval(q_ps, s20)) ** 2)))
-    slope_early = float(np.polyfit(s20[:40], p20[:40], 1)[0])   # yr 0-800
-    slope_mid   = float(np.polyfit(s20[40:70], p20[40:70], 1)[0]) # yr 800-1400
-    slope_late  = float(np.polyfit(s20[70:], p20[70:], 1)[0])   # yr 1400-1700
+    slope_early = float(np.polyfit(s20[:40], p20[:40], 1)[0])
+    slope_mid   = float(np.polyfit(s20[40:70], p20[40:70], 1)[0])
+    slope_late  = float(np.polyfit(s20[70:], p20[70:], 1)[0])
 
-    # Eq. 5 & 6: Fgyre(S_limb), FovN(S_limb)
     sl_g, ic_g = np.polyfit(s20, g20, 1)
     r2_eq5 = float(np.corrcoef(s20, g20)[0, 1] ** 2)
     sl_n, ic_n = np.polyfit(s20, n20, 1)
     r2_eq6 = float(np.corrcoef(s20, n20)[0, 1] ** 2)
 
-    # Surface flux scaling F_surf vs F_H (assumed 0.86 in vW25!)
     sl_fs, ic_fs = np.polyfit(fh20, fs20, 1)
     r2_fs = float(np.corrcoef(fh20, fs20)[0, 1] ** 2)
 
-    # Recalibrated reduced model using ACTUAL CESM global slopes (c2*(1-c1) = -sl_ps = 5.68, eff = sl_fs = 1.021!)
     psi_vw_recal, fc_vw_recal = van_westen_reduced_model(
         F_stat6, Psi0=float(Y_stat6[0]), FovS0=0.22,
         c1=0.0, c2=-float(sl_ps), n1=float(sl_n), g1=-float(sl_g), eff=float(sl_fs)
     )
-    # Also using actual CESM global slope c2*(1-c1) = 5.68 with geometric eff = 0.86
     psi_vw_c2only, fc_vw_c2only = van_westen_reduced_model(
         F_stat6, Psi0=float(Y_stat6[0]), FovS0=0.22,
         c1=0.0, c2=-float(sl_ps), n1=float(sl_n), g1=-float(sl_g), eff=0.86
     )
 
-    # Also test what happens to Psi(F_H) when Eq. (4) uses the empirical quadratic Psi(S) = q0*S^2 + q1*S + q2!
-    # Solve steady-state freshwater balance: -S*Psi(S)/35 - n1*S - g1*S + const = -eff_surf * F_H
     S_grid = np.linspace(-0.55, 1.20, 2000)
     Psi_S_quad = np.polyval(q_ps, S_grid)
-    # Steady freshwater balance anomaly relative to S0 = s20[0]:
     F_export = (-S_grid * Psi_S_quad / 35.0) - (sl_n * S_grid + ic_n) + (sl_g * S_grid + ic_g)
-    # Equilibrium F_H(S) = -(F_export(S) - F_export(s0)) / sl_fs
     F_exp0 = float(np.interp(s20[0], S_grid, F_export))
     FH_of_S = -(F_export - F_exp0) / sl_fs
     imax_fh = int(np.argmax(FH_of_S))
     fc_quad_closure = float(FH_of_S[imax_fh])
     psi_c_quad_closure = float(Psi_S_quad[imax_fh])
 
-    # Fit power-law beta to the empirical quadratic-closure branch over F in [0, 0.98*fc_quad_closure]!
     m_on_q = (np.arange(len(S_grid)) <= imax_fh) & (FH_of_S >= 0.0) & (FH_of_S <= 0.98 * fc_quad_closure)
     Fq_b, Pq_b = FH_of_S[m_on_q], Psi_S_quad[m_on_q]
     res_bq_wide = optimize.minimize_scalar(
