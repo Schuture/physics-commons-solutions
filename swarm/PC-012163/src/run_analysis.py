@@ -14,13 +14,13 @@ from analyze_all import (
     bpl, fit_bpl, fit_power_law, sod_exact, load_ts,
     jinno_2019_d3, load_Tplus_bin, gw_spectrum_from_Tplus,
     radial_model_Tplus_2bubble, radial_model_2208_2bubble,
-    export_stress_table, DATA_DIR, PLOT_DIR
+    export_stress_table, load_real_matrix, fit_bpl_bootstrap,
+    fit_bpl_paired_diff, DATA_DIR, PLOT_DIR
 )
 
-TMP = ".tmp/PC-012163"
-R1D = os.path.join(TMP, "r1d")
-R2D = os.path.join(TMP, "r2d")
-RMC = os.path.join(TMP, "rmc")
+R1D = os.path.join(DATA_DIR, "r1d_ts")
+R2D = os.path.join(DATA_DIR, "r2d_ts")
+RMC = os.path.join(DATA_DIR, "rmc")
 
 def analyze_1d():
     out = {"validation": {}, "convergence": [], "a100_conv": [], "ambient": [], "wake": [], "planar_col": [], "swpulse": []}
@@ -80,12 +80,21 @@ def analyze_1d():
             rs_end=float(rs[-1]),
             vs_late=float((rs[-1] - rs[max(0, int(0.75*len(rs)))]) / max(1e-12, t[-1] - t[max(0, int(0.75*len(t)))])),
         )
-        for name, a, b in [("win18", 1.05, 1.8), ("early", 1.05, 1.5), ("mid", 1.5, 2.5), ("late", 2.0, float(t[-1])), ("full", 1.05, float(t[-1]))]:
-            m = (t >= a) & (t <= b)
+        for name, a, b in [
+            ("win18", 1.05, 1.8),
+            ("w1", 1.05, 1.5), ("w2", 1.5, 2.0), ("w3", 2.0, 2.5), ("w4", 2.5, 3.5),
+            ("c28", 1.05, 2.8),
+            ("early", 1.05, 1.5), ("mid", 1.5, 2.5), ("late", 2.0, float(t[-1])), ("full", 1.05, float(t[-1]))
+        ]:
+            if name in ("w1", "w2", "w3", "w4", "c28") and float(t[-1]) < b - 0.05:
+                continue
+            m = (t >= a) & (t <= min(b, float(t[-1])))
             if np.sum(m) >= 5:
                 res[f"sTrr_{name}"] = fit_power_law(rp[m], Trr[m])[0]
                 res[f"sSig_{name}"] = fit_power_law(rp[m], Sig[m])[0]
                 res[f"sIrr_{name}"] = fit_power_law(rp[m], Irr[m])[0]
+                res[f"xi_{name}"]   = 2.0 - res[f"sIrr_{name}"]
+                res[f"xi_rc_{name}"] = 2.0 - fit_power_law(rc[m], Irr[m])[0]
                 res[f"sf_{name}"]   = res[f"sIrr_{name}"] - 3.0
                 res[f"su2_{name}"]  = fit_power_law(t[m], np.maximum(1e-12, gp[m]**2 - 1.0))[0]
                 res[f"sfwhm_{name}"] = fit_power_law(rp[m], np.maximum(1e-8, fwhm[m]))[0]
@@ -189,7 +198,11 @@ def analyze_1d():
     return out
 
 def analyze_mc():
-    out = {"table1_repro": [], "convergence": [], "measured_ambient": [], "measured_wake": [], "measured_swpulse": []}
+    out = {
+        "table1_repro": [], "table1_hires_L16": [], "hires_L16_measured": [],
+        "paired_significance_L16": {}, "convergence": [], "convergence_paired": [],
+        "measured_ambient": [], "measured_wake": [], "measured_swpulse": []
+    }
     ref = {
         "env":     (3.78, 3.08, 0.98, 1.91, 1.33, 3.8),
         "xi2_v1":  (5.94, 1.03, 1.87, 1.39, 0.57, 4.0),
@@ -211,10 +224,8 @@ def analyze_mc():
         d = np.loadtxt(path)
         w, S, sem = d[:, 0], d[:, 1], d[:, 3]
         fit = fit_bpl(w, S, sem, wmin=0.03, wmax=wmax)
-        # Clean integrated efficiency over [0.03, wmax] (excludes aliasing!)
         m = (w >= 0.03) & (w <= wmax)
         I_clean = float(np.trapezoid(S[m], np.log(w[m])))
-        # Analytic extrapolated integral of BPL from 0 to inf
         wf = np.geomspace(1e-3, 1e3, 2000)
         Sf = bpl(wf, fit["A"], fit["a"], fit["b"], fit["c"], fit["wp"])
         I_bpl = float(np.trapezoid(Sf, np.log(wf)))
@@ -225,6 +236,51 @@ def analyze_mc():
         if res:
             res["ref_2208"] = dict(A100=r[0], a=r[1], b=r[2], c=r[3], wp=r[4])
             out["table1_repro"].append(res)
+
+    # High-resolution L=16 paired runs (with bootstrap errors & geometric-mean diagnostic)
+    for k in ["env", "xi2_v1", "xi3_v1", "xi2_vcs", "xi3_vcs", "amb_a20", "amb_a100", "wake_a100", "pkproxy_a20"]:
+        rp = f"{RMC}/hires_L16_{k}.real.dat"
+        dp = f"{RMC}/hires_L16_{k}.dat"
+        if not os.path.exists(rp): continue
+        w, M = load_real_matrix(rp)
+        entry = {"name": k, "file": os.path.basename(dp), "n_real": int(M.shape[0]), "fits": {}}
+        for wm in [3.8, 6.0, 8.0, 10.0]:
+            fb = fit_bpl_bootstrap(w, M, wmin=0.03, wmax=wm, n_boot=300)
+            entry["fits"][f"wmax_{wm:.1f}"] = fb
+        # Also geometric-mean fit at wmax=8.0 (log-space ensemble fit)
+        Sg = np.exp(np.mean(np.log(M), axis=0))
+        seg = Sg * np.std(np.log(M), axis=0, ddof=1) / np.sqrt(M.shape[0])
+        entry["fit_geom_wmax_8.0"] = fit_bpl(w, Sg, seg, wmin=0.03, wmax=8.0)
+        if k in ref:
+            r = ref[k]
+            entry["ref_2208"] = dict(A100=r[0], a=r[1], b=r[2], c=r[3], wp=r[4])
+            out["table1_hires_L16"].append(entry)
+        else:
+            out["hires_L16_measured"].append(entry)
+
+    # Paired significance tests at L=16 vs xi3_v1
+    xi3_rp = f"{RMC}/hires_L16_xi3_v1.real.dat"
+    if os.path.exists(xi3_rp):
+        w, M_xi3 = load_real_matrix(xi3_rp)
+        for tgt in ["amb_a20", "amb_a100", "wake_a100", "pkproxy_a20"]:
+            tp = f"{RMC}/hires_L16_{tgt}.real.dat"
+            if not os.path.exists(tp): continue
+            _, M_t = load_real_matrix(tp)
+            out["paired_significance_L16"][f"{tgt}_minus_xi3_v1"] = {
+                f"wmax_{wm:.1f}": fit_bpl_paired_diff(w, M_t, M_xi3, wmin=0.03, wmax=wm, n_boot=400)
+                for wm in [3.8, 8.0, 10.0]
+            }
+
+    # New paired convergence runs (conv2_*.dat)
+    for p in sorted(glob.glob(f"{RMC}/conv2_*.dat")):
+        if p.endswith(".real.dat"): continue
+        rp = p[:-4] + ".real.dat"
+        if os.path.exists(rp):
+            w, M = load_real_matrix(rp)
+            row = {"file": os.path.basename(p), "n_real": int(M.shape[0])}
+            for wm in [3.8, 8.0]:
+                row[f"wmax_{wm:.1f}"] = fit_bpl_bootstrap(w, M, wmin=0.03, wmax=wm, n_boot=80)
+            out["convergence_paired"].append(row)
 
     for p in sorted(glob.glob(f"{RMC}/conv_*.dat")):
         res = parse_mc(p, wmax=3.8)
@@ -331,6 +387,34 @@ def analyze_2d():
                         np.column_stack([kgrid, s_raw, s_win]),
                         delimiter=",", header="kRc,spec2d_raw,spec2d_win", comments=""
                     )
+        else:
+            csv_p = f"{DATA_DIR}/spec2d_{tag}.csv"
+            if os.path.exists(csv_p):
+                sc = np.loadtxt(csv_p, delimiter=",", skiprows=1)
+                kgrid, s_raw, s_win = sc[:, 0], sc[:, 1], sc[:, 2]
+                row["E_gw_raw"] = float(np.trapezoid(s_raw, np.log(kgrid)))
+                row["E_gw_win"] = float(np.trapezoid(s_win, np.log(kgrid)))
+                ik_p = int(np.argmax(s_win))
+                row["k_peak"] = float(kgrid[ik_p])
+                row["spec_peak"] = float(s_win[ik_p])
+                if sc.shape[1] >= 5:
+                    er_win = sc[:, 4]
+                    row["E_gw_env1d_win"] = float(np.trapezoid(er_win, np.log(kgrid)))
+                    row["ratio_2d_to_env1d"] = float(row["E_gw_win"] / max(1e-30, row["E_gw_env1d_win"]))
+                    row["k_peak_env1d"] = float(kgrid[np.argmax(er_win)])
+                    row["spec_peak_env1d"] = float(np.max(er_win))
+                if sc.shape[1] >= 7:
+                    lv_win = sc[:, 6]
+                    row["E_gw_lv23_win"] = float(np.trapezoid(lv_win, np.log(kgrid)))
+                    row["ratio_2d_to_lv23"] = float(row["E_gw_win"] / max(1e-30, row["E_gw_lv23_win"]))
+                    row["k_peak_lv23"] = float(kgrid[np.argmax(lv_win)])
+                    row["spec_peak_lv23"] = float(np.max(lv_win))
+            elif os.path.exists(f"{DATA_DIR}/summary_2d.json"):
+                prev = json.load(open(f"{DATA_DIR}/summary_2d.json")).get("runs", [])
+                for pr in prev:
+                    if pr.get("tag") == tag:
+                        for kk in ("E_gw_raw", "E_gw_win", "k_peak", "spec_peak", "max_Tp_over_K", "max_Tp_k1_over_K"):
+                            if kk in pr: row[kk] = pr[kk]
         out["runs"].append(row)
     with open(f"{DATA_DIR}/summary_2d.json", "w") as f:
         json.dump(out, f, indent=2)
@@ -385,36 +469,43 @@ def make_plots(s1, smc, s2):
         ax[2].set_xlabel(r"$t/R_c$"); ax[2].set_title("Broadening & entropy jump"); ax[2].legend()
         plt.tight_layout(); plt.savefig(f"{PLOT_DIR}/fig2_planar_collision_a10.png", dpi=150); plt.close()
 
-    # Fig 3: Multi-bubble thin-shell GW spectra (Table 1 repro vs measured ambient & wake!)
-    fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.5))
-    for k, lbl in [("env", "Envelope"), ("xi2_v1", r"$R^{-2},v=1$ (bulk)"), ("xi3_v1", r"$R^{-3},v=1$ (LV23)"), ("xi3_vcs", r"$R^{-3},v=c_s$")]:
-        p = f"{RMC}/t1_{k}.dat"
+    # Fig 3: Multi-bubble thin-shell GW spectra (High-res L=16 Table 1 vs 2208.11697, and measured vs prescribed)
+    fig, ax = plt.subplots(1, 2, figsize=(12.2, 4.6))
+    ref_curves = {
+        "env":     (0.0378, 3.08, 0.98, 1.91, 1.33, "tab:blue", "Envelope"),
+        "xi2_v1":  (0.0594, 1.03, 1.87, 1.39, 0.57, "tab:orange", r"$R^{-2},v=1$ (bulk)"),
+        "xi3_v1":  (0.0514, 2.36, 2.36, 3.69, 0.66, "tab:green", r"$R^{-3},v=1$ (LV23)"),
+        "xi3_vcs": (0.0364, 2.02, 1.38, 1.48, 0.44, "tab:red", r"$R^{-3},v=c_s$"),
+    }
+    w_ref = np.geomspace(0.03, 8.5, 200)
+    for k, (A, a, b, c, wp, col, lbl) in ref_curves.items():
+        p = f"{RMC}/hires_L16_{k}.dat"
+        if not os.path.exists(p): p = f"{RMC}/t1_{k}.dat"
         if os.path.exists(p):
-            d = np.loadtxt(p); m = d[:, 0] <= 4.0
-            ax[0].loglog(d[m, 0], d[m, 1], label=lbl)
+            d = np.loadtxt(p); m = d[:, 0] <= 8.5
+            ax[0].loglog(d[m, 0], d[m, 1], "-", color=col, lw=1.8, label=lbl)
+            ax[0].loglog(w_ref, bpl(w_ref, A, a, b, c, wp), "--", color=col, lw=1.0, alpha=0.7)
+    ax[0].plot([], [], "k--", lw=1.0, alpha=0.7, label="2208.11697 Table 1")
     ax[0].set_xlabel(r"$2\pi f/\beta$"); ax[0].set_ylabel(r"$S_{\rm fluid}(f)$")
-    ax[0].set_title("Repro of 2208.11697 Table 1"); ax[0].legend(fontsize=8)
+    ax[0].set_title(r"Prescribed models ($L\beta=16, n_\Omega=6000$) vs 2208.11697"); ax[0].legend(fontsize=7.5)
 
-    for p, lbl, ls in [
-        (f"{RMC}/t1_xi3_v1.dat", r"LV23 $R^{-3}, v=1$", ":"),
-        (f"{RMC}/t1_xi2_v1.dat", r"Bulk $R^{-2}, v=1$", "--"),
-        (f"{RMC}/meas_amb_a20_pkproxy.dat", r"Peak proxy ($\alpha=20$)", "-."),
-        (f"{RMC}/meas_amb_a10_g20_c3.dat", r"Measured amb $\alpha=10$", "-"),
-        (f"{RMC}/meas_amb_a20_g50_c3.dat", r"Measured amb $\alpha=20$", "-"),
-        (f"{RMC}/meas_amb_a100_g50_c3.dat", r"Measured amb $\alpha=100$", "-"),
-        (f"{RMC}/meas_wake_a20_g50_c3.dat", r"Measured wake $\alpha=20$", "-."),
-        (f"{RMC}/meas_wake_a100_g50_c3.dat", r"Measured wake $\alpha=100$", "-."),
+    for p, lbl, ls, col in [
+        (f"{RMC}/hires_L16_xi3_v1.dat", r"Prescribed $R^{-3}, v=1$", ":", "tab:blue"),
+        (f"{RMC}/hires_L16_xi2_v1.dat", r"Bulk $R^{-2}, v=1$", "--", "tab:orange"),
+        (f"{RMC}/hires_L16_pkproxy_a20.dat", r"Peak proxy ($\alpha=20$)", "-.", "tab:green"),
+        (f"{RMC}/hires_L16_amb_a20.dat", r"Measured amb $\alpha=20$", "-", "tab:purple"),
+        (f"{RMC}/hires_L16_amb_a100.dat", r"Measured amb $\alpha=100$", "-", "tab:brown"),
+        (f"{RMC}/hires_L16_wake_a100.dat", r"Measured wake $\alpha=100$", "-.", "tab:red"),
     ]:
         if os.path.exists(p):
-            d = np.loadtxt(p); m = d[:, 0] <= 3.8
-            ax[1].loglog(d[m, 0], d[m, 1], ls, label=lbl)
-    # 2403.03723 Sec. 2.1 Template I (BPL): n1=2.4, n2=-2.4, a1=1.2 (equiv to Eq.24 c=4.0)
-    w_lisa = np.geomspace(0.03, 3.8, 200)
+            d = np.loadtxt(p); m = d[:, 0] <= 8.5
+            ax[1].loglog(d[m, 0], d[m, 1], ls, color=col, lw=1.7, label=lbl)
+    w_lisa = np.geomspace(0.03, 8.5, 200)
     n1, n2, a1, wb = 2.4, -2.4, 1.2, 0.69
     S_lisa = 0.050 * (w_lisa / wb)**n1 * (0.5 + 0.5 * (w_lisa / wb)**a1)**((n2 - n1) / a1)
-    ax[1].loglog(w_lisa, S_lisa, "k--", lw=1.2, alpha=0.7, label=r"2403.03723 ($n_{1,2}=\pm 2.4, a_1=1.2$)")
+    ax[1].loglog(w_lisa, S_lisa, "k--", lw=1.2, alpha=0.75, label=r"2403.03723 ($n_{1,2}=\pm 2.4, a_1=1.2$)")
     ax[1].set_xlabel(r"$2\pi f/\beta$"); ax[1].set_ylabel(r"$S_{\rm fluid}(f)$")
-    ax[1].set_title("Measured-hydro vs prescribed thin-shell"); ax[1].legend(fontsize=6.5, ncol=1)
+    ax[1].set_title(r"Paired measured-hydro vs prescribed ($L\beta=16$)"); ax[1].legend(fontsize=7.2, ncol=1)
     plt.tight_layout(); plt.savefig(f"{PLOT_DIR}/fig3_mc_gw_spectra.png", dpi=150); plt.close()
 
     # Fig 4: 2D Axisymmetric 2-bubble GW spectrum vs 1D radial envelope & LV23
@@ -455,7 +546,8 @@ def make_plots(s1, smc, s2):
         plt.tight_layout(); plt.savefig(f"{PLOT_DIR}/fig4_2d_collision_gw.png", dpi=150); plt.close()
 
     # Fig 5: Convergence summary (1D a=10 & a=100, MC n_omega/L)
-    fig, ax = plt.subplots(1, 3, figsize=(13.5, 4.0))
+    from matplotlib.ticker import NullFormatter, FixedLocator, FixedFormatter
+    fig, ax = plt.subplots(1, 3, figsize=(13.8, 4.1))
     c1 = [r for r in s1["convergence"] if r["tag"] in ("conv_amb_4e4","conv_amb_2e4","conv_amb_1e4","conv_amb_5e5")]
     if c1:
         dxs = np.array([r["dx"] for r in c1])
@@ -464,6 +556,9 @@ def make_plots(s1, smc, s2):
         ax[0].semilogx(dxs, [r["Trr_t1.8"]/c1[-1]["Trr_t1.8"] for r in c1], "^-", label=r"$T_{rr}^{\rm peak}(1.8)$")
         ax[0].axhline(1.0, color="k", ls=":", lw=0.8)
         ax[0].invert_xaxis(); ax[0].set_xlabel(r"$\Delta x / R_c$"); ax[0].set_ylabel("Ratio to finest grid")
+        ax[0].xaxis.set_major_locator(FixedLocator([4e-4, 2e-4, 1e-4, 5e-5]))
+        ax[0].xaxis.set_major_formatter(FixedFormatter([r"$4\!\times\!10^{-4}$", r"$2\!\times\!10^{-4}$", r"$10^{-4}$", r"$5\!\times\!10^{-5}$"]))
+        ax[0].xaxis.set_minor_formatter(NullFormatter())
         ax[0].set_title(r"1D convergence ($\alpha=10,\gamma_w=20$)"); ax[0].legend(fontsize=8)
     ca = s1["a100_conv"]
     if ca:
@@ -473,16 +568,106 @@ def make_plots(s1, smc, s2):
         ax[1].semilogx(dxs, [r["Trr_end"]/ca[-1]["Trr_end"] for r in ca], "^-", label=r"$T_{rr}^{\rm peak}(1.15)$")
         ax[1].axhline(1.0, color="k", ls=":", lw=0.8)
         ax[1].invert_xaxis(); ax[1].set_xlabel(r"$\Delta x / R_c$"); ax[1].set_ylabel("Ratio to finest grid")
+        ax[1].xaxis.set_major_locator(FixedLocator([2e-4, 1e-4, 5e-5, 2.5e-5]))
+        ax[1].xaxis.set_major_formatter(FixedFormatter([r"$2\!\times\!10^{-4}$", r"$10^{-4}$", r"$5\!\times\!10^{-5}$", r"$2.5\!\times\!10^{-5}$"]))
+        ax[1].xaxis.set_minor_formatter(NullFormatter())
         ax[1].set_title(r"1D $\alpha=100,\gamma_w=50$ (peak vs $I_{rr}$)"); ax[1].legend(fontsize=8)
-    mc_nw = {r["file"]: r for r in smc["convergence"]}
-    nws = [(160, "conv_nw160.dat"), (640, "conv_nw640.dat"), (1200, "conv_nw1200.dat"), (2400, "conv_nw2400.dat")]
-    nws = [(n, mc_nw[k]["I_clean"]) for n, k in nws if k in mc_nw]
-    if nws:
-        ax[2].semilogx([x[0] for x in nws], [x[1] for x in nws], "o-", label=r"$I_{\rm clean}(n_\Omega)$")
-        ax[2].axhline(nws[-1][1], color="k", ls=":", lw=0.8)
-        ax[2].set_xlabel(r"$n_\Omega$ rays/bubble"); ax[2].set_ylabel(r"$\int_{0.03}^{3.8} S(w)\,d\ln w$")
-        ax[2].set_title(r"MC convergence ($\xi=3, v=1$)"); ax[2].legend(fontsize=8)
+    cp = {r["file"]: r for r in smc.get("convergence_paired", [])}
+    nws_b = [1200, 2400, 4800, 9600]
+    b_env = [cp[f"conv2_L12p5_nw{n}_c6_env.dat"]["wmax_8.0"]["b"] for n in nws_b if f"conv2_L12p5_nw{n}_c6_env.dat" in cp]
+    b_xi3 = [cp[f"conv2_L12p5_nw{n}_c6_xi3_v1.dat"]["wmax_8.0"]["b"] for n in nws_b if f"conv2_L12p5_nw{n}_c6_xi3_v1.dat" in cp]
+    b_amb = [cp[f"conv2_L12p5_nw{n}_c6_amb_a20.dat"]["wmax_8.0"]["b"] for n in nws_b if f"conv2_L12p5_nw{n}_c6_amb_a20.dat" in cp]
+    if len(b_env) == len(nws_b) and len(b_xi3) == len(nws_b):
+        ax[2].semilogx(nws_b, b_env, "o-", color="tab:blue", label=r"Envelope $b(n_\Omega)$")
+        ax[2].axhline(0.98, color="tab:blue", ls=":", lw=0.9, alpha=0.8)
+        ax[2].semilogx(nws_b, b_xi3, "s-", color="tab:green", label=r"$R^{-3},v=1$ $b(n_\Omega)$")
+        ax[2].axhline(2.36, color="tab:green", ls=":", lw=0.9, alpha=0.8)
+        if len(b_amb) == len(nws_b):
+            ax[2].semilogx(nws_b, b_amb, "^-", color="tab:purple", label=r"Amb $\alpha=20$ $b(n_\Omega)$")
+        ax[2].xaxis.set_major_locator(FixedLocator(nws_b))
+        ax[2].xaxis.set_major_formatter(FixedFormatter(["1200", "2400", "4800", "9600"]))
+        ax[2].xaxis.set_minor_formatter(NullFormatter())
+        ax[2].set_xlabel(r"$n_\Omega$ rays/bubble ($L\beta=12.5$, cube6)")
+        ax[2].set_ylabel(r"UV slope $b$ (fit $\omega \leq 8$)")
+        ax[2].set_title(r"MC UV-aliasing convergence")
+        ax[2].legend(fontsize=7.5, loc="center right")
+    else:
+        mc_nw = {r["file"]: r for r in smc["convergence"]}
+        nws = [(160, "conv_nw160.dat"), (640, "conv_nw640.dat"), (1200, "conv_nw1200.dat"), (2400, "conv_nw2400.dat")]
+        nws = [(n, mc_nw[k]["I_clean"]) for n, k in nws if k in mc_nw]
+        if nws:
+            ax[2].semilogx([x[0] for x in nws], [x[1] for x in nws], "o-", label=r"$I_{\rm clean}(n_\Omega)$")
+            ax[2].axhline(nws[-1][1], color="k", ls=":", lw=0.8)
+            ax[2].set_xlabel(r"$n_\Omega$ rays/bubble"); ax[2].set_ylabel(r"$\int_{0.03}^{3.8} S(w)\,d\ln w$")
+            ax[2].set_title(r"MC convergence ($\xi=3, v=1$)"); ax[2].legend(fontsize=8)
     plt.tight_layout(); plt.savefig(f"{PLOT_DIR}/fig5_convergence_summary.png", dpi=150); plt.close()
+
+    # Fig 6: Local decay exponent xi(R) across alpha & collapse vs gamma_peak
+    fig, ax = plt.subplots(1, 2, figsize=(12.2, 4.4))
+    bench_tags = [
+        ("amb_a1_g10_c3", r"$\alpha=1$"),
+        ("amb_a3_g10_c3", r"$\alpha=3$"),
+        ("amb_a5_g8_c3", r"$\alpha=5$"),
+        ("amb_a10_g20_c3", r"$\alpha=10$"),
+        ("amb_a20_g50_c3", r"$\alpha=20$"),
+        ("amb_a30_g50_c3", r"$\alpha=30$"),
+        ("amb_a100_g50_c3", r"$\alpha=100$"),
+    ]
+    cmap = plt.cm.viridis(np.linspace(0.05, 0.92, len(bench_tags)))
+    for (tag, lbl), col in zip(bench_tags, cmap):
+        p = f"{R1D}/{tag}.ts.dat"
+        if not os.path.exists(p): continue
+        _, d = load_ts(p)
+        t, rp, Irr, gp = d[:, 0], d[:, 2], d[:, 7], d[:, 4]
+        # Compute smooth local xi(R) over sliding +/- 8% windows in log R
+        R_grid = np.linspace(max(1.12, rp[0]*1.08), rp[-1]*0.94, 40)
+        xi_loc, gp_loc = [], []
+        for R0 in R_grid:
+            m = (rp >= R0*0.92) & (rp <= R0*1.08)
+            if np.sum(m) >= 4:
+                s, _ = fit_power_law(rp[m], Irr[m])
+                xi_loc.append(2.0 - s)
+                gp_loc.append(float(np.interp(R0, rp, gp)))
+            else:
+                xi_loc.append(np.nan); gp_loc.append(np.nan)
+        xi_loc = np.array(xi_loc); gp_loc = np.array(gp_loc)
+        ax[0].plot(R_grid, xi_loc, "-", lw=1.8, color=col, label=lbl)
+        ax[1].semilogx(gp_loc, xi_loc, "-", lw=1.8, color=col, label=lbl)
+    # Also overlay wake_a20 and wake_a100 as dashed curves
+    for tag, lbl, col in [("wake_a10_g20_c3", r"Wake $\alpha=10$", "tab:orange"),
+                          ("wake_a20_g50_c3", r"Wake $\alpha=20$", "tab:red"),
+                          ("wake_a100_g50_c3", r"Wake $\alpha=100$", "tab:brown")]:
+        p = f"{R1D}/{tag}.ts.dat"
+        if not os.path.exists(p): continue
+        _, d = load_ts(p)
+        rp, Irr, gp = d[:, 2], d[:, 7], d[:, 4]
+        R_grid = np.linspace(max(1.12, rp[0]*1.08), rp[-1]*0.94, 30)
+        xi_loc, gp_loc = [], []
+        for R0 in R_grid:
+            m = (rp >= R0*0.92) & (rp <= R0*1.08)
+            if np.sum(m) >= 4:
+                s, _ = fit_power_law(rp[m], Irr[m])
+                xi_loc.append(2.0 - s); gp_loc.append(float(np.interp(R0, rp, gp)))
+            else:
+                xi_loc.append(np.nan); gp_loc.append(np.nan)
+        ax[0].plot(R_grid, xi_loc, "--", lw=1.3, color=col, alpha=0.8, label=lbl)
+    ax[0].axhline(3.0, color="k", ls=":", lw=1.0, label=r"$\xi=3$ (2208.11697)")
+    ax[0].axhline(2.0, color="gray", ls="-.", lw=1.0, label=r"$\xi=2$ (bulk flow)")
+    ax[0].set_xlabel(r"$r_{\rm peak}/R_c$"); ax[0].set_ylabel(r"Local $\xi(R) = 2 - d\ln I_{rr}/d\ln r_{\rm peak}$")
+    ax[0].set_title(r"Local decay exponent $\xi(R)$ ($c_s^2=1/3$)")
+    ax[0].set_ylim(1.85, 3.05); ax[0].legend(fontsize=7.2, ncol=2, loc="lower right")
+
+    ax[1].axhline(3.0, color="k", ls=":", lw=1.0)
+    ax[1].axhline(2.0, color="gray", ls="-.", lw=1.0)
+    ax[1].set_xlabel(r"Local shock Lorentz factor $\gamma_{\rm peak}(R)$")
+    ax[1].set_ylabel(r"Local $\xi(R)$ (ambient $w_+$)")
+    ax[1].set_title(r"Trans-relativistic dissipation peak collapse")
+    ax[1].set_ylim(1.85, 3.05); ax[1].invert_xaxis()
+    ax[1].xaxis.set_major_locator(FixedLocator([6.0, 4.0, 3.0, 2.0, 1.5, 1.2, 1.0]))
+    ax[1].xaxis.set_major_formatter(FixedFormatter(["6", "4", "3", "2", "1.5", "1.2", "1"]))
+    ax[1].xaxis.set_minor_formatter(NullFormatter())
+    ax[1].legend(fontsize=7.8, loc="lower left")
+    plt.tight_layout(); plt.savefig(f"{PLOT_DIR}/fig6_local_xi.png", dpi=150); plt.close()
 
 if __name__ == "__main__":
     s1 = analyze_1d()

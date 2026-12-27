@@ -9,21 +9,21 @@
 
 Using custom C+OpenMP high-resolution shock-capturing (HRSC) relativistic barotropic Euler solvers (`hydro1d.c`, `hydro2d.c`) and an exact Filon-accelerated multi-bubble thin-shell GW Monte Carlo (`mc_gw.c`), we test the core hydrodynamic assumptions underlying the widely used thin-shell fluid gravitational-wave (GW) template of Lewicki & Vaskonen (`2208.11697` Table 1) and the LISA Cosmology Working Group reconstruction template (`2403.03723` Sec. 2.1):
 
-1. **Peak stress vs. GW-relevant column stress (`sph_ambient`, $\alpha \in [1, 100], \gamma_w \in [5, 50], c_s^2 \in \{1/3, 1/4\}$):**
+1. **Peak stress vs. GW-relevant column stress and local $\xi(R)$ (`sph_ambient`, $\alpha \in [1, 100], \gamma_w \in [5, 50], c_s^2 \in \{1/3, 1/4\}$):**
    - For a colliding fluid shell propagating into unperturbed ambient plasma ($w_+$), the *peak* radial stress $T_{rr}^{\rm peak}$ does **not** decay as $r^{-3}$ (`2208.11697` Fig. 3 assumption): at $\alpha=20, \gamma_w=50, c_s^2=1/3$, it steepens from $r^{-3.81}$ (early, $t \in [1.05, 1.5]R_c$) to $r^{-5.29}$ (late, $t \in [2.0, 3.5]R_c$), matching the isolated-shell effective theory of Jinno, Seong, Takimoto & Um (`1905.00899` Eqs. 4.37–4.39) in $\gamma_{\rm peak}(t=2R_c)$ to **0.8%** (`1.902` vs. `1.887`).
-   - However, the **GW-relevant column stress** $I_{rr}(t) = \int r^2 T_{rr}\,dr$ decays much more gently because shock broadening compensates peak decay: following `2208.11697` Eq. (21) ($T_{rr}\propto R^{-\xi_{\rm eff}}$, so $f_{\rm fluid}\propto R^{-(\xi_{\rm eff}+1)}$ and $I_{rr}\propto R^{2-\xi_{\rm eff}}$), we measure $\xi_{\rm eff} = 2 - s_{I_{rr}} = 2.68$ ($\alpha=1$) down to **$2.15$ ($\alpha=100$)** at $c_s^2=1/3$, nearly independent of $\gamma_w$ once $\gamma_w \gg \sqrt{\alpha}$, and shifting by only $+0.02$ to $+0.08$ at $c_s^2 = 1/4$.
+   - Shock broadening makes the **GW-relevant column stress** $I_{rr}(t) = \int r^2 T_{rr}\,dr$ decay more gently, but **not** as a single power law: defining the local exponent $\xi(R) \equiv 2 - d\ln I_{rr}/d\ln r_{\rm peak}$ ($f_{\rm fluid} \propto R^{-(\xi+1)}$ locally per `2208.11697` Eq. 22), $\xi(R)$ at $\alpha=20, \gamma_w=50, c_s^2=1/3$ rises steadily across common time windows from `2.227` ($t \in [1.05, 1.5]R_c$) through `2.403` ($[1.5, 2.0]$) and `2.601` ($[2.0, 2.5]$) to `2.790` ($[2.5, 3.5]$). Across $\alpha \in \{1, 3, 5, 10, 20, 30, 100\}$ ($c_s^2 = 1/3$), $\xi(R)$ decreases monotonically with $\alpha$ only at early times (`2.84 -> 2.65 -> 2.54 -> 2.36 -> 2.23 -> 2.17 -> 2.07` in $[1.05, 1.5]$), whereas in the late window $[2.5, 3.5]$ it is **non-monotonic** (`2.57 -> 2.77 -> 2.84 -> 2.86 -> 2.79 -> 2.72 -> 2.42`), collapsing onto a single universal trans-relativistic shock-dissipation peak curve $\xi(\gamma_{\rm peak})$ peaking at `2.84–2.87` around $\gamma_{\rm peak} \approx 1.15\text{–}1.30$ before relaxing downward toward the weak-shock acoustic limit ($\gamma_{\rm peak} \to 1$). Once $\gamma_w \gg \sqrt{\alpha}$, $\xi(R)$ saturates in every window; softening to $c_s^2 = 1/4$ steepens ambient $\xi(R)$ by $+0.003\text{–}+0.10$ ($+0.26$ early at $\alpha=1$).
 2. **Propagation into depleted partner wakes (`sph_wake`, `swpulse`):**
-   - When a shell enters the rarefied interior ($w_0/w_+ = 0.215$ at $\alpha=10$, $0.079$ at $\alpha=100$) left behind a colliding partner bubble, free expansion **re-accelerates** the shell ($\alpha=100$: $\gamma_{\rm peak}: 8.91 \to 14.94 \to 6.25$, $v_s = 0.995$; $\alpha=20$: $3.98 \to 5.83 \to 1.98$, $v_s = 0.945$) and drives $\xi_{\rm eff} \to \mathbf{2.01\text{–}2.16}$ (pure bulk-flow limit).
-   - In direct head-on spherical-shell collisions entering the partner wake (`swpulse`), the total stress temporarily dips during stagnation ($t/R_c \in [1.02, 1.05]$), then separates into an ingoing/outgoing pair whose outgoing shell ($t \ge 1.5 R_c$) retains **$I_{\rm out}/I_{1\text{sh}} = 1.03\text{–}1.09$** ($\alpha=3, 10, 20$), i.e., **~100% conserved** ($\xi_{\rm eff} \approx 2.00$).
+   - When a shell enters the rarefied interior ($w_0/w_+ = 0.215$ at $\alpha=10$, $0.079$ at $\alpha=100$) left behind a colliding partner bubble, free expansion **re-accelerates** the shell ($\alpha=100$: $\gamma_{\rm peak}: 8.91 \to 14.94 \to 6.25$, $v_s = 0.995$; $\alpha=20$: $3.98 \to 5.83 \to 1.98$, $v_s = 0.945$), pushing early $\xi_{[1.05,1.5]} \in [1.95, 2.08]$ (`1.98 -> 2.03` across $[1.05, 2.5]$ at $\alpha=100$, while weaker $\alpha = 1, 3$ still climb to `2.80–2.86` by $[2.5, 3.5]$).
+   - In direct head-on spherical-shell collisions entering the partner wake (`swpulse`), the total stress temporarily dips during stagnation ($t/R_c \in [1.02, 1.05]$), then separates into an ingoing/outgoing pair whose outgoing shell ($t \ge 1.5 R_c$) retains **$I_{\rm out}/I_{1\text{sh}} = 1.03\text{–}1.09$** ($\alpha=3, 10, 20$), i.e., **~100% conserved** ($\xi \approx 2.00$).
 3. **Head-on planar collisions (`planar_thin_col`, `pthin_asym_a10`) are NOT unmodified passage:**
    - Two equal thin shells stagnate into an overheated compression slab where $\Sigma_{xx}$ plunges to **17.7%–23.9%** of its initial value ($w_{\rm max}/w_0 = 2.47\times$ at $\alpha=1$ to $56.3\times$ at $\alpha=100$, note wall-heating spike caveat below) and entropy jumps by **+15.7% ($\alpha=1$) to +181.2% ($\alpha=100$)** before re-expansion recovers **81.8%–94.0%** of $\Sigma_{xx}$ with FWHM broadened **$2.02\text{–}7.57\times$** and $T_{xx}^{\rm peak}$ reduced to **$0.370\text{–}0.093\times$**.
    - In an asymmetric collision ($R_2/R_1 = 2.0$, $\alpha=10, \gamma_w=20$), the heavy shell ($R_2=2$) retains **94.1%** of its $\Sigma_{xx}$ (`4.360/4.634`, $\gamma_{\rm peak}: 2.93 \to 2.94$) while the light shell ($R_1=1$) retains **83.8%** (`1.942/2.317`, $\gamma_{\rm peak}: 2.92 \to 2.28$), generating **+69.0%** total entropy.
-4. **Updated multi-bubble thin-shell GW spectra (`mc_gw.c`):**
-   - We reproduce all 5 prescribed-law columns of `2208.11697` Table 1 cleanly ($L\beta=12.5$, $n_{\rm real}=90$, $n_\Omega=1200$, $n_k=12$).
-   - Replacing the prescribed $R^{-3}$ law with our *measured* column stress $I_{rr}(t)$ (with analytic contour-rotated power-law tail) shifts the **$\alpha=20, \gamma_w=50$ benchmark** relative to both the peak-stress proxy (`amb_a20_pkproxy`: $100A=4.87\pm0.07, a=2.77, \omega_p=0.705, I_{\rm clean}=0.0935$) and the `2403.03723` LISA template ($100A=5.0, n_1=-n_2=2.4, a_1=1.2, \omega_p=0.69, I_{\rm clean}=0.1069$):
-     - **Ambient medium (`meas_amb_a20_g50_c3`):** $100A = \mathbf{5.80 \pm 0.08}$, $a = \mathbf{1.68 \pm 0.05}$, $b = \mathbf{1.83 \pm 0.08}$, $c = \mathbf{2.03 \pm 0.22}$, $2\pi f_p/\beta = \mathbf{0.569 \pm 0.007}$, $I_{\rm clean}[0.03,3.8] = \mathbf{0.1274}$ (**+36%** vs. peak proxy, **+19%** vs. `2403.03723`). At $\alpha=100$: $100A=6.10\pm0.08, a=1.32, \omega_p=0.564, I_{\rm clean}=0.1411$.
-     - **Depleted wake (`meas_wake_a100_g50_c3`):** $100A = \mathbf{6.51 \pm 0.09}$, $a = \mathbf{1.02 \pm 0.03}$, $b = \mathbf{1.61 \pm 0.06}$, $c = \mathbf{1.14 \pm 0.11}$, $2\pi f_p/\beta = \mathbf{0.565 \pm 0.008}$, $I_{\rm clean} = \mathbf{0.1573}$ (**+39%** vs. `2208.11697` $\xi=3, v=1$ `0.1132`, **+47%** vs. `2403.03723`), with IR slope flattening to the pure bulk-flow $a \simeq 1$ scaling.
-     - **EOS sensitivity ($c_s^2 = 1/4$ vs. $1/3$):** $<2.5\%$ shift in $I_{\rm clean}$ and $<0.5\%$ shift in $2\pi f_p/\beta$.
+4. **Updated multi-bubble thin-shell GW spectra (`mc_gw.c`, paired realizations at $L\beta=16.0, n_{\rm real}=45, n_\Omega=6000$, 6 cube-face $\hat k$, fit $\omega \in [0.03, 8.0]$):**
+   - **Benchmark against `2208.11697` Table 1:** Eliminating discrete-ray UV aliasing ($n_\Omega: 1200 \to 6000$), replacing oscillatory $E_1(-iy)$ interpolation with exact phase-demodulated $D(y)=e^{-iy}E_1(-iy)$, and fitting to $\omega_{\max} = 8.0$ resolves the large UV-shape discrepancies of our earlier $n_\Omega = 1200, \omega \le 3.8$ runs: `envelope` rises from $b = 0.44 \to \mathbf{0.88 \pm 0.05}$ (`1.11 ± 0.12` for $\omega \le 6$, ref `0.98 ± 0.05`) and $c = 0.99 \to \mathbf{1.95 \pm 0.17}$ (ref `1.91 ± 0.29`); `xi3_v1` rises from $b = 1.61 \to \mathbf{2.18 \pm 0.12}$ (ref `2.36 ± 0.09`) and $c = 1.86 \to \mathbf{3.54 \pm 0.41}$ (ref `3.69 ± 0.48`). However, **residual offsets remain unresolved**: our arithmetic-mean amplitudes $100A$ at $L\beta=16$, `cube6` sit `+16%–27%` above Table 1 (narrowing to `+5.5%–11.5%` under log-space geometric-mean fits, with isotropic `fib24` also lowering $100A$ by `~8%` vs `cube6`), and mild shape offsets remain in `xi2_v1` ($c = 2.15 \pm 0.25$ vs `1.39 ± 0.38`) and `xi3_vcs` ($a = 1.81 \pm 0.05$ vs `2.02 ± 0.08`).
+   - **Headline measured-stress spectra with combined statistical (bootstrap) + numerical convergence ($n_\Omega, L\beta, n_k, \omega_{\max}$) uncertainties:**
+     - **Ambient benchmark (`hires_L16_amb_a20`, $\alpha=20, \gamma_w=50, c_s^2=1/3$):** $100A = \mathbf{6.29 \pm 0.42_{\rm stat} \pm 0.66_{\rm conv}}$ (`±0.78 tot`), $a = \mathbf{1.95 \pm 0.10 \pm 0.16}$ (`±0.19`), $b = \mathbf{2.37 \pm 0.13 \pm 0.34}$ (`±0.36`), $c = \mathbf{3.65 \pm 0.49 \pm 0.96}$ (`±1.08`), $2\pi f_p/\beta = \mathbf{0.564 \pm 0.023 \pm 0.024}$ (`±0.033`), $I_{\rm clean}[0.03, 8.0] = \mathbf{0.1493 \pm 0.0095 \pm 0.0155}$ (`±0.0182`). On **paired realizations** against `xi3_v1` ($I_{\rm clean} = 0.1414$), `amb_a20` gives highly significant shifts in IR slope ($\Delta a = -0.343 \pm 0.014$, $-24\sigma$), UV slope ($\Delta b = +0.197 \pm 0.026$, $+7.5\sigma$, stable at `+0.15..+0.20` across all converged setups), peak frequency ($\Delta\omega_p = -0.106 \pm 0.006$, $-19\sigma$), and integrated power ($+5.6\%$, $+6.7\sigma$; $+33.2\%$ over the peak-stress proxy `0.1121`), whereas **$\Delta c = +0.11 \pm 0.10$ ($+1.2\sigma$) and $\Delta(100A) = +0.02 \pm 0.05$ ($+0.4\sigma$) are not statistically significant**.
+     - **Depleted wake (`hires_L16_wake_a100`, $\alpha=100, \gamma_w=50, c_s^2=1/3$):** $100A = \mathbf{7.00 \pm 0.46 \pm 0.69}$ (`±0.83`), $a = \mathbf{1.18 \pm 0.06 \pm 0.11}$ (`±0.13`), $b = \mathbf{2.16 \pm 0.11 \pm 0.32}$ (`±0.33`), $c = \mathbf{2.34 \pm 0.28 \pm 0.66}$ (`±0.72`), $2\pi f_p/\beta = \mathbf{0.551 \pm 0.027 \pm 0.035}$ (`±0.044`), $I_{\rm clean}[0.03, 8.0] = \mathbf{0.1834 \pm 0.0117 \pm 0.0180}$ (`±0.0215`). Against paired `xi3_v1`, `wake_a100` shifts $100A$ (`+0.73 ± 0.09`, $+8.0\sigma$), $a$ (`-1.11 ± 0.04`, $-28\sigma$), $c$ (`-1.20 ± 0.16`, $-7.7\sigma$), $\omega_p$ (`-0.119 ± 0.010`, $-12.5\sigma$), and $I_{\rm clean}$ (`+29.7%`, $+12.0\sigma$) significantly, while **$\Delta b = -0.015 \pm 0.028$ ($-0.5\sigma$) is not significant**.
+     - **EOS sensitivity ($c_s^2 = 1/4$ vs. $1/3$, $L\beta=12.5$ scan):** $<2.5\%$ shift in $I_{\rm clean}$ and $<0.5\%$ shift in $2\pi f_p/\beta$.
 5. **2D axisymmetric two-bubble collisions (`hydro2d.c`, $\alpha \in \{1,3,5\}, \gamma_w \in \{3,5,8\}$):**
    - Full 2D hydrodynamics breaks the radial thin-shell picture: upon collision, the shells shock and deflect radially along the $z=0$ symmetry plane into an **expanding Mach-stem compression ring** ($z_{\rm max} \approx 0.002 R_c$, $r_{\rm max}: 0.78 \to 1.82 R_c$ at $\alpha=1, \gamma_w=5$).
    - This shifts the two-bubble GW peak **$2.5\times\text{–}3.0\times$ higher in wavenumber** ($k_{\rm peak} R_c = \mathbf{5.73}$ at $\alpha=1$, $\mathbf{4.76}$ at $\alpha=3,5$ vs. $1.90$ for the overlap-zeroed 1D radial envelope and $1.58\text{–}1.90$ for the 1D LV23 radial-difference model).
@@ -65,9 +65,10 @@ $$
   We report both untapered (`raw`) and 10%-end cosine-tapered (`win`) integrals.
 
 ### 1.2 Multi-Bubble Thin-Shell GW Monte Carlo (`mc_gw.c`)
-Following `2208.11697` Eqs. (15)–(24) (units $\beta = 1$, $v_w = 1$ pre-collision), we draw Poisson-distributed bubbles in a periodic box of volume $V = L^3$ with nucleation rate $\Gamma \propto e^{\beta t}$, discard nucleations inside existing past light cones, and compute collision radii $R_c(\hat n)$ on $n_\Omega$ Fibonacci-spiral rays per bubble using bounding-radius-sorted minimum-image search (`qsort` + exact early exit). For each ray we integrate:
+Following `2208.11697` Eqs. (15)–(24) and `2012.07826` Appendix B (units $\beta = 1$, $v_w = 1$ pre-collision), we draw Poisson-distributed bubbles in a periodic box of volume $V = L^3$ with nucleation rate $\Gamma \propto e^{\beta t}$, discard nucleations inside existing past light cones, and compute collision radii $R_c(\hat n)$ on $n_\Omega$ Fibonacci-spiral rays per bubble using bounding-radius-sorted minimum-image search (`qsort` + exact early exit). For each ray we integrate:
 - Pre-collision ($0 < r < R_c$): $\int_0^{R_c} r^3 e^{i\omega(1-\cos\theta)r}\,dr$ (exact closed form, Taylor series for $|\omega(1-\cos\theta)R_c| < 10^{-2}$).
-- Post-collision ($r > R_c$): exact analytic expressions for `envelope` ($0$), `xi2_v1`/`xi2_vcs` ($f \propto R^{-2}$), and `xi3_v1`/`xi3_vcs` ($f \propto R^{-3}$, precomputed 4096-point $E_1(-iy)$ lookup table); for `table` mode, exact Filon quadrature over tabulated $(\tau, \hat R(\tau), \hat I(\tau))$ from `hydro1d` stored in a phase-demodulated 2D lookup table (`256 x 65` in $(\ln(\omega R_c), \cos\theta)$), plus an analytic Laplace-rotated power-law tail $\tau = \tau_L + i\lambda/[\omega R_c(1 - v_a \cos\theta)]$ fitted to the last 30% of each curve (`do_tail = 1`).
+- Post-collision ($r > R_c$): exact analytic expressions for `envelope` ($0$), `xi2_v1`/`xi2_vcs` ($f \propto R^{-3}$), and `xi3_v1`/`xi3_vcs` ($f \propto R^{-4}$). For $\xi=3$, we store the smooth phase-demodulated function $D(y) \equiv e^{-iy} E_1(-iy)$ on a 4096-point log grid ($y \in [10^{-6}, 10^4]$, evaluated via 1024-panel Simpson contour integration for $y \ge 4$ to $<10^{-6}$ accuracy) so that $e^{i\phi}E_1(-iy) = e^{i\omega(1-\cos\theta)R_c}D(y)$ with zero oscillatory interpolation error. For `table` mode, we use exact Filon quadrature over tabulated $(\tau, \hat R(\tau), \hat I(\tau))$ from `hydro1d` stored in a phase-demodulated 2D lookup table (`256 x 65` in $(\ln(\omega R_c), \cos\theta)$), plus a 128-panel Simpson Laplace-rotated power-law tail $\tau = \tau_L + i\lambda/[\omega R_c(1 - v_a \cos\theta)]$ fitted to the last 30% of each curve (`do_tail = 1`).
+- Wavevector averaging & paired uncertainty quantification: `mc_gw.c` supports both the 6 cube-face normal directions (`n_k = -6`, matching `2012.07826` / `2208.11697`) and Fibonacci $\hat k$ grids (`n_k = 6, 12, 24`), as well as simultaneous `batch` evaluation of multiple prescribed and measured stress models on **identical bubble realizations** with per-realization spectra saved to `*.real.dat`. This enables exact realization-level bootstrap error estimation (accounting for cross-frequency correlations) and paired-realization difference significance tests (`fit_bpl_bootstrap` and `fit_bpl_paired_diff` in `src/analyze_all.py`).
 - Spectral fit (`2208.11697` Eq. 24):
   $$
   S_{\rm fluid}(\omega) = \frac{A(a+b)^c}{\left[b(\omega/\omega_p)^{-a/c} + a(\omega/\omega_p)^{b/c}\right]^c}, \qquad \omega \equiv \frac{2\pi f}{\beta}.
@@ -131,20 +132,27 @@ Following `2208.11697` Eqs. (15)–(24) (units $\beta = 1$, $v_w = 1$ pre-collis
 
 *\*At coarse $\Delta x \ge 2\times 10^{-4}$, a 1-cell Noh-type wall-heating spike inflates `w_max/w_0` at $x=0$; integral quantities ($\Sigma_{\rm rec}$, $\Delta S/S_0$) are already converged to $<0.3\%$ at $\Delta x = 10^{-4}$.*
 
-### 2.3 Multi-Bubble MC Convergence (`xi3_v1`, `seed=42`, fit $\omega \in [0.03, 3.8]$)
-| File | $L\beta$ | $n_{\rm real}$ | $n_\Omega$ | $n_k$ | $\langle N_b\rangle$ | $100A$ | $a$ | $b$ | $c$ | $\omega_p$ | $I_{\rm clean}[0.03,3.8]$ |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `conv_nw160.dat` | 12.5 | 30 | 160 | 12 | 76.5 | 5.49±0.19 | 1.83 | 0.58 | 0.64 | 0.579 | 0.1262 |
-| `conv_nw640.dat` | 12.5 | 30 | 640 | 12 | 76.5 | 5.49±0.10 | 2.04 | 1.67 | 2.13 | 0.657 | 0.1159 |
-| `conv_nw1200.dat` | 12.5 | 30 | 1200 | 12 | 76.5 | 5.45±0.10 | 2.07 | 1.74 | 2.30 | 0.660 | **0.1156** |
-| `conv_nw2400.dat` | 12.5 | 30 | 2400 | 12 | 76.5 | 5.45±0.10 | 2.07 | 1.76 | 2.32 | 0.661 | **0.1156** |
-| `conv_L10.dat` | 10.0 | 30 | 1200 | 12 | 44.5 | 4.62±0.12 | 1.95 | 1.49 | 1.49 | 0.750 | 0.0919 |
-| `conv_L16.dat` | 16.0 | 30 | 1200 | 12 | 160.1 | 5.64±0.05 | 2.06 | 1.65 | 2.20 | 0.645 | 0.1198 |
-| `conv_nk6.dat` | 12.5 | 30 | 1200 | 6 | 76.5 | 5.06±0.14 | 2.26 | 1.67 | 2.83 | 0.665 | 0.1148 |
-| `conv_nk24.dat` | 12.5 | 30 | 1200 | 24 | 76.5 | 5.53±0.08 | 1.97 | 1.43 | 1.64 | 0.630 | 0.1152 |
-| `conv_nr90.dat` | 12.5 | 90 | 1200 | 12 | 76.0 | 5.55±0.08 | 2.02 | 1.61 | 1.86 | 0.683 | 0.1132 |
+### 2.3 Multi-Bubble MC Convergence & UV-Aliasing Diagnosis (Paired Runs, fit $\omega \in [0.03, 8.0]$)
+While the integrated spectrum $I_{\rm clean}[0.03, 3.8]$ already plateaus at $n_\Omega = 1200$ (`0.1156 -> 0.1156` in our legacy `conv_nw*.dat` checks), the **UV spectral shape $(b, c)$** is far more sensitive to discrete Fibonacci-ray aliasing ($\propto \omega/n_\Omega$ noise floor wherever the post-collision integrand jumps at $R_c$, notably `envelope`, `xi2_vcs`, `xi3_vcs`) and to the periodic box size $L\beta$, $\hat k$-direction grid (`cube6` vs. Fibonacci `fib6/12/24`), and fit cutoff $\omega_{\max}$. Table 2d reports our **paired** convergence sweep (`conv2_*.dat`, $n_{\rm real}=30$, `seed=42`, identical bubble catalogs across modes, plus `hires_L16_*` at $n_{\rm real}=45$):
 
-Ray angular sampling is completely converged by $n_\Omega = 1200$ (`0.1156 -> 0.1156` at $n_\Omega = 2400$, UV clean up to $\omega \simeq 4$), $n_k$ is converged within `0.4%`, and $L\beta = 12.5 \to 16.0$ moves $I_{\rm clean}$ by only `+3.6%` (`0.1156 -> 0.1198`).
+**Table 2d — Paired MC convergence across $n_\Omega$, $L\beta$, and $\hat k$ grid (fit $\omega \in [0.03, 8.0]$; bootstrap $\pm$ shown on $100A$):**
+
+| Config (`conv2_*` / `hires_L16_*`) | $L\beta$ | $n_{\rm real}$ | $n_\Omega$ | $\hat k$ | `env` $b, c$ | `xi3_v1` $100A, a, b, c, I_8$ | `amb_a20` $100A, a, b, c, \omega_p, I_8$ | `wake_a100` $100A, a, b, c, I_8$ |
+|:---|---:|---:|---:|:---|:---|:---|:---|:---|
+| `nw1200_c6` | 12.5 | 30 | 1200 | `cube6` | `0.33, 0.89` | `5.83±0.45, 2.10, 1.75, 2.37, 0.1282` | `5.98±0.48, 1.75, 1.90, 2.38, 0.541, 0.1384` | `6.58±0.55, 1.08, 1.80, 1.62, 0.1692` |
+| `nw2400_c6` | 12.5 | 30 | 2400 | `cube6` | `0.53, 1.19` | `5.75±0.45, 2.17, 1.92, 2.83, 0.1280` | `5.89±0.49, 1.84, 2.09, 2.91, 0.544, 0.1383` | `6.52±0.55, 1.11, 1.90, 1.85, 0.1692` |
+| `nw4800_c6` | 12.5 | 30 | 4800 | `cube6` | `0.72, 1.54` | `5.74±0.45, 2.18, 1.95, 2.90, 0.1280` | `5.88±0.49, 1.85, 2.11, 2.98, 0.544, 0.1383` | `6.51±0.55, 1.12, 1.92, 1.88, 0.1691` |
+| `nw9600_c6` | 12.5 | 30 | 9600 | `cube6` | `0.77, 1.63` | `5.74±0.45, 2.19, 1.95, 2.91, 0.1280` | `5.88±0.49, 1.85, 2.12, 2.99, 0.544, 0.1383` | `6.51±0.55, 1.12, 1.93, 1.89, 0.1691` |
+| `L10_nw4800_c6` | 10.0 | 30 | 4800 | `cube6` | `0.89, 1.58` | `4.67±0.43, 2.01, 2.02, 2.35, 0.0980` | `4.73±0.45, 1.67, 2.17, 2.37, 0.686, 0.1055` | `5.16±0.47, 0.99, 1.94, 1.39, 0.1285` |
+| `hires_L16` | 16.0 | 45 | 6000 | `cube6` | `0.88, 1.95` | `6.27±0.40, 2.29, 2.18, 3.54, 0.1414` | `6.29±0.42, 1.95, 2.37, 3.65, 0.564, 0.1493` | `7.00±0.46, 1.18, 2.16, 2.34, 0.1834` |
+| `L12p5_f6` | 12.5 | 30 | 3000 | `fib6` | `0.68, 1.63` | `5.00±0.42, 2.49, 2.44, 4.81, 0.1187` | `5.04±0.44, 2.25, 2.80, 5.66, 0.564, 0.1263` | `5.67±0.52, 1.24, 2.41, 3.20, 0.1572` |
+| `L12p5_f12` | 12.5 | 30 | 3000 | `fib12` | `0.57, 1.11` | `5.43±0.38, 2.08, 1.78, 2.37, 0.1196` | `5.49±0.39, 1.75, 1.98, 2.51, 0.557, 0.1274` | `6.11±0.45, 1.03, 1.77, 1.51, 0.1581` |
+| `L12p5_f24` | 12.5 | 30 | 3000 | `fib24` | `0.61, 1.28` | `5.25±0.40, 2.23, 1.93, 3.00, 0.1194` | `5.37±0.41, 1.90, 2.11, 3.09, 0.545, 0.1274` | `6.03±0.46, 1.15, 1.95, 2.08, 0.1597` |
+
+Key convergence lessons (incorporated directly into the Sec. 4.2 uncertainty budget):
+- **Ray aliasing ($n_\Omega$):** For continuous-stress models (`xi3_v1`, `amb_a20`, `wake_a100`), $(a, b, c)$ converge to $\le 0.01$ between $n_\Omega = 4800$ and $9600$ (while `nw=1200` severely biased `xi3_v1` $b$ from `1.95` down to `1.75` and `c` from `2.91` down to `2.37`). For `envelope` (discontinuous cutoff at $R_c$), $b$ climbs dramatically from `0.33` ($n_\Omega=1200$) to `0.72` ($4800$) and `0.77` ($9600$) at $L\beta=12.5$ (`0.88` at $L\beta=16, n_\Omega=6000$, `1.11` for $\omega \le 6$).
+- **Box size ($L\beta$) & $\hat k$ grid:** Raising $L\beta: 12.5 \to 16.0$ shifts $100A$ by `+7%–9%`, $b$ by `+0.23–0.26`, and $c$ by `+0.46–0.67`. Comparing `cube6` against isotropic `fib12`/`fib24` at $L\beta=12.5$ (`fib12` and `fib24` agree in $I_8$ to `0.17%`) shows that `cube6` sits `+7%–9%` higher in $100A$ and $I_8$ due to periodic-box axis alignment while matching `fib24` closely in $(a, b, c)$ (e.g., `amb_a20`: `b=2.11` vs `2.11`, `c=2.98` vs `3.09`). Because `fib6` shows large single-direction fluctuations (`c=4.81–5.66`), we quantify $\Delta_k$ from $\max(|\text{cube6}-\text{fib12}|, |\text{cube6}-\text{fib24}|)$.
+- **Why legacy fit errors were underestimated:** `curve_fit(..., absolute_sigma=False)` rescaled covariance by $\sqrt{\chi^2/\text{dof}} \approx 0.5\text{–}0.7$ because frequency bins share the same realizations, understating realization variance by $\sim 3\text{–}5\times$ and omitting numerical convergence errors. In Sec. 4 we report full realization-bootstrap errors alongside quadrature convergence uncertainties.
 
 ![Convergence summary](plots/fig5_convergence_summary.png)
 
@@ -152,38 +160,50 @@ Ray angular sampling is completely converged by $n_\Omega = 1200$ (`0.1156 -> 0.
 
 ## 3. 1D Relativistic Fluid-Shell Results
 
-### 3.1 Spherical Post-Collision Decay: Ambient ($w_+$) vs. Depleted Wake ($w_0$)
-In `sph_ambient` (unperturbed $w_+$ ahead of the shell) and `sph_wake` (partner rarefied interior $w_0$), we fit $T_{rr}^{\rm peak} \propto r^{s_{T_{rr}}}$ and $I_{rr} \propto r^{s_{I_{rr}}}$, corresponding in `2208.11697` Eq. (21) to $T_{rr} \propto R^{-\xi_{\rm eff}}$ with $\xi_{\rm eff} = 2 - s_{I_{rr}}$ and $f_{\rm fluid} \propto R^{s_f}$ where $s_f = s_{I_{rr}} - 3 = -(\xi_{\rm eff} + 1)$.
+### 3.1 Spherical Post-Collision Decay: Local $\xi(R)$ in Ambient ($w_+$) vs. Depleted Wake ($w_0$)
+In `sph_ambient` (unperturbed $w_+$ ahead of the shell) and `sph_wake` (partner rarefied interior $w_0$), we define the local effective column-stress decay exponent
+$$
+\xi(R) \equiv 2 - \frac{d\ln I_{rr}}{d\ln r_{\rm peak}}, \qquad I_{rr}(t) = \int r^2 T_{rr}\,dr \propto R^{2-\xi(R)},
+$$
+corresponding locally to $f_{\rm fluid} \propto R^{-(\xi+1)}$ in `2208.11697` Eq. (22). Because post-collision shock deceleration is **not** a single power law, reporting one global exponent per $\alpha$ over heterogeneous $t_{\rm end}$ hides strong evolution in $R$ and non-monotonic dependence on $\alpha$. Below we report $\xi(R)$ over **four fixed common time windows** ($t/R_c \in [1.05, 1.5]$, $[1.5, 2.0]$, $[2.0, 2.5]$, $[2.5, 3.5]$) plus the common-span summary $[1.05, 2.8]$ shared by all 29 runs. (Using the stress centroid $r_{\rm cent}$ instead of $r_{\rm peak}$ gives nearly identical early-window exponents and is $+0.01$ to $+0.13$ steeper in late windows where shock broadening lags $r_{\rm cent}$ behind $r_{\rm peak}$; both are stored in `data/summary_1d.json`.)
 
 ![1D spherical decay at alpha=20, gamma_w=50](plots/fig1_sph_decay_a20.png)
 
-**Table 3a — Full `sph_ambient` scan (all runs $\Delta E/E_0 = 0.0$):**
+![Local decay exponent xi(R) across alpha and collapse vs gamma_peak](plots/fig6_local_xi.png)
 
-| Run | $\alpha$ | $\gamma_w$ | $c_s^2$ | $\Delta x/R_c$ | $t_{\rm end}$ | $s_{T_{rr}}$ (early/late/full) | $s_f=-(\xi_{\rm eff}+1)$ | $v_{s,\rm late}$ | $I_{rr}^{\rm end}/I_0$ | $\gamma_{\rm pk}: 1\to t_{\rm end}$ | $S_{\rm end}/S_0$ |
-|:---|---:|---:|---:|---:|---:|:---:|---:|---:|---:|:---:|---:|
-| `amb_a1_g3_c3` | 1 | 3 | 1/3 | 5.0e-4 | 3.0 | -4.64 / -3.95 / -4.27 | -3.807 | 0.669 | 0.447 | 1.41 -> 1.03 | 1.532 |
-| `amb_a1_g5_c3` | 1 | 5 | 1/3 | 5.0e-4 | 3.5 | -3.44 / -3.69 / -3.71 | -3.703 | 0.656 | 0.461 | 1.28 -> 1.02 | 1.404 |
-| `amb_a1_g10_c3` | 1 | 10 | 1/3 | 5.0e-4 | 3.5 | -3.22 / -3.61 / -3.57 | -3.680 | 0.656 | 0.476 | 1.26 -> 1.02 | 1.359 |
-| `amb_a1_g50_c3` | 1 | 50 | 1/3 | 5.0e-4 | 3.5 | -3.16 / -3.58 / -3.53 | -3.674 | 0.656 | 0.480 | 1.25 -> 1.02 | 1.347 |
-| `amb_a1_g5_c4` | 1 | 5 | 1/4 | 5.0e-4 | 3.0 | -3.25 / -3.76 / -3.63 | -3.799 | 0.604 | 0.475 | 1.24 -> 1.03 | 1.291 |
-| `amb_a1_g10_c4` | 1 | 10 | 1/4 | 5.0e-4 | 3.5 | -3.11 / -3.64 / -3.53 | -3.745 | 0.588 | 0.455 | 1.22 -> 1.02 | 1.290 |
-| `amb_a3_g5_c3` | 3 | 5 | 1/3 | 4.0e-4 | 3.5 | -4.74 / -4.41 / -4.66 | -3.808 | 0.704 | 0.423 | 1.96 -> 1.05 | 2.178 |
-| `amb_a3_g10_c3` | 3 | 10 | 1/3 | 4.0e-4 | 3.5 | -3.83 / -4.35 / -4.35 | -3.779 | 0.706 | 0.442 | 1.77 -> 1.05 | 1.984 |
-| `amb_a3_g50_c3` | 3 | 50 | 1/3 | 4.0e-4 | 3.5 | -3.65 / -4.32 / -4.27 | -3.770 | 0.706 | 0.447 | 1.74 -> 1.05 | 1.936 |
-| `amb_a3_g10_c4` | 3 | 10 | 1/4 | 4.0e-4 | 3.5 | -3.67 / -4.42 / -4.34 | -3.863 | 0.644 | 0.417 | 1.69 -> 1.05 | 1.816 |
-| `amb_a5_g8_c3` | 5 | 8 | 1/3 | 3.0e-4 | 3.0 | -4.31 / -4.77 / -4.77 | -3.736 | 0.763 | 0.500 | 2.27 -> 1.12 | 2.378 |
-| `amb_a10_g10_c3` | 10 | 10 | 1/3 | 2.5e-4 | 3.5 | -4.43 / -5.03 / -5.03 | -3.662 | 0.782 | 0.495 | 3.15 -> 1.14 | 3.396 |
-| `amb_a10_g20_c3` | 10 | 20 | 1/3 | 2.5e-4 | 3.5 | -3.96 / -5.01 / -4.88 | -3.655 | 0.782 | 0.500 | 2.92 -> 1.15 | 3.207 |
-| `amb_a10_g50_c3` | 10 | 50 | 1/3 | 2.5e-4 | 3.5 | -3.87 / -5.00 / -4.84 | -3.654 | 0.783 | 0.501 | 2.87 -> 1.15 | 3.162 |
-| `amb_a10_g20_c4` | 10 | 20 | 1/4 | 2.5e-4 | 3.5 | -3.88 / -5.10 / -4.91 | -3.730 | 0.731 | 0.471 | 2.76 -> 1.13 | 2.860 |
-| `amb_a20_g50_c3` | 20 | 50 | 1/3 | 2.0e-4 | 3.5 | -3.81 / -5.29 / -4.99 | -3.517 | 0.836 | 0.570 | 3.98 -> 1.26 | 4.199 |
-| `amb_a30_g20_c3` | 30 | 20 | 1/3 | 1.5e-4 | 3.0 | -4.03 / -5.47 / -5.04 | -3.379 | 0.895 | 0.685 | 5.10 -> 1.50 | 4.457 |
-| `amb_a30_g50_c3` | 30 | 50 | 1/3 | 1.5e-4 | 3.0 | -3.80 / -5.45 / -4.94 | -3.375 | 0.895 | 0.687 | 4.83 -> 1.50 | 4.291 |
-| `amb_a30_g50_c4` | 30 | 50 | 1/4 | 1.5e-4 | 3.0 | -3.77 / -5.53 / -5.00 | -3.416 | 0.864 | 0.664 | 4.57 -> 1.46 | 3.823 |
-| `amb_a100_g50_c3` | 100 | 50 | 1/3 | 1.0e-4 | 2.8 | -3.63 / -5.40 / -4.53 | -3.154 | 0.965 | 0.859 | 8.91 -> 2.42 | 5.425 |
-| `amb_a100_g50_c4` | 100 | 50 | 1/4 | 1.0e-4 | 2.8 | -3.58 / -5.53 / -4.67 | -3.169 | 0.952 | 0.848 | 8.36 -> 2.29 | 4.833 |
+**Table 3a — Full `sph_ambient` scan: local $\xi(R) = 2 - d\ln I_{rr}/d\ln r_{\rm peak}$ across common time windows (all runs $\Delta E/E_0 = 0.0$):**
 
-Key scaling trend: once $\gamma_w \gg \sqrt{\alpha}$, the fluid dynamics saturate completely ($\alpha=10, \gamma_w=10,20,50$: $s_f = -3.662, -3.655, -3.654$, $v_{s,\rm late} = 0.782, 0.782, 0.783$). Only valid detonations ($v_w > v_J$) are simulated.
+| Run | $\alpha$ | $\gamma_w$ | $c_s^2$ | $t_{\rm end}$ | $\xi_{[1.05,1.5]}$ | $\xi_{[1.5,2.0]}$ | $\xi_{[2.0,2.5]}$ | $\xi_{[2.5,3.5]}$ | $\xi_{[1.05,2.8]}$ | $v_{s,\rm late}$ | $I_{rr}^{\rm end}/I_0$ | $\gamma_{\rm pk}: 1\to t_{\rm end}$ |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| `amb_a1_g3_c3` | 1 | 3 | 1/3 | 3.5 | 2.954 | 2.831 | 2.740 | 2.599 | 2.822 | 0.654 | 0.416 | 1.41 -> 1.02 |
+| `amb_a1_g5_c3` | 1 | 5 | 1/3 | 3.5 | 2.856 | 2.736 | 2.695 | 2.580 | 2.739 | 0.656 | 0.461 | 1.28 -> 1.02 |
+| `amb_a1_g5_c4` | 1 | 5 | 1/4 | 3.5 | 3.101 | 2.754 | 2.734 | 2.601 | 2.814 | 0.587 | 0.444 | 1.24 -> 1.02 |
+| `amb_a1_g10_c3` | 1 | 10 | 1/3 | 3.5 | 2.842 | 2.703 | 2.673 | 2.569 | 2.713 | 0.656 | 0.476 | 1.26 -> 1.02 |
+| `amb_a1_g10_c4` | 1 | 10 | 1/4 | 3.5 | 3.101 | 2.730 | 2.716 | 2.593 | 2.797 | 0.588 | 0.455 | 1.22 -> 1.02 |
+| `amb_a1_g50_c3` | 1 | 50 | 1/3 | 3.5 | 2.837 | 2.695 | 2.668 | 2.566 | 2.706 | 0.656 | 0.480 | 1.25 -> 1.02 |
+| `amb_a3_g5_c3` | 3 | 5 | 1/3 | 3.5 | 2.701 | 2.822 | 2.859 | 2.777 | 2.804 | 0.704 | 0.423 | 1.96 -> 1.05 |
+| `amb_a3_g10_c3` | 3 | 10 | 1/3 | 3.5 | 2.651 | 2.777 | 2.841 | 2.774 | 2.766 | 0.706 | 0.442 | 1.77 -> 1.05 |
+| `amb_a3_g10_c4` | 3 | 10 | 1/4 | 3.5 | 2.784 | 2.845 | 2.928 | 2.848 | 2.854 | 0.644 | 0.417 | 1.69 -> 1.05 |
+| `amb_a3_g50_c3` | 3 | 50 | 1/3 | 3.5 | 2.641 | 2.764 | 2.834 | 2.773 | 2.755 | 0.706 | 0.447 | 1.74 -> 1.05 |
+| `amb_a5_g8_c3` | 5 | 8 | 1/3 | 3.5 | 2.538 | 2.731 | 2.849 | 2.838 | 2.722 | 0.734 | 0.450 | 2.27 -> 1.08 |
+| `amb_a10_g10_c3` | 10 | 10 | 1/3 | 3.5 | 2.369 | 2.581 | 2.763 | 2.861 | 2.590 | 0.782 | 0.495 | 3.15 -> 1.14 |
+| `amb_a10_g20_c3` | 10 | 20 | 1/3 | 3.5 | 2.358 | 2.570 | 2.757 | 2.859 | 2.581 | 0.782 | 0.500 | 2.92 -> 1.15 |
+| `amb_a10_g20_c4` | 10 | 20 | 1/4 | 3.5 | 2.415 | 2.633 | 2.846 | 2.961 | 2.649 | 0.731 | 0.471 | 2.76 -> 1.13 |
+| `amb_a10_g50_c3` | 10 | 50 | 1/3 | 3.5 | 2.357 | 2.568 | 2.756 | 2.859 | 2.579 | 0.783 | 0.501 | 2.87 -> 1.15 |
+| `amb_a20_g50_c3` | 20 | 50 | 1/3 | 3.5 | 2.227 | 2.403 | 2.601 | 2.790 | 2.429 | 0.836 | 0.570 | 3.98 -> 1.26 |
+| `amb_a30_g20_c3` | 30 | 20 | 1/3 | 3.0 | 2.175 | 2.323 | 2.508 | — | 2.352 | 0.895 | 0.685 | 5.10 -> 1.50 |
+| `amb_a30_g50_c3` | 30 | 50 | 1/3 | 3.5 | 2.172 | 2.320 | 2.505 | 2.716 | 2.348 | 0.865 | 0.618 | 4.84 -> 1.35 |
+| `amb_a30_g50_c4` | 30 | 50 | 1/4 | 3.0 | 2.192 | 2.353 | 2.562 | — | 2.386 | 0.864 | 0.664 | 4.57 -> 1.46 |
+| `amb_a100_g50_c3` | 100 | 50 | 1/3 | 3.5 | 2.067 | 2.133 | 2.239 | 2.418 | 2.155 | 0.940 | 0.779 | 8.91 -> 1.89 |
+| `amb_a100_g50_c4` | 100 | 50 | 1/4 | 2.8 | 2.070 | 2.144 | 2.263 | — | 2.169 | 0.952 | 0.848 | 8.36 -> 2.29 |
+
+**Physical mechanism behind non-constant $\xi(R)$ and non-monotonicity in $\alpha$ (Fig. 6):**
+1. **Universal collapse in $\gamma_{\rm peak}(R)$:** Across two orders of magnitude in $\alpha \in [1, 100]$, the local decay exponent $\xi(R)$ collapses onto a single master curve governed by the local shock Lorentz factor $\gamma_{\rm peak}(R)$ (Fig. 6 right):
+   - *Ultrarelativistic regime* ($\gamma_{\rm peak} \gtrsim 2$): inertia dominates swept-up ambient enthalpy and $\xi \approx 2.06\text{–}2.45$.
+   - *Trans-relativistic shock-dissipation peak* ($\gamma_{\rm peak} \approx 1.15\text{–}1.30$): shock heating maximizes column-stress decay at $\xi \approx 2.84\text{–}2.87$ ($c_s^2=1/3$; $\approx 2.93\text{–}2.96$ at $c_s^2=1/4$).
+   - *Weak-shock / acoustic relaxation* ($\gamma_{\rm peak} \to 1$): as dissipation weakens toward a linear spherical sound pulse ($T_{rr} \propto r^{-2} \Rightarrow \xi \to 2$), $\xi(R)$ turns back downward.
+2. **Non-monotonic ordering in $\alpha$:** Because larger $\alpha$ delays deceleration ($t_{\rm dec}/R_c \propto \alpha^{1/3}$), $\xi$ decreases monotonically with $\alpha$ **only** at early times ($t \in [1.05, 1.5]$: $2.84 \to 2.65 \to 2.54 \to 2.36 \to 2.23 \to 2.17 \to 2.07$). By contrast, in the late window $t \in [2.5, 3.5]$, $\alpha = 1$ is already relaxing downward ($2.57$), $\alpha = 3, 5$ have just passed the peak ($2.77, 2.84$), $\alpha = 10$ sits at the peak ($2.86$), and $\alpha = 20, 30, 100$ are still climbing toward it ($2.79, 2.72, 2.42$). Similarly, in the common window $[1.05, 2.8]$, $\alpha = 3$ ($2.77$) exceeds $\alpha = 1$ ($2.71$).
+3. **$\gamma_w$ saturation and EOS shift:** Once $\gamma_w \gg \sqrt{\alpha}$, $\xi(R)$ saturates in every time window (e.g., $\alpha=10$, $\gamma_w=10, 20, 50$ agree within $0.012$ in all four windows). Softening the EOS to $c_s^2 = 1/4$ steepens ambient decay by $+0.003$ to $+0.10$ ($+0.26$ in $[1.05,1.5]$ at $\alpha=1$) while *flattening* wake decay by $-0.014$ to $-0.115$ (deeper rarefaction wake). Only valid detonations ($v_w > v_J$) are simulated.
 
 ### 3.2 Comparison with Jinno, Seong, Takimoto & Um (`1905.00899`) Eqs. (4.37)–(4.39)
 For an isolated spherical relativistic shell propagating into uniform radiation ($\rho_0 = \frac{3}{4}w_+$), `1905.00899` Eqs. (4.37)–(4.39) give ($\delta = 10/13$, $\gamma_s^2(t_c) = 2\gamma_p^2(t_c)$):
@@ -195,24 +215,26 @@ $$
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `amb_a10_g20_c3` | 1.998 | 1.538 | 1.361 | 12.45 | 8.41 | 3.005 | 1.210 | 0.785* |
 | `amb_a20_g50_c3` | 2.004 | **1.902** | **1.887** | 41.20 | 48.65 | 2.998 | 1.370 | 1.104 |
-| `amb_a30_g50_c3` | 1.997 | 2.200 | 2.315 | 85.23 | 124.50 | 3.000 | 1.501 | 1.348 |
-| `amb_a100_g50_c3` | 1.997 | 3.638 | 4.241 | 795.53 | 1629.68 | 2.800 | 2.421 | 2.710 |
+| `amb_a30_g50_c3` | 1.998 | 2.204 | 2.315 | 85.86 | 124.50 | 3.005 | 1.500 | 1.345 |
+| `amb_a100_g50_c3` | 1.998 | 3.638 | 4.241 | 795.27 | 1628.93 | 3.005 | 2.231 | 2.458 |
 
 *\*The ultrarelativistic EFT breaks down when $\gamma_p \to 1$, yielding unphysical $\gamma_{p,\rm J19} < 1$ (and $T_{rr,\rm J19} = -1.26$) at $\alpha=10, t=3R_c$. At $\alpha=20, t=2R_c$, $\gamma_p$ matches to **0.8%**.*
 
 ### 3.3 Depleted Partner Wake (`sph_wake`) & Direct Spherical Collision (`sph_wake_pulse`)
-**Table 3b — Full `sph_wake` scan (all runs $\Delta E/E_0 = 0.0$):**
+**Table 3b — Full `sph_wake` scan: local $\xi(R)$ across common time windows (all runs $\Delta E/E_0 = 0.0$):**
 
-| Run | $\alpha$ | $\gamma_w$ | $c_s^2$ | $t_{\rm end}$ | $s_{T_{rr}}$ (early/late/full) | $s_f=-(\xi_{\rm eff}+1)$ | $v_{s,\rm late}$ | $I_{rr}^{\rm end}/I_0$ | $\gamma_{\rm pk}: 1 \to \max \to t_{\rm end}$ | $S_{\rm end}/S_0$ |
-|:---|---:|---:|---:|---:|:---:|---:|---:|---:|:---:|---:|
-| `wake_a1_g10_c3` | 1 | 10 | 1/3 | 3.5 | -2.89 / -3.66 / -3.46 | -3.700 | 0.685 | 0.617 | 1.26 -> 1.34 -> 1.04 | 1.266 |
-| `wake_a3_g10_c3` | 3 | 10 | 1/3 | 3.5 | -3.02 / -4.36 / -3.97 | -3.601 | 0.770 | 0.611 | 1.77 -> 2.10 -> 1.13 | 1.725 |
-| `wake_a10_g20_c3` | 10 | 20 | 1/3 | 3.5 | -2.76 / -4.68 / -3.94 | -3.300 | 0.892 | 0.757 | 2.92 -> 3.97 -> 1.48 | 2.483 |
-| `wake_a10_g20_c4` | 10 | 20 | 1/4 | 3.5 | -2.40 / -4.30 / -3.47 | -3.194 | 0.899 | 0.842 | 2.76 -> 4.07 -> 1.65 | 2.100 |
-| `wake_a20_g50_c3` | 20 | 50 | 1/3 | 3.5 | -2.71 / -4.48 / -3.66 | -3.157 | 0.945 | 0.860 | 3.98 -> 5.83 -> 1.98 | 2.857 |
-| `wake_a30_g50_c3` | 30 | 50 | 1/3 | 3.0 | -2.75 / -4.06 / -3.27 | -3.072 | 0.975 | 0.946 | 4.83 -> 7.35 -> 2.87 | 2.494 |
-| `wake_a30_g50_c4` | 30 | 50 | 1/4 | 3.0 | -2.38 / -3.37 / -2.75 | -3.016 | 0.980 | 0.994 | 4.57 -> 7.90 -> 3.56 | 1.911 |
-| `wake_a100_g50_c3` | 100 | 50 | 1/3 | 2.8 | -3.43 / -2.99 / -2.82 | **-3.008** | **0.995** | **0.997** | 8.91 -> 14.94 -> 6.25 | 2.309 |
+| Run | $\alpha$ | $\gamma_w$ | $c_s^2$ | $t_{\rm end}$ | $\xi_{[1.05,1.5]}$ | $\xi_{[1.5,2.0]}$ | $\xi_{[2.0,2.5]}$ | $\xi_{[2.5,3.5]}$ | $\xi_{[1.05,2.8]}$ | $v_{s,\rm late}$ | $I_{rr}^{\rm end}/I_0$ | $\gamma_{\rm pk}: 1 \to \max \to t_{\rm end}$ |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| `wake_a1_g10_c3` | 1 | 10 | 1/3 | 3.5 | 2.083 | 2.690 | 2.844 | 2.802 | 2.637 | 0.685 | 0.617 | 1.26 -> 1.34 -> 1.04 |
+| `wake_a3_g10_c3` | 3 | 10 | 1/3 | 3.5 | 2.041 | 2.510 | 2.758 | 2.864 | 2.499 | 0.770 | 0.611 | 1.77 -> 2.10 -> 1.13 |
+| `wake_a10_g20_c3` | 10 | 20 | 1/3 | 3.5 | 1.951 | 2.205 | 2.365 | 2.589 | 2.209 | 0.892 | 0.757 | 2.92 -> 3.97 -> 1.48 |
+| `wake_a10_g20_c4` | 10 | 20 | 1/4 | 3.5 | 1.875 | 2.096 | 2.260 | 2.474 | 2.106 | 0.899 | 0.842 | 2.76 -> 4.07 -> 1.65 |
+| `wake_a20_g50_c3` | 20 | 50 | 1/3 | 3.5 | 1.945 | 2.094 | 2.191 | 2.352 | 2.098 | 0.945 | 0.860 | 3.98 -> 5.83 -> 1.98 |
+| `wake_a30_g50_c3` | 30 | 50 | 1/3 | 3.5 | 1.953 | 2.056 | 2.126 | 2.244 | 2.059 | 0.965 | 0.906 | 4.84 -> 7.36 -> 2.44 |
+| `wake_a30_g50_c4` | 30 | 50 | 1/4 | 3.0 | 1.937 | 2.001 | 2.056 | — | 2.007 | 0.980 | 0.994 | 4.57 -> 7.90 -> 3.56 |
+| `wake_a100_g50_c3` | 100 | 50 | 1/3 | 2.8 | 1.978 | 2.007 | 2.028 | — | 2.008 | **0.995** | **0.997** | 8.91 -> 14.94 -> 6.25 |
+
+Notice that in `sph_wake`, early free-expansion re-acceleration briefly pushes $\xi < 2$ (`1.88–1.98` in $[1.05, 1.5]$ for $\alpha \ge 10$), after which $\xi(R)$ rises monotonically with $R$ at $\alpha \ge 3$ (still reaching `2.80–2.86` in $[2.5, 3.5]$ for $\alpha=1, 3$, whereas $\alpha \ge 20$ stays near the bulk-flow limit $\xi \in [1.95, 2.35]$, and $\alpha = 100$ remains locked at $\xi = 1.98\text{–}2.03$ through $t = 2.8 R_c$).
 
 In direct spherical head-on collisions entering the partner wake (`swpulse_a3_g10_c3`, `swpulse_a10_g20_c3`, `swpulse_a20_g50_c3`; two opposing shells initialized at $r=R_c=1$), the total $I_{rr}/I_{1\text{sh}}$ dips during stagnation ($0.434$ at $t=1.048$ for $\alpha=3$, $0.499$ at $t=1.024$ for $\alpha=10$, $0.709$ at $t=1.021$ for $\alpha=20$), then separates cleanly into an ingoing and an outgoing shell. Once separated ($t \ge 1.5\text{–}2.8 R_c$), the outgoing shell preserves almost exactly its pre-collision column stress ($\xi_{\rm eff} \approx 2.00$):
 - `swpulse_a3_g10_c3` ($I_{1\text{sh}} = 0.5637$): $I_{\rm out}/I_{1\text{sh}} = 1.085\,(t=1.80) \to 1.070\,(2.20) \to 1.030\,(2.80)$.
@@ -246,27 +268,69 @@ In direct spherical head-on collisions entering the partner wake (`swpulse_a3_g1
 
 ![Multi-bubble thin-shell GW spectra](plots/fig3_mc_gw_spectra.png)
 
-### 4.1 Reproduction of `2208.11697` Table 1 ($L\beta=12.5, n_{\rm real}=90, n_\Omega=1200, n_k=12$, fit $\omega \in [0.03, 3.8\text{–}4.0]$)
-| Mode | $100A$ (ref) | $a$ (ref) | $b$ (ref) | $c$ (ref) | $2\pi f_p/\beta$ (ref) | $I_{\rm clean}$ | $\chi^2/\text{dof}$ |
-|:---|---:|---:|---:|---:|---:|---:|---:|
-| `envelope` | `3.69±0.04` (`3.78±0.04`) | `2.92±0.02` (`3.08±0.04`) | `0.44±0.04` (`0.98±0.05`) | `0.99±0.07` (`1.91±0.29`) | `1.16±0.03` (`1.33±0.19`) | 0.0685 | 0.22 |
-| `xi2_v1` ($R^{-2}, v=1$) | `6.31±0.08` (`5.94±0.02`) | `0.95±0.02` (`1.03±0.05`) | `1.53±0.05` (`1.87±0.18`) | `0.96±0.09` (`1.39±0.38`) | `0.60±0.01` (`0.57±0.04`) | 0.1523 | 0.38 |
-| `xi3_v1` ($R^{-3}, v=1$) | `5.55±0.08` (`5.14±0.04`) | `2.02±0.04` (`2.36±0.09`) | `1.61±0.07` (`2.36±0.09`) | `1.86±0.17` (`3.69±0.48`) | `0.68±0.01` (`0.66±0.04`) | 0.1132 | 0.50 |
-| `xi2_vcs` ($R^{-2}, v=c_s$) | `3.55±0.06` (`3.36±0.01`) | `0.88±0.02` (`1.00±0.05`) | `1.31±0.02` (`1.39±0.15`) | `0.54±0.06` (`0.71±0.26`) | `0.50±0.01` (`0.44±0.04`) | 0.0815 | 0.55 |
-| `xi3_vcs` ($R^{-3}, v=c_s$) | `3.99±0.08` (`3.64±0.02`) | `1.70±0.05` (`2.02±0.08`) | `1.50±0.05` (`1.38±0.06`) | `1.26±0.14` (`1.48±0.32`) | `0.53±0.01` (`0.44±0.04`) | 0.0808 | 0.96 |
+### 4.1 Benchmark Against `2208.11697` Table 1: Resolved UV-Shape Gaps & Unresolved Offsets
+Our earlier `t1_*.dat` runs ($L\beta=12.5, n_{\rm real}=90, n_\Omega=1200, n_k=12$, fit $\omega \le 3.8\text{–}4.0$) did **not** reproduce `2208.11697` Table 1 cleanly in $(b, c)$ (`xi3_v1`: $b=1.61$ vs `2.36`, $c=1.86$ vs `3.69`; `envelope`: $b=0.44$ vs `0.98`, $c=0.99$ vs `1.91`). Diagnostics isolated two root causes: (i) discrete-ray UV aliasing at $n_\Omega = 1200$ introduced an $\propto \omega/n_\Omega$ noise floor (inflating `envelope` $34\times$ at $\omega=15$ and flattening $b$ even if refit to $\omega=6$), compounded by oscillatory linear interpolation and a $5.7\times 10^{-4}$ midpoint bias in our original $E_1(-iy)$ routine; and (ii) for `xi3_v1` ($c=3.69$), the true local slope at $\omega=3.5$ is still only $-1.84$ (reaching $-2.13$ at $\omega=7.0$), so fitting to $\omega \le 3.8$ cannot separate $(b, c)$ (correlation $+0.92$).
 
-Amplitude $100A$, IR slope $a$, and peak $\omega_p$ reproduce `2208.11697` Table 1 closely (small residual `+3%–10%` offset in $100A$ and softer UV slope $b$ arise from our finite UV fit window $\omega \le 3.8\text{–}4.0$ and $L\beta=12.5$ periodic box). Note `2403.03723` Sec. 2.1 benchmark ($100A=5.0, n_1=-n_2=2.4, a_1=1.2, \omega_p=0.69$) integrates to $I_{\rm clean}[0.03, 3.8] = 0.1069$ ($I_{\rm full} = 0.1111$).
+Upgrading to exact phase-demodulated $D(y) = e^{-iy}E_1(-iy)$, $n_\Omega = 6000$, $L\beta = 16.0$, `cube6` ($n_{\rm real}=45$, `hires_L16_*.dat`), and extending the fit window to $\omega \in [0.03, 8.0]$ resolves the major $(a, b, c, \omega_p)$ discrepancies (Table 4a; bootstrap $\pm$ uncertainties shown):
 
-### 4.2 Measured Hydrodynamic Stress Spectra ($L\beta=12.5, n_{\rm real}=45, n_\Omega=1200, n_k=12$, fit $\omega \in [0.03, 3.8]$)
+**Table 4a — High-resolution `hires_L16_*` ($L\beta=16.0, n_{\rm real}=45, n_\Omega=6000$, `cube6`, fit $\omega \le 8.0$) vs. `2208.11697` Table 1:**
+
+| Mode | $100A$ (geom) [ref] | $a$ [ref] | $b$ ($\omega\le 6, 10$) [ref] | $c$ ($\omega\le 10$) [ref] | $2\pi f_p/\beta$ [ref] | $I_{\rm clean}[0.03,8]$ |
+|:---|:---|:---|:---|:---|:---|---:|
+| `envelope` | `4.39±0.24` (`3.99`) [`3.78±0.04`] | `3.06±0.06` [`3.08±0.04`] | `0.88±0.05` (`1.11, 0.86`) [`0.98±0.05`] | `1.95±0.17` (`1.89`) [`1.91±0.29`] | `1.23±0.05` [`1.33±0.19`] | 0.0957 |
+| `xi2_v1` | `7.01±0.46` (`6.30`) [`5.94±0.02`] | `1.10±0.06` [`1.03±0.05`] | `2.11±0.10` (`2.45, 2.00`) [`1.87±0.18`] | `2.15±0.25` (`1.91`) [`1.39±0.38`] | `0.56±0.03` [`0.57±0.04`] | 0.1856 |
+| `xi3_v1` | `6.27±0.40` (`5.65`) [`5.14±0.04`] | `2.29±0.09` [`2.36±0.09`] | `2.18±0.12` (`2.55, 2.03`) [`2.36±0.09`] | `3.54±0.41` (`3.10`) [`3.69±0.48`] | `0.67±0.03` [`0.66±0.04`] | 0.1414 |
+| `xi2_vcs` | `4.11±0.34` (`3.58`) [`3.36±0.01`] | `0.99±0.05` [`1.00±0.05`] | `1.29±0.04` (`1.36, 1.23`) [`1.39±0.15`] | `0.78±0.11` (`0.67`) [`0.71±0.26`] | `0.44±0.02` [`0.44±0.04`] | 0.1011 |
+| `xi3_vcs` | `4.63±0.36` (`4.06`) [`3.64±0.02`] | `1.81±0.05` [`2.02±0.08`] | `1.45±0.04` (`1.60, 1.37`) [`1.38±0.06`] | `1.52±0.17` (`1.30`) [`1.48±0.32`] | `0.48±0.02` [`0.44±0.04`] | 0.1014 |
+
+**Unresolved residual offsets vs. `2208.11697` Table 1 (explicitly noted):**
+1. **Overall normalization $100A$:** Arithmetic-mean fits at $L\beta=16$, `cube6` sit `+16%–27%` above Table 1 (`6.27±0.40` vs `5.14` for `xi3_v1`). Two identified methodological differences explain much of this shift: fitting the log-space geometric mean $\exp\langle\ln S\rangle$ (column `geom`) lowers $100A$ to `+5.5%–11.5%` above Table 1 (`3.99, 6.30, 5.65, 3.58, 4.06`), and isotropic `fib24` lowers $100A$ by `~8%` vs `cube6` (Table 2d). The remaining normalization offset is unresolved here and likely reflects `2208.11697`'s finite-$R_{\rm eq}$ $\kappa(R)$ bubble-radius weighting and $10^6$-point surface discretization (`2012.07826` App. B).
+2. **Residual shape offsets:** While `envelope`, `xi3_v1`, and `xi2_vcs` now agree with Table 1 in $(a, b, c, \omega_p)$ within combined statistical + cutoff uncertainties, mild discrepancies remain in `xi2_v1` ($c = 2.15 \pm 0.25$, `1.91` at $\omega\le 10$, vs `1.39 ± 0.38`) and `xi3_vcs` ($a = 1.81 \pm 0.05$ vs `2.02 ± 0.08`, $\omega_p = 0.48 \pm 0.02$ vs `0.44 ± 0.04`); these are left as unresolved. (Legacy `t1_*.dat` files remain in `data/rmc/` for full reproducibility of the pre-revision comparison.) Note that `2403.03723` Sec. 2.1 Template I ($100A=5.0, n_1=-n_2=2.4, a_1=1.2, \omega_p=0.69$) integrates to $I_{\rm clean}[0.03, 3.8] = 0.1069$ ($I_{\rm clean}[0.03, 8.0] = 0.1097$).
+
+### 4.2 Headline Measured-Stress Spectra, Total Uncertainty Budget, and Paired Significance
+Table 4b reports our headline spectra from the high-resolution paired batch (`hires_L16_*`, $L\beta=16.0, n_{\rm real}=45, n_\Omega=6000$, `cube6`, fit $\omega \in [0.03, 8.0]$). Total uncertainties combine statistical realization bootstrap ($\sigma_{\rm stat}$) and numerical convergence ($\sigma_{\rm conv} = \sqrt{\Delta_{n_\Omega}^2 + \Delta_L^2 + \Delta_k^2 + \Delta_{\omega_{\max}}^2}$, computed from Table 2d's `nw4800 -> 9600`, `L12.5 -> 16.0`, `cube6 vs fib12/fib24`, and `wmax 8 -> 10` variations) in quadrature: $\sigma_{\rm tot} = \sqrt{\sigma_{\rm stat}^2 + \sigma_{\rm conv}^2}$.
+
+**Table 4b — Headline `hires_L16_*` parameters with full statistical + convergence uncertainties (`value ± stat ± conv [± tot]`):**
+
+| Model (`hires_L16_*`) | $100A$ | $a$ | $b$ | $c$ | $2\pi f_p/\beta$ | $I_{\rm clean}[0.03,8.0]$ ($I_{3.8}$) |
+|:---|:---|:---|:---|:---|:---|:---|
+| `xi3_v1` ($R^{-3}, v=1$) | `6.27 ± 0.40 ± 0.73` (`±0.83`) | `2.29 ± 0.09 ± 0.16` (`±0.18`) | `2.18 ± 0.12 ± 0.32` (`±0.34`) | `3.54 ± 0.41 ± 0.93` (`±1.02`) | `0.670 ± 0.026 ± 0.018` (`±0.031`) | `0.1414 ± 0.0088 ± 0.0159` (`0.1365`) |
+| **`amb_a20`** ($\alpha=20$, amb) | **`6.29 ± 0.42 ± 0.66`** (`±0.78`) | **`1.95 ± 0.10 ± 0.16`** (`±0.19`) | **`2.37 ± 0.13 ± 0.34`** (`±0.36`) | **`3.65 ± 0.49 ± 0.96`** (`±1.08`) | **`0.564 ± 0.023 ± 0.024`** (`±0.033`) | **`0.1493 ± 0.0095 ± 0.0155`** (`0.1457`) |
+| `amb_a100` ($\alpha=100$, amb)* | `6.69 ± 0.44` (stat) | `1.66 ± 0.09` (stat) | `2.33 ± 0.14` (stat) | `3.35 ± 0.47` (stat) | `0.548 ± 0.025` (stat) | `0.1664 ± 0.0106` (`0.1623`) |
+| **`wake_a100`** ($\alpha=100$, wake) | **`7.00 ± 0.46 ± 0.69`** (`±0.83`) | **`1.18 ± 0.06 ± 0.11`** (`±0.13`) | **`2.16 ± 0.11 ± 0.32`** (`±0.33`) | **`2.34 ± 0.28 ± 0.66`** (`±0.72`) | **`0.551 ± 0.027 ± 0.035`** (`±0.044`) | **`0.1834 ± 0.0117 ± 0.0180`** (`0.1790`) |
+| `pkproxy_a20` (peak proxy)* | `5.34 ± 0.35` (stat) | `3.02 ± 0.09` (stat) | `1.95 ± 0.08` (stat) | `3.63 ± 0.33` (stat) | `0.720 ± 0.026` (stat) | `0.1121 ± 0.0069` (`0.1074`) |
+
+*\*`amb_a100` and `pkproxy_a20` share the same relative convergence fractional errors as `amb_a20` ($\sim 11\%$ on $100A/I_8$, $\sim 8\%$ on $a$, $\sim 14\%$ on $b$, $\sim 26\%$ on $c$).*
+
+Because numerical shifts across $(L\beta, n_k, \omega_{\max})$ and bubble-catalog fluctuations are strongly correlated across stress laws, **paired differences on identical bubble realizations** provide a much sharper test of whether measured hydrodynamic stress alters $(100A, a, b, c, \omega_p, I_{\rm clean})$ relative to `xi3_v1` ($R^{-3}, v=1$):
+
+**Table 4c — Paired-realization differences vs. `xi3_v1` (`hires_L16`, $n_{\rm real}=45$, $\omega \le 8.0$, with range across all converged Table 2d setups):**
+
+| Comparison (`target - xi3_v1`) | $\Delta(100A)$ ($z$) | $\Delta a$ ($z$) | $\Delta b$ ($z$) [conv. range] | $\Delta c$ ($z$) [conv. range] | $\Delta\omega_p$ ($z$) | $\Delta I_{\rm clean}$ ($z$, rel.) |
+|:---|:---|:---|:---|:---|:---|:---|
+| **`amb_a20 - xi3_v1`** | `+0.02 ± 0.05` (`+0.4σ`, **n.s.**) | **`-0.343 ± 0.014`** (`-24.2σ`) | **`+0.197 ± 0.026`** (`+7.5σ`) [`+0.15..+0.20`] | `+0.11 ± 0.10` (`+1.2σ`, **n.s.**) [`+0.02..+0.14`] | **`-0.106 ± 0.006`** (`-19.2σ`) | **`+0.0080 ± 0.0012`** (`+6.7σ`, `+5.6%`) |
+| `amb_a100 - xi3_v1` | **`+0.42 ± 0.07`** (`+6.0σ`) | **`-0.628 ± 0.014`** (`-44.0σ`) | **`+0.152 ± 0.036`** (`+4.2σ`) | `-0.18 ± 0.11` (`-1.7σ`, marg.*) | **`-0.122 ± 0.007`** (`-17.2σ`) | **`+0.0250 ± 0.0022`** (`+11.2σ`, `+17.7%`) |
+| **`wake_a100 - xi3_v1`** | **`+0.73 ± 0.09`** (`+8.0σ`) | **`-1.111 ± 0.040`** (`-27.6σ`) | `-0.015 ± 0.028` (`-0.5σ`, **n.s.**) [`-0.09..+0.02`] | **`-1.20 ± 0.16`** (`-7.7σ`) [`-0.86..-1.20`] | **`-0.119 ± 0.010`** (`-12.5σ`) | **`+0.0420 ± 0.0035`** (`+12.0σ`, `+29.7%`) |
+| `pkproxy_a20 - xi3_v1` | **`-0.93 ± 0.07`** (`-14.0σ`) | **`+0.731 ± 0.016`** (`+47.1σ`) | **`-0.226 ± 0.045`** (`-5.0σ`) | `+0.09 ± 0.11` (`+0.8σ`, **n.s.**) | **`+0.050 ± 0.005`** (`+9.5σ`) | **`-0.0293 ± 0.0020`** (`-15.0σ`, `-20.7%`) |
+
+*\*`amb_a100 - xi3_v1` gives $\Delta c = -0.28 \pm 0.07$ (`-4.0σ`) at $\omega_{\max}=10$, so its $c$ shift is cutoff-sensitive. For `amb_a20 - xi3_v1` at $\omega_{\max}=10$: $\Delta b = +0.176 \pm 0.018$ (`+10.0σ`), $\Delta c = +0.040 \pm 0.068$ (`+0.6σ`); at $\omega_{\max}=3.8$: $\Delta b = +0.31 \pm 0.15$ (`+2.0σ`), $\Delta c = +0.40 \pm 0.46$ (`+0.9σ`).*
+
+**Significance conclusions (explicitly narrowed where warranted):**
+- Relative to prescribed $R^{-3}, v=1$ (`xi3_v1`), the measured ambient benchmark `amb_a20` produces **robust, highly significant** flattening of the IR slope ($\Delta a = -0.34$), downward peak shift ($\Delta\omega_p = -0.11$), modest UV steepening ($\Delta b = +0.15\text{–}+0.20$, $+5.0\sigma$ to $+10.0\sigma$ across every converged setup once $\omega_{\max} \ge 8$ and $n_\Omega \ge 3000$), and $+5.6\%$ higher integrated power ($+6.7\sigma$; $+33.2\%$ over `pkproxy_a20`). By contrast, **neither $\Delta c$ (`+1.2σ`) nor $\Delta(100A)$ (`+0.4σ`) is statistically significant** (our pre-revision `+4.5%` amplitude difference was an unpaired realization mismatch between $n_{\rm real}=45$ and $90$).
+- In the depleted wake (`wake_a100`), the **broadening of the peak** ($\Delta c = -1.20 \pm 0.16$, $-7.7\sigma$, ranging from $-0.86$ to $-1.20$ across all converged configs), strong IR flattening ($\Delta a = -1.11$), and $+29.7\%$ integrated power boost are all highly significant, whereas **$\Delta b$ (`-0.5σ`) is not significant**.
+
+**Table 4d — Full $\alpha$, wake, and EOS ($c_s^2 \in \{1/3, 1/4\}$) trend scan (`meas_*.dat`, $L\beta=12.5, n_{\rm real}=45, n_\Omega=1200, n_k=12$, fit $\omega \in [0.03, 3.8]$):**
+*(Retained for $\alpha$-scaling and EOS trends; absolute $(b, c)$ values in this $n_\Omega=1200, \omega \le 3.8$ scan carry the UV-aliasing/cutoff bias quantified in Table 2d, whereas $I_{\rm clean}[0.03, 3.8]$, $\omega_p$, and relative EOS/$\alpha$ trends are robust.)*
+
 | Run | $100A$ | $a$ | $b$ | $c$ | $2\pi f_p/\beta$ | $I_{\rm clean}[0.03,3.8]$ | $I_{\rm BPL}$ |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| **`meas_amb_a20_pkproxy`** (peak-stress proxy) | 4.87±0.07 | 2.77±0.05 | 1.55±0.06 | 2.26±0.18 | 0.705±0.008 | 0.0935 | 0.0999 |
+| `meas_amb_a20_pkproxy` (peak-stress proxy) | 4.87±0.07 | 2.77±0.05 | 1.55±0.06 | 2.26±0.18 | 0.705±0.008 | 0.0935 | 0.0999 |
 | `meas_amb_a20_notail` (no tail, artifact) | 6.59±0.13 | 3.92±0.46 | 1.55±0.12 | 4.94±1.11 | 0.441±0.008 | 0.1518 | 0.1592 |
 | `meas_amb_a1_g10_c3` | 4.24±0.07 | 1.53±0.04 | 1.83±0.09 | 1.64±0.19 | 0.650±0.009 | 0.0902 | 0.0940 |
 | `meas_amb_a3_g10_c3` | 4.88±0.08 | 1.67±0.04 | 1.77±0.07 | 1.68±0.17 | 0.621±0.007 | 0.1021 | 0.1065 |
 | `meas_amb_a10_g20_c3` | 5.53±0.08 | 1.71±0.05 | 1.80±0.07 | 1.90±0.19 | 0.585±0.007 | 0.1185 | 0.1235 |
 | `meas_amb_a10_g20_c4` ($c_s^2=1/4$) | 5.43±0.08 | 1.74±0.05 | 1.81±0.07 | 1.92±0.19 | 0.586±0.007 | 0.1155 | 0.1202 |
-| **`meas_amb_a20_g50_c3`** (benchmark) | **5.80±0.08** | **1.68±0.05** | **1.83±0.08** | **2.03±0.22** | **0.569±0.007** | **0.1274** | **0.1328** |
+| `meas_amb_a20_g50_c3` | 5.80±0.08 | 1.68±0.05 | 1.83±0.08 | 2.03±0.22 | 0.569±0.007 | 0.1274 | 0.1328 |
 | `meas_amb_a30_g50_c3` | 5.86±0.08 | 1.61±0.05 | 1.84±0.09 | 2.03±0.22 | 0.567±0.007 | 0.1311 | 0.1368 |
 | `meas_amb_a30_g50_c4` ($c_s^2=1/4$) | 5.80±0.08 | 1.66±0.06 | 1.87±0.09 | 2.10±0.24 | 0.566±0.007 | 0.1290 | 0.1344 |
 | `meas_amb_a100_g50_c3` | 6.10±0.08 | 1.32±0.04 | 1.71±0.07 | 1.55±0.16 | 0.564±0.007 | 0.1411 | 0.1487 |
@@ -277,9 +341,9 @@ Amplitude $100A$, IR slope $a$, and peak $\omega_p$ reproduce `2208.11697` Table
 | `meas_wake_a20_g50_c3` | 6.41±0.09 | 1.39±0.05 | 1.87±0.09 | 1.92±0.22 | 0.526±0.007 | 0.1504 | 0.1574 |
 | `meas_wake_a30_g50_c3` | 6.40±0.09 | 1.19±0.04 | 1.73±0.07 | 1.46±0.15 | 0.547±0.007 | 0.1511 | 0.1595 |
 | `meas_wake_a30_g50_c4` ($c_s^2=1/4$) | 6.41±0.09 | 1.08±0.03 | 1.70±0.06 | 1.30±0.13 | 0.551±0.008 | 0.1533 | 0.1629 |
-| **`meas_wake_a100_g50_c3`** | **6.51±0.09** | **1.02±0.03** | **1.61±0.06** | **1.14±0.11** | **0.565±0.008** | **0.1573** | **0.1685** |
+| `meas_wake_a100_g50_c3` | 6.51±0.09 | 1.02±0.03 | 1.61±0.06 | 1.14±0.11 | 0.565±0.008 | 0.1573 | 0.1685 |
 
-Physical takeaway: using the *peak* stress ($T_{rr}^{\rm peak} R^2$) instead of the true column integral $I_{rr}$ introduces a steep artificial IR slope ($a=2.77$ vs. $1.68$ in ambient, $1.39$ in wake) and underestimates total GW power by **36%–61%** relative to true column stress. Turning off the analytic tail (`meas_amb_a20_notail`) produces a spurious $a=3.92$ truncation spike, confirming that the Laplace-rotated tail is essential. Because the measured tables yield flatter IR slopes ($a \simeq 1.0\text{–}1.7$) than `2403.03723`'s $n_1=2.4$, future LISA fluid-shell priors should widen the IR slope range down to $n_1 \in [1.0, 2.4]$ and shift peak frequency down by $\sim 15\%\text{–}25\%$ ($\omega_p \simeq 0.51\text{–}0.59$ vs. $0.69$).
+Physical takeaway: using the *peak* stress ($T_{rr}^{\rm peak} R^2$, `pkproxy_a20`) instead of the true column integral $I_{rr}$ introduces a steep artificial IR slope ($a = 3.02$ vs. `1.95` in ambient, `1.18` in wake at $L\beta=16$) and underestimates total GW power by **25%–39%** (`0.1121` vs `0.1493`–`0.1834`; i.e., true column stress is `+33%` to `+64%` higher). Turning off the analytic tail (`meas_amb_a20_notail`) produces a spurious $a=3.92$ truncation spike, confirming that the Laplace-rotated tail is essential. Because the measured tables yield flatter IR slopes ($a \simeq 1.1\text{–}2.0$) and lower peak frequencies ($\omega_p \simeq 0.55\text{–}0.56$) than `2403.03723` ($n_1=2.4, \omega_p=0.69$), future LISA fluid-shell priors should widen the IR slope range down to $n_1 \in [1.0, 2.4]$ and allow $\sim 15\%\text{–}20\%$ lower peak frequencies.
 
 ---
 
@@ -303,7 +367,7 @@ All `two_free` runs evolve from $t_0 = 1.0 R_c$ (initial contact at $z=0$) to $t
 | `phys_a5g8_1024` | `two_free` | 5 | 8 | 1/3 | $1024\times1360$ | hllc* | `7.93e-3` | `3.157e-1` | 4.765 | `1.116e+0` | **0.283** | 19.6 |
 | `chk_a1g5_act` | `two_active` | 1 | 5 | 1/3 | $768\times1024$ | hllc* | (active) | `6.637e-1` | 1.314 | `5.429e-1`† | **1.222** | — |
 
-*\*Pre-fix ghost-reflection stencil (`imm = (i<=1)?0:i-2`, `jmm = (j<=1)?0:j-2`), corrected in `submission/PC-012163/src/hydro2d.c` and verified by `symfix_a1g5_{384,768}` to give exact `dE/E0 = 0.0` with only `-1.56%` (`384`) / `-0.73%` (`768`) shift in $E_{\rm GW}$ (extrapolating to `~0.49%` at `1152` and `~0.5%–1.5%` on `a3`/`a5`). †Exact active-cap envelope $I_{\rm act}(t) = I_0 (v_w t)^3, R(t)=v_w t$ ($k_{\rm peak} R_c = 1.314$ identical to 2D).*
+*\*Pre-fix ghost-reflection stencil (`imm = (i<=1)?0:i-2`, `jmm = (j<=1)?0:j-2`), corrected in `src/hydro2d.c` and verified by `symfix_a1g5_{384,768}` to give exact `dE/E0 = 0.0` with only `-1.56%` (`384`) / `-0.73%` (`768`) shift in $E_{\rm GW}$ (extrapolating to `~0.49%` at `1152` and `~0.5%–1.5%` on `a3`/`a5`). †Exact active-cap envelope $I_{\rm act}(t) = I_0 (v_w t)^3, R(t)=v_w t$ ($k_{\rm peak} R_c = 1.314$ identical to 2D).*
 
 **Key 2D physical findings:**
 1. **3-level convergence + solver independence:** Across $384\times512 \to 768\times1024 \to 1152\times1536$, $E_{\rm GW, win}$ moves by `-0.47%` and `-1.46%` (`symfix`: `+0.37%` from $384 \to 768$), HLLE vs. HLLC agrees to **`0.024%`**, and $k_{\rm peak} R_c = 5.727$ is invariant.
@@ -317,6 +381,7 @@ All `two_free` runs evolve from $t_0 = 1.0 R_c$ (initial contact at $z=0$) to $t
 - **Constant-$c_s^2$ barotropic EOS:** No phase-dependent enthalpy jump, latent-heat reheating, or coupled scalar wall dynamics (beyond the ideal active-wall source in `single_sph_det` / `two_active`).
 - **No cosmic expansion, plasma viscosity, turbulence, or magnetic fields:** Flat Minkowski background throughout; late-time rotational/turbulent cascades are not modeled.
 - **Peak stress resolution at $\alpha = 100$:** While $I_{rr}$ and $\Sigma_{rr}$ are converged to `0.015%–0.023%` at $\Delta x = 2.5\times10^{-5} R_c$, $T_{rr}^{\rm peak}$ continues to sharpen (`5281 -> 7249 -> 9324 -> 11198`); similarly, `pthin_a100_g50_c3` at $\Delta x = 10^{-4}$ shows a residual wall-heating spike in $w_{\rm max}/w_0 = 56.3$.
+- **Residual normalization and shape offsets vs. `2208.11697` Table 1:** Even after resolving the $n_\Omega = 1200$ UV-aliasing and $\omega_{\max} = 3.8$ cutoff biases, arithmetic-mean $100A$ at $L\beta=16$, `cube6` remains `+16%–27%` above Table 1 (`+5.5%–11.5%` under log-space geometric-mean fits; `fib24` also lowers $100A$ by `~8%` vs `cube6`), and mild shape offsets persist in `xi2_v1` ($c = 2.15 \pm 0.25$ vs `1.39 ± 0.38`) and `xi3_vcs` ($a = 1.81 \pm 0.05$ vs `2.02 ± 0.08`). Absolute MC spectral normalizations therefore carry an unresolved $\sim 10\%\text{–}20\%$ box/averaging convention uncertainty, whereas paired relative shifts between stress laws on identical realizations are tightly constrained.
 - **2D scope & pre-fix ghost stencil:** Uniform 2D axisymmetric grids are explicitly scoped to moderate $\alpha \in \{1, 3, 5\}, \gamma_w \in \{3, 5, 8\}$ (razor-thin $\gamma_w=50$ shocks cannot be resolved uniformly in 2D); all 2D runs except `symfix_a1g5_{384,768}` used the pre-fix ghost-reflection stencil (`0.15%–0.79%` energy drift, measured `<1.6%` impact on $E_{\rm GW}$ at $\alpha=1$, unquantified directly at $\alpha=5$ though expected $\sim 1\text{–}3\%$ since `dE/E0 = 7.9e-3`).
 - **`weakest_step`:** Mapping 1D measured $I_{rr}(t)/I_{rr}(R_c)$ (isolated spherical shell propagating into uniform $w_+$ or $w_0$) into a multi-bubble thin-shell GW Monte Carlo assumes radial superposition and ignores the non-radial $z=0$ Mach-stem compression rings and multiple overlapping collisions that our 2D two-bubble runs show shift the peak wavenumber by $2.5\times\text{–}3.0\times$ and modify the two-bubble GW energy by $0.28\text{–}0.76\times$ (at $\alpha=1\text{–}5$). Full 3D multi-bubble relativistic hydrodynamic simulations at $\alpha \gg 1, \gamma_w \gg 10$ remain required to close this gap.
 
@@ -324,31 +389,35 @@ All `two_free` runs evolve from $t_0 = 1.0 R_c$ (initial contact at $z=0$) to $t
 
 ## 7. Reproduction Commands & Artifacts
 
-All source code, compact data (`data/{summary_1d.json, summary_mc.json, summary_2d.json, spec2d_*.csv, r1d_ts/, r2d_ts/, rmc/}`, `~8.2 MB` total), and figures (`plots/fig1..5_*.png`) live in `submission/PC-012163/`.
+All source code (`src/`), compact data (`data/{summary_1d.json, summary_mc.json, summary_2d.json, spec2d_*.csv, r1d_ts/, r2d_ts/, rmc/}`), and figures (`plots/fig1..6_*.png`) live in this submission folder. Run all commands from the root of this folder:
 
 ```bash
-export TMPDIR=$PWD/.tmp/PC-012163 OMP_NUM_THREADS=4
-mkdir -p "$TMPDIR"
+export OUTDIR=./build OMP_NUM_THREADS=2
+mkdir -p "$OUTDIR"
 
 # Compile all three C/OpenMP solvers (zero external library deps beyond libm)
-gcc -O3 -march=native -Wall -Wextra submission/PC-012163/src/hydro1d.c -lm -o "$TMPDIR/hydro1d"
-gcc -O3 -fopenmp -march=native -Wall -Wno-unused-function submission/PC-012163/src/hydro2d.c -lm -o "$TMPDIR/hydro2d"
-gcc -O3 -fopenmp -march=native -Wall submission/PC-012163/src/mc_gw.c -lm -o "$TMPDIR/mc_gw"
+gcc -O3 -march=native -Wall -Wextra src/hydro1d.c -lm -o "$OUTDIR/hydro1d"
+gcc -O3 -fopenmp -march=native -Wall -Wno-unused-function src/hydro2d.c -lm -o "$OUTDIR/hydro2d"
+gcc -O3 -fopenmp -march=native -Wall -Wextra src/mc_gw.c -lm -o "$OUTDIR/mc_gw"
 
 # Example 1D validation + benchmark runs
-"$TMPDIR/hydro1d" sod 0 0 0.3333333333333333 0.001 0.4 0.3 hlle mc "$TMPDIR/val_sod"
-"$TMPDIR/hydro1d" sph_ambient 20 50 0.3333333333333333 0.0002 3.5 0.35 hlle mc_fast "$TMPDIR/amb_a20_g50_c3"
-"$TMPDIR/hydro1d" planar_thin_asym 10 20 0.3333333333333333 0.00025 2.5 0.35 hlle mc_fast "$TMPDIR/pthin_asym_a10" 2.0
+"$OUTDIR/hydro1d" sod 0 0 0.3333333333333333 0.001 0.4 0.3 hlle mc "$OUTDIR/val_sod"
+"$OUTDIR/hydro1d" sph_ambient 20 50 0.3333333333333333 0.0002 3.5 0.35 hlle mc_fast "$OUTDIR/amb_a20_g50_c3"
+"$OUTDIR/hydro1d" planar_thin_asym 10 20 0.3333333333333333 0.00025 2.5 0.35 hlle mc_fast "$OUTDIR/pthin_asym_a10" 2.0
 
-# Example MC GW Table 1 reproduction & measured stress run
-"$TMPDIR/mc_gw" 12.5 90 1200 12 42 xi3_v1 "$TMPDIR/t1_xi3_v1.dat"
-"$TMPDIR/mc_gw" 12.5 45 1200 12 42 table "$TMPDIR/meas_amb_a20.dat" submission/PC-012163/data/rmc/tbl_amb_a20_g50_c3.dat 1
+# High-resolution paired L=16 MC GW benchmark (all 5 Table 1 models + measured stress tables on identical bubble realizations)
+"$OUTDIR/mc_gw" 16.0 45 6000 -6 42 batch "$OUTDIR/hires_L16" \
+  env:envelope xi2_v1:xi2_v1 xi3_v1:xi3_v1 xi2_vcs:xi2_vcs xi3_vcs:xi3_vcs \
+  amb_a20:table:data/rmc/tbl_amb_a20_g50_c3.dat:1 \
+  amb_a100:table:data/rmc/tbl_amb_a100_g50_c3.dat:1 \
+  wake_a100:table:data/rmc/tbl_wake_a100_g50_c3.dat:1 \
+  pkproxy_a20:table:data/rmc/tbl_pkproxy_a20.dat:1
 
 # Example 2D axisymmetric symfix run (exact dE/E0 = 0.0)
-"$TMPDIR/hydro2d" two_free 1 5 0.3333333333333333 768 1024 2.5 3.3333 2.5 0.35 hllc "$TMPDIR/symfix_a1g5_768"
+"$OUTDIR/hydro2d" two_free 1 5 0.3333333333333333 768 1024 2.5 3.3333 2.5 0.35 hllc "$OUTDIR/symfix_a1g5_768"
 
-# Regenerate summary JSONs, spec2d_*.csv, and plots from staged data/
-python3 -c "import sys; sys.path.insert(0,'submission/PC-012163/src'); import run_analysis as ra; ra.R1D='submission/PC-012163/data/r1d_ts'; ra.R2D='submission/PC-012163/data/r2d_ts'; ra.RMC='submission/PC-012163/data/rmc'; s1=ra.analyze_1d(); smc=ra.analyze_mc(); s2=ra.analyze_2d(); ra.make_plots(s1,smc,s2)"
+# Regenerate all summary JSONs and figures directly from staged data/
+python3 src/run_analysis.py
 ```
 
 ---
@@ -361,10 +430,11 @@ Only sources actually opened are cited (`[H]` = full HTML opened; `[A]` = arXiv 
 2. `[H]` R. Jinno, H. Seong, M. Takimoto, C. M. Um, *Gravitational waves from first-order phase transitions: Ultra-supercooled transitions and the fate of relativistic shocks*, `arXiv:1905.00899` (Eqs. 4.37–4.40 verified in HTML).
 3. `[H]` D. Cutting, M. Hindmarsh, D. J. Weir, *Vorticity, kinetic energy, and suppressed gravitational wave production in strong first order phase transitions*, `arXiv:1906.00480`.
 4. `[H]` J. Ellis, M. Lewicki, J. M. No, V. Vaskonen, *Gravitational wave energy budget in strongly supercooled phase transitions*, `arXiv:1910.13125` (JCAP 03 (2020) 024; source posing PC-012163).
-5. `[H]` M. Lewicki, V. Vaskonen, *Gravitational waves from bubble collisions and fluid motion in strongly supercooled phase transitions*, `arXiv:2208.11697` (Sec. IV, Eqs. 15–24, Table 1 verbatim verified in HTML).
-6. `[H]` C. Caprini et al. (LISA Cosmology Working Group), *Gravitational waves from first-order phase transitions in LISA: reconstruction pipeline and physics interpretation*, `arXiv:2403.03723` (Sec. 2.1 Template I verified in HTML: $A_{\rm str}\simeq 0.05$, $f_p/\beta=0.11$, $n_1=-n_2\simeq 2.4$, $a_1\simeq 1.2$).
-7. `[H]` R. Jinno, T. Konstandin, H. Rubira, I. Stomberg, *Higgsless simulations of cosmological phase transitions and gravitational waves*, `arXiv:2409.03651`.
-8. `[H]` M. Hindmarsh et al., *Gravitational waves from strong first order phase transitions*, `arXiv:2505.17824` (PRD 112 (2025) 12, 123546).
-9. `[H]` `arXiv:2610.14806` (strong expanding-universe detonations, $\alpha_0 \in [0.15, 0.60]$).
-10. `[H]` `arXiv:2610.12389` (1+1D pairwise surrogate for vacuum scalar walls only).
-11. `[A]` Later related abstracts checked through 2026-12-25 (none resolve post-collision $\alpha \gg 1$ relativistic fluid-shell stress decay into GW spectra): `arXiv:2511.15687`, `arXiv:2604.02240`, `arXiv:2606.27113`, `arXiv:2610.36160`, `arXiv:2611.26576`, `arXiv:2612.02563`.
+5. `[H]` M. Lewicki, V. Vaskonen, *Gravitational waves from colliding vacuum bubbles in gauge theories*, `arXiv:2012.07826` (Appendix B thin-wall MC method, $10^6$ surface points, 6 cube-face $\hat k$ directions, Table 1 verified in HTML).
+6. `[H]` M. Lewicki, V. Vaskonen, *Gravitational waves from bubble collisions and fluid motion in strongly supercooled phase transitions*, `arXiv:2208.11697` (Sec. III–V, Eqs. 15–25, Table 1 verbatim verified in HTML).
+7. `[H]` C. Caprini et al. (LISA Cosmology Working Group), *Gravitational waves from first-order phase transitions in LISA: reconstruction pipeline and physics interpretation*, `arXiv:2403.03723` (Sec. 2.1 Template I verified in HTML: $A_{\rm str}\simeq 0.05$, $f_p/\beta=0.11$, $n_1=-n_2\simeq 2.4$, $a_1\simeq 1.2$).
+8. `[H]` R. Jinno, T. Konstandin, H. Rubira, I. Stomberg, *Higgsless simulations of cosmological phase transitions and gravitational waves*, `arXiv:2409.03651`.
+9. `[H]` M. Hindmarsh et al., *Gravitational waves from strong first order phase transitions*, `arXiv:2505.17824` (PRD 112 (2025) 12, 123546).
+10. `[H]` `arXiv:2610.14806` (strong expanding-universe detonations, $\alpha_0 \in [0.15, 0.60]$).
+11. `[H]` `arXiv:2610.12389` (1+1D pairwise surrogate for vacuum scalar walls only).
+12. `[A]` Later related abstracts checked through 2026-12-25 (none resolve post-collision $\alpha \gg 1$ relativistic fluid-shell stress decay into GW spectra): `arXiv:2511.15687`, `arXiv:2604.02240`, `arXiv:2606.27113`, `arXiv:2610.36160`, `arXiv:2611.26576`, `arXiv:2612.02563`.

@@ -9,8 +9,9 @@ import numpy as np
 from scipy.optimize import curve_fit, brentq
 from scipy.special import j0, j1, jv
 
-DATA_DIR = "submission/PC-012163/data"
-PLOT_DIR = "submission/PC-012163/plots"
+_ROOT_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+DATA_DIR = os.path.join(_ROOT_DIR, "data")
+PLOT_DIR = os.path.join(_ROOT_DIR, "plots")
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(PLOT_DIR, exist_ok=True)
 
@@ -56,6 +57,95 @@ def fit_power_law(x, y):
         return np.nan, np.nan
     c, cov = np.polyfit(np.log(x[m]), np.log(y[m]), 1, cov=True)
     return float(c[0]), float(np.sqrt(cov[0, 0]))
+
+def load_real_matrix(path):
+    """Load per-realization S(w) matrix written by mc_gw (*.real.dat)."""
+    w = None
+    with open(path) as f:
+        for line in f:
+            if line.startswith('# w:'):
+                w = np.array([float(x) for x in line.split()[2:]])
+                break
+    M = np.loadtxt(path)
+    if M.ndim == 1:
+        M = M[None, :]
+    return w, M
+
+def fit_bpl_bootstrap(w, M, wmin=0.03, wmax=8.0, n_boot=400, seed=12345):
+    """Fit BPL to mean of realization matrix M (n_real x NF) and estimate
+    realization-level statistical errors via bootstrap resampling over rows."""
+    n_real = M.shape[0]
+    S_mean = np.mean(M, axis=0)
+    S_sem = np.std(M, axis=0, ddof=1) / np.sqrt(n_real) if n_real > 1 else np.zeros_like(S_mean)
+    base = fit_bpl(w, S_mean, S_sem, wmin=wmin, wmax=wmax)
+    m_cl = (w >= wmin) & (w <= wmax)
+    I_cl = float(np.trapezoid(S_mean[m_cl], np.log(w[m_cl])))
+    rng = np.random.default_rng(seed)
+    keys = ("A", "a", "b", "c", "wp", "I_clean")
+    samples = {k: [] for k in keys}
+    for _ in range(n_boot):
+        idx = rng.integers(0, n_real, size=n_real)
+        Mb = M[idx]
+        Sb = np.mean(Mb, axis=0)
+        sb = np.std(Mb, axis=0, ddof=1) / np.sqrt(n_real)
+        try:
+            fb = fit_bpl(w, Sb, sb, wmin=wmin, wmax=wmax)
+            for k in ("A", "a", "b", "c", "wp"):
+                samples[k].append(fb[k])
+            samples["I_clean"].append(float(np.trapezoid(Sb[m_cl], np.log(w[m_cl]))))
+        except Exception:
+            pass
+    out = dict(base)
+    out["I_clean"] = I_cl
+    out["n_boot_ok"] = len(samples["A"])
+    for k in keys:
+        arr = np.array(samples[k])
+        out[f"{k}_boot_std"] = float(np.std(arr, ddof=1)) if len(arr) > 2 else np.nan
+        out[f"{k}_boot_q16"] = float(np.percentile(arr, 16)) if len(arr) > 2 else np.nan
+        out[f"{k}_boot_q84"] = float(np.percentile(arr, 84)) if len(arr) > 2 else np.nan
+    return out
+
+def fit_bpl_paired_diff(w, M_a, M_b, wmin=0.03, wmax=8.0, n_boot=400, seed=12345):
+    """Compute paired differences (A - B) and bootstrap standard errors / z-scores
+    using identical realization resamples."""
+    assert M_a.shape == M_b.shape
+    n_real = M_a.shape[0]
+    Sa, sea = np.mean(M_a, axis=0), np.std(M_a, axis=0, ddof=1) / np.sqrt(n_real)
+    Sb, seb = np.mean(M_b, axis=0), np.std(M_b, axis=0, ddof=1) / np.sqrt(n_real)
+    fa = fit_bpl(w, Sa, sea, wmin=wmin, wmax=wmax)
+    fb = fit_bpl(w, Sb, seb, wmin=wmin, wmax=wmax)
+    m_cl = (w >= wmin) & (w <= wmax)
+    Ia = float(np.trapezoid(Sa[m_cl], np.log(w[m_cl])))
+    Ib = float(np.trapezoid(Sb[m_cl], np.log(w[m_cl])))
+    rng = np.random.default_rng(seed)
+    keys = ("A", "a", "b", "c", "wp", "I_clean")
+    diffs = {k: [] for k in keys}
+    for _ in range(n_boot):
+        idx = rng.integers(0, n_real, size=n_real)
+        Ma_b, Mb_b = M_a[idx], M_b[idx]
+        Sa_b = np.mean(Ma_b, axis=0); sea_b = np.std(Ma_b, axis=0, ddof=1) / np.sqrt(n_real)
+        Sb_b = np.mean(Mb_b, axis=0); seb_b = np.std(Mb_b, axis=0, ddof=1) / np.sqrt(n_real)
+        try:
+            fa_b = fit_bpl(w, Sa_b, sea_b, wmin=wmin, wmax=wmax)
+            fb_b = fit_bpl(w, Sb_b, seb_b, wmin=wmin, wmax=wmax)
+            for k in ("A", "a", "b", "c", "wp"):
+                diffs[k].append(fa_b[k] - fb_b[k])
+            diffs["I_clean"].append(float(np.trapezoid(Sa_b[m_cl] - Sb_b[m_cl], np.log(w[m_cl]))))
+        except Exception:
+            pass
+    fa["I_clean"] = Ia; fb["I_clean"] = Ib
+    res = {"n_boot_ok": len(diffs["A"]), "wmin": float(wmin), "wmax": float(wmax)}
+    for k in keys:
+        arr = np.array(diffs[k])
+        val = fa[k] - fb[k]
+        sd = float(np.std(arr, ddof=1)) if len(arr) > 2 else np.nan
+        res[k] = dict(
+            val_a=float(fa[k]), val_b=float(fb[k]),
+            diff=float(val), boot_std=sd,
+            z_score=float(val / sd) if sd > 0 else np.nan,
+            ci95=[float(np.percentile(arr, 2.5)), float(np.percentile(arr, 97.5))] if len(arr) > 2 else [np.nan, np.nan]
+        )
+    return res
 
 def sod_exact(x, t=0.4, cs2=1/3, pL=10.0, pR=1.0, x0=0.5):
     cs = np.sqrt(cs2)
