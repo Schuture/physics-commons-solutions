@@ -1,0 +1,39 @@
+Strip test dimensions 180 48 140
+Free square 100 t 0.144544 ratios [1.025869 1.006308 1.006308 0.986747]
+Free square 325 t 0.0881067 ratios [1.006995 1.000919 1.000919 0.994842]
+Free square 600 t 0.0681046 ratios [1.004714 1.001382 1.001382 0.998051]
+Free square 1200 t 0.0509031 ratios [1.001575 0.999904 0.999904 0.998232]
+Free square 2100 t 0.0402409 ratios [1.000849 0.999893 0.999893 0.998937]
+annihilation                         0.00466931951
+boundary codimension                 1
+cell tilt                            0.808831386
+count forward                        1
+count reverse                        1
+cutoff commutator                    0.929760112
+derivative arithmetic                0.999999994
+energy to frequency                  0.253205655
+factor reversal                      0.000239808173
+free count versus area               0.0249279745
+frequency to energy                  0.7
+local absolute mass                  1
+local binary rms                     0.978043111
+local derivative                     0.833333334
+local loss                           0.5
+local square tilt                    3.64921475e-48
+local strip mass power               4.65661287e-10
+local strip tilt                     7.27595761e-12
+local strip width                    7.27595761e-12
+local window separation              1.76324153e-38
+operator tilt                        0.996989456
+periodic count versus area           0.025337508
+renormalized cell tilt               0.680174762
+renormalized commutator              0.612372436
+restriction cost                     0.994094488
+retained dimension fraction          0.333414714
+retained local rank                  0.333334605
+strip loss arithmetic                0.5078125
+strip lost norm                      1.53006123e-10
+strip minimum side                   0.00048828125
+strip restriction                    4.35717523e-10
+trapezoid Fourier formula            0.00062508635
+PASS

@@ -1,0 +1,42 @@
+Trace comparisons at fixed maximum contrast and different variances passed.
+Physical exceptional directions, including an infinite-block surrogate, passed in 210 samples.
+Narrow projection averaging checks passed with 4719 nonempty samples.
+Synthesis and shifted output bounds passed.
+Common scale, tails and rank arithmetic passed.
+Lipschitz output                           30 tests, peak ratio 0.2218782
+TE active lower                             5 tests, peak ratio 0.855236
+active shift control                     4848 tests, peak ratio 0.4649048
+average range error                      4848 tests, peak ratio 0.0001294104
+average upper order                        48 tests, peak ratio 0.5392274
+averaged free projection                   48 tests, peak ratio 0
+bad rank                                   48 tests, peak ratio 0.514052
+codimension cost                         4848 tests, peak ratio 1
+cost of all ranks                           5 tests, peak ratio 0
+discarded exceptional directions          210 tests, peak ratio 1.330992e-12
+discrepancy after smoothing                60 tests, peak ratio 0
+filter translated ratio                    30 tests, peak ratio 0.3887212
+filtered physical lower                   210 tests, peak ratio 0.1262855
+fixed range free domination                48 tests, peak ratio 0
+free integrated variance                   48 tests, peak ratio 1
+input comparison                           60 tests, peak ratio 0
+integral of order                           1 tests, peak ratio 1
+integrated one-sided mass                  48 tests, peak ratio 4.203116e-05
+inverse scale                               5 tests, peak ratio 0
+output modification                        30 tests, peak ratio 0.365874
+perpendicular absorption                  210 tests, peak ratio 0.9467145
+physical rank                             210 tests, peak ratio 0.01825171
+quadratic free remainder                   60 tests, peak ratio 0.5303293
+range localization                         48 tests, peak ratio 0.6849896
+residual against bound                      5 tests, peak ratio 0.75
+resolvent test                            210 tests, peak ratio 0.244469
+series versus direct                       12 tests, peak ratio 0.001972975
+shifted order                            4848 tests, peak ratio 0
+shifted singular avoidance               4848 tests, peak ratio 0.7128236
+short approximant trace                    48 tests, peak ratio 1
+short interaction trace                    48 tests, peak ratio 1
+synthesis residual                          5 tests, peak ratio 0.0625
+tail of either weight                       5 tests, peak ratio 0
+tilt sum                                    1 tests, peak ratio 0.3497511
+variance in square sum                     48 tests, peak ratio 0.001197578
+window sum                                  1 tests, peak ratio 0.9283339
+PASS

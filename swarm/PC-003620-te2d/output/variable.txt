@@ -1,0 +1,23 @@
+Nonempty intersections 400
+Unequal interval tests passed.
+Threshold powers and weighted sums passed.
+absorbing high rectangles                       28 tests, maximum ratio 0.347307
+bad density at selected radii                  120 tests, maximum ratio 0.764949
+collar time logarithm                           28 tests, maximum ratio 0
+collars for unequal intervals                  160 tests, maximum ratio 0.254573
+decay of forcing weight                        400 tests, maximum ratio 0.999892
+dimension after unequal weights                400 tests, maximum ratio 0.8
+enlarged interval overlap                       40 tests, maximum ratio 0.5
+extra exponent sum                               1 tests, maximum ratio 0.729188
+full short-time spread                          18 tests, maximum ratio 0
+good reciprocal sum                              3 tests, maximum ratio 0.931652
+high weighted cutoff                            18 tests, maximum ratio 0
+input is unique                                 40 tests, maximum ratio 1
+lower time hypothesis                           18 tests, maximum ratio 0
+stronger energy on vectors                     400 tests, maximum ratio 0.381439
+stronger projection order                      400 tests, maximum ratio 0
+sum of weighted exit probabilities             160 tests, maximum ratio 1
+tilted rectangle sum                             1 tests, maximum ratio 0.349751
+tilted right singular bound                    400 tests, maximum ratio 0.999608
+window start versus epsilon squared             18 tests, maximum ratio 0
+PASS

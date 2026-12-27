@@ -1,0 +1,41 @@
+amplitude mismatch                                20 max ratio 0.0027108089
+block square cost                                 64 max ratio 0.0625
+block trace cost                                  64 max ratio 0.0625
+boundary rows                                     30 max ratio 0.72850129
+boundary trace cost                              496 max ratio 0.62266077
+change to averaged exponentials                  100 max ratio 0.99999895
+compressed commutator error                      496 max ratio 2.3239723e-05
+constant arithmetic 1                              1 max ratio 0.00390625
+constant arithmetic 10                             1 max ratio 0.25
+constant arithmetic 11                             1 max ratio 0.22070312
+constant arithmetic 12                             1 max ratio 0.00018310547
+constant arithmetic 13                             1 max ratio 2.4074124e-35
+constant arithmetic 2                              1 max ratio 0.0625
+constant arithmetic 3                              1 max ratio 0.1875
+constant arithmetic 4                              1 max ratio 0.03125763
+constant arithmetic 5                              1 max ratio 0.0625
+constant arithmetic 6                              1 max ratio 0.0234375
+constant arithmetic 7                              1 max ratio 0.63493562
+constant arithmetic 8                              1 max ratio 0.125
+constant arithmetic 9                              1 max ratio 0.024543693
+direct split with two different signs             50 max ratio 0.51217755
+dyadic scales                                     11 max ratio 0.81194229
+end error in trace                                50 max ratio 0.076113004
+expected crossing cost                            16 max ratio 0.025303111
+free comparison both signs                       100 max ratio 0.72819706
+free integrals comparison                        100 max ratio 1
+full comm rows                                    30 max ratio 0.7276991
+full commutator model                             16 max ratio 5.211826e-12
+intertwining after removing free                 100 max ratio 2.5660394e-06
+k mixed                                           10 max ratio 0.073064475
+k prime                                           10 max ratio 0.20402375
+k second                                          10 max ratio 0.19375079
+period differentiated                            180 max ratio 4.6638319e-06
+period integrated                                180 max ratio 0.014375644
+random center partition                            4 max ratio 0.088585341
+root norms of bands                               11 max ratio 0.80473785
+slope integrated in strip                        160 max ratio 0.42695774
+strip differentiated                             180 max ratio 7.4472541e-06
+strip integrated                                 180 max ratio 0.0040106622
+sum in S and phi                                  11 max ratio 0.063726449
+PASS

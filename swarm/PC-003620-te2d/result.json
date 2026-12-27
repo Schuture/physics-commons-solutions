@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "For 0 < delta <= 1/2, exp(-300000000) delta^(4/3) <= W_2^c(delta) <= min(W_2^TE(delta),W_2^TM(delta)), and both individual suprema are at most 2^170 delta^(4/3). One square-periodic real scalar dielectric realizes the simultaneous lower bound. The proof of the lower bound is computer assisted.",
+  "weakest_step": "The continuum-to-integer comparison for nonshared polygon chords in chords.md, especially the large-energy tail fed into the finite bins. I rederived the bounds, ran the integer checks with undefined-behavior detection and rechecked the finite witnesses independently in Python."
+}

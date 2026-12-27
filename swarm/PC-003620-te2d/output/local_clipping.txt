@@ -1,0 +1,9 @@
+Skew lattice separation N 25 min/h^2 1.000724
+Skew lattice separation N 53 min/h^2 1.000161
+Skew lattice separation N 113 min/h^2 1.000034
+Skew lattice separation N 221 min/h^2 1.000007
+Sinc cubic integral 0.1790493 theory 0.17904931
+Positive convolution kernel multiplier passed.
+Windowed orthogonality, derivative and projection estimates passed.
+Cubic identity and integrated weights passed.
+Two-energy integral and final loss passed.

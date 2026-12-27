@@ -1,0 +1,46 @@
+High complement and congruence checks passed.
+Signed pole average passed with repeated roots.
+Sector and Jacobian checks passed.
+Good directions and two-sided weights passed.
+Synthesis rank check passed, nonvacuous cases 80
+Power interpolation passed.
+Cauchy resolvent multiplier            600  peak ratio 1
+amplification sum                        9  peak ratio 0.0654577
+angle weight                             9  peak ratio 0.729188
+axial factorization                   3336  peak ratio 4.44089e-06
+contradiction                            1  peak ratio 0.115625
+discard cost                             9  peak ratio 0.628521
+discarded directions                   130  peak ratio 0.996242
+edge sum                                 9  peak ratio 0.737085
+free domination                        130  peak ratio 0.822838
+high inverse                           160  peak ratio 0.740073
+integrated signed inverse              120  peak ratio 5.13478e-05
+inverse estimate                         1  peak ratio 0.775
+large window pairs                       1  peak ratio 0.437918
+mean regularization                    120  peak ratio 0.0905579
+negative pole inertia                 2496  peak ratio 0
+one window parameter                   130  peak ratio 0.557364
+opposite sheet cost                   2042  peak ratio 0.0665978
+physical lift count                    480  peak ratio 1
+pole cutoff remainder                12000  peak ratio 0.999999
+positive pole inertia                 2496  peak ratio 0
+resolvent reconstruction               600  peak ratio 0.000142097
+reverse rank                           600  peak ratio 0.363636
+reverse rank arithmetic                  1  peak ratio 0.000935159
+reverse spectral transfer                1  peak ratio 0.5625
+signed product difference              130  peak ratio 0.813045
+single edge                           9778  peak ratio 0.041563
+sparse component                        18  peak ratio 0.319672
+sparse contraction                     160  peak ratio 0.739933
+sparse domination                      160  peak ratio 0.739933
+sparse estimate                          1  peak ratio 0.0408
+sparse factorization                   160  peak ratio 2.52903e-05
+support in cylinder                   3336  peak ratio 0.659279
+support in sign                       3336  peak ratio 0
+tilted source                          600  peak ratio 0.552364
+trial rank                             600  peak ratio 1
+two chart comparison                  2052  peak ratio 0.0001684
+two free widths                         45  peak ratio 0.460765
+two tilts                                1  peak ratio 0.396955
+weak component                          18  peak ratio 1
+PASS

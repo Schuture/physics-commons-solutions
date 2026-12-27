@@ -1,0 +1,14 @@
+For equality tests max ratio is norm of error divided by tolerance.
+commuting exponential                         n=   35 max ratio 0.99992832
+integral direct short time                    n=   35 max ratio 0.05714045
+interaction product                           n=   35 max ratio 0.00003838
+mixed conjugation error                       n=   35 max ratio 0.99651705
+product trace inequality                      n=   35 max ratio 0.83331635
+propagator direct short time                  n=   35 max ratio 0.02423124
+split conjugated integral                     n=   35 max ratio 0.00005209
+trace pinching                                n=   35 max ratio 0.71497931
+two-level integral error                      n=   35 max ratio 0.95206277
+two-level propagator error                    n=   35 max ratio 0.98462086
+unitary L1 to L2                              n=   35 max ratio 0.14381104
+unitary splitting error                       n=   35 max ratio 0.99982359
+PASS

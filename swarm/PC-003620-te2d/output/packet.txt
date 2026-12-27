@@ -1,0 +1,47 @@
+Polynomial splitting and right-angle filtering passed.
+Low filter convolution entries 32 p 2 moment 1.58334e-07, sum of flattened traces 9.66923e-07
+Low filter convolution entries 32 p 8 moment 1.5806e-28, sum of flattened traces 3.28352e-29
+Transverse Hilbert-Schmidt count passed.
+N 49 n 5 central trial min 0.2132618 positive eigenvalues 51
+N 49 n 5 omega -0.003 count change -1 sample crossing 0.18305954 residual 8.09481e-10 other modes 0.00743561
+N 49 n 5 omega 0 count change -1 sample crossing 0.18078063 residual 4.47264e-09 other modes 0.00744913
+N 49 n 5 omega 0.017 count change -1 sample crossing 0.16794294 residual 4.52804e-09 other modes 0.00750467
+N 89 n 8 central trial min 0.2369041 positive eigenvalues 91
+N 89 n 8 omega -0.003 count change -1 sample crossing 0.18732930 residual 2.83124e-09 other modes 0.0045037
+N 89 n 8 omega 0 count change -1 sample crossing 0.18508508 residual 2.48951e-09 other modes 0.00450501
+N 89 n 8 omega 0.017 count change -1 sample crossing 0.17242245 residual 9.66881e-10 other modes 0.0045032
+N 129 n 10 central trial min 0.2365181 positive eigenvalues 131
+N 129 n 10 omega -0.003 count change -1 sample crossing 0.18662424 residual 4.40479e-09 other modes 0.00352887
+N 129 n 10 omega 0 count change -1 sample crossing 0.18440028 residual 3.28764e-09 other modes 0.00352987
+N 129 n 10 omega 0.017 count change -1 sample crossing 0.17184447 residual 1.10773e-09 other modes 0.00352659
+N 513 n 19 central trial min 0.2491803 positive eigenvalues 515
+Exponent and series bounds passed.
+TE multiplier                        largest ratio 0.050170572
+arc-pair count                       largest ratio 0.0014758049
+averaged product coefficients        largest ratio 4.4408921e-05
+averaging all splits                 largest ratio 0.0001110223
+central positive bound               largest ratio 0.0010227376
+central versus all offsets           largest ratio 0.28972608
+degree series                        largest ratio 0.84934656
+eight column norm                    largest ratio 0.75223826
+extra eigenvector                    largest ratio 1.2098375e-05
+filter on conjugates                 largest ratio 0.0002220446
+filter on mixed terms                largest ratio 0
+filter on required terms             largest ratio 0.0002220446
+forbidden frequencies                largest ratio 0.14689372
+fourier mass at joins                largest ratio 0.046813508
+fourth powers of columns             largest ratio 1
+high modes                           largest ratio 0.03679382
+moment tensor                        largest ratio 2.49863e-06
+odd product bound                    largest ratio 0.32438181
+parity decomposition                 largest ratio 1.3877788e-05
+restricted flattening HS             largest ratio 1.9256289e-15
+restricted flattening norm           largest ratio 1.5633179e-09
+reversal                             largest ratio 0.0019182885
+right-angle center                   largest ratio 0.33041685
+shared correction                    largest ratio 2.6718236e-05
+square output                        largest ratio 0.013137468
+trace interpolation                  largest ratio 0.80297029
+transverse row pairs                 largest ratio 0.0002005
+triangle derivatives                 largest ratio 0.99683088
+two-class weight                     largest ratio 0.0011917444

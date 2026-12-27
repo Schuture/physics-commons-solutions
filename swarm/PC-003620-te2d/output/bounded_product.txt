@@ -1,0 +1,6 @@
+All-sign rectangular and three-factor trace tests passed.
+Dyadic graph checks passed. Most matchings in sample 4
+Rank, factorization, slot removal and weighted shift checks passed.
+Product identity and all 729 partition choices passed.
+Pointwise means, concentration estimate and conditional signs passed.
+Split arithmetic and moment-summation margins passed.

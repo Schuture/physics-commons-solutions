@@ -1,0 +1,16 @@
+Angular cells N 65 B 14 largest sum of reference block norms 1.141657
+  rounded motion versus cell approximation, peak ratio 0.613517
+Angular cells N 201 B 40 largest sum of reference block norms 1.374509
+  rounded motion versus cell approximation, peak ratio 0.624539
+Angular cells N 605 B 120 largest sum of reference block norms 1.603401
+  rounded motion versus cell approximation, peak ratio 0.623045
+Rotation multiplicity B 32 max overlap 4
+Rotation multiplicity B 200 max overlap 12
+Rotation multiplicity B 800 max overlap 13
+Rotation multiplicity B 4096 max overlap 12
+Overlap Cauchy, ratio 0.856927
+Summed nonshared step bounds passed.
+N 9 offsets updated 5 change 10 simultaneously marked 10 small-column bound 0.002688
+N 13 offsets updated 5 change 10 simultaneously marked 10 small-column bound 0.001797
+N 17 offsets updated 5 change 10 simultaneously marked 10 small-column bound 0.001402
+Mesh boundary, logarithmic rates, and unweighting bounds passed.

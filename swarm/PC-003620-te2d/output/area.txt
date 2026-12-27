@@ -1,0 +1,33 @@
+Largest count divided by area term plus thickness term 0.59998
+Lattice rows and resonant centers passed.
+Torus affine gauge and power leakage passed.
+Affine and curved dispersions passed.
+Time filter and thin support passed.
+affine dispersion error                      40 tests, maximum ratio 0.292636
+affine generator identity                     6 tests, maximum ratio 6.39981e-05
+affine time conjugation                       6 tests, maximum ratio 1.96216e-06
+averaged affine time error                   40 tests, maximum ratio 0.00779049
+bad length per vertical line                100 tests, maximum ratio 0.99998
+curved time integral comparison              40 tests, maximum ratio 0.000859447
+derivative integral                         400 tests, maximum ratio 0.493329
+detuning change                              40 tests, maximum ratio 0.434682
+gauge leakage                                 6 tests, maximum ratio 1.76408e-05
+minor arc filter                             48 tests, maximum ratio 0.393961
+narrow output trace                           4 tests, maximum ratio 0.50156
+phase derivative                              6 tests, maximum ratio 0.000258254
+post-filter arc support                      60 tests, maximum ratio 0.120651
+post-filter transverse support               60 tests, maximum ratio 0.419743
+primitive and mean                            6 tests, maximum ratio 0.000267451
+real affine primitive                         6 tests, maximum ratio 0.000172917
+second derivative sum                       396 tests, maximum ratio 0.0010527
+spectral mask magnitude                      11 tests, maximum ratio 1
+spectral passband                             4 tests, maximum ratio 2.22045e-06
+spectral stopband                             3 tests, maximum ratio 2.42375e-06
+time derivative bound                        40 tests, maximum ratio 0.211968
+total near-resonant length                    8 tests, maximum ratio 0.025
+translated arc lattice count                141 tests, maximum ratio 1.39694e-10
+triangular kernel identity                   48 tests, maximum ratio 0.000363798
+two filter quadratures                       11 tests, maximum ratio 5.55112e-06
+weighted reciprocal line count                8 tests, maximum ratio 0.125
+window amplitude mismatch                    40 tests, maximum ratio 0.0347615
+PASS

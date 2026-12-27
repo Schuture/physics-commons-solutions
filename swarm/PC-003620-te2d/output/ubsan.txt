@@ -1,0 +1,4 @@
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ -std=c++17 -pedantic -Wall -Wextra -Wconversion -O2 -D_GLIBCXX_ASSERTIONS -fsanitize=undefined -fno-sanitize-recover=all -DPRINT_VECTOR submission/scripts/chords.cpp -o .tmp/reproduce/safe
+UBSan build exited with status zero and produced exactly the recorded output, including the vectors.
+96d51e64c9927dc0b987b27d5106d95663d4c71438200577887d02cc27294c8f  .tmp/reproduce/safe-witness.txt

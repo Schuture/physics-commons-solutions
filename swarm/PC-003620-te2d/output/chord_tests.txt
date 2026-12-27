@@ -1,0 +1,6 @@
+weighted interval mass majorants using R 180 minus 0.4384986545935753 plus 1.2431238247135954
+weighted interval mass majorants using R 700 minus 0.4073509475894216 plus 1.0980767529015747
+reciprocal mass times root Z, coarse upper bounds 1.8015592963593519 0.23371910833534373
+high-row factors 0.9618916666666667 0.9368666666666666 0.9996089730807579
+worst interpolation ratio in sampled bins 0.9999999979870704
+sampled stationary-point enclosures passed

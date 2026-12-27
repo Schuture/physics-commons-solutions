@@ -1,0 +1,11 @@
+Schur determinant lower ratio on grid 1.03870034 min contraction margin 2.9745419460880385e-09
+N 41 positive and negative gap slacks TM,TE [0.00409439 0.0001     0.00640212 0.0001    ] min majorant slack 0.067981847
+N 81 positive and negative gap slacks TM,TE [0.00520613 0.0001     0.0064022  0.0001    ] min majorant slack 0.067981847
+N 129 positive and negative gap slacks TM,TE [0.00520615 0.0001     0.0064022  0.0001    ] min majorant slack 0.067981847
+uncorrected TE N 257 b 0 negative count relative to N-1 -2 middle two [0.259 0.259]
+uncorrected TE N 257 b 0.3 negative count relative to N-1 0 middle two [-0.041004  0.324781]
+uncorrected TE N 257 b 1 negative count relative to N-1 0 middle two [-0.041825  0.293166]
+uncorrected TE N 257 b 4 negative count relative to N-1 0 middle two [-0.053478  0.271835]
+complex shift, entry, weight and rank tests N 17 passed
+complex shift, entry, weight and rank tests N 41 passed
+complex shift, entry, weight and rank tests N 129 passed

@@ -1,0 +1,40 @@
+Scalar two-channel diagonal comparison passed.
+N 89 n 6 trial minimum 0.014265 tail 0.0599801
+ Uncorrected by finite spacing, worst upper inverse 10.3295; above 3.2 in 2 tests out of 7
+N 89 omega -1e-06 change -7 first t 0.138850459 residual 2.49151e-13
+N 89 omega 1e-06 change -7 first t 0.138857225 residual 1.65797e-13
+N 129 n 8 trial minimum 0.021981 tail 0.0548726
+ Uncorrected by finite spacing, worst upper inverse 6.35325; above 3.2 in 2 tests out of 7
+N 129 omega -1e-06 change -9 first t 0.136639821 residual 2.53961e-12
+N 129 omega 1e-06 change -9 first t 0.1366465 residual 1.69968e-12
+N 385 n 12 trial minimum 0.049208 tail 0.0426406
+ Uncorrected by finite spacing, worst upper inverse 16.0803; above 3.2 in 1 tests out of 7
+N 513 n 6 trial minimum 0.064038 tail 0.0389385
+ Uncorrected by finite spacing, worst upper inverse 2.85491; above 3.2 in 0 tests out of 7
+Finite homotopy and localization test passed.
+Slow modulation and cutoff commutator passed.
+Asymptotic scales passed.
+adjacent angles               largest ratio 0.74976194
+commutator residual           largest ratio 0.36346773
+compressed inverse with error largest ratio 0.01354565
+cross-channel mass            largest ratio 0.03453628
+det gap                       largest ratio 0.14531173
+extra-edge reversal           largest ratio 1.8818007e-06
+inverse twist                 largest ratio 0.00010414815
+inverse upper comparison      largest ratio 0.82879384
+local inverse residual        largest ratio 0.334395
+long cap                      largest ratio 0.96529619
+m derivative                  largest ratio 0.0057661483
+m peak                        largest ratio 0.058695649
+modulation variation          largest ratio 0.74461524
+opposite tail                 largest ratio 0.060436102
+packet tail                   largest ratio 0.095347183
+parametrix decoupling         largest ratio 0.31927844
+reflective product            largest ratio 1.7869659e-05
+relative angular error        largest ratio 0.067054463
+right-angle length cause      largest ratio 0.259
+second difference             largest ratio 0.56453093
+short cap                     largest ratio 0.98892839
+single-lag eigenvector        largest ratio 0
+spectral localization         largest ratio 0
+support location              largest ratio 0.32398322

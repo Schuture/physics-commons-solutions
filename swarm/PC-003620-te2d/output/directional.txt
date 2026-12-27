@@ -1,0 +1,36 @@
+Nonempty restricted subspaces 800
+Shifted strips and signed maps passed.
+Transfer geometry and detuned estimates passed.
+Integrated single-sign projection tests passed.
+Angular sums and final exponents passed.
+Cauchy on arc test functions                  3 tests, maximum ratio 0.745613
+absorbing large windows                       3 tests, maximum ratio 0
+absorbing synthesis error                     3 tests, maximum ratio 0
+adaptive angular time sum                  4160 tests, maximum ratio 7.21189e-05
+adaptive leading square root               4160 tests, maximum ratio 1
+combined detuning decay                     339 tests, maximum ratio 0.21421
+grid log bound                               27 tests, maximum ratio 0.112077
+ideal discrepancy per transfer                8 tests, maximum ratio 0.00781241
+ideal map approximation                      16 tests, maximum ratio 0.000117259
+ideal map translation                        16 tests, maximum ratio 0.0006736
+integration by parts in time                100 tests, maximum ratio 0.00185668
+long-time log absorbed                     3445 tests, maximum ratio 1.72292e-08
+paired discrepancy per transfer              16 tests, maximum ratio 0.00781241
+paired energy identity                        8 tests, maximum ratio 5.28167e-06
+paired output projection                      8 tests, maximum ratio 5.83118e-07
+paired synthesis                              8 tests, maximum ratio 0.707101
+quadratic detuning remainder                  1 tests, maximum ratio 0.138966
+radial weight summation                       3 tests, maximum ratio 0.640994
+rank cost implies reciprocal estimate         3 tests, maximum ratio 0.121622
+reciprocal estimate                           3 tests, maximum ratio 0.323714
+residual rank after two exclusions          800 tests, maximum ratio 0.857143
+short angular range                         303 tests, maximum ratio 0.000976563
+short axial average                          60 tests, maximum ratio 0.904451
+sum of boundary probabilities                 9 tests, maximum ratio 0.25
+summed trace over centers                     3 tests, maximum ratio 0.082209
+thin projection domination                  800 tests, maximum ratio 0
+time endpoint norm                          100 tests, maximum ratio 0.905246
+translated free weight                       16 tests, maximum ratio 0.390596
+translated narrow projection                 60 tests, maximum ratio 0
+weighted thin subspace                      800 tests, maximum ratio 0.373844
+PASS

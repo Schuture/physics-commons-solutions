@@ -1,0 +1,18 @@
+N 41 angular dimension 82 directed extra terms 32 inertia of update minus reference -2 at y=0, 0 at y=.42
+  offset, endpoint gaps of reference, residual at crossing, other projections
+  0.22041 0.0300654 0.0341856 4.19503e-10 0.00187959
+  0.217013 0.0324477 0.0365873 2.39332e-10 0.0019307
+  0.199269 0.045947 0.0501975 1.31043e-10 0.00217956
+N 65 angular dimension 130 directed extra terms 32 inertia of update minus reference -2 at y=0, 0 at y=.42
+  offset, endpoint gaps of reference, residual at crossing, other projections
+  0.220445 0.0300626 0.031905 1.67553e-10 0.00115401
+  0.217061 0.0324449 0.0342961 4.57003e-10 0.00118598
+  0.199369 0.0459444 0.0478463 4.2956e-10 0.00134523
+N 93 angular dimension 186 directed extra terms 32 inertia of update minus reference -2 at y=0, 0 at y=.42
+  offset, endpoint gaps of reference, residual at crossing, other projections
+  0.220474 0.0300605 0.0310601 2.80743e-10 0.000799606
+  0.217095 0.0324428 0.0334472 1.24436e-10 0.000821914
+  0.199424 0.0459423 0.0469744 2.54834e-10 0.000933368
+large offset harmonic sum passed
+max finite row mass / (sqrt(T) log(2T)) 0.143615
+weighted residual to physical residual passed

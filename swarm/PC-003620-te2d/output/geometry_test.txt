@@ -1,0 +1,9 @@
+N 9 P real, shared entries passed. Peak normalized mass and tail 0.43282 0.54891
+N 17 P real, shared entries passed. Peak normalized mass and tail 0.37104 0.46095
+N 33 P real, shared entries passed. Peak normalized mass and tail 0.33603 0.38925
+N 65 P real, shared entries passed. Peak normalized mass and tail 0.3124 0.3486
+N 129 P real, shared entries passed. Peak normalized mass and tail 0.27437 0.33088
+classified low pairs 1514 shared 1332 short nonshared 97 peak geometric ratio 1.5646453110455403
+large N local rows, max energy-sum error 4.848859184873942e-12 max displacement ratio 1.0000000000004425 unit direction defect 1.2279537117766342e-16
+Schur and localization tests, max Schur ratio 0.8371884414543562
+log upper bound on error hierarchy at L=1e8 -1247973.7251181651

@@ -1,0 +1,24 @@
+Narrow sector slopes and lengths passed.
+Physical density transfer passed.
+Two resolvents and low-rank tests passed.
+Power arithmetic passed.
+congruence count lower                1500  peak ratio 1
+congruence count upper                1500  peak ratio 1
+down factor                            180  peak ratio 1
+flipped resolvent rank                 240  peak ratio 1
+inverse sandwich                       240  peak ratio 0.0124536
+log loss budget                        180  peak ratio 0.377949
+lost slope length                      180  peak ratio 0.00195236
+mass count lower                      1500  peak ratio 1
+mass count upper                      1500  peak ratio 1
+rank error                            1280  peak ratio 1
+rank error allowance                   180  peak ratio 0.183176
+rank via resolvent                     240  peak ratio 1
+resolvent norm                         240  peak ratio 0.138391
+sector mass                             15  peak ratio 0.103668
+short distances                        180  peak ratio 1.90735e-05
+slope distortion                        15  peak ratio 0.485437
+threshold derivative                     1  peak ratio 0.65712
+up factor                              180  peak ratio 1
+weight error                           180  peak ratio 0.68
+PASS

@@ -1,0 +1,12 @@
+For equality checks the denominator is the error tolerance.
+HS transfer                                           60 max ratio 0.71158817
+geometric trace norm transfer                         60 max ratio 0.75019178
+interaction group vs kernel generator                120 max ratio 2.6096184e-05
+min-width transfer                                    60 max ratio 0.76351285
+one-window trace                                      60 max ratio 1.1866665e-05
+short average inverse HS                              60 max ratio 0.50162799
+short average inverse trace                           60 max ratio 0.50156328
+short average perturbation HS                         60 max ratio 0.27851317
+short average perturbation trace                      60 max ratio 0.27008488
+two spectral windows via difference operator          60 max ratio 0.00019103195
+PASS

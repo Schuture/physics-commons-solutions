@@ -1,0 +1,13 @@
+Maximum difference in the angular correction identity 9.002e-15
+Normalized sixth moment for coherent, continuous, fourth-root phases [14.19753, 13.67509, 12.22222, 13.3284, 13.3284, 13.3284, 14.23603, 14.23603, 14.23603, 14.63383, 14.63383, 14.63383]
+Separated arcs 36 3 largest index difference 0 mixed integral 1.666667
+Separated arcs 18 3 largest index difference 0 mixed integral 1.666667
+Sixth moment partition and exponent tests passed.
+N 17 largest pair row with weight 1/J 3.89889
+N 53 largest pair row with weight 1/J 3.486481
+N 101 largest pair row with weight 1/J 3.245559
+Near rows, transverse projections and quadruple counts passed.
+Finite torus coherent pair multiplicity 44 restricted norm 0.56975 weighted fourth power 2.21820
+Finite torus fourth pair multiplicity 44 restricted norm 0.56975 weighted fourth power 2.21805
+Finite torus iid pair multiplicity 44 restricted norm 0.56986 weighted fourth power 2.21806
+Random-phase block tests, peak squared column norm 3.92378, peak split norm 1.98085

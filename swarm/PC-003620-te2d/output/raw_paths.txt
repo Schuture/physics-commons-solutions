@@ -1,0 +1,23 @@
+N 9 degree 1 characters 18 second moment 0.01486383 N*moment / (4m S^(2m)) 0.0074304
+  phase mean versus exact ratio 0.95975
+N 9 degree 2 characters 90 second moment 0.15361801 N*moment / (4m S^(2m)) 0.008531
+  phase mean versus exact ratio 0.96927
+N 9 degree 3 characters 378 second moment 0.93202606 N*moment / (4m S^(2m)) 0.0076665
+  phase mean versus exact ratio 1.03889
+N 13 degree 1 characters 26 second moment 0.0101242 N*moment / (4m S^(2m)) 0.0074091
+  jittered mean collision sum 0.0101242 bound 0.01103503
+N 13 degree 2 characters 130 second moment 0.10333573 N*moment / (4m S^(2m)) 0.0085142
+  jittered mean collision sum 0.10333573 bound 0.11476456
+N 13 degree 3 characters 676 second moment 0.6189958 N*moment / (4m S^(2m)) 0.0076562
+  jittered mean collision sum 0.6189958 bound 0.70392606
+N 25 degree 1 characters 50 second moment 0.00520821 N*moment / (4m S^(2m)) 0.0073934
+N 25 degree 2 characters 250 second moment 0.05273705 N*moment / (4m S^(2m)) 0.0085019
+N 25 degree 3 characters 1400 second moment 0.31338778 N*moment / (4m S^(2m)) 0.0076501
+N 49 degree 1 characters 98 second moment 0.00264948 N*moment / (4m S^(2m)) 0.0073889
+N 49 degree 2 characters 490 second moment 0.02677084 N*moment / (4m S^(2m)) 0.0084984
+N 49 degree 3 characters 2744 second moment 0.15874492 N*moment / (4m S^(2m)) 0.0076484
+N 97 degree 1 characters 194 second moment 0.00133737 N*moment / (4m S^(2m)) 0.0073877
+N 97 degree 2 characters 970 second moment 0.01350556 N*moment / (4m S^(2m)) 0.0084975
+N 97 degree 3 characters 5432 second moment 0.08004029 N*moment / (4m S^(2m)) 0.0076479
+complex-phase product at all 512 sign vectors passed
+growth, rounding and degree comparisons passed

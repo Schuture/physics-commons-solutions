@@ -1,0 +1,44 @@
+N 49 width parameter 4 angular and quadratic estimates passed.
+N 97 width parameter 8 angular and quadratic estimates passed.
+N 257 width parameter 16 angular and quadratic estimates passed.
+N 1025 width parameter 64 angular and quadratic estimates passed.
+N 49 b 4 omega -0.003 count change -6 sample crossing 0.20196369 residual 7.15156e-11 other modes 0.00307581
+N 49 b 4 omega 0 count change -6 sample crossing 0.19788592 residual 7.68722e-10 other modes 0.00316296
+N 49 b 4 omega 0.017 count change -6 sample crossing 0.17483874 residual 4.08433e-10 other modes 0.00362943
+N 65 b 6 omega -0.003 count change -10 sample crossing 0.14662207 residual 3.19311e-10 other modes 0.00308809
+N 65 b 6 omega 0 count change -10 sample crossing 0.14173201 residual 6.86906e-10 other modes 0.00320296
+N 65 b 6 omega 0.017 count change -10 sample crossing 0.11354719 residual 5.76289e-10 other modes 0.00389803
+N 97 b 8 omega -0.003 count change -14 sample crossing 0.11028299 residual 2.30685e-10 other modes 0.0031308
+N 97 b 8 omega 0 count change -14 sample crossing 0.10457702 residual 8.3982e-10 other modes 0.00294616
+N 97 b 8 omega 0.017 count change -14 sample crossing 0.06954692 residual 5.011e-10 other modes 0.0030597
+Asymptotic arithmetic passed.
+TE form transformation and spectral residual passed.
+Fejer displacement               largest ratio 0.00010772633
+Fejer squared moment             largest ratio 0.6875
+Fejer sum                        largest ratio 1.7763568e-05
+TE stability                     largest ratio 0.00017284173
+angle versus energy              largest ratio 0.259
+central positive diagonal        largest ratio 0.91481391
+central versus all offsets       largest ratio 0.23465294
+changed form residual            largest ratio 0.0086957085
+damped l1 row                    largest ratio 0.16525981
+damped squared row               largest ratio 0.095639871
+determinant mgf                  largest ratio 0.99834883
+difference of forms              largest ratio 4.9598938e-07
+finite-rank identity             largest ratio 0.0005235793
+frequency support                largest ratio 0.66164807
+inverse expansion                largest ratio 0.27484899
+l1 row                           largest ratio 0.6472136
+minimum after angular cost       largest ratio 0.79505163
+neighbor average                 largest ratio 1
+number of columns                largest ratio 0.99230769
+omitted TM tail                  largest ratio 0.10138037
+operator moment                  largest ratio 0.086635443
+peak correction                  largest ratio 0.87055746
+real coefficients                largest ratio 0.0041589139
+retained TE row                  largest ratio 0.20421656
+reversal                         largest ratio 0.0014081571
+sign form                        largest ratio 1.9898045e-05
+square moment                    largest ratio 0.0088316601
+weighted residual distance       largest ratio 0.16698479
+zero times peak                  largest ratio 0.99999765

@@ -1,0 +1,29 @@
+Opposite oriented exit and tangency integration passed.
+Nested moving bands and interval endpoints passed.
+Series ratio maximum before slack 1.454371
+Power and log exponents passed.
+High spectral windows and independent upper bound passed.
+Band size 0.02 time sign 1 averaged squared costs in units S*mass/phi 1.033e-05 0.0005163 0.08781916
+Band size 0.02 time sign -1 averaged squared costs in units S*mass/phi 1.033e-05 0.0005163 0.09087015
+Band size 0.004 time sign 1 averaged squared costs in units S*mass/phi 2.06e-06 0.00051621 0.05892038
+Band size 0.004 time sign -1 averaged squared costs in units S*mass/phi 2.06e-06 0.0005162 0.03361381
+Duhamel trivial estimate              peak ratio 1
+Poisson form                          peak ratio 1
+analytic signal                       peak ratio 0.0010326027
+averaging width                       peak ratio 0.77669903
+complex dissipation                   peak ratio 0.05983363
+dissipative average                   peak ratio 7.8856568e-07
+endpoint separation on supports       peak ratio 0.51491649
+high window angular cost              peak ratio 0.30531809
+high window tail                      peak ratio 0.62185922
+lower band                            peak ratio 0.66776787
+number of angular blocks              peak ratio 0.002528
+paired aperture                       peak ratio 0.19492484
+polar transfer integral               peak ratio 0.0022242131
+semigroup contraction                 peak ratio 1
+semigroup versus resolvent            peak ratio 0.32369254
+shift scale                           peak ratio 0.99998575
+time integral average                 peak ratio 8.6660527e-08
+trace recursion                       peak ratio 0.072718572
+upper band                            peak ratio 0.99501216
+upper true sum                        peak ratio 0.66715886

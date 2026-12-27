@@ -1,0 +1,2 @@
+360 one-sided inverse tests. Transfer and finite inertia checks passed.
+400 hyperbola interval mass tests and finite parts of the tail sums passed.

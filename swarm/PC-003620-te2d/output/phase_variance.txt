@@ -1,0 +1,8 @@
+N 9 degree 4 sum squared differences 9.671224e-06 local bound 0.038637517
+  full sign cube variance 1.354873e-06 sum of conditional variances 5.419494e-06
+  support fourth moments, telescope and block isometries passed
+N 29 degree 4 sum squared differences 4.484157e-06 local bound 0.024553629
+  support fourth moments, telescope and block isometries passed
+N 45 degree 4 sum squared differences 2.164909e-06 local bound 0.008282361
+  support fourth moments, telescope and block isometries passed
+Power rates for the polynomial, mesh, probabilities and physical residual passed

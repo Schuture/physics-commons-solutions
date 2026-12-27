@@ -1,0 +1,14 @@
+graph tests with positive predicted count: 503
+For equality tests max ratio is error divided by tolerance.
+D weighted inverse vector                n= 1495 max ratio 0.433531174
+active z linear vs quadratic             n=   48 max ratio 0.999999999
+axial far tail                           n=   48 max ratio 0.984748415
+graph rank                               n= 1500 max ratio 0.8
+inactive z channels                      n=   48 max ratio 0.0228359717
+singular rank split                      n= 1500 max ratio 0.0475423374
+strip filtered interior                  n=   48 max ratio 0.0591102216
+strip maximal free energy                n=   48 max ratio 0.52251033
+strip residual identity                  n=   48 max ratio 3.45776991e-06
+strip spectral domination                n=   48 max ratio 0.797814842
+strip synthesis                          n=   48 max ratio 0.70710953
+PASS

@@ -1,0 +1,19 @@
+Evolution and spectral leakage tests passed.
+Two rank cuts and input tests passed.
+Angular covering tests passed.
+Scale, rank and power margins passed.
+Lipschitz difference                         244 checks, maximum ratio 1
+angular flux estimate                        244 checks, maximum ratio 0.139221
+difference of commutators                     45 checks, maximum ratio 5.27602e-05
+dimension lower bound                        100 checks, maximum ratio 0.0754566
+high projection removal on inverse           300 checks, maximum ratio 0.282697
+input projection split                       100 checks, maximum ratio 5.03478e-06
+integrated phase commutator                   45 checks, maximum ratio 1
+leakage first norm                           100 checks, maximum ratio 0.423828
+mass on covering                              38 checks, maximum ratio 0.97936
+number of centers                             38 checks, maximum ratio 0.001698
+power commutator                              45 checks, maximum ratio 1
+subdivision telescoping                       45 checks, maximum ratio 1
+time separation                                3 checks, maximum ratio 0.511518
+weighted test norm                           100 checks, maximum ratio 0.607434
+PASS

@@ -1,0 +1,84 @@
+
+$ bash submission/reproduce.sh proof
+primary passed and matched the recorded output.
+junction_certificate passed and matched the recorded output.
+Building and running the C++ integer checks.
+Sign 1 checked from zero through 500003 microunits in 45 boxes.
+Integer checks passed. Every factor is at most 9999/10000 including the diagonal margin.
+All three finite inputs to the main theorem passed.
+Checking the additional determinant margin for Theorem W.
+warped_junction passed and matched the recorded output.
+All proof checks and exact comparisons passed.
+{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok, claimed verdict: proved"}
+
+$ bash submission/reproduce.sh secondary
+recheck passed and matched the recorded output.
+Sign 1 covered by 45 boxes through 500003 second starts at 12498 two apart clearance 496
+Sign -1 covered by 35 boxes through 500003 second starts at 701 two apart clearance 177
+Verified 536801 core bins. Peak upper bound in billionths 999877503
+{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok, claimed verdict: proved"}
+
+$ bash submission/reproduce.sh ubsan
+Building and running the instrumented integer checks.
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ -std=c++17 -pedantic -Wall -Wextra -Wconversion -O2 -D_GLIBCXX_ASSERTIONS -fsanitize=undefined -fno-sanitize-recover=all -DPRINT_VECTOR submission/scripts/chords.cpp -o .tmp/reproduce/safe
+UBSan build exited with status zero and produced exactly the recorded output, including the vectors.
+96d51e64c9927dc0b987b27d5106d95663d4c71438200577887d02cc27294c8f  .tmp/reproduce/safe-witness.txt
+{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok, claimed verdict: proved"}
+
+$ bash submission/reproduce.sh diagnostics
+spectra_test passed and matched the recorded output.
+angular_test passed and matched the recorded output.
+levels passed and matched the recorded output.
+geometry_test passed and matched the recorded output.
+lift_test passed and matched the recorded output.
+chord_tests passed and matched the recorded output.
+polygon_algebra passed and matched the recorded output.
+pair_bounds passed and matched the recorded output.
+product_tests passed and matched the recorded output.
+bounded_product passed and matched the recorded output.
+triple_count passed and matched the recorded output.
+strip_pairs passed and matched the recorded output.
+strip_evolution passed and matched the recorded output.
+strip_assembly passed and matched the recorded output.
+strip_planar_sharp passed and matched the recorded output.
+strip_mix passed and matched the recorded output.
+oriented passed and matched the recorded output.
+raw_flow passed and matched the recorded output.
+raw_paths passed and matched the recorded output.
+rotation passed and matched the recorded output.
+mixed_rotation passed and matched the recorded output.
+phase_variance passed and matched the recorded output.
+discrete passed and matched the recorded output.
+clipping passed and matched the recorded output.
+cap_filter passed and matched the recorded output.
+local_clipping passed and matched the recorded output.
+switch passed and matched the recorded output.
+packet passed and matched the recorded output.
+flow passed and matched the recorded output.
+tangent passed and matched the recorded output.
+directional passed and matched the recorded output.
+variable passed and matched the recorded output.
+area passed and matched the recorded output.
+energies passed and matched the recorded output.
+arcs passed and matched the recorded output.
+blocks passed and matched the recorded output.
+transmission passed and matched the recorded output.
+count passed and matched the recorded output.
+sectors passed and matched the recorded output.
+velocity passed and matched the recorded output.
+variance passed and matched the recorded output.
+dilute passed and matched the recorded output.
+local_count passed and matched the recorded output.
+finite_sample passed and matched the recorded output.
+multigap passed and matched the recorded output.
+warped passed and matched the recorded output.
+disks passed and matched the recorded output.
+lattice passed and matched the recorded output.
+{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok, claimed verdict: proved"}
+
+$ bash submission/reproduce.sh exploration
+defect_explore passed and matched the recorded output.
+halfline passed and matched the recorded output.
+Replayed the exploratory parameter trials, including failed candidates.
+{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok, claimed verdict: proved"}

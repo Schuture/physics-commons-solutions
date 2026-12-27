@@ -1,0 +1,25 @@
+All tests passed. Comparisons to nonpositive targets report the largest positive violation.
+crossing probability                       193 max ratio 0
+determinant integral                       132 max ratio 0.999729117
+distance constant                            1 max ratio 0.585572803
+distance to either sign                    193 max ratio 0
+energy integral                            132 max ratio 0.67319569
+filter constants                             1 max ratio 0.173557804
+filtered TE                                100 max ratio 0.736446407
+free symbol                                100 max ratio 1.95992821e-07
+gap times projection mass                  100 max ratio 0.058899067
+integrated error vs gap                      7 max ratio 0
+interior factor squared                    193 max ratio 0
+longitudinal residual                      100 max ratio 2.06473681e-07
+mean squared discrepancy                   193 max ratio 0
+norm lower bound                           100 max ratio 0.704617356
+orientation in both arcs                   193 max ratio 0
+oriented coupling                          100 max ratio 7.40843897e-08
+perpendicular residual                     100 max ratio 0.337904162
+pointwise projection majorant              100 max ratio 0.50102297
+polar integral                               4 max ratio 0.998408464
+scalar constants                             1 max ratio 0.93254834
+scalar interior residual                   100 max ratio 0.111991301
+total filtered residual                    100 max ratio 0.100687891
+weighted mean TE integral                  132 max ratio 0.00399947751
+width constant                               1 max ratio 0.625

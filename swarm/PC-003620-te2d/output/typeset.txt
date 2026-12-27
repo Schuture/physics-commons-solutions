@@ -1,0 +1,3 @@
+Typeset 30 sources.
+Layout and reference warnings 0
+Wrote Gaps.pdf

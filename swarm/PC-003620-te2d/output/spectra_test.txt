@@ -1,0 +1,2 @@
+pencils 180 x 2. Distance ratio ranges [0.87241001 0.87168031] [1.15559927 1.11798525]
+all parameter and width inequalities passed

@@ -1,0 +1,6 @@
+Cycle length 82 projection and shear identities passed, peak vector ratio 0.31127
+Cycle length 162 projection and shear identities passed, peak vector ratio 0.310147
+Cycle length 330 projection and shear identities passed, peak vector ratio 0.308488
+Interpolation bounds passed, peak norm/geometric mean 0.481588
+Packet norms, rounding and end projection passed, start mass 1.14598 end mass 0.97276
+Dyadic sums and power-in-mesh parameters passed.

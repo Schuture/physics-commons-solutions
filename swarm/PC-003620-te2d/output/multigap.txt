@@ -1,0 +1,66 @@
+polygon 41 peak sampled row weights for smaller, equal, larger radius 36.720832 42.386482 43.645592
+polygon 89 peak sampled row weights for smaller, equal, larger radius 34.132314 41.988189 35.553953
+polygon 193 peak sampled row weights for smaller, equal, larger radius 33.30575 42.942089 34.626975
+polygon 401 peak sampled row weights for smaller, equal, larger radius 32.77133 45.601276 34.27089
+Short, long and transition root tests passed.
+Dyadic lag and weight sums passed.
+Two polarizations and changes of weight passed.
+General radius eliminants checked algebraically.
+radius 0.997 N 29 peak sample triples/N^2 1.893559
+radius 1.003 N 29 peak sample triples/N^2 1.886586
+radius 0.997 N 65 peak sample triples/N^2 1.066302
+radius 1.003 N 65 peak sample triples/N^2 1.068822
+radius 0.997 N 113 peak sample triples/N^2 0.701778
+radius 1.003 N 113 peak sample triples/N^2 0.704086
+Hierarchy, rounding, width and scale inequalities passed.
+change of norm                        1152  peak ratio 0.726992
+change of tolerance                    576  peak ratio 1
+coarse row                            2172  peak ratio 0.0578825
+collinear hits                         240  peak ratio 0.5
+combined lower comparison               24  peak ratio 0.809395
+compressed row experiment             2172  peak ratio 0.551765
+derivative identity                   5271  peak ratio 0.00188425
+difference lower                      3192  peak ratio 0.277195
+difference upper                      3192  peak ratio 0.0501855
+dyadic tail                             80  peak ratio 0.00603994
+energy separation                       12  peak ratio 9.87111e-06
+finer mesh lower                        12  peak ratio 0
+forbidden short lags                  1875  peak ratio 1
+grid indexing                           12  peak ratio 0
+hit collinearity power                  40  peak ratio 0
+hit equation                          2064  peak ratio 0.261154
+hits in one piece                      240  peak ratio 0.199251
+intermediate group                      62  peak ratio 0.00869727
+inverse curvature formula                6  peak ratio 0.00918376
+inverse curvature lower                  6  peak ratio 0.000159962
+inverse curvature upper                  6  peak ratio 0.0124999
+joint nonlinear cost                    12  peak ratio 0
+last lag group                        6192  peak ratio 0.0379345
+long inverse tolerance                6384  peak ratio 0.55754
+long root at least                    3192  peak ratio 0.402963
+long root upper                       3192  peak ratio 0.50365
+long sum                                84  peak ratio 0.000890458
+lower radius attenuation                76  peak ratio 0.0352732
+lower to upper                          12  peak ratio 0
+one lag cosine count                  2064  peak ratio 0
+polynomial loss                         40  peak ratio 0
+room for all targets                    12  peak ratio 0
+shared norm                            144  peak ratio 1
+short inverse tolerance               3750  peak ratio 0.277558
+short root at least                   1875  peak ratio 0.300003
+short root upper                      1875  peak ratio 0.343373
+short slope lower                     1875  peak ratio 0.103026
+short slope upper                     1875  peak ratio 0.125001
+short sum                               84  peak ratio 0.118254
+slope gap lower                       3192  peak ratio 0.0202199
+slope gap upper                       3192  peak ratio 0.0930556
+small cost of long range                 6  peak ratio 0.0449245
+sum of square roots                      6  peak ratio 0.0116274
+tail group                              84  peak ratio 0.00010004
+tail on narrow scale                    40  peak ratio 0.5
+transverse compression                1152  peak ratio 0.998975
+transverse shift                        12  peak ratio 0
+triangle area scale                     40  peak ratio 0
+upper to lower                          12  peak ratio 0
+variable radius triple sample           24  peak ratio 0.0189995
+PASS

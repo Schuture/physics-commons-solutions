@@ -1,0 +1,36 @@
+P ranks 2 signs 1 1 1 averaged transmission losses 0.000250161 0.000201994
+P ranks 2 signs -1 -1 1 averaged transmission losses 0.000276154 0.000219914
+P ranks 2 signs -1 1 -1 averaged transmission losses 0.000360135 0.000294171
+P ranks 2 signs 1 -1 -1 averaged transmission losses 0.000360135 0.000284514
+P ranks 5 signs 1 1 1 averaged transmission losses 0.000337907 0.000271138
+P ranks 5 signs -1 -1 1 averaged transmission losses 0.000434974 0.000346868
+P ranks 5 signs -1 1 -1 averaged transmission losses 0.000559762 0.000451078
+P ranks 5 signs 1 -1 -1 averaged transmission losses 0.000383165 0.000303461
+Damped patch comparison identities N 12 passed
+Damped patch comparison identities N 20 passed
+Damped patch comparison identities N 40 passed
+averaged crossing                  peak ratio 0.00206279
+base trace loss                    peak ratio 0.1746957
+center lower bound                 peak ratio 0.001324074
+commutator error                   peak ratio 0.09768281
+crossing length                    peak ratio 0.9999824
+cubic weighted bound               peak ratio 7.248749e-09
+damped column loss                 peak ratio 0.2338105
+determinant majorant               peak ratio 0.9999592
+disk mapping                       peak ratio 0.9988739
+disk upper mean                    peak ratio 1
+distance sum                       peak ratio 0.3464859
+graph differential                 peak ratio 0.01568817
+graph steepness                    peak ratio 0.009771449
+graph weighted time                peak ratio 8.159592e-05
+leakage both directions            peak ratio 1
+lower harmonic density             peak ratio 0.0005934119
+positive block slope               peak ratio 0
+translated label average           peak ratio 0.9900454
+trim trace norm                    peak ratio 0.05960543
+trim volume loss                   peak ratio 0.05803313
+two-step trace                     peak ratio 0.4340491
+upper half disk                    peak ratio 0
+variation of constants             peak ratio 0.3781848
+volume derivative                  peak ratio 1.293244e-06
+weighted pairing                   peak ratio 0.03196473

@@ -1,0 +1,10 @@
+sign 1 x endpoints 4000 25010 u 22000 (units 1e-5), minimum lower bound in millionths 1028524
+sign 1 x endpoints 24990 40010 u 18500 (units 1e-5), minimum lower bound in millionths 1004367
+sign 1 x endpoints 39990 50001 u 18090 (units 1e-5), minimum lower bound in millionths 1000233
+sign 1 x endpoints 49690 50001 u 18120 (units 1e-5), minimum lower bound in millionths 1000250
+sign -1 x endpoints 4000 9010 u 4090 (units 1e-5), minimum lower bound in millionths 4138386
+sign -1 x endpoints 8990 20010 u 6500 (units 1e-5), minimum lower bound in millionths 1417327
+sign -1 x endpoints 19990 30010 u 12000 (units 1e-5), minimum lower bound in millionths 1070023
+sign -1 x endpoints 29990 40010 u 16000 (units 1e-5), minimum lower bound in millionths 1033677
+sign -1 x endpoints 39990 50001 u 18000 (units 1e-5), minimum lower bound in millionths 1032433
+All integer polynomial bounds passed.

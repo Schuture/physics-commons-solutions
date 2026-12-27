@@ -1,0 +1,46 @@
+-8 40 0.0269360 {5: -0.000499, 6: 0.000998, 7: 0.002494, 8: 0.023943}
+-7 40 -0.0141093 {5: -0.014893, 6: -0.012542, 7: -0.01019, 8: 0.023516}
+-6 40 0.0235156 {5: -0.002352, 6: 0.0, 7: 0.002352, 8: 0.023516}
+-5 40 -0.0366843 {5: -0.023986, 6: -0.019753, 7: -0.01552, 8: 0.022575}
+-4 40 0.0141093 {5: -0.007055, 6: -0.002822, 7: 0.001411, 8: 0.022575}
+-3 40 -0.0987654 {5: -0.049383, 6: -0.039506, 7: -0.02963, 8: 0.019753}
+-2 40 -0.0197531 {5: -0.023045, 6: -0.013169, 7: -0.003292, 8: 0.019753}
+-1 40 -0.4938272 {5: -0.213992, 6: -0.164609, 7: -0.115226, 8: 0.0}
+0 0 0.0000000 {}
+1 0 0.0000000 {}
+2 0 0.0000000 {}
+3 0 0.0000000 {}
+4 40 -0.4938272 {5: -0.213992, 6: -0.164609, 7: -0.115226, 8: 0.0}
+5 40 -0.0197531 {5: -0.023045, 6: -0.013169, 7: -0.003292, 8: 0.019753}
+6 40 -0.0987654 {5: -0.049383, 6: -0.039506, 7: -0.02963, 8: 0.019753}
+7 40 0.0141093 {5: -0.007055, 6: -0.002822, 7: 0.001411, 8: 0.022575}
+8 40 -0.0366843 {5: -0.023986, 6: -0.019753, 7: -0.01552, 8: 0.022575}
+9 40 0.0235156 {5: -0.002352, 6: 0.0, 7: 0.002352, 8: 0.023516}
+10 40 -0.0141093 {5: -0.014893, 6: -0.012542, 7: -0.01019, 8: 0.023516}
+11 40 0.0269360 {5: -0.000499, 6: 0.000998, 7: 0.002494, 8: 0.023943}
+total -1.1971567527123084 {5: -0.670408, 6: -0.502806, 7: -0.335204, 8: 0.311261}
+x -400 positive repeats 2 other terms 38 sum 0.0250521
+x -50 positive repeats 2 other terms 38 sum 0.02707554
+x -11 positive repeats 2 other terms 38 sum 0.00345334
+x 11 positive repeats 2 other terms 38 sum 0.02693603
+x 12 positive repeats 2 other terms 38 sum -0.00299289
+x 33 positive repeats 2 other terms 38 sum 0.02809457
+x 101 positive repeats 2 other terms 38 sum 0.02604705
+x 501 positive repeats 2 other terms 38 sum 0.02498262
+x 1000 positive repeats 2 other terms 38 sum 0.02454165
+moment 2 sampled local terms 96 other mass configurations 214
+moment 3 sampled local terms 192 other mass configurations 128
+moment 4 sampled local terms 320 other mass configurations 118
+moment 5 sampled local terms 480 other mass configurations 80
+moment 6 sampled local terms 672 other mass configurations 74
+moment 7 sampled local terms 896 other mass configurations 40
+moment 8 sampled local terms 1152 other mass configurations 40
+moment 2 checked 48 rounded paths. Maximum shift error 2.0366925070533977e-06 minimum signed product 0.00014783014446745444
+resolvent approximation n 27 error bound 0.05743492067904792 partial fractions checked through degree 12
+moment 3 checked 48 rounded paths. Maximum shift error 3.0550387605800964e-06 minimum signed product 1.7973990258552328e-06
+resolvent approximation n 30 error bound 0.054678353851184455 partial fractions checked through degree 12
+moment 4 checked 48 rounded paths. Maximum shift error 4.0733850141067955e-06 minimum signed product 2.1853751613268445e-08
+resolvent approximation n 32 error bound 0.05384180351557063 partial fractions checked through degree 12
+moment 6 checked 48 rounded paths. Maximum shift error 6.110077521160193e-06 minimum signed product 3.23064325814534e-12
+resolvent approximation n 34 error bound 0.059645308459936944 partial fractions checked through degree 12
+Fourier interpolation cube and centered disjoint-support tests passed

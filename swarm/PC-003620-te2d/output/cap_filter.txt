@@ -1,0 +1,32 @@
+Exact nearest-grid coincidences and thin arc estimates passed.
+Overlapping frequency rectangles passed.
+Finite torus coherent cross correlation 1.124e-09 bound 0.000131 filtered error 0.007822
+Finite torus fourth cross correlation 9.204e-09 bound 3.64e-05 filtered error 0.005205
+Finite torus iid cross correlation 2.538e-08 bound 7.569e-05 filtered error 0.006136
+Clipping, pairing and filters passed.
+Translated two-annulus weights passed.
+Displayed powers at the threshold passed.
+Jacobian on intersection               maximum ratio 0.202991
+Lipschitz contraction                  maximum ratio 0.133658
+cap L2                                 maximum ratio 0.0107553
+cap bound                              maximum ratio 1
+cap derivative                         maximum ratio 0.000536918
+correction identity                    maximum ratio 0.000480447
+filter kernel integral                 maximum ratio 0.48068
+filtered L2 error                      maximum ratio 0.993781
+filtered cap maximum                   maximum ratio 0.115188
+fourth moment                          maximum ratio 0.0362698
+inverse-square projection sum          maximum ratio 0.00526105
+normal derivatives                     maximum ratio 0.0624548
+omitted near-circle row                maximum ratio 0.0135016
+omitted norm squared (Parseval)        maximum ratio 0.064433
+omitted pairs                          maximum ratio 0.129121
+one-sided error                        maximum ratio 0.000827564
+partial mass                           maximum ratio 0.187855
+rectangle overlap count                maximum ratio 0.0068256
+transverse product integral            maximum ratio 2.15901e-06
+transverse projection minimum          maximum ratio 0.422318
+two capped factors                     maximum ratio 7.31921e-07
+weighted Bessel bound                  maximum ratio 0.000335251
+weighted translated count              maximum ratio 0.000198512
+PASS

@@ -1,0 +1,8 @@
+N 9 B 2 real signs tested 512 passed
+N 9 B 3 real signs tested 512 passed
+N 13 B 4 real signs tested 8192 passed
+log N 100000000.0 log bound over products -49875.41
+log N 1000000000.0 log bound over products -499858.83
+log N 1000000000000.0 log bound over products -499999520.52
+log N 1e+18 log bound over products -499999711999704.94
+worst sublevel fraction relative to bound without factor 100 0.19772282241196312

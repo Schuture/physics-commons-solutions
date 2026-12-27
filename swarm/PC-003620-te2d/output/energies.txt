@@ -1,0 +1,42 @@
+Annular separation, scale and power inequalities passed.
+Time subdivision tests and exponent 18/5 passed.
+Common transverse interval and kernel matrices passed.
+Taylor in generators                     168 tests, maximum ratio 0.0340177
+balanced step count                     1122 tests, maximum ratio 0.499661
+cluster overlap                          180 tests, maximum ratio 0.320312
+far frequencies                          300 tests, maximum ratio 0.0427052
+far signal norm                          104 tests, maximum ratio 0.192173
+filtered support inequality              168 tests, maximum ratio 0.603652
+intertwining of groups                    48 tests, maximum ratio 0.999597
+intertwining of powers                    48 tests, maximum ratio 0.999995
+kernel functional calculus               168 tests, maximum ratio 0.000272137
+large angle cost                         961 tests, maximum ratio 0.5
+large angles dyadic sum                    1 tests, maximum ratio 0.21776
+new dyadic sum                          1122 tests, maximum ratio 0.845331
+new energy sum                             1 tests, maximum ratio 0.620021
+new large band term                     1122 tests, maximum ratio 0.5
+new log term                            1122 tests, maximum ratio 0.176954
+new squared time                        1122 tests, maximum ratio 1
+new time admissible                     1122 tests, maximum ratio 0.820335
+new time window sum                        1 tests, maximum ratio 0.310011
+new trace time                          1122 tests, maximum ratio 0.793701
+optimized logarithm                      961 tests, maximum ratio 0.11271
+optimized subdivision                    961 tests, maximum ratio 0.912484
+pass band identity                       168 tests, maximum ratio 0
+positive filter                          168 tests, maximum ratio 1
+positive pencil change                   168 tests, maximum ratio 0.485632
+power trace estimate                      96 tests, maximum ratio 1
+same input after filtering               168 tests, maximum ratio 1
+separated centers                          8 tests, maximum ratio 0.0989225
+short enough time                        961 tests, maximum ratio 0.757858
+signal dyadic sum                          1 tests, maximum ratio 0.656342
+signal variation                         168 tests, maximum ratio 0.00255318
+single-energy domination                 168 tests, maximum ratio 0.151589
+square from trace power                   96 tests, maximum ratio 0.70396
+squared cost time                        961 tests, maximum ratio 1
+sum of spectral costs                      8 tests, maximum ratio 0.000261194
+sum of translated weights                700 tests, maximum ratio 0.479671
+time conjugation                         168 tests, maximum ratio 0.000273749
+trace cost time                          961 tests, maximum ratio 0.707107
+weighted residual                        168 tests, maximum ratio 0.391774
+PASS

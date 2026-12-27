@@ -1,0 +1,31 @@
+Quadratic evolution, harmonic and cut summation checks passed, n 7
+Quadratic evolution, harmonic and cut summation checks passed, n 12
+Quadratic evolution, harmonic and cut summation checks passed, n 20
+Compression and both physical pressure tests passed, n 9
+Compression and both physical pressure tests passed, n 21
+Logarithmic ranges and radial integration passed.
+Schur feedback                       360 tests, maximum ratio 0.02163382
+cross derivative                     432 tests, maximum ratio 0
+cut diagonal loss                    864 tests, maximum ratio 0
+cut squared loss                     192 tests, maximum ratio 8.955531e-05
+dyadic levels                          3 tests, maximum ratio 0.04871316
+eigenspace replacement               360 tests, maximum ratio 0.7523404
+finite pencil coefficients           540 tests, maximum ratio 0.1032658
+full residual comparison             360 tests, maximum ratio 0.699964
+geometric tail                         3 tests, maximum ratio 0.918355
+graph contraction                    108 tests, maximum ratio 0.0009693194
+integral near boundary                 3 tests, maximum ratio 0.995906
+integrated cut                       108 tests, maximum ratio 0.0300391
+integrated cut sum                     9 tests, maximum ratio 0.4847265
+interior minor                       108 tests, maximum ratio 0.01488606
+pencil formula                       360 tests, maximum ratio 0.05551118
+pressure derivative                  358 tests, maximum ratio 0.001207011
+quadratic coefficient mass             9 tests, maximum ratio 0.3392056
+second variation                     358 tests, maximum ratio 0.005368231
+separated phases                     358 tests, maximum ratio 0.9167045
+trace deletion                       192 tests, maximum ratio 0.192164
+velocity commutator                    9 tests, maximum ratio 0.003076248
+velocity reduction                   358 tests, maximum ratio 0.9990992
+volume bound                         432 tests, maximum ratio 0.007331812
+weighted transport                     9 tests, maximum ratio 0.005964388
+PASS

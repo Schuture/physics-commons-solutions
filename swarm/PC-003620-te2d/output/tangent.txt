@@ -1,0 +1,25 @@
+Mixed Fourier identity and double degeneracy passed.
+Derivative and midpoint geometry passed.
+N 193 observed rectangular tests 504 hits 37709
+N 769 observed rectangular tests 504 hits 17044
+N 3073 observed rectangular tests 504 hits 14095
+Mixed form comparison passed.
+High block and summation passed.
+Fourier bilinear cancellation        largest ratio 6.9208346e-09
+TE mixed terms                       largest ratio 6.4521507e-05
+comparison cosine                    largest ratio 0.025028515
+crossing derivative                  largest ratio 0.077788974
+energy shell summation               largest ratio 0.0042467089
+group count                          largest ratio 1.1812322e-06
+lag count at a midpoint              largest ratio 0.0018245794
+lag powers                           largest ratio 0.061177777
+mean angle derivative                largest ratio 0.4976
+mean angle displacement              largest ratio 0.49759997
+midpoint count                       largest ratio 0.0023607234
+mixed multiplier identity            largest ratio 0.001110223
+radius variation                     largest ratio 0.15005069
+resolvent control                    largest ratio 0.032249157
+tangent cancellation                 largest ratio 0.24993752
+tangent radii                        largest ratio 0.5742733
+two squared radii                    largest ratio 0.0014210855
+weighted high inverse                largest ratio 0.50984194

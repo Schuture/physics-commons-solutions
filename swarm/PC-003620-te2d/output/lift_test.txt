@@ -1,0 +1,8 @@
+TM N 9 physical low/labels 1068 2826 nonzero lifted 50868 embedding diagonal min and max [0. 2.] error of identity 7.141816724597058e-16
+TE N 9 physical low/labels 1068 2826 nonzero lifted 50868 embedding diagonal min and max [0. 2.] error of identity 5.120701438772872e-16
+TM N 13 physical low/labels 2217 8398 nonzero lifted 218364 embedding diagonal min and max [0.0325 2.    ] error of identity 3.3714158886321116e-16
+TE N 13 physical low/labels 2217 8398 nonzero lifted 218364 embedding diagonal min and max [0.0325 2.    ] error of identity 3.795829581330526e-16
+TM N 17 physical low/labels 3804 18836 nonzero lifted 640458 embedding diagonal min and max [0.3425 2.    ] error of identity 4.921419243003793e-16
+TE N 17 physical low/labels 3804 18836 nonzero lifted 640458 embedding diagonal min and max [0.3425 2.    ] error of identity 1.7960853104427545e-15
+TM N 21 physical low/labels 5807 35574 nonzero lifted 1494140 embedding diagonal min and max [0.4318 2.    ] error of identity 1.161362684500058e-15
+TE N 21 physical low/labels 5807 35574 nonzero lifted 1494140 embedding diagonal min and max [0.4318 2.    ] error of identity 1.0252180229976528e-15

@@ -1,0 +1,66 @@
+Real and reciprocal lattice tests passed.
+Newton iteration with variable fraction and period removal passed.
+Dilute Schur test for two polarizations passed.
+Two-material coated disks passed.
+Common scale selection passed.
+All logarithmic size comparisons passed.
+Hessian budget                   1 tests, peak ratio 0.9033661
+Newton travel                   16 tests, peak ratio 0.02840376
+Schur comparison                72 tests, peak ratio 0.08360859
+TE tilt                         36 tests, peak ratio 3.684136e-12
+affine disk Taylor              64 tests, peak ratio 0.2587883
+angular centers               2400 tests, peak ratio 0.09327846
+angular mean                    72 tests, peak ratio 0.0001110223
+angular separation            2400 tests, peak ratio 0.2222233
+arithmetic density              72 tests, peak ratio 0.5386045
+basis length                   800 tests, peak ratio 0.8273101
+basis rounding                 800 tests, peak ratio 0.03835477
+broken moment error             16 tests, peak ratio 0.9996438
+center error                    36 tests, peak ratio 0.02
+center moves                     1 tests, peak ratio 0.06006006
+clearance                       16 tests, peak ratio 0.4337083
+cluster spread                 448 tests, peak ratio 0.0005
+corrector gradient              72 tests, peak ratio 0.5365935
+corrector size                  72 tests, peak ratio 0.008686481
+dilute cost                     18 tests, peak ratio 0.500002
+distorted grid padding           1 tests, peak ratio 1.27324e-10
+dual area                      800 tests, peak ratio 0.2500002
+dual derivative                  1 tests, peak ratio 0.5118755
+eligible energy ratios          36 tests, peak ratio 0.005
+ellipse fits                    16 tests, peak ratio 0.9973675
+expensive lattice               36 tests, peak ratio 0.80004
+flux defect mean                72 tests, peak ratio 4.528712e-05
+flux mean                       72 tests, peak ratio 6.661338e-05
+gradient mean                   72 tests, peak ratio 4.440892e-05
+grid size                        1 tests, peak ratio 0.1
+high inverse                   144 tests, peak ratio 0.524949
+initial dual residual            1 tests, peak ratio 0.9466667
+inner continuity                72 tests, peak ratio 2.220446e-05
+iteration ratio                  1 tests, peak ratio 0.00192
+lattice inclusion              800 tests, peak ratio 0.0381659
+linear coefficient              24 tests, peak ratio 0.2499875
+low projection square           18 tests, peak ratio 0.504969
+mass transfer                   36 tests, peak ratio 0.8
+mean shift                      24 tests, peak ratio 0.2497273
+midgap conversion                1 tests, peak ratio 0.8660254
+minority projection             18 tests, peak ratio 0.0002220446
+modified step power             36 tests, peak ratio 0.80004
+moments with prescribed sign    16 tests, peak ratio 1.723366e-05
+moving weak test               216 tests, peak ratio 7.371129e-05
+near shift                      36 tests, peak ratio 0.04004381
+no extra period                 16 tests, peak ratio 7.477506e-05
+nonlinear remainder             72 tests, peak ratio 0.2960908
+normal flux inside              72 tests, peak ratio 2.220446e-05
+normal flux outside             72 tests, peak ratio 4.440892e-05
+off diagonal                   144 tests, peak ratio 0.502162
+outer continuity                72 tests, peak ratio 2.220446e-05
+packing area                    16 tests, peak ratio 1
+profile deviation               72 tests, peak ratio 0.825
+separation possible             36 tests, peak ratio 0.999001
+separation scale               448 tests, peak ratio 0
+shape error                    800 tests, peak ratio 0.02556983
+small product error             36 tests, peak ratio 0.999999
+spectral distance             1152 tests, peak ratio 0.05724147
+vertices rounded               800 tests, peak ratio 0.3512213
+width prefactor                  1 tests, peak ratio 0.03009864
+PASS
