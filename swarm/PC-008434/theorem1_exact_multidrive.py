@@ -1,31 +1,18 @@
 #!/usr/bin/env python3
-"""
-Numerical illustration of Theorem 1 (finite-drive indistinguishability
-via flat-band intracell polar heterodimers) for PC-008434.
+"""Numerical illustration of Section 3, PC-008434.
 
-1. Verifies the exact O(lambda^2) analytic heterodimer current formula against
-   full 2x2 matrix-exponential TDSE (scaling in lambda and dt).
-2. Builds a 3-drive, 5-harmonic, 2D vector observable vector y in R^60
-   (D1: linear x, w=0.40; D2: linear y, w=0.55; D3: elliptical eps=0.6, w=0.35;
-   harmonics n=1..5, full complex J_{n,x}, J_{n,y} encoding intensity, phase,
-   and polarization of every harmonic).
-3. Verifies that the 60x60 analytic Jacobian G of 60 flat-band intracell
-   heterodimers (|delta_r| < 0.45, Delta_r in [1.0, 2.2], gap >= 2.0) has FULL
-   RANK 60 (reports min/max singular values and condition number).
-4. Solves the exact nonlinear matching problem (via Newton's method) for ALL
-   representative pairs vs trivial insulator T (with M copies and gap >= 2.0):
-     - (T, 2D Chern C=1: QWZ m=1.0)
-     - (T, 2D Z2 TI nu=1: QWZ + QWZ*(-k))
-     - (T, 3D Weyl SM, delta k_0 = pi, embedded in 2D in-plane drive + k_z avg)
-     - (T, 1D Kitaev TSC, Q=-1, gap=4.0, embedded as x-drive chain)
-   Reports the matching residual and the contraction norm.
+Compare the leading hopping coefficient with direct two-level propagation.
+Choose 60 intracell dimers for three drives and five vector harmonics.
+Solve the discretized matching equations by modified Newton iterations.
+The Jacobian diagnostic at the final iterate is local. The analytic proof
+in solution.md, not floating point convergence, supplies exact existence.
 """
 import json
 import numpy as np
 from scipy.linalg import expm
 
 
-def make_multidrive_set():
+def make_multidrive_set(refinement=1):
     """Three distinct finite-duration strong-field pulses D1 (lin-x), D2 (lin-y), D3 (ellip)."""
     specs = [
         {"name": "lin_x", "omega": 0.40, "nc": 3, "Ax0": 1.8, "Ay0": 0.0, "phi_y": 0.0, "nt": 960},
@@ -34,6 +21,7 @@ def make_multidrive_set():
     ]
     drives = []
     for sp in specs:
+        sp["nt"] *= refinement
         w, nc, nt = sp["omega"], sp["nc"], sp["nt"]
         T = 2.0 * np.pi * nc / w
         ts = np.linspace(0.0, T, nt, endpoint=False)
@@ -49,7 +37,7 @@ def make_multidrive_set():
 
 
 def heterodimer_exact_y(dx, dy, Delta, lam, drives, n_harm=5):
-    """Exact 2x2 unitary midpoint TDSE response of H_T(delta, Delta; lam) over drives."""
+    """Unitary midpoint discretization of the 2x2 TDSE response of H_T(delta, Delta; lam) over drives."""
     out = []
     for d in drives:
         ts, dt = d["ts"], d["dt"]
@@ -80,7 +68,7 @@ def heterodimer_exact_y(dx, dy, Delta, lam, drives, n_harm=5):
                 u, v = un, vn
         jx = dx * j_sc
         jy = dy * j_sc
-        # Exact Fourier coefficients J_n = (1/T) int_0^T e^{i n w t} j(t) dt
+        # Left-endpoint quadrature for the Fourier coefficients J_n = (1/T) int_0^T e^{i n w t} j(t) dt
         # Note: rfft computes sum j_k e^{-i 2pi k m / nt}; conj gives +i!
         fx = np.conj(np.fft.rfft(jx)) / nt
         fy = np.conj(np.fft.rfft(jy)) / nt
@@ -93,7 +81,7 @@ def heterodimer_exact_y(dx, dy, Delta, lam, drives, n_harm=5):
 
 
 def heterodimer_g_analytic(dx, dy, Delta, drives, n_harm=5):
-    """Exact O(lambda^2) coefficient g(delta, Delta) = lim_{lam->0} y(lam)/lam^2."""
+    """Trapezoidal evaluation of the inner integral for the leading coefficient."""
     out = []
     for d in drives:
         ts, dt = d["ts"], d["dt"]
@@ -163,11 +151,24 @@ def verify_analytic_formula(drives):
         "rel_err_coarse_vs_fine_expm": float(np.linalg.norm(r_c - r_f) / np.linalg.norm(r_f)),
         "rel_err_analytic_vs_fine_expm": float(np.linalg.norm(an_c - r_f / ex_lam**2) / np.linalg.norm(r_f / ex_lam**2)),
     }
-    return {"lambda_scaling": rows, "expm_dt_check": dt_check}
+    # Same-grid comparison for the whole vector, with a small fixed hopping.
+    refinement = []
+    for factor in (1, 2, 4):
+        finer = make_multidrive_set(refinement=factor)
+        lam = 1e-4
+        theory = heterodimer_g_analytic(dx, dy, Delta, finer)
+        direct = heterodimer_exact_y(dx, dy, Delta, lam, finer)/lam**2
+        refinement.append({
+            "nt": [drive["nt"] for drive in finer],
+            "lambda": lam,
+            "relative_error": float(np.linalg.norm(direct-theory)/np.linalg.norm(theory)),
+        })
+    return {"lambda_scaling": rows, "expm_dt_check": dt_check,
+            "full_vector_refinement": refinement}
 
 
 def model_y_2d(d_fn, drives, nk=32, n_harm=5, scale=1.0):
-    """Exact 2x2 SU(2) propagation for a general 2-band Bloch model H(kx, ky) = d.sigma."""
+    """Midpoint SU(2) propagation for a Bloch model H(kx, ky) = d.sigma."""
     ks = np.linspace(-np.pi, np.pi, nk, endpoint=False)
     KX, KY = np.meshgrid(ks, ks, indexing="ij")
     out = []
@@ -222,19 +223,6 @@ def qwz_tr_partner(kx, ky, m=1.0):
     return (-np.sin(kx), np.sin(ky), m - np.cos(kx) - np.cos(ky),
             -np.cos(kx), z, np.sin(kx),
             z, np.cos(ky), np.sin(ky))
-
-
-def weyl_3d_y(drives, nkx=24, nky=24, nkz=24, n_harm=5):
-    """3D Weyl semimetal H_W = sin kx sx + sin ky sy + (2 - cos kx - cos ky - cos kz) sz,
-    nodes at (0, 0, +-pi/2), separation delta k_0 = pi."""
-    total = np.zeros(4 * len(drives) * n_harm)
-    kzs = np.linspace(-np.pi, np.pi, nkz, endpoint=False)
-    for kz in kzs:
-        m_eff = 2.0 - np.cos(kz)
-        # Skip exact nodal slice kz = +-pi/2? No, midpoint shifted grid avoids exact zero denominator!
-        total += model_y_2d(lambda kx, ky, me=m_eff: qwz_d_and_v(kx, ky, m=me),
-                            drives, nk=nkx, n_harm=n_harm, scale=1.0 / nkz)
-    return total
 
 
 def weyl_3d_shifted_y(drives, nkx=24, nkz=24, n_harm=5):
@@ -296,8 +284,7 @@ def kitaev_1d_y(drives, nk=64, n_harm=5, mu=0.0, t=1.0, Delta=1.0):
 
 
 def select_well_conditioned_dimers(drives, n_harm=5):
-    """Select N=60 flat-band intracell heterodimers (|delta|<0.45, Delta in [1.0, 2.2])
-    giving a full-rank, well-conditioned 60x60 analytic Jacobian G."""
+    """Greedy choice of dimer columns and conditioning of the discrete fit."""
     N = 4 * len(drives) * n_harm
     rng = np.random.default_rng(20261224)
     # Generate a candidate library of 400 dimers spanning angles, radii in [0.15, 0.49] (strictly intracell),
@@ -313,13 +300,13 @@ def select_well_conditioned_dimers(drives, n_harm=5):
         cands.append((dx, dy, Delta))
         cols.append(heterodimer_g_analytic(dx, dy, Delta, drives, n_harm=n_harm))
     A = np.column_stack(cols)  # shape (N, n_cand)
-    # Row-scale by harmonic norm for greedy selection, then evaluate exact discrete Jacobian G
+    # Scale each candidate column to unit norm for pivoted QR.
     from scipy.linalg import qr
     col_norms = np.linalg.norm(A, axis=0)
     _, _, piv = qr(A / col_norms, pivoting=True)
     chosen = piv[:N]
     dimers = [cands[j] for j in chosen]
-    # Exact discrete O(lam^2) Jacobian of heterodimer_exact_y (avoids tiny quadrature mismatch in Newton!)
+    # Use a small finite hopping to estimate the Jacobian of the discrete model.
     lam_j = 1e-4
     G = np.column_stack([
         heterodimer_exact_y(dx, dy, Delta, lam_j, drives, n_harm=n_harm) / (lam_j**2)
@@ -331,9 +318,8 @@ def select_well_conditioned_dimers(drives, n_harm=5):
     return dimers, G, s_raw, s_scaled, G_scales
 
 
-def solve_exact_match(target_y, dimers, G, G_scales, drives, M=10000, n_harm=5, tol=1e-13):
-    """Solve M * (y_T(c2, 1/M) - y_T(c1, 1/M)) = target_y exactly using Newton's method.
-    Uses scaling w_r = c_r / M = lam_r^2 so G_scaled @ w_tilde_diff ~ target_y."""
+def solve_exact_match(target_y, dimers, G, G_scales, drives, M=10000, n_harm=5, tol=1e-13, spin_copies=1):
+    """Fit M * (y_T(c2) - y_T(c1)) = target_y on the finite time grid."""
     N = len(dimers)
     # Work in normalized coordinates x_r = c_r * G_scales[r], so linear map is G_n = G / G_scales
     G_n = G / G_scales
@@ -348,6 +334,7 @@ def solve_exact_match(target_y, dimers, G, G_scales, drives, M=10000, n_harm=5, 
     lam_sq_max_target = 1e-4
     M_needed = int(np.ceil(max(np.max(c1), np.max(c2_init)) / lam_sq_max_target))
     M = max(M, M_needed)
+    M += (-M) % spin_copies  # Pair identical copies for spinful time reversal.
 
     def eval_sum(c_vec):
         s = np.zeros(N)
@@ -358,7 +345,7 @@ def solve_exact_match(target_y, dimers, G, G_scales, drives, M=10000, n_harm=5, 
 
     y1 = eval_sum(c1)
 
-    # Exact Newton iteration on c2 using G (and finite-diff update of Jacobian once if needed)
+    # Modified Newton iteration, with the fixed matrix G.
     c2 = c2_init.copy()
     history = []
     target_norm = float(np.linalg.norm(target_y))
@@ -373,20 +360,21 @@ def solve_exact_match(target_y, dimers, G, G_scales, drives, M=10000, n_harm=5, 
         c2 = c2 - step
         assert np.all(c2 > 0), f"Negative c2 encountered at iter {it}"
 
-    # Verify Kantorovich-style contraction bound: check ||I - G^{-1} J(c2)|| using diagonal exact FD
-    J_exact = np.zeros((N, N))
+    # Centered finite-difference Jacobian at one point only, not a bound over a ball.
+    J_fd = np.zeros((N, N))
     for r, ((dx, dy, Delta), cr) in enumerate(zip(dimers, c2)):
         h = 1e-4 * cr
         yp = M * heterodimer_exact_y(dx, dy, Delta, np.sqrt((cr + h) / M), drives, n_harm=n_harm)
         ym = M * heterodimer_exact_y(dx, dy, Delta, np.sqrt((cr - h) / M), drives, n_harm=n_harm)
-        J_exact[:, r] = (yp - ym) / (2.0 * h)
-    contraction = float(np.linalg.norm(np.eye(N) - np.linalg.solve(G, J_exact), ord=2))
+        J_fd[:, r] = (yp - ym) / (2.0 * h)
+    contraction = float(np.linalg.norm(np.eye(N) - np.linalg.solve(G, J_fd), ord=2))
 
-    # Final exact residual check
+    # Final residual on the chosen grid
     y2 = eval_sum(c2)
     final_res = float(np.linalg.norm(y2 - y1 - target_y))
     return {
-        "M": M,
+        "M": M, "spin_copies_per_block": spin_copies,
+        "target_y": target_y.tolist(), "c1": c1.tolist(), "c2": c2.tolist(),
         "lam1_range": [float(np.sqrt(np.min(c1) / M)), float(np.sqrt(np.max(c1) / M))],
         "lam2_range": [float(np.sqrt(np.min(c2) / M)), float(np.sqrt(np.max(c2) / M))],
         "target_norm": target_norm,
@@ -406,7 +394,7 @@ def main():
     check = verify_analytic_formula(drives)
     print(json.dumps(check, indent=2))
 
-    print("\n=== 2. Selecting 60 well-conditioned flat-band intracell heterodimers ===")
+    print("\n=== 2. Selecting 60 flat-band intracell heterodimers ===")
     dimers, G, s_raw, s_scaled, G_scales = select_well_conditioned_dimers(drives, n_harm=5)
     print(f"G raw singular values: min={s_raw[-1]:.3e}, max={s_raw[0]:.3e}, cond={s_raw[0]/s_raw[-1]:.3e}")
     print(f"G col-scaled sv:       min={s_scaled[-1]:.3e}, max={s_scaled[0]:.3e}, cond={s_scaled[0]/s_scaled[-1]:.3e}")
@@ -417,7 +405,9 @@ def main():
     y_weyl = weyl_3d_shifted_y(drives, nkx=24, nkz=24, n_harm=5)
     y_kitaev = kitaev_1d_y(drives, nk=64, n_harm=5)
 
-    # Also verify exact match works for pairs (TI, SM), (TI, TSC), (SM, TSC)
+    # b = record(seed 1) - record(seed 2). T is atomic (zero).
+    # For T versus X we put X first, T second. In the other entries the
+    # first named seed is first. Each component uses the velocity convention.
     targets = {
         "T_vs_Chern1_QWZ": y_qwz,
         "T_vs_Z2_QWZ": y_z2,
@@ -428,10 +418,11 @@ def main():
         "Weyl3D_vs_Kitaev1D_TSC": y_weyl - y_kitaev,
     }
 
-    print("\n=== 4. Solving exact nonlinear matching (Newton + contraction certificate) ===")
+    print("\n=== 4. Fitting discrete records (modified Newton and local derivative check) ===")
     matches = {}
     for name, ty in targets.items():
-        res = solve_exact_match(ty, dimers, G, G_scales, drives, M=10000, n_harm=5, tol=1e-13)
+        res = solve_exact_match(ty, dimers, G, G_scales, drives, M=10000,
+                                n_harm=5, tol=1e-13, spin_copies=2 if "Z2" in name else 1)
         matches[name] = res
         print(f"  {name:24s}: M={res['M']:8d}, ||target||={res['target_norm']:.3e}, rel_res={res['final_rel_res']:.3e}, ||I-G^-1J||={res['contraction_norm_I_minus_GinvJ']:.3e}, iters={len(res['newton_history'])}")
 
@@ -448,10 +439,14 @@ def main():
             "G_scaled_sv_min_max_cond": [float(s_scaled[-1]), float(s_scaled[0]), float(s_scaled[0] / s_scaled[-1])],
         },
         "dimers_dx_dy_Delta": [list(d) for d in dimers],
+        "interpretation": "Finite-grid fits. The first four b vectors put the nontrivial seed first and atomic T second.",
+        "seed_records": {"QWZ": y_qwz.tolist(), "Z2": y_z2.tolist(),
+                         "Weyl": y_weyl.tolist(), "Kitaev": y_kitaev.tolist()},
         "exact_matches": matches,
     }
     with open("theorem1_data.json", "w") as f:
-        json.dump(out, f, indent=2)
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
     print("Saved theorem1_data.json")
 
 

@@ -1,23 +1,16 @@
 #!/usr/bin/env python3
-"""
-1D Lutchyn-Oreg Rashba-nanowire + proximity s-wave SC BdG HHG comparison
-for PC-008434 (directly testing Baldelli et al., arXiv:2202.03547, Eq. 1-4 and Figs. 1-4):
+"""Rashba wire examples for Section 6.
 
-Compares 5 systems (4 superconducting systems all with EXACT matched bulk gap 0.9000,
-plus a trivial non-SC band insulator control with a mid-gap Tamm edge state):
-  1. TSC + MZM:          mu=-2.0, B=2.4, Delta=0.75 (uniform), Q=-1, E_0 ~ 2.6e-9
-  2. Trivial SC (clean): mu=-2.0, B=0.6, Delta=0.75 (uniform), Q=+1, E_0 > 0.45
-  3. Trivial SC + ABS:   same trivial bulk (Q=+1, bulk gap=0.9000) with failed-proximity
-                         normal end regions (Delta=0 on outer L_N=6 sites) and local V_N
-                         tuned so a trivial Andreev bound state sits at E_ABS < 1e-5
-  4. Trivial SC + buried ABS: normal region (Delta=0) placed at sites 4..9 (and N-10..N-5)
-                         with V_N tuned so E_ABS < 1e-4, checking Baldelli Fig. 4 edge gate
-                         acting on outer 3 sites (sites 0..2 and N-3..N-1)!
-  5. Trivial SC + finite-energy ABS: same as (3) with V_N detuned so E_ABS ~ 0.08.
+The long-wire runs here (N=60) are auxiliary, with a coarse time step.
+See run_tsc_converged_N40.py for the primary N=40 comparison.
 
-Fixes exact particle-hole symmetry (P = tau_y s_y K) in the hole block of Baldelli Eq. (1)
-and verifies ||P H*(t) P^dag + H(t)|| = 0.0 and Hermiticity = 0.0.
-Uses exact unitary Crank-Nicolson propagation of all 2N occupied negative-energy BdG modes.
+The two uniform bulk Hamiltonians have transition gap 0.9. The control
+systems are trivial superconductors. Models include normal end segments,
+an interior segment variant, and detuning of the end potential.
+The normalized spectra and band averages are defined in solution.md.
+The coarse scans in main() have sample interval about 2. Their upper
+window ends at the last available FFT bin (about 1.57), below 2.5*gap.
+This truncation does not affect the N=40 script with sample interval 1.
 """
 import json
 import numpy as np
@@ -79,8 +72,7 @@ def class_d_invariant(t=1.0, mu=-2.0, alpha=0.75, B=2.4, Delta=0.75):
 
 def tune_abs_potential(N, LN=6, offset=0, B=0.6, mu=-2.0, Delta_bulk=0.75,
                        alpha=0.75, t=1.0, v_bracket=(-0.5, 0.0)):
-    """Find V_N putting the lowest trivial ABS at |E_ABS| < 1e-8 (bisection on signed crossing
-    or golden-section minimization of E_0^2)."""
+    """Minimize the lowest nonnegative eigenvalue within a bracket for V_N."""
     Del = np.full(N, Delta_bulk)
     Del[offset:offset + LN] = 0.0
     Del[N - offset - LN:N - offset] = 0.0
@@ -92,7 +84,7 @@ def tune_abs_potential(N, LN=6, offset=0, B=0.6, mu=-2.0, Delta_bulk=0.75,
         ev = np.linalg.eigvalsh(build_bdg(N, t=t, mu=mu, alpha=alpha, B=B, Delta=Del, V_site=Vs))
         return float(ev[2 * N])  # lowest non-negative eigenvalue
 
-    # Coarse scan in [-1.5, 1.5]
+    # Locate a small interval around the best grid point.
     v_grid = np.linspace(v_bracket[0], v_bracket[1], 101)
     vals = [low_e(v) for v in v_grid]
     ib = int(np.argmin(vals))
@@ -118,7 +110,7 @@ def tune_abs_potential(N, LN=6, offset=0, B=0.6, mu=-2.0, Delta_bulk=0.75,
 
 def run_tdse(N, t_hop, mu, alpha, B, Delta, V_site, omega, nc, A0, eps_c, dt,
              spatial_profile=None, sample_every=4):
-    """Exact Crank-Nicolson evolution of all 2N negative-energy BdG eigenstates."""
+    """Crank-Nicolson evolution of the initially occupied BdG modes."""
     T = 2.0 * np.pi * nc / omega
     n_steps = int(round(T / dt))
     dt = T / n_steps
@@ -131,7 +123,7 @@ def run_tdse(N, t_hop, mu, alpha, B, Delta, V_site, omega, nc, A0, eps_c, dt,
         return A0 * np.sin(omega * tau) * np.sin(omega * tau / (2.0 * nc)) ** 2 - eps_c * tau
 
     H0 = build_bdg(N, t=t_hop, mu=mu, alpha=alpha, B=B, Delta=Delta, A=0.0, V_site=V_site)
-    # Check exact Hermiticity and PHS once
+    # Fill half the Nambu degrees of freedom.
     evals, evecs = eigh(H0)
     occ = evecs[:, :2 * N].copy()
     I_M = np.eye(4 * N, dtype=complex)
@@ -155,17 +147,16 @@ def run_tdse(N, t_hop, mu, alpha, B, Delta, V_site, omega, nc, A0, eps_c, dt,
         rhs = (I_M - 0.5j * dt * Hm) @ occ
         occ = np.linalg.solve(I_M + 0.5j * dt * Hm, rhs)
 
-    # Also compute exact norm drift check
+    # Final norm error maximized over initially occupied columns.
     max_norm_err = float(np.max(np.abs(np.sum(np.abs(occ) ** 2, axis=0) - 1.0)))
     return t_samp, j_samp, evals, max_norm_err
 
 
 def compute_hhg_metrics(t_samp, j_samp, omega, gap, nc, A0, eps_c):
-    """Compute normalized HHG power spectrum P(w)/P_drive_max and Baldelli Eq. (4) C."""
+    """Return normalized power and two window-averaged analogues of Eq. (4)."""
     dt = t_samp[1] - t_samp[0]
     nt = len(t_samp)
-    # Apply gentle Blackman-like? Baldelli Eq. (3) uses raw FT of j(t) (envelope already turns A->0,
-    # with tiny DC tilt eps_c*t; apply Hann window to suppress tiny endpoint jump from eps_c*T!)
+    # Hann window for the current and the sampled drive.
     win = np.hanning(nt)
     E_drive = -(np.gradient(A0 * np.sin(omega * t_samp) * np.sin(omega * t_samp / (2.0 * nc)) ** 2 - eps_c * t_samp, dt))
     Fj = np.fft.rfft(j_samp * win)
@@ -174,8 +165,8 @@ def compute_hhg_metrics(t_samp, j_samp, omega, gap, nc, A0, eps_c):
     h_ord = freqs / omega
     # Normalized power spectrum P(w) = |FT(j)|^2 / max|FT(E_drive)|^2 (matches Baldelli Eq. (3) & [46])
     P = (np.abs(Fj) ** 2) / np.max(np.abs(FE) ** 2)
-    # Band-averaged P_half (around [0.45*gap, 0.75*gap]) and P_gap (around [1.0*gap, 1.5*gap])
-    # Also exact single-point values at 0.5*gap and 1.0*gap (in energy units, i.e., harmonic order gap/omega)
+    # Windows are intersected with the available positive-frequency bins.
+    # For the auxiliary coarse runs the upper window is Nyquist-limited.
     def avg_band(lo, hi):
         m = (freqs >= lo) & (freqs <= hi)
         return float(np.mean(P[m]))
@@ -192,18 +183,14 @@ def compute_hhg_metrics(t_samp, j_samp, omega, gap, nc, A0, eps_c):
     P_half_max = max_band(0.45 * gap, 0.85 * gap)
     P_gap_max = max_band(0.95 * gap, 1.50 * gap)
 
-    # Baldelli Eq. (4): C = log(P_half) / log(P_gap)
-    # Since P << 1 in normalized units (log P < 0), avoid log(0) with floor 1e-30;
-    # note: in Baldelli's convention, log(P_half)/log(P_gap) ~ 1 when P_half ~ P_gap << 1,
-    # Wait: if P_half << P_gap << 1, log(P_half)/log(P_gap) > 1!!
-    # So we ALSO report log10(P_sub / P_above) and log10(P_half_pt / P_gap_pt) which is unambiguously
-    # ~0 when sub-gap matches above-gap and << 0 when sub-gap is suppressed!
+    # The "raw" fields use narrow windows at the half and full gap,
+    # and the "band" fields use the wider intervals reported in Section 6.
     C_baldelli_raw = float(np.log(max(P_half_pt, 1e-30)) / np.log(max(P_gap_pt, 1e-30)))
     C_baldelli_band = float(np.log(max(P_sub, 1e-30)) / np.log(max(P_above, 1e-30)))
     ratio_sub_above = float(P_sub / max(P_above, 1e-30))
     ratio_half_gap = float(P_half_pt / max(P_gap_pt, 1e-30))
 
-    # Sample coarse spectrum for saving (harmonic orders 1..200 in steps of 1)
+    # Sample harmonic orders through 180 or the available FFT range.
     spec_orders = []
     spec_P = []
     spec_phi = []
@@ -267,8 +254,6 @@ def main():
     nc = 5
     A0 = 1.2
     eps_c = 1e-5
-    dt = 0.5
-    sample_every = 2
 
     def make_V(val, n_edge=3, vn=0.0, LN=6, offset=0):
         V = np.zeros(N)
@@ -306,7 +291,7 @@ def main():
         "TrivSC_buriedABS_Vedge0.5": (B_triv, Del_buried, make_V(0.5, vn=vn_buried, LN=6, offset=4), None),
     }
 
-    # Check static lowest positive eigenvalues for every unique Hamiltonian first
+    # Coarse grid. These spectra are under-resolved, see the time-step test below.
     results = {}
     print("\n=== Running 1D Rashba+SC BdG TDSE (N=60, omega=0.01, gap/omega=90, dt=1.0) ===")
     dt_use = 1.0
@@ -316,7 +301,6 @@ def main():
             spatial_profile=prof, sample_every=2
         )
         pos = evals[evals >= 0]
-        # Compute spatial localization weight on first 12 sites of lowest positive mode
         m = compute_hhg_metrics(ts, js, omega, gap, nc, A0, eps_c)
         m["lowest_4_Eplus"] = [float(x) for x in pos[:4]]
         m["max_norm_err"] = nerr

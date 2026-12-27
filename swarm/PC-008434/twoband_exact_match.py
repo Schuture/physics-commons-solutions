@@ -1,22 +1,12 @@
 #!/usr/bin/env python3
-"""
-Entry-point construction for PC-008434 (C=0 and gap>=2.0 by construction, numerical match at nt=320):
-  Parameterize ANY smooth C^infty periodic 2-band Bloch Hamiltonian by
-    R(k) = 1.0 + rho(k)^2 >= 1.0     (gap = 2 R(k) >= 2.0 analytically for ALL k in T^2!)
-    d_hat(k) = (sin u cos v, sin u sin v, cos u)
-  where rho, u, v are real trigonometric polynomials on T^2.
-  Because (u, v): T^2 -> R^2 is globally single-valued and periodic, d_hat factors
-  through the contractible plane R^2, so its Chern number is AUTOMATICALLY C = 0
-  (explicit homotopy: scale (rho, u, v) -> (0, 0, 0) keeping gap >= 2.0 identically!).
+"""Section 4. Fit a topologically trivial two-band family on a fixed time grid.
 
-  Uses row-scaled Levenberg-Marquardt (Numba-accelerated, single-threaded) on a
-  strictly converged k-grid (fit at nk=32, independently checked at nk=64 and 96,
-  and Chern/gap verified on 96x96) to match ALL complex harmonic current components
-  (J_{n,x}, J_{n,y}) -- hence intensity I_n, phase phi_n, and ellipticity eps_n of
-  every harmonic -- of the 2-band QWZ Chern insulator (C=1, m=1.0, gap=2.0) on a fixed time grid (nt=320, not refined).
-    Case 1: Fixed strong-field linearly x-polarized drive (w=0.6, Ax0=1.2), n=1..6 (24 real obs).
-    Case 2: Fixed strong-field elliptically polarized drive (w=0.6, Ax0=1.2, Ay0=0.6), n=1..6 (24 real obs).
-    Case 3: Out-of-sample check of Case 1 and Case 2 pairs at a different drive (w=0.5, ellip).
+R=1+rho^2 >= 1 ensures the gap is at least 2. Globally defined periodic
+spherical angles ensure C=0. The fit uses eight Fourier pairs, 51 parameters,
+six harmonics of each current component, and 320 time samples.
+The linear x-drive case is an unsuccessful control. The elliptical case
+is fitted at nk=24, polished at nk=48 and 96, and checked at 128 and 160.
+Use twoband_refinement.py for the separate time-step checks.
 """
 import json
 import numpy as np
@@ -269,8 +259,7 @@ def eval_sphere_grid(KX, KY, params, offsets, pairs):
 
 
 def fit_sphere_lm(name, Ax, Ay, dt, nc, n_harm, nk=24, n_pairs=8, seed=7):
-    """True Levenberg-Marquardt (mu-adjusted on JTJ, NOT backtracking alpha on fixed 1e-22!)
-    for rapid quadratic convergence to rel_res < 1e-13."""
+    """Damped least squares with a finite-difference Jacobian on a fixed time grid."""
     ks = np.linspace(-np.pi, np.pi, nk, endpoint=False)
     KX, KY = np.meshgrid(ks, ks, indexing="ij")
     kx_f, ky_f = KX.ravel(), KY.ravel()
@@ -347,7 +336,7 @@ def fit_sphere_lm(name, Ax, Ay, dt, nc, n_harm, nk=24, n_pairs=8, seed=7):
                 print(f"  [{name}] mu maxed out at iter {it}, rel_res={rel:.3e}", flush=True)
                 break
 
-    # Polish solution at nk=48 (and verify nk=96, 128 and nt=640!)
+    # Polish solution at nk=48, keeping nt fixed.
     def polish_at_nk(nk_p, x_init, max_it=15):
         ksp = np.linspace(-np.pi, np.pi, nk_p, endpoint=False)
         KXp, KYp = np.meshgrid(ksp, ksp, indexing="ij")
@@ -383,8 +372,7 @@ def fit_sphere_lm(name, Ax, Ay, dt, nc, n_harm, nk=24, n_pairs=8, seed=7):
         return xv, float(np.linalg.norm(rp) / tnp), float(np.linalg.norm(rp)), rp, tgp, svp
 
     x48, rel_48, abs_48, r48, t48, sv48 = polish_at_nk(48, x)
-    # Stage-3 polish at nk=96 for Case 2 (already at ~7e-4, converges quadratically to <1e-13!)
-    # and check nk=128, 160 to verify continuous-BZ convergence!
+    # Only polish at nk=96 if the preceding grid reached the threshold.
     if rel_48 < 1e-6:
         x_fin, rel_96, abs_96, r_fin, t_fin, sv_fin = polish_at_nk(96, x48, max_it=10)
         nk_pol = 96

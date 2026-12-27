@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
-"""
-Exact C^infty measure-preserving degree-0 folding proofs and SBE/TDSE checks
-for PC-008434:
-  1. 2D Z2 TI (nu=1, C=0, T^2=-1, C2-symmetric, gap=2.0) vs
-     2D trivial insulator (nu=0, C=0, T^2=-1, explicit T-homotopy to atomic limit, gap=2.0):
-     BOTH j_x(t) and j_y(t) (=0) agree identically for ALL x-polarized drives A_x(t).
-  2. 2D Chern insulator (C=1, gap=2.0) vs 2D trivial insulator (C=0, gap=2.0):
-     j_x(t) agrees identically for ALL x-polarized drives A_x(t), while j_y(t) differs
-     (j_{1,y}(t) != 0 vs j_{2,y}(t) = 0), proving polarization resolution is essential.
-  3. Control tests: y-polarized and circular drives distinguish the Z2 pair.
-  4. 1D SSH (W=0 vs W=1) with fixed atomic positions x_A=0, x_B=1/2:
-     exact bulk j_A(t) = j_B(t) for ALL classical drives A(t).
+"""Numerical checks for the smooth folding construction in Section 5.
 
-Runs single-threaded in a few seconds; saves results to cinfty_folding_data.json.
+The four-band time-reversal invariant pair agrees in both bulk current
+components for x polarization. The two-band upper blocks agree in j_x
+and can differ in j_y. The other drive directions are numerical controls.
+The SSH example compares the periodic bulk identity with finite open chains.
+See solution.md for the identities for arbitrary uniform waveforms.
 """
 import json
 import numpy as np
@@ -35,18 +28,18 @@ def smooth_step(u):
 
 
 def build_maps(n_tab=4096):
-    """Construct exactly odd C^infty g(q) and even C^infty degree-0 phi(k)."""
+    """Tabulate the smooth odd g and even degree-zero phi of Section 5."""
     a = np.pi - EPS
     # g'(q) on [0, pi]: C^infty bump supported on [0, a), normalized to integral pi.
-    # Use high-order composite Simpson / fine trapezoid on [0, a] to normalize exactly.
+    # Normalize by composite trapezoidal quadrature on [0, a].
     n_fine = 32768
     qf = np.linspace(0.0, a, n_fine + 1)
     dqf = qf[1] - qf[0]
     val = np.zeros_like(qf)
     m = qf < a
     val[m] = np.exp(-1.0 / (1.0 - (qf[m] / a) ** 2))
-    # composite trapezoid (spectrally accurate for C^infty function vanishing to all orders at a, even at 0!)
-    # wait: val'(0) = 0, val^(odd)(0) = 0, val^(all)(a) = 0 => trapezoidal rule is exponentially accurate!
+    # The integrand is even around zero and flat at a. All odd endpoint
+    # derivatives vanish in the Euler-Maclaurin expansion for this integral.
     integral = np.sum(0.5 * (val[:-1] + val[1:]) * dqf)
     norm = np.pi / integral
 
@@ -115,13 +108,10 @@ def fhs_chern(d_fn, nk=80):
     a = dx - 1j * dy
     b = E + dz
     nrm = np.sqrt(np.abs(a) ** 2 + np.abs(b) ** 2)
-    # handle north-pole chart (dx=dy=0, dz<0) cleanly
+    # At the south pole (dz=-E) the lower state is (1,0).
     mask = nrm < 1e-10
     u = np.where(mask, 1.0 + 0j, a / np.where(mask, 1.0, nrm))
     v = np.where(mask, 0.0 + 0j, -b / np.where(mask, 1.0, nrm))
-    # wait: at south pole (dz=-E), E+dz=0, dx=dy=0 -> lower eigenstate of -E*sz is (0, 1)^T!
-    # Check! At dz = -E, H = diag(-E, +E), lower eigenstate is (1, 0)^T (eigenvalue -E)!
-    # At dz = +E, H = diag(+E, -E), lower eigenstate is (0, 1)^T (eigenvalue -E), and a=0, b=2E -> u=0, v=-1. Exact!
     Ux = np.conj(u) * np.roll(u, -1, axis=0) + np.conj(v) * np.roll(v, -1, axis=0)
     Uy = np.conj(u) * np.roll(u, -1, axis=1) + np.conj(v) * np.roll(v, -1, axis=1)
     Ux /= np.abs(Ux)
@@ -131,7 +121,7 @@ def fhs_chern(d_fn, nk=80):
 
 
 def verify_symmetries(g_of, phi_of):
-    """Verify exact T, C2, My, and Fu-Kane invariants of H_TI and H_T."""
+    """Sample the symmetry relations, inversion parities and trivial homotopy."""
     rng = np.random.default_rng(42)
     kpts = rng.uniform(-np.pi, np.pi, size=(50, 2))
     sx = np.array([[0, 1], [1, 0]], dtype=complex)
@@ -154,7 +144,7 @@ def verify_symmetries(g_of, phi_of):
 
     # Time reversal T = i s_y K (acting on spin block)
     T_mat = np.kron(np.array([[0, 1], [-1, 0]], dtype=complex), s0)
-    # C2 = I_2 tensor sigma_z (for H_TI)
+    # The C2_TI key denotes inversion I_2 tensor sigma_z on H_TI.
     C2_mat = np.kron(s0, sz)
     # My for H_TI: s_x tensor sigma_z; for H_T: identity
     My_ti = np.kron(sx, sz)
@@ -216,37 +206,69 @@ def verify_symmetries(g_of, phi_of):
     }
 
 
-def simulate_block_2d(g_of, gp_of, phi_of, dphi_of, use_phi, sign_x, sign_y, conj,
-                      Ax, Ay, dt, nkx, nky):
-    """Exact unitary midpoint SU(2) propagation for H_block(k + A(t)) in velocity gauge."""
-    kxs = np.linspace(-np.pi, np.pi, nkx, endpoint=False)
-    kys = np.linspace(-np.pi, np.pi, nky, endpoint=False)
-    q_arr = phi_of(kys) if use_phi else kys
-    dphi = dphi_of(kys) if use_phi else np.ones_like(kys)
-    KX, QY = np.meshgrid(kxs, q_arr, indexing="ij")
-    _, KY = np.meshgrid(kxs, kys, indexing="ij")
-    _, DPHI = np.meshgrid(kxs, dphi, indexing="ij")
+def block_coefficients(g_of, gp_of, phi_of, dphi_of, folded, down, x, y):
+    """Hamiltonian and velocity coefficients at the shifted momenta x,y.
 
-    sy_fac = (-1.0 if conj else 1.0) * sign_y
+    For the lower spin block H_up^*(-x,-y), conjugation negates sigma_y.
+    Momentum reversal compensates that sign for the odd g(y), but leaves
+    the even g(phi(y)) unchanged, so only the folded partner has sign_y=-1.
+    """
+    sign_x = -1. if down else 1.
+    sign_y = -1. if (folded and down) else 1.
+    q = phi_of(y) if folded else y
+    gq = g_of(q)
+    dg = gp_of(q) * (dphi_of(y) if folded else 1.)
+    sinx, cosx = np.sin(x), np.cos(x)
+    sing, cosg = np.sin(gq), np.cos(gq)
+    return (sign_x*sinx, sign_y*sing, 1.-cosx-cosg,
+            sign_x*cosx, sinx, sign_y*dg*cosg, dg*sing)
+
+
+def check_propagation_blocks(g_of, gp_of, phi_of, dphi_of):
+    """Check the coefficients used by the integrator against direct
+    matrix construction and centered differences, for both spin blocks."""
+    def build(dx, dy, dz):
+        return np.array([[dz, dx-1j*dy], [dx+1j*dy, -dz]])
+
+    def reference(x, y, folded, down):
+        if down:
+            return reference(-x, -y, folded, False).conj()
+        q = phi_of(y) if folded else y
+        return build(np.sin(x), np.sin(g_of(q)), 1-np.cos(x)-np.cos(g_of(q)))
+
+    rng = np.random.default_rng(19)
+    points = rng.uniform(-np.pi, np.pi, (64, 2))
+    h = 1e-6
+    errors = {}
+    for folded in (False, True):
+        for down in (False, True):
+            def matrix(x, y):
+                return reference(x, y, folded, down)
+
+            err_h, err_v = 0., 0.
+            for x, y in points:
+                dx, dy, dz, vxx, vxz, vyy, vyz = block_coefficients(
+                    g_of, gp_of, phi_of, dphi_of, folded, down, x, y)
+                err_h = max(err_h, np.max(np.abs(matrix(x, y)-build(dx, dy, dz))))
+                vx = (matrix(x+h, y) - matrix(x-h, y))/(2*h)
+                vy = (matrix(x, y+h) - matrix(x, y-h))/(2*h)
+                err_v = max(err_v, np.max(np.abs(vx-build(vxx, 0., vxz))),
+                            np.max(np.abs(vy-build(0., vyy, vyz))))
+            name = ("H2" if folded else "H1") + ("_down" if down else "_up")
+            errors[name] = {"max_H_error": float(err_h), "max_v_fd_error": float(err_v)}
+            assert err_h < 1e-10 and err_v < 1e-6, (name, err_h, err_v)
+    return errors
+
+
+def simulate_block_2d(g_of, gp_of, phi_of, dphi_of, use_phi, down,
+                      Ax, Ay, dt, nkx, nky):
+    """Unitary midpoint SU(2) discretization for H_block(k + A(t))."""
+    kxs = np.linspace(-np.pi, np.pi, nkx, endpoint=False)[:, None]
+    kys = np.linspace(-np.pi, np.pi, nky, endpoint=False)[None, :]
 
     def d_and_v(Axt, Ayt):
-        qxt = KX + Axt
-        if use_phi:
-            qyt = phi_of(KY + Ayt)
-            dphit = dphi_of(KY + Ayt)
-        else:
-            qyt = QY + Ayt
-            dphit = 1.0
-        gq = g_of(qyt)
-        dgq = gp_of(qyt) * dphit
-        dx = sign_x * np.sin(qxt)
-        dy = sy_fac * np.sin(gq)
-        dz = 1.0 - np.cos(qxt) - np.cos(gq)
-        vxx = sign_x * np.cos(qxt)
-        vxz = np.sin(qxt)
-        vyy = sy_fac * dgq * np.cos(gq)
-        vyz = dgq * np.sin(gq)
-        return dx, dy, dz, vxx, vxz, vyy, vyz
+        return block_coefficients(g_of, gp_of, phi_of, dphi_of, use_phi,
+                                  down, kxs+Axt, kys+Ayt)
 
     dx0, dy0, dz0, _, _, _, _ = d_and_v(Ax[0], Ay[0])
     E0 = np.sqrt(dx0**2 + dy0**2 + dz0**2)
@@ -281,8 +303,8 @@ def simulate_block_2d(g_of, gp_of, phi_of, dphi_of, use_phi, sign_x, sign_y, con
 
 
 def simulate_z2(g_of, gp_of, phi_of, dphi_of, use_phi, Ax, Ay, dt, nkx, nky):
-    jxu, jyu = simulate_block_2d(g_of, gp_of, phi_of, dphi_of, use_phi, +1.0, +1.0, False, Ax, Ay, dt, nkx, nky)
-    jxd, jyd = simulate_block_2d(g_of, gp_of, phi_of, dphi_of, use_phi, -1.0, -1.0, True, Ax, Ay, dt, nkx, nky)
+    jxu, jyu = simulate_block_2d(g_of, gp_of, phi_of, dphi_of, use_phi, False, Ax, Ay, dt, nkx, nky)
+    jxd, jyd = simulate_block_2d(g_of, gp_of, phi_of, dphi_of, use_phi, True, Ax, Ay, dt, nkx, nky)
     return jxu + jxd, jyu + jyd, jxu, jyu
 
 
@@ -324,7 +346,7 @@ def make_drives():
 
 
 def test_ssh_bulk():
-    """Verify exact bulk iso-HHG for 1D SSH (W=0 vs W=1) with x_A=0, x_B=1/2 for all A(t)."""
+    """Check SSH currents numerically on one pulse, with x_A=0 and x_B=1/2."""
     u, v = 1.5, 0.5  # gap = 2(u-v) = 2.0
     nk, nt = 128, 600
     ks = np.linspace(-np.pi, np.pi, nk, endpoint=False)
@@ -366,8 +388,8 @@ def test_ssh_bulk():
         return j
 
     j_triv = run_ssh(u, v)  # W=0 relative to cell (A=0, B=1/2)
-    j_topo = run_ssh(v, u)  # W=1 relative to cell (A=0, B=1/2)
-    # Also check OBC finite-size edge current difference (exact real-space TDSE)
+    j_topo = run_ssh(v, u)  # W=-1 relative to cell (A=0, B=1/2)
+    # Also check the open-chain difference with real-space TDSE propagation.
     obc_errs = {}
     for L in [20, 40, 80]:
         N = 2 * L
@@ -395,7 +417,7 @@ def test_ssh_bulk():
             ev, vecs = np.linalg.eigh(build_obc(t1, t2, A[0]))
             occ = vecs[:, :L].copy()  # half filling
             j = np.zeros(nt)
-            # use smaller step? Crank-Nicolson preserves unitarity exactly!
+            # Crank-Nicolson time step.
             I_N = np.eye(N, dtype=complex)
             for it in range(nt):
                 Jop = cur_obc(t1, t2, A[it])
@@ -415,7 +437,7 @@ def test_ssh_bulk():
             "max_abs_j": float(np.max(np.abs(ja))),
         }
 
-    # Check Zak phases in fixed cell convention (x_A=0, x_B=1/2 -> periodic gauge x_A=x_B=0!)
+    # Evaluate winding in the fixed unit-cell gauge.
     # In unit-cell gauge (intracell hopping t1, intercell hopping t2 e^{-ik}):
     def winding(t1, t2):
         qs = np.linspace(-np.pi, np.pi, 2000, endpoint=False)
@@ -445,6 +467,7 @@ def main():
     c1, gap1 = fhs_chern(d1, nk=80)
     c2, gap2 = fhs_chern(d2, nk=80)
     syms = verify_symmetries(g_of, phi_of)
+    block_checks = check_propagation_blocks(g_of, gp_of, phi_of, dphi_of)
     print(f"phi endpoint err: {phi_err:.3e}")
     print(f"Chern(H1)={c1:.8f}, gap1={gap1:.8f} | Chern(H2)={c2:.8f}, gap2={gap2:.8f}")
     print("Symmetries:", json.dumps(syms, indent=2))
@@ -534,13 +557,15 @@ def main():
         "Chern_H1": c1, "gap_H1": gap1,
         "Chern_H2": c2, "gap_H2": gap2,
         "symmetries": syms,
+        "propagation_blocks": block_checks,
         "convergence_nky_bichrom_x": conv,
         "drives": drive_results,
         "dt_check_bichrom_x": dt_check,
         "ssh_1d": ssh,
     }
     with open("cinfty_folding_data.json", "w") as f:
-        json.dump(out, f, indent=2)
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
     print("Saved cinfty_folding_data.json")
 
 

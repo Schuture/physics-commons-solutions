@@ -1,0 +1,30 @@
+{
+  "problem_id": "PC-008434",
+  "status": "partial",
+  "title": "Finite sets of distinct-duration pulses do not separate the four classes with unrestricted band count",
+  "claim": "For every fixed finite list of nonzero analytic pulses of pairwise distinct durations and every finite harmonic cutoff, each pair among T, TI, SM and TSC admits representatives with identical complex harmonic currents for that list. The construction uses arbitrarily many trivial bands and preserves fixed positive bulk gap or node separation thresholds.",
+  "assumptions": [
+    "Independent-particle Bloch or rigid-pairing BdG bulk models with additive currents and unrestricted direct sums",
+    "Spatially uniform prescribed vector potentials that vanish at both pulse endpoints",
+    "The matching pair can depend on the chosen finite measurement list",
+    "Each pulse starts in the field-free ground state. Lower-dimensional layers or chains may be stacked in a common lattice."
+  ],
+  "other_results": [
+    "For one fixed linear polarization, a four-band trivial insulator and a four-band Z2 insulator agree in both bulk current components for every waveform.",
+    "For one elliptical drive the two-band trivial/Chern match through harmonic 6 is numerical and depends on time discretization."
+  ],
+  "weak_field_cw": {
+    "common_regime": "Zero-temperature clean periodic bulk, linear fundamental response at positive frequency, zero broadening",
+    "theorem_3": "Subgap Hall rounding compares charge-conserving 2D trivial and Chern insulators under the bounds in Section 7.1.",
+    "theorem_4": "The sum of regular longitudinal absorptions at one common subgap frequency separates T, TI or rigid-pairing TSC from undoped SMs with an unblocked regular positive-measure resonant patch on which the summed squared interband velocities are bounded away from zero as specified in Section 7.2. Node separation and an energy span alone are insufficient.",
+    "TI_vs_TSC": "Open for general weak-field data. The proposed Hall rounding test fails for a weakly paired Chern insulator."
+  },
+  "open": [
+    "General finite strong-field protocols including different drives of equal duration",
+    "General bounded-band, bounded-hopping-range, bounded-velocity strong-field classification using only harmonics n >= 2 beyond the listed special cases"
+  ],
+  "solution": "solution.md",
+  "review_checks": "positive_theorems_check.py",
+  "review_data": "positive_theorems_data.json",
+  "independent_checks": "verify_results.py"
+}

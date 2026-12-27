@@ -1,132 +1,158 @@
-# PC-008434: harmonic yields from finitely many distinct-duration pulses do not separate topological classes when band count is unbounded
+# PC-008434 — With unbounded band count, pulses of distinct durations can give identical harmonics across classes
 
+## 1. Scope and main answer
 
-## 1. Exact Statement and Main Answer
+**Partial result.** For every finite set of nonzero analytic pulses with pairwise distinct durations, and every finite harmonic cutoff, **each pair of the four classes contains two models with exactly the same measured complex harmonic currents** if the band count is unrestricted. The pair may depend on the measurement list. This rules out separation by those protocols. It leaves open the general question for protocols that include different drives of equal duration.
 
-We consider clean electronic crystals described by non-interacting Bloch or Bogoliubov–de Gennes (BdG) Hamiltonians in the four classes posed in PC-008434, at a fixed minimum distance from any phase transition (direct bulk gap $\Delta_{\min} \ge \Delta_0 > 0$ for gapped classes; minimum momentum-space node separation or nodal-line extent $\ge \delta k_0 > 0$ for semimetals):
+We consider clean noninteracting Bloch crystals and rigid-pairing Bogoliubov–de Gennes (BdG) models. T denotes a trivial insulator, TI a gapped topological insulator (winding, Chern or $\mathbb Z_2$), SM a protected semimetal (Weyl, Dirac or nodal line), and TSC a gapped topological superconductor with Majorana boundary modes. The examples respect fixed positive bulk-gap or node-separation thresholds. In BdG examples we quote the full negative-to-positive gap unless a single quasiparticle energy is specified. Calculations use prescribed, spatially uniform vector potentials and the bulk current per cell unless boundaries or spatial envelopes are specified. For the optical conductivities in Section 7 we use current density. A bulk counterexample suffices for a proposed separator required to work also in the absence of a surface contribution.
 
-- **T**: trivial gapped insulators (zero winding $W$, Chern $C$, and $\mathbb{Z}_2$ invariant $\nu$),
-- **TI**: gapped topological insulators (nonzero 1D winding $W$, 2D Chern $C$, or 2D/3D $\mathbb{Z}_2$ invariant $\nu$),
-- **SM**: gapless topological semimetals (protected Weyl points, Dirac points, or nodal lines),
-- **TSC**: gapped topological superconductors with Majorana boundary modes (BdG).
-
-**Short answer: no, for any finite set of pulses with pairwise different durations, if the number of bands is not bounded.** Under these assumptions no finite list of harmonics $n \le n_{\max}$ separates any pair among `{T, TI, SM, TSC}`, even when intensity, phase and polarization are all recorded (all complex components $\mathbf{J}_n(D_k) \in \mathbb{C}^d$ for $n = 1, \dots, n_{\max}$ and $k = 1, \dots, K$). Two cases are not covered: scans of field strength or polarization at one fixed pulse duration, and materials with a bounded number of bands. The constructions add very many trivial bands ($10^9$ to $10^{11}$ copies in the numerical examples).
-
-The results are:
-
-1. **Theorem 1 (finite-drive indistinguishability, all 6 pairs):** For any $\Delta_0 > 0$, any $\delta k_0 > 0$, any fixed finite set of real-analytic finite-duration strong-field drives $\mathcal{D} = \{D_1, \dots, D_K\}$ with distinct durations $T_1 > T_2 > \dots > T_K > 0$ ($\mathbf{A}_k(0)=\mathbf{A}_k(T_k)=\mathbf{0}$, $\mathbf{E}_k = -\dot{\mathbf{A}}_k \not\equiv \mathbf{0}$), and any finite harmonic cutoff $n_{\max}$, there exist clean gapped/node-separated pairs $(H_1, H_2) \in X \times Y$ for **every** pair $(X, Y)$ among `{T, TI (1D W, 2D C, 2D Z₂), SM (Weyl, Dirac, nodal-line), TSC (1D Kitaev/Rashba)}` whose complex harmonic vectors $\mathbf{J}_n(D_k) \in \mathbb{C}^d$ agree **identically** for all $1 \le k \le K$ and $1 \le n \le n_{\max}$ (even enforcing a fixed upper bandwidth cap $W > \Delta_0$, strictly intracell hopping/dipole $|\boldsymbol{\delta}| < a/2$, equal band count and filling, exact PBC/OBC equivalence of the auxiliary trivial blocks, and optional weak symmetry-preserving inter-block coupling). The number of added trivial bands is finite but not bounded in advance. Numerically illustrated for 7 representative pairs on $N = 60$ real observables (3 drives × 5 harmonics × complex $(J_{n,x}, J_{n,y})$) with numerically evaluated contraction norms $\|I - G^{-1}J\|_2 \le 0.05694$ and residuals $6.60\times 10^{-10}$ to $1.20\times 10^{-7}$ after 10 Newton steps (`theorem1_exact_multidrive.py`).
-2. **Entry-Point Construction (2-band trivial $C=0$ vs. 2-band Chern $C=1$, no direct sums):** Using an unconstrained spherical parameterization $R(\mathbf{k}) = 1 + \rho(\mathbf{k})^2 \ge 1$ (analytically guaranteeing gap $\ge 2.0$ everywhere) and $\hat{\mathbf{d}}(\mathbf{k}) = (\sin u \cos v, \sin u \sin v, \cos u)$ with globally periodic $u, v: T^2 \to \mathbb{R}$ (analytically guaranteeing $C = 0$), we construct a smooth 2-band trivial insulator (`gap ∈ [2.000000, 3.2711]`) whose harmonics $n = 1, \dots, 6$ (complex $J_{n,x}$ and $J_{n,y}$) numerically match those of QWZ ($C=1$, $m=1.0$, `gap ∈ [2.0, 6.0]`) under one fixed strong elliptical drive (`ε=0.5, ω=0.6, A_{x0}=1.2`). The agreement is to $10^{-10}$ relative on the time grid used (320 steps, `nk = 128` and `160`). With a converged time step the listed parameters agree to 0.6% overall (single components differ by up to 8%), and a small parameter change restores the match (`twoband_exact_match.py`, Section 4).
-3. **Theorem 2 (equal currents for all drives of one linear polarization, by $C^\infty$ folding, and SSH):**
-   - **(a) `(T, 2D Z₂ TI)`:** We construct an explicit $C^\infty$ periodic, time-reversal-symmetric ($\mathcal{T}^2=-1$), 4-band 2D $\mathbb{Z}_2$ TI ($H_{\mathrm{TI}}$, $C_2$-symmetric, Fu–Kane $\nu = 1$, gap $= 2.0$) and a $C^\infty$ periodic, $\mathcal{T}$-symmetric, 4-band trivial insulator ($H_{\mathrm{T}}$, explicit $\mathcal{T}$-preserving homotopy to atomic limit keeping gap $\ge 2.0$, $\nu = 0$) whose **full 2-component current $\mathbf{j}(t) = (j_x(t), j_y(t))$ agrees identically** ($j_y(t) \equiv 0$ for both) for **every** $x$-polarized classical drive $A_x(t)$ (arbitrary intensity, frequency, waveform, chirp, or pulse shape, all $n \ge 1$, all $t$). Verified to relative error $3.87 \times 10^{-13}$ (bichromatic $x$-drive), $4.34 \times 10^{-13}$ (monochromatic $x$-drive), $1.65 \times 10^{-10}$ (chirped $x$-drive), and $|j_y| \le 1.21 \times 10^{-16}$, while $y$-polarized (`2.95`) and circular (`4.15`) drives separate them (`cinfty_folding_exact.py`).
-   - **(b) `(T, 2D Chern C=1)`:** The spin-up blocks $(H_1, H_2)$ are 2-band $C^\infty$ models with $C = 1$ vs. $C = 0$ and identical gap $= 2.0$ whose **longitudinal** current $j_x(t)$ agrees identically for **every** $x$-polarized drive $A_x(t)$, while transverse currents differ ($|j_{1,y}| = 0.222$ vs. $|j_{2,y}| \le 5.95\times 10^{-16}$), so this pair is separated only by the transverse current.
-   - **(c) `(T, 1D winding W)`:** The 1D SSH chain with fixed atomic positions $x_A = 0, x_B = 1/2$ and swapped hoppings $(u,v) \leftrightarrow (v,u)$ ($W = 0$ vs. $W = -1$, gap $= 2|u-v| = 2.0$) satisfies $H_B(k+A(t)) = \sigma_x H_A(k+A(t))\sigma_x$ and yields **identical bulk current $j_B(t) \equiv j_A(t)$ for all classical drives $A(t)$** (verified to relative error $4.47\times 10^{-15}$), with OBC finite-size edge differences decreasing with $L$.
-4. **Numerical comparison for `(T, TSC)` (1D Lutchyn–Oreg Rashba+SC wire, MZM vs. trivial ABS):** Motivated by the open caveat in Baldelli et al. (`arXiv:2202.03547`, Summary & outlook), we simulate, for one parameter set, the exact particle-hole-symmetric 1D Rashba nanowire + proximity $s$-wave SC BdG Hamiltonian (fixing exact PHS $\mathcal{P} H_{\mathrm{BdG}}(t)\mathcal{P}^{-1} = -H_{\mathrm{BdG}}(t)$ to error `0.00`). Comparing TSC+MZM ($\mathcal{Q} = -1$, $E_0 = 1.31\times 10^{-6}$ at $N=40$, $2.64\times 10^{-9}$ at $N=60$), clean trivial SC ($\mathcal{Q} = +1$, $E_0 = 0.461$), and trivial SC hosting failed-proximity normal-segment Andreev bound states (ABS, $\mathcal{Q} = +1$, **exact matched bulk gap $0.9000$**, $E_{\mathrm{ABS}} = 1.35\times 10^{-6}$ at $N=40$, $3.02\times 10^{-14}$ at $N=60$), the trivial ABS gives sub-gap contrast comparable to or larger than the MZM for the signatures of Baldelli Eq. (4) (`C_eq4_band`), Fig. 3 (edge-focused vs. bulk-focused contrast), and Fig. 4 (sub-gap emission persisting under edge-gate perturbation $V_{\mathrm{edge}} = 0.5$ even after $E_{\mathrm{ABS}}$ splits to $0.0923$). The contrast values are accurate to about 0.1 decade, and under uniform drive the clean trivial wire scores about as high as the MZM wire, so this metric has little discriminating power here (`tsc_mzm_vs_abs.py`, `tsc_converged_N40.json`).
-5. **Theorems 3 and 4 (separation under explicit restrictions, plus counterexamples when a restriction is dropped):**
-   - **Theorem 3 (`T` vs. `2D Chern TI`):** Under clean 2D PBC bulk, $T=0$, $\eta=0^+$, uniform bounds $\Delta_0 \le \Delta_{cv}(\mathbf{k}) \le W$, band counts $d_v, d_c$, velocity $\|v_j\| \le V$, and weak-field ($E_0\to 0$) fundamental ($n=1$) transverse response $\operatorname{Re}\sigma_{xy}(\omega_1)$ at a single frequency $0 < \omega_1 < \Delta_0$ below an explicit Kubo bound, rounding $(h/e^2)\operatorname{Re}\sigma_{xy}(\omega_1)$ recovers $C$ exactly. Removing the velocity bound $V$ (keeping gap $\in [\Delta_0, 2\Delta_0]$) breaks this (shown by a smooth 2-band $C=0$ skyrmion–antiskyrmion Berry dipole hitting $\operatorname{Re}\sigma_{xy}(0.2) = 1.000000000\,e^2/h$, and 3-site flux-threaded triangular molecules hitting $(1,1)$ at $(\omega_1,\omega_2)=(0.15,0.35)$ via an invertible Cauchy matrix to residual $2.18\times 10^{-14}$).
-   - **Theorem 4 (`SM` vs. gapped `{T, TI, TSC}`):** Under clean bulk PBC (no gapless surfaces), $T=0$, $\eta=0^+$, undoped SM ($E_F = E_{\mathrm{node}}$), and a uniform lower bound on the SM node energy width $W_{\mathrm{SM}} \ge W_0 > 0$, a single weak-field ($E_0\to 0$, $T\to\infty$) fundamental ($n=1$) absorption measurement $\operatorname{Re}\sigma_{ii}(\omega_1)$ at $0 < \omega_1 < \min(\Delta_0, W_0)$ gives $0$ for all gapped bulk classes and $>0$ (for some axis $i$) for every undoped SM. No lower bound on the absorption is given, so this is not a noise-tolerant test. Removing $W_0$ yields a trivial narrow-band Weyl SM counterexample ($H_W^{\mathrm{narrow}} = 0.02 H_W$, node separation $\delta k_0 = \pi$, bandwidth $0.20 < \omega_1 = 0.25$) whose absorption vanishes exponentially as $\eta \to 0^+$ (`positive_theorems_check.py`).
+1. **Theorem 1, finite pulses (Section 3).** The vector potentials $\mathbf A_k$ vanish at both endpoints of $[0,T_k]$, with $\mathbf E_k=-\dot{\mathbf A}_k$ real analytic on that interval and not identically zero. The $T_k$ are distinct. For any fixed $\omega_k>0$ and finite $n_{\max}$, the construction matches every complex component of the current Fourier coefficients at $n\omega_k$, $1\le n\le n_{\max}$. This includes intensities, phases where defined, and polarization information. The argument adds finitely many trivial intracell dimers, with no a priori bound on their number. The numerical examples use roughly $10^9$ to $10^{11}$ copies per dimer species. The exact result follows from a spanning and contraction argument. It suffices to exhibit representatives of each broad class.
+2. **Two-band comparison (Section 4).** A smooth two-band insulator of Chern number zero and gap at least 2 is fitted to a QWZ Chern insulator with $|C|=1$ and gap 2. For one elliptical drive, the joint relative residual for complex $x,y$ harmonics 1–6 is about $10^{-10}$ at 320 time steps and $128^2$ or $160^2$ momenta. The listed parameters give about $0.65\%$ with finer time sampling. This is a numerical fit.
+3. **Theorem 2, one prescribed linear polarization (Section 5).** A smooth four-band $\mathbb Z_2$ insulator and a trivial four-band insulator have identical bulk vector currents for every $x$-polarized waveform. The two-band spin-up blocks have different Chern numbers and agree in the longitudinal component alone. In the SSH chain, exchanging the hoppings gives the same bulk current for every uniform waveform with the stated positions and unit cell.
+4. **Boundary comparison (Section 6).** For one Rashba wire parameter set, a topologically trivial superconductor with an Andreev bound state can give a subgap emission contrast comparable to or larger than that of a Majorana wire. The comparator in this calculation is a trivial **superconductor**, outside the T class of insulators. The comparison tests particular signatures.
+5. **Weak-field CW fundamentals (Section 7).** These are ideal linear-response limits, distinct from a finite strong-field pulse experiment.
+   * **Theorem 3** recovers the charge Chern number of a **charge-conserving 2D insulator** by rounding $(h/e^2)\operatorname{Re}\sigma_{xy}(\omega_1)$ under the gap, band, velocity and frequency bounds in Section 7.1. It compares T with a Chern TI. A weakly paired Chern insulator can give the same rounded value (Section 7.3).
+   * **Theorem 4, restricted.** In clean zero-temperature bulk response, at a common $0<\hbar\omega_1<\Delta_0$, the sum of longitudinal absorptions over a fixed set of orthogonal axes separates T, TI or rigid-pairing TSC from **a restricted SM family**. Each SM must have an unblocked regular patch of positive surface measure at transition energy $\hbar\omega_1$ with interband velocity strength bounded away from zero there. Node separation and an energy span alone do not imply this condition (Section 7.2).
 
 ---
 
-## 2. Pairwise Summary
+## 2. Pairwise summary
 
-| Class pair | Finite pulse set, pairwise distinct durations, unbounded band count | All linear $A_x(t)$ drives simultaneously | Weak-field CW $n=1$ ($\omega_1>0$, PBC, $T=0$, $\eta=0^+$, bounded $V, d, W_0$, undoped) | Strong-field $n\ge 2$ only, bounded $V, d$ |
+“No” means a pair agrees for the stated measurements. “Open” indicates the scope left unresolved here. The CW column describes particular weak-field tests at $T=0$, $\eta=0^+$, in the bulk with periodic boundary conditions (PBC). The separate hypotheses of Sections 7.1 and 7.2 apply only to their respective tests.
+
+| Class pair | Finite pulses of distinct durations, unbounded bands | All $A_x(t)$, bulk | Weak-field CW $n=1$ tests | Strong-field $n\ge2$, bounded bands, velocities and hopping range |
 |---|---|---|---|---|
-| **(T, 1D winding $W$)** | **No** (Thm. 1) | **No** for SSH, bulk $j_B\equiv j_A$ (Thm. 2c) | **No** (SSH bulk $\sigma_{xx}$ identical) | Open  |
-| **(T, 2D Chern $C$)** | **No** (Thm. 1; 2-band single drive: Sec. 4) | **No** for $j_x$ alone (Thm. 2b); $j_y$ differs via $\sigma_{xy}(0)$ | **YES** via $\operatorname{Re}\sigma_{xy}(\omega_1)$ (Thm. 3) | Open |
-| **(T, 2D $\mathbb{Z}_2$ TI)** | **No** (Thm. 1) | **No** for **both** $(j_x, j_y)$ (Thm. 2a) | **No** ($\sigma_{xy}=0$ for both) | Open |
-| **(T, SM)** | **No** (Thm. 1) | Open (no-go fails for $\operatorname{Re}\sigma_{xx}$ as $\omega\to 0$ at $W_{\mathrm{SM}}\ge W_0$) | **YES** via $\operatorname{Re}\sigma_{ii}(\omega_1)$ (Thm. 4) | Open |
-| **(T, TSC)** | **No** (Thm. 1) | Open (bulk BdG coupling differs from normal) | Not by $\operatorname{Re}\sigma_{ii}$ (both gapped in PBC). The superfluid weight in the $n=1$ response can distinguish superconductors from insulators; it is not treated here | Open |
-| **(TI, SM)** | **No** (Thm. 1) | Open | **YES** via $\operatorname{Re}\sigma_{ii}(\omega_1)$ (Thm. 4; PBC only!) | Open |
-| **(TI, TSC)** | **No** (Thm. 1) | Open | **YES** only for Chern TI vs. TSC via $\operatorname{Re}\sigma_{xy}(\omega_1)$ (Thm. 3); for $W$/$\mathbb{Z}_2$ not by $\operatorname{Re}\sigma$, superfluid weight not treated here | Open |
-| **(SM, TSC)** | **No** (Thm. 1) | Open | **YES** via $\operatorname{Re}\sigma_{ii}(\omega_1)$ (Thm. 4; PBC only!) | Open |
+| **T, 1D winding** | No (SSH) | No (Theorem 2c) | Same SSH bulk response | No for the bulk SSH pair |
+| **T, 2D Chern TI** | No (Theorem 1) | No for $j_x$ alone (Theorem 2b). Transverse response can differ. | **Yes** by Hall rounding under Theorem 3 | Open |
+| **T, 2D $\mathbb Z_2$ TI** | No (Theorem 1) | No for both components (Theorem 2a) | Hall response vanishes for both TR-invariant examples | Open |
+| **T, SM** | No (Theorem 1) | Open | **Yes under Theorem 4** for an optically active SM patch, by $S(\omega_1)$. Otherwise open. | Open |
+| **T, TSC** | No (Theorem 1) | Open | Regular longitudinal subgap absorption vanishes for both. Other tests open. | Open |
+| **TI, SM** | No (Theorem 1) | Open | **Yes under Theorem 4** for an optically active SM patch, by $S(\omega_1)$. Otherwise open. | Open |
+| **TI, TSC** | No (Theorem 1) | Open | **Open.** Hall rounding can coincide even for a Chern TI and a chiral TSC (Section 7.3). | Open |
+| **SM, TSC** | No (Theorem 1) | Open | **Yes under Theorem 4** for an optically active SM patch and rigid-pairing TSC, by $S(\omega_1)$. Otherwise open. | Open |
 
-*(Note: Throughout, "Yes" for weak-field CW $n=1$ requires **all** listed restrictions simultaneously — in particular PBC bulk excluding gapless TI/TSC surfaces, $T=0$, $\eta=0^+$, undoped $E_F = E_{\mathrm{node}}$ for SM, and uniform bounds $V, d, W_0$. Notice also that for Chern $+C$ vs. $-C$, $H^*(\mathbf{-k})$ gives opposite $j_y$ and identical $j_x$ for linear drives.)*
+Here $S(\omega_1)=\sum_{i=1}^d\operatorname{Re}\sigma_{ii}^{\rm reg}(\omega_1)$. For fixed dimension $d$, the three SM entries require the patch at the **same preselected frequency** for every allowed semimetal. All $d$ axes are chosen before the sample is known. With only a node-separation or energy-span bound this test can give zero on both sides. No conclusion about other CW data, including superfluid weight, follows from that failure.
 
 ---
 
-## 3. Theorem 1: Finite-Drive Indistinguishability
+## 3. Theorem 1. Finite-pulse indistinguishability
 
-### 3.1 Building Block: Flat-Band Intracell Polar Heterodimers
+### 3.1 An auxiliary flat-band insulator
 
-Fix lattice dimension $d \in \{1, 2, 3\}$ (unit cell size $a = 1$) and consider a periodic crystal of decoupled two-site intracell polar heterodimers with sublattice positions $\mathbf{x}_A = \mathbf{0}$ and $\mathbf{x}_B = \boldsymbol{\delta}$ ($0 < |\boldsymbol{\delta}| < 1/2$), onsite energy splitting $2\Delta$ ($\Delta \ge \Delta_0/2$), and intracell hopping $\lambda > 0$:
-$$H_T(\boldsymbol{\delta}, \Delta; \lambda) = \sum_{\mathbf{r}} \left[\Delta(n_{\mathbf{r},A} - n_{\mathbf{r},B}) + \lambda(c_{\mathbf{r},A}^\dagger c_{\mathbf{r},B} + \text{h.c.})\right].$$
-In the standard electron convention ($q=-e$, $e=\hbar=1$, $\mathbf{E} = -\dot{\mathbf{A}}$, length-gauge Hamiltonian $H_L(t) = \Delta\sigma_z + \lambda\sigma_x + \mathbf{E}(t)\cdot\hat{\mathbf{X}}$ with $\hat{\mathbf{X}} = \boldsymbol{\delta}(I-\sigma_z)/2$), the gauge transformation $U(t) = e^{i\mathbf{A}(t)\cdot\hat{\mathbf{X}}}$ maps the dynamics to the velocity-gauge $2\times 2$ Hamiltonian
-$$H_V(t) = \Delta\sigma_z + \lambda\left(e^{i\boldsymbol{\delta}\cdot\mathbf{A}(t)}\sigma_+ + e^{-i\boldsymbol{\delta}\cdot\mathbf{A}(t)}\sigma_-\right),$$
-with velocity operator $\hat{\mathbf{v}}(t) = +\partial_{\mathbf{A}} H_V(t) = \lambda\boldsymbol{\delta}\left(ie^{i\boldsymbol{\delta}\cdot\mathbf{A}(t)}\sigma_+ - ie^{-i\boldsymbol{\delta}\cdot\mathbf{A}(t)}\sigma_-\right)$ (in units $e=\hbar=1$, the physical charge current is $\mathbf{j}(t) = -\langle\hat{\mathbf{v}}(t)\rangle$; throughout Secs. 3–5 we match $\mathbf{v} = +\partial_{\mathbf{A}} H_V$ consistently across every model, so matching $\mathbf{v}$ identically matches $\mathbf{j}$).
+Use $e=\hbar=1$ and lattice spacing 1. For spatial dimension $d\in\{1,2,3\}$ put orbitals at $\mathbf 0$ and $\boldsymbol\delta$ in every cell, with $0<|\boldsymbol\delta|<1/2$. There is no intercell hopping. The onsite splitting is $2\Delta\ge\Delta_0>0$ and the real hopping is $\lambda$. Start with one electron per dimer in the lower state. In the length gauge
+$$H_L=\Delta\sigma_z+\lambda\sigma_x+\mathbf E(t)\cdot\hat{\mathbf X},\qquad
+\hat{\mathbf X}=\boldsymbol\delta(I-\sigma_z)/2,\qquad\mathbf E=-\dot{\mathbf A}.$$
+With $\psi_V=e^{-i\mathbf A(t)\cdot\hat{\mathbf X}}\psi_L$ the velocity-gauge matrix and its derivative are
+$$H_V(t)=\Delta\sigma_z+\lambda(e^{i\boldsymbol\delta\cdot\mathbf A}\sigma_+
++e^{-i\boldsymbol\delta\cdot\mathbf A}\sigma_-),\qquad
+\hat{\mathbf v}=\partial_{\mathbf A}H_V
+=i\lambda\boldsymbol\delta(e^{i\boldsymbol\delta\cdot\mathbf A}\sigma_+
+-e^{-i\boldsymbol\delta\cdot\mathbf A}\sigma_-).$$
+Call the crystal $H_T(\boldsymbol\delta,\Delta;\lambda)$. Sections 3–5 use the expectation of $+\partial_{\mathbf A}H_V$ as the signed signal $\mathbf j$. The electron charge current is its negative. A common sign leaves equality of the two records unchanged. Define
+$$\mathbf J_n(D_k)=\frac{1}{T_k}\int_0^{T_k}e^{in\omega_k t}\mathbf j_k(t)\,dt,\qquad
+\mathbf y(H)=(\operatorname{Re}\mathbf J_n(D_k),\operatorname{Im}\mathbf J_n(D_k))_{k,n}
+\in\mathbb R^N,\qquad N=2dK n_{\max}.$$
+These records add under decoupled direct sums, using the same cell and prescribed field. Each pulse starts in the field-free ground state. We compare the complex current harmonics defined here. This includes any emitted-field data obtained by a known common factor at each frequency. A different window or a measurement of an independent endpoint term would require its own analysis.
 
-**Properties:**
-1. **Strictly trivial and flat-band:** Eigenenergies are $\pm\sqrt{\Delta^2 + \lambda^2}$, giving constant direct gap $2\sqrt{\Delta^2 + \lambda^2} > 2\Delta \ge \Delta_0$ for all $\lambda \in \mathbb{R}$. Continuously taking $\lambda \to 0$ connects $H_T$ to the atomic limit $\Delta\sigma_z$ without closing the gap.
-2. **Symmetry compatibility:** $H_T^*(-\mathbf{k}) = H_T(\mathbf{k})$ (in canonical gauge $e^{i\boldsymbol{\delta}\cdot\mathbf{k}}$), so $H_T \otimes I_2$ satisfies spinful time reversal $\mathcal{T} = is_y\mathcal{K}$ ($\mathcal{T}^2=-1$). In Nambu form $H_{T,\mathrm{BdG}}(\mathbf{k}) = H_T(\mathbf{k}) \oplus (-H_T^T(-\mathbf{k}))$, it satisfies exact particle-hole symmetry $\mathcal{P}$ with trivial class-D invariant $\mathcal{Q} = +1$ and identical physical current (including the BdG factor $1/2$).
-3. **Exact PBC = OBC equivalence:** No inter-cell bonds are cut under OBC, so the current per unit cell is identical for PBC and every finite system size $L$.
-4. **Even real-analyticity and exact $O(\lambda^2)$ formula:** Conjugation by $\sigma_z$ maps $\lambda \mapsto -\lambda$, so the response vector $\mathbf{y}(H_T(\boldsymbol{\delta}, \Delta; \lambda))$ is an even real-analytic function of $\lambda$:
-   $$\mathbf{y}(H_T(\boldsymbol{\delta}, \Delta; \lambda)) = \lambda^2 \mathbf{g}(\boldsymbol{\delta}, \Delta) + \lambda^4 \tilde{\mathbf{h}}(\boldsymbol{\delta}, \Delta; \lambda^2).$$
-   Starting from the exact ground state of $H_V(0) = \Delta\sigma_z + \lambda\sigma_x$ (where $c_e(0) = -\lambda/(2\Delta) + O(\lambda^3)$) with $\mathbf{A}(0)=\mathbf{0}$, first-order interaction-picture perturbation theory yields
-   $$c_e(t) = -\frac{\lambda}{2\Delta} - i\lambda \int_0^t ds\, e^{i\phi(s)}, \qquad \phi(t) := \boldsymbol{\delta}\cdot\mathbf{A}(t) + 2\Delta t.$$
-   Integrating by parts using $\dot{\phi} = 2\Delta - \boldsymbol{\delta}\cdot\mathbf{E}$ cancels the initial boundary term, giving
-   $$\mathbf{j}_{\lambda}(t) = -\frac{\lambda^2 \boldsymbol{\delta}}{\Delta} \operatorname{Re}\!\left[e^{-i\phi(t)} \int_0^t ds\, (\boldsymbol{\delta}\cdot\mathbf{E}(s))\, e^{i\phi(s)}\right] + O(\lambda^4).$$
-   Taking $\mathbf{J}_n(D_k) = \frac{1}{T_k}\int_0^{T_k} e^{in\omega_k t}\mathbf{j}(t)\,dt$ gives the exact coefficient $\mathbf{g}(\boldsymbol{\delta}, \Delta) \in \mathbb{R}^N$ ($N = 2 d K n_{\max}$).
+The energies are $\pm\sqrt{\Delta^2+\lambda^2}$. Turning $\lambda$ down to zero preserves the gap, reaching an atomic insulator. Cutting between cells leaves its current per cell unchanged. For spinful time reversal take two identical spin copies. This doubles the response. For a superconductor, add the auxiliary normal orbitals with zero pairing, i.e. as particle and conjugate hole blocks in Nambu notation. They deform to atomic levels without breaking particle-hole symmetry. With the usual factor $1/2$ the two blocks give the normal current once. Indeed the occupied hole states are conjugates of the empty electron states, with the opposite sign for their vertex, and the full dimer velocity has trace zero.
 
-### 3.2 Proof of Full Row Rank and Exact Matching
+**Small hopping.** The gapped initial projector and finite-time propagator are analytic in $\lambda$ near zero. Conjugation by $\sigma_z$ changes $\lambda$ to $-\lambda$, so the response is even. Since the current vanishes at zero hopping,
+$$\mathbf y(H_T)=\lambda^2\mathbf g(\boldsymbol\delta,\Delta)
+ +\lambda^4\tilde{\mathbf h}(\boldsymbol\delta,\Delta;\lambda^2)$$
+with analytic remainder in $\lambda^2$. In the interaction picture for $\Delta\sigma_z$ the upper amplitude is
+$$c_e(t)=-\frac{\lambda}{2\Delta}-i\lambda\int_0^t e^{i\phi(s)}\,ds
++O(\lambda^3),\qquad
+\phi(t)=\boldsymbol\delta\cdot\mathbf A(t)+2\Delta t.$$
+The first term comes from the ground state at $\mathbf A(0)=0$. Integration by parts with $\dot\phi=2\Delta-\boldsymbol\delta\cdot\mathbf E$ cancels that boundary term. The remaining instantaneous term proportional to $e^{i\phi(t)}$ gives zero in the velocity expectation. This yields
+$$\mathbf j_\lambda(t)=-\frac{\lambda^2\boldsymbol\delta}{\Delta}
+\operatorname{Re}\!\left[e^{-i\phi(t)}
+\int_0^t(\boldsymbol\delta\cdot\mathbf E(s))e^{i\phi(s)}\,ds\right]+O(\lambda^4).$$
+Write $\mathbf g_k(t)$ for the coefficient of $\lambda^2$ for drive $D_k$. Its Fourier record is $\mathbf g$.
 
-**Lemma 1 (Spanning Property of $\mathbf{g}$).** Let $D_1, \dots, D_K$ be finite-duration pulses with real-analytic, not identically zero electric fields $\mathbf{E}_k(t)$ on $[0, T_k]$, $\mathbf{A}_k(0)=\mathbf{A}_k(T_k)=\mathbf{0}$, frequencies $\omega_k > 0$, and strictly distinct durations $T_1 > T_2 > \dots > T_K > 0$. Fix any $0 < r < 1/2$, any $W > \Delta_0 > 0$, and any $n_{\max} \ge 1$. Then
+### 3.2 Proof of full row rank and exact matching
+
+**Lemma 1 (Spanning property of $\mathbf{g}$).** Let $D_1, \dots, D_K$ be finite-duration pulses with real-analytic, not identically zero electric fields $\mathbf{E}_k(t)$ on $[0, T_k]$, $\mathbf{A}_k(0)=\mathbf{A}_k(T_k)=\mathbf{0}$, frequencies $\omega_k > 0$, and strictly distinct durations $T_1 > T_2 > \dots > T_K > 0$. Fix any $0 < r < 1/2$, any $W > \Delta_0 > 0$, and any $n_{\max} \ge 1$. Then
 $$\operatorname{span}_{\mathbb{R}}\!\left\{\mathbf{g}(\boldsymbol{\delta}, \Delta) : \boldsymbol{\delta} \in B_r(\mathbf{0}),\; \Delta \in [\Delta_0/2, W/2]\right\} = \mathbb{R}^N.$$
 
-*Proof.* Suppose $\mathbf{c} \in \mathbb{R}^N$ satisfies $\mathbf{c}\cdot\mathbf{g}(\boldsymbol{\delta}, \Delta) = 0$ for all $\boldsymbol{\delta} \in B_r(\mathbf{0})$ and $\Delta \in [\Delta_0/2, W/2]$. Writing $\mathbf{c}_{k,n} \in \mathbb{C}^d$ for the components paired with $\mathbf{J}_n(D_k)$, setting $\mathbf{c}_{k,-n} := \mathbf{c}_{k,n}^*$, and defining the real-valued trigonometric polynomial $\mathbf{p}_k(t) := T_k^{-1}\sum_{0<|n|\le n_{\max}} \mathbf{c}_{k,-n} e^{in\omega_k t}$, we have $\mathbf{c}\cdot\mathbf{g} = \frac{1}{2}\sum_k \int_0^{T_k} \mathbf{p}_k(t)\cdot \mathbf{g}_k(t)\,dt$. Multiplying by $\Delta$, changing variables to $\tau = t - s \in [0, t]$, and applying Fubini's theorem gives
+*Proof.* Suppose $\mathbf{c} \in \mathbb{R}^N$ satisfies $\mathbf{c}\cdot\mathbf{g}(\boldsymbol{\delta}, \Delta) = 0$ for all $\boldsymbol{\delta} \in B_r(\mathbf{0})$ and $\Delta \in [\Delta_0/2, W/2]$. Writing $\mathbf{c}_{k,n} = \mathbf c^{\rm Re}_{k,n}+i\mathbf c^{\rm Im}_{k,n}\in\mathbb C^d$ for the real and imaginary coefficient vectors paired with $\mathbf{J}_n(D_k)$, setting $\mathbf{c}_{k,-n} := \mathbf{c}_{k,n}^*$, and defining the real-valued trigonometric polynomial $\mathbf{p}_k(t) := T_k^{-1}\sum_{0<|n|\le n_{\max}} \mathbf{c}_{k,-n} e^{in\omega_k t}$, we have $\mathbf{c}\cdot\mathbf{g} = \frac{1}{2}\sum_k \int_0^{T_k} \mathbf{p}_k(t)\cdot \mathbf{g}_k(t)\,dt$. Multiplying by $-4\Delta$, changing variables to $\tau = t - s \in [0, t]$, and applying Fubini's theorem gives
 $$F(\boldsymbol{\delta}, \Delta) := \int_0^{T_1} \left[h(\boldsymbol{\delta}, \tau) e^{-2i\Delta\tau} + h^*(\boldsymbol{\delta}, \tau) e^{2i\Delta\tau}\right] d\tau = 0 \qquad \forall \Delta \in [\Delta_0/2, W/2],$$
 where
 $$h(\boldsymbol{\delta}, \tau) := \sum_{k:\,T_k \ge \tau} \int_\tau^{T_k} (\boldsymbol{\delta}\cdot\mathbf{p}_k(t))(\boldsymbol{\delta}\cdot\mathbf{E}_k(t-\tau))\, e^{-i\boldsymbol{\delta}\cdot(\mathbf{A}_k(t)-\mathbf{A}_k(t-\tau))}\, dt.$$
 For fixed $\boldsymbol{\delta}$, $F(\boldsymbol{\delta}, \Delta)$ is an entire function of $\Delta \in \mathbb{C}$ (compact integration domain), so by the identity theorem $F(\boldsymbol{\delta}, \Delta) = 0$ for all $\Delta \in \mathbb{R}$. Extending $h$ to $(-T_1, T_1)$ by $h(\boldsymbol{\delta}, -\tau) = h^*(\boldsymbol{\delta}, \tau)$ and $0$ outside, injectivity of the $L^1$ Fourier transform and continuity in $\tau$ force $h(\boldsymbol{\delta}, \tau) \equiv 0$ for all $\tau \in [0, T_1]$ and all $\boldsymbol{\delta} \in B_r(\mathbf{0})$.
 
-For $\tau \in (T_2, T_1)$, only $k=1$ remains. Setting $\boldsymbol{\delta} = \lambda\boldsymbol{\delta}_0$ ($\boldsymbol{\delta}_0 \in \mathbb{R}^d$), dividing by $\lambda^2$, and letting $\lambda \to 0$ eliminates the exponential factor and gives
+Set $T_{K+1}=0$. For $\tau \in (T_2, T_1)$, only $k=1$ remains. Setting $\boldsymbol{\delta} = \lambda\boldsymbol{\delta}_0$ ($\boldsymbol{\delta}_0 \in \mathbb{R}^d$), dividing by $\lambda^2$, and letting $\lambda \to 0$ eliminates the exponential factor and gives
 $$\int_\tau^{T_1} (\boldsymbol{\delta}_0\cdot\mathbf{p}_1(t))(\boldsymbol{\delta}_0\cdot\mathbf{E}_1(t-\tau))\,dt = 0 \qquad \forall \tau \in (T_2, T_1).$$
 Substituting $s = T_1 - \tau \in (0, T_1 - T_2)$ and $u = T_1 - t \in [0, s]$ yields the convolution identity $\int_0^s f(u)g(s-u)\,du = 0$, where $f(u) = \boldsymbol{\delta}_0\cdot\mathbf{p}_1(T_1-u)$ and $g(v) = \boldsymbol{\delta}_0\cdot\mathbf{E}_1(v)$ are both real-analytic. If $f \not\equiv 0$ and $g \not\equiv 0$ with leading Taylor terms $(f_\ell/\ell!)u^\ell$ and $(g_m/m!)v^m$ at $0$, the leading term of the integral is $\frac{f_\ell g_m}{(\ell+m+1)!} s^{\ell+m+1} \neq 0$, a contradiction. Choose $d$ linearly independent vectors $\boldsymbol{\delta}_0^{(1)}, \dots, \boldsymbol{\delta}_0^{(d)}$ with $\boldsymbol{\delta}_0^{(j)}\cdot\mathbf{E}_1 \not\equiv 0$ (pick $\mathbf{e}_*$ with $\mathbf{e}_*\cdot\mathbf{E}_1\not\equiv 0$ and add $\epsilon\mathbf{e}_*$ to a standard basis where needed). Then $\mathbf{p}_1(t) \equiv \mathbf{0}$, so by linear independence of $\{e^{in\omega_1 t}\}_{0<|n|\le n_{\max}}$ on $[0, T_1]$, $\mathbf{c}_{1,n} = \mathbf{0}$ for all $n$. Repeating on $(T_3, T_2), \dots, (0, T_K)$ gives $\mathbf{c} = \mathbf{0}$. $\square$
 
-**Theorem 1.** Under the hypotheses of Lemma 1, let $H_X \in X$ and $H_Y \in Y$ be any two clean systems (same dimension $d$, embedding 1D/2D models with uncoupled flat spectator directions; for `T` vs. `TSC`, write `T` in Nambu form). Then there exist $N$ intracell heterodimers $\{(\boldsymbol{\delta}_r, \Delta_r)\}_{r=1}^N$ with $|\boldsymbol{\delta}_r| < 1/2$ and $\Delta_r \in [\Delta_0/2, W/2]$, a finite integer $M \in \mathbb{N}$, and strictly positive couplings $\lambda_{r}^{(1)}, \lambda_{r}^{(2)} > 0$ such that
-$$H_1 := H_X \oplus \bigoplus_{r=1}^N H_T(\boldsymbol{\delta}_r, \Delta_r; \lambda_r^{(1)})^{\oplus M} \in X, \qquad H_2 := H_Y \oplus \bigoplus_{r=1}^N H_T(\boldsymbol{\delta}_r, \Delta_r; \lambda_r^{(2)})^{\oplus M} \in Y$$
-satisfy $\mathbf{y}(H_1) = \mathbf{y}(H_2)$ **exactly** (identical intensity, phase, and polarization of every harmonic $1 \le n \le n_{\max}$ for every drive $D_1, \dots, D_K$).
+**Theorem 1.** Under Lemma 1, suppose the two seed models $H_X,H_Y$ have well-defined finite records in a common dimension and their class and gap or node constraints are preserved by adding the trivial dimers above. There are $N$ dimer species, a finite integer $M$ and positive hoppings $\lambda_r^{(1)},\lambda_r^{(2)}$ such that
+$$H_1=H_X\oplus\bigoplus_{r=1}^N H_T(\boldsymbol\delta_r,\Delta_r;\lambda_r^{(1)})^{\oplus M},\qquad
+H_2=H_Y\oplus\bigoplus_{r=1}^N H_T(\boldsymbol\delta_r,\Delta_r;\lambda_r^{(2)})^{\oplus M}$$
+satisfy $\mathbf y(H_1)=\mathbf y(H_2)$ exactly. The dimers can have all splittings in $(\Delta_0,W)$ for any $W>\Delta_0$.
 
-*Proof.* By Lemma 1, select $N$ pairs $(\boldsymbol{\delta}_r, \Delta_r)$ such that $G := [\mathbf{g}(\boldsymbol{\delta}_1, \Delta_1), \dots, \mathbf{g}(\boldsymbol{\delta}_N, \Delta_N)] \in \mathbb{R}^{N\times N}$ is invertible. Set $\mathbf{b} := \mathbf{y}(H_X) - \mathbf{y}(H_Y)$, pick $\mathbf{c}^{(1)} \in (0, \infty)^N$ large enough that $\mathbf{c}^{(2)} := \mathbf{c}^{(1)} + G^{-1}\mathbf{b} \in (0, \infty)^N$, and let $\lambda_r^{(j)} = \sqrt{c_r^{(j)} / M}$. By additivity of currents for decoupled direct sums and the even analytic expansion above,
-$$\Phi_M(\boldsymbol{\eta}) := \mathbf{y}(H_2(\mathbf{c}^{(2)} + \boldsymbol{\eta})) - \mathbf{y}(H_1(\mathbf{c}^{(1)})) = G\boldsymbol{\eta} + \frac{1}{M}\mathbf{R}_M(\boldsymbol{\eta}),$$
-where $\|\mathbf{R}_M(\mathbf{0})\| \le C_0$ and $\|D\mathbf{R}_M(\boldsymbol{\eta})\| \le C_1$ uniformly on a fixed closed ball $\overline{B_\rho(\mathbf{0})}$ with $c_r^{(2)} + \eta_r > 0$. Setting $\Psi_M(\boldsymbol{\eta}) := \boldsymbol{\eta} - G^{-1}\Phi_M(\boldsymbol{\eta})$, for all sufficiently large $M$ we have $\|D\Psi_M(\boldsymbol{\eta})\| \le \frac{C_1 \|G^{-1}\|}{M} \le \frac{1}{2}$ on $\overline{B_\rho(\mathbf{0})}$ and $\|\Psi_M(\mathbf{0})\| \le \frac{C_0\|G^{-1}\|}{M} \le \frac{\rho}{2}$. By the Banach contraction mapping theorem, there is a unique $\boldsymbol{\eta}^* \in \overline{B_\rho(\mathbf{0})}$ with $\Phi_M(\boldsymbol{\eta}^*) = \mathbf{0}$. Class membership is preserved because every $H_T$ block is trivial (zero $W, C, \nu$, class-D $\mathcal{Q}=+1$) and gapped above $\Delta_0$. $\square$
+*Proof.* Select $N$ independent columns $\mathbf g_r$ by Lemma 1 and write $G=[\mathbf g_1,\ldots,\mathbf g_N]$. By continuity choose the $\Delta_r$ in the interior of the allowed interval. Set $\mathbf b=\mathbf y(H_X)-\mathbf y(H_Y)$ and choose $\mathbf c^{(1)}$ componentwise large enough that both it and $\mathbf c^{(2)}=\mathbf c^{(1)}+G^{-1}\mathbf b$ are strictly positive. Use
+$$\lambda_r^{(1)}=\sqrt{c_r^{(1)}/M},\qquad
+\lambda_r^{(2)}=\sqrt{(c_r^{(2)}+\eta_r)/M}.$$
+Restrict $\boldsymbol\eta$ to a fixed closed ball of radius $\rho>0$ around zero small enough for positivity. By additivity and the expansion in Section 3.1,
+$$\Phi_M(\boldsymbol\eta)=\mathbf y(H_2)-\mathbf y(H_1)
+=G\boldsymbol\eta+\frac1M\mathbf R_M(\boldsymbol\eta).$$
+Indeed the contribution of $M$ copies with squared hopping $c/M$ is $c\mathbf g_r+(c^2/M)\tilde{\mathbf h}_r(c/M)$. On this compact set $c$ stays bounded. Analyticity gives bounds $\|\mathbf R_M(0)\|\le C_0$, $\sup\|D\mathbf R_M\|\le C_1$ independent of large $M$. Therefore for $\Psi_M(\boldsymbol\eta)=\boldsymbol\eta-G^{-1}\Phi_M(\boldsymbol\eta)$,
+$$\|\Psi_M(0)\|\le \frac{\|G^{-1}\|C_0}{M}\le\rho/2,\qquad
+\sup\|D\Psi_M\|\le \frac{\|G^{-1}\|C_1}{M}\le1/2$$
+once $M$ is sufficiently large. Then $\Psi_M$ maps the ball into itself and is a contraction. Its fixed point makes $\Phi_M=0$. The dimer splittings tend to the interior values $2\Delta_r$ uniformly on the ball, so the same construction meets the dimer gap bounds. $\square$
 
-*Remarks:* (i) Equal band count and filling are achieved by padding the smaller system with flat gapped trivial bands $\pm\Delta_0$ (zero velocity, zero current). (ii) Adding a tiny class-symmetry-preserving inter-block hybridization $\epsilon V$ shifts $\mathbf{y}$ smoothly by $O(\epsilon)$ and preserves the gap (and Weyl stability), so for small $\epsilon$ the same contraction argument re-solves for $\boldsymbol{\eta}^*(\epsilon)$ on irreducibly coupled Hamiltonians. For symmetry-protected Dirac or nodal-line semimetals whose nodes require a protecting point group $\mathcal{G}$, the auxiliary trivial dimers are symmetrized over their $\mathcal{G}$-orbit (giving a $\mathcal{G}$-invariant trivial block whose derivatives span the $\mathcal{G}$-invariant observable subspace shared by $H_X$ and $H_Y$, keeping exact symmetry protection under $\epsilon V$). (iii) Spinful $\mathcal{T}$-symmetry ($\mathcal{T}^2=-1$) is preserved by replacing $H_T$ with $H_T \otimes I_2$.
+**Application to all six broad pairs.** Here are compatible seeds at Fermi energy zero. They may be viewed in the same 3D lattice by taking independent identical layers or chains in unused directions.
 
-### 3.3 Numerical Illustration (`theorem1_exact_multidrive.py`, `theorem1_data.json`)
+- T can be a pair of occupied and empty atomic levels.
+- TI can be the QWZ model of Section 4, with nonzero Chern number on every $k_z$ slice of a stack. The spinful $\mathbb Z_2$ example in two dimensions uses doubled auxiliary dimers on both sides, which multiplies $G$ by 2.
+- SM can be $H_W$ of Section 7.2. Its two simple Weyl points are separated by $\pi$ in lattice units. At zero chemical potential the nodes have measure zero in the current integral. The added bands are separated from zero and leave both nodes unchanged.
+- TSC can be a [Kitaev chain](https://arxiv.org/abs/cond-mat/0010440) $-2t\cos k_x\,\tau_z+2t\sin k_x\,\tau_y$ with $t>0$. It has energies $\pm2t$, opposite mass signs at 0 and $\pi$, and one unpaired Majorana per end for an open chain. A periodic array of independent chains retains these end modes on the corresponding termination. The mixed-dimensional examples allow such translation-invariant stacks.
 
-Using 3 distinct strong-field pulses — $D_1$ (`lin_x`, $\omega=0.40, n_c=3, A_{x0}=1.8, T_1=15\pi$), $D_2$ (`lin_y`, $\omega=0.55, n_c=3, A_{y0}=1.6, T_2=120\pi/11$), and $D_3$ (`ellip`, $\omega=0.35, n_c=3, A_{x0}=1.6, A_{y0}=1.0, \phi_y=\pi/2, T_3=120\pi/7$) — and harmonics $n=1,\dots,5$ with full complex $(J_{n,x}, J_{n,y})$ ($N = 60$ real observables):
+Rescale the gapped seed energies so that occupied states lie below $-\Delta_0/2$ and empty states above $\Delta_0/2$. The added levels then preserve the required gap even across different blocks. A fixed physical node separation can be accommodated by choosing lattice spacing before expressing the drives in lattice units. The construction never takes a gap or node separation to zero. It uses the permitted variation of symmetry and surface contributions. It makes no assertion about a separately imposed point group, a prescribed gapless surface signal, or compulsory hybridization of all bands. The pairs need only represent the four broad classes. In particular a Weyl example suffices for SM.
 
-- **Analytic formula check** ($\boldsymbol{\delta}=(0.31, -0.17), \Delta=1.2$): relative error of $\mathbf{y}(\lambda)/\lambda^2$ vs. $\mathbf{g}$ drops from `0.01387` ($\lambda=0.1$) to `0.00389` ($0.03$), `0.00304` ($0.01$), `0.00295` ($0.003$), `0.00294` ($0.001$), hitting the $O(\Delta t^2)$ trapezoidal discretization floor of the $n_t=960\text{–}1080$ grid (independent `expm` fine vs. coarse check: `4.44e-4`; analytic vs. fine `expm`: `1.32e-3`; the difference scales as $O(\Delta t^2)$: `1.21e-3 → 3.32e-4 → 1.10e-4` for `nt = 1080 → 2160 → 4320`).
-- **60-dimer library** ($\Delta_r \in [1.0046, 2.4243]$, minimum gap $2.0091 > 2.0$, $|\boldsymbol{\delta}_r| \in [0.1502, 0.4877] < 0.5$): raw $60\times 60$ Jacobian $G$ has $\sigma_{\min} = 1.232\times 10^{-9}$, $\sigma_{\max} = 1.321\times 10^{-2}$ ($\kappa = 1.072\times 10^7$); column-scaled $G$ has $\sigma_{\min} = 4.809\times 10^{-6}$, $\sigma_{\max} = 5.398$ ($\kappa = 1.123\times 10^6$) — strictly full rank 60.
-- **Nonlinear matching for 7 representative pairs** (10 Newton iterations, $\lambda_{\max}^2 \le 10^{-4}$):
+### 3.3 Numerical illustration
 
-| Pair $(X, Y)$ | $M$ | $\lambda_1$ range | $\lambda_2$ range | $\|\mathbf{b}\|_2$ | Relative residual | $\|I - G^{-1}J\|_2$ |
+`theorem1_exact_multidrive.py` uses three pulses with a $\sin^2(\omega t/6)$ envelope and three cycles. In the order stored, the carrier components are $(1.8\sin(0.40t),0)$, $(0,1.6\sin(0.55t))$ and $(1.6\sin(0.35t),\cos(0.35t))$. The durations $15\pi,\ 120\pi/11,\ 120\pi/7$ are distinct and can be sorted for Lemma 1. The record has 60 real entries, the complex $x,y$ components for harmonics 1–5 under all three drives. For the Weyl crystal this illustration uses in-plane currents. The analytic argument includes all components.
+
+**Check of the leading coefficient.** For $\boldsymbol\delta=(0.31,-0.17)$, $\Delta=1.2$, the relative discrepancy between $\mathbf y(\lambda)/\lambda^2$ and the quadrature for $\mathbf g$ drops from $0.01387$ at $\lambda=0.1$ to $0.00294$ at $\lambda=0.001$ on the base grid of $(960,960,1080)$ steps. At $\lambda=10^{-4}$ the full-vector errors on that grid, twice and four times as fine, are $2.937\times10^{-3}$, $7.347\times10^{-4}$ and $1.837\times10^{-4}$. This checks the approximation at a fixed small hopping.
+
+**Basis and fit.** Pivoted QR on normalized candidate columns selects 60 dimers with $\Delta_r$ in $[1.0045,2.4244]$ and $|\boldsymbol\delta_r|$ in $[0.1501,0.4877]$. The fit uses columns computed by propagation at $\lambda=10^{-4}$ and division by $\lambda^2$. This discrete approximation to $G$ has extremal singular values $1.232\times10^{-9}$ and $1.321\times10^{-2}$ (condition number $1.072\times10^7$). Normalizing columns gives $4.809\times10^{-6}$ and $5.398$ (condition number $1.123\times10^6$).
+
+The following are numerical residuals relative to $\|\mathbf b\|_2$ after ten iterations with fixed approximate Jacobian. In rows involving T the non-atomic seed is first and T second for $\mathbf b$, $\lambda_1$ and $\lambda_2$. In the other rows the order is as printed. $M$ counts individual dimers of **each** species per side, paired into identical spin copies in the $\mathbb Z_2$ row. The initial hopping target is $0.01$ or less. The largest final hopping is about $0.01000044$.
+
+| Pair $(X, Y)$ | $M$ | $\lambda_1$ range | $\lambda_2$ range | $\lVert\mathbf{b}\rVert_2$ | Relative residual | $\lVert I-G^{-1}J\rVert_2$ |
 |---|---:|---|---|---:|---:|---:|
 | `T` vs `Chern=1 (QWZ)` | `289,102,614,665` | `[1.65e-3, 1.00e-2]` | `[1.62e-3, 9.61e-3]` | `5.696e-2` | `1.199e-7` | `0.05117` |
 | `T` vs `Z₂=1 (QWZ)` | `16,017,557,196` | `[1.31e-3, 7.96e-3]` | `[1.22e-3, 1.00e-2]` | `2.122e-2` | `7.399e-9` | `0.03229` |
 | `T` vs `Weyl 3D (δk₀=π)` | `123,731,371,048` | `[1.65e-3, 1.00e-2]` | `[1.62e-3, 9.63e-3]` | `2.281e-2` | `1.103e-7` | `0.05117` |
 | `T` vs `Kitaev 1D TSC (Q=-1, gap=4.0)` | `3,865,566,409` | `[1.65e-3, 1.00e-2]` | `[1.30e-3, 8.91e-3]` | `1.236e-1` | `6.597e-10` | `0.05694` |
-| `Chern=1` vs `Weyl 3D` | `165,371,278,170` | `[1.65e-3, 1.00e-2]` | `[1.63e-3, 9.60e-3]` | `3.900e-2` | `1.002e-7` | `0.05118` |
+| `Chern=1` vs `Weyl 3D` | `165,371,278,170` | `[1.65e-3, 1.00e-2]` | `[1.63e-3, 9.60e-3]` | `3.899e-2` | `1.002e-7` | `0.05118` |
 | `Chern=1` vs `Kitaev 1D TSC` | `288,382,691,854` | `[1.65e-3, 1.00e-2]` | `[1.62e-3, 9.66e-3]` | `1.497e-1` | `3.377e-8` | `0.05117` |
 | `Weyl 3D` vs `Kitaev 1D TSC` | `123,011,517,022` | `[1.65e-3, 1.00e-2]` | `[1.62e-3, 9.73e-3]` | `1.252e-1` | `2.861e-8` | `0.05097` |
 
-Every pair satisfies $\|I - G^{-1}J\|_2 \le 0.05694$ numerically, consistent with an exact solution nearby; the exact statement rests on the proof in Section 3.2. *(The convention $v = +\partial_{\mathbf{A}} H_V$ is used across all models, including `kitaev_1d_y`, whose gap at $\mu=0, t=1, \Delta=1$ is $4.0$. With the coupling cap $\lambda_{\max}^2 \le 10^{-4}$ the multiplicities are $M \sim 10^{9}\text{–}10^{11}$, so Theorem 1 says nothing about materials with a bounded number of bands. Section 4 treats 2-band models at one fixed drive without direct sums.)*
+The last column uses a centered finite-difference Jacobian $J$ at the final iterate only. These values give no uniform contraction certificate on a ball. Section 3.2 proves existence for sufficiently large $M$ independently of any discrete fit. `theorem1_data.json` contains the selected dimers, seed records and both coefficient vectors for each pair. Recover each hopping as $\sqrt{c_r/M}$. The large multiplicities make residuals sensitive to cancellation.
 
 ---
 
-## 4. Entry Point: 2-Band Trivial ($C=0$) vs. 2-Band Chern ($C=1$) (`twoband_exact_match.py`)
+## 4. Two-band numerical fit of a trivial insulator to a Chern insulator
 
-To address the entry point without direct sums ($d = 2$ vs. $d = 2$, same band count, no stacking), we compare the standard QWZ Chern insulator
-$$H_{\mathrm{QWZ}}(\mathbf{k}) = \sin k_x\,\sigma_x + \sin k_y\,\sigma_y + (1 - \cos k_x - \cos k_y)\,\sigma_z \qquad (C = \pm 1,\; \Delta \in [2.0, 6.0])$$
-against a smooth $C^\infty$ periodic 2-band Bloch Hamiltonian $H_{\mathrm{triv}}(\mathbf{k}) = \mathbf{d}(\mathbf{k})\cdot\boldsymbol{\sigma}$ parameterized by
-$$R(\mathbf{k}) = 1 + \rho(\mathbf{k})^2 \ge 1, \qquad \hat{\mathbf{d}}(\mathbf{k}) = (\sin u \cos v, \sin u \sin v, \cos u),$$
-where $\rho, u, v$ are finite trigonometric polynomials (`n_pairs = 8`, 51 real parameters). Because $(u, v): T^2 \to \mathbb{R}^2$ is globally single-valued and periodic, $\hat{\mathbf{d}}$ factors through the contractible plane $\mathbb{R}^2$, guaranteeing $C = 0$ identically (explicit homotopy $(s\rho, su, sv)$ as $s: 1\to 0$ keeps $\Delta = 2R(\mathbf{k}) \ge 2.0$ everywhere).
+For a comparison without direct sums take the Qi–Wu–Zhang (QWZ) model
+$$H_{\rm QWZ}(\mathbf k)=\sin k_x\,\sigma_x+\sin k_y\,\sigma_y+
+(m-\cos k_x-\cos k_y)\,\sigma_z.$$
+Use $m=1$. The band splitting is in $[2,6]$ and $|C|=1$ (see Section 7.1 for the sign). Compare this with a smooth two-band Bloch Hamiltonian $H_{\rm triv}=\mathbf d\cdot\boldsymbol\sigma$ where
+$$\mathbf d=(1+\rho^2)(\sin u\cos v,\ \sin u\sin v,\ \cos u).$$
+The real functions $\rho,u,v$ are globally periodic trigonometric polynomials. Each uses a constant and eight sine–cosine pairs, giving 51 real parameters. Multiplying all three functions by the same $s$ from 1 to 0 deforms the Hamiltonian to $\sigma_z$. Its gap is $2(1+s^2\rho^2)\ge 2$ along the entire path, so $C=0$ for every fit.
 
-**Numerical construction, Case 2 (`ellip_n1to6`: $\omega = 0.6, n_c = 4, n_t = 320, A_{x0} = 1.2, A_{y0} = 0.6$, harmonics $n=1\dots 6$, $M=24$ real observables, $P=51$ parameters):**
-- `C_qwz = +1.000000` (FHS convention; `gap ∈ [2.0, 6.0]`) vs. `C_triv = -7.51e-17` (`gap ∈ [2.000000, 3.2711]` on `96×96`).
-- Levenberg–Marquardt, all at `nt = 320`: `rel_nk24 = 1.615e-15`, then polished at `nk=48` (`3.827e-14`) and at `nk=96` (`1.740e-15`), giving `rel_nk128 = 1.012e-10` and `rel_nk160 = 1.012e-10`. The Jacobian at `nk=96` has full row rank: $\sigma_{\min} = 3.321\times 10^{-3}$, $\sigma_{\max} = 0.2530$, $\kappa = 76.18$. At a different drive ($\omega=0.45$, elliptical) `rel_diff = 0.3787`, so the match is specific to the drive.
-- **Time step.** The `nt = 320` grid was not refined in this script. With a converged time step the listed parameters leave a 0.6% relative residual (single components up to 8%). Separate re-solves at finer time steps, not included in this folder, restored the match to $10^{-8}$ or better with parameter changes of at most about 0.02 ($C=0$ and gap $\ge 2$ hold by construction for any parameters). The table below is for `nt = 320`.
+**Numerical construction.** Case 2 (`ellip_n1to6`) uses
+$$\mathbf A(t)=(1.2\sin(\omega t),0.6\cos(\omega t))\sin^2(\omega t/8),\qquad \omega=0.6.$$
+The four cycles are divided into 320 time steps. The six harmonics in both directions give 24 real observations for the 51 fit parameters.
 
-| $n$ | $I_{\mathrm{QWZ}}$ | $I_{\mathrm{triv}}$ | $\|\mathbf{J}_n^{\mathrm{QWZ}}-\mathbf{J}_n^{\mathrm{triv}}\|_2$ | $\Delta\phi_x$ (rad) | $\Delta\phi_y$ (rad) | $\varepsilon_{\mathrm{QWZ}}$ | $\varepsilon_{\mathrm{triv}}$ |
+The Fukui–Hatsugai–Suzuki (FHS) plaquette sums on $96^2$ points are $+1$ for QWZ and $-7.51\times10^{-17}$ for the fit. The fitted band splitting ranges from $2.000000$ to $3.2711$ on this mesh.
+
+Levenberg–Marquardt fitting at $24^2$ momenta gives relative residual $1.615\times10^{-15}$. Further iterations at $48^2$ and $96^2$ give $3.827\times10^{-14}$ and $1.740\times10^{-15}$. The finite-difference Jacobian at $96^2$ has numerical full row rank, with $\sigma_{\min}=3.321\times10^{-3}$, $\sigma_{\max}=0.2530$ and condition number $76.18$. Testing the resulting parameters at $128^2$ and $160^2$ gives $1.012\times10^{-10}$ on both grids. With another elliptical drive ($\omega=0.45$, amplitudes 1.4 and 0.7, four cycles, 360 steps, $48^2$ momenta) the mismatch rises to $0.3787$.
+
+The phase differences in the following table are $\arg(J_{n,i}^{\rm triv}/J_{n,i}^{\rm QWZ})$. The comparison uses the original fit at $96^2$ momenta and 320 steps. Here $I_n=|J_{n,x}|^2+|J_{n,y}|^2$, and the ellipticity is $\tan[\tfrac12\arcsin(2\operatorname{Im}(J_{n,x}^*J_{n,y})/I_n)]$.
+
+| $n$ | $I_{\mathrm{QWZ}}$ | $I_{\mathrm{triv}}$ | $\lVert\mathbf{J}_n^{\mathrm{QWZ}}-\mathbf{J}_n^{\mathrm{triv}}\rVert_2$ | $\Delta\phi_x$ (rad) | $\Delta\phi_y$ (rad) | $\varepsilon_{\mathrm{QWZ}}$ | $\varepsilon_{\mathrm{triv}}$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | `1.630034e-03` | `1.630034e-03` | `2.409e-17` | `-5.60e-16` | `+4.37e-16` | `-0.58914` | `-0.58914` |
 | 2 | `5.109150e-07` | `5.109150e-07` | `2.325e-17` | `+1.34e-14` | `+1.00e-14` | `-0.61189` | `-0.61189` |
@@ -135,156 +161,309 @@ where $\rho, u, v$ are finite trigonometric polynomials (`n_pairs = 8`, 51 real 
 | 5 | `2.581468e-06` | `2.581468e-06` | `4.546e-17` | `-8.89e-15` | `+1.80e-14` | `-0.61186` | `-0.61186` |
 | 6 | `4.599527e-07` | `4.599527e-07` | `2.979e-17` | `+1.28e-14` | `+4.40e-14` | `+0.18163` | `+0.18163` |
 
-*(For a fixed linear $x$-drive the same fit, Case 1 `lin_x_n1to6`, did not converge: `rel_nk48 = 0.245`. For that polarization Theorem 2(b) gives a 2-band $C=0$ vs. $C=1$ pair with equal longitudinal current.)*
+**Time-step check.** The following relative errors use the 24 real components of the six complex vector harmonics, with the Euclidean norm of the QWZ vector in the denominator. The component column takes the maximum of $|J_{n,i}^{\rm triv}-J_{n,i}^{\rm QWZ}|/|J_{n,i}^{\rm QWZ}|$ over the 12 complex components. The fit parameters above are held fixed. The original discrete Fourier transform (DFT) samples $[0,T)$ at $n_t$ equally spaced times. In a finite pulse the final current can differ from its initial value. With four cycles in the window the trapezoidal rule adds $(j_i(T)-j_i(0))/(2n_t)$ to each DFT harmonic. Both columns use the same propagation at a given step size.
+
+| $n_k$ per axis | $n_t$ | Joint error, DFT | Max component error, DFT | Joint error, trapezoid |
+|---:|---:|---:|---:|---:|
+| 128 | 320 | $1.012\times10^{-10}$ | $1.090\times10^{-8}$ | 0.002261 |
+| 128 | 640 | 0.004552 | 0.05853 | 0.005305 |
+| 128 | 1,280 | 0.005850 | 0.07683 | 0.006219 |
+| 128 | 2,560 | 0.006265 | 0.08356 | 0.006450 |
+| 128 | 5,120 | 0.006415 | 0.08635 | 0.006508 |
+| 160 | 5,120 | 0.006415 | 0.08635 | 0.006508 |
+
+Thus the very small residual at 320 steps describes the fitted grid. At 5,120 steps the joint mismatch is about $0.65\%$ and individual complex components can differ by nearly $9\%$.
+
+**Separate refit.** Starting from the stored coefficients, use the pseudoinverse of the $48^2$, 320-step finite-difference Jacobian for corrections to the **1,280-step** DFT residual at $96^2$. The maximum coefficient change is $0.004771$. The refitted joint error is $3.17\times10^{-11}$, or $1.13\times10^{-10}$ on $128^2$ momenta at the same time step. Holding the refit fixed and doubling the steps gives $4.44\times10^{-4}$ at $128^2$. These are finite-grid fits with an analytic gap and topology guarantee for the models. They do not establish exact current equality in continuous time. See `twoband_refinement.py` and `twoband_refinement_data.json`.
+
+For a linear $x$ drive, Case 1 (`lin_x_n1to6`), the same fitting method left a relative residual of $0.245$ at $48^2$. For this polarization Theorem 2(b) gives a two-band pair with equal longitudinal current.
 
 ---
 
-## 5. Theorem 2: Exact All-Drives Iso-HHG via $C^\infty$ Measure-Preserving Folding and SSH (`cinfty_folding_exact.py`)
+## 5. Theorem 2. Exact bulk identities for one linear polarization
 
-### 5.1 2D $\mathbb{Z}_2$ TI ($\nu=1$) vs. Trivial ($\nu=0$): Equal Vector Current for All $x$-Polarized Drives
+### 5.1 A four-band $\mathbb Z_2$ pair and its two-band Chern blocks
 
-Fix $\epsilon = \pi/6$. Let $g: [-\pi, \pi] \to [-\pi, \pi]$ be an odd $C^\infty$ function with $g'(q) \ge 0$ supported strictly on $(-\pi+\epsilon, \pi-\epsilon)$ and normalized so $g(\pm(\pi-\epsilon)) = \pm\pi$ (so $\sin g(q) \equiv 0$, $\cos g(q) \equiv -1$ identically on $|q - \pi| \le \epsilon$). Define the 2-band $C^\infty$ periodic Hamiltonian
-$$H_1(k_x, k_y) = \sin k_x\,\sigma_x + \sin g(k_y)\,\sigma_y + \big(1 - \cos k_x - \cos g(k_y)\big)\sigma_z.$$
-It has Chern number $C(H_1) = 1$, minimum gap $2.0$, $C_2$ symmetry $\sigma_z H_1(k_x, k_y)\sigma_z = H_1(-k_x, -k_y)$, and $H_1^*(k_x, -k_y) = H_1(k_x, k_y)$, hence $H_1^*(-k_x, -k_y) = \sigma_z H_1(k_x, -k_y)\sigma_z$.
+**Construction.** Let $\epsilon=\pi/6$, $a=\pi-\epsilon$. Choose an odd smooth $g$ on $[-\pi,\pi]$ with $g'$ positive on $(-a,a)$ and zero outside, normalized to $g(a)=\pi$. For example take $g'$ proportional to $\exp[-1/(1-(q/a)^2)]$ on $|q|<a$. The functions $\sin g,\cos g$ are smooth and periodic and the pair is constant $(0,-1)$ on $|q|\ge a$. Define
+$$H_1(x,q)=\sin x\,\sigma_x+\sin g(q)\,\sigma_y+
+(1-\cos x-\cos g(q))\,\sigma_z.$$
+This replaces $k_y$ in the QWZ model by a degree-one circle map. Thus $C(H_1)=1$ in the plaquette convention of Section 4. The squared band energy is $1+2(1-\cos x)(1-\cos g(q))$, with minimum 1.
 
-Now let $\phi: [-\pi, \pi] \to [-\pi, \pi]$ be the even $C^\infty$ periodic degree-0 map constructed from $\phi'(k) = 2s(k)$ on $[0, \pi]$, where $s \in C^\infty([0,\pi])$ equals $1$ on $[\epsilon/2, \pi-\epsilon/2]$ and smoothly transitions from $0$ to $1$ on $[0, \epsilon/2]$ and from $1$ to $0$ on $[\pi-\epsilon/2, \pi]$ (with $\phi(0) = -\pi+\epsilon/2$, $\phi(\pi) = \pi-\epsilon/2$, extended evenly to $[-\pi, 0]$). Note:
-1. On $[\epsilon/2, \pi-\epsilon/2]$, $\phi'(k) = +2$ and $\phi$ sweeps $[-\pi+\epsilon, \pi-\epsilon]$; on $[-\pi+\epsilon/2, -\epsilon/2]$, $\phi'(k) = -2$ and $\phi$ sweeps back across $[-\pi+\epsilon, \pi-\epsilon]$; on the remaining intervals of total length $2\epsilon$, $\phi(k)$ stays strictly inside the flat region $|q-\pi|\le\epsilon$ where $H_1(k_x, q) \equiv H_\pi(k_x)$.
-2. Hence $\phi$ pushes Lebesgue measure on $S^1$ forward to **exact** Lebesgue measure on the non-flat region and preserves the exact measure $2\epsilon$ of the flat region.
-3. Define $H_2(k_x, k_y) := H_1(k_x, \phi(k_y))$. Since $\deg(\phi) = 0$, $C(H_2) = \deg(\phi)\cdot C(H_1) = 0$, with identical gap $2.0$ and identical bandwidth.
+To define the fold, take $s(k)=1$ on $[\epsilon/2,\pi-\epsilon/2]$. Use a smooth increasing step from 0 to 1 on $[0,\epsilon/2]$ with all derivatives flat at both ends and mean $1/2$. For instance, with $u=2k/\epsilon$ use $e^{-1/u}/(e^{-1/u}+e^{-1/(1-u)})$ and extend by continuity. Reflect the step on $[\pi-\epsilon/2,\pi]$. Put
+$$\phi(k)=-\pi+\epsilon/2+2\int_0^{|k|}s(t)\,dt,\qquad
+H_2(x,k)=H_1(x,\phi(k)).$$
+The map $\phi$ is smooth, even and periodic. It runs through $[-a,a]$ twice with slopes $+2$ and $-2$. The remaining intervals of total length $2\epsilon$ map into the flat region. Therefore every function $F$ constant on $|q|\ge a$ has
+$$\int_{-\pi}^{\pi}F(\phi(k))\,dk=\int_{-\pi}^{\pi}F(q)\,dq.$$
+This restricted identity is all that is needed. The two sweeps cancel in the degree, so $C(H_2)=0$ with unchanged minimum gap 2.
 
-Now form the two 4-band spinful time-reversal-invariant ($\mathcal{T} = is_y\mathcal{K}$, $\mathcal{T}^2 = -1$) class-AII insulators:
-$$H_{\mathrm{TI}}(k_x, k_y) := H_1(k_x, k_y) \oplus H_1^*(-k_x, -k_y) \quad (\nu = 1),$$
-$$H_{\mathrm{T}}(k_x, k_y) := H_2(k_x, k_y) \oplus H_2^*(-k_x, -k_y) \quad (\nu = 0).$$
-- **Topology:** $H_{\mathrm{TI}}$ satisfies exact $\mathcal{T}$, $C_2 = I_2\otimes\sigma_z$, and $M_y = s_x\otimes\sigma_z$; its occupied Kramers-pair $C_2$ parities at $(0,0), (\pi,0), (0,\pi), (\pi,\pi)$ are $(+1, -1, -1, -1)$, giving Fu–Kane $\nu = 1$. Meanwhile, $H_{\mathrm{T}}$ satisfies exact $\mathcal{T}$ and $M_y = I_4$, and is explicitly $\mathcal{T}$-homotopic to the atomic limit $2\sigma_z \oplus 2\sigma_z$ via $\phi_s(k) = (1-s)\phi(k) + s\pi$ ($s\in[0,1]$, minimum gap $2.0$) followed by scaling $\sin k_x$ and $\cos k_x$ to $0$ (minimum gap $2.0$), proving $\nu = 0$.
-- **Exact vector current identity for ALL $x$-polarized drives $\mathbf{A}(t) = (A_x(t), 0)$:**
-  - Under $(A_x(t), 0)$, $k_y$ is a conserved parameter. The spin-up longitudinal current of $H_2$ is $j_{2\uparrow,x}(t) = \int_{-\pi}^\pi \frac{dk_y}{2\pi} J_{1,x}(t; \phi(k_y)) = \int_{-\pi}^\pi \frac{dq}{2\pi} J_{1,x}(t; q) = j_{1\uparrow,x}(t)$ by measure preservation. Likewise $j_{2\downarrow,x}(t) = j_{1\downarrow,x}(t)$, so $j_{\mathrm{T},x}(t) \equiv j_{\mathrm{TI},x}(t)$.
-  - For $H_2$, $v_{2,y}(k_x, k_y) = \phi'(k_y) v_{1,y}(k_x, \phi(k_y))$ vanishes in the flat region and receives opposite weights $+2/2$ and $-2/2$ on the two sweeps over $(-\pi+\epsilon, \pi-\epsilon)$, giving $j_{2\uparrow,y}(t) \equiv 0$ and $j_{2\downarrow,y}(t) \equiv 0$, so $j_{\mathrm{T},y}(t) \equiv 0$.
-  - For $H_{\mathrm{TI}}$, using $H_1^*(-k_x, -k_y) = \sigma_z H_1(k_x, -k_y)\sigma_z$, we get $v_{1\downarrow,y}(k_x, k_y) = -\sigma_z v_{1\uparrow,y}(k_x, -k_y)\sigma_z$, so $j_{1\downarrow,y}(t) = -j_{1\uparrow,y}(t)$, and hence $j_{\mathrm{TI},y}(t) \equiv 0 = j_{\mathrm{T},y}(t)$.
-  - **Corollary (Chern vs. trivial):** Taking only the 2-band spin-up blocks $(H_1, H_2)$ ($C=1$ vs. $C=0$), $j_{2,x}(t) \equiv j_{1,x}(t)$ identically for all $x$-polarized drives $A_x(t)$, while $j_{1,y}(t) \neq 0$ and $j_{2,y}(t) \equiv 0$.
+**Part (a).** Form $H_{\rm TI}=H_1(\mathbf k)\oplus H_1^*(-\mathbf k)$ and $H_{\rm T}=H_2(\mathbf k)\oplus H_2^*(-\mathbf k)$. Both have $\mathcal T=is_y\mathcal K$ with $\mathcal T^2=-1$. The first has inversion $I_2\otimes\sigma_z$ (called `C2_TI` in the data). The occupied Kramers-pair parities at $(0,0),(\pi,0),(0,\pi),(\pi,\pi)$ are $(+1,-1,-1,-1)$, giving $\nu=1$ by the [Fu–Kane parity criterion](https://arxiv.org/abs/cond-mat/0611341). For the second, deform $\phi$ to $\pi$ by $(1-u)\phi+u\pi$, $0\le u\le1$, then scale $\sin x,\cos x$ to zero together. The latter leg has mass at least 1. Using the time-reversed partner at each step gives a gapped homotopy to $2\sigma_z\oplus 2\sigma_z$ and $\nu=0$.
 
-**Numerical verification (`cinfty_folding_data.json`):**
-- Topology & symmetries: `Chern(H1) = 1.00000000`, `Chern(H2) = -2.15e-17`, `gap(H1) = gap(H2) = 2.00000000`, symmetry errors `T_TI = 0.0`, `T_T = 0.0`, `C2_TI = 6.66e-16`, `My_TI = 0.0`, `My_T = 1.54e-15`, `spin_down_rel_TI = 0.0`, Fu–Kane TRIM parities `[+1, -1, -1, -1]` ($\nu=1$), homotopy min gaps `2.00000000` (leg 1) and `2.0` (leg 2).
-- Spectral $N_{k_y}$ convergence on asymmetric bichromatic $x$-drive ($A_x = [1.4\sin(\omega t) + 0.5\cos(2\omega t + 0.37)]\sin^2(\omega t/8)$, $\omega=0.6, n_c=4, n_{k_x}=24, n_t=480$): `rel_diff_jx` drops from `4.103e-2` ($N_{k_y}=64$) → `7.180e-3` ($128$) → `7.734e-5` ($256$) → **`3.871e-13`** ($512$), while $|j_{y,\mathrm{TI}}| = 6.94\times 10^{-17}$, $|j_{y,\mathrm{T}}| = 1.21\times 10^{-16}$, $|j_{y,\uparrow}^{C=1}| = 0.2220$, $|j_{y,\uparrow}^{C=0}| = 1.94\times 10^{-16}$. Time-step refinement ($n_t=480 \to 960$): `dt_conv_jx = 4.40e-3`, `rel_diff_jx_Z2_hi = 3.892e-13`.
-- All 5 drives:
+For any uniform drive $\mathbf A(t)=(A_x(t),0)$, $k_y$ is a conserved parameter. For the spin-up longitudinal current let $F(q)$ be the $k_x$-integrated signal of $H_1$ at fixed time and $k_y=q$. Both the initial occupied state and its evolution are determined by $H_1(k_x+A_x(t),q)$, so $F$ is constant on the flat region. The integral identity gives the same longitudinal current in $H_2$.
 
-| Drive | $N_{k_y}$ | `rel_diff_vec` | `max_harm_diff` ($n=1\dots 6$) | $\max|j_{y,\mathrm{TI}}|$ | $\max|j_{y,\mathrm{T}}|$ |
+The two lower spin blocks obey
+$$H_1^*(-x,-y)=\sigma_z H_1(x,-y)\sigma_z,\qquad
+H_2^*(-x,-y)=\sigma_z H_2(x,y)\sigma_z.$$
+Both relations hold with $x$ replaced by $x+A_x(t)$. The lower blocks thus give the same integrated longitudinal currents as the upper ones. For $H_1$ the reflection reverses $v_y$ and the two spins cancel. For $H_2$ the Hamiltonian is even in $y$ and $v_y$ odd, so each spin gives zero transverse current separately. Hence the full vector currents agree for every such waveform.
+
+**Part (b).** The upper two-band blocks alone therefore have identical longitudinal current at this polarization despite $C=1$ versus $C=0$. The transverse current can differ, as the bichromatic example below shows.
+
+**Numerical checks** (`cinfty_folding_exact.py` and `cinfty_folding_data.json`). A direct matrix check of all four spin blocks, including the even argument of the folded time-reversed block, gives maximum entry error $1.77\times10^{-15}$ over 64 sampled momenta. Centered differences of these matrices agree with the propagated velocity operators to $6.84\times10^{-9}$. The computed Chern numbers are 1 and $-2.15\times10^{-17}$. The minimum gaps of both models and along the sampled trivial homotopy are 2.
+
+For the asymmetric bichromatic drive $A_x=[1.4\sin(\omega t)+0.5\cos(2\omega t+0.37)]\sin^2(\omega t/8)$, $\omega=0.6$, use four cycles, $N_{k_x}=24$ and $n_t=480$. The maximum relative longitudinal discrepancy decreases from $4.103\times10^{-2}$ to $7.180\times10^{-3}$, $7.734\times10^{-5}$ and $4.007\times10^{-13}$ at $N_{k_y}=64,128,256,512$. At 512, the peak spin-up transverse signals are $0.2220$ and $1.94\times10^{-16}$. Doubling $n_t$ changes the TI longitudinal trace by a relative $4.40\times10^{-3}$, while the relative discrepancy between the two models stays at $4.01\times10^{-13}$.
+
+The relative vector difference is the maximum absolute component difference over the trace divided by the maximum absolute TI component. The harmonic difference is the largest absolute complex component difference over orders 1–6.
+
+| Drive | $N_{k_y}$ | Relative vector difference | Max harmonic difference | $\max\lvert j_{y,\rm TI}\rvert$ | $\max\lvert j_{y,\rm T}\rvert$ |
 |---|---:|---:|---:|---:|---:|
-| `mono_x` ($\omega=0.5$) | 512 | `4.341e-13` | `7.045e-15` | `4.16e-17` | `1.00e-16` |
-| `bichrom_x` ($\omega=0.6$) | 512 | `3.871e-13` | `1.383e-14` | `6.94e-17` | `1.21e-16` |
-| `chirp_x` ($\omega=0.55$) | 512 | `1.650e-10` | `1.381e-13` | `5.55e-17` | `1.02e-16` |
-| `mono_y` (control) | 256 | **`2.952`** | `7.813e-2` | `0.2710` | `1.0017` |
-| `circ_xy` (control) | 256 | **`4.154`** | `5.818e-2` | `0.1549` | `0.7554` |
+| `mono_x` ($\omega=0.5$) | 512 | `4.501e-13` | `6.623e-15` | `4.16e-17` | `1.30e-16` |
+| `bichrom_x` ($\omega=0.6$) | 512 | `4.007e-13` | `1.367e-14` | `6.94e-17` | `3.89e-16` |
+| `chirp_x` ($\omega=0.55$) | 512 | `1.651e-10` | `1.381e-13` | `5.55e-17` | `1.25e-16` |
+| `mono_y` (control) | 256 | `2.952` | `7.813e-2` | `0.2710` | `1.0017` |
+| `circ_xy` (control) | 256 | `4.154` | `5.818e-2` | `0.1549` | `0.7554` |
 
-### 5.2 1D SSH (`W=0` vs. `W=-1`): Bulk Identity for All Classical Drives
+### 5.2 Part (c). The SSH chain at fixed positions and unit cell
 
-For the 1D SSH chain with fixed atomic positions $x_A = 0, x_B = 1/2$ and hoppings $(u,v) = (1.5, 0.5)$ (gap $2.0$), swapping $(u,v) \leftrightarrow (v,u)$ switches the unit-cell-gauge winding number from $W_A = 0$ (`-5.30e-17`) to $W_B = -1.0$, while in the periodic atomic-position gauge $H_B(k+A(t)) = \sigma_x H_A(k+A(t))\sigma_x$ and $v_B(k+A(t)) = \sigma_x v_A(k+A(t))\sigma_x$ with constant unitary $\sigma_x$. Hence $j_B(t) \equiv j_A(t)$ identically for **every** classical drive $A(t)$ in the bulk (numerically verified to `bulk_max_diff = 3.75e-16`, `bulk_rel_diff = 4.47e-15` under an asymmetric bichromatic drive). Under OBC, the edge-state difference per unit cell drops from `0.0265` ($L=20$) to `0.0132` ($L=40$) and `0.0102` ($L=80$). *(Physically, this reflects the obstructed atomic limit: bulk SSH winding depends on unit-cell choice relative to inversion centers, while a finite termination distinguishes the two only at $O(1/L)$.)*
+Take $x_A=0$, $x_B=1/2$ with hoppings $(u,v)=(1.5,0.5)$. In the unit-cell gauge the winding of $u+v e^{-ik}$ is 0, becoming $-1$ on swapping $u,v$. The gap is $2|u-v|=2$. In the atomic-position gauge the upper off-diagonal element is
+$$z(k)=u e^{ik/2}+v e^{-ik/2}.$$
+Swapping hoppings conjugates $z$ for every $k$. The Hamiltonians and their velocity operators at $k+A(t)$ are therefore related by the same constant unitary $\sigma_x$. The ground-state projectors and driven states transform in the same way, giving identical bulk current for every uniform drive. The winding comparison depends on the stated cell and termination. The atomic-position gauge itself is periodic only up to a basis transformation.
+
+On an asymmetric bichromatic drive the maximum absolute bulk discrepancy is $3.75\times10^{-16}$ (relative $4.47\times10^{-15}$). With open ends, the per-cell current discrepancies are $0.0265,0.0132,0.0102$ for $L=20,40,80$. The bulk identity does not extend to those finite wires.
 
 ---
 
-## 6. `(T, TSC)`: 1D Lutchyn–Oreg Rashba+SC MZM vs. Trivial Andreev Bound State (`tsc_mzm_vs_abs.py`)
+## 6. Open Rashba wire with a Majorana mode or a trivial Andreev bound state
 
-Baldelli et al. (`arXiv:2202.03547`, *ACS Omega* 7, 47424–47430, 2022) proposed detecting Majorana zero modes (MZMs) via: (i) sub-gap HHG emission between half-bandgap and bandgap and the contrast parameter Eq. (4) $C = \log(P_{\mathrm{half}})/\log(P_{\mathrm{gap}})$, (ii) edge-focused vs. bulk-focused spatial envelopes (Fig. 3), and (iii) stability under a local gate voltage on the outer 3 sites (Fig. 4). In their Summary & outlook, they left trivial sub-gap Andreev bound states (ABS) from failed-proximity normal-metal ends untested. Pattanayak, Pujari and Dixit (`arXiv:2101.09882`) found for the Kitaev chain that open boundaries give distinct harmonic profiles in the two phases while periodic boundaries give similar ones. What follows is numerical and for one parameter set.
+This comparison concerns a particular spectral diagnostic in superconductors. The control is a **topologically trivial superconductor**. It is outside the insulator class T in the problem. The T–TSC entry in Section 2 uses the independent construction in Section 3.
 
-We implement the 1D Lutchyn–Oreg lattice BdG Hamiltonian in the compressed Nambu basis $\Psi = (c_\uparrow, c_\downarrow, c_\downarrow^\dagger, -c_\uparrow^\dagger)^T$ with **exact** particle-hole conjugation in the hole block ($H_h = -\sigma_y H_{\mathrm{el}}^T \sigma_y$, fixing the sign/conjugation omission in Eq. (1) of `2202.03547`):
-- Hermiticity error: `0.00e+00`; exact PHS error $\|\mathcal{P} H_{\mathrm{BdG}}^*(t)\mathcal{P}^\dagger + H_{\mathrm{BdG}}(t)\|_\infty$: `0.00e+00` (with $\mathcal{P} = \tau_y s_y$).
-- Exact band-bottom parameters: $t = 1.0, \mu = -2.0, \alpha = 0.75, \Delta_{\mathrm{bulk}} = 0.75$. Critical field is $B_c = 2\sqrt{\Delta^2 + (2t - |\mu|)^2} = 1.50$.
-- **TSC + MZM:** $B = 2.4$ (bulk gap `0.9000`, class-D Pfaffian invariant $\mathcal{Q} = -1$, MZM energy $E_0 = 1.31\times 10^{-6}$ at $N=40$, $2.64\times 10^{-9}$ at $N=60$).
-- **Trivial SC (clean):** $B = 0.6$ (bulk gap `0.9000`, $\mathcal{Q} = +1$, $E_0 = 0.461$ at $N=40$, $0.455$ at $N=60$).
-- **Trivial SC + failed-proximity ABS:** Same trivial bulk ($B = 0.6$, bulk gap `0.9000`, $\mathcal{Q} = +1$), with $\Delta(j) = 0$ on the outer $L_N = 6$ sites at each end and local potential $V_N = -0.379859$ tuned so a trivial ABS sits at $E_{\mathrm{ABS}} = 1.35\times 10^{-6}$ ($N=40$) and $3.02\times 10^{-14}$ ($N=60$).
-- Drive: Baldelli Eq. (2), $A(t) = A_0 \sin(\omega t)\sin^2(\frac{\omega t}{2n_c}) - \varepsilon_c t$ with $A_0 = 1.2, n_c = 5, \varepsilon_c = 10^{-5}$. The primary dataset uses $N=40, \omega=0.02$ ($\Delta_{\mathrm{gap}}/\omega = 45$), Crank–Nicolson propagation of all $2N$ occupied BdG modes (norm drift $\le 1.8\times 10^{-12}$), and Hann-windowed normalized spectrum $P(\omega) = |\mathrm{FT}(j)|^2 / \max|\mathrm{FT}(E_{\mathrm{drive}})|^2$.
+[Baldelli et al.](https://arxiv.org/pdf/2202.03547) studied subgap emission, the contrast $\log(P_{\rm half})/\log(P_{\rm gap})$ in Eq. (4), edge and bulk focusing in Fig. 3 and edge gates in Fig. 4. They identified trivial Andreev bound states (ABS) in regions of failed proximity as an open comparison. The following is a numerical test with one set of bulk parameters. It uses **band averages** in place of the two pointwise powers in Eq. (4).
 
-Note on Baldelli Eq. (4): for normalized spectra $P \ll 1$, both $\log P_{\mathrm{half}}$ and $\log P_{\mathrm{gap}}$ are negative, so raw $C_{\mathrm{raw}} = \log P_{\mathrm{half}}/\log P_{\mathrm{gap}}$ sits near $1$ when $P_{\mathrm{half}} \approx P_{\mathrm{gap}}$ and drops *below* $1$ when $P_{\mathrm{half}} > P_{\mathrm{gap}}$; we therefore report **both** $C_{\mathrm{eq4,band}} = \log(P_{\mathrm{sub}})/\log(P_{\mathrm{above}})$ (with $P_{\mathrm{sub}}$ averaged over $[0.50, 0.90]\Delta_{\mathrm{gap}}$ and $P_{\mathrm{above}}$ over $[1.05, 2.50]\Delta_{\mathrm{gap}}$) **and** the unambiguous log ratio $\log_{10}(P_{\mathrm{sub}}/P_{\mathrm{above}})$.
+In the Nambu basis $(c_\uparrow,c_\downarrow,c_\downarrow^\dagger,-c_\uparrow^\dagger)^T$, the electron onsite block is $(-\mu+V_j)I+(B/2)s_z$ and the forward hopping is $(-tI+i\alpha s_y)e^{iA_j}$. Use $H_h=-s_y H_{\rm el}^T s_y$ and real onsite singlet pairing. The check at $A=0.37$ with a nonuniform test potential gives maximum entry error zero for Hermiticity and $(\tau_y s_y)H^*(\tau_y s_y)=-H$. The parameters are $t=1,\ \mu=-2,\ \alpha=0.75,\ \Delta=0.75$. The class-D sign is the product of the signs of $(-\mu-2t\cos k)^2+\Delta^2-(B/2)^2$ at $k=0,\pi$, with the first gap closing at $B_c=1.5$.
 
-**Primary results (`N=40, omega=0.02, bulk gap=0.9000`, `tsc_converged_N40.json`):**
+- At $B=2.4$ the wire has $\mathcal Q=-1$ and a Majorana zero mode (MZM) at each end in the long-wire limit. The lowest positive energy is $1.31\times10^{-6}$ at $N=40$ and $2.64\times10^{-9}$ at $N=60$.
+- At $B=0.6$ the clean trivial superconductor has $\mathcal Q=+1$ and lowest positive energy $0.461$ at $N=40$ and $0.455$ at $N=60$.
+- For the ABS case use the same trivial bulk, turn pairing off on the outer six sites at each end and tune a local potential separately at each length. Both values round to $-0.379859$. This gives $E_0=1.35\times10^{-6}$ at $N=40$ and about $3\times10^{-14}$ at $N=60$. The latter is sensitive to eigensolver roundoff.
 
-| Configuration | `dt` | $E_0$ | $E_1$ | $P_{\mathrm{sub}}$ | $P_{\mathrm{above}}$ | $\log_{10}(P_{\mathrm{sub}}/P_{\mathrm{above}})$ | $C_{\mathrm{eq4,band}}$ |
+**Bulk gap check.** For $b=B/2$, $\xi=2(1-\cos k)$ and $u=2\alpha\sin k$ the smaller squared quasiparticle energy is
+$$E_-^2=\xi^2+u^2+b^2+\Delta^2-2\sqrt{\xi^2u^2+b^2(\xi^2+\Delta^2)}.$$
+At $k=0$ this is $(b-\Delta)^2$. To check it is a minimum, squaring the inequality $E_-^2\ge (b-\Delta)^2$ after isolating the radical reduces it to
+$$(\xi^2-u^2)^2+4b(\Delta-b)\xi^2+4b\Delta u^2\ge0.$$
+For $b=0.3$ all terms are nonnegative. For $b=1.2$, put $z=-\cos k$. The left side is
+$$(1+z)(2.5225+8.1975z+60.9375z^2+39.0625z^3)
+\ge(1+z)(2.5225+8.1975z+21.875z^2)\ge0,$$
+since $z\ge-1$ and the quadratic has negative discriminant. Thus the full bulk gap $G=2|b-\Delta|$ equals 0.9 in both cases. Local end modifications leave that bulk value unchanged.
+
+**Drive and observable.** For $N=40$ use $A(t)=1.2\sin(\omega t)\sin^2(\omega t/10)-10^{-5}t$ with $\omega=0.02$ for five cycles. The small bias tilt and the spatially focused pulses belong to this separate test. The bond phases are $A_j(t)=f_j A(t)$ with $f_j=1$ or a Gaussian of width 5 centered at the left edge or the middle, normalized to $\sum f_j^2=N-1$. The reported signal is the corresponding weighted current $-\partial H/\partial A$ per site summed over all $2N$ initially occupied modes with the BdG factor $1/2$. Crank–Nicolson propagation uses the indicated nominal step adjusted to end at the pulse duration. Sample spacing is about 1. The final occupied-state norm errors are below $1.8\times10^{-12}$ in the primary data.
+
+Both FFTs in $P=|\mathrm{FT}(j)|^2/\max|\mathrm{FT}(-\dot A)|^2$ use a Hann window. Average $P$ over $[0.50,0.90]G$ and $[1.05,2.50]G$ for $P_{\rm sub}$ and $P_{\rm above}$ respectively. Report $R=\log_{10}(P_{\rm sub}/P_{\rm above})$ and $C_{\rm band}=\log(P_{\rm sub})/\log(P_{\rm above})$. With both powers below 1, a larger ratio can correspond to a smaller $C_{\rm band}$.
+
+**Primary data** (`tsc_converged_N40.json`). The two energies are the lowest positive levels. Power and contrast entries separated by a slash follow the order of the time steps.
+
+| Configuration | `dt` | $E_0$ | $E_1$ | $P_{\mathrm{sub}}$ | $P_{\mathrm{above}}$ | $\log_{10}(P_{\mathrm{sub}}/P_{\mathrm{above}})$ | $C_{\rm band}$ |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `TSC_MZM_unif` | 0.25 / 0.125 | `1.31e-6` | `0.465` | `5.81e-4` / `7.71e-4` | `1.67e-4` / `2.04e-4` | `+0.54` / **`+0.58`** | `0.857` / `0.844` |
 | `Triv_ABS_unif` | 0.25 / 0.125 | `1.35e-6` | `3.15e-5` | `1.87e-3` / `2.08e-3` | `3.70e-4` / `4.34e-4` | `+0.70` / **`+0.68`** | `0.795` / `0.797` |
 | `Triv_clean_unif` | 0.25 / 0.125 | `0.461` | `0.491` | `1.03e-3` / `8.88e-4` | `2.85e-4` / `2.83e-4` | `+0.56` / **`+0.50`** | `0.843` / `0.860` |
-| `TSC_MZM_edge` (Fig. 3) | 0.25 / 0.125 | `1.31e-6` | `0.465` | `3.33e-3` / `3.38e-3` | `1.67e-4` / `1.43e-4` | `+1.30` / **`+1.38`** | `0.656` / `0.642` |
-| `TSC_MZM_bulk` (Fig. 3) | 0.25 | `1.31e-6` | `0.465` | `1.85e-3` | `7.13e-5` | **`+1.41`** | `0.659` |
-| `Triv_ABS_edge` (Fig. 3) | 0.25 / 0.125 | `1.35e-6` | `3.15e-5` | `1.24e-3` / `1.18e-3` | `2.12e-5` / `2.06e-5` | `+1.77` / **`+1.76`** | `0.622` / `0.625` |
-| `Triv_clean_edge` (Fig. 3) | 0.25 / 0.125 | `0.461` | `0.491` | `2.30e-3` / `2.37e-3` | `3.65e-4` / `3.81e-4` | `+0.80` / **`+0.79`** | `0.768` / `0.768` |
-| `Triv_ABS_bulk` (Fig. 3) | 0.25 | `1.35e-6` | `3.15e-5` | `1.04e-3` | `2.55e-4` | **`+0.61`** | `0.830` |
-| `Triv_clean_bulk` (Fig. 3) | 0.25 | `0.461` | `0.491` | `1.18e-3` | `3.71e-4` | **`+0.50`** | `0.854` |
-| `TSC_MZM_Vedge0.5_edge` (Fig. 4) | 0.25 | `4.22e-6` | `0.465` | `2.32e-3` | `8.88e-5` | **`+1.42`** | `0.650` |
-| `Triv_ABS_Vedge0.5_edge` (Fig. 4) | 0.25 | `9.23e-2` | `9.23e-2` | `7.22e-4` | `3.34e-6` | **`+2.33`** | `0.574` |
+| `TSC_MZM_edge` | 0.25 / 0.125 | `1.31e-6` | `0.465` | `3.33e-3` / `3.38e-3` | `1.67e-4` / `1.43e-4` | `+1.30` / **`+1.38`** | `0.656` / `0.642` |
+| `TSC_MZM_bulk` | 0.25 | `1.31e-6` | `0.465` | `1.85e-3` | `7.13e-5` | **`+1.41`** | `0.659` |
+| `Triv_ABS_edge` | 0.25 / 0.125 | `1.35e-6` | `3.15e-5` | `1.24e-3` / `1.18e-3` | `2.12e-5` / `2.06e-5` | `+1.77` / **`+1.76`** | `0.622` / `0.625` |
+| `Triv_clean_edge` | 0.25 / 0.125 | `0.461` | `0.491` | `2.30e-3` / `2.37e-3` | `3.65e-4` / `3.81e-4` | `+0.80` / **`+0.79`** | `0.768` / `0.768` |
+| `Triv_ABS_bulk` | 0.25 | `1.35e-6` | `3.15e-5` | `1.04e-3` | `2.55e-4` | **`+0.61`** | `0.830` |
+| `Triv_clean_bulk` | 0.25 | `0.461` | `0.491` | `1.18e-3` | `3.71e-4` | **`+0.50`** | `0.854` |
+| `TSC_MZM_Vedge0.5_edge` | 0.25 | `4.22e-6` | `0.465` | `2.32e-3` | `8.88e-5` | **`+1.42`** | `0.650` |
+| `Triv_ABS_Vedge0.5_edge` | 0.25 | `9.23e-2` | `9.23e-2` | `7.22e-4` | `3.34e-6` | **`+2.33`** | `0.574` |
 
-**Findings.** Halving `dt` from 0.25 to 0.125 changes $\log_{10}(P_{\mathrm{sub}}/P_{\mathrm{above}})$ by `0.01–0.08`; the values themselves are reproducible only to about 0.1 decade between implementations. Under uniform drive the clean trivial wire (`+0.50` to `+0.56`) scores as high as the MZM wire (`+0.54` to `+0.58`) within this accuracy, so the metric has little discriminating power here.
-1. **Eq. (4) does not distinguish MZM from trivial ABS here:** Under uniform drive, `Triv_ABS` (`+0.68`, $C_{\mathrm{eq4,band}}=0.797$) is as large as `TSC_MZM` (`+0.58`, $0.844$).
-2. **Edge-focused vs. bulk-focused contrast (Fig. 3) does not distinguish them here:** `Triv_ABS_edge` produces `+1.76` ($C_{\mathrm{eq4,band}}=0.625$) vs. `Triv_ABS_bulk` `+0.61` (a `+1.15`-decade edge enhancement), larger than `TSC_MZM_edge` (`+1.38`, $0.642$). For `TSC_MZM` at `N=40, ω=0.02, dt=0.25`, `TSC_MZM_bulk` has a slightly higher ratio (`+1.41`) than `TSC_MZM_edge` (`+1.30`), although the absolute sub-gap power is `1.80×` larger at the edge. An auxiliary `N=60, omega=0.01` data set at `dt=1.0` (`tsc_mzm_vs_abs_data.json`) is under-resolved in time (`dt=0.5` shifts `TSC_MZM_unif` from `+0.40` to `+0.62`) and is not used for conclusions.
-3. **Edge-gate perturbation (Fig. 4) splits $E_{\mathrm{ABS}}$ but does not remove sub-gap HHG here:** Applying $V_{\mathrm{edge}} = 0.5$ on the outer 3 sites keeps the MZM pinned ($E_0 = 4.22\times 10^{-6}$) and splits the trivial ABS to $E_{\mathrm{ABS}} = 0.0923$ (still inside the $0.45$ half-gap), leaving edge-focused sub-gap contrast enhanced (`+2.33`, `C=0.574`) rather than suppressed.
-4. **Even clean trivial SC shows boundary enhancement at `gap/omega=45`:** `Triv_clean_edge` reaches `+0.79` vs. `+0.50` in bulk, so finite-pulse sub-gap contrast alone is sensitive to boundary-induced low-energy emission as well as sub-gap states.
+**Interpretation.** With uniform drive, the fine-step $R$ values for the MZM, trivial ABS and clean trivial wires are $0.58,0.68,0.50$. For the six uniform and edge-focused cases listed at both time steps, the largest observed change in $R$ on halving the propagation step is 0.0761 decade (the edge-focused MZM). This step-size comparison gives no certified absolute error bound.
 
----
+**Sampling check.** `wire_sampling_check.py` replays all 17 entries in the table with a site-ordered banded Crank–Nicolson solve. Each replay uses the saved end potential, propagation step and Fourier window. It checks the Hamiltonian and the current vertex against the dense constructors and recovers $R$ at the original sampling rate within $3\times10^{-13}$. At fixed propagation step it then records the current every step, retaining the same FFT duration and hence the same frequency bins. The largest change in $R$ is $0.00118$ (gated edge-focused ABS at step 0.25, from 2.33450 to 2.33332). This checks the effect of sampling separately from the propagation step. See `wire_sampling_data.json`.
 
-## 7. Separation Under Explicit Restrictions, and Counterexamples Without Them (`positive_theorems_check.py`)
+At the common step 0.25, the trivial ABS has $R=1.77$ under edge focusing and $0.61$ in the bulk. The MZM values are $1.30$ and $1.41$ despite larger absolute subgap power at the edge. Even the clean trivial wire gives $0.80$ versus $0.50$. A gate of 0.5 on the outer three sites at both ends moves $E_0$ of the trivial ABS to $0.0923$, still below $G/2$, while the MZM stays near zero. The gated ABS retains substantial subgap contrast ($R=2.33$). The presence of a large band contrast or its persistence under this gate is therefore insufficient evidence for a Majorana mode in these examples. The actual spectra and energy shifts differ.
 
-### 7.1 Theorem 3 (`T` vs. `2D Chern TI` via Weak-Field $n=1$ $\operatorname{Re}\sigma_{xy}(\omega_1)$)
-
-Assume: (i) clean 2D bulk (PBC, no edge states), $T = 0$, zero broadening $\eta = 0^+$; (ii) uniform gap bounds $\Delta_0 \le \Delta_{cv}(\mathbf{k}) \le W$, fixed band-count upper bounds $d_v, d_c$, and velocity bound $\|v_j(\mathbf{k})\| \le V$; (iii) access to the weak-field linear limit ($E_0 \to 0$) fundamental ($n=1$) in-phase transverse conductivity $\operatorname{Re}\sigma_{xy}(\omega_1)$ at a single frequency $0 < \omega_1 < \Delta_0/\sqrt{2}$ satisfying
-$$\frac{4\pi\, d_v d_c (\hbar V / \Delta_0)^2}{A_{\mathrm{cell}}} \frac{(\hbar\omega_1)^2}{\Delta_0^2 - (\hbar\omega_1)^2} < \frac{1}{2}.$$
-*(Proof: for 2-band systems, $\operatorname{Re}\sigma_{xy}(\omega) = \frac{e^2}{h} C + \frac{e^2}{\hbar}\int_{\mathrm{BZ}} \frac{d^2 k}{(2\pi)^2} \Omega_v(\mathbf{k})\frac{(\hbar\omega)^2}{\Delta(\mathbf{k})^2 - (\hbar\omega)^2}$; generalizing to $d_v$ occupied and $d_c$ unoccupied bands via $r_{vc}^j = i\hbar v_{vc}^j/\Delta_{cv}$ gives $|\Omega_{vc}| = 2|\operatorname{Im}(r_{vc}^x r_{cv}^y)| \le 2(\hbar V/\Delta_0)^2$, and using $e^2/\hbar = 2\pi e^2/h$ and $A_{\mathrm{BZ}}/(2\pi)^2 = 1/A_{\mathrm{cell}}$ yields the factor $2\pi \times 2 = 4\pi$ and the stated error bound $< \frac{1}{2}\frac{e^2}{h}$. Rounding $\frac{h}{e^2}\operatorname{Re}\sigma_{xy}(\omega_1)$ recovers $C$ identically.)*
-
-*(Note: In the units $e=\hbar=A_{\mathrm{cell}}=1$, $d_v=d_c=1$, the explicit bound simplifies to $4\pi (V/\Delta_0)^2 \omega_1^2/(\Delta_0^2 - \omega_1^2)$. Note the opposite Chern sign convention between FHS plaquettes in Secs. 4–5 and Kubo $\Omega_v = +\frac{1}{2}\hat{\mathbf{d}}\cdot(\partial_x\hat{\mathbf{d}}\times\partial_y\hat{\mathbf{d}})$ here — QWZ at $m=1$ has $|C|=1$, reported as $+1$ in FHS and $-1$ in Kubo; Theorem 3 is sign-invariant and recovers the exact integer $C$ in either convention.)*
-
-**Numerical verification (`omega_1 = 0.02`, `nk = 96`):**
-- `QWZ (m=3, C=0)`: `Re sigma_xy = +0.000004`, err `3.86e-6 <= bound 3.14e-4` (True).
-- `QWZ (m=1, C=-1)`: `Re sigma_xy = -1.000094`, err `9.38e-5 <= bound 3.14e-4` (True).
-- `ExtendedHaldane (C=-2)`: `Re sigma_xy = -2.000188`, err `1.88e-4 <= bound 1.26e-3` (True).
-- `MultiWeyl H_2 slice (m=1, C=+2, from arXiv:2612.36038)`: `Re sigma_xy = +2.000256`, err `2.56e-4 <= bound 3.58e-3` (True).
-
-**Counterexamples when $V$ is unbounded (gap fixed in $[\Delta_0, 2\Delta_0]$):**
-1. **Smooth 2-band $C=0$ skyrmion–antiskyrmion Berry dipole:** Put winding $+M$ ($M=32$) in a disk of gap $\Delta_a = 1.0$ and $-M$ in a disjoint disk of gap $\Delta_b = 1.96977156 \in (1, 2]$, with $\hat{\mathbf{d}}=(0,0,1)$ outside and smooth gap interpolation in $[1, 2]$. Total Chern number is $C = 32 - 32 = 0$, yet $\operatorname{Re}\sigma_{xy}(\omega_1=0.2) = M\big[\frac{\Delta_a^2}{\Delta_a^2-\omega_1^2} - \frac{\Delta_b^2}{\Delta_b^2-\omega_1^2}\big] = 0.99999999976\,e^2/h$ (at $V_{\max} \ge 74.07$).
-2. **Isolated TR-broken 3-site flux-threaded molecules (Cauchy matrix):** Zero inter-cell hopping ($C=0$ strictly), gaps $\ge 2.52 > 2.0$. Because $\sum_m \Omega_{0m} = 0$, $\operatorname{Re}\sigma_{xy}(\omega) = 2\pi\sum_m \Omega_{0m}\frac{\omega^2}{\Delta_m^2-\omega^2}$ is a Cauchy kernel in $(\omega_j^2, \Delta_m^2)$ — invertible for any finite set of distinct positive frequencies $\omega_1,\dots,\omega_K > 0$. For $(\omega_1, \omega_2) = (0.15, 0.35)$ and $(t_1, t_2) = (1, 2)$ ($\Phi = 0.7$), $\det S = -5.88\times 10^{-7} \neq 0$, matching $(1.0, 1.0)$ to residual `2.18e-14` (and continuously tuning flux $\Phi$ adjusts the coefficients to exact integer multiplicities).
-
-### 7.2 Theorem 4 (`SM` vs. Gapped `{T, TI, TSC}` via Weak-Field $n=1$ $\operatorname{Re}\sigma_{ii}(\omega_1)$)
-
-Assume: (i) clean bulk (PBC, no gapless surfaces), $T=0$, $\eta=0^+$; (ii) undoped SM ($E_F = E_{\mathrm{node}}$) with a uniform lower bound on node energy span $W_{\mathrm{SM}} \ge W_0 > 0$; (iii) weak-field CW limit ($E_0\to 0$, $T\to\infty$) at a single fixed frequency $0 < \omega_1 < \min(\Delta_0, W_0)$. Then $\operatorname{Re}\sigma_{ii}(\omega_1) = 0$ identically for all gapped bulk classes (`T, TI, TSC`), and $\operatorname{Re}\sigma_{ii}(\omega_1) > 0$ for at least one axis $i$ for every undoped SM. The theorem gives no lower bound on the absorption, so it is a statement about ideal measurements and not a noise-tolerant test.
-
-**Numerical verification (`omega_1 = 0.25`, Gaussian broadening $\eta = 0.05, 0.03, 0.02$):**
-- `Weyl_SM (m0=2, scale=1, δk0=π, nk=128)`: `0.00700 -> 0.00695 -> 0.00685`, converging to the analytic 2-node continuum value $\omega_1/(12\pi) = 0.00663$.
-- `Trivial (m0=4, scale=1, gap=2.01, nk=64)`: `6.45e-273 -> 0.0 -> 0.0`.
-- **Counterexample without $W_0$ (`Narrow_Weyl_SM`, $H_W^{\mathrm{narrow}} = 0.02 H_W$):** Keeps exact node separation $\delta k_0 = \pi$ while shrinking total bandwidth to $0.20 < \omega_1 = 0.25$; absorption decreases with $\eta$: `1.20e-3 -> 2.42e-4 -> 2.35e-5 -> 0`.
+The auxiliary $N=60,\omega=0.01$ uniform MZM run changes from $R=0.40$ to $0.62$ between steps 1 and 0.5 (`tsc_mzm_vs_abs_data.json`). Its sample spacing is about 2. The highest resolved angular frequency is then about $\pi/2$, so its upper window stops near 1.57 instead of $2.5G=2.25$. This diagnostic uses only the available bins and is susceptible to aliasing. The change of drive frequency and sampling relative to the primary data precludes an isolated length comparison. No continuum or large-system extrapolation is made from those runs.
 
 ---
 
-## 8. Related Work
+## 7. Weak-field fundamental diagnostics under explicit restrictions
 
-- Riaz, Deng, Xiang, Zu (2026), *J. Phys.: Condens. Matter*, `https://iopscience.iop.org/article/10.1088/1361-648X/aea1b4`: review; Sec. 5 states *"Whether HHG can uniquely identify all known topological classes remains an open question."*
-- Neufeld et al., *Are there universal signatures of topological phases in high harmonic generation? Probably not*, Phys. Rev. X 13, 031011 (2023), `https://arxiv.org/abs/2303.17300`: counterexamples to proposed signatures in BiH and Na$_3$Bi, without a general exclusion.
-- Pattanayak, Pujari, Dixit, *Role of Majorana Fermions in high-harmonic generation from Kitaev chain*, Sci. Rep. (2022), `https://arxiv.org/abs/2101.09882`: similar harmonic profiles in both phases with periodic boundaries, distinct ones with open boundaries.
-- Baldelli, Bhattacharya, González-Cuadra, Lewenstein, Graß, *Detecting Majorana Zero Modes via Strong Field Dynamics*, ACS Omega 7, 47424 (2022), `https://arxiv.org/abs/2202.03547`: leaves trivial sub-gap ABS untested.
-- Lorenzo et al., *High Harmonic Spectroscopy from Lower-Order to Higher-Order Topological Insulators*, `https://arxiv.org/abs/2508.15631`: notes regimes where HHG observables cannot be directly linked to topology.
-- Sufyan, Neufeld, *Double circular dichroism high harmonic spectroscopy: An ultrafast probe for topological photocurrents*, `https://arxiv.org/abs/2604.21121`: Haldane nanoflakes, sign of the Chern number.
-- González et al. (2026), `https://arxiv.org/abs/2612.36038`: multi-Weyl model whose $|C|=2$ slice is reused in Section 7.1.
+These tests require an ideal continuous-wave (CW) linear-response limit. They use the fundamental, $n=1$. In particular, the linear coefficient involves a limit of drive amplitudes, and the spectral support argument below uses an indefinitely long measurement. Neither is obtained by simply adding the first harmonic of each pulse to the finite record in Section 3. All checks in this section are in `positive_theorems_check.py` and `positive_theorems_data.json`.
 
-What is added here: a proof for every pair of classes with distinct-duration pulses and unbounded band count, equal vector currents of a $\mathbb{Z}_2$ and a trivial insulator for all $x$-polarized waveforms, and a numerical two-band trivial/Chern match at one drive.
+### 7.1 Theorem 3 (T versus a 2D Chern TI)
+
+Consider smooth **charge-conserving, insulating** 2D Bloch Hamiltonians at $T=0$ with PBC and zero broadening. Let $D_{cv}=E_c-E_v$ denote the energy to excite an occupied electron to an empty band at the same momentum. Use the physical Bloch velocities $v_i$ in the optical coupling, equal to $\hbar^{-1}\partial_{k_i}h$ for the momentum-shift models here. Assume $\Delta_0\le D_{cv}\le W$, at most $d_v$ occupied and $d_c$ empty bands, $\|v_i\|\le V$ in both directions and cell area at least $A_0>0$. Choose one frequency $0<\hbar\omega_1<\Delta_0/\sqrt{2}$ with
+$$B=\frac{4\pi\,d_v d_c}{A_0}
+\left(\frac{\hbar V}{\Delta_0}\right)^2
+\frac{(\hbar\omega_1)^2}{\Delta_0^2-(\hbar\omega_1)^2}<\frac12.$$
+Then rounding $(h/e^2)\operatorname{Re}\sigma_{xy}(\omega_1)$ to the nearest integer gives the signed Chern number in the chosen transverse convention. In particular this separates $C=0$ from $C\ne0$ among these insulators.
+
+**Proof.** Choose the transverse sign so that
+$$\Omega_{vc}=-2\hbar^2\operatorname{Im}\big[(v_x)_{vc}(v_y)_{cv}\big]/D_{cv}^2,\qquad
+C=\frac{1}{2\pi}\int_{\rm BZ}d^2k\,\sum_{vc}\Omega_{vc}.$$
+Combining the two opposite-frequency denominators in the subgap Hall part of the Kubo formula gives
+$$\frac{h}{e^2}\operatorname{Re}\sigma_{xy}(\omega_1)
+=\frac{1}{2\pi}\int_{\rm BZ}d^2 k\,
+\sum_{vc}\Omega_{vc}\frac{D_{cv}^2}{D_{cv}^2-(\hbar\omega_1)^2}.$$
+At degeneracies within either subspace the sums of the matrix-element products between fixed energy multiplets are traces and hence basis independent. The symmetric dissipative part vanishes below the gap. Subtract $C$, use $|\Omega_{vc}|\le 2(\hbar V/\Delta_0)^2$ and $\mathrm{area}({\rm BZ})=(2\pi)^2/A_{\rm cell}$, and bound the absolute error by $B$. The strict inequality gives the rounding result. $\square$
+
+For a two-band model $h=\mathbf d\cdot\boldsymbol\sigma$ the curvature here is $+\hat{\mathbf d}\cdot(\partial_x\hat{\mathbf d}\times\partial_y\hat{\mathbf d})/2$. The plaquette orientation used in Sections 4–5 reports the opposite sign. For QWZ at $m=1$, the only preimage of the south pole of $\hat{\mathbf d}$ is $(0,0)$. The local derivatives of $(\hat d_x,\hat d_y)$ there form the identity matrix, and the outward normal is $-\mathbf e_z$. The degree is therefore $-1$ in this convention and the plaquette sum returns $+1$. The zero versus nonzero test is independent of this choice.
+
+**Numerical checks.** The table uses $\omega_1=0.02$ on a $96^2$ mesh with $e=\hbar=A_0=1$ and $d_v=d_c=1$.
+
+| Model | $C$ | $\Delta_0$ | $V$ | Hall sum ($e^2/h$) | Absolute error | $B$ |
+|---|---:|---:|---:|---:|---:|---:|
+| QWZ $m=3$ | 0 | 2 | 1 | $+0.000004$ | $3.86\times10^{-6}$ | $3.14\times10^{-4}$ |
+| QWZ $m=1$ | $-1$ | 2 | 1 | $-1.000094$ | $9.38\times10^{-5}$ | $3.14\times10^{-4}$ |
+| QWZ $m=1$, $k_x\mapsto 2k_x$ | $-2$ | 2 | 2 | $-2.000188$ | $1.88\times10^{-4}$ | $1.26\times10^{-3}$ |
+| Double-Weyl slice $m=1$ | $+2$ | 1.29 | $\sqrt{2}$ | $+2.000256$ | $2.56\times10^{-4}$ | $3.63\times10^{-3}$ |
+
+The bounds use analytic inputs. In QWZ at $m=1$, $|\mathbf d|^2=1+2(1-\cos x)(1-\cos y)$, and at $m=3$ the mass is at least 1. For the last row take $\mathbf d=(\cos x-\cos y,\sin x\sin y,1-\cos x-\cos y)$. Differentiation gives $V\le\sqrt{2}$. With $t=\cos x+\cos y$,
+$$|\mathbf d|^2=(1-\cos x\cos y)^2+(1-t)^2
+\ge f(t)=(1-t^2/4)^2+(1-t)^2.$$
+Since $f''\ge1$, $f(t)\ge f(4/3)-f'(4/3)^2/2=304/729$. Thus $D_{cv}\ge 2\sqrt{304/729}>1.29$.
+
+**Examples outside the rounding bound.**
+
+1. A smooth $C=0$ two-band model can round to 1 without the velocity constraint. In two disjoint disks of radius 0.9 put polar textures $\hat{\mathbf d}=(\sin f\cos(l\theta),\sin f\sin(l\theta),\cos f)$ with $l=-32,+32$, respectively. Take $f$ decreasing smoothly from $\pi$ to 0 and flat to every order at both endpoints. The exterior points north. Each disk contributes $-l$ by integrating $l f^\prime\sin f/2$ over the normalized radius. Set the respective splittings to $D_a=1,D_b=\sqrt{3.88}$ inside the disks, interpolating smoothly outside in $[1,2]$. At $\omega_1=0.2$ the Hall sum is
+$$32\left(\frac{D_a^2}{D_a^2-\omega_1^2}-\frac{D_b^2}{D_b^2-\omega_1^2}\right)=1.$$
+The sampled radial check gives $0.99999999976$ and velocities reaching about 74.
+2. The separate many-band illustration uses isolated equilateral triangles with zero intercell hopping, hence $C=0$. For one occupied orbital per triangle, unit radius, flux $0.7$, hopping magnitudes 1 and 2, and frequencies $(0.15,0.35)$, the two columns of Hall sums form a matrix with determinant $-5.88\times10^{-7}$. The two weights solving for the target $(1,1)$ are approximately $9024.33$ and $-37093.62$. Negative weights are implemented by reversing flux. Both position matrix elements scale with the triangle radius, so for a weight $w$ one can take an integer $M>4|w|$ and radius $\sqrt{|w|/M}<1/2$. The code checks this rescaling with integer counts. This example concerns just these two frequencies and the indicated target values. It imposes no uniform band-count bound.
+
+### 7.2 Theorem 4 (restricted to semimetals with an optically active transition surface)
+
+Use $e=\hbar=1$ and fix **one common** frequency $0<\omega_1<\Delta_0$ before choosing the sample. Consider the regular, spatially uniform bulk conductivity in the thermodynamic, zero-temperature, weak-field CW limit, with PBC and $\eta\to0^+$. There are no surfaces, disorder, interactions or collective modes. On the gapped side $\Delta_0$ bounds **occupied-to-empty transition energies** from below. For a TSC this means rigid-pairing BdG linear response, with a lower bound on the negative-to-positive quasiparticle energy differences. For example, a quasiparticle gap $g$ about zero on both sides gives a bound $2g$. The condensate delta function at zero frequency is outside the test.
+
+On the semimetal side take $E_F=E_{\rm node}$. Assume the regular optical response exists at $\omega_1$. Require the following additional property for **each** allowed semimetal. Some pair of smooth band branches $v,c$ has a compact patch $P$ of positive $(d-1)$-dimensional measure on
+$$D_{cv}(\mathbf k)=E_c(\mathbf k)-E_v(\mathbf k)=\omega_1$$
+on which
+$$E_v<E_F<E_c,\qquad 0<|\nabla_{\mathbf k}D_{cv}|\le L<\infty,\qquad
+\sum_{i=1}^d |\langle c|v_i|v\rangle|^2\ge b^2>0.$$
+Here $v_i$ is the physical optical velocity, with $v_i=\partial_{k_i}H$ in the two-band examples below. The bound is on the **interband** part. For smooth constant-rank multiplets one can sum the squares over both multiplets, which is independent of the choice of bases. The bands, patch, $L$ and $b$ may depend on the sample. One regular point with strict occupation inequalities and nonzero continuous interband strength suffices, by taking a small closed patch around it.
+
+**Conclusion.** Measure the longitudinal in-phase responses for a fixed orthonormal set of $d$ linear polarizations. Their sum $S(\omega_1)=\sum_i\operatorname{Re}\sigma_{ii}^{\rm reg}(\omega_1)$ is positive for this restricted SM family and zero for each of the specified gapped bulks (T, TI, TSC). One prescribed axis suffices if the lower bound holds for that axis alone. This is an ideal fundamental-frequency test. It gives no common noise margin without uniform control of the patch and bounds.
+
+**Proof.** The positive-frequency interband part of the spectral Kubo formula for a normal crystal is
+$$\operatorname{Re}\sigma_{ii}^{\rm reg}(\omega_1)=
+\frac{\pi}{\omega_1}\sum_{E_v<E_c}\int_{\rm BZ}\frac{d^d k}{(2\pi)^d}
+(f_v-f_c)|\langle c|v_i|v\rangle|^2\delta(D_{cv}-\omega_1).$$
+This follows by taking the absorptive part of the retarded denominator, using $-\operatorname{Im}(x+i0^+)^{-1}=\pi\delta(x)$ and replacing $D_{cv}$ in the prefactor by $\omega_1$ on its support (see [Barati and Abedinpour, Eq. (6)](https://arxiv.org/pdf/1705.02243)). Each term is nonnegative. On $P$, $f_v-f_c=1$. Restricting to that term and applying the coarea formula gives
+$$S(\omega_1)\ \ge\ \frac{\pi}{\omega_1(2\pi)^d}
+\int_P\frac{\sum_i|\langle c|v_i|v\rangle|^2}{|\nabla_{\mathbf k}D_{cv}|}\,dS
+\ \ge\ \frac{\pi b^2\,\mathrm{area}(P)}{\omega_1(2\pi)^d L}>0.$$
+On the gapped side no occupied-to-empty term has support. The same support argument applies to the BdG spectral sum with the physical charge vertex and Nambu factor $1/2$. At $T=0$ there are no thermally excited quasiparticles. Possible zero-frequency terms do not contribute at $\omega_1>0$. This proves the stated separation. $\square$
+
+#### Why node separation and an energy span do not suffice
+
+Here is an explicit smooth two-band Weyl crystal with $E_F=0$. On the cubic Brillouin torus write $(x,y,z)=(k_x,k_y,k_z)$ and set
+$$q=(2-\cos x-\cos y-\cos z)/5,\qquad a=0.03,\qquad s=0.08,$$
+$$\chi(q)=\begin{cases}\exp[-q^2/(s^2-q^2)],&|q|<s,\\0,& |q|\ge s,\end{cases}
+\qquad H=\mathbf d\cdot\boldsymbol\sigma,\qquad
+\mathbf d=(a\chi(q)\sin x,\ a\chi(q)\sin y,\ q).$$
+Take the two orbitals at the same intracell position, with the optical coupling given by the shift of crystal momentum. The cutoff is flat at its endpoints. A node requires $q=0$, where $\chi=1$, and $\sin x=\sin y=0$. Only $(0,0,\pm\pi/2)$ work. The Jacobian determinants there are $\pm a^2/5$, giving two simple Weyl nodes of opposite chirality separated by $\pi$. The transition energy $D=2|\mathbf d|$ reaches 2 at $(\pi,\pi,\pi)$. Wherever the transverse components can be nonzero,
+$$D\le 2\sqrt{s^2+2a^2}\simeq 0.181108<0.2.$$
+Thus the entire $D=0.25$ surface is $q=\pm 1/8$. It is nonempty (take $x=y=0$, $\cos z=\mp5/8$) and regular (the critical values of $q$ are $-1/5,1/5,3/5,1$). In a neighborhood of the surface both $H$ and every $\partial_{k_i}H$ are proportional to $\sigma_z$. All interband velocities vanish there, so **every longitudinal absorption is exactly zero** at this frequency. This matches the subgap absorption of a gapped insulator, despite the large span. The example uses a smooth Bloch Hamiltonian with no finite hopping-range constraint. It concerns this absorption test alone.
+
+The narrower example $0.02H_W$ below has the same node separation and maximum transition energy $0.20$. Indeed, $|\mathbf p|^2$ for $H_W$ is maximized at $\cos z=-1$, where it becomes $11-6(\cos x+\cos y)+2\cos x\cos y\le25$. It fails the surface hypothesis in a different way, because $D=0.25$ is empty.
+
+#### Checks at $\omega_1=0.25$
+
+For comparison use $H_W=\mathbf p\cdot\boldsymbol\sigma$ with $\mathbf p=(\sin x,\sin y,2-\cos x-\cos y-\cos z)$. At $x=y=0$, $\cos z=\pm1/8$, $D=0.25$ is regular and $|\langle c|v_x|v\rangle|^2=1$. This supplies the required patch by continuity.
+
+* **Unbroadened lattice integral.** Set $\mathbf p=r\mathbf u$ with $r=\omega_1/2$ and $\mathbf u$ a unit vector. On this small sphere both $\cos x$ and $\cos y$ must be positive (a negative branch would give $p_z>r$). Write $c_j=\sqrt{1-p_j^2}$ for $j=x,y$ and $c_z=2-c_x-c_y-p_z$. Since $|c_z|<1$ there are two sheets in $k_z$, each with Jacobian $c_x c_y\sqrt{1-c_z^2}$. Their factor of two cancels the radial delta function's $1/2$. Hence
+$$\operatorname{Re}\sigma_{xx}=
+\frac{\pi r^2}{\omega_1(2\pi)^3}\int_{S^2}
+\frac{1-(c_x u_x+p_x u_z)^2}{c_x c_y\sqrt{1-c_z^2}}\,d\Omega.$$
+For an analytic check, the strip $|u_x|\le1/2$ has solid angle $2\pi$. There the numerator is at least $1-[(1+r)/2]^2$ and the Jacobian at most 1. This alone gives $\operatorname{Re}\sigma_{xx}\ge r^2(1-[(1+r)/2]^2)/(4\pi\omega_1)>0.00339$.
+Gauss–Legendre orders $4,8,16,32$ in $u_z$ with twice as many equally spaced azimuths give $0.006704789085$, $0.006704789324$, $0.006704789324$, $0.006704789324$. The two-cone value $\omega_1/(12\pi)=0.006631456$ keeps only the leading small-frequency term (set $c_x=c_y=1,c_z=p_x=0$ in the integrand).
+* **Dark surface.** In `dark_weyl_check` the maximum squared interband velocity on each axis is zero at 3,340 sampled resonant points. A control at $x=y=0$, $q=0.02$ gives $|\langle c|v_x|v\rangle|^2=7.88\times10^{-4}$. The exact zero on the entire resonant surface follows from the support argument above.
+* **Finite broadening.** The original shifted $128^3$ grid with Gaussian widths $0.05,0.03,0.02$ gives $0.007001,0.006953,0.006847$ for $H_W$. These finite-grid values mix broadening and quadrature errors. For $0.02H_W$ the corresponding $64^3$ values are $1.20\times10^{-3},2.42\times10^{-4},2.35\times10^{-5}$. Replacing 2 by 4 in $H_W$ gives a trivial insulator with exact minimum gap 2. Both latter models have zero absorption at $0.25$ in the clean limit by lack of resonant transitions.
+
+### 7.3 Why Theorem 3 does not separate TI from TSC
+
+The Hall rounding argument assumes charge conservation. As [Qi, Hughes and Zhang, Eq. (4) and Figs. 2–3](https://arxiv.org/pdf/1003.5448) explain, a weakly paired Chern insulator can have two co-propagating Majorana edge modes for one original chiral complex edge mode. Its BdG Chern number counts the net number of chiral Majorana modes. One cannot substitute this mode count for the charge Hall response.
+
+Take the Section 4 QWZ matrix $h$ at $m=1$, chemical potential zero and real onsite singlet pairing $p$. In the rigid-pairing model use
+$$\mathcal H_p(\mathbf k,\mathbf A)=
+\begin{pmatrix}
+h(\mathbf k+\mathbf A)&ip\sigma_y\\
+-ip\sigma_y&-h^T(-\mathbf k+\mathbf A)
+\end{pmatrix}.$$
+At $p=0$ this is the doubled description of the charge-conserving insulator. The occupied electron and hole blocks each contribute $C$ to the BdG Chern number. Indeed, the hole block conjugates the unoccupied band of Chern number $-C$ and reverses both momenta. The pairing perturbation has norm $|p|$ and the normal bands satisfy $|E|\ge 1$, so for $|p|<1$ the bulk remains gapped, with transition energies at least $2(1-|p|)$. The BdG invariant stays $2C$ and the paired phase supports chiral Majorana boundary modes.
+
+At fixed subgap $\omega_1$ the bulk charge response is continuous at $p=0$. The occupied and empty spectral subspaces stay separated and the inter-subspace Kubo denominators stay uniformly away from zero for small $p$. Summing over whole subspaces removes any dependence on the eigenbasis at degeneracy. At $p=0$ the two Nambu copies with factor $1/2$ reproduce the normal response. Thus a strict rounding margin at $p=0$ persists for sufficiently small nonzero pairing.
+
+**Numerical check.** In Section 7.1's sign convention, let $V_i=\partial_{A_i}\mathcal H_p|_{\mathbf A=0}$ and $D_{cv}=E_c-E_v$ for $E_v<0<E_c$. The subgap Hall sum in units $e^2/h$ with unit cell area 1 is
+$$\frac{2\pi}{2}\left\langle\sum_{v,c}
+\frac{-2\,\operatorname{Im}\big[(V_x)_{vc}(V_y)_{cv}\big]}{D_{cv}^2-\omega_1^2}
+\right\rangle_{\rm BZ}.$$
+The hole block of $V_i$ is $-(\partial_i h)^T(-\mathbf k)$, with the opposite sign to the hole block of $\partial_{k_i}\mathcal H_p$. Using the momentum derivative for the Chern number instead requires $\omega=0$ and no Nambu factor. The table uses $\omega_1=0.02$.
+
+| Pairing $p$ | Lower bound on $D_{cv}$ | $32^2$ Hall sum | $64^2$ Hall sum | $96^2$ Hall sum | Rounded |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 2.0 | $-1.000093761$ | $-1.000093761$ | $-1.000093761$ | $-1$ |
+| 0.05 | 1.9 | $-0.997752657$ | $-0.997752656$ | $-0.997752656$ | $-1$ |
+
+**Check of the rounding margin without momentum discretization.** Write $h=\mathbf d\cdot\boldsymbol\sigma$, $\Gamma=(\sigma_x,\tau_z\sigma_y,\tau_z\sigma_z)$ and $R=\tau_x\sigma_x$ in Nambu and spin space. The $\Gamma_i$ obey the Pauli algebra and commute with $R$. Direct multiplication gives
+$$\mathcal H_p(\mathbf k,0)=\mathbf d\cdot\Gamma+pR\Gamma_3,\qquad
+V_i=\tau_z(\partial_i\mathbf d)\cdot\Gamma.$$
+In sector $R=s=\pm1$ set $\mathbf d_s=\mathbf d+s p\,\mathbf e_z$, $E_s=|\mathbf d_s|$ and $\mathbf n_s=\mathbf d_s/E_s$. The vertex flips $s$ since $\tau_z$ anticommutes with $R$. In each sector the occupied and empty projectors have the Pauli forms $(1\mp\mathbf n_s\cdot\Gamma)/2$. With $\mathbf a=\partial_x\mathbf d$ and $\mathbf b=\partial_y\mathbf d$, the numerator for an occupied $s$ to empty $-s$ transition is
+$$-2\operatorname{Im}\operatorname{tr}\left[
+\frac{1-\mathbf n_s\cdot\boldsymbol\sigma}{2}(\mathbf a\cdot\boldsymbol\sigma)
+\frac{1+\mathbf n_{-s}\cdot\boldsymbol\sigma}{2}(\mathbf b\cdot\boldsymbol\sigma)\right]
+=(\mathbf n_s+\mathbf n_{-s})\cdot(\mathbf a\times\mathbf b).$$
+Both sectors contribute equally. After the factor $1/2$ the Hall sum is $2\pi$ times the zone mean of this numerator divided by $(E_++E_-)^2-\omega_1^2$.
+
+Put $u=|p|$, $E=|\mathbf d|\ge1$, $D_*=4-\omega_1^2$. The derivative of a normalized vector along the mass shift has norm at most $1/(1-u)$, so each $\mathbf n_s$ moves by at most $u/(1-u)$. Also $|\mathbf a\times\mathbf b|\le1$ and
+$$4E^2\le(E_++E_-)^2\le2(E_+^2+E_-^2)=4(E^2+u^2).$$
+The lower inequality is the triangle inequality for $\mathbf d_++\mathbf d_-$. The numerator at zero pairing is bounded by 2. Consequently the change in the dimensionless Hall sum is at most
+$$2\pi\left[\frac{2u}{(1-u)D_*}+\frac{8u^2}{D_*^2}\right].$$
+At $u=0.05$ and $\omega_1=0.02$ this is below $0.17322$. Adding the normal-state bound $\pi\omega_1^2/D_*$ gives a distance below $0.174$ from $-1$, strictly inside the rounding interval. The script also compares the sector trace directly with the four-band matrix sum. For an arithmetic check of the rounding margin, replacing $\pi$ in both error bounds by $22/7$ still gives a sum below $0.174$.
+
+The $p=0$ and $p=0.05$ models thus give a Chern TI and a chiral TSC in the same rounding interval. The computed unrounded numbers differ. This example refutes the proposed use of **rounding** as a class discriminator. It leaves separation by other weak-field data open.
 
 ---
 
-## 9. Reproduction Commands
+## 8. Relation to the open question
 
-Run from this folder (single-threaded):
+The platform asks for separation **across systems**, including variation in dispersion, matrix elements, symmetry and surface contributions. A diagnostic within one family may work well even if another family supplies a counterexample. [Riaz et al.](https://iopscience.iop.org/article/10.1088/1361-648X/aea1b4) review this distinction, and [Neufeld et al.](https://arxiv.org/abs/2303.17300) test specific proposed HHG signatures in microscopic calculations. Examples of more targeted observables include channel-resolved intensities in [Lorenzo et al.](https://arxiv.org/abs/2508.15631), double circular dichroism in [Sufyan and Neufeld](https://arxiv.org/abs/2604.21121) and optical probes of node charge in [González et al.](https://arxiv.org/abs/2612.36038). Section 7.1 gives the explicit double-Weyl slice used here.
+
+The Majorana comparison is motivated by the boundary sensitivity in [Pattanayak, Pujari and Dixit](https://arxiv.org/abs/2101.09882) and the Andreev-state question in [Baldelli et al.](https://arxiv.org/abs/2202.03547). The weak-field arguments use the spectral Kubo formula as in [Barati and Abedinpour](https://arxiv.org/pdf/1705.02243) and the weak-pairing topology in [Qi, Hughes and Zhang](https://arxiv.org/pdf/1003.5448). The finite-frequency paired-lattice numbers in Section 7.3 are calculated here.
+
+Theorem 1 addresses the finite measurement list itself. For the stated pulses, equality of the entire list of complex components also defeats any postprocessing of that list. Theorem 2 supplies examples with a fixed small band count for a restricted drive geometry. These results leave room for the model-dependent diagnostics in the platform record.
+
+---
+
+## 9. Reproduction
+
+Run the scripts from this folder. The Section 7 checks require Python and NumPy only. For the other computations use SciPy as well, and Numba for Section 4. The single-thread settings below apply to all commands.
 
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 theorem1_exact_multidrive.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMBA_NUM_THREADS=1 python3 twoband_exact_match.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 cinfty_folding_exact.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 tsc_mzm_vs_abs.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 run_tsc_converged_N40.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 positive_theorems_check.py
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+python3 positive_theorems_check.py
+python3 verify_results.py
 ```
 
-Outputs: `theorem1_data.json`, `twoband_exact_match_data.json`, `cinfty_folding_data.json`, `tsc_mzm_vs_abs_data.json`, `tsc_converged_N40.json`, and `positive_theorems_data.json`.
+The first Python command regenerates `positive_theorems_data.json`. Section 7.1 uses `theorem_A` and the two `counterexample_A` entries. Section 7.2 uses `theorem_B_and_narrow_weyl`, including the two surface calculations. Section 7.3 uses `weakly_paired_QWZ`. The strict inequalities and counterexamples are justified analytically in Section 7.
+
+The second Python command reads the supplied JSON files without changing them. It checks the dark-surface inequalities and the margin for Hall rounding with rational bounds, integrates the active shell using another polar axis and diagonalization, and rechecks the BdG invariant and the charge vertices on a shifted mesh. It also propagates the dimer parameters using Bloch-vector rotations against the stored seed records. The largest relative residual in this independent replay was $1.73\times10^{-7}$, illustrating the cancellation in Section 3.3. The remaining tests check entries in the folding, two-band and wire tables.
+
+For the remaining sections, each script writes its corresponding JSON file in the working directory. The time refinement reads the supplied two-band fit. The sampling check reads the supplied 40-site data. Each can be run directly without regenerating its input.
+
+| Section | Command | Output |
+|---|---|---|
+| 3 | `python3 theorem1_exact_multidrive.py` | `theorem1_data.json` |
+| 4 | `python3 twoband_exact_match.py` | `twoband_exact_match_data.json` |
+| 4 | `python3 twoband_refinement.py` | `twoband_refinement_data.json` |
+| 5 | `python3 cinfty_folding_exact.py` | `cinfty_folding_data.json` |
+| 6 | `python3 run_tsc_converged_N40.py` | `tsc_converged_N40.json` |
+| 6 | `python3 wire_sampling_check.py` | `wire_sampling_data.json` |
+| 6 | `python3 tsc_mzm_vs_abs.py` | `tsc_mzm_vs_abs_data.json` |
+
+Floating-point fits, QR pivots, near-zero eigenvalues and last-place residuals can vary with numerical libraries. The data files include parameters and grid information to distinguish a change of fit from a change of resolution.
 
 ---
 
-## 10. Limitations and Open Questions
+## 10. Limitations and open questions
 
-- **Band count.** Theorem 1 needs an unbounded number of added trivial bands ($10^9$ to $10^{11}$ copies in the examples). Nothing is shown for materials with a bounded number of bands beyond the single-drive two-band example.
-- **Pulse durations.** The proof requires pairwise distinct durations; pulses of equal duration with different amplitude or polarization are not covered.
-- **Numerics.** The two-band match is on a 320-step time grid (Section 4). The Majorana comparison is one parameter set and accurate to about 0.1 decade.
-- **Theorems 3 and 4** need ideal conditions ($T=0$, $\eta=0^+$, clean bulk, weak field), and Theorem 4 gives no lower bound on the signal. Counterexample 2 in Section 7.1 uses flux tuning to reach integer molecule counts.
-- **Still open:** Whether a fixed finite set of **purely strong-field $n \ge 2$** harmonics separates any class pair when **band count $d$, hopping range, and velocity $\|v_j\| \le V$ are all simultaneously uniformly bounded**; the equal-duration case of Theorem 1; and whether exact all-drives vector-current iso-HHG pairs exist beyond linear polarization, e.g., for all elliptical/circular drives simultaneously in 2D $\mathbb{Z}_2$ vs. trivial or bulk TSC vs. trivial.
+- **Pulse protocols.** The separation of supports in Lemma 1 uses different durations. It does not treat a list containing different amplitudes or polarizations at the same duration. The constructed pairs depend on the list. They need not agree under arbitrary new drives.
+- **Materials.** Theorem 1 allows decoupled trivial bands in unbounded number. For fixed simultaneous bounds on band count, hopping range and velocities, the general strong-field problem using only $n\ge2$ remains open beyond the special cases above. The smooth folding in Section 5 does not impose finite hopping range.
+- **Numerics.** The two-band fit is grid-dependent. The open-wire results compare particular contrasts for one parameter set. Neither establishes identical continuum spectra.
+- **Linear response.** Theorems 3 and 4 use zero-temperature clean bulk response at the fundamental. Hall rounding is restricted to charge-conserving 2D insulators. The absorption test requires the extra optical hypothesis at a common frequency. Its lower bound depends on the sample. No general TI–TSC weak-field separator or test of superfluid weight is provided.

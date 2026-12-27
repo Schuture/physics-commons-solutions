@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduces tsc_converged_N40.json: dt-converged (dt=0.5, 0.25, 0.125) N=40,
+"""Reproduce tsc_converged_N40.json with step sizes 0.5, 0.25 and 0.125 at N=40,
 omega=0.02 (gap/omega=45) 1D Lutchyn-Oreg Rashba+SC MZM vs trivial ABS benchmark."""
 import json
 import numpy as np
