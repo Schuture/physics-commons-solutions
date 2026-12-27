@@ -29,17 +29,23 @@ Combines six observational pillars over (delta_G = Delta G / G_0, t_t [Myr]):
      - Anchored to modern (365.25 d/yr), de Winter+2020 rudist (70 Myr: 372 +/- 2 d/yr,
        conservative +/- 3 d/yr), and Huang+2024/Williams 2000 (250 Myr: 395 +/- 8 d/yr)
      - Two-rate tidal model with LLR post-step rate (9.6 +/- 2.0 d/yr/100Myr),
-       G^4 lunar tidal torque scaling, and +/- 50% Mesozoic dissipation systematic
+       Hut/Kaula CTL tidal spindown scaling (p_tide = 5 + 5*eta_R - 2*eta_I = 5.033,
+       fixed k_2; constant-Q 4.844 cross-checked), and +/- 50% Mesozoic dissipation systematic
      - Compressible BM3 Earth eta_I = -0.189 (range -0.159..-0.227) vs rigid (0) vs
        unphysical ideal-gas ablation (-2.0, removing geochronometry)
   6. Paleoclimate (Judd et al. 2024 PhanDA GMST+CO2 + 1D Budyko-Sellers EBM):
-     - Stage-to-stage temperature difference vs 1D EBM step (sigma_sys = 5 K default,
-       sensitivity 3 K and 10 K), plus exact Snowball Earth collapse boundary
+     - Corrected reference epoch: post-step (t_LB < t_t, incl. today) receives modern
+       insolation S_post = S_0; pre-step (t_LB >= t_t) receives S_pre = S_0*(1+dG)^(n_sun+2).
+     - Extended EBM lookup table S_pre/S_0 in [0.30, 5.20] (unclipped across full grid),
+       explicitly flagging pre-step Snowball Earth (dG < 0) and 3D GCM moist/runaway
+       greenhouse regimes (S_pre > 1.10 Leconte+13; > 1.21 Wolf & Toon 2015), with
+       sensitivity checks for S_pre <= 1.25 validity cap, B = 2.5 W/m^2/K, faint young Sun,
+       and zero-feedback gray-body (T ~ S^1/4) floor, at sigma_sys = 5 K and 10 K.
 
 Zero double-counting: DL uses either R22 (3492 eq.) OR Pantheon+ (1657 LCs), never both.
-Reproduce:
+Reproduce (from inside the submission directory):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \\
-  TMPDIR=$PWD/.tmp/PC-015571 python3 submission/PC-015571/joint_likelihood.py
+  python3 joint_likelihood.py
 """
 from __future__ import annotations
 import json, math, os, time
@@ -589,7 +595,7 @@ class RedDwarfLikelihood:
         p = (n_exc + 1) / (n_boot + 1)
         p_raw = n_exc / n_boot
         sig = float(norm.isf(p)) if p < 0.5 else 0.0
-        sig_raw = float(norm.isf(p_raw)) if 0 < p_raw < 0.5 else (float("inf") if p_raw == 0 else 0.0)
+        sig_raw = float(norm.isf(p_raw)) if 0 < p_raw < 0.5 else (None if p_raw == 0 else 0.0)
         return {
             "lookback": lookback, "dG_bench": dG_bench, "q_obs": float(q_obs),
             "sqrt_q": float(math.sqrt(max(0.0, q_obs))),
@@ -720,30 +726,95 @@ def chi2_geochron_grid(dG_arr: np.ndarray, t_arr: np.ndarray, eta_I: float = -0.
 
 
 class PaleoclimateLikelihood:
-    """1D diffusive Budyko-Sellers EBM + Judd et al. (2024) PhanDA GMST & CO2."""
-    def __init__(self, A_cal: float | None = None):
+    """1D diffusive Budyko-Sellers EBM + Judd et al. (2024) PhanDA GMST & CO2.
+
+    Reference epoch under G(t_LB)/G_0 = 1 (t_LB < t_t) and 1 + dG (t_LB >= t_t):
+      - Post-step Earth (t_LB < t_t, including today) has G = G_0 -> S_post = S_0.
+      - Pre-step Earth (t_LB >= t_t) has G = G_0*(1+dG) -> S_pre = S_0*(1+dG)^(n_sun+2).
+    """
+    def __init__(self, A_cal: float | None = None, B: float = 2.09):
         self.phanda = pd.read_csv(DATA / "PhanDA_GMSTandCO2_percentiles.csv")
-        self.B = 2.09
+        self.B = float(B)
         self.D = 0.649
         self.S0 = 1361.0
         self.aw, self.ai = 0.30, 0.62
         self.Ts, self.dTs = -10.0, 2.0
         self.N = 120
         if A_cal is None:
-            self.A = float(opt.brentq(lambda a: self._solve_ebm(1.0, 280.0, a, 14.0)[0] - 14.0, 190.0, 230.0, xtol=1e-5))
+            self.A = float(opt.brentq(lambda a: self._solve_ebm(1.0, 280.0, a, 14.0)[0] - 14.0, 175.0, 235.0, xtol=1e-5))
         else:
             self.A = float(A_cal)
-        # Precompute 2D lookup table (S_ratio in [0.55, 1.25], CO2 in [200, 1400] ppm)
-        self.s_grid = np.linspace(0.55, 1.25, 71)
+        # Extended 2D lookup table covering full S_pre/S_0 in [0.30, 5.20]
+        # (for dG in [-0.12, +0.20], n_sun in [4.0, 7.0]: min 0.88^9=0.3165, max 1.20^9=5.1598).
+        # Dense 0.01 spacing across [0.30, 1.30] resolves Snowball transition;
+        # 0.10 spacing on [1.40, 5.20] is exact (<1e-4 K) on the linear ice-free warm branch.
+        self.s_grid = np.concatenate([
+            np.linspace(0.30, 1.30, 101),
+            np.linspace(1.40, 5.20, 39),
+        ])
         self.c_grid = np.array([200.0, 300.0, 500.0, 750.0, 1000.0, 1300.0])
         self.T_warm = np.zeros((len(self.c_grid), len(self.s_grid)))
-        self.ice_after = np.zeros((len(self.c_grid), len(self.s_grid)))
+        self.ice_eq = np.zeros((len(self.c_grid), len(self.s_grid)))
         for ic, co2 in enumerate(self.c_grid):
             t0, _ = self._solve_ebm(1.0, co2, self.A, 22.0)
             for js, sr in enumerate(self.s_grid):
-                T_m, ice_f = self._solve_ebm(sr, co2, self.A, t0)
+                T_m, ice_f = self._solve_ebm(float(sr), float(co2), self.A, t0)
                 self.T_warm[ic, js] = T_m
-                self.ice_after[ic, js] = ice_f
+                self.ice_eq[ic, js] = ice_f
+        # Also build spatially resolved 1D Stefan-Boltzmann OLR (eps*sigma*T^4, zero WV feedback) table
+        self._sigma_sb = 5.670374419e-8
+        self.eps_sb = float(opt.brentq(lambda e: self._solve_ebm_sb(1.0, 280.0, e, 14.0)[0] - 14.0, 0.4, 0.9, xtol=1e-6))
+        self.T_sb1d = np.zeros((len(self.c_grid), len(self.s_grid)))
+        self.ice_sb1d = np.zeros((len(self.c_grid), len(self.s_grid)))
+        for ic, co2 in enumerate(self.c_grid):
+            for js, sr in enumerate(self.s_grid):
+                Tm, icf = self._solve_ebm_sb(float(sr), float(co2), self.eps_sb, 22.0)
+                self.T_sb1d[ic, js] = Tm
+                self.ice_sb1d[ic, js] = icf
+
+    def _solve_ebm_sb(self, S_ratio: float, co2_ppm: float, eps_sb: float, T_init: float):
+        """1D diffusive EBM with nonlinear Stefan-Boltzmann OLR = eps_sb*sigma*T^4 - dF (zero WV feedback).
+
+        Uses semi-implicit tangent-linearized pseudo-transient stepping so the tridiagonal operator
+        is strictly diagonally dominant and converges monotonically across partial-polar-ice states.
+        """
+        N = self.N
+        dx = 1.0 / N
+        x = (np.arange(N) + 0.5) * dx
+        xe = np.linspace(0.0, 1.0, N + 1)
+        s = 1.0 - 0.241 * (3.0 * x**2 - 1.0)
+        s /= np.mean(s)
+        Q = 0.25 * self.S0
+        dF = 5.35 * math.log(co2_ppm / 280.0)
+        k = self.D * (1.0 - xe**2) / dx
+        k[0] = 0.0
+        dt = 0.25
+        T = np.full(N, T_init, dtype=float)
+        for _ in range(3000):
+            u = np.clip((T - self.Ts) / self.dTs, -40.0, 40.0)
+            al = 0.5 * (self.aw + self.ai) + 0.5 * (self.aw - self.ai) * np.tanh(u)
+            TK = np.maximum(50.0, T + 273.15)
+            O = eps_sb * self._sigma_sb * (TK ** 4) - dF
+            dO = 4.0 * eps_sb * self._sigma_sb * (TK ** 3)
+            flux = -k[1:-1] * (T[1:] - T[:-1])
+            LT = np.zeros(N); LT[0] = -flux[0] / dx; LT[-1] = flux[-1] / dx; LT[1:-1] = (flux[:-1] - flux[1:]) / dx
+            F = Q * S_ratio * s * (1.0 - al) - O + LT
+            if float(np.max(np.abs(F))) < 1e-8:
+                return float(np.mean(T)), float(np.mean(T < self.Ts))
+            ab = np.zeros((3, N))
+            ab[0, 1:] = -k[1:-1] / dx
+            ab[1, :] = (1.0 / dt + dO) + (k[:-1] + k[1:]) / dx
+            ab[2, :-1] = -k[1:-1] / dx
+            T = T + 0.5 * la.solve_banded((1, 1), ab, F)
+        return float(np.mean(T)), float(np.mean(T < self.Ts))
+
+    def _interp_ebm_sb(self, S_ratio: np.ndarray, co2_ppm: float):
+        ic = int(np.searchsorted(self.c_grid, co2_ppm) - 1)
+        ic = max(0, min(len(self.c_grid) - 2, ic))
+        w = (co2_ppm - self.c_grid[ic]) / (self.c_grid[ic + 1] - self.c_grid[ic])
+        Tw = (1 - w) * np.interp(S_ratio, self.s_grid, self.T_sb1d[ic]) + w * np.interp(S_ratio, self.s_grid, self.T_sb1d[ic + 1])
+        ice = (1 - w) * np.interp(S_ratio, self.s_grid, self.ice_sb1d[ic]) + w * np.interp(S_ratio, self.s_grid, self.ice_sb1d[ic + 1])
+        return Tw, ice
 
     def _solve_ebm(self, S_ratio: float, co2_ppm: float, A: float, T_init: float):
         N = self.N
@@ -778,14 +849,22 @@ class PaleoclimateLikelihood:
         ic = max(0, min(len(self.c_grid) - 2, ic))
         w = (co2_ppm - self.c_grid[ic]) / (self.c_grid[ic + 1] - self.c_grid[ic])
         Tw = (1 - w) * np.interp(S_ratio, self.s_grid, self.T_warm[ic]) + w * np.interp(S_ratio, self.s_grid, self.T_warm[ic + 1])
-        ice = (1 - w) * np.interp(S_ratio, self.s_grid, self.ice_after[ic]) + w * np.interp(S_ratio, self.s_grid, self.ice_after[ic + 1])
+        ice = (1 - w) * np.interp(S_ratio, self.s_grid, self.ice_eq[ic]) + w * np.interp(S_ratio, self.s_grid, self.ice_eq[ic + 1])
         return Tw, ice
 
     def eval_grid(self, dG_arr: np.ndarray, t_arr: np.ndarray, n_sun: float = 5.6,
-                  sigma_sys_K: float = 5.0):
-        """Compare EBM step dT = T(post) - T(pre) vs PhanDA stage-to-stage dT across t_t.
+                  sigma_sys_K: float = 5.0, cap_S_hi: float | None = None,
+                  use_fys: bool = False, model_mode: str = "ebm", dt_win: float = 6.0):
+        """Compare step dT = T(post) - T(pre) vs PhanDA stage-to-stage dT across t_t.
 
-        Uses PhanDA GMST_50 and symmetric half-width (GMST_84 - GMST_16)/2.
+        Post-step Earth (t_LB < t_t, incl. today) receives S_post = S_0 (or S_FYS(t));
+        Pre-step Earth (t_LB >= t_t) receives S_pre = S_post * (1 + dG)^(n_sun + 2).
+
+        Returns:
+          chi2: (n_t, n_dG) paleoclimate chi2
+          snowball_pre: (n_t, n_dG) bool, True where pre-step Earth enters Snowball (dG < 0)
+          runaway_L13: (n_t, n_dG) bool, True where S_pre/S_0 > 1.10 (Leconte+13 3D GCM runaway)
+          runaway_WT15: (n_t, n_dG) bool, True where S_pre/S_0 > 1.21 (Wolf&Toon 15 3D GCM runaway)
         """
         df = self.phanda.sort_values("AverageAge")
         ages = df["AverageAge"].values
@@ -795,16 +874,13 @@ class PaleoclimateLikelihood:
 
         n_t, n_g = len(t_arr), len(dG_arr)
         chi2 = np.zeros((n_t, n_g))
-        snowball = np.zeros((n_t, n_g), dtype=bool)
-        runaway = np.zeros((n_t, n_g), dtype=bool)
-        S_rat = (1.0 + dG_arr) ** (-(n_sun + 2.0))
-        # Clip S_rat to lookup table [0.55, 1.25] (conservative against excluding large negative dG
-        # such as MP21, where S_rat=1.88 at n=4.0 and 2.23 at n=5.6 would enter runaway greenhouse).
-        S_rat_clip = np.clip(S_rat, self.s_grid[0], self.s_grid[-1])
+        snowball_pre = np.zeros((n_t, n_g), dtype=bool)
+        runaway_L13 = np.zeros((n_t, n_g), dtype=bool)
+        runaway_WT15 = np.zeros((n_t, n_g), dtype=bool)
+        S_factor = (1.0 + dG_arr) ** (n_sun + 2.0)
+
         for i, t in enumerate(t_arr):
-            # Smoothly compare stage-to-stage GMST across a +/- 6 Myr window centered on t
-            # (eliminating discontinuous stage-boundary jumps while tracking real PhanDA curve!)
-            dt_win = 6.0
+            # Smoothly compare stage-to-stage GMST across a +/- dt_win Myr window centered on t
             gm_post = float(np.interp(max(0.0, t - dt_win), ages, gmst))
             gm_pre = float(np.interp(min(ages[-1], t + dt_win), ages, gmst))
             sg_post = float(np.interp(max(0.0, t - dt_win), ages, sig))
@@ -812,13 +888,36 @@ class PaleoclimateLikelihood:
             dT_obs = gm_post - gm_pre
             s_tot = math.sqrt(sg_post**2 + sg_pre**2 + sigma_sys_K**2)
             co2_t = float(np.clip(np.interp(t, ages, co2), 200.0, 1300.0))
-            T_pre, _ = self._interp_ebm(np.array([1.0]), co2_t)
-            T_post, ice_post = self._interp_ebm(S_rat_clip, co2_t)
-            dT_pred = T_post - float(T_pre[0])
-            snowball[i] = (ice_post > 0.99) | (S_rat < self.s_grid[0])
-            runaway[i] = S_rat > self.s_grid[-1]
+
+            s_post = (1.0 / (1.0 + 0.4 * (t / 4567.0))) if use_fys else 1.0
+            S_pre = s_post * S_factor
+            S_pre_eval = np.minimum(S_pre, cap_S_hi) if cap_S_hi is not None else S_pre
+            S_pre_eval = np.clip(S_pre_eval, self.s_grid[0], self.s_grid[-1])
+
+            if model_mode == "ebm":
+                T_post, _ = self._interp_ebm(np.array([s_post]), co2_t)
+                T_pre, ice_pre = self._interp_ebm(S_pre_eval, co2_t)
+                dT_pred = float(T_post[0]) - T_pre
+                snowball_pre[i] = ice_pre > 0.99
+            elif model_mode == "sb1d":
+                # Spatially resolved 1D latitudinal Stefan-Boltzmann EBM (eps*sigma*T^4, zero WV feedback)
+                T_post, _ = self._interp_ebm_sb(np.array([s_post]), co2_t)
+                T_pre, ice_pre = self._interp_ebm_sb(S_pre_eval, co2_t)
+                dT_pred = float(T_post[0]) - T_pre
+                snowball_pre[i] = ice_pre > 0.99
+            elif model_mode == "blackbody":
+                # Zero-water-vapor-feedback 0D Stefan-Boltzmann floor anchored to observed post-step GMST
+                T_post_K = gm_post + 273.15
+                T_pre_K = T_post_K * (S_factor ** 0.25)
+                dT_pred = T_post_K - T_pre_K
+                snowball_pre[i] = S_pre < 0.9069
+            else:
+                raise ValueError(f"Unknown model_mode: {model_mode}")
+
+            runaway_L13[i] = S_pre > 1.10
+            runaway_WT15[i] = S_pre > 1.21
             chi2[i] = ((dT_pred - dT_obs) / s_tot) ** 2
-        return chi2, snowball, runaway
+        return chi2, snowball_pre, runaway_L13, runaway_WT15
 
 
 # ==============================================================================
@@ -846,7 +945,7 @@ def summarize_surface(name: str, dG_arr: np.ndarray, t_arr: np.ndarray,
         ii, jj = np.unravel_index(idx, chi2_tot.shape)
         c2_v = float(chi2_tot[ii, jj])
         parts = {k: float(v[ii, jj] - v[ii, c2_gr_idx]) for k, v in c2_parts.items()} if c2_parts else {}
-        dchi2_excl_h0 = float(sum(val for k, val in parts.items() if k != "H0")) if parts else float("nan")
+        dchi2_excl_h0 = float(sum(val for k, val in parts.items() if k != "H0")) if parts else None
         return {
             "dG": float(dG_arr[jj]), "t_Myr": float(t_arr[ii]),
             "H0_DL": float(H0_dl[ii, jj]),
@@ -855,7 +954,7 @@ def summarize_surface(name: str, dG_arr: np.ndarray, t_arr: np.ndarray,
             "dchi2_excl_H0": dchi2_excl_h0,
             "dchi2_vs_min": float(c2_v - c2_min),
             "sigma_vs_GR": float(math.sqrt(max(0.0, c2_v - c2_gr_min))),
-            "sigma_excl_H0": float(math.sqrt(max(0.0, dchi2_excl_h0))) if math.isfinite(dchi2_excl_h0) else float("nan"),
+            "sigma_excl_H0": float(math.sqrt(max(0.0, dchi2_excl_h0))) if dchi2_excl_h0 is not None else None,
             "sigma_vs_min": float(math.sqrt(max(0.0, c2_v - c2_min))),
             "parts_dchi2_vs_GR": parts,
         }
@@ -879,8 +978,11 @@ def main():
     print("Loading exact-covariance caches & building models...")
     dl = DistanceLadder()
     rd = RedDwarfLikelihood()
-    ebm = PaleoclimateLikelihood()
-    print(f"  EBM A_cal={ebm.A:.4f}; RD mass-indep spread={rd.mass_indep_max_spread:.5f}, "
+    ebm = PaleoclimateLikelihood(B=2.09)
+    ebm_B17 = PaleoclimateLikelihood(B=1.70)
+    ebm_B25 = PaleoclimateLikelihood(B=2.50)
+    print(f"  EBM A_cal={ebm.A:.4f} (B=2.09), A_cal_B17={ebm_B17.A:.4f} (B=1.70), A_cal_B25={ebm_B25.A:.4f} (B=2.50), s_grid=[{ebm.s_grid[0]:.2f},{ebm.s_grid[-1]:.2f}]; "
+          f"RD mass-indep spread={rd.mass_indep_max_spread:.5f}, "
           f"rec_max_err={rd.rec_max_err:.5f}, OOS extrap [0.13..0.18] med={rd.oos_extrap_med_err:.5f} max={rd.oos_extrap_max_err:.5f}")
 
     # 1. Exact reproduction checks of prior papers
@@ -926,6 +1028,27 @@ def main():
     }
     print(f"  R22 cal-step @31.75: dM={repro['R22_cal_step_at_31.75']['dM_cal']:+.4f}+/-{repro['R22_cal_step_at_31.75']['sdM_cal']:.4f}, dchi2={repro['R22_cal_step_at_31.75']['dchi2']:.2f} (Ruchika+24: M_B1=-19.32, M'_B2=-19.22)")
     print(f"  R22 cal-step MAX @mu={repro['R22_cal_step_max']['mu_t']:.3f} ({repro['R22_cal_step_max']['t_Myr']:.1f} Myr): dM={repro['R22_cal_step_max']['dM_cal']:+.4f}+/-{repro['R22_cal_step_max']['sdM_cal']:.4f}, dchi2={repro['R22_cal_step_max']['dchi2']:.2f}")
+    # Fast correlated-Gaussian look-elsewhere cross-check on R22 intra-calibrator step scan
+    G_S_lee = r22d["G_mat"][39:78, 39:78]
+    M_lee = (r22d["mu_cuts"][None, :] >= r22d["cal_step_mu_t"][:, None]).astype(float)
+    M_lee[:, -1] = 0.0
+    C_lee = M_lee @ G_S_lee @ M_lee.T
+    var_lee = np.diag(C_lee)
+    ev_lee, evec_lee = la.eigh(C_lee)
+    L_lee = evec_lee * np.sqrt(np.maximum(ev_lee, 0.0))[None, :]
+    mid_lee = (r22d["cal_step_n_ge"] >= 10) & (r22d["cal_step_n_ge"] <= 67)
+    T_obs_lee = float(np.max(r22d["cal_step_dchi2"]))
+    rng_lee = np.random.default_rng(20261225)
+    lee_rows = []
+    for n_sim_l in (5000, 10000, 20000):
+        Y_l = L_lee @ rng_lee.standard_normal((len(r22d["cal_step_mu_t"]), n_sim_l))
+        T_l = (Y_l ** 2) / var_lee[:, None]
+        lee_rows.append({
+            "n_sim": n_sim_l,
+            "p_all": float((int(np.sum(np.max(T_l, axis=0) >= T_obs_lee)) + 1) / (n_sim_l + 1)),
+            "p_mid10_67": float((int(np.sum(np.max(T_l[mid_lee], axis=0) >= T_obs_lee)) + 1) / (n_sim_l + 1)),
+        })
+    repro["R22_cal_step_lee_repro"] = lee_rows
 
     # Pantheon+ 1657 step check (reproducing 2612.12937 Table 2)
     pp = dl.pp
@@ -965,6 +1088,18 @@ def main():
     c2_geo_rig = chi2_geochron_grid(dG_grid, t_grid, eta_I=0.0, eta_R=0.0, two_rate=True, f_tide_sig=0.50, tidal_mode="ctl")
     c2_clim = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=5.0) for n in [4.0, 5.6, 7.0]}
     c2_clim_10 = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=10.0) for n in [4.0, 5.6, 7.0]}
+    c2_clim_cap125 = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=5.0, cap_S_hi=1.25) for n in [4.0, 5.6]}
+    c2_clim_10_cap125 = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=10.0, cap_S_hi=1.25) for n in [4.0, 5.6]}
+    c2_clim_fys = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=5.0, use_fys=True) for n in [4.0, 5.6]}
+    c2_clim_10_fys = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=10.0, use_fys=True) for n in [4.0, 5.6]}
+    c2_clim_B17 = {n: ebm_B17.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=5.0) for n in [4.0, 5.6]}
+    c2_clim_10_B17 = {n: ebm_B17.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=10.0) for n in [4.0, 5.6]}
+    c2_clim_B25 = {n: ebm_B25.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=5.0) for n in [4.0, 5.6]}
+    c2_clim_10_B25 = {n: ebm_B25.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=10.0) for n in [4.0, 5.6]}
+    c2_clim_sb1d = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=5.0, model_mode="sb1d") for n in [4.0, 5.6]}
+    c2_clim_10_sb1d = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=10.0, model_mode="sb1d") for n in [4.0, 5.6]}
+    c2_clim_bb = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=5.0, model_mode="blackbody") for n in [4.0, 5.6]}
+    c2_clim_10_bb = {n: ebm.eval_grid(dG_grid, t_grid, n_sun=n, sigma_sys_K=10.0, model_mode="blackbody") for n in [4.0, 5.6]}
 
     # 3. Evaluate the full model-variant matrix!
     print("\n=== 2. Unified Joint Likelihood Model Matrix ===")
@@ -973,33 +1108,45 @@ def main():
     saved_surfaces = {}
 
     variants = [
-        # (name, dl_type, beta_sn, beta_cep, n_sun, cmb_mode, rd_key, sol_sig, use_geo, use_clim, geo_eta)
-        ("V1_Core_R22_WL_B4_n5.6",       "r22",    1.46, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V2_Core_R22_WL_B4_n4.0",       "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V3_Core_R22_WL_B4_n7.0",       "r22",    1.46, 4.66, 7.0, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V4_Core_R22_WL_B0_n5.6",       "r22",    1.46, 0.66, 5.6, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V5_Core_R22_WL_B0_n4.0",       "r22",    1.46, 0.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V6_Core_R22_Ch_B0_n5.6",       "r22",   -1.50, 0.66, 5.6, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V7_Core_R22_Ch_B4_n5.6",       "r22",   -1.50, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V8_Full_R22_WL_B4_n5.6",       "r22",    1.46, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, True,  True,  -0.189),
-        ("V9_Full_R22_WL_B4_n4.0",       "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, True,  True,  -0.189),
-        ("V10_Full_PP1657_WL_B4_n5.6",   "pp_rel", 1.46, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, True,  True,  -0.189),
-        ("V11_Core_PP1657_WL_B4_n4.0",   "pp_rel", 1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V12_Core_PPno62_WL_B4_n4.0",   "pp_no62",1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V13_Core_R22_WL_B4_n4.0_noBBN","r22",    1.46, 4.66, 4.0, "P20_DESI",        "8",    0.30, False, False, -0.189),
-        ("V14_Stress_noJ_m1R_n4_decG",   "r22",    1.46, 4.66, 4.0, "decoupled_P18",   "7r1",  0.30, False, False, -0.189),
-        ("V15_Stress_noJ_n4_decG_B4",    "r22",    1.46, 4.66, 4.0, "decoupled_P18",   "7",    0.30, False, False, -0.189),
-        ("V16_Stress_noJ_n5.6_decG_B4",  "r22",    1.46, 4.66, 5.6, "decoupled_P18",   "7",    0.30, False, False, -0.189),
-        ("V17_Stress_noJ_m1R_n4_CMB25",  "r22",    1.46, 4.66, 4.0, "decoupled_CMB25", "7r1",  0.30, False, False, -0.189),
-        ("V18_Full_noJ_m1R_n4_B4",       "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "7r1",  0.30, True,  True,  -0.227),
-        ("V19_Core_R22_WL_B4_n4_nomSol", "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.12, False, False, -0.189),
-        ("V20_Core_R22_WL_B4_n5.6_decG", "r22",    1.46, 4.66, 5.6, "decoupled_P18",   "8",    0.30, False, False, -0.189),
-        ("V21_NoEarth_PP1701_WL_B4_n4",  "pp_all", 1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V22_NoEarth_R22_WL_B4_n4_cH0", "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, False, -0.189),
-        ("V23_Full_R22_WL_B4_n4_sC10",   "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, True,  True,  -0.189),
+        # (name, dl_type, beta_sn, beta_cep, n_sun, cmb_mode, rd_key, sol_sig, use_geo, clim_mode, geo_eta)
+        ("V1_Core_R22_WL_B4_n5.6",       "r22",    1.46, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V2_Core_R22_WL_B4_n4.0",       "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V3_Core_R22_WL_B4_n7.0",       "r22",    1.46, 4.66, 7.0, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V4_Core_R22_WL_B0_n5.6",       "r22",    1.46, 0.66, 5.6, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V5_Core_R22_WL_B0_n4.0",       "r22",    1.46, 0.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V6_Core_R22_Ch_B0_n5.6",       "r22",   -1.50, 0.66, 5.6, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V7_Core_R22_Ch_B4_n5.6",       "r22",   -1.50, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V8_Full_R22_WL_B4_n5.6",       "r22",    1.46, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, True,  "ebm5",   -0.189),
+        ("V9_Full_R22_WL_B4_n4.0",       "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, True,  "ebm5",   -0.189),
+        ("V10_Full_PP1657_WL_B4_n5.6",   "pp_rel", 1.46, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, True,  "ebm5",   -0.189),
+        ("V11_Core_PP1657_WL_B4_n4.0",   "pp_rel", 1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V12_Core_PPno62_WL_B4_n4.0",   "pp_no62",1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V13_Core_R22_WL_B4_n4.0_noBBN","r22",    1.46, 4.66, 4.0, "P20_DESI",        "8",    0.30, False, None,     -0.189),
+        ("V14_Stress_noJ_m1R_n4_decG",   "r22",    1.46, 4.66, 4.0, "decoupled_P18",   "7r1",  0.30, False, None,     -0.189),
+        ("V15_Stress_noJ_n4_decG_B4",    "r22",    1.46, 4.66, 4.0, "decoupled_P18",   "7",    0.30, False, None,     -0.189),
+        ("V16_Stress_noJ_n5.6_decG_B4",  "r22",    1.46, 4.66, 5.6, "decoupled_P18",   "7",    0.30, False, None,     -0.189),
+        ("V17_Stress_noJ_m1R_n4_CMB25",  "r22",    1.46, 4.66, 4.0, "decoupled_CMB25", "7r1",  0.30, False, None,     -0.189),
+        ("V18_Full_noJ_m1R_n4_B4",       "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "7r1",  0.30, True,  "ebm5",   -0.227),
+        ("V19_Core_R22_WL_B4_n4_nomSol", "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.12, False, None,     -0.189),
+        ("V20_Core_R22_WL_B4_n5.6_decG", "r22",    1.46, 4.66, 5.6, "decoupled_P18",   "8",    0.30, False, None,     -0.189),
+        ("V21_NoEarth_PP1701_WL_B4_n4",  "pp_all", 1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V22_NoEarth_R22_WL_B4_n4_cH0", "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, False, None,     -0.189),
+        ("V23_Full_R22_WL_B4_n4_sC10",   "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, True,  "ebm10",  -0.189),
+        # Explicit Core escape-corner coupled-G/BBN checks (Review Point 2):
+        ("V24_Core_noJ_n4_BBN",          "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "7",    0.30, False, None,     -0.189),
+        ("V25_Core_noJ_n4_noBBN",        "r22",    1.46, 4.66, 4.0, "P20_DESI",        "7",    0.30, False, None,     -0.189),
+        ("V26_Core_noJ_m1R_n4_BBN",      "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "7r1",  0.30, False, None,     -0.189),
+        # Explicit Full climate-validity sensitivity checks (Review Point 1):
+        ("V27_Full_R22_n5.6_cap125",     "r22",    1.46, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, True,  "cap125", -0.189),
+        ("V28_Full_R22_n4_cap125",       "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, True,  "cap125", -0.189),
+        ("V29_Full_noJ_m1R_n4_cap125",   "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "7r1",  0.30, True,  "cap125", -0.227),
+        ("V30_Full_R22_n5.6_B25",        "r22",    1.46, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, True,  "B25",    -0.189),
+        ("V31_Full_R22_n5.6_BBfloor",    "r22",    1.46, 4.66, 5.6, "P20_DESI_BBN",    "8",    0.30, True,  "bb5",    -0.189),
+        ("V32_Full_noJ_m1R_n4_BBfloor",  "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "7r1",  0.30, True,  "bb5",    -0.227),
+        ("V33_Full_R22_n4_sC10_BBfloor", "r22",    1.46, 4.66, 4.0, "P20_DESI_BBN",    "8",    0.30, True,  "bb10",   -0.189),
     ]
 
-    for (name, dl_t, bsn, bcep, nsun, cmb_m, rd_k, ssig, ugeo, uclim, geta) in variants:
+    for (name, dl_t, bsn, bcep, nsun, cmb_m, rd_k, ssig, ugeo, clim_mode, geta) in variants:
         if dl_t == "r22":
             c2_dl, H0_dl, _, vg = dl.eval_r22_grid(dG_grid, t_grid, bsn, bcep)
         elif dl_t == "pp_rel":
@@ -1017,8 +1164,16 @@ def main():
             cg = c2_geo_soft if geta < -0.20 else (c2_geo_rig if abs(geta) < 1e-6 else c2_geo_bm3)
             parts["Geo"] = cg
             c2_tot = c2_tot + cg
-        if uclim:
-            cc = c2_clim_10[nsun][0] if "sC10" in name else c2_clim[nsun][0]
+        if clim_mode is not None:
+            cc_map = {
+                "ebm5": c2_clim[nsun][0],
+                "ebm10": c2_clim_10[nsun][0],
+                "cap125": c2_clim_cap125[nsun][0],
+                "B25": c2_clim_B25[nsun][0],
+                "bb5": c2_clim_bb[nsun][0],
+                "bb10": c2_clim_10_bb[nsun][0],
+            }
+            cc = cc_map[clim_mode]
             parts["Clim"] = cc
             c2_tot = c2_tot + cc
         s = summarize_surface(name, dG_grid, t_grid, c2_tot, H0_dl, c2_parts=parts)
@@ -1028,13 +1183,64 @@ def main():
                     "V6_Core_R22_Ch_B0_n5.6", "V4_Core_R22_WL_B0_n5.6"):
             saved_surfaces[name] = {
                 "chi2": c2_tot, "H0_dl": H0_dl, "parts": parts,
-                "snowball": c2_clim[nsun][1],
+                "snowball_pre": c2_clim[nsun][1],
+                "runaway_L13": c2_clim[nsun][2],
+                "runaway_WT15": c2_clim[nsun][3],
             }
         fs_txt = (f"dG={s['full_solve_H0le68.4']['dG']:+.3f}@{s['full_solve_H0le68.4']['t_Myr']:.0f}Myr "
                   f"dchi2={s['full_solve_H0le68.4']['dchi2_vs_GR']:+.2f} "
                   f"exclH0={s['full_solve_H0le68.4']['dchi2_excl_H0']:+.2f}({s['full_solve_H0le68.4']['sigma_excl_H0']:.2f}sig)"
                   if s["full_solve_H0le68.4"] else "NONE")
         print(f"  {name:30s} | best dG={s['best_dG']:+.3f}@{s['best_t_Myr']:5.1f} H0={s['best_H0_DL']:.2f} dchi2={s['dchi2_min_vs_GR']:+6.2f} | solve(<=68.4): {fs_txt}")
+
+    # Dedicated Climate Sensitivity Table across V8, V9, V10, V18, V23
+    c2_dl_r22_wl, H0_r22_wl, _, vg_r22 = dl.eval_r22_grid(dG_grid, t_grid, 1.46, 4.66)
+    c2_dl_pp_wl, H0_pp_wl, _, vg_pp = dl.eval_pp_grid("rel", dG_grid, t_grid, 1.46, 4.66, om_mode="free")
+    c2_cmb_r22, c2_lam_r22, c2_h0_r22 = chi2_cmb_bao_grid(dG_grid, H0_r22_wl, vg_r22, "P20_DESI_BBN")
+    c2_cmb_pp, c2_lam_pp, c2_h0_pp = chi2_cmb_bao_grid(dG_grid, H0_pp_wl, vg_pp, "P20_DESI_BBN")
+    climate_sensitivity = {}
+    for cm_tag, c5_dict, c10_dict in [
+        ("ebm_extended_B1.70", c2_clim_B17, c2_clim_10_B17),
+        ("ebm_extended_B2.09", c2_clim, c2_clim_10),
+        ("ebm_capped_S1.25", c2_clim_cap125, c2_clim_10_cap125),
+        ("ebm_faint_young_sun", c2_clim_fys, c2_clim_10_fys),
+        ("ebm_extended_B2.50", c2_clim_B25, c2_clim_10_B25),
+        ("ebm_1D_StefanBoltzmann", c2_clim_sb1d, c2_clim_10_sb1d),
+        ("blackbody_floor", c2_clim_bb, c2_clim_10_bb),
+    ]:
+        rows_cm = {}
+        for vtag, dl_m, h0_m, cmb_m, lam_m, h0p_m, rd_m, sol_m, geo_m, nsun, use10 in [
+            ("V8",  c2_dl_r22_wl, H0_r22_wl, c2_cmb_r22, c2_lam_r22, c2_h0_r22, c2_rd_8,    c2_sol[5.6], c2_geo_bm3,  5.6, False),
+            ("V9",  c2_dl_r22_wl, H0_r22_wl, c2_cmb_r22, c2_lam_r22, c2_h0_r22, c2_rd_8,    c2_sol[4.0], c2_geo_bm3,  4.0, False),
+            ("V10", c2_dl_pp_wl,  H0_pp_wl,  c2_cmb_pp,  c2_lam_pp,  c2_h0_pp,  c2_rd_8,    c2_sol[5.6], c2_geo_bm3,  5.6, False),
+            ("V18", c2_dl_r22_wl, H0_r22_wl, c2_cmb_r22, c2_lam_r22, c2_h0_r22, c2_rd_7_r1, c2_sol[4.0], c2_geo_soft, 4.0, False),
+            ("V23", c2_dl_r22_wl, H0_r22_wl, c2_cmb_r22, c2_lam_r22, c2_h0_r22, c2_rd_8,    c2_sol[4.0], c2_geo_bm3,  4.0, True),
+        ]:
+            cc_m = c10_dict[nsun][0] if use10 else c5_dict[nsun][0]
+            parts_m = {"DL": dl_m, "RD": rd_m, "Solar": sol_m, "CMB_G": lam_m, "H0": h0p_m, "Geo": geo_m, "Clim": cc_m}
+            s_m = summarize_surface(f"{vtag}_{cm_tag}", dG_grid, t_grid, dl_m + rd_m + sol_m + cmb_m + geo_m + cc_m, h0_m, c2_parts=parts_m)
+            rows_cm[vtag] = s_m["full_solve_H0le68.4"]
+        climate_sensitivity[cm_tag] = rows_cm
+
+    # Dedicated Core Escape-Corner Breakdown (Review Point 2)
+    core_escape_corner = []
+    for dl_lbl, dl_m, h0_m, vg_m in [("R22", c2_dl_r22_wl, H0_r22_wl, vg_r22), ("PP1657", c2_dl_pp_wl, H0_pp_wl, vg_pp)]:
+        for rd_lbl, rd_m in [("RD8", c2_rd_8), ("noJ2343", c2_rd_7), ("noJ2343_m1R", c2_rd_7_r1)]:
+            for nsun in [4.0, 5.6]:
+                for cmb_m in ["P20_DESI_BBN", "P20_DESI", "decoupled_P18"]:
+                    if dl_lbl == "PP1657" and nsun == 5.6:
+                        continue
+                    c_cmb, c_lam, c_h0 = chi2_cmb_bao_grid(dG_grid, h0_m, vg_m, cmb_m)
+                    parts_e = {"DL": dl_m, "RD": rd_m, "Solar": c2_sol[nsun], "CMB_G": c_lam, "H0": c_h0}
+                    s_e = summarize_surface(f"{dl_lbl}_{rd_lbl}_n{nsun}_{cmb_m}", dG_grid, t_grid,
+                                            dl_m + rd_m + c2_sol[nsun] + c_cmb, h0_m, c2_parts=parts_e)
+                    fs_e = s_e["full_solve_H0le68.4"]
+                    core_escape_corner.append({
+                        "dl": dl_lbl, "rd": rd_lbl, "n_sun": nsun, "cmb_mode": cmb_m,
+                        "dG": fs_e["dG"], "t_Myr": fs_e["t_Myr"], "H0_DL": fs_e["H0_DL"],
+                        "dchi2_vs_GR": fs_e["dchi2_vs_GR"], "dchi2_excl_H0": fs_e["dchi2_excl_H0"],
+                        "sigma_excl_H0": fs_e["sigma_excl_H0"], "parts": fs_e["parts_dchi2_vs_GR"],
+                    })
 
     # 4. Specific Benchmark Table (EGSM, OGSM, GSM-130, MP21, PP-step)
     print("\n=== 3. Specific Benchmark Breakdown (dchi2 relative to GR dG=0 at same t_t) ===")
@@ -1070,10 +1276,16 @@ def main():
         d_geo_cq = float(c2_geo_bm3_cq[it, ig] - c2_geo_bm3_cq[it, ig0])
         d_cl4 = float(c2_clim[4.0][0][it, ig] - c2_clim[4.0][0][it, ig0])
         d_cl56 = float(c2_clim[5.6][0][it, ig] - c2_clim[5.6][0][it, ig0])
+        d_cl4_cap = float(c2_clim_cap125[4.0][0][it, ig] - c2_clim_cap125[4.0][0][it, ig0])
+        d_cl56_cap = float(c2_clim_cap125[5.6][0][it, ig] - c2_clim_cap125[5.6][0][it, ig0])
+        d_cl4_bb = float(c2_clim_bb[4.0][0][it, ig] - c2_clim_bb[4.0][0][it, ig0])
+        d_cl56_bb = float(c2_clim_bb[5.6][0][it, ig] - c2_clim_bb[5.6][0][it, ig0])
         sb4 = bool(c2_clim[4.0][1][it, ig])
         sb56 = bool(c2_clim[5.6][1][it, ig])
-        rg4 = bool(c2_clim[4.0][2][it, ig])
-        rg56 = bool(c2_clim[5.6][2][it, ig])
+        rg_l13_4 = bool(c2_clim[4.0][2][it, ig])
+        rg_l13_56 = bool(c2_clim[5.6][2][it, ig])
+        rg_wt15_4 = bool(c2_clim[4.0][3][it, ig])
+        rg_wt15_56 = bool(c2_clim[5.6][3][it, ig])
         d_core_56 = d_dl + d_rd8 + d_s56 + d_lam + d_h0
         d_core_4 = d_dl + d_rd8 + d_s4 + d_lam + d_h0
         d_core_56_ex = d_dl + d_rd8 + d_s56 + d_lam
@@ -1082,16 +1294,24 @@ def main():
         d_full_4 = d_core_4 + d_geo + d_cl4
         d_full_56_ex = d_core_56_ex + d_geo + d_cl56
         d_full_4_ex = d_core_4_ex + d_geo + d_cl4
+        d_full_56_cap = d_core_56 + d_geo + d_cl56_cap
+        d_full_4_cap = d_core_4 + d_geo + d_cl4_cap
         row = {
             "benchmark": bname, "dG": dg, "t_Myr": tt, "H0_R22": H_dl, "H0_PP": float(H_pp_g[0, 1]),
+            "S_pre_n4": float((1.0 + dg) ** 6.0), "S_pre_n5.6": float((1.0 + dg) ** 7.6),
             "d_R22": d_dl, "d_PP1657": d_pp, "d_RD8": d_rd8, "d_RD7": d_rd7, "d_RD7_m1R": d_rd7r,
             "d_Solar_n4": d_s4, "d_Solar_n5.6": d_s56, "d_Solar_n7": d_s7,
             "d_CMB_G": d_lam, "d_H0": d_h0, "d_Geo_BM3": d_geo, "d_Geo_BM3_CQ": d_geo_cq,
-            "d_Clim_n4": d_cl4, "d_Clim_n5.6": d_cl56, "SB_n4": sb4, "SB_n5.6": sb56,
-            "S_rat_clipped_hi_n4": rg4, "S_rat_clipped_hi_n5.6": rg56,
+            "d_Clim_n4": d_cl4, "d_Clim_n5.6": d_cl56,
+            "d_Clim_n4_cap125": d_cl4_cap, "d_Clim_n5.6_cap125": d_cl56_cap,
+            "d_Clim_n4_BB": d_cl4_bb, "d_Clim_n5.6_BB": d_cl56_bb,
+            "SB_pre_n4": sb4, "SB_pre_n5.6": sb56,
+            "runaway_L13_n4": rg_l13_4, "runaway_L13_n5.6": rg_l13_56,
+            "runaway_WT15_n4": rg_wt15_4, "runaway_WT15_n5.6": rg_wt15_56,
             "d_Core_n5.6": d_core_56, "d_Core_n4": d_core_4,
             "d_Core_n5.6_exclH0": d_core_56_ex, "d_Core_n4_exclH0": d_core_4_ex,
             "d_Full_n5.6": d_full_56, "d_Full_n4": d_full_4,
+            "d_Full_n5.6_cap125": d_full_56_cap, "d_Full_n4_cap125": d_full_4_cap,
             "d_Full_n5.6_exclH0": d_full_56_ex, "d_Full_n4_exclH0": d_full_4_ex,
             "sigma_Core_n5.6_exclH0": math.sqrt(max(0.0, d_core_56_ex)),
             "sigma_Core_n4_exclH0": math.sqrt(max(0.0, d_core_4_ex)),
@@ -1157,9 +1377,10 @@ def main():
         c2_s56_c = chi2_solar_grid(dg_c, t_c, n_sun=5.6, sigma_helio=0.30)[0]
         c2_cmb_c, _, _ = chi2_cmb_bao_grid(dg_c, H0_dl_c, vg_c, "P20_DESI_BBN")
         c2_geo_c = chi2_geochron_grid(dg_c, t_c, eta_I=-0.189, eta_R=-0.069, two_rate=True, f_tide_sig=0.50, tidal_mode="ctl")
-        c2_cl56_c, _, _ = ebm.eval_grid(dg_c, t_c, n_sun=5.6, sigma_sys_K=5.0)
+        c2_cl56_c, _, _, _ = ebm.eval_grid(dg_c, t_c, n_sun=5.6, sigma_sys_K=5.0)
         s_v2 = summarize_surface("V2", dg_c, t_c, c2_dl_c + c2_rd_c + c2_s4_c + c2_cmb_c, H0_dl_c)
-        s_v8 = summarize_surface("V8", dg_c, t_c, c2_dl_c + c2_rd_c + c2_s56_c + c2_cmb_c + c2_geo_c + c2_cl56_c, H0_dl_c)
+        s_v8 = summarize_surface("V8", dg_c, t_c, c2_dl_c + c2_rd_c + c2_s56_c + c2_cmb_c + c2_geo_c + c2_cl56_c, H0_dl_c,
+                                 c2_parts={"DL": c2_dl_c, "RD": c2_rd_c, "Solar": c2_s56_c, "CMB_G": c2_cmb_c - chi2_cmb_bao_grid(dg_c, H0_dl_c, vg_c, "P20_DESI_BBN")[2], "H0": chi2_cmb_bao_grid(dg_c, H0_dl_c, vg_c, "P20_DESI_BBN")[2], "Geo": c2_geo_c, "Clim": c2_cl56_c})
         row = {
             "n_dG": ng, "n_t": nt,
             "V2_best_dG": s_v2["best_dG"], "V2_best_t": s_v2["best_t_Myr"], "V2_dchi2_min": s_v2["dchi2_min_vs_GR"],
@@ -1167,6 +1388,7 @@ def main():
             "V2_solve_dG": s_v2["full_solve_H0le68.4"]["dG"],
             "V2_solve_t": s_v2["full_solve_H0le68.4"]["t_Myr"],
             "V8_solve_dchi2": s_v8["full_solve_H0le68.4"]["dchi2_vs_GR"],
+            "V8_solve_exclH0": s_v8["full_solve_H0le68.4"]["dchi2_excl_H0"],
             "V8_solve_dG": s_v8["full_solve_H0le68.4"]["dG"],
             "V8_solve_t": s_v8["full_solve_H0le68.4"]["t_Myr"],
         }
@@ -1185,9 +1407,193 @@ def main():
     c2_dl_73, H0_dl_73, _, vg_73 = dl.eval_r22_grid(dG_grid, t_grid, 1.46, 4.66, H0_ref=73.04)
     c2_cmb_73, _, _ = chi2_cmb_bao_grid(dG_grid, H0_dl_73, vg_73, "P20_DESI_BBN")
     s_h73 = summarize_surface("V2_H0ref73", dG_grid, t_grid, c2_dl_73 + c2_rd_8 + c2_sol[4.0] + c2_cmb_73, H0_dl_73)
-    print(f"\n=== 7. Extension & Mapping Checks ===")
+    print(f"\n=== 7. Extension, Mapping & Exact Host-Interval Checks ===")
     print(f"  t_t in [10,305] Myr (incl. NGC 4258): V2 solve={s_ext['full_solve_H0le68.4']['dchi2_vs_GR']:+.2f} @({s_ext['full_solve_H0le68.4']['dG']:+.3f},{s_ext['full_solve_H0le68.4']['t_Myr']:.1f})")
     print(f"  H0_ref=73.04 map:                     V2 solve={s_h73['full_solve_H0le68.4']['dchi2_vs_GR']:+.2f} @({s_h73['full_solve_H0le68.4']['dG']:+.3f},{s_h73['full_solve_H0le68.4']['t_Myr']:.1f})")
+
+    # Light-travel distance d = c * t_t cross-check vs flat-LCDM luminosity distance d_L(t_t)
+    c2_dl_ct = np.zeros_like(c2_dl_r22_wl)
+    g_ct = np.zeros_like(c2_dl_r22_wl)
+    mu_cuts_r22 = dl.r22["mu_cuts"]; G_r22 = dl.r22["G_mat"]; b_r22 = dl.r22["b_vec"]; hg_r22 = dl.r22["hg_vec"]
+    lg_g = np.log10(1.0 + dG_grid); dMW_g = -2.5 * 4.66 * lg_g; dMB_g = -2.5 * 1.46 * lg_g
+    for ii_c, t_c in enumerate(t_grid):
+        mu_ct = 5.0 * math.log10(float(t_c) * MPC_PER_MYR) + 25.0
+        mg_c = (mu_cuts_r22 >= mu_ct).astype(float)
+        eC_c = np.concatenate([mg_c, np.zeros_like(mg_c)]); eS_c = np.concatenate([np.zeros_like(mg_c), mg_c])
+        c2_dl_ct[ii_c] = (float(dl.r22["chi2_0"]) - 2.0 * (dMW_g * float(b_r22 @ eC_c) + dMB_g * float(b_r22 @ eS_c))
+                          + dMW_g**2 * float(eC_c @ G_r22 @ eC_c) + dMB_g**2 * float(eS_c @ G_r22 @ eS_c)
+                          + 2.0 * dMW_g * dMB_g * float(eC_c @ G_r22 @ eS_c))
+        g_ct[ii_c] = float(dl.r22["g0"]) - dMW_g * float(hg_r22 @ eC_c) - dMB_g * float(hg_r22 @ eS_c)
+    H0_ct = 10.0 ** (g_ct / 5.0)
+    c2_cmb_ct, c2_lam_ct, c2_h0_ct = chi2_cmb_bao_grid(dG_grid, H0_ct, vg_r22, "P20_DESI_BBN")
+    s_ct_v2 = summarize_surface("V2_ct", dG_grid, t_grid, c2_dl_ct + c2_rd_8 + c2_sol[4.0] + c2_cmb_ct, H0_ct,
+                                c2_parts={"DL": c2_dl_ct, "RD": c2_rd_8, "Solar": c2_sol[4.0], "CMB_G": c2_lam_ct, "H0": c2_h0_ct})["full_solve_H0le68.4"]
+    s_ct_v8 = summarize_surface("V8_ct", dG_grid, t_grid, c2_dl_ct + c2_rd_8 + c2_sol[5.6] + c2_cmb_ct + c2_geo_bm3 + c2_clim[5.6][0], H0_ct,
+                                c2_parts={"DL": c2_dl_ct, "RD": c2_rd_8, "Solar": c2_sol[5.6], "CMB_G": c2_lam_ct, "H0": c2_h0_ct, "Geo": c2_geo_bm3, "Clim": c2_clim[5.6][0]})["full_solve_H0le68.4"]
+    light_travel_check = {"V2": s_ct_v2, "V8": s_ct_v8}
+
+    # 8b. PhanDA smoothing-window sensitivity (dt_win in {3, 6, 10} Myr)
+    dt_win_sens = {}
+    for dtw in [3.0, 6.0, 10.0]:
+        cc56 = ebm.eval_grid(dG_grid, t_grid, n_sun=5.6, sigma_sys_K=5.0, dt_win=dtw)[0]
+        cc4 = ebm.eval_grid(dG_grid, t_grid, n_sun=4.0, sigma_sys_K=5.0, dt_win=dtw)[0]
+        p8 = {"DL": c2_dl_r22_wl, "RD": c2_rd_8, "Solar": c2_sol[5.6], "CMB_G": c2_lam_r22, "H0": c2_h0_r22, "Geo": c2_geo_bm3, "Clim": cc56}
+        p9 = {"DL": c2_dl_r22_wl, "RD": c2_rd_8, "Solar": c2_sol[4.0], "CMB_G": c2_lam_r22, "H0": c2_h0_r22, "Geo": c2_geo_bm3, "Clim": cc4}
+        s8w = summarize_surface(f"V8_dt{dtw}", dG_grid, t_grid, c2_dl_r22_wl + c2_rd_8 + c2_sol[5.6] + c2_cmb_r22 + c2_geo_bm3 + cc56, H0_r22_wl, c2_parts=p8)["full_solve_H0le68.4"]
+        s9w = summarize_surface(f"V9_dt{dtw}", dG_grid, t_grid, c2_dl_r22_wl + c2_rd_8 + c2_sol[4.0] + c2_cmb_r22 + c2_geo_bm3 + cc4, H0_r22_wl, c2_parts=p9)["full_solve_H0le68.4"]
+        dt_win_sens[f"dt_win_{int(dtw)}Myr"] = {"V8": s8w, "V9": s9w}
+
+    # 8c. Intermediate solar prior sigma_helio = 0.25 Gyr check on Core escape corner (161x113 grid)
+    c2_s4_025 = chi2_solar_grid(dG_grid, t_grid, n_sun=4.0, sigma_helio=0.25)[0]
+    c2_cmb_nob_r22, c2_lam_nob_r22, c2_h0_nob_r22 = chi2_cmb_bao_grid(dG_grid, H0_r22_wl, vg_r22, "P20_DESI")
+    c2_cmb_dec_r22, c2_lam_dec_r22, c2_h0_dec_r22 = chi2_cmb_bao_grid(dG_grid, H0_r22_wl, vg_r22, "decoupled_P18")
+    sigma_helio_025_checks = {}
+    for lbl_s, rd_m, cmb_m, lam_m, h0p_m in [
+        ("V2_RD8_BBN",        c2_rd_8,    c2_cmb_r22,     c2_lam_r22,     c2_h0_r22),
+        ("V24_noJ_BBN",       c2_rd_7,    c2_cmb_r22,     c2_lam_r22,     c2_h0_r22),
+        ("V25_noJ_noBBN",     c2_rd_7,    c2_cmb_nob_r22, c2_lam_nob_r22, c2_h0_nob_r22),
+        ("V15_noJ_decG",      c2_rd_7,    c2_cmb_dec_r22, c2_lam_dec_r22, c2_h0_dec_r22),
+        ("V26_noJ_m1R_BBN",   c2_rd_7_r1, c2_cmb_r22,     c2_lam_r22,     c2_h0_r22),
+    ]:
+        parts_s = {"DL": c2_dl_r22_wl, "RD": rd_m, "Solar": c2_s4_025, "CMB_G": lam_m, "H0": h0p_m}
+        sigma_helio_025_checks[lbl_s] = summarize_surface(lbl_s, dG_grid, t_grid, c2_dl_r22_wl + rd_m + c2_s4_025 + cmb_m, H0_r22_wl, c2_parts=parts_s)["full_solve_H0le68.4"]
+
+    # 8d. Exact piecewise-continuous SH0ES host-interval global minima (ddG=0.0001) + H0<=68.4/68.0/67.4 + exact t_t=73.0 Myr
+    zg_inv = np.linspace(0.0, 0.05, 50001)
+    E_inv = np.sqrt(0.315 * (1.0 + zg_inv) ** 3 + 0.685)
+    it_inv = 1.0 / ((1.0 + zg_inv) * E_inv * (67.4 * 1.022712165e-6))
+    t_tab_inv = np.zeros_like(zg_inv); t_tab_inv[1:] = np.cumsum(0.5 * (it_inv[:-1] + it_inv[1:]) * np.diff(zg_inv))
+    ic_inv = 299792.458 / (67.4 * E_inv)
+    dC_inv = np.zeros_like(zg_inv); dC_inv[1:] = np.cumsum(0.5 * (ic_inv[:-1] + ic_inv[1:]) * np.diff(zg_inv))
+    dL_inv = (1.0 + zg_inv) * dC_inv
+    t_cuts_r22 = np.interp(10.0 ** ((dl.r22["mu_cuts"] - 25.0) / 5.0), dL_inv, t_tab_inv)
+    bounds_r22 = sorted(set([25.0, 305.0] + [float(tc) for tc in t_cuts_r22 if 25.0 < tc < 305.0]))
+    t_pts_ex = [73.0, 130.0]
+    for a_b, b_b in zip(bounds_r22[:-1], bounds_r22[1:]):
+        eps_b = min(0.01, 0.1 * (b_b - a_b))
+        t_pts_ex.extend([a_b + eps_b, b_b - eps_b])
+        if b_b - a_b > 1.0:
+            n_mid = max(1, int(round((b_b - a_b) / 1.0)))
+            t_pts_ex.extend(np.linspace(a_b + eps_b, b_b - eps_b, n_mid + 1)[1:-1].tolist())
+    t_exact = np.array(sorted(set(round(x, 4) for x in t_pts_ex)))
+    dG_fine = np.linspace(-0.02, 0.14, 1601)
+    c2_dl_f, H0_dl_f, _, vg_f = dl.eval_r22_grid(dG_fine, t_exact, 1.46, 4.66)
+    c2_rd8_f = rd.eval_grid(dG_fine, t_exact)
+    c2_rd7_f = rd.eval_grid(dG_fine, t_exact, exclude={"J2343+29"})
+    c2_rd7r_f = rd.eval_grid(dG_fine, t_exact, r_scale=0.99, exclude={"J2343+29"})
+    c2_s4_f = chi2_solar_grid(dG_fine, t_exact, n_sun=4.0, sigma_helio=0.30)[0]
+    c2_s56_f = chi2_solar_grid(dG_fine, t_exact, n_sun=5.6, sigma_helio=0.30)[0]
+    c2_geo_f = chi2_geochron_grid(dG_fine, t_exact, eta_I=-0.189, eta_R=-0.069, two_rate=True, f_tide_sig=0.50, tidal_mode="ctl")
+    c2_geos_f = chi2_geochron_grid(dG_fine, t_exact, eta_I=-0.227, eta_R=-0.084, two_rate=True, f_tide_sig=0.50, tidal_mode="ctl")
+    c2_cl56_f = ebm.eval_grid(dG_fine, t_exact, n_sun=5.6, sigma_sys_K=5.0)[0]
+    c2_cl4_f = ebm.eval_grid(dG_fine, t_exact, n_sun=4.0, sigma_sys_K=5.0)[0]
+    c2_cl4_10_f = ebm.eval_grid(dG_fine, t_exact, n_sun=4.0, sigma_sys_K=10.0)[0]
+    c2_cmb_bbn_f, c2_lam_bbn_f, c2_h0_bbn_f = chi2_cmb_bao_grid(dG_fine, H0_dl_f, vg_f, "P20_DESI_BBN")
+    c2_cmb_nob_f, c2_lam_nob_f, c2_h0_nob_f = chi2_cmb_bao_grid(dG_fine, H0_dl_f, vg_f, "P20_DESI")
+    c2_cmb_dec_f, c2_lam_dec_f, c2_h0_dec_f = chi2_cmb_bao_grid(dG_fine, H0_dl_f, vg_f, "decoupled_P18")
+
+    exact_host_specs = [
+        ("V1_Core_n5.6",       c2_dl_f+c2_rd8_f+c2_s56_f+c2_cmb_bbn_f, {"DL":c2_dl_f,"RD":c2_rd8_f,"Solar":c2_s56_f,"CMB_G":c2_lam_bbn_f,"H0":c2_h0_bbn_f}),
+        ("V2_Core_n4.0",       c2_dl_f+c2_rd8_f+c2_s4_f+c2_cmb_bbn_f,  {"DL":c2_dl_f,"RD":c2_rd8_f,"Solar":c2_s4_f,"CMB_G":c2_lam_bbn_f,"H0":c2_h0_bbn_f}),
+        ("V24_noJ_n4_BBN",     c2_dl_f+c2_rd7_f+c2_s4_f+c2_cmb_bbn_f,  {"DL":c2_dl_f,"RD":c2_rd7_f,"Solar":c2_s4_f,"CMB_G":c2_lam_bbn_f,"H0":c2_h0_bbn_f}),
+        ("V25_noJ_n4_noBBN",   c2_dl_f+c2_rd7_f+c2_s4_f+c2_cmb_nob_f,  {"DL":c2_dl_f,"RD":c2_rd7_f,"Solar":c2_s4_f,"CMB_G":c2_lam_nob_f,"H0":c2_h0_nob_f}),
+        ("V15_noJ_n4_decG",    c2_dl_f+c2_rd7_f+c2_s4_f+c2_cmb_dec_f,  {"DL":c2_dl_f,"RD":c2_rd7_f,"Solar":c2_s4_f,"CMB_G":c2_lam_dec_f,"H0":c2_h0_dec_f}),
+        ("V26_noJ_m1R_n4_BBN", c2_dl_f+c2_rd7r_f+c2_s4_f+c2_cmb_bbn_f, {"DL":c2_dl_f,"RD":c2_rd7r_f,"Solar":c2_s4_f,"CMB_G":c2_lam_bbn_f,"H0":c2_h0_bbn_f}),
+        ("V14_noJ_m1R_n4_dec", c2_dl_f+c2_rd7r_f+c2_s4_f+c2_cmb_dec_f, {"DL":c2_dl_f,"RD":c2_rd7r_f,"Solar":c2_s4_f,"CMB_G":c2_lam_dec_f,"H0":c2_h0_dec_f}),
+        ("V8_Full_n5.6",       c2_dl_f+c2_rd8_f+c2_s56_f+c2_cmb_bbn_f+c2_geo_f+c2_cl56_f,   {"DL":c2_dl_f,"RD":c2_rd8_f,"Solar":c2_s56_f,"CMB_G":c2_lam_bbn_f,"H0":c2_h0_bbn_f,"Geo":c2_geo_f,"Clim":c2_cl56_f}),
+        ("V9_Full_n4.0",       c2_dl_f+c2_rd8_f+c2_s4_f+c2_cmb_bbn_f+c2_geo_f+c2_cl4_f,     {"DL":c2_dl_f,"RD":c2_rd8_f,"Solar":c2_s4_f,"CMB_G":c2_lam_bbn_f,"H0":c2_h0_bbn_f,"Geo":c2_geo_f,"Clim":c2_cl4_f}),
+        ("V18_Full_noJ_m1R",   c2_dl_f+c2_rd7r_f+c2_s4_f+c2_cmb_bbn_f+c2_geos_f+c2_cl4_f,   {"DL":c2_dl_f,"RD":c2_rd7r_f,"Solar":c2_s4_f,"CMB_G":c2_lam_bbn_f,"H0":c2_h0_bbn_f,"Geo":c2_geos_f,"Clim":c2_cl4_f}),
+        ("V23_Full_n4_sC10",   c2_dl_f+c2_rd8_f+c2_s4_f+c2_cmb_bbn_f+c2_geo_f+c2_cl4_10_f,  {"DL":c2_dl_f,"RD":c2_rd8_f,"Solar":c2_s4_f,"CMB_G":c2_lam_bbn_f,"H0":c2_h0_bbn_f,"Geo":c2_geo_f,"Clim":c2_cl4_10_f}),
+    ]
+    exact_host_interval_minima = {}
+    it73_ex = int(np.argmin(np.abs(t_exact - 73.0)))
+    exact_t73_minima = {}
+    for ename, etot, eparts in exact_host_specs:
+        exact_host_interval_minima[ename] = {
+            f"H0le{hth:.1f}": summarize_surface(ename, dG_fine, t_exact, etot, H0_dl_f, H0_solve_thresh=hth, c2_parts=eparts)["full_solve_H0le68.4"]
+            for hth in (68.4, 68.0, 67.4)
+        }
+        exact_t73_minima[ename] = summarize_surface(
+            f"{ename}_t73", dG_fine, t_exact[it73_ex:it73_ex+1], etot[it73_ex:it73_ex+1],
+            H0_dl_f[it73_ex:it73_ex+1], c2_parts={k: v[it73_ex:it73_ex+1] for k, v in eparts.items()}
+        )["full_solve_H0le68.4"]
+        e684 = exact_host_interval_minima[ename]["H0le68.4"]
+        e680 = exact_host_interval_minima[ename]["H0le68.0"]
+        print(f"  Exact-host {ename:18s}: H0<=68.4 exH0={e684['dchi2_excl_H0']:+6.2f} ({e684['sigma_excl_H0']:.2f}s @ {e684['dG']:+.4f},{e684['t_Myr']:.2f}Myr) | H0<=68.0 exH0={e680['dchi2_excl_H0']:+6.2f} ({e680['sigma_excl_H0']:.2f}s)")
+
+    # 8e. Exact full-covariance smooth-transition (tanh) / peculiar-velocity distance-blur width check
+    t_cuts_sm = t_cuts_r22.copy()
+    t_cuts_sm[-1] = 1e6  # Hubble-flow bin has w = 1
+    dG_sm = np.linspace(-0.02, 0.12, 281)
+    t_sm = np.linspace(25.0, 305.0, 281)
+    c_rd8_sm = rd.eval_grid(dG_sm, t_sm)
+    c_rd7_sm = rd.eval_grid(dG_sm, t_sm, exclude={"J2343+29"})
+    c_rd7r_sm = rd.eval_grid(dG_sm, t_sm, r_scale=0.99, exclude={"J2343+29"})
+    c_s4_sm = chi2_solar_grid(dG_sm, t_sm, n_sun=4.0, sigma_helio=0.30)[0]
+    c_s56_sm = chi2_solar_grid(dG_sm, t_sm, n_sun=5.6, sigma_helio=0.30)[0]
+    c_geo_sm = chi2_geochron_grid(dG_sm, t_sm, eta_I=-0.189, eta_R=-0.069, two_rate=True, f_tide_sig=0.50, tidal_mode="ctl")
+    c_cl56_sm = ebm.eval_grid(dG_sm, t_sm, n_sun=5.6, sigma_sys_K=5.0)[0]
+    lg_sm = np.log10(1.0 + dG_sm); dMW_sm = -2.5 * 4.66 * lg_sm; dMB_sm = -2.5 * 1.46 * lg_sm
+    smooth_transition_checks = {}
+    for tau_s in (0.0, 2.0, 5.0, 10.0):
+        c_dl_sm = np.zeros((len(t_sm), len(dG_sm)))
+        g_sm = np.zeros((len(t_sm), len(dG_sm)))
+        for i_s, ts_v in enumerate(t_sm):
+            if tau_s <= 0.0:
+                w_s = (t_cuts_sm >= ts_v).astype(float)
+            else:
+                w_s = 0.5 * (1.0 + np.tanh(np.clip((t_cuts_sm - ts_v) / tau_s, -40.0, 40.0)))
+                w_s[-1] = 1.0
+            eC_s = np.concatenate([w_s, np.zeros_like(w_s)]); eS_s = np.concatenate([np.zeros_like(w_s), w_s])
+            c_dl_sm[i_s] = (float(dl.r22["chi2_0"]) - 2.0 * (dMW_sm * float(b_r22 @ eC_s) + dMB_sm * float(b_r22 @ eS_s))
+                            + dMW_sm**2 * float(eC_s @ G_r22 @ eC_s) + dMB_sm**2 * float(eS_s @ G_r22 @ eS_s)
+                            + 2.0 * dMW_sm * dMB_sm * float(eC_s @ G_r22 @ eS_s))
+            g_sm[i_s] = float(dl.r22["g0"]) - dMW_sm * float(hg_r22 @ eC_s) - dMB_sm * float(hg_r22 @ eS_s)
+        H0_sm = 10.0 ** (g_sm / 5.0)
+        c_cbbn_s, c_lbbn_s, c_hbbn_s = chi2_cmb_bao_grid(dG_sm, H0_sm, vg_r22, "P20_DESI_BBN")
+        c_cnob_s, c_lnob_s, c_hnob_s = chi2_cmb_bao_grid(dG_sm, H0_sm, vg_r22, "P20_DESI")
+        c_cdec_s, c_ldec_s, c_hdec_s = chi2_cmb_bao_grid(dG_sm, H0_sm, vg_r22, "decoupled_P18")
+        tau_rows = {}
+        for nm_s, tot_s, prt_s in [
+            ("V2",  c_dl_sm+c_rd8_sm+c_s4_sm+c_cbbn_s,  {"DL":c_dl_sm,"RD":c_rd8_sm,"Solar":c_s4_sm,"CMB_G":c_lbbn_s,"H0":c_hbbn_s}),
+            ("V24", c_dl_sm+c_rd7_sm+c_s4_sm+c_cbbn_s,  {"DL":c_dl_sm,"RD":c_rd7_sm,"Solar":c_s4_sm,"CMB_G":c_lbbn_s,"H0":c_hbbn_s}),
+            ("V25", c_dl_sm+c_rd7_sm+c_s4_sm+c_cnob_s,  {"DL":c_dl_sm,"RD":c_rd7_sm,"Solar":c_s4_sm,"CMB_G":c_lnob_s,"H0":c_hnob_s}),
+            ("V15", c_dl_sm+c_rd7_sm+c_s4_sm+c_cdec_s,  {"DL":c_dl_sm,"RD":c_rd7_sm,"Solar":c_s4_sm,"CMB_G":c_ldec_s,"H0":c_hdec_s}),
+            ("V26", c_dl_sm+c_rd7r_sm+c_s4_sm+c_cbbn_s, {"DL":c_dl_sm,"RD":c_rd7r_sm,"Solar":c_s4_sm,"CMB_G":c_lbbn_s,"H0":c_hbbn_s}),
+            ("V14", c_dl_sm+c_rd7r_sm+c_s4_sm+c_cdec_s, {"DL":c_dl_sm,"RD":c_rd7r_sm,"Solar":c_s4_sm,"CMB_G":c_ldec_s,"H0":c_hdec_s}),
+            ("V8",  c_dl_sm+c_rd8_sm+c_s56_sm+c_cbbn_s+c_geo_sm+c_cl56_sm, {"DL":c_dl_sm,"RD":c_rd8_sm,"Solar":c_s56_sm,"CMB_G":c_lbbn_s,"H0":c_hbbn_s,"Geo":c_geo_sm,"Clim":c_cl56_sm}),
+        ]:
+            tau_rows[nm_s] = summarize_surface(nm_s, dG_sm, t_sm, tot_s, H0_sm, c2_parts=prt_s)["full_solve_H0le68.4"]
+        smooth_transition_checks[f"tau_{int(tau_s)}Myr"] = tau_rows
+
+    # 8f. 2D Bayesian marginalized posterior mass P(H0_DL <= 68.4 | data) and Bayes factors vs GR
+    w_unif_b = np.ones((len(t_grid), len(dG_grid)))
+    w_logt_b = (1.0 / t_grid)[:, None] * np.ones((1, len(dG_grid)))
+    mask_684_b = H0_r22_wl <= 68.4
+    bayesian_posterior_checks = {}
+    for bnm, btot in [
+        ("V1_Core_n5.6",       c2_dl_r22_wl+c2_rd_8+c2_sol[5.6]+c2_cmb_r22),
+        ("V2_Core_n4.0",       c2_dl_r22_wl+c2_rd_8+c2_sol[4.0]+c2_cmb_r22),
+        ("V24_noJ_n4_BBN",     c2_dl_r22_wl+c2_rd_7+c2_sol[4.0]+c2_cmb_r22),
+        ("V25_noJ_n4_noBBN",   c2_dl_r22_wl+c2_rd_7+c2_sol[4.0]+c2_cmb_nob_r22),
+        ("V15_noJ_n4_decG",    c2_dl_r22_wl+c2_rd_7+c2_sol[4.0]+c2_cmb_dec_r22),
+        ("V26_noJ_m1R_n4_BBN", c2_dl_r22_wl+c2_rd_7_r1+c2_sol[4.0]+c2_cmb_r22),
+        ("V14_noJ_m1R_n4_dec", c2_dl_r22_wl+c2_rd_7_r1+c2_sol[4.0]+c2_cmb_dec_r22),
+        ("V8_Full_n5.6",       c2_dl_r22_wl+c2_rd_8+c2_sol[5.6]+c2_cmb_r22+c2_geo_bm3+c2_clim[5.6][0]),
+        ("V9_Full_n4.0",       c2_dl_r22_wl+c2_rd_8+c2_sol[4.0]+c2_cmb_r22+c2_geo_bm3+c2_clim[4.0][0]),
+        ("V18_Full_noJ_m1R",   c2_dl_r22_wl+c2_rd_7_r1+c2_sol[4.0]+c2_cmb_r22+c2_geo_soft+c2_clim[4.0][0]),
+        ("V23_Full_n4_sC10",   c2_dl_r22_wl+c2_rd_8+c2_sol[4.0]+c2_cmb_r22+c2_geo_bm3+c2_clim_10[4.0][0]),
+    ]:
+        cmin_b = float(np.min(btot)); cgr_b = float(np.min(btot[:, ig0]))
+        L_b = np.exp(-0.5 * (btot - cmin_b))
+        p_unif_b = float(np.sum(L_b * w_unif_b * mask_684_b) / np.sum(L_b * w_unif_b))
+        p_logt_b = float(np.sum(L_b * w_logt_b * mask_684_b) / np.sum(L_b * w_logt_b))
+        lnB_solve = math.log(max(1e-300, float(np.sum(L_b * w_unif_b * mask_684_b) / np.sum(w_unif_b * mask_684_b)))) - 0.5 * (cmin_b - cgr_b)
+        lnB_all = math.log(max(1e-300, float(np.sum(L_b * w_unif_b) / np.sum(w_unif_b)))) - 0.5 * (cmin_b - cgr_b)
+        bayesian_posterior_checks[bnm] = {
+            "P_H0le68.4_unif": p_unif_b, "P_H0le68.4_logt": p_logt_b,
+            "lnB_all_vs_GR": lnB_all, "lnB_solve_vs_GR": lnB_solve,
+        }
 
     # 9. Save JSON results + compact contour CSV + NPZ for plotting
     payload = {
@@ -1202,15 +1608,27 @@ def main():
             "p0_eff_fspot0": {t: rd.p0_eff[(t, 0.0)] for t in rd.targets},
         },
         "ebm_A_cal": ebm.A,
+        "ebm_A_cal_B17": ebm_B17.A,
+        "ebm_A_cal_B25": ebm_B25.A,
+        "ebm_s_grid_range": [float(ebm.s_grid[0]), float(ebm.s_grid[-1])],
         "model_matrix": summaries,
+        "climate_sensitivity": climate_sensitivity,
+        "dt_win_sensitivity": dt_win_sens,
+        "core_escape_corner": core_escape_corner,
+        "sigma_helio_025_checks": sigma_helio_025_checks,
+        "exact_host_interval_minima": exact_host_interval_minima,
+        "exact_t73_minima": exact_t73_minima,
+        "smooth_transition_checks": smooth_transition_checks,
+        "bayesian_posterior_checks": bayesian_posterior_checks,
         "benchmarks": bench_table,
         "beta_SN_sweep": bsn_sweep,
         "rd_bootstrap_convergence": boot_results,
         "grid_convergence": conv_rows,
         "ext_10_305": s_ext,
         "H0ref73_check": s_h73,
+        "light_travel_check": light_travel_check,
     }
-    (OUT / "joint_results.json").write_text(json.dumps(payload, indent=2) + "\n")
+    (OUT / "joint_results.json").write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
 
     # Save 2D contour surfaces for plotting (compact float32)
     np.savez_compressed(
@@ -1228,12 +1646,17 @@ def main():
         V6_H0=saved_surfaces["V6_Core_R22_Ch_B0_n5.6"]["H0_dl"].astype(np.float32),
         V4_dchi2=(saved_surfaces["V4_Core_R22_WL_B0_n5.6"]["chi2"] - summaries[3]["chi2_GR"]).astype(np.float32),
         V4_H0=saved_surfaces["V4_Core_R22_WL_B0_n5.6"]["H0_dl"].astype(np.float32),
-        SB_n4=saved_surfaces["V9_Full_R22_WL_B4_n4.0"]["snowball"],
-        SB_n56=saved_surfaces["V8_Full_R22_WL_B4_n5.6"]["snowball"],
+        SB_pre_n4=saved_surfaces["V9_Full_R22_WL_B4_n4.0"]["snowball_pre"],
+        SB_pre_n56=saved_surfaces["V8_Full_R22_WL_B4_n5.6"]["snowball_pre"],
+        RG_L13_n4=saved_surfaces["V9_Full_R22_WL_B4_n4.0"]["runaway_L13"],
+        RG_L13_n56=saved_surfaces["V8_Full_R22_WL_B4_n5.6"]["runaway_L13"],
+        RG_WT15_n4=saved_surfaces["V9_Full_R22_WL_B4_n4.0"]["runaway_WT15"],
+        RG_WT15_n56=saved_surfaces["V8_Full_R22_WL_B4_n5.6"]["runaway_WT15"],
         dchi2_RD8=(c2_rd_8 - c2_rd_8[:, ig0:ig0+1]).astype(np.float32),
         dchi2_Sol4=c2_sol[4.0].astype(np.float32),
         dchi2_Sol56=c2_sol[5.6].astype(np.float32),
         dchi2_Geo=(c2_geo_bm3 - c2_geo_bm3[:, ig0:ig0+1]).astype(np.float32),
+        dchi2_Clim4=(c2_clim[4.0][0] - c2_clim[4.0][0][:, ig0:ig0+1]).astype(np.float32),
         dchi2_Clim56=(c2_clim[5.6][0] - c2_clim[5.6][0][:, ig0:ig0+1]).astype(np.float32),
         cal_step_mu_t=r22d["cal_step_mu_t"],
         cal_step_t_Myr=r22d["cal_step_t_Myr"],
