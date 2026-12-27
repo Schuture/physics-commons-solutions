@@ -24,8 +24,8 @@ Model structural axes:
 """
 import math
 import numpy as np
-from numba import njit
-from scipy.special import j0, j1, jn_zeros
+from numba import njit, prange
+from scipy.special import j0, j1, jn_zeros, erfc
 
 # Physical constants (matching PISM / Bochow 2023)
 RHO_I = 910.0       # kg m^-3
@@ -1330,6 +1330,663 @@ def spinup_equilibrium(params, nr=41, dt_yr=10.0, t_spin=25000.0, calibrate_T=Fa
         h_fwd=h_fwd, h_inv=h_inv, h_gain=h_gain, h_tau_yr=h_tau_yr,
         q_arr=q_arr, quot_arr=quot_arr, cos_arr=cos_arr,
     )
+
+
+def build_calov_greve_table(sigma=5.0, t_min=-35.0, t_max=35.0, h=0.125):
+    """Build exact cubic Hermite lookup table for Calov-Greve expectation E[max(0, T + sigma*Z)].
+    Max error vs exact scipy erfc on [-35, 35] C is ~2e-9 (500x tighter than AS 7.1.26 erfc).
+    """
+    n_knots = int(round((t_max - t_min) / h)) + 1
+    ts = t_min + np.arange(n_knots, dtype=np.float64) * h
+    zs = ts / (math.sqrt(2.0) * sigma)
+    f_tab = (sigma / math.sqrt(2.0 * math.pi)) * np.exp(-zs * zs) + 0.5 * ts * erfc(-zs)
+    fp_tab = 0.5 * erfc(-zs)
+    return np.ascontiguousarray(f_tab), np.ascontiguousarray(fp_tab)
+
+
+@njit(fastmath=True, inline='always')
+def cg_tab_5(T_diff, f_t, fp_t):
+    """Exact cubic Hermite lookup for calov_greve(sigma=5.0, T_diff) on [-35, 35] C, h=0.125."""
+    if T_diff <= -35.0:
+        return 0.0
+    if T_diff >= 35.0:
+        return T_diff
+    u = (T_diff + 35.0) * 8.0
+    idx = int(u)
+    s = u - idx
+    s2 = s * s
+    s3 = s2 * s
+    h00 = 2.0 * s3 - 3.0 * s2 + 1.0
+    h10 = (s3 - 2.0 * s2 + s) * 0.125
+    h01 = -2.0 * s3 + 3.0 * s2
+    h11 = (s3 - s2) * 0.125
+    return h00 * f_t[idx] + h10 * fp_t[idx] + h01 * f_t[idx + 1] + h11 * fp_t[idx + 1]
+
+
+@njit(inline='always')
+def _splitmix64(x):
+    x = np.uint64(x) + np.uint64(0x9E3779B97F4A7C15)
+    z = x
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    z = z ^ (z >> np.uint64(31))
+    return x, z
+
+
+@njit(inline='always')
+def _rotl64(x, k):
+    return (x << np.uint64(k)) | (x >> np.uint64(64 - k))
+
+
+@njit
+def fill_block_ar1_noise_member(out, n_steps, dt_yr, sigma_ann, phi1, base_seed, member_idx):
+    """Generate variance-preserving AR(1) block-average noise for one member with independent
+    per-member xoshiro256** stream (seeded via SplitMix64 from (base_seed, member_idx)).
+    Guarantees exact Common Random Numbers across (P, D, T_stab, t_end, dt_yr) and thread-safety.
+    """
+    if sigma_ann <= 0.0:
+        for n in range(n_steps):
+            out[n] = 0.0
+        return
+    k = int(round(dt_yr))
+    if k < 1:
+        k = 1
+    # Seed 256-bit state uniquely for (base_seed, member_idx)
+    sm = np.uint64(base_seed) ^ (np.uint64(member_idx + 1) * np.uint64(0xD1B54A32D192ED03))
+    sm, s0 = _splitmix64(sm)
+    sm, s1 = _splitmix64(sm)
+    sm, s2 = _splitmix64(sm)
+    sm, s3 = _splitmix64(sm)
+    inv53 = 1.0 / 9007199254740992.0  # 2^-53
+    sig_eps = sigma_ann * math.sqrt(max(0.0, 1.0 - phi1 * phi1))
+
+    # Helper state for Box-Muller spare normal
+    has_spare = False
+    spare = 0.0
+
+    # Draw initial stationary x_0 ~ N(0, sigma_ann^2)
+    while True:
+        r0 = _rotl64(s1 * np.uint64(5), 7) * np.uint64(9)
+        t = s1 << np.uint64(17)
+        s2 ^= s0; s3 ^= s1; s1 ^= s2; s0 ^= s3; s2 ^= t; s3 = _rotl64(s3, 45)
+        u1 = float(r0 >> np.uint64(11)) * inv53
+        r1 = _rotl64(s1 * np.uint64(5), 7) * np.uint64(9)
+        t = s1 << np.uint64(17)
+        s2 ^= s0; s3 ^= s1; s1 ^= s2; s0 ^= s3; s2 ^= t; s3 = _rotl64(s3, 45)
+        u2 = float(r1 >> np.uint64(11)) * inv53
+        v1 = 2.0 * u1 - 1.0
+        v2 = 2.0 * u2 - 1.0
+        w = v1 * v1 + v2 * v2
+        if 0.0 < w < 1.0:
+            fac = math.sqrt(-2.0 * math.log(w) / w)
+            z0 = v1 * fac
+            spare = v2 * fac
+            has_spare = True
+            break
+    x = sigma_ann * z0
+
+    inv_k = 1.0 / k
+    for n in range(n_steps):
+        acc = 0.0
+        for _j in range(k):
+            if has_spare:
+                z = spare
+                has_spare = False
+            else:
+                while True:
+                    r0 = _rotl64(s1 * np.uint64(5), 7) * np.uint64(9)
+                    t = s1 << np.uint64(17)
+                    s2 ^= s0; s3 ^= s1; s1 ^= s2; s0 ^= s3; s2 ^= t; s3 = _rotl64(s3, 45)
+                    u1 = float(r0 >> np.uint64(11)) * inv53
+                    r1 = _rotl64(s1 * np.uint64(5), 7) * np.uint64(9)
+                    t = s1 << np.uint64(17)
+                    s2 ^= s0; s3 ^= s1; s1 ^= s2; s0 ^= s3; s2 ^= t; s3 = _rotl64(s3, 45)
+                    u2 = float(r1 >> np.uint64(11)) * inv53
+                    v1 = 2.0 * u1 - 1.0
+                    v2 = 2.0 * u2 - 1.0
+                    w = v1 * v1 + v2 * v2
+                    if 0.0 < w < 1.0:
+                        fac = math.sqrt(-2.0 * math.log(w) / w)
+                        z = v1 * fac
+                        spare = v2 * fac
+                        has_spare = True
+                        break
+            x = phi1 * x + sig_eps * z
+            acc += x
+        out[n] = acc * inv_k
+
+
+@njit(fastmath=True)
+def run_trajectory_opt_core(
+    H0, b0, b_eq0, w_mode0, r, dr, dt_yr,
+    gmt_series, noise_jja,
+    smb_type, dyn_type, gia_type,
+    a_jja, ratio_w_s, lapse, gamma_p,
+    T_sl0, T_cal, A_seas, P0,
+    albedo_ice, albedo_snow, itm_c1, itm_c2,
+    ddf_ice, ddf_snow, refreeze_pdd, sigma_d, beta_atm,
+    gamma_sia, slide_mult, q_slide, u0_slide,
+    tau_gia_yr, h_fwd, h_inv, h_gain, h_tau_yr,
+    r_calv, q_arr, quot_arr, cos_arr,
+    s0_ref, lapse_ref, gamma_p_ref,
+    cg_f_tab, cg_fp_tab
+):
+    """Exact optimized trajectory integrator (matches run_trajectory_fast to <1e-6 m SLE;
+    uses exact cubic Hermite Calov-Greve table for sigma_d=5.0, exact mid-year symmetry for
+    PDD & EBM-coupled, precomputed sliding coefficients, and zero inner allocations).
+    """
+    nr = len(H0)
+    n_modes = len(h_tau_yr)
+    H = H0.copy()
+    H_prev = np.empty(nr)
+    H_new = np.empty(nr)
+    H_mid = np.empty(nr)
+    b = b0.copy()
+    w_mode = w_mode0.copy()
+    smb = np.empty(nr)
+    D_half = np.empty(nr - 1)
+    slide_coeff = np.empty(nr - 1)
+    a = np.zeros(nr)
+    diag = np.empty(nr)
+    c = np.zeros(nr)
+    rhs = np.empty(nr)
+    cp = np.empty(nr)
+    dp = np.empty(nr)
+    T_ref_s0 = np.empty(nr)
+    P_ref_s0 = np.empty(nr)
+    s_ref_arr = np.empty(nr)
+    nr_act = 0
+    for i in range(nr):
+        if r[i] < r_calv:
+            nr_act = i + 1
+        sr = s0_ref[i] if s0_ref[i] > 0.0 else 0.0
+        s_ref_arr[i] = sr
+        T_ref_s0[i] = T_sl0[i] + T_cal - lapse_ref * (sr * 1e-3)
+        P_ref_s0[i] = P0[i] * math.exp(-gamma_p_ref * lapse_ref * (sr * 1e-3))
+    decay_modes = np.empty(n_modes)
+    for m in range(n_modes):
+        decay_modes[m] = math.exp(-dt_yr / h_tau_yr[m])
+    decay_elra = math.exp(-dt_yr / tau_gia_yr)
+
+    n_sub_ins = len(q_arr)
+    n_half_ins = n_sub_ins // 2
+    dt_sub_ins = SEC_YR / n_sub_ins
+    inv_lm = 1.0 / (RHO_FW * L_M)
+    days_sub = 365.25 / n_sub_ins
+    u_max = 800.0 / SEC_YR
+    inv_umax = 1.0 / u_max
+    dt_s = dt_yr * SEC_YR
+    inv_dr = 1.0 / dr
+    inv_dr2 = inv_dr * inv_dr
+    rm_fac = np.empty(nr)
+    rp_fac = np.empty(nr)
+    for i in range(1, nr - 1):
+        ri = r[i]
+        rm_fac[i] = (ri - 0.5 * dr) / (ri * dr * dr)
+        rp_fac[i] = (ri + 0.5 * dr) / (ri * dr * dr)
+    n_steps = len(gmt_series)
+    V_cur = volume_sle(H, r, dr)
+    V_min = V_cur
+    rho_ig = RHO_I * G
+    fw_ratio = RHO_FW / RHO_I
+    rw_ri = RHO_W / RHO_I
+    ri_rm = RHO_I / RHO_M
+    rad_prefs = np.empty(n_sub_ins)
+    for k in range(n_sub_ins):
+        rad_prefs[k] = quot_arr[k] * dt_sub_ins * inv_lm
+    Tk_buf = np.empty(n_sub_ins)
+    ak_buf = np.empty(n_sub_ins)
+    inv_935 = 1.0 / 9.35
+    use_q05 = abs(q_slide - 0.5) < 1e-12
+    inv_q_slide = 1.0 / q_slide
+    use_tab = abs(sigma_d - 5.0) < 1e-12
+
+    for n in range(n_steps):
+        dgmt = gmt_series[n] - 0.5
+        dt_jja = a_jja * dgmt + noise_jja[n]
+        d_ann = 0.5 * (1.0 + ratio_w_s) * a_jja * dgmt + 0.5 * noise_jja[n]
+        amp_anom = 0.5 * (ratio_w_s - 1.0) * dt_jja
+        for i in range(nr_act):
+            s_eff = b[i] + H[i]
+            if s_eff < 0.0:
+                s_eff = 0.0
+            ds_km = (s_eff - s_ref_arr[i]) * 1e-3
+            T_jja_loc = T_ref_s0[i] - lapse * ds_km + dt_jja
+            T_ann_loc = T_jja_loc - A_seas[i] + amp_anom
+            dTp = d_ann - lapse * ds_km
+            if dTp > 15.0:
+                dTp = 15.0
+            elif dTp < -20.0:
+                dTp = -20.0
+            p_ann = P_ref_s0[i] * math.exp(gamma_p * dTp)
+            p_sub = p_ann / n_sub_ins
+            A_loc = A_seas[i] - amp_anom
+            if smb_type == 0:
+                snow = 0.0
+                acc_tot = 0.0
+                runoff_tot = 0.0
+                tau_a = 0.57 + 3.7e-5 * s_eff
+                if tau_a > 0.75:
+                    tau_a = 0.75
+                for k in range(n_sub_ins):
+                    Tk = T_ann_loc + A_loc * cos_arr[k]
+                    Tk_buf[k] = Tk
+                    fs = 1.0 if Tk <= 0.0 else (0.0 if Tk >= 2.0 else 0.5 * (2.0 - Tk))
+                    ak = p_sub * fs
+                    ak_buf[k] = ak
+                    acc_tot += ak
+                    if cos_arr[k] < 0.0:
+                        snow += ak
+                has_ice = H[i] >= 1e-3
+                for k in range(n_sub_ins):
+                    Tk = Tk_buf[k]
+                    if cos_arr[k] >= 0.0:
+                        snow += ak_buf[k]
+                    melt_k = 0.0
+                    if Tk >= -6.5 and quot_arr[k] > 1e-9:
+                        Teff = cg_tab_5(Tk, cg_f_tab, cg_fp_tab) if use_tab else calov_greve(sigma_d, Tk)
+                        if Teff < 1e-4:
+                            Teff = 0.0
+                        alb = (albedo_snow if snow > 0.05 else albedo_ice) if has_ice else 0.20
+                        rad_pref = rad_prefs[k]
+                        tau_q = tau_a * q_arr[k]
+                        c_lT = itm_c2 + itm_c1 * Teff
+                        m_w = rad_pref * (tau_q * (1.0 - alb) + c_lT)
+                        if m_w < 0.0:
+                            m_w = 0.0
+                        melt_k = m_w * fw_ratio
+                        if has_ice:
+                            alb_n = albedo_snow - 790.0 * (m_w * RHO_FW / dt_sub_ins)
+                            if snow <= 0.02 and melt_k > snow:
+                                alb_n = albedo_ice
+                            if alb_n < albedo_ice:
+                                alb_n = albedo_ice
+                            elif alb_n > albedo_snow:
+                                alb_n = albedo_snow
+                            if abs(alb_n - alb) >= 1e-4:
+                                m_w = rad_pref * (tau_q * (1.0 - alb_n) + c_lT)
+                                if m_w < 0.0:
+                                    m_w = 0.0
+                                melt_k = m_w * fw_ratio
+                    rf = 1.0 if Tk <= -4.5 else (0.0 if Tk >= 4.85 else (4.85 - Tk) * inv_935)
+                    snow = 0.0 if melt_k > snow else snow - melt_k
+                    runoff_tot += melt_k * (1.0 - rf)
+                val = acc_tot - runoff_tot
+            elif smb_type == 1:
+                # Exact mid-year symmetry: cos_arr[k] == cos_arr[n_sub_ins - 1 - k]
+                acc_tot = 0.0
+                pdd_tot = 0.0
+                for k in range(n_half_ins):
+                    Tk = T_ann_loc + A_loc * cos_arr[k]
+                    fs = 1.0 if Tk <= 0.0 else (0.0 if Tk >= 2.0 else 0.5 * (2.0 - Tk))
+                    acc_tot += p_sub * fs
+                    pdd_tot += (cg_tab_5(Tk, cg_f_tab, cg_fp_tab) if use_tab else calov_greve(sigma_d, Tk)) * days_sub
+                acc_tot *= 2.0
+                pdd_tot *= 2.0
+                ms_pot = ddf_snow * pdd_tot
+                if ms_pot <= acc_tot:
+                    melt_tot = ms_pot
+                    rf_cap = min(refreeze_pdd * acc_tot, melt_tot)
+                else:
+                    melt_tot = acc_tot + ddf_ice * (pdd_tot - acc_tot / ddf_snow)
+                    rf_cap = min(refreeze_pdd * melt_tot, 0.6 * acc_tot + 0.3 * (melt_tot - acc_tot))
+                val = acc_tot - (melt_tot - rf_cap)
+            else:
+                # Exact mid-year symmetry for EBM-coupled bulk sums
+                acc_tot = 0.0
+                mp_s = 0.0
+                mp_i = 0.0
+                tau_a = 0.57 + 3.7e-5 * s_eff
+                if tau_a > 0.75:
+                    tau_a = 0.75
+                has_ice = H[i] >= 1e-3
+                alb_base = albedo_snow if has_ice else 0.22
+                for k in range(n_half_ins):
+                    Tk = T_ann_loc + A_loc * cos_arr[k]
+                    Tk_buf[k] = Tk
+                    fs = 1.0 if Tk <= 0.0 else (0.0 if Tk >= 2.0 else 0.5 * (2.0 - Tk))
+                    acc_tot += p_sub * fs
+                    if Tk >= -6.5 and quot_arr[k] > 1e-9:
+                        Teff = cg_tab_5(Tk, cg_f_tab, cg_fp_tab) if use_tab else calov_greve(sigma_d, Tk)
+                        ms = rad_prefs[k] * (tau_a * (1.0 - alb_base) * q_arr[k] + itm_c2 + itm_c1 * Teff)
+                        if ms > 0.0:
+                            mp_s += ms * fw_ratio
+                acc_tot *= 2.0
+                mp_s *= 2.0
+                f_bare = 1.0 if acc_tot <= 1e-6 else (mp_s - 0.5 * acc_tot) / (0.8 * acc_tot)
+                if f_bare < 0.0:
+                    f_bare = 0.0
+                elif f_bare > 1.0:
+                    f_bare = 1.0
+                alb_eff = (1.0 - f_bare) * alb_base + f_bare * (albedo_ice if has_ice else 0.20)
+                dT_alb = beta_atm * (albedo_snow - alb_eff)
+                for k in range(n_half_ins):
+                    Tk = Tk_buf[k] + dT_alb
+                    if Tk >= -6.5 and quot_arr[k] > 1e-9:
+                        Teff = cg_tab_5(Tk, cg_f_tab, cg_fp_tab) if use_tab else calov_greve(sigma_d, Tk)
+                        mi = rad_prefs[k] * (tau_a * (1.0 - alb_eff) * q_arr[k] + itm_c2 + itm_c1 * Teff)
+                        if mi > 0.0:
+                            mp_i += mi * fw_ratio
+                mp_i *= 2.0
+                val = acc_tot - mp_i * (1.0 - 0.6 * (1.0 - 0.5 * f_bare))
+            smb[i] = -15.0 if val < -15.0 else (3.0 if val > 3.0 else val)
+        for i in range(nr_act, nr):
+            smb[i] = 0.0
+
+        if V_cur <= 1e-6:
+            max_smb = -1e9
+            for i in range(nr_act):
+                if smb[i] > max_smb:
+                    max_smb = smb[i]
+            if max_smb <= -0.15 and n + 1 < n_steps:
+                g_cur = gmt_series[n]
+                safe = True
+                inv_a = 1.0 / (a_jja if a_jja > 0.5 else 0.5)
+                for m in range(n + 1, n_steps):
+                    if gmt_series[m] + noise_jja[m] * inv_a < g_cur - 0.35:
+                        safe = False
+                        break
+                if safe:
+                    return 0.0, 0.0
+
+        if dyn_type == 1:
+            for i in range(nr_act):
+                bm = 0.5 * (b[i] + b[i + 1])
+                phi_deg = 0.5 if bm <= -700.0 else (40.0 if bm >= 700.0 else 0.5 + 39.5 * (bm + 700.0) * (1.0 / 1400.0))
+                fw = 0.60 + 0.36 * math.tanh((350.0 - bm) * (1.0 / 280.0))
+                slide_coeff[i] = slide_mult * math.tan(phi_deg * (math.pi / 180.0)) * rho_ig * (1.0 - fw)
+
+        d_max = 0.0
+        for i in range(nr - 1):
+            hm = 0.5 * (H[i] + H[i + 1])
+            if hm < 1.0:
+                D_half[i] = 0.0
+                continue
+            abs_ds = abs((b[i + 1] + H[i + 1] - b[i] - H[i]) * inv_dr)
+            if abs_ds < 1e-7:
+                abs_ds = 1e-7
+            hm2 = hm * hm
+            dtot = gamma_sia * (hm2 * hm2 * hm) * (abs_ds * abs_ds)
+            if dyn_type == 1:
+                tau_c = slide_coeff[i] * hm
+                if tau_c < 3000.0:
+                    tau_c = 3000.0
+                ratio = (rho_ig * hm * abs_ds) / tau_c
+                if ratio > 3.0:
+                    ratio = 3.0
+                ub = u0_slide * (ratio * ratio if use_q05 else (ratio ** inv_q_slide))
+                ub = u_max * math.tanh(ub * inv_umax)
+                dtot += hm * ub / abs_ds
+            if dtot > 1.0e3:
+                dtot = 1.0e3
+            D_half[i] = dtot
+            if dtot > d_max:
+                d_max = dtot
+
+        n_sub = int(math.ceil(dt_s * d_max * inv_dr2 * (1.0 / 3.0)))
+        if n_sub < 1:
+            n_sub = 1
+        elif n_sub > 12:
+            n_sub = 12
+        dt_sub_yr = dt_yr / n_sub
+        dt_sub_s = dt_s / n_sub
+
+        for _sub in range(n_sub):
+            for i in range(nr):
+                H_prev[i] = H[i]
+            for _pic in range(2):
+                alpha0 = 4.0 * dt_sub_s * D_half[0] * inv_dr2
+                diag[0] = 1.0 + alpha0
+                c[0] = -alpha0
+                rhs[0] = H_prev[0] + dt_sub_yr * smb[0] - alpha0 * (b[0] - b[1])
+                for i in range(1, nr - 1):
+                    am = dt_sub_s * D_half[i - 1] * rm_fac[i]
+                    ap = dt_sub_s * D_half[i] * rp_fac[i]
+                    a[i] = -am
+                    diag[i] = 1.0 + am + ap
+                    c[i] = -ap
+                    rhs[i] = H_prev[i] + dt_sub_yr * smb[i] + am * (b[i - 1] - b[i]) + ap * (b[i + 1] - b[i])
+                diag[nr - 1] = 1.0
+                rhs[nr - 1] = 0.0
+                cp[0] = c[0] / diag[0]
+                dp[0] = rhs[0] / diag[0]
+                for i in range(1, nr):
+                    m = diag[i] - a[i] * cp[i - 1]
+                    if i < nr - 1:
+                        cp[i] = c[i] / m
+                    dp[i] = (rhs[i] - a[i] * dp[i - 1]) / m
+                H_new[nr - 1] = dp[nr - 1]
+                for i in range(nr - 2, -1, -1):
+                    H_new[i] = dp[i] - cp[i] * H_new[i + 1]
+                for i in range(nr_act):
+                    if H_new[i] < 0.0:
+                        H_new[i] = 0.0
+                    elif b[i] < 0.0 and H_new[i] < -rw_ri * b[i]:
+                        H_new[i] = 0.0
+                for i in range(nr_act, nr):
+                    H_new[i] = 0.0
+                if _pic == 0:
+                    for i in range(nr):
+                        H_mid[i] = 0.5 * (H_prev[i] + H_new[i])
+                    for i in range(nr - 1):
+                        hm = 0.5 * (H_mid[i] + H_mid[i + 1])
+                        if hm < 1.0:
+                            D_half[i] *= 0.5
+                            continue
+                        abs_ds = abs((b[i + 1] + H_mid[i + 1] - b[i] - H_mid[i]) * inv_dr)
+                        if abs_ds < 1e-7:
+                            abs_ds = 1e-7
+                        hm2 = hm * hm
+                        dtot = gamma_sia * (hm2 * hm2 * hm) * (abs_ds * abs_ds)
+                        if dyn_type == 1:
+                            tau_c = slide_coeff[i] * hm
+                            if tau_c < 3000.0:
+                                tau_c = 3000.0
+                            ratio = (rho_ig * hm * abs_ds) / tau_c
+                            if ratio > 3.0:
+                                ratio = 3.0
+                            ub = u0_slide * (ratio * ratio if use_q05 else (ratio ** inv_q_slide))
+                            ub = u_max * math.tanh(ub * inv_umax)
+                            dtot += hm * ub / abs_ds
+                        if dtot > 1.0e3:
+                            dtot = 1.0e3
+                        D_half[i] = 0.5 * (D_half[i] + dtot)
+            for i in range(nr):
+                H[i] = H_new[i]
+
+        if gia_type == 0:
+            for m in range(n_modes):
+                h_m = 0.0
+                for j in range(nr_act):
+                    h_m += h_fwd[m, j] * H[j]
+                w_eq = h_gain[m] * h_m
+                w_mode[m] = w_eq + (w_mode[m] - w_eq) * decay_modes[m]
+            for i in range(nr_act + 1):
+                wi = 0.0
+                for m in range(n_modes):
+                    wi += h_inv[i, m] * w_mode[m]
+                b[i] = b_eq0[i] - wi
+        elif gia_type == 1:
+            for i in range(nr_act + 1):
+                b_eq = b_eq0[i] - ri_rm * H[i]
+                b[i] = b_eq + (b[i] - b_eq) * decay_elra
+
+        V_cur = volume_sle(H, r, dr)
+        if V_cur < V_min:
+            V_min = V_cur
+    return V_cur, V_min
+
+
+@njit(parallel=True, fastmath=True)
+def eval_batch_parallel(
+    H0_all, b0_all, b_eq0_all, w_mode0_all, s0_ref_all, T_cal_all,
+    smb_all, dyn_all, gia_all,
+    r, dr, T_sl0, A_seas, P0,
+    h_fwd, h_inv, h_gain, h_tau_base,
+    q_arr, quot_arr, cos_arr,
+    cg_f_tab, cg_fp_tab,
+    gmt_series, dt_yr, base_seed,
+    struct_idx, a_jja, ratio_w_s, lapse, gamma_p, dT_res,
+    albedo_ice, ddf_ice, E_sia, slide_mult, eta_m, tau_gia, sigma_jja, phi1
+):
+    """Evaluate all N_MC ensemble members in parallel (Numba prange across available threads)
+    with independent per-member deterministic AR(1) CRN noise streams.
+    """
+    n_mc = len(struct_idx)
+    n_steps = len(gmt_series)
+    n_modes = len(h_tau_base)
+    v_fins = np.empty(n_mc, dtype=np.float64)
+    v_mins = np.empty(n_mc, dtype=np.float64)
+    sia_pref = 2.0 * A_EFF_BASE * ((RHO_I * G) ** 3) / 5.0
+    u0_s = 100.0 / SEC_YR
+
+    for i in prange(n_mc):
+        si = struct_idx[i]
+        noise = np.empty(n_steps, dtype=np.float64)
+        fill_block_ar1_noise_member(noise, n_steps, dt_yr, sigma_jja[i], phi1[i], base_seed, i)
+        h_tau_scaled = np.empty(n_modes, dtype=np.float64)
+        eta_fac = eta_m[i] * 1.0e-21
+        for m in range(n_modes):
+            h_tau_scaled[m] = h_tau_base[m] * eta_fac
+        vf, vm = run_trajectory_opt_core(
+            H0_all[si], b0_all[si], b_eq0_all[si], w_mode0_all[si],
+            r, dr, dt_yr, gmt_series, noise,
+            smb_all[si], dyn_all[si], gia_all[si],
+            a_jja[i], ratio_w_s[i], lapse[i], gamma_p[i],
+            T_sl0, T_cal_all[si] + dT_res[i], A_seas, P0,
+            albedo_ice[i], 0.82, 20.0, -50.0,
+            ddf_ice[i], 0.0032967, 0.60, 5.0, 1.5,
+            sia_pref * E_sia[i], slide_mult[i], 0.5, u0_s,
+            tau_gia[i], h_fwd, h_inv, h_gain, h_tau_scaled,
+            R_CALV, q_arr, quot_arr, cos_arr,
+            s0_ref_all[si], 6.0, 0.036,
+            cg_f_tab, cg_fp_tab
+        )
+        v_fins[i] = vf
+        v_mins[i] = vm
+    return v_fins, v_mins
+
+
+@njit(parallel=True, fastmath=True)
+def compute_emergent_parallel(
+    H0_all, b0_all, b_eq0_all, w_mode0_all, s0_ref_all, T_cal_all,
+    smb_all, dyn_all, gia_all, v0_all,
+    r, dr, T_sl0, A_seas, P0,
+    h_fwd, h_inv, h_gain, h_tau_base,
+    q_arr, quot_arr, cos_arr,
+    cg_f_tab, cg_fp_tab,
+    gmt_scan, dt_yr, t_len,
+    struct_idx, a_jja, ratio_w_s, lapse, gamma_p, dT_res,
+    albedo_ice, ddf_ice, E_sia, slide_mult, eta_m, tau_gia
+):
+    """Compute uncensored emergent equilibrium GMT_crit (<0.25 V0 and <0.80 V0) and continuous
+    tau_efold (at GMT_crit_025 + 1.0 C) for all N_MC ensemble members in parallel.
+    Uses cached binary search over gmt_scan (verified exact against linear scan).
+    """
+    n_mc = len(struct_idx)
+    n_scan = len(gmt_scan)
+    n_s = int(round(t_len / dt_yr))
+    n_modes = len(h_tau_base)
+    tc025 = np.full(n_mc, np.nan)
+    tc080 = np.full(n_mc, np.nan)
+    taus = np.full(n_mc, np.nan)
+    sia_pref = 2.0 * A_EFF_BASE * ((RHO_I * G) ** 3) / 5.0
+    u0_s = 100.0 / SEC_YR
+
+    for i in prange(n_mc):
+        si = struct_idx[i]
+        v0 = v0_all[si]
+        nz = np.zeros(n_s, dtype=np.float64)
+        gmt_buf = np.empty(n_s, dtype=np.float64)
+        h_tau_scaled = np.empty(n_modes, dtype=np.float64)
+        eta_fac = eta_m[i] * 1.0e-21
+        for m in range(n_modes):
+            h_tau_scaled[m] = h_tau_base[m] * eta_fac
+        rel_cache = np.full(n_scan, -1.0)
+        gsia = sia_pref * E_sia[i]
+        tcal_eff = T_cal_all[si] + dT_res[i]
+
+        # Binary search for first index where V_final / V0 < 0.25
+        lo = 0
+        hi = n_scan - 1
+        ans025 = -1
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if rel_cache[mid] < 0.0:
+                gm = gmt_scan[mid]
+                for step_k in range(n_s):
+                    gmt_buf[step_k] = gm
+                vf, _ = run_trajectory_opt_core(
+                    H0_all[si], b0_all[si], b_eq0_all[si], w_mode0_all[si],
+                    r, dr, dt_yr, gmt_buf, nz,
+                    smb_all[si], dyn_all[si], gia_all[si],
+                    a_jja[i], ratio_w_s[i], lapse[i], gamma_p[i],
+                    T_sl0, tcal_eff, A_seas, P0,
+                    albedo_ice[i], 0.82, 20.0, -50.0,
+                    ddf_ice[i], 0.0032967, 0.60, 5.0, 1.5,
+                    gsia, slide_mult[i], 0.5, u0_s,
+                    tau_gia[i], h_fwd, h_inv, h_gain, h_tau_scaled,
+                    R_CALV, q_arr, quot_arr, cos_arr,
+                    s0_ref_all[si], 6.0, 0.036, cg_f_tab, cg_fp_tab
+                )
+                rel_cache[mid] = vf / v0
+            if rel_cache[mid] < 0.25:
+                ans025 = mid
+                hi = mid - 1
+            else:
+                lo = mid + 1
+        if ans025 >= 0:
+            tc025[i] = gmt_scan[ans025]
+
+        # Binary search for first index where V_final / V0 < 0.80
+        lo = 0
+        hi = ans025 if ans025 >= 0 else n_scan - 1
+        ans080 = -1
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if rel_cache[mid] < 0.0:
+                gm = gmt_scan[mid]
+                for step_k in range(n_s):
+                    gmt_buf[step_k] = gm
+                vf, _ = run_trajectory_opt_core(
+                    H0_all[si], b0_all[si], b_eq0_all[si], w_mode0_all[si],
+                    r, dr, dt_yr, gmt_buf, nz,
+                    smb_all[si], dyn_all[si], gia_all[si],
+                    a_jja[i], ratio_w_s[i], lapse[i], gamma_p[i],
+                    T_sl0, tcal_eff, A_seas, P0,
+                    albedo_ice[i], 0.82, 20.0, -50.0,
+                    ddf_ice[i], 0.0032967, 0.60, 5.0, 1.5,
+                    gsia, slide_mult[i], 0.5, u0_s,
+                    tau_gia[i], h_fwd, h_inv, h_gain, h_tau_scaled,
+                    R_CALV, q_arr, quot_arr, cos_arr,
+                    s0_ref_all[si], 6.0, 0.036, cg_f_tab, cg_fp_tab
+                )
+                rel_cache[mid] = vf / v0
+            if rel_cache[mid] < 0.80:
+                ans080 = mid
+                hi = mid - 1
+            else:
+                lo = mid + 1
+        if ans080 >= 0:
+            tc080[i] = gmt_scan[ans080]
+
+        if ans025 >= 0:
+            t_ef = measure_tau_efold_continuous(
+                H0_all[si], b0_all[si], b_eq0_all[si], w_mode0_all[si],
+                r, dr, dt_yr, tc025[i] + 1.0, v0, 20000.0,
+                smb_all[si], dyn_all[si], gia_all[si],
+                a_jja[i], ratio_w_s[i], lapse[i], gamma_p[i],
+                T_sl0, tcal_eff, A_seas, P0,
+                albedo_ice[i], 0.82, 20.0, -50.0,
+                ddf_ice[i], 0.0032967, 0.60, 5.0, 1.5,
+                gsia, slide_mult[i], 0.5, u0_s,
+                tau_gia[i], h_fwd, h_inv, h_gain, h_tau_scaled,
+                R_CALV, q_arr, quot_arr, cos_arr,
+                s0_ref_all[si], 6.0, 0.036
+            )
+            if t_ef > 0.0:
+                taus[i] = t_ef
+    return tc025, tc080, taus
 
 
 if __name__ == '__main__':

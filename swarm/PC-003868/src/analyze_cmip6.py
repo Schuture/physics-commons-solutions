@@ -178,10 +178,11 @@ def main():
         out['ssp585'][model] = rec
         print(f"  SSP585 {model}: a_JJA={a_jja:.3f}, a_DJF/a_JJA={a_djf/a_jja:.3f}, gamma_p={rec.get('gamma_p_pct_per_K_jja', float('nan')):.2f}%/K_JJA")
 
-    os.makedirs('submission/PC-003868/data', exist_ok=True)
-    with open('submission/PC-003868/data/cmip6_calibration.json', 'w') as f:
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'cmip6_calibration.json')
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, 'w') as f:
         json.dump(out, f, indent=2)
-    print('Saved submission/PC-003868/data/cmip6_calibration.json')
+    print('Saved', out_path)
 
 if __name__ == '__main__':
     main()

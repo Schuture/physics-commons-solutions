@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Generate publication-quality figures for PC-003868 (submission/PC-003868/figs/)."""
+"""Generate publication-quality figures for PC-003868 (figs/)."""
 import json
 import os
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.colors import BoundaryNorm
+from matplotlib.lines import Line2D
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, '..', 'data')
@@ -42,7 +42,6 @@ def fig1_structural_bistability():
             ax.plot(m['dT_JJA_grid'], m['V_eq_sle'], linestyle=ls, color=col, lw=1.6, alpha=0.88, label=label)
         if smb == 'dEBM-simple':
             ax.plot([x['dT_JJA'] for x in ng], [x['V_sle'] for x in ng], 'k:', lw=2.2, label='RIM | SIA | No-GIA (ablation)')
-        # Bochow 2023 reference bands
         ax.axvspan(1.0, 2.2, color='#1f77b4', alpha=0.07, label='Bochow 2023 PISM-dEBM\n(intermediate 1.0–2.2 °C)')
         ax.axvline(1.4, color='#d62728', ls='-.', lw=1.0, alpha=0.7, label='Bochow 2023 Yelmo (1.4 °C)')
         ax.axvline(1.9, color='#ff7f0e', ls=':', lw=1.3, alpha=0.8, label='Willeit 2026 tip (1.9 °C)')
@@ -64,11 +63,9 @@ def fig2_prob_maps_and_contours():
     P = np.array(m['P_grid_C'])
     D = np.array(m['D_grid_yr'])
     T_stabs = m['T_stabs_C']
-    levels = [0.05, 0.10, 0.25, 0.50]
-    cols_c = ['#2ca02c', '#1f77b4', '#ff7f0e', '#d62728']
+    all_levels = [0.05, 0.10, 0.25, 0.50]
 
-    fig, axes = plt.subplots(2, 4, figsize=(16.5, 7.6), sharex=True, sharey=True)
-    logD = np.log10(D)
+    fig, axes = plt.subplots(2, 4, figsize=(16.8, 7.8), sharex=True, sharey=True)
     DD, PP = np.meshgrid(D, P)
     for col_i, Ts in enumerate(T_stabs):
         tk = f'{Ts:.2f}'
@@ -76,97 +73,120 @@ def fig2_prob_maps_and_contours():
         Z080 = np.array(m['surfaces'][tk]['p_tip_080'])
         Z_fl = np.array(m['fold_lit_surfaces'][tk])
         Z_fr = np.array(m['fold_recal_surfaces'][tk])
+        c025_ci = m['contours_Dmax_025_ci'][tk]
+
+        # Plot only risk levels that have resolved finite contours (strictly above D=0 CI)
+        res_levels_025 = [lv for lv in all_levels if any(e['status'] == 'resolved' for e in c025_ci[f'{lv:.2f}'])]
 
         # Top row: Full collapse (V_fin < 0.25 V0) + fold baselines
         ax = axes[0, col_i]
         cf = ax.contourf(PP, DD, Z025, levels=np.linspace(0, 1, 11), cmap='RdYlBu_r', vmin=0, vmax=1, alpha=0.88)
-        cs = ax.contour(PP, DD, Z025, levels=levels, colors='k', linewidths=1.5)
-        ax.clabel(cs, fmt='%g', fontsize=7)
-        # Overlay 10% risk contour from Ritchie 2026 lit fold law and re-calibrated fold law
-        if Z_fl.min() < 0.10 < Z_fl.max():
+        if res_levels_025:
+            cs = ax.contour(PP, DD, Z025, levels=res_levels_025, colors='k', linewidths=1.5)
+            ax.clabel(cs, fmt='%g', fontsize=7)
+        if Z_fl.min() < 0.10 < Z_fl.max() and 0.10 in res_levels_025:
             ax.contour(PP, DD, Z_fl, levels=[0.10], colors=['lime'], linestyles=['--'], linewidths=1.8)
-        if Z_fr.min() < 0.10 < Z_fr.max():
+        if Z_fr.min() < 0.10 < Z_fr.max() and 0.10 in res_levels_025:
             ax.contour(PP, DD, Z_fr, levels=[0.10], colors=['cyan'], linestyles=[':'], linewidths=2.0)
         ax.set_yscale('log')
-        no_p25 = m['no_overshoot_baseline'][tk]['p_tip_025']
-        no_p80 = m['no_overshoot_baseline'][tk]['p_tip_080']
-        ax.set_title(rf'Full collapse ($<0.25 V_0$)' + '\n' + rf'$T_{{\mathrm{{stab}}}}={Ts:.2f}\,^\circ$C ($D=0$: {no_p25:.3f})', fontsize=9.2)
+        b_hi = m['no_overshoot_baseline'][tk]
+        no_p25 = b_hi['p_tip_025']
+        no_ci25 = b_hi['ci95_025']
+        no_p80 = b_hi['p_tip_080']
+        ax.set_title(
+            rf'Full collapse ($<0.25 V_0$)' + '\n'
+            + rf'$T_{{\mathrm{{stab}}}}={Ts:.2f}\,^\circ$C ($D=0$: {no_p25:.3f} [{no_ci25[0]:.3f}–{no_ci25[1]:.3f}])',
+            fontsize=8.6
+        )
         ax.grid(alpha=0.25, which='both')
         if col_i == 0:
             ax.set_ylabel('Duration above 1.5 °C, $D$ (yr)')
 
-        # Bottom row: Partial/intermediate or full loss (V_fin < 0.80 V0, >~1.5 m SLR)
+        # Bottom row: Partial/intermediate or full loss (V_fin < 0.80 V0; qualitative/non-converged in dr)
         ax2 = axes[1, col_i]
-        cf2 = ax2.contourf(PP, DD, Z080, levels=np.linspace(0, 1, 11), cmap='RdYlBu_r', vmin=0, vmax=1, alpha=0.88)
-        cs2 = ax2.contour(PP, DD, Z080, levels=levels, colors='k', linewidths=1.5)
-        ax2.clabel(cs2, fmt='%g', fontsize=7)
+        ax2.contourf(PP, DD, Z080, levels=np.linspace(0, 1, 11), cmap='RdYlBu_r', vmin=0, vmax=1, alpha=0.88)
+        c080_ci = m['contours_Dmax_080_ci'][tk]
+        res_levels_080 = [lv for lv in all_levels if any(e['status'] == 'resolved' for e in c080_ci[f'{lv:.2f}'])]
+        if res_levels_080:
+            cs2 = ax2.contour(PP, DD, Z080, levels=res_levels_080, colors='k', linewidths=1.5)
+            ax2.clabel(cs2, fmt='%g', fontsize=7)
         ax2.set_yscale('log')
-        ax2.set_title(rf'Persistent loss ($<0.80 V_0$)' + '\n' + rf'$T_{{\mathrm{{stab}}}}={Ts:.2f}\,^\circ$C ($D=0$: {no_p80:.3f})', fontsize=9.2)
+        ax2.set_title(rf'Persistent loss ($<0.80 V_0$, grid-sensitive)' + '\n' + rf'$T_{{\mathrm{{stab}}}}={Ts:.2f}\,^\circ$C ($D=0$: {no_p80:.3f})', fontsize=8.6)
         ax2.set_xlabel('Peak warming above PI, $P$ (°C)')
         ax2.grid(alpha=0.25, which='both')
         if col_i == 0:
             ax2.set_ylabel('Duration above 1.5 °C, $D$ (yr)')
 
-    # Custom legend on panel (0,0)
-    from matplotlib.lines import Line2D
     handles = [
-        Line2D([0], [0], color='k', lw=1.5, label='Process PDE contours (0.05, 0.10, 0.25, 0.50)'),
+        Line2D([0], [0], color='k', lw=1.5, label='Resolved PDE contours (only where $D=0$ 95% CI $< r$)'),
         Line2D([0], [0], color='lime', lw=1.8, ls='--', label='Fold law 10% (Ritchie 2026 lit. priors)'),
         Line2D([0], [0], color='cyan', lw=2.0, ls=':', label='Fold law 10% (re-calibrated to PDE priors)'),
     ]
     fig.legend(handles=handles, loc='lower center', ncol=3, bbox_to_anchor=(0.5, -0.02), frameon=True)
     cbar = fig.colorbar(cf, ax=axes.ravel().tolist(), shrink=0.75, pad=0.02)
     cbar.set_label(r'Tipping probability $P_{\mathrm{tip}}(P, D \mid T_{\mathrm{stab}})$')
-    fig.suptitle(f'Greenland Ice Sheet Probabilistic Safe-Overshoot Boundaries (24 PDE Structures, N={m["N_MC_grid"]}, CMIP6 AR(1))',
-                 y=1.01, fontweight='bold')
+    fig.suptitle(
+        f'Greenland Ice Sheet Probabilistic Safe-Overshoot Boundaries (24 PDE Structures, N={m["N_MC_grid"]}, D=0 N={m["N_MC_D0_highN"]}, CMIP6 AR(1))',
+        y=1.01, fontweight='bold'
+    )
     fig.savefig(os.path.join(FIGS, 'fig2_prob_overshoot_maps.png'))
     plt.close(fig)
 
 
 def fig3_contours_comparison_and_emergent():
     m = json.load(open(os.path.join(DATA, 'gris_overshoot_prob.json')))
-    P = np.array(m['P_grid_C'])
-    D = np.array(m['D_grid_yr'])
     em = m['emergent_distributions']
 
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6))
+    fig, axes = plt.subplots(1, 3, figsize=(15.8, 4.7))
 
-    # Panel A: Shift of 10% and 25% risk contours with T_stab
+    # Panel A: Resolved safe-duration contours with 95% stratified bootstrap confidence bands
     ax = axes[0]
     colors_t = {'0.50': '#1f77b4', '1.00': '#2ca02c', '1.25': '#ff7f0e', '1.50': '#d62728'}
     for Ts in m['T_stabs_C']:
         tk = f'{Ts:.2f}'
-        Z = np.array(m['surfaces'][tk]['p_tip_025'])
-        PP, DD = np.meshgrid(P, D, indexing='ij')
-        if Z.min() < 0.10 < Z.max():
-            ax.contour(PP, DD, Z, levels=[0.10], colors=[colors_t[tk]], linewidths=2.2)
-        if Z.min() < 0.25 < Z.max():
-            ax.contour(PP, DD, Z, levels=[0.25], colors=[colors_t[tk]], linewidths=1.2, linestyles='--')
-    from matplotlib.lines import Line2D
-    h = [Line2D([0], [0], color=colors_t[f'{t:.2f}'], lw=2.2, label=f'$T_{{stab}}={t:.2f}^\\circ$C') for t in m['T_stabs_C']]
-    h += [Line2D([0], [0], color='k', lw=2.2, label='10% risk'), Line2D([0], [0], color='k', lw=1.2, ls='--', label='25% risk')]
-    ax.legend(handles=h, fontsize=7.5, loc='upper right')
+        col = colors_t[tk]
+        # Plot resolved 5% (dotted, 0.50 only), 10% (solid, 0.50 & 1.00), and 25% (dashed, all 4)
+        for rk, ls, lw, alpha_fill in [('0.05', ':', 1.8, 0.14), ('0.10', '-', 2.0, 0.18), ('0.25', '--', 1.4, 0.10)]:
+            entries = [e for e in m['contours_Dmax_025_ci'][tk][rk] if e['status'] == 'resolved']
+            if len(entries) >= 2:
+                ps = np.array([e['P'] for e in entries])
+                ds = np.array([e['D_max_yr'] for e in entries])
+                dlo = np.array([e['ci95_yr'][0] for e in entries])
+                dhi = np.array([e['ci95_yr'][1] for e in entries])
+                ax.plot(ps, ds, color=col, ls=ls, lw=lw)
+                ax.fill_between(ps, dlo, dhi, color=col, alpha=alpha_fill)
+
+    h = [Line2D([0], [0], color=colors_t[f'{t:.2f}'], lw=2.0, label=f'$T_{{stab}}={t:.2f}^\\circ$C') for t in m['T_stabs_C']]
+    h += [
+        Line2D([0], [0], color='k', lw=1.8, ls=':', label='5% risk (resolved: 0.50 °C only)'),
+        Line2D([0], [0], color='k', lw=2.0, ls='-', label='10% risk (resolved: 0.50, 1.00 °C)'),
+        Line2D([0], [0], color='k', lw=1.4, ls='--', label='25% risk (resolved: all 4)'),
+    ]
+    ax.legend(handles=h, fontsize=7.0, loc='upper right')
     ax.set_yscale('log')
-    ax.set_ylim(100, 6000)
+    ax.set_ylim(100, 6500)
+    ax.set_xlim(1.65, 7.65)
     ax.set_xlabel('Peak warming $P$ (°C)')
-    ax.set_ylabel('Duration above 1.5 °C, $D$ (yr)')
-    ax.set_title('(a) Boundary shift with $T_{\\mathrm{stab}}$ (solid: 10%, dashed: 25%)')
+    ax.set_ylabel('Resolved safe duration $D_{\\max}$ (yr) with 95% CI')
+    ax.set_title('(a) Resolved $D_{\\max}$ contours & 95% bootstrap CIs')
     ax.grid(alpha=0.25, which='both')
 
-    # Panel B: Emergent GMT_crit & tau_efold distributions vs literature
+    # Panel B: Emergent GMT_crit distributions vs literature
     ax = axes[1]
     tc025 = np.array([x for x in em['tc025_samples'] if x is not None])
     tc080 = np.array([x for x in em['tc080_samples'] if x is not None])
     bins = np.linspace(0.0, 4.5, 19)
-    ax.hist(tc025, bins=bins, density=True, alpha=0.65, color='#d62728', edgecolor='k', label=f'Emergent $T_{{crit}}$ (<0.25 $V_0$)\nmed={em["GMT_crit_025_pct"]["50"]:.2f} °C')
-    ax.hist(tc080, bins=bins, density=True, alpha=0.45, color='#1f77b4', edgecolor='k', label=f'Emergent $T_{{crit}}$ (<0.80 $V_0$)\nmed={em["GMT_crit_080_pct"]["50"]:.2f} °C')
+    ax.hist(tc025, bins=bins, density=True, alpha=0.65, color='#d62728', edgecolor='k',
+            label=f'Emergent $T_{{crit}}$ (<0.25 $V_0$, N={em["n_sampled"]})\nmed={em["GMT_crit_025_pct"]["50"]:.2f} °C')
+    ax.hist(tc080, bins=bins, density=True, alpha=0.45, color='#1f77b4', edgecolor='k',
+            label=f'Emergent $T_{{crit}}$ (<0.80 $V_0$)\nmed={em["GMT_crit_080_pct"]["50"]:.2f} °C')
     ax.axvspan(0.8, 3.0, color='gray', alpha=0.14, label='Armstrong McKay 2022 [0.8–3.0 °C]')
     ax.axvline(1.5, color='k', ls='--', lw=1.4, label='AM22 central (1.5 °C)')
     ax.axvline(1.6, color='#ff7f0e', ls=':', lw=1.8, label='Willeit 2026 (1.6 °C)')
     ax.set_xlabel('Equilibrium critical GMT above PI (°C)')
     ax.set_ylabel('Probability density')
     ax.set_title('(b) Emergent equilibrium thresholds vs literature')
-    ax.legend(fontsize=7.2)
+    ax.legend(fontsize=7.1)
     ax.grid(alpha=0.25)
 
     # Panel C: Single-factor main effects (SLR std when ONLY that source varies)
@@ -185,7 +205,7 @@ def fig3_contours_comparison_and_emergent():
     ax.set_xticks(np.arange(len(grps)))
     ax.set_xticklabels([n for _, n, _ in grps], fontsize=8)
     ax.set_ylabel('Final SLR std when ONLY source varies (m)')
-    ax.set_title('(c) Single-factor main effects (4.0 °C, 1500 yr, $T_{\\mathrm{stab}}=1.0$ °C)', fontsize=9.2)
+    ax.set_title(f'(c) Single-factor main effects (4.0 °C, 1500 yr, $T_{{\\mathrm{{stab}}}}=1.0$ °C)', fontsize=9.0)
     ax.grid(alpha=0.25, axis='y')
 
     fig.tight_layout()
@@ -232,17 +252,24 @@ def fig4_sensitivities_willeit_conv():
     ax.legend(fontsize=7.5)
     ax.grid(alpha=0.25)
 
-    # Panel C: Convergence (grid/dt and MC SE)
+    # Panel C: Monte Carlo convergence with 95% Wilson CIs up to N=2400
     ax = axes[2]
     cn = m['convergence']['n_mc']
-    ax.errorbar([x['n_mc'] for x in cn], [x['p025'] for x in cn], yerr=[x['se_025'] for x in cn],
-                fmt='o-', color='#1f77b4', capsize=4, lw=1.8, label='$P_{\\mathrm{tip}}(<0.25 V_0) \\pm 1\\,$SE')
-    ax.errorbar([x['n_mc'] for x in cn], [x['p080'] for x in cn], yerr=[x['se_080'] for x in cn],
-                fmt='s--', color='#d62728', capsize=4, lw=1.8, label='$P_{\\mathrm{tip}}(<0.80 V_0) \\pm 1\\,$SE')
+    nmcs = [x['n_mc'] for x in cn]
+    p25 = np.array([x['p025'] for x in cn])
+    lo25 = np.array([x['ci95_025'][0] for x in cn])
+    hi25 = np.array([x['ci95_025'][1] for x in cn])
+    p80 = np.array([x['p080'] for x in cn])
+    lo80 = np.array([x['ci95_080'][0] for x in cn])
+    hi80 = np.array([x['ci95_080'][1] for x in cn])
+    ax.errorbar(nmcs, p25, yerr=[p25 - lo25, hi25 - p25],
+                fmt='o-', color='#1f77b4', capsize=4, lw=1.8, label='$P_{\\mathrm{tip}}(<0.25 V_0)$ (95% CI)')
+    ax.errorbar(nmcs, p80, yerr=[p80 - lo80, hi80 - p80],
+                fmt='s--', color='#d62728', capsize=4, lw=1.8, label='$P_{\\mathrm{tip}}(<0.80 V_0)$ (95% CI)')
     ax.set_xscale('log')
     ax.set_xlabel('Monte Carlo ensemble size $N_{\\mathrm{MC}}$')
     ax.set_ylabel('Tipping probability at (4.0 °C, 1500 yr, $T_{\\mathrm{stab}}=1.0$ °C)')
-    ax.set_title('(c) Monte Carlo convergence')
+    ax.set_title('(c) Monte Carlo convergence (95% CIs)')
     ax.legend(fontsize=7.5)
     ax.grid(alpha=0.25, which='both')
 
@@ -256,7 +283,6 @@ def fig5_2d_cross_check():
     m = json.load(open(os.path.join(DATA, 'gris_overshoot_prob.json')))
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.3))
 
-    # Panel A: 2D equilibrium curve showing SW/South vs North asymmetric retreat
     ax = axes[0]
     eq = d2['eq_curve']
     djs = sorted(float(k) for k in eq.keys())
@@ -273,7 +299,6 @@ def fig5_2d_cross_check():
     ax.legend(fontsize=7.5)
     ax.grid(alpha=0.25)
 
-    # Panel B: 2D overshoot V_final/V0 vs 1D ensemble mean SLR at T_stab=1.0 C
     ax = axes[1]
     P_grid = np.array(m['P_grid_C'])
     D_grid = np.array(m['D_grid_yr'])
@@ -281,7 +306,6 @@ def fig5_2d_cross_check():
     for Pval, col in [(2.5, '#1f77b4'), (3.5, '#2ca02c'), (4.5, '#ff7f0e'), (6.0, '#d62728')]:
         pts = sorted([(r['D'], d2['V0_sle'] - r['V_final']) for r in d2['overshoots'] if r['T_stab'] == 1.0 and r['P'] == Pval])
         ax.plot([x[0] for x in pts], [x[1] for x in pts], 'o-', color=col, lw=1.8, label=f'2D GrIS, P={Pval} °C')
-        # Overlay 1D ensemble mean at matching P
         ip = int(np.argmin(np.abs(P_grid - Pval)))
         ax.plot(D_grid, mean_1d[ip, :], '--', color=col, alpha=0.6, lw=1.4, label=f'1D ens. mean, P={P_grid[ip]:.2f} °C')
     ax.set_xscale('log')

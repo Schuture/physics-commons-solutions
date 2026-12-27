@@ -317,7 +317,9 @@ def main():
     print(f"Finished 2D overshoot checks ({len(ov_res)} runs) in {time.time()-t0:.1f}s")
     out = {'grid': [25, 45], 'dx_km': dx / 1e3, 'dy_km': dy / 1e3, 'T_cal': T_cal, 'V0_sle': float(v0),
            'Hmax_m': float(H_eq.max()), 'eq_curve': eq_curve, 'overshoots': ov_res}
-    with open('submission/PC-003868/data/gris_2d_check.json', 'w') as f:
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'gris_2d_check.json')
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, 'w') as f:
         json.dump(out, f, indent=2)
 
 if __name__ == '__main__':
