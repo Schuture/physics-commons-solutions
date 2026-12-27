@@ -193,7 +193,7 @@ def compute_plasma_state(
     sigma_en_atom : float
         Electron-neutral cross section for atoms [cm^2] (Gammie+2016 uses 1e-15).
     sigma_sio_mode : {"atom", "born", "high"}
-        "atom": use sigma_en_atom for SiO; "born": Born dipole (~1.1e-14 cm^2 at 4000 K);
+        "atom": use sigma_en_atom for SiO; "born": Born dipole (1.38e-14 cm^2 at 4000 K);
         "high": fixed 3e-14 cm^2.
     droplet_scav : float
         Factor multiplying n_e (<= 1.0) to bracket electron adsorption onto liquid melt droplets.
@@ -378,7 +378,7 @@ if __name__ == "__main__":
             def rem_log(T_val: float, mode: str, sig_sio: str = "atom") -> float:
                 st = compute_plasma_state(
                     rho, T_val, mode=mode, sigma_en_atom=1e-15,
-                    sigma_sio_mode=sig_sio, coulomb_log=4.0, vap_curve_condense=True
+                    sigma_sio_mode=sig_sio, coulomb_log=4.0, vap_curve_condense=False
                 )
                 cs2 = K_B * T_val / (44.0 * M_P)
                 ReM = cs2 / (Omega * st["eta_O"])

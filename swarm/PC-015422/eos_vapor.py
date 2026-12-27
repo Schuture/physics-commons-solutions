@@ -131,21 +131,26 @@ class ForsteriteVaporEOS:
         Pt_p, Ut_p, St_p = self.eval(rho, 10 ** (lt + d))
         Pt_m, Ut_m, St_m = self.eval(rho, 10 ** (lt - d))
 
-        dlnP_dlnr_T = (np.log(Pp) - np.log(Pm)) / (2.0 * ln_d)
-        dlnP_dlnT_r = (np.log(Pt_p) - np.log(Pt_m)) / (2.0 * ln_d)
-        dS_dlnr_T = (Sp_r - Sm_r) / (2.0 * ln_d)
-        dS_dlnT_r = (St_p - St_m) / (2.0 * ln_d)
+        dlnP_dlnr_T = float(np.asarray((np.log(Pp) - np.log(Pm)) / (2.0 * ln_d)).item())
+        dlnP_dlnT_r = float(np.asarray((np.log(Pt_p) - np.log(Pt_m)) / (2.0 * ln_d)).item())
+        dS_dlnr_T = float(np.asarray((Sp_r - Sm_r) / (2.0 * ln_d)).item())
+        dS_dlnT_r = float(np.asarray((St_p - St_m) / (2.0 * ln_d)).item())
         # Along constant S: dlnT/dlnr|_S = - (dS/dlnr)_T / (dS/dlnT)_r
         dlnT_dlnr_S = -dS_dlnr_T / max(dS_dlnT_r, 1e-30)
         gamma_ad = float(dlnP_dlnr_T + dlnP_dlnT_r * dlnT_dlnr_S)
-        cs = float(np.sqrt(max(gamma_ad * P0 / rho, 0.0)))
-        cv = float((Ut_p - Ut_m) / (2.0 * T * ln_d))
-        mu_eff = float(rho * 1.380649e-16 * T / (P0 * 1.67262192e-24))
+        P0_f = float(np.asarray(P0).item())
+        U0_f = float(np.asarray(U0).item())
+        S0_f = float(np.asarray(S0).item())
+        Ut_p_f = float(np.asarray(Ut_p).item())
+        Ut_m_f = float(np.asarray(Ut_m).item())
+        cs = float(np.sqrt(max(gamma_ad * P0_f / rho, 0.0)))
+        cv = float((Ut_p_f - Ut_m_f) / (2.0 * T * ln_d))
+        mu_eff = float(rho * 1.380649e-16 * T / (P0_f * 1.67262192e-24))
         return {
-            "P_dyn": float(P0),
-            "P_bar": float(P0 / 1e6),
-            "U_erg_g": float(U0),
-            "S_erg_gK": float(S0),
+            "P_dyn": P0_f,
+            "P_bar": P0_f / 1e6,
+            "U_erg_g": U0_f,
+            "S_erg_gK": S0_f,
             "gamma_ad": gamma_ad,
             "dlnT_dlnr_S": float(dlnT_dlnr_S),
             "cs_cm_s": cs,
@@ -158,7 +163,7 @@ class ForsteriteVaporEOS:
         from scipy.optimize import brentq
 
         _, _, S0 = self.eval(rho0, T0)
-        S_target = float(S0)
+        S_target = float(np.asarray(S0).item())
         T_out = np.empty_like(rho_grid, dtype=float)
         P_out = np.empty_like(rho_grid, dtype=float)
         gam_out = np.empty_like(rho_grid, dtype=float)
@@ -166,7 +171,7 @@ class ForsteriteVaporEOS:
         T_lo_tab, T_hi_tab = float(self.T[0]), float(self.T[-1])
         for k, r in enumerate(rho_grid):
             def f(lt):
-                return float(self.eval(r, 10.0 ** lt)[2]) - S_target
+                return float(np.asarray(self.eval(r, 10.0 ** lt)[2]).item()) - S_target
             # Bracket near T0 and fall back to table range
             try:
                 lt_sol = brentq(f, np.log10(T_lo_tab * 1.001), np.log10(T_hi_tab * 0.999), xtol=1e-6)
@@ -201,20 +206,23 @@ class ForsteriteVaporEOS:
         from scipy.optimize import brentq
 
         _, U0, _ = self.eval(rho, T_init)
-        U_target = float(U0) + delta_u_erg_g
+        U_target = float(np.asarray(U0).item()) + delta_u_erg_g
         lt_min, lt_max = np.log10(self.T[0] * 1.001), np.log10(self.T[-1] * 0.999)
-        return 10.0 ** brentq(lambda lt: float(self.eval(rho, 10.0 ** lt)[1]) - U_target, lt_min, lt_max, xtol=1e-6)
+        return 10.0 ** brentq(lambda lt: float(np.asarray(self.eval(rho, 10.0 ** lt)[1]).item()) - U_target, lt_min, lt_max, xtol=1e-6)
 
 
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
-    sesame_path = os.path.abspath(os.path.join(here, "..", "..", ".tmp", "forsterite_sesame.txt"))
+    sesame_path = os.path.join(here, "NEW-SESAME-STD-NOTENSION.TXT")
     out_npz = os.path.join(here, "forsterite_vapor_cache.npz")
-    cache = build_vapor_cache(sesame_path, out_npz)
-    size_kb = os.path.getsize(out_npz) / 1024.0
-    print(f"Wrote {out_npz} ({size_kb:.1f} KB), shape P={cache['P'].shape}, "
-          f"rho=[{cache['rho'][0]:.2e}, {cache['rho'][-1]:.2e}], "
-          f"T=[{cache['T'][0]:.0f}, {cache['T'][-1]:.0f}] K")
+    if os.path.isfile(sesame_path):
+        cache = build_vapor_cache(sesame_path, out_npz)
+        size_kb = os.path.getsize(out_npz) / 1024.0
+        print(f"Wrote {out_npz} ({size_kb:.1f} KB), shape P={cache['P'].shape}, "
+              f"rho=[{cache['rho'][0]:.2e}, {cache['rho'][-1]:.2e}], "
+              f"T=[{cache['T'][0]:.0f}, {cache['T'][-1]:.0f}] K")
+    else:
+        print(f"Using existing cache {out_npz} ({os.path.getsize(out_npz)/1024.0:.1f} KB)")
 
     eos = ForsteriteVaporEOS(out_npz)
     print("\n--- Vapor-phase diagnostics (Stewart M-ANEOS forsterite) ---")

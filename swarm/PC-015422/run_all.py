@@ -2,11 +2,11 @@
 
 Generates all benchmark verifications, convergence tables, non-ideal MHD streamline maps,
 parameter sweeps, critical open-poloidal field thresholds B_{p,crit}, geometric comparisons,
-toroidal magnetic-tower bounds, and microphysics sensitivity tables into work/PC-015422/results.json
-and compact CSV tables.
+toroidal magnetic-tower bounds, energy-budget comparisons, boundary-layer radius (R_BL)
+floor/threshold sweeps, and microphysics sensitivity tables into results.json and compact CSV tables.
 
-Run: python3 work/PC-015422/run_all.py
-Expected runtime: ~30-90 s on 1 CPU core.
+Run: python3 run_all.py
+Expected runtime: ~60-120 s on 1 CPU core.
 """
 from __future__ import annotations
 
@@ -174,9 +174,17 @@ def run_eos_diagnostics() -> dict:
         vapor_pts.append({"rho": 1e-3, "T_K": T0, "P_bar": round(d["P_bar"], 2),
                           "gamma_ad": round(d["gamma_ad"], 3), "mu_eff": round(d["mu_eff_mp"], 2),
                           "cs_kms": round(d["cs_cm_s"] / 1e5, 2)})
+    dh_10k_4k = []
+    for rho_e in [1e-5, 1e-4, 1e-3, 1e-2]:
+        P4, U4, _ = eos.eval(rho_e, 4000.0)
+        P10, U10, _ = eos.eval(rho_e, 10000.0)
+        h4 = float(np.asarray(U4 + P4 / rho_e).item()) / 1e10
+        h10 = float(np.asarray(U10 + P10 / rho_e).item()) / 1e10
+        dh_10k_4k.append({"rho": rho_e, "h_4kK_MJkg": round(h4, 2), "h_10kK_MJkg": round(h10, 2), "dh_EOS_MJkg": round(h10 - h4, 2)})
     return {
         "bl_heating_table": bl_rows,
         "vapor_gamma_table": vapor_pts,
+        "dh_10k_4k_table": dh_10k_4k,
         "adiabat_6000K_gamma_eff": float(ad6000["gamma_eff_fit"]),
         "adiabat_8000K_gamma_eff": float(ad8000["gamma_eff_fit"]),
     }
@@ -245,11 +253,12 @@ def run_streamline_coupling_sweep() -> list[dict]:
     return rows
 
 
-def find_B_crit(scenario: str, alpha: float, geometry: str, f_w: float,
+def find_B_crit(scenario: str | dict, alpha: float, geometry: str, f_w: float,
                 eps_w: float, gamma: float, T_BL_fixed: float | None,
                 enforce_cutoff: bool, T_freeze: float, wind_origin: str = "bl",
                 T_disk_dec_K: float = 4000.0, step_hr: float | None = None,
-                t_max_hr: float | None = None, T_in_BL_K: float = 4000.0) -> float:
+                t_max_hr: float | None = None, T_in_BL_K: float = 4000.0,
+                energy_budget_mode: str = "enthalpy") -> float:
     """Binary search log10(B_p0 [G]) for minimum field achieving L_end <= L_EM with M_D >= 1.0 M_L."""
     if step_hr is None:
         step_hr = min(max(0.5 * (0.05 / alpha), 1.0), 200.0)
@@ -264,12 +273,13 @@ def find_B_crit(scenario: str, alpha: float, geometry: str, f_w: float,
             enforce_coupling_cutoff=enforce_cutoff, T_freeze_K=T_freeze,
             wind_origin=wind_origin, T_disk_dec_K=T_disk_dec_K,
             t_max_hr=t_max_hr, max_step_hr=step_hr,
+            energy_budget_mode=energy_budget_mode,
         )
         return 1.0 - ev["L_end_LEM"]  # >= 0 when L_end <= L_EM
 
-    # Raise upper bracket to 10^6.9 G = 7,943 kG so quadrupole gamma=1.05 runs (where L_floor < 1)
-    # converge to their true ~2.8-4.3 MG values instead of saturating at 1,995 kG.
-    lo, hi = 2.0, 6.9
+    # Upper bracket 10^8.0 G = 100,000 kG resolves all 15 quadrupole gamma=1.05 runs cleanly
+    # under the strict enthalpy energy budget (where quadrupole B_crit reaches ~11.5 MG at alpha=0.10).
+    lo, hi = 2.0, 8.0
     if f(hi) < 0.0:
         return np.inf
     if f(lo) >= 0.0:
@@ -296,7 +306,7 @@ def run_evolution_sweeps() -> dict:
                         t_max_hr=2000.0, max_step_hr=1.0,
                     )
                     grid_rows.append({
-                        "scenario": sc, "geometry": geom, "model": cut_label,
+                        "scenario": sc, "R_BL_RE": ev["R_BL_RE"], "geometry": geom, "model": cut_label,
                         "B_p0_G": B, "L_tot0_LEM": round(ev["L_tot0_LEM"], 3),
                         "L_end_LEM": round(ev["L_end_LEM"], 3),
                         "dL_LEM": round(ev["dL_LEM"], 3),
@@ -310,6 +320,7 @@ def run_evolution_sweeps() -> dict:
                         "stop_reason": ev["stop_reason"],
                         "reaches_LEM": ev["reaches_LEM"],
                         "cons_err_L": ev["cons_err_L"],
+                        "max_power_ratio": round(ev["max_power_ratio"], 6),
                     })
 
     # 2. Exact asymptotic floor L_floor (at B -> inf = 1e8 G? Use 1e4 kG? Better: report B=8,30,100,300,1000 kG + B_crit where reachable!)
@@ -336,7 +347,8 @@ def run_evolution_sweeps() -> dict:
                 bc_g105 = find_B_crit(sc, alpha, geom, f_w=0.5, eps_w=1.0, gamma=1.05,
                                       T_BL_fixed=10000.0, enforce_cutoff=True, T_freeze=1600.0)
                 bcrit_rows.append({
-                    "scenario": sc, "alpha": alpha, "geometry": geom,
+                    "scenario": sc, "R_BL_RE": dwe.IMPACT_SCENARIOS[sc]["R_BL_RE"],
+                    "alpha": alpha, "geometry": geom,
                     "dL_8kG_10kK_LEM": round(ev_8k["dL_LEM"], 4),
                     "L_end_1000kG_10kK_LEM": round(ev_1M["L_end_LEM"], 3),
                     "L_end_1000kG_g105_LEM": round(ev_1M_g105["L_end_LEM"], 3),
@@ -360,6 +372,225 @@ def run_evolution_sweeps() -> dict:
         })
 
     return {"grid": grid_rows, "B_crit": bcrit_rows, "toroidal_tower": tower_rows}
+
+
+def run_energy_budget_comparison() -> list[dict]:
+    """Compare strict enthalpy BL budget vs inflow-credited budgets and legacy barrier-only cap."""
+    rows = []
+    modes = [
+        ("enthalpy", "strict full enthalpy h0 (default, BL-powered)"),
+        ("enthalpy_credit_real_vapor", "4000 K real-vapor (Gamma_ad=1.20) inflow credit"),
+        ("enthalpy_credit_inflow", "4000 K polytropic inflow enthalpy credit"),
+        ("legacy_barrier", "barrier-only max(dPhi, 0.5*theta0) [requires external heat]"),
+    ]
+    for sc_name in ["cuk_stewart", "half_earths", "synestia"]:
+        sc = dwe.IMPACT_SCENARIOS[sc_name]
+        R_BL = sc["R_BL_RE"] * dwe.R_E
+        I_E = sc["I_frac"] * dwe.M_E * R_BL**2
+        J_D0 = sc["M_D0_ML"] * dwe.M_L * np.sqrt(dwe.G_N * dwe.M_E * sc["r_D0_RE"] * dwe.R_E)
+        Om_K = np.sqrt(dwe.G_N * dwe.M_E / R_BL**3)
+        vK = np.sqrt(dwe.G_N * dwe.M_E / R_BL)
+        f0 = min(max(sc["L_tot_LEM"] * dwe.L_EM - J_D0, 0.0) / I_E, 0.98 * Om_K) / Om_K
+        du_BL = 0.5 * vK**2 * (1.0 - f0) ** 2
+        h0_115 = (1.15 / 0.15) * ion.K_B * 10000.0 / (28.0 * ion.M_P)
+        h0_105 = (1.05 / 0.05) * ion.K_B * 10000.0 / (28.0 * ion.M_P)
+        ratio_115 = 0.5 * h0_115 / du_BL
+        ratio_105 = 0.5 * h0_105 / du_BL
+        for mode, desc in modes:
+            for geom in ["monopole_s2", "dipole", "superradial_s3", "quadrupole"]:
+                ev_8k = dwe.evolve_disk_with_wind(
+                    sc_name, 8e3, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+                    geometry=geom, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0,
+                    enforce_coupling_cutoff=False, t_max_hr=2000.0, max_step_hr=1.0,
+                    energy_budget_mode=mode,
+                )
+                ev_1m = dwe.evolve_disk_with_wind(
+                    sc_name, 1e-3, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+                    geometry=geom, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0,
+                    enforce_coupling_cutoff=False, t_max_hr=2000.0, max_step_hr=1.0,
+                    energy_budget_mode=mode,
+                )
+                bc_g105 = find_B_crit(
+                    sc_name, 0.05, geom, f_w=0.5, eps_w=1.0, gamma=1.05,
+                    T_BL_fixed=10000.0, enforce_cutoff=True, T_freeze=1600.0,
+                    energy_budget_mode=mode,
+                )
+                rows.append({
+                    "scenario": sc_name, "R_BL_RE": sc["R_BL_RE"],
+                    "geometry": geom, "energy_budget_mode": mode, "description": desc,
+                    "fw_h0_over_duBL_init_g115": round(ratio_115, 2),
+                    "fw_h0_over_duBL_init_g105": round(ratio_105, 2),
+                    "dL_8kG_10kK_g115_LEM": round(ev_8k["dL_LEM"], 4),
+                    "dL_1mG_10kK_g115_LEM": round(ev_1m["dL_LEM"], 4),
+                    "mag_boost_8kG_LEM": round(ev_8k["dL_LEM"] - ev_1m["dL_LEM"], 4),
+                    "M_w_8kG_ML": round(ev_8k["M_w_tot_ML"], 4),
+                    "B_crit_10kK_g105_kG": round(bc_g105 / 1e3, 1) if np.isfinite(bc_g105) else np.inf,
+                })
+    return rows
+
+
+def run_rbl_dependence() -> dict:
+    """Quantify R_BL dependence of self-quenching floor L_floor, T_BL threshold, and B_crit across [1.0, 1.75] R_E."""
+    rD_dec = 0.5**2 * dwe.G_N * dwe.M_E * (28.0 * ion.M_P) / (3.0 * ion.K_B * 4000.0)
+    rows = []
+    crossovers = {}
+    for sc_name in ["cuk_stewart", "half_earths", "synestia"]:
+        sc_nom = dwe.IMPACT_SCENARIOS[sc_name]
+        I_E_nom = sc_nom["I_frac"] * dwe.M_E * (sc_nom["R_BL_RE"] * dwe.R_E) ** 2
+
+        def _analytic_floor(rbl: float, T_K: float, gam: float, fix_I: bool = False) -> tuple[float, float, float, float, float]:
+            R_BL = rbl * dwe.R_E
+            I_E = I_E_nom if fix_I else (sc_nom["I_frac"] * dwe.M_E * R_BL**2)
+            vK = np.sqrt(dwe.G_N * dwe.M_E / R_BL)
+            OmK = np.sqrt(dwe.G_N * dwe.M_E / R_BL**3)
+            rD0 = sc_nom["r_D0_RE"] * dwe.R_E
+            MD_dec = sc_nom["M_D0_ML"] * dwe.M_L * (np.sqrt(rD0) - np.sqrt(R_BL)) / (np.sqrt(rD_dec) - np.sqrt(R_BL))
+            if MD_dec >= dwe.M_L:
+                MD_end, rD_end = MD_dec, rD_dec
+            else:
+                MD_end = dwe.M_L
+                rD_end = (np.sqrt(R_BL) + sc_nom["M_D0_ML"] * (np.sqrt(rD0) - np.sqrt(R_BL))) ** 2
+            JD_end = MD_end * np.sqrt(dwe.G_N * dwe.M_E * rD_end) / dwe.L_EM
+            h0 = (gam * ion.K_B * T_K / (28.0 * ion.M_P * vK**2)) / (gam - 1.0)
+            fq = 0.0 if h0 >= 1.0 else float(brentq(lambda f: wd.bead_on_wire_barrier(f) - h0, 1e-9, 0.999999))
+            JE_q = fq * OmK * I_E / dwe.L_EM
+            return JE_q + JD_end, h0, fq, JE_q, JD_end
+
+        # Exact crossover R_BL where L_floor(10 kK, gamma=1.15) = 1.0 L_EM
+        if _analytic_floor(1.0, 10000.0, 1.15)[0] > 1.0 > _analytic_floor(2.2, 10000.0, 1.15)[0]:
+            crossovers[sc_name] = round(float(brentq(lambda r: _analytic_floor(r, 10000.0, 1.15)[0] - 1.0, 1.0, 2.2)), 4)
+        else:
+            crossovers[sc_name] = np.nan
+
+        for rbl in [1.00, 1.15, 1.30, 1.50, 1.75]:
+            sc = dict(sc_nom)
+            sc["R_BL_RE"] = rbl
+            # RK4 verification at 1 MG, gamma=1.15, 10 kK (monopole, strict enthalpy cap)
+            ev_1M = dwe.evolve_disk_with_wind(
+                sc, 1e6, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+                geometry="monopole_s2", eps_w=1.0, gamma=1.15,
+                T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+                t_max_hr=2000.0, max_step_hr=1.0, energy_budget_mode="enthalpy",
+            )
+            ev_8k = dwe.evolve_disk_with_wind(
+                sc, 8e3, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+                geometry="monopole_s2", eps_w=1.0, gamma=1.15,
+                T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+                t_max_hr=2000.0, max_step_hr=1.0, energy_budget_mode="enthalpy",
+            )
+            bc_g115 = find_B_crit(
+                sc, 0.05, "monopole_s2", f_w=0.5, eps_w=1.0, gamma=1.15,
+                T_BL_fixed=10000.0, enforce_cutoff=False, T_freeze=0.0,
+                energy_budget_mode="enthalpy",
+            )
+            bc_g115_cut = find_B_crit(
+                sc, 0.05, "monopole_s2", f_w=0.5, eps_w=1.0, gamma=1.15,
+                T_BL_fixed=10000.0, enforce_cutoff=True, T_freeze=1600.0,
+                energy_budget_mode="enthalpy",
+            )
+            bc_g115_dip = find_B_crit(
+                sc, 0.05, "dipole", f_w=0.5, eps_w=1.0, gamma=1.15,
+                T_BL_fixed=10000.0, enforce_cutoff=True, T_freeze=1600.0,
+                energy_budget_mode="enthalpy",
+            ) if np.isfinite(bc_g115_cut) else np.inf
+            bc_g105_mono = find_B_crit(
+                sc, 0.05, "monopole_s2", f_w=0.5, eps_w=1.0, gamma=1.05,
+                T_BL_fixed=10000.0, enforce_cutoff=True, T_freeze=1600.0,
+                energy_budget_mode="enthalpy",
+            )
+            for gam in [1.116, 1.15, 1.20]:
+                Lf, h0, fq, JE_q, JD_end = _analytic_floor(rbl, 10000.0, gam, fix_I=False)
+                Lf_fixI, _, _, _, _ = _analytic_floor(rbl, 10000.0, gam, fix_I=True)
+                T_crit = float(brentq(lambda T: _analytic_floor(rbl, T, gam)[0] - 1.0, 100.0, 50000.0)) if JD_end < 1.0 else np.inf
+                # Self-consistent EOS (from 4000 K and two-phase 3500 K) floors
+                R_BL = rbl * dwe.R_E
+                vK = np.sqrt(dwe.G_N * dwe.M_E / R_BL)
+                OmK = np.sqrt(dwe.G_N * dwe.M_E / R_BL**3)
+                I_E = sc_nom["I_frac"] * dwe.M_E * R_BL**2
+                def _eos_bar(fv: float, T_in_v: float = 4000.0) -> float:
+                    T_v = dwe._get_cached_eos_tbl(T_in_v, 0.5 * vK**2 * (1.0 - fv) ** 2)
+                    return wd.bead_on_wire_barrier(fv) - (gam * ion.K_B * T_v / (28.0 * ion.M_P * vK**2)) / (gam - 1.0)
+                fq_eos = 0.0 if _eos_bar(1e-6, 4000.0) <= 0 else (1.0 if _eos_bar(0.9999, 4000.0) >= 0 else float(brentq(lambda f: _eos_bar(f, 4000.0), 1e-6, 0.9999)))
+                T_eos_q = dwe._get_cached_eos_tbl(4000.0, 0.5 * vK**2 * (1.0 - fq_eos) ** 2)
+                Lf_eos = fq_eos * OmK * I_E / dwe.L_EM + JD_end
+                fq_eos35 = 0.0 if _eos_bar(1e-6, 3500.0) <= 0 else (1.0 if _eos_bar(0.9999, 3500.0) >= 0 else float(brentq(lambda f: _eos_bar(f, 3500.0), 1e-6, 0.9999)))
+                Lf_eos35 = fq_eos35 * OmK * I_E / dwe.L_EM + JD_end
+                rows.append({
+                    "scenario": sc_name, "is_nominal_RBL": bool(abs(rbl - sc_nom["R_BL_RE"]) < 1e-6),
+                    "R_BL_RE": rbl, "gamma": gam,
+                    "h0_10kK": round(h0, 4), "f_quench_10kK": round(fq, 4),
+                    "J_E_quench_LEM": round(JE_q, 3), "J_D_end_LEM": round(JD_end, 3),
+                    "L_floor_10kK_LEM": round(Lf, 3),
+                    "L_floor_10kK_fixedI_LEM": round(Lf_fixI, 3),
+                    "L_end_1MG_rk4_LEM": round(ev_1M["L_end_LEM"], 3) if abs(gam - 1.15) < 1e-9 else np.nan,
+                    "M_D_end_1MG_ML": round(ev_1M["M_D_end_ML"], 3) if abs(gam - 1.15) < 1e-9 else np.nan,
+                    "stop_1MG": ev_1M["stop_reason"] if abs(gam - 1.15) < 1e-9 else "",
+                    "T_BL_crit_1LEM_K": round(T_crit, 0) if np.isfinite(T_crit) else np.inf,
+                    "L_floor_EOS4kK_LEM": round(Lf_eos, 3),
+                    "T_EOS_quench_K": round(T_eos_q, 0),
+                    "L_floor_EOS3500K_LEM": round(Lf_eos35, 3),
+                    "dL_8kG_10kK_LEM": round(ev_8k["dL_LEM"], 4) if abs(gam - 1.15) < 1e-9 else np.nan,
+                    "B_crit_10kK_nocut_kG": (round(bc_g115 / 1e3, 1) if np.isfinite(bc_g115) else np.inf) if abs(gam - 1.15) < 1e-9 else np.nan,
+                    "B_crit_10kK_freeze1600_kG": (round(bc_g115_cut / 1e3, 1) if np.isfinite(bc_g115_cut) else np.inf) if abs(gam - 1.15) < 1e-9 else np.nan,
+                    "B_crit_10kK_dipole_kG": (round(bc_g115_dip / 1e3, 1) if np.isfinite(bc_g115_dip) else np.inf) if abs(gam - 1.15) < 1e-9 else np.nan,
+                    "B_crit_10kK_g105_mono_kG": round(bc_g105_mono / 1e3, 1) if (abs(gam - 1.15) < 1e-9 and np.isfinite(bc_g105_mono)) else np.nan,
+                })
+    # Also check ambipolar coupling at inflated Cuk-Stewart (R_BL=1.50, 1.75) B_crit (gamma=1.15, 10 kK)
+    inflated_cs_coupling = []
+    for rbl_c, B_c in [(1.50, 73.7e3), (1.75, 61.7e3)]:
+        sc_c = dict(dwe.IMPACT_SCENARIOS["cuk_stewart"])
+        sc_c["R_BL_RE"] = rbl_c
+        R_c = rbl_c * dwe.R_E
+        I_c = sc_c["I_frac"] * dwe.M_E * R_c**2
+        JD0_c = sc_c["M_D0_ML"] * dwe.M_L * np.sqrt(dwe.G_N * dwe.M_E * sc_c["r_D0_RE"] * dwe.R_E)
+        Om0_c = (sc_c["L_tot_LEM"] * dwe.L_EM - JD0_c) / I_c
+        P0_c = 2.0 * np.pi / Om0_c / dwe.SEC_HR
+        for rho0_c in [1e-4, 1e-6, 1e-8]:
+            rc = dwe.analyze_wind_streamline(
+                B0_G=B_c, T0_K=10000.0, rho0_g_cm3=rho0_c, P_rot_hr=P0_c,
+                R_BL_RE=rbl_c, gamma=1.15, mu_mp=28.0, s=2.0,
+                ion_mode="molecular", sigma_sio_mode="born",
+                alkali_condense_T_K=1600.0, n_pts=100,
+            )
+            inflated_cs_coupling.append({
+                "R_BL_RE": rbl_c, "B0_G": B_c, "rho0": rho0_c, "wd_ok": rc["wd_ok"],
+                "rA_r0": round(rc["rA_r0"], 2) if rc["wd_ok"] else np.nan,
+                "T_at_rA_K": round(rc["T_at_rA_K"], 0) if rc["wd_ok"] else np.nan,
+                "ReM_A_at_rA": rc.get("ReM_A_at_rA", np.nan),
+                "r_dec_eff10": round(rc["r_dec_eff10"], 2) if rc["wd_ok"] else np.nan,
+                "coupled_to_rA": rc.get("coupled_to_rA", False),
+            })
+    # Also check canonical (L_0=1.0 L_EM) across R_BL in [1.00, 1.75] R_E
+    canonical_rbl = []
+    for rbl_c in [1.00, 1.15, 1.30, 1.50, 1.75]:
+        sc_can = dict(dwe.IMPACT_SCENARIOS["canonical"])
+        sc_can["R_BL_RE"] = rbl_c
+        ev8_c = dwe.evolve_disk_with_wind(
+            sc_can, 8e3, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+            geometry="monopole_s2", eps_w=1.0, gamma=1.15,
+            T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+            t_max_hr=2000.0, max_step_hr=1.0, energy_budget_mode="enthalpy",
+        )
+        ev1M_c = dwe.evolve_disk_with_wind(
+            sc_can, 1e6, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+            geometry="monopole_s2", eps_w=1.0, gamma=1.15,
+            T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+            t_max_hr=2000.0, max_step_hr=1.0, energy_budget_mode="enthalpy",
+        )
+        canonical_rbl.append({
+            "R_BL_RE": rbl_c,
+            "f_quench_10kK": round(ev1M_c["f_quench_theory"], 4),
+            "dL_8kG_10kK_LEM": round(ev8_c["dL_LEM"], 4),
+            "L_end_1MG_10kK_LEM": round(ev1M_c["L_end_LEM"], 3),
+            "M_D_end_1MG_ML": round(ev1M_c["M_D_end_ML"], 3),
+            "cons_err_L": ev1M_c["cons_err_L"],
+        })
+    return {
+        "rows": rows,
+        "crossover_R_BL_RE_g115_10kK": crossovers,
+        "inflated_cs_g115_coupling": inflated_cs_coupling,
+        "canonical_rbl_check": canonical_rbl,
+    }
 
 
 def run_sensitivity_and_convergence() -> dict:
@@ -417,7 +648,9 @@ def run_sensitivity_and_convergence() -> dict:
     # 3. Evolution parameter sensitivity for cuk_stewart (monopole_s2, alpha=0.05, B=1e5 G)
     evo_sens = []
     ev_cases = [
-        ("baseline (f_w=0.5, eps_w=1, gam=1.15, T_BL=10kK, nocut, BL)", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False, wind_origin="bl")),
+        ("baseline (f_w=0.5, eps_w=1, gam=1.15, T_BL=10kK, nocut, BL, enthalpy)", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False, wind_origin="bl", energy_budget_mode="enthalpy")),
+        ("4000 K real-vapor inflow credit (Gamma_ad=1.20)", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False, wind_origin="bl", energy_budget_mode="enthalpy_credit_real_vapor")),
+        ("4000 K polytropic inflow credit", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False, wind_origin="bl", energy_budget_mode="enthalpy_credit_inflow")),
         ("f_w=0.1", dict(f_wind_frac=0.1, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False)),
         ("f_w=1.0 (all accreted gas blown out)", dict(f_wind_frac=1.0, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False)),
         ("eps_w=0.1 (10% BL energy cap)", dict(f_wind_frac=0.5, eps_w=0.1, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False)),
@@ -462,7 +695,7 @@ def run_sensitivity_and_convergence() -> dict:
         "cuk_stewart_a001_fw05_mono_10kK_Tdec3k_G": find_B_crit("cuk_stewart", 0.01, "monopole_s2", 0.5, 1.0, 1.15, 10000.0, False, 0.0, T_disk_dec_K=3000.0),
     }
 
-    # 6. Pure mass-loss baseline (B=0) at CS and gamma=1.05 B=121 kG ambipolar check across rho0
+    # 6. Pure mass-loss baseline (B=0) at CS and gamma=1.05 B_crit ambipolar check across rho0
     ev_b0 = dwe.evolve_disk_with_wind(
         "cuk_stewart", 0.0, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
         geometry="monopole_s2", eps_w=1.0, gamma=1.15,
@@ -485,14 +718,16 @@ def run_sensitivity_and_convergence() -> dict:
         t_max_hr=2000.0, max_step_hr=1.0, zero_wind=False,
     )
     g105_coupling = []
+    B_crit_cs_g105 = float(extra_bcrit["cuk_stewart_a005_fw05_mono_gam105_freeze1600_G"])
     for rho0_c in [1e-4, 1e-6, 1e-8]:
         r_c = dwe.analyze_wind_streamline(
-            B0_G=1.21e5, T0_K=10000.0, rho0_g_cm3=rho0_c, P_rot_hr=2.3,
+            B0_G=B_crit_cs_g105, T0_K=10000.0, rho0_g_cm3=rho0_c, P_rot_hr=2.3,
             R_BL_RE=1.15, gamma=1.05, mu_mp=28.0, s=2.0,
             ion_mode="molecular", sigma_sio_mode="born",
             alkali_condense_T_K=1600.0, n_pts=100,
         )
         g105_coupling.append({
+            "B0_G": round(B_crit_cs_g105, 1),
             "rho0": rho0_c, "wd_ok": r_c["wd_ok"],
             "ReM_A_at_rA": r_c.get("ReM_A_at_rA", np.nan),
             "ReM_O_at_rA": r_c.get("ReM_O_at_rA", np.nan),
@@ -515,30 +750,37 @@ def run_sensitivity_and_convergence() -> dict:
             "mag_torque_boost_frac_Ltot": round((ev_8k_cs["dL_LEM"] - ev_b0_nomag["dL_LEM"]) / 2.2, 5),
             "dL_B0_off_LEM": round(ev_b0["dL_LEM"], 5),
         },
-        "gamma105_121kG_coupling": g105_coupling,
+        "gamma105_Bcrit_coupling": g105_coupling,
     }
 
 
 def main() -> None:
     t0 = time.time()
-    print("[1/4] Running benchmarks...", flush=True)
+    print("[1/6] Running benchmarks...", flush=True)
     bench = run_benchmarks()
-    print("[2/4] Running M-ANEOS forsterite vapor EOS diagnostics...", flush=True)
+    print("[2/6] Running M-ANEOS forsterite vapor EOS diagnostics...", flush=True)
     eos_d = run_eos_diagnostics()
-    print("[3/4] Running 1D Weber-Davis + non-ideal MHD streamline sweep...", flush=True)
+    print("[3/6] Running 1D Weber-Davis + non-ideal MHD streamline sweep...", flush=True)
     sl_rows = run_streamline_coupling_sweep()
     save_csv(os.path.join(HERE, "streamline_sweep.csv"), sl_rows)
     print(f"      -> {len(sl_rows)} streamline cases saved.", flush=True)
-    print("[4/4] Running coupled evolution sweeps, B_crit tables, sensitivity & convergence...", flush=True)
+    print("[4/6] Running coupled evolution sweeps, B_crit tables, sensitivity & convergence...", flush=True)
     evo = run_evolution_sweeps()
     save_csv(os.path.join(HERE, "evolution_grid.csv"), evo["grid"])
     save_csv(os.path.join(HERE, "b_crit_table.csv"), evo["B_crit"])
     sc = run_sensitivity_and_convergence()
     save_csv(os.path.join(HERE, "microphysics_sensitivity.csv"), sc["microphysics_sensitivity"])
     save_csv(os.path.join(HERE, "evolution_sensitivity.csv"), sc["evolution_sensitivity"])
+    print("[5/6] Running energy-budget comparison...", flush=True)
+    eb_rows = run_energy_budget_comparison()
+    save_csv(os.path.join(HERE, "energy_budget_comparison.csv"), eb_rows)
+    print("[6/6] Running R_BL dependence sweep...", flush=True)
+    rbl_d = run_rbl_dependence()
+    save_csv(os.path.join(HERE, "rbl_dependence.csv"), rbl_d["rows"])
 
     all_out = {
         "runtime_sec": round(time.time() - t0, 2),
+        "energy_budget_default": "enthalpy",
         "benchmarks": bench,
         "eos_diagnostics": eos_d,
         "streamline_sweep_count": len(sl_rows),
@@ -548,9 +790,11 @@ def main() -> None:
             "streamline_grid_convergence": sc["streamline_grid_convergence"],
             "extra_B_crit": sc["extra_B_crit"],
             "pure_mass_loss_baseline": sc["pure_mass_loss_baseline"],
-            "gamma105_121kG_coupling": sc["gamma105_121kG_coupling"],
+            "gamma105_Bcrit_coupling": sc["gamma105_Bcrit_coupling"],
         },
         "b_crit_table": evo["B_crit"],
+        "energy_budget_comparison": eb_rows,
+        "rbl_dependence": rbl_d,
     }
     out_json = os.path.join(HERE, "results.json")
     with open(out_json, "w") as f:

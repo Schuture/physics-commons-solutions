@@ -298,12 +298,23 @@ def evolve_disk_with_wind(
     T_freeze_K: float = 1600.0,
     T_disk_dec_K: float = 4000.0,
     zero_wind: bool = False,
+    energy_budget_mode: str = "enthalpy",
 ) -> dict:
     """Evolve coupled (M_D, r_D, J_Earth) system with BL magnetized wind and power cap.
 
     l_in_mode = 'zero' reproduces Gammie+2016 Eqs. (25)-(28) exactly when zero_wind=True.
     l_in_mode = 'kepler' uses physical inner-edge accretion AM sqrt(G M_E R_BL).
     geometry in {'monopole_s2', 'superradial_s25', 'superradial_s3', 'dipole', 'dipole_slow', 'quadrupole'}.
+    energy_budget_mode controls the specific energy E_lift charged per unit wind mass against eps_w * L_BL:
+      - 'enthalpy' (default, consistent BL-powered budget): E_lift = max(dphi, h_0) * v_K0^2 = h_0 * v_K0^2
+        where h_0 = theta_0 / (gamma - 1) is the full polytropic base enthalpy (including distributed
+        polytropic streamline heating when gamma < Gamma_ad).
+      - 'enthalpy_credit_inflow': credits polytropic inflow enthalpy h_in(T_in_BL_K, gamma) of incoming disk gas:
+        E_lift = max(dphi, h_0 - h_in) * v_K0^2.
+      - 'enthalpy_credit_real_vapor': credits real M-ANEOS pure-vapor (Gamma_ad = 1.20) enthalpy at T_in_BL_K:
+        E_lift = max(dphi, h_0 - h_in_real) * v_K0^2.
+      - 'legacy_barrier': charges only max(dphi, 0.5*theta_0) * v_K0^2 (retained only for diagnostic comparison;
+        requires an external heat source supplying the remaining enthalpy h_0 - max(dphi, 0.5*theta_0)).
     """
     sc = IMPACT_SCENARIOS[scenario] if isinstance(scenario, str) else scenario
     R_BL = sc["R_BL_RE"] * R_E
@@ -353,9 +364,23 @@ def evolve_disk_with_wind(
         if h0 <= dphi:
             return 1.0, 0.0, "quenched_barrier"
 
-        # Strict BL thermal power cap: Mdot_w * max(dphi, 0.5*theta0) * vK^2 <= eps_w * L_BL
-        # (Exact minimum non-magnetic driving energy per unit mass to lift gas to corotation barrier)
-        E_lift = max(dphi, 0.5 * theta0) * vK_BL**2
+        # Consistent BL thermal power cap: charge polytropic wind enthalpy against eps_w * L_BL.
+        # In the exact inertial energy balance (Earth + disk + Weber-Davis wind), the Poynting flux
+        # Mdot_w * Omega_E * L_w is paid by Earth's spin-down tau_w * Omega_E, while the non-magnetic
+        # thermal+polytropic energy supplied per unit wind mass is h_0 * v_K0^2 = (theta0/(gamma-1)) * v_K0^2
+        # (plus negligible base kinetic energy 0.5*u0^2 << h_0*v_K0^2).
+        if energy_budget_mode == "enthalpy":
+            E_lift = max(dphi, h0) * vK_BL**2
+        elif energy_budget_mode == "enthalpy_credit_inflow":
+            h_in = (gamma * ion.K_B * T_in_BL_K / (mu_mp * ion.M_P * vK_BL**2)) / (gamma - 1.0)
+            E_lift = max(dphi, h0 - h_in) * vK_BL**2
+        elif energy_budget_mode == "enthalpy_credit_real_vapor":
+            h_in_real = (1.20 * ion.K_B * T_in_BL_K / (mu_mp * ion.M_P * vK_BL**2)) / (1.20 - 1.0)
+            E_lift = max(dphi, h0 - h_in_real) * vK_BL**2
+        elif energy_budget_mode == "legacy_barrier":
+            E_lift = max(dphi, 0.5 * theta0) * vK_BL**2
+        else:
+            raise ValueError(f"Unknown energy_budget_mode: {energy_budget_mode}")
         Mdot_w_cap = (eps_w * L_BL) / max(E_lift, 1e-30)
         Mdot_eff = min(Mdot_w, Mdot_w_cap)
         if Mdot_eff <= 0.0:
@@ -405,7 +430,7 @@ def evolve_disk_with_wind(
         if enforce_coupling_cutoff and rA_r0 > 1.0:
             # Along constant-entropy expansion from T_BL at r=R_BL: rho(r)/rho_0 ~ (R_BL/r)^s * (u_0/u)
             # Conservatively (ignoring u acceleration => slowest possible cooling, upper bound on r_A!):
-            # T(r) <= T_BL * (R_BL / r)^(s_eff * (gamma - 1)) with s_eff = 2 (monopole) or 3 (dipole)
+            # T(r) <= T_BL * (R_BL / r)^(s_eff * (gamma - 1)) with s_eff = 2 (monopole), 3 (s=3), or 2.5 (dipole/quadrupole)
             s_eff = s_map.get(geometry, 2.5)
             r_freeze_r0 = (T_BL / max(T_freeze_K, 1.0)) ** (1.0 / (s_eff * (gamma - 1.0)))
             if r_freeze_r0 < rA_r0:
@@ -419,10 +444,27 @@ def evolve_disk_with_wind(
     M_w_tot = 0.0
     L_lost_tot = 0.0
     E_rot_lost = 0.0
+    max_power_ratio = 0.0
     stop_reason = "t_max"
     n_steps = 0
     rA_hist = []
     status_counts: dict[str, int] = {}
+
+    def _step_power_ratio(Mdot_w_used: float, Om_E_val: float, Mdot_acc_val: float) -> float:
+        if Mdot_w_used <= 0.0 or Mdot_acc_val <= 0.0:
+            return 0.0
+        du_v = 0.5 * R_BL**2 * max(Om_K_BL - Om_E_val, 0.0) ** 2
+        L_BL_v = Mdot_acc_val * du_v
+        if L_BL_v <= 0.0:
+            return 0.0
+        if T_BL_fixed_K is not None:
+            T_v = T_BL_fixed_K
+        elif use_tbl_lut:
+            T_v = _get_cached_eos_tbl(T_in_BL_K, du_v)
+        else:
+            T_v = 6000.0
+        h0_erg = (gamma * ion.K_B * T_v / (mu_mp * ion.M_P)) / (gamma - 1.0)
+        return float((Mdot_w_used * h0_erg) / (eps_w * L_BL_v))
 
     def derivs(MD: float, JD: float, JE: float) -> tuple[float, float, float, float, float, float, str]:
         if MD <= 1e-10 * M_L or JD <= 1e-10 * L_EM:
@@ -544,11 +586,14 @@ def evolve_disk_with_wind(
             J_E = J_E_quench
             L_lost_tot += h_step * tau_avg - dJE_pin
             E_rot_lost += (h_step * tau_avg - dJE_pin) * (J_E_quench / I_E)
-            # Track effective rA and exact mass-loss rate at sliding mode
+            # Track effective rA, exact mass-loss rate, and thermal power ratio in sliding mode
             k_sl = derivs(M_D, J_D, J_E_quench * (1.0 + 1e-5))
             Om_q = J_E_quench / I_E
             if k_sl[4] > 0.0 and Om_q > 0.0 and k_sl[5] > 0.0:
-                M_w_tot += (h_step * tau_avg - dJE_pin) / (Om_q * (k_sl[5] * R_BL) ** 2)
+                dMw_sl = (h_step * tau_avg - dJE_pin) / (Om_q * (k_sl[5] * R_BL) ** 2)
+                M_w_tot += dMw_sl
+                if h_step > 0.0 and abs(dMD_dt) > 0.0:
+                    max_power_ratio = max(max_power_ratio, _step_power_ratio(max(dMw_sl / h_step, 0.0), Om_q, abs(dMD_dt)))
             rA_hist.append(k_sl[5])
             status_counts["sliding_quench"] = status_counts.get("sliding_quench", 0) + 1
             t += h_step
@@ -578,18 +623,26 @@ def evolve_disk_with_wind(
         dMD_dt = (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) / 6.0
         dJD_dt = (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) / 6.0
         dJE_dt = (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]) / 6.0
-        # If k1 was quenched_barrier and k2..k4 jumped across J_E_quench, switch cleanly to sliding!
-        if (wind_origin == "bl" and J_E_quench > 0.0 and k1[6] == "quenched_barrier"
+        # If k1 was quenched_barrier strictly below J_E_quench and k2..k4 jumped across J_E_quench,
+        # clamp onto J_E_quench ONLY when strong magnetic braking will engage sliding mode (k_eps[2] <= 0);
+        # for weak fields (k_eps[2] > 0), let RK4 cross smoothly above J_E_quench into the active regime!
+        if (wind_origin == "bl" and J_E_quench > 0.0 and J_E < J_E_quench * (1.0 - 1e-6)
+                and k1[6] == "quenched_barrier"
                 and (k2[6] == "active" or k3[6] == "active" or k4[6] == "active")):
-            # Advance disk with k1 (pure accretion) up to J_E_quench
-            frac = min(1.0, max(0.0, (J_E_quench - J_E) / max(k1[2] * h_step, 1e-30)))
-            h_sub = frac * h_step
-            M_D += h_sub * k1[0]
-            J_D += h_sub * k1[1]
-            J_E = J_E_quench
-            t += h_sub
-            n_steps += 1
-            continue
+            k_eps_up = derivs(M_D, J_D, J_E_quench * (1.0 + 1e-5))
+            if k_eps_up[2] <= 0.0:
+                # Advance disk with k1 (pure accretion) up to J_E_quench
+                frac = min(1.0, max(0.0, (J_E_quench - J_E) / max(k1[2] * h_step, 1e-30)))
+                h_sub = frac * h_step
+                M_D += h_sub * k1[0]
+                J_D += h_sub * k1[1]
+                J_E = J_E_quench
+                t += h_sub
+                n_steps += 1
+                if n_steps >= 200000:
+                    stop_reason = "max_steps"
+                    break
+                continue
         if (wind_origin == "bl" and J_E_quench > 0.0 and J_E > J_E_quench
                 and J_E + h_step * dJE_dt < J_E_quench and dJE_dt < 0):
             h_step = max(0.0, (J_E_quench - J_E) / dJE_dt)
@@ -603,6 +656,8 @@ def evolve_disk_with_wind(
             h_step = max(0.0, -J_E / dJE_dt)
             stop_reason = "earth_despun"
 
+        if k1[3] > 0.0 and abs(k1[0]) > 0.0:
+            max_power_ratio = max(max_power_ratio, _step_power_ratio(k1[3], max(J_E / I_E, 0.0), abs(k1[0])))
         M_D += h_step * dMD_dt
         J_D += h_step * dJD_dt
         J_E += h_step * dJE_dt
@@ -627,8 +682,10 @@ def evolve_disk_with_wind(
 
     return {
         "scenario": scenario if isinstance(scenario, str) else "custom",
+        "R_BL_RE": sc["R_BL_RE"],
         "B_p0_G": B_p0_G,
         "geometry": geometry,
+        "energy_budget_mode": energy_budget_mode,
         "alpha": alpha,
         "f_wind_frac": f_wind_frac,
         "eps_w": eps_w,
@@ -646,6 +703,7 @@ def evolve_disk_with_wind(
         "rA_mean_r0": float(np.mean(rA_hist)) if rA_hist else 1.0,
         "rA_max_r0": float(np.max(rA_hist)) if rA_hist else 1.0,
         "cons_err_L": float(cons_err),
+        "max_power_ratio": float(max_power_ratio),
         "f_quench_theory": float(f_quench_theory),
         "status_counts": status_counts,
         "reaches_LEM": bool(L_end <= L_EM and M_D >= M_min_ML * M_L),
@@ -653,39 +711,53 @@ def evolve_disk_with_wind(
 
 
 def calibrate_scaling_vs_exact_wd() -> dict:
-    """Compare our fast algebraic lever-arm approximation in evolve_disk_with_wind against exact Weber-Davis!"""
+    """Compare our fast algebraic lever-arm approximation in evolve_disk_with_wind against exact Weber-Davis!
+
+    Covers both nominal gamma=1.15 (s=2, 2.5, 3) and the near-isothermal gamma=1.05 (10 kK, s=2)
+    escape-hatch regime, also verifying the neglected base KE+shear residual relative to h_0.
+    """
     rows = []
-    f_rot = 0.65
-    T0 = 8000.0
-    gamma = 1.15
     mu_mp = 28.0
     R_BL = 1.15 * R_E
     vK = np.sqrt(G_N * M_E / R_BL)
-    Om = f_rot * vK / R_BL
-    a02 = gamma * ion.K_B * T0 / (mu_mp * ion.M_P)
-    theta0 = a02 / vK**2
-    for s_exp in [2.0, 2.5, 3.0]:
-        for sig0 in [0.5, 5.0, 50.0]:
-            sol = wd.solve_weber_davis(gamma, s_exp, f_rot, theta0, sig0)
-            if not sol["success"]:
-                continue
-            rho0 = 1e-8
-            B0 = np.sqrt(sig0 * 4.0 * np.pi * rho0 * vK**2)
-            Mdot = 4.0 * np.pi * R_BL**2 * rho0 * sol["u0_vK0"] * vK
-            # Fast algebraic formula
-            u_s = max(np.sqrt(max(a02, 0.1 * theta0 * vK**2)), 0.05 * vK)
-            rhs = (B0**2 * R_BL**2) / Mdot
-            c_m = 0.55 + 0.24 * (s_exp - 2.0)
-            def fr(x):
-                u_A = (u_s**3 + (c_m * Om * R_BL * x) ** 3) ** (1.0 / 3.0)
-                return x**s_exp * u_A - rhs
-            rA_alg = float(brentq(fr, 1.0, 1e4)) if fr(1.0) < 0 else 1.0
-            rows.append({
-                "s": s_exp, "sigma0": sig0,
-                "rA_exact": sol["rA_r0"], "rA_alg": rA_alg,
-                "ratio": rA_alg / sol["rA_r0"],
-                "uA_over_Om_rA": (sol["uA_vK0"] / (f_rot * sol["rA_r0"])),
-            })
+    configs = [
+        (1.15, 8000.0, 0.65, [2.0, 2.5, 3.0], [0.5, 5.0, 50.0]),
+        (1.05, 10000.0, 0.55, [2.0], [0.5, 5.0, 50.0]),
+        (1.05, 10000.0, 0.35, [2.0], [0.5, 5.0, 50.0]),
+    ]
+    for gamma, T0, f_rot, s_list, sig_list in configs:
+        Om = f_rot * vK / R_BL
+        a02 = gamma * ion.K_B * T0 / (mu_mp * ion.M_P)
+        theta0 = a02 / vK**2
+        h0 = theta0 / (gamma - 1.0)
+        for s_exp in s_list:
+            for sig0 in sig_list:
+                sol = wd.solve_weber_davis(gamma, s_exp, f_rot, theta0, sig0)
+                if not sol["success"]:
+                    continue
+                rho0 = 1e-8
+                B0 = np.sqrt(sig0 * 4.0 * np.pi * rho0 * vK**2)
+                Mdot = 4.0 * np.pi * R_BL**2 * rho0 * sol["u0_vK0"] * vK
+                # Base kinetic + azimuthal shear residual relative to h0
+                x0, M0, omA, uA = sol["x0"], sol["M0"], sol["omega_A"], sol["uA_vK0"]
+                dvphi0 = omA * M0**2 * (1.0 / x0 - x0) / (M0**2 - 1.0) * uA
+                ke_over_h0 = (0.5 * sol["u0_vK0"] ** 2 + 0.5 * dvphi0**2) / h0
+                # Fast algebraic formula
+                u_s = max(np.sqrt(max(a02, 0.1 * theta0 * vK**2)), 0.05 * vK)
+                rhs = (B0**2 * R_BL**2) / Mdot
+                c_m = 0.55 + 0.24 * (s_exp - 2.0)
+                def fr(x):
+                    u_A = (u_s**3 + (c_m * Om * R_BL * x) ** 3) ** (1.0 / 3.0)
+                    return x**s_exp * u_A - rhs
+                rA_alg = float(brentq(fr, 1.0, 1e4)) if fr(1.0) < 0 else 1.0
+                rows.append({
+                    "gamma": gamma, "T0_K": T0, "f_rot": f_rot,
+                    "s": s_exp, "sigma0": sig0,
+                    "rA_exact": sol["rA_r0"], "rA_alg": rA_alg,
+                    "ratio": rA_alg / sol["rA_r0"],
+                    "uA_over_Om_rA": (sol["uA_vK0"] / (f_rot * sol["rA_r0"])),
+                    "ke_base_over_h0": float(ke_over_h0),
+                })
     return {"rows": rows}
 
 
