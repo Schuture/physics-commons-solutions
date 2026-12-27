@@ -8,9 +8,12 @@
 """
 
 import json
+import os
 import numpy as np
 import sys
-sys.path.insert(0, "work/PC-007082/src")
+SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(SRC_DIR)
+sys.path.insert(0, SRC_DIR)
 import part1_dust_global_escape as p1
 
 
@@ -71,9 +74,10 @@ def main():
         "z0_sensitivity": z0_rows, "rho_surface_sensitivity": rho_rows,
         "scan_R6000_Z3": scan6000, "gamma_uv_nonmonotonic_R12000": uv_rows,
     }
-    with open("work/PC-007082/data/extra_part1_checks.json", "w") as f:
+    out_path = os.path.join(BASE_DIR, "data", "extra_part1_checks.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved work/PC-007082/data/extra_part1_checks.json")
+    print(f"Saved {out_path}")
 
 
 if __name__ == "__main__":

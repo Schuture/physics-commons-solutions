@@ -66,7 +66,9 @@ def fetch_tops_gray(z_mult, rlow="1.e-14", rup="1.e-6", nr="17", tlow="0.0005", 
     req2.add_header("Referer", "https://aphysics2.lanl.gov/submit")
     with urllib.request.urlopen(req2, timeout=90) as r:
         res_html = r.read().decode("utf-8", "ignore")
-    raw_p = f".tmp/tops_res_z{str(z_mult).replace('.', 'p')}.html"
+    tmp_dir = os.environ.get("TMPDIR", ".tmp")
+    os.makedirs(tmp_dir, exist_ok=True)
+    raw_p = os.path.join(tmp_dir, f"tops_res_z{str(z_mult).replace('.', 'p')}.html")
     with open(raw_p, "w") as f:
         f.write(res_html)
     return res_html, raw_p
@@ -123,7 +125,9 @@ def parse_tops_html(res_html):
 
 
 def main():
-    os.makedirs("work/PC-007082/data", exist_ok=True)
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    data_dir = os.path.join(base_dir, "data")
+    os.makedirs(data_dir, exist_ok=True)
     z_list = [0.0, 0.1, 1.0, 3.0, 5.0]
     save_dict = {"z_list": np.array(z_list), "z_sun_sum": np.array([Z_SUN_SUM])}
     for zm in z_list:
@@ -146,8 +150,9 @@ def main():
         save_dict[f"kP_{tag}"] = kP
         save_dict[f"nf_{tag}"] = nf
         time.sleep(0.5)
-    np.savez_compressed("work/PC-007082/data/tops_tables.npz", **save_dict)
-    print("Saved work/PC-007082/data/tops_tables.npz")
+    out_path = os.path.join(data_dir, "tops_tables.npz")
+    np.savez_compressed(out_path, **save_dict)
+    print(f"Saved {out_path}")
 
 
 if __name__ == "__main__":

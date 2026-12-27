@@ -401,7 +401,8 @@ def launch_cloud_trajectory(
 
 def main():
     t0 = time.time()
-    out_dir = "work/PC-007082/data"
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_dir = os.path.join(base_dir, "data")
     os.makedirs(out_dir, exist_ok=True)
 
     # 1. Owen & Lin (2025) Fig. 2 static vertical profile benchmark

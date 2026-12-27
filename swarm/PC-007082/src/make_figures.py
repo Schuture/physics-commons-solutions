@@ -7,6 +7,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
+from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 plt.rcParams.update({
@@ -14,8 +15,9 @@ plt.rcParams.update({
     "legend.fontsize": 8, "figure.dpi": 160, "savefig.bbox": "tight",
 })
 
-DATA = "work/PC-007082/data"
-FIGS = "work/PC-007082/figs"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(BASE_DIR, "data")
+FIGS = os.path.join(BASE_DIR, "figs")
 os.makedirs(FIGS, exist_ok=True)
 
 
@@ -35,7 +37,7 @@ def fig1_dust_phase():
     ax.set_title(r"(a) Extended dusty atm. ($\mu=0.00315, Z=3Z_\odot$)")
     ax.grid(alpha=0.25)
 
-    # Panels B & C: FRADO fixed-1500 K vs Owen & Lin density-dependent phase maps (Z=3 Z_sun, showing all 3 regimes!)
+    # Panels B & C: FRADO fixed-1500 K vs Owen & Lin density-dependent phase maps (Z=3 Z_sun)
     cmap = ListedColormap(["#cbd5e1", "#2563eb", "#dc2626"])  # no_launch, failed, escape
     for ax, key, title in [
         (axes[1], "frado_Z3_sh005", r"(b) Fixed $T_{\rm sub}=1500$ K FRADO ($Z=3Z_\odot$)"),
@@ -109,28 +111,43 @@ def fig2_tops_opacities():
 def fig3_febump_phase():
     d = json.load(open(f"{DATA}/part2_febump_results.json"))
     cmap = ListedColormap(["#cbd5e1", "#2563eb", "#dc2626"])
-    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.3))
-    for ax, key, title in [
-        (axes[0], "Z1_b0_cool_R", r"(a) $Z=Z_\odot$, $\beta_{\rm mag}=0$, Rosseland"),
-        (axes[1], "Z3_b0_cool_R", r"(b) $Z=3Z_\odot$, $\beta_{\rm mag}=0$, Rosseland"),
-        (axes[2], "Z3_b10_cool_R", r"(c) $Z=3Z_\odot$, $\beta_{\rm mag}=10$, Rosseland"),
-    ]:
+    fig, axes = plt.subplots(2, 2, figsize=(11.4, 8.2))
+    panels = [
+        (axes[0, 0], "es_b0_cool_R", r"(a) $\kappa_{\rm es}$ control, $\beta_{\rm mag}=0$"),
+        (axes[0, 1], "Z1_b0_cool_R", r"(b) $Z=Z_\odot$, $\beta_{\rm mag}=0$, Rosseland"),
+        (axes[1, 0], "Z3_b0_cool_R", r"(c) $Z=3Z_\odot$, $\beta_{\rm mag}=0$, Rosseland"),
+        (axes[1, 1], "Z3_b1_cool_R", r"(d) $Z=3Z_\odot$, $\beta_{\rm mag}=1$ ($\kappa_{\rm es}$: 48/0/0)"),
+    ]
+    for ax, key, title in panels:
         pm = d["sweeps"][key]
         Rs = np.array(pm["R_rg"])
         Gs = np.array(pm["Gamma"])
         Zmat = np.array([[c["code"] for c in row] for row in pm["grid"]])
+        Gmat = np.array([[c["Gamma_eff0"] for c in row] for row in pm["grid"]])
+        cnt = pm["counts"]
         ax.pcolormesh(Rs, Gs, Zmat.T, cmap=cmap, vmin=-0.5, vmax=2.5, shading="nearest", alpha=0.85)
+        # Overlay markers on cells with genuinely super-Eddington launch (Gamma_eff0 > 1.05)
+        rr_mark, gg_mark = [], []
+        for i, rv in enumerate(Rs):
+            for j, gv in enumerate(Gs):
+                if Gmat[i, j] > 1.05:
+                    rr_mark.append(rv)
+                    gg_mark.append(gv)
+        if rr_mark:
+            ax.scatter(rr_mark, gg_mark, s=42, marker="o", facecolors="white", edgecolors="#0f172a", linewidths=1.1, zorder=4, clip_on=False)
         ax.set_xscale("log")
         ax.set_xlabel(r"Launch radius $R_0 / r_g$ ($M_\bullet=10^8\,M_\odot$)")
         ax.set_ylabel(r"Eddington ratio $\Gamma = L/L_{\rm Edd}$")
-        ax.set_title(title)
+        ax.set_title(f"{title}\n[no={cnt['no_launch']}, fail={cnt['failed']}, esc={cnt['escape']}; " + r"$\Gamma_{\rm eff,0}>1.05$: " + f"{cnt['geff0_gt_105']}]")
     handles = [
         Patch(color="#cbd5e1", label="No launch"),
         Patch(color="#2563eb", label="Failed wind (bound)"),
         Patch(color="#dc2626", label="Escaping wind"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor="#0f172a",
+               markeredgewidth=1.1, markersize=6.5, label=r"Strong launch ($\Gamma_{\rm eff,0}>1.05$)"),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=True, bbox_to_anchor=(0.5, -0.06), fontsize=8.8)
-    fig.tight_layout()
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=True, bbox_to_anchor=(0.5, -0.02), fontsize=8.8)
+    fig.tight_layout(rect=[0, 0.03, 1, 1])
     fig.savefig(f"{FIGS}/fig3_febump_phase.png")
     plt.close(fig)
 
