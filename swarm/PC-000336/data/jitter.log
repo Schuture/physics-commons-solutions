@@ -1,0 +1,8 @@
+m, smallest scalar mixed derivative, normalized sum 3 281.25 50.723917560945345
+m, smallest scalar mixed derivative, normalized sum 4 1.1002604166666667 130.89156292569498
+m, smallest scalar mixed derivative, normalized sum 5 0.01108189808464157 204.8171265361184
+m, smallest scalar mixed derivative, normalized sum 6 2.3549610234756933e-05 533.3606921567665
+max low-order discrepancy, total variation, upper 4.163336342344337e-17 0.0002879999999999758 0.0048000000000000004
+hidden sign density discrepancy 1.163484456348507e-17
+example of biased derivative, reference 1.8036528294412228 1.803652656289119
+PASS

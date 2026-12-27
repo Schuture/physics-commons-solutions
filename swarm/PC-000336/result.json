@@ -1,0 +1,5 @@
+{
+  "verdict": "partial",
+  "statement": "For each β = 20 + 1/M with M a positive integer, integers m ≥ 3 and q ≥ 0, and all sufficiently small δ > 0, a stationary mixing packing of identical disjoint spheres of permittivity 1+D with δ/12 ≤ D ≤ δ/6 in vacuum, with no periodic subset of centers and independent uniform displacements for any 2m−1 individuals conditional on the random parent geometry and orientations, has an almost sure occupied Maxwell pure point interval of relative width Θ(δ^(β(m+q))) with exponential amplitude and expected transfer length bounds O(δ^(−β(m+q))) in vacuum wavelengths, mean spectral density bounded above and away from zero almost everywhere there, and mean count per volume over this window asymptotic to the vacuum count as δ tends to zero.",
+  "weakest_step": "The gluing argument (DB10)–(DB14) for a lower density at arbitrarily fine resolution must preserve the relative count through the infinite static kernel when the two local endpoint distributions replace the original displacements in a large finite region."
+}

@@ -1,0 +1,14 @@
+inverse fourth power row, own, far, excess, response margin 67.66632311953909 0.17567064178004274 0.06073997929926802 0.11493066248077471 1.2906042848601545e-14
+central difference error, minimum gradient norm 1.7325132452686407e-10 0.19483189465469805
+shape integral, analytical force, constant cancellation 0.0022389393562393433 0.0022389393562393415 -6.265082503088883e-19
+shape integral, analytical force, constant cancellation 0.0014820828151815384 0.0014820828151814874 1.1672891562940059e-18
+shape integral, analytical force, constant cancellation 0.0012949309389613107 0.0012949309389613086 1.1191501397755636e-18
+shape integral, analytical force, constant cancellation 0.001365661780056724 0.0013656617800567156 1.6634283653905554e-18
+shape integral, analytical force, constant cancellation 0.0011932902598715926 0.001193290259871596 5.717158065333757e-19
+periodic per-p-squared, partner, truncated rest 0.2638911924190544 1.8338447446260063e-05
+metric and inverse max quadratic remainder 11.367983003537256
+max absolute second difference of sums 100.36195205032072
+clipping bound, max ratio 0.001 0.8887069013283128
+clipping bound, max ratio 0.01 0.8170472970886767
+clipping bound, max ratio 0.1 0.7433134933198073
+induction logarithmic inequality and all checks passed

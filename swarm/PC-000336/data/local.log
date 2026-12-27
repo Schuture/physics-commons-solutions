@@ -1,0 +1,6 @@
+twist, d, nullity, mark and twist derivative errors [0. 0. 0.] 0.005016079767796902 58 3.457872876921897e-12 1.387753256271745e-12
+twist, d, nullity, mark and twist derivative errors [0.21 0.21 0.21] 0.004449361236900845 54 4.58373616840646e-12 2.185360920003995e-11
+twist, d, nullity, mark and twist derivative errors [0.11 0.2  0.3 ] 0.002786846926341048 54 1.4026856065552096e-11 1.5841410128114575e-10
+carrier frequency, last partial residual square, exact, shell norm square 0.4472415454762672 0.2749219152404014 0.2814477323398272 26
+carrier frequency, last partial residual square, exact, shell norm square 0.27618291040540505 0.2759920194140918 0.2814477323398272 26
+maximum spoiled radii total, maximum two-center norm ratio 78 0.4660357372162581

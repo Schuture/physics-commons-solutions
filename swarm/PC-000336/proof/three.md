@@ -1,0 +1,83 @@
+# Complex polarizations and uniform estimates in the boundary phase
+
+**Theorem J′ (proved).** There is a six-sphere version of [C″](thin.md) with the **same powers**, exact low-order statistical match, full leading mode count, localization and pulse results. In particular the center process has no periodic subset. In addition to (CA4), at **each prescribed twist** $\theta$ on sufficiently large aligned tori, uniformly in $\theta$, we have
+$$
+ \begin{split}
+    &e^{-U^{1010}}P^3 |I|\le \mathbb E n_P(I)\le C P^3|I|,\\
+    &\mathbb E\sum_{j:f_j\in I}\|P_x\Psi_j\|_W\|P_y\Psi_j\|_W
+                       \le C |I| e^{-d r/2^{51}},\\
+    &\mathbb E\sum_{j:f_j\in I}\nu(f_j)
+                       \le C |I| e^{-d P/2^{56}}.                  \tag{JA1}
+ \end{split}
+$$
+Here $I\subset J^\circ$ is **any Borel set**, $P$ is side in conventional units, $x,y$ denote unit cells with cyclic maximum distance $r$, $\Psi_j$ any measurable normalized orthonormal eigenbasis, and $\nu(f)$ the Euclidean combination of norms of the three phase derivative compressions in (D7) (in cycles), distinct from the count measure. Constants $C$ may depend on design. In particular these are bounds on densities almost everywhere, without a floor on interval widths. The last two estimates refer to a fixed twist or its independent average. The supremum over twists is not taken inside the expectation. The model has an isotropic fully independently displaced comparison, with no result on its long-time spectral type.
+
+The reason for using three pairs is a specific obstruction. For just one pair with axis $u$, $p=u/\sqrt3+i\sqrt{2/3}\,v$ for a perpendicular unit $v$ gives **zero** gradient of $p^*K(y)p$ at $y=u$ for the partner kernel (J7). This refutes use of the single-partner lower bound in (J8) for general complex polarizations. A twist need not preserve real representatives. Three perpendicular axes give an obstruction in the opposite direction, exploiting that the real part of $pp^*$ has rank at most two. [Numerical and exact-formula tests](../code/three.py) and [output](../data/three.log) include the single-pair cancellation.
+
+## 1. Placement
+
+Use the choices of C″ and [C′](jitter.md) with the following changes **before** doing the search. At each parent $c_i$ let $O_i$ be the uniform orthogonal matrix of C′. Put $\ell=h/64$, $\tau=1/25$ and place six balls of radius $.4\ell=h/160$, using
+$$
+ c_i+O_i\left(\tfrac h8 e_j+\ell\big(\pm e_j/2+
+        \tau(t_{ij,\pm}-\tfrac12\mathbf 1)\big)\right),
+                               \qquad 1\le j\le3 .                  \tag{JA2}
+$$
+Here $e_j$ are coordinate vectors. Keep all the parents and all six members. Use (DC2) only on the first minus vectors ($j=1$), with $O_i$ as written there. All the other vectors are independent uniforms. Use the new $b_*$ in (DC3) obtained by replacing $50m$ in the negative exponent by $70m$. Indeed the step in the second difference after (DC4) is now $1/6400$ and the per-visit contribution is at least
+$$
+        \frac1{2\cdot6400^2}
+          \frac{4\pi}{3\cdot32^3}\frac{4\pi}{3\cdot160^3}>2^{-70}.
+$$
+Only visits to those same $m$ first minus members can contribute to the first varying coefficient, even in the presence of the other particles. They stay within $4h$ of the prescribed targets as needed in that proof. The projection expansion still has norm bound one. Thus (DC3)–(DC6) and the choices of all the parameters including $D_0$ go through with this replacement. In particular $z=\Theta(\delta^{m+q})$ and all estimates of [L″](caps.md) and (TA2)–(TA3) hold. The coupling by conditional distribution functions moves one center per group by at most $2\sqrt3\,\zeta h/1600$, with the same derivative bound since the radial cutoff scales by $\ell$. Individual standard deviation in each coordinate is now $h/(1600\sqrt{12})$.
+
+The transport for each plus ball is inside radius $h/6$ of the parent since $1/8+(.54+.45)/64<1/6$. Within pairs the geometry is as in (J1); between pairs at the same parent centers are at least $.15h$ apart by $\sqrt2/8-1.08/64>.15$. The cubes for averaging fields, separation and cover in J therefore apply. The conditional marginal proof and the mixing proof in C′, including (DC7), use the same inputs and now the first minus vectors at the step just computed. In particular uniform orientations give exactly the same rotation covariance of the whole homogeneous local law, and its raw determination radius at the stopped stage is still $U^2 h$. All equivalences of the low-order readings use the disjoint possible supports, still disjoint by these bounds. The arguments for nonperiodicity use absolute continuity of finite lists and the two first-stage patches, now with six balls per retained parent. The comparison and local coupling arguments in C′, Section 4, for (Q6), (O4), (CA6), and in C″ for (TA1) and the common core apply. They require only agreement outside strips of the same widths, scalar permittivity in $[1,1+D]$, and the two homogeneous energy tests. In particular there is no removal of the five additional independent kinds of marks in those tests.
+
+## 2. Proof of the response inequality
+
+Work with a fixed twist on a test torus. Use the notation and weight $q$ of [I, Section 1](weighted.md) for this argument, independent of the parameter $q$ of C′. The analog of (I2) holds with $10^{-19}$ replacing $10^{-15}$, for **all complex unit representatives** at differentiability points. In fact we will prove the form inequality as in (RA3) with $10^{-19}$, including the additional cellwise weights $\mu$ of [R′](local-inverse.md).
+
+First repeat the weighted estimates through (I4) with complex inner products, taking real parts in integrations by parts. Work in the lifted quasi-periodic representation. Products with conjugates are periodic, and the projection onto gradients and the Fourier curl-divergence identity use momenta $(n+\theta)/P$, with constants excluded from the projection at actual zero. In particular the derivative norm in that representation is controlled exactly as in I. All averages are on cubes within the chosen cells, and the estimates for strips meeting a seam use the lifted fields. No lower bound on the absolute momenta is used. The cubes $B_i$ have the original side $h/2$. The volume used for $B=\sum\chi_i p_i$ now costs $6v(h/64)^3$ per parent with $v=4\pi(.4)^3/3$, less than the old volume. The lower bound on $\sum h^3 |p_i|^2$ is still $10^{-8}$. The joint motion fields have disjoint supports. For the cancellations at the parent use the sum of its three velocities for $X_i$, of $L^2$ norm at most $h^{5/2}$ as before. Thus the errors in (I3)–(I4) and the weight modification in R′, Section 1, cost together less than $10^8D^3$ in the normalized shape estimate. The estimates only use $hF\le D^6$, $\kappa\le D^3$ and $\|\mu\|_\infty\le D^4$. In particular they use the **weighted flux** for the divergence cancellation, with $\mu$ constant on each support.
+
+For the unweighted static expression (J6), the variational proof uses the real part of the linear term and the norm squared of a complex gradient. Pullback by each local transport preserves the twist and translates each moved ball. In differentiating the projection kernel, the images in (J7) now carry constant phases of modulus one. To see the formula, periodize a Gaussian with the quasi-periodic factors $e^{2\pi i \theta\cdot n}$ on translations by $P n$, using the sign matching the spatial argument. Integrating over a cell at momentum $(l+\theta)/P$ unfolds to the whole Gaussian integral. The same absolute convergence after differentiation justifies the third derivatives in (J7). The zero-image partner term is unchanged except for complex polarization, and other images will be bounded in norm.
+
+For a unit complex vector $p$ set
+$$
+        L_p=\operatorname{Re}(pp^*)-I/3 .
+$$
+The real part is the sum of the two outer products of the real and imaginary parts. It has trace one and rank at most two. Consequently $\|L_p\|_F\ge1/\sqrt6$ by the sum of the squares of the eigenvalues. Write $y=r n$ with $|n|=1$. Then
+$$
+ \begin{split}
+   p^* K(y)p&=-3 n^T L_p n/(4\pi r^3),\\
+   \nabla_y(p^* K(y)p)&=\frac3{4\pi r^4}
+                     \{5(n^T L_p n)n-2 L_p n\}.
+ \end{split}
+$$
+The vector in braces has length at least $2|L_p n|$ by orthogonal decomposition. At one parent, after division by $\ell$, the three partner vectors equal the three columns of $O_i$ up to errors of length $\le\sqrt3/25$. Their normalized directions $n_j$ differ from those columns by at most $2\sqrt3/25$ each. Hence the smallest singular value of their column matrix is at least $1-6/25=.76$ by the Frobenius norm estimate on the difference. Thus
+$$
+  \sum_j |L_p n_j|\ge\left(\sum_j |L_p n_j|^2\right)^{1/2}
+                  \ge .76/\sqrt6 .
+$$
+Choosing each plus velocity against the corresponding gradient as in J, for $p=p_i/|p_i|$ when $p_i\ne0$, gives after removing the factor $2\tau v^2\ell^3 |p_i|^2$ at this parent a contribution of at least
+$$
+                    \frac{6\cdot .76}{4\pi (1.05)^4\sqrt6}>.12 .
+$$
+Use zero velocities for $p_i=0$. The factor two again uses both orders, now from conjugate terms.
+
+Interactions with the other two pairs at that parent cost at most $12\cdot12/(4\pi(.15\cdot64)^4)$. The cost for the rest of the periodic images and other parents, summed with the same factors, is at most $18\cdot12\cdot68/(4\pi(.7\cdot64)^4)$. Indeed for parent distance $r h$ with $r\ge.99$, the center separations are at least $rh-2(h/8+.54\ell)>.7rh$. Use the row and column bound after (J7) with three displaced balls and six possible targets instead of one and two. This also safely covers any equal-label images. The sum of both costs is below $.003$. Restoring the factors and using $2\tau v^2(.1)10^{-8}/64^3>2\cdot10^{-17}$ gives the required response after the $10^8 D^3$ error. Each chosen motion is a real linear combination of coordinate directions with coefficients of modulus at most one. Thus (RA3) with $10^{-19}$ and then (I2) with $10^{-19}$ hold. At a multiple eigenfrequency the scalar compression argument in J, Section 6, works on the complex space because the calculation now works on every normalized vector. The same applies to the multiple roots in (RA6).
+
+## 3. Localization, arbitrary phases and the density estimates
+
+Here we specify the uses of these changes to avoid introducing an implicit independence or twist hypothesis.
+
+* The scalar variables to integrate are now the nine plus coordinates per interior parent. The count per cell in R′ is still $\le U^{996}$ since $h^{-1}\le U^{331}$ and separation bounds it by $10^4 h^{-3}$. The volume and holomorphic derivative arguments on individual motions in (J9), (I5) and (DA5)–(DA6) work on every twist. In (J9) for a fixed twist use the shifted Fourier labels, omitting an actual zero. The count by (9) stays the same, and the trial upper bound $10^5 F^2$ still holds with each label increased by at most one. Twists remain fixed under the local coordinate transport. For (DA5) the twisted solution on the moving cell is restricted to nested interior cubes and cut to zero on their faces, just as before.
+* In (J11) one can use $10^{-40}$ instead of $10^{-32}$. Thus (J12) gives $10^{70}M^2(F/d)^{10} R^{12}|I|$ using the same upper count on parents with three times the slot allowance (it also suffices to replace $M$ by $3M$). The resulting bound fits (O3), since $(F/d)^{10}\le U^{20}$, $3M\le U^{1000}$ and $U\ge2^{10000}$. The same change, multiplying the prefactor by $10^4$ in the display after (I6), fits $U^{1100}$. The resampling in (I7)–(I9) uses the same bins and simultaneous disjoint transport. In R′ the corresponding loss of $10^3$ in (RA3), or even $10^6$ in (RA7), fits (RA8) with unchanged exponent by (RA4)–(RA5). In (RA4) a starting cell now has three candidate plus balls per parent, but the single-coordinate transport and rank cutoff are unchanged. Thus (RA1)–(RA2) for the finite tori hold at arbitrary prescribed twists as well.
+* The clearances of the no-core tests (O4) and the modified C″ starting estimate use no angle condition. The induction (CA8)–(CA11) and infinite-volume passage use just the old **untwisted** local tests and the new plus-coordinate estimates in the same bounds. All raw agreement and bin resampling statements see only the same enlarged neighborhoods. This gives (CA2), localization and (CA4), as well as (DA2) for the untwisted subboxes. In the first-stage patches used for spectral support the six positions with orientations can be prescribed near one fixed arrangement at every site since (DC2) has density bounded below. The common-patch argument for C′ therefore applies. The core count proof and driven pulse use (CA2), the comparison from Section 1 here and (TA2)–(TA3). They are unchanged, including the independent count (RB6) by Section 4 of R″ with the new scalar.
+* On the large torus at a given arbitrary twist, (RA2) and (RA4) give $\mathbb E M_\alpha(f)^2\le C$ directly, since the quarter moment of a local inverse is bounded by integrating the tail. The marginalization in R′ when averaging the starting coordinate applies. Thus (DA4) does not require (DA3) for the twisted torus. Use (DA7) with coefficient $10^{-19}$ and (DA8). In (DA9) the small test away from the coordinate has the original untwisted estimate (DA2). The large field restricts in the local lift with its ordinary curl, including when the cut crosses the chosen seam. The cutoff in (15) removes the global boundary conditions. We obtain exactly (DA9), giving the second bound of (JA1) and the upper count after summation. This is uniform in the choice of twist. The bound before summing in (DA9) applies to **every** normalized vector at the measured eigenfrequency.
+* For the lower bound in (JA1) make every first minus vector in a group meeting the selection independent as in C′, Section 4. In [D″](implant.md) change only the first plus vector per selected parent by (DB2), leaving all four other vectors independent uniform. In (DB4) use $160^3$ in place of $20^3$ and $\alpha=\epsilon/1600$. The deviations from the ideal triple are still $<4/S$, so the sign and a fixed positive $b$ remain. Use $bD^3\ge U^{-1/6}$ for sufficiently small allowance as in L″. On all plus coordinates the one-coordinate density bound in the endpoint experiment stays $\le 3/\epsilon$ as in D″. The cost (DB5) still holds since no additional random choices need to be forced. The smaller test for (DB9) is **untwisted**. Use untwisted intermediate tori in the increasing sizes of (DB10), putting the prescribed twist only on the very last torus. Its inverse probability uses the modified (J12) with the same (O3) volume bound just verified. The screening regions use the original material and the same (DA2) estimates, since the twist can be realized on the faces of the last torus outside all the central cubes used in the comparison. The parameter path in (DB11)–(DB14) is on those central cubes. The count difference uses just self-adjointness, the fixed-size discrete spectrum off zero and the common restriction of the weights and transport there. It does not compare absolute ranks across different boundary conditions. The velocity bound for (DB15) is even unchanged since only one plus vector per selected parent moves. Thus the argument yields the first lower bound of (JA1).
+
+Finally take each coordinate derivative of the twist separately, using the eigenspace compression in (D7). For a fixed eigenfrequency choose a unit vector realizing its norm. Partition into unit cells and choose a cell $x$ at which the local vector norm is at least $P^{-3/2}$. By the periodic gauge argument of (20), express the derivative on a plane of unit cells at distance at least $P/2-2$ from $x$. The multiplier norm there is at most two by (1), since the weights are at least $1/2$. Thus the compression norm is at most
+$$
+  2P^{3/2}\sum_{x,y:\,r\ge P/2-2}\|P_x\Psi\|_W\|P_y\Psi\|_W
+$$
+for this vector, using $\|P_y\Psi\|_W\le1$. The vector may depend on the coordinate and sample. The proof of (DA9) bounds the sum over ranks of each such product in expectation even if the same vector is repeated for all ranks of a cluster, since the separate upper tests there only use unit norm. Sum the bounds over at most $P^6$ pairs and the three components, absorbing the polynomial by decreasing the exponent. This proves (JA1).
+
+This variant uses more particles in the local geometry. The gain is an estimate on twist sensitivity per unit frequency at all resolutions. It does not require any claim of simplicity of the eigenvalues.

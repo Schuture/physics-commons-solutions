@@ -1,0 +1,30 @@
+n, alpha A lower, logAF upper 10000 2.3334619998021666e+68 20000
+n, alpha A lower, logAF upper 20000 2.3894650877974186e+71 40000
+n, alpha A lower, logAF upper 1000000 2.3334619998021663e+88 2000000
+frequency width branch and ordered variation 0.31 0.2 0.8646307759576483 0.8646307759576483
+frequency width branch and ordered variation 0.31 0.05 0.8647776556126826 0.8647776556126826
+frequency width branch and ordered variation 0.31 0.002 0.8648037062441353 0.8648037062441353
+frequency width branch and ordered variation 0.44 0.2 0.8647867930395828 0.8647867930395828
+frequency width branch and ordered variation 0.44 0.05 0.8647881546888323 0.8647881546888323
+frequency width branch and ordered variation 0.44 0.002 0.8648037062441353 0.8648037062441353
+frequency width branch and ordered variation 0.56 0.2 0.8647894178086197 0.8647894178086197
+frequency width branch and ordered variation 0.56 0.05 0.8647776556126826 0.8647776556126826
+frequency width branch and ordered variation 0.56 0.002 0.8648037062441353 0.8648037062441353
+frequency width branch and ordered variation 0.69 0.2 0.8571874996672626 0.8571874996672626
+frequency width branch and ordered variation 0.69 0.05 0.8647881546888323 0.8647881546888323
+frequency width branch and ordered variation 0.69 0.002 0.8648037062441353 0.8648037062441353
+test scalar generator derivative difference 1.3039595306296725e-09
+moment 1 L1 bound order four 34560 Fourier upper 5500.713143142087
+moment 2 L1 bound order four 34560 Fourier upper 11001.001873102594
+scaled second derivative 3.37267832507263
+step, integrated loss, bound, calibration error, bound 0.0457763671875 1.2694470568102023 4882.676394524675 0.001701008473826704 0.018204444444444443
+step, integrated loss, bound, calibration error, bound 0.00762939453125 0.16680617252597507 813.7793990874458 0.011134371266557253 0.10922666666666665
+step, integrated loss, bound, calibration error, bound 0.00152587890625 0.03171532017803891 162.75587981748916 0.059938655244863526 0.5461333333333332
+step, integrated loss, bound, calibration error, bound 0.00030517578125 0.006285164758274675 32.55117596349783 0.2754391057169414 2.7306666666666666
+step, integrated loss, bound, calibration error, bound 7.62939453125e-05 0.001577319404606925 8.137793990874458 1.2423030317004304 10.922666666666666
+step, integrated loss, bound, calibration error, bound 1.52587890625e-05 0.0004594208795527521 1.6275587981748916 5.7393000904230576 54.61333333333333
+one-sided concentration exponents at parameter 1/4 0.037299314812520745 0.058246822914032326
+material error, maximum relative frequency shift 0.25 0.08161086978203835
+material error, maximum relative frequency shift 0.05 0.014427032964713593
+material error, maximum relative frequency shift 0.001 0.00027585184881917524
+material error, maximum relative frequency shift 1e-06 2.9148269797829585e-07

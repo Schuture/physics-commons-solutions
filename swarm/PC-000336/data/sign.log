@@ -1,0 +1,18 @@
+angle, acoustic edges, ratio 1.230959417340775 0.37881527178498503 0.9126298408648491 2.409168554806461
+a,a1,a2,a(g),b(g),b 0.37881527178498503 0.3885284838820359 0.3936407007752206 0.3987529176684053 0.869171277014142 0.9126298408648491
+allowed value, eigenvalue, distances from excluded endpoints -0.8 0.39459924144269276 0.0060707575606568365 0.4745720355714492
+torus side, smallest singular of full monodromy minus I 6 9.168123297472253e-16
+torus side, smallest singular of full monodromy minus I 12 1.8336246594944513e-15
+torus side, smallest singular of full monodromy minus I 18 2.3837120573427886e-15
+torus side, smallest singular of full monodromy minus I 96 2.7871094824316143e-14
+energy, half trace 0.01 0.9111936182532457
+energy, half trace 0.37881527178498503 -1.0000000000000004
+energy, half trace 0.645722556324917 -1.2470298124896506
+energy, half trace 0.9126298408648491 -1.0000000000000004
+energy, half trace 0.9226298408648491 -0.9850470897344119
+width, symmetric law endpoint tail 0.125 0.00012207031250000005
+width, symmetric law endpoint tail 0.25 0.0019531250000000013
+width, symmetric law endpoint tail 0.375 0.009887695312500003
+width, symmetric law endpoint tail 0.875 0.2930908203125001
+width, symmetric law endpoint tail 1.0 0.5000000000000001
+all checks passed

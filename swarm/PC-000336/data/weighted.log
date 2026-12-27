@@ -1,0 +1,7 @@
+q, weighted gradient, curl/div identity, div loss 0.9980019986673331 272.9564330675979 0.0 0.0007071066044099437
+complex metric worst change per unit parameter 5.228361585041489
+Schur, clipped variation and zero counts, roots, max ratio 40 0.019458438505321782
+dyadic conditional sum passed
+weighted two-ended chain, max cost, ratio 0.44335529182018923 0.009455586044890543
+decay factor after 619 scales, minimum relative rate 0.0006520877849842875
+costs in the phase and count bounds passed

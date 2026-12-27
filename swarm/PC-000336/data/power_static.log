@@ -1,0 +1,14 @@
+spherical average relative error 1.1926409502946914e-10
+L1 gradient norm of cut Newton kernel with radius 1 1.0285714285714285
+one-dimensional finite dependence smoothing bound, largest ratio 0.7660854906386038
+dyadic locality sum, largest constant 17.654008337810374
+Fourier gradient and curl identities passed
+parent count 3 normalised leading coefficient across 3 dilutions 8.395570353088336e-08 8.395570353088327e-08 8.395570353088327e-08
+parent count 4 normalised leading coefficient across 3 dilutions 2.2879771025641035e-11 2.2879771025641125e-11 2.2879771025641125e-11
+parent count 5 normalised leading coefficient across 3 dilutions 1.8915482332617157e-14 1.8915482332617138e-14 1.8915482332617138e-14
+m, -log2 D0, first-attempt -log2 z and log2 U 3 325 8642 1730400
+m, -log2 D0, first-attempt -log2 z and log2 U 4 438 14694 2940800
+m, -log2 D0, first-attempt -log2 z and log2 U 6 671 31844 6370800
+m, -log2 D0, first-attempt -log2 z and log2 U 25 3056 550345 110071000
+m, -log2 D0, first-attempt -log2 z and log2 U 100 13378 9427957 1885593400
+response, packing scales, probability exponents passed

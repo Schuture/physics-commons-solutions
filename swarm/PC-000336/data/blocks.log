@@ -1,0 +1,7 @@
+K side gap epsilon 1 101.0 6.25 0.0005
+K side gap epsilon 4 101.0 1.5625 0.000125
+K side gap epsilon 16 101.0 0.390625 3.125e-05
+independent separating marks and central share 4 0.6002
+independent separating marks and central share 20 0.30085
+independent separating marks and central share 100 0.137925
+rank bound * n^2 0.001840254719699668

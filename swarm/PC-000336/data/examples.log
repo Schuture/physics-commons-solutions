@@ -1,0 +1,16 @@
+c, J, squared width, relative frequency width, cell bound 4 14167/20000 14193/20000 9217/5000000 0.0018335684062059238 64000.0
+  L0, log10 p, rms amplitude (not multiplied by sigma-1) 294683091664896 -1492.3435874131335 1.8042195912175806e-05
+c, J, squared width, relative frequency width, cell bound 6 303/500 309/500 459/31250 0.0196078431372549 8000.0
+  L0, log10 p, rms amplitude (not multiplied by sigma-1) 7397007425536 -1327.512773631173 0.00014433756729740645
+defects, H D B^s 1-x bracket Lambda hand upper 100.88263631567752 900335725.2754663 299.0697562442441 0.014037706444789189 17230479.465323336 0.07420456099144476 0.10771199999999999
+Euclidean tail in cells, vacuum wavelengths at high end 2205.315581687168 1362.88502948267
+first odd spacing for Lambda below one eighth 5827 log Lambda -2.0866603373152386
+candidate spacing and log cost 5827 -2.0866603373152386
+candidate spacing and log cost 6001 -3.6383291745052886
+candidate spacing and log cost 7001 -12.600865106454423
+log exponents for relative window, inverse squared width, inverse DOS lower coefficient, inverse p in (8) 200 6 405 21218
+dyadic allowance exponent, log2 f_c min/max, log2 d, n, log2 A (integer rounding omitted), log2 Lambda envelope 0 966.6780719051127 973.5849625007212 -1054 2028 1068.9858419370034 -43015.042474188995
+dyadic allowance exponent, log2 f_c min/max, log2 d, n, log2 A (integer rounding omitted), log2 Lambda envelope 1 1063.6780719051126 1070.584962500721 -1157 2228 1172.1215335173401 -47264.63539944798
+dyadic allowance exponent, log2 f_c min/max, log2 d, n, log2 A (integer rounding omitted), log2 Lambda envelope 10 1936.6780719051126 1943.584962500721 -2084 4028 2099.9758479680067 -85512.07245609598
+dyadic allowance exponent, log2 f_c min/max, log2 d, n, log2 A (integer rounding omitted), log2 Lambda envelope 400 39766.67807190511 39773.58496250072 -42254 82028 42274.32382883277 -1742999.0285135019
+Checks passed

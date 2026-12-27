@@ -1,0 +1,7 @@
+Vertex dot, operator error, Cholesky, margins verified.
+l1 coefficient sums 1837/250 6951/1000 10117/200 57737/1000 54636/125 2303/10 majorant < 475
+Maxwell action, source perturbation and directed residual padding verified.
+Laurent tail, Chebyshev reciprocal, node, sum and quadrature margins verified.
+P 176 periodization upper < 1/500
+P 352 periodization upper < 1/100000000
+positive lower bound in (S1) verified from the witness outputs.

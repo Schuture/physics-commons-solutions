@@ -1,0 +1,18 @@
+rotation, determinant, norm alternative and design powers passed
+rho 0.015625 tests 150
+minima log-gain coefficient, input cosine, scaled excess trace, expansion
+[1.10963476e-01 5.93559425e-01 8.13602299e+03 2.28629975e+02]
+maxima cone slopes, scaled repetition count [1.20069930e-05 3.66235294e+01]
+rho 0.00390625 tests 150
+minima log-gain coefficient, input cosine, scaled excess trace, expansion
+[1.11074755e-01 6.70362057e-01 8.12940618e+03 2.65057424e+02]
+maxima cone slopes, scaled repetition count [1.02063457e-05 3.61536163e+01]
+rho 0.0009765625 tests 150
+minima log-gain coefficient, input cosine, scaled excess trace, expansion
+[1.11102057e-01 4.67128682e-01 8.12878150e+03 1.84515962e+02]
+maxima cone slopes, scaled repetition count [1.51120199e-05 3.60382596e+01]
+rho 0.000244140625 tests 150
+minima log-gain coefficient, input cosine, scaled excess trace, expansion
+[1.11108850e-01 6.08278491e-01 8.12894762e+03 2.42066967e+02]
+maxima cone slopes, scaled repetition count [1.13363908e-05 3.60094619e+01]
+two-polarization supercell tests passed

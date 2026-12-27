@@ -1,0 +1,12 @@
+two plateaux, separation/rho^2, trace margin scaled, transfer identity error 0.017692281594572364 8.491935775633528e-05 1.7763568394002505e-15
+quarter lengths divided by grid count 1.0944444233385269 1.071453855011755 1.0878788945782998 1.1041512182908049 1.1214289670932953 1.1339563405041466
+zero-offset test: minimum eigenvalue slope near zero, best distance 0.4454183185258792 0.10190551740658982
+dyadic barrier sizes and exponent budgets passed
+centered barrier identity error, ratio 9.930136612989092e-16 0.8382293692587289
+horizontal resonance gain/xi, remainder/budget, determinant error 0.7792383689420035 0.032127921469881346 1.4432899320127035e-15
+monotonicity margin, largest H1 to dual inverse times gap 0.4975783094987827 3.0658357317871197
+finite horizontal spectral reduction, shift 0 error 2.6645352591003757e-14
+finite horizontal spectral reduction, shift 0.27 error 1.9539925233402755e-14
+shell count largest ratio to T b L^2 1.7222222222222223
+offset union lengths 0.01 28 5.1515173904448375e-08
+offset union lengths 0.02 88 1.1151515263430056e-06

@@ -1,0 +1,24 @@
+r, Rademacher trace, bound 1 0.8718207244127989 3.399971656077273
+r, Rademacher trace, bound 2 0.4230353798460704 11.559807262128833
+r, Rademacher trace, bound 3 0.2718778446228146 66.3238412566103
+r, Rademacher trace, bound 4 0.20193000669257083 534.516575750266
+r, Rademacher trace, bound 5 0.1633583055779733 5546.085227216749
+r, Rademacher trace, bound 6 0.13953875766325424 70381.63070451267
+r, Rademacher trace, bound 7 0.12360994396035978 1055974.4444714598
+r, Rademacher trace, bound 8 0.1123084807677692 18285310.064114552
+P, density near a quadratic edge 4 0.015625
+P, density near a quadratic edge 6 0.004629629629629629
+P, density near a quadratic edge 8 0.013671875
+P, density near a quadratic edge 12 0.01099537037037037
+P, density near a quadratic edge 18 0.00977366255144033
+P, density near a quadratic edge 36 0.009880829903978053
+minimum ratio near vs guaranteed ordered shift 2335.186817391531
+separated middle frequencies passed
+exterior symbols, scalar Laplacian and cancellation passed
+L corrected residual, L^2 times residual 4 0.058744750840593565 0.939916013449497
+L corrected residual, L^2 times residual 8 0.014686187710148393 0.9399160134494972
+L corrected residual, L^2 times residual 16 0.003671546927537101 0.9399160134494978
+L corrected residual, L^2 times residual 32 0.0009178867318842748 0.9399160134494974
+L corrected residual, L^2 times residual 64 0.00022947168297106815 0.9399160134494952
+L corrected residual, L^2 times residual 128 5.7367920742767106e-05 0.9399160134494963
+probability exponents passed

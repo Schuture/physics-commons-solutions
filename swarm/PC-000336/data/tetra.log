@@ -1,0 +1,8 @@
+Neumann derivative tail constant 0.0108000000036; main/error margins passed
+tetrahedral spectrum error 2.66e-15, min local singular value 0.00065922, derivative error 3.472859e-06, dK max 0.02112991
+static Galerkin D 0.333333 min derivative / (D*v)^3 7.6076693e-06 rel FD error 9.333e-22
+static Galerkin D 0.166667 min derivative / (D*v)^3 8.873211e-06 rel FD error 9.333e-22
+static Galerkin D 0.001 min derivative / (D*v)^3 1.0425332e-05 rel FD error 9.333e-22
+static Galerkin D 1e-07 min derivative / (D*v)^3 1.0435759e-05 rel FD error 9.333e-22
+pullback differentiation error 7.1546e-09
+two-cluster Galerkin relative errors with increasing spacing 0.19613 0.00087538 2.2428e-07 1.1035e-09

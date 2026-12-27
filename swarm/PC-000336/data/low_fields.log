@@ -1,0 +1,7 @@
+moment, heat, annulus, cone and balance checks passed; largest slice ratio 0.6883266752031912
+cell n, range, c, max unit corrector and second gradient 19 1.0425839969092787 2.1700000000000004 1.5938131807261027 0.06282288903611886 0.30617408740658925
+N, f, flux error, bound, constraint repair, magnetic residual, electric residual 0.5 0.1008536 0.3193366 1.370171 0.1304301 0.1605981 0.2024751
+N, f, flux error, bound, constraint repair, magnetic residual, electric residual 2.0 0.0504268 0.1334615 0.677132 0.04436566 0.0348552 0.04397487
+N, f, flux error, bound, constraint repair, magnetic residual, electric residual 6.0 0.01680893 0.01861427 0.09861307 0.00559548 0.002133033 0.00269799
+N, f, flux error, bound, constraint repair, magnetic residual, electric residual 50.0 0.002017072 0.0002851162 0.001198406 9.226352e-05 4.08401e-06 5.169432e-06
+N, f, flux error, bound, constraint repair, magnetic residual, electric residual 500.0 0.0002017072 2.851162e-06 1.198406e-05 9.21889e-07 4.08401e-09 5.169432e-09

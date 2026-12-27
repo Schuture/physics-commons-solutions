@@ -1,0 +1,20 @@
+kernel partial 0 max diff 1.8038221175018123e-10
+kernel partial 1 max diff 1.306785631060263e-10
+kernel partial 2 max diff 1.299806743004111e-10
+kernel partial 3 max diff 7.56931894755158e-11
+permutation reduction max diff [5.75056580e-17 2.22296532e-16 3.51495602e-17 2.49946228e-17
+ 2.36743681e-17]
+Schur complement checked with n active, n roots 1 2
+Schur complement checked with n active, n roots 4 1
+Schur complement checked with n active, n roots 7 1
+Schur complement checked with n active, n roots 10 2
+Schur complement checked with n active, n roots 13 2
+field N,P,twist,tag amplitude 6 1 [0.35 0.17 0.28] 3.55492214 maxwell/div residuals [1.62824230e-15 2.35782232e-15] longitudinal E mass fraction 0.10773169864600453
+velocities [-0.06777827 -0.15493901 -0.01006543] HF seam [-0.06777827 -0.15493901 -0.01006543] abs max diff 2.5821983440366125e-12
+direct Hermitian solve, closest level 0.6120000000000002 abs error 2.220446049250313e-16
+field N,P,twist,tag amplitude 6 2 [0.125 0.35  0.15 ] 4.79972396 maxwell/div residuals [1.73945119e-15 2.42982471e-15] longitudinal E mass fraction 0.10282676932661786
+velocities [0.00615479 0.06647206 0.0035417 ] HF seam [0.00615479 0.06647206 0.0035417 ] abs max diff 2.978284285859445e-12
+field N,P,twist,tag amplitude 6 3 [0.25 0.25 0.25] 6.18051569 maxwell/div residuals [2.21085737e-15 5.11645347e-15] longitudinal E mass fraction 0.10952181722464442
+velocities [-0.00884227  0.00241192  0.00556111] HF seam [-0.00884227  0.00241192  0.00556111] abs max diff 7.174122407249683e-13
+field N,P,twist,tag amplitude 8 2 [0.27 0.17 0.23] 4.16495152 maxwell/div residuals [3.64070155e-15 3.20391197e-15] longitudinal E mass fraction 0.12403922997569529
+velocities [0.05208202 0.04268007 0.01924153] HF seam [0.05208202 0.04268007 0.01924153] abs max diff 1.595092113948482e-12

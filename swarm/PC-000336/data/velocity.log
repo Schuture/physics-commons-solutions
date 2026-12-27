@@ -1,0 +1,7 @@
+static comparison identity, largest change in tensor 9.428982894837411e-16 0.0015077422955891108
+squared high correction and auxiliary bound 0.0020582450992505967 0.039573666745728486
+secant phase errors / scale, maximum 1.3132825326553654
+sign, full homogeneous characteristic, velocity prediction, difference 1.0 (0.42922145563691183-0.2221483259602608j) (0.4437238298772126-0.22968717579447195j) 0.016344819222876856
+sign, full homogeneous characteristic, velocity prediction, difference -1.0 (0.42922145563691183+0.2221483259602608j) (0.4437238298772126+0.22968717579447195j) 0.016344819222876856
+positive/negative sign and scalar commutator tests passed
+geometric time sums passed

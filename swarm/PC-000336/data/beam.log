@@ -1,0 +1,6 @@
+largest scaled two-branch phase and overlap errors 0.008616855830783003 0.0059984413906549105
+shift, spatial phase mismatch, input cost 1 0.046599053090247464 0.04657214796661043
+shift, spatial phase mismatch, input cost 3 0.13951596605612554 0.1397164438998313
+shift, spatial phase mismatch, input cost 10 0.4545863153746078 0.4657214796661043
+shift, spatial phase mismatch, input cost 30 1.1294624363286005 1.3971644389983127
+energy flux, carrier, input scales passed

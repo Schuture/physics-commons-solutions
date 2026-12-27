@@ -1,0 +1,13 @@
+full enumeration, states, dim, max variance ratio, max shift ratio 512 81 0.00012084890722550709 0.04385223100827518
+Schatten moment, value, Efron-Stein upper 1 9.927216475280671 14.060367911503707
+Schatten moment, value, Efron-Stein upper 2 5.679160725213309 11.218525033103871
+Schatten moment, value, Efron-Stein upper 4 4.877727526569155 11.922509660595999
+Schatten moment, value, Efron-Stein upper 8 4.9430009679328855 14.576151124556947
+Schatten moment, value, Efron-Stein upper 24 5.269675092814905 22.924932560603477
+dyadic, weight and averaging budgets passed
+Lf, max line count, worst weighted slice ratio 14.0 6 1.1300233933382196
+Lf, max line count, worst weighted slice ratio 91.0 37 1.1300233933382196
+Lf, max line count, worst weighted slice ratio 512.0 197 1.1300233933382196
+time, scaled local time integral, Fourier upper 3.0 2771.341748219897 6707.7545208850415
+time, scaled local time integral, Fourier upper 14.0 3534.2365455218956 8479.570931213486
+time, scaled local time integral, Fourier upper 170.0 3115.6934724565253 7688.84449971909

@@ -1,0 +1,5 @@
+conditional inverse identity worst relative error 1.0543448124220807e-12
+sampled tails vs bound for three thresholds [(500, np.float64(0.01225), 0.064), (250, np.float64(0.02735), 0.128), (125, np.float64(0.0529), 0.256)]
+finite staggered chain electric reduction, largest ratio 0.0006922170413911503
+loss per log K, worst through 119 doubled scales 17.65005034772851
+exponential and local field constants passed

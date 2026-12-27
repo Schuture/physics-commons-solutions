@@ -1,0 +1,21 @@
+order 6 largest derivatives 1.0 5.890437778484395
+order 8 largest derivatives 1.0 6.872154799867714
+GR6 a priori bound 183052.8946988284
+N, low rank, curl norm, discrete and Fourier H1 seminorm 4 36 1.444281979613743 2.1179203675370637 2.615073367205329
+sampled vs fine quadrature 0.48123099244487594 0.8315584805490072
+N, first 9 host bands 4 [0.28073038 0.2818908  0.39670649 0.39845326 0.4596405  0.4708754
+ 0.47098609 0.48594479 0.59268277]
+amplitude, index change, count 2.0 0 0
+amplitude, index change, count 6.0 0 0
+amplitude, index change, count 7.0 0 0
+N, first 9 host bands 6 [0.3141515  0.31499317 0.44520841 0.4468281  0.51821777 0.52838479
+ 0.5325834  0.54390316 0.68548121]
+amplitude, index change, count 2.0 0 0
+amplitude, index change, count 6.0 1 1
+amplitude, index change, count 7.0 2 2
+clipped mean-square slope error and 1D upper bounds [0.00325373 0.00650747 0.00325373] [0.37899281 0.75798562 1.13697843]
+degenerate lift mass [[1.01957729 0.        ]
+ [0.         1.01957729]]
+witness cancellation error 0.07776614481528993
+witness cancellation error 9.920528881056405e-06
+PASS

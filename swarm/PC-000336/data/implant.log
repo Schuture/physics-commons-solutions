@@ -1,0 +1,11 @@
+scalar derivative contributions before normalization [-72, -63/4, -63/4]
+normalized kernel derivative -2.62168562674549
+S, range of normalized centered derivative 128 -2.9714687072367063 -2.3265168084222143
+S, range of normalized centered derivative 512 -2.7236284858114903 -2.5415075565344614
+S, range of normalized centered derivative 2048 -2.6431048707722637 -2.6012430164257934
+log2 lower scalar difference coefficient -1900.150391437629
+local and extended count shifts, compression difference [1, 1] 0.10947112254427993
+local and extended count shifts, compression difference [1, 1] 0.16172495193519265
+local and extended count shifts, compression difference [1, 1] 0.7286389264102956
+dual test ratio 0.44298146102041347
+PASS

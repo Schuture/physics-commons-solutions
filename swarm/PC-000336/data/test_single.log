@@ -1,0 +1,17 @@
+first to second order identity error, derivative range 8.171241461241152e-14 -1.3919757817085836e-08 16.51441053761515
+CT image upper bound 176 0.0011037840763548263
+CT image upper bound 352 7.209681989569709e-11
+Fejer order 16 power errors 2.220446049250313e-16
+Fejer order 32 power errors 1.1102230246251565e-16
+Fejer order 128 power errors 1.1102230246251565e-16
+reciprocal: deg 112, |PQ-1| <= 1/262144, 4 Bernstein leaves
+label orbits 49
+degree 0 coefficient l1 7.348
+degree 0 coefficient l1 6.951
+degree 2 coefficient l1 50.585
+degree 0 coefficient l1 57.737
+degree 2 coefficient l1 437.088
+degree 4 coefficient l1 230.3
+independent A,B at order 40 0.8276994006978455 1.0000395167953546
+cross multiplication, transformed source, symmetry max discrepancies 7.105427357601002e-14 7.667477763817487e-16 4.163336342344337e-17
+negative and positive gap distances, enlarged inverse order slack 0.03020572999092619 0.11751463694615329 -3.095503203640408e-14

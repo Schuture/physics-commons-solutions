@@ -1,0 +1,9 @@
+dimension, rank, count increments 35 0 14 14
+dimension, rank, count increments 35 1 14 14
+dimension, rank, count increments 35 3 13 13
+dimension, rank, count increments 35 7 18 18
+dimension, rank, count increments 35 10 12 17
+L, core volume, numerical rank, boundary 12 64 28 44
+L, core volume, numerical rank, boundary 18 196 52 68
+L, core volume, numerical rank, boundary 25 441 80 96
+rank, inverse and frequency coverage exponents passed

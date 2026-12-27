@@ -1,0 +1,35 @@
+reciprocal: deg 112, |PQ-1| <= 1/262144, 4 Bernstein leaves
+label orbits 49
+degree 0 coefficient l1 7.348
+degree 0 coefficient l1 6.951
+degree 2 coefficient l1 50.585
+degree 0 coefficient l1 57.737
+degree 2 coefficient l1 437.088
+degree 4 coefficient l1 230.3
+P R100 start step 176 520 0 1 labels 148 phase rows 462088
+phase rows 20000 of 462088
+phase rows 40000 of 462088
+phase rows 60000 of 462088
+phase rows 80000 of 462088
+phase rows 100000 of 462088
+phase rows 120000 of 462088
+phase rows 140000 of 462088
+phase rows 160000 of 462088
+phase rows 180000 of 462088
+phase rows 200000 of 462088
+phase rows 220000 of 462088
+phase rows 240000 of 462088
+phase rows 260000 of 462088
+phase rows 280000 of 462088
+phase rows 300000 of 462088
+phase rows 320000 of 462088
+phase rows 340000 of 462088
+phase rows 360000 of 462088
+phase rows 380000 of 462088
+phase rows 400000 of 462088
+phase rows 420000 of 462088
+phase rows 440000 of 462088
+phase rows 460000 of 462088
+status 1 time 1307.448 stats [264234495925886.0, 13.004886120668562, 0.6646291555505905, 4.235552290417011e-25, 0.6559729779641745, 0.0, 0.0, 0.0]
+contribution numerator 264234495925886 denominator 274396870606848
+contribution 0.9629646844787727

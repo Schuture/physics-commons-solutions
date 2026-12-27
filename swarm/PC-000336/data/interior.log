@@ -1,0 +1,7 @@
+Hessian, cutoff quadratic bound, remaining lower margin 36992000 0.00012461975080576329 0.0006253802491942367
+A, ell, r, outer sum bound, Markov failure bound, collar exponent 1 524288 8192 7.886822255482814e-41 4.134029682787501e-41 13937409393688576
+A, ell, r, outer sum bound, Markov failure bound, collar exponent 1 1 4096 1.9717055638707036e-07 1.2440393057915804e-08 549957165056
+A, ell, r, outer sum bound, Markov failure bound, collar exponent 3 1 2048 1.2780589560032914e-26 5.226991024064714e-47 68769820672
+exact arithmetic tests passed
+maximum discrete sine energy discrepancy 8.881784197001252e-16
+maximum Schur identity error, crossing tests 8.290308647926747e-16 250

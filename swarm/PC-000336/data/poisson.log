@@ -1,0 +1,20 @@
+heat-kernel maximum relative error 2.704e-16
+Poisson torus stage 0 count 45 separation 1.04713 sampled max nearest 2.74539
+Poisson torus stage 1 count 126 separation 1.04435 sampled max nearest 1.61515
+Poisson torus stage 2 count 126 separation 1.04435 sampled max nearest 1.64302
+truncation and mixing checks passed, log cluster margin 640.454
+mass lower estimate 0.000953897299
+m=3 n=197 log10(b_m)=-58.333747 log10(guaranteed normalized difference)=-271.233483
+dipole sign m=3 minimum absolute trace 5.99999964 maximum relative deviation 5.97e-08
+m=4 n=270 log10(b_m)=-80.284486 log10(guaranteed normalized difference)=-371.964452
+dipole sign m=4 minimum absolute trace 5.99999976 maximum relative deviation 4.08e-08
+m=5 n=345 log10(b_m)=-102.893627 log10(guaranteed normalized difference)=-475.512187
+dipole sign m=5 minimum absolute trace 17.9999991 maximum relative deviation 4.9e-08
+m=6 n=422 log10(b_m)=-126.027453 log10(guaranteed normalized difference)=-581.742969
+dipole sign m=6 minimum absolute trace 29.9999992 maximum relative deviation 2.72e-08
+m=10 n=742 log10(b_m)=-222.371933 log10(guaranteed normalized difference)=-1023.425448
+dipole sign m=10 minimum absolute trace 509.999995 maximum relative deviation 1.05e-08
+toy static m=3 coefficients of c+ minus c- times volume -2.168404e-19 1.680513e-18 3.374395e-06
+toy ratios to first term at contrasts .4 .2 .1 .05 0.66044 0.80565 0.89543 0.94567
+toy static m=4 coefficients of c+ minus c- times volume 1.355253e-18 2.642743e-19 -7.877406e-20 8.012212e-09
+toy ratios to first term at contrasts .4 .2 .1 .05 0.51536 0.70869 0.83885 0.91503

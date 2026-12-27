@@ -1,0 +1,11 @@
+size, rank, zeros, Jensen upper 6 1 1 3.7052170149681904
+size, rank, zeros, Jensen upper 12 3 3 10.956242230914148
+size, rank, zeros, Jensen upper 30 6 3 23.056269983996838
+low rank, high error, bound 6 329.54465269322617 555.1171103614578
+low rank, high error, bound 42 34.51835750037987 333.07026621687464
+low rank, high error, bound 162 15.377482740434127 185.03903678715258
+low rank, high error, bound 252 10.373169841141655 138.77927759036444
+clipped variation and integral count 1.2499471644444444 1.2499999999999998
+clipped variation and integral count 0.49996666666666656 0.4999999999999999
+clipped variation and integral count 2.9798760711111116 2.979992666911103
+PASS

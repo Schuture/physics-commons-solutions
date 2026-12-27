@@ -1,0 +1,10 @@
+exact convolution checks 8281
+finite tail Schur min margin 3.62e-06
+FFT test 48 max errors 6.904e-15 6.328e-15 6.439e-15 minimum margins 2.384e-07 4.053e-06
+FFT test 32 max errors 6.713e-15 5.662e-15 8.438e-15 minimum margins 2.384e-07 4.053e-06
+leaf convexity and variance, min eigenvalue 0.0067651
+native cross products max discrepancy 1.7764e-15
+Cholesky false-claim rejections 72 valid controls 72
+step boxes 20444 total step height 660080238
+pointwise reciprocal drop, minimum slack 1.1682e-06
+cosine/sinc max discrepancy 1.8368e-09

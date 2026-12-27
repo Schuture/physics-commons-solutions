@@ -1,0 +1,4 @@
+max strip ratio, voxel multiplier norm ratio, L2/Y ratio [0.77617557 1.38651818 0.92303586]
+electric corrector ratio, flux ratio, curl potential ratio 0.5741794359981902 0.00369661535183471 0.07676579791683817
+coordinate transport bounds [1.7147209  0.98258949 1.29593194]
+block, variance, and strip constants passed

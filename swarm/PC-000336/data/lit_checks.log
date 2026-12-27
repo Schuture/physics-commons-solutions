@@ -1,0 +1,7 @@
+disorder, time, normalized second moment / (g^-2 T), ballistic cap 0.2 1.0 0.05323768627739529 0.10666666666666669
+disorder, time, normalized second moment / (g^-2 T), ballistic cap 0.03 1.0 0.0011999514313605208 0.0024
+disorder, time, normalized second moment / (g^-2 T), ballistic cap 0.001 1.0 1.3333332733547032e-06 2.6666666666666664e-06
+radius, RMS derivative 1 1.2649110640673518
+radius, RMS derivative 2 2.5298221281347035
+radius, RMS derivative 8 10.119288512538814
+radius, RMS derivative 32 40.47715405015526

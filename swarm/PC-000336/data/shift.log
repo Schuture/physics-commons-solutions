@@ -1,0 +1,51 @@
+kernel 6 4 52 s 0.3 asymmetry 2.1e-14
+draws 6 4 0.006 64 0.43
+draws 6 4 0.006 128 0.53
+total 6 4 0.53
+kernel 6 6 52 s 0.9 asymmetry 3.7e-14
+draws 6 6 0.006 64 1.16
+draws 6 6 0.006 128 1.36
+total 6 6 1.36
+kernel 6 8 52 s 1.9 asymmetry 5e-14
+draws 6 8 0.006 64 2.41
+draws 6 8 0.006 128 2.95
+total 6 8 2.95
+kernel 6 10 52 s 3.6 asymmetry 7.8e-14
+draws 6 10 0.006 64 4.9
+draws 6 10 0.006 128 6.37
+total 6 10 6.37
+kernel 6 12 52 s 5.9 asymmetry 5e-14
+draws 6 12 0.006 64 9.96
+draws 6 12 0.006 128 13.83
+total 6 12 13.83
+kernel 6 14 52 s 9.4 asymmetry 7.7e-14
+draws 6 14 0.006 64 18.59
+draws 6 14 0.006 128 29.07
+total 6 14 29.08
+kernel 8 4 132 s 2.7 asymmetry 2.3e-15
+draws 8 4 0.006 64 3.18
+total 8 4 3.47
+kernel 8 6 132 s 7.0 asymmetry 4e-15
+draws 8 6 0.006 64 8.29
+total 8 6 8.82
+kernel 8 8 132 s 15.1 asymmetry 4e-15
+draws 8 8 0.006 64 18.53
+total 8 8 20.44
+kernel 8 10 132 s 28.3 asymmetry 4.9e-15
+draws 8 10 0.006 64 38.86
+total 8 10 45.21
+kernel 8 12 132 s 46.0 asymmetry 4.4e-15
+draws 8 12 0.006 64 84.95
+total 8 12 102.43
+kernel 10 4 268 s 19.3 asymmetry 1.2e-15
+draws 10 4 0.006 64 21.82
+total 10 4 21.82
+kernel 10 6 268 s 53.0 asymmetry 1.9e-15
+draws 10 6 0.006 64 60.03
+total 10 6 60.03
+kernel 10 8 268 s 113.7 asymmetry 1.5e-15
+draws 10 8 0.006 64 133.32
+total 10 8 133.32
+kernel 10 10 268 s 208.9 asymmetry 1.5e-15
+draws 10 10 0.006 64 270.48
+total 10 10 270.48

@@ -1,0 +1,25 @@
+d=0.00025 F=1 V=3
+  log10 probability limit w=.64, A=1: -23.23333899
+  A=768001, w=A/2, full occupation, log cost -157.91
+  max-norm tail length 10185.9164; lower DOS 3.67928469e-19
+d=0.002 F=1 V=8
+  log10 probability limit w=.64, A=1: -20.17146060
+  A=72001, w=A/2, full occupation, log cost -109.28
+  max-norm tail length 1273.23954; lower DOS 1.67442011e-16
+d=0.05 F=1 V=0.5
+  log10 probability limit w=.64, A=1: -14.17136772
+  A=1601, w=A/2, full occupation, log cost -49.847
+  max-norm tail length 50.9295818; lower DOS 2.43683433e-10
+d=1e-05 F=10 V=0.01
+  log10 probability limit w=.64, A=1: -28.51869665
+  A=32000001, w=A/2, full occupation, log cost -290.74
+  max-norm tail length 254647.909; lower DOS 1.52587876e-22
+d=1e-07 F=100000 V=0.0001
+  log10 probability limit w=.64, A=1: -48.96156506
+  A=6400000001, w=A/2, full occupation, log cost -617.3
+  max-norm tail length 25464790.9; lower DOS 1.90734863e-31
+Boole tails by interlacing, max relative error 2.22e-15
+pencil and site Schur absolute error 5.52e-14
+sampled moment 0.29291, bound 16
+weighted local Fourier test max ratio 0.52908
+path test maximum ratio 0.21599

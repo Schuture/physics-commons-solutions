@@ -1,0 +1,4 @@
+L, trials, roots close to zero, max reciprocal error, half moment 3 110 23 8.180123245438153e-13 11.509293510006085
+L, trials, roots close to zero, max reciprocal error, half moment 8 110 30 4.739764136729718e-12 12.287753351974748
+L, trials, roots close to zero, max reciprocal error, half moment 13 110 43 5.4297961682436835e-09 28.990659837745845
+recurrence and tilt bounds passed

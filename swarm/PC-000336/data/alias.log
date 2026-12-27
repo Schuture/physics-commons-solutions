@@ -1,0 +1,45 @@
+alias error 2.220446049250313e-16
+root errors 8.881784197001252e-16
+N A L 6 3 1 ordered g 0.036492149 count 2 kernel seconds 0.46
+N A L j seconds 6 3 1 1 0.5
+alias error 1.1449267001052225e-16
+root errors 2.220446049250313e-15
+N A L 6 3 2 ordered g 0.0988373158 count 16 kernel seconds 2.91
+N A L j seconds 6 3 2 1 2.9
+N A L j seconds 6 3 2 32 4.2
+N A L j seconds 6 3 2 64 5.5
+N A L j seconds 6 3 2 96 6.7
+N A L j seconds 6 3 2 128 8.0
+N A L j seconds 6 3 2 160 9.3
+N A L j seconds 6 3 2 192 10.5
+N A L j seconds 6 3 2 224 11.8
+N A L j seconds 6 3 2 256 13.1
+N A L j seconds 6 3 2 288 14.4
+N A L j seconds 6 3 2 320 15.5
+N A L j seconds 6 3 2 352 16.9
+N A L j seconds 6 3 2 384 18.2
+alias error 2.220446049250313e-16
+root errors 1.3850032232198828e-14
+N A L 6 3 3 ordered g 0.233776648 count 54 kernel seconds 9.22
+N A L j seconds 6 3 3 1 9.9
+N A L j seconds 6 3 3 32 31.3
+N A L j seconds 6 3 3 64 52.9
+N A L j seconds 6 3 3 96 74.7
+N A L j seconds 6 3 3 128 96.3
+N A L j seconds 6 3 3 160 116.7
+N A L j seconds 6 3 3 192 136.4
+N A L j seconds 6 3 3 224 156.2
+N A L j seconds 6 3 3 256 176.1
+N A L j seconds 6 3 3 288 196.1
+N A L j seconds 6 3 3 320 215.9
+alias error 1.1102453913636178e-16
+root errors 2.3314683517128287e-15
+N A L 6 3 4 ordered g 0.415254564 count 128 kernel seconds 27.37
+N A L j seconds 6 3 4 1 32.7
+N A L j seconds 6 3 4 32 214.8
+N A L j seconds 6 3 4 64 413.8
+N A L j seconds 6 3 4 96 615.6
+N A L j seconds 6 3 4 128 830.8
+N A L j seconds 6 3 4 160 1041.3
+N A L j seconds 6 3 4 192 1261.2
+N A L j seconds 6 3 4 224 1511.2

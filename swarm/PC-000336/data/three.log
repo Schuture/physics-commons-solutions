@@ -1,0 +1,6 @@
+min triad, single cancellation, diff. error 0.28888700884284757 0.0 1.6597345720015255e-10
+lower, losses, response, derivative error allowance 0.12187711271282929 0.001349173169385235 0.000290162138834361 2.1932454224643027e-17 1.0000000000000001e-24
+per visit mass 1.5957960731352077e-18
+ordered energy inequalities passed
+participation vs diameter inequalities passed
+crossing moment and rare set estimates passed

@@ -1,0 +1,21 @@
+p, k, count and span, moments 2 3 96 572 [0, 0, 0, 146289000]
+p, k, count and span, moments 5 3 240 1436 [0, 0, 0, 35341541940]
+p, k, count and span, moments 9 2 216 1292 [0, 0, 34000560]
+p, k, count and span, moments 32 2 768 4604 [0, 0, 5435670528]
+two colors, long runs, cylinders through width 6 and third primitives passed
+success per trial, negative log failure per octave lower 5.96808855934376e-05 62.57994429202442
+unscaled deterministic derivative sum 43.64040029125763 after normalization 4.161872891546023e-05
+period estimates passed
+number of increments, sqrt(n) times empirical overlap 2 0.8481510138072242
+number of increments, sqrt(n) times empirical overlap 4 0.9053333333333333
+number of increments, sqrt(n) times empirical overlap 16 0.9736
+number of increments, sqrt(n) times empirical overlap 64 0.9925333333333334
+number of increments, sqrt(n) times empirical overlap 256 0.9045333333333333
+p, rms scale exponent numerically 1.6 0.20072383655020543
+p, rms scale exponent numerically 2.0 0.0015760230871390936
+p, rms scale exponent numerically 2.6 -0.28820341753220163
+p, rms scale exponent numerically 3.1 -0.4606856304229224
+one-member group coefficient floor 3.9736429850260416e-25
+directional multiplier derivative, min 0.34972249433194874
+min relative derivative, all 7 product weights 2.82209593508207
+bias and local derivative checks passed

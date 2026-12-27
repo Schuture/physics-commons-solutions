@@ -1,0 +1,15 @@
+lower n, uniform base-2 exponent per nN, per-site rank density 4028 -500000 1/100000
+N, guaranteed log10 upper of mean motion, simultaneous threshold log10, failure log10
+1 -604200000 -302100000 -302100000
+2 -1208400000 -604200000 -604200000
+4 -2416800000 -1208400000 -1208400000
+8 -4833600000 -2416800000 -2416800000
+16 -9667200000 -4833600000 -4833600000
+32 -19334400000 -9667200000 -9667200000
+64 -38668800000 -19334400000 -19334400000
+integer power and count tests passed
+frequency, max electric residual, max pair residual 3.0 1.8554610963431457 0.8164965809277263
+frequency, max electric residual, max pair residual 12.0 1.8269223064822615 0.8164965809277265
+frequency, max electric residual, max pair residual 15.0 1.826914552974078 0.8164965809277264
+frequency, max electric residual, max pair residual 91.0 1.8213939303046114 0.8164965809277283
+phase folding through N=81, relative determinant interpolation error 1.1125810195423623e-10

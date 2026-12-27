@@ -1,0 +1,9 @@
+n, log2(A-1), m_inf/d test, rank ratio, count enclosure test 10000 5408.8771 1.45146e-10 1.8403e-12 0.994880 0.999067
+n, log2(A-1), m_inf/d test, rank ratio, count enclosure test 20000 10568.8771 1.45146e-10 4.6006e-13 0.995976 0.998070
+n, log2(A-1), m_inf/d test, rank ratio, count enclosure test 100000 51792.0964 1.45146e-10 1.8403e-14 0.996854 0.997273
+n, log2(A-1), m_inf/d test, rank ratio, count enclosure test 100000000 51500391.7542 1.45146e-10 1.8403e-20 0.997073 0.997073
+pulse flux preparation worst error ratio 0.20194508658896484
+two cuts, largest residual and bound ratio 6.916854089294591e-19 2.9095809912493195e-07
+transverse-longitudinal pairing ratio and correction tests 0.46227186038132684
+frame norm, Bessel bound, trace 0.43929162302525204 1.0195666609066527 53.99552182038003
+two-polarization shell-volume checks passed

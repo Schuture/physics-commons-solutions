@@ -1,0 +1,6 @@
+all cyclic arcs through length 7 reduced to 4 untwisted words
+H2 cubic ramp squared constant, tested lower voxel separation / rho 32.33636255781772 0.30251651568002347
+dispersion of lifted shifts, range and change-of-variables checks passed
+wall, eigenvalues, maximum cut norm, maximum spectral distance, scaled ratio 6 70 0.07886042076455257 0.004178966112016846 0.04697420538380243
+wall, eigenvalues, maximum cut norm, maximum spectral distance, scaled ratio 12 96 0.007025775496842207 3.271222791734196e-05 0.004067140187230999
+wall, eigenvalues, maximum cut norm, maximum spectral distance, scaled ratio 18 120 0.0006301097786094834 2.630608211262597e-07 0.00036465550723966436

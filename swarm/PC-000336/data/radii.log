@@ -1,0 +1,5 @@
+interior sphere mass lower bound 0.0011294812
+response and weighted volume (minimum span 1e-5) passed
+R*surface mass / interior mass minimum 2.59676079, series max error 4.36e-14
+TE cavity radial modes 18 equipartition error 3.961e-13 min boundary ratios 4.8863 1 shape tests 16 min measured/bound 1.04999
+TM cavity radial modes 18 equipartition error 9.953e-11 min boundary ratios 3.0114 1.0343 shape tests 18 min measured/bound 1.0271

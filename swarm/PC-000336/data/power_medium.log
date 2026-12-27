@@ -1,0 +1,8 @@
+tangential law on 200 plane waves 3.4345211781823302e-15
+interpolated residual, growth ratio, exponential remainder ratio, trace ratio 1.2146281793235405e-10 0.9891022362431031 0.8645507924057311 0.6281124831201189
+six-direction dyad determinant -0.125
+rho, expansion remainder/rho^3, contraction error start and end, max |alpha-1| 0.035 0.5752075654772781 2.5796947072889986e-05 2.7612405821013296e-14 0.0689077856323097
+rho, expansion remainder/rho^3, contraction error start and end, max |alpha-1| 0.016 0.6139358322943986 2.792464117372443e-06 1.1799743693245127e-14 0.04167244553288629
+rho, expansion remainder/rho^3, contraction error start and end, max |alpha-1| 0.007 0.6335931653320557 3.191118815710588e-07 9.451904445976484e-15 0.028361255336937674
+Hodge gradient upper-bound ratio 0.39241686683755717
+powers of rho for period^-1, width, squared width, voxel denominator, length in waves^-1 97 103 6 1298 200

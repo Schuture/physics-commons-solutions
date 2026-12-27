@@ -1,0 +1,15 @@
+mass reserve: minimum 1.1783984046e-08
+initial CT log margin: minimum 8589934589.2
+AB log margin: minimum 5726098658.4
+propagation margin per unit distance: minimum 98.291560091
+two clusters log margin: minimum 828.29732974
+pair resonances log margin: minimum 519666.28433
+exponential beats shell: minimum 1431655710.5
+n=2 clearance d=1/4000 F=1, safe gap (7071/10000,7109/10000)
+  band [0.708350000, 0.709650000], width 0.0013, squared width 0.0018434
+  typical variable spread 6.25e-05, L0=294683091664896, log10 p=-1492.343587
+  length <= 256000 cells, <= 181670 vacuum wavelengths
+n=sqrt(6) clearance d=1/500 F=1, safe gap (149/250,157/250)
+  band [0.606000000, 0.618000000], width 0.012, squared width 0.014688
+  typical variable spread 0.0005, L0=7397007425536, log10 p=-1327.512774
+  length <= 32000 cells, <= 19776 vacuum wavelengths

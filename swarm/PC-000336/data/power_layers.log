@@ -1,0 +1,12 @@
+rational rotation weights, degree, min, max 24 0.02040815519788667 0.04081635798554124
+integer transverse and square identities 2401
+noncommuting block samples 160
+exact prefix-slot rank 7 of 7
+prefix signs, reflection and cubic rank tested exactly
+shift interpolation (degree bound 18, length 9) checked at -7 3/2 40
+reduced probe cost identities on twisted shift matrices, exact trials 60
+radial degree case 1 5 terms before cancellation
+radial degree case 2 13 terms before cancellation
+radial degree case 3 34 terms before cancellation
+radial degree case 4 89 terms before cancellation
+double expansion, probe counts and truncation through column 220 passed

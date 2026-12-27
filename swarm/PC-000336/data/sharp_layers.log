@@ -1,0 +1,20 @@
+order 0 exact determinant -2
+order 1 exact determinant -4
+order 2 exact determinant 8
+order 3 exact determinant 16
+order 4 exact determinant -32
+order 5 exact determinant -64
+order 6 exact determinant 128
+order 7 exact determinant 256
+order 8 exact determinant -512
+order 9 exact determinant -1024
+exact coefficient identity through degree 12
+M, layer order, b, short period, spacing, exclusion, delivered 1 768 131/32 311/32 45/2 361/16 23
+M, layer order, b, short period, spacing, exclusion, delivered 2 1536 259/64 615/64 89/4 713/32 45/2
+M, layer order, b, short period, spacing, exclusion, delivered 5 3840 643/160 1527/160 221/10 1769/80 111/5
+M, layer order, b, short period, spacing, exclusion, delivered 100 76800 12803/3200 30407/3200 4401/200 35209/1600 2201/100
+control costs, grade allowances and powers passed
+Brewster adaptivity sampled minima, rounding subdivisions 1 [0.018449704260443463, 0.018497367459040286, -0.0018538332698598446, 0.9999999999997724, 0.33333333333333576]
+Brewster adaptivity sampled minima, rounding subdivisions 1024 [0.018449704260443463, 0.018497367459040286, 8.55378612668805e-05, 0.9999999999997724, 0.33333333333333576]
+geometric length count passed
+enlargement, denominator, core and DB3 exponents passed

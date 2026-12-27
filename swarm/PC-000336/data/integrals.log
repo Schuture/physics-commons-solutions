@@ -1,0 +1,9 @@
+degree 0 coefficient l1 7.348
+degree 0 coefficient l1 6.951
+degree 2 coefficient l1 50.585
+degree 0 coefficient l1 57.737
+degree 2 coefficient l1 437.088
+degree 4 coefficient l1 230.3
+points 91750400
+A, B, minimum and maximum material [0.8276994010200089, 1.0000395631270118, 1.0, 5.998902777024856]
+enclosures 0.827 < A < 0.828; 0.999 < B < 1.001

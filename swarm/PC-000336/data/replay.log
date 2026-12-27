@@ -1,0 +1,9 @@
+Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+eb57d8316b5d731d9336cfe69e165085dc43e6b8bc97d3f5142b04670e802e23  Solution.lean
+lean -j1 -M15000 -o Solution.olean Solution.lean
+	Exit status: 0
+leanchecker -v Solution
+replaying Solution
+leanchecker exit 0
+'bcc_arbitrarily_small_contrast_at_high_bands' depends on axioms: [propext, Classical.choice, Quot.sound]
+Inspect exit 0

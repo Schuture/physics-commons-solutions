@@ -1,0 +1,8 @@
+parameters 48 32 4 112 610 185336 186384
+modes 238 K 107/20 alpha 3392480025/178512425884
+reciprocal: deg 112, |PQ-1| <= 1/262144, 4 Bernstein leaves
+label orbits 71
+inverse residual bound 8.2248718e-12, padding 2.3841858e-07
+certified 3rd band above 0.71099853515625 leaves 523 depth 17 tree [3, 6, 12, 24, 48, 74, 98, 92, 96, 106, 86, 94, 102, 68, 66, 44, 20, 4]
+certified 2nd band below 0.707000732421875 leaves 513 depth 15 tree [3, 6, 12, 24, 48, 76, 90, 68, 78, 102, 122, 134, 120, 86, 48, 6]
+complete continuum gap encloses 185336 through 186384 in units of 2^-18

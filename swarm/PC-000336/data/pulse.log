@@ -1,0 +1,13 @@
+dispersion perturbation, maximum quadratic ratio 0.001 0.8677471858210242
+dispersion perturbation, maximum quadratic ratio 0.0001 0.8662649968874019
+dispersion perturbation, maximum quadratic ratio 1e-05 0.8694371077603639
+pole, bootstrap, frequency and angular scales passed
+radius, max projected count ratio, weighted sum ratio 9.0 4.444444444444445 0.6367745365570551
+radius, max projected count ratio, weighted sum ratio 21.0 4.571428571428571 0.5128553782000458
+radius, max projected count ratio, weighted sum ratio 48.0 4.5 0.45141628631628067
+radius, max projected count ratio, weighted sum ratio 102.0 4.57516339869281 0.37568802159764764
+states, dimension, weighted fluctuation norm 512 81 0.18193277265950844
+eta, mean correction ratio, |cov|, hybrid upper, max pencil residual, min band norm 0.3 0.22749828274321368 0.0015321579114539192 0.0015569100647564596 0.028981665734271495 0.7070439579619097
+eta, mean correction ratio, |cov|, hybrid upper, max pencil residual, min band norm 0.1 0.4667398889213688 0.012635957356755993 0.012667964346538184 0.027897852967606433 0.7070439579619097
+eta, mean correction ratio, |cov|, hybrid upper, max pencil residual, min band norm 0.033 1.1751834957713838 0.09306036724139026 0.09310024175409484 0.021551652623182815 0.7070439579619097
+eta, mean correction ratio, |cov|, hybrid upper, max pencil residual, min band norm 0.01 2.71442384749754 0.3944223687853338 0.394494656307366 0.009210517456801114 0.7070439579619097

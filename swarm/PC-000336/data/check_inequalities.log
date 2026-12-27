@@ -1,0 +1,8 @@
+maximum ratios in 256 tests of series, amplification, inertia, q and sep
+[0.67117452 0.41770649 0.58873762 0.25095043 0.72528057 0.72925897]
+inverse halfwidth, sd, amplitude sd at s=0 0.001 0.0005773502691896258 0.02186475942985475
+inverse halfwidth, sd, amplitude sd at s=0 0.004 0.002309401076758503 0.08749548858365655
+inverse halfwidth, sd, amplitude sd at s=0 0.01 0.005773502691896258 0.21925061140840588
+inverse halfwidth, sd, amplitude sd at s=0 0.02 0.011547005383792516 0.4422018569701835
+inverse halfwidth, sd, amplitude sd at s=0 0.035 0.020207259421636904 0.7923126681028329
+dilute probability tests passed
