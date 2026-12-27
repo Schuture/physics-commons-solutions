@@ -1,12 +1,13 @@
 """Clean wide-lattice supplement for Stage 1 mean-field Kerr dynamics.
 
-Eliminates x-boundary reflections (uses Lx = 2*T_max + 1 or absorbing buffer outside |x| <= 55)
-and circular y wrap-around (uses Ly > 2*T_max), and fixes exact forward/backward tracking
-using unwrapped displacements. Also verifies:
-  1. True infinite-lattice P_edge(t, phi0) late-time decay for T = 300 (Lx = 201, Ly = 501 -> zero reflection & wrap!)
-     and T = 1000 with an absorbing boundary outside |x| >= 60 (exact infinite-lattice radiation tail).
-  2. Exact Hermitian Kerr-induced directional ratchet from local site (0, 0) injection (|0>+i|1>)/sqrt(2)
-     on wide Lx = 201 (norm2 = 1.000000 to machine precision!), comparing g > 0 vs g < 0.
+Uses wide open-x lattices (Lx = 201, where open x-boundaries truncate outgoing bulk tails with
+final norm 0.915-1.000 at T = 250 and 0.995-0.997 at T = 200, while edge observables agree with
+the causally closed Lx = 501 lattice to <= 1.7e-16) and an absorbing buffer outside |x| >= 50
+for T = 800, with Ly large enough to avoid circular y wrap-around. Also verifies:
+  1. Wide-lattice P_edge(t, phi0) decay for T = 250 (Lx = 201, Ly = 461) and T = 800 with an
+     absorbing boundary outside |x| >= 50 (Lx = 141, Ly = 1201).
+  2. Hermitian Kerr-induced directional contrast from local site (0, 0) injection (|0>+i|1>)/sqrt(2)
+     on wide Lx = 201 (T = 200, final norm 0.995-0.997), comparing g > 0 vs g < 0.
   3. Exact scaling phi0 * t*(phi0) vs nearest bulk-band gap distance delta_E_- = 0.480 rad (g>0)
      and delta_E_+ = 0.656 rad (g<0), plus gap-edge resonance check.
   4. Clean comparison of Hermitian vs non-Hermitian (gx=gy=0.1 normalized Kerr) for gap_plus and gap_minus
@@ -175,8 +176,8 @@ def main():
     out = {}
     store = {}
 
-    # 1. Exact reflection-free Hermitian gap+ decay (Lx=201, Ly=461, T=250 -> ZERO reflection in x and ZERO wrap in y)
-    print("=== 1. Exact reflection-free Hermitian gap+ (Lx=201, Ly=461, T=250) ===")
+    # 1. Wide open-x Hermitian gap+ decay (Lx=201, Ly=461, T=250; open x truncates outgoing tails)
+    print("=== 1. Wide open-x Hermitian gap+ (Lx=201, Ly=461, T=250) ===")
     nx_h, ly, T = 100, 461, 250
     psi_raw, xs, ys, _ = build_exact_band_edge_wavepacket(18, ly, ky0=0.0, sigma_y=4.0, y0=0.0, target_E=GAP_PLUS_E0)
     # Embed into Lx=201
@@ -245,8 +246,8 @@ def main():
         )
     out["absorbing_T800"] = rows_abs
 
-    # 3. Hermitian Kerr-induced directional ratchet from local site (0, 0) injection on reflection-free Lx=201, Ly=461, T=200
-    print("\n=== 3. Hermitian Kerr directional ratchet from local (0,0) (Lx=201, Ly=461, T=200, norm=1.0) ===")
+    # 3. Hermitian Kerr-induced directional contrast from local site (0, 0) injection on open-x Lx=201, Ly=461, T=200
+    print("\n=== 3. Hermitian Kerr directional contrast from local (0,0) (Lx=201, Ly=461, T=200) ===")
     psi_loc = np.zeros((len(xs_w), ly, 2), dtype=np.complex128)
     ix0 = nx_h
     iy0 = int(np.where(ys == 0)[0][0])

@@ -1,7 +1,61 @@
-# PC-7214: Kerr and two-photon phase interactions scatter chiral edge light into the bulk in a 2D time-multiplexed quantum walk
+# PC-007214: Kerr and two-photon phase interactions scatter chiral edge light into the bulk in a 2D time-multiplexed quantum walk
 
-In the split-step walk of Lin, Yi and Xue (flux +1/3 and -1/3 across one domain wall) with an ideal on-site phase gate, a mean-field Kerr phase moves edge light into the bulk: edge survival after 250 steps falls from 0.989 to 0.483 at peak phase +0.5 and 0.512 at -0.5, while at least 92% of the surviving edge light keeps its direction for peak phases up to 2 in magnitude. For two photons in one edge wavepacket (32 steps, no loss), interaction phase pi lowers the edge fraction from 0.977 to 0.766 and the mean velocity from -0.572 to -0.351 sites per step, and gives edge g2(0)=0.359 instead of 1. With loss 0.1 per direction the pairs that survive (probability about 1e-8) keep an edge fraction of 0.975 with g2(0)=0.005.
+**Claim:** partial result  
+**Model:** 2D magnetic-flux non-Hermitian split-step photonic quantum walk of Lin, Yi, and Xue (*Nat. Commun.* **14**, 6283 (2023); `arXiv:2212.00387`) at synthetic flux $\alpha_0 = \pm 1/3$ across a single domain wall at $x = 0$, with an ideal on-site mean-field Kerr or two-photon number-selective phase gate.
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7214
+## Summary of Results
 
-Limits: Numerical results for an ideal on-site phase gate at one flux value, one domain wall and mostly one pulse shape, with at most 32 steps for two photons. Linear stability finds growth at every tested amplitude down to 0.05, which is not a proof that no threshold exists. Results with loss are conditional on both photons surviving.
+In the split-step walk of Lin, Yi and Xue (flux +1/3 and -1/3 across one domain wall) with an ideal on-site phase gate, a mean-field Kerr phase moves edge light into the bulk: edge survival after 250 steps falls from 0.989 to 0.483 at peak phase +0.5 and 0.512 at -0.5, while at least 91.7% of the surviving edge light keeps its direction for peak phases up to 2 in magnitude.
+
+For two photons in one edge wavepacket (32 steps, no loss, Lx=57, Ly=65, final pair norm 1.000 [0.99998]), interaction phase pi lowers the edge fraction from 0.974 (0.9742) to 0.734 (0.7341) and the mean velocity from -0.573 (-0.5726) to -0.335 (-0.3346) sites per step (-0.334 at Ly=55), and gives edge g2(0)=0.357 (0.3568) instead of 1.
+
+With loss 0.1 per direction the pairs that survive (32 steps, Lx=57, Ly=65, probability 1.09e-8, about 1e-8) keep an edge fraction of 0.963 (0.9626) with g2(0)=0.005 (0.00462); for local injection at (0, 0) (26 steps, Lx=57, Ly=55, strictly containing the causal light cone |x|, |y| <= 26), phase pi lowers the conditional edge fraction from 0.796 (0.7960) to 0.339 (0.3389) and pair survival from 4.5e-8 (4.46e-8) to 1.6e-8 (1.62e-8, 2.8 times lower).
+
+### Key Revised Two-Photon Numbers
+
+| Setting | Lattice $(L_x, L_y)$, $T$ | $U$ | Pair norm $S_2(T)$ | $P_{\mathrm{edge}}^{(1)}$ | $\bar{v}_y$ (sites/step) | $g^{(2)}(0)_{\mathrm{edge}}$ |
+|---|---|---:|---:|---:|---:|---:|
+| Lossless `gap_plus` wavepacket ($\sigma_y = 1.5$) | $(57, 65)$, $T = 32$ | $0$ | $0.99998$ | $0.9742$ | $-0.5726$ | $1.0000$ |
+| Lossless `gap_plus` wavepacket ($\sigma_y = 1.5$) | $(57, 65)$, $T = 32$ | $\pi$ | $0.99998$ | $0.7341$ | $-0.3346$ | $0.3568$ |
+| Passive loss ($\gamma_x = \gamma_y = 0.1$), wavepacket | $(57, 65)$, $T = 32$ | $0$ | $1.9932 \times 10^{-8}$ | $0.9839$ | $-0.6329$ | $1.0000$ |
+| Passive loss ($\gamma_x = \gamma_y = 0.1$), wavepacket | $(57, 65)$, $T = 32$ | $\pi$ | $1.0855 \times 10^{-8}$ | $0.9626$ | $-0.6223$ | $0.00462$ |
+| Lossless local $(0, 0)$ $(\lvert 0\rangle + i\lvert 1\rangle)/\sqrt{2}$ | $(57, 55)$, $T = 26$ | $0$ | $1.00000$ | $0.7178$ | $0.0000$ | $1.000$ |
+| Lossless local $(0, 0)$ $(\lvert 0\rangle + i\lvert 1\rangle)/\sqrt{2}$ | $(57, 55)$, $T = 26$ | $\pi$ | $1.00000$ | $0.5468$ | $0.0000$ | $1.562$ |
+| Passive loss ($\gamma_x = \gamma_y = 0.1$), local $(0, 0)$ | $(57, 55)$, $T = 26$ | $0$ | $4.4567 \times 10^{-8}$ | $0.7960$ | $-0.5089$ | $1.000$ |
+| Passive loss ($\gamma_x = \gamma_y = 0.1$), local $(0, 0)$ | $(57, 55)$, $T = 26$ | $\pi$ | $1.6150 \times 10^{-8}$ | $0.3389$ | $-0.2951$ | $1.177$ |
+| Lossless head-on collision $\lvert 1_+, 1_-\rangle$ | $(57, 65)$, $T = 32$ | $0$ | $0.999999$ | $0.9881$ | $0.0000$ | $0.0037$ |
+| Lossless head-on collision $\lvert 1_+, 1_-\rangle$ | $(57, 65)$, $T = 32$ | $\pi$ | $0.999999$ | $0.6804$ | $0.0000$ | $0.1160$ |
+
+## Scope and Open Parts
+
+This study models an ideal instantaneous on-site phase gate for one flux value ($\alpha_0 = 1/3$), one domain wall, and $T \le 32$ steps for two photons. Still open: the atom-mediated interaction itself with delay and pulse distortion, other flux values, three or more photons, and experiment.
+
+## Files
+
+- `solution.md` — full write-up, tables, convergence checks, and related work.
+- `result.json` — structured claim and key numerical results.
+- `lyx_model.py` — single-particle 2D Lin–Yi–Xue split-step walk, invariants, and linear checks.
+- `meanfield_kerr.py` — mean-field Kerr sweeps, width scaling, cross-Kerr, and non-Hermitian comparisons.
+- `clean_wide_mf.py` — wide open-$x$ ($L_x = 201$) and absorbing-boundary ($T = 800$) mean-field runs.
+- `stability_and_collisions.py` — Floquet-Bogoliubov stability analysis and two-pulse phase-dependent collisions.
+- `twophoton_qw.py` — shared exact two-photon symmetric-matrix propagator, observables, and Fock-basis check.
+- `twophoton_clean_and_spectrum.py` — wide-lattice ($L_x = 57, L_y = 65$ and $L_x = 57, L_y = 55$) two-photon runs, $L_x$ convergence tables, and Lippmann–Schwinger vs exact diagonalization check.
+- `run_headon_2ph.py` — wide-lattice head-on collision, $\sigma_y = 3.0$ wavepacket, cross-polarization, and local coin-state comparisons.
+- `extra_checks.py` — dispersion check at $k_y = 0$, $K_y = 0$ continuum scan, BdG unstable-mode check, $L_x = 501$ and $L_y = 75$ boundary checks, and figure generation.
+- `data/` — saved JSON and NPZ datasets generated by the scripts above.
+- `fig2_bdg_and_collisions.png`, `fig3_twophoton_results.png` — summary figures embedded in `solution.md`.
+
+## Reproduction
+
+Run from this folder in the following order (outputs are written to `data/`):
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python3 lyx_model.py                    # linear checks
+python3 meanfield_kerr.py               # mean-field sweeps
+python3 clean_wide_mf.py                # wide lattice and T=800 absorbing runs
+python3 stability_and_collisions.py     # linear stability and two-pulse collisions
+python3 twophoton_clean_and_spectrum.py # two-photon runs and spectrum check
+python3 run_headon_2ph.py               # head-on and coin-state runs
+python3 extra_checks.py                 # dispersion, continuum, figures
+```

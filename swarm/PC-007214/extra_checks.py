@@ -21,6 +21,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from clean_wide_mf import run_wide
 from lyx_model import build_U_ky, build_U_sparse_2d, build_exact_band_edge_wavepacket, edge_mode_at_ky, x_coords
 from meanfield_kerr import GAP_PLUS_E0, project_even_sublattice
 from stability_and_collisions import build_bdg_monodromy, solve_nonlinear_edge_mode
@@ -187,6 +188,54 @@ def main():
     }
     print("4. NH gap+ g^(2) check:", {k: round(v, 5) if abs(v) > 1e-4 else f"{v:.3e}" for k, v in out["nh_wp_g2_check"].items()})
 
+    # 4b. Mean-field Lx=201 vs causally closed Lx=501 check at T=250 (verifies open-x truncation does not perturb edge observables)
+    ly_mf, T_mf = 461, 250
+    psi_raw_mf, _, ys_mf, _ = build_exact_band_edge_wavepacket(18, ly_mf, ky0=0.0, sigma_y=4.0, y0=0.0, target_E=GAP_PLUS_E0)
+    def _embed_mf(nx_h_m):
+        xs_m = x_coords(nx_h_m)
+        p_m = np.zeros((len(xs_m), ly_mf, 2), dtype=np.complex128)
+        off_m = nx_h_m - 18
+        p_m[off_m : off_m + 37, :, :] = psi_raw_mf
+        p_m = project_even_sublattice(p_m, xs_m, ys_mf)
+        return p_m, xs_m, float(np.max(np.abs(p_m) ** 2))
+    p201, xs201, pk201 = _embed_mf(100)
+    p501, xs501, pk501 = _embed_mf(250)
+    mf_lx_rows = []
+    for phi_c in [-2.0, -1.0, -0.5, 0.5, 0.8, 1.0, 2.0, 3.0]:
+        s201 = run_wide(p201, xs201, ys_mf, g=phi_c / pk201, T=T_mf)["summary"]
+        s501 = run_wide(p501, xs501, ys_mf, g=phi_c / pk501, T=T_mf)["summary"]
+        mf_lx_rows.append({
+            "phi0": phi_c,
+            "Lx201_P_edge": s201["P_edge_final"],
+            "Lx501_P_edge": s501["P_edge_final"],
+            "abs_diff_P_edge": float(abs(s501["P_edge_final"] - s201["P_edge_final"])),
+            "abs_diff_P_fwd": float(abs(s501["P_fwd_final"] - s201["P_fwd_final"])),
+            "abs_diff_P_bwd": float(abs(s501["P_bwd_final"] - s201["P_bwd_final"])),
+            "Lx201_norm2": s201["norm2_final"],
+            "Lx501_norm2": s501["norm2_final"],
+        })
+    out["mf_Lx201_vs_Lx501_T250"] = mf_lx_rows
+    print("4b. MF Lx=201 vs Lx=501 max |dP_edge|:", max(r["abs_diff_P_edge"] for r in mf_lx_rows))
+
+    # 4c. Two-photon Ly convergence check (Ly=55, 65, 75 at Lx=45, U=pi, T=32)
+    ly_conv_rows = []
+    for ly_c in (55, 65, 75):
+        Uh_ly, xs_ly, ys_ly = build_U_sparse_2d(22, ly_c, alpha0=1.0 / 3.0, pbc_x=False, pbc_y=True)
+        pr_ly, _, _, _ = build_exact_band_edge_wavepacket(22, ly_c, ky0=0.0, sigma_y=1.5, y0=12.0, target_E=GAP_PLUS_E0)
+        ph_ly = project_even_sublattice(pr_ly, xs_ly, ys_ly).ravel()
+        s_ly = evolve_two_photon(None, Uh_ly, len(xs_ly), ly_c, xs_ly, ys_ly, U_int=np.pi, T=32, y0_init=12.0, record_every=32, init_vecs=("rank1", ph_ly))["summary"]
+        ly_conv_rows.append({
+            "Lx": len(xs_ly),
+            "Ly": ly_c,
+            "S2_final": s_ly["S2_final"],
+            "P_edge1_final": s_ly["P_edge1_final"],
+            "P_ee_final": s_ly["P_ee_final"],
+            "v_mean": s_ly["v_mean"],
+            "g2_zero_edge_final": s_ly["g2_zero_edge_final"],
+        })
+    out["tp_Ly_convergence_Lx45_Upi_T32"] = ly_conv_rows
+    print("4c. 2ph Ly conv (Lx=45, U=pi):", [(r["Ly"], round(r["P_edge1_final"], 6), round(r["v_mean"], 6)) for r in ly_conv_rows])
+
     with open(DATA_DIR / "extra_checks.json", "w") as f:
         json.dump(out, f, indent=2)
 
@@ -210,7 +259,7 @@ def main():
 
     plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.3})
 
-    # Fig 1: Mean-field Kerr (reflection-free P_edge vs phi0, absorbing T=800 decay law, t90 scaling, Hermitian ratchet)
+    # Fig 1: Mean-field Kerr (wide open-x P_edge vs phi0, absorbing T=800 decay law, t90 scaling, Hermitian contrast)
     fig, axs = plt.subplots(2, 2, figsize=(11, 8))
     rf = mf_clean["reflection_free_T250"]
     phis = [r["phi0"] for r in rf]
@@ -221,7 +270,7 @@ def main():
     axs[0, 0].axvline(-0.656, color="C4", ls="--", alpha=0.6, label=r"$-\delta E_+ = -0.656$")
     axs[0, 0].set_xlabel(r"Peak Kerr phase $\phi_0 = g \max|\psi_0|^2$ (rad)")
     axs[0, 0].set_ylabel("Edge survival fraction (T=250)")
-    axs[0, 0].set_title("(a) Hermitian edge survival (reflection-free, $L_x=201$)")
+    axs[0, 0].set_title("(a) Hermitian edge survival (open-$x$, $L_x=201$)")
     axs[0, 0].legend(fontsize=8)
 
     for lbl, tag, col in [
