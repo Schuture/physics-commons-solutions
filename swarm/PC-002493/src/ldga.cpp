@@ -420,15 +420,37 @@ struct AIM {
         const double psign[6] = { +1.0, -1.0, -1.0, +1.0, +1.0, -1.0 };
         const int ch_ops[2][4] = { {0, 1, 0, 1}, {0, 1, 2, 3} };
 
-        // Precompute grouping of (m, i1, i2) by b12 and b23 for each permutation p!
+        // Precompute compact per-bi active row/col submatrix groups for b12 and b23!
         struct FreqEntry { int out_idx; int ka, kb, kc, kd; };
+        struct CompactEntry { int out_idx; int r1, c1, r2, c2; int kc_orig, kb_orig; };
+        struct BiGroup {
+            int bi;
+            vector<int> u_r1, u_c1, u_r2, u_c2;
+            vector<CompactEntry> entries;
+        };
         int Bshift = 2 * Kmax + 2;
         int Bsize = 2 * Bshift + 1;
-        vector<vector<vector<FreqEntry>>> grp_b12(6), grp_b23(6);
-        vector<vector<int>> active_b12(6), active_b23(6);
+        vector<vector<BiGroup>> bg_b12(6), bg_b23(6);
+        auto build_compact = [&](const vector<FreqEntry>& raw, int bi, bool is_b12) {
+            BiGroup g;
+            g.bi = bi;
+            vector<int> map_r1(Ksize, -1), map_c1(Ksize, -1), map_r2(Ksize, -1), map_c2(Ksize, -1);
+            g.entries.reserve(raw.size());
+            for (const auto& e : raw) {
+                int o_r1 = is_b12 ? e.kc : e.ka;
+                int o_c1 = is_b12 ? e.kd : e.kb;
+                int o_r2 = is_b12 ? e.ka : e.kc;
+                int o_c2 = is_b12 ? e.kb : e.kd;
+                if (map_r1[o_r1] < 0) { map_r1[o_r1] = (int)g.u_r1.size(); g.u_r1.push_back(o_r1); }
+                if (map_c1[o_c1] < 0) { map_c1[o_c1] = (int)g.u_c1.size(); g.u_c1.push_back(o_c1); }
+                if (map_r2[o_r2] < 0) { map_r2[o_r2] = (int)g.u_r2.size(); g.u_r2.push_back(o_r2); }
+                if (map_c2[o_c2] < 0) { map_c2[o_c2] = (int)g.u_c2.size(); g.u_c2.push_back(o_c2); }
+                g.entries.push_back({e.out_idx, map_r1[o_r1], map_c1[o_c1], map_r2[o_r2], map_c2[o_c2], e.kc, e.kb});
+            }
+            return g;
+        };
         for (int p = 0; p < 6; p++) {
-            grp_b12[p].resize(Bsize);
-            grp_b23[p].resize(Bsize);
+            vector<vector<FreqEntry>> raw_b12(Bsize), raw_b23(Bsize);
             for (int m = 0; m < M_bose; m++) {
                 for (int i1 = 0; i1 < Nbox; i1++) {
                     int n1 = i1 - N_nu;
@@ -439,14 +461,14 @@ struct AIM {
                         int b12 = k1 + k2 + 1;
                         int b23 = k2 + k3 + 1;
                         int oidx = (m * Nbox + i1) * Nbox + i2;
-                        grp_b12[p][b12 + Bshift].push_back({oidx, k2 + Kmax, k3 + Kmax, k1 + Kmax, (-k4 - 1) + Kmax});
-                        grp_b23[p][b23 + Bshift].push_back({oidx, (-k4 - 1) + Kmax, k3 + Kmax, k1 + Kmax, k2 + Kmax});
+                        raw_b12[b12 + Bshift].push_back({oidx, k2 + Kmax, k3 + Kmax, k1 + Kmax, (-k4 - 1) + Kmax});
+                        raw_b23[b23 + Bshift].push_back({oidx, (-k4 - 1) + Kmax, k3 + Kmax, k1 + Kmax, k2 + Kmax});
                     }
                 }
             }
             for (int bi = 0; bi < Bsize; bi++) {
-                if (!grp_b12[p][bi].empty()) active_b12[p].push_back(bi);
-                if (!grp_b23[p][bi].empty()) active_b23[p].push_back(bi);
+                if (!raw_b12[bi].empty()) bg_b12[p].push_back(build_compact(raw_b12[bi], bi, true));
+                if (!raw_b23[bi].empty()) bg_b23[p].push_back(build_compact(raw_b23[bi], bi, false));
             }
         }
 
@@ -455,14 +477,19 @@ struct AIM {
         chi_ch_raw[1].assign((size_t)M_bose * Nbox * Nbox, cd(0.0, 0.0));
         const double BOLTZ_CUT = 1e-9;
 
+        // Group permutations with identical (op1, op2, op3, op4) within each channel so factors are built once!
+        vector<vector<vector<int>>> ch_perm_groups(2);
+        ch_perm_groups[0] = { {0, 5}, {1, 4}, {2, 3} }; // ch0={0,1,0,1}: (0,1,0,1), (0,0,1,1), (1,0,0,1)
+        ch_perm_groups[1] = { {0}, {1}, {2}, {3}, {4}, {5} };
+
         for (int ch = 0; ch < 2; ch++) {
             auto& out = chi_ch_raw[ch];
-            for (int p = 0; p < 6; p++) {
-                int op1 = ch_ops[ch][perms[p][0]];
-                int op2 = ch_ops[ch][perms[p][1]];
-                int op3 = ch_ops[ch][perms[p][2]];
+            for (const auto& pgrp : ch_perm_groups[ch]) {
+                int p0 = pgrp[0];
+                int op1 = ch_ops[ch][perms[p0][0]];
+                int op2 = ch_ops[ch][perms[p0][1]];
+                int op3 = ch_ops[ch][perms[p0][2]];
                 int op4 = ch_ops[ch][3];
-                double sgn = psign[p];
 
                 for (int nu_a = 0; nu_a <= Ns; nu_a++) {
                     for (int nd_a = 0; nd_a <= Ns; nd_a++) {
@@ -487,379 +514,389 @@ struct AIM {
                         for (int i = 0; i < dd; i++) { double e = beta * (sd.evals[i] - E0); wd[i] = (e < 35.0) ? exp(-e) / Z : 0.0; max_w = max(max_w, wd[i]); }
                         if (max_w < BOLTZ_CUT) continue;
 
-                        // --- EXACT 4-WEIGHT CYCLIC FACTORIZATION (ALL np = |act|*d -> 25x faster!) ---
-                        // I = -wa/(x1*x12*x123) - wc/(x2*x3*x12) - wb/(x1*x2*x23) - wd/(x3*x23*x123)
-                        // with exact degenerate limits:
-                        //   x12 = 0 (Ea=Ec, b12=0): wa * (beta/(x1*x3) + 1/(x1^2*x3) + 1/(x1*x3^2))  [note x123=x3]
-                        //   x23 = 0 (Eb=Ed, b23=0): wb * (-beta/(x1*x3) + 1/(x1^2*x3) + 1/(x1*x3^2)) [note x123=x1]
+                        char tN = 'N', tT = 'T';
+                        cd zero(0.0, 0.0), plus_one(1.0, 0.0);
 
-                        // --- PART A: wa & wc terms on pairs (a, c) where wa > CUT or wc > CUT ---
-                        vector<pair<int,int>> pairs_ac;
+                        // --- PART A1: wa terms on pairs_a = {(a, c) : wa[a] > BOLTZ_CUT} ---
+                        vector<pair<int,int>> pairs_a;
                         for (int a = 0; a < da; a++)
-                            for (int c = 0; c < dc; c++)
-                                if (wa[a] > BOLTZ_CUT || wc[c] > BOLTZ_CUT) pairs_ac.push_back({a, c});
+                            if (wa[a] > BOLTZ_CUT)
+                                for (int c = 0; c < dc; c++) pairs_a.push_back({a, c});
 
-                        if (!pairs_ac.empty()) {
-                            int np = (int)pairs_ac.size();
-                            vector<int> deg_ac_pairs;
-                            vector<int> deg_ac_idx(np, -1);
-                            for (int ip = 0; ip < np; ip++) {
-                                int a = pairs_ac[ip].first, c = pairs_ac[ip].second;
-                                if (fabs(sa.evals[a] - sc.evals[c]) < 1e-10 && wa[a] > BOLTZ_CUT) {
-                                    deg_ac_idx[ip] = (int)deg_ac_pairs.size();
-                                    deg_ac_pairs.push_back(ip);
-                                }
+                        if (!pairs_a.empty()) {
+                            int np_a = (int)pairs_a.size();
+                            vector<int> deg_ac_idx(np_a, -1);
+                            int ndeg_ac = 0;
+                            for (int ip = 0; ip < np_a; ip++) {
+                                int a = pairs_a[ip].first, c = pairs_a[ip].second;
+                                if (fabs(sa.evals[a] - sc.evals[c]) < 1e-10) deg_ac_idx[ip] = ndeg_ac++;
                             }
-                            int ndeg_ac = (int)deg_ac_pairs.size();
+                            vector<vector<int>> a_to_ips(da);
+                            for (int ip = 0; ip < np_a; ip++) a_to_ips[pairs_a[ip].first].push_back(ip);
 
-                            // Group by a (for wa term: x1 = z1+Ea-Eb, x123 = -z4+Ea-Ed) and by c (for wc term: x2 = z2+Eb-Ec, x3 = z3+Ec-Ed)
-                            vector<vector<int>> a_to_ips(da), c_to_ips(dc);
-                            for (int ip = 0; ip < np; ip++) {
-                                a_to_ips[pairs_ac[ip].first].push_back(ip);
-                                c_to_ips[pairs_ac[ip].second].push_back(ip);
-                            }
-
-                            vector<cd> Ba((size_t)Ksize * np, cd(0.0, 0.0)), Da((size_t)Ksize * np, cd(0.0, 0.0));
-                            vector<cd> Bc((size_t)Ksize * np, cd(0.0, 0.0)), Dc((size_t)Ksize * np, cd(0.0, 0.0));
+                            vector<cd> Ba((size_t)Ksize * np_a, cd(0.0, 0.0)), Da((size_t)Ksize * np_a, cd(0.0, 0.0));
                             vector<cd> Bdeg1((size_t)Ksize * ndeg_ac, cd(0.0, 0.0)), Ddeg1((size_t)Ksize * ndeg_ac, cd(0.0, 0.0));
                             vector<cd> Bdeg2((size_t)Ksize * ndeg_ac, cd(0.0, 0.0)), Ddeg2((size_t)Ksize * ndeg_ac, cd(0.0, 0.0));
-
-                            // wa factors (grouped by a: ONLY a with wa[a] > CUT!)
-                            {
-                                vector<cd> tmp_b((size_t)Ksize * db), tmp_b2((size_t)Ksize * db);
-                                vector<cd> tmp_d((size_t)Ksize * dd), tmp_d2((size_t)Ksize * dd);
-                                for (int a = 0; a < da; a++) {
-                                    if (wa[a] <= BOLTZ_CUT || a_to_ips[a].empty()) continue;
-                                    double Ea = sa.evals[a];
-                                    bool has_deg = false;
-                                    for (int ip : a_to_ips[a]) if (deg_ac_idx[ip] >= 0) { has_deg = true; break; }
-                                    for (int b = 0; b < db; b++) {
-                                        double m1 = M1[(size_t)a * db + b];
-                                        cd* dst = &tmp_b[(size_t)b * Ksize];
-                                        cd* dst2 = &tmp_b2[(size_t)b * Ksize];
-                                        if (fabs(m1) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); if (has_deg) fill(dst2, dst2 + Ksize, cd(0.0, 0.0)); continue; }
-                                        double dE = Ea - sb.evals[b];
-                                        for (int ki = 0; ki < Ksize; ki++) {
-                                            cd inv = 1.0 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
-                                            dst[ki] = m1 * inv;
-                                            if (has_deg) dst2[ki] = m1 * inv * inv;
-                                        }
-                                    }
-                                    for (int d = 0; d < dd; d++) {
-                                        double m4 = M4[(size_t)d * da + a];
-                                        cd* dst = &tmp_d[(size_t)d * Ksize];
-                                        cd* dst2 = &tmp_d2[(size_t)d * Ksize];
-                                        if (fabs(m4) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); if (has_deg) fill(dst2, dst2 + Ksize, cd(0.0, 0.0)); continue; }
-                                        double dE = Ea - sd.evals[d];
-                                        for (int ki = 0; ki < Ksize; ki++) {
-                                            cd inv = 1.0 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
-                                            dst[ki] = m4 * inv;
-                                            if (has_deg) dst2[ki] = m4 * inv * inv;
-                                        }
-                                    }
-                                    for (int ip : a_to_ips[a]) {
-                                        int c = pairs_ac[ip].second;
-                                        int di = deg_ac_idx[ip];
-                                        cd* bp = &Ba[(size_t)ip * Ksize];
-                                        cd* dp = &Da[(size_t)ip * Ksize];
-                                        for (int b = 0; b < db; b++) {
-                                            double m2 = M2[(size_t)b * dc + c];
-                                            if (fabs(m2) < 1e-15) continue;
-                                            const cd* tb = &tmp_b[(size_t)b * Ksize];
-                                            for (int ki = 0; ki < Ksize; ki++) bp[ki] += m2 * tb[ki];
-                                            if (di >= 0) {
-                                                const cd* tb2 = &tmp_b2[(size_t)b * Ksize];
-                                                cd* bd2 = &Bdeg2[(size_t)di * Ksize];
-                                                for (int ki = 0; ki < Ksize; ki++) bd2[ki] += m2 * tb2[ki];
-                                            }
-                                        }
-                                        for (int d = 0; d < dd; d++) {
-                                            double m3 = M3[(size_t)c * dd + d];
-                                            if (fabs(m3) < 1e-15) continue;
-                                            const cd* td = &tmp_d[(size_t)d * Ksize];
-                                            for (int ki = 0; ki < Ksize; ki++) dp[ki] += m3 * td[ki];
-                                            if (di >= 0) {
-                                                const cd* td2 = &tmp_d2[(size_t)d * Ksize];
-                                                cd* dd2 = &Ddeg2[(size_t)di * Ksize];
-                                                for (int ki = 0; ki < Ksize; ki++) dd2[ki] += m3 * td2[ki];
-                                            }
-                                        }
-                                        if (di >= 0) {
-                                            // Degenerate sum = wa * [ (beta*Ba + Bdeg2)*Da + Ba*Ddeg2 ]
-                                            // Wait: remember Da is indexed by ki_neg4 = -k4-1, and when b12=0, k3 = -k4-1 (since k1+k2+k3+k4 = -2 -> k3 = -k4-1 because k1+k2=-1!)
-                                            // Check: b12 = k1+k2+1 = 0 => (2k1+1)+(2k2+1) = 0 => z1+z2=0 => z3 = -z4 => k3 = -k4-1! EXACT!
-                                            for (int ki = 0; ki < Ksize; ki++) {
-                                                Bdeg1[(size_t)di * Ksize + ki] = wa[a] * (beta * bp[ki] + Bdeg2[(size_t)di * Ksize + ki]);
-                                                Ddeg1[(size_t)di * Ksize + ki] = dp[ki];
-                                                Bdeg2[(size_t)di * Ksize + ki] = wa[a] * bp[ki];
-                                            }
-                                        }
+                            vector<cd> tmp_b((size_t)Ksize * db), tmp_b2((size_t)Ksize * db);
+                            vector<cd> tmp_d((size_t)Ksize * dd), tmp_d2((size_t)Ksize * dd);
+                            for (int a = 0; a < da; a++) {
+                                if (a_to_ips[a].empty()) continue;
+                                double Ea = sa.evals[a];
+                                bool has_deg = false;
+                                for (int ip : a_to_ips[a]) if (deg_ac_idx[ip] >= 0) { has_deg = true; break; }
+                                for (int b = 0; b < db; b++) {
+                                    double m1 = M1[(size_t)a * db + b];
+                                    cd* dst = &tmp_b[(size_t)b * Ksize];
+                                    cd* dst2 = &tmp_b2[(size_t)b * Ksize];
+                                    if (fabs(m1) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); if (has_deg) fill(dst2, dst2 + Ksize, cd(0.0, 0.0)); continue; }
+                                    double dE = Ea - sb.evals[b];
+                                    for (int ki = 0; ki < Ksize; ki++) {
+                                        cd inv = 1.0 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
+                                        dst[ki] = m1 * inv;
+                                        if (has_deg) dst2[ki] = m1 * inv * inv;
                                     }
                                 }
-                            }
-                            // wc factors (grouped by c: ONLY c with wc[c] > CUT!)
-                            {
-                                vector<cd> tmp_b((size_t)Ksize * db), tmp_d((size_t)Ksize * dd);
-                                for (int c = 0; c < dc; c++) {
-                                    if (wc[c] <= BOLTZ_CUT || c_to_ips[c].empty()) continue;
-                                    double Ec = sc.evals[c];
+                                for (int d = 0; d < dd; d++) {
+                                    double m4 = M4[(size_t)d * da + a];
+                                    cd* dst = &tmp_d[(size_t)d * Ksize];
+                                    cd* dst2 = &tmp_d2[(size_t)d * Ksize];
+                                    if (fabs(m4) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); if (has_deg) fill(dst2, dst2 + Ksize, cd(0.0, 0.0)); continue; }
+                                    double dE = Ea - sd.evals[d];
+                                    for (int ki = 0; ki < Ksize; ki++) {
+                                        cd inv = 1.0 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
+                                        dst[ki] = m4 * inv;
+                                        if (has_deg) dst2[ki] = m4 * inv * inv;
+                                    }
+                                }
+                                for (int ip : a_to_ips[a]) {
+                                    int c = pairs_a[ip].second;
+                                    int di = deg_ac_idx[ip];
+                                    cd* bp = &Ba[(size_t)ip * Ksize];
+                                    cd* dp = &Da[(size_t)ip * Ksize];
                                     for (int b = 0; b < db; b++) {
                                         double m2 = M2[(size_t)b * dc + c];
-                                        cd* dst = &tmp_b[(size_t)b * Ksize];
-                                        if (fabs(m2) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); continue; }
-                                        double dE = sb.evals[b] - Ec;
-                                        for (int ki = 0; ki < Ksize; ki++) dst[ki] = m2 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
+                                        if (fabs(m2) < 1e-15) continue;
+                                        const cd* tb = &tmp_b[(size_t)b * Ksize];
+                                        for (int ki = 0; ki < Ksize; ki++) bp[ki] += m2 * tb[ki];
+                                        if (di >= 0) {
+                                            const cd* tb2 = &tmp_b2[(size_t)b * Ksize];
+                                            cd* bd2 = &Bdeg2[(size_t)di * Ksize];
+                                            for (int ki = 0; ki < Ksize; ki++) bd2[ki] += m2 * tb2[ki];
+                                        }
                                     }
                                     for (int d = 0; d < dd; d++) {
                                         double m3 = M3[(size_t)c * dd + d];
-                                        cd* dst = &tmp_d[(size_t)d * Ksize];
-                                        if (fabs(m3) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); continue; }
-                                        double dE = Ec - sd.evals[d];
-                                        for (int ki = 0; ki < Ksize; ki++) dst[ki] = m3 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
-                                    }
-                                    for (int ip : c_to_ips[c]) {
-                                        int a = pairs_ac[ip].first;
-                                        cd* bp = &Bc[(size_t)ip * Ksize];
-                                        cd* dp = &Dc[(size_t)ip * Ksize];
-                                        for (int b = 0; b < db; b++) {
-                                            double m1 = M1[(size_t)a * db + b];
-                                            if (fabs(m1) < 1e-15) continue;
-                                            const cd* tb = &tmp_b[(size_t)b * Ksize];
-                                            for (int ki = 0; ki < Ksize; ki++) bp[ki] += m1 * tb[ki];
+                                        if (fabs(m3) < 1e-15) continue;
+                                        const cd* td = &tmp_d[(size_t)d * Ksize];
+                                        for (int ki = 0; ki < Ksize; ki++) dp[ki] += m3 * td[ki];
+                                        if (di >= 0) {
+                                            const cd* td2 = &tmp_d2[(size_t)d * Ksize];
+                                            cd* dd2 = &Ddeg2[(size_t)di * Ksize];
+                                            for (int ki = 0; ki < Ksize; ki++) dd2[ki] += m3 * td2[ki];
                                         }
-                                        for (int d = 0; d < dd; d++) {
-                                            double m4 = M4[(size_t)d * da + a];
-                                            if (fabs(m4) < 1e-15) continue;
-                                            const cd* td = &tmp_d[(size_t)d * Ksize];
-                                            for (int ki = 0; ki < Ksize; ki++) dp[ki] += m4 * td[ki];
+                                    }
+                                    if (di >= 0) {
+                                        for (int ki = 0; ki < Ksize; ki++) {
+                                            Bdeg1[(size_t)di * Ksize + ki] = wa[a] * (beta * bp[ki] + Bdeg2[(size_t)di * Ksize + ki]);
+                                            Ddeg1[(size_t)di * Ksize + ki] = dp[ki];
+                                            Bdeg2[(size_t)di * Ksize + ki] = wa[a] * bp[ki];
                                         }
                                     }
                                 }
                             }
-
-                            // Contract over b12 via zgemm_!
-                            // Note FreqEntry for grp_b12[p][bi]: need k2, k3 (for wc) AND k1, -k4-1 (for wa)!
-                            // Let's check grp_b12 entry fields: we will store ka=k2+Kmax, kb=k3+Kmax, kc=k1+Kmax, kd=(-k4-1)+Kmax!
-                            vector<cd> Wa((size_t)Ksize * np), Wc((size_t)Ksize * np);
-                            vector<cd> Res1((size_t)Ksize * Ksize), Res2((size_t)Ksize * Ksize);
-                            char tN = 'N', tT = 'T';
-                            cd one(sgn, 0.0), zero(0.0, 0.0), plus_one(1.0, 0.0);
-                            for (int bi : active_b12[p]) {
-                                int b12 = bi - Bshift;
-                                double w12 = 2.0 * b12 * PI * T;
-                                for (int ip = 0; ip < np; ip++) {
-                                    int a = pairs_ac[ip].first, c = pairs_ac[ip].second;
-                                    int di = deg_ac_idx[ip];
-                                    cd pa(0.0, 0.0), pc(0.0, 0.0);
-                                    if (!(b12 == 0 && di >= 0)) {
-                                        cd inv12 = -1.0 / cd(sa.evals[a] - sc.evals[c], w12);
-                                        pa = wa[a] * inv12;
-                                        pc = wc[c] * inv12;
+                            vector<cd> W_sub((size_t)Ksize * np_a), D_sub((size_t)Ksize * np_a), Res((size_t)Ksize * Ksize);
+                            for (int p : pgrp) {
+                                cd one(psign[p], 0.0);
+                                for (const auto& g : bg_b12[p]) {
+                                    int b12 = g.bi - Bshift;
+                                    double w12 = 2.0 * b12 * PI * T;
+                                    int m1 = (int)g.u_r1.size(), n1 = (int)g.u_c1.size();
+                                    for (int ip = 0; ip < np_a; ip++) {
+                                        int a = pairs_a[ip].first, c = pairs_a[ip].second;
+                                        cd pa = (b12 == 0 && deg_ac_idx[ip] >= 0) ? cd(0.0, 0.0) : (-wa[a] / cd(sa.evals[a] - sc.evals[c], w12));
+                                        const cd* ba = &Ba[(size_t)ip * Ksize];
+                                        const cd* da_p = &Da[(size_t)ip * Ksize];
+                                        cd* ws = &W_sub[(size_t)ip * m1];
+                                        cd* ds = &D_sub[(size_t)ip * n1];
+                                        for (int i = 0; i < m1; i++) ws[i] = pa * ba[g.u_r1[i]];
+                                        for (int j = 0; j < n1; j++) ds[j] = da_p[g.u_c1[j]];
                                     }
-                                    const cd* sa_p = &Ba[(size_t)ip * Ksize];
-                                    const cd* sc_p = &Bc[(size_t)ip * Ksize];
-                                    cd* da_p = &Wa[(size_t)ip * Ksize];
-                                    cd* dc_p = &Wc[(size_t)ip * Ksize];
-                                    for (int ki = 0; ki < Ksize; ki++) { da_p[ki] = pa * sa_p[ki]; dc_p[ki] = pc * sc_p[ki]; }
-                                }
-                                zgemm_(&tN, &tT, &Ksize, &Ksize, &np, &one, Wa.data(), &Ksize, Da.data(), &Ksize, &zero, Res1.data(), &Ksize);
-                                zgemm_(&tN, &tT, &Ksize, &Ksize, &np, &one, Wc.data(), &Ksize, Dc.data(), &Ksize, &zero, Res2.data(), &Ksize);
-                                for (const auto& e : grp_b12[p][bi]) {
-                                    out[e.out_idx] += Res1[(size_t)e.kc + (size_t)e.kd * Ksize]
-                                                    + Res2[(size_t)e.ka + (size_t)e.kb * Ksize];
-                                }
-                                if (b12 == 0 && ndeg_ac > 0) {
-                                    zgemm_(&tN, &tT, &Ksize, &Ksize, &ndeg_ac, &one, Bdeg1.data(), &Ksize, Ddeg1.data(), &Ksize, &zero, Res1.data(), &Ksize);
-                                    zgemm_(&tN, &tT, &Ksize, &Ksize, &ndeg_ac, &one, Bdeg2.data(), &Ksize, Ddeg2.data(), &Ksize, &plus_one, Res1.data(), &Ksize);
-                                    for (const auto& e : grp_b12[p][bi]) {
-                                        out[e.out_idx] += Res1[(size_t)e.kc + (size_t)e.kd * Ksize];
+                                    zgemm_(&tN, &tT, &m1, &n1, &np_a, &one, W_sub.data(), &m1, D_sub.data(), &n1, &zero, Res.data(), &m1);
+                                    for (const auto& e : g.entries) out[e.out_idx] += Res[(size_t)e.r1 + (size_t)e.c1 * m1];
+                                    if (b12 == 0 && ndeg_ac > 0) {
+                                        zgemm_(&tN, &tT, &Ksize, &Ksize, &ndeg_ac, &one, Bdeg1.data(), &Ksize, Ddeg1.data(), &Ksize, &zero, Res.data(), &Ksize);
+                                        zgemm_(&tN, &tT, &Ksize, &Ksize, &ndeg_ac, &one, Bdeg2.data(), &Ksize, Ddeg2.data(), &Ksize, &plus_one, Res.data(), &Ksize);
+                                        for (const auto& e : g.entries) out[e.out_idx] += Res[(size_t)g.u_r1[e.r1] + (size_t)g.u_c1[e.c1] * Ksize];
                                     }
                                 }
                             }
                         }
 
-                        // --- PART B: wb & wd terms ONLY on pairs (b, d) where wb > CUT or wd > CUT (20x fewer pairs!) ---
-                        vector<pair<int,int>> pairs_bd;
+                        // --- PART A2: wc terms on pairs_c = {(a, c) : wc[c] > BOLTZ_CUT} ---
+                        vector<pair<int,int>> pairs_c;
+                        for (int c = 0; c < dc; c++)
+                            if (wc[c] > BOLTZ_CUT)
+                                for (int a = 0; a < da; a++) pairs_c.push_back({a, c});
+
+                        if (!pairs_c.empty()) {
+                            int np_c = (int)pairs_c.size();
+                            vector<vector<int>> c_to_ips(dc);
+                            for (int ip = 0; ip < np_c; ip++) c_to_ips[pairs_c[ip].second].push_back(ip);
+
+                            vector<cd> Bc((size_t)Ksize * np_c, cd(0.0, 0.0)), Dc((size_t)Ksize * np_c, cd(0.0, 0.0));
+                            vector<cd> tmp_b((size_t)Ksize * db), tmp_d((size_t)Ksize * dd);
+                            for (int c = 0; c < dc; c++) {
+                                if (c_to_ips[c].empty()) continue;
+                                double Ec = sc.evals[c];
+                                for (int b = 0; b < db; b++) {
+                                    double m2 = M2[(size_t)b * dc + c];
+                                    cd* dst = &tmp_b[(size_t)b * Ksize];
+                                    if (fabs(m2) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); continue; }
+                                    double dE = sb.evals[b] - Ec;
+                                    for (int ki = 0; ki < Ksize; ki++) dst[ki] = m2 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
+                                }
+                                for (int d = 0; d < dd; d++) {
+                                    double m3 = M3[(size_t)c * dd + d];
+                                    cd* dst = &tmp_d[(size_t)d * Ksize];
+                                    if (fabs(m3) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); continue; }
+                                    double dE = Ec - sd.evals[d];
+                                    for (int ki = 0; ki < Ksize; ki++) dst[ki] = m3 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
+                                }
+                                for (int ip : c_to_ips[c]) {
+                                    int a = pairs_c[ip].first;
+                                    cd* bp = &Bc[(size_t)ip * Ksize];
+                                    cd* dp = &Dc[(size_t)ip * Ksize];
+                                    for (int b = 0; b < db; b++) {
+                                        double m1 = M1[(size_t)a * db + b];
+                                        if (fabs(m1) < 1e-15) continue;
+                                        const cd* tb = &tmp_b[(size_t)b * Ksize];
+                                        for (int ki = 0; ki < Ksize; ki++) bp[ki] += m1 * tb[ki];
+                                    }
+                                    for (int d = 0; d < dd; d++) {
+                                        double m4 = M4[(size_t)d * da + a];
+                                        if (fabs(m4) < 1e-15) continue;
+                                        const cd* td = &tmp_d[(size_t)d * Ksize];
+                                        for (int ki = 0; ki < Ksize; ki++) dp[ki] += m4 * td[ki];
+                                    }
+                                }
+                            }
+                            vector<cd> W_sub((size_t)Ksize * np_c), D_sub((size_t)Ksize * np_c), Res((size_t)Ksize * Ksize);
+                            for (int p : pgrp) {
+                                cd one(psign[p], 0.0);
+                                for (const auto& g : bg_b12[p]) {
+                                    int b12 = g.bi - Bshift;
+                                    double w12 = 2.0 * b12 * PI * T;
+                                    int m2 = (int)g.u_r2.size(), n2 = (int)g.u_c2.size();
+                                    for (int ip = 0; ip < np_c; ip++) {
+                                        int a = pairs_c[ip].first, c = pairs_c[ip].second;
+                                        bool is_deg = (b12 == 0 && fabs(sa.evals[a] - sc.evals[c]) < 1e-10 && wa[a] > BOLTZ_CUT);
+                                        cd pc = is_deg ? cd(0.0, 0.0) : (-wc[c] / cd(sa.evals[a] - sc.evals[c], w12));
+                                        const cd* bc = &Bc[(size_t)ip * Ksize];
+                                        const cd* dc_p = &Dc[(size_t)ip * Ksize];
+                                        cd* ws = &W_sub[(size_t)ip * m2];
+                                        cd* ds = &D_sub[(size_t)ip * n2];
+                                        for (int i = 0; i < m2; i++) ws[i] = pc * bc[g.u_r2[i]];
+                                        for (int j = 0; j < n2; j++) ds[j] = dc_p[g.u_c2[j]];
+                                    }
+                                    zgemm_(&tN, &tT, &m2, &n2, &np_c, &one, W_sub.data(), &m2, D_sub.data(), &n2, &zero, Res.data(), &m2);
+                                    for (const auto& e : g.entries) out[e.out_idx] += Res[(size_t)e.r2 + (size_t)e.c2 * m2];
+                                }
+                            }
+                        }
+
+                        // --- PART B: split wd (pairs_d) and wb (pairs_b) + shared degenerate bd list ---
+                        vector<pair<int,int>> pairs_d, pairs_b;
+                        vector<pair<int,int>> deg_bd_list;
                         for (int b = 0; b < db; b++)
                             for (int d = 0; d < dd; d++)
-                                if (wb[b] > BOLTZ_CUT || wd[d] > BOLTZ_CUT) pairs_bd.push_back({b, d});
+                                if (fabs(sb.evals[b] - sd.evals[d]) < 1e-10 && wb[b] > BOLTZ_CUT)
+                                    deg_bd_list.push_back({b, d});
+                        int ndeg = (int)deg_bd_list.size();
+                        vector<cd> Adeg1((size_t)Ksize * ndeg, cd(0.0, 0.0)), Cdeg1((size_t)Ksize * ndeg, cd(0.0, 0.0));
+                        vector<cd> Adeg2((size_t)Ksize * ndeg, cd(0.0, 0.0)), Cdeg2((size_t)Ksize * ndeg, cd(0.0, 0.0));
 
-                        if (!pairs_bd.empty()) {
-                            int np = (int)pairs_bd.size();
-                            vector<int> deg_pairs;
-                            vector<int> deg_idx(np, -1);
-                            for (int ip = 0; ip < np; ip++) {
-                                int b = pairs_bd[ip].first, d = pairs_bd[ip].second;
-                                if (fabs(sb.evals[b] - sd.evals[d]) < 1e-10 && wb[b] > BOLTZ_CUT) {
-                                    deg_idx[ip] = (int)deg_pairs.size();
-                                    deg_pairs.push_back(ip);
+                        for (int d = 0; d < dd; d++)
+                            if (wd[d] > BOLTZ_CUT)
+                                for (int b = 0; b < db; b++) pairs_d.push_back({b, d});
+                        for (int b = 0; b < db; b++)
+                            if (wb[b] > BOLTZ_CUT)
+                                for (int d = 0; d < dd; d++) pairs_b.push_back({b, d});
+
+                        // Map (b, d) -> deg index
+                        vector<vector<int>> deg_map_b(db);
+                        for (int di = 0; di < ndeg; di++) deg_map_b[deg_bd_list[di].first].push_back(di);
+                        auto find_deg = [&](int b, int d) -> int {
+                            for (int di : deg_map_b[b]) if (deg_bd_list[di].second == d) return di;
+                            return -1;
+                        };
+
+                        if (!pairs_d.empty()) {
+                            int np_d = (int)pairs_d.size();
+                            vector<vector<int>> d_to_ips(dd);
+                            for (int ip = 0; ip < np_d; ip++) d_to_ips[pairs_d[ip].second].push_back(ip);
+                            vector<cd> A1((size_t)Ksize * np_d, cd(0.0, 0.0)), C1((size_t)Ksize * np_d, cd(0.0, 0.0));
+                            vector<cd> tmp_ak((size_t)Ksize * da), tmp_ck((size_t)Ksize * dc), tmp_ck2((size_t)Ksize * dc);
+                            for (int d = 0; d < dd; d++) {
+                                if (d_to_ips[d].empty()) continue;
+                                double Ed = sd.evals[d];
+                                bool has_deg_d = false;
+                                for (int ip : d_to_ips[d]) if (find_deg(pairs_d[ip].first, d) >= 0) { has_deg_d = true; break; }
+                                for (int a = 0; a < da; a++) {
+                                    double m4 = M4[(size_t)d * da + a];
+                                    cd* dst = &tmp_ak[(size_t)a * Ksize];
+                                    if (fabs(m4) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); continue; }
+                                    double dE = sa.evals[a] - Ed;
+                                    for (int ki = 0; ki < Ksize; ki++) dst[ki] = m4 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
                                 }
-                            }
-                            int ndeg = (int)deg_pairs.size();
-
-                            vector<vector<int>> d_to_ips(dd), b_to_ips(db);
-                            for (int ip = 0; ip < np; ip++) {
-                                b_to_ips[pairs_bd[ip].first].push_back(ip);
-                                d_to_ips[pairs_bd[ip].second].push_back(ip);
-                            }
-
-                            vector<cd> A1((size_t)Ksize * np, cd(0.0, 0.0)), C1((size_t)Ksize * np, cd(0.0, 0.0));
-                            vector<cd> A2((size_t)Ksize * np, cd(0.0, 0.0)), C2((size_t)Ksize * np, cd(0.0, 0.0));
-                            vector<cd> Adeg1((size_t)Ksize * ndeg, cd(0.0, 0.0)), Cdeg1((size_t)Ksize * ndeg, cd(0.0, 0.0));
-                            vector<cd> Adeg2((size_t)Ksize * ndeg, cd(0.0, 0.0)), Cdeg2((size_t)Ksize * ndeg, cd(0.0, 0.0));
-
-                            // wd factors (grouped by d: ONLY d with wd[d] > CUT!)
-                            {
-                                vector<cd> tmp_ak((size_t)Ksize * da), tmp_ck((size_t)Ksize * dc), tmp_ck2((size_t)Ksize * dc);
-                                for (int d = 0; d < dd; d++) {
-                                    if (wd[d] <= BOLTZ_CUT || d_to_ips[d].empty()) continue;
-                                    double Ed = sd.evals[d];
-                                    bool has_deg_d = false;
-                                    for (int ip : d_to_ips[d]) if (deg_idx[ip] >= 0) { has_deg_d = true; break; }
-                                    for (int a = 0; a < da; a++) {
-                                        double m4 = M4[(size_t)d * da + a];
-                                        cd* dst = &tmp_ak[(size_t)a * Ksize];
-                                        if (fabs(m4) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); continue; }
-                                        double dE = sa.evals[a] - Ed;
-                                        for (int ki = 0; ki < Ksize; ki++) dst[ki] = m4 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
+                                for (int c = 0; c < dc; c++) {
+                                    double m3 = M3[(size_t)c * dd + d];
+                                    cd* dst = &tmp_ck[(size_t)c * Ksize];
+                                    cd* dst2 = &tmp_ck2[(size_t)c * Ksize];
+                                    if (fabs(m3) < 1e-15) {
+                                        fill(dst, dst + Ksize, cd(0.0, 0.0));
+                                        if (has_deg_d) fill(dst2, dst2 + Ksize, cd(0.0, 0.0));
+                                        continue;
                                     }
-                                    for (int c = 0; c < dc; c++) {
-                                        double m3 = M3[(size_t)c * dd + d];
-                                        cd* dst = &tmp_ck[(size_t)c * Ksize];
-                                        cd* dst2 = &tmp_ck2[(size_t)c * Ksize];
-                                        if (fabs(m3) < 1e-15) {
-                                            fill(dst, dst + Ksize, cd(0.0, 0.0));
-                                            if (has_deg_d) fill(dst2, dst2 + Ksize, cd(0.0, 0.0));
-                                            continue;
-                                        }
-                                        double dE = sc.evals[c] - Ed;
-                                        for (int ki = 0; ki < Ksize; ki++) {
-                                            cd inv = 1.0 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
-                                            dst[ki] = m3 * inv;
-                                            if (has_deg_d) dst2[ki] = m3 * inv * inv;
-                                        }
-                                    }
-                                    for (int ip : d_to_ips[d]) {
-                                        int b = pairs_bd[ip].first;
-                                        int di = deg_idx[ip];
-                                        cd* a1p = &A1[(size_t)ip * Ksize];
-                                        cd* c1p = &C1[(size_t)ip * Ksize];
-                                        for (int a = 0; a < da; a++) {
-                                            double m1 = M1[(size_t)a * db + b];
-                                            if (fabs(m1) < 1e-15) continue;
-                                            const cd* ta = &tmp_ak[(size_t)a * Ksize];
-                                            for (int ki = 0; ki < Ksize; ki++) a1p[ki] += m1 * ta[ki];
-                                        }
-                                        for (int c = 0; c < dc; c++) {
-                                            double m2 = M2[(size_t)b * dc + c];
-                                            if (fabs(m2) < 1e-15) continue;
-                                            const cd* tc = &tmp_ck[(size_t)c * Ksize];
-                                            for (int ki = 0; ki < Ksize; ki++) c1p[ki] += m2 * tc[ki];
-                                            if (di >= 0) {
-                                                const cd* tc2 = &tmp_ck2[(size_t)c * Ksize];
-                                                cd* cd2p = &Cdeg2[(size_t)di * Ksize];
-                                                for (int ki = 0; ki < Ksize; ki++) cd2p[ki] += m2 * tc2[ki];
-                                            }
-                                        }
-                                        if (di >= 0) memcpy(&Cdeg1[(size_t)di * Ksize], c1p, Ksize * sizeof(cd));
+                                    double dE = sc.evals[c] - Ed;
+                                    for (int ki = 0; ki < Ksize; ki++) {
+                                        cd inv = 1.0 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
+                                        dst[ki] = m3 * inv;
+                                        if (has_deg_d) dst2[ki] = m3 * inv * inv;
                                     }
                                 }
-                            }
-
-                            // wb factors (grouped by b: ONLY b with wb[b] > CUT!)
-                            {
-                                vector<cd> tmp_ak((size_t)Ksize * da), tmp_adeg((size_t)Ksize * da), tmp_ck((size_t)Ksize * dc);
-                                for (int b = 0; b < db; b++) {
-                                    if (wb[b] <= BOLTZ_CUT || b_to_ips[b].empty()) continue;
-                                    double Eb = sb.evals[b];
-                                    bool has_deg_b = false;
-                                    for (int ip : b_to_ips[b]) if (deg_idx[ip] >= 0) { has_deg_b = true; break; }
+                                for (int ip : d_to_ips[d]) {
+                                    int b = pairs_d[ip].first;
+                                    int di = find_deg(b, d);
+                                    cd* a1p = &A1[(size_t)ip * Ksize];
+                                    cd* c1p = &C1[(size_t)ip * Ksize];
                                     for (int a = 0; a < da; a++) {
                                         double m1 = M1[(size_t)a * db + b];
-                                        cd* dst = &tmp_ak[(size_t)a * Ksize];
-                                        cd* dstd = &tmp_adeg[(size_t)a * Ksize];
-                                        if (fabs(m1) < 1e-15) {
-                                            fill(dst, dst + Ksize, cd(0.0, 0.0));
-                                            if (has_deg_b) fill(dstd, dstd + Ksize, cd(0.0, 0.0));
-                                            continue;
-                                        }
-                                        double dE = sa.evals[a] - Eb;
-                                        for (int ki = 0; ki < Ksize; ki++) {
-                                            cd inv = 1.0 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
-                                            dst[ki] = m1 * inv;
-                                            if (has_deg_b) dstd[ki] = wb[b] * m1 * (-beta * inv + inv * inv);
-                                        }
+                                        if (fabs(m1) < 1e-15) continue;
+                                        const cd* ta = &tmp_ak[(size_t)a * Ksize];
+                                        for (int ki = 0; ki < Ksize; ki++) a1p[ki] += m1 * ta[ki];
                                     }
                                     for (int c = 0; c < dc; c++) {
                                         double m2 = M2[(size_t)b * dc + c];
-                                        cd* dst = &tmp_ck[(size_t)c * Ksize];
-                                        if (fabs(m2) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); continue; }
-                                        double dE = Eb - sc.evals[c];
-                                        for (int ki = 0; ki < Ksize; ki++) dst[ki] = m2 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
-                                    }
-                                    for (int ip : b_to_ips[b]) {
-                                        int d = pairs_bd[ip].second;
-                                        int di = deg_idx[ip];
-                                        cd* a2p = &A2[(size_t)ip * Ksize];
-                                        cd* c2p = &C2[(size_t)ip * Ksize];
-                                        for (int a = 0; a < da; a++) {
-                                            double m4 = M4[(size_t)d * da + a];
-                                            if (fabs(m4) < 1e-15) continue;
-                                            const cd* ta = &tmp_ak[(size_t)a * Ksize];
-                                            for (int ki = 0; ki < Ksize; ki++) a2p[ki] += m4 * ta[ki];
-                                            if (di >= 0) {
-                                                const cd* tad = &tmp_adeg[(size_t)a * Ksize];
-                                                cd* ad1p = &Adeg1[(size_t)di * Ksize];
-                                                for (int ki = 0; ki < Ksize; ki++) ad1p[ki] += m4 * tad[ki];
-                                            }
-                                        }
-                                        for (int c = 0; c < dc; c++) {
-                                            double m3 = M3[(size_t)c * dd + d];
-                                            if (fabs(m3) < 1e-15) continue;
-                                            const cd* tc = &tmp_ck[(size_t)c * Ksize];
-                                            for (int ki = 0; ki < Ksize; ki++) c2p[ki] += m3 * tc[ki];
-                                        }
+                                        if (fabs(m2) < 1e-15) continue;
+                                        const cd* tc = &tmp_ck[(size_t)c * Ksize];
+                                        for (int ki = 0; ki < Ksize; ki++) c1p[ki] += m2 * tc[ki];
                                         if (di >= 0) {
-                                            for (int ki = 0; ki < Ksize; ki++) Adeg2[(size_t)di * Ksize + ki] = wb[b] * a2p[ki];
+                                            const cd* tc2 = &tmp_ck2[(size_t)c * Ksize];
+                                            cd* cd2p = &Cdeg2[(size_t)di * Ksize];
+                                            for (int ki = 0; ki < Ksize; ki++) cd2p[ki] += m2 * tc2[ki];
                                         }
+                                    }
+                                    if (di >= 0) memcpy(&Cdeg1[(size_t)di * Ksize], c1p, Ksize * sizeof(cd));
+                                }
+                            }
+                            vector<cd> W_sub((size_t)Ksize * np_d), D_sub((size_t)Ksize * np_d), Res((size_t)Ksize * Ksize);
+                            for (int p : pgrp) {
+                                cd one(psign[p], 0.0);
+                                for (const auto& g : bg_b23[p]) {
+                                    int b23 = g.bi - Bshift;
+                                    double w23 = 2.0 * b23 * PI * T;
+                                    int m1 = (int)g.u_r1.size(), n1 = (int)g.u_c1.size();
+                                    for (int ip = 0; ip < np_d; ip++) {
+                                        int b = pairs_d[ip].first, d = pairs_d[ip].second;
+                                        bool is_deg = (b23 == 0 && find_deg(b, d) >= 0);
+                                        cd p1 = is_deg ? cd(0.0, 0.0) : (-wd[d] / cd(sb.evals[b] - sd.evals[d], w23));
+                                        const cd* s1 = &A1[(size_t)ip * Ksize];
+                                        const cd* c1 = &C1[(size_t)ip * Ksize];
+                                        cd* ws = &W_sub[(size_t)ip * m1];
+                                        cd* ds = &D_sub[(size_t)ip * n1];
+                                        for (int i = 0; i < m1; i++) ws[i] = p1 * s1[g.u_r1[i]];
+                                        for (int j = 0; j < n1; j++) ds[j] = c1[g.u_c1[j]];
+                                    }
+                                    zgemm_(&tN, &tT, &m1, &n1, &np_d, &one, W_sub.data(), &m1, D_sub.data(), &n1, &zero, Res.data(), &m1);
+                                    for (const auto& e : g.entries) out[e.out_idx] += Res[(size_t)e.r1 + (size_t)e.c1 * m1];
+                                }
+                            }
+                        }
+
+                        if (!pairs_b.empty()) {
+                            int np_b = (int)pairs_b.size();
+                            vector<vector<int>> b_to_ips(db);
+                            for (int ip = 0; ip < np_b; ip++) b_to_ips[pairs_b[ip].first].push_back(ip);
+                            vector<cd> A2((size_t)Ksize * np_b, cd(0.0, 0.0)), C2((size_t)Ksize * np_b, cd(0.0, 0.0));
+                            vector<cd> tmp_ak((size_t)Ksize * da), tmp_adeg((size_t)Ksize * da), tmp_ck((size_t)Ksize * dc);
+                            for (int b = 0; b < db; b++) {
+                                if (b_to_ips[b].empty()) continue;
+                                double Eb = sb.evals[b];
+                                bool has_deg_b = !deg_map_b[b].empty();
+                                for (int a = 0; a < da; a++) {
+                                    double m1 = M1[(size_t)a * db + b];
+                                    cd* dst = &tmp_ak[(size_t)a * Ksize];
+                                    cd* dstd = &tmp_adeg[(size_t)a * Ksize];
+                                    if (fabs(m1) < 1e-15) {
+                                        fill(dst, dst + Ksize, cd(0.0, 0.0));
+                                        if (has_deg_b) fill(dstd, dstd + Ksize, cd(0.0, 0.0));
+                                        continue;
+                                    }
+                                    double dE = sa.evals[a] - Eb;
+                                    for (int ki = 0; ki < Ksize; ki++) {
+                                        cd inv = 1.0 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
+                                        dst[ki] = m1 * inv;
+                                        if (has_deg_b) dstd[ki] = wb[b] * m1 * (-beta * inv + inv * inv);
+                                    }
+                                }
+                                for (int c = 0; c < dc; c++) {
+                                    double m2 = M2[(size_t)b * dc + c];
+                                    cd* dst = &tmp_ck[(size_t)c * Ksize];
+                                    if (fabs(m2) < 1e-15) { fill(dst, dst + Ksize, cd(0.0, 0.0)); continue; }
+                                    double dE = Eb - sc.evals[c];
+                                    for (int ki = 0; ki < Ksize; ki++) dst[ki] = m2 / cd(dE, (2 * (ki - Kmax) + 1) * PI * T);
+                                }
+                                for (int ip : b_to_ips[b]) {
+                                    int d = pairs_b[ip].second;
+                                    int di = find_deg(b, d);
+                                    cd* a2p = &A2[(size_t)ip * Ksize];
+                                    cd* c2p = &C2[(size_t)ip * Ksize];
+                                    for (int a = 0; a < da; a++) {
+                                        double m4 = M4[(size_t)d * da + a];
+                                        if (fabs(m4) < 1e-15) continue;
+                                        const cd* ta = &tmp_ak[(size_t)a * Ksize];
+                                        for (int ki = 0; ki < Ksize; ki++) a2p[ki] += m4 * ta[ki];
+                                        if (di >= 0) {
+                                            const cd* tad = &tmp_adeg[(size_t)a * Ksize];
+                                            cd* ad1p = &Adeg1[(size_t)di * Ksize];
+                                            for (int ki = 0; ki < Ksize; ki++) ad1p[ki] += m4 * tad[ki];
+                                        }
+                                    }
+                                    for (int c = 0; c < dc; c++) {
+                                        double m3 = M3[(size_t)c * dd + d];
+                                        if (fabs(m3) < 1e-15) continue;
+                                        const cd* tc = &tmp_ck[(size_t)c * Ksize];
+                                        for (int ki = 0; ki < Ksize; ki++) c2p[ki] += m3 * tc[ki];
+                                    }
+                                    if (di >= 0) {
+                                        for (int ki = 0; ki < Ksize; ki++) Adeg2[(size_t)di * Ksize + ki] = wb[b] * a2p[ki];
                                     }
                                 }
                             }
-
-                            vector<cd> W1((size_t)Ksize * np), W2((size_t)Ksize * np);
-                            vector<cd> Res1((size_t)Ksize * Ksize), Res2((size_t)Ksize * Ksize);
-                            char tN = 'N', tT = 'T';
-                            cd one(sgn, 0.0), zero(0.0, 0.0), plus_one(1.0, 0.0);
-
-                            for (int bi : active_b23[p]) {
-                                int b23 = bi - Bshift;
-                                double w23 = 2.0 * b23 * PI * T;
-                                for (int ip = 0; ip < np; ip++) {
-                                    int di = deg_idx[ip];
-                                    cd p1(0.0, 0.0), p2(0.0, 0.0);
-                                    if (!(b23 == 0 && di >= 0)) {
-                                        int b = pairs_bd[ip].first, d = pairs_bd[ip].second;
-                                        cd inv23 = -1.0 / cd(sb.evals[b] - sd.evals[d], w23);
-                                        p1 = wd[d] * inv23;
-                                        p2 = wb[b] * inv23;
+                            vector<cd> W_sub((size_t)Ksize * np_b), D_sub((size_t)Ksize * np_b), Res((size_t)Ksize * Ksize);
+                            for (int p : pgrp) {
+                                cd one(psign[p], 0.0);
+                                for (const auto& g : bg_b23[p]) {
+                                    int b23 = g.bi - Bshift;
+                                    double w23 = 2.0 * b23 * PI * T;
+                                    int m2 = (int)g.u_r2.size(), n2 = (int)g.u_c2.size();
+                                    for (int ip = 0; ip < np_b; ip++) {
+                                        int b = pairs_b[ip].first, d = pairs_b[ip].second;
+                                        bool is_deg = (b23 == 0 && find_deg(b, d) >= 0);
+                                        cd p2 = is_deg ? cd(0.0, 0.0) : (-wb[b] / cd(sb.evals[b] - sd.evals[d], w23));
+                                        const cd* s2 = &A2[(size_t)ip * Ksize];
+                                        const cd* c2 = &C2[(size_t)ip * Ksize];
+                                        cd* ws = &W_sub[(size_t)ip * m2];
+                                        cd* ds = &D_sub[(size_t)ip * n2];
+                                        for (int i = 0; i < m2; i++) ws[i] = p2 * s2[g.u_r2[i]];
+                                        for (int j = 0; j < n2; j++) ds[j] = c2[g.u_c2[j]];
                                     }
-                                    const cd* s1 = &A1[(size_t)ip * Ksize];
-                                    const cd* s2 = &A2[(size_t)ip * Ksize];
-                                    cd* d1 = &W1[(size_t)ip * Ksize];
-                                    cd* d2 = &W2[(size_t)ip * Ksize];
-                                    for (int ki = 0; ki < Ksize; ki++) { d1[ki] = p1 * s1[ki]; d2[ki] = p2 * s2[ki]; }
-                                }
-                                zgemm_(&tN, &tT, &Ksize, &Ksize, &np, &one, W1.data(), &Ksize, C1.data(), &Ksize, &zero, Res1.data(), &Ksize);
-                                zgemm_(&tN, &tT, &Ksize, &Ksize, &np, &one, W2.data(), &Ksize, C2.data(), &Ksize, &zero, Res2.data(), &Ksize);
-                                for (const auto& e : grp_b23[p][bi]) {
-                                    out[e.out_idx] += Res1[(size_t)e.ka + (size_t)e.kb * Ksize]
-                                                    + Res2[(size_t)e.kc + (size_t)e.kd * Ksize];
-                                }
-                                if (b23 == 0 && ndeg > 0) {
-                                    zgemm_(&tN, &tT, &Ksize, &Ksize, &ndeg, &one, Adeg1.data(), &Ksize, Cdeg1.data(), &Ksize, &zero, Res1.data(), &Ksize);
-                                    zgemm_(&tN, &tT, &Ksize, &Ksize, &ndeg, &one, Adeg2.data(), &Ksize, Cdeg2.data(), &Ksize, &plus_one, Res1.data(), &Ksize);
-                                    for (const auto& e : grp_b23[p][bi]) {
-                                        out[e.out_idx] += Res1[(size_t)e.kc + (size_t)e.kb * Ksize];
+                                    zgemm_(&tN, &tT, &m2, &n2, &np_b, &one, W_sub.data(), &m2, D_sub.data(), &n2, &zero, Res.data(), &m2);
+                                    for (const auto& e : g.entries) out[e.out_idx] += Res[(size_t)e.r2 + (size_t)e.c2 * m2];
+                                    if (b23 == 0 && ndeg > 0) {
+                                        zgemm_(&tN, &tT, &Ksize, &Ksize, &ndeg, &one, Adeg1.data(), &Ksize, Cdeg1.data(), &Ksize, &zero, Res.data(), &Ksize);
+                                        zgemm_(&tN, &tT, &Ksize, &Ksize, &ndeg, &one, Adeg2.data(), &Ksize, Cdeg2.data(), &Ksize, &plus_one, Res.data(), &Ksize);
+                                        for (const auto& e : g.entries) out[e.out_idx] += Res[(size_t)e.kc_orig + (size_t)e.kb_orig * Ksize];
                                     }
                                 }
                             }
