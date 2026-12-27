@@ -6,13 +6,14 @@ Requires pymupdf and the arXiv source PDF path as argv[1].
 """
 import json
 import math
+import os
 import sys
 import numpy as np
 import pymupdf
 
 
 def main():
-    pdf_path = sys.argv[1] if len(sys.argv) > 1 else ".tmp/PC-010588/2506.21542/corner_Higgs.pdf"
+    pdf_path = sys.argv[1] if len(sys.argv) > 1 else "corner_Higgs.pdf"
     doc = pymupdf.open(pdf_path)
     p = doc[0]
     drawings = p.get_drawings()
@@ -80,7 +81,7 @@ def main():
 
     # 2D panel (row 7, col 5: -m^2/H0^2 vs log10 phi_i/M_p) bounds
     out = {
-        "source_pdf": pdf_path,
+        "source_pdf": os.path.basename(pdf_path),
         "tick_x_pts": ticks[:4],
         "tick_values": v_arr.tolist(),
         "linear_fit_max_resid_dex": resid,
@@ -98,7 +99,7 @@ def main():
         "paper_text_divided_by_ln10_95CI": [-51.5 / math.log(10), -13.3 / math.log(10)],
     }
     print(json.dumps(out, indent=2))
-    out_file = "submission/PC-010588/fig7_audit.json"
+    out_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fig7_audit.json")
     with open(out_file, "w") as f:
         json.dump(out, f, indent=2)
 
