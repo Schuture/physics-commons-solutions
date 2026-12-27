@@ -1,10 +1,15 @@
-# Phase counting for the scalar periodic slab
+# Phase counting and space-time delay-shift bounds for the scalar periodic slab
 
-This appendix supplies the details of Lemmas 2–4 and Theorem 1 in
-[solution.md](solution.md). The upper count applies to a lossless
-scattering matrix. The **lower** phase estimate uses the pure-spaceplate
-target and a single amplitude for **all** Bloch wavevectors at each
-frequency. It does not give the missing estimate for Theorem 2.
+This appendix supplies the details of Lemmas 2–4, Proposition 1 and
+Theorem 1 in [solution.md](solution.md). Appendices A and B derive the
+reciprocity identity and the lossless scattering phase budget.
+Appendix C derives the threshold scattering limit and proves that the
+earlier all-angle specification up to grazing incidence is vacuous for
+passive slabs at every parameter set giving a nontrivial bound.
+Appendix D proves the 2D space-time delay-shift identity and the
+revised, non-vacuous Theorem 1 for non-diffracting periodic slabs
+($W\le\lambda_2/(1+\mathrm{NA})$) at $\mathrm{NA}<1$. Appendix E gives
+the 1D Dirichlet refinement.
 
 ## A. Ports and reciprocity
 
@@ -16,7 +21,7 @@ trace basis $e^{i p_m y}/\sqrt W$ on each face. There are
 $N(\omega,q)=\#\{m:|p_m|<k\}$ propagating orders per face. Put
 $k_{z,m}=\sqrt{k^2-p_m^2}$ for open orders and
 $\kappa_m=\sqrt{p_m^2-k^2}$ for closed orders. Define
-$\zeta_m(k)=\sqrt{(k^2-p_m^2)_+}$, including zero for closed orders.
+$\zeta_m(h)=\sqrt{(h^2-p_m^2)_+}$, including zero for closed orders.
 
 On open ports the electric field and its outward normal derivative
 are $(a_m+b_m)/\sqrt{k_{z,m}}$ and $i\sqrt{k_{z,m}}(b_m-a_m)$.
@@ -52,12 +57,13 @@ different sizes. We take the determinant of an empty matrix to be one.
 ## B. The phase budget
 
 Use the material hypotheses in Section 3 of the solution. In particular
-$\partial_\omega(k^2\varepsilon_r)\ge 2\omega/c^2$ and the real
+$\partial_\omega[\omega^2(\varepsilon_r-1)]\ge 0$ (i.e.,
+$\partial_\omega(k^2\varepsilon_r)\ge 2\omega/c^2$) and the real
 coefficient is analytic in $\omega$ near the band as an
 $L^\infty$ function. The form on the fixed space of Bloch $H^1$
-fields in the cell is
+fields in the cell $\Omega=(0,W)\times(0,L)$ is
 $$
- a_\omega[v]=\int_\Omega (|\nabla v|^2-k^2\varepsilon_r |v|^2)
+ a_\omega[v]=\int_\Omega (|\nabla v|^2-k^2\varepsilon_r |v|^2)\,dA
  +\sum_{|p_m|>k}\kappa_m
        (|v_m(0)|^2+|v_m(L)|^2).
  \tag{A2}
@@ -155,15 +161,12 @@ $$
  2\pi\big[N_N(n_{\max} k_2;q)-N_D^{<}(n_{\min} k_1;q)+2N_2\big].
  \tag{A5}
 $$
-Endpoint openings form a measure-zero set in the later $q$ integral.
-For a single decoupled 1D mode the same argument may instead impose
-Dirichlet traces at both ends, as detailed in E.
+In particular, when $N_1=N_2=1$ and there are no openings in $[\omega_1,\omega_2]$,
+$\mathcal I_S(q)\le 2\pi[N_N(n_{\max} k_2;q)-N_D^{<}(n_{\min} k_1;q)+2]$.
 
-## C. Scattering at a threshold
+## C. Scattering at a threshold and vacuousness of the all-angle specification
 
-The full-mode lower bound needs more than the upper count. The
-following argument keeps a possible threshold resonance. Write
-$t=\sqrt{(\omega/c)^2-(\nu/c)^2}$ above the threshold.
+Write $t=\sqrt{(\omega/c)^2-(\nu/c)^2}$ above a threshold $\nu=c|p_m|$.
 The outgoing operator for the old ports alone is
 $H=A^0-iG_o^\dagger G_o$. Its kernel at $\nu$ equals
 $\ker A^0(\nu)\cap\ker G_o(\nu)$ by taking the imaginary part
@@ -181,12 +184,12 @@ are continued from their real-frequency Taylor series.
 
 For incidence restricted to the opening ports, eliminate the old
 ports. The opening-to-opening block has the form (A3) with
-$X$ replaced by $Y=tBH^{-1}B^\dagger$. Since
+$X$ replaced by $Y_g=tBH^{-1}B^\dagger$. Since
 $\omega-\nu=c^2t^2/(2\nu)+O(t^4)$, one has
-$Y=-D_0/t+O(t)$ with $D_0=2\nu BCB^\dagger/c^2\succeq0$.
+$Y_g=-D_0/t+O(t)$ with $D_0=2\nu BCB^\dagger/c^2\succeq0$.
 Thus
 $$
- S_{gg}=I-2(I-iY)^{-1}\longrightarrow I-2\Pi_{\ker D_0}.
+ S_{gg}=I-2(I-iY_g)^{-1}\longrightarrow I-2\Pi_{\ker D_0}.
  \tag{A6}
 $$
 This follows by splitting off the range of $D_0$. On that range
@@ -196,125 +199,339 @@ matrix then makes both off-diagonal old/new blocks tend to zero.
 
 For incidence on old ports, the old scattering block uses
 $(H-itB^\dagger B)^{-1}$. It is meromorphic in $t$ by the finite-rank
-inverse formula using $H^{-1}$ and $(I-iY)^{-1}$. For $t=i\kappa$
+inverse formula using $H^{-1}$ and $(I-iY_g)^{-1}$. For $t=i\kappa$
 this is also the physical equation just below the threshold.
 The old block is bounded along the positive real $t$ axis by
 unitarity, so its possible pole at zero is removable. Both limits
 coincide. The new block and the mixed blocks have one-sided limits
 by the same formula, including the factors $\sqrt t$ in the mixed
-terms. These local expansions give integrable phase derivatives
-whenever the limiting determinant in question is nonzero.
+terms.
 
-## D. The pure-spaceplate lower bound and Bloch integration
+### Proposition A1. Grazing transmission vanishes generically; vacuousness of all-angle matching
 
-Let $U(q)$ be the diagonal matrix with entries $e^{iRLk_{z,m}}$.
-Assume (1) for every open order at every $q$ with **the same**
-$\alpha(\omega)$, and $\varepsilon<\sqrt\eta/2$. Reciprocity then
-gives the same approximation from the right, as
-$U(-q)$ becomes $U(q)$ after order reversal.
-
-Fix an interior frequency $\nu$. Some Bloch sector has an opening
-there, by writing $\nu/c=q+2\pi m/W$. Approach $\nu$ from above
-in that fixed sector. The common amplitude has an accumulation
-point $\alpha_*$ since $|\alpha|\le1+\varepsilon$. On the new
-ports the target diagonal entries tend to one. By (A6) the two
-opposite transmission entries for a newly opened order are
-complex conjugates in the limit. Both are in the closed disk of
-radius $\varepsilon$ centered at $\alpha_*$. It follows that
-$|\operatorname{Im}\alpha_*|\le\varepsilon$.
-
-For any other fixed sector regular at $\nu$, take the **same**
-sequence down to $\nu$. Continuity gives
-$\|U^\dagger T-\alpha_* I\|\le\varepsilon$ in that sector.
-Consequently each eigenvalue $z$ of $U^\dagger T$ satisfies
+Assume in addition the passive lossless dispersion condition
 $$
- |z|\ge\sqrt\eta,\qquad |\operatorname{Im}z|\le2\varepsilon,
- \qquad |\arctan(\operatorname{Im}z/\operatorname{Re}z)|
- \le \delta_*=\arcsin(2\varepsilon/\sqrt\eta).
-$$
-The first inequality uses the minimum singular value on an
-eigenvector. The real part cannot vanish. This reasoning also
-applies at the one-sided limits of regular intervals. It requires
-neither a choice of derivative for $\alpha$ nor a derivative bound
-on the matching error.
-
-On each interval let $\Phi$ be the sum of the indicated real arctangents
-over eigenvalues with algebraic multiplicities. The number in the left
-half-plane is constant there. Thus $\Phi$ differs from a continuous
-argument of $\det(U^\dagger T)$ by a constant multiple of $\pi$.
-It is continuous even at eigenvalue coincidences. At an opening the
-old block is continuous and decouples by C, so the increase in $\Phi$
-is at most $r\delta_*$. Summing the increments of the phase of $\det T$
-gives
-$$
- \mathcal I_T(q)\ \ge\
- RL\sum_m[\zeta_m(k_2)-\zeta_m(k_1)]-2N_2\delta_* .
+ \partial_\omega\big[\omega(\varepsilon_r-1)\big]
+ =(\varepsilon_r-1)+\omega\,\partial_\omega\varepsilon_r\ge 0
  \tag{A7}
 $$
-Indeed the endpoints cost $(N_1+N_2)\delta_*$ and the increases at
-openings cost at most $(N_2-N_1)\delta_*$. A new free-propagation
-phase starts at zero. In particular no lower bound on the derivative
-of a nearly matched transmission coefficient was assumed.
+pointwise in $\Omega$ on $[\omega_1,\omega_2]$. (This holds pointwise on
+every transparency window of a causal Herglotz representation
+$\varepsilon_r=1-a_0/\omega^2+\int_0^\infty(\xi^2-\omega^2)^{-1}d\mu(\xi)$
+with $a_0\ge0$, $d\mu\ge0$, since the derivative is
+$a_0/\omega^2+\int_0^\infty(\xi^2+\omega^2)(\xi^2-\omega^2)^{-2}d\mu\ge0$,
+as well as for any nondispersive dielectric with $\varepsilon_r\ge 1$.)
 
-Average over $q$ with measure $W\,dq/(2\pi)$. Unfolding the orders
-uses the identity
+1. **Non-air slabs ($\varepsilon_r(\cdot,\omega)\not\equiv 1$).**
+   Fix an integer $m$ and follow the light line $q(k)=k-2\pi m/W$ (so
+   $p_m=k$) across any open subinterval of $(k_1,k_2)$ free of
+   simultaneous openings ($kW/\pi\notin\mathbb Z$). Write
+   $v(y,z)=e^{iky}u(y,z)$ with $u\in H^1_{\rm per}(\Omega)$ fixed.
+   Then $k\mapsto a^0(ck,q(k))[e^{iky}u]$ is analytic on the subinterval,
+   with
+   $$
+   a^0[e^{iky}u]=\int_\Omega\big(|(\partial_y+ik)u|^2+|\partial_z u|^2-k^2\varepsilon_r|u|^2\big)\,dA
+   +\sum_{|p_n|>k}\kappa_n(|\hat u_{n-m}(0)|^2+|\hat u_{n-m}(L)|^2),
+   $$
+   where $p_n=k+2\pi(n-m)/W$, $\kappa_n=\sqrt{p_n^2-k^2}$, and the Fourier
+   coefficients $\hat u_{n-m}(z)=v_n(z)$ of $u$ are independent of $k$.
+   Differentiating with respect to $k$ at fixed $u$ gives
+   $\partial_k(a^0[e^{iky}u])=\int_\Omega[2\operatorname{Im}(v^*\partial_y v)-\partial_k(k^2\varepsilon_r)|v|^2]\,dA
+   +\sum_{|p_n|>k}\frac{p_n-k}{\kappa_n}(|v_n(0)|^2+|v_n(L)|^2)$.
+   For any nonzero $v\in\ker A^0(ck,q(k))$, we have $a^0[v]=0$.
+   Subtracting $\frac1k a^0[v]=0$ and using
+   $2\operatorname{Im}(v^*\partial_y v)-\frac1k|\partial_y v|^2
+   =-\frac1k|\partial_y v-ikv|^2+k|v|^2$,
+   $\partial_k(k^2\varepsilon_r)-k(\varepsilon_r+1)=k\,\partial_\omega[\omega(\varepsilon_r-1)]$,
+   and $\frac{p_n-k}{\kappa_n}-\frac{\kappa_n}{k}=\frac{p_n(k-p_n)}{k\kappa_n}$,
+   we obtain
+   $$
+   \left.\frac{d}{dk}\right|_u a^0(ck,q(k))[e^{iky}u]
+   =-\frac1k\int_\Omega\big(|\partial_y v-ikv|^2+|\partial_z v|^2\big)\,dA
+   -\int_\Omega k\,\partial_\omega\big[\omega(\varepsilon_r-1)\big]|v|^2\,dA
+   +\sum_{|p_n|>k}\frac{p_n(k-p_n)}{k\kappa_n}\big(|v_n(0)|^2+|v_n(L)|^2\big).
+   \tag{A8}
+   $$
+   Every term on the right-hand side is nonpositive (for $|p_n|>k>0$,
+   both $p_n>k$ and $p_n<-k$ give $p_n(k-p_n)<0$). Equality with zero
+   forces $\partial_y v=ikv$ and $\partial_z v=0$ almost everywhere in
+   $\Omega$, so $v=Ce^{iky}$ with $C\neq 0$; inserting $v=Ce^{iky}$ into
+   the weak equation $(-\nabla^2-k^2\varepsilon_r)v=0$ forces
+   $\varepsilon_r(\cdot,ck)=1$ almost everywhere in $\Omega$.
+   Thus whenever $\varepsilon_r(\cdot,ck)\not\equiv 1$, the derivative
+   of $A^0(ck,q(k))$ compressed to $\ker A^0(ck,q(k))$ is strictly
+   negative definite. By analytic perturbation theory, $\ker A^0(ck,q(k))$
+   — and hence $\ker H(ck,q(k))\subset\ker A^0(ck,q(k))$ — is trivial
+   except at isolated frequencies. At every regular frequency, $D_0=0$
+   in (A6), so $S_{gg}\to -I$ and the grazing transmission column tends
+   to zero. Therefore no non-air slab satisfying (A7) can meet a uniform
+   positive power floor $\sigma_{\min}(T(q))\ge\sqrt\eta>0$ up to grazing
+   on any nonempty frequency band. (The opposite light line $p_m=-k$
+   follows identically by $y\mapsto -y$ reflection.)
+
+2. **Empty air ($\varepsilon_r\equiv 1$).**
+   For empty air, $T=P_L$, so
+   $\|T-\alpha P_{RL}\|_{\rm op}=\sup_{k_z\in[0,k]}|1-\alpha e^{i(R-1)Lk_z}|$.
+   Whenever $(R-1)kL\ge\pi$, the arc $\{e^{i(R-1)Lk_z}:k_z\in[0,k]\}$
+   contains antipodal points $\pm z_0$, whence
+   $$
+   \sup_{k_z\in[0,k]}|1-\alpha e^{i(R-1)Lk_z}|
+   \ge\max(|1-\alpha z_0|,|1+\alpha z_0|)
+   \ge\tfrac12|(1-\alpha z_0)+(1+\alpha z_0)|=1>\tfrac12\ge\tfrac{\sqrt\eta}{2}>\varepsilon.
+   $$
+   In particular, at every parameter set where the earlier grazing-angle
+   inequality gave a nontrivial bound $b<2$ (which required
+   $(R-1)k_c L>6>\pi$ even at $n_{\max}=1$, $\varepsilon=0$), not even
+   empty air satisfies its hypotheses.
+
+## D. The 2D space-time delay-shift identity and the $\mathrm{NA}<1$ bandwidth bound
+
+We replace the vacuous grazing-angle argument with an exact 2D
+space-time divergence identity that eliminates the free common amplitude
+$\alpha(\omega)$ at strictly sub-grazing numerical aperture
+$0<\mathrm{NA}<1$.
+
+### 1. Exact lateral-shift and energy-balance identities
+
+Fix a regular $(\omega,q)$ and a fixed unit incident flux vector $a$.
+Let $v(y,z)=e^{iqy}u(y,z)$ be the corresponding scattering solution, with
+$u$ $W$-periodic in $y$. Define the Hermitian lateral-shift matrix
 $$
- \int_{-\pi/W}^{\pi/W}\sum_m f(q+2\pi m/W)\,dq
- =\int_{\mathbb R} f(p)\,dp.
+ Y(q,\omega)=+i S(q,\omega)^\dagger\frac{\partial S(q,\omega)}{\partial q}.
+ \tag{A9}
 $$
-In particular $\langle N_i\rangle=W k_i/\pi$ and
-$\langle\sum_m\zeta_m(k)\rangle=W k^2/4$.
-For each fixed $p_m$ with $|p_m|\le h$, the Neumann count is at most
-$L\zeta_m(h)/\pi+1$ and the strict Dirichlet count at least
-$L\zeta_m(h)/\pi-1$. Hence
+Differentiating $-[(\partial_y+iq)^2+\partial_z^2]u-k^2\varepsilon_r u=0$
+with respect to $q$ (writing $\dot u=\partial_q u$, $\dot b=(\partial_q S)a$)
+gives
 $$
- \langle N_N(h)\rangle\le \frac{WLh^2}{4\pi}+\frac{Wh}{\pi},
+ -\big[(\partial_y+iq)^2+\partial_z^2+k^2\varepsilon_r\big]\dot u
+ =2i(\partial_y+iq)u.
+$$
+Pairing with $u^*$, integrating over $\Omega=(0,W)\times(0,L)$, and
+integrating by parts (the $y$-boundary terms cancel by periodicity) gives
+$$
+ \int_{\partial\Omega_z}\big((\partial_n u^*)\dot u-u^*\partial_n\dot u\big)\,dy
+ =2\int_\Omega i\,v^*\partial_y v\,dA,
+$$
+whose real part has right-hand side $-2\int_\Omega\operatorname{Im}(v^*\partial_y v)\,dA$.
+Evaluating the traces on $z=0,L$ using
+$u_m=(a_m+b_m)/\sqrt{k_{z,m}}$, $\partial_n u_m=i\sqrt{k_{z,m}}(b_m-a_m)$,
+$\partial_q\sqrt{k_{z,m}}/\sqrt{k_{z,m}}=-p_m/(2k_{z,m}^2)$ on open ports,
+and $\partial_n u_m=-\kappa_m u_m$, $\partial_q\kappa_m=p_m/\kappa_m$ on
+closed ports yields
+$$
+ 2a^\dagger Y a
+ =2\int_\Omega\operatorname{Im}(v^*\partial_y v)\,dA
+ +\sum_{|p_m|>k}\frac{p_m}{\kappa_m}\big(|v_m(0)|^2+|v_m(L)|^2\big)
+ +\sum_{|p_m|<k}\frac{2p_m}{k_{z,m}^2}\operatorname{Im}(b_m^*a_m).
+ \tag{A10}
+$$
+Similarly, pairing $(-\nabla^2-k^2\varepsilon_r)v=0$ with $v^*$ and
+taking the real part gives the energy-balance identity
+$$
+ \int_\Omega\big(|\nabla v|^2-k^2\varepsilon_r|v|^2\big)\,dA
+ +\sum_{|p_m|>k}\kappa_m\big(|v_m(0)|^2+|v_m(L)|^2\big)
+ =\sum_{|p_m|<k}2\operatorname{Im}(b_m^*a_m),
+ \tag{A11}
+$$
+since $\operatorname{Re}(v_m^*\partial_n v_m)
+=\operatorname{Re}[i(a_m^*+b_m^*)(b_m-a_m)]=2\operatorname{Im}(b_m^*a_m)$.
+
+### 2. Space-time combination ($cQ-Y$)
+
+Multiply Eq. (10) of [solution.md](solution.md) by $c$ (using
+$c\partial_\omega=\partial_k$):
+$$
+ 2c\,a^\dagger Q a
+ =\int_\Omega\partial_k(k^2\varepsilon_r)|v|^2\,dA
+ +\sum_{|p_m|>k}\frac{k}{\kappa_m}\big(|v_m(0)|^2+|v_m(L)|^2\big)
+ +\sum_{|p_m|<k}\frac{2k}{k_{z,m}^2}\operatorname{Im}(b_m^*a_m).
+$$
+Subtract (A10) and add $\frac1k$ times (A11). Using
+$\frac1k|\partial_y v|^2-2\operatorname{Im}(v^*\partial_y v)
+=\frac1k|\partial_y v-ikv|^2-k|v|^2$,
+$\partial_k(k^2\varepsilon_r)-k(\varepsilon_r+1)=k\,\partial_\omega[\omega(\varepsilon_r-1)]$,
+$\frac{k-p_m}{\kappa_m}+\frac{\kappa_m}{k}=\frac{p_m(p_m-k)}{k\kappa_m}$,
+and $\frac{2k}{k_{z,m}^2}-\frac{2p_m}{k_{z,m}^2}-\frac{2}{k}
+=\frac{2p_m(p_m-k)}{k k_{z,m}^2}$, we obtain the exact identity
+$$
+\begin{aligned}
+ 2c\,a^\dagger Q a-2a^\dagger Y a
+ &=\frac1k\int_\Omega\big(|\partial_y v-ikv|^2+|\partial_z v|^2\big)\,dA
+  +\int_\Omega k\,\partial_\omega\big[\omega(\varepsilon_r-1)\big]|v|^2\,dA \\
+ &\quad+\sum_{|p_m|>k}\frac{p_m(p_m-k)}{k\kappa_m}\big(|v_m(0)|^2+|v_m(L)|^2\big)
+  +\sum_{|p_m|<k}\frac{2p_m(p_m-k)}{k k_{z,m}^2}\operatorname{Im}(b_m^*a_m).
+\end{aligned}
+ \tag{A12}
+$$
+Under (A7), the first three terms on the right-hand side are all
+nonnegative (for $|p_m|>k>0$, $p_m(p_m-k)>0$).
+
+*Remark (pointwise chord-delay inequality).* Repeating
+the same combination for $2c\,a^\dagger Q a-2\beta a^\dagger Y a+\frac1k$(A11)
+with any $\beta\in[-1,1]$ leaves
+$\frac1k\int_\Omega|\partial_z v|^2 dA+(1-\beta^2)k\int_\Omega|v|^2 dA$
+in the volume, plus nonnegative dispersion and evanescent terms (since
+$|p_m|>k\ge|\beta|k$ gives $p_m(p_m-\beta k)>0$). For a unit left-incident
+wave, lossless current conservation gives
+$\int_0^W\operatorname{Im}(v^*\partial_z v)\,dy=|t_{RL}|^2$ on every slice
+$z\in[0,L]$ (evanescent modes carry zero $z$-flux), so Cauchy–Schwarz and
+AM–GM give $\frac1k\int_\Omega|\partial_z v|^2 dA+(1-\beta^2)k\int_\Omega|v|^2 dA\ge 2L|t_{RL}|^2\sqrt{1-\beta^2}$.
+At zero reflection this gives $c\,a^\dagger Q a\ge\beta a^\dagger Y a+L\sqrt{1-\beta^2}$,
+and maximizing over $\beta\in[-1,1]$ yields the exact pointwise causal chord
+bound $c\,a^\dagger Q a\ge\sqrt{L^2+(a^\dagger Y a)^2}$. For $\eta\in(0,1]$ in
+the single-order regime, maximizing $\beta\in[0,1]$ in the thick-slab limit
+replaces the left-hand side $A$ of (A17) by $\sqrt{A^2+\eta^2 b^2}$
+(tightening moderate-$R$ values at $\eta=1$, e.g. $R=5,\mathrm{NA}=0.8$ from
+$0.463813$ to $0.422248$, while agreeing with the $\eta$-independent $\beta=1$
+bound (A17) to $<10^{-5}$ for $R\ge100$).
+
+### 3. Single-order non-diffracting regime ($N_p=1$) and integration
+
+Now assume the non-diffracting period condition
+$W\le\lambda_2/(1+\mathrm{NA})$, where $\lambda_2=2\pi c/\omega_2$.
+For every $k\in[k_1,k_2]$ and every $|q|\le k\,\mathrm{NA}$, any nonzero
+order $m\neq 0$ satisfies
+$|q+2\pi m/W|\ge 2\pi/W-k\,\mathrm{NA}\ge(1+\mathrm{NA})k_2-k\,\mathrm{NA}\ge k_2\ge k$.
+Thus ONLY the $m=0$ order propagates in air ($N_p(\omega,q)=1$) on the
+entire accepted cone, with $k_z=\sqrt{k^2-q^2}$, and there are no Wood
+anomalies anywhere in the region.
+
+For $N_p=1$, $S(q,\omega)=\begin{pmatrix}r_L&t_{LR}\\t_{RL}&r_R\end{pmatrix}$
+is $2\times 2$ unitary. By (A1), whenever $t_{RL},t_{LR}\neq 0$,
+$$
+ \det S(q,\omega)=-\frac{t_{LR}(q,\omega)}{\overline{t_{RL}(q,\omega)}}
+ =-\frac{|t_{LR}|}{|t_{RL}|}\exp\!\big(i\phi_{t_{RL}}(q,k)+i\phi_{t_{LR}}(q,k)\big).
+$$
+Let $\Phi(q,k)=\arg\det S(q,ck)=\phi_{t_{RL}}(q,k)+\phi_{t_{LR}}(q,k)+\pi$
+be a continuous branch on the simply-connected domain
+$\{(q,k):k_1\le k\le k_2,\,|q|\le k\,\mathrm{NA}\}$. Because there are no
+Wood anomalies on this domain, $S(q,\omega)$ is real-analytic throughout
+(any interior zero of $A$ or decoupled bound state in the continuum gives
+a removable singularity of $S$, as in B and C), so $\Phi$ is smooth everywhere
+on the rectangle. Then
+$\operatorname{Tr} Q=\partial_\omega\Phi$,
+$\operatorname{Tr} Y=-\partial_q\Phi$, and
+$c\operatorname{Tr} Q-\operatorname{Tr} Y=\partial_k\Phi+\partial_q\Phi$.
+Summing (A12) over the two incident ports $a=e_L,e_R$ and dividing by $2$
+gives, for $q\ge 0$,
+$$
+ \partial_k\Phi+\partial_q\Phi
+ \ge \frac{q(q-k)}{k k_z^2}\big(\operatorname{Im}(r_L^*)+\operatorname{Im}(r_R^*)\big)
+ \ge -\frac{2q}{k(k+q)}\sqrt{1-\eta},
+ \tag{A13}
+$$
+since $|r_L|,|r_R|\le\sqrt{1-\eta}$ (by unitarity and reciprocity,
+$|t_{LR}(q)|=|t_{RL}(-q)|\ge\sqrt\eta$) and
+$\frac{q(k-q)}{k(k^2-q^2)}=\frac{q}{k(k+q)}$. Notably, the factor $k-q$
+cancels out completely and the reflection phases cancel identically from
+$\operatorname{Tr} Q$ and $\operatorname{Tr} Y$.
+
+Fix $q_b=k_1\mathrm{NA}$ and any $q_a\in[0,q_b)$. The rectangle
+$[q_a,q_b]\times[k_1,k_2]$ lies inside the accepted cone
+$\{|q|\le k\,\mathrm{NA}\}$. Integrating (A13) over this rectangle gives
+$$
+ \int_{k_1}^{k_2}\big[\Phi(q_a,k)-\Phi(q_b,k)\big]\,dk
+ \le \int_{q_a}^{q_b}\big[\Phi(q,k_2)-\Phi(q,k_1)\big]\,dq
+ +\sqrt{1-\eta}\int_{k_1}^{k_2}\!\int_{q_a}^{q_b}\frac{2q}{k(k+q)}\,dq\,dk.
+ \tag{A14}
+$$
+
+**Lower bound on the left-hand side.** At each fixed $k\in[k_1,k_2]$ and
+every $q\in[-k\,\mathrm{NA},k\,\mathrm{NA}]$, the target specification
+$|t_{RL}(q,k)-\alpha(k)e^{iRL\sqrt{k^2-q^2}}|\le\varepsilon$ and
+$|t_{RL}(q,k)|\ge\sqrt\eta$ implies $|\alpha(k)|\ge\sqrt\eta-\varepsilon>2\varepsilon$.
+Hence the continuous function
+$z(q)=e^{-iRL\sqrt{k^2-q^2}}t_{RL}(q,k)/\alpha(k)$ maps $[-q_b,q_b]$
+into the closed disk $\{z:|z-1|\le\varepsilon/(\sqrt\eta-\varepsilon)<1\}$,
+which lies strictly inside the open right half-plane. Its continuous
+argument $\beta_+(q,k)=\arg z(q)$ therefore stays in $[-\delta_\phi,\delta_\phi]$
+with $\delta_\phi=\arcsin(\varepsilon/(\sqrt\eta-\varepsilon))$ and
+cannot wrap by $2\pi$ as $q$ varies from $q_a$ to $q_b$. By reciprocity,
+$t_{LR}(q,k)=t_{RL}(-q,k)$ has the same target phase
+$RL\sqrt{k^2-q^2}$ and error $\beta_+(-q,k)\in[-\delta_\phi,\delta_\phi]$.
+Subtracting at $q_a$ and $q_b$ cancels $2\arg\alpha(k)$ identically
+(with no differentiability assumption on $\alpha$):
+$$
+ \Phi(q_a,k)-\Phi(q_b,k)
+ \ge 2RL\left(\sqrt{k^2-q_a^2}-\sqrt{k^2-q_b^2}\right)-4\delta_\phi.
+ \tag{A15}
+$$
+Note the exact elementary integral
+$\int_{k_1}^{k_2}\sqrt{k^2-q^2}\,dk=\big[\tfrac12(k\sqrt{k^2-q^2}-q^2\log(k+\sqrt{k^2-q^2}))\big]_{k_1}^{k_2}$.
+
+**Upper bound on the right-hand side.** Since $N_1=N_2=1$ with no
+openings, (A5) bounds $\Phi(q,k_2)-\Phi(q,k_1)=\mathcal I_S(q)$ by
+$2\pi[N_N(n_{\max}k_2;q)-N_D^{<}(n_{\min}k_1;q)+2]$.
+For the reflection boundary integral, monotonicity of
+$q\mapsto\frac{k_1+q}{k_2+q}$ gives
+$$
+ \int_{k_1}^{k_2}\!\int_{q_a}^{q_b}\frac{2q}{k(k+q)}\,dq\,dk
+ =2\int_{q_a}^{q_b}\log\frac{k_2(k_1+q)}{k_1(k_2+q)}\,dq
+ \le 2(q_b-q_a)\log\frac{k_2(k_1+q_b)}{k_1(k_2+q_b)}.
+ \tag{A16}
+$$
+Combining (A14)–(A16) proves Eq. (16) of [solution.md](solution.md).
+
+**Band-containment monotonicity.** Any slab satisfying the hypotheses of
+Theorem 1 on $[\omega_c(1-b/2),\omega_c(1+b/2)]$ also satisfies them on every
+centered sub-band $[\omega_c(1-b'/2),\omega_c(1+b'/2)]$ with $0<b'\le b$ and
+the same parameters $(R,\mathrm{NA},L,W,n_{\max},n_{\min},\eta,\varepsilon)$,
+because $\omega_2'\le\omega_2$ preserves $W\le\lambda_2/(1+\mathrm{NA})\le\lambda_2'/(1+\mathrm{NA})$.
+Consequently, if (16) is violated at a single $b^*\in(0,2)$, then no passive
+slab with those parameters can achieve any fractional bandwidth $b\in[b^*,2)$
+centered at $\omega_c$ (even though the single-band rectangle $[q_a,k_1\mathrm{NA}]\times[k_1,k_2]$
+shrinks as $b\to 2^-$).
+
+**Thick-slab limit.** For fixed $q$, outward rounding of the 1D
+longitudinal counts gives
+$$
+ N_N(h;q)\le\sum_{|q+2\pi m/W|\le h}\left(\frac{L}{\pi}\sqrt{h^2-(q+2\pi m/W)^2}+1\right),
  \qquad
- \langle N_D^{<}(h)\rangle\ge \frac{WLh^2}{4\pi}-\frac{Wh}{\pi}.
+ N_D^{<}(h;q)\ge\sum_{|q+2\pi m/W|<h}\left(\frac{L}{\pi}\sqrt{h^2-(q+2\pi m/W)^2}-1\right)_+.
 $$
-By (A1), half of $\mathcal I_S(q)$ is the mean of the transmission
-increments at $q$ and $-q$. They have the same lower bound in (A7).
-Combine (A5) and (A7) and average the bounds. Divide the result by
-$Wk_c/\pi$, and use $k_2^2-k_1^2=2b k_c^2$. The result is Eq. (16).
-This cancellation of $W$ relies on integration over all Bloch vectors.
-It would be invalid for a single discrete list of plane waves or for
-a specified subset of incident angles.
+Dividing (16) by $2L(q_b-q_a)$, letting $L/\lambda_c\to\infty$ (so the
+$O(1/L)$ tolerance, boundary and longitudinal-rounding terms vanish) and
+taking $q_a\to q_b^-$ with $q_b=k_c x_-\mathrm{NA}$, $x_\pm=1\pm b/2$,
+uses $\lim_{q_a\to q_b^-}\frac{1}{q_b-q_a}\int_{k_1}^{k_2}(\sqrt{k^2-q_a^2}-\sqrt{k^2-q_b^2})\,dk
+=\int_{k_1}^{k_2}\frac{q_b}{\sqrt{k^2-q_b^2}}\,dk
+=q_b\log\frac{k_2+\sqrt{k_2^2-q_b^2}}{k_1+\sqrt{k_1^2-q_b^2}}$.
+This yields Eq. (16b) of [solution.md](solution.md). In particular,
+whenever $W\le\lambda_2/(n_{\max}+\mathrm{NA})$, every $m\neq 0$ satisfies
+$|q_b+2\pi m/W|\ge 2\pi/W-k_1\mathrm{NA}>n_{\max}k_2$, so only $m=0$
+contributes to the spectral sums, giving the closed-form thick-slab
+inequality
+$$
+ R\,\mathrm{NA}\,x_-\log\!\left(\frac{x_++\sqrt{x_+^2-\mathrm{NA}^2 x_-^2}}{x_-(1+\sqrt{1-\mathrm{NA}^2})}\right)
+ \le \sqrt{n_{\max}^2 x_+^2-\mathrm{NA}^2 x_-^2}
+ -\sqrt{(n_{\min}^2-\mathrm{NA}^2)_+}\,x_-.
+ \tag{A17}
+$$
+At small $b$, the left-hand side expands as $R\tan(\arcsin\mathrm{NA})\,b+O(b^2)$.
 
-## E. The one-dimensional comparison
+## E. The one-dimensional Dirichlet refinement
 
-If the slab is transversely invariant, fix a transverse momentum
-$p$ open on the whole test interval. Let $\Lambda$ map the two
+For a transversely invariant ($y$-independent) slab, fix a transverse
+momentum $q$ open on the whole test interval. Let $\Lambda$ map the two
 endpoint field values to outward derivatives for the interior
 ordinary differential equation. The two-port matrix is
 $(I-iZ)^{-1}(I+iZ)$ for $Z=-\Lambda/k_z$. Poles of $Z$ on this
 interval can occur only at zeros of the Dirichlet form with added
-potential $p^2$.
-For example, extend a boundary vector by any fixed interior field
-and eliminate the zero-trace component by the Dirichlet inverse.
-The resulting Schur complement is $\Lambda$, so each pole has
-rank at most the kernel dimension and is at most simple by B.
-Apply the compression argument to $\operatorname{tr}\arctan Z$.
-The two endpoints cost at most $2\pi$ in this trace. The number
-of Dirichlet crossings is bounded by
-$L(\sqrt{(n_{\max}^2 k_2^2-p^2)_+}-
-\sqrt{(n_{\min}^2 k_1^2-p^2)_+})/\pi+1$ from the two integer counts.
-Reciprocity at fixed $p$ follows here since the equation depends
-only on $p^2$. This yields Eq. (9).
-
-For the oblique comparison in Section 6.2 the **whole** angular
-spectrum is still matched, so (A7)'s phase argument applies
-to the one selected diagonal entry with no openings on its path.
-At zero error its increment is
-$RL(\sqrt{k_2^2-p^2}-\sqrt{k_1^2-p^2})$. For $s=|p|/k_c<1-b/2$,
-the function $k/\sqrt{k^2-p^2}$ is convex in $k>|p|$. Its band
-average is at least its center value. A conservative lower estimate
-for the increment, preserving the oblique comparison, is therefore
+potential $q^2$. Extending a boundary vector by any fixed interior field
+and eliminating the zero-trace component by the Dirichlet inverse shows
+that $\Lambda$ is a Schur complement, so each pole has rank at most the
+kernel dimension and is at most simple by B. Applying the compression
+argument to $\operatorname{tr}\arctan Z$ gives at most $2\pi$ from the
+two endpoints and at most
+$L(\sqrt{(n_{\max}^2 k_2^2-q^2)_+}-\sqrt{(n_{\min}^2 k_1^2-q^2)_+})/\pi+1$
+Dirichlet crossings. Reciprocity at fixed $q$ follows since the equation
+depends only on $q^2$. This yields Eq. (9):
 $$
- k_c L b\,\frac{R}{\sqrt{1-s^2}}
- \ \ge\ k_c L b\,\sqrt{1+\frac{R^2s^2}{1-s^2}} .
+ \Delta\phi_t(q)\le L\left[\sqrt{(n_{\max}^2 k_2^2-q^2)_+}-\sqrt{(n_{\min}^2 k_1^2-q^2)_+}\right]+3\pi.
 $$
-The last inequality uses $R\ge1$. The table uses the smaller
-expression on the right. Eq. (9) by itself would bound only the
-transmission phase for a single specified momentum. A common
-amplitude free to vary with frequency could absorb a single
-channel's reference phase.
+Using $\mathcal I_S(q)=2\Delta\phi_t(q)$ in (A14) in place of the 2D
+box count tightens the finite-thickness constant per unit $q$ from
+$2\pi(2+2)=8\pi$ to $6\pi$ while leaving the thick-slab limit identical
+to (A17). Unlike the earlier full-angle 1D comparison (now withdrawn),
+this bound requires only $|q|\le k\,\mathrm{NA}$ with $\mathrm{NA}<1$,
+and is met by explicit lossless multilayer spaceplates in Section 6.2.

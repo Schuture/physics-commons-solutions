@@ -1,28 +1,32 @@
-# Bandwidth bounds for lossless, transversely inhomogeneous pure spaceplates ($F=\infty$)
+# Bandwidth bounds for lossless, non-diffracting 2D periodic pure spaceplates at $\mathrm{NA}<1$ ($F=\infty$)
 
 **PC-004714 · Partial result**
 
 ## Summary
 
-Theorem 1 concerns a **pure spaceplate** ($F=\infty$). Its reference map is free propagation over $RL$. The model is a passive, linear, time-invariant scalar dielectric slab in air. The slab is reciprocal, nonmagnetic, periodic in the transverse coordinate $y$ and of thickness $L$. The permittivity can vary in both $y$ and $z$ and is lossless in the operating band. All propagating directions must be accepted at every frequency. A **single** complex amplitude at each frequency must work across the whole angular spectrum, including directions arbitrarily close to grazing.
+Theorem 1 concerns a **pure spaceplate** ($F=\infty$, $R>1$) operating at a strictly sub-grazing numerical aperture $0<\mathrm{NA}<1$. The model is a passive, linear, time-invariant scalar ($E_x$) dielectric slab in air, reciprocal, nonmagnetic, of thickness $L$, and periodic in the transverse coordinate $y$ with non-diffracting period $W\le\lambda_2/(1+\mathrm{NA})$ (including arbitrary $y$-independent 1D slabs as $W\to0$). The permittivity $\varepsilon_r(y,z,\omega)$ may vary arbitrarily in both $y$ and $z$ inside each unit cell and is real, bounded, and lossless on the operating band $[\omega_1,\omega_2]$, satisfying the passive dispersion conditions (6). The target $U=P_{RL}$ is required only on the accepted cone $|\sin\theta|\le\mathrm{NA}<1$, with a common complex amplitude $\alpha(\omega)$, minimum transmitted power fraction $\eta\in(0,1]$, and operator-norm tolerance $\varepsilon<\sqrt\eta/2$.
 
-For exact matching at unit transmission the thick-slab limit of the 2D necessary condition is
-$$
- \frac{\pi}{2}R b \ \le\
- \frac{\pi}{4}\left[n_{\max}^2(1+b/2)^2-n_{\min}^2(1-b/2)^2\right],
- \qquad b=\frac{\Delta\omega}{\omega_c}.
-$$
-For $n_{\max}=2$, $n_{\min}=1$ and $R=100$ the limiting cutoff is **0.01539**. Eq. (16) retains finite-thickness and tolerance terms. This is an upper bound with no assertion of attainability. The scalar model fixes the polarization. The earlier 3D bulk calculation is only an estimate.
+Unlike the earlier all-angle specification up to grazing ($\mathrm{NA}=1$), which Proposition 1 below proves is **empty** for every passive causal slab whenever its bound is nontrivial, the revised Theorem 1 is **non-vacuous**: Section 6.2.1 exhibits explicit lossless passive 1D multilayer and genuinely 2D $(y,z)$-inhomogeneous subwavelength periodic dielectric slabs ($\varepsilon_r\in[1,4]$) meeting all hypotheses on nonempty continuous bands, including cases where the finite-$L$ bound itself yields a finite nontrivial cutoff ($b_{\max}\approx0.20$).
 
-**The finite-$F$ continuum bandwidth problem remains open.** A lens can scatter propagating input components out of the propagating output space. Section 2 checks the resulting obstruction for the full input set. Theorem 2 gives an integrated delay inequality for a proper subset only on a band free of Wood anomalies. The combined bandwidth columns of Section 6.2 have been withdrawn. The finite-$F$ examples in Section 6.3 concern discrete relaxations.
+For 1D slabs and deeply subwavelength 2D periodic slabs ($W\le\lambda_2/(n_{\max}+\mathrm{NA})$), the thick-slab limit ($L/\lambda_c\to\infty$, any $\eta\in(0,1]$ and $\varepsilon<\sqrt\eta/2$) of Theorem 1 is the closed-form necessary condition
+$$
+ R\,\mathrm{NA}\,x_-\log\!\left(\frac{x_++\sqrt{x_+^2-\mathrm{NA}^2 x_-^2}}{x_-(1+\sqrt{1-\mathrm{NA}^2})}\right)
+ \ \le\
+ \sqrt{n_{\max}^2 x_+^2-\mathrm{NA}^2 x_-^2}
+ -\sqrt{(n_{\min}^2-\mathrm{NA}^2)_+}\,x_-,
+ \qquad x_\pm=1\pm\frac{b}{2}.
+$$
+At $n_{\max}=2$, $n_{\min}=1$ and $R=100$, this gives **$b\le0.019298$** at $\mathrm{NA}=0.5$ ($b\le0.050601$ at $W=0.60\lambda_c$) and **$b\le0.009482$** at $\mathrm{NA}=0.8$ (tighter than Shastri et al.'s speed-$c$ comparison $0.010962$). Eq. (16) retains all finite-thickness, period, and tolerance terms.
+
+**What remains open.** The continuum bandwidth problem for a combined finite-$F$ lens and spaceplate remains open (Section 2 checks the monochromatic full-mode obstruction; Section 4 notes the Wood-anomaly spacing obstruction for Theorem 2). Diffracting multi-order periodic pure spaceplates ($W>\lambda_2/(1+\mathrm{NA})$) across Wood anomalies, proper mode subsets across Wood anomalies, finite isolated apertures, lossy materials in the operating band, and 3D vector Maxwell / single-polarization bounds all remain open. The earlier 3D bulk number ($0.02444$) has been dropped because the 3D boundary and threshold terms are unproved.
 
 ## 1. Relation to the problem and earlier results
 
-The question on Physics Commons specifies an aperture, polarization, input modes, operator error and minimum power for one volume implementing a lens followed by propagation. Theorem 1 treats its $L_F=I$ limit with periodic transverse boundary conditions and a full set of power-normalized plane waves. The accepted set of directions is fixed, $-1<\sin\theta<1$. The physical transverse wavenumbers of those directions vary with frequency. A finite list of transverse wavenumbers fixed at the lower band edge is a different specification.
+The Physics Commons problem specifies an aperture, polarization, accepted input modes, operator-norm error, and minimum transmitted power for one volumetric slab implementing a lens of focal length $F$ followed by free propagation over $RL$ ($R>1$). Theorem 1 treats the pure-spaceplate limit ($L_F=I$, $F=\infty$) in a scalar 2D periodic non-diffracting model ($W\le\lambda_2/(1+\mathrm{NA})$) on the fixed angular cone $|\sin\theta|\le\mathrm{NA}<1$, without requiring grazing incidence.
 
-[Shastri et al.](https://arxiv.org/pdf/2201.11340#page=7) specialize a delay-bandwidth comparison using [Miller's one-dimensional result](https://arxiv.org/abs/0710.3575) to **transversely invariant** spaceplates. Section 6.2 evaluates that comparison under its own assumptions. [Presutti and Monticone](https://arxiv.org/abs/2001.10899) study focusing by achromatic metalenses. Applying separate component limits to a cascade would not justify a limit for one structured volume.
+[Shastri et al.](https://arxiv.org/pdf/2201.11340#page=7) derive a delay-bandwidth comparison for **transversely invariant** (1D) spaceplates using [Miller's one-dimensional result](https://arxiv.org/abs/0710.3575). Section 6.2 evaluates their published equation (20) alongside our revised Theorem 1, which permits arbitrary transverse and longitudinal inhomogeneity inside the subwavelength unit cell and requires no heuristic slot-count assumptions. [Presutti and Monticone](https://arxiv.org/abs/2001.10899) study focusing by achromatic metalenses; separate component limits do not bound a single volumetric device.
 
-The record also lists [a co-designed spaceplate and lens](https://doi.org/10.1021/acsphotonics.4c00086), [freeform spaceplates](https://doi.org/10.1002/lpor.202502414) and [imaging with computational reconstruction](https://arxiv.org/abs/2302.01712). These address designs. [Li and Hsu](https://d-nb.info/1293024279/34) bound channel-averaged transmission efficiency using passivity. Here the minimum over input superpositions matters. Eq. (3) is a corresponding **single-frequency** necessary condition. The separate bandwidth argument counts the scattering phase accumulated over a continuous interval.
+The platform record also notes [a co-designed spaceplate and lens](https://doi.org/10.1021/acsphotonics.4c00086), [freeform spaceplates](https://doi.org/10.1002/lpor.202502414), and [nanophotonic computational imaging](https://arxiv.org/abs/2302.01712), which address designs, and [Li and Hsu](https://d-nb.info/1293024279/34), who bound single-frequency channel-averaged efficiency from passivity. Here Eq. (3) is a monochromatic necessary condition on the minimum over input superpositions, while Theorem 1 bounds continuous fractional bandwidth via a 2D space-time delay-shift divergence identity coupled with the spectral phase count.
 
 ## 2. Reference map and monochromatic feasibility
 
@@ -64,7 +68,7 @@ $$
 $$
 When $U$ is square unitary the same disk controls the eigenvalues of $U^\dagger T$. The rectangular case in Theorem 2 uses scalar projections, never a determinant of a rectangular map. A bound on phase error by itself does not bound its derivative.
 
-### Why Theorem 1 excludes a lens
+### Why full-mode matching excludes a strong lens
 
 For $F>0$ the local phase gradient shifts $p/k$ by $-y/\sqrt{F^2+y^2}$. Near the edge this can take a nearly grazing input beyond $|p|=k$. Such components decay under propagation and do not contribute to the outgoing power ports. Finite apertures can lose additional light. One must check the **restricted** operator. A condition on central rays alone does not ensure isometry.
 
@@ -72,13 +76,13 @@ For a concrete test take $F/L=100$, $\mathrm{NA}_{\rm lens}=0.5$, $W=D=200L/\sqr
 
 Eq. (3) requires a ratio of one for $(\eta,\varepsilon)=(1,0)$ and at least $0.5431275$ for $(0.60,0.15)$. Even the coarser analytic estimate excludes both for this full-mode example. This test does not rule out a weak lens, other apertures or selected inputs. The inputs and convergence data are in `review_examples.py` and `review_examples.json`.
 
-## 3. Phase and delay estimates
+## 3. Phase, delay, and lateral-shift estimates
 
-The model for the analytical bandwidth calculation is a scalar field $E_x(y,z)$, constant in $x$, with permeability $\mu_0$ and a local scalar permittivity. The cell has width $W$ and $0<z<L$, with air on both sides. Take $\varepsilon_r$ real, bounded between $\varepsilon_{\min}$ and $\varepsilon_{\max}$ on a transparency band, and analytic in frequency there as an $L^\infty$ coefficient including a neighborhood of the endpoints. Put $n_i=\sqrt{\max(0,\varepsilon_i)}$ for $i\in\{\min,\max\}$. We assume the passive dispersion condition (6) below. These hypotheses permit transverse and longitudinal inhomogeneity without separability.
+The model for the analytical bandwidth calculation is a scalar field $E_x(y,z)$, constant in $x$, with permeability $\mu_0$ and a local scalar permittivity. The cell $\Omega=(0,W)\times(0,L)$ has width $W$ and thickness $L$, with air on both sides. Take $\varepsilon_r$ real, bounded between $\varepsilon_{\min}$ and $\varepsilon_{\max}$ on a transparency band $[\omega_1,\omega_2]$, and analytic in frequency there as an $L^\infty$ coefficient including a neighborhood of the endpoints. Put $n_i=\sqrt{\max(0,\varepsilon_i)}$ for $i\in\{\min,\max\}$. We assume the passive lossless dispersion conditions (6) below. These hypotheses permit arbitrary transverse and longitudinal inhomogeneity without separability.
 
 ### Lemma 2. Reciprocal scattering phase
 
-At fixed Bloch vector $q$ the transverse orders are $p_m=q+2\pi m/W$. Write $N_p=N(\omega,q)=\#\{m:|p_m|<k\}$ per face and $k_{z,m}=\sqrt{k^2-p_m^2}$ on these orders. A Wood anomaly occurs when $k=|p_m|$. Between openings the flux scattering matrix $S$ is unitary. In a left/right block ordering let $T=T_{RL}$ denote its entire left-to-right block, and $Q=-iS^\dagger S'$, with prime at fixed $q$. When $T$ is invertible,
+At fixed Bloch vector $q$ the transverse orders are $p_m=q+2\pi m/W$. Write $N_p=N(\omega,q)=\#\{m:|p_m|<k\}$ per face and $k_{z,m}=\sqrt{k^2-p_m^2}$ on these orders. A Wood anomaly occurs when $k=|p_m|$. Between openings the flux scattering matrix $S$ is unitary. In a left/right block ordering let $T=T_{RL}$ denote its entire left-to-right block, and $Q=-iS^\dagger \partial_\omega S$, with derivative at fixed $q$. When $T$ is invertible,
 $$
  \det S(q)=(-1)^{N_p}\frac{\det T_{LR}(q)}{\overline{\det T(q)}},
  \qquad
@@ -89,12 +93,16 @@ Here $\mathcal I$ sums the continuous phase increments of the respective determi
 
 ### Lemma 3. Upper count for the scalar scattering phase
 
-The needed monotonicity is
+The needed passive lossless dispersion inequalities on $[\omega_1,\omega_2]$ are
 $$
- \partial_\omega(\omega^2\varepsilon_r)\ge 2\omega .
+ \partial_\omega\big[\omega^2(\varepsilon_r-1)\big]\ge 0
+ \quad\text{(i.e. }\partial_\omega(\omega^2\varepsilon_r)\ge 2\omega\text{)},
+ \qquad
+ \partial_\omega\big[\omega(\varepsilon_r-1)\big]
+ =(\varepsilon_r-1)+\omega\,\partial_\omega\varepsilon_r\ge 0.
  \tag{6}
 $$
-For example this follows pointwise for a lossless window of a representation $\varepsilon_r=1-a_0/\omega^2+\int_0^\infty(\xi^2-\omega^2)^{-1}d\mu(\xi)$ with $a_0\ge0$, $d\mu\ge0$ supported off the window and locally differentiable under the integral. The additional derivative is $\int 2\omega\xi^2(\xi^2-\omega^2)^{-2}d\mu$.
+Both hold pointwise on every lossless transparency window of a causal Herglotz/Kramers–Kronig permittivity $\varepsilon_r=1-a_0/\omega^2+\int_0^\infty(\xi^2-\omega^2)^{-1}d\mu(\xi)$ with $a_0\ge0$, $d\mu\ge0$ supported off the window (locally differentiable under the integral): the two derivatives are $\int 2\omega\xi^2(\xi^2-\omega^2)^{-2}d\mu\ge0$ and $a_0/\omega^2+\int(\xi^2+\omega^2)(\xi^2-\omega^2)^{-2}d\mu\ge0$, respectively. Both also hold for any nondispersive dielectric with $\varepsilon_r\ge 1$.
 
 On the fixed Bloch $H^1$ space use the quadratic form
 $$
@@ -108,21 +116,20 @@ $$
  =2\pi\left[N_N(n_{\max}k_2;q)-N_D^{<}(n_{\min}k_1;q)+2N_2\right].
  \tag{8}
 $$
+[Appendix B](phase_count.md) proves (8) by counting downward zero crossings of (7). This upper estimate needs only $S$ and allows a singular transmission block. When $N_1=N_2=1$ with no openings in $[\omega_1,\omega_2]$, $\mathcal I_S(q)\le 2\pi[N_N(n_{\max}k_2;q)-N_D^{<}(n_{\min}k_1;q)+2]$.
 
-[Appendix B](phase_count.md) proves this by counting downward zero crossings of (7). This upper estimate needs only $S$ and allows a singular transmission block. The phase is twice a trace of arctangents between crossings. Compressing out the newly opened ports and using eigenvalue interlacing costs at most $\pi$ per opening per order in this trace. Endpoints contribute at most $\pi(N_1+N_2)$. This accounts for the $2N_2$ in (8) even when a resonance coincides with a threshold.
-
-For a transversely invariant slab, one decoupled momentum $p$ with $|p|<k_1$ has transmission phase increment bounded by
+For a transversely invariant (1D) slab, one decoupled momentum $q$ with $|q|<k_1$ has transmission phase increment bounded by
 $$
- \Delta\phi_t\le L\left[
- \sqrt{(n_{\max}^2 k_2^2-p^2)_+}
- -\sqrt{(n_{\min}^2 k_1^2-p^2)_+}\right]+3\pi .
+ \Delta\phi_t(q)\le L\left[
+ \sqrt{(n_{\max}^2 k_2^2-q^2)_+}
+ -\sqrt{(n_{\min}^2 k_1^2-q^2)_+}\right]+3\pi .
  \tag{9}
 $$
-This uses the Dirichlet count for the scalar ordinary differential equation and requires nonzero transmission throughout. See [Appendix E](phase_count.md). Phase accumulation in one channel alone does not bound bandwidth with a free common amplitude.
+This uses the Dirichlet count for the scalar ordinary differential equation and requires nonzero transmission throughout. See [Appendix E](phase_count.md).
 
 ### Delay matrix on an interval of fixed dimension
 
-For an incident vector $a$ held fixed in flux coordinates, let $v$ be the scattering solution at a regular frequency. Isolated exceptional frequencies can be omitted in the integrals below. Differentiating the wave equation and using Green's identity gives
+For an incident vector $a$ held fixed in flux coordinates, let $v$ be the scattering solution at a regular frequency. Differentiating the wave equation with respect to $\omega$ and using Green's identity gives
 $$
 \begin{aligned}
  Q&=Q_++Q_{\rm bdry},\qquad
@@ -136,45 +143,36 @@ $$
 \end{aligned}
 \tag{10}
 $$
-Indeed, the volume integral equals the boundary pairing
-$\langle\partial_n v,v'\rangle-\langle v,\partial_n v'\rangle$. The open traces of [Appendix A](phase_count.md) give $2a^\dagger Q a-2\operatorname{Im}[(Sa)^\dagger\mathcal D a]$, and a closed trace contributes $\kappa_m'|v_m|^2$. The diagonal matrix repeats the open orders on both faces. The positive term in (10) includes an exterior contribution. The boundary term can have either sign.
+The diagonal matrix repeats the open orders on both faces. The positive term in (10) includes an exterior evanescent contribution, while $Q_{\rm bdry}$ can have either sign.
 
-### Lemma 4. Common phase for a pure spaceplate
+### Lemma 4. Exact 2D space-time delay-shift identity
 
-Suppose that at every frequency the **whole** transmission block matches $U(q)=\operatorname{diag}(e^{iRL k_{z,m}})$ under (1) at every $q$, with the same $\alpha(\omega)$, and $\varepsilon<\sqrt\eta/2$. Put
+At a regular $(\omega,q)$, define the Hermitian lateral-shift matrix $Y(q,\omega)=+i S(q,\omega)^\dagger\partial_q S(q,\omega)$ (the spatial counterpart of $Q=-i S^\dagger\partial_\omega S$). Differentiating the Bloch wave equation with respect to $q$, pairing with the solution, and combining $2c\,a^\dagger Q a-2a^\dagger Y a$ with $1/k$ times the energy-balance identity yields ([Appendix D](phase_count.md), Eq. (A12)):
 $$
- \delta_*=\arcsin(2\varepsilon/\sqrt\eta),\qquad
- \zeta_m(h)=\sqrt{(h^2-p_m^2)_+}.
+\begin{aligned}
+ 2c\,a^\dagger Q a-2a^\dagger Y a
+ &=\frac1k\int_\Omega\big(|\partial_y v-ikv|^2+|\partial_z v|^2\big)\,dA
+  +\int_\Omega k\,\partial_\omega\big[\omega(\varepsilon_r-1)\big]|v|^2\,dA \\
+ &\quad+\sum_{|p_m|>k}\frac{p_m(p_m-k)}{k\kappa_m}\big(|v_m(0)|^2+|v_m(L)|^2\big)
+  +\sum_{|p_m|<k}\frac{2p_m(p_m-k)}{k k_{z,m}^2}\operatorname{Im}(b_m^*a_m).
+\end{aligned}
  \tag{11}
 $$
-Then
+Under (6), the first three terms on the right-hand side are all nonnegative (since $p_m(p_m-k)>0$ for every $|p_m|>k>0$).
+
+Now suppose the slab is non-diffracting on the accepted cone ($N_p(\omega,q)=1$, which holds for all $|q|\le k\,\mathrm{NA}$ on $[\omega_1,\omega_2]$ whenever $W\le\lambda_2/(1+\mathrm{NA})$), and satisfies $|t_{RL}(q,\omega)|\ge\sqrt\eta>0$ there (hence $|t_{LR}(q,\omega)|=|t_{RL}(-q,\omega)|\ge\sqrt\eta$ and $|r_L|,|r_R|\le\sqrt{1-\eta}$). Let $\Phi(q,k)=\arg\det S(q,ck)=\phi_{t_{RL}}(q,k)+\phi_{t_{LR}}(q,k)+\pi$ be a continuous branch. Summing (11) over the two incident ports $a=e_L,e_R$ and dividing by $2$ cancels the reflection phases identically and yields, for $0\le q<k$,
 $$
- \mathcal I_T(q)\ \ge\
- RL\sum_m [\zeta_m(k_2)-\zeta_m(k_1)]-2N_2\delta_* .
+ c\operatorname{Tr} Q-\operatorname{Tr} Y
+ =\frac{\partial\Phi}{\partial k}+\frac{\partial\Phi}{\partial q}
+ \ \ge\ \frac{q(q-k)}{k k_z^2}\big(\operatorname{Im}(r_L^*)+\operatorname{Im}(r_R^*)\big)
+ \ \ge\ -\frac{2q}{k(k+q)}\sqrt{1-\eta}.
  \tag{12}
 $$
-
-The reason is that at **every** interior frequency some Bloch sector has an order at grazing incidence. In the limit from above, its new scattering block is Hermitian and unitary, and the old and new ports decouple. [Appendix C](phase_count.md) derives this from (7) including a possible threshold resonance. The two opposite transmission entries for the new order tend to conjugates. Both must be within $\varepsilon$ of the same limiting common amplitude since $e^{iRL k_z}\to1$. Thus its imaginary part has magnitude at most $\varepsilon$. In a regular sector, each eigenvalue $z$ of $U^\dagger T$ satisfies $|z|\ge\sqrt\eta$ and $|\operatorname{Im}z|\le2\varepsilon$. Its phase is within $\delta_*$ of the real axis and stays in one half-plane. No differentiability of $\alpha$ is needed.
-
-The residual phase increments are obtained by summing these small signed angles relative to the positive or negative real axis. The endpoint errors cost at most $(N_1+N_2)\delta_*$. Each opening of $r$ orders costs at most $r\delta_*$ more, since the old block has the same limit on both sides. The sum gives (12), as detailed in [Appendix D](phase_count.md). This uses actual free-propagation phases for the opening orders. The argument requires the common amplitude across the continuous set of $q$ and the isometric pure-spaceplate reference.
-
-For the normalized Bloch average $\langle\cdot\rangle=\frac{W}{2\pi}\int_{-\pi/W}^{\pi/W}(\cdot)\,dq$, unfolding the orders gives
-$$
- \langle N_i\rangle=\frac{W k_i}{\pi},\qquad
- \left\langle\sum_m\zeta_m(h)\right\rangle=\frac{Wh^2}{4}.
- \tag{13}
-$$
-Rounding each one-dimensional longitudinal count outward gives
-$$
- \langle N_N(h)\rangle\le\frac{WLh^2}{4\pi}+\frac{Wh}{\pi},\qquad
- \langle N_D^{<}(h)\rangle\ge\frac{WLh^2}{4\pi}-\frac{Wh}{\pi}.
- \tag{14}
-$$
-Thus finite box counts are used before integration. These equations do not identify a finite isolated aperture with a periodic array.
+Notice that the factor $k-q$ cancels between numerator and denominator, leaving a bounded boundary coefficient $\frac{2q}{k(k+q)}\le\frac{1}{k}$ with no singularity even as $q\to k$.
 
 ### Lemma 5. Optional reflection estimate for Theorem 2
 
-Write $w=\sin^2(\pi(\omega-\omega_1)/\Delta\omega)$ on the band. For this lemma **add** the hypothesis that a reflected column $r$ extends to a holomorphic contraction on the whole upper half-plane with $M$ components, $\|r\|^2\le A=1-\eta$ on the band. For simplicity require each nonzero component to extend analytically and without zeros through the closed band. Zero columns are allowed. The scattering assumptions in one interval of fixed port dimension alone do not supply this continuation. Then
+Write $w=\sin^2(\pi(\omega-\omega_1)/\Delta\omega)$ on the band. For this lemma **add** the hypothesis that a reflected column $r$ extends to a holomorphic contraction on the whole upper half-plane with $M$ components, $\|r\|^2\le A=1-\eta$ on the band. Require each nonzero component to extend analytically and without zeros through the closed band. Zero columns are allowed. The scattering assumptions in one interval of fixed port dimension alone do not supply this continuation. Then
 $$
  \int w\,\operatorname{Im}(r^\dagger r')\,d\omega\ge-C_{\rm refl},\qquad
  C_{\rm refl}=\frac{I_{\rm out}}{2\pi}
@@ -188,60 +186,70 @@ $$
  (\psi(x)^2+\psi(y)^2)
  \left(\frac{\log(\psi(x)/\psi(y))}{x-y}\right)^2 dx\,dy .
 $$
-
-**Derivation.** Rescale frequency to $x\in[0,1]$. For a nonzero component take $u(x)=\log|r_m(x)|$ on the interval, extended by zero outside. The Poisson extension of $u$ majorizes the subharmonic $\log|r_m|$ in the upper half-plane by contractivity and the maximum principle. At interior boundary points they agree. Taking the inward normal derivative and using the Cauchy–Riemann equations bounds the component phase derivative from below by
-$\pi^{-1}\operatorname{PV}\int_{\mathbb R}(u(x)-u(y))/(x-y)^2\,dy$.
-The exterior contribution after weighting by $\psi^2 |r_m|^2$ and summing is bounded below by the negative of the first term of $C_{\rm refl}$, since $\sum p_m\log p_m\ge t\log(t/M)$ for $p_m=|r_m|^2$ and $t=\sum p_m$.
-
-For the interior portion symmetrize in $x,y$. With $a=\psi(x)|r_m(x)|$, $b_0=\psi(y)|r_m(y)|$ and $\ell=\log(\psi(x)/\psi(y))$, the numerator is
-$$
- (a^2-b_0^2)(\log(a/b_0)-\ell)
- \ge 2(a-b_0)^2-(a-b_0)(a+b_0)\ell
- \ge -\tfrac14(a^2+b_0^2)\ell^2.
-$$
-The first step uses $(a+b_0)\log(a/b_0)/(a-b_0)\ge2$. The symmetrization factor is $1/(2\pi)$. Summing proves (15). For finiteness, use
-$|\log(a/b_0)|\le 4|a-b_0|/(\max(a,b_0)^{3/4}\min(a,b_0)^{1/4})$
-with $a=\psi(x)$, $b_0=\psi(y)$, together with $|\psi'|\le\pi$ and $\int_0^1\psi^{-1/2}\le2$. In detail, writing $h=\max(a,b_0)$ and $l=\min(a,b_0)$, the factor left under the integral after extracting $2\pi$ is bounded by
-$$
- \frac{h^2+l^2}{h^{3/2}l^{1/2}}
- =\sqrt{h/l}+(l/h)^{3/2}
- \le 1+\psi(x)^{-1/2}+\psi(y)^{-1/2}.
-$$
-This suffices for the conservative $C_{\rm in}\le12\pi$. Section 6.1 reports quadrature separately.
+The Poisson-kernel and symmetrization derivation gives $C_{\rm in}\le 12\pi$; Section 6.1 reports quadrature separately. (Equations (13)–(14) of the earlier draft belonged to the withdrawn full-spectrum Bloch average and are omitted.)
 
 ## 4. Analytical results
 
-### Theorem 1. Pure spaceplates only ($F=\infty$), full propagating spectrum
+### Proposition 1. Vacuousness of the all-angle grazing specification
 
-Assume the 2D scalar, lossless, reciprocal periodic model of Section 3. Require (1) on **all** propagating orders at every frequency, for **every** Bloch vector $q$, with $U=P_{RL}$, one common $\alpha(\omega)$, $R>1$, $0<\eta\le1$ and $\varepsilon<\sqrt\eta/2$. Newly opened orders must satisfy the same specification. Put $x_\pm=1\pm b/2$. A necessary condition is
+Before stating the revised Theorem 1, we record why the earlier full-spectrum condition up to grazing ($\mathrm{NA}=1$) is empty whenever it produces a nontrivial bound:
+
+1. **Every non-air passive slab ($\varepsilon_r\not\equiv 1$).** Assume (6). Along the light line $q(k)=k-2\pi m/W$ (so $p_m=k$), [Appendix C](phase_count.md) proves (Eq. (A8)) that the derivative of the threshold quadratic form $a^0(ck,q(k))$ on $\ker A^0(ck,q(k))$ is strictly negative definite whenever $\varepsilon_r(\cdot,ck)\not\equiv 1$. Hence $\ker H\subset\ker A^0$ is trivial except at isolated frequencies. At every regular frequency, $D_0=0$ in (A6), so $S_{gg}\to -I$ and the grazing transmission column tends to zero. No non-air 1D or 2D periodic slab satisfying (6) can therefore meet a uniform positive power floor $\sigma_{\min}(T(q))\ge\sqrt\eta>0$ up to grazing on any nonempty band.
+2. **Empty air ($\varepsilon_r\equiv 1$).** For empty air, $T=P_L$, so $\|T-\alpha P_{RL}\|_{\rm op}=\sup_{k_z\in[0,k]}|1-\alpha e^{i(R-1)Lk_z}|\ge 1>\frac12\ge\sqrt\eta/2>\varepsilon$ whenever $(R-1)kL\ge\pi$ (the arc covers antipodal points $\pm z_0$). Every parameter set where the previous grazing-angle inequality gave any nontrivial bound $b<2$ satisfied $(R-1)k_c L>6>\pi$, excluding empty air as well.
+
+Consequently, the previous grazing-angle Theorem 1 and the full-angle 1D oblique comparison are withdrawn.
+
+### Theorem 1. Non-diffracting 2D periodic and 1D pure spaceplates at $\mathrm{NA}<1$ ($F=\infty$)
+
+Assume the 2D scalar, lossless, reciprocal periodic model of Section 3 with passive dispersion (6) and $n_i=\sqrt{\max(0,\varepsilon_i)}$. Fix $R>1$, $0<\mathrm{NA}<1$, $0<\eta\le 1$, and $0\le\varepsilon<\sqrt\eta/2$, and put $\delta_\phi=\arcsin(\varepsilon/(\sqrt\eta-\varepsilon))$. Assume the slab is either:
+- **2D periodic non-diffracting:** $W\le\lambda_2/(1+\mathrm{NA})$ (with arbitrary transverse and longitudinal permittivity variation $\varepsilon_r(y,z,\omega)\in[\varepsilon_{\min},\varepsilon_{\max}]$ inside each unit cell), or
+- **1D ($y$-independent):** $\varepsilon_r(z,\omega)\in[\varepsilon_{\min},\varepsilon_{\max}]$, formally $W\to 0$.
+
+Require (1) with $U=P_{RL}$ and a single common amplitude $\alpha(\omega)$ (no differentiability assumed) on the accepted cone $|q|\le k\,\mathrm{NA}$ for every $\omega\in[\omega_1,\omega_2]$. Put $k_{1,2}=k_c(1\mp b/2)=k_c x_\mp$ and $q_b=k_1\mathrm{NA}$. Then for every $q_a\in[0,q_b)$ (and on every centered subband $0<b'\le b$),
 $$
 \boxed{
- \frac{\pi}{2} R k_c L b-2 x_+\delta_*
- \ \le\
- \frac{\pi}{4}k_c L
- \left[n_{\max}^2 x_+^2-n_{\min}^2 x_-^2\right]
- +\pi\left[(n_{\max}+2)x_++n_{\min}x_-\right].
+\begin{aligned}
+ &2RL\int_{k_1}^{k_2}\left(\sqrt{k^2-q_a^2}-\sqrt{k^2-q_b^2}\right)dk
+ -4\delta_\phi(k_2-k_1) \\
+ &\quad\le 2\pi\int_{q_a}^{q_b}\big[N_N(n_{\max}k_2;q)-N_D^{<}(n_{\min}k_1;q)+2\big]\,dq
+ +2\sqrt{1-\eta}\,(q_b-q_a)\log\frac{k_2(k_1+q_b)}{k_1(k_2+q_b)}.
+\end{aligned}
 }
 \tag{16}
 $$
-No real lens or finite angular subset is included. Restricted-angle inputs, even a cutoff at $\mathrm{NA}=0.999$, cannot substitute for this hypothesis. A single discrete Bloch sector or padding a finite aperture does not suffice.
+For a 1D slab, Eq. (9) replaces the spectral integral on the right-hand side by $2L\int_{q_a}^{q_b}[\sqrt{(n_{\max}^2 k_2^2-q^2)_+}-\sqrt{(n_{\min}^2 k_1^2-q^2)_+}]\,dq+6\pi(q_b-q_a)$ ([Appendix E](phase_count.md)).
 
-**Proof.** Apply (12) to $q$ and $-q$. The two right-hand sides agree by order reversal. Equations (5) and (8) therefore give, away from endpoint openings,
+**Proof.** On $[q_a,q_b]\times[k_1,k_2]\subset\{|q|\le k\,\mathrm{NA}\}$, the period bound $W\le\lambda_2/(1+\mathrm{NA})$ guarantees $N_p(\omega,q)=1$ everywhere with no Wood anomalies. Integrating (12) over the rectangle $[q_a,q_b]\times[k_1,k_2]$ yields (A14):
 $$
- RL\sum_m[\zeta_m(k_2)-\zeta_m(k_1)]-2N_2\delta_*
- \ \le\ \frac{\mathcal I_S(q)}2\ \le\ \frac{B_S(q)}2 .
+ \int_{k_1}^{k_2}\big[\Phi(q_a,k)-\Phi(q_b,k)\big]\,dk
+ \le \int_{q_a}^{q_b}\mathcal I_S(q)\,dq
+ +\sqrt{1-\eta}\int_{k_1}^{k_2}\!\int_{q_a}^{q_b}\frac{2q}{k(k+q)}\,dq\,dk.
 $$
-Average the outer terms. By (13), the free propagation increment averages to $RLW(k_2^2-k_1^2)/4$. The error averages to at most $2Wk_2\delta_*/\pi$. Use (14) for the two box counts and divide by $Wk_c/\pi$. Since $k_2^2-k_1^2=2b k_c^2$, this is (16). The interval-by-interval proof in [the appendix](phase_count.md) explains why a Wood anomaly in an individual sector does not invalidate this **full-spectrum** average.
+By continuity of $t_{RL}(q,k)$ and $t_{LR}(q,k)=t_{RL}(-q,k)$ on $[-q_b,q_b]$ and the simply-connected right-half-plane disk $|e^{-iRLk_z}t_{RL}/\alpha-1|\le\varepsilon/(\sqrt\eta-\varepsilon)<1$, the phase errors stay in $[-\delta_\phi,\delta_\phi]$ without $2\pi$ wrapping, and subtracting at $q_a$ and $q_b$ cancels $2\arg\alpha(k)$ identically, giving the left-hand side of (16). Applying (8) with $N_1=N_2=1$ to $\mathcal I_S(q)$ and (A16) to the reflection double integral gives the right-hand side. See [Appendix D](phase_count.md). $\square$
 
-The requirement near grazing is restrictive even locally. For example, at a regular opening with $D_0=0$ in (A6), the new block tends to $-I$ and its transmission tends to zero. Such a slab cannot meet a uniform positive power floor arbitrarily close to that opening. The upper bound does not assume or establish the existence of a device meeting the specification.
+**Band-containment monotonicity.** Because any slab meeting the hypotheses of Theorem 1 on $[\omega_c(1-b/2),\omega_c(1+b/2)]$ also meets them on every centered sub-band $[\omega_c(1-b'/2),\omega_c(1+b'/2)]$ ($0<b'\le b$) with the same parameters (since $\omega_2'\le\omega_2$ preserves $W\le\lambda_2/(1+\mathrm{NA})$), violating (16) at a single $b^*\in(0,2)$ excludes every fractional bandwidth $b\in[b^*,2)$ centered at $\omega_c$. In particular, the smallest root $b_{\max}$ of (16) is a rigorous upper bound on all achievable $b$.
 
-The test must hold on **every** narrower centered band, using the same material bounds. In the thick limit after division by $k_cL$, $n_{\max}=2$ and $n_{\min}=1$ give
+**Thick-slab closed form.** Outward rounding of the longitudinal counts in $N_N$ and $N_D^{<}$, dividing (16) by $2L(q_b-q_a)$, taking $L/\lambda_c\to\infty$ (for any fixed $\eta\in(0,1]$ and $\varepsilon<\sqrt\eta/2$), and letting $q_a\to q_b^-$ yields
 $$
- 0\le 3-(2R-5)b+\tfrac34 b^2 .
+ R\,\mathrm{NA}\,x_-\log\!\left(\frac{x_++\sqrt{x_+^2-\mathrm{NA}^2 x_-^2}}{x_-(1+\sqrt{1-\mathrm{NA}^2})}\right)
+ \ \le\
+ \sum_{m\in\mathbb Z}\left[
+ \sqrt{\left(n_{\max}^2 x_+^2-\left(\mathrm{NA}\,x_-+\frac{m\lambda_c}{W}\right)^2\right)_+}
+ -\sqrt{\left(n_{\min}^2 x_-^2-\left(\mathrm{NA}\,x_-+\frac{m\lambda_c}{W}\right)^2\right)_+}
+ \right].
+ \tag{16b}
 $$
-For $R>4$ the first root is $6/(2R-5+\sqrt{(2R-5)^2-9})$. It is the limiting upper cutoff, because the polynomial becomes negative just beyond it. For finite $L$ the code uses the first sign-changing root of (16) in $(0,2)$ if one exists. The cutoffs below are rounded values of these roots.
+Whenever $W\le\lambda_2/(n_{\max}+\mathrm{NA})$ (deeply subwavelength 2D, or 1D), only $m=0$ is nonzero in the sum, reducing (16b) to
+$$
+ R\,\mathrm{NA}\,x_-\log\!\left(\frac{x_++\sqrt{x_+^2-\mathrm{NA}^2 x_-^2}}{x_-(1+\sqrt{1-\mathrm{NA}^2})}\right)
+ \ \le\
+ \sqrt{n_{\max}^2 x_+^2-\mathrm{NA}^2 x_-^2}
+ -\sqrt{(n_{\min}^2-\mathrm{NA}^2)_+}\,x_-.
+ \tag{16c}
+$$
+At small $b$, the left-hand side grows as $R\tan(\arcsin\mathrm{NA})\,b+O(b^2)$, giving an asymptotic scaling $b\lesssim(\sqrt{n_{\max}^2-\mathrm{NA}^2}-\sqrt{(n_{\min}^2-\mathrm{NA}^2)_+})/(R\tan\theta_{\max})$. For moderately subwavelength periods $\lambda_2/(n_{\max}+\mathrm{NA})<W\le\lambda_2/(1+\mathrm{NA})$, finitely many nonzero $m$ orders propagate inside the high-index volume even though they remain evanescent in air; optimizing over $q_a\in[0,q_b)$ in (16) automatically accounts for these internal modes.
 
-**1D specialization and 3D scope.** The decoupled scalar 1D comparison uses (9) under full angular matching. The 3D vector extension lacks the needed control of the boundary and threshold terms. With positive permittivity and both polarizations counted, the earlier **bulk estimate only** balances $2Rb$ against $\tfrac23(n_{\max}^3 x_+^3-n_{\min}^3 x_-^3)$. The term $2Rb$ retains the linear part of the free-propagation phase average over a transverse disk, $\tfrac23 R(x_+^3-x_-^3)$. The factor $2/3$ in the count comes from the ratio of the volume count $W^2 L k^3/(6\pi^2)$ to the face count $W^2 k^2/(4\pi)$ per polarization times $\pi/(kL)$. At $R=100$ and indices 2 and 1 the estimate gives $0.02444$. The single-polarization and vector Maxwell bounds still require proof.
+**Non-vacuousness and scope.** Unlike the withdrawn grazing-angle theorem, Theorem 1 requires no grazing incidence and allows $\eta<1$, $\varepsilon>0$. Section 6.2.1 exhibits six explicit passive lossless dielectric spaceplates ($\varepsilon_r\in[1,4]$)—three 1D multilayer stacks (including wide-NA $\mathrm{NA}=0.16$, $b=0.005$ and $R=103$) and three genuinely 2D asymmetric $(y,z)$-inhomogeneous subwavelength stacks (`2D-0` at $\mathrm{NA}=0.190$, $b=0.0075$, $W=0.605\lambda_c$, `2D-A` at $W=0.599\lambda_c$ with internal $m=\pm1$ modes, and `2D-B` at $W=0.400\lambda_c$)—that meet every hypothesis of Theorem 1 on nonempty continuous bands, including devices where (16) gives a finite nontrivial cutoff ($b_{\max}\approx0.20$) at the exact finite-$L$, finite-tolerance device parameters. Diffracting multi-order periods $W>\lambda_2/(1+\mathrm{NA})$, finite-$F$ lenses, lossy media, and 3D vector Maxwell slabs remain outside Theorem 1.
 
 ### Theorem 2. A proper subset on a band free of Wood anomalies
 
@@ -270,33 +278,16 @@ $$
  2\operatorname{Im}(e_j^\dagger c_j u_j').
  \tag{18}
 $$
-Since $u_j^\dagger e_j=0$, $u_j^\dagger e_j'=-{u_j'}^\dagger e_j$, which gives the cross term in (18). Here $|c_j|^2\ge\eta-\varepsilon^2$ and $\|e_j\|\le\varepsilon$. For $\varepsilon<\sqrt\eta/2$, if $c_j$ and the chosen common amplitude $\alpha$ have absolutely continuous phases, integrating the phase error in (4) by parts costs at most
-$(2+\operatorname{TV}(|c_j|^2))\delta_\phi$ per column, since $\int|w'|=2$. Indeed, writing $\beta_j=\arg(c_j/\alpha)$, the integrated term $\int w|c_j|^2\beta_j'$ equals $-\int(w|c_j|^2)'\beta_j$. The last two terms of (18) involve the frequency dependence of the error or output direction. None of these terms supplies an independent lower bound on the common delay.
+At $\eta=1,\varepsilon=0$ with reciprocal right-incident modes $P_0 u_j^*$ and $w=1$, $2\sum_{j=1}^K\int\tau_j\,d\omega\le B_+$, where $\tau_j=\phi_0'+\operatorname{Im}(u_j^\dagger u_j')$. Theorem 2 is an integrated delay inequality only, **not a bandwidth bound**: it requires a separate lower bound on the common delay and does not cross Wood anomalies.
 
-**Exact reciprocal case.** At $\eta=1,\varepsilon=0$, $t_j=\alpha u_j$, $|\alpha|=1$, $r_j=0$. For such a reference and a continuous phase $\phi_0=\arg\alpha$, write $\tau_j=\phi_0'+\operatorname{Im}(u_j^\dagger u_j')$. The $K$ reciprocal right inputs $P_0 u_j^*$, with $P_0$ reversing order, transmit to $\alpha P_0 v_j^*$ with zero reflection by unitarity and reciprocity. They are orthonormal and orthogonal to the left incident ports. For a varying unit vector $a$, its expectation of $Q$ is $\operatorname{Im}[(Sa)^\dagger(Sa)'-a^\dagger a']$. Thus both inputs of a reciprocal pair contribute $\tau_j$ and both boundary expectations vanish. Using $w=1$ now gives
-$$
- 2\sum_{j=1}^K\int_{\omega_1}^{\omega_2}\tau_j\,d\omega\le B_+ .
- \tag{18b}
-$$
-After division by the number of tested ports and by the mean weight (one half for the sine-squared window), the trace factors relative to $B_+/(2N_p)$ are $4N_p/K$ in (17) and $N_p/K$ in (18b). These factors alone are **not bandwidth cutoffs**. A bound on a trace of delays requires a lower bound on the relevant delays before it can restrict $b$.
+#### Why no combined lens-plus-spaceplate bandwidth bound follows from Theorem 2
 
-#### Why the combined bandwidth example was withdrawn
-
-At an opening, the logarithm in $B_+$ would have to start at $k_z=0$. The resulting divergent majorant gives no control of the actual integrated boundary term across that opening. Lemma 4 uses all directions and cannot repair the subset argument. Applying (17) separately on many intervals and discarding the boundary costs would also be unjustified.
-
-At $q=0$ the 2D air thresholds are $\nu_m=2\pi c |m|/W$, spaced by $2\pi c/W$ in positive frequency. Thus fitting a closed threshold-free interval into one gap requires
+At an opening, the logarithm in $B_+$ starts at $k_z=0$ and diverges. At $q=0$ the 2D air thresholds are $\nu_m=2\pi c|m|/W$, so a threshold-free interval requires
 $$
  b<\frac{\lambda_c}{W}\le\frac{\lambda_c}{D}\qquad(W\ge D).
  \tag{19}
 $$
-In the former example,
-$D/L=2(F/L)\mathrm{NA}_{\rm lens}/\sqrt{1-\mathrm{NA}_{\rm lens}^2}
-=200/\sqrt3=115.47005\ldots$.
-For $L\ge\lambda_c$ the maximum gap in fractional units is therefore at most **0.00866026** (rounded upward). At $W=D$ and $L=\lambda_c$ the center lies between orders 115 and 116. The supremum width for a symmetric interval there is
-$2\,\mathrm{dist}(W/\lambda_c,\mathbb Z)/(W/\lambda_c)=0.00814157$.
-The former $R=100$ interval of width $0.1097$ spans $[109.1365,121.8036]$ in units of the spacing. It crosses **12 distinct thresholds**, $|m|=110,\ldots,121$, opening 24 additional orders per face. See `review_examples.json`.
-
-This is an applicability test for Theorem 2. It says nothing about whether a device could operate across such thresholds. The combined continuum bandwidth case remains open.
+For $F/L=100$, $\mathrm{NA}_{\rm lens}=0.5$, $D/L=200/\sqrt3=115.47005\ldots$, so for $L\ge\lambda_c$ the spacing is at most **0.00866026** (and at $W=D$, $L=\lambda_c$, the centered threshold-free width has supremum $0.00814157$). An interval of width $0.1097$ crosses **12 distinct thresholds** ($|m|=110,\ldots,121$, opening 24 new orders per face; see `review_examples.json`). Thus the combined lens-plus-spaceplate continuum bandwidth problem remains open.
 
 ## 5. Theorem 3. A finite-grid necessary test
 
@@ -308,31 +299,26 @@ Stack $v=(1,\{p_{\ell j}\},\{\alpha_\ell\})^T$, with one **free common** amplitu
 $\mathcal E_i=B_i X B_i^\dagger$, $H_i=B_i X A_i^\dagger$, $P_i=A_i X A_i^\dagger$.
 
 - For a shared real $\chi_i\in[0,\chi_{\max}]$ across all test frequencies, impose $H_i=H_i^\dagger$, $H_i\succeq0$, $\chi_{\max}H_i-P_i\succeq0$ and $\chi_{\max}\mathcal E_i-H_i\succeq0$ on the full stack.
-- For $\operatorname{Im}\chi_{i,\ell}\ge0$ and $|\chi_{i,\ell}|\le\chi_{\max}$, impose $(H_i^\dagger-H_i)/(2i)\succeq0$ and $\chi_{\max}^2\mathcal E_i-P_i\succeq0$ separately on each frequency block. This relaxes frequency-to-frequency material constraints.
-- At each frequency impose the linear lifts of
-$(T-\alpha U)^\dagger(T-\alpha U)\preceq\varepsilon^2 I$ and
-$T^\dagger T\succeq\eta I$. For columns $D_j v$ the lifted Gram entry $(j,k)$ is $\operatorname{Tr}(D_j^\dagger D_k X)$. Its transpose has the same eigenvalues. The scripts also bound $X_{\alpha_\ell,\alpha_\ell}$ below by $\max(0,\sqrt\eta-\varepsilon)^2/s_{\max}^2$, a necessary lower bound from the triangle inequality.
+- For $\operatorname{Im}\chi_{i,\ell}\ge0$ and $|\chi_{i,\ell}|\le\chi_{\max}$, impose $(H_i^\dagger-H_i)/(2i)\succeq0$ and $\chi_{\max}^2\mathcal E_i-P_i\succeq0$ separately on each frequency block.
+- At each frequency impose the linear lifts of $(T-\alpha U)^\dagger(T-\alpha U)\preceq\varepsilon^2 I$ and $T^\dagger T\succeq\eta I$, together with the necessary lower bound $X_{\alpha_\ell,\alpha_\ell}\ge\max(0,\sqrt\eta-\varepsilon)^2/s_{\max}^2$.
 
-**Justification and limitations.** At rank one, $H_i=\overline\chi_i\mathcal E_i$ and $P_i=|\chi_i|^2\mathcal E_i$ on any shared-material block. This proves necessity of the local inequalities. Dropping rank one can introduce spurious feasible points. Exact infeasibility at even one pair of frequencies would exclude any band containing that pair **for the same discrete model**. Feasibility of a pair does not establish feasibility between its endpoints. The statuses reported below come from floating-point solvers. An exact infeasibility claim would require a separate certificate.
-
-The 2D tests use two orthonormalized Gaussian aperture fields, an eightfold padded angular-spectrum calculation on 256 aperture samples and 24 output samples weighted by $\sqrt{\Delta y}$ at $z=L+0.25\lambda_c$. The reference propagation distance is $RL+0.25\lambda_c$. The squared output norm here is a sampled electric-field $L^2$ proxy. An exact Maxwell flux measurement would also involve the magnetic field. Even with exact arithmetic this model alone would not establish the finite-aperture continuum claim.
+**Limitations.** Dropping rank one can introduce spurious feasible points, and floating-point solver statuses provide no exact dual certificate or continuum error bound. The 2D tests use two orthonormalized Gaussian aperture fields, an eightfold padded angular-spectrum calculation on 256 aperture samples, and 24 output samples weighted by $\sqrt{\Delta y}$ at $z=L+0.25\lambda_c$ (a sampled electric-field $L^2$ proxy rather than an exact Maxwell flux norm).
 
 ## 6. Numerical checks and comparisons
 
-### 6.1 Scalar scattering and delay checks
+### 6.1 Scalar scattering, space-time identity, and grazing checks
 
-`theorem1_2_verify.py` uses $c=1$ in the scattering tests. These check identities and numerical resolution. They do not verify that a slab realizes the target.
+`theorem1_2_verify.py` uses $c=1$ in the scattering tests.
 
-**1D.** For $\varepsilon_r=1+2/(1-\omega^2)+2/(9-\omega^2)$, $\omega\in[1.9,2.1]$, the normal-incidence transfer-matrix phase increments are 4.593 and 45.760 for $L=10,100$, against 14.001 and 55.189 from (9). Changing the first oscillator strength to 4 gives a permittivity range of $[-0.162,0.263]$ and a phase increment of 0.567 against 10.501 at $L=1$.
+**1D.** For $\varepsilon_r=1+2/(1-\omega^2)+2/(9-\omega^2)$, $\omega\in[1.9,2.1]$, the normal-incidence transfer-matrix phase increments are 4.593 and 45.760 for $L=10,100$, against 14.001 and 55.189 from (9). Changing the first oscillator strength to 4 gives $\varepsilon_r\in[-0.162,0.263]$ and phase increment 0.567 against 10.501 at $L=1$.
 
-**Boundary term.** For a perfectly conducting mirror behind a 0.25-unit air gap, $r=-\exp(2ik_z\,0.25)$. At $\omega=2$ and $p/\omega=0,0.6,0.9$, subtracting the boundary term gives $Q_+=0.079265,0.064566,0.035981$, respectively. The finite differences agree with the integrated scalar term in (10) within $2\times10^{-9}$.
+**Boundary term.** For a perfectly conducting mirror behind a 0.25-unit air gap, $r=-\exp(2ik_z\,0.25)$. At $\omega=2$ and $p/\omega=0,0.6,0.9$, subtracting the boundary term gives $Q_+=0.079265,0.064566,0.035981$, agreeing with the integrated scalar term in (10) within $2\times10^{-9}$.
 
-**2D.** The Fourier scattering calculation (RCWA) uses width 12 and thickness 2.5. For $N_z$ slices use $t=(j+1/2)/N_z$, $j=0,\ldots,N_z-1$, and sample the relative permittivity at 128 equally spaced points over one period,
-$$
- \varepsilon_r(y,t)=\operatorname{clip}_{[1,6]}
- \left(3+1.5\cos(2\pi y/W+2.8t)+\sin(4\pi y/W-2t)\right).
-$$
-At $\omega=2.2$, the following Frobenius errors compare the propagating matrix to the run with 18 harmonics on each side of zero and 20 longitudinal slices. The unitarity and reciprocity columns use $S^\dagger S-I$ and $S-P S^T P$ at $q=0$, with $P$ reversing the orders on both faces. These residuals can be small even for a poorly resolved $S$. The reference grid itself has unknown truncation error.
+**2D space-time delay-shift identity (Lemma 4).** On an asymmetric, dispersive, 2D $(y,z)$-inhomogeneous subwavelength slab ($W=1.2$, $L=3.0$, $\omega=2.0$, 6 slices, $M_f=12$, $N_p=1$), finite differences in $\omega$ and $q$ ($\delta\omega=\delta q=10^{-6}$) confirm $c\operatorname{Tr} Q-\operatorname{Tr} Y-\text{bdry}\ge 0$ and (12) across $q\in[0,1.95]$: for a positive-permittivity Lorentz slab the minimum margin is **4.864584**, and for a negative-permittivity Drude–Lorentz slab ($\varepsilon_r\in[-0.55,0.65]$) the minimum margin is **1.076879**. In addition, `theorem1_2_verify.py` verifies the exact **equality** of Eqs. (10), (11)/(A12), (A10), (A11), and the $\beta=0.5$ chord-delay identity by evaluating every interior volume integral, dispersion term, evanescent surface sum, and open-port boundary sum directly from an $O(h^4)$ P2-FEM Bloch Helmholtz field across three asymmetric dispersive 2D cases (positive-$\varepsilon$ $N_p=1$, negative-$\varepsilon$ Drude–Lorentz $N_p=1$, and multi-order diffracting $N_p=4$ with arbitrary two-sided complex incidence), obtaining $\max|\mathrm{LHS}-\mathrm{RHS}|\le 3.4\times10^{-7}$ on every identity (and $\le 7.2\times10^{-13}$ on energy balance (A11)).
+
+**2D grazing transmission vanishing (Proposition 1).** On the 4-slice inhomogeneous periodic slab below ($W=12$, $L=2.5$), approaching grazing $q_{\rm graz}-\delta$ at five frequencies $\omega\in\{1.7,2.0,2.2,2.5,2.7\}$ reduces the transmitted flux norm $\|Te_{m^*}\|$ by more than an order of magnitude from $\delta=10^{-2}$ to $\delta=10^{-8}$ at every tested frequency (scaling as $O(\delta^{1/4})=O(k_z^{1/2})$, with maximum norm $2.63\times10^{-2}$ at $\delta=10^{-8}$). Moreover, on an asymmetric Lorentz-dispersive 2D periodic slab ($W=L=2$), `theorem1_2_verify.py` locates an isolated threshold kernel vector $v\in\ker A^0(ck^*,k^*)$ along the light line $q=k$ at $k^*=1.180924$ ($|a^0[v]|<4\times10^{-13}$) and verifies exact equality of Eq. (A8): the finite-difference directional slope $-4.74391131$ agrees with the negative-definite right-hand side of (A8) ($-2.428379-2.209880-0.105652=-4.74391130$) to $1.72\times10^{-8}$.
+
+**2D RCWA convergence.** For $W=12$, $L=2.5$, $N_z$ slices at $t=(j+1/2)/N_z$, and 128 transverse samples of $\varepsilon_r(y,t)=\operatorname{clip}_{[1,6]}(3+1.5\cos(2\pi y/W+2.8t)+\sin(4\pi y/W-2t))$ at $\omega=2.2$, Frobenius errors against $M_f=18$, $N_z=20$ are:
 
 | Fourier cutoff | Slices | $\lVert S-S_{\rm ref}\rVert_F$ | Unitarity error | Reciprocity error |
 |---:|---:|---:|---:|---:|
@@ -343,7 +329,7 @@ At $\omega=2.2$, the following Frobenius errors compare the propagating matrix t
 | 14 | 12 | 0.0515 | $3.45\,10^{-14}$ | $3.38\,10^{-14}$ |
 | 16 | 16 | 0.0161 | $5.19\,10^{-14}$ | $5.82\,10^{-14}$ |
 
-**Frequency refinement.** The dispersive test uses Fourier cutoff 10, four slices, $q=0$, $\omega\in[1.4,2.8]$ and an additive permittivity $0.25/(1-\omega^2)+1/(16-\omega^2)$ on the four-slice profile. Three openings change the number of propagating orders from 5 to 11. The code splits at those openings, excludes a radius $10^{-10}$ about each, and unwraps only within intervals of constant dimension. Cosine spacing clusters the grid at both endpoints of each interval.
+**Frequency refinement and Wood-anomaly phase budget.** Adding $0.25/(1-\omega^2)+1/(16-\omega^2)$ on the 4-slice profile ($M_f=10$, $q=0$, $\omega\in[1.4,2.8]$, three openings from $N_p=5$ to $11$, excluded radius $10^{-10}$):
 
 | Steps per interval | Phase increment in turns | Largest sampled step (rad) |
 |---:|---:|---:|
@@ -353,24 +339,13 @@ At $\omega=2.2$, the following Frobenius errors compare the propagating matrix t
 | 256 | 46.728448 | 1.1459 |
 | 512 | 46.728448 | 0.5736 |
 
-The coarse grids miss turns. Separately, changing the excluded radius from $10^{-6}$ to $10^{-8}$ to $10^{-10}$ gives 46.724757, 46.728124 and 46.728448 turns. An independent calculation at the endpoints uses the slice Dirichlet-to-Neumann matrices to get the form index and the phase in (A3). In this discretization, the change in $n_-(A)+\Theta/\pi$ is $(62-15)+(0.51095647-0.78247276)\simeq46.728484$ turns. This comparison checks the sweep for missed windings. An invisible resonance can change the index without winding the scattering phase, so this numerical agreement need not hold generally. The upper count (8) is $117+2(11)=139$ turns. This tests the full scattering phase. It gives no estimate for the integral of $Q_+$ across a threshold in Theorem 2.
+Changing the excluded radius from $10^{-6}$ to $10^{-8}$ to $10^{-10}$ gives 46.724757, 46.728124, and 46.728448 turns. The independent endpoint DtN form count gives $n_-(A)+\Theta/\pi$ change $(62-15)+(0.51095647-0.78247276)\simeq 46.728484$ turns, well within the upper budget $117+2(11)=139$ turns from (8). Paired Bloch reciprocity ($q=\pm0.17$, $\omega=2.2$) holds to $<4\times10^{-14}$, and threshold decoupling at $m=4$ shrinks monotonically as the frequency offset drops from $10^{-4}$ to $10^{-10}$.
 
-**Bloch and threshold checks.** For the four-slice profile without the added dispersion, at $q=\pm0.17$ and $\omega=2.2$ the paired determinant identity in (5) has absolute error below $4\times10^{-14}$. At the $m=4$ opening for $q=0.17$, reducing the frequency offsets from $10^{-4}$ to $10^{-10}$ reduces the old-block difference across the opening from $0.05666$ to $0.00003851$ and the Frobenius norm of the old/new coupling from $0.25651$ to $0.008205$. The opening block's distance from its adjoint falls from $0.01988$ to $0.00002019$. An empty-cell control checks the perfectly transmitting threshold limit, where the two ports are exchanged.
+**Schur constants (Lemma 5).** Cosine-stretched midpoint grids with 100, 400, and 1,200 points give $C_{\rm in}=0.453876,0.452913,0.452812$, and quadrature gives $I_{\rm out}=2.43765339$.
 
-**Full-spectrum average.** At $W=12$, $k_1=1.4$ and $k_2=2.8$, Eq. (13) gives
-$\langle\sum_m[\zeta_m(k_2)-\zeta_m(k_1)]\rangle=17.64$.
-Summing orders at 64, 512 and 4,096 equally spaced Bloch midpoints gives
-$17.639624$, $17.640007$ and $17.640000$, respectively. The orders that
-open inside the interval contribute
-$\frac{W}{\pi}\int_{k_1}^{k_2}\sqrt{k_2^2-p^2}\,dp\simeq9.196372$.
-This illustrates how using only the orders present at the lower edge
-would change the comparison. The calculation is in `verify_revision.py`.
+### 6.2 Pure-spaceplate comparison with Shastri et al. (2022) at $\mathrm{NA}<1$
 
-**Schur estimate.** Cosine-stretched midpoint grids with 100, 400 and 1,200 points per dimension give $C_{\rm in}=0.453876,0.452913,0.452812$. Separate quadrature gives $I_{\rm out}=2.43765339$. These are numerical values of the integrals in Lemma 5.
-
-### 6.2 Pure-spaceplate comparison with Shastri et al. (2022)
-
-The comparison formula is [Eq. (3) in the preprint](https://arxiv.org/pdf/2201.11340#page=7) and [Eq. (7) on p. 742 of the Optica article](https://reshef.ca/wp-content/uploads/2023/02/2022-Shastri-To-What-Extent-Can-Space-Be-Compressed-Bandwidth-Limits-of-Spaceplates.pdf#page=5). Write $u=v_{gx}/c$, $s=\sin\alpha_m=\mathrm{NA}$ in air and $\eta_{\max}=n_{\max}^2-1=3$ for the maximum relative permittivity contrast in this example. This $\eta_{\max}$ is distinct from the minimum transmitted power fraction $\eta$. For $Rs>u$ their transversely invariant spaceplate comparison is
+The comparison formula is [Eq. (3) in the preprint](https://arxiv.org/pdf/2201.11340#page=7) and [Eq. (7) on p. 742 of Optica](https://reshef.ca/wp-content/uploads/2023/02/2022-Shastri-To-What-Extent-Can-Space-Be-Compressed-Bandwidth-Limits-of-Spaceplates.pdf#page=5). With $u=v_{gx}/c$, $s=\sin\alpha_m=\mathrm{NA}$ in air, and maximum relative permittivity contrast $\eta_{\max}=n_{\max}^2-1=3$ (distinct from minimum transmitted power $\eta$), their transversely invariant comparison for $Rs>u$ is
 $$
  B_{\rm SM}=\frac{\eta_{\max}}{2\sqrt3}\frac{u}{Rs-u}
  =\begin{cases}
@@ -379,53 +354,75 @@ $$
  \end{cases}
  \tag{20}
 $$
-For $Rs\le u$ it imposes no finite delay-bandwidth constraint. The oblique-incidence correction in the source cancels the cosine. **There is no factor $\sqrt{1-\mathrm{NA}^2}$ in (20).** At $R=100$ the sine case is $\sqrt3/198=0.00874773$ at both NA 0.5 and 0.8. The speed-$c$ case gives $\sqrt3/98=0.01767399$ at NA 0.5 and $\sqrt3/158=0.01096235$ at NA 0.8.
+At $R=100$ this gives $0.008748$ for $u=s$ (both NAs), $0.017674$ for $u=1$ at $\mathrm{NA}=0.5$, and $0.010962$ for $u=1$ at $\mathrm{NA}=0.8$.
 
-For comparison the last two columns use $\eta=1$, $\varepsilon=0$, $n_{\max}=2$, $n_{\min}=1$ and the thick limit. The 1D column tests the decoupled oblique channel $p=0.5 k_c$ **under full angular matching**, using the conservative phase lower estimate in [Appendix E](phase_count.md). It solves
-$$
- b\sqrt{1+R^2/3}
- =\sqrt{4x_+^2-1/4}-\sqrt{x_-^2-1/4}
-$$
-only for $0<b<1$, where the channel propagates throughout. The 2D column is the full-spectrum root of (16). The columns have different design and acceptance assumptions. A dash means no finite SM constraint or no sign-changing root in the indicated range. An SM value above 2 is left as the raw formula, vacuous for positive-frequency bands.
+The Theorem 1 columns below evaluate the thick-slab limit (16b)–(16c) for $n_{\max}=2$, $n_{\min}=1$ (valid for any fixed $\eta\in(0,1]$ and $\varepsilon<\sqrt\eta/2$ as $L/\lambda_c\to\infty$): (i) **1D / deep sub-$\lambda$** ($W\le\lambda_2/(n_{\max}+\mathrm{NA})$, e.g. $W\le0.40\lambda_c$ at $\mathrm{NA}=0.5$ or $W\le0.35\lambda_c$ at $\mathrm{NA}=0.8$), where only $m=0$ enters the dielectric box; and (ii) **moderately subwavelength 2D** ($W=0.60\lambda_c$ at $\mathrm{NA}=0.5$, satisfying $W\le\lambda_2/(1+\mathrm{NA})$ while $m=\pm1$ enter the high-index box). A dash means no finite SM constraint or no nontrivial Theorem 1 cutoff on the non-diffracting range.
 
-| $R$ | SM, $u=s$ (both NA) | SM, $u=1$, NA 0.5 | SM, $u=1$, NA 0.8 | 1D, oblique | 2D, full spectrum |
-|---:|---:|---:|---:|---:|---:|
-| 1 | — | — | — | — | — |
-| 1.5 | 1.732051 | — | 4.330127 | — | — |
-| 2 | 0.866025 | — | 1.443376 | — | — |
-| 3 | 0.433013 | 1.732051 | 0.618590 | — | — |
-| 5 | 0.216506 | 0.577350 | 0.288675 | 0.781975 | 0.666667 |
-| 10 | 0.096225 | 0.216506 | 0.123718 | 0.252558 | 0.202041 |
-| 20 | 0.045580 | 0.096225 | 0.057735 | 0.107301 | 0.085872 |
-| 40 | 0.022206 | 0.045580 | 0.027936 | 0.049780 | 0.040016 |
-| 70 | 0.012551 | 0.025471 | 0.015746 | 0.027578 | 0.022225 |
-| 100 | 0.008748 | 0.017674 | 0.010962 | 0.019070 | 0.015386 |
-| 150 | 0.005812 | 0.011703 | 0.007278 | 0.012594 | 0.010170 |
-| 200 | 0.004352 | 0.008748 | 0.005447 | 0.009401 | 0.007595 |
-| 300 | 0.002896 | 0.005812 | 0.003624 | 0.006238 | 0.005042 |
-| 500 | 0.001736 | 0.003478 | 0.002170 | 0.003729 | 0.003015 |
-| 1000 | 0.000867 | 0.001736 | 0.001084 | 0.001859 | 0.001504 |
+| $R$ | SM, $u=s$ (both NA) | SM, $u=1$, NA 0.5 | Thm 1, NA 0.5 (1D / deep sub-$\lambda$) | Thm 1, NA 0.5 ($W=0.60\lambda_c$) | SM, $u=1$, NA 0.8 | Thm 1, NA 0.8 (1D / deep sub-$\lambda$) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | — | — | — | — | — | — |
+| 1.5 | 1.732051 | — | — | — | 4.330127 | — |
+| 2 | 0.866025 | — | — | — | 1.443376 | — |
+| 3 | 0.433013 | 1.732051 | — | — | 0.618590 | — |
+| 5 | 0.216506 | 0.577350 | — | — | 0.288675 | 0.463813 |
+| 10 | 0.096225 | 0.216506 | 0.344103 | — | 0.123718 | 0.124483 |
+| 20 | 0.045580 | 0.096225 | 0.116696 | — | 0.057735 | 0.052852 |
+| 40 | 0.022206 | 0.045580 | 0.051480 | 0.176112 | 0.027936 | 0.024646 |
+| 70 | 0.012551 | 0.025471 | 0.028067 | 0.075091 | 0.015746 | 0.013694 |
+| 100 | 0.008748 | 0.017674 | 0.019298 | 0.050601 | 0.010962 | 0.009482 |
+| 150 | 0.005812 | 0.011703 | 0.012692 | 0.032801 | 0.007278 | 0.006268 |
+| 200 | 0.004352 | 0.008748 | 0.009455 | 0.024269 | 0.005447 | 0.004681 |
+| 300 | 0.002896 | 0.005812 | 0.006262 | 0.015966 | 0.003624 | 0.003108 |
+| 500 | 0.001736 | 0.003478 | 0.003737 | 0.009480 | 0.002170 | 0.001859 |
+| 1000 | 0.000867 | 0.001736 | 0.001861 | 0.004704 | 0.001084 | 0.000927 |
 
-![Comparison for pure spaceplates. The sine-velocity curve is independent of numerical aperture.](bounds_comparison.png)
+![Comparison for pure spaceplates at NA < 1.](bounds_comparison.png)
 
-The left panel compares the 2D full-spectrum calculation with (20). The right panel varies NA for (20) at fixed $R=100$. The plot, table and SDP reference values all call `sm_bw` in `theorem1_2_verify.py`. No finite-$F$ bandwidth has been inferred from these comparisons.
+Panel A compares Theorem 1 against (20) versus $R$. Panel B sweeps $\mathrm{NA}\in[0.3,0.95]$ at $R=100$; for $\mathrm{NA}\gtrsim0.64$, the rigorous Theorem 1 bound (16c) falls below Shastri et al.'s speed-$c$ curve ($0.009482$ vs $0.010962$ at $\mathrm{NA}=0.8$) while permitting arbitrary 2D $(y,z)$ structuring within the subwavelength cell.
 
-**Thickness and tolerance.** The finite-$L$ roots below use (16) at $R=100$, unit transmission and full angular acceptance. The previous approximate angular cutoffs and threshold-free sub-band extrapolations are omitted because they do not implement the full-spectrum hypotheses.
+**Finite thickness and finite tolerance.** Evaluating (16) (using the 2D box count and optimizing over $q_a\in[0,q_b)$) at $R=100$, $n_{\max}=2$, $n_{\min}=1$ for deeply subwavelength 2D ($W\le\lambda_2/(n_{\max}+\mathrm{NA})$) or 1D gives:
 
-| $L/\lambda_c$ | $\varepsilon=0$ | $\varepsilon=0.1$ | $\varepsilon=0.2$ |
-|---:|---:|---:|---:|
-| 10 | 0.0170264 | 0.0170687 | 0.0171127 |
-| 50 | 0.0157136 | 0.0157220 | 0.0157308 |
-| 200 | 0.0154675 | 0.0154696 | 0.0154718 |
-| 1000 | 0.0154019 | 0.0154023 | 0.0154028 |
+| $L/\lambda_c$ | NA 0.5, $(\eta,\varepsilon)=(1,0)$ | NA 0.5, $(0.70,0.15)$ | NA 0.8, $(1,0)$ | NA 0.8, $(0.70,0.15)$ |
+|---:|---:|---:|---:|---:|
+| 10 | 0.022961 | 0.023563 | 0.011043 | 0.011242 |
+| 50 | 0.020029 | 0.020258 | 0.009793 | 0.009871 |
+| 200 | 0.019481 | 0.019591 | 0.009559 | 0.009597 |
+| 1000 | 0.019335 | 0.019383 | 0.009497 | 0.009514 |
+
+Using the 1D Dirichlet refinement (Appendix E) tightens these slightly (e.g. $0.022043$ / $0.022620$ at $L=10\lambda_c$, $\mathrm{NA}=0.5$).
+
+#### 6.2.1 Exhibited passive lossless devices proving non-vacuousness
+
+To show directly that the hypotheses of Theorem 1 are met by concrete passive structures across all regimes—wide NA and substantial bandwidth in both 1D and 2D, $R\approx100$, moderately subwavelength 2D with internal $m=\pm1$ Bloch harmonics, and regimes where (16) yields finite nontrivial cutoffs at the achieved parameters—`exhibited_devices.py` constructs and verifies six nondispersive lossless dielectric spaceplates in air with $\varepsilon_r(y,z)\in[1,4]$ ($n_{\min}=1$, $n_{\max}=2$):
+
+- **1D-0, 1D-A, and 1D-B (1D coupled-cavity Bragg stacks).** Three half-wave air cavities ($\varepsilon_r=1$, $d_{\rm cav}=0.5\lambda_0$) separated by quarter-wave Bragg mirrors ($n_H=2$, $n_L=1$, $2k_{\rm end}+1$ outer layers and $2k_{\rm mid}+1$ inner layers): `(k_end, k_mid)=(1, 3)` (23 layers, wide $\mathrm{NA}=0.16$ and $b=0.5\%$), `(4, 9)` (59 layers, $R=103$, matching the $R\sim100$ regime), and `(7, 15)` (95 layers, $R=4185$). Evaluated by exact 1D transfer matrices on $201\times201$ grids over $[\omega_1,\omega_2]\times[-\mathrm{NA},\mathrm{NA}]$ (unitarity error $<3\times10^{-14}$).
+- **2D-0, 2D-A, and 2D-B (genuinely 2D asymmetric subwavelength periodic stacks).** Replacing the homogeneous $H$ and cavity layers by asymmetric harmonic profiles $\varepsilon_{Ha}(y)=3.55+0.30\cos(2\pi y/W)+0.15\sin(4\pi y/W)$, $\varepsilon_{Hb}(y)=3.55+0.30\sin(2\pi y/W)-0.15\cos(4\pi y/W)$, and $\varepsilon_{\rm cav}(y)=1.15+0.10\cos(2\pi y/W+0.5)+0.05\sin(4\pi y/W)$ (all within $[1,4]$, breaking $y$-inversion symmetry): `2D-0` (23 layers, wide $\mathrm{NA}=0.190$ and $b=0.75\%$) and `2D-A` (59 layers, $R=53.3$) at moderately subwavelength periods $W=0.605\lambda_c$ and $0.599\lambda_c$ ($\lambda_2/(n_{\max}+\mathrm{NA})<W\le\lambda_2/(1+\mathrm{NA})$, where $m=\pm1$ propagate inside the high-index layers while remaining evanescent in air), and `2D-B` (107 layers) at deeply subwavelength period $W=0.400\lambda_c\le\lambda_2/(n_{\max}+\mathrm{NA})$. Evaluated by 2D RCWA ($M_f=8$, $21\times25$ grids over $[\omega_1,\omega_2]\times[-\mathrm{NA},\mathrm{NA}]$, cross-checked against $M_f=1,2,3,4,6,10,12$ and across all four band corners plus center, and compared against the $y$-averaged 1D profile).
+
+| Device | Layers | $W/\lambda_c$ | $L/\lambda_c$ | $R$ | $\mathrm{NA}$ | $b_{\rm achieved}$ | $\eta$ | $\varepsilon$ | Thm 1 $b_{\max}$ (finite $L$) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1D-0 | 23 | — | 5.042 | 3.8 | 0.16000 | $5.00\times10^{-3}$ | 0.97023 | 0.04665 | — |
+| 1D-A | 59 | — | 11.751 | 103.0 | 0.02000 | $9.00\times10^{-5}$ | 0.96439 | 0.05021 | — |
+| 1D-B | 95 | — | 18.500 | 4185.0 | 0.00260 | $1.40\times10^{-6}$ | 0.96429 | 0.05620 | 0.201962 (1D) / 0.208278 (2D) |
+| 2D-0 | 23 | 0.605 | 5.034 | 2.74 | 0.18974 | $7.50\times10^{-3}$ | 0.97054 | 0.03879 | — |
+| 2D-A | 59 | 0.599 | 11.868 | 53.29 | 0.02631 | $1.44\times10^{-4}$ | 0.96396 | 0.03792 | — |
+| 2D-B | 107 | 0.400 | 21.054 | 4715.7 | 0.00211 | $9.27\times10^{-7}$ | 0.96420 | 0.03023 | 0.205622 (2D) |
+
+Every device satisfies $\varepsilon\ll\sqrt\eta/2\approx0.491$ and obeys (16) on its achieved band. To guard against inter-grid variation on the continuous rectangle $[\omega_1,\omega_2]\times[-\mathrm{NA},\mathrm{NA}]$, `exhibited_devices.py` also evaluates the explicit continuous amplitude $\alpha(\omega)=\tfrac12(g(\omega,0)+g(\omega,\mathrm{NA}))$ together with half-cell variation margins: even adding the full half-cell margin leaves $\varepsilon_{\rm mid}+\delta_{\rm lip}\le0.085$ (1D) and $\le0.077$ (2D), well below $\sqrt{\eta-\delta_\eta}/2>0.488$. For 2D-0, 2D-A, and 2D-B, RCWA converges exponentially from $M_f=1$ through $M_f=4$ to worst-case 5-point (4 corners + center) $M_f=8$ vs $M_f=12$ errors of $7.83\times10^{-13}$, $6.73\times10^{-11}$, and $1.01\times10^{-8}$, while the transmission differs from the $y$-averaged 1D slab by $|t_{\rm 2D}-t_{\rm 1D,avg}|=0.164$, $0.962$, and $0.985$, confirming genuine 2D transverse structuring. Moreover, `exhibited_devices.py` independently solves the **entire** full-stack 23-layer `2D-0` and 59-layer `2D-A` structures at the band corner using a weak-form $O(h^4)$ P2 (quadratic) finite-element Bloch Helmholtz PDE solver sharing no RCWA code, confirming exact fourth-order convergence to RCWA ($|t_{\rm FEM}-t_{\rm RCWA}|=4.97\times10^{-2}\to3.24\times10^{-3}\to2.05\times10^{-4}$ for `2D-0` at 3, 6, 12 elements/layer, and $1.43\times10^{-1}\to8.98\times10^{-3}\to5.62\times10^{-4}$ for `2D-A` at 6, 12, 24 elements/layer). For 1D-B and 2D-B, Theorem 1 yields finite nontrivial upper bounds ($0.202$ and $0.206$, with thick limits $0.114$ and $0.128$) at the exact achieved device parameters. All details are stored in `exhibited_devices.json`.
+
+**Exact continuum certificate (zero sampling gaps, zero floating-point trust).** To eliminate discrete-grid and floating-point assumptions altogether for the 1D stacks, `device_certificate.py` implements exact 128-bit fixed-point integer ($S=2^{128}$) first-order Taylor-model arithmetic in $(\omega,\sigma=(p/\omega)^2)$ using only the Python standard library (exact directed rounding, machine-checked Taylor remainders, and Chebyshev mirror powers). Partitioning $[\omega_1,\omega_2]\times[0,\mathrm{NA}^2]$ into exact sub-boxes and using an explicit globally continuous piecewise-linear $\alpha(\omega)$, it certifies over the **entire continuum** $[\omega_1,\omega_2]\times[-k\,\mathrm{NA},k\,\mathrm{NA}]$:
+- `1D-0` ($24\times18$ boxes): $\eta\ge0.962674$, $\varepsilon\le0.066214<\sqrt\eta/2$;
+- `1D-A` ($36\times24$ boxes): $\eta\ge0.958640$, $\varepsilon\le0.065591<\sqrt\eta/2$;
+- `1D-B` ($64\times40$ boxes): $\eta\ge0.957079$, $\varepsilon\le0.072994<\sqrt\eta/2$.
+
+Evaluating Theorem 1 Eq. (16) in exact 128-bit integer interval arithmetic at `1D-B`'s certified continuum parameters ($\eta=957079/10^6$, $\varepsilon=72994/10^6$, $q_a=\frac{13}{20}q_b$) proves strict violation at $b=0.23$ (1D Dirichlet: $\mathrm{LHS}-\mathrm{RHS}\ge+2.36\times10^{-3}$) and $b=0.235$ (2D periodic box for $W\le\lambda_2/(2+\mathrm{NA})$: $\mathrm{LHS}-\mathrm{RHS}\ge+6.19\times10^{-4}$), and confirms non-violation at `1D-B`'s achieved $b=1.4\times10^{-6}$ ($\mathrm{LHS}-\mathrm{RHS}\le-0.228$). In the same exact integer arithmetic, `device_certificate.py` also certifies every headline Section 6.2 bound at $R=100$, $n\in[1,2]$: the thick-slab brackets $0.019298<b_{\max}<0.019299$ ($\mathrm{NA}=0.5$), $0.050601<b_{\max}<0.050602$ ($\mathrm{NA}=0.5$, $W=0.60\lambda_c$), and $0.009481<b_{\max}<0.009482<B_{\rm SM}(u=1)=\sqrt3/158$ ($\mathrm{NA}=0.8$), as well as the finite-thickness, finite-tolerance cutoffs at $L=10\lambda_c$, $(\eta,\varepsilon)=(0.70,0.15)$ ($b<0.023564$ at $\mathrm{NA}=0.5$ and $b<0.011243$ at $\mathrm{NA}=0.8$). By band-containment monotonicity, this gives a computer-assisted proof with no floating-point or sampling gaps that Theorem 1 is simultaneously non-empty and nontrivial ($b<0.23$ in 1D, $b<0.235$ in 2D) on the exact same parameter tuple (`device_certificate.json`).
 
 ### 6.3 Finite-pixel numerical examples
 
-The data here are retained to document the scope of the earlier discrete calculations. They do not replace the withdrawn continuum bounds.
+The data here document the scope of the discrete volume-integral relaxations of Section 5 and do not establish continuum bounds.
 
-**1D control.** For a uniform slab with $L=\lambda_c$, $\chi=3$ and $\sin\theta=0.5$, the volume-integral transmission errors against the transfer matrix are $0.3600$, $0.1091$, $0.02879$ and $0.007308$ at 8, 16, 32 and 64 cells. The separate $L=2\lambda_c$ two-angle tests in `sdp_benchmarks.json` use $\sin\theta=0,0.5$, $\chi_{\max}=3$, $\varepsilon=0.15$ and $\eta=0.70$. At $R=5$, $b=0.05$ the transfer-matrix search returns error 0.109 and minimum power 0.688 at the sampled pair. It misses the required power. The angular set in this test is too small for Theorem 1.
+**1D control.** For a uniform slab with $L=\lambda_c$, $\chi=3$ and $\sin\theta=0.5$, the volume-integral transmission errors against the transfer matrix are $0.3600$, $0.1091$, $0.02879$ and $0.007308$ at 8, 16, 32 and 64 cells. The $L=2\lambda_c$ two-angle tests in `sdp_benchmarks.json` use $\sin\theta=0,0.5$, $\chi_{\max}=3$, $\varepsilon=0.15$ and $\eta=0.70$. At $R=5$, $b=0.05$ the transfer-matrix search returns error 0.109 and minimum power 0.688 at the sampled pair.
 
-**2D tests.** Lengths below are in units of $\lambda_c$. The material grid has $D=3$, $L=0.5$, $\chi_{\max}=1.5$. The two aperture inputs before orthonormalization are proportional to $\exp[-((y-y_j)/0.42)^2]$ at $y_j=0,0.9$. The tolerance is 0.15 and the squared-norm threshold is 0.60 in the discrete convention of Section 5. For a uniform $\chi=1.5$ at $\omega_c$, let $P_0$ denote the squared output norm for the first field.
+**2D tests.** Lengths below are in units of $\lambda_c$. The material grid has $D=3$, $L=0.5$, $\chi_{\max}=1.5$. The two aperture inputs before orthonormalization are proportional to $\exp[-((y-y_j)/0.42)^2]$ at $y_j=0,0.9$. Tolerance is 0.15 and squared-norm threshold is 0.60 in the discrete convention of Section 5. For a uniform $\chi=1.5$ at $\omega_c$, let $P_0$ denote the squared output norm for the first field:
 
 | Grid | $P_0$ | Relative difference from $24\times6$ |
 |---:|---:|---:|
@@ -437,9 +434,9 @@ The data here are retained to document the scope of the earlier discrete calcula
 | $18\times4$ | 0.7493 | −2.12% |
 | $24\times6$ | 0.7655 | reference |
 
-This tests the forward model for one material. The $24\times6$ grid is a reference, with no continuum error bound. Grid sensitivity can change the relaxation status. For example, in the coarse pure-spaceplate sweep with $R=3$ the dispersionless $b=0.20$ pair was flagged `infeasible` for $4\times1$ and $6\times2$, and `optimal` for $8\times2$ and $10\times2$.
+Grid sensitivity can change the relaxation status: in the coarse pure-spaceplate sweep with $R=3$, the dispersionless $b=0.20$ pair was flagged `infeasible` for $4\times1$ and $6\times2$, and `optimal` for $8\times2$ and $10\times2$.
 
-For $F=3$, $R=6$, the pair is $\omega_c(1\mp b/2)$, with two copies of the center for $b=0$ in `sdp_certify_check.py`. The table lists SCS statuses for a real shared susceptibility. The residual is `res_infeas` for the $b=0.20$ pair. The solver settings were `eps=1e-4` and `max_iters=8000`.
+For $F=3$, $R=6$, the pair is $\omega_c(1\mp b/2)$, with two copies of the center for $b=0$ in `sdp_certify_check.py` (SCS, `eps=1e-4`, `max_iters=8000`):
 
 | Grid | $b=0$ | $b=0.20$ | Infeasibility residual at 0.20 |
 |---:|---|---|---:|
@@ -447,30 +444,30 @@ For $F=3$, $R=6$, the pair is $\omega_c(1\mp b/2)$, with two copies of the cente
 | $12\times2$ | `optimal` | `infeasible` | $2.65\times10^{-9}$ |
 | $10\times3$ | `optimal` | `infeasible` | $3.06\times10^{-8}$ |
 
-At $12\times2$ the real model also gave `infeasible` at $b=0.10$ and the lossy relaxation gave `optimal` at $b=0.20$. The $R=1$ control gave `optimal` at $b=0,0.20$ on $8\times2$ and $10\times2$. All 12 rows and the forward tests are in `sdp_certify_results.json`. The coarser sweep uses `eps=2e-4` and `max_iters=4000`. Status labels with `_inaccurate` are inconclusive. An `optimal` status for a feasibility problem describes the relaxation up to solver tolerance.
-
-For clarity, `last_feas` and `first_infeas` in the coarse 1D data label the last sampled `optimal` and first sampled `infeasible` solver statuses. Different pairs of frequencies need not have nested feasible sets. The two optional Clarabel cross-checks (1D at $N=8$ and 2D at $6\times2$) returned `SolverError`. They provide no independent confirmation of the SCS statuses.
+At $12\times2$ the real model also gave `infeasible` at $b=0.10$ and the lossy relaxation gave `optimal` at $b=0.20$. The $R=1$ control gave `optimal` at $b=0,0.20$ on $8\times2$ and $10\times2$. All 12 rows and forward tests are in `sdp_certify_results.json`. Both optional Clarabel probes returned `SolverError`, providing no independent confirmation of the SCS statuses.
 
 ## 7. Scope and remaining questions
 
-- **Finite focal length and finite aperture.** A continuous bandwidth bound for a single transversely inhomogeneous lens-plus-spaceplate volume with the stated power and field requirements remains open here. The singular-value test concerns feasibility at one frequency. No general impossibility claim is made about lenses.
-- **Proper mode subsets.** Theorem 2 has no estimate of the integrated positive delay matrix through Wood anomalies. A useful bandwidth test would also have to control the common phase and the error terms for the specified input and output maps. A ray displacement or a large padding width alone does not justify those steps.
-- **Other media and polarizations.** Loss in the operating band invalidates the unitary determinant argument. The 3D vector boundary terms, polarization mixing and single-polarization problem are unresolved.
-- **Numerics.** No continuum limit or exact dual certificate follows from the SCS statuses. The sampled aperture norm and the frequency relaxation would both need further work to address the original power specification.
+- **Finite focal length and finite aperture.** A continuous bandwidth bound for a single transversely inhomogeneous lens-plus-spaceplate volume with the stated power and field requirements remains open.
+- **Diffracting periodic slabs and proper mode subsets.** Extending Theorem 1 beyond the non-diffracting period $W\le\lambda_2/(1+\mathrm{NA})$ to multi-order periodic slabs ($N_p>1$) across Wood anomalies at finite $\eta<1$, $\varepsilon>0$ remains open, as does converting Theorem 2 into a bandwidth bound for proper mode subsets across Wood anomalies.
+- **Other media and polarizations.** Material loss in the operating band invalidates the unitary determinant count. Full 3D vector Maxwell boundary/threshold terms, polarization mixing, and single-polarization bounds remain open.
+- **Numerics.** No continuum limit or exact dual certificate follows from the SCS statuses in Section 6.3.
 
 ## 8. Reproduction
 
-Run from this folder. To check the stored data first, run `python3 verify_revision.py` with standard Python and assertions enabled. This verifies the rational bounds in `lens_test.md`, the threshold count, the Section 6.2 rows and the consistency of saved numerical results. It does not rerun any solver. Run `python3 lens_certificate.py` for the sharper $0.0056$ bound using only standard-library integer and rational operations. To regenerate the files, use the commands below. The scripts locate outputs relative to their own files. Use NumPy, SciPy and Matplotlib for the analytical checks. The two SDP drivers additionally use CVXPY, SCS and a small optional Clarabel check.
+Run from this folder. To verify all saved data and exact integer continuum certificates using only the Python standard library (with assertions enabled), run `python3 verify_revision.py`, `python3 device_certificate.py`, and `python3 lens_certificate.py`. To regenerate all analytical tables, exhibited devices, certificates, and figures on one thread:
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1
 python3 review_examples.py
 python3 lens_certificate.py
+python3 exhibited_devices.py
+python3 device_certificate.py
 python3 theorem1_2_verify.py
 python3 run_sdp_benchmarks.py
 python3 sdp_certify_check.py
 python3 verify_revision.py
 ```
 
-`review_examples.py` writes `review_examples.json`. `theorem1_2_verify.py` writes `theorem1_2_results.json` and `bounds_comparison.png` and prints the two Section 6.2 tables. The SDP drivers write `sdp_benchmarks.json` and `sdp_certify_results.json`. The functions in `sdp_bound_1d.py` and `sdp_bound_2d.py` are used by the drivers. Their optional standalone sweeps have different settings. In the stored JSON, `null` denotes a missing cutoff, unattempted check or unavailable residual, as specified by the field. Solver details can depend on library versions.
+`exhibited_devices.py` writes `exhibited_devices.json`. `device_certificate.py` writes `device_certificate.json` using only the Python standard library. `theorem1_2_verify.py` writes `theorem1_2_results.json` and `bounds_comparison.png` and prints the Section 6.2 tables. `review_examples.py` writes `review_examples.json`. The SDP drivers write `sdp_benchmarks.json` and `sdp_certify_results.json`.

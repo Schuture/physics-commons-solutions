@@ -1,0 +1,260 @@
+{
+  "devices_1d": [
+    {
+      "name": "1D-0",
+      "description": "3-cavity Bragg spaceplate (k_end=1, k_mid=3), wide NA and 0.5% band",
+      "n_layers": 23,
+      "n_cav": 3,
+      "k_end": 1,
+      "k_mid": 3,
+      "n_min": 1.0,
+      "n_max": 2.0,
+      "L_over_lamc": 5.0415,
+      "w_op_over_2pi": 1.0083,
+      "R": 3.8,
+      "NA": 0.16,
+      "b_achieved": 0.005,
+      "eta_achieved": 0.9702290480802752,
+      "eps_achieved": 0.0466468905310076,
+      "eps_explicit_midpoint": 0.05860487492466599,
+      "lipschitz_margin_eta": 0.001087187760279773,
+      "lipschitz_margin_eps": 0.0013430924074496148,
+      "sqrt_eta_over_2": 0.49250102743047025,
+      "max_unitarity_err": 5.662137425588298e-15,
+      "theorem1_excess_at_b_achieved": -0.0023176366191411803,
+      "theorem1_b_max_1d": null,
+      "theorem1_b_max_2d_box": null,
+      "theorem1_b_max_thick_limit": null,
+      "grid": [
+        201,
+        201
+      ]
+    },
+    {
+      "name": "1D-A",
+      "description": "3-cavity Bragg spaceplate (k_end=4, k_mid=9), R~100 benchmark",
+      "n_layers": 59,
+      "n_cav": 3,
+      "k_end": 4,
+      "k_mid": 9,
+      "n_min": 1.0,
+      "n_max": 2.0,
+      "L_over_lamc": 11.751468749999997,
+      "w_op_over_2pi": 1.000125,
+      "R": 103.0,
+      "NA": 0.02,
+      "b_achieved": 9e-05,
+      "eta_achieved": 0.9643864995229302,
+      "eps_achieved": 0.050214976189636475,
+      "eps_explicit_midpoint": 0.07459469376287133,
+      "lipschitz_margin_eta": 0.0013061356863410256,
+      "lipschitz_margin_eps": 0.0018091680092081198,
+      "sqrt_eta_over_2": 0.49101591102604053,
+      "max_unitarity_err": 1.554312234475219e-14,
+      "theorem1_excess_at_b_achieved": -0.00035245495187780735,
+      "theorem1_b_max_1d": null,
+      "theorem1_b_max_2d_box": null,
+      "theorem1_b_max_thick_limit": null,
+      "grid": [
+        201,
+        201
+      ]
+    },
+    {
+      "name": "1D-B",
+      "description": "3-cavity Bragg spaceplate (k_end=7, k_mid=15), nontrivial finite-L bound",
+      "n_layers": 95,
+      "n_cav": 3,
+      "k_end": 7,
+      "k_mid": 15,
+      "n_min": 1.0,
+      "n_max": 2.0,
+      "L_over_lamc": 18.500037,
+      "w_op_over_2pi": 1.000002,
+      "R": 4185.0,
+      "NA": 0.0026,
+      "b_achieved": 1.4e-06,
+      "eta_achieved": 0.9642872972040581,
+      "eps_achieved": 0.05619550441117831,
+      "eps_explicit_midpoint": 0.08278828552182133,
+      "lipschitz_margin_eta": 0.0014833651961964622,
+      "lipschitz_margin_eps": 0.002018717809275373,
+      "sqrt_eta_over_2": 0.49099065602210246,
+      "max_unitarity_err": 2.5757174171303632e-14,
+      "theorem1_excess_at_b_achieved": -6.568459021107026e-05,
+      "theorem1_b_max_1d": 0.2019617043674145,
+      "theorem1_b_max_2d_box": 0.2082781817981705,
+      "theorem1_b_max_thick_limit": 0.113999959955664,
+      "grid": [
+        201,
+        201
+      ]
+    }
+  ],
+  "devices_2d": [
+    {
+      "name": "2D-0",
+      "description": "3-cavity 2D asymmetric slab (W=0.60 lam_c, wide NA & broadband, internal m=+/-1; k=1/3)",
+      "n_layers": 23,
+      "n_cav": 3,
+      "k_end": 1,
+      "k_mid": 3,
+      "n_min": 1.0,
+      "n_max": 2.0,
+      "W_over_lamc": 0.6052230967125,
+      "L_over_lamc": 5.034439278548319,
+      "w_op_over_2pi": 1.0087051611875,
+      "R": 2.7389391291806175,
+      "NA": 0.18973665961010283,
+      "b_achieved": 0.007500000000000006,
+      "eta_achieved": 0.9705376142261352,
+      "eps_achieved": 0.038788339428262965,
+      "eps_explicit_midpoint": 0.0628905248893768,
+      "lipschitz_margin_eta": 0.01045187482436255,
+      "lipschitz_margin_eps": 0.01315620084490429,
+      "sqrt_eta_over_2": 0.4925793373219524,
+      "max_unitarity_err": 6.326050176292234e-14,
+      "reciprocity_err": 5.415423816882184e-13,
+      "rcwa_convergence": {
+        "M1_vs_M12": 0.008981415449898564,
+        "M2_vs_M12": 4.768607118231242e-05,
+        "M3_vs_M12": 6.823548323862233e-08,
+        "M4_vs_M12": 1.6081528996981908e-10,
+        "M6_vs_M12": 3.8728192009260313e-13,
+        "M8_vs_M12": 7.834421541851869e-13,
+        "M10_vs_M12": 6.338169178627423e-13,
+        "max_5pt_M8_vs_M12": 7.834421541851869e-13
+      },
+      "full_stack_p2_fem_check": [
+        {
+          "n_sub_per_layer": 3,
+          "t_RL_err": 0.04972697320521132,
+          "r_L_err": 0.0156687224166985
+        },
+        {
+          "n_sub_per_layer": 6,
+          "t_RL_err": 0.003242920040581818,
+          "r_L_err": 0.0010151432174357532
+        },
+        {
+          "n_sub_per_layer": 12,
+          "t_RL_err": 0.0002047939389705104,
+          "r_L_err": 6.40797492997675e-05
+        }
+      ],
+      "diff_vs_1d_y_average": 0.16425563549728656,
+      "theorem1_excess_at_b_achieved": -0.005758117795369731,
+      "theorem1_b_max_2d": null,
+      "theorem1_b_max_thick_limit": null,
+      "grid": [
+        21,
+        25
+      ],
+      "M_fourier": 8
+    },
+    {
+      "name": "2D-A",
+      "description": "3-cavity 2D asymmetric slab (W=0.60 lam_c, internal m=+/-1 modes; k=4/9)",
+      "n_layers": 59,
+      "n_cav": 3,
+      "k_end": 4,
+      "k_mid": 9,
+      "n_min": 1.0,
+      "n_max": 2.0,
+      "W_over_lamc": 0.5994313645969954,
+      "L_over_lamc": 11.868085546435537,
+      "w_op_over_2pi": 0.9990522743283257,
+      "R": 53.28688173642388,
+      "NA": 0.02631102171084617,
+      "b_achieved": 0.00014422288822262886,
+      "eta_achieved": 0.9639590351961462,
+      "eps_achieved": 0.037922359546581214,
+      "eps_explicit_midpoint": 0.057125258399326986,
+      "lipschitz_margin_eta": 0.00851788679309562,
+      "lipschitz_margin_eps": 0.011944063308339341,
+      "sqrt_eta_over_2": 0.49090707756054663,
+      "max_unitarity_err": 3.1108027435985264e-12,
+      "reciprocity_err": 3.841746121107231e-12,
+      "rcwa_convergence": {
+        "M1_vs_M12": 0.3497601448822541,
+        "M2_vs_M12": 0.0006068330636824214,
+        "M3_vs_M12": 2.186215861185019e-06,
+        "M4_vs_M12": 1.821563665378935e-09,
+        "M6_vs_M12": 3.1851357664269633e-11,
+        "M8_vs_M12": 3.309907582292494e-11,
+        "M10_vs_M12": 7.029470034119344e-11,
+        "max_5pt_M8_vs_M12": 6.729500761852734e-11
+      },
+      "full_stack_p2_fem_check": [
+        {
+          "n_sub_per_layer": 6,
+          "t_RL_err": 0.14252926098060867,
+          "r_L_err": 0.046454503661587834
+        },
+        {
+          "n_sub_per_layer": 12,
+          "t_RL_err": 0.008977045609542303,
+          "r_L_err": 0.0028713040267513124
+        },
+        {
+          "n_sub_per_layer": 24,
+          "t_RL_err": 0.0005623546776576175,
+          "r_L_err": 0.00017956385744258236
+        }
+      ],
+      "diff_vs_1d_y_average": 0.9615311200945734,
+      "theorem1_excess_at_b_achieved": -0.0013798980125651927,
+      "theorem1_b_max_2d": null,
+      "theorem1_b_max_thick_limit": null,
+      "grid": [
+        21,
+        25
+      ],
+      "M_fourier": 8
+    },
+    {
+      "name": "2D-B",
+      "description": "3-cavity 2D asymmetric slab (W=0.40 lam_c, nontrivial 2D bound; k=8/17)",
+      "n_layers": 107,
+      "n_cav": 3,
+      "k_end": 8,
+      "k_mid": 17,
+      "n_min": 1.0,
+      "n_max": 2.0,
+      "W_over_lamc": 0.3998230076221757,
+      "L_over_lamc": 21.05449292423575,
+      "w_op_over_2pi": 0.9995575190554392,
+      "R": 4715.655715840707,
+      "NA": 0.0021098475468861095,
+      "b_achieved": 9.273868064794445e-07,
+      "eta_achieved": 0.9641991833625061,
+      "eps_achieved": 0.030234933355514065,
+      "eps_explicit_midpoint": 0.04742023121696777,
+      "lipschitz_margin_eta": 0.00856753992122683,
+      "lipschitz_margin_eps": 0.010024883934042338,
+      "sqrt_eta_over_2": 0.49096822284199465,
+      "max_unitarity_err": 4.4560541314725157e-10,
+      "reciprocity_err": 1.516765491019261e-09,
+      "rcwa_convergence": {
+        "M1_vs_M12": 0.9990039099219189,
+        "M2_vs_M12": 0.004838354525697088,
+        "M3_vs_M12": 3.0645582693730176e-05,
+        "M4_vs_M12": 1.07958751634063e-08,
+        "M6_vs_M12": 7.57477410686283e-09,
+        "M8_vs_M12": 8.475697404112125e-09,
+        "M10_vs_M12": 1.1751002638621327e-08,
+        "max_5pt_M8_vs_M12": 1.008275152869932e-08
+      },
+      "full_stack_p2_fem_check": null,
+      "diff_vs_1d_y_average": 0.9850130933594123,
+      "theorem1_excess_at_b_achieved": -6.124216439997018e-05,
+      "theorem1_b_max_2d": 0.20562204353996394,
+      "theorem1_b_max_thick_limit": 0.12777265135971286,
+      "grid": [
+        21,
+        25
+      ],
+      "M_fourier": 8
+    }
+  ]
+}
