@@ -1,0 +1,7 @@
+# PC-4031: Stripped-envelope SNe: tests for bimodality in ejecta mass, Fe II velocity and H/He line strengths across IIb, Ib, Ic and Ic-BL
+
+In public, non-volume-limited literature samples, exact-measured log M_ej shows no evidence for bimodality (N=119: dip p=0.900, ΔBIC(2 vs 1 components)=−13.3), while Fe II λ5169 velocities at +10 d including Ic-BL prefer two modes at 6853 and 18310 km/s (N=65; Ashman D=4.74; two-Gaussian vs skew-normal p=0.010), a split not favoured for IIb+Ib+Ic without PTF12gzk (ΔBIC=−7.9). For Hα, a unimodal M_H curve-of-growth model plus an additive floor has higher likelihood than an equal-parameter two-Gaussian mixture at 0, +10 and +15 d; for He I λ5876, a unimodal M_He model (1D Sobolev, γ=1, σ≤1.0 dex) is disfavoured against a censored bimodal one (likelihood-ratio statistic 16.81 at 0 d and 14.38 at +10 d, bootstrap p=0.0033).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4031
+
+Limits: The He I preference depends on the 1D model and sample selection: about 8-12% omitted transitional Ib/c events, or a steeper curve of growth with wider scatter, can remove it. The evidence against weak 56Ni mixing as the cause of missing He is indirect (the paired 1.50x heating-proxy ratio has a 95% CI of 0.73-5.40; the 1.91x figure combines ratios from different samples). Unimodality is not uniform across all mass samples and tests: the Taddia et al. (2018) hydrodynamical masses fail the dip test (p=0.002), which the analysis attributes to the discrete model grid.
