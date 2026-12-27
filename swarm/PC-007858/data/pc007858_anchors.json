@@ -1,0 +1,31 @@
+{
+  "sources": {
+    "chiral_eft": "Goettling, Hoff, Hebeler & Schwenk, PRC 113, 055804 (2026), arXiv:2512.19593v2, Zenodo 18983106 (N3LO_beta_X2D.txt)",
+    "pqcd_cfl_nlo": "Geissel, Gorda & Braun (2025), arXiv:2504.03834 (gamma1_CFL = 4 - 4/3 ms_bar^2 + 40.9 alpha_s, gamma1_2SC = 4/3 + 9.17 alpha_s, Delta_CFL(2.6 GeV) <= 140 MeV 95% CI)",
+    "pqcd_cfl_joint": "Tang, Huang & Fan (2026), arXiv:2606.03707v3 (Delta_CFL(2.6 GeV) <= 194 MeV LO, <= 82 MeV partial NLO, <= 139 MeV marginalized kappa in [-1.1, 0])",
+    "astrophysical_obs": "Brandes & Weise, PRD 111, 034005 (2025), arXiv:2412.05923 (M_max >= 2.08 M_sun, R_1.4 ~ 11.4-12.7 km, Lambda_1.4 <= 580, n_c(2.1 M_sun) = 3.8 +0.6/-0.7 n0)",
+    "rgnjl_benchmark": "Xie & Xia (2026), arXiv:2612.26189 (RKH vacuum: L'=602.3 MeV, mu0=md0=5.5 MeV, ms0=140.7 MeV, G_S=1.835/L'^2, K=12.36/L'^5; bare QS T_600=0.0996 [0.0775,0.1157], eps(T=0)=1777 [1575,2029] MeV/fm^3)"
+  },
+  "pqcd_2p6GeV_bounds_MeV": {
+    "LO_95": 194.0,
+    "NLO_sym_2504": 140.0,
+    "NLO_joint_2606": 82.0,
+    "NLO_marg_kappa_2606": 139.0
+  },
+  "ns_constraints": {
+    "M_max_min_Msun": 2.08,
+    "R_1p4_km_range": [
+      10.7,
+      13.5
+    ],
+    "Lambda_1p4_max": 580.0
+  },
+  "rkh_params": {
+    "Lambda_prime_MeV": 602.3,
+    "m_u0_MeV": 5.5,
+    "m_d0_MeV": 5.5,
+    "m_s0_MeV": 140.7,
+    "G_S_dimless": 1.835,
+    "K_dimless": 12.36
+  }
+}
