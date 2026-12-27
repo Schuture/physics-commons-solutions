@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
-"""
-Self-contained reconciliation and systematic-uncertainty analysis for PC-013894:
-"Continuum normalization of hot-QCD topological susceptibility across temperatures".
+"""Common-scheme lattice comparison for PC-013894.
 
-Reads ONLY JSON files in submission/PC-013894/data/ (zero network or ./.tmp/ deps).
-Outputs submission/PC-013894/results_summary.json and printed diagnostic tables.
-
-Run with:
-  TMPDIR=./.tmp/PC-013894 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-  MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 submission/PC-013894/analyze_chi.py
+Run python3 analyze_chi.py from this directory. The input tables in data/
+and companion modules suffice for an offline calculation.
+The outputs are results_summary.json and result.json. See README.md for fast checks.
 """
 import json
 import math
@@ -18,8 +13,11 @@ import mpmath as mp
 import numpy as np
 from scipy.integrate import quad, solve_ivp
 from scipy.interpolate import CubicSpline
-from scipy.optimize import brentq, curve_fit
+from scipy.optimize import brentq
 from scipy.special import ive
+
+from correlated_fit import correlated_fits
+from make_result import write_result
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, "data")
@@ -101,6 +99,8 @@ def run_as_pt(mu0, as0, mu1, nf, loops=4):
         rtol=1e-12,
         atol=1e-15,
     )
+    if not sol.success:
+        raise RuntimeError(f"Coupling evolution failed: {sol.message}")
     return float(sol.y[0, -1] * math.pi)
 
 
@@ -130,6 +130,8 @@ def run_as_from_lambda(mu, lam, nf, loops=4):
         rtol=1e-12,
         atol=1e-15,
     )
+    if not sol.success:
+        raise RuntimeError(f"Coupling evolution failed: {sol.message}")
     return float(sol.y[0, -1] * math.pi)
 
 
@@ -164,6 +166,8 @@ def run_mass(mu0, m0, as0, mu1, nf, loops=3):
         rtol=1e-12,
         atol=1e-15,
     )
+    if not sol.success:
+        raise RuntimeError(f"Mass evolution failed: {sol.message}")
     return float(math.exp(sol.y[1, -1]))
 
 
@@ -249,6 +253,8 @@ def dhlm_ode_pair(k, m, r0=1e-5, Rmax=None, rtol=1e-9, atol=1e-11):
         return [-u1 * u1 - 2.0 * b1 * u1 + v1, -u2 * u2 - 2.0 * b2 * u2 + v2, u1 + u2]
 
     sol = solve_ivp(rhs, (math.log(r0), math.log(Rmax)), [u1_0, u2_0, S_0], method="DOP853", rtol=rtol, atol=atol)
+    if not sol.success:
+        raise RuntimeError(f"DHLM ODE failed at m={m}, k={k}: {sol.message}")
     tail = -1.0 / (m * Rmax**3) if m > 0 else 0.0  # int_{Rmax}^inf (-3/(m r^4)) dr
     return float(sol.y[2, -1] + tail)
 
@@ -283,7 +289,7 @@ def module_0_dhlm(dhlm_json):
         m0_table.append({"L": L, "val": val, "err_vs_alpha_half": val - ALPHA_HALF})
     print(f"  Exact m=0 alpha(1/2) = {ALPHA_HALF:.10f}; L=60 err={m0_table[3]['err_vs_alpha_half']:+.2e}, L=1000 err={m0_table[-1]['err_vs_alpha_half']:+.2e}")
 
-    # Direct ODE verification at m=0.1, 0.5, 2.0 (L=15, 25, 40; analytic tail -1/(m*Rmax^3))
+    # Direct ODE verification at m=0.1, 0.2 (L=15, 25, 40; analytic tail -1/(m*Rmax^3))
     # Plus extra size L=40 beyond L=25 and 1/L Richardson extrapolation
     ode_checks = []
     for m in [0.1, 0.2]:
@@ -359,15 +365,17 @@ def build_ctop_interp(ding_json):
         [r for r in ding_json["ctop_scan_extracted"] if sum(r["color"]) > 0.1],
         key=lambda r: r["T_MeV"],
     )
-    Ts = np.array([r["T_MeV"] for r in scan], dtype=float)
-    Cs = np.array([r["Ctop"] for r in scan], dtype=float)
-    CEs = np.array([r["Ctop_err"] for r in scan], dtype=float)
-    # Replace T=210.5 finite-a point? Keep scan for T<=168.4 and continuum anchor at 210.8 MeV
-    # Also track finite-a vs continuum uncertainty at 210.8 MeV (1.81(10) vs 2.04(3))
-    Ts_c = np.array([70.2, 93.5, 105.2, 120.3, 140.3, 168.4, 210.8, 280.6, 1000.0])
-    Cs_c = np.array([0.980, 0.989, 1.012, 1.059, 1.139, 1.502, 1.81, 1.992, 2.000])
-    CEs_c = np.array([0.021, 0.026, 0.011, 0.021, 0.028, 0.028, 0.10, 0.050, 0.020])
-    # Note: scan at 210.5 is 2.038(34), so continuum-vs-finite-a envelope adds ~0.10 near 210 MeV
+    # The digitized red scan is at finite spacing. Use the continuum
+    # estimate near 211 MeV, as in the original response prescription.
+    anchor = ding_json["continuum_T210p8_MeV"]
+    scan_nodes = [r for r in scan if abs(r["T_MeV"] - anchor["T_MeV"]) > 1]
+    nodes = sorted(scan_nodes + [anchor], key=lambda r: r["T_MeV"])
+    Ts_c = np.array([r["T_MeV"] for r in nodes] + [1000.0])
+    Cs_c = np.array([round(r["Ctop"], 3) for r in nodes] + [2.0])
+    # The last two response widths were analyst choices. These widths
+    # are descriptive only and do not enter the fit covariance.
+    CEs_c = np.array([round(r["Ctop_err"], 3) for r in nodes] + [0.02])
+    CEs_c[-2] = 0.05
 
     def ctop(T):
         if T <= Ts_c[0]:
@@ -376,11 +384,14 @@ def build_ctop_interp(ding_json):
             return 2.0, 0.02
         return float(np.interp(T, Ts_c, Cs_c)), float(np.interp(T, Ts_c, CEs_c))
 
-    return ctop, {"Ts": Ts_c.tolist(), "Cs": Cs_c.tolist(), "CEs": CEs_c.tolist(), "raw_scan": scan}
+    return ctop, {"Ts": Ts_c.tolist(), "Cs": Cs_c.tolist(), "CEs": CEs_c.tolist(), "raw_scan": scan,
+                  "note": "Ctop=2 at T>=300 MeV. Last two widths are model choices. Fits hold Ctop fixed."}
 
 
 def module_A_scheme(ding_json):
     print("\n=== MODULE A: Isospin Breaking & Mass-Rescaling Conventions ===")
+    assert ding_json["H_phys_inv"] == H_PHYS_INV
+    assert ding_json["H_phys_inv_err"] == H_PHYS_INV_ERR
     z, dz = Z_UD, Z_UD_ERR
     # 2-flavor LO ChPT / leading DIGA
     f_ib_2f = 4.0 * z / (1.0 + z) ** 2
@@ -439,6 +450,42 @@ def module_A_scheme(ding_json):
 # ==============================================================================
 # Module B: N_f = 2+1 -> 2+1+1 Charm-Quark Matching & DIGA Benchmarks
 # ==============================================================================
+def density_constant_msbar(nf, c2=C2_MS):
+    """SU(3) coefficient of (4 pi / alpha_s)^6, arXiv:2001.03383 (3.3)."""
+    return math.exp(C0_MS + 3.0 * C1_MS + nf * c2) / 2.0
+
+
+def check_diga_conventions():
+    """Compare products, keeping scheme and flavor convention fixed.
+
+    arXiv:1508.06917 (16)-(17) prints a finite-decimal exponent at Nf=0.
+    arXiv:1606.03145 (9) uses the 2 pi convention at nonzero Nf.
+    """
+    exponent = 3.0 * C1_MS + 6.0 * math.log(2.0)
+    d_printed = math.exp(5.0 / 6.0 - 4.534122) / math.pi**2
+    d_analytic = math.exp(5.0 / 6.0 + exponent) / math.pi**2
+    c = density_constant_msbar(0)
+    rel_printed = d_printed / (64 * c) - 1
+    # At Nf=3,4 we simply multiply both sides by the SAME flavor factor.
+    ratios = []
+    for nf in (0, 3, 4):
+        for alpha in (0.2, 0.336, 0.5):
+            lhs = d_analytic * math.exp(nf * C2_MS) * (2 * math.pi / alpha)**6
+            rhs = density_constant_msbar(nf) * (4 * math.pi / alpha)**6
+            ratios.append(lhs / rhs)
+    err = max(abs(r - 1) for r in ratios)
+    assert abs(rel_printed) < 1e-6 and err < 1e-13
+    print(f"  DIGA convention check: d_printed/(64 C)={1+rel_printed:.10f}, "
+          f"max relative difference with analytic exponent={err:.2g}")
+    return {
+        "C_Nf0_4pi": c, "d_Nf0_2pi_printed": d_printed,
+        "d_Nf0_2pi_analytic": d_analytic, "analytic_exponent": exponent,
+        "d_printed_over_64C": 1 + rel_printed,
+        "d_analytic_over_C": d_analytic / c,
+        "max_relative_product_error_same_flavor_factor": err,
+    }
+
+
 def module_B_charm_and_diga(gamma_S_tilde):
     print("\n=== MODULE B: 4-loop QCD RG, N_f=2+1 -> 2+1+1 Charm Matching & DIGA ===")
     # Anchor from alpha_s^(5)(M_Z) = 0.1180(9), decoupling at m_b=4.18, m_c=1.27
@@ -457,17 +504,20 @@ def module_B_charm_and_diga(gamma_S_tilde):
     lam5_p, lam4_p, lam3_p, *_ = lambdas_from_as_mz(AS_MZ + AS_MZ_ERR)
     lam5_m, lam4_m, lam3_m, *_ = lambdas_from_as_mz(AS_MZ - AS_MZ_ERR)
     _, lam4_alt, lam3_alt, *_ = lambdas_from_as_mz(AS_MZ, c2_sign=-1.0)
-    print(f"  From alpha_s^(5)(M_Z)={AS_MZ}({int(AS_MZ_ERR*1e4)}):")
+    print(f"  From alpha_s^(5)(M_Z)={AS_MZ:.4f}({int(AS_MZ_ERR*1e4)}):")
     print(f"    Lambda^(5) = {lam5*1000:.1f} +/- {(lam5_p-lam5_m)*500:.1f} MeV")
     print(f"    Lambda^(4) = {lam4*1000:.1f} +/- {(lam4_p-lam4_m)*500:.1f} MeV (2001.03383/PDG: 292(16) MeV; -11/72 sign: {lam4_alt*1000:.1f} MeV)")
     print(f"    Lambda^(3) = {lam3*1000:.1f} +/- {(lam3_p-lam3_m)*500:.1f} MeV; alpha_s^(3)(1.5 GeV) = {as3_1p5:.4f} (Petreczky: 0.336)")
 
-    # Exact 1-loop massive-charm matching factor R_c(T) = chi_{2+1+1}(T) / chi_{2+1}(T)
-    # Decoupling-exact as m_c -> inf: F_c(x) = x^(1/3) * exp(2 * gamma_S_tilde(x)) -> 1 - 2/(75 x^2)
+    # One-loop-inspired model for the massive-charm matching factor R_c(T) = chi_{2+1+1}(T) / chi_{2+1}(T)
+    # Central prescription as m_c -> inf: F_c(x) = x^(1/3) * exp(2 * gamma_S_tilde(x)) -> 1 - 2/(75 x^2)
+    as5_mb_central = run_as_pt(MZ_GEV, AS_MZ, MB_MB_GEV, 5)
+    as4_mb_central = as5_mb_central * (1 + (11.0 / 72.0) * (as5_mb_central / math.pi)**2)
+
     def compute_Rc_grid(T_GeV, mc0=MC_MC_GEV, mu_fac=math.pi, det_mode="fF", n_grid=800, lam_max=8.0, msbar_shift=False, use_gpy=False, massless_charm=False, run_mc=True):
         mu = max(1.0, mu_fac * T_GeV)
         if run_mc:
-            as4_m = run_as_pt(MB_MB_GEV, run_as_pt(MZ_GEV, AS_MZ, MB_MB_GEV, 5) * (1.0 + (11.0 / 72.0) * (run_as_pt(MZ_GEV, AS_MZ, MB_MB_GEV, 5) / math.pi) ** 2), mc0, 4)
+            as4_m = run_as_pt(MB_MB_GEV, as4_mb_central, mc0, 4)
             mc_mu = run_mass(mc0, mc0, as4_m, mu, 4)
         else:
             mc_mu = mc0
@@ -475,24 +525,24 @@ def module_B_charm_and_diga(gamma_S_tilde):
         ff = 1.0 if massless_charm else f_F_debye(w)
         fd = ff if det_mode == "fF" else (0.0 if det_mode == "0" else 1.0)
         Afn = A12_gpy if use_gpy else A12_bn
-        # Midpoint rule on [0, lam_max] with n_grid points (clean convergence check!)
+        # Midpoint rule on [0, lam_max] with n_grid points
         h = lam_max / n_grid
         lams = (np.arange(n_grid) + 0.5) * h
         num = 0.0
         den = 0.0
-        for l in lams:
-            l2 = l * l
-            a12 = Afn(l)
+        for lam in lams:
+            l2 = lam * lam
+            a12 = Afn(lam)
             S3 = 3.0 * l2 + a12
-            w3 = (l**7) * math.exp(-S3)
+            w3 = (lam**7) * math.exp(-S3)
             den += w3
             S4 = (1.0 / 3.0) * l2 * (9.0 + ff) + a12 * (1.0 - fd / 6.0)
-            x = mc_mu * l / (math.pi * T_GeV)
+            x = mc_mu * lam / (math.pi * T_GeV)
             if massless_charm:
                 fc = (x ** (1.0 / 3.0)) * math.exp(2.0 * ALPHA_HALF)
             else:
                 fc = (x ** (1.0 / 3.0)) * math.exp(2.0 * gamma_S_tilde(x))
-            num += (l**7) * math.exp(-S4) * fc
+            num += (lam**7) * math.exp(-S4) * fc
         val = num / den
         if msbar_shift:
             val *= math.exp(-1.0 / 33.0)
@@ -557,6 +607,8 @@ def module_B_charm_and_diga(gamma_S_tilde):
                 "Rc_det1": vars_vals[2],
                 "Rc_mu_half": vars_vals[3],
                 "Rc_mu_two": vars_vals[4],
+                "Rc_mc_low": vars_vals[5],
+                "Rc_mc_high": vars_vals[6],
             }
         )
         print(
@@ -564,7 +616,7 @@ def module_B_charm_and_diga(gamma_S_tilde):
             f"{mc_mu*1000:6.1f}  {ff:.3f}   {r_norun:6.4f}      {r_ms:6.4f}"
         )
 
-    # Full 1-loop & 2-loop DIGA calculation (Boccaletti & Nogradi 2001.03383)
+    # One-loop and RG-improved DIGA calculation (Boccaletti & Nogradi 2001.03383)
     def diga_chi_GeV4(T_GeV, nf, lam_qcd_GeV, mu_fac=math.pi, two_loop=True, use_gpy=False, c2=C2_MS, flavor_3p1=False, ms_over_ml=H_PHYS_INV):
         mu = max(0.8, mu_fac * T_GeV)
         asm = run_as_from_lambda(mu, lam_qcd_GeV, nf)
@@ -577,7 +629,7 @@ def module_B_charm_and_diga(gamma_S_tilde):
         else:
             mc_mu = run_mass(MC_MC_GEV, MC_MC_GEV, run_as_from_lambda(MC_MC_GEV, lam_qcd_GeV, nf), mu, nf)
             masses = [ml_mu, ml_mu, ms_mu, mc_mu]
-        C = math.exp(C0_MS + 3.0 * C1_MS + nf * c2) / 2.0
+        C = density_constant_msbar(nf, c2)
         Afn = A12_gpy if use_gpy else A12_bn
         exp2 = (b1 - 12.0 * b0 + 8.0 * nf) * asm / (4.0 * math.pi) if two_loop else 0.0
         pref = (
@@ -590,14 +642,14 @@ def module_B_charm_and_diga(gamma_S_tilde):
             * float(np.prod(masses))
         )
 
-        def integ(l):
-            if l <= 0.0:
+        def integ(lam):
+            if lam <= 0.0:
                 return 0.0
-            S = (1.0 / 3.0) * l * l * (6.0 + nf) + Afn(l) * (1.0 + (3.0 - nf) / 6.0)
-            return (l ** (b0 + nf - 5.0)) * ((l * mu / (math.pi * T_GeV)) ** exp2) * math.exp(-S)
+            S = (1.0 / 3.0) * lam * lam * (6.0 + nf) + Afn(lam) * (1.0 + (3.0 - nf) / 6.0)
+            return (lam ** (b0 + nf - 5.0)) * ((lam * mu / (math.pi * T_GeV)) ** exp2) * math.exp(-S)
 
-        I, _ = quad(integ, 0.0, 15.0, epsabs=1e-13, epsrel=1e-10)
-        return float(pref * I)
+        integral, _ = quad(integ, 0.0, 15.0, epsabs=1e-13, epsrel=1e-10)
+        return float(pref * integral)
 
     # Cross-check against 2001.03383 benchmark: 3+1 flavor, T=2000 MeV, Lambda4=292 MeV
     chi_bn_1L = diga_chi_GeV4(2.0, 4, 0.292, two_loop=False, flavor_3p1=True)
@@ -607,19 +659,19 @@ def module_B_charm_and_diga(gamma_S_tilde):
     assert abs(ln_bn_2L - 1.15) < 0.25, f"2001.03383 benchmark mismatch: {ln_bn_2L}"
     print(f"\n  2001.03383 benchmark (T=2 GeV, 3+1, Lambda4=292 MeV): 1L ln(chi/MeV^4)={ln_bn_1L:.3f}, 2L={ln_bn_2L:.3f} (paper 2L: 1.15(3)(46))")
 
-    # Audit Petreczky 2016 "+11%" remark at T=1 GeV
+    # Separate charm comparison with alternative running/screening prescriptions
     c3_1_m = diga_chi_GeV4(1.0, 3, lam3, two_loop=True, ms_over_ml=20.0)
     c4_1_m = diga_chi_GeV4(1.0, 4, lam4, two_loop=True, ms_over_ml=20.0)
     c3_1_pv = diga_chi_GeV4(1.0, 3, 0.332, two_loop=True, use_gpy=True, c2=C2_PV, ms_over_ml=20.0)
     c4_1_pv_same = diga_chi_GeV4(1.0, 4, 0.332, two_loop=True, use_gpy=True, c2=C2_PV, ms_over_ml=20.0)
     c4_1_pv_292 = diga_chi_GeV4(1.0, 4, 0.292, two_loop=True, use_gpy=True, c2=C2_PV, ms_over_ml=20.0)
     print(
-        f"  Petreczky 2016 '+11%' audit (T=1 GeV, H=1/20): matched 2L BN MSbar chi4/chi3={c4_1_m/c3_1_m:.4f}, "
+        f"  Charm-model comparison (T=1 GeV, H=1/20): matched 2L BN MSbar chi4/chi3={c4_1_m/c3_1_m:.4f}, "
         f"2L GPY PV (L4=292/L3=332)={c4_1_pv_292/c3_1_pv:.4f}, "
         f"same Lambda3=332 (chi4/chi3)^(1/4)={(c4_1_pv_same/c3_1_pv)**0.25:.4f} (chi4/chi3={c4_1_pv_same/c3_1_pv:.4f})"
     )
 
-    # Also compute exact 2-loop DIGA at T=400, 500, 600, 1000 MeV for N_f=3 and N_f=4 (physical H=1/27.42)
+    # Also compute RG-improved DIGA at T=400, 500, 600, 1000 MeV for N_f=3 and N_f=4 (physical H=1/27.42)
     diga_table = []
     for TMeV in [400, 500, 600, 1000]:
         T = TMeV / 1000.0
@@ -665,7 +717,7 @@ def module_B_charm_and_diga(gamma_S_tilde):
         if T_MeV <= 200.0:
             return 1.0, 0.0
         if T_MeV < 250.0:
-            # Smooth linear ramp from 1.0 at 200 to Rc(250) at 250 (charm exponentially suppressed f_F < 0.025)
+            # Analyst convention: linear ramp from 1.0 at 200 to Rc(250) at 250.
             f = (T_MeV - 200.0) / 50.0
             r250 = float(rc_vals[0])
             e250 = float(rc_errs[0])
@@ -673,6 +725,7 @@ def module_B_charm_and_diga(gamma_S_tilde):
         return float(rc_cs(math.log(T_MeV))), max(0.0, float(rce_cs(math.log(T_MeV))))
 
     return Rc_fn, {
+        "diga_prefactor_conventions": check_diga_conventions(),
         "qcd_rg": {
             "as_MZ": AS_MZ,
             "as_MZ_err": AS_MZ_ERR,
@@ -774,7 +827,7 @@ def module_C_audits(bmwc_json, pet_json, ath_json, bn24_json, bo_json, tw_json, 
     bmwc_interp_lin = make_loglog_interp(bm_T, bm_c14_iso_h, bm_e14_iso_h, method="linear")
     bmwc_interp_ib = make_loglog_interp(bm_T, bm_c14_ib, bm_e14_ib, method="cubic")
 
-    # 1. Kotov 2025 BMWc IB-mismatch check
+    # 1. Check the isospin convention of the BMWc overlay in Kotov 2025
     ib_mismatch = []
     for r in kt_json["bmwc_as_plotted_by_kotov2025"]:
         t = r["T_MeV"]
@@ -784,13 +837,13 @@ def module_C_audits(bmwc_json, pet_json, ath_json, bn24_json, bo_json, tw_json, 
             {
                 "T_MeV": t,
                 "plotted_by_kotov2025": r["chi14_MeV"],
-                "bmwc_tableS9_iso_broken": ib_ref,
+                "bmwc_tabulated_iso_broken": ib_ref,
                 "bmwc_iso_sym": iso_ref,
                 "ratio_plotted_to_ib": r["chi14_MeV"] / ib_ref,
                 "ratio_plotted_to_iso": r["chi14_MeV"] / iso_ref,
             }
         )
-    print(f"  Kotov 2025 vs BMWc IB check: max |plotted/iso_broken - 1| = {max(abs(r['ratio_plotted_to_ib']-1) for r in ib_mismatch):.4f}; plotted/iso_sym ~ {np.mean([r['ratio_plotted_to_iso'] for r in ib_mismatch]):.4f} (expected 0.88^1/4={0.88**0.25:.4f})")
+    print(f"  Kotov 2025 vs BMWc IB check: max |plotted/iso_broken - 1| = {max(abs(r['ratio_plotted_to_ib']-1) for r in ib_mismatch):.2e}; plotted/iso_sym ~ {np.mean([r['ratio_plotted_to_iso'] for r in ib_mismatch]):.4f} (includes the light-mass shift)")
 
     # 2. Kotov 2025 alternative continuum extrapolations (200, 300, 400, 500, 600 MeV)
     kt_extrap_audit = {}
@@ -886,7 +939,7 @@ def module_C_audits(bmwc_json, pet_json, ath_json, bn24_json, bo_json, tw_json, 
     print("  Kotov WBZM lambda_W scaling at T=300 MeV:", [(w["ensemble"], round(w["lambda_W_MeV"], 1), int(round(w["lambda_W_over_a2"]))) for w in wbzm_T300_scaling])
     print(f"  Kotov WBZM across {len(kt_wbzm)} matched pts (T=154..578 MeV): geom/BMW = [{min(r['geom_over_bmwc'] for r in kt_wbzm):.2f}, {max(r['geom_over_bmwc'] for r in kt_wbzm):.2f}], geom_Rs/BMW = [{min(r['geom_Rs_over_bmwc'] for r in kt_wbzm):.2f}, {max(r['geom_Rs_over_bmwc'] for r in kt_wbzm):.2f}]")
 
-    # Expected true |Q|>=1 counts on D96 (Ls = 5.46 fm, N_conf = 500..1000)
+    # Reference estimates of |Q|>=1 counts (dominant |Q|=1 assumption) on D96 (Ls = 5.46 fm, N_conf = 500..1000)
     d96_q_counts = []
     Ls_d96 = 5.46
     for tf in [300.0, 347.0, 433.0, 577.0, 722.0]:
@@ -894,8 +947,12 @@ def module_C_audits(bmwc_json, pet_json, ath_json, bn24_json, bo_json, tw_json, 
         chi_fm4 = (bm_v / HBARC) ** 4
         V_fm4 = (Ls_d96**3) * (HBARC / tf)
         q2 = chi_fm4 * V_fm4
-        d96_q_counts.append({"T_MeV": tf, "chi14_bmwc_iso_MeV": bm_v, "Q2_true_per_cfg": q2, "expected_nonzero_500": q2 * 500, "expected_nonzero_1000": q2 * 1000})
-    print("  D96 expected true |Q|>=1 (N=1000):", [(d["T_MeV"], round(d["expected_nonzero_1000"], 3)) for d in d96_q_counts])
+        d96_q_counts.append({
+            "T_MeV": tf, "chi14_bmwc_iso_MeV": bm_v, "Q2_reference_per_cfg": q2,
+            "expected_nonzero_upper_500": q2 * 500, "expected_nonzero_upper_1000": q2 * 1000,
+        })
+    print("  D96 BMWc-based upper estimate of |Q|>=1 (N=1000):",
+          [(d["T_MeV"], round(d["expected_nonzero_upper_1000"], 3)) for d in d96_q_counts])
 
     # D96 raw fermionic high-T slope check (Nt=10, 8, 6: 346.7, 433.3, 577.8 MeV)
     d96_hi = sorted([p for p in kt_json["chi_ferm_raw"]["D96"] if p["T_MeV"] >= 340.0], key=lambda x: x["T_MeV"])
@@ -960,6 +1017,13 @@ def module_C_audits(bmwc_json, pet_json, ath_json, bn24_json, bo_json, tw_json, 
     ye_j = [r["chi14_err_MeV"] for r in lv]
     y4_j = [v**4 for v in y_j]
     y4e_j = [4 * v**3 * e for v, e in zip(y_j, ye_j)]
+
+    def bmwc_2p1(t):
+        """Match the native BMWc fourth root and its input error to 2+1."""
+        factor = Rc_fn(t)[0]**(-0.25)
+        return tuple(x * factor for x in bmwc_interp_iso(t))
+
+    bm250, bm250e = bmwc_2p1(250.)
     jl_fits = {
         "chi14_lin_a2_3pts": fit_line_wls(a2_j, y_j, ye_j),
         "chi14_lin_a2_2finest": fit_line_wls(a2_j[:2], y_j[:2], ye_j[:2]),
@@ -967,10 +1031,12 @@ def module_C_audits(bmwc_json, pet_json, ath_json, bn24_json, bo_json, tw_json, 
         "chi_lin_a4_3pts": fit_line_wls([x * x for x in a2_j], y4_j, y4e_j),
         "chi_lin_a2_3pts": fit_line_wls(a2_j, y4_j, y4e_j),
         "Nt16_largeV_unextrapolated": lv[0],
-        "bmwc_iso_at_250": {"chi14_MeV": bmwc_interp_iso(250.0)[0], "chi14_err_MeV": bmwc_interp_iso(250.0)[1]},
+        "bmwc_iso_at_250": {"scheme": "2+1+1", "chi14_MeV": bmwc_interp_iso(250.0)[0],
+                            "chi14_err_MeV": bmwc_interp_iso(250.0)[1]},
+        "bmwc_iso_2p1_at_250": {"chi14_MeV": bm250, "chi14_err_MeV": bm250e},
     }
     print(
-        f"  JLQCD 2026 T=250 MeV: Nt16={lv[0]['chi14_MeV']:.2f}({lv[0]['chi14_err_MeV']:.2f}) vs BMWc_iso={bmwc_interp_iso(250.0)[0]:.2f}({bmwc_interp_iso(250.0)[1]:.2f}); "
+        f"  JLQCD 2026 T=250 MeV: Nt16={lv[0]['chi14_MeV']:.2f}({lv[0]['chi14_err_MeV']:.2f}) vs BMWc_iso_2p1={bm250:.2f}({bm250e:.2f}); "
         f"lin_a2={jl_fits['chi14_lin_a2_3pts']['c0']:.2f}({jl_fits['chi14_lin_a2_3pts']['c0_err']:.2f}), "
         f"2pt_a2={jl_fits['chi14_lin_a2_2finest']['c0']:.2f}({jl_fits['chi14_lin_a2_2finest']['c0_err']:.2f}), "
         f"lin_a={jl_fits['chi14_lin_a_3pts']['c0']:.2f}({jl_fits['chi14_lin_a_3pts']['c0_err']:.2f})"
@@ -985,13 +1051,13 @@ def module_C_audits(bmwc_json, pet_json, ath_json, bn24_json, bo_json, tw_json, 
     pet_all_fn = make_loglog_interp([r[0] for r in pet_all], [r[1] for r in pet_all], [r[2] for r in pet_all], method="linear")
     pet_comp = []
     for t in [170.0, 200.0, 250.0, 300.0, 350.0, 400.0, 430.0, 500.0]:
-        ct, cte = ctop_fn(t)
+        ct, _ = ctop_fn(t)
         rf = (20.0 / H_PHYS_INV) ** (ct / 4.0)
         gv, ge = pet_g_fn(t)
         fv, fe = pet_f_fn(t)
         gm = math.sqrt(gv * fv)
         bm211, bme = bmwc_interp_iso(t)
-        rc, rce = Rc_fn(t)
+        rc, _ = Rc_fn(t)
         bm21 = bm211 / (rc**0.25)
         pet_comp.append(
             {
@@ -1039,8 +1105,8 @@ def module_C_audits(bmwc_json, pet_json, ath_json, bn24_json, bo_json, tw_json, 
     print(f"  Bonanno 2024 PTBC T=570 MeV: raw 2+1={bn570['chi14_MeV']:.2f}({bn570['chi14_err_MeV']:.2f}), rescaled 2+1+1={bn570_211:.2f}({bn570_211e:.2f}) vs BMWc_iso={bm570_211:.2f}({bm570e:.2f}) [{(bn570_211-bm570_211)/math.hypot(bn570_211e,bm570e):+.2f} sigma]")
     # Ding 2026 anchor T=210.8 MeV
     dg_a = dg_json["continuum_T210p8_MeV"]
-    bm211, bm211e = bmwc_interp_iso(dg_a["T_MeV"])
-    print(f"  Ding 2026 T=210.8 MeV: {dg_a['chi14_phys_MeV']:.2f}({dg_a['chi14_phys_err_MeV']:.2f}) vs BMWc_iso={bm211:.2f}({bm211e:.2f}) [{(dg_a['chi14_phys_MeV']-bm211)/math.hypot(dg_a['chi14_phys_err_MeV'],bm211e):+.2f} sigma]")
+    bm211, bm211e = bmwc_2p1(dg_a["T_MeV"])
+    print(f"  Ding 2026 T=210.8 MeV: {dg_a['chi14_phys_MeV']:.2f}({dg_a['chi14_phys_err_MeV']:.2f}) vs BMWc_iso_2p1={bm211:.2f}({bm211e:.2f}) [{(dg_a['chi14_phys_MeV']-bm211)/math.hypot(dg_a['chi14_phys_err_MeV'],bm211e):+.2f} sigma]")
 
     return {
         "bmwc_iso_rows": [{"T_MeV": float(t), "chi14_ib": float(ci), "chi14_iso_h2742": float(ch), "chi14_err_iso_h2742": float(eh)} for t, ci, ch, eh in zip(bm_T, bm_c14_ib, bm_c14_iso_h, bm_e14_iso_h)],
@@ -1056,17 +1122,22 @@ def module_C_audits(bmwc_json, pet_json, ath_json, bn24_json, bo_json, tw_json, 
         "gavai_comparison": gv_comp,
         "fodor_comparison": fd_comp,
         "bonanno2024_T570": {"raw_2p1": bn570["chi14_MeV"], "raw_err": bn570["chi14_err_MeV"], "rescaled_2p1p1": bn570_211, "rescaled_2p1p1_err": bn570_211e, "bmwc_iso": bm570_211, "bmwc_iso_err": bm570e, "sigma": (bn570_211 - bm570_211) / math.hypot(bn570_211e, bm570e)},
-        "ding2026_T210p8": {"chi14_phys": dg_a["chi14_phys_MeV"], "err": dg_a["chi14_phys_err_MeV"], "bmwc_iso": bm211, "bmwc_iso_err": bm211e, "sigma": (dg_a["chi14_phys_MeV"] - bm211) / math.hypot(dg_a["chi14_phys_err_MeV"], bm211e)},
+        "ding2026_T210p8": {"scheme": "2+1", "chi14_phys": dg_a["chi14_phys_MeV"],
+                            "err": dg_a["chi14_phys_err_MeV"], "bmwc_iso": bm211,
+                            "bmwc_iso_err": bm211e, "sigma": (dg_a["chi14_phys_MeV"] - bm211)
+                            / math.hypot(dg_a["chi14_phys_err_MeV"], bm211e)},
         "bonati2015_2018_note": bo_json["bonati2018_rows"],
     }, (bmwc_interp_iso, bmwc_interp_lin, pet_all_fn, pet_g_fn, pet_f_fn)
 
 
 # ==============================================================================
-# Module D & E: Power-Law Fits, K-factors, Reconciled Continuum Curve & LOO
+# Module D & E: Power-Law Fits, K-factors, Common-Scheme Reference & LOO
 # ==============================================================================
 def wmean_birge(vals, errs):
     v = np.asarray(vals, float)
     e = np.asarray(errs, float)
+    if not len(v) or v.shape != e.shape or not np.all(np.isfinite(v)) or not np.all(np.isfinite(e) & (e>0)):
+        raise ValueError("Pointwise weights require finite observations and positive finite errors")
     w = 1.0 / (e * e)
     mean = float(np.sum(w * v) / np.sum(w))
     raw_err = float(1.0 / math.sqrt(np.sum(w)))
@@ -1079,7 +1150,7 @@ def wmean_birge(vals, errs):
 
 
 def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_json, gv_json, fd_json, dg_json, ctop_fn, Rc_fn, modB, modC, helpers):
-    print("\n=== MODULE D & E: Power-Law Fits, DIGA K-Factors & Reconciled Curve ===")
+    print("\n=== MODULE D & E: Power-Law Fits, DIGA K-Factors & Common-Scheme Reference ===")
     bmwc_iso_fn, bmwc_lin_fn, pet_all_fn, pet_g_fn, pet_f_fn = helpers
 
     def power_fit(Ts, ys, es, label):
@@ -1094,6 +1165,8 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
         chi2_fix = float(np.sum(w * (ly + 2.0 * lx - c0_fix) ** 2))
         out = {
             "label": label,
+            "method": "Descriptive log WLS, input point errors only (diagonal)",
+            "T_MeV": [float(t) for t in Ts],
             "n": len(Ts),
             "T_range": [float(min(Ts)), float(max(Ts))],
             "A400_free": math.exp(f["c0"]),
@@ -1113,7 +1186,8 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
         )
         return out
 
-    # Power-law fits on 290..600 MeV
+    # Descriptive single-study comparisons. Their errors are input-only.
+    # The covariance analysis of the common-scheme curve follows separately.
     bm_pl = [r for r in modC["bmwc_iso_rows"] if 290.0 <= r["T_MeV"] <= 600.0]
     pw_fits = [
         power_fit([r["T_MeV"] for r in bm_pl], [r["chi14_iso_h2742"] for r in bm_pl], [r["chi14_err_iso_h2742"] for r in bm_pl], "BMWc iso (290-600, 2+1+1)"),
@@ -1171,7 +1245,7 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
     for kf in k_factors:
         print(f"    T={kf['T_MeV']:4d} MeV: lat={kf['BMWc_iso_chi14']:5.2f}, DIGA4={kf['DIGA_2L_BN_MSbar_nf4_chi14']:5.2f}, K4={kf['K_nf4']:5.2f} +/- {kf['K_nf4_lat_err']:.2f} (Lambda: [{kf['K_nf4_lam_range'][0]:.2f}, {kf['K_nf4_lam_range'][1]:.2f}]), K3={kf['K_nf3_via_Rc']:5.2f}")
 
-    # Reconciled continuum curve on grid T_grid
+    # Pointwise reference curve on grid T_grid
     # Scheme: N_f=2+1 for T <= 250 MeV, N_f=2+1+1 for T > 250 MeV, isospin-symmetric m_u=m_d=m_l^phys (H^-1=27.42(12))
     # Plus pure 2+1, pure 2+1+1, and isospin-broken (m_u != m_d) columns.
     T_grid = [155.0, 170.0, 200.0, 211.0, 230.0, 250.0, 290.0, 300.0, 350.0, 365.0, 420.0, 430.0, 500.0, 570.0, 600.0, 720.0, 860.0, 1000.0]
@@ -1179,7 +1253,7 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
     def gather_inputs(T, include_bmwc=True, include_kotov_raw=False, include_kotov_geom=False, include_twqcd=False, bmwc_interp_fn=bmwc_iso_fn, use_pet_geom=False):
         """Return list of (name, chi14_target_scheme, err) matched within <= 5 MeV of T."""
         items = []
-        rc, rce = Rc_fn(T)
+        rc, _ = Rc_fn(T)
         rc14 = rc**0.25
         target_2p1p1 = T > 250.0
         ct, _ = ctop_fn(T)
@@ -1216,8 +1290,7 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
         if abs(dg_a["T_MeV"] - T) <= 5.0:
             items.append(("Ding26_HISQ", dg_a["chi14_phys_MeV"], dg_a["chi14_phys_err_MeV"]))
 
-        # Petreczky 2016 HISQ (native 2+1, H=1/20; use cont_all for T>=290, geom for T<290? Wait: to avoid double counting,
-        # use cont_all for T>=290 (its published combined range!) and geom only if use_pet_geom or for T<290 where both exist)
+        # Petreczky 2016 HISQ: one summary per node. Use cont_all where available.
         if 170.0 <= T <= 500.0:
             rf = (20.0 / H_PHYS_INV) ** (ct / 4.0)
             if T >= 290.0 and not use_pet_geom:
@@ -1233,11 +1306,11 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
             val, err = pv * rf, pe * rf
             if target_2p1p1:
                 val, err = val * rc14, err * rc14
-            # Only include Petreczky at its actual core nodes (skip dense intermediate points? No, single smooth curve at each node)
+            # Sample the published continuum curves only on this comparison grid.
             if T in (170.0, 200.0, 230.0, 250.0, 290.0, 300.0, 350.0, 365.0, 420.0, 430.0, 500.0):
                 items.append((nm, val, err))
 
-        # Bonanno 2024 PTBC at T=570 MeV (supersedes Athenodorou 2022 gluonic; separate from SP on same ensembles!)
+        # Include PTBC alone at 570 MeV to avoid possible ensemble overlap.
         if abs(T - 570.0) <= 1.0:
             bn = bn24_json["T570_continuum"]
             rf = (28.15 / H_PHYS_INV) ** 0.5
@@ -1263,7 +1336,7 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
                     val, err = val / rc14, err / rc14
                 items.append(("Kotov25_raw", val, err))
 
-        # Optional sensitivity: Kotov 2025 WBZM geom/Rs^(1/2) (diagnostic only, D96 finest matched point within 15 MeV)
+        # Optional sensitivity: Kotov 2025 WBZM geom/Rs^(1/2) (diagnostic only, D96 finest matched point within 18 MeV)
         if include_kotov_geom:
             cands = [r for r in modC["kotov_wbzm_matched"] if r["ensemble"] == "D96" and abs(r["T_MeV"] - T) <= 18.0]
             if cands:
@@ -1292,8 +1365,8 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
     f_ib_2f_err = abs(4.0 * (1.0 - Z_UD) / (1.0 + Z_UD) ** 3) * Z_UD_ERR
     f_ib_3f = 2.0 * Z_UD * (2.0 + H_PHYS) / ((1.0 + Z_UD) ** 2 + 2.0 * Z_UD * H_PHYS)
 
-    reconciled_rows = []
-    print("\n  T[MeV]  Scheme   n   chi14_iso   stat   Birge   scale  charm  tot_iso   chi14_2+1  chi14_2+1+1  chi14_IB(phys)  S_Birge  Inputs")
+    curve_rows = []
+    print("\n  T[MeV]  Scheme   n   chi14_iso   input  Birge   scale  charm  tot_iso   chi14_2+1  chi14_2+1+1  chi14_IB(phys)  S_Birge  Inputs")
     for T in T_grid:
         items = gather_inputs(T)
         wm = wmean_birge([x[1] for x in items], [x[2] for x in items])
@@ -1301,28 +1374,42 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
         rc, rce = Rc_fn(T)
         rc14 = rc**0.25
         rc14_rel_err = 0.25 * (rce / rc) if rc > 0 else 0.0
-        ct, cte = ctop_fn(T)
         # Scale-setting systematic: dT/T = 1.5%, slope b(T) ~ 1.0 (155) -> 2.0 (300+)
         b_eff = 1.0 if T <= 155 else (1.5 if T <= 215 else (1.9 if T <= 290 else 2.0))
         syst_scale = mean * b_eff * 0.015
-        # Charm systematic applies when matching between 2+1 and 2+1+1 (and to 2+1+1 conversion)
+        # Retain the original full-curve charm allowance above 250 MeV.
+        # The converted-input-only stress test in correlated_fit.py isolates
+        # the direct exposure. BMWc is already a dynamical-charm result.
         syst_charm = mean * rc14_rel_err if T > 250.0 else 0.0
-        # IB systematic from z=0.48(3): 3f LO for T<=210, 2f LO/DIGA for T>210
+        # IB uncertainty from z, for the optional broken-isospin column alone.
         f_ib = f_ib_3f if T <= 210.0 else f_ib_2f
         f_ib14 = f_ib**0.25
-        syst_ib14 = mean * 0.25 * (f_ib_2f_err / f_ib_2f)
+        # d ln f_3f / dz = (d ln f_2f / dz) / (1 + H*f_2f/2).
+        ib_relative_err = f_ib_2f_err / f_ib_2f
+        if T <= 210:
+            ib_relative_err /= 1 + H_PHYS * f_ib_2f / 2
+        syst_ib14 = mean * 0.25 * ib_relative_err
         tot_iso = math.sqrt(wm["err_inflated"] ** 2 + syst_scale**2 + syst_charm**2)
         tot_ib = math.sqrt((tot_iso * f_ib14) ** 2 + (syst_ib14 * f_ib14) ** 2)
         scheme = "2+1" if T <= 250.0 else "2+1+1"
         c21 = mean if T <= 250.0 else mean / rc14
         c211 = mean * rc14 if T <= 250.0 else mean
         c_ib = mean * f_ib14
-        reconciled_rows.append(
+        inputs = [
+            {"name": name, "chi14_MeV": value, "err_MeV": error,
+             "weight": (wm["raw_err"] / error) ** 2}
+            for name, value, error in items
+        ]
+        assert abs(sum(i["weight"] for i in inputs) - 1.0) < 1e-12
+        assert inputs[0]["name"] == "BMWc16"
+        curve_rows.append(
             {
                 "T_MeV": T,
                 "primary_scheme": scheme,
                 "n_inputs": wm["n"],
-                "inputs": [{"name": x[0], "chi14_MeV": x[1], "err_MeV": x[2]} for x in items],
+                "inputs": inputs,
+                "bmwc_weight": inputs[0]["weight"],
+                "bmwc_interpolated": T not in {r["T_MeV"] for r in bmwc_json["rows"]},
                 "chi14_iso_MeV": mean,
                 "stat_single_MeV": wm["raw_err"],
                 "birge_S": wm["birge_S"],
@@ -1338,6 +1425,7 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
                 "tot_phys_IB_MeV": tot_ib,
                 "f_IB_used": f_ib,
                 "Rc_used": rc,
+                "Rc_half_envelope": rce,
                 "chi_iso_fm4": (mean / HBARC) ** 4,
             }
         )
@@ -1347,10 +1435,10 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
             f"{syst_scale:4.2f}   {syst_charm:4.2f}   {tot_iso:5.2f}     {c21:7.2f}      {c211:7.2f}       {c_ib:7.2f}     {wm['birge_S']:4.2f}   {names}"
         )
 
-    # Leave-one-out & inclusion sensitivity table at T = 200, 300, 430, 500, 570 MeV
-    sens_Ts = [200.0, 300.0, 350.0, 430.0, 500.0, 570.0]
+    # Cover every high-T grid point. A missing minus_BMWc is recorded as null.
+    sens_Ts = [200.0] + [t for t in T_grid if t >= 300.0]
     sens_table = []
-    print("\n  Sensitivity / Leave-One-Out (primary scheme, chi14 [MeV] +/- Birge-inflated stat):")
+    print("\n  Sensitivity / Leave-One-Out (primary scheme, chi14 [MeV] +/- Birge-inflated input error):")
     for T in sens_Ts:
         base = wmean_birge(*zip(*[(x[1], x[2]) for x in gather_inputs(T)]))
         no_bm_items = gather_inputs(T, include_bmwc=False)
@@ -1377,11 +1465,36 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
             f"+TW={p_tw['mean']:5.2f}({p_tw['err_inflated']:.2f})[S={p_tw['birge_S']:.2f}]"
         )
 
-    # Fit reconciled baseline curve on T=300..600 MeV (and 300..1000 MeV)
-    rec_300_600 = [r for r in reconciled_rows if 300.0 <= r["T_MeV"] <= 600.0]
-    rec_300_1000 = [r for r in reconciled_rows if 300.0 <= r["T_MeV"] <= 1000.0]
-    pw_fits.append(power_fit([r["T_MeV"] for r in rec_300_600], [r["chi14_iso_MeV"] for r in rec_300_600], [r["tot_iso_MeV"] for r in rec_300_600], "Reconciled (300-600)"))
-    pw_fits.append(power_fit([r["T_MeV"] for r in rec_300_1000], [r["chi14_iso_MeV"] for r in rec_300_1000], [r["tot_iso_MeV"] for r in rec_300_1000], "Reconciled (300-1000)"))
+    # Direct SP versus BMWc pulls, including 570 for comparison only.
+    # Use input errors before Birge inflation or any added common allowances.
+    sp_checks = []
+    for sp in ath_json["rows"]:
+        T = sp["T_MeV"]
+        factor = (ath_json["m_s_over_m_l"] / H_PHYS_INV) ** (ctop_fn(T)[0] / 4.0)
+        if T > 250:
+            factor *= Rc_fn(T)[0]**0.25
+        val, err = sp["chi14_sp_MeV"] * factor, sp["chi14_sp_err_MeV"] * factor
+        ref = next(r for r in curve_rows if r["T_MeV"] == T)
+        bm = ref["inputs"][0]
+        bv, be = bm["chi14_MeV"], bm["err_MeV"]
+        sp_checks.append({
+            "T_MeV": T, "SP_MeV": val, "SP_err_MeV": err,
+            "BMWc_MeV": bv, "BMWc_err_MeV": be,
+            "sigma": (val - bv) / math.hypot(err, be),
+            "SP_in_mean": any(i["name"] == "Ath22_SP" for i in ref["inputs"]),
+        })
+    print("  BMWc weights (%):", [(r["T_MeV"], round(r["bmwc_weight"]*100, 2))
+                                 for r in curve_rows if r["T_MeV"] >= 300])
+    print("  SP vs BMWc:", [(r["T_MeV"], round(r["sigma"], 3)) for r in sp_checks])
+
+    gls_fits, covariance = correlated_fits(curve_rows, modC["bmwc_iso_rows"])
+    pw_fits.extend(gls_fits)
+    for fit in gls_fits:
+        print(f"  {fit['label']}: A={fit['A400_free']:.5f} +/- {fit['A400_free_err']:.5f} MeV, "
+              f"b={fit['b_free']:.5f} +/- {fit['b_free_err']:.5f}, "
+              f"chi2/dof={fit['chi2_free']:.5f}/{fit['dof_free']}")
+        print(f"    fixed b=2: A={fit['A400_b2']:.5f} +/- {fit['A400_b2_err']:.5f} MeV, "
+              f"chi2/dof={fit['chi2_b2']:.5f}/{fit['dof_b2']}")
 
     # Before-vs-after scheme alignment tension check (Petreczky 2016 vs BMWc 2016)
     bm_ib_fn = make_loglog_interp(
@@ -1411,10 +1524,14 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
             {
                 "T_MeV": T,
                 "pet_raw": pv,
+                "pet_raw_err": pe,
                 "bmwc_raw_ib": bm_raw,
+                "bmwc_raw_ib_err": bm_rawe,
                 "sigma_before": sig_before,
                 "pet_aligned_2p1p1_iso": pv_aligned,
+                "pet_aligned_err": pe_aligned,
                 "bmwc_aligned_iso": bm_iso,
+                "bmwc_aligned_err": bm_isoe,
                 "sigma_after": sig_after,
             }
         )
@@ -1423,9 +1540,13 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
         print(f"    T={r['T_MeV']:3.0f}: {r['pet_raw']:5.2f} vs {r['bmwc_raw_ib']:5.2f} ({r['sigma_before']:+.2f} sigma)  -->  {r['pet_aligned_2p1p1_iso']:5.2f} vs {r['bmwc_aligned_iso']:5.2f} ({r['sigma_after']:+.2f} sigma)")
 
     return {
+        # Keep the original JSON lookup keys for compatibility with posted data.
+        "scope": "Common-scheme reference, effectively BMWc at high T. Formulation discrepancies remain open.",
         "power_law_fits": pw_fits,
+        "fit_covariance": covariance,
+        "spectral_projector_vs_bmwc": sp_checks,
         "diga_k_factors": k_factors,
-        "reconciled_curve": reconciled_rows,
+        "reconciled_curve": curve_rows,
         "sensitivity_leave_one_out": sens_table,
         "tension_pet_vs_bmwc_before_after": tension_before_after,
     }
@@ -1454,7 +1575,6 @@ def main():
 
     out = {
         "problem_id": "PC-013894",
-        "elapsed_sec": time.time() - t0,
         "module_0_dhlm": mod0,
         "module_A_scheme": modA,
         "module_B_charm_and_diga": modB,
@@ -1462,8 +1582,10 @@ def main():
         "module_DE_reconcile": modDE,
     }
     with open(OUT_JSON, "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nWrote {OUT_JSON} in {time.time() - t0:.2f} s.")
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    write_result(out)
+    print(f"\nWrote {OUT_JSON} and result.json in {time.time() - t0:.2f} s.")
 
 
 if __name__ == "__main__":

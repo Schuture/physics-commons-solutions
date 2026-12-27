@@ -1,5 +1,5 @@
 {
-  "source": "TWQCD (Chen, Chiu, Hsieh), PRD 106 (2022) 074501, arXiv:2204.01556, Table II (tab:15_ensembles) and Eq. (ansatz)",
+  "source": "TWQCD (Chen, Chiu, Hsieh), PRD 106 (2022) 074501, arXiv:2204.01556, Table III (tab:15_ensembles) and Eq. (ansatz)",
   "nf": "2+1+1",
   "action": "optimal DWF (Ns=16, lambda_min=0.05, lambda_max=6.2, thin links) + Wilson plaquette gauge",
   "isospin": "symmetric (m_u = m_d = m_ud)",

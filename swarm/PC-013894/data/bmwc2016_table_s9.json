@@ -1,5 +1,5 @@
 {
-  "source": "Borsanyi et al., Nature 539 (2016) 69, arXiv:1606.07494, Table S9 (som_ana.tex ta:chi)",
+  "source": "Borsanyi et al., Nature 539 (2016) 69, arXiv:1606.07494v2, Table S7 (som_ana.tex ta:chi)",
   "nf": "2+1+1+1 (includes bottom threshold at T=1.0,1.5,2.0 GeV as systematic)",
   "isospin": "broken (includes factor 4 m_u m_d / (m_u+m_d)^2 approx 0.88)",
   "m_u_over_m_d_factor_applied_by_authors": 0.88,

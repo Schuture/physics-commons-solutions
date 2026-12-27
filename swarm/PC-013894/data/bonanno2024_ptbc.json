@@ -1,5 +1,5 @@
 {
-  "source": "Bonanno et al., JHEP 08 (2024) 236, arXiv:2404.14151, Tables 2, 4, 5 and Eq. (4.2)",
+  "source": "Bonanno et al., JHEP 08 (2024) 236, arXiv:2404.14151, Tables 2, 4, 5 and Eq. (3.3)",
   "nf": "2+1",
   "action": "2-stout staggered + tree-level Symanzik gauge + multicanonical + PTBC (gluonic Q after cooling)",
   "isospin": "symmetric (m_u = m_d = m_l)",
@@ -67,6 +67,6 @@
     "chi14_err_MeV": 1.2,
     "chi14_excl_coarsest_MeV": 6.0,
     "chi14_excl_coarsest_err_MeV": 1.5,
-    "note": "No scale-setting systematic included for a=0.0215 fm extrapolated LCP (authors' caveat p.15)."
+    "note": "No scale-setting systematic included for a=0.0215 fm extrapolated LCP (authors' caveat after Eq. (3.3))."
   }
 }

@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
-"""
-Extract published numerical tables and exact vector/raster plot data
-for PC-013894 from downloaded arXiv e-prints under ./.tmp/PC-013894/eprint/.
+"""Optional extraction from local arXiv source trees.
 
-Outputs self-contained JSON files under submission/PC-013894/data/ so that
-analyze_chi.py can run without network access or ./.tmp/.
+For the offline analysis use the shipped data/*.json directly. To repeat
+the extraction, point --eprint-dir at the unpacked sources (README.md).
 """
+import argparse
 import json
 import os
 import re
 import numpy as np
 import pymupdf
 
-EPRINT_DIR = ".tmp/PC-013894/eprint"
-OUT_DIR = "submission/PC-013894/data"
-os.makedirs(OUT_DIR, exist_ok=True)
+EPRINT_DIR = "eprint"
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 HBARC = 197.3269804  # MeV * fm
 
@@ -27,16 +25,16 @@ def save_json(name, obj):
 
 
 def extract_bmwc2016():
-    """Borsanyi et al., Nature 539 (2016) 69, arXiv:1606.07494 Table S9 (ta:chi)."""
+    """Borsanyi et al., Nature 539 (2016) 69, arXiv:1606.07494 Table S7 (ta:chi)."""
     tex = open(f"{EPRINT_DIR}/1606.07494/som_ana.tex").read()
-    m = re.search(r"\\label\{ta:chi\}.*?", tex)
-    block = tex[tex.find(r"\label{ta:chi}") - 600 : tex.find(r"\label{ta:chi}")]
+    end = tex.index(r"\label{ta:chi}")
+    block = tex[tex.rindex(r"\begin{tabular}", 0, end):end]
     rows = []
     for line in block.splitlines():
         mm = re.match(r"\s*(\d+)\s*&\s*(-?\d+\.\d+)\((\d+)\)\s*\\\\", line)
         if mm:
             T = float(mm.group(1))
-            # Note: BMWc Table S9 header says -log10(chi[fm^-4]) while values are negative (-1.66 to -12.05);
+            # Note: BMWc Table S7 header says -log10(chi[fm^-4]) while values are negative (-1.66 to -12.05);
             # physically these are log10(chi[fm^-4]) since 197.327 * 10^(-1.66/4) = 75.9 MeV (ChPT T=0).
             log10_chi = float(mm.group(2))
             decimals = len(mm.group(2).split(".")[1])
@@ -58,7 +56,7 @@ def extract_bmwc2016():
             })
     assert len(rows) == 20, f"Expected 20 rows, got {len(rows)}"
     save_json("bmwc2016_table_s9.json", {
-        "source": "Borsanyi et al., Nature 539 (2016) 69, arXiv:1606.07494, Table S9 (som_ana.tex ta:chi)",
+        "source": "Borsanyi et al., Nature 539 (2016) 69, arXiv:1606.07494v2, Table S7 (som_ana.tex ta:chi)",
         "nf": "2+1+1+1 (includes bottom threshold at T=1.0,1.5,2.0 GeV as systematic)",
         "isospin": "broken (includes factor 4 m_u m_d / (m_u+m_d)^2 approx 0.88)",
         "m_u_over_m_d_factor_applied_by_authors": 0.88,
@@ -95,17 +93,23 @@ def extract_petreczky2016():
 
 
 def extract_athenodorou2022():
-    """Athenodorou et al., JHEP 10 (2022) 197, arXiv:2208.08921 Table 2."""
-    # Directly from tab:final_values_chi_vs_T
-    rows = [
-        {"T_MeV": 230.0, "T_over_Tc": 1.48, "chi14_sp_MeV": 49.0, "chi14_sp_err_MeV": 11.0, "chi14_gluo_MeV": 38.0, "chi14_gluo_err_MeV": 8.0},
-        {"T_MeV": 300.0, "T_over_Tc": 1.94, "chi14_sp_MeV": 41.0, "chi14_sp_err_MeV": 8.0,  "chi14_gluo_MeV": 32.0, "chi14_gluo_err_MeV": 10.0},
-        {"T_MeV": 365.0, "T_over_Tc": 2.35, "chi14_sp_MeV": 26.5, "chi14_sp_err_MeV": 5.5,  "chi14_gluo_MeV": 20.0, "chi14_gluo_err_MeV": 7.0},
-        {"T_MeV": 430.0, "T_over_Tc": 2.77, "chi14_sp_MeV": 15.0, "chi14_sp_err_MeV": 5.0,  "chi14_gluo_MeV": 14.0, "chi14_gluo_err_MeV": 5.0},
-        {"T_MeV": 570.0, "T_over_Tc": 3.68, "chi14_sp_MeV": 8.0,  "chi14_sp_err_MeV": 6.0,  "chi14_gluo_MeV": 6.0,  "chi14_gluo_err_MeV": 6.0},
-    ]
+    """Athenodorou et al., JHEP 10 (2022) 197, arXiv:2208.08921 Table 3."""
+    with open(f"{EPRINT_DIR}/2208.08921/main.tex") as f:
+        tex = f.read()
+    end = tex.index(r"\label{tab:final_values_chi_vs_T}")
+    body = tex[tex.rindex(r"\begin{tabular}", 0, end):end]
+    # In this table errors are quoted in full, including 26.5(5.5).
+    pattern = (r"^\s*(\d+)\s*&\s*([\d.]+)\s*&\s*([\d.]+)\(([\d.]+)\)"
+               r"\s*&\s*([\d.]+)\(([\d.]+)\)")
+    rows = []
+    for match in re.finditer(pattern, body, flags=re.MULTILINE):
+        t, ratio, sp, esp, glu, eglu = map(float, match.groups())
+        rows.append({"T_MeV": t, "T_over_Tc": ratio, "chi14_sp_MeV": sp,
+                     "chi14_sp_err_MeV": esp, "chi14_gluo_MeV": glu,
+                     "chi14_gluo_err_MeV": eglu})
+    assert [r["T_MeV"] for r in rows] == [230, 300, 365, 430, 570]
     save_json("athenodorou2022_table2.json", {
-        "source": "Athenodorou et al., JHEP 10 (2022) 197, arXiv:2208.08921, Table 2 (tab:final_values_chi_vs_T)",
+        "source": "Athenodorou et al., JHEP 10 (2022) 197, arXiv:2208.08921v2, Table 3 (tab:final_values_chi_vs_T)",
         "nf": "2+1",
         "action": "2-stout staggered + tree-level Symanzik gauge + multicanonical",
         "isospin": "symmetric (m_u = m_d = m_l)",
@@ -117,9 +121,9 @@ def extract_athenodorou2022():
 
 
 def extract_twqcd2022():
-    """TWQCD, Chen, Chiu, Hsieh, PRD 106 (2022) 074501, arXiv:2204.01556 Table I + Eq.(ansatz)."""
+    """TWQCD, Chen, Chiu, Hsieh, PRD 106 (2022) 074501, arXiv:2204.01556 Table III + Eq.(ansatz)."""
     tex = open(f"{EPRINT_DIR}/2204.01556/chit_T_v3.tex").read()
-    # Verify Table I
+    # Verify Table III
     rows = [
         {"beta": 6.20, "a_fm": 0.0636, "Nx": 64, "Nt": 20, "T_MeV": 155.0, "Nconf": 545,  "chi14_fm1": 0.420, "err_fm1": 0.008},
         {"beta": 6.18, "a_fm": 0.0685, "Nx": 64, "Nt": 16, "T_MeV": 180.0, "Nconf": 650,  "chi14_fm1": 0.418, "err_fm1": 0.007},
@@ -144,7 +148,7 @@ def extract_twqcd2022():
         r["chi14_MeV"] = r["chi14_fm1"] * HBARC
         r["chi14_err_MeV"] = r["err_fm1"] * HBARC
     save_json("twqcd2022_table1.json", {
-        "source": "TWQCD (Chen, Chiu, Hsieh), PRD 106 (2022) 074501, arXiv:2204.01556, Table II (tab:15_ensembles) and Eq. (ansatz)",
+        "source": "TWQCD (Chen, Chiu, Hsieh), PRD 106 (2022) 074501, arXiv:2204.01556, Table III (tab:15_ensembles) and Eq. (ansatz)",
         "nf": "2+1+1",
         "action": "optimal DWF (Ns=16, lambda_min=0.05, lambda_max=6.2, thin links) + Wilson plaquette gauge",
         "isospin": "symmetric (m_u = m_d = m_ud)",
@@ -194,6 +198,10 @@ def extract_bonati2015_2018():
                 "chi14_MeV": chi14, "chi14_err_MeV": chi14_err,
             })
     assert len(rows15) == 18, f"Expected 18 rows, got {len(rows15)}"
+    with open(f"{EPRINT_DIR}/1807.07954/paper.tex") as f:
+        tex18 = f.read()
+    for item in (r"3 \pm 3 \pm 2", r"7 \pm 5 \pm 6", r"3.2 \pm 3.3", r"6.6 \pm 4.8"):
+        assert item in tex18
     save_json("bonati2015_2018.json", {
         "bonati2015_source": "Bonati et al., JHEP 03 (2016) 155, arXiv:1512.06746, Tables 2 & 3",
         "bonati2015_nf": "2+1, m_s/m_l=28.15, m_pi=135 MeV, 2-stout staggered, cooling clover",
@@ -202,7 +210,7 @@ def extract_bonati2015_2018():
         "bonati2018_source": "Bonati et al., JHEP 11 (2018) 170, arXiv:1807.07954, Sec. 3.1 (multicanonical gluonic)",
         "bonati2018_rows": [
             {"T_MeV": 430.0, "chi14_MeV": 3.0, "stat_MeV": 3.0, "syst_MeV": 2.0, "note": "O(a^4) all 5 a: 3.2+/-3.3 (chi2=7.6/2); O(a^2) 3 finest: 5.3+/-3.1 (chi2=2.8/1)"},
-            {"T_MeV": 570.0, "chi14_MeV": 7.0, "stat_MeV": 5.0, "syst_MeV": 6.0, "note": "O(a^4) all 4 a: 6.6+/-4.8 (chi2=1.3/1); O(a^2) 3 finest: 13+/-3 (chi2=2.4/1); text writes 530 MeV typo for 570 MeV in summary sentence"},
+            {"T_MeV": 570.0, "chi14_MeV": 7.0, "stat_MeV": 5.0, "syst_MeV": 6.0, "note": "O(a^4) all 4 a: 6.6+/-4.8 (chi2=1.3/1); O(a^2) 3 finest: 13+/-3 (chi2=2.4/1); the summary sentence says 530 MeV while the data and fit use 570 MeV"},
         ],
     })
 
@@ -211,7 +219,8 @@ def extract_kotov2025_vectors():
     """Kotov, Lombardo, Trunin, JHEP 09 (2025) 045, arXiv:2502.15407 vector PDFs."""
     # 1. chi_ferm_cont_extr.pdf: exact interpolated finite-a points & linear a^2 continuum limits at T=200,300,400,500,600 MeV
     doc = pymupdf.open(f"{EPRINT_DIR}/2502.15407/figures/chi_ferm_cont_extr.pdf")
-    pg = doc[0]; ds = pg.get_drawings()
+    pg = doc[0]
+    ds = pg.get_drawings()
     xticks = sorted([d["rect"].x0 for d in ds[7:14]])
     yticks = sorted(set(d["rect"].y0 for d in ds if abs(d["rect"].x1 - 69.1) < 0.5 and abs(d["rect"].y0 - d["rect"].y1) < 0.1 and d["rect"].x0 < 68))
     vals_y = [2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50]
@@ -250,7 +259,8 @@ def extract_kotov2025_vectors():
 
     # 2. chi_ferm.pdf: raw finite-a points AND continuum band (B64/C80/D96 + a->0)
     doc = pymupdf.open(f"{EPRINT_DIR}/2502.15407/figures/chi_ferm.pdf")
-    pg = doc[0]; ds = pg.get_drawings()
+    pg = doc[0]
+    ds = pg.get_drawings()
     # Frame: x=[69.1, 414.7], y=[41.5, 297.2]
     xt = sorted([d["rect"].x0 for d in ds if abs(d["rect"].y0 - 297.2) < 0.5 and abs(d["rect"].x0 - d["rect"].x1) < 0.1 and d["rect"].y1 > 299])
     assert len(xt) == 4, xt
@@ -309,7 +319,8 @@ def extract_kotov2025_vectors():
 
     # 3. chi3_tau_3_rounded.pdf: raw gluonic points at tau=0.444 fm^2
     doc = pymupdf.open(f"{EPRINT_DIR}/2502.15407/figures/chi3_tau_3_rounded.pdf")
-    pg = doc[0]; ds = pg.get_drawings()
+    pg = doc[0]
+    ds = pg.get_drawings()
     xt_g = sorted(set(round(d["rect"].x0, 2) for d in ds if abs(d["rect"].y0 - 307.58) < 1.0 and d["rect"].width < 0.2 and 1 < d["rect"].height < 10))
     yt_g = sorted(set(round(d["rect"].y0, 2) for d in ds if abs(d["rect"].x1 - 57.6) < 1.0 and d["rect"].height < 0.2 and 1 < d["rect"].width < 10))
     ax_Tg = np.polyfit(xt_g, [200.0, 300.0, 400.0, 500.0, 600.0], 1)
@@ -340,7 +351,8 @@ def extract_kotov2025_vectors():
 
     # 4. chi_final.pdf: continuum gluonic (red) & fermionic (green) curves + polygons
     doc = pymupdf.open(f"{EPRINT_DIR}/2502.15407/figures/chi_final.pdf")
-    pg = doc[0]; ds = pg.get_drawings()
+    pg = doc[0]
+    ds = pg.get_drawings()
     xt_f = sorted(set(round(d["rect"].x0, 2) for d in ds if abs(d["rect"].y0 - 307.58) < 1.0 and d["rect"].width < 0.2 and 1 < d["rect"].height < 10))
     yt_f = sorted(set(round(d["rect"].y0, 2) for d in ds if abs(d["rect"].x1 - 57.6) < 1.0 and d["rect"].height < 0.2 and 1 < d["rect"].width < 10))
     ax_Tf = np.polyfit(xt_f, [200, 225, 250, 275, 300, 325, 350, 375, 400], 1)
@@ -368,7 +380,8 @@ def extract_kotov2025_vectors():
 
     # 5. chi_ferm_comparison.pdf: check BMWc markers plotted by Kotov et al.
     doc = pymupdf.open(f"{EPRINT_DIR}/2502.15407/figures/chi_ferm_comparison.pdf")
-    pg = doc[0]; ds = pg.get_drawings()
+    pg = doc[0]
+    ds = pg.get_drawings()
     # Right panel x=[132.9, 414.7] -> ticks at 200,300,400,500,600
     xt_cmp = sorted(set(round(d["rect"].x0, 2) for d in ds if abs(d["rect"].y0 - 307.58) < 1.0 and d["rect"].width < 0.2 and 1.0 < d["rect"].height < 10.0 and d["rect"].x0 > 130))
     yt_cmp = sorted(set(round(d["rect"].y0, 2) for d in ds if abs(d["rect"].x1 - 57.6) < 1.0 and d["rect"].height < 0.2 and 2.5 < d["rect"].width < 10.0))
@@ -402,7 +415,8 @@ def extract_kotov2025_vectors():
 def extract_gavai2024():
     """Gavai et al., PRD 111 (2025) 034507, arXiv:2411.10217 chi_top_compare_hisq_mdwf.pdf."""
     doc = pymupdf.open(f"{EPRINT_DIR}/2411.10217/chi_top_compare_hisq_mdwf.pdf")
-    pg = doc[0]; ds = pg.get_drawings()
+    pg = doc[0]
+    ds = pg.get_drawings()
     xs = [d["rect"].x0 for d in ds[9:19]]
     ys = [d["rect"].y0 for d in ds[0:9]]
     ax_x = np.polyfit(xs, np.linspace(155, 200, len(xs)), 1)
@@ -433,7 +447,8 @@ def extract_jlqcd2026():
     """Kanamori et al. (JLQCD), PoS LATTICE2025, arXiv:2603.23022 vector PDFs."""
     # 1. T=250 MeV vs a^2
     doc = pymupdf.open(f"{EPRINT_DIR}/2603.23022/Figs/topological_susc14_T250MeV_vs_a2.pdf")
-    pg = doc[0]; ds = pg.get_drawings()
+    pg = doc[0]
+    ds = pg.get_drawings()
     xs = [d["rect"].x0 for d in ds[11:16]]
     ys = [d["rect"].y0 for d in ds[0:11]]
     ax_x = np.polyfit(xs, np.linspace(0, 0.008, len(xs)), 1)
@@ -449,7 +464,8 @@ def extract_jlqcd2026():
 
     # 2. Full T scan (topological_susc_14_physical_with_T0_log.pdf)
     doc = pymupdf.open(f"{EPRINT_DIR}/2603.23022/Figs/topological_susc_14_physical_with_T0_log.pdf")
-    pg = doc[0]; ds = pg.get_drawings()
+    pg = doc[0]
+    ds = pg.get_drawings()
     frame = [d["rect"] for d in ds if d["fill"] is None and d["rect"].width > 200 and d["rect"].height > 100][0]
     xmaj = sorted(set(round(d["rect"].x0, 2) for d in ds if d["color"] and d["rect"].width < 0.2 and abs(d["rect"].y1 - frame.y1) < 0.5 and d["rect"].height > 2.5 and d["rect"].height < 6.0))
     ymaj = sorted(set(round(d["rect"].y0, 2) for d in ds if d["color"] and d["rect"].height < 0.2 and abs(d["rect"].x0 - frame.x0) < 0.5 and d["rect"].width > 2.5 and d["rect"].width < 6.0))
@@ -519,7 +535,8 @@ def extract_jlqcd2026():
 def extract_ding2026():
     """Ding et al., arXiv:2611.09150 (Chiral Response of QCD Topology)."""
     doc = pymupdf.open(f"{EPRINT_DIR}/2611.09150/figures/ctop.pdf")
-    pg = doc[0]; ds = pg.get_drawings()
+    pg = doc[0]
+    ds = pg.get_drawings()
     # Frame edges: x=[34.2, 406.55], y=[7.2, 366.4]
     xl, xr, yt_f, yb_f = 34.2, 406.55, 7.2, 366.4
     xmaj = sorted(set(round(d["rect"].x0, 2) for d in ds if d["rect"].width < 0.2 and abs(d["rect"].y1 - yb_f) < 1.0 and 5.0 < d["rect"].height < 10.0))
@@ -660,7 +677,7 @@ def extract_bonanno2024_ptbc():
     for needle in ["14.44(77)", "19.22(71)", "27.4(1.1)", "36.7(2.6)", "6.2(1.2)", "6.0(1.5)", "75.8(3.1)"]:
         assert needle in tex_s, f"Missing {needle} in 2404.14151/main.tex"
     save_json("bonanno2024_ptbc.json", {
-        "source": "Bonanno et al., JHEP 08 (2024) 236, arXiv:2404.14151, Tables 2, 4, 5 and Eq. (4.2)",
+        "source": "Bonanno et al., JHEP 08 (2024) 236, arXiv:2404.14151, Tables 2, 4, 5 and Eq. (3.3)",
         "nf": "2+1",
         "action": "2-stout staggered + tree-level Symanzik gauge + multicanonical + PTBC (gluonic Q after cooling)",
         "isospin": "symmetric (m_u = m_d = m_l)",
@@ -684,7 +701,7 @@ def extract_bonanno2024_ptbc():
             "chi14_err_MeV": 1.2,
             "chi14_excl_coarsest_MeV": 6.0,
             "chi14_excl_coarsest_err_MeV": 1.5,
-            "note": "No scale-setting systematic included for a=0.0215 fm extrapolated LCP (authors' caveat p.15).",
+            "note": "No scale-setting systematic included for a=0.0215 fm extrapolated LCP (authors' caveat after Eq. (3.3)).",
         },
     })
 
@@ -700,8 +717,8 @@ def extract_dhlm2005_fig1():
     yv = np.array([-0.2, -0.15, -0.1, -0.05, 0.05, 0.1])
     py = np.polyfit(ys, yv, 1)
     dots = []
-    for l in lines:
-        mm = re.match(r"^\s*([\d.]+)\s+([\d.]+)\s+Mdot\s*$", l)
+    for line in lines:
+        mm = re.match(r"^\s*([\d.]+)\s+([\d.]+)\s+Mdot\s*$", line)
         if mm:
             m_val = round(float(np.polyval(px, float(mm.group(1)))), 4)
             g_val = float(np.polyval(py, float(mm.group(2))))
@@ -717,6 +734,12 @@ def extract_dhlm2005_fig1():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--eprint-dir", default=EPRINT_DIR, help="Parent of the unpacked source trees")
+    parser.add_argument("--output-dir", default=OUT_DIR, help="Destination for JSON inputs (default: data)")
+    args = parser.parse_args()
+    EPRINT_DIR, OUT_DIR = args.eprint_dir, args.output_dir
+    os.makedirs(OUT_DIR, exist_ok=True)
     extract_bmwc2016()
     extract_petreczky2016()
     extract_athenodorou2022()

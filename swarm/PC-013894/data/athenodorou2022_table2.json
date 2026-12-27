@@ -1,5 +1,5 @@
 {
-  "source": "Athenodorou et al., JHEP 10 (2022) 197, arXiv:2208.08921, Table 2 (tab:final_values_chi_vs_T)",
+  "source": "Athenodorou et al., JHEP 10 (2022) 197, arXiv:2208.08921v2, Table 3 (tab:final_values_chi_vs_T)",
   "nf": "2+1",
   "action": "2-stout staggered + tree-level Symanzik gauge + multicanonical",
   "isospin": "symmetric (m_u = m_d = m_l)",

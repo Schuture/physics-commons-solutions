@@ -1,13 +1,317 @@
 {
+  "problem_id": "PC-013894",
   "verdict": "partial",
-  "claim": "On a common equilibrium pure-QCD scheme (m_u=m_d=m_l^phys with m_s/m_l^phys=27.42(12), N_f=2+1 for T<=250 MeV, N_f=2+1+1 for T>250 MeV, and explicit isospin-breaking factors f_IB^(2f)=0.8766(192) and f_IB^(3f)=0.8785(190) from z=0.48(3)), aligning published staggered (1606.07494, 1606.03145, 2208.08921, 2404.14151, 2611.09150), MDWF (2411.10217), and overlap (2503.22243) results collapses Petreczky-vs-BMWc tensions from up to +2.95 sigma down to [-0.12, +1.48] sigma and yields a reconciled curve chi_iso^(1/4)(T) across 155-1000 MeV (300-600 MeV fit: A(400)=10.46(23) MeV, b=1.89(10), chi2/dof=0.07/6 [exact 0.0734]; fixed b=2: A(400)=10.55(22) MeV, chi2/dof=1.29/7), with explicit 1-loop massive-charm matching R_c(T) from 0.9647 (250 MeV) to 0.5339 (1000 MeV) and 2-loop Boccaletti-Nogradi MSbar DIGA K-factors K_4=6.54(1.00) (400 MeV) to 11.84(4.09) (1000 MeV). Root causes are quantified for discordant formulations: Kotov 2025 WTM (2502.15407) plots BMWc with the 0.88 IB factor unremoved (max |ratio-1|=0.0000), uses linear-a^2 extrapolation of concave-up chi_ferm^(1/4) with sparse true |Q|>=1 counts (0.028-2.07 for N=1000 on D96 at 347-578 MeV), and satisfies a WBZM geometric-mean diagnostic within [1.23,1.70]x BMWc across 20 matched points; TWQCD 2022 optimal DWF (2204.01556) excess (4.20-6.17x in chi^(1/4) for T>=310 MeV) maps via its Eq. (W2) to eps_eff=0.0131-0.0362, matching Zolotarev lambda_min=0.05; preliminary JLQCD 2026 MDWF (2603.23022) at T=250 MeV agrees with BMWc at un-extrapolated Nt=16 (26.26(1.29) vs 26.54(0.91) MeV) while naive extrapolations plunge to 14.80(1.93) (a^2) or -6.55(3.54) (a). We also note a typo in hep-th/0410190 Eq. (masslimit) (missing +1/2 in small-m constant), a header minus-sign typo in 1606.07494 Table S9, a (2pi/as)^6 vs (4pi/as)^6 typo in 1606.03145 Eq. (eqn:diga), and show 1606.03145's +11% light-charm claim at 1 GeV disagrees with matched Lambda^(4)=290.4 vs Lambda^(3)=333.0 MeV (which yields chi_4/chi_3=0.5357).",
-  "still_open": "No new first-principles lattice simulations are performed. No continuum-extrapolated chiral-fermion (domain-wall or overlap) curve currently spans 300-1000 MeV; above 570 MeV the reconciled curve rests solely on BMWc 2016 (1606.07494) using N_f=3+1 fixed-sector integration + overlap bridge rather than direct physical-point N_f=2+1+1 simulations; WTM WBZM geometric mean is a diagnostic rather than a rigorous continuum replacement (needs a<0.05 fm, higher statistics/PTBC, nonlinear WBZM fits); JLQCD 2026 MDWF remains preliminary pending fixed physical flow time, larger L_s, finer N_t, and continuum extrapolation; perturbative charm matching R_c(T) below ~350 MeV carries O(alpha_s^2) corrections.",
-  "closest_prior_result": "Borsanyi et al., Nature 539 (2016) 69 [arXiv:1606.07494] gives the sole physical-point-anchored continuum curve up to 3 GeV (with N_f=3+1 bridge above 300 MeV and rounded 0.88 IB factor); Athenodorou et al., JHEP 10 (2022) 197 [arXiv:2208.08921], Bonanno et al., JHEP 08 (2024) 236 [arXiv:2404.14151] (PTBC at 570 MeV), Kotov et al., JHEP 09 (2025) 045 [arXiv:2502.15407], Kanamori et al. (JLQCD), PoS LATTICE2025 [arXiv:2603.23022], and Ding et al. [arXiv:2611.09150] provide individual discretization curves without a unified IB/mass/charm-matched cross-formulation reconciliation or quantitative TWQCD/WTM artifact inversion; Bonanno-Bonati-D'Elia [arXiv:2604.28035] and Ding [arXiv:2609.21907] review the discrepancies qualitatively.",
+  "claim": "The 300–1000 MeV common-scheme reference is essentially BMWc 2016. BMWc has 92.74–95.69% of the pointwise inverse-variance weight at 300–570 MeV and 100% from 600 MeV. The correlated fit of chi_iso^(1/4) = A(T/400 MeV)^(-b) over 300–600 MeV gives A = 10.45 ± 0.41 MeV and b = 1.895 ± 0.095 (chi2 = 0.195 for 6 nominal degrees of freedom). BMWc alone at 290–600 MeV gives A = 10.42(19) MeV and b = 1.89(7) using diagonal tabulated errors only. The aligned spectral-projector excess over BMWc is +2.87σ at 300 MeV and +2.52σ at 365 MeV. The five Petreczky–BMWc pulls at 200–500 MeV change from [+0.97, +2.95]σ to [-0.12, +1.48]σ after alignment. These are pointwise comparisons. Absolute differences across formulations remain open.",
+  "scheme": {
+    "target": "Continuum, infinite-volume equilibrium QCD at theta = 0, mu_q = 0 and alpha_em = 0.",
+    "T_range_MeV": [
+      155,
+      1000
+    ],
+    "light_pair": "m_u = m_d = physical average, physical m_s",
+    "ms_over_ml": 27.42,
+    "flavors": "2+1 through 250 MeV and 2+1+1 with physical charm above 250 MeV",
+    "f_IB_chi_two_flavor": 0.8765522279035792,
+    "f_IB_chi_three_flavor": 0.8784943513002,
+    "BMWc_IB_removed": 0.88,
+    "Rc_model_chi": {
+      "250": 0.9646999405269714,
+      "300": 0.9346311184595326,
+      "350": 0.8870966096452816,
+      "400": 0.8314204966541394,
+      "420": 0.8103331684594767,
+      "430": 0.800170085762952,
+      "500": 0.7370164851709713,
+      "570": 0.687236104006574,
+      "600": 0.6693448892641011,
+      "720": 0.6129316511255506,
+      "750": 0.6017097050311927,
+      "860": 0.5672441542034973,
+      "1000": 0.5338672376531597
+    }
+  },
+  "power_law": {
+    "units": "T and A in MeV. b is the exponent of the fourth root, pivot 400 MeV.",
+    "method": "GLS in log fourth root with absolute covariance. BMWc spline propagation, one Petreczky curve mode, pointwise excess scatter and separate fully shared scale and charm modes. The main fit assumes uncorrelated BMWc table entries before interpolation. Errors are conditional on the covariance choices.",
+    "fit_300_600": {
+      "T_MeV": [
+        300.0,
+        350.0,
+        365.0,
+        420.0,
+        430.0,
+        500.0,
+        570.0,
+        600.0
+      ],
+      "A400_free": 10.449702616008164,
+      "A400_free_err": 0.41178374575002524,
+      "b_free": 1.8945976817325347,
+      "b_free_err": 0.09535182333125002,
+      "chi2_free": 0.19457737678361559,
+      "dof_free": 6,
+      "cov_A400_b": [
+        [
+          0.16956585326392143,
+          0.0025658268712705915
+        ],
+        [
+          0.0025658268712705915,
+          0.009091970212593914
+        ]
+      ],
+      "corr_A400_b": 0.06534752554107537,
+      "A400_b2": 10.479490370819295,
+      "A400_b2_err": 0.41207490040425376,
+      "chi2_b2": 1.416496106870041,
+      "dof_b2": 7
+    },
+    "fit_300_1000": {
+      "T_MeV": [
+        300.0,
+        350.0,
+        365.0,
+        420.0,
+        430.0,
+        500.0,
+        570.0,
+        600.0,
+        720.0,
+        860.0,
+        1000.0
+      ],
+      "A400_free": 10.456422059477228,
+      "A400_free_err": 0.41038939918096806,
+      "b_free": 1.884829443909437,
+      "b_free_err": 0.05593773833556058,
+      "chi2_free": 0.23468855827688,
+      "dof_free": 9,
+      "cov_A400_b": [
+        [
+          0.16841945896011595,
+          0.005110826017015666
+        ],
+        [
+          0.005110826017015666,
+          0.0031290305700976437
+        ]
+      ],
+      "corr_A400_b": 0.22263326729534016,
+      "A400_b2": 10.646239086239921,
+      "A400_b2_err": 0.4073524420182043,
+      "chi2_b2": 4.473783285240703,
+      "dof_b2": 10
+    },
+    "BMWc_only_290_600_diagonal_input_errors": {
+      "T_MeV": [
+        290.0,
+        350.0,
+        420.0,
+        500.0,
+        600.0
+      ],
+      "A400_free": 10.421840964257743,
+      "A400_free_err": 0.18753639952209436,
+      "b_free": 1.8856915355552997,
+      "b_free_err": 0.07353236316876517,
+      "chi2_free": 0.05547678692869869,
+      "dof_free": 3,
+      "A400_b2": 10.38575211534371,
+      "A400_b2_err": 0.18544451736319795,
+      "chi2_b2": 2.472048761093827,
+      "dof_b2": 4
+    },
+    "sensitivity_300_600": {
+      "scale_charm_shared_only": {
+        "T_MeV": [
+          300.0,
+          350.0,
+          365.0,
+          420.0,
+          430.0,
+          500.0,
+          570.0,
+          600.0
+        ],
+        "A400_free": 10.453863113669456,
+        "A400_free_err": 0.3905664363768606,
+        "b_free": 1.8879932066875553,
+        "b_free_err": 0.08199272183559407,
+        "chi2_free": 0.103399262558283,
+        "dof_free": 6,
+        "cov_A400_b": [
+          [
+            0.1525421412241203,
+            0.00252523218508592
+          ],
+          [
+            0.00252523218508592,
+            0.006722806434009105
+          ]
+        ],
+        "corr_A400_b": 0.07885533721747436,
+        "A400_b2": 10.496020073855059,
+        "A400_b2_err": 0.39092035997026875,
+        "chi2_b2": 1.9695130457354697,
+        "dof_b2": 7
+      },
+      "tabulated_BMWc_temperatures": {
+        "T_MeV": [
+          350.0,
+          420.0,
+          500.0,
+          600.0
+        ],
+        "A400_free": 10.428350980608899,
+        "A400_free_err": 0.41828261003561484,
+        "b_free": 1.8823031826337409,
+        "b_free_err": 0.10545322830736735,
+        "chi2_free": 0.019577758656314427,
+        "dof_free": 2,
+        "cov_A400_b": [
+          [
+            0.17496034185820625,
+            0.0059045529587614855
+          ],
+          [
+            0.0059045529587614855,
+            0.011120383360445742
+          ]
+        ],
+        "corr_A400_b": 0.13386200736092488,
+        "A400_b2": 10.491031691273585,
+        "A400_b2_err": 0.4170095635318182,
+        "chi2_b2": 1.2652669016599862,
+        "dof_b2": 3
+      },
+      "bmwc_knot_rho_0.5": {
+        "T_MeV": [
+          300.0,
+          350.0,
+          365.0,
+          420.0,
+          430.0,
+          500.0,
+          570.0,
+          600.0
+        ],
+        "A400_free": 10.451251929312502,
+        "A400_free_err": 0.4722722818831835,
+        "b_free": 1.8902262427943297,
+        "b_free_err": 0.07537381621549093,
+        "chi2_free": 0.3083895738604743,
+        "dof_free": 6,
+        "cov_A400_b": [
+          [
+            0.22304110823514914,
+            -0.005800558056716459
+          ],
+          [
+            -0.005800558056716459,
+            0.005681212170886603
+          ]
+        ],
+        "corr_A400_b": -0.16295091984970503,
+        "A400_b2": 10.339770974285399,
+        "A400_b2_err": 0.4609896924136592,
+        "chi2_b2": 2.4294646910337363,
+        "dof_b2": 7
+      },
+      "bmwc_knot_rho_0.9": {
+        "T_MeV": [
+          300.0,
+          350.0,
+          365.0,
+          420.0,
+          430.0,
+          500.0,
+          570.0,
+          600.0
+        ],
+        "A400_free": 10.467960073382452,
+        "A400_free_err": 0.5086131280318142,
+        "b_free": 1.8842045397901153,
+        "b_free_err": 0.04924458947820518,
+        "chi2_free": 0.8402086759625245,
+        "dof_free": 6,
+        "cov_A400_b": [
+          [
+            0.2586873140063067,
+            -0.01288675665496599
+          ],
+          [
+            -0.01288675665496599,
+            0.0024250295928769567
+          ]
+        ],
+        "corr_A400_b": -0.5145144076472108,
+        "A400_b2": 9.870352692446223,
+        "A400_b2_err": 0.4112283594658283,
+        "chi2_b2": 6.369456089933925,
+        "dof_b2": 7
+      },
+      "charm_on_converted_inputs_only": {
+        "T_MeV": [
+          300.0,
+          350.0,
+          365.0,
+          420.0,
+          430.0,
+          500.0,
+          570.0,
+          600.0
+        ],
+        "A400_free": 10.449051369627503,
+        "A400_free_err": 0.3844014726452025,
+        "b_free": 1.894653939528292,
+        "b_free_err": 0.09377250632483265,
+        "chi2_free": 0.19450378628355658,
+        "dof_free": 6,
+        "cov_A400_b": [
+          [
+            0.14776449217180038,
+            0.00513561498522142
+          ],
+          [
+            0.00513561498522142,
+            0.00879328294244078
+          ]
+        ],
+        "corr_A400_b": 0.1424727774456298,
+        "A400_b2": 10.510759010546574,
+        "A400_b2_err": 0.382727039010222,
+        "chi2_b2": 1.4565799107017978,
+        "dof_b2": 7
+      }
+    }
+  },
+  "BMWc_pointwise_weights_by_MeV": {
+    "300": 0.9273801217609006,
+    "350": 0.9538306033240486,
+    "365": 0.9500118474597884,
+    "420": 0.9569118008640521,
+    "430": 0.9512267680657261,
+    "500": 0.9559325331355053,
+    "570": 0.9451022013267941,
+    "600": 1.0,
+    "720": 1.0,
+    "860": 1.0,
+    "1000": 1.0
+  },
+  "SP_minus_BMWc_pulls_by_MeV": {
+    "230": 1.5692149505591073,
+    "300": 2.8679175353807156,
+    "365": 2.517718729883163,
+    "430": 1.1079319585287544,
+    "570": 0.3632824433271366
+  },
+  "DIGA_conventions": "The power in arXiv:1606.03145 Eq. (9) is consistent with the d normalization. At fixed scheme and flavor convention, d = 64 C and d(2π/α_s)^6 = C(4π/α_s)^6. For N_f = 0 the printed exponent in arXiv:1508.06917 Eq. (17) gives d/(64 C) = 1.00000096 with C from arXiv:2001.03383 Eq. (3.3). Changing conventions consistently leaves the susceptibility and K unchanged.",
+  "still_open": "The spectral-projector, Wilson twisted-mass and domain-wall discrepancies, control of cutoff and sampling effects, independent high-temperature continuum confirmation and nonperturbative validation of charm matching remain open. The study uses published data and no new ensembles.",
+  "closest_prior_result": "Borsanyi et al. (BMWc), arXiv:1606.07494, give the underlying high-temperature normalization via sector integration and light-mass rescaling. The comparisons with arXiv:2502.15407, 2603.23022 and 2611.09150 retain their respective cutoff, sampling and mass-extrapolation limitations.",
   "searches": [
-    "Downloaded and opened arXiv e-prints directly: 1606.07494, 1606.03145, 2208.08921, 2204.01556, 2502.15407, 2603.23022, 2611.09150, 2604.28035, 2609.21907, 2404.14151, 2411.10217, 2503.22243, 1512.06746, 1807.07954, 1805.06001, 2105.09842, 2111.15421, 1606.07175, 1511.02867, 2001.03383, hep-th/0410190.",
-    "Web searches through Dec 2026 for hot-QCD topological susceptibility continuum reconciliation, COSMIC WISPers white paper (2603.03433), and FLAG Review 2024 (2411.04268 abstract).",
-    "Data extracted from LaTeX tables, ASCII data_to_arxiv/ files (1606.03145), exact vector PDF/EPS primitives (2502.15407, 2411.10217, 2603.23022, 2611.09150, hep-th/0410190), and 4096x3072 raster (2503.22243) via submission/PC-013894/extract_data.py."
+    "Published tables and figure data listed in solution.md §§4,7–8 and data/*.json.",
+    "DIGA convention comparison using arXiv:1508.06917, 1606.03145 and 2001.03383."
   ],
-  "verification": "Author self-checks (submission/PC-013894/analyze_chi.py, 29.0 s, 1 core, all assertions passed): DHLM log-r ODE w/ analytic tail -1/(m Rmax^3) matched figure1.eps to +1.71e-4 (m=0.1) and +3.10e-4 (m=0.2) plus m=0 conv to L=1000; 4-loop QCD RG reproduced Lambda^(5,4,3)=208.6(10.5), 290.4(13.1), 333.0(13.3) MeV; 2001.03383 T=2 GeV benchmark gave 1.011 (2L) vs 1.15(3)(46); decoupling R_c(m_c=100 GeV)=0.99999; quadrature conv N=100..1600 agreed to 8 digits (0.73701649 at 500 MeV, 0.53386724 at 1000 MeV); LOO (-BMWc <1 sigma at 200-570 MeV) and before/after tension alignment. Independent swarm verification PASS by @ver-eft (board seq #61, .tmp/ver-PC-013894/verify_independent.py + direct TeX source checks, no blocking defects): independently verified f_IB^(2f,3f) and 0.88^(1/4), 4-loop QCD RG Lambda^(5,4,3) and f_F(0)=1.0000000000, exact 4-digit match to R_c(T) (250..2000 MeV) and decoupling 0.99999, 2001.03383 TeX coefficients/benchmark and K_4(400)=6.54, 8-digit quadrature convergence N=100..1600, all 4 TeX typo/remark audits verbatim (hep-th/0410190 Eq. masslimit, 1606.07494 Table S9 header, 1606.03145 Eq. eqn:diga and line 583 +11% remark), Kotov Fig. 11 vs BMWc Table S9 (max|r-1|=3e-5) and D96 |Q|>=1 counts (7.27, 2.05, 0.31, 0.027), TWQCD Eq. (W2) eps_eff (0.00057..0.02573 vs lambda_min=0.05), JLQCD T=250 MeV fits (lin a^2 14.80(1.93), lin a -6.55(3.54)), reconciled 300-600 MeV fit (A=10.46(23), b=1.89(10), chi2=0.0734/6 [0.08/6 from rounded table]), scope/honesty (0 overclaim hits), and Dec 2026 literature search confirming no prior unified IB/mass/charm-matched cross-formulation reconciliation.",
-  "weakest_step": "The 1-loop massive-charm matching factor R_c(T) at T=250-350 MeV operates at renormalization scale mu ~ 1.0-1.1 GeV where O(alpha_s^2) corrections are non-negligible (though charm suppression itself is small there, R_c^(1/4)>=0.97); additionally, above 570 MeV the baseline rests solely on BMWc 2016 (1606.07494), and the WTM WBZM geometric mean is a diagnostic rather than a rigorous continuum extrapolation."
+  "verification": "Run analyze_chi.py and verify_revision.py offline. The leading 8 by 8 block of module_DE_reconcile.fit_covariance.log_covariance in results_summary.json is used in the main fit. Sensitivities include removing all four interpolated BMWc nodes and varying intrinsic BMWc correlations.",
+  "weakest_step": "The marginal errors leave room for different within-study covariances. At BMWc table correlation 0.5 the amplitude error becomes 0.47 MeV. The charm allowance is a model variation, particularly uncertain at 250–350 MeV."
 }
