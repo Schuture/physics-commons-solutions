@@ -1,18 +1,8 @@
-"""Convergence tests, sensitivity checks, and Direct Wave (arXiv:2612.31193) comparison.
+"""Ancillary convergence and direct-wave comparisons.
 
-Runs:
-  1. Time-step convergence: dt = 0.4, 0.2, 0.1, 0.05 M_f on SXS:1155, 0305, 0185, 0178.
-  2. Window-end convergence: T_end = 60, 80, 100, 120, 140 M_f on SXS:1155, 0305, 0185.
-  3. SXS NR resolution convergence: Lev2, Lev3, Lev4, Lev5, Lev6 on SXS:0305;
-     Lev1, Lev2, Lev3 on SXS:1155; Lev2, Lev3 on SXS:2477 (q=15), SXS:0178 (chi=+0.994),
-     SXS:1137 (chi=-0.969).
-  4. Peak-time definition sensitivity: |h_{22}| peak vs sum_{l,m} |h_{lm}|^2 peak
-     (using loaded modes (2,2),(3,2),(2,1),(3,3),(4,4)) vs news |dh_{22}/dt| peak.
-  5. Direct Wave (DW) comparison using exact Eq. (1)-(7) of Dyer, Moore & Staelens
-     (arXiv:2612.31193): (alpha, beta, gamma) = (0.855, 0.65, 0.0088) on nonspinning
-     q=1..15 sequence and SXS:0305, testing start times t0 in [-15, 25] M_f.
-  6. Late-time (3,2,0) spherical-spheroidal mixing validation: compare extracted
-     |C_320 / C_220| across mass ratios and spins, and check |h_32| consistency.
+Use aligned sampling grids and the original target criteria. The separate
+reference_scan.py propagates the C222 sensitivity through convergence tests.
+The direct-wave comparison has its own (earlier, coarser) start grid.
 """
 
 import json
@@ -24,10 +14,10 @@ from scipy.optimize import least_squares
 
 from analyze_ringdown_validity import (
     DATA_DIR, OUT_DIR, build_qnm_splines, eval_qnm, eval_qnm_da,
-    trapz_weights, varproj_fit, analyze_simulation, compute_start_time,
-    phase_time_aligned_mismatch, estimate_and_remove_dc,
+    trapz_weights, varproj_fit, analyze_simulation, compute_start_time, MODE_SETS,
+    phase_time_aligned_mismatch, estimate_and_remove_dc, json_safe,
 )
-from kerr_qnm import qnm_omega, qnm_mixing
+from kerr_qnm import qnm_mixing
 
 
 def light_ring_params(chif):
@@ -54,7 +44,7 @@ def dw_basis_col(t, Mf, chif, m=2, alpha=0.855, beta=0.65, gamma=0.0088):
 
 
 def fit_kerr_with_dw(t, y, w, t0, chif_true, modes, alpha=0.855, beta=0.65, gamma=0.0088):
-    """Exact nonlinear MLE + Fisher for QNM modes + universal DW (Eq. 1-7 of 2612.31193)."""
+    """Bounded local nonlinear fit and Fisher for QNM modes plus DW (Eq. 1-7 of 2612.31193)."""
     sw = np.sqrt(w)
     yw = y * sw
     tau = t - t0
@@ -133,26 +123,30 @@ def fit_kerr_with_dw(t, y, w, t0, chif_true, modes, alpha=0.855, beta=0.65, gamm
 
 
 def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
     t_wall = time.time()
-    all_modes = [(2, 2, 0), (2, 2, 1), (2, 2, 2), (2, 2, 3), (2, 2, 4), (3, 2, 0), (2, -2, 0)]
+    all_modes = MODE_SETS["N2_mix"]
     build_qnm_splines(all_modes)
     cat = {r["sid"]: r for r in json.load(open(os.path.join(DATA_DIR, "catalog_summary.json")))}
+
+    # Only N2 is tabulated in this convergence series. The no-hair fit
+    # plays no role here.
+    def n2(entry, **kw):
+        return analyze_simulation(entry, mode_sets={"N2": MODE_SETS["N2"]},
+                                  compute_nh=False, **kw)
 
     # 1. Time-step convergence
     print("=== 1. dt convergence ===")
     dt_conv = []
     for sid in ["1155", "0305", "0185", "0178"]:
-        for dt in [0.4, 0.2, 0.1, 0.05]:
-            r = analyze_simulation(cat[sid], dt=dt, T_end_cap=100.0,
-                                   mode_sets={"N2": [(2, 2, 0), (2, 2, 1), (2, 2, 2)],
-                                              "N2_mix": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (3, 2, 0)]})
+        for dt in [0.5, 0.25, 0.1, 0.05]:
+            r = n2(cat[sid], dt=dt, T_end_cap=100.0)
             x2 = r["X_table"]["N2"]
             rec = {
                 "sid": sid, "dt": dt,
                 "GoF_100": x2["beta_gof"]["100"], "Kerr_100": x2["beta_kerr_max"]["100"],
                 "Agn_100": x2["beta_agn_max"]["100"], "A220_100": x2["beta_A220_abs"]["100"],
-                "A222_100": x2["beta_A222_abs"]["100"],
-                "A220_inf": r["C_inf"]["(2,2,0)"][2],
+                "A220_ref": r["C_ref"]["(2,2,0)"][2],
                 "dMf_t8": r["curves"]["N2"]["dMf"][list(r["t0_grid"]).index(8.0)],
                 "mm_t8": r["curves"]["N2"]["mismatch"][list(r["t0_grid"]).index(8.0)],
             }
@@ -162,26 +156,24 @@ def main():
     # 2. T_end convergence
     print("\n=== 2. T_end convergence ===")
     tend_conv = []
-    for sid in ["1155", "0305", "0185"]:
+    for sid in ["1155", "0305", "0185", "0178"]:
         for Tend in [60.0, 80.0, 100.0, 120.0, 140.0]:
-            r = analyze_simulation(cat[sid], dt=0.1, T_end_cap=Tend,
-                                   mode_sets={"N2": [(2, 2, 0), (2, 2, 1), (2, 2, 2)],
-                                              "N2_mix": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (3, 2, 0)]})
+            r = n2(cat[sid], dt=0.1, T_end_cap=Tend)
             x2 = r["X_table"]["N2"]
             rec = {
                 "sid": sid, "T_end_actual": r["T_end"], "T_end_cap": Tend,
                 "GoF_100": x2["beta_gof"]["100"], "Kerr_100": x2["beta_kerr_max"]["100"],
                 "Agn_100": x2["beta_agn_max"]["100"], "A220_100": x2["beta_A220_abs"]["100"],
-                "A220_inf": r["C_inf"]["(2,2,0)"][2],
+                "A220_ref": r["C_ref"]["(2,2,0)"][2],
                 "mm_t8": r["curves"]["N2"]["mismatch"][list(r["t0_grid"]).index(8.0)],
             }
             tend_conv.append(rec)
-            print(f"  SXS:{sid} T_end={r['T_end']:5.1f}: GoF={rec['GoF_100']:5.2f} Kerr={rec['Kerr_100']:5.2f} Agn={rec['Agn_100']:5.2f} A220={rec['A220_100']:5.2f} A220_inf={rec['A220_inf']:.6f} M(8)={rec['mm_t8']:.3e}")
+            print(f"  SXS:{sid} T_end={r['T_end']:5.1f}: GoF={rec['GoF_100']:5.2f} Kerr={rec['Kerr_100']:5.2f} Agn={rec['Agn_100']:5.2f} A220={rec['A220_100']:5.2f} A220_ref={rec['A220_ref']:.6f} M(8)={rec['mm_t8']:.3e}")
 
     # 3. SXS NR Lev convergence
     print("\n=== 3. SXS NR resolution (Lev) convergence ===")
     lev_conv = []
-    for sid in ["0305", "1155", "2477", "0178", "1137"]:
+    for sid in ["0305", "1155", "2477", "0178", "1137", "1497", "0176", "0172", "2102"]:
         base_entry = cat[sid]
         lev_names = [x["lev"] for x in base_entry["levs"]]
         # Compute aligned mismatch of each Lev vs highest Lev
@@ -194,8 +186,7 @@ def main():
             e_lv = dict(base_entry)
             e_lv["hi_lev"] = lv
             e_lv["lo_lev"] = None
-            r = analyze_simulation(e_lv, dt=0.1, T_end_cap=100.0,
-                                   mode_sets={"N2": [(2, 2, 0), (2, 2, 1), (2, 2, 2)]})
+            r = n2(e_lv, dt=0.1, T_end_cap=100.0)
             x2 = r["X_table"]["N2"]
             mm_vs_hi = 0.0
             if lv != hi_tag:
@@ -209,12 +200,11 @@ def main():
                 "GoF_100": x2["beta_gof"]["100"], "Kerr_100": x2["beta_kerr_max"]["100"],
                 "Kerr_500": x2["beta_kerr_max"]["500"], "A220_100": x2["beta_A220_abs"]["100"],
                 "A220_500": x2["beta_A220_abs"]["500"],
-                "A220_inf": r["C_inf"]["(2,2,0)"][2],
-                "A221_inf": r["C_inf"]["(2,2,1)"][2],
-                "A222_inf": r["C_inf"]["(2,2,2)"][2],
+                "A220_ref": r["C_ref"]["(2,2,0)"][2],
+                "A221_ref": r["C_ref"]["(2,2,1)"][2],
             }
             lev_conv.append(rec)
-            print(f"  SXS:{sid} {lv:>4}: M_vs_hi={mm_vs_hi:.2e} | @100 GoF={rec['GoF_100']:5.2f} Kerr={rec['Kerr_100']:5.2f} A220={rec['A220_100']:5.2f} | @500 Kerr={rec['Kerr_500']:5.2f} A220={rec['A220_500']:5.2f} | A220_inf={rec['A220_inf']:.5f}")
+            print(f"  SXS:{sid} {lv:>4}: M_vs_hi={mm_vs_hi:.2e} | @100 GoF={rec['GoF_100']:5.2f} Kerr={rec['Kerr_100']:5.2f} A220={rec['A220_100']:5.2f} | @500 Kerr={rec['Kerr_500']:5.2f} A220={rec['A220_500']:5.2f} | A220_ref={rec['A220_ref']:.5f}")
 
     # 4. Peak-time definition sensitivity on 1155, 1220 (q=4), 0185 (q=10), 0178 (chi=+0.994)
     print("\n=== 4. Peak-time offset sensitivity (|h22| vs sum_{lm}|h_lm|^2 vs news |dh22/dt|) ===")
@@ -250,20 +240,20 @@ def main():
         t_raw, h_raw = d["t"], d["h_22"]
         h_raw, _, _ = estimate_and_remove_dc(t_raw, h_raw, chif)
         T_end = min(100.0, float(t_raw[-1] - 0.1))
-        t_u = np.arange(-15.0, T_end + 1e-12, 0.1)
+        t_u = np.round(np.arange(-15.0, T_end + 1e-12, 0.1), 12)
         h_u = CubicSpline(t_raw, h_raw.real)(t_u) + 1j * CubicSpline(t_raw, h_raw.imag)(t_u)
         m0 = t_u >= 0.0
         norm0 = float(np.sqrt(np.sum(trapz_weights(t_u[m0]) * np.abs(h_u[m0]) ** 2)))
-        # Reference asymptotic C_220 from {(2,2,0), (3,2,0)} on [25, 42] M_f
+        # Reference C_220 from {(2,2,0), (3,2,0)} on [25, 42] M_f
         oms_0m = np.array([eval_qnm((2, 2, 0), chif), eval_qnm((3, 2, 0), chif)])
         c220s = []
         for t0f in np.arange(25.0, min(42.5, T_end - 25.0), 1.0):
             mf = (t_u >= t0f) & (t_u <= T_end)
             _, _, _, _, cr = varproj_fit(t_u[mf], h_u[mf], trapz_weights(t_u[mf]), oms_0m, t0f)
             c220s.append(cr[0])
-        A220_inf = float(abs(np.median(np.real(c220s)) + 1j * np.median(np.imag(c220s))))
+        A220_ref = float(abs(np.median(np.real(c220s)) + 1j * np.median(np.imag(c220s))))
 
-        entry_dw = {"sid": sid, "q": row["q"], "chif": chif, "A220_inf": A220_inf, "models": {}}
+        entry_dw = {"sid": sid, "q": row["q"], "chif": chif, "A220_ref": A220_ref, "models": {}}
         for mname, modes in [
             ("N0_mix_DW", [(2, 2, 0), (3, 2, 0)]),
             ("N1_mix_DW", [(2, 2, 0), (2, 2, 1), (3, 2, 0)]),
@@ -275,7 +265,7 @@ def main():
                 b_gof.append(np.sqrt(r["rss"]) / norm0)
                 b_kerr.append(max(abs(r["dMf"]) / (norm0 * r["sig_Mf_u1"]),
                                   abs(r["dchif"]) / (norm0 * r["sig_chif_u1"])))
-                b_A220.append(abs(r["A220_ref"] - A220_inf) / (norm0 * r["sig_A220_u1"]))
+                b_A220.append(abs(r["A220_ref"] - A220_ref) / (norm0 * r["sig_A220_u1"]))
                 mms.append(r["mismatch"])
             b_gof, b_kerr, b_A220 = np.array(b_gof), np.array(b_kerr), np.array(b_A220)
             entry_dw["models"][mname] = {
@@ -301,10 +291,8 @@ def main():
     print("\n=== 6. DC/memory offset sensitivity (raw vs DC-removed) ===")
     dc_sens = []
     for sid in ["1137", "0329", "1155", "0178"]:
-        r_clean = analyze_simulation(cat[sid], dt=0.1, T_end_cap=100.0, remove_dc=True,
-                                     mode_sets={"N2": [(2, 2, 0), (2, 2, 1), (2, 2, 2)]})
-        r_raw = analyze_simulation(cat[sid], dt=0.1, T_end_cap=100.0, remove_dc=False,
-                                   mode_sets={"N2": [(2, 2, 0), (2, 2, 1), (2, 2, 2)]})
+        r_clean = n2(cat[sid], dt=0.1, T_end_cap=100.0, remove_dc=True)
+        r_raw = n2(cat[sid], dt=0.1, T_end_cap=100.0, remove_dc=False)
         print(f"  SXS:{sid} |dc|={r_clean['dc_removed'][2]:.2e} (sig={r_clean['dc_removed'][3]:.1f}) | "
               f"@100 GoF clean={r_clean['X_table']['N2']['beta_gof']['100']:.1f} raw={r_raw['X_table']['N2']['beta_gof']['100']:.1f} | "
               f"@500 Kerr clean={r_clean['X_table']['N2']['beta_kerr_max']['500']:.1f} raw={r_raw['X_table']['N2']['beta_kerr_max']['500']:.1f}")
@@ -315,7 +303,7 @@ def main():
                         "X_kerr_500_raw": r_raw["X_table"]["N2"]["beta_kerr_max"]["500"]})
 
     # 7. Spherical-spheroidal mixing validation: compare C_{320} in h_22 against h_32 * mu_{22,320}/mu_{32,320}
-    print("\n=== 6. Spherical-spheroidal (3,2,0) mixing check ===")
+    print("\n=== 7. Spherical-spheroidal (3,2,0) mixing check ===")
     mix_check = []
     for sid in ["1155", "1166", "1220", "0185", "2477", "1137", "0178"]:
         row = cat[sid]
@@ -354,7 +342,8 @@ def main():
         "mixing_validation": mix_check,
     }
     out_path = os.path.join(OUT_DIR, "convergence_and_dw.json")
-    json.dump(out, open(out_path, "w"), indent=2)
+    with open(out_path, "w") as f:
+        json.dump(json_safe(out), f, indent=2, allow_nan=False)
     print(f"\nSaved {out_path} in {time.time() - t_wall:.1f}s")
 
 

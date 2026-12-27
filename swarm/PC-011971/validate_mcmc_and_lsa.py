@@ -1,11 +1,11 @@
-"""Independent validation of exact MLE+Fisher validity bounds via:
+"""Spot checks of zero-noise remnant fits and Fisher scales via:
   1. Full Bayesian MCMC (4-chain adaptive Metropolis-Hastings with exact
      Gaussian time-domain likelihood, checking both flat-prior analytical
      marginalization over linear complex amplitudes and unmarginalized full-dim
      MCMC, plus R-hat and ESS convergence diagnostics) on zero-noise and noisy
      injections at rho_peak = 20, 50, 100, 300.
-  2. Direct comparison of exact nonlinear MLE vs Volkel & Dhani (2025) LSA
-     (both best-fit-residual and asymptotic-residual variants).
+  2. Comparison of nonlinear fits to the linearized bias using the fixed-
+     Kerr projection residual (Völkel & Dhani, 2025).
   3. Colored detector noise check using the analytic aLIGO ZDHP PSD via exact
      time-domain Toeplitz autocorrelation Cholesky whitening (M_f = 65 Msun and
      M_f = 200 Msun), compared against flat white time-domain noise.
@@ -20,7 +20,7 @@ from scipy.linalg import cho_factor, cho_solve, solve_triangular
 
 from analyze_ringdown_validity import (
     DATA_DIR, OUT_DIR, build_qnm_splines, eval_qnm, trapz_weights,
-    varproj_fit, fit_kerr_and_fisher, extract_asymptotic_amplitudes,
+    varproj_fit, fit_kerr_and_fisher,
     estimate_and_remove_dc,
 )
 
@@ -92,7 +92,7 @@ def run_mcmc_2d_marg(t, d, w, t0, modes, sigma, chif_init, include_occam=True,
             # det(G_real) = |det(G_complex)|^2 (for complex Hermitian G = Bw^H Bw)
             G = Bw.conj().T @ Bw
             sign, logdet = np.linalg.slogdet(G)
-            if sign <= 0:
+            if sign.real <= 0:
                 return -np.inf
             lp += -float(logdet)  # -0.5 * log det(G_real) = -log det(G_complex)
         return lp
@@ -282,13 +282,14 @@ def fit_kerr_colored_and_fisher(t, y, L_chol, t0, chif_true, modes):
 
 
 def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
     t_wall = time.time()
     all_modes = [(2, 2, 0), (2, 2, 1), (2, 2, 2), (2, 2, 3), (3, 2, 0)]
     build_qnm_splines(all_modes)
     cat = {r["sid"]: r for r in json.load(open(os.path.join(DATA_DIR, "catalog_summary.json")))}
 
     # --- PART 1: Bayesian MCMC vs exact MLE+Fisher (and LSA) ---
-    print("=== PART 1: MCMC vs exact MLE+Fisher vs LSA ===")
+    print("=== PART 1: MCMC vs MLE+Fisher vs LSA ===")
     mcmc_records = []
     configs = [
         # (sid, mode_tag, modes, t0, rho_peak)
@@ -463,7 +464,8 @@ def main():
         "colored_aligo_vs_white": colored_records,
     }
     out_path = os.path.join(OUT_DIR, "validation_mcmc_lsa_colored.json")
-    json.dump(out, open(out_path, "w"), indent=2)
+    with open(out_path, "w") as f:
+        json.dump(out, f, indent=2, allow_nan=False)
     print(f"\nSaved {out_path} in {time.time() - t_wall:.1f}s")
 
 

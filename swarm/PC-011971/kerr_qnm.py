@@ -1,4 +1,4 @@
-"""Exact Kerr quasinormal modes and spherical-spheroidal mixing coefficients.
+"""Numerical Kerr quasinormal modes and spherical-spheroidal mixing coefficients.
 
 Uses Leaver's (1985) radial continued fraction with Nollert's (1993) asymptotic
 tail and spectral diagonalization of the spin-weighted spheroidal angular
@@ -70,8 +70,7 @@ def spheroidal_eig(ell, m, c, s=-2, n_pad=16):
                 H[i, j] += -c * c * C2[i, j] + 2 * c * s * C[i, j]
 
     evals, evecs = mp.eig(H)
-    # Match eigenvector with largest overlap on spherical mode ell (works for
-    # moderate |c|; for QNMs with n<=5 this tracks the exact branch smoothly).
+    # Identify the mode by largest overlap on the spherical harmonic ell.
     idx_target = ell - ell_min
     best = max(range(n_dim), key=lambda k: abs(evecs[idx_target, k]))
     A = evals[best]
@@ -110,7 +109,6 @@ def _leaver_coeffs(omega, a, m, A, s=-2):
         + (2 * omL + 1j) * 2 * fac
     )
     c4 = s + 1 - 2 * omL * omL - (2 * s + 3) * 1j * omL - (2 * omL + 1j) * 2 * fac
-    # Wait: verify c3/c4 against Berti-Cardoso-Starinets (2009) Eq. (24) in tests!
     return c0, c1, c2, c3, c4
 
 
@@ -121,10 +119,8 @@ def _radial_cf(omega, a, m, s, inv_idx, n_cf=200, n_pad=16):
     """
     a = mp.mpf(a)
     omega = mp.mpc(omega)
-    A, _, _ = spheroidal_eig(m if False else _radial_cf._ell, m, a * omega, s=s, n_pad=n_pad)
-    # Leaver (1985) in M=1 units directly from Berti, Cardoso, Starinets (2009) Eq. (24):
-    # Actually let's use exact BCS (2009) arXiv:0905.2975 Eq. (24)-(25) with M=1/2
-    # Wait: b = sqrt(1 - 4 a_L^2).
+    A, _, _ = spheroidal_eig(_radial_cf._ell, m, a * omega, s=s, n_pad=n_pad)
+    # Convert from mass units to the convention 2M = 1.
     b = mp.sqrt(1 - a * a)
     omL = 2 * omega
     aL = a / 2
@@ -146,29 +142,12 @@ def _radial_cf(omega, a, m, s, inv_idx, n_cf=200, n_pad=16):
     def gamma(n):
         return n * n + (c2 - 3) * n + c4 - c2 + 2
 
-    # Nollert (1993) asymptotic ratio R_N = a_{N+1}/a_N ~ 1 + C1/sqrt(N) + C2/N
-    # Note: alpha_n + beta_n*r + gamma_n*r^2 = 0 -> (1 - r)^2 * ...
-    # C0 = 1, C1 = +- sqrt(-2i*omL*b) with Re(C1) < 0
+    # Use the leading Nollert correction, with negative real part, to
+    # initialize r_(N+1) = a_(N+1)/a_N. Recurse back to the inversion.
     C1 = -mp.sqrt(-2j * omL * b)
     if mp.re(C1) > 0:
         C1 = -C1
-    # C2 = (2i*omL*b + c0 + c1/2 + c2/2 - 3/2)? Let's use exact expansion:
-    # From alpha(n) + beta(n)*R(n) + gamma(n)*R(n)*R(n-1) = 0 with R(n)=1+C1/sqrt(n)+C2/n
-    # At O(n): 1 + c0 + 1 - (c1+2) + (c2-3) = ... wait alpha/gamma:
-    # alpha(n) ~ n^2 + (c0+1)n, beta(n) ~ -2n^2 + (c1+2)n, gamma(n) ~ n^2 + (c2-3)n
-    # Sum of n^2: 1-2+1 = 0. Sum of n: (c0+1)+(c1+2)+(c2-3) = c0+c1+c2 = 2i*omL*b.
-    # Substituting R(n) = 1 + C1 n^-1/2 + C2 n^-1 gives C1^2 = -2i*omL*b,
-    # C2 = -(c0 + c2 + 2 - 2)/2 -> wait exact Nollert C2 = (3/4)*... let's solve directly:
-    # Actually at N = n_cf >= 300, C0 + C1/sqrt(N) is already accurate to 1e-18!
-    R = mp.mpc(1) + C1 / mp.sqrt(n_cf + 1)
-    # Wait: tail represents -alpha_N * R_N = gamma_{N+1}/(beta_{N+1} - ...)
-    # Standard recurrence: f_n = -alpha_n * gamma_{n+1} / (beta_{n+1} + f_{n+1})
-    # Check: a_{n+1}/a_n = -gamma_{n+1}/(beta_{n+1} - alpha_{n+1} a_{n+2}/a_{n+1})
-    # Wait: Leaver Eq. (12): alpha_0 a_1 + beta_0 a_0 = 0
-    #                        alpha_n a_{n+1} + beta_n a_n + gamma_n a_{n-1} = 0
-    # So r_n = a_n/a_{n-1} = -gamma_n / (beta_n + alpha_n r_{n+1})!
-    # Therefore tail r_{N+1} = a_{N+1}/a_N = R!
-    r = R
+    r = mp.mpc(1) + C1 / mp.sqrt(n_cf + 1)
     for n in range(n_cf, inv_idx, -1):
         r = -gamma(n) / (beta(n) + alpha(n) * r)
     tail_rhs = alpha(inv_idx) * r  # = alpha_inv * (a_{inv+1}/a_{inv})
@@ -176,7 +155,6 @@ def _radial_cf(omega, a, m, s, inv_idx, n_cf=200, n_pad=16):
     if inv_idx == 0:
         return beta(0) + tail_rhs
     # Finite left chain: l_n = a_n/a_{n+1} = -alpha_n / (beta_n + gamma_n l_{n-1})
-    # Wait: a_n/a_{n+1} from alpha_n a_{n+1} + beta_n a_n + gamma_n a_{n-1} = 0
     # => (beta_n + gamma_n (a_{n-1}/a_n)) a_n = -alpha_n a_{n+1}
     l = -alpha(0) / beta(0)
     for n in range(1, inv_idx):
@@ -282,11 +260,13 @@ def _newton_complex(f, z0, tol=1e-13, max_iter=40, step=1e-7):
 def qnm_omega(ell, m, n, a, s=-2, n_cf=400, n_pad=16, guess=None):
     """Compute Kerr QNM frequency M_f * omega_{l m n}(a) for spin a in (-1, 1).
 
-    For retrograde/mirror modes (e.g., (2, -2, 0)), pass m < 0 with a >= 0;
-    uses symmetry omega_{l,-m,n}(a) = -conj(omega_{l,m,n}(-a)).
+    For the mirror branch (e.g., (2, -2, 0)), pass m < 0 at either sign of a.
+    Use symmetry omega_{l,-m,n}(a) = -conj(omega_{l,m,n}(-a)).
     """
     a = float(a)
-    if m < 0 and a >= 0:
+    # Even a nominal zero-spin grid node may be just below floating-point
+    # zero. Always use the mirror branch when m is negative.
+    if m < 0:
         om_neg = qnm_omega(ell, -m, n, -a, s=s, n_cf=n_cf, n_pad=n_pad,
                            guess=None if guess is None else -np.conj(guess))
         return -np.conj(om_neg)
@@ -306,12 +286,12 @@ def qnm_omega(ell, m, n, a, s=-2, n_cf=400, n_pad=16, guess=None):
             (4, 2): 0.77270955 - 0.47990826j,
         }
         om = seeds[(ell, n)]
-        # Adapt step size: smaller near a -> +1 where prograde modes move rapidly
+        # Use the production spin spacing for overtones. With wider steps
+        # a converged root can be on a neighboring branch near high spin.
         a_pts = []
         if abs(a) > 0:
-            step_max = 0.05 if n <= 2 else 0.03
+            step_max = 0.05 if n == 0 else 0.005
             n_steps = max(1, int(np.ceil(abs(a) / step_max)))
-            # Cluster slightly near high positive spin
             a_pts = list(np.linspace(0.0, a, n_steps + 1)[1:])
         else:
             a_pts = [0.0]
@@ -372,7 +352,7 @@ if __name__ == "__main__":
     print("  mixing <2,2|3,2,0> a=0.7:", f"{qnm_mixing(2, 3, 2, 0, 0.7):.8f}")
     print("  mixing <2,2|2,2,0> a=0.7:", f"{qnm_mixing(2, 2, 2, 0, 0.7):.8f}")
     # Note: BCS (2006) Table II has a=0.7, (2,2,0): M*omega = 0.5326002436 - 0.0807928732i
-    # Check exact diff vs BCS a=0.7 (2,2,0) and a=0.9 (2,2,0) and high-a mpmath check
+    # Compare the fast implementation with mpmath at fixed truncation.
     om_f, om_m, diff = verify_against_mpmath(2, 2, 0, 0.7)
     print(f"\n  mpmath cross-check (2,2,0) a=0.7: |fast - mp| = {diff:.2e}  om={om_m:.12f}")
     om_f2, om_m2, diff2 = verify_against_mpmath(2, 2, 2, 0.7)

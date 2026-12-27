@@ -1,0 +1,1205 @@
+{
+  "simulations": 33,
+  "levels": 73,
+  "monotone_scans": {
+    "1155": {
+      "Lev3": {
+        "first": 5.669660249079053,
+        "last": 12.223402011115914,
+        "s_end": 18,
+        "half_steps": 20,
+        "min_step_increase": 0.3019900903074575
+      },
+      "Lev2": {
+        "first": 5.695109482801785,
+        "last": 12.676976868312098,
+        "s_end": 18,
+        "half_steps": 20,
+        "min_step_increase": 0.3125742786183583
+      }
+    },
+    "0178": {
+      "Lev5": {
+        "first": 25.830991646503605,
+        "last": 67.99053959491116,
+        "s_end": 20,
+        "half_steps": 24,
+        "min_step_increase": 1.5427541548439763
+      },
+      "Lev4": {
+        "first": 25.8045490408518,
+        "last": 67.86703182544258,
+        "s_end": 20,
+        "half_steps": 24,
+        "min_step_increase": 1.5332205769429663
+      }
+    }
+  },
+  "X100_q1_minus_q15": {
+    "R2_matched_hi": [
+      0.31063911075929607,
+      1.423744200270618
+    ],
+    "R2_matched_lo": [
+      0.34666234008027175,
+      2.544894327779076
+    ],
+    "R2_matched_both": [
+      0.31063911075929607,
+      2.544894327779076
+    ],
+    "R2_independent": [
+      -2.9026963831306283,
+      4.365489582494685
+    ],
+    "R45_matched_hi": [
+      -8.26144833641914,
+      5.4035841635364985
+    ],
+    "R45_matched_lo": [
+      -4.822072802360603,
+      5.852505649149477
+    ],
+    "R45_matched_both": [
+      -8.26144833641914,
+      5.852505649149477
+    ],
+    "R45_independent": [
+      -8.502672556022002,
+      6.04482306941809
+    ]
+  },
+  "QR_vs_SVD": {
+    "fits": 3724,
+    "max_abs_dC_over_max_one_abs_C": 8.319048740781518e-12,
+    "max_relative_sigma_error": 7.549516567451064e-15
+  },
+  "scalar_reference_tests": 136656,
+  "complex_tests_at_100": 17082,
+  "resolution_effect_X100": {
+    "1155": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.8834314082554187,
+          "max_reference_only": 0.16390095062971,
+          "max_target_only": 0.01786761084677302,
+          "max_both": 0.1460439851769575
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 3.592545612567781,
+          "max_reference_only": 0.15006010157276606,
+          "max_target_only": 0.014268089362554193,
+          "max_both": 0.13627681237942113
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 4.551451728364047,
+          "max_reference_only": 3.6981352378937506,
+          "max_target_only": 0.017862615828700967,
+          "max_both": 3.680599753661398
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 4.19618702246586,
+          "max_reference_only": 3.40490901526454,
+          "max_target_only": 0.014270054387655051,
+          "max_both": 3.3916418242160837
+        }
+      }
+    },
+    "1132": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 7.958644580799828,
+          "max_reference_only": 5.682033849931788,
+          "max_target_only": 0.4382705981598729,
+          "max_both": 5.828680769623095
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 7.4523730919368925,
+          "max_reference_only": 5.895812723642138,
+          "max_target_only": 1.101306442098684,
+          "max_both": 6.239766522629351
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 7.278133069667888,
+          "max_reference_only": 1.9024504081252793,
+          "max_target_only": 0.39790569707384904,
+          "max_both": 1.6755595434628852
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 7.762453883989508,
+          "max_reference_only": 1.9372651940469439,
+          "max_target_only": 0.9769491411990145,
+          "max_both": 1.7922466006827626
+        }
+      }
+    },
+    "0593": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.6742983971305483,
+          "max_reference_only": 0.050270786206182194,
+          "max_target_only": 0.003052242752101364,
+          "max_both": 0.04760305635303119
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 3.426217890736127,
+          "max_reference_only": 0.04663704550364578,
+          "max_target_only": 0.0039648881886833465,
+          "max_both": 0.04278519987513185
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 3.5817907907603104,
+          "max_reference_only": 0.9061251639805814,
+          "max_target_only": 0.0030396999583475193,
+          "max_both": 0.9032343298224443
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 3.331177173073387,
+          "max_reference_only": 0.8418857541762819,
+          "max_target_only": 0.003938973506723897,
+          "max_both": 0.8379178554255091
+        }
+      }
+    },
+    "1166": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.253353698715353,
+          "max_reference_only": 0.07291703241170655,
+          "max_target_only": 0.0074445018057422985,
+          "max_both": 0.07111279970703244
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 3.060836396690428,
+          "max_reference_only": 0.0678836245024188,
+          "max_target_only": 0.02712302022419877,
+          "max_both": 0.04188962035098065
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 2.7805602150290607,
+          "max_reference_only": 1.7090702741858994,
+          "max_target_only": 0.003751243971393592,
+          "max_both": 1.7125115590013884
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 2.6329964824227723,
+          "max_reference_only": 1.6133370866777952,
+          "max_target_only": 0.026816556569938754,
+          "max_both": 1.591171080726335
+        }
+      }
+    },
+    "0259": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 2.0003848978447714,
+          "max_reference_only": 1.7094425028848006,
+          "max_target_only": 0.1719034201041767,
+          "max_both": 1.3952287056300934
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 1.8408806757022615,
+          "max_reference_only": 1.5744017073176684,
+          "max_target_only": 0.056869451515726865,
+          "max_both": 1.507104310795392
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 8.210022130121217,
+          "max_reference_only": 5.432347977922044,
+          "max_target_only": 0.3637301693586039,
+          "max_both": 5.187978199779648
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 7.811413173207918,
+          "max_reference_only": 5.162371737876342,
+          "max_target_only": 0.07096403131427742,
+          "max_both": 5.119913642773373
+        }
+      }
+    },
+    "1179": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.0615077719291843,
+          "max_reference_only": 0.4076994364323303,
+          "max_target_only": 0.0026012761472564705,
+          "max_both": 0.4061885580361584
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 2.810974937396273,
+          "max_reference_only": 0.37640235525263277,
+          "max_target_only": 0.0030793193922820095,
+          "max_both": 0.3746092513341499
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 9.404384065818498,
+          "max_reference_only": 3.7033611484477644,
+          "max_target_only": 0.01471229247662631,
+          "max_both": 3.6898575137333536
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 9.702045140392169,
+          "max_reference_only": 4.3748300567101035,
+          "max_target_only": 0.014130599684738065,
+          "max_both": 4.364639905776966
+        }
+      }
+    },
+    "0294": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.0285513942736326,
+          "max_reference_only": 1.837061539649273,
+          "max_target_only": 0.22722171239395728,
+          "max_both": 1.6495105493188689
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 2.82916403761197,
+          "max_reference_only": 1.8064256395528293,
+          "max_target_only": 0.09594723952464435,
+          "max_both": 1.7342406645228756
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 7.701538662757324,
+          "max_reference_only": 4.554386941077976,
+          "max_target_only": 0.32737411433041963,
+          "max_both": 4.380731492478338
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 7.6458100419085895,
+          "max_reference_only": 4.551894945143157,
+          "max_target_only": 0.08813247884754993,
+          "max_both": 4.475311185587898
+        }
+      }
+    },
+    "1220": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.881657545944923,
+          "max_reference_only": 5.062535793668937,
+          "max_target_only": 3.277264420755872,
+          "max_both": 5.07462109488749
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 3.504445107489652,
+          "max_reference_only": 3.926049980281897,
+          "max_target_only": 0.040927761149267994,
+          "max_both": 4.022483579147783
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 10.113861716493243,
+          "max_reference_only": 5.845329189879633,
+          "max_target_only": 0.04093209492456218,
+          "max_both": 5.851653085994181
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 10.038208318891138,
+          "max_reference_only": 5.707257702465876,
+          "max_target_only": 0.05472205671308661,
+          "max_both": 5.74668331765957
+        }
+      }
+    },
+    "0295": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 2.443496384687311,
+          "max_reference_only": 2.122952633526621,
+          "max_target_only": 0.030873570563385577,
+          "max_both": 2.0897393117787297
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 2.182798841766733,
+          "max_reference_only": 1.8891158818468137,
+          "max_target_only": 0.020796641909770486,
+          "max_both": 1.9010824223620801
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 6.203239991839034,
+          "max_reference_only": 4.409998468874491,
+          "max_target_only": 0.11449332382678357,
+          "max_both": 4.3609049446373795
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 5.851677414254234,
+          "max_reference_only": 4.428893734269838,
+          "max_target_only": 0.059883270284819545,
+          "max_both": 4.385852338773924
+        }
+      }
+    },
+    "0296": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.0213495869660543,
+          "max_reference_only": 3.7510250219370027,
+          "max_target_only": 0.02938128967593734,
+          "max_both": 3.7800843924613474
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 2.67605488589863,
+          "max_reference_only": 2.6804662793860063,
+          "max_target_only": 0.021853228839542993,
+          "max_both": 2.6553934879959757
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 4.904973120199227,
+          "max_reference_only": 2.3841594089064273,
+          "max_target_only": 0.031357424845287696,
+          "max_both": 2.3618242456307916
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 4.681662702787462,
+          "max_reference_only": 2.2446948058324505,
+          "max_target_only": 0.012945262843672367,
+          "max_both": 2.2322287716569154
+        }
+      }
+    },
+    "0297": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 1.0817302277844023,
+          "max_reference_only": 1.0886971318365202,
+          "max_target_only": 0.013063056345262503,
+          "max_both": 1.0997374439987508
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 0.9488162916249685,
+          "max_reference_only": 0.9552720852318419,
+          "max_target_only": 0.0033721490405813626,
+          "max_both": 0.9565812832737608
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 7.232827915631806,
+          "max_reference_only": 2.3668569293765325,
+          "max_target_only": 0.013353622606360638,
+          "max_both": 2.3792499153356674
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 7.037608947514356,
+          "max_reference_only": 2.1139682721549686,
+          "max_target_only": 0.010653885700833143,
+          "max_both": 2.1159340428295783
+        }
+      }
+    },
+    "0298": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 0.9192933296337351,
+          "max_reference_only": 0.42499611663624215,
+          "max_target_only": 0.015362587270736583,
+          "max_both": 0.4402969453298553
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 0.8028369113565068,
+          "max_reference_only": 0.3752069791264283,
+          "max_target_only": 0.008208481952058477,
+          "max_both": 0.38233936319980355
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 7.594314583874894,
+          "max_reference_only": 1.7131291777761364,
+          "max_target_only": 0.014998635709951635,
+          "max_both": 1.7279739290040466
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 7.397116583132954,
+          "max_reference_only": 1.5476280835109204,
+          "max_target_only": 0.010909454118928963,
+          "max_both": 1.5562950836467868
+        }
+      }
+    },
+    "0195": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 1.4398604870647267,
+          "max_reference_only": 0.9903278193721956,
+          "max_target_only": 0.031082830783561555,
+          "max_both": 1.0021812751147259
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 1.2604568362524908,
+          "max_reference_only": 0.8767716552775573,
+          "max_target_only": 0.03869768930364614,
+          "max_both": 0.9130271878532978
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 6.402307791427533,
+          "max_reference_only": 1.1595401115670327,
+          "max_target_only": 0.02023663422611577,
+          "max_both": 1.1464324004965185
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 6.271979898963401,
+          "max_reference_only": 1.1059623672753318,
+          "max_target_only": 0.03668420518279003,
+          "max_both": 1.1315558581745702
+        }
+      }
+    },
+    "0300": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 1.4313005272370134,
+          "max_reference_only": 0.3249837562728155,
+          "max_target_only": 0.01209404080572618,
+          "max_both": 0.3126999503442969
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 1.2393419310851064,
+          "max_reference_only": 0.2867943028252986,
+          "max_target_only": 0.0026137534354493397,
+          "max_both": 0.2875794905939486
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 7.594867240703364,
+          "max_reference_only": 0.49767131906508233,
+          "max_target_only": 0.012286415460772915,
+          "max_both": 0.5042039082343237
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 7.455724219960111,
+          "max_reference_only": 0.4880767223520923,
+          "max_target_only": 0.002812291850061044,
+          "max_both": 0.4895753617477432
+        }
+      }
+    },
+    "0301": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 2.1437116654172605,
+          "max_reference_only": 0.16230465893832502,
+          "max_target_only": 0.016385428311471273,
+          "max_both": 0.14741986148589703
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 1.883109425274811,
+          "max_reference_only": 0.14317862173183205,
+          "max_target_only": 0.021564226127384956,
+          "max_both": 0.12238838517658124
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 5.9372040540795625,
+          "max_reference_only": 0.7745648154133864,
+          "max_target_only": 0.012937251382084014,
+          "max_both": 0.7638900408316296
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 5.805352386378834,
+          "max_reference_only": 0.7269440323412368,
+          "max_target_only": 0.01826308254815512,
+          "max_both": 0.7116944188405352
+        }
+      }
+    },
+    "0185": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 2.1732763657573697,
+          "max_reference_only": 0.40259238113152307,
+          "max_target_only": 0.009247681811904052,
+          "max_both": 0.3935119662668214
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 1.9404206830778703,
+          "max_reference_only": 0.3625229710230773,
+          "max_target_only": 0.01143335106006571,
+          "max_both": 0.35113121515629153
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 7.44085261646592,
+          "max_reference_only": 0.47684289468918983,
+          "max_target_only": 0.009162269102592546,
+          "max_both": 0.46778577709193314
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 7.272390567437122,
+          "max_reference_only": 0.4440179305472327,
+          "max_target_only": 0.011437531068128948,
+          "max_both": 0.4327034015400759
+        }
+      }
+    },
+    "2480": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 2.876807170808135,
+          "max_reference_only": 0.391424317556865,
+          "max_target_only": 0.017570708648145583,
+          "max_both": 0.3738361837406181
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 2.5457865556255435,
+          "max_reference_only": 0.35423325040363096,
+          "max_target_only": 0.007823091463063925,
+          "max_both": 0.3464144028946521
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 11.068730150852087,
+          "max_reference_only": 1.8887508712513759,
+          "max_target_only": 0.01775106151475292,
+          "max_both": 1.903663670602051
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 10.50002413088593,
+          "max_reference_only": 3.5686855407480116,
+          "max_target_only": 0.007822323487869376,
+          "max_both": 3.5755252609704433
+        }
+      }
+    },
+    "2477": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.2133354938899243,
+          "max_reference_only": 1.2586363046066413,
+          "max_target_only": 0.038315630635302966,
+          "max_both": 1.230496254706967
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 2.8592031558265107,
+          "max_reference_only": 1.1307666813141628,
+          "max_target_only": 0.018115823149900123,
+          "max_both": 1.1139869421033302
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 9.285435162495128,
+          "max_reference_only": 3.9493016832220835,
+          "max_target_only": 0.042630351647979126,
+          "max_both": 3.991715479539822
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 8.915386252361404,
+          "max_reference_only": 3.5593795311754937,
+          "max_target_only": 0.020008215711595057,
+          "max_both": 3.5785533724248006
+        }
+      }
+    },
+    "1137": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 7.820228957327253,
+          "max_reference_only": 0.38004072316481663,
+          "max_target_only": 0.023651331375621254,
+          "max_both": 0.37905552147328203
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 7.323260784357549,
+          "max_reference_only": 0.3728072875122992,
+          "max_target_only": 0.009417918282647264,
+          "max_both": 0.3732824761539191
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 14.120668756479802,
+          "max_reference_only": 3.3272575405263756,
+          "max_target_only": 0.03674921712893564,
+          "max_both": 3.3290423759068997
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 15.469623239542075,
+          "max_reference_only": 2.115125929067172,
+          "max_target_only": 0.009637235698289004,
+          "max_both": 2.1110893144862173
+        }
+      }
+    },
+    "0329": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 5.252006274892614,
+          "max_reference_only": 0.05562150333431859,
+          "max_target_only": 0.001634362975986292,
+          "max_both": 0.05411169134463112
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 4.873049503975245,
+          "max_reference_only": 0.0526192552645135,
+          "max_target_only": 0.0013152403927696454,
+          "max_both": 0.05135675715499488
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 9.793340467175256,
+          "max_reference_only": 0.11396101295136507,
+          "max_target_only": 0.0019096450793849584,
+          "max_both": 0.11241851462443009
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 9.35103036282998,
+          "max_reference_only": 0.1038306064756922,
+          "max_target_only": 0.0012630473884813753,
+          "max_both": 0.10257553717121048
+        }
+      }
+    },
+    "2089": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 4.605991275891843,
+          "max_reference_only": 0.03761738322178676,
+          "max_target_only": 0.0037341959636432165,
+          "max_both": 0.034191190711329256
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 4.254654443406949,
+          "max_reference_only": 0.03476354857000974,
+          "max_target_only": 0.003448642479508379,
+          "max_both": 0.03134277767017579
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 6.417061962578215,
+          "max_reference_only": 0.07775962225393585,
+          "max_target_only": 0.0032311307395982425,
+          "max_both": 0.07876984323403313
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 6.065492370408879,
+          "max_reference_only": 0.07601922696733254,
+          "max_target_only": 0.003326533375433094,
+          "max_both": 0.07659630719474464
+        }
+      }
+    },
+    "1141": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.6123406300746197,
+          "max_reference_only": 0.0025842429772149345,
+          "max_target_only": 0.0007205033735147026,
+          "max_both": 0.0030740974128740106
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 3.3330140121339893,
+          "max_reference_only": 0.002385784446394368,
+          "max_target_only": 0.0005573613147724643,
+          "max_both": 0.0027531638404951764
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 6.534323638979002,
+          "max_reference_only": 0.02008005649347311,
+          "max_target_only": 0.0003742228680874149,
+          "max_both": 0.020028446501598296
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 6.164773127303224,
+          "max_reference_only": 0.0198007846227366,
+          "max_target_only": 0.0002611256744442514,
+          "max_both": 0.019884628876045696
+        }
+      }
+    },
+    "1122": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 4.764567880534054,
+          "max_reference_only": 0.13001966756452,
+          "max_target_only": 0.045014282248374116,
+          "max_both": 0.17587590398130182
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 4.512531943724251,
+          "max_reference_only": 0.12073765501971323,
+          "max_target_only": 0.02673953997018863,
+          "max_both": 0.1482660576184287
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 1.0966989595929704,
+          "max_reference_only": 0.8006023923644587,
+          "max_target_only": 0.05101263498579378,
+          "max_both": 0.8464417688895924
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 1.0248291262749731,
+          "max_reference_only": 0.754599546785597,
+          "max_target_only": 0.03134434612678305,
+          "max_both": 0.7830856423644441
+        }
+      }
+    },
+    "1123": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 4.996846562479731,
+          "max_reference_only": 0.25117098535930893,
+          "max_target_only": 0.027922291516070175,
+          "max_both": 0.27655966186621583
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 4.731171426243565,
+          "max_reference_only": 0.2337673446669033,
+          "max_target_only": 0.011512559558333635,
+          "max_both": 0.23363104201095197
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 2.180741542487022,
+          "max_reference_only": 1.5302740575041724,
+          "max_target_only": 0.02044334704455153,
+          "max_both": 1.5459783750773237
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 2.0505663716867186,
+          "max_reference_only": 1.4434414002195304,
+          "max_target_only": 0.012663666831096876,
+          "max_both": 1.4378803670126956
+        }
+      }
+    },
+    "2102": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 5.043601589768763,
+          "max_reference_only": 0.011209627965939717,
+          "max_target_only": 0.01463280337194206,
+          "max_both": 0.004814439834213147
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 5.227362173720011,
+          "max_reference_only": 0.008595056194101502,
+          "max_target_only": 0.006593164449281375,
+          "max_both": 0.004438744377766923
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 0.9157285486307725,
+          "max_reference_only": 0.054721276848832545,
+          "max_target_only": 0.004613011515948173,
+          "max_both": 0.050149971668940196
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 0.8636118472987793,
+          "max_reference_only": 0.051906750896955955,
+          "max_target_only": 0.003489076457000806,
+          "max_both": 0.04845429488743491
+        }
+      }
+    },
+    "1497": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 5.71001442714458,
+          "max_reference_only": 0.015604807113847485,
+          "max_target_only": 0.011005945396640016,
+          "max_both": 0.016234111162804155
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 5.054408593006977,
+          "max_reference_only": 0.01520432166515917,
+          "max_target_only": 0.008926682302751843,
+          "max_both": 0.017329681178166467
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 0.8812312275381711,
+          "max_reference_only": 0.23523508570409035,
+          "max_target_only": 0.00348341150160536,
+          "max_both": 0.23182269869094618
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 0.834991147606388,
+          "max_reference_only": 0.22271207249052516,
+          "max_target_only": 0.003376238528543851,
+          "max_both": 0.21939440246018016
+        }
+      }
+    },
+    "0176": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 9.09776330338071,
+          "max_reference_only": 4.857137413956128,
+          "max_target_only": 0.1608941009160496,
+          "max_both": 0.0911465026882432
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 8.872198410279314,
+          "max_reference_only": 0.0934545065781549,
+          "max_target_only": 0.22022801392716573,
+          "max_both": 0.11120509368173614
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 0.730375714782916,
+          "max_reference_only": 0.07489522541021287,
+          "max_target_only": 0.03898076633308989,
+          "max_both": 0.03742285357568775
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 0.7153535511802609,
+          "max_reference_only": 0.07334314466063674,
+          "max_target_only": 0.036500505920493254,
+          "max_both": 0.0383139992614403
+        }
+      }
+    },
+    "0172": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 9.262329384436866,
+          "max_reference_only": 0.03660027764951934,
+          "max_target_only": 0.24292966639404057,
+          "max_both": 0.21297758328366712
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 9.093425094253286,
+          "max_reference_only": 0.04361887749541893,
+          "max_target_only": 0.14673680406062317,
+          "max_both": 0.12559026003159346
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 0.6605571146142317,
+          "max_reference_only": 0.3101359334823073,
+          "max_target_only": 0.0694533860988642,
+          "max_both": 0.24785585394725018
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 0.6509925127794673,
+          "max_reference_only": 0.30586729897894216,
+          "max_target_only": 0.06985471176441038,
+          "max_both": 0.23597749901978204
+        }
+      }
+    },
+    "0178": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 9.491226566590312,
+          "max_reference_only": 0.039457208784732245,
+          "max_target_only": 0.07109606804503699,
+          "max_both": 0.022878051931307652
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 9.385127248896113,
+          "max_reference_only": 0.06003925798127341,
+          "max_target_only": 0.10846121242970597,
+          "max_both": 0.02263341695016763
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 0.6823214007530218,
+          "max_reference_only": 0.03172418177105385,
+          "max_target_only": 0.013368555252601055,
+          "max_both": 0.01861805843775599
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 0.6706096497063925,
+          "max_reference_only": 0.0311816783944181,
+          "max_target_only": 0.013138431163586262,
+          "max_both": 0.018176403690720377
+        }
+      }
+    },
+    "0305": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.8398057328433186,
+          "max_reference_only": 0.027753507161428104,
+          "max_target_only": 0.0031035605187863524,
+          "max_both": 0.024658144455322883
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 3.536416234633025,
+          "max_reference_only": 0.025202824834570592,
+          "max_target_only": 0.0026492869022032295,
+          "max_both": 0.022547919741851885
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 5.733389967261887,
+          "max_reference_only": 1.3402620930039522,
+          "max_target_only": 0.0044343497815599875,
+          "max_both": 1.3423068008685242
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 5.2841206925118325,
+          "max_reference_only": 1.2548950358404163,
+          "max_target_only": 0.004607727124660954,
+          "max_both": 1.256604008670358
+        }
+      }
+    },
+    "1355": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.824543858417405,
+          "max_reference_only": 0.024255909296199363,
+          "max_target_only": 0.002087262926627531,
+          "max_both": 0.024809576720821624
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 3.5409080507655943,
+          "max_reference_only": 0.022125358218769264,
+          "max_target_only": 0.001729295720280355,
+          "max_both": 0.022601120201146685
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 7.4698799904925375,
+          "max_reference_only": 1.3147393656743347,
+          "max_target_only": 0.0016487853710103195,
+          "max_both": 1.3170047164700076
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 7.013768861339106,
+          "max_reference_only": 1.2867793663329006,
+          "max_target_only": 0.002095567352249361,
+          "max_both": 1.2884972060645894
+        }
+      }
+    },
+    "1363": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.708183155006264,
+          "max_reference_only": 0.21110969193165374,
+          "max_target_only": 0.022903088215937117,
+          "max_both": 0.2190329944988907
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 3.431430532044697,
+          "max_reference_only": 0.19303387788129278,
+          "max_target_only": 0.020289067541349404,
+          "max_both": 0.19815544995968715
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 4.687942160785091,
+          "max_reference_only": 1.8870806325237073,
+          "max_target_only": 0.019337511770075366,
+          "max_both": 1.8935378428913303
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 4.318420859709241,
+          "max_reference_only": 1.7474867685837694,
+          "max_target_only": 0.01650765378871366,
+          "max_both": 1.7510165306879983
+        }
+      }
+    },
+    "1370": {
+      "R2": {
+        "N2": {
+          "point_count": 21,
+          "high_start_span": 3.3713899022652836,
+          "max_reference_only": 0.3423526514779791,
+          "max_target_only": 0.03911022891002869,
+          "max_both": 0.31410015862330276
+        },
+        "N2_mix": {
+          "point_count": 21,
+          "high_start_span": 3.165905292290833,
+          "max_reference_only": 0.321704612487105,
+          "max_target_only": 0.030238062330878,
+          "max_both": 0.3059068252470283
+        }
+      },
+      "R45": {
+        "N2": {
+          "point_count": 34,
+          "high_start_span": 3.7102488830702782,
+          "max_reference_only": 2.9699610509586947,
+          "max_target_only": 0.03174503201436707,
+          "max_both": 2.948252309349936
+        },
+        "N2_mix": {
+          "point_count": 34,
+          "high_start_span": 3.5185546339818945,
+          "max_reference_only": 2.808687999682231,
+          "max_target_only": 0.019790513179416713,
+          "max_both": 2.797771713274358
+        }
+      }
+    }
+  },
+  "max_projection_norm_difference": 1.5631940186722204e-13,
+  "map_entries_checked": 4128
+}

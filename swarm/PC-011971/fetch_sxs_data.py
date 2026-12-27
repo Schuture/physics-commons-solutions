@@ -1,5 +1,5 @@
 """Download selected public SXS v3.0 BBH simulations from CaltechDATA and save
-compact merger-ringdown mode timeseries (.npz) in submission/PC-011971/data/.
+compact merger-ringdown mode timeseries (.npz) in data/.
 
 Downloads temporary raw HDF5 files into .tmp/PC-011971/sxs/, extracts the
 inertial-frame (2,2), (3,2), (2,1), (3,3), (4,4) modes on [t_peak - 60 M_f,
@@ -16,7 +16,7 @@ from kerr_qnm import qnm_omega
 from rpdmb_reader import load_sxs_rpdmb_modes
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.abspath(os.path.join(BASE, "..", ".."))
+REPO = os.path.abspath(os.path.join(BASE, ".."))
 TMP_SXS = os.path.join(REPO, ".tmp", "PC-011971", "sxs")
 DATA_DIR = os.path.join(BASE, "data")
 MODES = ((2, 2), (3, 2), (2, 1), (3, 3), (4, 4))
@@ -26,12 +26,16 @@ EXTRA_LEVS = {"0305", "1155", "2477", "0178", "1137", "0185"}
 
 
 def download(url, dest):
-    subprocess.check_call(["curl", "-sSL", "--retry", "3", "--max-time", "90", url, "-o", dest])
+    subprocess.check_call(["curl", "-fsSL", "--retry", "3", "--max-time", "90", url, "-o", dest])
 
 
 def main():
     os.makedirs(DATA_DIR, exist_ok=True)
-    cat = json.load(open(os.path.join(TMP_SXS, "selected_catalog.json")))
+    # The supplied summary also serves as the record and filename manifest.
+    # No external selected_catalog.json or working-tree layout is required.
+    os.makedirs(TMP_SXS, exist_ok=True)
+    with open(os.path.join(DATA_DIR, "catalog_summary.json")) as f:
+        cat = json.load(f)
     summary = []
 
     for row in cat:

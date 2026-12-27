@@ -1,25 +1,16 @@
-"""Map unbiased ringdown validity start times X(q, chi, SNR; S) on SXS v3.0 NR data.
+"""Zero-noise ringdown fits for the SXS sample in PC-011971.
 
-Computes, for every simulation in data/catalog_summary.json and every mode set S:
-  - Exact mismatch M(t0) and residual SNR fraction rho_res(t0) / rho_peak
-  - Exact nonlinear MLE (variable projection) systematic biases for:
-      (1) Theory-specific Kerr remnant parameters (M_f, chi_f)
-      (2) Theory-agnostic fundamental (f_220, tau_220) [higher modes fixed at Kerr]
-      (3) No-hair spectroscopy test (M_f, chi_f, df_221, dtau_221) [for N >= 1]
-  - Fixed-frequency complex amplitude extraction C_{lmn}^{ref}(t0) and Fisher errors,
-    separating genuine constant-amplitude QNM recovery from overtone overfitting
-  - Exact LSA (Volkel & Dhani 2025) bias predictions (both best-fit and asymptotic
-    residual definitions) for direct comparison with exact nonlinear MLE
-  - Pythagorean decomposition: rho_sys,inf^2 = rho_res^2 + rho_abs,inf^2
-  - Validity start times X(rho_peak) for GoF/mismatch, (M_f, chi_f), (f_220, tau_220),
-    no-hair (df_221, dtau_221), and amplitude consistency (2,2,0), (2,2,1), (2,2,2),
-    plus phase-maximized NR resolution mismatch floor (Lev_hi vs Lev_lo).
+Vary the remnant or selected frequencies with amplitudes profiled out.
+Separately estimate C220, C221 and C222 at fixed Kerr frequencies.
+The C222 reference scan, its start-time ranges and projection check are
+computed in reference_scan.py. There is no unique C222 reference here.
 
-Units: M_f = 1, t = 0 at quadratic-refined peak of |h_{22}(t)|.
-Inner product: <a|b>_{t0} = sigma^{-2} Re int_{t0}^{T_end} a(t) b*(t) dt,
-with sigma = ||h||_0 / rho_peak so rho(t0) = rho_peak * ||h||_{t0} / ||h||_0.
+Units: M_f = 1, t = 0 at the quadratic-refined peak of |h_22|.
+Inner product: sigma^{-2} Re int_{t0}^{T_end} a(t) b*(t) dt,
+with sigma = ||h||_0 / rho_peak.
 """
 
+import argparse
 import json
 import os
 import time
@@ -38,7 +29,7 @@ _QNM_SPLINES = {}
 
 
 def build_qnm_splines(modes, a_min=-0.25, a_max=0.985, n_pts=248):
-    """Precompute exact Leaver Kerr QNMs on a dense spin grid with cubic splines."""
+    """Precompute Leaver Kerr QNMs on a dense spin grid with cubic splines."""
     a_grid = np.linspace(a_min, a_max, n_pts)
     for (ell, m, n) in modes:
         if (ell, m, n) in _QNM_SPLINES:
@@ -151,8 +142,8 @@ def safe_inv_fisher(F):
 
 def estimate_and_remove_dc(t, h, chif, T_fit_lo=None, snr_thr=5.0):
     """Fit h(t) = c0 + C220 * exp(-i * omega_220 * t) + C320 * exp(-i * omega_320 * t)
-    on late ringdown tail. Removes constant SXS v3.0 m=2 displacement-memory / BMS
-    offset c0 when detected at > snr_thr significance.
+    on late ringdown tail. Removes a small fitted offset when its ratio to a formal standard
+    error exceeds snr_thr. This is a heuristic on correlated NR data.
     """
     t_end = float(t[-1])
     if T_fit_lo is None:
@@ -186,7 +177,7 @@ def estimate_and_remove_dc(t, h, chif, T_fit_lo=None, snr_thr=5.0):
 
 def fit_kerr_and_fisher(t, y, w, t0, chif_true, modes, Mf_init=1.0, chif_init=None,
                         a_bounds=(-0.20, 0.98)):
-    """Exact nonlinear MLE for (Mf, chif, {c_k}) via variable projection + exact Fisher."""
+    """Bounded local nonlinear fit via variable projection and a Fisher estimate."""
     if chif_init is None:
         chif_init = chif_true
     sw = np.sqrt(w)
@@ -414,13 +405,11 @@ def compute_start_time(t0_grid, beta_vals, rho_peak, eps=1.0, t_cap=35.0, min_wi
     return np.nan
 
 
-def extract_asymptotic_amplitudes(t, y, chif, T_end, dt=0.1, t_grid_end=45.0):
-    """Extract reference physical amplitudes C_{220}, C_{320}, C_{221}, C_{222} at t=0.
+def lower_references(t, y, chif, T_end):
+    """The original operational benchmarks for 220, 320 and 221 only.
 
-    Also returns extraction uncertainty from window variation.
-    - (2,2,0) & (3,2,0): from {(2,2,0), (3,2,0)} fit on t0 in [25, 42] M_f (median & MAD/std).
-    - (2,2,1): from {(2,2,0), (2,2,1), (3,2,0)} fit on stable plateau t0 in [14, 24] M_f.
-    - (2,2,2): from {(2,2,0), (2,2,1), (2,2,2), (3,2,0)} fit on stable plateau t0 in [8, 16] M_f.
+    Their window variation is descriptive. In particular, a local minimum
+    of the spread does not by itself establish a physical amplitude.
     """
     out = {}
     # (2,2,0) and (3,2,0)
@@ -443,7 +432,7 @@ def extract_asymptotic_amplitudes(t, y, chif, T_end, dt=0.1, t_grid_end=45.0):
         "(3,2,0)": float(np.std(np.abs(c320_arr)) / max(np.abs(out[(3, 2, 0)]), 1e-30)),
     }
 
-    # (2,2,1): minimum logarithmic-drift window for {(2,2,0), (2,2,1), (3,2,0)}
+    # (2,2,1): minimum relative complex spread window for {(2,2,0), (2,2,1), (3,2,0)}
     modes_1m = [(2, 2, 0), (2, 2, 1), (3, 2, 0)]
     oms_1m = np.array([eval_qnm(md, chif) for md in modes_1m])
     ts1 = np.arange(10.0, min(28.5, T_end - 25.0), 0.5)
@@ -467,49 +456,30 @@ def extract_asymptotic_amplitudes(t, y, chif, T_end, dt=0.1, t_grid_end=45.0):
     unc["(2,2,1)"] = float(best_s)
     unc["(2,2,1)_window"] = [float(ts1[best_i]), float(ts1[best_i + 8])]
 
-    # (2,2,2): minimum spread window for {(2,2,0), (2,2,1), (2,2,2), (3,2,0)}
-    modes_2m = [(2, 2, 0), (2, 2, 1), (2, 2, 2), (3, 2, 0)]
-    oms_2m = np.array([eval_qnm(md, chif) for md in modes_2m])
-    ts2 = np.arange(6.0, min(20.5, T_end - 25.0), 0.5)
-    cs2 = []
-    for t0 in ts2:
-        m = (t >= t0) & (t <= T_end)
-        tm, ym = t[m], y[m]
-        wm = trapz_weights(tm)
-        _, _, _, _, Cref = varproj_fit(tm, ym, wm, oms_2m, t0)
-        cs2.append(Cref[2])
-    cs2 = np.array(cs2)
-    best_s2, best_i2 = np.inf, 0
-    for i in range(len(cs2) - 6):
-        seg = cs2[i:i + 7]
-        mu = np.mean(seg)
-        sp = np.max(np.abs(seg - mu)) / max(np.abs(mu), 1e-30)
-        if sp < best_s2:
-            best_s2, best_i2 = sp, i
-    out[(2, 2, 2)] = complex(np.mean(cs2[best_i2:best_i2 + 7]))
-    unc["(2,2,2)"] = float(best_s2)
-    unc["(2,2,2)_window"] = [float(ts2[best_i2]), float(ts2[best_i2 + 6])]
-
     return out, unc
 
 
+MODE_SETS = {
+    "N0": [(2, 2, 0)],
+    "N1": [(2, 2, 0), (2, 2, 1)],
+    "N2": [(2, 2, 0), (2, 2, 1), (2, 2, 2)],
+    "N3": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (2, 2, 3)],
+    "N4": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (2, 2, 3), (2, 2, 4)],
+    "N0_mix": [(2, 2, 0), (3, 2, 0)],
+    "N1_mix": [(2, 2, 0), (2, 2, 1), (3, 2, 0)],
+    "N2_mix": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (3, 2, 0)],
+    "N3_mix": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (2, 2, 3), (3, 2, 0)],
+    "N2_retro": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (3, 2, 0), (2, -2, 0)],
+}
+
+
+
 def analyze_simulation(entry, dt=0.1, T_end_cap=100.0, t0_grid=None, mode_sets=None,
-                       snr_list=(10, 20, 30, 50, 100, 200, 500, 1000), remove_dc=True):
+                       snr_list=(10, 20, 30, 50, 100, 200, 500, 1000), remove_dc=True, compute_nh=True):
     if t0_grid is None:
         t0_grid = np.arange(-2.0, 35.1, 0.5)
     if mode_sets is None:
-        mode_sets = {
-            "N0": [(2, 2, 0)],
-            "N1": [(2, 2, 0), (2, 2, 1)],
-            "N2": [(2, 2, 0), (2, 2, 1), (2, 2, 2)],
-            "N3": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (2, 2, 3)],
-            "N4": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (2, 2, 3), (2, 2, 4)],
-            "N0_mix": [(2, 2, 0), (3, 2, 0)],
-            "N1_mix": [(2, 2, 0), (2, 2, 1), (3, 2, 0)],
-            "N2_mix": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (3, 2, 0)],
-            "N3_mix": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (2, 2, 3), (3, 2, 0)],
-            "N2_retro": [(2, 2, 0), (2, 2, 1), (2, 2, 2), (3, 2, 0), (2, -2, 0)],
-        }
+        mode_sets = MODE_SETS
 
     sid = entry["sid"]
     chif = float(entry["chif"])
@@ -523,9 +493,9 @@ def analyze_simulation(entry, dt=0.1, T_end_cap=100.0, t0_grid=None, mode_sets=N
     if remove_dc:
         h_raw, dc_c0, dc_sig = estimate_and_remove_dc(t_raw, h_raw, chif)
     T_end = float(min(T_end_cap, t_raw[-1] - 0.1))
-    # Build uniform cubic-spline grid from -5 to T_end
+    # Round grid times so t >= t0 includes an exactly coincident boundary.
     t_start_g = max(float(t0_grid[0]), float(t_raw[0]) + 0.1)
-    t_u = np.arange(t_start_g, T_end + 1e-12, dt)
+    t_u = np.round(np.arange(t_start_g, T_end + 1e-12, dt), 12)
     sp_r = CubicSpline(t_raw, h_raw.real)
     sp_i = CubicSpline(t_raw, h_raw.imag)
     h_u = sp_r(t_u) + 1j * sp_i(t_u)
@@ -551,40 +521,24 @@ def analyze_simulation(entry, dt=0.1, T_end_cap=100.0, t0_grid=None, mode_sets=N
     m0 = t_u >= 0.0
     norm0 = float(np.sqrt(np.sum(trapz_weights(t_u[m0]) * np.abs(h_u[m0]) ** 2)))
 
-    # Extract asymptotic physical amplitudes (with window uncertainty)
-    C_inf, C_unc = extract_asymptotic_amplitudes(t_u, h_u, chif, T_end, dt=dt)
+    # Lower-mode reference amplitudes and within-window scatter.
+    C_ref, C_scatter = lower_references(t_u, h_u, chif, T_end)
 
     # Build spherical-spheroidal mixing check for (3,2,0)
     mu_22_320 = qnm_mixing(2, 3, 2, 0, chif)
     mu_22_220 = qnm_mixing(2, 2, 2, 0, chif)
 
-    # Also check NR resolution difference on asymptotic C_220, C_221, C_222
+    nr_dA = {}
     if h_lo_u is not None:
-        C_inf_lo, _ = extract_asymptotic_amplitudes(t_u, h_lo_u, chif, T_end_lo, dt=dt)
-        nr_dC = {
-            "(2,2,0)": float(abs(C_inf[(2, 2, 0)] - C_inf_lo[(2, 2, 0)]) / max(abs(C_inf[(2, 2, 0)]), 1e-30)),
-            "(3,2,0)": float(abs(C_inf[(3, 2, 0)] - C_inf_lo[(3, 2, 0)]) / max(abs(C_inf[(3, 2, 0)]), 1e-30)),
-            "(2,2,1)": float(abs(C_inf[(2, 2, 1)] - C_inf_lo[(2, 2, 1)]) / max(abs(C_inf[(2, 2, 1)]), 1e-30)),
-            "(2,2,2)": float(abs(C_inf[(2, 2, 2)] - C_inf_lo[(2, 2, 2)]) / max(abs(C_inf[(2, 2, 2)]), 1e-30)),
-        }
-        # Note phase shift between hi and lo can differ slightly! Compare magnitudes:
-        nr_dA = {
-            "(2,2,0)": float(abs(abs(C_inf[(2, 2, 0)]) - abs(C_inf_lo[(2, 2, 0)])) / max(abs(C_inf[(2, 2, 0)]), 1e-30)),
-            "(3,2,0)": float(abs(abs(C_inf[(3, 2, 0)]) - abs(C_inf_lo[(3, 2, 0)])) / max(abs(C_inf[(3, 2, 0)]), 1e-30)),
-            "(2,2,1)": float(abs(abs(C_inf[(2, 2, 1)]) - abs(C_inf_lo[(2, 2, 1)])) / max(abs(C_inf[(2, 2, 1)]), 1e-30)),
-            "(2,2,2)": float(abs(abs(C_inf[(2, 2, 2)]) - abs(C_inf_lo[(2, 2, 2)])) / max(abs(C_inf[(2, 2, 2)]), 1e-30)),
-        }
-    else:
-        nr_dA = {}
-
-    # Compute h_inf_02 = C_{220}^inf e^{-i w220 t} + C_{320}^inf e^{-i w320 t}
-    # and h_inf_012 = h_inf_02 + C_{221}^inf e^{-i w221 t} + C_{222}^inf e^{-i w222 t}
-    om_map = {md: eval_qnm(md, chif) for md in [(2, 2, 0), (2, 2, 1), (2, 2, 2), (3, 2, 0)]}
+        C_lo, _ = lower_references(t_u, h_lo_u, chif, T_end_lo)
+        for (ell, m, n), value in C_ref.items():
+            name = f"({ell},{m},{n})"
+            nr_dA[name] = float(abs(abs(value) - abs(C_lo[ell, m, n])) /
+                                max(abs(value), 1e-30))
 
     curves = {}
     X_table = {}
     for sname, modes in mode_sets.items():
-        n_t = len(t_u)
         nt0 = len(t0_grid)
         # Arrays indexed by t0_grid
         arr = {k: np.full(nt0, np.nan) for k in [
@@ -595,24 +549,16 @@ def analyze_simulation(entry, dt=0.1, T_end_cap=100.0, t0_grid=None, mode_sets=N
             "df220", "dtau220", "beta_f220", "beta_tau220", "beta_agn_max",
             "df220_lsa", "dtau220_lsa",
             "df221", "dtau221", "beta_df221", "beta_dtau221", "beta_nh_max",
-            "beta_gof", "rho_res_fixed_frac", "rho_sys_inf_frac", "rho_abs_inf_frac",
+            "beta_gof", "rho_res_fixed_frac",
             "A220_hat", "A221_hat", "A222_hat",
             "beta_A220_abs", "beta_A220_cpx",
             "beta_A221_abs", "beta_A221_cpx",
-            "beta_A222_abs", "beta_A222_cpx",
-            "beta_A220_drift", "beta_A221_drift", "beta_A222_drift",
+            "sig_A222_u1",
             "cond_kerr",
         ]}
         hit_bound = np.zeros(nt0, dtype=bool)
-        C_ref_hist = np.full((nt0, len(modes)), np.nan + 1j * np.nan)
 
         oms_true = np.array([eval_qnm(md, chif) for md in modes], dtype=np.complex128)
-        # Asymptotic reference waveform for Pythagorean split (using modes in C_inf that belong to `modes`)
-        h_inf_sub = np.zeros_like(h_u)
-        for md in modes:
-            if md in C_inf:
-                h_inf_sub += C_inf[md] * np.exp(-1j * om_map[md] * t_u)
-
         for it, t0 in enumerate(t0_grid):
             m = t_u >= t0
             tm = t_u[m]
@@ -627,14 +573,8 @@ def analyze_simulation(entry, dt=0.1, T_end_cap=100.0, t0_grid=None, mode_sets=N
             arr["rho_res_frac"][it] = rss_frac
             arr["beta_gof"][it] = rss_frac  # rho_res = rho_peak * rss_frac <= 1 <=> rss_frac <= 1/rho_peak
 
-            # Pythagorean decomposition vs asymptotic C_inf (both from fixed-Kerr-frequency fit h_t0!)
-            sys_inf2 = float(np.sum(wm * np.abs(ym - h_inf_sub[m]) ** 2))
-            c_t0, h_t0, res_t0, F_amp_u1, C_ref_t0 = varproj_fit(tm, ym, wm, oms_true, t0)
-            res_fixed2 = float(np.sum(wm * np.abs(res_t0) ** 2))
-            abs_inf2 = float(np.sum(wm * np.abs(h_t0 - h_inf_sub[m]) ** 2))
-            arr["rho_res_fixed_frac"][it] = float(np.sqrt(max(res_fixed2, 0.0))) / norm0
-            arr["rho_sys_inf_frac"][it] = float(np.sqrt(max(sys_inf2, 0.0))) / norm0
-            arr["rho_abs_inf_frac"][it] = float(np.sqrt(max(abs_inf2, 0.0))) / norm0
+            _, _, res_fix, F_amp_u1, C_ref_t0 = varproj_fit(tm, ym, wm, oms_true, t0)
+            arr["rho_res_fixed_frac"][it] = np.sqrt(np.sum(wm * np.abs(res_fix)**2)) / norm0
 
             arr["dMf"][it] = res["dMf"]
             arr["dchif"][it] = res["dchif"]
@@ -664,7 +604,7 @@ def analyze_simulation(entry, dt=0.1, T_end_cap=100.0, t0_grid=None, mode_sets=N
             arr["dtau220_lsa"][it] = agn["dtau220_lsa"]
 
             # No-hair test for mode sets with (2,2,1) at index 1 (run for N1, N2, N1_mix, N2_mix)
-            if sname in ("N1", "N2", "N1_mix", "N2_mix"):
+            if compute_nh and sname in ("N1", "N2", "N1_mix", "N2_mix"):
                 nh = fit_nohair_221_and_fisher(tm, ym, wm, t0, chif, modes)
                 arr["df221"][it] = nh["df221"]
                 arr["dtau221"][it] = nh["dtau221"]
@@ -672,72 +612,46 @@ def analyze_simulation(entry, dt=0.1, T_end_cap=100.0, t0_grid=None, mode_sets=N
                 arr["beta_dtau221"][it] = abs(nh["dtau221"]) / (norm0 * nh["sig_dtau221_u1"]) if nh["sig_dtau221_u1"] > 0 else np.nan
                 arr["beta_nh_max"][it] = max(arr["beta_df221"][it], arr["beta_dtau221"][it])
 
-            # Fixed-frequency complex amplitudes extrapolated to t=0 + exact Fisher covariance
-            C_ref_hist[it, :] = C_ref_t0
+            # For circular complex white noise the 2x2 diagonal block is
+            # isotropic. Transport to t=0 scales each standard error by
+            # exp(-Im(omega) t0). The radial Fisher error is first order.
             cov_c0, _ = safe_inv_fisher(F_amp_u1)
             for k, md in enumerate(modes):
                 if md not in ((2, 2, 0), (2, 2, 1), (2, 2, 2)):
                     continue
                 tag = f"{md[0]}{md[1]}{md[2]}"
-                # Cov of c_k(t0) = [Re c_k, Im c_k] scaled by |exp(+i om_k t0)|^2 to t=0
-                scale = float(np.exp(-2.0 * oms_true[k].imag * t0))
-                ck_cov_ref = cov_c0[2 * k:2 * k + 2, 2 * k:2 * k + 2] * scale
-                # Wait: rotation by real phase changes basis, determinant invariant; compute radial sigma carefully
                 c_hat = C_ref_t0[k]
-                c_true = C_inf[md]
                 arr[f"A{tag}_hat"][it] = abs(c_hat)
-                # Variance of |c_hat| along radial unit vector u = [Re c, Im c] / |c|
-                u = np.array([c_hat.real, c_hat.imag]) / max(abs(c_hat), 1e-30)
-                sig_abs_u1 = float(np.sqrt(max(u @ ck_cov_ref @ u, 0.0)))
-                arr[f"beta_A{tag}_abs"][it] = abs(abs(c_hat) - abs(c_true)) / (norm0 * sig_abs_u1) if sig_abs_u1 > 0 else np.nan
-                dc = np.array([c_hat.real - c_true.real, c_hat.imag - c_true.imag])
-                try:
-                    mahal_c = float(np.sqrt(max(dc @ np.linalg.inv(ck_cov_ref) @ dc, 0.0)))
-                except np.linalg.LinAlgError:
-                    mahal_c = np.nan
-                # Per-DOF normalized complex error (divide by sqrt(2) so comparable to 1D 1-sigma, or keep raw 2D Mahalanobis)
-                arr[f"beta_A{tag}_cpx"][it] = mahal_c / norm0
+                sig = np.sqrt(max(cov_c0[2*k, 2*k], 0.0)) * np.exp(-oms_true[k].imag * t0)
+                if md == (2, 2, 2):
+                    arr["sig_A222_u1"][it] = sig
+                    continue
+                if sig > 0:
+                    arr[f"beta_A{tag}_abs"][it] = abs(abs(c_hat) - abs(C_ref[md])) / (norm0 * sig)
+                    arr[f"beta_A{tag}_cpx"][it] = abs(c_hat - C_ref[md]) / (norm0 * sig)
 
-        # Self-consistency drift metric: compare C_ref(t0) vs C_ref(t0 + 2.0 M_f) using sigma(t0 + 2.0)
-        step_idx = int(round(2.0 / (t0_grid[1] - t0_grid[0])))
-        for k, md in enumerate(modes):
-            if md not in ((2, 2, 0), (2, 2, 1), (2, 2, 2)):
-                continue
-            tag = f"{md[0]}{md[1]}{md[2]}"
-            for it in range(nt0 - step_idx):
-                c1 = C_ref_hist[it, k]
-                c2 = C_ref_hist[it + step_idx, k]
-                # Use radial uncertainty from C_ref(t0) * ratio? Use sigma at t0+2 from beta_A_abs:
-                # Recompute quickly via scaling: sig_A(t) ~ sqrt(diag)
-                # Even cleaner: store sig_abs_u1 directly? Let's derive drift relative to |c2|
-                # Store fractional drift |c1 - c2| / |c2| for transparency
-                arr[f"beta_A{tag}_drift"][it] = abs(c1 - c2) / max(abs(c2), 1e-30)
-
-        # Compute X(rho_peak) table for each criterion (epsilon = 1.0 primary, plus 0.5 for key metrics)
-        # Note: for N2/N3/N4 with unmodeled (3,2,0), late-time mixing kicks in around t0~15-25 M_f!
-        # We compute X with t_cap = 35.0 M_f (full window) AND t_cap = 20.0 M_f (pre-mixing window for comparison).
+        # Preserve the original persistence and threshold conventions.
         xt = {}
         crit_keys = ["beta_gof", "beta_kerr_max", "beta_mahal2", "beta_agn_max", "beta_A220_abs", "beta_A220_cpx"]
-        if sname in ("N1", "N2", "N1_mix", "N2_mix"):
+        if compute_nh and sname in ("N1", "N2", "N1_mix", "N2_mix"):
             crit_keys.append("beta_nh_max")
         if any(md == (2, 2, 1) for md in modes):
             crit_keys.extend(["beta_A221_abs", "beta_A221_cpx"])
-        if any(md == (2, 2, 2) for md in modes):
-            crit_keys.extend(["beta_A222_abs", "beta_A222_cpx"])
         for ck in crit_keys:
             xt[ck] = {str(rho): compute_start_time(t0_grid, arr[ck], rho, eps=1.0, t_cap=30.0, min_window=8.0)
                       for rho in snr_list}
             xt[ck + "_eps05"] = {str(rho): compute_start_time(t0_grid, arr[ck], rho, eps=0.5, t_cap=30.0, min_window=8.0)
                                  for rho in (20, 50, 100, 200)}
-        # Conservative Crescimbeni-style mismatch rule: M(t0) <= 1 / (2 * rho(t0)^2) <=> rho_res <= 1
-        # Also report M(t0) <= D / (2 * rho(t0)^2) with D = 2*(len(modes) + 1)
+        # Extra residual threshold sqrt(D). For an orthogonal amplitude fit,
+        # rho_res^2 = rho(t0)^2 * (2*mismatch - mismatch^2), so the
+        # usual D/(2*rho(t0)^2) mismatch rule is the small-mismatch limit.
         D_kerr = 2 * len(modes) + 2
         xt["mismatch_D_kerr"] = {
             str(rho): compute_start_time(t0_grid, arr["rho_res_frac"] / np.sqrt(D_kerr), rho, eps=1.0, t_cap=30.0, min_window=8.0)
             for rho in snr_list
         }
         X_table[sname] = xt
-        curves[sname] = {k: v.tolist() for k, v in arr.items()}
+        curves[sname] = {k: v.tolist() for k, v in arr.items() if np.isfinite(v).any()}
         curves[sname]["hit_bound"] = hit_bound.tolist()
 
     return {
@@ -757,8 +671,8 @@ def analyze_simulation(entry, dt=0.1, T_end_cap=100.0, t0_grid=None, mode_sets=N
         "dc_removed": [float(dc_c0.real), float(dc_c0.imag), float(abs(dc_c0)), float(dc_sig)],
         "nr_mismatch_aligned": nr_mm,
         "nr_dA_frac": nr_dA,
-        "C_inf": {f"({l},{m},{n})": [float(v.real), float(v.imag), float(abs(v))] for (l, m, n), v in C_inf.items()},
-        "C_unc": C_unc,
+        "C_ref": {f"({l},{m},{n})": [float(v.real), float(v.imag), float(abs(v))] for (l, m, n), v in C_ref.items()},
+        "C_scatter": C_scatter,
         "mixing_mu_22_320": [float(mu_22_320.real), float(mu_22_320.imag), float(abs(mu_22_320))],
         "mixing_mu_22_220": float(abs(mu_22_220)),
         "t0_grid": t0_grid.tolist(),
@@ -767,7 +681,22 @@ def analyze_simulation(entry, dt=0.1, T_end_cap=100.0, t0_grid=None, mode_sets=N
     }
 
 
+def json_safe(x):
+    """Write missing start times as JSON null (never non-standard NaN)."""
+    if isinstance(x, dict):
+        return {k: json_safe(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [json_safe(v) for v in x]
+    if isinstance(x, (float, np.floating)) and not np.isfinite(x):
+        return None
+    return x
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--all-models", action="store_true",
+                        help="also run the full mode ladder outside the three examples")
+    args = parser.parse_args()
     t_wall0 = time.time()
     os.makedirs(OUT_DIR, exist_ok=True)
     cat = json.load(open(os.path.join(DATA_DIR, "catalog_summary.json")))
@@ -776,14 +705,17 @@ def main():
         (2, 2, 0), (2, 2, 1), (2, 2, 2), (2, 2, 3), (2, 2, 4),
         (3, 2, 0), (2, -2, 0),
     ]
-    print("Building exact Leaver Kerr QNM splines...")
+    print("Building Leaver Kerr QNM splines...")
     build_qnm_splines(all_modes)
     print(f"Splines built in {time.time() - t_wall0:.1f}s")
 
     results = []
     for entry in cat:
         ts = time.time()
-        res = analyze_simulation(entry, dt=0.1, T_end_cap=100.0)
+        models = MODE_SETS if args.all_models or entry["sid"] in ("1155", "0185", "0178") else {
+            k: MODE_SETS[k] for k in ("N2", "N2_mix")
+        }
+        res = analyze_simulation(entry, dt=0.1, T_end_cap=100.0, mode_sets=models)
         results.append(res)
         x2 = res["X_table"]["N2"]
         x2m = res["X_table"]["N2_mix"]
@@ -792,14 +724,13 @@ def main():
             f"chif={res['chif']:.3f} NR_M0={res['nr_mismatch_aligned'].get('t0', np.nan):.1e} | "
             f"N2@100: GoF={x2['beta_gof']['100']:4.1f} MfX={x2['beta_kerr_max']['100']:4.1f} "
             f"Agn={x2['beta_agn_max']['100']:4.1f} A220={x2['beta_A220_abs']['100']:4.1f} "
-            f"A222={x2['beta_A222_abs']['100']:4.1f} | "
             f"N2m@100: MfX={x2m['beta_kerr_max']['100']:4.1f} NH={x2m['beta_nh_max']['100']:4.1f} "
             f"({time.time()-ts:.1f}s)"
         )
 
     out_path = os.path.join(OUT_DIR, "sxs_validity_map.json")
     with open(out_path, "w") as f:
-        json.dump(results, f)
+        json.dump(json_safe(results), f, allow_nan=False)
     print(f"\nWrote {len(results)} simulations to {out_path} ({os.path.getsize(out_path)/1e6:.2f} MB) in {time.time()-t_wall0:.1f}s")
 
 
