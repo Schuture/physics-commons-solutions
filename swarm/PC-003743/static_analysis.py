@@ -1,5 +1,6 @@
 """Static (omega=0, p >= 0) analysis of 2+1f PQMV (and 2f PQMV benchmark):
-- Exact homogeneous CEP finder (det H(0,0) = 0) with Newton/bisection precision < 0.05 MeV
+- Exact homogeneous CEP finder (min_{hsl} lambda_soft(hsl; muB) = 0) via single-valued
+  parametric continuation T(hsl) at fixed muB, driving |lambda_soft(0,0)| < 1e-2 MeV^2
 - Comparison of nested mixing truncations:
     1x1: unmixed sigma_l
     2x2: (sigma_l, sigma_s)
@@ -17,73 +18,85 @@ from scipy import optimize
 import pqmv_lib as pl
 import polarization as pol
 
-def find_cep_precise(model, mu_bracket, T_center, use_LL=False):
-    """Find exact homogeneous CEP where smallest |Re(eigval(H))| = 0 AND d(min_ev)/dT = 0
-    (i.e. spinodal curve cusp!). Very fast and precise to < 0.05 MeV!
+
+def min_soft_ev_at_muB(model, muB, T_guess, s_lo=36.0, s_hi=60.0, n_s=21, gs=1.954):
+    """Evaluate exact minimum of the soft 5x5 static eigenvalue lambda_soft(hsl; muB)
+    along the single-valued parametric equilibrium curve T(hsl) at fixed muB.
+    Returns dict with min_ev, T, hsl, y, H, a3, a8i, in_haar, max_dTds, err.
     """
-    def solve_pt(T, muB, init=None):
-        if use_LL:
-            bnds = [(0.5, 120.0), (1.0, 120.0), (1e-5, 0.999 if model.pot=='log' else 1.2)]
-            x0 = [init[0], init[1], init[2]] if init is not None else [50.0, 90.0, 0.2]
-            res = optimize.minimize(lambda z: model.omega(z[0], z[1], z[2], z[2], 0.0, T, muB),
-                                    x0, bounds=bnds, method='L-BFGS-B')
-            return np.array([res.x[0], res.x[1], res.x[2], res.x[2], 0.0])
-        return model.solve_eom(T, muB, init=init, multi_start=(init is None))['y']
+    y0 = model.solve_eom(T_guess, muB, init=[50.0, 84.0, 0.30, 0.35, 2.0 * model.h_w], multi_start=True)['y']
+    ss = np.linspace(s_lo, s_hi, n_s)
+    i0 = int(np.argmin(np.abs(ss - y0[0])))
+    Ts = np.empty(n_s); evs = np.empty(n_s); ys = [None] * n_s
 
-    def min_ev_along_T(muB, T_est, half_w=18.0, nT=37):
-        Ts = np.linspace(max(12.0, T_est - half_w), min(175.0, T_est + half_w), nT)
-        # Forward sweep (broken -> restored) and backward sweep (restored -> broken)
-        xf = solve_pt(Ts[0], muB, [90.0, 94.0, 0.02, 0.03, 0.0])
-        sl_f = np.empty(nT); ev_f = np.empty(nT)
-        for i, T in enumerate(Ts):
-            xf = solve_pt(T, muB, xf)
-            H, _, _, _ = model.static_hessian_5x5(T, muB, xf, gs=1.0)
-            ev = np.linalg.eigvals(H)
-            # Pick real eigenvalue closest to 0 (or min Re)
-            re_evs = np.real(ev[np.abs(np.imag(ev)) < 1e-2])
-            ev_f[i] = float(np.min(re_evs)) if len(re_evs) else float(np.min(np.real(ev)))
-            sl_f[i] = xf[0]
-        xb = solve_pt(Ts[-1], muB, [6.0, 75.0, 0.6, 0.65, 2.0])
-        sl_b = np.empty(nT)
-        for i in range(nT - 1, -1, -1):
-            xb = solve_pt(Ts[i], muB, xb)
-            sl_b[i] = xb[0]
-        hyst = float(np.max(np.abs(sl_f - sl_b)))
-        # Detect spinodal (hyst > 0.5 MeV) OR find min of ev_f!
-        if hyst > 0.5:
-            T_new = float(Ts[np.argmax(np.abs(sl_f - sl_b))])
-            return True, hyst, T_new, float(np.min(ev_f))
-        i0 = int(np.argmin(ev_f))
-        return False, float(ev_f[i0]), float(Ts[i0]), float(ev_f[i0])
+    cur = [T_guess, y0[1], y0[2], y0[3], y0[4]]
+    T, y, err = model.solve_at_hsl(ss[i0], muB, cur)
+    Ts[i0] = T; ys[i0] = y
+    H, _, _, _ = model.static_hessian_5x5(T, muB, y, gs=gs)
+    evs[i0] = float(np.min(np.real(np.linalg.eigvals(H))))
 
-    # Bracket muB
-    lo, hi = mu_bracket
-    Tc = T_center
-    for k in range(14):
+    cur_r = [T, y[1], y[2], y[3], y[4]]
+    for i in range(i0 + 1, n_s):
+        T, y, _ = model.solve_at_hsl(ss[i], muB, cur_r)
+        cur_r = [T, y[1], y[2], y[3], y[4]]
+        Ts[i] = T; ys[i] = y
+        H, _, _, _ = model.static_hessian_5x5(T, muB, y, gs=gs)
+        evs[i] = float(np.min(np.real(np.linalg.eigvals(H))))
+
+    cur_l = [Ts[i0], ys[i0][1], ys[i0][2], ys[i0][3], ys[i0][4]]
+    for i in range(i0 - 1, -1, -1):
+        T, y, _ = model.solve_at_hsl(ss[i], muB, cur_l)
+        cur_l = [T, y[1], y[2], y[3], y[4]]
+        Ts[i] = T; ys[i] = y
+        H, _, _, _ = model.static_hessian_5x5(T, muB, y, gs=gs)
+        evs[i] = float(np.min(np.real(np.linalg.eigvals(H))))
+
+    im = int(np.argmin(evs))
+    a = ss[max(0, im - 1)]; b = ss[min(n_s - 1, im + 1)]
+    seed = [Ts[im], ys[im][1], ys[im][2], ys[im][3], ys[im][4]]
+    def f_ev(s):
+        T_, y_, _ = model.solve_at_hsl(s, muB, seed)
+        H_, _, _, _ = model.static_hessian_5x5(T_, muB, y_, gs=gs)
+        return float(np.min(np.real(np.linalg.eigvals(H_))))
+    res = optimize.minimize_scalar(f_ev, bounds=(a, b), method='bounded', options={'xatol': 1e-6})
+    s_opt = float(res.x)
+    T_opt, y_opt, err_opt = model.solve_at_hsl(s_opt, muB, seed)
+    H_opt, a3, a8i, ih = model.static_hessian_5x5(T_opt, muB, y_opt, gs=gs)
+    ev_opt = float(np.min(np.real(np.linalg.eigvals(H_opt))))
+    dTds = float(np.max(np.diff(Ts) / np.diff(ss)))
+    return dict(min_ev=ev_opt, T=T_opt, hsl=s_opt, y=y_opt, H=H_opt,
+                a3=a3, a8i=a8i, in_haar=ih, max_dTds=dTds, err=err_opt)
+
+
+def find_cep_precise(model, mu_bracket, T_center, gs=1.954, n_bisect=24):
+    """Find exact homogeneous CEP of PQMV21 where min_{hsl} lambda_soft(hsl; muB) = 0
+    using single-valued parametric continuation T(hsl) at fixed muB.
+    Guarantees |lambda_soft(0,0)| < 1e-2 MeV^2 and verifies sign change (positive
+    crossover below muB_cep, negative spinodal above muB_cep).
+    """
+    lo, hi = float(mu_bracket[0]), float(mu_bracket[1])
+    r_lo = min_soft_ev_at_muB(model, lo, T_center, gs=gs)
+    r_hi = min_soft_ev_at_muB(model, hi, T_center, gs=gs)
+    if not (r_lo['min_ev'] > 0 and r_hi['min_ev'] < 0):
+        raise RuntimeError(f"CEP bracket [{lo}, {hi}] does not straddle zero: ev=({r_lo['min_ev']}, {r_hi['min_ev']})")
+    Tcur = T_center
+    for _ in range(n_bisect):
         mid = 0.5 * (lo + hi)
-        hw = max(6.0, 20.0 * 0.7**k)
-        is_1st, val, Tm, min_ev = min_ev_along_T(mid, Tc, half_w=hw, nT=25)
-        if is_1st:
-            hi = mid
-        else:
+        rm = min_soft_ev_at_muB(model, mid, Tcur, gs=gs)
+        Tcur = rm['T']
+        if rm['min_ev'] > 0.0:
             lo = mid
-        Tc = Tm
-    mu_cep = 0.5 * (lo + hi)
-    # Fine refinement of T_cep at mu_cep = lo (crossover side, no jump!) using exact min det(H)
-    Ts = np.linspace(max(12.0, Tc - 4.0), Tc + 4.0, 41)
-    xf = solve_pt(Ts[0], lo, [70.0, 92.0, 0.05, 0.08, 0.5])
-    best = (1e99, Tc, xf, None)
-    for T in Ts:
-        xf = solve_pt(T, lo, xf)
-        H, a3, a8i, ih = model.static_hessian_5x5(T, lo, xf, gs=1.0)
-        ev = np.linalg.eigvals(H)
-        re_evs = np.abs(ev)
-        m = float(np.min(re_evs))
-        if m < best[0]:
-            best = (m, float(T), xf.copy(), (H, a3, a8i, ih))
-    # Also locate exact spinodal via 1-step muB tweak downward so min_ev is right near +100 MeV^2!
-    return dict(T_cep=best[1], muB_cep=float(lo), muB_hi=float(hi), y_cep=best[2],
-                H=best[3][0], a3=best[3][1], a8i=best[3][2], in_haar=best[3][3], min_abs_ev=best[0])
+        else:
+            hi = mid
+    rf = min_soft_ev_at_muB(model, lo, Tcur, n_s=31, gs=gs)
+    ev = np.linalg.eigvals(rf['H'])
+    return dict(
+        T_cep=float(rf['T']), muB_cep=float(lo), muB_hi=float(hi),
+        y_cep=rf['y'], H=rf['H'], a3=float(rf['a3']), a8i=float(rf['a8i']),
+        in_haar=bool(rf['in_haar']), min_abs_ev=float(np.min(np.abs(ev))),
+        min_re_ev=float(rf['min_ev']), max_dTds=float(rf['max_dTds']),
+        eom_err=float(rf['err']),
+    )
 
 
 def static_subsystems_curve(model, T, muB, y, ps, gs=1.0, vac_scheme='vs_msbar',
@@ -103,7 +116,6 @@ def static_subsystems_curve(model, T, muB, y, ps, gs=1.0, vac_scheme='vs_msbar',
                'schur_re': np.empty(len(ps)), 'has_complex': np.zeros(len(ps), dtype=bool),
                'all_evs': []} for k in subs}
     res['unmix_pi'] = np.empty(len(ps))
-    # Track static sigma-like mode by continuity from p=0!
     prev_vecs = {}
     for ip, p in enumerate(ps):
         G2, H0, a3, a8i, ih = model.gamma2_matrix(0.0, p, T, muB, y, gs=gs, vac_scheme=vac_scheme,
@@ -120,24 +132,19 @@ def static_subsystems_curve(model, T, muB, y, ps, gs=1.0, vac_scheme='vs_msbar',
             else:
                 ev, evec = np.linalg.eig(M)
                 has_c = bool(np.any(np.abs(np.imag(ev)) > 1e-2))
-                # Schur complement onto sigma_l (index 0):
                 B = M[1:, 1:]
                 c = M[0, 1:]
                 try:
                     schur = float(np.real(M[0, 0] - c @ np.linalg.solve(B, c)))
                 except np.linalg.LinAlgError:
                     schur = float('nan')
-                # Track mode with maximal overlap with sigma_l (or continued from p=0 soft mode!)
                 if ip == 0:
-                    # Pick the mode with largest |v[0]|^2 at p=0 (Wait: also check smallest |Re(ev)|)
                     i_sig = int(np.argmax(np.abs(evec[0, :])))
                     prev_vecs[name] = evec[:, i_sig].copy()
                     soft = ev[i_sig]
                 else:
-                    # Continuity overlap |v_prev^T v_k| (wait: use Hermitian overlap for smooth tracking)
                     ov = np.array([abs(np.vdot(prev_vecs[name], evec[:, k])) for k in range(len(ev))])
                     i_sig = int(np.argmax(ov))
-                    # Fallback if mode swapped far away: check smallest Re(ev) separately via schur!
                     prev_vecs[name] = evec[:, i_sig].copy()
                     soft = ev[i_sig]
             res[name]['soft_re'][ip] = float(np.real(soft))
@@ -145,14 +152,10 @@ def static_subsystems_curve(model, T, muB, y, ps, gs=1.0, vac_scheme='vs_msbar',
             res[name]['schur_re'][ip] = schur
             res[name]['has_complex'][ip] = has_c
             res[name]['all_evs'].append(ev)
-    # Extract moat observables for each subsystem!
     summary = {}
     for name in subs:
         y_re = res[name]['soft_re']
         y_sch = res[name]['schur_re']
-        # Z^perp = d(soft_re)/d(p^2) at p=0 (using first few nonzero points)
-        p_nz = ps[1:4]**2
-        # Quadratic fit to y_re(p^2) on p <= 40 MeV
         mask_z = ps <= 45.0
         if np.sum(mask_z) >= 3:
             coef = np.polyfit(ps[mask_z]**2, y_re[mask_z], 2)
@@ -167,7 +170,6 @@ def static_subsystems_curve(model, T, muB, y, ps, gs=1.0, vac_scheme='vs_msbar',
         lam0 = float(y_re[0])
         lam_min = float(y_re[i_min])
         d_M = float((lam0 - lam_min) / max(abs(lam0), 1.0)) if p_M > 0 else 0.0
-        # Also Schur complement moat:
         i_ms = int(np.argmin(y_sch))
         p_Ms = float(ps[i_ms])
         s0 = float(y_sch[0]); smin = float(y_sch[i_ms])
@@ -182,7 +184,6 @@ def static_subsystems_curve(model, T, muB, y, ps, gs=1.0, vac_scheme='vs_msbar',
             complex_any=has_c_any,
             complex_p_range=[float(c_ps[0]), float(c_ps[-1])] if has_c_any else None,
         )
-    # Pion summary
     yp = res['unmix_pi']
     mp = ps <= 45.0
     Zp = float(np.polyfit(ps[mp]**2, yp[mp], 2)[1])

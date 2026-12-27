@@ -1,5 +1,5 @@
-"""Generate 4 publication-grade figures for PC-003743 from static_final.json,
-final_spectra.json, and final_grids.npz in the same directory.
+"""Generate 4 publication-grade figures for PC-003743 from freshly computed
+static_final.json, final_spectra.json, and final_grids.npz in the same directory.
 """
 import os, json
 import numpy as np
@@ -11,117 +11,155 @@ from matplotlib.colors import LogNorm
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 plt.rcParams.update({
-    'font.size': 9.5, 'axes.titlesize': 10.5, 'axes.labelsize': 9.5,
-    'legend.fontsize': 7.8, 'xtick.labelsize': 8.5, 'ytick.labelsize': 8.5,
+    'font.size': 9.2, 'axes.titlesize': 10.0, 'axes.labelsize': 9.2,
+    'legend.fontsize': 7.4, 'xtick.labelsize': 8.3, 'ytick.labelsize': 8.3,
     'figure.dpi': 150, 'savefig.dpi': 160, 'savefig.bbox': 'tight',
 })
 
+
 def make_fig1(sf):
-    fig, axs = plt.subplots(2, 2, figsize=(10.5, 7.8))
-    # (a) Static inverse propagator at 2+1f hw=2.0, dT=0.5, gs=1.954
+    fig, axs = plt.subplots(2, 3, figsize=(13.6, 7.6))
+
+    # (a) Soft eigenvalue vanishing across all 5 corrected 2+1f PQMV CEPs
     ax = axs[0, 0]
+    ax.axhline(0.0, color='k', lw=0.9, alpha=0.7)
+    ax.axvline(0.0, color='k', ls=':', lw=0.9, alpha=0.6)
+    colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd']
+    for hw_s, col in zip(['0.0', '0.5', '1.0', '1.5', '2.0'], colors):
+        rec = sf['pqmv21_vs_o4'][hw_s]
+        prof = rec['cep_profile']
+        dmu = [d['dmuB'] for d in prof]
+        mev = [d['min_ev'] / 1e3 for d in prof]
+        ax.plot(dmu, mev, 'o-', color=col, lw=1.6, ms=4.2,
+                label=rf'$h_\omega={hw_s}$ ({rec["T_cep"]:.1f}, {rec["muB_cep"]:.1f})')
+    ax.set_xlabel(r'$\mu_B - \mu_{B,\mathrm{CEP}}$ [MeV]')
+    ax.set_ylabel(r'$\min_{\hat\sigma_l}\,\lambda_{\rm soft}(0,0)$ [$10^3$ MeV$^2$]')
+    ax.set_title(r'(a) Exact 2+1f CEP verification ($\lambda_{\rm soft} \to 0$)')
+    ax.legend(loc='upper right', frameon=True, fontsize=6.9); ax.grid(alpha=0.25)
+
+    # (b) Static inverse propagator at corrected 2+1f hw=2.0, dT=0.5, gs=1.954
+    ax = axs[0, 1]
     cv = sf['gs_w0kin_sweep']['gs=1.954_wk=0']['curves']
     ps = np.array(cv['ps'])
     ax.plot(ps, np.array(cv['unmix'])/1e3, '--', color='#7f7f7f', lw=1.6, label=r'unmixed $\sigma_l$ ($1\times1$)')
-    ax.plot(ps, np.array(cv['dens3'])/1e3, '-.', color='#d62728', lw=1.6, label=r'density $(\sigma_l,\sigma_s,\omega_0)$ ($3\times3$)')
-    ax.plot(ps, np.array(cv['poly4'])/1e3, ':',  color='#2ca02c', lw=1.8, label=r'Polyakov $(\sigma_l,\sigma_s,A_0^{3,8})$ ($4\times4$)')
-    ax.plot(ps, np.array(cv['full5'])/1e3, '-',  color='#1f77b4', lw=2.0, label=r'full $5\times5$ ($\mathcal{CK}$-sym.)')
+    ax.plot(ps, np.array(cv['dens3'])/1e3, '-.', color='#d62728', lw=1.6, label=r'density $3\times3$')
+    ax.plot(ps, np.array(cv['poly4'])/1e3, ':',  color='#2ca02c', lw=1.8, label=r'Polyakov $4\times4$')
+    ax.plot(ps, np.array(cv['full5'])/1e3, '-',  color='#1f77b4', lw=2.0, label=r'full $5\times5$')
     ax.plot(ps, np.array(cv['pi'])/1e3,    '-',  color='#9467bd', lw=1.3, alpha=0.85, label=r'unmixed $\pi^0$')
     ax.set_xlim(0, 420); ax.set_ylim(0, 160)
     ax.set_xlabel(r'$|\mathbf{p}|$ [MeV]')
     ax.set_ylabel(r'Re $\lambda_{\rm soft}(0,|\mathbf{p}|)$ [$10^3$ MeV$^2$]')
-    ax.set_title(r'(a) 2+1f PQMV ($h_\omega=2.0$, $\delta T=0.5$ MeV, $g_s=1.954$)')
+    ax.set_title(r'(b) 2+1f PQMV ($h_\omega=2.0$, $\delta T=0.5$ MeV)')
     ax.legend(loc='upper left', frameon=True); ax.grid(alpha=0.25)
 
-    # (b) g_s & Proca w0_kinetic sweep at hw=2.0, dT=0.5
-    ax = axs[0, 1]
+    # (c) g_s & Proca w0_kinetic sweep at corrected hw=2.0, dT=0.5
+    ax = axs[0, 2]
     gss = [0.5, 1.0, 1.954, 3.0]
     z5_0 = [sf['gs_w0kin_sweep'][f'gs={g}_wk=0']['full5']['Z_perp'] for g in gss]
     z5_1 = [sf['gs_w0kin_sweep'][f'gs={g}_wk=1']['full5']['Z_perp'] for g in gss]
     zu = sf['gs_w0kin_sweep']['gs=1.954_wk=0']['unmix']['Z_perp']
     zd0 = sf['gs_w0kin_sweep']['gs=1.954_wk=0']['dens3']['Z_perp']
     zp4 = [sf['gs_w0kin_sweep'][f'gs={g}_wk=0']['poly4']['Z_perp'] for g in gss]
-    ax.axhline(zu, color='#7f7f7f', ls='--', lw=1.4, label=rf'unmixed $\sigma_l$ ($Z^\perp={zu:+.3f}$)')
-    ax.axhline(zd0, color='#d62728', ls='-.', lw=1.4, label=rf'$3\times3$ density ($Z^\perp={zd0:+.3f}$)')
-    ax.plot(gss, zp4, '^:', color='#2ca02c', lw=1.5, ms=6, label=r'$4\times4$ Polyakov only')
-    ax.plot(gss, z5_0, 'o-', color='#1f77b4', lw=2.0, ms=6, label=r'full $5\times5$ (static $\omega_0$)')
-    ax.plot(gss, z5_1, 's-', color='#ff7f0e', lw=1.8, ms=6, label=r'full $5\times5$ (Proca $p^2\omega_0^2$)')
+    ax.axhline(zu, color='#7f7f7f', ls='--', lw=1.4, label=rf'unmixed $\sigma_l$ ({zu:+.3f})')
+    ax.axhline(zd0, color='#d62728', ls='-.', lw=1.4, label=rf'$3\times3$ density ({zd0:+.3f})')
+    ax.plot(gss, zp4, '^:', color='#2ca02c', lw=1.5, ms=5.5, label=r'$4\times4$ Polyakov')
+    ax.plot(gss, z5_0, 'o-', color='#1f77b4', lw=2.0, ms=5.5, label=r'full $5\times5$ (static $\omega_0$)')
+    ax.plot(gss, z5_1, 's-', color='#ff7f0e', lw=1.8, ms=5.5, label=r'full $5\times5$ (Proca $p^2\omega_0^2$)')
     ax.axvline(1.954, color='k', ls=':', lw=1.0, alpha=0.5)
-    ax.text(2.00, 0.59, r'$g_s(\alpha_s=0.304)$', fontsize=7.5, alpha=0.75, rotation=90, va='center')
     ax.set_xlabel(r'Gauge coupling $g_s$'); ax.set_ylabel(r'$Z^\perp_{\rm eff}$')
     ax.set_ylim(0.465, 0.705)
-    ax.set_title(r'(b) Competition: repulsive $\omega_0$ vs attractive $A_0^{3,8}$')
-    ax.legend(loc='upper right', frameon=True, fontsize=7.2); ax.grid(alpha=0.25)
+    ax.set_title(r'(c) Competition: repulsive $\omega_0$ vs attractive $A_0^{3,8}$')
+    ax.legend(loc='upper right', frameon=True, fontsize=6.9); ax.grid(alpha=0.25)
 
-    # (c) Deep moat hw scan in 2+1f PQMV (T=60, muB=1000)
+    # (d) Deep moat hw scan in 2+1f PQMV (T=60, muB=1000)
     ax = axs[1, 0]
     hws = [0.0, 0.5, 1.0, 1.5, 2.0]
     zu_m = [sf['moat_hw_scan_21f'][f'{h:.1f}']['unmix']['Z_perp'] for h in hws]
     z5_m = [sf['moat_hw_scan_21f'][f'{h:.1f}']['full5']['Z_perp'] for h in hws]
     pM_m = [sf['moat_hw_scan_21f'][f'{h:.1f}']['full5']['p_M'] for h in hws]
     ax.axhline(0.0, color='k', lw=0.9, alpha=0.6)
-    ax.plot(hws, zu_m, 'o--', color='#7f7f7f', lw=1.6, ms=6, label=r'unmixed $\sigma_l$')
-    ax.plot(hws, z5_m, 's-',  color='#1f77b4', lw=2.0, ms=6, label=r'full $5\times5$')
+    ax.plot(hws, zu_m, 'o--', color='#7f7f7f', lw=1.6, ms=5.5, label=r'unmixed $\sigma_l$')
+    ax.plot(hws, z5_m, 's-',  color='#1f77b4', lw=2.0, ms=5.5, label=r'full $5\times5$')
     ax2 = ax.twinx()
-    ax2.plot(hws, pM_m, '^:', color='#d62728', lw=1.5, ms=6, label=r'$|\mathbf{p}_{\rm moat}|$ [MeV]')
+    ax2.plot(hws, pM_m, '^:', color='#d62728', lw=1.5, ms=5.5, label=r'$|\mathbf{p}_{\rm moat}|$ [MeV]')
     ax2.set_ylabel(r'$|\mathbf{p}_{\rm moat}|$ [MeV]', color='#d62728')
     ax2.tick_params(axis='y', labelcolor='#d62728')
-    ax.set_xlabel(r'Vector coupling $h_\omega$ ($G_V = h_\omega^2/m_\omega^2$)')
+    ax.set_xlabel(r'Vector coupling $h_\omega$')
     ax.set_ylabel(r'$Z^\perp_{\rm eff}$')
-    ax.set_title(r'(c) 2+1f PQMV moat suppression ($T=60$, $\mu_B=1000$ MeV)')
+    ax.set_title(r'(d) 2+1f moat suppression ($T=60,\ \mu_B=1000$)')
     h1, l1 = ax.get_legend_handles_labels(); h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, loc='center left', bbox_to_anchor=(0.02, 0.62), frameon=True, fontsize=7.4); ax.grid(alpha=0.25)
+    ax.legend(h1 + h2, l1 + l2, loc='center left', bbox_to_anchor=(0.02, 0.62), frameon=True, fontsize=7.0); ax.grid(alpha=0.25)
 
-    # (d) Mixing-induced moat in 2f QMV (h=7.5, hw=2.5, T=18, muB=1050)
+    # (e) Mixing-induced moat in 2f QMV (h=7.5, m_sig=480, hw=2.5, T=18, muB=1050)
     ax = axs[1, 1]
     mim = sf['qmv2f_scan']['mim_hw2.5_T18_mu1050']
     pm = np.array(mim['ps']); gu = np.array(mim['g_un']); gm_ = np.array(mim['g_mx'])
     ax.axhline(0.0, color='k', lw=0.9, alpha=0.6)
-    ax.plot(pm, (gu - gu[0])/1e3, '--', color='#7f7f7f', lw=1.8, label=rf'unmixed $\sigma$ ($Z_u={mim["Zu"]:+.3f}$, $p_M={mim["pM_u"]:.0f}$)')
-    ax.plot(pm, (gm_ - gm_[0])/1e3, '-', color='#d62728', lw=2.0, label=rf'mixed mode ($Z_m={mim["Zm"]:+.3f}$, $p_M={mim["pM_m"]:.0f}$)')
+    ax.plot(pm, (gu - gu[0])/1e3, '--', color='#7f7f7f', lw=1.8, label=rf'unmixed ($Z_u={mim["Zu"]:+.3f},\ p_M=0$)')
+    ax.plot(pm, (gm_ - gm_[0])/1e3, '-', color='#d62728', lw=2.0, label=rf'mixed ($Z_m={mim["Zm"]:+.3f},\ p_M={mim["pM_m"]:.0f}$)')
     ax.plot([mim['pM_m']], [(np.min(gm_) - gm_[0])/1e3], 'o', color='#d62728', ms=6)
     ax.set_xlim(0, 220); ax.set_ylim(-1.0, 12.0)
     ax.set_xlabel(r'$|\mathbf{p}|$ [MeV]')
     ax.set_ylabel(r'$\lambda(0,|\mathbf{p}|) - \lambda(0,0)$ [$10^3$ MeV$^2$]')
-    ax.set_title(r'(d) Mixing-induced moat: 2f QMV ($h_\omega=2.5$, $T=18$, $\mu_B=1050$)')
+    ax.set_title(r'(e) Mixing-induced moat: 2f QMV ($m_\sigma=480$)')
     ax.legend(loc='upper left', frameon=True); ax.grid(alpha=0.25)
+
+    # (f) Softening toward finite-p preemption in 2f QMV (h=7.5, m_sig=700, hw=1.0, muB=1087.9)
+    ax = axs[1, 2]
+    mc = sf['qmv2f_moat_cep_scan']['msig700_hw1_approach']
+    ax.axhline(0.0, color='k', lw=0.9, alpha=0.7)
+    cols_t = ['#1f77b4', '#2ca02c', '#ff7f0e', '#d62728', '#9467bd']
+    for Tt, col in zip(['30.0', '22.0', '18.0', '16.2', '15.6'], cols_t):
+        cr = mc['curves'][f'T={Tt}']
+        ax.plot(np.array(cr['ps']), np.array(cr['g_mx'])/1e3, '-', color=col, lw=1.8,
+                label=rf'$T={Tt}$ ($\lambda_0={cr["l0_m"]/1e3:.1f},\ \lambda_{{\min}}={cr["lmin_m"]/1e3:.1f}$)')
+    ax.set_xlim(0, 360); ax.set_ylim(-2.0, 50.0)
+    ax.set_xlabel(r'$|\mathbf{p}|$ [MeV]')
+    ax.set_ylabel(r'$\lambda_{\rm soft}(0,|\mathbf{p}|)$ [$10^3$ MeV$^2$]')
+    ax.set_title(rf'(f) 2f QMV ($m_\sigma=700, h_\omega=1$): preemption $T_{{\rm inst}}={mc["T_inst"]:.2f}$')
+    ax.legend(loc='upper left', frameon=True, fontsize=6.8); ax.grid(alpha=0.25)
 
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, 'fig1_static_mixing_moat.png'))
     plt.close(fig)
 
+
 def make_fig2(npz, fsp):
-    fig, axs = plt.subplots(2, 3, figsize=(13.0, 7.3))
+    fig, axs = plt.subplots(2, 3, figsize=(13.2, 7.4))
+    ps_low = npz['ps_low21']; ws_low = npz['ws_low21']
     ps_g = npz['ps_grid']; ws_g = npz['ws_grid']
-    ps_z = npz['ps_zoom']; ws_z = npz['ws_zoom']
+    ps_z7 = npz['ps_zoom700']; ws_z7 = npz['ws_zoom700']
 
     cols = [
-        (r'2+1f PQMV near CEP ($h_\omega=2.0,\ \delta T=0.5$)', ps_g, ws_g,
-         npz['A_hw=2.0_dT=0.5_herm_crit0'], npz['A_hw=2.0_dT=0.5_sigma_l'], (0, 360), (0, 240), None),
+        (r'2+1f PQMV near CEP ($h_\omega=2.0,\ \delta T=0.5$): critical ridge', ps_low, ws_low,
+         npz['LOW21_hw2_herm_crit0'], npz['LOW21_hw2_sigma_l'], (2, 100), (0.2, 30), 'ridge21'),
         (r'2+1f PQMV moat ($T=60,\ \mu_B=1000,\ h_\omega=0$)', ps_g, ws_g,
-         npz['B_hw=0.0_T60_mu1000_herm_crit0'], npz['B_hw=0.0_T60_mu1000_sigma_l'], (0, 495), (0, 300), None),
-        (r'2f QMV double peak ($h_\omega=2.5,\ T=18,\ \mu_B=1100$)', ps_z, ws_z,
-         npz['Z25_herm_crit0'], npz['Z25_sigma_l'], (10, 320), (2, 120), fsp['zoom_2f_hw25']),
+         npz['B_hw=0.0_T60_mu1000_herm_crit0'], npz['B_hw=0.0_T60_mu1000_sigma_l'], (15, 495), (3, 300), None),
+        (r'2f QMV moat-CEP ($m_\sigma=700, h_\omega=1.0, T=18$)', ps_z7, ws_z7,
+         npz['Z700_herm_crit0'], npz['Z700_sigma_l'], (2, 320), (0.2, 20), 'mc700'),
     ]
-    for ic, (title, ps, ws, Ah, As, xlim, ylim, zinfo) in enumerate(cols):
+    for ic, (title, ps, ws, Ah, As, xlim, ylim, mode) in enumerate(cols):
         for ir, (A, rlab) in enumerate([(Ah, r'$\rho_{\rm crit}^{\rm herm}$'), (As, r'$\rho_{\sigma_l\sigma_l}$')]):
             ax = axs[ir, ic]
             Ap = np.where(np.isfinite(A) & (A > 0), A, np.nan)
             vmax = np.nanpercentile(Ap, 99.5)
-            vmin = max(vmax * 6e-2, np.nanmin(Ap)) if ic == 2 else max(vmax * 3e-3, np.nanmin(Ap))
+            vmin = max(vmax * 8e-3, np.nanmin(Ap)) if ic != 1 else max(vmax * 3e-3, np.nanmin(Ap))
             mesh = ax.pcolormesh(ps, ws, Ap, shading='auto', cmap='inferno',
                                  norm=LogNorm(vmin=vmin, vmax=vmax))
-            # Light cone omega = p
             lc = np.linspace(0, max(xlim[1], ylim[1]), 100)
             ax.plot(lc, lc, 'w--', lw=1.0, alpha=0.8)
-            if zinfo is not None:
-                ch = 'herm_crit0' if ir == 0 else 'sigma_l'
-                # Mark moaton peak (50, 230) and low-p critical ridge (26, 35) + w=27 slice line!
-                ax.axhline(27.0, color='cyan', ls=':', lw=1.1, alpha=0.85)
-                ax.plot([230.0], [50.0], 'co', ms=7.5, mfc='none', mew=1.8, label='moaton (50, 230)')
-                ax.plot([35.0], [26.0], 'cs', ms=6.5, mfc='none', mew=1.7, label='ridge (26, 35)')
+            if mode == 'ridge21':
+                p_r = np.linspace(2, 100, 100)
+                ax.plot(p_r, 0.090 * p_r, 'c--', lw=1.3, label=r'$\omega/|\mathbf{p}| = 0.090$')
                 if ir == 0:
-                    ax.legend(loc='upper right', fontsize=7.0, facecolor='#222222', labelcolor='white', framealpha=0.7)
+                    ax.legend(loc='upper left', fontsize=7.2, facecolor='#222222', labelcolor='white', framealpha=0.75)
+            elif mode == 'mc700':
+                ax.axhline(0.5, color='cyan', ls=':', lw=1.2, alpha=0.9, label=r'$\omega=0.5$ MeV slice')
+                p_r = np.linspace(2, 80, 50)
+                ax.plot(p_r, 0.042 * p_r, 'c--', lw=1.2, label=r'crit. ridge ($v_c=0.042$)')
+                ax.plot([245.0], [2.0], 'co', ms=7.0, mfc='none', mew=1.7, label='moaton (2.0, 245)')
+                if ir == 0:
+                    ax.legend(loc='upper right', fontsize=6.8, facecolor='#222222', labelcolor='white', framealpha=0.75)
             ax.set_xlim(*xlim); ax.set_ylim(*ylim)
             if ir == 0: ax.set_title(title)
             if ir == 1: ax.set_xlabel(r'$|\mathbf{p}|$ [MeV]')
@@ -133,75 +171,81 @@ def make_fig2(npz, fsp):
     fig.savefig(os.path.join(HERE, 'fig2_spacelike_2d_maps.png'))
     plt.close(fig)
 
+
 def make_fig3(npz, fsp):
-    fig, axs = plt.subplots(2, 2, figsize=(10.8, 7.8))
-    # (a) 2f QMV hw=2.5, T=18, muB=1100, w=27 MeV ultra-fine slice
+    fig, axs = plt.subplots(2, 2, figsize=(11.2, 8.0))
+
+    # (a) Point 2: Fixed-|p| ridge max over omega at corrected 2+1f PQMV CEPs (dT=0.5)
     ax = axs[0, 0]
-    pf = npz['ps_fine_hw25']
-    ax.plot(pf, npz['S25_w27_herm_crit0']*1e6, '-',  color='#1f77b4', lw=2.0, label=r'$\rho_{\rm crit}^{\rm herm}$')
-    ax.plot(pf, npz['S25_w27_biorth_crit0']*1e6, '--', color='#2ca02c', lw=1.6, label=r'$\rho_{\rm crit}^{\rm biorth}(0)$')
-    ax.plot(pf, npz['S25_w27_sigma_l']*1e6,    '-',  color='#d62728', lw=1.8, label=r'$\rho_{\sigma_l\sigma_l}$ (mixed)')
-    ax.plot(pf, npz['S25_w27_unmix_sl']*1e6,   ':',  color='#7f7f7f', lw=1.8, label=r'$\rho_{\sigma_l\sigma_l}^{\rm unmix}$')
-    ax.set_xlim(30, 315)
-    ax.set_xlabel(r'$|\mathbf{p}|$ [MeV]')
-    ax.set_ylabel(r'$\rho(\omega=27\text{ MeV}, |\mathbf{p}|)$ [$10^{-6}$ MeV$^{-2}$]')
-    ax.set_title(r'(a) 2f QMV ($h_\omega=2.5,\ T=18,\ \mu_B=1100$): double peak')
-    ax.legend(loc='upper right', frameon=True); ax.grid(alpha=0.25)
+    cols_hw = {'0.0': '#1f77b4', '1.0': '#2ca02c', '2.0': '#d62728'}
+    for hw_s in ['0.0', '1.0', '2.0']:
+        rows = fsp['low_wp_ridge_21f'][hw_s]['rows']
+        ps = [r['p'] for r in rows]
+        h_sl = [r['sigma_l']['height']*1e5 for r in rows]
+        h_un = [r['unmix_sl']['height']*1e5 for r in rows]
+        ax.plot(ps, h_sl, 'o-', color=cols_hw[hw_s], lw=1.8, ms=5.0,
+                label=rf'$h_\omega={hw_s}$ mixed $\sigma_l$ ($v_c={rows[0]["sigma_l"]["v_phase"]:.3f}$)')
+        ax.plot(ps, h_un, 'x--', color=cols_hw[hw_s], lw=1.2, ms=4.5, alpha=0.7,
+                label=rf'$h_\omega={hw_s}$ unmixed')
+    ax.set_xlim(0, 102); ax.set_ylim(0, 2.98)
+    ax.set_xlabel(r'Fixed momentum $|\mathbf{p}|$ [MeV]')
+    ax.set_ylabel(r'$\max_\omega\,\rho(\omega, |\mathbf{p}|)$ [$10^{-5}$ MeV$^{-2}$]')
+    ax.set_title(r'(a) 2+1f PQMV near corrected CEPs ($\delta T=0.5$): critical ridge')
+    ax.legend(loc='upper right', frameon=True, fontsize=6.6, ncol=2); ax.grid(alpha=0.25)
 
-    # (b) Baryon-number correlator nB_nB (corrected!) + hw=1.0 comparison at w=27
+    # (b) Point 3A: Crossover Landau-damping ridge at (m_sig=480, hw=2.5, T=18, muB=1100)
     ax = axs[0, 1]
-    ax.plot(pf, npz['S25_w27_nB_nB']/1e2, '-', color='#9467bd', lw=2.0, label=r'$h_\omega=2.5,\ \mu_B=1100$: $\rho_{n_B n_B}$')
-    pf10 = npz['ps_fine_hw10']
-    ax.plot(pf10, npz['S10_w27_nB_nB']/1e2, '--', color='#ff7f0e', lw=1.7, label=r'$h_\omega=1.0,\ \mu_B=1000$: $\rho_{n_B n_B}$')
-    ax2 = ax.twinx()
-    ax2.plot(pf10, npz['S10_w27_sigma_l']*1e6, '-.', color='#17becf', lw=1.5, label=r'$h_\omega=1.0$: $\rho_{\sigma_l\sigma_l}$ [rhs]')
-    ax2.set_ylabel(r'$\rho_{\sigma_l\sigma_l}$ [$10^{-6}$ MeV$^{-2}$]', color='#17becf')
-    ax2.tick_params(axis='y', labelcolor='#17becf')
-    ax.set_xlim(30, 355); ax.set_ylim(0, 34)
-    ax.set_xlabel(r'$|\mathbf{p}|$ [MeV]')
-    ax.set_ylabel(r'$\rho_{n_B n_B}(\omega=27\text{ MeV}, |\mathbf{p}|)$ [$10^2$ MeV$^2$]')
-    ax.set_title(r'(b) Corrected $\rho_{n_B n_B}$ & $h_\omega=1.0$ double peak')
-    h1, l1 = ax.get_legend_handles_labels(); h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, loc='upper center', ncol=1, frameon=True, fontsize=7.4); ax.grid(alpha=0.25)
+    ps_cx = npz['ps_cx_hw25']
+    for w, col in zip([3, 14, 27, 50, 70], ['#1f77b4', '#2ca02c', '#d62728', '#ff7f0e', '#9467bd']):
+        y = npz[f'CX25_w{w}_herm'] * 1e6
+        mask = np.isfinite(y) & (ps_cx / w <= 3.5)
+        ax.plot(ps_cx[mask] / w, y[mask], '-', color=col, lw=1.7, label=rf'$\omega={w}$ MeV')
+    ax.axvline(1.0 / 0.75, color='k', ls='--', lw=1.1, alpha=0.75, label=r'$|\mathbf{p}|/\omega = 1/0.75$')
+    ax.set_xlim(1.0, 3.2); ax.set_ylim(0, 3.1)
+    ax.set_xlabel(r'$|\mathbf{p}|/\omega$ (rescaled momentum)')
+    ax.set_ylabel(r'$\rho_{\rm crit}^{\rm herm}(\omega, |\mathbf{p}|)$ [$10^{-6}$ MeV$^{-2}$]')
+    ax.set_title(r'(b) Crossover ($m_\sigma=480, T=18, \mu_B=1100$): fixed-$v$ ridge')
+    ax.legend(loc='upper right', frameon=True, fontsize=7.0); ax.grid(alpha=0.25)
 
-    # (c) Renormalization robustness of double peak (2f hw=2.5, w=27 MeV)
+    # (c) Point 3B: Genuine softening critical peak + moaton approaching preempted moat-CEP!
     ax = axs[1, 0]
-    schemes = list(fsp['double_peak_renorm'].keys())
-    labels = [s.replace('_300', '').replace('vs_msbar_o4', 'vs-MSbar\n(O(4))').replace('vs_msbar', 'vs-MSbar\n(per-ch)')
-               .replace('cao_vac', 'Cao vac').replace('cutoff3d_900', '3D cut\n900 MeV').replace('msbar', 'MSbar')
-              for s in schemes]
-    x = np.arange(len(schemes))
-    dips_h = [fsp['double_peak_renorm'][s]['herm_crit0'].get('rel_dip', 0.0)*100 for s in schemes]
-    dips_s = [fsp['double_peak_renorm'][s]['sigma_l'].get('rel_dip', 0.0)*100 for s in schemes]
-    w = 0.36
-    ax.bar(x - w/2, dips_h, w, color='#1f77b4', label=r'$\rho_{\rm crit}^{\rm herm}$')
-    ax.bar(x + w/2, dips_s, w, color='#d62728', label=r'$\rho_{\sigma_l\sigma_l}$')
-    for xi, dh, ds in zip(x, dips_h, dips_s):
-        ax.text(xi - w/2, dh + 0.3, f'{dh:.1f}%', ha='center', va='bottom', fontsize=6.8)
-        ax.text(xi + w/2, ds + 0.3, f'{ds:.1f}%', ha='center', va='bottom', fontsize=6.8)
-    ax.set_xticks(x); ax.set_xticklabels(labels, fontsize=8.0)
-    ax.set_ylabel('Relative valley dip between peaks [%]')
-    ax.set_title(r'(c) Renormalization robustness of double peak ($\omega=27$ MeV)')
-    ax.legend(loc='upper right', frameon=True); ax.grid(axis='y', alpha=0.25)
-
-    # (d) 2+1f PQMV near CEP (hw=2.0, dT=0.5) fixed-omega=15 MeV slice
-    ax = axs[1, 1]
-    ps_g = npz['ps_grid']; ws_g = npz['ws_grid']
-    iw = int(np.argmin(np.abs(ws_g - 15.0)))
-    ax.plot(ps_g, npz['A_hw=2.0_dT=0.5_herm_crit0'][iw, :]*1e6, '-',  color='#1f77b4', lw=2.0, label=r'$\rho_{\rm crit}^{\rm herm}$')
-    ax.plot(ps_g, npz['A_hw=2.0_dT=0.5_biorth_crit0'][iw, :]*1e6, '--', color='#2ca02c', lw=1.6, label=r'$\rho_{\rm crit}^{\rm biorth}(0)$')
-    ax.plot(ps_g, npz['A_hw=2.0_dT=0.5_sigma_l'][iw, :]*1e6,    '-',  color='#d62728', lw=1.6, label=r'$\rho_{\sigma_l\sigma_l}$ (mixed)')
-    ax.plot(ps_g, npz['A_hw=2.0_dT=0.5_unmix_sl'][iw, :]*1e6,   ':',  color='#7f7f7f', lw=1.8, label=r'$\rho_{\sigma_l\sigma_l}^{\rm unmix}$')
-    ax.plot(ps_g, npz['A_hw=2.0_dT=0.5_unmix_pi'][iw, :]*1e6,   '-.', color='#9467bd', lw=1.5, label=r'$\rho_{\pi\pi}^{\rm unmix}$')
-    ax.set_xlim(15, 280)
+    ps_mc = npz['ps_mc_700']
+    for Tt, col in zip(['30.0', '22.0', '18.0', '16.2', '15.6'], ['#1f77b4', '#2ca02c', '#ff7f0e', '#d62728', '#9467bd']):
+        key = f"MC700_T{Tt.replace('.','p')}_w0p5_herm_crit0"
+        y = npz[key] * 1e5
+        rec = fsp['moat_cep_approach_2f'][f'T={Tt}']['slices']['w=0.5']['herm_crit0']
+        v1 = 0.5 / rec['p1']['pos']
+        ax.semilogy(ps_mc, np.where(y > 0, y, np.nan), '-', color=col, lw=1.8,
+                    label=rf'$T={Tt}$ ($p_1={rec["p1"]["pos"]:.1f},\ v_1={v1:.3f}$)')
+    ax.set_xlim(0, 330); ax.set_ylim(2e-2, 4e1)
     ax.set_xlabel(r'$|\mathbf{p}|$ [MeV]')
-    ax.set_ylabel(rf'$\rho(\omega={ws_g[iw]:.0f}\text{{ MeV}}, |\mathbf{{p}}|)$ [$10^{{-6}}$ MeV$^{{-2}}$]')
-    ax.set_title(r'(d) 2+1f PQMV near CEP ($h_\omega=2.0,\ \delta T=0.5$): single peak')
-    ax.legend(loc='upper right', frameon=True); ax.grid(alpha=0.25)
+    ax.set_ylabel(r'$\rho_{\rm crit}^{\rm herm}(\omega=0.5\text{ MeV}, |\mathbf{p}|)$ [$10^{-5}$ MeV$^{-2}$]')
+    ax.set_title(r'(c) Approaching moat-CEP ($m_\sigma=700, h_\omega=1.0, \mu_B=1087.9$)')
+    ax.legend(loc='lower right', frameon=True, fontsize=6.9); ax.grid(which='both', alpha=0.25)
+
+    # (d) Channel comparison at T=18.0, muB=1087.9, w=0.5 MeV (both peaks in soft mode, sigma_l, and nB_nB!)
+    ax = axs[1, 1]
+    s18 = fsp['moat_cep_approach_2f']['T=18.0']['slices']['w=0.5']
+    dh = s18['herm_crit0']['rel_dip']*100; db = s18['biorth_crit0']['rel_dip']*100
+    ds = s18['sigma_l']['rel_dip']*100; dn = s18['nB_nB']['rel_dip']*100
+    ax.plot(ps_mc, npz['MC700_T18p0_w0p5_herm_crit0']*1e5, '-',  color='#1f77b4', lw=2.0, label=rf'$\rho_{{\rm crit}}^{{\rm herm}}$ (dip {dh:.1f}%)')
+    ax.plot(ps_mc, npz['MC700_T18p0_w0p5_biorth_crit0']*1e5, '--', color='#2ca02c', lw=1.6, label=rf'$\rho_{{\rm crit}}^{{\rm biorth}}(0)$ (dip {db:.1f}%)')
+    ax.plot(ps_mc, npz['MC700_T18p0_w0p5_sigma_l']*1e5,    '-',  color='#d62728', lw=1.7, label=rf'$\rho_{{\sigma_l\sigma_l}}$ (dip {ds:.1f}%)')
+    ax2 = ax.twinx()
+    ax2.plot(ps_mc, npz['MC700_T18p0_w0p5_nB_nB']/1e3, '-.', color='#9467bd', lw=1.6, label=rf'$\rho_{{n_B n_B}}$ [rhs] (dip {dn:.1f}%)')
+    ax2.set_ylabel(r'$\rho_{n_B n_B}$ [$10^3$ MeV$^2$]', color='#9467bd')
+    ax2.tick_params(axis='y', labelcolor='#9467bd')
+    ax.set_xlim(0, 320); ax.set_ylim(0, 1.85)
+    ax.set_xlabel(r'$|\mathbf{p}|$ [MeV]')
+    ax.set_ylabel(r'$\rho(\omega=0.5\text{ MeV}, |\mathbf{p}|)$ [$10^{-5}$ MeV$^{-2}$]')
+    ax.set_title(r'(d) All channels at $T=18,\ \mu_B=1087.9,\ \omega=0.5$ MeV')
+    h1, l1 = ax.get_legend_handles_labels(); h2, l2 = ax2.get_legend_handles_labels()
+    ax.legend(h1 + h2, l1 + l2, loc='upper center', frameon=True, fontsize=7.0); ax.grid(alpha=0.25)
 
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, 'fig3_double_peak_slices.png'))
     plt.close(fig)
+
 
 def make_fig4(sf, fsp):
     fig, axs = plt.subplots(1, 3, figsize=(13.0, 4.1))
@@ -226,9 +270,9 @@ def make_fig4(sf, fsp):
     # (b) Quadrature convergence n_panel
     ax = axs[1]
     c21 = [d for d in fsp['convergence']['pqmv21_n_panel'] if d['rel_sl'] > 0]
-    c2f = [d for d in fsp['convergence']['qmv2f_n_panel'] if d['rel_sl'] > 0]
+    c2f = [d for d in fsp['convergence']['qmv2f_moat_n_panel'] if d['rel_sl'] > 0]
     ax.loglog([d['n_panel'] for d in c21], [d['rel_sl'] for d in c21], 'o-', color='#1f77b4', lw=1.8, ms=6, label=r'2+1f PQMV ($50,150$)')
-    ax.loglog([d['n_panel'] for d in c2f], [d['rel_sl'] for d in c2f], 's-', color='#d62728', lw=1.8, ms=6, label=r'2f QMV ($27,241$)')
+    ax.loglog([d['n_panel'] for d in c2f], [d['rel_sl'] for d in c2f], 's-', color='#d62728', lw=1.8, ms=6, label=r'2f QMV ($0.5,245$)')
     ax.set_xlabel(r'GL nodes per panel $n_{\rm panel}$')
     ax.set_ylabel(r'Rel. error vs $n_{\rm panel}=96$')
     ax.set_title(r'(b) Composite quadrature convergence')
@@ -237,10 +281,10 @@ def make_fig4(sf, fsp):
     # (c) Regulator eps -> 0^+ convergence
     ax = axs[2]
     e21 = [d for d in fsp['convergence']['pqmv21_eps'] if d['eps'] > 0]
-    e2f = [d for d in fsp['convergence']['qmv2f_eps'] if d['eps'] > 0]
+    e2f = [d for d in fsp['convergence']['qmv2f_moat_eps'] if d['eps'] > 0]
     eps_arr = np.array([d['eps'] for d in e21])
     ax.loglog(eps_arr, [d['rel_sl'] for d in e21], 'o-', color='#1f77b4', lw=1.8, ms=6, label=r'2+1f PQMV ($50,150$)')
-    ax.loglog([d['eps'] for d in e2f], [d['rel_sl'] for d in e2f], 's-', color='#d62728', lw=1.8, ms=6, label=r'2f QMV ($27,241$)')
+    ax.loglog([d['eps'] for d in e2f], [d['rel_sl'] for d in e2f], 's-', color='#d62728', lw=1.8, ms=6, label=r'2f QMV ($0.5,245$)')
     ax.loglog(eps_arr, 1.6e-2 * eps_arr, 'k:', lw=1.2, label=r'$\mathcal{O}(\epsilon)$ slope')
     ax.set_xlabel(r'Retarded regulator $\epsilon$ [MeV]')
     ax.set_ylabel(r'Rel. error vs exact $\epsilon=0^+$')
@@ -251,6 +295,7 @@ def make_fig4(sf, fsp):
     fig.savefig(os.path.join(HERE, 'fig4_renorm_convergence.png'))
     plt.close(fig)
 
+
 def main():
     sf = json.load(open(os.path.join(HERE, 'static_final.json')))
     fsp = json.load(open(os.path.join(HERE, 'final_spectra.json')))
@@ -260,6 +305,7 @@ def main():
     make_fig3(npz, fsp)
     make_fig4(sf, fsp)
     print("Generated fig1..fig4 PNGs in", HERE)
+
 
 if __name__ == '__main__':
     main()

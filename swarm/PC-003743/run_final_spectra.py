@@ -1,8 +1,9 @@
-"""Final real-time spacelike & timelike spectral analysis, double-peak ultra-fine zoom,
-renormalization robustness, positivity audit, and convergence driver for PC-003743.
+"""Final real-time spacelike & timelike spectral analysis, low-(omega, |p|) critical
+ridge characterization, 2f crossover-ridge audit, moat-CEP endpoint-approach double-peak
+study, renormalization robustness, positivity audit, and convergence driver for PC-003743.
 
-Reads static_results.json and static_final.json from the same directory, uses the
-verified baryon-number vertex v_mu = [2 h_l B_S0, h_s B_S0, -i h_w chi_0, -i g_s chi_3, -i g_s chi_8],
+Reads freshly computed static_results.json and static_final.json from the same directory,
+uses the verified baryon-number vertex v_mu = [2 h_l B_S0, h_s B_S0, -i h_w chi_0, -i g_s chi_3, -i g_s chi_8],
 and saves final_spectra.json + final_grids.npz.
 """
 import os, sys, json, time, warnings
@@ -18,10 +19,10 @@ import spectral_analysis as sp
 import run_spectral as rs
 import check_ry_moat_cep as crm
 
-pl.K_GRID, pl.MEAS = pl.make_k_quad(300.0, 96)
+pl.K_GRID, pl.MEAS = pl.make_k_quad(300.0, 256)
 
 def fast_map_21f(mod, T, muB, y, ps, ws, gs=1.954, vac_scheme='vs_msbar_o4',
-                 M_ren=650.0, w0_kinetic=False, eps=0.0, n_panel=24):
+                 M_ren=650.0, w0_kinetic=False, eps=0.0, n_panel=24, lc_margin=0.5):
     H0, a3, a8i, ih = mod.static_hessian_5x5(T, muB, y, gs=gs)
     H0 = 0.5 * (H0 + H0.T)
     ev0, r0, l0, u0 = sp._soft_biorth_vec(H0)
@@ -69,7 +70,7 @@ def fast_map_21f(mod, T, muB, y, ps, ws, gs=1.954, vac_scheme='vs_msbar_o4',
         G2_st = 0.5 * ((H0 + Kp + asm(bl_s, bs_s) - M0) + (H0 + Kp + asm(bl_s, bs_s) - M0).T)
         _, rp, lp, _ = sp._soft_biorth_vec(G2_st)
         for iw, w in enumerate(ws):
-            if w <= 0.0 or w >= p - 0.5: continue
+            if w <= 0.0 or w >= p - min(lc_margin, 0.05 * p): continue
             z = w + 1j * eps; q2_E = p*p - z*z
             bl = pol.bubbles_full_color_avg(w, p, ml, mod.ml0, T, mu_eff, a3, a8i,
                                             scheme=vac_scheme, M_ren=M_ren, eps=eps, n_panel=n_panel)
@@ -112,7 +113,7 @@ def fast_map_21f(mod, T, muB, y, ps, ws, gs=1.954, vac_scheme='vs_msbar_o4',
     return grid, meta
 
 def fast_map_2f(m2f, T, muB, y, ps, ws, gs=1.954, vac_scheme='vs_msbar_o4',
-                M_ren=650.0, w0_kinetic=False, eps=0.0, n_panel=24):
+                M_ren=650.0, w0_kinetic=False, eps=0.0, n_panel=24, lc_margin=0.5):
     n = 4 if m2f.use_poly else 2
     D = np.diag([1.0, 1j, 1j, 1j][:n])
     _, H0 = m2f.gamma2_4x4(0.0, 0.0, T, muB, y, gs=gs, vac_scheme=vac_scheme,
@@ -156,7 +157,7 @@ def fast_map_2f(m2f, T, muB, y, ps, ws, gs=1.954, vac_scheme='vs_msbar_o4',
         rp = Vp[:, ip_].copy(); cnp = np.dot(rp, rp)
         rp = rp / np.sqrt(cnp) if abs(cnp) > 1e-10 else rp; lp = rp
         for iw, w in enumerate(ws):
-            if w <= 0.0 or w >= p - 0.5: continue
+            if w <= 0.0 or w >= p - min(lc_margin, 0.05 * p): continue
             z = w + 1j * eps; q2_E = p*p - z*z
             bl = pol.bubbles_full_color_avg(w, p, mq, m2f.mq0, T, mu_eff, a3, a8i,
                                             scheme=vac_scheme, M_ren=M_ren, eps=eps, n_panel=n_panel)
@@ -189,38 +190,57 @@ def analyze_slice_1d(x, y):
     pks = sp.find_peaks_1d(x, y)
     if len(pks) < 2:
         return dict(n_peaks=len(pks), top_peaks=[dict(pos=p[0], h=p[1]) for p in pks])
-    # Sort top 2 peaks by position (left = low, right = high)
     t2 = sorted(pks[:2], key=lambda t: t[0])
     i1, i2 = sorted([t2[0][2], t2[1][2]])
     valley = float(np.nanmin(y[i1:i2+1]))
     val_x = float(x[i1 + int(np.nanargmin(y[i1:i2+1]))])
     hmin = min(t2[0][1], t2[1][1])
     rel_dip = (hmin - valley) / max(hmin, 1e-30)
-    # Approximate half-height widths (or valley-baseline widths if valley > h/2)
-    def half_width(idx, h_pk):
-        half = 0.5 * h_pk
-        l = idx
-        while l > 0 and np.isfinite(y[l-1]) and y[l-1] > half:
-            l -= 1
-        r = idx
-        while r < len(y) - 1 and np.isfinite(y[r+1]) and y[r+1] > half:
-            r += 1
-        return float(x[r] - x[l])
     return dict(
         n_peaks=len(pks),
-        p1=dict(pos=t2[0][0], h=t2[0][1], fwhm_approx=half_width(t2[0][2], t2[0][1])),
-        p2=dict(pos=t2[1][0], h=t2[1][1], fwhm_approx=half_width(t2[1][2], t2[1][1])),
+        p1=dict(pos=t2[0][0], h=t2[0][1]),
+        p2=dict(pos=t2[1][0], h=t2[1][1]),
         valley=dict(pos=val_x, h=valley),
         rel_dip=float(rel_dip),
     )
+
+def fixed_p_ridge_profile(mod, T, muB, y, p_list, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32):
+    """For each fixed |p| in p_list, find exact max over omega in (0, p) via fine ratio scan
+    plus local quadratic refinement, for biorth_crit0, herm_crit0, sigma_l, unmix_sl."""
+    H0, _, _, _ = mod.static_hessian_5x5(T, muB, y, gs=gs)
+    ev0, r0, l0, u0 = sp._soft_biorth_vec(H0)
+    rats = np.concatenate([np.linspace(0.005, 0.25, 40), np.linspace(0.26, 0.85, 25)])
+    rows = []
+    for p in p_list:
+        ws = p * rats
+        vals = {ch: np.empty(len(ws)) for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl']}
+        for iw, w in enumerate(ws):
+            d = sp.compute_spectral_point(mod, w, p, T, muB, y, H0, r0, l0, u0,
+                                          gs=gs, vac_scheme=vac_scheme, n_panel=n_panel)
+            for ch in vals: vals[ch][iw] = d[ch]
+        rec = dict(p=float(p))
+        for ch, arr in vals.items():
+            pks = sp.find_peaks_1d(ws, arr)
+            if pks:
+                w_pk, h_pk = pks[0][0], pks[0][1]
+            else:
+                im = int(np.argmax(arr)); w_pk, h_pk = float(ws[im]), float(arr[im])
+            rec[ch] = dict(omega_max=w_pk, v_phase=w_pk/p, height=h_pk)
+        rec['enh_biorth'] = rec['biorth_crit0']['height'] / rec['unmix_sl']['height']
+        rec['enh_herm']   = rec['herm_crit0']['height'] / rec['unmix_sl']['height']
+        rec['enh_sl']     = rec['sigma_l']['height'] / rec['unmix_sl']['height']
+        rows.append(rec)
+    return dict(ev0_re=float(np.real(ev0)), H0_sl=float(np.real(H0[0, 0])), rows=rows)
 
 def main():
     t0 = time.time()
     sr = json.load(open(os.path.join(HERE, 'static_results.json')))
     sf = json.load(open(os.path.join(HERE, 'static_final.json')))
-    out = {'regime_A': {}, 'regime_B': {}, 'regime_C': {}, 'zoom_2f_hw25': {},
-           'zoom_2f_hw10': {}, 'double_peak_renorm': {}, 'grid_conv_2f': {},
-           'timelike': {}, 'positivity_audit': {}, 'convergence': {}}
+    out = {'regime_A': {}, 'low_wp_ridge_21f': {}, 'softening_21f': {},
+           'regime_B': {}, 'crossover_ridge_2f': {}, 'stable_moat_cep_665_2f': {},
+           'moat_cep_approach_2f': {}, 'moat_cep_hw0_2f': {}, 'zoom_mc_2f': {},
+           'double_peak_renorm': {}, 'grid_conv_mc_2f': {}, 'timelike': {},
+           'positivity_audit': {}, 'convergence': {}}
     npz_data = {}
 
     ps_grid = np.linspace(15.0, 495.0, 33)
@@ -228,30 +248,69 @@ def main():
     npz_data['ps_grid'] = ps_grid
     npz_data['ws_grid'] = ws_grid
 
-    # REGIME A: 2+1f PQMV near CEP (corrected nB_nB!)
-    print("=== REGIME A: 2+1f PQMV (gm=5.756, gs=1.954, vs_msbar_o4) ===", flush=True)
-    ch21 = ['biorth_crit0', 'biorth_critp', 'herm_crit0', 'sigma_l', 'unmix_sl', 'density_3x3', 'poly_4x4', 'nB_nB', 'unmix_pi']
+    # ==========================================================================
+    # REGIME A: 2+1f PQMV near CORRECTED CEPs + Low-(omega, |p|) critical ridge
+    # ==========================================================================
+    print("=== REGIME A: 2+1f PQMV near CORRECTED CEPs ===", flush=True)
+    ch21 = ['biorth_crit0', 'biorth_critp', 'herm_crit0', 'sigma_l', 'unmix_sl',
+            'density_3x3', 'poly_4x4', 'nB_nB', 'unmix_pi']
+    p_ridge = [1.0, 3.0, 8.0, 15.0, 30.0, 60.0, 100.0]
     for hw_s in ['0.0', '1.0', '2.0']:
         hw = float(hw_s); c = sr['ceps'][hw_s]
         mod = pl.PQMV21(m_f500=475, h_w=hw, pot='log', T0_mode='sww')
         for dT in [0.5, 5.0]:
             T_pt = c['T_cep'] + dT; muB = c['muB_cep']
-            y_pt = mod.solve_eom(T_pt, muB, init=c['y_cep'], multi_start=False)['y']
+            y_pt = mod.solve_eom(T_pt, muB, init=c['y_cep'], multi_start=True)['y']
             g, meta = fast_map_21f(mod, T_pt, muB, y_pt, ps_grid, ws_grid, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=24)
             tag = f"hw={hw_s}_dT={dT}"
-            out['regime_A'][tag] = rs.summarize_map(f"2+1f {tag} (T={T_pt:.1f},muB={muB:.1f})", g, meta, ps_grid, ws_grid, ch21)
+            out['regime_A'][tag] = rs.summarize_map(f"2+1f {tag} (T={T_pt:.2f},muB={muB:.2f})", g, meta, ps_grid, ws_grid, ch21)
             for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl', 'nB_nB', 'unmix_pi']:
                 npz_data[f"A_{tag}_{ch}"] = g[ch]
+            if dT == 0.5:
+                rp = fixed_p_ridge_profile(mod, T_pt, muB, y_pt, p_ridge, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32)
+                out['low_wp_ridge_21f'][hw_s] = rp
+                print(f"  [Point 2 ridge hw={hw_s} dT=0.5] p=1->30->100:",
+                      [(r['p'], round(r['sigma_l']['v_phase'],3), f"{r['sigma_l']['height']:.2e}", f"{r['enh_sl']:.2f}x")
+                       for r in rp['rows'] if r['p'] in (1.0, 8.0, 30.0, 100.0)], flush=True)
 
+    # Softening check as dT -> 0^+ at corrected hw=0.0 and hw=2.0 CEPs (p=8 and p=30 MeV)
+    print("\n=== Softening of 2+1f critical ridge as dT -> 0^+ ===", flush=True)
+    for hw_s in ['0.0', '2.0']:
+        hw = float(hw_s); c = sr['ceps'][hw_s]
+        mod = pl.PQMV21(m_f500=475, h_w=hw, pot='log', T0_mode='sww')
+        s_rows = []
+        for dT in [5.0, 1.0, 0.5, 0.1]:
+            T_pt = c['T_cep'] + dT; muB = c['muB_cep']
+            y_pt = mod.solve_eom(T_pt, muB, init=c['y_cep'], multi_start=True)['y']
+            rp = fixed_p_ridge_profile(mod, T_pt, muB, y_pt, [8.0, 30.0], gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32)
+            s_rows.append(dict(dT=dT, T=T_pt, ev0=rp['ev0_re'], H0_sl=rp['H0_sl'],
+                               p8=rp['rows'][0], p30=rp['rows'][1]))
+            r8 = rp['rows'][0]
+            print(f"  hw={hw_s} dT={dT:3.1f}: ev0={rp['ev0_re']:7.1f} | p=8: w_max={r8['sigma_l']['omega_max']:.3f} "
+                  f"(v={r8['sigma_l']['v_phase']:.4f}), h_sl={r8['sigma_l']['height']:.3e} ({r8['enh_sl']:.2f}x)", flush=True)
+        out['softening_21f'][hw_s] = s_rows
+
+    # Low-(omega, |p|) 2D zoom map for Fig 2 Col 1 (corrected hw=2.0, dT=0.5 MeV)
+    c2 = sr['ceps']['2.0']; mod2 = pl.PQMV21(m_f500=475, h_w=2.0, pot='log', T0_mode='sww')
+    y2 = mod2.solve_eom(c2['T_cep'] + 0.5, c2['muB_cep'], init=c2['y_cep'], multi_start=True)['y']
+    ps_low = np.linspace(2.0, 100.0, 50)
+    ws_low = np.linspace(0.2, 30.2, 61)
+    g_low, meta_low = fast_map_21f(mod2, c2['T_cep'] + 0.5, c2['muB_cep'], y2, ps_low, ws_low,
+                                   gs=1.954, vac_scheme='vs_msbar_o4', n_panel=24, lc_margin=0.1)
+    npz_data['ps_low21'] = ps_low; npz_data['ws_low21'] = ws_low
+    for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl']:
+        npz_data[f"LOW21_hw2_{ch}"] = g_low[ch]
+
+    # ==========================================================================
     # REGIME B: 2+1f PQMV deep moat points
+    # ==========================================================================
     print("\n=== REGIME B: 2+1f PQMV deep moat points ===", flush=True)
-    pts_b = [
+    for tag, mf, hw, T_pt, muB in [
         ("hw=0.0_T60_mu1000", 475, 0.0, 60.0, 1000.0),
         ("hw=1.0_T60_mu1000", 475, 1.0, 60.0, 1000.0),
         ("hw=0.0_T45_mu1050", 475, 0.0, 45.0, 1050.0),
         ("mf400_hw=0.0_T50_mu1000", 400, 0.0, 50.0, 1000.0),
-    ]
-    for tag, mf, hw, T_pt, muB in pts_b:
+    ]:
         mod = pl.PQMV21(m_f500=mf, h_w=hw, pot='log', T0_mode='sww')
         y_pt = mod.solve_eom(T_pt, muB, init=[10.0, 75.0, 0.35, 0.42, 4.0*hw], multi_start=True)['y']
         g, meta = fast_map_21f(mod, T_pt, muB, y_pt, ps_grid, ws_grid, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=24)
@@ -259,126 +318,177 @@ def main():
         for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl', 'nB_nB', 'unmix_pi']:
             npz_data[f"B_{tag}_{ch}"] = g[ch]
 
-    # Also test higher-gm 2+1f CEP if found in static_final.json
-    if sf.get('gm_sensitivity'):
-        print("\n=== REGIME B2: 2+1f higher-gm near CEP ===", flush=True)
-        for gkey, gval in sf['gm_sensitivity'].items():
-            if gval and gval['full5']['Z_perp'] < 0.15:
-                gm = float(gkey.split('_')[0].split('=')[1])
-                hw = float(gkey.split('_')[1].split('=')[1])
-                mod = pl.PQMV21(m_f500=475, h_w=hw, pot='log', T0_mode='sww', gm_override=gm)
-                T_pt = gval['T_cep'] + 0.5; muB = gval['muB_cep']
-                y_pt = mod.solve_eom(T_pt, muB, init=gval['y_cep'], multi_start=False)['y']
-                g, meta = fast_map_21f(mod, T_pt, muB, y_pt, ps_grid, ws_grid, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=24)
-                out['regime_B'][f"gmCEP_{gkey}"] = rs.summarize_map(f"2+1f {gkey} dT=0.5", g, meta, ps_grid, ws_grid, ch21)
+    # ==========================================================================
+    # POINT 3A: 2f QMV (m_sig=480) Crossover Landau-Damping Ridge Audit
+    # ==========================================================================
+    print("\n=== POINT 3A: 2f QMV (h=7.5, m_sig=480) Crossover Ridge & Approach to True CEP ===", flush=True)
+    m25 = crm.PQMV2f(h=7.5, m_sig=480.0, h_w=2.5, use_poly=False, use_vac_pot=True)
+    y25, _ = m25.solve_eom(18.0, 1100.0, [28.0, 22.0])
+    ml25 = 0.5 * m25.h * y25[0]; me25 = 1100.0/3.0 - 2.5*y25[3]
+    vF25 = float(np.sqrt(max(me25**2 - ml25**2, 0.0)) / me25)
+    ridge_w_scan = []
+    # Also save full w=3, 14, 27, 50, 70 slices for Fig 3b!
+    ps_cx = np.concatenate([np.linspace(3.5, 45.0, 42), np.linspace(47.5, 320.0, 110)])
+    npz_data['ps_cx_hw25'] = ps_cx
+    ws_cx = [3.0, 14.0, 27.0, 50.0, 70.0]
+    g_cx, meta_cx = fast_map_2f(m25, 18.0, 1100.0, y25, ps_cx, np.array(ws_cx),
+                                vac_scheme='vs_msbar_o4', n_panel=36, lc_margin=0.1)
+    for iw, w in enumerate(ws_cx):
+        npz_data[f"CX25_w{int(w)}_herm"] = g_cx['herm_crit0'][iw]
+        npz_data[f"CX25_w{int(w)}_sl"]   = g_cx['sigma_l'][iw]
+        npz_data[f"CX25_w{int(w)}_unmix"] = g_cx['unmix_sl'][iw]
+        npz_data[f"CX25_w{int(w)}_nB"]   = g_cx['nB_nB'][iw]
+        # Find low-p peak specifically in p < 120 MeV
+        mk_lo = ps_cx <= max(120.0, w / 0.45)
+        sl_h = analyze_slice_1d(ps_cx, g_cx['herm_crit0'][iw])
+        sl_s = analyze_slice_1d(ps_cx, g_cx['sigma_l'][iw])
+        sl_n = analyze_slice_1d(ps_cx, g_cx['nB_nB'][iw])
+        p_h = sl_h['p1']['pos'] if sl_h['n_peaks'] >= 2 else sl_h['top_peaks'][0]['pos']
+        h_h = sl_h['p1']['h'] if sl_h['n_peaks'] >= 2 else sl_h['top_peaks'][0]['h']
+        p_s = sl_s['p1']['pos'] if sl_s['n_peaks'] >= 2 else sl_s['top_peaks'][0]['pos']
+        h_s = sl_s['p1']['h'] if sl_s['n_peaks'] >= 2 else sl_s['top_peaks'][0]['h']
+        p_n = sl_n['top_peaks'][0]['pos'] if sl_n['top_peaks'] else 0.0
+        ridge_w_scan.append(dict(omega=w, herm_p1=p_h, herm_v1=w/p_h, herm_h1=h_h,
+                                 sl_p1=p_s, sl_v1=w/p_s, sl_h1=h_s, nB_p1=p_n, nB_v1=w/max(p_n,1e-9),
+                                 herm_full=sl_h, sl_full=sl_s))
+        print(f"  (18,1100) w={w:4.1f}: herm p1={p_h:5.2f} (v={w/p_h:.3f}, h={h_h:.3e}) | "
+              f"sl p1={p_s:5.2f} (v={w/p_s:.3f}, h={h_s:.3e}) | dip_h={sl_h.get('rel_dip',0)*100:.1f}%", flush=True)
 
-    # REGIME C: 2f QMV (corrected nB_nB!)
-    print("\n=== REGIME C: 2f QMV (corrected nB_nB) ===", flush=True)
+    # Path moving from (18, 1100) toward true m_sig=480 hw=2.5 CEP (11.19, 1039.7)!
+    path_480 = []
+    ps_p480 = np.concatenate([np.linspace(6.0, 60.0, 28), np.linspace(65.0, 320.0, 52)])
+    for Tt, mut in [(18.0, 1100.0), (18.0, 1070.0), (18.0, 1050.0), (14.0, 1039.71), (11.69, 1039.71)]:
+        yt, _ = m25.solve_eom(Tt, mut, [55.0, 15.0])
+        gt, mt = fast_map_2f(m25, Tt, mut, yt, ps_p480, np.array([5.0, 15.0, 27.0]), vac_scheme='vs_msbar_o4', n_panel=24)
+        res_p = dict(T=Tt, muB=mut, ml=mt['ml'], ev_soft=mt['ev_soft'])
+        for iw, w in enumerate([5.0, 15.0, 27.0]):
+            res_p[f"w={int(w)}_herm"] = analyze_slice_1d(ps_p480, gt['herm_crit0'][iw])
+            res_p[f"w={int(w)}_sl"]   = analyze_slice_1d(ps_p480, gt['sigma_l'][iw])
+        path_480.append(res_p)
+    out['crossover_ridge_2f'] = dict(ml=float(ml25), mu_eff=float(me25), vF=vF25,
+                                     ev_soft=meta_cx['ev_soft'], min_neg_im=float(np.nanmin(g_cx['min_neg_im'])),
+                                     omega_scan=ridge_w_scan, approach_to_cep480=path_480)
+
+    # ==========================================================================
+    # POINT 3B-1: Approaching STABLY REACHABLE CEP adjacent to moat (m_sig=665, hw=1.0)
+    # ==========================================================================
+    print("\n=== POINT 3B-1: 2f QMV (h=7.5, m_sig=665, hw=1.0) Stably Reachable CEP Adjacent to Moat ===", flush=True)
+    m665 = crm.PQMV2f(h=7.5, m_sig=665.0, h_w=1.0, use_poly=False, use_vac_pot=True)
+    c665 = sf['qmv2f_moat_cep_scan']['msig=665_hw=1.0']
+    mu665 = c665['muB_cep']
+    ps_mc = np.concatenate([np.arange(1.0, 45.0, 0.5), np.arange(45.0, 342.5, 2.5)])
+    ws_665 = np.array([0.05, 0.2, 0.5, 1.0, 2.0])
     ch2f = ['biorth_crit0', 'biorth_critp', 'herm_crit0', 'sigma_l', 'unmix_sl', 'nB_nB']
-    pts_c = [
-        ("hw=0.0_T31_mu877",   6.5, 0.0, 31.2,  877.3),
-        ("hw=1.0_T18_mu1000",  7.5, 1.0, 18.0, 1000.0),
-        ("hw=1.8_T18_mu1000",  7.5, 1.8, 18.0, 1000.0),
-        ("hw=2.5_T6_mu1050",   7.5, 2.5,  6.0, 1050.0),
-        ("hw=2.5_T10_mu1045",  7.5, 2.5, 10.0, 1045.0),
-        ("hw=2.5_T18_mu1050",  7.5, 2.5, 18.0, 1050.0),
-        ("hw=2.5_T18_mu1100",  7.5, 2.5, 18.0, 1100.0),
-    ]
-    # Also add near-CEP of 2f QMV hw=2.5 if found in static_final.json!
-    q25 = sf.get('qmv2f_scan', {}).get('hw=2.5')
-    if q25 is not None:
-        pts_c.append(("hw=2.5_CEP_dT05", 7.5, 2.5, q25['T_cep'] + 0.5, q25['muB_cep']))
-        pts_c.append(("hw=2.5_CEP_dT3",  7.5, 2.5, q25['T_cep'] + 3.0, q25['muB_cep']))
-    for tag, hh, hw, T_pt, muB in pts_c:
-        m2 = crm.PQMV2f(h=hh, h_w=hw, use_poly=False, use_vac_pot=True)
-        y_pt, _ = m2.solve_eom(T_pt, muB, [45.0] + ([3.0] if hw > 0 else []))
-        # Audit whether y_pt is the global minimum of Omega(s, w0(s))!
-        from scipy import optimize as _opt
-        ss_chk = np.linspace(2.0, 94.0, 47)
-        def _w_s(sv):
-            if hw == 0: return 0.0
-            return _opt.root_scalar(lambda w: -m2.m_w**2*w - hw*2.0*pl.quark_1f(0.5*hh*sv, muB/3.0-hw*w, T_pt, 1.0, 1.0)[2],
-                                    bracket=[-1.0, 50.0]).root
-        oms_chk = np.array([m2.omega(sv, 1.0, 1.0, _w_s(sv), T_pt, muB) for sv in ss_chk])
-        om_y = m2.omega(y_pt[0], 1.0, 1.0, y_pt[3], T_pt, muB)
-        is_glob = bool(om_y <= float(np.min(oms_chk)) + 5e3)
-        g, meta = fast_map_2f(m2, T_pt, muB, y_pt, ps_grid, ws_grid, vac_scheme='vs_msbar_o4', n_panel=24)
-        meta['is_global_min'] = is_glob
-        out['regime_C'][tag] = rs.summarize_map(f"2f {tag} (h={hh},ml={meta['ml']:.1f},glob={is_glob})", g, meta, ps_grid, ws_grid, ch2f)
-        for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl', 'nB_nB']:
-            npz_data[f"C_{tag}_{ch}"] = g[ch]
+    for Tt in [40.0, 34.0, 30.0, 27.5, 26.2, 25.7]:
+        yt, _ = m665.solve_eom(Tt, mu665, [45.0, 4.0])
+        isg, nmin = crm.check_global_min_2f(m665, Tt, mu665, yt)
+        gm, metm = fast_map_2f(m665, Tt, mu665, yt, ps_mc, ws_665, vac_scheme='vs_msbar_o4', n_panel=32, lc_margin=0.02)
+        row_t = dict(T=Tt, dT=float(Tt - c665['T_cep']), muB=mu665, global_min=isg, ml=metm['ml'],
+                     ev_soft=metm['ev_soft'], min_neg_im=float(np.nanmin(gm['min_neg_im'])), slices={})
+        for iw, w in enumerate(ws_665):
+            row_t['slices'][f"w={w}"] = {ch: analyze_slice_1d(ps_mc, gm[ch][iw]) for ch in ch2f}
+        out['stable_moat_cep_665_2f'][f"T={Tt:.1f}"] = row_t
+        s05 = row_t['slices']['w=0.5']['herm_crit0']; s005 = row_t['slices']['w=0.05']['herm_crit0']
+        if s05['n_peaks'] >= 2:
+            print(f"  m665 T={Tt:4.1f} (dT={Tt-c665['T_cep']:4.2f}, l0={metm['ev_soft']:6.0f}): w=0.5 p1={s05['p1']['pos']:5.2f}(v={0.5/s05['p1']['pos']:.4f},h={s05['p1']['h']:.2e}) p2={s05['p2']['pos']:5.1f}(h={s05['p2']['h']:.2e}) dip={s05['rel_dip']*100:.1f}%", flush=True)
+        elif s005['n_peaks'] >= 2:
+            print(f"  m665 T={Tt:4.1f} (dT={Tt-c665['T_cep']:4.2f}, l0={metm['ev_soft']:6.0f}): w=0.05 p1={s005['p1']['pos']:5.2f}(v={0.05/s005['p1']['pos']:.4f},h={s005['p1']['h']:.2e}) p2={s005['p2']['pos']:5.1f}(h={s005['p2']['h']:.2e}) dip={s005['rel_dip']*100:.1f}%", flush=True)
+        else:
+            print(f"  m665 T={Tt:4.1f} (dT={Tt-c665['T_cep']:4.2f}, l0={metm['ev_soft']:6.0f}): 1 pk only", flush=True)
 
-    # ULTRA-FINE 2D ZOOM on 2f QMV h=7.5, hw=2.5, T=18, muB=1100 (dp=5, dw=2, n_panel=36)!
-    print("\n=== ZOOM: 2f QMV h=7.5, hw=2.5, T=18, muB=1100 (dp=5, dw=2, n_panel=36) ===", flush=True)
-    m25 = crm.PQMV2f(h=7.5, h_w=2.5, use_poly=False, use_vac_pot=True)
-    y25, _ = m25.solve_eom(18.0, 1100.0, [45.0, 3.0])
-    ps_z = np.arange(10.0, 321.0, 5.0)
-    ws_z = np.arange(2.0, 121.0, 2.0)
-    gz, metaz = fast_map_2f(m25, 18.0, 1100.0, y25, ps_z, ws_z, vac_scheme='vs_msbar_o4', n_panel=36)
-    npz_data['ps_zoom'] = ps_z; npz_data['ws_zoom'] = ws_z
+    # ==========================================================================
+    # POINT 3B-2: Approaching Preempted Moat-CEP in 2f QMV (h=7.5, m_sig=700, hw=1.0)
+    # ==========================================================================
+    print("\n=== POINT 3B-2: 2f QMV (h=7.5, m_sig=700, hw=1.0) Approaching Preempted Moat-CEP ===", flush=True)
+    m700 = crm.PQMV2f(h=7.5, m_sig=700.0, h_w=1.0, use_poly=False, use_vac_pot=True)
+    mc_info = sf['qmv2f_moat_cep_scan']['msig700_hw1_approach']
+    mu700 = mc_info['muB']
+    ws_mc = np.array([0.1, 0.2, 0.5, 1.0, 2.0, 5.0])
+    npz_data['ps_mc_700'] = ps_mc
+    for Tt in [30.0, 22.0, 18.0, 16.2, 15.6]:
+        yt, _ = m700.solve_eom(Tt, mu700, [45.0, 4.0])
+        isg, nmin = crm.check_global_min_2f(m700, Tt, mu700, yt)
+        gm, metm = fast_map_2f(m700, Tt, mu700, yt, ps_mc, ws_mc, vac_scheme='vs_msbar_o4', n_panel=36, lc_margin=0.05)
+        st_rec = mc_info['curves'][f"T={Tt:.1f}"]
+        row_t = dict(T=Tt, muB=mu700, global_min=isg, n_local_min=nmin, ml=metm['ml'],
+                     l0_m=st_rec['l0_m'], lmin_m=st_rec['lmin_m'], pM_m=st_rec['pM_m'],
+                     Zm=st_rec['Zm'], Zu=st_rec['Zu'],
+                     min_neg_im=float(np.nanmin(gm['min_neg_im'])), slices={})
+        for iw, w in enumerate(ws_mc):
+            wtag = f"w={w}"
+            row_t['slices'][wtag] = {ch: analyze_slice_1d(ps_mc, gm[ch][iw]) for ch in ch2f}
+            if w in (0.1, 0.5):
+                for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl', 'nB_nB']:
+                    npz_data[f"MC700_T{str(Tt).replace('.','p')}_w{str(w).replace('.','p')}_{ch}"] = gm[ch][iw]
+        out['moat_cep_approach_2f'][f"T={Tt:.1f}"] = row_t
+        s05 = row_t['slices']['w=0.5']['herm_crit0']
+        s05_sl = row_t['slices']['w=0.5']['sigma_l']
+        p1_h = s05['p1']['pos'] if s05['n_peaks'] >= 2 else 0.0
+        h1_h = s05['p1']['h'] if s05['n_peaks'] >= 2 else 0.0
+        p2_h = s05['p2']['pos'] if s05['n_peaks'] >= 2 else 0.0
+        h2_h = s05['p2']['h'] if s05['n_peaks'] >= 2 else 0.0
+        print(f"  T={Tt:4.1f} (glob={isg}, l0={st_rec['l0_m']:6.0f}, lmin={st_rec['lmin_m']:5.0f}): "
+              f"w=0.5 p1={p1_h:5.2f}(v={0.5/max(p1_h,1e-9):.4f},h={h1_h:.2e}) p2={p2_h:5.1f}(h={h2_h:.2e}) "
+              f"dip[h={s05.get('rel_dip',0)*100:.1f}%, sl={s05_sl.get('rel_dip',0)*100:.1f}%] min_nim={row_t['min_neg_im']:.2e}", flush=True)
+
+    # 2D zoom map of m_sig=700, hw=1.0 at T=18.0, muB=1087.9 (for Fig 2 Col 3 + fixed-|p| audit!)
+    print("\n=== 2D ZOOM: 2f QMV (h=7.5, m_sig=700, hw=1.0, T=18.0, muB=1087.9) ===", flush=True)
+    y18_700, _ = m700.solve_eom(18.0, mu700, [45.0, 4.0])
+    ps_z7 = np.concatenate([np.linspace(2.0, 40.0, 20), np.linspace(45.0, 320.0, 56)])
+    ws_z7 = np.concatenate([np.linspace(0.2, 4.0, 20), np.linspace(4.5, 25.0, 42)])
+    gz7, metaz7 = fast_map_2f(m700, 18.0, mu700, y18_700, ps_z7, ws_z7, vac_scheme='vs_msbar_o4', n_panel=32, lc_margin=0.1)
+    npz_data['ps_zoom700'] = ps_z7; npz_data['ws_zoom700'] = ws_z7
     for ch in ch2f:
-        npz_data[f"Z25_{ch}"] = gz[ch]
-        an = sp.analyze_double_peaks(gz, ps_z, ws_z, ch)
-        # Extract fixed-omega slices at w=20, 26, 28, 34 MeV
-        slices_w = {}
-        for wt in [20.0, 26.0, 28.0, 34.0]:
-            iw = int(np.argmin(np.abs(ws_z - wt)))
-            slices_w[f"w={ws_z[iw]:.0f}"] = analyze_slice_1d(ps_z, gz[ch][iw, :])
-        out['zoom_2f_hw25'][ch] = dict(meta=metaz if ch=='biorth_crit0' else None,
-                                       global_max=an['global_max'], peaks_2d=an['peaks_2d'],
-                                       best_multi_w=an['best_multi_w'], best_multi_p=an['best_multi_p'],
-                                       slices_w=slices_w)
-        pk_str = [(round(d['omega'],1), round(d['p'],1), f"{d['height']:.2e}") for d in an['peaks_2d'][:3]]
-        print(f"  [{ch:12s}] 2D_pks={len(an['peaks_2d'])} {pk_str} | "
-              f"w=26: {slices_w['w=26'].get('p1',{}).get('pos',None)} & {slices_w['w=26'].get('p2',{}).get('pos',None)} dip={slices_w['w=26'].get('rel_dip',0):.3f}", flush=True)
-    print(f"  min_eig(-Im G2_M) over ENTIRE zoom grid = {np.nanmin(gz['min_neg_im']):.3e}", flush=True)
-    out['zoom_2f_hw25']['min_neg_im'] = float(np.nanmin(gz['min_neg_im']))
+        npz_data[f"Z700_{ch}"] = gz7[ch]
+        an = sp.analyze_double_peaks(gz7, ps_z7, ws_z7, ch)
+        out['zoom_mc_2f'][ch] = dict(global_max=an['global_max'], peaks_2d=an['peaks_2d'],
+                                     n_multi_p=an['n_multi_p'], best_multi_p=an['best_multi_p'],
+                                     best_multi_w=an['best_multi_w'])
+    out['zoom_mc_2f']['min_neg_im'] = float(np.nanmin(gz7['min_neg_im']))
+    print(f"  Z700 min_neg_im = {out['zoom_mc_2f']['min_neg_im']:.3e}, multi_p(herm)={out['zoom_mc_2f']['herm_crit0']['n_multi_p']}", flush=True)
 
-    # Also fixed-w=27 fine slice for 2f QMV h=7.5, hw=1.0, T=18, muB=1000 (dp=2.5, n_panel=48)
-    print("\n=== ZOOM: 2f QMV h=7.5, hw=1.0, T=18, muB=1000 (w=27, dp=2.5, n_panel=48) ===", flush=True)
-    m10 = crm.PQMV2f(h=7.5, h_w=1.0, use_poly=False, use_vac_pot=True)
-    y10, _ = m10.solve_eom(18.0, 1000.0, [45.0, 3.0])
-    ps_f = np.arange(15.0, 361.0, 2.5)
-    g10, meta10 = fast_map_2f(m10, 18.0, 1000.0, y10, ps_f, np.array([27.0]), vac_scheme='vs_msbar_o4', n_panel=48)
-    npz_data['ps_fine_hw10'] = ps_f
-    for ch in ch2f:
-        npz_data[f"S10_w27_{ch}"] = g10[ch][0, :]
-        out['zoom_2f_hw10'][ch] = analyze_slice_1d(ps_f, g10[ch][0, :])
-        d = out['zoom_2f_hw10'][ch]
-        print(f"  [{ch:12s}] n={d['n_peaks']} p1={d.get('p1',{}).get('pos',None)} p2={d.get('p2',{}).get('pos',None)} dip={d.get('rel_dip',0):.3f}", flush=True)
+    # Unmixed hw=0.0 baseline for m_sig=700 approaching CEP (36.91, 1037.3)
+    m700_0 = crm.PQMV2f(h=7.5, m_sig=700.0, h_w=0.0, use_poly=False, use_vac_pot=True)
+    mu700_0 = sf['qmv2f_moat_cep_scan']['msig=700_hw=0.0']['muB_cep']
+    for Tt in [50.0, 42.0, 39.0, 37.5]:
+        yt, _ = m700_0.solve_eom(Tt, mu700_0, [45.0])
+        g0, m0 = fast_map_2f(m700_0, Tt, mu700_0, yt, ps_mc, np.array([0.5, 1.0, 2.0, 5.0]), vac_scheme='vs_msbar_o4', n_panel=32, lc_margin=0.05)
+        out['moat_cep_hw0_2f'][f"T={Tt:.1f}"] = dict(
+            T=Tt, muB=mu700_0, ml=m0['ml'], ev_soft=m0['ev_soft'],
+            w05=analyze_slice_1d(ps_mc, g0['sigma_l'][0]),
+            w10=analyze_slice_1d(ps_mc, g0['sigma_l'][1]),
+        )
 
-    # GRID-SPACING & QUADRATURE CONVERGENCE on 2f hw=2.5, w=27 MeV slice!
-    print("\n=== GRID & QUADRATURE CONVERGENCE (2f hw=2.5, T=18, muB=1100, w=27 MeV) ===", flush=True)
-    for dp, np_ in [(15.0, 24), (10.0, 36), (5.0, 48), (2.5, 48), (2.5, 96)]:
-        pg = np.arange(30.0, 316.0, dp)
-        gg, _ = fast_map_2f(m25, 18.0, 1100.0, y25, pg, np.array([27.0]), vac_scheme='vs_msbar_o4', n_panel=np_)
-        res_s = {ch: analyze_slice_1d(pg, gg[ch][0, :]) for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl', 'nB_nB']}
-        key = f"dp={dp}_np={np_}"
-        out['grid_conv_2f'][key] = res_s
-        if dp == 2.5 and np_ == 48:
-            npz_data['ps_fine_hw25'] = pg
-            for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl', 'nB_nB']:
-                npz_data[f"S25_w27_{ch}"] = gg[ch][0, :]
-        rs_h = res_s['herm_crit0']; rs_s = res_s['sigma_l']
-        print(f"  {key:14s}: herm p1={rs_h.get('p1',{}).get('pos',0):.2f} p2={rs_h.get('p2',{}).get('pos',0):.2f} dip={rs_h.get('rel_dip',0):.4f} | "
-              f"sl p1={rs_s.get('p1',{}).get('pos',0):.2f} p2={rs_s.get('p2',{}).get('pos',0):.2f} dip={rs_s.get('rel_dip',0):.4f} | "
-              f"unmix_n={res_s['unmix_sl']['n_peaks']} | nB_n={res_s['nB_nB']['n_peaks']}", flush=True)
-
-    # RENORMALIZATION ROBUSTNESS of the double peak (2f hw=2.5, T=18, muB=1100, w=27 MeV)
-    print("\n=== RENORMALIZATION ROBUSTNESS of double peak (2f hw=2.5, w=27 MeV) ===", flush=True)
-    ps_rr = np.arange(30.0, 341.0, 5.0)
+    # Renormalization robustness of BOTH moat-CEP (m_sig=700, w=0.5) & crossover (m_sig=480, w=27)
+    print("\n=== RENORMALIZATION ROBUSTNESS ===", flush=True)
+    ps_rr7 = np.concatenate([np.arange(1.0, 45.0, 1.0), np.arange(45.0, 341.0, 5.0)])
+    ps_rr4 = np.arange(30.0, 341.0, 5.0)
+    ren7 = {}; ren4 = {}
     for sch, Mr in [('vs_msbar_o4', 300.0), ('cao_vac', 300.0), ('msbar', 300.0), ('vs_msbar', 300.0), ('cutoff3d', 900.0)]:
-        gr, _ = fast_map_2f(m25, 18.0, 1100.0, y25, ps_rr, np.array([27.0]), vac_scheme=sch, M_ren=Mr, n_panel=36)
-        rr = {ch: analyze_slice_1d(ps_rr, gr[ch][0, :]) for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl', 'nB_nB']}
-        out['double_peak_renorm'][f"{sch}_{int(Mr)}"] = rr
-        rs_h = rr['herm_crit0']; rs_s = rr['sigma_l']
-        print(f"  {sch}_{int(Mr):4d}: herm_n={rs_h['n_peaks']} p1={rs_h.get('p1',{}).get('pos',0):.1f} p2={rs_h.get('p2',{}).get('pos',0):.1f} dip={rs_h.get('rel_dip',0):.3f} | "
-              f"sl_n={rs_s['n_peaks']} dip={rs_s.get('rel_dip',0):.3f}", flush=True)
+        g7, _ = fast_map_2f(m700, 18.0, mu700, y18_700, ps_rr7, np.array([0.5]), vac_scheme=sch, M_ren=Mr, n_panel=36, lc_margin=0.05)
+        ren7[f"{sch}_{int(Mr)}"] = {ch: analyze_slice_1d(ps_rr7, g7[ch][0]) for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'nB_nB']}
+        g4, _ = fast_map_2f(m25, 18.0, 1100.0, y25, ps_rr4, np.array([27.0]), vac_scheme=sch, M_ren=Mr, n_panel=36)
+        ren4[f"{sch}_{int(Mr)}"] = {ch: analyze_slice_1d(ps_rr4, g4[ch][0]) for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'unmix_sl', 'nB_nB']}
+        print(f"  {sch}_{int(Mr):4d}: moatCEP700 dip_h={ren7[f'{sch}_{int(Mr)}']['herm_crit0'].get('rel_dip',0)*100:5.1f}% | "
+              f"cx480 dip_h={ren4[f'{sch}_{int(Mr)}']['herm_crit0'].get('rel_dip',0)*100:5.1f}%", flush=True)
+    out['double_peak_renorm'] = dict(moat_cep_700_T18_w05=ren7, crossover_480_T18_w27=ren4)
 
-    # TIMELIKE CHECK (strictly omega > p + 2!)
-    print("\n=== TIMELIKE CHECK (omega > p + 2, 2+1f PQMV hw=2.0 dT=0.5) ===", flush=True)
-    c2 = sr['ceps']['2.0']; mod2 = pl.PQMV21(m_f500=475, h_w=2.0, pot='log', T0_mode='sww')
-    y2 = mod2.solve_eom(c2['T_cep'] + 0.5, c2['muB_cep'], init=c2['y_cep'], multi_start=False)['y']
+    # Grid-spacing & quadrature convergence on moat-CEP (m_sig=700, T=18, w=0.5)
+    print("\n=== GRID & QUADRATURE CONVERGENCE (m_sig=700, T=18, muB=1087.9, w=0.5 MeV) ===", flush=True)
+    for dp_lo, dp_hi, np_ in [(2.0, 10.0, 24), (1.0, 5.0, 36), (0.5, 2.5, 48), (0.5, 2.5, 96)]:
+        pg = np.concatenate([np.arange(1.0, 45.0, dp_lo), np.arange(45.0, 340.1, dp_hi)])
+        gg, _ = fast_map_2f(m700, 18.0, mu700, y18_700, pg, np.array([0.5]), vac_scheme='vs_msbar_o4', n_panel=np_, lc_margin=0.05)
+        res_s = {ch: analyze_slice_1d(pg, gg[ch][0]) for ch in ['biorth_crit0', 'herm_crit0', 'sigma_l', 'nB_nB']}
+        key = f"dp={dp_lo}/{dp_hi}_np={np_}"
+        out['grid_conv_mc_2f'][key] = res_s
+        rh = res_s['herm_crit0']; rs_ = res_s['sigma_l']
+        print(f"  {key:18s}: herm p1={rh['p1']['pos']:.3f} p2={rh['p2']['pos']:.2f} dip={rh['rel_dip']:.5f} | "
+              f"sl p1={rs_['p1']['pos']:.3f} p2={rs_['p2']['pos']:.2f} dip={rs_['rel_dip']:.5f}", flush=True)
+
+    # ==========================================================================
+    # TIMELIKE CHECK, POSITIVITY AUDIT, AND CONVERGENCE AT CORRECTED 2+1f CEP
+    # ==========================================================================
+    print("\n=== TIMELIKE CHECK (omega > p + 2, corrected 2+1f hw=2.0 dT=0.5) ===", flush=True)
     H0, _, _, _ = mod2.static_hessian_5x5(c2['T_cep'] + 0.5, c2['muB_cep'], y2, gs=1.954)
     _, r0, l0, u0 = sp._soft_biorth_vec(H0)
     for p_tl in [0.0, 150.0]:
@@ -397,34 +507,28 @@ def main():
             max_pi=dict(omega=float(ws_tl[np.argmax(r_pi)]), height=float(np.max(r_pi))),
             min_neg_im_5x5=float(np.min(nim_all)), min_neg_im_mat3=float(np.min(nim_m3)),
         )
-        print(f"  p={p_tl:3.0f} (2q_th={w_th:.1f}): max_sl={out['timelike'][f'p={p_tl:.0f}']['max_sigma_l']}, "
-              f"max_pi={out['timelike'][f'p={p_tl:.0f}']['max_pi']}, min_nim5={min(nim_all):.2e}, min_nim3={min(nim_m3):.2e}", flush=True)
+        print(f"  p={p_tl:3.0f} (2q_th={w_th:.1f}): max_sl={out['timelike'][f'p={p_tl:.0f}']['max_sigma_l']}, min_nim3={min(nim_m3):.2e}", flush=True)
 
-    # POSITIVITY AUDIT (explicit dynamical absorptive part -Im[D_phys (G2 - H0) D_phys]
-    # vs raw -Im[D_phys G2 D_phys], separating static non-Hermitian H0[3,4]!)
+    # POSITIVITY AUDIT
     G2_a, _, _, _, _ = mod2.gamma2_matrix(50.0, 150.0, c2['T_cep'] + 0.5, c2['muB_cep'], y2, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=48)
     nim_dyn = -np.imag(sp.D_E2M @ (G2_a - H0) @ sp.D_E2M)
     nim_raw = -np.imag(sp.D_E2M @ G2_a @ sp.D_E2M)
-    G2_b, _, _, _, _ = mod2.gamma2_matrix(3.0, 30.0, c2['T_cep'] + 0.5, c2['muB_cep'], y2, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=48)
-    nim_dyn_3 = -np.imag(sp.D_E2M @ (G2_b - H0) @ sp.D_E2M)
+    G2_b, _, _, _, _ = mod2.gamma2_matrix(0.72, 8.0, c2['T_cep'] + 0.5, c2['muB_cep'], y2, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=48)
+    nim_dyn_low = -np.imag(sp.D_E2M @ (G2_b - H0) @ sp.D_E2M)
     out['positivity_audit'] = dict(
-        pqmv21_point="hw=2.0, dT=0.5, w=50, p=150",
+        pqmv21_point="corrected hw=2.0, dT=0.5, w=50, p=150",
         eig_dyn_full5=np.linalg.eigvalsh(nim_dyn).tolist(),
         eig_dyn_mat3=np.linalg.eigvalsh(nim_dyn[:3, :3]).tolist(),
         eig_dyn_poly2=np.linalg.eigvalsh(nim_dyn[3:, 3:]).tolist(),
-        eig_dyn_3_30_poly2=np.linalg.eigvalsh(nim_dyn_3[3:, 3:]).tolist(),
+        eig_dyn_low_poly2=np.linalg.eigvalsh(nim_dyn_low[3:, 3:]).tolist(),
         eig_raw_full5=np.linalg.eigvalsh(nim_raw).tolist(),
         H0_34_imag=float(np.imag(H0[3, 4])),
-        qmv2f_min_neg_im_zoom=float(np.nanmin(gz['min_neg_im'])),
+        qmv2f_moat_cep_min_neg_im_zoom=float(np.nanmin(gz7['min_neg_im'])),
+        qmv2f_cx_min_neg_im=float(np.nanmin(g_cx['min_neg_im'])),
     )
-    print("\n=== POSITIVITY AUDIT (D_phys = diag(1,1,i,i,i), dynamical G2-H0) ===", flush=True)
-    print("  2+1f (50,150) eig_dyn_full5 =", np.round(out['positivity_audit']['eig_dyn_full5'], 1))
-    print("  2+1f (50,150) eig_dyn_poly2 =", np.round(out['positivity_audit']['eig_dyn_poly2'], 1))
-    print("  2+1f (3,30)   eig_dyn_poly2 =", np.round(out['positivity_audit']['eig_dyn_3_30_poly2'], 1))
-    print("  2+1f (50,150) H0[3,4].imag  =", round(out['positivity_audit']['H0_34_imag'], 1), "| eig_raw_full5 =", np.round(out['positivity_audit']['eig_raw_full5'], 1))
-    print("  2f QMV zoom min_eig =", out['positivity_audit']['qmv2f_min_neg_im_zoom'])
+    print("  Positivity audit 2+1f (50,150) eig_dyn_full5 =", np.round(out['positivity_audit']['eig_dyn_full5'], 1))
 
-    # CONVERGENCE (n_panel & eps) at BOTH 2+1f (50, 150) AND 2f double-peak (27, 44) & (27, 241)!
+    # CONVERGENCE TABLES (n_panel & eps at corrected 2+1f (50,150) and 2f moat-CEP (0.5, 245))
     print("\n=== CONVERGENCE TABLES (one size beyond!) ===", flush=True)
     ref_21 = sp.compute_spectral_point(mod2, 50.0, 150.0, c2['T_cep'] + 0.5, c2['muB_cep'], y2,
                                        H0, r0, l0, u0, gs=1.954, vac_scheme='vs_msbar_o4', eps=0.0, n_panel=96)
@@ -439,23 +543,20 @@ def main():
                                        H0, r0, l0, u0, gs=1.954, vac_scheme='vs_msbar_o4', eps=ep, n_panel=64)
         c21_e.append(dict(eps=ep, biorth_crit0=dd['biorth_crit0'], sigma_l=dd['sigma_l'],
                           rel_sl=abs(dd['sigma_l']-ref_21['sigma_l'])/abs(ref_21['sigma_l'])))
-    # 2f double-peak (w=27, p=241) eps & n_panel convergence
     c2f_n = []; c2f_e = []
-    gref, _ = fast_map_2f(m25, 18.0, 1100.0, y25, np.array([241.0]), np.array([27.0]), eps=0.0, n_panel=96)
+    gref, _ = fast_map_2f(m700, 18.0, mu700, y18_700, np.array([245.0]), np.array([0.5]), eps=0.0, n_panel=96, lc_margin=0.05)
     ref_sl = float(gref['sigma_l'][0, 0])
     for np_ in [16, 24, 36, 48, 64, 96]:
-        gt, _ = fast_map_2f(m25, 18.0, 1100.0, y25, np.array([241.0]), np.array([27.0]), eps=0.0, n_panel=np_)
+        gt, _ = fast_map_2f(m700, 18.0, mu700, y18_700, np.array([245.0]), np.array([0.5]), eps=0.0, n_panel=np_, lc_margin=0.05)
         v = float(gt['sigma_l'][0, 0])
         c2f_n.append(dict(n_panel=np_, sigma_l=v, rel_sl=abs(v-ref_sl)/abs(ref_sl)))
     for ep in [1.0, 0.1, 0.01, 0.001, 0.0]:
-        gt, _ = fast_map_2f(m25, 18.0, 1100.0, y25, np.array([241.0]), np.array([27.0]), eps=ep, n_panel=64)
+        gt, _ = fast_map_2f(m700, 18.0, mu700, y18_700, np.array([245.0]), np.array([0.5]), eps=ep, n_panel=64, lc_margin=0.05)
         v = float(gt['sigma_l'][0, 0])
         c2f_e.append(dict(eps=ep, sigma_l=v, rel_sl=abs(v-ref_sl)/abs(ref_sl)))
-    out['convergence'] = dict(pqmv21_n_panel=c21_n, pqmv21_eps=c21_e, qmv2f_n_panel=c2f_n, qmv2f_eps=c2f_e)
+    out['convergence'] = dict(pqmv21_n_panel=c21_n, pqmv21_eps=c21_e, qmv2f_moat_n_panel=c2f_n, qmv2f_moat_eps=c2f_e)
     print("  2+1f n_panel rel_sl:", [(d['n_panel'], f"{d['rel_sl']:.2e}") for d in c21_n])
-    print("  2+1f eps     rel_sl:", [(d['eps'], f"{d['rel_sl']:.2e}") for d in c21_e])
-    print("  2f   n_panel rel_sl:", [(d['n_panel'], f"{d['rel_sl']:.2e}") for d in c2f_n])
-    print("  2f   eps     rel_sl:", [(d['eps'], f"{d['rel_sl']:.2e}") for d in c2f_e])
+    print("  2f700 n_panel rel_sl:", [(d['n_panel'], f"{d['rel_sl']:.2e}") for d in c2f_n])
 
     dst_j = os.path.join(HERE, 'final_spectra.json')
     dst_z = os.path.join(HERE, 'final_grids.npz')

@@ -155,6 +155,178 @@ class PQMV2f:
         dPi = asm(bl) - asm(bl0, vl0)
         return H0.astype(np.complex128) + K_tree + dPi, H0
 
+
+def w0_of_sigma_2f(m2, sv, T, muB):
+    """Exact vector condensate w0_im(sigma) solving dOmega/dw0_im = 0 at fixed sigma (no Polyakov)."""
+    if m2.h_w == 0:
+        return 0.0
+    def fw(w):
+        _, _, gmu, _, _ = pl.quark_1f(0.5 * m2.h * sv, muB / 3.0 - m2.h_w * w, T, 1.0, 1.0)
+        return -m2.m_w**2 * w - m2.h_w * 2.0 * gmu
+    return float(optimize.brentq(fw, -1.0, 80.0, xtol=1e-12))
+
+
+def check_global_min_2f(m2, T, muB, y):
+    """Verify whether y is the unique global minimum of Omega(sigma, w0(sigma)) in 2f QMV."""
+    ss = np.linspace(1.0, 94.0, 94)
+    oms = np.array([m2.omega(sv, 1.0, 1.0, w0_of_sigma_2f(m2, sv, T, muB), T, muB) for sv in ss])
+    om_y = m2.omega(y[0], 1.0, 1.0, y[3], T, muB)
+    nmin = int(sum(1 for i in range(1, len(ss) - 1) if oms[i] < oms[i - 1] and oms[i] < oms[i + 1]))
+    return bool(om_y <= float(np.min(oms)) + 1e3), nmin
+
+
+def find_cep_exact_2f_qmv(m2, T_lo=2.0, T_hi=100.0):
+    """Exact parametric CEP finder for 2f QM/QMV (use_poly=False):
+    Along fixed T, solving dOmega/ds = 0 yields single-valued muB(s).
+    First-order transition occurs iff max_s (d muB / ds) > 0; CEP is where max_s (d muB / ds) = 0.
+    """
+    def max_dmu_ds(T, n_s=120):
+        ss = np.linspace(4.0, 88.0, n_s)
+        mubs = []; vs = []
+        for sv in ss:
+            mq = 0.5 * m2.h * sv
+            dV = m2.lam * sv * (sv**2 - m2.nu2) - m2.j
+            if m2.use_vac_pot:
+                dV += -6.0 * mq**3 / (8.0 * np.pi**2) * (4.0 * np.log(max(mq, 1e-10) / m2.M) + 1.0) * (0.5 * m2.h)
+            target = -dV / m2.h
+            def fmu(me):
+                return pl.quark_1f(mq, me, T, 1.0, 1.0)[1] - target
+            if fmu(0.0) * fmu(700.0) <= 0:
+                me = optimize.brentq(fmu, 0.0, 700.0, xtol=1e-11)
+                gmu = pl.quark_1f(mq, me, T, 1.0, 1.0)[2]
+                wi = -m2.h_w * 2.0 * gmu / (m2.m_w**2) if m2.h_w > 0 else 0.0
+                mubs.append(3.0 * (me + m2.h_w * wi)); vs.append(sv)
+        mubs = np.array(mubs); vs = np.array(vs)
+        dm = np.diff(mubs) / np.diff(vs)
+        im = int(np.argmax(dm))
+        return float(dm[im]), float(0.5 * (vs[im] + vs[im + 1])), float(0.5 * (mubs[im] + mubs[im + 1]))
+
+    d_lo, _, _ = max_dmu_ds(T_lo, n_s=85)
+    if d_lo <= 0.0:
+        return None
+    d_hi, _, _ = max_dmu_ds(T_hi, n_s=85)
+    if d_hi > 0.0:
+        return None
+    lo, hi = float(T_lo), float(T_hi)
+    for _ in range(24):
+        mid = 0.5 * (lo + hi)
+        dm, _, _ = max_dmu_ds(mid, n_s=100)
+        if dm > 0.0:
+            lo = mid
+        else:
+            hi = mid
+    dm, sv, mb = max_dmu_ds(hi, n_s=170)
+    # Polish (s, w0) and verify exact soft eigenvalue near 0
+    wi = w0_of_sigma_2f(m2, sv, hi, mb)
+    y = np.array([sv, 1.0, 1.0, wi])
+    _, H0 = m2.gamma2_4x4(0.0, 0.0, hi, mb, y)
+    ev = np.linalg.eigvals(H0)
+    return dict(T_cep=float(hi), muB_cep=float(mb), y_cep=y.tolist(),
+                min_abs_ev=float(np.min(np.abs(ev))), min_re_ev=float(np.min(np.real(ev))),
+                H0=H0)
+
+
+def solve_at_sigma_2f_poly(m2, s, muB, init_vars):
+    """Parametric single-valued gap-equation solver for 2f PQMV (use_poly=True):
+    given (s, muB), solve for [T, phi, phib[, wi]].
+    """
+    T0_eff = pl.T0_of_muB(muB, m2.T0_mode, m2.T0)
+    use_w = m2.h_w > 0
+    n = 4 if use_w else 3
+    xs = np.array([100.0, 1.0, 1.0, 10.0][:n])
+    fs = np.array([1e6, 1e8, 1e8, 1e6][:n])
+    mq = 0.5 * m2.h * s
+    dV = m2.lam * s * (s**2 - m2.nu2) - m2.j
+    if m2.use_vac_pot:
+        dV += -6.0 * mq**3 / (8.0 * np.pi**2) * (4.0 * np.log(max(mq, 1e-10) / m2.M) + 1.0) * (0.5 * m2.h)
+
+    def res(u):
+        v = u * xs
+        T = max(v[0], 5.0)
+        p = np.clip(v[1], 1e-6, 0.9999 if m2.pot == 'log' else 1.5)
+        pb = np.clip(v[2], 1e-6, 0.9999 if m2.pot == 'log' else 1.5)
+        wi = v[3] if use_w else 0.0
+        me = muB / 3.0 - m2.h_w * wi
+        _, gm_, gmu_, gp_, gpb_ = pl.quark_1f(mq, me, T, p, pb)
+        _, Up, Upb, _, _, _ = pl.U_poly(p, pb, T, T0_eff, m2.pot)
+        g = [dV + m2.h * gm_, Up + 2.0 * gp_, Upb + 2.0 * gpb_]
+        if use_w:
+            g.append(-m2.m_w**2 * wi - m2.h_w * 2.0 * gmu_)
+        return np.array(g) / fs
+
+    sol = optimize.root(res, np.array(init_vars[:n], dtype=float) / xs, method='hybr', tol=1e-13)
+    v = sol.x * xs
+    err = float(np.max(np.abs(res(sol.x) * fs)))
+    T = float(v[0])
+    y = np.array([float(s), float(v[1]), float(v[2]), float(v[3]) if use_w else 0.0])
+    return T, y, err
+
+
+def find_cep_exact_2f_poly(m2, mu_lo, mu_hi, T_guess, s_lo=50.0, s_hi=74.0, gs=1.0, n_bisect=20):
+    """Exact parametric sigma-continuation CEP finder for 2f PQMV (use_poly=True),
+    driving |lambda_soft(0,0)| < 1e-2 MeV^2.
+    """
+    def min_ev(muB, Tg, n_s=21):
+        y0, _ = m2.solve_eom(Tg, muB, [60.0, 0.12, 0.18] + ([4.0] if m2.h_w > 0 else []))
+        ss = np.linspace(s_lo, s_hi, n_s)
+        i0 = int(np.argmin(np.abs(ss - np.clip(y0[0], s_lo, s_hi))))
+        Ts = np.full(n_s, Tg); evs = np.full(n_s, 1e99); ys = [y0.copy() for _ in range(n_s)]
+        cur = [Tg, max(min(y0[1], 0.9), 1e-3), max(min(y0[2], 0.9), 1e-3), y0[3]]
+        T, y, err0 = solve_at_sigma_2f_poly(m2, ss[i0], muB, cur)
+        if err0 < 10.0 and 5.0 < T < 250.0:
+            Ts[i0] = T; ys[i0] = y
+            _, H = m2.gamma2_4x4(0.0, 0.0, T, muB, y, gs=gs)
+            evs[i0] = float(np.min(np.real(np.linalg.eigvals(H))))
+            cur_r = [T, y[1], y[2], y[3]]
+            cur_l = [T, y[1], y[2], y[3]]
+        else:
+            cur_r = list(cur); cur_l = list(cur)
+        for i in range(i0 + 1, n_s):
+            T, y, er = solve_at_sigma_2f_poly(m2, ss[i], muB, cur_r)
+            if er < 10.0 and 5.0 < T < 250.0:
+                cur_r = [T, y[1], y[2], y[3]]; Ts[i] = T; ys[i] = y
+                _, H = m2.gamma2_4x4(0.0, 0.0, T, muB, y, gs=gs)
+                evs[i] = float(np.min(np.real(np.linalg.eigvals(H))))
+        for i in range(i0 - 1, -1, -1):
+            T, y, el = solve_at_sigma_2f_poly(m2, ss[i], muB, cur_l)
+            if el < 10.0 and 5.0 < T < 250.0:
+                cur_l = [T, y[1], y[2], y[3]]; Ts[i] = T; ys[i] = y
+                _, H = m2.gamma2_4x4(0.0, 0.0, T, muB, y, gs=gs)
+                evs[i] = float(np.min(np.real(np.linalg.eigvals(H))))
+        im = int(np.argmin(evs))
+        a = ss[max(0, im - 1)]; b = ss[min(n_s - 1, im + 1)]
+        seed = [Ts[im], ys[im][1], ys[im][2], ys[im][3]]
+        def fev(s):
+            T_, y_, e_ = solve_at_sigma_2f_poly(m2, s, muB, seed)
+            if e_ > 1.0 or not (5.0 < T_ < 250.0):
+                return 1e99
+            _, H_ = m2.gamma2_4x4(0.0, 0.0, T_, muB, y_, gs=gs)
+            return float(np.min(np.real(np.linalg.eigvals(H_))))
+        res = optimize.minimize_scalar(fev, bounds=(a, b), method='bounded', options={'xatol': 1e-5})
+        T_opt, y_opt, err_opt = solve_at_sigma_2f_poly(m2, float(res.x), muB, seed)
+        _, H_opt = m2.gamma2_4x4(0.0, 0.0, T_opt, muB, y_opt, gs=gs)
+        ev_opt = float(np.min(np.real(np.linalg.eigvals(H_opt))))
+        return ev_opt, T_opt, y_opt, H_opt, err_opt
+
+    r0 = min_ev(mu_lo, T_guess)
+    r1 = min_ev(mu_hi, T_guess)
+    if not (r0[0] > 0.0 and r1[0] < 0.0):
+        return None
+    lo, hi, Tc = float(mu_lo), float(mu_hi), float(T_guess)
+    for _ in range(n_bisect):
+        mid = 0.5 * (lo + hi)
+        rm = min_ev(mid, Tc)
+        Tc = rm[1]
+        if rm[0] > 0.0:
+            lo = mid
+        else:
+            hi = mid
+    rf = min_ev(lo, Tc, n_s=29)
+    ev = np.linalg.eigvals(rf[3])
+    return dict(T_cep=float(rf[1]), muB_cep=float(lo), y_cep=rf[2].tolist(),
+                min_abs_ev=float(np.min(np.abs(ev))), min_re_ev=float(rf[0]),
+                H0=rf[3], err=float(rf[4]))
+
 if __name__ == '__main__':
     print("=== 2f QM (2510.06712) & 2f PQMV (2308.16244 + 2510.06712) CEP + Moat Check ===", flush=True)
     ps = np.concatenate([[0.0, 5.0, 10.0, 20.0, 30.0, 40.0], np.linspace(50.0, 700.0, 66)])

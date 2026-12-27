@@ -319,11 +319,52 @@ class PQMV21:
                 pass
         if best is None:
             y0a = np.array((init if init is not None else [30.0, 85.0, 0.2, 0.3, 2.0])[:n_dim], dtype=float)
-            sol = optimize.root(grad_scaled, y0a / x_scale, method='lm', options={'maxfev': 800})
+            sol = optimize.root(grad_scaled, y0a / x_scale, method='lm', options={'maxiter': 800})
             ys = sol.x * x_scale
             yv = ys if self.h_w > 0 else np.append(ys, 0.0)
             best = {'y': yv, 'omega': self.omega(*yv, T, muB), 'err': float(np.max(np.abs(grad(ys))))}
         return best
+
+    def solve_at_hsl(self, hsl, muB, init_vars):
+        """Parametric single-valued gap-equation solver: given fixed order parameter hsl
+        and muB, solve the 4 (hw=0) or 5 (hw>0) gap equations for (T, hss, phi, phib[, w0_im]).
+        Because T(hsl) is single-valued even across a first-order spinodal, this locates exact
+        CEPs without hysteresis or branch-jumping artifacts.
+        """
+        T0 = T0_of_muB(muB, self.T0_mode, self.T0_base)
+        mu0 = muB / 3.0
+        hl = 0.5 * self.gm; hs = self.gm / np.sqrt(2.0)
+        use_w = self.h_w > 0
+        n = 5 if use_w else 4
+        xs = np.array([100.0, 100.0, 1.0, 1.0, 10.0][:n])
+        fs = np.array([1e6, 1e6, 1e8, 1e8, 1e6][:n])
+
+        def res(u):
+            v = u * xs
+            T = max(v[0], 5.0); hss = max(v[1], 1.0)
+            if self.pot == 'log':
+                p = np.clip(v[2], 1e-6, 0.999); pb = np.clip(v[3], 1e-6, 0.999)
+            else:
+                p = v[2]; pb = v[3]
+            me = mu0 - (self.h_w * v[4] if use_w else 0.0)
+            _, gl_m, gl_mu, gl_p, gl_pb = quark_1f(hl * hsl, me, T, p, pb)
+            _, gs_m, gs_mu, gs_p, gs_pb = quark_1f(hs * hss, me, T, p, pb)
+            gV, _ = self._Vtree_grad_hess(hsl, hss)
+            _, Up, Upb, _, _, _ = U_poly(p, pb, T, T0, self.pot)
+            g = [gV[0] + 2.0 * hl * gl_m,
+                 gV[1] + hs * gs_m,
+                 Up + 2.0 * gl_p + gs_p,
+                 Upb + 2.0 * gl_pb + gs_pb]
+            if use_w:
+                g.append(-self.m_w**2 * v[4] - self.h_w * (2.0 * gl_mu + gs_mu))
+            return np.array(g) / fs
+
+        sol = optimize.root(res, np.array(init_vars[:n], dtype=float) / xs, method='hybr', tol=1e-13)
+        v = sol.x * xs
+        err = float(np.max(np.abs(res(sol.x) * fs)))
+        T = float(v[0])
+        y = np.array([float(hsl), float(v[1]), float(v[2]), float(v[3]), float(v[4]) if use_w else 0.0])
+        return T, y, err
 
     def static_hessian_5x5(self, T, muB, y, gs=1.0):
         """Exact static p=0 Hessian H in Euclidean basis (hat_sl, hat_ss, w0_E, a3/gs, a8/gs).

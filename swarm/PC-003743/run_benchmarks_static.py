@@ -1,13 +1,15 @@
 """Comprehensive static analysis & benchmark verification script for PC-003743.
 Covers:
   1. Reproduction of 2308.16244 (2f PQM & PQMV), 2510.06712 (2f QM), 2504.18874 (2+1f PQMV)
-  2. Exact 2+1f PQMV static mixing & moat tables in vs_msbar_o4 (with continuity tracking)
+  2. Exact 2+1f PQMV CEP computation from scratch (parametric hsl continuation driving
+     lambda_soft(0,0) -> 0 to < 1e-2 MeV^2, plus soft-eigenvalue crossing profiles across
+     muB_cep) — writes static_results.json and static mixing tables at dT = 0.0, 0.5, 5.0 MeV
   3. g_s and Proca w0_kinetic dependence, m_f500 sensitivity, mean-field vs mixing moat scan
-  4. 2f QMV (h=7.5, m_sig=480/540/600) & 2f PQMV mixing-induced moat / finite-p instability search
-  5. 2+1f PQMV Yukawa coupling sensitivity (gm = 5.756, 6.5, 7.0) toward moat-at-CEP
-  6. Complex-conjugate CK eigenvalue (disorder line) audit (log vs rtw_6)
-  7. Exact Ward-identity & renormalization/3D-cutoff audit (incl. Lambda up to 2000 MeV)
-  8. Exact static nB_nB (chi_B) finite-difference verification (2f & 2+1f)
+  4. Exact 2f QMV (h=7.5, m_sig=480 and m_sig=600..700) & 2f PQMV phase structure,
+     mixing-induced moat, and finite-momentum preemption analysis (incl. T_inst for m_sig=700)
+  5. Complex-conjugate CK eigenvalue (disorder line) audit (log vs rtw_6)
+  6. Exact Ward-identity & renormalization/3D-cutoff audit (incl. Lambda up to 2000 MeV)
+  7. Exact static nB_nB (chi_B) finite-difference verification (2f & 2+1f)
 """
 import os, sys, json, time, warnings
 warnings.filterwarnings('ignore')
@@ -22,26 +24,26 @@ import polarization as pol
 import static_analysis as sa
 import check_ry_moat_cep as crm
 
-pl.K_GRID, pl.MEAS = pl.make_k_quad(300.0, 96)
+pl.K_GRID, pl.MEAS = pl.make_k_quad(300.0, 256)
 
-def find_cep_2f(m2, mu_lo=400.0, mu_hi=1350.0, n_scan=20, T_min=10.0, T_max=190.0):
+def find_cep_2f_poly(m2, mu_lo=400.0, mu_hi=1350.0, n_scan=20, T_min=30.0, T_max=200.0):
     mus = np.linspace(mu_lo, mu_hi, n_scan)
     prev = None; br = None
     def sweep_hyst(muB, Tlo, Thi, nT=29):
         Ts = np.linspace(Tlo, Thi, nT)
-        xf = [85.0] + ([0.01, 0.02] if m2.use_poly else []) + ([0.2] if m2.h_w > 0 else [])
+        xf = [85.0, 0.01, 0.02] + ([0.2] if m2.h_w > 0 else [])
         slf = []
         for T in Ts:
             y, err = m2.solve_eom(T, muB, xf)
             if err < 50.0 and y[0] > 0.1:
-                xf = [y[0]] + ([y[1], y[2]] if m2.use_poly else []) + ([y[3]] if m2.h_w > 0 else [])
+                xf = [y[0], y[1], y[2]] + ([y[3]] if m2.h_w > 0 else [])
             slf.append(y[0])
-        xb = [8.0] + ([0.55, 0.60] if m2.use_poly else []) + ([5.0] if m2.h_w > 0 else [])
+        xb = [8.0, 0.55, 0.60] + ([5.0] if m2.h_w > 0 else [])
         slb = []
         for T in Ts[::-1]:
             y, err = m2.solve_eom(T, muB, xb)
             if err < 50.0 and y[0] > 0.1:
-                xb = [y[0]] + ([y[1], y[2]] if m2.use_poly else []) + ([y[3]] if m2.h_w > 0 else [])
+                xb = [y[0], y[1], y[2]] + ([y[3]] if m2.h_w > 0 else [])
             slb.append(y[0])
         slb = slb[::-1]
         arr = np.abs(np.array(slf) - np.array(slb))
@@ -65,14 +67,13 @@ def find_cep_2f(m2, mu_lo=400.0, mu_hi=1350.0, n_scan=20, T_min=10.0, T_max=190.
             hi = mid; Tc = Tm
         else:
             lo = mid
-    # Refine Tcep at lo using min |eigval(H0)|
     Ts = np.linspace(max(T_min - 4.0, Tc - 6.0), min(T_max, Tc + 6.0), 41)
-    xf = [55.0] + ([0.15, 0.20] if m2.use_poly else []) + ([2.0] if m2.h_w > 0 else [])
+    xf = [55.0, 0.15, 0.20] + ([2.0] if m2.h_w > 0 else [])
     best = (1e99, Tc, None, None)
     for T in Ts:
         y, err = m2.solve_eom(T, lo, xf)
         if err < 50.0 and y[0] > 0.1:
-            xf = [y[0]] + ([y[1], y[2]] if m2.use_poly else []) + ([y[3]] if m2.h_w > 0 else [])
+            xf = [y[0], y[1], y[2]] + ([y[3]] if m2.h_w > 0 else [])
         _, H0 = m2.gamma2_4x4(0.0, 0.0, T, lo, y, gs=1.0)
         ev = np.linalg.eigvals(H0)
         mev = float(np.min(np.abs(ev)))
@@ -96,7 +97,6 @@ def eval_2f_static_curve(m2, T, muB, y, ps, gs=1.0, vac_scheme='vs_msbar_o4', n_
         prev_v = V[:, i_].copy()
         g_mx.append(float(np.real(ev[i_])))
         if m2.use_poly and m2.h_w > 0:
-            # 2x2 density (0,1) and 3x3 poly (0,2,3)
             evd = np.linalg.eigvals(G2[np.ix_([0,1],[0,1])])
             evp = np.linalg.eigvals(G2[np.ix_([0,2,3],[0,2,3])])
             g_d3.append(float(np.min(np.real(evd))))
@@ -129,37 +129,20 @@ def main():
     ps = np.concatenate([[0.0, 5.0, 10.0, 20.0, 30.0, 40.0], np.linspace(50.0, 650.0, 61)])
 
     # ------------------------------------------------------------------
-    # 1. Benchmark: 2308.16244 (2f PQMV with exact paper params!) & 2510.06712
+    # 1. Benchmark: 2308.16244 (2f PQMV) & 2510.06712 (2f QM)
     # ------------------------------------------------------------------
     print("=== [1] Benchmarks: 2308.16244 (2f PQMV) & 2510.06712 (2f QM) ===", flush=True)
-    # 2308.16244 Eq.(65): f_pi=93.3, m_pi=138, m_sig=477.7, h=2*300/93.3=6.4309, h_w=1, m_w=782, T0=270, rtw_3
-    # Note: 2308.16244 uses U = -b2/2 Phi Phib - b3/3(Phi^3+Phib^3) + b4/4(Phi Phib)^2 (= 'rtw_3' in pqmv_lib!)
-    # Check both rtw_3 and log!
     bench = {}
-    for label, kw in [
-        ("2308_PQM_noVac_rtw3", dict(f_pi=93.3, m_pi=138.0, m_sig=575.0, h=6.431, h_w=0.0, use_poly=True, pot='rtw_3', T0=270.0, use_vac_pot=False)),
-        ("2308_PQMV_rtw3",      dict(f_pi=93.3, m_pi=138.0, m_sig=477.7, h=6.431, h_w=1.0, use_poly=True, pot='rtw_3', T0=270.0, use_vac_pot=True)),
-        ("2308_PQMV_log",       dict(f_pi=93.3, m_pi=138.0, m_sig=477.7, h=6.431, h_w=1.0, use_poly=True, pot='log',   T0=270.0, use_vac_pot=True)),
-        ("2510_QM_h6.5",        dict(f_pi=92.0, m_pi=136.0, m_sig=480.0, h=6.5,   h_w=0.0, use_poly=False, use_vac_pot=True)),
+    for label, kw, poly_br in [
+        ("2308_PQMV_rtw3", dict(f_pi=93.3, m_pi=138.0, m_sig=477.7, h=6.431, h_w=1.0, use_poly=True, pot='rtw_3', T0=270.0, use_vac_pot=True), (890.0, 920.0, 60.0)),
+        ("2308_PQMV_log",  dict(f_pi=93.3, m_pi=138.0, m_sig=477.7, h=6.431, h_w=1.0, use_poly=True, pot='log',   T0=270.0, use_vac_pot=True), (895.0, 935.0, 50.0)),
+        ("2510_QM_h6.5",   dict(f_pi=92.0, m_pi=136.0, m_sig=480.0, h=6.5,   h_w=0.0, use_poly=False, use_vac_pot=True), None),
     ]:
         m2 = crm.PQMV2f(**kw)
-        if label == "2308_PQMV_rtw3":
-            # Fine 2D refinement near the 2308.16244 CEP where |min eig(H0)| -> 0!
-            best_c = (1e99, 0.0, 0.0, None, None)
-            for mu_ in np.linspace(900.0, 908.0, 17):
-                x_ = [45.0, 0.08, 0.14, 4.0]
-                for T_ in np.linspace(55.0, 64.0, 19):
-                    y_, err_ = m2.solve_eom(T_, mu_, x_)
-                    if err_ < 10.0: x_ = y_
-                    _, H_ = m2.gamma2_4x4(0.0, 0.0, T_, mu_, y_, gs=1.0)
-                    mv_ = float(np.min(np.abs(np.linalg.eigvals(H_))))
-                    if mv_ < best_c[0] and err_ < 1.0:
-                        best_c = (mv_, float(T_), float(mu_), y_.copy(), H_.copy())
-            c = dict(T_cep=best_c[1], muB_cep=best_c[2], muB_hi=best_c[2],
-                     y_cep=best_c[3].tolist(), min_abs_ev=best_c[0], H0=best_c[4])
+        if not kw.get('use_poly'):
+            c = crm.find_cep_exact_2f_qmv(m2, T_lo=5.0, T_hi=80.0)
         else:
-            Tmin = 35.0 if kw.get('use_poly') else 15.0
-            c = find_cep_2f(m2, mu_lo=350.0, mu_hi=1200.0, n_scan=18, T_min=Tmin, T_max=210.0)
+            c = crm.find_cep_exact_2f_poly(m2, poly_br[0], poly_br[1], poly_br[2], gs=1.0)
         if c is None:
             print(f"  {label:24s}: no CEP found", flush=True)
             bench[label] = None
@@ -169,10 +152,8 @@ def main():
         i_soft = int(np.argmin(np.abs(ev)))
         v = V[:, i_soft]
         v_norm = (np.abs(v) / np.sum(np.abs(v))).tolist()
-        # Check ordering of eigenvalues (match 2308.16244 H1..H4)
-        print(f"  {label:24s}: CEP=({c['T_cep']:5.1f}, {c['muB_cep']:6.1f}) | "
+        print(f"  {label:24s}: CEP=({c['T_cep']:5.2f}, {c['muB_cep']:6.2f}) | min|ev|={c['min_abs_ev']:.1f} | "
               f"ev={np.round(np.real(ev),0)} | soft |v|={np.round(v_norm, 3)} | H0[0,0]={H0[0,0].real:.0f}", flush=True)
-        # Check 2308.16244 complex regime at T=T_cep across muB = 100..900
         cx_mu = []
         if kw.get('use_poly'):
             for mu_t in np.linspace(150.0, 850.0, 15):
@@ -182,25 +163,67 @@ def main():
                     evt = np.linalg.eigvals(Ht)
                     if np.any(np.abs(np.imag(evt)) > 1.0):
                         cx_mu.append(float(mu_t))
-            print(f"    complex regime at T_cep: muB={cx_mu[:3]}..{cx_mu[-3:] if cx_mu else []} (count={len(cx_mu)})", flush=True)
         bench[label] = dict(T_cep=c['T_cep'], muB_cep=c['muB_cep'], min_abs_ev=c['min_abs_ev'],
                             H0_sl=float(np.real(H0[0,0])), ev_re=np.real(ev).tolist(),
                             soft_v_abs_norm=v_norm, complex_muB_at_Tcep=cx_mu)
     out['benchmarks'] = bench
 
     # ------------------------------------------------------------------
-    # 2. Exact 2+1f PQMV (Cao 475, log, sww) static tables in vs_msbar_o4!
+    # 2. Exact 2+1f PQMV CEPs from scratch (driving lambda_soft -> 0!) + static_results.json
     # ------------------------------------------------------------------
-    print("\n=== [2] 2+1f PQMV (m_f500=475, log, sww, vs_msbar_o4) static mixing tables ===", flush=True)
-    sr = json.load(open(os.path.join(HERE, 'static_results.json')))
+    print("\n=== [2] Exact 2+1f PQMV CEPs (parametric hsl continuation, gs=1.954) ===", flush=True)
+    cep_specs = [
+        ('0.0', 0.0, (610.0, 628.0), 112.0),
+        ('0.5', 0.5, (624.0, 640.0), 110.5),
+        ('1.0', 1.0, (660.0, 678.0), 106.0),
+        ('1.5', 1.5, (715.0, 735.0),  98.3),
+        ('2.0', 2.0, (785.0, 804.0),  86.8),
+    ]
+    sr_new = {'ceps': {}, 'cep_profiles': {}}
     t21 = {}
-    for hw_s in ['0.0', '0.5', '1.0', '1.5', '2.0']:
-        hw = float(hw_s); c = sr['ceps'][hw_s]
+    for hw_s, hw, mu_br, T_g in cep_specs:
         mod = pl.PQMV21(m_f500=475, h_w=hw, pot='log', T0_mode='sww')
-        t21[hw_s] = dict(T_cep=c['T_cep'], muB_cep=c['muB_cep'], rows={})
-        for dT in [0.5, 5.0]:
+        c = sa.find_cep_precise(mod, mu_br, T_g, gs=1.954, n_bisect=24)
+        H_cep = c['H']
+        ev_c, V_c = np.linalg.eig(H_cep)
+        isft_c = int(np.argmin(np.abs(ev_c)))
+        vnorm_c = (np.abs(V_c[:, isft_c]) / np.sum(np.abs(V_c[:, isft_c]))).tolist()
+
+        # Soft-eigenvalue vanishing profile across muB_cep (for verification table & Fig 1a!)
+        dmus = [-10.0, -5.0, -2.0, -0.5, 0.0, +0.5, +2.0, +5.0]
+        prof = []
+        for dm in dmus:
+            mu_p = c['muB_cep'] + dm
+            rp = sa.min_soft_ev_at_muB(mod, mu_p, c['T_cep'], gs=1.954)
+            prof.append(dict(dmuB=dm, muB=float(mu_p), T=float(rp['T']),
+                             hsl=float(rp['hsl']), min_ev=float(rp['min_ev'])))
+        sr_new['cep_profiles'][hw_s] = prof
+        sr_new['ceps'][hw_s] = dict(
+            T_cep=c['T_cep'], muB_cep=c['muB_cep'], muB_hi=c['muB_hi'],
+            y_cep=c['y_cep'].tolist(), a3=c['a3'], a8i=c['a8i'], in_haar=c['in_haar'],
+            H_sl_sl=float(np.real(H_cep[0, 0])), H_ss_ss=float(np.real(H_cep[1, 1])),
+            H_w0_w0=float(np.real(H_cep[2, 2])), H_a3_a3=float(np.real(H_cep[3, 3])),
+            H_a8_a8=float(np.real(H_cep[4, 4])),
+            H_sl_w0_im=float(np.imag(H_cep[0, 2])), H_sl_a3_re=float(np.real(H_cep[0, 3])),
+            H_sl_a8_im=float(np.imag(H_cep[0, 4])),
+            min_abs_ev=c['min_abs_ev'], min_re_ev=c['min_re_ev'],
+            max_dTds=c['max_dTds'], eom_err=c['eom_err'],
+            v_soft_abs_norm=vnorm_c,
+        )
+        print(f"  hw={hw_s}: EXACT CEP=({c['T_cep']:7.3f}, {c['muB_cep']:7.3f}) s={c['y_cep'][0]:6.3f} | "
+              f"min_re_ev={c['min_re_ev']:+.4f} (ev[-2]={prof[2]['min_ev']:+.1f}, ev[+2]={prof[6]['min_ev']:+.1f}) | "
+              f"H0_sl={np.real(H_cep[0,0]):.0f}", flush=True)
+
+        # Static mixing curves at dT = 0.0 (exact CEP!), 0.5, 5.0 MeV
+        t21[hw_s] = dict(T_cep=c['T_cep'], muB_cep=c['muB_cep'],
+                         min_re_ev_cep=c['min_re_ev'], min_abs_ev_cep=c['min_abs_ev'],
+                         cep_profile=prof, rows={})
+        for dT in [0.0, 0.5, 5.0]:
             Tpt = c['T_cep'] + dT; muB = c['muB_cep']
-            ypt = mod.solve_eom(Tpt, muB, init=c['y_cep'], multi_start=False)['y']
+            if dT == 0.0:
+                ypt = c['y_cep']
+            else:
+                ypt = mod.solve_eom(Tpt, muB, init=c['y_cep'], multi_start=True)['y']
             summ, _ = sa.static_subsystems_curve(mod, Tpt, muB, ypt, ps, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32)
             H0, a3, a8i, ih = mod.static_hessian_5x5(Tpt, muB, ypt, gs=1.954)
             ev, V = np.linalg.eig(H0)
@@ -211,17 +234,23 @@ def main():
                 phi=float(ypt[2]), phib=float(ypt[3]), w0_im=float(ypt[4]), in_haar=bool(ih),
                 soft_v_abs_norm=vnorm, subs=summ,
             )
-            if dT == 0.5:
+            if dT in (0.0, 0.5):
                 u = summ['unmix_sl']; d3 = summ['density_3x3']; p4 = summ['poly_4x4']; f5 = summ['full_5x5']
-                print(f"  hw={hw_s} CEP=({c['T_cep']:6.2f},{c['muB_cep']:6.2f}) dT=0.5 ml={0.5*mod.gm*ypt[0]:5.1f} | "
+                print(f"    dT={dT:3.1f} ml={0.5*mod.gm*ypt[0]:5.1f} | "
                       f"Z[u={u['Z_perp']:+.3f}, d3={d3['Z_perp']:+.3f}, p4={p4['Z_perp']:+.3f}, f5={f5['Z_perp']:+.3f}, pi={summ['unmix_pi']['Z_perp']:+.3f}] | "
-                      f"v={np.round(vnorm,3)} | cx5={f5['complex_p_range']}", flush=True)
+                      f"lam0={f5['lam0']:7.1f} vs H0_sl={u['lam0']:7.1f}", flush=True)
+
+    # Save freshly computed static_results.json!
+    with open(os.path.join(HERE, 'static_results.json'), 'w') as f:
+        json.dump(sr_new, f, indent=2)
     out['pqmv21_vs_o4'] = t21
 
-    # Save curves for Fig 1 at hw=2.0, dT=0.5 (both gs=1.0 and gs=1.954 and w0_kin)
+    # ------------------------------------------------------------------
+    # 3. g_s, Proca w0_kinetic, m_f500, and mean-field vs mixing moat scan
+    # ------------------------------------------------------------------
     print("\n=== [3] g_s, Proca w0_kinetic, m_f500, and mean-field vs mixing moat scan ===", flush=True)
-    c2 = sr['ceps']['2.0']; mod2 = pl.PQMV21(m_f500=475, h_w=2.0, pot='log', T0_mode='sww')
-    y2 = mod2.solve_eom(c2['T_cep'] + 0.5, c2['muB_cep'], init=c2['y_cep'], multi_start=False)['y']
+    c2 = sr_new['ceps']['2.0']; mod2 = pl.PQMV21(m_f500=475, h_w=2.0, pot='log', T0_mode='sww')
+    y2 = mod2.solve_eom(c2['T_cep'] + 0.5, c2['muB_cep'], init=c2['y_cep'], multi_start=True)['y']
     gs_sweep = {}
     for gs in [0.5, 1.0, 1.954, 3.0]:
         for wk in [False, True]:
@@ -243,7 +272,7 @@ def main():
                   f"p4={summ['poly_4x4']['Z_perp']:+.3f}, f5={summ['full_5x5']['Z_perp']:+.3f}]", flush=True)
     out['gs_w0kin_sweep'] = gs_sweep
 
-    # Deep moat hw scan at T=60, muB=1000 MeV (separates mean-field mu_eff shift vs fluctuation mixing!)
+    # Deep moat hw scan at T=60, muB=1000 MeV
     moat_hw = {}
     for hw in [0.0, 0.5, 1.0, 1.5, 2.0]:
         mm = pl.PQMV21(m_f500=475, h_w=hw, pot='log', T0_mode='sww')
@@ -265,123 +294,137 @@ def main():
             ym = mm.solve_eom(60.0, 1000.0, init=[10.0, 75.0, 0.35, 0.42, 4.0*hw], multi_start=True)['y']
             summ, _ = sa.static_subsystems_curve(mm, 60.0, 1000.0, ym, ps, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32)
             mf_scan[f"mf={mf}_hw={hw:.1f}"] = dict(ml=float(0.5*mm.gm*ym[0]), unmix=summ['unmix_sl'], full5=summ['full_5x5'])
-            print(f"  mf={mf} hw={hw:.1f} T=60 mu=1000: ml={0.5*mm.gm*ym[0]:4.1f} Zsl={summ['unmix_sl']['Z_perp']:+.3f} "
-                  f"Z5={summ['full_5x5']['Z_perp']:+.3f}(pM={summ['full_5x5']['p_M']:3.0f},dM={summ['full_5x5']['d_M']:.4f})", flush=True)
     out['mf500_scan'] = mf_scan
 
-    # 2+1f Yukawa gm sensitivity (does stronger gm push 2+1f CEP into moat Z5 < 0?)
-    print("\n=== [4] 2+1f PQMV Yukawa gm sensitivity (gm=6.5, 7.0, hw=0.0, 1.0) ===", flush=True)
-    gm_scan = {}
-    for gm in [6.5, 7.0]:
-        for hw in [0.0, 1.0]:
-            mm = pl.PQMV21(m_f500=475, h_w=hw, pot='log', T0_mode='sww', gm_override=gm)
-            # Quick bracket search for CEP
-            mus = np.linspace(350.0, 1050.0, 15); prev = None; br = None
-            for mu in mus:
-                Ts = np.linspace(25.0, 170.0, 30)
-                xf = [90.0, 94.0, 0.02, 0.03, 0.1]
-                slf = []
-                for T in Ts:
-                    y = mm.solve_eom(T, mu, init=xf, multi_start=False)['y']
-                    xf = y; slf.append(y[0])
-                xb = [8.0, 70.0, 0.6, 0.65, 3.0]
-                slb = []
-                for T in Ts[::-1]:
-                    y = mm.solve_eom(T, mu, init=xb, multi_start=False)['y']
-                    xb = y; slb.append(y[0])
-                slb = slb[::-1]
-                arr = np.abs(np.array(slf) - np.array(slb))
-                if np.max(arr) > 2.0:
-                    if prev is not None: br = (prev, mu, float(Ts[np.argmax(arr)]))
-                    break
-                prev = mu
-            if br is None:
-                print(f"  gm={gm:.1f} hw={hw:.1f}: no CEP in [350,1050]", flush=True); continue
-            lo, hi, Tc = br
-            for k in range(10):
-                mid = 0.5*(lo+hi)
-                Ts = np.linspace(max(15.0, Tc-15), min(175.0, Tc+15), 21)
-                xf = [85.0, 93.0, 0.02, 0.03, 0.2]; slf = []
-                for T in Ts:
-                    y = mm.solve_eom(T, mid, init=xf, multi_start=False)['y']
-                    xf = y; slf.append(y[0])
-                xb = [8.0, 70.0, 0.55, 0.6, 3.0]; slb = []
-                for T in Ts[::-1]:
-                    y = mm.solve_eom(T, mid, init=xb, multi_start=False)['y']
-                    xb = y; slb.append(y[0])
-                arr = np.abs(np.array(slf) - np.array(slb[::-1]))
-                if np.max(arr) > 0.8:
-                    hi = mid; Tc = float(Ts[np.argmax(arr)])
-                else:
-                    lo = mid
-            # Refine Tcep
-            Ts_f = np.linspace(max(15.0, Tc-5), min(175.0, Tc+5), 31)
-            best = (1e99, Tc, None); xf = [55.0, 88.0, 0.15, 0.2, 1.0]
-            for T in Ts_f:
-                y = mm.solve_eom(T, lo, init=xf, multi_start=False)['y']; xf = y
-                H0, _, _, _ = mm.static_hessian_5x5(T, lo, y, gs=1.954)
-                mv = float(np.min(np.abs(np.linalg.eigvals(H0))))
-                if mv < best[0]: best = (mv, float(T), y.copy())
-            Tcep, ycep = best[1], best[2]
-            ypt = mm.solve_eom(Tcep + 0.5, lo, init=ycep, multi_start=False)['y']
-            summ, _ = sa.static_subsystems_curve(mm, Tcep + 0.5, lo, ypt, ps, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32)
-            gm_scan[f"gm={gm:.1f}_hw={hw:.1f}"] = dict(
-                T_cep=Tcep, muB_cep=float(lo), ml=float(0.5*gm*ypt[0]),
-                y_cep=ycep.tolist(), unmix=summ['unmix_sl'], full5=summ['full_5x5'])
-            print(f"  gm={gm:.1f} hw={hw:.1f}: CEP=({Tcep:5.1f},{lo:6.1f}) ml={0.5*gm*ypt[0]:5.1f} | "
-                  f"Zsl={summ['unmix_sl']['Z_perp']:+.3f}(pM={summ['unmix_sl']['p_M']:3.0f}) | "
-                  f"Z5={summ['full_5x5']['Z_perp']:+.3f}(pM={summ['full_5x5']['p_M']:3.0f},fp={summ['full_5x5']['instability_finite_p']})", flush=True)
-    out['gm_sensitivity'] = gm_scan
+    # Exact CEPs and Z_5^perp for Cao's other two parameter sets (m_f500=400 & 550 MeV)
+    cao_mf_ceps = {}
+    for mf, hw, br, Tg in [
+        (400, 0.0, (440.0, 530.0), 125.0),
+        (400, 1.0, (490.0, 570.0), 120.0),
+        (400, 2.0, (590.0, 680.0), 108.0),
+        (550, 0.0, (730.0, 820.0),  92.0),
+        (550, 1.0, (790.0, 880.0),  84.0),
+    ]:
+        mm = pl.PQMV21(m_f500=mf, h_w=hw, pot='log', T0_mode='sww')
+        cm = sa.find_cep_precise(mm, br, Tg, gs=1.954, n_bisect=20)
+        y05 = mm.solve_eom(cm['T_cep'] + 0.5, cm['muB_cep'], init=cm['y_cep'], multi_start=True)['y']
+        s0, _ = sa.static_subsystems_curve(mm, cm['T_cep'], cm['muB_cep'], cm['y_cep'], ps, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32)
+        s05, _ = sa.static_subsystems_curve(mm, cm['T_cep'] + 0.5, cm['muB_cep'], y05, ps, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32)
+        k_ = f"mf={mf}_hw={hw:.1f}"
+        cao_mf_ceps[k_] = dict(T_cep=cm['T_cep'], muB_cep=cm['muB_cep'], min_re_ev=cm['min_re_ev'],
+                               Z5_dT0=s0['full_5x5']['Z_perp'], Z_u_dT05=s05['unmix_sl']['Z_perp'],
+                               Z5_dT05=s05['full_5x5']['Z_perp'], ml_dT05=float(0.5*mm.gm*y05[0]))
+        print(f"  Cao {k_:13s}: CEP=({cm['T_cep']:6.2f},{cm['muB_cep']:6.2f}) min_ev={cm['min_re_ev']:+.4f} | Z5(0)={s0['full_5x5']['Z_perp']:+.3f}, Z5(0.5)={s05['full_5x5']['Z_perp']:+.3f}", flush=True)
+    out['cao_mf_ceps'] = cao_mf_ceps
 
     # ------------------------------------------------------------------
-    # 5. 2f QMV (h=7.5, m_sig=480) & 2f PQMV mixing-induced moat / instability scan!
+    # 4. Exact 2f QMV (h=7.5, m_sig=480 & m_sig=600..700) + 2f PQMV scan
     # ------------------------------------------------------------------
-    print("\n=== [5] 2f QMV (h=7.5, m_sig=480) & 2f PQMV mixing-induced moat/instability scan ===", flush=True)
+    print("\n=== [4] Exact 2f QMV (m_sig=480 & m_sig=600..700) & 2f PQMV scan ===", flush=True)
     qmv_scan = {}
-    for hw in [0.0, 0.5, 1.0, 1.5, 1.8, 1.9, 2.0, 2.1, 2.2, 2.5]:
-        m2 = crm.PQMV2f(h=7.5, h_w=hw, use_poly=False, use_vac_pot=True)
-        c = find_cep_2f(m2, mu_lo=650.0, mu_hi=1350.0, n_scan=20, T_min=8.0, T_max=100.0)
-        if c is None:
-            print(f"  2f QMV hw={hw:.1f}: no CEP in [650,1350] (T>=8)", flush=True)
-            qmv_scan[f"hw={hw:.1f}"] = None
-            continue
+    for hw in [0.0, 0.5, 1.0, 1.5, 2.0, 2.5]:
+        m2 = crm.PQMV2f(h=7.5, m_sig=480.0, h_w=hw, use_poly=False, use_vac_pot=True)
+        c = crm.find_cep_exact_2f_qmv(m2, T_lo=2.0, T_hi=80.0)
         Tpt = c['T_cep'] + 0.5; muB = c['muB_cep']
-        ypt, _ = m2.solve_eom(Tpt, muB, np.array(c['y_cep'])[[0, 3]] if hw > 0 else [c['y_cep'][0]])
+        ypt, _ = m2.solve_eom(Tpt, muB, [c['y_cep'][0]] + ([c['y_cep'][3]] if hw > 0 else []))
         st = eval_2f_static_curve(m2, Tpt, muB, ypt, ps, vac_scheme='vs_msbar_o4', n_panel=32)
         qmv_scan[f"hw={hw:.1f}"] = dict(T_cep=c['T_cep'], muB_cep=c['muB_cep'], y_cep=c['y_cep'],
+                                        min_re_ev_cep=c['min_re_ev'],
                                         dT05={k: v for k, v in st.items() if k not in ('ps', 'g_un', 'g_mx')})
-        if hw in [1.0, 1.8, 2.0, 2.5]:
-            qmv_scan[f"hw={hw:.1f}"]['curve_dT05'] = dict(ps=st['ps'], g_un=st['g_un'], g_mx=st['g_mx'])
-        print(f"  2f QMV hw={hw:.1f}: CEP=({c['T_cep']:5.2f},{c['muB_cep']:6.2f}) ml={st['ml']:5.1f} | "
-              f"Zu={st['Zu']:+.3f}(pM={st['pM_u']:3.0f},l0={st['l0_u']:+7.0f}) -> "
-              f"Zm={st['Zm']:+.3f}(pM={st['pM_m']:3.0f},l0={st['l0_m']:+6.0f},lmin={st['lmin_m']:+7.0f},fp={st['fp_instab']}) dZ={st['dZ']:+.3f}", flush=True)
-    # Also check mixing-induced moat at (T=18, muB=1050) for hw=2.5 (for Fig 1!)
-    m2_25 = crm.PQMV2f(h=7.5, h_w=2.5, use_poly=False, use_vac_pot=True)
-    y_mim, _ = m2_25.solve_eom(18.0, 1050.0, [45.0, 3.0])
-    st_mim = eval_2f_static_curve(m2_25, 18.0, 1050.0, y_mim, ps, vac_scheme='vs_msbar_o4', n_panel=32)
-    qmv_scan['mim_hw2.5_T18_mu1050'] = st_mim
-    print(f"  2f QMV mim (hw=2.5,T=18,mu=1050): ml={st_mim['ml']:.1f} Zu={st_mim['Zu']:+.3f}(pM={st_mim['pM_u']:.0f}) -> "
-          f"Zm={st_mim['Zm']:+.3f}(pM={st_mim['pM_m']:.0f},dM={st_mim['dM_m']:.4f}) dZ={st_mim['dZ']:+.3f}", flush=True)
-    # Also check 2f PQMV (with Polyakov loop!) h=7.5, hw=1.0, 2.0
-    pqmv2_scan = {}
-    for hw in [0.0, 1.0, 2.0]:
-        mp2 = crm.PQMV2f(h=7.5, h_w=hw, use_poly=True, pot='log', T0=270.0, use_vac_pot=True)
-        c = find_cep_2f(mp2, mu_lo=650.0, mu_hi=1350.0, n_scan=16, T_min=30.0, T_max=190.0)
-        if c is None:
-            print(f"  2f PQMV hw={hw:.1f}: no CEP in [650,1350]", flush=True); continue
-        ypt, _ = mp2.solve_eom(c['T_cep'] + 0.5, c['muB_cep'], c['y_cep'][:3] + ([c['y_cep'][3]] if hw>0 else []))
-        st = eval_2f_static_curve(mp2, c['T_cep'] + 0.5, c['muB_cep'], ypt, ps, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32)
-        pqmv2_scan[f"hw={hw:.1f}"] = dict(T_cep=c['T_cep'], muB_cep=c['muB_cep'],
-                                          dT05={k: v for k, v in st.items() if k not in ('ps', 'g_un', 'g_mx')})
-        print(f"  2f PQMV hw={hw:.1f}: CEP=({c['T_cep']:5.2f},{c['muB_cep']:6.2f}) ml={st['ml']:5.1f} | "
-              f"Zu={st['Zu']:+.3f} Zm={st['Zm']:+.3f}(pM={st['pM_m']:3.0f},fp={st['fp_instab']}) dZ={st['dZ']:+.3f}", flush=True)
+        print(f"  2f QMV (m=480) hw={hw:.1f}: EXACT CEP=({c['T_cep']:5.2f},{c['muB_cep']:6.2f}) min_ev={c['min_re_ev']:+.1f} | "
+              f"dT=0.5 ml={st['ml']:5.1f} Zu={st['Zu']:+.3f} -> Zm={st['Zm']:+.3f}(pM={st['pM_m']:3.0f},l0={st['l0_m']:+6.0f})", flush=True)
+    # Mixing-induced moat points for m_sig=480, hw=2.5 (T=18 & T=6, muB=1050)
+    m2_25 = crm.PQMV2f(h=7.5, m_sig=480.0, h_w=2.5, use_poly=False, use_vac_pot=True)
+    for tag_m, Tt, mut in [('mim_hw2.5_T18_mu1050', 18.0, 1050.0), ('mim_hw2.5_T6_mu1050', 6.0, 1050.0)]:
+        ym_, _ = m2_25.solve_eom(Tt, mut, [50.0, 15.0])
+        isg, nmin = crm.check_global_min_2f(m2_25, Tt, mut, ym_)
+        stm = eval_2f_static_curve(m2_25, Tt, mut, ym_, ps, vac_scheme='vs_msbar_o4', n_panel=32)
+        stm['global_min'] = isg; stm['n_local_min'] = nmin
+        qmv_scan[tag_m] = stm
+        print(f"  2f QMV {tag_m} (glob={isg}): ml={stm['ml']:.1f} Zu={stm['Zu']:+.3f}(pM={stm['pM_u']:.0f}) -> "
+              f"Zm={stm['Zm']:+.3f}(pM={stm['pM_m']:.0f},dM={stm['dM_m']:.4f}) dZ={stm['dZ']:+.3f}", flush=True)
+
+    # Moat-CEP & mixing-induced preemption scan in 2f QMV (h=7.5, m_sig=600..700, hw=0 & 1.0)
+    moat_cep_scan = {}
+    for msig, hw in [(600.0, 1.0), (635.0, 1.0), (650.0, 1.0), (665.0, 1.0), (680.0, 1.0), (700.0, 0.0), (700.0, 1.0)]:
+        m2 = crm.PQMV2f(h=7.5, m_sig=msig, h_w=hw, use_poly=False, use_vac_pot=True)
+        c = crm.find_cep_exact_2f_qmv(m2, T_lo=2.0, T_hi=80.0)
+        y0 = np.array(c['y_cep'])
+        st0 = eval_2f_static_curve(m2, c['T_cep'], c['muB_cep'], y0, ps, vac_scheme='vs_msbar_o4', n_panel=32)
+        ypt, _ = m2.solve_eom(c['T_cep'] + 0.5, c['muB_cep'], [c['y_cep'][0]] + ([c['y_cep'][3]] if hw > 0 else []))
+        st = eval_2f_static_curve(m2, c['T_cep'] + 0.5, c['muB_cep'], ypt, ps, vac_scheme='vs_msbar_o4', n_panel=32)
+        key = f"msig={int(msig)}_hw={hw:.1f}"
+        moat_cep_scan[key] = dict(T_cep=c['T_cep'], muB_cep=c['muB_cep'], y_cep=c['y_cep'],
+                                  min_re_ev_cep=c['min_re_ev'],
+                                  dT0={k: v for k, v in st0.items() if k not in ('ps', 'g_un', 'g_mx')},
+                                  dT05={k: v for k, v in st.items() if k not in ('ps', 'g_un', 'g_mx')})
+        print(f"  2f QMV {key:15s}: CEP=({c['T_cep']:5.2f},{c['muB_cep']:6.1f}) | dT=0 Zu={st0['Zu']:+.3f} Zm={st0['Zm']:+.3f}(fp={st0['fp_instab']}) | "
+              f"dT=0.5 Zu={st['Zu']:+.3f} Zm={st['Zm']:+.3f}(pM={st['pM_m']:3.0f},lmin={st['lmin_m']:+6.0f})", flush=True)
+
+    # Stability check all the way down to dT=0.002 MeV for m_sig=665, hw=1.0 (stably reachable CEP adjacent to moat!)
+    m665 = crm.PQMV2f(h=7.5, m_sig=665.0, h_w=1.0, use_poly=False, use_vac_pot=True)
+    c665 = moat_cep_scan['msig=665_hw=1.0']
+    ps_fine_st = np.concatenate([[0.0, 5.0, 10.0, 20.0, 30.0, 40.0], np.linspace(50.0, 360.0, 63)])
+    stab_665 = []
+    for dT_ in [5.0, 1.0, 0.5, 0.1, 0.02, 0.01, 0.005, 0.002]:
+        yt_, _ = m665.solve_eom(c665['T_cep'] + dT_, c665['muB_cep'], [c665['y_cep'][0], c665['y_cep'][3]])
+        st_ = eval_2f_static_curve(m665, c665['T_cep'] + dT_, c665['muB_cep'], yt_, ps_fine_st, vac_scheme='vs_msbar_o4', n_panel=32)
+        stab_665.append(dict(dT=dT_, Zu=st_['Zu'], Zm=st_['Zm'], pM=st_['pM_m'], l0=st_['l0_m'], lmin=st_['lmin_m'], fp=st_['fp_instab']))
+    moat_cep_scan['msig665_hw1_stability'] = dict(T_cep=c665['T_cep'], muB=c665['muB_cep'],
+                                                  min_lmin_all_dT=float(min(r['lmin'] for r in stab_665)),
+                                                  profile=stab_665)
+
+    # Exact preemption threshold T_inst and approaching-endpoint static curves for m_sig=700, hw=1.0
+    m700 = crm.PQMV2f(h=7.5, m_sig=700.0, h_w=1.0, use_poly=False, use_vac_pot=True)
+    c700 = moat_cep_scan['msig=700_hw=1.0']
+    mu700 = c700['muB_cep']
+    lo_t, hi_t = c700['T_cep'] + 0.1, c700['T_cep'] + 2.0
+    for _ in range(16):
+        mid_t = 0.5 * (lo_t + hi_t)
+        yt_, _ = m700.solve_eom(mid_t, mu700, [52.0, 4.0])
+        st_ = eval_2f_static_curve(m700, mid_t, mu700, yt_, ps_fine_st, vac_scheme='vs_msbar_o4', n_panel=32)
+        if st_['lmin_m'] > 0.0:
+            hi_t = mid_t
+        else:
+            lo_t = mid_t
+    T_inst_700 = float(hi_t)
+    yt_i, _ = m700.solve_eom(T_inst_700, mu700, [52.0, 4.0])
+    st_i = eval_2f_static_curve(m700, T_inst_700, mu700, yt_i, ps_fine_st, vac_scheme='vs_msbar_o4', n_panel=32)
+    print(f"  m_sig=700 hw=1.0 EXACT T_inst={T_inst_700:.4f} (vs T_cep={c700['T_cep']:.4f}): "
+          f"l0_m={st_i['l0_m']:.1f}, lmin_m={st_i['lmin_m']:.1f}(pM={st_i['pM_m']:.0f})", flush=True)
+    approach_curves = {}
+    for Tt in [30.0, 22.0, 18.0, 16.2, 15.6]:
+        yt_, _ = m700.solve_eom(Tt, mu700, [45.0, 4.0])
+        isg, nmin = crm.check_global_min_2f(m700, Tt, mu700, yt_)
+        st_ = eval_2f_static_curve(m700, Tt, mu700, yt_, ps_fine_st, vac_scheme='vs_msbar_o4', n_panel=32)
+        st_['global_min'] = isg; st_['n_local_min'] = nmin; st_['y'] = yt_.tolist()
+        approach_curves[f"T={Tt:.1f}"] = st_
+    moat_cep_scan['msig700_hw1_approach'] = dict(
+        muB=float(mu700), T_cep=float(c700['T_cep']), T_inst=T_inst_700,
+        l0_at_Tinst=st_i['l0_m'], pM_at_Tinst=st_i['pM_m'],
+        curves=approach_curves,
+    )
     out['qmv2f_scan'] = qmv_scan
+    out['qmv2f_moat_cep_scan'] = moat_cep_scan
+
+    # 2f PQMV (with Polyakov loop!) h=7.5, hw=0.0, 1.0 via exact parametric sigma-continuation
+    pqmv2_scan = {}
+    for hw, br, Tg in [(0.0, (840.0, 895.0), 122.0), (1.0, (885.0, 930.0), 115.0)]:
+        mp2 = crm.PQMV2f(h=7.5, h_w=hw, use_poly=True, pot='log', T0=270.0, use_vac_pot=True)
+        c = crm.find_cep_exact_2f_poly(mp2, br[0], br[1], Tg, gs=1.954)
+        if c is None: continue
+        ypt, _ = mp2.solve_eom(c['T_cep'] + 0.5, c['muB_cep'], c['y_cep'][:3] + ([c['y_cep'][3]] if hw > 0 else []))
+        st = eval_2f_static_curve(mp2, c['T_cep'] + 0.5, c['muB_cep'], ypt, ps, gs=1.954, vac_scheme='vs_msbar_o4', n_panel=32)
+        pqmv2_scan[f"hw={hw:.1f}"] = dict(T_cep=c['T_cep'], muB_cep=c['muB_cep'], min_re_ev_cep=c['min_re_ev'],
+                                          dT05={k: v for k, v in st.items() if k not in ('ps', 'g_un', 'g_mx')})
+        print(f"  2f PQMV hw={hw:.1f}: EXACT CEP=({c['T_cep']:5.2f},{c['muB_cep']:6.2f}) min_ev={c['min_re_ev']:+.4f} ml={st['ml']:5.1f} | "
+              f"Zu={st['Zu']:+.3f} Zm={st['Zm']:+.3f}(pM={st['pM_m']:3.0f},fp={st['fp_instab']}) dZ={st['dZ']:+.3f}", flush=True)
     out['pqmv2f_scan'] = pqmv2_scan
 
     # ------------------------------------------------------------------
-    # 6. Exact Renormalization & 3D Cutoff Audit (incl. Ward-identity check!)
+    # 5. Exact Renormalization & 3D Cutoff Audit (incl. Ward-identity check!)
     # ------------------------------------------------------------------
-    print("\n=== [6] Renormalization & 3D Cutoff Audit (2+1f moat T=60, muB=1000, hw=0) ===", flush=True)
+    print("\n=== [5] Renormalization & 3D Cutoff Audit (2+1f moat T=60, muB=1000, hw=0) ===", flush=True)
     mod0 = pl.PQMV21(m_f500=475, h_w=0.0, pot='log', T0_mode='sww')
     ym = mod0.solve_eom(60.0, 1000.0, init=[10.0, 75.0, 0.35, 0.42, 0.0], multi_start=True)['y']
     ps_r = np.concatenate([[0.0, 5.0, 10.0, 20.0, 30.0, 40.0], np.linspace(50.0, 600.0, 56)])
@@ -393,11 +436,9 @@ def main():
         tag = f"{scheme}_{int(Mr)}"
         row = dict(unmix=summ['unmix_sl'], full5=summ['full_5x5'], pi=summ['unmix_pi'])
         if scheme == 'cutoff3d':
-            # Measure exact Ward-identity violation B_00(0, p=0.1) at light quark mass
             ml_v = 0.5 * mod0.gm * ym[0]
             b00_w = pol.bubbles_vac_single(0.0, 0.1, ml_v, mod0.ml0, M_ren=Mr, scheme='cutoff3d')['00'].real
             row['B00_ward_violation'] = float(b00_w)
-            # Also compute gauge-restored Z5 curve by subtracting B_00(0, 0.1) from B_00!
             orig_fn = pol.bubbles_vac_3d_cutoff
             b00_ml = orig_fn(0.0, 0.1, ml_v, mod0.ml0, Lambda=Mr)['00']
             ms_v = (mod0.gm / np.sqrt(2.0)) * ym[1]
@@ -411,19 +452,13 @@ def main():
             summ_wt, _ = sa.static_subsystems_curve(mod0, 60.0, 1000.0, ym, ps_r, gs=1.954, vac_scheme=scheme, M_ren=Mr, n_panel=32)
             pol.bubbles_vac_3d_cutoff = orig_fn
             row['full5_ward_sub'] = summ_wt['full_5x5']
-            print(f"  {tag:18s}: Zsl={summ['unmix_sl']['Z_perp']:+.3f} | Z5_raw={summ['full_5x5']['Z_perp']:+.3f} | "
-                  f"Z5_WT={summ_wt['full_5x5']['Z_perp']:+.3f} | Zpi={summ['unmix_pi']['Z_perp']:+.3f} | B00(0,0.1)={b00_w:+.0f}", flush=True)
-        else:
-            print(f"  {tag:18s}: Zsl={summ['unmix_sl']['Z_perp']:+.3f}(pM={summ['unmix_sl']['p_M']:3.0f},dM={summ['unmix_sl']['d_M']:.4f}) | "
-                  f"Z5={summ['full_5x5']['Z_perp']:+.3f}(pM={summ['full_5x5']['p_M']:3.0f},dM={summ['full_5x5']['d_M']:.4f}) | "
-                  f"Zpi={summ['unmix_pi']['Z_perp']:+.3f}", flush=True)
         ren[tag] = row
     out['renorm_audit'] = ren
 
     # ------------------------------------------------------------------
-    # 7. Exact Static Baryon Susceptibility chi_B = G_{nB,nB}(0,0) Verification!
+    # 6. Exact Static Baryon Susceptibility chi_B = G_{nB,nB}(0,0) Verification
     # ------------------------------------------------------------------
-    print("\n=== [7] Static chi_B FD verification (2f QMV & 2+1f PQMV T0=const) ===", flush=True)
+    print("\n=== [6] Static chi_B FD verification (2f QMV & 2+1f PQMV T0=const) ===", flush=True)
     m2v = crm.PQMV2f(h=7.5, h_w=2.5, use_poly=False, use_vac_pot=True)
     yv, _ = m2v.solve_eom(18.0, 1100.0, [45.0, 3.0])
     dm = 0.05
@@ -456,7 +491,7 @@ def main():
     print(f"  2f QMV chi_B: FD={chi_fd_2f:.4f}, RPA={chi_f_2f:.4f}, rel={out['chiB_verification']['qmv2f_rel_err']:.2e}")
     print(f"  2+1f PQMV (T0=const) chi_B: FD={chi_fd_21:.4f}, RPA={chi_f_21:.4f}, rel={out['chiB_verification']['pqmv21_const_rel_err']:.2e}")
 
-    # 8. Also record rtw_6 complex pair at T=130, muB=400, hw=1.0 (compare vs log!)
+    # 7. rtw_6 vs log complex-conjugate check at T=130, muB=400, hw=1.0
     cx_check = {}
     for pot_ in ['rtw_6', 'log']:
         mp = pl.PQMV21(m_f500=475, h_w=1.0, pot=pot_, T0_mode='cao' if pot_=='rtw_6' else 'sww')
@@ -465,13 +500,12 @@ def main():
         evp = np.linalg.eigvals(Hp)
         cx_check[pot_] = dict(in_haar=bool(ihp), phi=float(yp[2]), phib=float(yp[3]),
                               ev_re=np.real(evp).tolist(), ev_im=np.imag(evp).tolist())
-        print(f"  pot={pot_:5s} (T=130,mu=400,hw=1): in_haar={ihp}, phi={yp[2]:.3f}, phib={yp[3]:.3f}, max|Im(ev)|={np.max(np.abs(np.imag(evp))):.1f}", flush=True)
     out['ck_complex_check'] = cx_check
 
     dst = os.path.join(HERE, 'static_final.json')
     with open(dst, 'w') as f:
         json.dump(out, f, indent=2)
-    print(f"\nDONE in {time.time()-t0:.1f} s -> {dst}", flush=True)
+    print(f"\nDONE in {time.time()-t0:.1f} s -> {dst} (+ static_results.json)", flush=True)
 
 if __name__ == '__main__':
     main()
