@@ -1,0 +1,47 @@
+{
+  "validation_dft_vs_os": {
+    "dft2025_vs_os_public_log_r2": 0.996453206446768,
+    "dft2025_vs_os_public_slope": 0.9840180273293543,
+    "dft2025_vs_os_public_pearson_r": 0.998225027960514,
+    "dft2025_vs_os_public_median_ratio": 0.9341618887171612,
+    "dft2025_vs_os_total_log_r2": 0.9929141411618375,
+    "dft2025_sum_total_km": 338046.0,
+    "os_sum_public_km": 374737.7315,
+    "os_sum_total_km": 477613.2344999999,
+    "dft2025_major_vs_os_arterial_log_r2": 0.9963664200414664
+  },
+  "synthetic_limits": {
+    "Bettencourt_2D_fixed_area": {
+      "expected_bc": 0.833333,
+      "measured_bc": 0.833023,
+      "expected_bw": 0.5,
+      "measured_bw": 0.5,
+      "expected_gap": 0.333333,
+      "measured_gap": 0.333023,
+      "identity_err_hom": 1.1102230246251565e-16,
+      "identity_err_het": 0.0
+    },
+    "Molinero_Thurner_3D_infill": {
+      "expected_bc": 0.86,
+      "measured_bc": 0.859199,
+      "expected_bw": 0.0,
+      "measured_bw": 0.0,
+      "expected_gap": 0.86,
+      "measured_gap": 0.859199,
+      "identity_err_hom": 1.1102230246251565e-16,
+      "identity_err_het": 2.220446049250313e-16
+    },
+    "Homogeneous_universal_drift": {
+      "expected_bc": 0.85,
+      "measured_bc": 0.85,
+      "expected_bw": 0.85,
+      "measured_bw": 0.85,
+      "expected_gap": 0.0,
+      "measured_gap": 0.0,
+      "identity_err_hom": 1.1102230246251565e-16,
+      "identity_err_het": 1.1102230246251565e-16
+    }
+  },
+  "n_grid_realizations": 144,
+  "n_msoa_realizations": 60
+}
