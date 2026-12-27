@@ -1,6 +1,6 @@
 """Clean & smoothly parameterize digitized Schneider+2020 (2001.10434) Fig. 12/13
 M_grav^max(s) curves and extract the 6 progenitor (s, M_grav^PNS) trajectories from Fig. 13 top.
-Produces .tmp/pc012791/verify_eos_clean.png and work/PC-012791/eos_clean.json.
+Produces a visual verification overlay and eos_clean.json.
 """
 from __future__ import annotations
 import json
@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
-TMP = os.path.abspath(os.path.join(OUT_DIR, "..", "..", ".tmp", "pc012791"))
+TMP = os.environ.get("PC012791_RAW_FIG_DIR", os.path.join(OUT_DIR, "raw_figs"))
 
 
 def robust_poly_fit(s, y, deg=3, s_lo=0.0, s_hi=5.5, sigma_clip=2.5, n_iter=4):

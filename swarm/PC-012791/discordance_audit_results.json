@@ -72,8 +72,8 @@
           1
         ]
       },
-      "acc_expl_vs_nonexpl": 0.8571428571428571,
-      "acc_anyBH_vs_NS": 0.8095238095238095
+      "acc_expl_vs_nonexpl": 0.8571,
+      "acc_anyBH_vs_NS": 0.8095
     },
     "Maltsev_xi>0.38": {
       "by_channel_pred_fail": {
@@ -98,36 +98,10 @@
           1
         ]
       },
-      "acc_expl_vs_nonexpl": 0.8095238095238095,
-      "acc_anyBH_vs_NS": 0.8571428571428571
+      "acc_expl_vs_nonexpl": 0.8095,
+      "acc_anyBH_vs_NS": 0.8571
     },
-    "Maltsev_xi>0.314": {
-      "by_channel_pred_fail": {
-        "NS": [
-          0,
-          15
-        ],
-        "BH_Ch4_silent": [
-          0,
-          2
-        ],
-        "BH_Ch1_BHSN": [
-          2,
-          2
-        ],
-        "BH_Ch2_fallback": [
-          0,
-          1
-        ],
-        "BH_Ch3_aborted": [
-          1,
-          1
-        ]
-      },
-      "acc_expl_vs_nonexpl": 0.8095238095238095,
-      "acc_anyBH_vs_NS": 0.8571428571428571
-    },
-    "Maltsev_xi>0.544": {
+    "Maltsev_T2_upper_xi>0.544": {
       "by_channel_pred_fail": {
         "NS": [
           0,
@@ -150,14 +124,46 @@
           1
         ]
       },
-      "acc_expl_vs_nonexpl": 0.9047619047619048,
-      "acc_anyBH_vs_NS": 0.7619047619047619
+      "acc_expl_vs_nonexpl": 0.9048,
+      "acc_anyBH_vs_NS": 0.7619
+    }
+  },
+  "burrows_21_maltsev_T2_tristate": {
+    "NS": {
+      "n": 15,
+      "definitive_SN_xi<0.314": 15,
+      "overlap_0.314_to_0.544": 0,
+      "definitive_fail_xi>0.544": 0
+    },
+    "BH_Ch1_BHSN": {
+      "n": 2,
+      "definitive_SN_xi<0.314": 0,
+      "overlap_0.314_to_0.544": 2,
+      "definitive_fail_xi>0.544": 0
+    },
+    "BH_Ch2_fallback": {
+      "n": 1,
+      "definitive_SN_xi<0.314": 1,
+      "overlap_0.314_to_0.544": 0,
+      "definitive_fail_xi>0.544": 0
+    },
+    "BH_Ch3_aborted": {
+      "n": 1,
+      "definitive_SN_xi<0.314": 0,
+      "overlap_0.314_to_0.544": 0,
+      "definitive_fail_xi>0.544": 1
+    },
+    "BH_Ch4_silent": {
+      "n": 2,
+      "definitive_SN_xi<0.314": 2,
+      "overlap_0.314_to_0.544": 0,
+      "definitive_fail_xi>0.544": 0
     }
   },
   "ea26_23_confusion": {
     "OO11_xi>0.45": {
       "BHSN_misclassified_as_failed": "15/18",
-      "frac": 0.833,
+      "frac": 0.8333,
       "all23_pred_failed": "15/23"
     },
     "Maltsev_xi>0.38": {
@@ -165,25 +171,59 @@
       "frac": 1.0,
       "all23_pred_failed": "22/23"
     },
-    "Maltsev_xi>0.314": {
-      "BHSN_misclassified_as_failed": "18/18",
-      "frac": 1.0,
-      "all23_pred_failed": "22/23"
-    },
-    "Maltsev_xi>0.544": {
+    "Maltsev_T2_upper_xi>0.544": {
       "BHSN_misclassified_as_failed": "8/18",
-      "frac": 0.444,
+      "frac": 0.4444,
       "all23_pred_failed": "8/23"
     },
-    "M_CO>16.2": {
+    "Maltsev_T2_upper_MCO>16.2": {
       "BHSN_misclassified_as_failed": "6/18",
-      "frac": 0.333,
-      "all23_pred_failed": "6/23"
+      "frac": 0.3333,
+      "all23_pred_failed": "N/A (M_CO only digitized for 18 BHSNe)"
     },
-    "M_CO>5.6": {
-      "BHSN_misclassified_as_failed": "15/18",
-      "frac": 0.833,
-      "all23_pred_failed": "15/23"
+    "Maltsev_T2_upper_xi_or_MCO": {
+      "BHSN_misclassified_as_failed": "11/18",
+      "frac": 0.6111,
+      "all23_pred_failed": "N/A (M_CO only digitized for 18 BHSNe)"
+    }
+  },
+  "ea26_18_maltsev_T2_tristate": {
+    "definitive_failed_xi>0.544_or_MCO>16.2": {
+      "count": 11,
+      "frac": 0.6111,
+      "models": [
+        30.0,
+        31.0,
+        33.0,
+        36.0,
+        37.0,
+        45.0,
+        51.0,
+        54.0,
+        56.0,
+        57.0,
+        60.0
+      ]
+    },
+    "definitive_SN_xi<0.314_or_MCO<5.6": {
+      "count": 3,
+      "frac": 0.1667,
+      "models": [
+        20.0,
+        20.47,
+        21.59
+      ],
+      "note": "All 3 have M_CO < 5.6 Msun (4.95, 4.89, 5.33); 0/18 have xi_2.5 < 0.314. Predicted to explode (correct for shock revival, but binary classifier does not flag BH formation)."
+    },
+    "overlap_unclassified_without_sc_mu4_M4": {
+      "count": 4,
+      "frac": 0.2222,
+      "models": [
+        27.0,
+        28.0,
+        29.0,
+        39.0
+      ]
     }
   },
   "loso_xi_transfer": {
@@ -232,6 +272,7 @@
       "min_fail_M": 11.5
     }
   },
+  "warren_2020_source": "warren_2020_summary.json",
   "documented_discordances": [
     {
       "progenitor": "s40WH07 (xi_2.5 = 0.544)",
@@ -241,11 +282,11 @@
       "source": "2412.07831 Table 1; 2503.23856 Table 7; 2502.14836 Sec 5.0.2"
     },
     {
-      "progenitor": "SRO 0.95 (stripped 39 Msun, xi_2.5 = 0.75, M_CO~28)",
-      "model_A": "Eggenberger Andersen+2026 2D FLASH (SFHo): t_BH = 0.62 s (0.50 s at 2x res)",
-      "model_B": "Kovalenko+2026 in prep (cited in 2605.01405 p. 16) 3D: t_BH ~ 1.0 s",
-      "confounders": "Dimension (2D vs 3D) + resolution (2x shifts t_BH by -19%)",
-      "source": "2605.01405 p. 16"
+      "progenitor": "SRO 0.95 (stripped 39 Msun, xi_2.5 = 0.75, SRO m*/m_n = 0.95 EOS)",
+      "model_A": "Eggenberger Andersen+2026 2D FLASH (SRO 0.95): Ch 1 BHSN, t_BH = 0.62 s (0.50 s at 2x res)",
+      "model_B": "Kovalenko+2026 in prep (cited in 2605.01405 Sec 4.3, p. 16) 3D (SRO 0.95): Ch 1 BHSN, t_BH ~ 1.0 s",
+      "confounders": "Dimension (2D vs 3D, +61%) + resolution (2x shifts 2D t_BH by -19%)",
+      "source": "2605.01405 Sec 4.3 (p. 16)"
     },
     {
       "progenitor": "High-compactness Sukhbold+2016/2018 (M_ZAMS~25-40 Msun)",
@@ -265,7 +306,7 @@
       "progenitor": "Solar-Z 20 Msun (EA26/S18 vs Burrows25/S16)",
       "model_A": "EA26 2D FLASH SFHo M=20 (Sukhbold+2018 M/10, xi_2.5=0.428): Ch 1 BHSN (M_BH=2.78 Msun)",
       "model_B": "Burrows25 3D Fornax SFHo M=20 (Sukhbold+2016, xi_2.5=0.28): NS (M_G=1.865 Msun, E=0.983 B)",
-      "confounders": "Stellar-evolution progenitor set (Sukhbold+2018 vs Sukhbold+2016; note 2605.01405 Sec II.3 shows M/1 and M/10 overlap near 20 Msun at xi=0.40-0.46) -> xi_2.5 shifts by +0.148!",
+      "confounders": "Stellar-evolution progenitor set (Sukhbold+2018 vs Sukhbold+2016; 2605.01405 Sec II.3 shows M/1 and M/10 overlap near 20 Msun at xi=0.40-0.46) -> xi_2.5 shifts by +0.148",
       "source": "2605.01405 Fig. 1, Fig. 12 & Sec II.3; 2412.07831 Table 1"
     }
   ],
@@ -296,6 +337,7 @@
     "self_cut_span_xi25": 0.11,
     "SRO095_2D_to_3D_tBH_rel": 0.613,
     "SRO095_2D_res2x_tBH_rel": -0.194,
+    "EA25_60Msun_2D_sM_m095_to_m055_tBH_rel": 0.559,
     "s40_EOS_LS180_to_DD2_rel_SRO": 0.778,
     "s40_EOS_SFHo_to_SRO_rel_SRO": 0.284,
     "prog_set_S18_vs_S16_M20_dxi25": 0.148

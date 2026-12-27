@@ -11,8 +11,8 @@
    - Burrows+2025 (2412.07831 Table 1, 21 3D Fornax SFHo models)
    - Maltsev+2025 (2503.23856 Tables 2, 7 & 8, 29 3D Garching+Monash models)
 
-Produces visual verification overlays in .tmp/pc012791/verify_*.png and saves
-work/PC-012791/catalog_outcomes.json and work/PC-012791/eos_mmax_curves.json.
+Produces visual verification overlays and saves
+catalog_outcomes.json and eos_mmax_curves.json.
 """
 from __future__ import annotations
 import json
@@ -24,7 +24,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-TMP = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".tmp", "pc012791"))
+TMP = os.environ.get("PC012791_RAW_FIG_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw_figs"))
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 ZAMS_23 = [19.51, 20.0, 20.47, 21.0, 21.59, 24.0, 27.0, 28.0, 29.0, 30.0, 31.0,
