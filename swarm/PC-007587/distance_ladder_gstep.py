@@ -6,13 +6,13 @@ delta_G = (G_past - G_0)/G_0, plus Mira & SBF predictions.
 Data source: Högås, Mörtsell, Desmond & Riess (2026), arXiv:2512.14814
 (https://github.com/marcushogas/Distance-Ladder-Fifth-Force/tree/main/data).
 The small files (q_R22.txt, y_R22.txt, L_R22.txt, TRGB_*.txt) are bundled in
-submission/PC-007587/data/. The 90 MB covariance matrix C_R22.txt is loaded from
-.tmp/PC-007587/C_R22.npy (or .tmp/PC-007587/hogas_data/C_R22.txt), or downloaded
+data/. The 90 MB covariance matrix C_R22.txt is loaded from
+$TMPDIR/C_R22.npy (or .tmp/PC-007587/C_R22.npy), or downloaded
 to TMPDIR with SHA-256 verification if absent.
 
 Run single-threaded:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-  TMPDIR=$PWD/.tmp/PC-007587 python3 submission/PC-007587/distance_ladder_gstep.py
+  TMPDIR=$PWD/.tmp/PC-007587 python3 distance_ladder_gstep.py
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from scipy.optimize import minimize_scalar
 
 HERE = Path(__file__).resolve().parent
 DATA_DIR = HERE / "data"
-REPO_ROOT = HERE.parents[1]
+REPO_ROOT = HERE.parent
 TMP_DIR = Path(os.environ.get("TMPDIR", str(REPO_ROOT / ".tmp" / "PC-007587")))
 OUT_PATH = HERE / "distance_ladder_results.json"
 
@@ -56,15 +56,21 @@ def delta_mu_trgb_true_minus_inf(delta_G: float) -> float:
 
 def load_covariance() -> np.ndarray:
     npy_candidates = [
+        DATA_DIR / "C_R22.npy",
         TMP_DIR / "C_R22.npy",
+        TMP_DIR / "PC-007587" / "C_R22.npy",
         REPO_ROOT / ".tmp" / "PC-007587" / "C_R22.npy",
+        REPO_ROOT / ".tmp" / "C_R22.npy",
     ]
     for p in npy_candidates:
         if p.exists():
             return np.load(p)
     txt_candidates = [
+        DATA_DIR / "C_R22.txt",
         TMP_DIR / "hogas_data" / "C_R22.txt",
+        TMP_DIR / "PC-007587" / "C_R22.txt",
         REPO_ROOT / ".tmp" / "PC-007587" / "hogas_data" / "C_R22.txt",
+        REPO_ROOT / ".tmp" / "PC-007587" / "C_R22.txt",
         TMP_DIR / "C_R22.txt",
     ]
     for p in txt_candidates:
@@ -114,13 +120,17 @@ def load_trgb_datasets():
         if len(parts) >= 3:
             rows.append((parts[0], float(parts[1]), float(parts[2])))
     out["A22"] = {"anchor": "mu_N4258", "rows": rows}
-    # TRGB_L24: columns Galaxy, mu_TRGB, sigma, sigma_sys (total sigma already includes stat; check both)
+    # TRGB_L24: columns Galaxy, mu_TRGB, sigma, sigma_sys
     rows = []
+    rows_sys = []
     for line in (DATA_DIR / "TRGB_L24.txt").read_text().splitlines()[3:]:
         parts = line.split()
         if len(parts) >= 4:
-            rows.append((parts[0], float(parts[1]), float(parts[2])))
-    out["L24"] = {"anchor": "mu_N4258", "rows": rows}
+            sig = float(parts[2])
+            sig_sys = float(parts[3])
+            rows.append((parts[0], float(parts[1]), sig))
+            rows_sys.append((parts[0], float(parts[1]), math.hypot(sig, sig_sys)))
+    out["L24"] = {"anchor": "mu_N4258", "rows": rows, "rows_with_sys": rows_sys}
     # TRGB_F24 (Freedman et al. 2025, arXiv:2408.06153)
     rows = []
     for line in (DATA_DIR / "TRGB_F24.txt").read_text().splitlines()[3:]:
@@ -497,12 +507,12 @@ def main() -> None:
         # Also note: for negative delta_G (MP21), TRGB formula 2003.12876 stays well-behaved (1-0.04663*0.9^8.389)
         benchmark_results.append(row)
 
-    # Check exact best-fit delta_G at fixed d_T = 22.4, 28.0, 35.0, 44.0, 80.0 Mpc (WL gamma_SN = +1.46)
-    # under SH0ES-only vs SH0ES+L24(freeZP) vs SH0ES+F19(freeZP)
-    scan_dT = [10.0, 15.0, 20.0, 22.4, 25.0, 28.0, 32.0, 35.0, 40.0, 44.0, 50.0, 80.0]
+    # Check exact best-fit delta_G and H0_true = 67.4 step size across d_T in [10, 80] Mpc
+    # (WL gamma_SN = +1.46) under SH0ES-only and ALL FOUR separate TRGB catalogs (L24, F19, F25, A22)
+    scan_dT = [10.0, 15.0, 20.0, 22.4, 23.2, 24.0, 25.0, 28.0, 32.0, 35.0, 40.0, 44.0, 50.0, 80.0]
     scan_results = []
     for dT in scan_dT:
-        # Profile delta_G in [-0.05, 0.20] for SH0ES alone, and find delta_G achieving H0_true = 67.4
+        # Profile delta_G in [-0.08, 0.20] for SH0ES alone, and find delta_G achieving H0_true = 67.4
         res_s = minimize_scalar(lambda x: shoes.evaluate(x, dT, 1.46, "mean", False)["chi2"],
                                 bounds=(-0.08, 0.20), method="bounded")
         ev_s = shoes.evaluate(float(res_s.x), dT, 1.46, "mean", False)
@@ -514,8 +524,18 @@ def main() -> None:
         ev_p_l24 = joint_freezp["L24"].evaluate(dG_planck, dT, 1.46, "mean", True)
         ev_p_f19 = joint_freezp["F19"].evaluate(dG_planck, dT, 1.46, "mean", True)
         ev_p_f25 = joint_freezp["F25"].evaluate(dG_planck, dT, 1.46, "mean", True)
+        ev_p_a22 = joint_freezp["A22"].evaluate(dG_planck, dT, 1.46, "mean", True)
+        nets = {
+            "L24": ev_p_l24["dchi2"],
+            "F19": ev_p_f19["dchi2"],
+            "F25": ev_p_f25["dchi2"],
+            "A22": ev_p_a22["dchi2"],
+        }
+        min_cat = min(nets, key=nets.get)
+        max_cat = max(nets, key=nets.get)
         scan_results.append({
             "d_T_Mpc": dT,
+            "n_out_SH0ES": int(np.sum(shoes.host_d_Mpc > dT)),
             "best_dG_SH0ES": float(res_s.x),
             "best_dchi2_SH0ES": ev_s["dchi2"],
             "best_H0_SH0ES": ev_s["H0"],
@@ -524,6 +544,43 @@ def main() -> None:
             "dchi2_L24_freeZP_incr_at_67p4": ev_p_l24["dchi2"] - ev_p_s["dchi2"],
             "dchi2_F19_freeZP_incr_at_67p4": ev_p_f19["dchi2"] - ev_p_s["dchi2"],
             "dchi2_F25_freeZP_incr_at_67p4": ev_p_f25["dchi2"] - ev_p_s["dchi2"],
+            "dchi2_A22_freeZP_incr_at_67p4": ev_p_a22["dchi2"] - ev_p_s["dchi2"],
+            "dchi2_L24_freeZP_net_at_67p4": ev_p_l24["dchi2"],
+            "dchi2_F19_freeZP_net_at_67p4": ev_p_f19["dchi2"],
+            "dchi2_F25_freeZP_net_at_67p4": ev_p_f25["dchi2"],
+            "dchi2_A22_freeZP_net_at_67p4": ev_p_a22["dchi2"],
+            "min_net_dchi2_at_67p4": float(nets[min_cat]),
+            "min_net_catalog": min_cat,
+            "max_net_dchi2_at_67p4": float(nets[max_cat]),
+            "max_net_catalog": max_cat,
+        })
+
+    # Exhaustive check of EVERY distinct host-count interval between adjacent SH0ES hosts in [6.8, 85] Mpc
+    ds_sorted = np.sort(shoes.host_d_Mpc)
+    interval_scan = []
+    for i in range(len(ds_sorted)):
+        lo = float(ds_sorted[i])
+        hi = float(ds_sorted[i + 1]) if i + 1 < len(ds_sorted) else 85.0
+        mid = 0.5 * (lo + hi)
+        if mid < 8.0:
+            continue
+        res_h = minimize_scalar(lambda x: (shoes.evaluate(x, mid, 1.46, "mean", False)["H0"] - 67.4)**2,
+                                bounds=(0.0, 0.25), method="bounded")
+        dG_p = float(res_h.x)
+        ev_s = shoes.evaluate(dG_p, mid, 1.46, "mean", True)["dchi2"]
+        nets_i = {tn: joint_freezp[tn].evaluate(dG_p, mid, 1.46, "mean", True)["dchi2"]
+                  for tn in ["L24", "F19", "F25", "A22"]}
+        interval_scan.append({
+            "d_lo_Mpc": lo,
+            "d_hi_Mpc": hi,
+            "n_out_SH0ES": int(np.sum(shoes.host_d_Mpc > mid)),
+            "dG_for_H0_67p4": dG_p,
+            "dchi2_SH0ES": float(ev_s),
+            "net_L24": float(nets_i["L24"]),
+            "net_F19": float(nets_i["F19"]),
+            "net_F25": float(nets_i["F25"]),
+            "net_A22": float(nets_i["A22"]),
+            "min_net": float(min(nets_i.values())),
         })
 
     # Also test Ruchika et al. (2024) 2306.05450 claim: at d_T = 22.4 Mpc, profile over gamma_SN in [-3, +4]
@@ -593,7 +650,51 @@ def main() -> None:
         "L24_EGSM_22.4": diag_trgb_check("L24", 0.04, 22.4),
         "F19_EGSM_22.4": diag_trgb_check("F19", 0.04, 22.4),
         "F25_EGSM_22.4": diag_trgb_check("F25", 0.04, 22.4),
+        "A22_dT_14.0": diag_trgb_check("A22", 0.0392, 14.0),
+        "A22_dT_15.0": diag_trgb_check("A22", 0.0401, 15.0),
+        "A22_dT_20.0": diag_trgb_check("A22", 0.0453, 20.0),
         "F19_dT_28": diag_trgb_check("F19", 0.04, 28.0),
+    }
+
+    # Sensitivity checks at EGSM (delta_G=0.04): L24 with tabulated sigma_sys added in quadrature,
+    # and F25 with borderline host N4639 (22.78 Mpc) classified inside (d_T = 22.8 Mpc)
+    l24_sys_info = {"anchor": trgb_all["L24"]["anchor"], "rows": trgb_all["L24"]["rows_with_sys"]}
+    jf_l24_sys = DistanceLadderModel(q_names, labels, y, L, C, Cinv_base, trgb_info=l24_sys_info,
+                                     free_trgb_zp=True, host_d_ref=shoes.host_d_Mpc)
+    ev_egsm_s = shoes.evaluate(0.04, 22.4, 1.46, "mean", True)
+    ev_egsm_l24_sys = jf_l24_sys.evaluate(0.04, 22.4, 1.46, "mean", True)
+    ev_s_228 = shoes.evaluate(0.04, 22.8, 1.46, "mean", True)
+    ev_f25_228 = joint_freezp["F25"].evaluate(0.04, 22.8, 1.46, "mean", True)
+    # Pure 37x37 host check for L24 with sigma_sys in quadrature
+    host_sig_37 = shoes.Sig[:37, :37]
+    def pure_trgb_host_dchi2(rows, dG, dT):
+        idxs = [shoes.host_names.index(g) for g, _, _ in rows]
+        diff_vec = np.array([mt - shoes.q0[i] for (g, mt, _), i in zip(rows, idxs)])
+        cov_d = host_sig_37[np.ix_(idxs, idxs)] + np.diag([sg**2 for _, _, sg in rows])
+        cinv_d = np.linalg.inv(cov_d)
+        one = np.ones(len(rows))
+        pred = np.zeros(len(rows))
+        dmu_t = delta_mu_trgb_true_minus_inf(dG)
+        dmu_c = 2.5 * (0.5 * A_CEPH + float(np.mean(shoes.B_mean))) * math.log10(1.0 + dG)
+        for k, i in enumerate(idxs):
+            if shoes.host_d_Mpc[i] > dT:
+                pred[k] = dmu_c - dmu_t
+        zp0 = float((one @ cinv_d @ diff_vec) / (one @ cinv_d @ one))
+        r0 = diff_vec - zp0 * one
+        c0 = float(r0 @ cinv_d @ r0)
+        dv = diff_vec - pred
+        zp1 = float((one @ cinv_d @ dv) / (one @ cinv_d @ one))
+        r1 = dv - zp1 * one
+        c1 = float(r1 @ cinv_d @ r1)
+        return c1 - c0
+
+    egsm_sensitivity_checks = {
+        "L24_with_sigma_sys_freeZP_incr": float(ev_egsm_l24_sys["dchi2"] - ev_egsm_s["dchi2"]),
+        "L24_with_sigma_sys_freeZP_net": float(ev_egsm_l24_sys["dchi2"]),
+        "L24_with_sigma_sys_pure37x37": float(pure_trgb_host_dchi2(l24_sys_info["rows"], 0.04, 22.4)),
+        "F25_dT22p8_SH0ES_dchi2": float(ev_s_228["dchi2"]),
+        "F25_dT22p8_freeZP_incr": float(ev_f25_228["dchi2"] - ev_s_228["dchi2"]),
+        "F25_dT22p8_freeZP_net": float(ev_f25_228["dchi2"]),
     }
 
     mira_sbf = compute_mira_sbf_predictions()
@@ -617,38 +718,212 @@ def main() -> None:
             row_sc["joint_freeZP_incr"][tn] = float(ev_t["dchi2"] - ev_s["dchi2"])
         sc_checks.append(row_sc)
 
+    # Self-consistent maximal d_true > d_T bistable fixed-point check at H0 = 67.4
+    bistable_checks = []
+    for dT in [22.4, 24.0, 25.0, 26.0, 28.0, 35.0, 44.0]:
+        out_max = np.ones(37, dtype=bool)
+        dG_max = 0.05
+        for _ in range(15):
+            res_m = minimize_scalar(lambda x: (shoes.evaluate(x, dT, 1.46, "mean", False, out_host_override=out_max)["H0"] - 67.4)**2,
+                                    bounds=(0.0, 0.25), method="bounded")
+            dG_max = float(res_m.x)
+            D_sc, _ = shoes.build_shift(dG_max, dT, 1.46, "mean", out_host_override=out_max)
+            q_sc, _ = shoes._gls(shoes.y - D_sc)
+            d_true = np.array([10.0**((q_sc[i] - 25.0) / 5.0) for i in range(37)])
+            new_out = d_true > dT
+            if np.array_equal(new_out, out_max):
+                break
+            out_max = new_out
+        ev_s = shoes.evaluate(dG_max, dT, 1.46, "mean", True, out_host_override=out_max)
+        bistable_checks.append({
+            "d_T_Mpc": dT,
+            "n_out_maxFP": int(np.sum(out_max)),
+            "dG_for_H0_67p4": dG_max,
+            "dchi2_SH0ES_maxFP": float(ev_s["dchi2"]),
+            "net_A22_maxFP": float(joint_freezp["A22"].evaluate(dG_max, dT, 1.46, "mean", True, out_host_override=out_max)["dchi2"]),
+            "net_L24_maxFP": float(joint_freezp["L24"].evaluate(dG_max, dT, 1.46, "mean", True, out_host_override=out_max)["dchi2"]),
+        })
+
+    # Exact joint SH0ES + TRGB + Planck H0 prior (67.4 +/- 0.5) profiled delta_G scan across d_T
+    # By exact Schur complement for a single Gaussian prior on 5*log10(H0):
+    #   chi2_joint_min(dG) = chi2_ladder(dG) + (5*log10(H0_ladder(dG)) - y_P)^2 / (Sig[iH,iH] + sig_P^2).
+    y_P = 5.0 * math.log10(67.4)
+    sig_P = 5.0 / math.log(10.0) * (0.5 / 67.4)
+    planck_models = {"SH0ES": shoes, "L24": joint_freezp["L24"], "F19": joint_freezp["F19"],
+                     "F25": joint_freezp["F25"], "A22": joint_freezp["A22"]}
+    planck_null_tension = {}
+    for pname, pmod in planck_models.items():
+        chi2_p0 = float((pmod.q0[pmod.iH] - y_P)**2 / (pmod.Sig[pmod.iH, pmod.iH] + sig_P**2))
+        planck_null_tension[pname] = {"H0_null": float(10.0**(pmod.q0[pmod.iH] / 5.0)),
+                                      "chi2_Planck_null": chi2_p0, "sigma_null": math.sqrt(chi2_p0)}
+    planck_profiled_scan = []
+    for dT in scan_dT:
+        row_p = {"d_T_Mpc": dT}
+        for pname, pmod in planck_models.items():
+            var_tot = pmod.Sig[pmod.iH, pmod.iH] + sig_P**2
+            def obj_p(dg):
+                ev = pmod.evaluate(dg, dT, 1.46, "mean", True)
+                q_iH = 5.0 * math.log10(ev["H0"])
+                return ev["dchi2"] + (q_iH - y_P)**2 / var_tot
+            res_p = minimize_scalar(obj_p, bounds=(-0.05, 0.20), method="bounded")
+            dg_p = float(res_p.x)
+            ev_p = pmod.evaluate(dg_p, dT, 1.46, "mean", True)
+            p_pen = float((5.0 * math.log10(ev_p["H0"]) - y_P)**2 / var_tot)
+            row_p[pname] = {
+                "best_dG": dg_p,
+                "H0_ladder": float(ev_p["H0"]),
+                "dchi2_ladder": float(ev_p["dchi2"]),
+                "chi2_Planck_resid": p_pen,
+                "dchi2_total_resid": float(ev_p["dchi2"] + p_pen),
+            }
+        planck_profiled_scan.append(row_p)
+
+    # Diagnostic for NGC 5584 (the 23.61 Mpc boundary host causing the SH0ES jump from -5.40 to +9.27)
+    i_n5584 = shoes.host_names.index("N5584")
+    sn_mask_5584 = (shoes.cal_sn_host_idx == i_n5584)
+    n5584_diag = {
+        "d_Mpc": float(shoes.host_d_Mpc[i_n5584]),
+        "n_cepheids": int(np.sum(shoes.ceph_host_idx == i_n5584)),
+        "n_cal_sn": int(np.sum(sn_mask_5584)),
+        "cal_sn_residuals_mag": [float(v) for v in (shoes.y[3130:3207][sn_mask_5584] - shoes.q0[i_n5584] - shoes.q0[shoes.iM])],
+    }
+
     # Pure 37x37 host-level Cepheid-vs-TRGB cross-check (independent of SN Ia / H0 / dchi2_SH0ES)
-    host_sig_37 = shoes.Sig[:37, :37]
     trgb_only_checks = {}
     for tn, tinfo in trgb_all.items():
         rows = tinfo["rows"]
         idxs = [shoes.host_names.index(g) for g, _, _ in rows]
-        diff_vec = np.array([mt - shoes.q0[i] for (g, mt, _), i in zip(rows, idxs)])
-        cov_d = host_sig_37[np.ix_(idxs, idxs)] + np.diag([sg**2 for _, _, sg in rows])
-        cinv_d = np.linalg.inv(cov_d)
-        one = np.ones(len(rows))
-        # Model: diff_i = zp + pred_i (with free zp profiled out!)
-        def pure_trgb_dchi2(dG, dT):
-            pred = np.zeros(len(rows))
-            dmu_t = delta_mu_trgb_true_minus_inf(dG)
-            dmu_c = 2.5 * (0.5 * A_CEPH + float(np.mean(shoes.B_mean))) * math.log10(1.0 + dG)
-            for k, i in enumerate(idxs):
-                if shoes.host_d_Mpc[i] > dT:
-                    pred[k] = dmu_c - dmu_t
-            zp0 = float((one @ cinv_d @ diff_vec) / (one @ cinv_d @ one))
-            r0 = diff_vec - zp0 * one
-            c0 = float(r0 @ cinv_d @ r0)
-            dv = diff_vec - pred
-            zp1 = float((one @ cinv_d @ dv) / (one @ cinv_d @ one))
-            r1 = dv - zp1 * one
-            c1 = float(r1 @ cinv_d @ r1)
-            return c1 - c0
         trgb_only_checks[tn] = {
-            "dchi2_EGSM_22.4": pure_trgb_dchi2(0.04, 22.4),
-            "dchi2_OGSM_44.0": pure_trgb_dchi2(0.11, 44.0),
+            "dchi2_EGSM_22.4": pure_trgb_host_dchi2(rows, 0.04, 22.4),
+            "dchi2_OGSM_44.0": pure_trgb_host_dchi2(rows, 0.11, 44.0),
             "n_out_22.4": int(sum(shoes.host_d_Mpc[i] > 22.4 for i in idxs)),
             "n_out_44.0": int(sum(shoes.host_d_Mpc[i] > 44.0 for i in idxs)),
         }
+
+    # Cepheid crossing-mode robustness check across 22.4-50 Mpc (H0_true = 67.4, gamma_SN = +1.46)
+    crossing_mode_robustness = []
+    for dT in [22.4, 23.2, 24.0, 25.0, 35.0, 44.0, 50.0]:
+        row_cm = {"d_T_Mpc": dT}
+        for lbl, mode, use_is in [("2nd", "2nd", False), ("3rd", "3rd", False), ("mean", "mean", False), ("ising", "mean", True)]:
+            res_cm = minimize_scalar(lambda x: (shoes.evaluate(x, dT, 1.46, mode, False)["H0"] - 67.4)**2,
+                                     bounds=(0.0, 0.25), method="bounded")
+            dg_cm = float(res_cm.x)
+            ev_cm = shoes.evaluate(dg_cm, dT, 1.46, mode, use_is)
+            row_cm[lbl] = {"dG_for_H0_67p4": dg_cm, "dchi2_SH0ES": float(ev_cm["dchi2"])}
+        crossing_mode_robustness.append(row_cm)
+
+    # Negative-delta_G MP21 branch (gamma_SN = -1.50, naive Chandrasekhar L_SN ~ G^-3/2) across 10-80 Mpc
+    mp21_scan = []
+    for dT in [10.0, 15.0, 20.0, 22.4, 24.0, 25.0, 30.0, 35.0, 44.0, 50.0, 80.0]:
+        res_mp = minimize_scalar(lambda x: (shoes.evaluate(x, dT, -1.50, "mean", False)["H0"] - 67.4)**2,
+                                 bounds=(-0.45, 0.0), method="bounded")
+        dg_mp = float(res_mp.x)
+        ev_mp = shoes.evaluate(dg_mp, dT, -1.50, "mean", True)
+        nets_mp = {tn: float(joint_freezp[tn].evaluate(dg_mp, dT, -1.50, "mean", True)["dchi2"])
+                   for tn in ["L24", "F19", "F25", "A22"]}
+        mp21_scan.append({
+            "d_T_Mpc": dT,
+            "n_out_SH0ES": int(np.sum(shoes.host_d_Mpc > dT)),
+            "best_dG_in_neg045_0": dg_mp,
+            "H0_achieved": float(ev_mp["H0"]),
+            "reaches_H0_67p4": abs(float(ev_mp["H0"]) - 67.4) < 0.05,
+            "dchi2_SH0ES": float(ev_mp["dchi2"]),
+            "net_L24": nets_mp["L24"],
+            "net_F19": nets_mp["F19"],
+            "net_F25": nets_mp["F25"],
+            "net_A22": nets_mp["A22"],
+        })
+
+    # Finite transition-width sensitivity check: smooth tanh((d - d_T)/w) for w = 1.5 Mpc (tau ~ 5 Myr)
+    # and w = 4.6 Mpc (tau ~ 15 Myr), matching the physical transition widths of Section 3.2.
+    def eval_smooth_step(mod: DistanceLadderModel, dG: float, dT: float, w_Mpc: float, gsn: float = 1.46):
+        f_host = 0.5 * (1.0 + np.tanh((mod.host_d_Mpc - dT) / w_Mpc))
+        d_n4258 = 10.0**((mod.q0[mod.q_names.index("mu_N4258")] - 25.0) / 5.0)
+        f_n4258 = 0.5 * (1.0 + math.tanh((d_n4258 - dT) / w_Mpc))
+        lg = math.log10(1.0 + dG)
+        Delta = np.zeros_like(mod.y)
+        D_vec = np.zeros_like(mod.y)
+        f_ceph = np.zeros(3130)
+        valid = mod.ceph_host_idx >= 0
+        f_ceph[valid] = f_host[mod.ceph_host_idx[valid]]
+        f_ceph[mod.L[:3130, mod.q_names.index("mu_N4258")] != 0] = f_n4258
+        Delta[:3130] = -2.5 * f_ceph * (0.5 * A_CEPH + mod.B_mean) * lg
+        D_vec[:3130] = -2.5 * f_ceph * mod.B_diff * lg
+        Delta[3130:3207] = -2.5 * f_host[mod.cal_sn_host_idx] * gsn * lg
+        Delta[3207:3484] = -2.5 * gsn * lg
+        if mod.ntrgb > 0:
+            for k, gal in enumerate(mod.trgb_hosts):
+                hi = mod.host_names.index(gal)
+                Delta[mod.ny_base + k] = -delta_mu_trgb_true_minus_inf(float(f_host[hi]) * dG)
+        q, chi2_det = mod._gls(mod.y - Delta)
+        mod._ensure_P_diag()
+        res = (mod.y - Delta) - mod.L @ q
+        h_vec = D_vec * mod._Cinv_mv(res)
+        diag_term = 0.5 * (D_vec**2) * mod.P_diag
+        mask = np.abs(D_vec) > 0
+        ising_corr = float(-2.0 * np.sum(np.log(np.cosh(h_vec[mask])) - diag_term[mask]))
+        return {"H0": float(10.0**(q[mod.iH] / 5.0)), "dchi2": float((chi2_det + ising_corr) - mod.chi2_0)}
+
+    smooth_width_scan = []
+    for w_Mpc in [1.5, 4.6]:
+        for dT in [22.4, 24.0, 25.0, 28.0, 35.0, 44.0, 50.0]:
+            res_sm = minimize_scalar(lambda x: (eval_smooth_step(shoes, x, dT, w_Mpc)["H0"] - 67.4)**2,
+                                     bounds=(0.0, 0.25), method="bounded")
+            dg_sm = float(res_sm.x)
+            ev_sm = eval_smooth_step(shoes, dg_sm, dT, w_Mpc)
+            nets_sm = {tn: eval_smooth_step(joint_freezp[tn], dg_sm, dT, w_Mpc)["dchi2"]
+                       for tn in ["L24", "F19", "F25", "A22"]}
+            smooth_width_scan.append({
+                "w_Mpc": w_Mpc,
+                "d_T_Mpc": dT,
+                "dG_for_H0_67p4": dg_sm,
+                "dchi2_SH0ES": ev_sm["dchi2"],
+                "net_L24": nets_sm["L24"],
+                "net_F19": nets_sm["F19"],
+                "net_F25": nets_sm["F25"],
+                "net_A22": nets_sm["A22"],
+                "min_net": float(min(nets_sm.values())),
+            })
+
+    # Exact 37-host leave-one-host-out jackknife on SH0ES R22 (mean B, H0_true = 67.4, gamma_SN = +1.46):
+    # marginalizing over a free SN offset for host k tests single-host sensitivity across 24-50 Mpc.
+    jackknife_summary = []
+    _L_base = shoes.L
+    _Cinv_Lb = shoes.Cinv_L
+    _y_base = shoes.y
+    for dT in [24.0, 25.0, 28.0, 35.0, 44.0, 50.0]:
+        _vals = []
+        for k_drop in range(37):
+            _col = np.zeros((len(_y_base), 1))
+            _col[3130:3207, 0] = (shoes.cal_sn_host_idx == k_drop).astype(float)
+            _La = np.hstack([_L_base, _col])
+            _Cinv_La = np.hstack([_Cinv_Lb, shoes.Cinv_base @ _col])
+            _Siga = np.linalg.inv(_La.T @ _Cinv_La)
+            _Wa = _Siga @ _Cinv_La.T
+            _qa0 = _Wa @ _y_base
+            _r0 = _y_base - _La @ _qa0
+            _c0 = float(_r0 @ (shoes.Cinv_base @ _r0))
+            def _eval_jk(dG):
+                _D, _ = shoes.build_shift(dG, dT, 1.46, "mean")
+                _yt = _y_base - _D
+                _qa = _Wa @ _yt
+                _ra = _yt - _La @ _qa
+                return float(10.0**(_qa[shoes.iH] / 5.0)), float(_ra @ (shoes.Cinv_base @ _ra)) - _c0
+            _res_jk = minimize_scalar(lambda x: (_eval_jk(x)[0] - 67.4)**2, bounds=(0.0, 0.25), method="bounded")
+            _dg_jk = float(_res_jk.x)
+            _, _dx_jk = _eval_jk(_dg_jk)
+            _vals.append((_dx_jk, shoes.host_names[k_drop], float(shoes.host_d_Mpc[k_drop]), _dg_jk))
+        _vals.sort(key=lambda t: t[0])
+        jackknife_summary.append({
+            "d_T_Mpc": dT,
+            "min_dchi2_SH0ES_meanB": _vals[0][0],
+            "min_dropped_host": _vals[0][1],
+            "min_dropped_host_d_Mpc": _vals[0][2],
+            "second_min_dchi2": _vals[1][0],
+            "second_min_dropped_host": _vals[1][1],
+            "median_dchi2": _vals[18][0],
+            "max_dchi2": _vals[-1][0],
+        })
 
     out = {
         "baseline_SH0ES": {
@@ -661,9 +936,19 @@ def main() -> None:
         },
         "host_overlaps": host_overlaps,
         "benchmarks": benchmark_results,
+        "egsm_sensitivity_checks": egsm_sensitivity_checks,
         "self_consistent_dtrue_checks": sc_checks,
+        "bistable_maxFP_H0_67p4_checks": bistable_checks,
         "pure_host_trgb_minus_ceph_checks": trgb_only_checks,
         "scan_dT": scan_results,
+        "all_host_intervals_scan": interval_scan,
+        "crossing_mode_robustness_scan": crossing_mode_robustness,
+        "mp21_negative_dG_scan": mp21_scan,
+        "smooth_transition_width_scan": smooth_width_scan,
+        "leave_one_host_out_jackknife": jackknife_summary,
+        "planck_null_tension": planck_null_tension,
+        "planck_prior_profiled_scan": planck_profiled_scan,
+        "n5584_boundary_diagnostic": n5584_diag,
         "ruchika_2306_check": ruchika_check,
         "ising_mc_checks": {
             "EGSM_SH0ES_20k": ising_mc_egsm,
@@ -684,7 +969,13 @@ def main() -> None:
         for tn in ["F19", "A22", "L24", "F25"]:
             zf = r["joint_fixedZP"][tn]["dchi2_trgb_incr"]
             zz = r["joint_freeZP"][tn]["dchi2_trgb_incr"]
-            print(f"     +{tn}: incr dchi2 (fixedZP={zf:+.2f}, freeZP={zz:+.2f})")
+            nf = r["joint_fixedZP"][tn]["dchi2"]
+            nz = r["joint_freeZP"][tn]["dchi2"]
+            print(f"     +{tn}: incr(fix={zf:+.2f}, free={zz:+.2f}) | net(fix={nf:+.2f}, free={nz:+.2f})")
+
+    print("\n=== EGSM SENSITIVITY CHECKS (dG=0.04) ===")
+    for k, v in egsm_sensitivity_checks.items():
+        print(f"  {k:34s}: {v:+.2f}")
 
     print("\n=== RUCHIKA 2306.05450 CHECK (dG=0.04, dT=22.4 Mpc) ===")
     rc = ruchika_check
@@ -693,11 +984,15 @@ def main() -> None:
     print(f"  WL (gamma=+1.46): dchi2={rc['SH0ES_at_WL_1p46']['dchi2']:+.2f}, H0={rc['SH0ES_at_WL_1p46']['H0']:.2f}")
     print(f"  Ch (gamma=-1.50): dchi2={rc['SH0ES_at_Ch_-1p50']['dchi2']:+.2f}, H0={rc['SH0ES_at_Ch_-1p50']['H0']:.2f}")
 
-    print("\n=== SCAN d_T (delta_G giving H0_true = 67.4) ===")
+    print("\n=== SCAN d_T (delta_G giving H0_true = 67.4; incr / net) ===")
     for r in scan_results:
-        print(f"  dT={r['d_T_Mpc']:4.1f}: best_dG={r['best_dG_SH0ES']:+.4f} (dchi2={r['best_dchi2_SH0ES']:+.2f}); "
-              f"dG(67.4)={r['dG_for_H0_67p4']:.4f}: SH0ES={r['dchi2_SH0ES_at_67p4']:+.2f}, "
-              f"+L24={r['dchi2_L24_freeZP_incr_at_67p4']:+.2f}, +F19={r['dchi2_F19_freeZP_incr_at_67p4']:+.2f}, +F25={r['dchi2_F25_freeZP_incr_at_67p4']:+.2f}")
+        print(f"  dT={r['d_T_Mpc']:4.1f} (nout={r['n_out_SH0ES']:2d}) dG={r['dG_for_H0_67p4']:.4f}: "
+              f"SH0ES={r['dchi2_SH0ES_at_67p4']:+6.2f} | "
+              f"L24={r['dchi2_L24_freeZP_incr_at_67p4']:+6.2f}({r['dchi2_L24_freeZP_net_at_67p4']:+6.2f}) "
+              f"F19={r['dchi2_F19_freeZP_incr_at_67p4']:+6.2f}({r['dchi2_F19_freeZP_net_at_67p4']:+6.2f}) "
+              f"F25={r['dchi2_F25_freeZP_incr_at_67p4']:+6.2f}({r['dchi2_F25_freeZP_net_at_67p4']:+6.2f}) "
+              f"A22={r['dchi2_A22_freeZP_incr_at_67p4']:+6.2f}({r['dchi2_A22_freeZP_net_at_67p4']:+6.2f}) | "
+              f"min={r['min_net_dchi2_at_67p4']:+6.2f}({r['min_net_catalog']})")
 
     print("\n=== DIAG TRGB STEP CHECKS ===")
     for k, v in diag_checks.items():
@@ -721,6 +1016,16 @@ def main() -> None:
     print("\n=== PURE 37x37 HOST TRGB-CEPH CHECKS (free ZP) ===")
     for tn, v in trgb_only_checks.items():
         print(f"  {tn}: n_out(22.4)={v['n_out_22.4']} dchi2_EGSM={v['dchi2_EGSM_22.4']:+.2f}, dchi2_OGSM={v['dchi2_OGSM_44.0']:+.2f}")
+
+    print("\n=== CEPHEID CROSSING-MODE ROBUSTNESS (H0=67.4, gamma_SN=+1.46) ===")
+    for r in crossing_mode_robustness:
+        print(f"  dT={r['d_T_Mpc']:4.1f}: 2nd={r['2nd']['dchi2_SH0ES']:+6.2f} 3rd={r['3rd']['dchi2_SH0ES']:+6.2f} "
+              f"mean={r['mean']['dchi2_SH0ES']:+6.2f} ising={r['ising']['dchi2_SH0ES']:+6.2f}")
+
+    print("\n=== MP21 NEGATIVE-delta_G BRANCH (gamma_SN=-1.50, H0=67.4) ===")
+    for r in mp21_scan:
+        print(f"  dT={r['d_T_Mpc']:4.1f}: dG={r['best_dG_in_neg045_0']:+.4f} H0={r['H0_achieved']:5.2f} "
+              f"SH0ES={r['dchi2_SH0ES']:+7.2f} (reaches={r['reaches_H0_67p4']})")
 
 
 if __name__ == "__main__":

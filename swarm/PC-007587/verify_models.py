@@ -10,13 +10,21 @@ Computes:
    (DEF) model (F=1, G_cosmo=G_GW=G_light=G_0), verifying transition dynamics,
    damping/dark-radiation, local gravity / GW / binary-pulsar bounds, AND
    numerical radial integration of interior self-screening across astrophysical objects.
-3. Class II: Thin-shell potential hierarchy, chameleon amplification bound,
+3. Class II: Thin-shell potential hierarchy, chameleon saturation cap and
+   screening dichotomy (+ exact Gauss-law n=3 polytrope WD check),
    symmetron/asymmetron matter-restoration & thin-shell bounds, and
    Bogomolny/Cauchy-Schwarz domain-wall/bubble-pocket bounds.
-4. Class III: c_T=1 Type Ia DHOST modified Lane-Emden ODE (n=3 WD Chandrasekhar
-   mass and n=3/2 convective red dwarf radius vs Y = 4*gamma_1 = -beta_1), with
-   analytic Y=0 checks and grid-refinement convergence table; plus Galileon/K-mouflage
-   monotonicity ratios.
+4. Class III: c_T=1 Type Ia DHOST in BOTH regimes:
+   (III.b-1) GW-decay-safe alpha_H + 2*beta_1 = 0 (Crisostomi, Lewandowski &
+   Vernizzi 2019, 1903.11591): beta_1 >= 0 stellar existence bound, universal
+   G_in(t) = [8 pi M^2(t) (1 - beta_1(t))^2]^{-1}, and GW standard-siren shift;
+   (III.b-2) quartic Vainshtein-breaking alpha_H + 2*beta_1 != 0 (requires UV
+   breakdown below LIGO scale Lambda_3; Dima & Vernizzi 2018): exact nonlinear
+   modified Lane-Emden ODE (n=3 WD Chandrasekhar mass and n=3/2 convective RD)
+   finding the Y_past required at fixed G_N (and static-Y reference only),
+   Koyama & Sakstein (2015) Eddington n=3 past-Sun & 7 M_sun luminosity check,
+   and 1D radiative Kramers+pp collocation BVP check, with analytic Y=0 checks
+   and grid/tolerance convergence; plus Galileon/K-mouflage monotonicity ratios.
 5. Class IV: DM-baryon disformal/conformal model (1907.03775) GW170817 bound on
    Q/R and baryon backreaction instability ratio |2 R_X rho_b / (2 P_X)|.
 6. Linear growth factor ODE (D(z), sigma_8/S_8 shift) and solar/paleoclimate/Kepler
@@ -24,7 +32,7 @@ Computes:
 
 Run single-threaded:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-  TMPDIR=$PWD/.tmp/PC-007587 python3 submission/PC-007587/verify_models.py
+  TMPDIR=$PWD/.tmp/PC-007587 python3 verify_models.py
 """
 from __future__ import annotations
 
@@ -34,7 +42,8 @@ import os
 from pathlib import Path
 
 import numpy as np
-from scipy.integrate import solve_ivp
+from scipy.integrate import solve_bvp, solve_ivp
+from scipy.optimize import brentq
 
 OUT_PATH = Path(__file__).resolve().parent / "model_results.json"
 
@@ -563,10 +572,95 @@ def part2_hidden_def_model() -> dict:
             row[f"Q_unif_b{int(b2)}"] = q_u
         obj_screening.append(row)
 
+    # Exact coupled nonlinear n=3 WD Lane-Emden + DEF Klein-Gordon system:
+    #   theta' = -mu/xi^2 - (delta_G / C_def) * u * v,   mu' = xi^2 * theta^3,
+    #   u' = v,   v' = -2*v/xi + C_def * theta^3 * u,   u(xi_1) + xi_1*v(xi_1) = 1,
+    # where C_def = 2 * beta_2 * (xi_1 / mu_1) * Phi_WD, giving exact M_Ch / M_Ch,GR = mu_1 / mu_1,GR.
+    def solve_coupled_def_wd(beta2_v: float, dG_v: float, Phi_WD_v: float, rtol: float = 1e-11):
+        xi1_gr, mu1_gr = 6.89684862, 2.01823595
+        C_def = 2.0 * beta2_v * (xi1_gr / mu1_gr) * Phi_WD_v
+
+        def _integ(uc: float, Cv: float):
+            def _rhs(xi, y):
+                th, mu, u, v = y
+                if th <= 0.0:
+                    return [-mu / (xi * xi), 0.0, v, -2.0 * v / xi]
+                th3 = th ** 3
+                return [-mu / (xi * xi) - (dG_v / Cv) * u * v, xi * xi * th3, v, -2.0 * v / xi + Cv * th3 * u]
+            def _hit0(xi, y):
+                return y[0]
+            _hit0.terminal = True
+            _hit0.direction = -1
+            x0 = 1e-5
+            y0 = [1.0 - (1.0 + dG_v * uc * uc) * x0 * x0 / 6.0, x0**3 / 3.0,
+                  uc * (1.0 + Cv * x0 * x0 / 6.0), uc * Cv * x0 / 3.0]
+            s = solve_ivp(_rhs, (x0, 12.0), y0, events=_hit0, method="DOP853", rtol=rtol, atol=rtol * 1e-2)
+            x1 = float(s.t_events[0][0])
+            _, m1, u1, v1 = [float(z) for z in s.y_events[0][0]]
+            return x1, m1, u1, v1, (u1 + x1 * v1) - 1.0
+
+        for _ in range(5):
+            uc_s = float(brentq(lambda c: _integ(c, C_def)[4], 1e-4, 1.0, xtol=1e-12))
+            x1, m1, u1, v1, _ = _integ(uc_s, C_def)
+            C_new = 2.0 * beta2_v * (x1 / m1) * Phi_WD_v
+            if abs(C_new - C_def) / C_def < 1e-11:
+                break
+            C_def = C_new
+        m_rat = m1 / mu1_gr
+        dG_ex = m_rat**(-2.0 / 3.0) - 1.0
+        return {
+            "beta_2": beta2_v,
+            "delta_G_ext": dG_v,
+            "Phi_WD": Phi_WD_v,
+            "u_center": uc_s,
+            "Q_ext": float((x1 * x1 * v1) / (C_def * m1)),
+            "M_Ch_over_GR": m_rat,
+            "frac_M_Ch_shift": m_rat - 1.0,
+            "dG_WD_exact": dG_ex,
+            "suppression_dG_WD_over_dG_ext": dG_ex / dG_v,
+        }
+
+    Phi_wd3000 = 1.4 * G_SI * M_SUN / (3.0e6 * C_SI**2)
+    Phi_wd5000 = 1.4 * G_SI * M_SUN / (5.0e6 * C_SI**2)
+    coupled_def_wd = []
+    for wd_lbl, Phi_w in [("WD_3000km", Phi_wd3000), ("WD_5000km", Phi_wd5000)]:
+        for b2 in [100.0, 300.0, 1000.0]:
+            rw = solve_coupled_def_wd(b2, 0.04, Phi_w)
+            rw["wd_model"] = wd_lbl
+            coupled_def_wd.append(rw)
+    _def_unsc = solve_coupled_def_wd(1e-3, 0.04, Phi_wd3000)
+    _def_c9 = solve_coupled_def_wd(1000.0, 0.04, Phi_wd3000, rtol=1e-9)
+    _def_c12 = solve_coupled_def_wd(1000.0, 0.04, Phi_wd3000, rtol=1e-12)
+    coupled_def_wd_conv = {
+        "unscreened_beta2_1e-3_dG_WD": _def_unsc["dG_WD_exact"],
+        "b1000_dG_WD_rtol_1e-9": _def_c9["dG_WD_exact"],
+        "b1000_dG_WD_rtol_1e-12": _def_c12["dG_WD_exact"],
+        "abs_diff": abs(_def_c9["dG_WD_exact"] - _def_c12["dG_WD_exact"]),
+    }
+    # Universal n=3 polytrope symmetron thin-shell check: inside a dense WD (rho >> rho_*),
+    # A(phi) = 1 + phi^2/(2 M^2) obeys the identical interior Klein-Gordon equation with beta_2 = (M_Pl/M)^2.
+    # At the uniform-sphere threshold x = sqrt(6 Phi_WD) M_Pl / M = 1 (beta_2 = 1/(6 Phi_WD)):
+    _b2_x1 = 1.0 / (6.0 * Phi_wd3000)
+    _sym_x1 = solve_coupled_def_wd(_b2_x1, 0.04, Phi_wd3000)
+    _b2_half = float(brentq(lambda b: solve_coupled_def_wd(b, 0.04, Phi_wd3000)["suppression_dG_WD_over_dG_ext"] - 0.5, 1.0, _b2_x1))
+    _tight_fac = _b2_x1 / _b2_half
+    symmetron_n3_check = {
+        "suppression_at_uniform_x1": _sym_x1["suppression_dG_WD_over_dG_ext"],
+        "Q_ext_at_uniform_x1": _sym_x1["Q_ext"],
+        "u_center_at_uniform_x1": _sym_x1["u_center"],
+        "x_max_for_50pct_unscreened_n3_WD": math.sqrt(6.0 * _b2_half * Phi_wd3000),
+        "rho_star_tightening_factor_50pct": _tight_fac,
+        "rho_star_max_5000km_dG004_50pct": (4.0 / (3.0 * 0.04 * Phi_wd5000)) / _tight_fac,
+        "rho_star_max_3000km_dG004_50pct": (4.0 / (3.0 * 0.04 * Phi_wd3000)) / _tight_fac,
+    }
+
     return {
         "alpha_limit_cassini_1sig": alpha_limit_cassini,
         "benchmarks": model_rows,
         "polytrope_screening_convergence": screen_conv,
+        "coupled_nonlinear_def_wd": coupled_def_wd,
+        "coupled_nonlinear_def_wd_convergence": coupled_def_wd_conv,
+        "symmetron_n3_polytrope_check": symmetron_n3_check,
         "def_ode_egsm_b300": def_ode_egsm,
         "def_ode_sweep": def_ode_sweep,
         "def_ode_convergence": def_ode_conv,
@@ -595,15 +689,110 @@ def part3_screened_and_walls() -> dict:
     for name, M, R in objects:
         Phi_N = G_SI * M / (R * C_SI**2)
         rho = M / ((4.0 / 3.0) * math.pi * R**3)
-        # If chameleon partially screens WD so Delta G_WD/G_N = 0.04 (or 0.11), then for any object
-        # with smaller Phi_N: Delta G_obj / G_N = min(2 beta^2, (Phi_WD/Phi_obj) * 0.04)
+        # Potential ratio Phi_WD / Phi_obj; note the actual chameleon shift in the same
+        # environment is Delta G_obj / G_N = min(2*beta^2, delta_G * Phi_WD / Phi_obj),
+        # so the amplification factor is capped by min(2*beta^2 / delta_G, Phi_WD / Phi_obj).
         hierarchy.append({
             "object": name,
             "Phi_N": Phi_N,
             "rho_g_cm3": rho * 1e-3,
             "rho_over_rhoc0": rho / RHO_C0,
-            "amp_ratio_vs_WD3000": Phi_wd_ref / Phi_N,
-            "amp_ratio_vs_WD5000": Phi_wd_5000 / Phi_N,
+            "phi_ratio_WD3000_over_obj": Phi_wd_ref / Phi_N,
+            "phi_ratio_WD5000_over_obj": Phi_wd_5000 / Phi_N,
+        })
+
+    # Exact chameleon saturation/screening dichotomy:
+    # To achieve Delta G_WD / G_N = delta_G in an unscreened outer galaxy requires
+    # 2*beta^2 >= delta_G and chi_c,out = (delta_G / (2*beta^2)) * Phi_WD.
+    Phi_mw = 1.0e-6
+    Phi_sun = G_SI * M_SUN / (R_SUN * C_SI**2)
+    Phi_ceph = 7.0 * G_SI * M_SUN / (50.0 * R_SUN * C_SI**2)
+    rho_ism_over_rhoc = 1.67e-21 / RHO_C0
+    cassini_lim = 2.3e-5
+    chameleon_dichotomy = []
+    for dG in [0.04, 0.11]:
+        for wd_label, Phi_wd in [("WD_3000km", Phi_wd_ref), ("WD_5000km", Phi_wd_5000)]:
+            # Regime 1: minimal coupling 2*beta^2 = delta_G (amplification = 1x, unscreened WD)
+            chi_min_coupling = Phi_wd
+            gamma_ppn_min_coupling = 2.0 * dG / (1.0 + dG)
+            lam_ism_min_kpc = math.sqrt(2.0 * chi_min_coupling / (3.0 * rho_ism_over_rhoc)) * H_INV_MPC * 1e3
+            # Regime 2: Hu-Sawicki f(R) with 2*beta^2 = 1/3 (max amplification = (1/3)/delta_G)
+            two_b2_fR = 1.0 / 3.0
+            chi_fR = (dG / two_b2_fR) * Phi_wd
+            fR0_req = (2.0 / 3.0) * chi_fR
+            amp_cap_fR = two_b2_fR / dG
+            lam_ism_fR_kpc = math.sqrt(2.0 * chi_fR / (3.0 * rho_ism_over_rhoc)) * H_INV_MPC * 1e3
+            # Regime 3: MW-screened (chi_c,out <= Phi_MW) or Sun-screened (chi_c,out <= Phi_sun)
+            two_b2_mw_screen = dG * (Phi_wd / Phi_mw)
+            two_b2_sun_screen = dG * (Phi_wd / Phi_sun)
+            chameleon_dichotomy.append({
+                "delta_G": dG,
+                "wd_model": wd_label,
+                "Phi_WD": Phi_wd,
+                "min_coupling_2b2": dG,
+                "min_coupling_max_amp": 1.0,
+                "min_coupling_chi_c": chi_min_coupling,
+                "min_coupling_chi_over_PhiMW": chi_min_coupling / Phi_mw,
+                "min_coupling_chi_over_PhiSun": chi_min_coupling / Phi_sun,
+                "min_coupling_lambda_ISM_kpc": lam_ism_min_kpc,
+                "min_coupling_abs_gammaPPN_minus1_unscreened": gamma_ppn_min_coupling,
+                "min_coupling_cassini_violation_factor": gamma_ppn_min_coupling / cassini_lim,
+                "fR_2b2": two_b2_fR,
+                "fR_max_amp_factor": amp_cap_fR,
+                "fR_chi_c": chi_fR,
+                "fR_abs_fR0_required": fR0_req,
+                "fR_chi_over_PhiMW": chi_fR / Phi_mw,
+                "fR_chi_over_PhiSun": chi_fR / Phi_sun,
+                "fR_lambda_ISM_kpc": lam_ism_fR_kpc,
+                "MW_screened_min_2b2": two_b2_mw_screen,
+                "MW_screened_outer_Ceph_DeltaG_over_G": two_b2_mw_screen,
+                "MW_screened_outer_Ceph_amp_factor": two_b2_mw_screen / dG,
+                "Sun_screened_min_2b2": two_b2_sun_screen,
+                "Sun_screened_outer_Ceph_DeltaG_over_G": two_b2_sun_screen,
+                "Sun_screened_outer_Ceph_amp_factor": two_b2_sun_screen / dG,
+                "Phi_Cepheid_unscreened_in_MW_regime": Phi_ceph < Phi_mw,
+            })
+
+    # Exact Gauss-law chameleon thin-shell check for an n=3 polytropic WD vs uniform sphere
+    # (Davis, Lim, Sakstein & Shaw 2012, PRD 85, 123006):
+    # Integrating r^2 phi' = (beta / (4 pi M_Pl)) (M(r) - M(r_s)) from r_s to infinity gives
+    #   chi_c / Phi_surf = 1 + (xi_1 / mu_1) * [theta(xi_s) - mu(xi_s) / xi_s],
+    # compared to 1.5 * [1 - (1 - Q)^(2/3)] for an exact uniform sphere and Q in the thin-shell approx.
+    def _le_n3_rhs(xi, y):
+        th, mu = y
+        if th <= 0.0:
+            return [-mu / (xi * xi), 0.0]
+        return [-mu / (xi * xi), xi * xi * (th ** 3)]
+    def _hit0(xi, y):
+        return y[0]
+    _hit0.terminal = True
+    _hit0.direction = -1
+    _sol_le3 = solve_ivp(_le_n3_rhs, (1e-6, 10.0), [1.0 - 1e-12 / 6.0, 1e-18 / 3.0],
+                         events=_hit0, method="DOP853", rtol=1e-12, atol=1e-14, dense_output=True)
+    _xi1_3, _mu1_3 = float(_sol_le3.t_events[0][0]), float(_sol_le3.y_events[0][0][1])
+    polytrope_chameleon_check = []
+    for _lbl, _Q in [
+        ("fR_dG004_Q012", 0.12),
+        ("fR_dG011_Q033", 0.33),
+        ("min_coupling_Q100", 1.00),
+    ]:
+        _unif_exact = 1.5 * (1.0 - (1.0 - _Q) ** (2.0 / 3.0))
+        if _Q >= 1.0:
+            _xi_s = 0.0
+            _poly_exact = 1.0 + _xi1_3 / _mu1_3
+        else:
+            _xi_s = float(brentq(lambda x: _sol_le3.sol(x)[1] / _mu1_3 - (1.0 - _Q), 1e-5, _xi1_3))
+            _th_s, _mu_s = _sol_le3.sol(_xi_s)
+            _poly_exact = float(1.0 + (_xi1_3 / _mu1_3) * (_th_s - _mu_s / _xi_s))
+        polytrope_chameleon_check.append({
+            "case": _lbl,
+            "Q_mass_fraction": _Q,
+            "thin_shell_approx_chi_over_Phi": _Q,
+            "uniform_sphere_exact_chi_over_Phi": _unif_exact,
+            "n3_polytrope_exact_chi_over_Phi": _poly_exact,
+            "ratio_poly_over_thinshell": _poly_exact / _Q,
+            "ratio_poly_over_uniform": _poly_exact / _unif_exact,
+            "xi_s_over_xi1": _xi_s / _xi1_3,
         })
 
     # Symmetron/asymmetron exact bounds (A = 1 + phi^2 / (2 M^2), beta_+ = M_Pl phi_+ / M^2, 2 beta_+^2 >= delta_G)
@@ -675,6 +864,8 @@ def part3_screened_and_walls() -> dict:
 
     return {
         "thin_shell_hierarchy": hierarchy,
+        "chameleon_dichotomy": chameleon_dichotomy,
+        "polytrope_n3_chameleon_check": polytrope_chameleon_check,
         "symmetron_interior_bounds": sym_bounds,
         "symmetron_thinshell_bounds": sym_thinshell,
         "bare_F_domain_wall_bounds": wall_bounds,
@@ -684,8 +875,9 @@ def part3_screened_and_walls() -> dict:
 def solve_dhost_lane_emden(n: float, Y: float, h: float = 1e-3, xi_max: float = 12.0) -> tuple[float, float, float]:
     """Exact RK4 integration of the DHOST Vainshtein-breaking modified Lane-Emden equation.
 
-    From Saltas & Lopes 2019 (1909.02552) eq. (3) and Dima & Vernizzi 2018 (1712.04731) eq. (15)
-    with Y = 4 * gamma_1 = -beta_1 (after GW170817 c_T=1, alpha_V=-alpha_H, and GW decay alpha_H=0):
+    From Saltas & Lopes 2019 (1909.02552) eq. (3) and Dima & Vernizzi 2018 (1712.04731) eqs. (15, 21)
+    with Y = 4 * gamma_1 = -2*(alpha_H + beta_1)^2 / (alpha_H + 2*beta_1) (quartic Vainshtein-breaking
+    c_T=1 Type Ia DHOST branch, alpha_H + 2*beta_1 != 0, requiring UV physics below LIGO scale Lambda_3):
         dP/dr = -G M(r) rho / r^2 - (G Y / 4) M''(r) rho.
     Using M'(r) = 4 pi r^2 rho, M''(r) = 8 pi r rho + 4 pi r^2 rho', and Lane-Emden variables
     rho = rho_c theta^n, P = K rho^(1+1/n), r = alpha xi, alpha^2 = (n+1) K rho_c^(1/n - 1) / (4 pi G):
@@ -758,49 +950,63 @@ def solve_dhost_lane_emden(n: float, Y: float, h: float = 1e-3, xi_max: float = 
 
 
 def part3b_dhost_and_vainshtein() -> dict:
-    """Class III: DHOST Vainshtein breaking (Lane-Emden) and Galileon/K-mouflage ratios."""
+    """Class III: Type Ia DHOST (both GW-decay-safe alpha_H = -2*beta_1 and
+    quartic Vainshtein-breaking alpha_H + 2*beta_1 != 0) and Galileon/K-mouflage ratios."""
+    # Regime III.b-1: GW-decay-safe c_T = 1 Type Ia DHOST (alpha_V = -alpha_H,
+    # alpha_H + 2*beta_1 = 0; Creminelli et al. 2018 fn. 4, Crisostomi, Lewandowski &
+    # Vernizzi 2019 arXiv:1903.11591).
+    # Inside every non-relativistic star:
+    #   beta_1(t) < 0 is excluded at ALL epochs (non-1/r^2 singular potential, eq. 35 of 1903.11591).
+    #   beta_1(t) >= 0 gives exact inverse-square gravity with UNIVERSAL interior coupling:
+    #     G_in(t) = 1 / [8 pi M^2(t) (1 - beta_1(t))^2].
+    gw_safe_dhost = []
+    for label, dG in [("EGSM_dG004", 0.04), ("OGSM_dG011", 0.11), ("MP21_dG-010", -0.10)]:
+        # Pure-beta_1(t) step at constant M^2 (with beta_1(t_0) = 0):
+        # (1 - beta_1,past)^{-2} = 1 + delta_G => beta_1,past = 1 - (1 + delta_G)^{-1/2}
+        beta1_past = 1.0 - (1.0 + dG)**(-0.5)
+        # Pure-M^2(t) step at beta_1 = 0: M_past^2/M_0^2 = 1/(1+delta_G)
+        # => d_L^GW / d_L^EM = M(0) / M(z > z_T) = sqrt(1 + delta_G)
+        dl_gw_over_em = math.sqrt(1.0 + dG)
+        gw_safe_dhost.append({
+            "benchmark": label,
+            "delta_G": dG,
+            "pure_beta1_past_if_M_const": beta1_past,
+            "pure_beta1_allowed_by_stellar_existence": beta1_past >= 0.0,
+            "pure_M_dLGW_over_dLEM_beyond_dT": dl_gw_over_em,
+            "pure_M_dLGW_frac_shift": dl_gw_over_em - 1.0,
+        })
+
+    # Regime III.b-2: Quartic Vainshtein-breaking DHOST (alpha_H + 2*beta_1 != 0,
+    # requires UV breakdown below LIGO cutoff Lambda_3; Dima & Vernizzi 2018 1712.04731).
     # Analytic Y=0 checks:
     # n=3:   xi_1 = 6.8968486, mu_1 = 2.0182360
     # n=3/2: xi_1 = 3.6537537, mu_1 = 2.7140551
     xi1_3_0, mu1_3_0, _ = solve_dhost_lane_emden(3.0, 0.0, h=1e-3)
     xi1_15_0, mu1_15_0, _ = solve_dhost_lane_emden(1.5, 0.0, h=1e-3)
 
-    # Scan Y across helioseismology bound [-1.8e-3, +1.2e-3] and wider [-0.05, +0.10]
-    Y_vals = [-0.05, -0.01, -0.0018, 0.0, 0.0012, 0.01, 0.05, 0.10]
+    # Scan Y across static helioseismology reference [-1.8e-3, +1.2e-3] and nonlinear past range [-0.66, +0.70]
+    Y_vals = [-0.66, -0.60, -0.40, -0.22, -0.05, -0.01, -0.0018, 0.0, 0.0012, 0.01, 0.05, 0.10, 0.40, 0.65]
     wd_table = []
     rd_table = []
     for Y in Y_vals:
-        x3, m3, _ = solve_dhost_lane_emden(3.0, Y, h=1e-3)
+        x3, m3, _ = solve_dhost_lane_emden(3.0, Y, h=1e-3, xi_max=25.0)
         # For n=3 WD: M_Ch(Y) / M_Ch(0) = mu_1(Y) / mu_1(0)
         wd_table.append({
             "Y": Y,
             "gamma_1": Y / 4.0,
+            "G_eff_center_over_GN": 1.0 + 1.5 * Y,
             "xi_1": x3,
             "mu_1": m3,
             "M_Ch_over_GR": m3 / mu1_3_0,
             "frac_M_Ch_shift": m3 / mu1_3_0 - 1.0,
             "implied_G_eff_frac_from_Mch": (m3 / mu1_3_0)**(-2.0 / 3.0) - 1.0,
         })
-        x15, m15, _ = solve_dhost_lane_emden(1.5, Y, h=1e-3)
-        # For n=3/2 fully convective red dwarf with H^- opacity (eq. 12 of 2610.04048):
-        #   K(Y) = 4 pi G R M^(1/3) / ((5/2) xi_1 mu_1^(1/3))  (since P_c = K rho_c^(5/3), alpha^2 = 5K/(8piG)rho_c^(-1/3))
-        # Let's track the exact Lane-Emden coefficient shift at fixed M, G, and K:
-        # From M = 4 pi alpha^3 rho_c mu_1 and alpha = R / xi_1:
-        #   R = xi_1 * alpha,  alpha^2 = (5/2) K rho_c^(-1/3) / (4 pi G),  rho_c = M xi_1^3 / (4 pi R^3 mu_1).
-        #   => R^2 / xi_1^2 ~ K * (R^3 mu_1 / (M xi_1^3))^(1/3) / G = K R mu_1^(1/3) / (G M^(1/3) xi_1)
-        #   => K / (G R M^(1/3)) ~ 1 / (xi_1 * mu_1^(1/3))  (adiabatic constant!)
-        # For the nuclear-equilibrium RD (using 2610.04048 eqs. 6-13):
-        #   rho_c = C_rho * M/R^3 with C_rho = xi_1^3/(4 pi mu_1)
-        #   T_c   = C_T * G M/R     with C_T   = (1/((5/2)*theta_c_ratio)) ... exact: P_c = (4pi G alpha^2 rho_c^2)/(5/2)
-        #           = (2/5) 4pi G rho_c^2 (R/xi_1)^2, so P_c/rho_c = (2/5) (xi_1/mu_1) G M/R!
-        #   Check exact ratio: mu_1 = xi_1^3/(4pi rho_c R^3/M) -> rho_c R^2 = M xi_1^3 / (4pi R mu_1)
-        #   => P_c / rho_c = (2/5) 4pi G (R^2/xi_1^2) * M xi_1^3 / (4pi R mu_1) = (2/5) (xi_1 / mu_1) G M / R!
-        #   (Check Y=0: xi_1=3.65375, mu_1=2.71406 => (2/5)*3.65375/2.71406 = 0.5385, matches Kippenhahn exact n=3/2!)
-        #   So: G_eff_eq / G_0 in core scales as C_T(Y)/C_T(0) = (xi_1/mu_1) / (xi_1_0/mu_1_0)!!
+        x15, m15, _ = solve_dhost_lane_emden(1.5, Y, h=1e-3, xi_max=25.0)
         cT_ratio = (x15 / m15) / (xi1_15_0 / mu1_15_0)
         cRho_ratio = (x15**3 / m15) / (xi1_15_0**3 / mu1_15_0)
         rd_table.append({
             "Y": Y,
+            "G_eff_center_over_GN": 1.0 + 1.5 * Y,
             "xi_1": x15,
             "mu_1": m15,
             "c_T_over_GR": cT_ratio,
@@ -808,27 +1014,291 @@ def part3b_dhost_and_vainshtein() -> dict:
             "K_fixed_R_ratio_adiabatic": (x15 * m15**(1.0 / 3.0)) / (xi1_15_0 * mu1_15_0**(1.0 / 3.0)),
         })
 
-    # Convergence check for Y = +0.01 (n=3) and Y = -0.0018 (n=3/2)
+    # Exact nonlinear Y_past roots required to match SN Ia M_Ch shifts purely via Y(t) at fixed G_N,
+    # PLUS exact Eddington n=3 standard-model past-Sun & 7 M_sun Cepheid luminosity shifts
+    # (Koyama & Sakstein 2015, arXiv:1502.06872, eqs. 42-44: (1-beta)/beta^4 = (mu_1(0)/mu_1(Y))^2 (M/M_Edd)^2).
+    def find_Y_past_root(target_ratio: float, lo: float, hi: float, h_step: float = 3e-4) -> float:
+        _, m0_h, _ = solve_dhost_lane_emden(3.0, 0.0, h=h_step, xi_max=25.0)
+        return float(brentq(lambda Yv: solve_dhost_lane_emden(3.0, Yv, h=h_step, xi_max=25.0)[1] / m0_h - target_ratio, lo, hi))
+
+    def eddington_L_ratio(M_Msun: float, m_ratio: float, mu_mol: float = 0.61) -> float:
+        """L(M, Y)/L(M, 0) = (1 - beta(Y)) / (1 - beta(0)) where m_ratio = mu_1(Y)/mu_1(0)."""
+        M_Edd = 18.3 / (mu_mol**2)
+        def solve_beta(om_inv_sq):
+            rhs = om_inv_sq * (M_Msun / M_Edd)**2
+            return float(brentq(lambda b: (1.0 - b) / (b**4) - rhs, 1e-6, 1.0 - 1e-15))
+        b0 = solve_beta(1.0)
+        bY = solve_beta(1.0 / (m_ratio**2))
+        return (1.0 - bY) / (1.0 - b0)
+
+    # Cross-check against Koyama & Sakstein (2015) Fig. 3 (1 M_sun, mu=0.5: Y=0.1 -> >0.95, Y=0.2 -> ~0.90)
+    _, m_01, _ = solve_dhost_lane_emden(3.0, 0.10, h=3e-4, xi_max=25.0)
+    _, m_02, _ = solve_dhost_lane_emden(3.0, 0.20, h=3e-4, xi_max=25.0)
+    _, m_00, _ = solve_dhost_lane_emden(3.0, 0.00, h=3e-4, xi_max=25.0)
+    ks15_check = {
+        "L_ratio_1Msun_mu05_Y0p1": eddington_L_ratio(1.0, m_01 / m_00, 0.50),
+        "L_ratio_1Msun_mu05_Y0p2": eddington_L_ratio(1.0, m_02 / m_00, 0.50),
+    }
+
+    target_wl = (H0_SHOES_KMS_MPC / H0_PLANCK_KMS_MPC)**(-2.0 / 0.97)
+    target_egsm = 1.04**(-1.5)
+    target_ch = (H0_SHOES_KMS_MPC / H0_PLANCK_KMS_MPC)**2.0
+    Y_past_requirements = []
+    for label, tgt, lo, hi in [
+        ("Pure_SN_WL_DeltaMB_-0.175", target_wl, -0.665, 0.0),
+        ("EGSM_MCh_shift_dG004", target_egsm, -0.665, 0.0),
+        ("Naive_Chandrasekhar_DeltaMB_-0.175", target_ch, 0.0, 1.0),
+    ]:
+        Yv = find_Y_past_root(tgt, lo, hi, h_step=3e-4)
+        x15, m15, _ = solve_dhost_lane_emden(1.5, Yv, h=3e-4, xi_max=25.0)
+        x15_0, m15_0, _ = solve_dhost_lane_emden(1.5, 0.0, h=3e-4, xi_max=25.0)
+        L_sun_past_over_0 = eddington_L_ratio(1.0, tgt, 0.61)
+        L_ceph_past_over_0 = eddington_L_ratio(7.0, tgt, 0.61)
+        S_step_0_over_past = 1.0 / L_sun_past_over_0  # fixed G_N => fixed Earth orbital radius a
+        dF_step = 238.0 * (S_step_0_over_past - 1.0)
+        dT_bb = 255.0 * (S_step_0_over_past**0.25 - 1.0)
+        Y_past_requirements.append({
+            "case": label,
+            "target_MCh_over_GR": tgt,
+            "target_frac_MCh_shift": tgt - 1.0,
+            "Y_past_required_fixed_GN": Yv,
+            "G_eff_center_over_GN_at_Y_past": 1.0 + 1.5 * Yv,
+            "cT_RD_over_GR_at_Y_past": (x15 / m15) / (x15_0 / m15_0),
+            "Eddington_L_sun_past_over_0": L_sun_past_over_0,
+            "Eddington_L0_over_Lpast_sun": S_step_0_over_past,
+            "Eddington_solar_dF_Wm2_fixed_a": dF_step,
+            "Eddington_solar_dT_bb_K_fixed_a": dT_bb,
+            "Eddington_solar_dT_ECS3_K_fixed_a": dF_step / 1.23,
+            "Eddington_L_7Msun_past_over_0": L_ceph_past_over_0,
+            "Eddington_dM_bol_7Msun_mag": -2.5 * math.log10(L_ceph_past_over_0),
+        })
+
+    # Convergence check for Y = +0.01 (n=3), Y = -0.0018 (n=3/2), and nonlinear root Y_past (Pure-SN WL)
     ref_wd = solve_dhost_lane_emden(3.0, 0.01, h=1e-4)
     ref_rd = solve_dhost_lane_emden(1.5, -0.0018, h=1e-4)
+    ref_Ywl = find_Y_past_root(target_wl, -0.665, 0.0, h_step=1e-4)
     conv_le = []
     for h in [1e-2, 3e-3, 1e-3, 3e-4, 1e-4]:
         wd = solve_dhost_lane_emden(3.0, 0.01, h=h)
         rd = solve_dhost_lane_emden(1.5, -0.0018, h=h)
+        ywl_h = find_Y_past_root(target_wl, -0.665, 0.0, h_step=h)
         conv_le.append({
             "h": h,
             "wd_mu1": wd[1],
             "wd_abs_err_vs_1e-4": abs(wd[1] - ref_wd[1]),
             "rd_xi1": rd[0],
             "rd_abs_err_vs_1e-4": abs(rd[0] - ref_rd[0]),
+            "Y_past_WL_root": ywl_h,
+            "Y_past_WL_abs_err_vs_1e-4": abs(ywl_h - ref_Ywl),
         })
 
     # Finite-difference sensitivity d ln M_Ch / dY at Y = 0
     _, mp, _ = solve_dhost_lane_emden(3.0, 1e-4, h=3e-4)
     _, mm, _ = solve_dhost_lane_emden(3.0, -1e-4, h=3e-4)
     dlnMch_dY = (math.log(mp) - math.log(mm)) / 2e-4
-    # Compare analytic central value: G_eff(0)/G_N = 1 + 1.5 Y => naive M_Ch ~ G^(-3/2) gives -2.25 Y!
-    # Actual star has d rho/dr < 0 in envelope, which flips/cancels sign — exact numerical result!
+
+    # 1D radiative Kramers-opacity (kappa ~ rho T^-3.5) + pp-chain (eps ~ rho T^4) ideal-gas star
+    # in quartic Vainshtein-breaking DHOST gravity via 4th-order collocation BVP in regular variables
+    # (W = ln(P / T^4.25), T, m, l), verifying solar-like radiative main-sequence luminosity shifts
+    # beyond the constant-opacity Eddington n=3 standard model.
+    def _solve_kramers_bvp(Y_val: float, init_sol=None, s0: float = 1e-3, s1: float = 0.995, tol: float = 1e-8, n_init: int = 220):
+        def ode(s, y, p):
+            W, T, m, l = y
+            dc, xs, ms, ls = p
+            x = xs * s
+            eW = np.exp(W)
+            d = eW * (T ** 3.25)
+            dT_dx = -(eW * eW * l) / (x * x)
+            q = 0.25 * (x * x) * eW * (T ** 2.25)
+            den = 1.0 + Y_val * q
+            dW_dx = (-m / (x * x) - 4.25 * dT_dx - 3.25 * Y_val * q * dT_dx - (2.0 / x) * Y_val * q * T) / (T * den)
+            return xs * np.vstack([dW_dx, dT_dx, x * x * d, x * x * d * d * (T ** 4)])
+
+        def bc(ya, yb, p):
+            dc, xs, ms, ls = p
+            x0, x1 = xs * s0, xs * s1
+            P0 = dc - 0.5 * (1.0 / 3.0 + 0.5 * Y_val) * (dc ** 2) * (x0 ** 2)
+            T0 = 1.0 - (dc ** 3 / 6.0) * (x0 ** 2)
+            W0 = math.log(P0) - 4.25 * math.log(T0)
+            T1 = (ms / 4.25) * (1.0 / x1 - 1.0 / xs)
+            W1 = 0.5 * math.log(ms / (4.25 * ls))
+            return np.array([
+                ya[0] - W0, ya[1] - T0, ya[2] - (dc / 3.0) * (x0 ** 3), ya[3] - (dc ** 2 / 3.0) * (x0 ** 3),
+                yb[0] - W1, yb[1] - T1, yb[2] - ms, yb[3] - ls,
+            ])
+
+        th = np.linspace(0.0, math.pi, n_init)
+        s_grid = s0 + (s1 - s0) * 0.5 * (1.0 - np.cos(th))
+        if init_sol is None:
+            dc0, xs0, ms0, ls0 = 0.712075, 14.30553, 16.01873, 1.306425
+            xm = 0.35 * xs0
+            x0, x1 = s0 * xs0, s1 * xs0
+            def r0_fn(x, y):
+                W, T, m, l = y
+                eW = math.exp(W)
+                d = eW * (T ** 3.25)
+                dT = -(eW * eW * l) / (x * x)
+                return [(-m / (x * x) - 4.25 * dT) / T, dT, x * x * d, x * x * d * d * (T ** 4)]
+            P0 = dc0 - (1.0 / 6.0) * dc0**2 * x0**2
+            T0 = 1.0 - (dc0**3 / 6.0) * x0**2
+            y0 = [math.log(P0) - 4.25 * math.log(T0), T0, (dc0 / 3.0) * x0**3, (dc0**2 / 3.0) * x0**3]
+            T1 = (ms0 / 4.25) * (1.0 / x1 - 1.0 / xs0)
+            W1 = 0.5 * math.log(ms0 / (4.25 * ls0))
+            so = solve_ivp(r0_fn, (x0, xm), y0, method="DOP853", rtol=1e-10, dense_output=True)
+            si = solve_ivp(r0_fn, (x1, xm), [W1, T1, ms0, ls0], method="DOP853", rtol=1e-10, dense_output=True)
+            y_init = np.array([so.sol(sv * xs0) if sv * xs0 <= xm else si.sol(sv * xs0) for sv in s_grid]).T
+            p_init = np.array([dc0, xs0, ms0, ls0])
+        else:
+            y_init = init_sol.sol(np.clip(s_grid, init_sol.x[0], init_sol.x[-1]))
+            p_init = init_sol.p
+
+        sol = solve_bvp(ode, bc, s_grid, y_init, p=p_init, tol=tol, max_nodes=6000)
+        assert sol.success, f"Kramers BVP failed at Y={Y_val}: {sol.message}"
+        dc, xs, ms, ls = [float(v) for v in sol.p]
+        s_ev = np.linspace(s0, s1, 4000)
+        W_a, T_a, m_a, l_a = sol.sol(s_ev)
+        x_a = xs * s_ev
+        eW_a = np.exp(W_a)
+        q_a = 0.25 * (x_a ** 2) * eW_a * (T_a ** 2.25)
+        den_a = 1.0 + Y_val * q_a
+        dT_a = -(eW_a * eW_a * l_a) / (x_a * x_a)
+        dW_a = (-m_a / (x_a * x_a) - 4.25 * dT_a - 3.25 * Y_val * q_a * dT_a - (2.0 / x_a) * Y_val * q_a * T_a) / (T_a * den_a)
+        nabla_a = (dT_a / T_a) / (dW_a + 4.25 * dT_a / T_a)
+        L_sc = ls * (ms ** (-71.0 / 13.0))
+        R_sc = xs * (ms ** (-1.0 / 13.0))
+        Teff_sc = (L_sc / (R_sc ** 2)) ** 0.25
+        return {
+            "sol": sol, "Y": Y_val, "dc": dc, "xs": xs, "ms": ms, "ls": ls,
+            "L_sc": L_sc, "R_sc": R_sc, "Teff_sc": Teff_sc,
+            "rho_c_over_avg": dc * xs**3 / (3.0 * ms),
+            "min_den": float(np.min(den_a)),
+            "max_q": float(np.max(q_a)),
+            "max_nabla_interior": float(np.max(nabla_a[s_ev < 0.90])),
+            "rms_res": float(np.max(sol.rms_residuals)),
+        }
+
+    _Y_egsm = Y_past_requirements[1]["Y_past_required_fixed_GN"]
+    _Y_ch = Y_past_requirements[2]["Y_past_required_fixed_GN"]
+    _kr0 = _solve_kramers_bvp(0.0)
+    _kr_rows = []
+    _kr_sols = {0.0: _kr0}
+    # Smooth continuation on positive branch to Y_Ch and negative branch to Y_EGSM (plus -0.35)
+    _cur = _kr0
+    for _Yv in [0.10, 0.25, 0.45, _Y_ch]:
+        _cur = _solve_kramers_bvp(_Yv, init_sol=_cur["sol"])
+        _kr_sols[_Yv] = _cur
+    _cur = _kr0
+    for _Yv in [-0.08, -0.16, _Y_egsm, -0.35]:
+        _cur = _solve_kramers_bvp(_Yv, init_sol=_cur["sol"])
+        _kr_sols[_Yv] = _cur
+    for _Yv in sorted(_kr_sols.keys()):
+        _rk = _kr_sols[_Yv]
+        _Lrat = _rk["L_sc"] / _kr0["L_sc"]
+        _Rrat = _rk["R_sc"] / _kr0["R_sc"]
+        _Trat = _rk["Teff_sc"] / _kr0["Teff_sc"]
+        _S0_over_p = 1.0 / _Lrat
+        _kr_rows.append({
+            "Y": float(_Yv),
+            "L_past_over_L0": float(_Lrat),
+            "R_past_over_R0": float(_Rrat),
+            "Teff_past_over_T0": float(_Trat),
+            "solar_dF_Wm2_fixed_a": float(238.0 * (_S0_over_p - 1.0)),
+            "solar_dT_bb_K_fixed_a": float(255.0 * (_S0_over_p**0.25 - 1.0)),
+            "min_hydro_denom": _rk["min_den"],
+            "max_q_piGr2rho2_over_P": _rk["max_q"],
+            "max_nabla_rad_interior": _rk["max_nabla_interior"],
+            "rms_res": _rk["rms_res"],
+        })
+    # Convergence check at Y_EGSM and Y_Ch varying (tol, s0, s1)
+    _kr_conv = []
+    for _lbl, _Yv in [("Y_EGSM", _Y_egsm), ("Y_Ch", _Y_ch)]:
+        _ref_sol = _kr_sols[_Yv]["sol"]
+        _ra = _solve_kramers_bvp(_Yv, init_sol=_ref_sol, s0=1e-3, s1=0.990, tol=1e-7)
+        _rb = _solve_kramers_bvp(_Yv, init_sol=_ref_sol, s0=1e-3, s1=0.995, tol=1e-8)
+        _rc = _solve_kramers_bvp(_Yv, init_sol=_ref_sol, s0=5e-4, s1=0.998, tol=1e-9)
+        _kr_conv.append({
+            "case": _lbl,
+            "Y": float(_Yv),
+            "L_ratio_1e-7_0990": float(_ra["L_sc"] / _kr0["L_sc"]),
+            "L_ratio_1e-8_0995": float(_rb["L_sc"] / _kr0["L_sc"]),
+            "L_ratio_1e-9_0998_s05e-4": float(_rc["L_sc"] / _kr0["L_sc"]),
+            "abs_diff_L_ratio": float(abs(_rb["L_sc"] - _rc["L_sc"]) / _kr0["L_sc"]),
+            "abs_diff_R_ratio": float(abs(_rb["R_sc"] - _rc["R_sc"]) / _kr0["R_sc"]),
+        })
+
+    # Thermal-memory red-dwarf (n=3/2 fully convective) radius-jump mapping for a rapid
+    # time-varying quartic DHOST transition (G_past, Y_past) -> (G_0, 0), generalizing
+    # Sakstein & Desmond (2026, arXiv:2610.04048, Sec. III & App. A):
+    #   R_eq(G_N, Y) / R_eq,GR = G_N^((49*nu - 52)/D) * C_nuc(Y)^(49/D) * gamma_K(Y)^(36/D),
+    #   R_jump / R_eq,GR = (G_past / G_0) * R_eq(G_past, Y_past) / (gamma_K(Y_past) * R_eq,GR),
+    # where D = 49*nu + 249 (D = 445 for nu = 4), gamma_K = xi_1 mu_1^(1/3) / GR,
+    # C_nuc = delta_rat * c_T^nu * [(I_{3+nu}/mu_1) / GR].
+    def _solve_rd_n15_integrals(Yv: float, rtol: float = 1e-12):
+        def _rhs(xi, y):
+            th, mu, i7, i931 = y
+            if th <= 0.0:
+                return [-mu / (xi * xi), 0.0, 0.0, 0.0]
+            dth = -(mu / (xi * xi) + 0.5 * Yv * xi * (th ** 1.5)) / (1.0 + 0.375 * Yv * xi * xi * (th ** 0.5))
+            return [dth, xi * xi * (th ** 1.5), xi * xi * (th ** 7.0), xi * xi * (th ** 9.31)]
+        def _hit0(xi, y):
+            return y[0]
+        _hit0.terminal = True
+        _hit0.direction = -1
+        x0 = 1e-5
+        y0 = [1.0 - (1.0 / 6.0 + 0.25 * Yv) * x0 * x0, x0**3 / 3.0, x0**3 / 3.0, x0**3 / 3.0]
+        s = solve_ivp(_rhs, (x0, 35.0), y0, events=_hit0, method="DOP853", rtol=rtol, atol=rtol * 1e-2)
+        return float(s.t_events[0][0]), float(s.y_events[0][0][1]), float(s.y_events[0][0][2]), float(s.y_events[0][0][3])
+
+    _xi0_rd, _mu0_rd, _I70_rd, _I90_rd = _solve_rd_n15_integrals(0.0)
+    def _rd_jump_metrics(Yv: float, g_fac: float, rtol: float = 1e-12):
+        xi1, mu1, I7, I9 = _solve_rd_n15_integrals(Yv, rtol=rtol)
+        gK = (xi1 * mu1**(1.0 / 3.0)) / (_xi0_rd * _mu0_rd**(1.0 / 3.0))
+        d_rat = (xi1**3 / mu1) / (_xi0_rd**3 / _mu0_rd)
+        cT = (xi1 / mu1) / (_xi0_rd / _mu0_rd)
+        Cnuc4 = d_rat * (cT**4.0) * ((I7 / mu1) / (_I70_rd / _mu0_rd))
+        Req4 = (g_fac**(144.0 / 445.0)) * ((Cnuc4**49.0 * gK**36.0)**(1.0 / 445.0))
+        Rj4 = (g_fac / gK) * Req4
+        dG_eq4 = Rj4**(445.0 / 589.0) - 1.0
+        D6 = 49.0 * 6.31 + 249.0
+        expG6 = 1.0 + (49.0 * 6.31 - 52.0) / D6
+        Cnuc6 = d_rat * (cT**6.31) * ((I9 / mu1) / (_I90_rd / _mu0_rd))
+        Rj6 = (g_fac**expG6) * ((Cnuc6**49.0 * gK**(36.0 - D6))**(1.0 / D6))
+        dG_eq6 = Rj6**(1.0 / expG6) - 1.0
+        return {
+            "Y_past": float(Yv),
+            "delta_G_N": float(g_fac - 1.0),
+            "gamma_K": float(gK),
+            "C_nuc_nu4": float(Cnuc4),
+            "R_eq_past_over_GR_nu4": float(Req4),
+            "R_jump_over_GR_nu4": float(Rj4),
+            "frac_R_jump_nu4": float(Rj4 - 1.0),
+            "equiv_univ_deltaG_RD_nu4": float(dG_eq4),
+            "R_jump_over_GR_nu631": float(Rj6),
+            "frac_R_jump_nu631": float(Rj6 - 1.0),
+            "equiv_univ_deltaG_RD_nu631": float(dG_eq6),
+        }
+
+    _Y_wl = Y_past_requirements[0]["Y_past_required_fixed_GN"]
+    rd_tm_fixed_GN = []
+    for _lbl, _Yv in [("Pure_SN_WL_fixed_GN", _Y_wl), ("EGSM_WD_fixed_GN", _Y_egsm), ("Naive_Ch_fixed_GN", _Y_ch)]:
+        _row = _rd_jump_metrics(_Yv, 1.0)
+        _row["case"] = _lbl
+        rd_tm_fixed_GN.append(_row)
+    # Full monotonic (delta_G_N, Y_past) curve for pure-SN WL (Delta M_Ch / M_Ch = -15.27%)
+    rd_tm_wl_curve = []
+    for _Yv in [-0.66, _Y_wl, -0.50, -0.30, 0.0, 0.30, 0.60, 1.00, 1.50]:
+        _, _m3_y, _ = solve_dhost_lane_emden(3.0, _Yv, h=3e-4, xi_max=30.0)
+        _gf = ((_m3_y / m_00) / target_wl)**(2.0 / 3.0)
+        rd_tm_wl_curve.append(_rd_jump_metrics(_Yv, _gf))
+    # Convergence check for _Y_wl varying rtol=1e-9 vs 1e-12
+    _rd_c9 = _rd_jump_metrics(_Y_wl, 1.0, rtol=1e-9)
+    _rd_c12 = _rd_jump_metrics(_Y_wl, 1.0, rtol=1e-12)
+    rd_tm_conv = {
+        "Y_past": float(_Y_wl),
+        "R_jump_rtol_1e-9": _rd_c9["R_jump_over_GR_nu4"],
+        "R_jump_rtol_1e-12": _rd_c12["R_jump_over_GR_nu4"],
+        "abs_diff": abs(_rd_c9["R_jump_over_GR_nu4"] - _rd_c12["R_jump_over_GR_nu4"]),
+    }
 
     # Cubic Galileon (r/r_V ~ rho_bar^(-1/3)) and K-mouflage (r/r_K ~ r M^(-1/2)) ratios vs Sun (1 AU)
     objs = [
@@ -856,11 +1326,21 @@ def part3b_dhost_and_vainshtein() -> dict:
         })
 
     return {
+        "gw_safe_alphaH_eq_minus2beta1": gw_safe_dhost,
         "Y0_check_n3": {"xi_1": xi1_3_0, "mu_1": mu1_3_0, "lit_xi_1": 6.8968486, "lit_mu_1": 2.0182360},
         "Y0_check_n15": {"xi_1": xi1_15_0, "mu_1": mu1_15_0, "lit_xi_1": 3.6537537, "lit_mu_1": 2.7140551},
         "dlnMch_dY_at_0": dlnMch_dY,
-        "max_Mch_frac_shift_helioseis": max(abs(r["frac_M_Ch_shift"]) for r in wd_table if -0.0018 <= r["Y"] <= 0.0012),
-        "max_Geff_from_Mch_helioseis": max(abs(r["implied_G_eff_frac_from_Mch"]) for r in wd_table if -0.0018 <= r["Y"] <= 0.0012),
+        "static_Y_only_max_Mch_frac_shift_helioseis": max(abs(r["frac_M_Ch_shift"]) for r in wd_table if -0.0018 <= r["Y"] <= 0.0012),
+        "static_Y_only_max_Geff_from_Mch_helioseis": max(abs(r["implied_G_eff_frac_from_Mch"]) for r in wd_table if -0.0018 <= r["Y"] <= 0.0012),
+        "koyama_sakstein_2015_eddington_check": ks15_check,
+        "Y_past_requirements_fixed_GN": Y_past_requirements,
+        "kramers_pp_radiative_star_dhost": _kr_rows,
+        "kramers_pp_convergence": _kr_conv,
+        "red_dwarf_thermal_memory_dhost": {
+            "fixed_GN_benchmarks": rd_tm_fixed_GN,
+            "pure_SN_WL_combined_GN_Y_curve": rd_tm_wl_curve,
+            "convergence_check": rd_tm_conv,
+        },
         "dhost_wd_n3": wd_table,
         "dhost_rd_n15": rd_table,
         "lane_emden_convergence": conv_le,
@@ -1039,6 +1519,10 @@ def main() -> None:
               f"gPPN-1={rr['gamma_PPN_minus1_env']:.2e}")
 
     print("\n=== PART 3: Screened / Domain Walls ===")
+    for r in results["part3_screened_walls"]["chameleon_dichotomy"]:
+        print(f"  Cham dG={r['delta_G']:.2f} {r['wd_model']:9s}: min2b2 chi/PhiMW={r['min_coupling_chi_over_PhiMW']:.0f} (Cassini x{r['min_coupling_cassini_violation_factor']:.0f}); "
+              f"f(R) max_amp={r['fR_max_amp_factor']:.2f}x |fR0|={r['fR_abs_fR0_required']:.2e}; "
+              f"MW-screened 2b2>={r['MW_screened_min_2b2']:.2f}, Sun-screened 2b2>={r['Sun_screened_min_2b2']:.2f}")
     for r in results["part3_screened_walls"]["symmetron_interior_bounds"]:
         if r["delta_G"] == 0.04:
             print(f"  Sym int dG=0.04 {r['medium']:18s}: M/Mpl<={r['M_over_Mpl_max_interior']:.2e}, lam_C<={r['lambda_C_max_m_interior']:.2e} m")
@@ -1048,12 +1532,27 @@ def main() -> None:
         if r["w_Mpc"] == 5.0:
             print(f"  Wall dG={r['delta_G']:.2f} rb={r['r_b_Mpc']} w=5 om={r['omega']:7.1f}: Phi_w>={r['Phi_w_min']:.2e}, Vb/rhoc>={r['Vb_min_over_rhoc0']:.2e}, w(Vb<=rhoc)>={r['w_min_Mpc_if_Vb_le_rhoc0']:.1f}Mpc")
 
-    print("\n=== PART 3b: DHOST Vainshtein Breaking ===")
+    print("\n=== PART 3b: DHOST (GW-safe alpha_H=-2*beta_1 & quartic Lane-Emden) ===")
+    for r in results["part3b_dhost_vainshtein"]["gw_safe_alphaH_eq_minus2beta1"]:
+        print(f"  GW-safe {r['benchmark']:12s}: pure_beta1_past={r['pure_beta1_past_if_M_const']:+.5f} (allowed={r['pure_beta1_allowed_by_stellar_existence']}), "
+              f"pure_M dLGW/dLEM={r['pure_M_dLGW_over_dLEM_beyond_dT']:.4f}")
     print("  Y=0 check n=3  :", results["part3b_dhost_vainshtein"]["Y0_check_n3"])
     print("  Y=0 check n=3/2:", results["part3b_dhost_vainshtein"]["Y0_check_n15"])
     print(f"  d ln M_Ch / dY (Y=0) = {results['part3b_dhost_vainshtein']['dlnMch_dY_at_0']:.4f}")
-    print(f"  max |dM_Ch/M_Ch| (helioseis) = {results['part3b_dhost_vainshtein']['max_Mch_frac_shift_helioseis']:.5f}")
-    print(f"  max |dG_eff/G|   (helioseis) = {results['part3b_dhost_vainshtein']['max_Geff_from_Mch_helioseis']:.5f}")
+    print(f"  [static Y only] max |dM_Ch/M_Ch| (helioseis) = {results['part3b_dhost_vainshtein']['static_Y_only_max_Mch_frac_shift_helioseis']:.5f}")
+    for r in results["part3b_dhost_vainshtein"]["Y_past_requirements_fixed_GN"]:
+        print(f"  Y_past ({r['case']:34s}): Y_past={r['Y_past_required_fixed_GN']:+.4f}, G_c/GN={r['G_eff_center_over_GN_at_Y_past']:.4f}, "
+              f"cT_RD={r['cT_RD_over_GR_at_Y_past']:.4f}, L_sun_p/L0={r['Eddington_L_sun_past_over_0']:.4f}, "
+              f"dF={r['Eddington_solar_dF_Wm2_fixed_a']:+.1f}W/m2, dM_7Msun={r['Eddington_dM_bol_7Msun_mag']:+.3f}")
+    print("  1D Kramers+pp radiative star (fixed G_N):")
+    for r in results["part3b_dhost_vainshtein"]["kramers_pp_radiative_star_dhost"]:
+        print(f"    Y={r['Y']:+.4f}: L/L0={r['L_past_over_L0']:.5f} R/R0={r['R_past_over_R0']:.5f} dF={r['solar_dF_Wm2_fixed_a']:+6.1f}W/m2 min_den={r['min_hydro_denom']:.4f} max_nabla={r['max_nabla_rad_interior']:.3f}")
+    print("  n=3 polytrope chameleon check:", [(r["case"], f"poly={r['n3_polytrope_exact_chi_over_Phi']:.4f}", f"x{r['ratio_poly_over_thinshell']:.2f}") for r in results["part3_screened_walls"]["polytrope_n3_chameleon_check"]])
+    print("  Red-dwarf thermal memory in quartic DHOST (Y_past -> 0, fixed G_N):")
+    for r in results["part3b_dhost_vainshtein"]["red_dwarf_thermal_memory_dhost"]["fixed_GN_benchmarks"]:
+        print(f"    {r['case']:20s}: Y={r['Y_past']:+.4f} R_jump(nu=4)={r['frac_R_jump_nu4']*100:+6.2f}% (dGeq={r['equiv_univ_deltaG_RD_nu4']:+.4f}) | nu=6.31: {r['frac_R_jump_nu631']*100:+6.2f}% (dGeq={r['equiv_univ_deltaG_RD_nu631']:+.4f})")
+    _wl_min = min(results["part3b_dhost_vainshtein"]["red_dwarf_thermal_memory_dhost"]["pure_SN_WL_combined_GN_Y_curve"], key=lambda x: x["frac_R_jump_nu4"])
+    print(f"    Pure-SN WL min across all Y>-2/3: Y={_wl_min['Y_past']:+.3f} dG_N={_wl_min['delta_G_N']:+.4f} -> R_jump(nu=4)={_wl_min['frac_R_jump_nu4']*100:+.2f}% (dGeq={_wl_min['equiv_univ_deltaG_RD_nu4']:+.4f})")
 
     print("\n=== PART 4: DM-baryon (1907.03775) ===")
     print(f"  GW170817 |Q/R - 1| <= {results['part4_dm_baryon']['GW170817_max_abs_Q_over_R_minus1']:.1e}")
