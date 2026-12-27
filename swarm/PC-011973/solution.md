@@ -1,259 +1,378 @@
-# Measurability of Late-Time Power-Law Tails after Highly Eccentric Black-Hole Mergers (PC-011973)
+# PC-011973 · Can we measure a post-merger power-law tail?
 
-## 1. Executive Summary & Main Conclusions
+## 1. Result and scope
 
-We perform a converged, first-principles measurability study of post-merger late-time power-law tails for Schwarzschild ($a/M=0$) test-particle perturbations across quasi-circular ($e=0$), eccentric plunging ($e_{\rm target}=0.2, 0.4, 0.6, 0.7, 0.8, 0.9, 0.95$), marginally unbound capture ($E_0=1.000001, p_\phi=3.998M$), and head-on radial-infall ($D_0=50, 100, 200, 400M$) trajectories, evaluated in realistic third-generation ground-based and space-based detector noise curves (**ET-D** 3-IFO triangle, **ET-10km-cryo** 3-IFO triangle, **CE-40km**, **CE-40km-LF**, **A+**, and **LISA** with 4-yr Galactic foreground), supplemented by exact literature calibrations for comparable-mass ($q=1\text{--}3$) and Kerr spin ($a/M\in[0,0.9]$) scalings.
+This partial calculation concerns a **test particle plunging into a Schwarzschild black hole**. I isolate a constant-phase power law fitted to the late waveform, start listening at its estimated crossover with the fundamental, and ask three different questions. At what distance would that template have SNR 5? How well could its amplitude and exponent be separated? How far could omitting an extrapolation of it move a one-mode ringdown fit?
 
-**Headline result (negative/tightly constrained horizon for single-event tail detection):**
-1. **Large time-domain tail enhancement does *not* imply easy detector measurability.** Consistent with De Amicis, Albanesi & Carullo (`2406.17018`), increasing eccentricity from $e=0$ to $e=0.95$ boosts the $(\ell,m)=(2,2)$ tail-to-peak strain ratio at crossover by nearly $6000\times$ ($1.76\times10^{-8} \to 1.04\times10^{-4}$; capture orbit $3.64\times10^{-4}$) and advances the clean $[15,45]M$-fit $(2,2)$ strain crossover from $211.5M$ ($e=0$) to $116.8M$ ($e=0.95$), $104.2M$ (capture), and $67.0\text{--}71.0M$ (polar head-on $l=2,m=0$; earlier joint-fit values in `waveform_summary.json` are $212.0M$, $119.0M$, $105.0M$, and $45.5\text{--}58.5M$, with news crossover $82.0\text{--}96.0M$). Nevertheless, because a non-oscillatory power-law tail $(t+c)^p$ concentrates its Fourier energy at ultra-low frequencies $f \lesssim 1/(2\pi T)$, it collides directly with the steep **LISA acceleration wall** ($S_n(f)\propto f^{-6}$) and **ET/CE seismic/gravity-gradient walls** ($S_n(f)$ rising by $10^3\text{--}10^{16}\times$ between $100\text{ Hz}$ and $1\text{--}5\text{ Hz}$).
-2. **Post-crossover pure-tail detection horizons (optimistically scaled to $q=1$, $\nu=1/4$, optimal orientation, `cap_fac=1e12` preserving true uncapped PSDs for all $f \ge f_{\rm low}$):**
-   - **Ground-based 3G (ET-D-tri, ET-10km-cryo-tri, CE-40km, CE-40km-LF):** The sensitivity peak shifts to *low* detector-frame masses ($M_{\rm det}\approx 20\text{--}50\,M_\odot$, where $1/T_{\rm tail}$ stays above the $2\text{--}5\text{ Hz}$ wall). Even for the loudest waveform (polar head-on `rad_D400`), applying the unpolarized-binary triangle factor $1.5$ gives $\rho_{\rm tail}=5$ horizons of **$D_L = 3.18\text{ Mpc}$** (ET-D-tri, $50\,M_\odot$), **$3.26\text{ Mpc}$** (ET-10km-cryo-tri, $50\,M_\odot$), **$1.50\text{ Mpc}$** (CE-40km, $20\,M_\odot$), and **$2.15\text{ Mpc}$** (CE-40km-LF, $20\,M_\odot$); accounting for the linear polarization ($h_\times=0$) of $(2,0)$ reduces the ET-triangle optimal factor from $1.5$ to $3/(2\sqrt{2})=1.061$, tightening the true ET-D-tri and ET-cryo-tri `rad_D400` optimal horizons by $\sqrt{2}$ to **$2.25\text{ Mpc}$** and **$2.31\text{ Mpc}$** (and projecting out quadratic drift `(1,t,t^2)` lowers the raw $1.5\times$ values to $1.14\text{--}2.48\text{ Mpc}$; Hann-windowing `[t_cross, 2000M]` gives $\le 0.025$ at $100\text{ Mpc}$, $\lesssim 0.5\text{ Mpc}$). For `capture_n1`, $D_L(\rho_{\rm tail}=5) \le 0.14\text{ Mpc}$; for `ecc_e0.95`, $\le 0.01\text{ Mpc}$; for `ecc_e0.9`, $< 0.005\text{ Mpc}$. Measuring the decay exponent to $\sigma_p = 0.5$ requires $D_L \le 0.69\text{ Mpc}$ ($\le 0.49\text{ Mpc}$ with exact $(2,0)$ triangle factor) even for `rad_D400`.
-   - **LISA (sky/polarization-averaged A+E with 4-yr Galactic foreground):** Peak sensitivity lies at $M_{\rm src}\approx 3\times10^5\,M_\odot$ ($z=0.5$: $M_{\rm det}=4.5\times10^5\,M_\odot$, $D_L=2927\text{ Mpc}$), giving $\rho_{\rm tail} = 0.162$ (`rad_D400`, horizon $95.1\text{ Mpc}$ at $\rho_{\rm tail}=5$, $30.7\text{ Mpc}$ at $\sigma_p=0.5$), $0.137$ (`rad_D100`, $80.2\text{ Mpc}$), $0.011$ (`capture_n1`, $6.62\text{ Mpc}$), $0.0028$ (`ecc_e0.95`, $1.62\text{ Mpc}$), and $0.0020$ (`ecc_e0.9`, $1.19\text{ Mpc}$). At $M_{\rm src}\ge 3\times10^6\,M_\odot$, $z\ge 1$, the pure post-crossover tail drops deep into the acceleration wall ($\rho_{\rm tail}\le 0.015$ even for `rad_D400`, $<10^{-3}$ for eccentric plunges).
-3. **Distinguishability from a free damped sinusoid is governed by Occam factors, not residual $\chi^2$:** Using exact analytically amplitude-marginalized Bayesian evidences (free of thermodynamic-integration bias across a $10^{12}$ PSD wall), even high-SNR pure-tail benchmarks (`ET-D-tri M=100, D_L=0.5 Mpc, rad_D400`: $\rho=25.67$; `LISA M=1e6, D_L=20 Mpc, rad_D400`: $\rho=18.45$) yield strong Bayes factors against noise ($\ln\mathcal{B}_{\rm tail/noise}=+323.42, +164.16$) and against a single free damped sinusoid ($\ln\mathcal{B}_{\rm tail/freeDS}=+6.87, +6.19$), **yet the maximum-likelihood log-ratio is only $\Delta\ln\mathcal{L}=+0.48$ and $+0.63$**, because a slow low-frequency damped sinusoid ($\omega\approx 0.0013M^{-1}, \tau\approx 39\text{--}48M$) reproduces the whitened power-law segment with $>99.8\%$ overlap. At these high SNRs, Bayesian exponent uncertainties agree tightly with Fisher predictions (`ET-D-tri`: $\sigma_p=0.446$ vs Fisher $0.485$; `LISA`: $0.410$ vs $0.423$).
-4. **Ringdown spectroscopy bias if the tail is omitted:** Separating the pure power-law tail (`220 + tail` fitted by `220`) from the full RWZ waveform (which includes overtones and early-time non-QNM structure) shows that omitting the pure asymptotic tail does **not** induce a $1\sigma$ bias in $(M_f, \chi_f)$ at start times $t_s=30\text{--}50M$ until post-merger SNRs reach $\rho_{\rm crit} \gtrsim 470\text{--}2180$ for head-on (`rad_D100/D400` in ET-D-tri/LISA at optimal low mass), $1.9\times10^5\text{--}1.5\times10^6$ for `capture_n1`, and $>5.5\times10^5$ for `ecc_e0.9` — far above the $\rho_{\rm crit}\approx 45\text{--}424$ (`rad_D400`) or $335\text{--}2085$ (`capture_n1`, `ecc_e0.9`) produced by unmodeled overtone/early-time residuals in `full_rwz`.
-5. **Key critical methodological catch (documented transparently):** Using a naive low-frequency noise-wall cap `S_cap = 1e7 * S_bucket` (common when regularizing Toeplitz covariances) *silently truncates* LISA's true acceleration wall below $1.2\times10^{-4}\text{ Hz}$ (since $S_n(3\times10^{-5})/S_n(10^{-2}) = 1.89\times10^{10}$), artificially inflating high-mass LISA and CE-LF tail SNRs by $10\text{--}1000\times$ and flipping the apparent optimal mass from $M_{\rm det}\sim 50\,M_\odot$ / $3\times10^5\,M_\odot$ to $2000\,M_\odot$ / $10^8\,M_\odot$. Raising `cap_fac` to $10^{12}$ eliminates all in-band truncation.
+**At tail SNR 5**, the largest ground distance for capture on the sampled grid is **0.115 Mpc**, in cryogenic ET. The same detector gives **0.0245 Mpc** for $e=0.95$ and **0.0191 Mpc** for $e=0.9$. All three maxima occur at a detector-frame mass of $30\,M_\odot$. LISA gives **8.08, 2.05 and 1.44 Mpc**, respectively, at the lower mass boundary of $150{,}000\,M_\odot$. The strongest case among the five trajectories scanned over mass is radial infall from $400M$, with 2.09 Mpc in ET-D, 2.14 in cryogenic ET, 1.42 in CE, 1.99 in CE-LF and 89.8 in LISA.
 
----
+SNR 5 provides little constraint on the slope in these examples. Even at SNR around 17, a slowly varying damped sinusoid fits the two illustrative pure-tail signals closely. For spectroscopy, **I withdraw the claim that ringdown SNRs of 100–300 are generally safe.** For a $50M$ start, the radial D400 example in ET-D reaches a one-standard-error mass shift near SNR 141 with spin fixed. The corresponding threshold for the LISA capture case in a mass-and-spin fit is about 2,100. These use the SNR of the entire fitted interval, distinct from the SNR of the tail alone.
 
-## 2. Literature Triage (Verified Through Dec 2026)
+Here ET denotes the Einstein Telescope and CE denotes Cosmic Explorer. The distances assume the best inclination for each mode. Ground detectors also have the best sky position and polarization. LISA uses a sky- and polarization-averaged sensitivity. The detector distances use the optimistic amplitude normalization $\nu=1/4$, extrapolating the linear waveform. They describe a finite time gate and a specified low-frequency noise model. A template SNR of 5 defines a distance scale, without a false-alarm calculation, detection guarantee or general upper bound.
 
-Every cited paper below was opened directly (arXiv HTML stored in `.tmp/PC-011973/refs/`):
+[De Amicis, Albanesi & Carullo](https://arxiv.org/abs/2406.17018) show why the last apastron can enhance a tail and why several powers can contribute at accessible times. [De Amicis et al.](https://arxiv.org/abs/2412.06887) extract tails in nonlinear head-on mergers. The times quoted in the [spectroscopy review](https://arxiv.org/abs/2505.23895) and the problem depend on the orbit, observable and definition of dominance. Here the crossover is defined by *strain envelopes*. The bias comparison extends the flat-noise toy-tail question of [Völkel & Dhani](https://arxiv.org/abs/2507.22122) to these conditional injections and colored noise.
 
-- **Berti, Cardoso, Carullo et al. (CQG 2026; `arXiv:2505.23895`, `doi:10.1088/1361-6382/ae59e2`):** Sec. 5.3 reviews initial-data, Kerr, test-particle source-driven, and nonlinear tails, stating *"For highly eccentric systems, this tail can become dominant already at $30M$ after the peak"* and noting its measurability as an open future topic.
-- **De Amicis et al. (PRL 135, 171401 (2025); `arXiv:2412.06887`):** Nonlinear SpEC head-on BBH evolutions ($q=1,2,3$; initial separations $D_0=100,200,400M$) exhibiting a news crossover around $140M$ post-peak; concludes *"A detailed tail detectability study is the subject of ongoing investigations."*
-- **De Amicis, Albanesi & Carullo (PRD 110, 104005 (2024); `arXiv:2406.17018`):** Hyperboloidal RWZ eccentric/capture tail study deriving the hereditary-integral tail formula Eq. (14) and App. B source terms; states *"a dedicated study is needed to asses the observability of this low-frequency component."*
-- **Völkel & Dhani (PRD 2025; `arXiv:2507.22122`, `doi:10.1103/g6sz-dw28`):** Linear-signal-analysis bias estimates for an unmodeled toy $A/(t-t_{\rm pole})^7$ power law at flat-noise SNR $50$; not physical waveforms or real detector PSDs.
-- **Islam, Faggioli & Khanna (PRD 113, 124025 (2026); `arXiv:2511.21898v2`, Jun 2026):** 15 spin-aligned Kerr BHPT evolutions ($q=1000$, $\chi=[-0.9,-0.6,0.0,0.6,0.9]$, $e_{\rm LSO}=[0.8,0.9,0.95]$) tracked to $t=9000M$; no detector SNR, Fisher error, Bayes factor, or spectroscopy-bias analysis.
-- **Yin, Lo, Watarai & Chen (Dec 2026; `arXiv:2612.29348`):** Analytic/semi-analytic Schwarzschild-to-Kerr prograde ISCO tail coefficient $|c_{22}^{\rm ISCO}|$ (Table 1: $14.57$ at $a=0$ down to $5.693\times10^{-5}$ at $a/M=0.9$), showing extreme prograde-spin tail suppression. (Also mentions companion `2612.25305`.)
-- **Casals, Kavanagh, Neef & Ottewill (Jul 2026; `arXiv:2607.12151`, abstract opened):** Analytical high-order Kerr Green's-function tails and logarithmic corrections.
-- **Robson, Cornish & Liu (CQG 36, 105011 (2019); `arXiv:1803.01944`):** Official analytic LISA noise curve ($L=2.5\times10^9\text{ m}$, $f_*=c/(2\pi L)=19.085\text{ mHz}$, 4-yr Galactic foreground $S_c(f)$ with $A=9\times10^{-45}$).
-- **RWZ source-term references opened:** `0502028`, `0502064`, `0612096`, `1009.3270`, `1101.4713`.
+## 2. Waveforms and source checks
 
-**Status verdict:** Open through Dec 2026. No prior paper computes detector-specific tail SNR, Fisher errors, free-damped-sinusoid Bayesian distinguishability, and spectroscopy bias on physical eccentric-plunge waveforms using real ET/CE/LISA PSDs.
+### 2.1 Dynamics and normalization
 
----
+In units $G=c=M=1$, `rwz_hyp.c` evolves the linear Regge–Wheeler/Zerilli equations with fourth-order differences, RK4, dissipation, a finite ingoing inner boundary and an eighth-power hyperboloidal layer. Strain is extracted at future null infinity at retarded time $u=\tau-S$. `generate_waveforms.py` uses the posted initial conditions in `data/orbits.json`. Quasicircular and eccentric orbits have Schwarzschild Hamiltonian dynamics with an approximate, regularized quadrupole radiation reaction ($\nu_{\rm traj}=0.002$ and $0.001$ respectively). The labels $e$ are initial targets. The $e=0.9$ and 0.95 cases have last turning-point estimates 0.897 and 0.947, with last apastra at $76.7M$ and $150.2M$. This estimate uses $(r_a-r_p)/(r_a+r_p)$ from the last apastron and preceding periastron. It is only a proxy for eccentricity at plunge.
 
-## 3. Perturbative Waveform Solver & Validation
+Capture starts at $300M$ with specific energy 1.000001, specific angular momentum $3.998M$ and inward radial momentum. It uses the same approximate dissipative dynamics with $\nu_{\rm traj}=0.001$. Radial geodesics enter at $D_0/M=50,100,200,400$ with $E=1$ and nonzero inward speed. The solver starts with zero field. The bound orbits have a smoothed source turn-on, whereas capture and radial infall start abruptly. Finite histories and approximate dissipation are potential systematics. No comparable-mass orbit is evolved.
 
-### 3.1 Hyperboloidal-Compactified 1+1 RWZ Solver (`rwz_hyp.c` + `generate_waveforms.py`)
-We solve the exact Schwarzschild Regge-Wheeler/Zerilli master equation in the time domain with 4th-order finite differences, classical RK4 time integration, 6th-order Kreiss-Oliger dissipation ($\epsilon_{\rm KO}=0.02$), exact horizon outflow boundary condition, and a $C^7$ ($p_{\rm hyp}=8$) Scri-fixing hyperboloidal compactification layer joining the uniform tortoise grid $r_* \le R_m$ to $\mathscr{I}^+$ ($\rho \in [R_m, S]$ with $\tau-\rho = t-r_*$). Strain normalization follows `2406.17018` / Martel-Poisson (`0502028`), with polar head-on $(\ell,m)=(2,0)$ evaluated at $\theta=0$ (exact factor $Y_{20}(0)/Y_{20}(\pi/2)=-2$ relative to the equatorial trajectory).
+**Source correction.** I use [Martel, Eqs. (1.1), (1.2) and (A6)](https://arxiv.org/pdf/gr-qc/0311017) for all even-parity runs, evaluating the geodesic formula at the instantaneous $E=\hat H,\ L=p_\phi,\ u^r=p_{r_*}$. In `zerilli_FG`, $\lambda=(\ell-1)(\ell+2)/2$, $\Lambda=\lambda+3/r$. The angular factors multiplying $(a,b,c,d)$ of (A6) at the equator are $Y_{\ell m}^*$ times $(1,-im,1,\ell(\ell+1)/2-m^2)$. The code evolves $\Psi=\psi_{\rm ZM}/2$ with the opposite sign of the wave operator. For the $r$-coordinate distribution $f\delta_r+g\delta'_r$ use $(f,g)=-(G_{\rm Martel},F_{\rm Martel})/2$ per unit particle mass. Writing $B=1-2/r$ and using $dr_*/dr=1/B$ gives the particle-only coefficients in the code,
 
-**Free-wave QNM & Price-tail benchmarks (`waveform_summary.json`):**
+$$
+ F_*=\frac{f-\partial_r g+g B'/B}{B},\qquad G_*=\frac{g}{B^2},
+ \qquad S_*=F_*\,\delta_{r_*}+G_*\,\delta'_{r_*}.
+$$
 
-| Mode | Numerical $\omega_{\rm QNM} M$ | Exact $\omega_{\rm QNM} M$ | Tail $p$ ($[500,750]M$) | Exact Price $p$ |
-|---|---:|---:|---:|---:|
-| `l2e` (Zerilli) | $0.372093 - 0.090220i$ | $0.373672 - 0.088962i$ | $-3.9630$ | $-4$ |
-| `l2o` (Regge-Wheeler) | $0.372588 - 0.090349i$ | $0.373672 - 0.088962i$ | $-3.9598$ | $-4$ |
-| `l3e` (Zerilli) | $0.598651 - 0.093282i$ | $0.599443 - 0.092703i$ | $-4.9427$ | $-5$ |
-| `l4e` (Zerilli) | $0.808057 - 0.095197i$ | $0.809178 - 0.094164i$ | $-5.9271$ | $-6$ |
+The derivative holds the orbital variables fixed. The $-\partial_r g$ term comes from moving the coefficient of $\delta'_r$ onto the particle. The dimensionless mode strain is $\sqrt{(\ell+2)!/(\ell-2)!}\,\Psi/\mu$. For polar infall multiply the equatorial $(2,0)$ result by $Y_{20}(0)/Y_{20}(\pi/2)=-2$ to rotate the trajectory. This factor is separate from the observer's spin-weighted harmonic.
 
-**Source-term validation & App. B discrepancy check:**
-`2406.17018` App. B Eq. (41) contains an extra `+(p_phi^2 + r^2)*4M/r^2` term that shifts the exact circular-orbit 1PN amplitude coefficient away from the standard Blanchet (2014) value (`l=2`: $-3.2067$ vs $-107/42=-2.5476$; `l=3`: $-4.3586$ vs $-4.0000$) and reduces the `e=0.9` peak by $26\%$ ($2.231 \to 1.659$). Omitting that spurious term (`use_2406_extra4=False`, our default) recovers:
-- `l=2` 1PN coefficient $-2.5466$ ($0.04\%$) and `l=3` $-3.9723$ ($0.7\%$).
-- DRPP (1971) radial infall energy $E_{\rm rad}(2,0) = 0.009010$ for $D_0=100,200,400M$ (identical to 6 digits; within $1.8\%$ of the classic $0.00918$ benchmark; $D_0=50M$ gives $0.012739$).
-- Late-time tail agreement on `ecc_e0.9` with vs without `extra4`: $|h(200M)| = 8.493\times10^{-5}$ vs $8.507\times10^{-5}$ ($0.16\%$), $|h(400M)| = 3.561\times10^{-5}$ vs $3.555\times10^{-5}$ ($0.19\%$), $p_{\rm free} = -3.2879$ vs $-3.2861$.
-- Direct match to `2406.17018` Eq. (14) hereditary tail at $600M$ post-peak: `rad_D50/100/200/400` give `num/eq14 = -1.049, -1.024, -1.018, -1.017`; `capture_n1` gives `+1.020, +1.016, +1.014` (and $t_{\rm LR}=2661.0M$ vs `2650M`).
+### 2.2 Circular flux and resolution
 
-### 3.2 Waveform Catalog & Extracted Clean Tail Parameters
-Clean pure-tail fits on $[350,850]M$ are parameterized at $t_{\rm ref}=200M$ as $|h_{\rm tail}(\Delta u)| = A_{200}\bigl((\Delta u + c)/(200+c)\bigr)^p$ (eliminating $A\text{--}p$ degeneracy). Fundamental $(2,2,0)$ QNM fits on $[15,45]M$ determine the strain crossover $t_{\rm cross}$ (`waveform_summary.json` and `measurability_results.json`):
+The earlier deletion of $4M(p_\phi^2+r^2)/r^2$ was insufficient. I withdraw the source-validation and typographical-error claims based on that deletion. `source_checks.py` drives the same solver with an independent circular geodesic at $r=7.9456M$, $\Omega=r^{-3/2},\,L=r/\sqrt{r-3},\,E=(r-2)/\sqrt{r(r-3)}$, with a $150M$ ramp. It averages $2\langle|\partial_u h_{22}|^2\rangle/(16\pi)$ for $400<u/M\le700$, using the evolved time derivative. The 2 combines $m=\pm2$, as in the mode totals of [Martel, Table I](https://arxiv.org/pdf/gr-qc/0311017#page=8). The reference is the frequency-domain column, $1.7063\times10^{-4}$ for $(2,2)$ and $2.5471\times10^{-5}$ for the additional $(3,3)$ check, in units of $(\mu/M)^2$.
 
-| Waveform | Mode | $h_{\rm peak}$ | $A_{200}$ (fit) | $|h(200M)|$ | $c$ [$M$] | $p$ ($c$ free / $c=0$) | $\phi_t$ [rad] | $t_{\rm cross}$ [$M$] | $A_{\rm cross}/A_{\rm peak}$ |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `circ_e0.0` | $(2,2)$ | $1.7041$ | $3.648\times10^{-8}$ | $1.110\times10^{-7}$ | $0.0$ | $-4.030 / -4.030$ | $-1.91$ | $211.5$ | $1.76\times10^{-8}$ |
-| `ecc_e0.2` | $(2,2)$ | $1.7428$ | $3.677\times10^{-8}$ | $1.118\times10^{-7}$ | $23.1$ | $-4.418 / -4.240$ | $-1.73$ | $212.0$ | $1.76\times10^{-8}$ |
-| `ecc_e0.4` | $(2,2)$ | $1.8263$ | $9.753\times10^{-8}$ | $1.755\times10^{-8}$ | $300.0$ | $-3.356 / -2.179$ | $-0.41$ | $199.5$ | $4.64\times10^{-8}$ |
-| `ecc_e0.6` | $(2,2)$ | $1.9525$ | $2.038\times10^{-6}$ | $1.826\times10^{-6}$ | $300.0$ | $-3.523 / -2.288$ | $+2.23$ | $163.8$ | $1.25\times10^{-6}$ |
-| `ecc_e0.7` | $(2,2)$ | $2.0326$ | $7.315\times10^{-6}$ | $6.972\times10^{-6}$ | $300.0$ | $-3.462 / -2.249$ | $-3.04$ | $149.2$ | $4.79\times10^{-6}$ |
-| `ecc_e0.8` | $(2,2)$ | $2.1252$ | $2.558\times10^{-5}$ | $2.379\times10^{-5}$ | $300.0$ | $-3.256 / -2.114$ | $-2.26$ | $135.5$ | $1.74\times10^{-5}$ |
-| `ecc_e0.9` | $(2,2)$ | $2.2314$ | $8.992\times10^{-5}$ | $8.493\times10^{-5}$ | $300.0$ | $-2.737 / -1.778$ | $-1.62$ | $122.2$ | $5.88\times10^{-5}$ |
-| `ecc_e0.95` | $(2,2)$ | $2.2904$ | $1.644\times10^{-4}$ | $1.600\times10^{-4}$ | $300.0$ | $-2.288 / -1.486$ | $-1.37$ | $116.8$ | $1.04\times10^{-4}$ |
-| `capture_n1` | $(2,2)$ | $2.3579$ | $4.691\times10^{-4}$ | $4.857\times10^{-4}$ | $267.1$ | $-2.362 / -1.596$ | $+2.74$ | $104.2$ | $3.64\times10^{-4}$ |
-| `rad_D50` | $(2,0)$ | $1.0294$ | $4.995\times10^{-4}$ | $5.124\times10^{-4}$ | $102.8$ | $-3.898 / -3.286$ | $+\pi$ | $71.0$ | $2.68\times10^{-3}$ |
-| `rad_D100` | $(2,0)$ | $1.0226$ | $1.126\times10^{-3}$ | $1.194\times10^{-3}$ | $178.7$ | $-3.566 / -2.697$ | $+\pi$ | $69.8$ | $4.26\times10^{-3}$ |
-| `rad_D200` | $(2,0)$ | $1.0217$ | $1.535\times10^{-3}$ | $1.659\times10^{-3}$ | $170.1$ | $-2.751 / -2.105$ | $+\pi$ | $69.5$ | $2.30\times10^{-3}$ |
-| `rad_D400` | $(2,0)$ | $1.0213$ | $1.729\times10^{-3}$ | $1.822\times10^{-3}$ | $80.1$ | $-2.021 / -1.765$ | $+\pi$ | $67.0$ | $1.19\times10^{-2}$ |
+<!--flux-->
+| Source | Mode | Spacing | Width | Flux | Offset from FD |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Posted | 22 | 0.25 | 0.4 | 0.0001809224 | +6.032% |
+| A6 | 22 | 0.25 | 0.4 | 0.0001716129 | +0.576% |
+| A6 | 22 | 0.2 | 0.2 | 0.0001708696 | +0.140% |
+| A6 | 22 | 0.125 | 0.2 | 0.0001708695 | +0.140% |
+| A6 | 22 | 0.125 | 0.15 | 0.0001707612 | +0.077% |
+| A6 | 33 | 0.2 | 0.2 | 2.556726e-05 | +0.378% |
+<!--/flux-->
 
-*Higher modes at `e=0.9`:* `(3,3)` has $|h(200M)|=2.036\times10^{-6}$, $t_{\rm cross}=147.0M$, $p_{\rm free}=-4.098$; `(4,4)` has $|h(200M)|=5.461\times10^{-8}$, $t_{\rm cross}=176.0M$, $p_{\rm free}=-4.862$ — both subdominant by $42\times$ and $1555\times$ relative to `(2,2)`. *Note on $t_{\rm cross}$ definition:* `waveform_summary.json` uses the earlier joint-fit QNM (`rad_D50`: $45.5M$, `rad_D100`: $58.0M$, `rad_D200`: $54.0M$, `rad_D400`: $58.5M$, `ecc_e0.9`: $124.5M$), whereas the clean $[15,45]M$ fit in `analyze_measurability.py` yields $71.0M$, $69.8M$, $69.5M$, $67.0M$, and $122.2M$; `rad_D100..400` news crossover is $95.0\text{--}96.0M$ (cf. $140M$ in comparable-mass SpEC `2412.06887`). Note that $c_{\rm fit}$ saturates the upper bound $300M$ (or $500M$ in `waveform_summary.json`) for intermediate eccentricities because the effective decay exponent on $[350,850]M$ is still transitioning toward the asymptotic Price value $-4$ (on $c=0$, $p_{\rm eff}\approx -1.5\text{ to }-2.3$).
+At fixed width 0.2 the finer mesh leaves the circular flux offset close to 0.14%. Narrowing the source to 0.15 reduces it to 0.077%. The mesh and the representation of a point source are separate approximations.
 
-*(Trajectory note: `circ_e0.0` used $\nu_{\rm traj}=2\times10^{-3}$ with a $600M$ ramp; $e>0$ used $\nu_{\rm traj}=10^{-3}$; `ecc_e0.4` exhibits a destructive QNM/tail interference dip near $200M$, explaining $|h(200M)|=1.755\times10^{-8} < |h(400M)|=3.130\times10^{-8}$.)*
+The Gaussian width $\sigma$ and grid spacing $\Delta r_*$ are in $M$. Production uses $(\Delta r_*,\sigma)=(0.2,0.2)$ for orbiting sources. Radial runs retain $(0.25,0.4)$, since the angular-momentum correction vanishes there. The following comparison isolates the source change at fixed resolution before changing the numerical settings. The trajectory, source ramp and hyperboloidal layer are held fixed. Amplitudes are dimensionless mode strains per unit particle mass. Times in this and subsequent waveform tables are in units of $M$.
 
-### 3.3 Full Numerical Convergence (Including One Finer Level Beyond Relied-Upon)
+<!--resolution-->
+| e=0.9 run | Peak | Modulus at 200 | Modulus at 400 | Fitted A₂₀₀ | Crossover |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Posted (0.25, 0.4) | 2.2314 | 8.49259e-05 | 3.56136e-05 | 8.99197e-05 | 122.25 |
+| A6 (0.25, 0.4) | 1.79555 | 8.68136e-05 | 3.61555e-05 | 9.16031e-05 | 121.25 |
+| A6 (0.2, 0.2) | 1.79029 | 8.68085e-05 | 3.61534e-05 | 9.15973e-05 | 121.25 |
+| A6 (0.125, 0.2) | 1.7903 | 8.68079e-05 | 3.61534e-05 | 9.15973e-05 | 121.25 |
+<!--/resolution-->
 
-**RWZ solver convergence (`ecc_e0.9_l2m2`, `waveform_summary.json`):**
+From the posted calculation to production, the $e=0.9$ peak drops by 19.77%, while the numerical moduli at $200M$ and $400M$ rise by 2.22% and 1.52%. For $e=0.95$ and capture the peaks fall by 20.20% and 20.76%, and the fitted $A_{200}$ rises by 1.80% and 1.89%, respectively. At fixed width $0.2M$, refining the $e=0.9$ mesh from $0.2M$ to $0.125M$ changes the peak by $+0.00092\%$, the modulus at $200M$ by $-0.00064\%$ and the crossover by less than one $0.25M$ time bin. These changes matter differently for the tail norm and for bias relative to the oscillating signal.
 
-| Run ($\Delta r_*$, $\sigma$, $L_{\rm layer}$, $R_m$) | $h_{\rm peak}$ | $|h(100M)|$ | $|h(200M)|$ | $|h(400M)|$ | $p_{\rm free}$ |
-|---|---:|---:|---:|---:|---:|
-| `dr=0.50, sig=0.80, L=700, Rm=130` | $2.257163$ | $1.242861\times10^{-3}$ | $8.519589\times10^{-5}$ | $3.568915\times10^{-5}$ | $-3.287435$ |
-| `dr=0.25, sig=0.80, L=700, Rm=130` | $2.258334$ | $1.237320\times10^{-3}$ | $8.519533\times10^{-5}$ | $3.568917\times10^{-5}$ | $-3.287438$ |
-| `dr=0.25, sig=0.40, L=700, Rm=130` *(prod.)* | $2.231399$ | $1.146028\times10^{-3}$ | $8.492592\times10^{-5}$ | $3.561361\times10^{-5}$ | $-3.287934$ |
-| `dr=0.25, sig=0.25, L=700, Rm=130` | $2.225886$ | $1.144502\times10^{-3}$ | $8.492104\times10^{-5}$ | $3.561192\times10^{-5}$ | $-3.287931$ |
-| **`dr=0.125, sig=0.25, L=700, Rm=130`** *(finer)* | $2.225964$ | $1.144191\times10^{-3}$ | $8.492136\times10^{-5}$ | $3.561192\times10^{-5}$ | $-3.287931$ |
-| `dr=0.25, sig=0.40, L=1000, Rm=200` | $2.231362$ | $1.146185\times10^{-3}$ | $8.492593\times10^{-5}$ | $3.561361\times10^{-5}$ | $-3.287934$ |
+For radial motion $L=0$, the extra angular terms vanish and the radial parts reduce to the same distribution. For D100 I re-evolved the posted source using the same algebraic form of $g$ and $\partial_r g$ as for A6. The maximum difference over 2,105 samples at the same retarded times is $4.83\times10^{-14}$ of peak strain. The free even $\ell=2$ pulse gives $(\omega,\gamma)=(0.37209,0.09022)$ in a single-mode fit on $[35,105]$ against $(0.37367,0.08896)$, and median local slope $-3.963$ on $[500,750]$ against $-4$. A small offset in an effective ringdown fit can matter in a bias calculation.
 
-Grid refinement from `dr=0.25, sig=0.25` to `dr=0.125, sig=0.25` agrees to **6–7 significant digits** on $|h(400M)|$ ($0.0000\%$) and $p_{\rm free}$ ($<10^{-6}$), and $0.0004\%$ on $|h(200M)|$. Hyperboloidal layer enlargement ($L=700 \to 1000M$) agrees to 7 digits. Last-apastron saturation for $n_{\rm ap}=1,2,3$ gives $|h(200M)| = 8.491\times10^{-5}, 8.493\times10^{-5}, 8.159\times10^{-5}$ (small $4\%$ drift from radiation-reaction shift of $r_{a,\rm last}=79.0 \to 76.7 \to 74.7M$).
+The controls constrain the circular normalization and selected numerical errors. They do not validate a radiation-reaction prescription, a strong-field eccentric trajectory or a power-law extrapolation to early times.
 
-**Finite-radius extraction check (`rad_D100`):** Extracting at $r_*=300M$ rather than $\mathscr{I}^+$ suppresses $|h(200M)|$ by $3.4\times$ ($3.48\times10^{-4}$ vs $1.19\times10^{-3}$), suppresses $|h(400M)|$ by $6.2\times$ ($3.98\times10^{-5}$ vs $2.48\times10^{-4}$), and steepens $p$ from $-3.566$ to $-5.709$ — proving Scri-fixing extraction is mandatory.
+### 2.3 One definition of the crossover
 
----
+Set $t=(u-u_{\rm peak})/M$, using the largest strain modulus near light-ring passage. Fit a fundamental on $[15,45]$ with fixed Schwarzschild $(\omega,\gamma)=(0.37367168,0.08896232)$, complex amplitude for $(2,2)$ and both real quadratures for $(2,0)$. Independently fit the log strain modulus on $[350,850]$ with uniform sample weights,
 
-## 4. Detector PSDs, Time-Domain Covariance & Low-Frequency Wall Audit
+$$
+ H(t)=A_{200}\left(\frac{t+c}{200+c}\right)^p,\qquad
+ 0\le c\le300,\quad -7\le p\le-1.
+$$
 
-### 4.1 Exact PSDs Used (`submission/PC-011973/data/psds/`)
-- **ET-D-tri:** `ET_D_ET0000A18.txt` (Hild+ 2011 / `ET-0000A-18`, single 10 km IFO; 3-IFO triangle factor $\times 1.5$ in SNR for two-polarization $(2,2)$, whereas linearly polarized $(2,0)$ with $h_\times=0$ has optimal $\sqrt{\sum F_+^2}=3/(2\sqrt{2})=1.061$, a factor $\sqrt{2}$ tighter), $f_{\rm low}=2.0\text{ Hz}$ (`S_n(2 Hz)/S_n(100 Hz) = 7.6e4`).
-- **ET-10km-cryo-tri:** `ET_10km_HFLF_cryo.txt` (Branchesi+ 2023, `arXiv:2303.15923`, 10 km HF+LF cryo; triangle $\times 1.5$ for $(2,2)$, $1.061$ for linearly polarized $(2,0)$), $f_{\rm low}=2.0\text{ Hz}$ (`S_n(2 Hz)/S_n(100 Hz) = 7.1e6`).
-- **CE-40km & CE-40km-LF:** `cosmic_explorer.txt`, `cosmic_explorer_40km_lf.txt` (CE-T2000017 / Srivastava+ 2022, single 40 km L-IFO), $f_{\rm low}=5.0\text{ Hz}$ (`S_n(5 Hz)/S_n(100 Hz) = 1.1e3, 2.9e3`).
-- **A+:** `Aplus_asd.txt` (bilby / LIGO-T1800042), $f_{\rm low}=10.0\text{ Hz}$.
-- **LISA:** Analytic sky/polarization-averaged A+E curve from Robson, Cornish & Liu (`1803.01944`) Eqs. (10)–(14) with 4-yr Galactic foreground ($A=9\times10^{-45}$), $f_{\rm low}=3\times10^{-5}\text{ Hz}$ (`S_n(3e-5 Hz)/S_n(1e-2 Hz) = 1.89e10`).
+For complex modes take the median unwrapped phase on the same late interval. `tail_fit.py` records the phase span and log-fit residual. The reported $t_\times$ is the first quarter-$M$ sample on the late side of the last crossing $H(t)=A_{15}e^{-\gamma(t-15)}$. The catalogue, detector analysis and amplitude ratios use this same crossing. The news proxy in `waveform_summary.json` compares the derivatives of these models and measures the crossing time relative to the numerical news peak.
 
-Cosmology: flat $\Lambda$CDM with $H_0=67.4\text{ km s}^{-1}\text{ Mpc}^{-1}$, $\Omega_m=0.315$ ($D_L(z=0.5)=2927\text{ Mpc}$, $D_L(z=1.0)=6803\text{ Mpc}$). Optimal strain scaling uses $h_0 = (G M_{\rm det}/(c^2 D_L))\,\nu$ with $|{}_{-2}Y_{22}(0)|=\sqrt{5/(4\pi)}$ and $|{}_{-2}Y_{20}(\pi/2)|=\sqrt{15/(32\pi)}$ ($\nu=1/4$ for $q=1$; sky/pol averaging reduces ground SNR by $0.4$ for $(2,2)$ and $\sqrt{8/75}$ for $(2,0)$, while LISA's PSD already includes sky/pol averaging for $(2,2)$).
+<!--catalogue-->
+| Trajectory | Peak | A₂₀₀ | Numerical modulus at 200 | c | p | Crossover | Tail / peak at crossing |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| circ_e0.0 | 1.4487 | 1.122e-08 | 8.877e-08 | 0 | -4.108 | 227 | 4.604e-09 |
+| ecc_e0.2 | 1.4745 | 8.734e-09 | 9.287e-08 | 216.3 | -6.711 | 230.25 | 3.699e-09 |
+| ecc_e0.4 | 1.5296 | 9.932e-08 | 9.029e-08 | 300 | -3.373 | 198.25 | 6.571e-08 |
+| ecc_e0.6 | 1.612 | 2.076e-06 | 1.976e-06 | 300 | -3.535 | 162.75 | 1.693e-06 |
+| ecc_e0.7 | 1.6637 | 7.45e-06 | 7.033e-06 | 300 | -3.473 | 148 | 6.557e-06 |
+| ecc_e0.8 | 1.7228 | 2.599e-05 | 2.42e-05 | 300 | -3.265 | 134 | 2.395e-05 |
+| ecc_e0.9 | 1.7903 | 9.16e-05 | 8.681e-05 | 300 | -2.748 | 121.25 | 8.194e-05 |
+| ecc_e0.95 | 1.8277 | 0.0001674 | 0.0001632 | 300 | -2.298 | 116 | 0.0001397 |
+| capture_n1 | 1.8683 | 0.000478 | 0.0004952 | 262 | -2.357 | 102.75 | 0.0004467 |
+| rad_D50 | 1.0294 | 0.0004995 | 0.0005124 | 102.8 | -3.898 | 71 | 0.004226 |
+| rad_D100 | 1.0226 | 0.001126 | 0.001194 | 178.7 | -3.566 | 69.75 | 0.004951 |
+| rad_D200 | 1.0217 | 0.001535 | 0.001659 | 170.1 | -2.751 | 69.5 | 0.004969 |
+| rad_D400 | 1.0213 | 0.001729 | 0.001822 | 80.09 | -2.021 | 67 | 0.006223 |
+<!--/catalogue-->
 
-### 4.2 Likelihood Validation & Convergence (`cap_fac = 1e12`)
-We evaluate the exact gated time-domain covariance $C_{jk} = \int_0^{f_{\rm nyq}} S_{\rm eff}(f)\cos(2\pi f \tau_{jk})\,df$ with $S_{\rm eff}(f)=S_n(f)$ uncapped for $f\ge f_{\rm low}$ and $S_{\rm eff}(f)=\text{cap\_fac}\times S_{\rm bucket}$ on $[0,f_{\rm low})$ ($\text{cap\_fac}=10^{12}$, quadrature $n_0 \ge 20 f_{\rm low} T_{\rm max}$). Because $10^{12}$ exceeds $S_n(f_{\rm low})/S_{\rm bucket}$ in every detector (`ET-D`: $7.6\times10^4$; `ET-cryo`: $7.1\times10^6$; `CE-LF`: $2.9\times10^3$; `LISA`: $1.89\times10^{10}$), **zero in-band PSD clipping occurs**.
+The late numerical phases span 0.226, 0.228 and 0.186 rad for $e=0.9$, $e=0.95$ and capture. Their RMS residuals in log modulus are 0.00542, 0.00305 and 0.00066. The constant polarization is a property of the fitted model, an approximation to those data.
 
-- **Analytic white-noise test:** `TD = 31.62277660` vs `Analytic = 31.62277660` (`rel = 0.00`).
-- **Colored ET-D Parseval test:** `TD = 69.453055` vs `FD = 69.453870` (`rel = 1.17e-5`).
+These are finite-window effective fits. Several values of $c$ reach the upper limit. Both $A_{200}$ and the crossover use backward extrapolation, and the numerical modulus at $200M$ can contain a residual QNM. The bias exercise extrapolates still further. An effective $p$ here does not measure the asymptotic Price exponent. The higher-mode files are numerical diagnostics only.
 
-| Benchmark (`[67,850]M`, `rad_D400`) | Setting | $\text{cond}(C)$ | $\rho_{\rm tail}^{\rm TD12}$ | $\rho_{\rm noP2}$ | $\rho_{\rm DC}$ | $\sigma_p$ | $\text{cond}(F_n)$ |
-|---|---|---:|---:|---:|---:|---:|---:|
-| LISA $M_{\rm src}=10^6, z=0.5$ | `Nt120, nf2k` | $3.5\times10^{11}$ | $0.1023$ | $0.0926$ | $3.4\times10^{-4}$ | $77.96$ | $4.9\times10^2$ |
-| LISA $M_{\rm src}=10^6, z=0.5$ | `Nt200, nf6k` *(prod.)* | $3.5\times10^{11}$ | $0.1005$ | $0.0909$ | $3.4\times10^{-4}$ | $79.17$ | $4.8\times10^2$ |
-| LISA $M_{\rm src}=10^6, z=0.5$ | `Nt320, nf12k` | $3.5\times10^{11}$ | $0.0990$ | $0.0895$ | $3.4\times10^{-4}$ | $80.33$ | $4.8\times10^2$ |
-| LISA $M_{\rm src}=10^6, z=0.5$ | **`Nt450, nf24k`** *(finer)* | $3.5\times10^{11}$ | $0.0981$ | $0.0887$ | $3.4\times10^{-4}$ | $81.05$ | $4.8\times10^2$ |
-| LISA $M_{\rm src}=10^6, z=0.5$ | `flow=1e-5 / 1e-4` | $2.2\text{--}8.8\times10^{11}$ | $0.1046 / 0.0562$ | $0.0984 / 0.0464$ | $2.4\text{--}3.7\times10^{-4}$ | $74.43 / 174.84$ | $4.6\text{--}8.9\times10^2$ |
-| LISA $M_{\rm src}=10^6, z=0.5$ | `cap=1e7 / 1e10 / 1e13` | $9.5\times10^6\text{--}3.5\times10^{12}$ | $0.1663 / 0.1140 / 0.0924$ | $0.1128 / 0.1001 / 0.0809$ | $5.7\times10^{-2}\text{--}1.1\times10^{-4}$ | $32.55 / 64.31 / 91.73$ | $1.7\text{--}5.7\times10^2$ |
-| LISA $M_{\rm src}=10^6, z=0.5$ | `noconf` / `tend=3000M` | $3.5\text{--}9.3\times10^{11}$ | $0.1336 / 0.1040$ | $0.1214 / 0.0976$ | $3.4\text{--}4.1\times10^{-4}$ | $62.16 / 76.74$ | $4.9\text{--}5.5\times10^2$ |
-| ET-D-tri $M=100, 100\text{ Mpc}$ | `Nt140, nf4k` | $1.3\times10^{12}$ | $0.1222$ | $0.1040$ | $1.8\times10^{-4}$ | $99.61$ | $1.5\times10^3$ |
-| ET-D-tri $M=100, 100\text{ Mpc}$ | `Nt220, nf6k` *(prod.)* | $1.4\times10^{12}$ | $0.1200$ | $0.1022$ | $1.8\times10^{-4}$ | $101.11$ | $1.5\times10^3$ |
-| ET-D-tri $M=100, 100\text{ Mpc}$ | `Nt340, nf12k` | $1.4\times10^{12}$ | $0.1181$ | $0.1006$ | $1.8\times10^{-4}$ | $102.47$ | $1.4\times10^3$ |
-| ET-D-tri $M=100, 100\text{ Mpc}$ | **`Nt450, nf24k`** *(finer)* | $1.4\times10^{12}$ | $0.1172$ | $0.0998$ | $1.8\times10^{-4}$ | $103.22$ | $1.4\times10^3$ |
-| ET-D-tri $M=100, 100\text{ Mpc}$ | `cap=1e7 / 1e10 / 1e13` | $1.4\times10^7\text{--}1.4\times10^{13}$ | $0.5399 / 0.2229 / 0.0909$ | $0.4170 / 0.1908 / 0.0704$ | $4.8\times10^{-2}\text{--}5.9\times10^{-5}$ | $13.82 / 46.45 / 142.10$ | $3.6\text{--}17\times10^2$ |
-| ET-D-tri $M=100, 100\text{ Mpc}$ | `flow=5 Hz` | $1.5\times10^{12}$ | $0.0148$ | $0.0123$ | $1.4\times10^{-4}$ | $788.19$ | $1.7\times10^3$ |
+## 3. Detector conventions and likelihood
 
-**Residual `cap_fac` sensitivity (honest non-asymptotic upper-bound note):** Notice that `Nt` convergence is tight ($2.3\%$) and `t_end` convergence is tight ($3.5\%$), **but $\rho_{\rm tail}^{\rm TD12}$ is *not* asymptotic in `cap_fac`**: because of the sharp gate at $t_{\rm cross}$, raising `cap_fac` from $10^{12}\to 10^{15}$ (Cholesky still well-conditioned) lowers $\rho_{\rm tail}$ monotonically: `ET-D-tri M=50 rad_D400` drops `0.1589 -> 0.1128 -> 0.0898 -> 0.0737` ($D_L$: $3.18\to 1.47\text{ Mpc}$ at $1.5\times$ factor), `LISA M=3e5 z=0.5` drops `0.1624 -> 0.1545 -> 0.1366 -> 0.1289` ($95.1\to 75.5\text{ Mpc}$), and `LISA M=1e6 z=0.5` drops `0.1009 -> 0.0928 -> 0.0850 -> 0.0738` ($59.1\to 43.2\text{ Mpc}$). For reference, Hann-windowed FD on the shorter `[67,850]M` interval gives `0.167` (`ET-D-tri M=50`) and `0.0135` (`LISA M=1e6`), versus `0.0216` and `0.0021` on `[67,2000]M`. Thus $\rho_{\rm tail}^{\rm TD12}$ is an **optimistic, boundary-preserving upper bound** on the gated post-crossover tail SNR, while `FD[67,2000] hann` is a conservative lower bound. The `DC` rejection ratio ($\rho_{\rm DC}\le 3.4\times10^{-4}$) proves zero constant-offset leakage at `cap_fac=1e12`.
+### 3.1 Polarization and amplitude
 
----
+Let $M_d=(1+z)M_{\rm src}$. Multiply a mode by $G M_d\nu |{}_{-2}Y_{\ell m}|/(c_{\rm light}^2 D_L)$, with $\nu=q/(1+q)^2$. The angular factor is $\sqrt{5/(4\pi)}$ for face-on $(2,2)$ and $\sqrt{15/(32\pi)}$ for equatorially viewed $(2,0)$. Holding the waveform fixed, SNR and the distance scales multiply by $4q/(1+q)^2$ relative to the tables. For example, $q=10$ gives a factor $40/121$ and a cryogenic ET capture distance of 0.03794 Mpc. This is an amplitude rescaling only.
 
-## 5. Tail SNR, Horizons, Fisher Errors & Distinguishability
+A constant-phase tail has $(h_+,h_\times)=H(t)(\cos\phi_t,-\sin\phi_t)$ up to the strain scale. At zenith the three ideal independent $60^\circ$ ET instruments have response vectors of length $\sin 60^\circ$ separated by $120^\circ$ in polarization space. Thus $\sum_i F_iF_i^T=(9/8)I_2$, so the norm uses **$3/(2\sqrt2)$ times the full envelope** for either mode. For CE or A+ align the single right-angle instrument with this linear polarization (factor 1). LISA uses equal effective weights for the two polarizations. The tail norm, drift projection, tapered statistic and Fisher calculation all use this convention. For one projected nonoscillating tail only the product $A_{200}(F_+\cos\phi_t-F_\times\sin\phi_t)$ enters the data. An unknown direction and intrinsic amplitude would be degenerate.
 
-### 5.1 Representative Detector Sweep ($q=1$, optimal orientation)
+As a control, changing just the response on the posted $20\,M_\odot$, 180-sample cryogenic ET grid gives the following distances in Mpc. The analytic rescaling for those $(2,2)$ entries is $1/(\sqrt2|\cos\phi_t|)$, which `review_controls.py` checks by recomputing the norm directly.
 
-| Detector / Binary | Waveform | $\rho_{\rm tail}^{\rm TD12}$ | $\rho_{\rm noP2}$ | $\rho_{\rm hann}$ | $\rho_{\perp 1\rm DS}$ | $\rho_{45,\perp 1Q}$ (tail / RWZ) | $\sigma_p$ | $D_L(\rho=5)$ [Mpc] | $D_L(\sigma_p=0.5)$ [Mpc] |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **ET-D-tri** $50\,M_\odot$, $100\text{ Mpc}$ | `ecc_e0.9` | $0.0000$ | $0.0000$ | $0.0001$ | $0.0000$ | $0.000 / 0.059$ | — | $0.00$ | $0.00$ |
-| | `capture_n1` | $0.0052$ | $0.0037$ | $0.0086$ | $0.0002$ | $0.012 / 0.084$ | — | $0.10$ | $0.00$ |
-| | `rad_D400` | $0.1589$ | $0.1191$ | $0.0216$ | $0.0057$ | $0.252 / 1.118$ | $74.14$ | $3.18$ | $0.67$ |
-| **ET-D-tri** $100\,M_\odot$, $100\text{ Mpc}$ | `ecc_e0.95` | $0.0001$ | $0.0001$ | $0.0004$ | $0.0000$ | $0.000 / 0.098$ | — | $0.00$ | $0.00$ |
-| | `capture_n1` | $0.0026$ | $0.0019$ | $0.0061$ | $0.0001$ | $0.006 / 0.195$ | — | $0.05$ | $0.00$ |
-| | `rad_D100` | $0.0875$ | $0.0731$ | $0.0152$ | $0.0027$ | $0.147 / 1.307$ | $179.23$ | $1.75$ | $0.28$ |
-| | `rad_D400` | $0.1209$ | $0.1030$ | $0.0193$ | $0.0047$ | $0.207 / 1.300$ | $100.45$ | $2.42$ | $0.50$ |
-| **ET-cryo-tri** $100\,M_\odot$, $100\text{ Mpc}$ | `rad_D400` | $0.1131$ | $0.0974$ | $0.0153$ | $0.0046$ | $0.194 / 1.262$ | $102.90$ | $2.26$ | $0.49$ |
-| **CE-40km** $100\,M_\odot$, $100\text{ Mpc}$ | `rad_D400` | $0.0231$ | $0.0189$ | $0.0150$ | $0.0009$ | $0.044 / 0.556$ | $537.37$ | $0.46$ | $0.09$ |
-| **CE-40km-LF** $100\,M_\odot$, $100\text{ Mpc}$ | `rad_D400` | $0.0315$ | $0.0262$ | $0.0162$ | $0.0012$ | $0.060 / 0.765$ | $376.29$ | $0.63$ | $0.13$ |
-| **A+** $100\,M_\odot$, $100\text{ Mpc}$ | `rad_D400` | $0.0002$ | $0.0002$ | $0.0002$ | $0.0000$ | $0.000 / 0.008$ | $38899.6$ | $0.00$ | $0.00$ |
-| **LISA** $3\times10^5\,M_\odot, z=0.5$ | `ecc_e0.9` | $0.0020$ | $0.0019$ | $0.0002$ | $0.0001$ | $0.005 / 0.758$ | $5150.2$ | $1.19$ | $0.28$ |
-| | `ecc_e0.95` | $0.0028$ | $0.0026$ | $0.0004$ | $0.0001$ | $0.006 / 0.833$ | $3481.7$ | $1.62$ | $0.42$ |
-| | `capture_n1` | $0.0113$ | $0.0106$ | $0.0013$ | $0.0005$ | $0.022 / 0.892$ | $840.57$ | $6.62$ | $1.74$ |
-| | `rad_D100` | $0.1371$ | $0.1315$ | $0.0030$ | $0.0058$ | $0.204 / 0.856$ | $79.50$ | $80.23$ | $18.41$ |
-| | `rad_D400` | $0.1624$ | $0.1561$ | $0.0038$ | $0.0095$ | $0.241 / 0.857$ | $47.65$ | $95.07$ | $30.71$ |
-| **LISA** $10^6\,M_\odot, z=0.5$ | `capture_n1` | $0.0053$ | $0.0043$ | $0.0006$ | $0.0003$ | $0.011 / 6.296$ | $1656.2$ | $3.12$ | $0.88$ |
-| | `rad_D400` | $0.1009$ | $0.0913$ | $0.0021$ | $0.0059$ | $0.158 / 0.871$ | $78.90$ | $59.06$ | $18.55$ |
-| **LISA** $3\times10^6\,M_\odot, z=1.0$ | `rad_D400` | $0.0148$ | $0.0118$ | $0.0004$ | $0.0009$ | $0.024 / 0.157$ | $516.34$ | $20.15$ | $6.59$ |
-| **LISA** $10^7\,M_\odot, z=1.0$ | `rad_D400` | $0.0058$ | $0.0036$ | $0.0001$ | $0.0005$ | $0.009 / 0.054$ | $796.21$ | $7.85$ | $4.27$ |
+<!--control-->
+| Trajectory | Posted | Full envelope | Analytic rescaling |
+| --- | ---: | ---: | ---: |
+| Capture | 0.136659 | 0.10494 | 0.10494 |
+| e=0.95 | 0.00660878 | 0.0239845 | 0.0239845 |
+| e=0.9 | 0.00128503 | 0.0183943 | 0.0183943 |
+<!--/control-->
 
-*Note on `rho_45_perp1Q` and ET-triangle $(2,0)$ polarization:* On `[45,850]M`, the full RWZ waveform's orthogonalized SNR (`6.30` for `LISA 1e6 capture_n1`) is **not** the asymptotic power-law tail (`0.011`); our diagnostic confirms `|h_RWZ - h_220|` at $45\text{--}80M$ is dominated by $(2,2,1)$ overtone / $0.4\%$ numerical QNM frequency shift / early-time non-QNM transient (`ecc_e0.9` at $45M$: residual $2.2\times10^{-3}$ vs late tail $2.5\times10^{-4}$). Note that ET-D-tri/ET-cryo-tri rows use `network_snr_factor = 1.5` (two polarizations, $\sum(F_+^2+F_\times^2)=9/4$); for linearly polarized $(2,0)$ ($h_\times=0$), the optimal triangle factor is $3/(2\sqrt{2})=1.061$, dividing the ET `rad_D100/D400` SNRs and horizons in Tables 5.1–5.2 by $\sqrt{2}$ (e.g., `rad_D400` $M=50\,M_\odot$: $3.18\to 2.25\text{ Mpc}$ ET-D-tri, $3.26\to 2.31\text{ Mpc}$ ET-cryo-tri; $M=100\,M_\odot$: $2.42\to 1.71\text{ Mpc}$, $2.26\to 1.60\text{ Mpc}$). Sky/polarization averaging further divides ground horizons by $2.5$ for $(2,2)$ or $3.06$ for $(2,0)$; LISA `rad_D400` $(2,0)$ is shown at optimal inclination.
+On the same posted inputs, the corrected CE values are 0.05675, 0.01189 and 0.00964 Mpc for capture, $e=0.95$ and $e=0.9$. The corresponding CE-LF values are 0.08335, 0.01746 and 0.01411 Mpc. These and the ET-D replay are in `review_controls.json` under `other_detectors`.
 
-### 5.2 Ground-Based Optimal-Mass Horizons ($M_{\rm det}\in[20,1000]\,M_\odot$, `cap_fac=1e12`)
+### 3.2 Noise model and sampling
 
-| Detector | Best `rad_D400` ($M_{\rm det}$) | $D_L(\text{TD12}=5)$ | $D_L(\text{noP2}=5)$ | $D_L(\text{1DS}=5)$ | $D_L(\sigma_p=0.5)$ | Best `capture_n1` ($D_L(\text{TD12}=5)$) |
-|---|---|---:|---:|---:|---:|---:|
-| ET-D-tri | $50\,M_\odot$ | $3.18\text{ Mpc}$ | $2.38\text{ Mpc}$ | $0.11\text{ Mpc}$ | $0.67\text{ Mpc}$ | $0.13\text{ Mpc}$ ($20\,M_\odot$) |
-| ET-10km-cryo-tri | $50\,M_\odot$ | $3.26\text{ Mpc}$ | $2.48\text{ Mpc}$ | $0.12\text{ Mpc}$ | $0.69\text{ Mpc}$ | $0.14\text{ Mpc}$ ($20\,M_\odot$) |
-| CE-40km | $20\,M_\odot$ | $1.50\text{ Mpc}$ | $1.14\text{ Mpc}$ | $0.06\text{ Mpc}$ | $0.34\text{ Mpc}$ | $0.05\text{ Mpc}$ ($20\,M_\odot$) |
-| CE-40km-LF | $20\,M_\odot$ | $2.15\text{ Mpc}$ | $1.60\text{ Mpc}$ | $0.08\text{ Mpc}$ | $0.48\text{ Mpc}$ | $0.08\text{ Mpc}$ ($20\,M_\odot$) |
+The supplied two-column files in `data/psds` give frequency (Hz) and amplitude spectral density (strain per square root Hz). Interpolate the squared curves in log-log coordinates. ET-D and [ET 10 km cryogenic](https://arxiv.org/abs/2303.15923) start at 2 Hz, CE 40 km and its low-frequency configuration at 5 Hz, and A+ at 10 Hz. Above the last table entry the PSD is held constant as in the submission. For LISA use the [Robson–Cornish–Liu](https://arxiv.org/abs/1803.01944) analytic sensitivity with the four-year foreground and $f_l=3\times10^{-5}$ Hz. Extending these prescriptions to the sampling Nyquist frequency is part of the numerical experiment.
 
-### 5.3 LISA $(M_{\rm src}, z)$ Peak Map (`rho_TD12 / rho_noP2`, $q=1$ optimal)
-Full grid $M_{\rm src}\in[10^5,10^8]\,M_\odot$, $z\in[0.5,4.0]$ is stored in `measurability_results.json`. Peak values all occur at $z=0.5$, $M_{\rm src}=10^5\text{--}3\times10^5\,M_\odot$:
-- `ecc_e0.9`: $\le 0.002/0.002$ everywhere ($<0.001$ for $M_{\rm src}\ge 3\times10^6\,M_\odot$ or $z\ge 2$).
-- `ecc_e0.95`: $\le 0.003/0.003$ everywhere.
-- `capture_n1`: $0.014/0.013$ at $10^5\,M_\odot, z=0.5$; $0.011/0.011$ at $3\times10^5\,M_\odot$; $\le 0.002$ for $M_{\rm src}\ge 3\times10^6\,M_\odot$.
-- `rad_D100`: $0.137/0.132$ at $3\times10^5\,M_\odot, z=0.5$; $0.081/0.072$ at $10^6$; $0.004/0.003$ at $10^7, z=1$.
-- `rad_D400`: $0.162/0.156$ at $3\times10^5\,M_\odot, z=0.5$; $0.101/0.091$ at $10^6$; $0.006/0.004$ at $10^7, z=1$.
+For a real series on a finite interval use $\rho^2=h^T C^{-1} h$ with
 
-*(At $M_{\rm src}=10^8\,M_\odot$, `rho_TD12` ticks up slightly to $0.042$ while `rho_noP2=0.014`, reflecting residual finite-`cap_fac` slope leakage deep in LISA's $10^{19}\times$ wall — the true SNR there is strictly smaller, $<10^{-4}$ in Hann FD.)*
+$$
+ C_{jk}=F_{\rm net}^{-2}\int_0^{1/(2\Delta t_{\rm phys})}
+ S_{\rm eff}(f)\cos[2\pi f(t_j-t_k)_{\rm phys}]\,df .
+$$
 
----
+Here $\Delta t_{\rm phys}=(GM_d/c_{\rm light}^3)\Delta t$. Use the PSD as given above $f_l$, and $10^{12} S_{\rm ref}$ below it, with $S_{\rm ref}=S_n(100\,{\rm Hz})$ on the ground and $S_n(0.01\,{\rm Hz})$ for LISA. The step at $f_l$ and choice of sub-band power are modeling assumptions. A finite gate does not remove their influence.
 
-## 6. Exact Bayesian Model Selection vs Free Damped Sinusoids & Fisher Check
+`noise.py` computes the covariance as a Toeplitz part plus a positive low-frequency correction. A padded cosine transform integrates a spectrum temporarily flattened below a join. Quadrature on the wall and on the remaining low band restores the difference as weighted sine and cosine columns $B$. This avoids subtracting large, almost equal entries of the full covariance. For $C=T+BB^T$ in scaled units the fast calculation uses
 
-In `exact_bayes.py`, because both `M2` (power-law tail: $a_2\in[0,10]$, $p\in[-7.0,-0.5]$, fixed $c_t$) and `M1` (single free damped sinusoid: $a_f\in[0,40]$, $\omega_f\in[0,0.1]M^{-1}$, $\ln\tau_f\in[\ln 10,\ln 4000]$, 16 phases) are **linear in amplitude**, we marginalize $A\ge 0$ *analytically* via `scipy.special.log_ndtr` and integrate the remaining 1D/2D space on fine grids (verified against $2\times$-coarser grids).
+$$
+ h^T C^{-1}h=\min_a\{(h-Ba)^TT^{-1}(h-Ba)+a^Ta\}.
+$$
 
-| Benchmark (`rad_D400`, `cap_fac=1e12`) | Data | $\rho_{\rm win}$ | $\ln\mathcal{B}_{\rm tail/noise}$ (coarse) | $\ln\mathcal{B}_{\rm tail/freeDS}$ (coarse) | $\Delta\ln\mathcal{L}$ | Best $M_1$ $(\omega_f,\tau_f)$ | $p$ mean$\pm$std (Fisher) |
-|---|---|---:|---:|---:|---:|---:|---:|
-| ET-D-tri $100\,M_\odot, 2\text{ Mpc}$ ($[67,900]M$) | pure tail, Asimov | $6.42$ | $+16.98$ ($+16.98$) | $+4.83$ ($+4.92$) | $+0.03$ | $(0.0013, 39M)$ | $-1.45\pm0.652$ ($1.939$) |
-| ET-D-tri $100\,M_\odot, 2\text{ Mpc}$ ($[67,900]M$) | pure tail, noisy | $6.42$ | $+28.73$ ($+28.73$) | $+5.44$ ($+5.59$) | $+0.23$ | $(0.0013, 36M)$ | $-1.58\pm0.663$ ($1.939$) |
-| ET-D-tri $100\,M_\odot, 0.5\text{ Mpc}$ ($[67,900]M$) | pure tail, Asimov | $25.67$ | $+323.42$ ($+323.42$) | $+6.87$ ($+7.07$) | $+0.48$ | $(0.0013, 39M)$ | $-1.72\pm0.446$ ($0.485$) |
-| ET-D-tri $100\,M_\odot, 2\text{ Mpc}$ ($[120,900]M$) | raw RWZ, Asimov | $4.96$ | $+5.56$ ($+5.56$) | $+4.63$ ($+4.70$) | $+0.09$ | $(0.0013, 25M)$ | $-2.23\pm1.150$ ($7.891$) |
-| LISA $10^6\,M_\odot, 50\text{ Mpc}$ ($[67,900]M$) | pure tail, Asimov | $7.38$ | $+23.22$ ($+23.22$) | $+4.93$ ($+5.08$) | $+0.10$ | $(0.0013, 48M)$ | $-1.48\pm0.667$ ($1.056$) |
-| LISA $10^6\,M_\odot, 20\text{ Mpc}$ ($[67,900]M$) | pure tail, Asimov | $18.45$ | $+164.16$ ($+164.16$) | $+6.19$ ($+6.39$) | $+0.63$ | $(0.0013, 48M)$ | $-1.84\pm0.410$ ($0.423$) |
-| LISA $10^6\,M_\odot, z=0.5$ ($[120,900]M$) | raw RWZ, null | $0.10$ | $-0.43$ ($-0.43$) | $+1.23$ ($+1.23$) | $+0.00$ | $(0.0013, 23M)$ | $-2.82\pm1.538$ ($249.3$) |
+The Gohberg–Semencul formula applies $T^{-1}$ using its first column. Long records use a preconditioned solve checked against its actual residual. A separate dense implementation uses a Cholesky factor of $T$ and a singular-value decomposition of the whitened correction. Production intervals use the centers of $N$ equal bins. The controls with both endpoints included reproduce the original sampling convention.
 
-*(Note: $\ln\mathcal{B}_{\rm tail/noise}$ is exact to $<0.01$ nats; $\ln\mathcal{B}_{\rm tail/freeDS}$ converges to $0.07\text{--}0.20$ nats between $41^2$ and $81^2$ grids. Because $\omega_f=0.00125$ is the first nonzero grid point of `linspace(0,0.1,81)`, refining $\omega_f\in[0,0.006]$ with step $10^{-4}$ moves `best_M1` to $(0.00010,37.4M)$ in ET-D-tri and $(0.00010,47.5M)$ in LISA, shifting $\ln\mathcal{B}_{\rm tail/freeDS}$ by only $-0.15$ nats: $+6.87\to+6.72$ and $+6.19\to+6.05$, with $\Delta\ln\mathcal{L}$ $+0.48\to+0.45$ and $+0.63\to+0.61$. At $\rho=6\text{--}7$, posterior $\sigma_p\approx 0.65$ is bounded by the uniform prior $[-7,-0.5]$; at $\rho=18.5\text{--}25.7$, it becomes prior-free and matches Fisher within $3\text{--}8\%$.)*
+### 3.3 Numerical checks
 
----
+`diagnostics.py` compares the fast and dense implementations, repeats the original direct frequency quadrature and doubles the new quadrature densities at fixed time sampling. It also rotates each of the three complex high-eccentricity and capture waveforms, including rotations putting the tail on the imaginary axis or across a phase branch cut, and refits from scratch.
 
-## 7. Ringdown Spectroscopy Bias if the Tail Is Omitted
+- A white-noise sinusoid gives SNR 31.62278 both analytically and in the covariance calculation. An in-band 60 Hz Gaussian burst in ET-D gives 69.453866 in time and 69.453870 in frequency.
+- For five detector, mass and waveform combinations on $[50,800]$, the tail norm and nonlinear omission threshold of Section 6 agree to within $10^{-10}$ fractionally between the dense and fast methods at 440 samples. Replacing the new covariance by the posted quadrature changes them by less than 0.03%. Doubling the new quadrature densities at 440 and 3,520 samples changes them by less than 0.034%. These comparisons hold the time grid fixed.
+- Across the six detector configurations in Section 4 the largest relative change under rephasing was below $4.2\times10^{-8}$ for the tested distances and thresholds. The tests use $20\,M_\odot$ on the ground and $150{,}000\,M_\odot$ for LISA.
 
-Critical post-merger SNR $\rho_{\rm crit}$ required for a $1\sigma$ systematic bias in $(M_f, \chi_f)$ when fitting a single $(2,2,0)$ QNM (`bias_calc`, exact nonlinear MLE + LSA cross-check, `cap_fac=1e12`):
+## 4. Where could the tail be seen?
 
-| Case | $t_s=30M$: $\rho_{\rm crit}$ (tail-only / full RWZ) | $t_s=50M$: $\rho_{\rm crit}$ (tail-only / full RWZ) |
-|---|---:|---:|
-| ET-D-tri, `circ_e0.0`, $100\,M_\odot$ | $8.38\times10^4$ / $3435$ | $2.77\times10^5$ / $2.01\times10^4$ |
-| ET-D-tri, `ecc_e0.9`, $100\,M_\odot$ | $>10^6$ / $2071$ | $>10^6$ / $1.80\times10^4$ |
-| ET-D-tri, `capture_n1`, $100\,M_\odot$ | $3.79\times10^5$ / $335.2$ | $2.46\times10^5$ / $1.95\times10^4$ |
-| ET-D-tri, `rad_D100`, $100\,M_\odot$ | $2179$ / $53.2$ | $713.2$ / $44.7$ |
-| ET-D-tri, `rad_D400`, $100\,M_\odot$ | $1226$ / $52.1$ | $471.6$ / $45.5$ |
-| ET-D-tri, `rad_D400`, $300\,M_\odot$ | $1.39\times10^4$ / $213.5$ | $3904$ / $158.8$ |
-| LISA, `ecc_e0.9`, $10^6\,M_\odot, z=0.5$ | $>10^6$ / $1125$ | $5.57\times10^5$ / $2085$ |
-| LISA, `capture_n1`, $10^6\,M_\odot, z=0.5$ | $1.45\times10^6$ / $626.8$ | $1.93\times10^5$ / $1931$ |
-| LISA, `rad_D400`, $10^6\,M_\odot, z=0.5$ | $2141$ / $424.4$ | $749.7$ / $81.1$ |
-| LISA, `rad_D400`, $10^7\,M_\odot, z=1.0$ | $3.40\times10^4$ / $750.5$ | $4268$ / $1385$ |
+### 4.1 Distance scales
 
-Hence, for realistic ringdown SNRs ($\rho_{\rm pm}\lesssim 100\text{--}300$), the asymptotic power-law tail does **not** bias $(M_f, \chi_f)$ spectroscopy in Schwarzschild eccentric/capture mergers; observed biases at $t_s=30\text{--}50M$ in `full_rwz` come from overtones/prompt/early-time residuals (and in `rad_D100/D400` at $t_s=50M$, $45\text{--}81$ is already close to crossover).
+The primary statistic is the norm of $H$ on $[t_\times,850]$. At fixed detector-frame mass $D_5=D_L\rho/5$ is the distance for an expected tail SNR of 5. It assumes the template, gate, timing and orientation are known. In particular, changing $D_L$ at fixed $M_d$ changes the implied source-frame mass if the redshift changes.
 
----
+I rank masses by this **same unprojected norm**, separately for each waveform and detector. The scan has 1,440 midpoint samples per interval. I repeat the leading three masses with 2,880 and 5,760 samples and report the best of those three at 5,760. The ground grid covers $20$–$1,000\,M_\odot$, every $2\,M_\odot$ through $60\,M_\odot$ and more sparsely above. The LISA grid covers $1.5\times10^5$–$1.5\times10^7\,M_\odot$. `mass_scan` contains every grid point. The very high mass part of the previous LISA scan is dropped from the claim because of its sensitivity to the low-frequency prescription.
 
-## 8. Mass-Ratio & Kerr-Spin Scalings (Scope & Literature Calibration)
+**Each cell gives $D_5$ in Mpc, with $M_d/M_\odot$ in parentheses.** D100 and D400 mean radial infall from those initial radii in units of $M$. These are sampled maxima. A peak at the edge says little about masses beyond the grid.
 
-- **Exact scope:** All time-domain waveforms above are **linear Schwarzschild ($a/M=0$) test-particle ($\nu\to0$) RWZ solutions**, rescaled to finite mass ratio via $\nu = q/(1+q)^2$ (`q=1`: $1.00\times$; `q=2`: $0.889\times$; `q=3`: $0.750\times$; `q=10`: $0.331\times$; `q=100`: $0.0392\times$; `q=1000`: $3.99\times10^{-3}\times$ relative to $q=1$). This linear scaling reproduces the news crossover scale ($\sim 95M$ perturbative vs $\sim 140M$ nonlinear SpEC `2412.06887` head-on $q=1,2,3$) only to order unity; nonlinear comparable-mass tail amplitudes, memory/BMS shifts, and finite-$q$ plunge geometry are **not** computed here.
-- **Kerr spin calibration (`measurability_results.json`):** Using Berti-Cardoso-Starinets (2009) prograde QNM fits and Yin, Lo, Watarai & Chen (`2612.29348`, Table 1), prograde spin *sharply suppresses* tail observability from both ends: the $(2,2,0)$ damping time lengthens ($\tau/\tau_{\rm Schw}=1.011\times$ at $a=0.5$, $1.076\times$ at $0.7$, $1.367\times$ at $0.9$), pushing crossover later, **and** the prograde ISCO tail coefficient $|c_{22}^{\rm ISCO}|$ collapses by $2.56\times10^5\times$ from $14.57$ ($a=0$) to $0.6979$ ($0.5$), $0.05669$ ($0.7$), $5.978\times10^{-3}$ ($0.8$), and $5.693\times10^{-5}$ ($0.9$). Conversely, Islam, Faggioli & Khanna (`2511.21898v2`) systematically evolve retrograde spins down to $\chi=-0.9$ at $q=1000$ (where shorter $\tau_{220}$ and larger plunge radii favor earlier/louder tails), though we do not extrapolate a quantitative retrograde tail-SNR multiplier without running a 2+1 Kerr Teukolsky solver.
+<!--horizons-->
+| Detector | e=0.9 | e=0.95 | Capture | D100 | D400 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ET-D | 0.0183 (30) | 0.02345 (30) | 0.1098 (30) | 1.694 (50) | 2.092 (52) |
+| ET cryo | 0.0191 (30) | 0.02451 (30) | 0.1148 (30) | 1.781 (30) | 2.142 (50) |
+| CE | 0.009635 (20) | 0.01187 (20) | 0.05876 (20) | 1.144 (20) | 1.416 (28) |
+| CE-LF | 0.01404 (20) | 0.01736 (20) | 0.08591 (20) | 1.644 (20) | 1.991 (28) |
+| A+ | 0.0001613 (20) | 0.0002434 (1,000) | 0.001037 (20) | 0.03218 (20) | 0.04461 (20) |
+| LISA | 1.444 (150,000) | 2.045 (150,000) | 8.08 (150,000) | 77.47 (325,000) | 89.82 (350,000) |
+<!--/horizons-->
 
----
+At the 30 selected masses the largest fractional changes relative to 5,760 samples are 0.510% at 1,440 and 0.251% at 2,880. In seven cases at least two finalists lie within 0.3% of the largest distance. Rechecking those close candidates at 11,520 midpoints preserves their winners and changes the winning distances by at most 0.055%. The preferred mass can be poorly localized. For D400 the 11,520-point ET-D distances at $52$ and $50\,M_\odot$ are 2.09171 and 2.09065 Mpc. In LISA at $350{,}000$ and $375{,}000\,M_\odot$ they are 89.7704 and 89.7678 Mpc. The extra digits here allow comparisons between grids.
 
-## 9. Weakest Steps & Limitations
+At a common mass of $20\,M_\odot$ and 1,440 midpoints in cryogenic ET, the fitted quasicircular tail gives $3.89\times10^{-6}$ Mpc, compared to 0.02399 Mpc for $e=0.95$. A large increase with eccentricity still leaves a short distance scale. `ecc_and_headon_sweep` gives the common-mass comparisons for every quadrupole run.
 
-1. **Schwarzschild linear perturbation scope only:** No 2+1 Kerr Teukolsky waveforms (especially retrograde high-spin $\chi\to -0.9$), no nonlinear comparable-mass 3+1 NR waveforms, no mode-mixing/inclination marginalization over $(\ell,m)=(2,2),(3,3),(4,4)$ simultaneously, and no inspiral-plus-ringdown coherent tail extraction (we strictly isolated the post-merger gated window to avoid confusing merger turn-on transients with tail power).
-2. **Residual low-frequency wall dependence (`cap_fac`):** `rho_tail` is not asymptotic in `cap_fac` — raising `cap_fac` from $10^{12}\to 10^{15}$ lowers `ET-D-tri M=50 rad_D400` from `0.1589 -> 0.0737` ($D_L: 3.18\to 1.47\text{ Mpc}$ at $1.5\times$, or $2.25\to 1.04\text{ Mpc}$ at exact $(2,0)$ factor $1.061$) and `LISA M=3e5 z=0.5` from `0.1624 -> 0.1289` ($95.1\to 75.5\text{ Mpc}$), while `FD[67,2000] hann` is $6\text{--}40\times$ smaller (`FD[67,850] hann`: `0.167` ET-D M50, `0.0135` LISA M1e6). Therefore `DL(rho_tail=5)` values above are optimistic upper bounds for the gated post-crossover window; high-mass (`M_src=1e8 Msun`) LISA entries remain boundary-influenced.
-3. **Numerical QNM mismatch in `full_rwz` early diagnostics:** Our `dr=0.25` RWZ grid has $0.4\%$ fundamental QNM frequency shift ($0.37209$ vs $0.37367$), which contributes alongside $(2,2,1)$ and early-time non-QNM structure to `rho_45_perp1Q_rwz`; pure tail metrics (`rho_tail_TD12`, `rho_noP2`, `rho_hann`, `tail_only` bias, and `exact_bayes.py` pure-tail cases) are unaffected.
-4. **Fixed $c_t$ in Fisher & Bayesian evidence:** Holding $c_t$ fixed in the 2D tail model slightly underestimates $\sigma_p$ relative to a fully free $(A_{200}, p, c_t)$ fit, making our horizon upper bounds even more robust against optimistic claims.
-5. **No event-rate integration:** We quote single-event optimal horizons ($D_L\lesssim 3.3\text{ Mpc}$ in ET, $\lesssim 95\text{ Mpc}$ in LISA for polar head-on; $<7\text{ Mpc}$ for eccentric/capture), not astrophysical merger rates (which are expected to be far below 1/yr inside a few Mpc for $q\sim 1$ extreme-eccentricity plunges).
+The following comparison separates the changes in response, source and sampling. Each row uses the **same** $20\,M_\odot$ cryogenic ET case. The source update also changes grid spacing, Gaussian width and the fitted gate. The last column retains that mass even if the finer mass search prefers another one. The A6 columns use the new covariance integration method.
 
----
+<!--steps-->
+| Trajectory | Response only, 180 | A6, 180 | A6, 1,440 midpoints |
+| --- | ---: | ---: | ---: |
+| Capture | 0.10494 | 0.11233 | 0.10764 |
+| e=0.95 | 0.023984 | 0.024877 | 0.023991 |
+| e=0.9 | 0.018394 | 0.019126 | 0.018403 |
+<!--/steps-->
 
-## 10. Files & Exact Reproduction Command
+There was also a mass-selection issue in the previous LISA headline. On the posted 180-sample grid, 6.616 Mpc for capture was the value at $450{,}000\,M_\odot$. The same data gave 7.923 Mpc at $150{,}000\,M_\odot$. The polarization correction leaves both LISA controls unchanged. For the revised waveform at the latter mass, the 180-sample value is 8.356 Mpc and the refined result is 8.080 Mpc.
 
-Directory `submission/PC-011973/`:
-- `solution.md` — this report
-- `repro.sh` — full end-to-end reproduction script
-- `rwz_hyp.c` — 1+1 hyperboloidal-compactified Schwarzschild RWZ solver
-- `generate_waveforms.py` — waveform catalog, exact 1PN/DRPP/Eq.(14) checks, convergence & finite-radius tests
-- `analyze_measurability.py` — artifact-free (`cap_fac=1e12`) TD likelihood, convergence, sweeps, horizons, spectroscopy bias
-- `exact_bayes.py` — exact analytically amplitude-marginalized Bayesian evidences & grid-refinement checks
-- `data/psds/` — official ET-D, ET-10km-cryo, CE-40km, CE-40km-LF, and A+ ASD tables
-- `data/waveforms/` — 15 Schwarzschild RWZ waveform `.npz` files (13 $(2,2)$/$(2,0)$ catalog waveforms + `ecc_e0.9_l3m3.npz` and `ecc_e0.9_l4m4.npz`)
-- `data/waveform_summary.json` — waveform parameters, free-wave checks, convergence, and finite-radius test
-- `data/results/measurability_results.json` — all SNR, horizon, convergence, bias, Kerr/mass-ratio, and Bayesian results
+For example, at $M_{\rm src}=10^5\,M_\odot$ and $z=0.5$ the detector-frame mass is $150{,}000\,M_\odot$. A flat matter-plus-cosmological-constant model with $H_0=67.4$ km/s/Mpc and $\Omega_m=0.315$ gives $D_L=2{,}927.08$ Mpc. At this actual distance the 1,440-point LISA SNRs are 0.01382 for capture, 0.00350 for $e=0.95$, 0.00247 for $e=0.9$ and 0.125 for D400. The separate `lisa_mass_redshift_map` samples source masses $10^5$ to $10^7\,M_\odot$ and redshifts 0.5 to 4. It includes detector masses above the range ranked in the table.
 
-```bash
-bash submission/PC-011973/repro.sh
-```
-*(Runs single-threaded with `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1` and `TMPDIR=$PWD/.tmp/PC-011973`; peak RAM $<1\text{ GB}$.)*
+### 4.2 Amplitude, slope and a preceding fundamental
+
+For the local Fisher calculation with $c$ fixed, the derivatives for $(\ln A_{200},p)$ are $H$ and $H\ln[(t+c)/(200+c)]$. Invert their noise-weighted Gram matrix and scale errors linearly with distance. A third column $pH[1/(t+c)-1/(200+c)]$ allows the shift to vary locally. This unbounded derivative calculation is a sensitivity test at a fitted boundary. It does not implement a prior on $c$. A large fractional error warns against a Gaussian interpretation.
+
+For a known-frequency, known-damping fundamental I also remove its best-fit quadratures from the tail in the whitened data. For a complex rotating mode in two polarization channels the coefficients are linked by one complex amplitude. For one real channel they span cosine and sine independently. $D_{5,\perp Q}$ uses only the residual. This tests confusion with a specified fundamental, without fitting its frequency, overtones or a general merger signal.
+
+Distances below are in Mpc at the masses selected by $D_5$, without a second optimization for slope precision.
+
+<!--fisher-->
+| Case | D₅ | D₅ after QNM projection | σ(A₂₀₀)/A₂₀₀ at SNR 5 | σ(p) at SNR 5 | D at σ(p)=0.5 | Same, c free |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ET cryo e=0.9 | 0.0191 | 0.0188 | 2.89 | 3.28 | 0.00291 | 0.000219 |
+| ET cryo e=0.95 | 0.0245 | 0.0241 | 3.16 | 3.08 | 0.00398 | 0.000334 |
+| ET cryo Capture | 0.115 | 0.113 | 3.09 | 3.01 | 0.0191 | 0.00147 |
+| ET cryo D100 | 1.78 | 1.69 | 2.4 | 2.85 | 0.312 | 0.0186 |
+| ET cryo D400 | 2.14 | 2.01 | 3.38 | 2.37 | 0.452 | 0.0359 |
+| LISA e=0.9 | 1.44 | 1.43 | 1.22 | 1.96 | 0.369 | 0.0356 |
+| LISA e=0.95 | 2.05 | 2.02 | 1.32 | 1.78 | 0.575 | 0.0616 |
+| LISA Capture | 8.08 | 7.99 | 1.35 | 1.78 | 2.26 | 0.237 |
+| LISA D100 | 77.5 | 74 | 1.65 | 2.2 | 17.6 | 1.41 |
+| LISA D400 | 89.8 | 85.4 | 1.9 | 1.56 | 28.8 | 3.12 |
+<!--/fisher-->
+
+For capture in cryogenic ET, the known fundamental removes only about 2% of the distance. Estimating the slope is harder. At SNR 5 the local uncertainty in $p$ exceeds 3, and the fractional amplitude error exceeds unity. The distance for $\sigma(p)=0.5$ falls from 0.0191 to 0.00147 Mpc if $c$ can vary. The analogous LISA distances are 2.26 and 0.237 Mpc.
+
+### 4.3 Dependence on the assumed gate, noise and shape
+
+Subtracting a whitened quadratic drift means projecting off $1,t,t^2$ on the gate. A second comparison uses a Hann-tapered Fourier norm, $4\int_{f_l}^\infty|\tilde h|^2/S_n\,df$ for SNR squared, including the same response. Its $2000M$ endpoint extends the fitted power law beyond the numerical data. These statistics answer different questions and do not bracket an unknown true SNR.
+
+The following distances in Mpc hold the Section 4.1 masses fixed. The first four columns use 1,440 midpoints. The higher wall replaces $10^{12}$ by $10^{15}$ below the cutoff. The raised cutoff alone changes $f_l$ to 5 Hz for ET, 10 Hz for CE and $10^{-4}$ Hz for LISA. The last two columns use 4,096 time samples and give the endpoint in units of $M$.
+
+<!--stress-->
+| Case | Baseline | Wall ×1,000 | Raised cutoff | Drift removed | Hann 850 | Hann 2,000 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ET cryo D400 | 2.15 | 1.01 | 0.463 | 1.64 | 1.82 | 0.242 |
+| ET cryo Capture | 0.115 | 0.0416 | 0.0204 | 0.094 | 0.867 | 0.124 |
+| ET cryo e=0.9 | 0.0191 | 0.00666 | 0.0032 | 0.0159 | 0.151 | 0.0214 |
+| CE D400 | 1.42 | 0.584 | 0.353 | 1.24 | 3.24 | 0.427 |
+| CE Capture | 0.0588 | 0.0166 | 0.0107 | 0.0358 | 1.64 | 0.208 |
+| CE e=0.9 | 0.00964 | 0.00264 | 0.00164 | 0.00587 | 0.288 | 0.0366 |
+| LISA D400 | 90.1 | 70.1 | 66.9 | 87.8 | 15.9 | 2.45 |
+| LISA Capture | 8.09 | 6.45 | 5.39 | 7.63 | 10 | 1.24 |
+| LISA e=0.9 | 1.45 | 1.15 | 0.952 | 1.36 | 1.81 | 0.22 |
+<!--/stress-->
+
+The Hann window can itself introduce measurable time dependence. For instance, a short taper gives a larger capture norm than the baseline in cryogenic ET. Removing the LISA foreground alone changes the baseline D400 and capture distances in this test from 90.1 to 120.4 and 8.09 to 10.77 Mpc, respectively.
+
+The slow envelope puts much of its power at frequencies where the detector is noisy. Its inferred norm depends on how the unknown low-frequency background and the start of the record are treated. Increasing time resolution addresses discretization only. It does not remove this modeling dependence.
+
+## 5. Distinguishing a power law from a free damped sinusoid
+
+`exact_bayes.py` gives two deliberately loud zero-noise injections of the fitted D400 tail on $[67,900]$ with 360 midpoint samples. The competing real waveform is $a_f A_{\rm ref}e^{-(t-67)/\tau}\cos[\omega(t-67)+\phi]$. Here $A_{\rm ref}$ is the injected strain amplitude at $200M$. Independent uniforms are used for $a_f\in[0,40]$, $\omega\in[0,0.1]$, $\ln\tau\in[\ln 10,\ln 4000]$ and $\phi\in[0,2\pi)$. For the tail the sign and $c$ are fixed, with uniforms on $A_{200}/A_{\rm ref}$ in strain units from 0 to 10 and $p$ from $-7$ to $-0.5$. The amplitude scales therefore use injection information. These are illustrative priors.
+
+Only the amplitude integral is analytic. The remaining quadrature uses 1,301 slope points and a $161\times161$ grid in frequency and log damping time with 128 phases, denser near zero frequency. A separate bounded-amplitude fit estimates the likelihood gain. Each log ratio below has the power law in the numerator.
+
+<!--bayes-->
+| Detector | Mass | Mpc | SNR | ln B vs noise | ln B vs sinusoid | Δ ln L | Posterior p | Fisher σ(p) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ET-D | 100 | 0.5 | 17.09 | 140.91 | 6.191 | 0.2042 | -1.567 ± 0.529 | 0.728 |
+| LISA | 1,000,000 | 20.0 | 17.45 | 146.45 | 5.838 | 0.5485 | -1.825 ± 0.431 | 0.446 |
+<!--/bayes-->
+
+In both examples a nearly nonoscillating exponential is competitive at maximum likelihood. Halving the frequency and log-damping grid densities changes the log Bayes factors against the sinusoid by less than 0.002, and halving the phase density by less than 0.006. The greater integrated preference for the tail depends on how the priors distribute probability over the competing shapes. In particular a large Bayes factor against noise alone would not identify curvature backscattering. These examples use a pure template as the data and give no false-alarm calibration for a search.
+
+## 6. Bias from omission in a one-mode fit
+
+### 6.1 What the threshold means
+
+On $[t_s,800]$ I inject the fundamental fitted in Section 2.3 **plus** the extrapolated tail, then fit a single fundamental with no tail. For the radial case use the real part with the measured sign of the tail. For $(2,2)$ retain both polarizations in ET and LISA. In CE rotate both the mode and the tail to the same tail-aligned real detector. The signal phase relative to the QNM still matters. I also repeat the fit on the numerical waveform as a separate diagnostic. Its discrepancy relative to the reference fundamental includes all modeling and numerical residuals, so it cannot be assigned to the tail alone.
+
+`spectroscopy.py` performs a zero-noise local nonlinear fit of the angular frequency, positive damping rate and two Cartesian amplitude coefficients. The Fisher covariance at the reference fundamental includes both amplitude nuisance parameters. For comparison with the posted thresholds I retain the same transformation to fractional mass and signed spin coordinates. With $w_0=0.37367168$, $g_0=0.08896232$, use the shifted [Berti, Cardoso & Will, Table VIII](https://arxiv.org/pdf/gr-qc/0512160#page=41) fit
+
+$$
+ w(\chi)=w_0+1.1568[1-(1-\chi)^{0.1292}],\quad
+ Q(\chi)=w_0/(2g_0)+1.4187[(1-\chi)^{-0.4990}-1].
+$$
+
+Invert $Q=\omega/(2\gamma)$ and $M_f/M=w(\chi)/\omega$ locally, including small signed excursions through zero. With $J$ the model derivatives and $\delta h$ the omitted component, the linear comparison is $\delta\theta=(J^TC^{-1}J)^{-1}J^TC^{-1}\delta h$ in the same coordinates. The principal threshold is
+
+$$
+ \rho_{\rm crit}=\rho_{\rm win}\left[\max_{i=M_f/M,\,\chi}
+ \frac{|\Delta\theta_i|}{\sigma_i}\right]^{-1}.
+$$
+
+Here $\rho_{\rm win}$ uses the actual injection on the *fitted interval*, and $\sigma_i$ are marginal Fisher errors at that same amplitude. Rescaling both components together cancels from the threshold. The criterion tests the marginal errors separately. For $(2,0)$ the $(2,2,0)$ spin dependence is only a reporting convention inherited from the submission. It is physically inappropriate for measuring the spin from an axisymmetric mode. I therefore give a second, Schwarzschild mass-only fit at fixed spin for radial signals, scaling both $\omega$ and $\gamma$ by $M/M_f$.
+
+### 6.2 Why the old numbers changed
+
+At $t_s=50$, holding the **posted** waveforms fixed gives the following controls. At $50\,M_\odot$ in ET-D, D400 gives 198 and 315 on the 220- and 880-point inclusive grids. For $e=0.9$ at $450{,}000\,M_\odot$ in LISA the corresponding values are 40,837 and 39,453. The changes under refinement are substantial in some cases. As the grid is refined the implied Nyquist frequency also changes.
+
+There is a separate optimization error. At $1.5\times10^6\,M_\odot$ in LISA the original capture calculation gives the following thresholds on the **same posted covariance at each resolution**. The middle column changes the simplex stopping tolerance from $10^{-5}$ to $10^{-11}$. The final column uses the independent fit. The reported 880-sample discrepancy is reproducible.
+
+<!--optimizer-->
+| Samples | Original simplex | Tighter simplex | Cartesian fit |
+| --- | ---: | ---: | ---: |
+| 220 | 192629 | 194807 | 194806 |
+| 880 | 592081 | 335652 | 335654 |
+<!--/optimizer-->
+
+For the new waveforms I cross-checked the fit against a separate trust-region least-squares solve, using dense whitening, physical mass and spin coordinates, log amplitude, phase and finite-difference derivatives. On 880 midpoints starting at $50M$, the two nonlinear thresholds agree within $7.4\times10^{-8}$ fractionally over the five cases in `diagnostics.json` under `fit_check`. Agreement at a fixed resolution is only a solver test.
+
+### 6.3 Refined results
+
+The table uses the detector-frame masses of Section 4.1 in solar masses for ET, CE and LISA. Each threshold entry spans the last two midpoint calculations, showing a single value where they round alike. The first two threshold columns use the shifted mass and spin coordinates. The last two columns are the radial mass-only results. These are numerical ranges, without source, fit-family, noise or statistical systematics.
+
+For each start the sequence begins at 880, doubles through 14,080, and continues to 28,160 or 56,320 if either the primary or fixed-spin threshold moves by more than 2%. For the additional checks below I include 28,160 samples even when the change is smaller. A final pass at the sampled maxima adds one doubling if either threshold still moves by more than 1% and the finer grid has at most 56,320 samples. The full sequences, inclusive controls, component shifts, marginal errors, direct frequency and damping thresholds, and linear estimates are in `data/results/spectroscopy.json`.
+
+<!--bias-->
+| Case | Mass | 30M | 50M | 30M, spin fixed | 50M, spin fixed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ET-D e=0.9 | 30 | 380,935–381,747 | 61,840–61,932 | — | — |
+| ET-D e=0.95 | 30 | 204,113–204,145 | 145,334–145,909 | — | — |
+| ET-D Capture | 30 | 45,365–45,378 | 18,111–18,142 | — | — |
+| ET-D D100 | 50 | 655.2 | 772.2–779.7 | 4,560–4,581 | 179.7–179.9 |
+| ET-D D400 | 52 | 460.5 | 589.8–591.2 | 3,496–3,515 | 140.9–141.0 |
+| ET cryo e=0.9 | 30 | 406,769–408,113 | 59,269–59,384 | — | — |
+| ET cryo e=0.95 | 30 | 203,339–203,370 | 164,878–165,929 | — | — |
+| ET cryo Capture | 30 | 44,878–44,894 | 19,082–19,132 | — | — |
+| ET cryo D100 | 30 | 333.2–333.4 | 253.0–254.5 | 583.5–585.8 | 77.0 |
+| ET cryo D400 | 50 | 438.4 | 728.1–731.2 | 2,279–2,290 | 133.2–133.3 |
+| CE e=0.9 | 20 | 530,008–530,272 | 28,591 | — | — |
+| CE e=0.95 | 20 | 160,832–160,844 | 65,434–65,450 | — | — |
+| CE Capture | 20 | 29,814–29,815 | 39,623–39,650 | — | — |
+| CE D100 | 20 | 331.3 | 200.0 | 488.4–488.5 | 75.0 |
+| CE D400 | 28 | 348.5 | 395.3–395.7 | 708.4–708.8 | 99.0 |
+| CE-LF e=0.9 | 20 | 97,983–98,028 | 14,129–14,130 | — | — |
+| CE-LF e=0.95 | 20 | 119,090–119,144 | 18,236–18,241 | — | — |
+| CE-LF Capture | 20 | 17,594–17,598 | 5,734–5,736 | — | — |
+| CE-LF D100 | 20 | 242.6–242.7 | 56.7 | 161.7 | 42.4 |
+| CE-LF D400 | 28 | 290.8–291.0 | 95.2–95.3 | 228.7–228.8 | 64.8 |
+| LISA e=0.9 | 150,000 | 34,083–34,262 | 2,738–2,740 | — | — |
+| LISA e=0.95 | 150,000 | 16,472–16,573 | 4,342–4,369 | — | — |
+| LISA Capture | 150,000 | 3,302–3,310 | 2,090–2,103 | — | — |
+| LISA D100 | 325,000 | 201.1–202.6 | 58.8–59.1 | 168.5–169.8 | 36.8–36.9 |
+| LISA D400 | 350,000 | 168.7–169.9 | 57.7–58.0 | 148.1–149.3 | 34.6 |
+<!--/bias-->
+
+Here are selected sequences at $t_s=50$ with the revised source. In particular, the $e=0.9$ LISA row at $450{,}000\,M_\odot$ uses the new oscillating signal as well as the new late fit. Section 6.2 uses the posted fits instead. The first two grids include both endpoints. All columns from the second 880 onward use midpoints. The table includes the masses highlighted in the review for comparison with the sampled maxima.
+
+<!--sampling-->
+| Case | Mass | 220 incl. | 880 incl. | 880 mid. | 1,760 | 3,520 | 7,040 | 14,080 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ET-D D400 | 52 | 203.9 | 314.6 | 459.0 | 514.0 | 560.9 | 584.1 | 589.8 |
+| ET-D D400 | 50 | 197.8 | 315.2 | 473.4 | 537.0 | 592.0 | 618.3 | 624.7 |
+| ET-D Capture | 30 | 11,790 | 14,524 | 16,590 | 17,494 | 17,985 | 18,111 | 18,142 |
+| LISA D400 | 350,000 | 128.9 | 94.6 | 67.3 | 62.4 | 59.9 | 58.7 | 58.0 |
+| LISA Capture | 150,000 | 968.4 | 4,270 | 3,275 | 2,569 | 2,303 | 2,185 | 2,130 |
+| LISA Capture | 1,500,000 | 126,205 | 120,441 | 119,012 | 119,411 | 119,641 | 119,779 | 119,857 |
+| LISA e=0.9 | 150,000 | 5,704 | 2,990 | 2,807 | 2,771 | 2,753 | 2,745 | 2,740 |
+| LISA e=0.9 | 450,000 | 197,273 | 47,538 | 40,474 | 38,930 | 38,119 | 37,707 | 37,500 |
+<!--/sampling-->
+
+A further test in `refinement.py` keeps the same outer times and compares how the two grid conventions approach one another. It includes the other nearly optimal LISA D400 mass.
+
+<!--endpoints-->
+| Case | Mass | 14,080 incl. | 28,160 incl. | 14,080 mid. | 28,160 mid. |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ET-D D400 | 52 | 566.9 | 579.4 | 589.8 | 591.2 |
+| ET-D D400 | 50 | 597.7 | 612.4 | 624.7 | 626.3 |
+| LISA Capture | 150,000 | 2,205 | 2,139 | 2,130 | 2,103 |
+| LISA e=0.9 | 150,000 | 2,746 | 2,741 | 2,740 | 2,738 |
+| LISA e=0.95 | 150,000 | 4,442 | 4,378 | 4,369 | 4,342 |
+| LISA D400 | 350,000 | 58.9 | 58.1 | 58.0 | 57.7 |
+| LISA D400 | 375,000 | 69.9 | 69.0 | 68.8 | 68.4 |
+| LISA e=0.9 | 450,000 | 37,782 | 37,535 | 37,500 | 37,396 |
+| LISA Capture | 1,500,000 | 119,757 | 119,844 | 119,857 | 119,898 |
+<!--/endpoints-->
+
+The two masses with nearly equal LISA D400 distances give different biases. At $350{,}000$ and $375{,}000\,M_\odot$ the 28,160-point midpoint thresholds are 57.7 and 68.4. For ET-D at $50\,M_\odot$, the coarse D400 result of 198–315 rises to 625–626 on 14,080 and 28,160 midpoints. Using both endpoints gives 598 and 612 on these fine grids. At $20\,M_\odot$ the ET-D D400 threshold is only 84.2–84.4, even with 7,040 and 14,080 midpoints. The LISA $e=0.9$ threshold at $450{,}000\,M_\odot$ is 37,396–37,500 on the two fine midpoint grids, over an order of magnitude higher than at $150{,}000\,M_\odot$.
+
+Across these nine cases, the largest difference between the two time grids relative to the midpoint value falls from 4.33% at 14,080 samples to 2.22% at 28,160. Doubling the frequency quadrature densities at 14,080 midpoints changes the thresholds by less than 0.0013%. The spread between the two finest midpoint results measures just one source of error. At the original $1.5\times10^6\,M_\odot$ detector-frame mass, the updated capture threshold is about 120,000. The much lower value near 2,100 at the low-mass edge illustrates why the mass must accompany each estimate.
+
+Of the 50 detector, waveform and start combinations at the selected masses, 39 end at 14,080 midpoint samples, nine at 28,160 and two at 56,320. The largest change on the last doubling is 0.9623% relative to the finer value, including the fixed-spin fits. For LISA at $150{,}000\,M_\odot$, the two extra 56,320-point runs give 2,090 for capture starting at $50M$ and 34,083 for $e=0.9$ starting at $30M$. These are incorporated in the ranges in the first table of Section 6.3.
+
+**Interpretation.** For the ET-D D400 example at $52\,M_\odot$ with a $50M$ start, fixing the spin changes the threshold from about 590 to about 141. Constraining both frequency and damping to a common mass scale changes the uncertainty and the bias projection. In cryogenic ET for D100, the mass-and-spin comparison itself gives 253–255 at $30\,M_\odot$. In LISA at $350{,}000\,M_\odot$ the corresponding D400 threshold is about 58. The LISA capture and $e=0.9$ synthetic thresholds at the distance-maximizing grid mass of $150{,}000\,M_\odot$ are about 2,100 and 2,740. The bias of the fitted tail alone in those last two experiments is below one marginal error at SNR 300. The radial examples illustrate the risk of using a single threshold across this set.
+
+The nonlinear and linear calculations can differ. For D400 with $t_s=50$ on 28,160 midpoints, the ET-D mass-and-spin comparison gives 591 versus 628 from the linear shift. In LISA the pair is 57.7 versus 49.6. The LISA nonlinear shift in the comparison coordinates is $(+0.0316,+0.1074)$, large enough for linearization to matter. The physical spin-fixed mass threshold there is 34.6.
+
+**Other residuals.** Using the numerical waveform directly at $t_s=50$, the ET-D D400 comparison gives 53.2 and 56.0 at 1,760 and 3,520 midpoints. The synthetic threshold on the latter grid is 561. For LISA capture at $150{,}000\,M_\odot$ the analogous numerical-waveform values are 701 and 728, compared with 2,303 for the synthetic signal at 3,520. These are finite-sampling diagnostics with cubic interpolation of the numerical strain. The fit reference itself comes from $[15,45]$. The residual mixes errors in that reference, other modes or prompt response, the actual tail and numerical error. I withdraw the specific attribution of such differences to overtones.
+
+**Extrapolation matters.** At $30\,M_\odot$ in cryogenic ET for $e=0.9$, extending the allowed shift to $500M$ gives $c=469.5$, $p=-3.28$ and changes $D_5$ from 0.01914 to 0.01075 Mpc. The $t_s=50$ threshold shifts from 59,861 to 135,024. Changing only the fit start to $400M$ gives 0.01969 Mpc and 57,802. For D400 in ET-D at $52\,M_\odot$, the later fit changes 2.100 to 1.767 Mpc and 561 to 692. These stress tests hold time sampling fixed at 1,440 midpoints for distances and 3,520 for bias, recomputing the tail and its crossover in each case. The changes can exceed those from numerical sampling by a wide margin.
+
+## 7. Limits and reproduction
+
+The result leaves Kerr spin dependence, nonlinear comparable masses, the mapping from initial eccentricity to astrophysical plunge conditions, joint multimode inference, full inspiral–merger conditioning, realistic noise nonstationarity, memory, calibration and event rates open. The strong amplitude extrapolation in mass ratio and the early-time continuation of a late fit are especially important qualifications. A smaller distance or a high ringdown SNR alone does not resolve shape degeneracies.
+
+From this folder run `bash repro.sh` for the full one-core pipeline (GCC, Python 3, NumPy 2 and SciPy 1.15 or compatible). `bash repro.sh --analysis` starts from the supplied waveforms and source tests. `bash repro.sh --verify` checks the saved results. No internet access is needed. Run `python3 tables.py --check` to compare the generated tables in this text with the packaged numbers, or `python3 tables.py --write` to update them after a new run. The scripts read the supplied spectra, the frozen initial conditions and a small historical comparison file, `data/posted_controls.json`, copied from the submitted results. The latter is used only in controls.
+
+- `generate_waveforms.py` and `rwz_hyp.c` rebuild the 15 waveform files and `data/waveform_summary.json`. `source_checks.py` writes `source_checks.json`.
+- `analyze_measurability.py` writes `measurability_results.json`. `tail_fit.py` and `noise.py` are common to the calculations.
+- `review_controls.py`, `spectroscopy.py`, `refinement.py` and `diagnostics.py` write their respective JSON files. `exact_bayes.py` writes `exact_bayesian_evidence.json`. All analysis outputs are in `data/results/`.
+

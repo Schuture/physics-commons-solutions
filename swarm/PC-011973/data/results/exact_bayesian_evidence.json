@@ -1,0 +1,48 @@
+{
+  "ET-D-tri": {
+    "detector": "ET-D-tri",
+    "M_det": 100.0,
+    "DL_mpc": 0.5,
+    "t_start_M": 67.0,
+    "t_end_M": 900.0,
+    "N": 360,
+    "rho_window": 17.09151863296543,
+    "lnB_tail_noise": 140.90843051680477,
+    "lnB_tail_noise_half": 140.90843051680469,
+    "lnB_tail_freeDS": 6.19083272323476,
+    "lnB_tail_freeDS_grid_half": 6.189550824246654,
+    "lnB_tail_freeDS_phase_half": 6.196474563563478,
+    "dLL_tail_vs_freeDS": 0.20417367362545807,
+    "best_DS": {
+      "omega": 1.6307687837304147e-09,
+      "tau": 37.73811833164329,
+      "phase": 4.036295734978656
+    },
+    "post_p_mean": -1.5674209667425985,
+    "post_p_std": 0.5287080019414642,
+    "fisher_p_std": 0.7279141693478349
+  },
+  "LISA": {
+    "detector": "LISA",
+    "M_det": 1000000.0,
+    "DL_mpc": 20.0,
+    "t_start_M": 67.0,
+    "t_end_M": 900.0,
+    "N": 360,
+    "rho_window": 17.453890427244538,
+    "lnB_tail_noise": 146.44817950017656,
+    "lnB_tail_noise_half": 146.44817950017656,
+    "lnB_tail_freeDS": 5.837875811818678,
+    "lnB_tail_freeDS_grid_half": 5.836672356350405,
+    "lnB_tail_freeDS_phase_half": 5.835087976091209,
+    "dLL_tail_vs_freeDS": 0.5484582088962784,
+    "best_DS": {
+      "omega": 2.0542583642180722e-10,
+      "tau": 47.48194729292689,
+      "phase": 4.103639808441871
+    },
+    "post_p_mean": -1.8249605515994545,
+    "post_p_std": 0.4308490480634653,
+    "fisher_p_std": 0.44623899401039224
+  }
+}

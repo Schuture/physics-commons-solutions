@@ -1,9 +1,427 @@
 {
   "verdict": "partial",
-  "claim": "Using a converged 1+1 hyperboloidal-compactified Schwarzschild (a/M=0, nu->0) Regge-Wheeler/Zerilli time-domain solver (rwz_hyp.c, extracting directly at Scri+, p_hyp=8 C^7 layer; verified against exact 1PN Blanchet coefficients after omitting the spurious +(p_phi^2+r^2)*4M/r^2 term in arXiv:2406.17018 Eq. 41, DRPP 1971 E_rad(2,0)=0.009010 vs 0.00918, and Eq. 14 hereditary tail ratio num/eq14=1.014-1.024) coupled to an uncapped-in-band gated time-domain noise covariance (cap_fac=1e12, f_low=2 Hz ET / 5 Hz CE / 10 Hz A+ / 3e-5 Hz LISA 4-yr Galactic foreground from arXiv:1803.01944; avoiding the silent LISA wall truncation of cap_fac=1e7), we show that the large time-domain tail enhancement at high eccentricity (nearly 6000x boost in A_cross/A_peak from e=0 to 0.95; clean [15,45]M-fit strain crossover 211.5M -> 116.8M, capture 104.2M, polar head-on l=2,m=0 67.0-71.0M; news crossover 82.0-96.0M) does NOT yield easy single-event measurability in 3G ground-based detectors or LISA, because non-oscillatory power-law tails concentrate energy at ultra-low frequencies colliding directly with steep seismic/gravity-gradient and acceleration noise walls. Optimistic q=1 (nu=1/4) optimal-orientation post-crossover upper bounds D_L(rho_tail=5) / D_L(sigma_p=0.5): ET-D-tri and ET-10km-cryo-tri peak at M_det=50 Msun with rad_D400 at 3.18/3.26 Mpc (0.67/0.69 Mpc for sigma_p=0.5) using the unpolarized 1.5x triangle factor, or 2.25/2.31 Mpc (<=0.49 Mpc) using the exact linearly polarized (2,0) factor 3/(2 sqrt(2))=1.061 (capture_n1<=0.14, e=0.95<=0.01, e=0.9<0.005 Mpc); CE-40km and CE-40km-LF peak at M_det=20 Msun with rad_D400 at 1.50/2.15 Mpc (0.34/0.48 Mpc); LISA peaks at M_src=3e5 Msun, z=0.5 with rad_D400 at 95.1 Mpc (30.7 Mpc; rad_D100 80.2, capture_n1 6.62, e=0.95 1.62, e=0.9 1.19 Mpc), falling to rho_tail<=0.015 for M_src>=3e6 Msun, z>=1. Exact analytically amplitude-marginalized Bayesian evidences (exact_bayes.py) yield lnB(tail/noise)=+323.42/+164.16 and lnB(tail/freeDS)=+6.87/+6.19 (+6.72/+6.05 on a refined low-omega_f grid) with sigma_p=0.446/0.410 matching Fisher 0.485/0.423 at high-SNR rad_D400 benchmarks (ET-D-tri M=100, D_L=0.5 Mpc, rho=25.67; LISA M=1e6, D_L=20 Mpc, rho=18.45), yet dLL=+0.48/+0.63 (+0.45/+0.61 refined) because a slow low-frequency damped sinusoid (omega_f~0.0001-0.0013 M^-1, tau_f~37-48M) mimics the whitened tail with >99.8% overlap, making model preference predominantly Occam-driven. Omitting the pure asymptotic tail biases (M_f, chi_f) spectroscopy at >=1 sigma (t_s=30-50M) only at post-merger SNRs rho_crit>=472-2180 (rad_D100/400), >=1.9e5 (capture_n1), and >5.5e5 (e=0.9), far above the rho_crit=45-424 (head-on) and 335-2085 (eccentric/capture) induced by overtone/early-time residuals in full RWZ waveforms. Literature-calibrated Kerr prograde scaling (BCS09 tau/tau_Schw=1.011x/1.076x/1.367x and arXiv:2612.29348 Table 1 |c_22^ISCO|=14.57 -> 5.693e-5 at a/M=0 -> 0.9) further suppresses prograde tails sharply. Convergence: RWZ dr=0.25->0.125 (0.0000% on |h(400)|, 0.0004% on |h(200)|), L_layer=700->1000 (7 digits), TD Nt->450/nf->24k (2.3%, rho_DC<=3.4e-4), exact_bayes grid (0.00 nats tail/noise, 0.07-0.20 nats tail/freeDS).",
-  "still_open": "Full 2+1 Kerr Teukolsky waveform measurability across spin (especially retrograde chi->-0.9 where shorter tau_220 and larger plunge radii enhance tails), fully nonlinear 3+1 comparable-mass eccentric/capture NR waveforms (incl. BMS/memory consistency and simultaneous multi-mode (2,2)/(3,3)/(4,4) extraction), coherent full-IMR (inspiral+merger+tail) optimal filtering without sharp post-crossover gating, exact infinite-wall (cap_fac->inf) gated likelihood projections, and astrophysical event-rate integration.",
-  "closest_prior_result": "Berti, Cardoso, Carullo et al., CQG (2026) [arXiv:2505.23895, doi:10.1088/1361-6382/ae59e2] Sec. 5.3 notes eccentric-merger tails may dominate by ~30M post-peak and flags measurability as open; De Amicis et al., PRL 135, 171401 (2025) [arXiv:2412.06887] extracts head-on NR tails (q=1,2,3; news crossover ~140M) and leaves detectability to ongoing work; De Amicis, Albanesi & Carullo, PRD 110, 104005 (2024) [arXiv:2406.17018] derives the RWZ hereditary integral Eq. (14) and calls for a dedicated observability study; Volkel & Dhani, PRD (2025) [arXiv:2507.22122] estimates LSA biases only for a toy A/(t-t_pole)^7 tail in flat noise at SNR 50; Islam, Faggioli & Khanna, PRD 113, 124025 (2026) [arXiv:2511.21898v2] evolves 15 Kerr BHPT q=1000 eccentric mergers without detector SNR/Fisher/Bayes/bias analysis; Yin, Lo, Watarai & Chen (Dec 2026) [arXiv:2612.29348] computes Kerr prograde ISCO tail suppression coefficients. What is new here: quantitative detector-specific tail SNRs, optimal-mass/redshift horizon maps, Fisher errors, exact Bayesian evidences vs free damped sinusoids, and tail-only vs full-RWZ spectroscopy biases on converged physical Schwarzschild eccentric/capture/head-on waveforms in official ET-D, ET-10km-cryo, CE-40km/LF, A+, and 4-yr LISA PSDs, plus catching the arXiv:2406.17018 Eq. (41) 1PN discrepancy and the cap_fac=1e7 LISA wall-truncation artifact.",
-  "searches": "Opened and inspected arXiv HTML sources for arXiv:2505.23895, arXiv:2412.06887, arXiv:2406.17018, arXiv:2507.22122, arXiv:2511.21898v2, arXiv:2612.29348, arXiv:1803.01944, gr-qc/0502028, gr-qc/0502064, gr-qc/0612096, arXiv:1009.3270, arXiv:1101.4713, and abstracts of arXiv:2607.12151 and arXiv:2512.07937; searched arXiv/journals through Dec 2026 for eccentric merger tail measurability in ET, CE, and LISA. No prior paper computing physical eccentric-plunge tail SNR, Fisher errors, Bayesian distinguishability, and spectroscopy bias in real detector PSDs was found.",
-  "verification": "Independently verified by tail-nr (board posts #82 -> fixes #86 -> PASS #87). All 5 targeted edits from #82 (Kerr tau/tau_Schw 1.011x/1.076x/1.367x, aligned t_cross definitions, ET-triangle linearly polarized (2,0) factor 1.061 vs 1.5, non-asymptotic cap_fac=1e12->1e15 decline & low-omega_f Bayes grid check, and 15 .npz count / rwz_hyp.c:8 p=8 comment / __pycache__ cleanup) were verified in submission/PC-011973/. Independent fresh code (.tmp/verify_PC-011973/verify_pc011973.py) and primary-source audits confirmed: all 15 .npz tail fits match JSON exactly; arXiv:2406.17018 Eq. (14) and Eq. (41) extra +(p_phi^2+r^2)*4M/r^2 term verbatim; quotes from 2505.23895 Sec. 5.3, 2412.06887, 2406.17018, and 2612.29348 Table 1 verbatim; cosmology (D_L(0.5)=2927.08, D_L(1.0)=6802.53 Mpc), RCL19 4-yr LISA (S_n(3e-5)/S_n(1e-2)=1.886e10), ET/CE PSD ratios, factor-of-2 covariance, and D_L(rho=5) to <0.1%; exact amplitude-marginalized lnB(tail/noise) to 0.02 nats and refined low-omega_f grid check for lnB(tail/freeDS) (+6.72/+6.05, dLL +0.45/+0.61); rho_crit LSA vs MLE within 0.4%; and all 4 rejection causes clear. Verdict: partial.",
-  "weakest_step": "(i) Linear Schwarzschild (a/M=0, nu->0) RWZ waveforms only -- no 2+1 Kerr Teukolsky evolutions (especially retrograde chi->-0.9) or nonlinear comparable-mass 3+1 NR waveforms, and no astrophysical event-rate integration; (ii) rho_tail_TD12 is not asymptotic in cap_fac due to the sharp gate at t_cross (cap_fac=1e12->1e15 lowers ET-D-tri M=50 rad_D400 from 0.1589->0.0737, LISA M=3e5 from 0.1624->0.1289, LISA M=1e6 from 0.1009->0.0738; FD[67,2000] hann is 6-40x lower), making quoted D_L(rho=5) optimistic upper bounds; (iii) dr=0.25 RWZ grid has 0.4% QNM frequency shift affecting early full_rwz diagnostics (rho_45_perp1Q_rwz), and Fisher/Bayes hold c_t fixed (slightly optimistic relative to free c_t)."
+  "claim": "For Schwarzschild test-particle strain extrapolated to symmetric mass ratio 1/4, fitting a constant-phase shifted power law and gating it from the envelope crossover to 850M gives sampled SNR-5 distances in cryogenic ET of 0.11475, 0.02451 and 0.01910 Mpc for capture, e=0.95 and e=0.9 at 30 detector-frame solar masses. The corresponding LISA distances at the lower grid boundary of 150,000 solar masses are 8.08, 2.05 and 1.44 Mpc. For D0=400M radial infall the sampled distances are 2.09 Mpc (ET-D), 2.14 (ET cryogenic), 1.42 (CE), 1.99 (CE-LF) and 89.8 (LISA). These are conditional template norms. Measuring the exponent or assigning the signal to a tail is more demanding. Bias depends on mass, start and model. At 52 solar masses in ET-D with a 50M start, the D400 one-marginal-error threshold is about 590 in the shifted 220 comparison chart and 141 for a mass-only Schwarzschild fit. For the same start at the respective LISA grid maxima, the comparison thresholds are about 58 for D400, 2100 for capture and 2740 for e=0.9. A general safety statement for SNRs 100 to 300 is withdrawn.",
+  "still_open": "Kerr spin, nonlinear comparable-mass waveforms, the mapping to physical plunge eccentricity, calibrated low-frequency and gate treatment, coherent multimode and full-signal inference and event rates.",
+  "closest_prior_result": "The platform record lists Völkel and Dhani (arXiv:2507.22122), who studied a toy tail in flat noise. This calculation uses colored detector noise and effective tails fitted to linear Schwarzschild trajectories. Context and scope are given in Section 1 of solution.md.",
+  "searches": "The platform record, primary references and numerical tools are listed in report.md.",
+  "verification": "The circular 22 flux against Martel Table I changes from a 6.03% offset to 0.14%. The detector response uses the full envelope with gain 3/sqrt(8) for an overhead ET triangle and 1 for an aligned right-angle detector. Controls include the posted fit parameters, rephasings, alternative covariance integrations, independent fitting coordinates, mass rescans and endpoint and midpoint sequences. See solution.md and run bash repro.sh --verify.",
+  "weakest_step": "The fitted late-time law is continued backward to the crossover and to earlier spectroscopy gates. The trajectory model, mass-ratio extrapolation, low-frequency noise, high-frequency continuation and fixed-tail-shape assumptions can dominate numerical uncertainties.",
+  "numerical_summary": {
+    "circular_22_production": 0.00017086957596665865,
+    "definition": "Sampled maxima at fixed detector-frame mass. Distances use the post-crossover envelope and SNR 5. Bias ranges span the two finest midpoint grids for tail omission starting at 30M or 50M. rho_crit uses separate mass and spin marginal errors in a shifted 220 fit. For m=0 this is a comparison convention. fixed_spin uses the Schwarzschild mass-only model. All use the fitted-window SNR.",
+    "by_detector": {
+      "ET-D-tri": {
+        "ecc_e0.9": {
+          "M_det_Msun": 30,
+          "D5_Mpc": 0.018301843715177513,
+          "rho_crit_30": [
+            380934.62714341533,
+            381746.8843293887
+          ],
+          "rho_crit_50": [
+            61840.34020132386,
+            61932.02805629874
+          ]
+        },
+        "ecc_e0.95": {
+          "M_det_Msun": 30,
+          "D5_Mpc": 0.02344750275611919,
+          "rho_crit_30": [
+            204112.96830167537,
+            204144.66780966305
+          ],
+          "rho_crit_50": [
+            145333.89213336536,
+            145909.04508421395
+          ]
+        },
+        "capture_n1": {
+          "M_det_Msun": 30,
+          "D5_Mpc": 0.10984080138897201,
+          "rho_crit_30": [
+            45364.73210027377,
+            45378.290560617526
+          ],
+          "rho_crit_50": [
+            18110.8894743615,
+            18142.088022454536
+          ]
+        },
+        "rad_D100": {
+          "M_det_Msun": 50,
+          "D5_Mpc": 1.693853460473496,
+          "rho_crit_30": [
+            655.213183135086,
+            655.2350538515689
+          ],
+          "fixed_spin_30": [
+            4559.990149157693,
+            4581.37181918105
+          ],
+          "rho_crit_50": [
+            772.2252380757536,
+            779.7281431117167
+          ],
+          "fixed_spin_50": [
+            179.67261508642883,
+            179.85984454410007
+          ]
+        },
+        "rad_D400": {
+          "M_det_Msun": 52,
+          "D5_Mpc": 2.092334593376541,
+          "rho_crit_30": [
+            460.45187740848024,
+            460.5037849950295
+          ],
+          "fixed_spin_30": [
+            3496.3826053881976,
+            3515.0294722602443
+          ],
+          "rho_crit_50": [
+            589.7947640323181,
+            591.2101977808923
+          ],
+          "fixed_spin_50": [
+            140.94914208715392,
+            140.98428859164625
+          ]
+        }
+      },
+      "ET-10km-cryo-tri": {
+        "ecc_e0.9": {
+          "M_det_Msun": 30,
+          "D5_Mpc": 0.019101466822179513,
+          "rho_crit_30": [
+            406768.6396476666,
+            408112.6347882785
+          ],
+          "rho_crit_50": [
+            59268.96429689695,
+            59383.59886364918
+          ]
+        },
+        "ecc_e0.95": {
+          "M_det_Msun": 30,
+          "D5_Mpc": 0.02451128759027787,
+          "rho_crit_30": [
+            203338.61038554573,
+            203370.25595240138
+          ],
+          "rho_crit_50": [
+            164877.62273654822,
+            165929.35953985318
+          ]
+        },
+        "capture_n1": {
+          "M_det_Msun": 30,
+          "D5_Mpc": 0.11475429785393762,
+          "rho_crit_30": [
+            44877.568045321175,
+            44893.55133511324
+          ],
+          "rho_crit_50": [
+            19082.40013145155,
+            19132.408879961506
+          ]
+        },
+        "rad_D100": {
+          "M_det_Msun": 30,
+          "D5_Mpc": 1.7807748360262896,
+          "rho_crit_30": [
+            333.1937300626521,
+            333.38649990421817
+          ],
+          "fixed_spin_30": [
+            583.4542162171186,
+            585.8119598789251
+          ],
+          "rho_crit_50": [
+            253.0328473240102,
+            254.50904120197498
+          ],
+          "fixed_spin_50": [
+            76.98043638662483,
+            76.99882843116055
+          ]
+        },
+        "rad_D400": {
+          "M_det_Msun": 50,
+          "D5_Mpc": 2.1424490055461667,
+          "rho_crit_30": [
+            438.37552569664996,
+            438.3808073399718
+          ],
+          "fixed_spin_30": [
+            2279.002931473686,
+            2290.265100839833
+          ],
+          "rho_crit_50": [
+            728.0778981054741,
+            731.1679214207337
+          ],
+          "fixed_spin_50": [
+            133.2386314793628,
+            133.27812072623684
+          ]
+        }
+      },
+      "CE-40km": {
+        "ecc_e0.9": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.00963455864522469,
+          "rho_crit_30": [
+            530007.8720509474,
+            530272.1296175165
+          ],
+          "rho_crit_50": [
+            28591.16169401518,
+            28591.475626129417
+          ]
+        },
+        "ecc_e0.95": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.011871550941212115,
+          "rho_crit_30": [
+            160831.84583305905,
+            160843.59244240384
+          ],
+          "rho_crit_50": [
+            65434.29321171496,
+            65449.79153735419
+          ]
+        },
+        "capture_n1": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.058759309268393775,
+          "rho_crit_30": [
+            29814.492364701895,
+            29815.41441939904
+          ],
+          "rho_crit_50": [
+            39623.41147160163,
+            39649.947977025346
+          ]
+        },
+        "rad_D100": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 1.1441040576144326,
+          "rho_crit_30": [
+            331.3261028982952,
+            331.3481888740397
+          ],
+          "fixed_spin_30": [
+            488.42533366487845,
+            488.53898751338363
+          ],
+          "rho_crit_50": [
+            199.9651495317242,
+            200.01917102869203
+          ],
+          "fixed_spin_50": [
+            75.02158340624726,
+            75.02207389581416
+          ]
+        },
+        "rad_D400": {
+          "M_det_Msun": 28,
+          "D5_Mpc": 1.4164295345464573,
+          "rho_crit_30": [
+            348.49516652653637,
+            348.52130030365794
+          ],
+          "fixed_spin_30": [
+            708.3942592254245,
+            708.8205142272668
+          ],
+          "rho_crit_50": [
+            395.3400772297024,
+            395.6668729481107
+          ],
+          "fixed_spin_50": [
+            98.96146536073957,
+            98.96457179566025
+          ]
+        }
+      },
+      "CE-40km-LF": {
+        "ecc_e0.9": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.014044235141570266,
+          "rho_crit_30": [
+            97983.38111493686,
+            98027.70620906136
+          ],
+          "rho_crit_50": [
+            14129.19932474192,
+            14129.832065245582
+          ]
+        },
+        "ecc_e0.95": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.017362057290690024,
+          "rho_crit_30": [
+            119090.02274891222,
+            119143.77047103271
+          ],
+          "rho_crit_50": [
+            18235.885892441973,
+            18240.686473241178
+          ]
+        },
+        "capture_n1": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.08591479461312662,
+          "rho_crit_30": [
+            17594.42376519785,
+            17598.05392127261
+          ],
+          "rho_crit_50": [
+            5733.502237685718,
+            5736.353217047
+          ]
+        },
+        "rad_D100": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 1.6438004227962648,
+          "rho_crit_30": [
+            242.57069822791115,
+            242.6674973794892
+          ],
+          "fixed_spin_30": [
+            161.7049849165292,
+            161.7465346764714
+          ],
+          "rho_crit_50": [
+            56.6785006807185,
+            56.69542931834208
+          ],
+          "fixed_spin_50": [
+            42.416780782754174,
+            42.42453776504127
+          ]
+        },
+        "rad_D400": {
+          "M_det_Msun": 28,
+          "D5_Mpc": 1.990509004557757,
+          "rho_crit_30": [
+            290.8033340612621,
+            290.9603251375838
+          ],
+          "fixed_spin_30": [
+            228.72090587705972,
+            228.82696880913386
+          ],
+          "rho_crit_50": [
+            95.24421764774003,
+            95.29885781932035
+          ],
+          "fixed_spin_50": [
+            64.8264452402424,
+            64.84044689188053
+          ]
+        }
+      },
+      "A+": {
+        "ecc_e0.9": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.00016131038206264022
+        },
+        "ecc_e0.95": {
+          "M_det_Msun": 1000,
+          "D5_Mpc": 0.00024336470803396063
+        },
+        "capture_n1": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.0010373092501973344
+        },
+        "rad_D100": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.03218093637199478
+        },
+        "rad_D400": {
+          "M_det_Msun": 20,
+          "D5_Mpc": 0.04460836446054923
+        }
+      },
+      "LISA": {
+        "ecc_e0.9": {
+          "M_det_Msun": 150000,
+          "D5_Mpc": 1.44367787368925,
+          "rho_crit_30": [
+            34083.21129854781,
+            34262.41608011485
+          ],
+          "rho_crit_50": [
+            2738.310948347107,
+            2740.4168888090758
+          ]
+        },
+        "ecc_e0.95": {
+          "M_det_Msun": 150000,
+          "D5_Mpc": 2.045359063552845,
+          "rho_crit_30": [
+            16472.42742517042,
+            16572.63644728562
+          ],
+          "rho_crit_50": [
+            4341.759757882465,
+            4368.761033332331
+          ]
+        },
+        "capture_n1": {
+          "M_det_Msun": 150000,
+          "D5_Mpc": 8.079743436378887,
+          "rho_crit_30": [
+            3302.097118310164,
+            3310.3890073115726
+          ],
+          "rho_crit_50": [
+            2089.9546990307326,
+            2103.1791016846096
+          ]
+        },
+        "rad_D100": {
+          "M_det_Msun": 325000,
+          "D5_Mpc": 77.47398180104497,
+          "rho_crit_30": [
+            201.09709055933757,
+            202.59544305082866
+          ],
+          "fixed_spin_30": [
+            168.53114653591942,
+            169.82610120480405
+          ],
+          "rho_crit_50": [
+            58.812332380201056,
+            59.12237507053614
+          ],
+          "fixed_spin_50": [
+            36.8255557955396,
+            36.86370558558798
+          ]
+        },
+        "rad_D400": {
+          "M_det_Msun": 350000,
+          "D5_Mpc": 89.81894041950498,
+          "rho_crit_30": [
+            168.65796350660762,
+            169.85110696440395
+          ],
+          "fixed_spin_30": [
+            148.10434470155025,
+            149.27764465742118
+          ],
+          "rho_crit_50": [
+            57.705064743320094,
+            58.02000367660412
+          ],
+          "fixed_spin_50": [
+            34.55139551675749,
+            34.584813629995466
+          ]
+        }
+      }
+    }
+  }
 }

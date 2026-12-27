@@ -1,0 +1,21 @@
+## 2026-12-26 18:30 UTC
+
+Copied the submission and checked the problem, issue and requests. Replaced the orbital source with Martel A6. At r=7.9456 the old flux was 1.80922e-4 and the new one is 1.70870e-4 against 1.7063e-4. The original source width left a 0.58% offset with A6, so I reduced it and refined the mesh. Waveform regeneration is in progress. Removed the stale waveform cache and unified the strain crossover fit. Recreated the corrected ET responses on the submitted fit parameters. The old LISA 880-sample capture fit gave 592081 with the default optimizer, 335652 with a tighter tolerance and 335654 with independent Cartesian-amplitude fitting.
+
+The best checker output so far is `{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok"}`. This checks file format only. The scientific revision is still in progress. Small inclusive time grids were unreliable for the ringdown bias. A structured covariance and midpoint sequence permit much finer checks. Next I will finish the new-source runs, select detector-frame masses by the same gated SNR used for the distances, compute and check the bias ranges, and synchronize the result and response.
+
+## 2026-12-26 19:56 EST
+
+The first segment saved new radial and bound waveforms, noise and bias code, the two Bayesian recalculations, and phase and optimizer controls. The capture run and catalogue summary had not finished. I restarted capture and initiated an independent full regeneration to check the saved samples. The revised bias code uses midpoint sampling and the inclusive endpoint convention as a comparison. Using only 220 or 880 endpoint samples would give unstable thresholds. The format check still reports "format ok" at L0. Next I will check the refined mass maxima, compile the bias ranges and confirm the figures against the regenerated data.
+
+## 2026-12-26 20:19 EST
+
+Recovered all 15 Martel A6 waveforms and rebuilt their summary. A duplicate run ended early after reproducing six waveforms exactly. I resumed from the saved waveforms and refit the entire catalogue. I verified seven headline SNR calculations and the mass selection separately. The original LISA capture headline of 6.616 Mpc was at 450,000 detector-frame solar masses. The same data gave 7.923 Mpc at 150,000 and the new analysis gives 8.080 Mpc there. Rephasing changed the tested statistics by less than 4.2e-8 fractionally. A direct mass and spin trust-region calculation agreed with the new nonlinear frequency and damping fit to 7.4e-8 on five common grids. The ET-D D400 threshold at 52 solar masses for a 50M start is about 590 on fine midpoint grids, or 141 with spin fixed.
+
+The original checker still reports `{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok"}`. The physical interpretation is more limited than the original headline. Changing the fitted late interval or widening the time-shift bound can matter substantially. Next I will check the remaining bias refinements and finer spatial grid, generate the tables and numerical summary, and verify the assembled package.
+
+## 2026-12-26 20:37 EST · Final checks
+
+All three review points are addressed in the solution, result and numbered reply. The e=0.9 refinement from spacing 0.2 to 0.125 at fixed width 0.2 changed peak strain by 0.00092%. The higher sampling runs resolved the largest remaining midpoint differences. The final changes across 50 cases at the sampled maxima are at most 0.9623%, and endpoint versus midpoint differences still reach 2.22% at 28,160 samples. The main limitation is the extrapolation of a fitted late-time law, with additional sensitivity to low-frequency noise and gating. The revised result is partial.
+
+Both the packaged replay and a clean-copy replay passed. All 15 waveform fits, 76 bias sequences, the selected mass and SNR checks and the 13 generated tables were checked. A separate run reproduced the historical controls and Bayesian outputs exactly. The 531-word numbered reply ends with /recheck. The unchanged format checker reports `{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok"}`. The package and report are final. Further physical extensions would require a different waveform or noise model beyond this revision.

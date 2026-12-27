@@ -209,6 +209,18 @@ static inline double d2_4(const double *f, int i, int N, double inv_h2) {
         return (-10.0*f[N-6] + 61.0*f[N-5] - 156.0*f[N-4] + 214.0*f[N-3] - 154.0*f[N-2] + 45.0*f[N-1]) * (inv_h2 / 12.0);
 }
 
+static inline double diss6(const double *p, int i) {
+    return p[i-3] - 6.0*p[i-2] + 15.0*p[i-1] - 20.0*p[i] + 15.0*p[i+1] - 6.0*p[i+2] + p[i+3];
+}
+
+static inline double centered_d2_4(const double *f, int i, double inv_h2) {
+    return (-f[i-2] + 16.0*f[i-1] - 30.0*f[i] + 16.0*f[i+1] - f[i+2]) * (inv_h2 / 12.0);
+}
+
+static inline double centered_d1_4(const double *f, int i, double inv_h) {
+    return (f[i-2] - 8.0*f[i-1] + 8.0*f[i+1] - f[i+2]) * (inv_h / 12.0);
+}
+
 /* Global grid params */
 static int G_N;
 static double G_dr, G_inv_dr, G_inv_dr2, G_rmin, G_Rm, G_eps_ko;
@@ -218,40 +230,41 @@ static SrcTable G_src;
 static double G_sigma;
 static int G_i_rm;
 
-static void compute_rhs_comp(double tau, const double *psi, const double *pi,
-                             double *dpsi, double *dpi, int is_imag) {
+static void compute_rhs_comp(double tau, const double *restrict psi, const double *restrict pi,
+                             double *restrict dpsi, double *restrict dpi, int is_imag) {
     int N = G_N;
     double inv_h = G_inv_dr, inv_h2 = G_inv_dr2;
     double ko = G_eps_ko * inv_h / 64.0;
 
-    /* Copy Psi' = Pi */
-    for (int i = 0; i < N; i++) dpsi[i] = pi[i];
-
-    /* Left boundary (horizon, pure left-going outflow): d_tau Psi = d_rho Psi, d_tau Pi = d_rho Pi */
+    /* Split the stencils into uniform loops for single-core vectorization.
+     * Points 0,1,2 and N-3,N-2,N-1 require special boundary/KO handling.
+     * All grids here have G_i_rm >= 3, G_i_rm < N-3. */
     dpsi[0] = d1_4(psi, 0, N, inv_h);
     dpi[0]  = d1_4(pi,  0, N, inv_h);
-    /* Right boundary (Scri+, pure right-going outflow): a_diff=0, a_damp=0, a_adv=1 */
-    for (int i = 1; i < N; i++) {
-        double p1 = d1_4(pi, i, N, inv_h);
-        double rhs;
-        if (i <= G_i_rm) {
-            double s2 = d2_4(psi, i, N, inv_h2);
-            rhs = s2 - G_a_V[i] * psi[i];
-        } else if (i == N - 1) {
-            rhs = -p1 - G_a_V[i] * psi[i];
-        } else {
-            double s1 = d1_4(psi, i, N, inv_h);
-            double s2 = d2_4(psi, i, N, inv_h2);
-            rhs = -G_a_adv[i] * p1 + G_a_diff[i] * s2 - G_a_damp[i] * (pi[i] + s1) - G_a_V[i] * psi[i];
-        }
-        if (i >= 3 && i <= N - 4 && G_eps_ko > 0.0) {
-            double diss_pi  = pi[i-3]  - 6.0*pi[i-2]  + 15.0*pi[i-1]  - 20.0*pi[i]  + 15.0*pi[i+1]  - 6.0*pi[i+2]  + pi[i+3];
-            double diss_psi = psi[i-3] - 6.0*psi[i-2] + 15.0*psi[i-1] - 20.0*psi[i] + 15.0*psi[i+1] - 6.0*psi[i+2] + psi[i+3];
-            rhs     += ko * diss_pi;
-            dpsi[i] += ko * diss_psi;
-        }
-        dpi[i] = rhs;
+    for (int i = 1; i < 3; i++) {
+        dpsi[i] = pi[i];
+        dpi[i] = d2_4(psi, i, N, inv_h2) - G_a_V[i] * psi[i];
     }
+    for (int i = 3; i <= G_i_rm; i++) {
+        dpsi[i] = pi[i] + ko * diss6(psi,i);
+        dpi[i] = centered_d2_4(psi,i,inv_h2) - G_a_V[i] * psi[i] + ko * diss6(pi,i);
+    }
+    for (int i = G_i_rm+1; i <= N-4; i++) {
+        dpsi[i] = pi[i] + ko * diss6(psi,i);
+        dpi[i] = -G_a_adv[i] * centered_d1_4(pi,i,inv_h)
+                + G_a_diff[i] * centered_d2_4(psi,i,inv_h2)
+                - G_a_damp[i] * (pi[i] + centered_d1_4(psi,i,inv_h))
+                - G_a_V[i] * psi[i] + ko * diss6(pi,i);
+    }
+    for (int i = N-3; i <= N-2; i++) {
+        dpsi[i] = pi[i];
+        dpi[i] = -G_a_adv[i] * d1_4(pi,i,N,inv_h)
+                + G_a_diff[i] * d2_4(psi,i,N,inv_h2)
+                - G_a_damp[i] * (pi[i] + d1_4(psi,i,N,inv_h))
+                - G_a_V[i] * psi[i];
+    }
+    dpsi[N-1] = pi[N-1];
+    dpi[N-1] = -d1_4(pi,N-1,N,inv_h) - G_a_V[N-1] * psi[N-1];
 
     if (G_has_src) {
         double rsp, Fr, Fi, Gr, Gi;
@@ -373,6 +386,10 @@ int main(int argc, char **argv) {
         }
     }
 
+    if (G_i_rm < 3 || G_i_rm >= N-3) {
+        fprintf(stderr, "Invalid matching point for these stencils.\n");
+        return 1;
+    }
     int i_obs1 = -1, i_obs2 = -1;
     if (obs1 < S) i_obs1 = (int)llround((obs1 - rmin) / dr);
     if (obs2 < S) i_obs2 = (int)llround((obs2 - rmin) / dr);

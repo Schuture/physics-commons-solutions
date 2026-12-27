@@ -1,185 +1,131 @@
 #!/usr/bin/env python3
-"""
-Exact analytically amplitude-marginalized Bayesian evidence & posterior check
-for late-time power-law tail vs (M0) Gaussian noise and (M1) single free damped sinusoid.
+"""Two fixed-prior tail-vs-sinusoid examples for the real D400 mode.
 
-Uses exact closed-form Gaussian integral over linear amplitude A in [0, A_max]
-(via scipy.special.log_ndtr), avoiding thermodynamic-integration quadrature bias
-when the out-of-band noise wall (cap_fac=1e12) spans 12 orders of magnitude.
-Checks grid-refinement convergence on both M2 (p_grid) and M1 (wf, log_tau grid).
+Only the uniform amplitude integral is analytic. Integrate the remaining
+parameters by quadrature, with a separate fit for the likelihood ratio.
 """
 import json
 import math
 import os
-import sys
 import numpy as np
 from scipy.optimize import minimize
-from scipy.special import log_ndtr
+from scipy.special import log_ndtr, logsumexp
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
 import analyze_measurability as am
 
 
-def log_amp_marg(wd, wt, A_max):
-    """Exact log int_0^{A_max} (1/A_max) exp(-0.5 |wd - a*wt|^2) da."""
-    ww = float(np.dot(wt, wt))
-    dw = float(np.dot(wd, wt))
-    dd = float(np.dot(wd, wd))
-    if ww <= 0.0:
-        return -0.5 * dd
-    sig = 1.0 / math.sqrt(ww)
-    ahat = dw / ww
-    ll_pk = -0.5 * (dd - ahat * dw)
-    u1 = (A_max - ahat) / sig
-    u0 = -ahat / sig
-    if u0 > 0.0:
-        b1 = float(log_ndtr(-u1)); b0 = float(log_ndtr(-u0))
-        ldiff = b0 + math.log(max(1e-300, 1.0 - math.exp(min(0.0, b1 - b0))))
-    else:
-        a1 = float(log_ndtr(u1)); a0 = float(log_ndtr(u0))
-        ldiff = a1 + math.log(max(1e-300, 1.0 - math.exp(min(0.0, a0 - a1)))) if a1 >= a0 else -1e300
-    return ll_pk + 0.5 * math.log(2.0 * math.pi) + math.log(sig / A_max) + ldiff
+def marginal(dd, dw, ww, amax):
+    """log mean L over [0,amax] from whitened dot products."""
+    s = np.sqrt(ww)
+    lo = -dw/s
+    hi = lo+amax*s
+    # Reflect in the positive tail, and subtract in the log domain.
+    upper = log_ndtr(np.where(lo>0.,-lo,hi))
+    lower = log_ndtr(np.where(lo>0.,-hi,lo))
+    logprob = upper+np.log(-np.expm1(lower-upper))
+    return (-.5*(dd-dw**2/ww) + .5*np.log(2*np.pi) - np.log(s*amax)+logprob)
 
 
-def max_ll_amp(wd, wt, A_max):
-    ww = float(np.dot(wt, wt))
-    if ww <= 0.0:
-        return -0.5 * float(np.dot(wd, wd))
-    a_opt = max(0.0, min(A_max, float(np.dot(wd, wt)) / ww))
-    r = wd - a_opt * wt
-    return -0.5 * float(np.dot(r, r))
+def integral(g,x,y):
+    top = np.max(g)
+    value = np.trapezoid(np.trapezoid(np.exp(g-top),x,axis=1),y)
+    return top + np.log(value/((x[-1]-x[0])*(y[-1]-y[0])))
 
 
-def exact_bayes_real_tail(label, det, wf_name, tp, M_src, z, t_start_M, t_end_M=900.0, N_t=180,
-                          add_noise=False, seed=101, dl_ov=None, pure_tail=True):
-    M_det = M_src * (1.0 + z)
-    DL = am.luminosity_distance_mpc(z) if dl_ov is None else dl_ov
-    ts_M, tdl = am.build_td_like(det, M_det, t_start_M, t_end_M, N_t=N_t)
-    sc = am.strain_scale(M_det, DL, 1.0, mode="20", opt_or_avg="opt", is_lisa=det.is_lisa)
-    base = np.maximum(1.0, ts_M + tp["c_t"]) / (200.0 + tp["c_t"])
-    Aref = tp["A200"] * sc
-    if pure_tail:
-        hc = Aref * (base ** tp["p_t"]) * math.cos(tp["phi_t"])
-    else:
-        du, h = am.load_wf(wf_name)
-        hc = am.interp_wf(du, h, ts_M, (tp["A200"], tp["c_t"], tp["p_t"], tp["phi_t"])).real * sc
-    W = tdl.W
-    wd_clean = W @ hc
-    rng = np.random.default_rng(seed)
-    wd = wd_clean + rng.normal(size=len(wd_clean)) if add_noise else wd_clean.copy()
-    rho = float(np.linalg.norm(wd_clean))
-    lnZ0 = -0.5 * float(np.dot(wd, wd))
-    fi = am.fisher_tail_only(tdl, ts_M, Aref, tp["c_t"], tp["p_t"], tp["phi_t"], False, True)
+def free_sinusoid(W,dt,data,ref,k=160,phases=128):
+    """M1. Uniform omega, log tau and phase. Resolve omega near zero.
 
-    # M2: uniform a2 in [0, 10], p in [-7.0, -0.5]
-    Amax_m2 = 10.0
-    p_grid = np.linspace(-7.0, -0.5, 651)
-    log_m2 = np.array([log_amp_marg(wd, W @ (Aref * (base ** pv) * math.cos(tp["phi_t"])), Amax_m2) for pv in p_grid])
-    mx2 = float(np.max(log_m2))
-    w2 = np.exp(log_m2 - mx2)
-    Z2_norm = float(np.trapezoid(w2, p_grid))
-    post_p = w2 / Z2_norm
-    p_mean = float(np.trapezoid(p_grid * post_p, p_grid))
-    p_std = float(math.sqrt(np.trapezoid(((p_grid - p_mean) ** 2) * post_p, p_grid)))
-    lnZ2 = mx2 + math.log(Z2_norm / 6.5)
-    lnZ2_c = float(np.max(log_m2[::2])) + math.log(float(np.trapezoid(np.exp(log_m2[::2] - np.max(log_m2[::2])), p_grid[::2])) / 6.5)
+    A phase integral is included even at omega=0. Fixed phase at this
+    endpoint would change its trapezoidal weight on a finite grid.
+    """
+    omega = .1*np.linspace(0.,1.,k+1)**2
+    lt = np.linspace(math.log(10.),math.log(4000.),k+1)
+    phase = (np.arange(phases)+.5)*(2*np.pi/phases)
+    cp,sp = np.cos(phase),np.sin(phase)
+    full,half = np.empty((k+1,k+1)),np.empty((k+1,k+1))
+    dd = data@data
+    c0 = ref*np.cos(np.outer(dt,omega))
+    s0 = -ref*np.sin(np.outer(dt,omega))
+    candidates = []
+    for j,logtau in enumerate(lt):
+        env = np.exp(-dt[:,None]/math.exp(logtau))
+        C = W@(env*c0)
+        S = W@(env*s0)
+        dw = (data@C)[:,None]*cp+(data@S)[:,None]*sp
+        ww = ((C*C).sum(axis=0)[:,None]*cp**2 + (S*S).sum(axis=0)[:,None]*sp**2
+              +2*(C*S).sum(axis=0)[:,None]*cp*sp)
+        m = marginal(dd,dw,ww,40.)
+        full[j] = logsumexp(m,axis=1)-np.log(phases)
+        # Alternative phase quadrature at half the density, same period.
+        half[j] = logsumexp(m[:,::2],axis=1)-np.log(phases//2)
+        a = np.clip(dw/ww,0.,40.)
+        fit = (2*dw-a*ww)*a
+        i,b = np.unravel_index(np.argmax(fit),fit.shape)
+        candidates.append((fit[i,b],omega[i],logtau,phase[b]))
 
-    # M1: free damped sinusoid, uniform af in [0, 40], wf in [0, 0.1], log(tau) in [log 10, log 4000]
-    Amax_m1 = 40.0
-    dt = ts_M - t_start_M
-    wf_g = np.linspace(0.0, 0.1, 81)
-    lt_g = np.linspace(math.log(10.0), math.log(4000.0), 81)
-    ph_g = np.linspace(0.0, 2.0 * math.pi, 16, endpoint=False)
-    log_m1_2d = np.full((len(wf_g), len(lt_g)), -1e300)
-    best_l1 = -1e300
-    best_m1_par = (0.0, 0.0, 0.0)
-    for j, lt in enumerate(lt_g):
-        tau = math.exp(lt)
-        ef = Aref * np.exp(-dt / tau)
-        for i, wf in enumerate(wf_g):
-            if wf == 0.0:
-                wt = W @ ef
-                log_m1_2d[i, j] = log_amp_marg(wd, wt, Amax_m1)
-                lm = max_ll_amp(wd, wt, Amax_m1)
-                if lm > best_l1:
-                    best_l1 = lm; best_m1_par = (0.0, tau, 0.0)
-            else:
-                wc = W @ (ef * np.cos(wf * dt))
-                ws = W @ (ef * np.sin(wf * dt))
-                vals = []
-                for ph in ph_g:
-                    wt = math.cos(ph) * wc - math.sin(ph) * ws
-                    vals.append(log_amp_marg(wd, wt, Amax_m1))
-                    lm = max_ll_amp(wd, wt, Amax_m1)
-                    if lm > best_l1:
-                        best_l1 = lm; best_m1_par = (float(wf), tau, float(ph))
-                vm = max(vals)
-                log_m1_2d[i, j] = vm + math.log(sum(math.exp(v - vm) for v in vals) / len(ph_g))
-    vol_m1 = 0.1 * (math.log(4000.0) - math.log(10.0))
-    mx1 = float(np.max(log_m1_2d))
-    lnZ1 = mx1 + math.log(float(np.trapezoid(np.trapezoid(np.exp(log_m1_2d - mx1), lt_g, axis=1), wf_g)) / vol_m1)
-    sub = log_m1_2d[::2, ::2]; mx1c = float(np.max(sub))
-    lnZ1_c = mx1c + math.log(float(np.trapezoid(np.trapezoid(np.exp(sub - mx1c), lt_g[::2], axis=1), wf_g[::2])) / vol_m1)
+    def loss(x):
+        w,logtau,ph = x
+        if not (0.<=w<=.1 and lt[0]<=logtau<=lt[-1]):
+            return 1.e100
+        v = W@(ref*np.exp(-dt/math.exp(logtau))*np.cos(w*dt+ph))
+        a = np.clip(data@v/max(v@v,1.e-200),0.,40.)
+        r = data-a*v
+        return .5*r@r
 
-    def neg_ll_m2(p):
-        a2, pv = p
-        if not (0.0 <= a2 <= Amax_m2 and -7.0 <= pv <= -0.5):
-            return 1e30
-        r = wd - W @ (a2 * Aref * (base ** pv) * math.cos(tp["phi_t"]))
-        return 0.5 * float(np.dot(r, r))
-    s2 = minimize(neg_ll_m2, [1.0, tp["p_t"]], method="Nelder-Mead")
+    opts = []
+    for _,w,l,p in sorted(candidates,reverse=True)[:5]:
+        sol = minimize(loss,[w,l,p],method='Nelder-Mead',
+                       options={'maxiter':900,'xatol':1.e-9,'fatol':1.e-11})
+        opts.append(sol)
+    best = min(opts,key=lambda s:s.fun)
+    return dict(logZ=integral(full,omega,lt),
+                logZ_grid_half=integral(full[::2,::2],omega[::2],lt[::2]),
+                logZ_phase_half=integral(half,omega,lt),loss=float(best.fun),
+                omega=float(best.x[0]),tau=math.exp(best.x[1]),
+                phase=float(best.x[2]%(2*np.pi)))
 
-    dp = p_grid[1] - p_grid[0]
-    cdf = np.cumsum(post_p) * dp
-    p_lo = float(np.interp(0.15865, cdf, p_grid))
-    p_hi = float(np.interp(0.84135, cdf, p_grid))
-    lap_m2 = (-float(s2.fun) - lnZ0) + math.log(2.0 * math.pi * (fi["rel_sig_A200"] * fi["sig_p"]) / (Amax_m2 * 6.5))
-    return dict(
-        label=label, detector=det.name, pure_tail=pure_tail, M_src=M_src, z=z, DL_mpc=DL,
-        t_start_M=t_start_M, add_noise=add_noise, rho_window=rho,
-        lnB_tail_noise=float(lnZ2 - lnZ0), lnB_tail_noise_coarse=float(lnZ2_c - lnZ0),
-        lnB_tail_noise_laplace=float(lap_m2),
-        lnB_tail_freeDS=float(lnZ2 - lnZ1), lnB_tail_freeDS_coarse=float(lnZ2_c - lnZ1_c),
-        dLL_tail_vs_freeDS=float((-float(s2.fun)) - best_l1),
-        best_M1_wf_tau_phi=list(best_m1_par),
-        post_p_mean=p_mean, post_p_std=p_std, post_p_68=[p_lo, p_hi],
-        fisher_p_std=fi["sig_p"], fisher_rel_A200=fi["rel_sig_A200"],
-        prior_A200_rel=[0.0, Amax_m2], prior_p=[-7.0, -0.5],
-        prior_M1_wf=[0.0, 0.1], prior_M1_tau=[10.0, 4000.0],
-    )
+
+def benchmark(det,M,DL,tp,n=360):
+    tc = tp['t_cross']
+    t,L = am.record(det,M,tc,900.,n,dense=True)
+    ref = am.strain_scale(M,DL,mode='20')*tp['A200']
+    # For the real head-on signal the sign of the tail is known here.
+    base = (t+tp['c_t'])/(200.+tp['c_t'])
+    sign = math.cos(tp['phi_t'])
+    data = L.whiten(sign*ref*base**tp['p_t'])
+    dd = data@data
+    p = np.linspace(-7.,-.5,1301)
+    templates = L.W@(sign*ref*base[:,None]**p)
+    g = marginal(dd,data@templates,(templates**2).sum(axis=0),10.)
+    peak = np.max(g)
+    pp = np.exp(g-peak)
+    Z = np.trapezoid(pp,p)
+    logZ = peak+math.log(Z/6.5)
+    logZ_half = peak+math.log(np.trapezoid(pp[::2],p[::2])/6.5)
+    pmean = np.trapezoid(p*pp,p)/Z
+    psig = math.sqrt(np.trapezoid((p-pmean)**2*pp,p)/Z)
+    ds = free_sinusoid(L.W,t-tc,data,ref)
+    fi = am.fisher_tail_only(L,t,ref,tp['c_t'],tp['p_t'])
+    return dict(detector=det.name,M_det=M,DL_mpc=DL,t_start_M=tc,t_end_M=900.,N=n,
+                rho_window=math.sqrt(dd),lnB_tail_noise=logZ+.5*dd,
+                lnB_tail_noise_half=logZ_half+.5*dd,
+                lnB_tail_freeDS=logZ-ds['logZ'],
+                lnB_tail_freeDS_grid_half=logZ_half-ds['logZ_grid_half'],
+                lnB_tail_freeDS_phase_half=logZ-ds['logZ_phase_half'],
+                dLL_tail_vs_freeDS=ds['loss'],
+                best_DS={k:ds[k] for k in ('omega','tau','phase')},
+                post_p_mean=pmean,post_p_std=psig,fisher_p_std=fi['sig_p'])
 
 
 def main():
-    rpath = os.path.join(HERE, "data", "results", "measurability_results.json")
-    with open(rpath) as f:
-        res = json.load(f)
-    tail_db = res["clean_tail_params"]
     dets = am.make_detectors()
-    cases = [
-        ("ET-D-tri_M100_2Mpc_HO400_tail_As",  dets["ET-D-tri"], "rad_D400_l2m0", tail_db["rad_D400"], 100.0, 0.0, 67.0,  False, 2.0,  True),
-        ("ET-D-tri_M100_2Mpc_HO400_tail_Ns",  dets["ET-D-tri"], "rad_D400_l2m0", tail_db["rad_D400"], 100.0, 0.0, 67.0,  True,  2.0,  True),
-        ("ET-D-tri_M100_0.5Mpc_HO400_tail",   dets["ET-D-tri"], "rad_D400_l2m0", tail_db["rad_D400"], 100.0, 0.0, 67.0,  False, 0.5,  True),
-        ("ET-D-tri_M100_2Mpc_HO400_RWZ_As",   dets["ET-D-tri"], "rad_D400_l2m0", tail_db["rad_D400"], 100.0, 0.0, 120.0, False, 2.0,  False),
-        ("LISA_M1e6_50Mpc_HO400_tail_As",     dets["LISA"],     "rad_D400_l2m0", tail_db["rad_D400"], 1e6,   0.0, 67.0,  False, 50.0, True),
-        ("LISA_M1e6_20Mpc_HO400_tail_As",     dets["LISA"],     "rad_D400_l2m0", tail_db["rad_D400"], 1e6,   0.0, 67.0,  False, 20.0, True),
-        ("LISA_M1e6_z0.5_HO400_RWZ_Null",     dets["LISA"],     "rad_D400_l2m0", tail_db["rad_D400"], 1e6,   0.5, 120.0, False, None, False),
-    ]
+    tp = am.extract_clean_tail(*am.load_wf('rad_D400_l2m0'),True)
     out = {}
-    for lbl, det, wfn, tp, Ms, z, tc, noisy, dlov, pure in cases:
-        rec = exact_bayes_real_tail(lbl, det, wfn, tp, Ms, z, tc, 900.0, 180, noisy, 101, dlov, pure)
-        out[lbl] = rec
-        print(f"  {lbl:34s}: rho={rec['rho_window']:5.2f} lnB(t/n)={rec['lnB_tail_noise']:+7.2f} (c {rec['lnB_tail_noise_coarse']:+7.2f}) "
-              f"lnB(t/DS)={rec['lnB_tail_freeDS']:+6.2f} (c {rec['lnB_tail_freeDS_coarse']:+6.2f}) "
-              f"dLL={rec['dLL_tail_vs_freeDS']:+5.2f} M1best=({rec['best_M1_wf_tau_phi'][0]:.4f},{rec['best_M1_wf_tau_phi'][1]:.0f}) "
-              f"p={rec['post_p_mean']:.2f}+/-{rec['post_p_std']:.3f} (Fish {rec['fisher_p_std']:.3f})")
-    res["exact_bayesian_evidence"] = out
-    # Drop the superseded broken-TI key so JSON contains zero misleading numbers!
-    res.pop("bayesian_mcmc_benchmarks", None)
-    with open(rpath, "w") as f:
-        json.dump(res, f, indent=2)
-    print("Saved exact_bayesian_evidence and removed superseded TI block.")
+    for dn,M,DL in [('ET-D-tri',100.,.5),('LISA',1.e6,20.)]:
+        out[dn] = benchmark(dets[dn],M,DL,tp)
+        print(dn,out[dn],flush=True)
+    am.save('exact_bayesian_evidence',out)
 
 
-if __name__ == "__main__":
+if __name__=='__main__':
     main()
