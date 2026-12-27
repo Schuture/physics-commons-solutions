@@ -17,8 +17,9 @@ from physics import (
     C_CGS, DAY_S, KB_CM1_K,
 )
 
-DATA = Path("submission/PC-013877/data")
-RES = Path("submission/PC-013877/results")
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+RES = ROOT / "results"
 
 
 def main():

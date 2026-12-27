@@ -107,8 +107,8 @@ def get_domoto_L_abundances():
 class AtomicDatabase:
     """Loads compact GSI + NIST + Domoto+2024 + Deprince+2025 datasets."""
 
-    def __init__(self, data_dir="submission/PC-013877/data", include_vald_gd3=False):
-        d = Path(data_dir)
+    def __init__(self, data_dir=None, include_vald_gd3=False):
+        d = Path(__file__).resolve().parent.parent / "data" if data_dir is None else Path(data_dir)
         self.data_dir = d
 
         # Ionization energies (eV)
@@ -570,22 +570,26 @@ def _sobolev_ray_flux_numba(
                 continue
             z2 = z * z
             t0 = line_tau[idx]
+            t0_vph3 = t0 * vph3
+            t0_vph5 = t0_vph3 * vph2
 
             # Core rays (only if z > 0 can it be in front of photosphere)
             if z > 0.0:
                 for k in range(n_p_in):
-                    if z <= zmin_in[k] or z >= zmax_in[k]:
+                    if z >= zmax_in[k]:
+                        break
+                    if z <= zmin_in[k]:
                         continue
                     r2 = p2_in[k] + z2
                     r = math.sqrt(r2)
                     if is_p3:
-                        tau = t0 * vph3 / (r * r2)
+                        tau = t0_vph3 / (r * r2)
                     elif is_p5:
-                        tau = t0 * vph3 * vph2 / (r * r2 * r2)
+                        tau = t0_vph5 / (r * r2 * r2)
                     else:
                         tau = t0 * (r * inv_vph) ** (-tau_power)
                     if tau < 1e-6:
-                        continue
+                        break
                     if tau > 50.0:
                         ex = 0.0
                         em = 1.0
@@ -599,20 +603,20 @@ def _sobolev_ray_flux_numba(
                     I_abs[k] *= ex
 
             # Limb rays
+            az = abs(z)
             for k in range(n_p_out):
-                zm = zmax_out[k]
-                if z <= -zm or z >= zm:
-                    continue
+                if az >= zmax_out[k]:
+                    break
                 r2 = p2_out[k] + z2
                 r = math.sqrt(r2)
                 if is_p3:
-                    tau = t0 * vph3 / (r * r2)
+                    tau = t0_vph3 / (r * r2)
                 elif is_p5:
-                    tau = t0 * vph3 * vph2 / (r * r2 * r2)
+                    tau = t0_vph5 / (r * r2 * r2)
                 else:
                     tau = t0 * (r * inv_vph) ** (-tau_power)
                 if tau < 1e-6:
-                    continue
+                    break
                 if tau > 50.0:
                     ex = 0.0
                     em = 1.0
@@ -800,3 +804,147 @@ def mc_single_line_pcygni_check(wl0_A, tau0, obs_wl_A, v_ph=0.13, v_max=0.30, ta
     h_out, _ = np.histogram(wl_final[alive], bins=edges)
     exp_per_bin = n_phot * dwl / (w_hi - w_lo)
     return h_out / exp_per_bin, h_in / exp_per_bin
+
+
+@njit(cache=True)
+def _fast_interp_pf_numba(T_K, T_pf, pf_arr):
+    n_el = pf_arr.shape[0]
+    n_t = T_pf.shape[0]
+    out = np.empty((n_el, 4), dtype=np.float64)
+    if T_K <= T_pf[0]:
+        for i in range(n_el):
+            for c in range(4):
+                out[i, c] = pf_arr[i, c, 0]
+        return out
+    if T_K >= T_pf[n_t - 1]:
+        for i in range(n_el):
+            for c in range(4):
+                out[i, c] = pf_arr[i, c, n_t - 1]
+        return out
+    lo = 0
+    hi = n_t - 1
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if T_pf[mid] <= T_K:
+            lo = mid
+        else:
+            hi = mid
+    w = (T_K - T_pf[lo]) / (T_pf[hi] - T_pf[lo])
+    for i in range(n_el):
+        for c in range(4):
+            out[i, c] = pf_arr[i, c, lo] * (1.0 - w) + pf_arr[i, c, hi] * w
+    return out
+
+
+@njit(cache=True)
+def fast_solve_saha_numba(
+    T_K, rho_cgs, X_arr, mass_arr, ie_arr, T_pf, pf_arr,
+    eta_nt=0.0, bulk_A=85.0, bulk_ie1=6.8, bulk_ie2=13.5, bulk_ie3=24.0, n_iter=60,
+):
+    """Exact Numba-compiled equivalent of AtomicDatabase.solve_saha (bit-for-bit identical)."""
+    n_el = X_arr.shape[0]
+    X_tracked = 0.0
+    n_arr = np.zeros(n_el, dtype=np.float64)
+    for i in range(n_el):
+        if X_arr[i] > 0.0:
+            X_tracked += X_arr[i]
+            n_arr[i] = rho_cgs * X_arr[i] / (mass_arr[i] * AMU_CGS)
+    X_bulk = max(0.0, 1.0 - X_tracked)
+    n_bulk = rho_cgs * X_bulk / (bulk_A * AMU_CGS)
+    saha_pre = C_SAHA * (T_K ** 1.5)
+    kBT = KB_EV_K * T_K
+    pf_T = _fast_interp_pf_numba(T_K, T_pf, pf_arr)
+
+    S = np.zeros((n_el, 3), dtype=np.float64)
+    for i in range(n_el):
+        if n_arr[i] <= 0.0:
+            continue
+        for j in range(3):
+            if ie_arr[i, j] >= 0.0:
+                arg = ie_arr[i, j] / kBT
+                if arg < 300.0:
+                    S[i, j] = saha_pre * (pf_T[i, j + 1] / pf_T[i, j]) * math.exp(-arg)
+
+    Sb0 = saha_pre * 2.0 * math.exp(-min(300.0, bulk_ie1 / kBT))
+    Sb1 = saha_pre * 1.0 * math.exp(-min(300.0, bulk_ie2 / kBT))
+    Sb2 = saha_pre * 1.0 * math.exp(-min(300.0, bulk_ie3 / kBT))
+
+    n_tot = n_bulk
+    for i in range(n_el):
+        n_tot += n_arr[i]
+    lo = math.log10(max(1e-30, n_tot * 1e-12))
+    hi = math.log10(max(1e-10, n_tot * 3.1))
+    for _ in range(n_iter):
+        mid = 0.5 * (lo + hi)
+        ne = 10.0 ** mid
+        rb0 = Sb0 / ne + eta_nt
+        rb1 = Sb1 / ne + eta_nt
+        rb2 = Sb2 / ne + eta_nt
+        w1 = rb0
+        w2 = w1 * rb1
+        w3 = w2 * rb2
+        ne_calc = n_bulk * (w1 + 2.0 * w2 + 3.0 * w3) / (1.0 + w1 + w2 + w3)
+        for i in range(n_el):
+            if n_arr[i] <= 0.0:
+                continue
+            r0 = S[i, 0] / ne + eta_nt
+            r1 = S[i, 1] / ne + eta_nt
+            r2 = S[i, 2] / ne + eta_nt
+            w1 = r0
+            w2 = w1 * r1
+            w3 = w2 * r2
+            ne_calc += n_arr[i] * (w1 + 2.0 * w2 + 3.0 * w3) / (1.0 + w1 + w2 + w3)
+        if ne_calc - ne > 0.0:
+            lo = mid
+        else:
+            hi = mid
+    n_e = 10.0 ** (0.5 * (lo + hi))
+    x_ion = np.zeros((n_el, 4), dtype=np.float64)
+    for i in range(n_el):
+        if n_arr[i] <= 0.0:
+            continue
+        r0 = S[i, 0] / n_e + eta_nt
+        r1 = S[i, 1] / n_e + eta_nt
+        r2 = S[i, 2] / n_e + eta_nt
+        w1 = r0
+        w2 = w1 * r1
+        w3 = w2 * r2
+        tot = 1.0 + w1 + w2 + w3
+        x_ion[i, 0] = 1.0 / tot
+        x_ion[i, 1] = w1 / tot
+        x_ion[i, 2] = w2 / tot
+        x_ion[i, 3] = w3 / tot
+    return x_ion, pf_T, n_e
+
+
+def build_fast_saha_tables(db, tracked_zs):
+    """Prepack AtomicDatabase Saha tables into contiguous arrays for fast_solve_saha_numba."""
+    tracked_zs = np.array(sorted(tracked_zs), dtype=np.int32)
+    z2i = {int(z): i for i, z in enumerate(tracked_zs)}
+    n_el = len(tracked_zs)
+    mass_arr = np.array([ATOMIC_MASS[int(z)] for z in tracked_zs], dtype=np.float64)
+    ie_arr = np.full((n_el, 3), -1.0, dtype=np.float64)
+    T_pf = np.ascontiguousarray(db.T_pf, dtype=np.float64)
+    pf_arr = np.ones((n_el, 4, len(T_pf)), dtype=np.float64)
+    for i, z in enumerate(tracked_zs):
+        zi = int(z)
+        for j in range(3):
+            if j in db.ie_eV[zi]:
+                ie_arr[i, j] = db.ie_eV[zi][j]
+        for ch in range(4):
+            arr = db.pf_table.get((zi, ch))
+            if arr is not None:
+                pf_arr[i, ch, :] = arr
+    ion_el = np.array([z2i[int(z)] for z in db.all_Z], dtype=np.int32)
+    ion_ch = np.ascontiguousarray(db.all_charge, dtype=np.int32)
+    return {
+        "tracked_zs": tracked_zs,
+        "z2i": z2i,
+        "mass_arr": mass_arr,
+        "ie_arr": ie_arr,
+        "T_pf": T_pf,
+        "pf_arr": pf_arr,
+        "ion_el": ion_el,
+        "ion_ch": ion_ch,
+    }
+

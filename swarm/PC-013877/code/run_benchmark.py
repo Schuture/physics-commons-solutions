@@ -22,7 +22,8 @@ from physics import (
     DAY_S, MSUN_CGS, C_CGS, KB_CM1_K, HC_EV_A, KB_EV_K, AMU_CGS,
 )
 
-RES = Path("submission/PC-013877/results")
+ROOT = Path(__file__).resolve().parent.parent
+RES = ROOT / "results"
 RES.mkdir(parents=True, exist_ok=True)
 
 
