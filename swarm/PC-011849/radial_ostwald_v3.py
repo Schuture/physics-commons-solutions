@@ -160,7 +160,7 @@ def run_radial_clean(R, lam, nu, zeta, is_bub=False, dr=0.25, ratio=4.0, t_fac=4
     Rc1 = get_R(phi)
     R_dot = (Rc1 - Rc0) / (t_end - t0)
     Rm = 0.5 * (Rc0 + Rc1)
-    sig_Rdot = -sgn * (dphi**2) * R_dot * (Rm**2) * np.log(R_max / Rm)
+    sig_Rdot = -(dphi**2) * R_dot * (Rm**2) * np.log(R_max / Rm)
     Jf, _ = compute_J_rhs(phi)
     rJ = rf * Jf
     m = (rf >= Rc1 + 0.4 * (R_max - Rc1)) & (rf <= R_max - 4 * dr)

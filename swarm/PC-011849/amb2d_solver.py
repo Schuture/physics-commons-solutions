@@ -84,24 +84,21 @@ class AMB2D:
         mask_f = self.mask_f
         ph = phi_hat * mask_f if self.dealias else phi_hat
 
-        # Linear Laplacian and gradients of phi
-        lap_hat = -self.k2 * ph
-        gx_hat = 1j * self.kx * ph
-        gy_hat = 1j * self.ky * ph
-
-        lap = irfft2(lap_hat, s=(self.N, self.N), workers=1)
-        gx = irfft2(gx_hat, s=(self.N, self.N), workers=1)
-        gy = irfft2(gy_hat, s=(self.N, self.N), workers=1)
-
-        # Potential chemical potential part (minus linear -a_stab*phi + kappa*lap? No, full rhs)
-        mu_nl = self.r * phi + self.u * phi**3
-        if self.lam != 0.0:
-            mu_nl = mu_nl + self.lam * (gx * gx + gy * gy)
+        # Linear Laplacian and gradients of phi (computed only when needed)
+        phi2 = phi * phi
+        mu_nl = self.r * phi + self.u * phi * phi2
+        if self.lam != 0.0 or self.zeta != 0.0:
+            gx_hat = 1j * self.kx * ph
+            gy_hat = 1j * self.ky * ph
+            gx = irfft2(gx_hat, s=(self.N, self.N), workers=1)
+            gy = irfft2(gy_hat, s=(self.N, self.N), workers=1)
+            if self.lam != 0.0:
+                mu_nl = mu_nl + self.lam * (gx * gx + gy * gy)
         mu_hat = rfft2(mu_nl, workers=1)
         if self.dealias:
             mu_hat *= mask_f
         if self.nu != 0.0:
-            phi2_hat = rfft2(phi * phi, workers=1)
+            phi2_hat = rfft2(phi2, workers=1)
             if self.dealias:
                 phi2_hat *= mask_f
             mu_hat -= 0.5 * self.nu * self.k2 * phi2_hat
@@ -109,6 +106,7 @@ class AMB2D:
         rhs_hat = -self.k2 * mu_hat
 
         if self.zeta != 0.0:
+            lap = irfft2(-self.k2 * ph, s=(self.N, self.N), workers=1)
             jzx = self.zeta * lap * gx
             jzy = self.zeta * lap * gy
             jzx_hat = rfft2(jzx, workers=1)

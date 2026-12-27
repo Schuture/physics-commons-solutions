@@ -12,7 +12,7 @@ import numpy as np
 from scipy.fft import rfft2, irfft2
 from amb2d_solver import AMB2D
 from sharp_interface import compute_tensions
-from radial_ostwald_v2 import flat_kink_init
+from radial_ostwald_v3 import flat_kink_exact as flat_kink_init
 
 print("=== Benchmark scipy.fft.rfft2 (workers=1) ===")
 for N in [256, 512, 1024]:

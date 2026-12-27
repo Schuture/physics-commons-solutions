@@ -237,40 +237,41 @@ def compute_tensions(r=-1.0, u=1.0, kappa=1.0, lam=0.0, nu=0.0, zeta=0.0):
                 fpp1=fpp1, fpp2=fpp2, A_minor=A_minor, minor=minor,
                 j2_int=j2_int, id_err=id_err, b=2*lam+nu-zeta, alpha=lam+nu-0.5*zeta)
 
-cases = [
-    ("MB (passive)",              0.0,  0.0,  0.0),
-    ("AMB  YMP lam=0.5",          0.5,  0.0,  0.0),
-    ("AMB  YMP lam=1.0",          1.0,  0.0,  0.0),
-    ("AMB  YMP lam=2.0",          2.0,  0.0,  0.0),
-    ("AMB+ YMP lam=0, xi=-1",     0.0,  0.0, -1.0),
-    ("AMB+ YMP lam=0, xi=-2",     0.0,  0.0, -2.0),
-    ("AMB+ YMP lam=0, xi=-3",     0.0,  0.0, -3.0),
-    ("AMB+ YMP lam=2, xi=-2",     2.0,  0.0, -2.0),
-    ("AMB+ YMP lam=2, xi=-3",     2.0,  0.0, -3.0),
-    ("AMB+ YMP lam=-4,xi=-1(uPS)",-4.0, 0.0, -1.0),
-    ("AMB+ YMP lam=-4,xi=-2(uPS)",-4.0, 0.0, -2.0),
-    ("AMB  BM  lam=0.5,nu=0.5",   0.5,  0.5,  0.0),
-    ("AMB  BM  lam=1.0,nu=0.5",   1.0,  0.5,  0.0),
-    ("AMB  BM  lam=1.5,nu=0.5",   1.5,  0.5,  0.0),
-    ("AMB  BM  lam=2.0,nu=0.5",   2.0,  0.5,  0.0),
-    ("AMB+ BM  lam=-0.5,z=1",    -0.5,  0.5,  1.0),
-    ("AMB+ BM  lam=-1.0,z=1",    -1.0,  0.5,  1.0),
-    ("AMB+ BM  lam=-1.5,z=1",    -1.5,  0.5,  1.0),
-    ("AMB+ BM  lam=-2.0,z=1",    -2.0,  0.5,  1.0),
-    ("AMB+ BM  lam=0.5,z=1",      0.5,  0.5,  1.0),
-    ("AMB+ BM  lam=1.0,z=1",      1.0,  0.5,  1.0),
-    ("AMB+ BM  lam=2.0,z=1",      2.0,  0.5,  1.0),
-    ("AMB+ TNC lam=1,z=4(rev)",   1.0,  0.0,  4.0),
-]
+if __name__ == "__main__":
+    cases = [
+        ("MB (passive)",              0.0,  0.0,  0.0),
+        ("AMB  YMP lam=0.5",          0.5,  0.0,  0.0),
+        ("AMB  YMP lam=1.0",          1.0,  0.0,  0.0),
+        ("AMB  YMP lam=2.0",          2.0,  0.0,  0.0),
+        ("AMB+ YMP lam=0, xi=-1",     0.0,  0.0, -1.0),
+        ("AMB+ YMP lam=0, xi=-2",     0.0,  0.0, -2.0),
+        ("AMB+ YMP lam=0, xi=-3",     0.0,  0.0, -3.0),
+        ("AMB+ YMP lam=2, xi=-2",     2.0,  0.0, -2.0),
+        ("AMB+ YMP lam=2, xi=-3",     2.0,  0.0, -3.0),
+        ("AMB+ YMP lam=-4,xi=-1(uPS)",-4.0, 0.0, -1.0),
+        ("AMB+ YMP lam=-4,xi=-2(uPS)",-4.0, 0.0, -2.0),
+        ("AMB  BM  lam=0.5,nu=0.5",   0.5,  0.5,  0.0),
+        ("AMB  BM  lam=1.0,nu=0.5",   1.0,  0.5,  0.0),
+        ("AMB  BM  lam=1.5,nu=0.5",   1.5,  0.5,  0.0),
+        ("AMB  BM  lam=2.0,nu=0.5",   2.0,  0.5,  0.0),
+        ("AMB+ BM  lam=-0.5,z=1",    -0.5,  0.5,  1.0),
+        ("AMB+ BM  lam=-1.0,z=1",    -1.0,  0.5,  1.0),
+        ("AMB+ BM  lam=-1.5,z=1",    -1.5,  0.5,  1.0),
+        ("AMB+ BM  lam=-2.0,z=1",    -2.0,  0.5,  1.0),
+        ("AMB+ BM  lam=0.5,z=1",      0.5,  0.5,  1.0),
+        ("AMB+ BM  lam=1.0,z=1",      1.0,  0.5,  1.0),
+        ("AMB+ BM  lam=2.0,z=1",      2.0,  0.5,  1.0),
+        ("AMB+ TNC lam=1,z=4(rev)",   1.0,  0.0,  4.0),
+    ]
 
-hdr = f"{'Case':28s} {'p1':>7s} {'p2':>7s} {'mu0':>7s} {'A_min':>6s} {'typ':>7s} {'sigD':>8s} {'sigB':>8s} {'sigCW':>8s} {'sD/dp2':>7s} {'sB/dp2':>7s} {'id_err':>8s}"
-print(hdr)
-print("-" * len(hdr))
-for name, lam, nu, zeta in cases:
-    try:
-        res = compute_tensions(lam=lam, nu=nu, zeta=zeta)
-        print(f"{name:28s} {res['p1']:7.4f} {res['p2']:7.4f} {res['mu0']:7.4f} {res['A_minor']:6.3f} {res['minor']:>7s} "
-              f"{res['sigma_D']:8.4f} {res['sigma_B']:8.4f} {res['sigma_cw']:8.4f} "
-              f"{res['sigma_D_norm']:7.4f} {res['sigma_B_norm']:7.4f} {res['id_err']:8.1e}")
-    except Exception as e:
-        print(f"{name:28s} ERROR: {e}")
+    hdr = f"{'Case':28s} {'p1':>7s} {'p2':>7s} {'mu0':>7s} {'A_min':>6s} {'typ':>7s} {'sigD':>8s} {'sigB':>8s} {'sigCW':>8s} {'sD/dp2':>7s} {'sB/dp2':>7s} {'id_err':>8s}"
+    print(hdr)
+    print("-" * len(hdr))
+    for name, lam, nu, zeta in cases:
+        try:
+            res = compute_tensions(lam=lam, nu=nu, zeta=zeta)
+            print(f"{name:28s} {res['p1']:7.4f} {res['p2']:7.4f} {res['mu0']:7.4f} {res['A_minor']:6.3f} {res['minor']:>7s} "
+                  f"{res['sigma_D']:8.4f} {res['sigma_B']:8.4f} {res['sigma_cw']:8.4f} "
+                  f"{res['sigma_D_norm']:7.4f} {res['sigma_B_norm']:7.4f} {res['id_err']:8.1e}")
+        except Exception as e:
+            print(f"{name:28s} ERROR: {e}")

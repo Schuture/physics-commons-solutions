@@ -23,7 +23,8 @@
 20. arXiv API: `all:"Active Model B" AND all:coarsening` (sorted by submittedDate desc, max 30)
 21. arXiv API: `all:AMB AND all:Ostwald` (sorted by submittedDate desc, max 20)
 
-## Sources Opened Directly (HTML/text fetched to `.tmp/PC-011849/refs/`)
+## Sources Opened Directly
+- `arXiv:1801.07687` (Tjhung, Nardini & Cates, PRX 8, 031080, 2018): full LaTeX source and PDF downloaded and inspected; verified Sec. I (p. 4) and Sec. II Eqs. (12)–(13) on Helmholtz decomposition and exclusion of divergence-free rotational currents from $\partial_t\phi$, and Eqs. (20)–(22) giving the $\nu=0$ pseudo-tension $\sigma = \frac{K}{\zeta-2\lambda}[\zeta\mathcal{S}_0 - 2\lambda\mathcal{S}_1]$ and duality $(\phi,\lambda,\zeta)\to -(\phi,\lambda,\zeta)$.
 - `arXiv:2412.02854` (Cates & Nardini, RoPP 88, 056601, 2025): full HTML downloaded; read Sec. II.5–II.8 and refs [168], [188], [189].
 - `arXiv:2506.14548v2` (Yadav, Mishra & Puri, PRE 112, 035412, 2025): full HTML downloaded and read completely.
 - `arXiv:2604.07247v1` (Bhowmick & Mohanty, PRE 114, 024134, 2026): full HTML downloaded and read completely.

@@ -1,7 +1,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
-from radial_ostwald_v2 import flat_kink_init, discrete_1d_binodals
+from radial_ostwald_v3 import flat_kink_exact as flat_kink_init, discrete_1d_binodals_clean as discrete_1d_binodals
 from sharp_interface import compute_tensions
 
 # 1. Check flat_kink_init midpoint and discrete_1d_binodals vs exact continuum!
@@ -12,7 +12,8 @@ for name, lam, nu, zeta, is_bub in [
     ("AMB+ BM l=-1,z=1(B)", -1, 0.5, 1, True),
 ]:
     inf = compute_tensions(lam=lam, nu=nu, zeta=zeta)
-    p1_d, p2_d, mu0_d, mu_err, j_res = discrete_1d_binodals(lam, nu, zeta, 0.25, inf['p1'], inf['p2'])
+    p1_d, p2_d, mu0_d, j_res, _ = discrete_1d_binodals(lam, nu, zeta, 0.25, inf['p1'], inf['p2'])
+    mu_err = abs((-p2_d + p2_d**3) - mu0_d)
     # Check flat_kink_init initial zero crossing at R=32
     r = (np.arange(512) + 0.5) * 0.25
     phi0 = flat_kink_init(r, 32.0, inf['p1'], inf['p2'], lam, nu, zeta, is_bubble=is_bub)

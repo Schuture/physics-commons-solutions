@@ -1,13 +1,13 @@
 """
 Follow-up surgical 2D tests (all <= 6 min total on 1 core):
 1. Why was two-droplet norm13 ~ 0.245 (AMB l=2, AMB+ l=2,x=-2, BM l=-1,z=1) and 0.189 (AMB+ l=0,x=-2)
-   vs 0.333 (MB passive) in task-117?
+   vs 0.333 (MB passive) in two_drop_scaling.py?
    Test with:
      (a) longer t_rel (4.0 * R^2 / f''(p_out)) + pre-shifted interior density delta_in!
      (b) dx = 1.0 vs dx = 0.5 at R=24 (no overlap!)
      (c) Check AMB+ l=0, x=-1 (R=16, 24, 32) too!
 2. Clean quadrupole m=2 relaxation for AMB l=2, AMB+ l=2,x=-2, and MB with proper t_rel = 2*R^2 / f''(p_out)
-   (fixing the t_rel=80 cap in task-90 that lowered R=32 AMB l=2 from 0.344 to 0.254!).
+   (fixing the t_rel=80 cap in bench_and_quad.py that lowered R=32 AMB l=2 from 0.344 to 0.254!).
 3. Exact asymptotic analysis of lambda=0, nu=0, xi -> -inf (phi_1, phi_2, sigma_D, sigma_B, sigma_cw).
 """
 import sys, os, time

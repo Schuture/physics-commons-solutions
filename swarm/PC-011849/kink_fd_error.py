@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from amb2d_solver import AMB2D
 from sharp_interface import compute_tensions
-from radial_ostwald import radial_flat_kink
+from radial_ostwald_v3 import flat_kink_exact as radial_flat_kink
 
 print("=== Part 1: Exact Helmholtz decomposition on 2D droplets (spectral vs YMP central-diff FD) ===")
 # Place an elliptical droplet (a=28, b=20) at lam=0, xi=-2, nu=0 in a 128x128 box (dx=0.5, N=256)
