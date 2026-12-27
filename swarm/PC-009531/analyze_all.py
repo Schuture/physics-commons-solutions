@@ -6,11 +6,11 @@ import os
 import csv
 import glob
 import json
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[_var] = "1"
+
 import numpy as np
 
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import matplotlib
 matplotlib.use("Agg")
@@ -139,42 +139,41 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
             sf = float(r["Sigma_c"])
             print(f"    lb={lb:3d}: Sigma_c={sf:.5f} (Sigma_c-1)*lb={(sf-1)*lb:.3f} pmax={r['n_pass_max']}")
 
-    # Verify reload law (simultaneous vs sequential) for lb=16..256 at L=1024
-    G1024, _, _ = eshelby_kernel(1024, "picard", 1.0)
+    # Compute the finite-width stress factors at L=512.
     G512, _, _ = eshelby_kernel(512, "picard", 1.0)
     summary["c_w_L512"] = compute_c_w_table(G512, 512)
 
-    # 2. Exact 2-tip DP + N_off 2D bypass criterion
-    print("\n=== 2. Off-band plastic cloud N_off vs 2D bypass enhancement ===")
-    bypass_cases = [
-        ("uniform", 1.0, 0.5, 0.60, "expB_uni_1ds_L512_tr.csv", "expB_uni_2dcoh_L256_tr.csv", 256),
-        ("gaussian", 1.0, 0.1, 0.54, "expB_gau01_1ds_L512.csv", "expB_gau01_2dcoh_L256.csv", 256),
-        ("gaussian", 1.0, 0.3, 0.60, "expB_gau03_1ds_L512.csv", "expB_gau03_2dcoh_L256.csv", 256),
-        ("weibull", 1.0, 1.5, 0.40, "expB_wb15_1ds_L512.csv", "expB_wb15_2dcoh_L256.csv", 256),
-        ("weibull", 1.0, 1.5, 0.55, "expB_wb15_1ds_L512.csv", "expB_wb15_2dcoh_L256.csv", 256),
-        ("weibull", 1.0, 1.5, 0.70, "expB_wb15_1ds_L512.csv", "expB_wb15_2dcoh_L256.csv", 256),
-    ]
+    # 2. Activity counts versus the matched controls. The initial count
+    # does not measure the change in runaway probability caused by the mask.
+    print("\n=== 2. Activity outside the seed and the paired controls ===")
     G256, _, _ = eshelby_kernel(256, "picard", 1.0)
-    bypass_out = []
-    for dist, p1, p2, dS, f1, f2, L2 in bypass_cases:
-        s1 = load_expB_summary(os.path.join(d, f1))[dS]
-        s2 = load_expB_summary(os.path.join(d, f2))[dS]
-        n_off_th = compute_N_off_theory(G256, L2, 16, dist, p1, p2, dS)
-        row = {
-            "dist": f"{dist}({p1},{p2})", "dSigma": dS,
-            "P_run_1ds": s1["P_run"], "P_run_2d": s2["P_run"],
-            "P_run_2d_se": s2["P_run_se"],
-            "dP_bypass": s2["P_run"] - s1["P_run"],
-            "N_off_theory_l0": n_off_th,
-            "n_off_sim_2d": s2["mean_off"],
-            "weff_sim_2d": s2["mean_weff"],
-        }
-        bypass_out.append(row)
-        print(f"  {row['dist']:16s} dS={dS:.2f}: N_off_th={n_off_th:6.2f} n_off_sim={s2['mean_off']:5.1f} "
-              f"P_1ds={s1['P_run']:.3f} P_2d={s2['P_run']:.3f}±{s2['P_run_se']:.3f} dP={row['dP_bypass']:+.3f}")
-    summary["bypass"] = bypass_out
+    activity = []
+    for dist, p1, p2, stresses, tag in [
+        ("uniform", 1., .5, [.60], "uni_2dcoh_L256_tr"),
+        ("gaussian", 1., .1, [.54], "gau01_2dcoh_L256"),
+        ("gaussian", 1., .3, [.60], "gau03_2dcoh_L256"),
+        ("weibull", 1., 1.5, [.40, .55, .70], "wb15_2dcoh_L256"),
+    ]:
+        sim = load_expB_summary(os.path.join(d, f"expB_{tag}.csv"))
+        for ds in stresses:
+            s = sim[ds]
+            activity.append({
+                "L": 256, "dist": f"{dist}({p1},{p2})", "dSigma": ds,
+                "N_off_theory_l0": compute_N_off_theory(G256, 256, 16, dist, p1, p2, ds),
+                "n_off_sim_2d": s["mean_off"], "P_run_2d": s["P_run"],
+                "P_run_2d_se": s["P_run_se"],
+            })
+    summary["off_row_activity"] = activity
+    with open(os.path.join(base, "weibull_summary.json")) as f:
+        paired = json.load(f)["sizes"]
+    summary["weibull_controls"] = {
+        key: {"original_at_055": val["original"]["points"][1],
+              "fine_n_per_stress": val["fine"]["n_per_stress"],
+              "thresholds": val["thresholds"]["primary"]}
+        for key, val in paired.items()
+    }
 
-    # 3. Discretization, compressibility, width, finite-drop EPM, and L-convergence in expB
+    # 3. Discretization, compressibility, width, finite-drop EPM, and size in expB
     print("\n=== 3. expB robustness (continuum, beta=0.5, w=3, wb15 L-FSS, 2d_epm) ===")
     extra_b = {}
     for name, fn in [
@@ -193,6 +192,15 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
         p = os.path.join(d, fn)
         if os.path.exists(p):
             extra_b[name] = {str(k): v for k, v in load_expB_summary(p).items()}
+    # Conditional widths for the w=3 comparison in Section 4.
+    w3 = load_csv(os.path.join(d, "expB_uni_w3_2dcoh_L256.csv"))
+    for stress, rec in extra_b["uni_w3_2dcoh_L256"].items():
+        for key, flag in [("arr", 0), ("run", 1)]:
+            values = [float(r["band_width_eff"]) for r in w3
+                      if float(r["dSigma"]) == float(stress)
+                      and int(r["runaway"]) == flag
+                      and int(r["n_total_ev"]) < 80*256]
+            rec["weff_" + key] = float(np.mean(values)) if values else None
     summary["expB_extra"] = extra_b
 
     # Check w=3 tip_r2 prediction (since w=3 skips r=1!)
@@ -216,6 +224,7 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
     # 4. Lomax FSS up to L=2048 + power-law fit at alpha=2.0
     print("\n=== 4. Lomax heavy-tail FSS (L=128..2048, dS=0.8) ===")
     lmx_full = {}
+    cached_tau = {}
     for alpha in [1.5, 2.0, 3.0]:
         tag = f"{int(round(alpha*10))}"
         rows = []
@@ -224,21 +233,24 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
             if not os.path.exists(p):
                 continue
             sim = load_expB_summary(p)[0.8]
-            # Exact DP up to L=1024 (L=2048 K=1008 takes ~1s in numpy)
+            # Use the discrete stress table through L=1024.
             if L <= 1024:
-                tau, _, _ = build_tip_tau_and_slip(L, mode="picard", beta=1.0, w=1, max_lb=L // 2)
+                if L not in cached_tau:
+                    cached_tau[L] = build_tip_tau_and_slip(L)[0]
+                tau = cached_tau[L]
                 F_vals = cdf_dist(0.8 * tau[16 : L // 2], "lomax", 0.5, alpha)
                 pr1, _ = exact_one_tip(F_vals)
                 pr2, _ = exact_two_tip(F_vals)
             else:
-                # Use exact Westergaard asymptote tau(lb) = c_inf*sqrt((L/pi)*tan(pi*lb/(2L))) - 1
+                # Retain the original asymptotic approximation tau(lb) = c_inf*sqrt((L/pi)*tan(pi*lb/(2L))) - 1
                 lbs = np.arange(16, L // 2)
                 aeff = (L / np.pi) * np.tan(np.pi * 0.5 * lbs / L)
                 tau_a = 0.949 * np.sqrt(aeff) - 1.0
                 F_vals = cdf_dist(0.8 * tau_a, "lomax", 0.5, alpha)
                 pr1, _ = exact_one_tip(F_vals)
                 pr2, _ = exact_two_tip(F_vals)
-            rows.append({"L": L, "P_run_1tip": pr1, "P_run_2tip": pr2, "sim": sim})
+            rows.append({"L": L, "P_run_1tip": pr1, "P_run_2tip": pr2, "sim": sim,
+                         "stress": "discrete" if L <= 1024 else "0.949 sqrt(a_eff) - 1"})
             print(f"  alpha={alpha:.1f} L={L:4d}: th1={pr1:.4f} th2={pr2:.4f} sim={sim['P_run']:.4f}±{sim['P_run_se']:.4f} adv={sim['mean_adv_arr']:.1f}")
         lmx_full[f"alpha_{alpha:.1f}"] = rows
     # Fit exponent zeta at alpha=2.0
@@ -300,6 +312,8 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
     atom_dir = os.path.join(base, "atomistic")
     atom_groups = {
         "well_N1600": ("w1600_s1001", "w1600_s1002", "w1600_s1003", "w1600_s1004", "w1600_s1005"),
+        "well_N1600_s1001_4": tuple(f"w1600_s{i}" for i in range(1001, 1005)),
+        "well_N1600_s1001": ("w1600_s1001",),
         "poor_N1600": ("p1600_s2001", "p1600_s2002", "p1600_s2003", "p1600_s2004", "p1600_s2005"),
         "well_N1600_dg5e4": ("w1600_dg5e4_s1001",),
         "well_N3600": ("w3600_s3001", "w3600_s3002"),
@@ -320,7 +334,7 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
         L_val = 60.0 if "3600" in gname else 40.0
         Da_val = 24.0 if "3600" in gname else 16.0
         L_int, Da_int, Db_int = int(L_val), int(Da_val), 6
-        # Zero-free-parameter 2D periodic continuum Eshelby excess averaged over the exact tip box (r=1..7, |y|<=4)
+        # Periodic continuum Eshelby estimate averaged on a lattice box (r=1..7, |y|<=4)
         _, _, Graw_at = eshelby_kernel(L_int, "continuum", 1.0)
         epts = [(x, y) for x in range(-Da_int, Da_int + 1) for y in range(-Db_int, Db_int + 1)
                 if (x / (0.5 * Da_int)) ** 2 + (y / (0.5 * Db_int)) ** 2 <= 1.0]
@@ -383,11 +397,13 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
                             data_g[f"emb_s0_{key}"].append(float(np.mean([float(r["sig0_loc"]) for r in sub])))
         if found == 0:
             continue
-        rec = {"n_samples": found}
+        rec = {"n_samples": found, "box_factor": box_fac,
+               "n_dmin2": len(data_g["d2_seed_emb"])}
         for k, v in data_g.items():
             m, se = mean_se(v)
             rec[k] = m
             rec[f"{k}_se"] = se
+        rec["seed_to_bulk_dmin2_ratio"] = rec["d2_seed_emb"]/rec["d2_bulk_emb"]
         atom_out[gname] = rec
         print(f"  {gname:18s} n={found}: g_emb={rec['g_emb']:.4f} s_seed={rec['sig_seed_emb']:.3f} "
               f"s_tip={rec['sig_tip_emb']:.3f} s_bulk={rec['sig_bulk_emb']:.3f} "
@@ -400,7 +416,7 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
     with open(os.path.join(base, "analysis_summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
 
-    # ---------------- Generate 4 publication-grade figures ----------------
+    # ---------------- Generate figures ----------------
     # Fig 1: Tip stress & Mode-II LEFM vs single-pass vs finite_drop reload floor
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
     ax = axes[0]
@@ -420,8 +436,8 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
     ax.axhline(0.5, color="#1f77b4", ls=":", alpha=0.6, lw=1)
     ax.set_xscale("log")
     ax.set_xlabel(r"Band / seed length $\ell_b$")
-    ax.set_ylabel(r"Critical propagation stress $\Sigma_c$")
-    ax.set_title("(a) LEFM vs reload floor vs single-pass")
+    ax.set_ylabel(r"First exterior yield stress $\Sigma_c$")
+    ax.set_title("(a) Onset for different slip rules")
     ax.legend(fontsize=7.5, frameon=False)
     ax.grid(alpha=0.25)
 
@@ -430,11 +446,11 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
         rows_w = summary["c_w_L512"][str(w)]
         lbs = [r["lb"] for r in rows_w]
         cws = [r["cw_max_with_1"] for r in rows_w]
-        ax.plot(lbs, cws, "o-", color=col, ms=5, lw=1.6, label=f"w = {w} (peak at r_max={rows_w[-1]['r_max']})")
+        ax.plot(lbs, cws, "o-", color=col, ms=5, lw=1.6, label=f"w = {w}")
     ax.set_xlabel(r"Band length $\ell_b$ (L=512, Picard)")
     ax.set_ylabel(r"$c_w = (\Delta\sigma_{\max}/\Delta\Sigma + 1)\sqrt{w / a_{\mathrm{eff}}}$")
-    ax.set_title("(b) Finite-width tip factor collapse")
-    ax.set_ylim(0.5, 1.2)
+    ax.set_title("(b) Finite-width tip factors")
+    ax.set_ylim(.88, 1.30)
     ax.legend(fontsize=8, frameon=False)
     ax.grid(alpha=0.25)
 
@@ -466,14 +482,14 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
     ax.axhline(0, color="k", lw=0.7, ls=":")
     ax.set_xlabel(r"Angle $\theta$ from band axis (deg)")
     ax.set_ylabel(r"$\Delta\sigma_{xy}(r=20,\theta) / \Delta\Sigma$")
-    ax.set_title("(c) Mode-II angular field & shielding lobe")
+    ax.set_title("(c) Mode-II angular field")
     ax.legend(fontsize=8, frameon=False)
     ax.grid(alpha=0.25)
     plt.tight_layout()
     plt.savefig(os.path.join(out_dir, "fig1_tip_mechanics.png"), dpi=160)
     plt.close()
 
-    # Fig 2: Runaway probability P_run (exact 1-tip vs 2-tip DP vs 1d vs 2d) + 2D bypass
+    # Fig 2: Runaway probability, matched Weibull crossings and Lomax sizes
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
     tau512, _, _ = build_tip_tau_and_slip(512, "picard", 1.0, 1, 256)
     ax = axes[0]
@@ -483,8 +499,8 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
         Fv = cdf_dist(ds * tau512[16:256], "uniform", 1.0, 0.5)
         a1, _ = exact_one_tip(Fv); a2, _ = exact_two_tip(Fv)
         p1_c.append(a1); p2_c.append(a2)
-    ax.plot(ds_grid, p1_c, ":", color="#7f7f7f", lw=1.8, label="Exact 1-tip DP (edge)")
-    ax.plot(ds_grid, p2_c, "-", color="#1f77b4", lw=2.0, label="Exact 2-tip DP (bulk)")
+    ax.plot(ds_grid, p1_c, ":", color="#7f7f7f", lw=1.8, label="One tip (calculation)")
+    ax.plot(ds_grid, p2_c, "-", color="#1f77b4", lw=2.0, label="Two tips (DP)")
     for lbl, fn, mk, col in [
         ("1D straight (L=512)", "expB_uni_1ds_L512_tr.csv", "o", "#1f77b4"),
         ("1D skip (L=512)", "expB_uni_1dsk_L512_tr.csv", "^", "#2ca02c"),
@@ -497,36 +513,29 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
                     fmt=mk, color=col, ms=4.5, capsize=2, label=lbl)
     ax.set_xlabel(r"Driving excess stress $\Delta\Sigma$")
     ax.set_ylabel(r"Runaway probability $P_{\mathrm{run}}$")
-    ax.set_title("(a) Uniform(1.0, 0.5): sharp 1D≈2D")
+    ax.set_title("(a) Uniform thresholds and path rules")
     ax.legend(fontsize=7.2, frameon=False)
     ax.grid(alpha=0.25)
 
     ax = axes[1]
-    ds_grid = np.linspace(0.35, 1.25, 40)
-    p2_w = [exact_two_tip(cdf_dist(ds * tau512[16:256], "weibull", 1.0, 1.5))[0] for ds in ds_grid]
-    ax.plot(ds_grid, p2_w, "-", color="#1f77b4", lw=2.0, label="Exact 2-tip DP (1D)")
-    sm1 = load_expB_summary(os.path.join(d, "expB_wb15_1ds_L512.csv"))
-    xs = sorted(sm1.keys())
-    ax.errorbar(xs, [sm1[x]["P_run"] for x in xs], yerr=[sm1[x]["P_run_se"] for x in xs],
-                fmt="o", color="#1f77b4", ms=4.5, capsize=2, label="1D straight (L=512)")
-    for lbl, fn, mk, col in [
-        ("2D cohesive L=128", "expB_wb15_2dcoh_L128.csv", "^", "#9467bd"),
-        ("2D cohesive L=256", "expB_wb15_2dcoh_L256.csv", "s", "#d62728"),
-        ("2D cohesive L=512", "expB_wb15_2dcoh_L512.csv", "D", "#ff7f0e"),
-        ("2D finite-drop EPM L=256", "expB_wb15_2depm_L256.csv", "v", "#2ca02c"),
+    sizes = ["128", "256", "512"]
+    for k, lbl, mk, col, shift in [
+        ("straight", "Adjacent tips (DP)", "o", "#385a8d", -.045),
+        ("row", "Entire seed row", "s", "#007f79", 0.),
+        ("full", "Full lattice", "^", "#cc5721", .045),
     ]:
-        p = os.path.join(d, fn)
-        if not os.path.exists(p):
-            continue
-        sm = load_expB_summary(p)
-        xs = sorted(sm.keys())
-        ax.errorbar(xs, [sm[x]["P_run"] for x in xs], yerr=[sm[x]["P_run_se"] for x in xs],
-                    fmt=mk, color=col, ms=5, capsize=2, label=lbl)
-    ax.set_xlabel(r"Driving excess stress $\Delta\Sigma$")
-    ax.set_ylabel(r"Runaway probability $P_{\mathrm{run}}$")
-    ax.set_title("(b) Weibull(1.0, 1.5) pseudogap: 2D bypass")
-    ax.legend(fontsize=7.2, frameon=False)
-    ax.grid(alpha=0.25)
+        values = [paired[L]["thresholds"]["primary"][k] for L in sizes]
+        ax.errorbar(np.arange(3)+shift, [v["dSigma"] for v in values],
+                    yerr=[v["se"] for v in values], fmt=mk+"-", color=col,
+                    lw=1.3, ms=5, capsize=3, label=lbl)
+    ax.set_xticks(np.arange(3), sizes)
+    ax.set_xlim(-.25, 2.25)
+    ax.set_ylim(.34, .89)
+    ax.set_xlabel(r"System size $L$")
+    ax.set_ylabel(r"Half-probability stress excess $D_{50}$")
+    ax.set_title("(b) Weibull(1, 1.5) at fixed stress")
+    ax.legend(fontsize=7.8, loc="center left", frameon=False)
+    ax.grid(alpha=0.22)
 
     ax = axes[2]
     for alpha, col, mk in [(1.5, "#d62728", "o"), (2.0, "#1f77b4", "s"), (3.0, "#2ca02c", "^")]:
@@ -538,10 +547,12 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
                     fmt=mk, color=col, ms=5, capsize=2, label=f"Sim α={alpha:.1f}")
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_ylim(1e-3, 1.2)
+    ax.set_ylim(1e-4, 1.45)
+    ax.set_xticks(Ls, [str(L) for L in Ls])
+    ax.tick_params(axis="x", which="minor", bottom=False, labelbottom=False)
     ax.set_xlabel(r"System size $L$")
     ax.set_ylabel(r"Runaway probability $P_{\mathrm{run}}(L)$")
-    ax.set_title(rf"(c) Lomax heavy-tail $\alpha_c=2$ ($\zeta={zeta_fit:.3f}$)")
+    ax.set_title(r"(c) Lomax margins at $\Delta\Sigma=0.8$")
     ax.legend(fontsize=7.2, frameon=False, ncol=2)
     ax.grid(alpha=0.25, which="both")
     plt.tight_layout()
@@ -563,7 +574,7 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
     ax.set_xticks(x_pos)
     ax.set_xticklabels([k.replace("_L", "\nL") for k in labels_c], fontsize=7, rotation=15)
     ax.set_ylabel("Value")
-    ax.set_title("(a) 2D AQS: sharp vs off-band shielded tips")
+    ax.set_title("(a) Tip stress and off-band activity in AQS")
     ax.legend(fontsize=7.2, frameon=False)
     ax.grid(alpha=0.2, axis="y")
 
@@ -575,16 +586,16 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
         for sl in sls:
             k = f"rej30_s{sl}_L256" if f"rej30_s{sl}_L256" in expC_sum else f"rej30_s{sl}_L128"
             sps.append(expC_sum[k]["Sp"]); spe.append(expC_sum[k]["Sp_se"])
-        ax.errorbar(sls, sps, yerr=spe, fmt="o", color="#d62728", ms=6, capsize=3, label="Full 2D AQS rejuv_seed")
+        ax.errorbar(sls, sps, yerr=spe, fmt="o", color="#d62728", ms=6, capsize=3, label="Strain-controlled peak")
         ax.plot([float(r["lb"]) for r in expA["fd_L1024_w1"]], [float(r["Sigma_c"]) for r in expA["fd_L1024_w1"]],
-                "s--", color="#ff7f0e", ms=4.5, label="expA finite_drop (m_b=1)")
+                "s--", color="#ff7f0e", ms=4.5, label=r"Finite drops ($m_b=1$)")
         ax.plot([float(r["lb"]) for r in expA["coh_L1024_w1"]], [float(r["Sigma_c"]) for r in expA["coh_L1024_w1"]],
-                "^-", color="#1f77b4", ms=4.5, label="expA cohesive (Σ_b=1)")
-        ax.axhline(0.56, color="k", ls=":", lw=1.0, label="Steady-state Σ_ss ≈ 0.56")
+                "^-", color="#1f77b4", ms=4.5, label=r"Cohesive ($\Sigma_b=1$)")
+        ax.axhline(0.56, color="k", ls=":", lw=1.0, label="Late stress ≈ 0.56")
         ax.set_xscale("log")
         ax.set_xlabel(r"Seed length $\ell_0$")
-        ax.set_ylabel(r"Peak yield stress $\Sigma_{\mathrm{peak}}$")
-        ax.set_title("(b) Disordered rejuv_seed vs reload floor")
+        ax.set_ylabel("Peak or first exterior yield stress")
+        ax.set_title("(b) Seed length and yield stress")
         ax.legend(fontsize=7.2, frameon=False)
         ax.grid(alpha=0.25)
 
@@ -596,12 +607,12 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
         ax.bar(xp - 0.18, [atom_out[k]["tip_ex_emb"] for k in gkeys], 0.35,
                yerr=[atom_out[k]["tip_ex_emb_se"] for k in gkeys], capsize=3, color="#1f77b4", label="Measured tip excess")
         ax.bar(xp + 0.18, [atom_out[k]["pred_ex_emb"] for k in gkeys], 0.35,
-               color="#2ca02c", alpha=0.8, label="Exact Eshelby tip-box pred")
+               color="#2ca02c", alpha=0.8, label="Eshelby box estimate")
         ax.axhline(0, color="k", lw=0.7)
         ax.set_xticks(xp)
         ax.set_xticklabels([k.replace("_", "\n") for k in gkeys], fontsize=8)
         ax.set_ylabel(r"$\sigma_{\mathrm{tip}} - \sigma_{\mathrm{bulk}}$")
-        ax.set_title("(c) 2D atomistic arrested-embryo tip stress")
+        ax.set_title("(c) Soft-disk tip stress at the trigger")
         ax.legend(fontsize=7.5, frameon=False)
         ax.grid(alpha=0.2, axis="y")
     plt.tight_layout()
@@ -613,27 +624,38 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
     panels = [
         ("uniform", 1.0, 0.5, 0.60, "expB_uni_1ds_L512_tr.csv", "expB_uni_2dcoh_L256_tr.csv", "(a) Uniform(1, 0.5), ΔΣ=0.60"),
         ("gaussian", 1.0, 0.1, 0.54, "expB_gau01_1ds_L512.csv", "expB_gau01_2dcoh_L256.csv", "(b) Gaussian(1, 0.1), ΔΣ=0.54"),
-        ("weibull", 1.0, 1.5, 0.55, "expB_wb15_1ds_L512.csv", "expB_wb15_2dcoh_L512.csv", "(c) Weibull(1, 1.5), ΔΣ=0.55"),
+        ("weibull", 1.0, 1.5, 0.55, "expB_wb15_tip_L512.csv", "expB_wb15_2dcoh_L512.csv", "(c) Weibull(1, 1.5), ΔΣ=0.55"),
     ]
     for ax, (dist, p1, p2, dS, f1, f2, ttl) in zip(axes, panels):
         Fv = cdf_dist(dS * tau512[16:256], dist, p1, p2)
         pr2, pa2 = exact_two_tip(Fv)
-        ccdf_th = np.cumsum(pa2[::-1])[::-1] + pr2
+        ccdf_th = np.r_[np.cumsum(pa2[::-1])[::-1] + pr2, pr2]
         ms = np.arange(len(ccdf_th))
-        ax.step(ms[:150], ccdf_th[:150], where="post", color="#1f77b4", lw=2.0, label="Exact 2-tip DP")
-        for lbl, fn, col, ls in [("1D straight (L=512)", f1, "#1f77b4", "--"), ("2D cohesive", f2, "#d62728", "-.")]:
+        ax.step(ms, ccdf_th, where="post", color="#1f77b4", lw=2.0, label="Exact 2-tip DP")
+        paths = [("Straight (L=512)", f1, "#1f77b4", "--")]
+        if dist == "weibull":
+            paths += [("Seed row (L=512)", "expB_wb15_row_L512.csv", "#007f79", "-"),
+                      ("Full (L=512)", f2, "#cc5721", "-.")]
+        else:
+            paths += [("Full (L=256)", f2, "#cc5721", "-.")]
+        for lbl, fn, col, ls in paths:
             p = os.path.join(d, fn)
             if not os.path.exists(p):
                 continue
             rows = [r for r in load_csv(p) if abs(float(r["dSigma"]) - dS) < 1e-6]
-            advs = np.array([10**6 if int(r["runaway"]) == 1 else int(r["advance"]) for r in rows])
-            xs = np.arange(0, 150)
+            advs = np.array([int(r["advance"]) for r in rows])
+            xs = np.arange(0, int(rows[0]["L"])//2-16+1)
             ys = [float((advs >= x).mean()) for x in xs]
             ax.step(xs, ys, where="post", color=col, ls=ls, lw=1.6, label=lbl)
-        ax.set_xlabel(r"Total advance $\ell_b - \ell_0$")
+        ax.set_xlabel(r"Increase in span $m$")
         ax.set_ylabel(r"$P(\ell_b - \ell_0 \geq m)$")
         ax.set_title(ttl)
-        ax.set_xlim(0, 100 if dist == "weibull" else 20)
+        if dist == "weibull":
+            ax.set_xticks(range(0, 241, 40))
+            ax.set_xlim(0, 240)
+        else:
+            ax.set_xticks(range(0, 21, 5))
+            ax.set_xlim(0, 20)
         ax.set_ylim(0, 1.05)
         ax.legend(fontsize=7.5, frameon=False)
         ax.grid(alpha=0.25)
@@ -641,7 +663,66 @@ def analyze_all(base="work/PC-009531", out_dir="work/PC-009531/figs"):
     plt.savefig(os.path.join(out_dir, "fig4_arrest_ccdf.png"), dpi=160)
     plt.close()
 
-    print(f"\nSaved {os.path.join(base, 'analysis_summary.json')} and 4 PNG figures in {out_dir}")
+    plot_controls(paired, out_dir)
+    print(f"\nSaved {os.path.join(base, 'analysis_summary.json')} and 5 PNG figures in {out_dir}")
+
+
+def plot_controls(paired, out_dir):
+    """Show the two permissions separately at each size, with sampling errors."""
+    from weibull_analysis import pava
+    fig, axes = plt.subplots(2, 3, figsize=(12.4, 6.5), sharex="col", sharey="row",
+                             gridspec_kw=dict(height_ratios=[1.6, 1.0]))
+    ink, green, orange, blue = "#25354b", "#007f79", "#cc5721", "#385a8d"
+    for col, (size, record) in enumerate(paired.items()):
+        ax, diff = axes[:, col]
+        series = record["fine"]["points"]
+        n = record["fine"]["n_per_stress"]
+        x = np.array([v["dSigma"] for v in series])
+        for panel in (ax, diff):
+            panel.spines[["top", "right"]].set_visible(False)
+            panel.spines[["bottom", "left"]].set_color("#91a0ad")
+            panel.tick_params(labelsize=9, colors=ink)
+            panel.grid(axis="y", color="#e1e7ed", lw=0.7)
+            panel.set_axisbelow(True)
+            panel.axvline(.55, color="#a3abb4", ls=":", lw=1)
+        ax.axhline(.5, color="#848b94", lw=.9, ls="--")
+        ax.plot(x, [v["p_straight_dp"] for v in series], ls="--", color=blue,
+                label="Adjacent tips (DP)", lw=1.8)
+        for key, color, mk, name in [("row", green, "o", "Seed row"),
+                                     ("full", orange, "^", "Full lattice")]:
+            p = [v[key]["p"] for v in series]
+            se = [v[key]["se"] for v in series]
+            fitted = np.array(pava([v[key]["count"] for v in series]))/n
+            ax.plot(x, fitted, color=color, lw=1.4)
+            ax.errorbar(x, p, yerr=se, fmt=mk, color=color, ms=4.8, lw=1.,
+                        capsize=2, markeredgewidth=.9, label=name)
+            d50 = record["thresholds"]["primary"][key]
+            ax.vlines(d50["dSigma"], 0, .50, color=color, lw=.9, alpha=.6)
+        ax.set_title(f"$L={size}$    ·    {n} pairs per stress", color=ink, fontsize=11)
+        ax.set_ylim(-.03, 1.03)
+        ax.set_yticks([0, .25, .5, .75, 1])
+        dp = [v["full_minus_row"] for v in series]
+        diff.axhline(0, color="#626e7b", lw=.9)
+        diff.errorbar(x, [v["delta"] for v in dp], yerr=[v["se"] for v in dp],
+                      color=ink, ms=4, fmt="o-", lw=1.1, capsize=2, label="Finer grid")
+        old = record["original"]["points"][1]["full_minus_row"]
+        diff.errorbar([.55], [old["delta"]], yerr=[old["se"]], color="#9162a5",
+                      mfc="white", ms=6, fmt="D", lw=1.4, capsize=3,
+                      label="Original seeds at 0.55")
+        diff.set_xticks(np.round(np.arange(.35, .66, .05), 2)[
+            (np.arange(35, 66, 5) >= round(100*x[0])-1) &
+            (np.arange(35, 66, 5) <= round(100*x[-1])+1)])
+        diff.set_xlim(x[0]-.012, x[-1]+.012)
+        diff.set_xlabel(r"Stress excess $\Delta\Sigma$", color=ink)
+    axes[0, 0].set_ylabel(r"Runaway probability $P_{\rm run}$", color=ink)
+    axes[1, 0].set_ylabel(r"$P_{\rm full}-P_{\rm row}$", color=ink)
+    hs, ls = axes[0, 0].get_legend_handles_labels()
+    hd, ld = axes[1, 0].get_legend_handles_labels()
+    fig.legend(hs+hd, ls+ld, loc="upper center", ncol=5, frameon=False,
+               fontsize=9.5, bbox_to_anchor=(.5, .994), columnspacing=1.8)
+    fig.subplots_adjust(top=.869, bottom=.106, left=.079, right=.982, hspace=.155, wspace=.125)
+    fig.savefig(os.path.join(out_dir, "fig5_weibull_controls.png"), dpi=180)
+    plt.close(fig)
 
 
 if __name__ == "__main__":

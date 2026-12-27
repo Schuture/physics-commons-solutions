@@ -127,8 +127,10 @@ static void build_cells(Sys *s) {
         s->x[i] = xi; s->y[i] = yi;
         int cx = (int)(xi * s->inv_cell);
         int cy = (int)(yi * s->inv_cell);
-        if (cx < 0) cx = 0; if (cx >= nc) cx = nc - 1;
-        if (cy < 0) cy = 0; if (cy >= nc) cy = nc - 1;
+        if (cx < 0) cx = 0;
+        if (cx >= nc) cx = nc - 1;
+        if (cy < 0) cy = 0;
+        if (cy >= nc) cy = nc - 1;
         int c = cy * nc + cx;
         s->next[i] = s->head[c];
         s->head[c] = i;
@@ -238,8 +240,10 @@ static double single_particle_energy(Sys *s, int i, double xi, double yi, double
     double shift_cells = gam_wrapped * L * s->inv_cell;
     int cx = (int)(xi * s->inv_cell);
     int cy = (int)(yi * s->inv_cell);
-    if (cx < 0) cx = 0; if (cx >= nc) cx = nc - 1;
-    if (cy < 0) cy = 0; if (cy >= nc) cy = nc - 1;
+    if (cx < 0) cx = 0;
+    if (cx >= nc) cx = nc - 1;
+    if (cy < 0) cy = 0;
+    if (cy >= nc) cy = nc - 1;
     double e = 0.0;
     for (int dyc = -1; dyc <= 1; dyc++) {
         int ncy = cy + dyc;
@@ -321,10 +325,12 @@ static void swap_mc(Sys *s, double T, int nsweeps, const uint8_t *allowed, int n
                 double dE = enew - eold;
                 if (dE <= 0.0 || rng_u01() < exp(-dE * invT)) {
                     int ocx = (int)(ox * s->inv_cell), ocy = (int)(oy * s->inv_cell);
-                    if (ocx >= nc) ocx = nc - 1; if (ocy >= nc) ocy = nc - 1;
+                    if (ocx >= nc) ocx = nc - 1;
+                    if (ocy >= nc) ocy = nc - 1;
                     int oc = ocy * nc + ocx;
                     int ncx = (int)(nx * s->inv_cell), ncy = (int)(ny * s->inv_cell);
-                    if (ncx >= nc) ncx = nc - 1; if (ncy >= nc) ncy = nc - 1;
+                    if (ncx >= nc) ncx = nc - 1;
+                    if (ncy >= nc) ncy = nc - 1;
                     int newc = ncy * nc + ncx;
                     s->x[i] = nx; s->y[i] = ny;
                     move_cell(s, i, oc, newc);
@@ -752,7 +758,9 @@ int main(int argc, char **argv) {
                 else if (fabs(dy) <= R_tip_probe && fabs(fabs(dx) - 0.5 * Da - 3.5) <= 3.5) d_tip += dmin2[i];
                 else if (fabs(dy) > 0.25 * s.L) d_bulk += dmin2[i];
             }
-            if (n_s) d_seed /= n_s; if (n_t) d_tip /= n_t; if (n_b) d_bulk /= n_b;
+            if (n_s) d_seed /= n_s;
+            if (n_t) d_tip /= n_t;
+            if (n_b) d_bulk /= n_b;
         }
         fprintf(fc, "%.5f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
                 s.gamma, sig, e / N,

@@ -4,11 +4,10 @@ single-pass vs multi-pass tip stress, and finite-width factor c_w.
 """
 import os
 import json
-import numpy as np
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[_var] = "1"
 
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
+import numpy as np
 
 
 def eshelby_kernel(L, mode="picard", beta=1.0):
@@ -123,7 +122,8 @@ def main():
     out["kernel"] = k_summary
 
     print("\n=== 2. Single-pass strip stress s_inf^(1)(r; w) (L=512, picard) ===")
-    G512, _, _ = eshelby_kernel(512, mode="picard", beta=1.0)
+    G512, sf512, _ = eshelby_kernel(512, mode="picard", beta=1.0)
+    Gcont, _, _ = eshelby_kernel(512, mode="continuum", beta=1.0)
     sp_out = {}
     for w in [1, 3, 5, 7, 11]:
         h = w // 2
@@ -141,7 +141,11 @@ def main():
         ]
         rmax = int(np.argmax(all_r) + 1)
         smax = float(max(all_r))
-        sp_out[str(w)] = {"vals": vals, "r_max": rmax, "s_max": smax}
+        cont = [float(sum(Gcont[r : r+lb, dy % 512].sum() for dy in range(-h,h+1)))
+                for r in range(1, 41)]
+        sp_out[str(w)] = {"vals": vals, "r_max": rmax, "s_max": smax,
+                          "continuum_s_max": max(cont),
+                          "continuum_r_max": int(np.argmax(cont)+1)}
         print(
             f"  w={w:2d}: s(r=1)={vals[1]:.4f}, s(r=2)={vals[2]:.4f}, "
             f"s(r=5)={vals[5]:.4f}, peak={smax:.4f} at r={rmax} (2/pi={2/np.pi:.4f})"
@@ -194,7 +198,7 @@ def main():
                         f"  picard L=512 lb={lb:3d}: tip(1)={tip[0]:.4f} c1={c1:.5f} | "
                         f"tip(5)={tip[4]:.4f} vs west={west[4]:.4f} | "
                         f"tip(10)={tip[9]:.4f} vs west={west[9]:.4f} | "
-                        f"slip/th={slip_num/slip_th:.5f} | gp0/th={gp[lb//2,0]/rows[-1]['gp_center_th']:.5f}"
+                        f"slip/th={slip_num/slip_th:.5f} | gp0/th={rows[-1]['gp_center']/rows[-1]['gp_center_th']:.5f}"
                     )
             mp_out[f"{mode}_L{L}"] = rows
     # Print c1 convergence across mode and L at lb=64, 128
@@ -219,11 +223,12 @@ def main():
             gp, rs, tip, sum_gp = solve_constant_traction_band(G512, lb, w=w, dSigma=1.0)
             a = 0.5 * lb
             a_eff = (512.0 / np.pi) * np.tan(np.pi * a / 512.0)
-            cw_r1 = float(tip[0] * np.sqrt(w / a_eff))
-            cw_max = float(np.max(tip) * np.sqrt(w / a_eff))
+            cw_r1 = float((tip[0]+1.) * np.sqrt(w / a_eff))
+            cw_max = float((np.max(tip)+1.) * np.sqrt(w / a_eff))
             rmax = int(np.argmax(tip) + 1)
-            slip_num = float(sum_gp / (512.0 * 512.0))
-            slip_th = float(-np.log(np.cos(np.pi * a / 512.0)) / (2.0 * np.pi))
+            # Compare total bare slip against the thin-band reference in §1.
+            slip_num = float(sum_gp / (sf512 * 512.0 * 512.0))
+            slip_th = float(-np.log(np.cos(np.pi * a / 512.0)) / np.pi)
             rows.append({
                 "lb": lb,
                 "tip_r1": float(tip[0]),

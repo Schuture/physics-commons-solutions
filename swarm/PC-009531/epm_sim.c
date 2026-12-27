@@ -13,8 +13,8 @@
  *   G_raw(0,0) = -self_factor (2/pi ~ 0.63662 for picard, pi/2 - 1 ~ 0.57080 for continuum).
  *   Internal kernel G = G_raw / self_factor has G(0,0) = -1, so an event with
  *   actual self-stress drop ds changes stress at r by G(r) * ds.
- *   Under strain control (Ghat(0) = 0), macro stress drops by ds / (self_factor * L^2).
- *   Under stress control, macro stress is held fixed (adds +ds / (self_factor * L^2) globally).
+ *   Under stress control Ghat(0) = 0, so the macro stress is held fixed.
+ *   Under strain control we subtract ds / (self_factor * L^2) globally.
  *
  * Modes (argv[1]):
  *   expA  <L> <mode> <beta> <rule> <w> <x_or_m> <mb> <sr> <lb_list> <out.csv>
@@ -22,24 +22,24 @@
  *         Deterministic homogeneous matrix threshold (sigmaY = m, or x = m - Sigma).
  *         Finds critical stress Sigma_c(lb, w) by bisection (and outputs tip profile).
  *
- *   expB  <L> <mode> <beta> <dist> <p1> <p2> <Sigma_or_list> <mb_sigb> <w> <l0> <nsamp> <ctrl> <geom> <seed> <out.csv>
+ *   expB  <L> <mode> <beta> <dist> <p1> <p2> <dSigma_list> <w> <l0> <nsamp> <ctrl> <geom> <seed> <out.csv> [row_trace.csv]
  *         dist: uniform(mean, halfw) | gaussian(mean, std) | weibull(mean, k) | lomax(x0, alpha)
- *         geom: 1d_straight | 1d_skip | 2d_cohesive | 2d_epm
+ *         geom: 1d_straight | 1d_skip | tip_cohesive | row_cohesive | 2d_cohesive | 2d_epm
+ *         tip_cohesive and row_cohesive use 2d_cohesive's complete disorder draw
+ *         and relaxation. Restrict yielding to the broken interval and its two
+ *         neighbours, or to the entire seed row, respectively (w=1, stress).
+ *         Optional row_trace.csv for a mask records the original central-row x values.
  *         ctrl: stress | strain
  *         Here x_i = sigma_i^Y - Sigma is drawn from dist (so matrix sigma_i^Y = Sigma + x_i
  *         in cohesive/fixed-Sigma tests, or fixed sigma_i^Y with Sigma swept).
- *         For 2d_cohesive/1d_*: scar [0, l0) x [0, w) has traction Sigma_b = 0 (so Sigma IS DeltaSigma!).
- *         For 2d_epm: scar has sigma_b^Y = mb_sigb, reset sigma->0, matrix rejuvenates to mb_sigb after 1st yield.
- *
- *   expB_pf <L> <mode> <beta> <l0_list> <sigma_list> <seed_len> <nsamp> <seed> <out.csv>
- *         Full 2D EPM with uniform sigma^Y = 1, Gaussian initial l_i (std = l0) force-balanced,
- *         then strained to peak/target stress; inserts seed of length seed_len and lets avalanche run.
+ *         For 2d_cohesive/1d_*: centered scar of length l0 and width w has traction Sigma_b = 0 (so Sigma IS DeltaSigma!).
+ *         For 2d_epm: scar has sigma_b^Y = 1, reset sigma->0, matrix rejuvenates to 1 after 1st yield.
  *
  *   expC  <L> <mode> <beta> <dist> <param> <seed_len> <seed_w> <nsamp> <dgamma_min> <seed> <out_events.csv> <out_curves.csv>
  *         Full unconstrained strain-controlled AQS (no forced band path).
  *         dist: gauss_pf (Pollard-Fielding, sigmaY=1, init l~N(0, param) balanced, optional soft seed)
  *               weibull_pf (Weibull sigmaY mean=1, std param, post-yield Weibull mean=1 std=0.5)
- *               rejuv_seed (Ozawa/Popovic: matrix sigmaY~N(param, 0.05), rejuv sigmaY=1.0, init l~N(0,0.1) bal)
+ *               rejuv_seed (Ozawa/Popovic: matrix sigmaY~N(param, 0.05), rejuv sigmaY=1.0, init l~N(0,0.25) bal)
  */
 
 #define _POSIX_C_SOURCE 200809L
@@ -502,33 +502,15 @@ static void run_expA(int argc, char **argv) {
 }
 
 /* ---------- Experiment B: Arrest-length distribution & runaway probability ---------- */
-/* Computes exact 1D-embedded-in-2D discrete tip stress profile tau_tip(r; lb, w) for cohesive band. */
-static void compute_1d_tip_table(const double *G, int L, int w, int max_lb, int max_r,
-                                 double *tau_tbl) {
-    /* tau_tbl[lb * max_r + (r - 1)] for lb = 1..max_lb, r = 1..max_r */
-    double *gp = (double *)malloc((size_t)max_lb * w * sizeof(double));
-    int y0 = w / 2;
-    for (int lb = 1; lb <= max_lb; lb++) {
-        solve_band_cg(G, L, lb, w, 1.0, gp, NULL);
-        for (int rr = 1; rr <= max_r; rr++) {
-            int tx = lb - 1 + rr;
-            double s = 0.0;
-            for (int jy = 0; jy < w; jy++) {
-                int dy = y0 - jy; if (dy < 0) dy += L;
-                const double *gr = G + (size_t)dy * L;
-                for (int jx = 0; jx < lb; jx++) {
-                    int dx = tx - jx; if (dx < 0) dx += L;
-                    s += gr[dx] * gp[jy * lb + jx];
-                }
-            }
-            tau_tbl[(size_t)lb * max_r + (rr - 1)] = s;
-        }
-    }
-    free(gp);
-}
+#ifdef COHESIVE_TILES
+#include "cohesive_tiles.h"
+#endif
 
 static void run_expB(int argc, char **argv) {
-    (void)argc;
+    if (argc != 16 && argc != 17) {
+        fprintf(stderr, "expB requires L kernel beta dist p1 p2 dSigma_list w l0 nsamp ctrl geom seed out.csv [row_trace.csv]\n");
+        exit(1);
+    }
     int L = atoi(argv[2]);
     const char *mode = argv[3];
     double beta = atof(argv[4]);
@@ -540,20 +522,41 @@ static void run_expB(int argc, char **argv) {
     int l0 = atoi(argv[10]);
     int nsamp = atoi(argv[11]);
     const char *ctrl = argv[12];    /* stress | strain */
-    const char *geom = argv[13];    /* 1d_straight | 1d_skip | 2d_cohesive | 2d_epm */
+    const char *geom = argv[13];
     uint64_t seed = strtoull(argv[14], NULL, 10);
     const char *out_path = argv[15];
 
+    int stress_ctrl = (strcmp(ctrl, "stress") == 0);
+    int tips_only = (strcmp(geom, "tip_cohesive") == 0);
+    int row_only = tips_only || (strcmp(geom, "row_cohesive") == 0);
+    int is_coh = row_only || (strcmp(geom, "2d_cohesive") == 0);
+    int is_2d = is_coh || (strcmp(geom, "2d_epm") == 0);
+    if (row_only && (w != 1 || !stress_ctrl || l0 < 1 || l0 >= L / 2)) {
+        fprintf(stderr, "Use w=1, stress and 1 <= l0 < L/2 for the masked controls.\n");
+        exit(1);
+    }
+    if (!is_2d && strcmp(geom, "1d_straight") && strcmp(geom, "1d_skip")) {
+        fprintf(stderr, "Unknown geometry: %s\n", geom);
+        exit(1);
+    }
+    FILE *trace = NULL;
+    if (argc == 17) {
+        if (!row_only) {
+            fprintf(stderr, "The optional disorder trace is for masked controls.\n");
+            exit(1);
+        }
+        trace = fopen(argv[16], "w");
+        if (!trace) { perror(argv[16]); exit(1); }
+    }
     double self_factor = 0.0;
     double *G = build_eshelby(L, mode, beta, &self_factor);
-    int stress_ctrl = (strcmp(ctrl, "stress") == 0);
     rng_seed(seed);
 
     FILE *fp = fopen(out_path, "w");
     if (!fp) { perror(out_path); exit(1); }
     fprintf(fp, "L,mode,beta,dist,p1,p2,w,l0,ctrl,geom,dSigma,sample,lb_final,advance,runaway,x_tip_R,x_tip_L,x_bulk_mean,n_offband,n_total_ev,band_width_eff,n_pass_max,dSigma_final\n");
 
-    int max_lb = L / 2; /* runaway when band length >= L/2 (or >= L - 4 for 2d) */
+    int max_lb = L / 2; /* runaway span, for every geometry */
     int max_r = (strcmp(geom, "1d_skip") == 0) ? 16 : 1;
 
     double *tau_tbl = NULL;
@@ -590,12 +593,18 @@ static void run_expB(int argc, char **argv) {
     buf[sizeof(buf) - 1] = '\0';
 
     int N = L * L;
+#ifdef COHESIVE_TILES
+    struct tile_search search = {0};
+    int use_tiles = is_coh && !row_only && stress_ctrl && L >= TILE;
+    if (use_tiles) init_tiles(&search, L, G);
+#else
+    int use_tiles = 0;
+#endif
     double *x_line = (double *)malloc((size_t)L * sizeof(double));
     uint8_t *y_line = (uint8_t *)malloc((size_t)L);
     double *sig = NULL, *sigY = NULL;
     uint8_t *broken = NULL;
     int *passes = NULL;
-    int is_2d = (strcmp(geom, "2d_cohesive") == 0 || strcmp(geom, "2d_epm") == 0);
     if (is_2d) {
         sig = (double *)malloc((size_t)N * sizeof(double));
         sigY = (double *)malloc((size_t)N * sizeof(double));
@@ -671,8 +680,7 @@ static void run_expB(int argc, char **argv) {
                 if (runaway) n_run++;
                 else { sum_adv += (lb_f - l0); sum_xtip += 0.5 * (xtipR + xtipL); n_arr++; }
             } else {
-                /* Full 2D cohesive OR 2D finite-drop EPM */
-                int is_coh = (strcmp(geom, "2d_cohesive") == 0);
+                /* Cohesive dynamics, including the two masks, or finite-drop EPM */
                 double xb = 0.0;
                 /* For cohesive: Sigma_0 = dS0, band traction Sigma_b = 0, matrix sigY = dS0 + x_i.
                    For 2d_epm:   band sigma_b^Y = 1.0, reset -> 0.0, effective Sigma_b ~ 0.5,
@@ -683,8 +691,12 @@ static void run_expB(int argc, char **argv) {
                 int y0 = L / 2;
                 int xl0 = L / 2 - l0 / 2;
                 int xr0 = xl0 + l0 - 1;
+                /* Always take L^2 draws, including the seed and any masked sites.
+                   No further random numbers are used during the avalanche. */
                 for (int i = 0; i < N; i++) {
                     double xi = sample_dist(dist, p1, p2);
+                    if (trace && i >= y0*L && i < (y0+1)*L)
+                        fprintf(trace, "%.17g%c", xi, i+1 == (y0+1)*L ? '\n' : ',');
                     sig[i] = sig0;
                     sigY[i] = sig0 + xi;
                     broken[i] = 0;
@@ -709,7 +721,24 @@ static void run_expB(int argc, char **argv) {
                     /* First yield the site with the largest excess (broken or intact) */
                     int best = -1;
                     double best_ex = 1e-9;
-                    for (int i = 0; i < N; i++) {
+                    /* The only change in eligibility. Re-yielding is allowed
+                       throughout the scar in all three cohesive geometries.
+                       A jump does not automatically break intervening sites. */
+                    int first = 0, end = N;
+                    if (row_only) {
+                        first = y0 * L;
+                        end = first + L;
+                        if (tips_only) {
+                            first += min_x - 1;
+                            end = y0 * L + max_x + 2;
+                        }
+                    }
+#ifdef COHESIVE_TILES
+                    if (use_tiles) {
+                        best = tile_argmax(&search, L, G, sig, sigY, nev, sig0);
+                    } else
+#endif
+                    for (int i = first; i < end; i++) {
                         double ex = sig[i] - sigY[i];
                         if (ex > best_ex) { best_ex = ex; best = i; }
                     }
@@ -722,7 +751,7 @@ static void run_expB(int argc, char **argv) {
                         if (dy > L / 2) dy -= L;
                         if (dy < -L / 2) dy += L;
                         if (abs(dy) > (w / 2 + 1)) n_off++;
-                        /* Track unwrapped span from center along x (stop if span >= L - 4) */
+                        /* Track the x extent inside the measuring strip. */
                         int dx_c = bx - L / 2;
                         if (dx_c > L / 2) dx_c -= L;
                         if (dx_c < -L / 2) dx_c += L;
@@ -737,9 +766,24 @@ static void run_expB(int argc, char **argv) {
                             break;
                         }
                     }
-                    double ds = is_coh ? (sig[best] - sig_b_reset) : (sig[best] - sig_b_reset);
+                    double ds = sig[best] - sig_b_reset;
                     if (ds < 1e-10) break;
-                    /* Over-relaxation? No, exact cohesive relaxation step = sig[best]-sig_b_reset */
+                    /* Masked-out rows cannot feed back under stress control.
+                       Update the y=y0 slice of exactly the same 2D kernel.
+                       -DMASK_FULL_UPDATE retains even the passive stresses. */
+#ifdef COHESIVE_TILES
+                    if (use_tiles) {
+                        search.source[nev] = best;
+                        search.drop[nev] = ds;
+                    } else
+#endif
+#ifndef MASK_FULL_UPDATE
+                    if (row_only) {
+                        double *sr = sig + y0 * L;
+                        for (int x = 0; x < bx; x++) sr[x] += ds * G[x + (L - bx)];
+                        for (int x = bx; x < L; x++) sr[x] += ds * G[x - bx];
+                    } else
+#endif
                     add_eshelby_2d(sig, G, L, bx, by, ds, stress_ctrl, self_factor);
                     passes[best]++;
                     if (passes[best] > pmax) pmax = passes[best];
@@ -754,8 +798,12 @@ static void run_expB(int argc, char **argv) {
                 double xtipR = sigY[y0 * L + txR] - sig0;
                 double xtipL = sigY[y0 * L + txL] - sig0;
                 double dS_cur = 0.0;
-                for (int i = 0; i < N; i++) dS_cur += sig[i];
-                dS_cur /= N;
+                if (row_only || use_tiles) {
+                    dS_cur = sig0; /* fixed applied stress, passive rows omitted */
+                } else {
+                    for (int i = 0; i < N; i++) dS_cur += sig[i];
+                    dS_cur /= N;
+                }
                 if (!is_coh) dS_cur -= 0.5;
                 fprintf(fp, "%d,%s,%.4f,%s,%.5f,%.5f,%d,%d,%s,%s,%.6f,%d,%d,%d,%d,%.6f,%.6f,%.6f,%d,%d,%.3f,%d,%.6f\n",
                         L, mode, beta, dist, p1, p2, w, l0, ctrl, geom, dS0, s,
@@ -767,10 +815,15 @@ static void run_expB(int argc, char **argv) {
         printf("expB %s L=%d %s(%.3f,%.3f) w=%d l0=%d dS=%.4f: P_run=%.4f (%d/%d) mean_adv_arr=%.2f x_tip_arr=%.4f\n",
                geom, L, dist, p1, p2, w, l0, dS0, (double)n_run / nsamp, n_run, nsamp,
                n_arr ? sum_adv / n_arr : -1.0, n_arr ? sum_xtip / n_arr : -1.0);
+        fflush(stdout);
     }
 
     fclose(fp);
+    if (trace) fclose(trace);
     free(G); free(x_line); free(y_line);
+#ifdef COHESIVE_TILES
+    if (use_tiles) free_tiles(&search);
+#endif
     if (tau_tbl) free(tau_tbl);
     if (slip_sum_tbl) free(slip_sum_tbl);
     if (is_2d) { free(sig); free(sigY); free(broken); free(passes); }
@@ -950,8 +1003,10 @@ static void run_expC(int argc, char **argv) {
                     int x = idx % L, y = idx / L;
                     int dx = x - first_x; if (dx > L / 2) dx -= L; if (dx < -L / 2) dx += L;
                     int dy = y - first_y; if (dy > L / 2) dy -= L; if (dy < -L / 2) dy += L;
-                    if (dx < minx) minx = dx; if (dx > maxx) maxx = dx;
-                    if (dy < miny) miny = dy; if (dy > maxy) maxy = dy;
+                    if (dx < minx) minx = dx;
+                    if (dx > maxx) maxx = dx;
+                    if (dy < miny) miny = dy;
+                    if (dy > maxy) maxy = dy;
                     sum_dx2 += (double)dx * dx;
                     sum_dy2 += (double)dy * dy;
                 }
@@ -978,9 +1033,11 @@ static void run_expC(int argc, char **argv) {
                     int idx = ev_list[k];
                     int x = idx % L, y = idx / L;
                     int perp = (orient == 0) ? (y - modal_coord) : (x - modal_coord);
-                    if (perp > L / 2) perp -= L; if (perp < -L / 2) perp += L;
+                    if (perp > L / 2) perp -= L;
+                    if (perp < -L / 2) perp += L;
                     int par = (orient == 0) ? (x - first_x) : (y - first_y);
-                    if (par > L / 2) par -= L; if (par < -L / 2) par += L;
+                    if (par > L / 2) par -= L;
+                    if (par < -L / 2) par += L;
                     if (abs(perp) > 1) n_off++;
                     else {
                         if (par < b_lo) b_lo = par;
@@ -988,7 +1045,7 @@ static void run_expC(int argc, char **argv) {
                     }
                 }
                 double off_frac = (double)n_off / (double)n_uniq;
-                /* Pre-avalanche threshold x_tip at the two arrested ends (1..2 sites ahead along modal_coord) */
+                /* Pre-avalanche threshold x_tip at the two arrested ends (one site ahead along modal_coord) */
                 double x_tip = -1.0, tip_ex = -1.0;
                 if (!is_spanning && b_lo <= b_hi) {
                     int n_t = 0; double xt = 0.0, te = 0.0;
@@ -1004,7 +1061,7 @@ static void run_expC(int argc, char **argv) {
                     x_tip = xt / n_t;
                     tip_ex = te / n_t;
                 }
-                /* Sample bulk mean threshold pre-avalanche (exclude seed & active sites) */
+                /* Sample pre-avalanche margins at a fixed stride (exclude active sites) */
                 double xb = 0.0;
                 int nb = 0;
                 int step = (N > 4096) ? (N / 1024) : 1;
@@ -1020,7 +1077,7 @@ static void run_expC(int argc, char **argv) {
                     x_tip_max_av = x_tip;
                     x_bulk_max_av = xb;
                 }
-                /* Only write notable events (S >= 10 or spanning or top drops) to keep CSV small */
+                /* Only write notable events (S >= 16 or spanning or large drops) to keep CSV small */
                 if (S >= 16 || is_spanning || ddrop > 0.005) {
                     fprintf(fe, "%d,%s,%s,%.4f,%d,%d,%d,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%.3f,%d,%d,%.6f,%.6f,%.4f,%d,%.6f,%d\n",
                             L, mode, kind, param, seed_len, s, av_id, gamma, Sig_pre, Sig_post, ddrop,

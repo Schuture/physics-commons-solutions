@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """Exact O(K^2) dynamic program for the coupled two-tip shear-band arrest
 distribution P(l_b) and runaway probability P_run(l_0, dSigma), plus
-zero-free-parameter comparison against 1d_straight, 1d_skip, and 2d_cohesive
-simulation data from epm_sim.c!
+comparison against 1d_straight. Other geometries are controls, not DP predictions.
 """
 import os
 import json
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[_var] = "1"
+
 import numpy as np
 from scipy.special import erf, gamma as sp_gamma
 
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -80,68 +79,53 @@ def exact_two_tip(F_vals):
     F_vals[m] = F(tau(l0 + m)) for m = 0, 1, ..., K-1 (runaway when m reaches K).
     Returns (P_run, p_arr[0..K-1]).
     """
-    K = len(F_vals)
-    # Discrete unlock PMF: P(U = b) for b = 0..K, where b=K means U >= K (x > tau_{K-1})
-    pU = np.zeros(K + 1)
-    prev = 0.0
-    for b in range(K):
-        pU[b] = F_vals[b] - prev
-        prev = F_vals[b]
-    pU[K] = 1.0 - prev
-
-    # dp[m, b]: prob mass in state (m, b) where m < K, m+1 <= b <= K
-    # Use 1D vector 'unlock_mass[m]' to inject freely-advancing right-tip renewals!
-    dp = np.zeros((K, K + 1))
+    F = np.asarray(F_vals, dtype=float)
+    if (not np.all(np.isfinite(F)) or np.any(np.diff(F) < -1e-13)
+            or np.any(F < 0) or np.any(F > 1)):
+        raise ValueError("Two-tip DP needs nondecreasing probabilities in [0,1]")
+    K = len(F)
+    # U = first advance at which a freshly exposed site can yield.
+    # U=K includes thresholds above the last stress before runaway.
+    pU = np.diff(np.r_[0., F, 1.])
+    free = np.zeros(K + 1)  # both tips untested
+    free[0] = 1.
+    blocked = np.zeros(K + 1)  # the first tip is blocked until index b
     p_arr = np.zeros(K)
-    p_run = 0.0
-
-    # Helper: distribute mass 'val' starting a fresh free right-tip scan from index m0
-    def inject_free(m0, val):
-        nonlocal p_run
-        surv = val
-        for r in range(m0, K):
-            # Stop right tip at index r if U > r (mass = surv * pU[b] for b in r+1..K)
-            dp[r, r + 1 :] += surv * pU[r + 1 :]
-            # Advance past r if U <= r
-            surv *= F_vals[r]
-        p_run += surv
-
-    inject_free(0, 1.0)
-    for m in range(K):
-        # Sum mass currently in state (m, b) over b in m+1..K
-        Fm = F_vals[m]
-        stop_m = 1.0 - Fm
-        row = dp[m, m + 1 :]
-        row_sum = float(row.sum())
-        if row_sum == 0.0:
-            continue
-        # Left tip blocked => arrest at m
-        p_arr[m] += row_sum * stop_m
-        # Left tip advances: m -> m + 1
-        adv = row * Fm
-        if m + 1 == K:
-            p_run += float(adv.sum())
+    for m, f in enumerate(F):
+        # Test the first tip of each fresh pair. Aggregate *all* renewals
+        # before distributing the blocked mass, for O(K^2) work, O(K) space.
+        free[m+1] += free[m]*f
+        row = blocked[m+1:]
+        row += free[m]*pU[m+1:]
+        # A fresh opposite tip either stops the avalanche or advances.
+        p_arr[m] = row.sum()*(1.-f)
+        row *= f
+        if m+1 == K:
+            free[K] += row.sum()
         else:
-            # b = m + 1 unlocks the right tip!
-            u_mass = float(adv[0])  # index m+1 corresponds to offset 0 in slice m+1..K
-            # b > m + 1 stays blocked at b
-            if m + 2 <= K:
-                dp[m + 1, m + 2 :] += adv[1:]
-            if u_mass > 0.0:
-                inject_free(m + 2, u_mass)
-    return float(p_run), p_arr
+            # If the first tip has just unlocked, consume it immediately.
+            # Other b > m+1 remain blocked in the next suffix of this vector.
+            free[m+2] += row[0]
+    return float(free[K]), p_arr
 
 
 def load_expB_summary(path):
-    """Load CSV produced by epm_sim expB and aggregate per dSigma."""
+    """Aggregate expB. Count a span only if the saved extent reached L/2.
+
+    Historical simulation flags include event-limit cases. Keep these out
+    of the arrested-only means, and report their counts separately.
+    """
     import csv
     groups = {}
     with open(path) as f:
         for row in csv.DictReader(f):
             ds = float(row["dSigma"])
-            g = groups.setdefault(ds, {"run": [], "adv": [], "lb": [], "xtip": [], "weff": [], "off": []})
+            g = groups.setdefault(ds, {"run": [], "adv": [], "lb": [], "xtip": [], "weff": [], "off": [], "cap": 0})
             rn = int(row["runaway"])
-            g["run"].append(rn)
+            span = int(row["lb_final"]) >= int(row["L"])//2
+            g["run"].append(int(span))
+            if rn and not span:
+                g["cap"] += 1
             g["lb"].append(int(row["lb_final"]))
             if rn == 0:
                 g["adv"].append(int(row["advance"]))
@@ -158,6 +142,7 @@ def load_expB_summary(path):
         xt = np.array(g["xtip"], dtype=float)
         res[ds] = {
             "n": n,
+            "n_capped": g["cap"],
             "P_run": p,
             "P_run_se": se,
             "mean_adv_arr": float(adv.mean()) if len(adv) else None,
@@ -196,6 +181,8 @@ def compare_suite(label, csv_paths, L, mode, dist, p1, p2, w, l0, ctrl="stress")
         }
         line = f"  dS={dS:.3f} | th_1tip={pr1:.4f} th_2tip={pr2:.4f}"
         for name, sim in sims.items():
+            if dS not in sim:
+                continue
             s = sim[dS]
             row[f"P_run_{name}"] = s["P_run"]
             row[f"P_run_se_{name}"] = s["P_run_se"]
@@ -259,7 +246,9 @@ def main():
     out["weibull_15_L512"] = compare_suite(
         "Weibull(1, 1.5)",
         {"1ds": f"{d}/expB_wb15_1ds_L512.csv",
-         "2d_L256": f"{d}/expB_wb15_2dcoh_L256.csv"},
+         "tip_L512": f"{d}/expB_wb15_tip_L512.csv",
+         "row_L512": f"{d}/expB_wb15_row_L512.csv",
+         "2d_L512": f"{d}/expB_wb15_2dcoh_L512.csv"},
         512, "picard", "weibull", 1.0, 1.5, 1, 16, "stress"
     )
     out["weibull_20_L512"] = compare_suite(
@@ -274,11 +263,14 @@ def main():
     )
     print("\n=== Lomax heavy-tail FSS: alpha = 1.5 (<2), 2.0 (=2), 3.0 (>2) at dS=0.8 ===")
     lmx = {}
+    cached_tau = {}
     for alpha in [1.5, 2.0, 3.0]:
         tag = f"{int(round(alpha*10))}"
         rows = []
         for L in [128, 256, 512, 1024]:
-            tau, _, _ = build_tip_tau_and_slip(L, mode="picard", beta=1.0, w=1, max_lb=L // 2)
+            if L not in cached_tau:
+                cached_tau[L] = build_tip_tau_and_slip(L)[0]
+            tau = cached_tau[L]
             lbs = np.arange(16, L // 2)
             F_vals = cdf_dist(0.8 * tau[lbs], "lomax", 0.5, alpha)
             pr1, _ = exact_one_tip(F_vals)
