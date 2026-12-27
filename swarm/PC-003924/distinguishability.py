@@ -11,7 +11,7 @@ verified against numerical quadrature and series expansion in rho = W / (2*u0).
 import json, math, os
 import numpy as np
 from scipy import integrate
-from scipy.optimize import brentq, least_squares
+from scipy.optimize import brentq, least_squares, minimize
 
 
 def closed_form_var_epm_vs_pl(rho):
@@ -121,6 +121,23 @@ def main():
             "snr_1pct": float(math.sqrt(len(lx)) * rms / 0.01),
         })
 
+    # 4b. True L_inf minimax separation for 11.294/u vs 1 + c*x^(1/z)
+    epm_vs_pl1_linf = []
+    for d_lo, d_hi in [(-4, -1), (-5, -1), (-5, -2)]:
+        lx_g = np.linspace(d_lo * math.log(10), d_hi * math.log(10), 2001)
+        ly_epm_g = np.log(11.294 / (-lx_g))
+        sol_inf = minimize(
+            lambda p: float(np.max(np.abs(ly_epm_g - np.log(1.0 + np.exp(p[0] + p[1] * lx_g))))),
+            [2.0, 0.4],
+            method="Nelder-Mead",
+            options={"xatol": 1e-8, "fatol": 1e-8},
+        )
+        epm_vs_pl1_linf.append({
+            "window": f"10^{d_lo}..10^{d_hi}",
+            "linf_err": float(sol_inf.fun),
+            "best_z": float(1.0 / sol_inf.x[1]),
+        })
+
     # 5. Also verify HB-log vs EPM opposite-curvature SNR (double separation!)
     hb_vs_epm = []
     for rho in [0.15, 0.30, 0.50, 0.67]:
@@ -136,6 +153,7 @@ def main():
         "D_min_5sig_nu09": dmin_table,
         "scalliet_audit": audit,
         "epm_vs_pl1": epm_vs_pl1,
+        "epm_vs_pl1_linf": epm_vs_pl1_linf,
         "hb_vs_epm": hb_vs_epm,
     }
     json.dump(out, open(os.path.join(base, "data", "distinguishability_results.json"), "w"), indent=2)

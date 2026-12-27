@@ -71,6 +71,128 @@
       }
     }
   ],
+  "theorem2_tau_sweep": [
+    {
+      "tau_tilde": 1.3,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "I",
+      "asym_nu_chord": 0.40249999999999997,
+      "nu_chord_Sc50": 0.33166254960149966,
+      "nu_chord_Sc200": 0.35893292226750473,
+      "nu_chord_Sc500": 0.3716674352764182,
+      "nu_gav_Sc200": 0.8478708503364407,
+      "ratio_gav_over_chord_Sc200": 2.3621986107603177
+    },
+    {
+      "tau_tilde": 1.45,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "I",
+      "asym_nu_chord": 0.40249999999999997,
+      "nu_chord_Sc50": 0.3048787991019458,
+      "nu_chord_Sc200": 0.3318489072060976,
+      "nu_chord_Sc500": 0.3463102291250131,
+      "nu_gav_Sc200": 0.8268610937640641,
+      "ratio_gav_over_chord_Sc200": 2.4916794234025756
+    },
+    {
+      "tau_tilde": 1.6,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "I",
+      "asym_nu_chord": 0.40249999999999997,
+      "nu_chord_Sc50": 0.27264271973941046,
+      "nu_chord_Sc200": 0.29447867822904317,
+      "nu_chord_Sc500": 0.30750945177521194,
+      "nu_gav_Sc200": 0.7929352260006572,
+      "ratio_gav_over_chord_Sc200": 2.692674494361587
+    },
+    {
+      "tau_tilde": 1.7,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "I",
+      "asym_nu_chord": 0.40249999999999997,
+      "nu_chord_Sc50": 0.24866201356056605,
+      "nu_chord_Sc200": 0.2642504400402895,
+      "nu_chord_Sc500": 0.27402432027315293,
+      "nu_gav_Sc200": 0.760922038141959,
+      "ratio_gav_over_chord_Sc200": 2.87954880236318
+    },
+    {
+      "tau_tilde": 1.77,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "II",
+      "asym_nu_chord": 0.40249999999999997,
+      "nu_chord_Sc50": 0.23103010856188183,
+      "nu_chord_Sc200": 0.24114714917136681,
+      "nu_chord_Sc500": 0.24763614932250821,
+      "nu_gav_Sc200": 0.7333355261916752,
+      "ratio_gav_over_chord_Sc200": 3.0410292168560686
+    },
+    {
+      "tau_tilde": 1.85,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "II",
+      "asym_nu_chord": 0.26249999999999984,
+      "nu_chord_Sc50": 0.21036798196960582,
+      "nu_chord_Sc200": 0.2135244474388981,
+      "nu_chord_Sc500": 0.21557578479235173,
+      "nu_gav_Sc200": 0.6962817392597853,
+      "ratio_gav_over_chord_Sc200": 3.2608993846432153
+    },
+    {
+      "tau_tilde": 1.95,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "II",
+      "asym_nu_chord": 0.08750000000000008,
+      "nu_chord_Sc50": 0.18434201623048624,
+      "nu_chord_Sc200": 0.17851633537897815,
+      "nu_chord_Sc500": 0.1747427914844668,
+      "nu_gav_Sc200": 0.6417423863543104,
+      "ratio_gav_over_chord_Sc200": 3.594866458534086
+    },
+    {
+      "tau_tilde": 2.0,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "III",
+      "asym_nu_chord": 0.0,
+      "nu_chord_Sc50": 0.17146989143788927,
+      "nu_chord_Sc200": 0.1613528508283557,
+      "nu_chord_Sc500": 0.15486385067779718,
+      "nu_gav_Sc200": 0.6112862014007736,
+      "ratio_gav_over_chord_Sc200": 3.7885057392078494
+    },
+    {
+      "tau_tilde": 2.05,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "III",
+      "asym_nu_chord": 0.0,
+      "nu_chord_Sc50": 0.15881750022109925,
+      "nu_chord_Sc200": 0.14471366400198304,
+      "nu_chord_Sc500": 0.13580383116149064,
+      "nu_gav_Sc200": 0.5789694300287473,
+      "ratio_gav_over_chord_Sc200": 4.000793111152334
+    },
+    {
+      "tau_tilde": 2.15,
+      "alpha_bp": 0.77,
+      "inv_sigma": 1.75,
+      "regime": "III",
+      "asym_nu_chord": 0.0,
+      "nu_chord_Sc50": 0.1345154777323554,
+      "nu_chord_Sc200": 0.11375838485714468,
+      "nu_chord_Sc500": 0.10122937871055726,
+      "nu_gav_Sc200": 0.5099315735743459,
+      "ratio_gav_over_chord_Sc200": 4.482584507636136
+    }
+  ],
   "analytic_pure_pl_with_merging": {
     "4.0": {
       "c2": 0.004615883742269278,

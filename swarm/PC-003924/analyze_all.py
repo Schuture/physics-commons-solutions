@@ -19,7 +19,8 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from scipy.optimize import least_squares
+from scipy import special
+from scipy.optimize import least_squares, minimize
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data")
@@ -96,6 +97,7 @@ def fit_curve_models(x, y, a_floor=1.0, nu_ref=0.9):
         "rms_hb": math.sqrt(rss_hb / n), "bic_hb": bic(rss_hb, n, 2),
         "z_pla": z_pla, "rms_pla": math.sqrt(rss_pla / n) if np.isfinite(rss_pla) else float("nan"),
         "bic_pla": bic(rss_pla, n, 2) if np.isfinite(rss_pla) else float("nan"),
+        "aicc_pla": aicc(rss_pla, n, 2) if np.isfinite(rss_pla) else float("nan"),
         "C_nu1": float(math.exp(a10)), "C_nu09": float(math.exp(a09)),
     }
 
@@ -226,7 +228,7 @@ def analyze_published():
     alpha_low4 = float(-np.polyfit(np.log(Ts_low), np.log(CT_low), 1)[0])
     CT09 = [indiv_raw[str(T)]["C_nu09"] for T in Ts_low]
     alpha09_low4 = float(-np.polyfit(np.log(Ts_low), np.log(CT09), 1)[0])
-    # Check bootstrap CI on alpha_low4 and nu in J3d
+    # Check bootstrap CI on alpha_low4 and nu in J3d (i.i.d. and stratified within-T block bootstrap b=4)
     rng = np.random.default_rng(42)
     boot_nu = []
     for _ in range(400):
@@ -238,14 +240,437 @@ def analyze_published():
         boot_nu.append(float(sb.x[4]))
     nu_j3d_ci = [float(np.percentile(boot_nu, 2.5)), float(np.percentile(boot_nu, 97.5))]
 
+    # Stratified within-T block bootstrap (b=4, 1000 reps)
+    by_t_blocks = []
+    off_b = 0
+    for ti_idx, T in enumerate(Ts4):
+        x_t, y_t = curves[T]
+        m_t = (x_t <= 0.16) & (y_t >= 1.15)
+        nt = int(m_t.sum())
+        blks = [list(range(off_b + i, off_b + min(i + 4, nt))) for i in range(0, nt, 4)]
+        by_t_blocks.append(blks)
+        off_b += nt
+    rng_bb = np.random.default_rng(42)
+    bboot_nu = []
+    for _ in range(1000):
+        idxs = []
+        for ti_idx in range(4):
+            blks = by_t_blocks[ti_idx]
+            chosen = rng_bb.integers(0, len(blks), size=len(blks))
+            for c_i in chosen:
+                idxs.extend(blks[c_i])
+        idxs = np.array(idxs)
+        ti_b = ti[idxs]
+        sb = least_squares(lambda p: aly[idxs] - (p[ti_b] - p[4] * np.log(au[idxs])), [1, 1, 1, 1, 1.0])
+        bboot_nu.append(float(sb.x[4]))
+    nu_j3d_blockboot_ci = [float(np.percentile(bboot_nu, 2.5)), float(np.percentile(bboot_nu, 97.5))]
+
+    # 7. Autocorrelation & tau_CB calibration robustness for T=0.095
+    lx95, ly95, u95 = np.log(x95), np.log(y95), -np.log(x95)
+    sc95 = lx95 - lx95.mean()
+    n95 = len(x95)
+    X95 = np.vstack([sc95**2, sc95, np.ones(n95)]).T
+    beta95 = np.linalg.lstsq(X95, ly95, rcond=None)[0]
+    res95 = ly95 - X95 @ beta95
+    c2_95 = float(beta95[0])
+    XtX_inv95 = np.linalg.inv(X95.T @ X95)
+    se_ols95 = float(math.sqrt((np.sum(res95**2) / (n95 - 3)) * XtX_inv95[0, 0]))
+    dw_c2_95 = float(np.sum(np.diff(res95)**2) / np.sum(res95**2))
+    lag1_c2_95 = float(np.corrcoef(res95[:-1], res95[1:])[0, 1])
+
+    nw_t_raw, nw_t_dof = {}, {}
+    for L_nw in [2, 3, 4, 5, 6, 8]:
+        S_nw = np.zeros((3, 3))
+        for i_nw in range(n95):
+            S_nw += (res95[i_nw]**2) * np.outer(X95[i_nw], X95[i_nw])
+        for l_nw in range(1, L_nw + 1):
+            w_nw = 1.0 - l_nw / (L_nw + 1.0)
+            for i_nw in range(l_nw, n95):
+                S_nw += w_nw * res95[i_nw] * res95[i_nw - l_nw] * (
+                    np.outer(X95[i_nw], X95[i_nw - l_nw]) + np.outer(X95[i_nw - l_nw], X95[i_nw])
+                )
+        cov_raw = XtX_inv95 @ S_nw @ XtX_inv95
+        cov_dof = cov_raw * (n95 / (n95 - 3))
+        nw_t_raw[str(L_nw)] = float(c2_95 / math.sqrt(cov_raw[0, 0]))
+        nw_t_dof[str(L_nw)] = float(c2_95 / math.sqrt(cov_dof[0, 0]))
+
+    bjk_floor, bjk_ceil = {}, {}
+    for b_jk in [3, 5, 7]:
+        K_fl = n95 // b_jk
+        vals_fl = []
+        for k_i in range(K_fl):
+            keep = [i_k for i_k in range(n95) if not (k_i * b_jk <= i_k < (k_i + 1) * b_jk)]
+            xk = lx95[keep] - lx95[keep].mean()
+            vals_fl.append(float(np.polyfit(xk, ly95[keep], 2)[0]))
+        vals_fl = np.array(vals_fl)
+        se_fl = math.sqrt((K_fl - 1) / K_fl * np.sum((vals_fl - vals_fl.mean())**2))
+        bjk_floor[str(b_jk)] = {"K": int(K_fl), "se": float(se_fl), "t": float(c2_95 / se_fl)}
+
+        blks_ce = [list(range(i_k, min(i_k + b_jk, n95))) for i_k in range(0, n95, b_jk)]
+        K_ce = len(blks_ce)
+        vals_ce = []
+        for k_i in range(K_ce):
+            keep = [i_k for i_k in range(n95) if i_k not in blks_ce[k_i]]
+            xk = lx95[keep] - lx95[keep].mean()
+            vals_ce.append(float(np.polyfit(xk, ly95[keep], 2)[0]))
+        vals_ce = np.array(vals_ce)
+        se_ce = math.sqrt((K_ce - 1) / K_ce * np.sum((vals_ce - vals_ce.mean())**2))
+        bjk_ceil[str(b_jk)] = {"K": int(K_ce), "se": float(se_ce), "t": float(c2_95 / se_ce)}
+
+    idx_sub3 = np.arange(0, n95, 3)
+    sc_sub3 = lx95[idx_sub3] - lx95[idx_sub3].mean()
+    X_sub3 = np.vstack([sc_sub3**2, sc_sub3, np.ones(len(idx_sub3))]).T
+    b_sub3 = np.linalg.lstsq(X_sub3, ly95[idx_sub3], rcond=None)[0]
+    r_sub3 = ly95[idx_sub3] - X_sub3 @ b_sub3
+    se_sub3 = float(math.sqrt((np.sum(r_sub3**2) / (len(idx_sub3) - 3)) * np.linalg.inv(X_sub3.T @ X_sub3)[0, 0]))
+    dw_sub3 = float(np.sum(np.diff(r_sub3)**2) / np.sum(r_sub3**2))
+
+    a10_95 = float(np.mean(ly95 + np.log(u95)))
+    res_e10_95 = ly95 - (a10_95 - np.log(u95))
+    r1_e10_95 = float(np.corrcoef(res_e10_95[:-1], res_e10_95[1:])[0, 1])
+    dw_e10_95 = float(np.sum(np.diff(res_e10_95)**2) / np.sum(res_e10_95**2))
+    neff_e10_95 = float(n95 * (1.0 - r1_e10_95) / (1.0 + r1_e10_95))
+
+    sp_95 = least_squares(lambda p: ly95 - np.log(1.0 + np.exp(p[0] + p[1] * lx95)), [0.0, 0.3], bounds=([-15, 0.005], [15, 4.0]))
+    res_pl1_95 = sp_95.fun
+    r1_pl1_95 = float(np.corrcoef(res_pl1_95[:-1], res_pl1_95[1:])[0, 1])
+    dw_pl1_95 = float(np.sum(np.diff(res_pl1_95)**2) / np.sum(res_pl1_95**2))
+    neff_pl1_95 = float(n95 * (1.0 - r1_pl1_95) / (1.0 + r1_pl1_95))
+
+    tau_shift_95 = {}
+    for fac in [0.85, 0.90, 1.00, 1.15, 1.50, 2.00]:
+        uf = -np.log(x95 / fac)
+        a1f = float(np.mean(ly95 + np.log(uf)))
+        rms1f = float(math.sqrt(np.mean((ly95 - (a1f - np.log(uf)))**2)))
+        slf, aff = np.polyfit(np.log(uf), ly95, 1)
+        rmsff = float(math.sqrt(np.mean((ly95 - (aff + slf * np.log(uf)))**2)))
+        tau_shift_95[f"{fac:.2f}"] = {"rms_e10": rms1f, "nu_epm": float(-slf), "rms_ef": rmsff}
+
+    robustness_95 = {
+        "c2_ols": c2_95, "se_ols": se_ols95, "t_ols": float(c2_95 / se_ols95),
+        "c2_dw": dw_c2_95, "c2_lag1": lag1_c2_95,
+        "newey_west_t_raw": nw_t_raw, "newey_west_t_dof": nw_t_dof,
+        "block_jackknife_floorK": bjk_floor, "block_jackknife_ceilK": bjk_ceil,
+        "subsampled_every3": {"n": int(len(idx_sub3)), "c2": float(b_sub3[0]), "se": se_sub3, "t": float(b_sub3[0] / se_sub3), "dw": dw_sub3},
+        "epm1_resid": {"dw": dw_e10_95, "lag1": r1_e10_95, "n_eff": neff_e10_95},
+        "pl1_resid": {"dw": dw_pl1_95, "lag1": r1_pl1_95, "n_eff": neff_pl1_95},
+        "tau_cb_shift": tau_shift_95,
+    }
+
     return {
         "arrhenius_Ea": float(sl_a * math.log(10)), "tau_cb_095": tau_cb_095,
         "indiv_raw": indiv_raw, "indiv_demerged": indiv_dm, "sweep_T0095": sweep95,
         "calib_T0095": calib95, "joint_N": N, "joint": joint, "joint_nu_95CI": nu_j3d_ci,
+        "joint_nu_blockboot_95CI": nu_j3d_blockboot_ci,
+        "robustness_T0095": robustness_95,
         "loto_rms_6T": loto_rms, "A_paper": {str(k): v for k, v in A_paper.items()},
         "C_T_nu1": {str(T): c for T, c in zip(Ts_ct, CTs)},
         "alpha_CT_nu1_all6": alpha_all6, "alpha_CT_nu1_low4": alpha_low4, "alpha_CT_nu09_low4": alpha09_low4,
         "hb2024": hb,
+    }
+
+
+def _hurwitz_zeta_mle(s, smin):
+    """Exact discrete untruncated power-law MLE on [smin, inf) using Hurwitz zeta."""
+    sm = s[s >= smin]
+    n = len(sm)
+    if n < 15:
+        return None, None, int(n)
+    sum_logs = float(np.sum(np.log(sm)))
+    def nll(tau_arr):
+        t = tau_arr[0]
+        if t <= 1.001 or t > 6.0:
+            return 1e30
+        return t * sum_logs + n * math.log(float(special.zeta(t, smin)))
+    res = minimize(nll, [1.8], method="Nelder-Mead", options={"xatol": 1e-6})
+    t_hat = float(res.x[0])
+    h = 1e-4
+    d2 = (math.log(float(special.zeta(t_hat + h, smin)))
+          - 2.0 * math.log(float(special.zeta(t_hat, smin)))
+          + math.log(float(special.zeta(t_hat - h, smin)))) / (h * h)
+    se = float(1.0 / math.sqrt(max(n * d2, 1e-12)))
+    return t_hat, se, int(n)
+
+
+def _trunc_discrete_mle(s, smin, smax):
+    """Exact discrete truncated power-law MLE on [smin, smax]."""
+    sm = s[(s >= smin) & (s <= smax)]
+    n = len(sm)
+    if n < 15 or smax <= smin + 2:
+        return None, int(n)
+    sum_logs = float(np.sum(np.log(sm)))
+    grid = np.arange(smin, int(smax) + 1, dtype=float)
+    lgrid = np.log(grid)
+    def nll(tau_arr):
+        t = tau_arr[0]
+        if t < 0.1 or t > 6.0:
+            return 1e30
+        lw = -t * lgrid
+        m = float(np.max(lw))
+        return t * sum_logs + n * (m + math.log(float(np.sum(np.exp(lw - m)))))
+    res = minimize(nll, [1.7], method="Nelder-Mead", options={"xatol": 1e-6})
+    return float(res.x[0]), int(n)
+
+
+def _pl_exp_discrete_mle(s, smin):
+    """Exact discrete power-law + exponential cutoff MLE P(s) ~ s^(-tau)*exp(-s/sc) on s >= smin."""
+    sm = s[s >= smin]
+    n = len(sm)
+    if n < 20:
+        return None, None, None
+    sum_logs = float(np.sum(np.log(sm)))
+    sum_s = float(np.sum(sm))
+    grid = np.arange(smin, max(int(sm.max() * 15), 30000), dtype=float)
+    lgrid = np.log(grid)
+    def nll(p):
+        t, lsc = p
+        sc = math.exp(lsc)
+        if t < 0.2 or t > 4.0 or sc < 2.0 or sc > 1e7:
+            return 1e30
+        lw = -t * lgrid - grid / sc
+        m = float(np.max(lw))
+        return t * sum_logs + sum_s / sc + n * (m + math.log(float(np.sum(np.exp(lw - m)))))
+    best = None
+    for t0 in [1.3, 1.7, 2.0]:
+        for sc0 in [max(sm.max() * 0.3, 5.0), max(sm.max() * 1.0, 10.0), max(sm.max() * 5.0, 20.0)]:
+            r = minimize(nll, [t0, math.log(sc0)], method="Nelder-Mead",
+                         options={"xatol": 1e-5, "fatol": 1e-7, "maxiter": 1500})
+            if best is None or r.fun < best.fun:
+                best = r
+    t_hat, sc_hat = float(best.x[0]), math.exp(float(best.x[1]))
+    t_pl, _, _ = _hurwitz_zeta_mle(s, smin)
+    if t_pl is not None:
+        nll_pl = t_pl * sum_logs + n * math.log(float(special.zeta(t_pl, smin)))
+        lr2 = float(max(2.0 * (nll_pl - best.fun), 0.0))
+    else:
+        lr2 = None
+    return t_hat, sc_hat, lr2
+
+
+def _log_binned_fit(s, smin, smax=None, base=1.5, min_count=1, weighted=False):
+    """Integer-aligned log-binned power-law fit (OLS or Poisson WLS)."""
+    sm = s[s >= smin]
+    if smax is not None:
+        sm = sm[sm <= smax]
+    if len(sm) < 15:
+        return None, 0
+    hi = int(smax) if smax is not None else int(sm.max())
+    edges = [smin - 0.5]
+    cur = float(smin)
+    while edges[-1] < hi + 0.5:
+        nxt = max(cur * base, math.floor(edges[-1] + 0.5) + 1.0)
+        edges.append(math.floor(nxt) - 0.5)
+        cur = nxt
+    edges = np.array(edges)
+    counts, _ = np.histogram(sm, bins=edges)
+    widths = np.diff(edges)
+    lo_int = np.ceil(edges[:-1])
+    hi_int = np.floor(edges[1:])
+    centers = np.sqrt(lo_int * hi_int)
+    m = counts >= min_count
+    if m.sum() < 3:
+        return None, int(m.sum())
+    x = np.log(centers[m])
+    y = np.log(counts[m] / (widths[m] * len(sm)))
+    if weighted:
+        slope = np.polyfit(x, y, 1, w=np.sqrt(counts[m]))[0]
+    else:
+        slope = np.polyfit(x, y, 1)[0]
+    return float(-slope), int(m.sum())
+
+
+def _pl_exp_profile_ci_and_ks(s, smin, t_hat, sc_hat, t_zeta):
+    """Profile-likelihood 95% CI for tau in discrete PL+exp MLE, plus KS distances for PL+exp vs Zeta PL."""
+    sm = s[s >= smin]
+    n = len(sm)
+    sum_logs = float(np.sum(np.log(sm)))
+    sum_s = float(np.sum(sm))
+    grid = np.arange(smin, max(int(sm.max() * 15), 30000), dtype=float)
+    lgrid = np.log(grid)
+    def nll_t_sc(t, lsc):
+        sc = math.exp(lsc)
+        lw = -t * lgrid - grid / sc
+        m = float(np.max(lw))
+        return t * sum_logs + sum_s / sc + n * (m + math.log(float(np.sum(np.exp(lw - m)))))
+    nll_min = nll_t_sc(t_hat, math.log(sc_hat))
+    thresh = nll_min + 1.9207294  # 0.5 * chi2_{1, 0.95}
+    def prof_nll(t):
+        best_v = 1e30
+        for sc0 in [max(sm.max() * 0.3, 5.0), max(sm.max() * 1.0, 10.0), max(sm.max() * 4.0, 20.0), 1e6]:
+            r = minimize(lambda x: nll_t_sc(t, x[0]) if 0.5 < x[0] < 16.5 else 1e30,
+                         [math.log(sc0)], method="Nelder-Mead", options={"xatol": 1e-4})
+            if r.fun < best_v:
+                best_v = float(r.fun)
+        return best_v
+    ts = np.linspace(max(0.3, t_hat - 0.7), min(3.0, t_hat + 0.7), 57)
+    vals = np.array([prof_nll(t) for t in ts])
+    inside = ts[vals <= thresh]
+    ci = [float(inside.min()), float(inside.max())] if len(inside) > 0 else [t_hat, t_hat]
+    s_u = np.sort(sm)
+    ecdf = np.arange(1, n + 1) / n
+    lw = -t_hat * lgrid - grid / sc_hat
+    w = np.exp(lw - np.max(lw)); w /= np.sum(w)
+    ks_exp = float(np.max(np.abs(ecdf - np.cumsum(w)[(s_u - smin).astype(int)])))
+    wz = (grid**(-t_zeta)) / float(special.zeta(t_zeta, smin))
+    ks_zeta = float(np.max(np.abs(ecdf - np.cumsum(wz)[(s_u - smin).astype(int)])))
+    return ci, ks_exp, ks_zeta
+
+
+def _cluster_sensitivity_block(sub_df, with_profile_ci=False):
+    """Full sensitivity analysis of cluster-size exponent tau_tilde to smin, estimator, binning, and cutoff."""
+    s = sub_df["size"].values
+    p = sub_df["perim"].values
+    out = {
+        "n_total": int(len(s)),
+        "s_max": int(s.max()) if len(s) > 0 else 0,
+        "frac_area_s1": float(s[s == 1].sum() / s.sum()) if len(s) > 0 else None,
+        "frac_perim_s1": float(p[s == 1].sum() / p.sum()) if len(s) > 0 else None,
+        "frac_area_s_le5": float(s[s <= 5].sum() / s.sum()) if len(s) > 0 else None,
+        "frac_perim_s_le5": float(p[s <= 5].sum() / p.sum()) if len(s) > 0 else None,
+        "alpha_bp": {},
+        "by_smin": {},
+    }
+    for smin in [4, 6, 10]:
+        m = s >= smin
+        if m.sum() >= 15:
+            out["alpha_bp"][f"s>={smin}"] = float(np.polyfit(np.log(s[m]), np.log(p[m]), 1)[0])
+    for smin in [2, 4, 6, 10]:
+        tz, sez, n_s = _hurwitz_zeta_mle(s, smin)
+        if n_s < 20:
+            continue
+        tt_all, _ = _trunc_discrete_mle(s, smin, int(s.max()))
+        tt_200, _ = _trunc_discrete_mle(s, smin, min(200, int(s.max())))
+        te, sce, lr2 = _pl_exp_discrete_mle(s, smin)
+        lb15_1, nb15_1 = _log_binned_fit(s, smin, None, 1.5, 1, False)
+        lb15_5, nb15_5 = _log_binned_fit(s, smin, None, 1.5, 5, False)
+        lb15_w, _ = _log_binned_fit(s, smin, None, 1.5, 1, True)
+        lb20_1, nb20_1 = _log_binned_fit(s, smin, None, 2.0, 1, False)
+        lb20_5, nb20_5 = _log_binned_fit(s, smin, None, 2.0, 5, False)
+        entry = {
+            "n": n_s,
+            "tau_zeta_mle": tz, "se_zeta_mle": sez,
+            "tau_trunc_smax": tt_all, "tau_trunc_200": tt_200,
+            "tau_pl_exp": te, "sc_pl_exp": sce, "lr2_pl_exp": lr2,
+            "tau_lb_b15_c1": lb15_1, "nbins_b15_c1": nb15_1,
+            "tau_lb_b15_c5": lb15_5, "nbins_b15_c5": nb15_5,
+            "tau_lb_b15_wls": lb15_w,
+            "tau_lb_b20_c1": lb20_1, "nbins_b20_c1": nb20_1,
+            "tau_lb_b20_c5": lb20_5, "nbins_b20_c5": nb20_5,
+        }
+        if with_profile_ci and smin in (6, 10) and te is not None and tz is not None:
+            ci95, ks_exp, ks_z = _pl_exp_profile_ci_and_ks(s, smin, te, sce, tz)
+            entry["tau_pl_exp_prof_95CI"] = ci95
+            entry["ks_pl_exp"] = ks_exp
+            entry["ks_zeta_mle"] = ks_z
+        out["by_smin"][str(smin)] = entry
+    return out
+
+
+def _discrete_dist_model_selection(s, smin=2):
+    """Compare discrete PL (k=1), PL+exp (k=2), LogNormal (k=2), StretchedExp (k=2), and BrokenPL+exp (k=4) via BIC."""
+    sm = s[s >= smin]
+    n = len(sm)
+    if n < 30:
+        return {}
+    grid = np.arange(smin, max(int(sm.max() * 10), 25000), dtype=float)
+    lgrid = np.log(grid)
+    lsm = np.log(sm)
+    sum_l = float(np.sum(lsm))
+    sum_s = float(np.sum(sm))
+    out = {}
+    # 1. Pure Zeta PL (k=1)
+    rz = minimize(lambda p: p[0] * sum_l + n * math.log(float(special.zeta(p[0], smin))) if 1.001 < p[0] < 5.0 else 1e30,
+                  [1.8], method="Nelder-Mead")
+    out["PL"] = {"k": 1, "nll": float(rz.fun), "bic": float(2.0 * rz.fun + math.log(n)), "tau": float(rz.x[0])}
+    # 2. PL + exp cutoff (k=2)
+    def nll_ple(p):
+        t, lsc = p; sc = math.exp(lsc)
+        if not (0.2 < t < 4.0 and 2.0 < sc < 1e7):
+            return 1e30
+        lw = -t * lgrid - grid / sc; m = float(np.max(lw))
+        return t * sum_l + sum_s / sc + n * (m + math.log(float(np.sum(np.exp(lw - m)))))
+    b_ple = min((minimize(nll_ple, [t0, math.log(max(sc0, 5.0))], method="Nelder-Mead")
+                 for t0 in [1.3, 1.8] for sc0 in [sm.max() * 0.4, sm.max() * 2.0, 1e5]), key=lambda r: r.fun)
+    out["PL_exp"] = {"k": 2, "nll": float(b_ple.fun), "bic": float(2.0 * b_ple.fun + 2.0 * math.log(n)),
+                     "tau": float(b_ple.x[0]), "sc": float(math.exp(b_ple.x[1]))}
+    # 3. Discrete Log-Normal (k=2)
+    def nll_ln(p):
+        mu, lsig = p; sig = math.exp(lsig)
+        if not (-10.0 < mu < 10.0 and 0.1 < sig < 10.0):
+            return 1e30
+        lw = -lgrid - 0.5 * ((lgrid - mu) / sig) ** 2; m = float(np.max(lw))
+        logZ = m + math.log(float(np.sum(np.exp(lw - m))))
+        return float(np.sum(lsm + 0.5 * ((lsm - mu) / sig) ** 2)) + n * logZ
+    b_ln = minimize(nll_ln, [float(lsm.mean()), math.log(max(float(lsm.std()), 0.5))], method="Nelder-Mead")
+    out["LogNormal"] = {"k": 2, "nll": float(b_ln.fun), "bic": float(2.0 * b_ln.fun + 2.0 * math.log(n)),
+                        "mu": float(b_ln.x[0]), "sigma": float(math.exp(b_ln.x[1]))}
+    # 4. Discrete Stretched Exponential (k=2)
+    def nll_se(p):
+        lb, ls0 = p; beta, s0 = math.exp(lb), math.exp(ls0)
+        if not (0.05 < beta < 2.0 and 0.1 < s0 < 1e5):
+            return 1e30
+        lw = (beta - 1.0) * lgrid - (grid / s0) ** beta; m = float(np.max(lw))
+        logZ = m + math.log(float(np.sum(np.exp(lw - m))))
+        return float(np.sum((1.0 - beta) * lsm + (sm / s0) ** beta)) + n * logZ
+    b_se = min((minimize(nll_se, [math.log(b0), math.log(s0)], method="Nelder-Mead")
+                for b0 in [0.25, 0.5] for s0 in [5.0, 50.0]), key=lambda r: r.fun)
+    out["StretchedExp"] = {"k": 2, "nll": float(b_se.fun), "bic": float(2.0 * b_se.fun + 2.0 * math.log(n)),
+                           "beta": float(math.exp(b_se.x[0])), "s0": float(math.exp(b_se.x[1]))}
+    # 5. Broken Power Law + exp cutoff (k=4, only for smin==2)
+    if smin == 2:
+        def nll_bpl(p):
+            t1, t2, lsb, lsc = p; sb, sc = math.exp(lsb), math.exp(lsc)
+            if not (1.0 < t1 < 4.0 and 0.5 < t2 < 3.0 and 3.0 < sb < 40.0 and 20.0 < sc < 1e6):
+                return 1e30
+            lw = np.where(grid <= sb, -t1 * (lgrid - lsb), -t2 * (lgrid - lsb)) - grid / sc
+            m = float(np.max(lw)); logZ = m + math.log(float(np.sum(np.exp(lw - m))))
+            lsm_w = np.where(sm <= sb, t1 * (lsm - lsb), t2 * (lsm - lsb)) + sm / sc
+            return float(np.sum(lsm_w)) + n * logZ
+        b_bpl = min((minimize(nll_bpl, [2.3, 1.4, math.log(sb0), math.log(250.0)],
+                              method="Nelder-Mead", options={"maxiter": 1500})
+                     for sb0 in [6.0, 12.0]), key=lambda r: r.fun)
+        out["BrokenPL_exp"] = {
+            "k": 4, "nll": float(b_bpl.fun), "bic": float(2.0 * b_bpl.fun + 4.0 * math.log(n)),
+            "tau1": float(b_bpl.x[0]), "tau2": float(b_bpl.x[1]),
+            "s_break": float(math.exp(b_bpl.x[2])), "sc": float(math.exp(b_bpl.x[3])),
+        }
+    best_bic = min(v["bic"] for v in out.values())
+    for v in out.values():
+        v["dbic_vs_best"] = float(v["bic"] - best_bic)
+    return out
+
+
+def _discrete_bpl_stereology(s, p, bpl, inv_sig=1.75):
+    """Evaluate exact discrete stereology <ell> and lc_gav for P(1)=f1 + BrokenPL+exp(s>=2) with p(s)=cp*s^abp."""
+    f1 = float((s == 1).mean())
+    m4 = s >= 4
+    abp, logc = np.polyfit(np.log(s[m4]), np.log(p[m4]), 1)
+    cp = float(math.exp(logc))
+    def eval_at(Sc):
+        sg = np.arange(2, max(int(Sc * 25), 20000), dtype=float)
+        lw = np.where(sg <= bpl["s_break"], -bpl["tau1"] * np.log(sg / bpl["s_break"]),
+                      -bpl["tau2"] * np.log(sg / bpl["s_break"])) - sg / Sc
+        w = np.exp(lw - np.max(lw))
+        w = (1.0 - f1) * w / np.sum(w)
+        A = f1 + float(np.sum(w * sg))
+        P = 4.0 * f1 + float(np.sum(w * cp * (sg ** abp)))
+        S32 = f1 + float(np.sum(w * (sg ** 1.5)))
+        return 4.0 * A / P, S32 / A
+    def slopes_at(Sc):
+        eps = 1e-3
+        e1, g1 = eval_at(Sc * math.exp(-eps))
+        e2, g2 = eval_at(Sc * math.exp(+eps))
+        de = (math.log(e2) - math.log(e1)) / (2.0 * eps)
+        dg = (math.log(g2) - math.log(g1)) / (2.0 * eps)
+        e0, g0 = eval_at(Sc)
+        return {"ell_pred": e0, "lc_gav_pred": g0, "nu_chord_pred": de * inv_sig,
+                "nu_gav_pred": dg * inv_sig, "ratio_gav_over_chord": dg / de}
+    return {
+        "f1": f1, "alpha_bp": float(abp), "c_p": cp,
+        "ell_emp": float(4.0 * s.sum() / p.sum()),
+        "lc_gav_emp": float(np.sum(s ** 1.5) / np.sum(s)),
+        "at_sc": slopes_at(bpl["sc"]),
+        "at_0p4_sc": slopes_at(0.4 * bpl["sc"]),
     }
 
 
@@ -263,16 +688,31 @@ def analyze_epm():
         x = sub["t_over_tau"].values
         phi = sub["phi"].values
         Mb = M_bool_phi(phi)
+        rel_stereo = np.abs(sub["ell_pooled"].values - sub["stereo_ell"].values) / np.maximum(sub["ell_pooled"].values, 1e-12)
         r = {
             "tau_alpha": float(np.interp(1 - math.exp(-1), df["phi"], df["t"])),
             "chi4_max": float(df["chi4"].max()),
             "ell_raw": fit_curve_models(x, sub["ell_pooled"].values, a_floor=1.0),
+            "ell_stereo": fit_curve_models(x, sub["stereo_ell"].values, a_floor=1.0),
             "ell_demerged": fit_curve_models(x, sub["ell_pooled"].values / Mb, a_floor=1.0),
             "ell_ge2": fit_curve_models(x, sub["ell_ge2"].values, a_floor=1.0),
             "ell_exp": fit_curve_models(x, sub["ell_exp"].values, a_floor=0.0),
             "lc_gav": fit_curve_models(x, sub["lc_gav"].values, a_floor=0.0),
             "p1_range": [float(sub["p1"].max()), float(sub["p1"].min())],
+            "ell_ge2_lt2_count": int((sub["ell_ge2"] < 2.0).sum()),
+            "ell_pooled_vs_stereo_max_rel_diff": float(np.max(rel_stereo)),
         }
+        hp = path[:-4] + "_hist.csv"
+        if os.path.exists(hp):
+            hf = pd.read_csv(hp)
+            h1 = hf[(hf["x_target"] == 1e-1) & (hf["ell"] >= 2) & (hf["count"] >= 5)]
+            if len(h1) >= 4:
+                lv = h1["ell"].values.astype(float)
+                pv = h1["count"].values / hf[hf["x_target"] == 1e-1]["count"].sum()
+                lp = np.log(pv)
+                denom = float(np.sum((lp - lp.mean())**2))
+                r["p_ell_ge2_r2_exp"] = float(1.0 - np.sum((lp - np.polyval(np.polyfit(lv, lp, 1), lv))**2) / denom)
+                r["p_ell_ge2_r2_pl"] = float(1.0 - np.sum((lp - np.polyval(np.polyfit(np.log(lv), lp, 1), np.log(lv)))**2) / denom)
         dp = path[:-4] + "_dist.csv"
         if os.path.exists(dp):
             dd = pd.read_csv(dp)
@@ -284,6 +724,27 @@ def analyze_epm():
                 tau_mle = float(1.0 + m2.sum() / np.sum(np.log(s[m2] / 1.5))) if m2.sum() >= 20 else None
                 cl[f"{xt:.0e}"] = {"n_cl": int(len(s)), "s_max": int(s.max()), "alpha_bp": alpha_bp, "tau_mle": tau_mle, "stereo_4AP": float(4 * s.sum() / p.sum())}
             r["clusters"] = cl
+            do_prof = tag in ("ten_L64_T0.017", "ten_L64_T0.014", "sca_L64_T0.017")
+            r["cluster_tau_sensitivity"] = {
+                "x_1e-1": _cluster_sensitivity_block(dd[dd["x_target"] == 1e-1], with_profile_ci=do_prof),
+                "pooled": _cluster_sensitivity_block(dd, with_profile_ci=do_prof),
+            }
+            if do_prof:
+                s_all, p_all = dd["size"].values, dd["perim"].values
+                m4_all = s_all >= 4
+                abp_g, logc_g = np.polyfit(np.log(s_all[m4_all]), np.log(p_all[m4_all]), 1)
+                cp_g = float(math.exp(logc_g))
+                prep = {"alpha_bp_global": float(abp_g), "c_p": cp_g, "by_snapshot": {}}
+                for xt_v, g_v in dd.groupby("x_target"):
+                    sv, pv = g_v["size"].values, g_v["perim"].values
+                    el_ex = float(4.0 * sv.sum() / pv.sum())
+                    p_hyb = np.where(sv == 1, 4.0, cp_g * (sv.astype(float) ** abp_g))
+                    el_hyb = float(4.0 * sv.sum() / p_hyb.sum())
+                    prep["by_snapshot"][f"{xt_v:.0e}"] = {
+                        "exact_4AP": el_ex, "hybrid_pred": el_hyb,
+                        "rel_err": float((el_hyb - el_ex) / el_ex),
+                    }
+                r["perimeter_replacement_check"] = prep
         pxp = path[:-4] + "_px.csv"
         if os.path.exists(pxp):
             px = pd.read_csv(pxp); px = px[px["frac"] > 0]
@@ -299,7 +760,175 @@ def analyze_epm():
         gam = float(-np.polyfit(np.log(Ts), np.log(chi4s), 1)[0])
         Ec = float(np.polyfit(1.0 / Ts, np.log(taus), 1)[0])
         res["scaling"][mode] = {"gamma": gam, "E_c": Ec, "x_c": float(Ec**(2.0 / 3.0))}
+
+    # Cross-run audit summary across all 12 EPM runs
+    all_tags = sorted(res["runs"].keys())
+    l64_tags = [k for k in all_tags if "_L64_" in k]
+    pla_better = [
+        {"run": k, "rms_ef": res["runs"][k]["ell_raw"]["rms_ef"], "rms_pla": res["runs"][k]["ell_raw"]["rms_pla"]}
+        for k in all_tags if res["runs"][k]["ell_raw"]["rms_pla"] < res["runs"][k]["ell_raw"]["rms_ef"]
+    ]
+    res["audit_summary"] = {
+        "n_runs": len(all_tags),
+        "ell_epm_beats_pl_count": sum(1 for k in all_tags if res["runs"][k]["ell_raw"]["rms_ef"] < res["runs"][k]["ell_raw"]["rms_pl"]),
+        "ell_epm_beats_pla_count": sum(1 for k in all_tags if res["runs"][k]["ell_raw"]["rms_ef"] < res["runs"][k]["ell_raw"]["rms_pla"]),
+        "ell_pla_better_runs": pla_better,
+        "stereo_epm_beats_pl_count": sum(1 for k in all_tags if res["runs"][k]["ell_stereo"]["rms_ef"] < res["runs"][k]["ell_stereo"]["rms_pl"]),
+        "stereo_epm_beats_pla_count": sum(1 for k in all_tags if res["runs"][k]["ell_stereo"]["rms_ef"] < res["runs"][k]["ell_stereo"]["rms_pla"]),
+        "nu_stereo_range_L64": [
+            min(res["runs"][k]["ell_stereo"]["nu_epm"] for k in l64_tags),
+            max(res["runs"][k]["ell_stereo"]["nu_epm"] for k in l64_tags),
+        ],
+        "lc_gav_epm_beats_pl_count": sum(1 for k in all_tags if res["runs"][k]["lc_gav"]["rms_ef"] < res["runs"][k]["lc_gav"]["rms_pl"]),
+        "ell_exp_pl_beats_epm_count": sum(1 for k in all_tags if res["runs"][k]["ell_exp"]["rms_pl"] < res["runs"][k]["ell_exp"]["rms_ef"]),
+        "ell_exp_neg_c2_count": sum(1 for k in all_tags if res["runs"][k]["ell_exp"]["c2"] < 0),
+        "ell_exp_nu_range": [
+            min(res["runs"][k]["ell_exp"]["nu_epm"] for k in all_tags),
+            max(res["runs"][k]["ell_exp"]["nu_epm"] for k in all_tags),
+        ],
+        "nu_chord_range_all12": [
+            min(res["runs"][k]["ell_raw"]["nu_epm"] for k in all_tags),
+            max(res["runs"][k]["ell_raw"]["nu_epm"] for k in all_tags),
+        ],
+        "nu_chord_range_L64": [
+            min(res["runs"][k]["ell_raw"]["nu_epm"] for k in l64_tags),
+            max(res["runs"][k]["ell_raw"]["nu_epm"] for k in l64_tags),
+        ],
+        "nu_gav_range_all12": [
+            min(res["runs"][k]["lc_gav"]["nu_epm"] for k in all_tags),
+            max(res["runs"][k]["lc_gav"]["nu_epm"] for k in all_tags),
+        ],
+        "nu_gav_range_L64": [
+            min(res["runs"][k]["lc_gav"]["nu_epm"] for k in l64_tags),
+            max(res["runs"][k]["lc_gav"]["nu_epm"] for k in l64_tags),
+        ],
+    }
+
+    # Window sensitivity of 12-run chord-length comparison (Point 1 robustness)
+    win_sens = {}
+    for pmin, pmax in [(0.005, 0.25), (0.005, 0.20), (0.005, 0.15), (0.010, 0.25), (0.010, 0.20)]:
+        w_pl, w_pla, exc_raw, wd_pla, exc_dm = 0, 0, [], 0, []
+        for k in all_tags:
+            df_w = pd.read_csv(os.path.join(epm_dir, f"{k}.csv"))
+            sub_w = df_w[(df_w["phi"] >= pmin) & (df_w["phi"] <= pmax) & (df_w["n_hit"] >= 3)]
+            xw = sub_w["t_over_tau"].values
+            yw = sub_w["ell_pooled"].values
+            Mbw = M_bool_phi(sub_w["phi"].values)
+            fr = fit_curve_models(xw, yw, a_floor=1.0)
+            fd = fit_curve_models(xw, yw / Mbw, a_floor=1.0)
+            if fr["rms_ef"] < fr["rms_pl"]: w_pl += 1
+            if fr["rms_ef"] < fr["rms_pla"]: w_pla += 1
+            else: exc_raw.append(k)
+            if fd["rms_ef"] < fd["rms_pla"]: wd_pla += 1
+            else: exc_dm.append(k)
+        win_sens[f"phi_{pmin:.3f}_{pmax:.2f}"] = {
+            "raw_epm_beats_pl": w_pl, "raw_epm_beats_pla": w_pla, "raw_exceptions": exc_raw,
+            "demerged_epm_beats_pla": wd_pla, "demerged_exceptions": exc_dm,
+        }
+    res["window_sensitivity"] = win_sens
+
+    # Formal discrete distribution model selection (Point 3) on flagship L=64 snapshots
+    dist_ms = {}
+    for k in ["ten_L64_T0.017", "ten_L64_T0.014", "sca_L64_T0.017"]:
+        dd_k = pd.read_csv(os.path.join(epm_dir, f"{k}_dist.csv"))
+        g_k = dd_k[dd_k["x_target"] == 1e-1]
+        sk = g_k["size"].values; pk = g_k["perim"].values
+        ms2 = _discrete_dist_model_selection(sk, 2)
+        dist_ms[k] = {
+            "s>=2": ms2,
+            "s>=6": _discrete_dist_model_selection(sk, 6),
+            "bpl_stereology": _discrete_bpl_stereology(sk, pk, ms2["BrokenPL_exp"]),
+        }
+    res["cluster_dist_model_selection"] = dist_ms
     return res
+
+
+def analyze_epm_diag():
+    diag_dir = os.path.join(DATA, "epm_diag")
+    if not os.path.isdir(diag_dir):
+        return {}
+    out = {}
+    for ts_path in sorted(glob.glob(os.path.join(diag_dir, "*_ts.csv"))):
+        tag = os.path.basename(ts_path)[:-7]
+        df = pd.read_csv(ts_path)
+        m = (df["phi"] >= 0.005) & (df["phi"] <= 0.25) & (df["n_hit"] >= 3)
+        sub = df[m]
+        x = sub["t_over_tau"].values
+        r = {
+            "tau_alpha": float(np.interp(1.0 - math.exp(-1.0), df["phi"], df["t"])),
+            "chi4_max": float(df["chi4"].max()),
+            "n_zero_eexp_snaps": int(sub["n_zero_eexp"].sum()),
+            "n_total_snaps": int(sub["n_hit"].sum()),
+            "frac_zero_eexp": float(sub["n_zero_eexp"].sum() / max(sub["n_hit"].sum(), 1)),
+            "fits": {
+                "ell_pooled": fit_curve_models(x, sub["ell_pooled"].values, a_floor=1.0),
+                "lc_gav": fit_curve_models(x, sub["lc_gav"].values, a_floor=0.0),
+                "ell_exp_snap": fit_curve_models(x, sub["ell_exp_snap"].values, a_floor=0.0),
+                "ell_exp_pool": fit_curve_models(x, sub["ell_exp_pool"].values, a_floor=0.0),
+                "ell_exp3_pool": fit_curve_models(x, sub["ell_exp3_pool"].values, a_floor=0.0),
+            },
+        }
+        aval_path = os.path.join(diag_dir, f"{tag}_aval.csv")
+        if os.path.exists(aval_path):
+            av = pd.read_csv(aval_path)
+            frag = {}
+            for lo, hi in [(1, 1), (2, 5), (6, 15), (16, 40), (41, 100)]:
+                g = av[(av["s_area"] >= lo) & (av["s_area"] <= hi)]
+                if len(g) > 0:
+                    frag[f"{lo}-{hi}"] = {
+                        "n": int(len(g)),
+                        "mean_n_comp": float(g["n_comp"].mean()),
+                        "mean_s_largest_frac": float((g["s_largest"] / g["s_area"]).mean()),
+                        "mean_n_iso_frac": float((g["n_iso"] / g["s_area"]).mean()),
+                    }
+            r["avalanche_fragmentation"] = {
+                "n_avals": int(len(av)),
+                "max_s_ev": int(av["s_ev"].max()),
+                "max_s_area": int(av["s_area"].max()),
+                "bins": frag,
+            }
+        dist_path = os.path.join(diag_dir, f"{tag}_dist.csv")
+        if os.path.exists(dist_path):
+            dd = pd.read_csv(dist_path)
+            snaps = {}
+            for xt, idx_row in [(1e-3, 48), (1e-2, 60), (1e-1, 72)]:
+                g = dd[dd["x_target"] == xt]
+                if len(g) == 0:
+                    continue
+                blk = _cluster_sensitivity_block(g, with_profile_ci=False)
+                # Also add s>=20 when enough clusters exist
+                s_arr = g["size"].values
+                if (s_arr >= 20).sum() >= 25:
+                    tz20, se20, n20 = _hurwitz_zeta_mle(s_arr, 20)
+                    tt20, _ = _trunc_discrete_mle(s_arr, 20, int(s_arr.max()))
+                    te20, sc20, lr20 = _pl_exp_discrete_mle(s_arr, 20)
+                    lb20_1, nb20_1 = _log_binned_fit(s_arr, 20, None, 1.5, 1, False)
+                    lb20_5, nb20_5 = _log_binned_fit(s_arr, 20, None, 1.5, 5, False)
+                    blk["by_smin"]["20"] = {
+                        "n": n20, "tau_zeta_mle": tz20, "se_zeta_mle": se20,
+                        "tau_trunc_smax": tt20, "tau_pl_exp": te20, "sc_pl_exp": sc20, "lr2_pl_exp": lr20,
+                        "tau_lb_b15_c1": lb20_1, "nbins_b15_c1": nb20_1,
+                        "tau_lb_b15_c5": lb20_5, "nbins_b15_c5": nb20_5,
+                    }
+                blk["true_t_over_tau"] = float(df.iloc[idx_row]["t_over_tau"])
+                blk["true_phi"] = float(df.iloc[idx_row]["phi"])
+                blk["true_ell_pooled"] = float(df.iloc[idx_row]["ell_pooled"])
+                snaps[f"{xt:.0e}"] = blk
+            r["persistence_snapshots"] = snaps
+            # Formal discrete model selection on the dilute pre-merging snapshot
+            dil_xt = 1e-2 if "L128" in tag else 1e-1
+            g_dil = dd[dd["x_target"] == dil_xt]
+            s_dil = g_dil["size"].values; p_dil = g_dil["perim"].values
+            if len(s_dil) >= 50:
+                ms2_d = _discrete_dist_model_selection(s_dil, 2)
+                r["dilute_dist_model_selection"] = {
+                    "x_target": dil_xt,
+                    "s>=2": ms2_d,
+                    "s>=6": _discrete_dist_model_selection(s_dil, 6),
+                    "bpl_stereology": _discrete_bpl_stereology(s_dil, p_dil, ms2_d["BrokenPL_exp"]),
+                }
+        out[tag] = r
+    return out
 
 
 def analyze_md():
@@ -345,7 +974,7 @@ def analyze_md():
     return res
 
 
-def make_figures(pub, epm, md, dist_res):
+def make_figures(pub, epm, md, dist_res, epm_diag=None):
     plt.rcParams.update({"font.size": 10, "axes.labelsize": 11, "legend.fontsize": 8.5, "figure.dpi": 140})
     d = json.load(open(os.path.join(DATA, "published_scalliet2022.json")))
     Ts = [0.15, 0.125, 0.11, 0.095, 0.0853, 0.0775]
@@ -437,32 +1066,32 @@ def make_figures(pub, epm, md, dist_res):
     ax.set_title("(c) Curvature discriminant"); ax.legend(frameon=False, fontsize=7.5)
     fig.tight_layout(); fig.savefig(os.path.join(FIGS, "fig2_scaling_and_bounds.png")); plt.close(fig)
 
-    # Fig 3: 2D Thermal Elastoplastic Model (Theorem 2 confirmation!)
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
-    ax = axes[0]
+    # Fig 3: 2D Thermal Elastoplastic Model (Theorem 2 & cluster-size exponent sensitivity)
+    fig, axes = plt.subplots(2, 2, figsize=(11.5, 8.0))
+    ax = axes[0, 0]
     for T, col in [("0.050", "C0"), ("0.030", "C1"), ("0.017", "C2"), ("0.014", "C3")]:
         df = pd.read_csv(os.path.join(DATA, "epm", f"ten_L64_T{T}.csv"))
         m = (df["phi"] >= 0.005) & (df["phi"] <= 0.25)
         ax.loglog(df.loc[m, "t_over_tau"], df.loc[m, "ell_pooled"], "o-", ms=3, color=col, label=f"T={T} <ell>")
         ax.loglog(df.loc[m, "t_over_tau"], df.loc[m, "lc_gav"], "--", lw=1.2, color=col, alpha=0.8)
     ax.set_xlabel(r"$t / \tau_\alpha$"); ax.set_ylabel(r"$\langle \ell \rangle$ (solid), $l_c^{\rm Gav}$ (dash)")
-    ax.set_title("(a) Tensor EPM L=64 coarsening"); ax.legend(frameon=False, fontsize=7.5)
+    ax.set_title("(a) Tensor EPM L=64 coarsening"); ax.legend(frameon=False, fontsize=8)
 
-    ax = axes[1]
+    ax = axes[0, 1]
     Ts_e = ["0.050", "0.040", "0.030", "0.022", "0.017", "0.014"]
     tv = [float(t) for t in Ts_e]
     nu_ell = [epm["runs"][f"ten_L64_T{t}"]["ell_raw"]["nu_epm"] for t in Ts_e]
     nu_gav = [epm["runs"][f"ten_L64_T{t}"]["lc_gav"]["nu_epm"] for t in Ts_e]
-    nu_exp = [epm["runs"][f"ten_L64_T{t}"]["ell_exp"]["nu_epm"] for t in Ts_e]
-    ax.plot(tv, nu_ell, "o-", color="C0", label=r"Chord $\langle\ell\rangle$ ($\nu_{\rm chord}$)")
-    ax.plot(tv, nu_gav, "s-", color="C3", label=r"Cluster $l_c=\langle l^3\rangle/\langle l^2\rangle$")
-    ax.plot(tv, nu_exp, "^--", color="C2", label=r"Tail $\ell_{\rm exp}$")
+    ax.plot(tv, nu_ell, "o-", color="C0", lw=1.6, label=r"Chord $\langle\ell\rangle$ ($\nu_{\rm chord}$)")
+    ax.plot(tv, nu_gav, "s-", color="C3", lw=1.6, label=r"Cluster $l_c^{\rm Gav}=\langle l^3\rangle/\langle l^2\rangle$")
     ax.axhline(0.90, color="k", ls=":", lw=1.0, label=r"Tahaei $\nu=0.90$")
-    ax.axhline(0.41, color="C0", ls="--", lw=1.0, label=r"Thm 2 $\nu\tilde d_f(1-\alpha_{bp})\approx 0.41$")
-    ax.invert_xaxis(); ax.set_xlabel("T"); ax.set_ylabel(r"Fitted exponent $\nu$")
-    ax.set_title(r"(b) Chord vs cluster exponent (EPM)"); ax.legend(frameon=False, fontsize=7.5)
+    ax.axhspan(0.18, 0.35, color="C0", alpha=0.14, label=r"Thm 2 finite-$S_c$ band ($\tilde\tau\in[1.45,1.95]$)")
+    ax.invert_xaxis(); ax.set_xlabel("T"); ax.set_ylabel(r"Fitted inverse-log exponent $\nu$")
+    ax.set_ylim(0.10, 1.45)
+    ax.set_title(r"(b) Chord vs cluster exponent (tensor $L=64$)")
+    ax.legend(frameon=False, fontsize=7.8, loc="center left", bbox_to_anchor=(0.02, 0.46))
 
-    ax = axes[2]
+    ax = axes[1, 0]
     df14 = pd.read_csv(os.path.join(DATA, "epm", "ten_L64_T0.014.csv"))
     df32 = pd.read_csv(os.path.join(DATA, "epm", "ten_L32_T0.017.csv"))
     df17 = pd.read_csv(os.path.join(DATA, "epm", "ten_L64_T0.017.csv"))
@@ -470,7 +1099,26 @@ def make_figures(pub, epm, md, dist_res):
         m = (df_["phi"] >= 0.005) & (df_["phi"] <= 0.25)
         ax.loglog(df_.loc[m, "t_over_tau"], df_.loc[m, "ell_pooled"], ls, color=col, lw=1.5, label=lbl)
     ax.set_xlabel(r"$t / \tau_\alpha$"); ax.set_ylabel(r"$\langle \ell \rangle$")
-    ax.set_title("(c) EPM FSS (L=32 vs L=64)"); ax.legend(frameon=False)
+    ax.set_title("(c) EPM FSS (L=32 vs L=64)"); ax.legend(frameon=False, fontsize=8.5)
+
+    ax = axes[1, 1]
+    smins = [2, 4, 6, 10]
+    for tag, col, mk, lbl in [("ten_L64_T0.017", "C0", "o", "ten T=0.017"),
+                              ("ten_L64_T0.014", "C3", "s", "ten T=0.014"),
+                              ("sca_L64_T0.017", "C2", "^", "sca T=0.017")]:
+        sens_p = epm["runs"][tag]["cluster_tau_sensitivity"]["pooled"]["by_smin"]
+        sens_1 = epm["runs"][tag]["cluster_tau_sensitivity"]["x_1e-1"]["by_smin"]
+        ax.plot(smins, [sens_p[str(sm)]["tau_zeta_mle"] for sm in smins], f"{mk}-", color=col, lw=1.4,
+                label=f"{lbl}: Zeta MLE (pooled)")
+        ax.plot(smins, [sens_1[str(sm)]["tau_pl_exp"] for sm in smins], f"{mk}--", color=col, lw=1.3, alpha=0.8,
+                label=f"{lbl}: PL+exp MLE ($x=10^{{-1}}$)")
+    ax.axhline(1.77, color="k", ls=":", lw=1.2, label=r"Regime I/II boundary $1+\alpha_{\rm bp}\approx 1.77$")
+    ax.axhline(2.00, color="gray", ls="-.", lw=1.0, label=r"Regime II/III boundary $\tilde\tau=2$")
+    ax.set_xticks(smins); ax.set_xlabel(r"Lower cluster-size limit $s_{\min}$")
+    ax.set_ylabel(r"Fitted persistence cluster exponent $\tilde\tau$")
+    ax.set_ylim(0.82, 2.28)
+    ax.set_title(r"(d) Cluster $\tilde\tau$ sensitivity (cutoff & $s_{\min}$)")
+    ax.legend(frameon=False, fontsize=6.7, ncol=2, loc="lower left")
     fig.tight_layout(); fig.savefig(os.path.join(FIGS, "fig3_epm_stereology.png")); plt.close(fig)
 
     # Fig 4: Our 2D polydisperse soft-sphere MD multi-grid & FSS check
@@ -518,14 +1166,85 @@ def make_figures(pub, epm, md, dist_res):
     ax.set_title("(c) Compact MD vs rough EPM domains"); ax.legend(frameon=False, fontsize=8)
     fig.tight_layout(); fig.savefig(os.path.join(FIGS, "fig4_md2d_multigrid.png")); plt.close(fig)
 
+    # Fig 5: Supplementary EPM diagnostics (de-biased pooled ell_exp, Eshelby fragmentation, L=128 broken PL)
+    if epm_diag and "diag_L128_T0.017" in epm_diag and "diag_L64_T0.017" in epm_diag:
+        fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
+        diag_dir = os.path.join(DATA, "epm_diag")
+
+        ax = axes[0]
+        df64 = pd.read_csv(os.path.join(diag_dir, "diag_L64_T0.017_ts.csv"))
+        df128 = pd.read_csv(os.path.join(diag_dir, "diag_L128_T0.017_ts.csv"))
+        m64 = (df64["phi"] >= 0.005) & (df64["phi"] <= 0.25) & (df64["n_hit"] >= 3)
+        m128 = (df128["phi"] >= 0.005) & (df128["phi"] <= 0.25) & (df128["n_hit"] >= 3)
+        ax.loglog(df64.loc[m64, "t_over_tau"], df64.loc[m64, "ell_exp_snap"], "o--", ms=3, color="C3",
+                  label=r"$L=64$ snap $\ell_{\rm exp}$ (16.7% zero, $\nu=0.86$)")
+        ax.loglog(df64.loc[m64, "t_over_tau"], df64.loc[m64, "ell_exp_pool"], "s-", ms=3, color="C0",
+                  label=r"$L=64$ pool $\ell_{\rm exp}$ ($\nu=0.48$)")
+        ax.loglog(df128.loc[m128, "t_over_tau"], df128.loc[m128, "ell_exp_pool"], "^-", ms=3.5, color="C2",
+                  label=r"$L=128$ pool $\ell_{\rm exp}$ ($\nu=0.43$)")
+        ax.loglog(df128.loc[m128, "t_over_tau"], df128.loc[m128, "lc_gav"], "k:", lw=1.6,
+                  label=r"$L=128$ $l_c^{\rm Gav}$ ($\nu=1.30$)")
+        ax.set_xlabel(r"$t / \tau_\alpha$"); ax.set_ylabel("Length scale (lattice units)")
+        ax.set_title(r"(a) De-biased pooled $\ell_{\rm exp}$ ($T=0.017$)")
+        ax.legend(frameon=False, fontsize=7.2, loc="upper left")
+
+        ax = axes[1]
+        bins_f = ["1-1", "2-5", "6-15", "16-40"]
+        x_pos = np.arange(len(bins_f))
+        for dtag, col, mk, lbl in [("diag_L64_T0.017", "C0", "o", "L=64 T=0.017"),
+                                   ("diag_L128_T0.022", "C1", "s", "L=128 T=0.022"),
+                                   ("diag_L128_T0.017", "C3", "^", "L=128 T=0.017")]:
+            bf = epm_diag[dtag]["avalanche_fragmentation"]["bins"]
+            ys = [bf[b]["mean_n_comp"] for b in bins_f]
+            ax.plot(x_pos, ys, f"{mk}-", color=col, lw=1.6, ms=5, label=lbl)
+        ax.set_xticks(x_pos); ax.set_xticklabels(bins_f)
+        ax.set_xlabel(r"Mechanical cascade area $S_{\rm area}$")
+        ax.set_ylabel(r"Mean 4-connected fragments $\langle n_{\rm comp} \rangle$")
+        ax.set_title("(b) Eshelby cascade fragmentation")
+        ax.legend(frameon=False, fontsize=8, loc="upper left")
+
+        ax = axes[2]
+        dd128 = pd.read_csv(os.path.join(diag_dir, "diag_L128_T0.017_dist.csv"))
+        s128 = dd128[dd128["x_target"] == 1e-2]["size"].values
+        s128_ge2 = s128[s128 >= 2]
+        edges = [1.5]; cur = 2.0
+        while edges[-1] < s128_ge2.max() + 0.5:
+            nxt = max(cur * 1.45, math.floor(edges[-1] + 0.5) + 1.0)
+            edges.append(math.floor(nxt) - 0.5); cur = nxt
+        edges = np.array(edges); cnts, _ = np.histogram(s128_ge2, bins=edges); w = np.diff(edges)
+        ctr = np.sqrt(np.ceil(edges[:-1]) * np.floor(edges[1:]))
+        mp = cnts >= 1
+        pdf_emp = cnts[mp] / (w[mp] * len(s128_ge2))
+        ax.loglog(ctr[mp], pdf_emp, "ko", ms=4, label=r"$L=128, T=0.017$ ($t/\tau_\alpha=0.068$)")
+        # Plot pure PL vs BrokenPL+exp curves from model selection
+        ms_d = epm_diag["diag_L128_T0.017"]["dilute_dist_model_selection"]["s>=2"]
+        sg = np.geomspace(2.0, float(s128_ge2.max()), 300)
+        t_pl = ms_d["PL"]["tau"]
+        p_pl = (sg ** (-t_pl)) / float(special.zeta(t_pl, 2))
+        bpl = ms_d["BrokenPL_exp"]
+        s_int = np.arange(2, 30000, dtype=float)
+        w_bpl_int = np.where(s_int <= bpl["s_break"], (s_int / bpl["s_break"]) ** (-bpl["tau1"]),
+                             (s_int / bpl["s_break"]) ** (-bpl["tau2"])) * np.exp(-s_int / bpl["sc"])
+        Z_bpl = float(np.sum(w_bpl_int))
+        p_bpl = np.where(sg <= bpl["s_break"], (sg / bpl["s_break"]) ** (-bpl["tau1"]),
+                         (sg / bpl["s_break"]) ** (-bpl["tau2"])) * np.exp(-sg / bpl["sc"]) / Z_bpl
+        ax.loglog(sg, p_pl, "--", color="C3", lw=1.4, label=rf"Pure PL $\tilde\tau={t_pl:.2f}$ ($\Delta\mathrm{{BIC}}=+{ms_d['PL']['dbic_vs_best']:.1f}$)")
+        ax.loglog(sg, p_bpl, "-", color="C0", lw=1.8,
+                  label=rf"BrokenPL+exp ($\tilde\tau_1={bpl['tau1']:.2f}\to\tilde\tau_2={bpl['tau2']:.2f}, s_b={bpl['s_break']:.1f}$)")
+        ax.set_xlabel(r"Persistence cluster size $s$"); ax.set_ylabel(r"$P_{\rm pers}(s \mid s \geq 2)$")
+        ax.set_title(r"(c) Curved $P_{\rm pers}(s)$ at $L=128$")
+        ax.legend(frameon=False, fontsize=7.0, loc="lower left")
+        fig.tight_layout(); fig.savefig(os.path.join(FIGS, "fig5_epm_diagnostics.png")); plt.close(fig)
+
 
 def main():
     pub = analyze_published()
     epm = analyze_epm()
+    epm_diag = analyze_epm_diag()
     md = analyze_md()
     dist_res = json.load(open(os.path.join(DATA, "distinguishability_results.json")))
-    make_figures(pub, epm, md, dist_res)
-    summary = {"published": pub, "epm": epm, "md": md}
+    make_figures(pub, epm, md, dist_res, epm_diag=epm_diag)
+    summary = {"published": pub, "epm": epm, "epm_diag": epm_diag, "md": md}
     json.dump(summary, open(os.path.join(DATA, "results_summary.json"), "w"), indent=2)
     print("=== SUMMARY ===")
     print(f"Published T=0.095: c2={pub['indiv_raw']['0.095']['c2']:+.5f}±{pub['indiv_raw']['0.095']['se_c2']:.5f}, "
@@ -534,7 +1253,21 @@ def main():
     print(f"Joint 4-T (N={pub['joint_N']}): nu={pub['joint']['J3d_CT_umnu']['nu']:.3f} (95% CI {pub['joint_nu_95CI']}), "
           f"alpha_T(nu=1, low4)={pub['alpha_CT_nu1_low4']:.3f}, alpha_T(nu=0.9, low4)={pub['alpha_CT_nu09_low4']:.3f}")
     print(f"EPM tensor scaling (L=64): gamma={epm['scaling']['ten']['gamma']:.3f}, E_c={epm['scaling']['ten']['E_c']:.4f}, x_c={epm['scaling']['ten']['x_c']:.4f}")
-    print(f"EPM L=64 T=0.014: nu_chord={epm['runs']['ten_L64_T0.014']['ell_raw']['nu_epm']:.3f}, nu_gav={epm['runs']['ten_L64_T0.014']['lc_gav']['nu_epm']:.3f}, nu_exp={epm['runs']['ten_L64_T0.014']['ell_exp']['nu_epm']:.3f}")
+    aud = epm["audit_summary"]
+    print(f"EPM chord <ell> EPM beats PL: {aud['ell_epm_beats_pl_count']}/{aud['n_runs']}; "
+          f"beats 1+PL: {aud['ell_epm_beats_pla_count']}/{aud['n_runs']} (exceptions: {[x['run'] for x in aud['ell_pla_better_runs']]})")
+    print(f"EPM lc_gav EPM beats PL: {aud['lc_gav_epm_beats_pl_count']}/{aud['n_runs']}; "
+          f"ell_exp PL beats EPM: {aud['ell_exp_pl_beats_epm_count']}/{aud['n_runs']} (neg c2: {aud['ell_exp_neg_c2_count']}/{aud['n_runs']}, nu={aud['ell_exp_nu_range'][0]:.2f}..{aud['ell_exp_nu_range'][1]:.2f})")
+    for tag in ["ten_L64_T0.017", "ten_L64_T0.014", "sca_L64_T0.017"]:
+        s6p = epm["runs"][tag]["cluster_tau_sensitivity"]["pooled"]["by_smin"]["6"]
+        s61 = epm["runs"][tag]["cluster_tau_sensitivity"]["x_1e-1"]["by_smin"]["6"]
+        print(f"Cluster tau (s>=6) {tag}: pooled ZetaMLE={s6p['tau_zeta_mle']:.2f} LB1.5={s6p['tau_lb_b15_c1']:.2f} LB2.0={s6p['tau_lb_b20_c1']:.2f} PL+exp={s6p['tau_pl_exp']:.2f} | x=1e-1 PL+exp={s61['tau_pl_exp']:.2f} LB1.5(c>=5)={s61['tau_lb_b15_c5']:.2f}")
+    if epm_diag:
+        for dtag, dr in sorted(epm_diag.items()):
+            f_el = dr["fits"]["ell_pooled"]; f_gv = dr["fits"]["lc_gav"]
+            f_es = dr["fits"]["ell_exp_snap"]; f_ep = dr["fits"]["ell_exp_pool"]
+            print(f"EPM diag {dtag}: nu_chord={f_el['nu_epm']:.2f}(EPM {f_el['rms_ef']:.4f} vs 1+PL {f_el['rms_pla']:.4f} vs PL {f_el['rms_pl']:.4f}), "
+                  f"nu_gav={f_gv['nu_epm']:.2f}, ell_exp_snap nu={f_es['nu_epm']:.2f} vs pool nu={f_ep['nu_epm']:.2f} (zero={dr['frac_zero_eexp']*100:.1f}%)")
     print(f"MD datasets analyzed: {list(md.keys())}")
     print("Saved data/results_summary.json and figures/fig1..fig4.png")
 

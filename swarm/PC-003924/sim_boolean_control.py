@@ -28,6 +28,19 @@ def eff_slope_S(Sc, tau_tilde, alpha_bp):
     return (l2 - l1) / (2.0 * eps)
 
 
+def lcgav_integral(Sc, tau_tilde):
+    num = integrate.quad(lambda S: S**(1.5 - tau_tilde), 1.0, Sc, limit=200)[0]
+    den = integrate.quad(lambda S: S**(1.0 - tau_tilde), 1.0, Sc, limit=200)[0]
+    return num / den
+
+
+def eff_slope_lcgav_S(Sc, tau_tilde):
+    eps = 1e-3
+    l1 = math.log(lcgav_integral(Sc * math.exp(-eps), tau_tilde))
+    l2 = math.log(lcgav_integral(Sc * math.exp(+eps), tau_tilde))
+    return (l2 - l1) / (2.0 * eps)
+
+
 def M_bool_exact(phi):
     return phi / ((1.0 - phi) * (-math.log(1.0 - phi)))
 
@@ -70,6 +83,27 @@ def main():
         slopes = {str(sc): eff_slope_S(sc, tau_t, alpha) for sc in [20, 100, 500, 10000, 1000000]}
         thm2.append({"label": label, "tau_tilde": tau_t, "alpha_bp": alpha, "regime": reg, "asym_slope": asym, "slopes": slopes})
         print(f"  {label:40s} Reg {reg} asym={asym:.3f} | S_c=100:{slopes['100']:.3f}, 500:{slopes['500']:.3f}, 1e6:{slopes['1000000']:.3f}")
+
+    # 1b. Theorem 2 finite-Sc exponent sweep across tau_tilde (alpha_bp=0.77, 1/sigma=1.75)
+    thm2_sweep = []
+    alpha_ref, inv_sig_ref = 0.77, 1.75
+    for tau_t in [1.30, 1.45, 1.60, 1.70, 1.77, 1.85, 1.95, 2.00, 2.05, 2.15]:
+        if tau_t < 1.0 + alpha_ref:
+            reg, asym_nu = "I", (1.0 - alpha_ref) * inv_sig_ref
+        elif tau_t < 2.0:
+            reg, asym_nu = "II", (2.0 - tau_t) * inv_sig_ref
+        else:
+            reg, asym_nu = "III", 0.0
+        nu_50 = eff_slope_S(50.0, tau_t, alpha_ref) * inv_sig_ref
+        nu_200 = eff_slope_S(200.0, tau_t, alpha_ref) * inv_sig_ref
+        nu_500 = eff_slope_S(500.0, tau_t, alpha_ref) * inv_sig_ref
+        nu_gav_200 = eff_slope_lcgav_S(200.0, tau_t) * inv_sig_ref
+        thm2_sweep.append({
+            "tau_tilde": tau_t, "alpha_bp": alpha_ref, "inv_sigma": inv_sig_ref,
+            "regime": reg, "asym_nu_chord": asym_nu,
+            "nu_chord_Sc50": nu_50, "nu_chord_Sc200": nu_200, "nu_chord_Sc500": nu_500,
+            "nu_gav_Sc200": nu_gav_200, "ratio_gav_over_chord_Sc200": nu_gav_200 / nu_200,
+        })
 
     # 2. Analytic Boolean merging bias on pure PL(z_true) on Scalliet T=0.095 window
     xs = np.geomspace(8.84e-5, 0.1536, 37)
@@ -114,7 +148,7 @@ def main():
         "demerged_rms_pl": float(np.sqrt(np.mean((lymd - np.polyval(np.polyfit(lxm, lymd, 1), lxm))**2))),
     }
     print(f"  MC Boolean PL(z=6): raw z={mc_res['raw_z']:.2f} (c2={mc_res['raw_c2']:+.5f}) -> demerged z={mc_res['demerged_z']:.2f} (c2={mc_res['demerged_c2']:+.5f})")
-    json.dump({"theorem2": thm2, "analytic_pure_pl_with_merging": analytic_pl, "mc_boolean_disks": mc_res},
+    json.dump({"theorem2": thm2, "theorem2_tau_sweep": thm2_sweep, "analytic_pure_pl_with_merging": analytic_pl, "mc_boolean_disks": mc_res},
               open(os.path.join(base, "data", "boolean_control.json"), "w"), indent=2)
 
 
