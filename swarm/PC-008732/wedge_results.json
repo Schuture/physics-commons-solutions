@@ -1,0 +1,219 @@
+{
+  "thermal_half_line": {
+    "u": "2*pi*y/beta_H",
+    "point_values": [
+      {
+        "y_over_beta": "0",
+        "weight": "0.0",
+        "deficit": "1.0"
+      },
+      {
+        "y_over_beta": "0.01",
+        "weight": "0.06089863257570735",
+        "deficit": "0.9391013674242926"
+      },
+      {
+        "y_over_beta": "0.05",
+        "weight": "0.2695973089513544",
+        "deficit": "0.7304026910486456"
+      },
+      {
+        "y_over_beta": "0.1",
+        "weight": "0.4665119089088967",
+        "deficit": "0.5334880910911033"
+      },
+      {
+        "y_over_beta": "0.25",
+        "weight": "0.7921204236492381",
+        "deficit": "0.2078795763507619"
+      },
+      {
+        "y_over_beta": "0.5",
+        "weight": "0.9567860817362278",
+        "deficit": "0.04321391826377225"
+      },
+      {
+        "y_over_beta": "1",
+        "weight": "0.998132557268292",
+        "deficit": "0.001867442731707989"
+      }
+    ],
+    "boxes_beta_delta_E_R_1": [
+      {
+        "u_min": 0,
+        "u_max": 1,
+        "delta_K": "0.3678794411714423",
+        "beta_delta_E_minus_delta_K": "0.6321205588285577"
+      },
+      {
+        "u_min": 1,
+        "u_max": 2,
+        "delta_K": "0.7674558420651704",
+        "beta_delta_E_minus_delta_K": "0.2325441579348296"
+      },
+      {
+        "u_min": 3,
+        "u_max": 4,
+        "delta_K": "0.9685285705208702",
+        "beta_delta_E_minus_delta_K": "0.03147142947912976"
+      },
+      {
+        "u_min": 5,
+        "u_max": 6,
+        "delta_K": "0.9957408051775809",
+        "beta_delta_E_minus_delta_K": "0.004259194822419109"
+      },
+      {
+        "u_min": 10,
+        "u_max": 11,
+        "delta_K": "0.9999713017710278",
+        "beta_delta_E_minus_delta_K": "2.869822897223919e-5"
+      }
+    ],
+    "interval_to_half_line": [
+      {
+        "T": 4,
+        "delta_K": "0.3613418575594908",
+        "abs_error": "0.00653758361195"
+      },
+      {
+        "T": 8,
+        "delta_K": "0.367761854819953",
+        "abs_error": "0.000117586351489"
+      },
+      {
+        "T": 16,
+        "delta_K": "0.367879401738844",
+        "abs_error": "3.9432598313e-8"
+      },
+      {
+        "T": 32,
+        "delta_K": "0.3678794411714379",
+        "abs_error": "4.43755384141e-15"
+      }
+    ],
+    "free_scalar_displacement": {
+      "u_min": "0.1",
+      "u_max": "1.1",
+      "beta_delta_E": "1.0",
+      "delta_K": "0.4316328924173479",
+      "deficit": "0.5683671075826521"
+    }
+  },
+  "shells": {
+    "G": 0.01,
+    "r_s": 1,
+    "radii": [
+      "4/3",
+      "2",
+      "4"
+    ],
+    "annulus_only": {
+      "beta_H_dE_annulus": 1.0,
+      "beta_c_dH_clock": 0.0,
+      "beta_H_dE_far": 0.0,
+      "dS_B": -1.0,
+      "beta_c_dBY_minus": 0.0,
+      "rows": [
+        {
+          "amplitude": "1",
+          "delta_S_B_per_amplitude": "-1.000395986451693",
+          "beta_c_delta_BY_minus_per_amplitude": "0.0",
+          "abs_full_law_residual": "0.000395986451693",
+          "gap_if_annulus_omitted": "1.000395986451693"
+        },
+        {
+          "amplitude": "0.1",
+          "delta_S_B_per_amplitude": "-1.000039769736917",
+          "beta_c_delta_BY_minus_per_amplitude": "0.0",
+          "abs_full_law_residual": "3.97697369172e-5",
+          "gap_if_annulus_omitted": "1.000039769736917"
+        },
+        {
+          "amplitude": "0.01",
+          "delta_S_B_per_amplitude": "-1.000003978683599",
+          "beta_c_delta_BY_minus_per_amplitude": "0.0",
+          "abs_full_law_residual": "3.97868359894e-6",
+          "gap_if_annulus_omitted": "1.000003978683599"
+        },
+        {
+          "amplitude": "0.001",
+          "delta_S_B_per_amplitude": "-1.000000397885458",
+          "beta_c_delta_BY_minus_per_amplitude": "0.0",
+          "abs_full_law_residual": "3.97885457956e-7",
+          "gap_if_annulus_omitted": "1.000000397885458"
+        },
+        {
+          "amplitude": "0.0001",
+          "delta_S_B_per_amplitude": "-1.000000039788717",
+          "beta_c_delta_BY_minus_per_amplitude": "0.0",
+          "abs_full_law_residual": "3.97887167753e-8",
+          "gap_if_annulus_omitted": "1.000000039788717"
+        }
+      ]
+    },
+    "all_three": {
+      "beta_H_dE_annulus": 1.0,
+      "beta_c_dH_clock": 0.25,
+      "beta_H_dE_far": 0.5,
+      "dS_B": -1.75,
+      "beta_c_dBY_minus": -0.75,
+      "rows": [
+        {
+          "amplitude": "1",
+          "delta_S_B_per_amplitude": "-1.750694599666751",
+          "beta_c_delta_BY_minus_per_amplitude": "-0.7499337118138612",
+          "abs_full_law_residual": "0.000694599666751",
+          "gap_if_annulus_omitted": "1.00076088785289"
+        },
+        {
+          "amplitude": "0.1",
+          "delta_S_B_per_amplitude": "-1.750070359314417",
+          "beta_c_delta_BY_minus_per_amplitude": "-0.7499933688078828",
+          "abs_full_law_residual": "7.03593144169e-5",
+          "gap_if_annulus_omitted": "1.000076990506534"
+        },
+        {
+          "amplitude": "0.01",
+          "delta_S_B_per_amplitude": "-1.750007044922928",
+          "beta_c_delta_BY_minus_per_amplitude": "-0.7499993368570423",
+          "abs_full_law_residual": "7.04492292806e-6",
+          "gap_if_annulus_omitted": "1.000007708065886"
+        },
+        {
+          "amplitude": "0.001",
+          "delta_S_B_per_amplitude": "-1.750000704582206",
+          "beta_c_delta_BY_minus_per_amplitude": "-0.7499999336854668",
+          "abs_full_law_residual": "7.04582205682e-7",
+          "gap_if_annulus_omitted": "1.000000770896739"
+        },
+        {
+          "amplitude": "0.0001",
+          "delta_S_B_per_amplitude": "-1.75000007045912",
+          "beta_c_delta_BY_minus_per_amplitude": "-0.7499999933685443",
+          "abs_full_law_residual": "7.0459119695e-8",
+          "gap_if_annulus_omitted": "1.000000077090575"
+        }
+      ]
+    }
+  },
+  "correlation_example": {
+    "reference_ninths": [
+      4,
+      2,
+      2,
+      1
+    ],
+    "perturbed_ninths": [
+      5,
+      1,
+      1,
+      2
+    ],
+    "delta_S_A": 0.0,
+    "delta_S_R": 0.0,
+    "delta_S_W": -0.1239686396190054,
+    "delta_mutual_information": 0.1239686396190054,
+    "relative_entropy_W": 0.12396863961900552
+  }
+}

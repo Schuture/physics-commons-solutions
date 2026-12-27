@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Symbolic verification of the unified 2D dilaton-gravity model with a
-dynamical finite-distance boundary Gamma, its exact map to 4D spherically
-reduced Schwarzschild and near-extremal Reissner-Nordstrom (JT), the
-nonlinear Kodama / Misner-Sharp Gauss law, the Brown-York / TTbar identity,
-and linearized constraint-operator dressing.
+"""Symbolic checks of Sections 1, 2 and the clock estimate in Section 3.
 
-Usage:
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 dilaton_reduction_check.py
+The Schwarzschild reduction is spherical. We check the Reissner-Nordstrom
+potential only to first order about extremality. The vacuum cavity identity
+and the linearized energy balance with matter are separate calculations.
 """
 import json
 import sympy as sp
+
 
 def check_4d_reduction():
     """Verify 4D EH -> 2D dilaton gravity -> Weyl-rescaled canonical frame."""
@@ -17,9 +15,6 @@ def check_4d_reduction():
     G4, M, r0 = sp.symbols("G_4 M r_0", positive=True, real=True)
     Phi, Phi0 = sp.symbols("Phi Phi_0", positive=True, real=True)
 
-    # 1. Ricci scalar of 2D metric ds^2 = -f(r) dt^2 + dr^2 / f(r)
-    f = sp.Function("f")(r)
-    g2 = sp.diag(-f, 1 / f)
     coords = [t, r]
 
     def ricci_scalar(g, xs):
@@ -50,7 +45,7 @@ def check_4d_reduction():
         R = sp.simplify(sum(ginv[mu, nu] * Ric[mu, nu] for mu in range(n) for nu in range(n)))
         return R, Ric, Gamma
 
-    # Verify R_4 = R_2 - 4/r (f r')' - 2/r^2 f (r')^2 + 2/r^2 on general spherically symmetric metric
+    # Check the curvature identity for arbitrary static metric functions.
     A = sp.Function("A")(r)
     B = sp.Function("B")(r)
     g4 = sp.diag(-A, B, r**2, r**2 * sp.sin(th)**2)
@@ -111,9 +106,6 @@ def check_4d_reduction():
     J_schw = sp.integrate(W_schw, Phi)  # (4*pi/G4) * sqrt(Phi0 * Phi) = (4*pi^2 * r0 * r) / G4^2
     grad_bar_Phi_sq = sp.simplify(gbar_inv[1, 1] * sp.diff(Phi_of_r, r) ** 2)
     C_val = sp.simplify(J_schw.subs({Phi: Phi_of_r, Phi0: Phi0_val}) - grad_bar_Phi_sq)
-    # Express M in terms of C_val:
-    M_MS = sp.simplify(G4 * sp.sqrt(G4 / (16 * sp.pi**3 * Phi0)) * C_val.subs(r0, sp.sqrt(G4 * Phi0 / sp.pi)))
-    # Actually simpler: C_val = (8 * pi^2 * r0 / G4) * M
     C_expected = 8 * sp.pi**2 * r0 * M / G4
     assert sp.simplify(C_val - C_expected) == 0, f"C_val mismatch: {C_val} vs {C_expected}"
 
@@ -132,13 +124,8 @@ def check_4d_reduction():
     assert sp.simplify(Rbar_val.subs(r0, 2 * G4 * M) - 1 / (4 * G4**2 * M**2)) == 0
     assert sp.simplify(R2_phys_val - 1 / (2 * G4**2 * M**2)) == 0, f"R2_phys at horizon: {R2_phys_val}"
 
-    # 5. Check near-extremal 4D Reissner-Nordstrom -> JT gravity!
+    # Near-extremal fixed-charge potential in G4=1 units.
     Q = sp.symbols("Q", positive=True, real=True)  # in G4 = 1 units: f_RN = 1 - 2M/r + Q^2/r^2
-    # In 4D EM + EH, effective 2D potential in Weyl frame (Phi = pi r^2 / G4, Omega = sqrt(Phi0/Phi)):
-    #   I_EM = -1/(4*G4) int sqrt(-g_4) F^2 -> electric flux Q gives V_EM = -2*pi*G4*Q^2 / r^2 = -2*pi^2*Q^2 / Phi
-    #   Total W_RN(Phi) = (2*pi/G4) * sqrt(Phi0/Phi) * (1 - G4^2 Q^2 / (G4 Phi / pi))
-    # Let's check with G4=1: Phi = pi r^2, r_e = Q, Phi_e = pi Q^2, set Phi0 = Phi_e:
-    #   W_RN = 2*pi * (Q/r) * (1 - Q^2/r^2) = 2*pi * sqrt(Phi_e/Phi) * (1 - Phi_e/Phi)
     phi = sp.symbols("phi", real=True)
     W_RN = 2 * sp.pi * sp.sqrt(Phi0 / Phi) * (1 - Phi0 / Phi)
     W_RN_exp = sp.series(W_RN.subs(Phi, Phi0 + phi), phi, 0, 2).removeO()
@@ -160,7 +147,7 @@ def check_4d_reduction():
 
 
 def check_brown_york_ttbar_and_thermodynamics():
-    """Verify Brown-York = TTbar, first law, Tolman temp, and York specific heat."""
+    """Vacuum Brown-York square root, first law and York specific heat."""
     G4, M, rc = sp.symbols("G_4 M r_c", positive=True, real=True)
     x = sp.symbols("x", positive=True, real=True)  # x = r_c / r_s > 1
     rs = 2 * G4 * M
@@ -171,7 +158,7 @@ def check_brown_york_ttbar_and_thermodynamics():
     E_TTbar = (1 / lam) * (1 - sp.sqrt(1 - 2 * lam * M))
     assert sp.simplify(E_BY - E_TTbar) == 0
 
-    # Local Tolman temperature and first law
+    # Along the vacuum Schwarzschild family at fixed radius only.
     beta_H = 8 * sp.pi * G4 * M
     beta_loc = beta_H * sp.sqrt(fc)
     T_loc = 1 / beta_loc
@@ -198,7 +185,7 @@ def check_brown_york_ttbar_and_thermodynamics():
     d_deriv = sp.simplify(sp.diff(d_expr, x))
     assert sp.simplify(d_deriv - 1 / sp.sqrt(1 - 1 / x)) == 0
 
-    # Verify stretched-horizon / TTbar reality bound for clock resolving beta_loc
+    # If the energy spread fits beneath the available mass scale, Eq. (1.8).
     # delta E_clk = 1/(2*beta_loc) < (r_c/G4)*sqrt(f_c) => f_c > G4 / (2*r_c*beta_H) = 1/(8*S_BH*x)
     f_min_expr = sp.simplify(G4 / (2 * rc * beta_H)).subs(rc, x * rs)
     assert sp.simplify(f_min_expr - 1 / (8 * S_BH * x)) == 0, f"f_min: {f_min_expr}, 1/(8*S_BH*x)={1/(8*S_BH*x)}"
@@ -206,16 +193,16 @@ def check_brown_york_ttbar_and_thermodynamics():
     return {
         "E_BY_equals_E_TTbar": True,
         "E_BY_large_rc_expansion": str(E_exp),
-        "first_law_dS_dE_equals_beta_loc": True,
+        "vacuum_dS_dE_equals_beta_loc": True,
         "York_specific_heat": str(C_expected),
         "proper_distance_deriv_ok": True,
-        "TTbar_clock_fmin": str(f_min_expr),
+        "spread_estimate_fmin": str(f_min_expr),
     }
 
 
 def check_conformal_gauge_gauss_law_and_dressing():
     """Verify exact 2D dilaton-gravity constraints in conformal gauge and
-    explicit Poisson-bracket cancellation of a dilaton-dressed operator."""
+    the spatial total derivative of a dilaton-dressed operator."""
     xp, xm = sp.symbols("x_p x_m", real=True)
     # Conformal gauge ds^2 = -exp(2*omega) dx^+ dx^-
     Phi = sp.Function("Phi")(xp, xm)
@@ -224,46 +211,41 @@ def check_conformal_gauge_gauss_law_and_dressing():
     J = sp.Function("J")(Phi)
     dJ = sp.diff(J, Phi)
 
-    # Mass function: M = J(Phi) + 4*exp(-2*omega) * d_+ Phi * d_- Phi
-    # Check sign: for ds^2 = -f dt^2 + dr^2/f = -f du dv, u=t-r*, v=t+r*, exp(2*omega)=f
-    # d_v = (d_t + f d_r)/2, d_u = (d_t - f d_r)/2, so 4 d_u Phi d_v Phi = -f^2 (Phi')^2
-    # Wait: (nabla Phi)^2 = g^{rr} (Phi')^2 = +f (Phi')^2, so -(nabla Phi)^2 = -f (Phi')^2 = +4 e^{-2w} d_u Phi d_v Phi!
-    # Verify:
-    #   d_u(r) = -f/2, d_v(r) = +f/2 => 4 e^{-2w} d_u r d_v r = 4/f * (-f^2/4) = -f = -(nabla r)^2. EXACT!
-    M_func = J + 4 * sp.exp(-2 * omega) * sp.diff(Phi, xp) * sp.diff(Phi, xm)
+    # C = J - (grad Phi)^2, in conformal coordinates.
+    C_func = J + 4 * sp.exp(-2 * omega) * sp.diff(Phi, xp) * sp.diff(Phi, xm)
 
     # Constraints (with I = (1/4pi) int sqrt(-g)[Phi R + W] + I_m, T_{ab} = -2/sqrt(-g) dI_m/dg^{ab}):
     #   C_++ = -d_+^2 Phi + 2 d_+ omega d_+ Phi = 2*pi * T_++
     #   C_-- = -d_-^2 Phi + 2 d_- omega d_- Phi = 2*pi * T_--
     #   C_+- = d_+ d_- Phi + (1/4) exp(2*omega) W(Phi) = 2*pi * T_+-
-    # Differentiate M_func with respect to x_p, substitute C_++ and C_+-:
-    dM_p = sp.expand(sp.diff(M_func, xp))
+    # Differentiate C_func with respect to x_p, substitute C_++ and C_+-:
+    dC_p = sp.expand(sp.diff(C_func, xp))
     Tpp, Tpm = sp.symbols("T_pp T_pm")
     d2p_Phi = 2 * sp.diff(omega, xp) * sp.diff(Phi, xp) - 2 * sp.pi * Tpp
     dpm_Phi = -sp.Rational(1, 4) * sp.exp(2 * omega) * W + 2 * sp.pi * Tpm
-    dM_p_on_shell = sp.simplify(
-        dM_p.subs({
+    dC_p_on_shell = sp.simplify(
+        dC_p.subs({
             sp.diff(Phi, xp, 2): d2p_Phi,
             sp.diff(Phi, xp, xm): dpm_Phi,
             dJ: W,
         })
     )
-    expected_dM_p = 8 * sp.pi * sp.exp(-2 * omega) * (Tpm * sp.diff(Phi, xp) - Tpp * sp.diff(Phi, xm))
-    assert sp.simplify(dM_p_on_shell - expected_dM_p) == 0, f"d_+ M mismatch: {dM_p_on_shell}"
+    expected_dC_p = 8 * sp.pi * sp.exp(-2 * omega) * (Tpm * sp.diff(Phi, xp) - Tpp * sp.diff(Phi, xm))
+    assert sp.simplify(dC_p_on_shell - expected_dC_p) == 0, f"d_+ C mismatch: {dC_p_on_shell}"
 
     # Verify same for x_m
     Tmm = sp.symbols("T_mm")
     d2m_Phi = 2 * sp.diff(omega, xm) * sp.diff(Phi, xm) - 2 * sp.pi * Tmm
-    dM_m = sp.expand(sp.diff(M_func, xm))
-    dM_m_on_shell = sp.simplify(
-        dM_m.subs({
+    dC_m = sp.expand(sp.diff(C_func, xm))
+    dC_m_on_shell = sp.simplify(
+        dC_m.subs({
             sp.diff(Phi, xm, 2): d2m_Phi,
             sp.diff(Phi, xp, xm): dpm_Phi,
             dJ: W,
         })
     )
-    expected_dM_m = 8 * sp.pi * sp.exp(-2 * omega) * (Tpm * sp.diff(Phi, xm) - Tmm * sp.diff(Phi, xp))
-    assert sp.simplify(dM_m_on_shell - expected_dM_m) == 0, f"d_- M mismatch: {dM_m_on_shell}"
+    expected_dC_m = 8 * sp.pi * sp.exp(-2 * omega) * (Tpm * sp.diff(Phi, xm) - Tmm * sp.diff(Phi, xp))
+    assert sp.simplify(dC_m_on_shell - expected_dC_m) == 0, f"d_- C mismatch: {dC_m_on_shell}"
 
     # Verify exact invariance of relational integral O = int dx chi(x) g(Phi(x)) Phi'(x)
     # under infinitesimal diffeomorphism delta_lam F = lam * F' (for scalar chi, Phi)
@@ -280,58 +262,116 @@ def check_conformal_gauge_gauss_law_and_dressing():
         + chi * gfn * sp.diff(lam * sp.diff(ph, x), x)
     )
     total_deriv = sp.simplify(sp.diff(lam * integrand, x))
-    assert sp.simplify(delta_integrand - total_deriv) == 0, "Relational operator not diff-invariant!"
+    assert sp.simplify(delta_integrand - total_deriv) == 0, "Radial variation is not a total derivative"
 
-    # Verify Israel-like junction condition across a timelike worldtube Gamma at Phi = Phi_c:
-    # For action I = (1/4pi) int_M sqrt(-g)[Phi R + W] + (1/2pi) int_Gamma sqrt(-h) Phi (K_+ + K_-) - int_Gamma sqrt(-h) sigma(Phi),
-    # with unit normals n_+ (pointing out of M_-) and n_- = -n_+ (pointing out of M_+):
-    # Variation wrt h^{tau tau} gives jump in normal derivative of Phi:
-    #   [n . grad Phi]_Gamma = 2*pi * sigma(Phi)
-    # Variation wrt Phi gives jump in extrinsic curvature:
-    #   [K]_Gamma = 2*pi * sigma'(Phi)
-    # Check static thin shell of mass m_s = 4*pi*r_c^2*rho_s joining Schwarzschild(M_in) and Schwarzschild(M_out) at r = r_c!
+    # Take the static or instantaneously resting shell on the ordinary
+    # branch. The two normals point outward from their respective regions.
     G4, r_c, M_in, M_out = sp.symbols("G_4 r_c M_in M_out", positive=True, real=True)
     f_in = 1 - 2 * G4 * M_in / r_c
     f_out = 1 - 2 * G4 * M_out / r_c
-    # In Weyl frame gbar = (r/r0) g:
-    #   normal n_bar = sqrt(f / (r/r0)) d_r, so n_bar(Phi) = sqrt(r0 f / r) * (2 pi r / G4) = (2 pi / G4) * sqrt(r0 r f)
-    # Jump n_-(Phi) + n_+(Phi) (outward from interior minus outward from exterior? Wait: out of M_in is +d_r, out of M_out is -d_r):
-    #   (d_n Phi)_in - (d_n Phi)_out = (2 pi / G4) * sqrt(r0 r_c) * (sqrt(f_in) - sqrt(f_out))
-    # Compare with 4D Israel junction condition:
-    #   4*pi*r_c^2*sigma_4 = (r_c / G4) * (sqrt(f_in) - sqrt(f_out)) = E_BY(M_out) - E_BY(M_in)!
-    # Since d tau_bar = sqrt(r_c/r0) d tau_4, the 2D shell tension is sigma_2 = sqrt(r0/r_c) * m_s,
-    # giving jump_dnPhi = 2*pi * sigma_2 = 2*pi * sqrt(r0/r_c) * (E_BY(M_out) - E_BY(M_in)):
+    # n_bar(Phi) = +/- (2 pi / G4) sqrt(r0 r f).
+    # The normal sum equals 2 pi sqrt(r0/r_c) times the BY jump.
     E_BY_in = (r_c / G4) * (1 - sp.sqrt(f_in))
     E_BY_out = (r_c / G4) * (1 - sp.sqrt(f_out))
     dE_BY = sp.simplify(E_BY_out - E_BY_in)
     jump_dnPhi = (2 * sp.pi / G4) * sp.sqrt(sp.Symbol("r_0", positive=True) * r_c) * (sp.sqrt(f_in) - sp.sqrt(f_out))
     ratio = sp.simplify(jump_dnPhi / dE_BY)
     assert sp.simplify(ratio - 2 * sp.pi * sp.sqrt(sp.Symbol("r_0", positive=True) / r_c)) == 0
-    # Wait: check sign! M_out > M_in => f_out < f_in => dE_BY > 0 => sqrt(f_in) - sqrt(f_out) > 0 => sigma_4 > 0!
-    # So the shell energy m_s = 4*pi*r_c^2*sigma_4 satisfies EXACTLY:
-    #   E_BY(r_c, M_out) - E_BY(r_c, M_in) = m_s  (for static dust shell!)
-    # Check weak-field: m_s = M_out - M_in + G4 (M_out^2 - M_in^2) / (2 r_c) + ...
-    # => M_out = M_in + m_s - G4 m_s (M_in + m_s/2) / r_c + ... (exact gravitational binding energy!)
+    # Keep the positive lapse branch before squaring the junction equation.
     ms = sp.symbols("m_s", positive=True, real=True)
     M_out_sol = sp.solve(sp.Eq(E_BY_out - E_BY_in, ms), M_out)[0]
     M_out_exp = sp.series(M_out_sol, r_c, sp.oo, 3).removeO()
-    M_out_expected = M_in + ms - G4 * ms * (M_in + ms / 2) / r_c + G4**2 * ms * (-M_in**2 - M_in * ms - ms**2 / 3) / r_c**2
-    # Wait check exact series coefficient at 1/rc^2!
     M_out_simp = sp.simplify(M_out_sol)
+    expected = M_in + ms * sp.sqrt(f_in) - G4 * ms**2 / (2 * r_c)
+    assert sp.simplify(M_out_simp - expected) == 0
+    assert sp.simplify(sp.diff(M_out_simp, ms).subs(ms, 0) - sp.sqrt(f_in)) == 0
+    M_series = M_in + ms - G4*ms*(M_in+ms/2)/r_c - G4**2*ms*M_in**2/(2*r_c**2)
+    assert sp.simplify(M_out_exp - M_series) == 0
+
+    # Leading perturbation on Schwarzschild: x+/- = t +/- r_*. In Eq. (1.3)
+    # T refers to the reduced two-dimensional stress tensor, and the
+    # right side is evaluated using the background dilaton and conformal factor.
+    f, r0, r, rho = sp.symbols("f r_0 r rho", positive=True)
+    C_to_M = G4 / (8 * sp.pi**2 * r0)
+    static_background = {
+        sp.exp(-2*omega): r0/(r*f),
+        sp.diff(Phi, xp): sp.pi*r*f/G4,
+        sp.diff(Phi, xm): -sp.pi*r*f/G4,
+    }
+    dM_drstar = sp.simplify(C_to_M*(dC_p_on_shell - dC_m_on_shell).subs(static_background))
+    T_tt = Tpp + 2*Tpm + Tmm
+    assert sp.simplify(dM_drstar - T_tt) == 0
+    # T_tt^(2) = 4 pi r^2 f rho and dr_*/dr=1/f.
+    dM_dr = sp.simplify((dM_drstar / f).subs(Tpp, 4*sp.pi*r**2*f*rho - 2*Tpm - Tmm))
+    N_dV_dr = sp.sqrt(f) * 4 * sp.pi * r**2 / sp.sqrt(f)
+    assert sp.simplify(dM_dr - N_dV_dr*rho) == 0
     return {
-        "d_plus_M_on_shell": str(dM_p_on_shell),
-        "d_minus_M_on_shell": str(dM_m_on_shell),
-        "relational_operator_diff_invariant": True,
+        "d_plus_C_on_shell": str(dC_p_on_shell),
+        "d_minus_C_on_shell": str(dC_m_on_shell),
+        "radial_smearing_varies_by_total_derivative": True,
         "israel_junction_exact_E_BY_jump": True,
-        "exact_M_out_from_shell": str(M_out_simp),
-        "M_out_large_rc_expansion": str(M_out_exp),
+        "exact_M_out_from_shell": str(expected),
+        "M_out_large_rc_expansion": str(M_series),
+        "leading_dM_drstar": str(dM_drstar),
+        "leading_dM_dr": str(dM_dr),
+        "clock_jump_derivative": str(sp.sqrt(f_in)),
+    }
+
+
+def check_wedge_balance():
+    """Differentiate Eq. (1.4) and M_MS at B with a nonempty annulus.
+
+    Amplitude t varies the horizon radius, local clock mass, and two bulk
+    source integrals independently. The fixed outer-energy case is obtained
+    only after the variation. No field-entropy assumption is used here.
+    """
+    G, rs, rc = sp.symbols("G_4 r_s r_c", positive=True)
+    t, dr, a, c, R = sp.symbols("t dr_B dE_A dH_c dE_R", real=True)
+    grad = sp.symbols("grad_squared_coefficient")
+    beta = 4*sp.pi*rs
+    N = sp.sqrt(1-rs/rc)
+    rB = rs + t*dr
+    # The gradient of r vanishes at the background bifurcation surface.
+    M_B = rB*(1 - t**2*grad)/(2*G)
+    S_B = sp.pi*rB**2/G
+    M_minus = M_B + t*a
+    root = sp.sqrt(1-2*G*M_minus/rc)
+    E_BY = rc/G*(1-root)
+    M_inf = M_minus + root*t*c - G*(t*c)**2/(2*rc) + t*R
+
+    def variation(expr):
+        return sp.simplify(sp.diff(expr, t).subs(t, 0))
+
+    assert sp.simplify(variation(S_B) - beta*variation(M_B)) == 0
+    assert sp.simplify(beta*N*variation(E_BY) - variation(S_B) - beta*a) == 0
+    assert sp.simplify(variation(M_inf) - variation(S_B)/beta - a - R - N*c) == 0
+    fixed_dr = sp.solve(variation(M_inf), dr)[0]
+    fixed_area = sp.simplify(variation(S_B).subs(dr, fixed_dr))
+    assert sp.simplify(fixed_area + beta*(a + R + N*c)) == 0
+    # Combine the mass variation with the assumed KMS relation. Keep
+    # energy, marginal entropies and mutual information independent.
+    sA, sR, mutual, defect = sp.symbols("dS_A dS_R dI D_cut", real=True)
+    joint = sA + sR - mutual
+    minus_rel_W = joint - beta*(a + R)
+    minus_rel_R = sR - beta*R + defect
+    # Clock profile entropy and width corrections cancel out of this check.
+    wedge = minus_rel_W - beta*N*c
+    assert sp.simplify(wedge - variation(S_B) - joint + beta*variation(M_inf)) == 0
+    cut_error = sp.simplify(minus_rel_R - beta*N*c - fixed_area - sR)
+    assert sp.simplify(cut_error - defect - beta*a) == 0
+    return {
+        "beta_c_dBY_interior_minus_dS_B": str(sp.simplify(beta*N*variation(E_BY)-variation(S_B))),
+        "dS_B_fixed_outer_mass": str(fixed_area),
+        "annulus_only_dS_B": str(sp.simplify(fixed_area.subs({c: 0, R: 0, a: 1/beta}))),
+        "joint_entropy_change": str(joint),
+        "signed_truncated_substitution_error": str(cut_error),
     }
 
 
 def check_4d_static_gauss_law_and_clock_opt():
     """Verify exact Gauss law adjoint (D H^dagger N = 0) on Schwarzschild slice
-    and exact clock-backreaction optimization."""
-    r, rs, G4, f_c, dE, S_BH = sp.symbols("r r_s G_4 f_c dE S_BH", positive=True, real=True)
+    and the stationary point of the two-term clock model."""
+    r, rs, f_c, dE = sp.symbols("r r_s f_c dE", positive=True, real=True)
     # Static 3D Schwarzschild spatial metric: ds_3^2 = dr^2 / f(r) + r^2 (dth^2 + sin^2 th dph^2)
     f = 1 - rs / r
     N = sp.sqrt(f)
@@ -376,7 +416,7 @@ def check_4d_static_gauss_law_and_clock_opt():
             adj = sp.simplify(hessN[m, n] - g3[m, n] * lapN - (Ric[m, n] - sp.Rational(1, 2) * g3[m, n] * R3) * N)
             assert adj == 0, f"DH^dagger N ({m},{n}) nonzero: {adj}"
 
-    # Verify clock-resolution vs Page-time drift optimization:
+    # Minimize the illustrative drift model in Eq. (3.1).
     # delta_t_tot^2 = 1 / (f_c * dE^2) + (rs^2 * sqrt(f_c) * dE)^2
     dt_sq = 1 / (f_c * dE**2) + (rs**2 * sp.sqrt(f_c) * dE) ** 2
     dE_opt = sp.solve(sp.diff(dt_sq, dE), dE)[0]
@@ -397,6 +437,7 @@ def main():
         "reduction_4d_to_2d": check_4d_reduction(),
         "brown_york_ttbar_thermo": check_brown_york_ttbar_and_thermodynamics(),
         "conformal_gauss_and_dressing": check_conformal_gauge_gauss_law_and_dressing(),
+        "wedge_first_variation": check_wedge_balance(),
         "static_gauss_law_and_clock": check_4d_static_gauss_law_and_clock_opt(),
     }
     print(json.dumps(res, indent=2))
