@@ -1,0 +1,7 @@
+# PC-5513: Outer Milky Way rotation decline: covariance sensitivity, Jeans-bias tests and six-profile halo fits
+
+For Jiao et al.'s Table 1 (R ≥ 16.44 kpc, 9 bins), flat-curve exclusion falls from 5.12σ (diagonal errors, slope γ = −0.498) to 4.05σ when their own systematics are radially correlated (f_sys = 0.70, ℓ_c = 2.5 kpc), and to 2.46–2.16σ with added Jeans-parameter covariance and an assumed 8–10 km/s correlated error. Across six spherical dark-halo families and three baryonic models, fits of correlated or bias-corrected Jiao et al. data, or Gaia DR4 Cepheid plus bar-resonance data, with independent enclosed-mass tracers give γ(19–26.5 kpc) from −0.163 to −0.116 and total M200 = (6.1–9.2)×10^11 solar masses, although several of the DR4-based fits are statistically poor.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5513
+
+Limits: The radial correlation amplitude is physically motivated but assumed (a fit to Table 1 alone gives 0.1 km/s), and the mocks are test-particle models whose bias does not by itself reproduce a Keplerian slope or the full 22 kpc offset from the DR4 Cepheids. Full-range DR4 fits with baryon model B2 have p = 7×10^-4 to 0.0053 (as low as 3×10^-6 for contracted NFW), and the higher contracted-NFW masses should not be read as agreeing within 1σ with the escape-velocity mass. The joint equilibrium bias at 22 kpc also differs between the convergence table (−3.9 km/s) and the decomposition table (−6.4 km/s), which should be checked.
