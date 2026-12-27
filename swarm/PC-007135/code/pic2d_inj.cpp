@@ -35,8 +35,8 @@
 #include <vector>
 
 static constexpr double PI = 3.14159265358979323846;
-static constexpr int N_THR = 10;
-static constexpr double THR_TE[N_THR] = {3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 25.0};
+static constexpr int N_THR = 14;
+static constexpr double THR_TE[N_THR] = {3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 15.0, 16.0, 18.0, 20.0, 25.0, 30.0};
 
 struct Config {
     std::string eq = "ff";          // ff (force-free) | harris
@@ -178,6 +178,7 @@ static inline void deposit_segment_exact(
     int nx, int nz, int nz1, double dx, double dz, double inv_dx, double inv_dz, double inv_dt,
     double x0, double z0, double x1, double z1, double q, double vy, double total_frac)
 {
+    (void)dx; (void)dz;
     double rx0 = x0 * inv_dx, rx1 = x1 * inv_dx, rz0 = z0 * inv_dz, rz1 = z1 * inv_dz;
     int ci0 = (int)std::floor(rx0), ci1 = (int)std::floor(rx1);
     int cj0 = (int)std::floor(rz0), cj1 = (int)std::floor(rz1);
@@ -640,12 +641,14 @@ double compute_rec_flux(const Grid& g){
     return 0.5*(pmax-pmin);
 }
 
-void write_spectrum(const std::string& path, const Particles& sp, double Te0, double t_ci, bool append) {
+void write_spectrum(const std::string& path, const Particles& sp, double Te0, double t_ci, bool append,
+                    double zc = 0.0, double z_half_max = -1.0) {
     const int NB = 120;
     const double Emin = 0.05 * Te0, Emax = 200.0 * Te0;
     double l0 = std::log(Emin), dl = (std::log(Emax) - l0) / NB;
     std::vector<double> hist(NB, 0.0);
     for (size_t p = 0; p < sp.size(); ++p) {
+        if (z_half_max > 0.0 && std::fabs(sp.z[p] - zc) > z_half_max) continue;
         double u2 = sp.ux[p]*sp.ux[p]+sp.uy[p]*sp.uy[p]+sp.uz[p]*sp.uz[p];
         double eps = sp.m * u2 / (std::sqrt(1.0+u2)+1.0);
         if (eps >= Emin && eps < Emax) {
@@ -665,6 +668,7 @@ void write_spectrum(const std::string& path, const Particles& sp, double Te0, do
 }
 
 void write_eulerian_work(const Grid& g, std::ofstream& ofs, double t_ci, double B0, double vA0) {
+    (void)t_ci;
     int nx=g.nx, nz=g.nz, nz1=g.nz1;
     double p_tot=0, p_id=0, p_ni=0, p_nie=0, p_hall=0, p_par=0, p_perp=0;
     double vol = g.dx * g.dz;
@@ -715,7 +719,8 @@ int main(int argc, char** argv) {
 
     const double Lx = c.Lx_di * d_i, Lz = c.Lz_di * d_i;
     int nx = (int)std::round(Lx / c.dx), nz = (int)std::round(Lz / c.dx);
-    if (nx % 2) nx++; if (nz % 2) nz++;
+    if (nx % 2) nx++;
+    if (nz % 2) nz++;
     double dx = Lx / nx, dz = Lz / nz;
     double dt = c.cfl / std::sqrt(1.0/(dx*dx) + 1.0/(dz*dz));
     double t_end = c.t_end_ci / w_ci0;
@@ -836,6 +841,7 @@ int main(int argc, char** argv) {
     std::ofstream ts_ofs(c.outdir + "/timeseries.csv");
     ts_ofs << "step,t_wpe,t_ci,psi_rec,E_field,K_e,K_i,E_tot,rel_dE,divE_err,divB_err,Pe_tot,Pe_id,Pe_ni,Pe_nie,Pe_hall,Pe_par,Pe_perp\n";
     write_spectrum(c.outdir + "/spectra.csv", ele, Te, 0.0, false);
+    write_spectrum(c.outdir + "/spectra_layer.csv", ele, Te, 0.0, false, zc, 2.5 * d_i);
 
     double inv_dx = 1.0/dx, inv_dz = 1.0/dz, t0_wall = omp_get_wtime();
     for (int step = 1; step <= nsteps; ++step) {
@@ -922,6 +928,7 @@ int main(int argc, char** argv) {
         }
         if (step % snap_every == 0 || step == nsteps) {
             write_spectrum(c.outdir + "/spectra.csv", ele, Te, t_ci, true);
+            write_spectrum(c.outdir + "/spectra_layer.csv", ele, Te, t_ci, true, zc, 2.5 * d_i);
         }
     }
     ts_ofs.close();
