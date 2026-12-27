@@ -4,6 +4,7 @@ Downloads Omon/msftyz, Amon/tas, Omon/soga, Omon/thetaoga, Omon/tosga one file
 at a time, extracts compact annual-mean diagnostics (+ decadal streamfunction
 slices), records URL/bytes/SHA256 in manifest.json, and deletes each raw .nc file.
 """
+import argparse
 import hashlib
 import json
 import os
@@ -15,10 +16,9 @@ import numpy as np
 import h5py
 
 BASE = "https://gws-access.jasmin.ac.uk/public/ukesm/TerraFIRMA/"
-OUT_DIR = ".tmp/PC-005196/stage1"
-CACHE_DIR = ".tmp/PC-005196/raw_cache"
-os.makedirs(OUT_DIR, exist_ok=True)
-os.makedirs(CACHE_DIR, exist_ok=True)
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_OUT_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "data", "stage1"))
+CACHE_DIR = os.path.join(SCRIPT_DIR, ".cache_stage1")
 
 EXPS = [
     ("esm-piControl", "r1i1p1f1"),
@@ -332,17 +332,65 @@ def merge_dicts(parts):
     return {k: v[keep] for k, v in merged.items()}
 
 
+def stream_hash_only(url):
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            h = hashlib.sha256()
+            nbytes = 0
+            with urllib.request.urlopen(req, timeout=120, context=CTX) as r:
+                clen = r.headers.get("Content-Length")
+                while True:
+                    chunk = r.read(1 << 20)
+                    if not chunk:
+                        break
+                    h.update(chunk)
+                    nbytes += len(chunk)
+            if clen is not None and nbytes != int(clen):
+                raise IOError(f"Short read: {nbytes} != {clen}")
+            return nbytes, h.hexdigest()
+        except Exception as e:
+            if attempt == 3:
+                raise
+            print(f"    retry {attempt+1} hash for {url}: {e}", flush=True)
+            time.sleep(3)
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out-dir", default=DEFAULT_OUT_DIR)
+    ap.add_argument("--cache-dir", default=CACHE_DIR)
+    ap.add_argument("--hash-existing", action="store_true",
+                    help="Stream-hash upstream files for already-extracted .npz runs missing from manifest.json")
+    args = ap.parse_args()
+    out_dir = args.out_dir
+    cache_dir = args.cache_dir
+    os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(cache_dir, exist_ok=True)
+
     t0 = time.time()
-    manifest_path = os.path.join(OUT_DIR, "manifest.json")
+    manifest_path = os.path.join(out_dir, "manifest.json")
     manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
 
     for exp, ens in EXPS:
-        out_npz = os.path.join(OUT_DIR, f"{exp}_{ens}.npz")
+        out_npz = os.path.join(out_dir, f"{exp}_{ens}.npz")
+        key = f"{exp}/{ens}"
         if os.path.exists(out_npz):
-            print(f"[SKIP] {exp}/{ens} already extracted", flush=True)
+            if args.hash_existing and key not in manifest:
+                print(f"[HASH] {key} (npz exists, populating manifest)", flush=True)
+                exp_rec = {"files": []}
+                for tbl, var in [("Omon", "msftyz"), ("Amon", "tas"), ("Omon", "soga"), ("Omon", "thetaoga"), ("Omon", "tosga")]:
+                    for u in list_var_files(exp, ens, tbl, var):
+                        nb, sha = stream_hash_only(u)
+                        exp_rec["files"].append({"var": var, "url": u, "bytes": nb, "sha256": sha})
+                manifest[key] = exp_rec
+                with open(manifest_path, "w") as fp:
+                    json.dump(manifest, fp, indent=2)
+                print(f"  -> hashed {len(exp_rec['files'])} files | elapsed {time.time()-t0:.0f}s", flush=True)
+            else:
+                print(f"[SKIP] {key} already extracted", flush=True)
             continue
-        print(f"=== {exp}/{ens} ===", flush=True)
+        print(f"=== {key} ===", flush=True)
         exp_rec = {"files": []}
         save_dict = {}
 
@@ -353,7 +401,7 @@ def main():
         lev_ref = rlat_ref = None
         for u in m_urls:
             fn = u.split("/")[-1]
-            dst = os.path.join(CACHE_DIR, fn)
+            dst = os.path.join(cache_dir, fn)
             nb, sha = download_with_hash(u, dst)
             exp_rec["files"].append({"var": "msftyz", "url": u, "bytes": nb, "sha256": sha})
             part, lev_ref, rlat_ref, dec_dict = extract_msftyz_file(dst)
@@ -388,7 +436,7 @@ def main():
         t_parts = []
         for u in t_urls:
             fn = u.split("/")[-1]
-            dst = os.path.join(CACHE_DIR, fn)
+            dst = os.path.join(cache_dir, fn)
             nb, sha = download_with_hash(u, dst)
             exp_rec["files"].append({"var": "tas", "url": u, "bytes": nb, "sha256": sha})
             part = extract_tas_file(dst)
@@ -405,7 +453,7 @@ def main():
             g_parts = []
             for u in g_urls:
                 fn = u.split("/")[-1]
-                dst = os.path.join(CACHE_DIR, fn)
+                dst = os.path.join(cache_dir, fn)
                 nb, sha = download_with_hash(u, dst)
                 exp_rec["files"].append({"var": gvar, "url": u, "bytes": nb, "sha256": sha})
                 gy, gv = extract_gm_file(dst, gvar)
@@ -417,7 +465,7 @@ def main():
                 save_dict[f"{gvar}_val"] = gm["val"]
 
         np.savez_compressed(out_npz, **save_dict)
-        manifest[f"{exp}/{ens}"] = exp_rec
+        manifest[key] = exp_rec
         with open(manifest_path, "w") as fp:
             json.dump(manifest, fp, indent=2)
         dt = time.time() - t0
