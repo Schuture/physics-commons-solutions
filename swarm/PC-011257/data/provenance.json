@@ -5,7 +5,8 @@
       "citation": "Kang, Chen & Wu (2014), ApJS 215, 5 (arXiv:1409.3233)",
       "url": "https://arxiv.org/html/1409.3233",
       "output_csv": "kang2014_lsp30.csv",
-      "sha256": "0a58b74dc2b8942c9dc491f8e4c5805cb09f0b82315667ba9a6e89947bd7e951",
+      "sha256": "5fb34d4cd6faa6e14d4c08724f9180bd471ad3545fe80d84f25a0113ce37599f",
+      "sha256_crlf": "0a58b74dc2b8942c9dc491f8e4c5805cb09f0b82315667ba9a6e89947bd7e951",
       "n_rows": 30,
       "notes": "Parsed directly from HTML Tables 1 & 2 (IR-torus one-zone fits). All P_k in Table 2 are ONE-SIDED (Eq. 2: pi R^2 Gamma^2 c U'_k), while P_jet^151 (Eq. 7) calibrates TWO-SIDED lobe power."
     },
@@ -15,7 +16,8 @@
       "git_commit": "bc3731f2a59ac58c68a82698c28df9b32e442ec0",
       "commit_date": "2024-07-15T11:12:43Z",
       "output_csv": "rodrigues2024_324_clean.csv",
-      "sha256": "4b924efba9849dcfc55e8c3fa19670fc7e877795c71fb09ed1229972acddf5e2",
+      "sha256": "e035b3c5738d37b7751441ace24b448e970e77ad7391a53eea98237909aba445",
+      "sha256_crlf": "4b924efba9849dcfc55e8c3fa19670fc7e877795c71fb09ed1229972acddf5e2",
       "n_rows": 324,
       "upstream_bugs_flagged": [
         "Fermi Name column is identical across all 324 rows (['3FGL J2036.8-2830']); dropped and keyed on CGRABS Name (324 unique).",

@@ -136,6 +136,27 @@ def cooled_electron_steady_state_ratio(gmin, gmax, alpha, gcool):
     return float(np.sum(wt * g_f) / np.sum(wt * g0))
 
 
+_LAG_TAU, _LAG_WTS = np.polynomial.laguerre.laggauss(32)
+_GL_G_U, _GL_G_W = np.polynomial.legendre.leggauss(48)
+
+
+def cooled_electron_exact_ss_ratio(gmin, gmax, alpha, gcool):
+    """Exact exponential-escape steady-state cooling ratio <g_ss>/<g_inj> for continuous
+    power-law injection Q(g0) ~ g0^-alpha on [gmin, gmax] with Thomson cooling dg/dt = -g^2/(gcool*t_esc)
+    and escape rate 1/t_esc. Since particle ages inside the blob follow p(tau) = exp(-tau) on [0, inf)
+    with tau = t/t_esc and g(g0, tau) = max(1, g0 / (1 + tau*g0/gcool)), exact Gauss-Laguerre
+    integration over tau gives the steady-state average energy with exact number conservation.
+    """
+    lg = 0.5 * (math.log(gmax) - math.log(gmin)) * _GL_G_U + 0.5 * (math.log(gmax) + math.log(gmin))
+    g0 = np.exp(lg)
+    wt_g = 0.5 * (math.log(gmax) - math.log(gmin)) * _GL_G_W * (g0 ** (1.0 - alpha))
+    g_f = np.maximum(1.0, g0[:, None] / (1.0 + _LAG_TAU[None, :] * (g0[:, None] / gcool)))
+    g_mean_tau = (wt_g @ g_f) / np.sum(wt_g)
+    g_mean_ss = float(_LAG_WTS @ g_mean_tau)
+    g_mean_inj = float((wt_g @ g0) / np.sum(wt_g))
+    return g_mean_ss / g_mean_inj
+
+
 # ---------------------------------------------------------------------------
 # Full Klein-Nishina + axisymmetric/flattened-BLR Compton-rocket integrator
 # ---------------------------------------------------------------------------
@@ -210,27 +231,39 @@ def blr_angle_distribution(n_mu, r_ratio=0.5, theta_blr_deg=90.0):
     Each shell element emits isotropically toward the jet; inverse-square weighting
     accounts for exact distance d^2 = R_BLR^2 + R_diss^2 - 2 R_BLR R_diss cos(alpha).
     Also returns exact dilution factor u_ratio = U_BLR(R_diss) / U_BLR(0).
+
+    Uses the exact analytic change of variables s = ln(1 + r^2 - 2 r cos(alpha))
+    so d(cos alpha)/d^2 = -ds/(2r) is constant, eliminating the near-shell 1/d^2
+    near-singularity at r -> 1 and achieving exact u_ratio and <1e-6 F'_z error.
     """
     if r_ratio == 0.0 and theta_blr_deg >= 89.99:
         u, w = np.polynomial.legendre.leggauss(n_mu)
         return u, 0.5 * w, 1.0
 
     sin_tb = math.sin(math.radians(theta_blr_deg))
-    # Integrate over cos(alpha) in [-sin_tb, +sin_tb]
+    if r_ratio < 1e-6:
+        u, w = np.polynomial.legendre.leggauss(n_mu)
+        ca = sin_tb * u
+        d2 = 1.0 + r_ratio**2 - 2.0 * r_ratio * ca
+        mu = (r_ratio - ca) / np.sqrt(d2)
+        raw_w = w / d2
+        return mu, raw_w / np.sum(raw_w), float(0.5 * np.sum(raw_w))
+
+    # Exact change of variable s = ln(d^2) on [d2_min, d2_max], written cancellation-free near r=1
+    omr2 = (1.0 - r_ratio) ** 2
+    d2_min = max(omr2 + 2.0 * r_ratio * (1.0 - sin_tb), 1e-6)
+    d2_max = (1.0 + r_ratio) ** 2 - 2.0 * r_ratio * (1.0 - sin_tb)
+    s_lo = math.log(d2_min)
+    s_hi = math.log(d2_max)
     u, w = np.polynomial.legendre.leggauss(n_mu)
-    ca = sin_tb * u
-    # Avoid exact hit at r_ratio=1, ca=1 (cap minimum separation slightly only if r_ratio==1)
-    d2 = np.maximum(1.0 + r_ratio**2 - 2.0 * r_ratio * ca, 1e-6)
+    s = 0.5 * (s_hi - s_lo) * u + 0.5 * (s_hi + s_lo)
+    d2 = np.exp(s)
     d = np.sqrt(d2)
-    # Photon travels from BLR element (R_BLR sin a, R_BLR cos a) to jet (0, R_diss):
-    # dz = R_diss - R_BLR cos(alpha) => mu = (r_ratio - ca) / d
+    ca = 1.0 - (d2 - omr2) / (2.0 * r_ratio)
     mu = (r_ratio - ca) / d
-    raw_w = w / d2
-    # Normalize relative to full spherical shell at r=0 (which has int_{-1}^1 d(ca)/1 = 2)
-    # For flattened BLR with fixed total reprocessed luminosity L_BLR = f_BLR * L_disk,
-    # area element is proportional to 1 / (2 sin_tb), so U(0) is invariant to flattening!
-    u_ratio = float(0.5 * np.sum(raw_w))  # normalized so full shell at r=0 gives u_ratio = 1
-    wt = raw_w / np.sum(raw_w)
+    # Exact analytic dilution normalized to full shell at r=0 (u_ratio(0) = 1):
+    u_ratio = (s_hi - s_lo) / (4.0 * r_ratio * sin_tb)
+    wt = 0.5 * w
     return mu, wt, u_ratio
 
 
@@ -396,11 +429,14 @@ def cr_xi_over_A_max(
     enth_lepton_factor=4.0 / 3.0,
     u_B_over_n_e=0.0,
     kappa_B=5.0 / 3.0,
+    u_p_rel_over_n_e=0.0,
+    enth_p_rel_factor=4.0 / 3.0,
 ):
-    """Exact maximum allowed xi / A from Compton-rocket deceleration constraint:
+    """Exact maximum allowed xi_cold / A from Compton-rocket deceleration constraint:
       |dGamma/dt_lab| * t_dyn_lab / Gamma <= delta_frac
     where dGamma/dt_lab = beta * c * n'_e * fz_avg / w',
-      w' = n'_e * [(A/xi) * m_p c^2 + enth_lepton_factor * <g> * m_e c^2 + kappa_B * u_B / n'_e].
+      w' = n'_e * [(A/xi_cold) * m_p c^2 + enth_lepton_factor * <g> * m_e c^2
+                   + kappa_B * u_B / n'_e + enth_p_rel_factor * u_p_rel / n'_e].
     If fz_avg >= 0 (no drag, or net thrust from behind), returns +inf!
     If required inertia exceeds even pure e-p with xi/A = 1, returns value < 1 (signaling
     that even a pure e-p jet would decelerate unless dissipation occurs outside the BLR!).
@@ -410,7 +446,11 @@ def cr_xi_over_A_max(
     beta_b = math.sqrt(1.0 - 1.0 / (Gamma_bulk * Gamma_bulk))
     # Required enthalpy per lepton:
     w_req_per_e = (beta_b * C_LIGHT * abs(fz_avg) * t_dyn_lab) / (Gamma_bulk * delta_frac)
-    other = enth_lepton_factor * g_mean * M_E_C2_ERG + kappa_B * u_B_over_n_e
+    other = (
+        enth_lepton_factor * g_mean * M_E_C2_ERG
+        + kappa_B * u_B_over_n_e
+        + enth_p_rel_factor * u_p_rel_over_n_e
+    )
     ion_req = w_req_per_e - other
     if ion_req <= 0.0:
         return math.inf
@@ -587,6 +627,70 @@ def run_unit_tests():
     f_3c_2s = (xi_3c_2s - 1.0) / (2.0 * xi_3c_2s)
     print(f"[Test H] Liodakis+ (2022a) 3C 279 (B=43G, d=18.3): 3sig xi_min={xi_3c:.2f} (f>={f_3c:.3f}) | 2sig xi_min={xi_3c_2s:.2f} (f>={f_3c_2s:.3f}; paper 2sig MC over d=18.3+/-1.9 gives f>=0.43)")
     assert 0.41 < f_3c < 0.47
+
+    # Test I: Exact lepto-hadronic ion-number decomposition & relativistic-proton CR inertia
+    gp_mean_t, _ = single_pl_moments(100.0, 1.0e6, 1.0)
+    Pp0_t = 1.0e45
+    Pp_rel_t = 5.0e45
+    xi_had_max_t = gp_mean_t * (Pp0_t / Pp_rel_t)
+    # Total proton power at n'_{p,cold}=0 (xi = xi_had_max) must identically equal Pp_rel_t:
+    P_boundary = Pp0_t / xi_had_max_t + Pp_rel_t * (1.0 - 1.0 / gp_mean_t)
+    rel_err_had = abs(P_boundary - Pp_rel_t) / Pp_rel_t
+    cr_no_p = cr_xi_over_A_max(-1.0e-19, 100.0, 15.0, 1.0e7, delta_frac=0.5)
+    cr_with_p = cr_xi_over_A_max(-1.0e-19, 100.0, 15.0, 1.0e7, delta_frac=0.5, u_p_rel_over_n_e=5.0 * M_P_C2_ERG)
+    print(f"[Test I] Lepto-hadronic boundary rel_err={rel_err_had:.2e}, CR inertia check: no_prel={cr_no_p:.3f} -> with_prel={cr_with_p}")
+    assert rel_err_had < 1e-14 and cr_with_p > cr_no_p
+
+    # Test J: Exact log-d^2 near-shell BLR dilution & exact exponential-escape steady-state cooling
+    _, _, ur_101 = blr_angle_distribution(32, r_ratio=1.01, theta_blr_deg=90.0)
+    ur_101_exact = math.log((1.01 + 1.0) ** 2 / (1.01 - 1.0) ** 2) / (4.0 * 1.01)
+    err_ur = abs(ur_101 - ur_101_exact) / ur_101_exact
+    f_ss_slow = cooled_electron_exact_ss_ratio(50.0, 1.0e4, 2.3, 1.0e9)
+    f_ss_mid = cooled_electron_exact_ss_ratio(50.0, 1.0e4, 2.3, 100.0)
+    f_pulse_mid = cooled_electron_steady_state_ratio(50.0, 1.0e4, 2.3, 100.0)
+    print(f"[Test J] Near-shell BLR log-d^2 u_ratio(r=1.01) rel_err={err_ur:.2e}; exact SS cooling slow={f_ss_slow:.6f}, mid f_ss/f_pulse={f_ss_mid/f_pulse_mid:.3f}")
+    assert err_ur < 1e-14 and abs(f_ss_slow - 1.0) < 1e-4 and f_ss_mid > f_pulse_mid
+
+    # Test K: Exact one-zone Syn+SSC+EC-IR similarity transformation at R = c*delta*t_var/(1+z) (Case C)
+    lam_k = 2.5  # representative (1+z)
+    B_k, d_k, R_k, ne_k = 1.2, 15.0, 4.0e16, 1.0e3
+    gm_k, gb_k, gx_k, p1_k, p2_k = 50.0, 1.0e3, 1.0e6, 2.2, 3.8
+    U_ir_k = 2.12e-4
+    _, g1_1, g2_1 = broken_pl_moments(gm_k, gb_k, gx_k, p1_k, p2_k)
+    UB_1 = B_k * B_k / (8.0 * math.pi)
+    Nt_1 = (4.0 / 3.0) * math.pi * (R_k**3) * ne_k
+    Lsyn_1 = (d_k**4) * Nt_1 * (4.0 / 3.0) * SIGMA_T * C_LIGHT * UB_1 * g2_1
+    Usyn_1 = (Lsyn_1 / (d_k**4)) / (4.0 * math.pi * R_k * R_k * C_LIGHT)
+    Lec_1 = (d_k**4) * Nt_1 * (4.0 / 3.0) * SIGMA_T * C_LIGHT * (d_k * d_k * U_ir_k) * g2_1
+    Lssc_1 = (d_k**4) * Nt_1 * (4.0 / 3.0) * SIGMA_T * C_LIGHT * Usyn_1 * g2_1
+    PB_1 = math.pi * R_k * R_k * d_k * d_k * C_LIGHT * UB_1
+    Pe_1 = math.pi * R_k * R_k * d_k * d_k * C_LIGHT * ne_k * g1_1 * M_E_C2_ERG
+    Pp_1 = math.pi * R_k * R_k * d_k * d_k * C_LIGHT * ne_k * M_P_C2_ERG
+    # Case C scaling: d' = d*lam^(1/4), B' = B*lam^(1/4), g' = g*lam^(-1/4), R' = R*lam^(-3/4), N_tot' = N_tot/lam
+    d_2 = d_k * (lam_k**0.25)
+    B_2 = B_k * (lam_k**0.25)
+    R_2 = R_k * (lam_k**-0.75)
+    Nt_2 = Nt_1 / lam_k
+    ne_2 = Nt_2 / ((4.0 / 3.0) * math.pi * (R_2**3))
+    _, g1_2, g2_2 = broken_pl_moments(gm_k * (lam_k**-0.25), gb_k * (lam_k**-0.25), gx_k * (lam_k**-0.25), p1_k, p2_k)
+    UB_2 = B_2 * B_2 / (8.0 * math.pi)
+    Lsyn_2 = (d_2**4) * Nt_2 * (4.0 / 3.0) * SIGMA_T * C_LIGHT * UB_2 * g2_2
+    Usyn_2 = (Lsyn_2 / (d_2**4)) / (4.0 * math.pi * R_2 * R_2 * C_LIGHT)
+    Lec_2 = (d_2**4) * Nt_2 * (4.0 / 3.0) * SIGMA_T * C_LIGHT * (d_2 * d_2 * U_ir_k) * g2_2
+    Lssc_2 = (d_2**4) * Nt_2 * (4.0 / 3.0) * SIGMA_T * C_LIGHT * Usyn_2 * g2_2
+    PB_2 = math.pi * R_2 * R_2 * d_2 * d_2 * C_LIGHT * UB_2
+    Pe_2 = math.pi * R_2 * R_2 * d_2 * d_2 * C_LIGHT * ne_2 * g1_2 * M_E_C2_ERG
+    Pp_2 = math.pi * R_2 * R_2 * d_2 * d_2 * C_LIGHT * ne_2 * M_P_C2_ERG
+    err_k = max(
+        abs(Lsyn_2 - Lsyn_1) / Lsyn_1,
+        abs(Lec_2 - Lec_1) / Lec_1,
+        abs(Lssc_2 - Lssc_1) / Lssc_1,
+        abs(PB_2 - PB_1 * (lam_k**-0.5)) / (PB_1 * (lam_k**-0.5)),
+        abs(Pe_2 - Pe_1) / Pe_1,
+        abs(Pp_2 - Pp_1 * (lam_k**0.25)) / (Pp_1 * (lam_k**0.25)),
+    )
+    print(f"[Test K] Exact Syn+SSC+EC-IR similarity refit (Case C, 1+z={lam_k:.1f}): max_rel_err={err_k:.2e}")
+    assert err_k < 1e-13
 
     print("ALL UNIT TESTS PASSED.")
 

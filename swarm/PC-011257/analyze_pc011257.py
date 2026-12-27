@@ -3,7 +3,7 @@
 Two-sided per-source and population bounds on the comoving lepton-to-ion ratio
 xi = (n'_{e-} + n'_{e+}) / n'_i in gamma-ray-bright blazar jets.
 
-Runs on 1 CPU core in ~30 seconds. Produces compact CSV/JSON outputs and figures.
+Runs on 1 CPU core in ~115 seconds. Produces compact CSV/JSON outputs and figures.
 """
 import csv
 import json
@@ -83,6 +83,13 @@ def make_log_grid_pdf_pl(gmin, gmax, alpha, n_g=48):
     pdf = integrand * w
     pdf /= np.sum(pdf)
     return g, pdf
+
+
+def is_feasible_window(xi_min, xi_max):
+    """True iff there exists a finite xi/A in [xi_min, xi_max].
+    Explicitly rejects xi_min == +inf (power-infeasible) even when xi_max == +inf!
+    """
+    return math.isfinite(xi_min) and (xi_min <= xi_max)
 
 
 def solve_xi_min_power(P_p0, P_B, P_e, P_cap, ion_floor=1.0):
@@ -328,6 +335,54 @@ def part3_kang2014_analysis():
     a_pb = np.array(dlogPB_noz)
     m28 = np.abs(a_pb) < 0.05
     opz2 = np.array([(1.0 + r["z"]) ** 2 for r in rows])
+
+    # First-principles P_r radiative audit: test directly whether Kang's SED fit used R_noz or R_z!
+    # P_r = pi R^2 Gamma^2 c U'_r = (1/4) Gamma^2 L'_rad (synchrotron + SSC + IR torus U_IR = 2.12e-4 erg/cm^3).
+    U_ir_audit = 2.12e-4
+    dPr_noz, dPr_z, ssc_fracs, pr_caseB_ratios = [], [], [], []
+    for idx_r, r in enumerate(rows):
+        z, d, B = r["z"], r["delta"], r["B_G"]
+        tv_eff = 0.43 if idx_r in (5, 6) else r["t_var_used_day"]
+        gb = r["gamma_b"]
+        I0_a, _, g2m_a = ph.broken_pl_moments(r["gamma_min"], gb, 100.0 * gb, r["p1"], r["p2"])
+        ne_a = r["N0_cm3"] * I0_a
+        R_n = ph.C_LIGHT * d * (tv_eff * 86400.0)
+        Up_B_a = B * B / (8.0 * math.pi)
+        Up_ir_a = (4.0 / 3.0) * (d * d) * U_ir_audit
+        Lp_syn_n = (4.0 / 3.0) * ph.SIGMA_T * ph.C_LIGHT * Up_B_a * ((4.0 / 3.0) * math.pi * R_n**3) * ne_a * g2m_a
+        Up_syn_n = (3.0 / 4.0) * Lp_syn_n / (4.0 * math.pi * R_n**2 * ph.C_LIGHT)
+        Lp_tot_n = Lp_syn_n * (1.0 + (Up_syn_n + Up_ir_a) / Up_B_a)
+        pr_n = math.log10(0.25 * d * d * Lp_tot_n)
+        Lp_syn_z = Lp_syn_n / ((1.0 + z) ** 3)
+        Up_syn_z = Up_syn_n / (1.0 + z)
+        pr_z = math.log10(0.25 * d * d * Lp_syn_z * (1.0 + (Up_syn_z + Up_ir_a) / Up_B_a))
+        dPr_noz.append(r["log10_Pr_1s"] - pr_n)
+        dPr_z.append(r["log10_Pr_1s"] - pr_z)
+        ssc_fracs.append(Up_syn_n / (Up_B_a + Up_syn_n + Up_ir_a))
+        pr_caseB_ratios.append((Up_B_a + ((1.0 + z) ** 2) * Up_syn_n + Up_ir_a) / (Up_B_a + Up_syn_n + Up_ir_a))
+    lz_a = np.array([math.log10(1.0 + r["z"]) for r in rows])
+    dPr_noz_a, dPr_z_a = np.array(dPr_noz), np.array(dPr_z)
+    pr_audit = {
+        "U_ir_erg_cm3": U_ir_audit,
+        "R_noz_all30_med_dex": float(np.median(dPr_noz_a)),
+        "R_noz_all30_std_dex": float(np.std(dPr_noz_a)),
+        "R_noz_28_slope_vs_log1pz": float(np.polyfit(lz_a[m28], dPr_noz_a[m28], 1)[0]),
+        "R_z_28_med_dex": float(np.median(dPr_z_a[m28])),
+        "R_z_28_std_dex": float(np.std(dPr_z_a[m28])),
+        "R_z_28_slope_vs_log1pz": float(np.polyfit(lz_a[m28], dPr_z_a[m28], 1)[0]),
+        "R_z_28_corr_with_log1pz": float(np.corrcoef(lz_a[m28], dPr_z_a[m28])[0, 1]),
+        "ssc_fraction_med": float(np.median(ssc_fracs)),
+        "ssc_fraction_p84": float(np.percentile(ssc_fracs, 84)),
+        "ssc_fraction_max": float(np.max(ssc_fracs)),
+        "caseB_Pr_ratio_med": float(np.median(pr_caseB_ratios)),
+        "caseB_Pr_ratio_p84": float(np.percentile(pr_caseB_ratios, 84)),
+        "caseB_Pr_ratio_max": float(np.max(pr_caseB_ratios)),
+        "per_source_log1pz": [float(x) for x in lz_a],
+        "per_source_dPr_noz": [float(x) for x in dPr_noz_a],
+        "per_source_dPr_z": [float(x) for x in dPr_z_a],
+        "per_source_is_normal28": [bool(x) for x in m28],
+    }
+
     kang_audit = {
         "n_matching_R_no_1pz": int(m28.sum()),
         "max_abs_dlogPB_28": float(np.max(np.abs(a_pb[m28]))),
@@ -337,73 +392,100 @@ def part3_kang2014_analysis():
         "one_plus_z_sq_min": float(opz2.min()), "one_plus_z_sq_med": float(np.median(opz2)), "one_plus_z_sq_max": float(opz2.max()),
         "n_tvar_missing_default_1d": n_tvar_missing,
         "tvar_outliers": tvar_outliers,
+        "pr_radiative_audit": pr_audit,
     }
     print(f"  [R1 AUDIT] Kang Table 2 matches R=c*d*t_var (no 1/(1+z)): {kang_audit['n_matching_R_no_1pz']}/30 rows (max|dlogPB|={kang_audit['max_abs_dlogPB_28']:.4f}, dlogPe={kang_audit['max_abs_dlogPe_28']:.4f}, dlogPp={kang_audit['max_abs_dlogPp_28']:.4f} dex)")
     print(f"  [R1 AUDIT] (1+z)^2 inflation: {kang_audit['one_plus_z_sq_min']:.2f}--{kang_audit['one_plus_z_sq_max']:.2f}x (med {kang_audit['one_plus_z_sq_med']:.2f}x); {n_tvar_missing}/30 lack measured t_var; outliers={tvar_outliers}")
+    print(f"  [Pr AUDIT] 0.25*G^2*L'(U_IR=2.12e-4): R_noz(all 30) med={pr_audit['R_noz_all30_med_dex']:+.3f} std={pr_audit['R_noz_all30_std_dex']:.3f} dex (slope={pr_audit['R_noz_28_slope_vs_log1pz']:+.2f}) vs R_z(28) slope={pr_audit['R_z_28_slope_vs_log1pz']:+.2f} (r={pr_audit['R_z_28_corr_with_log1pz']:+.3f}, std={pr_audit['R_z_28_std_dex']:.3f} dex); SSC frac med={pr_audit['ssc_fraction_med']:.3f}")
 
     # Deterministic scenario table per source (ALL TWO-SIDED!)
+    # Primary results lead with (1+z)^2-corrected Case A & Case B; published Table 2 kept as comparison.
     mu_blr_05, w_blr_05, ur_05 = ph.blr_angle_distribution(24, r_ratio=0.5, theta_blr_deg=90.0)
     mu_iso, w_iso, _ = ph.blr_angle_distribution(24, r_ratio=0.0, theta_blr_deg=90.0)
     per_src = []
+    outlier_recomp_inf = {"GS13": 0, "W10": 0, "InIC": 0}
     for i, r in enumerate(rows):
         L151 = float(L151_arr[i])
         PB_1s = 10 ** r["log10_PB_1s"]
         Pe_1s = 10 ** r["log10_Pe_1s"]
         Pp0_1s = 10 ** r["log10_Pp_1s"]
         Pr_1s = 10 ** r["log10_Pr_1s"]
-        # TWO-SIDED powers:
+        # TWO-SIDED published powers (comparison only):
         PB_k1 = 2.0 * PB_1s
         PB_k43 = 2.0 * (4.0 / 3.0) * PB_1s
         PB_k53 = 2.0 * (5.0 / 3.0) * PB_1s
-        PB_k2 = 2.0 * 2.0 * PB_1s
         Pe = 2.0 * Pe_1s
         Pp0 = 2.0 * Pp0_1s
         Pr = 2.0 * Pr_1s
 
         # Lobe power calibrations (two-sided erg/s)
         Q_gs13 = 10 ** r["log10_Pjet151"]  # Kang Table 2 published Eq. 7 (ref [52] = Godfrey & Shabala 2013)
-        Q_w5 = ph.Q_lobe_willott1999(L151, f_W=5.0)
         Q_w10 = ph.Q_lobe_willott1999(L151, f_W=10.0)
         Q_w20 = ph.Q_lobe_willott1999(L151, f_W=20.0)
         Q_in_ic = ph.Q_lobe_ineson2017_ic(L151)
         Q_in_eq = ph.Q_lobe_ineson2017_eq(L151)
         Q_gs16 = ph.Q_lobe_gs16_debiased(L151, L151_med, ph.Q_lobe_ineson2017_ic(L151_med), beta_L=0.3)
 
-        # Scenarios (xi/A_min):
-        s1_gs13_2s, st1 = solve_xi_min_power(Pp0, PB_k1, Pe, Q_gs13)         # isolates exact 2x convention shift
-        s2_w10, st2 = solve_xi_min_power(Pp0, PB_k53, Pe, Q_w10)            # Willott f=10, kappa_B=5/3
-        s3_in_ic, st3 = solve_xi_min_power(Pp0, PB_k53, Pe, Q_in_ic)        # Ineson 2017 IC FRII
-        s4_in_eq, st4 = solve_xi_min_power(Pp0, PB_k53, Pe, Q_in_eq)        # Ineson 2017 equipartition
-        s5_gs16, st5 = solve_xi_min_power(Pp0, PB_k53, Pe, Q_gs16)          # GS16 flattened slope
-        s7_cons, st7 = solve_xi_min_power(Pp0, PB_k43, Pe, Q_w20 / 0.1)     # extreme f_W=20, f_duty=0.1
-
-        # R1 (1+z)^2 bug sensitivity: Case A (Table 2 only: divide PB, Pe, Pp0 by (1+z)^2),
-        # Case B (if SED fit used R=c*d*t_var: divide PB by (1+z)^2, multiply BOTH Pe and Pp0 by (1+z) to preserve Pe/Pp0!)
+        # (1+z)^2 correction assumptions (PRIMARY):
+        # Case A (Table 2 bug only): divide PB, Pe, Pp0 by (1+z)^2.
+        # Case B (SED fit also used R = c*delta*t_var; preserve N_tot ~ R^3 N_0 at fixed B, delta):
+        #   divide PB by (1+z)^2, multiply Pe and Pp0 by (1+z).
         opz = 1.0 + r["z"]
         opz2 = opz * opz
         s_gs13_A, st_gs13_A = solve_xi_min_power(Pp0 / opz2, PB_k1 / opz2, Pe / opz2, Q_gs13)
         s_w10_A, st_w10_A = solve_xi_min_power(Pp0 / opz2, PB_k53 / opz2, Pe / opz2, Q_w10)
         s_in_A, st_in_A = solve_xi_min_power(Pp0 / opz2, PB_k53 / opz2, Pe / opz2, Q_in_ic)
+        s_ineq_A, st_ineq_A = solve_xi_min_power(Pp0 / opz2, PB_k53 / opz2, Pe / opz2, Q_in_eq)
+        s_gs16_A, st_gs16_A = solve_xi_min_power(Pp0 / opz2, PB_k53 / opz2, Pe / opz2, Q_gs16)
+        s_cons_A, st_cons_A = solve_xi_min_power(Pp0 / opz2, PB_k43 / opz2, Pe / opz2, Q_w20 / 0.1)
+
         s_gs13_B, st_gs13_B = solve_xi_min_power(Pp0 * opz, PB_k1 / opz2, Pe * opz, Q_gs13)
         s_w10_B, st_w10_B = solve_xi_min_power(Pp0 * opz, PB_k53 / opz2, Pe * opz, Q_w10)
         s_in_B, st_in_B = solve_xi_min_power(Pp0 * opz, PB_k53 / opz2, Pe * opz, Q_in_ic)
+        s_ineq_B, st_ineq_B = solve_xi_min_power(Pp0 * opz, PB_k53 / opz2, Pe * opz, Q_in_eq)
+        s_gs16_B, st_gs16_B = solve_xi_min_power(Pp0 * opz, PB_k53 / opz2, Pe * opz, Q_gs16)
+        s_cons_B, st_cons_B = solve_xi_min_power(Pp0 * opz, PB_k43 / opz2, Pe * opz, Q_w20 / 0.1)
 
-        # Also legacy 1-sided Kang benchmark (1-sided Pp0/(Q_gs13 - PB_1s - Pe_1s))
-        s0_kang_1s, _ = solve_xi_min_power(Pp0_1s, PB_1s, Pe_1s, Q_gs13)
-
-        # Upper bounds: Tavecchio+2025 Eq. (7) (using delta_nth, NOT Doppler!) + KN Compton-rocket
+        # Outlier sensitivity check: recompute strictly from Table 1 t_var & R=c*delta*t_var/(1+z)
         gb = r["gamma_b"]
         gmax = 100.0 * gb
-        _, g_mean, g2_mean = ph.broken_pl_moments(r["gamma_min"], gb, gmax, r["p1"], r["p2"])
+        I0_k, g_mean, g2_mean = ph.broken_pl_moments(r["gamma_min"], gb, gmax, r["p1"], r["p2"])
+        R_z_t1 = ph.C_LIGHT * r["delta"] * (r["t_var_used_day"] * 86400.0) / opz
+        pb1_t1 = 2.0 * math.pi * R_z_t1**2 * (r["delta"] ** 2) * ph.C_LIGHT * (r["B_G"] ** 2) / (8.0 * math.pi)
+        pe_t1 = 2.0 * math.pi * R_z_t1**2 * (r["delta"] ** 2) * ph.C_LIGHT * r["N0_cm3"] * I0_k * g_mean * ph.M_E_C2_ERG
+        pp_t1 = 2.0 * math.pi * R_z_t1**2 * (r["delta"] ** 2) * ph.C_LIGHT * r["N0_cm3"] * I0_k * ph.M_P_C2_ERG
+        if solve_xi_min_power(pp_t1, pb1_t1, pe_t1, Q_gs13)[1] == "infeasible":
+            outlier_recomp_inf["GS13"] += 1
+        if solve_xi_min_power(pp_t1, (5.0 / 3.0) * pb1_t1, pe_t1, Q_w10)[1] == "infeasible":
+            outlier_recomp_inf["W10"] += 1
+        if solve_xi_min_power(pp_t1, (5.0 / 3.0) * pb1_t1, pe_t1, Q_in_ic)[1] == "infeasible":
+            outlier_recomp_inf["InIC"] += 1
+
+        # Published Table 2 powers (comparison only)
+        s1_gs13_2s, st1 = solve_xi_min_power(Pp0, PB_k1, Pe, Q_gs13)
+        s2_w10, st2 = solve_xi_min_power(Pp0, PB_k53, Pe, Q_w10)
+        s3_in_ic, st3 = solve_xi_min_power(Pp0, PB_k53, Pe, Q_in_ic)
+        s4_in_eq, st4 = solve_xi_min_power(Pp0, PB_k53, Pe, Q_in_eq)
+        s5_gs16, st5 = solve_xi_min_power(Pp0, PB_k53, Pe, Q_gs16)
+        s7_cons, st7 = solve_xi_min_power(Pp0, PB_k43, Pe, Q_w20 / 0.1)
+        s0_kang_1s, _ = solve_xi_min_power(Pp0_1s, PB_1s, Pe_1s, Q_gs13)
+
+        # Max feasible duty cycles (Ineson IC): Case A, Case B, Published
+        f_duty_max_ep_A = Q_in_ic / ((PB_k53 + Pe + Pp0) / opz2)
+        f_duty_max_pair_A = Q_in_ic / ((PB_k53 + Pe) / opz2)
+        f_duty_max_ep_B = Q_in_ic / (PB_k53 / opz2 + (Pe + Pp0) * opz)
+        f_duty_max_pair_B = Q_in_ic / (PB_k53 / opz2 + Pe * opz)
+        f_duty_max_ep_pub = Q_in_ic / (PB_k53 + Pe + Pp0)
+        f_duty_max_pair_pub = Q_in_ic / (PB_k53 + Pe)
+
+        # Upper bounds: Tavecchio+2025 Eq. (7) (using delta_nth, NOT Doppler!) + KN Compton-rocket
         xi_tav_e1 = ph.tavecchio2025_xi_over_A_max(g_mean, delta_nth=1.0, eps_e=1.0, Gamma_u=2.0)
         xi_tav_e01_pure = ph.tavecchio2025_xi_over_A_max(g_mean, delta_nth=1.0, eps_e=0.1, Gamma_u=2.0)
         xi_tav_e01_hyb = ph.tavecchio2025_xi_over_A_max(g_mean, delta_nth=0.1, eps_e=0.1, Gamma_u=2.0)
         xi_tav_e1_Gu3 = ph.tavecchio2025_xi_over_A_max(g_mean, delta_nth=1.0, eps_e=1.0, Gamma_u=3.0)
-        f_duty_max_ep = Q_in_ic / (PB_k53 + Pe + Pp0)
-        f_duty_max_pair = Q_in_ic / (PB_k53 + Pe)
 
         gg, pp = make_log_grid_pdf_bpl(r["gamma_min"], gb, gmax, r["p1"], r["p2"], n_g=32)
-        t_dyn = (r["delta"] ** 2) * (r["t_var_used_day"] * 86400.0) / (1.0 + r["z"])
+        t_dyn = (r["delta"] ** 2) * (r["t_var_used_day"] * 86400.0) / opz
         fz_blr, _ = ph.comoving_kn_rates_distribution(gg, pp, r["delta"], 10.2, 2.65e-2 * ur_05, mu_blr_05, w_blr_05, 16, 16, thomson_only=False)
         fz_ir, _ = ph.comoving_kn_rates_distribution(gg, pp, r["delta"], 0.3, 2.12e-4, mu_iso, w_iso, 16, 16, thomson_only=False)
         xi_cr_blr = ph.cr_xi_over_A_max(fz_blr, g_mean, r["delta"], t_dyn, delta_frac=0.5)
@@ -413,30 +495,47 @@ def part3_kang2014_analysis():
             "j2000_name": r["j2000_name"], "source_name": r["source_name"], "z": r["z"],
             "F151_Jy": r["F151_Jy"], "log10_L151": math.log10(L151),
             "gamma_min": r["gamma_min"], "g_mean": g_mean, "delta": r["delta"], "B_G": r["B_G"],
-            "log10_Pjet_2s": math.log10(Pp0 + PB_k53 + Pe), "log10_Pr_2s": math.log10(Pr),
+            "log10_Pjet_2s_caseA": math.log10((Pp0 + PB_k53 + Pe) / opz2),
+            "log10_Pjet_2s_caseB": math.log10(PB_k53 / opz2 + (Pp0 + Pe) * opz),
+            "log10_Pjet_2s_pub": math.log10(Pp0 + PB_k53 + Pe),
+            "log10_Pr_2s": math.log10(Pr),
             "log10_Q_gs13": math.log10(Q_gs13), "log10_Q_w10": math.log10(Q_w10),
             "log10_Q_in_ic": math.log10(Q_in_ic), "log10_Q_in_eq": math.log10(Q_in_eq),
+            # Primary (1+z)^2-corrected Case A & Case B bounds
+            "xiA_min_gs13_caseA": s_gs13_A, "st_gs13_caseA": st_gs13_A,
+            "xiA_min_w10_caseA": s_w10_A, "st_w10_caseA": st_w10_A,
+            "xiA_min_in_ic_caseA": s_in_A, "st_in_ic_caseA": st_in_A,
+            "xiA_min_in_eq_caseA": s_ineq_A, "st_in_eq_caseA": st_ineq_A,
+            "xiA_min_gs16_caseA": s_gs16_A, "st_gs16_caseA": st_gs16_A,
+            "xiA_min_cons_caseA": s_cons_A, "st_cons_caseA": st_cons_A,
+            "xiA_min_gs13_caseB": s_gs13_B, "st_gs13_caseB": st_gs13_B,
+            "xiA_min_w10_caseB": s_w10_B, "st_w10_caseB": st_w10_B,
+            "xiA_min_in_ic_caseB": s_in_B, "st_in_ic_caseB": st_in_B,
+            "xiA_min_in_eq_caseB": s_ineq_B, "st_in_eq_caseB": st_ineq_B,
+            "xiA_min_gs16_caseB": s_gs16_B, "st_gs16_caseB": st_gs16_B,
+            "xiA_min_cons_caseB": s_cons_B, "st_cons_caseB": st_cons_B,
+            # Published Table 2 comparison
             "xi_kang_1s": s0_kang_1s,
             "xiA_min_gs13_2s": s1_gs13_2s, "st_gs13_2s": st1,
             "xiA_min_w10": s2_w10, "st_w10": st2,
             "xiA_min_in_ic": s3_in_ic, "st_in_ic": st3,
             "xiA_min_in_eq": s4_in_eq, "st_in_eq": st4,
             "xiA_min_gs16": s5_gs16, "st_gs16": st5,
-            "xiA_min_gs13_caseA": s_gs13_A, "st_gs13_caseA": st_gs13_A,
-            "xiA_min_w10_caseA": s_w10_A, "st_w10_caseA": st_w10_A,
-            "xiA_min_in_ic_caseA": s_in_A, "st_in_ic_caseA": st_in_A,
-            "xiA_min_gs13_caseB": s_gs13_B, "st_gs13_caseB": st_gs13_B,
-            "xiA_min_w10_caseB": s_w10_B, "st_w10_caseB": st_w10_B,
-            "xiA_min_in_ic_caseB": s_in_B, "st_in_ic_caseB": st_in_B,
             "xiA_min_cons_fd01_fw20": s7_cons,
+            # Upper bounds
             "xiA_max_cr_blr_kn": xi_cr_blr,
             "xiA_max_cr_ir_kn": xi_cr_ir,
             "xiA_max_tav_e1": xi_tav_e1,
             "xiA_max_tav_e1_Gu3": xi_tav_e1_Gu3,
             "xiA_max_tav_e01_pure": xi_tav_e01_pure,
             "xiA_max_tav_e01_hyb": xi_tav_e01_hyb,
-            "f_duty_max_ep_in_ic": f_duty_max_ep,
-            "f_duty_max_pair_in_ic": f_duty_max_pair,
+            # Max feasible duty cycles
+            "f_duty_max_ep_in_ic_caseA": f_duty_max_ep_A,
+            "f_duty_max_pair_in_ic_caseA": f_duty_max_pair_A,
+            "f_duty_max_ep_in_ic_caseB": f_duty_max_ep_B,
+            "f_duty_max_pair_in_ic_caseB": f_duty_max_pair_B,
+            "f_duty_max_ep_in_ic": f_duty_max_ep_pub,
+            "f_duty_max_pair_in_ic": f_duty_max_pair_pub,
         })
 
     out_csv = os.path.join(OUT_DIR, "kang2014_per_source_bounds.csv")
@@ -445,41 +544,137 @@ def part3_kang2014_analysis():
         w.writeheader()
         w.writerows(per_src)
 
-    # Print summary across scenarios
-    def summ(col):
+    # Print summary across scenarios (leading with Case A & Case B!)
+    def summ_dict(col, st_col=None):
         vals = [x[col] for x in per_src if math.isfinite(x[col])]
         n_inf = sum(1 for x in per_src if math.isinf(x[col]))
         arr = np.array(vals)
-        q16, q50, q84 = np.percentile(arr, [16, 50, 84])
-        return f"med={q50:6.2f} (16-84%: {q16:5.2f}--{q84:6.2f}), n_fin={len(vals)}/30, n_inf={n_inf}"
+        q16, q50, q84 = np.percentile(arr, [16, 50, 84]) if len(vals) else (math.nan, math.nan, math.nan)
+        d = {"med": float(q50), "p16": float(q16), "p84": float(q84), "n_fin": len(vals), "n_inf": n_inf}
+        if st_col is not None:
+            d["n_bound"] = sum(1 for x in per_src if x[st_col] == "bound")
+            d["n_uncon"] = sum(1 for x in per_src if x[st_col] == "unconstrained")
+            d["n_infeas"] = sum(1 for x in per_src if x[st_col] == "infeasible")
+        return d
 
-    print("  --- Deterministic two-sided xi/A bounds across Kang 2014 (30 LSP blazars) ---")
-    for col in ["xi_kang_1s", "xiA_min_gs13_2s", "xiA_min_w10", "xiA_min_in_ic", "xiA_min_in_eq", "xiA_min_gs16", "xiA_min_gs13_caseA", "xiA_min_w10_caseA", "xiA_min_in_ic_caseA", "xiA_min_gs13_caseB", "xiA_min_w10_caseB", "xiA_min_in_ic_caseB", "xiA_min_cons_fd01_fw20", "xiA_max_cr_blr_kn", "xiA_max_cr_ir_kn", "xiA_max_tav_e1", "xiA_max_tav_e1_Gu3", "xiA_max_tav_e01_pure", "xiA_max_tav_e01_hyb", "f_duty_max_ep_in_ic", "f_duty_max_pair_in_ic"]:
-        print(f"    {col:24s}: {summ(col)}")
+    def summ(col):
+        d = summ_dict(col)
+        return f"med={d['med']:6.2f} (16-84%: {d['p16']:5.2f}--{d['p84']:6.2f}), n_fin={d['n_fin']}/30, n_inf={d['n_inf']}"
+
+    print("  --- Deterministic two-sided xi/A bounds across Kang 2014 (PRIMARY: Case A & Case B corrected) ---")
+    det_cols = [
+        ("xiA_min_gs13_caseA", "st_gs13_caseA"), ("xiA_min_w10_caseA", "st_w10_caseA"),
+        ("xiA_min_in_ic_caseA", "st_in_ic_caseA"), ("xiA_min_in_eq_caseA", "st_in_eq_caseA"),
+        ("xiA_min_gs16_caseA", "st_gs16_caseA"), ("xiA_min_cons_caseA", "st_cons_caseA"),
+        ("xiA_min_gs13_caseB", "st_gs13_caseB"), ("xiA_min_w10_caseB", "st_w10_caseB"),
+        ("xiA_min_in_ic_caseB", "st_in_ic_caseB"), ("xiA_min_in_eq_caseB", "st_in_eq_caseB"),
+        ("xiA_min_gs16_caseB", "st_gs16_caseB"), ("xiA_min_cons_caseB", "st_cons_caseB"),
+        ("xi_kang_1s", None), ("xiA_min_gs13_2s", "st_gs13_2s"), ("xiA_min_w10", "st_w10"),
+        ("xiA_min_in_ic", "st_in_ic"), ("xiA_min_in_eq", "st_in_eq"), ("xiA_min_gs16", "st_gs16"),
+        ("xiA_min_cons_fd01_fw20", None),
+        ("xiA_max_cr_blr_kn", None), ("xiA_max_cr_ir_kn", None),
+        ("xiA_max_tav_e1", None), ("xiA_max_tav_e1_Gu3", None),
+        ("xiA_max_tav_e01_pure", None), ("xiA_max_tav_e01_hyb", None),
+        ("f_duty_max_ep_in_ic_caseA", None), ("f_duty_max_pair_in_ic_caseA", None),
+        ("f_duty_max_ep_in_ic_caseB", None), ("f_duty_max_pair_in_ic_caseB", None),
+        ("f_duty_max_ep_in_ic", None), ("f_duty_max_pair_in_ic", None),
+    ]
+    det_summary = {}
+    for col, st_col in det_cols:
+        det_summary[col] = summ_dict(col, st_col)
+        print(f"    {col:28s}: {summ(col)}")
 
     kang_audit["case_sensitivity_infeasible"] = {
-        "published": {"GS13": sum(1 for x in per_src if x["st_gs13_2s"] == "infeasible"),
-                      "W10": sum(1 for x in per_src if x["st_w10"] == "infeasible"),
-                      "InIC": sum(1 for x in per_src if x["st_in_ic"] == "infeasible")},
         "CaseA_div_1pz2": {"GS13": sum(1 for x in per_src if x["st_gs13_caseA"] == "infeasible"),
                            "W10": sum(1 for x in per_src if x["st_w10_caseA"] == "infeasible"),
-                           "InIC": sum(1 for x in per_src if x["st_in_ic_caseA"] == "infeasible")},
+                           "InIC": sum(1 for x in per_src if x["st_in_ic_caseA"] == "infeasible"),
+                           "InEq": sum(1 for x in per_src if x["st_in_eq_caseA"] == "infeasible"),
+                           "GS16": sum(1 for x in per_src if x["st_gs16_caseA"] == "infeasible")},
         "CaseB_PB_div_Pe_mul": {"GS13": sum(1 for x in per_src if x["st_gs13_caseB"] == "infeasible"),
                                 "W10": sum(1 for x in per_src if x["st_w10_caseB"] == "infeasible"),
-                                "InIC": sum(1 for x in per_src if x["st_in_ic_caseB"] == "infeasible")},
+                                "InIC": sum(1 for x in per_src if x["st_in_ic_caseB"] == "infeasible"),
+                                "InEq": sum(1 for x in per_src if x["st_in_eq_caseB"] == "infeasible"),
+                                "GS16": sum(1 for x in per_src if x["st_gs16_caseB"] == "infeasible")},
+        "Direct_Table1_Rz_all30": outlier_recomp_inf,
+        "published_comparison": {"GS13": sum(1 for x in per_src if x["st_gs13_2s"] == "infeasible"),
+                                 "W10": sum(1 for x in per_src if x["st_w10"] == "infeasible"),
+                                 "InIC": sum(1 for x in per_src if x["st_in_ic"] == "infeasible"),
+                                 "InEq": sum(1 for x in per_src if x["st_in_eq"] == "infeasible"),
+                                 "GS16": sum(1 for x in per_src if x["st_gs16"] == "infeasible")},
     }
-    print(f"  [R1 AUDIT] Infeasible counts: {kang_audit['case_sensitivity_infeasible']}")
+    raw_by_j = {r["j2000_name"]: r for r in rows}
+    # Case C: exact Syn+SSC+EC-IR similarity-invariant refit at R = c*delta*t_var/(1+z)
+    # (delta -> (1+z)^(1/4)*delta, B -> (1+z)^(1/4)*B, gamma' -> (1+z)^(-1/4)*gamma', N_tot -> N_tot/(1+z))
+    # => PB -> PB*(1+z)^(-1/2), Pe -> Pe (invariant), Pp0 -> Pp0*(1+z)^(+1/4)
+    caseC_vals = {cal: [] for cal in ("GS13", "W10", "InIC", "InEq", "GS16", "Cons")}
+    caseC_ir_win = {"GS13": 0, "W10": 0, "InIC": 0}
+    L151_med_c = float(np.median([10.0 ** x["log10_L151"] for x in per_src]))
+    Q_anc_c = ph.Q_lobe_ineson2017_ic(L151_med_c)
+    gmin_C_all = []
+    for x in per_src:
+        rk = raw_by_j[x["j2000_name"]]
+        lam = 1.0 + x["z"]
+        gmin_C_all.append(rk["gamma_min"] * (lam ** -0.25))
+        PB_C1 = (2.0 * (10.0 ** rk["log10_PB_1s"])) * (lam ** -0.5)
+        Pe_C = 2.0 * (10.0 ** rk["log10_Pe_1s"])
+        Pp_C = (2.0 * (10.0 ** rk["log10_Pp_1s"])) * (lam ** 0.25)
+        L151_i = 10.0 ** x["log10_L151"]
+        Q_gs16_i = ph.Q_lobe_gs16_debiased(L151_i, L151_med_c, Q_anc_c, beta_L=0.3)
+        Q_cons_i = ph.Q_lobe_willott1999(L151_i, f_W=20.0) / 0.1
+        for ck, kB_c, Q_c in [
+            ("GS13", 1.0, 10.0 ** x["log10_Q_gs13"]),
+            ("W10", 5.0 / 3.0, 10.0 ** x["log10_Q_w10"]),
+            ("InIC", 5.0 / 3.0, 10.0 ** x["log10_Q_in_ic"]),
+            ("InEq", 5.0 / 3.0, 10.0 ** x["log10_Q_in_eq"]),
+            ("GS16", 5.0 / 3.0, Q_gs16_i),
+            ("Cons", 4.0 / 3.0, Q_cons_i),
+        ]:
+            xi_c, _ = solve_xi_min_power(Pp_C, kB_c * PB_C1, Pe_C, Q_c)
+            caseC_vals[ck].append(xi_c)
+            if ck in caseC_ir_win and is_feasible_window(xi_c, x["xiA_max_cr_ir_kn"]):
+                caseC_ir_win[ck] += 1
+    kang_audit["caseC_exact_syn_ssc_ec_invariant_refit"] = {
+        "rescaled_gamma_min_range": [float(min(gmin_C_all)), float(max(gmin_C_all))],
+        "ir_torus_feasible_windows": caseC_ir_win,
+        "calibrations": {
+            ck: {
+                "n_fin": sum(1 for v in arr if math.isfinite(v)),
+                "n_infeas": sum(1 for v in arr if math.isinf(v)),
+                "fin_med": float(np.median([v for v in arr if math.isfinite(v)])),
+            }
+            for ck, arr in caseC_vals.items()
+        },
+    }
+    kang_audit["measured_tvar11_vs_default19_infeasible"] = {
+        grp_lbl: {
+            "N": len(sub_g),
+            "CaseA": {cal: sum(1 for x in sub_g if x[f"st_{cal}_caseA"] == "infeasible") for cal in ("gs13", "w10", "in_ic")},
+            "CaseB": {cal: sum(1 for x in sub_g if x[f"st_{cal}_caseB"] == "infeasible") for cal in ("gs13", "w10", "in_ic")},
+        }
+        for grp_lbl, sub_g in [
+            ("measured_tvar_11", [x for x in per_src if not math.isnan(raw_by_j[x["j2000_name"]]["t_var_day"])]),
+            ("default_1d_19", [x for x in per_src if math.isnan(raw_by_j[x["j2000_name"]]["t_var_day"])]),
+        ]
+    }
+    print(f"  [R1 AUDIT] Infeasible counts (Case A / Case B / Direct T1 / Published): {kang_audit['case_sensitivity_infeasible']}")
 
-    # Count feasible BLR vs IR torus windows under Ineson IC & Willott f=10
-    n_feas_blr_in = sum(1 for x in per_src if x["xiA_min_in_ic"] <= x["xiA_max_cr_blr_kn"])
-    n_feas_ir_in = sum(1 for x in per_src if x["xiA_min_in_ic"] <= x["xiA_max_cr_ir_kn"])
-    n_feas_blr_w10 = sum(1 for x in per_src if x["xiA_min_w10"] <= x["xiA_max_cr_blr_kn"])
-    n_feas_ir_w10 = sum(1 for x in per_src if x["xiA_min_w10"] <= x["xiA_max_cr_ir_kn"])
-    n_feas_tav_in = sum(1 for x in per_src if x["xiA_min_in_ic"] <= x["xiA_max_tav_e1"])
-    n_feas_tav_w10 = sum(1 for x in per_src if x["xiA_min_w10"] <= x["xiA_max_tav_e1"])
-    print(f"  Feasible windows (xi_min <= xi_max): InesonIC+BLR_KN={n_feas_blr_in}/30, InesonIC+IR_KN={n_feas_ir_in}/30, W10+BLR_KN={n_feas_blr_w10}/30, W10+IR_KN={n_feas_ir_w10}/30, InesonIC+Tav(e=1)={n_feas_tav_in}/30, W10+Tav(e=1)={n_feas_tav_w10}/30")
+    # Feasible windows using is_feasible_window (rejects inf <= inf!)
+    win_summary = {}
+    for tag, cols_map in [
+        ("CaseA", {"GS13": "xiA_min_gs13_caseA", "W10": "xiA_min_w10_caseA", "InIC": "xiA_min_in_ic_caseA"}),
+        ("CaseB", {"GS13": "xiA_min_gs13_caseB", "W10": "xiA_min_w10_caseB", "InIC": "xiA_min_in_ic_caseB"}),
+        ("Published", {"GS13": "xiA_min_gs13_2s", "W10": "xiA_min_w10", "InIC": "xiA_min_in_ic"}),
+    ]:
+        win_summary[tag] = {}
+        for cal_k, lo_col in cols_map.items():
+            win_summary[tag][cal_k] = {
+                "BLR_KN": sum(1 for x in per_src if is_feasible_window(x[lo_col], x["xiA_max_cr_blr_kn"])),
+                "IR_KN": sum(1 for x in per_src if is_feasible_window(x[lo_col], x["xiA_max_cr_ir_kn"])),
+                "Tav1": sum(1 for x in per_src if is_feasible_window(x[lo_col], x["xiA_max_tav_e1"])),
+            }
+    print(f"  Feasible windows (finite xi_min <= xi_max): {win_summary}")
 
-    # Monte Carlo hierarchical systematic propagation + convergence check (one size beyond production!)
+    # Monte Carlo hierarchical systematic propagation + convergence check (PRIMARY: Case A & Case B!)
     logPp0 = np.array([r["log10_Pp_1s"] for r in rows]) + math.log10(2.0)
     errPp0 = np.array([r["log10_Pp_1s_err"] for r in rows])
     logPB = np.array([r["log10_PB_1s"] for r in rows]) + math.log10(2.0)
@@ -487,13 +682,13 @@ def part3_kang2014_analysis():
     logPe = np.array([r["log10_Pe_1s"] for r in rows]) + math.log10(2.0)
     errPe = np.array([r["log10_Pe_1s_err"] for r in rows])
     logL151 = np.log10(L151_arr)
+    opz_a = np.array([1.0 + r["z"] for r in rows])
 
     def run_mc(N_mc, seed, f_duty_lo=1.0, f_lobe_lo=1.0, cal="ineson_ic", z_fix=None):
         rng = np.random.default_rng(seed)
         kappa_B = rng.uniform(4.0 / 3.0, 2.0, size=N_mc)
         f_duty = 10.0 ** rng.uniform(math.log10(f_duty_lo), 0.0, size=N_mc) if f_duty_lo < 1.0 else np.ones(N_mc)
         f_lobe = rng.uniform(f_lobe_lo, 1.0, size=N_mc) if f_lobe_lo < 1.0 else np.ones(N_mc)
-        opz_a = np.array([1.0 + r["z"] for r in rows])
         if z_fix == "CaseA":
             s_p0, s_pb, s_pe = -2.0 * np.log10(opz_a), -2.0 * np.log10(opz_a), -2.0 * np.log10(opz_a)
         elif z_fix == "CaseB":
@@ -526,12 +721,10 @@ def part3_kang2014_analysis():
         rem = Q - pb - pe
         infeas = rem <= 0.0
         xi_req = np.where(infeas, np.inf, np.maximum(1.0, p0 / np.maximum(rem, 1e-30)))
-        # Compute per-draw sample median across 30 sources, tracking exact censoring!
         med_src = np.median(xi_req, axis=1)
         infeas_frac = float(np.mean(infeas))
         med_infeas_frac = float(np.mean(~np.isfinite(med_src)))
         uncon_frac = float(np.mean(xi_req <= 1.00001))
-        # All-draw censored survival quantiles (inf treated as +inf via sort!)
         s_all = np.sort(med_src)
         def _q(p):
             v = float(s_all[min(len(s_all) - 1, int(p * len(s_all)))])
@@ -539,7 +732,7 @@ def part3_kang2014_analysis():
         fin_med = med_src[np.isfinite(med_src)]
         q05, q16, q50, q84, q95 = np.percentile(np.log10(fin_med), [5, 16, 50, 84, 95])
         return {
-            "N_mc": N_mc, "cal": cal, "f_duty_lo": f_duty_lo, "f_lobe_lo": f_lobe_lo,
+            "N_mc": N_mc, "z_fix": z_fix or "published", "cal": cal, "f_duty_lo": f_duty_lo, "f_lobe_lo": f_lobe_lo,
             "infeas_draw_frac": infeas_frac, "med_infeas_frac": med_infeas_frac,
             "uncon_draw_frac": uncon_frac,
             "all_draw_q05": _q(0.05), "all_draw_q16": _q(0.16), "all_draw_q50": _q(0.50),
@@ -550,74 +743,121 @@ def part3_kang2014_analysis():
             "xiA_05": float(10**q05), "xiA_95": float(10**q95),
         }
 
-    print("  --- MC Sample-Size Convergence (Ineson IC, f_duty in [0.1,1], finite median!) ---")
-    mc_conv = []
+    print("  --- MC Sample-Size Convergence (Ineson IC, f_duty in [0.1,1], Case B & Case A) ---")
+    mc_conv_caseB = []
+    mc_conv_caseA = []
+    mc_conv_pub = []
     for nmc in [2000, 10000, 50000, 200000]:
-        r_mc = run_mc(nmc, seed=42 + nmc, f_duty_lo=0.1, cal="ineson_ic")
-        mc_conv.append(r_mc)
-        print(f"    N_mc={nmc:6d}: all_q50={r_mc['all_draw_q50']} (all_q16={r_mc['all_draw_q16']}, all_q84={r_mc['all_draw_q84']}), cond_med={r_mc['cond_fin_med_xiA']:.3f}, med_infeas={r_mc['med_infeas_frac']:.3f}")
+        rb = run_mc(nmc, seed=42 + nmc, f_duty_lo=0.1, cal="ineson_ic", z_fix="CaseB")
+        ra = run_mc(nmc, seed=142 + nmc, f_duty_lo=1.0, cal="ineson_ic", z_fix="CaseA")
+        rp = run_mc(nmc, seed=242 + nmc, f_duty_lo=0.1, cal="ineson_ic", z_fix=None)
+        mc_conv_caseB.append(rb)
+        mc_conv_caseA.append(ra)
+        mc_conv_pub.append(rp)
+        print(f"    N_mc={nmc:6d}: CaseB(fd>=0.1) all_q50={rb['all_draw_q50']:.3f}, cond={rb['cond_fin_med_xiA']:.3f}, med_inf={rb['med_infeas_frac']:.3f} | CaseA(fd=1) all_q50={ra['all_draw_q50']:.3f}, cond={ra['cond_fin_med_xiA']:.3f}, med_inf={ra['med_infeas_frac']:.3f}")
 
-    print("  --- MC Systematic Prior Envelope (N_mc=50000) ---")
-    mc_env = [
-        run_mc(50000, 101, f_duty_lo=1.0, f_lobe_lo=1.0, cal="ineson_ic"),
-        run_mc(50000, 102, f_duty_lo=0.1, f_lobe_lo=1.0, cal="ineson_ic"),
-        run_mc(50000, 103, f_duty_lo=0.1, f_lobe_lo=0.3, cal="ineson_ic"),
-        run_mc(50000, 104, f_duty_lo=1.0, f_lobe_lo=1.0, cal="willott_5_20"),
-        run_mc(50000, 105, f_duty_lo=0.1, f_lobe_lo=1.0, cal="willott_5_20"),
-        run_mc(50000, 106, f_duty_lo=1.0, f_lobe_lo=1.0, cal="willott_1_20"),
-        run_mc(50000, 107, f_duty_lo=1.0, f_lobe_lo=1.0, cal="gs16"),
-        run_mc(50000, 108, f_duty_lo=0.1, f_lobe_lo=0.3, cal="gs16"),
+    env_specs = [
+        ("ineson_ic", 1.0, 1.0),
+        ("ineson_ic", 0.1, 1.0),
+        ("ineson_ic", 0.1, 0.3),
+        ("willott_5_20", 1.0, 1.0),
+        ("willott_5_20", 0.1, 1.0),
+        ("willott_1_20", 1.0, 1.0),
+        ("gs16", 1.0, 1.0),
+        ("gs16", 0.1, 0.3),
     ]
-    for m in mc_env:
-        q50s = f"{m['all_draw_q50']:5.2f}" if m["all_draw_q50"] is not None else "  inf"
-        print(f"    {m['cal']:13s} fd>={m['f_duty_lo']:.1f} fl>={m['f_lobe_lo']:.1f}: all_q50={q50s} | cond_fin={m['cond_fin_med_xiA']:5.2f} [{m['cond_fin_16']:4.2f}--{m['cond_fin_84']:5.2f}] | src_inf={m['infeas_draw_frac']:.3f} med_inf={m['med_infeas_frac']:.3f}")
+    mc_env_caseA, mc_env_caseB, mc_env_pub = [], [], []
+    for idx, (cal, fd, fl) in enumerate(env_specs):
+        mc_env_caseA.append(run_mc(50000, 301 + idx, f_duty_lo=fd, f_lobe_lo=fl, cal=cal, z_fix="CaseA"))
+        mc_env_caseB.append(run_mc(50000, 401 + idx, f_duty_lo=fd, f_lobe_lo=fl, cal=cal, z_fix="CaseB"))
+        mc_env_pub.append(run_mc(50000, 101 + idx, f_duty_lo=fd, f_lobe_lo=fl, cal=cal, z_fix=None))
 
-    mc_case_sens = [
-        run_mc(50000, 201, f_duty_lo=1.0, f_lobe_lo=1.0, cal="ineson_ic", z_fix="CaseA"),
-        run_mc(50000, 202, f_duty_lo=1.0, f_lobe_lo=1.0, cal="ineson_ic", z_fix="CaseB"),
-        run_mc(50000, 203, f_duty_lo=0.1, f_lobe_lo=1.0, cal="ineson_ic", z_fix="CaseA"),
-    ]
-    print("  --- R1 Case A/B MC Sensitivity (Ineson IC, N_mc=50000) ---")
-    for tag, m in zip(["CaseA fd=1", "CaseB fd=1", "CaseA fd>=0.1"], mc_case_sens):
-        q50s = f"{m['all_draw_q50']:5.2f}" if m["all_draw_q50"] is not None else "  inf"
-        print(f"    {tag:14s}: all_q50={q50s} | cond_fin={m['cond_fin_med_xiA']:5.2f} [{m['cond_fin_16']:4.2f}--{m['cond_fin_84']:5.2f}] | src_inf={m['infeas_draw_frac']:.3f} med_inf={m['med_infeas_frac']:.3f}")
+    for tag, env in [("PRIMARY Case A", mc_env_caseA), ("PRIMARY Case B", mc_env_caseB), ("Comparison Published", mc_env_pub)]:
+        print(f"  --- MC Systematic Prior Envelope ({tag}, N_mc=50000) ---")
+        for m in env:
+            q50s = f"{m['all_draw_q50']:5.2f}" if m["all_draw_q50"] is not None else "  inf"
+            print(f"    {m['cal']:13s} fd>={m['f_duty_lo']:.1f} fl>={m['f_lobe_lo']:.1f}: all_q50={q50s} | cond_fin={m['cond_fin_med_xiA']:5.2f} [{m['cond_fin_16']:4.2f}--{m['cond_fin_84']:5.2f}] | src_inf={m['infeas_draw_frac']:.3f} med_inf={m['med_infeas_frac']:.3f}")
 
     with open(os.path.join(OUT_DIR, "kang2014_mc_summary.json"), "w") as f:
-        json.dump({"kang_table2_audit": kang_audit, "convergence": mc_conv, "systematic_envelope": mc_env, "z_fix_sensitivity": mc_case_sens}, f, indent=2)
+        json.dump(
+            {
+                "kang_table2_audit": kang_audit,
+                "deterministic_summary": det_summary,
+                "feasible_windows": win_summary,
+                "convergence_caseA_fd1": mc_conv_caseA,
+                "convergence_caseB_fd01": mc_conv_caseB,
+                "convergence_published_comparison": mc_conv_pub,
+                "systematic_envelope_caseA": mc_env_caseA,
+                "systematic_envelope_caseB": mc_env_caseB,
+                "published_comparison_envelope": mc_env_pub,
+            },
+            f,
+            indent=2,
+        )
 
-    return per_src, mc_conv, mc_env
+    return per_src, mc_env_caseA, mc_env_caseB, mc_env_pub
 
 
 def part4_rodrigues2024_analysis():
     print("\n=== PART 4: Rodrigues et al. (2024) 324 Blazars — MAD/Edd/CR/Cooling/Hadronic ===")
     rows = load_rodrigues()
     mu_iso, w_iso, _ = ph.blr_angle_distribution(20, r_ratio=0.0, theta_blr_deg=90.0)
-    # R2 Quadrature convergence check right near the BLR shell (r/R_BLR = 0.977, 1.01, 1.05, 1.10)
+    # Near-shell BLR quadrature convergence using exact log-d^2 substitution vs n_mu=256 reference
     blr_quad_conv = []
     gg_t, pp_t = make_log_grid_pdf_pl(50.0, 1.0e4, 2.3, n_g=24)
-    print("  --- [R2] BLR near-shell quadrature convergence (Gamma=15, H Ly-alpha 10.2 eV) ---")
+    print("  --- [R2] BLR near-shell quadrature convergence (exact log-d^2 substitution, Gamma=15, H Ly-alpha) ---")
     for rr_t in [0.977, 1.01, 1.05, 1.10]:
-        m_ref, w_ref, u_ref = ph.blr_angle_distribution(128, r_ratio=rr_t, theta_blr_deg=90.0)
+        m_ref, w_ref, u_ref = ph.blr_angle_distribution(256, r_ratio=rr_t, theta_blr_deg=90.0)
         fz_ref, _ = ph.comoving_kn_rates_distribution(gg_t, pp_t, 15.0, 10.2, 0.0265 * u_ref, m_ref, w_ref, 16, 16)
-        row_c = {"r_over_R_BLR": rr_t, "u_ref_128": u_ref, "fz_ref_128": fz_ref}
+        row_c = {"r_over_R_BLR": rr_t, "u_ref_256": u_ref, "fz_ref_256": fz_ref}
         for nq in [16, 32, 64, 128]:
             mq, wq, uq = ph.blr_angle_distribution(nq, r_ratio=rr_t, theta_blr_deg=90.0)
             fzq, _ = ph.comoving_kn_rates_distribution(gg_t, pp_t, 15.0, 10.2, 0.0265 * uq, mq, wq, 16, 16)
             row_c[f"u_err_{nq}"] = (uq - u_ref) / u_ref
             row_c[f"fz_err_{nq}"] = (fzq - fz_ref) / abs(fz_ref)
         blr_quad_conv.append(row_c)
-        print(f"    r={rr_t:.3f}: u_err(16)={row_c['u_err_16']:+.3f}, u_err(64)={row_c['u_err_64']:+.4f} | fz_err(16)={row_c['fz_err_16']:+.3f}, fz_err(64)={row_c['fz_err_64']:+.4f}")
+        print(f"    r={rr_t:.3f}: u_err(32)={row_c['u_err_32']:+.2e} | fz_err(16)={row_c['fz_err_16']:+.2e}, fz_err(32)={row_c['fz_err_32']:+.2e}, fz_err(64)={row_c['fz_err_64']:+.2e}")
 
     # He II Ly-alpha (40.8 eV, 0.05 L_disk per Rodrigues+ 2024 Sec 2.3) check at r=1.2, Gamma=15
-    m_12, w_12, u_12 = ph.blr_angle_distribution(64, r_ratio=1.2, theta_blr_deg=90.0)
+    m_12, w_12, u_12 = ph.blr_angle_distribution(32, r_ratio=1.2, theta_blr_deg=90.0)
     fz_h12, _ = ph.comoving_kn_rates_distribution(gg_t, pp_t, 15.0, 10.2, 0.0265 * u_12, m_12, w_12, 16, 16)
     fz_he12, _ = ph.comoving_kn_rates_distribution(gg_t, pp_t, 15.0, 40.8, 0.5 * 0.0265 * u_12, m_12, w_12, 16, 16)
     print(f"  [R2] He II Ly-alpha (40.8 eV, 0.05 L_d) at r=1.2, G=15: |fz_HeII|/|fz_H| = {abs(fz_he12)/abs(fz_h12):.3f} ({abs(fz_he12)/(abs(fz_h12)+abs(fz_he12)):.3f} of total BLR drag)")
 
     # Exact full-KN Compton-rocket upper bound for FSRQs/NLS1 (H Ly-alpha + He II Ly-alpha + IR torus)
-    # Note: uses t_dyn_blob = Gamma * R_blob / c (BH-frame blob crossing time; vs t_dyn_diss = R_diss/(beta*c))
+    # Note: uses t_dyn_blob = Gamma * R_blob / c (BH-frame blob crossing time; sensitivity also computed for t_dyn_diss = R_diss/(beta*c))
+    # Relativistic proton power (Lp_p_inj) from the lepto-hadronic fits is included in MAD & Eddington budgets
+    # at BOTH best-fit (Lp_p_inj_best) and 1-sigma minimum (Lp_p_inj_min), with Lp_p=0 kept as a leptonic baseline.
     tdyn_ratios = []
     r_blr_ratios = []
+    t_psyn_over_tesc = []
+    t_pg_blr_over_tesc = []
+    t_pg_syn_over_tesc = []
+    t_bh_ext_over_tesc = []
+    pnu_over_pp_rel = []
+    lnu3_over_lgam = []
+    fss_over_fpulse = []
+    mad14_exact_ss_inf = {"best_all": 0, "best_fsrq": 0, "best_bllac": 0, "min_all": 0, "min_fsrq": 0, "min_bllac": 0}
+    bol_audit = {
+        k: {"mad14_best_bnd": 0, "mad14_best_inf": 0, "mad14_min_bnd": 0, "mad14_min_inf": 0,
+            "edd_best_bnd": 0, "edd_best_inf": 0, "edd_min_bnd": 0, "edd_min_inf": 0}
+        for k in ("pe_inj_fsrq", "pe_inj_bllac", "pe_inj_all", "pmax_fsrq", "pmax_bllac", "pmax_all")
+    }
+    fsrq_tr_0_min = {}
+    fsrq_tr_0_best = {}
+    tau_gl_cr, w_gl_cr = np.polynomial.laguerre.laggauss(16)
+    c_th_cool = (4.0 / 3.0) * ph.SIGMA_T * ph.C_LIGHT / ph.M_E_C2_ERG
+    kn_ss_gm_ratios = []
+    kn_ss_fz_ratios = []
+    kn_ss_xi_blob = []
+    kn_ss_xi_diss = []
+    kn_ss_feas = {"blob_best": 0, "blob_min": 0, "diss_best": 0, "diss_min": 0, "diss_prel_best": 0, "diss_prel_min": 0}
+    max_xi_diff_best = 0.0
+    max_xi_diff_min = 0.0
+    n_viol_had_best = 0
+    n_viol_had_min = 0
+    n_edd_1s_rod_best = 0
+    n_edd_1s_rod_min = 0
     out = []
     for r in rows:
         R = r["R_blob_cm"]
@@ -625,6 +865,8 @@ def part4_rodrigues2024_analysis():
         G = r["Gamma"]
         beta = math.sqrt(1.0 - 1.0 / (G * G))
         Lp_e = r["Lp_e_inj_cgs"]
+        Lp_p_best = r["Lp_p_inj_best_cgs"]
+        Lp_p_min = r["Lp_p_inj_min_cgs"]
         gmin = r["gamma_e_min"]
         gmax = r["gamma_e_max"]
         ae = r["alpha_e"]
@@ -646,21 +888,6 @@ def part4_rodrigues2024_analysis():
         Up_B = B * B / (8.0 * math.pi)
         Up_p0 = np_e * ph.M_P_C2_ERG
 
-        # TWO-SIDED physical jet powers (cylindrical jet 2 * pi R^2 G^2 beta c U'):
-        pref_cyl = 2.0 * math.pi * R * R * (G * G) * beta * ph.C_LIGHT
-        PB_k53 = pref_cyl * (5.0 / 3.0) * Up_B
-        PB_k43 = pref_cyl * (4.0 / 3.0) * Up_B
-        Pe_inj = pref_cyl * Up_e_inj       # = 1.5 * G^2 * beta * Lp_e
-        Pp0 = pref_cyl * Up_p0
-        # Also literal Rodrigues Sec. 3.2 factor: 2 * (0.5 * G^2 * L') = G^2 * L'
-        Pp0_g1 = Pp0 / 1.5
-
-        # Observed gamma-ray radiative power estimate (two-sided lower bound from Fermi-LAT only;
-        # bolometric Pr is typically ~2-5x larger for FSRQs due to MeV peak!)
-        DL = ph.lum_dist_cm(z)
-        L_gam_iso = 4.0 * math.pi * DL * DL * r["fermi_flux_cgs"]
-        Pr_lat_2s = 2.0 * (4.0 / 3.0) * L_gam_iso / (G * G)  # standard isotropic comoving beaming correction
-
         # External radiation fields (Ghisellini & Tavecchio 2009 / Rodrigues 2024 Sec 2.3)
         U_blr_0 = 0.1 * Ld / (4.0 * math.pi * ph.C_LIGHT * Rblr * Rblr) if Rblr > 0 else 0.0
         R_torus = 2.5e18 * math.sqrt(max(Ld, 1e35) / 1.0e45)
@@ -668,37 +895,179 @@ def part4_rodrigues2024_analysis():
         U_ext_tot_lab = (U_blr_0 / (1.0 + (Rdiss / Rblr) ** 3) + U_torus) if (is_fsrq and Rblr > 0 and Rdiss > 0) else U_torus
         Up_ext = (G * G) * (1.0 + (beta * beta) / 3.0) * U_ext_tot_lab
 
-        # Fast/slow cooling check at gamma_e_min (Thomson estimate for t_cool)
+        # Relativistic proton energy density & full slow-cooling check (synchrotron + BLR H/HeII p-gamma + internal syn p-gamma)
+        Up_p_rel_best = 3.0 * Lp_p_best / (4.0 * math.pi * R * R * ph.C_LIGHT)
+        Up_p_rel_min = 3.0 * Lp_p_min / (4.0 * math.pi * R * R * ph.C_LIGHT)
+        if Lp_p_best > 0.0:
+            gp_max = r["gamma_p_max"]
+            t_psyn = ((ph.M_P / ph.M_E) ** 3) * (3.0 * ph.M_E_C2_ERG) / (
+                4.0 * ph.SIGMA_T * ph.C_LIGHT * max(Up_B, 1e-30) * gp_max
+            )
+            t_psyn_over_tesc.append(t_psyn / t_esc)
+            if is_fsrq and Rblr > 0 and Rdiss > 0:
+                U_blr_H = U_blr_0 / (1.0 + (Rdiss / Rblr) ** 3)
+                Up_H = G * G * (1.0 + beta * beta / 3.0) * U_blr_H
+                rate_pg = 0.0
+                if 2.0 * gp_max * G * 10.2 >= 1.45e8:
+                    rate_pg += ph.C_LIGHT * 1.0e-28 * (Up_H / (G * 10.2 * ph.EV_TO_ERG))
+                if 2.0 * gp_max * G * 40.8 >= 1.45e8:
+                    rate_pg += ph.C_LIGHT * 1.0e-28 * (0.5 * Up_H / (G * 40.8 * ph.EV_TO_ERG))
+                if rate_pg > 0.0:
+                    t_pg_blr_over_tesc.append((1.0 / rate_pg) / t_esc)
+                # Conservative peak-cross-section Bethe-Heitler (p gamma -> p e+ e-) on BLR H/HeII + IR torus (sigma*kappa_max = 8e-31 cm^2)
+                rate_bh = 0.0
+                if 2.0 * gp_max * G * 10.2 >= 1.022e6:
+                    rate_bh += ph.C_LIGHT * 8.0e-31 * (Up_H / (G * 10.2 * ph.EV_TO_ERG))
+                if 2.0 * gp_max * G * 40.8 >= 1.022e6:
+                    rate_bh += ph.C_LIGHT * 8.0e-31 * (0.5 * Up_H / (G * 40.8 * ph.EV_TO_ERG))
+                Up_ir = G * G * (1.0 + beta * beta / 3.0) * U_torus
+                if U_torus > 0.0 and 2.0 * gp_max * G * 0.3 >= 1.022e6:
+                    rate_bh += ph.C_LIGHT * 8.0e-31 * (Up_ir / (G * 0.3 * ph.EV_TO_ERG))
+                if rate_bh > 0.0:
+                    t_bh_ext_over_tesc.append((1.0 / rate_bh) / t_esc)
+            E_th_eV = 1.45e8 / (2.0 * gp_max)
+            E_syn_max_eV = 1.74e-8 * B * (gmax * gmax)
+            if E_syn_max_eV >= E_th_eV:
+                Up_syn_cap = (3.0 * Lp_e * (Up_B / max(Up_B + Up_ext, 1e-30))) / (4.0 * math.pi * R * R * ph.C_LIGHT)
+                np_syn_th = Up_syn_cap / (E_th_eV * ph.EV_TO_ERG)
+                t_pg_syn_over_tesc.append((1.0 / (ph.C_LIGHT * 1.0e-28 * max(np_syn_th, 1e-30))) / t_esc)
+        if 0.5 * (G * G) * Lp_p_best > Ledd:
+            n_edd_1s_rod_best += 1
+        if 0.5 * (G * G) * Lp_p_min > Ledd:
+            n_edd_1s_rod_min += 1
+
+        # TWO-SIDED physical jet powers (cylindrical jet 2 * pi R^2 G^2 beta c U'):
+        pref_cyl = 2.0 * math.pi * R * R * (G * G) * beta * ph.C_LIGHT
+        PB_k53 = pref_cyl * (5.0 / 3.0) * Up_B
+        Pe_inj = pref_cyl * Up_e_inj          # = 1.5 * G^2 * beta * Lp_e
+        Pp0 = pref_cyl * Up_p0
+        Pp_rel_best = pref_cyl * Up_p_rel_best  # = 1.5 * G^2 * beta * Lp_p_best
+        Pp_rel_min = pref_cyl * Up_p_rel_min    # = 1.5 * G^2 * beta * Lp_p_min
+        # Sensitivity: two-sided Rodrigues Sec. 3.2 geometry factor g_geom = 1.0 (G^2 * beta * L')
+        Pp0_g1 = Pp0 / 1.5
+        Pp_rel_best_g1 = Pp_rel_best / 1.5
+        Pp_rel_min_g1 = Pp_rel_min / 1.5
+
+        # Observed gamma-ray radiative power estimate (two-sided lower bound from Fermi-LAT only)
+        DL = ph.lum_dist_cm(z)
+        L_gam_iso = 4.0 * math.pi * DL * DL * r["fermi_flux_cgs"]
+        Pr_lat_2s = 2.0 * (4.0 / 3.0) * L_gam_iso / (G * G)
+        if Lp_p_best > 0.0:
+            L_numu_iso = 4.0 * math.pi * DL * DL * r["nu_mu_flux_best_cgs"]
+            P_nu_all_2s = 2.0 * (4.0 / 3.0) * (3.0 * L_numu_iso) / (G * G)
+            pnu_over_pp_rel.append(P_nu_all_2s / max(Pp_rel_best, 1e-30))
+            lnu3_over_lgam.append((3.0 * L_numu_iso) / max(L_gam_iso, 1e-30))
+
+        # Single-age (t = t_esc) number-conserving electron cooling proxy + exact steady-state sensitivity check
         Up_cool = Up_B + Up_ext
-        t_cool_gmin = (3.0 * ph.M_E_C2_ERG) / (4.0 * ph.SIGMA_T * ph.C_LIGHT * max(Up_cool, 1e-30) * gmin)
         g_cool = (3.0 * ph.M_E_C2_ERG) / (4.0 * ph.SIGMA_T * ph.C_LIGHT * max(Up_cool, 1e-30) * t_esc)
         f_cool = ph.cooled_electron_steady_state_ratio(gmin, gmax, ae, max(g_cool, 1.0))
+        f_cool_ss = ph.cooled_electron_exact_ss_ratio(gmin, gmax, ae, max(g_cool, 1.0))
+        fss_over_fpulse.append(f_cool_ss / f_cool)
         Pe_ss = Pe_inj * f_cool
+        Pe_exact_ss = Pe_inj * f_cool_ss
+        if (PB_k53 + Pe_exact_ss + Pr_lat_2s + Pp_rel_best) >= 14.0 * Ld:
+            mad14_exact_ss_inf["best_all"] += 1
+            if cls == "FSRQ": mad14_exact_ss_inf["best_fsrq"] += 1
+            if cls in ("LBL", "IBL", "HBL"): mad14_exact_ss_inf["best_bllac"] += 1
+        if (PB_k53 + Pe_exact_ss + Pr_lat_2s + Pp_rel_min) >= 14.0 * Ld:
+            mad14_exact_ss_inf["min_all"] += 1
+            if cls == "FSRQ": mad14_exact_ss_inf["min_fsrq"] += 1
+            if cls in ("LBL", "IBL", "HBL"): mad14_exact_ss_inf["min_bllac"] += 1
 
-        # MAD / Blandford-Znajek lower bound (using cooled Pe_ss as conservative power floor!)
-        Pcap_mad14 = 14.0 * Ld   # eta_MAD=1.4, eps_d=0.1
-        Pcap_mad5 = 5.0 * Ld     # eta_MAD=0.5, eps_d=0.1
-        Pcap_mad30 = 30.0 * Ld   # eta_MAD=3.0, eps_d=0.1
+        # Exact bolometric lepton energy conservation audit: P_e_inj = P_e_ss + P_r_bol,e vs P_e_ss + P_r_LAT
+        for p_lep_val, prefix in ((Pe_inj, "pe_inj"), (max(Pe_inj, Pe_ss + Pr_lat_2s), "pmax")):
+            groups_hit = [f"{prefix}_all"]
+            if cls == "FSRQ":
+                groups_hit.append(f"{prefix}_fsrq")
+            elif cls in ("LBL", "IBL", "HBL"):
+                groups_hit.append(f"{prefix}_bllac")
+            for gk in groups_hit:
+                for p_rel_v, m_tag in ((Pp_rel_best, "best"), (Pp_rel_min, "min")):
+                    for p_cap_v, c_tag in ((14.0 * Ld, "mad14"), (Ledd, "edd")):
+                        pnc = PB_k53 + p_rel_v + p_lep_val
+                        if pnc >= p_cap_v:
+                            bol_audit[gk][f"{c_tag}_{m_tag}_inf"] += 1
+                        elif pnc + Pp0 > p_cap_v:
+                            bol_audit[gk][f"{c_tag}_{m_tag}_bnd"] += 1
+
+        # Hadronic-fit relativistic proton density ceiling (xi <= n'_e / n'_{p,rel})
+        gp_mean = math.nan
+        xi_had_max_best = math.inf
+        xi_had_max_1sig = math.inf
+        if Lp_p_best > 0.0:
+            gp_mean, _ = ph.single_pl_moments(r["gamma_p_min"], r["gamma_p_max"], r["alpha_p"])
+            np_rel_best = Up_p_rel_best / (gp_mean * ph.M_P_C2_ERG)
+            xi_had_max_best = np_e / np_rel_best
+        if Lp_p_min > 0.0:
+            np_rel_min = Up_p_rel_min / (gp_mean * ph.M_P_C2_ERG)
+            xi_had_max_1sig = np_e / np_rel_min
+
+        # MAD / Blandford-Znajek & Eddington ceilings
+        Pcap_mad14 = 14.0 * Ld
+        Pcap_mad5 = 5.0 * Ld
+        Pcap_mad30 = 30.0 * Ld
         Pcap_edd = Ledd
 
-        xi_mad14, st_mad14 = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s, Pcap_mad14)
-        xi_mad14_g1, _ = solve_xi_min_power(Pp0_g1, PB_k53, Pe_ss / 1.5 + Pr_lat_2s, Pcap_mad14)
-        xi_mad5, _ = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s, Pcap_mad5)
-        xi_mad30, _ = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s, Pcap_mad30)
-        xi_edd, st_edd = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s, Pcap_edd)
+        # PRIMARY: Lepto-hadronic best-fit (Lp_p_inj_best included)
+        xi_mad14_best, st_mad14_best = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_best, Pcap_mad14)
+        xi_mad14_g1_best, st_mad14_g1_best = solve_xi_min_power(Pp0_g1, PB_k53, Pe_ss / 1.5 + Pr_lat_2s + Pp_rel_best_g1, Pcap_mad14)
+        xi_mad5_best, st_mad5_best = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_best, Pcap_mad5)
+        xi_mad30_best, st_mad30_best = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_best, Pcap_mad30)
+        xi_edd_best, st_edd_best = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_best, Pcap_edd)
+
+        # PRIMARY: Lepto-hadronic 1-sigma minimum (Lp_p_inj_min included)
+        xi_mad14_min, st_mad14_min = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_min, Pcap_mad14)
+        xi_mad14_g1_min, st_mad14_g1_min = solve_xi_min_power(Pp0_g1, PB_k53, Pe_ss / 1.5 + Pr_lat_2s + Pp_rel_min_g1, Pcap_mad14)
+        xi_mad5_min, st_mad5_min = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_min, Pcap_mad5)
+        xi_mad30_min, st_mad30_min = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_min, Pcap_mad30)
+        xi_edd_min, st_edd_min = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_min, Pcap_edd)
+
+        # COMPARISON: Leptonic-only baseline (Lp_p_inj omitted)
+        xi_mad14_lep0, st_mad14_lep0 = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s, Pcap_mad14)
+        xi_mad14_g1_lep0, _ = solve_xi_min_power(Pp0_g1, PB_k53, Pe_ss / 1.5 + Pr_lat_2s, Pcap_mad14)
+        xi_mad5_lep0, _ = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s, Pcap_mad5)
+        xi_mad30_lep0, _ = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s, Pcap_mad30)
+        xi_edd_lep0, st_edd_lep0 = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s, Pcap_edd)
+
+        if cls == "FSRQ":
+            k_0m = f"{st_mad14_lep0}->{st_mad14_min}"
+            k_0b = f"{st_mad14_lep0}->{st_mad14_best}"
+            fsrq_tr_0_min[k_0m] = fsrq_tr_0_min.get(k_0m, 0) + 1
+            fsrq_tr_0_best[k_0b] = fsrq_tr_0_best.get(k_0b, 0) + 1
+
+        # Exact ion-number decomposition check for A=1: Pp_cold + Pp_rel = Pp0/xi + Pp_rel*(1 - 1/<gamma_p>)
+        if math.isfinite(xi_mad14_best) and Lp_p_best > 0.0:
+            xi_ex_b, _ = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_best * (1.0 - 1.0 / gp_mean), Pcap_mad14)
+            max_xi_diff_best = max(max_xi_diff_best, abs(xi_ex_b - xi_mad14_best) / xi_mad14_best)
+            if xi_ex_b > xi_had_max_best:
+                n_viol_had_best += 1
+        if math.isfinite(xi_mad14_min) and Lp_p_min > 0.0:
+            xi_ex_m, _ = solve_xi_min_power(Pp0, PB_k53, Pe_ss + Pr_lat_2s + Pp_rel_min * (1.0 - 1.0 / gp_mean), Pcap_mad14)
+            max_xi_diff_min = max(max_xi_diff_min, abs(xi_ex_m - xi_mad14_min) / xi_mad14_min)
+            if xi_ex_m > xi_had_max_1sig:
+                n_viol_had_min += 1
 
         # Tavecchio+ (2025) Eq. (7) shock-energy upper bound (using delta_nth, NOT Doppler!)
         xi_tav_e1 = ph.tavecchio2025_xi_over_A_max(g_mean, delta_nth=1.0, eps_e=1.0, Gamma_u=2.0)
         xi_tav_e01_hyb = ph.tavecchio2025_xi_over_A_max(g_mean, delta_nth=0.1, eps_e=0.1, Gamma_u=2.0)
 
-        # Exact full-KN Compton-rocket upper bound for FSRQs/NLS1 (and IR torus)
-        # Note: use t_dyn = R_blob * G / c (blob crossing/travel time in BH frame = Gamma * t'_esc)
+        # Exact full-KN Compton-rocket upper bound for FSRQs/NLS1 (H+He II BLR + IR torus)
         t_dyn_blob = G * t_esc
         t_dyn_diss = (Rdiss / (beta * ph.C_LIGHT)) if Rdiss > 0 else t_dyn_blob
         xi_cr_blr_90_H = math.inf
         xi_cr_blr_90 = math.inf
         xi_cr_blr_90_mag = math.inf
+        xi_cr_blr_90_prel_best = math.inf
+        xi_cr_blr_90_prel_min = math.inf
+        xi_cr_blr_90_mag_prel_best = math.inf
+        xi_cr_blr_90_mag_prel_min = math.inf
         xi_cr_blr_30 = math.inf
+        xi_cr_blr_30_prel_best = math.inf
+        xi_cr_blr_30_prel_min = math.inf
+        xi_cr_blr_90_diss = math.inf
+        xi_cr_blr_90_diss_prel_best = math.inf
+        xi_cr_blr_90_diss_prel_min = math.inf
         xi_cr_ir = math.inf
         if is_fsrq and Rblr > 0 and Rdiss > 0:
             rr = Rdiss / Rblr
@@ -706,40 +1075,120 @@ def part4_rodrigues2024_analysis():
                 r_blr_ratios.append(rr)
                 tdyn_ratios.append(t_dyn_diss / t_dyn_blob)
             gg, pp = make_log_grid_pdf_pl(gmin, gmax, ae, n_g=24)
-            # Spherical BLR (theta=90), n_mu=64 eliminates near-shell quadrature error!
-            m90, w90, u90 = ph.blr_angle_distribution(64, r_ratio=rr, theta_blr_deg=90.0)
-            fz90_H, _ = ph.comoving_kn_rates_distribution(gg, pp, G, 10.2, U_blr_0 * u90, m90, w90, 12, 12, thomson_only=False)
-            fz90_He, _ = ph.comoving_kn_rates_distribution(gg, pp, G, 40.8, 0.5 * U_blr_0 * u90, m90, w90, 12, 12, thomson_only=False)
+            # Exact log-d^2 substitution reaches <1e-6 near-shell accuracy with n_mu=32!
+            m90, w90, u90 = ph.blr_angle_distribution(32, r_ratio=rr, theta_blr_deg=90.0)
+            # Evaluate single-gamma rates on gg (+ 10 low-gamma points down to 1.001) to reuse them
+            # both for exact injected CR90 (bit-for-bit identical) and self-consistent KN-cooled steady-state CR90!
+            if gmin > 1.02:
+                g_low = np.geomspace(1.001, gmin, 10, endpoint=False)
+                g_tab = np.concatenate([g_low, gg])
+                idx0 = len(g_low)
+            else:
+                g_tab = gg
+                idx0 = 0
+            fz_H_arr = np.empty(len(g_tab))
+            fz_He_arr = np.empty(len(g_tab))
+            fz_ir_arr = np.empty(len(g_tab))
+            gdot_kn_arr = np.empty(len(g_tab))
+            for ig, gv in enumerate(g_tab):
+                gv_f = float(gv)
+                fh, dh = ph.comoving_kn_rates_single_gamma(gv_f, G, 10.2, U_blr_0 * u90, m90, w90, 12, 12, thomson_only=False)
+                fhe, dhe = ph.comoving_kn_rates_single_gamma(gv_f, G, 40.8, 0.5 * U_blr_0 * u90, m90, w90, 12, 12, thomson_only=False)
+                fir, dir_ = ph.comoving_kn_rates_single_gamma(gv_f, G, 0.3, U_torus, mu_iso, w_iso, 12, 12, thomson_only=False)
+                fz_H_arr[ig] = fh
+                fz_He_arr[ig] = fhe
+                fz_ir_arr[ig] = fir
+                gdot_kn_arr[ig] = c_th_cool * Up_B * (gv_f * gv_f - 1.0) + (dh + dhe + dir_) / ph.M_E_C2_ERG
+
+            fz90_H = float(np.sum(pp * fz_H_arr[idx0:]))
+            fz90_He = float(np.sum(pp * fz_He_arr[idx0:]))
+            fz_ir = float(np.sum(pp * fz_ir_arr[idx0:]))
             fz90 = fz90_H + fz90_He
-            # Flattened BLR (theta=30), n_mu=64
-            m30, w30, u30 = ph.blr_angle_distribution(64, r_ratio=rr, theta_blr_deg=30.0)
+
+            m30, w30, u30 = ph.blr_angle_distribution(32, r_ratio=rr, theta_blr_deg=30.0)
             fz30_H, _ = ph.comoving_kn_rates_distribution(gg, pp, G, 10.2, U_blr_0 * u30, m30, w30, 12, 12, thomson_only=False)
             fz30_He, _ = ph.comoving_kn_rates_distribution(gg, pp, G, 40.8, 0.5 * U_blr_0 * u30, m30, w30, 12, 12, thomson_only=False)
             fz30 = fz30_H + fz30_He
-            # IR torus (approx isotropic inside R_torus)
-            fz_ir, _ = ph.comoving_kn_rates_distribution(gg, pp, G, 0.3, U_torus, mu_iso, w_iso, 12, 12, thomson_only=False)
+
+            # Self-consistent KN-cooled steady-state CR90 sensitivity (FSRQs)
+            if cls == "FSRQ":
+                fz_tot_tab = fz_H_arr + fz_He_arr + fz_ir_arr
+                inv_r_cool = g_tab / np.maximum(gdot_kn_arr * t_esc, 1e-99)
+                dln_tab = np.diff(np.log(g_tab))
+                tau_from_top = np.zeros_like(g_tab)
+                tau_from_top[:-1] = np.cumsum((0.5 * (inv_r_cool[:-1] + inv_r_cool[1:]) * dln_tab)[::-1])[::-1]
+                tau_mat = tau_from_top[idx0:, None] + tau_gl_cr[None, :]
+                ln_g_tab = np.log(g_tab)
+                ln_g_mat = np.interp(tau_mat, tau_from_top[::-1], ln_g_tab[::-1], right=ln_g_tab[0])
+                g_mat = np.exp(ln_g_mat)
+                # Sign-safe interpolation via fz(g)/g^2 (nearly constant in Thomson, smooth across 0)
+                fz_over_g2 = fz_tot_tab / (g_tab * g_tab)
+                fz_mat = np.interp(ln_g_mat, ln_g_tab, fz_over_g2) * (g_mat * g_mat)
+                fz_ss_kn = float(np.sum(pp[:, None] * w_gl_cr[None, :] * fz_mat))
+                gm_ss_kn = float(np.sum(pp[:, None] * w_gl_cr[None, :] * g_mat))
+                xi_ss_blob = ph.cr_xi_over_A_max(fz_ss_kn, gm_ss_kn, G, t_dyn_blob, delta_frac=0.5)
+                xi_ss_diss = ph.cr_xi_over_A_max(fz_ss_kn, gm_ss_kn, G, t_dyn_diss, delta_frac=0.5)
+                inv_ne_tmp = 1.0 / max(np_e, 1e-30)
+                xi_ss_diss_pb = ph.cr_xi_over_A_max(fz_ss_kn, gm_ss_kn, G, t_dyn_diss, delta_frac=0.5, u_p_rel_over_n_e=Up_p_rel_best * inv_ne_tmp)
+                xi_ss_diss_pm = ph.cr_xi_over_A_max(fz_ss_kn, gm_ss_kn, G, t_dyn_diss, delta_frac=0.5, u_p_rel_over_n_e=Up_p_rel_min * inv_ne_tmp)
+                kn_ss_gm_ratios.append(gm_ss_kn / g_mean)
+                if abs(fz90 + fz_ir) > 0:
+                    kn_ss_fz_ratios.append(abs(fz_ss_kn) / abs(fz90 + fz_ir))
+                if math.isfinite(xi_ss_blob):
+                    kn_ss_xi_blob.append(xi_ss_blob)
+                if math.isfinite(xi_ss_diss):
+                    kn_ss_xi_diss.append(xi_ss_diss)
+                if is_feasible_window(xi_mad14_best, xi_ss_blob): kn_ss_feas["blob_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_ss_blob): kn_ss_feas["blob_min"] += 1
+                if is_feasible_window(xi_mad14_best, xi_ss_diss): kn_ss_feas["diss_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_ss_diss): kn_ss_feas["diss_min"] += 1
+                if is_feasible_window(xi_mad14_best, xi_ss_diss_pb): kn_ss_feas["diss_prel_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_ss_diss_pm): kn_ss_feas["diss_prel_min"] += 1
+
+            inv_ne = 1.0 / max(np_e, 1e-30)
             xi_cr_blr_90_H = ph.cr_xi_over_A_max(fz90_H + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5)
             xi_cr_blr_90 = ph.cr_xi_over_A_max(fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5)
             xi_cr_blr_90_mag = ph.cr_xi_over_A_max(
                 fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
-                u_B_over_n_e=(Up_B / max(np_e, 1e-30)), kappa_B=5.0 / 3.0,
+                u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0,
+            )
+            xi_cr_blr_90_prel_best = ph.cr_xi_over_A_max(
+                fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
+            )
+            xi_cr_blr_90_prel_min = ph.cr_xi_over_A_max(
+                fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
+            )
+            xi_cr_blr_90_mag_prel_best = ph.cr_xi_over_A_max(
+                fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0,
+                u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
+            )
+            xi_cr_blr_90_mag_prel_min = ph.cr_xi_over_A_max(
+                fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0,
+                u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
             )
             xi_cr_blr_30 = ph.cr_xi_over_A_max(fz30 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5)
+            xi_cr_blr_30_prel_best = ph.cr_xi_over_A_max(
+                fz30 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
+            )
+            xi_cr_blr_30_prel_min = ph.cr_xi_over_A_max(
+                fz30 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
+            )
+            xi_cr_blr_90_diss = ph.cr_xi_over_A_max(fz90 + fz_ir, g_mean, G, t_dyn_diss, delta_frac=0.5)
+            xi_cr_blr_90_diss_prel_best = ph.cr_xi_over_A_max(
+                fz90 + fz_ir, g_mean, G, t_dyn_diss, delta_frac=0.5,
+                u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
+            )
+            xi_cr_blr_90_diss_prel_min = ph.cr_xi_over_A_max(
+                fz90 + fz_ir, g_mean, G, t_dyn_diss, delta_frac=0.5,
+                u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
+            )
             xi_cr_ir = ph.cr_xi_over_A_max(fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5)
-
-        # Hadronic-fit relativistic proton floor (MODEL-DEPENDENT, for Lp_p_inj_min > 0)
-        xi_had_max_best = math.inf
-        xi_had_max_1sig = math.inf
-        if r["Lp_p_inj_best_cgs"] > 0.0:
-            gp_mean, _ = ph.single_pl_moments(r["gamma_p_min"], r["gamma_p_max"], r["alpha_p"])
-            Up_p_rel = 3.0 * r["Lp_p_inj_best_cgs"] / (4.0 * math.pi * R * R * ph.C_LIGHT)
-            np_rel = Up_p_rel / (gp_mean * ph.M_P_C2_ERG)
-            xi_had_max_best = np_e / np_rel
-        if r["Lp_p_inj_min_cgs"] > 0.0:
-            gp_mean, _ = ph.single_pl_moments(r["gamma_p_min"], r["gamma_p_max"], r["alpha_p"])
-            Up_p_rel_min = 3.0 * r["Lp_p_inj_min_cgs"] / (4.0 * math.pi * R * R * ph.C_LIGHT)
-            np_rel_min = Up_p_rel_min / (gp_mean * ph.M_P_C2_ERG)
-            xi_had_max_1sig = np_e / np_rel_min
 
         out.append({
             "cgrabs_name": r["cgrabs_name"], "association": r["association"],
@@ -752,14 +1201,36 @@ def part4_rodrigues2024_analysis():
             "log10_PB_k53_2s": math.log10(PB_k53),
             "log10_Pe_ss_2s": math.log10(Pe_ss),
             "log10_Pr_lat_2s": math.log10(Pr_lat_2s),
-            "xiA_min_mad14": xi_mad14, "st_mad14": st_mad14,
-            "xiA_min_mad14_g1": xi_mad14_g1,
-            "xiA_min_mad5": xi_mad5, "xiA_min_mad30": xi_mad30,
-            "xiA_min_edd": xi_edd, "st_edd": st_edd,
+            "log10_Pp_rel_best_2s": math.log10(Pp_rel_best) if Pp_rel_best > 0 else math.nan,
+            "log10_Pp_rel_min_2s": math.log10(Pp_rel_min) if Pp_rel_min > 0 else math.nan,
+            # PRIMARY lepto-hadronic bounds (best fit & 1-sigma minimum)
+            "xiA_min_mad14_best": xi_mad14_best, "st_mad14_best": st_mad14_best,
+            "xiA_min_mad14_g1_best": xi_mad14_g1_best, "st_mad14_g1_best": st_mad14_g1_best,
+            "xiA_min_mad5_best": xi_mad5_best, "xiA_min_mad30_best": xi_mad30_best,
+            "xiA_min_edd_best": xi_edd_best, "st_edd_best": st_edd_best,
+            "xiA_min_mad14_min": xi_mad14_min, "st_mad14_min": st_mad14_min,
+            "xiA_min_mad14_g1_min": xi_mad14_g1_min, "st_mad14_g1_min": st_mad14_g1_min,
+            "xiA_min_mad5_min": xi_mad5_min, "xiA_min_mad30_min": xi_mad30_min,
+            "xiA_min_edd_min": xi_edd_min, "st_edd_min": st_edd_min,
+            # COMPARISON leptonic-only baseline (Lp_p_inj omitted)
+            "xiA_min_mad14_lep0": xi_mad14_lep0, "st_mad14_lep0": st_mad14_lep0,
+            "xiA_min_mad14_g1_lep0": xi_mad14_g1_lep0,
+            "xiA_min_mad5_lep0": xi_mad5_lep0, "xiA_min_mad30_lep0": xi_mad30_lep0,
+            "xiA_min_edd_lep0": xi_edd_lep0, "st_edd_lep0": st_edd_lep0,
+            # Upper bounds
             "xiA_max_cr_blr90_H": xi_cr_blr_90_H,
             "xiA_max_cr_blr90": xi_cr_blr_90,
             "xiA_max_cr_blr90_mag": xi_cr_blr_90_mag,
+            "xiA_max_cr_blr90_prel_best": xi_cr_blr_90_prel_best,
+            "xiA_max_cr_blr90_prel_min": xi_cr_blr_90_prel_min,
+            "xiA_max_cr_blr90_mag_prel_best": xi_cr_blr_90_mag_prel_best,
+            "xiA_max_cr_blr90_mag_prel_min": xi_cr_blr_90_mag_prel_min,
             "xiA_max_cr_blr30": xi_cr_blr_30,
+            "xiA_max_cr_blr30_prel_best": xi_cr_blr_30_prel_best,
+            "xiA_max_cr_blr30_prel_min": xi_cr_blr_30_prel_min,
+            "xiA_max_cr_blr90_diss": xi_cr_blr_90_diss,
+            "xiA_max_cr_blr90_diss_prel_best": xi_cr_blr_90_diss_prel_best,
+            "xiA_max_cr_blr90_diss_prel_min": xi_cr_blr_90_diss_prel_min,
             "xiA_max_cr_ir": xi_cr_ir,
             "xiA_max_tav_e1": xi_tav_e1, "xiA_max_tav_e01_hyb": xi_tav_e01_hyb,
             "xi_max_had_best": xi_had_max_best,
@@ -772,7 +1243,7 @@ def part4_rodrigues2024_analysis():
         w.writeheader()
         w.writerows(out)
 
-    # Stratified summary
+    # Stratified summary across all classes & proton-power modes (all windows strictly require finite xi_min!)
     summary = {}
     for label, pred in [
         ("ALL_324", lambda x: True),
@@ -782,6 +1253,8 @@ def part4_rodrigues2024_analysis():
         ("IBL_22", lambda x: x["blazar_class"] == "IBL"),
         ("HBL_17", lambda x: x["blazar_class"] == "HBL"),
         ("NonLep_62", lambda x: math.isfinite(x["xi_max_had_1sig"])),
+        ("HadBest_106", lambda x: math.isfinite(x["xi_max_had_best"])),
+        ("PureLep_218", lambda x: not math.isfinite(x["xi_max_had_best"])),
     ]:
         sub = [x for x in out if pred(x)]
         def st_dict(col):
@@ -791,57 +1264,357 @@ def part4_rodrigues2024_analysis():
                 return {"n_fin": 0, "n_inf": n_inf}
             q16, q50, q84 = np.percentile(vals, [16, 50, 84])
             return {"n_fin": len(vals), "n_inf": n_inf, "med": float(q50), "p16": float(q16), "p84": float(q84)}
+
+        def mode_block(suffix, cr_prel_col, cr_mag_prel_col, cr30_prel_col, cr_diss_prel_col, had_cap_col):
+            lo_m = f"xiA_min_mad14_{suffix}"
+            st_m = f"st_mad14_{suffix}"
+            lo_e = f"xiA_min_edd_{suffix}"
+            st_e = f"st_edd_{suffix}"
+            return {
+                "xiA_min_mad14": st_dict(lo_m),
+                "xiA_min_mad14_g1": st_dict(f"xiA_min_mad14_g1_{suffix}"),
+                "xiA_min_mad5": st_dict(f"xiA_min_mad5_{suffix}"),
+                "xiA_min_mad30": st_dict(f"xiA_min_mad30_{suffix}"),
+                "xiA_min_edd": st_dict(lo_e),
+                "n_bound_mad14": sum(1 for x in sub if x[st_m] == "bound"),
+                "n_uncon_mad14": sum(1 for x in sub if x[st_m] == "unconstrained"),
+                "n_infeas_mad14": sum(1 for x in sub if x[st_m] == "infeasible"),
+                "n_bound_edd": sum(1 for x in sub if x[st_e] == "bound"),
+                "n_uncon_edd": sum(1 for x in sub if x[st_e] == "unconstrained"),
+                "n_infeas_edd": sum(1 for x in sub if x[st_e] == "infeasible"),
+                "n_feas_mad14_cr90_H": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr90_H"])),
+                "n_feas_mad14_cr90": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr90"])),
+                "n_feas_mad14_cr90_mag": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr90_mag"])),
+                "n_feas_mad14_cr90_prel": sum(1 for x in sub if is_feasible_window(x[lo_m], x[cr_prel_col])),
+                "n_feas_mad14_cr90_mag_prel": sum(1 for x in sub if is_feasible_window(x[lo_m], x[cr_mag_prel_col])),
+                "n_feas_mad14_cr30": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr30"])),
+                "n_feas_mad14_cr30_prel": sum(1 for x in sub if is_feasible_window(x[lo_m], x[cr30_prel_col])),
+                "n_feas_mad14_cr90_diss": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr90_diss"])),
+                "n_feas_mad14_cr90_diss_prel": sum(1 for x in sub if is_feasible_window(x[lo_m], x[cr_diss_prel_col])),
+                "n_feas_edd_cr90": sum(1 for x in sub if is_feasible_window(x[lo_e], x["xiA_max_cr_blr90"])),
+                "n_feas_edd_cr90_prel": sum(1 for x in sub if is_feasible_window(x[lo_e], x[cr_prel_col])),
+                "n_feas_edd_cr30": sum(1 for x in sub if is_feasible_window(x[lo_e], x["xiA_max_cr_blr30"])),
+                "n_feas_mad14_tav1": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_tav_e1"])),
+                "n_feas_mad14_had": sum(1 for x in sub if is_feasible_window(x[lo_m], x[had_cap_col])),
+            }
+
         s = {
             "N": len(sub),
-            "xiA_min_mad14": st_dict("xiA_min_mad14"),
-            "xiA_min_mad14_g1": st_dict("xiA_min_mad14_g1"),
-            "xiA_min_mad5": st_dict("xiA_min_mad5"),
-            "xiA_min_mad30": st_dict("xiA_min_mad30"),
-            "xiA_min_edd": st_dict("xiA_min_edd"),
+            "best_fit_Lp": mode_block("best", "xiA_max_cr_blr90_prel_best", "xiA_max_cr_blr90_mag_prel_best", "xiA_max_cr_blr30_prel_best", "xiA_max_cr_blr90_diss_prel_best", "xi_max_had_best"),
+            "min_1sig_Lp": mode_block("min", "xiA_max_cr_blr90_prel_min", "xiA_max_cr_blr90_mag_prel_min", "xiA_max_cr_blr30_prel_min", "xiA_max_cr_blr90_diss_prel_min", "xi_max_had_1sig"),
+            "lep0_comparison": mode_block("lep0", "xiA_max_cr_blr90", "xiA_max_cr_blr90_mag", "xiA_max_cr_blr30", "xiA_max_cr_blr90_diss", "xi_max_had_1sig"),
             "xiA_max_cr_blr90_H": st_dict("xiA_max_cr_blr90_H"),
             "xiA_max_cr_blr90": st_dict("xiA_max_cr_blr90"),
             "xiA_max_cr_blr90_mag": st_dict("xiA_max_cr_blr90_mag"),
+            "xiA_max_cr_blr90_prel_best": st_dict("xiA_max_cr_blr90_prel_best"),
+            "xiA_max_cr_blr90_prel_min": st_dict("xiA_max_cr_blr90_prel_min"),
+            "xiA_max_cr_blr90_mag_prel_best": st_dict("xiA_max_cr_blr90_mag_prel_best"),
+            "xiA_max_cr_blr90_mag_prel_min": st_dict("xiA_max_cr_blr90_mag_prel_min"),
             "xiA_max_cr_blr30": st_dict("xiA_max_cr_blr30"),
             "xiA_max_cr_ir": st_dict("xiA_max_cr_ir"),
             "xiA_max_tav_e1": st_dict("xiA_max_tav_e1"),
-            "xiA_max_tav_e01_hyb": st_dict("xiA_max_tav_e01_hyb"),
+            "xi_max_had_best": st_dict("xi_max_had_best"),
             "xi_max_had_1sig": st_dict("xi_max_had_1sig"),
-            "n_bound_mad14": sum(1 for x in sub if x["st_mad14"] == "bound"),
-            "n_infeas_mad14": sum(1 for x in sub if x["st_mad14"] == "infeasible"),
-            "n_uncon_mad14": sum(1 for x in sub if x["st_mad14"] == "unconstrained"),
-            "n_feas_mad14_cr90_H": sum(1 for x in sub if x["xiA_min_mad14"] <= x["xiA_max_cr_blr90_H"]),
-            "n_feas_mad14_cr90": sum(1 for x in sub if x["xiA_min_mad14"] <= x["xiA_max_cr_blr90"]),
-            "n_feas_mad14_cr90_mag": sum(1 for x in sub if x["xiA_min_mad14"] <= x["xiA_max_cr_blr90_mag"]),
-            "n_feas_mad14_cr30": sum(1 for x in sub if x["xiA_min_mad14"] <= x["xiA_max_cr_blr30"]),
-            "n_feas_mad14_tav1": sum(1 for x in sub if x["xiA_min_mad14"] <= x["xiA_max_tav_e1"]),
-            "n_feas_mad14_had": sum(1 for x in sub if x["xiA_min_mad14"] <= x["xi_max_had_1sig"]),
         }
         summary[label] = s
-        m = s["xiA_min_mad14"]
-        m_str = f"med={m['med']:.2f} ({m['p16']:.2f}--{m['p84']:.2f})" if m["n_fin"] else "none"
-        cr = s["xiA_max_cr_blr90"]
-        cr_str = f"med={cr['med']:.1f} ({cr['p16']:.1f}--{cr['p84']:.1f})" if cr["n_fin"] else "inf"
-        print(f"  {label:10s} (N={s['N']:3d}): MAD14 xi/A_min {m_str} [bound={s['n_bound_mad14']}, uncon={s['n_uncon_mad14']}, infeas={s['n_infeas_mad14']}] | CR90(H+HeII)={cr_str} | feas(H)={s['n_feas_mad14_cr90_H']}, (H+HeII)={s['n_feas_mad14_cr90']}, (+mag)={s['n_feas_mad14_cr90_mag']}, (CR30)={s['n_feas_mad14_cr30']}, (Tav1)={s['n_feas_mad14_tav1']}")
+        b = s["best_fit_Lp"]
+        mn = s["min_1sig_Lp"]
+        lp0 = s["lep0_comparison"]
+        print(
+            f"  {label:11s} (N={s['N']:3d}): "
+            f"BEST MAD14[{b['n_bound_mad14']:2d}/{b['n_uncon_mad14']:3d}/{b['n_infeas_mad14']:2d}] Edd_inf={b['n_infeas_edd']:2d} CR90={b['n_feas_mad14_cr90']:3d}(+p:{b['n_feas_mad14_cr90_prel']:3d},+mp:{b['n_feas_mad14_cr90_mag_prel']:3d},30:{b['n_feas_mad14_cr30']:3d}) | "
+            f"MIN MAD14[{mn['n_bound_mad14']:2d}/{mn['n_uncon_mad14']:3d}/{mn['n_infeas_mad14']:2d}] Edd_inf={mn['n_infeas_edd']:2d} CR90={mn['n_feas_mad14_cr90']:3d}(+p:{mn['n_feas_mad14_cr90_prel']:3d},+mp:{mn['n_feas_mad14_cr90_mag_prel']:3d},30:{mn['n_feas_mad14_cr30']:3d}) | "
+            f"LEP0[{lp0['n_bound_mad14']:2d}/{lp0['n_uncon_mad14']:3d}/{lp0['n_infeas_mad14']:2d}] CR90={lp0['n_feas_mad14_cr90']:3d}"
+        )
 
     # Notable sources
-    print("  --- Notable sources (Rodrigues 2024) ---")
+    print("  --- Notable sources (Rodrigues 2024, lepto-hadronic) ---")
     for x in out:
         if x["association"] in ("3C 279", "S4 0954+65", "Mkn 421", "AP Librae", "PKS 2326-502", "PKS 2345-16", "TXS 1700+685"):
-            print(f"    {x['association']:14s} ({x['blazar_class']:4s}) r/R_BLR={x['R_diss_over_R_BLR']:4.2f} f_cool={x['f_cool']:.3f}: MAD14>={x['xiA_min_mad14']:6.2f}, Edd>={x['xiA_min_edd']:5.2f}, CR90<={x['xiA_max_cr_blr90']:7.1f}, Tav1<={x['xiA_max_tav_e1']:6.1f}, had1s<={x['xi_max_had_1sig']:7.1f}")
+            print(f"    {x['association']:14s} ({x['blazar_class']:4s}) r/R_BLR={x['R_diss_over_R_BLR']:4.2f}: MAD14(best/min)={x['xiA_min_mad14_best']:6.2f}/{x['xiA_min_mad14_min']:6.2f}, Edd(best/min)={x['xiA_min_edd_best']:5.2f}/{x['xiA_min_edd_min']:5.2f}, CR90={x['xiA_max_cr_blr90']:6.1f} (+p:{x['xiA_max_cr_blr90_prel_best']:6.1f}), Tav1<={x['xiA_max_tav_e1']:5.1f}, had1s<={x['xi_max_had_1sig']:7.1f}")
 
     rr_a = np.array(r_blr_ratios)
     td_a = np.array(tdyn_ratios)
+    tp_a = np.array(t_psyn_over_tesc)
+    tpg_b = np.array(t_pg_blr_over_tesc)
+    tpg_s = np.array(t_pg_syn_over_tesc)
+    tbh_e = np.array(t_bh_ext_over_tesc)
+    fss_a = np.array(fss_over_fpulse)
+
+    # Monte Carlo systematic uncertainty propagation on Rodrigues 2024 counts (N_mc = 10,000):
+    # obs-scatter: sigma(log10 L_disk)=0.30 dex, sigma(log10 M_BH)=0.40 dex, kappa_B in [4/3, 2]
+    # full-prior: also varies eta_MAD/eps_d log-uniformly in [5, 30] and g_geom uniformly in [1.0, 1.5]
+    rng_rod = np.random.default_rng(20261227)
+    N_mc_rod = 10000
+    rod_mc_unc = {"N_mc": N_mc_rod}
+    for grp_k, pred_fn in [
+        ("FSRQ_241", lambda x: x["blazar_class"] == "FSRQ"),
+        ("BLLac_77", lambda x: x["blazar_class"] in ("LBL", "IBL", "HBL")),
+        ("ALL_324", lambda x: True),
+    ]:
+        sub_m = [x for x in out if pred_fn(x)]
+        Ns = len(sub_m)
+        PB_k1_a = np.array([(10.0 ** x["log10_PB_k53_2s"]) * (3.0 / 5.0) for x in sub_m])
+        Pe_a = np.array([10.0 ** x["log10_Pe_ss_2s"] for x in sub_m])
+        Pr_a = np.array([10.0 ** x["log10_Pr_lat_2s"] for x in sub_m])
+        Pp0_a = np.array([10.0 ** x["log10_Pp0_2s"] for x in sub_m])
+        Ppb_a = np.array([0.0 if math.isnan(x["log10_Pp_rel_best_2s"]) else (10.0 ** x["log10_Pp_rel_best_2s"]) for x in sub_m])
+        Ppm_a = np.array([0.0 if math.isnan(x["log10_Pp_rel_min_2s"]) else (10.0 ** x["log10_Pp_rel_min_2s"]) for x in sub_m])
+        Ld_a = np.array([10.0 ** x["log10_L_disk"] for x in sub_m])
+        Ledd_a = np.array([10.0 ** x["log10_L_edd"] for x in sub_m])
+        cr90_a = np.array([x["xiA_max_cr_blr90"] for x in sub_m])
+
+        dlogLd = rng_rod.normal(0.0, 0.30, size=(N_mc_rod, Ns))
+        dlogMbh = rng_rod.normal(0.0, 0.40, size=(N_mc_rod, Ns))
+        kB_mc = rng_rod.uniform(4.0 / 3.0, 2.0, size=(N_mc_rod, 1))
+        eta_mc = 10.0 ** rng_rod.uniform(math.log10(5.0), math.log10(30.0), size=(N_mc_rod, 1))
+        g_mc = rng_rod.uniform(1.0 / 1.5, 1.0, size=(N_mc_rod, 1))
+        cap_m14_obs = 14.0 * Ld_a[None, :] * (10.0 ** dlogLd)
+        cap_m_full = eta_mc * Ld_a[None, :] * (10.0 ** dlogLd)
+        cap_e_obs = Ledd_a[None, :] * (10.0 ** dlogMbh)
+
+        def _q3(arr):
+            q16, q50, q84 = np.percentile(arr, [16, 50, 84])
+            return {"q50": float(q50), "q16": float(q16), "q84": float(q84)}
+
+        rod_mc_unc[grp_k] = {}
+        for m_k, Ppr_a in (("best", Ppb_a), ("min", Ppm_a)):
+            Pnc_o = kB_mc * PB_k1_a[None, :] + Pe_a[None, :] + Pr_a[None, :] + Ppr_a[None, :]
+            rem_o = cap_m14_obs - Pnc_o
+            xi_o = np.where(rem_o <= 0.0, np.inf, np.maximum(1.0, Pp0_a[None, :] / np.maximum(rem_o, 1e-30)))
+            Pnc_f = kB_mc * PB_k1_a[None, :] + g_mc * (Pe_a[None, :] + Ppr_a[None, :]) + Pr_a[None, :]
+            rem_f = cap_m_full - Pnc_f
+            xi_f = np.where(rem_f <= 0.0, np.inf, np.maximum(1.0, g_mc * Pp0_a[None, :] / np.maximum(rem_f, 1e-30)))
+            rod_mc_unc[grp_k][m_k] = {
+                "obs_scatter": {
+                    "mad14_infeas": _q3(np.sum(Pnc_o >= cap_m14_obs, axis=1)),
+                    "edd_infeas": _q3(np.sum(Pnc_o >= cap_e_obs, axis=1)),
+                    "cr90_windows": _q3(np.sum(np.isfinite(xi_o) & (xi_o <= cr90_a[None, :]), axis=1)),
+                },
+                "full_prior": {
+                    "mad_infeas": _q3(np.sum(Pnc_f >= cap_m_full, axis=1)),
+                    "edd_infeas": _q3(np.sum(Pnc_f >= cap_e_obs, axis=1)),
+                    "cr90_windows": _q3(np.sum(np.isfinite(xi_f) & (xi_f <= cr90_a[None, :]), axis=1)),
+                },
+            }
+
     meta = {
+        "rodrigues_mc_uncertainty": rod_mc_unc,
         "fsrq_r_over_R_BLR": {"min": float(rr_a.min()), "med": float(np.median(rr_a)), "max": float(rr_a.max()), "n_lt_1p15": int((rr_a < 1.15).sum())},
         "fsrq_tdyn_diss_over_blob": {"min": float(td_a.min()), "p16": float(np.percentile(td_a, 16)), "med": float(np.median(td_a)), "p84": float(np.percentile(td_a, 84)), "max": float(td_a.max())},
         "heII_at_r1p2_G15_ratio_to_H": float(abs(fz_he12) / abs(fz_h12)),
+        "proton_syn_slow_cooling_ratio_min": float(tp_a.min()),
+        "proton_syn_slow_cooling_ratio_med": float(np.median(tp_a)),
+        "proton_pg_blr_above_thresh": int(len(tpg_b)),
+        "proton_pg_blr_tpg_over_tesc_min": float(tpg_b.min()),
+        "proton_pg_blr_tpg_over_tesc_med": float(np.median(tpg_b)),
+        "proton_pg_blr_n_lt_1": int((tpg_b < 1.0).sum()),
+        "proton_pg_syn_above_thresh": int(len(tpg_s)),
+        "proton_pg_syn_tpg_over_tesc_min": float(tpg_s.min()),
+        "proton_pg_syn_tpg_over_tesc_med": float(np.median(tpg_s)),
+        "proton_bh_ext_above_thresh": int(len(tbh_e)),
+        "proton_bh_ext_tbh_over_tesc_min": float(tbh_e.min()),
+        "proton_bh_ext_tbh_over_tesc_med": float(np.median(tbh_e)),
+        "proton_bh_ext_n_lt_1": int((tbh_e < 1.0).sum()),
+        "am3_Pnu_all_over_Pp_rel_med": float(np.median(pnu_over_pp_rel)),
+        "am3_Pnu_all_over_Pp_rel_p84": float(np.percentile(pnu_over_pp_rel, 84)),
+        "am3_Pnu_all_over_Pp_rel_max": float(np.max(pnu_over_pp_rel)),
+        "am3_3Lnumu_over_Lgam_med": float(np.median(lnu3_over_lgam)),
+        "am3_3Lnumu_over_Lgam_p84": float(np.percentile(lnu3_over_lgam, 84)),
+        "exact_ss_over_pulse_med": float(np.median(fss_a)),
+        "exact_ss_over_pulse_p84": float(np.percentile(fss_a, 84)),
+        "exact_ss_mad14_infeasible": mad14_exact_ss_inf,
+        "max_rel_diff_xi_tot_vs_cold_best": float(max_xi_diff_best),
+        "max_rel_diff_xi_tot_vs_cold_min": float(max_xi_diff_min),
+        "n_viol_had_cap_among_mad14_feas_best": n_viol_had_best,
+        "n_viol_had_cap_among_mad14_feas_min": n_viol_had_min,
+        "rodrigues_1s_halfG2_Lp_gt_Ledd_best": n_edd_1s_rod_best,
+        "rodrigues_1s_halfG2_Lp_gt_Ledd_min": n_edd_1s_rod_min,
+        "bolometric_lepton_audit": bol_audit,
+        "fsrq_mad14_transitions": {"lep0_to_min": fsrq_tr_0_min, "lep0_to_best": fsrq_tr_0_best},
+        "infeasibility_drivers": {
+            f"{grp_k}_{cap_k}_{mk}": (lambda sub_inf, cap_fn, lp_col: {
+                "n_infeas": len(sub_inf),
+                "n_Pp_rel_alone": sum(1 for x in sub_inf if (0.0 if math.isnan(x[lp_col]) else 10.0 ** x[lp_col]) >= cap_fn(x)),
+                "n_PB_alone": sum(1 for x in sub_inf if (10.0 ** x["log10_PB_k53_2s"]) >= cap_fn(x)),
+                "n_Pe_alone": sum(1 for x in sub_inf if (10.0 ** x["log10_Pe_ss_2s"]) >= cap_fn(x)),
+                "n_Pr_alone": sum(1 for x in sub_inf if (10.0 ** x["log10_Pr_lat_2s"]) >= cap_fn(x)),
+                "Pp_rel_over_cap_med": float(np.median([(10.0 ** x[lp_col]) / cap_fn(x) for x in sub_inf if not math.isnan(x[lp_col]) and (10.0 ** x[lp_col]) >= cap_fn(x)])) if any(not math.isnan(x[lp_col]) and (10.0 ** x[lp_col]) >= cap_fn(x) for x in sub_inf) else None,
+            })(
+                [x for x in out if pred_fn(x) and x[f"st_{cap_k}_{mk}"] == "infeasible"],
+                cap_fn,
+                f"log10_Pp_rel_{mk}_2s",
+            )
+            for grp_k, pred_fn in [("fsrq", lambda x: x["blazar_class"] == "FSRQ"), ("bllac", lambda x: x["blazar_class"] in ("LBL", "IBL", "HBL"))]
+            for cap_k, cap_fn in [("mad14", lambda x: 14.0 * (10.0 ** x["log10_L_disk"])), ("edd", lambda x: 10.0 ** x["log10_L_edd"])]
+            for mk in ("best", "min")
+        },
+        "strictly_twosided_fsrqs": {
+            mk: [
+                {
+                    "association": x["association"],
+                    "cgrabs_name": x["cgrabs_name"],
+                    "r_over_R_BLR": round(x["R_diss_over_R_BLR"], 3),
+                    "xiA_min_mad14": round(x[f"xiA_min_mad14_{mk}"], 4),
+                    "xiA_max_cr90": round(x["xiA_max_cr_blr90"], 4),
+                    "xiA_max_tav1": round(x["xiA_max_tav_e1"], 4),
+                }
+                for x in out
+                if x["blazar_class"] == "FSRQ"
+                and math.isfinite(x[f"xiA_min_mad14_{mk}"])
+                and x[f"xiA_min_mad14_{mk}"] > 1.0001
+                and math.isfinite(x["xiA_max_cr_blr90"])
+                and x[f"xiA_min_mad14_{mk}"] <= x["xiA_max_cr_blr90"]
+            ]
+            for mk in ("best", "min")
+        },
+        "kn_cooled_ss_cr90_audit": {
+            "g_ss_over_g_inj_med": float(np.median(kn_ss_gm_ratios)),
+            "g_ss_over_g_inj_p16": float(np.percentile(kn_ss_gm_ratios, 16)),
+            "g_ss_over_g_inj_p84": float(np.percentile(kn_ss_gm_ratios, 84)),
+            "fz_ss_over_fz_inj_med": float(np.median(kn_ss_fz_ratios)),
+            "fz_ss_over_fz_inj_p16": float(np.percentile(kn_ss_fz_ratios, 16)),
+            "fz_ss_over_fz_inj_p84": float(np.percentile(kn_ss_fz_ratios, 84)),
+            "xi_blob_n_fin": len(kn_ss_xi_blob),
+            "xi_blob_med": float(np.median(kn_ss_xi_blob)),
+            "xi_blob_p16": float(np.percentile(kn_ss_xi_blob, 16)),
+            "xi_blob_p84": float(np.percentile(kn_ss_xi_blob, 84)),
+            "xi_diss_n_fin": len(kn_ss_xi_diss),
+            "xi_diss_med": float(np.median(kn_ss_xi_diss)),
+            "xi_diss_p16": float(np.percentile(kn_ss_xi_diss, 16)),
+            "xi_diss_p84": float(np.percentile(kn_ss_xi_diss, 84)),
+            "fsrq_feasible_counts": kn_ss_feas,
+        },
         "blr_quad_convergence": blr_quad_conv,
     }
     print(f"  [R2] FSRQ r/R_BLR: [{rr_a.min():.3f}, {rr_a.max():.3f}], med={np.median(rr_a):.3f}, n<1.15={(rr_a<1.15).sum()}/{len(rr_a)}; t_dyn_diss/t_dyn_blob: [{td_a.min():.2f}, {td_a.max():.2f}], p16={np.percentile(td_a,16):.2f}, med={np.median(td_a):.2f}, p84={np.percentile(td_a,84):.2f}")
+    print(f"  [HAD AUDIT] t_psyn/t_esc: min={tp_a.min():.2e}, med={np.median(tp_a):.2e}; BLR p-gamma ({len(tpg_b)}/98): min={tpg_b.min():.2f}, med={np.median(tpg_b):.1f}, n(<1)={(tpg_b<1).sum()}; syn p-gamma ({len(tpg_s)}/106): min={tpg_s.min():.1f}")
+    print(f"  [SS AUDIT] exact SS / pulse: med={np.median(fss_a):.3f}; MAD14 infeas (exact SS)={mad14_exact_ss_inf}; max|xi_tot-xi_cold|/xi_cold={max_xi_diff_best:.2e}/{max_xi_diff_min:.2e}; 1s 0.5*G^2*Lp>Ledd={n_edd_1s_rod_best}/{n_edd_1s_rod_min}")
+    print(f"  [BOL+KN-CR AUDIT] Pe_inj FSRQ MAD14(bnd/inf)={bol_audit['pe_inj_fsrq']['mad14_best_bnd']}/{bol_audit['pe_inj_fsrq']['mad14_best_inf']} (min {bol_audit['pe_inj_fsrq']['mad14_min_bnd']}/{bol_audit['pe_inj_fsrq']['mad14_min_inf']}), Edd={bol_audit['pe_inj_fsrq']['edd_best_inf']}/{bol_audit['pe_inj_fsrq']['edd_min_inf']}; KN-cooled SS CR90: <g>/<g>_inj={np.median(kn_ss_gm_ratios):.3f}, |fz|/|fz|_inj={np.median(kn_ss_fz_ratios):.3f}, blob feas={kn_ss_feas['blob_best']}/{kn_ss_feas['blob_min']} (med={np.median(kn_ss_xi_blob):.2f}), diss feas={kn_ss_feas['diss_best']}/{kn_ss_feas['diss_min']} (med={np.median(kn_ss_xi_diss):.2f})")
     summary["_meta"] = meta
     with open(os.path.join(OUT_DIR, "rodrigues2024_summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
     return out, summary
+
+
+def part4b_kang_rodrigues_crossmatch(kang_src, rod_out, rod_sum):
+    """Independent cross-check of 23/30 Kang (2014) LSP blazars that appear in Rodrigues et al. (2024),
+    evaluating Rodrigues's modern consistent lepto-hadronic SED fits against the exact same 151 MHz lobe powers.
+    """
+    print("\n=== PART 4B: Independent Cross-Match (23/30 Kang LSP Blazars in Rodrigues 2024) ===")
+    kraw = {r["j2000_name"]: r for r in load_kang()}
+    rraw = {r["cgrabs_name"]: r for r in load_rodrigues()}
+    rbound = {r["cgrabs_name"]: r for r in rod_out}
+
+    def parse_j2000(s):
+        s = s.replace("CGRABS ", "").strip()
+        ra_h = int(s[1:3]) + int(s[3:5]) / 60.0
+        sgn = 1 if s[5] == "+" else -1
+        dec_d = sgn * (int(s[6:8]) + int(s[8:10]) / 60.0)
+        return ra_h * 15.0, dec_d
+
+    xrows = []
+    p_ratios = {"R_over_Rkang_z": [], "B_over_Bkang": [], "G_over_dkang": [], "PB_over_PBkang_corr": [], "Pnoncold_over_kangA": [], "Pnoncold_over_kangB": []}
+    n_xm_lp_best = 0
+    for kb in kang_src:
+        jn = kb["j2000_name"]
+        kr = kraw[jn]
+        match_note = "exact_coord_z"
+        if jn == "J0334-4008":
+            rr = rraw["CGRABS J0334-4008"]
+            match_note = "z_updated_1.445_to_1.360"
+        elif jn == "J1058-0133":
+            rr = rraw["CGRABS J1058+0133"]
+            match_note = "kang_table1_dec_sign_typo_J1058-0133_vs_+0133"
+        else:
+            ra1, dec1 = parse_j2000(jn)
+            rr = min(
+                rraw.values(),
+                key=lambda x: math.hypot((ra1 - x["ra_deg"]) * math.cos(math.radians(0.5 * (dec1 + x["dec_deg"]))), dec1 - x["dec_deg"]),
+            )
+            sep = math.hypot((ra1 - rr["ra_deg"]) * math.cos(math.radians(0.5 * (dec1 + rr["dec_deg"]))), dec1 - rr["dec_deg"])
+            if not (sep < 0.35 and abs(kr["z"] - rr["z"]) < 0.05):
+                continue
+
+        rb = rbound[rr["cgrabs_name"]]
+        Q_gs13 = 10.0 ** kb["log10_Q_gs13"]
+        Q_w10 = 10.0 ** kb["log10_Q_w10"]
+        Q_in = 10.0 ** kb["log10_Q_in_ic"]
+        PB_k53 = 10.0 ** rb["log10_PB_k53_2s"]
+        PB_k1 = PB_k53 * (3.0 / 5.0)
+        Pe_r = 10.0 ** rb["log10_Pe_ss_2s"]
+        Pp0_r = 10.0 ** rb["log10_Pp0_2s"]
+        Ppb_r = 0.0 if math.isnan(rb["log10_Pp_rel_best_2s"]) else (10.0 ** rb["log10_Pp_rel_best_2s"])
+        Ppm_r = 0.0 if math.isnan(rb["log10_Pp_rel_min_2s"]) else (10.0 ** rb["log10_Pp_rel_min_2s"])
+        if Ppb_r > 0.0:
+            n_xm_lp_best += 1
+        zk = kr["z"]; Bk = kr["B_G"]; dk = kr["delta"]
+        PB_k_pub_2s = 2.0 * (10.0 ** kr["log10_PB_1s"])
+        Pe_k_pub_2s = 2.0 * (10.0 ** kr["log10_Pe_1s"])
+        R_k_z = math.sqrt((10.0 ** kr["log10_PB_1s"]) / (math.pi * dk * dk * ph.C_LIGHT * (Bk * Bk / (8.0 * math.pi)))) / (1.0 + zk)
+        p_ratios["R_over_Rkang_z"].append(rr["R_blob_cm"] / R_k_z)
+        p_ratios["B_over_Bkang"].append(rr["B_G"] / Bk)
+        p_ratios["G_over_dkang"].append(rr["Gamma"] / dk)
+        p_ratios["PB_over_PBkang_corr"].append(PB_k1 / (PB_k_pub_2s / ((1.0 + zk) ** 2)))
+        p_ratios["Pnoncold_over_kangA"].append((PB_k53 + Pe_r + Ppb_r) / ((PB_k_pub_2s * (5.0 / 3.0) + Pe_k_pub_2s) / ((1.0 + zk) ** 2)))
+        p_ratios["Pnoncold_over_kangB"].append((PB_k53 + Pe_r + Ppb_r) / (PB_k_pub_2s * (5.0 / 3.0) / ((1.0 + zk) ** 2) + Pe_k_pub_2s * (1.0 + zk)))
+
+        r_in_b, st_in_b = solve_xi_min_power(Pp0_r, PB_k53, Pe_r + Ppb_r, Q_in)
+        r_in_m, st_in_m = solve_xi_min_power(Pp0_r, PB_k53, Pe_r + Ppm_r, Q_in)
+        r_w10_b, st_w10_b = solve_xi_min_power(Pp0_r, PB_k53, Pe_r + Ppb_r, Q_w10)
+        r_w10_m, st_w10_m = solve_xi_min_power(Pp0_r, PB_k53, Pe_r + Ppm_r, Q_w10)
+        r_gs_b, st_gs_b = solve_xi_min_power(Pp0_r, PB_k1, Pe_r + Ppb_r, Q_gs13)
+        r_gs_m, st_gs_m = solve_xi_min_power(Pp0_r, PB_k1, Pe_r + Ppm_r, Q_gs13)
+
+        xrows.append({
+            "kang_j2000": jn, "kang_name": kb["source_name"], "cgrabs_name": rr["cgrabs_name"],
+            "rod_assoc": rr["association"], "blazar_class": rr["blazar_class"], "match_note": match_note,
+            "z_kang": kr["z"], "z_rod": rr["z"],
+            "xiA_kangA_gs13": kb["xiA_min_gs13_caseA"], "xiA_kangB_gs13": kb["xiA_min_gs13_caseB"],
+            "xiA_rodBest_gs13": r_gs_b, "st_rodBest_gs13": st_gs_b,
+            "xiA_rodMin_gs13": r_gs_m, "st_rodMin_gs13": st_gs_m,
+            "xiA_kangA_w10": kb["xiA_min_w10_caseA"], "xiA_kangB_w10": kb["xiA_min_w10_caseB"],
+            "xiA_rodBest_w10": r_w10_b, "st_rodBest_w10": st_w10_b,
+            "xiA_rodMin_w10": r_w10_m, "st_rodMin_w10": st_w10_m,
+            "xiA_kangA_in_ic": kb["xiA_min_in_ic_caseA"], "xiA_kangB_in_ic": kb["xiA_min_in_ic_caseB"],
+            "xiA_rodBest_in_ic": r_in_b, "st_rodBest_in_ic": st_in_b,
+            "xiA_rodMin_in_ic": r_in_m, "st_rodMin_in_ic": st_in_m,
+        })
+
+    out_csv = os.path.join(OUT_DIR, "kang_rodrigues_crossmatch_23.csv")
+    with open(out_csv, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(xrows[0].keys()))
+        w.writeheader()
+        w.writerows(xrows)
+
+    xsum = {
+        "N_matched": len(xrows),
+        "n_with_Lp_best_gt_0": n_xm_lp_best,
+        "param_ratios_vs_kang": {
+            k: {"med": float(np.median(v)), "p16": float(np.percentile(v, 16)), "p84": float(np.percentile(v, 84))}
+            for k, v in p_ratios.items()
+        },
+    }
+    for cal in ("gs13", "w10", "in_ic"):
+        xsum[cal] = {}
+        for tag, col in [
+            ("kang_caseA", f"xiA_kangA_{cal}"), ("kang_caseB", f"xiA_kangB_{cal}"),
+            ("rod_best_Lp", f"xiA_rodBest_{cal}"), ("rod_min_Lp", f"xiA_rodMin_{cal}"),
+        ]:
+            vals = [x[col] for x in xrows]
+            fin = [v for v in vals if math.isfinite(v)]
+            xsum[cal][tag] = {
+                "n_bound": sum(1 for v in fin if v > 1.0001),
+                "n_uncon": sum(1 for v in fin if v <= 1.0001),
+                "n_infeas": sum(1 for v in vals if math.isinf(v)),
+                "fin_med": float(np.median(fin)) if fin else None,
+            }
+        print(f"  Cross-match ({cal:5s}, N={len(xrows)}): Kang A/B inf={xsum[cal]['kang_caseA']['n_infeas']}--{xsum[cal]['kang_caseB']['n_infeas']} | Rod best/min inf={xsum[cal]['rod_best_Lp']['n_infeas']}/{xsum[cal]['rod_min_Lp']['n_infeas']} (fin_med={xsum[cal]['rod_best_Lp']['fin_med']:.2f}/{xsum[cal]['rod_min_Lp']['fin_med']:.2f})")
+
+    rod_sum["_crossmatch_kang23"] = xsum
+    with open(os.path.join(OUT_DIR, "rodrigues2024_summary.json"), "w") as f:
+        json.dump(rod_sum, f, indent=2)
+    return xrows, xsum
 
 
 def part5_spine_sheath_polytope():
@@ -897,7 +1670,7 @@ def part5_spine_sheath_polytope():
     return poly
 
 
-def make_figures(abl_rows, gm_rows, kang_src, mc_env, rod_out):
+def make_figures(abl_rows, gm_rows, kang_src, mc_env_caseA, mc_env_caseB, rod_out, rod_sum):
     plt.rcParams.update({"font.size": 10, "figure.dpi": 160, "axes.grid": True, "grid.alpha": 0.25})
 
     # Fig 1: Full KN + Flattened-BLR Compton-rocket ablation
@@ -928,94 +1701,137 @@ def make_figures(abl_rows, gm_rows, kang_src, mc_env, rod_out):
     ax2.axhline(1.0, color="crimson", ls=":", lw=1.2)
     ax2.set_xscale("log")
     ax2.set_yscale("log")
+    ax2.set_ylim(0.02, 55.0)
     ax2.set_xlabel(r"Minimum electron Lorentz factor $\gamma_{\min}$")
     ax2.set_ylabel(r"$(\xi/A)_{\max}^{\rm CR}$")
     ax2.set_title(r"Sensitivity to $\gamma_{\min}$ ($\Gamma=15$, $r=0$, $t_{\rm var}=1$ d)")
-    ax2.text(12, 22, "IR Torus (0.3 eV, KN):\nno deceleration\n($(\\xi/A)_{\\max}=\\infty$)", fontsize=7.5, color="C2", bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="C2", alpha=0.85))
+    ax2.text(13.5, 9.5, "IR Torus (0.3 eV, KN):\nno deceleration\n($(\\xi/A)_{\\max}=\\infty$)", fontsize=7.5, color="C2", bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="C2", alpha=0.9))
     ax2.legend(fontsize=8, loc="lower left")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig1_kn_compton_rocket.png"))
     plt.close(fig)
 
-    # Fig 2: Kang 2014 30 LSP blazars per-source bounds (sorted by Ineson IC lower bound)
-    fig, ax = plt.subplots(figsize=(11.5, 5.2))
-    ks = sorted(kang_src, key=lambda x: x["xiA_min_in_ic"])
+    # Fig 2: Kang 2014 30 LSP blazars per-source bounds — LEADING with (1+z)^2-corrected Case A & Case B!
+    fig, ax = plt.subplots(figsize=(11.8, 5.4))
+    ks = sorted(kang_src, key=lambda r: (r["xiA_min_in_ic_caseA"], r["xiA_min_in_ic_caseB"]))
     x = np.arange(len(ks))
-    y_in = [r["xiA_min_in_ic"] if math.isfinite(r["xiA_min_in_ic"]) else 500.0 for r in ks]
-    y_c1s = [r["xi_kang_1s"] if math.isfinite(r["xi_kang_1s"]) else 500.0 for r in ks]
-    y_cons = [r["xiA_min_cons_fd01_fw20"] for r in ks]
+    cap_inf = 600.0
+    y_A = [min(r["xiA_min_in_ic_caseA"], cap_inf) if math.isfinite(r["xiA_min_in_ic_caseA"]) else cap_inf for r in ks]
+    y_B = [min(r["xiA_min_in_ic_caseB"], cap_inf) if math.isfinite(r["xiA_min_in_ic_caseB"]) else cap_inf for r in ks]
+    y_pub = [min(r["xiA_min_in_ic"], cap_inf) if math.isfinite(r["xiA_min_in_ic"]) else cap_inf for r in ks]
+    y_cons = [r["xiA_min_cons_caseA"] for r in ks]
     y_cr = [min(r["xiA_max_cr_blr_kn"], 2000.0) for r in ks]
     y_tav = [min(r["xiA_max_tav_e1"], 2000.0) for r in ks]
-    ax.scatter(x, y_c1s, marker="x", c="gray", s=32, label="Kang (2014) 1-sided vs 2-sided $P_{151}$")
-    ax.scatter(x, y_in, marker="^", c="C0", s=40, label=r"Lower: Ineson (2017) IC, 2-sided, $f_{\rm duty}=1$ (at 500 = $\infty$)")
-    ax.scatter(x, y_cons, marker="v", c="C2", s=26, alpha=0.8, label="Lower: Extreme cons. ($f_W=20, f_{\\rm duty}=0.1$)")
-    ax.plot(x, y_cr, "C3-o", ms=3, lw=1.2, alpha=0.85, label="Upper: KN Compton-rocket ($r=0.5R_{\\rm BLR}$)")
-    ax.plot(x, y_tav, "C1--", lw=1.2, alpha=0.8, label=r"Upper: Tavecchio (2025) $\epsilon_e=\delta_{\rm nth}=1$")
-    ax.axhline(31.0, color="purple", ls="-.", lw=1.1, label="Sikora (2016) avg $\\xi\\approx 31$")
+
+    for xi_idx, (ya, yb) in enumerate(zip(y_A, y_B)):
+        ax.plot([xi_idx, xi_idx], [ya, yb], color="C0", lw=1.8, alpha=0.55, zorder=2)
+    ax.scatter(x, y_A, marker="o", c="C0", s=38, zorder=4, label=r"Lower (Case A, $/(1+z)^2$): Ineson IC, $f_{\rm duty}=1$ (600 = $\infty$)")
+    ax.scatter(x, y_B, marker="^", c="C1", s=42, zorder=4, label=r"Lower (Case B, $N_{\rm tot}$ fixed): Ineson IC, $f_{\rm duty}=1$ (600 = $\infty$)")
+    ax.scatter(x, y_pub, marker="x", c="0.55", s=26, alpha=0.7, zorder=3, label="Comparison: published Table 2 (Ineson IC, 2-sided)")
+    ax.scatter(x, y_cons, marker="v", c="C2", s=24, alpha=0.8, zorder=3, label=r"Lower (Case A cons.): $f_W=20, f_{\rm duty}=0.1$")
+    ax.plot(x, y_cr, "C3-o", ms=3, lw=1.2, alpha=0.85, label=r"Upper: KN Compton-rocket ($r=0.5R_{\rm BLR}$)")
+    ax.plot(x, y_tav, "C4--", lw=1.2, alpha=0.85, label=r"Upper: Tavecchio (2025) $\epsilon_e=\delta_{\rm nth}=1$")
+    ax.axhline(31.0, color="purple", ls="-.", lw=1.1, label=r"Sikora (2016) avg $\xi\approx 31$")
     ax.axhline(1.0, color="k", ls=":", lw=1.0)
     ax.set_yscale("log")
-    ax.set_ylim(0.5, 3000)
+    ax.set_ylim(0.08, 15000)
     ax.set_xticks(x)
-    ax.set_xticklabels([r["source_name"] for r in ks], rotation=65, ha="right", fontsize=7)
+    ax.set_xticklabels([r["source_name"] for r in ks], rotation=65, ha="right", fontsize=7.5)
     ax.set_ylabel(r"Comoving lepton-to-ion ratio $\xi/A$")
-    ax.set_title("Kang et al. (2014) 30 LSP Blazars: Two-Sided Bounds on $\\xi/A$")
-    ax.legend(fontsize=8, loc="upper left", ncol=2)
+    ax.set_title(r"Kang et al. (2014) 30 LSP Blazars: $(1+z)^2$-Corrected Two-Sided Bounds (Case A–Case B)")
+    ax.legend(fontsize=7.6, loc="upper left", ncol=2, framealpha=0.95)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig2_kang2014_per_source.png"))
     plt.close(fig)
 
-    # Fig 3: Rodrigues 2024 324 blazars stratified distributions (FSRQ vs BL Lac)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.6))
-    for cls_lbl, pred, col in [
-        ("FSRQ (241)", lambda r: r["blazar_class"] == "FSRQ", "C0"),
-        ("LBL (38)", lambda r: r["blazar_class"] == "LBL", "C1"),
-        ("IBL (22)", lambda r: r["blazar_class"] == "IBL", "C2"),
-        ("HBL (17)", lambda r: r["blazar_class"] == "HBL", "C3"),
-    ]:
-        vals = [math.log10(r["xiA_min_mad14"]) for r in rod_out if pred(r) and math.isfinite(r["xiA_min_mad14"])]
-        if vals:
-            ax1.hist(vals, bins=np.linspace(0, 3.5, 22), histtype="step", lw=1.8, color=col, density=True, label=f"{cls_lbl} (n={len(vals)})")
-    ax1.axvline(math.log10(31.0), color="purple", ls="-.", lw=1.2, label="Sikora (2016) $\\xi\\approx 31$")
-    ax1.set_xlabel(r"$\log_{10}(\xi/A)_{\min}^{\rm MAD14}$ ($P_{\rm jet} \leq 14 L_{\rm disk}$)")
-    ax1.set_ylabel("Density")
-    ax1.set_title("MAD/BZ Lower Bounds (Rodrigues 2024, 324 Blazars)")
-    ax1.legend(fontsize=8)
+    # Fig 3: Rodrigues 2024 324 blazars — LEADING with lepto-hadronic fits (Lp_p_inj included)!
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.8))
+    groups_plot = [
+        ("FSRQ\n(N=241)", "FSRQ_241"),
+        ("BL Lac\n(N=77)", "BLLac_77"),
+        ("Non-lep\n(N=62)", "NonLep_62"),
+    ]
+    modes_plot = [
+        ("Best-fit $L'_p$", "best_fit_Lp", "C3"),
+        (r"$1\sigma$ min $L'_p$", "min_1sig_Lp", "C1"),
+        (r"$L'_p=0$ (comp.)", "lep0_comparison", "0.55"),
+    ]
+    xg = np.arange(len(groups_plot))
+    width = 0.24
+    for mi, (mlbl, mkey, col) in enumerate(modes_plot):
+        inf_mad = [100.0 * rod_sum[gk][mkey]["n_infeas_mad14"] / rod_sum[gk]["N"] for _, gk in groups_plot]
+        inf_edd = [100.0 * rod_sum[gk][mkey]["n_infeas_edd"] / rod_sum[gk]["N"] for _, gk in groups_plot]
+        offs = (mi - 1) * width
+        bars = ax1.bar(xg + offs, inf_mad, width=width, color=col, alpha=0.85, edgecolor="k", lw=0.6, label=f"MAD14: {mlbl}")
+        ax1.scatter(xg + offs, inf_edd, marker="D", s=34, color="k", facecolor="white", zorder=5,
+                    label="Eddington infeasible (%)" if mi == 0 else None)
+        for bx, val, eval_edd, (_, gk) in zip(xg + offs, inf_mad, inf_edd, groups_plot):
+            cnt_m = rod_sum[gk][mkey]["n_infeas_mad14"]
+            cnt_e = rod_sum[gk][mkey]["n_infeas_edd"]
+            y_top = max(val, eval_edd) + 2.6
+            ax1.text(bx, y_top, f"{cnt_m}\n({cnt_e})", ha="center", va="bottom", fontsize=7.0, fontweight="bold", linespacing=1.05)
+    ax1.set_xticks(xg)
+    ax1.set_xticklabels([lbl for lbl, _ in groups_plot])
+    ax1.set_ylim(0, 96)
+    ax1.set_ylabel("Power-infeasible fraction (%)")
+    ax1.set_title(r"Rodrigues (2024): Impact of $L'_{p,\rm inj}$ on MAD14 & Eddington")
+    ax1.text(0.02, 0.56, "Labels: MAD14\n(Eddington) counts", transform=ax1.transAxes, fontsize=7.2, color="0.3",
+             bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.8", alpha=0.9))
+    ax1.legend(fontsize=7.6, loc="upper left")
 
-    fsrq = [r for r in rod_out if r["blazar_class"] == "FSRQ" and math.isfinite(r["xiA_min_mad14"]) and math.isfinite(r["xiA_max_cr_blr90"])]
-    ax2.scatter([r["xiA_min_mad14"] for r in fsrq], [r["xiA_max_cr_blr90"] for r in fsrq],
-                s=18, alpha=0.65, c="C0", label=r"FSRQs ($\theta_{\rm BLR}=90^\circ$ KN)")
-    lim = [0.5, 1e4]
+    fsrq_lep = [r for r in rod_out if r["blazar_class"] == "FSRQ" and not math.isfinite(r["xi_max_had_best"]) and math.isfinite(r["xiA_min_mad14_best"]) and math.isfinite(r["xiA_max_cr_blr90"])]
+    fsrq_had = [r for r in rod_out if r["blazar_class"] == "FSRQ" and math.isfinite(r["xi_max_had_best"]) and math.isfinite(r["xiA_min_mad14_best"]) and math.isfinite(r["xiA_max_cr_blr90"])]
+    ax2.scatter([r["xiA_min_mad14_best"] for r in fsrq_lep], [r["xiA_max_cr_blr90"] for r in fsrq_lep],
+                s=18, alpha=0.65, c="C0", label=r"FSRQ ($L'_{p,\rm best}=0$, matter CR90)")
+    ax2.scatter([r["xiA_min_mad14_best"] for r in fsrq_had], [r["xiA_max_cr_blr90"] for r in fsrq_had],
+                s=26, alpha=0.85, c="C3", marker="s", label=r"FSRQ ($L'_{p,\rm best}>0$, matter CR90)")
+    lim = [0.005, 1e4]
     ax2.plot(lim, lim, "k--", lw=1.2, label=r"Feasibility edge ($\xi_{\min}=\xi_{\max}$)")
-    ax2.fill_between(lim, [0.5, 0.5], lim, color="crimson", alpha=0.07, label="Infeasible inside BLR")
+    ax2.fill_between(lim, [0.005, 0.005], lim, color="crimson", alpha=0.07, label="Infeasible inside BLR")
     ax2.set_xscale("log"); ax2.set_yscale("log")
-    ax2.set_xlim(0.7, 2e3); ax2.set_ylim(0.5, 2e4)
-    ax2.set_xlabel(r"Lower bound $(\xi/A)_{\min}^{\rm MAD14}$")
-    ax2.set_ylabel(r"Upper bound $(\xi/A)_{\max}^{\rm CR}$ (Full KN)")
-    ax2.set_title(r"Two-Sided FSRQ Window: MAD vs KN CR (H+He$\,$II)")
-    ax2.legend(fontsize=8, loc="lower right")
+    ax2.set_xlim(0.7, 2e3); ax2.set_ylim(0.01, 2e4)
+    ax2.set_xlabel(r"Lower bound $(\xi/A)_{\min}^{\rm MAD14}$ (with $L'_{p,\rm best}$)")
+    ax2.set_ylabel(r"Upper bound $(\xi/A)_{\max}^{\rm CR90}$ (H+He$\,$II KN)")
+    fsrq_b = rod_sum["FSRQ_241"]["best_fit_Lp"]
+    fsrq_m = rod_sum["FSRQ_241"]["min_1sig_Lp"]
+    ax2.set_title(r"FSRQ Two-Sided Window (Lepto-Hadronic MAD14 vs KN CR90)")
+    ax2.text(
+        10.0, 0.018,
+        f"Feasible FSRQs (out of 241):\n"
+        f"Best $L'_p$: {fsrq_b['n_feas_mad14_cr90']} (matter) / {fsrq_b['n_feas_mad14_cr90_prel']} (+$U'_{{p,\\rm rel}}$)\n"
+        f"$1\\sigma$ min $L'_p$: {fsrq_m['n_feas_mad14_cr90']} (matter) / {fsrq_m['n_feas_mad14_cr90_prel']} (+$U'_{{p,\\rm rel}}$)",
+        fontsize=7.5, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.75", alpha=0.95),
+    )
+    ax2.legend(fontsize=7.5, loc="upper right")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig3_rodrigues2024_windows.png"))
     plt.close(fig)
 
-    # Fig 4: Spine-sheath polytope + Kang MC systematic envelope
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.6))
-    labels = [f"{m['cal']}\nfd≥{m['f_duty_lo']}, fl≥{m['f_lobe_lo']}" for m in mc_env]
-    yp = np.arange(len(mc_env))
-    meds = [m["med_xiA"] for m in mc_env]
-    lo16 = [m["med_xiA"] - m["xiA_16"] for m in mc_env]
-    hi84 = [m["xiA_84"] - m["med_xiA"] for m in mc_env]
-    lo05 = [m["med_xiA"] - m["xiA_05"] for m in mc_env]
-    hi95 = [m["xiA_95"] - m["med_xiA"] for m in mc_env]
-    ax1.errorbar(meds, yp, xerr=[lo05, hi95], fmt="none", ecolor="C0", alpha=0.4, lw=3, capsize=0, label="5–95%")
-    ax1.errorbar(meds, yp, xerr=[lo16, hi84], fmt="o", color="C0", ecolor="C0", lw=1.8, capsize=4, label="16–84% (median)")
-    ax1.axvline(31.0, color="purple", ls="-.", lw=1.2, label="Sikora (2016) $\\xi\\approx 31$")
+    # Fig 4: Corrected Case A & Case B Kang MC systematic envelope + Spine-sheath polytope
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.8))
+    labels = [f"{m['cal']}\nfd≥{m['f_duty_lo']}, fl≥{m['f_lobe_lo']}" for m in mc_env_caseA]
+    yp = np.arange(len(mc_env_caseA))
+    dy = 0.16
+    for env, offset, col, lbl in [
+        (mc_env_caseA, -dy, "C0", r"Case A ($/(1+z)^2$): 16–84% & 5–95%"),
+        (mc_env_caseB, +dy, "C1", r"Case B ($N_{\rm tot}$ fixed): 16–84% & 5–95%"),
+    ]:
+        meds = [m["med_xiA"] for m in env]
+        lo16 = [m["med_xiA"] - m["xiA_16"] for m in env]
+        hi84 = [m["xiA_84"] - m["med_xiA"] for m in env]
+        lo05 = [m["med_xiA"] - m["xiA_05"] for m in env]
+        hi95 = [m["xiA_95"] - m["med_xiA"] for m in env]
+        ax1.errorbar(meds, yp + offset, xerr=[lo05, hi95], fmt="none", ecolor=col, alpha=0.35, lw=2.8, capsize=0)
+        ax1.errorbar(meds, yp + offset, xerr=[lo16, hi84], fmt="o", ms=4.5, color=col, ecolor=col, lw=1.6, capsize=3.5, label=lbl)
+    ax1.axvline(31.0, color="purple", ls="-.", lw=1.2, label=r"Sikora (2016) $\xi\approx 31$")
     ax1.axvline(1.0, color="k", ls=":", lw=1.0)
     ax1.set_xscale("log")
+    ax1.set_ylim(-1.75, 7.6)
     ax1.set_yticks(yp)
     ax1.set_yticklabels(labels, fontsize=7.5)
-    ax1.set_xlabel(r"Cond. finite sample median $(\xi/A)_{\min}$ (Kang 2014, $N_{\rm MC}=50{,}000$)")
-    ax1.set_title("Systematic Prior Envelope (Intermittency & Lobe Cal.)")
-    ax1.legend(fontsize=8, loc="upper right")
+    ax1.set_xlabel(r"Cond. finite sample median $(\xi/A)_{\min}$ (Kang 2014 corrected, $N_{\rm MC}=50{,}000$)")
+    ax1.set_title(r"Corrected Systematic Envelope: Case A vs Case B")
+    ax1.legend(fontsize=7.3, loc="lower right", framealpha=0.95)
 
     with open(os.path.join(OUT_DIR, "spine_sheath_example.json")) as f:
         sp = json.load(f)
@@ -1036,17 +1852,71 @@ def make_figures(abl_rows, gm_rows, kang_src, mc_env, rod_out):
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig4_envelope_and_spine_sheath.png"))
     plt.close(fig)
-    print(f"\nSaved 4 figures to {FIG_DIR}")
+
+    # Fig 5: Kang P_r radiative audit (R_noz vs R_z) + 23/30 Kang x Rodrigues cross-match at 151 MHz lobe powers
+    with open(os.path.join(OUT_DIR, "kang2014_mc_summary.json")) as f:
+        km = json.load(f)
+    pa = km["kang_table2_audit"]["pr_radiative_audit"]
+    xm = rod_sum["_crossmatch_kang23"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.7))
+    lz = np.array(pa["per_source_log1pz"])
+    dn = np.array(pa["per_source_dPr_noz"])
+    dz = np.array(pa["per_source_dPr_z"])
+    m28 = np.array(pa["per_source_is_normal28"])
+    ax1.scatter(lz[m28], dz[m28], marker="s", s=34, c="C3", alpha=0.85,
+                label=rf"$R_z = c\delta t_{{\rm var}}/(1+z)$: slope $={pa['R_z_28_slope_vs_log1pz']:+.2f}$ ($r={pa['R_z_28_corr_with_log1pz']:+.3f}$)")
+    ax1.scatter(lz[m28], dn[m28], marker="o", s=34, c="C0", alpha=0.9,
+                label=rf"$R_{{\rm noz}} = c\delta t_{{\rm var}}$: med $={pa['R_noz_all30_med_dex']:+.3f}$, std $={pa['R_noz_all30_std_dex']:.3f}$ dex")
+    ax1.scatter(lz[~m28], dn[~m28], marker="D", s=40, facecolor="none", edgecolor="C0", lw=1.4,
+                label=r"2 outliers (0.43 d at $R_{\rm noz}$)")
+    xgrid = np.linspace(0.0, 0.58, 50)
+    ax1.plot(xgrid, 3.0 * xgrid, "C3--", lw=1.2, alpha=0.75, label=r"$+3\log_{10}(1+z)$ volume deficit")
+    ax1.axhline(0.0, color="k", ls=":", lw=1.0)
+    ax1.set_xlim(-0.02, 0.60)
+    ax1.set_ylim(-0.25, 1.85)
+    ax1.set_xlabel(r"$\log_{10}(1 + z)$")
+    ax1.set_ylabel(r"$\log_{10} P_{r,\rm pub} - \log_{10}(\frac{1}{4}\Gamma^2 L'_{\rm rad})$ [dex]")
+    ax1.set_title(r"Kang (2014) $P_r$ Audit: SED Code Used $R = c\delta t_{\rm var}$")
+    ax1.legend(fontsize=7.4, loc="upper left", framealpha=0.95)
+
+    cals = [(r"GS13" + "\n" + r"($\kappa_B=1$)", "gs13"), (r"Willott" + "\n" + r"($f_W=10$)", "w10"), (r"Ineson IC" + "\n" + r"($\kappa_B=5/3$)", "in_ic")]
+    series = [
+        ("Kang Case A", "kang_caseA", "C0"),
+        ("Kang Case B", "kang_caseB", "C1"),
+        (r"Rodrigues 24 (best $L'_p$)", "rod_best_Lp", "C3"),
+        (r"Rodrigues 24 ($1\sigma$ min $L'_p$)", "rod_min_Lp", "C2"),
+    ]
+    xc = np.arange(len(cals))
+    w = 0.19
+    for si, (slbl, skey, col) in enumerate(series):
+        offs = (si - 1.5) * w
+        fracs = [100.0 * xm[ck][skey]["n_infeas"] / xm["N_matched"] for _, ck in cals]
+        cnts = [xm[ck][skey]["n_infeas"] for _, ck in cals]
+        ax2.bar(xc + offs, fracs, width=w, color=col, alpha=0.85, edgecolor="k", lw=0.55, label=slbl)
+        for bx, fv, cv in zip(xc + offs, fracs, cnts):
+            ax2.text(bx, fv + 1.5, f"{cv}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+    ax2.set_xticks(xc)
+    ax2.set_xticklabels([lbl for lbl, _ in cals])
+    ax2.set_ylim(0, 84)
+    ax2.set_ylabel("Lobe-infeasible fraction at $f_{\\rm duty}=1$ (%)")
+    ax2.set_title(f"Independent Cross-Match ({xm['N_matched']}/30 Overlapping LSP Blazars)")
+    ax2.legend(fontsize=7.4, loc="upper center", ncol=2, framealpha=0.95)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG_DIR, "fig5_pr_audit_and_crossmatch.png"))
+    plt.close(fig)
+    print(f"\nSaved 5 figures to {FIG_DIR}")
 
 
 def main():
     t0 = time.time()
     bench = part1_benchmarks()
     abl_rows, gm_rows = part2_kn_compton_rocket_study()
-    kang_src, mc_conv, mc_env = part3_kang2014_analysis()
+    kang_src, mc_env_caseA, mc_env_caseB, _ = part3_kang2014_analysis()
     rod_out, rod_sum = part4_rodrigues2024_analysis()
+    part4b_kang_rodrigues_crossmatch(kang_src, rod_out, rod_sum)
     sp = part5_spine_sheath_polytope()
-    make_figures(abl_rows, gm_rows, kang_src, mc_env, rod_out)
+    make_figures(abl_rows, gm_rows, kang_src, mc_env_caseA, mc_env_caseB, rod_out, rod_sum)
     with open(os.path.join(OUT_DIR, "benchmarks.json"), "w") as f:
         json.dump(bench, f, indent=2)
     print(f"\nTOTAL RUNTIME: {time.time() - t0:.2f} s")
