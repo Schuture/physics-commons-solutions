@@ -6,7 +6,7 @@ import os
 import numpy as np
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
-EXC_DIR = os.path.abspath(os.path.join(_DIR, "..", "..", ".tmp", "PC-013139", "excitations"))
+EXC_DIR = os.path.join(os.environ.get("PC_TMP_DIR", os.path.abspath(os.path.join(_DIR, "..", ".tmp", "PC-013139"))), "excitations")
 
 
 def load_meta(tag):

@@ -2,10 +2,11 @@
 set -euo pipefail
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
 
-# Reproduces all PC-013139 outputs from scratch (uses 3 CPU workers; set WORKERS=1 for single-core).
-WORKERS="${WORKERS:-3}"
+# Reproduces all PC-013139 outputs from scratch (uses 2 CPU workers by default; set WORKERS=1 for single-core).
+WORKERS="${WORKERS:-2}"
 DIR="$(cd "$(dirname "$0")" && pwd)"
-TMP_DIR="${DIR}/../../.tmp/PC-013139"
+TMP_DIR="${PC_TMP_DIR:-${DIR}/../.tmp/PC-013139}"
+export PC_TMP_DIR="${TMP_DIR}"
 mkdir -p "${TMP_DIR}/configs" "${TMP_DIR}/excitations" "${DIR}/data" "${DIR}/figures"
 
 # 1. Compile C++ poly-IPL10 shared library
@@ -47,6 +48,8 @@ python3 "${DIR}/stage1_eq_md.py" --mode eq --N 1000 --seeds 0,1 \
 python3 "${DIR}/stage2_aseer_hessian.py" --N 1000 \
   --temps 0.60,0.45,0.30 --seeds 0,1 \
   --max_pairs 65 --max_exc 60 --save_full_n 8 --workers "${WORKERS}" --out_suffix N1000
+python3 "${DIR}/n1000_check.py" --seeds 2,3 --temps 0.50,0.30 --workers "${WORKERS}" \
+  --out excitations_N1000_t050_t030.json
 
 # 5. Stage 3 & Stage 4: Anharmonic US+WHAM + direct MD validation + analysis + figures
 python3 "${DIR}/make_stage3_jobs.py" --suite prod_N500 --out_json "${TMP_DIR}/prod_N500_jobs.json"
@@ -54,6 +57,8 @@ python3 "${DIR}/stage3_anharmonic.py" --jobs_json "${TMP_DIR}/prod_N500_jobs.jso
 python3 "${DIR}/stage3_anharmonic.py" --jobs_json "${TMP_DIR}/stage3_cv0_clean.json" --out anh_N500_cv0_clean.json --workers "${WORKERS}"
 python3 "${DIR}/direct_rate_check.py" --tag N500_T0.50_s0 --exc_idx 17 \
   --temps 0.35,0.45,0.50,0.60 --n_traj 250 --out direct_rate_e17.json
-python3 "${DIR}/stage4_analyze.py" --N 500 --exc_file "${DIR}/data/excitations_N500_clean.json" --out analysis_N500_clean.json
+python3 "${DIR}/bc_diagnostic.py" --n_traj 150 --workers "${WORKERS}" --out bc_diagnostic_N500.json
+python3 "${DIR}/stage4_analyze.py" --N 500 --exc_file "${DIR}/data/excitations_N500_clean.json" \
+  --out analysis_N500_clean.json --master_out master_metrics_N500.json
 python3 "${DIR}/make_figures.py"
 echo "Done."

@@ -21,7 +21,7 @@ _DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _DIR)
 from polyipl import PolyIPL
 
-CONFIG_DIR = os.path.abspath(os.path.join(_DIR, "..", "..", ".tmp", "PC-013139", "configs"))
+CONFIG_DIR = os.path.join(os.environ.get("PC_TMP_DIR", os.path.abspath(os.path.join(_DIR, "..", ".tmp", "PC-013139"))), "configs")
 DATA_DIR = os.path.join(_DIR, "data")
 
 
