@@ -1,9 +1,9 @@
 """Physics unit tests and limiting-case verifications for PC-006999."""
-import sys, time
+import os, sys, time
 import numpy as np
 from scipy import integrate
 
-sys.path.insert(0, "submission/PC-006999")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cosmology import FlatLCDM, compute_profile_covariance, top_hat_w
 from spherical_model import (
     bernardeau_dL_to_dE,

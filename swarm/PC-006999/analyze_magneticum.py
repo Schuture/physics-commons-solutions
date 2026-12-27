@@ -29,19 +29,16 @@ sys.path.insert(0, SCRIPT_DIR)
 
 from cosmology import FlatLCDM
 from spherical_model import delta_E_to_delta_L_exact, evolve_shells_batch, make_shell_grid
+from cgmse_theory import predict_t2_spherical_baseline
 from ellipsoidal_cgmse import predict_ellipsoidal_eulerian, predict_ellipsoidal_lagrangian
 
 OUT_DIR = os.path.join(SCRIPT_DIR, "data")
 os.makedirs(OUT_DIR, exist_ok=True)
 LOCAL_MAG_DIR = os.path.join(OUT_DIR, "magneticum")
-TMP_DIR = os.path.join(os.path.dirname(os.path.dirname(SCRIPT_DIR)), ".tmp", "PC-006999")
 
 
 def _mag_path(name: str) -> str:
-    p_loc = os.path.join(LOCAL_MAG_DIR, name)
-    if os.path.exists(p_loc):
-        return p_loc
-    return os.path.join(TMP_DIR, name)
+    return os.path.join(LOCAL_MAG_DIR, name)
 
 
 def _rlist(x):
@@ -155,7 +152,12 @@ def main():
             i_core = 5  # edges[6] = 0.6 * R_eff
             r_core = 0.6 * Rv_eff
             dv_core = float(Delta_mag[i_core])
-            # Predict zero-free-parameter E-CGMSE at (z, R_v = r_core, delta_v = dv_core)
+            # Predict zero-free-parameter T2 baseline and E-CGMSE at (z, R_v = r_core, delta_v = dv_core)
+            t2 = predict_t2_spherical_baseline(
+                cosmo, zv, r_core, dv_core, R_g=R_g_mag,
+                n_shells=128, q_max_fac=10.0,
+                r_edges_override=edges * Rv_eff, smooth_mass_shells=True, seed=7,
+            )
             t7 = predict_ellipsoidal_lagrangian(
                 cosmo, zv, r_core, dv_core, R_g=R_g_mag,
                 n_shells=128, q_max_fac=10.0, n_mc=2000, n_steps=60, n_dirs=32,
@@ -169,19 +171,31 @@ def main():
             # Interpolate T8 from u_t8 = r/r_core onto u_mag = r/R_eff
             t8_interp = np.interp(u / 0.6, t8["u_mid"], t8["delta_t8"])
             t8_d2_interp = np.interp(u / 0.6, t8["u_mid"], t8["delta_t8_d2"])
+            t8_add_interp = np.interp(u / 0.6, t8["u_mid"], t8["delta_t8_add"])
             key = f"z={zstr}_R={br}"
             test_b[key] = dict(
                 z=zv, bin_range=br, Rv_eff=Rv_eff, n_voids=int(float(sub[0]["void count"])),
                 r_core_matched=round(r_core, 2), dv_core_matched=round(dv_core, 4),
                 Delta_at_Reff=round(float(Delta_mag[9]), 4),
                 u=_rlist(u), d_mag=_rlist(d_mag), err_mag=_rlist(err_mag),
-                T7_ecgmse=_rlist(t7["delta_t7"]), T7_d2_ecgmse=_rlist(t7["delta_t7_d2"]),
-                T8_ecgmse=_rlist(t8_interp), T8_d2_ecgmse=_rlist(t8_d2_interp),
+                T2_ss=_rlist(t2["delta_t2"]), T2_d2_ss=_rlist(t2["delta_t2_d2_mult"]), T2_d2_add_ss=_rlist(t2["delta_t2_d2_add"]),
+                T7_ecgmse=_rlist(t7["delta_t7"]), T7_d2_ecgmse=_rlist(t7["delta_t7_d2"]), T7_d2_add_ecgmse=_rlist(t7["delta_t7_add"]),
+                T8_ecgmse=_rlist(t8_interp), T8_d2_ecgmse=_rlist(t8_d2_interp), T8_d2_add_ecgmse=_rlist(t8_add_interp),
                 T8_ess=round(t8["ess_selected"], 1), T8_frac_rhi=round(t8["frac_near_rhi"], 4),
+                min_add={
+                    "T2_d2_add": round(float(np.min(t2["delta_t2_d2_add"])), 4),
+                    "T7_d2_add": round(float(np.min(t7["delta_t7_add"])), 4),
+                    "T8_d2_add": round(float(np.min(t8_add_interp)), 4),
+                },
+                rmse_T2=round(rmse(t2["delta_t2"], d_mag), 4),
+                rmse_T2_d2=round(rmse(t2["delta_t2_d2_mult"], d_mag), 4),
+                rmse_T2_d2_add=round(rmse(t2["delta_t2_d2_add"], d_mag), 4),
                 rmse_T7=round(rmse(t7["delta_t7"], d_mag), 4),
                 rmse_T7_d2=round(rmse(t7["delta_t7_d2"], d_mag), 4),
+                rmse_T7_d2_add=round(rmse(t7["delta_t7_add"], d_mag), 4),
                 rmse_T8=round(rmse(t8_interp, d_mag), 4),
                 rmse_T8_d2=round(rmse(t8_d2_interp, d_mag), 4),
+                rmse_T8_d2_add=round(rmse(t8_add_interp, d_mag), 4),
                 peak_mag=round(float(np.max(d_mag)), 4),
                 peak_u_mag=round(float(u[np.argmax(d_mag)]), 2),
                 peak_T7=round(float(np.max(t7["delta_t7"])), 4),
@@ -190,7 +204,7 @@ def main():
                 peak_T8=round(float(np.max(t8_interp)), 4),
                 peak_T8_d2=round(float(np.max(t8_d2_interp)), 4),
             )
-            print(f"  [Test B] Box0 {key} (r_c={r_core:.1f}, dv_c={dv_core:.3f}, N={test_b[key]['n_voids']}): RMSE T7={test_b[key]['rmse_T7']:.4f}, T7+d2={test_b[key]['rmse_T7_d2']:.4f}, T8={test_b[key]['rmse_T8']:.4f}, T8+d2={test_b[key]['rmse_T8_d2']:.4f} | wall peak mag={test_b[key]['peak_mag']:+.3f}@{test_b[key]['peak_u_mag']}, T7+d2={test_b[key]['peak_T7_d2']:+.3f}@{test_b[key]['peak_u_T7_d2']}, T8={test_b[key]['peak_T8']:+.3f}")
+            print(f"  [Test B] Box0 {key} (r_c={r_core:.1f}, dv_c={dv_core:.3f}, N={test_b[key]['n_voids']}): RMSE T2={test_b[key]['rmse_T2']:.4f}, T7={test_b[key]['rmse_T7']:.4f}, T7+d2(m/a)={test_b[key]['rmse_T7_d2']:.4f}/{test_b[key]['rmse_T7_d2_add']:.4f}, T8={test_b[key]['rmse_T8']:.4f}, T8+d2(m/a)={test_b[key]['rmse_T8_d2']:.4f}/{test_b[key]['rmse_T8_d2_add']:.4f}")
         out["test_b_box0_watershed"] = test_b
 
     with open(os.path.join(OUT_DIR, "magneticum_comparison.json"), "w") as f:

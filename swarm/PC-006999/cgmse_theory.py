@@ -372,6 +372,8 @@ def predict_void_profile(
     Delta2_r = (D_a * D_a) * cov_edges["delta2_enclosed"]
     delta_t5 = delta_t4 + delta2_r
     Delta_t5 = Delta_t4 + Delta2_r
+    delta_t4_d2_mult = (1.0 + delta_t4) * (1.0 + delta2_r) - 1.0
+    Delta_t4_d2_mult = (1.0 + Delta_t4) * (1.0 + Delta2_r) - 1.0
 
     # Mean Lagrangian profile of the accepted global-first-crossing ensemble
     dL_mean_acc = np.mean(ens, axis=0)
@@ -414,6 +416,8 @@ def predict_void_profile(
         Delta2_r=Delta2_r,
         delta_t5=delta_t5,
         Delta_t5=Delta_t5,
+        delta_t4_d2_mult=delta_t4_d2_mult,
+        Delta_t4_d2_mult=Delta_t4_d2_mult,
     )
 
     if include_t0_t3:
@@ -445,6 +449,10 @@ def predict_void_profile(
         cut_s = sc_idx[0] + 1 if sc_idx.size > 0 else len(x_s)
         Delta_t2 = np.interp(r_edges[1:], x_s[:cut_s], dE_s[:cut_s])
         delta_t2 = _enclosed_to_shell(r_vol_mid, np.interp(r_vol_mid, x_s[:cut_s], dE_s[:cut_s]))
+        M_edges_t2 = np.concatenate([[0.0], (r_edges[1:] ** 3) * (1.0 + Delta_t2)])
+        delta_t2_exactbin = np.diff(M_edges_t2) / np.diff(r_edges ** 3) - 1.0
+        delta_t2_d2_mult = (1.0 + delta_t2) * (1.0 + delta2_r) - 1.0
+        delta_t2_d2_add = delta_t2 + delta2_r
 
         # T3: EST mean (accepted global-first-crossing) + exact N_s-shell (no variance / no non-commutation!)
         # Use finer grid for noiseless deterministic single-profile binning
@@ -466,10 +474,106 @@ def predict_void_profile(
             delta_t0=delta_t0, Delta_t0=Delta_t0,
             delta_t1=delta_t1, Delta_t1=Delta_t1,
             delta_t2=delta_t2, Delta_t2=Delta_t2,
+            delta_t2_exactbin=delta_t2_exactbin,
+            delta_t2_d2_mult=delta_t2_d2_mult,
+            delta_t2_d2_add=delta_t2_d2_add,
             delta_t3=delta_t3, Delta_t3=Delta_t3,
         )
 
     return res
+
+
+def predict_t2_spherical_baseline(
+    cosmo: FlatLCDM,
+    z: float,
+    R_v: float,
+    delta_v: float,
+    R_g: float = 0.0,
+    filter_type: str = "tophat",
+    c_mode: str = "est",
+    n_shells: int = 128,
+    q_max_fac: float = 5.0,
+    r_max_fac: float = 3.0,
+    n_rbins: int = 15,
+    k_max: float = 50.0,
+    n_k: int = 8192,
+    r_edges_override: np.ndarray | None = None,
+    smooth_mass_shells: bool = True,
+    compute_velocity: bool = False,
+    seed: int = 7,
+) -> dict:
+    """Fast exact computation of the simple spherical baseline T2 (local EST mean
+    mapped via exact flat-LambdaCDM single-stream spherical evolution), together with
+    both multiplicative and Massara & Sheth (2018, Eq. 13) additive delta_2 couplings,
+    exact mass-conserving bin-averaged T2_exactbin, and optional single-stream radial
+    outflow velocity v_r/(a H R_v). Matches `predict_void_profile(..., include_t0_t3=True)`
+    to machine precision without running Monte Carlo multi-shell evolutions.
+    """
+    from spherical_model import evolve_tophat_exact_with_yp
+
+    rng = np.random.default_rng(seed)
+    a_end = 1.0 / (1.0 + z)
+    D_a = cosmo.growth_D(a_end)
+    delta_v_L_z0, R_ratio = delta_E_to_delta_L_exact(cosmo, delta_v, a_end=a_end)
+    R_L = R_v / R_ratio
+
+    if r_edges_override is None:
+        r_edges = np.linspace(0.0, r_max_fac * R_v, n_rbins + 1)
+    else:
+        r_edges = np.asarray(r_edges_override, dtype=np.float64)
+    r_mid = 0.5 * (r_edges[:-1] + r_edges[1:])
+    r_vol_mid = ((0.5 * (r_edges[:-1] ** 3 + r_edges[1:] ** 3)) ** (1.0 / 3.0))
+
+    q_max = q_max_fac * R_v
+    q_grid, _ = make_shell_grid(q_max, n_shells, spacing="linear")
+    q_check = np.geomspace(1.01 * R_L, q_max, 64)
+    cov_info = compute_profile_covariance(
+        cosmo, q_grid, R_L=R_L, R_g=R_g, filter_type=filter_type, k_max=k_max, n_k=n_k,
+        q_check=q_check, smooth_mass_shells=smooth_mass_shells,
+    )
+    cond = conditional_mean_and_cov(
+        cov_info, c_mode=c_mode, delta_v_L_z0=delta_v_L_z0, rng=rng, use_all=True,
+    )
+    dL_est_z0 = cond["mu_mean"][:n_shells]
+    dL_est_z = dL_est_z0 * D_a
+
+    if compute_velocity:
+        dE_s = np.empty(n_shells, dtype=np.float64)
+        x_s = np.empty(n_shells, dtype=np.float64)
+        vr_s = np.empty(n_shells, dtype=np.float64)
+        for j in range(n_shells):
+            dE_j, y_j, yp_j = evolve_tophat_exact_with_yp(cosmo, float(dL_est_z0[j]), a_end=a_end)
+            dE_s[j] = dE_j
+            x_s[j] = q_grid[j] * y_j
+            vr_s[j] = q_grid[j] * yp_j / R_v
+    else:
+        x_s, dE_s = _single_stream_map(q_grid, dL_est_z, method="exact_lcdm", cosmo=cosmo, a_end=a_end)
+        vr_s = None
+
+    sc_idx = np.where(np.diff(x_s) <= 0)[0]
+    cut_s = sc_idx[0] + 1 if sc_idx.size > 0 else len(x_s)
+    Delta_t2 = np.interp(r_edges[1:], x_s[:cut_s], dE_s[:cut_s])
+    delta_t2 = _enclosed_to_shell(r_vol_mid, np.interp(r_vol_mid, x_s[:cut_s], dE_s[:cut_s]))
+    M_edges_t2 = np.concatenate([[0.0], (r_edges[1:] ** 3) * (1.0 + Delta_t2)])
+    delta_t2_exactbin = np.diff(M_edges_t2) / np.diff(r_edges ** 3) - 1.0
+    d2_r = _delta2_shell(cov_info, r_vol_mid, D_a)
+
+    out = dict(
+        z=z, R_v=R_v, R_L=R_L, R_g=R_g, delta_v=delta_v,
+        r_edges=r_edges, r_mid=r_mid, u_mid=r_mid / R_v,
+        t2_shell_crossed=bool(sc_idx.size > 0),
+        delta_t2=delta_t2,
+        Delta_t2=Delta_t2,
+        delta_t2_exactbin=delta_t2_exactbin,
+        d2_r=d2_r,
+        delta_t2_d2_mult=(1.0 + delta_t2) * (1.0 + d2_r) - 1.0,
+        delta_t2_d2_add=delta_t2 + d2_r,
+        delta_t2_exactbin_d2_mult=(1.0 + delta_t2_exactbin) * (1.0 + d2_r) - 1.0,
+        delta_t2_exactbin_d2_add=delta_t2_exactbin + d2_r,
+    )
+    if compute_velocity and vr_s is not None:
+        out["vrad_t2"] = np.interp(r_mid, x_s[:cut_s], vr_s[:cut_s])
+    return out
 
 
 @njit(cache=True)
@@ -614,6 +718,7 @@ def predict_eulerian_selected_profile(
     seed: int = 42,
     soft_frac: float = 0.05,
     condition_on_minimum: bool = True,
+    smooth_mass_shells: bool = False,
 ) -> dict:
     """T6: Direct Eulerian-selection CGMSE prediction!
     Instead of fixing y0 = delta_v^L at a single Lagrangian scale R_L, draws
@@ -635,7 +740,8 @@ def predict_eulerian_selected_profile(
     q_max = q_max_fac * R_v
     q_grid, dm3 = make_shell_grid(q_max, n_shells, spacing="linear")
     cov_info = compute_profile_covariance(
-        cosmo, q_grid, R_L=R_L, R_g=R_g, filter_type="tophat", k_max=k_max, n_k=n_k
+        cosmo, q_grid, R_L=R_L, R_g=R_g, filter_type="tophat", k_max=k_max, n_k=n_k,
+        smooth_mass_shells=smooth_mass_shells,
     )
     C_cc = cov_info["C_cc"]
     s0 = cov_info["sigma0"]

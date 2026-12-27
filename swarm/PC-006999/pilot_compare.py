@@ -1,10 +1,10 @@
 """Pilot end-to-end comparison: CGMSE theory tiers T0-T6 vs 128^3 3D PM simulation
 for BOTH Lagrangian-centered and Eulerian-selected spherical-underdensity voids.
 """
-import sys, time
+import os, sys, time
 import numpy as np
 
-sys.path.insert(0, "submission/PC-006999")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cosmology import FlatLCDM
 from spherical_model import delta_E_to_delta_L_exact
 from cgmse_theory import predict_void_profile, predict_eulerian_selected_profile

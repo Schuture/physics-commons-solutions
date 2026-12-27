@@ -723,4 +723,5 @@ def predict_ellipsoidal_eulerian(
         mean_Rv_selected=float(np.average(Rv_out[sel], weights=w_sel)) if n_sel > 0 else np.nan,
         delta_t8=delta_t8, Delta_t8=Delta_t8, mc_err_t8=mc_err_t8, d2_u=d2_u,
         delta_t8_d2=(1.0 + delta_t8) * (1.0 + d2_u) - 1.0,
+        delta_t8_add=delta_t8 + d2_u,
     )

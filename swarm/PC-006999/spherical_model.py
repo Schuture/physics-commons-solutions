@@ -98,6 +98,49 @@ def evolve_tophat_exact(
     return float(y_f ** (-3.0) - 1.0), y_f
 
 
+def evolve_tophat_exact_with_yp(
+    cosmo: FlatLCDM,
+    delta_L_z0: float,
+    a_end: float = 1.0,
+    a_init: float = 1e-4,
+) -> tuple[float, float, float]:
+    """Same as `evolve_tophat_exact`, returning (delta_E, y, dy/dln a) at a_end."""
+    if delta_L_z0 == 0.0:
+        return 0.0, 1.0, 0.0
+    Om = cosmo.Omega_m
+    Ol = cosmo.Omega_L
+    Di = cosmo.growth_D(a_init)
+    fi = cosmo.growth_f(a_init)
+    d1 = delta_L_z0 * Di
+    d_i = d1 + (17.0 / 21.0) * d1 * d1
+    dip = fi * (d1 + (34.0 / 21.0) * d1 * d1)
+    y0 = (1.0 + d_i) ** (-1.0 / 3.0)
+    yp0 = -(1.0 / 3.0) * dip * (1.0 + d_i) ** (-4.0 / 3.0)
+
+    def rhs(lna, state):
+        y, yp = state
+        aa = np.exp(lna)
+        a3 = aa * aa * aa
+        om_a = (Om / a3) / (Om / a3 + Ol)
+        fr = 2.0 - 1.5 * om_a
+        if y <= 1e-4:
+            return np.array([0.0, 0.0])
+        acc = -0.5 * om_a * (1.0 / (y * y * y) - 1.0) * y
+        return np.array([yp, -fr * yp + acc])
+
+    sol = integrate.solve_ivp(
+        rhs,
+        (np.log(a_init), np.log(a_end)),
+        np.array([y0, yp0]),
+        method="DOP853",
+        rtol=1e-11,
+        atol=1e-13,
+    )
+    y_f = float(sol.y[0, -1])
+    yp_f = float(sol.y[1, -1])
+    return float(y_f ** (-3.0) - 1.0), y_f, yp_f
+
+
 def delta_E_to_delta_L_exact(
     cosmo: FlatLCDM,
     delta_E: float,

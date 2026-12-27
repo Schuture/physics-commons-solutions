@@ -20,6 +20,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -40,7 +41,7 @@ from spherical_model import (
     evolve_tophat_exact,
     make_shell_grid,
 )
-from cgmse_theory import predict_void_profile
+from cgmse_theory import predict_t2_spherical_baseline, predict_void_profile
 from ellipsoidal_cgmse import (
     draw_traceless_shear_eigs,
     predict_ellipsoidal_eulerian,
@@ -530,9 +531,12 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
         th_l = predict_void_profile(cosmo, 0.0, Rv_l, dv, R_g=Rg, n_shells=128, n_mc=2500, n_steps=60, r_edges_override=u_edges * Rv_l, include_t0_t3=True, use_pure_tophat_shells=False, seed=7)
         t7_l = predict_ellipsoidal_lagrangian(cosmo, 0.0, Rv_l, dv, R_g=Rg, n_shells=128, n_mc=2500, n_steps=60, n_dirs=32, r_edges_override=u_edges * Rv_l, seed=7)
         Rv_e = eul["mean_Rv"]
+        t2_e = predict_t2_spherical_baseline(cosmo, 0.0, Rv_e, dv, R_g=Rg, n_shells=128, r_edges_override=u_edges * Rv_e, smooth_mass_shells=True, seed=7)
         t7_e = predict_ellipsoidal_lagrangian(cosmo, 0.0, Rv_e, dv, R_g=Rg, n_shells=128, n_mc=2500, n_steps=60, n_dirs=32, r_edges_override=u_edges * Rv_e, seed=7)
         t8_e = predict_ellipsoidal_eulerian(cosmo, 0.0, Rv_e, dv, R_g=Rg, n_shells=128, n_mc=16000, n_steps=50, n_dirs=32, n_rbins=15, seed=7)
-        # Compute comprehensive RMSE table
+        # Compute comprehensive RMSE table (including T2 baseline and additive vs multiplicative d2)
+        t2_l_bin = th_l["delta_t2_exactbin"]
+        d2_l = th_l["delta2_r"]
         rec = dict(
             dv=dv,
             lag_n_voids=lag["n_voids_total"],
@@ -545,52 +549,92 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
             pm_adv=_rlist(lag["pm_adv"]),
             pm_adv_sem=_rlist(lag["pm_adv_sem"]),
             pm_L_z=_rlist(lag["pm_L_z"]),
+            d2_lag=_rlist(d2_l),
             T0_lin=_rlist(th_l["delta_t0"]),
             T1_bern=_rlist(th_l["delta_t1"]),
             T2_ss=_rlist(th_l["delta_t2"]),
+            T2_ss_exactbin=_rlist(t2_l_bin),
+            T2_ss_d2=_rlist(th_l["delta_t2_d2_mult"]),
+            T2_ss_d2_add=_rlist(th_l["delta_t2_d2_add"]),
+            T2_shell_crossed=bool(th_l["t2_shell_crossed"]),
             T3_ns_mean=_rlist(th_l["delta_t3"]),
             T4_cgmse_sph=_rlist(th_l["delta_t4"]),
+            T4_cgmse_sph_d2_mult=_rlist(th_l["delta_t4_d2_mult"]),
             T5_cgmse_sph_d2=_rlist(th_l["delta_t5"]),
             T7_ecgmse_lag=_rlist(t7_l["delta_t7"]),
             T7_ecgmse_lag_d2=_rlist(t7_l["delta_t7_d2"]),
+            T7_ecgmse_lag_d2_add=_rlist(t7_l["delta_t7_add"]),
+            min_lag_profiles={
+                "T2_d2_mult": round(float(np.min(th_l["delta_t2_d2_mult"])), 4),
+                "T2_d2_add": round(float(np.min(th_l["delta_t2_d2_add"])), 4),
+                "T5_add": round(float(np.min(th_l["delta_t5"])), 4),
+                "T7": round(float(np.min(t7_l["delta_t7"])), 4),
+                "T7_d2_mult": round(float(np.min(t7_l["delta_t7_d2"])), 4),
+                "T7_d2_add": round(float(np.min(t7_l["delta_t7_add"])), 4),
+            },
             rmse_lag_fix={
                 "T0": round(rmse(th_l["delta_t0"], lag["pm_fix"]), 4),
                 "T1": round(rmse(th_l["delta_t1"], lag["pm_fix"]), 4),
                 "T2": round(rmse(th_l["delta_t2"], lag["pm_fix"]), 4),
+                "T2_exactbin": round(rmse(t2_l_bin, lag["pm_fix"]), 4),
                 "T3": round(rmse(th_l["delta_t3"], lag["pm_fix"]), 4),
                 "T4": round(rmse(th_l["delta_t4"], lag["pm_fix"]), 4),
                 "T7": round(rmse(t7_l["delta_t7"], lag["pm_fix"]), 4),
             },
             rmse_lag_adv={
+                "T2": round(rmse(th_l["delta_t2"], lag["pm_adv"]), 4),
+                "T2_d2": round(rmse(th_l["delta_t2_d2_mult"], lag["pm_adv"]), 4),
+                "T2_d2_add": round(rmse(th_l["delta_t2_d2_add"], lag["pm_adv"]), 4),
+                "T2_exactbin_d2": round(rmse((1.0 + t2_l_bin) * (1.0 + d2_l) - 1.0, lag["pm_adv"]), 4),
+                "T2_exactbin_d2_add": round(rmse(t2_l_bin + d2_l, lag["pm_adv"]), 4),
                 "T4": round(rmse(th_l["delta_t4"], lag["pm_adv"]), 4),
+                "T4_d2_mult": round(rmse(th_l["delta_t4_d2_mult"], lag["pm_adv"]), 4),
                 "T5": round(rmse(th_l["delta_t5"], lag["pm_adv"]), 4),
                 "T7": round(rmse(t7_l["delta_t7"], lag["pm_adv"]), 4),
                 "T7_d2": round(rmse(t7_l["delta_t7_d2"], lag["pm_adv"]), 4),
+                "T7_d2_add": round(rmse(t7_l["delta_t7_add"], lag["pm_adv"]), 4),
             },
             eul_n_voids=eul["n_voids_total"],
             eul_mean_Rv=round(Rv_e, 3),
             eul_bd16=_rlist(eul["pm_fix"]),
             eul_bd16_sem=_rlist(eul["pm_fix_sem"]),
+            eul_T2=_rlist(t2_e["delta_t2"]),
+            eul_T2_exactbin=_rlist(t2_e["delta_t2_exactbin"]),
+            eul_T2_d2=_rlist(t2_e["delta_t2_d2_mult"]),
+            eul_T2_d2_add=_rlist(t2_e["delta_t2_d2_add"]),
             eul_T7=_rlist(t7_e["delta_t7"]),
             eul_T7_d2=_rlist(t7_e["delta_t7_d2"]),
+            eul_T7_d2_add=_rlist(t7_e["delta_t7_add"]),
             eul_T8=_rlist(t8_e["delta_t8"]),
             eul_T8_mc_err=_rlist(t8_e["mc_err_t8"]),
             eul_T8_d2=_rlist(t8_e["delta_t8_d2"]),
+            eul_T8_d2_add=_rlist(t8_e["delta_t8_add"]),
             eul_T8_sel=t8_e["n_selected"],
             eul_T8_unclosed=t8_e["n_unclosed_outer"],
             eul_T8_ess=round(t8_e["ess_selected"], 1),
             eul_T8_frac_rhi=round(t8_e["frac_near_rhi"], 4),
             eul_T8_D1=round(t8_e["Delta_at_1"], 4),
             eul_T8_D3=round(t8_e["Delta_at_3"], 4),
+            min_eul_profiles={
+                "T2_d2_add": round(float(np.min(t2_e["delta_t2_d2_add"])), 4),
+                "T7_d2_add": round(float(np.min(t7_e["delta_t7_add"])), 4),
+                "T8_d2_add": round(float(np.min(t8_e["delta_t8_add"])), 4),
+            },
             rmse_eul_bd16={
+                "T2": round(rmse(t2_e["delta_t2"], eul["pm_fix"]), 4),
+                "T2_exactbin": round(rmse(t2_e["delta_t2_exactbin"], eul["pm_fix"]), 4),
+                "T2_d2": round(rmse(t2_e["delta_t2_d2_mult"], eul["pm_fix"]), 4),
+                "T2_d2_add": round(rmse(t2_e["delta_t2_d2_add"], eul["pm_fix"]), 4),
                 "T7": round(rmse(t7_e["delta_t7"], eul["pm_fix"]), 4),
                 "T7_d2": round(rmse(t7_e["delta_t7_d2"], eul["pm_fix"]), 4),
+                "T7_d2_add": round(rmse(t7_e["delta_t7_add"], eul["pm_fix"]), 4),
                 "T8": round(rmse(t8_e["delta_t8"], eul["pm_fix"]), 4),
                 "T8_d2": round(rmse(t8_e["delta_t8_d2"], eul["pm_fix"]), 4),
+                "T8_d2_add": round(rmse(t8_e["delta_t8_add"], eul["pm_fix"]), 4),
             },
         )
         ablation[f"dv={dv:+.1f}"] = rec
-        print(f"    dv={dv:+.1f}: LAG(N={lag['n_voids_total']}) T0={rec['rmse_lag_fix']['T0']:.3f} T4={rec['rmse_lag_fix']['T4']:.3f} T7={rec['rmse_lag_fix']['T7']:.3f} T7+d2(adv)={rec['rmse_lag_adv']['T7_d2']:.4f} | BD16(N={eul['n_voids_total']}) T7={rec['rmse_eul_bd16']['T7']:.4f} T8={rec['rmse_eul_bd16']['T8']:.4f} T8+d2={rec['rmse_eul_bd16']['T8_d2']:.4f}")
+        print(f"    dv={dv:+.1f}: LAG(N={lag['n_voids_total']}) T2+d2(m/a)={rec['rmse_lag_adv']['T2_d2']:.4f}/{rec['rmse_lag_adv']['T2_d2_add']:.4f} T7+d2(m/a)={rec['rmse_lag_adv']['T7_d2']:.4f}/{rec['rmse_lag_adv']['T7_d2_add']:.4f} | BD16(N={eul['n_voids_total']}) T2={rec['rmse_eul_bd16']['T2']:.4f} T7={rec['rmse_eul_bd16']['T7']:.4f} T8={rec['rmse_eul_bd16']['T8']:.4f}")
     prod["ablation_z0"] = ablation
 
     # --- B. Threshold sweep at z=0 (dv in [-0.4, -0.5, -0.6, -0.7, -0.8]) ---
@@ -603,13 +647,17 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
             th_sweep[akey] = dict(
                 dv=dv, n_voids=a["eul_n_voids"], mean_Rv=a["eul_mean_Rv"],
                 bd16=a["eul_bd16"], bd16_sem=a["eul_bd16_sem"],
-                T7=a["eul_T7"], T7_d2=a["eul_T7_d2"],
-                T8=a["eul_T8"], T8_mc_err=a["eul_T8_mc_err"], T8_d2=a["eul_T8_d2"],
+                T2=a["eul_T2"], T2_exactbin=a["eul_T2_exactbin"], T2_d2=a["eul_T2_d2"], T2_d2_add=a["eul_T2_d2_add"],
+                T7=a["eul_T7"], T7_d2=a["eul_T7_d2"], T7_d2_add=a["eul_T7_d2_add"],
+                T8=a["eul_T8"], T8_mc_err=a["eul_T8_mc_err"], T8_d2=a["eul_T8_d2"], T8_d2_add=a["eul_T8_d2_add"],
                 T8_ess=a["eul_T8_ess"], T8_frac_rhi=a["eul_T8_frac_rhi"], T8_D1=a["eul_T8_D1"],
-                rmse_T7=a["rmse_eul_bd16"]["T7"], rmse_T7_d2=a["rmse_eul_bd16"]["T7_d2"],
-                rmse_T8=a["rmse_eul_bd16"]["T8"], rmse_T8_d2=a["rmse_eul_bd16"]["T8_d2"],
+                min_add=a["min_eul_profiles"],
+                rmse_T2=a["rmse_eul_bd16"]["T2"], rmse_T2_exactbin=a["rmse_eul_bd16"]["T2_exactbin"],
+                rmse_T2_d2=a["rmse_eul_bd16"]["T2_d2"], rmse_T2_d2_add=a["rmse_eul_bd16"]["T2_d2_add"],
+                rmse_T7=a["rmse_eul_bd16"]["T7"], rmse_T7_d2=a["rmse_eul_bd16"]["T7_d2"], rmse_T7_d2_add=a["rmse_eul_bd16"]["T7_d2_add"],
+                rmse_T8=a["rmse_eul_bd16"]["T8"], rmse_T8_d2=a["rmse_eul_bd16"]["T8_d2"], rmse_T8_d2_add=a["rmse_eul_bd16"]["T8_d2_add"],
             )
-            print(f"    dv={dv:+.1f} (reused ablation): T7={th_sweep[akey]['rmse_T7']:.4f}, T8={th_sweep[akey]['rmse_T8']:.4f}, T8+d2={th_sweep[akey]['rmse_T8_d2']:.4f}, ESS={a['eul_T8_ess']:.0f}, fhi={a['eul_T8_frac_rhi']:.3f}, D1={a['eul_T8_D1']:.3f}")
+            print(f"    dv={dv:+.1f} (reused ablation): T2={th_sweep[akey]['rmse_T2']:.4f}, T7={th_sweep[akey]['rmse_T7']:.4f}, T8={th_sweep[akey]['rmse_T8']:.4f}, T8+d2(m/a)={th_sweep[akey]['rmse_T8_d2']:.4f}/{th_sweep[akey]['rmse_T8_d2_add']:.4f}")
             continue
         r_hi = 17.0 if dv <= -0.75 else 19.0
         r_lo = 12.0 if dv <= -0.75 else 15.0
@@ -617,23 +665,37 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
         if eul is None:
             continue
         Rv_e = eul["mean_Rv"]
+        t2_e = predict_t2_spherical_baseline(cosmo, 0.0, Rv_e, dv, R_g=Rg, n_shells=128, r_edges_override=u_edges * Rv_e, smooth_mass_shells=True, seed=7)
         t7_e = predict_ellipsoidal_lagrangian(cosmo, 0.0, Rv_e, dv, R_g=Rg, n_shells=128, n_mc=2000, n_steps=60, n_dirs=32, r_edges_override=u_edges * Rv_e, seed=7)
         t8_e = predict_ellipsoidal_eulerian(cosmo, 0.0, Rv_e, dv, R_g=Rg, n_shells=128, n_mc=12000, n_steps=50, n_dirs=32, n_rbins=15, seed=7)
         th_sweep[akey] = dict(
             dv=dv, n_voids=eul["n_voids_total"], mean_Rv=round(Rv_e, 3),
             bd16=_rlist(eul["pm_fix"]), bd16_sem=_rlist(eul["pm_fix_sem"]),
-            T7=_rlist(t7_e["delta_t7"]), T7_d2=_rlist(t7_e["delta_t7_d2"]),
-            T8=_rlist(t8_e["delta_t8"]), T8_mc_err=_rlist(t8_e["mc_err_t8"]), T8_d2=_rlist(t8_e["delta_t8_d2"]),
+            T2=_rlist(t2_e["delta_t2"]), T2_exactbin=_rlist(t2_e["delta_t2_exactbin"]),
+            T2_d2=_rlist(t2_e["delta_t2_d2_mult"]), T2_d2_add=_rlist(t2_e["delta_t2_d2_add"]),
+            T7=_rlist(t7_e["delta_t7"]), T7_d2=_rlist(t7_e["delta_t7_d2"]), T7_d2_add=_rlist(t7_e["delta_t7_add"]),
+            T8=_rlist(t8_e["delta_t8"]), T8_mc_err=_rlist(t8_e["mc_err_t8"]), T8_d2=_rlist(t8_e["delta_t8_d2"]), T8_d2_add=_rlist(t8_e["delta_t8_add"]),
             T8_ess=round(t8_e["ess_selected"], 1), T8_frac_rhi=round(t8_e["frac_near_rhi"], 4), T8_D1=round(t8_e["Delta_at_1"], 4),
+            min_add={
+                "T2_d2_add": round(float(np.min(t2_e["delta_t2_d2_add"])), 4),
+                "T7_d2_add": round(float(np.min(t7_e["delta_t7_add"])), 4),
+                "T8_d2_add": round(float(np.min(t8_e["delta_t8_add"])), 4),
+            },
+            rmse_T2=round(rmse(t2_e["delta_t2"], eul["pm_fix"]), 4),
+            rmse_T2_exactbin=round(rmse(t2_e["delta_t2_exactbin"], eul["pm_fix"]), 4),
+            rmse_T2_d2=round(rmse(t2_e["delta_t2_d2_mult"], eul["pm_fix"]), 4),
+            rmse_T2_d2_add=round(rmse(t2_e["delta_t2_d2_add"], eul["pm_fix"]), 4),
             rmse_T7=round(rmse(t7_e["delta_t7"], eul["pm_fix"]), 4),
             rmse_T7_d2=round(rmse(t7_e["delta_t7_d2"], eul["pm_fix"]), 4),
+            rmse_T7_d2_add=round(rmse(t7_e["delta_t7_add"], eul["pm_fix"]), 4),
             rmse_T8=round(rmse(t8_e["delta_t8"], eul["pm_fix"]), 4),
             rmse_T8_d2=round(rmse(t8_e["delta_t8_d2"], eul["pm_fix"]), 4),
+            rmse_T8_d2_add=round(rmse(t8_e["delta_t8_add"], eul["pm_fix"]), 4),
         )
-        print(f"    dv={dv:+.1f} (N={eul['n_voids_total']:4d}, Rv={Rv_e:.1f}): T7={th_sweep[akey]['rmse_T7']:.4f}, T8={th_sweep[akey]['rmse_T8']:.4f}, T8+d2={th_sweep[akey]['rmse_T8_d2']:.4f}, ESS={t8_e['ess_selected']:.0f}, fhi={t8_e['frac_near_rhi']:.3f}, D1={t8_e['Delta_at_1']:.3f}")
+        print(f"    dv={dv:+.1f} (N={eul['n_voids_total']:4d}, Rv={Rv_e:.1f}): T2={th_sweep[akey]['rmse_T2']:.4f}, T7={th_sweep[akey]['rmse_T7']:.4f}, T8={th_sweep[akey]['rmse_T8']:.4f}, T8+d2(m/a)={th_sweep[akey]['rmse_T8_d2']:.4f}/{th_sweep[akey]['rmse_T8_d2_add']:.4f}")
     prod["threshold_sweep_z0"] = th_sweep
 
-    # --- C. Redshift sweep (dv=-0.5, z in [2.0, 1.0, 0.5, 0.0], Eulerian BD16 & Lagrangian adv) ---
+    # --- C. Redshift sweep (dv=-0.5, z in [0.0, 0.5, 1.0, 2.0], Eulerian BD16 & Lagrangian adv) ---
     print("  [C] Redshift sweep (dv=-0.5, z=0, 0.5, 1.0, 2.0)...")
     z_sweep = {}
     for zv in [0.0, 0.5, 1.0, 2.0]:
@@ -643,22 +705,47 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
         lag = stack_across_seeds(sims, zv, dv, np.linspace(10.0, 20.0, 41), 11.5, 14.5, pop="lag", mode="minima_crossing")
         if eul is None or lag is None:
             continue
+        t2_l = predict_t2_spherical_baseline(cosmo, zv, lag["mean_Rv"], dv, R_g=Rg, n_shells=128, r_edges_override=u_edges * lag["mean_Rv"], smooth_mass_shells=True, seed=7)
         t7_l = predict_ellipsoidal_lagrangian(cosmo, zv, lag["mean_Rv"], dv, R_g=Rg, n_shells=128, n_mc=2000, n_steps=60, n_dirs=32, r_edges_override=u_edges * lag["mean_Rv"], seed=7)
+        t2_e = predict_t2_spherical_baseline(cosmo, zv, eul["mean_Rv"], dv, R_g=Rg, n_shells=128, r_edges_override=u_edges * eul["mean_Rv"], smooth_mass_shells=True, seed=7)
+        t7_e = predict_ellipsoidal_lagrangian(cosmo, zv, eul["mean_Rv"], dv, R_g=Rg, n_shells=128, n_mc=2000, n_steps=60, n_dirs=32, r_edges_override=u_edges * eul["mean_Rv"], seed=7)
         t8_e = predict_ellipsoidal_eulerian(cosmo, zv, eul["mean_Rv"], dv, R_g=Rg, n_shells=128, n_mc=12000, n_steps=50, n_dirs=32, n_rbins=15, seed=7)
         z_sweep[f"z={zv:.1f}"] = dict(
             z=zv, dv=dv,
             lag_n=lag["n_voids_total"], lag_Rv=round(lag["mean_Rv"], 3),
             pm_adv=_rlist(lag["pm_adv"]), pm_adv_sem=_rlist(lag["pm_adv_sem"]),
-            T7_lag_d2=_rlist(t7_l["delta_t7_d2"]),
+            T2_lag=_rlist(t2_l["delta_t2"]), T2_lag_d2=_rlist(t2_l["delta_t2_d2_mult"]), T2_lag_d2_add=_rlist(t2_l["delta_t2_d2_add"]),
+            T7_lag=_rlist(t7_l["delta_t7"]), T7_lag_d2=_rlist(t7_l["delta_t7_d2"]), T7_lag_d2_add=_rlist(t7_l["delta_t7_add"]),
+            min_lag_add={
+                "T2_d2_add": round(float(np.min(t2_l["delta_t2_d2_add"])), 4),
+                "T7_d2_add": round(float(np.min(t7_l["delta_t7_add"])), 4),
+            },
+            rmse_lag_T2=round(rmse(t2_l["delta_t2"], lag["pm_adv"]), 4),
+            rmse_lag_T2_d2=round(rmse(t2_l["delta_t2_d2_mult"], lag["pm_adv"]), 4),
+            rmse_lag_T2_d2_add=round(rmse(t2_l["delta_t2_d2_add"], lag["pm_adv"]), 4),
+            rmse_lag_T2_exactbin_d2=round(rmse(t2_l["delta_t2_exactbin_d2_mult"], lag["pm_adv"]), 4),
+            rmse_lag_T7=round(rmse(t7_l["delta_t7"], lag["pm_adv"]), 4),
             rmse_lag_adv=round(rmse(t7_l["delta_t7_d2"], lag["pm_adv"]), 4),
+            rmse_lag_T7_d2_add=round(rmse(t7_l["delta_t7_add"], lag["pm_adv"]), 4),
             eul_n=eul["n_voids_total"], eul_Rv=round(eul["mean_Rv"], 3),
             bd16=_rlist(eul["pm_fix"]), bd16_sem=_rlist(eul["pm_fix_sem"]),
-            T8_eul=_rlist(t8_e["delta_t8"]), T8_mc_err=_rlist(t8_e["mc_err_t8"]), T8_eul_d2=_rlist(t8_e["delta_t8_d2"]),
+            T2_eul=_rlist(t2_e["delta_t2"]), T2_eul_d2=_rlist(t2_e["delta_t2_d2_mult"]), T2_eul_d2_add=_rlist(t2_e["delta_t2_d2_add"]),
+            T7_eul=_rlist(t7_e["delta_t7"]), T7_eul_d2=_rlist(t7_e["delta_t7_d2"]), T7_eul_d2_add=_rlist(t7_e["delta_t7_add"]),
+            T8_eul=_rlist(t8_e["delta_t8"]), T8_mc_err=_rlist(t8_e["mc_err_t8"]), T8_eul_d2=_rlist(t8_e["delta_t8_d2"]), T8_eul_d2_add=_rlist(t8_e["delta_t8_add"]),
             T8_ess=round(t8_e["ess_selected"], 1), T8_frac_rhi=round(t8_e["frac_near_rhi"], 4),
+            rmse_eul_T2=round(rmse(t2_e["delta_t2"], eul["pm_fix"]), 4),
+            rmse_eul_T2_exactbin=round(rmse(t2_e["delta_t2_exactbin"], eul["pm_fix"]), 4),
+            rmse_eul_T2_d2=round(rmse(t2_e["delta_t2_d2_mult"], eul["pm_fix"]), 4),
+            rmse_eul_T2_d2_add=round(rmse(t2_e["delta_t2_d2_add"], eul["pm_fix"]), 4),
+            rmse_eul_T7=round(rmse(t7_e["delta_t7"], eul["pm_fix"]), 4),
+            rmse_eul_T7_d2=round(rmse(t7_e["delta_t7_d2"], eul["pm_fix"]), 4),
+            rmse_eul_T7_d2_add=round(rmse(t7_e["delta_t7_add"], eul["pm_fix"]), 4),
             rmse_eul_T8=round(rmse(t8_e["delta_t8"], eul["pm_fix"]), 4),
             rmse_eul_T8_d2=round(rmse(t8_e["delta_t8_d2"], eul["pm_fix"]), 4),
+            rmse_eul_T8_d2_add=round(rmse(t8_e["delta_t8_add"], eul["pm_fix"]), 4),
         )
-        print(f"    z={zv:.1f} (dv={dv}): LAG adv={z_sweep[f'z={zv:.1f}']['rmse_lag_adv']:.4f} | BD16 T8={z_sweep[f'z={zv:.1f}']['rmse_eul_T8']:.4f}, T8+d2={z_sweep[f'z={zv:.1f}']['rmse_eul_T8_d2']:.4f}, ESS={t8_e['ess_selected']:.0f}")
+        zk = f"z={zv:.1f}"
+        print(f"    {zk} (dv={dv}): LAG adv T2+d2(m/a)={z_sweep[zk]['rmse_lag_T2_d2']:.4f}/{z_sweep[zk]['rmse_lag_T2_d2_add']:.4f} T7+d2(m/a)={z_sweep[zk]['rmse_lag_adv']:.4f}/{z_sweep[zk]['rmse_lag_T7_d2_add']:.4f} | BD16 T2={z_sweep[zk]['rmse_eul_T2']:.4f} T7={z_sweep[zk]['rmse_eul_T7']:.4f} T8={z_sweep[zk]['rmse_eul_T8']:.4f}")
     prod["redshift_sweep"] = z_sweep
 
     # --- D. Radius bins at z=0, dv=-0.5 ---
@@ -670,21 +757,35 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
         if eul is None:
             continue
         Rv_e = eul["mean_Rv"]
+        t2_e = predict_t2_spherical_baseline(cosmo, 0.0, Rv_e, -0.5, R_g=Rg, n_shells=128, r_edges_override=u_edges * Rv_e, smooth_mass_shells=True, seed=7)
         t7_e = predict_ellipsoidal_lagrangian(cosmo, 0.0, Rv_e, -0.5, R_g=Rg, n_shells=128, n_mc=2000, n_steps=60, n_dirs=32, r_edges_override=u_edges * Rv_e, seed=7)
         t8_e = predict_ellipsoidal_eulerian(cosmo, 0.0, Rv_e, -0.5, R_g=Rg, n_shells=128, n_mc=12000, n_steps=50, n_dirs=32, n_rbins=15, seed=7)
         key = f"R={int(lo)}-{int(hi)}"
         r_sweep[key] = dict(
             r_lo=lo, r_hi=hi, n_voids=eul["n_voids_total"], mean_Rv=round(Rv_e, 3),
             bd16=_rlist(eul["pm_fix"]), bd16_sem=_rlist(eul["pm_fix_sem"]),
-            T7=_rlist(t7_e["delta_t7"]), T7_d2=_rlist(t7_e["delta_t7_d2"]),
-            T8=_rlist(t8_e["delta_t8"]), T8_mc_err=_rlist(t8_e["mc_err_t8"]), T8_d2=_rlist(t8_e["delta_t8_d2"]),
+            T2=_rlist(t2_e["delta_t2"]), T2_exactbin=_rlist(t2_e["delta_t2_exactbin"]),
+            T2_d2=_rlist(t2_e["delta_t2_d2_mult"]), T2_d2_add=_rlist(t2_e["delta_t2_d2_add"]),
+            T7=_rlist(t7_e["delta_t7"]), T7_d2=_rlist(t7_e["delta_t7_d2"]), T7_d2_add=_rlist(t7_e["delta_t7_add"]),
+            T8=_rlist(t8_e["delta_t8"]), T8_mc_err=_rlist(t8_e["mc_err_t8"]), T8_d2=_rlist(t8_e["delta_t8_d2"]), T8_d2_add=_rlist(t8_e["delta_t8_add"]),
             T8_ess=round(t8_e["ess_selected"], 1), T8_frac_rhi=round(t8_e["frac_near_rhi"], 4),
+            min_add={
+                "T2_d2_add": round(float(np.min(t2_e["delta_t2_d2_add"])), 4),
+                "T7_d2_add": round(float(np.min(t7_e["delta_t7_add"])), 4),
+                "T8_d2_add": round(float(np.min(t8_e["delta_t8_add"])), 4),
+            },
+            rmse_T2=round(rmse(t2_e["delta_t2"], eul["pm_fix"]), 4),
+            rmse_T2_exactbin=round(rmse(t2_e["delta_t2_exactbin"], eul["pm_fix"]), 4),
+            rmse_T2_d2=round(rmse(t2_e["delta_t2_d2_mult"], eul["pm_fix"]), 4),
+            rmse_T2_d2_add=round(rmse(t2_e["delta_t2_d2_add"], eul["pm_fix"]), 4),
             rmse_T7=round(rmse(t7_e["delta_t7"], eul["pm_fix"]), 4),
             rmse_T7_d2=round(rmse(t7_e["delta_t7_d2"], eul["pm_fix"]), 4),
+            rmse_T7_d2_add=round(rmse(t7_e["delta_t7_add"], eul["pm_fix"]), 4),
             rmse_T8=round(rmse(t8_e["delta_t8"], eul["pm_fix"]), 4),
             rmse_T8_d2=round(rmse(t8_e["delta_t8_d2"], eul["pm_fix"]), 4),
+            rmse_T8_d2_add=round(rmse(t8_e["delta_t8_add"], eul["pm_fix"]), 4),
         )
-        print(f"    {key} (N={eul['n_voids_total']:4d}, Rv={Rv_e:.1f}): T7={r_sweep[key]['rmse_T7']:.4f}, T8={r_sweep[key]['rmse_T8']:.4f}, T8+d2={r_sweep[key]['rmse_T8_d2']:.4f}, ESS={t8_e['ess_selected']:.0f}")
+        print(f"    {key} (N={eul['n_voids_total']:4d}, Rv={Rv_e:.1f}): T2={r_sweep[key]['rmse_T2']:.4f}, T7={r_sweep[key]['rmse_T7']:.4f}, T8={r_sweep[key]['rmse_T8']:.4f}, T8+d2(m/a)={r_sweep[key]['rmse_T8_d2']:.4f}/{r_sweep[key]['rmse_T8_d2_add']:.4f}")
     prod["radius_sweep_z0_dv05"] = r_sweep
 
     # --- E. Outflow velocity profile check (seed 0 particles, z=0, dv=-0.5 & -0.7) ---
@@ -700,18 +801,21 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
         _, _, Delta_bd16, _ = stack_mesh_profiles(sims[0]["snapshots"][0.0]["delta"], c_E[sel], r_E[sel], box, u_edges)
         Rv_m = float(r_E[sel].mean())
         th = predict_void_profile(cosmo, 0.0, Rv_m, dv, R_g=Rg, n_shells=128, n_mc=2000, n_steps=120, r_edges_override=u_edges * Rv_m, include_t0_t3=False, use_pure_tophat_shells=False, seed=7)
+        t2_v = predict_t2_spherical_baseline(cosmo, 0.0, Rv_m, dv, R_g=Rg, n_shells=128, r_edges_override=u_edges * Rv_m, smooth_mass_shells=True, compute_velocity=True, seed=7)
         vr_th = th["vrad_dlna_t4"] / Rv_m
+        vr_t2 = t2_v["vrad_t2"]
         f0 = cosmo.growth_f(1.0)
         vr_lin = -(f0 / 3.0) * th["Delta_t4"] * u_mid
         vr_lin_pm = -(f0 / 3.0) * Delta_bd16 * u_mid
         vel_out[f"dv={dv:+.1f}"] = dict(
             dv=dv, n_voids=int(sel.sum()), mean_Rv=round(Rv_m, 3),
-            vr_pm=_rlist(vr_pm), vr_cgmse=_rlist(vr_th), vr_lin_cont=_rlist(vr_lin), vr_lin_from_bd16=_rlist(vr_lin_pm),
+            vr_pm=_rlist(vr_pm), vr_t2=_rlist(vr_t2), vr_cgmse=_rlist(vr_th), vr_lin_cont=_rlist(vr_lin), vr_lin_from_bd16=_rlist(vr_lin_pm),
+            rmse_t2=round(rmse(vr_t2, vr_pm), 4),
             rmse_cgmse=round(rmse(vr_th, vr_pm), 4),
             rmse_lin=round(rmse(vr_lin, vr_pm), 4),
             rmse_lin_from_bd16=round(rmse(vr_lin_pm, vr_pm), 4),
         )
-        print(f"    vel dv={dv:+.1f}: RMSE(CGMSE)={vel_out[f'dv={dv:+.1f}']['rmse_cgmse']:.4f}, RMSE(lin_th)={vel_out[f'dv={dv:+.1f}']['rmse_lin']:.4f}, RMSE(lin_BD16)={vel_out[f'dv={dv:+.1f}']['rmse_lin_from_bd16']:.4f}")
+        print(f"    vel dv={dv:+.1f}: RMSE(T2)={vel_out[f'dv={dv:+.1f}']['rmse_t2']:.4f}, RMSE(CGMSE)={vel_out[f'dv={dv:+.1f}']['rmse_cgmse']:.4f}, RMSE(lin_th)={vel_out[f'dv={dv:+.1f}']['rmse_lin']:.4f}, RMSE(lin_BD16)={vel_out[f'dv={dv:+.1f}']['rmse_lin_from_bd16']:.4f}")
     prod["velocity_profiles_z0"] = vel_out
 
     # --- F. Bonus: Biased Poisson tracer-selected voids -> predict underlying MATTER profile! ---
@@ -743,6 +847,7 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
         dm_m_sem = np.std(np.array(dm_tr_m_list), axis=0, ddof=1) / np.sqrt(len(dm_tr_m_list)) if len(dm_tr_m_list) > 1 else np.zeros_like(dm_m_mean)
         dm_t_mean = np.average(np.array(dm_tr_t_list), axis=0, weights=w)
         Rv_tr = float(np.average(rv_tr_list, weights=w))
+        t2_tr = predict_t2_spherical_baseline(cosmo, 0.0, Rv_tr, dv_m_pred, R_g=Rg, n_shells=128, r_edges_override=u_edges * Rv_tr, smooth_mass_shells=True, seed=7)
         t8_tr = predict_ellipsoidal_eulerian(cosmo, 0.0, Rv_tr, dv_m_pred, R_g=Rg, n_shells=128, n_mc=12000, n_steps=50, n_dirs=32, n_rbins=15, seed=7)
         t7_tr = predict_ellipsoidal_lagrangian(cosmo, 0.0, Rv_tr, dv_m_pred, R_g=Rg, n_shells=128, n_mc=2000, n_steps=60, n_dirs=32, r_edges_override=u_edges * Rv_tr, seed=7)
         prod["tracer_voids_alpha1p5"] = dict(
@@ -750,13 +855,17 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
             n_voids=int(np.sum(w)), mean_Rv=round(Rv_tr, 3),
             dm_matter_pm=_rlist(dm_m_mean), dm_matter_sem=_rlist(dm_m_sem),
             dm_tracer_pm=_rlist(dm_t_mean),
+            T2_matter=_rlist(t2_tr["delta_t2"]), T2_matter_d2=_rlist(t2_tr["delta_t2_d2_mult"]), T2_matter_d2_add=_rlist(t2_tr["delta_t2_d2_add"]),
             T7_matter=_rlist(t7_tr["delta_t7"]), T8_matter=_rlist(t8_tr["delta_t8"]), T8_mc_err=_rlist(t8_tr["mc_err_t8"]),
             T8_ess=round(t8_tr["ess_selected"], 1), T8_frac_rhi=round(t8_tr["frac_near_rhi"], 4),
+            rmse_T2_vs_matter=round(rmse(t2_tr["delta_t2"], dm_m_mean), 4),
+            rmse_T2_d2_vs_matter=round(rmse(t2_tr["delta_t2_d2_mult"], dm_m_mean), 4),
+            rmse_T2_d2_add_vs_matter=round(rmse(t2_tr["delta_t2_d2_add"], dm_m_mean), 4),
             rmse_T7_vs_matter=round(rmse(t7_tr["delta_t7"], dm_m_mean), 4),
             rmse_T8_vs_matter=round(rmse(t8_tr["delta_t8"], dm_m_mean), 4),
             actual_matter_Delta_at_1=round(float(np.sum(dm_m_mean[:5] * np.diff(u_edges[:6] ** 3)) / (u_edges[5] ** 3)), 4),
         )
-        print(f"    tracer dv_t={dv_tr} -> analytic dv_m={dv_m_pred:.3f} (measured {prod['tracer_voids_alpha1p5']['actual_matter_Delta_at_1']:.3f}): N={int(np.sum(w))}, RMSE(T8)={prod['tracer_voids_alpha1p5']['rmse_T8_vs_matter']:.4f}, RMSE(T7)={prod['tracer_voids_alpha1p5']['rmse_T7_vs_matter']:.4f}, ESS={t8_tr['ess_selected']:.0f}")
+        print(f"    tracer dv_t={dv_tr} -> analytic dv_m={dv_m_pred:.3f} (measured {prod['tracer_voids_alpha1p5']['actual_matter_Delta_at_1']:.3f}): N={int(np.sum(w))}, RMSE(T2)={prod['tracer_voids_alpha1p5']['rmse_T2_vs_matter']:.4f}, RMSE(T7)={prod['tracer_voids_alpha1p5']['rmse_T7_vs_matter']:.4f}, RMSE(T8)={prod['tracer_voids_alpha1p5']['rmse_T8_vs_matter']:.4f}")
 
     with open(os.path.join(OUT_DIR, "production_benchmarks.json"), "w") as f:
         json.dump(prod, f, indent=2)
@@ -764,10 +873,17 @@ def run_production_benchmarks(cosmo: FlatLCDM) -> dict:
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="Run PC-006999 benchmark suite.")
+    ap.add_argument("--only", choices=["all", "validation", "theory_conv", "pm_conv", "production"], default="all")
+    args = ap.parse_args()
     t_all = time.time()
     cosmo = FlatLCDM.from_name("planck18")
-    run_validation(cosmo)
-    run_theory_convergence(cosmo)
-    run_pm_convergence(cosmo)
-    run_production_benchmarks(cosmo)
-    print(f"\nALL BENCHMARKS COMPLETE in {time.time() - t_all:.1f}s")
+    if args.only in ("all", "validation"):
+        run_validation(cosmo)
+    if args.only in ("all", "theory_conv"):
+        run_theory_convergence(cosmo)
+    if args.only in ("all", "pm_conv"):
+        run_pm_convergence(cosmo)
+    if args.only in ("all", "production"):
+        run_production_benchmarks(cosmo)
+    print(f"\nBENCHMARKS ({args.only}) COMPLETE in {time.time() - t_all:.1f}s")
