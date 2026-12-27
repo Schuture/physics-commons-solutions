@@ -502,13 +502,17 @@ def main():
         'fd_at_TIP': float(0.5 * abs(np.cos(k_TIP[0]) - np.cos(k_TIP[1]))),
     }
 
-    # 3. Exact 2D one-loop self-energy at TWO Part-I boson gaps:
+    # 3. Exact 2D one-loop self-energy at THREE Part-I boson gaps:
     #   Regime 1: Delta_b = 15.0 meV (symmetric / moderately gapped high-field PDW)
-    #   Regime 2: Delta_b = 2.5 meV  (light CDW-locked PDW boson branch M_-(24 T) from Part I!)
-    # Calibrate Delta_rms = 25 meV -> max antinodal pairing scale |Delta_rms * f_d(k_AN)| = 25 * 1.86 = 46.5 meV!
+    #   Regime 2: Delta_b = 2.5 meV  (light CDW-locked PDW boson branch M_-(24 T) from Part I)
+    #   Regime 3: Delta_b = 0.28 meV (ultra-soft Bogoliubov boson gap E_Bog = 0.282 meV in the
+    #             vestigial coexistence phase 2P-CDW + charge-4e at B = 20 T, g_4e/g_cdw = 0.05!)
+    #   Plus worst-case near-gapless check at Delta_b = 0.05 meV (note: by U(1) charge
+    #   conservation 4e != 2e, Sigma_12^anom === 0 to all orders when rho_2e = 0!).
+    # Calibrate Delta_rms = 25 meV -> max antinodal pairing scale |Delta_rms * f_d(k_AN)| = 46.5 meV.
     Delta_rms = 25.0
     regimes = {}
-    for label, Delta_b in [('Delta_b_15meV', 15.0), ('Delta_b_2.5meV', 2.5)]:
+    for label, Delta_b in [('Delta_b_15meV', 15.0), ('Delta_b_2.5meV', 2.5), ('Coex_Ebog_0.28meV', 0.282)]:
         g0_norm, loc_fluct = calibrate_g0(Delta_rms, Delta_b, vb_a0=197.0, N_q=256)
 
         # Kinematic thresholds around the entire true nodal diamond pocket vs antinode
@@ -599,6 +603,53 @@ def main():
             'Gamma_vs_T': gamma_T,
         }
     out['self_energy_regimes'] = regimes
+
+    # Also compute exact two-branch Bogoliubov normal-propagator coexistence check
+    # G_11 = 0.5 * [G(E_Bog,- = 0.282 meV) + G(E_Bog,+ = 7.88 meV)] (exact K-point modes at Model B, B=20 T, g4e/gcdw=0.05)
+    # and ultra-soft worst-case single-branch check at Delta_b = 0.05 meV!
+    coex_checks = {}
+    for lbl_c, db_c in [('single_branch_0.05meV', 0.05), ('upper_Bogoliubov_7.88meV', 7.88)]:
+        g0_c, _ = calibrate_g0(Delta_rms, db_c, vb_a0=197.0, N_q=256)
+        th_t = exact_kinematic_threshold(k_TIP[0], k_TIP[1], db_c, P_108, N_q=256, tb=tb_108)
+        st_c = compute_self_energy_real(k_TIP[0], k_TIP[1], [-0.5, 0.5], db_c, 0.0, g0_c, P_108, N_q=256, eta=0.05, tb=tb_108)
+        Z_t = 1.0 / (1.0 - float(np.real(st_c[1] - st_c[0]) / 1.0))
+        g15_c = Z_t * exact_Im_Sigma_w0_finiteT(k_TIP[0], k_TIP[1], db_c, 15.0, g0_c, P_108, N_q=256, tb=tb_108)
+        g80_c = Z_t * exact_Im_Sigma_w0_finiteT(k_TIP[0], k_TIP[1], db_c, 80.0, g0_c, P_108, N_q=256, tb=tb_108)
+        coex_checks[lbl_c] = {
+            'Delta_b_meV': db_c, 'Omega_th_TIP_meV': th_t['Omega_th_min_meV'],
+            'E_act_TIP_meV': th_t['E_act_meV'], 'Z_TIP': Z_t,
+            'Gamma_TIP_15K_meV': float(g15_c), 'Gamma_TIP_80K_meV': float(g80_c),
+        }
+    # Two-branch equal-weight average for Bogoliubov normal propagator G_11 = 0.5*(G_- + G_+)
+    r_lo = regimes['Coex_Ebog_0.28meV']
+    r_hi = coex_checks['upper_Bogoliubov_7.88meV']
+    lam_lo = 1.0 / r_lo['convergence_Nq']['256']['Z_TIP'] - 1.0
+    lam_hi = 1.0 / r_hi['Z_TIP'] - 1.0
+    Z_two = 1.0 / (1.0 + 0.5 * (lam_lo + lam_hi))
+    g15_lo = [g['Gamma_TIP_meV'] for g in r_lo['Gamma_vs_T'] if g['T_K'] == 15.0][0] / r_lo['convergence_Nq']['256']['Z_TIP']
+    g15_hi = r_hi['Gamma_TIP_15K_meV'] / r_hi['Z_TIP']
+    # Minimum momentum transfer |q| to reach the FS from k_TIP vs MBZ K-point |q_K| at B=20 T (ell_2e = 10.54 a0)
+    qs_chk = np.linspace(-np.pi, np.pi, 512, endpoint=False)
+    qx_c, qy_c = np.meshgrid(qs_chk, qs_chk, indexing='ij')
+    qn_c = np.sqrt(qx_c**2 + qy_c**2)
+    q_min_fs_tip = min(
+        float(np.min(qn_c[np.abs(eps_k(-k_TIP[0] + Px + qx_c, -k_TIP[1] + Py + qy_c, tb_108)) < 2.0]))
+        for (Px, Py) in [(P_108, 0.0), (-P_108, 0.0), (0.0, P_108), (0.0, -P_108)]
+    )
+    ell_2e_20T = 10.54
+    q_K_20T = 4.0 * np.pi / (3.0 * np.sqrt(2.0 * np.pi / np.sqrt(3.0)) * ell_2e_20T)
+    coex_checks['two_branch_Bogoliubov_B20T_g0.05'] = {
+        'E_Bog_minus_meV': 0.282, 'E_Bog_plus_meV': 7.88,
+        'Sigma_12_anomalous_meV': 0.0,
+        'Z_TIP_two_branch': float(Z_two),
+        'Gamma_TIP_15K_meV': float(Z_two * 0.5 * (g15_lo + g15_hi)),
+        'Omega_th_min_meV': r_lo['thresholds']['pocket_global_min_Omega_th_meV'],
+        'E_act_min_meV': r_lo['thresholds']['pocket_global_min_E_act_meV'],
+        'q_min_fs_TIP_a0inv': q_min_fs_tip,
+        'q_K_MBZ_20T_a0inv': float(q_K_20T),
+        'lll_gaussian_weight_at_qmin_20T': float(np.exp(-0.5 * (q_min_fs_tip * ell_2e_20T)**2)),
+    }
+    out['coexistence_bogoliubov_checks'] = coex_checks
 
     # 4. Exact q=0 static ordered-PDW BdG limiting check
     out['bdg_static_limit_check'] = verify_bdg_condensate_limit(
@@ -715,7 +766,7 @@ def main():
     print(f"2. Exact BdG condensate limit check (sigma_q -> 0):")
     for sq, d in out['bdg_static_limit_check']['convergence_sigma_q'].items():
         print(f"   sigma_q={sq}: rel_err={d['rel_err']:.2e}")
-    for lbl in ['Delta_b_15meV', 'Delta_b_2.5meV']:
+    for lbl in ['Delta_b_15meV', 'Delta_b_2.5meV', 'Coex_Ebog_0.28meV']:
         r = regimes[lbl]
         print(f"\n3. Self-energy regime {lbl}:")
         print(f"   Matsubara vs Real Z (T=1K): TIP rel_diff={r['matsubara_crosscheck_T1K']['rel_diff_TIP']:.2e}, AN rel_diff={r['matsubara_crosscheck_T1K']['rel_diff_AN']:.2e}")

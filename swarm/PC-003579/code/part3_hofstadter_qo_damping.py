@@ -302,6 +302,12 @@ def main():
     T_p2 = np.array([g['T_K'] for g in reg15['Gamma_vs_T']])
     G_p2 = np.array([g['Gamma_TIP_meV'] for g in reg15['Gamma_vs_T']])
 
+    reg_coex = p2['self_energy_regimes']['Coex_Ebog_0.28meV']
+    Z_coex = reg_coex['Z_pocket_avg']
+    m_ren_coex = reg_coex['m_renormalized_me']
+    T_coex = np.array([g['T_K'] for g in reg_coex['Gamma_vs_T']])
+    G_coex = np.array([g['Gamma_TIP_meV'] for g in reg_coex['Gamma_vs_T']])
+
     sd_info = p2['spectral_dichotomy_and_dSC_comparison']
     Delta_PG = sd_info['Delta_PG_avg_meV']
     Delta_dSC_rms = sd_info['uniform_dSC_gap_on_pocket_rms_meV']
@@ -355,30 +361,37 @@ def main():
     dos_ons_full = np.array([onsager_dos(B, 0.04, E_dsl_grid, A_dsl_grid, Z_qp=Z_pocket, Gamma_meV=Gamma_imp) for B in B_full])
     F_ons_fft, _, _ = fft_peak_in_band(invB_full, dos_ons_full)
 
-    lk_hof_pdw = []; lk_hof_bpt = []
-    lk_ons_pdw = []; lk_ons_bpt = []; lk_ons_bcs = []
+    lk_hof_pdw = []; lk_hof_coex = []; lk_hof_bpt = []
+    lk_ons_pdw = []; lk_ons_coex = []; lk_ons_bpt = []; lk_ons_bcs = []
 
     for T_K in T_lk:
         g_pdw_T = float(np.interp(T_K, T_p2, G_p2))
-        d_hp = []; d_hb = []; d_op = []; d_ob = []; d_oc = []
+        g_coex_T = float(np.interp(T_K, T_coex, G_coex))
+        d_hp = []; d_hc = []; d_hb = []; d_op = []; d_ocx = []; d_ob = []; d_oc = []
         for B in B_win:
             gv = vF_avg * np.sqrt(2.0 * np.pi * B / F_BZ_YBCO)
             d_hp.append(thermal_rgf_dos(B, T_K, cal, Lx_main, Gamma_imp + g_pdw_T, Z_qp=Z_pocket, mode='normal', N_w=24))
+            d_hc.append(thermal_rgf_dos(B, T_K, cal, Lx_main, Gamma_imp + g_coex_T, Z_qp=Z_coex, mode='normal', N_w=24))
             d_hb.append(thermal_rgf_dos(B, T_K, cal, Lx_main, Gamma_imp, Z_qp=1.0, mode='dSC_BPT',
                                         Delta_dSC_rms=Delta_dSC_rms, Gamma_v=gv, N_w=24))
             d_op.append(onsager_dos(B, T_K, E_dsl_grid, A_dsl_grid, Z_qp=Z_pocket, Gamma_meV=Gamma_imp + g_pdw_T, mode='normal'))
+            d_ocx.append(onsager_dos(B, T_K, E_dsl_grid, A_dsl_grid, Z_qp=Z_coex, Gamma_meV=Gamma_imp + g_coex_T, mode='normal'))
             d_ob.append(onsager_dos(B, T_K, E_dsl_grid, A_dsl_grid, Z_qp=1.0, Gamma_meV=Gamma_imp,
                                     mode='dSC_BPT', Delta_dSC_rms=Delta_dSC_rms, Gamma_v=gv))
             d_oc.append(onsager_dos(B, T_K, E_dsl_grid, A_dsl_grid, Z_qp=1.0, Gamma_meV=Gamma_imp,
                                     mode='dSC_BCS_avg', d_pocket_dist=d_pocket_dist))
         _, ahp, _ = fft_peak_in_band(invB_win, np.array(d_hp))
+        _, ahc, _ = fft_peak_in_band(invB_win, np.array(d_hc))
         _, ahb, _ = fft_peak_in_band(invB_win, np.array(d_hb))
         _, aop, _ = fft_peak_in_band(invB_win, np.array(d_op))
+        _, aocx, _ = fft_peak_in_band(invB_win, np.array(d_ocx))
         _, aob, _ = fft_peak_in_band(invB_win, np.array(d_ob))
         _, aoc, _ = fft_peak_in_band(invB_win, np.array(d_oc))
         lk_hof_pdw.append({'T_K': T_K, 'amp': ahp, 'Gamma_PDW_meV': g_pdw_T})
+        lk_hof_coex.append({'T_K': T_K, 'amp': ahc, 'Gamma_PDW_meV': g_coex_T})
         lk_hof_bpt.append({'T_K': T_K, 'amp': ahb})
         lk_ons_pdw.append({'T_K': T_K, 'amp': aop})
+        lk_ons_coex.append({'T_K': T_K, 'amp': aocx})
         lk_ons_bpt.append({'T_K': T_K, 'amp': aob})
         lk_ons_bcs.append({'T_K': T_K, 'amp': aoc})
 
@@ -411,8 +424,10 @@ def main():
         }
 
     an_hp = analyze_lk(lk_hof_pdw, m_ren, B_eff_win)
+    an_hc = analyze_lk(lk_hof_coex, m_ren_coex, B_eff_win)
     an_hb = analyze_lk(lk_hof_bpt, m_band, B_eff_win)
     an_op = analyze_lk(lk_ons_pdw, m_ren, B_eff_win)
+    an_ocx = analyze_lk(lk_ons_coex, m_ren_coex, B_eff_win)
     an_ob = analyze_lk(lk_ons_bpt, m_band, B_eff_win)
     an_oc = analyze_lk(lk_ons_bcs, m_band, B_eff_win)
 
@@ -451,10 +466,13 @@ def main():
         'hbar_wc_over_Delta_PG_at_B20T': sd_info['hbar_wc_over_Delta_PG_20T'],
         'hbar_wc_over_Delta_PG_at_Beff': float(((HBAR * EV * B_eff_win / (m_ren * ME)) / (1e-3 * EV)) / Delta_PG),
         'Hofstadter_PDW_vestigial_CDW': an_hp,
+        'Hofstadter_PDW_coex_CDW_4e_1loop': an_hc,
         'Hofstadter_uniform_dSC_BPT': an_hb,
         'Onsager_PDW_vestigial_CDW': an_op,
+        'Onsager_PDW_coex_CDW_4e_1loop': an_ocx,
         'Onsager_uniform_dSC_BPT': an_ob,
         'Onsager_uniform_dSC_BCS_avg': an_oc,
+        'Hofstadter_coex_over_pureCDW_at_T0': an_hc['A0_abs'] / an_hp['A0_abs'],
         'Hofstadter_BPT_over_PDW_at_T0': an_hb['A0_abs'] / an_hp['A0_abs'],
         'Onsager_BPT_over_PDW_at_T0': an_ob['A0_abs'] / an_op['A0_abs'],
         'Onsager_BCS_over_PDW_at_T0': an_oc['A0_abs'] / an_op['A0_abs'],
@@ -542,6 +560,7 @@ def main():
             'B_T': B,
             'ordered_CDW': row['ordered_CDW'],
             'rho_2P': row['rho_2P_dimless'],
+            'r_crit_CDW_saddle': row['r_crit_CDW_saddle'],
             'xi_PDW_a0': xi_pdw,
             'xi_CDW_clean_a0': xi_cdw_clean,
             'xi_CDW_pinned_a0': xi_cdw_pin,
@@ -552,6 +571,18 @@ def main():
             'R_tot_uniform_dSC_BPT': R_imp * R_dSC_bpt,
         })
     out['field_onset_envelope_ModelB'] = envelope_B
+
+    # Annotate phase classification at g_4e/g_cdw = 0.05 (purely vestigial across all 14-60 T)
+    if 'coupled_cdw_4e_phase_diagram' in p1:
+        sw005 = p1['coupled_cdw_4e_phase_diagram']['modelB_fixed_coupling_sweeps']['0.05']['triangular']
+        out['field_onset_coex_g0.05_summary'] = [
+            {
+                'B_T': r['B_T'], 'phase': r['phase'], 'sigma': r['sigma'],
+                'Delta_4e': r['Delta_4e'], 'E_Bog_min_meV': r['E_Bog_min_meV'],
+                'rho_2e': r['rho_2e'],
+            }
+            for r in sw005
+        ]
 
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, 'part3_results.json'), 'w') as f:
@@ -566,7 +597,9 @@ def main():
     print(f"   N_w at B=32 T, T=4 K: " + ", ".join(f"{k}:{v:.6f}" for k, v in conv_rgf['Nw_at_B32T_T4K'].items()))
     print(f"3. Lifshitz-Kosevich T-dependence (B in [25,45] T, B_eff={B_eff_win:.1f} T):")
     print(f"   Hofstadter PDW + vestigial CDW: low-T slope={an_hp['lowT_LK_slope_vs_X2']:.4f} (FD=0.1667), m*_LK={an_hp['m_LK_fitted_me']:.3f} m_e (input {m_ren:.3f})")
+    print(f"   Hofstadter Coex (CDW+4e, 1-lp): low-T slope={an_hc['lowT_LK_slope_vs_X2']:.4f} (FD=0.1667), m*_LK={an_hc['m_LK_fitted_me']:.3f} m_e, amp_ratio={an_hc['A0_abs']/an_hp['A0_abs']:.4f}")
     print(f"   Onsager DSL PDW + vestigial CDW: low-T slope={an_op['lowT_LK_slope_vs_X2']:.4f} (FD=0.1667), m*_LK={an_op['m_LK_fitted_me']:.3f} m_e")
+    print(f"   Onsager DSL Coex (CDW+4e, 1-lp): low-T slope={an_ocx['lowT_LK_slope_vs_X2']:.4f} (FD=0.1667), m*_LK={an_ocx['m_LK_fitted_me']:.3f} m_e")
     print(f"   Hofstadter Uniform d-SC (BPT):  low-T slope={an_hb['lowT_LK_slope_vs_X2']:.4f}, amp_ratio vs PDW={an_hb['A0_abs']/an_hp['A0_abs']:.4f}")
     print(f"   Onsager Uniform d-SC (BPT):     low-T slope={an_ob['lowT_LK_slope_vs_X2']:.4f}, amp_ratio vs PDW={an_ob['A0_abs']/an_op['A0_abs']:.4f}")
     print(f"   Onsager Uniform d-SC (BCS avg): low-T slope={an_oc['lowT_LK_slope_vs_X2']:.4f}, amp_ratio vs PDW={an_oc['A0_abs']/an_op['A0_abs']:.4f}")

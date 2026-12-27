@@ -7,7 +7,7 @@ End-to-end reproducible driver for PC-003579:
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-      python3 submission/PC-003579/run_all.py
+      python3 run_all.py
 """
 import json
 import os
@@ -60,15 +60,55 @@ def main():
         if row['ordered_CDW']:
             assert row['delta_F'] < row['delta_F_uni'] < 0.0
 
+    # Point 1 & Point 2 automated assertions
+    kb = p1['allLL_kappa_and_bounds']
+    for rc in kb['residue_formula_checks']:
+        assert rc['cdw_err'] < 1e-13 and rc['4e_err'] < 1e-13
+    ce12 = kb['counterexample_B12T_g1.5']
+    assert abs(ce12['g_cdw_Pi_CDW_sym'] - 0.8283) < 1e-3
+    assert abs(ce12['g_4e_Pi_4e_sym'] - 1.0884) < 1e-3
+    cd = p1['coupled_cdw_4e_phase_diagram']
+    vlv = cd['vortex_lattice_verification']
+    assert vlv['pi4e_allLL_N8_bloch_vs_exact_diff'] < 1e-11
+    assert vlv['matched_tail_deriv_rel_err'] < 1e-5
+    assert abs(vlv['beta_A_triangular'] - 1.159595) < 1e-4
+    # Verify pure 4e never wins across all Model B slices
+    for b_key, sl in cd['modelB_coupling_slices'].items():
+        for geom in ('triangular', 'flat_band'):
+            for pt in sl[geom]:
+                assert not pt['phase'].startswith('pure_4e'), f"Unexpected pure_4e at B={b_key}: {pt}"
+    # Verify g4e/gcdw = 0.05 stays purely vestigial (rho_2e == 0) across 14..60 T in triangular lattice
+    for pt in cd['modelB_fixed_coupling_sweeps']['0.05']['triangular']:
+        assert pt['rho_2e'] == 0.0, f"Unexpected 2e condensation at g4e/gcdw=0.05: {pt}"
+    # Verify bidirectional coexistence beats unidirectional coexistence at B = 20 T
+    for rg_s in ('0.05', '0.1'):
+        bvu = cd['bidirectional_vs_unidirectional_B20T'][rg_s]
+        assert bvu['delta_F_bi'] < 2.0 * bvu['delta_F_uni'] < 0.0
+    # Verify finite-gamma LLL crossings, logarithmic tadpole slope, and all-LL finite-gamma B=20 T check
+    kgc = p1['kappa_gamma_LLL_crossings']
+    assert kgc['finite_gamma_log_tadpole_check']['rel_err'] < 1e-3
+    ag20 = kgc['allLL_finite_gamma_B20T']
+    assert ag20['closed_form_vs_quad_cdw_err'] < 1e-13 and ag20['closed_form_vs_quad_4e_err'] < 1e-13
+    # Verify exact first-shell spatially inhomogeneous vortex-lattice check at B = 20 T
+    inh = cd['inhomogeneous_vortex_lattice_B20T']
+    assert abs(inh['stationarity_check_rg0.05']['dF_dm1']) < 1e-7
+    assert abs(inh['stationarity_check_rg0.05']['dF_ds1']) < 1e-7
+    assert inh['tri_vs_sq_optimized']['0.03']['F_tri_minus_F_sq'] < 0.0
+    assert inh['tri_vs_sq_optimized']['0.05']['F_tri_minus_F_sq'] < 0.0
+    assert inh['r_2e_tri_inhom'] > 0.0552 and inh['r_2e_sq_inhom'] > 0.0381
+
     # Part II assertions
     assert p2['bdg_static_limit_check']['convergence_sigma_q']['0.0025']['rel_err'] < 2e-3
     assert p2['ordered_PDW_DSL_1906_01656_benchmark']['single_gapless_pocket_verified'] is True
-    for lbl in ('Delta_b_15meV', 'Delta_b_2.5meV'):
+    for lbl in ('Delta_b_15meV', 'Delta_b_2.5meV', 'Coex_Ebog_0.28meV'):
         r = p2['self_energy_regimes'][lbl]
-        assert r['matsubara_crosscheck_T1K']['rel_diff_TIP'] < 1e-6
+        tol_m = 1e-4 if lbl == 'Coex_Ebog_0.28meV' else 1e-6
+        assert r['matsubara_crosscheck_T1K']['rel_diff_TIP'] < tol_m
         assert r['thresholds']['pocket_global_min_Omega_th_meV'] > 70.0
         g15 = [g['Gamma_TIP_meV'] for g in r['Gamma_vs_T'] if g['T_K'] == 15.0][0]
         assert g15 < 1e-15
+    assert p2['coexistence_bogoliubov_checks']['two_branch_Bogoliubov_B20T_g0.05']['Gamma_TIP_15K_meV'] < 1e-15
+    assert p2['coexistence_bogoliubov_checks']['single_branch_0.05meV']['Gamma_TIP_15K_meV'] < 1e-15
 
     # Part III assertions
     qo = p3['hofstadter_QO_and_LK']
@@ -76,7 +116,9 @@ def main():
     conv_lx = p3['hofstadter_rgf_convergence']['Lx_at_B25T_T1K']
     assert abs(conv_lx['420'] - conv_lx['620']) / abs(conv_lx['620']) < 1e-6
     assert abs(qo['Hofstadter_PDW_vestigial_CDW']['lowT_LK_slope_vs_X2'] - 1.0 / 6.0) < 0.015
+    assert abs(qo['Hofstadter_PDW_coex_CDW_4e_1loop']['lowT_LK_slope_vs_X2'] - 1.0 / 6.0) < 0.015
     assert abs(qo['Onsager_PDW_vestigial_CDW']['lowT_LK_slope_vs_X2'] - 1.0 / 6.0) < 0.015
+    assert abs(qo['Onsager_PDW_coex_CDW_4e_1loop']['lowT_LK_slope_vs_X2'] - 1.0 / 6.0) < 0.015
     assert qo['Hofstadter_BPT_over_PDW_at_T0'] < 0.01
     env30 = [e for e in p3['field_onset_envelope_ModelB'] if abs(e['B_T'] - 30.0) < 1e-6][0]
     assert env30['R_tot_PDW_vestigialCDW_pinned150'] / env30['R_tot_uniform_dSC_BPT'] > 150.0

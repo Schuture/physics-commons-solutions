@@ -395,6 +395,177 @@
           "Gamma_AN_meV": 1.7375217557700984
         }
       ]
+    },
+    "Coex_Ebog_0.28meV": {
+      "Delta_b_meV": 0.282,
+      "Delta_rms_meV": 25.0,
+      "g0_norm": 614.9811455184557,
+      "thresholds": {
+        "antinode_kF": {
+          "Omega_th_min_meV": 19.451756440544553,
+          "E_act_meV": 11.837299894197102,
+          "q0_mismatch_meV": 28.952800478916686
+        },
+        "antinode_nesting_kG": {
+          "Omega_th_min_meV": 9.830513934702218,
+          "E_act_meV": 5.99125507262127,
+          "q0_mismatch_meV": 15.172618816941494
+        },
+        "node": {
+          "Omega_th_min_meV": 107.30961557894403,
+          "E_act_meV": 73.02581512319617,
+          "q0_mismatch_meV": 240.36654617725964
+        },
+        "pocket_tip": {
+          "Omega_th_min_meV": 72.4806545111028,
+          "E_act_meV": 46.98441987999625,
+          "q0_mismatch_meV": 147.6070953557931
+        },
+        "pocket_global_min_Omega_th_meV": 73.08789823181243,
+        "pocket_global_min_E_act_meV": 47.001229098435225,
+        "pocket_global_min_q0_mismatch_meV": 147.6070953557931
+      },
+      "convergence_Nq": {
+        "64": {
+          "Z_NOD": 0.9891336351874299,
+          "Z_TIP": 0.9768575819364834,
+          "Z_AN": 0.42677106348135435,
+          "ReSig0_TIP": 0.5161879900668793,
+          "ReSig0_AN": -46.323881062216806
+        },
+        "128": {
+          "Z_NOD": 0.9906048153167715,
+          "Z_TIP": 0.9836809768342233,
+          "Z_AN": 0.6783032109834536,
+          "ReSig0_TIP": 0.09787257134347116,
+          "ReSig0_AN": -15.644411389354794
+        },
+        "256": {
+          "Z_NOD": 0.9909674641127358,
+          "Z_TIP": 0.9853414015173358,
+          "Z_AN": 0.7908310776577024,
+          "ReSig0_TIP": 0.009930789356578706,
+          "ReSig0_AN": -8.029096678913538
+        },
+        "512": {
+          "Z_NOD": 0.9910552716892435,
+          "Z_TIP": 0.9857280445671913,
+          "Z_AN": 0.8222713051335657,
+          "ReSig0_TIP": -0.009281238941719203,
+          "ReSig0_AN": -6.21460841496566
+        },
+        "1024": {
+          "Z_TIP": 0.9858107704693893,
+          "Z_AN": 0.8291325244436815,
+          "ReSig0_TIP": -0.013329100440452511,
+          "ReSig0_AN": -5.818023495153222
+        }
+      },
+      "matsubara_crosscheck_T1K": {
+        "Z_TIP_real": 0.9853414015173358,
+        "Z_TIP_matsubara": 0.9852946696577537,
+        "rel_diff_TIP": 4.7429323451412026e-05,
+        "Z_AN_real": 0.7908310776577024,
+        "Z_AN_matsubara": 0.787173082359641,
+        "rel_diff_AN": 0.004647002520838462
+      },
+      "Z_pocket_avg": 0.9886532915065831,
+      "Z_pocket_min": 0.9836809768342233,
+      "Z_pocket_max": 0.9906048153167715,
+      "m_band_me": 0.6434070967808075,
+      "m_renormalized_me": 0.650791437512271,
+      "Gamma_vs_T": [
+        {
+          "T_K": 0.04,
+          "Gamma_NOD_meV": 0.0,
+          "Gamma_TIP_meV": 0.0,
+          "Gamma_AN_meV": 0.0
+        },
+        {
+          "T_K": 1.0,
+          "Gamma_NOD_meV": 0.0,
+          "Gamma_TIP_meV": 8.239200511947204e-221,
+          "Gamma_AN_meV": 5.000915050920332e-50
+        },
+        {
+          "T_K": 5.0,
+          "Gamma_NOD_meV": 1.475762997791343e-72,
+          "Gamma_TIP_meV": 3.481397336769503e-46,
+          "Gamma_AN_meV": 5.800722599582549e-11
+        },
+        {
+          "T_K": 10.0,
+          "Gamma_NOD_meV": 9.618774117135861e-38,
+          "Gamma_TIP_meV": 3.609016489935378e-24,
+          "Gamma_AN_meV": 6.08216949271539e-06
+        },
+        {
+          "T_K": 15.0,
+          "Gamma_NOD_meV": 6.182960850427165e-26,
+          "Gamma_TIP_meV": 9.623166192798268e-17,
+          "Gamma_AN_meV": 0.00032927756892715235
+        },
+        {
+          "T_K": 20.0,
+          "Gamma_NOD_meV": 5.92080129636156e-20,
+          "Gamma_TIP_meV": 5.671343254937787e-13,
+          "Gamma_AN_meV": 0.0026282401049701953
+        },
+        {
+          "T_K": 30.0,
+          "Gamma_NOD_meV": 6.832971674642274e-14,
+          "Gamma_TIP_meV": 3.994294402951307e-09,
+          "Gamma_AN_meV": 0.024075629272626648
+        },
+        {
+          "T_K": 50.0,
+          "Gamma_NOD_meV": 5.958402677661184e-09,
+          "Gamma_TIP_meV": 5.896283559543302e-06,
+          "Gamma_AN_meV": 0.17827355261162786
+        },
+        {
+          "T_K": 80.0,
+          "Gamma_NOD_meV": 4.160665311255064e-06,
+          "Gamma_TIP_meV": 0.00041031434960802726,
+          "Gamma_AN_meV": 0.6747749817106085
+        },
+        {
+          "T_K": 120.0,
+          "Gamma_NOD_meV": 0.00017679870761063603,
+          "Gamma_TIP_meV": 0.004719758031881849,
+          "Gamma_AN_meV": 1.6515910545339751
+        }
+      ]
+    }
+  },
+  "coexistence_bogoliubov_checks": {
+    "single_branch_0.05meV": {
+      "Delta_b_meV": 0.05,
+      "Omega_th_TIP_meV": 72.4801163419488,
+      "E_act_TIP_meV": 46.98387165739335,
+      "Z_TIP": 0.9838002822865958,
+      "Gamma_TIP_15K_meV": 8.933938588368674e-17,
+      "Gamma_TIP_80K_meV": 0.0003807771331553713
+    },
+    "upper_Bogoliubov_7.88meV": {
+      "Delta_b_meV": 7.88,
+      "Omega_th_TIP_meV": 72.91264889681965,
+      "E_act_TIP_meV": 47.42475129521118,
+      "Z_TIP": 0.9858779667368093,
+      "Gamma_TIP_15K_meV": 6.704563234879485e-17,
+      "Gamma_TIP_80K_meV": 0.0003922791753115595
+    },
+    "two_branch_Bogoliubov_B20T_g0.05": {
+      "E_Bog_minus_meV": 0.282,
+      "E_Bog_plus_meV": 7.88,
+      "Sigma_12_anomalous_meV": 0.0,
+      "Z_TIP_two_branch": 0.9856096111006405,
+      "Gamma_TIP_15K_meV": 8.164261935188741e-17,
+      "Omega_th_min_meV": 73.08789823181243,
+      "E_act_min_meV": 47.001229098435225,
+      "q_min_fs_TIP_a0inv": 0.36092582771098664,
+      "q_K_MBZ_20T_a0inv": 0.20865960356570545,
+      "lll_gaussian_weight_at_qmin_20T": 0.0007203236760557106
     }
   },
   "bdg_static_limit_check": {
