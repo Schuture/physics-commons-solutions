@@ -1,0 +1,7 @@
+# PC-3812: CEMP-no progenitor mixture fit to 117 stars: faint Pop III SNe favoured in a 20-star 3D/NLTE subset; 1D LTE is prior-sensitive
+
+In a censored hierarchical Bayesian fit of up to 15 elements against four massive-star yield libraries, applying published 3D/NLTE correction scalings (not line-by-line re-synthesis), the 20 stars that keep [C/Fe] >= +0.7 have a faint-SN-powered fraction (single faint SN, or faint SN plus normal CCSN) of 0.783 (68% interval 0.677-0.871), ranging over 0.756-0.945 in the reported error, Fe-reference, C-conditioning and low-Z-spinstar variants. For all 117 stars in 1D LTE the baseline fraction is 0.681 (0.601-0.755), and 0.554 (0.446-0.654) for the 81 stars at [Fe/H] < -3, but the all-star value ranges from 0.121 with equal carbon conditioning of the channels to 0.971 with only ultra-low-Z spinstars.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3812
+
+Limits: A second sampling seed at the baseline resolution gives 0.625 (all stars) and 0.499 (EMP) instead of 0.678 and 0.555 in the same test table, a larger shift than the quoted resolution-convergence bound of 0.026, so the 1D LTE EMP majority is not secure. Under 3D/NLTE, 97 of the 117 stars fall below [C/Fe] = +0.7, and their channel assignment depends strongly on carbon conditioning. The 3D/NLTE corrections are parametric, and many stars lack radial-velocity monitoring (67 of 117).
