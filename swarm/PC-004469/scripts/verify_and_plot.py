@@ -1,39 +1,135 @@
 #!/usr/bin/env python3
 """
-Independent coordinate-level verification + full analysis & publication figure generator
-for PC-004469 (Gardner criticality vs localized defect excitations in cooled 3D soft-sphere glasses).
+Independent coordinate-level verification in pure NumPy / SciPy for PC-004469:
+- Parses raw clone + IS binary dumps written by gardner_sim (--dump_raw).
+- Verifies exact IPL12 / WCA force equilibrium (max|F_IS| < 1e-8) and exact density/packing fraction.
+- Recomputes Delta_AB, q_T, thermal masking m=0..4, IS-core masking (d_cut=0.05, r=2.5),
+  intra-basin chi_vib, individual cluster decomposition (P_clus <= 25), AND exact
+  symmetrized pair-Hessian linear-elastic subtraction with 1-hop interaction-graph boundary!
 """
-import os, sys, struct, glob, json
+import os, sys, struct, math, json
 import numpy as np
-import pandas as pd
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from scipy.sparse.linalg import LinearOperator, cg
 
-def verify_raw_bin(bin_path, kappa=3.5, large_only=True):
-    """Independently read raw clone & IS coordinates dumped by gardner_sim and recompute
-    Delta_AB, q_T, masking levels m=0..4, cluster counts, and IS classification in pure NumPy."""
+IPL_RC = 1.25
+IPL_RC2 = IPL_RC ** 2
+IPL_C0 = -28.0 / (IPL_RC ** 12)
+IPL_C2 =  48.0 / (IPL_RC ** 14)
+IPL_C4 = -21.0 / (IPL_RC ** 16)
+WCA_RC = 2.0 ** (1.0 / 6.0)
+WCA_RC2 = 2.0 ** (1.0 / 3.0)
+ETA = 0.2
+
+
+def build_pairs_and_forces(pos, sig, L, model="IPL12"):
+    N = len(sig)
+    rc_ratio = IPL_RC if model == "IPL12" else WCA_RC
+    rc2_lim = IPL_RC2 if model == "IPL12" else WCA_RC2
+    rc_max = rc_ratio * sig.max()
+    ii_l, jj_l, dr_l, kt_l, kp_l = [], [], [], [], []
+    forces = np.zeros((N, 3), dtype=np.float64)
+    for i in range(N - 1):
+        diff = pos[i] - pos[i + 1:]
+        diff -= L * np.round(diff / L)
+        r2 = np.sum(diff ** 2, axis=1)
+        m0 = r2 < rc_max ** 2
+        if not np.any(m0):
+            continue
+        js = np.where(m0)[0] + (i + 1)
+        sij = 0.5 * (sig[i] + sig[js]) * (1.0 - ETA * np.abs(sig[i] - sig[js]))
+        invs2 = 1.0 / (sij * sij)
+        x2 = r2[m0] * invs2
+        m1 = x2 < rc2_lim
+        if not np.any(m1):
+            continue
+        js = js[m1]; x2 = x2[m1]; invs2 = invs2[m1]; dr = diff[m0][m1]
+        inv2 = 1.0 / x2; inv4 = inv2 * inv2; inv6 = inv4 * inv2; inv12 = inv6 * inv6
+        if model == "IPL12":
+            inv14 = inv12 * inv2; inv16 = inv14 * inv2
+            fr = (12.0 * inv14 - 2.0 * IPL_C2 - 4.0 * IPL_C4 * x2) * invs2
+            kt = -fr
+            kp = (168.0 * inv16 + 8.0 * IPL_C4) * (invs2 * invs2)
+        else:
+            inv10 = inv6 * inv4; inv16 = inv12 * inv4
+            fr = 24.0 * inv6 * (2.0 * inv6 - 1.0) * inv2 * invs2
+            kt = -fr
+            kp = (672.0 * inv16 - 192.0 * inv10) * (invs2 * invs2)
+        ff = fr[:, None] * dr
+        forces[i] += ff.sum(axis=0)
+        forces[js] -= ff
+        ii_l.append(np.full(len(js), i, dtype=np.int32))
+        jj_l.append(js.astype(np.int32))
+        dr_l.append(dr); kt_l.append(kt); kp_l.append(kp)
+    hess = (np.concatenate(ii_l), np.concatenate(jj_l), np.vstack(dr_l),
+            np.concatenate(kt_l), np.concatenate(kp_l))
+    fmax = float(np.sqrt(np.max(np.sum(forces ** 2, axis=1))))
+    return hess, fmax
+
+
+def hess_matvec(v3, N, ii, jj, dr, kt, kp):
+    dv = v3[ii] - v3[jj]
+    rdv = np.sum(dr * dv, axis=1)
+    h = kt[:, None] * dv + (kp * rdv)[:, None] * dr
+    out = np.zeros((N, 3), dtype=np.float64)
+    np.add.at(out, ii, h)
+    np.add.at(out, jj, -h)
+    return out
+
+
+def solve_linear_elastic_sym(N, hA, hB, core_mask, u_core_full, maxiter=500, tol=1e-6):
+    mat_idx = np.where(~core_mask)[0]
+    nM = len(mat_idx)
+    if nM == 0 or not np.any(core_mask):
+        return np.zeros((N, 3))
+    u_c = np.zeros((N, 3))
+    u_c[core_mask] = u_core_full[core_mask]
+    rhs = -0.5 * (hess_matvec(u_c, N, *hA)[mat_idx] + hess_matvec(u_c, N, *hB)[mat_idx]).ravel()
+    diag = np.zeros((N, 3))
+    for ii, jj, dr, kt, kp in (hA, hB):
+        dp = 0.5 * (kt[:, None] + kp[:, None] * (dr ** 2))
+        np.add.at(diag, ii, dp); np.add.at(diag, jj, dp)
+    inv_diag = 1.0 / np.maximum(diag[mat_idx].ravel(), 1e-2)
+
+    def mv(x):
+        v = np.zeros((N, 3)); v[mat_idx] = x.reshape(nM, 3)
+        return (0.5 * (hess_matvec(v, N, *hA) + hess_matvec(v, N, *hB)))[mat_idx].ravel()
+
+    sol, _ = cg(LinearOperator((3 * nM, 3 * nM), matvec=mv), rhs, rtol=tol, maxiter=maxiter,
+                M=LinearOperator((3 * nM, 3 * nM), matvec=lambda x: inv_diag * x))
+    u_el = u_c.copy()
+    u_el[mat_idx] = sol.reshape(nM, 3)
+    return u_el
+
+
+def find_clusters(ref, L, idx_list, r_link=1.6):
+    if len(idx_list) == 0:
+        return []
+    pts = ref[idx_list]; n = len(idx_list); vis = np.zeros(n, dtype=bool); clusters = []
+    for i in range(n):
+        if vis[i]:
+            continue
+        vis[i] = True; q = [i]; head = 0
+        while head < len(q):
+            u = q[head]; head += 1
+            diff = pts - pts[u]; diff -= L * np.round(diff / L)
+            for nb in np.where((~vis) & (np.sum(diff ** 2, axis=1) < r_link ** 2))[0]:
+                vis[nb] = True; q.append(int(nb))
+        clusters.append([int(idx_list[k]) for k in q])
+    return clusters
+
+
+def verify_raw_bin(bin_path, kappa=3.5, large_only=True, d_core=0.05, P_max=25.0):
+    model = "WCA" if "wca" in os.path.basename(bin_path).lower() else "IPL12"
     with open(bin_path, "rb") as f:
         N, Nc, has_is, _ = struct.unpack("4i", f.read(16))
         L, T, Delta_ref = struct.unpack("3d", f.read(24))
-        px = np.frombuffer(f.read(8*N), dtype=np.float64)
-        py = np.frombuffer(f.read(8*N), dtype=np.float64)
-        pz = np.frombuffer(f.read(8*N), dtype=np.float64)
-        sig = np.frombuffer(f.read(8*N), dtype=np.float64)
-        is_large = np.frombuffer(f.read(4*N), dtype=np.int32)
-        clones = []
-        for c in range(Nc):
-            ux = np.frombuffer(f.read(8*N), dtype=np.float64)
-            uy = np.frombuffer(f.read(8*N), dtype=np.float64)
-            uz = np.frombuffer(f.read(8*N), dtype=np.float64)
-            clones.append(np.stack([ux, uy, uz], axis=1))
-        clones_is = []
-        if has_is:
-            for c in range(Nc):
-                ux = np.frombuffer(f.read(8*N), dtype=np.float64)
-                uy = np.frombuffer(f.read(8*N), dtype=np.float64)
-                uz = np.frombuffer(f.read(8*N), dtype=np.float64)
-                clones_is.append(np.stack([ux, uy, uz], axis=1))
+        px = np.frombuffer(f.read(8 * N), dtype=np.float64)
+        py = np.frombuffer(f.read(8 * N), dtype=np.float64)
+        pz = np.frombuffer(f.read(8 * N), dtype=np.float64)
+        sig = np.frombuffer(f.read(8 * N), dtype=np.float64)
+        is_large = np.frombuffer(f.read(4 * N), dtype=np.int32)
+        clones = [np.stack([np.frombuffer(f.read(8 * N), dtype=np.float64) for _ in range(3)], axis=1) for _ in range(Nc)]
+        clones_is = [np.stack([np.frombuffer(f.read(8 * N), dtype=np.float64) for _ in range(3)], axis=1) for _ in range(Nc)] if has_is else []
 
     ref = np.stack([px, py, pz], axis=1)
     active = (is_large == 1) if large_only else np.ones(N, dtype=bool)
@@ -41,107 +137,120 @@ def verify_raw_bin(bin_path, kappa=3.5, large_only=True):
     two_aT2 = 2.0 * (1.5 ** 2) * max(Delta_ref, 1e-12)
     r_excls = [-1.0, 0.0, 1.5, 2.5, 3.5]
 
+    rho = N / (L ** 3)
+    phi_wca = (math.sqrt(2.0) * math.pi / (6.0 * (L ** 3))) * float(np.sum(sig ** 3))
+
+    hess_is, fmax_list = [], []
+    if has_is:
+        for c in range(Nc):
+            h, fm = build_pairs_and_forces(clones_is[c], sig, L, model=model)
+            hess_is.append(h); fmax_list.append(fm)
+
     pair_qT = {m: [] for m in range(5)}
     pair_dAB = {m: [] for m in range(5)}
-    pair_fdef = []
-    pair_dIS = []
-    pair_PAB = []
-    pair_vib_dAB = []
-    pair_vib_qT = []
-    pair_vib_q2_var = []
+    pair_Nkept = {m: [] for m in range(5)}
+    pair_fdef, pair_dIS, pair_PAB = [], [], []
+    pair_vib_dAB, pair_vib_qT, pair_vib_var = [], [], []
+    pair_elsub_dAB, pair_elsub_qT, pair_elsub_var, pair_elsub_Nk = [], [], [], []
+    pair_r2, n_loc_clus, n_ext_clus, max_P_clus = [], 0, 0, 0.0
 
     for a in range(Nc):
         for b in range(a + 1, Nc):
-            dr = clones[a] - clones[b]
-            dr -= dr.mean(axis=0, keepdims=True)
+            dr = clones[b] - clones[a]; dr -= dr.mean(axis=0, keepdims=True)
             d2 = np.sum(dr ** 2, axis=1)
             qT = np.exp(-d2 / two_aT2)
             cores = np.where(d2 > d_thresh2)[0]
             pair_fdef.append(len(cores) / N)
-
             if len(cores) > 0:
                 diff = ref[:, None, :] - ref[cores][None, :, :]
                 diff -= L * np.round(diff / L)
                 min_r2 = np.min(np.sum(diff ** 2, axis=2), axis=1)
             else:
                 min_r2 = np.full(N, 1e9)
-
             for m, re in enumerate(r_excls):
-                if m == 0:
-                    keep = active
-                elif m == 1:
-                    keep = active & (d2 <= d_thresh2)
-                else:
-                    keep = active & (min_r2 > re * re + 1e-12)
+                if m == 0: keep = active
+                elif m == 1: keep = active & (d2 <= d_thresh2)
+                else: keep = active & (min_r2 > re * re + 1e-12)
                 if keep.sum() >= 10:
-                    pair_qT[m].append(qT[keep].mean())
-                    pair_dAB[m].append(d2[keep].mean())
+                    pair_qT[m].append(qT[keep].mean()); pair_dAB[m].append(d2[keep].mean()); pair_Nkept[m].append(int(keep.sum()))
 
             if has_is:
-                dr_is = clones_is[a] - clones_is[b]
-                dr_is -= dr_is.mean(axis=0, keepdims=True)
+                dr_is = clones_is[b] - clones_is[a]; dr_is -= dr_is.mean(axis=0, keepdims=True)
                 d2_is = np.sum(dr_is ** 2, axis=1)
-                s2 = d2_is.sum()
-                s4 = np.sum(d2_is ** 2)
+                s2 = d2_is.sum(); s4 = np.sum(d2_is ** 2)
                 pair_dIS.append(s2 / N)
                 pair_PAB.append((s2 * s2 / s4) if s4 > 1e-30 else 0.0)
-                dr_vib = dr - dr_is
-                dr_vib -= dr_vib.mean(axis=0, keepdims=True)
+                dr_vib = dr - dr_is; dr_vib -= dr_vib.mean(axis=0, keepdims=True)
                 d2_vib = np.sum(dr_vib ** 2, axis=1)
                 q_vib = np.exp(-d2_vib / two_aT2)
                 pair_vib_dAB.append(d2_vib[active].mean())
                 pair_vib_qT.append(q_vib[active].mean())
-                pair_vib_q2_var.append(q_vib[active].var())
+                pair_vib_var.append(q_vib[active].var())
+
+                # Localized-cluster linear-elastic subtraction (exact 1-hop bond shell)
+                is_cores = np.where(d2_is > d_core ** 2)[0]
+                clus = find_clusters(ref, L, is_cores, 1.6)
+                loc_idx = []
+                for cl in clus:
+                    c2 = d2_is[cl]
+                    pcl = float((c2.sum() ** 2) / max(np.sum(c2 ** 2), 1e-30))
+                    max_P_clus = max(max_P_clus, pcl)
+                    if pcl <= P_max:
+                        loc_idx.extend(cl); n_loc_clus += 1
+                    else:
+                        n_ext_clus += 1
+                seed = np.zeros(N, dtype=bool); seed[loc_idx] = True
+                cmask = seed.copy()
+                for ii, jj, *_ in (hess_is[a], hess_is[b]):
+                    mm = seed[ii] | seed[jj]
+                    cmask[ii[mm]] = True; cmask[jj[mm]] = True
+                if np.any(cmask) and np.sum(~cmask) > 10:
+                    u_el = solve_linear_elastic_sym(N, hess_is[a], hess_is[b], cmask, dr_is)
+                    u_el -= u_el.mean(axis=0, keepdims=True)
+                else:
+                    u_el = np.zeros((N, 3))
+                dr_res = dr_is - u_el; dr_res -= dr_res.mean(axis=0, keepdims=True)
+                dr_rem = dr - u_el; dr_rem -= dr_rem.mean(axis=0, keepdims=True)
+                keep_el = active & (~cmask)
+                if keep_el.sum() >= 10:
+                    d2_rem = np.sum(dr_rem ** 2, axis=1)
+                    q_rem = np.exp(-d2_rem / two_aT2)
+                    pair_elsub_dAB.append(d2_rem[keep_el].mean())
+                    pair_elsub_qT.append(q_rem[keep_el].mean())
+                    pair_elsub_var.append(q_rem[keep_el].var())
+                    pair_elsub_Nk.append(int(keep_el.sum()))
+                if s2 / N >= 1e-8 and np.sum(~cmask) > 10:
+                    raw_o = d2_is[~cmask].mean()
+                    res_o = np.sum(dr_res[~cmask] ** 2, axis=1).mean()
+                    if raw_o > 1e-12:
+                        pair_r2.append(1.0 - res_o / raw_o)
 
     out = {
-        "N": N, "Nc": Nc, "L": L, "T": T, "Delta_ref": Delta_ref,
-        "fdef": float(np.mean(pair_fdef)),
-        "dAB": {m: float(np.mean(pair_dAB[m])) if len(pair_dAB[m]) else None for m in range(5)},
-        "qT": {m: float(np.mean(pair_qT[m])) if len(pair_qT[m]) else None for m in range(5)},
+        "model": model, "N": N, "Nc": Nc, "L": L, "rho": rho, "phi_wca": phi_wca,
+        "T": T, "Delta_ref": Delta_ref, "fdef": float(np.mean(pair_fdef)),
+        "Nkept": {m: float(np.mean(pair_Nkept[m])) if pair_Nkept[m] else 0.0 for m in range(5)},
+        "dAB": {m: float(np.mean(pair_dAB[m])) if pair_dAB[m] else None for m in range(5)},
     }
     if has_is:
-        dIS_arr = np.array(pair_dIS)
-        PAB_arr = np.array(pair_PAB)
-        q_vib_arr = np.array(pair_vib_qT)
-        out["dIS"] = float(dIS_arr.mean())
-        out["frac_same_IS"] = float(np.mean(dIS_arr < 1e-8))
-        diff_mask = dIS_arr >= 1e-8
-        out["PAB_diff"] = float(PAB_arr[diff_mask].mean()) if diff_mask.any() else 0.0
-        out["vib_dAB"] = float(np.mean(pair_vib_dAB))
-        out["vib_qT"] = float(q_vib_arr.mean())
-        out["vib_chi_qT_sample"] = float(active.sum() * np.var(q_vib_arr) / max(np.mean(pair_vib_q2_var), 1e-12))
+        dIS_arr = np.array(pair_dIS); PAB_arr = np.array(pair_PAB)
+        q_v = np.array(pair_vib_qT); v_v = np.array(pair_vib_var)
+        q_e = np.array(pair_elsub_qT); v_e = np.array(pair_elsub_var)
+        out.update({
+            "max_F_IS": max(fmax_list),
+            "dIS": float(dIS_arr.mean()),
+            "frac_same_IS": float(np.mean(dIS_arr < 1e-8)),
+            "PAB_diff": float(PAB_arr[dIS_arr >= 1e-8].mean()) if np.any(dIS_arr >= 1e-8) else 0.0,
+            "vib_dAB": float(np.mean(pair_vib_dAB)),
+            "vib_chi_qT_sample": float(active.sum() * np.var(q_v) / max(np.mean(v_v + q_v ** 2) - q_v.mean() ** 2, 1e-12)),
+            "elsub_dAB": float(np.mean(pair_elsub_dAB)) if pair_elsub_dAB else None,
+            "elsub_Nkept": float(np.mean(pair_elsub_Nk)) if pair_elsub_Nk else 0.0,
+            "elsub_chi_qT_sample": float(np.mean(pair_elsub_Nk) * np.var(q_e) / max(np.mean(v_e + q_e ** 2) - q_e.mean() ** 2, 1e-12)) if len(q_e) else None,
+            "elsub_R2_med": float(np.median(pair_r2)) if pair_r2 else None,
+            "elsub_R2_mean": float(np.mean(pair_r2)) if pair_r2 else None,
+            "n_loc_clus": n_loc_clus, "n_ext_clus": n_ext_clus, "max_P_clus": max_P_clus,
+        })
     return out
 
-def fit_oz_xi(k_vals, Sk_vals, Sk_se, k_max=2.5):
-    """Fit Ornstein-Zernike S(k) = S0 / (1 + (k * xi)^2) on low-k shells (k <= k_max)."""
-    mask = (k_vals <= k_max) & (Sk_vals > 0) & (Sk_se > 0)
-    if mask.sum() < 3:
-        mask = (Sk_vals > 0) & (Sk_se > 0)
-    k = k_vals[mask]
-    y = 1.0 / Sk_vals[mask]
-    # Propagate error: sigma(1/S) = sigma(S) / S^2
-    sy = Sk_se[mask] / (Sk_vals[mask] ** 2)
-    w = 1.0 / np.maximum(sy ** 2, 1e-12)
-    x = k ** 2
-    # Weighted linear fit y = a + b * x => S0 = 1/a, xi^2 = b/a
-    W = np.sum(w)
-    Wx = np.sum(w * x)
-    Wy = np.sum(w * y)
-    Wxx = np.sum(w * x * x)
-    Wxy = np.sum(w * x * y)
-    det = W * Wxx - Wx * Wx
-    if det <= 0:
-        return np.nan, np.nan, np.nan, np.nan
-    a = (Wxx * Wy - Wx * Wxy) / det
-    b = (W * Wxy - Wx * Wy) / det
-    var_a = Wxx / det
-    var_b = W / det
-    cov_ab = -Wx / det
-    S0 = 1.0 / a if a > 0 else np.nan
-    S0_se = np.sqrt(var_a) / (a * a) if a > 0 else np.nan
-    xi2 = b / a if a > 0 else np.nan
-    xi2_se = np.sqrt(var_b / (a * a) + (b * b) * var_a / (a ** 4) - 2 * b * cov_ab / (a ** 3)) if a > 0 else np.nan
-    return S0, S0_se, xi2, xi2_se
 
 if __name__ == "__main__":
     for bp in sys.argv[1:]:

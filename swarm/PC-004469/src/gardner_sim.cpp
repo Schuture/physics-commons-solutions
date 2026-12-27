@@ -578,8 +578,10 @@ struct Config {
         return compute_forces(true);
     }
 
-    double minimize_fire(double f_tol = 1e-10, int max_steps = 15000) {
-        double dt_f = 0.015, dt_max = 0.08, dt_min = 1e-5, alpha = 0.1;
+    double minimize_fire(double f_tol = 1e-10, int max_steps = 25000, double *out_fmax = nullptr) {
+        double dt_f = (model == ModelType::WCA && L / std::cbrt(double(N)) < 0.96) ? 0.004 : 0.015;
+        double dt_max = (model == ModelType::WCA && L / std::cbrt(double(N)) < 0.96) ? 0.025 : 0.08;
+        double dt_min = 1e-5, alpha = 0.1;
         const double alpha_start = 0.1, f_inc = 1.1, f_dec = 0.5, f_alpha = 0.99;
         const int N_min = 5;
         int n_pos = 0;
@@ -588,6 +590,7 @@ struct Config {
         std::fill(vz.begin(), vz.end(), 0.0);
         verlet_valid = false; // build lean non-swap Verlet list
         double U = compute_forces(false);
+        double last_fmax = 1e9;
 
         for (int step = 0; step < max_steps; ++step) {
             double fmax2 = 0.0, P = 0.0, v2 = 0.0, f2 = 0.0;
@@ -598,6 +601,7 @@ struct Config {
                 v2 += vx[i]*vx[i] + vy[i]*vy[i] + vz[i]*vz[i];
                 P += vx[i]*fx[i] + vy[i]*fy[i] + vz[i]*fz[i];
             }
+            last_fmax = std::sqrt(fmax2);
             if (fmax2 < f_tol * f_tol) break;
             if (P > 0.0) {
                 double mix = (f2 > 0.0) ? alpha * std::sqrt(v2 / f2) : 0.0;
@@ -630,6 +634,7 @@ struct Config {
                 vx[i] += hdt * fx[i]; vy[i] += hdt * fy[i]; vz[i] += hdt * fz[i];
             }
         }
+        if (out_fmax) *out_fmax = last_fmax;
         return U;
     }
 };
@@ -762,6 +767,11 @@ struct PairAgg {
 
 struct ISAgg {
     static constexpr int NRBIN = 24;
+    static constexpr int NSCAN_D = 5; // d_cut in {0.01, 0.02, 0.03, 0.05, 0.10}
+    static constexpr int NSCAN_R = 4; // r_excl in {0.0, 1.5, 2.5, 3.5}
+    static constexpr int NGR_CC = 20; // g_cc(r) bins dr=0.5 up to r=10
+    static constexpr int NCOACT = 10; // co-activation C(R) bins dR=1.0 up to R=10
+
     double sum_dIS = 0.0;
     double frac_same_IS = 0.0, frac_loc_IS = 0.0, frac_ext_IS = 0.0;
     double sum_PAB_diff = 0.0, cnt_diff = 0.0;
@@ -772,11 +782,314 @@ struct ISAgg {
     double ismask_qT = 0.0, ismask_qT2 = 0.0, ismask_qiT = 0.0, ismask_qiT2 = 0.0;
     double ismask_Nkept = 0.0;
     int ismask_valid_pairs = 0;
-    // Exact IS-subtracted vibrational overlap: dr_vib = (r^A - r_IS^A) - (r^B - r_IS^B)
+    // Exact IS-subtracted vibrational overlap (intra-basin only): dr_vib = (r^A - r_IS^A) - (r^B - r_IS^B)
     double vib_qT = 0.0, vib_qT2 = 0.0, vib_qiT = 0.0, vib_qiT2 = 0.0;
     double vib_dAB = 0.0, vib_dAB2 = 0.0, vib_di = 0.0, vib_di2 = 0.0;
-    std::vector<double> Sk_vib;
+
+    // FIRE convergence diagnostics
+    double fire_maxF = 0.0, fire_conv_frac = 0.0;
+
+    // Localized-cluster-only linear-elastic subtraction (d_core=0.05, r_buf=1.25, P_max in {25, 15, 40})
+    // Index 0: P_max=25 (primary), Index 1: P_max=15, Index 2: P_max=40
+    static constexpr int NELSUB = 3;
+    double elsub_qT[NELSUB] = {}, elsub_qT2[NELSUB] = {}, elsub_qiT[NELSUB] = {}, elsub_qiT2[NELSUB] = {};
+    double elsub_dAB[NELSUB] = {}, elsub_dAB2[NELSUB] = {}, elsub_di[NELSUB] = {}, elsub_di2[NELSUB] = {};
+    double elsub_Nkept[NELSUB] = {};
+    int elsub_valid_pairs[NELSUB] = {};
+    double elsub_raw_dIS[NELSUB] = {}, elsub_res_dIS[NELSUB] = {};
+    double elsub_R2_sum[NELSUB] = {}, elsub_R2_cnt[NELSUB] = {};
+    std::vector<double> elsub_R2_vals; // for exact median R^2 (primary P_max=25)
+    std::vector<double> Sk_elsub;      // S_qT(k) after localized-cluster elastic subtraction (P_max=25)
+
+    // Individual cluster statistics & spatial cluster-cluster correlations (d_core=0.05, r_link=1.6)
+    double clus_Mloc_sum = 0.0, clus_Mloc2_sum = 0.0;
+    double clus_Mext_sum[NELSUB] = {};
+    double clus_pair_has_ext[NELSUB] = {};
+    double clus_sz_sum = 0.0, clus_P_sum = 0.0, clus_Rg_sum = 0.0, clus_cnt = 0.0;
+    double clus_sz_max = 0.0, clus_P_max = 0.0;
+    double gcc_num[NGR_CC] = {}, gcc_den[NGR_CC] = {};
+    std::vector<double> Scc_k;
+    double Scc_npairs = 0.0;
+    // Within-parent defect co-activation correlation binned by site separation R
+    double coact_rho_sum[NCOACT] = {}, coact_rho2_sum[NCOACT] = {}, coact_abs_sum[NCOACT] = {}, coact_cnt[NCOACT] = {};
+    double coact_nsites = 0.0;
+
+    // IS-mask (d_cut, r_excl) sensitivity grid (answers Point 2)
+    double scan_qT[NSCAN_D][NSCAN_R] = {}, scan_qT2[NSCAN_D][NSCAN_R] = {};
+    double scan_qiT[NSCAN_D][NSCAN_R] = {}, scan_qiT2[NSCAN_D][NSCAN_R] = {};
+    double scan_Nkept[NSCAN_D][NSCAN_R] = {}, scan_dIS_kept[NSCAN_D][NSCAN_R] = {};
+    double scan_nCore[NSCAN_D] = {};
+    int scan_valid[NSCAN_D][NSCAN_R] = {};
+    int total_pairs = 0;
 };
+
+struct PairHessian {
+    int N = 0;
+    std::vector<int> ii, jj;
+    std::vector<double> dx, dy, dz, kt, kp;
+    std::vector<double> diagx, diagy, diagz;
+};
+
+PairHessian build_pair_hessian(const Config &cfg_is) {
+    PairHessian H;
+    H.N = cfg_is.N;
+    H.diagx.assign(H.N, 0.0); H.diagy.assign(H.N, 0.0); H.diagz.assign(H.N, 0.0);
+    const size_t np = cfg_is.nb_i.size();
+    H.ii.reserve(np); H.jj.reserve(np);
+    H.dx.reserve(np); H.dy.reserve(np); H.dz.reserve(np);
+    H.kt.reserve(np); H.kp.reserve(np);
+    const double boxL = cfg_is.L, boxhL = cfg_is.hL;
+    for (size_t k = 0; k < np; ++k) {
+        int i = cfg_is.nb_i[k], j = cfg_is.nb_j[k];
+        double dx = cfg_is.x[i] - cfg_is.x[j]; if (dx > boxhL) dx -= boxL; else if (dx < -boxhL) dx += boxL;
+        double dy = cfg_is.y[i] - cfg_is.y[j]; if (dy > boxhL) dy -= boxL; else if (dy < -boxhL) dy += boxL;
+        double dz = cfg_is.z[i] - cfg_is.z[j]; if (dz > boxhL) dz -= boxL; else if (dz < -boxhL) dz += boxL;
+        double r2 = dx*dx + dy*dy + dz*dz;
+        if (r2 >= cfg_is.nb_rc2[k]) continue;
+        double invs2 = cfg_is.nb_invs2[k];
+        double x2 = r2 * invs2;
+        double inv2 = 1.0 / x2;
+        double inv4 = inv2 * inv2;
+        double inv6 = inv4 * inv2;
+        double inv12 = inv6 * inv6;
+        double kt = 0.0, kp = 0.0;
+        if (cfg_is.model == ModelType::IPL12) {
+            double inv14 = inv12 * inv2;
+            double inv16 = inv14 * inv2;
+            double fr = (12.0 * inv14 - 2.0 * IPL_C2 - 4.0 * IPL_C4 * x2) * invs2;
+            kt = -fr;
+            kp = (168.0 * inv16 + 8.0 * IPL_C4) * invs2 * invs2;
+        } else {
+            double inv10 = inv6 * inv4;
+            double inv16 = inv12 * inv4;
+            double fr = 24.0 * inv6 * (2.0 * inv6 - 1.0) * inv2 * invs2;
+            kt = -fr;
+            kp = (672.0 * inv16 - 192.0 * inv10) * invs2 * invs2;
+        }
+        H.ii.push_back(i); H.jj.push_back(j);
+        H.dx.push_back(dx); H.dy.push_back(dy); H.dz.push_back(dz);
+        H.kt.push_back(kt); H.kp.push_back(kp);
+        double dxx = kt + kp * dx * dx;
+        double dyy = kt + kp * dy * dy;
+        double dzz = kt + kp * dz * dz;
+        H.diagx[i] += dxx; H.diagx[j] += dxx;
+        H.diagy[i] += dyy; H.diagy[j] += dyy;
+        H.diagz[i] += dzz; H.diagz[j] += dzz;
+    }
+    return H;
+}
+
+inline void add_hess_matvec(const PairHessian &H, double scale,
+                            const double *vx, const double *vy, const double *vz,
+                            double *wx, double *wy, double *wz) {
+    const size_t np = H.ii.size();
+    const int * __restrict__ ii = H.ii.data(), * __restrict__ jj = H.jj.data();
+    const double * __restrict__ dx = H.dx.data(), * __restrict__ dy = H.dy.data(), * __restrict__ dz = H.dz.data();
+    const double * __restrict__ kt = H.kt.data(), * __restrict__ kp = H.kp.data();
+    for (size_t k = 0; k < np; ++k) {
+        int i = ii[k], j = jj[k];
+        double dvx = vx[i] - vx[j], dvy = vy[i] - vy[j], dvz = vz[i] - vz[j];
+        double rdv = dx[k]*dvx + dy[k]*dvy + dz[k]*dvz;
+        double ckt = scale * kt[k], ckp = scale * kp[k] * rdv;
+        double hx = ckt * dvx + ckp * dx[k];
+        double hy = ckt * dvy + ckp * dy[k];
+        double hz = ckt * dvz + ckp * dz[k];
+        wx[i] += hx; wy[i] += hy; wz[i] += hz;
+        wx[j] -= hx; wy[j] -= hy; wz[j] -= hz;
+    }
+}
+
+// Symmetrized Jacobi-preconditioned Conjugate Gradient solver for H_MM u_M = -H_MC u_C
+void solve_linear_elastic_sym(
+    const PairHessian &HA, const PairHessian &HB,
+    const std::vector<uint8_t> &is_core,
+    const std::vector<double> &ucx, const std::vector<double> &ucy, const std::vector<double> &ucz,
+    std::vector<double> &ux_out, std::vector<double> &uy_out, std::vector<double> &uz_out,
+    int max_iter = 500, double rtol = 1e-6)
+{
+    const int N = HA.N;
+    ux_out.assign(N, 0.0); uy_out.assign(N, 0.0); uz_out.assign(N, 0.0);
+    std::vector<int> mat;
+    mat.reserve(N);
+    int ncore = 0;
+    for (int i = 0; i < N; ++i) {
+        if (is_core[i]) { ux_out[i] = ucx[i]; uy_out[i] = ucy[i]; uz_out[i] = ucz[i]; ncore++; }
+        else mat.push_back(i);
+    }
+    if (ncore == 0 || mat.empty()) return;
+
+    // rhs = -0.5*(HA + HB) * u_core on matrix indices
+    std::vector<double> rx(N, 0.0), ry(N, 0.0), rz(N, 0.0);
+    add_hess_matvec(HA, -0.5, ux_out.data(), uy_out.data(), uz_out.data(), rx.data(), ry.data(), rz.data());
+    add_hess_matvec(HB, -0.5, ux_out.data(), uy_out.data(), uz_out.data(), rx.data(), ry.data(), rz.data());
+
+    std::vector<double> invdx(N, 1.0), invdy(N, 1.0), invdz(N, 1.0);
+    std::vector<double> zx(N, 0.0), zy(N, 0.0), zz(N, 0.0);
+    std::vector<double> px(N, 0.0), py(N, 0.0), pz(N, 0.0);
+    std::vector<double> apx(N, 0.0), apy(N, 0.0), apz(N, 0.0);
+    std::vector<double> xx(N, 0.0), xy(N, 0.0), xz(N, 0.0);
+
+    double bnorm2 = 0.0, rz_old = 0.0;
+    for (int i : mat) {
+        invdx[i] = 1.0 / std::max(0.5 * (HA.diagx[i] + HB.diagx[i]), 1e-2);
+        invdy[i] = 1.0 / std::max(0.5 * (HA.diagy[i] + HB.diagy[i]), 1e-2);
+        invdz[i] = 1.0 / std::max(0.5 * (HA.diagz[i] + HB.diagz[i]), 1e-2);
+        bnorm2 += rx[i]*rx[i] + ry[i]*ry[i] + rz[i]*rz[i];
+        zx[i] = invdx[i] * rx[i]; zy[i] = invdy[i] * ry[i]; zz[i] = invdz[i] * rz[i];
+        px[i] = zx[i]; py[i] = zy[i]; pz[i] = zz[i];
+        rz_old += rx[i]*zx[i] + ry[i]*zy[i] + rz[i]*zz[i];
+    }
+    if (bnorm2 <= 1e-30) return;
+    double tol2 = rtol * rtol * bnorm2;
+
+    for (int it = 0; it < max_iter; ++it) {
+        std::fill(apx.begin(), apx.end(), 0.0);
+        std::fill(apy.begin(), apy.end(), 0.0);
+        std::fill(apz.begin(), apz.end(), 0.0);
+        add_hess_matvec(HA, 0.5, px.data(), py.data(), pz.data(), apx.data(), apy.data(), apz.data());
+        add_hess_matvec(HB, 0.5, px.data(), py.data(), pz.data(), apx.data(), apy.data(), apz.data());
+        double pAp = 0.0, p2 = 0.0;
+        for (int i : mat) {
+            pAp += px[i]*apx[i] + py[i]*apy[i] + pz[i]*apz[i];
+            p2 += px[i]*px[i] + py[i]*py[i] + pz[i]*pz[i];
+        }
+        if (pAp <= 1e-18 * p2) break;
+        double alpha = rz_old / pAp;
+        double r2 = 0.0, rz_new = 0.0;
+        for (int i : mat) {
+            xx[i] += alpha * px[i]; xy[i] += alpha * py[i]; xz[i] += alpha * pz[i];
+            rx[i] -= alpha * apx[i]; ry[i] -= alpha * apy[i]; rz[i] -= alpha * apz[i];
+            r2 += rx[i]*rx[i] + ry[i]*ry[i] + rz[i]*rz[i];
+            zx[i] = invdx[i] * rx[i]; zy[i] = invdy[i] * ry[i]; zz[i] = invdz[i] * rz[i];
+            rz_new += rx[i]*zx[i] + ry[i]*zy[i] + rz[i]*zz[i];
+        }
+        if (r2 <= tol2) break;
+        double beta = rz_new / std::max(rz_old, 1e-30);
+        for (int i : mat) {
+            px[i] = zx[i] + beta * px[i];
+            py[i] = zy[i] + beta * py[i];
+            pz[i] = zz[i] + beta * pz[i];
+        }
+        rz_old = rz_new;
+    }
+    for (int i : mat) { ux_out[i] = xx[i]; uy_out[i] = xy[i]; uz_out[i] = xz[i]; }
+}
+
+// Fast cell-list spatial dilation: mark all particles within radius r_buf of any seed particle
+void dilate_mask_cells(const Config &ref_cfg, const std::vector<int> &seeds, double r_buf, std::vector<uint8_t> &mask) {
+    const int N = ref_cfg.N;
+    mask.assign(N, 0);
+    if (seeds.empty()) return;
+    if (r_buf <= 0.0) {
+        for (int s : seeds) mask[s] = 1;
+        return;
+    }
+    const double r2lim = r_buf * r_buf + 1e-12;
+    const double L = ref_cfg.L, invL = ref_cfg.invL;
+    int nc_rad = std::max(1, int(std::ceil(r_buf / ref_cfg.cell_size)));
+    int lim = std::min(nc_rad, ref_cfg.ncell / 2);
+    for (int c : seeds) {
+        mask[c] = 1;
+        int cx0 = std::min(ref_cfg.ncell - 1, std::max(0, int(ref_cfg.x[c] / ref_cfg.cell_size)));
+        int cy0 = std::min(ref_cfg.ncell - 1, std::max(0, int(ref_cfg.y[c] / ref_cfg.cell_size)));
+        int cz0 = std::min(ref_cfg.ncell - 1, std::max(0, int(ref_cfg.z[c] / ref_cfg.cell_size)));
+        for (int dx = -lim; dx <= lim; ++dx) {
+            int cx = (cx0 + dx + ref_cfg.ncell) % ref_cfg.ncell;
+            for (int dy = -lim; dy <= lim; ++dy) {
+                int cy = (cy0 + dy + ref_cfg.ncell) % ref_cfg.ncell;
+                for (int dz = -lim; dz <= lim; ++dz) {
+                    int cz = (cz0 + dz + ref_cfg.ncell) % ref_cfg.ncell;
+                    int cell = (cx * ref_cfg.ncell + cy) * ref_cfg.ncell + cz;
+                    for (int j = ref_cfg.head[cell]; j != -1; j = ref_cfg.next[j]) {
+                        if (mask[j]) continue;
+                        double ddx = min_img(ref_cfg.x[j] - ref_cfg.x[c], L, invL);
+                        double ddy = min_img(ref_cfg.y[j] - ref_cfg.y[c], L, invL);
+                        double ddz = min_img(ref_cfg.z[j] - ref_cfg.z[c], L, invL);
+                        if (ddx*ddx + ddy*ddy + ddz*ddz <= r2lim) mask[j] = 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct ClusterInfo {
+    std::vector<int> members;
+    double P_clus = 0.0;
+    double Rg = 0.0;
+    double cx = 0.0, cy = 0.0, cz = 0.0; // displacement-weighted centroid in [0, L)
+    double sum_d2 = 0.0;
+};
+
+std::vector<ClusterInfo> find_is_clusters(const Config &ref_cfg, const std::vector<int> &cores,
+                                          const std::vector<double> &d2_is, double r_link = 1.6) {
+    std::vector<ClusterInfo> out;
+    if (cores.empty()) return out;
+    const int N = ref_cfg.N;
+    const double L = ref_cfg.L, invL = ref_cfg.invL, rl2 = r_link * r_link;
+    std::vector<int> in_core(N, -1);
+    for (int k = 0; k < (int)cores.size(); ++k) in_core[cores[k]] = k;
+    std::vector<uint8_t> vis(cores.size(), 0);
+    int nc_rad = std::max(1, int(std::ceil(r_link / ref_cfg.cell_size)));
+    int lim = std::min(nc_rad, ref_cfg.ncell / 2);
+
+    for (size_t c0 = 0; c0 < cores.size(); ++c0) {
+        if (vis[c0]) continue;
+        vis[c0] = 1;
+        std::vector<int> q;
+        q.push_back(cores[c0]);
+        size_t hq = 0;
+        while (hq < q.size()) {
+            int u = q[hq++];
+            int cx0 = std::min(ref_cfg.ncell - 1, std::max(0, int(ref_cfg.x[u] / ref_cfg.cell_size)));
+            int cy0 = std::min(ref_cfg.ncell - 1, std::max(0, int(ref_cfg.y[u] / ref_cfg.cell_size)));
+            int cz0 = std::min(ref_cfg.ncell - 1, std::max(0, int(ref_cfg.z[u] / ref_cfg.cell_size)));
+            for (int dx = -lim; dx <= lim; ++dx) {
+                int cx = (cx0 + dx + ref_cfg.ncell) % ref_cfg.ncell;
+                for (int dy = -lim; dy <= lim; ++dy) {
+                    int cy = (cy0 + dy + ref_cfg.ncell) % ref_cfg.ncell;
+                    for (int dz = -lim; dz <= lim; ++dz) {
+                        int cz = (cz0 + dz + ref_cfg.ncell) % ref_cfg.ncell;
+                        int cell = (cx * ref_cfg.ncell + cy) * ref_cfg.ncell + cz;
+                        for (int v = ref_cfg.head[cell]; v != -1; v = ref_cfg.next[v]) {
+                            int idx = in_core[v];
+                            if (idx < 0 || vis[idx]) continue;
+                            double ddx = min_img(ref_cfg.x[u] - ref_cfg.x[v], L, invL);
+                            double ddy = min_img(ref_cfg.y[u] - ref_cfg.y[v], L, invL);
+                            double ddz = min_img(ref_cfg.z[u] - ref_cfg.z[v], L, invL);
+                            if (ddx*ddx + ddy*ddy + ddz*ddz < rl2) { vis[idx] = 1; q.push_back(v); }
+                        }
+                    }
+                }
+            }
+        }
+        ClusterInfo ci;
+        ci.members = std::move(q);
+        double s2 = 0.0, s4 = 0.0, max_d = -1.0;
+        int im = ci.members[0];
+        for (int p : ci.members) {
+            double d = d2_is[p];
+            s2 += d; s4 += d * d;
+            if (d > max_d) { max_d = d; im = p; }
+        }
+        ci.sum_d2 = s2;
+        ci.P_clus = (s4 > 1e-30) ? (s2 * s2 / s4) : 1.0;
+        double wx = 0.0, wy = 0.0, wz = 0.0, rg2 = 0.0;
+        for (int p : ci.members) {
+            double ddx = min_img(ref_cfg.x[p] - ref_cfg.x[im], L, invL);
+            double ddy = min_img(ref_cfg.y[p] - ref_cfg.y[im], L, invL);
+            double ddz = min_img(ref_cfg.z[p] - ref_cfg.z[im], L, invL);
+            wx += d2_is[p] * ddx; wy += d2_is[p] * ddy; wz += d2_is[p] * ddz;
+            rg2 += ddx*ddx + ddy*ddy + ddz*ddz;
+        }
+        ci.Rg = std::sqrt(rg2 / ci.members.size());
+        ci.cx = wrap_pos(ref_cfg.x[im] + wx / std::max(s2, 1e-30), L, invL);
+        ci.cy = wrap_pos(ref_cfg.y[im] + wy / std::max(s2, 1e-30), L, invL);
+        ci.cz = wrap_pos(ref_cfg.z[im] + wz / std::max(s2, 1e-30), L, invL);
+        out.push_back(std::move(ci));
+    }
+    return out;
+}
 
 struct Snapshot3D {
     std::vector<double> ux, uy, uz;
@@ -1342,8 +1655,11 @@ void run_production(const SimParams &P,
             std::vector<std::vector<Snapshot3D>> snap_tw(nW, std::vector<Snapshot3D>(P.Nc));
             std::vector<std::vector<Snapshot3D>> snap_tw_tau(nW, std::vector<Snapshot3D>(P.Nc));
             std::vector<Snapshot3D> snap_IS;
+            std::vector<PairHessian> hess_IS;
             bool do_is_here = save_is_analysis && (ti == nT - 1 || !stepwise_cool);
-            if (do_is_here) snap_IS.resize(P.Nc);
+            if (do_is_here) { snap_IS.resize(P.Nc); hess_IS.resize(P.Nc); }
+            double max_f_sample = 0.0;
+            int n_fire_conv = 0;
 
             for (int c = 0; c < P.Nc; ++c) {
                 Config cl = stepwise_cool ? running_clones[c] : base_clones[c];
@@ -1351,15 +1667,22 @@ void run_production(const SimParams &P,
                 for (int st = 1; st <= max_step; ++st) {
                     cl.md_step(P.dt, T_targ, P.tau_T, P.thermo, rng, false);
                     for (int wi = 0; wi < nW; ++wi) {
-                        if (st == step_tw[wi]) snap_tw[wi][c] = {cl.ux, cl.uy, cl.uz};
+                        if (st == step_tw[wi]) {
+                            snap_tw[wi][c] = {cl.ux, cl.uy, cl.uz};
+                            if (do_is_here && wi == nW - 1) {
+                                Config cl_is = cl;
+                                double fmax = 0.0;
+                                cl_is.minimize_fire(1e-8, 25000, &fmax);
+                                if (fmax > max_f_sample) max_f_sample = fmax;
+                                if (fmax < 1e-7) n_fire_conv++;
+                                snap_IS[c] = {cl_is.ux, cl_is.uy, cl_is.uz};
+                                hess_IS[c] = build_pair_hessian(cl_is);
+                            }
+                        }
                         if (st == step_tw_tau[wi]) snap_tw_tau[wi][c] = {cl.ux, cl.uy, cl.uz};
                     }
                 }
                 if (stepwise_cool) running_clones[c] = cl;
-                if (do_is_here) {
-                    cl.minimize_fire(1e-8, 6000);
-                    snap_IS[c] = {cl.ux, cl.uy, cl.uz};
-                }
             }
 
             // Optionally dump raw coordinates of s==0..3 at lowest T (ti == nT-1) for independent verification!
@@ -1393,7 +1716,7 @@ void run_production(const SimParams &P,
             }
 
             for (int wi = 0; wi < nW; ++wi) {
-                bool do_sk = (wi == nW - 1 || wi == 0 || wi == nW / 2);
+                bool do_sk = (wi == nW - 1);
                 analyze_parent_snapshot(snap_tw[wi], &snap_tw_tau[wi], parent,
                                         Delta_ref_T[ti], kappa_thresh, use_large_only,
                                         kshells, do_sk, all_aggs[ti][wi][s]);
@@ -1401,38 +1724,92 @@ void run_production(const SimParams &P,
 
             if (do_is_here) {
                 ISAgg &isa = is_aggs[ti][s];
+                isa.fire_maxF = max_f_sample;
+                isa.fire_conv_frac = double(n_fire_conv) / P.Nc;
+                isa.Sk_elsub.assign(nK, 0.0);
+                isa.Scc_k.assign(nK, 0.0);
+
                 std::vector<int> active;
+                active.reserve(P.N);
                 for (int i = 0; i < P.N; ++i)
                     if (!use_large_only || parent.is_large[i]) active.push_back(i);
                 int Nsub = (int)active.size();
                 double two_aT2 = 2.0 * (1.5 * 1.5) * std::max(Delta_ref_T[ti], 1e-12);
-                int nPairs = 0;
+                int nPairs = 0, nSkElsub = 0;
                 const auto &th_snaps = snap_tw[nW - 1];
+                const double P_max_arr[ISAgg::NELSUB] = {25.0, 15.0, 40.0};
+                const double d_scan[ISAgg::NSCAN_D] = {0.01, 0.02, 0.03, 0.05, 0.10};
+                const double r_scan[ISAgg::NSCAN_R] = {0.0, 1.5, 2.5, 3.5};
+
+                // Precompute 1D trig tables for Sk_elsub on active particles
+                std::vector<double> cx(Nsub * 7), sx(Nsub * 7), cy(Nsub * 7), sy(Nsub * 7), cz(Nsub * 7), sz(Nsub * 7);
+                {
+                    double k1 = 2.0 * PI * parent.invL;
+                    for (int idx = 0; idx < Nsub; ++idx) {
+                        int i = active[idx];
+                        double c1x = std::cos(k1 * parent.x[i]), s1x = std::sin(k1 * parent.x[i]);
+                        double c1y = std::cos(k1 * parent.y[i]), s1y = std::sin(k1 * parent.y[i]);
+                        double c1z = std::cos(k1 * parent.z[i]), s1z = std::sin(k1 * parent.z[i]);
+                        int b = idx * 7;
+                        cx[b] = 1; sx[b] = 0; cy[b] = 1; sy[b] = 0; cz[b] = 1; sz[b] = 0;
+                        for (int n = 1; n <= 6; ++n) {
+                            cx[b+n] = cx[b+n-1]*c1x - sx[b+n-1]*s1x; sx[b+n] = sx[b+n-1]*c1x + cx[b+n-1]*s1x;
+                            cy[b+n] = cy[b+n-1]*c1y - sy[b+n-1]*s1y; sy[b+n] = sy[b+n-1]*c1y + cy[b+n-1]*s1y;
+                            cz[b+n] = cz[b+n-1]*c1z - sz[b+n-1]*s1z; sz[b+n] = sz[b+n-1]*c1z + cz[b+n-1]*s1z;
+                        }
+                    }
+                }
+
+                // Defect sites relative to clone 0 for within-parent co-activation correlation
+                struct ParentSite { double x, y, z; std::vector<int> members; };
+                std::vector<ParentSite> parent_sites;
+                std::vector<std::vector<double>> d2_c0(P.Nc, std::vector<double>(P.N, 0.0));
+
+                std::vector<double> drx_is(P.N), dry_is(P.N), drz_is(P.N);
+                std::vector<double> drx_th(P.N), dry_th(P.N), drz_th(P.N);
+                std::vector<double> d2_is(P.N), d2_th(P.N), qT_th(P.N);
+                std::vector<uint8_t> tmp_mask(P.N);
 
                 for (int a = 0; a < P.Nc; ++a) {
                     for (int b = a + 1; b < P.Nc; ++b) {
                         nPairs++;
+                        bool is_disj = (b == a + 1 && (a % 2 == 0));
+
+                        // Displacement FROM a TO b (matches H_a, H_b symmetrically!)
                         double cmx = 0, cmy = 0, cmz = 0;
+                        double tcmx = 0, tcmy = 0, tcmz = 0;
                         for (int i = 0; i < P.N; ++i) {
-                            cmx += snap_IS[a].ux[i] - snap_IS[b].ux[i];
-                            cmy += snap_IS[a].uy[i] - snap_IS[b].uy[i];
-                            cmz += snap_IS[a].uz[i] - snap_IS[b].uz[i];
+                            cmx += snap_IS[b].ux[i] - snap_IS[a].ux[i];
+                            cmy += snap_IS[b].uy[i] - snap_IS[a].uy[i];
+                            cmz += snap_IS[b].uz[i] - snap_IS[a].uz[i];
+                            tcmx += th_snaps[b].ux[i] - th_snaps[a].ux[i];
+                            tcmy += th_snaps[b].uy[i] - th_snaps[a].uy[i];
+                            tcmz += th_snaps[b].uz[i] - th_snaps[a].uz[i];
                         }
                         cmx /= P.N; cmy /= P.N; cmz /= P.N;
+                        tcmx /= P.N; tcmy /= P.N; tcmz /= P.N;
 
                         double s2 = 0, s4 = 0, max_d2 = 0;
                         int max_idx = 0;
-                        std::vector<double> d2_is(P.N);
                         std::vector<int> is_cores;
                         for (int i = 0; i < P.N; ++i) {
-                            double dx = (snap_IS[a].ux[i] - snap_IS[b].ux[i]) - cmx;
-                            double dy = (snap_IS[a].uy[i] - snap_IS[b].uy[i]) - cmy;
-                            double dz = (snap_IS[a].uz[i] - snap_IS[b].uz[i]) - cmz;
+                            double dx = (snap_IS[b].ux[i] - snap_IS[a].ux[i]) - cmx;
+                            double dy = (snap_IS[b].uy[i] - snap_IS[a].uy[i]) - cmy;
+                            double dz = (snap_IS[b].uz[i] - snap_IS[a].uz[i]) - cmz;
+                            drx_is[i] = dx; dry_is[i] = dy; drz_is[i] = dz;
                             double d2 = dx*dx + dy*dy + dz*dz;
                             d2_is[i] = d2;
+                            if (a == 0) d2_c0[b][i] = d2;
                             s2 += d2; s4 += d2*d2;
                             if (d2 > max_d2) { max_d2 = d2; max_idx = i; }
                             if (d2 > 0.05 * 0.05) is_cores.push_back(i);
+
+                            double tdx = (th_snaps[b].ux[i] - th_snaps[a].ux[i]) - tcmx;
+                            double tdy = (th_snaps[b].uy[i] - th_snaps[a].uy[i]) - tcmy;
+                            double tdz = (th_snaps[b].uz[i] - th_snaps[a].uz[i]) - tcmz;
+                            drx_th[i] = tdx; dry_th[i] = tdy; drz_th[i] = tdz;
+                            d2_th[i] = tdx*tdx + tdy*tdy + tdz*tdz;
+                            qT_th[i] = std::exp(-d2_th[i] / two_aT2);
                         }
                         double dIS = s2 / P.N;
                         double PAB = (s4 > 1e-30) ? (s2 * s2 / s4) : 0.0;
@@ -1460,22 +1837,10 @@ void run_production(const SimParams &P,
                             }
                         }
 
-                        double tcmx = 0, tcmy = 0, tcmz = 0;
-                        for (int i = 0; i < P.N; ++i) {
-                            tcmx += th_snaps[a].ux[i] - th_snaps[b].ux[i];
-                            tcmy += th_snaps[a].uy[i] - th_snaps[b].uy[i];
-                            tcmz += th_snaps[a].uz[i] - th_snaps[b].uz[i];
-                        }
-                        tcmx /= P.N; tcmy /= P.N; tcmz /= P.N;
-
                         if (same_is) {
                             double sd = 0, sd2 = 0, sq = 0, sq2 = 0;
                             for (int i : active) {
-                                double dx = (th_snaps[a].ux[i] - th_snaps[b].ux[i]) - tcmx;
-                                double dy = (th_snaps[a].uy[i] - th_snaps[b].uy[i]) - tcmy;
-                                double dz = (th_snaps[a].uz[i] - th_snaps[b].uz[i]) - tcmz;
-                                double d2 = dx*dx + dy*dy + dz*dz;
-                                double q = std::exp(-d2 / two_aT2);
+                                double d2 = d2_th[i], q = qT_th[i];
                                 sd += d2; sd2 += d2*d2; sq += q; sq2 += q*q;
                             }
                             double md = sd / Nsub, mq = sq / Nsub;
@@ -1486,39 +1851,63 @@ void run_production(const SimParams &P,
                             isa.sameIS_cnt += 1.0;
                         }
 
-                        double sq = 0, sq2 = 0; int kept = 0;
-                        for (int i : active) {
-                            bool excl = false;
-                            if (!is_cores.empty() && is_cores.size() < size_t(P.N / 2)) {
-                                double xi = parent.x[i], yi = parent.y[i], zi = parent.z[i];
-                                for (int c_idx : is_cores) {
-                                    double dx = min_img(xi - parent.x[c_idx], parent.L, parent.invL);
-                                    double dy = min_img(yi - parent.y[c_idx], parent.L, parent.invL);
-                                    double dz = min_img(zi - parent.z[c_idx], parent.L, parent.invL);
-                                    if (dx*dx + dy*dy + dz*dz <= 2.5 * 2.5) { excl = true; break; }
-                                }
-                            } else if (is_cores.size() >= size_t(P.N / 2)) {
-                                excl = false; // don't wipe whole box if extended
+                        // Original IS-core mask (d_cut=0.05, r=2.5) via fast cell dilation
+                        {
+                            if (!is_cores.empty() && is_cores.size() < size_t(P.N / 2))
+                                dilate_mask_cells(parent, is_cores, 2.5, tmp_mask);
+                            else
+                                tmp_mask.assign(P.N, 0);
+                            double sq = 0, sq2 = 0; int kept = 0;
+                            for (int i : active) {
+                                if (tmp_mask[i]) continue;
+                                double q = qT_th[i];
+                                sq += q; sq2 += q*q; kept++;
                             }
-                            if (excl) continue;
-                            double dx = (th_snaps[a].ux[i] - th_snaps[b].ux[i]) - tcmx;
-                            double dy = (th_snaps[a].uy[i] - th_snaps[b].uy[i]) - tcmy;
-                            double dz = (th_snaps[a].uz[i] - th_snaps[b].uz[i]) - tcmz;
-                            double d2 = dx*dx + dy*dy + dz*dz;
-                            double q = std::exp(-d2 / two_aT2);
-                            sq += q; sq2 += q*q; kept++;
+                            if (kept >= 10) {
+                                double mq = sq / kept;
+                                isa.ismask_qT += mq; isa.ismask_qT2 += mq*mq;
+                                isa.ismask_qiT += mq; isa.ismask_qiT2 += sq2 / kept;
+                                isa.ismask_Nkept += kept;
+                                isa.ismask_valid_pairs++;
+                            }
                         }
-                        // Exact IS-subtracted vibrational relative displacement:
-                        // dr_vib_i = (r^A - r_IS^A) - (r^B - r_IS^B) = (r^A - r^B) - (r_IS^A - r_IS^B)
+
+                        // IS-mask sensitivity grid (d_cut x r_excl) to explain Point 2 quantitatively
+                        for (int di = 0; di < ISAgg::NSCAN_D; ++di) {
+                            double dc2 = d_scan[di] * d_scan[di];
+                            std::vector<int> sc_cores;
+                            for (int i = 0; i < P.N; ++i) if (d2_is[i] > dc2) sc_cores.push_back(i);
+                            isa.scan_nCore[di] += double(sc_cores.size());
+                            for (int ri = 0; ri < ISAgg::NSCAN_R; ++ri) {
+                                if (sc_cores.empty()) {
+                                    tmp_mask.assign(P.N, 0);
+                                } else {
+                                    dilate_mask_cells(parent, sc_cores, r_scan[ri], tmp_mask);
+                                }
+                                double sq = 0, sq2 = 0, sdis = 0; int kept = 0;
+                                for (int i : active) {
+                                    if (tmp_mask[i]) continue;
+                                    double q = qT_th[i];
+                                    sq += q; sq2 += q*q; sdis += d2_is[i]; kept++;
+                                }
+                                if (kept >= 10) {
+                                    double mq = sq / kept;
+                                    isa.scan_qT[di][ri] += mq; isa.scan_qT2[di][ri] += mq*mq;
+                                    isa.scan_qiT[di][ri] += mq; isa.scan_qiT2[di][ri] += sq2 / kept;
+                                    isa.scan_Nkept[di][ri] += kept;
+                                    isa.scan_dIS_kept[di][ri] += sdis / kept;
+                                    isa.scan_valid[di][ri]++;
+                                }
+                            }
+                        }
+
+                        // Exact IS-subtracted vibrational overlap (intra-basin fluctuations only)
                         {
                             double svd = 0, svd2 = 0, svq = 0, svq2 = 0;
                             for (int i : active) {
-                                double dx = ((th_snaps[a].ux[i] - th_snaps[b].ux[i]) - tcmx)
-                                          - ((snap_IS[a].ux[i]  - snap_IS[b].ux[i])  - cmx);
-                                double dy = ((th_snaps[a].uy[i] - th_snaps[b].uy[i]) - tcmy)
-                                          - ((snap_IS[a].uy[i]  - snap_IS[b].uy[i])  - cmy);
-                                double dz = ((th_snaps[a].uz[i] - th_snaps[b].uz[i]) - tcmz)
-                                          - ((snap_IS[a].uz[i]  - snap_IS[b].uz[i])  - cmz);
+                                double dx = drx_th[i] - drx_is[i];
+                                double dy = dry_th[i] - dry_is[i];
+                                double dz = drz_th[i] - drz_is[i];
                                 double d2 = dx*dx + dy*dy + dz*dz;
                                 double q = std::exp(-d2 / two_aT2);
                                 svd += d2; svd2 += d2*d2; svq += q; svq2 += q*q;
@@ -1530,15 +1919,271 @@ void run_production(const SimParams &P,
                             isa.vib_qiT += mq; isa.vib_qiT2 += svq2 / Nsub;
                         }
 
-                        if (kept >= 10) {
-                            double mq = sq / kept;
-                            isa.ismask_qT += mq; isa.ismask_qT2 += mq*mq;
-                            isa.ismask_qiT += mq; isa.ismask_qiT2 += sq2 / kept;
-                            isa.ismask_Nkept += kept;
-                            isa.ismask_valid_pairs++;
+                        // Individual cluster decomposition (d_core=0.05, r_link=1.6) & spatial correlations
+                        auto clusters = find_is_clusters(parent, is_cores, d2_is, 1.6);
+                        std::vector<int> loc_idx[ISAgg::NELSUB];
+                        int mloc_prim = 0;
+                        std::vector<int> prim_clus_ids;
+                        for (int ci = 0; ci < (int)clusters.size(); ++ci) {
+                            const auto &cl = clusters[ci];
+                            isa.clus_sz_sum += double(cl.members.size());
+                            isa.clus_P_sum += cl.P_clus;
+                            isa.clus_Rg_sum += cl.Rg;
+                            isa.clus_cnt += 1.0;
+                            if (double(cl.members.size()) > isa.clus_sz_max) isa.clus_sz_max = double(cl.members.size());
+                            if (cl.P_clus > isa.clus_P_max) isa.clus_P_max = cl.P_clus;
+                            for (int ei = 0; ei < ISAgg::NELSUB; ++ei) {
+                                if (cl.P_clus <= P_max_arr[ei]) {
+                                    for (int p : cl.members) loc_idx[ei].push_back(p);
+                                    if (ei == 0) { mloc_prim++; prim_clus_ids.push_back(ci); }
+                                } else {
+                                    isa.clus_Mext_sum[ei] += 1.0;
+                                }
+                            }
+                        }
+                        isa.clus_Mloc_sum += double(mloc_prim);
+                        isa.clus_Mloc2_sum += double(mloc_prim * mloc_prim);
+                        for (int ei = 0; ei < ISAgg::NELSUB; ++ei) {
+                            int n_ext_here = (int)clusters.size();
+                            for (const auto &cl : clusters) if (cl.P_clus <= P_max_arr[ei]) n_ext_here--;
+                            if (n_ext_here > 0) isa.clus_pair_has_ext[ei] += 1.0;
+                        }
+
+                        // Collect parent defect sites from clone-0 pairs (a == 0)
+                        if (a == 0) {
+                            for (int cid : prim_clus_ids) {
+                                const auto &cl = clusters[cid];
+                                int match = -1;
+                                for (int si = 0; si < (int)parent_sites.size(); ++si) {
+                                    double dx = min_img(cl.cx - parent_sites[si].x, parent.L, parent.invL);
+                                    double dy = min_img(cl.cy - parent_sites[si].y, parent.L, parent.invL);
+                                    double dz = min_img(cl.cz - parent_sites[si].z, parent.L, parent.invL);
+                                    if (dx*dx + dy*dy + dz*dz < 2.0 * 2.0) { match = si; break; }
+                                }
+                                if (match < 0) {
+                                    parent_sites.push_back({cl.cx, cl.cy, cl.cz, cl.members});
+                                } else {
+                                    for (int p : cl.members) parent_sites[match].members.push_back(p);
+                                }
+                            }
+                        }
+
+                        // Cluster-centroid g_cc(r) and S_cc(k) when >= 2 localized clusters present
+                        if (mloc_prim >= 2) {
+                            double Vbox = parent.L * parent.L * parent.L;
+                            double np_cc = 0.5 * mloc_prim * (mloc_prim - 1);
+                            for (int bi = 0; bi < ISAgg::NGR_CC; ++bi) {
+                                double r1 = bi * 0.5, r2 = (bi + 1) * 0.5;
+                                if (r2 > 0.5 * parent.L) break;
+                                double Vsh = (4.0 * PI / 3.0) * (r2*r2*r2 - r1*r1*r1);
+                                isa.gcc_den[bi] += np_cc * (Vsh / Vbox);
+                            }
+                            for (int u = 0; u < mloc_prim; ++u) {
+                                const auto &cu = clusters[prim_clus_ids[u]];
+                                for (int v = u + 1; v < mloc_prim; ++v) {
+                                    const auto &cv = clusters[prim_clus_ids[v]];
+                                    double dx = min_img(cu.cx - cv.cx, parent.L, parent.invL);
+                                    double dy = min_img(cu.cy - cv.cy, parent.L, parent.invL);
+                                    double dz = min_img(cu.cz - cv.cz, parent.L, parent.invL);
+                                    double r = std::sqrt(dx*dx + dy*dy + dz*dz);
+                                    int bi = int(r / 0.5);
+                                    if (bi >= 0 && bi < ISAgg::NGR_CC && (bi + 1) * 0.5 <= 0.5 * parent.L)
+                                        isa.gcc_num[bi] += 1.0;
+                                }
+                            }
+                            // Cluster structure factor S_cc(k)
+                            isa.Scc_npairs += 1.0;
+                            double k1 = 2.0 * PI * parent.invL;
+                            for (int ks = 0; ks < nK; ++ks) {
+                                const auto &sh = kshells[ks];
+                                int nv = (int)sh.nx.size();
+                                double s_acc = 0.0;
+                                for (int iv = 0; iv < nv; ++iv) {
+                                    double kx = k1 * sh.nx[iv], ky = k1 * sh.ny[iv], kz = k1 * sh.nz[iv];
+                                    double re = 0.0, im = 0.0;
+                                    for (int u = 0; u < mloc_prim; ++u) {
+                                        const auto &cu = clusters[prim_clus_ids[u]];
+                                        double ph = kx * cu.cx + ky * cu.cy + kz * cu.cz;
+                                        re += std::cos(ph); im += std::sin(ph);
+                                    }
+                                    s_acc += (re*re + im*im) / double(mloc_prim);
+                                }
+                                isa.Scc_k[ks] += s_acc / nv;
+                            }
+                        }
+
+                        // Localized-cluster-only linear-elastic subtraction (P_max in {25, 15, 40}, r_buf=1.25)
+                        std::vector<double> uelx_cached, uely_cached, uelz_cached;
+                        std::vector<uint8_t> cmask_cached;
+                        bool has_cached0 = false;
+                        for (int ei = 0; ei < ISAgg::NELSUB; ++ei) {
+                            bool same_as_0 = (ei > 0 && has_cached0 && loc_idx[ei].size() == loc_idx[0].size());
+                            std::vector<uint8_t> cmask;
+                            std::vector<double> uelx, uely, uelz;
+                            if (same_as_0) {
+                                cmask = cmask_cached;
+                                uelx = uelx_cached; uely = uely_cached; uelz = uelz_cached;
+                            } else {
+                                // Exact 1-hop interaction-graph boundary of localized cores in (H_A, H_B)
+                                std::vector<uint8_t> seed(P.N, 0);
+                                for (int p : loc_idx[ei]) seed[p] = 1;
+                                cmask = seed;
+                                for (const PairHessian *Hp : {&hess_IS[a], &hess_IS[b]}) {
+                                    const size_t np = Hp->ii.size();
+                                    for (size_t k = 0; k < np; ++k) {
+                                        int u = Hp->ii[k], v = Hp->jj[k];
+                                        if (seed[u] || seed[v]) { cmask[u] = 1; cmask[v] = 1; }
+                                    }
+                                }
+                                int n_in = 0;
+                                for (int i = 0; i < P.N; ++i) n_in += cmask[i];
+                                if (n_in > 0 && (P.N - n_in) > 10) {
+                                    solve_linear_elastic_sym(hess_IS[a], hess_IS[b], cmask,
+                                                             drx_is, dry_is, drz_is, uelx, uely, uelz, 500, 1e-6);
+                                    double ucmx = 0, ucmy = 0, ucmz = 0;
+                                    for (int i = 0; i < P.N; ++i) { ucmx += uelx[i]; ucmy += uely[i]; ucmz += uelz[i]; }
+                                    ucmx /= P.N; ucmy /= P.N; ucmz /= P.N;
+                                    for (int i = 0; i < P.N; ++i) { uelx[i] -= ucmx; uely[i] -= ucmy; uelz[i] -= ucmz; }
+                                } else {
+                                    uelx.assign(P.N, 0.0); uely.assign(P.N, 0.0); uelz.assign(P.N, 0.0);
+                                }
+                                if (ei == 0) {
+                                    cmask_cached = cmask; uelx_cached = uelx; uely_cached = uely; uelz_cached = uelz;
+                                    has_cached0 = true;
+                                }
+                            }
+
+                            // Compute residual IS & cluster-subtracted thermal displacement
+                            double raw_out = 0.0, res_out = 0.0;
+                            int n_mat = 0;
+                            for (int i = 0; i < P.N; ++i) {
+                                if (cmask[i]) continue;
+                                n_mat++;
+                                raw_out += d2_is[i];
+                                double rdx = drx_is[i] - uelx[i];
+                                double rdy = dry_is[i] - uely[i];
+                                double rdz = drz_is[i] - uelz[i];
+                                res_out += rdx*rdx + rdy*rdy + rdz*rdz;
+                            }
+                            if (!same_is && n_mat > 10) {
+                                isa.elsub_raw_dIS[ei] += raw_out / n_mat;
+                                isa.elsub_res_dIS[ei] += res_out / n_mat;
+                                if (raw_out > 1e-12) {
+                                    double r2val = 1.0 - res_out / raw_out;
+                                    isa.elsub_R2_sum[ei] += r2val;
+                                    isa.elsub_R2_cnt[ei] += 1.0;
+                                    if (ei == 0) isa.elsub_R2_vals.push_back(r2val);
+                                }
+                            }
+
+                            // Subtract COM of remaining displacement over all N (already COM-zero since dr_th and uel are COM-zero)
+                            double sd = 0, sd2 = 0, sq = 0, sq2 = 0;
+                            int kept = 0;
+                            std::vector<double> q_rem_act;
+                            if (ei == 0 && is_disj) q_rem_act.assign(Nsub, 0.0);
+                            for (int idx = 0; idx < Nsub; ++idx) {
+                                int i = active[idx];
+                                if (cmask[i]) continue;
+                                double dx = drx_th[i] - uelx[i];
+                                double dy = dry_th[i] - uely[i];
+                                double dz = drz_th[i] - uelz[i];
+                                double d2 = dx*dx + dy*dy + dz*dz;
+                                double q = std::exp(-d2 / two_aT2);
+                                sd += d2; sd2 += d2*d2; sq += q; sq2 += q*q; kept++;
+                                if (ei == 0 && is_disj) q_rem_act[idx] = q;
+                            }
+                            if (kept >= 10) {
+                                double md = sd / kept, mq = sq / kept;
+                                isa.elsub_dAB[ei] += md; isa.elsub_dAB2[ei] += md*md;
+                                isa.elsub_di[ei] += md;  isa.elsub_di2[ei] += sd2 / kept;
+                                isa.elsub_qT[ei] += mq;  isa.elsub_qT2[ei] += mq*mq;
+                                isa.elsub_qiT[ei] += mq; isa.elsub_qiT2[ei] += sq2 / kept;
+                                isa.elsub_Nkept[ei] += kept;
+                                isa.elsub_valid_pairs[ei]++;
+
+                                // S_qT(k) after localized-cluster linear-elastic subtraction (ei == 0, disjoint pairs)
+                                if (ei == 0 && is_disj) {
+                                    double vq = std::max(0.0, sq2 / kept - mq * mq);
+                                    if (vq > 1e-18) {
+                                        nSkElsub++;
+                                        for (int ks = 0; ks < nK; ++ks) {
+                                            const auto &sh = kshells[ks];
+                                            int nv = (int)sh.nx.size();
+                                            double acc = 0.0;
+                                            for (int iv = 0; iv < nv; ++iv) {
+                                                int nx = sh.nx[iv], ny = sh.ny[iv], nz = sh.nz[iv];
+                                                int ay = std::abs(ny), az = std::abs(nz);
+                                                double sgny = (ny < 0) ? -1.0 : 1.0, sgnz = (nz < 0) ? -1.0 : 1.0;
+                                                double rq = 0.0, iq_v = 0.0, rm = 0.0, im = 0.0;
+                                                for (int idx = 0; idx < Nsub; ++idx) {
+                                                    if (cmask[active[idx]]) continue;
+                                                    int bb = idx * 7;
+                                                    double c_x = cx[bb+nx], s_x = sx[bb+nx];
+                                                    double c_y = cy[bb+ay], s_y = sgny * sy[bb+ay];
+                                                    double c_z = cz[bb+az], s_z = sgnz * sz[bb+az];
+                                                    double c_xy = c_x*c_y - s_x*s_y, s_xy = c_x*s_y + s_x*c_y;
+                                                    double ck = c_xy*c_z - s_xy*s_z, sk = c_xy*s_z + s_xy*c_z;
+                                                    double dq = q_rem_act[idx] - mq;
+                                                    rq += dq * ck; iq_v += dq * sk;
+                                                    rm += ck;      im += sk;
+                                                }
+                                                double smask = (rm*rm + im*im) / double(kept);
+                                                double denom = double(kept) * vq * (double(kept)/(kept-1)) * std::max(0.1, 1.0 - smask/kept);
+                                                acc += (rq*rq + iq_v*iq_v) / denom;
+                                            }
+                                            isa.Sk_elsub[ks] += acc / nv;
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
+
+                // Within-parent defect co-activation correlation across clones c = 0..Nc-1
+                int nSites = (int)parent_sites.size();
+                isa.coact_nsites = double(nSites);
+                if (nSites >= 2) {
+                    std::vector<std::vector<double>> act_mat(nSites, std::vector<double>(P.Nc, 0.0));
+                    std::vector<double> mean_a(nSites, 0.0), var_a(nSites, 0.0);
+                    for (int k = 0; k < nSites; ++k) {
+                        for (int c = 1; c < P.Nc; ++c) {
+                            double md2 = 0.0;
+                            for (int p : parent_sites[k].members) if (d2_c0[c][p] > md2) md2 = d2_c0[c][p];
+                            if (md2 > 0.05 * 0.05) act_mat[k][c] = 1.0;
+                        }
+                        double sm = 0.0;
+                        for (int c = 0; c < P.Nc; ++c) sm += act_mat[k][c];
+                        mean_a[k] = sm / P.Nc;
+                        double sv = 0.0;
+                        for (int c = 0; c < P.Nc; ++c) { double d = act_mat[k][c] - mean_a[k]; sv += d * d; }
+                        var_a[k] = sv / P.Nc;
+                    }
+                    for (int k = 0; k < nSites; ++k) {
+                        if (var_a[k] <= 1e-12) continue;
+                        for (int l = k + 1; l < nSites; ++l) {
+                            if (var_a[l] <= 1e-12) continue;
+                            double dx = min_img(parent_sites[k].x - parent_sites[l].x, parent.L, parent.invL);
+                            double dy = min_img(parent_sites[k].y - parent_sites[l].y, parent.L, parent.invL);
+                            double dz = min_img(parent_sites[k].z - parent_sites[l].z, parent.L, parent.invL);
+                            double R = std::sqrt(dx*dx + dy*dy + dz*dz);
+                            int rb = int(R / 1.0);
+                            if (rb >= 0 && rb < ISAgg::NCOACT && (rb + 1) * 1.0 <= 0.5 * parent.L + 0.5) {
+                                double cov = 0.0;
+                                for (int c = 0; c < P.Nc; ++c)
+                                    cov += (act_mat[k][c] - mean_a[k]) * (act_mat[l][c] - mean_a[l]);
+                                cov /= P.Nc;
+                                double rho = cov / std::sqrt(var_a[k] * var_a[l]);
+                                isa.coact_rho_sum[rb] += rho;
+                                isa.coact_rho2_sum[rb] += rho * rho;
+                                isa.coact_abs_sum[rb] += std::fabs(rho);
+                                isa.coact_cnt[rb] += 1.0;
+                            }
+                        }
+                    }
+                }
+
+                isa.total_pairs = nPairs;
                 if (nPairs > 0) {
                     double invP = 1.0 / nPairs;
                     isa.sum_dIS *= invP; isa.frac_same_IS *= invP;
@@ -1547,12 +2192,44 @@ void run_production(const SimParams &P,
                     isa.vib_di *= invP;  isa.vib_di2 *= invP;
                     isa.vib_qT *= invP;  isa.vib_qT2 *= invP;
                     isa.vib_qiT *= invP; isa.vib_qiT2 *= invP;
+                    isa.clus_Mloc_sum *= invP; isa.clus_Mloc2_sum *= invP;
+                    for (int ei = 0; ei < ISAgg::NELSUB; ++ei) {
+                        isa.clus_Mext_sum[ei] *= invP;
+                        isa.clus_pair_has_ext[ei] *= invP;
+                    }
+                    for (int di = 0; di < ISAgg::NSCAN_D; ++di) isa.scan_nCore[di] *= invP;
                 }
                 if (isa.ismask_valid_pairs > 0) {
                     double iv = 1.0 / isa.ismask_valid_pairs;
                     isa.ismask_qT *= iv; isa.ismask_qT2 *= iv;
                     isa.ismask_qiT *= iv; isa.ismask_qiT2 *= iv;
                     isa.ismask_Nkept *= iv;
+                }
+                for (int ei = 0; ei < ISAgg::NELSUB; ++ei) {
+                    if (isa.elsub_valid_pairs[ei] > 0) {
+                        double iv = 1.0 / isa.elsub_valid_pairs[ei];
+                        isa.elsub_dAB[ei] *= iv; isa.elsub_dAB2[ei] *= iv;
+                        isa.elsub_di[ei] *= iv;  isa.elsub_di2[ei] *= iv;
+                        isa.elsub_qT[ei] *= iv;  isa.elsub_qT2[ei] *= iv;
+                        isa.elsub_qiT[ei] *= iv; isa.elsub_qiT2[ei] *= iv;
+                        isa.elsub_Nkept[ei] *= iv;
+                    }
+                }
+                for (int di = 0; di < ISAgg::NSCAN_D; ++di)
+                    for (int ri = 0; ri < ISAgg::NSCAN_R; ++ri)
+                        if (isa.scan_valid[di][ri] > 0) {
+                            double iv = 1.0 / isa.scan_valid[di][ri];
+                            isa.scan_qT[di][ri] *= iv; isa.scan_qT2[di][ri] *= iv;
+                            isa.scan_qiT[di][ri] *= iv; isa.scan_qiT2[di][ri] *= iv;
+                            isa.scan_Nkept[di][ri] *= iv; isa.scan_dIS_kept[di][ri] *= iv;
+                        }
+                if (nSkElsub > 0) {
+                    double iv = 1.0 / nSkElsub;
+                    for (int ks = 0; ks < nK; ++ks) isa.Sk_elsub[ks] *= iv;
+                }
+                if (isa.Scc_npairs > 0) {
+                    double iv = 1.0 / isa.Scc_npairs;
+                    for (int ks = 0; ks < nK; ++ks) isa.Scc_k[ks] *= iv;
                 }
             }
         }
@@ -1739,18 +2416,81 @@ void run_production(const SimParams &P,
         fis << "model,N,Tg,T,dIS,frac_same_IS,frac_loc_IS,frac_ext_IS,PAB_diff,"
             << "sameIS_chi_qT,sameIS_chi_qT_se,sameIS_chi_d,sameIS_chi_d_se,sameIS_pairs,"
             << "ismask_chi_qT,ismask_chi_qT_se,ismask_Nkept,"
-            << "vib_dAB,vib_chi_qT,vib_chi_qT_se,vib_chi_d,vib_chi_d_se\n";
+            << "vib_dAB,vib_chi_qT,vib_chi_qT_se,vib_chi_d,vib_chi_d_se,"
+            << "fire_maxF,fire_conv_frac,"
+            << "elsub_chi_qT,elsub_chi_qT_se,elsub_chi_qT_th,elsub_chi_qT_dis,"
+            << "elsub_chi_d,elsub_chi_d_se,elsub_dAB,elsub_Nkept,"
+            << "elsub_raw_dIS,elsub_res_dIS,elsub_R2_mean,elsub_R2_med,"
+            << "elsub_P15_chi_qT,elsub_P15_chi_qT_se,elsub_P40_chi_qT,elsub_P40_chi_qT_se,"
+            << "Mloc_mean,Mext_P25_mean,fext_clus_P25,fext_clus_P15,fext_clus_P40,"
+            << "clus_sz_mean,clus_sz_max,clus_P_mean,clus_P_max,clus_Rg_mean,Fano_in,Fano_tot\n";
+
+        std::ofstream fscan(out_prefix + "_ISmask_scan.csv");
+        fscan << "model,N,Tg,T,d_cut,r_excl,chi_qT,chi_qT_se,Nkept,valid_pair_frac,mean_dIS_kept,mean_nCore\n";
+
+        std::ofstream fesk(out_prefix + "_elsub_Sk.csv");
+        fesk << "model,N,L,Tg,T,k,Sk_elsub,Sk_elsub_se,Scc,Scc_se\n";
+
+        std::ofstream fgcc(out_prefix + "_gcc.csv");
+        fgcc << "model,N,L,Tg,T,r_mid,gcc,gcc_num,gcc_den\n";
+
+        std::ofstream fco(out_prefix + "_coact.csv");
+        fco << "model,N,L,Tg,T,R_mid,coact_rho,coact_rho2,coact_abs,coact_pairs,null_rho2,mean_nsites\n";
+
+        const double d_scan[ISAgg::NSCAN_D] = {0.01, 0.02, 0.03, 0.05, 0.10};
+        const double r_scan[ISAgg::NSCAN_R] = {0.0, 1.5, 2.5, 3.5};
+
         for (int ti = 0; ti < nT; ++ti) {
             const auto &ivec = is_aggs[ti];
             double dIS = 0, fsame = 0, floc = 0, fext = 0, pab_s = 0, pab_c = 0, tot_same = 0, nk = 0;
+            double fmax_all = 0.0, fconv_all = 0.0;
+            double mloc_m = 0.0, mloc2_m = 0.0, mloc_var_in = 0.0;
+            double mext_p25 = 0.0, fext_c[3] = {};
+            double csz_s = 0.0, cP_s = 0.0, cRg_s = 0.0, c_cnt = 0.0, csz_max = 0.0, cP_max = 0.0;
+            double raw_dis0 = 0.0, res_dis0 = 0.0, r2_s0 = 0.0, r2_c0 = 0.0, edab0 = 0.0, enk0 = 0.0;
+            int n_enk0 = 0, n_nk_im = 0;
+            std::vector<double> all_r2_0;
+
             for (int k = 0; k < P.Ns; ++k) {
                 dIS += ivec[k].sum_dIS; fsame += ivec[k].frac_same_IS;
                 floc += ivec[k].frac_loc_IS; fext += ivec[k].frac_ext_IS;
                 pab_s += ivec[k].sum_PAB_diff; pab_c += ivec[k].cnt_diff;
-                tot_same += ivec[k].sameIS_cnt; nk += ivec[k].ismask_Nkept;
+                tot_same += ivec[k].sameIS_cnt;
+                if (ivec[k].ismask_valid_pairs > 0) { nk += ivec[k].ismask_Nkept; n_nk_im++; }
+                if (ivec[k].fire_maxF > fmax_all) fmax_all = ivec[k].fire_maxF;
+                fconv_all += ivec[k].fire_conv_frac;
+                mloc_m += ivec[k].clus_Mloc_sum;
+                mloc2_m += ivec[k].clus_Mloc2_sum;
+                mloc_var_in += std::max(0.0, ivec[k].clus_Mloc2_sum - ivec[k].clus_Mloc_sum * ivec[k].clus_Mloc_sum);
+                mext_p25 += ivec[k].clus_Mext_sum[0];
+                for (int ei = 0; ei < 3; ++ei) fext_c[ei] += ivec[k].clus_pair_has_ext[ei];
+                csz_s += ivec[k].clus_sz_sum; cP_s += ivec[k].clus_P_sum; cRg_s += ivec[k].clus_Rg_sum;
+                c_cnt += ivec[k].clus_cnt;
+                if (ivec[k].clus_sz_max > csz_max) csz_max = ivec[k].clus_sz_max;
+                if (ivec[k].clus_P_max > cP_max) cP_max = ivec[k].clus_P_max;
+                raw_dis0 += ivec[k].elsub_raw_dIS[0]; res_dis0 += ivec[k].elsub_res_dIS[0];
+                r2_s0 += ivec[k].elsub_R2_sum[0]; r2_c0 += ivec[k].elsub_R2_cnt[0];
+                if (ivec[k].elsub_valid_pairs[0] > 0) { edab0 += ivec[k].elsub_dAB[0]; enk0 += ivec[k].elsub_Nkept[0]; n_enk0++; }
+                all_r2_0.insert(all_r2_0.end(), ivec[k].elsub_R2_vals.begin(), ivec[k].elsub_R2_vals.end());
             }
-            dIS /= P.Ns; fsame /= P.Ns; floc /= P.Ns; fext /= P.Ns; nk /= P.Ns;
+            dIS /= P.Ns; fsame /= P.Ns; floc /= P.Ns; fext /= P.Ns;
+            nk = (n_nk_im > 0) ? (nk / n_nk_im) : 0.0;
+            fconv_all /= P.Ns;
+            edab0 = (n_enk0 > 0) ? (edab0 / n_enk0) : 0.0;
+            enk0 = (n_enk0 > 0) ? (enk0 / n_enk0) : 0.0;
+            mloc_m /= P.Ns; mloc2_m /= P.Ns; mloc_var_in /= P.Ns; mext_p25 /= P.Ns;
+            for (int ei = 0; ei < 3; ++ei) fext_c[ei] /= P.Ns;
+            double fano_in = (mloc_m > 1e-12) ? (mloc_var_in / mloc_m) : 0.0;
+            double fano_tot = (mloc_m > 1e-12) ? (std::max(0.0, mloc2_m - mloc_m * mloc_m) / mloc_m) : 0.0;
             double pab = (pab_c > 0) ? (pab_s / pab_c) : 0.0;
+            double r2_mean = (r2_c0 > 0) ? (r2_s0 / r2_c0) : 0.0;
+            double raw_dis_m = (pab_c > 0) ? (raw_dis0 / pab_c) : 0.0;
+            double res_dis_m = (pab_c > 0) ? (res_dis0 / pab_c) : 0.0;
+            double r2_med = 0.0;
+            if (!all_r2_0.empty()) {
+                std::sort(all_r2_0.begin(), all_r2_0.end());
+                r2_med = all_r2_0[all_r2_0.size() / 2];
+            }
 
             auto [sq_v, sq_se] = jackknife(P.Ns, [&](int omit) {
                 double sO = 0, sO2 = 0, soi = 0, soi2 = 0, cnt = 0;
@@ -1814,6 +2554,31 @@ void run_production(const SimParams &P,
                 double Nsub = use_large_only ? (P.N / 2.0) : double(P.N);
                 return (den > 1e-24) ? (Nsub * (sO2 - sO * sO) / den) : 0.0;
             });
+            auto elsub_chi = [&](int ei, int which_obs, int mode) {
+                return jackknife(P.Ns, [&](int omit) {
+                    double sO = 0, sO2 = 0, sOm2 = 0, soi = 0, soi2 = 0, sNk = 0; int cnt = 0;
+                    for (int k = 0; k < P.Ns; ++k) if (k != omit && ivec[k].elsub_valid_pairs[ei] > 0) {
+                        double O  = (which_obs == 0) ? ivec[k].elsub_qT[ei]  : ivec[k].elsub_dAB[ei];
+                        double O2 = (which_obs == 0) ? ivec[k].elsub_qT2[ei] : ivec[k].elsub_dAB2[ei];
+                        double oi = (which_obs == 0) ? ivec[k].elsub_qiT[ei] : ivec[k].elsub_di[ei];
+                        double oi2= (which_obs == 0) ? ivec[k].elsub_qiT2[ei]: ivec[k].elsub_di2[ei];
+                        sO += O; sO2 += O2; sOm2 += O * O; soi += oi; soi2 += oi2; sNk += ivec[k].elsub_Nkept[ei]; cnt++;
+                    }
+                    if (cnt < 2) return 0.0;
+                    sO /= cnt; sO2 /= cnt; sOm2 /= cnt; soi /= cnt; soi2 /= cnt; sNk /= cnt;
+                    double den = soi2 - soi * soi;
+                    if (den <= 1e-24) return 0.0;
+                    double num = (mode == 0) ? (sO2 - sO * sO) : (mode == 1 ? (sO2 - sOm2) : (sOm2 - sO * sO));
+                    return sNk * num / den;
+                });
+            };
+            auto [eq0, eq0_se] = elsub_chi(0, 0, 0);
+            auto [eq0_th, _eth] = elsub_chi(0, 0, 1);
+            auto [eq0_dis, _edis] = elsub_chi(0, 0, 2);
+            auto [ed0, ed0_se] = elsub_chi(0, 1, 0);
+            auto [eq1, eq1_se] = elsub_chi(1, 0, 0);
+            auto [eq2, eq2_se] = elsub_chi(2, 0, 0);
+
             double vdAB = 0.0;
             for (int k = 0; k < P.Ns; ++k) vdAB += ivec[k].vib_dAB;
             vdAB /= P.Ns;
@@ -1825,9 +2590,106 @@ void run_production(const SimParams &P,
                 << sq_v << "," << sq_se << "," << sd_v << "," << sd_se << "," << tot_same << ","
                 << im_v << "," << im_se << "," << nk << ","
                 << std::scientific << std::setprecision(6) << vdAB << ","
-                << std::fixed << std::setprecision(5) << vq_v << "," << vq_se << "," << vd_v << "," << vd_se << "\n";
+                << std::fixed << std::setprecision(5) << vq_v << "," << vq_se << "," << vd_v << "," << vd_se << ","
+                << std::scientific << std::setprecision(3) << fmax_all << "," << std::fixed << std::setprecision(5) << fconv_all << ","
+                << eq0 << "," << eq0_se << "," << eq0_th << "," << eq0_dis << ","
+                << ed0 << "," << ed0_se << "," << std::scientific << std::setprecision(6) << edab0 << ","
+                << std::fixed << std::setprecision(3) << enk0 << ","
+                << std::scientific << std::setprecision(6) << raw_dis_m << "," << res_dis_m << ","
+                << std::fixed << std::setprecision(5) << r2_mean << "," << r2_med << ","
+                << eq1 << "," << eq1_se << "," << eq2 << "," << eq2_se << ","
+                << mloc_m << "," << mext_p25 << "," << fext_c[0] << "," << fext_c[1] << "," << fext_c[2] << ","
+                << (c_cnt > 0 ? csz_s / c_cnt : 0.0) << "," << csz_max << ","
+                << (c_cnt > 0 ? cP_s / c_cnt : 0.0) << "," << cP_max << ","
+                << (c_cnt > 0 ? cRg_s / c_cnt : 0.0) << "," << fano_in << "," << fano_tot << "\n";
+
+            // Write ISmask scan CSV only at temperatures where IS analysis actually ran
+            bool ran_here = (ivec[0].total_pairs > 0);
+            if (ran_here) {
+                for (int di = 0; di < ISAgg::NSCAN_D; ++di) {
+                    double ncore_m = 0.0;
+                    for (int k = 0; k < P.Ns; ++k) ncore_m += ivec[k].scan_nCore[di];
+                    ncore_m /= P.Ns;
+                    for (int ri = 0; ri < ISAgg::NSCAN_R; ++ri) {
+                        auto [sc_v, sc_se] = jackknife(P.Ns, [&](int omit) {
+                            double sO = 0, sO2 = 0, soi = 0, soi2 = 0, sNk = 0; int cnt = 0;
+                            for (int k = 0; k < P.Ns; ++k) if (k != omit && ivec[k].scan_valid[di][ri] > 0) {
+                                sO += ivec[k].scan_qT[di][ri]; sO2 += ivec[k].scan_qT2[di][ri];
+                                soi += ivec[k].scan_qiT[di][ri]; soi2 += ivec[k].scan_qiT2[di][ri];
+                                sNk += ivec[k].scan_Nkept[di][ri]; cnt++;
+                            }
+                            if (cnt < 2) return 0.0;
+                            sO /= cnt; sO2 /= cnt; soi /= cnt; soi2 /= cnt; sNk /= cnt;
+                            double den = soi2 - soi * soi;
+                            return (den > 1e-24) ? (sNk * (sO2 - sO * sO) / den) : 0.0;
+                        });
+                        double snk = 0.0, sdis = 0.0, svp = 0.0, totp = 0.0; int vc = 0;
+                        for (int k = 0; k < P.Ns; ++k) {
+                            svp += ivec[k].scan_valid[di][ri]; totp += ivec[k].total_pairs;
+                            if (ivec[k].scan_valid[di][ri] > 0) {
+                                snk += ivec[k].scan_Nkept[di][ri]; sdis += ivec[k].scan_dIS_kept[di][ri]; vc++;
+                            }
+                        }
+                        fscan << mstr << "," << P.N << "," << std::fixed << std::setprecision(5) << P.Tg << "," << T_list[ti] << ","
+                              << std::setprecision(3) << d_scan[di] << "," << r_scan[ri] << ","
+                              << std::setprecision(5) << sc_v << "," << sc_se << ","
+                              << std::setprecision(2) << (vc > 0 ? snk / vc : 0.0) << ","
+                              << std::setprecision(4) << (totp > 0 ? svp / totp : 0.0) << ","
+                              << std::scientific << std::setprecision(5) << (vc > 0 ? sdis / vc : 0.0) << ","
+                              << std::fixed << std::setprecision(2) << ncore_m << "\n";
+                    }
+                }
+
+                // Write elsub S(k) and cluster S_cc(k)
+                for (int ks = 0; ks < nK; ++ks) {
+                    auto [ev, es] = jackknife(P.Ns, [&](int omit) {
+                        double s = 0; int cnt = 0;
+                        for (int k = 0; k < P.Ns; ++k) if (k != omit && !ivec[k].Sk_elsub.empty()) { s += ivec[k].Sk_elsub[ks]; cnt++; }
+                        return (cnt > 0) ? (s / cnt) : 0.0;
+                    });
+                    auto [cv, cs] = jackknife(P.Ns, [&](int omit) {
+                        double s = 0; int cnt = 0;
+                        for (int k = 0; k < P.Ns; ++k) if (k != omit && ivec[k].Scc_npairs > 0) { s += ivec[k].Scc_k[ks]; cnt++; }
+                        return (cnt > 0) ? (s / cnt) : 0.0;
+                    });
+                    fesk << mstr << "," << P.N << "," << std::setprecision(6) << tmp_cfg.L << ","
+                         << P.Tg << "," << T_list[ti] << "," << std::fixed << std::setprecision(5)
+                         << kshells[ks].k_val << "," << ev << "," << es << "," << cv << "," << cs << "\n";
+                }
+
+                // Write cluster-centroid g_cc(r)
+                for (int bi = 0; bi < ISAgg::NGR_CC; ++bi) {
+                    double gn = 0.0, gd = 0.0;
+                    for (int k = 0; k < P.Ns; ++k) { gn += ivec[k].gcc_num[bi]; gd += ivec[k].gcc_den[bi]; }
+                    if (gd <= 0.0) continue;
+                    fgcc << mstr << "," << P.N << "," << std::setprecision(6) << tmp_cfg.L << ","
+                         << P.Tg << "," << T_list[ti] << "," << std::fixed << std::setprecision(3)
+                         << (bi + 0.5) * 0.5 << "," << std::setprecision(5) << (gn / gd) << ","
+                         << std::setprecision(1) << gn << "," << std::setprecision(4) << gd << "\n";
+                }
+
+                // Write within-parent defect co-activation C(R)
+                double mean_ns = 0.0;
+                for (int k = 0; k < P.Ns; ++k) mean_ns += ivec[k].coact_nsites;
+                mean_ns /= P.Ns;
+                double null_r2 = 1.0 / double(std::max(1, P.Nc - 1));
+                for (int rb = 0; rb < ISAgg::NCOACT; ++rb) {
+                    double rs = 0.0, r2s = 0.0, as = 0.0, cnt = 0.0;
+                    for (int k = 0; k < P.Ns; ++k) {
+                        rs += ivec[k].coact_rho_sum[rb]; r2s += ivec[k].coact_rho2_sum[rb];
+                        as += ivec[k].coact_abs_sum[rb]; cnt += ivec[k].coact_cnt[rb];
+                    }
+                    if (cnt <= 0.0) continue;
+                    fco << mstr << "," << P.N << "," << std::setprecision(6) << tmp_cfg.L << ","
+                        << P.Tg << "," << T_list[ti] << "," << std::fixed << std::setprecision(2)
+                        << (rb + 0.5) * 1.0 << "," << std::setprecision(5)
+                        << (rs / cnt) << "," << (r2s / cnt) << "," << (as / cnt) << ","
+                        << std::setprecision(1) << cnt << "," << std::setprecision(5) << null_r2 << ","
+                        << std::setprecision(2) << mean_ns << "\n";
+                }
+            }
         }
-        fis.close();
+        fis.close(); fscan.close(); fesk.close(); fgcc.close(); fco.close();
     }
 
     double elapsed = omp_get_wtime() - t_start;

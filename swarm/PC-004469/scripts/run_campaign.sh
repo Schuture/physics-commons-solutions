@@ -1,25 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export OMP_NUM_THREADS=4
-export OPENBLAS_NUM_THREADS=4
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
+export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-2}"
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="${BASE}/gardner_sim"
 OUT="${BASE}/data"
 mkdir -p "${OUT}"
 
-echo "=== [A3] IPL12 Tg=0.070 N=2000 ==="
-$BIN run --model IPL12 --N 2000 --rho 1.0 --Tg 0.070 --Ns 16 --Nc 6 --eq 800 --harv 400 --tincage 25 --taumsd 15 --dt 0.01 --tauT 1.0 --Tlist 0.03,0.001,0.0001 --twlist 20,40 --stepwise --out ${OUT}/fss_ipl_Tg0070_N2000
+if [ ! -x "${BIN}" ]; then
+  g++ -O3 -march=native -fno-math-errno -fno-trapping-math -fopenmp -std=c++17 "${BASE}/src/gardner_sim.cpp" -o "${BIN}"
+fi
 
-echo "=== [A4] IPL12 Tg=0.070 N=4000 ==="
-$BIN run --model IPL12 --N 4000 --rho 1.0 --Tg 0.070 --Ns 12 --Nc 6 --eq 550 --harv 250 --tincage 20 --taumsd 15 --dt 0.01 --tauT 1.0 --Tlist 0.03,0.001,0.0001 --twlist 20,30 --stepwise --out ${OUT}/fss_ipl_Tg0070_N4000
+echo "=== [R1] Matched-Protocol IPL12 FSS (FIXED eq=1000, harv=400, tw=40, Tlist=0.03,0.001,0.0001, Nc=6) ==="
+$BIN run --model IPL12 --N 500  --rho 1.0 --Tg 0.070 --Ns 20 --Nc 6 --eq 1000 --harv 400 --tincage 25 --taumsd 15 --dt 0.01 --tauT 1.0 --Tlist 0.03,0.001,0.0001 --twlist 20,40 --stepwise --out ${OUT}/fss_matched_ipl_Tg0070_N500
+$BIN run --model IPL12 --N 1000 --rho 1.0 --Tg 0.070 --Ns 16 --Nc 6 --eq 1000 --harv 400 --tincage 25 --taumsd 15 --dt 0.01 --tauT 1.0 --Tlist 0.03,0.001,0.0001 --twlist 20,40 --stepwise --dump_raw --out ${OUT}/fss_matched_ipl_Tg0070_N1000
+$BIN run --model IPL12 --N 2000 --rho 1.0 --Tg 0.070 --Ns 10 --Nc 6 --eq 1000 --harv 400 --tincage 25 --taumsd 15 --dt 0.01 --tauT 1.0 --Tlist 0.03,0.001,0.0001 --twlist 20,40 --stepwise --out ${OUT}/fss_matched_ipl_Tg0070_N2000
+$BIN run --model IPL12 --N 4000 --rho 1.0 --Tg 0.070 --Ns 8  --Nc 6 --eq 1000 --harv 400 --tincage 25 --taumsd 15 --dt 0.01 --tauT 1.0 --Tlist 0.03,0.001,0.0001 --twlist 20,40 --stepwise --out ${OUT}/fss_matched_ipl_Tg0070_N4000
+$BIN run --model IPL12 --N 8000 --rho 1.0 --Tg 0.070 --Ns 4  --Nc 6 --eq 1000 --harv 400 --tincage 25 --taumsd 15 --dt 0.01 --tauT 1.0 --Tlist 0.03,0.001,0.0001 --twlist 20,40 --stepwise --out ${OUT}/fss_matched_ipl_Tg0070_N8000
 
-echo "=== [A5] IPL12 Tg=0.070 N=8000 (beyond-size convergence check) ==="
-$BIN run --model IPL12 --N 8000 --rho 1.0 --Tg 0.070 --Ns 8 --Nc 5 --eq 400 --harv 180 --tincage 20 --taumsd 15 --dt 0.01 --tauT 1.0 --Tlist 0.03,0.0001 --twlist 20,30 --stepwise --out ${OUT}/fss_ipl_Tg0070_N8000
+echo "=== [R2] Matched-Protocol Positive Control: WCA near jamming phi=0.85 Tg=0.0353 (FIXED eq=1000, harv=500, tw=300, Nc=6) ==="
+$BIN run --model WCA --N 500  --phi 0.85 --Tg 0.0353 --Ns 12 --Nc 6 --eq 1000 --harv 500 --tincage 30 --taumsd 20 --dt 0.01 --dteq 0.003 --tauT 1.0 --Tlist 0.001 --twlist 20,100,300 --out ${OUT}/ctrl_wca085_matched_N500
+$BIN run --model WCA --N 1000 --phi 0.85 --Tg 0.0353 --Ns 8  --Nc 6 --eq 1000 --harv 500 --tincage 30 --taumsd 20 --dt 0.01 --dteq 0.003 --tauT 1.0 --Tlist 0.001 --twlist 20,100,300 --dump_raw --out ${OUT}/ctrl_wca085_matched_N1000
+$BIN run --model WCA --N 2000 --phi 0.85 --Tg 0.0353 --Ns 6  --Nc 6 --eq 1000 --harv 500 --tincage 30 --taumsd 20 --dt 0.01 --dteq 0.003 --tauT 1.0 --Tlist 0.001 --twlist 20,100,300 --out ${OUT}/ctrl_wca085_matched_N2000
 
-echo "=== [B1] Positive Control: WCA near jamming phi=0.85 Tg=0.0353 (N=500, 1000, 2000) ==="
-$BIN run --model WCA --N 500 --phi 0.85 --Tg 0.0353 --Ns 16 --Nc 6 --eq 1400 --harv 700 --tincage 30 --taumsd 20 --dt 0.01 --dteq 0.003 --tauT 1.0 --Tlist 0.001 --twlist 20,100,300,800 --out ${OUT}/ctrl_wca085_N500
-$BIN run --model WCA --N 1000 --phi 0.85 --Tg 0.0353 --Ns 10 --Nc 6 --eq 1000 --harv 500 --tincage 30 --taumsd 20 --dt 0.01 --dteq 0.003 --tauT 1.0 --Tlist 0.001 --twlist 20,100,300,800 --dump_raw --out ${OUT}/ctrl_wca085_N1000
-$BIN run --model WCA --N 2000 --phi 0.85 --Tg 0.0353 --Ns 8 --Nc 6 --eq 700 --harv 350 --tincage 25 --taumsd 15 --dt 0.01 --dteq 0.003 --tauT 1.0 --Tlist 0.001 --twlist 20,100,300 --out ${OUT}/ctrl_wca085_N2000
+echo "=== [R3] Matched Long-tw Aging elsub Check: IPL12 Tg=0.070 N=1000 up to tw=400 ==="
+$BIN run --model IPL12 --N 1000 --rho 1.0 --Tg 0.070 --Ns 6 --Nc 6 --eq 1000 --harv 400 --tincage 25 --taumsd 15 --dt 0.01 --tauT 1.0 --Tlist 0.0001 --twlist 20,100,400 --out ${OUT}/aging_matched_ipl_Tg0070_N1000
 
 echo "=== [B2] Dense WCA Control (away from jamming): phi=1.10 Tg=0.46 N=1000 ==="
 $BIN run --model WCA --N 1000 --phi 1.10 --Tg 0.46 --Ns 12 --Nc 6 --eq 800 --harv 400 --tincage 15 --taumsd 12 --dt 0.004 --dteq 0.002 --tauT 1.0 --Tlist 0.05,0.0005 --twlist 20,40 --stepwise --out ${OUT}/ctrl_wca110_N1000
