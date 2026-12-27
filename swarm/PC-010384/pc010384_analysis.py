@@ -7,35 +7,41 @@ Physical setup (300 kV 4D-STEM):
   - Relativistic electron wavelength lambda = 0.019687489 A
   - Circular probe-forming aperture alpha = 20 mrad (q_probe = alpha / lambda = 1.01587 A^-1)
   - Aberration phase chi(k) = pi * lambda * Delta_f * |k|^2 for Delta_f in {0, 96, 144} A
-  - Pixelated detector out to 40 mrad (q_det = 2 * q_probe); also tests full-square and
-    padded anti-aliased (q_nyq = 3.5 * q_probe) infinite-detector limits.
+  - Pixelated detector out to 40 mrad (q_det = 2 * q_probe) evaluated WITHOUT periodic wrap-around
+    on padded anti-aliased grids (q_nyq = 3.0 and 3.5 * q_probe), alongside padded infinite-detector
+    and periodic wrapped q_nyq = 2 * q_probe (full-square and circular-mask) comparisons.
   - Zero-mean white-noise weak-phase ensemble with variance sigma_phi^2 > 0 and total fluence N_e
     (fluence per object pixel d_e = N_e / N_pix, dimensionless control parameter gamma = d_e * sigma_phi^2).
 
 Implements:
   1. Exact O(N^6) real-space classical Poisson Fisher Information Matrix F(phi) = F_BF(phi) + F_DF(phi),
      verified against brute-force J^T J to < 1e-14, and exact full-matrix inversion CRB across
-     N in {16, 24, 32, 40}, sigma_phi in {0, 1e-4, 1e-2, 0.05, 0.10, 0.20}, scan strides {1, 2, 3}.
+     non-wrapped padded grids (q_nyq = 3.0, 3.5 * q_probe, N in {24, 28, 32, 40}, full-grid and
+     observable-passband |q|<=2.95 q_probe / |q|<=2 q_probe inversions) as well as periodic wrapped
+     grids (q_nyq = 2 * q_probe, N in {16, 24, 32, 40}), sigma_phi in {0, 1e-4..0.20}, strides {1, 2, 3}.
   2. Exact analytical Bright-Field WPOA DQE (OBF/MF vs unweighted SSB+TO vs SSB-DO) proving
      F_BF(0) = diag(4 d_e DQE_OBF) and OBF/MF >= SSB+TO strictly under defocus (Cauchy-Schwarz).
-  3. Exact non-asymptotic finite-fluence bounds:
+  3. Non-asymptotic finite-fluence bounds and mean-field approximation:
      (a) Exact 1-mode BF+DF closed-form Poisson HCR sign-flip bound and hybrid 2x2 local+global
          Barankin bound;
      (b) Full multi-mode phase-grating exp(i phi) global sign-flip chi^2 check proving O(sigma_phi^4)
          dark-field cancellation;
-     (c) Exact Poisson-Rician (Laguerre) single-pixel marginal Fisher information and zero-free-parameter
-         self-consistent Cavity Marginal FI crossover DQE_cav(q; gamma, Delta_f);
-     (d) Exact Rayleigh-averaged sparse-count L2-amplitude dark-field bias alpha_DF(mu_DF).
+     (c) Exact multi-mode Mutual-Information Unattainability Bound (weak-phase Gaussian white-noise
+         limit, non-wrapped detector) verifying circularity E[Psi_DF^2]=0, trace sum(f_DF)=N_DF,
+         and single-pixel Exp-Poisson MI <= (1 - gamma_E) * mu_bar;
+     (d) Exact Poisson-Rician (Laguerre) single-pixel marginal Fisher information and zero-free-parameter
+         mean-field self-consistent Cavity Marginal FI approximation DQE_cav(q; gamma, Delta_f);
+     (e) Exact Rayleigh-averaged sparse-count L2-amplitude dark-field bias alpha_DF(mu_DF).
   4. Converged Monte Carlo benchmark (mode-wise unbiased DQE with Jackknife SE + debiased Varnavides
-     SSNR-DQE + aligned transfer gain) comparing unweighted SSB+TO, OBF/MF, exact Poisson-NLL MLE
-     (L-BFGS, from flat 0 and oracle phi_true), Poisson-MAP (using only sigma_phi^2), and
-     amplitude-L2 iterative ptychography (L-BFGS, Adam, and full-batch PIE [`batch_pie`]).
+     SSNR-DQE + aligned transfer gain) on both non-wrapped padded 40 mrad detectors and periodic
+     wrapped grids, comparing unweighted SSB+TO, OBF/MF, exact Poisson-NLL MLE (L-BFGS, from flat 0
+     and oracle phi_true), and amplitude-L2 iterative ptychography (L-BFGS, Adam, and full-batch PIE).
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \\
-      python3 submission/PC-010384/pc010384_analysis.py --mode quick --out submission/PC-010384/repro_quick.json
+      python3 pc010384_analysis.py --mode quick --out repro_quick.json
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \\
-      python3 submission/PC-010384/pc010384_analysis.py --mode full --out submission/PC-010384/repro_full.json
+      python3 pc010384_analysis.py --mode full --out repro_full.json
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -673,13 +679,149 @@ def verify_exact_identities():
             "abs_diff": abs(eta_ray - eta_exact_avg),
         }
 
+    # 6. Theorem 2b multi-mode mutual-information identities on non-wrapped 40 mrad detector (q_nyq = 3.5 q_probe)
+    N24 = 24
+    _, _, qm24p, _ = make_grid(N24, 3.5)
+    det24p = qm24p <= Q_DET_40 + 1e-12
+    psi24p, bf24p, _ = make_probe(qm24p, 96.0)
+    df24p = det24p & (~bf24p)
+    qx_i24 = np.arange(N24)[:, None]
+    qy_i24 = np.arange(N24)[None, :]
+    max_pseudo_df = 0.0
+    for kx, ky in np.argwhere(df24p):
+        val = np.sum(psi24p[(kx - qx_i24) % N24, (ky - qy_i24) % N24] * psi24p[(kx + qx_i24) % N24, (ky + qy_i24) % N24])
+        val -= psi24p[kx, ky] ** 2
+        max_pseudo_df = max(max_pseudo_df, abs(val))
+    obf24p, _, _, dp24p = analytical_dqe_curves(psi24p, bf24p, det24p)
+    f_df24p = 2.0 * (dp24p - obf24p)
+    f_df24p[0, 0] = 0.0
+    trace_fdf_err = float(abs(np.sum(f_df24p) - np.sum(df24p)))
+    # Check exact single-pixel Exp-Poisson MI <= (1 - gamma_E)*mu_bar
+    gamma_E = 0.5772156649015329
+    gx_mi, gw_mi = laggauss(48)
+    mi_check = {}
+    for mb in [1e-3, 1e-2, 0.1]:
+        H_I = (1.0 + mb) * np.log(1.0 + mb) - mb * np.log(mb)
+        EH_c = 0.0
+        for x, w in zip(gx_mi, gw_mi):
+            mu = mb * x
+            kmax = int(max(40, np.ceil(mu + 15.0 * np.sqrt(mu) + 25)))
+            ks = np.arange(0, kmax + 1, dtype=np.float64)
+            logp = -mu + ks * np.log(max(mu, 1e-300)) - gammaln(ks + 1.0)
+            p = np.exp(logp)
+            EH_c += w * (-float(np.sum(p * logp)))
+        mi_val = H_I - EH_c
+        mi_check[str(mb)] = {
+            "exact_mi_over_mb": float(mi_val / mb),
+            "ub_1_minus_gammaE": float(1.0 - gamma_E),
+            "gap_ub_minus_exact": float((1.0 - gamma_E) * mb - mi_val),
+        }
+
+    # 7. Theorem 2(d) exact Born Parseval diagonality Lambda(x) == sum_m f_df_m x_m^2 & sum_j |a_{j,m}|^2 == f_df_m
+    N12 = 12
+    _, _, qm12, _ = make_grid(N12, 3.5)
+    det12 = qm12 <= Q_DET_40 + 1e-12
+    psi12, bf12, _ = make_probe(qm12, 96.0)
+    df12 = det12 & (~bf12)
+    P0_12 = ifft2(psi12, norm="ortho")
+    U12, mm12 = real_fourier_basis(N12)
+    obf12, _, _, dp12 = analytical_dqe_curves(psi12, bf12, det12)
+    f_df12 = 2.0 * (dp12 - obf12); f_df12[0, 0] = 0.0
+    M12 = N12 * N12 - 1
+    f_df12_m = np.zeros(M12)
+    for (i, j), cols in mm12.items():
+        for c in cols:
+            f_df12_m[c] = f_df12[i, j]
+    x12 = np.random.default_rng(42).normal(0.0, 0.05, size=M12)
+    ew12 = np.empty((N12, N12, N12, N12), dtype=np.complex128)
+    _build_exit_waves(1j * (U12[:, 1:] @ x12).reshape(N12, N12), P0_12, ew12, 1)
+    Ps12 = fft2(ew12, axes=(-2, -1), norm="ortho")
+    lam_parseval_err = float(abs(np.sum((Ps12.real**2 + Ps12.imag**2)[:, :, df12]) - np.sum(f_df12_m * (x12 ** 2))))
+    max_ajm_err = 0.0
+    for m_idx in [0, 5, 17, 42, M12 - 1]:
+        _build_exit_waves(1j * U12[:, 1 + m_idx].reshape(N12, N12), P0_12, ew12, 1)
+        Psm = fft2(ew12, axes=(-2, -1), norm="ortho")
+        max_ajm_err = max(max_ajm_err, float(abs(np.sum((Psm.real**2 + Psm.imag**2)[:, :, df12]) - f_df12_m[m_idx])))
+
     return {
         "fim_bruteforce_err_bf": err_bf, "fim_bruteforce_err_df": err_df,
         "bf0_offdiag_max": offdiag_bf0, "bf0_vs_obf_err": err_obf,
         "fdf0_max": float(np.max(np.abs(F_df0))),
         "poisson_rician_rel_err": err_pr, "multimode_global_flip": flip_rows,
         "cavity_rayleigh_vs_exact_pr": cav_ray_vs_pr,
+        "mi_nonwrapped_df_pseudo_cov_max": float(max_pseudo_df),
+        "mi_trace_fdf_err": trace_fdf_err,
+        "mi_single_pixel_exp_poisson": mi_check,
+        "born_lambda_parseval_err": lam_parseval_err,
+        "born_ajm_norm_err": max_ajm_err,
     }
+
+
+def eval_fim_with_passbands(N, q_nyq_factor, df, det_name="circular_40mrad", sigma_phi=0.05, seed=100):
+    """Exact full-matrix FIM inversion plus observable-passband (|q|<=2.95 q_p) and |q|<=2 q_p sub-block inversions."""
+    _, _, q_mag, _ = make_grid(N, q_nyq_factor=q_nyq_factor)
+    det_mask = (q_mag <= Q_DET_40 + 1e-12) if det_name == "circular_40mrad" else np.ones((N, N), dtype=bool)
+    psi, bf_mask, N_alpha = make_probe(q_mag, df)
+    U, mm = real_fourier_basis(N)
+    dqe_obf, dqe_ssb, _, dqe_dp = analytical_dqe_curves(psi, bf_mask, det_mask)
+    phi = make_white_noise_phi(N, sigma_phi, np.random.default_rng(seed), True)
+    F_bf, F_df = exact_poisson_fim(phi, psi, det_mask, d_e=1.0)
+    F = F_bf + F_df
+    dqe_inv, dqe_diag, _, _, cond = invert_fim_dqe(F, U, mm, 1.0)
+    U_ndc = U[:, 1:]
+    F_f = 0.5 * (U_ndc.T @ F @ U_ndc + (U_ndc.T @ F @ U_ndc).T)
+    subs = {}
+    for label, qcut in [("sub_2p95qp", 2.95), ("sub_2p0qp", 2.0)]:
+        keep = sorted(set(c for (i, j), cols in mm.items() if q_mag[i, j] <= qcut * Q_PROBE + 1e-12 for c in cols))
+        F_sub = F_f[np.ix_(keep, keep)]
+        ev = np.linalg.eigvalsh(F_sub)
+        cond_s = float(ev[-1] / max(ev[0], 1e-30))
+        Finv_s = np.linalg.inv(F_sub) if ev[0] > 1e-11 * ev[-1] else np.linalg.pinv(F_sub, rcond=1e-11)
+        idx_map = {c: k for k, c in enumerate(keep)}
+        dqe_s = np.zeros((N, N))
+        for (i, j), cols in mm.items():
+            if cols[0] in idx_map:
+                v = float(np.mean([Finv_s[idx_map[c], idx_map[c]] for c in cols]))
+                dqe_s[i, j] = 1.0 / (4.0 * v) if v > 1e-15 else 0.0
+        subs[label] = {"n_modes": len(keep), "cond": cond_s, "crb_inv": radial_bin(dqe_s, q_mag).tolist()}
+    return {
+        "N": N, "q_nyq_factor": q_nyq_factor, "df_A": df, "det_name": det_name,
+        "N_alpha": N_alpha, "cond": cond,
+        "obf": radial_bin(dqe_obf, q_mag).tolist(),
+        "ssb_to": radial_bin(dqe_ssb, q_mag).tolist(),
+        "dp_diag": radial_bin(dqe_dp, q_mag).tolist(),
+        "crb_inv": radial_bin(dqe_inv, q_mag).tolist(),
+        "subs": subs,
+    }
+
+
+def continuum_mi_unattainability_bound(N=128, q_nyq_factor=3.5):
+    """High-resolution continuum non-wrapped 40 mrad OBF/SSB/DP and Theorem 2b MI unattainability bound."""
+    gamma_E = 0.5772156649015329
+    _, _, q_mag, _ = make_grid(N, q_nyq_factor=q_nyq_factor)
+    det_mask = q_mag <= Q_DET_40 + 1e-12
+    m2 = (q_mag > 0) & (q_mag <= 2.0 * Q_PROBE + 1e-12)
+    out = {}
+    for df in [0.0, 96.0, 144.0]:
+        psi, bf_mask, N_alpha = make_probe(q_mag, df)
+        obf, ssb, _, dp = analytical_dqe_curves(psi, bf_mask, det_mask)
+        f_df = 2.0 * (dp - obf)
+        obf_bar = float(np.mean(obf[m2]))
+        fdf_bar = float(np.mean(f_df[m2]))
+        dp_bar = float(np.mean(dp[m2]))
+        out[str(int(df))] = {
+            "N": N, "q_nyq_factor": q_nyq_factor, "N_alpha": N_alpha,
+            "obf": radial_bin(obf, q_mag).tolist(),
+            "ssb_to": radial_bin(ssb, q_mag).tolist(),
+            "dp_diag_40mrad": radial_bin(dp, q_mag).tolist(),
+            "max_obf_minus_ssb": float(np.max(obf - ssb)),
+            "passband_2qp_mi_bound": {
+                "obf_mean": obf_bar, "f_df_mean": fdf_bar, "dp_mean": dp_bar,
+                "mi_lim0_ub": float(obf_bar + 0.5 * (1.0 - gamma_E) * fdf_bar),
+                "df_fraction_ruled_out": float(gamma_E),
+            },
+        }
+    return out
 
 
 def precompute_gamma_bf(psi, bf_mask):
@@ -764,14 +906,31 @@ def eval_modewise_unbiased_dqe(Phi_hats, Phi_true, q_mag, bins, d_e):
     return dqe_all, se, varn_all, gain_all
 
 
-def run_mc_point(N, df, det_name, sigma_phi, gamma, M, methods=("obf", "ssb_to", "pois_mle", "amp_lbfgs"), stride=1, seed=1000):
-    _, _, q_mag, _ = make_grid(N, q_nyq_factor=2.0)
+def run_mc_point(N, df, det_name, sigma_phi, gamma, M, methods=("obf", "ssb_to", "pois_mle", "amp_lbfgs"),
+                 stride=1, seed=1000, q_nyq_factor=2.0, maxiter=120, q_cut=None):
+    _, _, q_mag, _ = make_grid(N, q_nyq_factor=q_nyq_factor)
     det_mask = (q_mag <= Q_DET_40 + 1e-12) if det_name == "circular_40mrad" else np.ones((N, N), dtype=bool)
+    bl_mask = ((q_mag > 0) & (q_mag <= q_cut * Q_PROBE + 1e-12)) if q_cut is not None else None
     psi, bf_mask, _ = make_probe(q_mag, df)
     P0 = ifft2(psi, norm="ortho")
     Gam_bf = precompute_gamma_bf(psi, bf_mask) if stride == 1 else None
     phi_true = make_white_noise_phi(N, sigma_phi, np.random.default_rng(12345 + N), constant_modulus=True)
+    if bl_mask is not None:
+        Phi_t = fft2(phi_true, norm="ortho")
+        Phi_t[~bl_mask] = 0.0
+        phi_true = ifft2(Phi_t, norm="ortho").real
+        phi_true -= np.mean(phi_true)
     Phi_true = fft2(phi_true, norm="ortho")
+
+    def _wrap_bl(base_fn):
+        if bl_mask is None:
+            return base_fn
+        def _fn(x):
+            loss, g = base_fn(x)
+            G = fft2(g.reshape(N, N), norm="ortho")
+            G[~bl_mask] = 0.0
+            return loss, ifft2(G, norm="ortho").real.ravel()
+        return _fn
 
     nR = N // stride
     ew = np.empty((nR, nR, N, N), dtype=np.complex128)
@@ -792,27 +951,27 @@ def run_mc_point(N, df, det_name, sigma_phi, gamma, M, methods=("obf", "ssb_to",
             _, P_s = direct_reconstruct(I_obs, Gam_bf, bf_mask, d_e, "ssb_to")
             res["ssb_to"].append(P_s)
         if "pois_mle" in methods:
-            fn = make_objective(I_obs, P0, det_mask, n_p, stride, "poisson", 0.0)
-            r = minimize(fn, np.zeros(N * N), jac=True, method="L-BFGS-B", options={"maxiter": 120, "ftol": 1e-11, "gtol": 1e-7})
+            fn = _wrap_bl(make_objective(I_obs, P0, det_mask, n_p, stride, "poisson", 0.0))
+            r = minimize(fn, np.zeros(N * N), jac=True, method="L-BFGS-B", options={"maxiter": maxiter, "ftol": 1e-11, "gtol": 1e-7})
             p = r.x.reshape(N, N); p -= np.mean(p)
             res["pois_mle"].append(fft2(p, norm="ortho"))
         if "pois_true" in methods:
-            fn = make_objective(I_obs, P0, det_mask, n_p, stride, "poisson", 0.0)
-            r = minimize(fn, phi_true.ravel().copy(), jac=True, method="L-BFGS-B", options={"maxiter": 120, "ftol": 1e-11, "gtol": 1e-7})
+            fn = _wrap_bl(make_objective(I_obs, P0, det_mask, n_p, stride, "poisson", 0.0))
+            r = minimize(fn, phi_true.ravel().copy(), jac=True, method="L-BFGS-B", options={"maxiter": maxiter, "ftol": 1e-11, "gtol": 1e-7})
             p = r.x.reshape(N, N); p -= np.mean(p)
             res["pois_true"].append(fft2(p, norm="ortho"))
         if "amp_lbfgs" in methods:
-            fn = make_objective(I_obs, P0, det_mask, n_p, stride, "amplitude", 0.0)
-            r = minimize(fn, np.zeros(N * N), jac=True, method="L-BFGS-B", options={"maxiter": 120, "ftol": 1e-11, "gtol": 1e-7})
+            fn = _wrap_bl(make_objective(I_obs, P0, det_mask, n_p, stride, "amplitude", 0.0))
+            r = minimize(fn, np.zeros(N * N), jac=True, method="L-BFGS-B", options={"maxiter": maxiter, "ftol": 1e-11, "gtol": 1e-7})
             p = r.x.reshape(N, N); p -= np.mean(p)
             res["amp_lbfgs"].append(fft2(p, norm="ortho"))
         if "amp_true" in methods:
-            fn = make_objective(I_obs, P0, det_mask, n_p, stride, "amplitude", 0.0)
-            r = minimize(fn, phi_true.ravel().copy(), jac=True, method="L-BFGS-B", options={"maxiter": 120, "ftol": 1e-11, "gtol": 1e-7})
+            fn = _wrap_bl(make_objective(I_obs, P0, det_mask, n_p, stride, "amplitude", 0.0))
+            r = minimize(fn, phi_true.ravel().copy(), jac=True, method="L-BFGS-B", options={"maxiter": maxiter, "ftol": 1e-11, "gtol": 1e-7})
             p = r.x.reshape(N, N); p -= np.mean(p)
             res["amp_true"].append(fft2(p, norm="ortho"))
         if "amp_adam" in methods:
-            fn = make_objective(I_obs, P0, det_mask, n_p, stride, "amplitude", 0.0)
+            fn = _wrap_bl(make_objective(I_obs, P0, det_mask, n_p, stride, "amplitude", 0.0))
             lr_a = 0.005 * (sigma_phi / 0.04) * min(1.0, max(0.25, 1.0 / np.sqrt(max(gamma, 0.05))))
             p = run_adam(fn, np.zeros(N * N), lr=lr_a, steps=160).reshape(N, N); p -= np.mean(p)
             res["amp_adam"].append(fft2(p, norm="ortho"))
@@ -820,7 +979,8 @@ def run_mc_point(N, df, det_name, sigma_phi, gamma, M, methods=("obf", "ssb_to",
             p = run_batch_pie_phase(I_obs, P0, det_mask, n_p, np.zeros(N * N), epochs=80, alpha=0.5).reshape(N, N); p -= np.mean(p)
             res["batch_pie"].append(fft2(p, norm="ortho"))
 
-    out = {"gamma": gamma, "d_e": d_e, "mu_df_mean": float(np.mean(mu_true[:, :, det_mask & (~bf_mask)])), "methods": {}}
+    out = {"q_nyq_factor": q_nyq_factor, "q_cut": q_cut, "det_name": det_name, "gamma": gamma, "d_e": d_e,
+           "mu_df_mean": float(np.mean(mu_true[:, :, det_mask & (~bf_mask)])), "methods": {}}
     for k in methods:
         dqe, se, varn, gain = eval_modewise_unbiased_dqe(np.array(res[k]), Phi_true, q_mag, DEFAULT_BINS, d_e)
         out["methods"][k] = {"dqe": dqe.tolist(), "se": se.tolist(), "dqe_varn": varn.tolist(), "gain": gain.tolist()}
@@ -830,15 +990,32 @@ def run_mc_point(N, df, det_name, sigma_phi, gamma, M, methods=("obf", "ssb_to",
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["quick", "full"], default="quick")
-    parser.add_argument("--out", default="submission/PC-010384/repro_quick.json")
+    parser.add_argument("--out", default="repro_quick.json")
     args = parser.parse_args()
     t0 = time.time()
 
     summary = {"mode": args.mode, "lam_A": LAM, "q_probe_invA": Q_PROBE}
     summary["identity_checks"] = verify_exact_identities()
-    print("[IDENTITIES]", {k: v for k, v in summary["identity_checks"].items() if k != "multimode_global_flip"})
+    summary["continuum_mi_bound"] = continuum_mi_unattainability_bound()
+    print("[IDENTITIES]", {k: v for k, v in summary["identity_checks"].items()
+                            if k not in ("multimode_global_flip", "cavity_rayleigh_vs_exact_pr")})
 
-    # 1. Exact FIM check (N=16, 24, 32 in quick; also 40 in full)
+    # 1a. Non-wrapped padded circular 40 mrad FIM (headline physical detector; N=24, 32 in quick; 24, 28, 32, 40 in full)
+    Ns_pad = [24, 32] if args.mode == "quick" else [24, 28, 32, 40]
+    fim_pad = {}
+    for qfac in [3.5, 3.0]:
+        dfs_pad = [96.0] if (args.mode == "quick" and qfac == 3.0) else [0.0, 96.0, 144.0]
+        for df in dfs_pad:
+            key = f"qfac{qfac}_df{int(df)}"
+            fim_pad[key] = {}
+            for N in Ns_pad:
+                r = eval_fim_with_passbands(N, qfac, df, "circular_40mrad", 0.05, 100)
+                fim_pad[key][str(N)] = r
+                print(f"[PAD-FIM] {key:14s} N={N:2d}: DP={np.round(r['dp_diag'],3)} ALL={np.round(r['crb_inv'],3)} "
+                      f"S2.95={np.round(r['subs']['sub_2p95qp']['crb_inv'],3)} S2.0={np.round(r['subs']['sub_2p0qp']['crb_inv'],3)}")
+    summary["fim_padded_nonwrapped_40mrad"] = fim_pad
+
+    # 1b. Periodic wrapped q_nyq = 2 q_probe FIM comparison (N=16, 24, 32 in quick; also 40 in full)
     Ns_fim = [16, 24, 32] if args.mode == "quick" else [16, 24, 32, 40]
     fim_out = {}
     for det_name in ["circular_40mrad", "full_square"]:
@@ -861,11 +1038,12 @@ def main():
                     "dp_diag": radial_bin(dqe_dp, q_mag).tolist(),
                     "crb_inv": radial_bin(dqe_inv, q_mag).tolist(),
                 }
-                print(f"[FIM] {det_name:15s} df={df:5.1f} N={N:2d}: OBF={np.round(radial_bin(dqe_obf,q_mag),3)} "
+                print(f"[FIM-WRAPPED] {det_name:15s} df={df:5.1f} N={N:2d}: OBF={np.round(radial_bin(dqe_obf,q_mag),3)} "
                       f"SSB={np.round(radial_bin(dqe_ssb,q_mag),3)} CRB_inv={np.round(radial_bin(dqe_inv,q_mag),3)}")
+    summary["fim_wrapped_qnyq2"] = fim_out
     summary["fim"] = fim_out
 
-    # 1b. Table 1 sigma_phi discontinuity sweep at N=24, df=96 A
+    # 1c. Table 1 sigma_phi discontinuity sweep at N=24, df=96 A (wrapped q_nyq=2)
     _, _, q_mag24, _ = make_grid(24, 2.0)
     psi24, _, _ = make_probe(q_mag24, 96.0)
     U24, mm24 = real_fourier_basis(24)
@@ -884,7 +1062,7 @@ def main():
             }
     summary["sigma_sweep_N24_df96"] = sig_sweep_out
 
-    # 2. Exact Bounds & Cavity Theory
+    # 2. Exact Bounds & Mean-Field Cavity Approximation
     summary["one_mode_barankin"] = one_mode_barankin_bound()
     summary["sparse_amp_bias"] = sparse_amplitude_bias()
     summary["kappa_bf_low_fluence"] = kappa_bf_low_fluence()
@@ -904,7 +1082,7 @@ def main():
             }
     summary["cavity_N32_full"] = cav_out
 
-    # 3. Monte Carlo Verification (quick: N=16 M=60 key points + oracle/optimizer check + N=24 gamma=3; full: broader)
+    # 3. Monte Carlo Verification (wrapped full-square + non-wrapped padded 40 mrad checks)
     mc_out = {}
     M_q = 60 if args.mode == "quick" else 100
     gammas_mc = [0.05, 0.8, 3.0, 15.0, 80.0] if args.mode == "quick" else [0.01, 0.05, 0.2, 0.8, 3.0, 15.0, 80.0, 400.0]
@@ -916,17 +1094,23 @@ def main():
                 meths = ("obf", "ssb_to", "pois_mle", "pois_true", "amp_lbfgs", "amp_true", "amp_adam", "batch_pie")
             r = run_mc_point(16, df, "full_square", 0.04, g, M_q, methods=meths, seed=10000 + gi * 100 + int(df))
             mc_out[f"N16_df{int(df)}"][str(g)] = r
-            print(f"[MC] N=16 df={df:4.0f} gam={g:6.2f}: pois={np.round(r['methods']['pois_mle']['dqe'],3)} "
+            print(f"[MC-WRAPPED] N=16 df={df:4.0f} gam={g:6.2f}: pois={np.round(r['methods']['pois_mle']['dqe'],3)} "
                   f"amp={np.round(r['methods']['amp_lbfgs']['dqe'],3)} obf={np.round(r['methods']['obf']['dqe'],3)}")
     r24 = run_mc_point(24, 96.0, "full_square", 0.04, 3.0, 30 if args.mode == "quick" else 50,
                        methods=("obf", "ssb_to", "pois_mle", "pois_true", "amp_lbfgs", "amp_true"), seed=50024)
-    mc_out["N24_df96_gam3"] = r24
-    print(f"[MC] N=24 df=  96 gam=  3.00: pois={np.round(r24['methods']['pois_mle']['dqe'],3)} "
+    mc_out["N24_df96_gam3_wrapped"] = r24
+    print(f"[MC-WRAPPED] N=24 df=  96 gam=  3.00: pois={np.round(r24['methods']['pois_mle']['dqe'],3)} "
           f"amp={np.round(r24['methods']['amp_lbfgs']['dqe'],3)} amp_true={np.round(r24['methods']['amp_true']['dqe'],3)}")
+    # Non-wrapped padded 40 mrad circular detector MC check
+    r24_pad = run_mc_point(24, 96.0, "circular_40mrad", 0.04, 3.0, 16 if args.mode == "quick" else 32,
+                           methods=("obf", "pois_mle", "amp_lbfgs", "amp_true"), seed=60024, q_nyq_factor=3.0, maxiter=160)
+    mc_out["N24_qfac3p0_df96_gam3_nonwrapped40"] = r24_pad
+    print(f"[MC-NONWRAP40] N=24 q3.0 df=96 gam=3.00: pois={np.round(r24_pad['methods']['pois_mle']['dqe'],3)} "
+          f"amp={np.round(r24_pad['methods']['amp_lbfgs']['dqe'],3)} amp_true={np.round(r24_pad['methods']['amp_true']['dqe'],3)}")
     summary["mc"] = mc_out
     summary["elapsed_s"] = time.time() - t0
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w") as f:
         json.dump(summary, f, indent=2)
     print(f"Done in {summary['elapsed_s']:.1f}s -> {args.out}")
