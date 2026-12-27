@@ -1,0 +1,352 @@
+{
+  "source": "S. Mossa, E. La Nave, H. E. Stanley, C. Donati, F. Sciortino, and P. Tartaglia, Phys. Rev. E 65, 041205 (2002), Fig. 15, Fig. 14, Tables I-II (arXiv:cond-mat/0111519)",
+  "notes": "Vector-extracted coordinates from fig15.eps (rigid 3-site Lewis-Wahnstrom ortho-terphenyl, N=343 molecules): x = 10^5/(T S_c) in mol/J, y = log10(D / [cm^2/s]). Temperatures from Table II; ideal MCT T_c from fig14.eps.",
+  "isochores": {
+    "rho_1": {
+      "rho_g_cm3": 1.036,
+      "V_nm3": 126.647,
+      "T_c_K": 172.24,
+      "T_min_over_Tc": 0.987,
+      "points": [
+        {
+          "T_K": 300,
+          "x_1e5_over_TSc": 10.5133,
+          "log10_D_cm2_s": -5.9819,
+          "Sc_over_R": 3.813
+        },
+        {
+          "T_K": 280,
+          "x_1e5_over_TSc": 11.4159,
+          "log10_D_cm2_s": -6.1119,
+          "Sc_over_R": 3.763
+        },
+        {
+          "T_K": 260,
+          "x_1e5_over_TSc": 12.4071,
+          "log10_D_cm2_s": -6.2993,
+          "Sc_over_R": 3.728
+        },
+        {
+          "T_K": 240,
+          "x_1e5_over_TSc": 13.7522,
+          "log10_D_cm2_s": -6.517,
+          "Sc_over_R": 3.644
+        },
+        {
+          "T_K": 220,
+          "x_1e5_over_TSc": 15.4071,
+          "log10_D_cm2_s": -6.8828,
+          "Sc_over_R": 3.548
+        },
+        {
+          "T_K": 210,
+          "x_1e5_over_TSc": 16.5221,
+          "log10_D_cm2_s": -7.0522,
+          "Sc_over_R": 3.466
+        },
+        {
+          "T_K": 195,
+          "x_1e5_over_TSc": 18.3982,
+          "log10_D_cm2_s": -7.5571,
+          "Sc_over_R": 3.352
+        },
+        {
+          "T_K": 190,
+          "x_1e5_over_TSc": 19.1504,
+          "log10_D_cm2_s": -7.7596,
+          "Sc_over_R": 3.305
+        },
+        {
+          "T_K": 185,
+          "x_1e5_over_TSc": 19.6903,
+          "log10_D_cm2_s": -7.941,
+          "Sc_over_R": 3.302
+        },
+        {
+          "T_K": 170,
+          "x_1e5_over_TSc": 22.1504,
+          "log10_D_cm2_s": -8.2646,
+          "Sc_over_R": 3.194
+        }
+      ]
+    },
+    "rho_2": {
+      "rho_g_cm3": 1.06,
+      "V_nm3": 123.883,
+      "T_c_K": 197.76,
+      "T_min_over_Tc": 0.9608,
+      "points": [
+        {
+          "T_K": 360,
+          "x_1e5_over_TSc": 8.9204,
+          "log10_D_cm2_s": -5.9214,
+          "Sc_over_R": 3.745
+        },
+        {
+          "T_K": 340,
+          "x_1e5_over_TSc": 9.5487,
+          "log10_D_cm2_s": -6.0816,
+          "Sc_over_R": 3.705
+        },
+        {
+          "T_K": 320,
+          "x_1e5_over_TSc": 10.2478,
+          "log10_D_cm2_s": -6.2298,
+          "Sc_over_R": 3.668
+        },
+        {
+          "T_K": 300,
+          "x_1e5_over_TSc": 11.1239,
+          "log10_D_cm2_s": -6.4203,
+          "Sc_over_R": 3.604
+        },
+        {
+          "T_K": 280,
+          "x_1e5_over_TSc": 12.177,
+          "log10_D_cm2_s": -6.6924,
+          "Sc_over_R": 3.528
+        },
+        {
+          "T_K": 250,
+          "x_1e5_over_TSc": 14.1858,
+          "log10_D_cm2_s": -7.2094,
+          "Sc_over_R": 3.391
+        },
+        {
+          "T_K": 230,
+          "x_1e5_over_TSc": 15.9646,
+          "log10_D_cm2_s": -7.7113,
+          "Sc_over_R": 3.276
+        },
+        {
+          "T_K": 210,
+          "x_1e5_over_TSc": 18.1681,
+          "log10_D_cm2_s": -8.2434,
+          "Sc_over_R": 3.152
+        },
+        {
+          "T_K": 200,
+          "x_1e5_over_TSc": 19.5841,
+          "log10_D_cm2_s": -8.7664,
+          "Sc_over_R": 3.071
+        },
+        {
+          "T_K": 190,
+          "x_1e5_over_TSc": 21.292,
+          "log10_D_cm2_s": -9.2744,
+          "Sc_over_R": 2.973
+        }
+      ]
+    },
+    "rho_3": {
+      "rho_g_cm3": 1.083,
+      "V_nm3": 121.12,
+      "T_c_K": 234.49,
+      "T_min_over_Tc": 0.9808,
+      "points": [
+        {
+          "T_K": 410,
+          "x_1e5_over_TSc": 7.8673,
+          "log10_D_cm2_s": -5.994,
+          "Sc_over_R": 3.729
+        },
+        {
+          "T_K": 380,
+          "x_1e5_over_TSc": 8.6195,
+          "log10_D_cm2_s": -6.1754,
+          "Sc_over_R": 3.672
+        },
+        {
+          "T_K": 360,
+          "x_1e5_over_TSc": 9.2035,
+          "log10_D_cm2_s": -6.3507,
+          "Sc_over_R": 3.63
+        },
+        {
+          "T_K": 340,
+          "x_1e5_over_TSc": 9.9115,
+          "log10_D_cm2_s": -6.5533,
+          "Sc_over_R": 3.569
+        },
+        {
+          "T_K": 320,
+          "x_1e5_over_TSc": 10.7434,
+          "log10_D_cm2_s": -6.8103,
+          "Sc_over_R": 3.498
+        },
+        {
+          "T_K": 300,
+          "x_1e5_over_TSc": 11.7788,
+          "log10_D_cm2_s": -7.2154,
+          "Sc_over_R": 3.404
+        },
+        {
+          "T_K": 280,
+          "x_1e5_over_TSc": 12.9823,
+          "log10_D_cm2_s": -7.6417,
+          "Sc_over_R": 3.309
+        },
+        {
+          "T_K": 260,
+          "x_1e5_over_TSc": 14.4956,
+          "log10_D_cm2_s": -8.1708,
+          "Sc_over_R": 3.191
+        },
+        {
+          "T_K": 240,
+          "x_1e5_over_TSc": 16.5044,
+          "log10_D_cm2_s": -8.9146,
+          "Sc_over_R": 3.036
+        },
+        {
+          "T_K": 230,
+          "x_1e5_over_TSc": 17.5841,
+          "log10_D_cm2_s": -9.4104,
+          "Sc_over_R": 2.974
+        }
+      ]
+    },
+    "rho_4": {
+      "rho_g_cm3": 1.108,
+      "V_nm3": 118.356,
+      "T_c_K": 282.44,
+      "T_min_over_Tc": 0.9913,
+      "points": [
+        {
+          "T_K": 480,
+          "x_1e5_over_TSc": 6.7965,
+          "log10_D_cm2_s": -5.9909,
+          "Sc_over_R": 3.687
+        },
+        {
+          "T_K": 460,
+          "x_1e5_over_TSc": 7.1327,
+          "log10_D_cm2_s": -6.1361,
+          "Sc_over_R": 3.666
+        },
+        {
+          "T_K": 440,
+          "x_1e5_over_TSc": 7.531,
+          "log10_D_cm2_s": -6.2479,
+          "Sc_over_R": 3.63
+        },
+        {
+          "T_K": 420,
+          "x_1e5_over_TSc": 7.9646,
+          "log10_D_cm2_s": -6.3961,
+          "Sc_over_R": 3.595
+        },
+        {
+          "T_K": 400,
+          "x_1e5_over_TSc": 8.4779,
+          "log10_D_cm2_s": -6.6107,
+          "Sc_over_R": 3.547
+        },
+        {
+          "T_K": 380,
+          "x_1e5_over_TSc": 9.0708,
+          "log10_D_cm2_s": -6.8254,
+          "Sc_over_R": 3.489
+        },
+        {
+          "T_K": 360,
+          "x_1e5_over_TSc": 9.7788,
+          "log10_D_cm2_s": -7.1005,
+          "Sc_over_R": 3.416
+        },
+        {
+          "T_K": 340,
+          "x_1e5_over_TSc": 10.5929,
+          "log10_D_cm2_s": -7.418,
+          "Sc_over_R": 3.339
+        },
+        {
+          "T_K": 320,
+          "x_1e5_over_TSc": 11.6106,
+          "log10_D_cm2_s": -8.0892,
+          "Sc_over_R": 3.237
+        },
+        {
+          "T_K": 300,
+          "x_1e5_over_TSc": 12.7611,
+          "log10_D_cm2_s": -8.709,
+          "Sc_over_R": 3.142
+        },
+        {
+          "T_K": 280,
+          "x_1e5_over_TSc": 14.2478,
+          "log10_D_cm2_s": -9.6432,
+          "Sc_over_R": 3.015
+        }
+      ]
+    },
+    "rho_5": {
+      "rho_g_cm3": 1.135,
+      "V_nm3": 115.593,
+      "T_c_K": 323.82,
+      "T_min_over_Tc": 0.9882,
+      "points": [
+        {
+          "T_K": 530,
+          "x_1e5_over_TSc": 6.3274,
+          "log10_D_cm2_s": -6.2056,
+          "Sc_over_R": 3.586
+        },
+        {
+          "T_K": 480,
+          "x_1e5_over_TSc": 7.0796,
+          "log10_D_cm2_s": -6.4898,
+          "Sc_over_R": 3.539
+        },
+        {
+          "T_K": 460,
+          "x_1e5_over_TSc": 7.469,
+          "log10_D_cm2_s": -6.7135,
+          "Sc_over_R": 3.501
+        },
+        {
+          "T_K": 440,
+          "x_1e5_over_TSc": 7.9027,
+          "log10_D_cm2_s": -6.9463,
+          "Sc_over_R": 3.459
+        },
+        {
+          "T_K": 420,
+          "x_1e5_over_TSc": 8.3982,
+          "log10_D_cm2_s": -7.2698,
+          "Sc_over_R": 3.41
+        },
+        {
+          "T_K": 400,
+          "x_1e5_over_TSc": 8.9292,
+          "log10_D_cm2_s": -7.542,
+          "Sc_over_R": 3.367
+        },
+        {
+          "T_K": 380,
+          "x_1e5_over_TSc": 9.5929,
+          "log10_D_cm2_s": -7.9138,
+          "Sc_over_R": 3.299
+        },
+        {
+          "T_K": 360,
+          "x_1e5_over_TSc": 10.292,
+          "log10_D_cm2_s": -8.5004,
+          "Sc_over_R": 3.246
+        },
+        {
+          "T_K": 340,
+          "x_1e5_over_TSc": 11.3186,
+          "log10_D_cm2_s": -9.0325,
+          "Sc_over_R": 3.125
+        },
+        {
+          "T_K": 320,
+          "x_1e5_over_TSc": 12.2743,
+          "log10_D_cm2_s": -9.5344,
+          "Sc_over_R": 3.062
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "source": "R. Simon, J.-L. Barrat, and L. Berthier, Phys. Rev. X 16, 011035 (2026), Fig. 8 (arXiv:2506.21290)",
+  "notes": "Vector-extracted blue-circle series ('Our model'): x = tau_2 / tau_o, y = D_t * tau_2 / (D_t * tau_2)^high. Calibration tau_o = tau_2(Fig5)/x(Fig8) = 9.229607 across T in [0.97, 2.00] (relative std 5.6e-7). D_high_over_D = (tau_2/tau_o)/se_ratio = D_t(T_o)/(D_t(T)) up to constant factor.",
+  "tau_o_fig8": 9.229607,
+  "tau_o_rel_std": 5.6e-07,
+  "points": [
+    {
+      "T": 3.0,
+      "tau_2_over_tau_o": 0.350934,
+      "tau_2": 3.239,
+      "se_ratio": 1.066969,
+      "D_high_over_D": 0.328907
+    },
+    {
+      "T": 2.0,
+      "tau_2_over_tau_o": 1.226039,
+      "tau_2": 11.3159,
+      "se_ratio": 1.021905,
+      "D_high_over_D": 1.199757
+    },
+    {
+      "T": 1.6,
+      "tau_2_over_tau_o": 3.868103,
+      "tau_2": 35.7011,
+      "se_ratio": 1.0,
+      "D_high_over_D": 3.868103
+    },
+    {
+      "T": 1.4,
+      "tau_2_over_tau_o": 12.122239,
+      "tau_2": 111.8835,
+      "se_ratio": 0.990373,
+      "D_high_over_D": 12.240076
+    },
+    {
+      "T": 1.3,
+      "tau_2_over_tau_o": 30.27163,
+      "tau_2": 279.3952,
+      "se_ratio": 0.979977,
+      "D_high_over_D": 30.890149
+    },
+    {
+      "T": 1.2,
+      "tau_2_over_tau_o": 130.097028,
+      "tau_2": 1200.7444,
+      "se_ratio": 1.061335,
+      "D_high_over_D": 122.578624
+    },
+    {
+      "T": 1.15,
+      "tau_2_over_tau_o": 326.389215,
+      "tau_2": 3012.4442,
+      "se_ratio": 1.055313,
+      "D_high_over_D": 309.281762
+    },
+    {
+      "T": 1.1,
+      "tau_2_over_tau_o": 1114.973995,
+      "tau_2": 10290.7718,
+      "se_ratio": 1.122069,
+      "D_high_over_D": 993.676788
+    },
+    {
+      "T": 1.05,
+      "tau_2_over_tau_o": 4998.450972,
+      "tau_2": 46133.738,
+      "se_ratio": 1.183853,
+      "D_high_over_D": 4222.187609
+    },
+    {
+      "T": 1.0,
+      "tau_2_over_tau_o": 26418.066869,
+      "tau_2": 243828.3743,
+      "se_ratio": 1.319913,
+      "D_high_over_D": 20015.007689
+    },
+    {
+      "T": 0.97,
+      "tau_2_over_tau_o": 91867.067401,
+      "tau_2": 847896.9264,
+      "se_ratio": 1.361948,
+      "D_high_over_D": 67452.694667
+    },
+    {
+      "T": 0.95,
+      "tau_2_over_tau_o": 222823.413708,
+      "tau_2": 2056572.5342,
+      "se_ratio": 1.8077,
+      "D_high_over_D": 123263.524966
+    }
+  ]
+}
