@@ -3,13 +3,13 @@
 analyze.py — Comprehensive statistical analysis & convergence tables for PC-006002
 ("Does rapid compression of a dilute hard-sphere fluid produce Gardner marginality?")
 
-Reads raw simulation CSVs from a data directory (default: .tmp/PC-006002/data/prod),
+Reads raw per-sample simulation CSVs from a data directory (default: <script_dir>/data),
 computes bootstrap uncertainties (300 resamples over independent disorder realizations),
-exact within-sample vs sample-to-sample clone susceptibilities chi_AB, Ornstein-Zernike
-spatial correlation lengths xi_AB / sigma_bar from S_AB(k), decompression reversibility,
-ultrametricity z-scores, in-flight branching observables, and static gap-distribution scalings.
+exact within-sample vs sample-to-sample clone susceptibilities chi_AB (lab-frame q,
+drift-filtered cage-relative q_CR, unbounded CR, and backbone), spatial structure factors
+S_AB(k), decompression reversibility, ultrametricity z-scores, and in-flight branching.
 
-Writes compact summary JSON/CSV files and publication-quality figures into submission/PC-006002/.
+Writes compact summary CSV files into the output directory (default: <script_dir>).
 """
 import glob
 import json
@@ -20,8 +20,9 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import curve_fit
 
-DATA_DIR = sys.argv[1] if len(sys.argv) > 1 else ".tmp/PC-006002/data/prod"
-OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else "submission/PC-006002"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SCRIPT_DIR, "data")
+OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else SCRIPT_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
@@ -125,6 +126,16 @@ def summarize_thermal(prefix, cw_sel=None):
         chi_q_in, chi_q_in_se = bootstrap_stat(grp, lambda g: chi_in_fn(g, "q_ab_var_in", "q_ab_i_var"))
         chi_q_tot, chi_q_tot_se = bootstrap_stat(grp, lambda g: chi_tot_fn(g, "q_ab_mean", "q_ab_var_in", "q_ab_i_var"))
         chi_q_disj, chi_q_disj_se = bootstrap_stat(grp, lambda g: chi_in_fn(g, "disj_q_var_in", "q_ab_i_var"))
+        chi_CR_in, chi_CR_in_se = bootstrap_stat(grp, lambda g: chi_in_fn(g, "Delta_ab_CR_var_in", "Delta_ab_CR_i_var"))
+        has_qcr = "q_ab_CR_var_in" in grp.columns
+        if has_qcr:
+            chi_qCR_in, chi_qCR_in_se = bootstrap_stat(grp, lambda g: chi_in_fn(g, "q_ab_CR_var_in", "q_ab_CR_i_var"))
+            chi_qCR_tot, chi_qCR_tot_se = bootstrap_stat(grp, lambda g: chi_tot_fn(g, "q_ab_CR_mean", "q_ab_CR_var_in", "q_ab_CR_i_var"))
+            chi_qCR_disj, chi_qCR_disj_se = bootstrap_stat(grp, lambda g: chi_in_fn(g, "disj_qCR_var_in", "q_ab_CR_i_var"))
+            sk_qcr1_m, sk_qcr1_se = bootstrap_stat(grp, lambda g: float(g["Sk_qCR_1"].mean()))
+        else:
+            chi_qCR_in = chi_qCR_in_se = chi_qCR_tot = chi_qCR_tot_se = chi_qCR_disj = chi_qCR_disj_se = np.nan
+            sk_qcr1_m = sk_qcr1_se = np.nan
 
         # Spatial structure factors & OZ correlation length
         sk_q = [float(grp[f"Sk_q_{n2}"].mean()) for n2 in n2_shells]
@@ -191,6 +202,11 @@ def summarize_thermal(prefix, cw_sel=None):
             "chi_q_in": chi_q_in, "chi_q_in_se": chi_q_in_se,
             "chi_q_tot": chi_q_tot, "chi_q_tot_se": chi_q_tot_se,
             "chi_q_disj": chi_q_disj, "chi_q_disj_se": chi_q_disj_se,
+            "chi_CR_in": chi_CR_in, "chi_CR_in_se": chi_CR_in_se,
+            "chi_qCR_in": chi_qCR_in, "chi_qCR_in_se": chi_qCR_in_se,
+            "chi_qCR_tot": chi_qCR_tot, "chi_qCR_tot_se": chi_qCR_tot_se,
+            "chi_qCR_disj": chi_qCR_disj, "chi_qCR_disj_se": chi_qCR_disj_se,
+            "Sk_qCR_1": sk_qcr1_m, "Sk_qCR_1_se": sk_qcr1_se,
             "Sk_q_1": sk_q1_m, "Sk_q_1_se": sk_q1_se,
             "Sk_q_2": sk_q[1], "Sk_q_3": sk_q[2], "Sk_q_4": sk_q[3],
             "Sk_bb_1": sk_bb1_m, "Sk_bb_1_se": sk_bb1_se,
@@ -368,8 +384,7 @@ def main():
 
     if all_dec:
         dec = pd.concat(all_dec, ignore_index=True)
-        dec.to_csv(os.path.join(OUT_DIR, "summary_decomp.csv"), index=False)
-        print("\n--- DECOMPRESSION REVERSIBILITY SUMMARY ---")
+        print("\n--- DECOMPRESSION REVERSIBILITY SUMMARY (per-run; pooled summary written by make_figures.py) ---")
         for tag, g in dec.groupby("tag"):
             print(f"\n[{tag}]")
             for _, r in g.iterrows():

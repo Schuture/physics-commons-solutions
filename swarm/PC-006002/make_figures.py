@@ -1,21 +1,33 @@
 #!/usr/bin/env python3
 """
-make_figures.py — Extended statistical analysis (including phonon-control cage-relative chi_CR,
-waiting-time growth chi(cw), power-law FSS fits, Wang-Pan-Jin gap scaling rho(h)) and
-publication-quality figures for PC-006002.
+make_figures.py — Complete statistical analysis (including drift-filtered cage-relative
+bounded overlap chi_qCR, independent-seed replicate spread, matched-pressure cross-protocol
+comparisons, power-law FSS fits, decompression reversibility, and Wang-Pan-Jin gap scaling)
+and publication-quality figures for PC-006002.
+
+Usage:
+  python3 make_figures.py [DATA_DIR] [OUT_DIR]
+Defaults:
+  DATA_DIR = <script_dir>/data
+  OUT_DIR  = <script_dir>
 """
 import glob
+import io
 import math
 import os
+import re
 import sys
 import numpy as np
 import pandas as pd
+from scipy import stats
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 
-DATA_DIR = sys.argv[1] if len(sys.argv) > 1 else ".tmp/PC-006002/data/prod"
-OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else "submission/PC-006002"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SCRIPT_DIR, "data")
+OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else SCRIPT_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
@@ -23,20 +35,30 @@ def sigma_bar_over_L(N, phi):
     return ((72.0 * phi) / (13.0 * math.pi * N)) ** (1.0 / 3.0)
 
 
-def load_combined_pairs(tags):
+def discover_scheme_files(scheme, N):
+    """Find all *_pairs.csv files in DATA_DIR for a given (scheme, N), e.g., LS_N128_r1, LS_N128."""
+    pattern1 = os.path.join(DATA_DIR, f"{scheme}_N{N}_r*_pairs.csv")
+    pattern2 = os.path.join(DATA_DIR, f"{scheme}_N{N}_pairs.csv")
+    files = sorted(glob.glob(pattern1))
+    if not files and os.path.exists(pattern2):
+        files = [pattern2]
+    return [f for f in files if os.path.getsize(f) > 100]
+
+
+def load_pairs_files(files):
     dfs = []
-    for t in tags:
-        p = os.path.join(DATA_DIR, f"{t}_pairs.csv")
-        if os.path.exists(p) and os.path.getsize(p) > 100:
-            d = pd.read_csv(p)
-            d["src_tag"] = t
-            # Offset sample id so combined datasets keep distinct disorder realizations
-            d["uid"] = t + "_" + d["sample"].astype(str)
-            dfs.append(d)
+    for f in files:
+        tag = os.path.basename(f)[:-len("_pairs.csv")]
+        d = pd.read_csv(f)
+        if d.empty:
+            continue
+        d["src_tag"] = tag
+        d["uid"] = tag + "_" + d["sample"].astype(str)
+        dfs.append(d)
     return pd.concat(dfs, ignore_index=True) if dfs else pd.DataFrame()
 
 
-def boot_mean_se(vals, n_boot=300, seed=7):
+def boot_mean_se(vals, n_boot=1000, seed=7):
     a = np.asarray(vals, dtype=float)
     a = a[np.isfinite(a)]
     if len(a) == 0:
@@ -49,7 +71,7 @@ def boot_mean_se(vals, n_boot=300, seed=7):
     return m, float(np.std(a[idx].mean(axis=1), ddof=1))
 
 
-def boot_ratio_stat(df_g, fn, n_boot=300, seed=11):
+def boot_ratio_stat(df_g, fn, n_boot=1000, seed=11):
     n = len(df_g)
     if n == 0:
         return np.nan, np.nan
@@ -69,6 +91,8 @@ def compute_detailed_table(df, cw_sel=512):
     if df.empty:
         return pd.DataFrame()
     sub = df[df["cw"] == cw_sel].copy()
+    if sub.empty:
+        return pd.DataFrame()
     rows = []
     for zi, g in sub.groupby("z_idx"):
         N = int(g["N"].iloc[0])
@@ -98,6 +122,22 @@ def compute_detailed_table(df, cw_sel=512):
         cq_in, cq_in_se = boot_ratio_stat(g, mk_chi_in("q_ab_var_in", "q_ab_i_var"))
         cq_tot, cq_tot_se = boot_ratio_stat(g, mk_chi_tot("q_ab_mean", "q_ab_var_in", "q_ab_i_var"))
         cq_disj, cq_disj_se = boot_ratio_stat(g, mk_chi_in("disj_q_var_in", "q_ab_i_var"))
+
+        has_qcr = ("q_ab_CR_var_in" in g.columns) and g["q_ab_CR_var_in"].notna().all()
+        if has_qcr:
+            cqcr_in, cqcr_in_se = boot_ratio_stat(g, mk_chi_in("q_ab_CR_var_in", "q_ab_CR_i_var"))
+            cqcr_tot, cqcr_tot_se = boot_ratio_stat(g, mk_chi_tot("q_ab_CR_mean", "q_ab_CR_var_in", "q_ab_CR_i_var"))
+            cqcr_disj, cqcr_disj_se = boot_ratio_stat(g, mk_chi_in("disj_qCR_var_in", "q_ab_CR_i_var"))
+            skqcr1, skqcr1_se = boot_mean_se(g["Sk_qCR_1"])
+            skqcr2, skqcr2_se = boot_mean_se(g["Sk_qCR_2"])
+            skqcr3, _ = boot_mean_se(g["Sk_qCR_3"])
+            skqcr4, _ = boot_mean_se(g["Sk_qCR_4"])
+            skqcr5, _ = boot_mean_se(g["Sk_qCR_5"])
+            skqcr6, _ = boot_mean_se(g["Sk_qCR_6"])
+        else:
+            cqcr_in = cqcr_in_se = cqcr_tot = cqcr_tot_se = cqcr_disj = cqcr_disj_se = np.nan
+            skqcr1 = skqcr1_se = skqcr2 = skqcr2_se = skqcr3 = skqcr4 = skqcr5 = skqcr6 = np.nan
+
         ccr_in, ccr_in_se = boot_ratio_stat(g, mk_chi_in("Delta_ab_CR_var_in", "Delta_ab_CR_i_var"))
         ccr_tot, ccr_tot_se = boot_ratio_stat(g, mk_chi_tot("Delta_ab_CR_mean", "Delta_ab_CR_var_in", "Delta_ab_CR_i_var"))
         cbb_in, cbb_in_se = boot_ratio_stat(g, mk_chi_in("Delta_ab_bb_var_in", "Delta_ab_bb_i_var", True))
@@ -116,24 +156,46 @@ def compute_detailed_table(df, cw_sel=512):
         dab_d, dab_d_se = boot_ratio_stat(g, lambda c: np.mean(c["Delta_ab_mean"]) / max(np.mean(c["Delta"]), 1e-30))
         dcr_d, _ = boot_ratio_stat(g, lambda c: np.mean(c["Delta_ab_CR_mean"]) / max(np.mean(c["Delta_CR"]), 1e-30))
 
-        # Short-time cw=16 values for waiting-time growth comparison
+        # Replicate-level spread if multiple src_tag replicates exist
+        reps = g["src_tag"].unique() if "src_tag" in g.columns else []
+        if len(reps) > 1:
+            rq = [float(N * gr["q_ab_var_in"].mean() / max(gr["q_ab_i_var"].mean(), 1e-30)) for _, gr in g.groupby("src_tag")]
+            rq_mean, rq_sd = float(np.mean(rq)), float(np.std(rq, ddof=1))
+            if has_qcr:
+                rqcr = [float(N * gr["q_ab_CR_var_in"].mean() / max(gr["q_ab_CR_i_var"].mean(), 1e-30)) for _, gr in g.groupby("src_tag")]
+                rqcr_mean, rqcr_sd = float(np.mean(rqcr)), float(np.std(rqcr, ddof=1))
+            else:
+                rqcr_mean = rqcr_sd = np.nan
+            n_rep = len(reps)
+        else:
+            n_rep = 1
+            rq_mean, rq_sd = cq_in, np.nan
+            rqcr_mean, rqcr_sd = cqcr_in, np.nan
+
         g16 = df[(df["cw"] == 16) & (df["z_idx"] == zi)]
         cq_16 = float(N * g16["q_ab_var_in"].mean() / max(g16["q_ab_i_var"].mean(), 1e-30)) if not g16.empty else np.nan
+        cqcr_16 = float(N * g16["q_ab_CR_var_in"].mean() / max(g16["q_ab_CR_i_var"].mean(), 1e-30)) if (not g16.empty and has_qcr) else np.nan
         ccr_16 = float(N * g16["Delta_ab_CR_var_in"].mean() / max(g16["Delta_ab_CR_i_var"].mean(), 1e-30)) if not g16.empty else np.nan
         sk1_16 = float(g16["Sk_q_1"].mean()) if not g16.empty else np.nan
+        skqcr1_16 = float(g16["Sk_qCR_1"].mean()) if (not g16.empty and has_qcr) else np.nan
         F_16 = float(g16["F_tw"].mean()) if not g16.empty else np.nan
         D_16 = float(g16["Delta"].mean()) if not g16.empty else np.nan
 
         rows.append({
-            "N": N, "Ns": ns, "z_idx": int(zi), "phi": phi,
+            "N": N, "Ns": ns, "n_rep": n_rep, "z_idx": int(zi), "phi": phi,
             "L_over_sig": 1.0 / sigma_bar_over_L(N, phi),
             "Z_snap": Z_s, "Z_end": Z_e, "Z_relax": (Z_s - Z_e) / max(Z_s, 1.0),
             "Delta_16": D_16, "Delta": float(g["Delta"].mean()), "Delta_ab": float(g["Delta_ab_mean"].mean()),
             "Dab_over_D": dab_d, "Dab_over_D_se": dab_d_se, "Dcr_over_D": dcr_d,
             "F_16": F_16, "F_tw": float(g["F_tw"].mean()), "frac_large": float(g["frac_large"].mean()),
             "chi_q_16": cq_16, "chi_q_in": cq_in, "chi_q_in_se": cq_in_se,
+            "chi_q_rep_mean": rq_mean, "chi_q_rep_sd": rq_sd,
             "chi_q_tot": cq_tot, "chi_q_tot_se": cq_tot_se,
             "chi_q_disj": cq_disj, "chi_q_disj_se": cq_disj_se,
+            "chi_qCR_16": cqcr_16, "chi_qCR_in": cqcr_in, "chi_qCR_in_se": cqcr_in_se,
+            "chi_qCR_rep_mean": rqcr_mean, "chi_qCR_rep_sd": rqcr_sd,
+            "chi_qCR_tot": cqcr_tot, "chi_qCR_tot_se": cqcr_tot_se,
+            "chi_qCR_disj": cqcr_disj, "chi_qCR_disj_se": cqcr_disj_se,
             "chi_CR_16": ccr_16, "chi_CR_in": ccr_in, "chi_CR_in_se": ccr_in_se,
             "chi_CR_tot": ccr_tot, "chi_CR_tot_se": ccr_tot_se,
             "chi_bb_in": cbb_in, "chi_bb_in_se": cbb_in_se,
@@ -141,22 +203,20 @@ def compute_detailed_table(df, cw_sel=512):
             "chi_D_in": cD_in, "chi_D_in_se": cD_in_se,
             "Sk_q1_16": sk1_16, "Sk_q1": sk1, "Sk_q1_se": sk1_se,
             "Sk_q2": sk2, "Sk_q2_se": sk2_se, "Sk_q3": sk3, "Sk_q4": sk4, "Sk_q5": sk5, "Sk_q6": sk6,
+            "Sk_qCR1_16": skqcr1_16, "Sk_qCR1": skqcr1, "Sk_qCR1_se": skqcr1_se,
+            "Sk_qCR2": skqcr2, "Sk_qCR2_se": skqcr2_se, "Sk_qCR3": skqcr3, "Sk_qCR4": skqcr4, "Sk_qCR5": skqcr5, "Sk_qCR6": skqcr6,
             "Sk_bb1": skbb1, "Sk_bb1_se": skbb1_se, "Sk_bb2": skbb2,
         })
     return pd.DataFrame(rows)
 
 
-def parse_gap_histograms(prefix_list):
-    """Aggregate log-binned static gap distributions rho(h) across samples for Wang-Pan-Jin check."""
+def parse_gap_histograms(files):
     dfs = []
-    for p in prefix_list:
-        f = os.path.join(DATA_DIR, f"{p}_gaps.csv")
+    for f in files:
         if os.path.exists(f) and os.path.getsize(f) > 50:
             lines = open(f).read().splitlines()
-            # Keep only complete quoted rows (closing quote present)
             clean = [lines[0]] + [ln for ln in lines[1:] if ln.count('"') == 2]
             if len(clean) > 1:
-                import io
                 dfs.append(pd.read_csv(io.StringIO("\n".join(clean))))
     if not dfs:
         return {}
@@ -184,218 +244,341 @@ def parse_gap_histograms(prefix_list):
     return res
 
 
+def summarize_all_decomp():
+    """Aggregate all *_decomp.csv files in DATA_DIR by (scheme, N, z_idx)."""
+    files = sorted(glob.glob(os.path.join(DATA_DIR, "*_decomp.csv")))
+    if not files:
+        return pd.DataFrame()
+    dfs = []
+    for f in files:
+        if os.path.getsize(f) <= 100:
+            continue
+        d = pd.read_csv(f)
+        if d.empty:
+            continue
+        tag = os.path.basename(f)[:-len("_decomp.csv")]
+        # Normalize tag to {scheme}_N{N} for pooling replicates
+        m = re.match(r"^([A-Z]+_N\d+)", tag)
+        d["group_tag"] = m.group(1) if m else tag
+        dfs.append(d)
+    if not dfs:
+        return pd.DataFrame()
+    all_d = pd.concat(dfs, ignore_index=True)
+    rows = []
+    for (gtag, zi), g in all_d.groupby(["group_tag", "z_idx"]):
+        r_dec, r_dec_se = boot_ratio_stat(g, lambda c: np.mean(c["Dab_dec"]) / max(np.mean(c["Dab_ref"]), 1e-30))
+        r_bb, r_bb_se = boot_ratio_stat(g, lambda c: np.mean(c["Dab_bb_dec"]) / max(np.mean(c["Dab_bb_ref"]), 1e-30))
+        q_rec, q_rec_se = boot_ratio_stat(g, lambda c: np.mean(c["q_dec"]) / max(np.mean(c["q_ref"]), 1e-30))
+        rows.append({
+            "scheme": g["scheme"].iloc[0],
+            "N": int(g["N"].iloc[0]),
+            "Ns": len(g),
+            "z_idx": int(zi),
+            "phi": float(g["phi"].mean()),
+            "Z_snap": float(g["Z_snap"].mean()),
+            "Z_ref": float(g["Z_ref"].mean()),
+            "hi_Dab_D": float(g["Dab_hi"].mean() / max(g["D_hi"].mean(), 1e-30)),
+            "Dab_dec_over_ref": r_dec, "Dab_dec_over_ref_se": r_dec_se,
+            "Dbb_dec_over_ref": r_bb, "Dbb_dec_over_ref_se": r_bb_se,
+            "q_hi": float(g["q_hi"].mean()),
+            "q_ref": float(g["q_ref"].mean()),
+            "q_dec": float(g["q_dec"].mean()),
+            "q_dec_over_ref": q_rec, "q_dec_over_ref_se": q_rec_se,
+            "tag": gtag,
+        })
+    return pd.DataFrame(rows)
+
+
 def main():
-    # 1. Combine LS datasets by system size (combining main + UM runs at identical N, gamma=0.10, phi_eq=0.30, cw=512!)
-    ls_sets = {
-        128: ["LS_N128"],
-        256: ["LS_N256", "UM_LS_N256"],
-        512: ["LS_N512", "UM_LS_N512"],
-        1024: ["LS_N1024"],
-        2048: ["LS_N2048"],
-    }
-    ls_tabs = {}
-    print("=== COMBINED LS FINITE-SIZE SCALING (gamma=0.10, phi_eq=0.30, cw=512) ===")
-    for N, tags in ls_sets.items():
-        d = load_combined_pairs(tags)
-        if not d.empty:
-            t = compute_detailed_table(d, 512)
-            ls_tabs[N] = t
-            t.to_csv(os.path.join(OUT_DIR, f"table_LS_N{N}.csv"), index=False)
-            print(f"\n[LS N={N}, Ns={int(t.Ns.iloc[0])}, L/sig={t.L_over_sig.iloc[2]:.2f}]")
-            for _, r in t.iterrows():
-                print(
-                    f"  z={int(r.z_idx)} Z={r.Z_snap:6.1f}->{r.Z_end:6.1f} "
-                    f"chi_q(16->512)={r.chi_q_16:4.1f}->{r.chi_q_in:5.1f}+/-{r.chi_q_in_se:4.1f} (tot={r.chi_q_tot:5.1f}) "
-                    f"chi_CR(16->512)={r.chi_CR_16:4.1f}->{r.chi_CR_in:5.1f}+/-{r.chi_CR_in_se:4.1f} (tot={r.chi_CR_tot:5.1f}) "
-                    f"Sk_q1(16->512)={r.Sk_q1_16:.2f}->{r.Sk_q1:.2f}+/-{r.Sk_q1_se:.2f} Sk_bb1={r.Sk_bb1:.2f} F={r.F_tw:.2f}"
-                )
+    print(f"=== Running make_figures.py | DATA_DIR={DATA_DIR} | OUT_DIR={OUT_DIR} ===")
+    all_tabs = {"LS": {}, "MC": {}, "CM": {}}
+    all_raw = {"LS": {}, "MC": {}, "CM": {}}
+    rep_rows = []
 
-    # 2. MC and CM cross-protocol tables
-    mc_tabs, cm_tabs = {}, {}
-    print("\n=== MC & CM CROSS-PROTOCOL TABLES (phi_eq=0.30, cw=512) ===")
-    for scheme, mapping, store in [
-        ("MC", {128: ["MC_N128"], 256: ["MC_N256", "UM_MC_N256"], 512: ["MC_N512"], 1024: ["MC_N1024"]}, mc_tabs),
-        ("CM", {128: ["CM_N128"], 256: ["CM_N256", "UM_CM_N256"], 512: ["CM_N512"]}, cm_tabs),
-    ]:
-        for N, tags in mapping.items():
-            d = load_combined_pairs(tags)
-            if not d.empty:
-                t = compute_detailed_table(d, 512)
-                store[N] = t
-                t.to_csv(os.path.join(OUT_DIR, f"table_{scheme}_N{N}.csv"), index=False)
-                print(f"\n[{scheme} N={N}, Ns={int(t.Ns.iloc[0])}]")
-                for _, r in t.iterrows():
-                    print(
-                        f"  z={int(r.z_idx)} phi={r.phi:.5f} Z={r.Z_snap:6.1f}->{r.Z_end:6.1f} "
-                        f"chi_q(16->512)={r.chi_q_16:4.1f}->{r.chi_q_in:5.1f}+/-{r.chi_q_in_se:4.1f} (tot={r.chi_q_tot:5.1f}) "
-                        f"chi_CR={r.chi_CR_in:5.1f}+/-{r.chi_CR_in_se:4.1f} "
-                        f"Sk_q1={r.Sk_q1:.2f}+/-{r.Sk_q1_se:.2f} Sk_bb1={r.Sk_bb1:.2f} F={r.F_tw:.2f}"
-                    )
-
-    # 3. Finite-size scaling power-law fits for LS at Gardner regime z_idx=2 (Z~300) and z_idx=3 (Z~750)
-    print("\n=== FINITE-SIZE SCALING FITS (LS, N=128..1024 relied, N=2048 check) ===")
-    for zi in [1, 2, 3, 4]:
-        Ns_avail = [N for N in sorted(ls_tabs) if zi in ls_tabs[N]["z_idx"].values]
-        if len(Ns_avail) >= 3:
-            pts = {N: ls_tabs[N][ls_tabs[N]["z_idx"] == zi].iloc[0] for N in Ns_avail}
-            Ns_fit = [N for N in Ns_avail if N <= 1024]
-            if len(Ns_fit) >= 3:
-                logN = np.log(Ns_fit)
-                logL = np.log([pts[N]["L_over_sig"] for N in Ns_fit])
-                for col, label in [("chi_q_in", "chi_q_in"), ("chi_CR_in", "chi_CR_in"), ("Sk_q1", "Sk_q1-1")]:
-                    ys = np.array([pts[N][col] - (1.0 if col == "Sk_q1" else 0.0) for N in Ns_fit])
-                    if np.all(ys > 0):
-                        slope_N, int_N = np.polyfit(logN, np.log(ys), 1)
-                        slope_L, int_L = np.polyfit(logL, np.log(ys), 1)
-                        pred_2048 = math.exp(int_N + slope_N * math.log(2048)) + (1.0 if col == "Sk_q1" else 0.0)
-                        obs_2048 = pts[2048][col] if 2048 in pts else np.nan
-                        print(f"  z={zi} {label:10s}: ~ N^{slope_N:.3f} (L^{slope_L:.3f}) | N<=1024 vals={[round(pts[N][col],2) for N in Ns_fit]} | pred(2048)={pred_2048:.2f} obs(2048)={obs_2048:.2f}")
-
-    # 4. Waiting-time evolution chi(cw) for LS_N256 & CONV_LS_cw2048
-    print("\n=== WAITING-TIME GROWTH chi_q(cw) & chi_CR(cw) ===")
-    for tag in ["LS_N256", "LS_N512", "CONV_LS_cw2048", "MC_N256", "CM_N256"]:
-        p = os.path.join(DATA_DIR, f"{tag}_pairs.csv")
-        if os.path.exists(p) and os.path.getsize(p) > 100:
-            d = pd.read_csv(p)
-            print(f"\n[{tag}]")
-            for zi in [1, 2, 3, 4]:
-                g = d[d["z_idx"] == zi]
-                if g.empty:
-                    continue
-                parts = []
-                for cw, gc in g.groupby("cw"):
-                    N = int(gc["N"].iloc[0])
-                    cq = N * gc["q_ab_var_in"].mean() / max(gc["q_ab_i_var"].mean(), 1e-30)
-                    ccr = N * gc["Delta_ab_CR_var_in"].mean() / max(gc["Delta_ab_CR_i_var"].mean(), 1e-30)
-                    sk1 = gc["Sk_q_1"].mean()
-                    parts.append(f"cw={int(cw)}:cq={cq:.1f},ccr={ccr:.1f},Sk1={sk1:.2f}")
-                print(f"  z={zi} (Z~{g.Z_snap.mean():.0f}): " + " | ".join(parts))
-
-    # 5. Convergence controls (rate gamma at N=128 vs N=256 baseline)
-    print("\n=== CONVERGENCE & CONTROL RUNS (rate gamma at N=128, cw=512) ===")
-    for tag in ["CONV_LS_g003", "LS_N128", "CONV_LS_g030"]:
-        p = os.path.join(DATA_DIR, f"{tag}_pairs.csv")
-        if os.path.exists(p) and os.path.getsize(p) > 100:
-            d = pd.read_csv(p)
+    for scheme, sizes in [("LS", [128, 256, 512, 1024, 2048]), ("MC", [128, 256, 512]), ("CM", [128, 256, 512])]:
+        for N in sizes:
+            files = discover_scheme_files(scheme, N)
+            if not files:
+                # If no per-sample file in DATA_DIR (e.g., LS N=2048 original 2-sample table), check OUT_DIR
+                existing = os.path.join(OUT_DIR, f"table_{scheme}_N{N}.csv")
+                if os.path.exists(existing) and os.path.getsize(existing) > 100:
+                    all_tabs[scheme][N] = pd.read_csv(existing)
+                    print(f"[{scheme} N={N}] loaded existing summary table ({existing})")
+                continue
+            d = load_pairs_files(files)
+            all_raw[scheme][N] = d
             t = compute_detailed_table(d, 512)
             if t.empty:
                 continue
-            print(f"[{tag}] Ns={int(t.Ns.iloc[0])}")
-            for _, r in t[t["z_idx"].isin([1, 2, 3, 4])].iterrows():
-                print(f"  z={int(r.z_idx)} phi={r.phi:.5f} Z={r.Z_snap:6.1f}->{r.Z_end:6.1f} chi_q={r.chi_q_in:5.1f}+/-{r.chi_q_in_se:4.1f} chi_CR={r.chi_CR_in:5.1f} Sk1={r.Sk_q1:.2f}+/-{r.Sk_q1_se:.2f}")
+            all_tabs[scheme][N] = t
+            t.to_csv(os.path.join(OUT_DIR, f"table_{scheme}_N{N}.csv"), index=False)
 
-    # 6. Static gap distribution power-law checks (Wang-Pan-Jin 2410.23797)
-    print("\n=== STATIC GAP DISTRIBUTION SCALINGS (Wang-Pan-Jin check) ===")
-    gaps_LS = parse_gap_histograms(["LS_N512", "LS_N1024", "LS_N256"])
-    for zi, info in sorted(gaps_LS.items()):
-        h, rho, Z = info["h"], info["rho"], info["Z"]
-        # Fit quasi-contact power law rho(h) ~ h^{-alpha} for h in [max(3/Z, 5e-3), 0.1]
-        m_qc = (h > max(4.0 / Z, 3e-3)) & (h < 0.08) & (rho > 0)
-        alpha_fit = -np.polyfit(np.log(h[m_qc]), np.log(rho[m_qc]), 1)[0] if np.sum(m_qc) >= 4 else np.nan
-        # Fit contact power law rho(h) ~ h^{-(2+theta)} for h*Z in [0.8, 6.0]
-        m_c = (h * Z > 0.7) & (h * Z < 5.0) & (h < 0.05) & (rho > 0)
-        slope_c = -np.polyfit(np.log(h[m_c]), np.log(rho[m_c]), 1)[0] if np.sum(m_c) >= 4 else np.nan
-        print(f"  LS z={zi} Z={Z:6.1f} phi={info['phi']:.5f} F>0.1={info['frac_large']:.4f} alpha_qc={alpha_fit:.3f} (MFT=0.413) 2+theta_c={slope_c:.3f} (MFT=2.423)")
+            # Record per-replicate summary rows
+            for tag, dt in d.groupby("src_tag"):
+                tr = compute_detailed_table(dt, 512)
+                for _, r in tr.iterrows():
+                    rep_rows.append({
+                        "scheme": scheme, "N": N, "tag": tag, "Ns": int(r["Ns"]),
+                        "z_idx": int(r["z_idx"]), "phi": r["phi"], "Z_snap": r["Z_snap"],
+                        "chi_q_16": r["chi_q_16"], "chi_q_in": r["chi_q_in"], "chi_q_in_se": r["chi_q_in_se"],
+                        "chi_qCR_16": r["chi_qCR_16"], "chi_qCR_in": r["chi_qCR_in"], "chi_qCR_in_se": r["chi_qCR_in_se"],
+                        "chi_CR_in": r["chi_CR_in"], "chi_CR_in_se": r["chi_CR_in_se"],
+                        "Sk_q1": r["Sk_q1"], "Sk_qCR1": r["Sk_qCR1"],
+                    })
+
+            print(f"\n[{scheme} N={N}] files={[os.path.basename(x) for x in files]} | total Ns(z=0)={int(t.Ns.iloc[0])}")
+            for _, r in t.iterrows():
+                rsd_q = f" (repSD={r.chi_q_rep_sd:.1f})" if np.isfinite(r.chi_q_rep_sd) else ""
+                rsd_qcr = f" (repSD={r.chi_qCR_rep_sd:.1f})" if np.isfinite(r.chi_qCR_rep_sd) else ""
+                print(
+                    f"  z={int(r.z_idx)} Ns={int(r.Ns):2d} Z={r.Z_snap:6.1f}->{r.Z_end:6.1f} "
+                    f"chi_q={r.chi_q_in:5.1f}+/-{r.chi_q_in_se:4.1f}{rsd_q} | "
+                    f"chi_qCR={r.chi_qCR_in:5.1f}+/-{r.chi_qCR_in_se:4.1f}{rsd_qcr} | "
+                    f"chi_CR={r.chi_CR_in:4.1f}+/-{r.chi_CR_in_se:3.1f} | "
+                    f"Sk_q1={r.Sk_q1:.2f} Sk_qCR1={r.Sk_qCR1:.2f}"
+                )
+
+    if rep_rows:
+        rep_df = pd.DataFrame(rep_rows)
+        rep_df.to_csv(os.path.join(OUT_DIR, "summary_replicates.csv"), index=False)
+
+    # Matched-pressure statistical comparison table (N=128 vs N=256 vs N=512 [vs N=1024])
+    mp_rows = []
+    print("\n=== MATCHED-PRESSURE CROSS-PROTOCOL SIZE TESTS (N_hi vs N=128) ===")
+    for scheme in ["LS", "MC", "CM"]:
+        avail = sorted(all_raw[scheme].keys())
+        if 128 not in avail or len(avail) < 2:
+            continue
+        for zi in range(6):
+            g128 = all_raw[scheme][128]
+            s128 = g128[(g128["cw"] == 512) & (g128["z_idx"] == zi)]
+            if s128.empty:
+                continue
+            for N in avail:
+                gN = all_raw[scheme][N]
+                sN = gN[(gN["cw"] == 512) & (gN["z_idx"] == zi)]
+                if sN.empty:
+                    continue
+                tN = all_tabs[scheme][N]
+                rN = tN[tN["z_idx"] == zi].iloc[0]
+                p_mwu_q = p_mwu_qcr = p_rep_q = p_rep_qcr = np.nan
+                if N > 128:
+                    per_q_128 = (128 * s128["q_ab_var_in"] / s128["q_ab_i_var"]).to_numpy()
+                    per_q_N = (N * sN["q_ab_var_in"] / sN["q_ab_i_var"]).to_numpy()
+                    _, p_mwu_q = stats.mannwhitneyu(per_q_N, per_q_128, alternative="greater")
+                    if "q_ab_CR_var_in" in sN.columns and "q_ab_CR_var_in" in s128.columns:
+                        per_qcr_128 = (128 * s128["q_ab_CR_var_in"] / s128["q_ab_CR_i_var"]).to_numpy()
+                        per_qcr_N = (N * sN["q_ab_CR_var_in"] / sN["q_ab_CR_i_var"]).to_numpy()
+                        _, p_mwu_qcr = stats.mannwhitneyu(per_qcr_N, per_qcr_128, alternative="greater")
+                    # Replicate-level Welch t-test if >=2 reps in both
+                    r128 = [128 * gr["q_ab_var_in"].mean() / gr["q_ab_i_var"].mean() for _, gr in s128.groupby("src_tag")]
+                    rNs = [N * gr["q_ab_var_in"].mean() / gr["q_ab_i_var"].mean() for _, gr in sN.groupby("src_tag")]
+                    if len(r128) >= 2 and len(rNs) >= 2:
+                        tval, p2 = stats.ttest_ind(rNs, r128, equal_var=False)
+                        p_rep_q = float(p2 / 2.0 if tval > 0 else 1.0 - p2 / 2.0)
+                    r128c = [128 * gr["q_ab_CR_var_in"].mean() / gr["q_ab_CR_i_var"].mean() for _, gr in s128.groupby("src_tag")]
+                    rNsc = [N * gr["q_ab_CR_var_in"].mean() / gr["q_ab_CR_i_var"].mean() for _, gr in sN.groupby("src_tag")]
+                    if len(r128c) >= 2 and len(rNsc) >= 2:
+                        tval, p2 = stats.ttest_ind(rNsc, r128c, equal_var=False)
+                        p_rep_qcr = float(p2 / 2.0 if tval > 0 else 1.0 - p2 / 2.0)
+                mp_rows.append({
+                    "scheme": scheme, "z_idx": zi, "N": N, "Ns": int(rN["Ns"]), "n_rep": int(rN["n_rep"]),
+                    "Z_snap": rN["Z_snap"],
+                    "chi_q_in": rN["chi_q_in"], "chi_q_in_se": rN["chi_q_in_se"], "chi_q_rep_sd": rN["chi_q_rep_sd"],
+                    "chi_qCR_in": rN["chi_qCR_in"], "chi_qCR_in_se": rN["chi_qCR_in_se"], "chi_qCR_rep_sd": rN["chi_qCR_rep_sd"],
+                    "chi_CR_in": rN["chi_CR_in"], "chi_CR_in_se": rN["chi_CR_in_se"],
+                    "p_MWU_q_gt128": p_mwu_q, "p_MWU_qCR_gt128": p_mwu_qcr,
+                    "p_rep_q_gt128": p_rep_q, "p_rep_qCR_gt128": p_rep_qcr,
+                })
+                if zi in (0, 2, 3, 4) and N in (128, 256, 512, 1024):
+                    pstr = f" p_MWU(q/qCR)=({p_mwu_q:.4f}/{p_mwu_qcr:.4f})" if N > 128 else ""
+                    print(f"  {scheme} z={zi} N={N:4d}(Ns={int(rN['Ns']):2d},Z={rN['Z_snap']:6.1f}): chi_q={rN['chi_q_in']:5.1f}+/-{rN['chi_q_in_se']:4.1f} chi_qCR={rN['chi_qCR_in']:5.1f}+/-{rN['chi_qCR_in_se']:4.1f} chi_CR={rN['chi_CR_in']:4.1f}{pstr}")
+
+    if mp_rows:
+        pd.DataFrame(mp_rows).to_csv(os.path.join(OUT_DIR, "summary_matched_pressure.csv"), index=False)
+
+    # Power-law fits for LS across N=128..1024 (and comparison to N=2048 if present)
+    ls_tabs = all_tabs["LS"]
+    print("\n=== LS FINITE-SIZE SCALING FITS ===")
+    for zi in [0, 2, 3, 4]:
+        Ns_fit = [N for N in [128, 256, 512, 1024] if N in ls_tabs and zi in ls_tabs[N]["z_idx"].values]
+        if len(Ns_fit) >= 3:
+            pts = {N: ls_tabs[N][ls_tabs[N]["z_idx"] == zi].iloc[0] for N in Ns_fit}
+            logN = np.log(Ns_fit)
+            for col in ["chi_q_in", "chi_qCR_in", "chi_CR_in"]:
+                ys = np.array([pts[N][col] for N in Ns_fit], dtype=float)
+                if np.all(np.isfinite(ys)) and np.all(ys > 0):
+                    sN, iN = np.polyfit(logN, np.log(ys), 1)
+                    pred2048 = math.exp(iN + sN * math.log(2048))
+                    obs2048 = ls_tabs[2048][ls_tabs[2048]["z_idx"] == zi].iloc[0][col] if (2048 in ls_tabs and col in ls_tabs[2048].columns) else np.nan
+                    print(f"  z={zi} {col:10s}: ~ N^{sN:.3f} (L^{3*sN:.2f}) vals={[round(float(v),1) for v in ys]} pred2048={pred2048:.1f} obs2048={obs2048:.1f}")
+
+    # Decompression summary from DATA_DIR (recomputing cleanly for all schemes/sizes in DATA_DIR,
+    # preserving any legacy tags like LS_N2048 or CONV_LS_* only if not present in DATA_DIR)
+    new_dec = summarize_all_decomp()
+    sdec_path = os.path.join(OUT_DIR, "summary_decomp.csv")
+    if not new_dec.empty:
+        if os.path.exists(sdec_path):
+            old_dec = pd.read_csv(sdec_path)
+            new_tags = set(new_dec["tag"].unique())
+            def base_tag(t):
+                m = re.match(r"^([A-Z]+_N\d+)", str(t))
+                return m.group(1) if m else str(t)
+            keep_old = old_dec[~old_dec["tag"].map(base_tag).isin(new_tags)]
+            merged_dec = pd.concat([new_dec, keep_old], ignore_index=True).sort_values(["scheme", "N", "tag", "z_idx"])
+        else:
+            merged_dec = new_dec.sort_values(["scheme", "N", "tag", "z_idx"])
+        merged_dec.to_csv(sdec_path, index=False)
+        print("\n=== UPDATED DECOMPRESSION REVERSIBILITY RANGES (z>=3, Z>=600) ===")
+        for sch in ["LS", "MC", "CM"]:
+            sub = merged_dec[(merged_dec["scheme"] == sch) & (~merged_dec["tag"].str.startswith("CONV")) & (merged_dec["z_idx"] >= 3)]
+            if not sub.empty:
+                print(f"  {sch}: Dab_dec/ref in [{sub.Dab_dec_over_ref.min():.2f}, {sub.Dab_dec_over_ref.max():.2f}], q_dec/ref in [{sub.q_dec_over_ref.min():.2f}, {sub.q_dec_over_ref.max():.2f}]")
+
+    # Gap histograms from LS data files
+    gap_files = sorted(glob.glob(os.path.join(DATA_DIR, "LS_N*_gaps.csv")))
+    gaps_LS = parse_gap_histograms(gap_files)
 
     # =========================================================================
     # GENERATE 4 PUBLICATION-QUALITY FIGURES
     # =========================================================================
-    plt.rcParams.update({"font.size": 10, "axes.labelsize": 10, "axes.titlesize": 11, "legend.fontsize": 8.5})
+    plt.rcParams.update({"font.size": 9.5, "axes.labelsize": 10, "axes.titlesize": 10.5, "legend.fontsize": 8.0})
 
-    # --- FIG 1: FSS Collective Instability ---
+    # --- FIG 1: LS FSS (Lab-frame chi_q, Drift-filtered chi_qCR, Independent-seed Replicate Spread) ---
     if ls_tabs:
-        fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
+        fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.2))
         colors = {128: "#1f77b4", 256: "#ff7f0e", 512: "#2ca02c", 1024: "#d62728", 2048: "#9467bd"}
         for N, t in sorted(ls_tabs.items()):
-            ns_min, ns_max = int(t["Ns"].min()), int(t["Ns"].max())
-            ns_lbl = f"{ns_min}" if ns_min == ns_max else f"{ns_min}–{ns_max}"
+            ns_lbl = f"{int(t['Ns'].min())}" if int(t["Ns"].min()) == int(t["Ns"].max()) else f"{int(t['Ns'].min())}–{int(t['Ns'].max())}"
             axes[0].errorbar(t["Z_snap"], t["chi_q_in"], yerr=t["chi_q_in_se"], marker="o", lw=1.6,
                              color=colors[N], label=f"$N={N}$ ($N_s={ns_lbl}$)")
-            axes[1].errorbar(t["Z_snap"], t["chi_CR_in"], yerr=t["chi_CR_in_se"], marker="s", lw=1.6,
-                             color=colors[N], label=f"$N={N}$ (CR)")
-            # Plot S_AB(k) at z_idx=3 (Z~750, solid) AND z_idx=0 (Z~41 NVE control, dashed!) vs k*sigma_bar
-            r3 = t[t["z_idx"] == 3]
-            if not r3.empty:
-                r = r3.iloc[0]
-                sb = sigma_bar_over_L(N, r["phi"])
-                ks = 2.0 * math.pi * np.sqrt(np.array([1, 2, 3, 4, 5, 6])) * sb
-                sks = [r["Sk_q1"], r["Sk_q2"], r["Sk_q3"], r["Sk_q4"], r["Sk_q5"], r["Sk_q6"]]
-                axes[2].plot(ks, sks, "o-", lw=1.6, color=colors[N], label=f"$N={N}$ ($Z\\approx 750$)")
-            r0 = t[t["z_idx"] == 0]
-            if not r0.empty and N in (128, 512, 2048):
-                r = r0.iloc[0]
-                sb = sigma_bar_over_L(N, r["phi"])
-                ks = 2.0 * math.pi * np.sqrt(np.array([1, 2, 3, 4, 5, 6])) * sb
-                sks = [r["Sk_q1"], r["Sk_q2"], r["Sk_q3"], r["Sk_q4"], r["Sk_q5"], r["Sk_q6"]]
-                axes[2].plot(ks, sks, "--", lw=1.1, alpha=0.65, color=colors[N], label=f"$N={N}$ ($Z\\approx 41$, NVE)")
+            if "chi_qCR_in" in t.columns and t["chi_qCR_in"].notna().all():
+                axes[1].errorbar(t["Z_snap"], t["chi_qCR_in"], yerr=t["chi_qCR_in_se"], marker="s", lw=1.6,
+                                 color=colors[N], label=f"$N={N}$ ($q_{{\\rm CR}}$)")
+        # Overlay unbounded chi_CR for N=128 and N=512 as faint dashed reference on panel (b)
+        for N in [128, 512]:
+            if N in ls_tabs:
+                t = ls_tabs[N]
+                axes[1].plot(t["Z_snap"], t["chi_CR_in"], "--", lw=1.1, alpha=0.55, color=colors[N],
+                             label=f"$N={N}$ (unbounded $\\Delta_{{\\rm CR}}$)")
+
         axes[0].set_xscale("log"); axes[0].set_yscale("log")
-        axes[0].set_xlabel("Reduced pressure $Z$"); axes[0].set_ylabel(r"Within-sample overlap $\chi_{AB}^{(q),\mathrm{in}}$")
-        axes[0].set_title(r"(a) Overlap susceptibility vs $Z, N$ (LS, $\phi_{\rm eq}=0.30$)")
-        axes[0].legend(frameon=False); axes[0].grid(True, alpha=0.25)
+        axes[0].set_xlabel("Reduced pressure $Z$"); axes[0].set_ylabel(r"Lab-frame overlap $\chi_{AB}^{(q),\mathrm{in}}$")
+        axes[0].set_title(r"(a) Lab-frame overlap $\chi_{AB}^{(q),\mathrm{in}}$ (LS)")
+        axes[0].legend(frameon=False, fontsize=7.8); axes[0].grid(True, alpha=0.25)
 
         axes[1].set_xscale("log"); axes[1].set_yscale("log")
-        axes[1].set_xlabel("Reduced pressure $Z$"); axes[1].set_ylabel(r"Cage-relative $\chi_{AB}^{(\mathrm{CR}),\mathrm{in}}$")
-        axes[1].set_title("(b) Phonon-subtracted cage-relative $\chi_{AB}$")
-        axes[1].legend(frameon=False); axes[1].grid(True, alpha=0.25)
+        axes[1].set_xlabel("Reduced pressure $Z$"); axes[1].set_ylabel(r"Drift-filtered $\chi_{AB}^{(q_{\mathrm{CR}}),\mathrm{in}}$")
+        axes[1].set_title(r"(b) Drift-filtered bounded $q_{\rm CR}$ vs unbounded $\Delta_{\rm CR}$")
+        axes[1].legend(frameon=False, fontsize=7.2, ncol=2); axes[1].grid(True, alpha=0.25)
 
+        # Panel (c): Independent-seed replicates at Z~750 (z=3) vs Z~41 (z=0) control!
+        if rep_rows:
+            rdf = pd.DataFrame(rep_rows)
+            r_ls = rdf[rdf["scheme"] == "LS"]
+            for zi, col_c, mk_c, lbl_c in [(3, "#d62728", "o", r"$Z\approx 750$ ($\chi_{q}$)"),
+                                           (3, "#1f77b4", "s", r"$Z\approx 750$ ($\chi_{q_{\rm CR}}$)"),
+                                           (0, "#7f7f7f", "^", r"$Z\approx 41$ control ($\chi_{q_{\rm CR}}$)")]:
+                sub_r = r_ls[r_ls["z_idx"] == zi]
+                ycol = "chi_q_in" if "chi_{q}" in lbl_c else "chi_qCR_in"
+                Ns_r = sorted(sub_r["N"].unique())
+                means, sds = [], []
+                for idx_n, Nv in enumerate(Ns_r):
+                    vals = sub_r[sub_r["N"] == Nv][ycol].to_numpy()
+                    jitter = 1.0 + (0.04 if "chi_{q}" in lbl_c else (-0.04 if zi == 3 else 0.0))
+                    axes[2].scatter([Nv * jitter] * len(vals), vals, color=col_c, marker=mk_c, s=26, alpha=0.55)
+                    means.append(np.mean(vals))
+                    sds.append(np.std(vals, ddof=1) if len(vals) > 1 else 0.0)
+                axes[2].errorbar(Ns_r, means, yerr=sds, color=col_c, marker=mk_c, lw=1.8, capsize=3, label=lbl_c)
+            # Show N=2048 original lab-frame point distinctly as open star if available
+            if 2048 in ls_tabs:
+                r2048 = ls_tabs[2048][ls_tabs[2048]["z_idx"] == 3].iloc[0]
+                axes[2].errorbar([2048], [r2048["chi_q_in"]], yerr=[r2048["chi_q_in_se"]], fmt="*", ms=9,
+                                 color="#9467bd", mfc="none", mew=1.5, label=r"$N=2048$ ($N_s=2$, orig.)")
         axes[2].set_xscale("log"); axes[2].set_yscale("log")
-        axes[2].axhline(1.0, ls=":", color="k", alpha=0.5, label="Uncorrelated ($S=1$)")
-        axes[2].set_xlabel(r"Wavevector $k\bar{\sigma}$"); axes[2].set_ylabel(r"Lab-frame $S_{AB}^{(q)}(k)$")
-        axes[2].set_title(r"(c) Lab-frame $S_{AB}(k)$: $Z\approx 750$ vs $Z\approx 41$ NVE")
-        axes[2].legend(frameon=False, fontsize=7.0, ncol=2); axes[2].grid(True, alpha=0.25)
+        axes[2].set_xticks([128, 256, 512, 1024, 2048]); axes[2].set_xticklabels(["128", "256", "512", "1024", "2048"])
+        axes[2].set_xlabel("System size $N$"); axes[2].set_ylabel(r"Susceptibility (independent-seed replicates)")
+        axes[2].set_title(r"(c) $N$-growth vs independent-seed spread (LS)")
+        axes[2].legend(frameon=False, fontsize=7.5); axes[2].grid(True, alpha=0.25)
 
         fig.tight_layout()
         fig.savefig(os.path.join(OUT_DIR, "fig1_fss_collective.png"), dpi=160)
         plt.close(fig)
 
-    # --- FIG 2: Cross-Protocol Comparison & Decompression Reversibility ---
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
-    for lbl, tab_dict, col, mk in [("LS (ballistic EDMD)", ls_tabs, "#1f77b4", "o"),
-                                   ("MC (stochastic local)", mc_tabs, "#2ca02c", "s"),
-                                   ("CM (athermal FIRE)", cm_tabs, "#d62728", "^")]:
-        N_use = 256 if 256 in tab_dict else (128 if 128 in tab_dict else None)
-        if N_use is not None:
-            t = tab_dict[N_use]
-            axes[0].errorbar(t["Z_snap"], t["chi_q_in"], yerr=t["chi_q_in_se"], marker=mk, lw=1.6,
-                             color=col, label=f"{lbl}, $N={N_use}$")
-            axes[1].errorbar(t["Z_snap"], t["chi_CR_in"], yerr=t["chi_CR_in_se"], marker=mk, lw=1.6,
-                             color=col, label=f"{lbl}, $N={N_use}$")
+    # --- FIG 2: Matched-Pressure Cross-Protocol (LS, MC, CM) in chi_qCR & Decompression Memory ---
+    fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.2))
+    scheme_style = [
+        ("LS", "LS (ballistic EDMD)", "#1f77b4", "o"),
+        ("MC", "MC (stochastic local)", "#2ca02c", "s"),
+        ("CM", "CM (athermal FIRE)", "#d62728", "^"),
+    ]
+    # Panel (a): Matched Z ~ 610-750 (z=3) drift-filtered chi_qCR vs N across all 3 schemes
+    for sch, lbl, col, mk in scheme_style:
+        Ns_s = sorted([N for N in [128, 256, 512, 1024]
+                       if N in all_tabs[sch] and "chi_qCR_in" in all_tabs[sch][N].columns
+                       and (all_tabs[sch][N]["z_idx"] == 3).any() and (all_tabs[sch][N]["z_idx"] == 0).any()])
+        if not Ns_s:
+            continue
+        ys = [all_tabs[sch][N][all_tabs[sch][N]["z_idx"] == 3].iloc[0]["chi_qCR_in"] for N in Ns_s]
+        es = [all_tabs[sch][N][all_tabs[sch][N]["z_idx"] == 3].iloc[0]["chi_qCR_in_se"] for N in Ns_s]
+        axes[0].errorbar(Ns_s, ys, yerr=es, marker=mk, lw=1.8, capsize=3, color=col, label=f"{lbl} ($Z\\approx 610$–$750$)")
+        # Dashed z=0 baseline
+        y0 = [all_tabs[sch][N][all_tabs[sch][N]["z_idx"] == 0].iloc[0]["chi_qCR_in"] for N in Ns_s]
+        axes[0].plot(Ns_s, y0, "--", marker=mk, ms=4, lw=1.0, alpha=0.45, color=col)
     axes[0].set_xscale("log"); axes[0].set_yscale("log")
-    axes[0].set_xlabel("Reduced pressure $Z$"); axes[0].set_ylabel(r"$\chi_{AB}^{(q),\mathrm{in}}$")
-    axes[0].set_title("(a) Cross-protocol overlap susceptibility"); axes[0].legend(frameon=False); axes[0].grid(True, alpha=0.25)
-    axes[1].set_xscale("log"); axes[1].set_yscale("log")
-    axes[1].set_xlabel("Reduced pressure $Z$"); axes[1].set_ylabel(r"$\chi_{AB}^{(\mathrm{CR}),\mathrm{in}}$")
-    axes[1].set_title("(b) Phonon-subtracted cage-relative $\\chi_{AB}$"); axes[1].legend(frameon=False); axes[1].grid(True, alpha=0.25)
+    axes[0].set_xticks([128, 256, 512, 1024]); axes[0].set_xticklabels(["128", "256", "512", "1024"])
+    axes[0].xaxis.set_minor_formatter(mticker.NullFormatter())
+    axes[0].set_xlabel("System size $N$"); axes[0].set_ylabel(r"Drift-filtered $\chi_{AB}^{(q_{\mathrm{CR}}),\mathrm{in}}$")
+    axes[0].set_title(r"(a) Matched $Z\approx 610$–$750$ (dashed: $Z\approx 41$)")
+    axes[0].legend(frameon=False, fontsize=7.5); axes[0].grid(True, alpha=0.25)
 
-    # Panel (c): Decompression memory
-    sdec_path = os.path.join(OUT_DIR, "summary_decomp.csv")
+    # Panel (b): Matched Z ~ 1520-2000 (z=4) drift-filtered chi_qCR vs N across all 3 schemes
+    for sch, lbl, col, mk in scheme_style:
+        Ns_s = sorted([N for N in [128, 256, 512, 1024]
+                       if N in all_tabs[sch] and "chi_qCR_in" in all_tabs[sch][N].columns
+                       and (all_tabs[sch][N]["z_idx"] == 4).any()])
+        if not Ns_s:
+            continue
+        ys = [all_tabs[sch][N][all_tabs[sch][N]["z_idx"] == 4].iloc[0]["chi_qCR_in"] for N in Ns_s]
+        es = [all_tabs[sch][N][all_tabs[sch][N]["z_idx"] == 4].iloc[0]["chi_qCR_in_se"] for N in Ns_s]
+        axes[1].errorbar(Ns_s, ys, yerr=es, marker=mk, lw=1.8, capsize=3, color=col, label=f"{lbl} ($Z\\approx 1520$–$2300$)")
+    axes[1].set_xscale("log"); axes[1].set_yscale("log")
+    axes[1].set_xticks([128, 256, 512, 1024]); axes[1].set_xticklabels(["128", "256", "512", "1024"])
+    axes[1].xaxis.set_minor_formatter(mticker.NullFormatter())
+    axes[1].set_xlabel("System size $N$"); axes[1].set_ylabel(r"Drift-filtered $\chi_{AB}^{(q_{\mathrm{CR}}),\mathrm{in}}$")
+    axes[1].set_title(r"(b) Matched $Z\approx 1520$–$2300$ ($z=4$)")
+    axes[1].legend(frameon=False, fontsize=7.5); axes[1].grid(True, alpha=0.25)
+
+    # Panel (c): Decompression memory across all 3 schemes (including MC_N256!)
     if os.path.exists(sdec_path):
         dec = pd.read_csv(sdec_path)
-        for tag, col, mk, lbl in [("LS_N256", "#1f77b4", "o", "LS $N=256$"),
-                                  ("LS_N512", "#17becf", "d", "LS $N=512$"),
+        for tag, col, mk, lbl in [("LS_N128", "#aec7e8", "o", "LS $N=128$"),
+                                  ("LS_N256", "#1f77b4", "o", "LS $N=256$"),
+                                  ("LS_N512", "#08306b", "d", "LS $N=512$"),
+                                  ("MC_N128", "#98df8a", "s", "MC $N=128$"),
                                   ("MC_N256", "#2ca02c", "s", "MC $N=256$"),
-                                  ("CM_N256", "#d62728", "^", "CM $N=256$")]:
+                                  ("CM_N256", "#d62728", "^", "CM $N=256$"),
+                                  ("CM_N512", "#8c1515", "v", "CM $N=512$")]:
             g = dec[dec["tag"] == tag]
             if not g.empty:
                 axes[2].errorbar(g["Z_snap"], g["Dab_dec_over_ref"], yerr=g["Dab_dec_over_ref_se"],
-                                 marker=mk, lw=1.5, color=col, label=lbl)
+                                 marker=mk, ms=4.5, lw=1.3, color=col, label=lbl)
     axes[2].axhline(1.0, ls="--", color="k", alpha=0.6, label="100% reversible")
     axes[2].set_xscale("log")
     axes[2].set_xlabel("Compressed pressure $Z$"); axes[2].set_ylabel(r"$\langle\Delta_{ab}^{\rm dec}\rangle / \langle\Delta_{ab}^{\rm ref}\rangle$")
-    axes[2].set_title("(c) Decompression reversibility memory"); axes[2].legend(frameon=False); axes[2].grid(True, alpha=0.25)
+    axes[2].set_title("(c) Decompression reversibility memory")
+    axes[2].legend(frameon=False, fontsize=7.0, ncol=2); axes[2].grid(True, alpha=0.25)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig2_cross_protocol.png"), dpi=160)
     plt.close(fig)
 
-    # --- FIG 3: Ultrametricity (Honest Star-Null vs Shuffled-Null) & In-Flight Branching ---
+    # --- FIG 3: Ultrametricity (Star-Null vs Shuffled-Null) & In-Flight Branching ---
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
-    star_dir = os.path.join(os.path.dirname(DATA_DIR.rstrip("/")), "star")
-    plotted_star = False
     for fname, col, mk, lbl in [("UMSTAR_LS_N128_um.csv", "#1f77b4", "o", "LS $N=128$"),
                                 ("UMSTAR_MC_N128_um.csv", "#2ca02c", "s", "MC $N=128$")]:
-        fp = os.path.join(star_dir, fname)
+        fp = os.path.join(OUT_DIR, fname)
         if not os.path.exists(fp):
-            fp = os.path.join(OUT_DIR, fname)
+            fp = os.path.join(DATA_DIR, fname)
         if os.path.exists(fp) and os.path.getsize(fp) > 50:
             ds = pd.read_csv(fp)
             if not ds.empty and "K_norm_star" in ds.columns:
@@ -404,18 +587,6 @@ def main():
                              color=col, label=f"{lbl} vs shuf null")
                 axes[0].plot(g["Z_snap"], g["K_norm_star"] - g["K_norm"], ls="-", marker=mk, lw=1.8,
                              color=col, label=f"{lbl} vs star null")
-                plotted_star = True
-    if not plotted_star:
-        sum_um_path = os.path.join(OUT_DIR, "summary_um.csv")
-        if os.path.exists(sum_um_path):
-            um = pd.read_csv(sum_um_path)
-            for tag, col, mk, lbl in [("UM_LS_N256", "#1f77b4", "o", "LS $N=256$"),
-                                      ("UM_MC_N256", "#2ca02c", "s", "MC $N=256$"),
-                                      ("UM_CM_N128", "#d62728", "^", "CM $N=128$")]:
-                g = um[um["tag"] == tag]
-                if not g.empty:
-                    axes[0].errorbar(g["Z_snap"], g["dK_um_gain"], yerr=g["dK_um_gain_se"],
-                                     marker=mk, lw=1.6, color=col, label=lbl)
     axes[0].axhline(0.0, ls=":", color="k", alpha=0.6)
     axes[0].set_xscale("log")
     axes[0].set_xlabel("Reduced pressure $Z$"); axes[0].set_ylabel(r"Excess $K_{\rm norm}^{\rm null} - K_{\rm norm}$")
@@ -427,9 +598,7 @@ def main():
         inf = pd.read_csv(sum_if_path)
         for tag, col, mk, lbl in [("IF_LS_N128", "#aec7e8", "o", "LS $N=128$"),
                                   ("IF_LS_N256", "#1f77b4", "o", "LS $N=256$"),
-                                  ("IF_LS_N512", "#08306b", "d", "LS $N=512$"),
-                                  ("IF_MC_N256", "#2ca02c", "s", "MC $N=256$"),
-                                  ("IF_CM_N256", "#d62728", "^", "CM $N=256$")]:
+                                  ("IF_LS_N512", "#08306b", "d", "LS $N=512$")]:
             g = inf[inf["tag"] == tag]
             if not g.empty:
                 axes[1].errorbar(g["Z_split"], g["D_contact"], yerr=g["D_contact_se"],
@@ -441,13 +610,13 @@ def main():
     axes[1].set_title("(b) In-flight contact-network sensitivity"); axes[1].legend(frameon=False); axes[1].grid(True, alpha=0.25)
     axes[2].set_xscale("log"); axes[2].axhline(1.0, ls="--", color="k", alpha=0.5)
     axes[2].set_xlabel(r"Branching pressure $Z_{\rm split}$"); axes[2].set_ylabel(r"Jammed-state $S_{AB}^{\rm jam}(k_{\min})$")
-    axes[2].set_title("(c) Collective jammed-state divergence"); axes[2].legend(frameon=False); axes[2].grid(True, alpha=0.25)
+    axes[2].set_title("(c) Jammed-state $S_{AB}^{\\rm jam}(k_{\\min})$ (NVE control)"); axes[2].legend(frameon=False); axes[2].grid(True, alpha=0.25)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig3_ultrametric_inflight.png"), dpi=160)
     plt.close(fig)
 
-    # --- FIG 4: Static Gap Scalings & Convergence ---
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0))
+    # --- FIG 4: Static Gap Scalings & Waiting-Time Aging Growth (chi_q and chi_qCR) ---
+    fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.0))
     if gaps_LS:
         cmap = plt.cm.viridis(np.linspace(0.1, 0.9, len(gaps_LS)))
         for idx, (zi, info) in enumerate(sorted(gaps_LS.items())):
@@ -460,29 +629,31 @@ def main():
         axes[0].set_title("(a) Emergence of jamming gap scaling (LS)")
         axes[0].legend(frameon=False, fontsize=7.5); axes[0].grid(True, alpha=0.25)
 
-    # Panel (b): Waiting-time growth chi_q(cw) at N=256
-    for tag, ls_st, lbl in [("LS_N256", "-", "LS $N=256$"), ("CONV_LS_cw2048", "--", "LS $N=256$ ($c_w=2048$)")]:
-        p = os.path.join(DATA_DIR, f"{tag}_pairs.csv")
-        if os.path.exists(p) and os.path.getsize(p) > 100:
-            d = pd.read_csv(p)
-            for zi, col in [(1, "#1f77b4"), (2, "#2ca02c"), (3, "#d62728"), (4, "#9467bd")]:
-                g = d[d["z_idx"] == zi]
-                if g.empty:
-                    continue
-                cws, cqs = [], []
-                for cw, gc in g.groupby("cw"):
-                    cws.append(cw)
-                    cqs.append(256 * gc["q_ab_var_in"].mean() / max(gc["q_ab_i_var"].mean(), 1e-30))
-                axes[1].plot(cws, cqs, ls=ls_st, marker="o", ms=4, color=col,
-                             label=f"{lbl}, $Z\\approx{g.Z_snap.mean():.0f}$" if ls_st == "-" else None)
+    # Panel (b): Waiting-time growth chi_q(cw) and chi_qCR(cw) at z=3 across N=128, 256, 512
+    for N_w, col_w in [(128, "#1f77b4"), (256, "#ff7f0e"), (512, "#2ca02c"), (1024, "#d62728")]:
+        if N_w not in all_raw["LS"]:
+            continue
+        d = all_raw["LS"][N_w]
+        g = d[d["z_idx"] == 3]
+        if g.empty:
+            continue
+        cws, cqs, cqcrs = [], [], []
+        for cw, gc in g.groupby("cw"):
+            cws.append(cw)
+            cqs.append(N_w * gc["q_ab_var_in"].mean() / max(gc["q_ab_i_var"].mean(), 1e-30))
+            if "q_ab_CR_var_in" in gc.columns:
+                cqcrs.append(N_w * gc["q_ab_CR_var_in"].mean() / max(gc["q_ab_CR_i_var"].mean(), 1e-30))
+        axes[1].plot(cws, cqs, "-", marker="o", ms=4, lw=1.5, color=col_w, label=f"LS $N={N_w}$ ($\\chi_q$)")
+        if cqcrs:
+            axes[1].plot(cws, cqcrs, "--", marker="s", ms=3.5, lw=1.2, alpha=0.75, color=col_w, label=f"LS $N={N_w}$ ($\\chi_{{q_{{\\rm CR}}}}$)")
     axes[1].set_xscale("log"); axes[1].set_yscale("log")
-    axes[1].set_xlabel(r"Waiting time $c_w$ (collisions/particle)"); axes[1].set_ylabel(r"$\chi_{AB}^{(q),\mathrm{in}}(c_w)$")
-    axes[1].set_title(r"(b) Aging growth of $\chi_{AB}(c_w)$ (rules out static phonons)")
-    axes[1].legend(frameon=False, fontsize=7.5); axes[1].grid(True, alpha=0.25)
+    axes[1].set_xlabel(r"Waiting time $c_w$ (collisions/particle)"); axes[1].set_ylabel(r"Susceptibility at $Z\approx 750$")
+    axes[1].set_title(r"(b) Aging growth $\chi_q(c_w)$ & $\chi_{q_{\rm CR}}(c_w)$ (rules out static phonons)")
+    axes[1].legend(frameon=False, fontsize=7.2, ncol=2); axes[1].grid(True, alpha=0.25)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig4_gaps_convergence.png"), dpi=160)
     plt.close(fig)
-    print("\nSaved 4 figures and detailed CSV tables to", OUT_DIR)
+    print("\nSaved 4 updated figures and detailed CSV tables to", OUT_DIR)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@
 //   3. MC    : Stochastic hard-sphere Monte Carlo crunching (iterative inflation + local Metropolis sweeps)
 //   4. NPTMC : Constant-pressure NPT hard-sphere Monte Carlo (3D analog of Liao et al., PNAS 2023)
 //
-// Compile: g++ -O3 -march=native -std=c++17 submission/PC-006002/hs_gardner.cpp -o .tmp/PC-006002/hs_gardner
+// Compile: g++ -O3 -march=native -std=c++17 hs_gardner.cpp -o hs_gardner
 // Note: Strictly single-threaded (1 CPU core per process).
 
 #include <algorithm>
@@ -1677,6 +1677,8 @@ void cmd_probe_thermal(const std::string& scheme, int N, double phi_eq, int Ns, 
     for (int k = 0; k < std::min(6, n_sh); ++k) f_pair << ",Sk_D_" << kshells[k].n2;
     for (int k = 0; k < std::min(6, n_sh); ++k) f_pair << ",Sk_q_" << kshells[k].n2;
     for (int k = 0; k < std::min(6, n_sh); ++k) f_pair << ",Sk_bb_" << kshells[k].n2;
+    f_pair << ",q_ab_CR_mean,q_ab_CR_var_in,q_ab_CR_i_var,disj_qCR_var_in,a_probe_CR";
+    for (int k = 0; k < std::min(6, n_sh); ++k) f_pair << ",Sk_qCR_" << kshells[k].n2;
     f_pair << "\n";
 
     std::ofstream f_decomp;
@@ -1839,28 +1841,31 @@ void cmd_probe_thermal(const std::string& scheme, int N, double phi_eq, int Ns, 
                 // Probe scale for bounded Gaussian overlap q_ab: a_probe = sqrt(Delta) (adaptive cage scale!)
                 double a_probe = std::sqrt(std::max(Delta, 1e-12));
                 double inv_2a2 = 1.0 / (2.0 * a_probe * a_probe);
+                double a_probe_CR = std::sqrt(std::max(Delta_CR, 1e-12));
+                double inv_2a2_CR = 1.0 / (2.0 * a_probe_CR * a_probe_CR);
 
                 // Pairwise clone statistics over all Nc*(Nc-1)/2 pairs + disjoint pairs
                 int npairs = Nc * (Nc - 1) / 2;
-                std::vector<double> Dab_list, Dcr_list, Dbb_list, q_list;
-                std::vector<double> disj_Dab, disj_Dbb, disj_q;
+                std::vector<double> Dab_list, Dcr_list, Dbb_list, q_list, qcr_list;
+                std::vector<double> disj_Dab, disj_Dbb, disj_q, disj_qcr;
                 Dab_list.reserve(npairs); Dcr_list.reserve(npairs);
-                Dbb_list.reserve(npairs); q_list.reserve(npairs);
+                Dbb_list.reserve(npairs); q_list.reserve(npairs); qcr_list.reserve(npairs);
                 std::vector<double> dmat(Nc * Nc, 0.0), dmat_bb(Nc * Nc, 0.0), dmat_cr(Nc * Nc, 0.0);
 
                 double sum_ui = 0.0, sum_ui2 = 0.0;
                 double sum_cri = 0.0, sum_cri2 = 0.0;
                 double sum_bbi = 0.0, sum_bbi2 = 0.0;
                 double sum_qi = 0.0, sum_qi2 = 0.0;
+                double sum_qcri = 0.0, sum_qcri2 = 0.0;
                 long long cnt_i = 0, cnt_bb = 0;
                 int f_lt = 0;
 
                 int n_sk = std::min(6, n_sh);
-                std::vector<double> Sk_D(n_sk, 0.0), Sk_q(n_sk, 0.0), Sk_bb(n_sk, 0.0);
+                std::vector<double> Sk_D(n_sk, 0.0), Sk_q(n_sk, 0.0), Sk_bb(n_sk, 0.0), Sk_qCR(n_sk, 0.0);
                 int sk_pairs = 0;
 
                 std::vector<Vec3> du(N);
-                std::vector<double> u_d(N), u_q(N);
+                std::vector<double> u_d(N), u_q(N), u_qcr(N);
 
                 for (int a = 0; a < Nc; ++a)
                 for (int b = a + 1; b < Nc; ++b) {
@@ -1872,7 +1877,7 @@ void cmd_probe_thermal(const std::string& scheme, int N, double phi_eq, int Ns, 
                     cm *= (1.0 / N);
                     for (int i = 0; i < N; ++i) du[i] -= cm;
 
-                    double dab = 0.0, dcr = 0.0, dbb = 0.0, qab = 0.0;
+                    double dab = 0.0, dcr = 0.0, dbb = 0.0, qab = 0.0, qcrab = 0.0;
                     for (int i = 0; i < N; ++i) {
                         double sq = norm2(du[i]) * inv_sig2;
                         u_d[i] = sq;
@@ -1896,13 +1901,18 @@ void cmd_probe_thermal(const std::string& scheme, int N, double phi_eq, int Ns, 
                         double sqcr = norm2(du[i] - nb_avg) * inv_sig2;
                         dcr += sqcr;
                         sum_cri += sqcr; sum_cri2 += sqcr * sqcr;
+                        double qcri = std::exp(-sqcr * inv_2a2_CR);
+                        u_qcr[i] = qcri;
+                        qcrab += qcri;
+                        sum_qcri += qcri; sum_qcri2 += qcri * qcri;
                     }
                     cnt_i += N;
-                    dab /= N; dcr /= N; dbb /= n_bb; qab /= N;
+                    dab /= N; dcr /= N; dbb /= n_bb; qab /= N; qcrab /= N;
                     Dab_list.push_back(dab);
                     Dcr_list.push_back(dcr);
                     Dbb_list.push_back(dbb);
                     q_list.push_back(qab);
+                    qcr_list.push_back(qcrab);
                     dmat[a*Nc + b] = dmat[b*Nc + a] = std::sqrt(std::max(0.0, dab));
                     dmat_bb[a*Nc + b] = dmat_bb[b*Nc + a] = std::sqrt(std::max(0.0, dbb));
                     dmat_cr[a*Nc + b] = dmat_cr[b*Nc + a] = std::sqrt(std::max(0.0, dcr));
@@ -1913,26 +1923,28 @@ void cmd_probe_thermal(const std::string& scheme, int N, double phi_eq, int Ns, 
                         disj_Dab.push_back(dab);
                         disj_Dbb.push_back(dbb);
                         disj_q.push_back(qab);
+                        disj_qcr.push_back(qcrab);
                     }
 
                     // Compute spatial structure factor S_AB(k) on disjoint pairs (independent & fast!)
                     // or up to 20 pairs when Nc >= 8
                     if (is_disjoint || (Nc <= 12 && sk_pairs < 25)) {
                         // Compute per-pair local variance for normalization
-                        double vd = 0.0, vq = 0.0, vbb = 0.0;
+                        double vd = 0.0, vq = 0.0, vbb = 0.0, vqcr = 0.0;
                         for (int i = 0; i < N; ++i) {
                             double dd = u_d[i] - dab; vd += dd * dd;
                             double dq = u_q[i] - qab; vq += dq * dq;
+                            double dqcr = u_qcr[i] - qcrab; vqcr += dqcr * dqcr;
                             if (is_bb[i]) { double db = u_d[i] - dbb; vbb += db * db; }
                         }
-                        vd /= N; vq /= N; vbb /= n_bb;
+                        vd /= N; vq /= N; vbb /= n_bb; vqcr /= N;
                         for (int ks = 0; ks < n_sk; ++ks) {
-                            double acc_d = 0.0, acc_q = 0.0, acc_b = 0.0;
+                            double acc_d = 0.0, acc_q = 0.0, acc_b = 0.0, acc_qcr = 0.0;
                             for (const auto& kv : kshells[ks].vecs) {
                                 double kx = 2.0 * PI * kv[0];
                                 double ky = 2.0 * PI * kv[1];
                                 double kz = 2.0 * PI * kv[2];
-                                double cr_d = 0, ci_d = 0, cr_q = 0, ci_q = 0, cr_b = 0, ci_b = 0;
+                                double cr_d = 0, ci_d = 0, cr_q = 0, ci_q = 0, cr_b = 0, ci_b = 0, cr_qcr = 0, ci_qcr = 0;
                                 for (int i = 0; i < N; ++i) {
                                     double ph = kx * ref_pos[i].x + ky * ref_pos[i].y + kz * ref_pos[i].z;
                                     double cs = std::cos(ph), snp = std::sin(ph);
@@ -1940,6 +1952,8 @@ void cmd_probe_thermal(const std::string& scheme, int N, double phi_eq, int Ns, 
                                     cr_d += dd * cs; ci_d += dd * snp;
                                     double dq = u_q[i] - qab;
                                     cr_q += dq * cs; ci_q += dq * snp;
+                                    double dqcr = u_qcr[i] - qcrab;
+                                    cr_qcr += dqcr * cs; ci_qcr += dqcr * snp;
                                     if (is_bb[i]) {
                                         double db = u_d[i] - dbb;
                                         cr_b += db * cs; ci_b += db * snp;
@@ -1948,11 +1962,13 @@ void cmd_probe_thermal(const std::string& scheme, int N, double phi_eq, int Ns, 
                                 if (vd > 1e-30) acc_d += (cr_d*cr_d + ci_d*ci_d) / (N * vd);
                                 if (vq > 1e-30) acc_q += (cr_q*cr_q + ci_q*ci_q) / (N * vq);
                                 if (vbb > 1e-30) acc_b += (cr_b*cr_b + ci_b*ci_b) / (n_bb * vbb);
+                                if (vqcr > 1e-30) acc_qcr += (cr_qcr*cr_qcr + ci_qcr*ci_qcr) / (N * vqcr);
                             }
                             double inv_nv = 1.0 / kshells[ks].vecs.size();
                             Sk_D[ks] += acc_d * inv_nv;
                             Sk_q[ks] += acc_q * inv_nv;
                             Sk_bb[ks] += acc_b * inv_nv;
+                            Sk_qCR[ks] += acc_qcr * inv_nv;
                         }
                         sk_pairs++;
                     }
@@ -1973,15 +1989,18 @@ void cmd_probe_thermal(const std::string& scheme, int N, double phi_eq, int Ns, 
                 auto [mDcr, vDcr] = mean_var(Dcr_list);
                 auto [mDbb, vDbb] = mean_var(Dbb_list);
                 auto [mq, vq] = mean_var(q_list);
+                auto [mqcr, vqcr] = mean_var(qcr_list);
                 auto [mdDab, vdDab] = mean_var(disj_Dab);
                 auto [mdDbb, vdDbb] = mean_var(disj_Dbb);
                 auto [mdq, vdq] = mean_var(disj_q);
-                (void)mdDbb; (void)mdq;
+                auto [mdqcr, vdqcr] = mean_var(disj_qcr);
+                (void)mdDbb; (void)mdq; (void)mdqcr;
 
                 double mui = sum_ui / cnt_i, vui = std::max(0.0, sum_ui2 / cnt_i - mui * mui);
                 double mcri = sum_cri / cnt_i, vcri = std::max(0.0, sum_cri2 / cnt_i - mcri * mcri);
                 double mbbi = sum_bbi / cnt_bb, vbbi = std::max(0.0, sum_bbi2 / cnt_bb - mbbi * mbbi);
                 double mqi = sum_qi / cnt_i, vqi = std::max(0.0, sum_qi2 / cnt_i - mqi * mqi);
+                double mqcri = sum_qcri / cnt_i, vqcri = std::max(0.0, sum_qcri2 / cnt_i - mqcri * mqcri);
 
                 f_pair << scheme << "," << N << "," << phi_eq << "," << param1 << "," << param2 << ","
                        << s << "," << zi << ","
@@ -2004,6 +2023,10 @@ void cmd_probe_thermal(const std::string& scheme, int N, double phi_eq, int Ns, 
                 for (int ks = 0; ks < n_sk; ++ks) f_pair << "," << std::fixed << std::setprecision(4) << Sk_D[ks] / sk_pairs;
                 for (int ks = 0; ks < n_sk; ++ks) f_pair << "," << std::fixed << std::setprecision(4) << Sk_q[ks] / sk_pairs;
                 for (int ks = 0; ks < n_sk; ++ks) f_pair << "," << std::fixed << std::setprecision(4) << Sk_bb[ks] / sk_pairs;
+                f_pair << "," << std::scientific << std::setprecision(5)
+                       << mqcr << "," << vqcr << "," << vqcri << "," << vdqcr << ","
+                       << std::setprecision(4) << a_probe_CR;
+                for (int ks = 0; ks < n_sk; ++ks) f_pair << "," << std::fixed << std::setprecision(4) << Sk_qCR[ks] / sk_pairs;
                 f_pair << "\n";
 
                 last_Delta = Delta; last_Dab = mDab; last_Dbb = mDbb; last_q = mq;
