@@ -108,6 +108,28 @@ def test_stokes_dispersion():
         if M == 3:
             assert abs(shift_obs - shift_theory) < 5e-4, f"M=3 Stokes shift mismatch: {shift_obs} vs {shift_theory}"
 
+    # 2b. Bound-harmonic truncation test: truncating 2*k0 off the base grid cuts M=3 frequency shift in half!
+    print("  [Test 2b] M=3 Stokes k0=2 frequency shift under 2*k0 grid truncation:")
+    k0, ak = 2.0, 0.12
+    w0 = math.sqrt(k0)
+    A = ak / k0
+    for N_t, desc in [(8, "kmax=3 (2k=4 truncated)"), (12, "kmax=5 (2k resolved)"), (16, "kmax=7 (2k,3k resolved)")]:
+        xt = np.linspace(0, L, N_t, endpoint=False)
+        et = A * np.cos(k0 * xt) + 0.5 * k0 * A * A * np.cos(2 * k0 * xt)
+        pt = (A / w0) * np.exp(k0 * et) * np.sin(k0 * xt)
+        ht = HOS2D(L, 1.0, N_t, 1, M=3)
+        eht, pht = ht.from_physical(et[None, :]), ht.from_physical(pt[None, :])
+        c0t = eht[0, 2]
+        dtt = (2.0 * np.pi / w0) / 64.0
+        tt = 0.0
+        for _ in range(10 * 64):
+            eht, pht = ht.step_ifrk4(eht, pht, tt, dtt)
+            tt += dtt
+        sh_t = -np.angle(eht[0, 2] / c0t) / (w0 * tt)
+        print(f"    N={N_t:2d} ({desc:24s}): (w-w0)/w0 = {sh_t:+.6f} (exact = +{0.5*ak*ak:.6f})")
+        if N_t >= 12:
+            assert abs(sh_t - 0.5 * ak * ak) < 5e-4
+
 
 def test_hamiltonian_conservation_2d():
     print("\n[Test 3] 2D directional random sea Hamiltonian energy & momentum conservation (Ta=0)...")
@@ -207,19 +229,24 @@ def test_second_order_vs_hos():
         eh, ph = hos.step_ifrk4(eh, ph, t, dt, Ta=Ta, n_relax=4)
         t += dt
     eta_hos = hos.to_physical(eh)
-    # Exact linear + 2nd-order at same t (note linear phase evolves as A(t) = A0 * exp(-i omega t))
-    om = np.sqrt(kx_m ** 2 + ky_m ** 2)
+    # Exact linear + 2nd-order at same t (note linear phase evolves as A(t) = A0 * exp(-i omega t), omega = sqrt(g*|k|))
+    om = np.sqrt(np.hypot(kx_m, ky_m))
     A_t = A0 * np.exp(-1j * om * t)
     eh_lin, _ = modes_to_eta_phi_h(hos, ixs, iys, kx_m, ky_m, A_t)
     eta_lin = hos.to_physical(eh_lin)
     eta2_exact = exact_second_order_eta(A_t, ixs, iys, kx_m, ky_m, N, N, g=1.0)
     eta2_hos = eta_hos - eta_lin
     rel_err = np.linalg.norm(eta2_hos - eta2_exact) / np.linalg.norm(eta2_exact)
-    print(f"  Crossing pair (a={a}): ||eta2_HOS_M2 - eta2_exact|| / ||eta2_exact|| = {rel_err:.4e} "
-          f"(rms eta2={np.std(eta2_exact):.3e}, max={np.max(np.abs(eta2_exact)):.3e})")
-    assert rel_err < 0.05
+    # Compare bound-harmonic mode amplitudes (invariant to M=2's secular O(a^3 t) carrier phase drift!)
+    f_hos = np.fft.rfft2(eta_hos) / (N * N)
+    f_ex = np.fft.rfft2(eta2_exact) / (N * N)
+    err_sum = abs(abs(f_hos[2, 2]) - abs(f_ex[2, 2])) / max(1e-15, abs(f_ex[2, 2]))
+    err_diff = abs(abs(f_hos[N - 2, 2]) - abs(f_ex[N - 2, 2])) / max(1e-15, abs(f_ex[N - 2, 2]))
+    print(f"  Crossing pair (a={a}): full-field rel_err (incl. M=2 secular phase drift) = {rel_err:.4e} | "
+          f"mode amp err: sum(1,1)={err_sum:.2e}, diff(1,-1)={err_diff:.2e}")
+    assert err_sum < 0.02 and err_diff < 0.02
 
-    # Random 2D Obs-S1 scaled to eps=0.05: compare moments of exact 2nd-order vs HOS M=2
+    # Random 2D Obs-S1 scaled to eps=0.06: compare moments of exact 2nd-order vs HOS M=2
     sp = build_nd_wavenumber_spectrum("obs", 16, 16, 64, 64, k_init_cut=2.5, obs_json=OBS_JSON, obs_name="Obs-S1", target_eps_override=0.06)
     hos = HOS2D(sp["Lx"], sp["Ly"], sp["Nx"], sp["Ny"], M=2)
     rng = np.random.default_rng(7)
@@ -234,7 +261,7 @@ def test_second_order_vs_hos():
         eh, ph = hos.step_ifrk4(eh, ph, t, dt, Ta=Ta, n_relax=4)
         t += dt
     eta_hos = hos.to_physical(eh)
-    om = np.sqrt(kx_m ** 2 + ky_m ** 2)
+    om = np.sqrt(np.hypot(kx_m, ky_m))
     A_t = A0 * np.exp(-1j * om * t)
     eh_lin, _ = modes_to_eta_phi_h(hos, ixs, iys, kx_m, ky_m, A_t)
     eta_lin = hos.to_physical(eh_lin)

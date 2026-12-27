@@ -380,16 +380,120 @@ def fig_convergence(obs_data, conv_data):
     plt.close(fig)
 
 
+def fig_resolution_convergence(rev_data):
+    """Figure 6: Resolution & spectral-cutoff convergence ladder on Obs-S1 (true CRN M1, O2, M3)."""
+    if not rev_data:
+        return
+    by_name = {c["name"]: c for c in rev_data["cases"]}
+    ladder = [
+        ("Rev_ObsS1_128x64_kc2p5", "128×64\nkc=2.5"),
+        ("Rev_ObsS1_160x80_kc3p0", "160×80\nkc=3.0"),
+        ("Rev_ObsS1_192x96_kc3p0", "192×96\nkc=3.0"),
+        ("Rev_ObsS1_256x128_kc3p0", "256×128\nkc=3.0"),
+        ("Rev_ObsS1_320x160_kc3p0", "320×160\nkc=3.0"),
+    ]
+    present = [(n, l) for n, l in ladder if n in by_name]
+    if len(present) < 3:
+        return
+
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.0))
+    x = np.arange(len(present))
+    xlabels = [f"{l}\n(n={by_name[n]['n_real_stable']})" for n, l in present]
+
+    # (a) Paired excess-kurtosis differences: O2-M1, M3-M1, M3-O2
+    ax = axes[0, 0]
+    for dk, lbl, col, mk, dx in [
+        ("O2_minus_M1", r"Bound: $\mathrm{O2} - M_1$", "#dd8452", "^-", -0.08),
+        ("M3_minus_M1", r"Total NL: $M_3 - M_1$", "#4c72b0", "o-", 0.0),
+        ("M3_minus_O2", r"Dynamic: $M_3 - \mathrm{O2}$", "#55a868", "s-", 0.08),
+    ]:
+        ys, lo, hi = [], [], []
+        for n, _ in present:
+            v = by_name[n]["diffs"][dk]["d_lam40"]
+            ys.append(v[0]); lo.append(v[0] - v[1]); hi.append(v[2] - v[0])
+        ax.errorbar(x + dx, ys, yerr=[lo, hi], fmt=mk, color=col, capsize=3.5, lw=1.8, ms=6, label=lbl)
+    ax.axhline(0, color="k", lw=0.8)
+    ax.set_xticks(x); ax.set_xticklabels(xlabels, fontsize=8)
+    ax.set_ylabel(r"Paired $\Delta \lambda_{40}$ (15–45 $T_p$)")
+    ax.set_title("(a) Paired Excess Kurtosis vs Grid Resolution (Obs-S1)")
+    ax.legend(fontsize=8)
+
+    # (b) Spatial wave-height exceedance ratios M3/M1 and M3/O2 at H/Hs > 1.4, 1.6, 1.8
+    ax = axes[0, 1]
+    for thr, lbl, col, mk in [
+        ("1.40", r"$H/H_s > 1.4$ ($M_3/M_1$)", "#1f77b4", "o-"),
+        ("1.60", r"$H/H_s > 1.6$ ($M_3/M_1$)", "#ff7f0e", "s-"),
+        ("1.40", r"$H/H_s > 1.4$ ($M_3/\mathrm{O2}$)", "#1f77b4", "o--"),
+        ("1.60", r"$H/H_s > 1.6$ ($M_3/\mathrm{O2}$)", "#ff7f0e", "s--"),
+    ]:
+        dk = "M3_minus_M1" if "M_1" in lbl else "M3_minus_O2"
+        ys = [by_name[n]["diffs"][dk]["ratios_spatial_H"].get(thr, np.nan) for n, _ in present]
+        ax.plot(x, ys, mk, color=col, lw=1.7, ms=5.5, label=lbl)
+    ax.axhline(1.0, color="k", ls=":", lw=1.0)
+    ax.set_xticks(x); ax.set_xticklabels(xlabels, fontsize=8)
+    ax.set_ylabel("Spatial Exceedance Probability Ratio")
+    ax.set_ylim(0.65, 1.12)
+    ax.set_title(r"(b) Spatial $H/H_s$ Tail Ratios vs Grid Resolution (Obs-S1)")
+    ax.legend(fontsize=8)
+
+    # (c) Skewness lam3 (O2 vs M3) showing 2k bound-harmonic recovery
+    ax = axes[1, 0]
+    for mod, lbl, col, mk in [
+        ("O2", r"Exact 2nd-order ($\mathrm{O2}$)", "#dd8452", "^-"),
+        ("M3", r"HOS $M=3$", "#55a868", "s-"),
+    ]:
+        ys, lo, hi = [], [], []
+        for n, _ in present:
+            v = by_name[n]["models"][mod]["lam3"]
+            ys.append(v[0]); lo.append(v[0] - v[1]); hi.append(v[2] - v[0])
+        ax.errorbar(x, ys, yerr=[lo, hi], fmt=mk, color=col, capsize=3.5, lw=1.8, ms=6, label=lbl)
+    ax.set_xticks(x); ax.set_xticklabels(xlabels, fontsize=8)
+    ax.set_ylabel(r"Skewness $\lambda_3$")
+    ax.set_title(r"(c) Skewness Recovery as $k_{\max}$ Resolves $2\mathbf{k}$ Harmonics")
+    ax.legend(fontsize=8)
+
+    # (d) Cutoff & grid separation + additional storms at 192x96 kc=3.0 (if present)
+    ax = axes[1, 1]
+    extra_keys = [
+        ("Rev_ObsS1_192x96_kc2p5", "S1\n192×96\nkc=2.5"),
+        ("Rev_ObsS1_256x128_kc2p5", "S1\n256×128\nkc=2.5"),
+        ("Rev_ObsS1_256x128_kc3p0", "S1\n256×128\nkc=3.0"),
+        ("Rev_ObsS1_256x128_kc3p5", "S1\n256×128\nkc=3.5"),
+        ("Rev_ObsS1_320x160_kc3p0", "S1\n320×160\nkc=3.0"),
+        ("Rev_ObsS2_256x128_kc3p0", "S2\n256×128\nkc=3.0"),
+    ]
+    ep = [(n, l) for n, l in extra_keys if n in by_name]
+    xe = np.arange(len(ep))
+    ys, lo, hi = [], [], []
+    for n, _ in ep:
+        v = by_name[n]["diffs"]["M3_minus_O2"]["d_lam40"]
+        ys.append(v[0]); lo.append(v[0] - v[1]); hi.append(v[2] - v[0])
+    ax.errorbar(xe, ys, yerr=[lo, hi], fmt="D", color="#55a868", capsize=3.5, ms=6, label=r"$M_3 - \mathrm{O2}$")
+    ax.axhline(0, color="k", lw=0.8)
+    ax.set_xticks(xe); ax.set_xticklabels([f"{l}\n(n={by_name[n]['n_real_stable']})" for n, l in ep], fontsize=7.3)
+    ax.set_ylabel(r"Paired $\Delta \lambda_{40}(M_3 - \mathrm{O2})$")
+    ax.set_title(r"(d) Cutoff Sensitivity ($k_c$) & Resolved-Grid Storms")
+    ax.legend(fontsize=8)
+
+    fig.suptitle("Resolution & Spectral-Cutoff Convergence (True CRN-Paired M1, O2, M3)", y=1.01)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig6_resolution_convergence.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     fig_obs_spectra()
     obs_data = load_json("results_obs.json")
     jon_data = load_json("results_jonswap.json")
     conv_data = load_json("results_conv.json")
+    rev_data = load_json("results_conv_revised.json")
     if obs_data:
         fig_obs_comparison(obs_data)
         fig_spread_sweep(obs_data, jon_data)
         fig_transients_fedele(obs_data, jon_data)
         fig_convergence(obs_data, conv_data)
+    if rev_data:
+        fig_resolution_convergence(rev_data)
     print("Generated figures in", FIG_DIR)
 
 

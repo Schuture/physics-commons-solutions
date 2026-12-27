@@ -159,6 +159,147 @@ def eval_second_order_fast(
     return irfft2(out_spec, s=(Ny, Nx), workers=workers)
 
 
+@njit(cache=True)
+def _build_second_order_batch_njit(
+    A_mat: np.ndarray,
+    ix_signed: np.ndarray,
+    iy_signed: np.ndarray,
+    kx: np.ndarray,
+    ky: np.ndarray,
+    km: np.ndarray,
+    omega: np.ndarray,
+    Nx: int,
+    Ny: int,
+    g: float,
+    out_specs: np.ndarray,
+) -> None:
+    """Compute rfft2 spectra of eta^{(2)} at multiple times in ONE pass over pairs (j, l).
+
+    A_mat has shape (n_modes, n_times) where A_mat[j, s] = A0[j] * exp(-i * omega[j] * t_s).
+    out_specs has shape (n_times, Ny, Nx//2 + 1).
+    """
+    n = A_mat.shape[0]
+    nt = A_mat.shape[1]
+    hx = Nx // 2 + 1
+    kx_lim = (Nx - 1) // 2
+    ky_lim = (Ny - 1) // 2 if Ny > 1 else 0
+    scale = 0.5 * float(Nx * Ny)
+
+    # Self terms (j == l)
+    for j in range(n):
+        ix2s = 2 * ix_signed[j]
+        iy2s = 2 * iy_signed[j]
+        if abs(ix2s) <= kx_lim and abs(iy2s) <= ky_lim:
+            ix2 = ix2s % Nx
+            iy2 = iy2s % Ny
+            ix2m = (-ix2) % Nx
+            iy2m = (-iy2) % Ny
+            fac = 0.5 * km[j] * scale
+            if ix2 < hx and ix2m < hx:
+                for s in range(nt):
+                    aj = A_mat[j, s]
+                    c_self = fac * (aj * aj)
+                    out_specs[s, iy2, ix2] += c_self
+                    out_specs[s, iy2m, ix2m] += np.conj(c_self)
+            elif ix2 < hx:
+                for s in range(nt):
+                    aj = A_mat[j, s]
+                    out_specs[s, iy2, ix2] += fac * (aj * aj)
+            elif ix2m < hx:
+                for s in range(nt):
+                    aj = A_mat[j, s]
+                    out_specs[s, iy2m, ix2m] += np.conj(fac * (aj * aj))
+
+    # Cross terms (j < l)
+    for j in range(n):
+        kx1, ky1, k1, w1 = kx[j], ky[j], km[j], omega[j]
+        ix1, iy1 = ix_signed[j], iy_signed[j]
+        for l in range(j + 1, n):
+            kx2, ky2, k2, w2 = kx[l], ky[l], km[l], omega[l]
+            ixps = ix1 + ix_signed[l]
+            iyps = iy1 + iy_signed[l]
+            do_p = abs(ixps) <= kx_lim and abs(iyps) <= ky_lim
+            ixms = ix1 - ix_signed[l]
+            iyms = iy1 - iy_signed[l]
+            do_m = abs(ixms) <= kx_lim and abs(iyms) <= ky_lim
+            if not (do_p or do_m):
+                continue
+            cth = (kx1 * kx2 + ky1 * ky2) / (k1 * k2)
+            if do_p:
+                kxp, kyp = kx1 + kx2, ky1 + ky2
+                kp = math.hypot(kxp, kyp)
+                if kp > 1e-12:
+                    wp = w1 + w2
+                    wp2 = wp * wp
+                    den_p = wp2 - g * kp
+                    if abs(den_p) > 1e-12:
+                        Gp = ((w1 * w1 + w2 * w2) / (2.0 * g) - (w1 * w2 / (2.0 * g)) * (1.0 - cth) * (wp2 + g * kp) / den_p) * scale
+                        ixp = ixps % Nx
+                        iyp = iyps % Ny
+                        ixpm = (-ixp) % Nx
+                        iypm = (-iyp) % Ny
+                        if ixp < hx and ixpm < hx:
+                            for s in range(nt):
+                                cp = Gp * (A_mat[j, s] * A_mat[l, s])
+                                out_specs[s, iyp, ixp] += cp
+                                out_specs[s, iypm, ixpm] += np.conj(cp)
+                        elif ixp < hx:
+                            for s in range(nt):
+                                out_specs[s, iyp, ixp] += Gp * (A_mat[j, s] * A_mat[l, s])
+                        elif ixpm < hx:
+                            for s in range(nt):
+                                out_specs[s, iypm, ixpm] += np.conj(Gp * (A_mat[j, s] * A_mat[l, s]))
+            if do_m:
+                kxm, kym = kx1 - kx2, ky1 - ky2
+                kmm = math.hypot(kxm, kym)
+                if kmm > 1e-12:
+                    wm = w1 - w2
+                    wm2 = wm * wm
+                    den_m = wm2 - g * kmm
+                    if abs(den_m) > 1e-12:
+                        Gm = ((w1 * w1 + w2 * w2) / (2.0 * g) + (w1 * w2 / (2.0 * g)) * (1.0 + cth) * (wm2 + g * kmm) / den_m) * scale
+                        ixm = ixms % Nx
+                        iym = iyms % Ny
+                        ixmm = (-ixm) % Nx
+                        iymm = (-iym) % Ny
+                        if ixm < hx and ixmm < hx:
+                            for s in range(nt):
+                                cm = Gm * (A_mat[j, s] * np.conj(A_mat[l, s]))
+                                out_specs[s, iym, ixm] += cm
+                                out_specs[s, iymm, ixmm] += np.conj(cm)
+                        elif ixm < hx:
+                            for s in range(nt):
+                                out_specs[s, iym, ixm] += Gm * (A_mat[j, s] * np.conj(A_mat[l, s]))
+                        elif ixmm < hx:
+                            for s in range(nt):
+                                out_specs[s, iymm, ixmm] += np.conj(Gm * (A_mat[j, s] * np.conj(A_mat[l, s])))
+
+
+def eval_second_order_batch(
+    A0: np.ndarray,
+    times: np.ndarray,
+    table,
+    kx: np.ndarray,
+    ky: np.ndarray,
+    Nx: int,
+    Ny: int,
+    g: float = 1.0,
+    workers: int = 1,
+) -> np.ndarray:
+    """Evaluate exact 2nd-order bound-wave elevation eta^{(2)}(s, y, x) at all times in ONE pair pass."""
+    ix_signed, iy_signed, km, omega = table
+    times = np.asarray(times, dtype=np.float64)
+    A_mat = A0[:, None] * np.exp(-1j * omega[:, None] * times[None, :])
+    out_specs = np.zeros((len(times), Ny, Nx // 2 + 1), dtype=np.complex128)
+    _build_second_order_batch_njit(A_mat, ix_signed, iy_signed, kx, ky, km, omega, Nx, Ny, g, out_specs)
+    if Nx % 2 == 0:
+        out_specs[:, :, -1] = 0.0
+    if Ny > 1 and Ny % 2 == 0:
+        out_specs[:, Ny // 2, :] = 0.0
+    out_specs[:, 0, 0] = 0.0
+    return irfft2(out_specs, s=(Ny, Nx), axes=(-2, -1), workers=workers)
+
+
 def rayleigh_exceedance(h: np.ndarray | float) -> np.ndarray | float:
     """Linear narrowband Rayleigh wave-height exceedance P(H/Hs > h) = exp(-2 h^2)."""
     return np.exp(-2.0 * np.asarray(h, dtype=float) ** 2)

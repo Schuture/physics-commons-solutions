@@ -71,8 +71,12 @@ class HOS2D:
             self.Ny_p = self.Ny
         else:
             pf = 0.5 * (M + 1) if k_pad_factor is None else float(k_pad_factor)
-            self.Nx_p = _fast_smooth_size(int(math.ceil(pf * self.Nx)) + 2)
-            self.Ny_p = 1 if self.is_1d else _fast_smooth_size(int(math.ceil(pf * self.Ny)) + 2)
+            # Active modes satisfy |ix| <= (Nx-1)//2 (Nyquist is zeroed in base_mask),
+            # so exact dealiasing of degree-M products requires N_p >= (M+1)*k_max_idx + 1.
+            kx_idx_max = (self.Nx - 1) // 2
+            ky_idx_max = (self.Ny - 1) // 2 if not self.is_1d else 0
+            self.Nx_p = _fast_smooth_size(int(math.ceil(2.0 * pf * kx_idx_max)) + 1)
+            self.Ny_p = 1 if self.is_1d else _fast_smooth_size(int(math.ceil(2.0 * pf * ky_idx_max)) + 1)
 
         # Padded grid wavenumbers
         self.kx_p = np.fft.rfftfreq(self.Nx_p, d=self.Lx / self.Nx_p) * 2.0 * np.pi
@@ -107,6 +111,18 @@ class HOS2D:
         self.hy_neg = self.Ny - self.hy_pos
         self.scale_fwd = (self.Nx_p * self.Ny_p) / float(self.Nx * self.Ny)
         self.scale_inv = 1.0 / self.scale_fwd
+
+        # Cache linear propagator coefficients keyed by dt
+        self._lin_cache: dict[float, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+        # Precompute full-grid masked factors for vectorized lin_prop
+        self._fac_ep = np.zeros_like(self.omega)
+        self._fac_pe = np.zeros_like(self.omega)
+        nz_b = self.base_mask
+        self._fac_ep[nz_b] = self.K[nz_b] / self.omega[nz_b]
+        self._fac_pe[nz_b] = self.g / self.omega[nz_b]
+        # Precompute i*KX_p and i*KY_p
+        self._iKX_p = 1j * self.KX_p
+        self._iKY_p = 1j * self.KY_p
 
         # Normal-variable conversion weights (for K > 0)
         self.c_eta = np.zeros_like(self.omega)
@@ -164,36 +180,59 @@ class HOS2D:
         # Must use a_k and a_{-k}^*! Let's do this cleanly via (eta_h, phi_h) directly!
         raise NotImplementedError("Use state=(eta_h, phi_h) in rfft2 representation directly!")
 
-    def _compute_W_components(self, eta_p: np.ndarray, phi_hp: np.ndarray) -> list[np.ndarray]:
-        """Compute W^{(1)}, ..., W^{(M)} on padded physical grid (West et al. 1987)."""
+    def _compute_W_components(
+        self, eta_p: np.ndarray, phi_hp: np.ndarray, defer_top_linear: bool = False
+    ) -> tuple[list[np.ndarray], np.ndarray | None]:
+        """Compute W^{(1)}, ..., W^{(M)} on padded physical grid (West et al. 1987).
+
+        Caches vertical derivatives d_z^j Phi^{(r)}|_{z=0} so no irfft2 is repeated.
+        If defer_top_linear=True, the j=0 term of W^{(M)} (i.e. |k| Phi^{(M)}) is returned
+        in Fourier space rather than inverse-transformed, saving an additional irfft2 when
+        W^{(M)} is only added linearly to N_eta (true for all M >= 2).
+        """
         M = self.M
-        phi_m_h = [phi_hp]  # index m-1 holds \hat{Phi}^{(m)}(k, z=0)
-        # Precompute eta powers eta_p^j / j!
+        phi_m_h = [phi_hp]  # index r-1 holds \hat{Phi}^{(r)}(k, z=0)
         eta_pow = [np.ones_like(eta_p)]
         for j in range(1, M):
             eta_pow.append(eta_pow[-1] * eta_p * (1.0 / j))
+
+        # Cache of physical-space vertical derivatives dz_cache[(r, j)] = ifft(K_p^j * phi_m_h[r-1])
+        dz_cache: dict[tuple[int, int], np.ndarray] = {}
+
+        def get_dz(r: int, j: int) -> np.ndarray:
+            key = (r, j)
+            arr = dz_cache.get(key)
+            if arr is None:
+                arr = self._ifft(self.Kp_pow[j] * phi_m_h[r - 1])
+                dz_cache[key] = arr
+            return arr
 
         # Recursively find Phi^{(m)}(x, y, 0) for m = 2..M
         for m in range(2, M + 1):
             acc = np.zeros_like(eta_p)
             for j in range(1, m):
-                r = m - j  # Phi^{(r)} already computed at index r-1
-                dz_phi = self._ifft(self.Kp_pow[j] * phi_m_h[r - 1])
-                acc -= eta_pow[j] * dz_phi
-            # Project onto base? Standard West et al. keeps padded spectrum inside intermediate step
-            # (wait: keeping padded intermediate products matches Craig-Sulem DNO G_m expansion!)
+                r = m - j
+                acc -= eta_pow[j] * get_dz(r, j)
             phi_m_h.append(self._fft(acc))
 
         # Compute W^{(m)} = sum_{j=0}^{m-1} (eta^j / j!) * d_z^{j+1} Phi^{(m-j)}|_{z=0}
         W_list = []
+        top_linear_h = None
         for m in range(1, M + 1):
-            wm = np.zeros_like(eta_p)
-            for j in range(0, m):
-                r = m - j
-                dz_phi = self._ifft(self.Kp_pow[j + 1] * phi_m_h[r - 1])
-                wm += eta_pow[j] * dz_phi
-            W_list.append(wm)
-        return W_list
+            if defer_top_linear and m == M:
+                top_linear_h = self.Kp_pow[1] * phi_m_h[M - 1]
+                wm = np.zeros_like(eta_p)
+                for j in range(1, m):
+                    r = m - j
+                    wm += eta_pow[j] * get_dz(r, j + 1)
+                W_list.append(wm)
+            else:
+                wm = get_dz(m, 1).copy()
+                for j in range(1, m):
+                    r = m - j
+                    wm += eta_pow[j] * get_dz(r, j + 1)
+                W_list.append(wm)
+        return W_list, top_linear_h
 
     def nonlinear_rhs(
         self, eta_h: np.ndarray, phi_h: np.ndarray, relax: float = 1.0
@@ -212,11 +251,11 @@ class HOS2D:
         eta_hp = self._pad_to_p(eta_h)
         phi_hp = self._pad_to_p(phi_h)
         eta_p = self._ifft(eta_hp)
-        eta_x = self._ifft(1j * self.KX_p * eta_hp)
-        phi_x = self._ifft(1j * self.KX_p * phi_hp)
+        eta_x = self._ifft(self._iKX_p * eta_hp)
+        phi_x = self._ifft(self._iKX_p * phi_hp)
         if not self.is_1d:
-            eta_y = self._ifft(1j * self.KY_p * eta_hp)
-            phi_y = self._ifft(1j * self.KY_p * phi_hp)
+            eta_y = self._ifft(self._iKY_p * eta_hp)
+            phi_y = self._ifft(self._iKY_p * phi_hp)
             grad_eta2 = eta_x * eta_x + eta_y * eta_y
             grad_phi2 = phi_x * phi_x + phi_y * phi_y
             grad_eta_dot_phi = eta_x * phi_x + eta_y * phi_y
@@ -225,7 +264,7 @@ class HOS2D:
             grad_phi2 = phi_x * phi_x
             grad_eta_dot_phi = eta_x * phi_x
 
-        W = self._compute_W_components(eta_p, phi_hp)
+        W, top_lin_h = self._compute_W_components(eta_p, phi_hp, defer_top_linear=True)
 
         # Kinematic nonlinear RHS (degrees 2..M):
         # sum_{m=2}^M W^{(m)} - grad(eta).grad(phi_s) + |grad(eta)|^2 * sum_{m=1}^{M-2} W^{(m)}
@@ -241,6 +280,8 @@ class HOS2D:
         # Dynamic nonlinear RHS (degrees 2..M):
         # -0.5 |grad(phi_s)|^2 + 0.5 * sum_{m=1}^{M-1} sum_{j=1}^{M-m} W^{(m)} W^{(j)}
         #   + 0.5 * |grad(eta)|^2 * sum_{m=1}^{M-3} sum_{j=1}^{M-2-m} W^{(m)} W^{(j)}
+        # Note: W^{(M)} never appears in N_phi (indices run up to M-1), so deferring its linear
+        # term top_lin_h to Fourier space is exact for every M >= 2!
         N_phi = -0.5 * grad_phi2
         w2_acc = np.zeros_like(eta_p)
         for m in range(1, self.M):
@@ -254,7 +295,10 @@ class HOS2D:
                     w2_sub += W[m - 1] * W[j - 1]
             N_phi = N_phi + 0.5 * grad_eta2 * w2_sub
 
-        N_eta_h = self._restrict_to_base(self._fft(N_eta))
+        N_eta_hp = self._fft(N_eta)
+        if top_lin_h is not None:
+            N_eta_hp = N_eta_hp + top_lin_h
+        N_eta_h = self._restrict_to_base(N_eta_hp)
         N_phi_h = self._restrict_to_base(self._fft(N_phi))
         if relax != 1.0:
             N_eta_h *= relax
@@ -263,19 +307,19 @@ class HOS2D:
 
     def lin_prop(self, eta_h: np.ndarray, phi_h: np.ndarray, dt: float) -> tuple[np.ndarray, np.ndarray]:
         """Exact linear propagation exp(L * dt) on (eta_h, phi_h) for deep water."""
-        wt = self.omega * dt
-        c = np.cos(wt)
-        s = np.sin(wt)
-        nz = self.base_mask
-        e_out = np.zeros_like(eta_h)
-        p_out = np.zeros_like(phi_h)
-        # d(eta)/dt = |k| phi, d(phi)/dt = -g eta, omega = sqrt(g |k|)
-        # eta(t) = cos(wt) eta0 + (|k|/w) sin(wt) phi0
-        # phi(t) = -(g/w) sin(wt) eta0 + cos(wt) phi0
-        fac_ep = self.K[nz] / self.omega[nz]
-        fac_pe = self.g / self.omega[nz]
-        e_out[nz] = c[nz] * eta_h[nz] + fac_ep * s[nz] * phi_h[nz]
-        p_out[nz] = -fac_pe * s[nz] * eta_h[nz] + c[nz] * phi_h[nz]
+        dt_f = float(dt)
+        cached = self._lin_cache.get(dt_f)
+        if cached is None:
+            wt = self.omega * dt_f
+            c = np.cos(wt)
+            s = np.sin(wt)
+            c[~self.base_mask] = 0.0
+            s[~self.base_mask] = 0.0
+            cached = (c, self._fac_ep * s, self._fac_pe * s)
+            self._lin_cache[dt_f] = cached
+        c, ep_s, pe_s = cached
+        e_out = c * eta_h + ep_s * phi_h
+        p_out = -pe_s * eta_h + c * phi_h
         return e_out, p_out
 
     def step_ifrk4(
@@ -333,7 +377,7 @@ class HOS2D:
             W1 = self._ifft(self.K_p * phi_hp)
             H = 0.5 * float(np.sum(self.g * eta_p * eta_p + phi_p * W1)) * dx_dy
         else:
-            W = self._compute_W_components(eta_p, phi_hp)
+            W, _ = self._compute_W_components(eta_p, phi_hp, defer_top_linear=False)
             eta_x = self._ifft(1j * self.KX_p * eta_hp)
             phi_x = self._ifft(1j * self.KX_p * phi_hp)
             if not self.is_1d:

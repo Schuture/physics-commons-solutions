@@ -29,6 +29,7 @@ from hos2d import HOS2D, init_modes_list, modes_to_eta_phi_h
 from second_order import (
     precompute_second_order_table,
     eval_second_order_fast,
+    eval_second_order_batch,
     rayleigh_exceedance,
     tayfun_crest_exceedance,
     boccotti_height_exceedance,
@@ -115,15 +116,19 @@ def _eval_one_realization(args):
     do_free_filter = cfg.get("do_free_filter", False)
 
     # Use one reference HOS2D(M=1) for mode initialization and M=1 linear propagation
-    hos_map = {m: HOS2D(Lx, Ly, Nx, Ny, M=int(m[1]), k_filter_cut=k_filter_cut, workers=1) for m in models if m.startswith("M")}
+    k_pad_factor = cfg.get("k_pad_factor", None)
+    hos_map = {m: HOS2D(Lx, Ly, Nx, Ny, M=int(m[1]), k_pad_factor=k_pad_factor, k_filter_cut=k_filter_cut, workers=1) for m in models if m.startswith("M")}
     hos_ref = next(iter(hos_map.values()))
     rng = np.random.default_rng(seed)
     ixs, iys, kx_m, ky_m, A0 = init_modes_list(hos_ref, S_mode, rng, rayleigh_amp=rayleigh_amp)
     eh0, ph0 = modes_to_eta_phi_h(hos_ref, ixs, iys, kx_m, ky_m, A0)
-    om_all = np.sqrt(kx_m * kx_m + ky_m * ky_m)
+    # Exact deep-water linear dispersion omega = sqrt(g * |k|) with g = 1
+    om_all = np.sqrt(np.hypot(kx_m, ky_m))
 
     # Precompute pruned 2nd-order mode subset mapped identically to A0
     has_o2 = "O2" in models
+    o2_batch = cfg.get("o2_batch", True)
+    o2_trans_full = cfg.get("o2_trans_full", False)
     if has_o2:
         keep_frac = cfg.get("o2_keep_frac", 0.98 if Ny > 1 else 1.0)
         mode_map, tab2, ix2, iy2, kx2, ky2, actual_o2_frac = _prepare_pruned_2nd_order(
@@ -138,7 +143,14 @@ def _eval_one_realization(args):
         o2_src_idx.sort(key=lambda p: p[0])
         src_j = np.array([p[1] for p in o2_src_idx], dtype=np.int64)
         om2 = om_all[src_j]
-        # Energy scale factor so pruned O2 has exact same variance as linear field (report actual_o2_frac!)
+        # Precompute exact O2 snapshots in a single batched pair pass if o2_batch=True
+        if o2_batch:
+            o2_snap_steps = [st for st in range(1, n_steps + 1) if (st * dt + 1e-12 >= T_stat_start) and (st % snap_stride == 0)]
+            o2_trans_steps = [0] + [st for st in range(1, n_steps + 1) if st % trans_stride == 0] if o2_trans_full else [0] + o2_snap_steps
+            all_o2_steps = sorted(set(o2_snap_steps) | set(o2_trans_steps))
+            o2_times = np.array([st * dt for st in all_o2_steps], dtype=np.float64)
+            eta2_batch = eval_second_order_batch(A0[src_j], o2_times, tab2, kx2, ky2, Nx, Ny, g=1.0)
+            o2_step_to_idx = {st: idx for idx, st in enumerate(all_o2_steps)}
     else:
         actual_o2_frac = 0.0
 
@@ -199,7 +211,7 @@ def _eval_one_realization(args):
     for m in models:
         if m == "O2":
             eta_l = hos_ref.to_physical(eh0)
-            eta2 = eval_second_order_fast(A0[src_j], tab2, kx2, ky2, Nx, Ny, g=1.0)
+            eta2 = eta2_batch[o2_step_to_idx[0]] if o2_batch else eval_second_order_fast(A0[src_j], tab2, kx2, ky2, Nx, Ny, g=1.0)
             _, l3, l4 = field_moments(eta_l + eta2)
         else:
             _, l3, l4 = field_moments(hos_map[m].to_physical(states[m][0]))
@@ -228,11 +240,14 @@ def _eval_one_realization(args):
 
         # Transient moment time series
         if step % trans_stride == 0:
-            if has_o2:
-                A_t = A0 * np.exp(-1j * om_all * t)
-                eh_l, _ = modes_to_eta_phi_h(hos_ref, ixs, iys, kx_m, ky_m, A_t)
-                eta_l = hos_ref.to_physical(eh_l)
-                eta2 = eval_second_order_fast(A_t[src_j], tab2, kx2, ky2, Nx, Ny, g=1.0)
+            if has_o2 and ((not o2_batch) or (step in o2_step_to_idx)):
+                if "M1" in hos_map and not acc["M1"]["blown_up"]:
+                    eta_l = hos_map["M1"].to_physical(states["M1"][0])
+                else:
+                    A_t = A0 * np.exp(-1j * om_all * t)
+                    eh_l, _ = modes_to_eta_phi_h(hos_ref, ixs, iys, kx_m, ky_m, A_t)
+                    eta_l = hos_ref.to_physical(eh_l)
+                eta2 = eta2_batch[o2_step_to_idx[step]] if o2_batch else eval_second_order_fast(A0[src_j] * np.exp(-1j * om2 * t), tab2, kx2, ky2, Nx, Ny, g=1.0)
                 _, l3_2, l4_2 = field_moments(eta_l + eta2)
                 acc["O2"]["trans_t"].append(t / TP)
                 acc["O2"]["trans_l3"].append(l3_2)
@@ -291,10 +306,13 @@ def _eval_one_realization(args):
                     filt_snaps.append(eta_cache["M3"].copy())
 
             if has_o2 and need_snap:
-                A_t = A0 * np.exp(-1j * om_all * t)
-                eh_l, _ = modes_to_eta_phi_h(hos_ref, ixs, iys, kx_m, ky_m, A_t)
-                eta_l = hos_ref.to_physical(eh_l)
-                eta2 = eval_second_order_fast(A_t[src_j], tab2, kx2, ky2, Nx, Ny, g=1.0)
+                if "M1" in eta_cache:
+                    eta_l = eta_cache["M1"]
+                else:
+                    A_t = A0 * np.exp(-1j * om_all * t)
+                    eh_l, _ = modes_to_eta_phi_h(hos_ref, ixs, iys, kx_m, ky_m, A_t)
+                    eta_l = hos_ref.to_physical(eh_l)
+                eta2 = eta2_batch[o2_step_to_idx[step]] if o2_batch else eval_second_order_fast(A0[src_j] * np.exp(-1j * om2 * t), tab2, kx2, ky2, Nx, Ny, g=1.0)
                 eta_o2 = eta_l + eta2
                 sig, l3, l4 = field_moments(eta_o2)
                 acc["O2"]["sig"].append(sig)
@@ -508,11 +526,21 @@ def summarize_case(cfg: dict, sp_meta: dict, results: list[dict], wall_s: float)
             ca_hat = float(np.sum(Cea[:, idx_125]) / np.sum(Hta))
             cb_hat = float(np.sum(Ceb[:, idx_125]) / np.sum(Htb))
             ratio_C125 = (ca_hat / cb_hat) if cb_hat > 0 else None
+            # Also store paired ratios and bootstrap CIs across all height thresholds (1.4..2.2)
+            ratios_H = {}
+            diffs_H = {}
+            for j_t, thr in enumerate(H_THRESHOLDS):
+                pa_j = float(np.sum(Hea[:, j_t]) / np.sum(Hta))
+                pb_j = float(np.sum(Heb[:, j_t]) / np.sum(Htb))
+                ratios_H[f"{thr:.2f}"] = (pa_j / pb_j) if pb_j > 0 else None
+                diffs_H[f"{thr:.2f}"] = list(cluster_bootstrap_diff(Hea[:, j_t], Hta, Heb[:, j_t], Htb, seed=620 + j_t))
             entry = {
                 "d_lam3": dl3,
                 "d_lam40": dk,
                 "d_spatial_P_Hgt2": dP2,
                 "ratio_spatial_P_Hgt2": ratio_P2,
+                "ratios_spatial_H": ratios_H,
+                "diffs_spatial_H": diffs_H,
                 "d_spatial_P_Cgt1p25": dC125,
                 "ratio_spatial_P_Cgt1p25": ratio_C125,
             }
