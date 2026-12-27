@@ -1,0 +1,7 @@
+# PC-9013: Model-dependent limits on the primordial-seed fraction of luminous z≈6–7 quasars, with a ranking of observational discriminants
+
+For PBHs in their own halos with unclustered Poisson bias b=1, ASPIRE companion counts (24 fields) plus EIGER clustering bias give a PBH-seeded luminous-quasar fraction below 0.344 (95% Bayesian, astrophysical duty cycle ≤1); adding 18 non-overlapping ALMA hosts under a PHANES M_BH–M_dyn model (s=0) gives below 0.165 Bayesian (0.122 profile). For PBHs captured into 10^12.3 M_⊙ halos, assuming the Planck accretion ceiling and an extended Press–Schechter dynamical-friction capture model, the fraction at z=6.6 is at most 0.098 for 10^5 M_⊙ seeds and 0.022 for 10^6 M_⊙ seeds even at duty cycle 1; in a KL-based forecast at PBH fraction 0.25, host metallicity needs the fewest quasars for a 3σ test (5 against direct-collapse seeds, 3 against Population III remnants).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-9013
+
+Limits: The captured-seed limits depend strongly on the dynamical-friction and accretion assumptions: the capture-model-independent full-halo envelope gives no useful limit at 10^5 M_⊙ (nor at 10^6 M_⊙ with the Eddington accretion ceiling). The host-based limits and required sample sizes depend on the adopted seed, host and bias models, and the clustering analysis uses a linear-bias mapping of published posteriors.
