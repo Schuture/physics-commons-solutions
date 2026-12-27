@@ -1,11 +1,24 @@
 // Double-precision 3D polydisperse tapered-soft-sphere glass engine (PC-011574)
 // Implements Eqs. (1)-(5) of Mocanu et al., arXiv:2609.12665v2 (Nov 2026)
 // Supports m = 2, 3, 4, 6, inf (exponential), and polynomial m=2 (V_poly),
-// exact MC + diameter-swap equilibration, L-BFGS (+ FIRE fallback) minimization,
+// Metropolis MC + diameter swaps, L-BFGS with a damped Newton polish,
 // exact analytical Hessian, elastic moduli (Born + nonaffine), stress/gap stats,
-// and sparse Hessian export or LAPACK dsyevr / Lanczos diagonalization.
+// and sparse Hessian export or LAPACK, Lanczos or projected inverse solves.
 
 #include <algorithm>
+#ifdef USE_INVERSE
+#include <cholmod.h>
+#include <stdexcept>
+extern "C" {
+void dsaupd_c(int*,const char*,int,const char*,int,double,double*,int,double*,int,
+              int*,int*,double*,double*,int,int*);
+void dseupd_c(int,const char*,int*,double*,double*,int,double,const char*,int,
+              const char*,int,double,double*,int,double*,int,int*,int*,double*,double*,int,int*);
+}
+#endif
+#ifdef FAST_MC
+#include <immintrin.h>
+#endif
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -329,7 +342,56 @@ struct System {
         }
     }
 
+
+#ifdef FAST_MC
+    // Optional conservative AVX2 prefilter. Use only for wrapped coordinates
+    // in the production boxes (L < 11, N a multiple of 8). Energies are
+    // evaluated in double, including a fresh double test at the true cutoff.
+    #include "slab_list.h"
+    std::vector<float> fx,fy,fz,fs;
+    void refresh_mc() {
+        if (p.N==1024) slabs.init(p,pos.data(),sig.data());
+        fx.resize(p.N); fy.resize(p.N); fz.resize(p.N); fs.resize(p.N);
+        for(int i=0;i<p.N;++i) {
+            fx[i]=pos[3*i]; fy[i]=pos[3*i+1]; fz[i]=pos[3*i+2]; fs[i]=sig[i];
+        }
+    }
+    double quick_energy(int i, double xi, double yi, double zi, double si, int skip) const {
+        const __m256 x=_mm256_set1_ps(xi), y=_mm256_set1_ps(yi), z=_mm256_set1_ps(zi);
+        const __m256 s=_mm256_set1_ps(si), L=_mm256_set1_ps(p.L);
+        const __m256 one=_mm256_set1_ps(1.0f), factor=_mm256_set1_ps(p.nonadd);
+        const __m256 xc=_mm256_set1_ps(p.xc*0.5), sign=_mm256_set1_ps(-0.f);
+        const __m256 slack=_mm256_set1_ps(0.001f);
+        auto delta=[&](__m256 a, const float* b){
+            __m256 d=_mm256_andnot_ps(sign,_mm256_sub_ps(a,_mm256_loadu_ps(b)));
+            return _mm256_min_ps(d,_mm256_sub_ps(L,d));
+        };
+        double e=0;
+        for(int k=0;k<p.N;k+=8) {
+            __m256 dx=delta(x,&fx[k]), dy=delta(y,&fy[k]), dz=delta(z,&fz[k]);
+            __m256 t=_mm256_loadu_ps(&fs[k]);
+            __m256 ds=_mm256_andnot_ps(sign,s-t);
+            __m256 rc=xc*(s+t)*(one-factor*ds)+slack;
+            unsigned mask=_mm256_movemask_ps(_mm256_cmp_ps(dx*dx+dy*dy+dz*dz,rc*rc,_CMP_LE_OQ));
+            for(;mask;mask &= mask-1) {
+                int j=k+__builtin_ctz(mask);
+                if (j == i || j == skip) continue;
+                double dx=pbc_delta_fast(xi-pos[3*j],p.L,0.5*p.L);
+                double dy=pbc_delta_fast(yi-pos[3*j+1],p.L,0.5*p.L);
+                double dz=pbc_delta_fast(zi-pos[3*j+2],p.L,0.5*p.L);
+                double r2=dx*dx+dy*dy+dz*dz;
+                double sij=sigma_ij_fn(si,sig[j],p.nonadd);
+                e+=pair_energy(r2,sij,p);
+            }
+        }
+        return e;
+    }
+#endif
     double particle_energy(int i, double xi, double yi, double zi, double si, int skip = -1) const {
+#ifdef FAST_MC
+        if (p.N==1024 && !fx.empty()) return slabs.energy_for(p,pos.data(),sig.data(),i,xi,yi,zi,si,skip);
+        if(p.N%8==0 && p.L<11 && !fx.empty()) return quick_energy(i,xi,yi,zi,si,skip);
+#endif
         double e = 0.0;
         const double L = p.L, halfL = 0.5 * L;
         const double rc_max = p.xc * p.sig_max;
@@ -607,6 +669,13 @@ struct System {
                 if (dE <= 0.0 || u01(rng) < std::exp(-beta * dE)) {
                     sig[i] = sj;
                     sig[j] = si;
+#ifdef FAST_MC
+                    fs[i]=sj; fs[j]=si;
+                    if (p.N==1024) {
+                        slabs.change(p,pos.data()+3*i,sig[i],i);
+                        slabs.change(p,pos.data()+3*j,sig[j],j);
+                    }
+#endif
                     energy += dE;
                     acc_swap++;
                 }
@@ -629,7 +698,13 @@ struct System {
                             cl.insert_particle(i, c_new);
                         }
                     }
+#ifdef FAST_MC
+                    fx[i]=xn;fy[i]=yn;fz[i]=zn;
+#endif
                     pos[3*i] = xn; pos[3*i+1] = yn; pos[3*i+2] = zn;
+#ifdef FAST_MC
+                    if (p.N==1024) slabs.change(p,pos.data()+3*i,sig[i],i);
+#endif
                     energy += dE;
                     acc_disp++;
                 }
@@ -655,6 +730,9 @@ struct System {
         if (use_cells) cl.build(pos, p.N, p.L);
         energy = total_energy();
         int ad = 0, td = 0, as = 0, ts = 0;
+#ifdef FAST_MC
+        refresh_mc();
+#endif
         for (int s = 0; s < 500; ++s) mc_sweep(1.0, 0.25, 0.2, rng, ad, td, as, ts);
     }
 
@@ -1112,6 +1190,9 @@ struct System {
             double E_try = E, fn_try = fn, fm_try = fm;
             for (int ls = 0; ls < 12; ++ls) {
                 for (int i = 0; i < D; ++i) x_try[i] = x[i] + step * dx[i];
+                // A halved step cannot change any coordinate once the current
+                // step already rounds back to x. Its merit is then unchanged.
+                if (x_try == x) break;
                 E_try = compute_energy_forces(x_try, f_try);
                 double ft2 = 0.0, fmt = 0.0;
                 for (int i = 0; i < D; ++i) { ft2 += f_try[i]*f_try[i]; fmt = std::max(fmt, std::abs(f_try[i])); }
@@ -1129,12 +1210,16 @@ struct System {
             } else {
                 // Fall back to L-BFGS once if stuck near a cusp/saddle
                 if (nit < 5) {
+                    const auto previous_x = x;
                     auto r2 = minimize_lbfgs(x, 1e-5, 800, 16);
                     n_it += r2.iters;
                     E = compute_energy_forces(x, f);
                     fn2 = 0; fm = 0;
                     for (int i = 0; i < D; ++i) { fn2 += f[i]*f[i]; fm = std::max(fm, std::abs(f[i])); }
                     fn = std::sqrt(fn2);
+                    // With identical x and damping, another iteration would
+                    // repeat the same deterministic failed line search.
+                    if (mu == 1e-4 && previous_x == x) break;
                     mu = 1e-4;
                 } else {
                     break;
@@ -1146,6 +1231,9 @@ struct System {
     }
 
 
+#ifdef USE_INVERSE
+    #include "low_modes.h"
+#endif
     // Solve dense lowest k eigenvalues with LAPACK dsyevr (for small N <= 1024)
     void eigs_dense(const HessianCSR& H, int k_want,
                     std::vector<double>& evals, std::vector<std::vector<double>>& evecs) const {
@@ -1570,9 +1658,21 @@ static void run_ensemble(const std::string& pot_name, int N, double Tp, double k
     p.N = N; p.Tp = Tp; p.kappa = kappa; p.rho = rho;
     p.pot = parse_pot(pot_name, p.pot_m);
     p.precompute();
+    if (eig_method != "dense" && eig_method != "lanczos" && eig_method != "auto"
+#ifdef USE_INVERSE
+        && eig_method != "inverse"
+#endif
+        ) {
+        std::cerr << "Unrecognized eigensolver or solver not compiled in: " << eig_method << "\n";
+        std::exit(1);
+    }
+    if (k_modes < 1 || k_modes > 3*N-3 || n_parents < 1 || n_quenches < 1) {
+        std::cerr << "Invalid mode, parent or quench count.\n";
+        std::exit(1);
+    }
 
     auto t_start = std::chrono::steady_clock::now();
-    // Pre-equilibrate/run parents in parallel with OpenMP (max 3 threads set via OMP_NUM_THREADS!)
+    // Parents are independent. The reproduction driver runs one at a time.
     struct ParentOut {
         std::vector<std::string> is_lines;
         std::vector<std::string> mode_lines;
@@ -1602,7 +1702,7 @@ static void run_ensemble(const std::string& pot_name, int N, double Tp, double k
                 int aad=0, ttd=0, aas=0, tts=0;
                 for (int s = 0; s < q_sweeps; ++s) sys.mc_sweep(Tp, dr, 0.2, rng, aad, ttd, aas, tts);
             }
-            // Wait: if n_quenches == 1, independent parents! Otherwise correlated cage chain separated by q_sweeps
+            // Quenches share one parent chain and can be correlated.
             std::vector<double> x = sys.pos;
             auto mres = sys.minimize_hybrid(x, 1e-12);
             if (mres.fnorm >= 1e-9) {
@@ -1620,6 +1720,11 @@ static void run_ensemble(const std::string& pot_name, int N, double Tp, double k
             std::vector<double> evals;
             std::vector<std::vector<double>> evecs;
             int offset = 0;
+#ifdef USE_INVERSE
+            if (eig_method == "inverse") {
+                sys.eigs_inverse(H,k_modes,evals,evecs);
+            } else
+#endif
             if (eig_method == "dense" || (eig_method == "auto" && N <= 512)) {
                 sys.eigs_dense(H, k_modes + 3, evals, evecs);
                 offset = 3;
@@ -1629,7 +1734,9 @@ static void run_ensemble(const std::string& pot_name, int N, double Tp, double k
                 offset = 0;
             }
 
-            double lam_min = evals[offset];
+            // A negative eigenvalue sorts BEFORE the three translations.
+            // In that case the fourth dense eigenvalue can be a translation.
+            double lam_min = evals[0] < -1e-9 ? evals[0] : evals[offset];
             bool is_saddle = (lam_min < -1e-9);
             bool keep_min = (mres.fnorm < 1e-9 && !is_saddle);
             if (mres.fnorm >= 1e-9) results[pid].n_nonconv++;
@@ -1675,6 +1782,10 @@ static void run_ensemble(const std::string& pot_name, int N, double Tp, double k
     std::ofstream f_is(out_prefix + "_is.csv");
     f_is << "pid,qid,conv,saddle,iters,e_per_n,fnorm,p,K,G,K_born,G_born,Z,Z_act,lam_min\n";
     std::ofstream f_modes(out_prefix + "_modes.csv");
+    if (!f_is || !f_modes) {
+        std::cerr << "Cannot open output files for " << out_prefix << "\n";
+        std::exit(1);
+    }
     f_modes << "pid,qid,k,omega,pr,w1,w2,z_top,kmax_top\n";
     std::vector<double> all_gap, all_sxy, all_stiff, all_psxy;
     int tot_kept = 0, tot_sad = 0, tot_nc = 0;
@@ -1760,7 +1871,7 @@ static void run_relax(const std::string& pot_name, int N, double Tp, double kapp
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "Usage: glass3d bench|relax|run ...\n";
+        std::cerr << "Usage: glass3d bench|relax|run|probe ...\n";
         return 1;
     }
     std::string mode = argv[1];
@@ -1770,6 +1881,32 @@ int main(int argc, char** argv) {
         double Tp = (argc > 4) ? std::stod(argv[4]) : 0.10;
         double kappa = (argc > 5) ? std::stod(argv[5]) : 6.0;
         run_bench(pot, N, Tp, kappa);
+    } else if (mode == "probe") {
+        // Reproduce just one quench of the low-T, N=256 exponential run.
+        // Other quenches act on copies and never advance the MC generator.
+        if (argc != 4) { std::cerr << "probe pid qid\n"; return 1; }
+        int pid = std::stoi(argv[2]), qid = std::stoi(argv[3]);
+        Params p;
+        p.N=256; p.Tp=0.10; p.kappa=6; p.rho=1; p.pot=POT_MINF; p.pot_m=-1;
+        p.precompute();
+        std::mt19937_64 rng(203ULL + 1000003ULL * uint64_t(pid+1));
+        System sys;
+        sys.init_random(p,rng);
+        sys.soft_melt(rng);
+        double dr=0.2;
+        sys.equilibrate_swap(p.Tp,4500,dr,rng);
+        int ad=0,td=0,as=0,ts=0;
+        for (int i=0;i<25*qid;i++) sys.mc_sweep(p.Tp,dr,0.2,rng,ad,td,as,ts);
+        auto x=sys.pos;
+        auto r=sys.minimize_hybrid(x,1e-12);
+        if (r.fnorm>=1.e-9) r=sys.minimize_hybrid(x,1e-11);
+        auto H=sys.build_hessian(x);
+        std::vector<double> vals;
+        std::vector<std::vector<double>> vecs;
+        sys.eigs_dense(H,6,vals,vecs);
+        std::cout<<std::setprecision(14)<<pid<<","<<qid<<","<<r.fnorm;
+        for (double v:vals) std::cout<<","<<v;
+        std::cout<<"\n";
     } else if (mode == "relax") {
         std::string pot = argv[2];
         int N = std::stoi(argv[3]);

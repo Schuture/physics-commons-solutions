@@ -1,0 +1,25 @@
+12 inventories, 11264 attempts, 11261 retained, 141276 modes
+Minimum across retained structures of maximum corrected u = 0.109663096
+12 runs match historical p, G and corrected K to absolute 1e-7
+Max |K - (8 K_Born + K_old)/9| over all runs = 1.46e-09
+24 stress fits checked against pair and particle tables
+36 historical individual fits matched, max |delta s| = 1.96e-11
+m2   0.02-0.06 n= 451 s=3.697316 SE=0.251934 p3=0.00266863 p4=0.215173
+m2   0.02-0.07 n= 852 s=3.367933 SE=0.144882 p3=0.0189467 p4=0.000138554
+m2   0.03-0.08 n=1503 s=3.293114 SE=0.115222 p3=0.0220604 p4=1.25626e-07
+m3   0.02-0.06 n= 525 s=3.945934 SE=0.221967 p3=1.78553e-05 p4=0.815774
+m3   0.02-0.07 n=1012 s=3.552751 SE=0.125312 p3=0.000167709 p4=0.00401048
+m3   0.03-0.08 n=1802 s=3.405400 SE=0.104734 p3=0.000596297 p4=1.44356e-06
+minf 0.02-0.06 n= 760 s=3.702179 SE=0.179594 p3=8.69832e-05 p4=0.113567
+minf 0.02-0.07 n=1400 s=3.290416 SE=0.097770 p3=0.0166143 p4=3.14553e-08
+minf 0.03-0.08 n=2383 s=3.103057 SE=0.089933 p3=0.302844 p4=8.75365e-18
+42 pooled fits checked, both scales, including unfiltered fits
+9 corrected parent bootstrap SEs and percentile intervals checked
+N=256 pilot: 480 (omega, PR) pairs checked
+N=1024 pilot: 256 (omega, PR) pairs checked
+Dense eigenvalues confirmed for all three force failures
+Pressure response, maximum relative errors over four structures
+h=0.0001 max error=1.32359e-07
+h=5e-05 max error=3.30933e-08
+h=2.5e-05 max error=8.26708e-09
+PASS
