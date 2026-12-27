@@ -1,0 +1,53 @@
+{
+  "kraichnan_sympy": {
+    "trA2_equals_s2_minus_w2": true,
+    "alpha_kraichnan_exact": "2*(A + 4*B)/(A + 2*B)",
+    "alpha_kraichnan_P_form": "2*(A + 4*B)/(A + 2*B)",
+    "alpha_kraichnan_Bnl_form": "2*(A + 4*B)/(A + 2*B)",
+    "weak_limit_matches_Ddiv_over_abs_lam3": true,
+    "weak_limit_expression": "16*eps/A"
+  },
+  "multifractal_exponents": {
+    "frozen_eta_K62_p4_mu025": 0.375,
+    "p=3": {
+      "K62_mu020": {
+        "h_star": 0.26535,
+        "chi_p": 0.059241,
+        "delta_2chi_p": 0.118483,
+        "kappa_MF": 6.204235
+      },
+      "K62_mu025": {
+        "h_star": 0.247915,
+        "chi_p": 0.075063,
+        "delta_2chi_p": 0.150125,
+        "kappa_MF": 4.869813
+      },
+      "SL94": {
+        "h_star": 0.256854,
+        "chi_p": 0.070504,
+        "delta_2chi_p": 0.141008,
+        "kappa_MF": 5.477958
+      }
+    },
+    "p=4": {
+      "K62_mu020": {
+        "h_star": 0.229724,
+        "chi_p": 0.1624,
+        "delta_2chi_p": 0.3248,
+        "kappa_MF": 3.956303
+      },
+      "K62_mu025": {
+        "h_star": 0.202572,
+        "chi_p": 0.207391,
+        "delta_2chi_p": 0.414782,
+        "kappa_MF": 3.065577
+      },
+      "SL94": {
+        "h_star": 0.22835,
+        "chi_p": 0.180699,
+        "delta_2chi_p": 0.361398,
+        "kappa_MF": 3.900159
+      }
+    }
+  }
+}

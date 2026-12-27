@@ -1,0 +1,77 @@
+{
+  "description": "Exact deterministic run parameters and RNG seeds for the 6 forced 3D HIT DNS runs of PC-010027.",
+  "common": {
+    "eps_inj": 0.5,
+    "forcing": "deterministic_linear_shell_1_le_k_le_2",
+    "integrator_fluid": "if_ab3",
+    "integrator_particles": "ETD2_predictor_corrector",
+    "interpolation": "Fourier_prefiltered_periodic_cubic_Bspline",
+    "dealiasing": "spherical_2_3_rule_kmax_floor_N_over_3",
+    "particle_warmup_tau_eta": 3.0,
+    "Np": 1024,
+    "save_every": 2,
+    "St_list": [0.0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3]
+  },
+  "runs": [
+    {
+      "name": "Re14_N64",
+      "N": 64,
+      "nu": 0.14,
+      "dt": 0.012,
+      "T_spinup": 12.0,
+      "T_prod": 24.0,
+      "seed_fluid": 1014,
+      "seed_particles": 2014
+    },
+    {
+      "name": "Re20_N64",
+      "N": 64,
+      "nu": 0.08,
+      "dt": 0.01,
+      "T_spinup": 12.0,
+      "T_prod": 20.0,
+      "seed_fluid": 1020,
+      "seed_particles": 2020
+    },
+    {
+      "name": "Re32_N64",
+      "N": 64,
+      "nu": 0.03,
+      "dt": 0.006,
+      "T_spinup": 10.8,
+      "T_prod": 18.0,
+      "seed_fluid": 1032,
+      "seed_particles": 2032
+    },
+    {
+      "name": "Re32_N96_conv",
+      "N": 96,
+      "nu": 0.03,
+      "dt": 0.006,
+      "T_spinup": 9.6,
+      "T_prod": 12.0,
+      "seed_fluid": 1132,
+      "seed_particles": 2132
+    },
+    {
+      "name": "Re46_N96",
+      "N": 96,
+      "nu": 0.015,
+      "dt": 0.0045,
+      "T_spinup": 9.0,
+      "T_prod": 13.5,
+      "seed_fluid": 1046,
+      "seed_particles": 2046
+    },
+    {
+      "name": "Re58_N128",
+      "N": 128,
+      "nu": 0.0095,
+      "dt": 0.003,
+      "T_spinup": 7.2,
+      "T_prod": 9.0,
+      "seed_fluid": 1058,
+      "seed_particles": 2058
+    }
+  ]
+}

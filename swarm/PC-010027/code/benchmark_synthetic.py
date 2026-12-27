@@ -31,7 +31,9 @@ Benchmark 3: Heavy inertial particles (St << 1) in a 3D incompressible OU random
         when lambda_3 < 0 (the same signed lambda_3 as in Eq. Sals), whereas -tau^2 E(0) / lambda_3 > 0.
 """
 
+import argparse
 import json
+import os
 import numpy as np
 from lyapunov_integrator import (
     decompose_A,
@@ -440,6 +442,12 @@ def benchmark_3_inertial_ou():
 
 
 if __name__ == '__main__':
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    default_out = os.path.normpath(os.path.join(script_dir, '..', 'data', 'benchmark_results.json'))
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--out', default=default_out)
+    args = parser.parse_args()
+
     print('Running Benchmark 1: 3D solenoidal Kraichnan...')
     b1 = benchmark_1_kraichnan()
     print(json.dumps(b1, indent=2))
@@ -449,6 +457,7 @@ if __name__ == '__main__':
     print('\nRunning Benchmark 3: Heavy inertial particles in 3D incompressible OU flow...')
     b3 = benchmark_3_inertial_ou()
     print(json.dumps(b3, indent=2))
-    with open('work/PC-010027/benchmark_results.json', 'w') as f:
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    with open(args.out, 'w') as f:
         json.dump({'b1_kraichnan': b1, 'b2_weakly_comp_ou': b2, 'b3_inertial_ou': b3}, f, indent=2)
-    print('\nSaved work/PC-010027/benchmark_results.json')
+    print(f'\nSaved {args.out}')

@@ -10,13 +10,15 @@ Quantitative analysis of published moderate-Re_lambda clustering exponent data:
   and the caveat that finite-r total RDF c_1 != sling-free small-r Lyapunov alpha_Lyap.
 """
 
+import argparse
 import csv
 import json
+import os
 import numpy as np
 from scipy import stats
 
 
-def load_ibc16(path='work/PC-010027/ibc16_fig22b_digitized.csv'):
+def load_ibc16(path):
     data = {}
     with open(path) as f:
         for r in csv.DictReader(f):
@@ -29,7 +31,7 @@ def load_ibc16(path='work/PC-010027/ibc16_fig22b_digitized.csv'):
     return data
 
 
-def load_curves(path='work/PC-010027/ibc16_fig22b_curves.csv'):
+def load_curves(path):
     curves = {}
     with open(path) as f:
         for r in csv.DictReader(f):
@@ -123,8 +125,16 @@ def analyze_st(Re, y):
 
 
 def main():
-    ibc = load_ibc16()
-    curves = load_curves()
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    default_data = os.path.normpath(os.path.join(script_dir, '..', 'data'))
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--data-dir', default=default_data)
+    parser.add_argument('--out', default=None)
+    args = parser.parse_args()
+    out_path = args.out or os.path.join(args.data_dir, 'literature_analysis.json')
+
+    ibc = load_ibc16(os.path.join(args.data_dir, 'ibc16_fig22b_digitized.csv'))
+    curves = load_curves(os.path.join(args.data_dir, 'ibc16_fig22b_curves.csv'))
     out = {'ibc16_fits': {}, 'ct_comparison_R597': {}, 'codispoti25': {
         'R_lambda': 418,
         'St_0.2': {'d2': 2.64, 'alpha': 0.36, 'ibc16_R398': 0.2838, 'ibc16_R597': 0.2854,
@@ -192,9 +202,9 @@ def main():
     print(f'Prefactor note: IBC16 CT2 uses 1/(12*B_nl)=1/(12*0.056)={1/(12*0.056):.3f}; '
           f'if |lam3|*tau_eta=0.20, SUr uses 1/(2*0.20)={1/(2*0.20):.3f} ({(12*0.056)/(2*0.20):.2f}x larger!).')
 
-    with open('work/PC-010027/literature_analysis.json', 'w') as f:
+    with open(out_path, 'w') as f:
         json.dump(out, f, indent=2)
-    print('\nSaved work/PC-010027/literature_analysis.json')
+    print(f'\nSaved {out_path}')
 
 
 if __name__ == '__main__':
