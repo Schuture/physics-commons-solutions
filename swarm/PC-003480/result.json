@@ -1,0 +1,91 @@
+{
+  "id": "PC-003480",
+  "verdict": "partial",
+  "answer": "Partial exact result (problem remains open for the full nonlinear counterterm S_ct = -Gamma_{U(1)}^{local}). Computing the complete 12-graph [3,1] double-copy insertion N=4 SYM x (YM + 1 F^3) at total loop order 4 (D^2 R^4, 50 eps-points mod 2^61-1, FDH & CDR, 0 unreduced integrals; verified 12/12 against 1202.3423 Table I on [3,0]) gives exact zeta_3/eps shifts in units of (1/(4pi)^8)(kappa/2)^{10} (zeta_3/eps) st A_tree^{N=4} on {O^{--++}, -3 O^{-+++}, +60 O^{++++}} of c_1*(0, 11/18, 11/9). At |c_1|=2 (matching 1712.03928 eq:nptKLT and 1706.01486 tab:f3kltvalues), this is +-(0, 11/9, 22/9) = +-(4/3)*(11/12)*(0, 1, 2), compared to bare [4,0] (1309.2498) = (264/288)*(1, 1, 1) = (11/12)*(1, 1, 1). Thus, for the -O_{F^3} truncation alone, the relative ratio 0:1:2 (= n_- - 2) is c_1-independent and cannot simultaneously cancel the bare 264*zeta_3/288 divergence in all three helicity sectors for any c_1 (sum = (11/36)*(3, -1, -5) for c_1=-2 or (11/36)*(3, 7, 11) for c_1=+2). Both 1/eps^3=0 and zeta_3/eps are directly verified to be invariant under FDH vs CDR, MS-bar vs Gamma(1+eps)^3, and generic spinor reference momenta ((--++): r2200==r3311 and r1032 all give eps^-3=0, z3=0; (-+++): all 12 graphs at refs=(2,3,0,1) give eps^-3=0, z3=22 while eps^-2, rat/eps, and S2/eps shift strongly). Open items preventing a full closure for S_ct = -Gamma_{U(1)}^{local}: (1) 4-pt and higher difference Delta S = S_ct + O_{F^3} starting with H_Delta = +(1/(4(4pi)^2)) t^2 + O(t^3) (can shift zeta_3/eps via 3-loop diagrams with one Delta S_4 vertex, directly for (0,4) and potentially (1,3),(2,2) via U(1)-violating subdiagrams); (2) recursive subdivergence subtraction S[...] to remove the uniform-mass Ward-identity breaking (confirmed in 2-loop w21_k4 != 0) for the 1/eps^2, rat/eps, and S2/eps parts of [3,1]; (3) [2,2] and [1,3] contributions to 1/eps^2, rat/eps, and S2/eps (zero contribution to zeta_3/eps proved by symbolic 2-loop T2 IBP); (4) off-shell fermionic completion of S_ct (left open in 2612.41288).",
+  "key_results": {
+    "zeta3_eps_basis": [
+      "O^{--++}",
+      "-3 O^{-+++}",
+      "+60 O^{++++}"
+    ],
+    "bare_40_zeta3_eps": [
+      "11/12",
+      "11/12",
+      "11/12"
+    ],
+    "shift_31_OF3_c1_eq_1": [
+      "0",
+      "11/18",
+      "11/9"
+    ],
+    "shift_31_OF3_c1_eq_pm2": [
+      "0",
+      "+-11/9",
+      "+-22/9"
+    ],
+    "ratio_31_to_40_c1_eq_pm2": [
+      "0",
+      "+-4/3",
+      "+-8/3"
+    ],
+    "sum_if_c1_eq_minus2": [
+      "11/12",
+      "-11/36",
+      "-55/36"
+    ],
+    "sum_if_c1_eq_plus2": [
+      "11/12",
+      "77/36",
+      "121/36"
+    ],
+    "mppp_s1_fdh_div_m16_st": "15547/248832 - (30635/27648)*S2 + 22*z3 (eps^-3=0, eps^-2=0 for refs=2000)",
+    "mppp_s1_cdr_div_m16_st": "-171077/248832 - (30635/27648)*S2 + 22*z3 (FDH-CDR=3/4)",
+    "mppp_r2301_12graph_fdh": "eps^-3=0, z3/eps=22 (exact match); eps^-2, rat/eps, S2/eps differ (uniform-mass artifact)",
+    "pppp_s1_fdh_div_m16_st": "(-43/960)/eps^2 + (101402857/119439360 - (84587/5184)*S2 + 220*z3)/eps",
+    "pppp_s1_cdr_div_m16_st": "(-43/960)/eps^2 + (-832077431/119439360 - (84587/5184)*S2 + 220*z3)/eps (FDH-CDR=360139/46080)",
+    "mmpp_s1_r1_r2_r1032": "eps^-3=0 and z3/eps=0 in all (FDH & CDR); r2200==r3311 != r1032 on eps^-2, rat/eps, S2/eps",
+    "sign_convention_note": "Both c_1=-2 and c_1=+2 are stated explicitly; the 0:1:2 ratio and non-cancellation across the three sectors hold for every c_1."
+  },
+  "checks": [
+    "D=6 SU(3) Berends-Giele all-leg gauge invariance for n=4,5,6 (nF3=0 rel GI <= 1.66e-14; nF3=1 (1,-1,1,-1) rel GI <= 6.36e-14)",
+    "12/12 exact match of [3,0]/(-16) to 1202.3423 Table I on 1/eps^3 and z3/eps; SUM=0 in FDH, CDR, and generic refs=(1,0,3,2)",
+    "12-graph (-+++) generic refs=(2,3,0,1) FDH check: all 12 graphs nonzero (a-d turn on from 0), yet SUM reproduces eps^-3=0 and z3/eps=22 exactly while eps^-2/rat/S2 shift",
+    "50-eps (--++) comparison: SUM(r2200)==SUM(r3311) exact (FDH & CDR); r1032 keeps eps^-3=0, z3/eps=0",
+    "2-loop [2,0]/[2,1] and longitudinal Ward identity: w20_k2=0, w20_k4=0, w21_k4_ppp=0, w21_k4 != 0 on 1/eps (explaining uniform-mass artifact)",
+    "Symbolic 2-loop T2 IBP up to a+b+c=6 (no 1/(D-4) poles) proving [2,2], [1,3], and 1-/2-loop subdivergences cannot shift z3/eps",
+    "15-digit numerical verification of KLT, 1706.01486 Table II, 1712.03928 eq:nptKLT, and 1309.2498 helicity operators",
+    "Self-contained 1-thread reproduce_summary.py passes all assertions and generates summary_results.json"
+  ],
+  "sources": [
+    "arXiv:1712.03928 (PRL 121, 101604, 2018)",
+    "arXiv:1202.3423 (PRL 108, 201301, 2012)",
+    "arXiv:1309.2498 (PRL 111, 231302, 2013)",
+    "arXiv:1303.6219 (JHEP 07 (2013) 029)",
+    "arXiv:1208.0876",
+    "arXiv:1706.01486 (PRD 96, 066004, 2017)",
+    "arXiv:1905.05151 (Proc. Roy. Soc. A 476, 20190722, 2020)",
+    "arXiv:2203.03592",
+    "arXiv:2304.07392",
+    "arXiv:2503.01648",
+    "arXiv:2602.01328v4",
+    "arXiv:2612.41288"
+  ],
+  "deliverables": [
+    "submission/PC-003480/solution.md",
+    "submission/PC-003480/reproduce_summary.py",
+    "submission/PC-003480/summary_results.json",
+    "submission/PC-003480/code/",
+    "submission/PC-003480/data/",
+    "work/PC-003480/result_draft.json"
+  ],
+  "repro_command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 ./submission/PC-003480/reproduce_summary.py",
+  "verification": "PASS (verifier-4): Reran reproduce_summary.py (58s, 1 thread, exit 0, exact diff with submission summary_results.json), feyn_ym_f3.py (rel GI <=6.36e-14 through n=6), and gen_diagrams.py. Audited run3l_opt.cpp signs, color orderings, FDH/CDR D_s handling, and n4_min_kd pruning (harmless dead check gen_diagrams.py:136 noted). Independently verified 1309.2498 O_1,O_2,O_3 & KLT/1706.01486 operators (<1e-15), 1712.03928 H_Delta=+1/4, GI-verified YM/F3 4-pt helicity ratios, npts=35/42/50 interpolation stability, r31m_*_r2301 12-graph vs 8-graph check, mmpp/mppp/pppp exact FDH/CDR poles & Table 3.2 spot checks, and T2(2,1,1) finite part to 2.67e-51 in mpmath. Cross-checked primary TeX through Dec 2026 (including 2602.01328v4, 2612.41288, and confirming 2611.12096 is unrelated); minor wording note that solution.md:30 states magnitudes 1 vs 2 clarified as -1 vs +2 at line 32. Verdict partial appropriately reflects the four open items separating -O_{F^3} from full S_ct.",
+  "claim": "For the -O_{F^3} double-copy model of the finite 1-loop U(1) counterterm (N=4 SYM x (YM + 1 F^3), L_F3 = (c_1/6) f^{abc} F^a F^b F^c), the exact 12-graph [3,1] zeta_3/eps UV shift at total loop order 4 in units of (1/(4pi)^8)(kappa/2)^{10}(zeta_3/eps) st A_tree^{N=4} on {O^{--++}, -3 O^{-+++}, +60 O^{++++}} is c_1*(0, 11/18, 11/9) (i.e. +-(0, 11/9, 22/9) = +-(4/3)*(11/12)*(0, 1, 2) at |c_1|=2 matching 1712.03928 eq:nptKLT and 1706.01486 tab:f3kltvalues), versus bare [4,0] = (11/12)*(1, 1, 1) (1309.2498). Its c_1-independent 0:1:2 (= n_- - 2) ratio cannot simultaneously cancel the bare 264*zeta_3/288 pole across all three helicity sectors for any c_1. Both eps^-3=0 and zeta_3/eps (0, 22, 220 at c_1=1) are invariant under FDH vs CDR, MS-bar vs Gamma(1+eps)^3, and generic spinor reference momenta ((--++) r2200==r3311 & r1032; (-+++) all 12 graphs at refs=(2,3,0,1)).",
+  "still_open": "Does the four-loop pole vanish for the full nonlinear counterterm S_ct = -Gamma_{U(1)}^{local}? Specifically still open: (1) [3,1] contribution of the 4-pt+ difference Delta S = S_ct + O_{F^3} (H_Delta = +(1/(4(4pi)^2)) t^2 + O(t^3)), which can shift zeta_3/eps directly in (0,4) and potentially in (1,3),(2,2) via U(1)-violating subdiagrams; (2) recursive subdivergence subtraction S[...] (1202.3423 eq:SubtractedDefinition) to remove the uniform-mass Ward-identity breaking and extract gauge-invariant 1/eps^2, rat/eps, and S_2/eps parts of [3,1]; (3) [2,2] and [1,3] contributions to 1/eps^2, rat/eps, and S_2/eps (zero contribution to zeta_3/eps proved by symbolic 2-loop T2 IBP); (4) off-shell fermionic completion of S_ct (left open in 2612.41288).",
+  "closest_prior_result": "Bern, Kosower, and Parra-Martinez (arXiv:1905.05151, Proc. Roy. Soc. A 476, 20190722 (2020)) canceled 2-loop n-point anomalous amplitudes with S_ct up to IR-O(eps) cross terms and stated that the fate of the 4-loop divergence (1309.2498) remains to be computed; Bern, Edison, Kosower, and Parra-Martinez (arXiv:1706.01486) gave the 1-loop F^3 KLT decomposition; Kallosh and Tseytlin (arXiv:2602.01328v4) and Bossard and Stelle (arXiv:2503.01648) restated PC-003480 as open; Ciceri and Sahoo (arXiv:2612.41288, Dec 2026) derived the bosonic 4-derivative deformations eq:purePHD leaving fermionic terms and matching to S_ct open.",
+  "searches": [
+    "Opened and read primary TeX sources through Dec 2026 under work/PC-003480/papers/: 1202.3423, 1208.0876, 1303.6219, 1309.2498, 1706.01486, 1712.03928 (PRL 121, 101604, 2018), 1905.05151, 2203.03592, 2304.07392, 2503.01648, 2602.01328v4 (Feb 2026), 2612.41288 (Dec 2026); checked 2611.12096 is unrelated (2-loop all-plus gravity+chiral fermion).",
+    "Web/arXiv literature search through Dec 2026 for four-loop four-point N=4 supergravity U(1) counterterm subtraction (Bern, Herrmann, Roiban, Ruf, Solon, Trnka, Carrasco, Parra-Martinez, Bossard, Stelle, Kallosh, Tseytlin): confirmed no computation of the shifted 4-loop pole exists."
+  ],
+  "weakest_step": "The exact 12-graph [3,1] computation models S_ct by the double-copy operator -O_{F^3} rather than the full nonlinear S_ct = -Gamma_{U(1)}^{local} (which differs starting at 4-pt via Delta S with H_Delta = +t^2/(4(4pi)^2) + O(t^3)), leaves the overall +- sign of c_1 relative to 1309.2498 eq:SupergravityDivergence stated explicitly for both signs (0:1:2 and non-cancellation hold for both), and uses a uniform-mass regulator that breaks Feynman-gauge Ward identities on 1/eps^2, rat/eps, and S_2/eps (leaving only eps^-3=0 and zeta_3/eps rigorously gauge-invariant and subdivergence-free)."
+}

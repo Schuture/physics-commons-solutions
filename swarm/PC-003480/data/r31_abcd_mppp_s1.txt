@@ -1,0 +1,501 @@
+HEADER 2305842914420053031 1793940258701939134 511902845305395737 1061455400737314481 819785228522298201 104541774049710593 1823105026520354301
+EPS 100003 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 100003 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 110010 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 110010 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 120017 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 120017 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 130024 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 130024 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 140031 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 140031 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 150038 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 150038 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 160045 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 160045 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 170052 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 170052 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 180059 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 180059 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 190066 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 190066 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 200073 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 200073 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 210080 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 210080 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 220087 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 220087 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 230094 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 230094 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 240101 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 240101 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 250108 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 250108 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 260115 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 260115 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 270122 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 270122 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 280129 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 280129 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 290136 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 290136 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 300143 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 300143 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 310150 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 310150 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 320157 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 320157 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 330164 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 330164 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 340171 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 340171 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 350178 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 350178 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 360185 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 360185 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 370192 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 370192 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 380199 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 380199 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 390206 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 390206 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 400213 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 400213 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 410220 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 410220 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 420227 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 420227 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 430234 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 430234 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 440241 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 440241 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 450248 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 450248 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 460255 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 460255 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 470262 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 470262 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 480269 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 480269 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 490276 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 490276 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 500283 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 500283 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 510290 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 510290 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 520297 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 520297 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 530304 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 530304 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 540311 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 540311 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 550318 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 550318 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 560325 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 560325 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 570332 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 570332 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 580339 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 580339 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 590346 DS fdh
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
+EPS 590346 DS cdr
+G a 0 0 0 0 0
+G b 0 0 0 0 0
+G c 0 0 0 0 0
+G d 0 0 0 0 0
