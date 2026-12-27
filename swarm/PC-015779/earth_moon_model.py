@@ -950,6 +950,7 @@ def run_all():
     null_SI_2b_dw78 = fit_rotation_data(df_rot, 0.0, 130.0, alpha_R_nl, alpha_I_nl, p_anchor="SI", free_2bin_Q=True, dewinter_age=78.0, n_substeps=500)
     null_ecc_2b_dw72 = fit_rotation_data(df_rot, 0.0, 130.0, alpha_R_nl, alpha_I_nl, p_anchor="ecc", free_2bin_Q=True, dewinter_age=72.0, n_substeps=500)
     null_ecc_2b_dw78 = fit_rotation_data(df_rot, 0.0, 130.0, alpha_R_nl, alpha_I_nl, p_anchor="ecc", free_2bin_Q=True, dewinter_age=78.0, n_substeps=500)
+    null_ecc_2b_nodw = fit_rotation_data(df_rot, 0.0, 130.0, alpha_R_nl, alpha_I_nl, p_anchor="ecc", free_2bin_Q=True, use_dewinter_mode="none", n_substeps=500)
     null_SI_dw72 = fit_rotation_data(df_rot, 0.0, 130.0, alpha_R_nl, alpha_I_nl, p_anchor="SI", dewinter_age=72.0)
     null_SI_dw78 = fit_rotation_data(df_rot, 0.0, 130.0, alpha_R_nl, alpha_I_nl, p_anchor="SI", dewinter_age=78.0)
     null_SI_all3 = fit_rotation_data(df_rot, 0.0, 130.0, alpha_R_nl, alpha_I_nl, p_anchor="SI", use_dewinter_mode="all3")
@@ -971,6 +972,7 @@ def run_all():
         f_ecc_2b = fit_rotation_data(df_rot, dg, ts, alpha_R_nl, alpha_I_nl, p_anchor="ecc", free_2bin_Q=True, n_substeps=500)
         f_ecc_2b_72 = fit_rotation_data(df_rot, dg, ts, alpha_R_nl, alpha_I_nl, p_anchor="ecc", free_2bin_Q=True, dewinter_age=72.0, n_substeps=500)
         f_ecc_2b_78 = fit_rotation_data(df_rot, dg, ts, alpha_R_nl, alpha_I_nl, p_anchor="ecc", free_2bin_Q=True, dewinter_age=78.0, n_substeps=500)
+        f_ecc_2b_nodw = fit_rotation_data(df_rot, dg, ts, alpha_R_nl, alpha_I_nl, p_anchor="ecc", free_2bin_Q=True, use_dewinter_mode="none", n_substeps=500)
         f_SI_2b_72 = fit_rotation_data(df_rot, dg, ts, alpha_R_nl, alpha_I_nl, p_anchor="SI", free_2bin_Q=True, dewinter_age=72.0, n_substeps=500)
         f_SI_2b_78 = fit_rotation_data(df_rot, dg, ts, alpha_R_nl, alpha_I_nl, p_anchor="SI", free_2bin_Q=True, dewinter_age=78.0, n_substeps=500)
         f_dw72 = fit_rotation_data(df_rot, dg, ts, alpha_R_nl, alpha_I_nl, p_anchor="SI", dewinter_age=72.0)
@@ -995,6 +997,7 @@ def run_all():
             "SI_2binQ_dw78": {**f_SI_2b_78, "dchi2": f_SI_2b_78["chi2_total"] - null_SI_2b_dw78["chi2_total"]},
             "ecc_2binQ_dw72": {**f_ecc_2b_72, "dchi2": f_ecc_2b_72["chi2_total"] - null_ecc_2b_dw72["chi2_total"]},
             "ecc_2binQ_dw78": {**f_ecc_2b_78, "dchi2": f_ecc_2b_78["chi2_total"] - null_ecc_2b_dw78["chi2_total"]},
+            "ecc_2binQ_nodw": {**f_ecc_2b_nodw, "dchi2": f_ecc_2b_nodw["chi2_total"] - null_ecc_2b_nodw["chi2_total"]},
             "SI_dw72": {**f_dw72, "dchi2_dw": f_dw72["chi2_dw"] - null_SI_dw72["chi2_dw"],
                         "dchi2": f_dw72["chi2_total"] - null_SI_dw72["chi2_total"]},
             "SI_dw78": {**f_dw78, "dchi2_dw": f_dw78["chi2_dw"] - null_SI_dw78["chi2_dw"],
@@ -1052,6 +1055,17 @@ def run_all():
                         "Earth_e_obs": 0.0167, "Venus_e_obs": 0.0068}
                 for label, dg, _ in benchmarks}
 
+    # Record-by-record time-base audit of cyclostratigraphy & sclerochronology datasets
+    clock_audit = [
+        {"dataset": "Walvis Ridge (55 Ma)", "source": "Meyers & Malinverno (2018)", "method": "TimeOptMCMC jointly inferring sedimentation rate, g1-g5, and k", "independent_SI_anchor_for_p": False, "clock": "p_ecc"},
+        {"dataset": "Triassic_H24 (245 Ma)", "source": "Huang et al. (2024)", "method": "TimeOptMCMC on Guandao GR (10-72 m) with bio/magnetostratigraphic SR prior; jointly infers SR, g1-g5, k", "independent_SI_anchor_for_p": False, "clock": "p_ecc"},
+        {"dataset": "Lucaogou(a/b) (268-270 Ma)", "source": "Huang et al. (2020)", "method": "(a) TimeOptMCMC; (b) obliquity/precession counting tuned to 405-kyr eccentricity (and varve orbital years ~G^-2)", "independent_SI_anchor_for_p": False, "clock": "p_ecc"},
+        {"dataset": "Yangtze Block (445 Ma)", "source": "Zhong et al. (2020)", "method": "Floating astronomical time scale calibrated to 405-kyr eccentricity (TimeOpt); obliquity 33.8 kyr -> k", "independent_SI_anchor_for_p": False, "clock": "p_ecc"},
+        {"dataset": "Alum shale (493 Ma)", "source": "Sorensen et al. (2020)", "method": "Floating 8.7 Myr timescale tuned to 405-kyr eccentricity (U-Pb/Re-Os anchors epoch age, not precession SI wavelength)", "independent_SI_anchor_for_p": False, "clock": "p_ecc"},
+        {"dataset": "Luoyixi (500 Ma)", "source": "Fang et al. (2020)", "method": "Floating 1.4 Myr timescale tuned to 405-kyr eccentricity; obliquity 30.7 kyr -> k", "independent_SI_anchor_for_p": False, "clock": "p_ecc"},
+        {"dataset": "Torreites sanchezi (72.1-83.6 Ma)", "source": "de Winter et al. (2020)", "method": "Direct biological daily growth laminae per annual seasonal cycle (372 +/- 8.4 days/yr)", "independent_SI_anchor_for_p": True, "clock": "direct_N_dy"},
+    ]
+
     out = {
         "prem_baseline": {k: grid[k] for k in ("M_total", "R_total", "I_total", "C_factor", "P_center", "rho_mean")},
         "bm3_uncompressed": {"total": bm_fid["rho_unc_total"], "solid": bm_fid["rho_unc_solid"]},
@@ -1064,9 +1078,12 @@ def run_all():
         "Kprime_sensitivity": kp_sens,
         "convergence_prem": conv_prem,
         "convergence_tidal": conv_tidal,
+        "cyclostratigraphy_clock_audit": clock_audit,
         "benchmark_jumps": jumps,
         "null_fits": {"SI_constQ": null_SI, "SI_CTL": null_SI_ctl, "ecc_constQ": null_ecc,
                       "SI_freeGapQ": null_SI_fg, "ecc_freeGapQ": null_ecc_fg,
+                      "SI_2binQ": null_SI_2b, "ecc_2binQ": null_ecc_2b,
+                      "ecc_2binQ_dw72": null_ecc_2b_dw72, "ecc_2binQ_nodw": null_ecc_2b_nodw,
                       "SI_dw72": null_SI_dw72, "SI_dw78": null_SI_dw78, "SI_all3": null_SI_all3,
                       "SI_proto": null_SI_proto, "ecc_proto": null_ecc_proto},
         "fit_table": fit_table,

@@ -258,6 +258,57 @@
       "N_dy_245": 364.26847707222504
     }
   ],
+  "cyclostratigraphy_clock_audit": [
+    {
+      "dataset": "Walvis Ridge (55 Ma)",
+      "source": "Meyers & Malinverno (2018)",
+      "method": "TimeOptMCMC jointly inferring sedimentation rate, g1-g5, and k",
+      "independent_SI_anchor_for_p": false,
+      "clock": "p_ecc"
+    },
+    {
+      "dataset": "Triassic_H24 (245 Ma)",
+      "source": "Huang et al. (2024)",
+      "method": "TimeOptMCMC on Guandao GR (10-72 m) with bio/magnetostratigraphic SR prior; jointly infers SR, g1-g5, k",
+      "independent_SI_anchor_for_p": false,
+      "clock": "p_ecc"
+    },
+    {
+      "dataset": "Lucaogou(a/b) (268-270 Ma)",
+      "source": "Huang et al. (2020)",
+      "method": "(a) TimeOptMCMC; (b) obliquity/precession counting tuned to 405-kyr eccentricity (and varve orbital years ~G^-2)",
+      "independent_SI_anchor_for_p": false,
+      "clock": "p_ecc"
+    },
+    {
+      "dataset": "Yangtze Block (445 Ma)",
+      "source": "Zhong et al. (2020)",
+      "method": "Floating astronomical time scale calibrated to 405-kyr eccentricity (TimeOpt); obliquity 33.8 kyr -> k",
+      "independent_SI_anchor_for_p": false,
+      "clock": "p_ecc"
+    },
+    {
+      "dataset": "Alum shale (493 Ma)",
+      "source": "Sorensen et al. (2020)",
+      "method": "Floating 8.7 Myr timescale tuned to 405-kyr eccentricity (U-Pb/Re-Os anchors epoch age, not precession SI wavelength)",
+      "independent_SI_anchor_for_p": false,
+      "clock": "p_ecc"
+    },
+    {
+      "dataset": "Luoyixi (500 Ma)",
+      "source": "Fang et al. (2020)",
+      "method": "Floating 1.4 Myr timescale tuned to 405-kyr eccentricity; obliquity 30.7 kyr -> k",
+      "independent_SI_anchor_for_p": false,
+      "clock": "p_ecc"
+    },
+    {
+      "dataset": "Torreites sanchezi (72.1-83.6 Ma)",
+      "source": "de Winter et al. (2020)",
+      "method": "Direct biological daily growth laminae per annual seasonal cycle (372 +/- 8.4 days/yr)",
+      "independent_SI_anchor_for_p": true,
+      "clock": "direct_N_dy"
+    }
+  ],
   "benchmark_jumps": {
     "Null (const G)": {
       "elastic_E1": {
@@ -861,6 +912,42 @@
       "n_cyclo": 6,
       "n_dw": 1
     },
+    "SI_2binQ": {
+      "chi2_total": 45.860342598246156,
+      "chi2_cyclo": 45.80799748027463,
+      "chi2_dw": 0.0523451179715295,
+      "best_Q_late": 0.6,
+      "best_Q_early": 0.5,
+      "n_cyclo": 6,
+      "n_dw": 1
+    },
+    "ecc_2binQ": {
+      "chi2_total": 45.860342598246156,
+      "chi2_cyclo": 45.80799748027463,
+      "chi2_dw": 0.0523451179715295,
+      "best_Q_late": 0.6,
+      "best_Q_early": 0.5,
+      "n_cyclo": 6,
+      "n_dw": 1
+    },
+    "ecc_2binQ_dw72": {
+      "chi2_total": 45.87150485001729,
+      "chi2_cyclo": 45.80799748027463,
+      "chi2_dw": 0.06350736974265722,
+      "best_Q_late": 0.6,
+      "best_Q_early": 0.5,
+      "n_cyclo": 6,
+      "n_dw": 1
+    },
+    "ecc_2binQ_nodw": {
+      "chi2_total": 45.80799748027463,
+      "chi2_cyclo": 45.80799748027463,
+      "chi2_dw": 0.0,
+      "best_Q_late": 0.6,
+      "best_Q_early": 0.5,
+      "n_cyclo": 6,
+      "n_dw": 0
+    },
     "SI_dw72": {
       "chi2_total": 1130.791538065176,
       "chi2_cyclo": 1130.7766327645973,
@@ -1013,6 +1100,16 @@
         "best_Q_early": 0.5,
         "n_cyclo": 6,
         "n_dw": 1,
+        "dchi2": 0.0
+      },
+      "ecc_2binQ_nodw": {
+        "chi2_total": 45.80799748027463,
+        "chi2_cyclo": 45.80799748027463,
+        "chi2_dw": 0.0,
+        "best_Q_late": 0.6,
+        "best_Q_early": 0.5,
+        "n_cyclo": 6,
+        "n_dw": 0,
         "dchi2": 0.0
       },
       "SI_dw72": {
@@ -1176,6 +1273,16 @@
         "n_dw": 1,
         "dchi2": 10.74431119386292
       },
+      "ecc_2binQ_nodw": {
+        "chi2_total": 44.3658032004403,
+        "chi2_cyclo": 44.3658032004403,
+        "chi2_dw": 0.0,
+        "best_Q_late": 0.35,
+        "best_Q_early": 0.3,
+        "n_cyclo": 6,
+        "n_dw": 0,
+        "dchi2": -1.4421942798343323
+      },
       "SI_dw72": {
         "chi2_total": 11410.93198382377,
         "chi2_cyclo": 11410.917078562752,
@@ -1336,6 +1443,16 @@
         "n_cyclo": 6,
         "n_dw": 1,
         "dchi2": -5.2153652208429335
+      },
+      "ecc_2binQ_nodw": {
+        "chi2_total": 40.206084955895754,
+        "chi2_cyclo": 40.206084955895754,
+        "chi2_dw": 0.0,
+        "best_Q_late": 0.15,
+        "best_Q_early": 0.5,
+        "n_cyclo": 6,
+        "n_dw": 0,
+        "dchi2": -5.601912524378875
       },
       "SI_dw72": {
         "chi2_total": 14857.781606231787,
@@ -1498,6 +1615,16 @@
         "n_dw": 1,
         "dchi2": -4.507550620464002
       },
+      "ecc_2binQ_nodw": {
+        "chi2_total": 40.91389956712132,
+        "chi2_cyclo": 40.91389956712132,
+        "chi2_dw": 0.0,
+        "best_Q_late": 0.15,
+        "best_Q_early": 0.5,
+        "n_cyclo": 6,
+        "n_dw": 0,
+        "dchi2": -4.89409791315331
+      },
       "SI_dw72": {
         "chi2_total": 14288.019786678218,
         "chi2_cyclo": 14288.004881392651,
@@ -1658,6 +1785,16 @@
         "n_cyclo": 6,
         "n_dw": 1,
         "dchi2": 14.970058128057524
+      },
+      "ecc_2binQ_nodw": {
+        "chi2_total": 60.17580475496634,
+        "chi2_cyclo": 60.17580475496634,
+        "chi2_dw": 0.0,
+        "best_Q_late": 0.0,
+        "best_Q_early": 0.15,
+        "n_cyclo": 6,
+        "n_dw": 0,
+        "dchi2": 14.367807274691714
       },
       "SI_dw72": {
         "chi2_total": 79288.64937476332,

@@ -412,12 +412,17 @@ def run_all(solar_gamma_L=None):
     os.makedirs(out_dir, exist_ok=True)
 
     df_p = pd.read_csv(phanda_path)
-    # Try loading exact solar_model gamma_L if already run
+    # Try loading exact solar_model gamma_L AND recalibrated Method B L_pre_step if already run
     sol_res_path = os.path.join(out_dir, "solar_results.json")
-    if solar_gamma_L is None and os.path.exists(sol_res_path):
+    methodB_Lpre = {}
+    if os.path.exists(sol_res_path):
         with open(sol_res_path) as f:
             sr = json.load(f)
-        solar_gamma_L = sr.get("gamma_L_calibrated", 5.6)
+        if solar_gamma_L is None:
+            solar_gamma_L = sr.get("gamma_L_calibrated", 5.6)
+        for lbl_b, v_b in sr.get("benchmarks_methodB_recal", {}).items():
+            if "L_pre_step" in v_b:
+                methodB_Lpre[lbl_b] = float(v_b["L_pre_step"])
     if solar_gamma_L is None:
         solar_gamma_L = 5.6
 
@@ -486,13 +491,20 @@ def run_all(solar_gamma_L=None):
     regime1 = {}
     regime2 = {}
     for label, dg, ts in benchmarks:
+        L_pre_B = methodB_Lpre.get(label, None) if dg != 0.0 else 1.0
+        r_B = eval_gstep_phanda(df_p, cal_fid, dg, ts, gamma_L=solar_gamma_L, nx=128, solar_L_pre_override=L_pre_B)
         r_fid = eval_gstep_phanda(df_p, cal_fid, dg, ts, gamma_L=solar_gamma_L, nx=128)
         r_g4 = eval_gstep_phanda(df_p, cal_fid, dg, ts, gamma_L=4.0, nx=128)
         r_cls = eval_gstep_phanda(df_p, cal_classic, dg, ts, gamma_L=solar_gamma_L, nx=128)
         r_cls_g4 = eval_gstep_phanda(df_p, cal_classic, dg, ts, gamma_L=4.0, nx=128)
-        r_cap = eval_gstep_phanda(df_p, cal_fid, dg, ts, gamma_L=solar_gamma_L, nx=128, use_olr_cap=True)
+        r_cap = eval_gstep_phanda(df_p, cal_fid, dg, ts, gamma_L=solar_gamma_L, nx=128, use_olr_cap=True, solar_L_pre_override=L_pre_B)
         regime1[label] = {
             "dG_G": dg, "t_step_Myr": ts,
+            "methodB_solar_Lpre": float(L_pre_B) if L_pre_B is not None else None,
+            "methodB_ebm": {**{k: r_B[k] for k in r_B if k not in ("T_pred", "ice_frac")},
+                            "dchi2_all": r_B["chi2_all"] - null_fid["chi2_all"],
+                            "dchi2_200": r_B["chi2_200"] - null_fid["chi2_200"],
+                            "note": "All non-null benchmarks exceed Kopparapu+2013 (1.015-1.06 S0) and Leconte+2013 3D GCM (1.10 S0) runaway threshold; linear-OLR T_pre is an unphysical extrapolation NOT used in joint Gaussian chi^2."},
             "fid_gammaL": {**{k: r_fid[k] for k in r_fid if k not in ("T_pred", "ice_frac")},
                            "dchi2_all": r_fid["chi2_all"] - null_fid["chi2_all"],
                            "dchi2_200": r_fid["chi2_200"] - null_fid["chi2_200"]},
@@ -509,33 +521,35 @@ def run_all(solar_gamma_L=None):
                             "dchi2_all": r_cap["chi2_all"] - null_cap["chi2_all"],
                             "dchi2_200": r_cap["chi2_200"] - null_cap["chi2_200"]},
         }
-        # Regime 2: Counterfactual pre-step normalized to 1.0*S_std(t_step) -> drop to S_post = (1+dG_G)^-(gamma_L+2)
+        # Regime 2: Counterfactual pre-step normalized to 1.0*S_std(t_step) -> drop to S_post = 1 / S_pre_over_std
         if dg > 0.0:
             ages = df_p["AverageAge"].values
             idx_st = int(np.argmin(np.abs(ages - ts)))
             co2_st = float(df_p["CO2_50"].values[idx_st])
+            S_drop_B = 1.0 / r_B["S_pre_over_std"]
             S_drop_gL = (1.0 + dg) ** -(solar_gamma_L + 2.0)
             S_drop_g4 = (1.0 + dg) ** -6.0
-            # Test with PhanDA CO2 at t_step AND classic B=2.09 / calibrated B
+            tr_B = simulate_transient_weathering(1.0, S_drop_B, co2_st, cal_classic, nx=64, t_end_Myr=5.0, n_steps=200)
             tr_gL = simulate_transient_weathering(1.0, S_drop_gL, co2_st, cal_classic, nx=64, t_end_Myr=5.0, n_steps=200)
             tr_g4 = simulate_transient_weathering(1.0, S_drop_g4, co2_st, cal_classic, nx=64, t_end_Myr=5.0, n_steps=200)
-            tr_fid_gL = simulate_transient_weathering(1.0, S_drop_gL, co2_st, cal_fid, nx=64, t_end_Myr=5.0, n_steps=200)
+            tr_fid_B = simulate_transient_weathering(1.0, S_drop_B, co2_st, cal_fid, nx=64, t_end_Myr=5.0, n_steps=200)
             regime2[label] = {
                 "CO2_at_tstep_ppm": co2_st,
+                "S_post_over_pre_methodB": float(S_drop_B),
                 "S_post_over_pre_gammaL": float(S_drop_gL),
                 "S_post_over_pre_G4": float(S_drop_g4),
+                "classic_methodB": {k: tr_B[k] for k in tr_B if k != "history"},
                 "classic_gammaL": {k: tr_gL[k] for k in tr_gL if k != "history"},
                 "classic_G4": {k: tr_g4[k] for k in tr_g4 if k != "history"},
-                "fid_gammaL": {k: tr_fid_gL[k] for k in tr_fid_gL if k != "history"},
+                "fid_methodB": {k: tr_fid_B[k] for k in tr_fid_B if k != "history"},
             }
-        print(f"  {label:24s} | R1(gL={solar_gamma_L:.2f}): S_pre={r_fid['S_pre_over_std']:.3f}, T_pre={r_fid['T_pre_next_stage_C']:.1f} C, "
-              f"dchi2_all={regime1[label]['fid_gammaL']['dchi2_all']:+8.1f} | "
-              f"R1(G4): T_pre={r_g4['T_pre_next_stage_C']:.1f} C, dchi2_all={regime1[label]['fid_G4']['dchi2_all']:+8.1f} | "
-              f"R1(B2.09,G4): T_pre={r_cls_g4['T_pre_next_stage_C']:.1f} C, dchi2_all={regime1[label]['classic_B209_G4']['dchi2_all']:+8.1f}")
+        print(f"  {label:24s} | R1(MethodB): S_pre={r_B['S_pre_over_std']:.3f}, dASR={r_B['dASR_jump_Wm2']:+6.1f} W/m2, "
+              f"runaway={r_B['runaway_flag']} | R1(G4): S_pre={r_g4['S_pre_over_std']:.3f}, dASR={r_g4['dASR_jump_Wm2']:+6.1f} W/m2, "
+              f"runaway={r_g4['runaway_flag']}")
         if dg > 0.0:
-            print(f"      -> R2 Snowball: S_post/pre(gL)={regime2[label]['S_post_over_pre_gammaL']:.3f}, "
-                  f"T_post(B2.09,gL)={regime2[label]['classic_gammaL']['T_immediate_post']:.1f} C "
-                  f"(snowball={regime2[label]['classic_gammaL']['entered_snowball']}, dur={regime2[label]['classic_gammaL']['snowball_duration_Myr']:.2f} Myr)")
+            print(f"      -> R2 Snowball: S_post/pre(MethodB)={regime2[label]['S_post_over_pre_methodB']:.3f}, "
+                  f"T_post(B2.09,MethodB)={regime2[label]['classic_methodB']['T_immediate_post']:.1f} C "
+                  f"(snowball={regime2[label]['classic_methodB']['entered_snowball']}, dur={regime2[label]['classic_methodB']['snowball_duration_Myr']:.2f} Myr)")
 
     # 5. Find exact minimum dG/G threshold triggering Snowball Earth in Regime 2
     snowball_thresholds = {}
@@ -590,6 +604,50 @@ def run_all(solar_gamma_L=None):
     }
     print("PR25 climate test:", {k: round(v, 4) if isinstance(v, float) else v for k, v in pr25_test.items()})
 
+    # 6b. Actual-PhanDA-data empirical residual step analysis (uses loaded GMST_50 & CO2_50 directly!)
+    T_null_arr = np.array(null_fid["T_pred"])
+    resid_arr = T_p - T_null_arr
+    dF_sig_p = 0.5 * (f_co2_myhre(df_p["CO2_84"].values) - f_co2_myhre(df_p["CO2_16"].values))
+    sig_tot_p = np.sqrt(T_p_sig ** 2 + (dF_sig_p / cal_fid["B"]) ** 2 + cal_fid["sigma_sys_emp_C"] ** 2)
+    phanda_step_emp = {}
+    for w_label, max_age in [("0_200Ma", 200.0), ("0_482Ma", 500.0)]:
+        mw = ages_p <= max_age
+        r_w = resid_arr[mw]; s_w = sig_tot_p[mw]; a_w = ages_p[mw]
+        rho1 = float(np.corrcoef(r_w[:-1], r_w[1:])[0, 1])
+        infl = math.sqrt((1.0 + max(0.0, rho1)) / (1.0 - max(0.0, rho1)))
+        w_dict = {"n_stages": int(len(r_w)), "lag1_autocorr": rho1, "ar1_se_inflation": infl, "steps": {}}
+        for ts_c in [73.0, 130.0, 150.0]:
+            post = a_w <= ts_c
+            pre = a_w > ts_c
+            w_post = 1.0 / (s_w[post] ** 2); w_pre = 1.0 / (s_w[pre] ** 2)
+            mu_post = float(np.sum(w_post * r_w[post]) / np.sum(w_post))
+            mu_pre = float(np.sum(w_pre * r_w[pre]) / np.sum(w_pre))
+            se_uncorr = float(math.sqrt(1.0 / np.sum(w_post) + 1.0 / np.sum(w_pre)))
+            se_ar1 = float(se_uncorr * infl)
+            se_neff1 = float(math.sqrt(np.mean(s_w[post] ** 2) + np.mean(s_w[pre] ** 2)))
+            dT_obs = mu_pre - mu_post
+            w_dict["steps"][f"{int(ts_c)}Ma"] = {
+                "n_post": int(post.sum()), "n_pre": int(pre.sum()),
+                "mean_resid_post_C": mu_post, "mean_resid_pre_C": mu_pre,
+                "dT_step_obs_C": dT_obs,
+                "se_uncorr_C": se_uncorr, "se_AR1_C": se_ar1, "se_Neff1_C": se_neff1,
+                "dF_step_obs_Wm2_at_Bcal": float(dT_obs * cal_fid["B"]),
+                "se_AR1_Wm2_at_Bcal": float(se_ar1 * cal_fid["B"]),
+            }
+        phanda_step_emp[w_label] = w_dict
+    print("Actual-PhanDA empirical step test (0-200 Ma):", phanda_step_emp["0_200Ma"]["steps"])
+
+    # 6c. Valid non-runaway EBM check (S_pre/S_std <= 1.10 -> |dG/G0| <= 1.0%) on actual PhanDA GMST_50
+    non_runaway_check = []
+    for dg_s in [-0.01, -0.005, 0.0, 0.005, 0.01]:
+        ev_s = eval_gstep_phanda(df_p, cal_fid, dg_s, 130.0, gamma_L=solar_gamma_L, nx=128)
+        non_runaway_check.append({
+            "dG_G": dg_s, "S_pre_over_std": ev_s["S_pre_over_std"],
+            "dASR_jump_Wm2": ev_s["dASR_jump_Wm2"], "T_pre_next_stage_C": ev_s["T_pre_next_stage_C"],
+            "dchi2_200_uncorr": ev_s["chi2_200"] - null_fid["chi2_200"],
+            "within_3D_GCM_1.10_limit": bool(ev_s["S_pre_over_std"] <= 1.10),
+        })
+
     # 7. Fast EXACT 2D grid scan for joint_likelihood:
     #    For each dG_G, solve each stage ONCE (post-step S=S_std, pre-step S=S_std*S_fac),
     #    then assemble exact chi2 for every t_step_Myr in O(1)! (14x speedup, exact!)
@@ -632,7 +690,7 @@ def run_all(solar_gamma_L=None):
             scan_cls_g4_all[i, j] = float(np.sum(np.where(pre, cc - c0_cls, 0.0)))
             scan_cls_g4_200[i, j] = float(np.sum(np.where(pre & m200, cc - c0_cls, 0.0)))
 
-    # Also save example PhanDA prediction curves for plotting
+    # Also save example PhanDA prediction curves for plotting (valid non-runaway band + Null EBM)
     curves_plot = {
         "ages_Ma": df_p["AverageAge"].tolist(),
         "GMST_50": df_p["GMST_50"].tolist(),
@@ -640,10 +698,8 @@ def run_all(solar_gamma_L=None):
         "GMST_84": df_p["GMST_84"].tolist(),
         "CO2_50": df_p["CO2_50"].tolist(),
         "Null": eval_gstep_phanda(df_p, cal_fid, 0.0, 130.0, gamma_L=solar_gamma_L, nx=128)["T_pred"],
-        "EGSM_73": eval_gstep_phanda(df_p, cal_fid, 0.04, 73.0, gamma_L=solar_gamma_L, nx=128)["T_pred"],
-        "Banik_5_130": eval_gstep_phanda(df_p, cal_fid, 0.05, 130.0, gamma_L=solar_gamma_L, nx=128)["T_pred"],
-        "OGSM_11_130": eval_gstep_phanda(df_p, cal_fid, 0.11, 130.0, gamma_L=solar_gamma_L, nx=128)["T_pred"],
-        "EGSM_73_G4_B209": eval_gstep_phanda(df_p, cal_classic, 0.04, 73.0, gamma_L=4.0, nx=128)["T_pred"],
+        "Null_plus_1pct_nonrunaway": eval_gstep_phanda(df_p, cal_fid, 0.01, 130.0, gamma_L=solar_gamma_L, nx=128)["T_pred"],
+        "Null_minus_1pct_nonrunaway": eval_gstep_phanda(df_p, cal_fid, -0.01, 130.0, gamma_L=solar_gamma_L, nx=128)["T_pred"],
     }
 
     out = {
@@ -663,6 +719,8 @@ def run_all(solar_gamma_L=None):
         "regime2_snowball": regime2,
         "snowball_thresholds_dG_G": snowball_thresholds,
         "pr25_climate_test": pr25_test,
+        "phanda_actual_data_step_test": phanda_step_emp,
+        "non_runaway_ebm_domain_check": non_runaway_check,
         "scan_2d": {
             "dg_grid": dg_grid.tolist(), "ts_grid": ts_grid.tolist(),
             "dchi2_fid_all": scan_fid_all.tolist(), "dchi2_fid_200": scan_fid_200.tolist(),

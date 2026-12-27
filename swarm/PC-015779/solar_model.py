@@ -46,7 +46,7 @@ import math
 import os
 import numpy as np
 import pandas as pd
-from scipy.interpolate import RegularGridInterpolator
+from scipy.interpolate import RegularGridInterpolator, CubicSpline
 from scipy.linalg import solve_banded
 
 # CGS physical constants
@@ -870,6 +870,15 @@ def helioseismic_diagnostics(m, aux):
     delta_nu_02_uHz = -6.0 * Dnu_Hz / (4.0 * math.pi**2 * nu0_Hz) * integ_core * 1e6
     r_02 = delta_nu_02_uHz / Delta_nu_uHz
 
+    # Smooth CubicSpline turning-point r_02 integrated over r >= 0.05 R_surf
+    # (matching the physical l=2 inner Lamb turning point ~0.05-0.09 R_sun at 3.1 mHz;
+    # eliminates discrete-shell jumps and avoids first-order r->0 asymptotic sign reversal near TAMS)
+    x_r = r / R
+    sp_cs = CubicSpline(x_r, cs)
+    xx_tp = np.linspace(0.05, float(x_r[-1]), 1000)
+    integ_tp = float(trap(sp_cs(xx_tp, 1) / xx_tp, xx_tp)) / R
+    r_02_cut05 = float((-6.0 / (4.0 * math.pi**2 * nu0_Hz)) * integ_tp)
+
     # Convection zone base: outermost transition where nabla_rad crosses nabla_ad
     r_mid = np.sqrt(r[1:] * r[:-1])
     diff_n = aux["nabla_rad"] - aux["nabla_ad"]
@@ -894,6 +903,7 @@ def helioseismic_diagnostics(m, aux):
         "Delta_nu_uHz": float(Delta_nu_uHz),
         "delta_nu_02_uHz": float(delta_nu_02_uHz),
         "r_02": float(r_02),
+        "r_02_cut05": float(r_02_cut05),
     }
 
 
@@ -1007,29 +1017,32 @@ def evolve_sun(m, Y0=0.270, Z0=0.0196, alpha_MLT=1.8, opacity_mode="opal_fit", f
 
 
 def calibrate_solar_params(m, Z0=0.0196, opacity_mode="opal_gs98", f_kappa=1.0,
-                           dG_G=0.0, t_step_Myr=130.0, n_main_steps=25,
-                           Y_init=0.270, a_init=1.80, max_it=6):
+                           dG_G=0.0, t_step_Myr=130.0, t_end_Gyr=T_SUN_GYR, n_main_steps=24,
+                           Y_init=0.270, a_init=1.80, max_it=6, tol_LR=1e-3):
     """
     Standard 2D Newton solar calibration: tune (Y_0, alpha_MLT) so that at
-    t = 4.5673 Gyr, L(t) = 1.000 L_sun and R(t) = 1.000 R_sun to < 1e-3!
+    t = t_end_Gyr, L(t) = 1.000 L_sun and R(t) = 1.000 R_sun to < tol_LR!
     """
     Y0, a_mlt = Y_init, a_init
     for it in range(max_it):
         d0, _, _, _ = evolve_sun(m, Y0=Y0, Z0=Z0, alpha_MLT=a_mlt, opacity_mode=opacity_mode,
                                  f_kappa=f_kappa, dG_G=dG_G, t_step_Myr=t_step_Myr,
-                                 n_main_steps=n_main_steps, resolve_step=(dG_G != 0.0), n_step_sub=6)
+                                 t_end_Gyr=t_end_Gyr, n_main_steps=n_main_steps,
+                                 resolve_step=(dG_G != 0.0), n_step_sub=6)
         fL = d0["L_over_Lsun"] - 1.0
         fR = d0["R_over_Rsun"] - 1.0
-        if abs(fL) < 1e-3 and abs(fR) < 1e-3:
+        if abs(fL) < tol_LR and abs(fR) < tol_LR:
             return Y0, a_mlt, d0
         dY = 0.005
         da = 0.08
         d_Y, _, _, _ = evolve_sun(m, Y0=Y0 + dY, Z0=Z0, alpha_MLT=a_mlt, opacity_mode=opacity_mode,
                                   f_kappa=f_kappa, dG_G=dG_G, t_step_Myr=t_step_Myr,
-                                  n_main_steps=n_main_steps, resolve_step=(dG_G != 0.0), n_step_sub=6)
+                                  t_end_Gyr=t_end_Gyr, n_main_steps=n_main_steps,
+                                  resolve_step=(dG_G != 0.0), n_step_sub=6)
         d_a, _, _, _ = evolve_sun(m, Y0=Y0, Z0=Z0, alpha_MLT=a_mlt + da, opacity_mode=opacity_mode,
                                   f_kappa=f_kappa, dG_G=dG_G, t_step_Myr=t_step_Myr,
-                                  n_main_steps=n_main_steps, resolve_step=(dG_G != 0.0), n_step_sub=6)
+                                  t_end_Gyr=t_end_Gyr, n_main_steps=n_main_steps,
+                                  resolve_step=(dG_G != 0.0), n_step_sub=6)
         J = np.array([
             [(d_Y["L_over_Lsun"] - d0["L_over_Lsun"]) / dY, (d_a["L_over_Lsun"] - d0["L_over_Lsun"]) / da],
             [(d_Y["R_over_Rsun"] - d0["R_over_Rsun"]) / dY, (d_a["R_over_Rsun"] - d0["R_over_Rsun"]) / da],
@@ -1041,7 +1054,8 @@ def calibrate_solar_params(m, Z0=0.0196, opacity_mode="opal_gs98", f_kappa=1.0,
         a_mlt = float(np.clip(a_mlt + step[1], 0.4, 8.0))
     d0, _, _, _ = evolve_sun(m, Y0=Y0, Z0=Z0, alpha_MLT=a_mlt, opacity_mode=opacity_mode,
                              f_kappa=f_kappa, dG_G=dG_G, t_step_Myr=t_step_Myr,
-                             n_main_steps=n_main_steps, resolve_step=(dG_G != 0.0), n_step_sub=6)
+                             t_end_Gyr=t_end_Gyr, n_main_steps=n_main_steps,
+                             resolve_step=(dG_G != 0.0), n_step_sub=6)
     return Y0, a_mlt, d0
 
 
@@ -1094,32 +1108,73 @@ def run_all():
     print(f"vs Model S: rms(dc_s/c_s)={100*rms_cs:.2f}%, rms(dT/T)={100*rms_T:.2f}%, rms(dln rho)={100*rms_rho:.2f}%, "
           f"Model S Dnu={ms_Dnu:.2f}, dnu02={ms_dnu02:.2f}, r02={ms_r02:.5f}", flush=True)
 
-    # 3. Map constant-G evolutionary slope: t_Gyr vs r_02, X_c, dnu_02 (exact helioseismic age clock!)
-    # Sample constant-G SSM at ages 3.0 to 7.0 Gyr!
-    age_cal = []
-    for t_g in np.linspace(3.5, 6.5, 13):
+    # 3. Map (L_sun, R_sun)-RECALIBRATED constant-G helioseismic age clock!
+    # Every constant-G calibration model reproduces today's L = 1.000 L_sun, R = 1.000 R_sun
+    # (matching real helioseismic solar-age inversions, e.g. Dziembowski+1999, Betrisey+2024).
+    cal_ages_grid = [3.5, 4.0, T_SUN_GYR, 5.0, 5.5, 6.0, 6.5, 7.0, 8.0, 9.0]
+    age_cal_recal = []
+    Yg_c, ag_c = Y0_ssm + 0.010, a_ssm - 0.14
+    for t_g in cal_ages_grid:
+        Yg_c, ag_c, dg_t = calibrate_solar_params(
+            m_fid, Z0=0.0196, opacity_mode="opal_gs98", f_kappa=1.0,
+            dG_G=0.0, t_step_Myr=0.0, t_end_Gyr=float(t_g), n_main_steps=24,
+            Y_init=Yg_c, a_init=ag_c, max_it=5, tol_LR=1e-3
+        )
+        age_cal_recal.append({
+            "t_Gyr": float(t_g), "Y_0": float(Yg_c), "alpha_MLT": float(ag_c),
+            "r_02": dg_t["r_02"], "r_02_cut05": dg_t["r_02_cut05"],
+            "dnu_02": dg_t["delta_nu_02_uHz"], "X_c": dg_t["X_c"],
+            "r_cz_over_R": dg_t["r_cz_over_R"],
+            "L_over_Lsun": dg_t["L_over_Lsun"], "R_over_Rsun": dg_t["R_over_Rsun"],
+        })
+    rc_t = np.array([r["t_Gyr"] for r in age_cal_recal])
+    rc_r02 = np.array([r["r_02"] for r in age_cal_recal])
+    rc_r05 = np.array([r["r_02_cut05"] for r in age_cal_recal])
+    rc_Xc = np.array([r["X_c"] for r in age_cal_recal])
+    # Local calibrated slopes around 4.5673 Gyr (fit quadratic on 3.5-7.0 Gyr)
+    p_r02 = np.polyfit(rc_t[:8], rc_r02[:8], 2)
+    dr02_dt_cal = float(p_r02[1] + 2.0 * p_r02[0] * T_SUN_GYR)
+    p_r05 = np.polyfit(rc_t[:8], rc_r05[:8], 2)
+    dr02_cut05_dt_cal = float(p_r05[1] + 2.0 * p_r05[0] * T_SUN_GYR)
+    p_Xc = np.polyfit(rc_t[:8], rc_Xc[:8], 2)
+    dXc_dt_cal = float(p_Xc[1] + 2.0 * p_Xc[0] * T_SUN_GYR)
+    print(f"SSM (L,R)-recalibrated helioseismic clock around 4.567 Gyr: "
+          f"dr02_cut05/dt={dr02_cut05_dt_cal:.6f} /Gyr, dr02_full/dt={dr02_dt_cal:.5f} /Gyr, "
+          f"dXc/dt={dXc_dt_cal:.5f} /Gyr", flush=True)
+
+    def _inv_monotonic(val, x_arr, y_arr):
+        """Invert strictly decreasing y_arr(x_arr) with linear endpoint extension."""
+        if val < y_arr.min():
+            sl = (y_arr[-1] - y_arr[-2]) / (x_arr[-1] - x_arr[-2])
+            return float(x_arr[-1] + (val - y_arr[-1]) / sl)
+        if val > y_arr.max():
+            sl = (y_arr[1] - y_arr[0]) / (x_arr[1] - x_arr[0])
+            return float(x_arr[0] + (val - y_arr[0]) / sl)
+        return float(np.interp(val, y_arr[::-1], x_arr[::-1]))
+
+    # Reference uncalibrated fixed-Y0 slope (diagnostic only; steeper because L!=1 at t!=4.57)
+    age_cal_fixed = []
+    for t_g in [3.5, 4.0, T_SUN_GYR, 5.0, 5.5, 6.0, 6.5]:
         dg_t, _, _, _ = evolve_sun(m_fid, Y0=Y0_ssm, Z0=0.0196, alpha_MLT=a_ssm,
-                                   opacity_mode="opal_fit", f_kappa=f_kap_fid,
-                                   dG_G=0.0, t_end_Gyr=float(t_g), n_main_steps=50)
-        age_cal.append({"t_Gyr": float(t_g), "r_02": dg_t["r_02"], "dnu_02": dg_t["delta_nu_02_uHz"],
-                        "X_c": dg_t["X_c"], "L_over_Lsun": dg_t["L_over_Lsun"], "R_over_Rsun": dg_t["R_over_Rsun"]})
-    ac_t = np.array([r["t_Gyr"] for r in age_cal])
-    ac_r02 = np.array([r["r_02"] for r in age_cal])
-    ac_Xc = np.array([r["X_c"] for r in age_cal])
-    # Fit dr02/dt and dXc/dt around 4.57 Gyr
-    dr02_dt = float(np.polyfit(ac_t, ac_r02, 2)[1] + 2 * np.polyfit(ac_t, ac_r02, 2)[0] * T_SUN_GYR)
-    dXc_dt = float(np.polyfit(ac_t, ac_Xc, 2)[1] + 2 * np.polyfit(ac_t, ac_Xc, 2)[0] * T_SUN_GYR)
-    print(f"SSM helioseismic clock around 4.57 Gyr: dr02/dt={dr02_dt:.5f} /Gyr, dXc/dt={dXc_dt:.4f} /Gyr")
+                                   opacity_mode="opal_gs98", f_kappa=1.0,
+                                   dG_G=0.0, t_end_Gyr=float(t_g), n_main_steps=24)
+        age_cal_fixed.append({"t_Gyr": float(t_g), "r_02": dg_t["r_02"], "r_02_cut05": dg_t["r_02_cut05"],
+                              "X_c": dg_t["X_c"], "L_over_Lsun": dg_t["L_over_Lsun"], "R_over_Rsun": dg_t["R_over_Rsun"]})
+    ac_t = np.array([r["t_Gyr"] for r in age_cal_fixed])
+    ac_r02 = np.array([r["r_02"] for r in age_cal_fixed])
+    ac_Xc = np.array([r["X_c"] for r in age_cal_fixed])
+    dr02_dt = float(np.polyfit(ac_t, ac_r02, 2)[1] + 2.0 * np.polyfit(ac_t, ac_r02, 2)[0] * T_SUN_GYR)
+    dXc_dt = float(np.polyfit(ac_t, ac_Xc, 2)[1] + 2.0 * np.polyfit(ac_t, ac_Xc, 2)[0] * T_SUN_GYR)
+    print(f"SSM fixed-Y0 diagnostic slope: dr02/dt={dr02_dt:.5f} /Gyr, dXc/dt={dXc_dt:.4f} /Gyr", flush=True)
 
     # 4. Measure true luminosity scaling gamma_L = d ln L / d ln G for ALL opacity modes!
     gamma_modes = {}
     for op_mode, f_k, do_cal in [("opal_gs98", 1.0, True), ("opal_gn93", 1.0, True),
-                               ("kramers_es", 0.16, False), ("thomson", 9.0, False)]:
+                                 ("kramers_es", 0.16, False), ("thomson", 9.0, False)]:
         if do_cal:
             Y_m, a_m, _ = calibrate_solar_params(m_fid, Z0=0.0196, opacity_mode=op_mode, f_kappa=f_k,
                                                  dG_G=0.0, n_main_steps=16, Y_init=Y0_ssm, a_init=a_ssm, max_it=4)
         else:
-            # Toy opacity laws scaled in f_kappa to L ~ 1 L_sun at fixed (Y0_ssm, a_ssm)
             Y_m, a_m = Y0_ssm, a_ssm
         d_lo, aux_fix0, X_fix0, _ = evolve_sun(m_fid, Y0=Y_m, Z0=0.0196, alpha_MLT=a_m, opacity_mode=op_mode,
                                                f_kappa=f_k, dG_G=0.0, t_end_Gyr=T_SUN_GYR, n_main_steps=20)
@@ -1152,9 +1207,26 @@ def run_all():
               f"gamma_L(fixed X(m))={gam_fixed_comp:.3f}, gamma_L(evolved 4.57 Gyr)={gam_457:.3f}, "
               f"r_cz={d_lo['r_cz_over_R']:.4f}, Tc={d_lo['T_c_MK']:.2f} MK", flush=True)
 
-    gamma_L_fid = gamma_modes["opal_gs98"]["gamma_L_fixed_present_comp"]
+    # Verify explicitly that pure Thomson scattering cannot reproduce today's solar radius R_sun!
+    Yt_chk, at_chk, dt_chk = calibrate_solar_params(
+        m_fid, Z0=0.0196, opacity_mode="thomson", f_kappa=9.0,
+        dG_G=0.0, t_step_Myr=0.0, n_main_steps=16, Y_init=0.24, a_init=0.5, max_it=4
+    )
+    thomson_recal_check = {
+        "Y0": float(Yt_chk), "alpha_MLT": float(at_chk),
+        "L_over_Lsun": dt_chk["L_over_Lsun"], "R_over_Rsun": dt_chk["R_over_Rsun"],
+        "reproduces_today_R": bool(abs(dt_chk["R_over_Rsun"] - 1.0) < 0.01),
+    }
+    print(f"Thomson (G^4) recalibration check: L={dt_chk['L_over_Lsun']:.4f}, R={dt_chk['R_over_Rsun']:.4f} "
+          f"(cannot reproduce R_sun without H- / OPAL envelope opacity)", flush=True)
 
-    # 5. Full benchmark runs (Method A: fixed SSM Y0, a_MLT; Method B: FULL recalibration to L=1, R=1!)
+    gamma_L_fid = gamma_modes["opal_gs98"]["gamma_L_fixed_present_comp"]
+    r05_null = float(ssm_diag["r_02_cut05"])
+    r02_null = float(ssm_diag["r_02"])
+
+    # 5. Full benchmark runs:
+    #    - Method B (HEADLINE): FULL recalibration of (Y0, alpha_MLT) to reproduce today's L=1.000, R=1.000!
+    #    - Method A (uncalibrated diagnostic only; L=1.13-1.67 L_sun, R=1.05-1.28 R_sun -> NOT used in significances)
     benchmarks = [
         ("Null (const G)", 0.0, 0.0),
         ("EGSM (+4%, 73 Myr)", 0.04, 73.0),
@@ -1164,130 +1236,185 @@ def run_all():
     ]
     bm_A = {}
     bm_B = {}
-    step_histories = {}
+    step_histories_B = {}
+    step_histories_A = {}
     for label, dg, ts in benchmarks:
-        # Method A (fixed Y0_ssm, a_ssm)
+        # Method A (uncalibrated diagnostic only)
         dA, _, _, hA = evolve_sun(m_fid, Y0=Y0_ssm, Z0=0.0196, alpha_MLT=a_ssm,
-                                  opacity_mode="opal_fit", f_kappa=f_kap_fid,
-                                  dG_G=dg, t_step_Myr=ts, n_main_steps=40,
+                                  opacity_mode="opal_gs98", f_kappa=1.0,
+                                  dG_G=dg, t_step_Myr=ts, n_main_steps=30,
                                   resolve_step=True, n_step_sub=12, track_history=True)
-        # Map Method A X_c and r_02 onto constant-G helioseismic age!
-        # Use monotonic interpolation (extend linearly if beyond 6.5 Gyr!)
-        if dA["X_c"] < ac_Xc.min():
-            t_age_Xc = float(ac_t[-1] + (dA["X_c"] - ac_Xc[-1]) / dXc_dt)
-        else:
-            t_age_Xc = float(np.interp(dA["X_c"], ac_Xc[::-1], ac_t[::-1]))
-        if dA["r_02"] < ac_r02.min():
-            t_age_r02 = float(ac_t[-1] + (dA["r_02"] - ac_r02[-1]) / dr02_dt)
-        else:
-            t_age_r02 = float(np.interp(dA["r_02"], ac_r02[::-1], ac_t[::-1]))
-        dA["t_seis_from_r02_Gyr"] = t_age_r02
-        dA["t_seis_from_Xc_Gyr"] = t_age_Xc
-        dA["dt_seis_r02_Gyr"] = t_age_r02 - T_SUN_GYR
-        dA["dt_seis_Xc_Gyr"] = t_age_Xc - T_SUN_GYR
-        dA["L_jump_ratio_pre_over_post"] = dA["L_pre_step"] / max(1e-6, dA["L_imm_post"])
-        dA["L_jump_ratio_pre_over_min"] = dA["L_pre_step"] / max(1e-6, dA["L_min_post"])
-        dA["L_jump_ratio_pre_over_end"] = dA["L_pre_step"] / max(1e-6, dA["L_over_Lsun"])
+        dA["t_seis_from_r02_fixedclock_Gyr"] = _inv_monotonic(dA["r_02"], ac_t, ac_r02)
+        dA["dt_seis_r02_Gyr"] = dA["t_seis_from_r02_fixedclock_Gyr"] - T_SUN_GYR
+        dA["dt_seis_Xc_Gyr"] = _inv_monotonic(dA["X_c"], ac_t, ac_Xc) - T_SUN_GYR
         bm_A[label] = dA
-        # Keep only post-step zoom + sparse main-sequence track for plotting
-        step_histories[label] = [row for row in hA if row["t_Gyr"] >= T_SUN_GYR - 0.25 or int(round(row["t_Gyr"] * 10)) % 5 == 0]
+        step_histories_A[label] = [row for row in hA if row["t_Gyr"] >= T_SUN_GYR - 0.25 or int(round(row["t_Gyr"] * 10)) % 5 == 0]
 
-        # Method B (FULL recalibration of Y0, alpha_MLT to match present L=1.000, R=1.000!)
-        YB, aB, dB = calibrate_solar_params(m_fid, Z0=0.0196, opacity_mode="opal_fit", f_kappa=f_kap_fid,
-                                            dG_G=dg, t_step_Myr=ts, n_main_steps=24,
-                                            Y_init=max(0.08, Y0_ssm - 1.5 * dg), a_init=a_ssm, max_it=5)
-        if dB["r_02"] < ac_r02.min():
-            tB_r02 = float(ac_t[-1] + (dB["r_02"] - ac_r02[-1]) / dr02_dt)
-        elif dB["r_02"] > ac_r02.max():
-            tB_r02 = float(ac_t[0] + (dB["r_02"] - ac_r02[0]) / dr02_dt)
-        else:
-            tB_r02 = float(np.interp(dB["r_02"], ac_r02[::-1], ac_t[::-1]))
-        # Compare Method B against helioseismic observables: Y_s, r_cz/R, and r_02 age!
-        dB["dY_s"] = dB["Y_s"] - ssm_diag["Y_s"]
-        dB["dr_cz"] = dB["r_cz_over_R"] - ssm_diag["r_cz_over_R"]
-        dB["dr_02"] = dB["r_02"] - ssm_diag["r_02"]
-        dB["t_seis_from_r02_Gyr"] = tB_r02
-        dB["dt_seis_r02_Gyr"] = tB_r02 - T_SUN_GYR
+        # Method B (HEADLINE: FULL recalibration to L = 1.000 L_sun, R = 1.000 R_sun!)
+        YB, aB, _ = calibrate_solar_params(
+            m_fid, Z0=0.0196, opacity_mode="opal_gs98", f_kappa=1.0,
+            dG_G=dg, t_step_Myr=ts, n_main_steps=24,
+            Y_init=max(0.15, Y0_ssm - 0.35 * dg), a_init=a_ssm + 7.5 * dg, max_it=6, tol_LR=1e-3
+        )
+        # Re-evolve calibrated Method B model with full step resolution & history tracking
+        dB, _, _, hB = evolve_sun(
+            m_fid, Y0=YB, Z0=0.0196, alpha_MLT=aB, opacity_mode="opal_gs98", f_kappa=1.0,
+            dG_G=dg, t_step_Myr=ts, n_main_steps=36, resolve_step=True, n_step_sub=12, track_history=True
+        )
+        # Map Method B onto the (L,R)-RECALIBRATED constant-G helioseismic clock!
+        dr05 = dB["r_02_cut05"] - r05_null
+        dr02 = dB["r_02"] - r02_null
+        dt_r05_lin = float(dr05 / dr02_cut05_dt_cal)
+        t_r05_nl = _inv_monotonic(dB["r_02_cut05"], rc_t, rc_r05)
+        dt_r05_nl = float(t_r05_nl - T_SUN_GYR)
+        dt_r02_full_lin = float(dr02 / dr02_dt_cal)
+        t_r02_full_nl = _inv_monotonic(dB["r_02"], rc_t, rc_r02)
+        dt_r02_full_nl = float(t_r02_full_nl - T_SUN_GYR)
+        t_Xc_nl = _inv_monotonic(dB["X_c"], rc_t, rc_Xc)
+        dt_Xc_nl = float(t_Xc_nl - T_SUN_GYR)
+        # Also keep fixed-Y0 clock reference for transparency against v1
+        dt_r02_fixedclock = float(_inv_monotonic(dB["r_02"], ac_t, ac_r02) - T_SUN_GYR)
+
+        dB["dY_s"] = float(dB["Y_s"] - ssm_diag["Y_s"])
+        dB["dr_cz"] = float(dB["r_cz_over_R"] - ssm_diag["r_cz_over_R"])
+        dB["dr_02"] = float(dr02)
+        dB["dr_02_cut05"] = float(dr05)
+        dB["dt_seis_r02_cut05_lin_Gyr"] = dt_r05_lin
+        dB["t_seis_r02_cut05_nl_Gyr"] = float(t_r05_nl)
+        dB["dt_seis_r02_cut05_nl_Gyr"] = dt_r05_nl
+        dB["dt_seis_r02_full_lin_Gyr"] = dt_r02_full_lin
+        dB["dt_seis_r02_full_nl_Gyr"] = dt_r02_full_nl
+        dB["t_seis_Xc_nl_Gyr"] = float(t_Xc_nl)
+        dB["dt_seis_Xc_nl_Gyr"] = dt_Xc_nl
+        dB["dt_seis_r02_fixedclock_Gyr"] = dt_r02_fixedclock
         dB["L_jump_ratio_pre_over_post"] = dB["L_pre_step"] / max(1e-6, dB["L_imm_post"])
         dB["L_jump_ratio_pre_over_min"] = dB["L_pre_step"] / max(1e-6, dB["L_min_post"])
         dB["L_jump_ratio_pre_over_end"] = dB["L_pre_step"] / max(1e-6, dB["L_over_Lsun"])
-        dB["below_BBN_Yp"] = bool(YB < 0.245)
-        # Note: L_pre_step / L_now = pre-step solar luminosity in units of present solar luminosity!
+        dB["below_BBN_Yp_with_settling"] = bool((0.2485 + dB["dY_s"]) < 0.245)
         dB["chi2_Ys_helio"] = float((dB["dY_s"] / SIGMA_YS_HELIO) ** 2)
         dB["chi2_rcz_helio"] = float((dB["dr_cz"] / SIGMA_RCZ_HELIO) ** 2)
-        dB["chi2_age_Dziemb"] = float((dB["dt_seis_r02_Gyr"] / 0.11) ** 2)
-        dB["chi2_age_BetrSys"] = float((dB["dt_seis_r02_Gyr"] / 0.30) ** 2)
+        dB["chi2_age_r05_lin_Betr30"] = float((dt_r05_lin / 0.30) ** 2) if dg != 0 else 0.0
+        dB["chi2_age_r05_nl_Betr30"] = float((dt_r05_nl / 0.30) ** 2) if dg != 0 else 0.0
+        dB["chi2_age_r05_lin_Dziemb11"] = float((dt_r05_lin / 0.11) ** 2) if dg != 0 else 0.0
         bm_B[label] = dB
+        step_histories_B[label] = [row for row in hB if row["t_Gyr"] >= T_SUN_GYR - 0.25 or int(round(row["t_Gyr"] * 10)) % 5 == 0]
 
-        print(f"  {label:24s} | A: Xc={dA['X_c']:.3f}, t_r02={t_age_r02:.2f} Gyr, t_Xc={t_age_Xc:.2f} Gyr, "
-              f"L_pre={dA['L_pre_step']:.3f}->L_min={dA['L_min_post']:.3f}@{dA['t_Lmin_post_Myr']:.2f}Myr->L_end={dA['L_over_Lsun']:.3f} | "
-              f"B: Y0={YB:.4f} (dYs={dB['dY_s']:+.4f}), drcz={dB['dr_cz']:+.4f}, t_r02={tB_r02:.2f} Gyr, "
-              f"L_pre={dB['L_pre_step']:.3f}->L_min={dB['L_min_post']:.3f}", flush=True)
+        print(f"  {label:24s} | B(L={dB['L_over_Lsun']:.4f},R={dB['R_over_Rsun']:.4f}): Y0={YB:.4f} (dYs={dB['dY_s']:+.4f}), "
+              f"Xc={dB['X_c']:.4f}, dt_r05_lin={dt_r05_lin:+.3f} Gyr ({dt_r05_lin/0.30:.2f}s), "
+              f"dt_r05_nl={dt_r05_nl:+.3f} Gyr, dt_Xc={dt_Xc_nl:+.3f} Gyr, "
+              f"Lpre={dB['L_pre_step']:.3f}->Lmin={dB['L_min_post']:.3f}@{dB['t_Lmin_post_Myr']:.2f}Myr", flush=True)
 
-    # 6. Also check Z = 0.015 (AGSS09-like low-Z systematic check!)
-    YZ, aZ, ssm_lowZ = calibrate_solar_params(m_fid, Z0=0.015, opacity_mode="opal_fit", f_kappa=f_kap_fid, dG_G=0.0, n_main_steps=30)
-    _, az0, Xz0, _ = evolve_sun(m_fid, Y0=YZ, Z0=0.015, alpha_MLT=aZ, opacity_mode="opal_fit", f_kappa=f_kap_fid, dG_G=0.0, n_main_steps=30)
+    # 6. Low-Z (Z = 0.015, AGSS09/AAG21-like) Method B systematic suite!
+    YZ, aZ, ssm_lowZ = calibrate_solar_params(m_fid, Z0=0.015, opacity_mode="opal_gs98", f_kappa=1.0,
+                                              dG_G=0.0, n_main_steps=24, Y_init=0.260, a_init=1.68, max_it=5)
+    _, az0, Xz0, _ = evolve_sun(m_fid, Y0=YZ, Z0=0.015, alpha_MLT=aZ, opacity_mode="opal_gs98", f_kappa=1.0, dG_G=0.0, n_main_steps=24)
     _, az5, _, _, _ = solve_structure_newton(initial_guess_from_modelS(m_fid, Xz0[0]), m_fid, Xz0,
-                                             np.full_like(m_fid, 0.015), G0_CGS * 1.05, aZ, "opal_fit", f_kap_fid)
+                                             np.full_like(m_fid, 0.015), G0_CGS * 1.05, aZ, "opal_gs98", 1.0)
     gamma_L_lowZ = math.log(az5["L"][-1] / az0["L"][-1]) / math.log(1.05)
-    print(f"Low-Z (Z=0.015) check: gamma_L={gamma_L_lowZ:.3f}, r_cz={ssm_lowZ['r_cz_over_R']:.4f}", flush=True)
+    # Calibrated constant-G clock for low-Z (4.0, 4.5673, 5.5, 6.5 Gyr)
+    lz_clock = []
+    Ylz, alz = YZ + 0.006, aZ - 0.07
+    for tg in [4.0, T_SUN_GYR, 5.5, 6.5]:
+        Ylz, alz, dlz = calibrate_solar_params(m_fid, Z0=0.015, opacity_mode="opal_gs98", f_kappa=1.0,
+                                               dG_G=0.0, t_step_Myr=0.0, t_end_Gyr=float(tg), n_main_steps=20,
+                                               Y_init=Ylz, a_init=alz, max_it=5)
+        lz_clock.append({"t_Gyr": float(tg), "Y_0": float(Ylz), "r_02": dlz["r_02"],
+                         "r_02_cut05": dlz["r_02_cut05"], "X_c": dlz["X_c"]})
+    lzt = np.array([r["t_Gyr"] for r in lz_clock])
+    lzr5 = np.array([r["r_02_cut05"] for r in lz_clock])
+    plz5 = np.polyfit(lzt, lzr5, 2)
+    dr05_dt_lowZ = float(plz5[1] + 2.0 * plz5[0] * T_SUN_GYR)
+    r05_null_lowZ = float(ssm_lowZ["r_02_cut05"])
+    bm_B_lowZ = {}
+    for label, dg, ts in benchmarks:
+        if dg == 0.0:
+            dlz = dict(ssm_lowZ)
+            dlz.update({"dY_s": 0.0, "dt_seis_r02_cut05_lin_Gyr": 0.0, "dt_seis_r02_cut05_nl_Gyr": 0.0})
+            bm_B_lowZ[label] = dlz
+            continue
+        Ylb, alb, dlz = calibrate_solar_params(m_fid, Z0=0.015, opacity_mode="opal_gs98", f_kappa=1.0,
+                                               dG_G=dg, t_step_Myr=ts, n_main_steps=20,
+                                               Y_init=max(0.15, YZ - 0.35 * dg), a_init=aZ + 7.5 * dg, max_it=5)
+        dt_lin_z = float((dlz["r_02_cut05"] - r05_null_lowZ) / dr05_dt_lowZ)
+        dt_nl_z = float(_inv_monotonic(dlz["r_02_cut05"], lzt, lzr5) - T_SUN_GYR)
+        dlz.update({
+            "dY_s": float(dlz["Y_s"] - ssm_lowZ["Y_s"]),
+            "dr_02_cut05": float(dlz["r_02_cut05"] - r05_null_lowZ),
+            "dt_seis_r02_cut05_lin_Gyr": dt_lin_z,
+            "dt_seis_r02_cut05_nl_Gyr": dt_nl_z,
+        })
+        bm_B_lowZ[label] = dlz
+        print(f"  Low-Z {label:24s}: L={dlz['L_over_Lsun']:.4f} R={dlz['R_over_Rsun']:.4f} Y0={Ylb:.4f} (dYs={dlz['dY_s']:+.4f}) "
+              f"dt_r05_lin={dt_lin_z:+.3f} Gyr ({dt_lin_z/0.30:.2f}s) Lpre={dlz['L_pre_step']:.3f}", flush=True)
+    print(f"Low-Z (Z=0.015) check: gamma_L={gamma_L_lowZ:.3f}, dr02_cut05/dt={dr05_dt_lowZ:.6f}/Gyr, r_cz={ssm_lowZ['r_cz_over_R']:.4f}", flush=True)
 
-    # 7. Grid convergence table (N_shells = 80, 120, 240; N_main_steps = 20, 40, 80)
-    conv_mesh = []
+    # 7. Grid convergence tables for Method B (recalibrated at every N!) + time-step convergence
+    conv_mesh_B = []
     for nsh in [80, 120, 240]:
         ms = build_mass_mesh(nsh)
-        ds, _, _, _ = evolve_sun(ms, Y0=Y0_ssm, Z0=0.0196, alpha_MLT=a_ssm, opacity_mode="opal_gs98",
-                                 f_kappa=1.0, dG_G=0.05, t_step_Myr=130.0, n_main_steps=30, resolve_step=True, n_step_sub=8)
-        conv_mesh.append({"N_shells": nsh, "L_end": ds["L_over_Lsun"], "R_end": ds["R_over_Rsun"],
-                          "L_pre_step": ds["L_pre_step"], "X_c": ds["X_c"], "r_cz": ds["r_cz_over_R"],
-                          "r_02": ds["r_02"], "Delta_nu_uHz": ds["Delta_nu_uHz"]})
-    conv_time = []
+        Yn, an, dn = calibrate_solar_params(ms, Z0=0.0196, opacity_mode="opal_gs98", f_kappa=1.0,
+                                            dG_G=0.0, t_step_Myr=0.0, n_main_steps=24, Y_init=Y0_ssm, a_init=a_ssm, max_it=5)
+        Y5, a5, d5 = calibrate_solar_params(ms, Z0=0.0196, opacity_mode="opal_gs98", f_kappa=1.0,
+                                            dG_G=0.05, t_step_Myr=130.0, n_main_steps=24, Y_init=Yn - 0.016, a_init=an + 0.30, max_it=5)
+        conv_mesh_B.append({
+            "N_shells": nsh,
+            "Null_Y0": float(Yn), "Null_r02_cut05": dn["r_02_cut05"], "Null_r02": dn["r_02"], "Null_rcz": dn["r_cz_over_R"],
+            "B5_Y0": float(Y5), "B5_L_end": d5["L_over_Lsun"], "B5_R_end": d5["R_over_Rsun"],
+            "B5_L_pre": d5["L_pre_step"], "B5_X_c": d5["X_c"], "B5_dYs": float(Y5 - Yn),
+            "B5_dr02_cut05": float(d5["r_02_cut05"] - dn["r_02_cut05"]),
+            "B5_dr02_full": float(d5["r_02"] - dn["r_02"]),
+            "B5_drcz": float(d5["r_cz_over_R"] - dn["r_cz_over_R"]),
+        })
+    conv_time_B = []
+    YB5 = bm_B["Banik min (+5%, 130 Myr)"]["Y_0"]
+    aB5 = bm_B["Banik min (+5%, 130 Myr)"]["alpha_MLT"]
     for nt in [20, 40, 80]:
-        ds, _, _, _ = evolve_sun(m_fid, Y0=Y0_ssm, Z0=0.0196, alpha_MLT=a_ssm, opacity_mode="opal_gs98",
+        ds, _, _, _ = evolve_sun(m_fid, Y0=YB5, Z0=0.0196, alpha_MLT=aB5, opacity_mode="opal_gs98",
                                  f_kappa=1.0, dG_G=0.05, t_step_Myr=130.0, n_main_steps=nt, resolve_step=True, n_step_sub=8)
-        conv_time.append({"N_time": nt, "L_end": ds["L_over_Lsun"], "R_end": ds["R_over_Rsun"],
-                          "L_pre_step": ds["L_pre_step"], "X_c": ds["X_c"], "r_02": ds["r_02"]})
-    print("Solar mesh convergence:", conv_mesh, flush=True)
-    print("Solar time convergence:", conv_time, flush=True)
+        conv_time_B.append({"N_time": nt, "L_end": ds["L_over_Lsun"], "R_end": ds["R_over_Rsun"],
+                            "L_pre_step": ds["L_pre_step"], "X_c": ds["X_c"],
+                            "r_02": ds["r_02"], "r_02_cut05": ds["r_02_cut05"]})
+    print("Solar Method B mesh convergence:", conv_mesh_B, flush=True)
+    print("Solar Method B time convergence:", conv_time_B, flush=True)
 
-    # 8. 1D scan over dG/G0 (both Method A and Method B recalibrated!) for joint_likelihood
-    dg_scan = np.array([-0.04, -0.02, 0.0, 0.02, 0.04, 0.05, 0.07, 0.09, 0.11, 0.14])
+    # 8. 1D Method B scan over dG/G0 (strictly matching L=1, R=1 to <1e-3!) for joint_likelihood
+    dg_scan = np.array([-0.04, -0.02, -0.01, 0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.07, 0.09, 0.11, 0.14])
     scan_rows = []
-    Y_prev_g, a_prev_g = Y0_ssm, a_ssm
+    Y_prev_g, a_prev_g = Y0_ssm + 0.012, a_ssm - 0.18
     for dg in dg_scan:
-        dA, _, _, _ = evolve_sun(m_fid, Y0=Y0_ssm, Z0=0.0196, alpha_MLT=a_ssm, opacity_mode="opal_gs98",
-                                 f_kappa=1.0, dG_G=float(dg), t_step_Myr=130.0, n_main_steps=20, resolve_step=True, n_step_sub=6)
-        tA_r02 = float(ac_t[-1] + (dA["r_02"] - ac_r02[-1]) / dr02_dt) if dA["r_02"] < ac_r02.min() else (
-            float(ac_t[0] + (dA["r_02"] - ac_r02[0]) / dr02_dt) if dA["r_02"] > ac_r02.max() else float(np.interp(dA["r_02"], ac_r02[::-1], ac_t[::-1]))
-        )
-        tA_Xc = float(ac_t[-1] + (dA["X_c"] - ac_Xc[-1]) / dXc_dt) if dA["X_c"] < ac_Xc.min() else (
-            float(ac_t[0] + (dA["X_c"] - ac_Xc[0]) / dXc_dt) if dA["X_c"] > ac_Xc.max() else float(np.interp(dA["X_c"], ac_Xc[::-1], ac_t[::-1]))
-        )
-        YB, aB, dB = calibrate_solar_params(m_fid, Z0=0.0196, opacity_mode="opal_gs98", f_kappa=1.0,
-                                            dG_G=float(dg), t_step_Myr=130.0, n_main_steps=15,
-                                            Y_init=Y_prev_g, a_init=a_prev_g, max_it=3)
+        if dg == 0.0:
+            YB, aB, dB = Y0_ssm, a_ssm, ssm_diag
+        else:
+            YB, aB, dB = calibrate_solar_params(
+                m_fid, Z0=0.0196, opacity_mode="opal_gs98", f_kappa=1.0,
+                dG_G=float(dg), t_step_Myr=130.0, n_main_steps=20,
+                Y_init=Y_prev_g, a_init=a_prev_g, max_it=6, tol_LR=1e-3
+            )
         Y_prev_g, a_prev_g = YB, aB
-        tB_r02 = float(ac_t[-1] + (dB["r_02"] - ac_r02[-1]) / dr02_dt) if dB["r_02"] < ac_r02.min() else (
-            float(ac_t[0] + (dB["r_02"] - ac_r02[0]) / dr02_dt) if dB["r_02"] > ac_r02.max() else float(np.interp(dB["r_02"], ac_r02[::-1], ac_t[::-1]))
-        )
+        dr05 = dB["r_02_cut05"] - r05_null
+        dr02 = dB["r_02"] - r02_null
+        dt_r05_lin = float(dr05 / dr02_cut05_dt_cal) if dg != 0.0 else 0.0
+        dt_r05_nl = float(_inv_monotonic(dB["r_02_cut05"], rc_t, rc_r05) - T_SUN_GYR) if dg != 0.0 else 0.0
+        dt_Xc_nl = float(_inv_monotonic(dB["X_c"], rc_t, rc_Xc) - T_SUN_GYR) if dg != 0.0 else 0.0
         scan_rows.append({
             "dG_G": float(dg),
-            "A_dt_seis_r02_Gyr": tA_r02 - T_SUN_GYR,
-            "A_dt_seis_Xc_Gyr": tA_Xc - T_SUN_GYR,
-            "A_L_pre_step": dA["L_pre_step"],
-            "A_L_imm_post": dA["L_imm_post"],
-            "A_L_min_post": dA["L_min_post"],
-            "A_t_Lmin_post_Myr": dA["t_Lmin_post_Myr"],
-            "A_X_c": dA["X_c"],
-            "B_Y0": YB, "B_dYs": dB["Y_s"] - ssm_diag["Y_s"],
-            "B_dr_cz": dB["r_cz_over_R"] - ssm_diag["r_cz_over_R"],
-            "B_dt_seis_r02_Gyr": tB_r02 - T_SUN_GYR,
+            "B_Y0": float(YB), "B_alpha_MLT": float(aB),
+            "B_L_end": dB["L_over_Lsun"], "B_R_end": dB["R_over_Rsun"],
+            "B_dYs": float(dB["Y_s"] - ssm_diag["Y_s"]),
+            "B_dr_cz": float(dB["r_cz_over_R"] - ssm_diag["r_cz_over_R"]),
+            "B_X_c": dB["X_c"],
+            "B_r02": dB["r_02"], "B_r02_cut05": dB["r_02_cut05"],
+            "B_dr02_cut05": float(dr05),
+            "B_dt_seis_r02_cut05_lin_Gyr": dt_r05_lin,
+            "B_dt_seis_r02_cut05_nl_Gyr": dt_r05_nl,
+            "B_dt_seis_Xc_nl_Gyr": dt_Xc_nl,
             "B_L_pre_step": dB["L_pre_step"],
             "B_L_imm_post": dB["L_imm_post"],
             "B_L_min_post": dB["L_min_post"],
         })
-        print(f"  scan dG/G={dg:+.2f}: A_dt_r02={tA_r02 - T_SUN_GYR:+.2f} Gyr, A_Lpre={dA['L_pre_step']:.3f}, "
-              f"B_Y0={YB:.4f}, B_dt_r02={tB_r02 - T_SUN_GYR:+.2f} Gyr", flush=True)
+        print(f"  scan Method B dG/G={dg:+.2f}: L={dB['L_over_Lsun']:.4f} R={dB['R_over_Rsun']:.4f} "
+              f"Y0={YB:.4f} dt_r05_lin={dt_r05_lin:+.3f} Gyr ({dt_r05_lin/0.30:+.2f}s) "
+              f"dt_r05_nl={dt_r05_nl:+.3f} Gyr Lpre={dB['L_pre_step']:.3f}", flush=True)
 
     # Verify final SSM outer BC directly against exact Saha+OPAL ODE (no table)!
     _, aux_exact_chk = eval_structure_residuals(
@@ -1307,15 +1434,24 @@ def run_all():
         "gamma_L_calibrated": float(gamma_L_fid),
         "gamma_L_lowZ_0.015": float(gamma_L_lowZ),
         "gamma_modes": gamma_modes,
-        "age_clock_calibration": age_cal,
-        "dr02_dt_per_Gyr": dr02_dt,
-        "dXc_dt_per_Gyr": dXc_dt,
-        "benchmarks_methodA_fixed": bm_A,
+        "thomson_recal_check": thomson_recal_check,
+        "age_clock_recalibrated": age_cal_recal,
+        "dr02_cut05_dt_cal_per_Gyr": dr02_cut05_dt_cal,
+        "dr02_full_dt_cal_per_Gyr": dr02_dt_cal,
+        "dXc_dt_cal_per_Gyr": dXc_dt_cal,
+        "age_clock_fixedY0_diagnostic": age_cal_fixed,
+        "dr02_dt_fixedY0_per_Gyr": dr02_dt,
+        "dXc_dt_fixedY0_per_Gyr": dXc_dt,
         "benchmarks_methodB_recal": bm_B,
-        "convergence_mesh": conv_mesh,
-        "convergence_time": conv_time,
+        "benchmarks_methodB_lowZ": bm_B_lowZ,
+        "lowZ_age_clock": lz_clock,
+        "dr02_cut05_dt_lowZ_per_Gyr": dr05_dt_lowZ,
+        "benchmarks_methodA_uncalibrated_diagnostic": bm_A,
+        "convergence_mesh_methodB": conv_mesh_B,
+        "convergence_time_methodB": conv_time_B,
         "scan_dG": scan_rows,
-        "step_histories": step_histories,
+        "step_histories_methodB": step_histories_B,
+        "step_histories_methodA": step_histories_A,
         "ssm_profile_sample": {
             "r_over_R": rr[::4].tolist(),
             "c_s_cgs": ssm_aux["c_s"][::4].tolist(),
