@@ -1,0 +1,7 @@
+# PC-4033: Confined CSM around Type II supernova progenitors: model-based incidence, mass and density estimates from public survey data
+
+Assuming spherical, single power-law CSM and a two-component duration model with SNR-based detectability, fitted to 127 Bruch et al. (2023) Type II supernovae, the magnitude-limited confined-CSM fraction is 0.803 (+0.112/-0.124), or 0.656 (+0.141/-0.127) with ideal detectability. With a luminosity-duration volume correction taken from Jacobson-Galán et al. (2024) and s=2, the volume-corrected fraction is 0.453 (+0.223/-0.160), the fraction with M_CSM >= 10^-2.5 M_sun and R_CSM < 10^15 cm is 0.269 (+0.124/-0.087), and the conditional medians are log10 rho(10^14 cm) = -12.30 (g cm^-3), log10 R_CSM = 14.46 (cm) and log10 M_CSM = -2.10 (M_sun). A scaled version of the model applied to 10 Type IIb supernovae gives a magnitude-limited fraction of 0.415 (+0.277/-0.221).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4033
+
+Limits: The volume-corrected fraction ranges from 0.29 to 0.60 depending on the detectability model and the externally sourced luminosity correction, because Bruch et al. magnitudes lack host-extinction corrections. Physical parameters rest on a simplified optical-depth model calibrated to 11 radiative-transfer wind models, and the density slope is only loosely constrained (s of about 2-3 preferred). The composition argument uses line-detection asymmetry (N III versus C III), not abundance modelling.
