@@ -1,0 +1,7 @@
+label,M_He_i,M_ej,P_orb_i_d,M_CSM,initial_H,source
+"M i = 2.9 ​ M ⊙ M_{\rm i}=2.9\,M_{\odot} (H-free)",2.9,1.2,10.0,0.33,N,Wu & Tsuna 2025 (2507.19613)
+"M i = 3.68 ​ M ⊙ M_{\rm i}=3.68\,M_{\odot} (H-free)",3.68,2.1,1.0,0.18,N,Wu & Tsuna 2025 (2507.19613)
+"M i = 4.08 ​ M ⊙ M_{\rm i}=4.08\,M_{\odot} (H-free)",4.08,2.6,1.0,0.036,N,Wu & Tsuna 2025 (2507.19613)
+"M i = 3.0 ​ M ⊙ M_{\rm i}=3.0\,M_{\odot} (H-poor)",3.0,1.26,10.0,0.32,Y,Wu & Tsuna 2025 (2507.19613)
+"M i = 3.81 ​ M ⊙ M_{\rm i}=3.81\,M_{\odot} (H-poor)",3.81,2.1,1.25,0.34,Y,Wu & Tsuna 2025 (2507.19613)
+"M i = 4.25 ​ M ⊙ M_{\rm i}=4.25\,M_{\odot} (H-poor)",4.25,2.6,0.9,0.21,Y,Wu & Tsuna 2025 (2507.19613)

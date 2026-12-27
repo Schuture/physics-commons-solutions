@@ -1,0 +1,211 @@
+SN_type,channel,Z_Zsun,frac_pct,ce_subfrac_pct
+Ic,Single,2.0,25.55,0.0
+Ic,Single,1.0,0.0,0.0
+Ic,Single,0.45,0.0,0.0
+Ic,Single,0.2,0.0,0.0
+Ic,Single,0.1,0.0,0.0
+Ic,Single,0.01,0.0,0.0
+Ic,Merged,2.0,2.06,0.0
+Ic,Merged,1.0,0.0,0.0
+Ic,Merged,0.45,0.0,0.0
+Ic,Merged,0.2,0.0,0.0
+Ic,Merged,0.1,0.0,0.0
+Ic,Merged,0.01,0.0,0.0
+Ic,Primary,2.0,51.05,0.59
+Ic,Primary,1.0,39.52,4.76
+Ic,Primary,0.45,0.0,0.0
+Ic,Primary,0.2,0.0,0.0
+Ic,Primary,0.1,0.0,0.0
+Ic,Primary,0.01,0.0,0.0
+Ic,Secondary + BH,2.0,12.33,0.46
+Ic,Secondary + BH,1.0,53.57,31.9
+Ic,Secondary + BH,0.45,0.0,0.0
+Ic,Secondary + BH,0.2,0.0,0.0
+Ic,Secondary + BH,0.1,0.0,0.0
+Ic,Secondary + BH,0.01,0.0,0.0
+Ic,Secondary + NS,2.0,0.22,0.0
+Ic,Secondary + NS,1.0,1.19,0.0
+Ic,Secondary + NS,0.45,0.0,0.0
+Ic,Secondary + NS,0.2,0.0,0.0
+Ic,Secondary + NS,0.1,0.0,0.0
+Ic,Secondary + NS,0.01,0.0,0.0
+Ic,Secondary + WD,2.0,0.0,0.0
+Ic,Secondary + WD,1.0,0.0,0.0
+Ic,Secondary + WD,0.45,0.0,0.0
+Ic,Secondary + WD,0.2,0.0,0.0
+Ic,Secondary + WD,0.1,0.0,0.0
+Ic,Secondary + WD,0.01,0.0,0.0
+Ic,Secondary (disrupted),2.0,8.79,0.0
+Ic,Secondary (disrupted),1.0,5.72,0.0
+Ic,Secondary (disrupted),0.45,0.0,0.0
+Ic,Secondary (disrupted),0.2,0.0,0.0
+Ic,Secondary (disrupted),0.1,0.0,0.0
+Ic,Secondary (disrupted),0.01,0.0,0.0
+Ib,Single,2.0,0.0,0.0
+Ib,Single,1.0,0.0,0.0
+Ib,Single,0.45,0.0,0.0
+Ib,Single,0.2,0.0,0.0
+Ib,Single,0.1,0.0,0.0
+Ib,Single,0.01,0.0,0.0
+Ib,Merged,2.0,0.0,0.0
+Ib,Merged,1.0,0.06,0.0
+Ib,Merged,0.45,0.03,0.0
+Ib,Merged,0.2,0.54,0.0
+Ib,Merged,0.1,0.51,0.0
+Ib,Merged,0.01,0.75,0.0
+Ib,Primary,2.0,91.97,3.29
+Ib,Primary,1.0,86.9,3.06
+Ib,Primary,0.45,81.7,9.89
+Ib,Primary,0.2,81.21,33.73
+Ib,Primary,0.1,85.82,50.1
+Ib,Primary,0.01,88.01,50.0
+Ib,Secondary + BH,2.0,6.53,0.92
+Ib,Secondary + BH,1.0,8.7,0.2
+Ib,Secondary + BH,0.45,15.85,2.0
+Ib,Secondary + BH,0.2,11.7,6.71
+Ib,Secondary + BH,0.1,3.62,3.62
+Ib,Secondary + BH,0.01,4.85,3.42
+Ib,Secondary + NS,2.0,0.17,0.04
+Ib,Secondary + NS,1.0,0.11,0.02
+Ib,Secondary + NS,0.45,0.27,0.1
+Ib,Secondary + NS,0.2,0.2,0.0
+Ib,Secondary + NS,0.1,1.28,0.3
+Ib,Secondary + NS,0.01,1.8,0.3
+Ib,Secondary + WD,2.0,0.13,0.12
+Ib,Secondary + WD,1.0,0.07,0.07
+Ib,Secondary + WD,0.45,0.05,0.05
+Ib,Secondary + WD,0.2,0.0,0.0
+Ib,Secondary + WD,0.1,0.12,0.12
+Ib,Secondary + WD,0.01,1.91,1.91
+Ib,Secondary (disrupted),2.0,1.2,0.0
+Ib,Secondary (disrupted),1.0,1.08,0.0
+Ib,Secondary (disrupted),0.45,2.1,0.0
+Ib,Secondary (disrupted),0.2,6.06,0.0
+Ib,Secondary (disrupted),0.1,8.29,0.0
+Ib,Secondary (disrupted),0.01,2.68,0.0
+I(I)b,Single,2.0,0.0,0.0
+I(I)b,Single,1.0,0.0,0.0
+I(I)b,Single,0.45,0.0,0.0
+I(I)b,Single,0.2,0.0,0.0
+I(I)b,Single,0.1,0.0,0.0
+I(I)b,Single,0.01,0.0,0.0
+I(I)b,Merged,2.0,0.0,0.0
+I(I)b,Merged,1.0,0.0,0.0
+I(I)b,Merged,0.45,0.0,0.0
+I(I)b,Merged,0.2,0.0,0.0
+I(I)b,Merged,0.1,0.0,0.0
+I(I)b,Merged,0.01,0.0,0.0
+I(I)b,Primary,2.0,98.4,0.0
+I(I)b,Primary,1.0,97.02,0.0
+I(I)b,Primary,0.45,96.48,0.0
+I(I)b,Primary,0.2,95.3,0.0
+I(I)b,Primary,0.1,97.14,0.0
+I(I)b,Primary,0.01,98.33,0.0
+I(I)b,Secondary + BH,2.0,1.6,0.0
+I(I)b,Secondary + BH,1.0,2.98,0.0
+I(I)b,Secondary + BH,0.45,3.52,0.0
+I(I)b,Secondary + BH,0.2,4.7,0.0
+I(I)b,Secondary + BH,0.1,2.86,0.0
+I(I)b,Secondary + BH,0.01,1.67,0.0
+I(I)b,Secondary + NS,2.0,0.0,0.0
+I(I)b,Secondary + NS,1.0,0.0,0.0
+I(I)b,Secondary + NS,0.45,0.0,0.0
+I(I)b,Secondary + NS,0.2,0.0,0.0
+I(I)b,Secondary + NS,0.1,0.0,0.0
+I(I)b,Secondary + NS,0.01,0.0,0.0
+I(I)b,Secondary + WD,2.0,0.0,0.0
+I(I)b,Secondary + WD,1.0,0.0,0.0
+I(I)b,Secondary + WD,0.45,0.0,0.0
+I(I)b,Secondary + WD,0.2,0.0,0.0
+I(I)b,Secondary + WD,0.1,0.0,0.0
+I(I)b,Secondary + WD,0.01,0.0,0.0
+I(I)b,Secondary (disrupted),2.0,0.0,0.0
+I(I)b,Secondary (disrupted),1.0,0.0,0.0
+I(I)b,Secondary (disrupted),0.45,0.0,0.0
+I(I)b,Secondary (disrupted),0.2,0.0,0.0
+I(I)b,Secondary (disrupted),0.1,0.0,0.0
+I(I)b,Secondary (disrupted),0.01,0.0,0.0
+IIb,Single,2.0,14.57,0.0
+IIb,Single,1.0,6.57,0.0
+IIb,Single,0.45,9.03,0.0
+IIb,Single,0.2,1.04,0.0
+IIb,Single,0.1,0.0,0.0
+IIb,Single,0.01,0.0,0.0
+IIb,Merged,2.0,9.04,0.0
+IIb,Merged,1.0,5.02,0.0
+IIb,Merged,0.45,8.35,0.0
+IIb,Merged,0.2,0.61,0.0
+IIb,Merged,0.1,0.0,0.0
+IIb,Merged,0.01,0.0,0.0
+IIb,Primary,2.0,64.63,0.0
+IIb,Primary,1.0,85.01,0.0
+IIb,Primary,0.45,78.18,0.0
+IIb,Primary,0.2,89.57,0.0
+IIb,Primary,0.1,90.32,0.0
+IIb,Primary,0.01,91.28,0.0
+IIb,Secondary + BH,2.0,1.58,0.0
+IIb,Secondary + BH,1.0,2.39,0.0
+IIb,Secondary + BH,0.45,3.07,0.0
+IIb,Secondary + BH,0.2,8.76,0.0
+IIb,Secondary + BH,0.1,9.68,0.0
+IIb,Secondary + BH,0.01,8.72,0.0
+IIb,Secondary + NS,2.0,0.13,0.0
+IIb,Secondary + NS,1.0,0.0,0.0
+IIb,Secondary + NS,0.45,0.0,0.0
+IIb,Secondary + NS,0.2,0.0,0.0
+IIb,Secondary + NS,0.1,0.0,0.0
+IIb,Secondary + NS,0.01,0.0,0.0
+IIb,Secondary + WD,2.0,5.75,0.0
+IIb,Secondary + WD,1.0,0.0,0.0
+IIb,Secondary + WD,0.45,0.0,0.0
+IIb,Secondary + WD,0.2,0.0,0.0
+IIb,Secondary + WD,0.1,0.0,0.0
+IIb,Secondary + WD,0.01,0.0,0.0
+IIb,Secondary (disrupted),2.0,5.3,0.0
+IIb,Secondary (disrupted),1.0,1.01,0.0
+IIb,Secondary (disrupted),0.45,1.37,0.0
+IIb,Secondary (disrupted),0.2,0.02,0.0
+IIb,Secondary (disrupted),0.1,0.0,0.0
+IIb,Secondary (disrupted),0.01,0.0,0.0
+II,Single,2.0,45.85,0.0
+II,Single,1.0,45.55,0.0
+II,Single,0.45,46.21,0.0
+II,Single,0.2,46.85,0.0
+II,Single,0.1,46.08,0.0
+II,Single,0.01,45.77,0.0
+II,Merged,2.0,32.37,0.0
+II,Merged,1.0,32.43,0.0
+II,Merged,0.45,30.48,0.0
+II,Merged,0.2,29.08,0.0
+II,Merged,0.1,29.05,0.0
+II,Merged,0.01,25.08,0.0
+II,Primary,2.0,2.12,0.0
+II,Primary,1.0,2.74,0.0
+II,Primary,0.45,3.47,0.0
+II,Primary,0.2,4.23,0.0
+II,Primary,0.1,5.52,0.0
+II,Primary,0.01,7.32,0.0
+II,Secondary + BH,2.0,0.07,0.0
+II,Secondary + BH,1.0,0.12,0.0
+II,Secondary + BH,0.45,0.13,0.0
+II,Secondary + BH,0.2,0.09,0.0
+II,Secondary + BH,0.1,0.1,0.0
+II,Secondary + BH,0.01,0.1,0.0
+II,Secondary + NS,2.0,0.02,0.0
+II,Secondary + NS,1.0,0.01,0.0
+II,Secondary + NS,0.45,0.01,0.0
+II,Secondary + NS,0.2,0.02,0.0
+II,Secondary + NS,0.1,0.02,0.0
+II,Secondary + NS,0.01,0.03,0.0
+II,Secondary + WD,2.0,1.12,1.09
+II,Secondary + WD,1.0,1.2,1.1
+II,Secondary + WD,0.45,1.32,1.27
+II,Secondary + WD,0.2,1.14,1.12
+II,Secondary + WD,0.1,1.17,1.1
+II,Secondary + WD,0.01,1.09,1.0
+II,Secondary (disrupted),2.0,18.45,0.0
+II,Secondary (disrupted),1.0,17.95,0.0
+II,Secondary (disrupted),0.45,18.38,0.0
+II,Secondary (disrupted),0.2,18.59,0.0
+II,Secondary (disrupted),0.1,18.06,0.0
+II,Secondary (disrupted),0.01,20.61,0.0

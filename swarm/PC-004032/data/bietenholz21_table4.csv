@@ -1,0 +1,5 @@
+subset,N_SNe,mu_log_tpk,lo_log_tpk,hi_log_tpk,sigma_log_tpk,mu_log_Lpk,lo_log_Lpk,hi_log_Lpk,sigma_log_Lpk
+Type Ib/c (D<100 Mpc),110,1.1,1.1,1.3,0.5,25.4,24.8,25.7,1.7
+Type IIb (D<100 Mpc),19,1.5,1.3,1.7,0.6,26.8,26.7,27.0,0.5
+Broad-lined Ic-BL,27,1.2,0.9,1.4,0.6,26.7,25.9,27.2,1.7
+Type IIn (D<100 Mpc),41,3.1,2.8,4.1,0.7,26.5,25.9,27.0,1.1

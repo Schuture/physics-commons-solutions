@@ -1,0 +1,156 @@
+{
+  "population_late_mass_fraction": {
+    "winA_R1.7e17cm": {
+      "posterior_medians": {
+        "f_CSM": 0.1536,
+        "mu_logM": -0.7135,
+        "sigma_logM": 0.9321,
+        "M_median_Msun": 0.1934
+      },
+      "median_plugin_cond_mean_M_CSM_cap1Msun": 0.3182,
+      "median_plugin_cond_mean_M_CSM_cap2Msun": 0.4032,
+      "pop_avg_M_CSM_per_SESN_cap1Msun": 0.0489,
+      "pop_avg_M_CSM_per_SESN_cap2Msun": 0.0619,
+      "typical_interactor_frac_of_H_env_pct": 2.149,
+      "pop_avg_late_frac_of_H_env_pct_cap1": 0.543,
+      "pop_avg_late_frac_of_H_env_pct_cap2": 0.688,
+      "typical_interactor_frac_of_He_layer_pct": 15.47,
+      "pop_avg_late_frac_of_He_layer_pct_cap1": 3.91,
+      "pop_avg_late_frac_of_He_layer_pct_cap2": 4.95,
+      "posterior_draw_propagated_q16_50_84": {
+        "pop_avg_M_CSM_cap1Msun": [
+          0.0241,
+          0.0425,
+          0.0686
+        ],
+        "pop_avg_M_CSM_cap2Msun": [
+          0.0277,
+          0.0518,
+          0.0868
+        ],
+        "pop_avg_H_env_pct_cap1": [
+          0.268,
+          0.472,
+          0.762
+        ],
+        "pop_avg_H_env_pct_cap2": [
+          0.308,
+          0.575,
+          0.964
+        ],
+        "pop_avg_He_layer_pct_cap1": [
+          1.93,
+          3.4,
+          5.49
+        ],
+        "pop_avg_He_layer_pct_cap2": [
+          2.22,
+          4.14,
+          6.94
+        ]
+      }
+    },
+    "winB_R4.3e17cm": {
+      "posterior_medians": {
+        "f_CSM": 0.3176,
+        "mu_logM": -0.6085,
+        "sigma_logM": 0.8812,
+        "M_median_Msun": 0.2463
+      },
+      "median_plugin_cond_mean_M_CSM_cap1Msun": 0.3518,
+      "median_plugin_cond_mean_M_CSM_cap2Msun": 0.4479,
+      "pop_avg_M_CSM_per_SESN_cap1Msun": 0.1117,
+      "pop_avg_M_CSM_per_SESN_cap2Msun": 0.1423,
+      "typical_interactor_frac_of_H_env_pct": 2.737,
+      "pop_avg_late_frac_of_H_env_pct_cap1": 1.241,
+      "pop_avg_late_frac_of_H_env_pct_cap2": 1.581,
+      "typical_interactor_frac_of_He_layer_pct": 19.71,
+      "pop_avg_late_frac_of_He_layer_pct_cap1": 8.94,
+      "pop_avg_late_frac_of_He_layer_pct_cap2": 11.38,
+      "posterior_draw_propagated_q16_50_84": {
+        "pop_avg_M_CSM_cap1Msun": [
+          0.0572,
+          0.1004,
+          0.1576
+        ],
+        "pop_avg_M_CSM_cap2Msun": [
+          0.067,
+          0.1259,
+          0.1963
+        ],
+        "pop_avg_H_env_pct_cap1": [
+          0.636,
+          1.116,
+          1.751
+        ],
+        "pop_avg_H_env_pct_cap2": [
+          0.744,
+          1.399,
+          2.182
+        ],
+        "pop_avg_He_layer_pct_cap1": [
+          4.58,
+          8.04,
+          12.61
+        ],
+        "pop_avg_He_layer_pct_cap2": [
+          5.36,
+          10.07,
+          15.71
+        ]
+      }
+    },
+    "slab_cens_hier": {
+      "posterior_medians": {
+        "f_CSM": 0.3173,
+        "mu_logM": -1.5837,
+        "sigma_logM": 1.0243,
+        "M_median_Msun": 0.0261
+      },
+      "median_plugin_cond_mean_M_CSM_cap1Msun": 0.1317,
+      "median_plugin_cond_mean_M_CSM_cap2Msun": 0.1557,
+      "pop_avg_M_CSM_per_SESN_cap1Msun": 0.0418,
+      "pop_avg_M_CSM_per_SESN_cap2Msun": 0.0494,
+      "typical_interactor_frac_of_H_env_pct": 0.29,
+      "pop_avg_late_frac_of_H_env_pct_cap1": 0.464,
+      "pop_avg_late_frac_of_H_env_pct_cap2": 0.549,
+      "typical_interactor_frac_of_He_layer_pct": 2.09,
+      "pop_avg_late_frac_of_He_layer_pct_cap1": 3.34,
+      "pop_avg_late_frac_of_He_layer_pct_cap2": 3.95,
+      "posterior_draw_propagated_q16_50_84": {
+        "pop_avg_M_CSM_cap1Msun": [
+          0.0166,
+          0.0389,
+          0.0719
+        ],
+        "pop_avg_M_CSM_cap2Msun": [
+          0.0174,
+          0.0455,
+          0.0889
+        ],
+        "pop_avg_H_env_pct_cap1": [
+          0.184,
+          0.432,
+          0.799
+        ],
+        "pop_avg_H_env_pct_cap2": [
+          0.193,
+          0.506,
+          0.988
+        ],
+        "pop_avg_He_layer_pct_cap1": [
+          1.33,
+          3.11,
+          5.75
+        ],
+        "pop_avg_He_layer_pct_cap2": [
+          1.39,
+          3.64,
+          7.11
+        ]
+      }
+    }
+  },
+  "inference_summary_path": "outputs/inference_91sesne_results.json",
+  "bounds_budget_path": "outputs/bounds_and_mass_budget_results.json"
+}
