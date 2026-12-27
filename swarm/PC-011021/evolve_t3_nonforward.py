@@ -14,7 +14,7 @@ Fixes relative to BMP09 Eq. (52) and Pirnay's C++ code (arXiv:1307.1272):
   2. b_0 = (11/3)*N_c - (2/3)*n_f with NO extra factor of N_c multiplying b_0 (fffkernels.h).
   3. Proper update of F^+ between outer evolution steps (t3evol.cpp:394 omission).
 
-Outputs JSON summary to submission/PC-011021/evolution_results.json.
+Outputs JSON summary to evolution_results.json in the script directory.
 """
 import json
 import os

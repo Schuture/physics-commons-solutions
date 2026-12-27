@@ -1,6 +1,6 @@
 {
   "meta": {
-    "elapsed_seconds": 15.24
+    "elapsed_seconds": 88.05
   },
   "pillar_1a_quark": {
     "massive_free_quark_eom_diff": {
@@ -98,6 +98,8 @@
         0.6666666666666665
       ],
       "WW_diff_xi0": "0",
+      "WW_diff_D_all_xi": "0",
+      "WW_diff_E_all_xi": "0",
       "F14_at_x_eq_xi": "2*xi*(xi - 1)/(xi + 1)",
       "d4_2eps_cdr_ratio_7_10_3_10": "20/41",
       "d4_2eps_ke2_coeff": "0",
@@ -111,16 +113,194 @@
       "m0_F14_over_2CA": "(3 - 7*xi**2)/(10*(xi**2 - 1))",
       "m_minus1_xi0_over_2CA": "-11/12",
       "PV_m_minus1_xi_over_2CA": "-(5*xi**4 + 12*xi**2*log(xi) - 16*xi**2 + 11)/(12*(xi - 1)**2*(xi + 1)**2)",
-      "tH_gg_E_formula": "K_E * ((xi - 7)*x^2 + (3*xi^2 + 2*xi + 7)*x + xi*(1+xi)*(1-4*xi)) / (4*(1-x))",
+      "tH_gg_E_ladder_formula": "K_E * ((xi - 7)*x^2 + (3*xi^2 + 2*xi + 7)*x + xi*(1+xi)*(1-4*xi)) / (4*(1-x))",
+      "tH_gg_E_full_with_4g_contact": "K_E * ((xi - 3)*x^2 + (xi^2 + 3)*x + xi*(1+xi)*(1-2*xi)) / (2*(1-x))",
       "WW_diff_xi0": "0",
+      "WW_diff_D_all_xi": "0",
+      "WW_diff_E_all_xi": "0",
       "F14_at_x_eq_xi_over_2CA": "-2*xi/(xi**2 + 2*xi + 1)",
+      "d4_2eps_Pgg_cdr_ne_err": 4.163336342344337e-17,
+      "d4_2eps_ke2_coeff": "0",
+      "d4_2eps_cdr_ratios": {
+        "DGLAP_7_10_3_10": "6/55",
+        "ERBL_1_10_3_10": "-18/23"
+      },
+      "R14_HV": "0",
+      "R14_CDR": "2 * C_A * K(x, xi) * (1 - x) * (x^2 - xi^2) / (1 - xi^2)",
       "spin_conservation_q": "(-2/3) + 0 + (-5/6) + (3/2) = 0",
       "spin_conservation_g": "(2/3 n_f T_R) + 0 + (-11/6 C_A) + (11/6 C_A - 2/3 n_f T_R) = 0"
     },
     "rg_consistency": {
-      "q_to_q": "mu^2 d/dmu^2 C_{1,4}^{q/q} = +C_F K(x,xi)(1+x) * alpha_s/(2pi) == -L_can^{q/q,WW}[V_qq, V_qq] (EXACT DGLAP & ERBL)",
+      "q_to_q": "mu^2 d/dmu^2 C_{1,4}^{q/q} = +C_F K(x,xi)(1+x) * alpha_s/(2pi) == -L_can^{q/q,WW}[V_qq, V_qq] (EXACT DGLAP & ERBL, all xi)",
       "g_to_q": "mu^2 d/dmu^2 C_{1,4}^{q/g} = -T_R K(x,xi)(x^2+(1-x)^2-xi^2)/(1-xi^2) * alpha_s/(2pi) == -L_can^{q/g,WW}[2 H_qg, tH_qg] (EXACT DGLAP & ERBL)",
-      "q_to_g_g_to_g_xi0": "EXACT match to HY19 Eq. (wa) at xi=0 (DIFF=0); nonzero xi requires spin-1/2 vs spin-1 target E_g, tE_g + genuine twist-3 pole at x=+-xi"
+      "q_to_g": "mu^2 d/dmu^2 C_{1,4}^{g/q} = +C_F K(x,xi)(2x-x^2-xi^2) * alpha_s/(2pi) == -F_{1,4}^{g/q,WW}[H_gq, tH_gq] (EXACT DGLAP & ERBL, all xi)",
+      "g_to_g": "mu^2 d/dmu^2 C_{1,4}^{g/g} = +2 C_A K(x,xi)(x(x^2-x+2)-xi^2(1+x))/(1-xi^2) * alpha_s/(2pi) == -F_{1,4}^{g/g,WW}[2 H_gg, tH_gg] (EXACT DGLAP & ERBL, all xi, incl. 4g ERBL contact term)"
+    }
+  },
+  "aslan_kivel_equivalence": {
+    "dirac_1a_check": "0",
+    "kivel_0007315_ibp_diff": "0",
+    "V_dictionary": "H + E + G_2 + 2*(1 - xi^2)*G_4",
+    "A_dictionary": "xi*(tE + tG_1) + xi*(tH + tG_2) + 2*(1 - xi^2)*tG_3",
+    "Aslan_Eqs_67_74_vs_61_64_diffs": {
+      "V": "0",
+      "A": "0"
+    },
+    "Aslan_Wplus_vs_ours_after_IBP_diffs": {
+      "local_term": "0",
+      "inv1_integrand": "0",
+      "inv2_integrand": "0"
+    },
+    "xi0_limit": {
+      "int_0_1_x_G4_WW": "0",
+      "L_can_diff": "0"
+    },
+    "discontinuity_at_x_eq_xi035": {
+      "G2_WW_jump": -1.9710178094572242,
+      "L_can_WW_jump": 0.0,
+      "note": "Individual twist-3 GPDs (e.g. G_2^{WW}) jump at x=+-xi, whereas L_+^{q,WW} = (x-xi)(V^{WW}+A^{WW}) - tH_eff is continuous at both x=+xi and x=-xi."
+    }
+  },
+  "hadron_level_matching": {
+    "bertone_2311_13941_qq_evol_max_err": 3.1086244689504383e-15,
+    "qq_evol_moments_xi035": {
+      "m0_err": 9.694315867878256e-16,
+      "m1_err": 1.2850831510036187e-14
+    },
+    "gg_evol_moments_xi035": {
+      "U_mom_sumrule_err": 2.2398749521812533e-13,
+      "L_m1_anomalous_dim_err": 3.280153926255025e-13
+    },
+    "hadron_q_to_q": {
+      "parton_target_reduction_DGLAP_diff": "0",
+      "parton_target_reduction_ERBL_diff": "0",
+      "single_vs_direct_4GPD_proton_errs_xi035": {
+        "x=-0.65": 1.798006188380441e-12,
+        "x=-0.15": 2.3491999814884146e-07,
+        "x=+0.15": 2.362133720845705e-07,
+        "x=+0.65": 8.443939991664706e-13
+      },
+      "ji_sumrule_y065_xi035": {
+        "int_Mqq_err": 6.5503158452884236e-15,
+        "int_Nqq_err": 2.1815882433884326e-14
+      }
+    },
+    "hadron_g_to_q": {
+      "C1_smoothness_at_y_eq_xi": {
+        "MU": {
+          "value_diff": "0",
+          "slope_diff": "0"
+        },
+        "ML": {
+          "value_diff": "0",
+          "slope_diff": "0"
+        },
+        "NL": {
+          "value_diff": "0",
+          "slope_diff": "0"
+        }
+      },
+      "spin1_parton_target_reduction_DGLAP_diff": "0",
+      "spin1_parton_target_reduction_ERBL_diff": "0",
+      "spin12_minus_spin1_y1_series_xi_coeffs": {
+        "xi0": "0",
+        "xi1": "0",
+        "xi2": "-3*xp + log(xp**(2*xp + 1)) + 3"
+      },
+      "single_vs_direct_4GPD_proton_errs_xi035": {
+        "x=-0.65": 4.18328566231807e-15,
+        "x=-0.15": 5.967254040895043e-08,
+        "x=+0.15": 5.967253574601372e-08,
+        "x=+0.65": 2.892651396191326e-16
+      },
+      "ji_sumrule_y065_gt_xi": {
+        "int_MU_err": 2.914335439641036e-14,
+        "int_ML_err": 2.914335439641036e-14,
+        "int_NL_err": 5.784261958297066e-14
+      },
+      "ji_sumrule_y020_lt_xi": {
+        "int_MU_err": 1.1102230246251565e-15,
+        "int_ML_err": 4.2283884726934673e-16,
+        "int_NL_err": 5.2735593669694936e-15
+      }
+    },
+    "hadron_q_to_g": {
+      "C1_smoothness_at_y_eq_xi": {
+        "GU": {
+          "value_diff": "0",
+          "slope_diff": "0"
+        },
+        "GL": {
+          "value_diff": "0",
+          "slope_diff": "0"
+        },
+        "HL": {
+          "value_diff": "0",
+          "slope_diff": "0"
+        }
+      },
+      "parton_target_reduction_DGLAP_diff": "0",
+      "parton_target_reduction_ERBL_diff": "0",
+      "forward_xi0_limit_diffs": {
+        "GU_1": "0",
+        "GU_3": "0",
+        "HL_1": "0",
+        "HL_3": "0"
+      },
+      "single_vs_direct_4GPD_proton_errs_xi035": {
+        "x=-0.65": 4.673345044281518e-15,
+        "x=-0.15": 2.3461703413385493e-10,
+        "x=+0.15": 2.3461703413385493e-10,
+        "x=+0.65": 4.673345044281518e-15
+      }
+    },
+    "hadron_g_to_g": {
+      "spin1_parton_target_reduction_DGLAP_diff": "0",
+      "spin1_parton_target_reduction_ERBL_diff": "0",
+      "forward_xi0_limit_diffs": {
+        "GGU_1": "0",
+        "GGU_3": "0",
+        "HGL_1": "0",
+        "HGL_3": "0"
+      },
+      "single_vs_direct_4GPD_proton_errs_xi035": {
+        "x=-0.65": 1.7392565838936225e-08,
+        "x=-0.15": 1.2746293143739429e-05,
+        "x=+0.15": 1.2746293143739429e-05,
+        "x=+0.65": 1.7392565838936225e-08
+      }
+    },
+    "forward_xi0_kernel_limit_diffs": {
+      "M1_qq_plus": "0",
+      "M1_qq_minus": "0",
+      "N_qq_plus": "0",
+      "N_qq_minus": "0",
+      "MU_qg_plus": "0",
+      "MU_qg_minus": "0",
+      "ML_qg_plus": "0",
+      "ML_qg_minus": "0",
+      "NL_qg_plus": "0",
+      "NL_qg_minus": "0"
+    },
+    "hadron_gluon_OAM_xi0": {
+      "M_gq_U": "-w_p*(w_p - 2*log(w_p) + 1) + 2",
+      "M_gq_L": "-2*w_p*(log(w_p) - 2) - 4",
+      "q_to_g_parton_diff": "0",
+      "M_gg_U_reg": "w_p**3/2 - w_p**2 + w_p*log(w_p) + w_p*log(1 - w_p) - w_p/2 + 1",
+      "M_gg_L_reg": "-2*w_p*log(w_p) - 2*w_p*log(1 - w_p) + 4*w_p - 4",
+      "g_to_g_parton_diff": "0",
+      "first_moments": {
+        "gq_U": "2/3",
+        "gq_L": "-3/2",
+        "gg_U_reg_err": 4.996003610813204e-16,
+        "gg_L_reg_err": 5.421552343818399e-20
+      },
+      "single_vs_direct_proton_errs": {
+        "x=0.15": 2.8144153674247718e-14,
+        "x=0.45": 4.2915671016885426e-13,
+        "x=0.75": 3.242892065991043e-14
+      },
+      "proton_first_moment_err": 2.731148640577885e-14
     }
   }
 }
