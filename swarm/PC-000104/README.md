@@ -1,0 +1,7 @@
+# PC-104: Joint CDM fit to satellites of 167 hosts: MW, ELVES and SAGA fit, ELVES-Dwarf is overpredicted; WDM limit 5.47 keV
+
+In a parametric subhalo-to-galaxy forward model (surviving subhalo mass function, host-mass-dependent disk disruption, reionization occupation, scattered double-power-law stellar-to-halo mass relation, Gamma-Poisson host scatter), a joint fit to MW, ELVES, SAGA DR3 and ELVES-Dwarf II (167 hosts) passes binned posterior-predictive chi^2 tests (p = 0.33, 0.25, 0.22, 0.097), but overpredicts the confirmed ELVES-Dwarf total on 37 external hosts (29 observed vs 50.9 ± 11.8, p = 0.019), mainly in the 9 hosts with log M*/Msun in [9.2, 10.0) (8 observed vs 27.1 predicted). Warm dark matter suppression is not preferred, with a one-sided 95% profile-likelihood limit of m_WDM > 5.47 keV (5.09 keV with orphan subhalos restored, A_orph = 1.8).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-104
+
+Limits: Results are model-dependent: MW completeness uses analytic 50% detectability contours with a scalar LMC boost, disk disruption is a smooth host-mass factor, and SAGA's fixed 300 kpc aperture exceeds the virial radius for 65 of 101 hosts. The fitted disk survival fraction varies from 0.44 to 0.81 across variants with ELVES-Dwarf included and falls to 0.17 without it. The mean-matched extreme-value test shows that the two 4-satellite dwarf hosts are unsurprising once the predicted total is rescaled to the observed one; it does not remove the overprediction of the total.
