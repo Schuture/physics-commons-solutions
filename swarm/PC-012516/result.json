@@ -1,0 +1,248 @@
+{
+  "problem_id": "PC-012516",
+  "title": "Field-dependent Zak phases and local loss thresholds in a Lorentz photonic time crystal",
+  "status": "partial result",
+  "claim": "In this symmetric single-resonance model the reported drift is a property of the electric-field Wilson loop. The isospectral magnetic-field loop is quantized for a simple closed band at a symmetry centre. Loss of real-mode dominance and local coalescence depend on momentum. Weak damping increases the finite interface contrast in the stated photon-like example.",
+  "model": {
+    "w0": [
+      1.5,
+      2.5
+    ],
+    "T1_over_T": 0.5,
+    "wp": 1.0,
+    "sigma": 0.0
+  },
+  "band_1_T4": {
+    "operators": {
+      "E": "D^2 eps_eff",
+      "H": "D eps_eff D"
+    },
+    "phase_units": "pi",
+    "d": "distance to nearest integer in units of pi",
+    "contour": "Omega=x-i*g/4, material 1 centred at time zero",
+    "band_rank_zero_based": 1,
+    "M": 14,
+    "N_omega": 160,
+    "positive_loss_grid": [
+      0.02,
+      0.25
+    ],
+    "positive_loss_count": 24,
+    "max_d_H_pi": 7.319997846344161e-09,
+    "max_d_H_at_g": 0.13,
+    "rows": [
+      {
+        "g": 0.0,
+        "alpha": 0.0,
+        "theta_E_pi": 1.0,
+        "theta_H_pi": -0.0,
+        "d_E_pi": 0.0,
+        "d_H_pi": 0.0
+      },
+      {
+        "g": 0.02,
+        "alpha": 0.005,
+        "theta_E_pi": -0.9935813671998744,
+        "theta_H_pi": 1.6060801784605142e-09,
+        "d_E_pi": 0.006418632800125557,
+        "d_H_pi": 1.6060801784605142e-09
+      },
+      {
+        "g": 0.05,
+        "alpha": 0.0125,
+        "theta_E_pi": -0.9838581188871433,
+        "theta_H_pi": 3.871170132864834e-09,
+        "d_E_pi": 0.01614188111285675,
+        "d_H_pi": 3.871170132864834e-09
+      },
+      {
+        "g": 0.1,
+        "alpha": 0.025,
+        "theta_E_pi": -0.9670207864249529,
+        "theta_H_pi": 6.667076108161049e-09,
+        "d_E_pi": 0.03297921357504707,
+        "d_H_pi": 6.667076108161049e-09
+      },
+      {
+        "g": 0.15,
+        "alpha": 0.0375,
+        "theta_E_pi": -0.9487095102916189,
+        "theta_H_pi": 7.154209297742057e-09,
+        "d_E_pi": 0.051290489708381126,
+        "d_H_pi": 7.154209297742057e-09
+      },
+      {
+        "g": 0.25,
+        "alpha": 0.0625,
+        "theta_E_pi": -0.9031588560923233,
+        "theta_H_pi": -3.866644858990357e-09,
+        "d_E_pi": 0.09684114390767673,
+        "d_H_pi": 3.866644858990357e-09
+      }
+    ]
+  },
+  "matter_gap_T4": {
+    "definition": "two distinct negative real multipliers and a nonreal conjugate pair",
+    "lossless_w_edges": [
+      0.6141640282519133,
+      0.8302379456890644
+    ],
+    "g_step_original": 0.0025,
+    "g_dom_null": "no separate crossover resolved before local coalescence",
+    "fixed_w": [
+      {
+        "w": 0.622,
+        "g_grow": 0.032673229045949805,
+        "g_dom": 0.039840963810142335,
+        "g_close": 0.10020332091748796,
+        "f_gap": 0.8301170284177033,
+        "g_grow_grid": 0.035,
+        "g_dom_grid": 0.04,
+        "g_close_grid": 0.10250000000000001
+      },
+      {
+        "w": 0.749,
+        "g_grow": 0.15401854218637379,
+        "g_dom": 0.2683301542712784,
+        "g_close": 0.3493898148946334,
+        "f_gap": 0.6295421289176878,
+        "g_grow_grid": 0.155,
+        "g_dom_grid": 0.27,
+        "g_close_grid": 0.35000000000000003
+      },
+      {
+        "w": 0.8,
+        "g_grow": 0.17092103705459671,
+        "g_dom": null,
+        "g_close": 0.3705385596816852,
+        "f_gap": 0.527293507313624,
+        "g_grow_grid": 0.17250000000000001,
+        "g_dom_grid": null,
+        "g_close_grid": 0.3725
+      },
+      {
+        "w": 0.83,
+        "g_grow": 0.024978880552071266,
+        "g_dom": null,
+        "g_close": 0.3916042473357706,
+        "f_gap": 0.4604082579043285,
+        "g_grow_grid": 0.025,
+        "g_dom_grid": null,
+        "g_close_grid": 0.3925
+      }
+    ],
+    "fixed_g": [
+      {
+        "g": 0.1025,
+        "w_lower": 0.6223692954119507,
+        "w_upper": 0.8333326317897415,
+        "width": 0.21096333637779074,
+        "w_growth_lower": 0.6820381992858613,
+        "w_growth_upper": 0.8254343829765435,
+        "w_dominance_lower": 0.6567048621952374,
+        "w_dominance_upper": 0.8333326317897415
+      },
+      {
+        "g": 0.35,
+        "w_lower": 0.7499584305785412,
+        "w_upper": 0.8508102674676192,
+        "width": 0.10085183688907806,
+        "w_growth_lower": null,
+        "w_growth_upper": null,
+        "w_dominance_lower": 0.7843111572446675,
+        "w_dominance_upper": 0.8508102674676192
+      },
+      {
+        "g": 0.4,
+        "w_lower": 0.8363219333088266,
+        "w_upper": 0.8523550928288216,
+        "width": 0.016033159519994955,
+        "w_growth_lower": null,
+        "w_growth_upper": null,
+        "w_dominance_lower": 0.8363219333088266,
+        "w_dominance_upper": 0.8523550928288216
+      },
+      {
+        "g": 0.43,
+        "w_lower": 0.8525021882292858,
+        "w_upper": 0.8529692046845796,
+        "width": 0.00046701645529378943,
+        "w_growth_lower": null,
+        "w_growth_upper": null,
+        "w_dominance_lower": 0.8525021882292858,
+        "w_dominance_upper": 0.8529692046845796
+      },
+      {
+        "g": 0.435,
+        "w_lower": 0.8530547890878971,
+        "w_upper": 0.85461931495932,
+        "width": 0.0015645258714228616,
+        "w_growth_lower": null,
+        "w_growth_upper": null,
+        "w_dominance_lower": 0.8530547890878971,
+        "w_dominance_upper": 0.85461931495932
+      }
+    ],
+    "numerical_landmarks": {
+      "dominance_meets_close": {
+        "w": 0.7997985439582601,
+        "g": 0.3704685396230373,
+        "residual": 1.1879386363489175e-14
+      },
+      "growth_maximum": {
+        "w": 0.7913697184116595,
+        "g": 0.17271877878523878
+      },
+      "moving_edges_meet": {
+        "w": 0.852988818518364,
+        "g": 0.43112414043571806,
+        "radius": 0.8432224135502691,
+        "singular_values": [
+          0.9133309425224176,
+          0.6197586339256985,
+          2.1207703952894949e-16,
+          1.6248429509988458e-16
+        ],
+        "schur_residual": 1.1657341758564144e-15
+      }
+    }
+  },
+  "photon_example_T6": {
+    "cycles_each_side": 20,
+    "input_direction": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "contrast": "Euclidean state norm at interface over max(start, minimum after)",
+    "w_mid": "fixed reference momentum",
+    "w_c": "momentum selected by a separate overlap search",
+    "rows": [
+      {
+        "g": 0.0,
+        "w_mid": 0.599,
+        "fixed_contrast_min": 2.14479967468613,
+        "fixed_contrast_end": 0.8589614861761281,
+        "w_c": 0.5983999999999999,
+        "iface_gen_contrast_min": 2.3167841955230957,
+        "iface_gen_contrast_end": 1.1571763918962659
+      },
+      {
+        "g": 0.05,
+        "w_mid": 0.599,
+        "fixed_contrast_min": 5.542799565233728,
+        "fixed_contrast_end": 3.9312623896941643,
+        "w_c": 0.5983999999999999,
+        "iface_gen_contrast_min": 5.334563547659955,
+        "iface_gen_contrast_end": 5.334563547659955
+      }
+    ]
+  },
+  "open": [
+    "A physical bulk-boundary correspondence relating a specified band phase to scattering.",
+    "Generality beyond the tested model, readout, inputs and disorder scans."
+  ],
+  "data": "results_pc012516.json",
+  "issue": "issue.md"
+}

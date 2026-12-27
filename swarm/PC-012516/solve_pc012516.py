@@ -1,149 +1,33 @@
 #!/usr/bin/env python3
-"""
-PC-012516: Bulk-topology diagnostics of photonic time crystals with dispersion,
-loss and imperfect modulation.
+"""Reproduce PC-012516, including the paired-field and full-gap revision.
 
-Computes:
-1. Part (i) - Bulk Invariants & Quantization:
-   - Exact Floquet-Bloch eigenproblem K2(Om) / H_FB(Om) on real BZ & shifted complex BZ (CBZ):
-     * Checks {0, pi} quantization in dispersionless uniform-loss PTCs via CBZ shift Om -> Om - i*gamma/2
-     * Quantifies non-quantization in constant-conductivity dispersionless PTCs
-       and lossy Lorentz-dispersive PTCs (g > 0), plus exact Delta_theta = pi shift gauge-artifact identity
-     * Convergence in Fourier truncation M and BZ discretization N_om
-2. Part (ii) - Hopfield Loss-Selectivity Dichotomy & Scattering Diagnostics (phi_N, Interface States):
-   - Exact 4x4 Maxwell-Lorentz-Loss monodromy matrix M(w) with Liouville determinant check det(M)=exp(-g*T)
-   - Three gap regimes:
-     (a) Photon-like incomplete k-gap (Dixon et al. 2612.01973 Fig. 6 w=0.224, T=16 & clean T=6 w=0.599):
-         loss suppresses the propagating mode for 0 < g < g_grow
-     (b) Matter-like incomplete k-gap (T=4 w=0.622 & T=16 w=1.242):
-         early loss of dominance at g_dom << g_EP
-     (c) Complete k-gap (avoided crossing inside BZ, T=6 w=0.983):
-         fine-tuned vs generic input fragility + g_grow = 4*kappa_0/T
-   - Exact finite-N convergence |phi_N - phi_inf| = O(|lam2/lam1|^N) and exit-phase sign flip analysis
-   - Exact temporal-interface mode localization contrast C_loc, biorthogonal overlap |<L2+|R1+>|, regrowth cycle N_regrow
-3. Part (iii) - Robustness scans (Combined Loss + Dispersion + Finite N + Mismatch + Disorder):
-   - Phase Diagram A: (g, w) and (g, wp/w0) thresholds (g_dom, g_grow, g_EP, Zak drift, phi_inf sign)
-   - Phase Diagram B: Finite cycle count N & inter-PTC modulation mismatch Delta_m with loss g
-   - Phase Diagram C: Yang et al. (2612.23628) chiral temporal TAI under combined loss gamma + chiral-breaking timing disorder W_time,
-     comparing real-space chiral winding nu_chiral vs non-Hermitian temporal spectral localizer (gap & signature) vs transmission dip
-   - Phase Diagram D: Full 4x4 Lorentz-dispersive + loss g + temporal timing/amplitude disorder W_dis (200 realizations/point, mean +/- std)
-4. Independent RK4 time-domain ODE cross-check (abrupt & smooth-ramp modulation) verifying < 1e-8 agreement with matrix exponentials.
-
-Run with: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 python3 solve_pc012516.py
+Run python3 solve_pc012516.py in this directory. See solution.md, Section 5.
 """
 import csv
 import json
 import os
 import time
+
+if __name__ == "__main__":
+    for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                "BLIS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        os.environ[key] = "1"
+
 import numpy as np
 from scipy.linalg import expm
+from scipy.optimize import brentq
+
+from matter_gap import benchmark_gap, discriminant
+from lorentz_cell import Gamma_4x4, M_lorentz_cell, M_lorentz_rk4
+from field_phases import (benchmark_phases, zak_lorentz_K2,
+                          zak_dispersionless_K2, toeplitz_step)
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-# ---------------------------------------------------------------------------
-# 1. Core Maxwell-Lorentz-Loss 4x4 & Dispersionless 2x2 Propagators
-# ---------------------------------------------------------------------------
-
-def Gamma_4x4(w, w0, g, sig=0.0, wp=1.0):
-    """
-    4x4 real generator in standing-wave / (E, i*eta0*H, eps0^-1*P, Pi) basis
-    (matching Dixon et al. arXiv:2612.01973 Eq. (26) at g=sig=0, wp=1):
-      d/dtau [E, H_t, P, Pi]^T = Gamma [E, H_t, P, Pi]^T,
-    where tau = omega_ref * t, w = c*k/omega_ref, w0 = omega_0/omega_ref, wp = omega_p/omega_ref.
-    """
-    return np.array([
-        [-sig,  w,    0.0,    -1.0],
-        [-w,    0.0,  0.0,     0.0],
-        [0.0,   0.0,  0.0,     1.0],
-        [wp*wp, 0.0, -w0*w0,  -g  ],
-    ], dtype=float)
-
-
-def M_lorentz_cell(w, w0_1, w0_2, T1, T2, g, sig=0.0, wp=1.0, shift=0.0):
-    """
-    Exact one-period 4x4 monodromy matrix for a symmetric binary Lorentz PTC:
-      shift = 0.0: (w0_2, T2/2) -> (w0_1, T1) -> (w0_2, T2/2)  (time-inversion symmetric at g=sig=0)
-      shift = 0.5: (w0_1, T1/2) -> (w0_2, T2) -> (w0_1, T1/2)  (half-period shifted)
-    """
-    G1 = Gamma_4x4(w, w0_1, g, sig, wp)
-    G2 = Gamma_4x4(w, w0_2, g, sig, wp)
-    if shift == 0.0:
-        E2h = expm(G2 * (0.5 * T2))
-        return E2h @ expm(G1 * T1) @ E2h
-    else:
-        E1h = expm(G1 * (0.5 * T1))
-        return E1h @ expm(G2 * T2) @ E1h
-
-
-def M_lorentz_rk4(w, w0_1, w0_2, T1, T2, g, sig=0.0, wp=1.0, shift=0.0, n_steps=400, ramp_frac=0.0):
-    """
-    Independent 4th-order Runge-Kutta direct ODE propagator for one unit cell (both abrupt ramp_frac=0
-    using exact sub-interval alignment and smooth cosine ramp ramp_frac > 0) to cross-check exact matrix exponentials.
-    """
-    T = T1 + T2
-
-    def rk4_const(Y, G, dur, n_sub):
-        dt = dur / n_sub
-        for _ in range(n_sub):
-            k1 = G @ Y
-            k2 = G @ (Y + 0.5 * dt * k1)
-            k3 = G @ (Y + 0.5 * dt * k2)
-            k4 = G @ (Y + dt * k3)
-            Y = Y + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
-        return Y
-
-    if ramp_frac <= 0.0:
-        G1 = Gamma_4x4(w, w0_1, g, sig, wp)
-        G2 = Gamma_4x4(w, w0_2, g, sig, wp)
-        Y = np.eye(4, dtype=float)
-        if shift == 0.0:
-            n_a = max(4, int(round(n_steps * (0.5 * T2 / T))))
-            n_b = max(4, int(round(n_steps * (T1 / T))))
-            Y = rk4_const(Y, G2, 0.5 * T2, n_a)
-            Y = rk4_const(Y, G1, T1, n_b)
-            Y = rk4_const(Y, G2, 0.5 * T2, n_a)
-        else:
-            n_a = max(4, int(round(n_steps * (0.5 * T1 / T))))
-            n_b = max(4, int(round(n_steps * (T2 / T))))
-            Y = rk4_const(Y, G1, 0.5 * T1, n_a)
-            Y = rk4_const(Y, G2, T2, n_b)
-            Y = rk4_const(Y, G1, 0.5 * T1, n_a)
-        return Y
-
-    dt = T / n_steps
-    def w0_of_t(t):
-        if shift == 0.0:
-            a, b = 0.5 * T2, 0.5 * T2 + T1
-            v_in, v_out = w0_1, w0_2
-        else:
-            a, b = 0.5 * T1, 0.5 * T1 + T2
-            v_in, v_out = w0_2, w0_1
-        rw = ramp_frac * T
-        def step_sm(u):
-            if u <= -0.5 * rw: return 0.0
-            if u >=  0.5 * rw: return 1.0
-            return 0.5 * (1.0 + np.sin(np.pi * u / rw))
-        s = step_sm(t - a) - step_sm(t - b)
-        return v_out + (v_in - v_out) * s
-
-    Y = np.eye(4, dtype=float)
-    for step in range(n_steps):
-        t = step * dt
-        G1 = Gamma_4x4(w, w0_of_t(t), g, sig, wp)
-        G2 = Gamma_4x4(w, w0_of_t(t + 0.5 * dt), g, sig, wp)
-        G4 = Gamma_4x4(w, w0_of_t(t + dt), g, sig, wp)
-        k1 = G1 @ Y
-        k2 = G2 @ (Y + 0.5 * dt * k1)
-        k3 = G2 @ (Y + 0.5 * dt * k2)
-        k4 = G4 @ (Y + dt * k3)
-        Y = Y + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
-    return Y
-
-
 def exit_vacuum_phase(psi):
     """
-    Exact exit-vacuum reflection-refraction phase difference phi = arg(r_+ / t_+).
+    Chosen E,H projection onto vacuum waves with phase difference phi = arg(r_+ / t_+).
     In our basis psi = (E, H_tilde = i*eta0*H, P, Pi)^T:
       t_+ = 0.5*(E + eta0*H) = 0.5*(E - i*H_tilde)
       r_+ = 0.5*(E - eta0*H) = 0.5*(E + i*H_tilde)
@@ -162,145 +46,9 @@ def hopfield_matter_fraction(w, w0, wp=1.0):
     disc = np.sqrt(B**2 - 4.0 * w**2 * w0**2)
     wp2 = 0.5 * (B + disc)
     wm2 = 0.5 * (B - disc)
-    # Exact Hopfield matter fraction: f_mat = (wp^2 * w_pol^2) / ((w_pol^2 - w0^2)^2 + wp^2 * w_pol^2)
-    # Wait: check! Since w_pol^2 - w^2 = wp^2 * w_pol^2 / (w_pol^2 - w0^2),
-    # energy in polarization is 0.5*(|Pi|^2 + w0^2 |P|^2)/wp^2; for E=1, P = wp^2/(w0^2 - w_pol^2), Pi = -i*w_pol*P,
-    # H = w/w_pol:
-    # u_EM = 0.5*(1 + w^2/w_pol^2), u_mat = 0.5*wp^2*(w_pol^2 + w0^2)/(w_pol^2 - w0^2)^2.
-    # Damping rate of energy is 2*Gamma = g * (wp^2 * w_pol^2 / (w_pol^2 - w0^2)^2) / (u_EM + u_mat)
-    # Using exact identity: d(w_pol)/d(-i*g) gives Gamma_pol = (g/2) * (w_pol^2 - w^2) / (2*w_pol^2 - w^2 - w0^2 - wp^2)!
-    # Wait: check sum! (wp2 - w^2)/(wp2 - wm2) + (wm2 - w^2)/(wm2 - wp2) = (wp2 - wm2)/(wp2 - wm2) = 1 EXACTLY!!
     f_plus = float((wp2 - w**2) / (wp2 - wm2))
     f_minus = float((w**2 - wm2) / (wp2 - wm2))
     return float(np.sqrt(wp2)), float(np.sqrt(wm2)), f_plus, f_minus
-
-
-# ---------------------------------------------------------------------------
-# 2. Part (i): Floquet-Bloch Biorthogonal Zak Phase (Real BZ & Shifted CBZ)
-# ---------------------------------------------------------------------------
-
-def toeplitz_step(v1, v2, frac1, M, shift=0.0):
-    N = 2 * M + 1
-    k = np.arange(N)[:, None] - np.arange(N)[None, :]
-    with np.errstate(divide="ignore", invalid="ignore"):
-        val = (v1 - v2) * np.sin(np.pi * k * frac1) / (np.pi * k) * np.exp(1j * 2.0 * np.pi * k * shift)
-    val[k == 0] = frac1 * v1 + (1.0 - frac1) * v2
-    return val
-
-
-def zak_dispersionless_K2(T, eps1, eps2, frac1, g_unif, sig_c, alpha_cbz=0.0, M=14, N_om=160, shift=0.0, band_rank=1):
-    """
-    Exact 2nd-order Floquet-Bloch eigenproblem for dispersionless lossy PTC:
-      K2(Om) d = k^2 d,  K2(Om) = Eps @ D_Om @ (D_Om + i*(g_unif*I + sig_c*inv(Eps)))
-    evaluated on Om = Om_tilde - i*alpha_cbz (Om_tilde in [-pi/T, pi/T]).
-    """
-    Om_M = 2.0 * np.pi / T
-    Oms = np.linspace(-0.5 * Om_M, 0.5 * Om_M, N_om, endpoint=False) - 1j * alpha_cbz
-    ns = np.arange(-M, M + 1)
-    N = 2 * M + 1
-    Eps = toeplitz_step(eps1, eps2, frac1, M, shift)
-    invEps = np.linalg.inv(Eps)
-    loss_mat = 1j * (g_unif * np.eye(N) + sig_c * invEps)
-    S1 = np.diag(np.ones(N - 1), k=-1)
-
-    def K2(Om):
-        D = np.diag(Om + ns * Om_M)
-        return Eps @ D @ (D + loss_mat)
-
-    ev0, vr0 = np.linalg.eig(K2(Oms[0]))
-    vl0 = np.linalg.inv(vr0)
-    pos = np.where(ev0.real > 0.1)[0]
-    pos = pos[np.argsort(ev0[pos].real)]
-    idx = pos[band_rank]
-    R_list = [vr0[:, idx]]
-    L_list = [vl0[idx, :]]
-    k_edge = np.sqrt(ev0[idx])
-
-    for j in range(1, N_om):
-        ev, vr = np.linalg.eig(K2(Oms[j]))
-        vl = np.linalg.inv(vr)
-        idx = int(np.argmax(np.abs(L_list[-1] @ vr)))
-        R_list.append(vr[:, idx])
-        L_list.append(vl[idx, :])
-
-    ov_f = abs(np.dot(L_list[-1], S1 @ R_list[0]))
-    ov_b = abs(np.dot(L_list[-1], S1.T @ R_list[0]))
-    U = S1 if ov_f > ov_b else S1.T
-    W = 1.0 + 0.0j
-    for j in range(N_om - 1):
-        W *= np.dot(L_list[j], R_list[j + 1])
-    W *= np.dot(L_list[-1], U @ R_list[0])
-    # Wrap Re(theta)/pi into (-1, 1]
-    th_pi = float(-np.angle(W) / np.pi)
-    if th_pi <= -1.0 + 1e-12:
-        th_pi += 2.0
-    return {
-        "theta_over_pi": th_pi,
-        "dist_to_quantized": float(min(abs(th_pi), abs(abs(th_pi) - 1.0))),
-        "closure_overlap": float(max(ov_f, ov_b)),
-        "k_edge_real": float(k_edge.real),
-        "k_edge_imag": float(k_edge.imag),
-    }
-
-
-def zak_lorentz_K2(T, w0_1, w0_2, frac1, g, sig=0.0, wp=1.0, alpha_cbz=0.0, M=14, N_om=180, shift=0.0, band_rank=0):
-    """
-    Exact 2nd-order Floquet-Bloch eigenproblem for lossy Lorentz-dispersive PTC:
-      K2_L(Om) e = w^2 e,  where K2_L(Om) = D_Om @ (D_Om @ eps_eff(Om) + i*sig*I),
-      eps_eff(Om) = I + wp^2 * (W02 - D_Om^2 - i*g*D_Om)^{-1}.
-    Note: eliminating h = -w * D_Om^{-1} e gives D_Om @ (D_Om @ eps_eff + i*sig*I) e = w^2 e!
-    Check at static w0, g=sig=0: Om^2 * (1 + wp^2/(w0^2 - Om^2)) = w^2 -> EXACT Lorentz polariton dispersion!
-    """
-    Om_M = 2.0 * np.pi / T
-    Oms = np.linspace(-0.5 * Om_M, 0.5 * Om_M, N_om, endpoint=False) - 1j * alpha_cbz
-    ns = np.arange(-M, M + 1)
-    N = 2 * M + 1
-    W02 = toeplitz_step(w0_1**2, w0_2**2, frac1, M, shift)
-    S1 = np.diag(np.ones(N - 1), k=-1)
-
-    def K2_L(Om):
-        D = np.diag(Om + ns * Om_M)
-        eps_eff = np.eye(N, dtype=complex) + (wp**2) * np.linalg.inv(W02 - D @ D - 1j * g * D)
-        return D @ (D @ eps_eff + 1j * sig * np.eye(N))
-
-    ev0, vr0 = np.linalg.eig(K2_L(Oms[0]))
-    vl0 = np.linalg.inv(vr0)
-    # Keep positive real-part eigenvalues w^2 > 0.02 (excluding spurious negative/pole roots)
-    pos = np.where((ev0.real > 0.02) & (np.abs(ev0.imag) < 2.0))[0]
-    pos = pos[np.argsort(ev0[pos].real)]
-    idx = pos[band_rank]
-    R_list = [vr0[:, idx]]
-    L_list = [vl0[idx, :]]
-    w_edge = np.sqrt(ev0[idx])
-
-    min_step_ov = 1.0
-    for j in range(1, N_om):
-        ev, vr = np.linalg.eig(K2_L(Oms[j]))
-        vl = np.linalg.inv(vr)
-        ovs = np.abs(L_list[-1] @ vr)
-        idx = int(np.argmax(ovs))
-        min_step_ov = min(min_step_ov, float(ovs[idx]))
-        R_list.append(vr[:, idx])
-        L_list.append(vl[idx, :])
-
-    ov_f = abs(np.dot(L_list[-1], S1 @ R_list[0]))
-    ov_b = abs(np.dot(L_list[-1], S1.T @ R_list[0]))
-    U = S1 if ov_f > ov_b else S1.T
-    W = 1.0 + 0.0j
-    for j in range(N_om - 1):
-        W *= np.dot(L_list[j], R_list[j + 1])
-    W *= np.dot(L_list[-1], U @ R_list[0])
-    th_pi = float(-np.angle(W) / np.pi)
-    if th_pi <= -1.0 + 1e-12:
-        th_pi += 2.0
-    return {
-        "theta_over_pi": th_pi,
-        "dist_to_quantized": float(min(abs(th_pi), abs(abs(th_pi) - 1.0))),
-        "closure_overlap": float(max(ov_f, ov_b)),
-        "min_step_overlap": min_step_ov,
-        "w_edge_real": float(w_edge.real),
-        "w_edge_imag": float(w_edge.imag),
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -316,14 +64,15 @@ def analyze_lorentz_mode_spectrum(w, w0_1, w0_2, T1, T2, g, sig=0.0, wp=1.0, shi
     vr = vr[:, order]
     vl = vl[order, :]
     # Dominant mode phase (only well-defined when dominant eigenvalue is real & non-degenerate!)
-    is_real_dom = abs(ev[0].imag) < 1e-6 * abs(ev[0])
+    is_real_dom = (abs(ev[0].imag) < 1e-10 * abs(ev[0]) and
+                   abs(ev[0]) > (1 + 1e-10) * abs(ev[1]))
     if is_real_dom:
         phi_inf, r_amp, t_amp = exit_vacuum_phase(vr[:, 0])
         sgn_phi = int(np.sign(np.sin(phi_inf))) if abs(np.sin(phi_inf)) > 1e-10 else 0
     else:
         phi_inf, sgn_phi = None, None
     # Identify real vs complex eigenvalues
-    re_mask = np.abs(ev.imag) < 1e-5 * np.maximum(1.0, np.abs(ev))
+    re_mask = np.abs(ev.imag) < 1e-10 * np.maximum(1.0, np.abs(ev))
     re_ev = ev[re_mask]
     cp_ev = ev[~re_mask]
     return {
@@ -348,7 +97,7 @@ def simulate_temporal_interface_4x4(w, w0_1, w0_2, T1, T2, g, N1, N2, psi0, mism
     Simulate temporal interface: N1 cycles of PTC1 (shift=0) followed by N2 cycles of PTC2 (shift=0.5,
     with modulation depth scaled by 1 + mismatch around mean w0_bar).
     Returns cycle-by-cycle field amplitude |E(n)|, peak contrast C_loc, post-interface floor ratio,
-    and biorthogonal mode-conversion overlap |<L2+|R1+>| + regrowth cycle N_regrow!
+    and biorthogonal mode-conversion overlap |<L2+|R1+>| + estimated two-mode crossover cycle N_regrow.
     """
     w0_bar = 0.5 * (w0_1 + w0_2)
     dw0 = 0.5 * (w0_2 - w0_1)
@@ -383,14 +132,18 @@ def simulate_temporal_interface_4x4(w, w0_1, w0_2, T1, T2, g, N1, N2, psi0, mism
     contrast_end = peak / (max(start, end) + 1e-30)
     pre_growth = peak / (start + 1e-30)
     post_decay_best = min_post / (peak + 1e-30)
-    # Biorthogonal projection of PTC1's dominant mode onto PTC2's dominant mode
-    c_grow_2 = abs(np.dot(s2["vl"][0, :], s1["vr"][:, 0]))
-    c_dec_2 = abs(np.dot(s2["vl"][-1, :], s1["vr"][:, 0]))
-    # Predicted regrowth cycles in PTC2 (when |lam_dom_2| > 1 and |lam_dec_2| < |lam_dom_2|)
-    if s2["lam_dom"] > s2["lam_2"] + 1e-6 and c_grow_2 > 1e-14:
-        N_regrow = float(np.log((c_dec_2 + 1e-12) / c_grow_2) / np.log(s2["lam_dom"] / max(s2["lam_gap_min"], 1e-9)))
-    else:
-        N_regrow = np.inf
+    # Trial misalignment uses the incident leading mode. For the finite
+    # two-mode crossover estimate, use the actual state at the interface.
+    c_grow_2 = None
+    N_regrow = None
+    if s1["is_real_dom"] and s2["is_real_dom"]:
+        c_grow_2 = float(abs(s2["vl"][0] @ s1["vr"][:, 0]))
+    if s2["lam_dom"] > 1 and s2["is_real_dom"] and s2["n_real"] == 2:
+        i = np.flatnonzero(np.abs(s2["ev"].imag) < 1e-10)[-1]
+        coeff = abs(s2["vl"] @ psi_iface)
+        if coeff[i] > coeff[0] > 0:
+            N_regrow = float(np.log(coeff[i] / coeff[0]) /
+                             np.log(s2["lam_dom"] / abs(s2["ev"][i])))
 
     return {
         "norms": norms, "e_amps": e_amps,
@@ -398,8 +151,8 @@ def simulate_temporal_interface_4x4(w, w0_1, w0_2, T1, T2, g, N1, N2, psi0, mism
         "post_decay_best": float(post_decay_best),
         "contrast_min": float(contrast_min),
         "contrast_end": float(contrast_end),
-        "c_grow_2": float(c_grow_2),
-        "N_regrow": float(N_regrow) if np.isfinite(N_regrow) else None,
+        "c_grow_2": c_grow_2,
+        "N_regrow": N_regrow,
         "phi_sum": float(s1["phi_inf"] + s2["phi_inf"]) if (s1["phi_inf"] is not None and s2["phi_inf"] is not None) else None,
         "s1_lam_dom": s1["lam_dom"], "s2_lam_dom": s2["lam_dom"],
         "s1_lam_prop": s1["lam_prop_max"],
@@ -407,7 +160,7 @@ def simulate_temporal_interface_4x4(w, w0_1, w0_2, T1, T2, g, N1, N2, psi0, mism
 
 
 def find_optimal_interface_w(w_lo, w_hi, w0_1, w0_2, T1, T2, g, mismatch=0.0, wp=1.0):
-    """Find resonant momentum w_c inside [w_lo, w_hi] minimizing |<L2+|R1+>| (exact interface matching condition)."""
+    """Search two momentum meshes for a small |<L2+|R1+>| among real leading modes."""
     ws = np.linspace(w_lo, w_hi, 301)
     w0_bar = 0.5 * (w0_1 + w0_2)
     dw0 = 0.5 * (w0_2 - w0_1)
@@ -443,7 +196,7 @@ def find_optimal_interface_w(w_lo, w_hi, w0_1, w0_2, T1, T2, g, mismatch=0.0, wp
 # ---------------------------------------------------------------------------
 
 def yang_et_al_tai_exact_Wc(n1=2.0, n2=2.05):
-    """Exact analytic critical disorder W_0 from Yang et al. arXiv:2612.23628 Eq. (4) (W1=W/2, W2=W)."""
+    """Bisect the log-ratio criterion in Yang et al. Eq. (4) for W1=W/2, W2=W."""
     def inv_xi(W):
         if W < 1e-6:
             return abs(np.log(n2 / n1))
@@ -467,17 +220,11 @@ def yang_et_al_tai_exact_Wc(n1=2.0, n2=2.05):
 
 def simulate_disordered_tai_2x2(n1, n2, t_bar, N_cells, W_amp, W_time, gamma_loss, k_val, rng):
     """
-    Exact 2x2 transfer-matrix simulation of Yang et al. (2612.23628) disordered binary PTC
-    WITH added uniform loss gamma_loss AND chiral-breaking timing disorder W_time:
-      n1_d = n1 + (W_amp/2)*u1,  n2_d = n2 + W_amp*u2,  u1,u2 ~ U[-0.5, 0.5]
-      t1_d = t_bar * n1_d * (1 + W_time * v1),  t2_d = t_bar * n2_d * (1 + W_time * v2)
-    Notice: when W_time = 0, t1_d/n1_d = t2_d/n2_d = t_bar preserves exact chiral symmetry (Yang et al.)!
-    When W_time > 0, chiral symmetry is explicitly broken!
-    Also builds the corresponding N_cells-cell temporal tight-binding SSH-like Hamiltonian (with non-Hermitian
-    loss -i*gamma_eff and chiral-breaking on-site detuning from timing jitter!) to compute:
-      (1) Yang et al. chiral winding nu_chiral (Eq. 5),
-      (2) Non-Hermitian spectral localizer gap mu_loc & real-part signature nu_loc,
-      (3) Exact transfer-matrix transmission |T_n| across a pristine(trivial) -> disordered interface AND exit phase phi_N!
+    Dispersionless two-component control inspired by Yang et al.
+    Independent draws are uniform on [-0.5, 0.5]. Timing errors change
+    the duration/index ratio. A separate finite SSH chain uses heuristic
+    diagonal terms for loss and timing jitter. Its signature and projected
+    winding are diagnostics, without a proven scattering correspondence.
     """
     u1 = rng.uniform(-0.5, 0.5, N_cells)
     u2 = rng.uniform(-0.5, 0.5, N_cells)
@@ -489,7 +236,7 @@ def simulate_disordered_tai_2x2(n1, n2, t_bar, N_cells, W_amp, W_time, gamma_los
     t1_d = t_bar * n1_d * (1.0 + W_time * v1)
     t2_d = t_bar * n2_d * (1.0 + W_time * v2)
 
-    # Compute midgap dip depth |T(k0)| / mean(|T(k0 - dk)|, |T(k0 + dk)|) (matching Yang et al. Fig. 2d!)
+    # Norm ratio of the two-component output at k0 and the two side samples.
     def amp_at_k(k_eval):
         M_d = np.eye(2, dtype=float)
         for j in range(N_cells):
@@ -516,10 +263,8 @@ def simulate_disordered_tai_2x2(n1, n2, t_bar, N_cells, W_amp, W_time, gamma_los
     r_ex = 0.5 * (E_ex + 1j * Ht_ex / n2)
     phi_N = float(np.angle(r_ex / (t_ex + 1e-300)))
 
-    # 3. Effective temporal SSH Hamiltonian with non-Hermitian loss & chiral-breaking timing detuning (Yang et al. Eq. 1-3 + extensions)
-    # Intra-cell g1_j = n2_d/(n1_d+n2_d), inter-cell g2_j = n1_d/(n1_d+n2_d);
-    # Timing jitter dt_j/t_bar introduces phase detuning delta_j = (pi/2)*W_time*(v1 - v2) on sublattices (breaking chiral symmetry!),
-    # and uniform loss introduces -i*(gamma_loss * t_bar * (n1_d+n2_d)/4) on-site!
+    # Off-diagonal couplings from Yang et al. Eq. (3). The diagonal
+    # terms below use each sublattice's own timing error and duration.
     g1 = n2_d / (n1_d + n2_d)
     g2 = n1_d / (n1_d + n2_d)
     N_sites = 2 * N_cells
@@ -538,7 +283,7 @@ def simulate_disordered_tai_2x2(n1, n2, t_bar, N_cells, W_amp, W_time, gamma_los
         H_ssh[a, a] = det_a
         H_ssh[b, b] = det_b
 
-    # Compute Yang et al. real-space chiral winding nu_chiral (Eq. 5, bulk central half to avoid OBC edge!)
+    # Apply the projected winding formula on the central half of the chain.
     # Using biorthogonal spectral projectors P_+ (Re E > 0) and P_- (Re E < 0)
     ev, vr = np.linalg.eig(H_ssh)
     vl = np.linalg.inv(vr)
@@ -556,16 +301,8 @@ def simulate_disordered_tai_2x2(n1, n2, t_bar, N_cells, W_amp, W_time, gamma_los
     prod = Q_mp @ comm
     nu_chiral = float(np.real(np.trace(prod[i0:i1, i0:i1])) / (N_cells // 2))
 
-    # Non-Hermitian 1D chiral spectral localizer at temporal midpoint t0 = N_cells/2:
-    # L_kappa = kappa*(X - t0*I) @ Sigma_chiral + H_ssh (single-block chiral localizer: Hermitian when W_time=0 & gamma=0?
-    # Wait: canonical 1D chiral localizer for chiral S H S = -H is L_chi = (kappa*(X - t0) + i*H) @ S, or Hermitian
-    # L_2blk = [[0, kappa*(X-t0) - i*H], [kappa*(X-t0) + i*H, 0]] with chiral half-signature = (1/2)*Sig_R((kappa*(X-t0) + i*H)*S)!)
-    # Wait: check! Let S_ch = S_plus - S_minus = diag(+1,-1,+1,-1,...).
-    # For Hermitian chiral H (S_ch H S_ch = -H): M_loc = (kappa*(X - t0) - i*H) @ S_ch is STRICTLY HERMITIAN!
-    # Check: M_loc^dagger = S_ch (kappa*(X-t0) + i*H) = (kappa*(X-t0) - i*H) S_ch = M_loc!! YES!!
-    # And for non-Hermitian H (with loss/detuning), M_loc = (kappa*(X - t0) - i*H) @ S_ch is a non-Hermitian matrix whose
-    # real-part line-gapped signature nu_loc = 0.5 * (#{Re(eig) > 0} - #{Re(eig) < 0}) is a strict integer whenever
-    # its real-part gap mu_loc = min_i |Re(eig_i)| > 0 (and equals the bulk winding number in the clean/chiral limit!!)!
+    # Real-part signature of the surrogate chain. Only a diagnostic
+    # when chiral symmetry is broken. Centre the reference loss line.
     S_ch = S_plus - S_minus
     kappa = 0.05
     t0 = 0.5 * (N_cells - 1)
@@ -575,7 +312,7 @@ def simulate_disordered_tai_2x2(n1, n2, t_bar, N_cells, W_amp, W_time, gamma_los
     ev_loc = np.linalg.eigvals(M_loc)
     mu_loc = float(np.min(np.abs(ev_loc.real)))
     nu_loc = float(0.5 * (np.sum(ev_loc.real > 0) - np.sum(ev_loc.real < 0)))
-    # Sign convention check: for trivial g1 > g2 (W=0), nu_loc should be 0; for topological g2 > g1, |nu_loc| = 1!
+    # Report the absolute half-signature of the finite chain.
     return {
         "T_ratio": T_ratio, "phi_N": phi_N, "sgn_phi": int(np.sign(np.sin(phi_N))),
         "nu_chiral": nu_chiral, "nu_loc": abs(nu_loc), "mu_loc": mu_loc,
@@ -588,7 +325,7 @@ def simulate_disordered_tai_2x2(n1, n2, t_bar, N_cells, W_amp, W_time, gamma_los
 
 def main():
     t_start = time.time()
-    results = {"meta": {"description": "PC-012516 complete analytic + numerical verification suite"}}
+    results = {"meta": {"description": "PC-012516 field-resolved phases, local loss thresholds and finite-time diagnostics"}}
 
     # =======================================================================
     # BENCHMARK 0: Independent RK4 vs Matrix-Exponential Cross-Check & Convergence
@@ -601,7 +338,7 @@ def main():
         err = float(np.linalg.norm(M_rk - M_ex) / np.linalg.norm(M_ex))
         rk_conv.append({"n_steps": n_st, "rel_err_vs_expm": err, "det_err": float(abs(np.linalg.det(M_rk) - np.exp(-0.05 * 6.0)))})
         print(f"  RK4 n_steps={n_st:4d}: rel_err vs expm = {err:.3e}, Liouville det err = {rk_conv[-1]['det_err']:.3e}")
-    # Also test smooth cosine ramp (ramp_frac = 0.05, 0.15) to verify qualitative survival beyond step-function idealization!
+    # Local waveform control for ramp fractions 0.05 and 0.15.
     smooth_checks = []
     for rf in [0.0, 0.05, 0.15]:
         M_sm = M_lorentz_rk4(w=0.599, w0_1=1.5, w0_2=2.5, T1=3.0, T2=3.0, g=0.05, shift=0.0, n_steps=400, ramp_frac=rf)
@@ -617,56 +354,20 @@ def main():
     results["rk4_and_smooth_checks"] = {"rk4_convergence": rk_conv, "smooth_ramp": smooth_checks}
 
     # =======================================================================
-    # BENCHMARK 1: Part (i) - Biorthogonal Zak Phase Quantization & CBZ Theorem
-    # =======================================================================
-    print("\n=== BENCHMARK 1: Part (i) - Biorthogonal Zak Phase Quantization ===")
-    zak_disp_rows = []
-    for name, gu, sc, al in [
-        ("lossless_realBZ",        0.0, 0.0, 0.0),
-        ("unif_g0.6_realBZ",       0.6, 0.0, 0.0),
-        ("unif_g0.6_CBZ_a=g/2",    0.6, 0.0, 0.3),
-        ("unif_g1.2_CBZ_a=g/2",    1.2, 0.0, 0.6),
-        ("const_sig0.6_realBZ",    0.0, 0.6, 0.0),
-        ("const_sig0.6_CBZ_best",  0.0, 0.6, 0.2),
-        ("const_sig1.2_realBZ",    0.0, 1.2, 0.0),
-    ]:
-        r0 = zak_dispersionless_K2(1.0, 1.0, 3.0, 0.5, gu, sc, al, M=14, N_om=160, shift=0.0, band_rank=1)
-        r5 = zak_dispersionless_K2(1.0, 1.0, 3.0, 0.5, gu, sc, al, M=14, N_om=160, shift=0.5, band_rank=1)
-        diff = abs(((r5["theta_over_pi"] - r0["theta_over_pi"] + 1.0) % 2.0) - 1.0)
-        rec = {"case": name, "g_unif": gu, "sig_c": sc, "alpha_cbz": al, "sh0": r0, "sh05": r5, "delta_theta_over_pi": diff}
-        zak_disp_rows.append(rec)
-        print(f"  [Disp-less] {name:22s}: sh0={r0['theta_over_pi']:+.7f}pi (err={r0['dist_to_quantized']:.2e}), sh0.5={r5['theta_over_pi']:+.7f}pi, |Delta|/pi={diff:.6f}")
+    # BENCHMARK 1: matched field representations
+    print("\n=== BENCHMARK 1: Field-dependent Wilson loops ===")
+    results["part1_zak_quantization"] = benchmark_phases()
 
-    zak_lor_rows = []
-    # Clean lower-polariton isolated band 1 in Lorentz PTC (w0_1=1.5, w0_2=2.5, T=4.0, wp=1.0)
-    for g in [0.0, 0.02, 0.05, 0.10, 0.15, 0.25, 0.40]:
-        r0 = zak_lorentz_K2(4.0, 1.5, 2.5, 0.5, g, sig=0.0, wp=1.0, alpha_cbz=0.0, M=14, N_om=160, shift=0.0, band_rank=1)
-        r5 = zak_lorentz_K2(4.0, 1.5, 2.5, 0.5, g, sig=0.0, wp=1.0, alpha_cbz=0.0, M=14, N_om=160, shift=0.5, band_rank=1)
-        # Also test best CBZ shift alpha_cbz = g/4 (mean damping) to prove CBZ does NOT restore quantization in Lorentz PTC!
-        r0_cbz = zak_lorentz_K2(4.0, 1.5, 2.5, 0.5, g, sig=0.0, wp=1.0, alpha_cbz=0.25 * g, M=14, N_om=160, shift=0.0, band_rank=1)
-        diff = abs(((r5["theta_over_pi"] - r0["theta_over_pi"] + 1.0) % 2.0) - 1.0)
-        rec = {"g": g, "realBZ_sh0": r0, "realBZ_sh05": r5, "cbz_g4_sh0": r0_cbz, "delta_theta_over_pi": diff}
-        zak_lor_rows.append(rec)
-        print(f"  [Lorentz T=4] g={g:.2f}: realBZ sh0={r0['theta_over_pi']:+.6f}pi (drift={r0['dist_to_quantized']:.5f}pi), "
-              f"CBZ(g/4)={r0_cbz['theta_over_pi']:+.6f}pi (drift={r0_cbz['dist_to_quantized']:.5f}pi), |Delta|/pi={diff:.6f}")
-
-    # Convergence check in Fourier truncation M and BZ points N_om at g=0.05 (clean isolated band below g_EP=0.1025)
-    zak_conv = []
-    for M_tr, N_o in [(8, 80), (12, 120), (16, 200)]:
-        rc = zak_lorentz_K2(4.0, 1.5, 2.5, 0.5, 0.05, M=M_tr, N_om=N_o, shift=0.0, band_rank=1)
-        zak_conv.append({"M": M_tr, "N_om": N_o, "theta_over_pi": rc["theta_over_pi"], "drift_pi": rc["dist_to_quantized"]})
-    print(f"  [Zak convergence g=0.05]: {zak_conv}")
-    results["part1_zak_quantization"] = {"dispersionless": zak_disp_rows, "lorentz": zak_lor_rows, "convergence": zak_conv}
-
+    # BENCHMARK 2: momentum-resolved thresholds and finite-cycle observables
+    results["matter_gap_T4"] = benchmark_gap()
     # =======================================================================
-    # BENCHMARK 2: Part (ii) - Hopfield Loss-Selectivity Dichotomy (All 3 Gap Types!)
-    # =======================================================================
-    print("\n=== BENCHMARK 2: Part (ii) - Hopfield Loss-Selectivity Dichotomy & Temporal Interface States ===")
+    print("\n=== BENCHMARK 2: Part (ii) - Spectra and finite interface scans ===")
     gap_cases = [
         ("Dixon_photon_incomp_T16",  16.0, 0.215, 0.230, 0.222, [0.0, 0.01, 0.03, 0.05, 0.10, 0.20, 0.40]),
         ("Clean_photon_incomp_T6",    6.0, 0.570, 0.630, 0.599, [0.0, 0.02, 0.05, 0.10, 0.20, 0.40, 0.60]),
-        ("Hybrid_photon_incomp_T6",   6.0, 1.700, 1.815, 1.756, [0.0, 0.02, 0.05, 0.10, 0.15, 0.25, 0.40]),
-        ("Matter_incomp_T4",          4.0, 0.610, 0.640, 0.622, [0.0, 0.01, 0.02, 0.03, 0.05, 0.10, 0.20]),
+        ("Hybrid_photon_incomp_T6",   6.0, 1.700, 1.815, 1.756, [0.0, 0.02, 0.05, 0.10, 0.15, 0.25, 0.36, 0.38, 0.40, 0.46, 0.48]),
+        ("Matter_incomp_T4",          4.0, None, None, 0.622, [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.10, 0.1025, 0.20]),
+        ("Matter_incomp_T4_0749",     4.0, None, None, 0.749, [0.0, 0.05, 0.1025, 0.15, 0.20, 0.26, 0.27, 0.30, 0.34, 0.35]),
         ("Complete_gap_T6",           6.0, 0.920, 1.050, 0.983, [0.0, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30]),
     ]
     hopfield_results = {}
@@ -686,37 +387,47 @@ def main():
                 psi_N = np.linalg.matrix_power(sp1["M"], N_c) @ psi0_gen
                 ph, _, _ = exit_vacuum_phase(psi_N)
                 phi_Ns[N_c] = ph
-            # Temporal interface state with generic input at resonant w_c (for incomplete gaps) or w_mid (for complete)
-            if "Complete" not in gname:
-                w_c, ov_min = find_optimal_interface_w(w_lo, w_hi, 1.5, 2.5, 0.5 * T_tot, 0.5 * T_tot, g)
-                if not np.isfinite(ov_min):
-                    w_c = w_mid
-                iface_gen = simulate_temporal_interface_4x4(w_c, 1.5, 2.5, 0.5 * T_tot, 0.5 * T_tot, g, N1=20, N2=20, psi0=psi0_gen)
-                # Fine-tuned growing mode input
-                sp1_c = analyze_lorentz_mode_spectrum(w_c, 1.5, 2.5, 0.5 * T_tot, 0.5 * T_tot, g, shift=0.0)
-                iface_ft = simulate_temporal_interface_4x4(w_c, 1.5, 2.5, 0.5 * T_tot, 0.5 * T_tot, g, N1=20, N2=20, psi0=sp1_c["vr"][:, 0])
-            else:
-                w_c = w_mid
-                iface_gen = simulate_temporal_interface_4x4(w_c, 1.5, 2.5, 0.5 * T_tot, 0.5 * T_tot, g, N1=12, N2=12, psi0=psi0_gen)
-                # Fine-tuned input for complete gap: find linear combination of growing modes in PTC1 orthogonal to growing modes in PTC2!
-                # Solve [vl2[0]; vl2[1]] @ (alpha * vr1[:,0] + beta * vr1[:,1]) = 0 -> 2x2 matrix!
+            # Distinguish the labelled momentum from the overlap-search momentum.
+            # Use fixed w only for the two matter-like slices and the quartet.
+            N = 12 if "Complete" in gname else 20
+            w_c = w_mid
+            if w_lo is not None and "Complete" not in gname:
+                search_w, ov_min = find_optimal_interface_w(w_lo, w_hi, 1.5, 2.5, 0.5*T_tot, 0.5*T_tot, g)
+                if np.isfinite(ov_min):
+                    w_c = search_w
+            def interface(w, psi):
+                return simulate_temporal_interface_4x4(w, 1.5, 2.5, 0.5*T_tot, 0.5*T_tot,
+                                                       g, N1=N, N2=N, psi0=psi)
+
+            fixed = interface(w_mid, psi0_gen)
+            iface_gen = fixed if w_c == w_mid else interface(w_c, psi0_gen)
+            sp1_c = analyze_lorentz_mode_spectrum(w_c, 1.5, 2.5, 0.5*T_tot, 0.5*T_tot, g)
+            iframe = None
+            if sp1_c["is_real_dom"]:
+                iframe = interface(w_c, sp1_c["vr"][:, 0])
+            elif "Complete" in gname:
+                # Original SVD trial input. It minimizes the projection for
+                # the initial modal amplitudes, not after N periods.
                 A_ft = sp2["vl"][:2, :] @ sp1["vr"][:, :2]
                 _, _, vh = np.linalg.svd(A_ft)
                 psi_ft = sp1["vr"][:, :2] @ vh[-1, :].conj()
-                iface_ft = simulate_temporal_interface_4x4(w_c, 1.5, 2.5, 0.5 * T_tot, 0.5 * T_tot, g, N1=12, N2=12, psi0=psi_ft)
-
-            # Check gap-mode dominance in incomplete gaps
-            gap_dom = (sp1["lam_gap_max"] > sp1["lam_prop_max"]) if sp1["n_real"] == 2 else (sp1["lam_dom"] > 1.0)
+                iframe = interface(w_c, psi_ft)
+            gap_dom = (sp1["lam_gap_max"] > sp1["lam_prop_max"]) if sp1["n_real"] == 2 else None
             if sp1["is_real_dom"] and sp1["phi_inf"] is not None:
                 err_phi20 = abs(((phi_Ns[20] - sp1["phi_inf"] + np.pi) % (2 * np.pi)) - np.pi)
             else:
                 err_phi20 = None
             rec = {
-                "case": gname, "T": T_tot, "w_mid": w_mid, "w_c": w_c, "g": g,
+                "case": gname, "T": T_tot, "w_mid": w_mid, "w_c": w_c, "g": g, "N_each": N,
+                "fixed_contrast_min": fixed["contrast_min"],
+                "fixed_contrast_end": fixed["contrast_end"],
+                "fixed_post_floor": fixed["post_decay_best"],
                 "n_real": sp1["n_real"], "is_real_dom": sp1["is_real_dom"],
                 "lam_dom": sp1["lam_dom"], "lam_2": sp1["lam_2"],
-                "lam_gap_max": sp1["lam_gap_max"], "lam_gap_min": sp1["lam_gap_min"],
-                "lam_prop_max": sp1["lam_prop_max"], "gap_dominant": bool(gap_dom),
+                "lam_gap_max": sp1["lam_gap_max"] if gap_dom is not None else None,
+                "lam_gap_min": sp1["lam_gap_min"] if gap_dom is not None else None,
+                "lam_prop_max": sp1["lam_prop_max"] if gap_dom is not None else None,
+                "gap_dominant": gap_dom,
                 "phi_inf_1": sp1["phi_inf"], "sgn_phi_1": sp1["sgn_phi"],
                 "phi_inf_2": sp2["phi_inf"], "sgn_phi_2": sp2["sgn_phi"],
                 "phi_N5": phi_Ns[5], "phi_N10": phi_Ns[10], "phi_N20": phi_Ns[20], "phi_N40": phi_Ns[40],
@@ -725,9 +436,9 @@ def main():
                 "iface_gen_contrast_end": iface_gen["contrast_end"],
                 "iface_gen_post_floor": iface_gen["post_decay_best"],
                 "iface_gen_pre_growth": iface_gen["pre_growth"],
-                "iface_ft_contrast_min": iface_ft["contrast_min"],
-                "iface_ft_contrast_end": iface_ft["contrast_end"],
-                "iface_ft_post_floor": iface_ft["post_decay_best"],
+                "iface_ft_contrast_min": iframe["contrast_min"] if iframe else None,
+                "iface_ft_contrast_end": iframe["contrast_end"] if iframe else None,
+                "iface_ft_post_floor": iframe["post_decay_best"] if iframe else None,
                 "c_grow_2": iface_gen["c_grow_2"],
                 "liouville_err": sp1["liouville_err"],
             }
@@ -735,40 +446,35 @@ def main():
             hopfield_csv.append(rec)
             sgn_str = f"({sp1['sgn_phi']:+d},{sp2['sgn_phi']:+d})" if (sp1["is_real_dom"] and sp2["is_real_dom"]) else "N/A(cplx)"
             err_str = f"{err_phi20:.2e}" if err_phi20 is not None else "N/A"
-            print(f"      g={g:.2f}: w_c={w_c:.4f}, |lam_gap|=[{sp1['lam_gap_max']:.3f},{sp1['lam_gap_min']:.3f}], |lam_prop|={sp1['lam_prop_max']:.3f}, "
-                  f"dom={str(gap_dom):5s}, sgn(phi1,2)={sgn_str:9s}, |dphi20|={err_str:>8s}, "
-                  f"gen_Cmin={iface_gen['contrast_min']:6.2f}, Cend={iface_gen['contrast_end']:6.2f} (floor={iface_gen['post_decay_best']:.3f}), ft_C={iface_ft['contrast_min']:6.2f}")
+            print(f"      g={g:.4f}: w_c={w_c:.5f}  leading real={sp1['is_real_dom']}  "
+                  f"signs={sgn_str}  err20={err_str}  C_min={iface_gen['contrast_min']:.3f}")
         hopfield_results[gname] = rows
 
-    # Compute exact critical thresholds (g_dom, g_grow, g_EP) for each gap across g in [0, 15.0]!
+    # Growth at each fixed reference w. Do not track an assumed gap pair
+    # across a change of spectral type. T=4 uses the full scan above.
     thresholds = {}
-    gs_scan = np.unique(np.concatenate([np.linspace(0.0, 1.5, 601), np.geomspace(1.51, 20.0, 300)]))
-    for gname, T_tot, w_mid in [
-        ("Dixon_photon_incomp_T16", 16.0, 0.222),
-        ("Clean_photon_incomp_T6", 6.0, 0.599),
-        ("Hybrid_photon_incomp_T6", 6.0, 1.756),
-        ("Matter_incomp_T4", 4.0, 0.622),
-        ("Complete_gap_T6", 6.0, 0.983),
-    ]:
-        g_dom = None; g_grow = None; g_ep = None
-        for g in gs_scan:
-            sp = analyze_lorentz_mode_spectrum(w_mid, 1.5, 2.5, 0.5 * T_tot, 0.5 * T_tot, g, shift=0.0)
-            if g_grow is None and sp["lam_dom"] < 1.0:
-                g_grow = float(g)
-            if "Complete" not in gname:
-                if g_dom is None and sp["n_real"] == 2 and sp["lam_gap_max"] <= sp["lam_prop_max"]:
-                    g_dom = float(g)
-                if g_ep is None and sp["n_real"] < 2:
-                    g_ep = float(g)
-        thresholds[gname] = {"g_dom": g_dom, "g_grow": g_grow, "g_EP": g_ep}
-        print(f"  [Thresholds] {gname:24s}: g_dom={g_dom}, g_grow={g_grow}, g_EP={g_ep}")
+    for gname, T, _, _, w, _ in gap_cases:
+        def ev(g):
+            return np.linalg.eigvals(M_lorentz_cell(w, 1.5, 2.5, T/2, T/2, g))
+        def net(g):
+            return np.max(abs(ev(g))) - 1.
+        grid = np.arange(0., 6.001, .01)
+        right = next(i for i, g in enumerate(grid) if net(g) < 0)
+        grow = brentq(net, grid[right-1], grid[right])
+        entry = dict(w=w, T=T, first_unit_spectral_radius=grow)
+        if gname.startswith("Matter"):
+            row = next(r for r in results["matter_gap_T4"]["fixed_w"] if r["w"] == w)
+            entry.update(g_dom=row["g_dom"], g_close=row["g_close"])
+        if gname.startswith("Hybrid"):
+            entry.update(g_close=brentq(lambda g: discriminant(ev(g)), .55, .56))
+        thresholds[gname] = entry
     results["part2_hopfield_dichotomy"] = {"cases": hopfield_results, "thresholds": thresholds}
 
     # =======================================================================
     # BENCHMARK 3: Part (iii-A) - Finite Cycle Count N & Inter-PTC Mismatch Delta_m
     # =======================================================================
     print("\n=== BENCHMARK 3: Finite-N Phase Convergence & Inter-PTC Mismatch (Clean Photon Gap T=6, w=0.599) ===")
-    # 3a. Verify exact exponential convergence |phi_N - phi_inf| ~ |lam2/lam1|^N across g in {0.0, 0.05, 0.15}
+    # Compare finite-N errors to the spectral exponential envelope.
     finite_N_conv = {}
     psi0_gen = np.array([1.0, 1.0, 1.0, 1.0], dtype=complex)
     for g in [0.0, 0.05, 0.15]:
@@ -815,7 +521,7 @@ def main():
     # =======================================================================
     print("\n=== BENCHMARK 4: Yang et al. Temporal TAI under Combined Loss + Chiral-Breaking Timing Disorder ===")
     W0_exact = yang_et_al_tai_exact_Wc(2.0, 2.05)
-    print(f"  Reproducing Yang et al. (2612.23628) exact critical disorder W_0 = {W0_exact:.6f} (paper reports 1.758)")
+    print(f"  Numerical root of the Yang et al. (2612.23628) log-ratio criterion W_0 = {W0_exact:.6f} (paper reports 1.758)")
     t_bar = 1.0
     k0_yang = 0.5 * np.pi / t_bar
     rng = np.random.default_rng(20261225)
@@ -847,10 +553,10 @@ def main():
     # BENCHMARK 5: Part (iii-C) - Full 4x4 Combined Lorentz Dispersion + Loss + Temporal Disorder Phase Diagram
     # =======================================================================
     print("\n=== BENCHMARK 5: Full 4x4 Combined Lorentz Dispersion + Loss + Temporal Disorder (200 realizations/pt) ===")
-    # Base crystal: Clean_photon_incomp_T6 (w0_1=1.5, w0_2=2.5, T1=T2=3.0, w_c=0.599, N1=N2=16)
+    # Base crystal: Clean_photon_incomp_T6 (w0_1=1.5, w0_2=2.5, T1=T2=3.0, w_ref=0.599, N1=N2=16)
     # Random per-cell disorder: w0_1(j) = 1.5*(1 + W_dis*u1), w0_2(j) = 2.5*(1 + W_dis*u2),
     #                           T1(j) = 3.0*(1 + W_dis*v1),   T2(j) = 3.0*(1 + W_dis*v2),  u,v ~ U[-0.5, 0.5]
-    # Note: breaks BOTH periodicity AND time-inversion symmetry simultaneously while keeping Lorentz dispersion & loss!
+    # Each cell is palindromic. Independent cells break periodicity and generally global time symmetry.
     N_ens_4x4 = 200
     N_cyc = 16
     w_ref = 0.599
@@ -874,22 +580,19 @@ def main():
                 v1 = rng.uniform(-0.5, 0.5, N_cyc); v2 = rng.uniform(-0.5, 0.5, N_cyc)
                 M1_tot = np.eye(4, dtype=float)
                 psi = psi0_gen.copy()
-                # Also track 2 orthonormal vectors via QR for finite-time Lyapunov gap (Lambda_1 - Lambda_2)!
-                Q_qr = np.eye(4, 2, dtype=float)
-                lyap_sum = np.zeros(2)
                 norms = [1.0]
                 for j in range(N_cyc):
                     Mc = M_lorentz_cell(w_c_g, 1.5 * (1.0 + W_dis * u1[j]), 2.5 * (1.0 + W_dis * u2[j]),
                                         3.0 * (1.0 + W_dis * v1[j]), 3.0 * (1.0 + W_dis * v2[j]), g, shift=0.0)
                     psi = Mc @ psi
                     norms.append(float(np.linalg.norm(psi)))
-                    Q_qr, R_qr = np.linalg.qr(Mc @ Q_qr)
-                    lyap_sum += np.log(np.abs(np.diag(R_qr)) + 1e-300)
+                    M1_tot = Mc @ M1_tot
                 # Exit phase after N_cyc of PTC1
                 ph_N, _, _ = exit_vacuum_phase(psi)
                 if np.sign(np.sin(ph_N)) == sgn_clean:
                     sgn_hits += 1
-                lyap_gaps.append(float((lyap_sum[0] - lyap_sum[1]) / N_cyc))
+                singular = np.linalg.svd(M1_tot, compute_uv=False)
+                lyap_gaps.append(float(np.log(singular[0] / singular[1]) / N_cyc))
 
                 # Continue into N_cyc disordered cells of PTC2 (shift=0.5)
                 u1b = rng.uniform(-0.5, 0.5, N_cyc); u2b = rng.uniform(-0.5, 0.5, N_cyc)
@@ -921,8 +624,11 @@ def main():
     results["part3_combined_4x4_phase_diagram"] = phase_4x4_rows
 
     # Save JSON and CSVs
+    from revision_output import write_revision
+    write_revision(OUT_DIR, results)
     with open(os.path.join(OUT_DIR, "results_pc012516.json"), "w") as f:
-        json.dump(results, f, indent=2)
+        json.dump(results, f, indent=2, allow_nan=False)
+        f.write("\n")
     with open(os.path.join(OUT_DIR, "table_hopfield_dichotomy.csv"), "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(hopfield_csv[0].keys()))
         writer.writeheader()
