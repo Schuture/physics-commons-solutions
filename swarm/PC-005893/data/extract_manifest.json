@@ -1,0 +1,18 @@
+{
+  "godas_period": "1980-01 to 2025-12 (552 months)",
+  "soda_period": "1958-01 to 2008-12 (612 months)",
+  "overlap_period": "1980-01 to 2008-12 (348 months, 29 yr)",
+  "ncep_qnet_vs_godas_thflx_1980_2025": {
+    "nino4": {
+      "corr_anom": 0.5719,
+      "godas_mean_Wm2": 33.56,
+      "ncep_mean_Wm2": 35.28
+    },
+    "nino3": {
+      "corr_anom": 0.6169,
+      "godas_mean_Wm2": 66.33,
+      "ncep_mean_Wm2": 84.24
+    }
+  },
+  "extract_runtime_sec": 480.7
+}

@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""
+Master offline reproduction pipeline for PC-005893:
+"Mechanisms of Central-Pacific El Nino and its dynamical relation to Eastern-Pacific events"
+
+Runs strictly offline from submission/PC-005893/data/ (GODAS 1980-2025, SODA v2.2.4 1958-2008,
+4-dataset observational SST indices), executes Pillars A & B + built-in validation assertions,
+and writes submission/PC-005893/results_summary.json.
+
+Usage:
+  cd submission/PC-005893 && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 run_all.py
+"""
+import json
+import os
+import sys
+import time
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if os.getcwd() == SCRIPT_DIR:
+    os.chdir(os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..")))
+SCRIPTS_SUB = os.path.join(SCRIPT_DIR, "scripts")
+if SCRIPTS_SUB not in sys.path:
+    sys.path.insert(0, SCRIPTS_SUB)
+
+from importlib import import_module
+
+mod_a = import_module("02_heat_budget_and_bj")
+mod_b = import_module("03_coupled_lim_and_modes")
+
+
+def main():
+    t0 = time.time()
+    print("=== PC-005893 OFFLINE ANALYSIS PIPELINE ===")
+    with open("submission/PC-005893/data/extract_manifest.json") as f:
+        manifest = json.load(f)
+
+    pillar_a = mod_a.run_pillar_a(verbose=True)
+    print()
+    pillar_b = mod_b.run_pillar_b(verbose=True)
+
+    # Built-in physical & numerical verification assertions
+    g_cp_v = pillar_a["godas_1980_2025"]["first_year_onset_fix50_nino4"]["CP"]["terms"]["Vert_lin"]["mean"]
+    g_ep_v = pillar_a["godas_1980_2025"]["first_year_onset_fix50_nino3"]["EP"]["terms"]["Vert_lin"]["mean"]
+    s_cp_v = pillar_a["soda_1958_2008"]["first_year_onset_fix50_nino4"]["CP"]["terms"]["Vert_lin"]["mean"]
+    s_ep_v = pillar_a["soda_1958_2008"]["first_year_onset_fix50_nino3"]["EP"]["terms"]["Vert_lin"]["mean"]
+
+    assertions = {
+        "godas_nino3_clim_upwelling_positive": pillar_a["godas_1980_2025"]["sign_checks"]["nino3_clim_w50_mday"] > 0.15,
+        "soda_nino3_clim_upwelling_positive": pillar_a["soda_1958_2008"]["sign_checks"]["nino3_clim_w50_mday"] > 0.15,
+        "godas_budget_closure_r121_gt_060": (
+            pillar_a["godas_1980_2025"]["primary_fix50_nino4"]["closure"]["r_121"] > 0.60
+            and pillar_a["godas_1980_2025"]["primary_fix50_nino3"]["closure"]["r_121"] > 0.68
+        ),
+        "ep_vert_feedback_gt_10x_cp_in_both_reanalyses": (
+            (g_ep_v / max(abs(g_cp_v), 1e-4) > 10.0) and (s_ep_v / max(abs(s_cp_v), 1e-4) > 10.0)
+        ),
+        "overlap_sst_corr_gt_095": (
+            pillar_a["overlap_1980_2008_corr"]["nino4"]["T_anom"] > 0.95
+            and pillar_a["overlap_1980_2008_corr"]["nino3"]["T_anom"] > 0.95
+        ),
+        "offline_coarse_recomp_corr_gt_099": (
+            pillar_a["godas_1980_2025"]["offline_coarse_recomp_check"]["nino4_ZA_corr_coarse_vs_native"] > 0.99
+            and pillar_a["soda_1958_2008"]["offline_coarse_recomp_check"]["nino4_ZA_corr_coarse_vs_native"] > 0.99
+        ),
+        "synthetic_1mode_vs_2mode_separated": pillar_b["synthetic_ground_truth"]["cleanly_separated"],
+        "godas_cv_6mo_beats_persistence": (
+            pillar_b["godas_1980_2025"]["split_half_cv_skill"]["lead_6mo"]["Nino34"]["LIM_r"]
+            > pillar_b["godas_1980_2025"]["split_half_cv_skill"]["lead_6mo"]["Nino34"]["persist_r"]
+        ),
+        "soda_cv_6mo_beats_persistence": (
+            pillar_b["soda_1958_2008"]["split_half_cv_skill"]["lead_6mo"]["Nino34"]["LIM_r"]
+            > pillar_b["soda_1958_2008"]["split_half_cv_skill"]["lead_6mo"]["Nino34"]["persist_r"]
+        ),
+    }
+
+    print("\n=== VERIFICATION ASSERTIONS ===")
+    for k, v in assertions.items():
+        print(f"  {k}: {v}")
+
+    summary = dict(
+        manifest=manifest,
+        pillar_a_heat_budget_bj=pillar_a,
+        pillar_b_coupled_lim=pillar_b,
+        assertions=assertions,
+        runtime_seconds=round(time.time() - t0, 2),
+    )
+
+    out_path = "submission/PC-005893/results_summary.json"
+    with open(out_path, "w") as f:
+        json.dump(summary, f, indent=2)
+    print(f"\nWrote {out_path} in {summary['runtime_seconds']} s.")
+
+
+if __name__ == "__main__":
+    main()

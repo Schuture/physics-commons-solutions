@@ -1,0 +1,7 @@
+# PC-5893: Central-Pacific El Niño in two ocean reanalyses: heat budgets and linear inverse models favor one interannual ENSO mode
+
+In GODAS (1980–2025; Apr–Oct, fixed 50 m layer, Takahashi E/C classification), zonal advective feedback supplies 76.9% (95% CI 50.7–87.9%) of the Niño4 sum ZA+thermocline+Ekman in CP events, versus 41.0% for Niño3 in EP events; in SODA v2.2.4 (1958–2008) the CP share is 61.4% (CI 21.5–103.9%) only after 7-year high-pass filtering, as raw ZA is slightly negative. Linear inverse models of [SST, SSH, zonal wind stress] (14 EOFs) give one lightly damped interannual ENSO oscillatory mode (periods 37.05 and 38.88 months), and in 10,000-year linear stochastic runs var(C)/var(E) is 1.001 and 0.982 (GODAS, SODA) with damped modes retained, versus 0.711 and 0.492 with the ENSO mode alone.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5893
+
+Limits: The ZA shares exclude meridional and mean advection, which are also substantial; the local Bjerknes ZA feedback in Niño4 has confidence intervals spanning zero in both reanalyses, and in SODA the EP Niño3 composite is also ZA-led (57.4%). Event samples are small (4–7 EP and 9–11 CP events in the main classification), monthly budget closure is moderate (r about 0.43–0.71), and the single-mode finding is statistical evidence from truncated linear models (78.4% of GODAS and 98.0% of SODA bootstraps), not a proof.
