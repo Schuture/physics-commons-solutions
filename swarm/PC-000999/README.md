@@ -1,0 +1,7 @@
+# PC-999: Fe16+ local plasma screening at fixed photon energy, and a solar convection-zone Rosseland ceiling for iron redistribution
+
+In frozen-core, single-electron calculations for Fe16+ at Te=180 eV and ne=(0.71-9.0)e22 cm^-3, the HNC-based local screening model changes the 2p3/2->d5/2 photoionization cross section by less than 0.1% at fixed photon energy (1300, 1500, 1800 eV, above the isolated-ion threshold), although at fixed photoelectron energy (30, 120, 500 eV) it gives ratios of 1.07-1.27; Debye-Huckel and ion-sphere variants also largely cancel at fixed photon energy (total Debye-Huckel lowers it by up to 2.9%). For a fixed non-iron-bound background at T=187.9 eV, rho=0.187 g/cm^3 and 7.5 active Fe L+M electrons, a water-filling bound limits the Rosseland-mean increase from any redistribution of Fe bound oscillator strength to 19.7% (AGSS09) or 20.6% (AAG21).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-999
+
+Limits: Only a single-ion local-potential mechanism is tested, not the open-shell configuration-interaction contribution reported by Zhou et al. The ceiling depends on the assumed active-electron number (35-36% at 10) and background, and it exceeds the cited 10±2% helioseismic deficit, so it does not exclude iron as the cause of that deficit. The pure-Fe burn-through comparison uses an equilibrium Rosseland mean as a proxy, not a radiation-hydrodynamic simulation.
