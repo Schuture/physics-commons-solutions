@@ -18,7 +18,7 @@ Reproducible analysis script covering:
      limiting-case tests, and observational step-detectability power analysis.
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-010545/analyze_thermokarst.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 analyze_thermokarst.py
 """
 import json
 import math
@@ -411,6 +411,35 @@ def survival_hazard_curve(T_grid, lam0, lam1, dTdt, alpha, g_dist, n_theta=1600,
     return S
 
 
+def survival_hazard_curve_with_formation(
+    T_grid, lam0, lam1, dTdt, alpha, mu_m, sig_m,
+    form_ratio=0.0, form_mode="const", n_theta=1600, T_c=0.0, truncate_le_Tc=True
+):
+    """
+    Exact closed-form Theorem 2 extension with lake formation:
+      dA_theta / dT = (f(m) - lambda(m) * A_theta) / dTdt,  A_theta(T0) = 1.
+    Supports form_mode='const' (f = form_ratio * lam0 everywhere) and
+    form_mode='permafrost_only' (f = form_ratio * lam0 for m < T_c, else 0).
+    """
+    T0 = T_grid[0]
+    u = (np.arange(n_theta) + 0.5) / n_theta
+    if truncate_le_Tc:
+        u = u * stats.norm.cdf(T_c, loc=mu_m, scale=sig_m)
+    theta = stats.norm.ppf(u, loc=mu_m, scale=sig_m)
+    T_cross = T0 + (T_c - theta) / alpha
+    f0 = form_ratio * lam0
+    f1 = f0 if form_mode == "const" else 0.0
+    TT = T_grid[:, None]
+    TC = T_cross[None, :]
+    dur0 = np.maximum(0.0, np.minimum(TT, TC) - T0)
+    A_below = (1.0 - f0 / lam0) * np.exp(-lam0 * dur0 / dTdt) + (f0 / lam0)
+    dur1 = np.maximum(0.0, TT - np.maximum(T0, TC))
+    A_start1 = np.where(TC <= T0, 1.0, A_below)
+    A_above = (A_start1 - f1 / lam1) * np.exp(-lam1 * dur1 / dTdt) + (f1 / lam1)
+    A_mat = np.where(TT <= TC, A_below, A_above)
+    return np.mean(A_mat, axis=1)
+
+
 def theorem2_exact_and_convergence():
     """
     Theorem 2: Survival-hazard cliff analysis + quadrature convergence table (+1 refinement beyond).
@@ -503,15 +532,28 @@ def theorem2_exact_and_convergence():
             "max_drop_frac_w05": m_05["max_drop_frac"],
         })
 
-    # Bimodal test: what fraction f_crit in a narrow band (-6 C, sigma=0.5 C) vs background (-7 C, sigma=4 C)
-    # is needed for R(w=0.5 C) >= 3.0?
+    # Bimodal test: narrow band (-6 C or -3 C, sigma=0.5 C) vs background (-7 C, sigma=4 C),
+    # comparing no-formation (gamma=0) and balanced formation (gamma=1)
     bimodal_curve = []
+    Sn_m6_f1 = survival_hazard_curve_with_formation(T_std, 3.82e-3, 3.82e-3 * 10.9, 0.02, 3.0, -6.0, 0.5, form_ratio=1.0, truncate_le_Tc=True)
+    Sb_m7_f1 = survival_hazard_curve_with_formation(T_std, 3.82e-3, 3.82e-3 * 10.9, 0.02, 3.0, -7.0, 4.0, form_ratio=1.0, truncate_le_Tc=True)
     for f1 in np.linspace(0.0, 1.0, 21):
         S_bi = survival_hazard_curve(
             T_std, 3.82e-3, 3.82e-3 * 10.9, 0.02, 3.0, "bimodal", 1600,
             {"mu1": -6.0, "s1": 0.5, "mu2": -7.0, "s2": 4.0, "f1": float(f1)}
         )
-        bimodal_curve.append({"f_narrow": float(f1), "R_w05": slope_amplification(T_std, S_bi, 0.5)["R_w"], "S_end": float(S_bi[-1])})
+        S_bi_m3 = survival_hazard_curve(
+            T_std, 3.82e-3, 3.82e-3 * 10.9, 0.02, 3.0, "bimodal", 1600,
+            {"mu1": -3.0, "s1": 0.5, "mu2": -7.0, "s2": 4.0, "f1": float(f1)}
+        )
+        S_bi_f1 = float(f1) * Sn_m6_f1 + (1.0 - float(f1)) * Sb_m7_f1
+        bimodal_curve.append({
+            "f_narrow": float(f1),
+            "R_w05": slope_amplification(T_std, S_bi, 0.5)["R_w"],
+            "R_w05_m3_noform": slope_amplification(T_std, S_bi_m3, 0.5)["R_w"],
+            "R_w05_m6_form1": slope_amplification(T_std, S_bi_f1, 0.5)["R_w"],
+            "S_end": float(S_bi[-1]),
+        })
 
     # Also test uniform distribution & compare against exact closed-form adiabatic bound
     # Uniform on [-12, 0], centered at -6 C (half-width 6 C -> std = 6/sqrt(3)=3.46 C)
@@ -998,24 +1040,25 @@ def validate_reinken_tlm():
     return out
 
 
-def build_panarctic_population(mode="thermokarst_ice_rich"):
+DEFAULT_MAAT_SPECS = {
+    "T1_Western_Siberia": {"C": (-9.0, 2.5), "D": (-3.5, 1.5), "S": (-1.5, 1.0), "I": (-0.5, 0.8)},
+    "T2_Eastern_Siberia": {"C": (-11.5, 2.5), "D": (-4.0, 1.5), "S": (-2.0, 1.0), "I": (-0.5, 0.8)},
+    "T3_Alaska":          {"C": (-8.5, 3.0), "D": (-2.5, 1.5), "S": (-1.0, 1.0), "I": (-0.5, 0.8)},
+    "T4_Eastern_Canada":  {"C": (-7.5, 2.5), "D": (-3.0, 1.5), "S": (-1.0, 1.0), "I": (0.0, 0.8)},
+}
+DEFAULT_ZONE_MULT = {"C": 0.7, "D": 2.0, "S": 1.3, "I": 1.0}
+DEFAULT_TK_MULT = 2.5
+
+
+def build_panarctic_population(mode="thermokarst_ice_rich", maat_specs=None, zone_mult=None, tk_mult=None):
     """
     Construct calibrated pan-Arctic lake-sector population from Nitze (2018) Table 1 (T1-T4),
-    Chen (2023) size-class shares/hazards, and representative lowland permafrost MAAT bands.
-    Returns arrays of transect/class weights, baseline growth drift mu_g, baseline drainage hazard lam0,
-    MAAT mean and spread.
+    Chen (2023) size-class shares/hazards, and explicit assumption-labeled baseline MAAT bands
+    and zone/thermokarst hazard multipliers.
     """
     tr = DATA["nitze_2018"]["transects"]
     c_sc = DATA["chen_2023"]["size_classes"]
-    # Representative baseline MAAT (deg C) and intra-transect spread (deg C) across T1-T4 lowlands
-    # (Anchored to literature ranges: e.g. Nitze 2020 ground temp -3.5 to -0.8 C in NW AK;
-    #  continuous Siberia -14 to -6 C; discontinuous W. Siberia -5 to -1 C; E. Canada -8 to +1 C)
-    maat_specs = {
-        "T1_Western_Siberia": {"C": (-9.0, 2.5), "D": (-3.5, 1.5), "S": (-1.5, 1.0), "I": (-0.5, 0.8)},
-        "T2_Eastern_Siberia": {"C": (-11.5, 2.5), "D": (-4.0, 1.5), "S": (-2.0, 1.0), "I": (-0.5, 0.8)},
-        "T3_Alaska":          {"C": (-8.5, 3.0), "D": (-2.5, 1.5), "S": (-1.0, 1.0), "I": (-0.5, 0.8)},
-        "T4_Eastern_Canada":  {"C": (-7.5, 2.5), "D": (-3.0, 1.5), "S": (-1.0, 1.0), "I": (0.0, 0.8)},
-    }
+    maat_specs = DEFAULT_MAAT_SPECS if maat_specs is None else maat_specs
     # Size class area shares and annual hazard (from Chen 2023 2001-2020 mean scaled by class ratio)
     lam_pan_20yr = DATA["chen_2023"]["drained_2001_2020"] / (DATA["chen_2023"]["total_lakes_gt_1ha"] * 20.0)
     overall_dens = c_sc["overall_lake_wise_density_1984_2020"]
@@ -1024,16 +1067,15 @@ def build_panarctic_population(mode="thermokarst_ice_rich"):
         ("medium", c_sc["medium_10_100_ha"]["area_share"], lam_pan_20yr * c_sc["medium_10_100_ha"]["lake_wise_density_1984_2020"] / overall_dens),
         ("large",  c_sc["large_gt_100_ha"]["area_share"], lam_pan_20yr * c_sc["large_gt_100_ha"]["lake_wise_density_1984_2020"] / overall_dens),
     ]
-    # Chen (2023) reports discontinuous / very-likely-TK densities are ~2-3x average
-    zone_mult = {"C": 0.7, "D": 2.0, "S": 1.3, "I": 1.0}
-    tk_mult = 2.5 if mode == "thermokarst_ice_rich" else 1.0
+    # Explicit modeling assumptions qualitatively motivated by Chen (2023) Fig. 1h / Fig. 4
+    zone_mult = DEFAULT_ZONE_MULT if zone_mult is None else zone_mult
+    if tk_mult is None:
+        tk_mult = DEFAULT_TK_MULT if mode == "thermokarst_ice_rich" else 1.0
 
     groups = []
     for tname, td in tr.items():
         # Estimate high+med ice fraction for each transect when filtering to thermokarst-prone lakes
         ice_frac = (td["High_ice"]["area_2014_km2"] + td["Med_ice"]["area_2014_km2"]) / td["overall"]["area_2014_km2"]
-        # Use transect annual net rate to set baseline growth drift mu_g = net_rate + lam_eff
-        net_ann = (td["overall"]["net_km2"] / td["overall"]["area_2014_km2"]) / 15.0
         for z in ["C", "D", "S", "I"]:
             az = td[z]["area_2014_km2"]
             if az <= 0:
@@ -1045,8 +1087,7 @@ def build_panarctic_population(mode="thermokarst_ice_rich"):
             mu_m, sig_m = maat_specs[tname][z]
             for sname, s_share, s_lam in size_specs:
                 lam0 = s_lam * zone_mult[z] * tk_mult
-                # Calibrate growth drift slightly positive/negative from observed Nitze 2018 loss/growth
-                # Clamp to physically realistic range [-0.005, +0.005] yr^-1
+                # Observed Nitze (2018) gross annual water-gain rate, clamped to [0, 0.01] yr^-1
                 g_ann = max(0.0, min(0.01, (td[z]["growth_km2"] / az) / 15.0))
                 groups.append({
                     "transect": tname, "zone": z, "size": sname,
@@ -1062,19 +1103,141 @@ def build_panarctic_population(mode="thermokarst_ice_rich"):
     return groups
 
 
+def _eval_formation_rate(form_mode, form_ratio, m_val, lam0_val, g_orig_val, T_mid=0.0, theta_init=None, J=10.9):
+    """Compute area-equivalent lake formation rate f_i (yr^-1) for each stratum."""
+    if form_ratio <= 0.0:
+        return np.zeros_like(lam0_val)
+    if form_mode == "const":
+        return form_ratio * lam0_val
+    elif form_mode == "permafrost_only":
+        return np.where(m_val < 0.0, form_ratio * lam0_val, 0.0)
+    elif form_mode == "permafrost_ramp":
+        return np.where(m_val < 0.0, form_ratio * lam0_val * (1.0 + 0.5 * T_mid), 0.0)
+    elif form_mode == "const_init_balance":
+        lam_init = np.where(theta_init < 0.0, lam0_val, lam0_val * J)
+        return form_ratio * lam_init
+    elif form_mode == "nitze_gain_const":
+        return form_ratio * g_orig_val
+    elif form_mode == "nitze_gain_pf":
+        return np.where(m_val < 0.0, form_ratio * g_orig_val, 0.0)
+    raise ValueError(f"Unknown form_mode: {form_mode}")
+
+
+def panarctic_meanfield_eval(
+    groups, T_max=4.0, dTdt=0.02, dt=1.0, alpha=3.0, J=10.9, hazard_scale=10.0,
+    include_growth=False, maat_scale=1.0, maat_shift=0.0, n_theta=24,
+    force_single_maat=None, form_ratio=0.0, form_mode="const",
+    zone_mult_override=None, tk_mult_override=None, truncate_zero=False,
+    equalize_transects=False
+):
+    """Exact mean-field pan-Arctic integrator (matches run_panarctic_ensemble A_mf exactly)."""
+    n_warm = int(round((T_max / dTdt) / dt))
+    t_arr = np.arange(n_warm + 1) * dt
+    T_arr = dTdt * t_arr
+    n_g = len(groups)
+    n_gt = n_g * n_theta
+    lam0_gt = np.empty(n_gt)
+    g_gt = np.empty(n_gt)
+    g_orig_gt = np.empty(n_gt)
+    theta_gt = np.empty(n_gt)
+    w_gt = np.empty(n_gt)
+    u_mid = (np.arange(n_theta) + 0.5) / n_theta
+    z_mid = stats.norm.ppf(u_mid)
+    eq_maat = {"C": (-9.0, 2.5), "D": (-3.0, 1.5), "S": (-1.5, 1.0), "I": (-0.5, 0.8)}
+    for gi, g in enumerate(groups):
+        sl = slice(gi * n_theta, (gi + 1) * n_theta)
+        l0 = g["lam0"] * hazard_scale
+        if zone_mult_override is not None:
+            l0 = l0 / DEFAULT_ZONE_MULT[g["zone"]] * zone_mult_override[g["zone"]]
+        if tk_mult_override is not None:
+            l0 = l0 / DEFAULT_TK_MULT * tk_mult_override
+        lam0_gt[sl] = l0
+        g_orig_gt[sl] = g["g_ann"]
+        g_gt[sl] = g["g_ann"] if include_growth else 0.0
+        if force_single_maat is not None:
+            mu_m, sig_m = force_single_maat
+        elif equalize_transects:
+            mu_m, sig_m = eq_maat[g["zone"]]
+            mu_m += maat_shift
+            sig_m = max(0.05, sig_m * maat_scale)
+        else:
+            mu_m = g["mu_MAAT"] + maat_shift
+            sig_m = max(0.05, g["sigma_MAAT"] * maat_scale)
+        if truncate_zero:
+            cdf_cap = stats.norm.cdf(0.0, loc=mu_m, scale=sig_m)
+            if cdf_cap < 1e-6:
+                theta_gt[sl] = -0.01
+            else:
+                theta_gt[sl] = stats.norm.ppf(u_mid * cdf_cap, loc=mu_m, scale=sig_m)
+        else:
+            theta_gt[sl] = mu_m + sig_m * z_mid
+        w_gt[sl] = g["weight"] / n_theta
+
+    A_mf = np.empty(n_warm + 1)
+    A_mf[0] = 1.0
+    if not include_growth:
+        alive_mf = np.ones(n_gt)
+        for k in range(n_warm):
+            T_mid = 0.5 * (T_arr[k] + T_arr[k + 1])
+            m_mid = theta_gt + alpha * T_mid
+            lam_mid = np.where(m_mid < 0.0, lam0_gt, lam0_gt * J)
+            f_mid = _eval_formation_rate(form_mode, form_ratio, m_mid, lam0_gt, g_orig_gt, T_mid, theta_gt, J)
+            em = np.exp(-lam_mid * dt)
+            alive_mf = alive_mf * em + np.where(lam_mid > 1e-12, (f_mid / lam_mid) * (1.0 - em), f_mid * dt)
+            A_mf[k + 1] = float(alive_mf @ w_gt)
+    else:
+        N_mf = np.ones(n_gt)
+        A_s_mf = np.ones(n_gt)
+        for k in range(n_warm):
+            T_mid = 0.5 * (T_arr[k] + T_arr[k + 1])
+            m_mid = theta_gt + alpha * T_mid
+            lam_mid = np.where(m_mid < 0.0, lam0_gt, lam0_gt * J)
+            f_mid = _eval_formation_rate(form_mode, form_ratio, m_mid, lam0_gt, g_orig_gt, T_mid, theta_gt, J)
+            em = np.exp(-lam_mid * dt)
+            a_bar = np.where(N_mf > 1e-12, A_s_mf / np.maximum(N_mf, 1e-12), 1.0)
+            a_grown = 2.0 / (1.0 + (2.0 / np.clip(a_bar, 1e-9, 1.999999) - 1.0) * np.exp(-g_gt * dt))
+            N_surv = N_mf * em
+            N_new = np.where(lam_mid > 1e-12, (f_mid / lam_mid) * (1.0 - em), f_mid * dt)
+            a_new = 2.0 / (1.0 + 1.0 * np.exp(-0.5 * g_gt * dt))
+            N_mf = N_surv + N_new
+            A_s_mf = N_surv * a_grown + N_new * a_new
+            A_mf[k + 1] = float(A_s_mf @ w_gt)
+
+    m = slope_amplification(T_arr, A_mf, w=0.5)
+    a_end = float(A_mf[-1])
+    if 0.0 < a_end < 1.0:
+        x_m = -math.log(a_end)
+        R_depl = slope_amplification(T_arr, np.exp(-x_m * T_arr / T_max), w=0.5)["R_w"]
+    else:
+        R_depl = 1.0
+    return {
+        "lam0_weighted_mean": float(lam0_gt @ w_gt),
+        "A_max": float(np.max(A_mf)),
+        "A_end_4C": a_end,
+        "R_w05": m["R_w"],
+        "R_gross_w05": m["R_w_gross"],
+        "R_matched_depletion_w05": float(R_depl),
+        "R_excess_vs_depletion": float(m["R_w"] / R_depl) if R_depl > 0 else np.nan,
+        "T_star": m["T_star"],
+        "max_drop_frac": m["max_drop_frac"],
+    }
+
+
 def run_panarctic_ensemble(
     groups, N_lakes=20000, M_ens=200, T_max=4.0, dTdt=0.02, dt=1.0, alpha=3.0,
     J=10.9, hazard_scale=1.0, K_eff=21, cv_reg=0.0, phi_ar1=0.0, R0_cascade=0.0,
     R0_rising=False, cascade_cap_frac=0.05, include_growth=False, seed=0, maat_scale=1.0,
-    maat_shift=0.0, hold_plateau_yr=0.0, n_theta=16, force_single_maat=None
+    maat_shift=0.0, hold_plateau_yr=0.0, n_theta=16, force_single_maat=None,
+    form_ratio=0.0, form_mode="const", truncate_zero=False
 ):
     """
     Fast, exact stratified multi-region pan-Arctic lake ensemble simulator (calibrated to
-    Nitze 2018, Chen 2023, Nitze 2020, Reinken 2026 growth/drainage structure).
+    Nitze 2018, Chen 2023, Nitze 2020, Reinken 2026 growth/drainage/formation structure).
 
-    Uses exact Binomial draws over (group, MAAT-stratum, synoptic-sector) integer lake counts,
-    which is distributionally identical to simulating N_lakes individual Bernoulli lakes while
-    allowing refinement all the way to the real Chen (2023) count N_lakes = 5,830,000!
+    Uses exact Binomial survival + exact continuous-time Poisson-thinning births over
+    (group, MAAT-stratum, synoptic-sector) integer lake counts, which is distributionally
+    identical to simulating N_lakes individual birth-death lakes while allowing refinement
+    all the way to the real Chen (2023) count N_lakes = 5,830,000!
     """
     rng = np.random.default_rng(seed)
     n_warm = int(round((T_max / dTdt) / dt))
@@ -1083,14 +1246,13 @@ def run_panarctic_ensemble(
     t_arr = np.arange(n_steps + 1) * dt
     T_arr = np.minimum(T_max, dTdt * t_arr)
 
-    K_active = K_eff if cv_reg > 0.0 or R0_cascade > 0.0 else 1
+    K_active = K_eff if cv_reg > 0.0 or R0_cascade > 0.0 or R0_rising else 1
     # Build stratified cells: (group, theta_bin) for exact mean-field, and x K_active for MC
-    wts_g = np.array([g["weight"] for g in groups])
     n_g = len(groups)
-    # Build (n_g * n_theta) cells
     n_gt = n_g * n_theta
     lam0_gt = np.empty(n_gt)
     g_gt = np.empty(n_gt)
+    g_orig_gt = np.empty(n_gt)
     theta_gt = np.empty(n_gt)
     w_gt = np.empty(n_gt)
     u_mid = (np.arange(n_theta) + 0.5) / n_theta
@@ -1098,37 +1260,55 @@ def run_panarctic_ensemble(
     for gi, g in enumerate(groups):
         sl = slice(gi * n_theta, (gi + 1) * n_theta)
         lam0_gt[sl] = g["lam0"] * hazard_scale
+        g_orig_gt[sl] = g["g_ann"]
         g_gt[sl] = g["g_ann"] if include_growth else 0.0
         if force_single_maat is not None:
             mu_m, sig_m = force_single_maat
         else:
             mu_m = g["mu_MAAT"] + maat_shift
             sig_m = max(0.05, g["sigma_MAAT"] * maat_scale)
-        theta_gt[sl] = mu_m + sig_m * z_mid
+        if truncate_zero:
+            cdf_cap = stats.norm.cdf(0.0, loc=mu_m, scale=sig_m)
+            theta_gt[sl] = stats.norm.ppf(u_mid * cdf_cap, loc=mu_m, scale=sig_m) if cdf_cap >= 1e-6 else -0.01
+        else:
+            theta_gt[sl] = mu_m + sig_m * z_mid
         w_gt[sl] = g["weight"] / n_theta
 
     # 1. Exact mean-field curve (N -> inf, zero shocks, zero cascade)
-    # Aligned exactly with MC: surviving lake fraction decays via exp(-lam*dt),
-    # while surviving lake mean area follows exact logistic solution of da/dt = g*a*(1 - a/2).
     A_mf = np.empty(n_steps + 1)
-    alive_mf = np.ones(n_gt)
-    area_mf = np.ones(n_gt)
     A_mf[0] = 1.0
-    for k in range(n_steps):
-        T_mid = 0.5 * (T_arr[k] + T_arr[k + 1])
-        lam_mid = np.where(theta_gt + alpha * T_mid < 0.0, lam0_gt, lam0_gt * J)
-        if include_growth:
-            area_mf = 2.0 / (1.0 + (2.0 / area_mf - 1.0) * np.exp(-g_gt * dt))
-        alive_mf = alive_mf * np.exp(-lam_mid * dt)
-        A_mf[k + 1] = float((alive_mf * area_mf) @ w_gt)
+    if not include_growth:
+        alive_mf = np.ones(n_gt)
+        for k in range(n_steps):
+            T_mid = 0.5 * (T_arr[k] + T_arr[k + 1])
+            m_mid = theta_gt + alpha * T_mid
+            lam_mid = np.where(m_mid < 0.0, lam0_gt, lam0_gt * J)
+            f_mid = _eval_formation_rate(form_mode, form_ratio, m_mid, lam0_gt, g_orig_gt, T_mid, theta_gt, J)
+            em = np.exp(-lam_mid * dt)
+            alive_mf = alive_mf * em + np.where(lam_mid > 1e-12, (f_mid / lam_mid) * (1.0 - em), f_mid * dt)
+            A_mf[k + 1] = float(alive_mf @ w_gt)
+    else:
+        N_mf = np.ones(n_gt)
+        A_s_mf = np.ones(n_gt)
+        for k in range(n_steps):
+            T_mid = 0.5 * (T_arr[k] + T_arr[k + 1])
+            m_mid = theta_gt + alpha * T_mid
+            lam_mid = np.where(m_mid < 0.0, lam0_gt, lam0_gt * J)
+            f_mid = _eval_formation_rate(form_mode, form_ratio, m_mid, lam0_gt, g_orig_gt, T_mid, theta_gt, J)
+            em = np.exp(-lam_mid * dt)
+            a_bar = np.where(N_mf > 1e-12, A_s_mf / np.maximum(N_mf, 1e-12), 1.0)
+            a_grown = 2.0 / (1.0 + (2.0 / np.clip(a_bar, 1e-9, 1.999999) - 1.0) * np.exp(-g_gt * dt))
+            N_surv = N_mf * em
+            N_new = np.where(lam_mid > 1e-12, (f_mid / lam_mid) * (1.0 - em), f_mid * dt)
+            a_new = 2.0 / (1.0 + 1.0 * np.exp(-0.5 * g_gt * dt))
+            N_mf = N_surv + N_new
+            A_s_mf = N_surv * a_grown + N_new * a_new
+            A_mf[k + 1] = float(A_s_mf @ w_gt)
 
     # 2. Allocate integer lake counts across (n_gt, K_active) summing to N_lakes
-    # Exact largest-remainder allocation (or float expected share weights for area normalization)
     w_mat = np.broadcast_to(w_gt[:, None] / K_active, (n_gt, K_active)).copy()
     float_cnt = w_mat * N_lakes
     base_cnt = np.floor(float_cnt).astype(np.int64)
-    # Keep per-cell area weight proportional to true stratum weight / cell count when count > 0
-    # When N_lakes is small relative to n_gt*K_active, sample multinomially once to avoid empty-rounding bias
     if N_lakes < 5 * n_gt * K_active:
         p_flat = w_mat.ravel()
         p_flat /= p_flat.sum()
@@ -1143,22 +1323,19 @@ def run_panarctic_ensemble(
         cnt_init = base_cnt
         w_per_lake = np.where(cnt_init > 0, w_mat / np.maximum(cnt_init, 1), 0.0)
 
-    # Flatten only nonzero cells for blazing speed!
     nz_gt, nz_sec = np.nonzero(cnt_init)
     n_cells = len(nz_gt)
     lam0_c = lam0_gt[nz_gt]
     g_c = g_gt[nz_gt]
+    g_orig_c = g_orig_gt[nz_gt]
     theta_c = theta_gt[nz_gt]
     cnt0_c = cnt_init[nz_gt, nz_sec]
     w_c = w_per_lake[nz_gt, nz_sec]
-    # Precompute sector membership lists (only needed if R0_cascade > 0 or R0_rising)
     need_sec = (R0_cascade > 0.0) or R0_rising
     sec_cell_idx = [np.flatnonzero(nz_sec == s) for s in range(K_active)] if need_sec else None
     sec_tot_init = [int(np.sum(cnt0_c[idx])) for idx in sec_cell_idx] if need_sec else None
 
-    # Precompute crossing mask / base hazard per step
     T_mids = 0.5 * (T_arr[:-1] + T_arr[1:])
-    # Cox AR(1) setup
     if cv_reg > 0.0:
         sig_ln = math.sqrt(math.log(1.0 + cv_reg**2))
         mu_ln = -0.5 * sig_ln**2
@@ -1167,86 +1344,85 @@ def run_panarctic_ensemble(
     A_ens = np.empty((M_ens, n_steps + 1))
     A_ens[:, 0] = 1.0
 
-    if not include_growth:
-        # Pure abrupt-drainage ensemble: exact Binomial draws over alive counts!
-        # Hold each annual Cox shock constant over each 1-yr calendar interval when dt < 1.0.
-        chunk = 40
-        for m0 in range(0, M_ens, chunk):
-            m1 = min(M_ens, m0 + chunk)
-            mc = m1 - m0
-            alive = np.broadcast_to(cnt0_c, (mc, n_cells)).copy()
+    # Exact RNG sequence preserved when form_ratio == 0.0 so original scenarios match bit-for-bit
+    chunk = 40
+    for m0 in range(0, M_ens, chunk):
+        m1 = min(M_ens, m0 + chunk)
+        mc = m1 - m0
+        alive = np.broadcast_to(cnt0_c, (mc, n_cells)).copy()
+        a_bar_mc = np.ones((mc, n_cells)) if include_growth else None
+        if cv_reg > 0.0:
+            gs = rng.normal(mu_ln, sig_ln, size=(mc, K_active))
+            prev_yr = 0
+        for k in range(n_steps):
+            m_mid = theta_c + alpha * T_mids[k]
+            lam_base = np.where(m_mid < 0.0, lam0_c, lam0_c * J)
             if cv_reg > 0.0:
-                gs = rng.normal(mu_ln, sig_ln, size=(mc, K_active))
-                prev_yr = 0
-            for k in range(n_steps):
-                lam_base = np.where(theta_c + alpha * T_mids[k] < 0.0, lam0_c, lam0_c * J)
-                if cv_reg > 0.0:
-                    cur_yr = int(math.floor(0.5 * (t_arr[k] + t_arr[k + 1])))
-                    if cur_yr > prev_yr:
-                        for _ in range(cur_yr - prev_yr):
-                            gs = mu_ln + phi_ar1 * (gs - mu_ln) + rng.normal(0.0, innov_sd, size=(mc, K_active))
-                        prev_yr = cur_yr
-                    shock = np.exp(gs)[:, nz_sec]
-                    p_dr = -np.expm1(-lam_base * shock * dt)
+                cur_yr = int(math.floor(0.5 * (t_arr[k] + t_arr[k + 1])))
+                if cur_yr > prev_yr:
+                    for _ in range(cur_yr - prev_yr):
+                        gs = mu_ln + phi_ar1 * (gs - mu_ln) + rng.normal(0.0, innov_sd, size=(mc, K_active))
+                    prev_yr = cur_yr
+                shock = np.exp(gs)[:, nz_sec]
+                lam_eff = lam_base * shock
+                p_dr = -np.expm1(-lam_eff * dt)
+            else:
+                lam_eff = np.broadcast_to(lam_base, (mc, n_cells))
+                p_dr = np.broadcast_to(-np.expm1(-lam_base * dt), (mc, n_cells))
+            drained = rng.binomial(alive, p_dr)
+            alive_surv = alive - drained
+            if form_ratio > 0.0:
+                f_base = _eval_formation_rate(form_mode, form_ratio, m_mid, lam0_c, g_orig_c, T_mids[k], theta_c, J)
+                mu_birth = cnt0_c * np.where(lam_eff > 1e-12, (f_base / lam_eff) * p_dr, f_base * dt)
+                births = rng.poisson(mu_birth)
+            else:
+                births = None
+
+            if include_growth:
+                a_grown = 2.0 / (1.0 + (2.0 / np.clip(a_bar_mc, 1e-9, 1.999999) - 1.0) * np.exp(-g_c * dt))
+                if births is not None:
+                    a_new = 2.0 / (1.0 + 1.0 * np.exp(-0.5 * g_c * dt))
+                    alive = alive_surv + births
+                    tot_area_c = alive_surv * a_grown + births * a_new
+                    a_bar_mc = np.where(alive > 0, tot_area_c / np.maximum(alive, 1), 1.0)
                 else:
-                    p_dr = np.broadcast_to(-np.expm1(-lam_base * dt), (mc, n_cells))
-                drained = rng.binomial(alive, p_dr)
-                alive -= drained
-                if R0_cascade > 0.0 or R0_rising:
-                    # If R0_rising, ramp R0(T) smoothly from 0 at T=0 to 0.85 at T=2 C and hold (percolation onset)
-                    R0_cur = (0.85 * min(1.0, max(0.0, T_mids[k] / 2.0))) if R0_rising else R0_cascade
-                    if R0_cur > 0.0:
-                        for s in range(K_active):
-                            sidx = sec_cell_idx[s]
-                            if len(sidx) == 0:
-                                continue
-                            cap_s = max(1, int(cascade_cap_frac * sec_tot_init[s]))
-                            n_prim = np.sum(drained[:, sidx], axis=1)
-                            nz_m = np.flatnonzero(n_prim > 0)
-                            for mm in nz_m:
-                                act = int(n_prim[mm])
-                                extra = 0
-                                while act > 0 and extra < cap_s:
-                                    nxt = int(rng.poisson(R0_cur * act))
-                                    extra_new = min(cap_s, extra + nxt)
-                                    act = extra_new - extra
-                                    extra = extra_new
-                                if extra > 0:
-                                    cur_sec = alive[mm, sidx]
-                                    rem_tot = int(np.sum(cur_sec))
-                                    if rem_tot <= 0:
-                                        continue
-                                    take = min(extra, rem_tot)
-                                    p_sec = cur_sec / rem_tot
-                                    extra_vec = rng.multinomial(take, p_sec)
-                                    alive[mm, sidx] = np.maximum(0, cur_sec - extra_vec)
+                    alive = alive_surv
+                    a_bar_mc = a_grown
+            else:
+                alive = alive_surv + births if births is not None else alive_surv
+
+            if need_sec:
+                R0_cur = (0.85 * min(1.0, max(0.0, T_mids[k] / 2.0))) if R0_rising else R0_cascade
+                if R0_cur > 0.0:
+                    for s in range(K_active):
+                        sidx = sec_cell_idx[s]
+                        if len(sidx) == 0:
+                            continue
+                        cap_s = max(1, int(cascade_cap_frac * sec_tot_init[s]))
+                        n_prim = np.sum(drained[:, sidx], axis=1)
+                        nz_m = np.flatnonzero(n_prim > 0)
+                        for mm in nz_m:
+                            act = int(n_prim[mm])
+                            extra = 0
+                            while act > 0 and extra < cap_s:
+                                nxt = int(rng.poisson(R0_cur * act))
+                                extra_new = min(cap_s, extra + nxt)
+                                act = extra_new - extra
+                                extra = extra_new
+                            if extra > 0:
+                                cur_sec = alive[mm, sidx]
+                                rem_tot = int(np.sum(cur_sec))
+                                if rem_tot <= 0:
+                                    continue
+                                take = min(extra, rem_tot)
+                                p_sec = cur_sec / rem_tot
+                                extra_vec = rng.multinomial(take, p_sec)
+                                alive[mm, sidx] = np.maximum(0, cur_sec - extra_vec)
+
+            if include_growth:
+                A_ens[m0:m1, k + 1] = (alive * a_bar_mc) @ w_c
+            else:
                 A_ens[m0:m1, k + 1] = alive @ w_c
-    else:
-        # Growth + abrupt drainage: exact logistic mean area per surviving lake (matching A_mf above)
-        chunk = 40
-        for m0 in range(0, M_ens, chunk):
-            m1 = min(M_ens, m0 + chunk)
-            mc = m1 - m0
-            alive = np.broadcast_to(cnt0_c, (mc, n_cells)).copy()
-            area_mult = np.ones(n_cells)
-            if cv_reg > 0.0:
-                gs = rng.normal(mu_ln, sig_ln, size=(mc, K_active))
-                prev_yr = 0
-            for k in range(n_steps):
-                area_mult = 2.0 / (1.0 + (2.0 / area_mult - 1.0) * np.exp(-g_c * dt))
-                lam_base = np.where(theta_c + alpha * T_mids[k] < 0.0, lam0_c, lam0_c * J)
-                if cv_reg > 0.0:
-                    cur_yr = int(math.floor(0.5 * (t_arr[k] + t_arr[k + 1])))
-                    if cur_yr > prev_yr:
-                        for _ in range(cur_yr - prev_yr):
-                            gs = mu_ln + phi_ar1 * (gs - mu_ln) + rng.normal(0.0, innov_sd, size=(mc, K_active))
-                        prev_yr = cur_yr
-                    shock = np.exp(gs)[:, nz_sec]
-                    p_dr = -np.expm1(-lam_base * shock * dt)
-                else:
-                    p_dr = np.broadcast_to(-np.expm1(-lam_base * dt), (mc, n_cells))
-                alive -= rng.binomial(alive, p_dr)
-                A_ens[m0:m1, k + 1] = alive @ (w_c * area_mult)
 
     # Compute R(w) on warming segment ONLY, plus matched-depletion exponential benchmark!
     T_w = T_arr[: n_warm + 1]
@@ -1255,7 +1431,6 @@ def run_panarctic_ensemble(
     A_mean_w = np.mean(A_ens_w, axis=0)
     m_mf = slope_amplification(T_w, A_mf_w, w=0.5)
     m_mean = slope_amplification(T_w, A_mean_w, w=0.5)
-    # Matched constant-hazard exponential reaching identical A(T_max) / A(0)
     a_end = float(A_mean_w[-1])
     if 0.0 < a_end < 1.0:
         x_m = -math.log(a_end)
@@ -1273,11 +1448,14 @@ def run_panarctic_ensemble(
         "A_mean_warm": A_mean_w,
         "A_q05_warm": np.quantile(A_ens_w, 0.05, axis=0),
         "A_q95_warm": np.quantile(A_ens_w, 0.95, axis=0),
+        "A_max_warm": float(np.max(A_mean_w)),
         "A_end_warm": a_end,
         "A_end_plateau": float(np.mean(A_ens[:, -1])),
         "committed_extra_loss": float(A_mean_w[-1] - np.mean(A_ens[:, -1])),
         "R_mf_w05": m_mf["R_w"],
+        "R_gross_mf_w05": m_mf["R_w_gross"],
         "R_mean_w05": m_mean["R_w"],
+        "R_gross_mean_w05": m_mean["R_w_gross"],
         "R_matched_depletion_w05": float(R_matched_depl),
         "R_excess_vs_depletion": float(m_mean["R_w"] / R_matched_depl) if R_matched_depl > 0 else np.nan,
         "R_ens_w05_q50": float(np.nanmedian(R_ens_05)),
@@ -1327,6 +1505,22 @@ def pillar3_panarctic_simulations(cv_shock_pan):
         ("S4_Hyp_NarrowMAAT_015x_Cliff",   groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, maat_scale=0.15, maat_shift=-1.0)),
         ("S4b_Hyp_SlowWarm_Narrow_J50",    groups_tk, dict(J=50.0, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, maat_scale=0.15, maat_shift=-1.0, dTdt=0.01)),
         ("S4c_Hyp_SingleBand_m6_sd05",     groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, force_single_maat=(-6.0, 0.5))),
+        # Revision additions (Point 1: lake formation + combined formation/growth; Point 3: hazard_scale=30 MC check)
+        ("S1a_Form1_Const",                groups_tk, dict(J=10.9, hazard_scale=1.0,  cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, form_ratio=1.0, form_mode="const")),
+        ("S1a_Growth_Form1_Const",         groups_tk, dict(J=10.9, hazard_scale=1.0,  cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=True,  form_ratio=1.0, form_mode="const")),
+        ("S1b_Form05_Const",               groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, form_ratio=0.5, form_mode="const")),
+        ("S1b_Form1_Const",                groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, form_ratio=1.0, form_mode="const")),
+        ("S1b_Form1_PFOnly",               groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, form_ratio=1.0, form_mode="permafrost_only")),
+        ("S1d_Growth_Form1_Const",         groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=True,  form_ratio=1.0, form_mode="const")),
+        ("S1d_Growth_Form1_PFOnly",        groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=True,  form_ratio=1.0, form_mode="permafrost_only")),
+        ("S2b_Cox_Form1_Growth",           groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=cv_reg_match,  phi_ar1=0.5, R0_cascade=0.0,  include_growth=True,  form_ratio=1.0, form_mode="const")),
+        ("S3_Cascade_Form1_Growth",        groups_tk, dict(J=10.9, hazard_scale=3.0,  cv_reg=cv_reg_match,  phi_ar1=0.0, R0_cascade=0.7,  cascade_cap_frac=0.05, include_growth=True, form_ratio=1.0, form_mode="const")),
+        ("S3b_RisingCasc_Form1_Growth",    groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=cv_reg_match,  phi_ar1=0.0, R0_cascade=0.0,  R0_rising=True, cascade_cap_frac=0.05, include_growth=True, form_ratio=1.0, form_mode="const")),
+        ("S3b_RisingCasc_Form1_Cap100",    groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=cv_reg_match,  phi_ar1=0.0, R0_cascade=0.0,  R0_rising=True, cascade_cap_frac=1.00, include_growth=False, form_ratio=1.0, form_mode="const")),
+        ("S4c_Form1_Const",                groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, force_single_maat=(-6.0, 0.5), form_ratio=1.0, form_mode="const")),
+        ("S4c_Form1_PFOnly",               groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, force_single_maat=(-6.0, 0.5), form_ratio=1.0, form_mode="permafrost_only")),
+        ("S1b_HS30_NoForm",                groups_tk, dict(J=10.9, hazard_scale=30.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False)),
+        ("S1b_HS30_Form1_Const",           groups_tk, dict(J=10.9, hazard_scale=30.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, form_ratio=1.0, form_mode="const")),
     ]
 
     scen_results = {}
@@ -1365,40 +1559,299 @@ def pillar3_panarctic_simulations(cv_shock_pan):
         })
         print(f"    conv N={N_c}, M={M_c}, dt={dt_c}, nt={nt_c}: R_mean={out_c['R_mean_w05']:.4f}, R_95={out_c['R_ens_w05_q95']:.4f}", flush=True)
 
+    # Convergence check for Poisson-Binomial formation mode (S2b with form_ratio=1.0, +1 refinement & real N)
+    conv_form = []
+    for N_c, M_c, dt_c, nt_c in [(12000, 160, 1.0, 12), (24000, 320, 0.5, 16), (5830000, 160, 1.0, 12)]:
+        out_cf = run_panarctic_ensemble(
+            groups_tk, N_lakes=N_c, M_ens=M_c, T_max=4.0, dTdt=0.02, dt=dt_c, alpha=3.0,
+            J=10.9, hazard_scale=10.0, K_eff=21, cv_reg=cv_reg_match, phi_ar1=0.0,
+            form_ratio=1.0, form_mode="const", seed=510, n_theta=nt_c
+        )
+        conv_form.append({
+            "N_lakes": N_c, "M_ens": M_c, "dt_yr": dt_c, "n_theta": nt_c,
+            "A_end_4C": out_cf["A_end_warm"],
+            "R_mf_w05": out_cf["R_mf_w05"],
+            "R_mean_w05": out_cf["R_mean_w05"],
+            "R_ens_w05_q95": out_cf["R_ens_w05_q95"],
+        })
+        print(f"    conv(form=1) N={N_c}, M={M_c}, dt={dt_c}, nt={nt_c}: R_mean={out_cf['R_mean_w05']:.4f}, R_95={out_cf['R_ens_w05_q95']:.4f}", flush=True)
+
+    # -----------------------------------------------------------------------
+    # Extension 1 (Point 1): Mean-field formation-rate sweeps + exact thresholds
+    # -----------------------------------------------------------------------
+    form_sweep = {}
+    fr_grid = [0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0]
+    for s_lbl, s_kw in [
+        ("S1a_Chen_TK",       dict(hazard_scale=1.0,  include_growth=False)),
+        ("S1b_Nitze_TK",      dict(hazard_scale=10.0, include_growth=False)),
+        ("S1d_Nitze_Growth",  dict(hazard_scale=10.0, include_growth=True)),
+        ("S4c_SingleBand_m6", dict(hazard_scale=10.0, include_growth=False, force_single_maat=(-6.0, 0.5))),
+    ]:
+        form_sweep[s_lbl] = {}
+        modes = ["const", "permafrost_only", "permafrost_ramp"] if s_lbl == "S1b_Nitze_TK" else ["const", "permafrost_only"]
+        for fm in modes:
+            rows_fm = []
+            for fr in fr_grid:
+                r = panarctic_meanfield_eval(groups_tk, form_ratio=fr, form_mode=fm, **s_kw)
+                r["form_ratio"] = fr
+                rows_fm.append(r)
+            form_sweep[s_lbl][fm] = rows_fm
+    # Nitze (2018) observed gross-gain formation sensitivity
+    nitze_gain_rows = []
+    for hs_ng in [1.0, 10.0]:
+        for fm_ng in ["nitze_gain_const", "nitze_gain_pf"]:
+            for mult_ng in [0.5, 1.0, 2.0]:
+                r = panarctic_meanfield_eval(groups_tk, hazard_scale=hs_ng, form_ratio=mult_ng, form_mode=fm_ng)
+                r.update({"hazard_scale": hs_ng, "form_mode": fm_ng, "gain_mult": mult_ng})
+                nitze_gain_rows.append(r)
+    form_sweep["nitze_2018_gain_as_formation"] = nitze_gain_rows
+    # Exact R=3 crossing points in form_ratio + exact gamma=1 scaling identity check
+    form_sweep["exact_R3_form_ratio_crossings"] = {
+        "S4c_m6_const": float(optimize.brentq(lambda f: panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, force_single_maat=(-6.0, 0.5), form_ratio=f, form_mode="const")["R_w05"] - 3.0, 0.0, 1.0)),
+        "S4c_m6_pf_only": float(optimize.brentq(lambda f: panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, force_single_maat=(-6.0, 0.5), form_ratio=f, form_mode="permafrost_only")["R_w05"] - 3.0, 0.0, 1.0)),
+        "S1b_const": float(optimize.brentq(lambda f: panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, form_ratio=f, form_mode="const")["R_w05"] - 3.0, 1.0, 3.0)),
+        "S1b_pf_only": float(optimize.brentq(lambda f: panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, form_ratio=f, form_mode="permafrost_only")["R_w05"] - 3.0, 1.0, 3.5)),
+        "S1d_const": float(optimize.brentq(lambda f: panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, include_growth=True, form_ratio=f, form_mode="const")["R_w05"] - 3.0, 1.0, 3.0)),
+        "S1d_pf_only": float(optimize.brentq(lambda f: panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, include_growth=True, form_ratio=f, form_mode="permafrost_only")["R_w05"] - 3.0, 1.0, 3.5)),
+    }
+    # Verify exact gamma=1 identity: R_const == R_pf_only when all strata share J and start at A=1
+    _r_c1 = panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, form_ratio=1.0, form_mode="const", truncate_zero=True)["R_w05"]
+    _r_p1 = panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, form_ratio=1.0, form_mode="permafrost_only", truncate_zero=True)["R_w05"]
+    form_sweep["gamma1_const_vs_pf_identity_abs_diff"] = abs(_r_c1 - _r_p1)
+    print("    done formation_rate_sweep + exact crossings", flush=True)
+
+    # -----------------------------------------------------------------------
+    # Extension 2 (Point 2): S4c band-center sweep (MF + MC, f=0 and f=1)
+    # -----------------------------------------------------------------------
+    s4c_center_rows = []
+    for idx_m, mu_c in enumerate([-10.0, -8.0, -6.0, -5.0, -4.0, -3.0, -2.0, -1.0]):
+        out0 = run_panarctic_ensemble(
+            groups_tk, N_lakes=12000, M_ens=160, T_max=4.0, dTdt=0.02, dt=1.0, alpha=3.0,
+            J=10.9, hazard_scale=10.0, force_single_maat=(mu_c, 0.5), form_ratio=0.0,
+            seed=600 + idx_m, n_theta=24
+        )
+        out1 = run_panarctic_ensemble(
+            groups_tk, N_lakes=12000, M_ens=160, T_max=4.0, dTdt=0.02, dt=1.0, alpha=3.0,
+            J=10.9, hazard_scale=10.0, force_single_maat=(mu_c, 0.5), form_ratio=1.0, form_mode="const",
+            seed=620 + idx_m, n_theta=24
+        )
+        s4c_center_rows.append({
+            "mu_MAAT_C": mu_c,
+            "no_form": {
+                "A_end_4C": out0["A_end_warm"], "R_mf_w05": out0["R_mf_w05"],
+                "R_mean_w05": out0["R_mean_w05"], "R_ens_w05_q95": out0["R_ens_w05_q95"],
+                "R_depl_w05": out0["R_matched_depletion_w05"], "R_exc": out0["R_excess_vs_depletion"],
+                "T_star": out0["T_star_mf"],
+            },
+            "form1_const": {
+                "A_end_4C": out1["A_end_warm"], "R_mf_w05": out1["R_mf_w05"],
+                "R_mean_w05": out1["R_mean_w05"], "R_ens_w05_q95": out1["R_ens_w05_q95"],
+                "T_star": out1["T_star_mf"],
+            },
+        })
+    mu_s4c_crit_mf = float(optimize.brentq(
+        lambda m: panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, force_single_maat=(m, 0.5), form_ratio=0.0)["R_w05"] - 3.0,
+        -6.0, -3.0
+    ))
+    s4c_center_sweep = {"mu_crit_R3_no_form_C": mu_s4c_crit_mf, "rows": s4c_center_rows}
+    print(f"    done s4c_center_sweep (no-form crosses R=3 at mu={mu_s4c_crit_mf:.2f} C)", flush=True)
+
+    # -----------------------------------------------------------------------
+    # Extension 3 (Point 3): Model parameter provenance & sensitivity sweeps
+    # -----------------------------------------------------------------------
+    hs_sweep = []
+    for hs in [0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0]:
+        r0 = panarctic_meanfield_eval(groups_tk, hazard_scale=hs, form_ratio=0.0)
+        r0_j1 = panarctic_meanfield_eval(groups_tk, J=1.0, hazard_scale=hs, form_ratio=0.0)
+        r1c = panarctic_meanfield_eval(groups_tk, hazard_scale=hs, form_ratio=1.0, form_mode="const")
+        r1p = panarctic_meanfield_eval(groups_tk, hazard_scale=hs, form_ratio=1.0, form_mode="permafrost_only")
+        r1b = panarctic_meanfield_eval(groups_tk, hazard_scale=hs, form_ratio=1.0, form_mode="const_init_balance")
+        hs_sweep.append({
+            "hazard_scale": hs,
+            "lam0_weighted_mean": r0["lam0_weighted_mean"],
+            "no_form": r0,
+            "no_cliff_J1": r0_j1,
+            "form1_const": r1c,
+            "form1_pf_only": r1p,
+            "form1_init_bal": r1b,
+        })
+    hs_crit_no_form = float(optimize.brentq(
+        lambda h: panarctic_meanfield_eval(groups_tk, hazard_scale=h, form_ratio=0.0)["R_w05"] - 3.0,
+        20.0, 50.0
+    ))
+
+    tk_sweep = []
+    for tkm in [1.0, 1.5, 2.5, 4.0, 5.0]:
+        tk_sweep.append({
+            "tk_mult": tkm,
+            "no_form": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, tk_mult_override=tkm, form_ratio=0.0),
+            "form1_const": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, tk_mult_override=tkm, form_ratio=1.0, form_mode="const"),
+        })
+
+    zm_variants = [
+        ("baseline",  {"C": 0.7, "D": 2.0, "S": 1.3, "I": 1.0}),
+        ("uniform",   {"C": 1.0, "D": 1.0, "S": 1.0, "I": 1.0}),
+        ("steep_DS",  {"C": 0.5, "D": 3.0, "S": 1.5, "I": 1.0}),
+        ("extreme_D", {"C": 0.3, "D": 4.0, "S": 2.0, "I": 1.0}),
+        ("C_heavy",   {"C": 1.5, "D": 1.0, "S": 1.0, "I": 1.0}),
+    ]
+    zm_sweep = []
+    for zlbl, zm in zm_variants:
+        zm_sweep.append({
+            "label": zlbl, "zone_mult": zm,
+            "no_form": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, zone_mult_override=zm, form_ratio=0.0),
+            "form1_const": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, zone_mult_override=zm, form_ratio=1.0, form_mode="const"),
+        })
+
+    maat_shift_sweep = []
+    for ms in [-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0]:
+        maat_shift_sweep.append({
+            "maat_shift_C": ms,
+            "no_form": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, maat_shift=ms, form_ratio=0.0),
+            "form1_const": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, maat_shift=ms, form_ratio=1.0, form_mode="const"),
+        })
+
+    maat_scale_sweep = []
+    for msc in [0.25, 0.5, 1.0, 1.5, 2.0]:
+        maat_scale_sweep.append({
+            "maat_scale": msc,
+            "no_form": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, maat_scale=msc, form_ratio=0.0),
+            "no_form_trunc0": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, maat_scale=msc, form_ratio=0.0, truncate_zero=True),
+            "form1_const": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, maat_scale=msc, form_ratio=1.0, form_mode="const"),
+        })
+
+    structural_checks = {
+        "S1b_baseline": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0),
+        "S1b_truncate_zero": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, truncate_zero=True),
+        "S1b_equalize_transects": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, equalize_transects=True),
+        "S1b_equalize_transects_trunc0": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, equalize_transects=True, truncate_zero=True),
+        "compound_warm2C_hs20_no_form": panarctic_meanfield_eval(groups_tk, hazard_scale=20.0, maat_shift=2.0, form_ratio=0.0),
+        "compound_warm2C_hs20_form1": panarctic_meanfield_eval(groups_tk, hazard_scale=20.0, maat_shift=2.0, form_ratio=1.0, form_mode="const"),
+        "compound_warm2C_narrow05_steepZM_no_form": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, maat_shift=2.0, maat_scale=0.5, zone_mult_override={"C":0.5,"D":3.0,"S":1.5,"I":1.0}, form_ratio=0.0),
+        "compound_warm2C_narrow05_steepZM_form1": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, maat_shift=2.0, maat_scale=0.5, zone_mult_override={"C":0.5,"D":3.0,"S":1.5,"I":1.0}, form_ratio=1.0, form_mode="const"),
+    }
+
+    c_only_shift_sweep = []
+    for dC in [0.0, 2.0, 3.0, 4.0, 5.0]:
+        ms_mod = {t: {z: (m + (dC if z == "C" else 0.0), s) for z, (m, s) in zd.items()} for t, zd in DEFAULT_MAAT_SPECS.items()}
+        g_mod = build_panarctic_population("thermokarst_ice_rich", maat_specs=ms_mod)
+        mu_e, sd_e = maat_moments(g_mod)
+        c_only_shift_sweep.append({
+            "C_shift_C": dC,
+            "eff_MAAT_mean_C": mu_e,
+            "eff_MAAT_sd_C": sd_e,
+            "no_form": panarctic_meanfield_eval(g_mod, hazard_scale=10.0, form_ratio=0.0),
+            "form1_const": panarctic_meanfield_eval(g_mod, hazard_scale=10.0, form_ratio=1.0, form_mode="const"),
+        })
+
+    parameter_sensitivity = {
+        "model_parameters": {
+            "maat_specs_C_mean_sd": DEFAULT_MAAT_SPECS,
+            "zone_mult": DEFAULT_ZONE_MULT,
+            "tk_mult_ice_rich": DEFAULT_TK_MULT,
+            "hazard_scale_scenarios": {"S0_S1a_S2a": 1.0, "S3": 3.0, "S0b_S1b_S1c_S1d_S2b_S2c_S3b_S4": 10.0},
+            "growth_rate_clamp_yr": [0.0, 0.01],
+            "logistic_area_cap_mult": 2.0,
+        },
+        "hs_crit_R3_no_form": hs_crit_no_form,
+        "hs_crit_lam0_weighted_mean": float(sum(g["weight"] * g["lam0"] * hs_crit_no_form for g in groups_tk)),
+        "hazard_scale_sweep": hs_sweep,
+        "tk_mult_sweep": tk_sweep,
+        "zone_mult_sweep": zm_sweep,
+        "maat_shift_sweep": maat_shift_sweep,
+        "maat_scale_sweep": maat_scale_sweep,
+        "c_only_shift_sweep": c_only_shift_sweep,
+        "structural_and_compound": structural_checks,
+    }
+    print(f"    done parameter_sensitivity (S1b no-form crosses R=3 at hs={hs_crit_no_form:.2f})", flush=True)
+
     # 2D Phase Diagram A: (sigma_MAAT / alpha, J = lam1/lam0) at Nitze2020 rate (lam0=3.82e-3) and Chen2023 rate (2.44e-4)
     T_pd = np.linspace(0.0, 4.0, 201)
     sigT_vals = np.linspace(0.15, 2.0, 30)  # deg C global equivalent = sigma_MAAT / alpha
     J_vals = np.geomspace(1.0, 100.0, 28)
     alpha_pd = 3.0
-    R_grid_nitze = np.empty((len(J_vals), len(sigT_vals)))
-    R_grid_chen = np.empty((len(J_vals), len(sigT_vals)))
-    for i, Jv in enumerate(J_vals):
-        for j, stv in enumerate(sigT_vals):
-            sig_m = stv * alpha_pd
-            # Condition on permafrost at T=0: baseline theta <= 0 C
-            Sn = survival_hazard_curve(T_pd, 3.82e-3, 3.82e-3 * Jv, 0.02, alpha_pd, "gaussian", 400, {"mu": -6.0, "sigma": sig_m}, truncate_le_Tc=True)
-            Sc = survival_hazard_curve(T_pd, 2.44e-4, 2.44e-4 * Jv, 0.02, alpha_pd, "gaussian", 400, {"mu": -6.0, "sigma": sig_m}, truncate_le_Tc=True)
-            R_grid_nitze[i, j] = slope_amplification(T_pd, Sn, w=0.5)["R_w"]
-            R_grid_chen[i, j] = slope_amplification(T_pd, Sc, w=0.5)["R_w"]
-    # Exact brentq R=3.0 intercepts on truncate_le_Tc=True (n_theta=1600, dT=0.01) + truncated MAAT moments
+    # Compute 2D grids for mu = -6 C (background) plus extra means (-10, -4, -2 C) for R=3 contour overlays
+    R_grids_nitze_by_mu = {}
+    R_grids_chen_by_mu = {}
+    for mu_pd in [-10.0, -6.0, -4.0, -2.0]:
+        Rn = np.empty((len(J_vals), len(sigT_vals)))
+        Rc = np.empty((len(J_vals), len(sigT_vals)))
+        for i, Jv in enumerate(J_vals):
+            for j, stv in enumerate(sigT_vals):
+                sig_m = stv * alpha_pd
+                Sn = survival_hazard_curve(T_pd, 3.82e-3, 3.82e-3 * Jv, 0.02, alpha_pd, "gaussian", 400, {"mu": mu_pd, "sigma": sig_m}, truncate_le_Tc=True)
+                Sc = survival_hazard_curve(T_pd, 2.44e-4, 2.44e-4 * Jv, 0.02, alpha_pd, "gaussian", 400, {"mu": mu_pd, "sigma": sig_m}, truncate_le_Tc=True)
+                Rn[i, j] = slope_amplification(T_pd, Sn, w=0.5)["R_w"]
+                Rc[i, j] = slope_amplification(T_pd, Sc, w=0.5)["R_w"]
+        R_grids_nitze_by_mu[str(int(mu_pd))] = Rn
+        R_grids_chen_by_mu[str(int(mu_pd))] = Rc
+    R_grid_nitze = R_grids_nitze_by_mu["-6"]
+    R_grid_chen = R_grids_chen_by_mu["-6"]
+
+    # Exact brentq R=3.0 intercepts on truncate_le_Tc=True (n_theta=1600, dT=0.01) across mu_MAAT AND form_ratio in {0, 1}
     T_ex = np.linspace(0.0, 4.0, 401)
-    def R_eval(lam0, Jv, stv):
-        Sc = survival_hazard_curve(T_ex, lam0, lam0 * Jv, 0.02, alpha_pd, "gaussian", 1600, {"mu": -6.0, "sigma": stv * alpha_pd}, truncate_le_Tc=True)
+    def R_eval_mu(lam0, Jv, stv, mu_m=-6.0, fr=0.0):
+        Sc = survival_hazard_curve_with_formation(
+            T_ex, lam0, lam0 * Jv, 0.02, alpha_pd, mu_m, stv * alpha_pd,
+            form_ratio=fr, form_mode="const", n_theta=1600, truncate_le_Tc=True
+        )
         return slope_amplification(T_ex, Sc, w=0.5)["R_w"]
 
     exact_bnds = {}
     for lbl, l0 in [("Nitze2020", 3.82e-3), ("Chen2023", 2.44e-4)]:
-        max_sigT_J100 = float(optimize.brentq(lambda s: R_eval(l0, 100.0, s) - 3.0, 0.05, 1.0))
-        min_J_s015 = float(optimize.brentq(lambda j: R_eval(l0, j, 0.15) - 3.0, 1.0, 150.0))
-        min_J_s001 = float(optimize.brentq(lambda j: R_eval(l0, j, 0.01) - 3.0, 1.0, 150.0))
+        max_sigT_J100 = float(optimize.brentq(lambda s: R_eval_mu(l0, 100.0, s, -6.0, 0.0) - 3.0, 0.05, 1.0))
+        min_J_s015 = float(optimize.brentq(lambda j: R_eval_mu(l0, j, 0.15, -6.0, 0.0) - 3.0, 1.0, 150.0))
+        min_J_s001 = float(optimize.brentq(lambda j: R_eval_mu(l0, j, 0.01, -6.0, 0.0) - 3.0, 1.0, 150.0))
         exact_bnds[lbl] = {
+            "mu_MAAT_C": -6.0,
             "max_sigT_at_J100": max_sigT_J100,
             "max_sigMAAT_at_J100": max_sigT_J100 * alpha_pd,
             "min_J_at_sigT_015": min_J_s015,
             "min_J_at_sigT_001": min_J_s001,
-            "R_at_sigT_133_J109": float(R_eval(l0, 10.9, 1.3333)),
-            "R_at_sigT_001_J109": float(R_eval(l0, 10.9, 0.01)),
+            "R_at_sigT_133_J109": float(R_eval_mu(l0, 10.9, 1.3333, -6.0, 0.0)),
+            "R_at_sigT_001_J109": float(R_eval_mu(l0, 10.9, 0.01, -6.0, 0.0)),
         }
+
+    mu_sens_bnds = {}
+    for lbl, l0 in [("Nitze2020", 3.82e-3), ("Chen2023", 2.44e-4)]:
+        rows_mu = []
+        for mu_m in [-10.0, -8.0, -6.0, -4.0, -3.0, -2.0, -1.0]:
+            for fr in [0.0, 1.0]:
+                def _root(fn, a, b):
+                    fa, fb = fn(a), fn(b)
+                    if fa * fb > 0:
+                        return None
+                    return float(optimize.brentq(fn, a, b))
+                max_st_100 = _root(lambda s: R_eval_mu(l0, 100.0, s, mu_m, fr) - 3.0, 0.01, 5.0)
+                max_st_109 = _root(lambda s: R_eval_mu(l0, 10.9, s, mu_m, fr) - 3.0, 0.01, 5.0)
+                min_J_015 = _root(lambda j: R_eval_mu(l0, j, 0.15, mu_m, fr) - 3.0, 1.01, 500.0)
+                # Check if already >= 3 at J=1.01 (happens when fr=1 and mu <= -8 C!)
+                R_at_J101_015 = float(R_eval_mu(l0, 1.01, 0.15, mu_m, fr))
+                if max_st_100 is not None:
+                    sig_mb = max_st_100 * alpha_pd
+                    b_tr = (0.0 - mu_m) / sig_mb
+                    _, var_tr = stats.truncnorm.stats(-np.inf, b_tr, loc=mu_m, scale=sig_mb, moments="mv")
+                    post_tr_sd_a = float(math.sqrt(float(var_tr)) / alpha_pd)
+                else:
+                    post_tr_sd_a = None
+                rows_mu.append({
+                    "mu_MAAT_C": mu_m,
+                    "form_ratio": fr,
+                    "max_sigT_at_J100": max_st_100,
+                    "max_sigMAAT_at_J100": (max_st_100 * alpha_pd) if max_st_100 is not None else None,
+                    "post_trunc_sd_over_alpha_at_J100": post_tr_sd_a,
+                    "max_sigT_at_J109": max_st_109,
+                    "min_J_at_sigT_015": min_J_015,
+                    "R_at_J101_sigT015": R_at_J101_015,
+                    "R_at_sigT_133_J109": float(R_eval_mu(l0, 10.9, 1.3333, mu_m, fr)),
+                    "R_at_sigT_015_J109": float(R_eval_mu(l0, 10.9, 0.15, mu_m, fr)),
+                })
+        mu_sens_bnds[lbl] = rows_mu
+    exact_bnds["mu_sensitivity_R3_boundaries"] = mu_sens_bnds
+    # Verify survival_hazard_curve_with_formation matches survival_hazard_curve at fr=0
+    _s_old = survival_hazard_curve(T_ex, 3.82e-3, 3.82e-3 * 10.9, 0.02, alpha_pd, "gaussian", 1600, {"mu": -6.0, "sigma": 1.5}, truncate_le_Tc=True)
+    _s_new = survival_hazard_curve_with_formation(T_ex, 3.82e-3, 3.82e-3 * 10.9, 0.02, alpha_pd, -6.0, 1.5, form_ratio=0.0, truncate_le_Tc=True)
+    exact_bnds["formation_formula_fr0_max_abs_err"] = float(np.max(np.abs(_s_old - _s_new)))
     # Post-truncation moments of N(-6, 4^2) | theta <= 0
     _b_tr = (0.0 - (-6.0)) / 4.0
     _mean_tr, _var_tr = stats.truncnorm.stats(-np.inf, _b_tr, loc=-6.0, scale=4.0, moments="mv")
@@ -1438,16 +1891,262 @@ def pillar3_panarctic_simulations(cv_shock_pan):
             R_arr, _, _ = slope_amplification_batch(T_yr, A, w=0.5)
             R95_grid[i, j] = float(np.quantile(R_arr, 0.95))
 
+    # -----------------------------------------------------------------------
+    # Extension 4: Joint Latin-Hypercube global sensitivity (PRCC), warming/window sweeps,
+    # and 24-cell spatial Reinken (2026) TLM pan-Arctic cross-check with 1-ha formation
+    # -----------------------------------------------------------------------
+    def _lhs(n, d, rng_l):
+        out = np.empty((n, d))
+        for j in range(d):
+            perm = rng_l.permutation(n)
+            out[:, j] = (perm + rng_l.uniform(0.0, 1.0, size=n)) / n
+        return out
+
+    def _spearman_prcc(X, y):
+        p = X.shape[1]
+        Xr = np.column_stack([stats.rankdata(X[:, j]) for j in range(p)])
+        yr = stats.rankdata(y)
+        C = np.corrcoef(np.column_stack([Xr, yr]), rowvar=False)
+        P = np.linalg.inv(C)
+        prccs = -P[:p, p] / np.sqrt(np.diag(P)[:p] * P[p, p])
+        rhos = [float(stats.spearmanr(X[:, j], y).statistic) for j in range(p)]
+        return [float(v) for v in prccs], rhos
+
+    def _run_lhs(n_samp, fr_lo, fr_hi, seed_l):
+        rng_l = np.random.default_rng(seed_l)
+        has_fr = fr_hi > fr_lo
+        U = _lhs(n_samp, 8 if has_fr else 7, rng_l)
+        p_shift = -2.5 + 5.0 * U[:, 0]
+        p_scale = 0.4 + 1.2 * U[:, 1]
+        p_zC = 0.4 + 1.1 * U[:, 2]
+        p_zD = 1.0 + 2.5 * U[:, 3]
+        p_zS = 0.8 + 1.2 * U[:, 4]
+        p_zI = 0.5 + 1.0 * U[:, 5]
+        p_eff = 10.0 ** (math.log10(2.5) + (math.log10(75.0) - math.log10(2.5)) * U[:, 6])
+        p_fr = (fr_lo + (fr_hi - fr_lo) * U[:, 7]) if has_fr else np.full(n_samp, fr_lo)
+        R_vals = np.empty(n_samp)
+        Rg_vals = np.empty(n_samp)
+        for i in range(n_samp):
+            jit_specs = {
+                tn: {z: (mu0 + float(rng_l.uniform(-1.5, 1.5)), s0) for z, (mu0, s0) in zd.items()}
+                for tn, zd in DEFAULT_MAAT_SPECS.items()
+            }
+            g_i = build_panarctic_population(
+                "thermokarst_ice_rich",
+                maat_specs=jit_specs,
+                zone_mult={"C": float(p_zC[i]), "D": float(p_zD[i]), "S": float(p_zS[i]), "I": float(p_zI[i])},
+                tk_mult=1.0,
+            )
+            r = panarctic_meanfield_eval(
+                g_i, hazard_scale=float(p_eff[i]), maat_shift=float(p_shift[i]), maat_scale=float(p_scale[i]),
+                form_ratio=float(p_fr[i]), form_mode="const", n_theta=16
+            )
+            R_vals[i] = r["R_w05"]
+            Rg_vals[i] = r["R_gross_w05"]
+        names = ["maat_shift", "maat_scale", "z_C", "z_D", "z_S", "z_I", "eff_haz_scale"]
+        X = np.column_stack([p_shift, p_scale, p_zC, p_zD, p_zS, p_zI, p_eff])
+        if has_fr:
+            names.append("form_ratio")
+            X = np.column_stack([X, p_fr])
+        prccs, rhos = _spearman_prcc(X, R_vals)
+        return {
+            "n_samples": n_samp,
+            "form_ratio_range": [fr_lo, fr_hi],
+            "R_quantiles": {
+                "q05": float(np.quantile(R_vals, 0.05)), "q25": float(np.quantile(R_vals, 0.25)),
+                "q50": float(np.median(R_vals)), "q75": float(np.quantile(R_vals, 0.75)),
+                "q95": float(np.quantile(R_vals, 0.95)), "max": float(np.max(R_vals)),
+            },
+            "Rgross_quantiles": {
+                "q05": float(np.quantile(Rg_vals, 0.05)), "q50": float(np.median(Rg_vals)),
+                "q95": float(np.quantile(Rg_vals, 0.95)), "max": float(np.max(Rg_vals)),
+            },
+            "prob_R_ge_3_pct": float(100.0 * np.mean(R_vals >= 3.0)),
+            "prob_Rgross_ge_3_pct": float(100.0 * np.mean(Rg_vals >= 3.0)),
+            "prcc": dict(zip(names, prccs)),
+            "spearman_rho": dict(zip(names, rhos)),
+        }
+
+    lhs_global = {
+        "LHS_A_no_form":  _run_lhs(400, 0.0, 0.0, 901),
+        "LHS_B_form_0_1": _run_lhs(400, 0.0, 1.0, 902),
+        "LHS_C_form_1":   _run_lhs(400, 1.0, 1.0, 903),
+        "LHS_D_form_0_25": _run_lhs(400, 0.0, 2.5, 904),
+    }
+    print("    done 400-sample LHS global sensitivity + PRCC", flush=True)
+
+    # Warming-rate, Arctic amplification, and window-width sweeps with & without formation
+    warming_window_sens = {"pathway_sweep": [], "window_sweep": []}
+    for lbl_w, kw_w in [
+        ("SSP126_dT001", dict(dTdt=0.01, alpha=3.0)),
+        ("SSP245_dT002", dict(dTdt=0.02, alpha=3.0)),
+        ("SSP585_dT004", dict(dTdt=0.04, alpha=3.0)),
+        ("alpha_2.0",    dict(dTdt=0.02, alpha=2.0)),
+        ("alpha_4.0",    dict(dTdt=0.02, alpha=4.0)),
+    ]:
+        warming_window_sens["pathway_sweep"].append({
+            "label": lbl_w, **kw_w,
+            "no_form": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, form_ratio=0.0, **kw_w),
+            "form1_const": panarctic_meanfield_eval(groups_tk, hazard_scale=10.0, form_ratio=1.0, form_mode="const", **kw_w),
+        })
+    for lbl_win, ig_w, fr_w in [("S1b_g0", False, 0.0), ("S1b_g1", False, 1.0), ("S1d_g0", True, 0.0), ("S1d_g1", True, 1.0)]:
+        out_w = run_panarctic_ensemble(groups_tk, N_lakes=12000, M_ens=1, hazard_scale=10.0, include_growth=ig_w, form_ratio=fr_w, form_mode="const", seed=77, n_theta=24)
+        Tw, Amf = out_w["T_warm"], out_w["A_mf_warm"]
+        warming_window_sens["window_sweep"].append({
+            "label": lbl_win,
+            "R_w025": slope_amplification(Tw, Amf, 0.25)["R_w"],
+            "R_w050": slope_amplification(Tw, Amf, 0.50)["R_w"],
+            "R_w100": slope_amplification(Tw, Amf, 1.00)["R_w"],
+        })
+
+    # 24-cell spatial Reinken (2026) Variant 2 TLM pan-Arctic cross-check (1-ha formation, GBM growth, merging, 0 C cliff)
+    def _run_spatial_reinken_warming(cell_maats, lam_f, mu_gbm=0.004, sigma_gbm=0.05, lam_d0=1.674e-10,
+                                     J_s=10.9, T_max_s=4.0, dTdt_s=0.02, alpha_s=3.0, dt_s=2.0, n_ens_s=10, seed_s=777):
+        rng_s = np.random.default_rng(seed_s)
+        A_cell = (20e3) ** 2
+        L = 20e3
+        n_init = 128
+        a0_new = 10000.0
+        n_steps = int(round((T_max_s / dTdt_s) / dt_s))
+        T_arr = np.arange(n_steps + 1) * dt_s * dTdt_s
+        n_cells = len(cell_maats)
+        init_a = rng_s.lognormal(math.log(5e5) - 0.5, 1.0, size=n_init)
+        init_a *= (0.16 * A_cell) / np.sum(init_a)
+        fw_pan = np.zeros((n_ens_s, n_steps + 1))
+        tot_formed = np.zeros(n_ens_s)
+        tot_drained = np.zeros(n_ens_s)
+        for e in range(n_ens_s):
+            for theta in cell_maats:
+                max_n = n_init + int(math.ceil(A_cell * (T_max_s / dTdt_s) * max(lam_f, 0.0) * 2.0)) + 80
+                areas = np.zeros(max_n)
+                xc = rng_s.uniform(0.0, L, size=max_n)
+                yc = rng_s.uniform(0.0, L, size=max_n)
+                active = np.zeros(max_n, dtype=bool)
+                areas[:n_init] = init_a
+                active[:n_init] = True
+                next_free = n_init
+                merges = []
+                fw_pan[e, 0] += float(np.sum(areas[:n_init])) / A_cell
+                for k in range(1, n_steps + 1):
+                    T_mid = 0.5 * (T_arr[k - 1] + T_arr[k])
+                    lam_d = lam_d0 if (theta + alpha_s * T_mid < 0.0) else lam_d0 * J_s
+                    act_idx = np.flatnonzero(active)
+                    if len(act_idx) > 1:
+                        r_act = np.sqrt(areas[act_idx] / math.pi)
+                        dx = xc[act_idx, None] - xc[None, act_idx]
+                        dy = yc[act_idx, None] - yc[None, act_idx]
+                        ov_i, ov_j = np.where((np.hypot(dx, dy) + 0.01 < r_act[:, None] + r_act[None, :]) &
+                                              np.triu(np.ones((len(act_idx), len(act_idx)), dtype=bool), 1))
+                        for ii, jj in zip(ov_i, ov_j):
+                            i, j = int(act_idx[ii]), int(act_idx[jj])
+                            if not (active[i] and active[j]):
+                                continue
+                            ai, aj = areas[i], areas[j]
+                            if aj >= ai:
+                                xc[j] = (aj*xc[j] + ai*xc[i])/(aj+ai); yc[j] = (aj*yc[j] + ai*yc[i])/(aj+ai)
+                                areas[j] = aj + ai; areas[i] = 0.0; active[i] = False
+                                merges.append((i, j, ai, aj, xc[i], yc[i], xc[j], yc[j]))
+                            else:
+                                xc[i] = (ai*xc[i] + aj*xc[j])/(ai+aj); yc[i] = (ai*yc[i] + aj*yc[j])/(ai+aj)
+                                areas[i] = ai + aj; areas[j] = 0.0; active[j] = False
+                                merges.append((i, j, ai, aj, xc[i], yc[i], xc[j], yc[j]))
+                        act_idx = np.flatnonzero(active)
+                    A_w = float(np.sum(areas[act_idx]))
+                    if len(act_idx) > 0:
+                        z = rng_s.normal(0.0, math.sqrt(dt_s), size=len(act_idx))
+                        cand = areas[act_idx] * np.exp((mu_gbm - 0.5*sigma_gbm**2)*dt_s + sigma_gbm*z)
+                        areas[act_idx] = cand if A_w < A_cell else np.minimum(cand, areas[act_idx])
+                    if merges:
+                        new_m = []
+                        for m_rec in merges:
+                            i, j, ai0, aj0, xi0, yi0, xj0, yj0 = m_rec
+                            cur = areas[i] + areas[j]
+                            if cur == 0.0:
+                                continue
+                            elif cur < (ai0 + aj0):
+                                pi = ai0 / (ai0 + aj0)
+                                areas[i] = cur*pi; areas[j] = cur*(1.0 - pi)
+                                xc[i], yc[i] = xi0, yi0; xc[j], yc[j] = xj0, yj0
+                                active[i] = areas[i] > 0.0; active[j] = areas[j] > 0.0
+                            else:
+                                new_m.append(m_rec)
+                        merges = new_m
+                        act_idx = np.flatnonzero(active)
+                    if len(act_idx) > 0:
+                        A_w = float(np.sum(areas[act_idx]))
+                        n_dr = min(int(rng_s.poisson(lam_d * A_w * dt_s)), len(act_idx))
+                        if n_dr > 0:
+                            ch = rng_s.choice(act_idx, size=n_dr, replace=False)
+                            areas[ch] = 0.0; active[ch] = False
+                            tot_drained[e] += n_dr
+                    if lam_f > 0.0:
+                        A_f = max(0.0, A_cell - float(np.sum(areas[active])))
+                        n_fm = int(rng_s.poisson(lam_f * A_f * dt_s))
+                        if n_fm > 0:
+                            if next_free + n_fm > len(areas):
+                                extra = max(n_fm + 50, len(areas))
+                                areas = np.concatenate([areas, np.zeros(extra)])
+                                xc = np.concatenate([xc, rng_s.uniform(0.0, L, size=extra)])
+                                yc = np.concatenate([yc, rng_s.uniform(0.0, L, size=extra)])
+                                active = np.concatenate([active, np.zeros(extra, dtype=bool)])
+                            areas[next_free:next_free+n_fm] = a0_new
+                            active[next_free:next_free+n_fm] = True
+                            next_free += n_fm
+                            tot_formed[e] += n_fm
+                    fw_pan[e, k] += float(np.sum(areas[active])) / A_cell
+        fw_pan /= n_cells
+        A_norm = fw_pan / fw_pan[:, [0]]
+        A_mean = np.mean(A_norm, axis=0)
+        m_s = slope_amplification(T_arr, A_mean, w=0.5)
+        R_ens_s, _, _ = slope_amplification_batch(T_arr, A_norm, w=0.5)
+        return {
+            "A_max": float(np.max(A_mean)), "A_end_4C": float(A_mean[-1]),
+            "R_mean_w05": m_s["R_w"], "R_gross_mean_w05": m_s["R_w_gross"],
+            "R_ens_w05_q95": float(np.nanquantile(R_ens_s, 0.95)),
+            "formed_per_cell": float(np.mean(tot_formed) / n_cells),
+            "drained_per_cell": float(np.mean(tot_drained) / n_cells),
+        }
+
+    grid_th = np.linspace(-18.0, 2.0, 2001)
+    cdf_mix = np.zeros_like(grid_th)
+    for g in groups_tk:
+        cdf_mix += g["weight"] * stats.norm.cdf(grid_th, g["mu_MAAT"], g["sigma_MAAT"])
+    u24 = (np.arange(24) + 0.5) / 24.0
+    pan_maats_24 = np.interp(u24, cdf_mix, grid_th)
+    spatial_tlm_cases = {}
+    for lbl_t, maats_t, ld_m, mu_t, lf_t in [
+        ("PanArctic_ReinkenT3_lf0",    pan_maats_24, 1.0,  0.0132, 0.0),
+        ("PanArctic_ReinkenT3_lf1e-9", pan_maats_24, 1.0,  0.0132, 1e-9),
+        ("PanArctic_NitzeRate_lf0",    pan_maats_24, 30.0, 0.004,  0.0),
+        ("PanArctic_NitzeRate_lf1e-9", pan_maats_24, 30.0, 0.004,  1e-9),
+        ("PanArctic_NitzeRate_lf5e-9", pan_maats_24, 30.0, 0.004,  5e-9),
+        ("SingleBand_m6_Nitze_lf0",    np.full(24, -6.0) + stats.norm.ppf(u24) * 0.5, 30.0, 0.004, 0.0),
+        ("SingleBand_m3_Nitze_lf0",    np.full(24, -3.0) + stats.norm.ppf(u24) * 0.5, 30.0, 0.004, 0.0),
+    ]:
+        spatial_tlm_cases[lbl_t] = _run_spatial_reinken_warming(
+            maats_t, lam_f=lf_t, mu_gbm=mu_t, sigma_gbm=0.05, lam_d0=1.674e-10 * ld_m, n_ens_s=10, seed_s=777
+        )
+    print("    done 24-cell spatial Reinken TLM pan-Arctic cross-check", flush=True)
+
     return {
         "maat_moments": {"thermokarst_ice_rich": maat_tk, "all_lakes": maat_all},
         "cv_reg_matched_K21": cv_reg_match,
         "scenarios": scen_results,
         "abm_convergence": conv_abm,
+        "formation_convergence": conv_form,
+        "formation_rate_sweep": form_sweep,
+        "s4c_center_sweep": s4c_center_sweep,
+        "parameter_sensitivity": parameter_sensitivity,
+        "lhs_global_sensitivity": lhs_global,
+        "warming_window_sensitivity": warming_window_sens,
+        "spatial_reinken_panarctic": spatial_tlm_cases,
         "phase_diagram_A": {
             "sigT_vals": sigT_vals.tolist(),
             "J_vals": J_vals.tolist(),
             "R_grid_nitze": R_grid_nitze.tolist(),
             "R_grid_chen": R_grid_chen.tolist(),
+            "R_grids_nitze_by_mu": {k: v.tolist() for k, v in R_grids_nitze_by_mu.items()},
+            "R_grids_chen_by_mu": {k: v.tolist() for k, v in R_grids_chen_by_mu.items()},
             "exact_R3_boundaries": exact_bnds,
         },
         "phase_diagram_B": {
@@ -1607,39 +2306,45 @@ def make_figures(p1, p2, p3, p3_traces, p4):
     ax.legend(fontsize=8, frameon=False)
 
     ax = axes[2]
-    # Bimodal threshold sweep
+    # Bimodal threshold sweep (-6 C no-form vs -3 C no-form vs -6 C balanced formation)
     f_bi = [d["f_narrow"] for d in p2["bimodal_sweep"]]
-    R_bi = [d["R_w05"] for d in p2["bimodal_sweep"]]
-    ax.plot(f_bi, R_bi, "o-", ms=3, lw=2, color="#e45756")
-    ax.axhline(2.0, color="gray", ls="--", lw=1, label="$\\mathcal{R}=2$")
+    ax.plot(f_bi, [d["R_w05"] for d in p2["bimodal_sweep"]], "o-", ms=3, lw=2, color="#4c78a8", label="$-6\\pm 0.5\\,^\\circ$C ($\\gamma=0$)")
+    ax.plot(f_bi, [d["R_w05_m3_noform"] for d in p2["bimodal_sweep"]], "s--", ms=3, lw=1.8, color="#f58518", label="$-3\\pm 0.5\\,^\\circ$C ($\\gamma=0$)")
+    ax.plot(f_bi, [d["R_w05_m6_form1"] for d in p2["bimodal_sweep"]], "^-", ms=3, lw=2, color="#e45756", label="$-6\\pm 0.5\\,^\\circ$C ($\\gamma=1$)")
+    ax.axhline(2.0, color="gray", ls="--", lw=1)
     ax.axhline(3.0, color="k", ls=":", lw=1.2, label="$\\mathcal{R}=3$ threshold")
-    ax.set_xlabel("Fraction of lake area in narrow $-6\\pm 0.5\\,^\\circ$C band")
+    ax.set_xlabel("Fraction of lake area in narrow $\\pm 0.5\\,^\\circ$C band")
     ax.set_ylabel("$\\mathcal{R}(w=0.5\\,^\\circ\\mathrm{C})$")
     ax.set_title("(c) Bimodal clustering threshold\n(Nitze 2020 cliff, $J=10.9$)")
-    ax.legend(fontsize=8, frameon=False)
+    ax.legend(fontsize=7.6, frameon=False, loc="upper left")
     plt.tight_layout()
     fig.savefig(os.path.join(OUTDIR, "fig2_lln_reinken_bimodal.png"), dpi=160)
     plt.close(fig)
 
-    # Fig 3: 2D Phase Diagrams (A: MAAT spread vs J; B: K_eff vs AR(1) phi)
-    fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.3))
+    # Fig 3: 2D Phase Diagrams (A: MAAT spread vs J with mu_MAAT R=3 overlays; B: K_eff vs AR(1) phi)
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.5))
     pdA = p3["phase_diagram_A"]
     X, Y = np.meshgrid(pdA["sigT_vals"], pdA["J_vals"])
-    for ax, Z, ttl in [
-        (axes[0], np.array(pdA["R_grid_chen"]), "(a) Chen (2023) baseline, $\\theta\\leq 0\\,^\\circ$C\n($\\lambda_0=2.44\\times 10^{-4}\\,\\mathrm{yr}^{-1}$)"),
-        (axes[1], np.array(pdA["R_grid_nitze"]), "(b) Nitze (2020) baseline, $\\theta\\leq 0\\,^\\circ$C\n($\\lambda_0=3.82\\times 10^{-3}\\,\\mathrm{yr}^{-1}$)"),
+    mu_styles = [("-10", "#00b4d8", ":"), ("-6", "cyan", "-"), ("-4", "#ffd166", "--"), ("-2", "lime", "-.")]
+    for ax, Z, grids_mu, ttl in [
+        (axes[0], np.array(pdA["R_grid_chen"]), pdA["R_grids_chen_by_mu"], "(a) Chen (2023) baseline ($\\mu=-6\\,^\\circ$C shaded)\n($\\lambda_0=2.44\\times 10^{-4}\\,\\mathrm{yr}^{-1}$, $\\theta\\leq 0\\,^\\circ$C)"),
+        (axes[1], np.array(pdA["R_grid_nitze"]), pdA["R_grids_nitze_by_mu"], "(b) Nitze (2020) baseline ($\\mu=-6\\,^\\circ$C shaded)\n($\\lambda_0=3.82\\times 10^{-3}\\,\\mathrm{yr}^{-1}$, $\\theta\\leq 0\\,^\\circ$C)"),
     ]:
         cf = ax.contourf(X, Y, Z, levels=np.linspace(1.0, 7.5, 14), cmap="magma_r", extend="max")
-        cs = ax.contour(X, Y, Z, levels=[2.0, 3.0, 5.0], colors=["white", "cyan", "lime"], linewidths=1.5)
-        ax.clabel(cs, fmt="R=%g", fontsize=8)
-        # Mark pan-Arctic estimated box (sigma_MAAT/alpha ~ 1.0-1.6 C, J ~ 10.9)
+        cs2 = ax.contour(X, Y, Z, levels=[2.0], colors=["white"], linewidths=1.2)
+        ax.clabel(cs2, fmt="R=2 (-6°C)", fontsize=7.5)
+        for mu_k, col_m, ls_m in mu_styles:
+            Zm = np.array(grids_mu[mu_k])
+            if np.max(Zm) >= 3.0 and np.min(Zm) <= 3.0:
+                ax.contour(X, Y, Zm, levels=[3.0], colors=[col_m], linestyles=[ls_m], linewidths=1.8)
+            ax.plot([], [], color=col_m, ls=ls_m, lw=1.8, label=f"$\\mathcal{{R}}=3$ ($\\mu={mu_k}\\,^\\circ$C)")
         ax.scatter([1.33], [10.9], s=90, marker="*", color="yellow", edgecolor="k", zorder=5, label="Pan-Arctic est.")
         ax.set_yscale("log")
         ax.set_xlabel("Global-equiv. MAAT spread $\\sigma_{\\mathrm{MAAT}}/\\alpha$ ($^\\circ$C)")
         ax.set_ylabel("Hazard jump $J = \\lambda_1/\\lambda_0$ at $0\\,^\\circ$C")
         ax.set_title(ttl)
-        ax.legend(fontsize=8, loc="upper right", frameon=True)
-        plt.colorbar(cf, ax=ax, label="$\\mathcal{R}(w=0.5\\,^\\circ\\mathrm{C})$")
+        ax.legend(fontsize=7.2, loc="lower right", frameon=True, framealpha=0.88)
+        plt.colorbar(cf, ax=ax, label="$\\mathcal{R}(w=0.5\\,^\\circ\\mathrm{C})$ at $\\mu=-6\\,^\\circ$C")
 
     ax = axes[2]
     pdB = p3["phase_diagram_B"]
@@ -1661,25 +2366,27 @@ def make_figures(p1, p2, p3, p3_traces, p4):
     plt.close(fig)
 
     # Fig 4: Scenario Warming Curves & Observational Detectability
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4))
+    fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.5))
     ax = axes[0]
     plot_scens = [
         ("S0_Null_Smooth_Indep", "S0: Null smooth (growth+drain)", "#4c78a8", "-"),
-        ("S1a_0C_Cliff_J10_Chen_TK", "S1a: 0°C cliff (Chen rate, TK)", "#54a24b", "-"),
-        ("S1b_0C_Cliff_J10_Nitze_TK", "S1b: 0°C cliff (Nitze rate, TK)", "#f58518", "-"),
+        ("S1a_0C_Cliff_J10_Chen_TK", "S1a: 0°C cliff (Chen rate, no form.)", "#54a24b", "-"),
+        ("S1b_0C_Cliff_J10_Nitze_TK", "S1b: 0°C cliff (Nitze rate, no form.)", "#f58518", "-"),
+        ("S1d_Growth_Form1_Const", "S1d+Form: growth + bal. form. ($\\gamma=1$)", "#17becf", "-"),
         ("S2b_Cox_Shocks_K21_Nitze_AR05", "S2b: +Cox shocks ($K=21, \\phi=0.5$)", "#e45756", "--"),
         ("S3b_Cascade_Rising_R0_0_to_085", "S3b: Rising cascade $R_0: 0\\to 0.85$", "#b279a2", ":"),
-        ("S4c_Hyp_SingleBand_m6_sd05", "S4c: Single $-6\\pm 0.5\\,^\\circ$C band", "#9d755d", "-."),
+        ("S4c_Hyp_SingleBand_m6_sd05", "S4c: $-6\\pm 0.5\\,^\\circ$C (no form., $\\mathcal{R}=2.77$)", "#9d755d", "-."),
+        ("S4c_Form1_Const", "S4c+Form: $-6\\pm 0.5\\,^\\circ$C ($\\gamma=1$, $\\mathcal{R}=4.28$)", "#333333", "-."),
     ]
     for key, lab, col, ls in plot_scens:
         tr = p3_traces[key]
-        ax.plot(tr["T_warm"], tr["A_mean_warm"], lw=2, color=col, ls=ls, label=lab)
+        ax.plot(tr["T_warm"], tr["A_mean_warm"], lw=1.9, color=col, ls=ls, label=lab)
         if key == "S2b_Cox_Shocks_K21_Nitze_AR05":
-            ax.fill_between(tr["T_warm"], tr["A_q05_warm"], tr["A_q95_warm"], color=col, alpha=0.15)
+            ax.fill_between(tr["T_warm"], tr["A_q05_warm"], tr["A_q95_warm"], color=col, alpha=0.14)
     ax.set_xlabel("Global warming $\\Delta T$ ($^\\circ$C)")
     ax.set_ylabel("Normalized pan-Arctic lake area $A(T)/A_0$")
     ax.set_title("(a) Pan-Arctic trajectories (SSP2-4.5, $0.02\\,^\\circ$C/yr, $\\alpha=3$)")
-    ax.legend(fontsize=8, frameon=False)
+    ax.legend(fontsize=7.3, frameon=False, loc="lower left")
 
     ax = axes[1]
     for prod, col in [("GSWO", "#4c78a8"), ("GLAD", "#f58518"), ("Sentinel-2", "#e45756")]:
@@ -1696,6 +2403,150 @@ def make_figures(p1, p2, p3, p3_traces, p4):
     ax.legend(fontsize=7.5, frameon=False, ncol=2)
     plt.tight_layout()
     fig.savefig(os.path.join(OUTDIR, "fig4_trajectories_detectability.png"), dpi=160)
+    plt.close(fig)
+
+    # Fig 5: Revision Diagnostics — Formation, S4c Center, Hazard Scale, One-at-a-Time & Joint LHS PRCC Sensitivity
+    fig, axes = plt.subplots(2, 3, figsize=(15.8, 8.6))
+
+    # (a) Formation rate ratio gamma sweep
+    ax = axes[0, 0]
+    fs = p3["formation_rate_sweep"]
+    for skey, lab, col, ls in [
+        ("S4c_SingleBand_m6", "S4c ($-6\\pm 0.5\\,^\\circ$C, const)", "#e45756", "-"),
+        ("S1d_Nitze_Growth",  "S1d (multi-region + growth, const)", "#f58518", "-"),
+        ("S1b_Nitze_TK",      "S1b (multi-region Nitze, const)", "#4c78a8", "-"),
+        ("S1a_Chen_TK",       "S1a (multi-region Chen, const)", "#54a24b", "-"),
+    ]:
+        rows = fs[skey]["const"]
+        ax.plot([r["form_ratio"] for r in rows], [r["R_w05"] for r in rows], marker="o", lw=2, ms=4, color=col, ls=ls, label=lab)
+    rows_pf = fs["S1b_Nitze_TK"]["permafrost_only"]
+    ax.plot([r["form_ratio"] for r in rows_pf], [r["R_w05"] for r in rows_pf], "s--", lw=1.5, ms=3.5, color="#4c78a8", alpha=0.75, label="S1b (permafrost-only form.)")
+    ax.plot([r["form_ratio"] for r in rows_pf], [r["R_gross_w05"] for r in rows_pf], "^:", lw=1.4, ms=3.5, color="#72b7b2", label="S1b $\\mathcal{R}_{\\mathrm{gross}}$ (pf-only)")
+    ax.axhline(3.0, color="k", ls=":", lw=1.2, label="$\\mathcal{R}=3$ threshold")
+    ax.axvline(1.0, color="gray", ls="--", lw=0.9)
+    ax.set_xlabel("Formation-to-initial-drainage ratio $\\gamma = f/\\lambda_0$")
+    ax.set_ylabel("Mean-field $\\mathcal{R}(w=0.5\\,^\\circ\\mathrm{C})$")
+    ax.set_title("(a) Sensitivity to lake formation rate $\\gamma$")
+    ax.set_ylim(0.8, 7.2)
+    ax.legend(fontsize=7.3, frameon=False, loc="upper left")
+
+    # (b) S4c band-center sweep (no formation vs balanced formation)
+    ax = axes[0, 1]
+    s4c_r = p3["s4c_center_sweep"]["rows"]
+    mus = [r["mu_MAAT_C"] for r in s4c_r]
+    ax.plot(mus, [r["no_form"]["R_mean_w05"] for r in s4c_r], "o-", lw=2, color="#4c78a8", label="No formation ($\\gamma=0$, MC mean)")
+    ax.plot(mus, [r["no_form"]["R_depl_w05"] for r in s4c_r], "s--", lw=1.4, color="#9d755d", label="Matched const-hazard $\\mathcal{R}_{\\mathrm{depl}}$ ($\\gamma=0$)")
+    ax.plot(mus, [r["form1_const"]["R_mean_w05"] for r in s4c_r], "^-", lw=2, color="#e45756", label="Balanced formation ($\\gamma=1$, MC mean)")
+    ax.axhline(3.0, color="k", ls=":", lw=1.2)
+    ax.axvline(-6.0, color="gray", ls="--", lw=0.9)
+    ax.text(-6.15, 1.35, "orig. S4c\n($-6\\,^\\circ$C)", ha="right", fontsize=8, color="gray")
+    ax.set_xlabel("Single-band centre $\\mu_{\\mathrm{MAAT}}$ ($^\\circ$C, $\\sigma=0.5\\,^\\circ$C, $J=10.9$)")
+    ax.set_ylabel("$\\mathcal{R}(w=0.5\\,^\\circ\\mathrm{C})$")
+    ax.set_title("(b) Single-band S4c ratio vs band centre $\\mu_{\\mathrm{MAAT}}$")
+    ax.set_ylim(1.0, 6.0)
+    ax.legend(fontsize=7.5, frameon=False, loc="upper right")
+
+    # (c) Hazard scale sweep on S1b (no formation vs balanced formation vs no-cliff J=1)
+    ax = axes[0, 2]
+    ps = p3["parameter_sensitivity"]
+    hss = [r["hazard_scale"] for r in ps["hazard_scale_sweep"]]
+    ax.plot(hss, [r["no_form"]["R_w05"] for r in ps["hazard_scale_sweep"]], "o-", lw=2, color="#e45756", label="S1b, no formation ($J=10.9, \\gamma=0$)")
+    ax.plot(hss, [r["no_cliff_J1"]["R_w05"] for r in ps["hazard_scale_sweep"]], "s--", lw=1.5, color="#f58518", label="No cliff ($J=1, \\gamma=0$, pure exp. decay)")
+    ax.plot(hss, [r["form1_const"]["R_w05"] for r in ps["hazard_scale_sweep"]], "^-", lw=2, color="#4c78a8", label="S1b + balanced formation ($J=10.9, \\gamma=1$)")
+    ax.axhline(3.0, color="k", ls=":", lw=1.2)
+    ax.axvline(10.0, color="gray", ls="--", lw=0.9)
+    ax.text(10.8, 2.35, "baseline\nscale=10", fontsize=8, color="gray")
+    ax.set_xlabel("Hazard scale multiplier on Chen (2023) base rate")
+    ax.set_ylabel("Mean-field $\\mathcal{R}(w=0.5\\,^\\circ\\mathrm{C})$")
+    ax.set_title("(c) S1b sensitivity to hazard scale ($\\gamma=0$ vs $\\gamma=1$)")
+    ax.set_ylim(0.9, 4.0)
+    ax.legend(fontsize=7.5, frameon=False, loc="upper left")
+
+    # (d) Assumed-parameter one-at-a-time sensitivity bars on S1b (gamma=0 vs gamma=1)
+    ax = axes[1, 0]
+    labels_d = [
+        "MAAT shift\n$-3$ to $+3\\,^\\circ$C",
+        "MAAT spread\n$0.25\\times$ to $2.0\\times$",
+        "Zone mult.\n(5 variants)",
+        "TK mult.\n$1.0$ to $5.0$",
+        "Hazard scale\n$0.5$ to $50$",
+    ]
+    def _rng(seq, key):
+        vals = [r[key]["R_w05"] for r in seq]
+        return min(vals), max(vals)
+    r0_list = [
+        _rng(ps["maat_shift_sweep"], "no_form"),
+        _rng(ps["maat_scale_sweep"], "no_form"),
+        _rng(ps["zone_mult_sweep"], "no_form"),
+        _rng(ps["tk_mult_sweep"], "no_form"),
+        _rng(ps["hazard_scale_sweep"], "no_form"),
+    ]
+    r1_list = [
+        _rng(ps["maat_shift_sweep"], "form1_const"),
+        _rng(ps["maat_scale_sweep"], "form1_const"),
+        _rng(ps["zone_mult_sweep"], "form1_const"),
+        _rng(ps["tk_mult_sweep"], "form1_const"),
+        _rng(ps["hazard_scale_sweep"], "form1_const"),
+    ]
+    y_pos = np.arange(len(labels_d))
+    for i, ((lo0, hi0), (lo1, hi1)) in enumerate(zip(r0_list, r1_list)):
+        ax.barh(i + 0.16, hi0 - lo0, left=lo0, height=0.28, color="#e45756", alpha=0.85, label="No formation ($\\gamma=0$)" if i == 0 else "")
+        ax.barh(i - 0.16, hi1 - lo1, left=lo1, height=0.28, color="#4c78a8", alpha=0.85, label="Balanced formation ($\\gamma=1$)" if i == 0 else "")
+        ax.text(hi0 + 0.05, i + 0.16, f"{lo0:.2f}–{hi0:.2f}", va="center", fontsize=7.5, color="#b32625")
+        ax.text(hi1 + 0.05, i - 0.16, f"{lo1:.2f}–{hi1:.2f}", va="center", fontsize=7.5, color="#264b73")
+    ax.axvline(1.489, color="#e45756", ls=":", lw=1.0, alpha=0.6)
+    ax.axvline(1.413, color="#4c78a8", ls=":", lw=1.0, alpha=0.6)
+    ax.axvline(3.0, color="k", ls=":", lw=1.2)
+    ax.set_yticks(y_pos); ax.set_yticklabels(labels_d, fontsize=8.2)
+    ax.set_xlabel("Range of S1b mean-field $\\mathcal{R}(w=0.5\\,^\\circ\\mathrm{C})$")
+    ax.set_title("(d) One-at-a-time sensitivity ranges on S1b")
+    ax.set_xlim(0.9, 4.55)
+    ax.legend(fontsize=7.5, frameon=False, loc="lower right")
+
+    # (e) Joint 400-sample LHS Spearman PRCC (regime flip from gamma=0 to gamma=1)
+    ax = axes[1, 1]
+    lhs = p3["lhs_global_sensitivity"]
+    p_keys = ["eff_haz_scale", "maat_scale", "maat_shift", "z_C", "z_D", "z_S", "z_I"]
+    p_labs = ["Eff. hazard scale", "MAAT spread", "MAAT shift", "Zone mult. C", "Zone mult. D", "Zone mult. S", "Zone mult. I"]
+    yp = np.arange(len(p_keys))
+    pr0 = [lhs["LHS_A_no_form"]["prcc"][k] for k in p_keys]
+    pr1 = [lhs["LHS_C_form_1"]["prcc"][k] for k in p_keys]
+    ax.barh(yp + 0.17, pr0, height=0.30, color="#e45756", alpha=0.85, label="No formation ($\\gamma=0$)")
+    ax.barh(yp - 0.17, pr1, height=0.30, color="#4c78a8", alpha=0.85, label="Balanced formation ($\\gamma=1$)")
+    ax.axvline(0.0, color="k", lw=0.9)
+    ax.set_yticks(yp); ax.set_yticklabels(p_labs, fontsize=8.2)
+    ax.set_xlim(-0.85, 0.95)
+    ax.set_xlabel("Spearman PRCC with $\\mathcal{R}(w=0.5\\,^\\circ\\mathrm{C})$")
+    ax.set_title("(e) Joint LHS parameter drivers ($n=400$)")
+    ax.legend(fontsize=7.5, frameon=False, loc="upper left")
+
+    # (f) Joint LHS 5th-95th intervals & P(R>=3) across formation regimes
+    ax = axes[1, 2]
+    lhs_specs = [
+        ("LHS_A_no_form",   "$\\gamma=0$\n(no form.)", "#e45756"),
+        ("LHS_B_form_0_1",  "$\\gamma\\in[0,1]$\n(sub-bal.)", "#f58518"),
+        ("LHS_C_form_1",    "$\\gamma=1$\n(balanced)", "#4c78a8"),
+        ("LHS_D_form_0_25", "$\\gamma\\in[0,2.5]$\n(wide)", "#b279a2"),
+    ]
+    x_l = np.arange(len(lhs_specs))
+    for i, (lk, llab, lcol) in enumerate(lhs_specs):
+        d_l = lhs[lk]
+        q = d_l["R_quantiles"]
+        qg = d_l["Rgross_quantiles"]
+        ax.plot([i - 0.12, i - 0.12], [q["q05"], q["q95"]], color=lcol, lw=4.5, solid_capstyle="round", label="$\\mathcal{R}$ (5th–95th)" if i == 0 else "")
+        ax.scatter([i - 0.12], [q["q50"]], color="white", edgecolor=lcol, s=42, lw=1.8, zorder=5)
+        ax.plot([i + 0.12, i + 0.12], [qg["q05"], qg["q95"]], color="#333333", lw=2.2, ls="--", label="$\\mathcal{R}_{\\mathrm{gross}}$ (5th–95th)" if i == 0 else "")
+        ax.scatter([i + 0.12], [qg["q50"]], color="#333333", marker="D", s=26, zorder=5)
+        ax.text(i, q["q95"] + 0.13, f"P≥3:\n{d_l['prob_R_ge_3_pct']:.1f}%", ha="center", va="bottom", fontsize=7.5, color=lcol)
+    ax.axhline(3.0, color="k", ls=":", lw=1.2)
+    ax.set_xticks(x_l); ax.set_xticklabels([s[1] for s in lhs_specs], fontsize=8.2)
+    ax.set_ylabel("Joint LHS $\\mathcal{R}(0.5)$ & $\\mathcal{R}_{\\mathrm{gross}}(0.5)$")
+    ax.set_title("(f) Joint assumed-parameter uncertainty ($n=400$)")
+    ax.set_ylim(0.8, 5.05)
+    ax.legend(fontsize=7.5, frameon=False, loc="upper left")
+
+    plt.tight_layout()
+    fig.savefig(os.path.join(OUTDIR, "fig5_formation_and_sensitivity.png"), dpi=160)
     plt.close(fig)
 
 
@@ -1744,7 +2595,7 @@ def main():
     out_json = os.path.join(OUTDIR, "results_summary.json")
     with open(out_json, "w") as f:
         json.dump(summary, f, indent=2)
-    print(f"Done in {summary['runtime_sec']} s. Saved {out_json} and fig1-fig4 PNGs.")
+    print(f"Done in {summary['runtime_sec']} s. Saved {out_json} and fig1-fig5 PNGs.")
 
     # Print crisp console highlights
     c = p1["chen_2023"]
