@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from theory_check import filamentation_disp, max_growth
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TMP = os.path.join(ROOT, ".tmp", "pc005927")
 OUT = os.path.dirname(__file__)
 FIG = os.path.join(OUT, "figures")

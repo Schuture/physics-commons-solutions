@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-cd submission/PC-005927
-BASE=../../.tmp/pc005927/exp2_1d
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$DIR"
+BASE="$DIR/../.tmp/pc005927/exp2_1d"
 mkdir -p "$BASE"
 
 echo "=== EXP2-PAIR: Zhou22 pair-plasma benchmark (mi/me=1, vthe=0.25, dx=0.5, ppc=512, order=2) ==="

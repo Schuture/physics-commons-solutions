@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-cd submission/PC-005927
-BASE=../../.tmp/pc005927/exp3_2d
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$DIR"
+BASE="$DIR/../.tmp/pc005927/exp3_2d"
 mkdir -p "$BASE"
 
 # All 2D3V production runs use order=2 (TSC quadratic B-spline) + exact Esirkepov current
