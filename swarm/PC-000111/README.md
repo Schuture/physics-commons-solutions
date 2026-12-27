@@ -1,0 +1,7 @@
+# PC-111: Quintessential inflation in four Mishra–Sahni potential families: plateau cases fit ACT DR6, hilltop cases are disfavoured
+
+Assuming canonical, minimally coupled single-field GR, numerical analysis finds that the KKLT plateau (n=1; n_s^max=0.97246) and Exponential plateau (n=1–4; n_s^max=0.97096–0.97568) models lie within 1σ of P-ACT-LB n_s=0.9743±0.0034 with r≤0.038 and gravitational-wave ΔN_eff<0.1374, while the Exponential hilltop (≥3.15σ) and KKLT hilltop (no slow-roll exit for n=1; ≥3.63σ for n=2–4) models are disfavoured. An asymptotic virial expansion gives the Exponential plateau oscillation equation of state <w>=1−4/α+(8 ln2−2.4548 β/α)/α²+O(α⁻³), and for stiff post-inflationary w in (1/3,1] the gravitational-wave limit implies N_* ≤ N_max(w,ΔN_eff)+ln(H_*/H_end), with N_max(1,0.1374)=61.7483 for g_*=106.75.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-111
+
+Limits: The late-time floor is set to the observed dark-energy density, so the viable models do not explain its value or differ from Λ at late times. Lattice fragmentation and secondary gravitational waves during steep-wall bounces are neglected, and the gravitational-wave bound assumes a sharp UV cutoff at k_end. Late-time results use a compressed CMB prior without supernovae, and the Exponential hilltop late-time conclusions rest on sampled parameter points.
