@@ -2,9 +2,9 @@
 
 ## Result and scope
 
-For the two-step $\mathbb Z_2$ family F2, **the unit-prefactor semiclassical model gives $W=1$ at $v_n/T_n=0.8875$ and $v_c/T_c=0.6197$**. These are two coordinates of one crossing. They apply locally along this family, with the assumptions below. The corresponding singlet mass input is $M_S=218.03$ GeV, outside the original scan. At 215 GeV, after restoring the missing matching terms, the sampled two-field bounce action bottoms out near 170, above our nucleation criterion of 140.
+For the two-step $\mathbb Z_2$ family F2, **the tree-level thermal history with the unit-prefactor rate prescription $\Gamma_0/T^4=e^{-S_{\rm sph}}$ gives $W_0=1$ at $v_n/T_n=0.8875$ and $v_c/T_c=0.6197$**. These are two coordinates of one crossing. They apply locally along this family, with the assumptions below. The corresponding singlet mass input is $M_S=218.03$ GeV, outside the original scan. At 215 GeV, after restoring the missing matching terms, the sampled two-field bounce action bottoms out near 170, above our nucleation criterion of 140.
 
-The calculation gives a gauge-fixing-independent *exponential estimate* and a conditional strength bound. Its normalization is assumed. The singlet fluctuation factor alone is about $7\times10^{-6}$ on the sphaleron near the crossing. The corresponding change in the bubble calculation is large, too. **The old constant-prefactor choices do not define an uncertainty interval.** Section 5 explains why we refrain from quoting a physical one-loop bound.
+This is a **conditional tree-level, unit-prefactor estimate**, not a physical washout bound. The calculation gives a gauge-fixing-independent classical exponent at the specified truncation, while the rate prefactor is assumed and the uncontrolled singlet one-loop terms are large: at the revised crossing $-\ln\kappa_S=11.86$ ($\approx 11.9$, $\kappa_S=7.10\times10^{-6}$) on the sphaleron, and the singlet $S,S$-block determinant on the bubble is $D_b^{SS}=315.52$ against a tree-level bounce action of $B=140$. **The earlier $M_S\in[214.0,215.5]$ GeV values ($v_n/T_n\ge 0.902$, $v_c/T_c\ge 0.560$) and constant-prefactor $\kappa$ range as an uncertainty interval are withdrawn.** Section 5 explains why we refrain from quoting a physical one-loop washout bound.
 
 Two changes affect the earlier result differently. First, resolving the washout integral with the posted masses moves $v_n/T_n$ from 0.902 to about 0.887. Second, restoring the mass terms moves the crossing to a different thermal history with a higher critical strength. For comparison, the minimal EFT trajectory in Section 6 gives $v_n/T_n=0.9519$ and $v_c/T_c=0.8124$ with the same washout tolerance.
 
@@ -134,7 +134,7 @@ W=\int_{T_f}^{T_n} F(T)\,dT,\qquad F(T)=\frac{2N_\rho}{H(T)}\frac{\Gamma(T)}{T^4
 $$
 We use the same integrand as Li et al. Their Eq. (4.11) ends at the instantaneous freeze-out temperature $T_*$ defined by $T_* F(T_*)=1$. Following the posted calculation, we include the subsequent low-rate tail down to $T_f$ and check the cutoff in Section 4.2. Bubble growth, a distribution of passage times and reheating are outside it. In particular $W=1$ means a factor $e^{-1}$ of survival.
 
-## 4. Recomputed bounds and numerical checks
+## 4. Recomputed conditional thresholds and numerical checks
 
 [The numerical comparison tables](tables.md) collect the 11 old histories, their matched replacements, and all threshold solves. Each threshold is a joint root in $(M_S,T_n)$ of $B-140$ and $\ln(W/W_{\rm target})$. The solver evaluates the two-field boundary-value problem and the cooling integral at each trial pair. The two-point interpolation below is used only to compare with the posting.
 

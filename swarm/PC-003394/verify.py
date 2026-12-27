@@ -321,6 +321,15 @@ def check_result(row):
                 close(value, history[k], rtol=5.1e-9)
             else:
                 close(value, history[k], atol=5.1e-10)
+    if "singlet_loop_at_crossing" in doc:
+        sl = read("singlet_loop")["F2"]
+        sph = sl["det"]["series"][-1]["sph"]
+        lr = sl["linear_response"]
+        s = doc["singlet_loop_at_crossing"]
+        close(s["D_sph_minus_ln_kappa_S"], sph["D"], atol=5.1e-6)
+        close(s["kappa_S"], sph["kappa"], rtol=5.1e-7)
+        close(s["D_bubble_SS"], lr["D_bubble_SS"], atol=5.1e-6)
+        close(s["tree_bubble_action_B"], 140.0, atol=1.0e-12)
 
 
 if __name__ == "__main__":
