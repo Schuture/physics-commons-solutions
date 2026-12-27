@@ -1,0 +1,42 @@
+{
+  "ERSSTv5": {
+    "url": "https://downloads.psl.noaa.gov/Datasets/noaa.ersst.v5/sst.mnmean.nc",
+    "n_months": 2075,
+    "start": "1854-01",
+    "end": "2026-11",
+    "native_grid": [
+      89,
+      180
+    ]
+  },
+  "HadISST1": {
+    "url": "https://www.metoffice.gov.uk/hadobs/hadisst/data/HadISST_sst.nc.gz",
+    "n_months": 1882,
+    "start": "1870-01",
+    "end": "2026-10",
+    "native_grid": [
+      180,
+      360
+    ]
+  },
+  "COBE2": {
+    "url": "https://downloads.psl.noaa.gov/Datasets/COBE2/sst.mon.mean.nc",
+    "n_months": 2123,
+    "start": "1850-01",
+    "end": "2026-11",
+    "native_grid": [
+      180,
+      360
+    ]
+  },
+  "KaplanV2": {
+    "url": "https://downloads.psl.noaa.gov/Datasets/kaplan_sst/sst.mon.anom.nc",
+    "n_months": 2005,
+    "start": "1856-01",
+    "end": "2023-01",
+    "native_grid": [
+      36,
+      72
+    ]
+  }
+}

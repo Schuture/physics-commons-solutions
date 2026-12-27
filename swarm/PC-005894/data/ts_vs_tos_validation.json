@@ -1,0 +1,83 @@
+{
+  "CanESM5": {
+    "experiment": "hist-nat",
+    "member_id": "r10i1p2f1",
+    "tos_file": "tos_Omon_CanESM5_hist-nat_r10i1p2f1_gn_185001-202012.nc",
+    "tos_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r10i1p2f1/Omon/tos/gn/v20190429/tos_Omon_CanESM5_hist-nat_r10i1p2f1_gn_185001-202012.nc",
+    "n_months_overlap": 2052,
+    "index_comparison": {
+      "nino3": {
+        "corr_anom": 0.99903,
+        "rmse_anom_C": 0.043,
+        "mean_offset_C": 0.2553
+      },
+      "nino4": {
+        "corr_anom": 0.99954,
+        "rmse_anom_C": 0.0295,
+        "mean_offset_C": 0.2465
+      },
+      "nino34": {
+        "corr_anom": 0.99963,
+        "rmse_anom_C": 0.0251,
+        "mean_offset_C": 0.2355
+      }
+    },
+    "djf_all_years_agreement": 0.9942,
+    "djf_elnino_cp_ep_agreement": 1.0,
+    "n_common_elnino_years": 38
+  },
+  "MIROC6": {
+    "experiment": "hist-nat",
+    "member_id": "r11i1p1f1",
+    "tos_file": "tos_Omon_MIROC6_hist-nat_r11i1p1f1_gn_185001-194912.nc",
+    "tos_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r11i1p1f1/Omon/tos/gn/v20201228/tos_Omon_MIROC6_hist-nat_r11i1p1f1_gn_185001-194912.nc",
+    "n_months_overlap": 1200,
+    "index_comparison": {
+      "nino3": {
+        "corr_anom": 0.9996,
+        "rmse_anom_C": 0.0325,
+        "mean_offset_C": 0.081
+      },
+      "nino4": {
+        "corr_anom": 0.99954,
+        "rmse_anom_C": 0.0353,
+        "mean_offset_C": 0.0756
+      },
+      "nino34": {
+        "corr_anom": 0.99962,
+        "rmse_anom_C": 0.0341,
+        "mean_offset_C": 0.0857
+      }
+    },
+    "djf_all_years_agreement": 0.9901,
+    "djf_elnino_cp_ep_agreement": 1.0,
+    "n_common_elnino_years": 26
+  },
+  "GISS-E2-1-G": {
+    "experiment": "hist-nat",
+    "member_id": "r1i1p1f2",
+    "tos_file": "tos_Omon_GISS-E2-1-G_hist-nat_r1i1p1f2_gn_185001-190012.nc",
+    "tos_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-nat/r1i1p1f2/Omon/tos/gn/v20191126/tos_Omon_GISS-E2-1-G_hist-nat_r1i1p1f2_gn_185001-190012.nc",
+    "n_months_overlap": 612,
+    "index_comparison": {
+      "nino3": {
+        "corr_anom": 0.99999,
+        "rmse_anom_C": 0.015,
+        "mean_offset_C": -0.0824
+      },
+      "nino4": {
+        "corr_anom": 0.99993,
+        "rmse_anom_C": 0.0127,
+        "mean_offset_C": -0.1202
+      },
+      "nino34": {
+        "corr_anom": 0.99998,
+        "rmse_anom_C": 0.0145,
+        "mean_offset_C": -0.0969
+      }
+    },
+    "djf_all_years_agreement": 1.0,
+    "djf_elnino_cp_ep_agreement": 1.0,
+    "n_common_elnino_years": 18
+  }
+}

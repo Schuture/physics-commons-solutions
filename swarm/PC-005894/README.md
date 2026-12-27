@@ -1,0 +1,7 @@
+# PC-5894: CMIP6 DAMIP estimate of the forced share of the historical shift toward Central-Pacific El Niño
+
+In 10 matched CMIP6 DAMIP models (1985–2019 minus 1950–1984, DJF, equal-model weighting), the forced (ALL−NAT) change in Central-Pacific event fraction, averaged over five CP/EP definitions, is +0.008 with tropical-mean-removed SST (observed four-dataset mean +0.180) and +0.048 to +0.057 with box-wise detrending or running climatology (observed +0.205 to +0.245). A regression audit on 126 CMIP6 realizations, taking each model's ensemble mean as the true forced signal, finds that the GMSST-regression estimator of Gan et al. (2023) assigns 63.5% ± 4.5% of internal zonal-gradient trends to external forcing.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5894
+
+Limits: The estimates depend on CMIP6 models that do not reproduce the observed gradient strengthening; the alternative forced-gradient estimate (+0.111 to +0.154) assumes internal coupling slopes transfer to forced changes and exceeds the observed shift for one definition. The observed shift is mostly not significant in individual datasets and falls to a five-definition mean of +0.056 for 1980–2024 versus 1950–1979. Four of 13 models lacked land masks, and dropping the three affected DAMIP models raises the tropical-mean-removed forced estimate from +0.008 to +0.059.
