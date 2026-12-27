@@ -32,9 +32,10 @@ import pandas as pd
 
 warnings.filterwarnings("ignore")
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 EV_PER_A2_TO_J_M2 = 16.02176634
 REPO_DIR = ".tmp/PC-003429/fegb_repo"
-OUT_JSON = "submission/PC-003429/gb_site_graphs.json"
+OUT_JSON = os.path.join(SCRIPT_DIR, "gb_site_graphs.json")
 ELEMS = ["H", "B", "C", "N", "O", "P", "S"]
 Z_CORE_MAX = 3.5  # Angstrom from un-migrated GB midplane
 R_DUP_INT = 0.35  # Angstrom: symmetry-copy deduplication radius

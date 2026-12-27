@@ -3,18 +3,20 @@
 Post-processing and quantitative summary table generator for PC-003429.
 
 Reads:
-  submission/PC-003429/gb_site_graphs.json
-  submission/PC-003429/coseg_results.json
+  gb_site_graphs.json (in the same directory as this script)
+  coseg_results.json
 Writes:
-  submission/PC-003429/summary_tables.json
-  submission/PC-003429/coseg_summary_36pairs.csv
+  summary_tables.json
+  coseg_summary_36pairs.csv
 Prints full audit tables for verification and inclusion in solution.md.
 """
 import csv
 import json
 import math
+import os
 import numpy as np
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 EV_PER_NM2_TO_J_M2 = 0.1602176634  # 1 eV/nm^2 = 0.01 eV/A^2 = 0.1602176634 J/m^2
 
 SOLUTES = ["B", "C", "N", "O", "P", "S"]
@@ -83,10 +85,29 @@ def find_critical_gammaX(curve, pureH_pt, W0, cH_idx=1, key="Wplane_mean_Jm2"):
     return None, None, round(w_max, 3)
 
 
+def find_critical_gammaX_flat(pts, pureH_w, W0):
+    """Find smallest Gamma_X where Wplane_10appm >= W0 for threshold_omega_curves."""
+    gXs = [0.0] + [pt["Gamma_X_mean"] for pt in pts]
+    Ws = [pureH_w] + [pt["Wplane_10appm"] for pt in pts]
+    order = np.argsort(gXs)
+    gXs = [gXs[i] for i in order]
+    Ws = [Ws[i] for i in order]
+    w_max = max(Ws)
+    if Ws[0] >= W0 - 1e-6:
+        return "N/A_RGS", round(w_max, 4)
+    for i in range(1, len(gXs)):
+        if Ws[i] >= W0:
+            dw = Ws[i] - Ws[i - 1]
+            frac = (W0 - Ws[i - 1]) / dw if abs(dw) > 1e-12 else 1.0
+            gstar = gXs[i - 1] + frac * (gXs[i] - gXs[i - 1])
+            return round(gstar, 3), round(w_max, 4)
+    return None, round(w_max, 4)
+
+
 def main():
-    with open("submission/PC-003429/gb_site_graphs.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "gb_site_graphs.json")) as f:
         db = json.load(f)
-    with open("submission/PC-003429/coseg_results.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "coseg_results.json")) as f:
         res = json.load(f)
 
     prod = res["production"]
@@ -174,7 +195,11 @@ def main():
             # Critical coverage Gamma_X* to restore W_sep >= W0 (both plane-resolved and additive)
             gstar_pl, xb_pl, wpl_max = find_critical_gammaX(c_nm, p10_0, W0, cH_idx=1, key="Wplane_mean_Jm2")
             gstar_add, xb_add, wadd_max = find_critical_gammaX(c_nm, p10_0, W0, cH_idx=1, key="Wadd_mean_Jm2")
-            gstar_pl_st, _, _ = find_critical_gammaX(c_st, p10_0, W0, cH_idx=1, key="Wplane_mean_Jm2")
+            gstar_pl_st, _, wpl_max_st = find_critical_gammaX(c_st, p10_0, W0, cH_idx=1, key="Wplane_mean_Jm2")
+            if isinstance(gstar_pl, (int, float)) and isinstance(gstar_pl_st, (int, float)) and gstar_pl > 0:
+                gstar_ratio = round(gstar_pl_st / gstar_pl, 3)
+            else:
+                gstar_ratio = None
 
             # Also check Omega_XH sensitivity band for this (GB, X) from sensitivity["omega_sweep"]
             om_pts = [x for x in prod["sensitivity"]["omega_sweep"] if x["GB"] == gb and x["X"] == el]
@@ -209,8 +234,10 @@ def main():
                 "dANSBO_net": round(dANSBO_net, 5),
                 "Gamma_X_star_pl": gstar_pl,
                 "Gamma_X_star_pl_steric": gstar_pl_st,
+                "Gamma_X_star_ratio_st_to_nm": gstar_ratio,
                 "Gamma_X_star_add": gstar_add,
                 "Wpl_max_Jm2": wpl_max,
+                "Wpl_max_steric_Jm2": wpl_max_st,
                 "Wadd_max_Jm2": wadd_max,
                 "R_H_omega_band": [rh_om_min, rh_om_max],
                 "dWpl_omega_band": [dw_om_min, dw_om_max],
@@ -220,31 +247,98 @@ def main():
 
     # Print formatted summary grouped by solute
     for el in SOLUTES:
-        print(f"\n--- Solute {el} (Omega_XH^nom = {omega_nom[el]:+.2f} eV) ---")
-        print(f"{'GB':18s} {'r_XH':>5s} {'gX':>4s} {'R_H(st/nm)':>11s} {'eta_b':>5s} {'dW_dir':>7s} {'dW_exc':>7s} {'dW_chm':>7s} {'+/-nb':>6s} {'dWpl':>7s} {'Wpl':>5s} {'WplMx':>5s} {'gX*_pl':>7s} {'dz_sh':>6s}")
+        print(f"\n--- Solute {el} (assumed Omega_XH^nom = {omega_nom[el]:+.2f} eV) ---")
+        print(f"{'GB':18s} {'r_XH':>5s} {'gX':>4s} {'R_H(st/nm)':>11s} {'eta_b':>5s} {'dW_dir':>7s} {'dW_exc':>7s} {'dW_chm':>7s} {'+/-nb':>6s} {'dWpl':>7s} {'Wpl':>5s} {'gX*(nm/st)':>15s} {'dz_sh':>6s}")
         for r in t3_summary:
             if r["X"] != el:
                 continue
-            if r["Gamma_X_star_pl"] == "N/A_RGS":
-                gs = "N/A_RGS"
-            elif r["Gamma_X_star_pl"] is not None:
-                gs = f"{r['Gamma_X_star_pl']:6.2f}"
-            else:
-                gs = "  NONE"
+            def _fmt_gs(val):
+                if val == "N/A_RGS":
+                    return "N/A_RGS"
+                elif val is not None:
+                    return f"{val:6.2f}"
+                return "  NONE"
+            gs_pair = f"{_fmt_gs(r['Gamma_X_star_pl'])}/{_fmt_gs(r['Gamma_X_star_pl_steric'])}"
             print(f"{r['display']:18s} {r['corr_start_H']:+5.2f} {r['Gamma_X_eval']:4.1f} "
                   f"{r['R_H_steric']:5.2f}/{r['R_H_nom']:5.2f} {r['eta_block_nom']:5.2f} "
                   f"{r['dW_direct_X']:+7.3f} {r['dW_excl_steric']:+7.3f} {r['dW_chem_pair']:+7.3f} {r['dW_nonadd_bound']:6.3f} "
-                  f"{r['dWpl_net']:+7.3f} {r['Wpl_nom']:5.2f} {r['Wpl_max_Jm2']:5.2f} {gs:>7s} {r['dz_shunt_A']:+6.2f}")
+                  f"{r['dWpl_net']:+7.3f} {r['Wpl_nom']:5.2f} {gs_pair:>15s} {r['dz_shunt_A']:+6.2f}")
 
-    # Print Hachet 2025 benchmark
-    print("\n" + "=" * 105)
-    print("TABLE 4: HACHET ET AL. (2025, Nat. Commun. 16:11032) BENCHMARK AT Gamma_B~3.3 nm^-2 & Gamma_C~6-9 nm^-2")
-    print("=" * 105)
-    for b in prod["sensitivity"]["hachet_2025_benchmark"]:
+    # Print Table 3b: Critical threshold sensitivity Gamma_X*(Omega_XH) for B and C
+    thresh_om_summary = []
+    th_om_data = prod["sensitivity"].get("threshold_omega_curves", {})
+    if th_om_data:
+        print("\n" + "=" * 115)
+        print("TABLE 3b: CRITICAL RESTORATION THRESHOLD Gamma_X*(Omega_XH) & Wpl_max FOR B AND C (5 RGS-EMBRITTLED GBs, 10 appm H)")
+        print("=" * 115)
+        om_keys = ["0.00", "0.02", "0.04", "0.06", "0.08", "0.12"]
+        for el in ["B", "C"]:
+            print(f"\n--- {el}: Gamma_{el}* (nm^-2) [Wpl_max - W0 in J/m^2 if NONE] ---")
+            header = f"{'GB':18s} {'W0':>6s} | " + " | ".join(f"Om={k:>4s}" for k in om_keys)
+            print(header)
+            for gb in GB_ORDER:
+                if gb == "S5_RA001_S310" or gb not in th_om_data:
+                    continue
+                ginfo = db["grain_boundaries"][gb]
+                W0 = ginfo["Wsep0_min_Jm2"]
+                w_pureH = pureH[gb]["points"][3]["Wplane_mean_Jm2"]
+                row_om = {"GB": gb, "display": ginfo["display_name"], "X": el, "W0_Jm2": W0, "by_omega": {}}
+                cells = []
+                for k in om_keys:
+                    gs, wmx = find_critical_gammaX_flat(th_om_data[gb][el][k], w_pureH, W0)
+                    row_om["by_omega"][k] = {"Gamma_X_star_pl": gs, "Wpl_max_Jm2": wmx, "gap_to_W0_Jm2": round(wmx - W0, 4)}
+                    if gs is not None:
+                        cells.append(f"{gs:7.2f}")
+                    else:
+                        cells.append(f"NO({wmx-W0:+.2f})")
+                thresh_om_summary.append(row_om)
+                print(f"{ginfo['display_name']:18s} {W0:6.3f} | " + " | ".join(f"{c:>7s}" for c in cells))
+
+    # Print like-for-like Hachet 2025 comparison
+    print("\n" + "=" * 120)
+    print("TABLE 4: LIKE-FOR-LIKE HACHET ET AL. (2025, Nat. Commun. 16:11032) COMPARISON (B=3.3; C=9.0 [untempered LC+B] & 14.0 [LC+B+LTT])")
+    print("=" * 120)
+    hach_rows = prod["sensitivity"]["hachet_2025_benchmark"]
+    for b in hach_rows:
         gdisp = db["grain_boundaries"][b["GB"]]["display_name"]
-        print(f"{gdisp:18s} {b['X']} (T={b['T_seg_K']:3.0f}K) targ={b['target_Gamma_X']:4.1f} ach={b['Gamma_X_achieved']:5.2f} nm-2 | "
-              f"R_H(10appm st/nm)={b['R_H_10appm_steric']:.3f}/{b['R_H_10appm_nominal']:.3f} R_H(50appm)={b['R_H_50appm_nominal']:.3f} | "
-              f"W0={b['W0_pure_GB']:.2f} W_pureH={b['W_pureH_10appm_plane']:.2f} -> Wpl={b['Wplane_10appm_nominal']:.2f} Wadd={b['Wadd_10appm_nominal']:.2f}")
+        r50_st = b.get("R_H_50appm_steric")
+        wpl_st = b.get("Wplane_10appm_steric")
+        r50_str = f"{r50_st:.3f}/{b['R_H_50appm_nominal']:.3f}" if r50_st is not None else f"{b['R_H_50appm_nominal']:.3f}"
+        wpl_str = f"{wpl_st:.2f}/{b['Wplane_10appm_nominal']:.2f}" if wpl_st is not None else f"{b['Wplane_10appm_nominal']:.2f}"
+        print(f"{gdisp:18s} {b['X']} (T={b['T_seg_K']:3.0f}K) targ={b['target_Gamma_X']:4.1f} ach={b['Gamma_X_achieved']:5.2f} | "
+              f"R_H10(st/nm)={b['R_H_10appm_steric']:.3f}/{b['R_H_10appm_nominal']:.3f} R_H50(st/nm)={r50_str} | "
+              f"W0={b['W0_pure_GB']:.2f} W_H={b['W_pureH_10appm_plane']:.2f} -> Wpl(st/nm)={wpl_str}")
+    # Print 6-GB means per (X, T_seg_K, target_Gamma_X)
+    hach_means = []
+    seen_conds = []
+    for b in hach_rows:
+        key = (b["X"], b["T_seg_K"], b["target_Gamma_X"])
+        if key not in seen_conds:
+            seen_conds.append(key)
+    for key in seen_conds:
+        sub = [b for b in hach_rows if (b["X"], b["T_seg_K"], b["target_Gamma_X"]) == key]
+        sub5 = [b for b in sub if b["GB"] != "S5_RA001_S310"]
+        m_ach = float(np.mean([b["Gamma_X_achieved"] for b in sub]))
+        m_rh10_st = float(np.mean([b["R_H_10appm_steric"] for b in sub]))
+        m_rh10_nm = float(np.mean([b["R_H_10appm_nominal"] for b in sub]))
+        m_rh50_st = float(np.mean([b["R_H_50appm_steric"] for b in sub])) if all("R_H_50appm_steric" in b for b in sub) else None
+        m_rh50_nm = float(np.mean([b["R_H_50appm_nominal"] for b in sub]))
+        wrat_st = [100.0 * b["Wplane_10appm_steric"] / b["W0_pure_GB"] for b in sub5] if all("Wplane_10appm_steric" in b for b in sub5) else None
+        wrat_nm = [100.0 * b["Wplane_10appm_nominal"] / b["W0_pure_GB"] for b in sub5]
+        hm = {
+            "X": key[0], "T_seg_K": key[1], "target_Gamma_X": key[2],
+            "mean_Gamma_X_achieved": round(m_ach, 3),
+            "mean_R_H_10appm_steric": round(m_rh10_st, 4),
+            "mean_R_H_10appm_nominal": round(m_rh10_nm, 4),
+            "mean_R_H_50appm_steric": round(m_rh50_st, 4) if m_rh50_st is not None else None,
+            "mean_R_H_50appm_nominal": round(m_rh50_nm, 4),
+            "range_Wpl_over_W0_5GB_steric_pct": [round(min(wrat_st), 1), round(max(wrat_st), 1)] if wrat_st else None,
+            "range_Wpl_over_W0_5GB_nominal_pct": [round(min(wrat_nm), 1), round(max(wrat_nm), 1)],
+        }
+        hach_means.append(hm)
+        print(f"  6-GB MEAN {key[0]} (T={key[1]:3.0f}K, targ={key[2]:4.1f}, ach={m_ach:5.2f}): "
+              f"R_H10(st/nm)={m_rh10_st:.3f}/{m_rh10_nm:.3f} | R_H50(st/nm)={m_rh50_st:.3f}/{m_rh50_nm:.3f} | "
+              f"5-GB Wpl/W0(st/nm)={hm['range_Wpl_over_W0_5GB_steric_pct']} / {hm['range_Wpl_over_W0_5GB_nominal_pct']}")
 
     # Print radius/cutoff sensitivity summary
     print("\n" + "=" * 105)
@@ -287,20 +381,24 @@ def main():
           f"conv & (<5% GX and [<5% or <0.05 nm^-2] GH)={bpq_400_stats['within_5pct_or_005abs_both']}/{bpq_400_stats['total']}")
 
     # Save CSV and JSON summaries
-    with open("submission/PC-003429/coseg_summary_36pairs.csv", "w", newline="") as f:
+    csv_path = os.path.join(SCRIPT_DIR, "coseg_summary_36pairs.csv")
+    json_path = os.path.join(SCRIPT_DIR, "summary_tables.json")
+    with open(csv_path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(csv_rows[0].keys()))
         w.writeheader()
         w.writerows(csv_rows)
-    with open("submission/PC-003429/summary_tables.json", "w") as f:
+    with open(json_path, "w") as f:
         json.dump({
             "exact_enum": res["exact_enum"],
             "convergence": res["convergence"],
             "table1_pureH": t1_rows,
             "table2_3_36pairs": t3_summary,
-            "hachet_2025_benchmark": prod["sensitivity"]["hachet_2025_benchmark"],
+            "threshold_omega_sweep": thresh_om_summary,
+            "hachet_2025_benchmark": hach_rows,
+            "hachet_2025_means": hach_means,
             "bpq_400K_audit": bpq_400_stats,
         }, f, indent=2)
-    print("\nSaved submission/PC-003429/coseg_summary_36pairs.csv and summary_tables.json")
+    print(f"\nSaved {csv_path} and {json_path}")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 """
 Coupled multi-species 3D periodic grain-boundary co-segregation solver (PC-003429).
 
-Reads:  submission/PC-003429/gb_site_graphs.json
+Reads:  gb_site_graphs.json (in the same directory as this script)
 Solves: Two-sublattice 3D grand-canonical lattice gas with hard-core steric/Switendick
         exclusion + finite short-range pair interactions across all 6 CSL alpha-Fe GBs
         and 6 solutes X in {B, C, N, O, P, S} co-segregating with H.
@@ -19,8 +19,8 @@ Key features:
      cleavage-plane shunting |z_cleave|, and independent DDEC6 ANSBO cross-check.
 
 Usage:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-    python3 submission/PC-003429/coseg_solver.py --mode [validate|full]
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
+    python3 coseg_solver.py --mode [validate|full|audit]
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -30,6 +30,8 @@ import os
 import time
 import numpy as np
 from numba import njit
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 KB_EV = 8.617333262e-5  # eV / K
 EV_PER_A2_TO_J_M2 = 16.02176634
@@ -44,9 +46,15 @@ GB_ORDER = [
     "S11_RA110_S3_32",
 ]
 
-# Calibrated literature nominal short-range pair energies Omega_XH (eV) for r_excl <= r <= r_cut
-# Opened sources: Hachet et al. (arXiv:2509.17364 / PMC12696016, Nat. Commun. 2025),
-# Subramanyam et al. (Metals 9, 291, 2019), Boakye & Deng (arXiv:2611.32701, 2026).
+# Assumed illustrative nominal short-range pair energies Omega_XH (eV) for r_excl <= r <= r_cut.
+# IMPORTANT: These six numbers are ASSUMED model parameters, NOT derived from a specific
+# pair-DFT table or figure in any cited paper. Hachet et al. (Nat. Commun. 16:11032, 2025)
+# report total H segregation energies at a doped GB relative to bulk (>+0.5 eV for B,
+# +0.2 to +0.5 eV for C), which is a different quantity; Subramanyam et al. (Metals 9:291,
+# 2019) report only a weak adjacent-unit C-H interaction on Sigma5(310); Boakye & Deng
+# (arXiv:2611.32701, 2026) report ~+9-11 kJ/mol (~+0.10 eV) repulsion for non-H light-light
+# pairs (P-P, N-P, C-P), used below for omega_XX. Every nominal result is therefore paired
+# with the parameter-free steric-only baseline (Omega_XH = 0) and explicit Omega_XH sweeps.
 OMEGA_XH_NOMINAL = {
     "B": 0.12,
     "C": 0.06,
@@ -1141,22 +1149,88 @@ def _worker_gb_production(args_tuple):
                 "bpq_conv": bool(ok_bp),
             })
 
-    # Hachet et al. (2025) benchmark: Gamma_B = 3.3 nm^-2 (800 K) and Gamma_C = 6, 9 nm^-2 (433 K)
+    # Critical threshold Omega_XH sensitivity curves for B and C on the 5 RGS-embrittled GBs
+    # Sweep Omega_XH in {0.00, +0.02, +0.04, +0.06, +0.08, +0.12} eV at c_H = 10 appm (300 K)
+    # Uses the exact unrounded muX_grid from gb_curves so quenched X configs are bit-for-bit
+    # identical across every Omega_XH, and reuses steric (0.00) and nominal directly.
+    thresh_omega_curves = {}
+    if gb != "S5_RA001_S310":
+        omega_grid_thresh = [0.00, 0.02, 0.04, 0.06, 0.08, 0.12]
+        for el in ["B", "C"]:
+            esegs_X = [s["Eseg_eV"] for s in ginfo["sites"][el]]
+            e_min_X = min(esegs_X)
+            muX_hi = min(-0.05, e_min_X + 1.45)
+            muX_grid_exact = np.linspace(e_min_X - 0.30, muX_hi, 9).tolist()
+            thresh_omega_curves[el] = {}
+            for om_val in omega_grid_thresh:
+                om_key = f"{om_val:.2f}"
+                if abs(om_val) < 1e-9:
+                    src = gb_curves[el]["steric"]
+                    thresh_omega_curves[el][om_key] = [
+                        {
+                            "mu_X_eV": pt["mu_X_eV"],
+                            "Gamma_X_mean": pt["Gamma_X_mean"],
+                            "Gamma_H_10appm": pt["by_muH"][1]["Gamma_H_mean"],
+                            "Wadd_10appm": pt["by_muH"][1]["Wadd_mean_Jm2"],
+                            "Wplane_10appm": pt["by_muH"][1]["Wplane_mean_Jm2"],
+                            "Wplane_se_10appm": pt["by_muH"][1]["Wplane_se_Jm2"],
+                        }
+                        for pt in src
+                    ]
+                elif abs(om_val - OMEGA_XH_NOMINAL[el]) < 1e-9:
+                    src = gb_curves[el]["nominal"]
+                    thresh_omega_curves[el][om_key] = [
+                        {
+                            "mu_X_eV": pt["mu_X_eV"],
+                            "Gamma_X_mean": pt["Gamma_X_mean"],
+                            "Gamma_H_10appm": pt["by_muH"][1]["Gamma_H_mean"],
+                            "Wadd_10appm": pt["by_muH"][1]["Wadd_mean_Jm2"],
+                            "Wplane_10appm": pt["by_muH"][1]["Wplane_mean_Jm2"],
+                            "Wplane_se_10appm": pt["by_muH"][1]["Wplane_se_Jm2"],
+                        }
+                        for pt in src
+                    ]
+                else:
+                    g_om = build_supercell_graph(ginfo, el, L_prod, L_prod, omega_XH=om_val)
+                    pts_om = []
+                    for idx_m, muX in enumerate(muX_grid_exact):
+                        r_pt = run_quenched_point(
+                            g_om, muX, T_X, [muH_10], T_H,
+                            n_cfg=8, x_eq_sweeps=1000, x_decorr_sweeps=150,
+                            h_eq_sweeps=300, h_meas_sweeps=900, h_stride=10,
+                            base_seed=2000 + 100 * SOLUTES.index(el) + 17 * idx_m
+                        )
+                        m0 = r_pt["by_muH"][0]
+                        pts_om.append({
+                            "mu_X_eV": round(muX, 4),
+                            "Gamma_X_mean": r_pt["Gamma_X_mean"],
+                            "Gamma_H_10appm": m0["Gamma_H_mean"],
+                            "Wadd_10appm": m0["Wadd_mean_Jm2"],
+                            "Wplane_10appm": m0["Wplane_mean_Jm2"],
+                            "Wplane_se_10appm": m0["Wplane_se_Jm2"],
+                        })
+                    thresh_omega_curves[el][om_key] = pts_om
+
+    # Like-for-like Hachet et al. (2025) comparison at reported APT excesses:
+    #   - PAGB B excess 3.3 (LC+B, 800 K)
+    #   - Martensite-boundary C excess 9.0 (untempered LC+B, checked at both 433 K and 800 K)
+    #     and 14.0 (tempered LC+B+LTT, 433 K), reported as 9.00 and 13.91 at% nm^-2 in Fig. 2i.
     hachet_rows = []
     p10_0 = pure_H_gb["points"][3]
     p50_0 = pure_H_gb["points"][4]
-    for el, T_seg, targets in [("B", 800.0, [3.3]), ("C", 433.0, [6.0, 9.0])]:
+    for el, T_seg, targets in [("B", 800.0, [3.3]), ("C", 433.0, [9.0, 14.0]), ("C", 800.0, [9.0])]:
         g = build_supercell_graph(ginfo, el, L_prod, L_prod, omega_XH=OMEGA_XH_NOMINAL[el])
         g_st = build_supercell_graph(ginfo, el, L_prod, L_prod, omega_XH=0.0)
         esegs_X = [s["Eseg_eV"] for s in ginfo["sites"][el]]
         for targ in targets:
             lo, hi = min(esegs_X) - 0.5, -0.02
             best_mu = hi
-            for _ in range(9):
+            for _ in range(11):
                 mid_mu = 0.5 * (lo + hi)
-                r_try = run_quenched_point(g, mid_mu, T_seg, [muH_10], T_H,
-                                           n_cfg=4, x_eq_sweeps=800, x_decorr_sweeps=100,
-                                           h_eq_sweeps=100, h_meas_sweeps=200, base_seed=8100)
+                # Quenched-X bisection does not depend on H; evaluate X only with n_cfg=16
+                r_try = run_quenched_point(g, mid_mu, T_seg, [], T_H,
+                                           n_cfg=16, x_eq_sweeps=1000, x_decorr_sweeps=150,
+                                           base_seed=8100)
                 if r_try["Gamma_X_mean"] < targ:
                     lo = mid_mu
                 else:
@@ -1174,7 +1248,10 @@ def _worker_gb_production(args_tuple):
                 "Gamma_X_achieved": round(r_nom["Gamma_X_mean"], 3),
                 "R_H_10appm_steric": round(r_st["by_muH"][1]["Gamma_H_mean"] / p10_0["Gamma_H_mean"], 4) if p10_0["Gamma_H_mean"] > 1e-6 else None,
                 "R_H_10appm_nominal": round(r_nom["by_muH"][1]["Gamma_H_mean"] / p10_0["Gamma_H_mean"], 4) if p10_0["Gamma_H_mean"] > 1e-6 else None,
+                "R_H_50appm_steric": round(r_st["by_muH"][2]["Gamma_H_mean"] / p50_0["Gamma_H_mean"], 4) if p50_0["Gamma_H_mean"] > 1e-6 else None,
                 "R_H_50appm_nominal": round(r_nom["by_muH"][2]["Gamma_H_mean"] / p50_0["Gamma_H_mean"], 4) if p50_0["Gamma_H_mean"] > 1e-6 else None,
+                "Wadd_10appm_steric": round(r_st["by_muH"][1]["Wadd_mean_Jm2"], 3),
+                "Wplane_10appm_steric": round(r_st["by_muH"][1]["Wplane_mean_Jm2"], 3),
                 "Wadd_10appm_nominal": round(r_nom["by_muH"][1]["Wadd_mean_Jm2"], 3),
                 "Wplane_10appm_nominal": round(r_nom["by_muH"][1]["Wplane_mean_Jm2"], 3),
                 "W0_pure_GB": ginfo["Wsep0_min_Jm2"],
@@ -1182,7 +1259,7 @@ def _worker_gb_production(args_tuple):
             })
 
     print(f"  [worker] Completed {gb} in {time.time() - t_gb:.1f}s", flush=True)
-    return gb, gb_curves, omega_rows, ann_rows, hachet_rows
+    return gb, gb_curves, omega_rows, ann_rows, hachet_rows, thresh_omega_curves
 
 
 def run_full_production(db, L_prod=4):
@@ -1227,20 +1304,28 @@ def run_full_production(db, L_prod=4):
               f"10 appm: GH={p10['Gamma_H_mean']:5.2f} nm-2, Wadd={p10['Wadd_mean_Jm2']:.2f}, Wpl={p10['Wplane_mean_Jm2']:.2f}, E_occ={p10['E_H_occ_mean_eV']:.3f} | "
               f"50 appm: GH={p50['Gamma_H_mean']:5.2f} nm-2, Wadd={p50['Wadd_mean_Jm2']:.2f}, Wpl={p50['Wplane_mean_Jm2']:.2f}")
 
-    # 2. Parallel 2-worker execution of all 6 GBs (36-pair quenched curves + omega sweep + annealed + Hachet benchmark)
+    # 2. Parallel 2-worker execution of all 6 GBs (36-pair quenched curves + omega sweep + annealed + Hachet comparison)
     print(f"\n=== Production Part 2-3: 6 GBs x 6 Solutes (2 workers, L={L_prod}) ===", flush=True)
     quenched_curves = {}
-    sensitivity = {"omega_sweep": [], "radius_sweep": [], "hachet_2025_benchmark": [], "annealed_vs_quenched": []}
+    sensitivity = {
+        "omega_sweep": [],
+        "threshold_omega_curves": {},
+        "radius_sweep": [],
+        "hachet_2025_benchmark": [],
+        "annealed_vs_quenched": [],
+    }
     tasks = [
         (gb, db["grain_boundaries"][gb], r_bulk_map, L_prod, T_X, T_H, pure_H_baselines[gb])
         for gb in GB_ORDER
     ]
     with ProcessPoolExecutor(max_workers=2) as pool:
-        for gb, gb_curves, om_rows, ann_rows, hach_rows in pool.map(_worker_gb_production, tasks):
+        for gb, gb_curves, om_rows, ann_rows, hach_rows, th_om in pool.map(_worker_gb_production, tasks):
             quenched_curves[gb] = gb_curves
             sensitivity["omega_sweep"].extend(om_rows)
             sensitivity["annealed_vs_quenched"].extend(ann_rows)
             sensitivity["hachet_2025_benchmark"].extend(hach_rows)
+            if th_om:
+                sensitivity["threshold_omega_curves"][gb] = th_om
 
     # 3b. Exclusion radius & r_cut sensitivity on Sigma5(210) (B, C, P, S) and Sigma9(2-21) (B, P)
     muH_10 = mu_from_bulk_x(10e-6, 6, T_H)
@@ -1285,14 +1370,238 @@ def run_full_production(db, L_prod=4):
     }
 
 
+def _find_crossing_dense(gxs, ws, W0):
+    """Linear-interpolation crossing where Wplane >= W0, plus max Wplane and coverage at max."""
+    order = np.argsort(gxs)
+    gxs_s = [gxs[i] for i in order]
+    ws_s = [ws[i] for i in order]
+    imax = int(np.argmax(ws_s))
+    for i in range(1, len(gxs_s)):
+        if ws_s[i] >= W0:
+            dw = ws_s[i] - ws_s[i - 1]
+            frac = (W0 - ws_s[i - 1]) / dw if abs(dw) > 1e-12 else 1.0
+            return round(gxs_s[i - 1] + frac * (gxs_s[i] - gxs_s[i - 1]), 3), round(ws_s[imax], 4), round(gxs_s[imax], 2), imax
+    return None, round(ws_s[imax], 4), round(gxs_s[imax], 2), imax
+
+
+def _worker_dense_audit(args_tuple):
+    """Per-GB worker for 25-point (n_cfg=16) B/C threshold audit and +0.20 eV N/O/P/S check."""
+    gb, ginfo, pure_H_w10, L_prod = args_tuple
+    t0 = time.time()
+    T_X, T_H = 800.0, 300.0
+    muH_10 = mu_from_bulk_x(10e-6, 6, T_H)
+    W0 = ginfo["Wsep0_min_Jm2"]
+    out = {"GB": gb, "display": ginfo["display_name"], "W0_Jm2": W0, "BC_dense_25pt": {}, "NOPS_omega_020": {}}
+
+    for el in ["B", "C"]:
+        esegs_X = [s["Eseg_eV"] for s in ginfo["sites"][el]]
+        e_min = min(esegs_X)
+        mu_hi = min(-0.05, e_min + 1.45)
+        mu_grid = np.linspace(e_min - 0.30, mu_hi, 25).tolist()
+        out["BC_dense_25pt"][el] = {}
+        for mode, om in [("steric", 0.0), ("nominal", OMEGA_XH_NOMINAL[el])]:
+            g = build_supercell_graph(ginfo, el, L_prod, L_prod, omega_XH=om)
+            gxs, ws, wses = [0.0], [pure_H_w10], [0.0]
+            for idx, muX in enumerate(mu_grid):
+                r = run_quenched_point(
+                    g, muX, T_X, [muH_10], T_H,
+                    n_cfg=16, x_eq_sweeps=1000, x_decorr_sweeps=150,
+                    h_eq_sweeps=300, h_meas_sweeps=900, h_stride=10,
+                    base_seed=90000 + 1000 * SOLUTES.index(el) + 19 * idx
+                )
+                gxs.append(r["Gamma_X_mean"])
+                ws.append(r["by_muH"][0]["Wplane_mean_Jm2"])
+                wses.append(r["by_muH"][0]["Wplane_se_Jm2"])
+            order = np.argsort(gxs)
+            wses_s = [wses[i] for i in order]
+            gs, wmax, gmax, imax = _find_crossing_dense(gxs, ws, W0)
+            out["BC_dense_25pt"][el][mode] = {
+                "Gamma_X_star_pl": gs,
+                "Wpl_max_Jm2": wmax,
+                "Wpl_max_se_Jm2": round(wses_s[imax], 4),
+                "gap_to_W0_Jm2": round(wmax - W0, 4),
+                "Gamma_X_at_max": gmax,
+            }
+
+    for el in ["N", "O", "P", "S"]:
+        esegs_X = [s["Eseg_eV"] for s in ginfo["sites"][el]]
+        e_min = min(esegs_X)
+        mu_hi = min(-0.05, e_min + 1.45)
+        mu_grid = np.linspace(e_min - 0.30, mu_hi, 9).tolist()
+        g = build_supercell_graph(ginfo, el, L_prod, L_prod, omega_XH=0.20)
+        gxs, ws = [0.0], [pure_H_w10]
+        for idx, muX in enumerate(mu_grid):
+            r = run_quenched_point(
+                g, muX, T_X, [muH_10], T_H,
+                n_cfg=8, x_eq_sweeps=1000, x_decorr_sweeps=150,
+                h_eq_sweeps=300, h_meas_sweeps=900, h_stride=10,
+                base_seed=2000 + 100 * SOLUTES.index(el) + 17 * idx
+            )
+            gxs.append(r["Gamma_X_mean"])
+            ws.append(r["by_muH"][0]["Wplane_mean_Jm2"])
+        gs, wmax, _, _ = _find_crossing_dense(gxs, ws, W0)
+        out["NOPS_omega_020"][el] = {
+            "Gamma_X_star_pl": gs,
+            "Wpl_max_Jm2": wmax,
+            "gap_to_W0_Jm2": round(wmax - W0, 4),
+        }
+
+    print(f"  [audit worker] Completed {gb} in {time.time() - t0:.1f}s", flush=True)
+    return out
+
+
+def run_threshold_audit(db, L_prod=4):
+    """
+    Focused ~3.5-min reproducibility audit:
+      1. 25-point mu_X grid (n_cfg=16) check of B and C Gamma_X* on the 5 RGS-embrittled GBs.
+      2. Full coverage curves for N, O, P, S at strong repulsion Omega_XH = +0.20 eV.
+      3. High-fugacity (c_H = 100 appm) check at exact Hachet benchmark mu_X points (if coseg_results.json exists).
+    """
+    t0 = time.time()
+    T_H = 300.0
+    res_path = os.path.join(SCRIPT_DIR, "coseg_results.json")
+    if os.path.isfile(res_path):
+        with open(res_path) as f:
+            res_prod = json.load(f)["production"]
+        pureH = res_prod["pure_H_baselines"]
+        hach_rows = res_prod["sensitivity"]["hachet_2025_benchmark"]
+    else:
+        pureH = {}
+        muH_10 = mu_from_bulk_x(10e-6, 6, T_H)
+        for gb in GB_ORDER:
+            g = build_supercell_graph(db["grain_boundaries"][gb], "B", L_prod, L_prod, omega_XH=0.0)
+            r = run_quenched_point(g, None, 800.0, [muH_10], T_H, n_cfg=12, h_eq_sweeps=800, h_meas_sweeps=2400, base_seed=101)
+            pureH[gb] = {"points": [None, None, None, r["by_muH"][0]]}
+        hach_rows = []
+
+    gb5 = [gb for gb in GB_ORDER if gb != "S5_RA001_S310"]
+    tasks = [(gb, db["grain_boundaries"][gb], pureH[gb]["points"][3]["Wplane_mean_Jm2"], L_prod) for gb in gb5]
+    gb_audits = []
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        for row in pool.map(_worker_dense_audit, tasks):
+            gb_audits.append(row)
+
+    hachet_100appm = []
+    if hach_rows and len(pureH[GB_ORDER[0]]["points"]) >= 6:
+        muH_100 = mu_from_bulk_x(100e-6, 6, T_H)
+        seen = []
+        for r in hach_rows:
+            key = (r["X"], r["T_seg_K"], r["target_Gamma_X"])
+            if key not in seen:
+                seen.append(key)
+        for el, T_seg, targ in seen:
+            om_nom = OMEGA_XH_NOMINAL[el]
+            rh_st_l, rh_nm_l = [], []
+            for row in [r for r in hach_rows if (r["X"], r["T_seg_K"], r["target_Gamma_X"]) == (el, T_seg, targ)]:
+                gb = row["GB"]
+                ginfo = db["grain_boundaries"][gb]
+                muX = row["mu_X_eV"]
+                gH0_100 = pureH[gb]["points"][5]["Gamma_H_mean"]
+                g_nm = build_supercell_graph(ginfo, el, L_prod, L_prod, omega_XH=om_nom)
+                g_st = build_supercell_graph(ginfo, el, L_prod, L_prod, omega_XH=0.0)
+                r_nm = run_quenched_point(g_nm, muX, T_seg, [muH_100], T_H,
+                                          n_cfg=12, x_eq_sweeps=1200, x_decorr_sweeps=200,
+                                          h_eq_sweeps=400, h_meas_sweeps=1200, base_seed=8200)
+                r_st = run_quenched_point(g_st, muX, T_seg, [muH_100], T_H,
+                                          n_cfg=12, x_eq_sweeps=1200, x_decorr_sweeps=200,
+                                          h_eq_sweeps=400, h_meas_sweeps=1200, base_seed=8200)
+                rh_st_l.append(r_st["by_muH"][0]["Gamma_H_mean"] / gH0_100)
+                rh_nm_l.append(r_nm["by_muH"][0]["Gamma_H_mean"] / gH0_100)
+            hachet_100appm.append({
+                "X": el, "T_seg_K": T_seg, "target_Gamma_X": targ,
+                "mean_R_H_100appm_steric": round(float(np.mean(rh_st_l)), 4),
+                "mean_R_H_100appm_nominal": round(float(np.mean(rh_nm_l)), 4),
+            })
+
+    rcut_threshold_check = []
+    T_X = 800.0
+    muH_10 = mu_from_bulk_x(10e-6, 6, T_H)
+    for gb, el in [
+        ("S3_RA110_S1_12", "B"),
+        ("S5_RA001_S210", "B"),
+        ("S5_RA001_S210", "C"),
+        ("S9_RA110_S2_21", "B"),
+        ("S9_RA110_S2_21", "C"),
+    ]:
+        ginfo = db["grain_boundaries"][gb]
+        W0 = ginfo["Wsep0_min_Jm2"]
+        esegs_X = [s["Eseg_eV"] for s in ginfo["sites"][el]]
+        e_min = min(esegs_X)
+        mu_grid = np.linspace(e_min - 0.30, min(-0.05, e_min + 1.45), 9).tolist()
+        om = OMEGA_XH_NOMINAL[el]
+        by_rc = {}
+        for rc in [2.8, 3.2, 3.6]:
+            g_rc = build_supercell_graph(ginfo, el, L_prod, L_prod, omega_XH=om, params={"r_cut": rc})
+            rp = run_quenched_point(g_rc, None, T_X, [muH_10], T_H, n_cfg=12, h_eq_sweeps=800, h_meas_sweeps=2400, base_seed=101)
+            gxs, ws = [0.0], [rp["by_muH"][0]["Wplane_mean_Jm2"]]
+            for idx, muX in enumerate(mu_grid):
+                r = run_quenched_point(
+                    g_rc, muX, T_X, [muH_10], T_H,
+                    n_cfg=8, x_eq_sweeps=1000, x_decorr_sweeps=150,
+                    h_eq_sweeps=300, h_meas_sweeps=900, h_stride=10,
+                    base_seed=2000 + 100 * SOLUTES.index(el) + 17 * idx
+                )
+                gxs.append(r["Gamma_X_mean"])
+                ws.append(r["by_muH"][0]["Wplane_mean_Jm2"])
+            gs, wmax, _, _ = _find_crossing_dense(gxs, ws, W0)
+            by_rc[f"{rc:.1f}"] = {"Gamma_X_star_pl": gs, "Wpl_max_Jm2": wmax, "gap_to_W0_Jm2": round(wmax - W0, 4)}
+        rcut_threshold_check.append({"GB": gb, "display": ginfo["display_name"], "X": el, "omega_XH": om, "W0_Jm2": W0, "by_rcut_A": by_rc})
+
+    # L=6 finite-size check on the two critical steric-vs-nominal peaks (Sigma3(1-12) B & Sigma5(210) C)
+    l6_peak_check = []
+    for gb, el, muX, om_list in [
+        ("S3_RA110_S1_12", "B", -0.178, [0.00, 0.12]),
+        ("S5_RA001_S210", "C", -0.501, [0.00, 0.06]),
+    ]:
+        ginfo = db["grain_boundaries"][gb]
+        W0 = ginfo["Wsep0_min_Jm2"]
+        for om in om_list:
+            for L_chk in [4, 6]:
+                g_l = build_supercell_graph(ginfo, el, L_chk, L_chk, omega_XH=om)
+                r_l = run_quenched_point(
+                    g_l, muX, T_X, [muH_10], T_H,
+                    n_cfg=12, x_eq_sweeps=1000, x_decorr_sweeps=150,
+                    h_eq_sweeps=300, h_meas_sweeps=900, base_seed=7777
+                )
+                m0 = r_l["by_muH"][0]
+                l6_peak_check.append({
+                    "GB": gb, "display": ginfo["display_name"], "X": el,
+                    "mu_X_eV": muX, "omega_XH": om, "L": L_chk, "N_sites": g_l["N"],
+                    "Gamma_X": round(r_l["Gamma_X_mean"], 3),
+                    "Gamma_H": round(m0["Gamma_H_mean"], 3),
+                    "Wpl_Jm2": round(m0["Wplane_mean_Jm2"], 4),
+                    "Wpl_se_Jm2": round(m0["Wplane_se_Jm2"], 4),
+                    "W0_Jm2": W0,
+                    "gap_to_W0_Jm2": round(m0["Wplane_mean_Jm2"] - W0, 4),
+                })
+
+    print(f"Threshold, r_cut, L=6 peak & high-fugacity audit finished in {time.time() - t0:.1f}s", flush=True)
+    return {
+        "L_prod": L_prod,
+        "gb_threshold_audit": gb_audits,
+        "rcut_threshold_check": rcut_threshold_check,
+        "l6_critical_peak_check": l6_peak_check,
+        "hachet_100appm_check": hachet_100appm,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["validate", "full"], default="validate")
+    parser.add_argument("--mode", choices=["validate", "full", "audit"], default="validate")
     parser.add_argument("--L", type=int, default=4)
     args = parser.parse_args()
 
-    with open("submission/PC-003429/gb_site_graphs.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "gb_site_graphs.json")) as f:
         db = json.load(f)
+
+    if args.mode == "audit":
+        print("=== Dense 25-point Threshold, +0.20 eV N/O/P/S, and 100 appm Hachet Audit ===")
+        aud = run_threshold_audit(db, L_prod=args.L)
+        out_aud = os.path.join(SCRIPT_DIR, "threshold_audit.json")
+        with open(out_aud, "w") as f:
+            json.dump(aud, f, indent=2)
+        print(f"Saved {out_aud}: {os.path.getsize(out_aud)/1024:.1f} KB")
+        return
 
     print("=== 1. Exact 16-site Partition Function & Limiting-Case Validation ===")
     val = validate_exact_enumeration(db["grain_boundaries"]["S5_RA001_S210"])
@@ -1316,13 +1625,12 @@ def main():
               f"Wadd={row['Wadd']:6.3f}+/-{row['Wadd_se']:.3f} Wpl={wpl}")
 
     if args.mode == "validate":
-        with open(".tmp/PC-003429/validation_summary.json", "w") as f:
-            json.dump({"exact_enum": val, "convergence": conv}, f, indent=2)
+        print("\nValidation mode complete (no production file overwritten).")
         return
 
     prod = run_full_production(db, L_prod=args.L)
     out_all = {"exact_enum": val, "convergence": conv, "production": prod}
-    out_path = "submission/PC-003429/coseg_results.json"
+    out_path = os.path.join(SCRIPT_DIR, "coseg_results.json")
     with open(out_path, "w") as f:
         json.dump(out_all, f, indent=2)
     print(f"\nSaved {out_path}: {os.path.getsize(out_path)/1024:.1f} KB")
