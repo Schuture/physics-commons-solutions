@@ -69,7 +69,9 @@ def cw_dphidT(T, H0, phi_inf, a, Tc, gamma):
 def cw_T_of_phi(phi, H0, phi_inf, a, Tc, gamma):
     # (T/Tc - 1)^(-gamma) = (phi - phi_inf) / (H0 * (1 + a*phi))
     u = (phi - phi_inf) / (H0 * (1.0 + a * phi))
-    return Tc * (1.0 + u ** (-1.0 / gamma))
+    u_safe = np.where(u > 0.0, u, 1e-30)
+    val = Tc * (1.0 + u_safe ** (-1.0 / gamma))
+    return np.where(u > 0.0, val, 1e3)
 
 
 # 1. Verify our Eq.(5) implementation directly against Fig. 4's embedded curves!
@@ -249,7 +251,7 @@ print("=========================================================================
 #   Region 2: 5.97e-6 < t <= 3.26e-4 (13 uK < T_l - T <= 709 uK): 1st HRT nulled, 3rd-order poly cross-cal
 #   Region 3: t <= 5.97e-6 (T_l - T <= 13 uK): 2nd HRT nulled, 2nd-order poly cross-cal
 # Test adding tiny multiplicative slope offsets (1 + eps2) in Region 2 and (1 + eps3) in Region 3
-# (remember Lipa claimed < 0.0075% = 7.5e-5, while we ALREADY SAW a 0.12% = 1.2e-3 split between HRT1 & HRT2 below 13 uK!)
+# (testing sensitivity to piecewise slope steps at the 709 uK and 13 uK nulling boundaries; note Section 3.1 withdraws the 13 uK onset hypothesis)
 t_null1 = 709e-6 / T_lam   # 3.257e-4
 t_null2 = 13e-6 / T_lam    # 5.972e-6
 m_r2 = (t_all > t_null2) & (t_all <= t_null1)
@@ -359,6 +361,17 @@ for sp in ["M1_eq9", "M3_weg2_lin"]:
         ratio = Ap / Am
         P_val = (1.0 - ratio) / al
         print(f"  {sp:12s} | {label:28s}: A+/A-={ratio:.5f}, P={P_val:.3f} (4-loop RG: 4.433±0.077), B+={Bp:.2f} (B-={Bm:.2f}), chi2_ab={chi2_ab:.2f}/{len(t_ab)}")
+
+# Check universal confluent correction a_c^+ = a_c^- = -0.052 above T_lambda on Fig. 15 (t <= 1.89e-6)
+o_xy_b = fit_spec(t_all, cp_all, sig_all, "M3_weg2_lin", Delta=Delta_MC, fixed_alpha=alpha_CB)
+al_xy = o_xy_b["alpha"]; Am_xy = o_xy_b["params"][1]; Bm_xy = o_xy_b["params"][2]; ac_xy = o_xy_b["params"][3]
+for ac_rat in [0.0, 1.0]:
+    ac_p = ac_rat * ac_xy
+    u_ab_c = ((t_ab ** (-al_xy)) / al_xy) * (1.0 + ac_p * (t_ab ** Delta_MC))
+    Ap_c = float(np.sum((cp_ab - Bm_xy) * u_ab_c / (sig_ab ** 2)) / np.sum((u_ab_c ** 2) / (sig_ab ** 2)))
+    c2_c = float(np.sum(((Ap_c * u_ab_c + Bm_xy - cp_ab) / sig_ab) ** 2))
+    print(f"  M3@XY above-T_l check (ac+/ac-={ac_rat:.1f}, max|ac+ t^D|={abs(ac_p)*t_ab.max()**Delta_MC:.5f}): "
+          f"A+/A-={Ap_c/Am_xy:.5f}, P={(1.0-Ap_c/Am_xy)/al_xy:.3f}, chi2_ab={c2_c:.2f}/{len(t_ab)}")
 
 # ============================================================================
 # E. INDEPENDENT CROSS-CHECK ON PRE-FLIGHT GROUND DATA (Fig. 8, N=156, 1e-6 < t < 1e-2)

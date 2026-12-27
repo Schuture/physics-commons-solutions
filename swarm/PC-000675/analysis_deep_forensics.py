@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
 Analysis 3 for PC-000675: Deep Forensics on:
-  1. Exact pairing and zero-selection-bias audit of HRT #1 vs HRT #2 in Fig. 18(b)
-     (including MC test of whether C = Q/dT noise correlation can explain the +0.124% split!)
-  2. Exact test of discontinuities/slope jumps at the two HRT pickup-loop nulling boundaries
-     (709 uK => t = 3.257e-4, 13 uK => t = 5.972e-6)
+  1. Exact pairing, uncertainty-ranking, and 1-PS grid-resolution audit in Fig. 18(b)
+     (no sensor labels; includes MC selection-bias null test, changepoint profile chi2(t_step),
+     covariate-independence audit, and serial autocorrelation checks)
+  2. Exact test of discontinuities/slope jumps vs t (comparing t < 1e-6 against the withdrawn
+     13 uK nulling-boundary hypothesis; 709 uK => t = 3.257e-4, 13 uK => t = 5.972e-6)
   3. Exact physical-prior constrained fits at alpha_CB = -0.01515 (comparing physical vs unphysical
      cancellation between b_c^- t^(2*Delta) and c_1 t, and checking RG ratio a_c^- / (alpha * a_rho))
   4. Exact quantification of:
@@ -39,7 +40,7 @@ alpha_CB = -0.01515
 # 1. EXACT SELECTION-BIAS-FREE AUDIT OF HRT PAIRS IN FIG. 18(b)
 # ============================================================================
 print("================================================================================")
-print("1. ZERO-SELECTION-BIAS AUDIT OF HRT #1 vs HRT #2 IN FIG. 18(b)")
+print("1. ZERO-SELECTION-BIAS AUDIT OF UNCERTAINTY-RANKED PAIRS IN FIG. 18(b)")
 print("================================================================================")
 # First check exact x_ps differences of all 36 points in [1e-7, 1e-6)
 pb_lo = sorted([p for p in pb if p["t"] < 2e-6], key=lambda p: p["x_ps"])
@@ -139,13 +140,260 @@ print(f"  high-prec (sig<0.3%)     = {int(np.sum(d_dev[hp18]>0))}/{int(np.sum(hp
 print(f"  |dt|<=2.5 nK (n={int(np.sum(m_dt25))}): raw Cp diff = {np.sum(w25*d_cp[m_dt25])/np.sum(w25):+.4f}% ± {ew25:.4f}% ({(np.sum(w25*d_cp[m_dt25])/np.sum(w25))/ew25:+.2f}s), pos={int(np.sum(d_cp[m_dt25]>0))}/{int(np.sum(m_dt25))}")
 print(f"  |dt|<=2.5 nK & sig<0.3% (n={int(np.sum(m_dt25_hp))}): raw Cp diff = {np.sum(w25h*d_cp[m_dt25_hp])/np.sum(w25h):+.4f}% ± {ew25h:.4f}% ({(np.sum(w25h*d_cp[m_dt25_hp])/np.sum(w25h))/ew25h:+.2f}s), pos={int(np.sum(d_cp[m_dt25_hp]>0))}/{int(np.sum(m_dt25_hp))}")
 
-print("\n--- INDEPENDENT X-AXIS (t_noisy - t_quiet) AUDIT ACROSS ALL 75 PAIRS ---")
-for lbl, lo, hi in [("[1e-7, 1e-6)", 1e-7, 1e-6), ("[1e-6, 6e-6)", 1e-6, 6e-6), ("[6e-6, 1e-2]", 6e-6, 1.1e-2)]:
+print("\n--- INDEPENDENT X-AXIS (t_noisy - t_quiet) & EPS RESOLUTION AUDIT ACROSS ALL 75 PAIRS ---")
+xb0_ps, xb1_ps = 2841.0, 13289.0
+for lbl, lo, hi in [
+    ("[1e-7, 1e-6) 0.22-2.18 uK", 1e-7, 1e-6),
+    ("[1e-6, 6e-6) 2.18-13 uK", 1e-6, 6e-6),
+    ("[6e-6, 3e-5) 13-65 uK", 6e-6, 3e-5),
+    ("[3e-5, 1e-4) 65-218 uK", 3e-5, 1e-4),
+    ("[1e-4, 1e-2] >218 uK", 1e-4, 1.1e-2),
+]:
     s = [(pq, pn) for pq, pn in close_pairs if lo <= 0.5 * (pq["t"] + pn["t"]) < hi]
     dxs = np.array([pn["x_ps"] - pq["x_ps"] for pq, pn in s])
     dts = np.array([(pn["t"] - pq["t"]) * T_lam * 1e9 for pq, pn in s])
+    one_ps = np.array([0.5 * (pq["t"] + pn["t"]) * math.log(10) * (5.0 / (xb1_ps - xb0_ps)) * T_lam * 1e9 for pq, pn in s])
+    exp_6p5 = float(np.sum(np.minimum(1.0, 6.5 / one_ps)))
     nz = np.abs(dxs) > 0.1
-    print(f"  {lbl:14s}: total={len(s):2d}, zero-dx={int(np.sum(~nz)):2d}, nonzero-dx={int(np.sum(nz)):2d}, t_noisy>t_quiet={int(np.sum(dxs[nz]>0)):2d}/{int(np.sum(nz)):2d}")
+    print(f"  {lbl:26s}: total={len(s):2d}, 1PS=[{one_ps.min():6.2f},{one_ps.max():7.2f}] nK, "
+          f"zero-dx={int(np.sum(~nz)):2d}, dx>0={int(np.sum(dxs>0.1)):2d}, dx<0={int(np.sum(dxs<-0.1)):2d}, "
+          f"E[dx>=1 | const 6.5 nK]={exp_6p5:5.2f}")
+
+print("\n--- BAND-BY-BAND PAIR DIFFERENCES (BOTH d_dev AND RAW d_Cp) ACROSS ALL 75 PAIRS ---")
+for lbl, lo, hi in [
+    ("[1e-7, 3e-7)", 1e-7, 3e-7),
+    ("[3e-7, 1e-6)", 3e-7, 1e-6),
+    ("[1e-7, 1e-6) ALL", 1e-7, 1e-6),
+    ("[1e-6, 3e-6)", 1e-6, 3e-6),
+    ("[3e-6, 6e-6)", 3e-6, 6e-6),
+    ("[1e-6, 6e-6) ALL (2.2-13 uK)", 1e-6, 6e-6),
+    ("[6e-6, 3e-5) (13-65 uK)", 6e-6, 3e-5),
+    ("[3e-5, 3e-4)", 3e-5, 3e-4),
+    ("[3e-4, 3e-3)", 3e-4, 3e-3),
+    ("[3e-3, 1e-2]", 3e-3, 1.1e-2),
+]:
+    s = [(pq, pn) for pq, pn in close_pairs if lo <= 0.5 * (pq["t"] + pn["t"]) < hi]
+    if not s: continue
+    dd = np.array([pn["dev_pct"] - pq["dev_pct"] for pq, pn in s])
+    dc = np.array([100.0 * (pn["cp"] - pq["cp"]) / pq["cp"] for pq, pn in s])
+    ep_s = np.array([math.sqrt(pq["sigma_dev_pct"]**2 + pn["sigma_dev_pct"]**2) for pq, pn in s])
+    w_s = 1.0 / (ep_s ** 2); ew_s = 1.0 / math.sqrt(np.sum(w_s))
+    wmd = float(np.sum(w_s * dd) / np.sum(w_s)); wmc = float(np.sum(w_s * dc) / np.sum(w_s))
+    print(f"  {lbl:30s} n={len(s):2d} | d_dev={wmd:+.4f}±{ew_s:.4f}% ({wmd/ew_s:+5.2f}s) | raw d_Cp={wmc:+.4f}±{ew_s:.4f}% ({wmc/ew_s:+5.2f}s)")
+
+print("\n--- SUBSET A (dt > 5 nK) vs SUBSET B (|dt| <= 2.5 nK) INSIDE [1e-7, 1e-6) ---")
+for lbl, pred in [
+    ("Subset A: dt > 5 nK", lambda pq, pn: (pn["t"] - pq["t"]) * T_lam * 1e9 > 5.0),
+    ("Subset B: |dt| <= 2.5 nK", lambda pq, pn: abs((pn["t"] - pq["t"]) * T_lam * 1e9) <= 2.5),
+]:
+    s = [(pq, pn) for pq, pn in sub18 if pred(pq, pn)]
+    dd = np.array([pn["dev_pct"] - pq["dev_pct"] for pq, pn in s])
+    dc = np.array([100.0 * (pn["cp"] - pq["cp"]) / pq["cp"] for pq, pn in s])
+    ep_s = np.array([math.sqrt(pq["sigma_dev_pct"]**2 + pn["sigma_dev_pct"]**2) for pq, pn in s])
+    w_s = 1.0 / (ep_s ** 2); ew_s = 1.0 / math.sqrt(np.sum(w_s))
+    wmd = float(np.sum(w_s * dd) / np.sum(w_s)); wmc = float(np.sum(w_s * dc) / np.sum(w_s))
+    print(f"  {lbl:28s} n={len(s):2d} | d_dev={wmd:+.4f}±{ew_s:.4f}% ({wmd/ew_s:+5.2f}s) | raw d_Cp={wmc:+.4f}±{ew_s:.4f}% ({wmc/ew_s:+5.2f}s)")
+
+print("\n--- MODEL-INDEPENDENT FUNCTIONAL-FORM TEST ON 75 PAIR DIFFERENCES (raw d_Cp) ---")
+pt_p = np.array([0.5 * (pq["t"] + pn["t"]) for pq, pn in close_pairs])
+pd_cp = np.array([100.0 * (pn["cp"] - pq["cp"]) / pq["cp"] for pq, pn in close_pairs])
+pe_p = np.array([math.sqrt(pq["sigma_dev_pct"]**2 + pn["sigma_dev_pct"]**2) for pq, pn in close_pairs])
+c2_null = float(np.sum((pd_cp / pe_p) ** 2))
+t_null2_val = 13e-6 / T_lam
+print(f"  Null (d_Cp = 0, N=75 pairs): chi2 = {c2_null:.2f}")
+for fname, X in [
+    ("Step t < 1e-6 (1 par)", (pt_p < 1e-6).astype(float)[:, None]),
+    ("Step t < 13 uK (1 par)", (pt_p <= t_null2_val).astype(float)[:, None]),
+    ("Linear ramp (1 - t/t13) < 13 uK (1 par)", np.where(pt_p <= t_null2_val, 1.0 - pt_p / t_null2_val, 0.0)[:, None]),
+    ("Const+linear < 13 uK (2 par)", np.column_stack([(pt_p <= t_null2_val).astype(float), np.where(pt_p <= t_null2_val, 1.0 - pt_p / t_null2_val, 0.0)])),
+    ("Step t<1e-6 + Step [1e-6, 13uK) (2 par)", np.column_stack([(pt_p < 1e-6).astype(float), ((pt_p >= 1e-6) & (pt_p <= t_null2_val)).astype(float)])),
+]:
+    Xw = X / pe_p[:, None]; yw = pd_cp / pe_p
+    th, _, _, _ = np.linalg.lstsq(Xw, yw, rcond=None)
+    c2 = float(np.sum((Xw @ th - yw) ** 2))
+    print(f"    {fname:42s}: chi2={c2:6.2f} (Dchi2={c2_null-c2:5.2f}) | th={np.round(th, 4)}")
+
+print("\n--- CROSS-CHECK OF 20-76 nK EXCESS IN FIG. 17 (LINEAR SCALE, 17binlambda.eps) ---")
+from extract_eps_data import lipa_eq9
+f17_data = json.load(open(f"{DATA_DIR}/fig17_lambda.json"))
+pts17_b = [p for p in f17_data["points"] if p["side"] == "below" and 9e-9 <= p["t"] < 3.5e-8]
+devs17 = [100.0 * (p["cp"] - float(lipa_eq9(p["t"], "below"))) / float(lipa_eq9(p["t"], "below")) for p in pts17_b]
+print(f"  Fig. 17 bins in [9e-9, 3.5e-8) (20-76 nK, n={len(pts17_b)}): devs = {[round(d, 2) for d in devs17]}% (5/5 positive in 23-63 nK, mean={np.mean(devs17[1:]):+.2f}%)")
+
+print("\n--- EXACT CHANGEPOINT PROFILE LIKELIHOOD chi2(t_step) ON 75 PAIRS ---")
+from scipy.stats import spearmanr, pearsonr, norm
+pd_dev_p = np.array([pn["dev_pct"] - pq["dev_pct"] for pq, pn in close_pairs])
+mid_ts = [math.sqrt(pt_p[k] * pt_p[k + 1]) for k in range(len(pt_p) - 1) if pt_p[k] < 1e-4]
+for ylbl, yv in [("raw d_Cp", pd_cp), ("d_dev", pd_dev_p)]:
+    prof = []
+    for ts in mid_ts:
+        m = pt_p < ts
+        if np.sum(m) < 2: continue
+        w_m = 1.0 / (pe_p[m] ** 2)
+        s_m = float(np.sum(w_m * yv[m]) / np.sum(w_m))
+        c2_m = float(np.sum(((yv - np.where(m, s_m, 0.0)) / pe_p) ** 2))
+        prof.append((ts, int(np.sum(m)), s_m, c2_m))
+    best_p = min(prof, key=lambda x: x[3])
+    ci95 = [ts for ts, _, _, c2 in prof if c2 - best_p[3] <= 3.841]
+    m13 = pt_p <= t_null2_val
+    w13 = 1.0 / (pe_p[m13] ** 2); s13 = float(np.sum(w13 * yv[m13]) / np.sum(w13))
+    c2_13 = float(np.sum(((yv - np.where(m13, s13, 0.0)) / pe_p) ** 2))
+    print(f"  {ylbl:8s}: best t_step={best_p[0]:.3e} ({best_p[0]*T_lam*1e6:.2f} uK, n={best_p[1]}), amp={best_p[2]:+.4f}%, chi2={best_p[3]:.2f} | "
+          f"95% CI=[{min(ci95):.3e}, {max(ci95):.3e}] ([{min(ci95)*T_lam*1e6:.2f}, {max(ci95)*T_lam*1e6:.2f}] uK) | "
+          f"13 uK step: chi2={c2_13:.2f}, Dchi2={c2_13-best_p[3]:+.2f} ({math.sqrt(c2_13-best_p[3]):.2f}s rejection)")
+
+# Also test smooth power-law t^(-p) alternatives (e.g. 1/t thermal-gradient / T_lambda-shift scaling) on raw d_Cp
+best_pl = (1e9, 0.0, 0.0)
+for p_exp in np.linspace(0.1, 3.0, 291):
+    fp = (pt_p / 1e-6) ** (-p_exp)
+    wp = 1.0 / (pe_p ** 2)
+    amp_p = float(np.sum(wp * fp * pd_cp) / np.sum(wp * fp * fp))
+    c2_p = float(np.sum(((pd_cp - amp_p * fp) / pe_p) ** 2))
+    if c2_p < best_pl[0]:
+        best_pl = (c2_p, float(p_exp), amp_p)
+fp1 = (pt_p / 1e-6) ** (-1.0)
+wp = 1.0 / (pe_p ** 2)
+amp1 = float(np.sum(wp * fp1 * pd_cp) / np.sum(wp * fp1 * fp1))
+c2_1t = float(np.sum(((pd_cp - amp1 * fp1) / pe_p) ** 2))
+print(f"  Power-law test (raw d_Cp, 75 pairs): 1/t gives chi2={c2_1t:.2f} (amp={amp1:+.4f}% at 1e-6); "
+      f"best 2-par t^(-p): p={best_pl[1]:.2f}, chi2={best_pl[0]:.2f} (Dchi2={best_pl[0]-29.63:+.2f} vs step MLE)")
+
+# Exact distribution-free 2^18 = 262,144 sign-permutation test on all 18 pairs in [1e-7, 1e-6)
+d18_raw = np.array([100.0 * (pn["cp"] - pq["cp"]) / pq["cp"] for pq, pn in sub18])
+e18_raw = np.array([math.sqrt(pq["sigma_dev_pct"] ** 2 + pn["sigma_dev_pct"] ** 2) for pq, pn in sub18])
+w18_raw = 1.0 / (e18_raw ** 2)
+obs18 = float(np.sum(w18_raw * d18_raw) / np.sum(w18_raw))
+bits18 = ((np.arange(1 << len(sub18))[:, None] >> np.arange(len(sub18))) & 1) * 2 - 1
+perm18 = (bits18 @ (w18_raw * d18_raw)) / float(np.sum(w18_raw))
+n_one18 = int(np.sum(perm18 >= obs18 - 1e-12))
+n_two18 = int(np.sum(np.abs(perm18) >= abs(obs18) - 1e-12))
+print(f"  Exact 2^18=262,144 sign-permutation test ([1e-7,1e-6) raw d_Cp): obs={obs18:+.4f}%, "
+      f"one-sided p={n_one18/len(perm18):.3e} ({n_one18}/262144), two-sided p={n_two18/len(perm18):.3e} ({n_two18}/262144)")
+
+# Pairing-algorithm invariance across max_dx_ps, max_sig_ratio, and ranking metric
+print("\n--- PAIRING-ALGORITHM INVARIANCE CHECK (raw d_Cp in [1e-7,1e-6) & [1e-6,6e-6)) ---")
+pb_sorted_inv = sorted(pb, key=lambda p: (p["t"], p["sigma_dev_pct"]))
+for mdx, msr, rby in [
+    (1, 2.0, "sigma_dev_pct"), (5, 2.0, "sigma_dev_pct"), (10, 2.0, "sigma_dev_pct"),
+    (20, 1.5, "sigma_dev_pct"), (20, 2.0, "sigma_dev_pct"), (20, 2.0, "sigma_cp_rel"),
+    (20, 2.0, "sigma_cp_abs"), (20, 3.0, "sigma_dev_pct"), (35, 2.0, "sigma_dev_pct"),
+]:
+    u_inv = set(); pr_inv = []
+    for ii in range(len(pb_sorted_inv)):
+        if ii in u_inv: continue
+        bj, bdx = None, 999
+        for jj in range(ii + 1, min(len(pb_sorted_inv), ii + 10)):
+            if jj in u_inv: continue
+            dxv = abs(pb_sorted_inv[jj]["x_ps"] - pb_sorted_inv[ii]["x_ps"])
+            srv = max(pb_sorted_inv[ii]["sigma_dev_pct"], pb_sorted_inv[jj]["sigma_dev_pct"]) / min(pb_sorted_inv[ii]["sigma_dev_pct"], pb_sorted_inv[jj]["sigma_dev_pct"])
+            if dxv <= mdx and srv < msr and dxv < bdx:
+                bdx = dxv; bj = jj
+        if bj is not None:
+            u_inv.add(ii); u_inv.add(bj)
+            pi, pj = pb_sorted_inv[ii], pb_sorted_inv[bj]
+            ki = pi["sigma_dev_pct"] if rby == "sigma_dev_pct" else (pi["sigma_cp"] / pi["cp"] if rby == "sigma_cp_rel" else pi["sigma_cp"])
+            kj = pj["sigma_dev_pct"] if rby == "sigma_dev_pct" else (pj["sigma_cp"] / pj["cp"] if rby == "sigma_cp_rel" else pj["sigma_cp"])
+            pr_inv.append((pi, pj) if ki <= kj else (pj, pi))
+    s_a = [(pq, pn) for pq, pn in pr_inv if 1e-7 <= 0.5 * (pq["t"] + pn["t"]) < 1e-6]
+    s_b = [(pq, pn) for pq, pn in pr_inv if 1e-6 <= 0.5 * (pq["t"] + pn["t"]) < 6e-6]
+    def _wm(slist):
+        dv = np.array([100.0 * (pn["cp"] - pq["cp"]) / pq["cp"] for pq, pn in slist])
+        ev = np.array([math.sqrt(pq["sigma_dev_pct"] ** 2 + pn["sigma_dev_pct"] ** 2) for pq, pn in slist])
+        wv = 1.0 / (ev ** 2); ew = 1.0 / math.sqrt(np.sum(wv)); mv = float(np.sum(wv * dv) / np.sum(wv))
+        return mv, ew, mv / ew
+    ma, ea, za = _wm(s_a); mb, eb, zb = _wm(s_b)
+    print(f"  dx<={mdx:2d}, sr<{msr:.1f}, {rby:13s}: tot={len(pr_inv):2d} | [1e-7,1e-6) n={len(s_a):2d}: {ma:+.4f}±{ea:.4f}% ({za:+5.2f}s) | [1e-6,6e-6) n={len(s_b):2d}: {mb:+.4f}% ({zb:+4.2f}s)")
+
+# Leave-one-pair-out & leave-any-two-pairs-out jackknife on the 18 pairs in [1e-7, 1e-6)
+j1 = []
+for kk in range(len(sub18)):
+    mk = np.ones(len(sub18), dtype=bool); mk[kk] = False
+    ewk = 1.0 / math.sqrt(np.sum(w18_raw[mk]))
+    wmk = float(np.sum(w18_raw[mk] * d18_raw[mk]) / np.sum(w18_raw[mk]))
+    j1.append((kk, sub18[kk][0]["t"], wmk, ewk, wmk / ewk))
+w_drop = min(j1, key=lambda x: x[4])
+min_z2_jk = 999.0
+for aa in range(len(sub18)):
+    for bb in range(aa + 1, len(sub18)):
+        mk = np.ones(len(sub18), dtype=bool); mk[aa] = False; mk[bb] = False
+        ewk = 1.0 / math.sqrt(np.sum(w18_raw[mk]))
+        wmk = float(np.sum(w18_raw[mk] * d18_raw[mk]) / np.sum(w18_raw[mk]))
+        if wmk / ewk < min_z2_jk:
+            min_z2_jk = wmk / ewk
+print(f"\n--- LEAVE-ONE / LEAVE-TWO PAIR JACKKNIFE ([1e-7, 1e-6), 18 pairs) ---")
+print(f"  Weakest leave-1-out (pair #{w_drop[0]:2d}, t={w_drop[1]:.3e}): {w_drop[2]:+.4f}% ± {w_drop[3]:.4f}% ({w_drop[4]:+.2f}s)")
+print(f"  Worst leave-ANY-2-out across all C(18,2)=153 subsets: min z = +{min_z2_jk:.2f}s")
+
+print("\n--- UNCERTAINTY RATIO sigma_n / sigma_q BY BAND ---")
+for blb, blo, bhi in [
+    ("[1e-7, 3e-7)", 1e-7, 3e-7), ("[3e-7, 1e-6)", 3e-7, 1e-6),
+    ("[1e-6, 6e-6)", 1e-6, 6e-6), ("[6e-6, 3e-5)", 6e-6, 3e-5),
+    ("[3e-5, 3e-4)", 3e-5, 3e-4), ("[3e-4, 3e-3)", 3e-4, 3e-3), ("[3e-3, 1e-2]", 3e-3, 1.1e-2),
+]:
+    sb = [(pq, pn) for pq, pn in close_pairs if blo <= 0.5 * (pq["t"] + pn["t"]) < bhi]
+    srs = np.array([pn["sigma_dev_pct"] / pq["sigma_dev_pct"] for pq, pn in sb])
+    print(f"  {blb:14s} n={len(sb):2d}: med={np.median(srs):.3f}, mean={np.mean(srs):.3f}, range=[{srs.min():.2f}, {srs.max():.2f}]")
+
+# Exact +/-0.5 PS coordinate-quantization MC (300 draws) on raw pair split, [1e-6,6e-6) null, and 13 uK rejection
+rng_dig = np.random.default_rng(20261227)
+dcp1_mc, dcp2_mc, z13_mc = [], [], []
+for _ in range(300):
+    pt_m, pd_m, pe_m = [], [], []
+    for pq, pn in close_pairs:
+        lt_q = -7.0 + ((pq["x_ps"] + rng_dig.uniform(-0.5, 0.5)) - 2841.0) * (5.0 / 10448.0)
+        dv_q = -1.0 + ((pq["y_ps"] + rng_dig.uniform(-0.5, 0.5)) - 2252.0) * (2.0 / 5748.0)
+        lt_n = -7.0 + ((pn["x_ps"] + rng_dig.uniform(-0.5, 0.5)) - 2841.0) * (5.0 / 10448.0)
+        dv_n = -1.0 + ((pn["y_ps"] + rng_dig.uniform(-0.5, 0.5)) - 2252.0) * (2.0 / 5748.0)
+        tq_m, tn_m = 10.0 ** lt_q, 10.0 ** lt_n
+        cpq_m = float(lipa_eq9(tq_m, "below")) * (1.0 + dv_q / 100.0)
+        cpn_m = float(lipa_eq9(tn_m, "below")) * (1.0 + dv_n / 100.0)
+        pt_m.append(0.5 * (tq_m + tn_m))
+        pd_m.append(100.0 * (cpn_m - cpq_m) / cpq_m)
+        pe_m.append(math.sqrt(pq["sigma_dev_pct"] ** 2 + pn["sigma_dev_pct"] ** 2))
+    pt_m = np.array(pt_m); pd_m = np.array(pd_m); pe_m = np.array(pe_m)
+    m1 = (pt_m >= 1e-7) & (pt_m < 1e-6); m2 = (pt_m >= 1e-6) & (pt_m < 6e-6)
+    w1 = 1.0 / (pe_m[m1] ** 2); dcp1_mc.append(float(np.sum(w1 * pd_m[m1]) / np.sum(w1)))
+    w2 = 1.0 / (pe_m[m2] ** 2); dcp2_mc.append(float(np.sum(w2 * pd_m[m2]) / np.sum(w2)))
+    m19 = pt_m < 1.814e-6; w19 = 1.0 / (pe_m[m19] ** 2); s19 = float(np.sum(w19 * pd_m[m19]) / np.sum(w19))
+    c2_19 = float(np.sum(((pd_m - np.where(m19, s19, 0.0)) / pe_m) ** 2))
+    m13 = pt_m <= t_null2_val; w13 = 1.0 / (pe_m[m13] ** 2); s13 = float(np.sum(w13 * pd_m[m13]) / np.sum(w13))
+    c2_13 = float(np.sum(((pd_m - np.where(m13, s13, 0.0)) / pe_m) ** 2))
+    z13_mc.append(math.sqrt(max(0.0, c2_13 - c2_19)))
+print(f"\n--- +/-0.5 PS EPS COORDINATE-JITTER MC ON PAIR METRICS (300 draws) ---")
+print(f"  [1e-7,1e-6) raw d_Cp: std_dig={np.std(dcp1_mc):.4f}% (vs stat 0.0234%) | [1e-6,6e-6): std_dig={np.std(dcp2_mc):.4f}% | "
+      f"13 uK rejection: {np.mean(z13_mc):.2f}±{np.std(z13_mc):.2f}s (min={np.min(z13_mc):.2f}s)")
+
+print("\n--- COVARIATE CORRELATIONS INSIDE [1e-7, 1e-6) (14 HIGH-PREC PAIRS, sig < 0.3%) ---")
+sub14 = [(pq, pn) for pq, pn in sub18 if max(pq["sigma_dev_pct"], pn["sigma_dev_pct"]) < 0.3]
+y14 = np.array([100.0 * (pn["cp"] - pq["cp"]) / pq["cp"] for pq, pn in sub14])
+t14 = np.array([0.5 * (pq["t"] + pn["t"]) for pq, pn in sub14])
+sr14 = np.array([pn["sigma_dev_pct"] / pq["sigma_dev_pct"] for pq, pn in sub14])
+sn14 = np.array([pn["sigma_dev_pct"] for pq, pn in sub14])
+dt14 = np.array([(pn["t"] - pq["t"]) * T_lam * 1e9 for pq, pn in sub14])
+for cname, x in [("log10(t)", np.log10(t14)), ("1/t", 1e-6 / t14), ("sig_n/sig_q", sr14), ("sig_n (%)", sn14), ("dt_pair (nK)", dt14)]:
+    rp, pp = pearsonr(x, y14); rs, ps = spearmanr(x, y14)
+    print(f"  vs {cname:13s}: Pearson r={rp:+.3f} (p={pp:.3f}) | Spearman rho={rs:+.3f} (p={ps:.3f})")
+
+print("\n--- SERIAL AUTOCORRELATION & RUNS TEST OF RESIDUALS (Lipa Sec. VI.A 10-pulse fit) ---")
+o_m3_acf = fit_spec(t_all, cp_all, sig_all, "M3_weg2_lin", Delta=Delta_MC)
+r_lo_acf = (cp_lo - model_predict(t_lo, o_m3_acf["params"], "M3_weg2_lin", Delta=Delta_MC)) / sig_lo
+rq_75_acf = np.array([(pq["cp"] - model_predict(pq["t"], o_m3_acf["params"], "M3_weg2_lin", Delta=Delta_MC)) / pq["sigma_cp"] for pq, _ in close_pairs])
+rn_75_acf = np.array([(pn["cp"] - model_predict(pn["t"], o_m3_acf["params"], "M3_weg2_lin", Delta=Delta_MC)) / pn["sigma_cp"] for _, pn in close_pairs])
+rd_75_acf = np.array([(pn["cp"] - pq["cp"]) / math.sqrt(pn["sigma_cp"]**2 + pq["sigma_cp"]**2) for pq, pn in close_pairs])
+for nm, rv in [
+    ("Fig 18(a) bin-avg t < 1e-7 (n=22)", r_lo_acf),
+    ("Fig 18(b) pair average (n=75)", 0.5 * (rq_75_acf + rn_75_acf)),
+    ("Fig 18(b) pair diff n-q ALL (n=75)", rd_75_acf),
+    ("Fig 18(b) pair diff n-q t>=1e-6 (n=57)", rd_75_acf[pt_p >= 1e-6]),
+]:
+    n_v = len(rv)
+    r1 = float(np.corrcoef(rv[:-1], rv[1:])[0, 1])
+    sg = rv > 0; np_ = int(np.sum(sg)); nn_ = n_v - np_
+    runs = 1 + int(np.sum(sg[1:] != sg[:-1]))
+    mu = 1.0 + 2.0 * np_ * nn_ / n_v
+    var = (2.0 * np_ * nn_ * (2.0 * np_ * nn_ - n_v)) / (n_v**2 * (n_v - 1))
+    zr = (runs - mu) / math.sqrt(max(var, 1e-12))
+    print(f"  {nm:40s}: lag1 r={r1:+.3f} (z={r1*math.sqrt(n_v):+.2f}) | runs={runs:2d} (exp {mu:.1f}, z={zr:+.2f}, p={2*norm.sf(abs(zr)):.3f})")
 
 for name, pts in [("HRT_quiet (18 pts in 1e-7..1e-6)", [pq for pq, _ in sub18]),
                   ("HRT_noisy (18 pts in 1e-7..1e-6)", [pn for _, pn in sub18])]:

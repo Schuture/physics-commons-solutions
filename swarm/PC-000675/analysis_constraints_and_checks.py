@@ -5,8 +5,8 @@ Analysis 5 for PC-000675: Deep Physical Constraints & Adversarial Checks
      (checking exact tradeoff between a_c^-, a_01, b_c^-, and chi^2, both on full dataset and HRT_quiet!).
   2. Check exact T_lambda shift (free delta_T_lam in nK) in M1 and M3_scalefield at alpha_CB = -0.01515!
   3. Check HRT_quiet + t < 1e-7 with and without the 6-bin 92 nK mode-switch anomaly [9e-9, 3.5e-8).
-  4. Check GLS with the FULL 2-parameter Seg-3 (< 13 uK) 2nd-order cross-cal covariance
-     (both constant slope step e30 and linear slope drift e31 inside t < 5.97e-6).
+  4. Check GLS covariance sensitivity: step at t < 1e-6 vs archival < 13 uK sensitivity
+     (constant step and linear drift covariance checks).
   5. Check exact amplitude of the nonlinear scaling-field correction u_t = t(1 + q1 t + q2 t^2)
      vs regular background c1 t + c2 t^2, and check 20vardev.eps t-range!
   6. Compute exact profile likelihood Delta_chi2(alpha) over alpha in [-0.0170, -0.0105]
@@ -79,6 +79,29 @@ for dT_nK in [-5.0, -3.0, -2.0, -1.0, 0.0, +1.0, +2.0, +3.0, +5.0]:
     print(f"  dT_lam={dT_nK:+4.1f} nK (N={np.sum(m):3d}): M1 alpha={o1['alpha']:+.5f} (chi2={o1['chi2']:6.1f}) | "
           f"M3 alpha={o3['alpha']:+.5f} (chi2={o3['chi2']:6.1f}, @CB chi2={o3c['chi2']:6.1f}, Dchi2={o3c['chi2']-o3['chi2']:5.1f})")
 
+# Profiled delta_T_lam within the physical boundary (not crossing closest EPS bin t_min = 1.73 nK)
+from refit_raw_epaps import fit_profile as fit_prof_tlam, ALPHA_CB as ALPHA_LIU
+dT_grid = np.linspace(-1.7, 1.5, 65)
+print("  Profiled delta_T_lam in [-1.7, +1.5] nK (without crossing closest 1.73 nK EPS bin; cf. Liu 2026: 3.8s):")
+for mode_t, kw_t, lbl_t in [
+    ("M3_scalefield", {}, "M3_scalefield"),
+    ("M3_all3", {"reg_c1": 50.0, "reg_a01": 5.0, "reg_bc": 5.0}, "M3_all3 (nat priors)"),
+    ("M3_all3", {}, "M3_all3 (unconst)"),
+]:
+    bf = (1e9, 0.0, 0.0, 1.0); bcb = (1e9, 0.0); bxy = (1e9, 0.0)
+    for dTv in dT_grid:
+        ts_v = t_all + (dTv * 1e-9) / T_lam
+        of = fit_prof_tlam(ts_v, cp_all, sig_all, mode=mode_t, **kw_t)
+        oc = fit_prof_tlam(ts_v, cp_all, sig_all, mode=mode_t, fixed_alpha=ALPHA_LIU, **kw_t)
+        ox = fit_prof_tlam(ts_v, cp_all, sig_all, mode=mode_t, fixed_alpha=alpha_CB, **kw_t)
+        if of["chi2"] < bf[0]: bf = (of["chi2"], float(dTv), of["alpha"], of["chi2_data"] / (of["dof"] - 1))
+        if oc["chi2"] < bcb[0]: bcb = (oc["chi2"], float(dTv))
+        if ox["chi2"] < bxy[0]: bxy = (ox["chi2"], float(dTv))
+    z_cb_t = math.sqrt((bcb[0] - bf[0]) / bf[3])
+    z_xy_t = math.sqrt((bxy[0] - bf[0]) / bf[3])
+    print(f"    {lbl_t:22s}: free dT={bf[1]:+.2f} nK (a={bf[2]:+.5f}, c2={bf[0]:.2f}) | "
+          f"@-0.01525: dT={bcb[1]:+.2f} nK, z={z_cb_t:.2f}s | @-0.01515: dT={bxy[1]:+.2f} nK, z={z_xy_t:.2f}s")
+
 # 3. Check HRT_quiet + t < 1e-7 with vs without the 6-bin 92 nK mode-switch bump [9e-9, 3.5e-8)!
 print("\n================================================================================")
 print("3. HRT_quiet FULL 8-DECADE FIT WITH / WITHOUT 92 nK MODE-SWITCH BUMP [9e-9, 3.5e-8)")
@@ -99,11 +122,11 @@ for name, tt, cc, ss in [
     print(f"  {name:48s}: M1={o1['alpha']:+.5f}±{o1['err_scaled']:.5f} (Dchi2={o1c['chi2']-o1['chi2']:5.1f}) | "
           f"M3={o3['alpha']:+.5f}±{o3['err_scaled']:.5f} (chi2={o3['chi2']:.1f}/{o3['dof']}, Dchi2={o3c['chi2']-o3['chi2']:4.2f}, {z3:.2f}s)")
 
-# 4. GLS WITH FULL 2-PARAMETER SEG-3 (<13 uK) 2ND-ORDER CROSS-CALIBRATION COVARIANCE (e30 AND e31!)
+# 4. GLS SENSITIVITY CHECK: STEP AT t < 1e-6 vs ARCHIVAL SEG-3 (< 13 uK) COVARIANCE
 print("\n================================================================================")
-print("4. FULL GLS WITH 2-PARAMETER SEG-3 (<13 uK) 2ND-ORDER CROSS-CAL COVARIANCE (e30 + e31)")
+print("4. GLS COVARIANCE SENSITIVITY: t < 1e-6 STEP vs ARCHIVAL < 13 uK SENSITIVITY")
 print("================================================================================")
-def build_full_gls_cov(t, cp, sig, s_seg2_pct, s_seg3_const_pct, s_seg3_lin_pct, pair_r=0.3716):
+def build_full_gls_cov(t, cp, sig, s_seg2_pct, s_seg3_const_pct, s_seg3_lin_pct, pair_r=0.3770, t_cut=None):
     N = len(t)
     C = np.diag(sig ** 2)
     if pair_r > 0:
@@ -111,31 +134,30 @@ def build_full_gls_cov(t, cp, sig, s_seg2_pct, s_seg3_const_pct, s_seg3_lin_pct,
             if t[i] >= 1e-7 and abs(t[i+1] - t[i]) / t[i] < 0.003:
                 cov_ij = pair_r * sig[i] * sig[i+1]
                 C[i, i+1] = cov_ij; C[i+1, i] = cov_ij
-    # Seg 2 (13..709 uK): constant slope offset
+    if t_cut is None:
+        t_cut = t_null2
     v2 = ((t > t_null2) & (t <= t_null1)).astype(float) * cp
     C += ((s_seg2_pct / 100.0) ** 2) * np.outer(v2, v2)
-    # Seg 3 (< 13 uK): 2nd-order poly cross-cal has BOTH constant slope offset (v30) AND linear slope drift (v31)!
-    v30 = (t <= t_null2).astype(float) * cp
-    v31 = np.where(t <= t_null2, (1.0 - t / t_null2) * cp, 0.0)
+    v30 = (t <= t_cut).astype(float) * cp
+    v31 = np.where(t <= t_cut, (1.0 - t / t_cut) * cp, 0.0)
     C += ((s_seg3_const_pct / 100.0) ** 2) * np.outer(v30, v30)
     C += ((s_seg3_lin_pct / 100.0) ** 2) * np.outer(v31, v31)
     return C
 
-for label, s2, s3c, s3l in [
-    ("Lipa claimed (0.0075%, 0.0075%, 0%)", 0.0075, 0.0075, 0.0),
-    ("Moderate Seg3 2nd-order (0.01%, 0.03%, 0.06%)", 0.01, 0.03, 0.06),
-    ("Observed Seg3 HRT split (0.01%, 0.06%, 0.12%)", 0.01, 0.06, 0.12),
-    ("Observed Seg3 + wide Seg2 (0.02%, 0.06%, 0.12%)", 0.02, 0.06, 0.12),
-    ("Unconstrained Seg3 2nd-order (0.01%, 0.20%, 0.20%)", 0.01, 0.20, 0.20),
+for label, s2, s3c, s3l, tc in [
+    ("Lipa claimed xcal (0.0075%, 0.0075%, 0%)", 0.0075, 0.0075, 0.0, t_null2),
+    ("Step prior t < 1e-6 (0.0075%, 0.06%, 0%)", 0.0075, 0.06, 0.0, 1e-6),
+    ("Step prior t < 1e-6 (0.0075%, 0.12%, 0%)", 0.0075, 0.12, 0.0, 1e-6),
+    ("Archival <13 uK (0.01%, 0.06%, 0.12%)", 0.01, 0.06, 0.12, t_null2),
 ]:
-    C = build_full_gls_cov(t_all, cp_all, sig_all, s2, s3c, s3l, pair_r=0.3716)
+    C = build_full_gls_cov(t_all, cp_all, sig_all, s2, s3c, s3l, pair_r=0.3770, t_cut=tc)
     o1 = fit_gls(t_all, cp_all, C, "M1_eq9")
     o1c = fit_gls(t_all, cp_all, C, "M1_eq9", fixed_alpha=alpha_CB)
     o3 = fit_gls(t_all, cp_all, C, "M3_scalefield")
     o3c = fit_gls(t_all, cp_all, C, "M3_scalefield", fixed_alpha=alpha_CB)
     z1 = math.sqrt(max(0, (o1c["chi2"] - o1["chi2"]) / (o1["chi2"] / o1["dof"])))
     z3 = math.sqrt(max(0, (o3c["chi2"] - o3["chi2"]) / (o3["chi2"] / o3["dof"])))
-    print(f"  {label:52s} | M1: {o1['alpha']:+.5f}±{o1['err_scaled']:.5f} (D={o1c['chi2']-o1['chi2']:5.1f}, {z1:.1f}s) | "
+    print(f"  {label:46s} | M1: {o1['alpha']:+.5f}±{o1['err_scaled']:.5f} (D={o1c['chi2']-o1['chi2']:5.1f}, {z1:.1f}s) | "
           f"M3: {o3['alpha']:+.5f}±{o3['err_scaled']:.5f} (D={o3c['chi2']-o3['chi2']:4.1f}, {z3:.1f}s)")
 
 # 5. Compute exact profile likelihood curves Delta_chi2(alpha) for plotting & summary JSON!
@@ -159,12 +181,42 @@ profiles["M1_full"], _ = compute_profile(t_all, cp_all, sig_all, "M1_eq9")
 profiles["M2_full"], _ = compute_profile(t_all, cp_all, sig_all, "M2_scalefield")
 profiles["M3_full"], _ = compute_profile(t_all, cp_all, sig_all, "M3_scalefield")
 profiles["M3_t_ge_1e6"], _ = compute_profile(t_all[t_all>=1e-6], cp_all[t_all>=1e-6], sig_all[t_all>=1e-6], "M3_scalefield")
-profiles["M3_HRT_quiet_ge1e7"], _ = compute_profile(tt_q_no, cc_q_no, ss_q_no, "M3_scalefield")
-profiles["M3_HRT_quiet_all"], _ = compute_profile(tt_q_all, cc_q_all, ss_q_all, "M3_scalefield")
-profiles["M3_HRT_noisy_all"], _ = compute_profile(tt_n_all, cc_n_all, ss_n_all, "M3_scalefield")
-C_obs = build_full_gls_cov(t_all, cp_all, sig_all, 0.01, 0.06, 0.12, pair_r=0.3716)
-profiles["M3_GLS_obsSeg3"], _ = compute_profile(t_all, cp_all, sig_all, "M3_scalefield", C=C_obs)
+profiles["M3_quiet_ge1e7"], _ = compute_profile(tt_q_no, cc_q_no, ss_q_no, "M3_scalefield")
+profiles["M3_quiet_all"], _ = compute_profile(tt_q_all, cc_q_all, ss_q_all, "M3_scalefield")
+profiles["M3_noisy_all"], _ = compute_profile(tt_n_all, cc_n_all, ss_n_all, "M3_scalefield")
+C_step1e6 = build_full_gls_cov(t_all, cp_all, sig_all, 0.0075, 0.12, 0.0, pair_r=0.3770, t_cut=1e-6)
+profiles["M3_GLS_step1e6"], _ = compute_profile(t_all, cp_all, sig_all, "M3_scalefield", C=C_step1e6)
 
 with open(os.path.join(BASE_DIR, "profile_likelihoods.json"), "w") as f:
     json.dump(profiles, f, indent=1)
 print("Saved profile_likelihoods.json")
+
+# 6. Direct vector-EPS extraction of Fig. 20 (20vardev.eps) historical ground datasets at t >= 5e-3
+eps20_path = os.path.join(BASE_DIR, "raw_eps", "20vardev.eps")
+if os.path.exists(eps20_path):
+    import re
+    print("\n================================================================================")
+    print("6. FIG. 20 (20vardev.eps) HISTORICAL GROUND-DATA SPREAD AT t >= 5e-3")
+    print("================================================================================")
+    txt20 = open(eps20_path, "r", errors="ignore").read()
+    pat20 = re.compile(r'(\d+)\s+(\d+)\s+M\s+((?:-?\d+\s+-?\d+\s+R\s+)+)F')
+    pts20 = []
+    for m20 in pat20.finditer(txt20):
+        x0, y0 = int(m20.group(1)), int(m20.group(2))
+        st = [int(v) for v in re.findall(r'-?\d+', m20.group(3))]
+        xs, ys = [x0], [y0]; cx, cy = x0, y0
+        for k in range(0, len(st), 2):
+            cx += st[k]; cy += st[k + 1]; xs.append(cx); ys.append(cy)
+        pts20.append((0.5 * (min(xs) + max(xs)), 0.5 * (min(ys) + max(ys))))
+    for pname, y0, ymid, y1 in [
+        ("a: Fairbank 1957", 15736, 17313, 18891),
+        ("b: Ahlers 1971", 12369, 13894, 15419),
+        ("c: Gasparini & Moldover 1975", 9003, 10528, 12052),
+    ]:
+        sub20 = [(x, y) for x, y in pts20 if y0 <= y <= y1]
+        xs = np.array([p[0] for p in sub20]); ys = np.array([p[1] for p in sub20])
+        ts20 = 10.0 ** (-8.0 + (xs - 2664.0) / ((12824.0 - 2664.0) / 6.0))
+        dv20 = 10.0 * (ys - ymid) / (y1 - ymid)
+        mh = ts20 >= 5e-3
+        print(f"  {pname:28s} (t>=5e-3, n={int(np.sum(mh)):2d}, t_max={ts20.max():.3e}): "
+              f"mean={dv20[mh].mean():+.2f}%, range=[{dv20[mh].min():+.2f}%, {dv20[mh].max():+.2f}%], std={dv20[mh].std():.2f}%")
