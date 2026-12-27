@@ -1,8 +1,8 @@
 # Layer dependence of pairing in rhombohedral graphene (PC-013944)
 
-**Partial result.** The largest $\mu_Z(0.1\,\mathrm K)$ among the 528 eligible points on the original grids (using the damped scan at 20 layers) is **1.792 at nine layers**, for $D_0=1.0$ V/nm, $n_e=1.75\times10^{12}$ cm$^{-2}$ and $g=g_0$ with a cap of 180 positive frequencies. The corresponding linearized gap equation crosses unity near **1.82 K** on that mesh and 1.515 K in one joint spatial refinement (Section 4.2). The eight-layer point gives 1.217. The earlier comparison omitted five, seven and nine layers from the dynamical calculation.
+**Partial result.** The largest $\mu_Z(0.1\,\mathrm K)$ among the 528 eligible points on the original grids (using the damped scan at 20 layers) is **1.792 at nine layers**, for $D_0=1.0$ V/nm, $n_e=1.75\times10^{12}$ cm$^{-2}$ and $g=g_0$ with a cap of 180 positive frequencies (1.577 without the cap at frequency target 5.5; Section 4.1). The corresponding linearized gap equation crosses unity near **1.82 K** on that mesh and 1.515 K in one joint spatial refinement (Section 4.2). The eight-layer point gives 1.217. The earlier comparison omitted five, seven and nine layers from the dynamical calculation.
 
-The nine-layer occupied region has three holes on both tested momentum meshes. This state has more than one Fermi boundary despite the imposed polarization. The problem asks for a **single** fully polarized pocket. Using a mesh test for one occupied region without holes instead gives a highest sampled value of 0.949 at six layers on those grids. Neither screen establishes stability of the parent state. Moreover, extending the density range increases the sampled pairing strengths at 12, 16 and 20 layers. Neither a monotone decrease beyond six layers nor either proposed large-$n$ behavior of optimized $T_c$ follows.
+The nine-layer occupied region has three holes on both tested momentum meshes. This state has more than one Fermi boundary despite the imposed polarization. The problem asks for a **single** fully polarized pocket. Using a mesh test for one occupied region without holes instead gives a highest sampled value of 0.949 at six layers on those grids (0.871 without the cap at target 5.5). Neither screen establishes stability of the parent state. Moreover, extending the density range increases the sampled pairing strengths at 12, 16 and 20 layers. Neither a monotone decrease beyond six layers nor either proposed large-$n$ behavior of optimized $T_c$ follows.
 
 ## 1. What is being compared
 
@@ -234,7 +234,7 @@ The circular model, finite pair momentum and static RPA calculations in the acco
 
 ## 7. Reproduction
 
-The numerical work uses Python 3, NumPy, SciPy and Matplotlib. Run from the directory containing this document. The quick audit needs only Python's standard library. It checks selections against the supplied checkpoints, frequency counts, temperature brackets, grid coverage and derived records. The next two commands solve the model again at nine layers, first on a stored field and then from the gates.
+The numerical work uses Python 3, NumPy, SciPy and Matplotlib. Run from the directory containing this document. The quick audit needs only Python's standard library. It checks selections against the supplied checkpoints, frequency counts, temperature brackets, grid coverage, derived records, printed tables and summary files. The next two commands solve the model again at nine layers, first on a stored field and then from the gates.
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1

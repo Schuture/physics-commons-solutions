@@ -9,6 +9,7 @@ test_reduction.py --live, or rerun the producers listed in solution.md.
 import argparse
 import json
 import math
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -396,6 +397,136 @@ def extra_checks(data):
     print("Consistency of dynamical tables, cutoff checks and surface data OK")
 
 
+def _extract_markdown_tables(text):
+    tables, cur = [], []
+    for line in text.splitlines():
+        if line.startswith("|"):
+            cur.append(line)
+        elif cur:
+            tables.append(cur)
+            cur = []
+    if cur:
+        tables.append(cur)
+    parsed = []
+    for tbl in tables:
+        rows = [[c.strip().replace("**", "").replace("†", "")
+                 for c in line.strip().strip("|").split("|")]
+                for line in tbl[2:]]
+        parsed.append(rows)
+    return parsed
+
+
+def check_all_printed_tables(data):
+    """Verify every printed markdown table in solution.md against saved JSONs."""
+    tables = _extract_markdown_tables((ROOT / "solution.md").read_text())
+    require(len(tables) == 8, f"expected 8 tables in solution.md, found {len(tables)}")
+
+    # Table 2: direct ranking on original grids (Section 3.2)
+    t2 = tables[1]
+    layers = [r["n"] for r in data["table"]]
+    require(len(t2) == len(layers), "grid ranking table row count")
+    for cells, n in zip(t2, layers):
+        s = read(f"grid/n_{n}.json")["summary"]
+        g, sg = s["mu_Z"]["gapped"], s["mu_Z"]["single"]
+        exp = [str(n), str(s["count"]), f"({g['D0']:.1f}, {g['ne']:.2f})", f"{g['value']:.3f}",
+               str(s["count_single"]), f"({sg['D0']:.1f}, {sg['ne']:.2f})", f"{sg['value']:.3f}"]
+        require(cells == exp, f"grid ranking row mismatch for n={n}: {cells} != {exp}")
+
+    # Table 3: direct density probes (Section 3.3)
+    t3 = tables[2]
+    require(len(t3) == len(data["density"]), "density probe table row count")
+    for cells, r in zip(t3, data["density"]):
+        trow = next(x for x in data["table"] if x["n"] == r["n"])
+        wide_v = r["wide"]["g0"]["mu_Z"] if "wide" in r else r["g0"]["1"]["mu_Z"]
+        exp = [str(r["n"]), f"{trow['g0']['1']['mu_Z']:.3f}", f"{r['ne']:.2f}",
+               f"{r['g0']['1']['mu_Z']:.3f}", f"{wide_v:.3f}"]
+        require(cells == exp, f"density probe row mismatch for n={r['n']}: {cells} != {exp}")
+
+    # Table 4: wide-mesh density scan highs (Section 3.3)
+    t4 = tables[3]
+    require(len(t4) == 3, "wide density table row count")
+    for cells, n in zip(t4, (12, 16, 20)):
+        d = read(f"density_{n}.json")
+        r210 = next(x for x in d["rows"] if x["ne"] == 2.10)
+        sel_ne = d["sampled_highs_m1"]["g0"]["ne"]
+        rsel = next(x for x in d["rows"] if x["ne"] == sel_ne)
+        exp = [str(n), f"{r210['g0']['1']['mu_Z']:.3f}", f"{sel_ne:.2f}",
+               f"{rsel['g0']['1']['mu_Z']:.3f}", f"{rsel['g0_cap280']['mu_Z']:.3f}",
+               f"{rsel['g0_full_target']['mu_Z']:.3f}"]
+        require(cells == exp, f"wide density row mismatch for n={n}: {cells} != {exp}")
+
+    # Table 5: Matsubara cutoff table (Section 4.1)
+    sens = read("results_sensitivity.json")
+    freq_map = {(r["n"], r["D0"], r["ne"]): r for r in sens["frequency"]}
+    t5 = tables[4]
+    require(len(t5) == 8, "cutoff table row count")
+    for cells in t5:
+        nums = [float(x) for x in re.findall(r"[0-9.]+", cells[0])]
+        r = freq_map[(int(nums[0]), nums[1], nums[2])]
+        exp = [cells[0]] + [f"{p['mu_Z']:.3f}" for p in r["caps"] + r["uncapped"]]
+        require(cells == exp, f"cutoff row mismatch for {cells[0]}: {cells} != {exp}")
+
+    # Table 6: n=9 spatial sensitivity (Section 4.2)
+    sp9 = {(tuple(r["hartree"]["grid"]), r["hartree"]["tol_eV"],
+            r["pair_grid"]["n_th"], r["pair_grid"]["n_r"]): r
+           for r in sens["spatial"] if r["n"] == 9 and r["ne"] == 1.75}
+    t6 = tables[5]
+    require(len(t6) == 7, "n=9 spatial table row count")
+    for cells in t6:
+        hg = tuple(int(x) for x in cells[0].split(","))
+        tol = 2e-5 if "2" in cells[1] else 1e-7
+        p_th, p_r = [int(x) for x in re.findall(r"\d+", cells[2])]
+        r = sp9[(hg, tol, p_th, p_r)]
+        exp = [f"{r['rho_pair']:.2f}", f"{max(r['lam0_by_m'].values()):.3f}", f"{r['cap180']['mu_Z']:.3f}"]
+        require(cells[3:] == exp, f"spatial row mismatch: {cells[3:]} != {exp}")
+
+    # Table 7: local density mesh comparison (Section 4.2)
+    lm_map = {(r["n"], r["ne"], r["tag"]): r for r in read("results_local_mesh.json")}
+    q_map = {(r["n"], r["ne"]): {s["tag"]: s for s in r["samples"]}
+             for r in read("results_quadrature.json")}
+    t7 = tables[6]
+    require(len(t7) == 5, "local mesh table row count")
+    for cells in t7:
+        n, ne = int(cells[0]), float(cells[1])
+        vals = (lm_map[(n, ne, "as_sampled")]["cap180"]["mu_Z"],
+                q_map[(n, ne)]["half_step"]["cap180"]["mu_Z"],
+                q_map[(n, ne)]["radial_only"]["cap180"]["mu_Z"],
+                lm_map[(n, ne, "denser_contour")]["cap180"]["mu_Z"],
+                lm_map[(n, ne, "both_denser")]["cap180"]["mu_Z"])
+        exp = [f"{v:.3f}" for v in vals]
+        require(cells[2:] == exp, f"local mesh row mismatch for {(n, ne)}: {cells[2:]} != {exp}")
+
+    # Table 8: fixed-density surface sequence (Section 5)
+    seq = next(g["seq"] for g in read("results_n20_surface_clean.json")["surface_limit_clean"]
+               if g["ne"] == 0.85)
+    t8 = tables[7]
+    require(len(t8) == len(seq), "surface sequence table row count")
+    for cells, r in zip(t8, seq):
+        exp = [str(r["n"]), f"{r['gap_meV']:.1f}", f"{r['Bk2_sp']:.2f}",
+               f"{r['lam0_g0']:.3f}", f"{r['lam0_4g_n']:.3f}", f"{r['mu_Z_0p1K_g0']:.3f}"]
+        require(cells == exp, f"surface row mismatch for n={r['n']}: {cells} != {exp}")
+    print("All 8 printed tables in solution.md match the saved numerical records.")
+
+
+def check_summary_documents():
+    """Verify result.json and README.md (when present) match the revised numbers."""
+    res = read("result.json")
+    require(res.get("verdict") == "partial", "unexpected verdict in result.json")
+    claim = res.get("claim", "")
+    for token in ("1.792", "1.577", "1.82", "1.515", "0.949", "0.871", "0.361"):
+        require(token in claim, f"result.json claim missing {token}")
+    for bad in ("1.146", "2445", "PC-013945"):
+        require(bad not in claim, f"result.json claim contains withdrawn {bad}")
+    readme_path = ROOT / "README.md"
+    if readme_path.exists():
+        txt = readme_path.read_text()
+        for token in ("1.792", "1.577", "1.82", "1.515", "0.949", "0.871", "0.361"):
+            require(token in txt, f"README.md missing {token}")
+        for bad in ("1.146", "2445", "PC-013945", "depends on phonon coupling scaling"):
+            require(bad.lower() not in txt.lower(), f"README.md contains withdrawn/stale {bad}")
+    print("Summary document consistency checks (result.json, README.md) OK.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--review-only", action="store_true")
@@ -408,6 +539,8 @@ def main():
         density_checks(d)
         pocket_checks(d, local_checks(d))
         extra_checks(d)
+        check_all_printed_tables(d)
+        check_summary_documents()
     print("All requested data checks passed.")
 
 
