@@ -4,9 +4,9 @@ bootstrap CIs, discriminability bounds, and diagnostic figures for PC-014272.
 
 Usage:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-        python3 submission/PC-014272/reproduce.py
+        python3 reproduce.py
 Pass --reextract to also re-extract the CSVs from Bos et al. (2025)
-arXiv:2508.15349v1 source PDFs in .tmp/pc014272/src_2508.15349/.
+arXiv:2508.15349v1 source PDFs (expects source directory configured in pdf_utils.py).
 """
 import os
 import subprocess

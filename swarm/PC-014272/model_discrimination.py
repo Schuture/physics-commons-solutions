@@ -378,16 +378,78 @@ def analyze_virk(df, label, calib):
             d4a["params"] = {"C": float(p4a[0]), "C_se": float(se4a[0]), "Gamma": float(p4a[1]), "Gamma_se": float(se4a[1])}
         models["F4a_Pure_power_law"] = d4a
 
-        # F4b: Shifted power law C * x^G + D (p=3)
-        fn4b = lambda xv, C, G, D: tr(C * xv**G + D)
-        try:
-            p4b, cov4b = optimize.curve_fit(fn4b, x, yt, p0=[2.0, 0.3, -1.0], bounds=([0.01, 0.01, -200.0], [100.0, 1.5, 200.0]), maxfev=20000)
+        # F4b: Shifted power law C*(x^G - 1)/G + D (Box-Cox form, p=3; algebraically
+        #      identical to C_raw*x^G + D_raw and to Bos Eq. (3.3) with free kappa, Gamma, U0)
+        if space == "linear":
+            def _rss_bc_lin(Gv):
+                xg = (x**Gv - 1.0) / Gv if abs(Gv) > 1e-7 else np.log(x)
+                pv = np.polyfit(xg, y, 1)
+                return float(np.sum((y - np.polyval(pv, xg)) ** 2))
+            opt_bc = optimize.minimize_scalar(_rss_bc_lin, bounds=(-0.5, 1.5), method="bounded")
+            G_bc = float(opt_bc.x)
+            xg_bc = (x**G_bc - 1.0) / G_bc if abs(G_bc) > 1e-7 else np.log(x)
+            p_lin = np.polyfit(xg_bc, y, 1)
+            C_bc, D_bc = float(p_lin[0]), float(p_lin[1])
+            pred4b = C_bc * xg_bc + D_bc
+            # Asymptotic covariance via curve_fit initialized at exact global optimum
+            fn4b_lin = lambda xv, C, G, D: (C * (xv**G - 1.0) / G + D) if abs(G) > 1e-7 else (C * np.log(xv) + D)
+            _, cov4b = optimize.curve_fit(fn4b_lin, x, y, p0=[C_bc, G_bc, D_bc], maxfev=10000)
             se4b = np.sqrt(np.diag(cov4b))
-            d4b = ic_stats(yt - fn4b(x, *p4b), 3)
-            d4b["params"] = {"C": float(p4b[0]), "Gamma": float(p4b[1]), "Gamma_se": float(se4b[1]), "D": float(p4b[2])}
-            models["F4b_Shifted_power_law"] = d4b
-        except Exception:
-            pass
+            d4b = ic_stats(y - pred4b, 3)
+        else:
+            def _rss_bc_log(Gv):
+                xg = (x**Gv - 1.0) / Gv if abs(Gv) > 1e-7 else np.log(x)
+                p0_ = np.polyfit(xg, y, 1)
+                res_o = optimize.minimize(
+                    lambda ab: float(np.sum((ly - tr(ab[0] * xg + ab[1])) ** 2)),
+                    p0_, method="Nelder-Mead",
+                    options={"xatol": 1e-10, "fatol": 1e-12, "maxiter": 5000},
+                )
+                return float(res_o.fun), res_o.x
+            opt_bc = optimize.minimize_scalar(lambda Gv: _rss_bc_log(Gv)[0], bounds=(-0.5, 1.5), method="bounded")
+            G_bc = float(opt_bc.x)
+            _, ab_bc = _rss_bc_log(G_bc)
+            C_bc, D_bc = float(ab_bc[0]), float(ab_bc[1])
+            xg_bc = (x**G_bc - 1.0) / G_bc if abs(G_bc) > 1e-7 else np.log(x)
+            pred4b = tr(C_bc * xg_bc + D_bc)
+            fn4b_log = lambda xv, C, G, D: tr((C * (xv**G - 1.0) / G + D) if abs(G) > 1e-7 else (C * np.log(xv) + D))
+            _, cov4b = optimize.curve_fit(fn4b_log, x, ly, p0=[C_bc, G_bc, D_bc], maxfev=10000)
+            se4b = np.sqrt(np.diag(cov4b))
+            d4b = ic_stats(ly - pred4b, 3)
+        kappa_bos_eq = float(2.0 / (np.sqrt(2.0) * C_bc * (G_bc + 1.0) * (G_bc + 2.0) * (8.0 ** (G_bc / 2.0))))
+        base_bos_eq = bos_pipe_finv(x, G_bc, 0.0, kappa=kappa_bos_eq)
+        U0_bos_eq = float(np.mean((C_bc * xg_bc + D_bc) - base_bos_eq) * np.sqrt(2.0))
+        d4b["params"] = {
+            "C_boxcox": C_bc, "C_boxcox_se": float(se4b[0]),
+            "Gamma": G_bc, "Gamma_se": float(se4b[1]),
+            "D_boxcox": D_bc, "D_boxcox_se": float(se4b[2]),
+            "C_raw": float(C_bc / G_bc) if abs(G_bc) > 1e-7 else None,
+            "D_raw": float(D_bc - C_bc / G_bc) if abs(G_bc) > 1e-7 else None,
+            "kappa_bos_equiv": kappa_bos_eq,
+            "U0_bos_equiv": U0_bos_eq,
+        }
+        models["F4b_Shifted_power_law"] = d4b
+
+        # F4c: Shifted power law with Gamma=0.348 fixed, free amplitude C & offset D (p=2;
+        #      equivalently Bos Eq. (3.3) with Gamma=0.348 fixed and free kappa, U0)
+        xg348 = (x**0.348 - 1.0) / 0.348
+        if space == "linear":
+            p4c, cov4c = np.polyfit(xg348, y, 1, cov=True)
+            se4c = np.sqrt(np.diag(cov4c))
+            d4c = ic_stats(y - (p4c[0] * xg348 + p4c[1]), 2)
+        else:
+            p4c_init = np.polyfit(xg348, y, 1)
+            fn4c_log = lambda xv, C, D: tr(C * (xv**0.348 - 1.0) / 0.348 + D)
+            p4c, cov4c = optimize.curve_fit(fn4c_log, x, ly, p0=p4c_init, maxfev=10000)
+            se4c = np.sqrt(np.diag(cov4c))
+            d4c = ic_stats(ly - fn4c_log(x, *p4c), 2)
+        kappa_4c = float(2.0 / (np.sqrt(2.0) * p4c[0] * 1.348 * 2.348 * (8.0 ** (0.348 / 2.0))))
+        d4c["params"] = {
+            "Gamma": 0.348, "C_boxcox": float(p4c[0]), "C_boxcox_se": float(se4c[0]),
+            "D_boxcox": float(p4c[1]), "D_boxcox_se": float(se4c[1]),
+            "kappa_bos_equiv": kappa_4c,
+        }
+        models["F4c_Shifted_pow_G0348"] = d4c
 
         # F5a: Serafini outer-scaled Ra=11 fixed (p=0): f^-1/2 = (x/4) * C_pipe(11)
         models["F5a_Serafini_outer_Ra11"] = ic_stats(yt - tr(0.25 * x * c_pipe(11.0)), 0)
@@ -459,14 +521,21 @@ def analyze_virk(df, label, calib):
             continue
         pl, covl = np.polyfit(np.log10(xm), ym, 1, cov=True)
         pp, covp = np.polyfit(np.log10(xm), np.log10(ym), 1, cov=True)
-        # Also Bos Gamma fit on subset
+        # Also Bos Gamma fit on subset (kappa=0.4 fixed), both U0 free and U0=5.55 fixed
         pb, covb = optimize.curve_fit(lambda xv, G, U0: bos_pipe_finv(xv, G, U0, 0.4), xm, ym, p0=[0.35, 5.6], bounds=([0.001, -50.0], [1.0, 50.0]))
         seb = np.sqrt(np.diag(covb))
+        p_fix, _ = optimize.curve_fit(lambda xv, G: bos_pipe_finv(xv, G, 5.55, 0.4), xm, ym, p0=[0.35], bounds=([0.001], [1.0]))
+        rmse_bos_fix = float(np.sqrt(np.mean((ym - bos_pipe_finv(xm, p_fix[0], 5.55, 0.4)) ** 2)))
+        rmse_log_sub = float(np.sqrt(np.mean((ym - (pl[0] * np.log10(xm) + pl[1])) ** 2)))
         splits[sname] = {
             "n": int(len(xm)), "x_range": [float(xm.min()), float(xm.max())],
             "log_slope_a": float(pl[0]), "log_slope_se": float(np.sqrt(covl[0, 0])),
+            "log_rmse": rmse_log_sub,
             "pow_exp_G_free": float(pp[0]), "pow_exp_se": float(np.sqrt(covp[0, 0])),
             "bos_G": float(pb[0]), "bos_G_se": float(seb[0]),
+            "bos_U0": float(pb[1]), "bos_U0_se": float(seb[1]),
+            "bos_G_fixed_U0_5p55": float(p_fix[0]),
+            "bos_rmse_fixed_U0_5p55": rmse_bos_fix,
         }
     res["split_range"] = splits
 

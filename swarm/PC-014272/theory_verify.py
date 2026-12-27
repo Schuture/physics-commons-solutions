@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Stage 1: Symbolic (SymPy) and high-precision numerical verification of the
-Mean-Momentum-Balance (MMB) Asymptotic Dichotomy Theorem and exact pipe/channel
-friction-factor laws for all polymer MDR model classes.
+rewritten Mean-Momentum-Balance (MMB) stress relations, differential force
+balance (polymer-stress peak scaling), Bos Eq. (3.3) free-kappa algebraic
+equivalence, and exact pipe/channel friction-factor laws across polymer MDR
+model classes.
 """
 import json
 import os
@@ -91,6 +93,10 @@ def verify_all_symbolic():
     results["class1_fRe2h_chan_lam"] = fRe2h_chan_lam
     results["class1_fReDh_chan_lam"] = fReDh_chan_lam
     results["class1_fReDh_chan_Ra11"] = fReDh_chan_11
+    results["class1_C_pipe_series_0"] = str(sp.series(C_pipe, Ra, 0, 4).removeO())
+    results["class1_C_chan_series_0"] = str(sp.series(C_chan, Ra, 0, 4).removeO())
+    results["class1_U100_Ra11_Ret310"] = float(U_lin_expected.subs({Ra: 11, Re_t: 310, Y: sp.Rational(100, 310)}))
+    results["class1_U100_Virk_ref"] = float(11.7 * np.log(100.0) - 17.0)
 
     # Numerical check of pipe and channel closed forms via Gauss-Legendre
     def c_pipe_num(ra):
@@ -178,16 +184,22 @@ def verify_all_symbolic():
     results["class2_virk_slope_19"] = float(virk_slope_coeff)
     results["class2_virk_intercept_nowake"] = float(virk_intercept_nowake)
     results["class2_virk_intercept_with_1mY"] = float(virk_intercept_with_1mY)
+    results["class2_shifted_virk_intercept"] = float(11.7 * (-np.log(np.sqrt(8.0)) - np.log(11.7) - 5.0 / 6.0) / np.sqrt(2.0))
     results["class2_sublayer_coeff_over_Ret"] = float(sub_corr_pipe)
 
-    # 5. Exact Class 2b (loophole: 1 - Y - r = c_r Y^a, eta_p = c_p Re_t Y^(1+a) for a > 0)
-    #    Test a = 1, c_r = 1, c_p = 1/A: U+(Y) = int_0^Y Re_t s / (1 + Re_t s^2 / A) ds
+    # 5. Exact Class 2b (loophole: 1 - Y - r = c_tr * Y^a, eta_p = c_p * Re_t * Y^(1+a) for general a > 0)
+    #    Test a = 1, c_r = 1, c_p = 1/A and general a > 0:
     U_c2b = sp.simplify(sp.integrate(Re_t * Y / (1 + Re_t * Y**2 / A), (Y, 0, Y)))
     assert sp.simplify(U_c2b - (A / 2) * sp.log(1 + Re_t * Y**2 / A)) == 0
-    Ub_pipe_c2b = sp.limit(2 * sp.integrate((1 - Y) * (U_c2b - (A / 2) * sp.log(Re_t / A)), (Y, 0, 1)), Re_t, sp.oo)
-    # Wait: U_c2b - (A/2) ln(Re_t/A) -> A ln Y
     assert sp.simplify(2 * sp.integrate((1 - Y) * A * sp.log(Y), (Y, 0, 1)) + sp.Rational(3, 2) * A) == 0
+    a_exp, cp_s, ctr_s = sp.symbols("a_exp c_p c_tr", positive=True)
+    A_gen = ctr_s / cp_s
+    U_c2b_gen = (A_gen / (a_exp + 1)) * sp.log(1 + cp_s * Re_t * Y ** (a_exp + 1))
+    assert sp.simplify(sp.diff(U_c2b_gen, Y) - Re_t * ctr_s * Y**a_exp / (1 + cp_s * Re_t * Y ** (a_exp + 1))) == 0
+    assert sp.simplify(sp.limit(U_c2b_gen - (A_gen / (a_exp + 1)) * sp.log(cp_s * Re_t), Re_t, sp.oo) - A_gen * sp.log(Y)) == 0
+    assert sp.simplify(sp.integrate(A_gen * sp.log(Y), (Y, 0, 1)) + A_gen) == 0
     results["class2b_a1_verified"] = True
+    results["class2b_general_a_verified"] = True
 
     # 6. Exact Class 3 (Bos et al. 2025 power law U+ = (y+^G - 1)/(kap G) + U0)
     U_bos = (yp**G - 1) / (kap * G) + U0
@@ -220,8 +232,64 @@ def verify_all_symbolic():
     results["class3_chan_over_pipe_mmb_G0348"] = (0.348 + 3.0) / 3.0
     # Power-law friction exponent f ~ Re_b^(-2G/(1+G)):
     results["class3_f_Reb_exp_G0348"] = -2.0 * 0.348 / (1.0 + 0.348)
+    results["class3_Ret1000_finv_pipe_Bos"] = float(finv_pipe_bos.subs({Re_t: 1000, G: 0.348, kap: 0.4, U0: 5.55}))
+    results["class3_Ret1000_finv_chan_Bos"] = float(finv_chan_bos.subs({Re_t: 1000, G: 0.348, kap: 0.4, U0: 5.55}))
+    results["class3_Ret1000_finv_pipe_Virk_pure"] = float((11.7 * (np.log(1000.0) - 1.5) - 17.0) / np.sqrt(2.0))
+    results["class3_Ret1000_finv_chan_Virk_pure"] = float((11.7 * (np.log(1000.0) - 1.0) - 17.0) / np.sqrt(2.0))
 
-    # 7. Minimum Re_tau for epsilon-plateau in Class 2 (inner-scaled linear eta_p = ap y+, r=0)
+    # 7. Differential MMB & polymer-stress peak scaling (connection to White, Dubief & Klewicki 2018)
+    #    Differentiating Eq. (1): d2U+/dy+2 + dr/dy+ + dp_s/dy+ + 1/Re_tau = 0
+    #    Class 2 smooth (eta_p = ap*y+, r=0): dU+/dy+ = (1-Y)/(1+ap*y+), p_s = ap*y+*(1-Y)/(1+ap*y+)
+    dU_c2_diff = (1 - yp / Re_t) / (1 + ap * yp)
+    ps_c2_diff = sp.simplify(1 - yp / Re_t - dU_c2_diff)
+    d2U_c2 = sp.simplify(sp.diff(dU_c2_diff, yp))
+    dps_c2 = sp.simplify(sp.diff(ps_c2_diff, yp))
+    assert sp.simplify(d2U_c2 + dps_c2 + 1 / Re_t) == 0
+    ym_c2 = (sp.sqrt(1 + ap * Re_t) - 1) / ap
+    assert sp.simplify(dps_c2.subs(yp, ym_c2)) == 0
+    assert sp.simplify((-d2U_c2 * Re_t).subs(yp, ym_c2) - 1) == 0
+    #    Shifted continuous Virk viscosity mu_eff/mu_0 = max(1, y+/A), r=0 (y+ > A):
+    #    dU+/dy+ = A*(1-y+/Re_t)/y+ -> d2U+/dy+2 = -A/y+^2 -> dp_s/dy+ = A/y+^2 - 1/Re_t = 0 at y_m+ = sqrt(A*Re_t)
+    dU_sh_diff = A * (1 - yp / Re_t) / yp
+    d2U_sh = sp.diff(dU_sh_diff, yp)
+    dps_sh = sp.simplify(-1 / Re_t - d2U_sh)
+    assert sp.simplify(dps_sh.subs(yp, sp.sqrt(A * Re_t))) == 0
+    #    Wei-Fife-Klewicki force-ratio boundary |VF/SG| = rho (above peak y+ > y_m+):
+    #    |d2U+/dy+2| / |dp_s/dy+| = rho  <=>  y+(rho) = sqrt(A*Re_tau*(1 + 1/rho)) (shifted)
+    #    or (sqrt((1 + ap*Re_tau)*(1 + 1/rho)) - 1)/ap (Class 2 smooth)
+    rho_s = sp.Symbol("rho", positive=True)
+    y_bnd_sh = sp.sqrt(A * Re_t * (1 + 1 / rho_s))
+    y_bnd_c2 = (sp.sqrt((1 + ap * Re_t) * (1 + 1 / rho_s)) - 1) / ap
+    assert sp.simplify((-d2U_sh / (-dps_sh)).subs(yp, y_bnd_sh) - rho_s) == 0
+    assert sp.simplify((-d2U_c2 / (-dps_c2)).subs(yp, y_bnd_c2) - rho_s) == 0
+    ym_table = {}
+    for rt_v in [200, 310, 505, 1000, 3218, 12741]:
+        ym_table[str(rt_v)] = {
+            "y_m_plus_class2_smooth": float(ym_c2.subs({ap: 1.0 / 11.7, Re_t: rt_v})),
+            "y_m_plus_shifted_Virk": float(np.sqrt(11.7 * rt_v)),
+            "y_m_plus_Newtonian_ref": float(np.sqrt(2.5 * rt_v)),
+            "y_III_IV_rho0p5_class2_smooth": float(y_bnd_c2.subs({ap: 1.0 / 11.7, Re_t: rt_v, rho_s: 0.5})),
+            "y_III_IV_rho0p5_shifted_Virk": float(np.sqrt(3.0 * 11.7 * rt_v)),
+            "y_III_IV_rho0p5_Newtonian_ref": float(np.sqrt(3.0 * 2.5 * rt_v)),
+            "Y_III_IV_rho0p5_shifted_Virk": float(np.sqrt(3.0 * 11.7 / rt_v)),
+            "Y_rho0p1_shifted_Virk": float(np.sqrt(11.0 * 11.7 / rt_v)),
+        }
+    results["diff_mmb_polymer_peak_verified"] = True
+    results["diff_mmb_ym_plus_class2_smooth"] = "(sqrt(1 + alpha_plus*Re_tau) - 1)/alpha_plus"
+    results["diff_mmb_ym_plus_shifted_Virk"] = "sqrt(A*Re_tau)"
+    results["diff_mmb_force_ratio_boundary_shifted"] = "sqrt(A*Re_tau*(1 + 1/rho))"
+    results["diff_mmb_Re_tau_for_rho0p1_at_Y0p2_Virk"] = float(11.0 * 11.7 / 0.04)
+    results["diff_mmb_ym_table"] = ym_table
+
+    # 8. Exact algebraic equivalence: Bos Eq. (3.3) with free (kappa, Gamma, U0)
+    #    equals the 3-parameter Box-Cox shifted power law C*(x^Gamma - 1)/Gamma + D (for Gamma > 0)
+    finv_pipe_bos_x = finv_pipe_bos.subs(Re_t, x / sp.sqrt(8))
+    C_eq = 2 / (sp.sqrt(2) * kap * (G + 1) * (G + 2) * sp.Integer(8) ** (G / 2))
+    D_eq = C_eq * (1 - sp.Integer(8) ** (G / 2)) / G - (G + 3) / (sp.sqrt(2) * kap * (G + 1) * (G + 2)) + U0 / sp.sqrt(2)
+    assert sp.simplify(sp.powsimp(sp.expand_power_base(finv_pipe_bos_x - (C_eq * (x**G - 1) / G + D_eq), force=True))) == 0
+    results["bos_eq33_free_kappa_equiv_boxcox_verified"] = True
+
+    # 9. Minimum Re_tau for epsilon-plateau in Class 2 (inner-scaled linear eta_p = ap y+, r=0)
     #    Check exact inequality |Xi - A|/A <= eps:
     #    Lower edge: 1/(1+ap y+) <= eps (approx) -> y1+ >= (1-eps)/(ap eps)
     #    Upper edge: Y <= eps -> y2+ <= eps Re_t
