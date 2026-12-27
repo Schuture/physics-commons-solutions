@@ -1,0 +1,7 @@
+# PC-2298: Model-dependent multipole and beaming limits for seven ultraluminous X-ray pulsars, with NGC 5907 ULX-1 disfavouring a pure dipole
+
+In a numerical model coupling a Chashkina et al. (2019) supercritical disk, an aligned dipole plus quadrupole/octupole accretion column and Monte Carlo axisymmetric wind funnels, NGC 5907 ULX-1 excludes a pure dipole in 10/10 disk-funnel-consistent sensitivity scenarios (7/10 with unconstrained funnel depth), with fiducial minimum B_surf/B_dip = 6.09 and B_surf = 1.87e14 G; NGC 7793 P13 (9/10) and Swift J0243.6+6124 (fiducial B_surf/B_dip ≥ 2.20) also disfavour pure dipoles, less robustly. M82 X-2 (omitting its contested orbital-decay constraint), M51 ULX-7, NGC 300 ULX1 and NGC 1313 X-2 remain compatible with pure dipoles, and the model's torque and pulsed-fraction limits give beaming factors of at most about 14.2 across the seven sources.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2298
+
+Limits: The bounds are model-dependent: a thinner penetration layer (ζ = 0.1 instead of 0.2) makes a pure dipole feasible for NGC 7793 P13 and Swift J0243.6+6124, and mixed polarization also does so marginally for Swift J0243.6+6124. The Monte Carlo resolves beaming only up to about 14, so upper limits near that value may be resolution-limited. The Swift J0243.6+6124 check compares the model's lower bound (1.30e13 G) with a held-out cyclotron-line lower bound (1.6e13 G), so it indicates rough consistency rather than a precise validation.

@@ -1,0 +1,5427 @@
+{
+  "pareto_frontier": {
+    "a_grid": [
+      1.0,
+      1.5,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      7.0,
+      10.0,
+      15.0,
+      20.0,
+      30.0,
+      50.0,
+      80.0
+    ],
+    "tau_grid": [
+      0.0,
+      0.1,
+      0.3,
+      1.0,
+      3.0
+    ],
+    "PF_fan_max": [
+      [
+        0.45760697003602185,
+        0.24376297679691894,
+        0.24376297679691894,
+        0.24376297679691894,
+        0.19718828286670348,
+        0.19718828286670348,
+        0.15942735676834208,
+        0.15942735676834208,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.45760697003602185,
+        0.3019720121150045,
+        0.26316939597156563,
+        0.20628288387600216,
+        0.1871225263650086,
+        0.1871225263650086,
+        0.16674980271111983,
+        0.16674980271111983,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.45760697003602185,
+        0.30163871043838103,
+        0.30163871043838103,
+        0.2457078762478312,
+        0.1678166525684078,
+        0.1678166525684078,
+        0.137236654068499,
+        0.137236654068499,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.45760697003602185,
+        0.2744478689491818,
+        0.26827650922452634,
+        0.2192234610035207,
+        0.15846807191603957,
+        0.15846807191603957,
+        0.13800296915820517,
+        0.12042074152169385,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.45760697003602185,
+        0.2849331779984841,
+        0.23004421883816112,
+        0.20172378233634838,
+        0.1979234791451205,
+        0.1979234791451205,
+        0.17212297442289037,
+        0.11422012407846066,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "PF_all_max": [
+      [
+        1.0,
+        1.0,
+        1.0,
+        0.5563525956485448,
+        0.2868099322743593,
+        0.24906056144955033,
+        0.24906056144955033,
+        0.24906056144955033,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0,
+        0.5731177187155584,
+        0.34270935667258823,
+        0.29045989799147426,
+        0.29045989799147426,
+        0.29045989799147426,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0,
+        0.6238054316204402,
+        0.34627100490484475,
+        0.3082214835311578,
+        0.2404602649478688,
+        0.2404602649478688,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0,
+        0.5787405802992138,
+        0.32387823075747185,
+        0.32387823075747185,
+        0.20737259207438116,
+        0.20737259207438116,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0,
+        0.6173366753162838,
+        0.3897301835507162,
+        0.3523029380555422,
+        0.2870480291031216,
+        0.2870480291031216,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "PF_all_p95": [
+      [
+        0.8282582375522676,
+        0.45292810253475563,
+        0.38320805894993365,
+        0.24213121653520842,
+        0.1748156785278187,
+        0.17430857667171154,
+        0.16835608871036367,
+        0.1967707599777788,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.8289910817117824,
+        0.49213552188209964,
+        0.389027521488963,
+        0.26595116459406226,
+        0.1960052928154756,
+        0.1871225263650086,
+        0.17669263771582525,
+        0.1942592792340866,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.8442447334678992,
+        0.535494497810988,
+        0.4251244413274673,
+        0.2879295503797549,
+        0.19849107957187812,
+        0.19168846620205862,
+        0.19306214650349346,
+        0.19651796921108988,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.8289910817117824,
+        0.5231239526420121,
+        0.45773783264180934,
+        0.3163619787788733,
+        0.20170055019076794,
+        0.1884114617573363,
+        0.1714688379318284,
+        0.19360684936238118,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.8321981890355628,
+        0.49771472688195645,
+        0.4361731438924366,
+        0.3390676970688739,
+        0.2500824698111788,
+        0.2498829999652213,
+        0.21316839944422836,
+        0.25497810384267094,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "max_a_by_H_fan": {
+      "0.0": 1.3572964548521365,
+      "1.0": 2.2135292916991314,
+      "2.5": 2.9270657157031574,
+      "5.0": 3.7620003437941953,
+      "10.0": 4.928727877963427,
+      "20.0": 6.434127803852356,
+      "40.0": 8.157816129680247,
+      "80.0": 10.006163293731156
+    },
+    "max_a_by_H_all": {
+      "0.0": 2.9888888888888863,
+      "1.0": 2.9900419060864585,
+      "2.5": 3.5385577676498516,
+      "5.0": 4.251132969018007,
+      "10.0": 5.650614210465069,
+      "20.0": 7.330288791775051,
+      "40.0": 9.830800616665648,
+      "80.0": 11.97904516239677
+    }
+  },
+  "scenarios": {
+    "fiducial_strict": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 31.25715849688237,
+        "a_max_with_PF": 11.768119524349984,
+        "pure_dipole_deficit_pf_only": 1.085634717433946,
+        "pure_dipole_deficit_full": 4.175948112064173,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 729,
+          "B_dip_min_G": 7328699134489.814,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.1310506552095834,
+          "mult_ratio_med": 8.178792856289041,
+          "B_surf_min_G": 34688424847355.68,
+          "B_surf_max_G": 571130264120980.1,
+          "omega_s_range": [
+            0.19278137108697682,
+            0.680971120213558
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 228,
+          "B_dip_min_G": 13956641623179.44,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 6.0898547395868015,
+          "mult_ratio_med": 14.802334651043886,
+          "B_surf_min_G": 186771005783401.88,
+          "B_surf_max_G": 571130264120980.1,
+          "omega_s_range": [
+            0.2704211403026695,
+            0.5532676965069665
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 79.24828983539177,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.23105517153222913,
+        "pure_dipole_deficit_full": 0.4781121394900562,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 711,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 135,
+          "B_dip_min_G": 21442904736938.39,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 21442904736938.39,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.42028837186722745,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1150,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 81220331763392.55,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 418,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.4688516748386917,
+          "B_surf_min_G": 20169426425851.44,
+          "B_surf_max_G": 81220331763392.55,
+          "omega_s_range": [
+            0.19763553010942328,
+            0.9592981878511927
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 6.135907273413174,
+        "a_max_with_PF": 6.135907273413174,
+        "pure_dipole_deficit_pf_only": 0.7004657044267875,
+        "pure_dipole_deficit_full": 1.150190283657587,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 247,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 6351251783083.251,
+          "a_beam_min": 3.511191734215132,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 6351251783083.251,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.8410095420497928
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1343,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 12.198423612113977,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 99268449568446.52,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.9299673520642912
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 871,
+          "B_dip_min_G": 389575690795.7281,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 2.8577997856206454,
+          "mult_ratio_med": 21.299861035231302,
+          "B_surf_min_G": 20205097634983.008,
+          "B_surf_max_G": 99268449568446.52,
+          "omega_s_range": [
+            0.07272748615066184,
+            0.9299673520642912
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 52.140082879996875,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.061406413243255825,
+        "pure_dipole_deficit_full": 0.14383224505918626,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 8.111308307896872,
+        "a_max_with_PF": 3.0538555088334154,
+        "pure_dipole_deficit_pf_only": 0.0071729619598399534,
+        "pure_dipole_deficit_full": 0.007485178707120504,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1318,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006763237465984968,
+            0.3206640572262687
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 1261,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006763237465984968,
+            0.3151525217805219
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 2066,
+          "B_dip_min_G": 482884420806.03937,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0011015763321430875,
+            0.3206640572262687
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 2009,
+          "B_dip_min_G": 482884420806.03937,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0011015763321430875,
+            0.3151525217805219
+          ]
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 14.174741629268055,
+        "pure_dipole_deficit_pf_only": 0.19775231971281396,
+        "pure_dipole_deficit_full": 0.44353280667302286,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1508,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 131,
+          "B_dip_min_G": 24742933008122.57,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 24742933008122.57,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.39320716891561464,
+            0.9685447049483115
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3644,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 2.3299771971114374,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 171901379759269.53,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1290,
+          "B_dip_min_G": 796947412511.2162,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 9.791874020333836,
+          "B_surf_min_G": 23768046932696.28,
+          "B_surf_max_G": 171901379759269.53,
+          "omega_s_range": [
+            0.03276065691912288,
+            0.9685447049483115
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": 1.0974987654930561,
+        "a_max_with_PF": 1.0974987654930561,
+        "pure_dipole_deficit_pf_only": 1.180983709891871,
+        "pure_dipole_deficit_full": 1.180983709891871,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 2.199844422803067,
+          "mult_ratio_med": 2.8434275244567444,
+          "B_surf_min_G": 13006711761787.656,
+          "B_surf_max_G": 20403674478621.973,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 2.199844422803067,
+          "mult_ratio_med": 2.8434275244567444,
+          "B_surf_min_G": 13006711761787.656,
+          "B_surf_max_G": 20403674478621.973,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        }
+      }
+    },
+    "fiducial_fan": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "fan_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 31.25715849688237,
+        "a_max_with_PF": 10.235310218990262,
+        "pure_dipole_deficit_pf_only": 1.3032165638695898,
+        "pure_dipole_deficit_full": 8.83252874419889,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 661,
+          "B_dip_min_G": 7872463839833.352,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 10.235310218990262,
+          "mult_ratio_min": 1.4872836333795505,
+          "mult_ratio_med": 8.677003067353144,
+          "B_surf_min_G": 45613807220357.2,
+          "B_surf_max_G": 571130264120980.1,
+          "omega_s_range": [
+            0.20215057064665756,
+            0.6711035244896618
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 52,
+          "B_dip_min_G": 18583009678216.926,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.321941148466029,
+          "mult_ratio_min": 13.263721833091585,
+          "mult_ratio_med": 19.926250207120503,
+          "B_surf_min_G": 406787809090807.0,
+          "B_surf_max_G": 571130264120980.1,
+          "omega_s_range": [
+            0.2900339851971991,
+            0.46252853372286307
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "fan_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 79.24828983539177,
+        "a_max_with_PF": 11.233240329780276,
+        "pure_dipole_deficit_pf_only": 0.23253299165236288,
+        "pure_dipole_deficit_full": 0.7773117151745954,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 649,
+          "B_dip_min_G": 4440587397942.039,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 11.233240329780276,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4440587397942.039,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.14710462248932718,
+            0.9592981878511927
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 14,
+          "B_dip_min_G": 38014901416144.17,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 1.321941148466029,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 38014901416144.17,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.6609328005405379,
+            0.9224736427841542
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1088,
+          "B_dip_min_G": 4440587397942.039,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.233240329780276,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4440587397942.039,
+          "B_surf_max_G": 81220331763392.55,
+          "omega_s_range": [
+            0.14710462248932718,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 105,
+          "B_dip_min_G": 16104546139489.514,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.321941148466029,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.987963967034511,
+          "B_surf_min_G": 38014901416144.17,
+          "B_surf_max_G": 81220331763392.55,
+          "omega_s_range": [
+            0.2860471159331387,
+            0.9224736427841542
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "fan_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 6.135907273413174,
+        "a_max_with_PF": 5.590810182512224,
+        "pure_dipole_deficit_pf_only": 0.7568255884630627,
+        "pure_dipole_deficit_full": 2.5429549449886744,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 235,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 6351251783083.251,
+          "a_beam_min": 3.511191734215132,
+          "a_beam_max": 5.590810182512224,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 6351251783083.251,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.8410095420497928
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1331,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 5.590810182512224,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 12.46487323578578,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 99268449568446.52,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.9299673520642912
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 229,
+          "B_dip_min_G": 856078216899.006,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.321941148466029,
+          "mult_ratio_min": 5.657797506160104,
+          "mult_ratio_med": 24.58330440007628,
+          "B_surf_min_G": 51395564147793.16,
+          "B_surf_max_G": 99268449568446.52,
+          "omega_s_range": [
+            0.12089256362487112,
+            0.8860104492282413
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "fan_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 52.140082879996875,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.06181271481039069,
+        "pure_dipole_deficit_full": 0.2917124413386986,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1010,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 51,
+          "B_dip_min_G": 40835478613798.805,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.321941148466029,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 40835478613798.805,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.29255491446583426,
+            0.4786963821817185
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1010,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 51,
+          "B_dip_min_G": 40835478613798.805,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.321941148466029,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 40835478613798.805,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.29255491446583426,
+            0.4786963821817185
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "fan_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 8.111308307896872,
+        "a_max_with_PF": null,
+        "pure_dipole_deficit_pf_only": null,
+        "pure_dipole_deficit_full": null,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 0
+        },
+        "multipolar_full": {
+          "feasible": 0
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "fan_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.2058228359577356,
+        "pure_dipole_deficit_full": 0.8065372313577568,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1480,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 47119992561236.98,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 1.321941148466029,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 47119992561236.98,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.7491424583903079,
+            0.9567001590255669
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3616,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 2.4195374214662078,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 171901379759269.53,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 352,
+          "B_dip_min_G": 1412862561865.339,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.321941148466029,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 11.510049919890449,
+          "B_surf_min_G": 45079336033974.11,
+          "B_surf_max_G": 171901379759269.53,
+          "omega_s_range": [
+            0.0446265641979108,
+            0.9567001590255669
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "fan_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": 1.0974987654930561,
+        "a_max_with_PF": 1.0974987654930561,
+        "pure_dipole_deficit_pf_only": 1.180983709891871,
+        "pure_dipole_deficit_full": 1.180983709891871,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 2.199844422803067,
+          "mult_ratio_med": 2.8434275244567444,
+          "B_surf_min_G": 13006711761787.656,
+          "B_surf_max_G": 20403674478621.973,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 2.199844422803067,
+          "mult_ratio_med": 2.8434275244567444,
+          "B_surf_min_G": 13006711761787.656,
+          "B_surf_max_G": 20403674478621.973,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        }
+      }
+    },
+    "fiducial_p95": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_p95",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 31.25715849688237,
+        "a_max_with_PF": 10.722672220103236,
+        "pure_dipole_deficit_pf_only": 1.189654014940155,
+        "pure_dipole_deficit_full": 4.175948112064173,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 687,
+          "B_dip_min_G": 7328699134489.814,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 10.722672220103236,
+          "mult_ratio_min": 1.2972901164371877,
+          "mult_ratio_med": 8.550651506772319,
+          "B_surf_min_G": 39786857027115.22,
+          "B_surf_max_G": 571130264120980.1,
+          "omega_s_range": [
+            0.19278137108697682,
+            0.6764911651261629
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 228,
+          "B_dip_min_G": 13956641623179.44,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 6.0898547395868015,
+          "mult_ratio_med": 14.802334651043886,
+          "B_surf_min_G": 186771005783401.88,
+          "B_surf_max_G": 571130264120980.1,
+          "omega_s_range": [
+            0.2704211403026695,
+            0.5532676965069665
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_p95",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 79.24828983539177,
+        "a_max_with_PF": 11.768119524349984,
+        "pure_dipole_deficit_pf_only": 0.23253299165236288,
+        "pure_dipole_deficit_full": 0.4781121394900562,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 673,
+          "B_dip_min_G": 4440587397942.039,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4440587397942.039,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.14710462248932718,
+            0.9592981878511927
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 135,
+          "B_dip_min_G": 21442904736938.39,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 21442904736938.39,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.42028837186722745,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1112,
+          "B_dip_min_G": 4440587397942.039,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4440587397942.039,
+          "B_surf_max_G": 81220331763392.55,
+          "omega_s_range": [
+            0.14710462248932718,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 418,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.4688516748386917,
+          "B_surf_min_G": 20169426425851.44,
+          "B_surf_max_G": 81220331763392.55,
+          "omega_s_range": [
+            0.19763553010942328,
+            0.9592981878511927
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_p95",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 6.135907273413174,
+        "a_max_with_PF": 6.135907273413174,
+        "pure_dipole_deficit_pf_only": 0.7004657044267875,
+        "pure_dipole_deficit_full": 1.150190283657587,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 247,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 6351251783083.251,
+          "a_beam_min": 3.511191734215132,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 6351251783083.251,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.8410095420497928
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1343,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 12.198423612113977,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 99268449568446.52,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.9299673520642912
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 871,
+          "B_dip_min_G": 389575690795.7281,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 2.8577997856206454,
+          "mult_ratio_med": 21.299861035231302,
+          "B_surf_min_G": 20205097634983.008,
+          "B_surf_max_G": 99268449568446.52,
+          "omega_s_range": [
+            0.07272748615066184,
+            0.9299673520642912
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_p95",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 52.140082879996875,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.06181271481039069,
+        "pure_dipole_deficit_full": 0.14383224505918626,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1010,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1010,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_p95",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 8.111308307896872,
+        "a_max_with_PF": 1.384886371393873,
+        "pure_dipole_deficit_pf_only": 0.014819801348134742,
+        "pure_dipole_deficit_full": 0.014819801348134742,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 375,
+          "B_dip_min_G": 16104546139489.514,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.384886371393873,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 16104546139489.514,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.01331461040779872,
+            0.2402306967110793
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 375,
+          "B_dip_min_G": 16104546139489.514,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.384886371393873,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 16104546139489.514,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.01331461040779872,
+            0.2402306967110793
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 759,
+          "B_dip_min_G": 518712812717.8954,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.384886371393873,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.069015666383168,
+          "B_surf_min_G": 15361961722709.31,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.001153384233708022,
+            0.2402306967110793
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 759,
+          "B_dip_min_G": 518712812717.8954,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.384886371393873,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.069015666383168,
+          "B_surf_min_G": 15361961722709.31,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.001153384233708022,
+            0.2402306967110793
+          ]
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_p95",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.19775231971281396,
+        "pure_dipole_deficit_full": 0.44353280667302286,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1495,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 131,
+          "B_dip_min_G": 24742933008122.57,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 24742933008122.57,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.39320716891561464,
+            0.9685447049483115
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3631,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 2.3745001676977497,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 171901379759269.53,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1290,
+          "B_dip_min_G": 796947412511.2162,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 9.791874020333836,
+          "B_surf_min_G": 23768046932696.28,
+          "B_surf_max_G": 171901379759269.53,
+          "omega_s_range": [
+            0.03276065691912288,
+            0.9685447049483115
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_p95",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": 1.0974987654930561,
+        "a_max_with_PF": 1.0974987654930561,
+        "pure_dipole_deficit_pf_only": 1.180983709891871,
+        "pure_dipole_deficit_full": 1.180983709891871,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 2.199844422803067,
+          "mult_ratio_med": 2.8434275244567444,
+          "B_surf_min_G": 13006711761787.656,
+          "B_surf_max_G": 20403674478621.973,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 2.199844422803067,
+          "mult_ratio_med": 2.8434275244567444,
+          "B_surf_min_G": 13006711761787.656,
+          "B_surf_max_G": 20403674478621.973,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        }
+      }
+    },
+    "mixed_pol_f07": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "mix_f07_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 31.25715849688237,
+        "a_max_with_PF": 11.768119524349984,
+        "pure_dipole_deficit_pf_only": 1.1517291601849189,
+        "pure_dipole_deficit_full": 4.461616029795927,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 729,
+          "B_dip_min_G": 7328699134489.814,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.274430516269302,
+          "mult_ratio_med": 9.706964359622763,
+          "B_surf_min_G": 39085771254509.07,
+          "B_surf_max_G": 714060970854175.5,
+          "omega_s_range": [
+            0.19278137108697682,
+            0.680971120213558
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 228,
+          "B_dip_min_G": 13956641623179.44,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 7.476448972150654,
+          "mult_ratio_med": 18.2626439232814,
+          "B_surf_min_G": 229296749089881.2,
+          "B_surf_max_G": 714060970854175.5,
+          "omega_s_range": [
+            0.2704211403026695,
+            0.5532676965069665
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "mix_f07_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 79.24828983539177,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.22764374187649006,
+        "pure_dipole_deficit_full": 0.5220049010955958,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 747,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.2045035402587823,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 118,
+          "B_dip_min_G": 21442904736938.39,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.2045035402587823,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 21442904736938.39,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.42028837186722745,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1150,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 95450651028122.17,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 418,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.624206154113767,
+          "B_surf_min_G": 20043681061406.07,
+          "B_surf_max_G": 95450651028122.17,
+          "omega_s_range": [
+            0.19763553010942328,
+            0.9592981878511927
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "mix_f07_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 6.135907273413174,
+        "a_max_with_PF": 6.135907273413174,
+        "pure_dipole_deficit_pf_only": 0.5596501774724842,
+        "pure_dipole_deficit_full": 1.1074844376753135,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 375,
+          "B_dip_min_G": 165038957185.85007,
+          "B_dip_max_G": 6822493198648.784,
+          "a_beam_min": 3.3516026509388426,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 165038957185.85007,
+          "B_surf_max_G": 6822493198648.784,
+          "omega_s_range": [
+            0.039873483845729155,
+            0.890808584962013
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1356,
+          "B_dip_min_G": 165038957185.85007,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 10.94383151743774,
+          "B_surf_min_G": 165038957185.85007,
+          "B_surf_max_G": 108725929907578.31,
+          "omega_s_range": [
+            0.039873483845729155,
+            0.9299673520642912
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 870,
+          "B_dip_min_G": 337616984325.0776,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 2.345273419491732,
+          "mult_ratio_med": 21.756531829278334,
+          "B_surf_min_G": 15748950664312.3,
+          "B_surf_max_G": 108725929907578.31,
+          "omega_s_range": [
+            0.06578006593151631,
+            0.9299673520642912
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "mix_f07_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 52.140082879996875,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.0681540542846394,
+        "pure_dipole_deficit_full": 0.16757105219626758,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "mix_f07_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 8.111308307896872,
+        "a_max_with_PF": 3.0538555088334154,
+        "pure_dipole_deficit_pf_only": 0.009013150786015759,
+        "pure_dipole_deficit_full": 0.009405843751373115,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1416,
+          "B_dip_min_G": 2170713996850.736,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 2170713996850.736,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0032729813877812115,
+            0.3206640572262687
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 1359,
+          "B_dip_min_G": 2170713996850.736,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 2170713996850.736,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0032729813877812115,
+            0.3151525217805219
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 2066,
+          "B_dip_min_G": 482884420806.03937,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 2170713996850.736,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0010992478203851,
+            0.3206640572262687
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 2009,
+          "B_dip_min_G": 482884420806.03937,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 2170713996850.736,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0010992478203851,
+            0.3151525217805219
+          ]
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "mix_f07_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 14.174741629268055,
+        "pure_dipole_deficit_pf_only": 0.20289772187730115,
+        "pure_dipole_deficit_full": 0.5040166659657359,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1652,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.2618568830660204,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 106,
+          "B_dip_min_G": 24742933008122.57,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.2618568830660204,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 24742933008122.57,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.399328861453389,
+            0.9685447049483115
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3633,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.6835530529501401,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 195427118461860.75,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1259,
+          "B_dip_min_G": 796947412511.2162,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 10.437045473994747,
+          "B_surf_min_G": 24742933008122.57,
+          "B_surf_max_G": 195427118461860.75,
+          "omega_s_range": [
+            0.032904384416074725,
+            0.9685447049483115
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "mix_f07_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": 1.0974987654930561,
+        "a_max_with_PF": 1.0974987654930561,
+        "pure_dipole_deficit_pf_only": 0.9377868895709497,
+        "pure_dipole_deficit_full": 0.9377868895709497,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 5,
+          "B_dip_min_G": 4770063974027.791,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4770063974027.791,
+          "B_surf_max_G": 5912559827851.078,
+          "omega_s_range": [
+            0.019235489531952674,
+            0.0229092122917761
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 5,
+          "B_dip_min_G": 4770063974027.791,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4770063974027.791,
+          "B_surf_max_G": 5912559827851.078,
+          "omega_s_range": [
+            0.019235489531952674,
+            0.0229092122917761
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.287572606948723,
+          "B_surf_min_G": 4770063974027.791,
+          "B_surf_max_G": 11868476402094.662,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.287572606948723,
+          "B_surf_min_G": 4770063974027.791,
+          "B_surf_max_G": 11868476402094.662,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        }
+      }
+    },
+    "thin_wall_z01": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "thin_f1_z01_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 31.25715849688237,
+        "a_max_with_PF": 11.768119524349984,
+        "pure_dipole_deficit_pf_only": 0.8643002899622491,
+        "pure_dipole_deficit_full": 3.3420889970944,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 6,
+          "B_dip_min_G": 28550830279529.24,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 10.235310218990262,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 28550830279529.24,
+          "B_surf_max_G": 30669205386674.68,
+          "omega_s_range": [
+            0.6203437805899379,
+            0.680971120213558
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 729,
+          "B_dip_min_G": 7328699134489.814,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 6.543515827533172,
+          "B_surf_min_G": 26951632159541.105,
+          "B_surf_max_G": 465207528177392.56,
+          "omega_s_range": [
+            0.19278137108697682,
+            0.680971120213558
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 228,
+          "B_dip_min_G": 13956641623179.44,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 4.966698646493728,
+          "mult_ratio_med": 12.17915264187784,
+          "B_surf_min_G": 152324700883035.28,
+          "B_surf_max_G": 465207528177392.56,
+          "omega_s_range": [
+            0.2704211403026695,
+            0.5532676965069665
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "thin_f1_z01_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 79.24828983539177,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.1736249504755765,
+        "pure_dipole_deficit_full": 0.38977295021683456,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 940,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 217,
+          "B_dip_min_G": 12095208626850.36,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 12095208626850.36,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.26097771543493525,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1150,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 64870411986636.61,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 418,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 11783090044262.986,
+          "B_surf_max_G": 64870411986636.61,
+          "omega_s_range": [
+            0.19763553010942328,
+            0.9592981878511927
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "thin_f1_z01_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 6.135907273413174,
+        "a_max_with_PF": 6.135907273413174,
+        "pure_dipole_deficit_pf_only": 0.3120522870984972,
+        "pure_dipole_deficit_full": 0.5240957536649654,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1278,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 7872463839833.352,
+          "a_beam_min": 1.5922827933410924,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 7872463839833.352,
+          "omega_s_range": [
+            0.02651020632734329,
+            0.926634492299428
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 766,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 7872463839833.352,
+          "a_beam_min": 1.5922827933410924,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 7872463839833.352,
+          "omega_s_range": [
+            0.02651020632734329,
+            0.926634492299428
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1741,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 66576654927285.96,
+          "omega_s_range": [
+            0.02651020632734329,
+            0.9299673520642912
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1229,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 66576654927285.96,
+          "omega_s_range": [
+            0.02651020632734329,
+            0.9299673520642912
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "thin_f1_z01_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 52.140082879996875,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.051217782662892224,
+        "pure_dipole_deficit_full": 0.12019754700850754,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "thin_f1_z01_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 8.111308307896872,
+        "a_max_with_PF": 3.0538555088334154,
+        "pure_dipole_deficit_pf_only": 0.005798266548013668,
+        "pure_dipole_deficit_full": 0.00605059643169334,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 2092,
+          "B_dip_min_G": 107419662007.74353,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 107419662007.74353,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.00036406049518039537,
+            0.3206640572262687
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 2035,
+          "B_dip_min_G": 107419662007.74353,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 107419662007.74353,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.00036406049518039537,
+            0.3151525217805219
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 2189,
+          "B_dip_min_G": 107419662007.74353,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 107419662007.74353,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.00036406049518039537,
+            0.3206640572262687
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 2132,
+          "B_dip_min_G": 107419662007.74353,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 107419662007.74353,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.00036406049518039537,
+            0.3151525217805219
+          ]
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "thin_f1_z01_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 14.174741629268055,
+        "pure_dipole_deficit_pf_only": 0.15342381303209499,
+        "pure_dipole_deficit_full": 0.3726052529953867,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 2754,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.007528478497097025,
+            0.9799349355889803
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 193,
+          "B_dip_min_G": 19961806187206.81,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 19961806187206.81,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.3218820184740845,
+            0.9685447049483115
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 4092,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 142210626902873.84,
+          "omega_s_range": [
+            0.007528478497097025,
+            0.9799349355889803
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1356,
+          "B_dip_min_G": 598541873546.8494,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 8.569075415120102,
+          "B_surf_min_G": 15310340820498.443,
+          "B_surf_max_G": 142210626902873.84,
+          "omega_s_range": [
+            0.02699332791520481,
+            0.9685447049483115
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "thin_f1_z01_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": 1.0974987654930561,
+        "a_max_with_PF": 1.0974987654930561,
+        "pure_dipole_deficit_pf_only": 0.5668976575652862,
+        "pure_dipole_deficit_full": 0.5668976575652862,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 5912559827851.078,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 5912559827851.078,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 5912559827851.078,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 5912559827851.078,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        }
+      }
+    },
+    "quadrupole_l2": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "quad_f1_z02_l2",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 31.25715849688237,
+        "a_max_with_PF": 11.768119524349984,
+        "pure_dipole_deficit_pf_only": 1.085634717433946,
+        "pure_dipole_deficit_full": 4.175948112064173,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 729,
+          "B_dip_min_G": 7328699134489.814,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.1013840472205743,
+          "mult_ratio_med": 6.343849995803324,
+          "B_surf_min_G": 33778573553814.797,
+          "B_surf_max_G": 425991152514947.06,
+          "omega_s_range": [
+            0.19278137108697682,
+            0.680971120213558
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 228,
+          "B_dip_min_G": 13956641623179.44,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 4.761815035467011,
+          "mult_ratio_med": 11.217603374516418,
+          "B_surf_min_G": 146041083336093.34,
+          "B_surf_max_G": 425991152514947.06,
+          "omega_s_range": [
+            0.2704211403026695,
+            0.5532676965069665
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "quad_f1_z02_l2",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 79.24828983539177,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.23105517153222913,
+        "pure_dipole_deficit_full": 0.4781121394900562,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 711,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 135,
+          "B_dip_min_G": 21442904736938.39,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 21442904736938.39,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.42028837186722745,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1150,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 64825982810419.98,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 418,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.3512637651180746,
+          "B_surf_min_G": 20124124038376.082,
+          "B_surf_max_G": 64825982810419.98,
+          "omega_s_range": [
+            0.19763553010942328,
+            0.9592981878511927
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "quad_f1_z02_l2",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 6.135907273413174,
+        "a_max_with_PF": 6.135907273413174,
+        "pure_dipole_deficit_pf_only": 0.7004657044267875,
+        "pure_dipole_deficit_full": 1.150190283657587,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 247,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 6351251783083.251,
+          "a_beam_min": 3.511191734215132,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 6351251783083.251,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.8410095420497928
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1424,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 10.931004643542817,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 78894075486770.61,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.9299673520642912
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 946,
+          "B_dip_min_G": 314297194773.0946,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 2.4122560310124674,
+          "mult_ratio_med": 19.039998632137312,
+          "B_surf_min_G": 16516852167566.203,
+          "B_surf_max_G": 78894075486770.61,
+          "omega_s_range": [
+            0.06255364747147206,
+            0.9299673520642912
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "quad_f1_z02_l2",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 52.140082879996875,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.061406413243255825,
+        "pure_dipole_deficit_full": 0.14383224505918626,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "quad_f1_z02_l2",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 8.111308307896872,
+        "a_max_with_PF": 3.0538555088334154,
+        "pure_dipole_deficit_pf_only": 0.0071729619598399534,
+        "pure_dipole_deficit_full": 0.007485178707120504,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1318,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006763237465984968,
+            0.3206640572262687
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 1261,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006763237465984968,
+            0.3151525217805219
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 2094,
+          "B_dip_min_G": 389575690795.7281,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0009448135509619851,
+            0.3206640572262687
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 2037,
+          "B_dip_min_G": 389575690795.7281,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0009448135509619851,
+            0.3151525217805219
+          ]
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "quad_f1_z02_l2",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 14.174741629268055,
+        "pure_dipole_deficit_pf_only": 0.19775231971281396,
+        "pure_dipole_deficit_full": 0.44353280667302286,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1508,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 131,
+          "B_dip_min_G": 24742933008122.57,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 24742933008122.57,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.39320716891561464,
+            0.9685447049483115
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3775,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 2.28604662087981,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 133825953690918.81,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1369,
+          "B_dip_min_G": 642951657538.8413,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 8.734814012106845,
+          "B_surf_min_G": 23606177148427.35,
+          "B_surf_max_G": 133825953690918.81,
+          "omega_s_range": [
+            0.028253302561524092,
+            0.9685447049483115
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "quad_f1_z02_l2",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": 1.0974987654930561,
+        "a_max_with_PF": 1.0974987654930561,
+        "pure_dipole_deficit_pf_only": 1.180983709891871,
+        "pure_dipole_deficit_full": 1.180983709891871,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.7252599994739093,
+          "mult_ratio_med": 2.3964590225844664,
+          "B_surf_min_G": 10200702965487.809,
+          "B_surf_max_G": 15450777180934.117,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 1.7252599994739093,
+          "mult_ratio_med": 2.3964590225844664,
+          "B_surf_min_G": 10200702965487.809,
+          "B_surf_max_G": 15450777180934.117,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        }
+      }
+    },
+    "strong_wind_ss73": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "strong_ss73",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 31.25715849688237,
+        "a_max_with_PF": 11.768119524349984,
+        "pure_dipole_deficit_pf_only": 0.8761832999021926,
+        "pure_dipole_deficit_full": 2.3908437821188167,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 6,
+          "B_dip_min_G": 32944756766826.613,
+          "B_dip_max_G": 35389146368198.36,
+          "a_beam_min": 10.235310218990262,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 32944756766826.613,
+          "B_surf_max_G": 35389146368198.36,
+          "omega_s_range": [
+            0.6102437303283212,
+            0.6619185865036479
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1079,
+          "B_dip_min_G": 4770063974027.791,
+          "B_dip_max_G": 35389146368198.36,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 8.992181232258286,
+          "B_surf_min_G": 32909348457684.062,
+          "B_surf_max_G": 495148488401996.0,
+          "omega_s_range": [
+            0.11825730127659059,
+            0.6619185865036479
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 561,
+          "B_dip_min_G": 7328699134489.814,
+          "B_dip_max_G": 35389146368198.36,
+          "a_beam_min": 1.0,
+          "a_beam_max": 5.590810182512224,
+          "mult_ratio_min": 3.2829621005621044,
+          "mult_ratio_med": 12.728195746875613,
+          "B_surf_min_G": 116181226298040.25,
+          "B_surf_max_G": 495148488401996.0,
+          "omega_s_range": [
+            0.11825730127659059,
+            0.4102157854236185
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "strong_ss73",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 79.24828983539177,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.28597008513298966,
+        "pure_dipole_deficit_full": 0.4129421882978286,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 833,
+          "B_dip_min_G": 2690629820777.104,
+          "B_dip_max_G": 72394888324550.6,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 2690629820777.104,
+          "B_surf_max_G": 72394888324550.6,
+          "omega_s_range": [
+            0.16492393142614914,
+            0.9638252976206629
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 208,
+          "B_dip_min_G": 21442904736938.39,
+          "B_dip_max_G": 72394888324550.6,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 21442904736938.39,
+          "B_surf_max_G": 72394888324550.6,
+          "omega_s_range": [
+            0.5266710041978886,
+            0.9638252976206629
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1427,
+          "B_dip_min_G": 2690629820777.104,
+          "B_dip_max_G": 72394888324550.6,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 2690629820777.104,
+          "B_surf_max_G": 77229866452490.97,
+          "omega_s_range": [
+            0.16492393142614914,
+            0.9638252976206629
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 527,
+          "B_dip_min_G": 5912559827851.078,
+          "B_dip_max_G": 72394888324550.6,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.3649255008672545,
+          "B_surf_min_G": 21442904736938.39,
+          "B_surf_max_G": 77229866452490.97,
+          "omega_s_range": [
+            0.1745665645337889,
+            0.9638252976206629
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "strong_ss73",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 6.135907273413174,
+        "a_max_with_PF": 6.135907273413174,
+        "pure_dipole_deficit_pf_only": 0.6697558565690802,
+        "pure_dipole_deficit_full": 1.077925805931616,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 277,
+          "B_dip_min_G": 253564914280.11905,
+          "B_dip_max_G": 6351251783083.251,
+          "a_beam_min": 3.511191734215132,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 253564914280.11905,
+          "B_surf_max_G": 6351251783083.251,
+          "omega_s_range": [
+            0.04874107371167436,
+            0.8685383587028609
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1486,
+          "B_dip_min_G": 253564914280.11905,
+          "B_dip_max_G": 14992177259251.342,
+          "a_beam_min": 1.0,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 10.581263166478447,
+          "B_surf_min_G": 253564914280.11905,
+          "B_surf_max_G": 93058559792367.17,
+          "omega_s_range": [
+            0.04874107371167436,
+            0.9392768398719332
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 984,
+          "B_dip_min_G": 389575690795.7281,
+          "B_dip_max_G": 14992177259251.342,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 2.398944174076375,
+          "mult_ratio_med": 18.07241611284364,
+          "B_surf_min_G": 20236357357928.02,
+          "B_surf_max_G": 93058559792367.17,
+          "omega_s_range": [
+            0.06374769654991122,
+            0.9392768398719332
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "strong_ss73",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 52.140082879996875,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.08042638825009026,
+        "pure_dipole_deficit_full": 0.14940688714741995,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1276,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17456110337473058,
+            0.941864211269413
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 374,
+          "B_dip_min_G": 12992632226094.094,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 12992632226094.094,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.1958527505707018,
+            0.8030160501036268
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1282,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17456110337473058,
+            0.941864211269413
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 378,
+          "B_dip_min_G": 12095208626850.36,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 12883939194857.63,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.18056286005600575,
+            0.8030160501036268
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "strong_ss73",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 8.497534359086444,
+        "a_max_with_PF": 3.0538555088334154,
+        "pure_dipole_deficit_pf_only": 0.007854024112479676,
+        "pure_dipole_deficit_full": 0.008191082983024556,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1328,
+          "B_dip_min_G": 3848334897033.5034,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 3848334897033.5034,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006965978312527636,
+            0.479398371347264
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 1265,
+          "B_dip_min_G": 3848334897033.5034,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 3848334897033.5034,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006965978312527636,
+            0.46993581570575726
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 2108,
+          "B_dip_min_G": 518712812717.8954,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 3848334897033.5034,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0009087474857803365,
+            0.479398371347264
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 2045,
+          "B_dip_min_G": 518712812717.8954,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 3848334897033.5034,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0009087474857803365,
+            0.46993581570575726
+          ]
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "strong_ss73",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 14.174741629268055,
+        "pure_dipole_deficit_pf_only": 0.22232671253960168,
+        "pure_dipole_deficit_full": 0.34567029667337695,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1638,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 96392452189517.73,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 96392452189517.73,
+          "omega_s_range": [
+            0.006231396521179098,
+            0.9787370897699552
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 255,
+          "B_dip_min_G": 24742933008122.57,
+          "B_dip_max_G": 96392452189517.73,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 24742933008122.57,
+          "B_surf_max_G": 96392452189517.73,
+          "omega_s_range": [
+            0.4709283074071605,
+            0.9743168005471915
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3813,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 96392452189517.73,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 2.128826456076657,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 155983820460090.47,
+          "omega_s_range": [
+            0.006231396521179098,
+            0.9787370897699552
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1462,
+          "B_dip_min_G": 598541873546.8494,
+          "B_dip_max_G": 96392452189517.73,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.6783797718286344,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 8.475055461874245,
+          "B_surf_min_G": 24742933008122.57,
+          "B_surf_max_G": 155983820460090.47,
+          "omega_s_range": [
+            0.021418856974823767,
+            0.9743168005471915
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "strong_ss73",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": 1.2045035402587823,
+        "a_max_with_PF": 1.2045035402587823,
+        "pure_dipole_deficit_pf_only": 1.0736247207866267,
+        "pure_dipole_deficit_full": 1.0736247207866267,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 32,
+          "B_dip_min_G": 2890265459358.3203,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.2045035402587823,
+          "mult_ratio_min": 1.5699183841701971,
+          "mult_ratio_med": 3.3658871113458293,
+          "B_surf_min_G": 9282236371249.584,
+          "B_surf_max_G": 23676464069574.293,
+          "omega_s_range": [
+            0.016619620327489155,
+            0.033241877602839004
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 32,
+          "B_dip_min_G": 2890265459358.3203,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.2045035402587823,
+          "mult_ratio_min": 1.5699183841701971,
+          "mult_ratio_med": 3.3658871113458293,
+          "B_surf_min_G": 9282236371249.584,
+          "B_surf_max_G": 23676464069574.293,
+          "omega_s_range": [
+            0.016619620327489155,
+            0.033241877602839004
+          ]
+        }
+      }
+    },
+    "no_propeller": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 0,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 31.25715849688237,
+        "a_max_with_PF": 11.768119524349984,
+        "pure_dipole_deficit_pf_only": 0.9702989094219785,
+        "pure_dipole_deficit_full": 2.756752393325809,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1,
+          "B_dip_min_G": 35389146368198.36,
+          "B_dip_max_G": 35389146368198.36,
+          "a_beam_min": 11.233240329780276,
+          "a_beam_max": 11.233240329780276,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 35389146368198.36,
+          "B_surf_max_G": 35389146368198.36,
+          "omega_s_range": [
+            0.8380423781819089,
+            0.8380423781819089
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 2144,
+          "B_dip_min_G": 1061120710811.2373,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 18.56686991850583,
+          "B_surf_min_G": 34688424847355.68,
+          "B_surf_max_G": 674837575137514.1,
+          "omega_s_range": [
+            0.048139821537255725,
+            0.9471211931153392
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 819,
+          "B_dip_min_G": 3104713387569.251,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 3.8610056704839066,
+          "mult_ratio_med": 23.91118360326015,
+          "B_surf_min_G": 169364299860653.72,
+          "B_surf_max_G": 674837575137514.1,
+          "omega_s_range": [
+            0.08654422884568805,
+            0.9471211931153392
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 0,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 79.24828983539177,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.23105517153222913,
+        "pure_dipole_deficit_full": 0.4781121394900562,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1668,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.008536795712517463,
+            0.9592981878511927
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 135,
+          "B_dip_min_G": 21442904736938.39,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0476157527896648,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 21442904736938.39,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.42028837186722745,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 2850,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 81220331763392.55,
+          "omega_s_range": [
+            0.008536795712517463,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 570,
+          "B_dip_min_G": 642951657538.8413,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 2.201357417070869,
+          "B_surf_min_G": 20169426425851.44,
+          "B_surf_max_G": 81220331763392.55,
+          "omega_s_range": [
+            0.030982836245895908,
+            0.9592981878511927
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 0,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 6.135907273413174,
+        "a_max_with_PF": 6.135907273413174,
+        "pure_dipole_deficit_pf_only": 0.7004657044267875,
+        "pure_dipole_deficit_full": 1.150190283657587,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 247,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 6351251783083.251,
+          "a_beam_min": 3.511191734215132,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 6351251783083.251,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.8410095420497928
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1343,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 12.198423612113977,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 99268449568446.52,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.9299673520642912
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 871,
+          "B_dip_min_G": 389575690795.7281,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 2.8577997856206454,
+          "mult_ratio_med": 21.299861035231302,
+          "B_surf_min_G": 20205097634983.008,
+          "B_surf_max_G": 99268449568446.52,
+          "omega_s_range": [
+            0.07272748615066184,
+            0.9299673520642912
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 0,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 52.140082879996875,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.061406413243255825,
+        "pure_dipole_deficit_full": 0.1231020017279786,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 3065,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 111227094289391.94,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 111227094289391.94,
+          "omega_s_range": [
+            0.00417605925658152,
+            0.9624809783580978
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 405,
+          "B_dip_min_G": 12095208626850.36,
+          "B_dip_max_G": 111227094289391.94,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 12095208626850.36,
+          "B_surf_max_G": 111227094289391.94,
+          "omega_s_range": [
+            0.13459312120329894,
+            0.9624809783580978
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3691,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 111227094289391.94,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 111227094289391.94,
+          "omega_s_range": [
+            0.00417605925658152,
+            0.9624809783580978
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 771,
+          "B_dip_min_G": 389575690795.7281,
+          "B_dip_max_G": 111227094289391.94,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 12095208626850.36,
+          "B_surf_max_G": 111227094289391.94,
+          "omega_s_range": [
+            0.010807065772876857,
+            0.9624809783580978
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 0,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 8.111308307896872,
+        "a_max_with_PF": 3.0538555088334154,
+        "pure_dipole_deficit_pf_only": 0.0071729619598399534,
+        "pure_dipole_deficit_full": 0.007485178707120504,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1318,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006763237465984968,
+            0.3206640572262687
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 1261,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006763237465984968,
+            0.3151525217805219
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 2066,
+          "B_dip_min_G": 482884420806.03937,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0011015763321430875,
+            0.3206640572262687
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 2009,
+          "B_dip_min_G": 482884420806.03937,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0011015763321430875,
+            0.3151525217805219
+          ]
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 0,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 14.174741629268055,
+        "pure_dipole_deficit_pf_only": 0.19775231971281396,
+        "pure_dipole_deficit_full": 0.44353280667302286,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1508,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 131,
+          "B_dip_min_G": 24742933008122.57,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0974987654930561,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 24742933008122.57,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.39320716891561464,
+            0.9685447049483115
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3644,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 2.3299771971114374,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 171901379759269.53,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1290,
+          "B_dip_min_G": 796947412511.2162,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 9.791874020333836,
+          "B_surf_min_G": 23768046932696.28,
+          "B_surf_max_G": 171901379759269.53,
+          "omega_s_range": [
+            0.03276065691912288,
+            0.9685447049483115
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 0,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_with_PF": 2.420128264794382,
+        "pure_dipole_deficit_pf_only": 0.013895699406599918,
+        "pure_dipole_deficit_full": 0.013895699406599918,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 629,
+          "B_dip_min_G": 9084023260258.896,
+          "B_dip_max_G": 325437290199241.94,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.420128264794382,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 9084023260258.896,
+          "B_surf_max_G": 325437290199241.94,
+          "omega_s_range": [
+            0.03237987290029242,
+            0.9038837873941459
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 629,
+          "B_dip_min_G": 9084023260258.896,
+          "B_dip_max_G": 325437290199241.94,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.420128264794382,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 9084023260258.896,
+          "B_surf_max_G": 325437290199241.94,
+          "omega_s_range": [
+            0.03237987290029242,
+            0.9038837873941459
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 664,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 325437290199241.94,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.420128264794382,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 9007079217827.492,
+          "B_surf_max_G": 325437290199241.94,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.9038837873941459
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 664,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 325437290199241.94,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.420128264794382,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 9007079217827.492,
+          "B_surf_max_G": 325437290199241.94,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.9038837873941459
+          ]
+        }
+      }
+    },
+    "m82_with_porb": {
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 1,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": null,
+        "a_max_with_PF": null,
+        "pure_dipole_deficit_pf_only": null,
+        "pure_dipole_deficit_full": null,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 0
+        },
+        "multipolar_full": {
+          "feasible": 0
+        }
+      }
+    },
+    "m82_porb_ss73": {
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "strong_ss73",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 1,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": null,
+        "a_max_with_PF": null,
+        "pure_dipole_deficit_pf_only": null,
+        "pure_dipole_deficit_full": null,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 0
+        },
+        "multipolar_full": {
+          "feasible": 0
+        }
+      }
+    },
+    "rel_landau_BQ": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 31.25715849688237,
+        "a_max_with_PF": 11.768119524349984,
+        "pure_dipole_deficit_pf_only": 1.2983484941965586,
+        "pure_dipole_deficit_full": 4.997747513657215,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 718,
+          "B_dip_min_G": 7328699134489.814,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.6391931364989563,
+          "mult_ratio_med": 14.455368085972573,
+          "B_surf_min_G": 50272750971713.95,
+          "B_surf_max_G": 2469222174000545.0,
+          "omega_s_range": [
+            0.19278137108697682,
+            0.680971120213558
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 217,
+          "B_dip_min_G": 13956641623179.44,
+          "B_dip_max_G": 30669205386674.68,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 13.597799335020142,
+          "mult_ratio_med": 40.98285730166353,
+          "B_surf_min_G": 417033700612521.1,
+          "B_surf_max_G": 2469222174000545.0,
+          "omega_s_range": [
+            0.2704211403026695,
+            0.5532676965069665
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 79.24828983539177,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.26473539855752604,
+        "pure_dipole_deficit_full": 0.5889231790006935,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 637,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.321941148466029,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 87,
+          "B_dip_min_G": 23033895793061.55,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.321941148466029,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 23033895793061.55,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.45940544042533077,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1150,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 4133868339319.4346,
+          "B_surf_max_G": 125694492378158.44,
+          "omega_s_range": [
+            0.14462401454930754,
+            0.9592981878511927
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 418,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 2.1122329077495277,
+          "B_surf_min_G": 23033895793061.55,
+          "B_surf_max_G": 125694492378158.44,
+          "omega_s_range": [
+            0.19763553010942328,
+            0.9592981878511927
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 6.135907273413174,
+        "a_max_with_PF": 6.135907273413174,
+        "pure_dipole_deficit_pf_only": 0.7040097453803098,
+        "pure_dipole_deficit_full": 1.1499597068002203,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 249,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 6351251783083.251,
+          "a_beam_min": 3.511191734215132,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 6351251783083.251,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.8410095420497928
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1239,
+          "B_dip_min_G": 219746313007.98642,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 6.135907273413174,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 13.707887136445784,
+          "B_surf_min_G": 219746313007.98642,
+          "B_surf_max_G": 144934506806924.78,
+          "omega_s_range": [
+            0.04883711433324566,
+            0.9299673520642912
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 775,
+          "B_dip_min_G": 482884420806.03937,
+          "B_dip_max_G": 9084023260258.896,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 3.417905656189237,
+          "mult_ratio_med": 24.165398970212646,
+          "B_surf_min_G": 24645827494410.227,
+          "B_surf_max_G": 144934506806924.78,
+          "omega_s_range": [
+            0.08451169578997918,
+            0.9299673520642912
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 52.140082879996875,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.07736335010993857,
+        "pure_dipole_deficit_full": 0.1975247505615737,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1034,
+          "B_dip_min_G": 8456574048430.814,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 8456574048430.814,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.14502286763098524,
+            0.9328058029796478
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 278,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 67394448066064.375,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 67394448066064.375,
+          "omega_s_range": [
+            0.17787928233803404,
+            0.6831594782227176
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 8.111308307896872,
+        "a_max_with_PF": 3.0538555088334154,
+        "pure_dipole_deficit_pf_only": 0.018346102460126173,
+        "pure_dipole_deficit_full": 0.019143191676110328,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1291,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006763237465984968,
+            0.3206640572262687
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 1234,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.006763237465984968,
+            0.3151525217805219
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 2033,
+          "B_dip_min_G": 598541873546.8494,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0012834212483042444,
+            0.3206640572262687
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1976,
+          "B_dip_min_G": 598541873546.8494,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5504169085381.115,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.0012834212483042444,
+            0.3151525217805219
+          ]
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 14.174741629268055,
+        "pure_dipole_deficit_pf_only": 0.23360168862042863,
+        "pure_dipole_deficit_full": 0.5647330203949614,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1425,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 50616136747354.445,
+          "a_beam_min": 1.5199110829529336,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 50616136747354.445,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 76,
+          "B_dip_min_G": 28550830279529.24,
+          "B_dip_max_G": 50616136747354.445,
+          "a_beam_min": 1.5199110829529336,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 28550830279529.24,
+          "B_surf_max_G": 50616136747354.445,
+          "omega_s_range": [
+            0.45314701171509647,
+            0.9602841133895591
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3446,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 2.4289895556108196,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 285309673820662.56,
+          "omega_s_range": [
+            0.007978714128658809,
+            0.9799349355889803
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1155,
+          "B_dip_min_G": 1061120710811.2373,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 11.235648510640882,
+          "B_surf_min_G": 26816559851907.617,
+          "B_surf_max_G": 285309673820662.56,
+          "omega_s_range": [
+            0.039855924338078434,
+            0.9685447049483115
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": 1.0974987654930561,
+        "a_max_with_PF": 1.0974987654930561,
+        "pure_dipole_deficit_pf_only": 1.196237018729951,
+        "pure_dipole_deficit_full": 1.196237018729951,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 2.4802365490748577,
+          "mult_ratio_med": 3.3849218401452394,
+          "B_surf_min_G": 14664546983627.992,
+          "B_surf_max_G": 23368465764716.414,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 11,
+          "B_dip_min_G": 4133868339319.4346,
+          "B_dip_max_G": 5912559827851.078,
+          "a_beam_min": 1.0,
+          "a_beam_max": 1.0974987654930561,
+          "mult_ratio_min": 2.4802365490748577,
+          "mult_ratio_med": 3.3849218401452394,
+          "B_surf_min_G": 14664546983627.992,
+          "B_surf_max_G": 23368465764716.414,
+          "omega_s_range": [
+            0.017102536065691877,
+            0.0229092122917761
+          ]
+        }
+      }
+    },
+    "massive_2Msun": {
+      "NGC5907_ULX1": {
+        "source_id": "NGC5907_ULX1",
+        "source_name": "NGC 5907 ULX-1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.15
+        },
+        "a_max_torque_only": 14.174741629268055,
+        "a_max_with_PF": 11.768119524349984,
+        "pure_dipole_deficit_pf_only": 1.016915431221002,
+        "pure_dipole_deficit_full": 3.817460354444938,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 771,
+          "B_dip_min_G": 5504169085381.115,
+          "B_dip_max_G": 24742933008122.57,
+          "a_beam_min": 1.0,
+          "a_beam_max": 11.768119524349984,
+          "mult_ratio_min": 1.0252233323791806,
+          "mult_ratio_med": 7.726407330505453,
+          "B_surf_min_G": 25199047278705.81,
+          "B_surf_max_G": 417268784940692.0,
+          "omega_s_range": [
+            0.17730369359493342,
+            0.6398853677744728
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 243,
+          "B_dip_min_G": 10482039711048.305,
+          "B_dip_max_G": 24742933008122.57,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 5.49258278420541,
+          "mult_ratio_med": 13.993288877600108,
+          "B_surf_min_G": 135902607871161.8,
+          "B_surf_max_G": 417268784940692.0,
+          "omega_s_range": [
+            0.26748899760208156,
+            0.5707674427658074
+          ]
+        }
+      },
+      "M82_X2": {
+        "source_id": "M82_X2",
+        "source_name": "M82 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.1
+        },
+        "a_max_torque_only": 35.938136638046274,
+        "a_max_with_PF": 12.91549665014884,
+        "pure_dipole_deficit_pf_only": 0.21812542664279003,
+        "pure_dipole_deficit_full": 0.47296150593382036,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 828,
+          "B_dip_min_G": 3104713387569.251,
+          "B_dip_max_G": 40835478613798.805,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 3104713387569.251,
+          "B_surf_max_G": 40835478613798.805,
+          "omega_s_range": [
+            0.14085627418077115,
+            0.9503166694833384
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 156,
+          "B_dip_min_G": 13956641623179.44,
+          "B_dip_max_G": 40835478613798.805,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 13956641623179.44,
+          "B_surf_max_G": 40835478613798.805,
+          "omega_s_range": [
+            0.36459197425858586,
+            0.9503166694833384
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1262,
+          "B_dip_min_G": 3104713387569.251,
+          "B_dip_max_G": 40835478613798.805,
+          "a_beam_min": 1.0,
+          "a_beam_max": 12.91549665014884,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 3104713387569.251,
+          "B_surf_max_G": 63511075547237.516,
+          "omega_s_range": [
+            0.14085627418077115,
+            0.9503166694833384
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 502,
+          "B_dip_min_G": 6351251783083.251,
+          "B_dip_max_G": 40835478613798.805,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.5966630938998514,
+          "B_surf_min_G": 13649138052009.492,
+          "B_surf_max_G": 63511075547237.516,
+          "omega_s_range": [
+            0.18855889127378958,
+            0.9503166694833384
+          ]
+        }
+      },
+      "NGC7793_P13": {
+        "source_id": "NGC7793_P13",
+        "source_name": "NGC 7793 P13",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.18
+        },
+        "a_max_torque_only": 2.782559402207125,
+        "a_max_with_PF": 2.782559402207125,
+        "pure_dipole_deficit_pf_only": 1.0789393811416272,
+        "pure_dipole_deficit_full": 1.0789393811416272,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 651,
+          "B_dip_min_G": 418480890317.1031,
+          "B_dip_max_G": 7328699134489.814,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.782559402207125,
+          "mult_ratio_min": 1.9661872608395836,
+          "mult_ratio_med": 16.643798196783226,
+          "B_surf_min_G": 10074717174592.557,
+          "B_surf_max_G": 72747462365047.66,
+          "omega_s_range": [
+            0.0856516722129089,
+            0.926060350369378
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 651,
+          "B_dip_min_G": 418480890317.1031,
+          "B_dip_max_G": 7328699134489.814,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.782559402207125,
+          "mult_ratio_min": 1.9661872608395836,
+          "mult_ratio_med": 16.643798196783226,
+          "B_surf_min_G": 10074717174592.557,
+          "B_surf_max_G": 72747462365047.66,
+          "omega_s_range": [
+            0.0856516722129089,
+            0.926060350369378
+          ]
+        }
+      },
+      "M51_ULX7": {
+        "source_id": "M51_ULX7",
+        "source_name": "M51 ULX-7",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.05
+        },
+        "a_max_torque_only": 23.644894126454084,
+        "a_max_with_PF": 13.530477745798075,
+        "pure_dipole_deficit_pf_only": 0.05826798168311362,
+        "pure_dipole_deficit_full": 0.13054647784821824,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 1194,
+          "B_dip_min_G": 5912559827851.078,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5912559827851.078,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.1365395269214651,
+            0.9321846483069225
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 408,
+          "B_dip_min_G": 12992632226094.094,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 12992632226094.094,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.16843273698078115,
+            0.709956422034155
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1198,
+          "B_dip_min_G": 5912559827851.078,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 13.530477745798075,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 5912559827851.078,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.1365395269214651,
+            0.9321846483069225
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 412,
+          "B_dip_min_G": 12992632226094.094,
+          "B_dip_max_G": 54371683015385.195,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 12992632226094.094,
+          "B_surf_max_G": 54371683015385.195,
+          "omega_s_range": [
+            0.16843273698078115,
+            0.709956422034155
+          ]
+        }
+      },
+      "NGC300_ULX1": {
+        "source_id": "NGC300_ULX1",
+        "source_name": "NGC 300 ULX1",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.5
+        },
+        "a_max_torque_only": 3.6783797718286344,
+        "a_max_with_PF": 3.0538555088334154,
+        "pure_dipole_deficit_pf_only": 0.005035266542114795,
+        "pure_dipole_deficit_full": 0.005251769762496523,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 988,
+          "B_dip_min_G": 10482039711048.305,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 10482039711048.305,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.011705510625554187,
+            0.4126890021880538
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 978,
+          "B_dip_min_G": 10482039711048.305,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 10482039711048.305,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.011705510625554187,
+            0.4046594379155431
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 1091,
+          "B_dip_min_G": 2690629820777.104,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 3.0538555088334154,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 10482039711048.305,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.004178307069737317,
+            0.4126890021880538
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1081,
+          "B_dip_min_G": 2690629820777.104,
+          "B_dip_max_G": 500000000000000.0,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 10482039711048.305,
+          "B_surf_max_G": 500000000000000.0,
+          "omega_s_range": [
+            0.004178307069737317,
+            0.4046594379155431
+          ]
+        }
+      },
+      "NGC1313_X2": {
+        "source_id": "NGC1313_X2",
+        "source_name": "NGC 1313 X-2",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.04
+        },
+        "a_max_torque_only": 100.0,
+        "a_max_with_PF": 14.174741629268055,
+        "pure_dipole_deficit_pf_only": 0.1973569278782729,
+        "pure_dipole_deficit_full": 0.4257604248128169,
+        "pure_dipole_no_beam_feasible": 1,
+        "pure_dipole_pf_only": {
+          "feasible": 1,
+          "n_cells": 2001,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.00909589254609016,
+            0.9789269298582277
+          ]
+        },
+        "pure_dipole_full": {
+          "feasible": 1,
+          "n_cells": 173,
+          "B_dip_min_G": 17299449030920.744,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 47119992561236.98,
+          "omega_s_range": [
+            0.3763507327301152,
+            0.9764778288224238
+          ]
+        },
+        "multipolar_pf_only": {
+          "feasible": 1,
+          "n_cells": 3770,
+          "B_dip_min_G": 100000000000.0,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 14.174741629268055,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 1.0,
+          "B_surf_min_G": 100000000000.0,
+          "B_surf_max_G": 127080168286899.66,
+          "omega_s_range": [
+            0.00909589254609016,
+            0.9789269298582277
+          ]
+        },
+        "multipolar_full": {
+          "feasible": 1,
+          "n_cells": 1331,
+          "B_dip_min_G": 557199550212.4229,
+          "B_dip_max_G": 47119992561236.98,
+          "a_beam_min": 1.0,
+          "a_beam_max": 2.915053062825177,
+          "mult_ratio_min": 1.0,
+          "mult_ratio_med": 8.992181232258286,
+          "B_surf_min_G": 17299449030920.744,
+          "B_surf_max_G": 127080168286899.66,
+          "omega_s_range": [
+            0.029701657098370027,
+            0.9764778288224238
+          ]
+        }
+      },
+      "Swift_J0243": {
+        "source_id": "Swift_J0243",
+        "source_name": "Swift J0243.6+6124",
+        "config": {
+          "wind_mode": "chashkina",
+          "col_key": "fid_f1_z02_l3",
+          "pf_mode": "all_strict",
+          "use_propeller": 1,
+          "use_m82_orbital": 0,
+          "PF_req": 0.25
+        },
+        "a_max_torque_only": null,
+        "a_max_with_PF": null,
+        "pure_dipole_deficit_pf_only": null,
+        "pure_dipole_deficit_full": null,
+        "pure_dipole_no_beam_feasible": 0,
+        "pure_dipole_pf_only": {
+          "feasible": 0
+        },
+        "pure_dipole_full": {
+          "feasible": 0
+        },
+        "multipolar_pf_only": {
+          "feasible": 0
+        },
+        "multipolar_full": {
+          "feasible": 0
+        }
+      }
+    }
+  },
+  "ngc5907_spindown_B": {
+    "N_obs_cgs": 7.821749345596077e+36,
+    "B_dip_ssp_pole_G": 13797135850762.74,
+    "B_dip_ssp_eq_G": 6898567925381.37,
+    "B_dip_psb_pole_G": 75212020822538.06,
+    "B_dip_psb_eq_G": 37606010411269.03
+  }
+}
