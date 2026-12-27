@@ -4,14 +4,14 @@
 
 **Partial result.** We study whether the growing-degree repetition flags in Rajakumar–Watson [RW26] can be replaced while retaining approximate sampling hardness and efficient quantum preparation. Our flag bound concerns the recovery of **one physical input bit**. A logical bit distributed across many data spins can be much easier to recover. The other results concern exact code support, propagation of errors through transversal CCZ, and local marginals.
 
-**What is already known.** For a uniform sampler given a Hamiltonian instance, [Theorem 1 and Corollary 1 of Hayakawa](https://arxiv.org/pdf/2612.31234v1) establish classical sampling hardness at total-variation (TV) error **0.1** for bounded-degree Ising instances at $\beta=1$. Section 1 shows why this implies the polynomial-hierarchy collapse guarantee in PC-009988. The graph carries the input. Hardness for a single prescribed Hamiltonian $H_n$ generated from $1^n$ alone does not follow from that reduction.
+**What is already known.** For a uniform sampler given a Hamiltonian instance, [Theorem 1 and Corollary 1 of Hayakawa](https://arxiv.org/abs/2612.31234v1) establish classical sampling hardness at total-variation (TV) error **0.1** for bounded-degree Ising instances at $\beta=1$. Section 1 shows why this implies the polynomial-hierarchy collapse guarantee in PC-009988. The graph carries the input. Hardness for a single prescribed Hamiltonian $H_n$ generated from $1^n$ alone does not follow from that reduction.
 
 **Question pursued here.** We regard the following version as open. Can a polynomial-time uniform family with fixed locality, degree and temperature have both efficient quantum preparation of its Gibbs states and classical sampling hardness at inverse-polynomial TV error? Efficient quantum preparation is an additional requirement beyond the posted statement. We give partial results for this version and make no claim to settle the size-only formulation.
 
 - **N1 (Section 2).** For diagonal $H_0$ with term norms at most one and degree at most $\Delta_0$, and $U=U_L\otimes I_F$, every estimator of a particular data input $x_i$ from flags $x_F$ and even all other data inputs has error at least $(1+e^{2\beta\Delta_0})^{-1}$. We give a column-weight bound for invertible binary linear encoders and an independent-noise representation on a subset of IQP outputs. N1 does not rule out bounded-degree classical encodings of collective bits.
 - **N2 (Section 3).** For an IQP circuit whose output has zero probability outside a binary linear code $C_X$, let $s$ be the maximum number of other variables sharing a phase monomial with one variable. If $d(C_X)>s+1$, the output state is a product. For phases with coefficients in $\pi\mathbb Z$, the threshold is $d(C_X)>s$. Under the CSS logical-distance hypothesis $d_Z^{\log}>s$ with these integral phases, the phase factor restricts to a constant times a sign character on each $C_Z$ coset.
 - **Theorem 3 (Section 4).** For the stated CSS codes with transversal CCZ, the decoded distribution is unchanged whenever the decoder corrects all flips on the indicated supports of a propagated Pauli error. Maximally mixed logical inputs give uniform output. The two logical $X$ eigenstates have equal low-order moments of a local Hamiltonian on one block.
-- **N4 (Section 5).** We give an explicit-constant form of a known local-marginal bound ([Bakshi, Liu, Moitra and Tang, Corollary 2.14](https://arxiv.org/pdf/2310.02243v2)). Every rank-one projector on $t$ qubits of the Gibbs state has probability at least $2^{-t}e^{-2\beta t\Delta}$, including for noncommuting interactions. This bounds the failure probability of each fixed-size nontrivial check, leaving the possibility of correcting many check failures.
+- **N4 (Section 5).** We give an explicit-constant form of a known local-marginal bound ([Bakshi, Liu, Moitra and Tang, Corollary 2.14](https://arxiv.org/abs/2310.02243v2)). Every rank-one projector on $t$ qubits of the Gibbs state has probability at least $2^{-t}e^{-2\beta t\Delta}$, including for noncommuting interactions. This bounds the failure probability of each fixed-size nontrivial check, leaving the possibility of correcting many check failures.
 
 ## 1. The sampling question and prior work
 
@@ -19,8 +19,8 @@ Write $\rho_{\beta,H}=e^{-\beta H}/\operatorname{Tr}(e^{-\beta H})$ and $D_{\bet
 
 ### The Ising result and the Sly–Sun remark
 
-1. **Models and inputs.** Sly and Sun [SS12] establish partition-function inapproximability on input $d$-regular graphs in the tree nonuniqueness regime (Theorem 1 for the hard-core model and Theorem 2 for the Ising model). Their abstract also states approximate-sampling hardness. For the zero-field antiferromagnetic Ising case the Hamiltonian in our convention is $\sum_{uv\in E}Z_uZ_v$ at positive inverse temperature. The graph carries the instance. Requiring a sampler to work on every graph in this family differs from requiring it to sample a prescribed sequence $1^n\mapsto H_n$.
-2. **Direct TV hardness.** [Theorem 1 and Corollary 1 of Hayakawa, arXiv:2612.31234](https://arxiv.org/pdf/2612.31234v1) give a direct sampling result. For an input simple graph $G$ with edge signs $J_{uv}\in\{-1,+1\}$ take
+1. **Models and inputs.** Sly and Sun [SS12] establish partition-function inapproximability on input $d$-regular graphs in the tree nonuniqueness regime (Theorem 1 for the hard-core model and Theorem 2 for the antiferromagnetic Ising model). Their abstract also states approximate-sampling hardness. For the zero-field antiferromagnetic Ising case the Hamiltonian in our convention is $\sum_{uv\in E}Z_uZ_v$ at positive inverse temperature. The graph carries the instance. Requiring a sampler to work on every graph in this family differs from requiring it to sample a prescribed sequence $1^n\mapsto H_n$.
+2. **Direct TV hardness.** [Theorem 1 and Corollary 1 of Hayakawa, arXiv:2612.31234](https://arxiv.org/abs/2612.31234v1) give a direct sampling result. For an input simple graph $G$ with edge signs $J_{uv}\in\{-1,+1\}$ take
    $$
      H_{G,J}=-\sum_{uv\in E(G)} J_{uv} Z_u Z_v,\qquad
      k=2,\quad \Delta=\max(2,D_{0.49})=O(1),\quad \beta=1.
@@ -28,7 +28,7 @@ Write $\rho_{\beta,H}=e^{-\beta H}/\operatorname{Tr}(e^{-\beta H})$ and $D_{\bet
    Here $D_{0.49}$ is the constant upper bound on the graph degree in Theorem 1 at gap $\delta=0.49$. Each term has norm one. Listing a term per edge takes polynomial time, and with $s_v=(-1)^{x_v}$ the computational-basis law is exactly the zero-field Ising law. Theorem 1 makes distinguishing $\Pr(s_u=s_v)\ge0.99$ from $\Pr(s_u=s_v)\le0.01$ at two marked vertices Promise-PostBPP-complete. The marked vertices are needed only for the test on the sample. A distribution within TV $0.1$ changes that event probability by at most $0.1$. Testing agreement in a single sample therefore succeeds with probability at least $0.99-0.1=0.89$ on either promised case. Corollary 1 thus gives $\mathsf{Promise\text{-}BPP}=\mathsf{Promise\text{-}PostBPP}$ for a uniform polynomial-time classical sampler on every such model. A sampler at accuracy $1/q(n)$ with, for example, $q(n)=10n$ would suffice as well. No counting-to-sampling conversion is needed.
 
    To see the PH consequence, consider an NP verifier with $m$ witness bits. On one branch of a fair coin, select and accept exactly when a uniform witness verifies. On the other branch select and reject with probability $2^{-m-2}$. Postselect on selection, which always has positive probability. Conditional on selection, acceptance is zero for a no-instance and at least $4/5$ for a yes-instance. Thus the promise-class equality implies $\mathsf{NP}\subseteq\mathsf{BPP}$. Amplifying error below $2^{-r}$ on inputs of length $r$ and fixing coins by a union bound gives $\mathsf{NP}\subseteq\mathsf{P/poly}$. The [Karp–Lipton theorem](https://pages.cs.wisc.edu/~jyc/02-810notes/lecture10.pdf) then collapses PH to its second level. Thus prior work supplies the requested hardness for the **instance-indexed** reading without a quantum-preparation condition.
-3. **What we study.** Hayakawa's reduction outputs a graph depending on the input. It supplies neither hardness for one prescribed $H_n$ per size nor an efficient quantum preparation procedure. In fact Corollary 1 would put $\mathsf{Promise\text{-}PostBPP}$ in $\mathsf{Promise\text{-}BQP}$ given an efficient quantum sampler of the same accuracy on all those instances. We ask for the PC-009988 hardness guarantee **together with** a uniform polynomial-time quantum algorithm preparing each Gibbs state to trace distance at most $1/(10q(n))$, say. The induced measurement error in TV is at most the same amount by contractivity. This question remains relevant even when the Hamiltonian is generated in polynomial time from an input instance. The Ising result leaves this quantum-advantage question unresolved.
+3. **What we study.** Hayakawa's reduction outputs a graph depending on the input. It supplies neither hardness for one prescribed $H_n$ per size nor an efficient quantum preparation procedure. In fact Corollary 1 would put $\mathsf{Promise\text{-}PostBPP}$ in $\mathsf{Promise\text{-}BQP}$ given a uniform polynomial-time quantum sampler of the same accuracy on all those instances. We ask for the PC-009988 hardness guarantee **together with** a uniform polynomial-time quantum algorithm preparing each Gibbs state to trace distance at most $1/(10q(n))$, say. The induced measurement error in TV is at most the same amount by contractivity. This question remains relevant even when the Hamiltonian is generated in polynomial time from an input instance. The Ising result leaves this quantum-advantage question unresolved.
 
 ### Why consider repetition flags?
 
@@ -131,13 +131,13 @@ $$
  \qquad g(x)=e^{i\phi(x)},\qquad
  \phi(x)=\sum_{|S|\le k_D}\theta_S\prod_{j\in S}x_j
 $$
-with $\theta_S\in\mathbb R$. Let $N(i)$ consist of the other variables sharing a nonzero monomial with $i$. Put $s=\max_i|N(i)|$. If each variable occurs in at most $d$ nonzero monomials of size at least two, $s\le d(k_D-1)$. All codes, dot products and check matrices below are binary. The distance $d(C)$ is the least nonzero weight in $C$, with an empty minimum taken as infinity.
+with $k_D\ge1$ and $\theta_S\in\mathbb R$. Let $N(i)$ consist of the other variables sharing a nonzero monomial with $i$. Put $s=\max_i|N(i)|$. If each variable occurs in at most $d$ nonzero monomials of size at least two, $s\le d(k_D-1)$. All codes, dot products and check matrices below are binary. The distance $d(C)$ is the least nonzero weight in $C$, with an empty minimum taken as infinity.
 
 **Theorem N2.** Assume that $P_U(z)=|\langle z|U|0^N\rangle|^2$ vanishes outside a linear code $C_X$. Let
 $$
  R_i(x)=g(x\oplus e_i)/g(x).
 $$
-Its Fourier support is contained in the words of $C_X$ supported on $N(i)\cup\{i\}$. If every $\theta_S\in\pi\mathbb Z$, this support is contained in the words of $C_X$ supported on $N(i)$ alone.
+Its Fourier support is contained in the words of $C_X$ supported on $N(i)\cup\{i\}$. If $\theta_S\in\pi\mathbb Z$ for every nonempty $S$, this support is contained in the words of $C_X$ supported on $N(i)$ alone.
 
 **Proof.** The output amplitude at $z$ is
 $$
@@ -152,7 +152,7 @@ Thus $R_i$ depends only on $i$ and its neighbors. The prefactor $1-2x_i$ in the 
 
 ### Corollary 2a. Classical distance
 
-If $d(C_X)>s+1$, or if all $\theta_S\in\pi\mathbb Z$ and $d(C_X)>s$, then
+If $d(C_X)>s+1$, or if $\theta_S\in\pi\mathbb Z$ for all $S\ne\emptyset$ and $d(C_X)>s$, then
 $$
  g(x)=g(0)\prod_j e^{i\theta_{\{j\}}x_j}.
 $$
@@ -164,7 +164,7 @@ The extra one in the real-phase condition is necessary. For $C_X=\{00,11\}$ and 
 
 ### Corollary 2b. CSS logical distance
 
-Let $C_Z^\perp\subseteq C_X$ define a CSS code. Suppose all $\theta_S\in\pi\mathbb Z$ and
+Let $C_Z^\perp\subseteq C_X$ define a CSS code. Suppose $\theta_S\in\pi\mathbb Z$ for all $S\ne\emptyset$ and
 $$
  d_Z^{\log}:=\min_{w\in C_X\setminus C_Z^\perp}\operatorname{wt}(w)>s.
 $$
@@ -188,7 +188,7 @@ $$
 $$
 One can choose the same character $c_0$ on every coset, and $\operatorname{supp}(P_U)\subseteq c_0+\operatorname{im}(H_Z^T)$. The circuit uses only Hadamard, $Z$ and CZ gates up to phase, so its output is a stabilizer state.
 
-**Proof.** Here $R_i(x)=(-1)^{a_i+Q_{i,*}\cdot x}$. By the proof of Corollary 2b each row of $Q$ is in $C_Z^\perp=\operatorname{rowspan}(H_Z)$. Thus $Q=QGH_Z$. Transpose this identity and use symmetry to obtain $Q=H_Z^TG^T Q G H_Z$. For $u\in C_Z=\ker H_Z$, we have $Qu=0$, so
+**Proof.** Here $R_i(x)=(-1)^{a_i+Q_{i,*}\cdot x}$. By the proof of Corollary 2b each row of $Q$ is in $C_Z^\perp=\operatorname{rowspan}(H_Z)$. Thus $Q=QGH_Z$. Transposing and using symmetry gives $Q=H_Z^TG^TQ$, and substituting $Q=QGH_Z$ yields $Q=H_Z^TG^T Q G H_Z$. For $u\in C_Z=\ker H_Z$, we have $Qu=0$, so
 $$
  f_Q(x\oplus u)=f_Q(x)+f_Q(u)+x^TQu=f_Q(x)+f_Q(u)\pmod2 .
 $$
@@ -234,7 +234,7 @@ Take a 3-uniform hypergraph $([n],E)$ of maximum degree $\Delta_H$ and let $U$ b
           \bigcup_{\{i,j,k\}\in E}
           \bigl(\operatorname{supp}(x_j)\cup\operatorname{supp}(x_k)\bigr)
    $$
-   using all triples incident on $i$. The propagated error $E_{x,z}=U X^x Z^z U^\dagger$ is $X^x U_D$ with $U_D$ diagonal and supported within the sites $(i,a)$ with $a\in S_i$. Suppose that for each block, each $b\in C_X$ and every $f$ supported within $S_i$, $\mathrm{Dec}(b\oplus f)=\mathrm{Dec}(b)$. Then
+   using all triples incident on $i$. The propagated error $E_{x,z}=U X^x Z^z U^\dagger$ is $X^x U_D$ with $U_D$ diagonal and supported within the sites $(i,a)$ with $a\in S_i$. Suppose that for each block $i$, each $b\in C_X$ and every $f$ supported within $S_i$, $\mathrm{Dec}(b\oplus f)=\mathrm{Dec}(b)$. Then
    $$
     E_{x,z}^\dagger\Pi_r E_{x,z}|\Psi\rangle=\Pi_r|\Psi\rangle
    $$
@@ -291,12 +291,12 @@ The moment identity concerns a Hamiltonian on one block. It supplies no general 
 
 ## 5. Theorem N4 — An explicit lower bound on local Gibbs marginals
 
-**Prior form.** [Bakshi, Liu, Moitra and Tang, arXiv:2310.02243, Corollary 2.14, “No small local marginals”](https://arxiv.org/pdf/2310.02243v2) give a bound of the form
+**Prior form.** [Bakshi, Liu, Moitra and Tang, arXiv:2310.02243, Corollary 2.14, “No small local marginals”](https://arxiv.org/abs/2310.02243v2) give a bound of the form
 $$
  \operatorname{Tr}(A^2\rho_\beta)\ \ge
  e^{-c-c'\beta}\max_Q \sigma_Q^2,\qquad A=\sum_Q \sigma_Q Q,
 $$
-for bounded-locality Pauli sums. The constants depend on the localities and maximum degrees of the two term-overlap graphs. This already gives a size-independent lower bound for a projector on a fixed number of sites.
+for real bounded-locality nonidentity Pauli sums. The constants depend on the localities and maximum degrees of the two term-overlap graphs. This already gives a size-independent lower bound for a projector on a fixed number of sites.
 
 To see the specialization, let $P_S$ project onto one state on $t$ sites and act as the identity elsewhere. Adjoin a free qubit $b$ and use $A=P_S\otimes Z_b$. Its square is $P_S\otimes I_b$, and the added qubit is maximally mixed. Thus the left side is the original projector probability. The expansion of $A$ has at most $4^t$ terms of locality at most $t+1$. The coefficient of $Z_b$ alone is $2^{-t}$ by the normalized trace of $P_S$, so $\max_Q\sigma_Q^2\ge 4^{-t}$.
 
@@ -384,8 +384,8 @@ Counting the fields and edges separately gives $\Delta=3$. For $\beta\in\{0.1,0.
 ## 8. References
 
 - **[Hay26]** Ryu Hayakawa, [*Postselection in Thermal Correlations: The Sign of Spin Influence in the Ising Model at Fixed Temperature*](https://arxiv.org/abs/2612.31234v1), arXiv:2612.31234v1, Theorem 1 and Corollary 1.
-- **[SS12]** Allan Sly and Nike Sun, [*The computational hardness of counting in two-spin models on $d$-regular graphs*](https://arxiv.org/abs/1203.2602v1), arXiv:1203.2602v1, Theorems 1 and 2.
-- **[KL]** [*The Karp–Lipton theorem*](https://pages.cs.wisc.edu/~jyc/02-810notes/lecture10.pdf), Jin-Yi Cai, CS 810, Lecture 10, Theorem 1.
-- **[RW26]** Joel Rajakumar and James D. Watson, [*Gibbs Sampling gives Quantum Advantage at Constant Temperatures with $O(1)$-Local Hamiltonians*](https://arxiv.org/abs/2408.01516v4), arXiv:2408.01516v4, Sections 3 and 6 and Appendix C.
+- **[SS12]** Allan Sly and Nike Sun, [*The computational hardness of counting in two-spin models on $d$-regular graphs*](https://arxiv.org/abs/1203.2602v1), FOCS 2012, arXiv:1203.2602v1, Theorems 1 and 2.
+- **[KL]** Richard M. Karp and Richard J. Lipton, *Some connections between nonuniform and uniform complexity classes*, STOC 1980, pp. 302–309; and [*The Karp–Lipton theorem*](https://pages.cs.wisc.edu/~jyc/02-810notes/lecture10.pdf), Jin-Yi Cai, CS 810, Lecture 10, Theorem 1.
+- **[RW26]** Joel Rajakumar and James D. Watson, [*Gibbs Sampling gives Quantum Advantage at Constant Temperatures with $O(1)$-Local Hamiltonians*](https://arxiv.org/abs/2408.01516v4), Quantum 10, 1981 (2026), arXiv:2408.01516v4, Sections 3 and 6 and Appendix C.
 - **[NRYZG26]** Jon Nelson, Joel Rajakumar, Chao Yin, Yifan F. Zhang and Michael J. Gullans, [*A polynomial-time classical sampler for noisy quantum circuits from statistical mechanics*](https://arxiv.org/abs/2610.00548v2), arXiv:2610.00548v2, Section 1.3 and footnote 4.
-- **[BLMT]** Ainesh Bakshi, Allen Liu, Ankur Moitra and Ewin Tang, [*Learning quantum Hamiltonians at any temperature in polynomial time*](https://arxiv.org/abs/2310.02243v2), arXiv:2310.02243v2, Corollary 2.14 (“No small local marginals”).
+- **[BLMT]** Ainesh Bakshi, Allen Liu, Ankur Moitra and Ewin Tang, [*Learning quantum Hamiltonians at any temperature in polynomial time*](https://arxiv.org/abs/2310.02243v2), STOC 2024, arXiv:2310.02243v2, Corollary 2.14 (“No small local marginals”).
