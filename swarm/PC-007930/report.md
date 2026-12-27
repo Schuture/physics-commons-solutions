@@ -20,9 +20,15 @@ python3 plot_sizes.py
 
 The first command recalculates the tabulated summaries, checks the per-run replay data, independently refits the time dependence and compares the nine EPM tables and the particle table with the text. The second also compiles both C programs and repeats five EPM points. Use `bash reproduce.sh --review` for the longer reruns of the tabulated startup comparisons, AQS-trigger replays and final-strain checks. `README.md` documents the inputs and the optional production rebuild. Elapsed times are excluded from numerical comparisons. The format checker tests file presence and JSON syntax only.
 
+## Verification
+
+The compiled spot checks used GCC 11.4.0 with `-O3 -march=native`. The analysis used Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3 and Matplotlib 3.10.8. The five default EPM comparisons passed. The independent calculation from the archived summaries recovered an amplitude of 2.084597, an exponent of 0.394682 and a chi-squared of 7.481902 for eight degrees of freedom. It also verified 156 grid rows and the relation between drop width and time under constant drive. The ten tables matched the manuscript. Starting without any derived files, the analysis and plotting commands reproduced the two JSON summaries, grid CSV and both figures byte for byte.
+
+Fresh simulations reproduced all 32 driven grid rows tabulated in Sections 5.2–5.3, the 11 temperature-sweep rows and all 17 zero-drive replay summaries. These checks compared all printed fields except elapsed CPU time. The 60 starting stresses at L = 64 in the size scan range from 0.66658 to 0.77921. For the separate temperature control the code checks that each of the 40 starting stresses and strains recurs at all seven temperatures. A repeat of the replay checks reproduced all 722 individual rows byte for byte. Eleven additional ensembles extended the strain records, and rerunning the full extension script reproduced their numerical summaries. The original particle ensembles were reanalyzed from the supplied files. The full production rebuild was not run.
+
 ## Sources and tools
 
-The problem statement, platform issue, two reviewer requests, original C programs, commands and archived EPM and particle summaries supplied with PC-007930 are the primary materials. The numerical values come from those simulations and the same-seed reruns. The context comparison uses the following papers.
+The problem statement, platform issue, two reviewer requests, original C programs, commands and archived EPM and particle summaries supplied with PC-007930 are the primary materials. The numerical values come from those simulations and the same-seed reruns. I checked the arXiv titles and abstracts linked below against the platform record for the scope comparison.
 
 - [Singh, Ozawa and Berthier, Brittle yielding of amorphous solids at finite shear rates](https://arxiv.org/abs/1912.06416) for the athermal particle comparison.
 - [Rossi et al., Finite-disorder critical point in the yielding transition of elasto-plastic models](https://arxiv.org/abs/2204.10683) for the AQS model.

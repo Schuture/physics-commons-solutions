@@ -64,6 +64,10 @@ def check(samples, rows):
         vals = [measurements[seed, L, T, i] for i in range(n)]
         if len({v[0] for v in vals}) < 2:
             raise ValueError(f'Expected within-size variation at L={L}')
+        if seed == 201 and L == 64:
+            stresses = [sample[0] for sample in vals]
+            print(f'L=64 size scan, n={n}. Individual AQS trigger stresses '
+                  f'range from {min(stresses):.5f} to {max(stresses):.5f}.')
         if seed == 202:
             for i, v in enumerate(vals):
                 if v[:2] != measurements[seed, L, 0, i][:2]:
