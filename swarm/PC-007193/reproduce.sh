@@ -2,14 +2,16 @@
 set -euo pipefail
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 DIR="$(cd "$(dirname "$0")" && pwd)"
-WORK="${WORK:-$DIR/../../.tmp/PC-007193/repro}"
+WORK="${WORK:-${TMPDIR:-$DIR/.repro_tmp}/pc007193_repro}"
 mkdir -p "$WORK"
 
-echo "=== 1. Analytical & 1D / Beltrami theory checks ==="
+echo "=== 1. Analytical, 1D planar GL, & Beltrami theory checks ==="
 python3 "$DIR/analytic_checks.py" > "$WORK/analytic_checks.log"
 python3 "$DIR/boojum_theory.py" > "$WORK/boojum_theory.log"
+python3 "$DIR/planar_gl_sheet.py" --csv "$WORK/planar_gl_sheet.csv" > "$WORK/planar_gl_sheet.log"
 cat "$WORK/analytic_checks.log"
 tail -n 22 "$WORK/boojum_theory.log"
+cat "$WORK/planar_gl_sheet.log"
 
 echo "=== 2. Compile C++ GL solvers ==="
 g++ -O3 -std=c++17 -o "$WORK/gl_cyl" "$DIR/gl_cyl.cpp"
@@ -55,6 +57,8 @@ if [[ "${FULL:-0}" == "1" ]]; then
   for R in 12 16 24 32; do
     Nr=$((4 * R))
     "$WORK/gl_cyl" --Nr $Nr --Nz 65 --R $R --Lz 16 --w 0.1 --gs 1.5 --bc_had 2 --bc_cfl 0 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_w01.jsonl"
+    "$WORK/gl_cyl" --Nr $Nr --Nz 129 --R $R --Lz 16 --w 0.1 --gs 1.5 --bc_had 2 --bc_cfl 0 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_w01_Nz129.jsonl"
+    "$WORK/gl_cyl" --Nr $Nr --Nz 129 --R $R --Lz 16 --w 0.1 --gs 1.5 --bc_had 1 --kappa_H 0.001 --bc_cfl 0 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_w01_Nz129.jsonl"
     "$WORK/gl_cyl" --Nr $Nr --Nz 65 --R $R --Lz 16 --w 0.5 --gs 1.5 --e 0.6 --use_p 1 --mp2_H -1.0 --mp2_Q 2.0 --bc_had 2 --bc_cfl 2 --match_rhos 1 --n1 0 --n2 0 --n3 0 --n0 0 --np -1 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_proton.jsonl"
     "$WORK/gl_cyl" --Nr $Nr --Nz 65 --R $R --Lz 16 --w 0.5 --gs 1.5 --e 0.6 --use_p 1 --mp2_H -1.0 --mp2_Q 2.0 --bc_had 2 --bc_cfl 2 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --np -2 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_proton.jsonl"
     "$WORK/gl_cyl" --Nr $Nr --Nz 65 --R $R --Lz 16 --w 0.5 --gs 1.5 --e 0.6 --use_p 1 --mp2_H -1.0 --mp2_Q 2.0 --bc_had 2 --bc_cfl 2 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --np 2 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_proton.jsonl"
@@ -88,6 +92,26 @@ if [[ "${FULL:-0}" == "1" ]]; then
   done
   "$WORK/gl_3d" --ic straight --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --compact 1 --Rv 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_suites.jsonl"
   "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --compact 1 --pin_waist 3 --pin_r 0.0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_suites.jsonl"
+  : > "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 --out "$WORK/rel_boojum_29" >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --compact 1 --pin_waist 0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 1 --kappa_H 0.01 --pin_waist 0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 0 --pin_waist 0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic straight --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --eps_s 0.25 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --eps_s 0.25 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 35 --Ny 35 --Nz 25 --a 0.7 --w 0.35 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 2500 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 35 --Ny 35 --Nz 25 --a 0.7 --w 0.35 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.0 --max_iter 2500 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 35 --Ny 35 --Nz 25 --a 0.7 --w 0.35 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 4.0 --max_iter 2500 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 35 --Ny 35 --Nz 25 --a 0.7 --w 0.35 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 5.0 --max_iter 2500 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 0.35 --gs 0.4 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 2500 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --L_bend 2.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic abelian  --Nx 35 --Ny 35 --Nz 25 --a 0.7 --w 0.35 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 2500 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 23 --Ny 23 --Nz 19 --a 0.9 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 1500 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 37 --Ny 37 --Nz 31 --a 0.55 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  : > "$WORK/gl3d_unzip_traj.jsonl"
+  for it in 0 5 15 30 60 120 250 500 1400; do
+    "$WORK/gl_3d" --ic boojum --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter $it --gtol 1e-4 >> "$WORK/gl3d_unzip_traj.jsonl"
+  done
   for pr in 0.0 1.5 3.0 4.5; do
     "$WORK/gl_3d" --ic boojum --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 0.35 --gs 1.5 --bc_had 1 --kappa_H 0.01 --pin_waist 3 --pin_r $pr --Rv 3.0 --max_iter 4000 --gtol 1e-4 >> "$WORK/gl3d_bc1.jsonl"
   done
@@ -95,11 +119,32 @@ if [[ "${FULL:-0}" == "1" ]]; then
   "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 1 --Rv 2.5 --noise 0.05 --max_iter 800 >> "$WORK/su3_check.jsonl"
   "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 800 >> "$WORK/su3_check.jsonl"
   "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.0  --max_iter 800 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 0.6 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 0.6 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic straight --Nx 25 --Ny 25 --Nz 21 --a 0.7 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic boojum   --Nx 25 --Ny 25 --Nz 21 --a 0.7 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.15 --max_iter 1000 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --L_bend 2.0 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 1 --kappa_H 0.01 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 1 --kappa_H 0.01 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
+  for R in 12 16 24 32; do
+    Nr=$((4 * R))
+    "$WORK/gl_cyl" --Nr $Nr --Nz 65 --R $R --Lz 16 --w 1.0 --gs 3.0 --bc_had 2 --bc_cfl 0 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_kappa_gl.jsonl"
+    "$WORK/gl_cyl" --Nr $Nr --Nz 65 --R $R --Lz 16 --w 1.0 --gs 3.0 --bc_had 1 --kappa_H 0.001 --bc_cfl 0 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_kappa_gl.jsonl"
+    "$WORK/gl_cyl" --Nr $Nr --Nz 65 --R $R --Lz 16 --w 0.5 --gs 1.5 --e 0.6 --use_p 1 --mp2_H -1.0 --mp2_Q 2.0 --bc_had 2 --bc_cfl 2 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --np -2 --max_iter 20000 --gtol 1e-6 >> "$WORK/cyl_proton_20k.jsonl"
+    "$WORK/gl_cyl" --Nr $Nr --Nz 65 --R $R --Lz 16 --w 0.5 --gs 1.5 --e 0.6 --use_p 1 --mp2_H -1.0 --mp2_Q 2.0 --bc_had 2 --bc_cfl 2 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --np 2 --max_iter 20000 --gtol 1e-6 >> "$WORK/cyl_proton_20k.jsonl"
+  done
+  for R in 16 24 32 48; do
+    Nr=$((2 * R))
+    "$WORK/gl_cyl" --Nr $Nr --Nz 97 --R $R --Lz 24 --w 1.0 --gs 0.5 --bc_had 2 --bc_cfl 0 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_kappa_gl.jsonl"
+    "$WORK/gl_cyl" --Nr $Nr --Nz 97 --R $R --Lz 24 --w 1.0 --gs 0.5 --bc_had 1 --kappa_H 0.001 --bc_cfl 0 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --max_iter 6000 --gtol 1e-7 >> "$WORK/cyl_kappa_gl.jsonl"
+  done
 else
-  echo "=== 4. Fast smoke spot-checks (pass FULL=1 for full ~35-min suite) ==="
+  echo "=== 4. Fast smoke spot-checks (pass FULL=1 for full suite) ==="
   "$WORK/gl_cyl" --Nr 48 --Nz 49 --R 16 --Lz 16 --w 1.0 --gs 1.5 --bc_had 2 --bc_cfl 0 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --max_iter 6000 --gtol 1e-7
   "$WORK/gl_cyl" --Nr 48 --Nz 49 --R 16 --Lz 16 --w 1.0 --gs 1.5 --bc_had 1 --kappa_H 0.001 --bc_cfl 0 --match_rhos 1 --n1 1 --n2 0 --n3 0 --n0 1 --max_iter 6000 --gtol 1e-7
   "$WORK/gl_3d" --ic straight --Nx 23 --Ny 23 --Nz 19 --a 0.9 --w 1.0 --gs 1.5 --bc_had 2 --Rv 3.0 --max_iter 1500 --gtol 1e-4
+  "$WORK/gl_3d" --ic boojum   --Nx 23 --Ny 23 --Nz 19 --a 0.9 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 1500 --gtol 1e-4
   "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.0 --max_iter 400
 fi
 echo "DONE."

@@ -8,7 +8,7 @@ import re
 import numpy as np
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-TMP = os.path.normpath(os.path.join(ROOT, "..", "..", ".tmp", "PC-007193"))
+TMP = os.environ.get("WORK", os.path.normpath(os.path.join(ROOT, "..", ".tmp")))
 DATA = os.path.join(ROOT, "data")
 os.makedirs(DATA, exist_ok=True)
 
@@ -85,7 +85,7 @@ def main():
             all_cyl_suites.append({"suite": short, **r})
     write_csv(os.path.join(DATA, "cyl_suites.csv"), all_cyl_suites)
 
-    # 3. Proton + EM & w=0.1 sharp check (archived in .tmp/PC-007193/cyl_w01_proton.log + cyl_extra.log)
+    # 3. Proton + EM & w=0.1 sharp check (from cyl_w01_proton.log + cyl_extra.log)
     w01_p_log = os.path.join(TMP, "cyl_w01_proton.log")
     p_rows = []
     w01_rows = []
@@ -99,6 +99,88 @@ def main():
         p_rows.append({"suite": "cyl_extra", **r})
     write_csv(os.path.join(DATA, "cyl_w01_sharp.csv"), w01_rows)
     write_csv(os.path.join(DATA, "cyl_proton_em.csv"), p_rows)
+
+    w01_129_path = os.path.join(TMP, "cyl_w01_Nz129.jsonl")
+    if os.path.exists(w01_129_path):
+        by_R = {}
+        for r in load_jsonl_lines(w01_129_path):
+            by_R.setdefault(r["R"], {})[r["bc_had"]] = r
+        w01_diff_rows = []
+        for i, R in enumerate(sorted(by_R)):
+            if 2 not in by_R[R] or 1 not in by_R[R]:
+                continue
+            r2, r1 = by_R[R][2], by_R[R][1]
+            row = {
+                "R": r2["R"], "Nr": r2["Nr"], "Nz": r2["Nz"], "w": r2["w"],
+                "dE_bc2": r2["dE"], "dEg_bc2": r2["dE_gauge"], "dEk_bc2": r2["dE_kin"], "dEp_bc2": r2["dE_pot"],
+                "gnorm_bc2": r2["gnorm"],
+                "dE_bc1": r1["dE"], "dEg_bc1": r1["dE_gauge"], "dEk_bc1": r1["dE_kin"], "dEp_bc1": r1["dE_pot"],
+                "phi8_bot_bc1": r1["phi8_bot"], "gnorm_bc1": r1["gnorm"],
+                "diff_dE": r2["dE"] - r1["dE"], "diff_dEg": r2["dE_gauge"] - r1["dE_gauge"],
+                "diff_dEk": r2["dE_kin"] - r1["dE_kin"], "diff_dEp": r2["dE_pot"] - r1["dE_pot"],
+            }
+            if w01_diff_rows:
+                dln = math.log(r2["R"] / w01_diff_rows[-1]["R"])
+                row["slope_diff_dE"] = (row["diff_dE"] - w01_diff_rows[-1]["diff_dE"]) / dln
+                row["slope_diff_dEg"] = (row["diff_dEg"] - w01_diff_rows[-1]["diff_dEg"]) / dln
+                row["slope_dE_bc2"] = (row["dE_bc2"] - w01_diff_rows[-1]["dE_bc2"]) / dln
+                row["slope_dE_bc1"] = (row["dE_bc1"] - w01_diff_rows[-1]["dE_bc1"]) / dln
+            else:
+                row["slope_diff_dE"] = row["slope_diff_dEg"] = row["slope_dE_bc2"] = row["slope_dE_bc1"] = ""
+            w01_diff_rows.append(row)
+        write_csv(os.path.join(DATA, "cyl_w01_Nz129_diff.csv"), w01_diff_rows)
+
+    kap_path = os.path.join(TMP, "cyl_kappa_gl.jsonl")
+    if os.path.exists(kap_path):
+        by_gR = {}
+        for r in load_jsonl_lines(kap_path):
+            by_gR.setdefault(r["gs"], {}).setdefault(r["R"], {})[r["bc_had"]] = r
+        kap_rows = []
+        for gs_val in sorted(by_gR, reverse=True):
+            prev = None
+            for R in sorted(by_gR[gs_val]):
+                if 2 not in by_gR[gs_val][R] or 1 not in by_gR[gs_val][R]:
+                    continue
+                r2, r1 = by_gR[gs_val][R][2], by_gR[gs_val][R][1]
+                dE, dEg = r2["dE"] - r1["dE"], r2["dE_gauge"] - r1["dE_gauge"]
+                sd = (dE - prev[1]) / math.log(R / prev[0]) if prev else ""
+                sg = (dEg - prev[2]) / math.log(R / prev[0]) if prev else ""
+                kap_rows.append({
+                    "gs": gs_val, "R": R, "Nr": r2["Nr"], "Nz": r2["Nz"], "Lz": r2["Lz"], "w": r2["w"],
+                    "dE_bc2": r2["dE"], "dEg_bc2": r2["dE_gauge"], "gnorm_bc2": r2["gnorm"],
+                    "dE_bc1": r1["dE"], "dEg_bc1": r1["dE_gauge"], "gnorm_bc1": r1["gnorm"],
+                    "diff_dE": dE, "diff_dEg": dEg, "diff_dEk": r2["dE_kin"] - r1["dE_kin"],
+                    "diff_dEp": r2["dE_pot"] - r1["dE_pot"], "slope_diff_dE": sd, "slope_diff_dEg": sg,
+                })
+                prev = (R, dE, dEg)
+        write_csv(os.path.join(DATA, "cyl_kappa_gl_check.csv"), kap_rows)
+
+    p20_path = os.path.join(TMP, "cyl_proton_20k.jsonl")
+    if os.path.exists(p20_path):
+        by_R = {}
+        for r in load_jsonl_lines(p20_path):
+            by_R.setdefault(r["R"], {})[r["np"]] = r
+        p20_rows = []
+        for R in sorted(by_R):
+            if -2 not in by_R[R] or 2 not in by_R[R]:
+                continue
+            ra, rb = by_R[R][-2], by_R[R][2]
+            diff = rb["dE"] - ra["dE"]
+            sl = (diff - p20_rows[-1]["diff_P2b_minus_P2a"]) / math.log(R / p20_rows[-1]["R"]) if p20_rows else ""
+            p20_rows.append({
+                "R": R, "Nr": ra["Nr"], "Nz": ra["Nz"], "w": ra["w"], "iters": ra["iters"],
+                "dE_P2a": ra["dE"], "phiM_sheet_P2a": ra["phiM_sheet"], "gnorm_P2a": ra["gnorm"],
+                "dE_P2b": rb["dE"], "phiM_sheet_P2b": rb["phiM_sheet"], "gnorm_P2b": rb["gnorm"],
+                "diff_P2b_minus_P2a": diff, "slope_P2b_minus_P2a": sl,
+            })
+        write_csv(os.path.join(DATA, "cyl_proton_20k.csv"), p20_rows)
+
+    traj_path = os.path.join(TMP, "gl3d_unzip_traj.jsonl")
+    if os.path.exists(traj_path):
+        tkeys = ["iters", "E", "Eg", "Ek", "Ep", "Eg_iface", "abs_Bz8_iface", "abs_Br8_iface",
+                 "r1_mid", "r1_z15", "r1_z35", "r1_ztop", "max_divB", "gnorm"]
+        write_csv(os.path.join(DATA, "gl3d_unzip_trajectory.csv"),
+                  [{k: d[k] for k in tkeys} for d in load_jsonl_lines(traj_path)])
 
     # 4. 3D Cartan suites + prior waist/gs/bc logs + tight bc_had=1 polish
     g3_rows = []
@@ -122,6 +204,7 @@ def main():
     add_section_file(os.path.join(TMP, "gl3d_gs_scan.log"))
     add_section_file(os.path.join(TMP, "gl3d_pin3_29_bc2.log"))
     add_section_file(os.path.join(TMP, "polish_gl3d.log"))
+    add_section_file(os.path.join(TMP, "gl3d_released.jsonl"), "gl_3d RELEASED BOOJUM (pin_waist=0)")
 
     # Separate SU(3) rows from Cartan rows
     cartan_rows = [r for r in g3_rows if "su3" not in r["suite"].lower()]
@@ -224,7 +307,7 @@ def main():
         bdm_bal[tag] = {"r": r, "top": f_top, "bot": f_bot, "rad_cfl": f_rc, "rad_had": f_rh, "balance": f_top - f_bot + f_rc + f_rh}
 
     # Copy small 3D z-profiles
-    for fn in ("dbg_str_profile.csv", "dbg_bcn_profile.csv", "pin3_r0_profile.csv", "pin3_r3_profile.csv"):
+    for fn in ("dbg_str_profile.csv", "dbg_bcn_profile.csv", "pin3_r0_profile.csv", "pin3_r3_profile.csv", "rel_boojum_29_profile.csv"):
         src = os.path.join(TMP, fn)
         if os.path.exists(src):
             with open(src) as fs, open(os.path.join(DATA, fn), "w") as fd:

@@ -161,9 +161,12 @@ lamC_MeVinv = 1.0 / m_M
 # Check 2pi * KPhi * vPhi^2 / 3 = k_NA = mu_q^2 / (12 pi) => sqrt(KPhi) vPhi = sqrt(mu_q^2 / (8 pi^2)) = mu_q / (2 sqrt(2) pi)
 vP_eff = mu_q / (2.0 * np.sqrt(2.0) * np.pi)
 # Check m_A = g_s * vP_eff = gs * mu_q / (2 sqrt(2) pi) ~ 0.33 * mu_q (matches weak-coupling Meissner mass 0.3-0.5 mu_q up to O(1) factor!)
-# Sheet energy for 3 vortices (r,g,b) at spacing d_v under strict color-flux exclusion (BC-D):
-#   E_sheet(d_v) = 3 * (Phi_8^2 / (4 pi lamC)) ln(d_v / xi) = (4 pi vP_eff / gs) ln(d_v / xi)
-c_sheet = 4.0 * np.pi * vP_eff / gs  # MeV
+# Sheet energy for 3 vortices (r,g,b) at spacing d_v under strict color-flux exclusion (BC-D)
+# in the sharp-interface London (strongly type-II, xi << lam_C) approximation:
+#   E_sheet^London(d_v) = 3 * (Phi_8^2 / (4 pi lamC)) ln(d_v / xi) = (4 pi vP_eff / gs) ln(d_v / xi)
+# (Finite-kappa_GL condensate suppression near the interface reduces the prefactor by an O(1) factor
+# without altering the ln(d_v/xi) scaling; see planar_gl_sheet.py.)
+c_sheet = 4.0 * np.pi * vP_eff / gs  # MeV (sharp London approximation, GL m_A)
 # Compact 3->3 boojum energy (using T_core ~ 2*pi*vP_eff^2 * (1/3) * 1.5 + Phi_8^2/(8*pi*lamC^2)):
 T_core_est = (mu_q**2 / (12.0 * np.pi)) * 2.0  # MeV^2 (order of magnitude core + magnetic energy per unit length)
 # Exact numerator: 4*pi*v_{Phi,eff}^2 = 4*pi*(mu_q^2 / (8*pi^2)) = mu_q^2 / (2*pi) = 6 * k_NA
@@ -174,7 +177,7 @@ alpha_ns = np.sqrt(3.0) * I_ns
 
 print(f"  mu_q={mu_q} MeV, Delta={Delta} MeV, alpha_s={alpha_s}, gs={gs:.3f}")
 print(f"  xi_BCS ~ {xi_fm:.2f} fm, lam_C ~ {197.3*lamC_MeVinv:.2f} fm, m_M ~ {m_M:.1f} MeV")
-print(f"  c_sheet (per triplet, GL m_A={gs*vP_eff:.1f} MeV) = {c_sheet:.1f} MeV, c_sheet (weak m_M={m_M:.1f} MeV) = {(4*np.pi/gs**2)*m_M:.1f} MeV")
+print(f"  c_sheet_London (per triplet, GL m_A={gs*vP_eff:.1f} MeV) = {c_sheet:.1f} MeV, c_sheet_London (weak m_M={m_M:.1f} MeV) = {(4*np.pi/gs**2)*m_M:.1f} MeV")
 print(f"  eta_ns = {eta_ns:.3f}, alpha_booj = {alpha_ns:.4f}, T_core_est = {T_core_est:.0f} MeV^2")
 for P_ms in [1.0, 10.0, 100.0, 1000.0]:
     Omega = 2*np.pi / (P_ms * 1e-3)  # rad/s
@@ -188,6 +191,6 @@ for P_ms in [1.0, 10.0, 100.0, 1000.0]:
     d_v_fm = d_v_cm * 1e13
     d_v_MeVinv = d_v_fm / 197.3
     ln_ratio = np.log(d_v_fm / xi_fm)
-    E_sheet = c_sheet * ln_ratio # MeV
+    E_sheet = c_sheet * ln_ratio # MeV (sharp London approximation)
     E_booj = alpha_ns * T_core_est * d_v_MeVinv # MeV
-    print(f"  P={P_ms:6.1f} ms: d_v={d_v_cm:.2e} cm ({d_v_fm:.2e} fm), ln(d_v/xi)={ln_ratio:4.1f} | E_sheet={E_sheet:.1f} MeV | E_booj_compact={E_booj:.2e} MeV | ratio={E_booj/E_sheet:.2e}")
+    print(f"  P={P_ms:6.1f} ms: d_v={d_v_cm:.2e} cm ({d_v_fm:.2e} fm), ln(d_v/xi)={ln_ratio:4.1f} | E_sheet_London={E_sheet:.1f} MeV | E_booj_compact={E_booj:.2e} MeV | ratio={E_booj/E_sheet:.2e}")
