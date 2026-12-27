@@ -321,6 +321,94 @@ def y_integrated_acceptance_ALICE(M: float, pT: float, lam_hx: float,
     return float(2.0 * sum(w * single_electron_acceptance_factor(M, pT, float(yv), lam_hx, eta_e_max=eta_e_max, pT_e_min=pT_e_min, n_c=16, n_p=16) for yv, w in zip(ys, wys)))
 
 
+def acceptance_profile_and_Kpol(M: float, pT: float, lam_hx: float,
+                                eta_e_max: float = 0.8, pT_e_min: float = 0.2,
+                                n_y: int = 6, n_c: int = 48, n_p: int = 24) -> tuple[float, float, float]:
+    """
+    Compute exact rapidity-integrated pair acceptance and Cramér-Rao polarization
+    statistical leverage factor under single-electron cuts |eta_e| < eta_e_max and
+    pT_e > pT_e_min:
+      - acc_yint: int_{-eta_max}^{+eta_max} dy A(M, pT, y, lam_hx) [rapidity units]
+      - K_pol:    ratio sigma_stat(lam_S) / (sigma_stat(S)/S) from the exact 2x2
+                  Fisher information matrix of (ln S_4pi, lam_S) fitted over cos(theta*)
+                  with angular acceptance a(cos theta*), assuming combinatorial background
+                  follows a(cos theta*) in the B >> S regime.
+                  Exact uniform-4pi limit at lam=0: K_pol = sqrt(45/4) = 3.35410196625.
+      - rho_yl:   statistical correlation between fitted S_4pi and lam_S induced by
+                  non-uniform a(cos theta*) (0 identically for uniform acceptance).
+    """
+    if M <= 2.0 * M_E:
+        return 0.0, 100.0, 0.0
+    uy, wy = np.polynomial.legendre.leggauss(n_y)
+    ys = 0.5 * eta_e_max * (uy + 1.0)
+    wys = 0.5 * eta_e_max * wy
+    cs, wc = np.polynomial.legendre.leggauss(n_c)
+    ps, wp = np.polynomial.legendre.leggauss(n_p)
+    phi = 0.5 * np.pi * (ps + 1.0)
+    wphi = 0.5 * wp  # sums to 1.0 over [0, pi]
+
+    E_s = 0.5 * M
+    p_s = np.sqrt(max(0.0, E_s**2 - M_E**2))
+    sinT = np.sqrt(np.maximum(0.0, 1.0 - cs**2))
+    mT = np.sqrt(M**2 + pT**2)
+
+    a_c = np.zeros(n_c)
+    C = cs[:, None]
+    P = phi[None, :]
+    ST = sinT[:, None]
+    kx = p_s * ST * np.cos(P)
+    ky = p_s * ST * np.sin(P)
+    kz = p_s * C
+
+    for yv, wyv in zip(ys, wys):
+        pL = mT * np.sinh(yv)
+        E = mT * np.cosh(yv)
+        pm = np.sqrt(pT**2 + pL**2)
+        if pm < 1e-12:
+            ex = np.array([1.0, 0.0, 0.0]); ey = np.array([0.0, 1.0, 0.0]); ez = np.array([0.0, 0.0, 1.0])
+        else:
+            ez = np.array([pT / pm, 0.0, pL / pm])
+            ey = np.array([0.0, 1.0, 0.0])
+            ex = np.array([pL / pm, 0.0, -pT / pm])
+
+        def _bpass(sgn):
+            ppar = (pm * E_s + sgn * kz * E) / M
+            px = sgn * (kx * ex[0] + ky * ey[0]) + ppar * ez[0]
+            py = sgn * (kx * ex[1] + ky * ey[1]) + ppar * ez[1]
+            pz = sgn * (kx * ex[2] + ky * ey[2]) + ppar * ez[2]
+            pTe = np.sqrt(px**2 + py**2)
+            pe = np.sqrt(px**2 + py**2 + pz**2)
+            etae = 0.5 * np.log(np.maximum(pe + pz, 1e-15) / np.maximum(pe - pz, 1e-15))
+            return (pTe > pT_e_min) & (np.abs(etae) < eta_e_max)
+
+        ok = _bpass(+1.0) & _bpass(-1.0)
+        a_c += 2.0 * wyv * (ok @ wphi)
+
+    g_c = (1.0 + lam_hx * cs**2) / (2.0 * (1.0 + lam_hx / 3.0))
+    acc_yint = float(np.sum(wc * g_c * a_c))
+    int_a = float(np.sum(wc * a_c))
+    if acc_yint < 1e-8 or int_a < 1e-8:
+        return 0.0, 100.0, 0.0
+
+    s_n = (g_c * a_c) / acc_yint
+    b_n = a_c / int_a
+    h_c = cs**2 / (1.0 + lam_hx * cs**2) - (1.0 / 3.0) / (1.0 + lam_hx / 3.0)
+    mask = b_n > 1e-12
+    w_eff = wc[mask] * (s_n[mask]**2) / b_n[mask]
+    I_aa = float(np.sum(w_eff))
+    I_al = float(np.sum(w_eff * h_c[mask]))
+    I_ll = float(np.sum(w_eff * h_c[mask]**2))
+    det = I_aa * I_ll - I_al**2
+    if det <= 1e-10:
+        return acc_yint, 100.0, 0.0
+    C_aa = I_ll / det
+    C_ll = I_aa / det
+    C_al = -I_al / det
+    K_pol = min(float(np.sqrt(C_ll)), 100.0)
+    rho_yl = float(np.clip(C_al / np.sqrt(C_aa * C_ll), -0.95, 0.95))
+    return acc_yint, K_pol, rho_yl
+
+
 class FireballCalculator:
     """
     Fast vectorized 2+1D fireball integrator yielding exact component-decomposed

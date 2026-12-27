@@ -66,7 +66,25 @@
     "note": "ratio [central, stat, syst, cocktail]; 2308.16704"
   },
   "ALICE3_projection": {
-    "source": "R. Bailhache & H. Appelshaeuser, ARNPS 75, 463 (2025) [arXiv:2512.10597]",
-    "rel_total_err_M_lt_1p2": 0.08
+    "source_review": "R. Bailhache & H. Appelshaeuser, ARNPS 75, 463 (2025) [arXiv:2512.10597], Sec. 6 (<8% total uncertainty on rho spectral function over large mass range M<1.2 GeV)",
+    "source_loi": "ALICE Collaboration, Letter of Intent for ALICE 3, CERN-LHCC-2022-009 [arXiv:2211.02491], Tables 2-3 & Sec. 3.3.3 (Figs. 53-57, 60)",
+    "source_run2_sb_pT": "ALICE Collaboration, JHEP 07 (2024) 012 [arXiv:2308.16704], Sec. 3.3 & Fig. 5 (pT-dependence of combinatorial B/S)",
+    "sigma_inel_PbPb_b": 7.7,
+    "centrality_frac": 0.10,
+    "L_int_1yr_nb": 5.6,
+    "eta_e_max_1yr": 0.8,
+    "L_int_6yr_nb": 35.0,
+    "eta_e_max_6yr": 1.75,
+    "pT_e_min_GeV": 0.2,
+    "dca_cut_sigma": 1.2,
+    "eps_pair_eff": 0.55,
+    "sig_eff_corr": 0.05,
+    "sig_eff_loc": 0.025,
+    "b_bkg_rel_acc": 0.0002,
+    "sig_lf_cocktail": 0.10,
+    "sig_hf_residual": 0.15,
+    "sig_pol_acc_nom": 0.03,
+    "T_comb_GeV": 0.19,
+    "rel_total_err_1D_0p4_1p3_excl_om_phi": [0.06, 0.08]
   }
 }
