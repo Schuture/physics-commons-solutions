@@ -604,8 +604,8 @@ def section_4_limiting_cases():
     return res
 
 
-def section_5_moving_cuts_and_AB():
-    print("[5/7] Moving-cut topology at E*=3.10 and Method A vs Method B cross-check ...", flush=True)
+def section_5_moving_cuts_and_contour_audit():
+    print("[5/7] Moving-cut topology at E*=3.10 and contour-deformation failure audit (Method B) ...", flush=True)
     E = 3.10
     eps = 1e-3
     E_c = E + 1.0j * eps
@@ -613,10 +613,8 @@ def section_5_moving_cuts_and_AB():
     def _branch_pts(p_val, Ec):
         wp = np.sqrt(p_val * p_val + 1.0)
         A = Ec - wp
-        # (A - wk)^2 - (p +- k)^2 = 1 -> A^2 - p^2 - 2 A wk +- 2 p k = 0 -> quadratic in k
         out = []
         for sgn in (+1.0, -1.0):
-            # Solve (A^2 - p^2 + 2 sgn p k)^2 = 4 A^2 (k^2 + 1)
             c0 = (A * A - p_val * p_val) ** 2 - 4.0 * A * A
             c1 = 4.0 * sgn * p_val * (A * A - p_val * p_val)
             c2 = 4.0 * p_val * p_val - 4.0 * A * A
@@ -646,8 +644,10 @@ def section_5_moving_cuts_and_AB():
         return float(np.max(np.abs(G_log - G_gl)))
 
     k_thr = k_thr_from_E(E)
+    k_max = k_max_from_cutoff(E)
     ka, wa = make_cusp_real_mesh(E, n_phys=80, n_sub=0, include_cutoff=False)
     err_A = _check_log_gl(ka, wa, E + 4e-3j)
+
     def _make_ray_vert(k_thr_val, k_max_val, n_ray=140, n_vert=32, n_sub=28, phi=0.04, incl_cut=True):
         s_r, ws_r = _gl_panel(0.0, k_thr_val, n_ray)
         c_ph = complex(math.cos(phi), -math.sin(phi))
@@ -656,7 +656,7 @@ def section_5_moving_cuts_and_AB():
         y_max = k_thr_val * math.tan(phi)
         uy, wuy = _gl_panel(0.0, math.sqrt(y_max), n_vert)
         k_v = k_thr_val - 1.0j * (uy * uy)
-        w_v = 1.0j * 2.0 * uy * wuy  # going from -i*y_max to 0: dk = +i dy!
+        w_v = 1.0j * 2.0 * uy * wuy
         order = np.argsort(k_v.imag)
         k_v, w_v = k_v[order], w_v[order]
         if incl_cut and k_max_val > k_thr_val and n_sub > 0:
@@ -666,84 +666,110 @@ def section_5_moving_cuts_and_AB():
             return np.concatenate([k_ray, k_v, k_s]), np.concatenate([w_ray, w_v, w_s])
         return np.concatenate([k_ray, k_v]), np.concatenate([w_ray, w_v])
 
-    # Sine contour into lower half-plane
     u, wu = _gl_panel(0.0, k_thr, 80)
     k_sin = u - 1.0j * 0.04 * np.sin(math.pi * u / k_thr)
     err_sin = _check_log_gl(k_sin, wu, E + 0j)
-    # Ray+vert contour
     k_rv, w_rv = _make_ray_vert(k_thr, k_thr, n_ray=60, n_vert=20, n_sub=0, phi=0.04, incl_cut=False)
     err_rv = _check_log_gl(k_rv, w_rv, E + 0j)
 
-    # Method A (eps->0) vs Method B (ray+vert+sub, eps=0) for 2512.24508 1S0 (lmax=0, smooth H(k))
+    # Audit cut crossings by contour segment for ray+vert+sub (phi=0.04)
+    phi_aud = 0.04
+    s1 = np.linspace(0.01, k_thr, 120)
+    k1 = (s1 / math.cos(phi_aud)) * complex(math.cos(phi_aud), -math.sin(phi_aud))
+    y_max_aud = k_thr * math.tan(phi_aud)
+    k2 = k_thr - 1.0j * np.linspace(y_max_aud, 0.0, 60)[1:]
+    k3 = np.linspace(k_thr, k_max, 30)[1:].astype(np.complex128)
+    k_all = np.concatenate([k1, k2, k3])
+    seg = np.array(["ray"] * len(k1) + ["vert"] * len(k2) + ["sub"] * len(k3))
+    seg_crossings = {"ray-ray": 0, "ray-vert": 0, "vert-ray": 0, "vert-vert": 0, "sub-ray": 0, "ray-sub": 0}
+    for i, pv in enumerate(k_all):
+        wp = np.sqrt(pv * pv + 1.0)
+        wk = np.sqrt(k_all * k_all + 1.0)
+        x0 = ((E - wp - wk) ** 2 - pv * pv - k_all * k_all - 1.0) / (2.0 * pv * k_all)
+        cs = np.where((x0[:-1].imag * x0[1:].imag <= 0) & (x0[:-1].real >= -1.0) & (x0[:-1].real <= 1.0))[0]
+        for j in cs:
+            key = f"{seg[i]}-{seg[j]}"
+            seg_crossings[key] = seg_crossings.get(key, 0) + 1
+
+    # Audit external real p crossing on the ray
+    ext_ray_crossings = {}
+    wk1 = np.sqrt(k1 * k1 + 1.0)
+    for pr in [0.10, 0.25, 0.3193, 0.35]:
+        wp = math.sqrt(pr * pr + 1.0)
+        x0 = ((E - wp - wk1) ** 2 - pr * pr - k1 * k1 - 1.0) / (2.0 * pr * k1)
+        cs = np.where((x0[:-1].imag * x0[1:].imag <= 0) & (x0[:-1].real >= -1.0) & (x0[:-1].real <= 1.0))[0]
+        ext_ray_crossings[f"p={pr}"] = int(len(cs))
+
+    # Method A (eps->0) for 2512.24508 1S0 (lmax=0, smooth H(k)) at p=k=0.10 and p=k=0.35
     eps_list = [4e-3, 2e-3, 1e-3, 5e-4]
     D_A_1S0 = []
-    uD_1S0 = []
     for ep in eps_list:
         n_p = max(160, int(round(0.24 / ep)))
         n_p += n_p % 2
         o = solve_JP_point(E, ep, 0.5, +1, lmax=0, n_phys=n_p, n_sub=28, include_wigner=False,
-                           ext_p=[0.10], ext_k=[0.10], check_unitarity=True)
+                           ext_p=[0.10], ext_k=[0.10], check_unitarity=False)
         D_A_1S0.append(complex(o["D_ext"][0, 0]))
-        uD_1S0.append(o["D_unitarity_rel"])
     es = np.array(eps_list)
     ys = np.array(D_A_1S0)
     deg_1S0 = {f"deg{d}": complex(np.polyfit(es, ys.real, d)[-1] + 1j * np.polyfit(es, ys.imag, d)[-1])
                for d in [1, 2, 3]}
 
-    def _solve_method_B(qcot_fn, incl_cut, phi=0.04, n_p=160, n_s=28):
-        k_max = k_max_from_cutoff(E) if incl_cut else k_thr
-        k_m, w_m = _make_ray_vert(k_thr, k_max, n_ray=n_p, n_vert=32, n_sub=n_s, phi=phi, incl_cut=incl_cut)
+    def _solve_method_B(qcot_fn, incl_cut, phi=0.04, n_p=240, n_v=64, n_s=28, p_ext=0.10):
+        km_val = k_max if incl_cut else k_thr
+        k_m, w_m = _make_ray_vert(k_thr, km_val, n_ray=n_p, n_vert=n_v, n_sub=n_s, phi=phi, incl_cut=incl_cut)
         mu = measure_weights(k_m, w_m, m_n=1.0)
         G = build_G_S_real_vec(E + 0j, k_m, k_m, -1.0, 1.0, 0.15, 0.0, incl_cut)
         chans = build_JP_channels(0.5, +1, lmax=0)
         M2 = eval_M2Q_diag(chans, E + 0j, k_m, qcot_fn, 1.0).reshape(-1)
         A = np.eye(len(k_m), dtype=np.complex128) + G * (M2 * mu)[None, :]
-        G_pg = build_G_S_real_vec(E + 0j, [0.10], k_m, -1.0, 1.0, 0.15, 0.0, incl_cut)
-        G_gp = build_G_S_real_vec(E + 0j, k_m, [0.10], -1.0, 1.0, 0.15, 0.0, incl_cut)
-        G_pp = build_G_S_real_vec(E + 0j, [0.10], [0.10], -1.0, 1.0, 0.15, 0.0, incl_cut)
+        G_pg = build_G_S_real_vec(E + 0j, [p_ext], k_m, -1.0, 1.0, 0.15, 0.0, incl_cut)
+        G_gp = build_G_S_real_vec(E + 0j, k_m, [p_ext], -1.0, 1.0, 0.15, 0.0, incl_cut)
+        G_pp = build_G_S_real_vec(E + 0j, [p_ext], [p_ext], -1.0, 1.0, 0.15, 0.0, incl_cut)
         d_gp = np.linalg.solve(A, -G_gp)
-        d_pp = G_pp[0, 0] * (-1.0) - (G_pg[0] * (M2 * mu)) @ d_gp[:, 0]
-        M2_0 = M2Q_channel(0, 0, 0, sigma_of_kmag(E, 0.10), qcot_fn)
+        d_pp = -G_pp[0, 0] - (G_pg[0] * (M2 * mu)) @ d_gp[:, 0]
+        M2_0 = M2Q_channel(0, 0, 0, sigma_of_kmag(E, p_ext), qcot_fn)
         return complex(M2_0 * d_pp * M2_0)
 
-    D_B_1S0 = _solve_method_B(qcotd_schaaf_sharpe, True, phi=0.04, n_p=180, n_s=28)
-    rel_AB_1S0 = float(abs(deg_1S0["deg2"] - D_B_1S0) / abs(deg_1S0["deg2"]))
+    # Demonstrate Method B fails Cauchy phi-invariance even at p=k=0.10 (< k_0)
+    B_phi_scan_010 = {f"phi={ph:.2f}": _solve_method_B(qcotd_schaaf_sharpe, True, phi=ph, n_p=240, n_v=64, p_ext=0.10)
+                      for ph in [0.01, 0.02, 0.04, 0.08, 0.15]}
+
+    # Demonstrate catastrophic Method B failure at p=k=0.35 (> k_0)
+    D_A_035 = [complex(solve_JP_point(E, ep, 0.5, +1, lmax=0, n_phys=max(200, int(round(0.24 / ep))), n_sub=28,
+                                      include_wigner=False, ext_p=[0.35], ext_k=[0.35], check_unitarity=False)["D_ext"][0, 0])
+               for ep in [2e-3, 1e-3, 5e-4]]
+    es35 = np.array([2e-3, 1e-3, 5e-4])
+    ys35 = np.array(D_A_035)
+    D_A_035_ex = complex(np.polyfit(es35, ys35.real, 2)[-1] + 1j * np.polyfit(es35, ys35.imag, 2)[-1])
+    D_B_035_phi04 = _solve_method_B(qcotd_schaaf_sharpe, True, phi=0.04, n_p=240, n_v=64, p_ext=0.35)
+    rel_B_fail_035 = float(abs(D_B_035_phi04 - D_A_035_ex) / abs(D_A_035_ex))
 
     # Compare H=1 hard cutoff vs smooth H(k) for 1S0
     D_A_1S0_hard = solve_JP_point(E, 1e-3, 0.5, +1, lmax=0, n_phys=200, n_sub=0, include_wigner=False,
-                                  include_cutoff=False, ext_p=[0.10], ext_k=[0.10], check_unitarity=True)["D_ext"][0, 0]
-
-    # Also cross-check a = -5.0 (H=1)
-    qcot_m5 = make_ere_model({(0, 0, 0): -5.0})
-    D_A_m5 = [complex(solve_JP_point(E, ep, 0.5, +1, lmax=0, n_phys=max(140, int(round(0.20/ep))), n_sub=0,
-                                     qcotd_fn=qcot_m5, include_wigner=False, include_cutoff=False,
-                                     ext_p=[0.10], ext_k=[0.10], check_unitarity=False)["D_ext"][0, 0])
-              for ep in [4e-3, 2e-3, 1e-3]]
-    em5 = np.array([4e-3, 2e-3, 1e-3]); ym5 = np.array(D_A_m5)
-    D_A_m5_ex = complex(np.polyfit(em5, ym5.real, 2)[-1] + 1j * np.polyfit(em5, ym5.imag, 2)[-1])
-    D_B_m5 = _solve_method_B(qcot_m5, False, phi=0.06, n_p=180, n_s=0)
-    rel_AB_m5 = float(abs(D_A_m5_ex - D_B_m5) / abs(D_A_m5_ex))
+                                  include_cutoff=False, ext_p=[0.10], ext_k=[0.10], check_unitarity=False)["D_ext"][0, 0]
 
     res = {
         "moving_branch_points_E310_eps1e3": bp_info,
         "max_abs_Glog_minus_Ggl": {"method_A_real": err_A, "sine_contour": err_sin, "ray_vert": err_rv},
+        "ray_vert_segment_cut_crossings": seg_crossings,
+        "external_real_p_ray_crossings": ext_ray_crossings,
         "1S0_method_A_eps_list": eps_list,
         "1S0_method_A_D_list": D_A_1S0,
-        "1S0_method_A_uD": uD_1S0,
         "1S0_method_A_extrap": deg_1S0,
-        "1S0_method_B_ray_vert": D_B_1S0,
-        "1S0_rel_diff_A_vs_B": rel_AB_1S0,
+        "1S0_method_B_phi_drift_p010": B_phi_scan_010,
+        "1S0_p035_method_A_eps_list": [2e-3, 1e-3, 5e-4],
+        "1S0_p035_method_A_D_list": D_A_035,
+        "1S0_p035_method_A_extrap_deg2": D_A_035_ex,
+        "1S0_p035_method_B_phi04": D_B_035_phi04,
+        "1S0_p035_method_B_failure_rel": rel_B_fail_035,
         "1S0_hard_cutoff_eps1e3": complex(D_A_1S0_hard),
-        "a_minus5_method_A_extrap": D_A_m5_ex,
-        "a_minus5_method_B_ray_vert": D_B_m5,
-        "a_minus5_rel_diff_A_vs_B": rel_AB_m5,
     }
-    print(f"  Glog-Ggl: A={err_A:.2e}, sin={err_sin:.2e}, rv={err_rv:.2e}; 1S0 A vs B={rel_AB_1S0:.3e}; a=-5 A vs B={rel_AB_m5:.3e}", flush=True)
+    print(f"  seg_crossings={seg_crossings}; ext_crossings={ext_ray_crossings}; p=0.35 Method B rel err={rel_B_fail_035:.3e}", flush=True)
     return res
 
 
-def section_6_discrete_unitarity():
-    print("[6/7] Discrete 3-body unitarity (D, T), Sherman-Morrison vs dense, reciprocity, 3c_A+c_B ...", flush=True)
+def section_6_algebraic_consistency():
+    print("[6/7] Algebraic consistency (Sherman-Morrison vs dense T, reciprocity D(p,k)=D(k,p)^T, 3c_A+c_B) ...", flush=True)
     cases = [
         (0.5, +1, 5.0, 5.0),
         (0.5, -1, 5.0, 0.0),
@@ -761,7 +787,7 @@ def section_6_discrete_unitarity():
         o = solve_JP_point(
             3.10, 4e-3, J, P, lmax=1, n_phys=60, n_sub=16, n_x=16,
             c_A=cA, c_B=cB, ext_p=[0.10], ext_k=[0.14],
-            check_unitarity=True, verify_dense_T=True, use_real_E_wigner=True,
+            check_unitarity=False, verify_dense_T=True, use_real_E_wigner=True,
         )
         Dp = o["D_ext"]
         Dpk_sw = solve_JP_point(
@@ -777,8 +803,6 @@ def section_6_discrete_unitarity():
         rows.append({
             "JP": f"{int(2*J)}/2{'+' if P > 0 else '-'}",
             "c_A": cA, "c_B": cB, "n_chan": o["n_chan"],
-            "D_unitarity_rel": o["D_unitarity_rel"],
-            "T_unitarity_rel": o["T_unitarity_rel"],
             "dense_vs_sm_T_rel": o["dense_vs_sm_T_rel"],
             "reciprocity_D_pk_vs_kpT": recip,
             "max_abs_D_ext": float(np.max(np.abs(Dp))),
@@ -786,7 +810,9 @@ def section_6_discrete_unitarity():
         })
     degen_12m = float(np.max(np.abs(m3df_50 - m3df_015)) / np.max(np.abs(m3df_50)))
     res = {"cases": rows, "degeneracy_3cA_plus_cB_12m": degen_12m}
-    print(f"  max uD={max(r['D_unitarity_rel'] for r in rows):.2e}, max uT={max(r['T_unitarity_rel'] for r in rows if r['T_unitarity_rel'] is not None):.2e}, degen={degen_12m:.2e}", flush=True)
+    max_sm = max(r["dense_vs_sm_T_rel"] for r in rows if r["dense_vs_sm_T_rel"] is not None)
+    max_rec = max(r["reciprocity_D_pk_vs_kpT"] for r in rows)
+    print(f"  max dense_vs_sm_T={max_sm:.2e}, max reciprocity={max_rec:.2e}, degen={degen_12m:.2e}", flush=True)
     return res
 
 
@@ -907,10 +933,6 @@ def section_7_antisymmetry_and_optical():
     dG_num = -(G_w - G_w.conj()) / 2.0j
     dG_exact_rel = float(np.max(np.abs(dG_num - dG_ex)) / np.max(np.abs(dG_ex)))
 
-    # Full weak-coupling Im(D) vs RHS evaluated with exact dG_ex and rho_2!
-    o_w = solve_JP_point(E, 5e-4, 0.5, +1, lmax=0, n_phys=140, n_sub=20, qcotd_fn=qcot_w,
-                         include_wigner=False, check_unitarity=True)
-    # Check Im(D_full) on the actual physical quadrature mesh against exact dG_grid!
     res = {
         "antisym36_D_abs": anti_D_abs,
         "antisym36_D_rel": anti_D_rel,
@@ -920,7 +942,6 @@ def section_7_antisymmetry_and_optical():
         "SO3_M3_rel": so3_M3_rel,
         "optical_theorem_pure_KB": opt_res,
         "delta_G_exact_vs_eps1e7_rel": dG_exact_rel,
-        "weak_coupling_D_unitarity_rel": o_w["D_unitarity_rel"],
     }
     print("  anti36_D:", anti_D_rel, "anti36_M3:", anti_M3_rel, "parity:", parity_rel, "SO3:", so3_M3_rel, "opt:", opt_res, flush=True)
     return res
@@ -934,8 +955,8 @@ def main():
         ("partial_wave_G_and_3D", section_2_partial_wave_G),
         ("I_integrals_and_Kdf", section_3_I_and_Kdf),
         ("limiting_cases", section_4_limiting_cases),
-        ("moving_cuts_and_method_AB", section_5_moving_cuts_and_AB),
-        ("discrete_unitarity_and_SM", section_6_discrete_unitarity),
+        ("moving_cuts_and_contour_audit", section_5_moving_cuts_and_contour_audit),
+        ("algebraic_consistency_and_SM", section_6_algebraic_consistency),
         ("antisymmetry_SO3_and_optical", section_7_antisymmetry_and_optical),
     ]:
         t0 = time.time()

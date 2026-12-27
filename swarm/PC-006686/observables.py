@@ -1,9 +1,8 @@
 """High-level solver routines for PC-006686:
 - Fast exact O(N_k) rank-1 builder for K_A and K_B in J^P = 1/2^- and 3/2^-
   (with Sherman-Morrison exact T-matrix solver cross-checked against dense inversion!)
-- Method A (real-axis cusp-removed Gauss-Legendre + E* -> E* + i*eps extrapolation)
-  with exact discrete 3-body operator unitarity diagnostics at every finite eps!
-- Method B (ray+vert+sub contour) for cross-validation.
+- Method A (real-axis cusp-removed Gauss-Legendre + E* -> E* + i*eps extrapolation);
+  physical on-shell unitarity validation is performed independently in onshell_unitarity.py.
 - Full 6-momentum amplitude reconstruction, 36-permutation antisymmetry test,
   and direct 3-body optical theorem check.
 """
@@ -174,7 +173,8 @@ def solve_JP_point(E_star, eps, J, P, lmax=1, n_phys=160, n_sub=28, n_x=20,
     d = np.linalg.solve(A, -G)
     D = (M2[:, None] * d) * M2[None, :]
 
-    # Exact discrete algebraic unitarity check on D (uses exact G - G^dag and M2^{-1} - M2^{-dag})!
+    # Algebraic linear-solver residual diagnostic ONLY (tautological matrix identity for any
+    # invertible M2^{-1} mu^{-1} + G; NOT physical unitarity validation -- see onshell_unitarity.py).
     res = {
         "E_star": E_star, "eps": eps, "J": J, "P": P, "lmax": lmax,
         "n_chan": nc, "chans": chans, "N_k": Nk, "n_x": n_x, "eps_H": eps_H,
@@ -226,7 +226,8 @@ def solve_JP_point(E_star, eps, J, P, lmax=1, n_phys=160, n_sub=28, n_x=20,
         v_R = v_K.conj() * R_diag + (v_K.conj() * mu_vec) @ R_reg  # (v^dag @ R)(k)
         alpha_K = np.vdot(v_K, mu_vec * rhot * L_v)
         t_scalar = coeff_K / (1.0 + coeff_K * alpha_K)
-        # Exact T unitarity check: Im(t_scalar) / |t_scalar|^2 == -Im(alpha_K)!
+        # Algebraic linear-solver consistency check: Im(t_scalar)/|t_scalar|^2 == -Im(alpha_K)
+        # (tautology for real coeff_K; NOT physical unitarity validation -- see onshell_unitarity.py).
         res["T_unitarity_rel"] = float(
             abs((t_scalar.imag / (abs(t_scalar) ** 2)) + alpha_K.imag) / max(abs(alpha_K.imag), 1e-30)
         )

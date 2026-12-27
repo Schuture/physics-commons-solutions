@@ -1,0 +1,23 @@
+The revised submission keeps the `partial result` claim for the rest-frame ($\boldsymbol{P}=0$, $\ell \le 1$, leading $\mathcal{O}(k^2)$ $\mathcal{K}_{\mathrm{df},3}$) three-neutron integral-equation solver, replacing the discrete algebraic residuals and Method B comparison with independent continuum on-shell three-body unitarity validation above $3M_N$.
+
+1. Thank you for both catches; both are correct and have been addressed directly:
+
+   - **Removal of discrete `uD`/`uT` residuals as validation:** All discrete `D` and `T` algebraic residuals have been removed as validation claims from `ISSUE.md`, `result.json`, and `solution.md` (Executive Summary and Secs. 3.1, 3.4, 4, 5.3, 6.1), and `verify_all.py` Section 6 now reports only algebraic consistency checks (Sherman–Morrison vs dense inversion, reciprocity, $3c_A+c_B$ degeneracy). A mutation check in `verify_onshell_unitarity.py` explicitly confirms your point: the old discrete `uD` stays at `1.41e-15` (physical), `3.24e-15` (sign-flipped $G$), `1.45e-15` ($1.2\times G$), and `1.09e-15` (random $G$).
+
+   - **Independent continuum on-shell three-body unitarity above $3M_N$ (`onshell_unitarity.py`, `verify_onshell_unitarity.py`, `data/onshell_unitarity.json`, and `solution.md` Sec. 4.2):** We added a standalone module that evaluates $\Delta G_{\mathrm{indep}}^{Q,J^P}(E^*; p, k)$ directly on the $b^2=M_N^2$ mass shell (explicit $8\times 8$ lab spin permutation, axis-angle Wigner rotations from eq. (2.15) of arXiv:2512.24508 verified to `1.39e-17` against `scipy.linalg.expm`, Lorentz boosts, and `scipy.special.lpmv`) and evaluates real-$E^*$ $\rho_{2,\mathrm{indep}}^{Q,(\ell)}$ and $M_{2,\mathrm{indep}}^{Q,(j,\ell,s)}$ directly from eqs. (5.1)–(5.4) of arXiv:2512.24508 (2-body unitarity `4.16e-16`), with zero reuse of solver $G$, $M_2$, or $\tilde{\rho}$ arrays and integration strictly on physical $[0, k_{\mathrm{thr}}]$. Testing physical $nn$ phase shifts ($\ell_{\max}=1$, $S+P$ coupled, Wigner rotations ON, smooth $H(k)$) at $E^*=3.10\,M_N$ shows monotonic $\epsilon \to 0^+$ convergence (`rel_max`, all 7 RHS terms active):
+     - `1/2+` $(0.25, 0.25)$: `2.33e-1` ($\epsilon=4\times 10^{-3}$) $\to$ `1.28e-1` $\to$ `7.72e-2` $\to$ `4.89e-2` ($5\times 10^{-4}$), extrapolated `3.38e-3` (`deg3`; $S$-block `1.86e-3`, $P$-block `3.38e-3`).
+     - `1/2-` $(0.25, 0.25)$: `2.66e-1` $\to$ `9.70e-2` $\to$ `4.98e-2` $\to$ `3.39e-2`, extrapolated `3.79e-3` (`deg3`).
+     - `3/2+` $(0.25, 0.25)$: `3.17e-1` $\to$ `1.55e-1` $\to$ `7.63e-2`, extrapolated `8.29e-3` (`deg2`).
+     - `3/2-` $(0.25, 0.25)$: `1.32e-1` $\to$ `5.88e-2` $\to$ `4.16e-2`, extrapolated `6.78e-3` (`deg2`).
+     - Off-diagonal `1/2+` $(0.15, 0.25)$: `4.06e-1` $\to$ `6.18e-2` $\to$ `3.56e-3` (`deg3`).
+     - High momentum `1/2+` $(0.35, 0.35)$ ($p > k_0$): `1.48` $\to$ `7.49e-1` $\to$ `7.30e-3` (`deg2`).
+     - Pure $P$-wave (`1/2+`, $M_2({}^1S_0)=0$, Wigner ON): `2.36e-1` $\to$ `3.52e-2` $\to$ `1.27e-3` (`deg2`).
+     Grid-size sweeps confirm convergence to the finite-$\epsilon$ plateau (`1/2+` at $\epsilon=10^{-3}$, `n_phys=60..260`: `dD` `1.28e-2 -> 6.61e-4 -> 0`, residual `8.70e-2 -> 7.68e-2`; `1/2-` at $\epsilon=5\times 10^{-4}$, `n_phys=80..280`: `dD` `1.39e-2 -> 2.60e-3 -> 0`, residual `2.81e-2 -> 3.39e-2`; independent RHS quadrature `n_quad=10,14,20` converges to `1.05e-3`). Negative controls confirm discriminative power: sign-flipped $G$ fails by `124%`, $1.2\times G$ by `21.3%`, and wrong causal sign ($E^*-i\epsilon$) by `188%`. In addition, independent on-shell unitarity of the dressed $T$-matrix ($-\operatorname{Im}\alpha_K = \langle L\boldsymbol{v}|(\rho_2+\Delta G)|L\boldsymbol{v}\rangle$, $M_2\neq 0$) holds to `7.13e-3` (`1/2-`) and `5.53e-4` (`3/2-`, Wigner ON).
+
+   - **Withdrawal of Method B above $3M_N$ (`solution.md` Sec. 3.3, `verify_all.py` Sec. 5):** You are right that Method B is not a valid cut-free reference above $3M_N$. Segment analysis shows that while the `ray-ray` block stays cut-free (`0` crossings), returning to real $k_{\mathrm{thr}} > k_0 \approx 0.3193\,M_N$ creates `ray-vert`/`vert-ray` (`3`/`1`) crossings that break Cauchy $\phi$-invariance even at $p=k=0.10\,M_N$ (`-5010.09+25576.08i` at $\phi=0.01$ to `-4971.12+25555.21i` at $\phi=0.15$), and external $p=0.35\,M_N > k_0$ directly crosses the cut, failing by `24.8%` (`47.3%` in $\operatorname{Re} D$) against Method A. Method B is therefore withdrawn as a validation reference and retained only as a diagnostic of moving-cut crossing.
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
+
+/recheck
