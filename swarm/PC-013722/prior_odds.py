@@ -19,7 +19,8 @@ from __future__ import annotations
 import csv
 import os
 import numpy as np
-from scipy import integrate
+from scipy import integrate, optimize, special
+import numba as nb
 
 from cosmo_pop import (
     COSMO, BBHPopulation, O4DetectorNetwork, GalaxySISPopulation,
@@ -134,7 +135,71 @@ CONFIG_WINDOWS = {
     '2_goyal':  ('h_2gw',    15.0, 70.0),    # Goyal+2026 modes dt21 ~ 22, 44, 66 ms
     '3_any':    ('h_3any',   15.0, 28.0),    # >=3 imgs, mu21, mu31 in 90% CI, any parity & r
     '3_ssd':    ('h_3ssd',   15.0, 28.0),    # + SSD parity (n1==n2!=n3)
-    '3_full':   ('h_3full',  15.0, 28.0),    # + dt32/dt21 in [1.0, 3.0]
+    '3_full':   ('h_3full',  15.0, 28.0),    # + dt32/dt21 in [1.0, 3.0] (with coherent saddle merging)
+}
+
+# Liu et al. (2026, arXiv:2611.31389) published Bayes factors:
+#   Fixed k=2 signals: log10 B = 2.9 (NRSur), 2.7 (XPNR)
+#   Transdimensional (k in {1..6}, favouring k=3): log10 B = 3.05 (NRSur), 2.84 (XPNR), 4.65 (XPHM-ST), 0.7 (XO4a)
+LIU2026_LOG10_B_2IMG_NRSUR = 2.9
+LIU2026_LOG10_B_2IMG_XPNR = 2.7
+LIU2026_LOG10_B_3IMG_NRSUR = 3.05
+
+
+def pe_prior_prob_2img(m21_lo: float, m21_hi: float, dt_lo: float, dt_hi: float,
+                       same_parity: bool = False) -> float:
+    """Exact Liu et al. (2026) PE prior probability for a 2-image window.
+
+    PE priors (arXiv:2611.31389 Methods):
+      mu_{j1} ~ LogUniform[0.01, 100], dt_{j,j-1} ~ Uniform[1, 100] ms,
+      n_j ~ DiscreteUniform{0, 0.5, 1} (so P(n1 == n2) = 1/3).
+    """
+    pm = float(np.log(m21_hi / m21_lo) / np.log(100.0 / 0.01))
+    pt = float((min(100.0, dt_hi) - max(1.0, dt_lo)) / (100.0 - 1.0))
+    pp = (1.0 / 3.0) if same_parity else 1.0
+    return max(0.0, pm * pt * pp)
+
+
+def pe_prior_prob_3img_rect(m21_lo: float, m21_hi: float, m31_lo: float, m31_hi: float,
+                            dt21_lo: float, dt21_hi: float, dt32_lo: float, dt32_hi: float,
+                            ssd: bool = True) -> float:
+    """Exact Liu et al. (2026) PE prior probability for a 3-image rectangular window.
+
+    For n_j ~ DiscreteUniform{0, 0.5, 1} (27 equally likely triples), SSD (n1==n2!=n3)
+    has probability (1/3)*(2/3) = 2/9.
+    """
+    pm2 = float(np.log(m21_hi / m21_lo) / np.log(100.0 / 0.01))
+    pm3 = float(np.log(m31_hi / m31_lo) / np.log(100.0 / 0.01))
+    pt2 = float((min(100.0, dt21_hi) - max(1.0, dt21_lo)) / 99.0)
+    pt3 = float((min(100.0, dt32_hi) - max(1.0, dt32_lo)) / 99.0)
+    pp = (2.0 / 9.0) if ssd else 1.0
+    return max(0.0, pm2 * pm3 * pt2 * pt3 * pp)
+
+
+def pe_prior_prob_3img_r(m21_lo: float, m21_hi: float, m31_lo: float, m31_hi: float,
+                         dt21_lo: float, dt21_hi: float, r_lo: float, r_hi: float,
+                         ssd: bool = True) -> float:
+    """Exact Liu et al. (2026) PE prior probability for a 3-image ratio window r = dt32/dt21 in [r_lo, r_hi]."""
+    pm2 = float(np.log(m21_hi / m21_lo) / np.log(100.0 / 0.01))
+    pm3 = float(np.log(m31_hi / m31_lo) / np.log(100.0 / 0.01))
+    ts = np.linspace(max(1.0, dt21_lo), min(100.0, dt21_hi), 1000)
+    hi = np.minimum(100.0, r_hi * ts)
+    lo = np.maximum(1.0, r_lo * ts)
+    pt_area = float(integrate.trapezoid(np.maximum(0.0, hi - lo), ts)) / (99.0 ** 2)
+    pp = (2.0 / 9.0) if ssd else 1.0
+    return max(0.0, pm2 * pm3 * pt_area * pp)
+
+
+PE_PRIOR_PROBS = {
+    '2_broad':     1.0,
+    '2_vuj':       1.0,  # Vujeva+2026 benchmark box (not Liu+2026 PE window)
+    '2_gw':        pe_prior_prob_2img(0.12, 0.49, 15.0, 28.0, same_parity=False),
+    '2_gw_sp':     pe_prior_prob_2img(0.12, 0.49, 15.0, 28.0, same_parity=True),
+    '2_goyal':     pe_prior_prob_2img(0.12, 0.49, 15.0, 70.0, same_parity=False),
+    '3_any':       pe_prior_prob_3img_rect(0.12, 0.49, 0.01, 0.09, 15.0, 28.0, 1.0, 100.0, ssd=False),
+    '3_ssd':       pe_prior_prob_3img_rect(0.12, 0.49, 0.01, 0.09, 15.0, 28.0, 1.0, 100.0, ssd=True),
+    '3_full':      pe_prior_prob_3img_r(0.12, 0.49, 0.01, 0.09, 15.0, 28.0, 1.0, 3.0, ssd=True),
+    '3_full_rect': pe_prior_prob_3img_rect(0.12, 0.49, 0.01, 0.09, 15.0, 28.0, 28.0, 45.0, ssd=True),
 }
 
 
@@ -685,14 +750,25 @@ def compute_marginal_and_gw231123_odds(
                 igc_ctrl = float(_trapz_up_to(pi_imbh_gc_d, lgmu, lgmu_cut_eff))
                 insc_tot = float(integrate.trapezoid(pi_imbh_nsc_d, lgmu))
                 insc_ctrl = float(_trapz_up_to(pi_imbh_nsc_d, lgmu, lgmu_cut_eff))
+                p_pe = float(PE_PRIOR_PROBS.get(cfg, 1.0))
+                inv_p_pe = 1.0 / p_pe if p_pe > 0.0 else 0.0
+                B_ref = (10.0 ** LIU2026_LOG10_B_2IMG_NRSUR) if cfg.startswith('2_') else (10.0 ** LIU2026_LOG10_B_3IMG_NRSUR)
 
                 br_gw['configs'][cfg] = {
+                    'pe_prior_prob': p_pe,
+                    'pe_inv_factor': inv_p_pe,
                     'stars_rem_total': st_tot,
                     'stars_rem_ctrl': st_ctrl,
+                    'stars_rem_eff_total': st_tot * inv_p_pe,
+                    'stars_rem_eff_ctrl': st_ctrl * inv_p_pe,
+                    'stars_rem_post_Bref_total': st_tot * inv_p_pe * B_ref,
+                    'stars_rem_post_Bref_ctrl': st_ctrl * inv_p_pe * B_ref,
                     'stars_rem_dlog10mu': pi_star_d.tolist(),
                     'stars_rem_p_cond': p_star_gw.tolist(),
                     'imbh_gc_total': igc_tot,
                     'imbh_gc_ctrl': igc_ctrl,
+                    'imbh_gc_eff_total': igc_tot * inv_p_pe,
+                    'imbh_gc_eff_ctrl': igc_ctrl * inv_p_pe,
                     'imbh_nsc_total': insc_tot,
                     'imbh_nsc_ctrl': insc_ctrl,
                     'pbh_strict_total': best['pbh_strict']['full'],
@@ -700,25 +776,46 @@ def compute_marginal_and_gw231123_odds(
                     'pbh_strict_ctrl': best['pbh_strict']['ctrl_at_Mopt'],
                     'pbh_strict_ctrl_reopt': best['pbh_strict']['ctrl_reopt'],
                     'pbh_strict_ctrl_Mopt': best['pbh_strict']['ctrl_Mopt'],
+                    'pbh_strict_eff_total': best['pbh_strict']['full'] * inv_p_pe,
+                    'pbh_strict_eff_ctrl': best['pbh_strict']['ctrl_at_Mopt'] * inv_p_pe,
+                    'pbh_strict_eff_ctrl_reopt': best['pbh_strict']['ctrl_reopt'] * inv_p_pe,
+                    'pbh_strict_post_Bref_total': best['pbh_strict']['full'] * inv_p_pe * B_ref,
+                    'pbh_strict_post_Bref_ctrl_reopt': best['pbh_strict']['ctrl_reopt'] * inv_p_pe * B_ref,
                     'pbh_cons_total': best['pbh_cons']['full'],
                     'pbh_cons_Mopt': best['pbh_cons']['Mopt'],
                     'pbh_cons_ctrl': best['pbh_cons']['ctrl_at_Mopt'],
                     'pbh_cons_ctrl_reopt': best['pbh_cons']['ctrl_reopt'],
                     'pbh_cons_ctrl_Mopt': best['pbh_cons']['ctrl_Mopt'],
+                    'pbh_cons_eff_total': best['pbh_cons']['full'] * inv_p_pe,
+                    'pbh_cons_eff_ctrl': best['pbh_cons']['ctrl_at_Mopt'] * inv_p_pe,
+                    'pbh_cons_eff_ctrl_reopt': best['pbh_cons']['ctrl_reopt'] * inv_p_pe,
+                    'pbh_cons_post_Bref_total': best['pbh_cons']['full'] * inv_p_pe * B_ref,
+                    'pbh_cons_post_Bref_ctrl_reopt': best['pbh_cons']['ctrl_reopt'] * inv_p_pe * B_ref,
                     'bh_all_total': best['bh_all']['full'],
                     'bh_all_Mopt': best['bh_all']['Mopt'],
                     'bh_all_ctrl': best['bh_all']['ctrl_at_Mopt'],
                     'bh_all_ctrl_reopt': best['bh_all']['ctrl_reopt'],
                     'bh_all_ctrl_Mopt': best['bh_all']['ctrl_Mopt'],
+                    'bh_all_eff_total': best['bh_all']['full'] * inv_p_pe,
+                    'bh_all_eff_ctrl': best['bh_all']['ctrl_at_Mopt'] * inv_p_pe,
+                    'bh_all_eff_ctrl_reopt': best['bh_all']['ctrl_reopt'] * inv_p_pe,
+                    'bh_all_post_Bref_total': best['bh_all']['full'] * inv_p_pe * B_ref,
+                    'bh_all_post_Bref_ctrl_reopt': best['bh_all']['ctrl_reopt'] * inv_p_pe * B_ref,
                     'bh_noLeoI_total': best['bh_noLeoI']['full'],
                     'bh_noLeoI_Mopt': best['bh_noLeoI']['Mopt'],
                     'bh_noLeoI_ctrl': best['bh_noLeoI']['ctrl_at_Mopt'],
                     'bh_noLeoI_ctrl_reopt': best['bh_noLeoI']['ctrl_reopt'],
                     'bh_noLeoI_ctrl_Mopt': best['bh_noLeoI']['ctrl_Mopt'],
+                    'bh_noLeoI_eff_total': best['bh_noLeoI']['full'] * inv_p_pe,
+                    'bh_noLeoI_eff_ctrl': best['bh_noLeoI']['ctrl_at_Mopt'] * inv_p_pe,
+                    'bh_noLeoI_eff_ctrl_reopt': best['bh_noLeoI']['ctrl_reopt'] * inv_p_pe,
+                    'bh_noLeoI_post_Bref_total': best['bh_noLeoI']['full'] * inv_p_pe * B_ref,
+                    'bh_noLeoI_post_Bref_ctrl_reopt': best['bh_noLeoI']['ctrl_reopt'] * inv_p_pe * B_ref,
                     'dm_unit_total': best['dm_unit']['full'],
                     'dm_unit_Mopt': best['dm_unit']['Mopt'],
                     'dm_unit_ctrl': best['dm_unit']['ctrl_at_Mopt'],
                     'dm_unit_ctrl_disc': best['dm_unit']['ctrl_disc_at_Mopt'],
+                    'dm_unit_eff_total': best['dm_unit']['full'] * inv_p_pe,
                     'pbh_strict_dlog10mu': (base_gw_dlog10mu * best['pbh_strict']['p_opt']).tolist(),
                     'bh_all_dlog10mu': (base_gw_dlog10mu * best['bh_all']['p_opt']).tolist(),
                 }
@@ -727,29 +824,8 @@ def compute_marginal_and_gw231123_odds(
     return out
 
 
-def compute_three_image_box_sensitivity(
-    bounds: dict, pop: BBHPopulation, gal: GalaxySISPopulation, cl: ClusterNFWPopulation,
-    N1: int = 600, N2: int = 500,
-) -> list[dict]:
-    """Compute single-perturber Type I 3_full sliver cross-sections and dilute/controlled odds
-    for the exact stated NRSur 90% CI box vs rounding-widened and relaxed boxes.
-    """
-    dphi_bins = np.geomspace(1e-2, 300.0, 73)
-    lb = np.log10(dphi_bins)
-    dl = np.diff(lb)
-    mu_grid = np.array([
-        2.2, 4.0, 1.0 / 0.15, 10.0, 22.0, 48.0, 60.0, 70.0, 75.0, 80.0, 90.0,
-        100.0, 125.0, 150.0, 220.0, 320.0, 550.0, 1000.0
-    ])
-    lgmu = np.log10(mu_grid)
-    m_grid = np.geomspace(0.08, 30.0, 120)
-    df_star = chabrier_remnant_mass_pdf(m_grid, f_rem_mass=0.20, m_bh_max=27.0)
-    M_scan = np.geomspace(1.0, 1e4, 49)
-    fs_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_strict']) for M in M_scan])
-    fc_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_cons']) for M in M_scan])
-    fa_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_all']) for M in M_scan])
-    fn_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_noLeoI']) for M in M_scan])
-
+def _build_3img_mu_basis(pop: BBHPopulation, gal: GalaxySISPopulation, cl: ClusterNFWPopulation,
+                         mu_grid: np.ndarray):
     zs_grid = np.linspace(0.05, 5.5, 40)
     tau_cl10_z = np.array([cl.tau_mu_gt_10(z, 10.0) for z in zs_grid])
     zl_mean_z = np.array([
@@ -770,89 +846,320 @@ def compute_three_image_box_sensitivity(
         zl_gw[im] = float(np.interp(zs_i, zs_grid, zl_mean_z))
     base_gal = np.log(10.0) * dtau_gal * src_ratio
     base_cl = np.log(10.0) * dtau_cl * src_ratio
-    T_1Msun_ms = T_E_1MSUN * 1e3
+    return base_gal, base_cl, zl_gw
 
-    boxes = [
-        ('exact_NRSur90',      0.12,  0.490, 0.010, 0.090),
-        ('mu21_edge_0p495',    0.12,  0.495, 0.010, 0.090),
-        ('rounding_2dec',      0.115, 0.495, 0.005, 0.095),
-        ('relaxed_XPNR_like',  0.10,  0.520, 0.005, 0.100),
+
+def compute_exact_3img_odds(
+    bounds: dict, pop: BBHPopulation, gal: GalaxySISPopulation, cl: ClusterNFWPopulation,
+    N1: int = 500, N2: int = 500, merge_dt_ms: float = 2.0, res_max: float = 0.10,
+    use_band: bool = True,
+    m21_lo: float = 0.12, m21_hi: float = 0.49, m31_lo: float = 0.01, m31_hi: float = 0.09,
+    dt21_lo: float = 15.0, dt21_hi: float = 28.0, dt32_lo: float = 28.0, dt32_hi: float = 45.0,
+) -> dict:
+    """Exact physical-mass-dependent Type I 3-image prior odds with coherent saddle merging.
+
+    Evaluates exact physical arrival delays dt_ji = T_E_1MSUN_MS * M_Lz * dphi_ji at every
+    lens mass M without a fixed dt21_ref approximation, reporting BOTH:
+      - '3_full_r':    dt21 in [dt21_lo, dt21_hi], r = dt32/dt21 in [1, 3]
+      - '3_full_rect': dt21 in [dt21_lo, dt21_hi], dt32 in [dt32_lo, dt32_hi]
+    and BOTH raw window prior odds Pi_window and PE-prior-normalized effective prior odds
+    Pi_eff = Pi_window / P_PE (plus uniform-box upper-envelope posterior odds at log10 B = 3.05).
+    """
+    cos_tab = cr.load_gw231123_band()['cos_tab']
+    # Dense mu_grid across [50, 650] including exact mu=100 cluster boundary and 75.5/298.5/598.5 edges
+    mu_grid = np.array([
+        50.0, 65.0, 74.0, 76.0, 80.0, 85.0, 92.0, 100.0, 112.0, 125.0, 140.0,
+        155.0, 175.0, 200.0, 225.0, 250.0, 275.0, 292.0, 298.0, 305.0, 340.0,
+        420.0, 500.0, 580.0, 595.0, 605.0, 650.0
+    ])
+    lgmu = np.log10(mu_grid)
+    base_gal, base_cl, zl_gw = _build_3img_mu_basis(pop, gal, cl, mu_grid)
+
+    M_scan = np.geomspace(20.0, 5000.0, 81)
+    m_star_grid = np.geomspace(0.08, 85.0, 120)
+    df_star_27 = chabrier_remnant_mass_pdf(m_star_grid, f_rem_mass=0.20, m_bh_max=27.0)
+    df_star_80 = chabrier_remnant_mass_pdf(m_star_grid, f_rem_mass=0.20, m_bh_max=80.0)
+
+    fs_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_strict']) for M in M_scan])
+    fc_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_cons']) for M in M_scan])
+    fa_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_all']) for M in M_scan])
+    fn_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_noLeoI']) for M in M_scan])
+    f_imbh_gc = 2.0e-7
+    f_imbh_nsc = 1.0e-8
+
+    tu_gal_r = np.zeros((len(mu_grid), len(M_scan)))
+    tu_gal_rect = np.zeros((len(mu_grid), len(M_scan)))
+    tu_cl_r = np.zeros((len(mu_grid), len(M_scan)))
+    tu_cl_rect = np.zeros((len(mu_grid), len(M_scan)))
+    p_st27_gal_r = np.zeros(len(mu_grid))
+    p_st80_gal_r = np.zeros(len(mu_grid))
+    p_imbh_gal_r = np.zeros(len(mu_grid))
+    p_imbh_gal_rect = np.zeros(len(mu_grid))
+    p_imbh_cl_r = np.zeros(len(mu_grid))
+    p_imbh_cl_rect = np.zeros(len(mu_grid))
+    max_r_all = 0.0
+    max_A_r = 0.0
+    max_A_rect = 0.0
+
+    # Combine M_scan + m_star_grid + [1000] into one Numba call per mu_m
+    nM = len(M_scan)
+    nS = len(m_star_grid)
+    M_all = np.concatenate([M_scan, m_star_grid, np.array([1000.0])])
+
+    for im, mu_m in enumerate(mu_grid):
+        M_Lz_all = M_all * (1.0 + zl_gw[im])
+        Ar_all, Arect_all, mr = cr.compute_exact_3img_vs_MLz(
+            1.0 / mu_m, 1.0, M_Lz_all, N1, N2, cos_tab,
+            merge_dt_ms=merge_dt_ms, res_max=res_max, use_band=use_band,
+            m21_lo=m21_lo, m21_hi=m21_hi, m31_lo=m31_lo, m31_hi=m31_hi,
+            dt21_lo=dt21_lo, dt21_hi=dt21_hi, dt32_lo=dt32_lo, dt32_hi=dt32_hi,
+        )
+        if mr > max_r_all:
+            max_r_all = float(mr)
+        Ar_M = Ar_all[:nM]
+        Arect_M = Arect_all[:nM]
+        Ar_S = Ar_all[nM:nM + nS]
+        Ar_im = float(Ar_all[-1])
+        Arect_im = float(Arect_all[-1])
+        if float(np.max(Ar_M)) > max_A_r:
+            max_A_r = float(np.max(Ar_M))
+        if float(np.max(Arect_M)) > max_A_rect:
+            max_A_rect = float(np.max(Arect_M))
+
+        k_tot = 0.5 * (1.0 - 1.0 / mu_m)
+        k_dm_g = max(0.0, k_tot - 0.15)
+        k_dm_c = max(0.0, k_tot - 0.01)
+        tu_gal_r[im] = (k_dm_g / np.pi) * mu_m * Ar_M
+        tu_gal_rect[im] = (k_dm_g / np.pi) * mu_m * Arect_M
+        tu_cl_r[im] = (k_dm_c / np.pi) * mu_m * Ar_M
+        tu_cl_rect[im] = (k_dm_c / np.pi) * mu_m * Arect_M
+
+        A_st27 = float(integrate.trapezoid(Ar_S * df_star_27, np.log(m_star_grid)))
+        A_st80 = float(integrate.trapezoid(Ar_S * df_star_80, np.log(m_star_grid)))
+        p_st27_gal_r[im] = 1.0 - np.exp(-(0.15 / np.pi) * mu_m * A_st27)
+        p_st80_gal_r[im] = 1.0 - np.exp(-(0.15 / np.pi) * mu_m * A_st80)
+        p_imbh_gal_r[im] = 1.0 - np.exp(-(k_dm_g * f_imbh_gc / np.pi) * mu_m * Ar_im)
+        p_imbh_gal_rect[im] = 1.0 - np.exp(-(k_dm_g * f_imbh_gc / np.pi) * mu_m * Arect_im)
+        p_imbh_cl_r[im] = 1.0 - np.exp(-(k_dm_c * f_imbh_gc / np.pi) * mu_m * Ar_im)
+        p_imbh_cl_rect[im] = 1.0 - np.exp(-(k_dm_c * f_imbh_gc / np.pi) * mu_m * Arect_im)
+
+    p_pe_r = pe_prior_prob_3img_r(m21_lo, m21_hi, m31_lo, m31_hi, dt21_lo, dt21_hi, 1.0, 3.0, ssd=True)
+    p_pe_rect = pe_prior_prob_3img_rect(m21_lo, m21_hi, m31_lo, m31_hi, dt21_lo, dt21_hi, dt32_lo, dt32_hi, ssd=True)
+    B3 = 10.0 ** LIU2026_LOG10_B_3IMG_NRSUR
+
+    def summarize_species(base, tu, lg_cut, p_pe):
+        res_s = {}
+        for name, fv in [('pbh_strict', fs_arr), ('pbh_cons', fc_arr),
+                         ('bh_all', fa_arr), ('bh_noLeoI', fn_arr),
+                         ('dm_unit', np.ones_like(M_scan))]:
+            mat = base[:, None] * (1.0 - np.exp(-tu * fv[None, :]))
+            vals_full = integrate.trapezoid(mat, lgmu, axis=0)
+            j_opt = int(np.argmax(vals_full))
+            v_full = float(vals_full[j_opt])
+            m_opt = float(M_scan[j_opt]) if v_full > 0 else 0.0
+            v_ctrl_at = float(_trapz_up_to(mat[:, j_opt], lgmu, lg_cut))
+            vals_ctrl = _trapz_up_to(mat, lgmu, lg_cut, axis=0)
+            j_ctrl = int(np.argmax(vals_ctrl))
+            v_ctrl_reopt = float(vals_ctrl[j_ctrl])
+            m_ctrl_opt = float(M_scan[j_ctrl]) if v_ctrl_reopt > 0 else 0.0
+            inv_p = 1.0 / p_pe if p_pe > 0 else 0.0
+            res_s[name] = {
+                'total': v_full,
+                'Mopt': m_opt,
+                'ctrl_at_Mopt': v_ctrl_at,
+                'ctrl_reopt': v_ctrl_reopt,
+                'ctrl_Mopt': m_ctrl_opt,
+                'eff_total': v_full * inv_p,
+                'eff_ctrl_reopt': v_ctrl_reopt * inv_p,
+                'post_B3p05_ub_total': v_full * inv_p * B3,
+                'post_B3p05_ub_ctrl_reopt': v_ctrl_reopt * inv_p * B3,
+            }
+        return res_s
+
+    gal_r_sp = summarize_species(base_gal, tu_gal_r, np.log10(1.0 / 0.15), p_pe_r)
+    gal_rect_sp = summarize_species(base_gal, tu_gal_rect, np.log10(1.0 / 0.15), p_pe_rect)
+    cl_r_sp = summarize_species(base_cl, tu_cl_r, 2.0, p_pe_r)
+    cl_rect_sp = summarize_species(base_cl, tu_cl_rect, 2.0, p_pe_rect)
+
+    for sp_dict, st27, st80, p_im, base, lg_cut, p_pe in [
+        (gal_r_sp, p_st27_gal_r, p_st80_gal_r, p_imbh_gal_r, base_gal, np.log10(1.0 / 0.15), p_pe_r),
+        (gal_rect_sp, np.zeros_like(mu_grid), np.zeros_like(mu_grid), p_imbh_gal_rect, base_gal, np.log10(1.0 / 0.15), p_pe_rect),
+        (cl_r_sp, np.zeros_like(mu_grid), np.zeros_like(mu_grid), p_imbh_cl_r, base_cl, 2.0, p_pe_r),
+        (cl_rect_sp, np.zeros_like(mu_grid), np.zeros_like(mu_grid), p_imbh_cl_rect, base_cl, 2.0, p_pe_rect),
+    ]:
+        inv_p = 1.0 / p_pe if p_pe > 0 else 0.0
+        v27 = float(integrate.trapezoid(base * st27, lgmu))
+        v80 = float(integrate.trapezoid(base * st80, lgmu))
+        vim = float(integrate.trapezoid(base * p_im, lgmu))
+        vim_c = float(_trapz_up_to(base * p_im, lgmu, lg_cut))
+        sp_dict['stars_rem_27'] = {'total': v27, 'ctrl': 0.0, 'eff_total': v27 * inv_p}
+        sp_dict['stars_rem_80'] = {'total': v80, 'ctrl': 0.0, 'eff_total': v80 * inv_p}
+        sp_dict['imbh_gc'] = {'total': vim, 'ctrl': vim_c, 'eff_total': vim * inv_p, 'eff_ctrl': vim_c * inv_p}
+        sp_dict['imbh_nsc'] = {'total': 0.05 * vim, 'ctrl': 0.05 * vim_c, 'eff_total': 0.05 * vim * inv_p}
+
+    return {
+        'merge_dt_ms': float(merge_dt_ms),
+        'res_max': float(res_max),
+        'use_band': bool(use_band),
+        'max_r': max_r_all,
+        'max_A_3full_r': max_A_r,
+        'max_A_3full_rect': max_A_rect,
+        'pe_prior_prob_r': p_pe_r,
+        'pe_prior_prob_rect': p_pe_rect,
+        'galaxy_I_3full_r': gal_r_sp,
+        'galaxy_I_3full_rect': gal_rect_sp,
+        'cluster_I_3full_r': cl_r_sp,
+        'cluster_I_3full_rect': cl_rect_sp,
+    }
+
+
+def compute_three_image_merging_sensitivity(
+    bounds: dict, pop: BBHPopulation, gal: GalaxySISPopulation, cl: ClusterNFWPopulation,
+    N1: int = 400, N2: int = 400,
+) -> list[dict]:
+    """Compare exact physical-mass-dependent 3-image prior odds across coherent merging criteria."""
+    cases = [
+        ('dt43_le_0p5ms_band',  0.5,  0.10, True),
+        ('dt43_le_1p0ms_band',  1.0,  0.10, True),
+        ('dt43_le_2p0ms_band',  2.0,  0.10, True),
+        ('dt43_le_3p0ms_band',  3.0,  0.10, True),
+        ('band_res_le_0p10',    6.0,  0.10, True),
+        ('dt43_le_2p0ms_DC',    2.0,  1.00, False),
+        ('unmerged_0ms',       -1.0,  0.10, True),
     ]
     rows = []
-    for box_name, m21_lo, m21_hi, m31_lo, m31_hi in boxes:
-        corner = cr.exact_type1_corner(m21_hi, m31_lo)
-        p_st_gal = np.zeros(len(mu_grid))
-        p_st_cl = np.zeros(len(mu_grid))
-        tu_gal = np.zeros((len(mu_grid), len(M_scan)))
-        tu_cl = np.zeros((len(mu_grid), len(M_scan)))
-        max_A = 0.0
-        max_r_grid = 0.0
-        for im, mu_m in enumerate(mu_grid):
-            a = 1.0 / mu_m
-            if a > 0.025:
-                continue
-            # Focused high-resolution domain covering the entire r >= 1 corner neighborhood
-            y1m = max(0.25, 2.5 * np.sqrt(a))
-            y2m = 2.0
-            r = cr.compute_cr_catalog(
-                a, 1.0, y1m, y2m, N1, N2, dphi_bins,
-                m21_lo=m21_lo, m21_hi=m21_hi, m31_lo=m31_lo, m31_hi=m31_hi,
-                r_lo=1.0, r_hi=3.0, use_bl_y1=True, s1max=1.5, use_2d_strips=False
-            )
-            h3 = r[6]
-            A3 = float(h3.sum())
-            if A3 > max_A:
-                max_A = A3
-            if float(r[13]) > max_r_grid:
-                max_r_grid = float(r[13])
-            if A3 > 0.0:
-                k_tot = 0.5 * (1.0 - 1.0 / mu_m)
-                T_ms = T_1Msun_ms * (1.0 + zl_gw[im]) * m_grid
-                A_m = integrate_binned_dphi_vec(h3, lb, dl, 15.0 / T_ms, 28.0 / T_ms)
-                A_star_avg = float(integrate.trapezoid(A_m * df_star, np.log(m_grid)))
-                T_M = T_1Msun_ms * (1.0 + zl_gw[im]) * M_scan
-                A_M = integrate_binned_dphi_vec(h3, lb, dl, 15.0 / T_M, 28.0 / T_M)
-                p_st_gal[im] = 1.0 - np.exp(-(0.15 / np.pi) * mu_m * A_star_avg)
-                p_st_cl[im] = 1.0 - np.exp(-(0.01 / np.pi) * mu_m * A_star_avg)
-                tu_gal[im] = (max(0.0, k_tot - 0.15) / np.pi) * mu_m * A_M
-                tu_cl[im] = (max(0.0, k_tot - 0.01) / np.pi) * mu_m * A_M
+    for label, dtm, rmax, uband in cases:
+        res = compute_exact_3img_odds(
+            bounds, pop, gal, cl, N1=N1, N2=N2,
+            merge_dt_ms=dtm, res_max=rmax, use_band=uband,
+        )
+        gr = res['galaxy_I_3full_r']
+        grect = res['galaxy_I_3full_rect']
+        cr_ = res['cluster_I_3full_r']
+        crect = res['cluster_I_3full_rect']
+        rows.append({
+            'criterion': label,
+            'merge_dt_ms': dtm, 'res_max': rmax, 'use_band': uband,
+            'max_r': res['max_r'],
+            'max_A_3full_r': res['max_A_3full_r'],
+            'max_A_3full_rect': res['max_A_3full_rect'],
+            'gal_r_pbh_strict': gr['pbh_strict']['total'],
+            'gal_r_pbh_cons': gr['pbh_cons']['total'],
+            'gal_r_bh_all': gr['bh_all']['total'],
+            'gal_r_bh_noLeoI': gr['bh_noLeoI']['total'],
+            'gal_rect_pbh_strict': grect['pbh_strict']['total'],
+            'gal_rect_pbh_cons': grect['pbh_cons']['total'],
+            'gal_rect_bh_all': grect['bh_all']['total'],
+            'gal_rect_bh_noLeoI': grect['bh_noLeoI']['total'],
+            'gal_rect_eff_pbh_cons': grect['pbh_cons']['eff_total'],
+            'gal_rect_eff_bh_noLeoI': grect['bh_noLeoI']['eff_total'],
+            'cl_r_ctrl_pbh_cons': cr_['pbh_cons']['ctrl_reopt'],
+            'cl_r_ctrl_bh_noLeoI': cr_['bh_noLeoI']['ctrl_reopt'],
+            'cl_rect_ctrl_pbh_cons': crect['pbh_cons']['ctrl_reopt'],
+            'cl_rect_ctrl_bh_noLeoI': crect['bh_noLeoI']['ctrl_reopt'],
+            'cl_rect_ctrl_Mopt_bh_noLeoI': crect['bh_noLeoI']['ctrl_Mopt'],
+            'cl_rect_ctrl_eff_bh_noLeoI': crect['bh_noLeoI']['eff_ctrl_reopt'],
+        })
+    return rows
 
-        def opt_val(base, tu, f_vec, lg_cut=None):
-            mat = base[:, None] * (1.0 - np.exp(-tu * f_vec[None, :]))
-            vals = integrate.trapezoid(mat, lgmu, axis=0)
-            j = int(np.argmax(vals))
-            if lg_cut is None:
-                return float(vals[j]), float(M_scan[j]) if vals[j] > 0 else 0.0
-            return float(_trapz_up_to(mat[:, j], lgmu, lg_cut)), float(M_scan[j]) if vals[j] > 0 else 0.0
 
-        gal_st = float(integrate.trapezoid(base_gal * p_st_gal, lgmu))
-        gal_pbh_s, _ = opt_val(base_gal, tu_gal, fs_arr)
-        gal_pbh_c, m_pc = opt_val(base_gal, tu_gal, fc_arr)
-        gal_bh_a, m_ba = opt_val(base_gal, tu_gal, fa_arr)
-        gal_bh_nl, m_bn = opt_val(base_gal, tu_gal, fn_arr)
-        cl_bh_nl, _ = opt_val(base_cl, tu_cl, fn_arr)
-        cl_bh_nl_ctrl, _ = opt_val(base_cl, tu_cl, fn_arr, lg_cut=2.0)  # mu <= 100
-        cl_pbh_c_ctrl, _ = opt_val(base_cl, tu_cl, fc_arr, lg_cut=2.0)
-
+def compute_three_image_box_sensitivity(
+    bounds: dict, pop: BBHPopulation, gal: GalaxySISPopulation, cl: ClusterNFWPopulation,
+    N1: int = 450, N2: int = 450,
+) -> list[dict]:
+    """Compare single-perturber Type I 3-image prior odds (WITH coherent saddle merging, dt<=2ms)
+    across the exact NRSur 90% box vs rounding-widened and XPNR-like relaxed boxes.
+    """
+    boxes = [
+        ('exact_NRSur90',      0.12,  0.490, 0.010, 0.090, 15.0, 28.0, 28.0, 45.0),
+        ('mu21_edge_0p495',    0.12,  0.495, 0.010, 0.090, 15.0, 28.0, 28.0, 45.0),
+        ('rounding_2dec',      0.115, 0.495, 0.005, 0.095, 15.0, 28.0, 28.0, 45.0),
+        ('relaxed_XPNR_like',  0.10,  0.520, 0.005, 0.100, 14.0, 28.0, 28.0, 46.0),
+    ]
+    rows = []
+    for box_name, m21_lo, m21_hi, m31_lo, m31_hi, dt21_lo, dt21_hi, dt32_lo, dt32_hi in boxes:
+        corner = cr.exact_type1_corner(m21_hi, m31_lo, merged_saddles=True)
+        res = compute_exact_3img_odds(
+            bounds, pop, gal, cl, N1=N1, N2=N2,
+            merge_dt_ms=2.0, res_max=0.10, use_band=True,
+            m21_lo=m21_lo, m21_hi=m21_hi, m31_lo=m31_lo, m31_hi=m31_hi,
+            dt21_lo=dt21_lo, dt21_hi=dt21_hi, dt32_lo=dt32_lo, dt32_hi=dt32_hi,
+        )
+        gr = res['galaxy_I_3full_r']
+        grect = res['galaxy_I_3full_rect']
+        cr_ = res['cluster_I_3full_r']
+        crect = res['cluster_I_3full_rect']
         rows.append({
             'box': box_name,
             'mu21_lo': m21_lo, 'mu21_hi': m21_hi, 'mu31_lo': m31_lo, 'mu31_hi': m31_hi,
-            'exact_corner_a_over_b': corner['a_over_b'],
-            'exact_corner_mu_SIS': 1.0 / corner['a_over_b'],
-            'exact_corner_dphi21': corner['dphi21'],
-            'exact_corner_r': corner['r'],
-            'grid_max_r': max_r_grid,
-            'max_A_3full': max_A,
-            'gal_I_dilute_stars': gal_st,
-            'gal_I_dilute_pbh_strict': gal_pbh_s,
-            'gal_I_dilute_pbh_cons': gal_pbh_c,
-            'gal_I_dilute_bh_all': gal_bh_a,
-            'gal_I_dilute_bh_noLeoI': gal_bh_nl,
+            'exact_corner_merged_a_over_b': corner['a_over_b'],
+            'exact_corner_merged_mu_SIS': 1.0 / corner['a_over_b'],
+            'exact_corner_merged_dphi21': corner['dphi21'],
+            'exact_corner_merged_r': corner['r'],
+            'grid_max_r': res['max_r'],
+            'max_A_3full_r': res['max_A_3full_r'],
+            'max_A_3full_rect': res['max_A_3full_rect'],
+            'pe_prior_prob_rect': res['pe_prior_prob_rect'],
+            'gal_r_stars': gr['stars_rem_27']['total'],
+            'gal_r_pbh_strict': gr['pbh_strict']['total'],
+            'gal_r_pbh_cons': gr['pbh_cons']['total'],
+            'gal_r_bh_all': gr['bh_all']['total'],
+            'gal_r_bh_noLeoI': gr['bh_noLeoI']['total'],
+            'gal_rect_pbh_strict': grect['pbh_strict']['total'],
+            'gal_rect_pbh_cons': grect['pbh_cons']['total'],
+            'gal_rect_bh_all': grect['bh_all']['total'],
+            'gal_rect_bh_noLeoI': grect['bh_noLeoI']['total'],
+            'gal_rect_eff_pbh_cons': grect['pbh_cons']['eff_total'],
+            'gal_rect_eff_bh_noLeoI': grect['bh_noLeoI']['eff_total'],
             'gal_I_ctrl_all_species': 0.0,
-            'cl_I_dilute_bh_noLeoI': cl_bh_nl,
-            'cl_I_ctrl_bh_noLeoI': cl_bh_nl_ctrl,
-            'cl_I_ctrl_pbh_cons': cl_pbh_c_ctrl,
+            'cl_r_ctrl_pbh_cons': cr_['pbh_cons']['ctrl_reopt'],
+            'cl_r_ctrl_bh_noLeoI': cr_['bh_noLeoI']['ctrl_reopt'],
+            'cl_rect_ctrl_pbh_cons': crect['pbh_cons']['ctrl_reopt'],
+            'cl_rect_ctrl_bh_noLeoI': crect['bh_noLeoI']['ctrl_reopt'],
+            'cl_rect_ctrl_eff_bh_noLeoI': crect['bh_noLeoI']['eff_ctrl_reopt'],
         })
+    return rows
+
+
+def compute_two_image_box_invariance(
+    bounds: dict, pop: BBHPopulation, det: O4DetectorNetwork,
+    gal: GalaxySISPopulation, cl: ClusterNFWPopulation,
+    mu_grid: np.ndarray, N1: int = 350, N2: int = 350,
+) -> list[dict]:
+    """Verify box-size invariance of PE-prior-normalized Pi_eff = Pi_window / P_PE for 2_gw."""
+    boxes = [
+        ('Full_90pct',  0.12, 0.49, 15.0, 28.0),
+        ('Mid_50pct',   0.18, 0.39, 18.5, 25.0),
+        ('Tight_core',  0.22, 0.33, 20.0, 24.0),
+    ]
+    rows = []
+    orig_win = CONFIG_WINDOWS['2_gw']
+    orig_ppe = PE_PRIOR_PROBS['2_gw']
+    try:
+        for name, mlo, mhi, tlo, thi in boxes:
+            cr_b = cr.generate_cr_grid(mu_grid, N1=N1, N2=N2, n_bins=72, m21_lo=mlo, m21_hi=mhi,
+                                       use_sinh=True, use_coherent_merge=True)
+            ppe = pe_prior_prob_2img(mlo, mhi, tlo, thi, same_parity=False)
+            CONFIG_WINDOWS['2_gw'] = ('h_2gw', tlo, thi)
+            PE_PRIOR_PROBS['2_gw'] = ppe
+            res = compute_marginal_and_gw231123_odds(
+                cr_b, bounds, pop, det, gal, cl, n_mc_event=10000, n_z_sl=25, seed=202612
+            )
+            g = res['environments']['galaxy']['gw231123']['I']['configs']['2_gw']
+            c = res['environments']['cluster']['gw231123']['I']['configs']['2_gw']
+            rows.append({
+                'box': name, 'mu21_lo': mlo, 'mu21_hi': mhi, 'dt21_lo': tlo, 'dt21_hi': thi,
+                'P_PE': ppe, 'inv_P_PE': 1.0 / ppe,
+                'gal_stars_Pi_win': g['stars_rem_total'], 'gal_stars_Pi_eff': g['stars_rem_eff_total'],
+                'gal_pbh_cons_Pi_win': g['pbh_cons_total'], 'gal_pbh_cons_Pi_eff': g['pbh_cons_eff_total'],
+                'gal_bh_noLeoI_Pi_win': g['bh_noLeoI_total'], 'gal_bh_noLeoI_Pi_eff': g['bh_noLeoI_eff_total'],
+                'cl_stars_ctrl_Pi_win': c['stars_rem_ctrl'], 'cl_stars_ctrl_Pi_eff': c['stars_rem_eff_ctrl'],
+                'cl_pbh_cons_ctrl_Pi_win': c['pbh_cons_ctrl'], 'cl_pbh_cons_ctrl_Pi_eff': c['pbh_cons_eff_ctrl'],
+                'cl_bh_noLeoI_ctrl_Pi_win': c['bh_noLeoI_ctrl'], 'cl_bh_noLeoI_ctrl_Pi_eff': c['bh_noLeoI_eff_ctrl'],
+            })
+    finally:
+        CONFIG_WINDOWS['2_gw'] = orig_win
+        PE_PRIOR_PROBS['2_gw'] = orig_ppe
     return rows
 
 
@@ -908,3 +1215,399 @@ def compute_sensitivity_suite(cr_data: dict, bounds: dict, gal: GalaxySISPopulat
             'ev_I_2gw_stars': res['environments']['galaxy']['event_prior_odds']['stars_rem']['I_2_gw'],
         })
     return rows
+
+
+def _fit_twopiece_normal(q05: float, q50: float, q95: float):
+    """Fit exact C^0-continuous two-piece normal matching published (5%, 50%, 95%) quantiles."""
+    def cdf(x, m, s1, s2):
+        w1 = s1 / (s1 + s2)
+        w2 = s2 / (s1 + s2)
+        if x < m:
+            return w1 * (1.0 + special.erf((x - m) / (np.sqrt(2.0) * s1)))
+        return w1 + w2 * special.erf((x - m) / (np.sqrt(2.0) * s2))
+
+    def res(p):
+        m, ls1, ls2 = p
+        s1, s2 = np.exp(ls1), np.exp(ls2)
+        return [cdf(q05, m, s1, s2) - 0.05, cdf(q50, m, s1, s2) - 0.50, cdf(q95, m, s1, s2) - 0.95]
+
+    s0 = (q95 - q05) / 3.29
+    sol = optimize.root(res, [q50, np.log(s0), np.log(s0)], tol=1e-13)
+    return float(sol.x[0]), float(np.exp(sol.x[1])), float(np.exp(sol.x[2]))
+
+
+@nb.njit(inline='always')
+def _tpn_pdf(x, m, s1, s2):
+    c = np.sqrt(2.0 / np.pi) / (s1 + s2)
+    z = (x - m) / (s1 if x < m else s2)
+    return c * np.exp(-0.5 * z * z)
+
+
+@nb.njit(inline='always')
+def _tpn_z(x, m, s1, s2):
+    return (x - m) / (s1 if x < m else s2)
+
+
+@nb.njit
+def _smooth_2img_eff_area(a, b, M_Lz_grid, N1, N2, cos_tab,
+                          m_lm2, s1_lm2, s2_lm2, m_dt2, s1_dt2, s2_dt2, rho=0.0):
+    """Exact source-plane importance-reweighted effective area int d^2y * p_mock(Lambda) / pi_PE(Lambda)."""
+    t0_ms = cr.T_E_1MSUN_MS
+    nM = len(M_Lz_grid)
+    A_eff = np.zeros(nM)
+    inv_pi_pe = 4.0 * 99.0  # 1 / [(1/4) * (1/99)] on log10(mu21) in [-2,2], dt21 in [1,100] ms
+    eta = max(0.05 * np.sqrt(abs(a)), 1e-4)
+    y1max = 3.5
+    y2max = max(4.0, 2.5 / np.sqrt(abs(a)) + 1.5)
+    u1max = np.arcsinh(y1max / eta)
+    u2max = np.arcsinh(y2max / eta)
+    du1 = u1max / N1
+    du2 = u2max / N2
+    inv_1mr2 = 1.0 / max(1.0 - rho * rho, 1e-6)
+    cop_norm = 1.0 / np.sqrt(max(1.0 - rho * rho, 1e-6))
+    for i in range(N1):
+        u1 = (i + 0.5) * du1
+        y1 = eta * np.sinh(u1)
+        dy1 = eta * np.cosh(u1) * du1
+        for j in range(N2):
+            u2 = (j + 0.5) * du2
+            y2 = eta * np.sinh(u2)
+            dy2 = eta * np.cosh(u2) * du2
+            da = 4.0 * dy1 * dy2
+            n, phis, mus, mns, _, _ = cr.solve_cr(y1, y2, a, b)
+            if n < 2:
+                continue
+            ne, ephi, emu, emn = cr._apply_coherent_merge(n, phis, mus, mns, cos_tab, 2.0, 22.0, 0.10, True)
+            if ne < 2:
+                continue
+            dp21 = ephi[1] - ephi[0]
+            if dp21 <= 0.0:
+                continue
+            mu21 = emu[1] / emu[0]
+            if not (0.01 <= mu21 <= 100.0):
+                continue
+            lm2 = np.log10(mu21)
+            pm2 = _tpn_pdf(lm2, m_lm2, s1_lm2, s2_lm2)
+            if pm2 < 1e-8:
+                continue
+            zm = _tpn_z(lm2, m_lm2, s1_lm2, s2_lm2)
+            for kM in range(nM):
+                dt21 = t0_ms * M_Lz_grid[kM] * dp21
+                if not (1.0 <= dt21 <= 100.0):
+                    continue
+                pdt = _tpn_pdf(dt21, m_dt2, s1_dt2, s2_dt2)
+                if pdt < 1e-8:
+                    continue
+                if rho != 0.0:
+                    zt = _tpn_z(dt21, m_dt2, s1_dt2, s2_dt2)
+                    cop = cop_norm * np.exp(-0.5 * (inv_1mr2 - 1.0) * (zm * zm + zt * zt) + rho * inv_1mr2 * zm * zt)
+                else:
+                    cop = 1.0
+                A_eff[kM] += da * (pm2 * pdt * cop * inv_pi_pe)
+    return A_eff
+
+
+@nb.njit
+def _smooth_3img_eff_area(a, b, M_Lz_grid, N1, N2, cos_tab,
+                          m_lm2, s1_lm2, s2_lm2, m_lm3, s1_lm3, s2_lm3,
+                          m_dt2, s1_dt2, s2_dt2, m_dt3, s1_dt3, s2_dt3,
+                          merge_dt_ms=2.0, res_max=0.10):
+    """Exact source-plane smooth 4D posterior reweighting for Type I 3-image SSD.
+
+    Returns three effective areas:
+      - A_in90: strictly inside the 90% NRSur box (100% coherently merged saddles)
+      - A_eff3: full smooth 4D mock posterior restricted to genuinely effective 3-image
+                waveforms (coherently merged saddles OR unmerged with faint 4th image mu41 < 0.01)
+      - A_3of4: full smooth 4D mock posterior including unmerged 4-image configurations
+                whose first 3 images land in the posterior (even if a 4th image has mu41 >= 0.01)
+    """
+    t0_ms = cr.T_E_1MSUN_MS
+    nM = len(M_Lz_grid)
+    A_in90 = np.zeros(nM)
+    A_eff3 = np.zeros(nM)
+    A_3of4 = np.zeros(nM)
+    inv_pi_pe = 4.0 * 4.0 * 99.0 * 99.0 * (9.0 / 2.0)
+    eta = max(0.05 * np.sqrt(abs(a)), 1e-4)
+    y1max = min(2.0, max(0.5, 6.0 * np.sqrt(abs(a)) + 0.05))
+    y2max = 2.0
+    u1max = np.arcsinh(y1max / eta)
+    u2max = np.arcsinh(y2max / eta)
+    du1 = u1max / N1
+    du2 = u2max / N2
+    for i in range(N1):
+        u1 = (i + 0.5) * du1
+        y1 = eta * np.sinh(u1)
+        dy1 = eta * np.cosh(u1) * du1
+        for j in range(N2):
+            u2 = (j + 0.5) * du2
+            y2 = eta * np.sinh(u2)
+            dy2 = eta * np.cosh(u2) * du2
+            da = 4.0 * dy1 * dy2
+            n, phis, mus, mns, _, _ = cr.solve_cr(y1, y2, a, b)
+            if n < 4:
+                continue
+            if not (mns[0] == mns[1] and mns[2] == mns[3] and mns[0] != mns[2]):
+                continue
+            dp21 = phis[1] - phis[0]
+            if dp21 <= 0.0:
+                continue
+            mu21 = abs(mus[1] / mus[0])
+            if not (0.01 <= mu21 <= 100.0):
+                continue
+            pm2 = _tpn_pdf(np.log10(mu21), m_lm2, s1_lm2, s2_lm2)
+            if pm2 < 1e-8:
+                continue
+            dp43 = phis[3] - phis[2]
+            s3 = np.sqrt(abs(mus[2]))
+            s4 = np.sqrt(abs(mus[3]))
+            phi3_c = (s3 * phis[2] + s4 * phis[3]) / (s3 + s4)
+            dp32_c = phi3_c - phis[1]
+            dp32_raw = phis[2] - phis[1]
+            mu41_raw = abs(mus[3] / mus[0])
+            for kM in range(nM):
+                T_ms = t0_ms * M_Lz_grid[kM]
+                dt21 = T_ms * dp21
+                if not (1.0 <= dt21 <= 100.0):
+                    continue
+                pdt2 = _tpn_pdf(dt21, m_dt2, s1_dt2, s2_dt2)
+                if pdt2 < 1e-8:
+                    continue
+                dt43 = T_ms * dp43
+                merged = False
+                if dt43 <= merge_dt_ms:
+                    _, mu3_eff, res = cr._merge_pair_coh(phis[2], mus[2], phis[3], mus[3], dt43, cos_tab, True)
+                    if res <= res_max:
+                        merged = True
+                        mu31_u = mu3_eff / abs(mus[0])
+                        dt32_u = T_ms * dp32_c
+                if not merged:
+                    mu31_u = abs(mus[2] / mus[0])
+                    dt32_u = T_ms * dp32_raw
+                if not (0.01 <= mu31_u <= 100.0) or not (1.0 <= dt32_u <= 100.0):
+                    continue
+                pm3 = _tpn_pdf(np.log10(mu31_u), m_lm3, s1_lm3, s2_lm3)
+                pdt3 = _tpn_pdf(dt32_u, m_dt3, s1_dt3, s2_dt3)
+                w = pm2 * pm3 * pdt2 * pdt3 * inv_pi_pe
+                if w > 1e-12:
+                    A_3of4[kM] += da * w
+                    if merged or mu41_raw < 0.01:
+                        A_eff3[kM] += da * w
+                    if (0.12 <= mu21 <= 0.49 and 0.01 <= mu31_u <= 0.09
+                            and 15.0 <= dt21 <= 28.0 and 28.0 <= dt32_u <= 45.0):
+                        A_in90[kM] += da * w
+    return A_in90, A_eff3, A_3of4
+
+
+def compute_smooth_posterior_reweighting(
+    bounds: dict, pop: BBHPopulation, gal: GalaxySISPopulation, cl: ClusterNFWPopulation,
+    N2: int = 300, N3: int = 350,
+) -> list[dict]:
+    """Compare uniform-box PE-prior normalization against exact continuous 2D/4D mock-posterior
+    importance reweighting calibrated to Liu et al. (2026) Table 1 medians and asymmetric 90% CIs.
+    """
+    cos_tab = cr.load_gw231123_band()['cos_tab']
+    m_lm2, s1_lm2, s2_lm2 = _fit_twopiece_normal(np.log10(0.12), np.log10(0.27), np.log10(0.49))
+    m_lm3, s1_lm3, s2_lm3 = _fit_twopiece_normal(np.log10(0.01), np.log10(0.04), np.log10(0.09))
+    m_dt2, s1_dt2, s2_dt2 = _fit_twopiece_normal(15.0, 22.0, 28.0)
+    m_dt3, s1_dt3, s2_dt3 = _fit_twopiece_normal(28.0, 38.0, 45.0)
+
+    mu_g2 = np.array([2.2, 4.0, 1.0/0.15, 10.0, 15.0, 22.0, 32.0, 48.0, 75.0, 100.0,
+                      125.0, 150.0, 180.0, 220.0, 320.0, 550.0, 1000.0])
+    lg2 = np.log10(mu_g2)
+    bg2, bc2, zl2 = _build_3img_mu_basis(pop, gal, cl, mu_g2)
+    m_star_g = np.geomspace(0.08, 30.0, 90)
+    df_star = chabrier_remnant_mass_pdf(m_star_g, 0.20, 27.0)
+    M2 = np.geomspace(10.0, 2000.0, 49)
+    fs2 = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_strict']) for M in M2])
+    fc2 = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_cons']) for M in M2])
+    fa2 = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_all']) for M in M2])
+    fn2 = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_noLeoI']) for M in M2])
+    M2_all = np.concatenate([M2, m_star_g])
+    B2 = 10.0 ** LIU2026_LOG10_B_2IMG_NRSUR
+    B3 = 10.0 ** LIU2026_LOG10_B_3IMG_NRSUR
+
+    rows = []
+    for rho in (0.0, 0.5, -0.5):
+        st_g = np.zeros(len(mu_g2))
+        st_c = np.zeros(len(mu_g2))
+        mg = np.zeros((len(mu_g2), len(M2)))
+        mc = np.zeros((len(mu_g2), len(M2)))
+        for im, mu_m in enumerate(mu_g2):
+            A_all = _smooth_2img_eff_area(1.0 / mu_m, 1.0, M2_all * (1.0 + zl2[im]), N2, N2, cos_tab,
+                                          m_lm2, s1_lm2, s2_lm2, m_dt2, s1_dt2, s2_dt2, rho=rho)
+            A_M = A_all[:len(M2)]
+            A_S = A_all[len(M2):]
+            k_tot = 0.5 * (1.0 - 1.0 / mu_m)
+            A_st = float(integrate.trapezoid(A_S * df_star, np.log(m_star_g)))
+            st_g[im] = (0.15 / np.pi) * mu_m * A_st
+            st_c[im] = (0.01 / np.pi) * mu_m * A_st
+            mg[im] = (max(0.0, k_tot - 0.15) / np.pi) * mu_m * A_M
+            mc[im] = (max(0.0, k_tot - 0.01) / np.pi) * mu_m * A_M
+
+        def _opt2(base, mat, fv, cut=None):
+            arr = base[:, None] * mat * fv[None, :]
+            vals = integrate.trapezoid(arr, lg2, axis=0) if cut is None else _trapz_up_to(arr, lg2, cut, axis=0)
+            j = int(np.argmax(vals))
+            return float(vals[j]), float(M2[j])
+
+        gal_st = float(integrate.trapezoid(bg2 * st_g, lg2))
+        cl_st_c = float(_trapz_up_to(bc2 * st_c, lg2, 2.0))
+        g_ps, _ = _opt2(bg2, mg, fs2)
+        g_pc, _ = _opt2(bg2, mg, fc2)
+        g_ba, _ = _opt2(bg2, mg, fa2)
+        g_bn, _ = _opt2(bg2, mg, fn2)
+        c_ps, _ = _opt2(bc2, mc, fs2, cut=2.0)
+        c_pc, _ = _opt2(bc2, mc, fc2, cut=2.0)
+        c_ba, _ = _opt2(bc2, mc, fa2, cut=2.0)
+        c_bn, _ = _opt2(bc2, mc, fn2, cut=2.0)
+        rows.append({
+            'model': f'2img_smooth_rho_{rho:+.1f}', 'log10_B_ref': LIU2026_LOG10_B_2IMG_NRSUR,
+            'gal_Pi_eff_stars': gal_st, 'gal_O_stars': gal_st * B2,
+            'gal_Pi_eff_pbh_strict': g_ps, 'gal_O_pbh_strict': g_ps * B2,
+            'gal_Pi_eff_pbh_cons': g_pc, 'gal_O_pbh_cons': g_pc * B2,
+            'gal_Pi_eff_bh_all': g_ba, 'gal_O_bh_all': g_ba * B2,
+            'gal_Pi_eff_bh_noLeoI': g_bn, 'gal_O_bh_noLeoI': g_bn * B2,
+            'cl_ctrl_Pi_eff_stars': cl_st_c, 'cl_ctrl_O_stars': cl_st_c * B2,
+            'cl_ctrl_Pi_eff_pbh_strict': c_ps, 'cl_ctrl_O_pbh_strict': c_ps * B2,
+            'cl_ctrl_Pi_eff_pbh_cons': c_pc, 'cl_ctrl_O_pbh_cons': c_pc * B2,
+            'cl_ctrl_Pi_eff_bh_all': c_ba, 'cl_ctrl_O_bh_all': c_ba * B2,
+            'cl_ctrl_Pi_eff_bh_noLeoI': c_bn, 'cl_ctrl_O_bh_noLeoI': c_bn * B2,
+        })
+
+    # Smooth 4D posterior reweighting for 3-image Type I SSD (in-90% box, eff-3-img tails, and 3-of-4 tails)
+    mu_g3 = np.array([25.0, 40.0, 60.0, 75.0, 90.0, 100.0, 125.0, 150.0, 180.0, 220.0, 260.0, 300.0, 380.0, 500.0, 700.0])
+    lg3 = np.log10(mu_g3)
+    bg3, bc3, zl3 = _build_3img_mu_basis(pop, gal, cl, mu_g3)
+    M3 = np.geomspace(50.0, 2000.0, 55)
+    fs3 = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_strict']) for M in M3])
+    fc3 = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_cons']) for M in M3])
+    fa3 = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_all']) for M in M3])
+    fn3 = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_noLeoI']) for M in M3])
+    M3_all = np.concatenate([M3, m_star_g])
+    st3_g9 = np.zeros(len(mu_g3))
+    st3_ge = np.zeros(len(mu_g3))
+    st3_g4 = np.zeros(len(mu_g3))
+    mg3_9 = np.zeros((len(mu_g3), len(M3)))
+    mg3_e = np.zeros((len(mu_g3), len(M3)))
+    mg3_4 = np.zeros((len(mu_g3), len(M3)))
+    mc3_9 = np.zeros((len(mu_g3), len(M3)))
+    mc3_e = np.zeros((len(mu_g3), len(M3)))
+    mc3_4 = np.zeros((len(mu_g3), len(M3)))
+    for im, mu_m in enumerate(mu_g3):
+        A9, Ae, A4 = _smooth_3img_eff_area(
+            1.0 / mu_m, 1.0, M3_all * (1.0 + zl3[im]), N3, N3, cos_tab,
+            m_lm2, s1_lm2, s2_lm2, m_lm3, s1_lm3, s2_lm3,
+            m_dt2, s1_dt2, s2_dt2, m_dt3, s1_dt3, s2_dt3,
+        )
+        k_tot = 0.5 * (1.0 - 1.0 / mu_m)
+        st3_g9[im] = (0.15 / np.pi) * mu_m * float(integrate.trapezoid(A9[len(M3):] * df_star, np.log(m_star_g)))
+        st3_ge[im] = (0.15 / np.pi) * mu_m * float(integrate.trapezoid(Ae[len(M3):] * df_star, np.log(m_star_g)))
+        st3_g4[im] = (0.15 / np.pi) * mu_m * float(integrate.trapezoid(A4[len(M3):] * df_star, np.log(m_star_g)))
+        mg3_9[im] = (max(0.0, k_tot - 0.15) / np.pi) * mu_m * A9[:len(M3)]
+        mg3_e[im] = (max(0.0, k_tot - 0.15) / np.pi) * mu_m * Ae[:len(M3)]
+        mg3_4[im] = (max(0.0, k_tot - 0.15) / np.pi) * mu_m * A4[:len(M3)]
+        mc3_9[im] = (max(0.0, k_tot - 0.01) / np.pi) * mu_m * A9[:len(M3)]
+        mc3_e[im] = (max(0.0, k_tot - 0.01) / np.pi) * mu_m * Ae[:len(M3)]
+        mc3_4[im] = (max(0.0, k_tot - 0.01) / np.pi) * mu_m * A4[:len(M3)]
+
+    for tag, st_a, mg_u, mc_u in [
+        ('3img_smooth_in90', st3_g9, mg3_9, mc3_9),
+        ('3img_smooth_all_eff3', st3_ge, mg3_e, mc3_e),
+        ('3img_smooth_all_3of4', st3_g4, mg3_4, mc3_4),
+    ]:
+        def _opt3(base, mat, fv, cut=None):
+            arr = base[:, None] * mat * fv[None, :]
+            vals = integrate.trapezoid(arr, lg3, axis=0) if cut is None else _trapz_up_to(arr, lg3, cut, axis=0)
+            j = int(np.argmax(vals))
+            return float(vals[j]), float(M3[j])
+
+        gs = float(integrate.trapezoid(bg3 * st_a, lg3))
+        cs = float(_trapz_up_to(bc3 * (st_a * (0.01 / 0.15)), lg3, 2.0))
+        g_ps, _ = _opt3(bg3, mg_u, fs3)
+        g_pc, _ = _opt3(bg3, mg_u, fc3)
+        g_ba, _ = _opt3(bg3, mg_u, fa3)
+        g_bn, _ = _opt3(bg3, mg_u, fn3)
+        c_ps, _ = _opt3(bc3, mc_u, fs3, cut=2.0)
+        c_pc, _ = _opt3(bc3, mc_u, fc3, cut=2.0)
+        c_ba, _ = _opt3(bc3, mc_u, fa3, cut=2.0)
+        c_bn, _ = _opt3(bc3, mc_u, fn3, cut=2.0)
+        rows.append({
+            'model': tag, 'log10_B_ref': LIU2026_LOG10_B_3IMG_NRSUR,
+            'gal_Pi_eff_stars': gs, 'gal_O_stars': gs * B3,
+            'gal_Pi_eff_pbh_strict': g_ps, 'gal_O_pbh_strict': g_ps * B3,
+            'gal_Pi_eff_pbh_cons': g_pc, 'gal_O_pbh_cons': g_pc * B3,
+            'gal_Pi_eff_bh_all': g_ba, 'gal_O_bh_all': g_ba * B3,
+            'gal_Pi_eff_bh_noLeoI': g_bn, 'gal_O_bh_noLeoI': g_bn * B3,
+            'cl_ctrl_Pi_eff_stars': cs, 'cl_ctrl_O_stars': cs * B3,
+            'cl_ctrl_Pi_eff_pbh_strict': c_ps, 'cl_ctrl_O_pbh_strict': c_ps * B3,
+            'cl_ctrl_Pi_eff_pbh_cons': c_pc, 'cl_ctrl_O_pbh_cons': c_pc * B3,
+            'cl_ctrl_Pi_eff_bh_all': c_ba, 'cl_ctrl_O_bh_all': c_ba * B3,
+            'cl_ctrl_Pi_eff_bh_noLeoI': c_bn, 'cl_ctrl_O_bh_noLeoI': c_bn * B3,
+        })
+    return rows
+
+
+def compute_mean_mu1_feedback_check(
+    cr_data: dict, bounds: dict, pop: BBHPopulation,
+    gal: GalaxySISPopulation, cl: ClusterNFWPopulation,
+) -> dict:
+    """Quantify the effect of feeding <|mu_1|/|mu_macro|> (mean_mu1_2gw) back into mu_tot."""
+    mu_grid = cr_data['mu_grid']
+    lgmu = np.log10(mu_grid)
+    zs_grid = np.linspace(0.05, 5.5, 40)
+    tau_cl10 = np.array([cl.tau_mu_gt_10(z, 10.0) for z in zs_grid])
+    zl_mean = np.array([
+        float(integrate.trapezoid(
+            np.linspace(0, z, 60) * gal.p_zl_given_zs_sl(np.linspace(0, z, 60), z),
+            np.linspace(0, z, 60)
+        )) for z in zs_grid
+    ])
+    sr_base = np.zeros(len(mu_grid))
+    sr_fb = np.zeros(len(mu_grid))
+    dtau_g = np.zeros(len(mu_grid))
+    dtau_c = np.zeros(len(mu_grid))
+    zl_g = np.zeros(len(mu_grid))
+    mean_m1_arr = np.ones(len(mu_grid))
+    for im, mu_m in enumerate(mu_grid):
+        h = cr_data['I']['h_2gw'][im]
+        m1 = cr_data['I']['mean_mu1_2gw'][im]
+        mm1 = float(np.sum(h * m1) / max(np.sum(h), 1e-30)) if np.sum(h) > 0 else 1.0
+        mean_m1_arr[im] = mm1
+        s0, _, z0, _, _ = source_prior_ratio_at_mu(pop, mu_m)
+        s1, _, z1, _, _ = source_prior_ratio_at_mu(pop, mu_m * mm1)
+        sr_base[im] = s0
+        sr_fb[im] = s1
+        dtau_g[im] = mu_m * float(gal.dtau_dmu(mu_m, z0, 'I'))
+        dtau_c[im] = (mu_m * 0.5 * 2.0 * float(np.interp(z0, zs_grid, tau_cl10)) * 100.0 / mu_m**3) if mu_m >= 5.0 else 0.0
+        zl_g[im] = float(np.interp(z0, zs_grid, zl_mean))
+    m_g = np.geomspace(0.08, 30.0, 120)
+    df_s = chabrier_remnant_mass_pdf(m_g, 0.20, 27.0)
+    M_sc = np.geomspace(1.0, 1e4, 49)
+    fc = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_cons']) for M in M_sc])
+    fn = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_noLeoI']) for M in M_sc])
+    p_st_g = np.array([1.0 - np.exp(-embedded_tau_at_mu_vec(cr_data, im, 'I', 0.15, zl_g[im:im+1], m_g, df_s, '2_gw')[0]) for im in range(len(mu_grid))])
+    p_st_c = np.array([1.0 - np.exp(-embedded_tau_at_mu_vec(cr_data, im, 'I', 0.01, zl_g[im:im+1], m_g, df_s, '2_gw')[0]) for im in range(len(mu_grid))])
+    tu_g = np.array([embedded_tau_mono_vec(cr_data, im, 'I', max(0.0, float(cr_data['I']['kappa'][im]) - 0.15), zl_g[im:im+1], M_sc, '2_gw')[0] for im in range(len(mu_grid))])
+    tu_c = np.array([embedded_tau_mono_vec(cr_data, im, 'I', max(0.0, float(cr_data['I']['kappa'][im]) - 0.01), zl_g[im:im+1], M_sc, '2_gw')[0] for im in range(len(mu_grid))])
+    b0_g, b1_g = np.log(10.0) * dtau_g * sr_base, np.log(10.0) * dtau_g * sr_fb
+    b0_c, b1_c = np.log(10.0) * dtau_c * sr_base, np.log(10.0) * dtau_c * sr_fb
+
+    def _ratio_opt(b0, b1, tu, fv, cut=None):
+        p = 1.0 - np.exp(-tu * fv[None, :])
+        v0 = integrate.trapezoid(b0[:, None] * p, lgmu, axis=0) if cut is None else _trapz_up_to(b0[:, None] * p, lgmu, cut, axis=0)
+        v1 = integrate.trapezoid(b1[:, None] * p, lgmu, axis=0) if cut is None else _trapz_up_to(b1[:, None] * p, lgmu, cut, axis=0)
+        return float(np.max(v1) / max(np.max(v0), 1e-300))
+
+    st_g_r = float(integrate.trapezoid(b1_g * p_st_g, lgmu) / max(integrate.trapezoid(b0_g * p_st_g, lgmu), 1e-300))
+    st_c_r = float(_trapz_up_to(b1_c * p_st_c, lgmu, 2.0) / max(_trapz_up_to(b0_c * p_st_c, lgmu, 2.0), 1e-300))
+    return {
+        'mean_mu1_2gw_mu10': float(mean_m1_arr[np.argmin(np.abs(mu_grid - 10.0))]),
+        'mean_mu1_2gw_mu100': float(mean_m1_arr[np.argmin(np.abs(mu_grid - 100.0))]),
+        'mean_mu1_2gw_mu220': float(mean_m1_arr[np.argmin(np.abs(mu_grid - 220.0))]),
+        'gal_I_2gw_stars_ratio': st_g_r,
+        'gal_I_2gw_pbh_cons_ratio': _ratio_opt(b0_g, b1_g, tu_g, fc),
+        'gal_I_2gw_bh_noLeoI_ratio': _ratio_opt(b0_g, b1_g, tu_g, fn),
+        'cl_I_ctrl_2gw_stars_ratio': st_c_r,
+        'cl_I_ctrl_2gw_pbh_cons_ratio': _ratio_opt(b0_c, b1_c, tu_c, fc, cut=2.0),
+        'cl_I_ctrl_2gw_bh_noLeoI_ratio': _ratio_opt(b0_c, b1_c, tu_c, fn, cut=2.0),
+    }

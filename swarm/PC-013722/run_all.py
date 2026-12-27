@@ -5,18 +5,23 @@ Usage:
     python3 run_all.py
 
 Outputs (all in outputs/ and figures/):
-  - summary.json                 (all main numbers, controlled dilute splits, convergence, sensitivity)
+  - summary.json                 (all main numbers, controlled dilute splits, PE-normalized odds, 3-img exact, convergence)
   - chang_refsdal_convergence.csv
   - conditional_vs_mu_galaxy.csv
   - conditional_vs_mu_cluster.csv
   - gw231123_vs_mu.csv
+  - two_image_box_invariance.csv
+  - smooth_posterior_reweighting.csv
+  - coherent_saddle_benchmark.csv
+  - three_image_corner_check.csv
+  - three_image_merging_sensitivity.csv
+  - three_image_box_sensitivity.csv
+  - asymptotic_3img_check.csv
+  - mc_convergence.csv
   - stellar_field_results.csv
   - stellar_field_convergence.csv
   - sensitivity_table.csv
   - mass_sheet_sensitivity.csv
-  - asymptotic_3img_check.csv
-  - three_image_corner_check.csv
-  - three_image_box_sensitivity.csv
   - embedded_binary_check.json
   - figures/fig1_conditional_vs_mu.png
   - figures/fig2_gw231123_prior_odds_vs_mu.png
@@ -66,18 +71,23 @@ def main():
     gal = cp.GalaxySISPopulation()
     cl = cp.ClusterNFWPopulation()
     bounds = po.load_pbh_bh_bounds()
+    cos_tab = cr.load_gw231123_band()['cos_tab']
 
     # 1. Exact Chang-Refsdal grid across log-spaced mu_macro in [2.2, 1000]
-    # Include exact kappa_*|mu| = 1 boundaries: mu = 1/0.15 = 6.6667 (galaxy) and mu = 100 (cluster)!
-    print("[2/7] Generating exact Chang-Refsdal cross-section grid (N=600x600, smooth sinh quadrature, 19 mu points)...")
+    # Include exact kappa_*|mu|=1 boundaries (6.6667 galaxy, 100 cluster) and dense [75, 320] coverage for merged 3_full
+    print("[2/7] Generating Chang-Refsdal cross-section grid with coherent image merging (N=600x600, sinh, 24 mu points)...")
     mu_grid = np.array([
         2.2, 2.6, 3.2, 4.0, 5.0, 1.0 / 0.15, 7.0, 10.0, 15.0, 22.0,
-        32.0, 48.0, 75.0, 100.0, 150.0, 220.0, 320.0, 550.0, 1000.0
+        32.0, 48.0, 75.0, 85.0, 100.0, 125.0, 150.0, 180.0, 220.0,
+        260.0, 290.0, 320.0, 550.0, 1000.0
     ])
-    cr_data = cr.generate_cr_grid(mu_grid, N1=600, N2=600, n_bins=72, use_sinh=True)
+    cr_data = cr.generate_cr_grid(
+        mu_grid, N1=600, N2=600, n_bins=72, use_sinh=True,
+        use_coherent_merge=True, merge_dt_ms=2.0, res_max=0.10, use_band=True
+    )
 
-    # 2. Grid & domain convergence table (INCLUDING high-mu=100, 320 checks & finer N=1200x1200!)
-    print("[3/7] Running Chang-Refsdal convergence, exact 3-image corner, and rounding-box checks...")
+    # 2. Grid & domain convergence table (including peak merged 3_full at mu=180, 220!)
+    print("[3/7] Running Chang-Refsdal convergence, coherent-saddle benchmark, and exact 3-image scans...")
     bins_conv = np.geomspace(1e-2, 300.0, 73)
     m_grid_conv = np.geomspace(0.08, 30.0, 120)
     df_star_conv = po.chabrier_remnant_mass_pdf(m_grid_conv, f_rem_mass=0.20, m_bh_max=27.0)
@@ -85,13 +95,16 @@ def main():
     dl_c = np.diff(lb_c)
     T_ms_c = cp.T_E_1MSUN * 1e3 * 2.0 * m_grid_conv  # z_L = 1.0 diagnostic
     conv_rows = []
-    for br, mu_c in [('I', 30.0), ('I', 75.0), ('I', 100.0), ('I', 320.0), ('II', 30.0)]:
+    for br, mu_c in [('I', 30.0), ('I', 100.0), ('I', 180.0), ('I', 220.0), ('I', 320.0), ('II', 30.0)]:
         k = 0.5 * (1.0 - 1.0 / mu_c) if br == 'I' else 0.5 * (1.0 + 1.0 / mu_c)
         a = 1.0 - 2.0 * k
         y1m = 3.5 if br == 'I' else max(4.0, 2.5 / np.sqrt(abs(a)) + 1.5)
         y2m = max(4.0, 2.5 / np.sqrt(abs(a)) + 1.5) if br == 'I' else 3.5
         for N in [150, 300, 600, 1200]:
-            r = cr.compute_cr_catalog(a, 1.0, y1m, y2m, N, N, bins_conv, use_sinh=True)
+            r = cr.compute_cr_catalog(
+                a, 1.0, y1m, y2m, N, N, bins_conv, use_sinh=True,
+                use_coherent_merge=True, merge_dt_ms=2.0, res_max=0.10, use_band=True, cos_tab=cos_tab
+            )
             A_m2 = po.integrate_binned_dphi_vec(r[2], lb_c, dl_c, 15.0 / T_ms_c, 28.0 / T_ms_c)
             tau2 = (0.15 / np.pi) * mu_c * float(np.trapezoid(A_m2 * df_star_conv, np.log(m_grid_conv)))
             A_m3 = po.integrate_binned_dphi_vec(r[5], lb_c, dl_c, 15.0 / T_ms_c, 28.0 / T_ms_c)
@@ -106,7 +119,10 @@ def main():
                 'A_3dss': float(r[11]), 'A_3dss_r': float(r[12]), 'max_r_dss': float(r[14]),
             })
         # Doubled domain check at N=600
-        r2 = cr.compute_cr_catalog(a, 1.0, 2.0 * y1m, 2.0 * y2m, 600, 600, bins_conv, use_sinh=True)
+        r2 = cr.compute_cr_catalog(
+            a, 1.0, 2.0 * y1m, 2.0 * y2m, 600, 600, bins_conv, use_sinh=True,
+            use_coherent_merge=True, merge_dt_ms=2.0, res_max=0.10, use_band=True, cos_tab=cos_tab
+        )
         A_m2 = po.integrate_binned_dphi_vec(r2[2], lb_c, dl_c, 15.0 / T_ms_c, 28.0 / T_ms_c)
         tau2 = (0.15 / np.pi) * mu_c * float(np.trapezoid(A_m2 * df_star_conv, np.log(m_grid_conv)))
         A_m3 = po.integrate_binned_dphi_vec(r2[5], lb_c, dl_c, 15.0 / T_ms_c, 28.0 / T_ms_c)
@@ -122,69 +138,69 @@ def main():
         })
     write_csv(os.path.join(OUT_DIR, 'chang_refsdal_convergence.csv'), conv_rows)
 
-    # Exact closed-form 3-image corner verification, rounding sensitivity, erratum check, and off-axis check
+    # Coherent-saddle waveform benchmark: reviewer point a/b=0.00505, y1=0.054, sweeping y2
+    bench_rows = [
+        cr.verify_coherent_point(0.00505, 0.054, y2, dt21_ms=22.0)
+        for y2 in (0.0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.07, 0.10, 0.15, 0.20, 0.30)
+    ]
+    write_csv(os.path.join(OUT_DIR, 'coherent_saddle_benchmark.csv'), bench_rows)
+
+    # Exact closed-form y2=0 corner verification (merged saddles vs unmerged comparison)
     corner_rows = []
-    for label, m21, m31 in [
-        ('NRSur_exact_corner',     0.490, 0.0100),
-        ('NRSur_mu21_0p495_edge',  0.495, 0.0100),
-        ('NRSur_mu31_0p0095_edge', 0.490, 0.0095),
-        ('NRSur_round_2dec_edge',  0.495, 0.0050),
-        ('NRSur_mu21_0p500_edge',  0.500, 0.0100),
-        ('XPNR_mu21_0p520_edge',   0.520, 0.0100),
-        ('Relaxed_corner',         0.520, 0.0050),
-        ('NRSur_median',           0.270, 0.0400),
+    for label, m21, m31, mrg in [
+        ('NRSur_exact_corner_merged',   0.490, 0.010, True),
+        ('NRSur_edge_0p49_0p02_merged', 0.490, 0.020, True),
+        ('NRSur_edge_0p49_0p04_merged', 0.490, 0.040, True),
+        ('NRSur_mid_0p40_0p01_merged',  0.400, 0.010, True),
+        ('NRSur_0p48_0p015_merged',     0.480, 0.015, True),
+        ('NRSur_median_merged',         0.270, 0.040, True),
+        ('NRSur_round_2dec_merged',     0.495, 0.005, True),
+        ('Relaxed_XPNR_corner_merged',  0.520, 0.005, True),
+        ('NRSur_exact_corner_unmerged', 0.490, 0.010, False),
+        ('NRSur_median_unmerged',       0.270, 0.040, False),
     ]:
-        c = cr.exact_type1_corner(m21, m31)
+        c = cr.exact_type1_corner(m21, m31, merged_saddles=mrg)
         corner_rows.append({
-            'case': label, 'y2': 0.0, 'a_over_b': c['a_over_b'], 'mu_SIS': 1.0 / c['a_over_b'],
-            'y1': c['y1'], 'mu21': c['mu21'], 'mu31': c['mu31'],
+            'case': label, 'merged_saddles': mrg, 'y2': 0.0,
+            'a_over_b': c['a_over_b'], 'mu_SIS': 1.0 / c['a_over_b'],
+            'y1': c['y1'], 'mu21': c['mu21'],
+            'mu31_single': c['mu31'], 'mu31_eff': c['mu31_eff'],
             'dphi21': c['dphi21'], 'dphi32': c['dphi32'], 'r': c['r'],
-        })
-    # Erratum check at previously misquoted a/b = 0.013167 with mu21 = 0.49 on y2 = 0:
-    _, c_err = cr.find_y1_for_mu21_y2zero(0.013167, 0.49)
-    corner_rows.append({
-        'case': 'erratum_check_ab_0p013167', 'y2': 0.0, 'a_over_b': c_err['a_over_b'],
-        'mu_SIS': 1.0 / c_err['a_over_b'], 'y1': c_err['y1'], 'mu21': c_err['mu21'],
-        'mu31': c_err['mu31'], 'dphi21': c_err['dphi21'], 'dphi32': c_err['dphi32'], 'r': c_err['r'],
-    })
-    # Off-axis y2 > 0 check keeping (mu21, mu31) = (0.49, 0.01) exact:
-    for row_oa in cr.check_off_axis_corner(0.49, 0.01, y2_vals=(1e-3, 1e-2, 5e-2, 0.1, 0.2, 0.5)):
-        corner_rows.append({
-            'case': f"off_axis_y2_{row_oa['y2']:.4g}", 'y2': row_oa['y2'],
-            'a_over_b': row_oa['a_over_b'], 'mu_SIS': row_oa['mu_SIS'],
-            'y1': row_oa['y1'], 'mu21': row_oa['mu21'], 'mu31': row_oa['mu31'],
-            'dphi21': row_oa['dphi21'], 'dphi32': row_oa['dphi32'], 'r': row_oa['r'],
+            'M_Lz_22ms': 22.0 / (cr.T_E_1MSUN_MS * c['dphi21']),
         })
     r1_thresholds = cr.find_r1_thresholds()
     write_csv(os.path.join(OUT_DIR, 'three_image_corner_check.csv'), corner_rows)
 
-    # Ultra-fine smooth sinh-coordinate scan near a/b = 0.01332 (mu_macro ~ 75.1) for exact vs rounding vs relaxed boxes
+    # Fine smooth sinh-coordinate scan across a/b comparing coherent-merged vs unmerged exact NRSur box
     asymp_rows = []
-    for a_t in [0.10, 0.05, 0.03, 0.02, 0.015, 0.01332, 0.012, 0.010, 0.007, 0.003, 0.001]:
+    for a_t in [0.10, 0.05, 0.03, 0.02, 0.015, 0.01325, 0.012, 0.010, 0.007, 0.00505, 0.004, 0.00335, 0.0025, 0.001]:
         y2_scan = max(4.0, 2.5 / np.sqrt(a_t) + 1.5)
-        r_ex = cr.compute_cr_catalog(a_t, 1.0, 3.5, y2_scan, 900, 900, bins_conv,
-                                     m21_lo=0.12, m21_hi=0.49, m31_lo=0.01, m31_hi=0.09, r_lo=1.0, r_hi=3.0,
-                                     use_sinh=True)
-        r_ed = cr.compute_cr_catalog(a_t, 1.0, 3.5, y2_scan, 800, 800, bins_conv,
-                                     m21_lo=0.12, m21_hi=0.495, m31_lo=0.01, m31_hi=0.09, r_lo=1.0, r_hi=3.0,
-                                     use_sinh=True)
-        r_rl = cr.compute_cr_catalog(a_t, 1.0, 3.5, y2_scan, 800, 800, bins_conv,
-                                     m21_lo=0.10, m21_hi=0.52, m31_lo=0.005, m31_hi=0.10, r_lo=1.0, r_hi=3.0,
-                                     use_sinh=True)
+        r_mrg = cr.compute_cr_catalog(
+            a_t, 1.0, 3.5, y2_scan, 750, 750, bins_conv,
+            m21_lo=0.12, m21_hi=0.49, m31_lo=0.01, m31_hi=0.09, r_lo=1.0, r_hi=3.0,
+            use_sinh=True, use_coherent_merge=True, merge_dt_ms=2.0, res_max=0.10, use_band=True, cos_tab=cos_tab
+        )
+        r_unm = cr.compute_cr_catalog(
+            a_t, 1.0, 3.5, y2_scan, 600, 600, bins_conv,
+            m21_lo=0.12, m21_hi=0.49, m31_lo=0.01, m31_hi=0.09, r_lo=1.0, r_hi=3.0,
+            use_sinh=True, use_coherent_merge=False, cos_tab=cos_tab
+        )
         asymp_rows.append({
             'a_over_b': a_t, 'mu_SIS': 1.0 / a_t,
-            'A_3ssd_NRSur90': float(r_ex[5].sum()),
-            'A_3full_NRSur90': float(r_ex[6].sum()),
-            'max_r_NRSur90': float(r_ex[13]),
-            'A_3full_mu21_0p495': float(r_ed[6].sum()),
-            'max_r_mu21_0p495': float(r_ed[13]),
-            'A_3ssd_relaxed': float(r_rl[5].sum()),
-            'A_3full_relaxed': float(r_rl[6].sum()),
-            'max_r_relaxed': float(r_rl[13]),
+            'A_3ssd_merged': float(r_mrg[5].sum()),
+            'A_3full_merged': float(r_mrg[6].sum()),
+            'max_r_merged': float(r_mrg[13]),
+            'A_3ssd_unmerged': float(r_unm[5].sum()),
+            'A_3full_unmerged': float(r_unm[6].sum()),
+            'max_r_unmerged': float(r_unm[13]),
         })
     write_csv(os.path.join(OUT_DIR, 'asymptotic_3img_check.csv'), asymp_rows)
 
-    box_sens_rows = po.compute_three_image_box_sensitivity(bounds, pop, gal, cl, N1=600, N2=500)
+    # Exact physical-mass-dependent 3-image merged-saddle prior odds, merging-criterion sensitivity, & box sensitivity
+    exact_3img = po.compute_exact_3img_odds(bounds, pop, gal, cl, N1=500, N2=500, merge_dt_ms=2.0, res_max=0.10, use_band=True)
+    merge_sens_rows = po.compute_three_image_merging_sensitivity(bounds, pop, gal, cl, N1=400, N2=400)
+    write_csv(os.path.join(OUT_DIR, 'three_image_merging_sensitivity.csv'), merge_sens_rows)
+    box_sens_rows = po.compute_three_image_box_sensitivity(bounds, pop, gal, cl, N1=450, N2=450)
     write_csv(os.path.join(OUT_DIR, 'three_image_box_sensitivity.csv'), box_sens_rows)
 
     # 3. Conditional tables vs mu_macro (galaxy & cluster)
@@ -196,19 +212,23 @@ def main():
     write_csv(os.path.join(OUT_DIR, 'conditional_vs_mu_galaxy.csv'), gal_rows)
     write_csv(os.path.join(OUT_DIR, 'conditional_vs_mu_cluster.csv'), cl_rows)
 
-    # 4. Marginal & GW231123-conditioned prior odds (with MC convergence check + O4high check)
-    print("[5/7] Computing marginal event-level and GW231123-conditioned prior odds...")
+    # 4. Marginal & GW231123-conditioned prior odds (with MC convergence, O4high, & 2-img box invariance)
+    print("[5/7] Computing marginal event-level, GW231123-conditioned, and PE-normalized prior odds...")
     iso_bm = po.compute_isolated_pm_benchmarks(pop, bounds)
     main_res = po.compute_marginal_and_gw231123_odds(
         cr_data, bounds, pop, det_lo, gal, cl,
         kappa_star_gal=0.15, kappa_star_cl=0.01, n_mc_event=80000, n_z_sl=40, seed=202612
     )
-    # Also check O4high PSD sensitivity for event-level odds
     o4h_res = po.compute_marginal_and_gw231123_odds(
         cr_data, bounds, pop, det_hi, gal, cl,
         kappa_star_gal=0.15, kappa_star_cl=0.01, n_mc_event=40000, n_z_sl=30, seed=202613
     )
-    # MC convergence table for event-level odds (10k, 40k, 80k, 160k -> finer beyond relied-upon 80k!)
+    two_box_inv_rows = po.compute_two_image_box_invariance(bounds, pop, det_lo, gal, cl, mu_grid, N1=350, N2=350)
+    write_csv(os.path.join(OUT_DIR, 'two_image_box_invariance.csv'), two_box_inv_rows)
+    smooth_post_rows = po.compute_smooth_posterior_reweighting(bounds, pop, gal, cl, N2=300, N3=350)
+    write_csv(os.path.join(OUT_DIR, 'smooth_posterior_reweighting.csv'), smooth_post_rows)
+    mu1_fb = po.compute_mean_mu1_feedback_check(cr_data, bounds, pop, gal, cl)
+
     mc_conv_rows = []
     for nmc, nz in [(10000, 20), (40000, 30), (80000, 40), (160000, 60)]:
         rc = po.compute_marginal_and_gw231123_odds(
@@ -227,7 +247,6 @@ def main():
         })
     write_csv(os.path.join(OUT_DIR, 'mc_convergence.csv'), mc_conv_rows)
 
-    # Save gw231123 differential vs mu table (including kappa_*|mu| and controlled-dilute flag)
     gw_mu_rows = []
     for env in ('galaxy', 'cluster'):
         for br in ('I', 'II'):
@@ -254,13 +273,12 @@ def main():
                 })
     write_csv(os.path.join(OUT_DIR, 'gw231123_vs_mu.csv'), gw_mu_rows)
 
-    # Sensitivity suite & mass-sheet sensitivity (kappa/gamma = 0.5, 1.0, 1.5)
     sens_rows = po.compute_sensitivity_suite(cr_data, bounds, gal, cl)
     write_csv(os.path.join(OUT_DIR, 'sensitivity_table.csv'), sens_rows)
 
     ms_rows = []
     for cog in (0.5, 1.0, 1.5):
-        cr_ms = cr.generate_cr_grid(mu_grid, N1=250, N2=250, n_bins=72, kappa_over_gamma=cog)
+        cr_ms = cr.generate_cr_grid(mu_grid, N1=250, N2=250, n_bins=72, kappa_over_gamma=cog, use_coherent_merge=True)
         res_ms = po.compute_marginal_and_gw231123_odds(
             cr_ms, bounds, pop, det_lo, gal, cl,
             kappa_star_gal=0.15, n_mc_event=10000, n_z_sl=20, seed=555
@@ -274,15 +292,14 @@ def main():
             'I_2gw_bh_all': g['I']['configs']['2_gw']['bh_all_total'],
             'I_3ssd_stars': g['I']['configs']['3_ssd']['stars_rem_total'],
             'I_3ssd_bh_all': g['I']['configs']['3_ssd']['bh_all_total'],
+            'I_3full_bh_all': g['I']['configs']['3_full']['bh_all_total'],
+            'I_3full_bh_noLeoI': g['I']['configs']['3_full']['bh_noLeoI_total'],
         })
     write_csv(os.path.join(OUT_DIR, 'mass_sheet_sensitivity.csv'), ms_rows)
 
-    # 5. Non-dilute multi-star field simulations (galaxy & cluster + hybrid PBH+stars + convergence + binary check!)
+    # 5. Non-dilute multi-star field simulations
     print("[6/7] Running exact multi-star embedded field simulations (non-dilute regime)...")
-    # Check posterior clamp margin with max_imgs=1024; re-run only polished outputs here via patch script if needed
-    # (run_all.py already passes default max_imgs=1024 from stellar_field.py)
     sf_rows = []
-    # Galaxy stellar field (kappa_*=0.15, Chabrier + 20% remnants up to 27 Msun)
     for br in ('I', 'II'):
         for mu_m in [3.0, 5.0, 10.0, 20.0, 50.0, 100.0]:
             r = sf.simulate_stellar_field(
@@ -290,20 +307,17 @@ def main():
                 z_L=0.5, grid_n=120, r_pad_sigma=4.0, max_stars=3000, seed=1000 + int(mu_m)
             )
             sf_rows.append(dict(label=f'gal_k0.15_{br}', **r))
-    # Dedicated GW231123-peak redshift check at mu=100, <z_L>=1.274 (corresponding to z_S=4.28), n_real=300
     r_peak = sf.simulate_stellar_field(
         100.0, 'I', 0.15, n_real=300, mass_mode='chabrier_rem', m_bh_max=27.0,
         z_L=1.274, grid_n=120, r_pad_sigma=4.0, max_stars=3000, seed=1127
     )
     sf_rows.append(dict(label='gal_k0.15_I_zL1p27', **r_peak))
-    # Cluster stellar field (kappa_*=0.01)
     for mu_m in [10.0, 30.0, 100.0, 300.0]:
         r = sf.simulate_stellar_field(
             mu_m, 'I', 0.01, n_real=150, mass_mode='chabrier_rem', m_bh_max=27.0,
             z_L=0.5, grid_n=120, r_pad_sigma=4.0, max_stars=3000, seed=2000 + int(mu_m)
         )
         sf_rows.append(dict(label='cl_k0.01_I', **r))
-    # Heavy-remnant galaxy check (m_bh_max=80 Msun) & 10 Msun dense clump (Goyal+2026 App E analog!)
     for mu_m in [20.0, 50.0]:
         r = sf.simulate_stellar_field(
             mu_m, 'I', 0.15, n_real=120, mass_mode='chabrier_rem', m_bh_max=80.0,
@@ -316,7 +330,6 @@ def main():
             z_L=0.5, grid_n=120, r_pad_sigma=4.0, max_stars=2000, seed=4000 + int(mu_m)
         )
         sf_rows.append(dict(label='gal_mono10Msun_I', **r))
-    # Hybrid galaxy stars (k*=0.15) + PBHs (M=30 Msun, k_pbh=0.00035 -> f_PBH~1e-3; and M=100, k_pbh=0.0001 -> f~3e-4)
     for m_p, f_p in [(30.0, 1e-3), (100.0, 3e-4), (30.0, 1e-2)]:
         k_p = 0.35 * f_p
         r = sf.simulate_stellar_field(
@@ -327,7 +340,6 @@ def main():
         sf_rows.append(dict(label=f'hybrid_M{int(m_p)}_f{f_p:.0e}_I', **r))
     write_csv(os.path.join(OUT_DIR, 'stellar_field_results.csv'), sf_rows)
 
-    # Stellar field convergence table (grid_n, r_pad_sigma, n_real — including finer run!)
     sf_conv_rows = []
     for gn, rpad, nreal in [(80, 3.0, 100), (120, 4.0, 150), (180, 5.0, 200), (220, 6.0, 250)]:
         r = sf.simulate_stellar_field(
@@ -337,7 +349,6 @@ def main():
         sf_conv_rows.append(r)
     write_csv(os.path.join(OUT_DIR, 'stellar_field_convergence.csv'), sf_conv_rows)
 
-    # Embedded binary N=2 check across mu_macro
     bin_res = {}
     for mu_m in [5.0, 10.0, 30.0, 100.0]:
         bin_res[f'I_mu{int(mu_m)}'] = sf.check_embedded_binary(mu_m, 'I', q_m=0.3, n_real=1500, seed=700 + int(mu_m))
@@ -345,10 +356,17 @@ def main():
     with open(os.path.join(OUT_DIR, 'embedded_binary_check.json'), 'w') as fp:
         json.dump(bin_res, fp, indent=2)
 
-    # 6. Summary JSON + publication-quality figures
+    # 6. Summary JSON + figures
     print("[7/7] Writing summary.json and generating figures...")
     summary = {
         'elapsed_s': round(time.time() - t0, 2),
+        'pe_prior_normalization': {
+            'P_PE_windows': po.PE_PRIOR_PROBS,
+            'inv_P_PE_windows': {k: (1.0 / v if v > 0 else 0.0) for k, v in po.PE_PRIOR_PROBS.items()},
+            'liu2026_log10B_2img_NRSur': po.LIU2026_LOG10_B_2IMG_NRSUR,
+            'liu2026_log10B_2img_XPNR': po.LIU2026_LOG10_B_2IMG_XPNR,
+            'liu2026_log10B_3img_NRSur': po.LIU2026_LOG10_B_3IMG_NRSUR,
+        },
         'population': {
             'lam0': pop.lam0, 'lam1': pop.lam1, 'alpha1': pop.alpha1, 'alpha2': pop.alpha2,
             'm_break': pop.m_break, 'm_high': pop.m_high, 'beta_q': pop.beta_q,
@@ -395,19 +413,24 @@ def main():
             }
             for env in ('galaxy', 'cluster')
         },
+        'two_image_box_invariance': two_box_inv_rows,
+        'smooth_posterior_reweighting': smooth_post_rows,
+        'mean_mu1_feedback_check': mu1_fb,
+        'coherent_saddle_benchmark_0p00505': bench_rows[2],  # y2 = 0.01
         'three_image_r1_thresholds': r1_thresholds,
+        'three_image_exact_merged': exact_3img,
+        'three_image_merging_sensitivity': merge_sens_rows,
         'three_image_box_sensitivity': box_sens_rows,
         'embedded_binary_check': bin_res,
     }
     with open(os.path.join(OUT_DIR, 'summary.json'), 'w') as fp:
         json.dump(summary, fp, indent=2)
 
-    # Figures
-    _make_figures(cond_gal, cond_cl, main_res, sf_rows, asymp_rows)
+    _make_figures(cond_gal, cond_cl, main_res, sf_rows, asymp_rows, bench_rows[2])
     print(f"Done in {time.time() - t0:.1f}s! Summary saved to {OUT_DIR}/summary.json")
 
 
-def _make_figures(cond_gal, cond_cl, main_res, sf_rows, asymp_rows):
+def _make_figures(cond_gal, cond_cl, main_res, sf_rows, asymp_rows, bench_pt):
     # Fig 1: Formal dilute-limit conditional probability P(C | SL, mu_macro) vs mu_macro
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), sharey=True)
     for ax, cond, title, mu_cut in [
@@ -423,19 +446,20 @@ def _make_figures(cond_gal, cond_cl, main_res, sf_rows, asymp_rows):
         ax.loglog(mu_I, [max(r['pbh_cons_p_2_gw'], 1e-12) for r in cond['I']], '-.', lw=1.8, label=r'PBH ($f_{\rm PBH}$ cons, opt $M$, I)')
         ax.loglog(mu_I, [max(r['bh_all_p_2_gw'], 1e-12) for r in cond['I']], '-', lw=1.5, alpha=0.85, label=r'BH ($f_{\rm BH}$ all, opt $M$, I)')
         ax.loglog(mu_I, [max(r['imbh_gc_p_2_gw'], 1e-12) for r in cond['I']], '--', lw=1.3, alpha=0.8, label=r'IMBH-GC ($f=2\times10^{-7}$, I)')
-        ax.loglog(mu_I, [max(r['star_p_3_ssd'], 1e-12) for r in cond['I']], '-', lw=1.2, color='k', alpha=0.75, label=r'Stars+rem, 3-img SSD any $r$ (I)')
+        ax.loglog(mu_I, [max(r['pbh_cons_p_3_full'], 1e-12) for r in cond['I']], '-', lw=1.4, color='C5', label=r'PBH cons, 3-img full merged (I)')
+        ax.loglog(mu_I, [max(r['pbh_cons_p_3_ssd'], 1e-12) for r in cond['I']], '-', lw=1.2, color='k', alpha=0.75, label=r'PBH cons, 3-img SSD any $r$ (I)')
         ax.set_xlabel(r'$|\mu_{\rm macro}|$')
         ax.set_title(title)
         ax.set_ylim(1e-10, 2.0)
         ax.set_xlim(2.0, 1000.0)
         ax.grid(True, which='both', alpha=0.25)
     axes[0].set_ylabel(r'Formal dilute-limit $P(\mathcal{C}\mid{\rm SL}, \mu_{\rm macro})$')
-    axes[1].legend(fontsize=7.2, loc='lower right')
+    axes[1].legend(fontsize=6.9, loc='lower right')
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, 'fig1_conditional_vs_mu.png'), dpi=160)
     plt.close(fig)
 
-    # Fig 2: Differential GW231123 formal dilute-limit integrand d(Pi)/d(log10 mu_macro)
+    # Fig 2: Differential GW231123 formal dilute-limit integrand d(Pi_win)/d(log10 mu_macro)
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), sharey=True)
     for ax, env, title, mu_cut in [
         (axes[0], 'galaxy', r'Galaxy macro-lens ($\kappa_* = 0.15$; controlled $\mu \leq 6.7$)', 1.0 / 0.15),
@@ -456,13 +480,13 @@ def _make_figures(cond_gal, cond_cl, main_res, sf_rows, asymp_rows):
         ax.set_ylim(1e-12, 1e1)
         ax.set_xlim(2.0, 1000.0)
         ax.grid(True, which='both', alpha=0.25)
-    axes[0].set_ylabel(r'Formal dilute ${\rm d}\Pi_{\rm GW231123} / {\rm d}\log_{10}\mu_{\rm macro}$')
+    axes[0].set_ylabel(r'Window integrand ${\rm d}\Pi_{\rm win} / {\rm d}\log_{10}\mu$ ($\Pi_{\rm eff} = 49.9\,\Pi_{\rm win}$)')
     axes[1].legend(fontsize=7.2, loc='best')
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, 'fig2_gw231123_prior_odds_vs_mu.png'), dpi=160)
     plt.close(fig)
 
-    # Fig 3: Multi-star time-delay spread & Chang-Refsdal 3-image box sensitivity
+    # Fig 3: Multi-star time-delay spread & Chang-Refsdal 3-image coherent saddle merging
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.5))
     for lbl, ls, mk in [('gal_k0.15_I', '-', 'o'), ('gal_k0.15_II', '--', 's'),
                         ('cl_k0.01_I', '-.', '^'), ('gal_k0.15_mBH80_I', ':', 'D')]:
@@ -487,20 +511,24 @@ def _make_figures(cond_gal, cond_cl, main_res, sf_rows, asymp_rows):
     axes[0].grid(True, which='both', alpha=0.25)
 
     abs_v = [r['a_over_b'] for r in asymp_rows]
-    axes[1].semilogx(abs_v, [r['max_r_NRSur90'] for r in asymp_rows], 'o-', lw=2, label='Exact box [0.12,0.49]x[0.01,0.09]')
-    axes[1].semilogx(abs_v, [r['max_r_mu21_0p495'] for r in asymp_rows], '^-', lw=1.6, label=r'+0.005 edge [0.12,0.495]x[0.01,0.09]')
-    axes[1].semilogx(abs_v, [r['max_r_relaxed'] for r in asymp_rows], 's--', lw=1.8, label='Relaxed [0.10,0.52]x[0.005,0.10]')
+    axes[1].semilogx(abs_v, [r['max_r_merged'] for r in asymp_rows], 'o-', lw=2.0,
+                     label=r'Exact box, coherent saddle merging ($\Delta t_{43}\leq 2$ ms)')
+    axes[1].semilogx(abs_v, [r['max_r_unmerged'] for r in asymp_rows], 's--', lw=1.5, color='0.45',
+                     label='Exact box, unmerged single saddle (incomplete)')
+    axes[1].plot([bench_pt['a_over_b']], [bench_pt['r_eff']], '*', color='C3', ms=11, zorder=6,
+                 label=r'Benchmark $a/b=0.00505, y=(0.054,0.01)$ ($r=1.29$)')
     axes[1].axhline(1.0, color='0.35', ls='-', lw=0.9, alpha=0.8)
-    axes[1].axhspan(1.0, 3.0, color='C3', alpha=0.15, label=r'GW231123 $\Delta t_{32}/\Delta t_{21}$ range')
+    axes[1].axhspan(1.0, 3.0, color='C3', alpha=0.14, label=r'GW231123 $\Delta t_{32}/\Delta t_{21}$ range')
     axes[1].axhline(1.73, color='C3', ls=':', lw=1.5, label='NRSur median ratio 1.73')
-    axes[1].annotate('Exact corner: 0.998\n+0.005 edge: 1.020',
-                     xy=(0.01332, 1.00), xytext=(0.0014, 0.50),
-                     fontsize=7.5, arrowprops=dict(arrowstyle='->', color='0.3', lw=0.9),
+    axes[1].annotate('Merged corner:\n$a/b=0.00335, r=1.489$',
+                     xy=(0.00335, 1.489), xytext=(0.0012, 1.88),
+                     fontsize=7.3, arrowprops=dict(arrowstyle='->', color='0.25', lw=0.9),
                      bbox=dict(boxstyle='round,pad=0.25', fc='white', ec='0.7', alpha=0.9))
+    axes[1].set_ylim(0.0, 2.25)
     axes[1].set_xlabel(r'$a/b = (1-\tilde{\gamma})/(1+\tilde{\gamma}) \simeq \mu_{\rm macro}^{-1}$')
-    axes[1].set_ylabel(r'$\max\,(\Delta t_{32}/\Delta t_{21})$ (Type I, SSD)')
-    axes[1].set_title('Single embedded point mass 3-image box sensitivity')
-    axes[1].legend(fontsize=7.0, loc='upper right')
+    axes[1].set_ylabel(r'$\max\,(\Delta t_{32}/\Delta t_{21})$ (Type I, SSD, exact box)')
+    axes[1].set_title('Single embedded point mass: coherent saddle merging')
+    axes[1].legend(fontsize=6.6, loc='lower left')
     axes[1].grid(True, which='both', alpha=0.25)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, 'fig3_stellar_field_and_3img.png'), dpi=160)
