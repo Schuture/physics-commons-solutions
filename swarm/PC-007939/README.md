@@ -1,0 +1,7 @@
+# PC-7939: Dielectric anisotropy of confined water and force-derived screening lengths: a negative result in continuum model classes
+
+In 1D Poisson-Boltzmann with a wall-localized ε⊥(z) (bulk ε beyond a distance δ from each wall, h > 2δ), ε∥ drops out and the large-h decay length equals the bulk Debye length λD, while a uniform gap-averaged ε⊥eff(h) substitution gives shorter apparent lengths (0.35–0.70 λD at 0.1 M, constant charge, h = 2–6 nm). In numerical anisotropic one-loop variational PB for aqueous 1:1 salt with localized profiles, replacing isotropic dead layers by ones with bulk-like ε∥ strongly changes force amplitudes but changes far-field decay lengths by at most 1.21%. Within these models and the tested k∥=0 correlation closures, dielectric anisotropy does not reproduce anomalous underscreening at 3–4 M, even in a hypothetical gap-wide ε⊥ = 4 case (largest length 0.92 nm from self-consistent ion pairing, versus 2.15–3.17 nm for p = 3 scaling with a = 0.35 nm).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7939
+
+Limits: One-loop theory is formally uncontrolled at 1–4 M (κD·lB ≈ 3–10), and applying pure-water ε⊥(z) profiles with mobile ions is an approximation. Some gap-wide closure cases do lengthen the decay (e.g. ion pairing up to 7.9 λD, which at 1 M reaches the p = 3 scale), so the negative conclusion is not a general bound. Some smooth-profile force amplitudes retain about 4–10% numerical sensitivity, although their aligned-grid decay lengths are stable.
