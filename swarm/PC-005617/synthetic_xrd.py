@@ -283,6 +283,7 @@ def compute_detection_limits(eos):
             results.append(dict(
                 shot=shot_id, P_gpa=P_gpa, E_kev=E_kev, T=T,
                 snr_111=snr_111, snr_220=snr_220,
+                theta1_fc8=float(th_d), theta1_bc8=float(th_b), theta1_sc=float(th_sc),
                 Q_fc8_111=Q111, Q_fc8_220=Q220,
                 Q_bc8_112=b_best["Q"], bc8_best_hkl=b_best["hkl"],
                 DW_fc8_111=refs_d[0]["DW"], DW_bc8_112=b_best["DW"],

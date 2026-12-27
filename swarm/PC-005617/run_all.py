@@ -4,13 +4,13 @@ Master self-contained reproduction script for PC-005617:
   Reconciling terapascal ramp-compression persistence of diamond with the
   shock-inferred diamond-BC8-liquid triple point in carbon.
 
-Run command (single-threaded, < 4.5 GB RAM, ~8.5-9 min wall time):
+Run command (single-threaded, < 500 MB RAM, ~14.5 min wall time):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-      python3 submission/PC-005617/run_all.py
+      python3 run_all.py
 
 Outputs:
-  - Prints all benchmark, experimental reconciliation, sensitivity, and convergence tables
-  - Saves machine-readable results to submission/PC-005617/summary_results.json
+  - Prints all benchmark, experimental comparison, sensitivity, and convergence tables
+  - Saves machine-readable results to summary_results.json in the same directory
 """
 
 import json
@@ -31,7 +31,7 @@ from carbon_eos import (
 from kinetics import build_eos_family, CarbonKineticsModel
 from synthetic_xrd import verify_bc8_geometry, compute_detection_limits
 from hydro_ramp_5tpa import (
-    build_ramp_phase_tables, run_1d_lagrangian_ramp,
+    build_ramp_phase_tables, make_shockfree_ramp_drive, run_1d_lagrangian_ramp,
     invert_insitu_gauges, analyze_plateau_visibility
 )
 
@@ -172,14 +172,69 @@ def main():
               f"TP=({Ptp:6.1f} GPa, {Ttp:6.1f} K), dS_melt={Sl-Sd:.3f} kB/at")
     out["eos_family"] = eos_summary
 
-    # Metastable diamond melt line up to 4.5 TPa (EOS-B)
+    # All three solid-liquid triple points of EOS-B and dS_melt without liquid F_elec
+    tp_B = {}
+    for label, p1, p2, guess in [
+        ("dia_bc8_liq", "diamond", "bc8", [800.0, 7800.0]),
+        ("bc8_sc_liq", "bc8", "sc", [2750.0, 5950.0]),
+        ("sc_sh_liq", "sc", "sh", [5100.0, 7000.0]),
+    ]:
+        sol_tp = optimize.root(
+            lambda x: [eos_B[p2].G_V_S_E_of_PT(x[0], x[1])[0] - eos_B[p1].G_V_S_E_of_PT(x[0], x[1])[0],
+                       eos_B["liquid"].G_V_S_E_of_PT(x[0], x[1])[0] - eos_B[p1].G_V_S_E_of_PT(x[0], x[1])[0]],
+            guess
+        )
+        Ptp, Ttp = float(sol_tp.x[0]), float(sol_tp.x[1])
+        _, V1, S1, _ = eos_B[p1].G_V_S_E_of_PT(Ptp, Ttp)
+        _, V2, S2, _ = eos_B[p2].G_V_S_E_of_PT(Ptp, Ttp)
+        _, Vl, Sl, _ = eos_B["liquid"].G_V_S_E_of_PT(Ptp, Ttp)
+        tp_B[label] = dict(
+            P_tp=Ptp, T_tp=Ttp,
+            rho_1=float(V_to_rho(V1)), rho_2=float(V_to_rho(V2)), rho_liq=float(V_to_rho(Vl)),
+            dS_melt_1=float(Sl - S1),
+        )
+        print(f"  EOS-B TP {label:11s}: ({Ptp:6.1f} GPa, {Ttp:6.1f} K), rhos=({V_to_rho(V1):.3f}, {V_to_rho(V2):.3f}, {V_to_rho(Vl):.3f}) g/cc")
+    out["eos_B_triple_points"] = tp_B
+
+    eos_noel = build_benedict_eos(elec_scale_liq=0.0)
+    sol_ne = optimize.root(
+        lambda x: [eos_noel["bc8"].G_V_S_E_of_PT(x[0], x[1])[0] - eos_noel["diamond"].G_V_S_E_of_PT(x[0], x[1])[0],
+                   eos_noel["liquid"].G_V_S_E_of_PT(x[0], x[1])[0] - eos_noel["diamond"].G_V_S_E_of_PT(x[0], x[1])[0]],
+        [800.0, 8000.0]
+    )
+    _, _, Sd_ne, _ = eos_noel["diamond"].G_V_S_E_of_PT(float(sol_ne.x[0]), float(sol_ne.x[1]))
+    _, _, Sl_ne, _ = eos_noel["liquid"].G_V_S_E_of_PT(float(sol_ne.x[0]), float(sol_ne.x[1]))
+    out["dS_melt_no_elec"] = dict(P_tp=float(sol_ne.x[0]), T_tp=float(sol_ne.x[1]), dS_melt_dia=float(Sl_ne - Sd_ne))
+    print(f"  EOS-B no F_elec_liq: TP=({sol_ne.x[0]:.1f} GPa, {sol_ne.x[1]:.1f} K), dS_melt={Sl_ne-Sd_ne:.3f} kB/at")
+
+    # Metastable diamond melt line & 2500 K densities up to 5.0 TPa (EOS-B)
     meta_melt = {}
-    for P in [500, 800, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500]:
-        Tm_d = phase_boundary_T(eos_B["diamond"], eos_B["liquid"], float(P), (500.0, 14000.0))
-        Tm_b = phase_boundary_T(eos_B["bc8"], eos_B["liquid"], float(P), (500.0, 14000.0))
-        Tm_sc = phase_boundary_T(eos_B["sc"], eos_B["liquid"], float(P), (500.0, 14000.0))
-        meta_melt[str(P)] = dict(Tm_dia_meta=float(Tm_d), Tm_bc8=float(Tm_b), Tm_sc=float(Tm_sc))
+    for P in [500, 800, 935, 1000, 1500, 2000, 2500, 2836, 3000, 3500, 4000, 4500, 5000]:
+        try:
+            Tm_d = float(phase_boundary_T(eos_B["diamond"], eos_B["liquid"], float(P), (500.0, 14000.0)))
+        except ValueError:
+            Tm_d = None
+        Tm_b = float(phase_boundary_T(eos_B["bc8"], eos_B["liquid"], float(P), (500.0, 14000.0)))
+        Tm_sc = float(phase_boundary_T(eos_B["sc"], eos_B["liquid"], float(P), (500.0, 14000.0)))
+        meta_melt[str(P)] = dict(Tm_dia_meta=Tm_d, Tm_bc8=Tm_b, Tm_sc=Tm_sc)
     out["melting_curves_EOS_B"] = meta_melt
+    Tm_dia_2000_S = float(phase_boundary_T(fam["EOS-S"][0]["diamond"], fam["EOS-S"][0]["liquid"], 2000.0, (500.0, 14000.0)))
+    out["Tm_dia_meta_2000GPa_EOS_S"] = Tm_dia_2000_S
+    tr_foot = compute_ramp_PT(eos_B, 200.0, f_TQ=0.0, Y_model="zero", P_foot=100.0, n_steps=20)
+    out["T_foot_100GPa_K"] = float(tr_foot["T"][0])
+    print(f"  EOS-S Tm_dia_meta(2000 GPa)={Tm_dia_2000_S:.1f} K | EOS-B 100 GPa Hugoniot T_foot={tr_foot['T'][0]:.1f} K")
+
+    dens_2500 = {}
+    for P in [935, 1500, 2000, 2836, 3500, 4000, 5000]:
+        rd = float(V_to_rho(eos_B["diamond"].V_of_PT(float(P), 2500.0)))
+        rb = float(V_to_rho(eos_B["bc8"].V_of_PT(float(P), 2500.0)))
+        rs = float(V_to_rho(eos_B["sc"].V_of_PT(float(P), 2500.0)))
+        dens_2500[str(P)] = dict(
+            rho_dia=rd, rho_bc8=rb, rho_sc=rs,
+            drho_bc8_pct=100.0 * (rb - rd) / rd,
+            drho_sc_pct=100.0 * (rs - rd) / rd,
+        )
+    out["densities_2500K_EOS_B"] = dens_2500
 
     # ------------------------------------------------------------------
     # 2. CNT Calibration Benchmarks (2401.08884 & 2509.00423) & Spline Check
@@ -257,14 +312,40 @@ def main():
                 Tm_on, _, _ = km.melting_T_and_latent("bc8", Pon)
                 dTuc = Tm_on - Ton
                 Tar = float(np.max(Th[i0:min(len(Th), i0 + 150)]))
+                i_min = int(np.argmin(Th[:i0 + 5]))
+                Pmin, Tmin = float(P_g[i_min]), float(Th[i_min])
+                Tm_min, _, _ = km.melting_T_and_latent("bc8", Pmin)
+                dTuc_pk = Tm_min - Tmin
+                rebound = Ton - Tmin
             else:
                 Pon, Ton, Tm_on, dTuc, Tar = [None] * 5
+                Pmin, Tmin, dTuc_pk, rebound = [None] * 4
             rec = dict(eos=ename, f_het=f_het, X_bc8_max=float(np.max(Xb)),
-                       P_onset=Pon, T_onset=Ton, Tm_eq=Tm_on, dT_uc=dTuc, T_arrest=Tar)
+                       P_onset=Pon, T_onset=Ton, Tm_eq=Tm_on, dT_uc=dTuc, T_arrest=Tar,
+                       P_min=Pmin, T_min=Tmin, dT_uc_peak=dTuc_pk, rebound_to_onset=rebound)
             ds_results.append(rec)
             print(f"  {ename:7s} f_het={f_het:.2f}: X_BC8_max={rec['X_bc8_max']:.4f} | "
-                  f"P_on={Pon}, T_on={Ton}, dT_uc={dTuc}, T_arrest={Tar}")
+                  f"P_on={Pon}, T_on={Ton}, dT_uc={dTuc}, dT_pk={dTuc_pk}, T_arrest={Tar}")
     out["decaying_shock"] = ds_results
+
+    # Homogeneous decaying-shock scan over tau_decay = 1, 2, 4 ns
+    ds_hom_scan = []
+    for ename in ["EOS-B", "EOS-S", "EOS-Sun", "EOS-R"]:
+        km = km_fam[ename]
+        Tm_b, _, _ = km.melting_T_and_latent("bc8", 1150.0)
+        Tm_d, _, _ = km.melting_T_and_latent("diamond", 1150.0)
+        Tm_ref = max(Tm_b, Tm_d)
+        for tau_d in [1.0, 2.0, 4.0]:
+            t_h = np.linspace(0.0, tau_d, 1200)
+            P_h = 1300.0 * (600.0 / 1300.0)**(t_h / tau_d)
+            T_h = Tm_ref + 5.2 * (P_h - 1150.0)
+            Xh, _ = km.integrate_kjma_path(
+                t_h, P_h, T_h, X0=(0.0, 1.0, 0.0, 0.0),
+                microstructure="single_crystal", f_het_liq_to_solid=1.0,
+                latent_heat_coupling=True
+            )
+            ds_hom_scan.append(dict(eos=ename, tau_decay_ns=tau_d, X_bc8_max=float(np.max(Xh[:, 2]))))
+    out["decaying_shock_hom_tau_scan"] = ds_hom_scan
 
     # Single-shock & double-shock benchmark points (EOS-B)
     ss_ds = {}
@@ -298,26 +379,157 @@ def main():
                         T_g = np.interp(P_g, tr["P"], tr["T"])
                         Xh, _ = km.integrate_kjma_path(t_g, P_g, T_g, X0=(1.0, 0.0, 0.0, 0.0),
                                                        microstructure=micro, grain_size_nm=dg)
-                        return float(1.0 - Xh[-1, 0]), float(T_g[-1])
-                    x1, T1 = eval_f(1.0)
+                        return float(1.0 - Xh[-1, 0]), float(T_g[-1]), float(np.max(Xh[:, 1]))
+                    x1, T1, xl1 = eval_f(1.0)
                     if x1 < 0.10:
-                        f_max, T_max = 1.01, T1
+                        f_max, T_max, xl_max = 1.01, T1, xl1
                     else:
                         lo, hi = 0.0, 1.0
                         for _ in range(10):
                             mid = 0.5 * (lo + hi)
-                            xm, _ = eval_f(mid)
+                            xm, _, _ = eval_f(mid)
                             if xm < 0.10:
                                 lo = mid
                             else:
                                 hi = mid
                         f_max = 0.5 * (lo + hi)
-                        _, T_max = eval_f(f_max)
-                    rec = dict(eos=ename, exp=label, Y_model=Y_mod, micro=micro, f_TQ_max=f_max, T_peak_K=T_max)
+                        _, T_max, xl_max = eval_f(f_max)
+                    rec = dict(eos=ename, exp=label, Y_model=Y_mod, micro=micro,
+                               f_TQ_max=f_max, T_peak_K=T_max, max_X_liq=xl_max)
                     ramp_bounds.append(rec)
                     f_str = ">1.00" if f_max > 1.0 else f"{f_max:.3f}"
-                    print(f"  {ename} {label:12s} {Y_mod:11s} {micro:14s}: f_TQ^max={f_str:>6s} (T_peak={T_max:5.0f} K)")
+                    print(f"  {ename} {label:12s} {Y_mod:11s} {micro:14s}: f_TQ^max={f_str:>6s} (T_peak={T_max:5.0f} K, max_Xliq={xl_max:.2e})")
     out["ramp_persistence_bounds"] = ramp_bounds
+
+    # 4b. VFT diffusivity-arrest slope scan dT_0/dP in [0.08, 0.16, 0.24] K/GPa at 5 TPa (EOS-B)
+    print("\n[4b] VFT Diffusivity-Arrest Slope Scan dT_0/dP in [0.08, 0.16, 0.24] K/GPa (EOS-B, 5 TPa):")
+    vft_scan = []
+    base_5tpa_B = {(r["Y_model"], r["micro"]): r for r in ramp_bounds if r["eos"] == "EOS-B" and r["exp"] == "5TPa_Smith"}
+    for slope in [0.08, 0.16, 0.24]:
+        km_vft = km_B if slope == 0.16 else CarbonKineticsModel(eos_B, dT0_dP=slope, fast_table=km_B.tab)
+        for Y_mod in ["bradley70", "swift_lower", "swift_smith"]:
+            for micro, dg in [("single_crystal", 2000.0), ("ncd", 10.0)]:
+                if slope == 0.16:
+                    rb = base_5tpa_B[(Y_mod, micro)]
+                    f_max, T_max = rb["f_TQ_max"], rb["T_peak_K"]
+                else:
+                    def eval_vft(f):
+                        tr = compute_ramp_PT(eos_B, 5000.0, f_TQ=f, Y_model=Y_mod, P_foot=100.0, n_steps=250)
+                        t_g = np.linspace(0.0, 16.0, 500)
+                        P_g = np.minimum(5000.0, 100.0 + 4900.0 * (t_g / 15.0))
+                        T_g = np.interp(P_g, tr["P"], tr["T"])
+                        Xh, _ = km_vft.integrate_kjma_path(t_g, P_g, T_g, X0=(1.0, 0.0, 0.0, 0.0),
+                                                           microstructure=micro, grain_size_nm=dg)
+                        return float(1.0 - Xh[-1, 0]), float(T_g[-1])
+                    lo, hi = 0.0, 1.0
+                    for _ in range(10):
+                        mid = 0.5 * (lo + hi)
+                        if eval_vft(mid)[0] < 0.10:
+                            lo = mid
+                        else:
+                            hi = mid
+                    f_max = 0.5 * (lo + hi)
+                    _, T_max = eval_vft(f_max)
+                T0_5TPa = 2100.0 + slope * 5000.0
+                rec = dict(dT0_dP=slope, T0_5TPa_K=T0_5TPa, Y_model=Y_mod, micro=micro,
+                           f_TQ_max=f_max, T_peak_K=T_max, T_peak_minus_T0=T_max - T0_5TPa)
+                vft_scan.append(rec)
+                print(f"  dT0/dP={slope:.2f} (T0@5TPa={T0_5TPa:.0f} K) {Y_mod:11s} {micro:14s}: "
+                      f"f_TQ^max={f_max:.3f}, T_peak={T_max:.1f} K (T0+{T_max-T0_5TPa:.0f} K)")
+    out["vft_slope_scan"] = vft_scan
+
+    # 4b2. Arrhenius-vs-VFT diffusivity comparison (same MD calibration at 5000 K & 10000 K, no T_0 arrest)
+    print("\n[4b2] Arrhenius-vs-VFT Diffusivity Comparison (EOS-B, no T_0(P) arrest):")
+    km_arr = CarbonKineticsModel(eos_B, fast_table=km_B.tab)
+    def _D_arrhenius(P_gpa, T):
+        _, Vl = km_arr.GV("liquid", P_gpa, max(T, 3000.0))
+        return 30.6 * (Vl / 2.8)**1.5 * np.exp(-20880.0 / max(T, 300.0))
+    km_arr.liquid_diffusivity = _D_arrhenius
+    arr_vs_vft = []
+    for P_max, tau_r, tau_h, Y_mod, micro, dg, exp_lbl in [
+        (2000.0, 25.0, 5.0, "swift_smith", "ncd", 10.0, "2TPa_Lazicki"),
+        (5000.0, 15.0, 1.0, "swift_smith", "ncd", 10.0, "5TPa_Smith"),
+        (5000.0, 15.0, 1.0, "bradley70", "ncd", 10.0, "5TPa_Smith"),
+    ]:
+        def eval_arr(f):
+            tr = compute_ramp_PT(eos_B, P_max, f_TQ=f, Y_model=Y_mod, P_foot=100.0, n_steps=250)
+            t_g = np.linspace(0.0, tau_r + tau_h, 500)
+            P_g = np.minimum(P_max, 100.0 + (P_max - 100.0) * (t_g / tau_r))
+            T_g = np.interp(P_g, tr["P"], tr["T"])
+            Xh, _ = km_arr.integrate_kjma_path(t_g, P_g, T_g, X0=(1.0, 0.0, 0.0, 0.0),
+                                               microstructure=micro, grain_size_nm=dg)
+            return float(1.0 - Xh[-1, 0]), float(T_g[-1])
+        lo, hi = 0.0, 1.0
+        for _ in range(10):
+            mid = 0.5 * (lo + hi)
+            if eval_arr(mid)[0] < 0.10:
+                lo = mid
+            else:
+                hi = mid
+        f_arr = 0.5 * (lo + hi)
+        _, T_arr = eval_arr(f_arr)
+        rec = dict(exp=exp_lbl, Y_model=Y_mod, micro=micro,
+                   f_TQ_max_arrhenius=f_arr, T_peak_arrhenius_K=T_arr)
+        arr_vs_vft.append(rec)
+        print(f"  Arrhenius (no T_0) {exp_lbl:12s} {Y_mod:11s} {micro}: f_TQ^max={f_arr:.4f}, T_peak={T_arr:.1f} K")
+    out["arrhenius_vs_vft_check"] = arr_vs_vft
+
+    # 4c. Turnbull interfacial-energy coefficient variation alpha_T +-10% (EOS-B)
+    print("\n[4c] Turnbull Coefficient Variation alpha_T +-10% (EOS-B):")
+    turnbull_res = []
+    Tm_b1150, _, _ = km_B.melting_T_and_latent("bc8", 1150.0)
+    t_ds2 = np.linspace(0.0, 2.0, 1200)
+    P_ds2 = 1300.0 * (600.0 / 1300.0)**(t_ds2 / 2.0)
+    T_ds2 = Tm_b1150 + 5.2 * (P_ds2 - 1150.0)
+    for scale in [0.9, 1.0, 1.1]:
+        km_t = km_B if scale == 1.0 else CarbonKineticsModel(
+            eos_B, alpha_T_bc8=0.325 * scale, alpha_T_dia=0.285 * scale,
+            alpha_T_sc=0.260 * scale, fast_table=km_B.tab
+        )
+        # 2 TPa NCD swift_smith ceiling
+        if scale == 1.0:
+            rb2 = [r for r in ramp_bounds if r["eos"] == "EOS-B" and r["exp"] == "2TPa_Lazicki"
+                   and r["Y_model"] == "swift_smith" and r["micro"] == "ncd"][0]
+            f_2tpa, T_2tpa = rb2["f_TQ_max"], rb2["T_peak_K"]
+        else:
+            def eval_tb(f):
+                tr = compute_ramp_PT(eos_B, 2000.0, f_TQ=f, Y_model="swift_smith", P_foot=100.0, n_steps=250)
+                t_g = np.linspace(0.0, 30.0, 500)
+                P_g = np.minimum(2000.0, 100.0 + 1900.0 * (t_g / 25.0))
+                T_g = np.interp(P_g, tr["P"], tr["T"])
+                Xh, _ = km_t.integrate_kjma_path(t_g, P_g, T_g, X0=(1.0, 0.0, 0.0, 0.0),
+                                                 microstructure="ncd", grain_size_nm=10.0)
+                return float(1.0 - Xh[-1, 0]), float(T_g[-1])
+            lo, hi = 0.0, 1.0
+            for _ in range(10):
+                mid = 0.5 * (lo + hi)
+                if eval_tb(mid)[0] < 0.10:
+                    lo = mid
+                else:
+                    hi = mid
+            f_2tpa = 0.5 * (lo + hi)
+            _, T_2tpa = eval_tb(f_2tpa)
+        # Decaying shock f_het = 0.25
+        Xh, Th = km_t.integrate_kjma_path(t_ds2, P_ds2, T_ds2, X0=(0.0, 1.0, 0.0, 0.0),
+                                          microstructure="single_crystal", f_het_liq_to_solid=0.25,
+                                          latent_heat_coupling=True)
+        idx_b = np.where(Xh[:, 2] >= 0.05)[0]
+        i0_b = idx_b[0]
+        Pon_b, Ton_b = float(P_ds2[i0_b]), float(Th[i0_b])
+        Tm_on_b, _, _ = km_t.melting_T_and_latent("bc8", Pon_b)
+        idx_d = np.where(Xh[:, 0] >= 0.05)[0]
+        Pon_d = float(P_ds2[idx_d[0]]) if len(idx_d) > 0 else None
+        rec = dict(
+            alpha_scale=scale, alpha_T_bc8=0.325 * scale, alpha_T_dia=0.285 * scale,
+            f_TQ_max_2TPa_NCD_swift_smith=f_2tpa, T_peak_2TPa_K=T_2tpa,
+            ds_X_bc8_max=float(np.max(Xh[:, 2])), ds_X_dia_max=float(np.max(Xh[:, 0])),
+            ds_P_onset_bc8_GPa=Pon_b, ds_dT_uc_K=float(Tm_on_b - Ton_b),
+            ds_P_onset_dia_5pct_GPa=Pon_d,
+        )
+        turnbull_res.append(rec)
+        print(f"  alpha x{scale:.1f}: 2TPa NCD f_TQ^max={f_2tpa:.3f} | DS(f_het=0.25): "
+              f"X_BC8={rec['ds_X_bc8_max']:.4f}, X_dia={rec['ds_X_dia_max']:.4f} (P_dia={Pon_d}), dT_uc={rec['ds_dT_uc_K']:.1f} K")
+    out["turnbull_sensitivity"] = turnbull_res
 
     # 5 TPa kinetic transition widths Delta_t(10%->90%) on EOS-B
     widths_5 = []
@@ -357,11 +569,62 @@ def main():
     # 6. 1D Lagrangian Hydrodynamics + Exact Sound-Speed Inversion (5 TPa)
     # ------------------------------------------------------------------
     print("\n[6] 1D Lagrangian Hydrodynamics & Plateau Visibility (0 -> 5 TPa, N_cells=600):")
-    tab_h = build_ramp_phase_tables(eos_B, T_ref=2500.0)
+    tab_h = build_ramp_phase_tables(eos_B, T_ref=2500.0, include_liquid=True, T_liq=3500.0)
     ref_P, ref_rho, ref_CL = tab_h["P_tab"], V_to_rho(tab_h["V_tabs"]["diamond"]), tab_h["CL_dia"]
     H_SLAB, GAUGES = 180.0, [40.0, 60.0]
 
+    # Concave shock-free ideal ramp KJMA transition widths (direct comparison with 1D hydro drive)
+    t_drv, P_drv, tau_ramp_cc = make_shockfree_ramp_drive(tab_h, P_max=5000.0, h_focus_um=110.0, t_pad_ns=1.5)
+    dP_dt_cc = np.gradient(P_drv, t_drv)
+    m28_cc = P_drv >= 2800.0
+    i28_cc = int(np.searchsorted(P_drv, 2800.0))
+    m100_cc = P_drv >= 100.0
+    t_cc = np.linspace(float(t_drv[m100_cc][0]), tau_ramp_cc, 1000)
+    P_cc = np.interp(t_cc, t_drv, P_drv)
+    concave_cases = []
+    concave_profiles = {}
+    print(f"\n[6a] Concave Ideal Shock-Free Ramp KJMA Widths (tau_ramp={tau_ramp_cc:.2f} ns, "
+          f"dt(2.8->5.0)={tau_ramp_cc-float(t_drv[i28_cc]):.2f} ns, "
+          f"dP/dt={float(np.min(dP_dt_cc[m28_cc])):.0f}-{float(np.max(dP_dt_cc[m28_cc])):.0f} GPa/ns):")
+    for Y_mod, f_TQ, micro in [
+        ("bradley70", 0.50, "ncd"), ("swift_lower", 0.35, "ncd"),
+        ("swift_smith", 0.25, "ncd"), ("swift_smith", 0.35, "ncd"),
+        ("swift_smith", 0.25, "single_crystal"),
+    ]:
+        tr = compute_ramp_PT(eos_B, 5000.0, f_TQ=f_TQ, Y_model=Y_mod, P_foot=100.0, n_steps=300)
+        T_cc = np.interp(P_cc, tr["P"], tr["T"])
+        Xh, _ = km_B.integrate_kjma_path(t_cc, P_cc, T_cc, X0=(1.0, 0.0, 0.0, 0.0), microstructure=micro, grain_size_nm=10.0)
+        Xp = 1.0 - Xh[:, 0]
+        i10 = np.where(Xp >= 0.10)[0]
+        i90 = np.where(Xp >= 0.90)[0]
+        P10, P90 = float(P_cc[i10[0]]), float(P_cc[i90[0]])
+        dt_tr = float(t_cc[i90[0]] - t_cc[i10[0]])
+        i10_sc = np.where(Xh[:, 3] >= 0.10)[0]
+        i90_sc = np.where(Xh[:, 3] >= 0.90)[0]
+        P10_sc = float(P_cc[i10_sc[0]]) if len(i10_sc) else None
+        P90_sc = float(P_cc[i90_sc[0]]) if len(i90_sc) else None
+        dP_sc = (P90_sc - P10_sc) if (P10_sc is not None and P90_sc is not None) else None
+        rec = dict(
+            Y_model=Y_mod, f_TQ=f_TQ, micro=micro,
+            P10_GPa=P10, P90_GPa=P90, dP_10_90_GPa=P90 - P10, dt_10_90_ns=dt_tr,
+            P10_sc_GPa=P10_sc, P90_sc_GPa=P90_sc, dP_sc_10_90_GPa=dP_sc,
+            max_X_liq=float(np.max(Xh[:, 1])), X_bc8_end=float(Xh[-1, 2]), X_sc_end=float(Xh[-1, 3]),
+        )
+        concave_cases.append(rec)
+        concave_profiles[(Y_mod, f_TQ, micro)] = (P_cc.copy(), Xh[:, 1].copy(), Xh[:, 2].copy(), Xh[:, 3].copy())
+        print(f"  {Y_mod:11s} f={f_TQ:.2f} {micro:14s}: 1-Xd [{P10:.0f}->{P90:.0f}] dP={P90-P10:.0f} GPa (dt={dt_tr:.3f} ns) | "
+              f"X_sc_end={Xh[-1,3]:.3f}, max_Xliq={np.max(Xh[:,1]):.3f}")
+    out["ramp_5tpa_concave_widths"] = dict(
+        tau_ramp_ns=tau_ramp_cc,
+        t_2p8TPa_ns=float(t_drv[i28_cc]),
+        dt_2p8_to_5p0_ns=tau_ramp_cc - float(t_drv[i28_cc]),
+        dP_dt_2p8_5p0_min_GPa_ns=float(np.min(dP_dt_cc[m28_cc])),
+        dP_dt_2p8_5p0_max_GPa_ns=float(np.max(dP_dt_cc[m28_cc])),
+        cases=concave_cases,
+    )
+
     hydro_2step = []
+    eq_density_bench = {}
     for tau_k in [0.01, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0]:
         run = run_1d_lagrangian_ramp(H_SLAB, tab_h, gauge_depths_um=GAUGES, n_cells=600,
                                      transition_mode="equilibrium_2step", tau_kin_ns=tau_k)
@@ -369,6 +632,13 @@ def main():
         m = analyze_plateau_visibility(inv, ref_P, ref_rho, ref_CL)
         m["tau_kin_ns"] = tau_k
         hydro_2step.append(m)
+        if tau_k == 0.01:
+            for P_chk, ph_name in [(1500.0, "bc8"), (3500.0, "sc"), (4000.0, "sc")]:
+                rho_inv = float(np.interp(P_chk, inv["sigma_x"], inv["rho"]))
+                rho_ex = float(V_to_rho(eos_B[ph_name].V_of_PT(P_chk, 2500.0)))
+                eq_density_bench[f"{int(P_chk)}GPa_{ph_name}"] = dict(
+                    rho_inv=rho_inv, rho_exact=rho_ex, rel_err_pct=100.0 * abs(rho_inv - rho_ex) / rho_ex
+                )
         print(f"  2-step tau={tau_k:4.2f} ns: C_L dip(1TPa)={100*m['CL_dip_1TPa']:5.1f}%, (3TPa)={100*m['CL_dip_3TPa']:5.1f}% | "
               f"comp(1TPa)={m['comp_spike_1TPa']:.2f}x, (3TPa)={m['comp_spike_3TPa']:.2f}x | "
               f"drho@4TPa={100*m['drho_4TPa']:+.2f}%")
@@ -383,7 +653,60 @@ def main():
         hydro_delayed.append(m)
         print(f"  delay-SC tau={tau_k:4.2f} ns: C_L dip(3TPa)={100*m['CL_dip_3TPa']:5.1f}% | "
               f"comp(3TPa)={m['comp_spike_3TPa']:.2f}x | drho@4TPa={100*m['drho_4TPa']:+.2f}%")
-    out["hydro_sweeps"] = dict(two_step=hydro_2step, delayed_sc=hydro_delayed)
+
+    # Y = 100 GPa deviatoric strength case
+    print("\n[6b] 1D Lagrangian Hydrodynamics with Y = 100 GPa Strength (2-step, N_cells=600):")
+    hydro_Y100 = []
+    for tau_k in [0.01, 0.5, 1.0, 1.5]:
+        run = run_1d_lagrangian_ramp(H_SLAB, tab_h, gauge_depths_um=GAUGES, n_cells=600,
+                                     transition_mode="equilibrium_2step", tau_kin_ns=tau_k, Y_strength_gpa=100.0)
+        inv = invert_insitu_gauges(run)
+        m = analyze_plateau_visibility(inv, ref_P, ref_rho, ref_CL)
+        m["tau_kin_ns"] = tau_k
+        m["Y_strength_gpa"] = 100.0
+        hydro_Y100.append(m)
+        print(f"  2-step Y=100 GPa tau={tau_k:4.2f} ns: C_L dip(1TPa)={100*m['CL_dip_1TPa']:5.1f}%, (3TPa)={100*m['CL_dip_3TPa']:5.1f}%")
+
+    # Smooth pressure-width diamond->SC scan & direct concave-ramp 4-phase KJMA hydro check
+    print("\n[6c] Smooth Pressure-Width SC Scan & Direct Concave-Ramp KJMA Hydro Check (N_cells=600):")
+    hydro_smooth_dP = []
+    for dP_tr in [200.0, 400.0, 600.0, 800.0, 1000.0]:
+        run = run_1d_lagrangian_ramp(H_SLAB, tab_h, gauge_depths_um=GAUGES, n_cells=600,
+                                     transition_mode="smooth_sc_width", P_onset_delayed=3200.0, dP_trans_10_90=dP_tr)
+        inv = invert_insitu_gauges(run)
+        m = analyze_plateau_visibility(inv, ref_P, ref_rho, ref_CL)
+        m["dP_trans_10_90_GPa"] = dP_tr
+        hydro_smooth_dP.append(m)
+        print(f"  smooth-SC dP_10_90={dP_tr:6.0f} GPa: C_L dip(3TPa)={100*m['CL_dip_3TPa']:5.1f}%, "
+              f"comp(3TPa)={m['comp_spike_3TPa']:.2f}x, drho@4TPa={100*m['drho_4TPa']:+.2f}%")
+
+    hydro_concave_kjma = []
+    for key in [("bradley70", 0.50, "ncd"), ("swift_lower", 0.35, "ncd"), ("swift_smith", 0.25, "ncd")]:
+        P_k, Xl_k, Xb_k, Xsc_k = concave_profiles[key]
+        run_4 = run_1d_lagrangian_ramp(H_SLAB, tab_h, gauge_depths_um=GAUGES, n_cells=600,
+                                       transition_mode="tabulated_kjma", kjma_profile=(P_k, Xl_k, Xb_k, Xsc_k))
+        m4 = analyze_plateau_visibility(invert_insitu_gauges(run_4), ref_P, ref_rho, ref_CL)
+        run_c = run_1d_lagrangian_ramp(H_SLAB, tab_h, gauge_depths_um=GAUGES, n_cells=600,
+                                       transition_mode="tabulated_kjma", kjma_profile=(P_k, np.zeros_like(Xl_k), Xb_k, Xsc_k))
+        mc = analyze_plateau_visibility(invert_insitu_gauges(run_c), ref_P, ref_rho, ref_CL)
+        rec = dict(
+            Y_model=key[0], f_TQ=key[1], micro=key[2],
+            CL_dip_3TPa_4phase=m4["CL_dip_3TPa"], comp_spike_3TPa_4phase=m4["comp_spike_3TPa"],
+            CL_dip_3TPa_cryst_only=mc["CL_dip_3TPa"], comp_spike_3TPa_cryst_only=mc["comp_spike_3TPa"],
+        )
+        hydro_concave_kjma.append(rec)
+        print(f"  concave-KJMA {key[0]:11s} f={key[1]:.2f}: 4-phase dip={100*m4['CL_dip_3TPa']:5.1f}% "
+              f"(comp {m4['comp_spike_3TPa']:.2f}x) | cryst-only dip={100*mc['CL_dip_3TPa']:5.1f}% (comp {mc['comp_spike_3TPa']:.2f}x)")
+
+    out["hydro_eq_density_benchmark"] = eq_density_bench
+    out["hydro_phase_boundaries_2500K"] = dict(P_dB_GPa=float(tab_h["P_dB"]), P_bS_GPa=float(tab_h["P_bS"]))
+    out["hydro_sweeps"] = dict(
+        two_step=hydro_2step,
+        delayed_sc=hydro_delayed,
+        two_step_Y100=hydro_Y100,
+        smooth_sc_width=hydro_smooth_dP,
+        concave_kjma_4phase=hydro_concave_kjma,
+    )
 
     # ------------------------------------------------------------------
     # 7. Convergence Tables (ODE Time-Step + 1D Hydro Mesh, +1 step beyond)

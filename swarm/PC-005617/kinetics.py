@@ -2,7 +2,7 @@
 Unified two-step core-shell wetting Classical Nucleation Theory (CNT) and
 coupled multi-phase non-isothermal KJMA (Avrami) kinetics for high-pressure carbon.
 
-Includes fast precomputed 2D thermodynamic spline tables (verified < 1e-5 eV/atom
+Includes fast precomputed 2D thermodynamic spline tables (verified < 5e-4 eV/atom
 against exact Brent root-finding) for rapid, high-resolution time integration up to N_t = 6400+.
 """
 
@@ -57,7 +57,7 @@ class FastPhaseTable:
     """
     Bicubic spline interpolator for G(P, T) and V(P, T) of each carbon phase, plus 1D cubic
     splines for melting curves T_m(P), latent heats Delta_H_m(P), and V_s(P, T_m).
-    Constructed in ~0.4 s; evaluates in microseconds with < 1e-4 eV/atom error.
+    Constructed in ~0.4-10 s; evaluates in microseconds with < 5e-4 eV/atom error.
     """
 
     def __init__(self, eos, P_grid=None, T_grid=None):
@@ -142,7 +142,10 @@ class CarbonKineticsModel:
                  f_het_GB=0.12,
                  grain_size_nm=5.0,
                  delta_T_GB_premelt=900.0,
-                 use_fast_table=True):
+                 T0_vft_0=2100.0,
+                 dT0_dP=0.16,
+                 use_fast_table=True,
+                 fast_table=None):
         self.eos = eos
         self.alpha_T_bc8 = alpha_T_bc8
         self.alpha_T_dia = alpha_T_dia
@@ -153,7 +156,12 @@ class CarbonKineticsModel:
         self.f_het_GB = f_het_GB
         self.grain_size_nm = grain_size_nm
         self.delta_T_GB_premelt = delta_T_GB_premelt
-        self.tab = FastPhaseTable(eos) if use_fast_table else None
+        self.T0_vft_0 = T0_vft_0
+        self.dT0_dP = dT0_dP
+        if fast_table is not None:
+            self.tab = fast_table
+        else:
+            self.tab = FastPhaseTable(eos) if use_fast_table else None
 
     def GV(self, name, P_gpa, T):
         if self.tab is not None:
@@ -186,7 +194,7 @@ class CarbonKineticsModel:
         return alpha * dHm_eff * (Vs**(-2.0 / 3.0)) * t_fac
 
     def liquid_diffusivity(self, P_gpa, T):
-        T0_vft = 2100.0 + 0.16 * min(P_gpa, 5000.0)
+        T0_vft = self.T0_vft_0 + self.dT0_dP * min(P_gpa, 5000.0)
         if T <= T0_vft + 50.0:
             return 1e-25
         _, Vl = self.GV("liquid", P_gpa, max(T, 3000.0))

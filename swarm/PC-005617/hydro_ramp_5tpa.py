@@ -1,28 +1,25 @@
 """
 1D Lagrangian elastoplastic/hydrodynamic ramp-wave propagation + exact
-Lagrangian sound-speed & Rothman-Maw backward-characteristics inversion
-for stepped diamond targets ramp-compressed from 0 to 5 TPa.
+in-situ Lagrangian sound-speed inversion for diamond targets ramp-compressed
+from 0 to 5 TPa.
 
-Quantitatively resolves the 5 TPa Smith et al. (Nature 511, 330, 2014) puzzle:
-  1. Uses exact shock-free NIF-style ideal isentropic pulse shaping (focus depth > target thickness)
+Quantitatively analyzes the 5 TPa Smith et al. (Nature 511, 330, 2014) ramp problem:
+  1. Uses exact shock-free NIF-style ideal isentropic pulse shaping (focus depth > gauge depth)
      so pure diamond remains 100% shock-free up to 5 TPa.
-  2. Evaluates BOTH:
-       - Method A (in-situ multi-depth Lagrangian velocity profiles u_p(t; x1, x2) inside a
-         diamond-tampered target, free of release-wave reverberation), and
-       - Method B (free-surface stepped targets h1, h2 with Rothman-Maw iterative
-         backward-characteristics correction for release-wave interaction).
-  3. Quantifies exact equilibrium phase-transition signatures (diamond->BC8 at 0.94 TPa,
-     BC8->SC at 2.86 TPa, and delayed diamond->SC at 2.8 TPa) vs finite kinetic relaxation
-     time tau_kin in [0.01, 5.0, inf] ns, determining the exact critical kinetic smearing
-     timescale tau_kin^crit below/above which plateaus fall within Smith et al.'s resolution.
-  4. Performs strict spatial mesh convergence (N_cells = 100, 200, 400, 800 + 1600 one step beyond).
+  2. Uses in-situ multi-depth Lagrangian velocity profiles u_p(t; x1, x2) inside a
+     thick diamond slab, free of rear-surface release-wave reverberation.
+  3. Quantifies phase-transition signatures (diamond->BC8 at 0.93 TPa, BC8->SC at 2.84 TPa,
+     delayed diamond->SC at 2.8 TPa, smooth pressure-width SC transitions, and tabulated
+     4-phase concave-ramp KJMA profiles) vs finite kinetic relaxation time tau_kin in
+     [0.01, 5.0, inf] ns, including Y = 100 GPa deviatoric strength.
+  4. Performs strict spatial mesh convergence (N_cells = 150, 300, 600, 1200, 1800).
 """
 
 import numpy as np
 from carbon_eos import build_benedict_eos, V_to_rho, rho_to_V, phase_boundary_P
 
 
-def build_ramp_phase_tables(eos, T_ref=2500.0, P_max=5500.0, n_pts=551):
+def build_ramp_phase_tables(eos, T_ref=2500.0, P_max=5500.0, n_pts=551, include_liquid=False, T_liq=3500.0):
     """Precompute uniform-grid P(V), V(P), dV/dP(P), and C_L(P) tables for fast vectorized hydro."""
     P_tab = np.linspace(0.0, P_max, n_pts)
     dP = P_tab[1] - P_tab[0]
@@ -31,6 +28,13 @@ def build_ramp_phase_tables(eos, T_ref=2500.0, P_max=5500.0, n_pts=551):
         Vs = np.array([eos[name].V_of_PT(float(P), T_ref) for P in P_tab])
         V_tabs[name] = Vs
         dVdP_tabs[name] = np.gradient(Vs, dP)
+    if include_liquid:
+        V_liq = np.array([
+            eos["liquid"].V_of_PT(float(P), T_liq) if P >= 50.0 else V_tabs["diamond"][i]
+            for i, P in enumerate(P_tab)
+        ])
+        V_tabs["liquid"] = V_liq
+        dVdP_tabs["liquid"] = np.gradient(V_liq, dP)
 
     # Exact Lagrangian sound speed of pure diamond: C_L = (rho / rho0) * sqrt(dP / drho)
     V0 = V_tabs["diamond"][0]
@@ -58,14 +62,19 @@ def fast_interp_uniform(x, x0, dx, y):
     return y[i] + w * (y[i + 1] - y[i])
 
 
-def solve_mixture_pressure_fast(V_cell, X_bc8, X_sc, P_prev, tables):
+def solve_mixture_pressure_fast(V_cell, X_bc8, X_sc, P_prev, tables, X_liq=None):
     """Warm-started vectorized Newton solver for mixture pressure P (GPa) and Eulerian sound speed c_E."""
     P_max = tables["P_tab"][-1]
     dP = tables["dP"]
     Vd, Vb, Vs = tables["V_tabs"]["diamond"], tables["V_tabs"]["bc8"], tables["V_tabs"]["sc"]
     dVd, dVb, dVs = tables["dVdP_tabs"]["diamond"], tables["dVdP_tabs"]["bc8"], tables["dVdP_tabs"]["sc"]
-
-    X_dia = 1.0 - X_bc8 - X_sc
+    use_liq = (X_liq is not None) and ("liquid" in tables["V_tabs"])
+    if use_liq:
+        Vl = tables["V_tabs"]["liquid"]
+        dVl = tables["dVdP_tabs"]["liquid"]
+        X_dia = np.clip(1.0 - X_bc8 - X_sc - X_liq, 0.0, 1.0)
+    else:
+        X_dia = 1.0 - X_bc8 - X_sc
     P = np.clip(P_prev, 0.0, P_max)
     for _ in range(3):
         V_mix = (X_dia * fast_interp_uniform(P, 0.0, dP, Vd)
@@ -74,6 +83,9 @@ def solve_mixture_pressure_fast(V_cell, X_bc8, X_sc, P_prev, tables):
         dV_dP = (X_dia * fast_interp_uniform(P, 0.0, dP, dVd)
                  + X_bc8 * fast_interp_uniform(P, 0.0, dP, dVb)
                  + X_sc * fast_interp_uniform(P, 0.0, dP, dVs))
+        if use_liq:
+            V_mix = V_mix + X_liq * fast_interp_uniform(P, 0.0, dP, Vl)
+            dV_dP = dV_dP + X_liq * fast_interp_uniform(P, 0.0, dP, dVl)
         P = np.clip(P - (V_mix - V_cell) / np.minimum(dV_dP, -1e-9), 0.0, P_max)
 
     rho = V_to_rho(V_cell)
@@ -106,9 +118,11 @@ def run_1d_lagrangian_ramp(
     gauge_depths_um=None,
     P_drive_max=5000.0, h_focus_um=110.0, t_pad_ns=1.5, t_end_ns=14.0,
     n_cells=400,
-    transition_mode="equilibrium_2step",  # 'frozen_diamond', 'equilibrium_2step', 'delayed_sc_only'
+    transition_mode="equilibrium_2step",  # 'frozen_diamond', 'equilibrium_2step', 'delayed_sc_only', 'smooth_sc_width', 'tabulated_kjma'
     tau_kin_ns=0.01,
     P_onset_delayed=2800.0,
+    dP_trans_10_90=800.0,
+    kjma_profile=None,
     Y_strength_gpa=0.0,
     cfl=0.38,
 ):
@@ -120,6 +134,8 @@ def run_1d_lagrangian_ramp(
     x = np.linspace(0.0, thickness_um, n_cells + 1)
     u = np.zeros(n_cells + 1)
     P_cell = np.zeros(n_cells)
+    P_max_cell = np.zeros(n_cells)
+    X_liq = np.zeros(n_cells) if transition_mode == "tabulated_kjma" else None
     X_bc8 = np.zeros(n_cells)
     X_sc = np.zeros(n_cells)
 
@@ -148,7 +164,7 @@ def run_1d_lagrangian_ramp(
         dx = np.maximum(x[1:] - x[:-1], 1e-6 * dx0)
         rho = dm / dx
         V_cell = rho_to_V(rho)
-        P_cell, c_E = solve_mixture_pressure_fast(V_cell, X_bc8, X_sc, P_cell, tables)
+        P_cell, c_E = solve_mixture_pressure_fast(V_cell, X_bc8, X_sc, P_cell, tables, X_liq=X_liq)
 
         dt = min(cfl * float(np.min(dx / np.maximum(c_E, 5.0))), 0.015, t_end_ns - t)
         if dt <= 1e-12:
@@ -172,6 +188,17 @@ def run_1d_lagrangian_ramp(
             target_sc = 0.5 * (1.0 + np.tanh((P_cell - P_onset_delayed) / 60.0))
             decay = np.exp(-dt / max(tau_kin_ns, 1e-5))
             X_sc = np.maximum(X_sc, target_sc + (X_sc - target_sc) * decay)
+        elif transition_mode == "smooth_sc_width":
+            # Symmetric complete diamond->SC transition spanning dP_trans_10_90 centered at P_onset_delayed
+            w_sc = dP_trans_10_90 / (2.0 * np.arctanh(0.8))
+            target_sc = np.where(P_cell >= 500.0, 0.5 * (1.0 + np.tanh((P_cell - P_onset_delayed) / w_sc)), 0.0)
+            X_sc = np.maximum(X_sc, target_sc)
+        elif transition_mode == "tabulated_kjma":
+            P_k, Xl_k, Xb_k, Xsc_k = kjma_profile
+            P_max_cell = np.maximum(P_max_cell, P_cell)
+            X_liq = np.interp(P_max_cell, P_k, Xl_k, left=0.0, right=Xl_k[-1])
+            X_bc8 = np.interp(P_max_cell, P_k, Xb_k, left=0.0, right=Xb_k[-1])
+            X_sc = np.interp(P_max_cell, P_k, Xsc_k, left=0.0, right=Xsc_k[-1])
         elif transition_mode == "frozen_diamond":
             pass
         else:
@@ -200,7 +227,9 @@ def run_1d_lagrangian_ramp(
             for k, gi in enumerate(gauge_idx):
                 g_u_rec[k].append(float(u[gi]))
                 g_P_rec[k].append(float(P_cell[min(gi, n_cells - 1)]))
-                g_X_rec[k].append(float(X_bc8[min(gi, n_cells - 1)] + X_sc[min(gi, n_cells - 1)]))
+                idx_c = min(gi, n_cells - 1)
+                x_post = X_bc8[idx_c] + X_sc[idx_c] + (X_liq[idx_c] if X_liq is not None else 0.0)
+                g_X_rec[k].append(float(x_post))
 
     return dict(
         t=np.array(t_rec), u_fs=np.array(ufs_rec),
