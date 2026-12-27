@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Noise-free, high-precision computation of exact three-jet power corrections
+"""Deterministic quadrature of the model three-jet power corrections
 zeta_T(tau), zeta_C(C), zeta_{y_3}(ln y_3) and dynamical scale <k_t>(v)/Q
 using exact analytic 1D Dalitz slices (quadratic inversions in x_2 for C and y_3,
 log-mapped slice for tau) + convergence table in slice quadrature and (eta, phi) grid.
@@ -42,7 +42,7 @@ def _y3_cell(pa, pb, invM, ukx, uky, ukz, ujx, ujy, ujz, uix, uiy, uiz, e1, e2, 
 def _hy3_phi_avg(pa, pb, invM, pk, ukx, uky, ukz, ujx, ujy, ujz, uix, uiy, uiz,
                  v1x, v1y, v1z, v2x, v2y, v2z, pk0_sq2, cos_kj, e1, e2,
                  y3_sub_p, y3_sub_m, eta, n_phi):
-    """Exact Voronoi-bisected azimuthal average of h_{y_3}(eta, phi) for a single dipole."""
+    """Numerical azimuthal average with bisection at detected jet boundaries of h_{y_3}(eta, phi) for a single dipole."""
     ep = math.exp(eta) * invM; em = math.exp(-eta) * invM
     lp_m0 = ep*pa[0] + em*pb[0]; lp_mx = ep*pa[1] + em*pb[1]
     lp_my = ep*pa[2] + em*pb[2]; lp_mz = ep*pa[3] + em*pb[3]
@@ -225,28 +225,12 @@ def slice_thrust(t_centers, n_pts, eta_max, n_eta, n_phi, lam_rec, do_rec):
 
 @njit(cache=True)
 def _c_jacobian_and_roots(x1, C0):
-    """Solve C(x1, x2) = C0 for x2 in (1-x1, 1):
-    Let y = 1-x1, z = 1-x2 in (0, 1-y), s = 1 - y - z = x3 - ... wait:
-    1 - x3 = x1 + x2 - 1 = 1 - y - z, x3 = y + z.
-    C = 6 y z (1 - y - z) / (x1 (1 - z) (y + z)).
-    Let K = C0 * x1 / (6 * y). Then z (1 - y - z) = K (1 - z)(y + z)
-    => z - y z - z^2 = K (y + z - y z - z^2)
-    => (K - 1) z^2 + (K*(1-y) - (1-y)) z + K y = 0 ... WAIT CHECK!
-    RHS = K (y + (1 - y) z - z^2)
-    LHS = (1 - y) z - z^2
-    RHS - LHS = 0 => (1 - K) z^2 - (1 - K)(1 - y) z + K y = 0
-    Divide by (1 - K)? Better solve quadratic directly:
-      A = 1 - K, B = -(1 - K)(1 - y), D = K * y
-    Wait! Check K = 1: then D = y > 0, no solution! Since disc = (1-K)^2 (1-y)^2 - 4(1-K) K y
-      = (1-K) [ (1-K)(1-y)^2 - 4 K y ] = (1-K) [ (1-y)^2 - K (1+y)^2 ]!
-    Check disc >= 0 requires K < 1 AND K <= (1-y)^2 / (1+y)^2!!
-    At fixed y, z_sym = (1-y)/2 (where x2 = x3, i.e., max C at fixed x1!).
-    And |dC/dz| = 6 y / x1 * |d/dz [z(1-y-z)/((1-z)(y+z))]| — compute numerically or analytically:
-      let f(z) = z(1-y-z), g(z) = (1-z)(y+z) = y + (1-y)z - z^2 = y + f(z)!
-      SO C = 6 y / x1 * f(z) / (y + f(z)) = 6 y / x1 * (1 - y / (y + f(z)))!
-      f'(z) = (1 - y - 2 z), so dC/dz = 6 y^2 / x1 * (1 - y - 2 z) / (y + f(z))^2!
-    OH HOW INSANELY GORGEOUS!! Note symmetry z <-> 1 - y - z (i.e. x2 <-> x3), so the two roots
-    have EQUAL f(z) and EQUAL |dC/dz|!
+    """At fixed x1 solve C(x1,x2)=C0 and return the Jacobian magnitude.
+
+    For y=1-x1, z=1-x2 and f=z*(1-y-z), C=6*y*f/(x1*(y+f)).
+    Hence f=K*y/(1-K), K=C0*x1/(6*y). The roots are related by
+    x2 <-> x3 and have equal |dC/dz|. A solution with nonzero Jacobian
+    requires 0<K<1 and (1-y)^2>K*(1+y)^2.
     """
     y = 1.0 - x1
     K = C0 * x1 / (6.0 * y)
@@ -255,7 +239,6 @@ def _c_jacobian_and_roots(x1, C0):
     disc_in = (1.0 - y)*(1.0 - y) - K * (1.0 + y)*(1.0 + y)
     if disc_in <= 0.0:
         return False, 0.0, 0.0, 0.0
-    # Wait: use exact variable f(z) = z*(1-y-z) = K*y / (1-K)!
     # z^2 - (1-y) z + f0 = 0, with f0 = K*y/(1-K), disc = (1-y)^2 - 4*f0
     f0 = K * y / (1.0 - K)
     disc = (1.0 - y)*(1.0 - y) - 4.0 * f0
@@ -273,11 +256,10 @@ def _c_jacobian_and_roots(x1, C0):
 
 @njit(cache=True)
 def slice_C(c_centers, n_pts, eta_max, n_eta, n_phi, lam_rec, do_rec):
-    """Exact 1D analytic slice for C-parameter using x1 (y=1-x1) in its exact allowed interval!
-    Allowed y satisfies K = C0*(1-y)/(6y) <= (1-y)^2/(1+y)^2 => C0*(1+y)^2 <= 6*y*(1-y)
-    => (6 + C0)*y^2 + (2*C0 - 6)*y + C0 <= 0.
-    Use arcsin/Chebyshev angle map y = y_mid + y_half * sin(theta) to resolve BOTH square-root
-    endpoint singularities 1/sqrt(disc) cleanly to 5+ digits!
+    """Integrate C slices on (6+C)*y^2 + (2*C-6)*y + C <= 0 for y=1-x1.
+
+    The mapping y=ym+yh*sin(theta) cancels the inverse square roots at
+    both ends of the physical interval.
     """
     nc = len(c_centers)
     dA = np.zeros(nc); kt = np.zeros(nc); zc = np.zeros(nc); zr = np.zeros(nc)
@@ -293,8 +275,6 @@ def slice_C(c_centers, n_pts, eta_max, n_eta, n_phi, lam_rec, do_rec):
         y_lo = (-bq - sy) / (2.0 * aq)
         y_hi = (-bq + sy) / (2.0 * aq)
         ym = 0.5 * (y_lo + y_hi); yh = 0.5 * (y_hi - y_lo)
-        # Note also at y -> y_lo, C0 ~ 6y, and dy = yh * cos(th) dth cancels 1/sqrt((y-y_lo)(y_hi-y))!
-        # Also split near y_lo with a slight concentration? sin(th) already clusters at BOTH endpoints!
         dth = math.pi / n_pts
         den = 0.0; sk = 0.0; sz = 0.0; sr = 0.0
         for k in range(n_pts):
@@ -320,26 +300,16 @@ def slice_C(c_centers, n_pts, eta_max, n_eta, n_phi, lam_rec, do_rec):
 
 @njit(cache=True)
 def slice_y3(lny_centers, n_pts, eta_max, n_eta, n_phi, lam_rec, do_rec):
-    """Exact 1D analytic slice for Durham y_3 = y_0 across the 3 ordered regions of (x1, x2, x3):
-    By q <-> qbar symmetry (x1 <-> x2), integrate over x1 >= x2 (multiply by 2):
-      Subregion A: x1 >= x2 >= x3  (y_3 = y_23 = (1 - x1)*x3/x2, wait: check smallest pair!)
-        y12 = (1-x3)*x2/x1, y13 = (1-x2)*x3/x1, y23 = (1-x1)*x3/x2.
-        Since x1>=x2>=x3: 1-x1 <= 1-x2 <= 1-x3, and x3/x2 <= 1, x3/x1 <= x2/x1, x3/x1 <= x3/x2.
-        Smallest is either y23 = (1-x1)*x3/x2 OR y13 = (1-x2)*x3/x1!
-        Compare y23/y13 = (1-x1)*x1 / ((1-x2)*x2): since x1>=x2, (1-x1)x1 <= (1-x2)x2 iff x1+x2 >= 1!
-        Since x1>=x2>=x3 and x1+x2+x3=2 => x1+x2 >= 4/3 > 1 ALWAYS!
-        So in x1>=x2>=x3, y_3 = y_23 = (1-x1)*x3/x2 = (1-x1)*(2-x1-x2)/x2 ALWAYS!
-        Invert for x2: x2 = (1-x1)*(2-x1) / (y0 + 1 - x1), |dx2/d(ln y0)| = y0 * (1-x1)*(2-x1) / (y0 + 1 - x1)^2!
-      Subregion B: x1 >= x3 >= x2  (y_3 = y_23 = (1-x1)*x2/x3, check y23 vs y12!)
-        y23/y12 = (1-x1)*x1 / ((1-x3)*x3) <= 1 since x1+x3 >= 4/3 > 1 ALWAYS!
-        So in x1>=x3>=x2, y_3 = y_23 = (1-x1)*x2/(2-x1-x2) ALWAYS!
-        Invert for x2: x2 = y0*(2-x1) / (y0 + 1 - x1), |dx2/d(ln y0)| = y0 * (1-x1)*(2-x1) / (y0 + 1 - x1)^2!
-      Subregion C: x3 >= x1 >= x2  (y_3 = y_12 = (1-x3)*x2/x1, check y12 vs y23!)
-        Since x3>=x1>=x2, x3+x1 >= 4/3 > 1 => (1-x3)x3 <= (1-x1)x1 => y_12 <= y_23 ALWAYS!
-        So in x3>=x1>=x2, y_3 = y_12 = (x1+x2-1)*x2/x1 ALWAYS!
-        Invert quadratic: x2^2 + (x1-1)*x2 - y0*x1 = 0 => x2 = 0.5*(-(x1-1) + sqrt((x1-1)^2 + 4*y0*x1)),
-        |dx2/d(ln y0)| = y0 * x1 / sqrt((x1-1)^2 + 4*y0*x1)!
-    OH MY GOD, THAT'S SO CLEAN AND EXACT — ZERO BRANCH AMBIGUITY, PURE ANALYTIC!
+    """Integrate a Durham y3 slice after solving for x2 at fixed x1.
+
+    Restrict to x1 >= x2 by quark-antiquark symmetry and double the weight.
+    For descending energies xa >= xb >= xc the smallest distance is
+    (1-xa)*xc/xb. In particular (1-xa)*xa <= (1-xb)*xb since xa+xb>=1.
+    The three possible orderings of x1,x2,x3 therefore give
+        A (1,2,3)   y0=(1-x1)*x3/x2
+        B (1,3,2)   y0=(1-x1)*x2/x3
+        C (3,1,2)   y0=(x1+x2-1)*x2/x1.
+    The weight in each branch includes |dx2/d ln(y0)|.
     """
     ny = len(lny_centers)
     dA = np.zeros(ny); kt = np.zeros(ny); zy = np.zeros(ny); zr = np.zeros(ny)
@@ -350,13 +320,7 @@ def slice_y3(lny_centers, n_pts, eta_max, n_eta, n_phi, lam_rec, do_rec):
         den = 0.0; sk = 0.0; sz = 0.0; sr = 0.0
 
         # Region A: x1 >= x2 >= x3, x2 = (1-x1)*(2-x1)/(y0 + 1 - x1)
-        # Constraints: x2 <= x1 AND x3 = 2-x1-x2 <= x2 (i.e. 2*x2 >= 2-x1)
-        # Note x1 in [2/3, 1 - y0] (at x1=1-y0, x2=1-y0*... wait x2=y0*(1+y0)/(2*y0)=(1+y0)/2; x2>=1-x1/2!)
-        # Actually just integrate t = ln(1-x1) in [ln(1e-7), ln(1/3)] and test constraints?
-        # Better: exact x1 bounds for Region A:
-        #   x3 <= x2 => 2-x1 <= 2*(1-x1)*(2-x1)/(y0+1-x1) => y0 <= 1 - x1 => x1 <= 1 - y0!
-        #   x2 <= x1 => (1-x1)*(2-x1) <= x1*(y0+1-x1) => 2 - 3x1 + x1^2 <= x1 y0 + x1 - x1^2
-        #   => 2 x1^2 - (4+y0) x1 + 2 <= 0 => x1 >= x1_min_A!
+        # Ordering requires x1 <= 1-y0 and 2*x1^2-(4+y0)*x1+2 <= 0.
         aa = 2.0; bb = -(4.0 + y0); cc = 2.0
         x1_lo_A = max(2.0/3.0, (-bb - math.sqrt(max(0.0, bb*bb - 4.0*aa*cc))) / (2.0*aa))
         x1_hi_A = 1.0 - y0
@@ -381,10 +345,7 @@ def slice_y3(lny_centers, n_pts, eta_max, n_eta, n_phi, lam_rec, do_rec):
                         sr += w*zyr
 
         # Region B: x1 >= x3 >= x2, x2 = y0*(2-x1)/(y0 + 1 - x1)
-        # Constraint: x2 <= x3 => 2*x2 <= 2-x1 => 2*y0 <= y0 + 1 - x1 => x1 <= 1 - y0!
-        # Lower limit: x3 <= x1 => 2 - x1 - x2 <= x1 => x2 >= 2 - 2x1
-        #   => y0*(2-x1) >= 2*(1-x1)*(y0+1-x1) => same quadratic: 2 x1^2 - (4+y0) x1 + 2 <= 0!
-        #   SO EXACT SAME [x1_lo_A, 1 - y0] as Region A!!
+        # Ordering gives the same x1 interval as in region A.
         if x1_hi_A > x1_lo_A:
             u0 = math.log(1.0 - x1_hi_A); u1 = math.log(1.0 - x1_lo_A); du = (u1 - u0) / n_pts
             for k in range(n_pts):
@@ -406,12 +367,7 @@ def slice_y3(lny_centers, n_pts, eta_max, n_eta, n_phi, lam_rec, do_rec):
                         sr += w*zyr
 
         # Region C: x3 >= x1 >= x2, x2 = 0.5*(-(x1-1) + sqrt((x1-1)^2 + 4*y0*x1))
-        # Constraints: x3 = 2-x1-x2 >= x1 => x2 <= 2-2x1; AND x2 <= x1.
-        # Note x1 <= 1 - y0 (Wait: at x2 = x1, y0 = (2x1-1) => x1 = (1+y0)/2!).
-        # Lower bound: x2 = 2-2x1 => (1-x1)*(2-2x1) = y0*x1 => 2 x1^2 - (4+y0) x1 + 2 = 0 => x1 <= x1_lo_A!
-        # Wait: at x1 = x1_lo_A, x1 = x3 >= x2. And at x1 = (1+y0)/2, x2 = x1 <= x3.
-        # Check ordering: (1+y0)/2 <= x1_lo_A for y0 < 1/3 (at y0=1/3, both equal 2/3!).
-        # Also require x2 > 0 => x1 + x2 > 1 => always true since y0 > 0!
+        # The lower limit is x1=x2, and the upper limit is x1=x3.
         x1_lo_C = 0.5 * (1.0 + y0)
         x1_hi_C = x1_lo_A
         if x1_hi_C > x1_lo_C:
@@ -440,8 +396,8 @@ def slice_y3(lny_centers, n_pts, eta_max, n_eta, n_phi, lam_rec, do_rec):
 
 
 def main():
-    weinz = json.loads(Path("submission/PC-011666/data/weinzierl_nnlo.json").read_text())
-    out_path = Path("submission/PC-011666/data/zeta_and_scale.json")
+    weinz = json.loads((Path(__file__).resolve().parents[1] / "data/weinzierl_nnlo.json").read_text())
+    out_path = (Path(__file__).resolve().parents[1] / "data/zeta_and_scale.json")
 
     t_centers = np.linspace(0.005, 0.325, 33)
     c_centers = np.linspace(0.005, 0.745, 75)
@@ -471,8 +427,8 @@ def main():
             "zY_-1.375": float(zy[34]), "zY_-1.125": float(zy[35]),
         })
 
-    # Validate dA/dv against Weinzierl (0904.1077)!!
-    print("\n=== Validate exact 1D-sliced x*dA/dx vs Weinzierl (0904.1077) ===")
+    # Compare dA/dv with Weinzierl (0904.1077).
+    print("\n=== Compare 1D-sliced x*dA/dx vs Weinzierl (0904.1077) ===")
     for k, xs, vals in [("T", t_centers, t_centers * dAt),
                         ("C", c_centers, c_centers * dAc),
                         ("y3", lny_centers, dAy)]:
@@ -482,7 +438,7 @@ def main():
         in_d = [d for d in diffs if (k == "T" and 0.02 < d[0] < 0.31) or (k == "C" and 0.02 < d[0] < 0.73) or (k == "y3" and -9.5 < d[0] < -1.2)]
         print(f"  {k}: {len(in_d)} interior bins, max |rel diff| = {max(abs(d[3]) for d in in_d):.4%}")
         for d in in_d[::max(1, len(in_d)//6)]:
-            print(f"    x={d[0]:.3f}: exact={d[1]:.5f} vs Weinz={d[2]:.5f} (rel={d[3]:+.4%})")
+            print(f"    x={d[0]:.3f}: sliced={d[1]:.5f} vs Weinz={d[2]:.5f} (rel={d[3]:+.4%})")
 
     # Fit smooth dynamical scale <k_t>/Q = a * v^b
     def fit_pl(xs, kts, mask):
@@ -492,7 +448,7 @@ def main():
     aT, bT = fit_pl(t_centers, ktt, (t_centers >= 0.05) & (t_centers <= 0.30))
     aC, bC = fit_pl(c_centers, ktc, (c_centers >= 0.15) & (c_centers <= 0.65))
     aY, bY = fit_pl(y_lin, kty, (y_lin >= 0.005) & (y_lin <= 0.25))
-    print(f"\n=== Dynamical scale <k_t>/Q = a * v^b (exact) ===")
+    print(f"\n=== Dynamical scale <k_t>/Q = a * v^b (fit) ===")
     print(f"  T : a={aT:.4f}, b={bT:.4f}")
     print(f"  C : a={aC:.4f}, b={bC:.4f}")
     print(f"  y3: a={aY:.4f}, b={bY:.4f}")
@@ -503,7 +459,7 @@ def main():
         out[m] = (zr_[m] / z_[m] - 1.0) / 0.01
         return out
 
-    print("\n=== Exact noise-free zeta_v(v) ===")
+    print("\n=== Numerical zeta_v(v) ===")
     print("  T :", [(round(float(t_centers[i]),3), round(float(zt[i]),4)) for i in [0,1,4,7,10,15,20,25,29,32]])
     print("  C :", [(round(float(c_centers[i]),3), round(float(zc[i]),4)) for i in [0,5,15,25,35,45,55,65,72]])
     print("  y3:", [(round(float(lny_centers[i]),3), round(float(zy[i]),4)) for i in [0,8,16,20,24,27,30,32,34,35]])

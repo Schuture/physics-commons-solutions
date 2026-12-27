@@ -260,7 +260,7 @@
       "chi2": 143.84526649910237
     }
   },
-  "nz2023_exact_n44": {
+  "aleph91_windows_2301_03607_table1": {
     "n": 44,
     "1NP": {
       "as": 0.11981914665503869,
@@ -290,20 +290,20 @@
       "dof": 40
     }
   },
-  "eq53_bug_minimized": {
+  "normalization_log_check": {
     "y3": {
-      "as_bug": 0.10735654409362153,
-      "a0_bug": -0.22530734291843102,
-      "chi2_bug": 286.66812137369465,
-      "chi2_dof_bug": 2.3497386997843823,
-      "chi2_dof_fixed": 1.269308429000319
+      "as_without_log": 0.10735654409362153,
+      "a0_without_log": -0.22530734291843102,
+      "chi2_without_log": 286.66812137369465,
+      "chi2_dof_without_log": 2.3497386997843823,
+      "chi2_dof_with_log": 1.269308429000319
     },
     "CTy3_1NP": {
-      "as_bug": 0.11527208141413381,
-      "a0_bug": 0.7655256690016391,
-      "chi2_bug": 2115.8282356845025,
-      "chi2_dof_bug": 2.4862846482779113,
-      "chi2_dof_fixed": 1.5000764746955413
+      "as_without_log": 0.11527208141413381,
+      "a0_without_log": 0.7655256690016391,
+      "chi2_without_log": 2115.8282356845025,
+      "chi2_dof_without_log": 2.4862846482779113,
+      "chi2_dof_with_log": 1.5000764746955413
     }
   },
   "weinzierl_mc_breakdown_30rep": {

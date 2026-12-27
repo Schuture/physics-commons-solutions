@@ -1,27 +1,60 @@
 #!/usr/bin/env python3
 """Compute audit addenda (fixed-bins dyn scale budget, dyn 2.5x/3.0x, K2 clipping
-check on y3, exact 2301.03607 Table 2 n=44 windows, exact Eq. 5.3 bug comparison,
+check on y3, 2301.03607 Table 1 windows, scale-polynomial check,
 30-rep per-observable Weinzierl MC breakdown, superfine zeta convergence row) and
-fine contour grids referenced to true fitted chi2_min for PC-011666."""
+fine contour grids referenced to the fitted chi2_min for PC-011666."""
 import json
 import math
 import sys
 import time
 from pathlib import Path
 import numpy as np
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).parent))
 import fit_cty3 as fc
 import compute_zeta_exact_slices as czs
+from make_plots_and_extras import CASES, SHAPES, fit_block, plot_contours, plot_scan
+
+
+def save_contours(th, ds_all, ds_C, ds_T, ds_Y, res, cscan, out_dir):
+    """Resolve contours around each fitted minimum and render both figures."""
+    data_dir = out_dir / "data"
+    print("=== Fine contour grids & refreshed figures ===")
+    def eval_grid(ds, as_g, a0_g, sm, sf):
+        fm = fc.FastModel(ds, th, scale_mode=sm, scale_fac=sf)
+        Z = np.zeros((len(as_g), len(a0_g)))
+        for ia, av in enumerate(as_g):
+            for ib, bv in enumerate(a0_g):
+                r = fm.y - fm.predict(float(av), np.full(fm.n, float(bv)))
+                Z[ia, ib] = float(r @ (fm.Vinv @ r))
+        return Z
+
+    # Include all four fitted points exactly. The union of local meshes
+    # resolves the narrow contours without a dense scan of empty space.
+    grids = {}
+    for key, mode, factor, _ in CASES:
+        fits = fit_block(res, key)
+        t = np.linspace(-3.4, 3.4, 25)
+        xs = np.unique(np.concatenate([fits[n]["alpha_s"] + t * fits[n]["alpha_s_err"]
+                                       for n, _, _ in SHAPES]))
+        ys = np.unique(np.concatenate([fits[n]["alpha0"][0] + t * fits[n]["alpha0_err"][0]
+                                       for n, _, _ in SHAPES]))
+        grids[key] = {"as_grid": xs.tolist(), "a0_grid": ys.tolist()}
+        for nm, ds in [("C", ds_C), ("T", ds_T), ("y3", ds_Y), ("CTy3_1NP", ds_all)]:
+            z = eval_grid(ds, xs, ys, mode, factor)
+            grids[key][nm] = z.tolist()
+            offset = float(z.min() - fits[nm]["chi2"])
+            print(f"  {key} {nm} grid minimum minus fit = {offset:+.4g}")
+            assert abs(offset) < 1e-3
+    (data_dir / "contour_grids_fine.json").write_text(json.dumps(grids, allow_nan=False))
+    plot_scan(cscan["scan"], out_dir / "fig_alpha0_scale_crossing.png")
+    plot_contours(res, grids, out_dir / "fig_contours_cty3.png")
 
 
 def main():
     t0 = time.time()
-    data_dir = Path("submission/PC-011666/data")
-    out_dir = Path("submission/PC-011666")
+    out_dir = Path(__file__).resolve().parents[1]
+    data_dir = out_dir / "data"
     weinz = json.loads((data_dir / "weinzierl_nnlo.json").read_text())
     zeta = json.loads((data_dir / "zeta_and_scale.json").read_text())
     hep = json.loads((data_dir / "hepdata_cty3.json").read_text())
@@ -36,10 +69,12 @@ def main():
     ds_Y = fc.select_dataset(hep, th, peaks, C_ll=2.0, obs_set=("y3",), cov_mode="block_MO")
     ds_CT = fc.select_dataset(hep, th, peaks, C_ll=2.0, obs_set=("C", "T"), cov_mode="block_MO")
 
+    save_contours(th, ds_all, ds_C, ds_T, ds_Y, res, cscan, out_dir)
+
     add = {}
 
     # 1. Fixed-bins (primary 853 bins) dyn mu_0/2, mu_0, 2*mu_0 uncertainty budget
-    print("=== 1. Fixed-bins dyn scale budget (primary 853 bins) ===")
+    print("=== 1. Fixed-bin midpoint scale budget (primary 853 bins) ===")
     fb = {}
     for nm, ds, grp in [("C", ds_C, {"C": 0}), ("T", ds_T, {"T": 0}), ("y3", ds_Y, {"y3": 0}),
                         ("CT_1NP", ds_CT, {"C": 0, "T": 0}), ("CT_2NP", ds_CT, {"C": 0, "T": 1}),
@@ -107,8 +142,8 @@ def main():
     }
     print(f"  y3 K2 clip: c2_max={np.max(fm_y.c2_lo):.2f}, raw=[{np.min(k2_raw):.3f},{np.max(k2_raw):.3f}], n_clip_lo={np.sum(k2_raw<-0.5)}/{fm_y.n}, noK chi2={ry_noK['chi2']:.2f} (a0={ry_noK['alpha0'][0]:.4f})")
 
-    # 4. Exact 2301.03607 Table 2 windows (ALEPH 91.2, fixed Q/2, C:[0.25,0.60], T:[0.10,0.30], y3:[0.05,0.30])
-    print("=== 3. Exact 2301.03607 Table 2 ranges (ALEPH 91.2, fixed Q/2) ===")
+    # 4. 2301.03607 Table 1 windows (ALEPH 91.2, fixed Q/2, C:[0.25,0.60], T:[0.10,0.30], y3:[0.05,0.30])
+    print("=== 3. 2301.03607 Table 1 ranges (ALEPH 91.2, fixed Q/2) ===")
     items_44 = []
     for sp in hep["spectra"]:
         if sp["exp"] != "ALEPH" or abs(sp["Q"] - 91.2) > 0.5:
@@ -126,6 +161,7 @@ def main():
     keep_items = [it for it in ds_al_raw["items"]
                   if (math.exp(it["lo"]) if it["obs"]=="y3" else it["lo"]) >= lo_map[it["obs"]] - 1e-9]
     n44 = len(keep_items)
+    assert n44 == len(items_44) == 44
     y44 = np.array([it["val"] for it in keep_items])
     st44 = np.array([it["stat"] for it in keep_items])
     sy44 = np.array([it["sys"] for it in keep_items])
@@ -140,7 +176,7 @@ def main():
     r44_1 = fc.run_fit(ds44, th, {"C":0,"T":0,"y3":0}, scale_mode="fixed", scale_fac=0.5)
     r44_2 = fc.run_fit(ds44, th, {"C":0,"T":0,"y3":1}, scale_mode="fixed", scale_fac=0.5, init_x=[r44_1["alpha_s"], r44_1["alpha0"][0], r44_1["alpha0"][0]])
     r44_3 = fc.run_fit(ds44, th, {"C":0,"T":1,"y3":2}, scale_mode="fixed", scale_fac=0.5, init_x=[r44_2["alpha_s"], r44_2["alpha0"][0], r44_2["alpha0"][0], r44_2["alpha0"][1]])
-    add["nz2023_exact_n44"] = {
+    add["aleph91_windows_2301_03607_table1"] = {
         "n": n44,
         "1NP": {"as": r44_1["alpha_s"], "a0": r44_1["alpha0"], "chi2": r44_1["chi2"], "dof": r44_1["dof"]},
         "2NP": {"as": r44_2["alpha_s"], "a0": r44_2["alpha0"], "chi2": r44_2["chi2"], "dof": r44_2["dof"]},
@@ -148,8 +184,8 @@ def main():
     }
     print(f"  n={n44}: 1NP {r44_1['alpha_s']:.5f}({r44_1['alpha0'][0]:.3f}) chi2={r44_1['chi2']:.2f} | 2NP {r44_2['alpha_s']:.5f}({[round(x,3) for x in r44_2['alpha0']]}) chi2={r44_2['chi2']:.2f}")
 
-    # 5. Exact impact of Eq. (5.3) missing -2*beta0*sigma1*ln(xR)*A term (minimized!)
-    print("=== 4. Exact Eq. (5.3) bug impact (minimized) ===")
+    # 5. Refit after dropping the -2*beta0*sigma1*ln(xR)*A term.
+    print("=== 4. Effect of removing the normalization log term ===")
     from scipy.optimize import minimize
     eq53 = {}
     for nm, ds, grp in [("y3", ds_Y, {"y3":0}), ("CTy3_1NP", ds_all, {"C":0,"T":0,"y3":0})]:
@@ -162,10 +198,10 @@ def main():
             return float(r @ (fm.Vinv @ r))
         opt = minimize(fn, [0.115, 0.5], method="Nelder-Mead", options={"xatol":1e-5, "fatol":1e-4})
         dof = ds["n"] - 2
-        eq53[nm] = {"as_bug": float(opt.x[0]), "a0_bug": float(opt.x[1]), "chi2_bug": float(opt.fun),
-                    "chi2_dof_bug": float(opt.fun / dof), "chi2_dof_fixed": res["primary"][nm]["chi2_dof"]}
-        print(f"  {nm:10s}: bug chi2/dof={opt.fun:.2f}/{dof} ({opt.fun/dof:.3f}) -> fixed ({res['primary'][nm]['chi2_dof']:.3f})")
-    add["eq53_bug_minimized"] = eq53
+        eq53[nm] = {"as_without_log": float(opt.x[0]), "a0_without_log": float(opt.x[1]), "chi2_without_log": float(opt.fun),
+                    "chi2_dof_without_log": float(opt.fun / dof), "chi2_dof_with_log": res["primary"][nm]["chi2_dof"]}
+        print(f"  {nm:10s}: omitted term chi2/dof={opt.fun:.2f}/{dof} ({opt.fun/dof:.3f}) -> with term ({res['primary'][nm]['chi2_dof']:.3f})")
+    add["normalization_log_check"] = eq53
 
     # 6. 30-rep per-observable Weinzierl MC error breakdown
     print("=== 5. 30-rep per-observable Weinzierl MC breakdown ===")
@@ -206,142 +242,9 @@ def main():
     print("  superfine:", {k: round(v, 5) for k, v in sf.items() if isinstance(v, float) and k.startswith("z")})
     add["zeta_superfine"] = sf
 
-    (data_dir / "audit_addenda.json").write_text(json.dumps(add, indent=2))
+    (data_dir / "audit_addenda.json").write_text(json.dumps(add, indent=2, allow_nan=False))
 
-    # 8. Fine contour grids subtracted against TRUE fitted chi2_min!
-    print("=== 7. Fine contour grids & refreshed figures ===")
-    dyn_as = np.linspace(0.1085, 0.1185, 101)
-    dyn_a0 = np.linspace(-0.08, 0.82, 91)
-    q2_as = np.linspace(0.1125, 0.1250, 101)
-    q2_a0 = np.linspace(0.32, 0.62, 61)
-
-    def eval_grid(ds, as_g, a0_g, sm, sf):
-        fm = fc.FastModel(ds, th, scale_mode=sm, scale_fac=sf)
-        Z = np.zeros((len(as_g), len(a0_g)))
-        for ia, av in enumerate(as_g):
-            for ib, bv in enumerate(a0_g):
-                r = fm.y - fm.predict(float(av), np.full(fm.n, float(bv)))
-                Z[ia, ib] = float(r @ (fm.Vinv @ r))
-        return Z
-
-    grids = {
-        "dyn_mu0": {"as_grid": dyn_as.tolist(), "a0_grid": dyn_a0.tolist()},
-        "fixed_Q_half": {"as_grid": q2_as.tolist(), "a0_grid": q2_a0.tolist()},
-    }
-    for nm, ds in [("C", ds_C), ("T", ds_T), ("y3", ds_Y), ("CTy3_1NP", ds_all)]:
-        Zd = eval_grid(ds, dyn_as, dyn_a0, "dyn", 1.0)
-        Zq = eval_grid(ds, q2_as, q2_a0, "fixed", 0.5)
-        grids["dyn_mu0"][nm] = Zd.tolist()
-        grids["fixed_Q_half"][nm] = Zq.tolist()
-        print(f"  {nm:8s} grid offset vs true min: dyn={np.min(Zd)-res['primary'][nm]['chi2']:+.4f}, Q/2={np.min(Zq)-res['scale_var']['fixed_Q_x0.5'][nm]['chi2']:+.4f}")
-    (data_dir / "contour_grids_fine.json").write_text(json.dumps(grids))
-
-    # Plot 1: fig_alpha0_scale_crossing.png (extend panel c ylim down to 0.02!)
-    scan = cscan["scan"]
-    plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.25})
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.4))
-    xs = np.array([s["xR"] for s in scan])
-    dyn_pts = [
-        (r"$\mu_0/2$", 0.068, res["scale_var"]["mu0_x0.5"]),
-        (r"$\mu_0$",   0.136, res["primary"]),
-        (r"$2\mu_0$",  0.272, res["scale_var"]["mu0_x2.0"]),
-    ]
-
-    ax = axes[0]
-    ax.errorbar(xs, [s["a0_CT"] for s in scan], yerr=[s["a0_CT_err"] for s in scan],
-                fmt="-o", color="#1f77b4", lw=2, ms=4.5, label=r"Fixed $\mu_R$: $\alpha_0^{CT}$ (2-NP)")
-    ax.errorbar(xs, [s["a0_y3"] for s in scan], yerr=[s["a0_y3_err"] for s in scan],
-                fmt="-s", color="#d62728", lw=2, ms=4.5, label=r"Fixed $\mu_R$: $\alpha_0^{y_3}$ (2-NP)")
-    ax.plot(xs, [s["a0_C"] for s in scan], ":", color="#2ca02c", lw=1.4, label=r"$\alpha_0^C$ (3-NP)")
-    ax.plot(xs, [s["a0_T"] for s in scan], "--", color="#9467bd", lw=1.4, label=r"$\alpha_0^T$ (3-NP)")
-    for lbl, x_eff, blk in dyn_pts:
-        ax.plot(x_eff, blk["CTy3_2NP_CT_y3"]["alpha0"][0], "^", color="#1f77b4", ms=8, mec="k", mew=0.6)
-        ax.plot(x_eff, blk["CTy3_2NP_CT_y3"]["alpha0"][1], "v", color="#d62728", ms=8, mec="k", mew=0.6)
-        ax.annotate(lbl, (x_eff, blk["CTy3_2NP_CT_y3"]["alpha0"][1] - 0.095), ha="center", fontsize=7.5, color="#555555")
-    ax.axvline(0.34, color="gray", ls="--", lw=1.0, alpha=0.8)
-    ax.text(0.36, 0.88, r"$x_R^* \approx 0.34$", fontsize=8.5, color="#444444")
-    ax.set_xscale("log"); ax.set_xticks([0.1, 0.2, 0.35, 0.5, 1.0, 2.0])
-    ax.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
-    ax.set_xlim(0.055, 2.2); ax.set_ylim(-0.20, 1.00)
-    ax.set_xlabel(r"$x_R = \mu_R / Q$ (triangles: dyn $\mu_R$ at $\langle \mu_R/Q\rangle_{y_3}$)")
-    ax.set_ylabel(r"Fitted $\alpha_0(2\;\mathrm{GeV})$")
-    ax.set_title(r"(a) $\alpha_0^{CT}$ vs $\alpha_0^{y_3}$ Crossing")
-    ax.legend(fontsize=7.8, loc="lower right")
-
-    ax = axes[1]
-    ax.plot(xs, [s["as_1NP"] for s in scan], "-o", color="#444444", lw=2, ms=4.5, label="Fixed: 1-NP")
-    ax.plot(xs, [s["as_2NP"] for s in scan], "-s", color="#d62728", lw=2, ms=4.5, label="Fixed: 2-NP {CT,$y_3$}")
-    ax.plot(xs, [s["as_3NP"] for s in scan], "--^", color="#2ca02c", lw=1.5, ms=4, label="Fixed: 3-NP {C,T,$y_3$}")
-    ax.axhspan(0.1180 - 0.0009, 0.1180 + 0.0009, color="gold", alpha=0.22, label=r"PDG avg $0.1180\pm0.0009$")
-    for lbl, x_eff, blk in dyn_pts:
-        ax.plot(x_eff, blk["CTy3_1NP"]["alpha_s"], "o", color="#444444", ms=7, mec="k", mew=0.6)
-        ax.plot(x_eff, blk["CTy3_2NP_CT_y3"]["alpha_s"], "v", color="#d62728", ms=7.5, mec="k", mew=0.6)
-    ax.axvline(0.34, color="gray", ls="--", lw=1.0, alpha=0.8)
-    ax.set_xscale("log"); ax.set_xticks([0.1, 0.2, 0.35, 0.5, 1.0, 2.0])
-    ax.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
-    ax.set_xlim(0.055, 2.2); ax.set_ylim(0.108, 0.128)
-    ax.set_xlabel(r"$x_R = \mu_R / Q$")
-    ax.set_ylabel(r"$\alpha_s(M_Z)$")
-    ax.set_title(r"(b) $\alpha_s(M_Z)$ Shift & Scale Slope")
-    ax.legend(fontsize=7.8, loc="upper left")
-
-    ax = axes[2]
-    ax.plot(xs, [s["dchi2_12"] for s in scan], "-s", color="#d62728", lw=2, ms=4.5, label=r"$\Delta\chi^2$ (1-NP $\to$ 2-NP)")
-    ax.plot(xs, [s["dchi2_23"] for s in scan], "-^", color="#2ca02c", lw=2, ms=4.5, label=r"$\Delta\chi^2$ (2-NP $\to$ 3-NP)")
-    for lbl, x_eff, blk in dyn_pts:
-        dc12 = blk["CTy3_1NP"]["chi2"] - blk["CTy3_2NP_CT_y3"]["chi2"]
-        dc23 = blk["CTy3_2NP_CT_y3"]["chi2"] - blk["CTy3_3NP"]["chi2"]
-        ax.plot(x_eff, dc12, "v", color="#d62728", ms=7.5, mec="k", mew=0.6)
-        ax.plot(x_eff, dc23, "^", color="#2ca02c", ms=7, mec="k", mew=0.6)
-    ax.axhline(9.0, color="gray", ls=":", lw=1.0, label=r"$3\sigma$ ($\Delta\chi^2=9$)")
-    ax.set_yscale("log"); ax.set_xscale("log")
-    ax.set_xticks([0.1, 0.2, 0.35, 0.5, 1.0, 2.0])
-    ax.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
-    ax.set_xlim(0.055, 2.2); ax.set_ylim(0.02, 600)
-    ax.set_xlabel(r"$x_R = \mu_R / Q$")
-    ax.set_ylabel(r"$\Delta\chi^2$ (Wilks LR, $\Delta\mathrm{dof}=1$)")
-    ax.set_title(r"(c) Universality Rejection Strength")
-    ax.legend(fontsize=7.8, loc="lower right")
-    fig.tight_layout()
-    fig.savefig(out_dir / "fig_alpha0_scale_crossing.png", dpi=160)
-    plt.close(fig)
-
-    # Plot 2: fig_contours_cty3.png (fine grids minus TRUE fitted chi2_min!)
-    fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.7), sharey=True)
-    styles = [
-        ("C", "#1f77b4", "C-parameter"),
-        ("T", "#2ca02c", r"Thrust $\tau=1-T$"),
-        ("y3", "#d62728", r"Durham $y_3$"),
-        ("CTy3_1NP", "#111111", r"CTy3 (1-NP)"),
-    ]
-    for ax, key, title in [
-        (axes[0], "dyn_mu0", r"Dynamical scale $\mu_R = \mu_0 = \langle k_t \rangle(v)$"),
-        (axes[1], "fixed_Q_half", r"Fixed scale $\mu_R = Q/2$"),
-    ]:
-        blk = grids[key]
-        ag = np.array(blk["as_grid"]); bg = np.array(blk["a0_grid"])
-        handles = []
-        for nm, col, lbl in styles:
-            fit_src = res["primary"][nm] if key == "dyn_mu0" else res["scale_var"]["fixed_Q_x0.5"][nm]
-            dZ = np.array(blk[nm]) - fit_src["chi2"]
-            ax.contour(ag, bg, dZ.T, levels=[1.0], colors=[col], linewidths=1.8)
-            ax.contour(ag, bg, dZ.T, levels=[4.0], colors=[col], linewidths=1.0, linestyles="--")
-            ax.plot(fit_src["alpha_s"], fit_src["alpha0"][0], "o", color=col, ms=3.5)
-            handles.append(plt.Line2D([0], [0], color=col, lw=1.8, label=lbl))
-        src2 = res["primary"]["CTy3_2NP_CT_y3"] if key == "dyn_mu0" else res["scale_var"]["fixed_Q_x0.5"]["CTy3_2NP_CT_y3"]
-        ax.axvline(src2["alpha_s"], color="#d62728", ls=":", lw=1.4, alpha=0.85)
-        handles.append(plt.Line2D([0], [0], color="#d62728", ls=":", lw=1.4, label=rf"2-NP $\alpha_s={src2['alpha_s']:.4f}$"))
-        ax.set_xlim(0.1085, 0.1248)
-        ax.set_ylim(-0.08, 0.80)
-        ax.set_xlabel(r"$\alpha_s(M_Z)$")
-        ax.set_title(title)
-        ax.legend(handles=handles, fontsize=8.3, loc="lower right" if key == "dyn_mu0" else "lower left")
-    axes[0].set_ylabel(r"$\alpha_0(2\;\mathrm{GeV})$")
-    fig.suptitle(r"Single-Observable vs Combined $\Delta\chi^2 = 1$ (solid), $4$ (dashed) Contours (true $\chi^2_{\min}$, 853 bins, std scheme)", fontsize=10.8)
-    fig.tight_layout()
-    fig.savefig(out_dir / "fig_contours_cty3.png", dpi=160)
-    plt.close(fig)
-    print(f"DONE in {time.time()-t0:.1f}s -> audit_addenda.json, contour_grids_fine.json, refreshed PNGs")
+    print(f"DONE in {time.time()-t0:.1f}s -> audit_addenda.json, contour_grids_fine.json and figures")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Compute exact Born e+e- -> q qbar g distributions, dynamical scale mu_0(v) = <k_t>(v),
-exact three-jet linear power-correction functions zeta_v(v) (Caola et al. 2022 / Nason-Zanderighi 2023,
-arXiv:2301.03607), and finite-|l_perp|/Q recoil corrections tilde_zeta_{1,2} (Nason-Zanderighi 2025,
-arXiv:2501.18173) for T (tau=1-T), C-parameter, and Durham y_3.
+"""Born kinematics, dynamical scale and model power corrections for tau, C and y3.
 
-Uses exact log-Dalitz variables u = ln(1-x1), v = ln(1-x2) (which cancel the 1/((1-x1)(1-x2))
-soft-collinear pole identically so weights are O(1) across 5 decades!) with deterministic
-grid/MC refinement + exact 1D-sliced cross-check for thrust + Weinzierl (2009) validation.
+The production quadrature in compute_zeta_exact_slices.py imports helpers from
+this file. Running this file directly produces a separate numerical estimate
+using log-Dalitz variables and Monte Carlo sampling. The linear soft shifts and
+finite recoil model follow arXiv:2301.03607 and arXiv:2501.18173, subject to the
+approximations described in solution.md.
 """
 import json
 import math
@@ -297,7 +296,7 @@ def _eval_point_zeta(x1, x2, eta_max, n_eta, n_phi, lam_recoil, do_recoil):
 def run_log_dalitz_mc(n_events, y_min, eta_max, n_eta, n_phi, lam_recoil, do_recoil, seed,
                       t_edges, c_edges, lny_edges):
     """Exact importance-sampled Born Dalitz integral using u=ln(1-x1), v=ln(1-x2) in [ln(y_min), 0].
-    Since dx1 dx2 / ((1-x1)(1-x2)) = du dv, weights w = CF*(x1^2+x2^2) are O(1) everywhere!
+    Since dx1 dx2 / ((1-x1)(1-x2)) = du dv, weights w = CF*(x1^2+x2^2) are O(1).
     Exploits q <-> qbar symmetry (sample u >= v, multiply by 2).
     """
     nt = len(t_edges) - 1; nc = len(c_edges) - 1; ny = len(lny_edges) - 1
@@ -337,7 +336,7 @@ def run_log_dalitz_mc(n_events, y_min, eta_max, n_eta, n_phi, lam_recoil, do_rec
         lny = math.log(y3)
         iy = int((lny - lny_edges[0]) / dly) if (lny >= lny_edges[0] and lny < lny_edges[ny]) else -1
 
-        # Always accumulate A (even fast!) and only compute h_v if inside any bin
+        # Accumulate A, and compute h_v only for events inside a bin.
         if it >= 0:
             A_t[it] += w; A2_t[it] += w*w; kt_t[it] += w*kt_wide; cnt_t[it] += 1
         if ic >= 0:
@@ -368,7 +367,7 @@ def run_log_dalitz_mc(n_events, y_min, eta_max, n_eta, n_phi, lam_recoil, do_rec
 
 @njit(cache=True)
 def run_born_fast_only(n_events, y_min, seed, t_edges, c_edges, lny_edges):
-    """Ultra-fast pure Born histogram (10M events in ~1s) to cross-check Weinzierl A(v) to <0.1%."""
+    """Born histogram for comparison with the Weinzierl A(v) coefficients."""
     nt = len(t_edges) - 1; nc = len(c_edges) - 1; ny = len(lny_edges) - 1
     A_t = np.zeros(nt); kt_t = np.zeros(nt)
     A_c = np.zeros(nc); kt_c = np.zeros(nc)
@@ -441,8 +440,8 @@ def run_thrust_exact_slice(t_centers, n_pts, eta_max, n_eta, n_phi):
 
 
 def main():
-    out_path = Path("submission/PC-011666/data/zeta_and_scale.json")
-    weinz = json.loads(Path("submission/PC-011666/data/weinzierl_nnlo.json").read_text())
+    out_path = (Path(__file__).resolve().parents[1] / "data/zeta_and_scale_mc.json")
+    weinz = json.loads((Path(__file__).resolve().parents[1] / "data/weinzierl_nnlo.json").read_text())
 
     t_edges = np.linspace(0.0, 0.34, 35)
     c_edges = np.linspace(0.0, 0.76, 77)
@@ -452,7 +451,7 @@ def main():
     y_centers = 0.5 * (lny_edges[:-1] + lny_edges[1:])
     y_lin = np.exp(y_centers)
 
-    # 1. Ultra-fast Born validation (10M events) vs Weinzierl 0904.1077
+    # 1. Born comparison with Weinzierl 0904.1077
     t0 = time.time()
     At_f, ktt_f, Ac_f, ktc_f, Ay_f, kty_f = run_born_fast_only(8_000_000, 1e-5, 123, t_edges, c_edges, lny_edges)
     print(f"=== Born 8M MC ({time.time()-t0:.2f}s) vs Weinzierl (0904.1077) ===")
@@ -567,7 +566,7 @@ def main():
             "dA_dx": (At_f / 0.01).tolist(),
             "kt_over_Q": kt_tv.tolist(),
             "kt_fit": {"a": aT, "b": bT},
-            "zeta": zt_s.tolist(),       # use exact 1D-sliced quadrature for thrust!
+            "zeta": zt_s.tolist(),       # use one-dimensional quadrature for thrust
             "zeta_mc": zt_mc.tolist(),
             "zeta_mc_err": zt_err.tolist(),
             "zeta_2j": 2.0,

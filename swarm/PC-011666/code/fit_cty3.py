@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Controlled universality-class and fit-region joint fits of alpha_s(M_Z) and alpha_0
+"""Joint fits of alpha_s(M_Z) and effective alpha_0 parameters
 from LEP/SLD/JADE/TOPAZ HEPData for thrust (tau=1-T), C-parameter, and Durham y_3
-at NNLO O(alpha_s^3) using Weinzierl (2009, arXiv:0904.1077) tables and exact
+at NNLO O(alpha_s^3) using Weinzierl (2009, arXiv:0904.1077) tables and numerical
 three-jet power corrections zeta_v(v) (Caola et al. 2022 / Nason-Zanderighi 2023/2025,
 arXiv:2301.03607, 2501.18173).
 
 Addresses PC-011666: repeats the joint C+T+y_3 extraction with separate alpha_0
-parameters by MST universality class (1-NP, 2-NP {CT, y_3}, 3-NP {C, T, y_3},
-and controls) and by fit region, with exact Wilks/Delta-chi2 tests, profile errors,
-Hessian correlations, and full robustness/convergence suites.
+parameters by observable (1-NP, 2-NP {CT, y_3}, 3-NP {C, T, y_3},
+and controls) and by fit region. Wilks p-values are nominal and conditional on
+the model and experimental covariance.
+
+Scale names in the fit and output:
+  dyn       one mu_R at the arithmetic midpoint in linear v (primary)
+  dyn_edge  mu_R at each unshifted endpoint (placement in 2501.18173 Sec. 2.1)
+  fixed     mu_R = scale_fac * Q
+Both dynamical prescriptions use the same central bin selection.
 """
 import json
 import math
@@ -34,7 +40,7 @@ BETA1 = (34.0 * CA**2 - 20.0 * CA * NF * TR - 12.0 * CF * NF * TR) / 3.0 # 116/3
 # 3-loop beta_2 in MSbar: mu d(a)/d(ln mu) = -b0 a^2 - (b1/2) a^3 - (b2/4) a^4, a = as/(2pi)
 BETA2 = (2857.0/54.0)*CA**3 - (1415.0/27.0)*CA**2*TR*NF - (205.0/9.0)*CF*CA*TR*NF \
         + 2.0*CF**2*TR*NF + (158.0/27.0)*CA*(TR*NF)**2 + (44.0/9.0)*CF*(TR*NF)**2
-# Wait: check standard convention b2 = (2857/2 - 5033/18*nf + 325/54*nf^2) for mu^2 d(as)/d(mu^2) = -sum b_k (as/4pi)^{k+2}
+# Standard convention b2 = (2857/2 - 5033/18*nf + 325/54*nf^2) for mu^2 d(as)/d(mu^2) = -sum b_k (as/4pi)^{k+2}
 BETA2_4PI = 2857.0/2.0 - (5033.0/18.0)*NF + (325.0/54.0)*NF**2
 # Cross-check: for NF=5, BETA2_4PI = 1428.5 - 1398.056 + 150.463 = 180.907
 BETA3_4PI = ((149753.0/6.0 + 3564.0*ZETA3)
@@ -57,10 +63,10 @@ K2_CMW = (CA**2 * (245.0/24.0 - (67.0/9.0)*ZETA2 + (11.0/6.0)*ZETA3 + (11.0/5.0)
           - NF**2/27.0
           + 0.5*BETA0*(CA*(808.0/27.0 - 28.0*ZETA3) - (224.0/54.0)*NF))
 
-# Exact RG-invariant expansion coefficient: (1/muI) int_0^muI dmu atilde(mu) = as + c2*as^2 + c3*as^3
-# Verified symbolically: d(sub)/d(ln muR) = 0 through O(as^3)!
+# Perturbative subtraction: (1/muI) int_0^muI dmu atilde(mu) = as + c2*as^2 + c3*as^3
+# The subtraction is scale independent through O(as^3).
 def alpha_s_run(mu, as_mz, nloops=3):
-    """Vectorized exact RK4 integration of MSbar QCD beta function from MZ to mu (n_f=5)."""
+    """Vectorized RK4 integration of MSbar QCD beta function from MZ to mu (n_f=5)."""
     mu = np.asarray(mu, dtype=float)
     scalar = (mu.ndim == 0)
     m = np.maximum(np.atleast_1d(mu), 0.5)
@@ -129,14 +135,14 @@ class TheoryTable:
 
             if obs in ("T", "C"):
                 # Coordinate is linear v = x; bin integral is (xA/x)*dx
-                # Exact cumulative bar_Sigma at LEFT edge of bin k: sum_{j>=k} (xA_j/x_j)*dx
-                # Wait: bin k spans [x_k - dx/2, x_k + dx/2].
+                # Tabulated cumulative bar_Sigma at LEFT edge of bin k: sum_{j>=k} (xA_j/x_j)*dx
+                # Bin k spans [x_k - dx/2, x_k + dx/2].
                 edges = np.concatenate([[xs[0] - 0.5*dx], xs + 0.5*dx])
                 dA = xA / xs
                 dB = xB / xs
                 dC = xC / xs
             else:
-                # Coordinate is ln(y_23); bin integral is (y dA/dy)*d(ln y) = xA * dx!
+                # In ln(y_23), the integral is (y dA/dy) d(ln y) = xA dx.
                 edges = np.concatenate([[xs[0] - 0.5*dx], xs + 0.5*dx])
                 dA = xA
                 dB = xB
@@ -196,14 +202,17 @@ class TheoryTable:
         d = self.obs_data[obs]
         return d["kt_a"] * np.power(np.maximum(v, 1e-6), d["kt_b"])
 
-    def bar_sigma_pt(self, obs, v, Q, as_mz, scale_mode="dyn", scale_fac=1.0, order=3, nloops=3):
-        """Evaluate bar_Sigma_FO(v, muR, Q) at linear observable value(s) v."""
+    def bar_sigma_pt(self, obs, v, Q, as_mz, scale_mode="dyn", scale_fac=1.0,
+                     order=3, nloops=3, scale_v=None):
+        """Evaluate a point cumulant. scale_v specifies the unshifted scale argument."""
         d = self.obs_data[obs]
         v = np.asarray(v, dtype=float)
-        if scale_mode == "dyn":
-            muR = scale_fac * Q * self.mu0_over_Q(obs, v)
-        else:
+        if scale_mode in ("dyn", "dyn_edge"):
+            muR = scale_fac * Q * self.mu0_over_Q(obs, v if scale_v is None else scale_v)
+        elif scale_mode == "fixed":
             muR = scale_fac * Q * np.ones_like(v)
+        else:
+            raise ValueError(f"Unknown scale mode {scale_mode}")
         muR = np.maximum(muR, 1.0)
         xR = muR / Q
         lx = np.log(xR)
@@ -234,9 +243,12 @@ class TheoryTable:
         v_hi = np.exp(hi) if obs == "y3" else hi
         width = hi - lo
 
-        # Evaluate perturbative cumulant and muR at bin endpoints
-        bS_lo, muR_lo, as_lo = self.bar_sigma_pt(obs, v_lo, Q, as_mz, scale_mode, scale_fac, order)
-        bS_hi, muR_hi, as_hi = self.bar_sigma_pt(obs, v_hi, Q, as_mz, scale_mode, scale_fac, order)
+        # Always difference two cumulants. Only the scale placement changes.
+        # In particular, v_mid is arithmetic in y3 even for bins in ln(y3).
+        v_mid = 0.5 * (v_lo + v_hi)
+        sarg_lo, sarg_hi = (v_mid, v_mid) if scale_mode == "dyn" else (v_lo, v_hi)
+        bS_lo, muR_lo, as_lo = self.bar_sigma_pt(obs, v_lo, Q, as_mz, scale_mode, scale_fac, order, scale_v=sarg_lo)
+        bS_hi, muR_hi, as_hi = self.bar_sigma_pt(obs, v_hi, Q, as_mz, scale_mode, scale_fac, order, scale_v=sarg_hi)
         milan = y3_milan if obs == "y3" else MILAN
 
         def compute_dv(v, muR, as_m):
@@ -250,8 +262,7 @@ class TheoryTable:
                 c2 = d["c2"](v)
             hnp = h_np_factor(alpha0, as_m, muR, Q, milan=milan, order=order)
             if use_recoil and np_scheme != "d" and zeta_mode == "3j":
-                # Smooth bounded K_2 = clip(c2 * hnp, -0.5, 0.5) matching 2501.18173 Sec. 2.2
-                # Note: in 2501.18173 C=1, K_1 ~ O(0.1); check c2 * hnp magnitude!
+                # Our clipped K_2 approximation differs from K_1 in 2501.18173 Eq. (2.9).
                 K = np.clip(c2 * hnp, -0.5, 0.5)
             else:
                 K = np.zeros_like(v)
@@ -264,49 +275,33 @@ class TheoryTable:
         if np_scheme in ("a", "d"):
             vlo_s = np.maximum(v_lo - dv_lo, 1e-5)
             vhi_s = np.maximum(v_hi - dv_hi, 1e-5)
-            # Keep muR evaluated at unshifted v (per 2501.18173)
-            def eval_at(v_shift, v_orig):
-                muR = scale_fac * Q * (self.mu0_over_Q(obs, v_orig) if scale_mode == "dyn" else 1.0)
-                muR = np.maximum(muR, 1.0)
-                lx = np.log(muR / Q)
-                a = alpha_s_run(muR, as_mz) / (2.0 * math.pi)
-                coord = np.log(np.maximum(v_shift, 1e-10)) if obs == "y3" else v_shift
-                coord = np.clip(coord, d["x_min"] + 1e-6, d["x_max"] - 1e-6)
-                bA, bB, bC = d["barA"](coord), d["barB"](coord), d["barC"](coord)
-                r = a * bA
-                if order >= 2: r = r + a**2 * (bB + bA*(BETA0*lx - SIGMA1))
-                if order >= 3: r = r + a**3 * (bC + bB*(2.0*BETA0*lx - SIGMA1) + bA*(0.5*BETA1*lx + BETA0**2*lx**2 - 2.0*BETA0*SIGMA1*lx + SIGMA1**2 - SIGMA2))
-                return r
-            s_lo = eval_at(vlo_s, v_lo)
-            s_hi = eval_at(vhi_s, v_hi)
+            s_lo = self.bar_sigma_pt(obs, vlo_s, Q, as_mz, scale_mode, scale_fac, order, scale_v=sarg_lo)[0]
+            s_hi = self.bar_sigma_pt(obs, vhi_s, Q, as_mz, scale_mode, scale_fac, order, scale_v=sarg_hi)[0]
             if np_err_sign != 0.0:
                 s_lo = s_lo + np_err_sign * np.abs(s_lo - bS_lo) * np.abs(K_lo)
                 s_hi = s_hi + np_err_sign * np.abs(s_hi - bS_hi) * np.abs(K_hi)
         elif np_scheme == "b":
             # Shift LO only: Sigma_LO(v-dv) + Sigma_NNLO(v) - Sigma_LO(v)
-            def eval_lo(v_shift, v_orig):
-                muR = scale_fac * Q * (self.mu0_over_Q(obs, v_orig) if scale_mode == "dyn" else 1.0)
-                muR = np.maximum(muR, 1.0)
-                a = alpha_s_run(muR, as_mz) / (2.0 * math.pi)
+            def eval_lo(v_shift, as_m):
+                a = as_m / (2.0 * math.pi)
                 coord = np.log(np.maximum(v_shift, 1e-10)) if obs == "y3" else v_shift
                 coord = np.clip(coord, d["x_min"] + 1e-6, d["x_max"] - 1e-6)
                 return a * d["barA"](coord)
-            s_lo = bS_lo + eval_lo(np.maximum(v_lo - dv_lo, 1e-5), v_lo) - eval_lo(v_lo, v_lo)
-            s_hi = bS_hi + eval_lo(np.maximum(v_hi - dv_hi, 1e-5), v_hi) - eval_lo(v_hi, v_hi)
+            s_lo = bS_lo + eval_lo(np.maximum(v_lo - dv_lo, 1e-5), as_lo) - eval_lo(v_lo, as_lo)
+            s_hi = bS_hi + eval_lo(np.maximum(v_hi - dv_hi, 1e-5), as_hi) - eval_lo(v_hi, as_hi)
         elif np_scheme == "c":
             # Taylor expand LO: Sigma_NNLO(v) - dv * dSigma_LO/dv
-            # Note dSigma_LO/dv = -d(barA)/dv * a; for y3 coord is ln(y), so d(barA)/dy = (1/y) d(barA)/d(ln y)!
-            def eval_t(v_orig, dv):
-                muR = scale_fac * Q * (self.mu0_over_Q(obs, v_orig) if scale_mode == "dyn" else 1.0)
-                muR = np.maximum(muR, 1.0)
-                a = alpha_s_run(muR, as_mz) / (2.0 * math.pi)
+            # The derivative of the LO reverse cumulant is a d(barA)/dv.
+            # For y3 convert d/d(ln y) to (1/y) d/d(ln y) before using it as d/dy.
+            def eval_t(v_orig, dv, as_m):
+                a = as_m / (2.0 * math.pi)
                 coord = np.log(np.maximum(v_orig, 1e-10)) if obs == "y3" else v_orig
                 coord = np.clip(coord, d["x_min"] + 1e-6, d["x_max"] - 1e-6)
                 dbar_dcoord = d["dA"](coord)
                 dbar_dv = (dbar_dcoord / v_orig) if obs == "y3" else dbar_dcoord
                 return -dv * a * dbar_dv
-            s_lo = bS_lo + eval_t(v_lo, dv_lo)
-            s_hi = bS_hi + eval_t(v_hi, dv_hi)
+            s_lo = bS_lo + eval_t(v_lo, dv_lo, as_lo)
+            s_hi = bS_hi + eval_t(v_hi, dv_hi, as_hi)
         else:
             raise ValueError(f"Unknown np_scheme {np_scheme}")
 
@@ -314,7 +309,7 @@ class TheoryTable:
 
 
 def fit_peak_powerlaws(hepdata):
-    """Estimate v_peak(Q) = v0 * (91.2/Q)^a from HEPData spectra (matching 2501.18173 Sec. 2.3)."""
+    """Estimate v_peak(Q) = v0 * (91.2/Q)^a from HEPData spectra (following the functional form in 2501.18173 Sec. 2.3)."""
     peaks = {}
     for obs in ("T", "C", "y3"):
         qs, vs = [], []
@@ -341,7 +336,7 @@ def select_dataset(hepdata, theory, peaks, C_ll=2.0, scale_mode="dyn", scale_fac
     """Build flattened bin list, data vector, and inverse covariance matrix."""
     if v_max_map is None:
         v_max_map = {"T": 0.30, "C": 0.60, "y3": 0.30}
-    # Region split boundaries (midpoints of fit region)
+    # Shape thresholds for separate and simultaneous region fits.
     split_map = {"T": 0.15, "C": 0.40, "y3": 0.08}
     cut_fac = scale_fac if scale_cut_fac is None else scale_cut_fac
 
@@ -366,12 +361,14 @@ def select_dataset(hepdata, theory, peaks, C_ll=2.0, scale_mode="dyn", scale_fac
         v_peak_q = v0 * (91.2 / q_eff) ** ap
         v_lo_ll = C_ll * v_peak_q
         # Enforce running scale mu_R(v) >= mu_min_gev
-        if scale_mode == "dyn":
+        if scale_mode in ("dyn", "dyn_edge"):
             d = theory.obs_data[obs]
             # cut_fac * Q * kt_a * v^kt_b >= mu_min_gev
             v_lo_sc = (mu_min_gev / (cut_fac * Q * d["kt_a"])) ** (1.0 / d["kt_b"])
-        else:
+        elif scale_mode == "fixed":
             v_lo_sc = 0.0 if (cut_fac * Q >= mu_min_gev) else 1.0
+        else:
+            raise ValueError(f"Unknown scale mode {scale_mode}")
         v_min = max(v_lo_ll, v_lo_sc)
         v_max = v_max_map[obs]
 
@@ -396,7 +393,7 @@ def select_dataset(hepdata, theory, peaks, C_ll=2.0, scale_mode="dyn", scale_fac
                     "reg": reg_tag,
                 })
 
-    # Group items by (obs, Q, exp) for ultra-fast vectorized theory calls!
+    # Each (obs, Q, exp) spectrum defines a covariance block.
     groups = {}
     for idx, it in enumerate(items):
         key = (it["obs"], it["Q"], it["exp"])
@@ -451,7 +448,7 @@ def select_dataset(hepdata, theory, peaks, C_ll=2.0, scale_mode="dyn", scale_fac
     eigmin = np.linalg.eigvalsh(V)[0]
     if eigmin <= 0:
         V = V + np.eye(n) * (abs(eigmin) + 1e-18)
-    # Precompute Cholesky-based inverse V^{-1} for sub-ms chi2 evaluations (assert PSD & check cond)
+    # The Cholesky factor also supplies the whitening transform for checks.
     L = np.linalg.cholesky(V)
     Linv = np.linalg.inv(L)
     Vinv = Linv.T @ Linv
@@ -459,7 +456,7 @@ def select_dataset(hepdata, theory, peaks, C_ll=2.0, scale_mode="dyn", scale_fac
 
 
 class FastModel:
-    """Precomputed vectorized endpoint arrays for sub-millisecond chi2 evaluations."""
+    """Precomputed bin and scale arrays used in the objective function."""
     def __init__(self, dataset, theory, scale_mode="dyn", scale_fac=1.0, order=3,
                  zeta_mode="3j", np_scheme="a", use_recoil=True, y3_milan=MILAN, np_err_sign=0.0):
         self.dataset = dataset
@@ -502,18 +499,20 @@ class FastModel:
             vhi = math.exp(hi) if obs == "y3" else hi
             self.v_lo[i] = vlo; self.v_hi[i] = vhi
             if scale_mode == "dyn":
-                # Standard differential dynamical scale: evaluate mu_R at bin midpoint v_mid
-                # (avoids spurious O(as^4) d(bar_Sigma)/d(ln mu_R) * d(ln mu_R)/dv term!)
+                # Primary fit: one scale at the arithmetic midpoint in linear v.
                 vmid = 0.5 * (vlo + vhi)
                 mm = max(1.0, scale_fac * Q * d["kt_a"] * (max(vmid, 1e-6) ** d["kt_b"]))
                 self.muR_lo[i] = mm
                 self.muR_hi[i] = mm
             elif scale_mode == "dyn_edge":
+                # Endpoint prescription of arXiv:2501.18173 Sec. 2.1.
                 self.muR_lo[i] = max(1.0, scale_fac * Q * d["kt_a"] * (max(vlo, 1e-6) ** d["kt_b"]))
                 self.muR_hi[i] = max(1.0, scale_fac * Q * d["kt_a"] * (max(vhi, 1e-6) ** d["kt_b"]))
-            else:
+            elif scale_mode == "fixed":
                 self.muR_lo[i] = max(1.0, scale_fac * Q)
                 self.muR_hi[i] = max(1.0, scale_fac * Q)
+            else:
+                raise ValueError(f"Unknown scale mode {scale_mode}")
             clo = float(np.clip(lo, d["x_min"] + 1e-6, d["x_max"] - 1e-6))
             chi = float(np.clip(hi, d["x_min"] + 1e-6, d["x_max"] - 1e-6))
             self.bA_lo[i] = float(d["barA"](clo)); self.bB_lo[i] = float(d["barB"](clo)); self.bC_lo[i] = float(d["barC"](clo))
@@ -549,8 +548,8 @@ class FastModel:
         self.cB_hi = 2.0 * BETA0 * self.lx_hi - SIGMA1
         self.cA2_lo = BETA0 * self.lx_lo - SIGMA1
         self.cA2_hi = BETA0 * self.lx_hi - SIGMA1
-        # Exact RGE-invariant coefficient of A at O(a^3): includes -2*beta0*sigma1*ln(xR)
-        # (fixes a missing term in arXiv:2301.03607 eq. (5.3), verified symbolically via sympy!)
+        # The coefficient at O(a^3) includes -2*beta0*sigma1*ln(xR)
+        # from the expansion of the normalized cross section.
         self.cA3_lo = (0.5 * BETA1 * self.lx_lo + BETA0**2 * self.lx_lo**2
                        - 2.0 * BETA0 * SIGMA1 * self.lx_lo + SIGMA1**2 - SIGMA2)
         self.cA3_hi = (0.5 * BETA1 * self.lx_hi + BETA0**2 * self.lx_hi**2
@@ -559,14 +558,17 @@ class FastModel:
         self.sub_c2_hi = K1_CMW + BETA0 * (self.L_hi + 1.0)
         self.sub_c3_lo = K2_CMW + 2.0*K1_CMW*BETA0*(self.L_lo+1.0) + BETA0**2*(self.L_lo**2+2.0*self.L_lo+2.0) + 0.5*BETA1*(self.L_lo+1.0)
         self.sub_c3_hi = K2_CMW + 2.0*K1_CMW*BETA0*(self.L_hi+1.0) + BETA0**2*(self.L_hi**2+2.0*self.L_hi+2.0) + 0.5*BETA1*(self.L_hi+1.0)
-        # Precompute fast cubic-interpolator arrays (only 3 Pchip calls per obs per eval!)
+        # Store the requested scale and recoil prescriptions.
         self.use_recoil = use_recoil
         self.scale_mode = scale_mode
         self.scale_fac = scale_fac
+        # For profile and contour scans many alpha0 values use the very
+        # same alpha_s. Cache just that pair of running-coupling arrays.
+        self._run_key = None
 
     @staticmethod
     def _rk4_a(t_tot, as_mz, nloops=3):
-        """Return a = alpha_s(mu)/(2*pi) from exact 3- or 4-loop RK4 (12 steps)."""
+        """Return a = alpha_s(mu)/(2*pi) from 3- or 4-loop RK4 (12 steps)."""
         dt = t_tot / 12.0
         x = np.full_like(t_tot, as_mz / (4.0 * math.pi))
         if nloops == 4:
@@ -588,8 +590,13 @@ class FastModel:
     def predict(self, as_mz, a0_vec):
         """Vectorized prediction for all n bins; a0_vec has shape (n,)."""
         nl = getattr(self, "nloops", 3)
-        a_lo = self._rk4_a(self.t_tot_lo, as_mz, nl)
-        a_hi = self._rk4_a(self.t_tot_hi, as_mz, nl)
+        key = (float(as_mz), nl)
+        if self._run_key != key:
+            self._a_lo = self._rk4_a(self.t_tot_lo, as_mz, nl)
+            self._a_hi = (self._rk4_a(self.t_tot_hi, as_mz, nl)
+                          if self.scale_mode == "dyn_edge" else self._a_lo)
+            self._run_key = key
+        a_lo, a_hi = self._a_lo, self._a_hi
         sub_lo = a_lo
         sub_hi = a_hi
         if self.order >= 2:
@@ -666,7 +673,7 @@ def run_fit(dataset, theory, grouping,
             scale_mode="dyn", scale_fac=1.0, order=3,
             zeta_mode="3j", np_scheme="a", use_recoil=True,
             y3_milan=MILAN, np_err_sign=0.0,
-            profile_errors=False, init_x=None, nloops=3):
+            profile_errors=False, init_x=None, nloops=3, extra_starts=()):
     """Fit alpha_s(M_Z) and one alpha_0 per group defined in `grouping`."""
     n_np = len(set(grouping.values()))
     fm = FastModel(dataset, theory, scale_mode, scale_fac, order, zeta_mode, np_scheme, use_recoil, y3_milan, np_err_sign)
@@ -710,6 +717,8 @@ def run_fit(dataset, theory, grouping,
               np.array([0.120] + [0.55] * n_np, dtype=float)]
     if init_x is not None:
         starts.insert(0, np.asarray(init_x, dtype=float))
+    starts.extend(np.asarray(x, dtype=float) for x in extra_starts)
+    minima = []
     best_x = starts[0]; best_f = chi2_fn(best_x)
     for x0 in starts:
         res1 = minimize(chi2_fn, x0, method="Nelder-Mead",
@@ -718,10 +727,13 @@ def run_fit(dataset, theory, grouping,
                         options={"xtol": 1e-5, "ftol": 1e-5, "maxiter": 250})
         cand_x = res2.x if res2.fun <= res1.fun else res1.x
         cand_f = min(res1.fun, res2.fun)
+        if extra_starts:
+            minima.append({"initial": x0.tolist(), "solution": cand_x.tolist(),
+                           "chi2": float(cand_f)})
         if cand_f < best_f:
             best_x, best_f = cand_x, cand_f
 
-    # Central-difference Hessian for exact covariance & correlation matrix
+    # Central-difference Hessian for local covariance and correlations
     p = len(best_x)
     h = np.array([2e-4] + [3e-3] * n_np, dtype=float)
     H = np.zeros((p, p), dtype=float)
@@ -747,7 +759,7 @@ def run_fit(dataset, theory, grouping,
         errs = np.full(p, np.nan)
         corr = np.full((p, p), np.nan)
 
-    # Optional exact profile-likelihood Delta chi2 = 1 interval for alpha_s
+    # Optional numerical profile Delta chi2 = 1 interval for alpha_s
     prof = None
     if profile_errors and np.isfinite(errs[0]) and errs[0] > 0:
         def prof_chi2(as_val):
@@ -788,15 +800,32 @@ def run_fit(dataset, theory, grouping,
         "cov": cov.tolist(),
         "corr": corr.tolist(),
         "per_obs_chi2": per_obs_chi2(best_x),
+        **({"start_checks": minima} if extra_starts else {}),
     }
+
+
+def run_region_fit(dataset, theory, grouping, region, scale_mode="dyn", init_x=None):
+    """Check multiple minima in the separate high-shape fits.
+
+    For 1-NP use a common alpha0. For 2- and 3-NP the last parameter
+    represents y3. Log each local solution so the choice can be checked.
+    """
+    extra = []
+    if region == "hi":
+        n = len(set(grouping.values()))
+        for a, ct, y in [(0.115, 0.65, 0.25), (0.110, 0.73, -0.25),
+                         (0.125, 0.30, 0.40)]:
+            extra.append([a, ct] if n == 1 else [a] + [ct]*(n-1) + [y])
+    return run_fit(dataset, theory, grouping, scale_mode=scale_mode,
+                   init_x=init_x, extra_starts=extra)
 
 
 def main():
     t_start = time.time()
-    weinz = json.loads(Path("submission/PC-011666/data/weinzierl_nnlo.json").read_text())
-    zeta = json.loads(Path("submission/PC-011666/data/zeta_and_scale.json").read_text())
-    hep = json.loads(Path("submission/PC-011666/data/hepdata_cty3.json").read_text())
-    out_path = Path("submission/PC-011666/data/fit_results.json")
+    weinz = json.loads((Path(__file__).resolve().parents[1] / "data/weinzierl_nnlo.json").read_text())
+    zeta = json.loads((Path(__file__).resolve().parents[1] / "data/zeta_and_scale.json").read_text())
+    hep = json.loads((Path(__file__).resolve().parents[1] / "data/hepdata_cty3.json").read_text())
+    out_path = (Path(__file__).resolve().parents[1] / "data/fit_results.json")
 
     print(f"Constants check: BETA0={BETA0:.4f}, BETA1={BETA1:.4f}, SIGMA1={SIGMA1:.4f}, SIGMA2={SIGMA2:.5f} (R2*4={1.4092*4:.5f})")
     print(f"MILAN(nf=5)={MILAN:.5f}, K1={K1_CMW:.5f}, K2={K2_CMW:.5f}")
@@ -806,7 +835,7 @@ def main():
     peaks = fit_peak_powerlaws(hep)
     print("Peak power-law fits v_peak(Q) = v0 * (91.2/Q)^a:", {k: (round(v[0], 5), round(v[1], 3)) for k, v in peaks.items()})
 
-    # Primary dataset (std HEPData scheme, dynamic scale mu_0 = <k_t>, C_ll=2, block_MO)
+    # Shared dataset. Both dynamical prescriptions use the same lower-edge cut.
     ds_all = select_dataset(hep, theory, peaks, C_ll=2.0, cov_mode="block_MO")
     cnt_obs = {o: sum(1 for it in ds_all["items"] if it["obs"] == o) for o in ("C", "T", "y3")}
     print(f"\nPrimary dataset (C_ll=2.0, dyn scale, block_MO): {ds_all['n']} bins = {cnt_obs}")
@@ -815,11 +844,15 @@ def main():
     # 1. BASELINE & UNIVERSALITY-CLASS FITS (primary setup)
     # =========================================================================
     results = {"meta": {"MILAN": MILAN, "K1": K1_CMW, "K2": K2_CMW, "SIGMA2": SIGMA2,
+                        "primary_scale": "dyn: one mu0 at the arithmetic midpoint in linear v",
+                        "endpoint_scale": "scale_var.dyn_edge_mu0: separate mu0 at each unshifted edge (2501.18173 Sec. 2.1)",
+                        "summary_budget_bins": "midpoint with cuts reapplied at each scale",
+                        "missing_values": "null denotes undefined errors, e.g. an unidentifiable alpha0 at zero shift",
                         "peaks": peaks, "primary_bins": cnt_obs, "primary_n": ds_all["n"]},
                "primary": {}, "scale_var": {}, "np_variations": {}, "range_and_region": {},
                "cov_models": {}, "energy_subsets": {}, "convergence": {}, "nz_exact_match": {}}
 
-    print("\n=== 1. PRIMARY UNIVERSALITY-CLASS FITS (std/p-scheme HEPData, dyn mu_0, NNLO, zeta(v), block_MO) ===")
+    print("\n=== 1. PRIMARY FITS (standard HEPData, midpoint mu_0, NNLO, zeta(v), block_MO) ===")
     ds_C = select_dataset(hep, theory, peaks, obs_set=("C",), cov_mode="block_MO")
     ds_T = select_dataset(hep, theory, peaks, obs_set=("T",), cov_mode="block_MO")
     ds_Y = select_dataset(hep, theory, peaks, obs_set=("y3",), cov_mode="block_MO")
@@ -855,7 +888,7 @@ def main():
         pstr = f"({pr['minus']:+.5f}/{pr['plus']:+.5f})" if pr else ""
         print(f"  {name:16s}: as={r['alpha_s']:.5f}±{r['alpha_s_err']:.5f} {pstr} | a0=[{a0s}] | chi2/dof={r['chi2']:.2f}/{r['dof']} ({r['chi2_dof']:.3f})")
 
-    # Exact Wilks likelihood-ratio tests
+    # Nested differences with asymptotic chi-square reference probabilities
     def wilks(r_null, r_alt):
         dchi2 = r_null["chi2"] - r_alt["chi2"]
         ddf = r_null["dof"] - r_alt["dof"]
@@ -929,19 +962,25 @@ def main():
         results["scale_var"][tag]["wilks_1vs2"] = wilks(results["scale_var"][tag]["CTy3_1NP"], results["scale_var"][tag]["CTy3_2NP_CT_y3"])
         results["scale_var"][tag]["wilks_2vs3"] = wilks(results["scale_var"][tag]["CTy3_2NP_CT_y3"], results["scale_var"][tag]["CTy3_3NP"])
         results["scale_var"][tag]["wilks_1vs3"] = wilks(results["scale_var"][tag]["CTy3_1NP"], results["scale_var"][tag]["CTy3_3NP"])
-        # Also test FIXED bin set across scale variations (keep primary bins)!
+        # Repeat the joint fits on the primary bins at each scale.
         for name, grp in [("CTy3_1NP", {"C":0,"T":0,"y3":0}), ("CTy3_2NP_CT_y3", {"C":0,"T":0,"y3":1}), ("CTy3_3NP", {"C":0,"T":1,"y3":2})]:
             r = run_fit(ds_all, theory, grp, scale_fac=fac)
             results["scale_var"][f"{tag}_fixedbins_{name}"] = r
 
-    # Diagnostic: bin-endpoint dynamical scale (dyn_edge) at mu_0
-    results["scale_var"]["dyn_edge_mu0"] = {}
-    for name, grp in [("CTy3_1NP", {"C":0,"T":0,"y3":0}), ("CTy3_2NP_CT_y3", {"C":0,"T":0,"y3":1}), ("CTy3_3NP", {"C":0,"T":1,"y3":2})]:
-        r = run_fit(ds_all, theory, grp, scale_mode="dyn_edge", scale_fac=1.0)
-        results["scale_var"]["dyn_edge_mu0"][name] = r
+    # Use the endpoint placement of arXiv:2501.18173 Sec. 2.1 on exactly
+    # the primary bins. This changes both perturbative and subtraction scales.
+    edge = results["scale_var"]["dyn_edge_mu0"] = {}
+    for name, ds, grp in specs:
+        r = run_fit(ds, theory, grp, scale_mode="dyn_edge", profile_errors=True)
+        edge[name] = r
         print(f"  dyn_edge {name:15s}: as={r['alpha_s']:.5f} | a0={[round(x,3) for x in r['alpha0']]} | chi2/dof={r['chi2_dof']:.3f}")
+    edge["wilks_1vs2"] = wilks(edge["CTy3_1NP"], edge["CTy3_2NP_CT_y3"])
+    edge["wilks_2vs3"] = wilks(edge["CTy3_2NP_CT_y3"], edge["CTy3_3NP"])
+    edge["wilks_3vs_free_as"] = wilks(edge["CTy3_3NP"], {
+        k: sum(edge[o][k] for o in ("C", "T", "y3")) for k in ("chi2", "dof")
+    })
 
-    # Complete fixed-scale suite (Q/4, Q/2, Q, 2Q) including singles & Wilks at Q/2!
+    # Fixed scales Q/4, Q/2, Q and 2Q, with individual fits and tests at Q/2.
     for xR in (0.25, 0.5, 1.0, 2.0):
         tag = f"fixed_Q_x{xR}"
         results["scale_var"][tag] = {}
@@ -987,7 +1026,7 @@ def main():
             r = run_fit(ds_all, theory, grp, scale_mode="fixed", scale_fac=0.5, **kw)
             results["fixed_Q_half_checks"][tag][name] = r
             print(f"  Q/2 {tag:12s} {name:15s}: as={r['alpha_s']:.5f} | a0={[round(x,3) for x in r['alpha0']]} | chi2/dof={r['chi2_dof']:.3f}")
-    # Also exact 2301.03607 ALEPH 91.2 (fixed Q/2, std) comparison
+    # ALEPH 91.2, fixed Q/2, standard scheme with the peak-based cuts
     ds_al91 = select_dataset(hep, theory, peaks, C_ll=2.0, scale_mode="fixed", scale_fac=0.5, q_min=90.0, q_max=92.0, exps=("ALEPH",))
     results["nz2023_aleph91"] = {}
     for name, obs_set, grp in [("C",("C",),{"C":0}),("T",("T",),{"T":0}),("y3",("y3",),{"y3":0}),
@@ -1032,7 +1071,7 @@ def main():
         print(f"  zeta_2j        {name:15s}: as={r['alpha_s']:.5f}±{r['alpha_s_err']:.5f} | a0={[round(x,3) for x in r['alpha0']]} | chi2/dof={r['chi2_dof']:.3f}")
 
     # =========================================================================
-    # 4. FIT-RANGE & REGION-SPLIT FITS (incl. 4-NP & 6-NP obs x region!)
+    # 4. Fit ranges and separate and simultaneous region fits
     # =========================================================================
     print("\n=== 4. FIT-RANGE & REGION-SPLIT FITS ===")
     for cll in (1.5, 2.0, 3.0):
@@ -1052,11 +1091,11 @@ def main():
         for name, grp in [("CTy3_1NP", {"C":0,"T":0,"y3":0}),
                           ("CTy3_2NP_CT_y3", {"C":0,"T":0,"y3":1}),
                           ("CTy3_3NP", {"C":0,"T":1,"y3":2})]:
-            r = run_fit(ds_r, theory, grp)
+            r = run_region_fit(ds_r, theory, grp, reg)
             results["range_and_region"][f"region_{reg}"][name] = r
             print(f"  reg={reg:2s} {name:15s} (n={ds_r['n']}): as={r['alpha_s']:.5f}±{r['alpha_s_err']:.5f} | a0={[round(x,3) for x in r['alpha0']]} | chi2/dof={r['chi2_dof']:.3f}")
 
-    # Simultaneous obs x region NP fits (4NP and 6NP!)
+    # Each group has a low- and a high-region parameter.
     grp_4np = {("C","lo"):0, ("T","lo"):0, ("C","hi"):1, ("T","hi"):1, ("y3","lo"):2, ("y3","hi"):3}
     grp_6np = {("C","lo"):0, ("T","lo"):1, ("y3","lo"):2, ("C","hi"):3, ("T","hi"):4, ("y3","hi"):5}
     r2p = p["CTy3_2NP_CT_y3"]
@@ -1096,7 +1135,7 @@ def main():
         results["cov_models"][cm]["wilks_2vs3"] = wilks(results["cov_models"][cm]["CTy3_2NP_CT_y3"], results["cov_models"][cm]["CTy3_3NP"])
 
     # =========================================================================
-    # 6. ENERGY SUBSETS & STRICT TABLE-2 MATCH (excl. L3 206.2)
+    # 6. ENERGY SUBSETS (including exclusion of L3 206.2)
     # =========================================================================
     print("\n=== 6. ENERGY & EXPERIMENT SUBSETS ===")
     subsets = [
@@ -1149,7 +1188,7 @@ def main():
     print(f"  Weinzierl MC err (40 rep): 1NP std={np.std(mc_1):.6f}, 2NP std={np.std(mc_2):.6f}, 3NP std={np.std(mc_3):.6f}")
 
     # =========================================================================
-    # 8. TOTAL ERROR BUDGET SUMMARY (exp + scale + NP + range)
+    # 8. Experimental and scale errors, reapplying the running-scale cut
     # =========================================================================
     print("\n=== 8. TOTAL UNCERTAINTY COMPARISON (exp / scale / range / NP) ===")
     summary = {}
@@ -1204,7 +1243,17 @@ def main():
         },
     }
 
-    out_path.write_text(json.dumps(results, indent=1))
+    # JSON has no NaN value. Null indicates undefined quantities for singular
+    # fits such as the pure perturbative control with no alpha_0 dependence.
+    def finite_json(obj):
+        if isinstance(obj, dict):
+            return {k: finite_json(v) for k, v in obj.items()}
+        if isinstance(obj, (list, tuple)):
+            return [finite_json(v) for v in obj]
+        if isinstance(obj, float) and not math.isfinite(obj):
+            return None
+        return obj
+    out_path.write_text(json.dumps(finite_json(results), indent=1, allow_nan=False))
     print(f"\nDONE in {time.time()-t_start:.1f}s -> {out_path} ({out_path.stat().st_size/1024:.1f} KB)")
 
 

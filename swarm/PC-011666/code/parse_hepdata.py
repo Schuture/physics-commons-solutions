@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Parse downloaded HEPData CSV files into a clean, offline-reproducible JSON dataset
-matching Table 2 of Nason & Zanderighi (2025), arXiv:2501.18173 (C, T=1-T, Durham y_3).
+based on Table 1 of Nason & Zanderighi (2025), arXiv:2501.18173 (C, T=1-T, Durham y_3).
 
-Every single spectrum is verified for:
-  - exact observable convention (tau = 1-T, C, y_3 = Durham y_23 with d sigma / d y_3 or d sigma / d(ln y_3)),
-  - exact normalization integral ~ 1 (catches any ln vs log10 or factor-of-2 error),
-  - exact symmetric stat/sys errors (asymmetric errors take max(|+|, |-|); multiple sys cols in quadrature),
-  - zero duplicate (exp, obs, Q) spectra.
+The parser converts thrust and ln(y3) conventions to common histogram
+coordinates, symmetrizes errors and applies a broad normalization cut.
+The sample differs from the paper as described in solution.md.
 """
+import sys
 import csv
 import io
 import json
@@ -15,8 +14,8 @@ import math
 import re
 from pathlib import Path
 
-RAW = Path(".tmp/PC-011666/hepdata_csv")
-OUT = Path("submission/PC-011666/data/hepdata_cty3.json")
+RAW = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("hepdata_csv")
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else (Path(__file__).resolve().parents[1] / "data/hepdata_cty3.json")
 
 
 def parse_float(s):
@@ -324,7 +323,7 @@ def main():
         if key in seen:
             print(f"SKIP DUP: {key} (doi={ds['doi']})")
             continue
-        # Skip L3 206.2 if not in Table 2? Keep it and check! (Actually check norm_integral first!)
+        # Keep L3 206.2 as in the submitted sample, subject to the normalization check.
         if ds["obs"] == "T" and (ds["norm_integral"] < 0.5 or ds["norm_integral"] > 1.5):
             print(f"BAD NORM: {key} integ={ds['norm_integral']} doi={ds['doi']} hdr_check")
             continue
@@ -338,7 +337,7 @@ def main():
         clean.append(ds)
 
     clean.sort(key=lambda d: (d["obs"], d["exp"], d["Q"]))
-    print(f"\nKept {len(clean)} verified spectra:")
+    print(f"\nKept {len(clean)} spectra after selection:")
     tot_bins = 0
     for obs in ("C", "T", "y3"):
         sub = [d for d in clean if d["obs"] == obs]
@@ -359,7 +358,7 @@ def main():
         print("  ", d["exp"], d["obs"], d["Q"], "integ=", d["norm_integral"], "n=", d["n_bins"])
 
     out = {
-        "source": "HEPData (ins636645, ins669402, ins620250, ins499183, ins522656, ins652683, ins378545, ins513337, ins361661, ins447560)",
+        "source": "HEPData (ins636645, ins669402, ins620250, ins499183, ins522656, ins334954, ins652683, ins378545, ins513337, ins361661, ins447560)",
         "mass_scheme": "HEPData published standard scheme (unmigrated; note C & T in LEP/SLD use 3-momenta p-scheme)",
         "spectra": clean,
     }

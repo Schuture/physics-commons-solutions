@@ -6,8 +6,8 @@ import re
 import sys
 from pathlib import Path
 
-SRC_TEX = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".tmp/triage-shapes/src/0904.1077/eventshapes.tex")
-OUT_JSON = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("submission/PC-011666/data/weinzierl_nnlo.json")
+SRC_TEX = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("eventshapes.tex")
+OUT_JSON = Path(sys.argv[2]) if len(sys.argv) > 2 else (Path(__file__).resolve().parents[1] / "data/weinzierl_nnlo.json")
 
 
 def parse_val_err(cell: str):
