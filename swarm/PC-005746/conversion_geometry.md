@@ -5,26 +5,41 @@ This checks one step in [Section 4.3](solution.md#43-displaced-dijets-before-and
 ## Bounds at fixed transverse momentum
 
 Write $m=m_N$, $M=m_C$, $x=p_T/M$. The invariant mass of the soft system is nonnegative, so the rest-frame recoil is at most $p^*_{\max}=(M^2-m^2)/(2M)$. Put $u=p^*_{\max}/m$. In the frame with zero longitudinal parent momentum, take the transverse boost along direction 1. The daughter transverse momentum divided by its mass is
+
 $$
+
 \mathbf b=\left(\sqrt{1+x^2}\,\frac{p^*_1}{m}
                  + x\frac{E^*}{m},\frac{p^*_2}{m}\right).
+
 $$
+
 A longitudinal boost leaves this transverse vector unchanged. Since $1\le E^*/m\le\sqrt{1+u^2}$, the triangle inequality gives
+
 $$
+
 \|\mathbf b-(x,0)\|\le d=\sqrt{1+x^2}\,u+x(\sqrt{1+u^2}-1).
+
 $$
 
 Let $X,Y$ be independent unit-mean exponential variables for the two proper flights. In the straight-line approximation the transverse radius of the neutral decay is $R=\|(x,0)c\tau_C X+\mathbf b\,c\tau_N Y\|$. Projection along direction 1 and the triangle inequality give
+
 $$
+
 lY\le R\le aX+hY,\qquad
 l=\max(0,x-d)c\tau_N,\quad
 h=(x+d)c\tau_N,\quad a=x(c\tau_C)_{\max}.
+
 $$
+
 This uses no model for the angular or invariant-mass distribution of the soft system. In the test $h>a$. The two tail probabilities that bound $\Pr(R>r)$ are
+
 $$
+
 S_{\rm lo}(r)=e^{-r/l},\qquad
 S_{\rm hi}(r)=\frac{h\,e^{-r/h}-a\,e^{-r/a}}{h-a}.
+
 $$
+
 The upper expression follows by convolving two exponentials. A zero mean contributes zero survival at positive radius. For $1<R<500$ mm use the lower bound $S_{\rm lo}(1)-S_{\rm hi}(500)$ and upper bound $S_{\rm hi}(1)-S_{\rm lo}(500)$, clipped to $[0,1]$. A directly produced $N$ just uses mean $(p_T/m)c\tau_N$.
 
 ## Event check

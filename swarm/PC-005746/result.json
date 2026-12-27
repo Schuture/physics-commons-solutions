@@ -1,10 +1,10 @@
 {
   "verdict": "partial",
-  "claim": "Conditional 13 TeV Run 2 rate reinterpretation for a simplified left-slepton doublet with exactly equal physical masses imposed, other superpartners decoupled, and only lambda'_211 varied in the down-quark mass basis. On the stated prompt mass grid the nominal |lambda'_211| boundaries are 0.026–0.084 for ATLAS (451–1800 GeV) and 0.099–0.424 for CMS (1800–4000 GeV), using K_res=1.30. At a 30 mm sneutrino proper length, transferring the CMS displaced-dijet efficiency to all production channels gives a mass crossing near 1042 GeV. A separate split-spectrum check gives about 1041 GeV for prompt conversion with equal efficiency. Direct sneutrino pairs alone give about 768 GeV by interpolation. All metastable and stable charged-track estimates apply only to the imposed-degeneracy simplified model. They are not MSSM bounds.",
+  "claim": "Conditional 13 TeV Run 2 rate reinterpretation for a simplified left-slepton doublet with exactly equal physical masses imposed, other superpartners decoupled, and only lambda'_211 varied in the down-quark mass basis. On the stated prompt mass grid the nominal |lambda'_211| boundaries are 0.026–0.084 for ATLAS (451–1800 GeV) and 0.099–0.424 for CMS (1800–4000 GeV), using K_res=1.30. At a 30 mm sneutrino proper length, transferring the CMS displaced-dijet efficiency to all production channels gives a mass crossing near 1042 GeV. Prescribing the tree splitting at tan(beta) = 10, the corresponding equal-efficiency crossing with rapid weak conversion is 1040.8 GeV. The nominal converted rate at 1042 GeV falls just short. Direct sneutrino pairs alone give about 768 GeV by interpolation. Only in the exactly degenerate simplified model, the ATLAS charged-pair estimate at 30 ns is 538 GeV. CMS stable ionization estimates are 640.5 GeV for charged pairs or 787.6–863.9 GeV when associated production enters with relative efficiency 0.5–1. These are conditional rate comparisons without detector simulation.",
   "benchmark": {
     "operator": "lambda'_211 L_2 Q_1 D^c_1, down-quark mass basis, all other RPV couplings zero",
     "spectrum": "Imposed m(smu_L) = m(snu_mu) including radiative effects, no other light superpartners or competing decays.",
-    "decays": "Neutral to d dbar, charged to d ubar or d cbar and conjugates in the two-body approximation for nonzero coupling. At zero coupling both are stable in this model. With a positive splitting, the charged RPV partial width competes with weak conversion to the sneutrino."
+    "decays": "Neutral to d dbar, charged to d ubar or d cbar and conjugates in the two-body approximation for nonzero coupling. At zero coupling both are stable in this model. Above the weak conversion threshold, the charged RPV partial width competes with weak conversion to the sneutrino."
   },
   "charged_tracks_imposed_degeneracy_only": {
     "scope": "Simplified-model rate estimates only. They must not be applied to an MSSM spectrum with rapid weak conversion.",
@@ -35,7 +35,8 @@
       "degenerate_fb": 0.04289,
       "split_two_sneutrinos_equal_efficiency_fb": 0.04246,
       "observed_limit_fb": 0.04277,
-      "relative_efficiency_required_for_converted_events": 1.009
+      "relative_efficiency_required_for_converted_events": 1.009,
+      "K_DY_required_at_equal_efficiency": 1.0852
     },
     "geometry": "For fast conversion at 1042 GeV, the LO geometric probability of at least one neutral vertex at transverse radius 1–500 mm is between 0.9966 and 0.9968, conditional on conversion. No additional acceptance weight is applied. See conversion_geometry.md."
   },

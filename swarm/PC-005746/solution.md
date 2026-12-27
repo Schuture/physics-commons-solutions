@@ -1,55 +1,67 @@
 # PC-005746 (partial) — Run 2 limits on $\lambda'_{211}$ for a simplified slepton doublet
 
-**Scope.** I vary one $LQD^c$ coupling and compare predicted rates with published 13 TeV search limits. The main contours **impose equal physical masses** for the muon sneutrino and left smuon. All metastable and detector-stable charged-track estimates belong to this simplified model only. The MSSM generally splits the doublet, allowing a fast weak decay of the smuon. Section 4.3 tests the displaced-dijet reach separately in that situation.
+**Scope.** We vary one $LQD^c$ coupling and compare predicted rates with published 13 TeV search limits. The main contours **impose equal physical masses** for the muon sneutrino and left smuon. All metastable and detector-stable charged-track estimates belong to this simplified model only. The MSSM generally splits the doublet, allowing a fast weak decay of the smuon. Section 4.3 tests the displaced-dijet reach separately in that situation.
 
 **Main finding.** At a sneutrino proper decay length of 30 mm, the CMS displaced-dijet rate crossing is about **1.04 TeV** both for the degenerate model and for a representative few-GeV splitting with prompt conversion, *if* the signal efficiencies equal the CMS benchmark efficiency. The individual crossings are 1042.4 and 1040.8 GeV. A 10% efficiency loss for converted events moves the latter to 1026.9 GeV. The decimal places distinguish numerical crossings. Physical uncertainties are larger. The original 538, 640.5 and 787.6–863.9 GeV charged-track estimates do **not** transfer to this split example.
 
-[Figure](exclusion_lambda211.png) · [Main tables](data/rpv_lambda211_results.json) · [Conversion and 30 mm checks](data/conversion_30mm.json)
+[Main tables](data/rpv_lambda211_results.json) · [Conversion and 30 mm checks](data/conversion_30mm.json)
 
 ## 1. Spectrum, coupling and competing decays
 
 ### 1.1 Simplified benchmark
 
 Write $N=\tilde\nu_\mu$, $C^-=\tilde\mu^-_L$, $m=m_N$, $M=m_C$ and $\lambda=|\lambda'_{211}|$. We use the down-quark mass basis and the charged-lepton mass basis, with the up component of $Q_1$ equal to $\sum_{k=u,c,t} V^*_{kd} u_{kL}$. The only RPV superpotential term is
+
 $$
 W_{\rm RPV}=\lambda'_{211} L_2 Q_1 D_1^c .
 $$
+
 Its scalar–quark interactions are proportional to $\lambda'_{211}(N\bar d_R d_L-C^-\sum_k V_{kd}^*\bar d_R u_{kL})+\mathrm{h.c.}$ We neglect left–right and intergenerational slepton mixing, sneutrino–antisneutrino splitting and other sources of RPV. All other superpartners, including neutralinos and charginos, are decoupled.
 
-The main scan sets $\Delta=M-m=0$ **at the pole-mass level**, including any radiative contributions. This is an input to a simplified model. It closes the weak transition between the two states. For $\lambda>0$, the retained decays are then $N\to d\bar d$, $C^-\to d\bar u,d\bar c$ and their charge conjugates. At $\lambda=0$ both states are stable under these assumptions. We neglect light-quark masses and the small top channel proportional to $|V_{td}|^2$. The charged RPV flavor fractions are proportional to $|V_{ud}|^2$ and $|V_{cd}|^2$ (normalized to 0.9510 and 0.0490 for $|V_{ud}|=0.97373$, $|V_{cd}|=0.221$). We use CKM unitarity for the inclusive light-quark decay width and the individual CKM inputs for production.
+The main scan sets $\Delta=M-m=0$ **at the pole-mass level**, including any radiative contributions. This is an input to a simplified model. It closes the weak transition between the two states. For $\lambda>0$, the retained decays are then $N\to d\bar d$, $C^-\to d\bar u,d\bar c$ and their charge conjugates. The summed charged dijet branching fraction is unity in this restricted decay model for $\lambda>0$. At $\lambda=0$ both states are stable and branching fractions are undefined. We neglect light-quark masses and the small top channel proportional to $|V_{td}|^2$. The charged RPV flavor fractions are proportional to $|V_{ud}|^2$ and $|V_{cd}|^2$ (normalized to 0.9510 and 0.0490 for $|V_{ud}|=0.97373$, $|V_{cd}|=0.221$). We use CKM unitarity for the inclusive light-quark decay width and the individual CKM inputs for production.
 
 For a scalar of mass $x$, the common **RPV partial width** used here, including the [one-loop QCD correction for a color-singlet scalar current with massless quarks, Djouadi Eq. (2.11)](https://arxiv.org/pdf/hep-ph/0503172#page=75), is
+
 $$
 \Gamma_{jj}(x,\lambda)=\frac{3\lambda^2 x}{16\pi}
     \left[1+\frac{17}{3}\frac{\alpha_s(x)}{\pi}\right],
 \qquad c\tau_N=\frac{\hbar c}{\Gamma_{jj}(m,\lambda)},\quad
 \hbar c=1.973269804\times10^{-13}\ {\rm GeV\,mm}.
 $$
+
 We take $\lambda$ in the $\overline{\rm MS}$ convention at the parent mass, neglecting its running over the small $M-m$ in the split check. At $m=1$ TeV, $\alpha_s=0.08776$ from `NNPDF31_lo_as_0118`. For $\lambda=0.1$ the tree and corrected widths are 0.5968 and 0.6913 GeV. For $\lambda=10^{-8}$ the neutral proper length is 28.54 mm.
 
 ### 1.2 Why the charged lifetime is different in the MSSM
 
 At tree level, neglecting $m_\mu^2$ and mixing, the MSSM gives
+
 $$
 M^2-m^2=-m_W^2\cos 2\beta,\qquad
 \cos 2\beta=\frac{1-\tan^2\beta}{1+\tan^2\beta}.
 $$
+
 See [Martin, Eq. (8.4.16)](https://arxiv.org/pdf/hep-ph/9709356#page=108) and [Katz and Tweedie, Eq. (1) and Fig. 1](https://arxiv.org/pdf/1003.5664#page=6). Thus $C$ is heavier for $\tan\beta>1$ at this order. One must use the **total physical gap**, including electroweak loop shifts, when evaluating decays. Even a vanishing tree-level splitting would not by itself ensure equal pole masses.
 
-For a positive gap the allowed $C^-\to N W^{-*}\to N+\text{soft SM particles}$ channels include $e^-\bar\nu_e$, $\mu^-\bar\nu_\mu$, $\pi^-$ and other hadronic states as their thresholds open. A heavy neutralino alone does not prevent this conversion. With $\Gamma_W$ denoting the inclusive **conversion** width, the relevant quantities are
+For a positive gap the allowed $C^-\to N W^{-*}\to N+\text{soft SM particles}$ channels include $e^-\bar\nu_e$, $\mu^-\bar\nu_\mu$, $\pi^-$ and other hadronic states as their thresholds open. A heavy neutralino alone does not prevent this conversion. Let $\Gamma_W$ denote the inclusive **conversion** width. For $\Gamma_C>0$ the charged lifetime and branching fractions follow from
+
 $$
-\Gamma_C=\Gamma_{jj}(M,\lambda)+\Gamma_W(\Delta),\qquad
-c\tau_C=\frac{\hbar c}{\Gamma_C},\qquad
-{\cal B}(C\to jj)=\frac{\Gamma_{jj}(M,\lambda)}{\Gamma_C},
-\qquad B\equiv {\cal B}(C\to N+\text{soft})=\frac{\Gamma_W}{\Gamma_C}.
+\Gamma_C = \Gamma_{jj}(M,\lambda)+\Gamma_W(\Delta),\qquad
+c\tau_C = \frac{\hbar c}{\Gamma_C},
 $$
-As $\lambda$ decreases, a nonzero $\Gamma_W$ caps the charged lifetime while $c\tau_N$ keeps growing. The sensitivity to splittings of order 0.1 GeV depends on the target lifetime and on hadronic thresholds. We make no cut at a universal value of $\Delta$.
+
+$$
+\mathcal{B}(C\to jj) = \frac{\Gamma_{jj}(M,\lambda)}{\Gamma_C},\qquad
+B\equiv\mathcal{B}(C\to N+\text{soft}) = \frac{\Gamma_W}{\Gamma_C}.
+$$
+
+As $\lambda$ decreases, a nonzero $\Gamma_W$ caps the charged lifetime while $c\tau_N$ keeps growing. The sensitivity to splittings of order 0.1 GeV depends on the target lifetime and on hadronic thresholds. We impose no fixed threshold on $\Delta$ beyond the decay kinematics.
 
 ### 1.3 A quantitative test of fast conversion
 
-For this check only, prescribe $M^2-m^2=(99/101)m_W^2$ with $m_W=80.377$ GeV, the tree-level value at $\tan\beta=10$. This choice specifies the mass difference used in the calculation. We have not computed a loop-corrected MSSM spectrum.
+For this check only, we prescribe $M^2-m^2=(99/101)m_W^2$ with $m_W=80.377$ GeV. This uses the tree result at $\tan\beta=10$ as an illustrative input for the physical splitting. We have not computed a loop-corrected MSSM spectrum.
 
-A single partial width suffices to test the hierarchy without modeling hadronic $W^*$ decays. The doublet scalar vertex is $g(p_C+p_N)_\mu/\sqrt{2}$. With the leptonic vertex $g\gamma_\mu P_L/\sqrt{2}$, the coefficient of $(p_C+p_N)_\mu\bar u_e\gamma^\mu(1-\gamma_5)v_\nu$ is $\sqrt{2}G_F/(1-q^2/m_W^2)$, where $q=p_C-p_N$. Integrating the massless two-lepton current over its two-body phase space gives $(q_\mu q_\nu-q^2g_{\mu\nu})/(3\pi)$. Hence, for the several-GeV gaps tested here,
+A single partial width suffices to test the hierarchy without modeling hadronic $W^*$ decays. The doublet scalar vertex is $g(p_C+p_N)_\mu/\sqrt{2}$. With the leptonic vertex $g\gamma_\mu P_L/\sqrt{2}$, the coefficient of $(p_C+p_N)_\mu\bar u_e\gamma^\mu(1-\gamma_5)v_\nu$ is $\sqrt{2}G_F/(1-q^2/m_W^2)$, where $q=p_C-p_N$. Integrating the spin-summed product of the massless lepton currents over two-body phase space gives $(q_\mu q_\nu-q^2g_{\mu\nu})/(3\pi)$. Hence, for the several-GeV gaps tested here,
+
 $$
 \Gamma_e=\frac{G_F^2}{48\pi^3 M^3}
 \int_0^{\Delta^2}
@@ -57,7 +69,9 @@ $$
      {(1-q^2/m_W^2)^2}\,dq^2
 \simeq \frac{G_F^2\Delta^5}{15\pi^3}.
 $$
+
 The last form is the small-gap limit with $m_e\ll\Delta\ll M,m_W$. The code uses the integral with $G_F=1.1663788\times10^{-5}\ {\rm GeV}^{-2}$, neglects $m_e$, and keeps recoil and the off-shell propagator. Within these approximations $\Gamma_W\ge\Gamma_e$, so
+
 $$
 B\ge B_{\min}=\frac{\Gamma_e}{\Gamma_e+\Gamma_{jj}(M,\lambda)},\qquad
 c\tau_C\le\frac{\hbar c}{\Gamma_e+\Gamma_{jj}(M,\lambda)}.
@@ -72,24 +86,31 @@ At **fixed $M=538$ GeV**, the coupling giving 30 ns in the degenerate model has 
 ### 2.1 Parton-level rates
 
 For resonant production at $\sqrt{s}=13$ TeV define
+
 $$
 {\cal L}_{ab}=\int_{-Y}^Y [f_a(x_1) f_b(x_2)+ f_b(x_1) f_a(x_2)]\,dy,
 \quad x_{1,2}=\frac m{\sqrt{s}} e^{\pm y},\quad Y=\ln(\sqrt{s}/m).
 $$
+
 In the equal-mass benchmark the narrow-width LO rates, with $F=\pi\lambda^2/(12s)$, are
+
 $$
 \sigma(N)+\sigma(N^*)=2F{\cal L}_{d\bar d},\quad
 \sigma(C^+)=F\sum_{k=u,c}|V_{kd}|^2{\cal L}_{k\bar d},\quad
 \sigma(C^-)=F\sum_{k=u,c}|V_{kd}|^2{\cal L}_{d\bar k}.
 $$
+
 We sum the unresolved rates. For massless isotropic scalar decays we weight the rapidity integrand by $A(y)=\max(0,\tanh[\min(y^*_{\rm cut},\eta_{\max}-|y|)])$, where $y^*=(y_1-y_2)/2$. We use $\mu_F=m$ and `NNPDF31_lo_as_0118`. The nominal multiplier $K_{\rm res}=1.30$ and variation 1.20–1.45 are motivated by [Choudhury, Majhi and Ravindran](https://arxiv.org/abs/hep-ph/0207247) for masses below 2 TeV at a 14 TeV LHC. Using these multipliers at 13 TeV and extending them above 2 TeV are approximations.
 
 For Drell–Yan pair production write $NN$ for $NN^*$, $CC$ for $C^+C^-$ and $CN$ for $C^+N+C^-N^*$. For masses $m_1,m_2$ the scalar pair factor above threshold is
+
 $$
 b^3=\left[\left(1-\frac{(m_1+m_2)^2}{\hat s}\right)
            \left(1-\frac{(m_1-m_2)^2}{\hat s}\right)\right]^{3/2}.
 $$
-The code convolves the following partonic rates with the two beam orderings and sums quark flavors,
+
+The code convolves the following partonic rates with both beam orderings and sums over quark flavors.
+
 $$
 \hat\sigma_{q\bar q\to SS^*}=
 \frac{\pi\alpha^2 b^3}{18\hat s}
@@ -97,11 +118,13 @@ $$
 \frac{g_{hq}g_S}{s_W^2 c_W^2}
 \frac{\hat s}{\hat s-M_Z^2+iM_Z\Gamma_Z}\right|^2,
 $$
+
 $$
 \hat\sigma_{u_i\bar d_j\to C^+N}=
 \frac{\pi\alpha^2 b^3 |V_{ij}|^2}{72\hat s\,s_W^4}
 \frac{\hat s^2}{(\hat s-m_W^2)^2+m_W^2\Gamma_{W,\rm boson}^2}.
 $$
+
 Here $g=I_3-Qs_W^2$ for each chirality or scalar. We use $\alpha=1/127.95$, $s_W^2=0.23121$, $M_Z=91.1876$ GeV, $\Gamma_Z=2.4952$ GeV and $\Gamma_{W,\rm boson}=2.085$ GeV. The charged-current sum includes $ud,us,cd,cs,cb$ and conjugates. The nominal prescription is LO matrix elements, `NNPDF31_nlo_as_0118`, $\mu_F=(m_1+m_2)/2$ and the empirical multiplier in Section 3. For both production modes the reader interpolates member-0 $xf$ bilinearly in $\ln x,\ln Q$ and clips negative values to zero.
 
 ### 2.2 Published inputs
@@ -128,6 +151,10 @@ We compare each predicted rate with the relevant observed 95% upper limit. ATLAS
 * To test the role of boosts, the code integrates the LO scalar distribution $3(1-\cos^2\theta^*)/4$. At fixed $p_T$ let $S(r)=\exp[-rm/(p_T c\tau)]$. The probability of at least one decay in a sample radial window of 1–500 mm is $\langle 1-[1-S(1)+S(500)]^2\rangle$ for the equal-mass pair. The two particles have equal $p_T$ at this order. For $m=300,500,700,1000$ GeV, the $CC$ and $CN$ probabilities differ from an LO $Z^*$ neutral-scalar reference by less than 1% at the two tested lengths 30 mm and 3 m. This geometric diagnostic does not implement the CMS trigger, jet or vertex selections.
 
 ## 4. Rates and inferred boundaries
+
+![Run 2 rate comparisons for prompt resonances, displaced jets, charged tracks and prompt weak conversion](exclusion_lambda211.png)
+
+**Reading the figure.** Panels A–C impose equal pole masses. In A the predicted rate exceeds the search limit above each curve within the narrow-width approximation. In B the shaded regions show where it exceeds the displaced-dijet limit within the scanned lifetime range. C displays a rate rescaling and survival projections. D compares the 30 mm crossings with and without weak conversion. The curves represent individual searches.
 
 ### 4.1 Prompt resonant dijets in the equal-mass model
 
@@ -174,14 +201,16 @@ A star marks a scan edge. At 1000 GeV the four-slice interpolation alone gave 5.
 | $B_{\min}$ and upper estimate of $c\tau_C$ | 0.999912 and $2.63\ \mu{\rm m}$ |
 | $\sigma_{NN}$, $\sigma_{CN}$, $\sigma_{CC}$ with split masses | 0.006799, 0.028148, 0.007520 fb |
 
-The smuon converts very close to the interaction point on the scale of the neutral decay. Even using $p_T\le\sqrt{s}/2$, its mean transverse flight $(p_T/M)c\tau_C$ is at most about $0.0164$ mm here. In its rest frame the daughter momentum is bounded by $(M^2-m^2)/(2M)=3.03$ GeV, about 0.003 of the sneutrino mass. To leading order in this small recoil the daughter inherits the parent velocity. The final state in all three production channels can therefore contain **two displaced neutral dijets**, accompanied by soft particles for each conversion. Using the short charged lifetime for the later neutral decay, or multiplying the displaced signal by the small *direct* charged dijet fraction, would miss these events.
+In this example conversion is effectively prompt on the scale of the neutral decay. Even using $p_T\le\sqrt{s}/2$, its mean transverse flight $(p_T/M)c\tau_C$ is at most about $0.0164$ mm here. In its rest frame the daughter momentum is bounded by $(M^2-m^2)/(2M)=3.03$ GeV, about 0.003 of the sneutrino mass. To leading order in this small recoil the daughter inherits the parent velocity. All three production channels can therefore yield **two sneutrinos decaying to displaced dijets**, accompanied by soft particles for each conversion. Using the short charged lifetime for the later neutral decay, or multiplying the displaced signal by the small *direct* charged dijet fraction, would miss these events.
 
 A [geometric check](conversion_geometry.md) includes the finite charged flight and allows the full recoil range. Conditional on conversion, the LO probability of at least one neutral decay at transverse radius 1–500 mm lies between 0.9966 and 0.9968 for $CN$ and $CC$, compared with 0.99669 for $NN$. These numbers test decay positions only. We apply no extra geometric factor to the CMS limit.
 
 Let $\eta$ be the **event** efficiency relative to CMS for events with one or two conversions, taking the same ratio for both here. Keeping only events with two final sneutrinos gives
+
 $$
 \sigma_{\rm eff}=\sigma_{NN}+\eta\left[B\,\sigma_{CN}+B^2\sigma_{CC}\right].
 $$
+
 The single and double powers are branching probabilities. We use $B_{\min}$ at each mass and recompute the rates with the actual pair thresholds and $b^3$ from Section 2.1. Extra prompt particles could enter the jets, influence track counts, or change the trigger efficiency. The following $\eta$ choices illustrate dependence on this unknown response.
 
 | Production and efficiency assumption | Crossing in $m_N$ (GeV) |
@@ -193,7 +222,11 @@ The single and double powers are branching probabilities. We use $B_{\min}$ at e
 | Split, prompt conversion, $\eta=0.5$, $B=B_{\min}$ | 955.0 |
 | Direct $NN$ only at CMS efficiency, either spectrum | 768.1 |
 
-At 1042 GeV the degenerate sum is **0.04289 fb**. The split sum with $\eta=1$ is **0.04246 fb**, slightly below the **0.04277 fb** limit (even for $B=1$ the rate is only 0.04247 fb). At 1040 GeV the split sum is 0.04301 fb versus 0.04278 fb. To reach the limit at 1042 GeV would require $\eta=(L-\sigma_{NN})/(B\sigma_{CN}+B^2\sigma_{CC})\simeq1.009$ at $B_{\min}$. This is an efficiency ratio, so it can exceed one. The approximate reach persists for fast conversion with comparable efficiency. **The literal 1042 GeV exclusion does not follow for the split example.** The neutral-only value of 750 GeV in the original scan was its last passing grid point. A finer interpolation brackets that crossing between 768 and 769 GeV. All comparisons retain the stated CMS efficiency assumption for direct $NN$.
+**Does the 1042 GeV point survive conversion?** At that mass, the degenerate sum is **0.04289 fb**. The split sum at $\eta=1$ is **0.04246 fb**, just below the **0.04277 fb** limit. Even for $B=1$ it is only 0.04247 fb. At 1040 GeV the split sum is 0.04301 fb versus 0.04278 fb. The approximate 1.04 TeV reach persists for fast conversion with comparable efficiency. The specific 1042 GeV point falls short under the nominal split assumptions.
+
+The comparison is sensitive to small changes. At 1042 GeV with $B_{\min}$, equality requires $\eta=(L-\sigma_{NN})/(B\sigma_{CN}+B^2\sigma_{CC})\simeq1.009$. A relative efficiency may exceed one. Alternatively, at $\eta=1$ a **0.73%** increase in the common production normalization would suffice, moving $K_{\rm DY}$ from 1.0773 to 1.0852. Both lie inside the range of ratios in Section 3. That range illustrates sensitivity and has no statistical interpretation.
+
+The neutral-only value of 750 GeV in the original scan was its last passing grid point. A finer interpolation brackets that crossing between 768 and 769 GeV. All comparisons retain the stated CMS efficiency assumption for direct $NN$.
 
 [`conversion_check.py`](conversion_check.py) records signed brackets, widths and rates in [`data/conversion_30mm.json`](data/conversion_30mm.json). If the charged flight is appreciable or a substantial fraction of events have one direct charged dijet, the spatial distribution and the selection efficiencies of the mixed topologies require a separate treatment. We make no cross-lifetime claim for such a split spectrum.
 
@@ -201,7 +234,7 @@ At 1042 GeV the degenerate sum is **0.04289 fb**. The split sum with $\eta=1$ is
 
 **Every number in this section is conditional on the exactly degenerate simplified model of Section 1.1. None is a charged-particle mass limit on the MSSM in general.** We use $c\tau_C=\hbar c/\Gamma_{jj}(M,\lambda)$ only because conversion is closed by construction. Section 1.3 quantifies the failure of this assignment for the split example.
 
-* **ATLAS di-track.** At a given lifetime we find the charged mass at which $\sigma_{CC}$ equals the sum of left- and right-stau pair rates at the published stau contour. Only $CC$ gives two charged tracks. This gives approximately 371 GeV at 3 ns, 524 GeV at 10 ns, **538 GeV at 30 ns** ($\lambda\simeq7.65\times10^{-10}$), and about 421 GeV on the long-lifetime plateau. This rate rescaling assumes unchanged efficiency across the shift in mass and decay mode. The [ATLAS model and trigger, Secs. 3, 5.2 and 6.2](https://arxiv.org/pdf/2502.06694) involve $\tilde\tau\to\tau\tilde G$ and missing transverse momentum. Dijet decays can change that efficiency. The 538 GeV estimate is particularly conditional.
+* **ATLAS di-track.** At a given lifetime we find the charged mass at which $\sigma_{CC}$ equals the sum of left- and right-stau pair rates at the published stau contour. Only $CC$ gives two charged tracks. This gives approximately 371 GeV at 3 ns, 524 GeV at 10 ns, **538 GeV at 30 ns** ($\lambda\simeq7.65\times10^{-10}$), and about 421 GeV on the long-lifetime plateau. This rate rescaling assumes unchanged efficiency across the shift in mass and decay mode. The [ATLAS model and trigger, Secs. 3, 5.2 and 6.2](https://arxiv.org/pdf/2502.06694) involve $\tilde\tau\to\tau\tilde G$ and missing transverse momentum. Dijet decays can change that efficiency. No efficiency correction for this difference is available in the rate calculation.
 * **CMS stable limit.** Taking the left-stau track response gives **640.5 GeV** for $CC$ alone by ionization (605.4 GeV by the mass method). For the single-track analysis the effective stable rate is $\sigma_{CC}+\rho\,\sigma_{CN}$, with $\rho=\epsilon_{CN}/\epsilon_{CC}$. The assumed ratios 0.5, 0.75 and 1 give 787.6, 829.9 and 863.9 GeV by ionization. The mass-method variation spans 874.3–951.0 GeV. The **787.6–863.9 GeV** span is an efficiency scenario range. CMS did not measure $\rho$ for this model. The stable comparison is an asymptote, with no sharp finite-$c\tau$ onset.
 * **Illustrative CMS finite-lifetime projection.** Use $\sigma_{CC}\langle S(R)^2\rangle_{CC}+0.5\,\sigma_{CN}\langle S(R)\rangle_{CN}$, deliberately requiring both charged tracks to survive for the pair term. Compare with the stable ionization limit. At 500 GeV the first passing proper lengths on the 40-point logarithmic grid are 3.51 m and 0.74 m for $R=5$ and 1.1 m, respectively. At 700 GeV they are 13.7 and 3.51 m. This is a survival test only. The tracker and muon-trigger efficiencies do not reduce to radial cuts.
 
@@ -223,7 +256,7 @@ The main rate file contains the original Gauss–Legendre convergence sequences.
 
 The pair-rate settings $(n_{\hat s},n_y)$ are $(64,40),(96,64),(160,96)$. Survival uses $(n_{\hat s},n_y,n_{\cos\theta})=(32,20,12),(64,40,24),(96,56,36)$. The split row uses the calibrated NLO-PDF prescription. The electron integral agrees at 12, 24 and 48 points to the digits shown in Section 4.3. Numerical refinement is small compared with transferring the production normalization and detector efficiencies.
 
-[`verify.py`](verify.py) checks the revised rates independently of both scan scripts. It integrates the massless lepton tensor over the electron angle and $q^2$, reads the high-scale grid separately, and integrates helicity amplitudes over the $(\ln x_1,\ln x_2)$ triangle. At 1040–1043 GeV the maximum relative difference among the tested channel rates and sums is $1.92\times10^{-5}$. The independently calculated rates bracket the direct crossing in 1042–1043 GeV and the converted crossing in 1040–1041 GeV. A further check splitting the resonant integral at PDF knots and acceptance edges changes the nominal prompt coupling limits by at most $4.89\times10^{-5}$ fractionally. These checks share physical inputs and address numerical implementation. Detector efficiencies remain untested.
+[`verify.py`](verify.py) checks the revised rates independently of both scan scripts. It integrates the massless lepton tensor over the electron angle and $q^2$, reads the high-scale grid separately, and integrates helicity amplitudes over the $(\ln x_1,\ln x_2)$ triangle. At 1040–1043 GeV the maximum relative difference among the tested channel rates and sums is $1.92\times10^{-5}$. The independently calculated rates bracket the direct crossing in 1042–1043 GeV and the converted crossing in 1040–1041 GeV. A further check splitting the resonant integral at PDF knots and acceptance edges changes the nominal prompt coupling limits by at most $4.89\times10^{-5}$ fractionally. The script also checks the displaced intervals against the published curve vertices and a dense lifetime grid using the interpolation in Section 4.3. These numerical checks share physical inputs. Detector efficiencies remain untested.
 
 ## 6. Relation to PC-005746 and limitations
 
