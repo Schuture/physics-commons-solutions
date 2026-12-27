@@ -50,6 +50,7 @@
 
 ## Sources actually downloaded and inspected
 - `arXiv:cond-mat/0206144` (Bowick, Cacciuto, Nelson, Travesset, PRL 89, 185502, 2002) — explicitly leaves "a reliable determination of the optimal number of arms within a grain boundary" to future work.
+- `arXiv:cond-mat/0310122` (Travesset, Phys. Rev. B 68, 115421, 2003) — flat-crystal screening of an isolated disclination by m-arm grain boundaries in a discrete Seung-Nelson elastic model; derives Read-Shockley linear-in-R energy growing as ln(m) (so smaller m, ideally m=2, is favored in flat space, with m=2-5 nearly degenerate numerically at R<=200), finds lattice Burgers-vector constraints select Psi=pi/5 (36 deg) for m=5 (regular vs jagged walls at Psi=0), and establishes core-subtracted universality across Poisson ratios.
 - `arXiv:cond-mat/0509777` (Bowick, Cacciuto, Nelson, Travesset, PRB 73, 024115, 2006) — shows m=2 scars and m=5 pentagonal buttons (M~2000 continuum model) for 1/r^gamma (0<gamma<2); explicitly leaves number of arms, variable spacing, and length to future work.
 - `arXiv:1312.4621` (Azadi & Grason, PRL 112, 225502, 2014) — spherical cap with no +1 disclinations; neutral boundary-to-bulk scars, forked-scar transition.
 - `arXiv:1408.3473` (Roshal, Myasnikova, Rochal, Phys. Lett. A 379, 372, 2015) — slightly broken icosahedral CK structures, 600<=N<=1000, s=1.

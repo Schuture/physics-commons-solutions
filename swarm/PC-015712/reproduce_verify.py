@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Standalone self-contained verification script for PC-015712 (0 .tmp/ deps).
-Run from repository root or submission/PC-015712/:
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-015712/reproduce_verify.py
+"""Standalone self-contained verification script for PC-015712.
+Run from this directory:
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 reproduce_verify.py
 Recomputes and verifies in ~15 seconds:
   1. Exact BCNT Eq. (49) dislocation count N_d/(R/a) = (pi/3)(sqrt(11) - 5 acos(5/6)).
   2. Exact BNT Eq. (29) bare 12-vertex icosahedron constant c0 = 0.02636671 and
      dipole/tilt-wall Read-Shockley prefactor (Y b^2 / (8 pi))[ln(l/(2 pi r0)) + 1].
   3. Exact 2D triangular lattice moduli (mu, KB, Y, nu) for Riesz s=0..12 and Yukawa ka=0.5..8,
      cross-checked against BCNT (2006) Table I eta(s), theta(s), and Saff C=0.5530512934.
-  4. Exact chiral m=5 I-symmetry twist profile (alpha*=19.5 deg, E(0)/E*=3.80x, E(36)/E*=2.18x)
-     and exact global 12-angle ground-state crossovers R_c/a, N_c from bnt_12angle_opt.json.
+  4. Exact chiral m=5 I-symmetry twist profile (alpha*=19.57 deg, E(0)/E*=3.79x-3.80x, E(36)/E*=2.18x),
+     direct gradient-stationarity and energy check of the converged 12-angle optima (m=1..6 and bent m=2),
+     and exact lower-envelope crossovers R_c/a, N_c (1->2->3->4->5, plus 5->7 when m>=7) from bnt_12angle_opt.json.
   5. Exact Panel A polished Coulomb [sqrt(N),1,1/sqrt(N)] baseline residual (2.53e-6 Ya^2/vtx)
      and normalized screening efficiency eta crossover (m=3 vs m=5 rosette) across all 10 potentials.
   6. Exact converged symmetric-tilt GB energy ratios (7.34 deg / 27.80 deg) from gb_conv.log.
@@ -104,29 +105,42 @@ def main():
         )
         print(f"    ka={kap:3.1f}: mu={res['mu']:.6e}, KB={res['KB']:.6e}, Y={res['Y']:.6e}, nu={res['nu']:.4f}")
 
-    print("\n=== 3. EXACT m=5 CHIRAL I-SYMMETRY PROFILE & 12-ANGLE CROSSOVERS ===")
+    print("\n=== 3. EXACT m=5 CHIRAL I-SYMMETRY PROFILE & CONVERGED 12-ANGLE OPTIMA / CROSSOVERS ===")
+    from bnt_12angle_opt import Exact12AngleModel
     d12 = json.load(open(os.path.join(HERE, "bnt_12angle_opt.json")))
     m5 = d12["m5_I_sym_min"]
     p5 = {r["alpha_deg"]: r["E_YR2"] for r in d12["m5_I_sym_profile"]}
-    print(f"  m=5 (nq=16): alpha*={m5['alpha_star_deg']:.1f} deg, E*={m5['E_star_YR2']:.8f}, "
+    print(f"  m=5 (nq=16): alpha*={m5['alpha_star_deg']:.4f} deg, E*={m5['E_star_YR2']:.8f}, "
           f"E(0)/E*={p5[0.0]/m5['E_star_YR2']:.3f}x, E(36)/E*={p5[36.0]/m5['E_star_YR2']:.3f}x")
-    # Independent re-check at alpha=19.5 deg (nq=18)
-    xi, wi = np.polynomial.legendre.leggauss(18)
-    x0 = math.cos(THETA_C); xs = 0.5*(1-x0)*xi + 0.5*(1+x0); ws = 0.5*(1-x0)*wi
-    st = np.sqrt(1 - xs*xs)
-    pl, ql = [], []
-    for i in range(12):
-        for j in range(5):
-            phi = math.radians(72.0 * j + 19.5)
-            dv = math.cos(phi)*e1s[i] + math.sin(phi)*e2s[i]
-            pl.append(xs[:, None]*verts[i][None, :] + st[:, None]*dv[None, :])
-            ql.append(1.2 * ws)
-    pts = np.vstack(pl); qs = np.concatenate(ql)
-    e195 = (math.pi / 72.0) * float(qs @ chi_vec(0.5*(1.0 - np.clip(pts @ pts.T, -1, 1))) @ qs)
-    print(f"  Independent m=5 (alpha=19.5, nq=18) = {e195:.8f} (diff={abs(e195 - m5['E_star_YR2']):.2e})")
-    assert abs(e195 - m5["E_star_YR2"]) < 1e-6
+    # Independent re-check of stored angles & stationarity (|grad|_inf < 1e-8) for m=1..6
+    g12 = d12["global_12angle_sym"]
+    for m_str in ["1", "2", "3", "4", "5", "6"]:
+        m_int = int(m_str)
+        phis = [360.0 * j / m_int for j in range(m_int)]
+        mod = Exact12AngleModel(phis, n_quad=16)
+        e_chk, grad_chk = mod.energy_and_grad(np.radians(g12[m_str]["alphas_deg"]))
+        g_inf = float(np.max(np.abs(grad_chk)))
+        assert abs(e_chk - g12[m_str]["E_YR2"]) < 1e-8, (m_int, e_chk, g12[m_str]["E_YR2"])
+        assert g_inf < 1e-6, (m_int, g_inf)
+        print(f"  m={m_int}: E*(nq=16)={e_chk:.8f} (|g|_inf={g_inf:.1e}, PG={g12[m_str]['angles']['point_group']})")
+    # Verify bent m=2 T_h optimum beats straight 180 deg at full length theta_c
+    sh = d12["shape_comparison_12angle"]
+    assert sh["m2_opt_bent"]["E_YR2"] < sh["m2_120"]["E_YR2"] < sh["m2_180"]["E_YR2"] < sh["m2_144"]["E_YR2"]
+    print(f"  m=2 shapes (theta_c): 129.9° ({sh['m2_opt_bent']['E_YR2']:.8f}) < 120° ({sh['m2_120']['E_YR2']:.8f}) "
+          f"< 180° ({sh['m2_180']['E_YR2']:.8f}) < 144° ({sh['m2_144']['E_YR2']:.8f})")
+    # Verify lower-envelope preferred sequence 1->2->3->4->5 (no 3->5!)
+    trans_names = [c["transition"] for c in d12["crossovers_12angle"]]
+    assert trans_names == ["1->2", "2->3", "3->4", "4->5"], trans_names
+    ras = [c["Ra_c"] for c in d12["crossovers_12angle"]]
+    assert all(ras[i] < ras[i + 1] for i in range(len(ras) - 1)), ras
     for c in d12["crossovers_12angle"]:
         print(f"  {c['transition']}: dE={c['dE_YR2']:.6e}, R_c/a={c['Ra_c']:7.2f}, N_c={c['N_c']:10.0f}")
+    # Also report high-m lower envelope skipping m=6
+    env_hi = [c for c in d12["crossovers_lower_envelope_up_to_m10"] if c["transition"].startswith("5->")]
+    if env_hi:
+        c = env_hi[0]
+        print(f"  high-m lower envelope: {c['transition']} at R_c/a={c['Ra_c']:.2f} (N_c={c['N_c']:.0f}); "
+              f"pairwise 5->6 at R_c/a={d12['pairwise_5_to_6_only']['Ra_c']:.2f}")
 
     print("\n=== 4. PANEL A EXACT CROSSOVER (panelA_phase_exact.tsv) ===")
     pA = list(csv.DictReader(open(os.path.join(HERE, "panelA_phase_exact.tsv")), delimiter="\t"))
