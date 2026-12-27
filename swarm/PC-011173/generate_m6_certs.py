@@ -1,37 +1,41 @@
 #!/usr/bin/env python3
-"""Generate exact-integer RLT+Schur LP dual certificates proving that for m=6 and every
-6 <= n <= 22, F(lam) <= (6n+8)/(6n+2)^2 for all lam in A_{6,n}, uniquely attained at
-lam^one_{6,n} = (3, 1^{[6n-1]})/(6n+2).
+"""Generate the Case 2 certificates of Theorem 1 for m=6 and 6 <= n <= 22.
 
-Outputs gzipped JSON certificates in `submission/PC-011173/certs/m6_nXX.json.gz`,
-each independently verifiable with ZERO floating-point trust by `verify_m6.py`.
+Each LP relaxes the products z_i*z_j to variables X_ij >= 0. It maximizes
+the linearized purity subject to sum(X)=1, the products of valid linear
+cuts with coordinates and one another, and the linearized Schur forms.
+The search rescales dual multipliers back into the unnormalized gap basis.
+
+Search uses floating point. Check the resulting certificates with verify_m6.py.
+The default destination is certs/ beside this script. Use --output-dir to keep
+an existing set intact. Optional positional arguments select individual n.
 """
+
+import argparse
 import gzip
+import io
 import json
 import os
 import sys
 import time
+import warnings
 from fractions import Fraction
 import numpy as np
-from scipy.optimize import linprog
+from scipy.optimize import linprog, OptimizeWarning
 from scipy import sparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import verify_m6 as vm
 
 
-def Hv_coeff_y_np(v_int, m, d):
-    return np.array(vm.hv_y_coeff(v_int, m, d), dtype=np.float64)
-
-
 def build_z_objects(m, d):
     """Build T (lam = T z where z_j = (j+1) y_j), C_z, and quad_mats in z-space."""
     T = np.zeros((d, d), dtype=np.float64)
     for i in range(d):
-        T[:i + 1, i] = 1.0 / (i + 1)
+        T[: i + 1, i] = 1.0 / (i + 1)
     C_z = T.T @ T
     quads_y = vm.build_quads_y_coeff(m, d)
-    # Convert each quad (a_y, b_y, us_y) -> M_z where z^T M_z z = y^T M_y y!
+    # Convert each (a_y, b_y, us_y) to M_z with z^T M_z z = y^T M_y y.
     inv_w = 1.0 / np.arange(1, d + 1, dtype=np.float64)
     quad_mats_z = []
     for name, a_y, b_y, us_y in quads_y:
@@ -45,7 +49,7 @@ def build_z_objects(m, d):
     return T, C_z, quad_mats_z
 
 
-def solve_rlt_with_dual(d, C_z, A_cuts_y_int, quad_mats_z, target_ub, scale_init=10**16, time_limit=30.0):
+def solve_rlt_with_dual(d, C_z, A_cuts_y_int, quad_mats_z, target_ub, scale_init=10**16):
     """Solve RLT+Schur LP in z-space and extract exact integer dual certificate in y-space."""
     inv_w = 1.0 / np.arange(1, d + 1, dtype=np.float64)
     A_cuts_z = []
@@ -68,63 +72,69 @@ def solve_rlt_with_dual(d, C_z, A_cuts_y_int, quad_mats_z, target_ub, scale_init
     A_eq = sparse.csr_matrix(w.reshape(1, -1))
     b_eq = np.array([1.0])
 
-    rows_r, rows_c, rows_v = [], [], []
-    row_idx = 0
-    az_meta = []
-    aa_meta = []
-    q_meta = []
+    # Store rows in CSR order without a Python object per nonzero.
+    indptr, columns, entries = [0], [], []
+    az_meta, aa_meta, q_meta = [], [], []
+
+    def append_normalized(vals, meta, *keys):
+        mx = float(np.max(np.abs(vals)))
+        if mx <= 1e-14:
+            return False
+        vals = vals / mx
+        nz = np.flatnonzero(np.abs(vals) > 1e-14)
+        meta.append((len(indptr) - 1, *keys, mx))
+        columns.append(nz)
+        entries.append(-vals[nz])
+        indptr.append(indptr[-1] + len(nz))
+        return True
 
     for ci, a in enumerate(A_cuts_z):
-        nz = np.nonzero(np.abs(a) > 1e-14)[0]
+        nz = np.flatnonzero(np.abs(a) > 1e-14)
+        # Each k has a row for (a.z)*z_k. The map stores z_i*z_j once.
+        columns.append(idx_map[:, nz].ravel())
+        entries.append(np.tile(-a[nz], d))
         for k in range(d):
-            for j in nz:
-                rows_r.append(row_idx)
-                rows_c.append(idx_map[k, j])
-                rows_v.append(-a[j])
-            az_meta.append((row_idx, ci, k))
-            row_idx += 1
+            az_meta.append((len(indptr) - 1, ci, k))
+            indptr.append(indptr[-1] + len(nz))
 
-    for i in range(len(A_cuts_z)):
-        ai = A_cuts_z[i]
+    for i, ai in enumerate(A_cuts_z):
         for j in range(i, len(A_cuts_z)):
             aj = A_cuts_z[j]
             M = 0.5 * (np.outer(ai, aj) + np.outer(aj, ai))
-            vals = w * M[iu_r, iu_c]
-            mx = float(np.max(np.abs(vals)))
-            if mx <= 1e-14:
-                continue
-            vals = vals / mx
-            nz = np.nonzero(np.abs(vals) > 1e-14)[0]
-            for p in nz:
-                rows_r.append(row_idx)
-                rows_c.append(p)
-                rows_v.append(-vals[p])
-            aa_meta.append((row_idx, i, j, mx))
-            row_idx += 1
+            append_normalized(w * M[iu_r, iu_c], aa_meta, i, j)
 
     for qi, (_, M) in enumerate(quad_mats_z):
-        vals = w * M[iu_r, iu_c]
-        mx = float(np.max(np.abs(vals)))
-        assert mx > 1e-14
-        vals = vals / mx
-        nz = np.nonzero(np.abs(vals) > 1e-14)[0]
-        for p in nz:
-            rows_r.append(row_idx)
-            rows_c.append(p)
-            rows_v.append(-vals[p])
-        q_meta.append((row_idx, qi, mx))
-        row_idx += 1
+        if not append_normalized(w * M[iu_r, iu_c], q_meta, qi):
+            raise ValueError("zero Schur row")
 
-    A_ub = sparse.coo_matrix((rows_v, (rows_r, rows_c)), shape=(row_idx, nv)).tocsr()
-    b_ub = np.zeros(row_idx)
-    res = linprog(c_obj, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=b_eq, bounds=(0, None), method='highs',
-                  options={'presolve': True, 'time_limit': time_limit,
-                           'dual_feasibility_tolerance': 1e-9, 'primal_feasibility_tolerance': 1e-9})
+    row_count = len(indptr) - 1
+    A_ub = sparse.csr_matrix(
+        (np.concatenate(entries), np.concatenate(columns), np.array(indptr)), shape=(row_count, nv)
+    )
+    b_ub = np.zeros(row_count)
+
+    # SciPy passes the native HiGHS thread option through with a warning.
+    def solve(method, **options):
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore", message="Unrecognized options detected: .*threads.*", category=OptimizeWarning
+            )
+            return linprog(
+                c_obj,
+                A_ub=A_ub,
+                b_ub=b_ub,
+                A_eq=A_eq,
+                b_eq=b_eq,
+                bounds=(0, None),
+                method=method,
+                options={"presolve": True, "threads": 1, **options},
+            )
+
+    res = solve("highs", dual_feasibility_tolerance=1e-9, primal_feasibility_tolerance=1e-9)
     if res.status == 2:
-        raise RuntimeError("Infeasible leaf encountered - handle with Farkas certificate if needed!")
+        raise RuntimeError("Infeasible leaf without a certificate")
     if not res.success:
-        res = linprog(c_obj, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=b_eq, bounds=(0, None), method='highs-ipm',
-                      options={'presolve': True, 'time_limit': time_limit})
+        res = solve("highs-ipm")
         if not res.success:
             raise RuntimeError(f"HiGHS failed: {res.message}")
 
@@ -141,41 +151,41 @@ def solve_rlt_with_dual(d, C_z, A_cuts_y_int, quad_mats_z, target_ub, scale_init
     duals = np.maximum(-res.ineqlin.marginals, 0.0)
     dp2sq = float((d + 2) ** 2)
 
-    for scale in [scale_init, scale_init * 100, scale_init * 10000]:
-        az_out = []
-        for ridx, ci, k in az_meta:
-            val = duals[ridx]
-            if val <= 0.0:
-                continue
-            mult = int(round(val * dp2sq * scale * (k + 1) / s_scales[ci]))
-            if mult > 0:
-                az_out.append([ci, k, mult])
-        aa_out = []
-        for ridx, i, j, mx in aa_meta:
-            val = duals[ridx]
-            if val <= 0.0:
-                continue
-            mult = int(round(val * dp2sq * scale / (s_scales[i] * s_scales[j] * mx)))
-            if mult > 0:
-                aa_out.append([i, j, mult])
-        q_out = [0] * len(quad_mats_z)
-        for ridx, qi, mx in q_meta:
-            val = duals[ridx]
-            if val <= 0.0:
-                continue
-            q_out[qi] = int(round(val * dp2sq * scale / mx))
-        cert = {
-            "scale": str(scale),
-            "n_cuts": len(A_cuts_y_int),
-            "az": az_out,
-            "aa": aa_out,
-            "q": q_out,
-        }
-        return ub, Xv, cert
-    return ub, Xv, None
+    scale = scale_init
+    az_out = []
+    for ridx, ci, k in az_meta:
+        val = duals[ridx]
+        if val <= 0.0:
+            continue
+        mult = int(round(val * dp2sq * scale * (k + 1) / s_scales[ci]))
+        if mult > 0:
+            az_out.append([ci, k, mult])
+    aa_out = []
+    for ridx, i, j, mx in aa_meta:
+        val = duals[ridx]
+        if val <= 0.0:
+            continue
+        mult = int(round(val * dp2sq * scale / (s_scales[i] * s_scales[j] * mx)))
+        if mult > 0:
+            aa_out.append([i, j, mult])
+    q_out = [0] * len(quad_mats_z)
+    for ridx, qi, mx in q_meta:
+        val = duals[ridx]
+        if val <= 0.0:
+            continue
+        q_out[qi] = int(round(val * dp2sq * scale / mx))
+    cert = {
+        "scale": str(scale),
+        "n_cuts": len(A_cuts_y_int),
+        "az": az_out,
+        "aa": aa_out,
+        "q": q_out,
+    }
+    return ub, Xv, cert
 
 
 def min_Hv_int(head, tail, m):
+    """Try to separate the candidate by a linear cut, rounding v to integers."""
     iu_p = np.triu_indices(m, 0)
     iu_m = np.triu_indices(m, 1)
     rm, sm = len(head), len(tail)
@@ -185,7 +195,10 @@ def min_Hv_int(head, tail, m):
     for a in [1.3, 1.8, 2.5, 4.0, 8.0]:
         for p in range(1, min(m, 4)):
             for k in range(p + 1, m + 1):
-                v = np.zeros(m); v[:p] = a; v[p:k] = 1.0; vs.append(v)
+                v = np.zeros(m)
+                v[:p] = a
+                v[p:k] = 1.0
+                vs.append(v)
     for _ in range(60):
         vs.append(rng.exponential(1.0, size=m))
     best_val, best_v = 1e9, None
@@ -198,11 +211,15 @@ def min_Hv_int(head, tail, m):
             L = np.zeros((m, m))
             for k in range(sm):
                 i, j, ev = iu_p[0][op[k]], iu_p[1][op[k]], tail_asc[k]
-                if i == j: L[i, i] += 2.0 * ev
-                else: L[i, j] += ev; L[j, i] += ev
+                if i == j:
+                    L[i, i] += 2.0 * ev
+                else:
+                    L[i, j] += ev
+                    L[j, i] += ev
             for k in range(rm):
                 i, j, ev = iu_m[0][om[k]], iu_m[1][om[k]], head[k]
-                L[i, j] -= ev; L[j, i] -= ev
+                L[i, j] -= ev
+                L[j, i] -= ev
             _, V = np.linalg.eigh(L)
             u = np.sort(np.abs(V[:, 0]))[::-1]
             u /= np.linalg.norm(u)
@@ -263,7 +280,9 @@ def build_node_cuts_y(m, d, v_list, bounds):
     return cuts_y
 
 
-def build_cert_tree(m, n, T, C_z, quad_mats_z, quads_y, bounds, v_list, depth=0, max_cuts=8, max_depth=8):
+def build_cert_tree(
+    m, n, T, C_z, quad_mats_z, quads_y, bounds, v_list, depth=0, max_cuts=8, max_depth=8
+):
     d = m * n
     rm, sm = m * (m - 1) // 2, m * (m + 1) // 2
     p_one = (d + 8) / (d + 2) ** 2
@@ -273,33 +292,30 @@ def build_cert_tree(m, n, T, C_z, quad_mats_z, quads_y, bounds, v_list, depth=0,
         cuts_y = build_node_cuts_y(m, d, cur_vs, bounds)
         ub, Xv, raw_cert = solve_rlt_with_dual(d, C_z, cuts_y, quad_mats_z, p_one)
         if raw_cert is not None:
-            # Verify EXACTLY in pure integer arithmetic immediately!
-            leaf = {
-                "type": "leaf",
-                "v_list": cur_vs,
-                "scale": raw_cert["scale"],
-                "n_cuts": raw_cert["n_cuts"],
-                "az": raw_cert["az"],
-                "aa": raw_cert["aa"],
-                "q": raw_cert["q"],
-            }
+            # Certify before accepting a leaf, independently of the LP status.
+            leaf = {"type": "leaf", "v_list": cur_vs, **raw_cert}
             try:
                 min_r, is_strict = vm.verify_leaf(m, d, bounds, leaf, quads_y)
                 assert is_strict, f"Not strictly positive: min_r={min_r}"
-                print(f"    {'  '*depth}LEAF CERT ub-P1={ub-p_one:+.2e} cuts={len(cur_vs)} min_r={min_r}", flush=True)
+                print(
+                    f"    {'  ' * depth}LEAF CERT ub-P1={ub - p_one:+.2e} cuts={len(cuts_y)} min_r={min_r}",
+                    flush=True,
+                )
                 return leaf
             except AssertionError as e:
                 # Retry with larger scale
-                print(f"    {'  '*depth}Retry scale (err: {e})", flush=True)
-                ub, Xv, raw_cert2 = solve_rlt_with_dual(d, C_z, cuts_y, quad_mats_z, p_one, scale_init=10**20)
+                print(f"    {'  ' * depth}Retry scale (err: {e})", flush=True)
+                ub, Xv, raw_cert2 = solve_rlt_with_dual(
+                    d, C_z, cuts_y, quad_mats_z, p_one, scale_init=10**20
+                )
                 if raw_cert2 is not None:
-                    leaf["scale"] = raw_cert2["scale"]
-                    leaf["az"] = raw_cert2["az"]
-                    leaf["aa"] = raw_cert2["aa"]
-                    leaf["q"] = raw_cert2["q"]
+                    leaf.update(raw_cert2)
                     min_r, is_strict = vm.verify_leaf(m, d, bounds, leaf, quads_y)
                     if is_strict:
-                        print(f"    {'  '*depth}LEAF CERT(20) ub-P1={ub-p_one:+.2e} cuts={len(cur_vs)} min_r={min_r}", flush=True)
+                        print(
+                            f"    {'  ' * depth}LEAF CERT(20) ub-P1={ub - p_one:+.2e} cuts={len(cuts_y)} min_r={min_r}",
+                            flush=True,
+                        )
                         return leaf
 
         if step == max_cuts:
@@ -312,7 +328,7 @@ def build_cert_tree(m, n, T, C_z, quad_mats_z, quads_y, bounds, v_list, depth=0,
                 cands.append(T @ (Xv[:, k] / cs[k]))
         best_neg, best_v = 0.0, None
         for lc in cands:
-            vn, vi = min_Hv_int(lc[:rm], lc[d - sm:], m)
+            _, vi = min_Hv_int(lc[:rm], lc[d - sm :], m)
             if vi is not None and vi not in cur_vs:
                 cy = vm.hv_y_coeff(vi, m, d)
                 # convert lc -> y
@@ -323,13 +339,16 @@ def build_cert_tree(m, n, T, C_z, quad_mats_z, quads_y, bounds, v_list, depth=0,
                 if ev < best_neg:
                     best_neg, best_v = ev, vi
         if best_v is not None and best_neg < -1e-5:
-            print(f"    {'  '*depth}+cut v={best_v} (gap={ub-p_one:+.2e}, ev={best_neg:.2e})", flush=True)
+            print(
+                f"    {'  ' * depth}+cut v={best_v} (gap={ub - p_one:+.2e}, ev={best_neg:.2e})",
+                flush=True,
+            )
             cur_vs.append(best_v)
         else:
             break
 
-    assert depth < max_depth, f"Exceeded max_depth={max_depth} at n={n}, gap={ub-p_one:+.2e}"
-    # Spatial branch on lam_i / lam_d
+    assert depth < max_depth, f"Exceeded max_depth={max_depth} at n={n}, gap={ub - p_one:+.2e}"
+    # Use the LP estimate only to choose a rational homogeneous split.
     z_mean = Xv @ np.ones(d)
     lam_mean = T @ z_mean
     best_score = -1.0
@@ -337,7 +356,7 @@ def build_cert_tree(m, n, T, C_z, quad_mats_z, quads_y, bounds, v_list, depth=0,
     for i in [1, 2, 0, 3, 4, 5, 14, d // 3]:
         if i >= d - 1:
             continue
-        r = lam_mean[i] / lam_mean[d - 1]
+        r = lam_mean[i] / lam_mean[d - 1] if lam_mean[d - 1] > 0 else 1.0
         lo, hi = bounds.get(i, (Fraction(1, 1), None))
         lo_f = float(lo)
         hi_f = float(hi) if hi is not None else 1e9
@@ -363,31 +382,59 @@ def build_cert_tree(m, n, T, C_z, quad_mats_z, quads_y, bounds, v_list, depth=0,
             best_choice = (i, sf, lo, hi)
     assert best_choice is not None, f"Stalled at n={n}"
     bi, sf, lo, hi = best_choice
-    print(f"    {'  '*depth}SPLIT gap={ub-p_one:+.2e} l_{bi+1}/l_d @ {sf}", flush=True)
-    b_lo = dict(bounds); b_lo[bi] = (lo, sf)
-    b_hi = dict(bounds); b_hi[bi] = (sf, hi)
+    print(
+        f"    {'  ' * depth}SPLIT gap={ub - p_one:+.2e} lambda[{bi}] vs {sf}*lambda[{d - 1}]", flush=True
+    )
+    b_lo = dict(bounds)
+    b_lo[bi] = (lo, sf)
+    b_hi = dict(bounds)
+    b_hi[bi] = (sf, hi)
     return {
         "type": "split",
         "idx": bi,
         "num": sf.numerator,
         "den": sf.denominator,
-        "left": build_cert_tree(m, n, T, C_z, quad_mats_z, quads_y, b_lo, cur_vs, depth + 1, max_cuts=6, max_depth=max_depth),
-        "right": build_cert_tree(m, n, T, C_z, quad_mats_z, quads_y, b_hi, cur_vs, depth + 1, max_cuts=6, max_depth=max_depth),
+        "left": build_cert_tree(
+            m, n, T, C_z, quad_mats_z, quads_y, b_lo, cur_vs, depth + 1, max_cuts=6, max_depth=max_depth
+        ),
+        "right": build_cert_tree(
+            m, n, T, C_z, quad_mats_z, quads_y, b_hi, cur_vs, depth + 1, max_cuts=6, max_depth=max_depth
+        ),
     }
 
 
 def main():
-    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "certs")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "certs")
+    )
+    parser.add_argument("n", type=int, nargs="*", help="dimensions in 6..22 (all by default)")
+    args = parser.parse_args()
+    ns = args.n or list(range(6, 23))
+    if any(n < 6 or n > 22 for n in ns):
+        parser.error("each n must be in 6..22")
+    out_dir = args.output_dir
     os.makedirs(out_dir, exist_ok=True)
-    ns = [int(x) for x in sys.argv[1:]] if len(sys.argv) > 1 else list(range(6, 23))
     for n in ns:
-        t0 = time.time()
+        t0 = time.monotonic()
         m, d = 6, 6 * n
         print(f"=== Generating exact certificate for m=6, n={n:2d} (d={d:3d}) ===", flush=True)
         T, C_z, quad_mats_z = build_z_objects(m, d)
         quads_y = vm.build_quads_y_coeff(m, d)
         init_bounds = {1: (Fraction(d + 5, d + 2), None)}
-        tree = build_cert_tree(m, n, T, C_z, quad_mats_z, quads_y, init_bounds, list(BASE_V_LIST), depth=0, max_cuts=6, max_depth=8)
+        tree = build_cert_tree(
+            m,
+            n,
+            T,
+            C_z,
+            quad_mats_z,
+            quads_y,
+            init_bounds,
+            list(BASE_V_LIST),
+            depth=0,
+            max_cuts=6,
+            max_depth=8,
+        )
         cert = {
             "m": m,
             "n": n,
@@ -398,10 +445,14 @@ def main():
             "tree": tree,
         }
         path = os.path.join(out_dir, f"m6_n{n:02d}.json.gz")
-        with gzip.open(path, "wt") as f:
-            json.dump(cert, f)
-        sz = os.path.getsize(path) / 1024.0
-        print(f"  -> saved {path} ({sz:.1f} KB) in {time.time()-t0:.1f}s", flush=True)
+        # Fix mtime and the embedded file name for repeatable packaging.
+        with gzip.GzipFile(path, "wb", mtime=0) as gz:
+            with io.TextIOWrapper(gz, encoding="utf-8") as f:
+                json.dump(cert, f)
+        print(
+            f"  -> saved {path} ({os.path.getsize(path)} bytes) in {time.monotonic() - t0:.1f}s",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

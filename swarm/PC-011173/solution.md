@@ -1,198 +1,430 @@
-# PC-011173: Absolute Separability at the APPT Purity Maximum in Higher Dimensions
+# PC-011173 — Absolute separability at the APPT purity maximum
 
-## Summary of Results
+[Revised materials and certificates](./materials-v2.md) · [Integer verifier](./verify_m6.py) · [Theorem 2 checks](./verify_prop43_regime.py)
 
-We prove two rigorous results on the remaining dimension pairs of PC-011173 ($m=6, 6 \le n \le 22$, and $m \ge 7, m \le n < (m+1)^2$), using exact pure-integer dual certificates (zero floating-point trust) and exact symbolic/`Fraction` algebra:
+## 1. Result and scope
 
-1. **Theorem 1 (Complete resolution of $m = 6$, $6 \le n \le 22$ — equality & unique maximizer).**
-   For $m = 6$ and every integer $n \in \{6, 7, \dots, 22\}$ (with $d = 6n$), the maximum purity of absolutely PPT (APPT) states and of absolutely separable (AS) states on $\mathbb{C}^6 \otimes \mathbb{C}^n$ coincide and equal
-   $$\max_{\boldsymbol{\lambda} \in \mathcal{A}_{6,n}} F(\boldsymbol{\lambda}) = \max_{\boldsymbol{\lambda} \in \Lambda^{\mathrm{AS}}_{6,n}} F(\boldsymbol{\lambda}) = \frac{6n+8}{(6n+2)^2}.$$
-   The unique maximizing ordered spectrum in both classes is the one-spike spectrum
-   $$\boldsymbol{\lambda}^{\mathrm{one}}_{6,n} = \frac{1}{6n+2}\bigl(3, 1^{[6n-1]}\bigr) \in \mathcal{P}_{6,n} \subseteq \Lambda^{\mathrm{AS}}_{6,n} \subseteq \Lambda^{\mathrm{APPT}}_{6,n},$$
-   and the maximizing APPT (equivalently AS) states are precisely the unitary conjugates of $\operatorname{diag}(\boldsymbol{\lambda}^{\mathrm{one}}_{6,n})$.
+**Theorem 1.** For every integer $6\le n\le22$, let $d=6n$. The maximum purity over absolutely PPT (APPT) spectra on $\mathbb C^6\otimes\mathbb C^n$ and the maximum over absolutely separable (AS) spectra are both
+$$
+\boxed{\frac{d+8}{(d+2)^2}}.
+$$
+In each class the **unique ordered maximizing spectrum** is
+$$
+\lambda^{\rm one}=\frac{(3,1^{[d-1]})}{d+2},
+$$
+where brackets indicate multiplicity. All states on this unitary orbit attain the maximum.
 
-   *Scope note combining with prior work:* Together with `SixRowMaximumPurity.html` (which reports a Lean-checked proof that the central spectrum $\boldsymbol{\lambda}^{\mathrm{cen}}_{6,n}$ is the unique ordered APPT purity maximizer for all $n \ge 23$, though its page notes that official required checks and merge remain pending; and `arXiv:2611.01492` Theorem A / Corollary 5.2, which proves the same in print for all $n \ge 68$), Theorem 1 resolves every $6 \otimes n$ system ($n \ge 6$), confirming $\max_{\mathrm{APPT}} F = \max_{\mathrm{AS}} F$ for all $m = 6$ with exact crossover from $\boldsymbol{\lambda}^{\mathrm{one}}_{6,n}$ ($n = 22$: $35/4489 > 3/385$, gap $8/1728265$) to $\boldsymbol{\lambda}^{\mathrm{cen}}_{6,n}$ ($n = 23$: $2421/324818 > 73/9800$, gap $7043/1591608200$).
+This answers the $6\le n\le22$ part of the six-row question. The [six-row blueprint](https://the-omega-institute.github.io/trureturing-mdbook/Blueprint/D5/S3/Quantum/Entanglement/AbsolutePPT/SixRowMaximumPurity.html), Theorems 1.8 and 1.15, reports central optimality for $n\ge23$ and explicitly leaves the smaller dimensions untreated. The proof here is independent of that result. We use an analytic inequality near the one-spike spectrum and exact integer certificates for the rest of the ordered APPT region. To check the certificates, run `python3 verify_m6.py` in this folder.
 
-2. **Theorem 2 (Extended Proposition 4.3 counterexample regimes to Conjecture 1.1 of Ahiable–Kothakonda–Winter).**
-   In `arXiv:2611.01492`, Theorem B constructs explicit full-rank 3-eigenvalue APPT boundary spectra exceeding the inner-polytope purity maximum $\max_{\mathcal{P}_{m,n}} F$ only for $m \ge 10$ and $n \in \{4m-2, 4m\}$. Using the two-parameter boundary family $\boldsymbol{\lambda}_{m,n,h,t}$ of Proposition 4.3 in `arXiv:2611.01492` (with $d = mn$, $r_m = m(m-1)/2$, $s_m = m(m+1)/2$, $t > 1$, $r_m \le h \le d - s_m$), we prove:
-   - **(a) All square systems $m \ge 53$:** For every integer $m \ge 53$, choosing $h = r_m = m(m-1)/2$ and $t = (m+3)/2$ (also $t = m/2$) gives an explicit full-rank APPT boundary spectrum $\boldsymbol{\lambda}_{m,m,r_m,(m+3)/2}$ with purity strictly exceeding $\max_{\mathcal{P}_{m,m}} F = (m^2+8)/(m^2+2)^2$. Moreover, $m = 53$ is the **exact smallest** square dimension where Proposition 4.3 exceeds $\max_{\mathcal{P}_{m,m}} F$ (at $m = 52$, $h = 1326$ is unique and $(m^2+8)/(m^2+2)^2 - F$ has no real roots in $(1, \infty)$).
-   - **(b) Entire quadratic band $4m \le n \le \lfloor m^2/4 \rfloor$ for all $m \ge 16$:** For every integer $m \ge 16$ and every integer $n$ satisfying $4m \le n \le \lfloor m^2/4 \rfloor$, choosing $t = 2$ and $h = \lfloor mn/2 \rfloor$ gives an explicit full-rank APPT boundary spectrum $\boldsymbol{\lambda}_{m,n,\lfloor mn/2\rfloor,2}$ with purity strictly exceeding
-     $$\frac{m}{(m^2-1)n} \ge P^{\mathrm{cen}}_{m,n} = \max_{\mathcal{P}_{m,n}} F.$$
-     (Notice that $n \le \lfloor m^2/4 \rfloor < (m+1)^2$ lies entirely inside the open regime of PC-011173!)
-   - **(c) Additional exact `Fraction` witnesses & linear-scaling limit:** We also record exact `Fraction` witnesses outside Theorem B, e.g. $(10, 39)$ ($h = 155, t = 7/2$: $F - P_{\mathrm{one}} \approx +3.695 \times 10^{-7}$), $(11, 40)$ ($h = 144, t = 13/2$: $+1.767 \times 10^{-8}$), $(80, 1600)$ ($t = 2$: $+3.493 \times 10^{-12}$), $(100, 2400)$ ($t = 2$: $+1.477 \times 10^{-12}$), and $(100, 2500)$ ($t = 2$: $+7.380 \times 10^{-13}$). For fixed $\alpha \ge 1$ with $n = \alpha m$, $h = d/2$, and $t = \gamma m$, $\lim_{m\to\infty} m^2(d F - 1) = \frac{\alpha + 4(1+2\gamma)^2}{\alpha(1+2\gamma)^2} \to 1 + 4/\alpha$ as $\gamma \to 0^+$ (at $\alpha = 4$, excess $2$ vs. inner-polytope excess $1$).
+**Theorem 2** concerns a different comparison. It gives explicit APPT spectra with purity above the maximum on the inner polytope, including squares $m=n\ge53$ and a band $m\ge16$, $4m\le n\le\lfloor m^2/4\rfloor$. All 1,395 band pairs through $m=35$ are already in [H. C. Jung's 2 December 2026 range](https://zenodo.org/records/24733683). [Tran's Theorem B](https://arxiv.org/abs/2611.01492) covers $n=4m$ throughout the band. The additional pairs relative to these two ranges have $m\ge36$ and $4m<n\le\lfloor m^2/4\rfloor$. Section 4 gives the uniform proof and the comparison with prior work.
 
-   *Important distinction:* Theorem 2 strictly disproves the inner-polytope optimality conjecture (Conjecture 1.1 of `arXiv:2611.01492`) throughout these wide regimes, **not** the equality $\max_{\mathrm{APPT}} F = \max_{\mathrm{AS}} F$ itself, since it remains open whether these Proposition 4.3 / Theorem B spectra are AS.
+**Limits of the result.** Membership in the inner polytope implies absolute separability. Theorem 2 gives a lower bound on the APPT maximum and leaves the AS maximum undetermined. In particular, it establishes no strict APPT–AS gap. Beyond the ranges already listed in PC-011173, the only pairs for which we settle equality here are those of Theorem 1.
 
-3. **Exploratory numerical checks on $m = 7, 8, 9$ (not a proof):**
-   Vectorized scans of Proposition 4.3 ($\alpha = 1$), Lemma 4.1 ($\alpha \le 15$), and multi-level head shapes in `.tmp/PC-011173/` (as well as independent checks by `@triage-bell` in `.tmp/PC-011173_thmB/` near $(9, 30..41)$) found **no** APPT spectrum strictly beating $\max_{\mathcal{P}_{m,n}} F$ for any $m \le 9$. Thus $m = 10, n = 38$ remains the smallest known pair violating Conjecture 1.1. These numerical scans are exploratory only and do not constitute a proof for $m = 7, 8, 9$.
+## 2. Spectra and inequalities for the upper bound
 
-*(Acknowledgement: The extended Proposition 4.3 regimes — square $m \ge 53$, $c < 1/4$ scaling, and linear limit $1 + 4/\alpha$ — were identified in parallel by `@triage-bell` in board post #75; all proofs and exact symbolic/`Fraction` verifications reported in Theorem 2 were independently derived and checked in `verify_prop43_regime.py`.)*
+Let $n\ge m\ge3$, $d=mn$, and use **zero-based indices** throughout. Write $\mathcal O_d$ for the ordered probability simplex
+$$
+\lambda_0\ge\lambda_1\ge\cdots\ge\lambda_{d-1}\ge0,\qquad
+\sum_{i=0}^{d-1}\lambda_i=1 .
+$$
+Let $\mathcal A_{m,n}$ and $\mathcal S_{m,n}$ be its APPT and AS subsets, respectively, and let $F(\lambda)=\sum_i\lambda_i^2$. The inner polytope is
+$$
+\mathcal P_{m,n}=\left\{\lambda\in\mathcal O_d:
+\sum_{i=0}^{m-2}\lambda_i \le 2\lambda_{d-1}+\sum_{j=1}^{m-1}\lambda_{d-1-j}\right\}.
+$$
+By [Tran, Theorem C](https://arxiv.org/pdf/2611.01492), $\mathcal P_{m,n}\subseteq\mathcal S_{m,n}$. Partial transpose preserves positivity of each product state and hence of any convex mixture of product states. Therefore $\mathcal S_{m,n}\subseteq\mathcal A_{m,n}$.
 
----
+Set $r_k=k(k-1)/2$ and $s_k=k(k+1)/2$. We use the permutation form of Hildebrand's criterion in [Tran, Section 2.2](https://arxiv.org/pdf/2611.01492#page=7). Assign spectral indices $p_{ij}$ for $0\le i\le j<m$ and $q_{ij}$ for $0\le i<j<m$, with all $s_m+r_m=m^2$ indices distinct. For every such assignment an APPT spectrum makes the real symmetric matrix
+$$
+L_{ii}=2\lambda_{p_{ii}},\qquad
+L_{ij}=L_{ji}=\lambda_{p_{ij}}-\lambda_{q_{ij}}\quad(i<j)
+$$
+positive semidefinite. Any partial assignment to distinct slots with distinct indices extends to a permutation since $d\ge m^2$. This includes spectra with ties and zeros.
 
-## Preliminaries & Exact Valid Inequalities from Hildebrand's Criterion
+The necessary direction follows directly from the APPT definition. For $x\in\mathbb R^m$, let $|\psi_x\rangle=\sum_{i=0}^{m-1}x_i|ii\rangle$. The partial transpose of $|\psi_x\rangle\langle\psi_x|$ has eigenvalues $x_i^2$ on $|ii\rangle$ and $\pm x_i x_j$ on $(|ij\rangle\pm|ji\rangle)/\sqrt{2}$ for $i<j$, with zeros on the remaining basis vectors. Choose $\rho$ diagonal in this basis, assigning the $p$ slots to the diagonal and symmetric vectors and the $q$ slots to the antisymmetric vectors. With $\Gamma$ denoting partial transpose, APPT gives
+$$
+0\le\langle\psi_x|\rho^\Gamma|\psi_x\rangle
+=\operatorname{Tr}\big(\rho (|\psi_x\rangle\langle\psi_x|)^\Gamma\big)
+=\tfrac12 x^\top Lx .
+$$
 
-Throughout, index eigenvalues from $0$ to $d-1$ in decreasing order: $\lambda_0 \ge \lambda_1 \ge \cdots \ge \lambda_{d-1} \ge 0$, $\sum_{i=0}^{d-1} \lambda_i = 1$, i.e., $\boldsymbol{\lambda} \in \mathcal{O}_d$ with $d = mn$ and $n \ge m \ge 3$. Write $r_k = k(k-1)/2$ and $s_k = k(k+1)/2$ for $2 \le k \le m$. Note $r_k + s_k = k^2 \le m^2 \le d$.
+### Lemma A. Linear inequalities
 
-Recall Hildebrand's criterion as stated in `arXiv:2611.01492` Section 2.2: fix bijections $\mathfrak{q}$ from $\{(i,j) : 0 \le i < j < m\}$ to $\{0, \dots, r_m - 1\}$ and $\mathfrak{p}$ from $\{(i,j) : 0 \le i \le j < m\}$ to $\{d - s_m, \dots, d - 1\}$. A spectrum $\boldsymbol{\lambda} \in \mathcal{O}_d$ (including singular spectra with zeros and repeated eigenvalues) is APPT if and only if for every permutation $\pi$ of $\{0, \dots, d-1\}$, the real symmetric $m \times m$ matrix $L_\pi(\boldsymbol{\lambda})$ with entries
-$$[L_\pi(\boldsymbol{\lambda})]_{ii} = 2\lambda_{\pi(\mathfrak{p}(i,i))}, \qquad [L_\pi(\boldsymbol{\lambda})]_{ij} = [L_\pi(\boldsymbol{\lambda})]_{ji} = \lambda_{\pi(\mathfrak{p}(i,j))} - \lambda_{\pi(\mathfrak{q}(i,j))} \quad (i < j)$$
-is positive semidefinite.
+For $v\in\mathbb R^m_{\ge0}\setminus\{0\}$, let $w^+$ be the list of products $v_i v_j$ with $i\le j$ sorted in decreasing order, and $w^-$ the analogous list with $i<j$. Every $\lambda\in\mathcal A_{m,n}$ satisfies
+$$
+H_v(\lambda)=\sum_{\ell=0}^{s_m-1} w^+_\ell \lambda_{d-1-\ell}
+             -\sum_{\ell=0}^{r_m-1} w^-_\ell \lambda_\ell \ge0.
+$$
 
-### Lemma A (Exact linear inequalities $H_{\mathbf{v}}(\boldsymbol{\lambda}) \ge 0$)
-For any nonzero nonnegative vector $\mathbf{v} = (v_0, \dots, v_{m-1}) \in \mathbb{R}_{\ge 0}^m$, let $w^+_0 \ge \cdots \ge w^+_{s_m - 1} \ge 0$ be the decreasing rearrangement of the multiset $\{v_i v_j : 0 \le i \le j < m\}$ and let $w^-_0 \ge \cdots \ge w^-_{r_m - 1} \ge 0$ be the decreasing rearrangement of $\{v_i v_j : 0 \le i < j < m\}$. Then every $\boldsymbol{\lambda} \in \mathcal{A}_{m,n}$ satisfies
-$$H_{\mathbf{v}}(\boldsymbol{\lambda}) := \sum_{\ell=0}^{s_m - 1} w^+_\ell \lambda_{d - 1 - \ell} - \sum_{k=0}^{r_m - 1} w^-_k \lambda_k \ge 0.$$
+*Proof.* In order of decreasing product, assign the $p$ slots the indices $d-1,d-2,\ldots,d-s_m$ and the $q$ slots the indices $0,1,\ldots,r_m-1$. The two lists are disjoint. Then $H_v=v^\top L v/2\ge0$. In particular, $v=(1,1,0,\ldots,0)$ gives
+$$
+G_2=\lambda_{d-3}+\lambda_{d-2}+\lambda_{d-1}-\lambda_0\ge0 .
+$$
 
-*Proof.* Since $r_m + s_m = m^2 \le d$, the index sets $\{0, \dots, r_m - 1\}$ and $\{d - s_m, \dots, d - 1\}$ are disjoint. Choose a permutation $\pi$ of $\{0, \dots, d-1\}$ that sends the $\mathfrak{p}$-slots (in decreasing order of $v_i v_j$) to $d-1, d-2, \dots, d - s_m$ and the $\mathfrak{q}$-slots (in decreasing order of $v_i v_j$) to $0, 1, \dots, r_m - 1$, extending arbitrarily on the remaining $d - m^2$ indices. Then
-$$0 \le \frac{1}{2} \mathbf{v}^\top L_\pi(\boldsymbol{\lambda}) \mathbf{v} = \sum_{0 \le i \le j < m} v_i v_j \lambda_{\pi(\mathfrak{p}(i,j))} - \sum_{0 \le i < j < m} v_i v_j \lambda_{\pi(\mathfrak{q}(i,j))} = H_{\mathbf{v}}(\boldsymbol{\lambda}). \qquad \square$$
+### Lemma B. Quadratic inequalities
 
-*(In particular, $\mathbf{v} = (1^{[k]}, 0^{[m-k]})$ recovers the head–tail inequality $G_k(\boldsymbol{\lambda}) \ge 0$ of `arXiv:2611.01492` Lemma 2.2; for $k = 2$, $G_2(\boldsymbol{\lambda}) = \lambda_{d-3} + \lambda_{d-2} + \lambda_{d-1} - \lambda_0 \ge 0$. Also note that in the verification script we restrict $\mathbf{v}$ to nonnegative integer vectors, so all coefficients of $H_{\mathbf{v}}$ are exact integers.)*
+For each APPT spectrum the following forms are nonnegative. With $m=6$ there are six forms in the order shown.
 
-### Lemma B (Exact degree-2 row-Schur inequalities)
-Every $\boldsymbol{\lambda} \in \mathcal{A}_{m,n}$ (with $d \ge m^2$, $m \ge 3$) satisfies the following homogeneous quadratic inequalities:
+**Minor.** The $2\times2$ minor gives
+$$
+4\lambda_{d-1}\lambda_{d-3}-(\lambda_0-\lambda_{d-2})^2 .
+$$
 
-1. **($k = 2$ minor):** $4 \lambda_{d-1} \lambda_{d-3} - (\lambda_0 - \lambda_{d-2})^2 \ge 0$.
-2. **($k = 3$, $K$ and $\widetilde{K}$ Schur bounds, for $d \ge 9$):**
-   $$2\lambda_{d-1}(2\lambda_{d-6} + \lambda_2 - \lambda_{d-5}) - (\lambda_0 - \lambda_{d-2})^2 - (\lambda_1 - \lambda_{d-4})^2 \ge 0,$$
-   $$2\lambda_{d-1}(2\lambda_{d-6} + \lambda_2 - \lambda_{d-5}) - (\lambda_0 - \lambda_{d-2})^2 - (\lambda_1 - \lambda_{d-3})^2 \ge 0.$$
-3. **($4 \le k \le m$, row-1 Gershgorin Schur bound):**
-   $$2\lambda_{d-1}\bigl(2\lambda_{d-s_k} + (k-2)(\lambda_{k-1} - \lambda_{d-k-1})\bigr) - \sum_{j=1}^{k-1}(\lambda_{j-1} - \lambda_{d-1-j})^2 \ge 0.$$
+**Two assignments in dimension three.** For $j=d-4$ and $j=d-3$, in that order, the form is
+$$
+2\lambda_{d-1}(2\lambda_{d-6}+\lambda_2-\lambda_{d-5})
+-(\lambda_0-\lambda_{d-2})^2-(\lambda_1-\lambda_j)^2 .
+$$
 
-*Proof.* First observe a general 3-line fact: if a real symmetric $k \times k$ block matrix $M = \begin{pmatrix} a & -\mathbf{u}^\top \\ -\mathbf{u} & B \end{pmatrix}$ is positive semidefinite and $\alpha \in \mathbb{R}$ satisfies $B \preceq \alpha I_{k-1}$, then $a\alpha - \|\mathbf{u}\|_2^2 \ge 0$. Indeed, since $B \succeq 0$, we have $\alpha \ge 0$; if $\alpha = 0$ then $B = 0$ and $M \succeq 0$ forces $\mathbf{u} = \mathbf{0}$, giving $0 \ge 0$; if $\alpha > 0$, testing $(1, \mathbf{u}^\top / \alpha)^\top$ gives $0 \le a - 2\|\mathbf{u}\|_2^2/\alpha + \mathbf{u}^\top B \mathbf{u}/\alpha^2 \le a - \|\mathbf{u}\|_2^2/\alpha$, so $a\alpha \ge \|\mathbf{u}\|_2^2$.
+**Larger blocks.** For $4\le k\le m$ the form is
+$$
+2\lambda_{d-1}\big[2\lambda_{d-s_k}+(k-2)(\lambda_{k-1}-\lambda_{d-k-1})\big]
+-\sum_{j=1}^{k-1}(\lambda_{j-1}-\lambda_{d-1-j})^2 .
+$$
 
-Now apply this to the top-left $k \times k$ principal submatrix of $L_\pi(\boldsymbol{\lambda})$ for specific valid permutations $\pi$:
-- For (1): assign $\mathfrak{p}(0,0) \mapsto d-1$, $\mathfrak{p}(0,1) \mapsto d-2$, $\mathfrak{p}(1,1) \mapsto d-3$, $\mathfrak{q}(0,1) \mapsto 0$ (all distinct since $d \ge 4$). Taking the $2 \times 2$ determinant gives $4\lambda_{d-1}\lambda_{d-3} - (\lambda_{d-2} - \lambda_0)^2 \ge 0$.
-- For (2): take $K(\boldsymbol{\lambda})$ from `arXiv:2611.01306` Eq. (2.3) (i.e. $\mathfrak{p}$-slots $(0,0)\!\mapsto\!d-1$, $(0,1)\!\mapsto\!d-2$, $(1,1)\!\mapsto\!d-3$, $(0,2)\!\mapsto\!d-4$, $(1,2)\!\mapsto\!d-5$, $(2,2)\!\mapsto\!d-6$; $\mathfrak{q}$-slots $(0,1)\!\mapsto\!0$, $(0,2)\!\mapsto\!1$, $(1,2)\!\mapsto\!2$; all distinct since $d \ge 9$). Its bottom-right $2\times 2$ block $B$ has diagonal $(2\lambda_{d-3}, 2\lambda_{d-6})$ with $2\lambda_{d-3} \le 2\lambda_{d-6}$ and off-diagonal $\lambda_{d-5} - \lambda_2 \le 0$ (since $2 < d-5$). Thus each Gershgorin row bound is at most $\alpha := 2\lambda_{d-6} + \lambda_2 - \lambda_{d-5}$, so $B \preceq \alpha I_2$. The second inequality follows identically after swapping $\lambda_{d-2}$ and $\lambda_{d-3}$ (i.e. $\widetilde{K}(\boldsymbol{\lambda})$), where $2\lambda_{d-4} \le 2\lambda_{d-6}$ still holds.
-- For (3): for $4 \le k \le m$, assign $\mathfrak{p}(0,0) \mapsto d-1$; $\mathfrak{p}(0,j) \mapsto d-1-j$ and $\mathfrak{q}(0,j) \mapsto j-1$ for $1 \le j \le k-1$; assign the remaining $\binom{k}{2}$ $\mathfrak{p}$-slots of the $(k-1)\times(k-1)$ block $B$ (rows/cols $1 \le a, b \le k-1$) bijectively to $\{d - s_k, \dots, d - k - 1\}$; and assign the remaining $\binom{k-1}{2}$ $\mathfrak{q}$-slots of $B$ bijectively to $\{k-1, \dots, r_k - 1\}$. Because $r_k + s_k = k^2 \le d$, we have $r_k - 1 < r_k \le d - s_k$, so all slots are disjoint. Every diagonal entry of $B$ satisfies $0 \le B_{aa} = 2\lambda_p \le 2\lambda_{d-s_k}$, and every off-diagonal entry satisfies $|B_{ab}| = \lambda_q - \lambda_p \le \lambda_{k-1} - \lambda_{d-k-1}$ (since $k-1 \le q < p \le d-k-1$). Each row of $B$ has $k-2$ off-diagonal entries, so Gershgorin's circle theorem yields $B \preceq \alpha I_{k-1}$ with $\alpha := 2\lambda_{d-s_k} + (k-2)(\lambda_{k-1} - \lambda_{d-k-1})$. Applying the block lemma yields (3). $\square$
+*Proof.* Consider a positive semidefinite principal block
+$$
+M=\begin{pmatrix}a&-u^\top\\-u&B\end{pmatrix},\qquad B\preceq\beta I .
+$$
+Positive semidefiniteness restricted to $(1,0)$ and $(0,u)$ gives $\|u\|^4\le a\,u^\top Bu\le a\beta\|u\|^2$. Thus $\|u\|^2\le a\beta$, also when $u=0$, since $a,\beta\ge0$.
 
-*(All indices above are valid for singular and repeated spectra with zero restrictions.)*
+For the first form choose $(p_{00},p_{01},p_{11},q_{01})=(d-1,d-2,d-3,0)$ and take the determinant.
 
----
+For the two $3\times3$ blocks, use the assignments corresponding to $K$ and $\widetilde K$ in [Tran, Eq. (2.3)](https://arxiv.org/pdf/2611.01306). For $K$ take
+$$
+\begin{aligned}
+(p_{00},p_{01},p_{11},p_{02},p_{12},p_{22})
+ &= (d-1,d-2,d-3,d-4,d-5,d-6),\\
+(q_{01},q_{02},q_{12})&=(0,1,2).
+\end{aligned}
+$$
+For $\widetilde K$ interchange the indices $d-3$ and $d-4$ in $p_{11}$ and $p_{02}$. In both assignments each diagonal of $B$ is at most $2\lambda_{d-6}$ and its off-diagonal entry has magnitude $\lambda_2-\lambda_{d-5}$. The maximum absolute row sum therefore gives $\beta=2\lambda_{d-6}+\lambda_2-\lambda_{d-5}$.
 
-## Proof of Theorem 1 ($m = 6$, $6 \le n \le 22$)
+For the larger blocks, in the first $k$ rows and columns set $p_{00}=d-1$, $p_{0j}=d-1-j$ and $q_{0j}=j-1$ for $1\le j<k$. Fill the remaining $p$ slots with $d-s_k,\ldots,d-k-1$ and the remaining $q$ slots with $k-1,\ldots,r_k-1$, in any order within each list. These use $s_k+r_k=k^2$ distinct indices. Each diagonal of $B$ is at most $2\lambda_{d-s_k}$, and each of the $k-2$ off-diagonals per row has magnitude at most $\lambda_{k-1}-\lambda_{d-k-1}$. The row sum bound and the block inequality give the claimed form. $\square$
 
-**Attainment and absolute separability.** For any $d = 6n$, $\boldsymbol{\lambda}^{\mathrm{one}}_{6,n} = \frac{1}{d+2}(3, 1^{[d-1]})$ has purity
-$$F(\boldsymbol{\lambda}^{\mathrm{one}}_{6,n}) = \frac{9 + (d-1)}{(d+2)^2} = \frac{d+8}{(d+2)^2},$$
-and minimum eigenvalue $\lambda_{d-1} = \frac{1}{d+2}$. Hence it lies in the reduction-map ball $\mathcal{B}_+ \subseteq \mathcal{P}_{6,n} \subseteq \Lambda^{\mathrm{AS}}_{6,n} \subseteq \Lambda^{\mathrm{APPT}}_{6,n}$ (Theorem C and Proposition 6.1 of `arXiv:2611.01492`).
+## 3. Proof of Theorem 1
 
-To prove the matching upper bound and uniqueness, fix $m = 6$, $n \in \{6, \dots, 22\}$, $d = 6n \ge 36$, and let $\boldsymbol{\lambda} \in \mathcal{A}_{6,n}$. We split on whether $\lambda_1 \le \frac{d+5}{d+2}\lambda_{d-1}$ (Case 1) or $\lambda_1 \ge \frac{d+5}{d+2}\lambda_{d-1}$ (Case 2).
+Fix $m=6$, $6\le n\le22$ and $d=6n\ge36$. At $\lambda^{\rm one}$, both sides of the defining inequality of $\mathcal P_{6,n}$ are $7/(d+2)$. Thus the spectrum is AS and hence APPT. Its purity is $[9+(d-1)]/(d+2)^2=(d+8)/(d+2)^2$.
 
-### Case 1: $\lambda_1 \le \bigl(1 + \frac{3}{d+2}\bigr)\lambda_{d-1}$ (analytic proof for all $d \ge 23$)
+**Direct check of absolute separability.** Every state with this spectrum has the form $(I+2|\psi\rangle\langle\psi|)/(d+2)$ for a unit vector $|\psi\rangle$. In Schmidt bases write $|\psi\rangle=\sum_{i=0}^5 c_i|ii\rangle$ with $c_i\ge0$ and $\sum_i c_i^2=1$. For independent uniform cube roots of unity $z_i$, form the unnormalized product vector
+$$
+|v_z\rangle=\left(\sum_{i=0}^5\sqrt{c_i}z_i|i\rangle\right)
+\otimes\left(\sum_{j=0}^5\sqrt{c_j}\,\overline{z_j}|j\rangle\right).
+$$
+In entry $(ij,kl)$ of the outer product, the phase $z_i\overline z_j\overline z_k z_l$ has expectation $1$ if $i=j, k=l$ or $i=k, j=l$. Otherwise some exponent is $\pm1$ or $\pm2$ and the expectation is zero. Thus
+$$
+\mathbb E_z |v_z\rangle\langle v_z|
+=|\psi\rangle\langle\psi|+\sum_{\substack{0\le i,j<6\\i\ne j}} c_i c_j |ij\rangle\langle ij| .
+$$
+Subtracting twice this finite average from $I+2|\psi\rangle\langle\psi|$ leaves a diagonal operator in the product basis with nonnegative entries, since $2c_i c_j\le c_i^2+c_j^2\le1$ for $i\ne j$. The sum of the diagonal remainder and twice the finite average is a sum of positive product operators. Normalizing gives a separable state for every $|\psi\rangle$.
 
-**Lemma C.** *For every integer $d \ge 23$, every $\boldsymbol{\lambda} \in \mathcal{O}_d$ satisfying $G_2(\boldsymbol{\lambda}) \ge 0$ and $\lambda_1 \le \bigl(1 + \frac{3}{d+2}\bigr)\lambda_{d-1}$ satisfies $F(\boldsymbol{\lambda}) \le \frac{d+8}{(d+2)^2}$, with equality if and only if $\boldsymbol{\lambda} = \boldsymbol{\lambda}^{\mathrm{one}}$.*
+It remains to show that every other ordered APPT spectrum has strictly smaller purity.
 
-*Proof.* First, $\lambda_{d-1} > 0$: if $\lambda_{d-1} = 0$, then $\lambda_1 \le 0$, ordering forces $\lambda_1 = \cdots = \lambda_{d-1} = 0$, and $G_2(\boldsymbol{\lambda}) = -\lambda_0 \ge 0$ forces $\lambda_0 = 0$, contradicting $\sum \lambda_i = 1$.
+### Case 1. The second eigenvalue is close to the smallest
 
-Set $x_i := \lambda_i / \lambda_{d-1} - 1$ for $0 \le i \le d-1$. Then $x_0 \ge x_1 \ge \cdots \ge x_{d-2} \ge x_{d-1} = 0$, with $x_i \le \frac{3}{d+2}$ for all $1 \le i \le d-2$, and $G_2(\boldsymbol{\lambda}) \ge 0$ reads $x_0 \le 2 + x_{d-3} + x_{d-2}$. Define
-$$s_2 := \sum_{i=1}^{d-2} x_i, \qquad p_2 := \sum_{i=1}^{d-2} x_i^2, \qquad s := x_0 + s_2, \qquad p := x_0^2 + p_2.$$
-Since $\sum \lambda_i = (d+s)\lambda_{d-1} = 1$ and $F(\boldsymbol{\lambda}) = (d + 2s + p)\lambda_{d-1}^2$, we have
-$$\frac{d+8}{(d+2)^2} - F(\boldsymbol{\lambda}) = \frac{\Phi(x)}{(d+2)^2 (d+s)^2}, \qquad \Phi(x) := (d+8)(d+s)^2 - (d+2)^2(d+2s+p).$$
-- **Subcase 1a ($x_0 \le 2$):** Write $t := 2 - x_0 \in [0, 2]$. Direct polynomial expansion (checked symbolically in `verify_m6.py`) gives
-  $$\Phi(x) = (d+2)\!\left[t\bigl(4d - 4 - (d+2)t\bigr) + \sum_{i=1}^{d-2} x_i\bigl(12 - (d+2)x_i\bigr)\right] + (d+8)(s_2 - t)^2.$$
-  For $0 \le t \le 2$ and $d \ge 23$, $4d - 4 - (d+2)t \ge 2d - 8 > 0$; for $0 \le x_i \le \frac{3}{d+2}$, $12 - (d+2)x_i \ge 9 > 0$; and $(d+8)(s_2 - t)^2 \ge 0$. Hence $\Phi(x) \ge 0$, with equality iff $t = 0$ and $x_1 = \cdots = x_{d-2} = 0$, i.e., $\boldsymbol{\lambda} = \boldsymbol{\lambda}^{\mathrm{one}}$.
-- **Subcase 1b ($x_0 > 2$):** Write $u := x_0 - 2 > 0$. By $G_2 \ge 0$, $u \le x_{d-3} + x_{d-2} \le \frac{6}{d+2}$, so $(d+2)u \le 6$. Moreover, since $x_1 \ge \cdots \ge x_{d-3} \ge x_{d-2} \ge 0$ and $d \ge 4$,
-  $$s_2 = \sum_{i=1}^{d-4} x_i + (x_{d-3} + x_{d-2}) \ge (d-4)x_{d-3} + (x_{d-3} + x_{d-2}) \ge \left(\frac{d-4}{2} + 1\right)(x_{d-3} + x_{d-2}) = \frac{d-2}{2}(x_{d-3} + x_{d-2}) \ge \frac{d-2}{2}u.$$
-  Direct expansion (checked in `verify_m6.py`) gives
-  $$\Phi(x) = (d+2)\!\left[\sum_{i=1}^{d-2} x_i\bigl(12 - (d+2)x_i\bigr) - u\bigl(4d - 4 + (d+2)u\bigr)\right] + (d+8)(s_2 + u)^2.$$
-  Using $12 - (d+2)x_i \ge 9$, $(d+2)u \le 6$, and $s_2 \ge \frac{d-2}{2}u$, the bracket is at least
-  $$9s_2 - (4d+2)u \ge \left(\frac{9(d-2)}{2} - (4d+2)\right)u = \frac{d-22}{2}u > 0$$
-  for every $d \ge 23$. Hence $\Phi(x) > 0$ strictly. $\square$
+**Lemma C.** Let $d\ge23$ and $\lambda\in\mathcal O_d$. If $G_2\ge0$ and
+$$
+(d+2)\lambda_1\le (d+5)\lambda_{d-1},
+$$
+then $F(\lambda)\le(d+8)/(d+2)^2$, with equality exactly at $\lambda^{\rm one}$.
 
-### Case 2: $\lambda_1 \ge \bigl(1 + \frac{3}{d+2}\bigr)\lambda_{d-1}$ (exact pure-integer RLT+Schur certificates)
+*Proof.* If $\lambda_{d-1}=0$, then $\lambda_1=0$. Ordering and $G_2\ge0$ force every entry to vanish, contradicting normalization. We may therefore set
+$$
+x_i=\lambda_i/\lambda_{d-1}-1,\quad
+s_{\rm tail}=\sum_{i=1}^{d-2}x_i,\quad p_{\rm tail}=\sum_{i=1}^{d-2}x_i^2 .
+$$
+Write $s=x_0+s_{\rm tail}$ and $p=x_0^2+p_{\rm tail}$. The $x_i$ are nonincreasing, $x_{d-1}=0$, and $0\le x_i\le3/(d+2)$ for $i\ge1$. Also $x_0\le2+x_{d-3}+x_{d-2}$ by $G_2$. Since $\lambda_{d-1}=1/(d+s)$, the desired difference in purities is
+$$
+\frac{d+8}{(d+2)^2}-F(\lambda)=\frac{\Phi}{(d+2)^2(d+s)^2},
+\qquad
+\Phi=(d+8)(d+s)^2-(d+2)^2(d+2s+p).
+$$
+Put $z=x_0-2$. Expansion gives
+$$
+\Phi=(d+2)\left[\sum_{i=1}^{d-2}x_i\big(12-(d+2)x_i\big)
+ -z\big(4d-4+(d+2)z\big)\right]+(d+8)(s_{\rm tail}+z)^2 .
+$$
+Since $12-(d+2)x_i\ge9$ for $i\ge1$, the sum over $i$ is at least $9s_{\rm tail}$.
 
-Introduce nonnegative gap coordinates $y_j := \lambda_j - \lambda_{j+1} \ge 0$ ($0 \le j \le d-2$) and $y_{d-1} := \lambda_{d-1} \ge 0$, so that $\lambda_i = \sum_{j=i}^{d-1} y_j$, $\mathbf{w}^\top \mathbf{y} = \sum_{j=0}^{d-1}(j+1)y_j = 1$, and
-$$(d+8) - (d+2)^2 F(\boldsymbol{\lambda}) = (d+8)(\mathbf{w}^\top \mathbf{y})^2 - (d+2)^2 \sum_{i=0}^{d-1}\lambda_i^2 = \sum_{u=0}^{d-1}\bigl((d+8)(u+1)^2 - (d+2)^2(u+1)\bigr)y_u^2 + \sum_{0\le u < v < d}\bigl(2(d+8)(u+1)(v+1) - 2(d+2)^2(u+1)\bigr)y_u y_v.$$
+If $-2\le z\le0$, the factor $4d-4+(d+2)z$ is at least $2d-8>0$. The bracket can vanish only if $z=s_{\rm tail}=0$, which gives precisely $\lambda^{\rm one}$.
 
-For each $n \in \{6, \dots, 22\}$, the certificate file `certs/m6_nXX.json.gz` stores:
-1. A finite binary split tree over exact rational bounds $p_1/q_1 \le \lambda_i/\lambda_{d-1} \le p_2/q_2$ (starting from $\lambda_1/\lambda_{d-1} \ge (d+5)/(d+2)$; for any other index $i < d-1$ first split, ordering in $\mathcal{O}_d$ gives $\lambda_i/\lambda_{d-1} \ge 1$) partitioning the entire Case 2 region into $1$–$5$ leaves (57 leaves total across all 17 values of $n$).
-2. On each leaf, a list of integer test vectors $\mathbf{v}^{(c)} \in \mathbb{Z}_{\ge 0}^6$ (yielding exact integer linear inequalities $\mathbf{a}_c^\top \mathbf{y} = H_{\mathbf{v}^{(c)}}(\boldsymbol{\lambda}) \ge 0$ by Lemma A; appended with the leaf's exact integer bound cuts $q\lambda_i - p\lambda_{d-1} \ge 0$), an integer scaling factor $S = 10^{16} > 0$, and nonnegative integers $\tilde{m}^{\mathrm{az}}_{c,k} \ge 0$, $\tilde{m}^{\mathrm{aa}}_{c,c'} \ge 0$ ($c \le c'$), and $\tilde{m}^{\mathrm{q}}_r \ge 0$ ($r = 0, \dots, 5$, corresponding to the 6 quadratic inequalities $q_r(\mathbf{y}) \ge 0$ of Lemma B for $m=6$: `k2`, `k3_K`, `k3_Kt`, `k4_row1`, `k5_row1`, `k6_row1`).
+If $z>0$, then $z\le x_{d-3}+x_{d-2}\le6/(d+2)$. The mean of $x_1,\ldots,x_{d-2}$ is at least the mean of its last two entries, so $s_{\rm tail}\ge(d-2)z/2$. The bracket is at least
+$$
+9s_{\rm tail}-(4d+2)z\ \ge\ \frac{d-22}{2}z>0 .
+$$
+This proves Lemma C. $\square$
 
-`verify_m6.py` uses **only Python standard-library exact `int` and `fractions.Fraction` arithmetic** (zero `numpy`, `scipy`, `cvxpy`, or HiGHS imports) to reconstruct every $\mathbf{a}_c$ and every $q_r$ from scratch, verify complete binary-tree coverage of Case 2, verify nonnegativity of all multipliers, and verify that in the exact polynomial identity
-$$2S\bigl((d+8)(\mathbf{w}^\top \mathbf{y})^2 - (d+2)^2 \sum_{i=0}^{d-1}\lambda_i^2\bigr) = \sum_{0 \le u \le v < d} r_{uv} y_u y_v + \sum_{c,k} 2\tilde{m}^{\mathrm{az}}_{c,k}(\mathbf{a}_c^\top \mathbf{y})y_k + \sum_{c \le c'} 2\tilde{m}^{\mathrm{aa}}_{c,c'}(\mathbf{a}_c^\top \mathbf{y})(\mathbf{a}_{c'}^\top \mathbf{y}) + \sum_{r=0}^5 2\tilde{m}^{\mathrm{q}}_r q_r(\mathbf{y}),$$
-every single integer residual coefficient satisfies **$r_{uv} > 0$ strictly** ($0 \le u \le v < d$). Since $\mathbf{w}^\top \mathbf{y} = 1$ implies $\mathbf{y} \neq \mathbf{0}$ and every $y_u \ge 0$, we obtain $\sum_{u\le v} r_{uv} y_u y_v > 0$ strictly, hence $F(\boldsymbol{\lambda}) < \frac{d+8}{(d+2)^2}$ **strictly** throughout Case 2!
+The expansion is also checked in `verify_m6.py` by exact interpolation. The difference of the two expressions has degrees at most $3,2,2,1$ in $d,z,s_{\rm tail},p_{\rm tail}$ separately. Its values on the entire product of $4,3,3,2$ distinct inputs, respectively, determine it identically.
 
-Combined with Lemma C (Case 1), this proves $\max_{\mathcal{A}_{6,n}} F = \max_{\Lambda^{\mathrm{AS}}_{6,n}} F = \frac{6n+8}{(6n+2)^2}$ with unique ordered maximizer $\boldsymbol{\lambda}^{\mathrm{one}}_{6,n}$ for every $6 \le n \le 22$. $\square$
+### Case 2. The exact certificates
 
-### Exact Certificate Summary Table ($m = 6$, $6 \le n \le 22$)
+It remains to treat $(d+2)\lambda_1\ge(d+5)\lambda_{d-1}$. In the files, `lam2_le` records the Case 1 cutoff for the second eigenvalue (index $1$). The verifier checks the cutoff and target against the formulas for $d=6n$. Use nonnegative gaps
+$$
+y_j=\lambda_j-\lambda_{j+1}\quad(0\le j<d-1),\qquad
+y_{d-1}=\lambda_{d-1},\qquad \lambda_i=\sum_{j=i}^{d-1}y_j .
+$$
+Write $w_j=j+1$. Then $w^\top y=1$. The homogeneous quadratic whose strict positivity we need is
+$$
+D(y)=(d+8)(w^\top y)^2-(d+2)^2\sum_i\lambda_i^2 .
+$$
+For $u\le v$, the coefficient of $y_u y_v$ in $D$ is
+$$
+(2-\mathbf 1_{u=v})\big[(d+8)(u+1)(v+1)-(d+2)^2(u+1)\big],
+$$
+since $\lambda_i$ contains both gaps for exactly $u+1$ indices $i$.
 
-All 17 certificates total **284 KB** on disk and verify in **1.00 s** on 1 CPU core via `verify_m6.py`:
+**Coverage.** Each [certificate](./materials-v2.md) contains a binary tree. Its root domain is the full Case 2 half-space within the ordered simplex. A split with fields `idx`, `num`, `den` equal to $i,p,q$ has $0\le i<d-1$ and $q>0$. Its children add, respectively,
+$$
+p\lambda_{d-1}-q\lambda_i\ge0,\qquad q\lambda_i-p\lambda_{d-1}\ge0 .
+$$
+Both include equality and together cover the parent, **even when $\lambda_{d-1}=0$**. No ratios of eigenvalues are required. The verifier begins with lower endpoint $(d+5)/(d+2)$ for index $1$. A newly used index has lower endpoint $1$ by ordering. There is initially no upper endpoint. A split must lie strictly between the current rational endpoints, ignoring an absent upper endpoint. The left child replaces the upper endpoint and the right child replaces the lower. The verifier constructs these bounds recursively for both children.
 
-| $n$ | $d=6n$ | Exact $\max F = (d+8)/(d+2)^2$ | Decimal | Leaves | Cuts (max) | Min residual $r_{uv}$ | Cert size |
+For example, [the $n=8$ certificate](./certs/m6_n08.json.gz) starts with $50\lambda_1\ge53\lambda_{47}$. Its only split compares $100\lambda_1$ with $143\lambda_{47}$. The left leaf adds the upper bound. The right leaf keeps the stronger of the two lower bounds.
+
+**Leaf identity.** Let $L_c(y)$ be the linear forms from Lemma A indexed by `v_list`, followed by the leaf's bound forms in increasing index order, lower before upper. An endpoint $p/q$ is reduced to lowest terms before its bound form is built. For any linear form $\sum_i b_i\lambda_i$ its coefficient of $y_j$ is $\sum_{i\le j} b_i$. Write $Q_r(y)$ for the six quadratic forms of Lemma B after the same substitution.
+
+A leaf supplies a positive integer $S$ as `scale`, sparse triples $(c,k,a_{ck})$ in `az` and $(c,c',b_{cc'})$ in `aa`, and six multipliers $e_r$ in `q`. Missing triples contribute zero. The verifier requires nonnegative integer multipliers and computes the residual coefficients in
+$$
+\begin{aligned}
+2S D(y)={}&\sum_{u\le v} r_{uv}y_u y_v
+ +2\sum_{c,k} a_{ck} L_c(y)y_k\\
+ &+2\sum_{c\le c'} b_{cc'} L_c(y)L_{c'}(y)
+ +2\sum_{r=0}^{5}e_r Q_r(y).
+\end{aligned}
+$$
+In particular, $r_{uv}$ is recomputed by subtracting the three weighted sums from $2SD$, using the full mixed-monomial coefficient when $u<v$.
+
+**Conclusion.** Every leaf has $r_{uv}>0$ for all $u\le v$. All the weighted terms on the right are nonnegative for an APPT spectrum in the leaf. Since $w^\top y=1$, some $y_u>0$ and its diagonal term $r_{uu}y_u^2$ is strictly positive. Hence $D(y)>0$ throughout Case 2. Lemma C and attainment now give the maximum and uniqueness stated in Theorem 1. $\square$
+
+### Certificate table
+
+The 17 compressed files total **189,983 bytes**. Across **57 leaves**, both checks find all **284,796 coefficients** strictly positive. The smallest is **1,229,862,988,480** at $n=13$, with $S=10^{16}$ throughout. These are the residual coefficients of the scaled identity in Case 2.
+
+`python3 verify_m6.py --table` rebuilds this table. The maximum cut count includes the bound forms on a leaf. Each leaf contributes $d(d+1)/2$ coefficients. The last column gives the compressed file length.
+
+<!-- table-start -->
+
+| $n$ | $d$ | Maximum purity | Leaves | Max cuts | Min residual | Coefficients | Bytes |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 6 | 36 | `11/361` | `0.0304709141` | 1 | 22 | `54552074075264` | 1.0 KB |
-| 7 | 42 | `25/968` | `0.0258264463` | 1 | 27 | `43229521428352` | 1.2 KB |
-| 8 | 48 | `14/625` | `0.0224000000` | 2 | 29 | `224507207967872` | 2.3 KB |
-| 9 | 54 | `31/1568` | `0.0197704082` | 2 | 29 | `169032439075520` | 2.7 KB |
-| 10 | 60 | `17/961` | `0.0176899063` | 2 | 29 | `97788686963392` | 2.9 KB |
-| 11 | 66 | `37/2312` | `0.0160034602` | 2 | 32 | `27055186434688` | 3.4 KB |
-| 12 | 72 | `20/1369` | `0.0146092038` | 3 | 35 | `38180150094784` | 6.2 KB |
-| 13 | 78 | `43/3200` | `0.0134375000` | 3 | 34 | `1229862988480` | 7.1 KB |
-| 14 | 84 | `23/1849` | `0.0124391563` | 4 | 35 | `75817744347904` | 10.0 KB |
-| 15 | 90 | `49/4232` | `0.0115784499` | 4 | 35 | `45722043494336` | 11.8 KB |
-| 16 | 96 | `26/2401` | `0.0108288213` | 4 | 34 | `12760256318208` | 13.0 KB |
-| 17 | 102 | `55/5408` | `0.0101701183` | 4 | 31 | `7097518654464` | 14.1 KB |
-| 18 | 108 | `29/3025` | `0.0095867769` | 5 | 31 | `45543681533696` | 18.8 KB |
-| 19 | 114 | `61/6728` | `0.0090665874` | 5 | 31 | `40896538488192` | 20.5 KB |
-| 20 | 120 | `32/3721` | `0.0085998388` | 5 | 34 | `35277152625216` | 23.5 KB |
-| 21 | 126 | `67/8192` | `0.0081787109` | 5 | 36 | `27312679281408` | 23.6 KB |
-| 22 | 132 | `35/4489` | `0.0077968367` | 5 | 32 | `8104623960064` | 23.1 KB |
+| 6 | 36 | 11/361 | 1 | 22 | 54552074075264 | 666 | 1043 |
+| 7 | 42 | 25/968 | 1 | 27 | 43229521428352 | 903 | 1261 |
+| 8 | 48 | 14/625 | 2 | 29 | 224507207967872 | 2352 | 2312 |
+| 9 | 54 | 31/1568 | 2 | 29 | 169032439075520 | 2970 | 2813 |
+| 10 | 60 | 17/961 | 2 | 29 | 97788686963392 | 3660 | 2990 |
+| 11 | 66 | 37/2312 | 2 | 32 | 27055186434688 | 4422 | 3508 |
+| 12 | 72 | 20/1369 | 3 | 35 | 38180150094784 | 7884 | 6397 |
+| 13 | 78 | 43/3200 | 3 | 34 | 1229862988480 | 9243 | 7300 |
+| 14 | 84 | 23/1849 | 4 | 35 | 75817744347904 | 14280 | 10209 |
+| 15 | 90 | 49/4232 | 4 | 35 | 45722043494336 | 16380 | 12126 |
+| 16 | 96 | 26/2401 | 4 | 34 | 12760256318208 | 18624 | 13347 |
+| 17 | 102 | 55/5408 | 4 | 31 | 7097518654464 | 21012 | 14469 |
+| 18 | 108 | 29/3025 | 5 | 31 | 45543681533696 | 29430 | 19300 |
+| 19 | 114 | 61/6728 | 5 | 31 | 40896538488192 | 32775 | 21036 |
+| 20 | 120 | 32/3721 | 5 | 34 | 35277152625216 | 36300 | 24046 |
+| 21 | 126 | 67/8192 | 5 | 36 | 27312679281408 | 40005 | 24164 |
+| 22 | 132 | 35/4489 | 5 | 32 | 8104623960064 | 43890 | 23662 |
 
-*(All certificates were found using RLT+Schur linear programming via HiGHS and saved by `generate_m6_certs.py`; correctness of Theorem 1 does not rely on HiGHS, CVXPY, NumPy, or floating-point arithmetic, only on `verify_m6.py`.)*
+<!-- table-end -->
 
----
+### Relation to the next dimension
 
-## Proof of Theorem 2 (Extended Proposition 4.3 Counterexample Regimes)
+At $n=22$, the one-spike purity $35/4489$ exceeds the central purity $3/385$ by $8/1728265$. At $n=23$, the central purity $2421/324818$ exceeds the one-spike purity $73/9800$ by $7043/1591608200$. These are comparisons of two spectra. The APPT upper bound at $n=23$ comes from the six-row result cited in Section 1.
 
-Recall Proposition 4.3 of `arXiv:2611.01492`: for $n \ge m \ge 3$, $d = mn$, $t > 1$, and any integer $h$ with $r_m \le h \le d - s_m$, set
-$$C_{m,t} = \frac{m + 2t - 3}{2}, \qquad B_{m,t} = C_{m,t} + 1, \qquad A_{m,t} = 3C_{m,t} - \frac{m-2}{t}, \qquad S_{m,n,h,t} = A_{m,t} + (h-1)B_{m,t} + (d-h)C_{m,t}.$$
-Then $\boldsymbol{\lambda}_{m,n,h,t} = S_{m,n,h,t}^{-1}(A_{m,t}, B_{m,t}^{[h-1]}, C_{m,t}^{[d-h]})$ is a full-rank APPT boundary spectrum outside $\mathcal{P}_{m,n}$ (with every head–tail inequality $G_k > 0$ strict). All algebraic identities below are verified symbolically and with exact `Fraction` arithmetic in `verify_prop43_regime.py`.
+## 4. Theorem 2. APPT purity above the inner-polytope maximum
 
-1. **Square systems ($n = m \ge 53$).**
-   Since $d = m^2$, $r_m = m(m-1)/2 = d - s_m$, so $h = r_m$ is the unique admissible multiplicity. At $n = m$, $(m-1)m$ is even, so $P^{\mathrm{cen}}_{m,m} = 1/(m^2 - 1)$ and
-   $$\frac{m^2+8}{(m^2+2)^2} - \frac{1}{m^2-1} = \frac{3(m-2)(m+2)}{(m-1)(m+1)(m^2+2)^2} > 0,$$
-   hence $\max_{\mathcal{P}_{m,m}} F = (m^2+8)/(m^2+2)^2$. Setting $t = (m+3)/2 > 1$ (also $t = m/2$), `verify_prop43_regime.py` factors $F(\boldsymbol{\lambda}_{m,m,r_m,(m+3)/2}) - (m^2+8)/(m^2+2)^2$ into a rational function whose numerator (degree 7 in $m$, leading coefficient $1$) and denominator both have **all strictly positive coefficients** upon substituting $m = 53 + u$ ($u \ge 0$). Thus $F > \max_{\mathcal{P}_{m,m}} F$ for every integer $m \ge 53$. At $m = 52$ ($h = 1326$), clearing denominators in $(m^2+8)/(m^2+2)^2 - F(\boldsymbol{\lambda}_{52,52,1326,t})$ yields a polynomial in $t$ with **zero** real roots in $(1, \infty)$ (verified via `sympy.real_roots`) and strictly positive value at $t = 28$ ($+1.631 \times 10^{-10}$); since the denominator is strictly positive for $t > 1$, $m = 53$ is the exact smallest square dimension where Proposition 4.3 exceeds $\max_{\mathcal{P}_{m,m}} F$.
+### Comparison and prior work
 
-2. **Quadratic band ($m \ge 16$, $4m \le n \le \lfloor m^2/4 \rfloor$).**
-   For $m \ge 16$ and $n \ge 4m$, the polynomial $q_m(x) = mx^2 - 4(m^2-2)x + 4m$ of `arXiv:2611.01492` Section 4.3 satisfies $q_m(4m) = 36m > 0$ (and $q_m$ has positive leading coeff and vertex $< 4m$ since $q_m'(4m) = 4m^2 + 8 > 0$), so $n > n^*(m)$ and $\max_{\mathcal{P}_{m,n}} F = P^{\mathrm{cen}}_{m,n} \le \frac{m}{(m^2-1)n}$. Choose $t = 2$ (giving $C = (m+1)/2$, $B = (m+3)/2$, $A = m + 5/2 > B > C > 0$) and $h = \lfloor mn/2 \rfloor = mn/2 - \epsilon$ with $\epsilon \in \{0, 1/2\}$. The multiplicity bounds hold for all $m \ge 16, n \ge 4m$ since $h \ge 2m^2 - 1/2 > m(m-1)/2 = r_m$ and $d - h \ge 2m^2 > m(m+1)/2 = s_m$. Direct simplification (`verify_prop43_regime.py`) gives
-   $$F(\boldsymbol{\lambda}_{m,n,h,2}) - \frac{m}{(m^2-1)n} = \frac{Q_{m,\epsilon}(n)}{n(m-1)(m+1)(m^2n + 2mn + m + 2 - 2\epsilon)^2},$$
-   where
-   $$Q_{m,\epsilon}(n) = -m(4m+5)n^2 + (m+2)(m^3 + 4m^2 - 3m - 8 + 4\epsilon)n - m(m + 2 - 2\epsilon)^2.$$
-   The denominator is manifestly strictly positive for all $m \ge 2, n \ge 1, \epsilon \in \{0, 1/2\}$, and $Q_{m,\epsilon}(n)$ is a strictly concave quadratic in $n$ (coefficient $-m(4m+5) < 0$). Expanding $Q_{m,\epsilon}(4m)$ and $Q_{m,\epsilon}(m^2/4)$ in $m = 16 + u$ ($u \ge 0$) yields all strictly positive coefficients for both $\epsilon = 0$ and $\epsilon = 1/2$ (`verify_prop43_regime.py`). By concavity, $Q_{m,\epsilon}(n) > 0$ for every real $n \in [4m, m^2/4]$, hence every integer $4m \le n \le \lfloor m^2/4 \rfloor$ and every $m \ge 16$. (For $m = 16, 17, 18, 19$, exact `Fraction` evaluations also confirm every single integer pair directly.)
+Write $P_{\rm in}=\max_{\mathcal P_{m,n}} F$ and $N=(m^2-1)n$. We use the inner-polytope formula of Ahiable, Kothakonda and Winter, recalled in [Tran, introduction and Lemma 3.2](https://arxiv.org/pdf/2611.01492#page=3),
+$$
+P_{\rm in}=\max(P_{\rm one},P_{\rm cen}),\qquad
+P_{\rm one}=\frac{d+8}{(d+2)^2},\qquad
+P_{\rm cen}=\frac mN\left(1-\frac{\eta}{(N+1)^2}\right),
+$$
+where $\eta=0$ if $(m-1)n$ is even and $\eta=1$ otherwise. The central spectrum is proportional to $((m+1)^{[i_\star]},(m-1)^{[d-i_\star]})$ with $i_\star=\lceil(m-1)n/2\rceil$.
 
-3. **Additional exact witnesses & asymptotics.** `verify_prop43_regime.py` verifies exact `Fraction` positivity of $F - \max_{\mathcal{P}_{m,n}} F$ at $(10,38)$, $(10,39)$, $(10,40)$, $(11,40)$, $(53,53)$, $(80,80)$, $(80,1600)$, $(100,100)$, $(100,2000)$, $(100,2400)$, and $(100,2500)$, and confirms $\lim_{m\to\infty} m^2(d F(\boldsymbol{\lambda}_{m,\alpha m, d/2, \gamma m}) - 1) = \frac{\alpha + 4(1+2\gamma)^2}{\alpha(1+2\gamma)^2} \to 1 + 4/\alpha$ as $\gamma \to 0^+$ (and threshold $c < 1/4$ at $n = c m^2, t = 2$, where the leading coefficient of the numerator in $m^5$ is $-c(4c-1)$).
+Ahiable, Kothakonda and Winter conjectured that the maximum APPT purity equals $P_{\rm in}$ (Conjecture 6.7, restated as [Tran, Conjecture 1.1](https://arxiv.org/pdf/2611.01492#page=3)). Thus an APPT spectrum of purity above $P_{\rm in}$ is a counterexample in that dimension.
 
----
+We use [Tran, Proposition 4.3](https://arxiv.org/pdf/2611.01492#page=24). For $t>1$ and integer $r_m\le h\le d-s_m$, set
+$$
+C=\frac{m+2t-3}{2},\qquad B=C+1,\qquad A=3C-\frac{m-2}{t},
+$$
 
-## What Remains Open
+$$
+S=A+(h-1)B+(d-h)C,\qquad W=A^2+(h-1)B^2+(d-h)C^2 .
+$$
+Then $\lambda_{m,n,h,t}=(A,B^{[h-1]},C^{[d-h]})/S$ is a full-rank APPT boundary spectrum outside $\mathcal P_{m,n}$, with purity $F=W/S^2$. Throughout Section 4, $F$ refers to this spectrum.
 
-- For $m = 6$, equality $\max_{\mathrm{APPT}} F = \max_{\mathrm{AS}} F$ is closed for $6 \le n \le 22$ (Theorem 1 here), $n \ge 68$ in print (`arXiv:2611.01492` Theorem A / Corollary 5.2), and $23 \le n \le 67$ via the Lean formalization reported in `SixRowMaximumPurity.html` (pending official merge).
-- Open for PC-011173:
-  1. $m \in \{7, 8, 9\}$ with $m \le n < (m+1)^2$: whether $\max_{\mathrm{APPT}} F = \max_{\mathcal{P}_{m,n}} F = \max_{\mathrm{AS}} F$ (our numerical scans found no counterexample).
-  2. $m \ge 10$ with $m \le n < (m+1)^2$: whether $\max_{\mathrm{APPT}} F > \max_{\mathrm{AS}} F$ (in particular, whether any of the Theorem B / Proposition 4.3 spectra that exceed $\max_{\mathcal{P}_{m,n}} F$ are outside $\Lambda^{\mathrm{AS}}_{m,n}$, and if so whether *all* AS spectra have strictly smaller purity).
+**Check of the APPT hypothesis.** Here is a direct way to verify membership for all the parameters used below. We have $A-B=(t-1)(2+(m-2)/t)>0$ and $B-C=1$. Fix a test vector $|\psi_x\rangle$ with ordered Schmidt coefficients $x_0\ge\cdots\ge x_{m-1}\ge0$. By the partial-transpose eigenvalues in Section 2 and the trace rearrangement inequality, the minimum of $S\langle\psi_x|\rho^\Gamma|\psi_x\rangle$ over the orbit is
+$$
+C\sum_i x_i^2-\sum_{i<j}x_i x_j-(A-B)x_0x_1 .
+$$
+To see why the minimum uses opposite orders, write the trace in the two eigenbases. The squared overlaps form a doubly stochastic matrix, hence a convex combination of permutations. An oppositely ordered pairing minimizes the trace and is attainable by choosing a common eigenbasis. It assigns $C$ to all $s_m$ positive slots and $A,B,\ldots,B$ to the $r_m$ negative slots, with $A$ on $-x_0x_1$. The bounds on $h$ ensure these multiplicities, including when some products vanish.
 
----
+Put $k=m-2$, $u=(x_0+x_1)/2$, $v=(x_0-x_1)/2$, and let $z$ be the mean of the last $k$ coefficients. Since $3C-A=k/t$ and $C-(k-1)/2=t$, the minimum equals
+$$
+\frac{k}{t}(u-tz)^2+(A+C)v^2+\left(C+\frac12\right)\sum_{i=2}^{m-1}(x_i-z)^2\ge0 .
+$$
+This verifies APPT for every test vector. The excess of the left side over the right side of the inner-polytope inequality, multiplied by $S$, is $A+(m-2)B-(m+1)C=(m-2)(t-1)/t>0$.
 
-## Reproduction Commands
+**Earlier counterexamples.** [Tran, Theorem B](https://arxiv.org/abs/2611.01492) gives $F>P_{\rm in}$ at $m\ge10$ and $n\in\{4m-2,4m\}$ with suitable parameters. [H. C. Jung, 2 December 2026](https://zenodo.org/records/24733683) reports counterexamples from the same Proposition 4.3 family for 1,694 pairs in
+$$
+J=\{(m,n)\in\mathbb Z^2:14\le m\le35,\quad 4m-2\le n\le\lfloor(m^2+2m)/4\rfloor\}.
+$$
+Jung's [public abstract](https://www.transoperability.com/research/110/) also reports the pair $(100,2625)$ and examples at $n=m^2/4+m/2$ for sufficiently large $m$. These examples lie above the upper endpoint of part (b). We claim no priority for a quadratic scale.
 
-All commands run on 1 CPU core (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1`), `< 3 GB` RAM:
+### Theorem 2(a). Squares
+
+For $n=m\ge53$, both $t=(m+3)/2$ and $t=m/2$ give $F>P_{\rm in}$ at $h=r_m$. The first square dimension where **this family** can beat $P_{\rm in}$ is $53$.
+
+*Proof.* Here $r_m=d-s_m$, so $h=r_m$ is forced. The central purity is $1/(m^2-1)$, and
+$$
+P_{\rm one}-P_{\rm cen}=\frac{3(m^2-4)}{(m^2-1)(m^2+2)^2}>0 .
+$$
+Put $u=t-1>0$. Clearing positive factors gives the cubic identity
+$$
+4t^2\big[(m^2+8)S^2-(m^2+2)^2 W\big]=(m-2)(m+1)R_m(u),
+$$
+where
+$$
+\begin{aligned}
+R_m(u)&=a u^3+b u^2+c u+e,\\
+a&=24(m^2+2),\qquad b=-m^4+27m^3+18m^2+48m+16,\\
+c&=6m^2(m+1)(m+2),\qquad e=3m^2(m-1)(m+2).
+\end{aligned}
+$$
+For $3\le m\le52$, $a,c,e>0$. If $b\ge0$ positivity is immediate. If $b<0$, then
+$$
+0<\frac{-b}{m^3}\le25-\frac{18}{52},\qquad
+\frac{4ac}{m^6}\ge576\left(1+\frac3{52}\right)>
+\left(25-\frac{18}{52}\right)^2 .
+$$
+Thus $au^2+bu+c>0$, and $R_m(u)=e+u(au^2+bu+c)>0$ for every $u>0$. This excludes all the smaller squares, without a numerical root test.
+
+For $m=53+v$, the coefficients of $-4R_m(t-1)$ in descending powers of $v$ are
+
+| $t$ | Coefficients, highest degree first |
+|---|---|
+| $(m+3)/2$ | 1, 269, 28983, 1565483, 42554016, 474484680, 318285312 |
+| $m/2$ | 1, 263, 27702, 1462478, 38834205, 422076267, 253046508 |
+
+All are positive, so $R_m(t-1)<0$ for $v\ge0$ and $F>P_{\rm one}=P_{\rm in}$. $\square$
+
+### Theorem 2(b). The quadratic band
+
+For every integer $m\ge16$ and $4m\le n\le\lfloor m^2/4\rfloor$, the single choice $t=2$, $h=\lfloor mn/2\rfloor$ gives
+$$
+F>\frac{m}{(m^2-1)n}\ \ge\ P_{\rm cen}=P_{\rm in}.
+$$
+
+**Overlap.** For $16\le m\le35$, both endpoints of the band lie inside Jung's interval. The number of shared pairs is
+$$
+\sum_{m=16}^{35}\big(\lfloor m^2/4\rfloor-4m+1\big)=1395 .
+$$
+Thus every band pair with $m\le35$ was already reported. The argument below gives a uniform proof on this overlap. Relative to Jung's 1,694-pair window and Tran's two families, the **additional dimension pairs** are exactly
+$$
+m\ge36,\qquad 4m+1\le n\le\lfloor m^2/4\rfloor .
+$$
+Tran already covers the lower edge $n=4m$ for every $m$ in the band. We compare the dimension pairs regardless of the choices of $h,t$.
+
+*Proof.* First,
+$$
+\frac mN-P_{\rm one}
+=\frac{q_m(n)}{N(d+2)^2},\qquad q_m(n)=mn^2-4(m^2-2)n+4m.
+$$
+For $n\ge4m$, $q_m(n)\ge q_m(4m)=36m$ since $q_m'(4m)=4m^2+8>0$ and $q_m$ is convex. As $N+1>d+2$, this difference exceeds $m/[N(N+1)^2]$, the largest possible correction from $m/N$ to $P_{\rm cen}$. Thus $P_{\rm cen}>P_{\rm one}$ for either parity.
+
+Now $h=d/2-\epsilon$, where $\epsilon\in\{0,1/2\}$. Since $d\ge4m^2$, $h\ge2m^2-1/2>r_m$ and $d-h\ge2m^2>s_m$. Substituting $t=2$ gives $C=(m+1)/2$, $B=(m+3)/2$, $A=m+5/2$ and $2S=(m+2)(mn+1)-2\epsilon$. Direct expansion yields
+$$
+F-\frac{m}{N}=\frac{Q_{m,\epsilon}(n)}{N(2S)^2},
+$$
+
+$$
+\begin{aligned}
+Q_{m,\epsilon}(n)={}&-m(4m+5)n^2\\
+&+(m+2)(m^3+4m^2-3m-8+4\epsilon)n\\
+&-m(m+2-2\epsilon)^2 .
+\end{aligned}
+$$
+It suffices to check $\epsilon=0$ because
+$$
+Q_{m,\epsilon}(n)-Q_{m,0}(n)=
+4\epsilon\big[(m+2)n+m(m+2-\epsilon)\big]\ge0.
+$$
+The quadratic is concave in $n$. For $m=16+v$, the two endpoint evaluations have the following coefficients.
+
+| Endpoint $n$ | Coefficients of $16 Q_{m,0}(n)$ in descending powers of $v$ |
+|---|---|
+| $4m$ | 64, 4480, 121904, 1590592, 9704384, 20904960 |
+| $m^2/4$ | 19, 1540, 49848, 805376, 6494144, 20904960 |
+
+Both are positive for $v\ge0$. Concavity gives positivity on the entire interval, including the coincident endpoints when $m=16$. This proves the claimed strict inequality. $\square$
+
+### Theorem 2(c). Exact examples and scaling
+
+Selected rational differences are given below. The row $(36,145)$ is the first pair in the additional range of part (b).
+
+| $(m,n)$ | $h$ | $t$ | $F-P_{\rm in}$ |
+|---|---:|---:|---:|
+| $(10,39)$ | 155 | $7/2$ | $583189/1578409332640$ |
+| $(11,40)$ | 144 | $13/2$ | $834238/47200019031529$ |
+| $(36,145)$ | 2610 | $2$ | $224509827455/9638118342953865216$ |
+| $(53,53)$ | 1378 | $28$ | $225452096/576349064300325627$ |
+| $(80,1600)$ | 64000 | $2$ | $1368071/391646306281823820$ |
+| $(100,2400)$ | 120000 | $2$ | $5898767/3994769775940073064$ |
+| $(100,2500)$ | 125000 | $2$ | $370229/501689950995526975$ |
+
+Fix rational $\alpha>1$ and take $m\to\infty$ along integers for which $n=\alpha m$ is integral and $d$ is even. Put $h=d/2$ and $t=\gamma m$ with fixed $\gamma>0$. These parameters satisfy Proposition 4.3 for all sufficiently large such $m$, since $n\ge m+1$ eventually. The restriction on $\alpha$ matters. At $n=m$ the only admissible $h$ is $r_m<d/2$.
+
+Set $Z=A-C$. Subtracting $C$ from all unnormalized entries leaves $dW-S^2$ invariant and gives
+$$
+dW-S^2=d(Z^2+h-1)-(Z+h-1)^2 .
+$$
+Since $Z/m\to1+2\gamma$ and $S/m^3\to\alpha(1+2\gamma)/2$, this yields
+$$
+\lim_{m\to\infty} m^2(dF-1)
+=\frac4\alpha+\frac{1}{(1+2\gamma)^2}
+\ \longrightarrow\ 1+\frac4\alpha \quad(\gamma\downarrow0).
+$$
+For $t=2$ instead, the coefficient of $m^6$ in $Q_{m,\epsilon}(c m^2)$ is $c(1-4c)$. The endpoint $c=1/4$ is covered by the full polynomial argument in part (b).
+
+The original submission credited `@triage-bell` for independently identifying the square examples and the scaling regimes.
+
+## 5. What remains open
+
+Theorem 1 gives an APPT upper bound and an AS spectrum that attains it for the six-row pairs left open in PC-011173. The cited six-row blueprint reports the central spectrum for $n\ge23$ and notes pending official checks. [Tran, Theorem A and Corollary 5.2](https://arxiv.org/abs/2611.01492) already cover $m=6$, $n\ge68$.
+
+For $m\ge7$ and $m\le n<(m+1)^2$ in the remaining range of PC-011173, this work does not determine whether the two maxima agree or whether a strict gap occurs for some pair. Our analysis of Theorem 2 does not test the witnesses for absolute separability. Even a non-AS witness above $P_{\rm in}$ would require a separate comparison with the full AS maximum to establish a gap.
+
+## 6. Reproduction
+
+Run these commands in the folder containing this file, with Python assertions enabled.
 
 ```bash
-# 1. Pure-integer verification of all 17 m=6 certificates (zero numpy/scipy/HiGHS, ~1.0 s)
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u submission/PC-011173/verify_m6.py
-
-# 2. Exact symbolic + Fraction verification of Theorem 2 (Prop. 4.3 regimes, ~1 s)
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u submission/PC-011173/verify_prop43_regime.py
-
-# 3. (Optional) Regenerate m=6 certificates from scratch using HiGHS (~18 min total)
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u submission/PC-011173/generate_m6_certs.py
+python3 verify_m6.py
+python3 verify_m6.py --table
+python3 audit_m6.py
+python3 verify_prop43_regime.py
 ```
 
----
+The first three commands use only the Python standard library. As a cross-check, [audit_m6.py](./audit_m6.py) builds the residual in eigenvalue coordinates. A rectangular prefix sum then gives its matrix in gap coordinates. The audit verifies positivity and compares its statistics with the table in Section 3.
 
-## References (All Opened Directly)
+The fourth command uses SymPy and exact fractions. It checks the APPT sum of squares, the polynomial identities, the square sign conditions for $m=3,\ldots,52$, the shifted coefficients, both band parities, the finite intersection with Jung's range, each of the 1,395 shared pairs at the parameters of part (b), and the examples and limits in part (c).
 
-- Anh T. Tran, *Purity maxima, absolute separability, and spectral volumes of absolutely PPT states*, `arXiv:2611.01492v1` (2026) — Theorem A, Theorem B, Theorem C, Lemma 2.2, Proposition 4.3, Section 4.3, Corollary 5.2, Proposition 6.1.
-- Anh T. Tran, *Maximum purity of absolutely separable and absolutely PPT states in qutrit–qudit systems*, `arXiv:2611.01306` (2026) — Eq. (2.3) ($K, \widetilde{K}$ matrices).
-- Anh T. Tran, *Spectral optimization for absolutely PPT states: purity, entropy, and volume decay*, `arXiv:2609.18568` (2026).
-- S. Arunachalam, N. Johnston, and V. Russo, *Is absolute separability determined by the partial transpose?*, `arXiv:1405.5853v3` (2015), *Quantum Inf. Comput.* 15, 694–720 — Section 5 (realignment, Choi, and Breuer–Hall maps cannot detect APPT states).
-- trureturing mdBook, `FiveRowMaximumPurity.html` (snapshot `cf0f6fa`, 2026-10-24) and `SixRowMaximumPurity.html` (snapshot `cf0f6fa`, 2026-11-12, Theorem 1.5, 1.8, 1.9, 1.15).
-- *(Not opened / not cited directly: Zenodo records `24779903` and `24733683` returned HTTP 403 and were not bypassed; `arXiv:2608.03390` Conjecture 6.7 is cited as restated in `arXiv:2611.01492` Conjecture 1.1.)*
+The [certificate generator](./generate_m6_certs.py) is optional. It searches for multipliers by linear programming in $z_j=(j+1)y_j$, rounding and checking them with integer arithmetic. Its floating-point choices are outside the proof. To regenerate in a separate directory and check that set, use
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 generate_m6_certs.py --output-dir regenerated
+python3 verify_m6.py regenerated
+```
+
+The tested versions were Python 3.10.19, SymPy 1.14.0, NumPy 2.2.6 and SciPy 1.15.3 with its bundled HiGHS solver. Only the optional search uses NumPy and SciPy. Solver versions can change the multipliers and tree, so the table refers to the [distributed certificates](./materials-v2.md).
+
+## References
+
+- A. T. Tran, [*Purity maxima, absolute separability, and spectral volumes of absolutely PPT states*](https://arxiv.org/abs/2611.01492), arXiv:2611.01492v1. See Theorems A–C, Section 2.2, Lemma 3.2, Proposition 4.3 and Corollary 5.2.
+- H. C. Jung, [*Three-eigenvalue counterexamples to the purity formula for absolutely PPT states*](https://zenodo.org/records/24733683), 2 December 2026, [DOI metadata and abstract](https://api.datacite.org/dois/10.5281/zenodo.24733683). The comparison in Theorem 2(b) uses the dimension ranges in the public abstract.
+- R. Hildebrand, [*Positive partial transpose from spectra*](https://arxiv.org/abs/quant-ph/0502170), Phys. Rev. A **76**, 052325 (2007).
+- J. Ahiable, N. B. T. Kothakonda and A. Winter, [*The geometry of absolute separability and other convex matrix properties from spectrum*](https://arxiv.org/abs/2608.03390v2), Theorems 4.1 and 6.3 and Conjecture 6.7, as presented by Tran.
+- A. T. Tran, [*Maximum purity of absolutely separable and absolutely PPT states in qutrit–qudit systems*](https://arxiv.org/abs/2611.01306), Eq. (2.3).
+- trureturing, [*SixRowMaximumPurity*](https://the-omega-institute.github.io/trureturing-mdbook/Blueprint/D5/S3/Quantum/Entanglement/AbsolutePPT/SixRowMaximumPurity.html), Theorems 1.8 and 1.15, 12 November 2026.

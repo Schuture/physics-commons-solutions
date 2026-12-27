@@ -1,34 +1,23 @@
 #!/usr/bin/env python3
-"""Independent pure-integer verifier for m=6, 6 <= n <= 22 APPT purity maximum certificates.
+"""Exact check of the m=6 APPT upper bound, n=6,...,22 (standard library).
 
-Uses ONLY Python standard library (zero numpy/scipy/cvxpy/HiGHS imports) and ONLY exact
-arbitrary-precision integer arithmetic (`int` and `fractions.Fraction`).
+The proof of validity of the cuts is in Lemmas A and B of solution.md.
+This code constructs them from the vectors, not from claimed cut coefficients.
+All indices are zero-based. Each interval [lo, hi] stands for the homogeneous
+constraints lo*lambda[d-1] <= lambda[i] <= hi*lambda[d-1], omitting any
+missing endpoint. The smallest eigenvalue can be zero.
 
-What this script verifies for each n in {6, ..., 22} (with d = 6*n):
-1. Every H_v cut stored by integer vector v (v_1 >= ... >= v_6 >= 0) is reconstructed
-   from scratch in y-coordinates (y_j = lam_j - lam_{j+1} >= 0 for j < d-1, y_{d-1} = lam_{d-1} >= 0).
-   (Validity of H_v(lam) >= 0 on A_{6,n} follows from Hildebrand's criterion + rearrangement inequality.)
-2. Every quadratic Schur inequality (k=2, k=3 K, k=3 K_tilde, k=4,5,6 row-1 Gershgorin)
-   is reconstructed from scratch in y-coordinates.
-3. The binary split tree over exact rational bounds lo <= lam_i / lam_d <= hi completely
-   partitions the Case 2 region: lam_2 >= (1 + 3/(d+2)) * lam_d (i.e., (d+2)*lam_2 - (d+5)*lam_d >= 0).
-4. On every leaf of the tree:
-   - SCALE > 0, all dual multipliers (az, aa, q) are nonnegative integers.
-   - The exact integer quadratic-form residual coefficients r_{uv} (0 <= u <= v < d) of
-       2*SCALE*((d+8)*(w^T y)^2 - (d+2)^2 * sum lam_i^2)
-       - sum m_az * 2*(a_ci^T y)*y_k
-       - sum m_aa * 2*(a_i^T y)*(a_j^T y)
-       - sum m_q  * 2*(y^T M_{r,y} y)
-     satisfy r_{uv} >= 0 for ALL 0 <= u <= v < d (and strictly > 0 if strict uniqueness is claimed!).
-   (Combined with the 6-line analytic Case 1 lemma for lam_2 <= (1 + 3/(d+2))*lam_d, d >= 23,
-   this proves F(lam) <= (d+8)/(d+2)^2 for all lam in A_{6,n}, uniquely attained at lam^one_{6,n}!)
+The table entries are computed from the supplied files. No solver is used.
 """
+
+import argparse
 import gzip
 import json
-import os
-import sys
-import time
 from fractions import Fraction
+from pathlib import Path
+
+if not __debug__:
+    raise RuntimeError("verification requires assertions enabled (run without -O)")
 
 
 def lam_to_y_coeff(c_lam):
@@ -43,7 +32,7 @@ def lam_to_y_coeff(c_lam):
 
 def hv_y_coeff(v_int, m, d):
     """Exact integer y-space coefficients of H_v(lam) for nonnegative integer vector v_int."""
-    assert len(v_int) == m and all(isinstance(x, int) and x >= 0 for x in v_int)
+    assert len(v_int) == m and all(type(x) is int and x >= 0 for x in v_int)
     v = sorted(v_int, reverse=True)
     assert v[0] > 0
     wp = sorted([v[i] * v[j] for i in range(m) for j in range(i, m)], reverse=True)
@@ -58,6 +47,7 @@ def hv_y_coeff(v_int, m, d):
 
 def build_quads_y_coeff(m, d):
     """Return list of (name, a_y, b_y, us_y) representing (a_y.y)(b_y.y) - sum_r (u_r.y)^2 >= 0."""
+
     def e(idx):
         v = [0] * d
         v[idx] = 1
@@ -76,12 +66,24 @@ def build_quads_y_coeff(m, d):
     # k=2 minor: 4*lam_{d-1}*lam_{d-3} - (lam_0 - lam_{d-2})^2 >= 0
     raw.append(("k2", scale(2, e(d - 1)), scale(2, e(d - 3)), [sub(e(0), e(d - 2))]))
     # k=3 Schur (K): 2*lam_{d-1}*(2*lam_{d-6} + lam_2 - lam_{d-5}) - (lam_0 - lam_{d-2})^2 - (lam_1 - lam_{d-4})^2 >= 0
-    raw.append(("k3_K", scale(2, e(d - 1)), sub(add(scale(2, e(d - 6)), e(2)), e(d - 5)),
-                [sub(e(0), e(d - 2)), sub(e(1), e(d - 4))]))
+    raw.append(
+        (
+            "k3_K",
+            scale(2, e(d - 1)),
+            sub(add(scale(2, e(d - 6)), e(2)), e(d - 5)),
+            [sub(e(0), e(d - 2)), sub(e(1), e(d - 4))],
+        )
+    )
     # k=3 Schur (K_tilde): swap d-3 and d-4
-    raw.append(("k3_Kt", scale(2, e(d - 1)), sub(add(scale(2, e(d - 6)), e(2)), e(d - 5)),
-                [sub(e(0), e(d - 2)), sub(e(1), e(d - 3))]))
-    # k=4..m row-1 Gershgorin Schur
+    raw.append(
+        (
+            "k3_Kt",
+            scale(2, e(d - 1)),
+            sub(add(scale(2, e(d - 6)), e(2)), e(d - 5)),
+            [sub(e(0), e(d - 2)), sub(e(1), e(d - 3))],
+        )
+    )
+    # k=4..m first-row Gershgorin Schur
     for k in range(4, m + 1):
         sk = k * (k + 1) // 2
         alpha = add(scale(2, e(d - sk)), scale(k - 2, sub(e(k - 1), e(d - k - 1))))
@@ -90,29 +92,29 @@ def build_quads_y_coeff(m, d):
 
     out = []
     for name, a_lam, b_lam, us_lam in raw:
-        out.append((name, lam_to_y_coeff(a_lam), lam_to_y_coeff(b_lam), [lam_to_y_coeff(u) for u in us_lam]))
+        out.append(
+            (name, lam_to_y_coeff(a_lam), lam_to_y_coeff(b_lam), [lam_to_y_coeff(u) for u in us_lam])
+        )
     return out
 
 
 def check_tree_covers(node, bounds, d):
-    """Verify recursively that binary split tree covers the initial Case 2 domain completely.
-    bounds: dict str(idx) -> [lo_num, lo_den, hi_num_or_None, hi_den_or_None].
-    Returns list of leaves (each leaf dict with its exact verified bounds dict).
-    """
+    """Return every leaf with its inherited bounds, checking both children."""
     if node["type"] == "leaf":
         return [(bounds, node)]
     assert node["type"] == "split"
-    idx = int(node["idx"])
-    p = int(node["num"])
-    q = int(node["den"])
+    idx, p, q = node["idx"], node["num"], node["den"]
+    assert all(type(x) is int for x in (idx, p, q))
     assert 0 <= idx < d - 1 and q > 0
     sf = Fraction(p, q)
-    # For any idx < d-1 not previously bounded, ordering in O_d gives lam_idx >= 1 * lam_d.
+    # For any idx < d-1 not previously bounded, ordering gives lambda[idx] >= lambda[d-1].
     cur_lo, cur_hi = bounds.get(idx, (Fraction(1, 1), None))
     if cur_lo is not None:
         assert sf > cur_lo, f"Split {sf} not > lo {cur_lo}"
     if cur_hi is not None:
         assert sf < cur_hi, f"Split {sf} not < hi {cur_hi}"
+    # The left child adds p*lambda[d-1] - q*lambda[idx] >= 0.
+    # The right child adds its negative. Equality belongs to both.
     b_left = dict(bounds)
     b_left[idx] = (cur_lo, sf)
     b_right = dict(bounds)
@@ -121,12 +123,15 @@ def check_tree_covers(node, bounds, d):
 
 
 def verify_leaf(m, d, bounds, leaf, quads_y):
-    """Verify exact integer dual identity on one leaf. Returns (min_r, num_pos_strict)."""
+    """Check each coefficient and return the smallest with its strictness flag."""
+    assert leaf["type"] == "leaf"
+    assert isinstance(leaf["scale"], str) and leaf["scale"].isascii() and leaf["scale"].isdigit()
     scale = int(leaf["scale"])
-    assert scale > 0
+    assert scale > 0 and str(scale) == leaf["scale"]
     v_list = leaf["v_list"]
+    assert all(type(leaf[k]) is list for k in ("v_list", "az", "aa", "q"))
     cuts_y = [hv_y_coeff(v, m, d) for v in v_list]
-    # Append exact rational bound cuts in EXACT canonical order: sorted(bounds.items())
+    # Append bound cuts in increasing index order with each lower bound first.
     for idx in sorted(bounds.keys()):
         lo, hi = bounds[idx]
         if lo is not None:
@@ -142,7 +147,9 @@ def verify_leaf(m, d, bounds, leaf, quads_y):
 
     n_cuts = len(cuts_y)
     # Check count matches certificate metadata
-    assert n_cuts == int(leaf["n_cuts"]), f"Cut count mismatch: {n_cuts} != {leaf['n_cuts']}"
+    assert type(leaf["n_cuts"]) is int and n_cuts == leaf["n_cuts"], (
+        f"Cut count mismatch: {n_cuts} != {leaf['n_cuts']}"
+    )
 
     # Initialize exact integer upper-triangular residual table r[u][v] for 0 <= u <= v < d
     # Representing 2 * scale * ((d+8)(w^T y)^2 - (d+2)^2 * sum lam_i^2)
@@ -160,7 +167,8 @@ def verify_leaf(m, d, bounds, leaf, quads_y):
 
     # Subtract az terms: mult * 2 * (a_ci^T y) * y_k
     for ci, k, mult in leaf["az"]:
-        assert 0 <= ci < n_cuts and 0 <= k < d and isinstance(mult, int) and mult >= 0
+        assert all(type(x) is int for x in (ci, k, mult))
+        assert 0 <= ci < n_cuts and 0 <= k < d and mult >= 0
         if mult == 0:
             continue
         a = cuts_y[ci]
@@ -176,7 +184,8 @@ def verify_leaf(m, d, bounds, leaf, quads_y):
 
     # Subtract aa terms: mult * 2 * (a_i^T y) * (a_j^T y)
     for i, j, mult in leaf["aa"]:
-        assert 0 <= i <= j < n_cuts and isinstance(mult, int) and mult >= 0
+        assert all(type(x) is int for x in (i, j, mult))
+        assert 0 <= i <= j < n_cuts and mult >= 0
         if mult == 0:
             continue
         ai = cuts_y[i]
@@ -198,7 +207,7 @@ def verify_leaf(m, d, bounds, leaf, quads_y):
     # Subtract quad terms: mult * 2 * ((a_y.y)(b_y.y) - sum (u_y.y)^2)
     assert len(leaf["q"]) == len(quads_y)
     for qi, mult in enumerate(leaf["q"]):
-        assert isinstance(mult, int) and mult >= 0
+        assert type(mult) is int and mult >= 0
         if mult == 0:
             continue
         _, a, b, us = quads_y[qi]
@@ -221,74 +230,117 @@ def verify_leaf(m, d, bounds, leaf, quads_y):
                 r[u][u] += tm * uu * uu
                 tmu = 2 * tm * uu
                 ru = r[u]
-                for v, uv in nz_u[idx1 + 1:]:
+                for v, uv in nz_u[idx1 + 1 :]:
                     ru[v] += tmu * uv
 
-    # Check ALL entries r[u][v] >= 0!
-    min_r = None
-    neg_count = 0
-    for u in range(d):
-        ru = r[u]
-        for v in range(u, d):
-            val = ru[v]
-            if min_r is None or val < min_r:
-                min_r = val
-            if val < 0:
-                neg_count += 1
-    assert neg_count == 0, f"FAILED! {neg_count} negative residual entries, min_r = {min_r}"
-    return min_r, (min_r > 0)
+    # Each off-diagonal entry is the full coefficient of y_u*y_v.
+    min_r = min(r[u][v] for u in range(d) for v in range(u, d))
+    assert min_r > 0, f"nonpositive residual, minimum {min_r}"
+    return min_r, min_r > 0
 
 
 def verify_case1_identity():
-    """Verify Case 1 algebraic identities directly using integer polynomial check (no sympy needed!)."""
-    # Identity 1 (Case 1a, u=0, x1=2-t):
-    #   (d+8)(d+2+s2-t)^2 - (d+2)^2*(d+8+2s2-6t+t^2+p2)
-    #   == (d+2)*(t*(4d-4-(d+2)t) + 12*s2 - (d+2)*p2) + (d+8)*(s2-t)^2
-    # Test over many (d, t, s2, p2) integer tuples (uniquely determines degree-3 polynomial in 4 vars!).
-    for d in [5, 14, 23, 36, 42, 132]:
-        for t in [0, 1, 2, 3]:
-            for s2 in [0, 1, 2, 5]:
-                for p2 in [0, 1, 4]:
-                    lhs = (d + 8) * (d + 2 + s2 - t) ** 2 - (d + 2) ** 2 * (d + 8 + 2 * s2 - 6 * t + t * t + p2)
-                    rhs = (d + 2) * (t * (4 * d - 4 - (d + 2) * t) + 12 * s2 - (d + 2) * p2) + (d + 8) * (s2 - t) ** 2
+    """Check the expansion of Lemma C by exact polynomial interpolation.
+
+    Write z=x_0-2. The difference is a polynomial of separate degrees at
+    most 3, 2, 2, 1 in d, z, tail_sum, tail_sq. Vanishing on the full product of
+    4, 3, 3, 2 distinct values implies the identity, one variable at a time.
+    The same expansion holds on both sides of z=0.
+    """
+    for d in range(23, 27):
+        for z in (-1, 0, 1):
+            for tail_sum in range(3):
+                for tail_sq in range(2):
+                    s, p = 2 + z + tail_sum, (2 + z) ** 2 + tail_sq
+                    lhs = (d + 8) * (d + s) ** 2 - (d + 2) ** 2 * (d + 2 * s + p)
+                    bracket = 12 * tail_sum - (d + 2) * tail_sq - z * (4 * d - 4 + (d + 2) * z)
+                    rhs = (d + 2) * bracket + (d + 8) * (tail_sum + z) ** 2
                     assert lhs == rhs
-    # Identity 2 (Case 1b, t=0, x1=2+u):
-    for d in [23, 36, 42, 132]:
-        for u in [0, 1, 2, 3]:
-            for s2 in [0, 1, 2, 5]:
-                for p2 in [0, 1, 4]:
-                    lhs = (d + 8) * (d + 2 + s2 + u) ** 2 - (d + 2) ** 2 * (d + 8 + 2 * s2 + 6 * u + u * u + p2)
-                    rhs = (d + 2) * (12 * s2 - (d + 2) * p2 - u * (4 * d - 4 + (d + 2) * u)) + (d + 8) * (s2 + u) ** 2
-                    assert lhs == rhs
+
+
+def reject_number(value):
+    raise ValueError(f"noninteger JSON number {value}")
+
+
+def check_file(path, n):
+    d = 6 * n
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        cert = json.load(f, parse_float=reject_number, parse_constant=reject_number)
+    # Construct the goal and root domain independently of file metadata.
+    assert (cert["m"], cert["n"], cert["d"]) == (6, n, d)
+    assert (cert["target_num"], cert["target_den"]) == (d + 8, (d + 2) ** 2)
+    assert cert["case1_cut"] == {"lam2_le": [d + 5, d + 2]}
+    bounds = {1: (Fraction(d + 5, d + 2), None)}
+    leaves = check_tree_covers(cert["tree"], bounds, d)
+    quads = build_quads_y_coeff(6, d)
+    assert len(quads) == 6
+    minima, scales, counts = [], set(), []
+    for branch, leaf in leaves:
+        minimum, strict = verify_leaf(6, d, branch, leaf, quads)
+        assert strict and minimum > 0
+        minima.append(minimum)
+        scales.add(int(leaf["scale"]))
+        counts.append(leaf["n_cuts"])
+    # Every leaf was verified on all d(d+1)/2 monomials.
+    return (
+        n,
+        d,
+        Fraction(d + 8, (d + 2) ** 2),
+        len(leaves),
+        max(counts),
+        min(minima),
+        len(leaves) * d * (d + 1) // 2,
+        path.stat().st_size,
+    ), scales
+
+
+def crossover(n):
+    """The two inner-polytope candidates at m=6. Only the two individual values are computed here."""
+    d, i = 6 * n, (5 * n + 1) // 2
+    one = Fraction(d + 8, (d + 2) ** 2)
+    cen = Fraction(25 * d + 24 * i, (5 * d + 2 * i) ** 2)
+    return one, cen, one - cen
 
 
 def main():
-    cert_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "certs")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "cert_dir", type=Path, nargs="?", default=Path(__file__).resolve().parent / "certs"
+    )
+    parser.add_argument("--table", action="store_true", help="print only the checked Markdown table")
+    args = parser.parse_args()
     verify_case1_identity()
-    print("Case 1 polynomial identities verified exactly (d >= 23, lam_2 <= (1 + 3/(d+2))*lam_d).")
-    t0 = time.time()
-    all_strict = True
-    total_leaves = 0
+    rows, scales = [], set()
     for n in range(6, 23):
-        path = os.path.join(cert_dir, f"m6_n{n:02d}.json.gz")
-        assert os.path.exists(path), f"Missing certificate: {path}"
-        with gzip.open(path, "rt") as f:
-            cert = json.load(f)
-        assert cert["m"] == 6 and cert["n"] == n and cert["d"] == 6 * n
-        d = 6 * n
-        quads_y = build_quads_y_coeff(6, d)
-        init_bounds = {1: (Fraction(d + 5, d + 2), None)}
-        leaves = check_tree_covers(cert["tree"], init_bounds, d)
-        min_r_all = None
-        for li, (bounds, leaf) in enumerate(leaves):
-            min_r, is_strict = verify_leaf(6, d, bounds, leaf, quads_y)
-            if not is_strict:
-                all_strict = False
-            if min_r_all is None or min_r < min_r_all:
-                min_r_all = min_r
-        total_leaves += len(leaves)
-        print(f"VERIFIED m=6, n={n:2d} (d={d:3d}): {len(leaves):2d} leaf/leaves, exact int min_r = {min_r_all} (strict={min_r_all > 0})")
-    print(f"ALL 17 CASES (m=6, n=6..22) EXACTLY VERIFIED! total_leaves={total_leaves}, all_strict={all_strict}, elapsed={time.time()-t0:.2f}s")
+        path = args.cert_dir / f"m6_n{n:02d}.json.gz"
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing certificate: {path}")
+        row, used = check_file(path, n)
+        rows.append(row)
+        scales.update(used)
+    if args.table:
+        print("| $n$ | $d$ | Maximum purity | Leaves | Max cuts | Min residual | Coefficients | Bytes |")
+        print("|---:|---:|---:|---:|---:|---:|---:|---:|")
+        for row in rows:
+            print("| " + " | ".join(map(str, row)) + " |")
+        return
+
+    print("Lemma C polynomial identity verified by exact interpolation.")
+    for n, d, purity, leaves, cuts, minimum, count, size in rows:
+        print(
+            f"VERIFIED m=6 n={n:2d} d={d:3d} max={purity} leaves={leaves} "
+            f"max_cuts={cuts} min_r={minimum} coefficients={count} bytes={size}"
+        )
+    print(
+        f"All {len(rows)} cases verified, total_leaves={sum(r[3] for r in rows)}, "
+        f"coefficients={sum(r[6] for r in rows)}, min_r={min(r[5] for r in rows)}, "
+        f"all_strict={all(r[5] > 0 for r in rows)}, scales={sorted(scales)}, "
+        f"bytes={sum(r[7] for r in rows)}."
+    )
+    for n in (22, 23):
+        one, cen, delta = crossover(n)
+        assert delta > 0 if n == 22 else delta < 0
+        print(f"m=6 n={n} one={one} central={cen} one-central={delta}")
 
 
 if __name__ == "__main__":

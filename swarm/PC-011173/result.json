@@ -1,16 +1,62 @@
 {
   "verdict": "partial",
-  "claim": "We establish two exact, independently certified theorems on PC-011173 (without deciding whether max_{APPT} F = max_{AS} F for m >= 10 or settling m in {7,8,9}): (1) Theorem 1 (m=6, 6 <= n <= 22): for every integer 6 <= n <= 22 (d = 6n), max_{A_{6,n}} F = max_{Lambda^{AS}_{6,n}} F = (6n+8)/(6n+2)^2, uniquely attained at the one-spike spectrum lambda^{one}_{6,n} = (3, 1^{[6n-1]})/(6n+2) in P_{6,n} subseteq AS. Proved via exact linear cuts H_v >= 0 (Lemma A), exact degree-2 row-Schur inequalities from Hildebrand's 6x6 LMIs (Lemma B), an analytic Lemma C covering lambda_1 <= (1+3/(d+2)) lambda_{d-1} for all d >= 23, and 17 exact pure-integer RLT+Schur dual branch-and-bound certificates (57 leaves total, zero floats, every integer residual strictly positive; 189,983 bytes total in certs/m6_n06..m6_n22.json.gz) covering lambda_1 >= (1+3/(d+2)) lambda_{d-1}. Combined with arXiv:2611.01492 Thm A / Cor 5.2 (n >= 68 in print) and the Lean blueprint SixRowMaximumPurity.html (n >= 23, pending official merge), this closes equality for all m = 6, n >= 6. (2) Theorem 2 (extended Prop. 4.3 counterexample regimes to the AKW inner-polytope optimality conjecture, Conj. 1.1 of arXiv:2611.01492): (a) for every square system m >= 53, lambda_{m,m,r_m,(m+3)/2} strictly exceeds max_{P_{m,m}} F = (m^2+8)/(m^2+2)^2, and m = 53 is the exact smallest square m where Prop. 4.3 beats it (all m in 3..52 have zero real roots t > 1); (b) for every m >= 16 and every 4m <= n <= floor(m^2/4), lambda_{m,n,floor(mn/2),2} strictly exceeds m/((m^2-1)n) >= P^{cen}_{m,n} = max_{P_{m,n}} F; (c) exact Fraction witnesses are provided including (10,39), (11,40), (53,53), (80,1600), (100,2400), and (100,2500), plus the linear limit 1 + 4/alpha (note: Theorem 2 disproves inner-polytope optimality, not equality with AS).",
-  "still_open": "Whether max_{APPT} F = max_{AS} F for m in {7, 8, 9} with m <= n < (m+1)^2 (only exploratory numerical scans reported; no candidate beating P_{m,n} found at m=9), and whether max_{APPT} F > max_{AS} F for any m >= 10 (in particular, whether Tran's Theorem B spectra at (10,38)/(10,40) or Theorem 2's Prop. 4.3 spectra are AS or APPT \\ AS, and ruling out higher-purity AS spectra). Note also that m=6, 23 <= n <= 67 relies on the Lean blueprint SixRowMaximumPurity.html whose official merge is pending.",
-  "closest_prior_result": "Tran, 'Purity maxima, absolute separability, and spectral volumes of absolutely PPT states', arXiv:2611.01492 (2026-11-01), proved Theorem A / Cor. 5.2 (central optimality for n >= 2m^2-4 even m, 2m^2-m-4 odd m; n >= 68 for m=6), Theorem C (P_{m,n} subseteq AS), and Theorem B (disproving AKW Conj. 1.1 for every m >= 10 and n in {4m-2, 4m}), while trureturing SixRowMaximumPurity.html (2026-11-12) established central optimality for m=6 iff n >= 23, leaving 6 <= n <= 22 open. (Zenodo 24779903 and 24733683 were HTTP 403 gated and not accessed.) New here: exact pure-integer settlement of all m=6, 6 <= n <= 22 (Theorem 1), and extension of Prop. 4.3 AKW counterexamples from n in {4m-2, 4m} to all square m >= 53 and the full quadratic band 4m <= n <= floor(m^2/4) for m >= 16 (Theorem 2).",
+  "claim": "For m=6 and every integer 6 <= n <= 22, the APPT and absolutely separable purity maxima are both (6n+8)/(6n+2)^2. The unique ordered maximizing spectrum in each class is (3,1,...,1)/(6n+2). Theorem 1 uses an analytic bound and integer certificates. Separately, Theorem 2 gives APPT witnesses above the inner-polytope maximum for squares m=n >= 53 and for m >= 16, 4m <= n <= floor(m^2/4). The threshold 53 concerns Tran's Proposition 4.3 family on squares. Relative to Jung's 2 December 2026 window and Tran's Theorem B, the additional band pairs are m >= 36, 4m+1 <= n <= floor(m^2/4). These witnesses alone do not decide the APPT versus absolutely separable purity comparison.",
+  "still_open": "This partial result leaves the APPT versus absolutely separable maximum question unanswered for the remaining pairs with m >= 7 outside the known ranges in PC-011173. It establishes no strict gap. Exceeding the inner-polytope maximum does not bound the full absolutely separable maximum from above.",
+  "closest_prior_result": "The six-row blueprint reports central optimality for n >= 23 and expressly leaves 6 <= n <= 22 untreated. Tran, arXiv:2611.01492, Theorem C gives absolute separability on the inner polytope. His Theorem B gives APPT purity above that polytope at m >= 10 and n in {4m-2,4m}. H. C. Jung, Three-eigenvalue counterexamples to the purity formula for absolutely PPT states, 2 December 2026, https://zenodo.org/records/24733683, reports 1,694 pairs from the same Proposition 4.3 family for 14 <= m <= 35, 4m-2 <= n <= floor(m^2/4 + m/2). These include all 1,395 pairs of Theorem 2(b) through m=35. Tran already covers the n=4m boundary for larger m. The uniform proof with t=2 and h=floor(mn/2) applies to the whole band, including the overlap.",
+  "materials": "./materials-v2.md",
+  "certificates": {
+    "directory": "certs",
+    "files": [
+      "certs/m6_n06.json.gz",
+      "certs/m6_n07.json.gz",
+      "certs/m6_n08.json.gz",
+      "certs/m6_n09.json.gz",
+      "certs/m6_n10.json.gz",
+      "certs/m6_n11.json.gz",
+      "certs/m6_n12.json.gz",
+      "certs/m6_n13.json.gz",
+      "certs/m6_n14.json.gz",
+      "certs/m6_n15.json.gz",
+      "certs/m6_n16.json.gz",
+      "certs/m6_n17.json.gz",
+      "certs/m6_n18.json.gz",
+      "certs/m6_n19.json.gz",
+      "certs/m6_n20.json.gz",
+      "certs/m6_n21.json.gz",
+      "certs/m6_n22.json.gz"
+    ],
+    "verification_command": "python3 verify_m6.py",
+    "file_count": 17,
+    "total_leaves": 57,
+    "coefficients_checked": 284796,
+    "min_residual": 1229862988480,
+    "min_residual_n": 13,
+    "scale": "10000000000000000",
+    "compressed_bytes": 189983,
+    "all_strict": true,
+    "audit_command": "python3 audit_m6.py"
+  },
+  "theorem_2b": {
+    "jung_record": "https://zenodo.org/records/24733683",
+    "jung_date": "2026-12-02",
+    "jung_window_pairs": 1694,
+    "overlap_pairs": 1395,
+    "band": "m >= 16, 4m <= n <= floor(m^2/4)",
+    "additional_pairs_relative_to_jung_window_and_tran_B": "m >= 36, 4m+1 <= n <= floor(m^2/4)",
+    "verification_command": "python3 verify_prop43_regime.py",
+    "witness": "t = 2, h = floor(mn/2)",
+    "parity_independent_bound": "F > m/((m^2-1)n) >= max_{P_{m,n}} F",
+    "first_additional_pair": [
+      36,
+      145
+    ],
+    "first_additional_pair_excess": "224509827455/9638118342953865216"
+  },
   "searches": [
-    "Opened arXiv:2611.01492 source (Theorems A, B, C, Corollary 5.2, Lemma 3.2, Sec. 2.2 Hildebrand LMIs, Eq. (4.3) Prop. 4.3)",
-    "Opened arXiv:2611.01306 source (Eq. (2.3) K, K-tilde)",
-    "Opened trureturing FiveRowMaximumPurity.html and SixRowMaximumPurity.html (snapshot cf0f6fa, 2026-11-12)",
-    "Opened arXiv:1405.5853, arXiv:2410.22415, arXiv:2608.03390v2, and arXiv:2610.12000 abstract",
-    "Attempted Zenodo 24779903 and 24733683 (returned HTTP 403; stopped and did not bypass or cite)",
-    "Web searches through late 2026 for solutions to m=6, 6<=n<=22 or m>=53 square / quadratic-band Prop. 4.3 regimes"
+    "Compared the statement and prior results of PC-011173 with the six-row blueprint, Theorems 1.8 and 1.15, https://the-omega-institute.github.io/trureturing-mdbook/Blueprint/D5/S3/Quantum/Entanglement/AbsolutePPT/SixRowMaximumPurity.html",
+    "Checked the permutation criterion, the inner-polytope formula and Theorem C, Theorem B and Proposition 4.3 in https://arxiv.org/abs/2611.01492 and the two 3 by 3 assignments in https://arxiv.org/abs/2611.01306",
+    "Checked Jung's original DOI abstract at https://api.datacite.org/dois/10.5281/zenodo.24733683 and the public edition history at https://www.transoperability.com/research/110/"
   ],
-  "verification": "Independently verified end-to-end by verifier-2 (not solver-011173, zero imports from submission/): (1) verify_m6.py (1.18 s) and verify_prop43_regime.py (~1 s) both pass exit 0 on 1 core; (2) independent audit of Lemma A (H_v>=0) and Lemma B (k=2..6 row-Schur) confirms slot disjointness, Gershgorin bounds, and nonnegativity across 728 valid m=6 APPT spectra; (3) Lemma C degree-3 identities verified symbolically identical to 0 in sympy (d>=23) and n=22/23 crossover fractions match exactly; (4) independent zero-float exact-int/Fraction verifier checks all 17 certs (m6_n06..m6_n22.json.gz, 57 leaves, 189,983 bytes): complete binary-tree coverage of lam_1 >= (d+5)/(d+2)*lam_{d-1}, strictly positive integer residuals on all d(d+1)/2 monomials per leaf, and lambda-space identity cross-checks (12.03 s); (5) Theorem 2 verified via sympy + Fraction against arXiv:2611.01492 Eq. (4.3) and Lemma 3.2: all square m=3..52 have den(1+u)>0 and zero real roots in (1,inf), square m>=53 (t=(m+3)/2 and m/2) and quadratic band m>=16, 4m<=n<=floor(m^2/4) (t=2, h=floor(mn/2), both parities) have all-positive shifted polynomial coeffs, H_E and 200 random Hildebrand L_pi checks pass at (10,39),(11,40),(16,64),(53,53), and linear limit 1+4/alpha matches.",
-  "weakest_step": "This is a partial resolution of PC-011173: equality max_{APPT} F = max_{AS} F is closed for all m=6 (6<=n<=22 proved here in pure integer arithmetic; n>=68 in print via arXiv:2611.01492 Thm A/Cor 5.2; 23<=n<=67 relies on the Lean blueprint SixRowMaximumPurity.html whose page notes official required checks and merge remain pending). Still open: m in {7,8,9} (only exploratory numerical scans reported) and whether max_{APPT} F > max_{AS} F for any m>=10 (Theorem 2 refutes inner-polytope optimality Conj. 1.1, not equality with AS). Minor prose nits in solution.md (L72 0-indexed K-tilde swap wording, L82 B_+ intersection O_{6n}, L114 284 KB vs 185.5 KB raw bytes) do not affect any proof or certificate."
+  "verification": "python3 verify_m6.py checked 17 certificates (189,983 compressed bytes), 57 leaves and 284,796 integer residual coefficients. All were positive, with minimum 1,229,862,988,480 at n=13 and scale 10^16. The --table option reproduces Section 3. python3 audit_m6.py independently verified the residuals in eigenvalue coordinates and checked the printed table. python3 verify_prop43_regime.py verified the identities, sign tests, overlap counts, all 1,395 shared pairs at t=2 and h=floor(mn/2), rational witnesses and limits.",
+  "weakest_step": "Case 2 of Theorem 1 is computer-assisted. Its upper bound uses Lemmas A and B and exact coefficient checks on every leaf. The cited six-row threshold for n >= 23 is separate from this proof. Theorem 2 treats the inner-polytope benchmark only. Its linear scaling limit with h=mn/2 assumes a fixed rational alpha > 1, n=alpha*m integral and mn even."
 }
