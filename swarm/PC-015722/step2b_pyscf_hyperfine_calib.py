@@ -9,7 +9,7 @@ Step 2b for PC-015722:
     - Kendrick et al. (2026) OSTI 3029235 Table 1 stationary geometries (C2v min, bent min, CI min)
     - Our 2x2 DIM valence-bond spin-population model p_m * A_FC^atom (for trajectory ACF calibration!)
 
-Run with: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-015722/step2b_pyscf_hyperfine_calib.py
+Run with: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 step2b_pyscf_hyperfine_calib.py
 """
 
 import json
@@ -18,6 +18,9 @@ import os
 import time
 import numpy as np
 from pyscf import gto, dft
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(SCRIPT_DIR, "data")
 
 # Constants for exact nonrelativistic Fermi-contact formula:
 #   A_FC [MHz] = (2*pi/3) * alpha^2 * g_e * g_I * (m_e/m_p) * (Eh/h) * rho_s(R_nuc) [a0^-3]
@@ -168,7 +171,7 @@ def geom_linear(R_cm, theta_deg=0.0, r_krb=7.6986):
 
 
 def main():
-    os.makedirs("submission/PC-015722/data", exist_ok=True)
+    os.makedirs(DATA_DIR, exist_ok=True)
     print("=== Free-atom x2c-tzvpall & x2c-svpall FC calibration ===")
     atoms = {}
     for basis in ["x2c-svpall", "x2c-tzvpall"]:
@@ -277,9 +280,10 @@ def main():
         "basis_check_x2c_tzvpall": tz_rows,
         "calibration_rms_ratio_dft_over_dim": {"Rb": round(ratio_rb, 3), "K": round(ratio_k, 3)},
     }
-    with open("submission/PC-015722/data/step2b_pyscf_hyperfine.json", "w") as f:
+    out_path = os.path.join(DATA_DIR, "step2b_pyscf_hyperfine.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-015722/data/step2b_pyscf_hyperfine.json")
+    print(f"Saved {out_path}")
 
 
 if __name__ == "__main__":

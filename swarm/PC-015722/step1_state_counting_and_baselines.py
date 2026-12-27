@@ -13,7 +13,7 @@ Step 1 for PC-015722:
   4. External-field J-mixing thresholds (DC Stark, Zeeman, 1064 nm AC Stark leakage).
   5. Testable isotope and hyperfine-state predictions.
 
-Outputs: submission/PC-015722/data/step1_summary.json
+Outputs: data/step1_summary.json (relative to this script)
 """
 
 import json
@@ -23,6 +23,9 @@ import numpy as np
 from scipy import integrate, special
 from sympy.physics.wigner import clebsch_gordan
 from sympy import Rational
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(SCRIPT_DIR, "data")
 
 # Physical constants (SI & atomic units)
 H = 6.62607015e-34
@@ -336,20 +339,48 @@ def exact_spin_and_exchange_analysis():
     F2 = (Fx @ Fx + Fy @ Fy + Fz @ Fz).real
     Fz = Fz.real
 
-    # Check F eigenvalues
-    F_evals = np.linalg.eigvalsh(F2)
-    # Build projectors onto each F
+    # Also build total Rb+electron spin F_Rb = S + I_a + I_2 (conserved by Rb-only FC when m_I(K) is frozen)
+    FRbx = sum(embed(spin_ops_asc(s)[0], sl) for sl, s in [(0, 0.5), (1, 1.5), (3, 1.5)])
+    FRby = sum(embed(spin_ops_asc(s)[1], sl) for sl, s in [(0, 0.5), (1, 1.5), (3, 1.5)])
+    FRbz = sum(embed(spin_ops_asc(s)[2], sl) for sl, s in [(0, 0.5), (1, 1.5), (3, 1.5)])
+    FRb2 = (FRbx @ FRbx + FRby @ FRby + FRbz @ FRbz).real
+
+    # Explicit commutator verification: isotropic FC S.I_i strictly conserves F^2; Rb FC strictly conserves F_Rb^2
+    Sx, Sy, Sz = [embed(o, 0) for o in spin_ops_asc(0.5)]
+    Iax, Iay, Iaz = [embed(o, 1) for o in spin_ops_asc(1.5)]
+    I1x, I1y, I1z = [embed(o, 2) for o in spin_ops_asc(4.0)]
+    I2x, I2y, I2z = [embed(o, 3) for o in spin_ops_asc(1.5)]
+    SdotIa = (Sx @ Iax + Sy @ Iay + Sz @ Iaz).real
+    SdotI1 = (Sx @ I1x + Sy @ I1y + Sz @ I1z).real
+    SdotI2 = (Sx @ I2x + Sy @ I2y + Sz @ I2z).real
+    assert np.linalg.norm(SdotIa @ F2 - F2 @ SdotIa) < 1e-11
+    assert np.linalg.norm(SdotI1 @ F2 - F2 @ SdotI1) < 1e-11
+    assert np.linalg.norm(SdotI2 @ F2 - F2 @ SdotI2) < 1e-11
+    assert np.linalg.norm(SdotIa @ FRb2 - FRb2 @ SdotIa) < 1e-11
+    assert np.linalg.norm(SdotI2 @ FRb2 - FRb2 @ SdotI2) < 1e-11
+    # Note: S.(Ia+I2) commutes with P_spin, whereas S.(Ia-I2) anticommutes with P_spin
+    # (coupling e x sym <-> o x anti inside the physical bosonic P_tot = P_space * P_spin = +1 sector!)
+    assert np.linalg.norm((SdotIa + SdotI2) @ P - P @ (SdotIa + SdotI2)) < 1e-12
+    assert np.linalg.norm((SdotIa - SdotI2) @ P + P @ (SdotIa - SdotI2)) < 1e-12
+
+    # Build projectors onto each F and F_Rb
     F_vals = [0.5 + k for k in range(8)]  # 0.5 .. 7.5
+    evals_F, evecs_F = np.linalg.eigh(F2)
     n_F = {}
     proj_F = {}
     for F in F_vals:
-        # projector via eigenvalue mask
-        evals, evecs = np.linalg.eigh(F2)
-        mask = np.abs(evals - F * (F + 1)) < 1e-6
-        PF = evecs[:, mask] @ evecs[:, mask].T
+        mask = np.abs(evals_F - F * (F + 1)) < 1e-6
+        PF = evecs_F[:, mask] @ evecs_F[:, mask].T
         proj_F[F] = PF
         n_F[F] = int(round(np.trace(PF) / (2 * F + 1)))
     assert sum((2 * F + 1) * n_F[F] for F in F_vals) == 288
+
+    FRb_vals = [0.5, 1.5, 2.5, 3.5]
+    evals_FRb, evecs_FRb = np.linalg.eigh(FRb2)
+    proj_FRb = {}
+    for FRb in FRb_vals:
+        mask = np.abs(evals_FRb - FRb * (FRb + 1)) < 1e-6
+        proj_FRb[FRb] = evecs_FRb[:, mask] @ evecs_FRb[:, mask].T
 
     # Count sym and antisym states per (F, M_F)
     mf_counts = {}
@@ -416,10 +447,53 @@ def exact_spin_and_exchange_analysis():
 
         # Note: in Kendrick (2026) Table 2, rho_e = 58.3 K^-1, rho_o = 59.3 K^-1 (adiab); 70.5 / 71.4 (diab).
         # Here we report multiplicity factor relative to rho_0 = (rho_e + rho_o)/2.
-        # H1: Jr=0 strictly conserved (pure Fermi contact), fixed MF, per exch sector
-        H1_sym = mf_counts[MF]["sym"]
-        H1_anti = mf_counts[MF]["antisym"]
-        H1_eff_mean = w_sym * H1_sym + w_anti * H1_anti
+        #
+        # H1a: Rb-only isotropic Fermi contact (m_I(K) = mI1 frozen, J_r = 0):
+        #   Strictly conserves F_Rb = |S + I_a + I_2| and M_Rb = mFa + mI2!
+        P_mK = np.diag([1.0 if abs(b[2] - float(mI1)) < 1e-9 else 0.0 for b in basis])
+        P_MF = np.diag([1.0 if abs(b[0] + b[1] + b[2] + b[3] - MF) < 1e-9 else 0.0 for b in basis])
+        H1a_FRb_weighted = 0.0
+        H1a_FRb_Ptot_weighted = 0.0
+        H1a_FRb_by_FRb = {}
+        for FRb in FRb_vals:
+            PFRb = proj_FRb[FRb]
+            ns = int(round(np.trace(PFRb @ P_mK @ P_MF @ P_sym)))
+            na = int(round(np.trace(PFRb @ P_mK @ P_MF @ P_anti)))
+            ps = float(psi @ P_sym @ PFRb @ P_sym @ psi)
+            pa = float(psi @ P_anti @ PFRb @ P_anti @ psi)
+            if ps + pa > 1e-12:
+                H1a_FRb_by_FRb[str(FRb)] = {
+                    "P_sym": round(ps, 6), "P_anti": round(pa, 6),
+                    "n_sym": ns, "n_anti": na, "n_tot": ns + na,
+                }
+                H1a_FRb_weighted += ps * ns + pa * na
+                H1a_FRb_Ptot_weighted += (ps + pa) * (ns + na)
+        # Fixed-M_Rb count (m_I(K) frozen, requires an F_Rb-mixing term such as Zeeman):
+        H1a_MRb_sym = int(round(np.trace(P_mK @ P_MF @ P_sym)))
+        H1a_MRb_anti = int(round(np.trace(P_mK @ P_MF @ P_anti)))
+        H1a_MRb_weighted = w_sym * H1a_MRb_sym + w_anti * H1a_MRb_anti
+
+        # H1: Pure isotropic Fermi-contact mixing (Sum_i A_i S.I_i, J_r = 0):
+        #   Strictly conserves total spin F and M_F!
+        H1_Fcons_weighted = sum(
+            P_J_sym.get(str(F), 0.0) * n_F_sym[F] + P_J_anti.get(str(F), 0.0) * n_F_anti[F]
+            for F in F_vals
+        )
+        H1_Fcons_sym_mean = sum(P_J_sym.get(str(F), 0.0) * n_F_sym[F] for F in F_vals) / max(w_sym, 1e-12)
+        H1_Fcons_anti_mean = sum(P_J_anti.get(str(F), 0.0) * n_F_anti[F] for F in F_vals) / max(w_anti, 1e-12)
+        H1_Fcons_max_sector = max(
+            max(n_F_sym[F] if P_J_sym.get(str(F), 0.0) > 0 else 0,
+                n_F_anti[F] if P_J_anti.get(str(F), 0.0) > 0 else 0)
+            for F in F_vals
+        )
+        # Sensitivity bound when A_-(R) S.(Ia - I2) couples e x sym <-> o x anti inside P_tot = +1 (F still conserved!):
+        H1_Fcons_Ptot_weighted = sum(P_J.get(str(F), 0.0) * n_F[F] for F in F_vals)
+        H1_Fcons_Ptot_max = max(n_F[F] if P_J.get(str(F), 0.0) > 0 else 0 for F in F_vals)
+
+        # H1b: J_r = 0, fixed M_F (all F blocks with F >= |M_F| mixed; requires an F-mixing term such as Zeeman!)
+        H1b_MF_sym = mf_counts[MF]["sym"]
+        H1b_MF_anti = mf_counts[MF]["antisym"]
+        H1b_MF_weighted = w_sym * H1b_MF_sym + w_anti * H1b_MF_anti
 
         # H2: Jr in {0, 2}, J conserved (weak spin-rotation/tensor/NEQ)
         H2_by_J = {}
@@ -444,6 +518,10 @@ def exact_spin_and_exchange_analysis():
             P_J_anti.get(str(F), 0) * H2_by_J[str(F)]["antisym"]
             for F in F_vals if str(F) in H2_by_J
         )
+        H2_no_exch_weighted = sum(
+            P_J.get(str(F), 0) * H2_by_J[str(F)]["no_exch"]
+            for F in F_vals if str(F) in H2_by_J
+        )
         H3_weighted = sum(
             P_J_sym.get(str(F), 0) * H3_by_J[str(F)]["sym"] +
             P_J_anti.get(str(F), 0) * H3_by_J[str(F)]["antisym"]
@@ -460,6 +538,10 @@ def exact_spin_and_exchange_analysis():
             P_J.get(str(F), 0) * H3_by_J[str(F)]["no_exch"]
             for F in F_vals if str(F) in H3_by_J
         )
+        H3_no_exch_max_sector = max(
+            v["no_exch"] if P_J.get(jstr, 0) > 0 else 0.0
+            for jstr, v in H3_by_J.items()
+        )
 
         # H4: Magnetic field mixes ALL J in [|MF|, 15/2] (note Zeeman couples J <-> J+-1 at fixed M_J,
         # and can only reach J<=F_max from Jr=0 via spins unless Jr is also unconstrained, wait:
@@ -468,6 +550,7 @@ def exact_spin_and_exchange_analysis():
         H4_sym = sum(v["sym"] for v in H3_by_J.values())
         H4_anti = sum(v["antisym"] for v in H3_by_J.values())
         H4_weighted = w_sym * H4_sym + w_anti * H4_anti
+        H4_Ptot = H4_sym + H4_anti
 
         # Also check strict B-field + E-field (J <= J_max, fixed M_J, parity broken by E too -> factor 2 for parity!)
         def H5_mult(J_max, parity_broken=True):
@@ -480,6 +563,7 @@ def exact_spin_and_exchange_analysis():
                 "sym": round(s_tot * 180 * pf, 1),
                 "antisym": round(s_tot * 108 * pf, 1),
                 "weighted": round(s_tot * (w_sym * 180 + w_anti * 108) * pf, 1),
+                "P_tot_coupled": round(s_tot * 288 * pf, 1),
             }
 
         return {
@@ -487,15 +571,48 @@ def exact_spin_and_exchange_analysis():
             "Fa": Fa, "mFa": mFa, "mI1": mI1, "mI2": mI2, "M_tot": MF,
             "w_sym": round(w_sym, 6), "w_antisym": round(w_anti, 6),
             "P_J": P_J, "P_J_sym": P_J_sym, "P_J_anti": P_J_anti,
-            "H1_Jr0_FC_only": {"sym": H1_sym, "antisym": H1_anti, "weighted": round(H1_eff_mean, 2), "no_exch": mf_counts[MF]["total"]},
-            "H2_Jr0_2": {"weighted": round(H2_weighted, 2), "by_J": H2_by_J},
+            "H1a_Jr0_Rb_FC_FRb_conserved": {
+                "weighted": round(H1a_FRb_weighted, 4),
+                "P_tot_coupled_weighted": round(H1a_FRb_Ptot_weighted, 4),
+                "by_FRb": H1a_FRb_by_FRb,
+                "fixed_MRb_Zeeman_mixed": {
+                    "sym": H1a_MRb_sym, "antisym": H1a_MRb_anti,
+                    "weighted": round(H1a_MRb_weighted, 4),
+                    "P_tot_coupled": H1a_MRb_sym + H1a_MRb_anti,
+                },
+            },
+            "H1_Jr0_FC_F_conserved": {
+                "weighted": round(H1_Fcons_weighted, 4),
+                "sym_cond_mean": round(H1_Fcons_sym_mean, 4),
+                "anti_cond_mean": round(H1_Fcons_anti_mean, 4),
+                "max_single_sector": H1_Fcons_max_sector,
+                "P_tot_coupled_weighted": round(H1_Fcons_Ptot_weighted, 4),
+                "P_tot_coupled_max_sector": H1_Fcons_Ptot_max,
+            },
+            "H1b_Jr0_fixed_MF_F_mixed": {
+                "sym": H1b_MF_sym,
+                "antisym": H1b_MF_anti,
+                "weighted": round(H1b_MF_weighted, 4),
+                "P_tot_coupled": mf_counts[MF]["total"],
+            },
+            "H2_Jr0_2": {
+                "weighted": round(H2_weighted, 2),
+                "P_tot_coupled_weighted": round(H2_no_exch_weighted, 2),
+                "by_J": H2_by_J,
+            },
             "H3_all_Jr_J_conserved": {
                 "weighted": round(H3_weighted, 2),
-                "no_exch_weighted": round(H3_no_exch_weighted, 2),
+                "P_tot_coupled_weighted": round(H3_no_exch_weighted, 2),
                 "max_single_sector": round(H3_max_sector, 2),
+                "P_tot_coupled_max_sector": round(H3_no_exch_max_sector, 2),
                 "by_J": H3_by_J,
             },
-            "H4_B_mixes_J_up_to_15_2": {"sym": round(H4_sym, 2), "antisym": round(H4_anti, 2), "weighted": round(H4_weighted, 2)},
+            "H4_B_mixes_J_up_to_15_2": {
+                "sym": round(H4_sym, 2),
+                "antisym": round(H4_anti, 2),
+                "weighted": round(H4_weighted, 2),
+                "P_tot_coupled": round(H4_Ptot, 2),
+            },
             "H5_E_mixes_J_to_Jmax": {str(jm): H5_mult(jm, True) for jm in [10.5, 15.5, 20.5, 25.5, 30.5, 35.5, 40.5]},
         }
 
@@ -781,7 +898,7 @@ def open_channels_and_qdt(B_gauss_list=(0.0, 30.0, 300.0, 542.0), T_uK=0.48):
             "N_o_raw_total": N_o_L0 + N_o_all_evenL_raw,
             "N_o_eff_Lgt0_QDT": round(N_o_eff_L2, 4),
             "N_o_eff_total_QDT": round(N_o_eff_total, 4),
-            "note_high_L_exit_at_542G": "At 300-542 G, |m_Rb=3/2> exit energy exceeds L=2 barrier!",
+            "note_high_L_exit": "L=2 centrifugal barrier height is 83.2 uK; all L>=2 exit energies at 30-542 G (<=36.3 uK) remain sub-barrier.",
             "top_open_channels": sorted(open_pairs, key=lambda x: -x["E_exit_kHz"])[:12],
         }
 
@@ -932,7 +1049,7 @@ def isotope_and_hyperfine_table(tau0_per_exch_ns=3.38):
 
 
 def main():
-    os.makedirs("submission/PC-015722/data", exist_ok=True)
+    os.makedirs(DATA_DIR, exist_ok=True)
     print("=== 1. Reconciling Mayle (2012) & 3D quasiclassical baselines ===")
     mayle = reconcile_mayle_2012()
     print(f"Mayle 2012 repro Table 1 (vmax=25, nmax=100): rho_rv = {mayle['mayle_repro_vmax25_nmax100_rho_mKinv']} mK^-1 "
@@ -953,10 +1070,12 @@ def main():
     spin_data = exact_spin_and_exchange_analysis()
     nic = spin_data["entrances"]["nichols_2022"]
     print(f"Nichols 2022: w_sym={nic['w_sym']}, w_anti={nic['w_antisym']}, P_J={nic['P_J']}")
-    print(f"  H1 (Jr=0 FC only): {nic['H1_Jr0_FC_only']}")
-    print(f"  H2 (Jr<=2, J cons): weighted={nic['H2_Jr0_2']['weighted']}")
-    print(f"  H3 (all Jr, J cons): weighted={nic['H3_all_Jr_J_conserved']['weighted']}, max_sector={nic['H3_all_Jr_J_conserved']['max_single_sector']}")
-    print(f"  H4 (B mixes J<=15/2): {nic['H4_B_mixes_J_up_to_15_2']}")
+    print(f"  H1a (Jr=0 Rb FC, F_Rb cons): {nic['H1a_Jr0_Rb_FC_FRb_conserved']['weighted']} (P_tot={nic['H1a_Jr0_Rb_FC_FRb_conserved']['P_tot_coupled_weighted']}; fixed-M_Rb Zeeman: {nic['H1a_Jr0_Rb_FC_FRb_conserved']['fixed_MRb_Zeeman_mixed']['weighted']})")
+    print(f"  H1  (Jr=0 pure FC, F cons):  {nic['H1_Jr0_FC_F_conserved']}")
+    print(f"  H1b (Jr=0 fixed M_F, F mix): {nic['H1b_Jr0_fixed_MF_F_mixed']}")
+    print(f"  H2  (Jr<=2, J cons): weighted={nic['H2_Jr0_2']['weighted']} (P_tot={nic['H2_Jr0_2']['P_tot_coupled_weighted']})")
+    print(f"  H3  (all Jr, J cons): weighted={nic['H3_all_Jr_J_conserved']['weighted']} (P_tot={nic['H3_all_Jr_J_conserved']['P_tot_coupled_weighted']}), max_sector={nic['H3_all_Jr_J_conserved']['max_single_sector']}")
+    print(f"  H4  (B mixes J<=15/2): {nic['H4_B_mixes_J_up_to_15_2']}")
 
     print("\n=== 3. Exact open channels & QDT transmission ===")
     open_data = open_channels_and_qdt((0.0, 30.0, 300.0, 542.0))
@@ -982,17 +1101,26 @@ def main():
         no30 = open_data["B_fields"]["30G"]["N_o_eff_total_QDT"]
         summary_tau[label] = {
             "tau0_ns": tau0_ns,
-            "H1_Jr0_FC_us": round(tau0_ns * nic["H1_Jr0_FC_only"]["weighted"] / 1e3, 4),
+            "H1a_Jr0_RbFC_FRbcons_us": round(tau0_ns * nic["H1a_Jr0_Rb_FC_FRb_conserved"]["weighted"] / 1e3, 4),
+            "H1a_Jr0_RbFC_Ptot_us": round(tau0_ns * nic["H1a_Jr0_Rb_FC_FRb_conserved"]["P_tot_coupled_weighted"] / 1e3, 4),
+            "H1a_Jr0_fixedMRb_us": round(tau0_ns * nic["H1a_Jr0_Rb_FC_FRb_conserved"]["fixed_MRb_Zeeman_mixed"]["weighted"] / 1e3, 4),
+            "H1_Jr0_FC_Fcons_us": round(tau0_ns * nic["H1_Jr0_FC_F_conserved"]["weighted"] / 1e3, 4),
+            "H1_Jr0_FC_Fcons_Ptot_us": round(tau0_ns * nic["H1_Jr0_FC_F_conserved"]["P_tot_coupled_weighted"] / 1e3, 4),
+            "H1b_Jr0_fixedMF_Fmix_us": round(tau0_ns * nic["H1b_Jr0_fixed_MF_F_mixed"]["weighted"] / 1e3, 4),
+            "H1b_Jr0_fixedMF_Ptot_us": round(tau0_ns * nic["H1b_Jr0_fixed_MF_F_mixed"]["P_tot_coupled"] / 1e3, 4),
             "H2_Jr0_2_us": round(tau0_ns * nic["H2_Jr0_2"]["weighted"] / 1e3, 3),
             "H3_Jcons_No1_us": round(tau0_ns * nic["H3_all_Jr_J_conserved"]["weighted"] / 1e3, 3),
+            "H3_Jcons_Ptot_No1_us": round(tau0_ns * nic["H3_all_Jr_J_conserved"]["P_tot_coupled_weighted"] / 1e3, 3),
             "H3_Jcons_QDT_No_us": round(tau0_ns * nic["H3_all_Jr_J_conserved"]["weighted"] / no30 / 1e3, 3),
             "H3_max_sector_No1_us": round(tau0_ns * nic["H3_all_Jr_J_conserved"]["max_single_sector"] / 1e3, 3),
             "H4_Bmix_No1_us": round(tau0_ns * nic["H4_B_mixes_J_up_to_15_2"]["weighted"] / 1e3, 3),
+            "H4_Bmix_Ptot_No1_us": round(tau0_ns * nic["H4_B_mixes_J_up_to_15_2"]["P_tot_coupled"] / 1e3, 3),
             "H4_Bmix_QDT_No_us": round(tau0_ns * nic["H4_B_mixes_J_up_to_15_2"]["weighted"] / no30 / 1e3, 3),
             "Jmax_for_390us_No1": round(math.sqrt(390e3 / (tau0_ns * (0.625 * 180 + 0.375 * 108))) - 1.0, 1),
         }
-        print(f"  {label}: H1={summary_tau[label]['H1_Jr0_FC_us']} us, H3={summary_tau[label]['H3_Jcons_No1_us']} us "
-              f"(QDT N_o={no30}: {summary_tau[label]['H3_Jcons_QDT_No_us']} us), H4={summary_tau[label]['H4_Bmix_No1_us']} us, "
+        print(f"  {label}: H1(F cons)={summary_tau[label]['H1_Jr0_FC_Fcons_us']} us, H1b(fixed M_F)={summary_tau[label]['H1b_Jr0_fixedMF_Fmix_us']} us, "
+              f"H3={summary_tau[label]['H3_Jcons_No1_us']} us (P_tot={summary_tau[label]['H3_Jcons_Ptot_No1_us']} us), "
+              f"H4={summary_tau[label]['H4_Bmix_No1_us']} us (P_tot={summary_tau[label]['H4_Bmix_Ptot_No1_us']} us), "
               f"Jmax_needed={summary_tau[label]['Jmax_for_390us_No1']}")
 
     print("\n=== 6. Isotope and hyperfine predictions ===")
@@ -1009,9 +1137,10 @@ def main():
         "tau_rrkm_summary": summary_tau,
         "isotope_predictions": iso,
     }
-    with open("submission/PC-015722/data/step1_summary.json", "w") as f:
+    out_path = os.path.join(DATA_DIR, "step1_summary.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-015722/data/step1_summary.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

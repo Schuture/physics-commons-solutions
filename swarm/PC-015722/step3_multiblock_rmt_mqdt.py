@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Step 3 for PC-015722:
-  1. Analyze trajectory ACFs (submission/PC-015722/data/traj_*_acf.csv) to compute
+  1. Analyze trajectory ACFs (data/traj_*_acf.csv) to compute
      exact Feingold-Peres spectral densities S_A(omega) for:
        - Valence-bond Fermi-contact A_m^FC(t) (calibrated with PySCF step2b!)
        - Electric dipole moment d(t) (Stark J-mixing E_{Omega=1}(tau))
@@ -24,16 +24,20 @@ Step 3 for PC-015722:
        - Verify whether weak coupling to dark spin states ever produces an apparent 0.39 ms
          build-up / decay timescale in Nichols' intensity-step-off protocol!
 
-Outputs: submission/PC-015722/data/step3_summary.json
+Outputs: data/step3_summary.json (relative to this script)
 """
 
 import csv
+import gzip
 import json
 import math
 import os
 import numpy as np
 from scipy import integrate, linalg, optimize
 from scipy.stats import norm
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(SCRIPT_DIR, "data")
 
 H = 6.62607015e-34
 HBAR = H / (2.0 * math.pi)
@@ -46,6 +50,7 @@ DEBYE_TO_AU = 1.0 / 2.541746473
 DEBYE_TO_CM = 3.33564095198e-30
 MU_B = 9.2740100783e-24
 MU_N = 5.0507837461e-27
+G_S = 2.00231930436256
 ALPHA_FS = 1.0 / 137.035999084
 
 # Free-atom hyperfine constants (Hz)
@@ -202,7 +207,8 @@ def analyze_acfs(prefix, cal_rb=1.0, cal_k=1.0):
         },
         "omegas": {
             "at_spinfree_3.38ns": omegas_at_tau(3.38e-9),
-            "at_H1_FC_50ns": omegas_at_tau(50e-9),
+            "at_H1_Fcons_10.5ns": omegas_at_tau(10.52e-9),
+            "at_H1b_fixedMF_50ns": omegas_at_tau(50e-9),
             "at_H3_all_spin_Jr_2.0us": omegas_at_tau(2.0e-6),
             "at_H4_Bmix_17us": omegas_at_tau(17e-6),
             "at_exp_390us": omegas_at_tau(390e-6),
@@ -313,14 +319,24 @@ def validate_liu_2025(prefix, cal_rb=1.0, cal_k=1.0, tau_c_ns=0.54):
     P_10 = proj_rb(1, 0)
     P_1m1 = proj_rb(1, -1)
 
-    # Read saved trajectories
+    # Read saved trajectories (supports plain CSV or gzipped CSV)
     trajs = {}
-    with open(prefix + "_samples.csv") as f:
-        for row in csv.DictReader(f):
-            tid = int(row["traj"])
-            trajs.setdefault(tid, []).append((
-                float(row["t_ps"]), float(row["pRb1"]), float(row["pRb2"]), float(row["pK"])
-            ))
+    csv_path = prefix + "_samples.csv"
+    gz_path = prefix + "_samples.csv.gz"
+    if os.path.exists(csv_path):
+        with open(csv_path) as f:
+            for row in csv.DictReader(f):
+                tid = int(row["traj"])
+                trajs.setdefault(tid, []).append((
+                    float(row["t_ps"]), float(row["pRb1"]), float(row["pRb2"]), float(row["pK"])
+                ))
+    elif os.path.exists(gz_path):
+        with gzip.open(gz_path, "rt") as f:
+            for row in csv.DictReader(f):
+                tid = int(row["traj"])
+                trajs.setdefault(tid, []).append((
+                    float(row["t_ps"]), float(row["pRb1"]), float(row["pRb2"]), float(row["pK"])
+                ))
 
     # Propagate psi(t) along each trajectory up to t = tau_c (0.54 ns = 540 ps)
     # Note: in our saved trajectory, Rb_a is atom 0 and Rb_b is atom 1; symmetrize over swapping labels!
@@ -384,7 +400,10 @@ def validate_liu_2025(prefix, cal_rb=1.0, cal_k=1.0, tau_c_ns=0.54):
     Gamma_tot = Gamma_fgr_rb + Gamma_fgr_k
 
     # Mean populations over trajectories that lasted >= 100 ps (also bin by final time!)
-    avg = {k: round(float(np.mean([r[k] for r in res_list])), 4) for k in ["P_22", "P_21", "P_11", "P_10", "P_1m1", "t_end_ps"]}
+    if res_list:
+        avg = {k: round(float(np.mean([r[k] for r in res_list])), 4) for k in ["P_22", "P_21", "P_11", "P_10", "P_1m1", "t_end_ps"]}
+    else:
+        avg = None
     return {
         "n_trajs_propagated": len(res_list),
         "tau_c_target_ns": tau_c_ns,
@@ -396,46 +415,141 @@ def validate_liu_2025(prefix, cal_rb=1.0, cal_k=1.0, tau_c_ns=0.54):
     }
 
 
-def multiblock_rmt_simulation(S_pRb_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
+def _build_exact_MF_m5_2_operators():
+    """
+    Construct exact spin operators in the 28-state M_F = -5/2 subspace (J_r = 0) of
+    87Rb + 40K87Rb (S=1/2, Ia=3/2, I1=4, I2=3/2):
+      - Exact coupled-basis |I_Rb2, F_Rb; F=7/2, M_F=-5/2> (7 states: 4 sym + 3 anti)
+        with S.(Ia+I2), S.(Ia-I2), S.I1 matrices (verifying [H_FC, F^2] = 0 and S.(Ia+I2) diagonal)
+      - Exact adjacent-F Zeeman S_z pair RMS between the 6 sym F-blocks [3,4,4,3,2,1] (F=2.5..7.5).
+    """
+    mS_v = [-0.5, 0.5]
+    mIa_v = [-1.5, -0.5, 0.5, 1.5]
+    mI1_v = [float(x) for x in range(-4, 5)]
+    mI2_v = [-1.5, -0.5, 0.5, 1.5]
+    sub = [(ms, ma, m1, m2) for ms in mS_v for ma in mIa_v for m1 in mI1_v for m2 in mI2_v
+           if abs(ms + ma + m1 + m2 + 2.5) < 1e-9]
+    idx = {b: i for i, b in enumerate(sub)}
+    dim = len(sub)
+    assert dim == 28
+
+    def build_IdotJ(sl1, sl2):
+        s1 = [0.5, 1.5, 4.0, 1.5][sl1]
+        s2 = [0.5, 1.5, 4.0, 1.5][sl2]
+        M = np.zeros((dim, dim))
+        for i, b in enumerate(sub):
+            m1, m2 = b[sl1], b[sl2]
+            M[i, i] += m1 * m2
+            if m1 < s1 and m2 > -s2:
+                nb = list(b); nb[sl1] = m1 + 1.0; nb[sl2] = m2 - 1.0
+                j = idx.get(tuple(nb))
+                if j is not None:
+                    M[j, i] += 0.5 * math.sqrt(s1 * (s1 + 1) - m1 * (m1 + 1)) * math.sqrt(s2 * (s2 + 1) - m2 * (m2 - 1))
+            if m1 > -s1 and m2 < s2:
+                nb = list(b); nb[sl1] = m1 - 1.0; nb[sl2] = m2 + 1.0
+                j = idx.get(tuple(nb))
+                if j is not None:
+                    M[j, i] += 0.5 * math.sqrt(s1 * (s1 + 1) - m1 * (m1 - 1)) * math.sqrt(s2 * (s2 + 1) - m2 * (m2 + 1))
+        return M
+
+    SdotIa = build_IdotJ(0, 1)
+    SdotI1 = build_IdotJ(0, 2)
+    SdotI2 = build_IdotJ(0, 3)
+    IRb2 = np.eye(dim) * (1.5 * 2.5 * 2.0) + 2.0 * build_IdotJ(1, 3)
+    FRb2 = np.eye(dim) * (0.5 * 1.5 + 1.5 * 2.5 * 2.0) + 2.0 * (SdotIa + SdotI2 + build_IdotJ(1, 3))
+    F2 = np.eye(dim) * (0.5 * 1.5 + 1.5 * 2.5 + 4.0 * 5.0 + 1.5 * 2.5)
+    for a in range(4):
+        for b in range(a + 1, 4):
+            F2 += 2.0 * build_IdotJ(a, b)
+    P = np.zeros((dim, dim))
+    for i, (ms, ma, m1, m2) in enumerate(sub):
+        P[idx[(ms, m2, m1, ma)], i] = 1.0
+    Sz = np.diag([b[0] for b in sub])
+
+    # Verify exact selection rules: isotropic FC strictly conserves F^2!
+    assert np.linalg.norm(SdotIa @ F2 - F2 @ SdotIa) < 1e-11
+    assert np.linalg.norm(SdotI2 @ F2 - F2 @ SdotI2) < 1e-11
+    assert np.linalg.norm(SdotI1 @ F2 - F2 @ SdotI1) < 1e-11
+
+    # Coupled basis |I_Rb2, F_Rb; F=7/2, M_F=-5/2>
+    evals_F, evecs_F = np.linalg.eigh(F2)
+    mask35 = np.abs(evals_F - 3.5 * 4.5) < 1e-6
+    U35 = evecs_F[:, mask35]
+    _, V35 = np.linalg.eigh(U35.T @ (IRb2 + 0.01 * FRb2) @ U35)
+    B35 = U35 @ V35
+    lbl35 = []
+    for k in range(B35.shape[1]):
+        v = B35[:, k]
+        ir = round(-0.5 + math.sqrt(0.25 + float(v @ IRb2 @ v)), 1)
+        fr = round(-0.5 + math.sqrt(0.25 + float(v @ FRb2 @ v)), 1)
+        p = int(round(float(v @ P @ v)))
+        lbl35.append((ir, fr, p))
+    Sp_35 = B35.T @ (SdotIa + SdotI2) @ B35
+    Sm_35 = B35.T @ (SdotIa - SdotI2) @ B35
+    SK_35 = B35.T @ SdotI1 @ B35
+    # Verify S.(Ia+I2) is strictly diagonal in |I_Rb2, F_Rb; F=7/2>
+    assert np.linalg.norm(Sp_35 - np.diag(np.diag(Sp_35))) < 1e-11
+
+    # Adjacent-F Zeeman S_z pair RMS in sym sector (F = 2.5, 3.5, 4.5, 5.5, 6.5, 7.5)
+    _, U_FP = np.linalg.eigh(F2 + 0.01 * P)
+    F_lbl = [round(-0.5 + math.sqrt(0.25 + float(U_FP[:, k] @ F2 @ U_FP[:, k])), 1) for k in range(dim)]
+    P_lbl = [int(round(float(U_FP[:, k] @ P @ U_FP[:, k]))) for k in range(dim)]
+    Sz_U = U_FP.T @ Sz @ U_FP
+    F_list = [2.5, 3.5, 4.5, 5.5, 6.5, 7.5]
+    sym_weights = [len([k for k in range(dim) if F_lbl[k] == F and P_lbl[k] == 1]) for F in F_list]
+    assert sym_weights == [3, 4, 4, 3, 2, 1]
+    sz_pair_rms = []
+    for idx_F in range(len(F_list) - 1):
+        F1, F2_val = F_list[idx_F], F_list[idx_F + 1]
+        i1 = [k for k in range(dim) if F_lbl[k] == F1 and P_lbl[k] == 1]
+        i2 = [k for k in range(dim) if F_lbl[k] == F2_val and P_lbl[k] == 1]
+        blk = Sz_U[np.ix_(i1, i2)]
+        sz_pair_rms.append(float(math.sqrt(np.mean(blk ** 2))))
+
+    return {
+        "F35_labels": lbl35,
+        "F35_Sm": Sm_35,
+        "F35_SK": SK_35,
+        "sym_F_weights": sym_weights,
+        "sym_Sz_pair_rms": sz_pair_rms,
+    }
+
+
+def multiblock_rmt_simulation(S_pRb_s, S_pDiff_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
                               tau0_ns=3.38, cal_rb=1.0, cal_k=1.0,
                               N_per_state=20, n_real=40, seed=123):
     """
-    Construct the actual multi-block GOE Random Matrix Hamiltonian for the J = 2.5, sym sector
-    (Wait: to keep exact block matrix diagonalization fast on 1 core, we group states into the
-    exact angular-momentum manifolds:
-      (1) FC-coupled F blocks at J_r = 0 (no J_r breaking)
-      (2) Full (J_r = 0, 1, 2, 3, 4) blocks coupled by FC + SR(lambda_SR) + NEQ/dip + Stark(E) + Zeeman(B)
-    We measure:
-      - Brody parameter eta of nearest-neighbor level spacings
-      - Eigenvector inverse participation ratio N_eff = <(sum |c_i|^4)^-1>
-      - Effective DOS enhancement n = rho_eff / rho_0 from stretched Wigner-Smith time delay P_0(n t)/n!
+    Construct exact symmetry-respecting multi-block GOE Random Matrix Hamiltonians:
+      (1) Within-F Fermi-contact mixing at J_r = 0 (exact F = 7/2 block, M_F = -5/2):
+          tests both fixed-P_spin (4 sym states, coupled only by K FC since S.(Ia+I2) is diagonal)
+          and full bosonic P_tot = +1 (4 sym + 3 anti = 7 states, adding A_- S.(Ia-I2)).
+      (2) Between-F Zeeman mixing at J_r = 0 across the exact 6 sym F-blocks [3,4,4,3,2,1]
+          (F = 2.5..7.5, M_F = -5/2, sum = 17) coupled ONLY between adjacent F blocks (Delta F = +-1)
+          by g_S mu_B B S_z at B = 0 G (exact F-conservation control), 30 G, and 300 G,
+          with completeness-preserving Lorentzian rovibrational overlap (Gamma_ov = d_0 and 1 GHz).
+      (3) K-only FC mixing across m_I(K) blocks at generous tau = 4 tau_0 = 13.5 ns.
+      (4) J_r = 0..4 mixing sweep (NEQ + dipolar + SR(lambda_SR) + DC Stark) at both
+          tau_ref = 17 tau_0 = 57.5 ns (generous H1b upper bound) and 4 tau_0 = 13.5 ns (max single-F H1).
     """
     rng = np.random.default_rng(seed)
-    # Build representative 5-block model for J_r = 0, 1, 2, 3, 4 (at fixed J, M_J, parity=+1, sym sector),
-    # with block degeneracies proportional to (2*J_r+1)/2 (parity-projected):
-    #   J_r=0: w=1, J_r=1: w=1.5, J_r=2: w=2.5, J_r=3: w=3.5, J_r=4: w=4.5  (sum = 13)
-    # Plus separate test of 8 F-blocks inside J_r = 0 (testing FC mixing completeness!)
-    rho0 = (tau0_ns * 1e-9) / (2.0 * math.pi * HBAR)
+    spin_ops = _build_exact_MF_m5_2_operators()
+    tau0_s = tau0_ns * 1e-9
+    d0_MHz = 1.0 / (tau0_s * 1e6)
+    rho0_MHz = 1.0 / d0_MHz
 
     def make_goe(dim, rho):
-        # Standard GOE with mean level spacing d = 1/rho in center of semicircle:
-        # For N x N GOE with off-diag std sigma, semicircle radius R = 2 sigma sqrt(N),
-        # density at E=0 is rho(0) = N / (pi R) * 2 = sqrt(N) / (pi sigma) -> sigma = sqrt(N) / (pi rho)!
         A = rng.standard_normal((dim, dim))
         H_mat = 0.5 * (A + A.T) / math.sqrt(2.0)
         sigma = math.sqrt(dim) / (math.pi * rho)
-        # Diagonalize so we work in block eigenbasis (diagonal H_b, Gaussian couplings C_{bb'}!)
         evals = np.linalg.eigvalsh(H_mat * sigma)
         return evals
 
     def brody_eta(evals):
-        # Take middle 50% of spectrum
         lo = len(evals) // 4
         hi = 3 * len(evals) // 4
         ev = np.sort(evals[lo:hi])
         sp = np.diff(ev)
         sp = sp / np.mean(sp)
-        # MLE fit to Brody distribution P_eta(s) = c*(1+eta)*s^eta*exp(-c*s^(eta+1))
         def nll(eta):
             eta = float(eta)
             if eta < 0.0 or eta > 1.5:
@@ -447,13 +561,11 @@ def multiblock_rmt_simulation(S_pRb_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
         return float(res.x)
 
     def run_blocks(block_weights, couple_fn, tau_ref_ns, n_real_loc):
-        # Normalize dims: smallest block has N_per_state levels
         dims = [max(4, int(round(N_per_state * w))) for w in block_weights]
         tot_dim = sum(dims)
         offsets = np.cumsum([0] + dims[:-1])
         rho_ref = (tau_ref_ns * 1e-9) / (2.0 * math.pi * HBAR)
         rhos = [rho_ref * (d / N_per_state) for d in dims]
-        # Coupling vector w_0 couples ONLY to block 0 (entrance channel) with Weisskopf variance 1/(2*pi*rho_0)
         w0_std = 1.0 / math.sqrt(2.0 * math.pi * rhos[0])
         etas, iprs, delays = [], [], []
         for _ in range(n_real_loc):
@@ -464,16 +576,12 @@ def multiblock_rmt_simulation(S_pRb_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
             couple_fn(H_tot, dims, offsets, rhos, rho_ref, rng)
             ev, evec = np.linalg.eigh(H_tot)
             etas.append(brody_eta(ev))
-            # Mean participation ratio of eigenstates (normalized by tot_dim)
             ipr = 1.0 / np.sum(evec ** 4, axis=0)
             mid = slice(tot_dim // 4, 3 * tot_dim // 4)
             iprs.append(float(np.mean(ipr[mid])))
-            # Wigner-Smith time delay at E=0 (center of spectrum) using exact Man et al. Eq. (25)
             w_vec = np.zeros(tot_dim)
             w_vec[:dims[0]] = rng.standard_normal(dims[0]) * w0_std
-            # Transform w_vec to eigenbasis: u = evec^T @ w_vec
             u = evec.T @ w_vec
-            # Evaluate at 20 random energies near E=0 (within +- 5/rho_ref) to sample distribution
             E_samp = rng.uniform(-0.2, 0.2, size=20) * (dims[0] / rhos[0]) * 0.1
             for Es in E_samp:
                 denom = Es - ev
@@ -482,8 +590,6 @@ def multiblock_rmt_simulation(S_pRb_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
                 tau_ws = num / (1.0 + K * K)
                 delays.append(tau_ws / (tau_ref_ns * 1e-9))
         delays = np.array(delays)
-        # Fit median of log(delay) relative to uncoupled block-0 reference (exact theoretical ratio!)
-        # For 1-channel GOE with x=1, median(tau/tau_RRKM) ~ 0.67 (we compute uncoupled too directly!)
         return {
             "dims": dims,
             "tot_dim": tot_dim,
@@ -496,32 +602,154 @@ def multiblock_rmt_simulation(S_pRb_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
             "mean_log_tau": round(float(np.mean(np.log10(np.maximum(delays, 1e-12)))), 3),
         }
 
-    # --- Test A: FC mixing across spin manifolds inside J_r = 0 (fixed M_F=-5/2, sym sector: 17 spin states grouped by F=2.5..6.5) ---
-    # Exact F multiplicities for M_F=-5/2 in sym sector (from step1: total=17):
-    # Just use 5 F-blocks (F=2.5,3.5,4.5,5.5,6.5) with weights [4,4,4,3,2] (sum=17)
     A_rb = cal_rb * A_RB87_HZ
     A_k = cal_k * A_K40_HZ
-    S_H_fc = (2.0 * math.pi) ** 2 * ((A_rb ** 2) * S_pRb_s + (A_k ** 2) * S_pK_s) * (HBAR ** 2)
+    A_rb_MHz = A_rb / 1e6
+    A_k_MHz = A_k / 1e6
+    S_pMinus_s = 0.25 * S_pDiff_s
+    std_Am_MHz = math.sqrt((2.0 * math.pi / tau0_s) * (A_rb_MHz ** 2) * S_pMinus_s)
+    std_AK_MHz = math.sqrt((2.0 * math.pi / tau0_s) * (A_k_MHz ** 2) * S_pK_s)
 
-    def fc_coupler(H_tot, dims, offsets, rhos, rho_ref, rng):
-        # Coupling between adjacent F blocks (Delta F = 0, +-1):
-        # Var = S_H_fc / (hbar * rho_ref) (divided by number of coupled channels ~ 2)
-        for b in range(len(dims) - 1):
-            d1, d2 = dims[b], dims[b + 1]
-            o1, o2 = offsets[b], offsets[b + 1]
-            std = math.sqrt(S_H_fc / (HBAR * rho_ref * 2.0))
-            C = rng.standard_normal((d1, d2)) * std
-            H_tot[o1:o1+d1, o2:o2+d2] = C
-            H_tot[o2:o2+d2, o1:o1+d1] = C.T
+    # --- Test A1: Exact within-F Fermi-contact mixing at J_r = 0 (F = 7/2, M_F = -5/2) ---
+    def run_within_F35(include_Am):
+        lbl35 = spin_ops["F35_labels"]
+        Sm_35 = spin_ops["F35_Sm"]
+        SK_35 = spin_ops["F35_SK"]
+        ids = list(range(len(lbl35))) if include_Am else [k for k in range(len(lbl35)) if lbl35[k][2] == 1]
+        nb = len(ids)
+        N = N_per_state
+        tot_dim = nb * N
+        w0_std = 1.0 / math.sqrt(2.0 * math.pi * rho0_MHz)
+        etas, iprs, delays, delays_unc = [], [], [], []
+        for _ in range(n_real):
+            H_tot = np.zeros((tot_dim, tot_dim))
+            ev0 = None
+            for bi in range(nb):
+                ev = make_goe(N, rho0_MHz)
+                if bi == 0:
+                    ev0 = ev
+                H_tot[bi*N:(bi+1)*N, bi*N:(bi+1)*N] = np.diag(ev)
+            for bi in range(nb):
+                for bj in range(bi + 1, nb):
+                    si, sj = ids[bi], ids[bj]
+                    var = (SK_35[si, sj] * std_AK_MHz) ** 2
+                    if include_Am:
+                        var += (Sm_35[si, sj] * std_Am_MHz) ** 2
+                    if var > 1e-18:
+                        C = rng.standard_normal((N, N)) * math.sqrt(var)
+                        H_tot[bi*N:(bi+1)*N, bj*N:(bj+1)*N] = C
+                        H_tot[bj*N:(bj+1)*N, bi*N:(bi+1)*N] = C.T
+            ev, evec = np.linalg.eigh(H_tot)
+            etas.append(brody_eta(ev))
+            ipr = 1.0 / np.sum(evec ** 4, axis=0)
+            mid = slice(tot_dim // 4, 3 * tot_dim // 4)
+            iprs.append(float(np.mean(ipr[mid])))
+            g0 = rng.standard_normal(N) * w0_std
+            w_vec = np.zeros(tot_dim)
+            w_vec[:N] = g0
+            u = evec.T @ w_vec
+            E_samp = rng.uniform(-0.2, 0.2, size=20) * (N * d0_MHz) * 0.1
+            for Es in E_samp:
+                d1 = Es - ev
+                K1 = 0.5 * np.sum(u * u / d1)
+                delays.append((d0_MHz / (2.0 * math.pi)) * np.sum(u * u / (d1 * d1)) / (1.0 + K1 * K1))
+                d2 = Es - ev0
+                K2 = 0.5 * np.sum(g0 * g0 / d2)
+                delays_unc.append((d0_MHz / (2.0 * math.pi)) * np.sum(g0 * g0 / (d2 * d2)) / (1.0 + K2 * K2))
+        delays = np.array(delays)
+        delays_unc = np.array(delays_unc)
+        return {
+            "n_spin_states": nb,
+            "tot_dim": tot_dim,
+            "brody_eta": round(float(np.mean(etas)), 3),
+            "brody_eta_std": round(float(np.std(etas)), 3),
+            "IPR_N_eff": round(float(np.mean(iprs)), 2),
+            "frac_mixed": round(float(np.mean(iprs)) / tot_dim, 3),
+            "median_tau_over_tau0": round(float(np.median(delays)), 3),
+            "p90_tau_over_tau0": round(float(np.percentile(delays, 90)), 3),
+            "ratio_median_tau_to_uncoupled": round(float(np.median(delays)) / float(np.median(delays_unc)), 2),
+        }
 
-    fc_only = run_blocks([4, 4, 4, 3, 2], fc_coupler, tau0_ns, n_real)
-    # Reference uncoupled
-    uncoupled_fc = run_blocks([4, 4, 4, 3, 2], lambda *a: None, tau0_ns, n_real)
-    fc_only["ratio_median_tau_to_uncoupled"] = round(fc_only["median_tau_over_tau0"] / uncoupled_fc["median_tau_over_tau0"], 2)
+    fc_within_F = {
+        "F3p5_sym_only_4states_K_FC": run_within_F35(include_Am=False),
+        "F3p5_Ptot_7states_RbAm_plus_K": run_within_F35(include_Am=True),
+    }
 
-    # --- Test A2: K-nucleus-only FC mixing (m_IK = -4 -> -3, -2, -1; 4 equal blocks of Rb-scrambled ~4 states!) ---
+    # --- Test A2: Between-F Zeeman mixing at J_r = 0 across exact 6 sym F-blocks [3,4,4,3,2,1] ---
+    # Replaces the erroneous FC_mixing_Jr0 test (contact interaction has zero matrix elements between F blocks!).
+    # Uses exact adjacent-F S_z pair RMS and completeness-preserving Lorentzian overlap L(dE; Gamma_ov):
+    #   <|C_{ab}|^2> = (g_S mu_B B / h)^2 * pair_rms^2 * d_0 * L(E_a - E_b; Gamma_ov).
+    def run_zeeman_F_mixing(B_G, Gamma_ov_MHz):
+        weights = spin_ops["sym_F_weights"]  # [3, 4, 4, 3, 2, 1], sum = 17
+        pair_rms = spin_ops["sym_Sz_pair_rms"]
+        dims = [N_per_state * w for w in weights]
+        tot_dim = sum(dims)
+        offsets = np.cumsum([0] + dims[:-1])
+        rhos = [rho0_MHz * w for w in weights]
+        zeeman_MHz = G_S * MU_B * (B_G * 1e-4) / H / 1e6
+        w0_std = 1.0 / math.sqrt(2.0 * math.pi * rhos[0])
+        etas, iprs, delays, delays_unc = [], [], [], []
+        for _ in range(n_real):
+            H_tot = np.zeros((tot_dim, tot_dim))
+            evs_blk = []
+            for b, (d, off, rh) in enumerate(zip(dims, offsets, rhos)):
+                ev = make_goe(d, rh)
+                evs_blk.append(ev)
+                H_tot[off:off+d, off:off+d] = np.diag(ev)
+            if B_G > 0.0:
+                for b in range(len(dims) - 1):
+                    d1, d2 = dims[b], dims[b + 1]
+                    o1, o2 = offsets[b], offsets[b + 1]
+                    dE = evs_blk[b][:, None] - evs_blk[b + 1][None, :]
+                    L_prof = (1.0 / math.pi) * (0.5 * Gamma_ov_MHz) / (dE * dE + (0.5 * Gamma_ov_MHz) ** 2)
+                    var_mat = (zeeman_MHz * pair_rms[b]) ** 2 * d0_MHz * L_prof
+                    C = rng.standard_normal((d1, d2)) * np.sqrt(var_mat)
+                    H_tot[o1:o1+d1, o2:o2+d2] = C
+                    H_tot[o2:o2+d2, o1:o1+d1] = C.T
+            ev, evec = np.linalg.eigh(H_tot)
+            etas.append(brody_eta(ev))
+            ipr = 1.0 / np.sum(evec ** 4, axis=0)
+            mid = slice(tot_dim // 4, 3 * tot_dim // 4)
+            iprs.append(float(np.mean(ipr[mid])))
+            g0 = rng.standard_normal(dims[0]) * w0_std
+            w_vec = np.zeros(tot_dim)
+            w_vec[:dims[0]] = g0
+            u = evec.T @ w_vec
+            E_samp = rng.uniform(-0.2, 0.2, size=20) * (dims[0] / rhos[0]) * 0.1
+            for Es in E_samp:
+                d1 = Es - ev
+                K1 = 0.5 * np.sum(u * u / d1)
+                delays.append((d0_MHz / (2.0 * math.pi)) * np.sum(u * u / (d1 * d1)) / (1.0 + K1 * K1))
+                d2 = Es - evs_blk[0]
+                K2 = 0.5 * np.sum(g0 * g0 / d2)
+                delays_unc.append((d0_MHz / (2.0 * math.pi)) * np.sum(g0 * g0 / (d2 * d2)) / (1.0 + K2 * K2))
+        delays = np.array(delays)
+        delays_unc = np.array(delays_unc)
+        return {
+            "B_G": B_G,
+            "Gamma_ov_MHz": round(Gamma_ov_MHz, 1),
+            "dims": dims,
+            "tot_dim": tot_dim,
+            "brody_eta": round(float(np.mean(etas)), 3),
+            "brody_eta_std": round(float(np.std(etas)), 3),
+            "IPR_N_eff": round(float(np.mean(iprs)), 2),
+            "frac_mixed": round(float(np.mean(iprs)) / tot_dim, 3),
+            "median_tau_over_tau0": round(float(np.median(delays)), 2),
+            "ratio_median_tau_to_uncoupled_F2p5": round(float(np.median(delays)) / float(np.median(delays_unc)), 2),
+            "max_ratio_full_sym_MF": round(17.0 / 3.0, 2),
+        }
+
+    zeeman_F = {
+        "B0G_control_F_conserved": run_zeeman_F_mixing(0.0, d0_MHz),
+        "B30G_Gamma_d0": run_zeeman_F_mixing(30.0, d0_MHz),
+        "B30G_Gamma_1GHz": run_zeeman_F_mixing(30.0, 1000.0),
+        "B300G_Gamma_d0": run_zeeman_F_mixing(300.0, d0_MHz),
+        "B300G_Gamma_1GHz": run_zeeman_F_mixing(300.0, 1000.0),
+    }
+
+    # --- Test A3: K-nucleus-only FC mixing across m_I(K) blocks (generous 4*tau0 = 13.5 ns single-F upper bound) ---
     S_H_fc_k = (2.0 * math.pi) ** 2 * (A_k ** 2) * S_pK_s * (HBAR ** 2)
-    tau_Rb_only_ns = 4.0 * tau0_ns  # 4 sym states with m_IK=-4 frozen (~13.5 ns)
+    tau_Rb_only_ns = 4.0 * tau0_ns  # max single-F sym sector (4 states, 13.5 ns) upper bound
     def k_coupler(H_tot, dims, offsets, rhos, rho_ref, rng):
         for b in range(len(dims) - 1):
             d1, d2 = dims[b], dims[b + 1]
@@ -535,13 +763,36 @@ def multiblock_rmt_simulation(S_pRb_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
     k_only["ratio_median_tau_to_uncoupled"] = round(k_only["median_tau_over_tau0"] / k_unc["median_tau_over_tau0"], 2)
     k_only["Omega_K_at_13p5ns"] = round(math.sqrt(4.0 * math.pi * tau_Rb_only_ns * 1e-9 * (A_k ** 2) * S_pK_s), 4)
 
-    # --- Test B: J_r mixing (J_r = 0, 1, 2, 3, 4; already assuming FC scrambled inside each J_r -> tau_ref = 17 * tau0_ns!) ---
+    # --- Test B: J_r mixing (J_r = 0, 1, 2, 3, 4; generous upper bound assuming full fixed-M_F H1b sym mixing -> tau_ref = 17 * tau0_ns!) ---
     tau_Jr0_ns = 17.0 * tau0_ns
     c_neq_rb = abs(EQQ_RB_HZ) * H * math.sqrt(math.pi / 10.0)
     S_H_neq = (c_neq_rb ** 2) * S_Y2_s
     S_H_dip = (10e6 * H) ** 2 * S_Y2_s
     S_H_sr = S_SR_rad_s * (HBAR ** 2)
     S_d_SI = S_d_D2_ps * (DEBYE_TO_CM ** 2) * 1e-12
+
+    def make_jr_coupler(lam_sr, E_Vcm, lbl):
+        def jr_coupler(H_tot, dims, offsets, rhos, rho_ref, rng):
+            if lbl == "uncoupled":
+                return
+            for b1 in range(len(dims)):
+                for b2 in range(b1 + 1, len(dims)):
+                    dj = b2 - b1
+                    var = 0.0
+                    if dj in (1, 2):
+                        var += (S_H_neq + S_H_dip) / (HBAR * rho_ref * 4.0)
+                    if dj == 1:
+                        var += (lam_sr ** 2) * S_H_sr / (HBAR * rho_ref * 4.0)
+                        if E_Vcm > 0:
+                            E_SI = E_Vcm * 100.0
+                            var += (E_SI ** 2) * S_d_SI / (HBAR * rho_ref * 3.0)
+                    if var > 0:
+                        d1, d2 = dims[b1], dims[b2]
+                        o1, o2 = offsets[b1], offsets[b2]
+                        C = rng.standard_normal((d1, d2)) * math.sqrt(var)
+                        H_tot[o1:o1+d1, o2:o2+d2] = C
+                        H_tot[o2:o2+d2, o1:o1+d1] = C.T
+        return jr_coupler
 
     jr_sweep = {}
     for label, lam_sr, E_Vcm in [
@@ -552,73 +803,81 @@ def multiblock_rmt_simulation(S_pRb_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
         ("SR_100x_E0", 100.0, 0.0),
         ("SR_1x_E17", 1.0, 17.0),
         ("SR_1x_E343", 1.0, 343.0),
-        ("SR_1x_E343_d3x", 1.0, 343.0 * 3.0),  # effective 3x dipole (~1.7 D) sensitivity at E=343 V/cm!
+        ("SR_1x_E343_d3x", 1.0, 343.0 * 3.0),
     ]:
-        def jr_coupler(H_tot, dims, offsets, rhos, rho_ref, rng, _lam=lam_sr, _E=E_Vcm, _lbl=label):
-            if _lbl == "uncoupled":
-                return
-            for b1 in range(len(dims)):
-                for b2 in range(b1 + 1, len(dims)):
-                    dj = b2 - b1
-                    var = 0.0
-                    # Rank-2 NEQ + dipolar (dj = 1, 2)
-                    if dj in (1, 2):
-                        var += (S_H_neq + S_H_dip) / (HBAR * rho_ref * 4.0)
-                    # Rank-1 SR (dj = 1) + DC Stark (dj = 1)
-                    if dj == 1:
-                        var += (_lam ** 2) * S_H_sr / (HBAR * rho_ref * 4.0)
-                        if _E > 0:
-                            E_SI = _E * 100.0
-                            var += (E_SI ** 2) * S_d_SI / (HBAR * rho_ref * 3.0)
-                    if var > 0:
-                        d1, d2 = dims[b1], dims[b2]
-                        o1, o2 = offsets[b1], offsets[b2]
-                        C = rng.standard_normal((d1, d2)) * math.sqrt(var)
-                        H_tot[o1:o1+d1, o2:o2+d2] = C
-                        H_tot[o2:o2+d2, o1:o1+d1] = C.T
-
-        r = run_blocks([1.0, 1.5, 2.5, 3.5, 4.5], jr_coupler, tau_Jr0_ns, n_real)
+        r = run_blocks([1.0, 1.5, 2.5, 3.5, 4.5], make_jr_coupler(lam_sr, E_Vcm, label), tau_Jr0_ns, n_real)
         jr_sweep[label] = r
     u_med = jr_sweep["uncoupled"]["median_tau_over_tau0"]
     for label, r in jr_sweep.items():
         r["ratio_median_tau_to_uncoupled"] = round(r["median_tau_over_tau0"] / u_med, 2)
 
+    # Also check J_r mixing at the corrected F-conserved H1 baseline (max single-F sym sector: 4 * tau0 = 13.5 ns)
+    jr_sweep_Fcons = {}
+    for label, lam_sr, E_Vcm in [
+        ("uncoupled", 0.0, 0.0),
+        ("SR_1x_E0", 1.0, 0.0),
+        ("SR_100x_E0", 100.0, 0.0),
+        ("SR_1x_E343", 1.0, 343.0),
+    ]:
+        r = run_blocks([1.0, 1.5, 2.5, 3.5, 4.5], make_jr_coupler(lam_sr, E_Vcm, label), 4.0 * tau0_ns, n_real)
+        jr_sweep_Fcons[label] = r
+    u_med_f = jr_sweep_Fcons["uncoupled"]["median_tau_over_tau0"]
+    for label, r in jr_sweep_Fcons.items():
+        r["ratio_median_tau_to_uncoupled"] = round(r["median_tau_over_tau0"] / u_med_f, 2)
+
     return {
         "N_per_state": N_per_state,
         "n_real": n_real,
         "tau0_ns": tau0_ns,
-        "FC_mixing_Jr0": fc_only,
+        "FC_within_F3p5_Jr0": fc_within_F,
+        "Zeeman_F_mixing_Jr0": zeeman_F,
         "K_only_mixing_after_Rb": k_only,
-        "Jr_mixing_sweep_after_FC": jr_sweep,
+        "Jr_mixing_sweep_H1b_17tau0": jr_sweep,
+        "Jr_mixing_sweep_H1_Fcons_4tau0": jr_sweep_Fcons,
     }
 
 
-def sparse_hierarchical_mqdt_check(tau0_ns=3.38, T_uK=0.48, n_real=500, seed=7):
+def sparse_hierarchical_mqdt_check(tau0_ns=3.38, T_uK=0.48, n_real=1000, seed=7):
     """
-    Extend Xu & Bohn (2026) arXiv:2604.12063 sparse-regime MQDT + wavepacket delay check
-    to the Nichols (2022) system with:
-      - Exact vdW parameters: E_beta = 44.14 uK, a_bar = 93.23 a0, kB*T = 0.01087 E_beta
-      - Test 1: Fully scrambled H3 (d = 1 / rho_H3, tau_RRKM = 1.98 us -> d = 242 uK = 5.48 E_beta)
-      - Test 2: Hierarchical dark-state coupling (Xu & Bohn Sec. V loophole!):
-                1 incoming bright manifold (d_b = 14.2 mK) weakly coupled (Omega = 0.1, 0.5, 2.0)
-                to a dark manifold (d_d = 242 uK) -> compute BOTH energy-averaged <Q> AND
-                actual time-domain reflected wavepacket survival fraction P(t > 10 us)!
+    Extend Xu & Bohn (2026) arXiv:2604.12063 sparse-regime MQDT time-delay analysis
+    to the Nichols (2022) system (C6 = 7696 au, E_beta = 44.143 uK, a_bar = 93.23 a0, T = 480 nK):
+      - Includes EXACT energy derivatives of the threshold functions dA/dE and dG/dE:
+          K(E) = A(E) K_sr(E) / (1 + G(E) K_sr(E))
+          K'(E) = K'_res(E) + K'_thr(E)
+            K'_res(E) = A K'_sr / (1 + G K_sr)^2
+            K'_thr(E) = [A' K_sr (1 + G K_sr) - A G' K_sr^2] / (1 + G K_sr)^2
+          Q(E) = 2 hbar K'(E) / (1 + K(E)^2) = Q_res(E) + Q_thr(E).
+      - Uses smooth substitution u = sqrt(E / kB*T) on [1e-4, 3.5] so the E^-1/2 threshold
+        singularity is integrated exactly without low-E cutoff error; verifies grid convergence
+        between n_u = 800 and n_u = 1600.
+      - Reports BOTH full MQDT delays (with dA/dE, dG/dE, plus a sensitivity check adding the
+        van der Waals background phase shift Q_bg = 2 hbar d(-k a_bar)/dE) AND resonant-only
+        delays Q_res separately.
     """
-    rng = np.random.default_rng(seed)
     E_beta_uK = 44.143
     kT_eb = T_uK / E_beta_uK
     a_bar_eb = 0.4779888  # in units of beta
     tau_beta_ns = (HBAR / (E_beta_uK * 1e-6 * KB)) * 1e9
+    tau_thr_analytic_ns = tau_beta_ns * a_bar_eb * (2.0 / math.sqrt(math.pi * kT_eb))
 
-    def sample_mqdt_delay(d_eb, x=1.0, n_res=300, n_r=500):
-        # Wigner-Dyson spacings
-        q_means = []
-        E_grid = np.linspace(0.05 * kT_eb, 5.0 * kT_eb, 60)
-        P_MB = 2.0 * np.sqrt(E_grid / (math.pi * kT_eb ** 3)) * np.exp(-E_grid / kT_eb)
-        P_MB /= np.trapezoid(P_MB, E_grid)
+    def sample_mqdt_delay(d_eb, x=1.0, n_res=300, n_r=1000, n_u=400, loc_seed=7):
+        rng = np.random.default_rng(loc_seed)
+        u_grid = np.linspace(1e-4, 3.5, n_u)  # E from 1e-8 kT to 12.25 kT
+        E_grid = kT_eb * (u_grid ** 2)
+        w_u = (4.0 / math.sqrt(math.pi)) * (u_grid ** 2) * np.exp(-(u_grid ** 2))
+        w_u /= np.trapezoid(w_u, u_grid)
+
         k_grid = np.sqrt(E_grid)
         A_grid = a_bar_eb * k_grid
-        G_grid = (1.0 / 3.0 - a_bar_eb ** 2) * E_grid
+        Ap_grid = 0.5 * a_bar_eb / k_grid
+        g_coeff = 1.0 / 3.0 - a_bar_eb ** 2
+        G_grid = g_coeff * E_grid
+        Gp_grid = np.full_like(E_grid, g_coeff)
+        Q_bg_grid = -a_bar_eb / k_grid  # 2 d(-k a_bar)/dE in tau_beta units
+
+        q_res_means = []
+        q_full_means = []
+        q_full_bg_means = []
         for _ in range(n_r):
             s = np.sqrt(-4.0 / math.pi * np.log(rng.uniform(1e-12, 1.0, n_res))) * d_eb
             E_res = np.cumsum(s)
@@ -627,48 +886,72 @@ def sparse_hierarchical_mqdt_check(tau0_ns=3.38, T_uK=0.48, n_real=500, seed=7):
             diff = E_grid[:, None] - E_res[None, :]
             Ksr = -math.pi * np.sum(W2[None, :] / diff, axis=1)
             Ksr_p = math.pi * np.sum(W2[None, :] / (diff * diff), axis=1)
-            # Full K = A Ksr / (1 + G Ksr)
             denom = 1.0 + G_grid * Ksr
             K = A_grid * Ksr / denom
-            # Q = -i hbar S* dS/dE = 2 hbar K' / (1 + K^2)
-            # Using analytic derivative of Ksr (ignoring smooth dA/dE, dG/dE background -> short-range delay!)
-            Kp = A_grid * Ksr_p / (denom * denom)
-            Q_tb = 2.0 * Kp / (1.0 + K * K)
-            q_means.append(float(np.trapezoid(P_MB * Q_tb, E_grid)) * tau_beta_ns)
-        arr = np.array(q_means)
+            Kp_res = A_grid * Ksr_p / (denom * denom)
+            Kp_thr = (Ap_grid * Ksr * denom - A_grid * Gp_grid * Ksr * Ksr) / (denom * denom)
+            Q_res = 2.0 * Kp_res / (1.0 + K * K)
+            Q_full = 2.0 * (Kp_res + Kp_thr) / (1.0 + K * K)
+            Q_full_bg = Q_bg_grid + Q_full
+            q_res_means.append(float(np.trapezoid(w_u * Q_res, u_grid)) * tau_beta_ns)
+            q_full_means.append(float(np.trapezoid(w_u * Q_full, u_grid)) * tau_beta_ns)
+            q_full_bg_means.append(float(np.trapezoid(w_u * Q_full_bg, u_grid)) * tau_beta_ns)
+
+        arr_res = np.array(q_res_means)
+        arr_full = np.array(q_full_means)
+        arr_abs = np.abs(arr_full)
+        arr_bg_abs = np.abs(np.array(q_full_bg_means))
         return {
             "d_uK": round(d_eb * E_beta_uK, 2),
             "d_over_kT": round(d_eb / kT_eb, 2),
-            "tau_RRKM_us": round(2.0 * math.pi / d_eb * tau_beta_ns / 1e3, 3),
-            "median_Q_ns": round(float(np.median(arr)), 1),
-            "p90_Q_ns": round(float(np.percentile(arr, 90)), 1),
-            "frac_gt_10us": round(float(np.mean(arr > 10e3)), 4),
-            "frac_gt_100us": round(float(np.mean(arr > 100e3)), 4),
-            "frac_gt_390us": round(float(np.mean(arr > 390e3)), 4),
+            "tau_RRKM_us": round(2.0 * math.pi / d_eb * tau_beta_ns / 1e3, 4),
+            "n_u": n_u,
+            "full_with_dAdE_dGdE": {
+                "median_abs_Q_ns": round(float(np.median(arr_abs)), 1),
+                "p90_abs_Q_ns": round(float(np.percentile(arr_abs, 90)), 1),
+                "median_signed_Q_ns": round(float(np.median(arr_full)), 1),
+                "p90_signed_Q_ns": round(float(np.percentile(arr_full, 90)), 1),
+                "frac_abs_gt_10us": round(float(np.mean(arr_abs > 10e3)), 4),
+                "frac_abs_gt_100us": round(float(np.mean(arr_abs > 100e3)), 4),
+                "frac_abs_gt_390us": round(float(np.mean(arr_abs > 390e3)), 4),
+                "frac_signed_gt_390us": round(float(np.mean(arr_full > 390e3)), 4),
+            },
+            "full_plus_vdW_bg_phase": {
+                "median_abs_Q_ns": round(float(np.median(arr_bg_abs)), 1),
+                "p90_abs_Q_ns": round(float(np.percentile(arr_bg_abs, 90)), 1),
+                "frac_abs_gt_390us": round(float(np.mean(arr_bg_abs > 390e3)), 4),
+            },
+            "resonant_only_Qres": {
+                "median_Q_ns": round(float(np.median(arr_res)), 1),
+                "p90_Q_ns": round(float(np.percentile(arr_res, 90)), 1),
+                "frac_gt_10us": round(float(np.mean(arr_res > 10e3)), 4),
+                "frac_gt_100us": round(float(np.mean(arr_res > 100e3)), 4),
+                "frac_gt_390us": round(float(np.mean(arr_res > 390e3)), 4),
+            },
         }
 
-    # Test 1: Spin-free, H1, H3, H4 densities in sparse/intermediate MQDT
-    cases = {
-        "spin_free_3.38ns": sample_mqdt_delay(14190.0 / E_beta_uK, 1.0, 200, n_real),
-        "H1_FC_50ns": sample_mqdt_delay(960.0 / E_beta_uK, 1.0, 200, n_real),
-        "H3_all_spin_Jr_1.98us": sample_mqdt_delay(24.2 / E_beta_uK, 1.0, 200, n_real),
-        "H4_Bmix_17.1us": sample_mqdt_delay(2.81 / E_beta_uK, 1.0, 200, n_real),
-        "H4_x10_17.1us": sample_mqdt_delay(2.81 / E_beta_uK, 10.0, 200, n_real),
+    # Exact spacings at tau0 = 3.38 ns (d0 = h / (tau0 kB) = 14199 uK)
+    d0_uK = (H / (tau0_ns * 1e-9 * KB)) * 1e6
+    case_specs = [
+        ("spin_free_3.38ns",      d0_uK / 1.0,     1.0, seed + 1),
+        ("H1_FC_Fcons_10.5ns",    d0_uK / 3.1117,  1.0, seed + 2),
+        ("H1b_fixedMF_50ns",      d0_uK / 14.75,   1.0, seed + 3),
+        ("H3_all_spin_Jr_1.98us", d0_uK / 585.58,  1.0, seed + 4),
+        ("H4_Bmix_17.1us",        d0_uK / 5056.38, 1.0, seed + 5),
+        ("H4_x10_17.1us",         d0_uK / 5056.38, 10.0, seed + 6),
+    ]
+    cases = {}
+    for name, d_uK, x_val, loc_seed in case_specs:
+        cases[name] = sample_mqdt_delay(d_uK / E_beta_uK, x=x_val, n_res=300, n_r=n_real, n_u=800, loc_seed=loc_seed)
+
+    # Grid convergence check (n_u = 1600 on H3 and H4)
+    grid_conv = {
+        "H3_nu1600": sample_mqdt_delay((d0_uK / 585.58) / E_beta_uK, x=1.0, n_res=300, n_r=n_real, n_u=1600, loc_seed=seed + 4),
+        "H4_nu1600": sample_mqdt_delay((d0_uK / 5056.38) / E_beta_uK, x=1.0, n_res=300, n_r=n_real, n_u=1600, loc_seed=seed + 5),
     }
 
-    # Test 2: Hierarchical dark-state doorway probability (Xu & Bohn Sec. V loophole!)
-    # If the incoming collision populates a broad doorway state (Gamma_b ~ d_b/2pi) coupled by
-    # matrix element v to a dark bath with spacing d_d, the Lorentzian probability of capturing
-    # a thermal wavepacket (width kB*T = 0.48 uK) into a dark resonance of width Gamma_d ~ 2pi v^2 / Gamma_b
-    # (for v < Gamma_b) scales as P_cap ~ (kB*T / d_d) * (Gamma_d / kB*T) = Gamma_d / d_d!
-    # Wait: compute the EXACT probability that a dark resonance lies within kB*T AND its exact lifetime!
-    # Even if a dark state happens to sit within kB*T = 0.48 uK:
-    #   - At H3 (d_d = 24.2 uK): probability of hitting ANY dark state in 0.48 uK is only 0.48 / 24.2 = 2%!
-    #   - And when hit, it decays at Gamma_d / hbar -> requires Gamma_d / h = 1 / (2 pi * 0.39 ms) = 408 Hz = 19.6 nK!
-    #   - Under B = 30 -> 300 G (Zeeman shift ~ 1-10 MHz/G >> 24 uK!), ANY fine-tuned resonance would be tuned
-    #     across tens of thousands of level spacings — yet Nichols Table S1 sees R constant within 11%!
-    d_H3_uK = 24.2
-    d_H4_uK = 2.81
+    d_H3_uK = d0_uK / 585.58
+    d_H4_uK = d0_uK / 5056.38
     hierarchy_check = {
         "kBT_uK": T_uK,
         "prob_resonance_in_kBT_H3": round(T_uK / d_H3_uK, 4),
@@ -683,13 +966,20 @@ def sparse_hierarchical_mqdt_check(tau0_ns=3.38, T_uK=0.48, n_real=500, seed=7):
             "Table S1 field independence R = 0.018(2), 0.018(2), 0.017(2) us^-1."
         ),
     }
-    return {"cases": cases, "hierarchy_dark_state_check": hierarchy_check}
+    return {
+        "tau_beta_ns": round(tau_beta_ns, 2),
+        "tau_thr_analytic_ns": round(tau_thr_analytic_ns, 1),
+        "n_real": n_real,
+        "cases": cases,
+        "grid_convergence_nu1600": grid_conv,
+        "hierarchy_dark_state_check": hierarchy_check,
+    }
 
 
 def main():
-    os.makedirs("submission/PC-015722/data", exist_ok=True)
+    os.makedirs(DATA_DIR, exist_ok=True)
     # Load PySCF calibration factors if present
-    cal_path = "submission/PC-015722/data/step2b_pyscf_hyperfine.json"
+    cal_path = os.path.join(DATA_DIR, "step2b_pyscf_hyperfine.json")
     if os.path.exists(cal_path):
         cal_json = json.load(open(cal_path))
         cal_rb = cal_json["calibration_rms_ratio_dft_over_dim"]["Rb"]
@@ -699,12 +989,13 @@ def main():
         cal_rb, cal_k = 1.0, 1.0
         print("PySCF calibration not yet present; using cal_rb=1.0, cal_k=1.0")
 
-    prefix = "submission/PC-015722/data/traj_main"
+    prefix = os.path.join(DATA_DIR, "traj_main")
     print("\n=== 1. Trajectory ACF & Feingold-Peres spectral densities ===")
     acf_res = analyze_acfs(prefix, cal_rb, cal_k)
     print("Spectral densities:", acf_res["spectral_densities"])
     print("Cutoff convergence:", json.dumps(acf_res["cutoff_convergence"], indent=2))
     print("Omegas at 3.38 ns:", acf_res["omegas"]["at_spinfree_3.38ns"])
+    print("Omegas at 10.5 ns (H1 F-cons):", acf_res["omegas"]["at_H1_Fcons_10.5ns"])
     print("Omegas at 2.0 us:", acf_res["omegas"]["at_H3_all_spin_Jr_2.0us"])
     print("Omegas at 17 us:", acf_res["omegas"]["at_H4_Bmix_17us"])
 
@@ -712,33 +1003,47 @@ def main():
     liu_val = validate_liu_2025(prefix, cal_rb, cal_k, tau_c_ns=0.54)
     print(json.dumps(liu_val, indent=2))
 
-    # Extract raw S_pRb, S_pK, S_SR, S_Y2, S_d for RMT
+    # Extract raw S_pRb, S_pDiff, S_pK, S_SR, S_Y2, S_d for RMT
     sd = acf_res["spectral_densities"]
     S_pRb_s = sd["S_pRb_0_fs"] * 1e-15
+    S_pDiff_s = sd["S_pDiff_0_fs"] * 1e-15
     S_pK_s = sd["S_pK_0_fs"] * 1e-15
     S_SR_rad_s = sd["S_SR_MHz2_ns"] * 1e-9 * (2.0 * math.pi * 1e6) ** 2
     S_Y2_s = sd["S_Y2_KRb_fs"] * 1e-15
     S_d_D2_ps = sd["S_d_Debye2_ps"]
 
     print("\n=== 3. Multi-block GOE RMT (primary + one size larger convergence check) ===")
-    rmt_small = multiblock_rmt_simulation(S_pRb_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
+    rmt_small = multiblock_rmt_simulation(S_pRb_s, S_pDiff_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
                                           tau0_ns=3.38, cal_rb=cal_rb, cal_k=cal_k,
                                           N_per_state=16, n_real=30, seed=101)
-    rmt_large = multiblock_rmt_simulation(S_pRb_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
+    rmt_large = multiblock_rmt_simulation(S_pRb_s, S_pDiff_s, S_pK_s, S_SR_rad_s, S_Y2_s, S_d_D2_ps,
                                           tau0_ns=3.38, cal_rb=cal_rb, cal_k=cal_k,
                                           N_per_state=24, n_real=30, seed=202)
-    print("FC mixing (N=16 vs N=24):", rmt_small["FC_mixing_Jr0"], "|", rmt_large["FC_mixing_Jr0"])
-    for lbl in rmt_large["Jr_mixing_sweep_after_FC"]:
-        rs = rmt_small["Jr_mixing_sweep_after_FC"][lbl]
-        rl = rmt_large["Jr_mixing_sweep_after_FC"][lbl]
+    print("Within-F=7/2 FC mixing (N=16 vs N=24):")
+    for k in rmt_large["FC_within_F3p5_Jr0"]:
+        print(f"  {k}: N16={rmt_small['FC_within_F3p5_Jr0'][k]} | N24={rmt_large['FC_within_F3p5_Jr0'][k]}")
+    print("Zeeman F-mixing across exact 6 sym F-blocks [3,4,4,3,2,1] (N=16 vs N=24):")
+    for k in rmt_large["Zeeman_F_mixing_Jr0"]:
+        rs, rl = rmt_small["Zeeman_F_mixing_Jr0"][k], rmt_large["Zeeman_F_mixing_Jr0"][k]
+        print(f"  {k:24s}: N16 eta={rs['brody_eta']:.3f} rat={rs['ratio_median_tau_to_uncoupled_F2p5']:.2f} | "
+              f"N24 eta={rl['brody_eta']:.3f} IPR={rl['IPR_N_eff']:.2f} rat={rl['ratio_median_tau_to_uncoupled_F2p5']:.2f}")
+    print("J_r mixing sweep (17*tau0 upper bound):")
+    for lbl in rmt_large["Jr_mixing_sweep_H1b_17tau0"]:
+        rs = rmt_small["Jr_mixing_sweep_H1b_17tau0"][lbl]
+        rl = rmt_large["Jr_mixing_sweep_H1b_17tau0"][lbl]
         print(f"  {lbl:14s}: N16 eta={rs['brody_eta']:.2f} n_med={rs['ratio_median_tau_to_uncoupled']:.2f} | "
               f"N24 eta={rl['brody_eta']:.2f} n_med={rl['ratio_median_tau_to_uncoupled']:.2f} IPR={rl['IPR_N_eff']}/{rl['tot_dim']}")
 
-    print("\n=== 4. Sparse/intermediate MQDT & hierarchical dark-state check ===")
-    mqdt_res = sparse_hierarchical_mqdt_check(tau0_ns=3.38, T_uK=0.48, n_real=600, seed=7)
+    print("\n=== 4. Sparse/intermediate MQDT (with exact dA/dE, dG/dE) & hierarchical dark-state check ===")
+    mqdt_res = sparse_hierarchical_mqdt_check(tau0_ns=3.38, T_uK=0.48, n_real=1000, seed=7)
+    print(f"Analytic threshold scale tau_thr = {mqdt_res['tau_thr_analytic_ns']} ns (tau_beta = {mqdt_res['tau_beta_ns']} ns)")
     for k, v in mqdt_res["cases"].items():
-        print(f"  {k:22s}: d={v['d_uK']:8.2f} uK, RRKM={v['tau_RRKM_us']:6.3f} us, med_Q={v['median_Q_ns']:8.1f} ns, "
-              f"p90={v['p90_Q_ns']:9.1f} ns, P(>390us)={v['frac_gt_390us']}")
+        f_d = v["full_with_dAdE_dGdE"]
+        r_d = v["resonant_only_Qres"]
+        b_d = v["full_plus_vdW_bg_phase"]
+        print(f"  {k:22s}: d={v['d_uK']:8.2f} uK | full |Q| med={f_d['median_abs_Q_ns']:7.1f} p90={f_d['p90_abs_Q_ns']:8.1f} P>390={f_d['frac_abs_gt_390us']} | "
+              f"bg+full |Q| med={b_d['median_abs_Q_ns']:7.1f} | res-only med={r_d['median_Q_ns']:7.1f} p90={r_d['p90_Q_ns']:8.1f}")
+    print("Grid convergence (n_u=1600):", {k: v["full_with_dAdE_dGdE"] for k, v in mqdt_res["grid_convergence_nu1600"].items()})
     print("Hierarchy:", mqdt_res["hierarchy_dark_state_check"]["note"])
 
     out = {
@@ -748,9 +1053,10 @@ def main():
         "rmt_N24": rmt_large,
         "mqdt_sparse_hierarchy": mqdt_res,
     }
-    with open("submission/PC-015722/data/step3_summary.json", "w") as f:
+    out_path = os.path.join(DATA_DIR, "step3_summary.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-015722/data/step3_summary.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

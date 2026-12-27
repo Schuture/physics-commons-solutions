@@ -197,14 +197,49 @@
           "5.5": 0.006294,
           "6.5": 0.000524
         },
-        "H1_Jr0_FC_only": {
+        "H1a_Jr0_Rb_FC_FRb_conserved": {
+          "weighted": 1.0,
+          "P_tot_coupled_weighted": 2.0,
+          "by_FRb": {
+            "1.5": {
+              "P_sym": 0.1,
+              "P_anti": 0.3,
+              "n_sym": 1,
+              "n_anti": 1,
+              "n_tot": 2
+            },
+            "2.5": {
+              "P_sym": 0.525,
+              "P_anti": 0.075,
+              "n_sym": 1,
+              "n_anti": 1,
+              "n_tot": 2
+            }
+          },
+          "fixed_MRb_Zeeman_mixed": {
+            "sym": 3,
+            "antisym": 2,
+            "weighted": 2.625,
+            "P_tot_coupled": 5
+          }
+        },
+        "H1_Jr0_FC_F_conserved": {
+          "weighted": 3.1117,
+          "sym_cond_mean": 3.5505,
+          "anti_cond_mean": 2.3804,
+          "max_single_sector": 4,
+          "P_tot_coupled_weighted": 5.9734,
+          "P_tot_coupled_max_sector": 7
+        },
+        "H1b_Jr0_fixed_MF_F_mixed": {
           "sym": 17,
           "antisym": 11,
           "weighted": 14.75,
-          "no_exch": 28
+          "P_tot_coupled": 28
         },
         "H2_Jr0_2": {
           "weighted": 35.84,
+          "P_tot_coupled_weighted": 68.31,
           "by_J": {
             "2.5": {
               "sym": 38.0,
@@ -240,8 +275,9 @@
         },
         "H3_all_Jr_J_conserved": {
           "weighted": 585.58,
-          "no_exch_weighted": 1089.87,
+          "P_tot_coupled_weighted": 1089.87,
           "max_single_sector": 1261.0,
+          "P_tot_coupled_max_sector": 2017.5,
           "by_J": {
             "2.5": {
               "sym": 541.5,
@@ -278,43 +314,51 @@
         "H4_B_mixes_J_up_to_15_2": {
           "sym": 5948.5,
           "antisym": 3569.5,
-          "weighted": 5056.38
+          "weighted": 5056.38,
+          "P_tot_coupled": 9518.0
         },
         "H5_E_mixes_J_to_Jmax": {
           "10.5": {
             "sym": 22680.0,
             "antisym": 13608.0,
-            "weighted": 19278.0
+            "weighted": 19278.0,
+            "P_tot_coupled": 36288.0
           },
           "15.5": {
             "sym": 47880.0,
             "antisym": 28728.0,
-            "weighted": 40698.0
+            "weighted": 40698.0,
+            "P_tot_coupled": 76608.0
           },
           "20.5": {
             "sym": 82080.0,
             "antisym": 49248.0,
-            "weighted": 69768.0
+            "weighted": 69768.0,
+            "P_tot_coupled": 131328.0
           },
           "25.5": {
             "sym": 125280.0,
             "antisym": 75168.0,
-            "weighted": 106488.0
+            "weighted": 106488.0,
+            "P_tot_coupled": 200448.0
           },
           "30.5": {
             "sym": 177480.0,
             "antisym": 106488.0,
-            "weighted": 150858.0
+            "weighted": 150858.0,
+            "P_tot_coupled": 283968.0
           },
           "35.5": {
             "sym": 238680.0,
             "antisym": 143208.0,
-            "weighted": 202878.0
+            "weighted": 202878.0,
+            "P_tot_coupled": 381888.0
           },
           "40.5": {
             "sym": 308880.0,
             "antisym": 185328.0,
-            "weighted": 262548.0
+            "weighted": 262548.0,
+            "P_tot_coupled": 494208.0
           }
         }
       },
@@ -351,14 +395,42 @@
           "5.5": 0.001166,
           "6.5": 9.7e-05
         },
-        "H1_Jr0_FC_only": {
+        "H1a_Jr0_Rb_FC_FRb_conserved": {
+          "weighted": 1.0,
+          "P_tot_coupled_weighted": 2.0,
+          "by_FRb": {
+            "2.5": {
+              "P_sym": 0.875,
+              "P_anti": 0.125,
+              "n_sym": 1,
+              "n_anti": 1,
+              "n_tot": 2
+            }
+          },
+          "fixed_MRb_Zeeman_mixed": {
+            "sym": 2,
+            "antisym": 1,
+            "weighted": 1.875,
+            "P_tot_coupled": 3
+          }
+        },
+        "H1_Jr0_FC_F_conserved": {
+          "weighted": 2.6419,
+          "sym_cond_mean": 2.7669,
+          "anti_cond_mean": 1.7669,
+          "max_single_sector": 4,
+          "P_tot_coupled_weighted": 4.5338,
+          "P_tot_coupled_max_sector": 7
+        },
+        "H1b_Jr0_fixed_MF_F_mixed": {
           "sym": 19,
           "antisym": 12,
-          "weighted": 18.12,
-          "no_exch": 31
+          "weighted": 18.125,
+          "P_tot_coupled": 31
         },
         "H2_Jr0_2": {
           "weighted": 32.83,
+          "P_tot_coupled_weighted": 56.36,
           "by_J": {
             "1.5": {
               "sym": 27.0,
@@ -399,8 +471,9 @@
         },
         "H3_all_Jr_J_conserved": {
           "weighted": 488.55,
-          "no_exch_weighted": 822.85,
+          "P_tot_coupled_weighted": 822.85,
           "max_single_sector": 1261.0,
+          "P_tot_coupled_max_sector": 2017.5,
           "by_J": {
             "1.5": {
               "sym": 361.0,
@@ -442,43 +515,51 @@
         "H4_B_mixes_J_up_to_15_2": {
           "sym": 6309.5,
           "antisym": 3786.0,
-          "weighted": 5994.06
+          "weighted": 5994.06,
+          "P_tot_coupled": 10095.5
         },
         "H5_E_mixes_J_to_Jmax": {
           "10.5": {
             "sym": 23400.0,
             "antisym": 14040.0,
-            "weighted": 22230.0
+            "weighted": 22230.0,
+            "P_tot_coupled": 37440.0
           },
           "15.5": {
             "sym": 48600.0,
             "antisym": 29160.0,
-            "weighted": 46170.0
+            "weighted": 46170.0,
+            "P_tot_coupled": 77760.0
           },
           "20.5": {
             "sym": 82800.0,
             "antisym": 49680.0,
-            "weighted": 78660.0
+            "weighted": 78660.0,
+            "P_tot_coupled": 132480.0
           },
           "25.5": {
             "sym": 126000.0,
             "antisym": 75600.0,
-            "weighted": 119700.0
+            "weighted": 119700.0,
+            "P_tot_coupled": 201600.0
           },
           "30.5": {
             "sym": 178200.0,
             "antisym": 106920.0,
-            "weighted": 169290.0
+            "weighted": 169290.0,
+            "P_tot_coupled": 285120.0
           },
           "35.5": {
             "sym": 239400.0,
             "antisym": 143640.0,
-            "weighted": 227430.0
+            "weighted": 227430.0,
+            "P_tot_coupled": 383040.0
           },
           "40.5": {
             "sym": 309600.0,
             "antisym": 185760.0,
-            "weighted": 294120.0
+            "weighted": 294120.0,
+            "P_tot_coupled": 495360.0
           }
         }
       },
@@ -506,14 +587,56 @@
           "5.5": 0.087413,
           "6.5": 0.001603
         },
-        "H1_Jr0_FC_only": {
+        "H1a_Jr0_Rb_FC_FRb_conserved": {
+          "weighted": 1.0,
+          "P_tot_coupled_weighted": 2.0,
+          "by_FRb": {
+            "0.5": {
+              "P_sym": 0.3125,
+              "P_anti": 0.1875,
+              "n_sym": 1,
+              "n_anti": 1,
+              "n_tot": 2
+            },
+            "1.5": {
+              "P_sym": 0.1,
+              "P_anti": 0.3,
+              "n_sym": 1,
+              "n_anti": 1,
+              "n_tot": 2
+            },
+            "2.5": {
+              "P_sym": 0.0875,
+              "P_anti": 0.0125,
+              "n_sym": 1,
+              "n_anti": 1,
+              "n_tot": 2
+            }
+          },
+          "fixed_MRb_Zeeman_mixed": {
+            "sym": 4,
+            "antisym": 3,
+            "weighted": 3.5,
+            "P_tot_coupled": 7
+          }
+        },
+        "H1_Jr0_FC_F_conserved": {
+          "weighted": 3.3205,
+          "sym_cond_mean": 3.8223,
+          "anti_cond_mean": 2.8188,
+          "max_single_sector": 4,
+          "P_tot_coupled_weighted": 6.641,
+          "P_tot_coupled_max_sector": 7
+        },
+        "H1b_Jr0_fixed_MF_F_mixed": {
           "sym": 10,
           "antisym": 6,
           "weighted": 8.0,
-          "no_exch": 16
+          "P_tot_coupled": 16
         },
         "H2_Jr0_2": {
           "weighted": 36.11,
+          "P_tot_coupled_weighted": 72.25,
           "by_J": {
             "4.5": {
               "sym": 44.0,
@@ -539,8 +662,9 @@
         },
         "H3_all_Jr_J_conserved": {
           "weighted": 747.44,
-          "no_exch_weighted": 1495.01,
+          "P_tot_coupled_weighted": 1495.01,
           "max_single_sector": 1261.0,
+          "P_tot_coupled_max_sector": 2017.5,
           "by_J": {
             "4.5": {
               "sym": 902.0,
@@ -567,43 +691,51 @@
         "H4_B_mixes_J_up_to_15_2": {
           "sym": 4685.0,
           "antisym": 2811.0,
-          "weighted": 3748.0
+          "weighted": 3748.0,
+          "P_tot_coupled": 7496.0
         },
         "H5_E_mixes_J_to_Jmax": {
           "10.5": {
             "sym": 20160.0,
             "antisym": 12096.0,
-            "weighted": 16128.0
+            "weighted": 16128.0,
+            "P_tot_coupled": 32256.0
           },
           "15.5": {
             "sym": 45360.0,
             "antisym": 27216.0,
-            "weighted": 36288.0
+            "weighted": 36288.0,
+            "P_tot_coupled": 72576.0
           },
           "20.5": {
             "sym": 79560.0,
             "antisym": 47736.0,
-            "weighted": 63648.0
+            "weighted": 63648.0,
+            "P_tot_coupled": 127296.0
           },
           "25.5": {
             "sym": 122760.0,
             "antisym": 73656.0,
-            "weighted": 98208.0
+            "weighted": 98208.0,
+            "P_tot_coupled": 196416.0
           },
           "30.5": {
             "sym": 174960.0,
             "antisym": 104976.0,
-            "weighted": 139968.0
+            "weighted": 139968.0,
+            "P_tot_coupled": 279936.0
           },
           "35.5": {
             "sym": 236160.0,
             "antisym": 141696.0,
-            "weighted": 188928.0
+            "weighted": 188928.0,
+            "P_tot_coupled": 377856.0
           },
           "40.5": {
             "sym": 306360.0,
             "antisym": 183816.0,
-            "weighted": 245088.0
+            "weighted": 245088.0,
+            "P_tot_coupled": 490176.0
           }
         }
       },
@@ -643,14 +775,49 @@
           "6.5": 0.000389,
           "7.5": -0.0
         },
-        "H1_Jr0_FC_only": {
+        "H1a_Jr0_Rb_FC_FRb_conserved": {
+          "weighted": 1.0,
+          "P_tot_coupled_weighted": 1.5714,
+          "by_FRb": {
+            "2.5": {
+              "P_sym": 0.071429,
+              "P_anti": 0.5,
+              "n_sym": 1,
+              "n_anti": 1,
+              "n_tot": 2
+            },
+            "3.5": {
+              "P_sym": 0.428571,
+              "P_anti": 0.0,
+              "n_sym": 1,
+              "n_anti": 0,
+              "n_tot": 1
+            }
+          },
+          "fixed_MRb_Zeeman_mixed": {
+            "sym": 2,
+            "antisym": 1,
+            "weighted": 1.5,
+            "P_tot_coupled": 3
+          }
+        },
+        "H1_Jr0_FC_F_conserved": {
+          "weighted": 2.5119,
+          "sym_cond_mean": 3.2568,
+          "anti_cond_mean": 1.7669,
+          "max_single_sector": 4,
+          "P_tot_coupled_weighted": 5.0237,
+          "P_tot_coupled_max_sector": 7
+        },
+        "H1b_Jr0_fixed_MF_F_mixed": {
           "sym": 19,
           "antisym": 12,
           "weighted": 15.5,
-          "no_exch": 31
+          "P_tot_coupled": 31
         },
         "H2_Jr0_2": {
           "weighted": 30.28,
+          "P_tot_coupled_weighted": 60.25,
           "by_J": {
             "1.5": {
               "sym": 27.0,
@@ -691,8 +858,9 @@
         },
         "H3_all_Jr_J_conserved": {
           "weighted": 486.37,
-          "no_exch_weighted": 942.81,
+          "P_tot_coupled_weighted": 942.81,
           "max_single_sector": 1440.5,
+          "P_tot_coupled_max_sector": 2304.5,
           "by_J": {
             "1.5": {
               "sym": 361.0,
@@ -734,43 +902,51 @@
         "H4_B_mixes_J_up_to_15_2": {
           "sym": 6309.5,
           "antisym": 3786.0,
-          "weighted": 5047.75
+          "weighted": 5047.75,
+          "P_tot_coupled": 10095.5
         },
         "H5_E_mixes_J_to_Jmax": {
           "10.5": {
             "sym": 23400.0,
             "antisym": 14040.0,
-            "weighted": 18720.0
+            "weighted": 18720.0,
+            "P_tot_coupled": 37440.0
           },
           "15.5": {
             "sym": 48600.0,
             "antisym": 29160.0,
-            "weighted": 38880.0
+            "weighted": 38880.0,
+            "P_tot_coupled": 77760.0
           },
           "20.5": {
             "sym": 82800.0,
             "antisym": 49680.0,
-            "weighted": 66240.0
+            "weighted": 66240.0,
+            "P_tot_coupled": 132480.0
           },
           "25.5": {
             "sym": 126000.0,
             "antisym": 75600.0,
-            "weighted": 100800.0
+            "weighted": 100800.0,
+            "P_tot_coupled": 201600.0
           },
           "30.5": {
             "sym": 178200.0,
             "antisym": 106920.0,
-            "weighted": 142560.0
+            "weighted": 142560.0,
+            "P_tot_coupled": 285120.0
           },
           "35.5": {
             "sym": 239400.0,
             "antisym": 143640.0,
-            "weighted": 191520.0
+            "weighted": 191520.0,
+            "P_tot_coupled": 383040.0
           },
           "40.5": {
             "sym": 309600.0,
             "antisym": 185760.0,
-            "weighted": 247680.0
+            "weighted": 247680.0,
+            "P_tot_coupled": 495360.0
           }
         }
       }
@@ -794,7 +970,7 @@
         "N_o_raw_total": 42,
         "N_o_eff_Lgt0_QDT": 0.0,
         "N_o_eff_total_QDT": 4.0,
-        "note_high_L_exit_at_542G": "At 300-542 G, |m_Rb=3/2> exit energy exceeds L=2 barrier!",
+        "note_high_L_exit": "L=2 centrifugal barrier height is 83.2 uK; all L>=2 exit energies at 30-542 G (<=36.3 uK) remain sub-barrier.",
         "top_open_channels": [
           {
             "label": "KRb(-2,-1.5)+Rb(0.5,-1.5)",
@@ -900,7 +1076,7 @@
         "N_o_raw_total": 11,
         "N_o_eff_Lgt0_QDT": 0.0,
         "N_o_eff_total_QDT": 1.0,
-        "note_high_L_exit_at_542G": "At 300-542 G, |m_Rb=3/2> exit energy exceeds L=2 barrier!",
+        "note_high_L_exit": "L=2 centrifugal barrier height is 83.2 uK; all L>=2 exit energies at 30-542 G (<=36.3 uK) remain sub-barrier.",
         "top_open_channels": [
           {
             "label": "KRb(-4,1.5)+Rb(-0.5,1.5)",
@@ -998,7 +1174,7 @@
         "N_o_raw_total": 7,
         "N_o_eff_Lgt0_QDT": 0.0032,
         "N_o_eff_total_QDT": 1.0032,
-        "note_high_L_exit_at_542G": "At 300-542 G, |m_Rb=3/2> exit energy exceeds L=2 barrier!",
+        "note_high_L_exit": "L=2 centrifugal barrier height is 83.2 uK; all L>=2 exit energies at 30-542 G (<=36.3 uK) remain sub-barrier.",
         "top_open_channels": [
           {
             "label": "KRb(-4,1.5)+Rb(-0.5,1.5)",
@@ -1064,7 +1240,7 @@
         "N_o_raw_total": 7,
         "N_o_eff_Lgt0_QDT": 0.0085,
         "N_o_eff_total_QDT": 1.0085,
-        "note_high_L_exit_at_542G": "At 300-542 G, |m_Rb=3/2> exit energy exceeds L=2 barrier!",
+        "note_high_L_exit": "L=2 centrifugal barrier height is 83.2 uK; all L>=2 exit energies at 30-542 G (<=36.3 uK) remain sub-barrier.",
         "top_open_channels": [
           {
             "label": "KRb(-4,1.5)+Rb(-0.5,1.5)",
@@ -1261,56 +1437,96 @@
   "tau_rrkm_summary": {
     "Kendrick2026_adiab_even_2.80ns": {
       "tau0_ns": 2.8,
-      "H1_Jr0_FC_us": 0.0413,
+      "H1a_Jr0_RbFC_FRbcons_us": 0.0028,
+      "H1a_Jr0_RbFC_Ptot_us": 0.0056,
+      "H1a_Jr0_fixedMRb_us": 0.0073,
+      "H1_Jr0_FC_Fcons_us": 0.0087,
+      "H1_Jr0_FC_Fcons_Ptot_us": 0.0167,
+      "H1b_Jr0_fixedMF_Fmix_us": 0.0413,
+      "H1b_Jr0_fixedMF_Ptot_us": 0.0784,
       "H2_Jr0_2_us": 0.1,
       "H3_Jcons_No1_us": 1.64,
+      "H3_Jcons_Ptot_No1_us": 3.052,
       "H3_Jcons_QDT_No_us": 1.64,
       "H3_max_sector_No1_us": 3.531,
       "H4_Bmix_No1_us": 14.158,
+      "H4_Bmix_Ptot_No1_us": 26.65,
       "H4_Bmix_QDT_No_us": 14.158,
       "Jmax_for_390us_No1": 29.2
     },
     "Kendrick2026_2x2diab_even_3.38ns": {
       "tau0_ns": 3.38,
-      "H1_Jr0_FC_us": 0.0499,
+      "H1a_Jr0_RbFC_FRbcons_us": 0.0034,
+      "H1a_Jr0_RbFC_Ptot_us": 0.0068,
+      "H1a_Jr0_fixedMRb_us": 0.0089,
+      "H1_Jr0_FC_Fcons_us": 0.0105,
+      "H1_Jr0_FC_Fcons_Ptot_us": 0.0202,
+      "H1b_Jr0_fixedMF_Fmix_us": 0.0499,
+      "H1b_Jr0_fixedMF_Ptot_us": 0.0946,
       "H2_Jr0_2_us": 0.121,
       "H3_Jcons_No1_us": 1.979,
+      "H3_Jcons_Ptot_No1_us": 3.684,
       "H3_Jcons_QDT_No_us": 1.979,
       "H3_max_sector_No1_us": 4.262,
       "H4_Bmix_No1_us": 17.091,
+      "H4_Bmix_Ptot_No1_us": 32.171,
       "H4_Bmix_QDT_No_us": 17.091,
       "Jmax_for_390us_No1": 26.5
     },
     "FryeHutson2021_3.62ns": {
       "tau0_ns": 3.62,
-      "H1_Jr0_FC_us": 0.0534,
+      "H1a_Jr0_RbFC_FRbcons_us": 0.0036,
+      "H1a_Jr0_RbFC_Ptot_us": 0.0072,
+      "H1a_Jr0_fixedMRb_us": 0.0095,
+      "H1_Jr0_FC_Fcons_us": 0.0113,
+      "H1_Jr0_FC_Fcons_Ptot_us": 0.0216,
+      "H1b_Jr0_fixedMF_Fmix_us": 0.0534,
+      "H1b_Jr0_fixedMF_Ptot_us": 0.1014,
       "H2_Jr0_2_us": 0.13,
       "H3_Jcons_No1_us": 2.12,
+      "H3_Jcons_Ptot_No1_us": 3.945,
       "H3_Jcons_QDT_No_us": 2.12,
       "H3_max_sector_No1_us": 4.565,
       "H4_Bmix_No1_us": 18.304,
+      "H4_Bmix_Ptot_No1_us": 34.455,
       "H4_Bmix_QDT_No_us": 18.304,
       "Jmax_for_390us_No1": 25.5
     },
     "Christianen_Karman_11ns": {
       "tau0_ns": 11.0,
-      "H1_Jr0_FC_us": 0.1623,
+      "H1a_Jr0_RbFC_FRbcons_us": 0.011,
+      "H1a_Jr0_RbFC_Ptot_us": 0.022,
+      "H1a_Jr0_fixedMRb_us": 0.0289,
+      "H1_Jr0_FC_Fcons_us": 0.0342,
+      "H1_Jr0_FC_Fcons_Ptot_us": 0.0657,
+      "H1b_Jr0_fixedMF_Fmix_us": 0.1623,
+      "H1b_Jr0_fixedMF_Ptot_us": 0.308,
       "H2_Jr0_2_us": 0.394,
       "H3_Jcons_No1_us": 6.441,
+      "H3_Jcons_Ptot_No1_us": 11.989,
       "H3_Jcons_QDT_No_us": 6.441,
       "H3_max_sector_No1_us": 13.871,
       "H4_Bmix_No1_us": 55.62,
+      "H4_Bmix_Ptot_No1_us": 104.698,
       "H4_Bmix_QDT_No_us": 55.62,
       "Jmax_for_390us_No1": 14.2
     },
     "Mayle2012_237.6ns": {
       "tau0_ns": 237.6,
-      "H1_Jr0_FC_us": 3.5046,
+      "H1a_Jr0_RbFC_FRbcons_us": 0.2376,
+      "H1a_Jr0_RbFC_Ptot_us": 0.4752,
+      "H1a_Jr0_fixedMRb_us": 0.6237,
+      "H1_Jr0_FC_Fcons_us": 0.7393,
+      "H1_Jr0_FC_Fcons_Ptot_us": 1.4193,
+      "H1b_Jr0_fixedMF_Fmix_us": 3.5046,
+      "H1b_Jr0_fixedMF_Ptot_us": 6.6528,
       "H2_Jr0_2_us": 8.516,
       "H3_Jcons_No1_us": 139.134,
+      "H3_Jcons_Ptot_No1_us": 258.953,
       "H3_Jcons_QDT_No_us": 139.134,
       "H3_max_sector_No1_us": 299.614,
       "H4_Bmix_No1_us": 1201.396,
+      "H4_Bmix_Ptot_No1_us": 2261.477,
       "H4_Bmix_QDT_No_us": 1201.396,
       "Jmax_for_390us_No1": 2.3
     }

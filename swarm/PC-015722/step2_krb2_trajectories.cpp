@@ -17,7 +17,7 @@
 //   - Computes exact Feingold-Peres autocorrelation functions C_A(t) & S_A(omega)
 //   - Supports scaling De of Morse curves (sensitivity check vs ab initio De = 1902 cm^-1)
 //
-// Compile: g++ -O3 -std=c++17 submission/PC-015722/step2_krb2_trajectories.cpp -o .tmp/step2_krb2_trajectories -lm
+// Compile: g++ -O3 -std=c++17 step2_krb2_trajectories.cpp -o step2_krb2_trajectories -lm
 
 #include <cmath>
 #include <cstdio>
@@ -398,7 +398,7 @@ int main(int argc, char **argv) {
     double dt_fs = 0.25;
     double de_scale = 1.0;
     int seed = 42;
-    std::string out_prefix = "submission/PC-015722/data/traj";
+    std::string out_prefix = "data/traj";
     int mode_zpe = 0; // 0 = classical threshold E=0, 1 = E = ZPE(KRb) = 37.8 cm^-1
     double krb_t_De = 249.0;
     double rb2_s_De = 3993.5; // 87Rb2 X1Sigma_g+ (gives D0(KRb)-D0(Rb2) = 214 cm^-1!)
