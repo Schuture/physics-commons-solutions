@@ -3,7 +3,7 @@ Module 2 (PC-001477): Exact 2D Triangular-Lattice Spinon Localization,
 Planar Domain-Wall Transmission, Landauer-Buttiker kappa_0/T Bounds,
 and Magnetic-Field (10 T) Sensitivity Audit for beta'-EtMe3Sb[Pd(dmit)2]2.
 
-Self-contained module used by submission/PC-001477/run_all.py.
+Self-contained module used by run_all.py.
 """
 import math
 import time
@@ -33,7 +33,8 @@ D_SLICE = 0.5 * math.sqrt(3.0) * A0  # 6.262e-10 m
 GEOM_SQ = 0.5 * math.sqrt(3.0)       # 0.8660254
 
 
-def slice_matrices(M, x_idx, model="sfs", t_prime=T_PRIME, W_site=0.0, W_bond=0.0, rng=None):
+def slice_matrices(M, x_idx, model="sfs", t_prime=T_PRIME, W_site=0.0, W_bond=0.0,
+                   phi_y=0.0, rng=None):
     H0 = np.zeros((M, M), dtype=np.complex128)
     V = np.zeros((M, M), dtype=np.complex128)
     if W_site > 0.0 and rng is not None:
@@ -49,12 +50,20 @@ def slice_matrices(M, x_idx, model="sfs", t_prime=T_PRIME, W_site=0.0, W_bond=0.
 
     idx = np.arange(M)
     idx_p = (idx + 1) % M
-    H0[idx, idx_p] = -sign_y * rb
-    H0[idx_p, idx] = -sign_y * rb
-    V[idx, idx] = -ra
-    # Canonical C6-symmetric staggered (0, pi) flux: diagonal bond flips with sign_y too
-    td_sign = 1.0 if model == "sfs" else sign_y
-    V[idx, idx_p] = -td_sign * t_prime * rd
+    if phi_y != 0.0:
+        py = np.where(idx == M - 1, np.exp(1j * phi_y), 1.0 + 0.0j)
+        H0[idx, idx_p] = -sign_y * rb * py
+        H0[idx_p, idx] = -sign_y * rb * np.conj(py)
+        V[idx, idx] = -ra
+        td_sign = 1.0 if model == "sfs" else sign_y
+        V[idx, idx_p] = -td_sign * t_prime * rd * py
+    else:
+        H0[idx, idx_p] = -sign_y * rb
+        H0[idx_p, idx] = -sign_y * rb
+        V[idx, idx] = -ra
+        # Canonical C6-symmetric staggered (0, pi) flux: diagonal bond flips with sign_y too
+        td_sign = 1.0 if model == "sfs" else sign_y
+        V[idx, idx_p] = -td_sign * t_prime * rd
     return H0, V
 
 
@@ -92,14 +101,14 @@ def sancho_rubio_surface_gf(E, H_cell, V_cell, eta=1e-9, max_iter=80, tol=1e-12)
     return g_left, g_right
 
 
-def lead_self_energies(E, M, model="sfs", t_prime=T_PRIME, eta=1e-9):
+def lead_self_energies(E, M, model="sfs", t_prime=T_PRIME, phi_y=0.0, eta=1e-9):
     if model == "sfs":
-        H0, V = slice_matrices(M, 0, model="sfs", t_prime=t_prime)
+        H0, V = slice_matrices(M, 0, model="sfs", t_prime=t_prime, phi_y=phi_y)
         gL, gR = sancho_rubio_surface_gf(E, H0, V, eta=eta)
         return V.conj().T @ gL @ V, V @ gR @ V.conj().T
     else:
-        H_e, V_e = slice_matrices(M, 0, model="dirac", t_prime=t_prime)
-        H_o, V_o = slice_matrices(M, 1, model="dirac", t_prime=t_prime)
+        H_e, V_e = slice_matrices(M, 0, model="dirac", t_prime=t_prime, phi_y=phi_y)
+        H_o, V_o = slice_matrices(M, 1, model="dirac", t_prime=t_prime, phi_y=phi_y)
         H_cell = np.zeros((2 * M, 2 * M), dtype=np.complex128)
         H_cell[:M, :M] = H_e
         H_cell[M:, M:] = H_o
@@ -112,15 +121,15 @@ def lead_self_energies(E, M, model="sfs", t_prime=T_PRIME, eta=1e-9):
 
 
 def rgf_landauer_conductance(E, M, L, model="sfs", W_site=0.0, W_bond=0.0,
-                             t_prime=T_PRIME, eta=1e-9, rng=None,
+                             t_prime=T_PRIME, phi_y=0.0, eta=1e-9, rng=None,
                              Sigma_L=None, Sigma_R=None, wall_params=None):
     if Sigma_L is None or Sigma_R is None:
-        Sigma_L, Sigma_R = lead_self_energies(E, M, model=model, t_prime=t_prime, eta=eta)
+        Sigma_L, Sigma_R = lead_self_energies(E, M, model=model, t_prime=t_prime, phi_y=phi_y, eta=eta)
     Gamma_L = 1j * (Sigma_L - Sigma_L.conj().T)
     Gamma_R = 1j * (Sigma_R - Sigma_R.conj().T)
     zI = (E + 1j * eta) * np.eye(M, dtype=np.complex128)
 
-    H0, V_prev = slice_matrices(M, 0, model=model, t_prime=t_prime, W_site=W_site, W_bond=W_bond, rng=rng)
+    H0, V_prev = slice_matrices(M, 0, model=model, t_prime=t_prime, W_site=W_site, W_bond=W_bond, phi_y=phi_y, rng=rng)
     if wall_params is not None:
         xs, ww, Vw, dtw = wall_params
         if xs <= 0 < xs + ww:
@@ -130,7 +139,7 @@ def rgf_landauer_conductance(E, M, L, model="sfs", W_site=0.0, W_bond=0.0,
     G_1n = G_nn.copy()
 
     for x in range(1, L):
-        H_x, V_x = slice_matrices(M, x, model=model, t_prime=t_prime, W_site=W_site, W_bond=W_bond, rng=rng)
+        H_x, V_x = slice_matrices(M, x, model=model, t_prime=t_prime, W_site=W_site, W_bond=W_bond, phi_y=phi_y, rng=rng)
         if wall_params is not None:
             xs, ww, Vw, dtw = wall_params
             if xs <= x < xs + ww:
@@ -218,21 +227,25 @@ def clean_band_properties(t_prime=T_PRIME, Nk=400):
     ef_sfs = float(np.median(E_sfs))
 
     de = 0.025
-    dos_spinless = float(np.mean(np.exp(-0.5 * ((E_sfs - ef_sfs) / de) ** 2) / (math.sqrt(2.0 * math.pi) * de)))
+    w = np.exp(-0.5 * ((E_sfs - ef_sfs) / de) ** 2) / (math.sqrt(2.0 * math.pi) * de)
+    dos_spinless = float(np.mean(w))
     dos_both_spins = 2.0 * dos_spinless
+
+    # Exact triangular-lattice Fermi-surface Drude factor g_2D / (ell_s / a0)
+    dE_dk1 = 2.0 * np.sin(kx) + 2.0 * t_prime * np.sin(kx + ky)
+    dE_dk2 = 2.0 * np.sin(ky) + 2.0 * t_prime * np.sin(kx + ky)
+    vx_a0 = dE_dk1 - 0.5 * dE_dk2
+    vy_a0 = 0.5 * math.sqrt(3.0) * dE_dk2
+    v_rms_a0 = math.sqrt(float(np.mean(w * (vx_a0 ** 2 + vy_a0 ** 2)) / dos_spinless))
+    vx2_avg = float(np.mean(w * (vx_a0 ** 2)) / dos_spinless)
+    drude_g2d_per_ell_a0 = 2.0 * math.pi * dos_spinless / (0.5 * math.sqrt(3.0)) * (vx2_avg / v_rms_a0)
 
     R_GAS = NA * KB
     ts_for_gamma15 = (math.pi ** 2 / 3.0) * R_GAS * dos_both_spins / 0.015
     ts_for_gamma18 = (math.pi ** 2 / 3.0) * R_GAS * dos_both_spins / 0.018
     ts_for_gamma20 = (math.pi ** 2 / 3.0) * R_GAS * dos_both_spins / 0.020
 
-    # Canonical C6-symmetric staggered (0, pi) flux Dirac spin liquid on equilateral triangular lattice:
-    # Primitive vectors a1 = (1, 0), a2 = (-1/2, sqrt(3)/2), so a1 + a2 = (+1/2, sqrt(3)/2) has |a1+a2| = 1.
-    # Bloch Hamiltonian in 2-site cell: H(k) = (-2 cos k1) sigma_x + (2 t' sin(k1+k2)) sigma_y + (-2 cos k2) sigma_z
-    # Two exact Dirac cones in MBZ at (k1, k2) = (pi/2, +pi/2) and (pi/2, -pi/2) for ALL t' > 0.
     def _dirac_univ_tensor(tp):
-        # 3x2 Jacobian d(hx, hy, hz)/d(qX, qY) at the two Dirac cones (k1=pi/2, k2=+-pi/2):
-        # k1 = qX, k2 = -0.5 qX + (sqrt(3)/2) qY, k1+k2 = +0.5 qX + (sqrt(3)/2) qY
         C_sum = np.zeros((2, 2), dtype=np.float64)
         for k2_0 in (+0.5 * math.pi, -0.5 * math.pi):
             k1_0 = 0.5 * math.pi
@@ -256,6 +269,7 @@ def clean_band_properties(t_prime=T_PRIME, Nk=400):
     return {
         "ef_sfs": ef_sfs,
         "dos_sfs_both_spins_per_dimer_ts": dos_both_spins,
+        "sfs_drude_g2d_per_ell_a0": drude_g2d_per_ell_a0,
         "ts_K_for_gamma_15": ts_for_gamma15,
         "ts_K_for_gamma_18": ts_for_gamma18,
         "ts_K_for_gamma_20": ts_for_gamma20,
@@ -271,7 +285,7 @@ def clean_band_properties(t_prime=T_PRIME, Nk=400):
 def verify_dirac_universal_kubo(Nk_list=(120, 240, 360, 480, 640), eta=0.04, t_prime=T_PRIME):
     """Exact momentum-space Kubo verification for C6-symmetric staggered (0, pi) flux Dirac spinons."""
     res = []
-    A_mag = math.sqrt(3.0)  # area of 2-dimer magnetic cell in units of a0^2
+    A_mag = math.sqrt(3.0)
     pref = 10.0 * (2.0 * math.pi * (KB ** 2) / (3.0 * HBAR * D_PERP)) / A_mag
     for Nk in Nk_list:
         k1 = np.linspace(-0.5 * math.pi, 0.5 * math.pi, Nk, endpoint=False)
@@ -284,7 +298,6 @@ def verify_dirac_universal_kubo(Nk_list=(120, 240, 360, 480, 640), eta=0.04, t_p
         dhx_dk1 = 2.0 * np.sin(K1)
         dhy_dk12 = 2.0 * t_prime * np.cos(K1 + K2)
         dhz_dk2 = 2.0 * np.sin(K2)
-        # a1 = (1, 0), a2 = (-1/2, sqrt(3)/2), a1+a2 = (+1/2, sqrt(3)/2)
         dhx_dqX, dhx_dqY = dhx_dk1, 0.0
         dhy_dqX, dhy_dqY = 0.5 * dhy_dk12, 0.5 * math.sqrt(3.0) * dhy_dk12
         dhz_dqX, dhz_dqY = -0.5 * dhz_dk2, 0.5 * math.sqrt(3.0) * dhz_dk2
@@ -337,24 +350,35 @@ def test_macroscopic_domain_walls(ef_sfs):
     return {"width_convergence": width_conv, "wall_sweep": wall_sweep, "required_T_wall_bounds": req_Tw}
 
 
-def scaling_2d_extrapolation(landauer_rows, mk_dict, param_key):
+def _project_2d_wl(k_ref, L_ref_slices, L_phi_nm, lam_nm=None):
+    unit_k = GQ_SPIN_DEG_MW_K2_CM
+    L_ref_nm = L_ref_slices * D_SLICE * 1e9
+    g_ref = k_ref / unit_k
+    if g_ref <= 0.5:
+        xi_nm = lam_nm if lam_nm is not None else (2.0 * L_ref_nm / max(-math.log(max(g_ref, 1e-30)), 0.5))
+        return k_ref * math.exp(-2.0 * (L_phi_nm - L_ref_nm) / max(xi_nm, 0.5)), xi_nm
+    xi_wl_nm = L_ref_nm * math.exp(math.pi * (g_ref - 0.5))
+    xi_nm = min(xi_wl_nm, 1e8)
+    g_lphi = g_ref - (1.0 / math.pi) * math.log(L_phi_nm / L_ref_nm)
+    if g_lphi > 0.5:
+        return unit_k * g_lphi, xi_nm
+    return unit_k * 0.5 * math.exp(-2.0 * (L_phi_nm - xi_wl_nm) / max(xi_wl_nm, 0.5)), xi_nm
+
+
+def scaling_2d_extrapolation(landauer_rows, mk_dict, param_key, drude_factor=None):
     """
     Combine L=64 dimensionless 2D sheet conductance g_2D(64) = GEOM_SQ * G_spinless = kappa_0^typ(64) / GQ_SPIN_DEG
-    with 2D orthogonal-class weak-localization RG (dg/d ln L = -1/pi -> xi_2D ~ L_phys * exp(pi * (g_2D - 0.5))
-    for g_2D > 0.5, or direct MacKinnon-Kramer physical localization length lambda_64_nm for g_2D <= 0.5)
-    to project macroscopic kappa_0(l_phi)/T at sub-kelvin phase-coherence length l_phi = 500 nm.
-    Note: physical length of L_ref = 64 slices is L_ref_nm = 64 * D_SLICE * 1e9 = 40.08 nm.
+    with 2D orthogonal-class weak-localization RG to project macroscopic kappa_0(l_phi)/T
+    at l_phi = 0.5 um (and sensitivity at 0.2, 1.0, 2.0, 5.0 um).
     """
-    unit_k = GQ_SPIN_DEG_MW_K2_CM  # kappa_0/T = g_2D * GQ_SPIN_DEG!
-    L_ref_nm = 64.0 * D_SLICE * 1e9  # 40.075 nm
-    L_phi_nm = 500.0                 # 0.5 um
+    unit_k = GQ_SPIN_DEG_MW_K2_CM
     out = []
     for e in landauer_rows:
         pv = e[param_key]
         row64 = [r for r in e["by_L"] if r["L"] == 64][0]
         k64 = row64["kappa0_T_typ"]
         g64 = k64 / unit_k
-        mk_key = f"{pv:.1f}" if param_key == "W_site" else f"{pv:.2f}"
+        mk_key = f"{pv:.2f}" if (param_key == "W_bond" or abs(pv * 10 - round(pv * 10)) > 1e-6) else f"{pv:.1f}"
         lam64_nm = None
         if mk_key in mk_dict:
             lam64_nm = [r["lambda_M_nm"] for r in mk_dict[mk_key] if r["M"] == 64][0]
@@ -366,31 +390,31 @@ def scaling_2d_extrapolation(landauer_rows, mk_dict, param_key):
                 "lambda_64_nm": None,
                 "xi_2D_est_nm": None,
                 "kappa0_T_at_0.5um": k64,
+                "kappa0_T_at_1.0um": k64,
+                "kappa0_T_at_5.0um": k64,
             })
             continue
-        if g64 <= 0.5:
-            xi_nm = lam64_nm if lam64_nm is not None else (2.0 * L_ref_nm / max(-math.log(max(g64, 1e-30)), 0.5))
-            k_lphi = k64 * math.exp(-2.0 * (L_phi_nm - L_ref_nm) / max(xi_nm, 0.5))
-        else:
-            xi_wl_nm = L_ref_nm * math.exp(math.pi * (g64 - 0.5))
-            xi_nm = min(xi_wl_nm, 1e8)
-            g_lphi = g64 - (1.0 / math.pi) * math.log(L_phi_nm / L_ref_nm)
-            if g_lphi > 0.5:
-                k_lphi = unit_k * g_lphi
-            else:
-                k_lphi = unit_k * 0.5 * math.exp(-2.0 * (L_phi_nm - xi_wl_nm) / max(xi_wl_nm, 0.5))
-        out.append({
+        k05, xi_nm = _project_2d_wl(k64, 64, 500.0, lam_nm=lam64_nm)
+        k10, _ = _project_2d_wl(k64, 64, 1000.0, lam_nm=lam64_nm)
+        k50, _ = _project_2d_wl(k64, 64, 5000.0, lam_nm=lam64_nm)
+        row_out = {
             param_key: pv,
             "kappa0_T_L64": k64,
+            "kappa0_T_L64_log_se": row64["log_se"],
             "g_2D_L64": g64,
             "lambda_64_nm": lam64_nm,
             "xi_2D_est_nm": xi_nm,
-            "kappa0_T_at_0.5um": k_lphi,
-        })
+            "kappa0_T_at_0.5um": k05,
+            "kappa0_T_at_1.0um": k10,
+            "kappa0_T_at_5.0um": k50,
+        }
+        if drude_factor is not None:
+            row_out["implied_drude_ell_s_nm"] = float((g64 / drude_factor) * A0 * 1e9)
+        out.append(row_out)
     return out
 
 
-def run_localization_and_landauer(ef_sfs):
+def run_localization_and_landauer(ef_sfs, drude_factor):
     M_list = [12, 20, 32, 48, 64]
     L_by_M = {12: 6000, 20: 5000, 32: 4000, 48: 3000, 64: 2000}
 
@@ -401,11 +425,9 @@ def run_localization_and_landauer(ef_sfs):
             for M in M_list:
                 Ls = L_by_M[M]
                 kw = {"W_site": pv} if param_name == "W_site" else {"W_bond": pv}
-                lam_slices, err_slices, g, gse = rgf_localization_length(
-                    E_val, M, Ls, model=model, seed=seed_base + M + int(pv * 100), block_size=250, **kw
+                lam_slices, err_slices, _, _ = rgf_localization_length(
+                    E_val, M, Ls, model=model, seed=seed_base + M + int(round(pv * 100)), block_size=250, **kw
                 )
-                # Physical localization length: each slice advances by D_SLICE = (sqrt(3)/2) * a0;
-                # physical strip width is W_phys = M * a0 -> dimensionless ratio Lambda = lambda_phys / W_phys = (sqrt(3)/2) * lam_slices / M!
                 lam_a0 = 0.5 * math.sqrt(3.0) * lam_slices
                 err_a0 = 0.5 * math.sqrt(3.0) * err_slices
                 rows.append({
@@ -415,17 +437,17 @@ def run_localization_and_landauer(ef_sfs):
                     "lambda_M_nm": lam_a0 * A0 * 1e9,
                     "lambda_M_nm_err": err_a0 * A0 * 1e9,
                 })
-            k = f"{pv:.1f}" if param_name == "W_site" else f"{pv:.2f}"
+            k = f"{pv:.2f}" if (param_name == "W_bond" or abs(pv * 10 - round(pv * 10)) > 1e-6) else f"{pv:.1f}"
             res[k] = rows
         return res
 
-    mk_sfs = run_mk("sfs", ef_sfs, "W_site", [3.0, 4.0, 5.0, 6.0, 8.0], 1000)
-    mk_sfs_bond = run_mk("sfs", ef_sfs, "W_bond", [0.50, 0.70, 0.90, 1.00], 1500)
-    mk_dirac = run_mk("dirac", 0.0, "W_site", [2.0, 3.0, 4.0, 5.0, 6.0, 8.0], 2000)
-    mk_dirac_bond = run_mk("dirac", 0.0, "W_bond", [0.50, 0.70, 0.90, 1.00], 2500)
+    mk_sfs = run_mk("sfs", ef_sfs, "W_site", [3.0, 3.6, 4.0, 5.0, 6.0, 8.0], 1000)
+    mk_sfs_bond = run_mk("sfs", ef_sfs, "W_bond", [0.50, 0.66, 0.70, 0.90, 1.00], 1500)
+    mk_dirac = run_mk("dirac", 0.0, "W_site", [2.0, 3.0, 3.7, 4.0, 5.0, 6.0, 8.0], 2000)
+    mk_dirac_bond = run_mk("dirac", 0.0, "W_bond", [0.50, 0.65, 0.70, 0.90, 1.00], 2500)
 
     L_land = [16, 24, 32, 48, 64]
-    ns_by_L = {16: 20, 24: 16, 32: 12, 48: 8, 64: 6}
+    ns_by_L = {16: 20, 24: 16, 32: 14, 48: 14, 64: 20}
     leads_sfs = {L: lead_self_energies(ef_sfs, L, model="sfs") for L in L_land}
     leads_dir = {L: lead_self_energies(0.5, L, model="dirac") for L in L_land}
 
@@ -438,7 +460,7 @@ def run_localization_and_landauer(ef_sfs):
                 SL, SR = leads_dict[L]
                 vals = []
                 for s in range(ns):
-                    rng = np.random.default_rng(seed_base + 1000 * L + int(pv * 100) + s)
+                    rng = np.random.default_rng(seed_base + 1000 * L + int(round(pv * 1000)) + s)
                     kw = {"W_site": pv} if param_name == "W_site" else {"W_bond": pv}
                     G = rgf_landauer_conductance(E_val, L, L, model=model, rng=rng, Sigma_L=SL, Sigma_R=SR, **kw)
                     vals.append(GEOM_SQ * GQ_SPIN_DEG_MW_K2_CM * G)
@@ -454,10 +476,71 @@ def run_localization_and_landauer(ef_sfs):
             out.append(entry)
         return out
 
-    landauer_sfs = run_land_grid("sfs", ef_sfs, "W_site", [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0], leads_sfs, 30000)
-    landauer_sfs_bond = run_land_grid("sfs", ef_sfs, "W_bond", [0.30, 0.50, 0.70, 0.90, 1.00], leads_sfs, 40000)
-    landauer_dirac = run_land_grid("dirac", 0.0, "W_site", [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0], leads_dir, 50000)
-    landauer_dirac_bond = run_land_grid("dirac", 0.0, "W_bond", [0.30, 0.50, 0.70, 0.90, 1.00], leads_dir, 60000)
+    landauer_sfs = run_land_grid("sfs", ef_sfs, "W_site", [1.0, 2.0, 3.0, 3.3, 3.6, 3.7, 4.0, 5.0, 6.0, 8.0], leads_sfs, 30000)
+    landauer_sfs_bond = run_land_grid("sfs", ef_sfs, "W_bond", [0.30, 0.50, 0.56, 0.59, 0.66, 0.70, 0.90, 1.00], leads_sfs, 40000)
+    landauer_dirac = run_land_grid("dirac", 0.0, "W_site", [0.0, 1.0, 2.0, 3.0, 3.5, 3.7, 4.0, 5.0, 6.0, 8.0], leads_dir, 50000)
+    landauer_dirac_bond = run_land_grid("dirac", 0.0, "W_bond", [0.30, 0.50, 0.60, 0.65, 0.70, 0.90, 1.00], leads_dir, 60000)
+
+    # +1 size step beyond L=64 (L=80) for sub-kelvin calibrated SFS disorder points
+    SL80, SR80 = lead_self_energies(ef_sfs, 80, model="sfs")
+    sfs_L80_check = []
+    for pname, pv in [("W_site", 3.0), ("W_site", 3.3), ("W_site", 3.6), ("W_site", 3.7), ("W_bond", 0.59), ("W_bond", 0.66)]:
+        vals = []
+        for s in range(10):
+            rng = np.random.default_rng(75000 + int(round(pv * 1000)) + s)
+            kw = {pname: pv}
+            G = rgf_landauer_conductance(ef_sfs, 80, 80, model="sfs", rng=rng, Sigma_L=SL80, Sigma_R=SR80, **kw)
+            vals.append(GEOM_SQ * GQ_SPIN_DEG_MW_K2_CM * G)
+        log_arr = np.log(np.maximum(vals, 1e-30))
+        k80 = float(math.exp(float(np.mean(log_arr))))
+        k05_from_80, xi80 = _project_2d_wl(k80, 80, 500.0)
+        sfs_L80_check.append({
+            "param": pname, "value": pv, "L": 80,
+            "kappa0_T_L80": k80,
+            "log_se": float(np.std(log_arr, ddof=1) / math.sqrt(len(vals))),
+            "kappa0_T_at_0.5um_from_L80": k05_from_80,
+            "xi_WL_nm": xi80,
+        })
+
+    # Transverse-twist-averaged Dirac L=64 verification (eliminates M = 0 mod 4 zero-mode spike)
+    phis = [math.pi * (k + 0.5) / 4.0 for k in range(4)]
+    leads_dir_tw = [lead_self_energies(0.5, 64, model="dirac", phi_y=p) for p in phis]
+    dirac_twist_landauer_L64 = []
+    for pname, pv in [("W_site", 0.0), ("W_site", 3.5), ("W_site", 3.7), ("W_site", 4.0), ("W_site", 5.0), ("W_bond", 0.65)]:
+        ns_t = 1 if pv == 0.0 else 4
+        vals = []
+        for s in range(ns_t):
+            gtw = []
+            for ip, p in enumerate(phis):
+                rng = np.random.default_rng(88000 + int(round(pv * 1000)) + s)
+                kw = {pname: pv} if pv > 0.0 else {}
+                G = rgf_landauer_conductance(0.0, 64, 64, model="dirac", phi_y=p, rng=rng,
+                                             Sigma_L=leads_dir_tw[ip][0], Sigma_R=leads_dir_tw[ip][1], **kw)
+                gtw.append(GEOM_SQ * GQ_SPIN_DEG_MW_K2_CM * G)
+            vals.append(float(np.mean(gtw)))
+        ktyp = float(math.exp(float(np.mean(np.log(np.maximum(vals, 1e-30))))))
+        dirac_twist_landauer_L64.append({
+            "param": pname, "value": pv, "L": 64, "n_phi_y": 4,
+            "kappa0_T_L64_twist_avg": ktyp,
+            "g_2D_L64_twist_avg": ktyp / GQ_SPIN_DEG_MW_K2_CM,
+        })
+
+    # Sensitivity check: evaluating SFS Landauer at disorder-shifted half-filling E_F(W) vs clean E_F(0)
+    sfs_ef_shift_check = []
+    for pname, pv, ef_w in [("W_site", 3.3, 0.658), ("W_site", 3.68, 0.626), ("W_bond", 0.59, 0.668), ("W_bond", 0.653, 0.643)]:
+        SLw, SRw = lead_self_energies(ef_w, 64, model="sfs")
+        vals = []
+        for s in range(16):
+            rng = np.random.default_rng(91000 + int(round(pv * 1000)) + s)
+            kw = {pname: pv}
+            G = rgf_landauer_conductance(ef_w, 64, 64, model="sfs", rng=rng, Sigma_L=SLw, Sigma_R=SRw, **kw)
+            vals.append(GEOM_SQ * GQ_SPIN_DEG_MW_K2_CM * G)
+        k64_w = float(math.exp(float(np.mean(np.log(np.maximum(vals, 1e-30))))))
+        k05_w, xi_w = _project_2d_wl(k64_w, 64, 500.0)
+        sfs_ef_shift_check.append({
+            "param": pname, "value": pv, "ef_half_filling": ef_w,
+            "kappa0_T_L64": k64_w, "kappa0_T_at_0.5um": k05_w, "xi_WL_nm": xi_w,
+        })
 
     return {
         "mk_sfs_onsite": mk_sfs,
@@ -468,18 +551,21 @@ def run_localization_and_landauer(ef_sfs):
         "landauer_sfs_bond": landauer_sfs_bond,
         "landauer_dirac_onsite": landauer_dirac,
         "landauer_dirac_bond": landauer_dirac_bond,
+        "sfs_L80_convergence_check": sfs_L80_check,
+        "sfs_ef_shift_check": sfs_ef_shift_check,
+        "dirac_L64_transverse_twist_check": dirac_twist_landauer_L64,
         "scaling_extrapolation_0.5um": {
-            "sfs_onsite": scaling_2d_extrapolation(landauer_sfs, mk_sfs, "W_site"),
-            "sfs_bond": scaling_2d_extrapolation(landauer_sfs_bond, mk_sfs_bond, "W_bond"),
+            "sfs_onsite": scaling_2d_extrapolation(landauer_sfs, mk_sfs, "W_site", drude_factor=drude_factor),
+            "sfs_bond": scaling_2d_extrapolation(landauer_sfs_bond, mk_sfs_bond, "W_bond", drude_factor=drude_factor),
             "dirac_onsite": scaling_2d_extrapolation(landauer_dirac, mk_dirac, "W_site"),
             "dirac_bond": scaling_2d_extrapolation(landauer_dirac_bond, mk_dirac_bond, "W_bond"),
         },
     }
 
 
-def _build_twisted_triangular_H(L, model="sfs", W_site=0.0, t_prime=T_PRIME, phi_x=0.0, phi_y=0.0, rng=None):
-    """Complex Hermitian L x L triangular-lattice Hamiltonian with boundary twists (phi_x, phi_y)
-    to eliminate finite-size Dirac zero-mode spikes in bulk DOS estimates."""
+def _build_twisted_triangular_H(L, model="sfs", W_site=0.0, W_bond=0.0, t_prime=T_PRIME,
+                                phi_x=0.0, phi_y=0.0, rng=None):
+    """Complex Hermitian L x L triangular-lattice Hamiltonian with boundary twists (phi_x, phi_y)."""
     if rng is None:
         rng = np.random.default_rng(42)
     N = L * L
@@ -498,15 +584,18 @@ def _build_twisted_triangular_H(L, model="sfs", W_site=0.0, t_prime=T_PRIME, phi
             py = ey if y == L - 1 else 1.0
             i = x * L + y
             ja = xp * L + y
-            H[i, ja] += -1.0 * px
-            H[ja, i] += -1.0 * np.conj(px)
+            ta = 1.0 * (1.0 + rng.uniform(-W_bond, W_bond)) if W_bond > 0.0 else 1.0
+            H[i, ja] += -ta * px
+            H[ja, i] += -ta * np.conj(px)
             jb = x * L + yp
-            H[i, jb] += -sign_y * py
-            H[jb, i] += -sign_y * np.conj(py)
+            tb = sign_y * (1.0 + rng.uniform(-W_bond, W_bond)) if W_bond > 0.0 else sign_y
+            H[i, jb] += -tb * py
+            H[jb, i] += -tb * np.conj(py)
             jd = xp * L + yp
+            td = td_base * (1.0 + rng.uniform(-W_bond, W_bond)) if W_bond > 0.0 else td_base
             pd = px * py
-            H[i, jd] += -td_base * pd
-            H[jd, i] += -td_base * np.conj(pd)
+            H[i, jd] += -td * pd
+            H[jd, i] += -td * np.conj(pd)
     return H
 
 
@@ -523,27 +612,34 @@ def magnetic_field_sensitivity_test(ts_list=(125.0, 440.9), H_tesla=10.0, T_K=0.
 
     dis_results = []
     ev_cache = {}
-    # 16 realizations with uniform 4x4 boundary twist grid eliminates finite-size zero-mode spikes!
     twists = [(2.0 * math.pi * (ix + 0.5) / 4.0, 2.0 * math.pi * (iy + 0.5) / 4.0) for ix in range(4) for iy in range(4)]
-    for model, W in [("dirac", 1.0), ("dirac", 2.0), ("dirac", 3.0), ("dirac", 5.0), ("sfs", 0.0), ("sfs", 5.0)]:
-        rng = np.random.default_rng(8000 + int(W * 100) + (0 if model == "sfs" else 50))
+    cases = [
+        ("dirac", 1.0, 0.0), ("dirac", 2.0, 0.0), ("dirac", 3.0, 0.0),
+        ("dirac", 3.5, 0.0), ("dirac", 3.7, 0.0), ("dirac", 4.0, 0.0),
+        ("dirac", 4.5, 0.0), ("dirac", 5.0, 0.0),
+        ("dirac", 0.0, 0.60), ("dirac", 0.0, 0.65), ("dirac", 0.0, 0.80),
+        ("sfs", 0.0, 0.0), ("sfs", 3.3, 0.0), ("sfs", 3.6, 0.0), ("sfs", 5.0, 0.0),
+        ("sfs", 0.0, 0.59), ("sfs", 0.0, 0.66),
+    ]
+    for model, Ws, Wb in cases:
+        rng = np.random.default_rng(8000 + int(round(Ws * 100)) + int(round(Wb * 1000)) + (0 if model == "sfs" else 50))
         evals_all = [
-            np.linalg.eigvalsh(_build_twisted_triangular_H(20, model=model, W_site=W, phi_x=px, phi_y=py, rng=rng))
+            np.linalg.eigvalsh(_build_twisted_triangular_H(20, model=model, W_site=Ws, W_bond=Wb, phi_x=px, phi_y=py, rng=rng))
             for (px, py) in twists
         ]
         ev = np.concatenate(evals_all)
         ef = 0.0 if model == "dirac" else float(np.median(ev))
-        ev_cache[(model, W)] = (ev, ef)
+        ev_cache[(model, Ws, Wb)] = (ev, ef)
 
     sig = 0.05
     for ts_K in ts_list:
         h_ts = h_K / ts_K
-        for (model, W), (ev, ef) in ev_cache.items():
+        for (model, Ws, Wb), (ev, ef) in ev_cache.items():
             dos_at = lambda e0: float(np.mean(np.exp(-0.5 * ((ev - e0) / sig) ** 2) / (math.sqrt(2.0 * math.pi) * sig)))
             rho_0 = dos_at(ef)
             rho_H = 0.5 * (dos_at(ef + 0.5 * h_ts) + dos_at(ef - 0.5 * h_ts))
             dis_results.append({
-                "ts_K": ts_K, "model": model, "W_site": W,
+                "ts_K": ts_K, "model": model, "W_site": Ws, "W_bond": Wb,
                 "rho_0": rho_0, "rho_10T": rho_H,
                 "rel_change_pct": 100.0 * (rho_H - rho_0) / rho_0,
             })
@@ -581,16 +677,14 @@ def run_module2():
     t0 = time.time()
     clean = clean_band_properties()
     kubo_dirac = verify_dirac_universal_kubo()
-    # Assert Kubo matches analytic universal Dirac limit (small O(eta^2) lattice correction < 2%)
     assert abs(kubo_dirac[-1]["kappa_xx_mW_K2_cm"] - clean["kappa_dirac_univ_xx_mW_K2_cm"]) / clean["kappa_dirac_univ_xx_mW_K2_cm"] < 0.02
     assert abs(kubo_dirac[-1]["kappa_yy_mW_K2_cm"] - clean["kappa_dirac_univ_yy_mW_K2_cm"]) / clean["kappa_dirac_univ_yy_mW_K2_cm"] < 0.02
 
     walls = test_macroscopic_domain_walls(clean["ef_sfs"])
-    # Assert clean ballistic Landauer transmission is an integer channel count to < 1e-5
     for r in walls["width_convergence"]:
         assert abs(r["G_clean_channels"] - round(r["G_clean_channels"])) < 1e-5
 
-    loc = run_localization_and_landauer(clean["ef_sfs"])
+    loc = run_localization_and_landauer(clean["ef_sfs"], clean["sfs_drude_g2d_per_ell_a0"])
     mag = magnetic_field_sensitivity_test()
     return {
         "clean_band": clean,

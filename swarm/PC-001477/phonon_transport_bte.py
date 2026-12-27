@@ -6,7 +6,7 @@ Intrinsic-vs-Cooling Attribution (with dual acoustic-velocity sensitivity
 V_DEBYE = 1390 m/s vs Fujiyama-2025 V_2512 = 1103 m/s), and Linear-Extrapolation
 Bias Audit.
 
-Self-contained module used by submission/PC-001477/run_all.py.
+Self-contained module used by run_all.py.
 """
 import functools
 import math
