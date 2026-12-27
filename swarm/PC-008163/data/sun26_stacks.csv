@@ -1,0 +1,5 @@
+stack,N,logL5500,logL5500_err,Teff_K,Teff_el,Teff_eu,logg,logg_el,logg_eu,Rphot_au,Rphot_el,Rphot_eu,logLbol,logLbol_err,logMstar_host,v_blue95_kms
+Median_BH*,117,43.5,0.1,4662,15,27,-2.2,0.2,0.2,941,94,64,43.8,0.1,8.5,-495.0
+Luminous_BH*,17,44.2,0.1,4757,20,37,-2.5,0.1,0.1,1989,77,149,44.5,0.1,8.2,-523.0
+Inter_BH*,85,43.5,0.1,4716,40,38,-1.9,0.4,0.9,900,43,50,43.8,0.1,8.0,-364.0
+Faint_BH*,15,42.9,0.1,4233,21,23,-2.5,0.3,0.3,747,26,23,43.5,0.1,8.4,

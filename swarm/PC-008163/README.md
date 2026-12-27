@@ -1,0 +1,7 @@
+# PC-8163: Model-dependent limits on supermassive-star fractions in Little Red Dots, and which observables separate them from black holes
+
+Assuming a dust-free thermal rest-optical continuum and the adopted 1D/spherical models, a mixture analysis of 62 deduplicated broad-line LRDs using luminosity and line width gives 95% upper limits on the fraction of Fe-enriched H-burning supermassive stars (versus gas-enshrouded black holes) of 0.073 (fiducial), 0.132 (optimistic, cooled 5700 K) and 0.313 (optimistic, hot 7000 K), and 0.054-0.080 for rapidly accreting Pop III supermassive stars. In model-based classification tests, Balmer-break strength alone (0.039 bits) or X-ray upper limits alone (0.038 bits) barely separate black holes from Fe-enriched stars, while luminosity, temperature, Balmer break, line width, Hα/continuum ratio, X-ray and O I 8446 together give 0.990 bits (fiducial) or 0.673 bits (optimistic stellar assumptions).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8163
+
+Limits: The limits depend strongly on model choices and data used: luminosity-only photometric samples allow Fe-enriched star fractions up to 0.511, and tighter limits of about 0.02-0.06 come from a synthetic ensemble matched to published distributions of 146 LRDs, not from object-by-object spectra. The stellar models omit 3D radiation-hydrodynamic atmospheres, so non-radiative heating or differential rotation could widen the allowed stellar fraction.

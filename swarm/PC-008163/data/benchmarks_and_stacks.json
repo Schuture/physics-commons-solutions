@@ -1,0 +1,116 @@
+{
+  "benchmarks": [
+    {
+      "name": "MoM-BH*-1",
+      "ref": "Naidu et al. 2026 (2503.16596, Nature 2026)",
+      "z": 7.7569,
+      "D_B": 7.7,
+      "D_B_el": 1.4,
+      "D_B_eu": 2.3,
+      "Teff_K": 4800.0,
+      "logL4050_erg_s": 43.94992376854673,
+      "logLBB_erg_s": 44.3,
+      "logLbol_agn_erg_s": 45.0,
+      "FWHM_Hb_kms": 3036.0,
+      "EW_Hb_A": 57.0,
+      "logLHb_erg_s": 42.179976500857094,
+      "variability_56d_pct": 30.0,
+      "logMhost_upper": 8.5,
+      "OI_8446": null,
+      "logLX_upper": null
+    },
+    {
+      "name": "The Cliff",
+      "ref": "de Graaff et al. 2025/2026 (2503.16600)",
+      "z": 3.5484,
+      "D_B": 6.9,
+      "D_B_el": 1.5,
+      "D_B_eu": 2.8,
+      "Teff_K": 5000.0,
+      "logLBB_erg_s": 44.3,
+      "logLbol_agn_erg_s": 45.0,
+      "FWHM_Ha_kms": 1533.0,
+      "logLHa_broad_erg_s": 42.8722984381945,
+      "logLHa_tot_erg_s": 42.95545655350274,
+      "Ha_Hb_broad": 16.210526315789476,
+      "OI_8446_detected": false,
+      "logLX_4p5_9keV_upper": 42.544068044350276,
+      "logLX_10_30keV_upper": 43.82607480270082
+    },
+    {
+      "name": "A2744-QSO1",
+      "ref": "Juodzbalis et al. 2026 (2508.21748) & Zou et al. 2026 (2611.37914)",
+      "z": 7.04,
+      "D_B": 3.5,
+      "Teff_K": 5000.0,
+      "logLBB_erg_s": 43.9,
+      "FWHM_Ha_wide_kms": 2436.0,
+      "FWHM_Hb_wide_kms": 4620.0,
+      "FWHM_Hb_core_kms": 1727.0,
+      "EW_Ha_A": 313.0,
+      "EW_Hb_A": 46.0,
+      "Ha_Hb": 8.3,
+      "logMBH_dyn": 7.7,
+      "logMBH_dyn_err": 0.3,
+      "logMBH_vir_range": [
+        6.7,
+        7.3
+      ],
+      "logLX_upper": 42.8
+    }
+  ],
+  "xray_stacks": {
+    "Sacchi25_CDFS_390Ms": {
+      "ref": "Sacchi et al. 2025 (2505.09669)",
+      "N_sources": 55,
+      "exp_Ms": 390.0,
+      "z_mean": 6.0,
+      "F_soft_0p3_2_lim": 4.7e-18,
+      "F_hard_2_7_lim": 1.3e-17,
+      "LX_rest_2p1_14keV_lim": 1.955937722589871e+42,
+      "LX_rest_14_49keV_lim": 5.4100405092911326e+42,
+      "logLbol_typical_JWST": 44.7,
+      "logLBB_typical_thermal": 43.9
+    },
+    "Yue24_34LRD_stack": {
+      "ref": "Yue et al. 2024 (2404.13290)",
+      "N_sources": 34,
+      "soft_sigma": 2.9,
+      "hard_sigma": 3.2,
+      "full_sigma": 4.1,
+      "soft_deficit_dex": 1.0,
+      "hard_deficit_dex": 0.3
+    }
+  },
+  "deGraaff26_population": {
+    "ref": "de Graaff et al. 2026 (2511.21820, MNRAS stag1567)",
+    "N_sources": 146,
+    "z_range": [
+      2.0,
+      9.3
+    ],
+    "broad_balmer_fraction": 0.98,
+    "T_MBB_typical_K": 5000.0,
+    "T_MBB_range_K": [
+      2000.0,
+      7000.0
+    ],
+    "logLBB_range": [
+      43.0,
+      45.0
+    ],
+    "LHa_L5100_norm_44": 43.24,
+    "LHa_L5100_norm_err": 0.06,
+    "LHa_L5100_slope": 0.91,
+    "LHa_L5100_slope_err": 0.07,
+    "LHa_LBB_norm_44": 42.82,
+    "LHa_LBB_norm_err": 0.04,
+    "LHa_LBB_slope": 0.94,
+    "LHa_LBB_slope_err": 0.08,
+    "LHa_LBB_scatter_dex": 0.23,
+    "Ha_Hb_median": 8.7,
+    "Ha_Hb_max": 17.0,
+    "OI_8446_det_fraction": 0.6,
+    "OI_8446_LHa_slope": 1.17
+  }
+}
