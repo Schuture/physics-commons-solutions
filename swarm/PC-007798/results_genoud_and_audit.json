@@ -1,0 +1,4999 @@
+{
+  "genoud_audit": {
+    "n_rows_raw": 817,
+    "n_dropped_null_species": 1,
+    "n_unique_named_species": 816,
+    "n_matched_upham2019": 810,
+    "n_unmatched_upham2019": 6,
+    "unmatched_species": [
+      "artibeus cinereus",
+      "micoureus paraguayanus",
+      "spalax carmeli",
+      "spalax galili",
+      "spalax golani",
+      "spalax judaei"
+    ],
+    "n_with_measured_AnAge_Tb": 402,
+    "n_sheet_order_mismatches_fixed": 9,
+    "mislabeled_rows_fixed": [
+      {
+        "sp": "cabassous centralis",
+        "tx_sheet": "RodSciuromorpha",
+        "family": "Dasypodidae",
+        "order_upham": "Cingulata"
+      },
+      {
+        "sp": "chaetophractus nationi",
+        "tx_sheet": "RodSciuromorpha",
+        "family": "Dasypodidae",
+        "order_upham": "Cingulata"
+      },
+      {
+        "sp": "chaetophractus vellerosus",
+        "tx_sheet": "RodSciuromorpha",
+        "family": "Dasypodidae",
+        "order_upham": "Cingulata"
+      },
+      {
+        "sp": "chaetophractus villosus",
+        "tx_sheet": "RodSciuromorpha",
+        "family": "Dasypodidae",
+        "order_upham": "Cingulata"
+      },
+      {
+        "sp": "dasypus novemcinctus",
+        "tx_sheet": "RodSciuromorpha",
+        "family": "Dasypodidae",
+        "order_upham": "Cingulata"
+      },
+      {
+        "sp": "dasypus sabanicola",
+        "tx_sheet": "RodSciuromorpha",
+        "family": "Dasypodidae",
+        "order_upham": "Cingulata"
+      },
+      {
+        "sp": "euphractus sexcinctus",
+        "tx_sheet": "RodSciuromorpha",
+        "family": "Dasypodidae",
+        "order_upham": "Cingulata"
+      },
+      {
+        "sp": "priodontes maximus",
+        "tx_sheet": "RodSciuromorpha",
+        "family": "Dasypodidae",
+        "order_upham": "Cingulata"
+      },
+      {
+        "sp": "tolypeutes matacus",
+        "tx_sheet": "RodSciuromorpha",
+        "family": "Dasypodidae",
+        "order_upham": "Cingulata"
+      }
+    ],
+    "sha256_genoud_2018_xlsx": "dd95fe4556d1308503145482dfc5639134161cbdb67bdd0ff3d105695a137753"
+  },
+  "griebeler_2016_audit": {
+    "total_pgls_lin_vs_quad_pairs": 40,
+    "n_violates_nested_ml_bound": 13,
+    "n_div": 15,
+    "n_lam_outside_0_1": 33,
+    "records": [
+      {
+        "table": "S1",
+        "taxon": "all mammals",
+        "pair": "LPGLS->CPGLS",
+        "N": 519,
+        "lam_lin": "0.772",
+        "lam_quad": "0.167",
+        "b2": "0.021",
+        "b2_p": "0.001",
+        "aicc_lin": "-544.9",
+        "aicc_quad": "-384.7",
+        "daicc_quad_minus_lin": 160.2,
+        "nested_ml_max_daicc": 2.0391380526543337,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S1",
+        "taxon": "all mammals",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 519,
+        "lam_lin": "0.606",
+        "lam_quad": "0.060",
+        "b2": "0.028",
+        "b2_p": "<10-6",
+        "aicc_lin": "-582.7",
+        "aicc_quad": "-549.8",
+        "daicc_quad_minus_lin": 32.90000000000009,
+        "nested_ml_max_daicc": 2.047103435672515,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S2",
+        "taxon": "Marsupialia",
+        "pair": "LPGLS->CPGLS",
+        "N": 63,
+        "lam_lin": "-0.051",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "-102.6",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S2",
+        "taxon": "Marsupialia",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 63,
+        "lam_lin": "",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S3",
+        "taxon": "Eutheria",
+        "pair": "LPGLS->CPGLS",
+        "N": 456,
+        "lam_lin": "0.690",
+        "lam_quad": "0.132",
+        "b2": "0.031",
+        "b2_p": "< 10-16",
+        "aicc_lin": "-456.8",
+        "aicc_quad": "-351.8",
+        "daicc_quad_minus_lin": 105.0,
+        "nested_ml_max_daicc": 2.0446415373244644,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S3",
+        "taxon": "Eutheria",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 456,
+        "lam_lin": "0.577",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "-479.4",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S4",
+        "taxon": "Dasyuromorphia",
+        "pair": "LPGLS->CPGLS",
+        "N": 21,
+        "lam_lin": "1.083",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "-22.4",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S4",
+        "taxon": "Dasyuromorphia",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 21,
+        "lam_lin": "1.083",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "-24.7",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S5",
+        "taxon": "Didelphimorphia",
+        "pair": "LPGLS->CPGLS",
+        "N": 11,
+        "lam_lin": "0.764",
+        "lam_quad": "1.434",
+        "b2": "-0.307",
+        "b2_p": "<10-7",
+        "aicc_lin": "-13.5",
+        "aicc_quad": "-14.7",
+        "daicc_quad_minus_lin": -1.1999999999999993,
+        "nested_ml_max_daicc": 7.333333333333332,
+        "status": "consistent"
+      },
+      {
+        "table": "S5",
+        "taxon": "Didelphimorphia",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 11,
+        "lam_lin": "1.434",
+        "lam_quad": "1.434",
+        "b2": "-0.055",
+        "b2_p": "0.165",
+        "aicc_lin": "-8.7",
+        "aicc_quad": "-0.2",
+        "daicc_quad_minus_lin": 8.5,
+        "nested_ml_max_daicc": 11.0,
+        "status": "consistent"
+      },
+      {
+        "table": "S6",
+        "taxon": "Peramelemorphia",
+        "pair": "LPGLS->CPGLS",
+        "N": 8,
+        "lam_lin": "1.085",
+        "lam_quad": "-0.326",
+        "b2": "-1.623",
+        "b2_p": "0.001",
+        "aicc_lin": "-26.7",
+        "aicc_quad": "-3.3",
+        "daicc_quad_minus_lin": 23.4,
+        "nested_ml_max_daicc": 18.666666666666664,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S6",
+        "taxon": "Peramelemorphia",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 8,
+        "lam_lin": "1.058",
+        "lam_quad": "1.120",
+        "b2": "-1.367",
+        "b2_p": "0.004",
+        "aicc_lin": "-5.9",
+        "aicc_quad": "50.4",
+        "daicc_quad_minus_lin": 56.3,
+        "nested_ml_max_daicc": 56.0,
+        "status": "consistent"
+      },
+      {
+        "table": "S7",
+        "taxon": "Diprotodontia",
+        "pair": "LPGLS->CPGLS",
+        "N": 23,
+        "lam_lin": "0.973",
+        "lam_quad": "0.309",
+        "b2": "-0.007",
+        "b2_p": "0.737",
+        "aicc_lin": "-33.7",
+        "aicc_quad": "-26.9",
+        "daicc_quad_minus_lin": 6.800000000000004,
+        "nested_ml_max_daicc": 3.307189542483661,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S7",
+        "taxon": "Diprotodontia",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 23,
+        "lam_lin": "1.115",
+        "lam_quad": "0.395",
+        "b2": "0.015",
+        "b2_p": "0.451",
+        "aicc_lin": "-55.4",
+        "aicc_quad": "-31.5",
+        "daicc_quad_minus_lin": 23.9,
+        "nested_ml_max_daicc": 3.7205882352941178,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S8",
+        "taxon": "Soricomorpha",
+        "pair": "LPGLS->CPGLS",
+        "N": 23,
+        "lam_lin": "0.996",
+        "lam_quad": "0.737",
+        "b2": "0.181",
+        "b2_p": "0.384",
+        "aicc_lin": "-17.1",
+        "aicc_quad": "-17.8",
+        "daicc_quad_minus_lin": -0.6999999999999993,
+        "nested_ml_max_daicc": 3.307189542483661,
+        "status": "consistent"
+      },
+      {
+        "table": "S8",
+        "taxon": "Soricomorpha",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 23,
+        "lam_lin": "-0.100",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "-38.3",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S9",
+        "taxon": "Chiroptera",
+        "pair": "LPGLS->CPGLS",
+        "N": 73,
+        "lam_lin": "0.467",
+        "lam_quad": "0.042",
+        "b2": "-0.051",
+        "b2_p": "0.246",
+        "aicc_lin": "-91.5",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "n.s."
+      },
+      {
+        "table": "S9",
+        "taxon": "Chiroptera",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 73,
+        "lam_lin": "0.241",
+        "lam_quad": "-0.034",
+        "b2": "-0.040",
+        "b2_p": "0.334",
+        "aicc_lin": "-99.7",
+        "aicc_quad": "-94.5",
+        "daicc_quad_minus_lin": 5.200000000000003,
+        "nested_ml_max_daicc": 2.377204884667572,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S10",
+        "taxon": "Macroscelidea",
+        "pair": "LPGLS->CPGLS",
+        "N": 8,
+        "lam_lin": "1.705",
+        "lam_quad": "1.705",
+        "b2": "0.260",
+        "b2_p": "0.219",
+        "aicc_lin": "-26.6",
+        "aicc_quad": "-7.5",
+        "daicc_quad_minus_lin": 19.1,
+        "nested_ml_max_daicc": 18.666666666666664,
+        "status": "consistent"
+      },
+      {
+        "table": "S10",
+        "taxon": "Macroscelidea",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 8,
+        "lam_lin": "2.006",
+        "lam_quad": "1.705",
+        "b2": "-0.269",
+        "b2_p": "0.407",
+        "aicc_lin": "17.8",
+        "aicc_quad": "33.2",
+        "daicc_quad_minus_lin": 15.400000000000002,
+        "nested_ml_max_daicc": 56.0,
+        "status": "consistent"
+      },
+      {
+        "table": "S11",
+        "taxon": "Afrosoricida",
+        "pair": "LPGLS->CPGLS",
+        "N": 9,
+        "lam_lin": "",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S11",
+        "taxon": "Afrosoricida",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 9,
+        "lam_lin": "",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S12",
+        "taxon": "Rodentia",
+        "pair": "LPGLS->CPGLS",
+        "N": 236,
+        "lam_lin": "0.521",
+        "lam_quad": "0.094",
+        "b2": "0.036",
+        "b2_p": "0.025",
+        "aicc_lin": "-271.0",
+        "aicc_quad": "-235.7",
+        "daicc_quad_minus_lin": 35.30000000000001,
+        "nested_ml_max_daicc": 2.087709392057217,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S12",
+        "taxon": "Rodentia",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 236,
+        "lam_lin": "0.471",
+        "lam_quad": "0.049",
+        "b2": "0.035",
+        "b2_p": "0.025",
+        "aicc_lin": "-272.0",
+        "aicc_quad": "-247.2",
+        "daicc_quad_minus_lin": 24.80000000000001,
+        "nested_ml_max_daicc": 2.1059426618568455,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S13",
+        "taxon": "Erinaceomorpha",
+        "pair": "LPGLS->CPGLS",
+        "N": 7,
+        "lam_lin": "1.140",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "18.7",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S13",
+        "taxon": "Erinaceomorpha",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 7,
+        "lam_lin": "1.156",
+        "lam_quad": "-1.149",
+        "b2": "0.686",
+        "b2_p": "0.164",
+        "aicc_lin": "35.6",
+        "aicc_quad": "+inf",
+        "daicc_quad_minus_lin": Infinity,
+        "nested_ml_max_daicc": 110.0,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S14",
+        "taxon": "Primates",
+        "pair": "LPGLS->CPGLS",
+        "N": 18,
+        "lam_lin": "0.202",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "-0.4",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S14",
+        "taxon": "Primates",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 18,
+        "lam_lin": "",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S15",
+        "taxon": "Lagomorpha",
+        "pair": "LPGLS->CPGLS",
+        "N": 11,
+        "lam_lin": "",
+        "lam_quad": "1.103",
+        "b2": "0.018",
+        "b2_p": "0.856",
+        "aicc_lin": "",
+        "aicc_quad": "-16.9",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "n.s."
+      },
+      {
+        "table": "S15",
+        "taxon": "Lagomorpha",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 11,
+        "lam_lin": "",
+        "lam_quad": "1.628",
+        "b2": "0.133",
+        "b2_p": "0.473",
+        "aicc_lin": "",
+        "aicc_quad": "-0.462",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "n.s."
+      },
+      {
+        "table": "S16",
+        "taxon": "Pilosa",
+        "pair": "LPGLS->CPGLS",
+        "N": 6,
+        "lam_lin": "-0.940",
+        "lam_quad": "1.261",
+        "b2": "-0.062",
+        "b2_p": "0.040",
+        "aicc_lin": "19.4",
+        "aicc_quad": "+inf",
+        "daicc_quad_minus_lin": Infinity,
+        "nested_ml_max_daicc": 82.0,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S16",
+        "taxon": "Pilosa",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 6,
+        "lam_lin": "1.261",
+        "lam_quad": "1.306",
+        "b2": "-0.026",
+        "b2_p": "0.886",
+        "aicc_lin": "+inf",
+        "aicc_quad": "-102.6",
+        "daicc_quad_minus_lin": -Infinity,
+        "nested_ml_max_daicc": 50.0,
+        "status": "consistent"
+      },
+      {
+        "table": "S17",
+        "taxon": "Cingulata",
+        "pair": "LPGLS->CPGLS",
+        "N": 9,
+        "lam_lin": "4.690",
+        "lam_quad": "0.838",
+        "b2": "-0.291",
+        "b2_p": "0.007",
+        "aicc_lin": "-19.9",
+        "aicc_quad": "2.2",
+        "daicc_quad_minus_lin": 22.099999999999998,
+        "nested_ml_max_daicc": 12.0,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S17",
+        "taxon": "Cingulata",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 9,
+        "lam_lin": "4.984",
+        "lam_quad": "0.852",
+        "b2": "-0.294",
+        "b2_p": "0.030",
+        "aicc_lin": "-9.9",
+        "aicc_quad": "26.2",
+        "daicc_quad_minus_lin": 36.1,
+        "nested_ml_max_daicc": 24.0,
+        "status": "VIOLATES_NESTED_ML"
+      },
+      {
+        "table": "S18",
+        "taxon": "Pholidota",
+        "pair": "LPGLS->CPGLS",
+        "N": 5,
+        "lam_lin": "1.785",
+        "lam_quad": "3.164",
+        "b2": "-0.890",
+        "b2_p": "0.028",
+        "aicc_lin": "+inf",
+        "aicc_quad": "-71.4",
+        "daicc_quad_minus_lin": -Infinity,
+        "nested_ml_max_daicc": 42.0,
+        "status": "consistent"
+      },
+      {
+        "table": "S18",
+        "taxon": "Pholidota",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 5,
+        "lam_lin": "3.099",
+        "lam_quad": "2.995",
+        "b2": "-0.330",
+        "b2_p": "0.039",
+        "aicc_lin": "-75.0",
+        "aicc_quad": "-83.0",
+        "daicc_quad_minus_lin": -8.0,
+        "nested_ml_max_daicc": 50.0,
+        "status": "consistent"
+      },
+      {
+        "table": "S19",
+        "taxon": "Carnivora",
+        "pair": "LPGLS->CPGLS",
+        "N": 43,
+        "lam_lin": "0.847",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "-28.1",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S19",
+        "taxon": "Carnivora",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 43,
+        "lam_lin": "0.771",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "-29.1",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S20",
+        "taxon": "Artiodactyla",
+        "pair": "LPGLS->CPGLS",
+        "N": 8,
+        "lam_lin": "1.322",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "-13.0",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      },
+      {
+        "table": "S20",
+        "taxon": "Artiodactyla",
+        "pair": "LT,PGLS->CT,PGLS",
+        "N": 8,
+        "lam_lin": "",
+        "lam_quad": "",
+        "b2": "",
+        "b2_p": "",
+        "aicc_lin": "",
+        "aicc_quad": "",
+        "daicc_quad_minus_lin": null,
+        "nested_ml_max_daicc": null,
+        "status": "div."
+      }
+    ]
+  },
+  "genoud_all_noT_upham": {
+    "n": 788,
+    "n_orders": 17,
+    "tree_info": {
+      "crown_depth_raw": 168.83429799399997,
+      "outgroup_stem_removed": 150.690758,
+      "min_tip_height_raw": 168.83422603790004,
+      "ultrametric_rel_spread": 4.2619361578182143e-07
+    },
+    "models": {
+      "ols": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 3,
+            "param": 0.0,
+            "loglik": 253.69037029654604,
+            "aicc": -501.3501283481941,
+            "bic": -487.3722463235184,
+            "rse": 0.17558887065012166,
+            "r2_gls": 0.9535463169803983,
+            "daicc_vs_best": 293.8597421357119
+          },
+          {
+            "model_spec": "M1",
+            "k": 4,
+            "param": 0.0,
+            "loglik": 267.0570665617007,
+            "aicc": -526.0630475550745,
+            "bic": -507.4361407639699,
+            "rse": 0.17274543295861944,
+            "r2_gls": 0.9550958540878584,
+            "b2": 0.023424551296064723,
+            "b2_se": 0.00450068566276057,
+            "b2_t": 5.204662811687427,
+            "b2_p": 2.483461845204028e-07,
+            "daicc_vs_best": 269.1468229288315
+          },
+          {
+            "model_spec": "M2",
+            "k": 19,
+            "param": 0.0,
+            "loglik": 399.05976312152285,
+            "aicc": -759.1299429097123,
+            "bic": -671.399062535746,
+            "rse": 0.14751789848701907,
+            "r2_gls": 0.9678793892899187,
+            "daicc_vs_best": 36.079927574193675
+          },
+          {
+            "model_spec": "M3",
+            "k": 20,
+            "param": 0.0,
+            "loglik": 407.4835761793777,
+            "aicc": -773.8719763483251,
+            "bic": -681.5771905615977,
+            "rse": 0.146044178539123,
+            "r2_gls": 0.9685588461767564,
+            "b2": 0.018699307718433807,
+            "b2_se": 0.004587020106406581,
+            "b2_t": 4.076569817585262,
+            "b2_p": 5.046041280189187e-05,
+            "daicc_vs_best": 21.337894135580882
+          },
+          {
+            "model_spec": "M4",
+            "k": 35,
+            "param": 0.0,
+            "loglik": 429.08703973582084,
+            "aicc": -784.8230156418545,
+            "bic": -624.7416463266159,
+            "rse": 0.14350112954035624,
+            "r2_gls": 0.9702363889895019,
+            "daicc_vs_best": 10.386854842051548
+          },
+          {
+            "model_spec": "M5",
+            "k": 36,
+            "param": 0.0,
+            "loglik": 435.37857039508214,
+            "aicc": -795.209870483906,
+            "bic": -630.6552095552806,
+            "rse": 0.1424544501685718,
+            "r2_gls": 0.9707078902369135,
+            "b2": 0.03133991095198349,
+            "b2_se": 0.009001899778065658,
+            "b2_t": 3.4814774352795403,
+            "b2_p": 0.0005274017427653292,
+            "daicc_vs_best": 0.0
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 12.583061318522596,
+          "p": 0.00038925860432751925
+        }
+      },
+      "lambda": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 4,
+            "param": 0.8604216578873729,
+            "loglik": 497.8391633139432,
+            "aicc": -987.6272410595594,
+            "bic": -969.0003342684548,
+            "rse": 0.25129156143171955,
+            "r2_gls": 0.8827403548603227,
+            "daicc_vs_best": 2.221219675339057
+          },
+          {
+            "model_spec": "M1",
+            "k": 5,
+            "param": 0.8532423445572197,
+            "loglik": 499.96259353880475,
+            "aicc": -989.8484607348985,
+            "bic": -966.5776966283202,
+            "rse": 0.24713776859965012,
+            "r2_gls": 0.8843844045010429,
+            "b2": 0.010167816951294591,
+            "b2_se": 0.004883516740299049,
+            "b2_t": 2.0820686181720656,
+            "b2_p": 0.03765956119126408,
+            "daicc_vs_best": 0.0
+          },
+          {
+            "model_spec": "M2",
+            "k": 20,
+            "param": 0.8167251762408919,
+            "loglik": 511.3130956322415,
+            "aicc": -981.5310152540528,
+            "bic": -889.2362294673255,
+            "rse": 0.2300180932500656,
+            "r2_gls": 0.8923493469096417,
+            "daicc_vs_best": 8.317445480845663
+          },
+          {
+            "model_spec": "M3",
+            "k": 21,
+            "param": 0.8076811636544604,
+            "loglik": 513.1468490309559,
+            "aicc": -983.0874317433739,
+            "bic": -886.2342381748963,
+            "rse": 0.22621146302539377,
+            "r2_gls": 0.893929001772382,
+            "b2": 0.009276197283668639,
+            "b2_se": 0.0048501309549573825,
+            "b2_t": 1.9125663553862016,
+            "b2_p": 0.05617479743593267,
+            "daicc_vs_best": 6.76102899152454
+          },
+          {
+            "model_spec": "M4",
+            "k": 36,
+            "param": 0.8104310413974983,
+            "loglik": 520.4517132209663,
+            "aicc": -965.3561561356744,
+            "bic": -800.801495207049,
+            "rse": 0.2273645762758051,
+            "r2_gls": 0.8955579404706999,
+            "daicc_vs_best": 24.4923045992241
+          },
+          {
+            "model_spec": "M5",
+            "k": 37,
+            "param": 0.8047299127172103,
+            "loglik": 524.5918605389654,
+            "aicc": -971.4343877445975,
+            "bic": -802.4122917531893,
+            "rse": 0.22423144582338975,
+            "r2_gls": 0.8973026214618245,
+            "b2": 0.024575233797680993,
+            "b2_se": 0.008700373832759836,
+            "b2_t": 2.8246181451591155,
+            "b2_p": 0.004858869922216922,
+            "daicc_vs_best": 18.41407299030095
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 8.280294635998189,
+          "p": 0.00400776252230731
+        },
+        "M5_lambda_95ci": [
+          0.7197343797179421,
+          0.8652421812524486
+        ],
+        "M5_order_slopes_at_mean": {
+          "Afrosoricida": {
+            "slope_at_mean": 0.5534348646903178,
+            "se": 0.08522638603208914
+          },
+          "Artiodactyla": {
+            "slope_at_mean": 0.5578082704859635,
+            "se": 0.08608424517016638
+          },
+          "Carnivora": {
+            "slope_at_mean": 0.5737439854121673,
+            "se": 0.06977467445002988
+          },
+          "Chiroptera": {
+            "slope_at_mean": 0.7459326279248348,
+            "se": 0.042827102562270215
+          },
+          "Cingulata": {
+            "slope_at_mean": 0.5064868273914082,
+            "se": 0.1020199894601468
+          },
+          "Dasyuromorphia": {
+            "slope_at_mean": 0.6627039159563999,
+            "se": 0.05607236748225334
+          },
+          "Didelphimorphia": {
+            "slope_at_mean": 0.6458446889470398,
+            "se": 0.07743136078817571
+          },
+          "Diprotodontia": {
+            "slope_at_mean": 0.5760850223394434,
+            "se": 0.057325685219966484
+          },
+          "Erinaceomorpha": {
+            "slope_at_mean": 0.7364980614224902,
+            "se": 0.16861473449648276
+          },
+          "Lagomorpha": {
+            "slope_at_mean": 0.5571157587452786,
+            "se": 0.11061004368187993
+          },
+          "Macroscelidea": {
+            "slope_at_mean": 0.7216775544551057,
+            "se": 0.19868079611963765
+          },
+          "Peramelemorphia": {
+            "slope_at_mean": 0.6334812211060027,
+            "se": 0.1545201341866774
+          },
+          "Pholidota": {
+            "slope_at_mean": 0.4186909830144443,
+            "se": 0.18054562820613018
+          },
+          "Pilosa": {
+            "slope_at_mean": 0.45190462717611163,
+            "se": 0.11343119667215311
+          },
+          "Primates": {
+            "slope_at_mean": 0.6088616132366822,
+            "se": 0.06386797558738824
+          },
+          "Rodentia": {
+            "slope_at_mean": 0.6005941119722089,
+            "se": 0.04359395675339747
+          },
+          "Soricomorpha": {
+            "slope_at_mean": 0.6295069902122239,
+            "se": 0.07414180796115011
+          }
+        },
+        "M5_REML": {
+          "lambda": 0.851291405950613,
+          "b2": 0.024137100957176902,
+          "b2_se": 0.008788634960458322,
+          "b2_p": 0.006169198363438205
+        }
+      },
+      "ou": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 4,
+            "param": 9.102085298978928,
+            "loglik": 377.44181953275574,
+            "aicc": -746.8325534971846,
+            "bic": -728.20564670608,
+            "rse": 0.18119171720902588,
+            "r2_gls": 0.8891276990645063,
+            "daicc_vs_best": 119.64531103971694
+          },
+          {
+            "model_spec": "M1",
+            "k": 5,
+            "param": 9.441782367378845,
+            "loglik": 380.9742325067124,
+            "aicc": -751.8717386707137,
+            "bic": -728.6009745641354,
+            "rse": 0.1791627826244755,
+            "r2_gls": 0.8928035572015995,
+            "b2": 0.015128258163281685,
+            "b2_se": 0.005633208773710364,
+            "b2_t": 2.685548995429353,
+            "b2_p": 0.007393978917081693,
+            "daicc_vs_best": 114.60612586618777
+          },
+          {
+            "model_spec": "M2",
+            "k": 20,
+            "param": 17.450216062527574,
+            "loglik": 451.1950118562049,
+            "aicc": -861.2948477019796,
+            "bic": -769.0000619152522,
+            "rse": 0.1504597832335979,
+            "r2_gls": 0.9431184274752256,
+            "daicc_vs_best": 5.183016834921887
+          },
+          {
+            "model_spec": "M3",
+            "k": 21,
+            "param": 18.079298918546293,
+            "loglik": 454.84206542771966,
+            "aicc": -866.4778645369015,
+            "bic": -769.6246709684239,
+            "rse": 0.14927327642254373,
+            "r2_gls": 0.9450610782997859,
+            "b2": 0.014413343891514802,
+            "b2_se": 0.005342537149877464,
+            "b2_t": 2.6978462642689127,
+            "b2_p": 0.0071319161986858615,
+            "daicc_vs_best": 0.0
+          },
+          {
+            "model_spec": "M4",
+            "k": 36,
+            "param": 18.91314976736259,
+            "loglik": 467.2774984254736,
+            "aicc": -859.0077265446889,
+            "bic": -694.4530656160636,
+            "rse": 0.1476800387675026,
+            "r2_gls": 0.9484395795629099,
+            "daicc_vs_best": 7.470137992212585
+          },
+          {
+            "model_spec": "M5",
+            "k": 37,
+            "param": 19.34222055451178,
+            "loglik": 470.4905066491362,
+            "aicc": -863.2316799649391,
+            "bic": -694.2095839735308,
+            "rse": 0.14683867659376157,
+            "r2_gls": 0.9496511173198281,
+            "b2": 0.023933885770344356,
+            "b2_se": 0.009604628182448869,
+            "b2_t": 2.4919117445983203,
+            "b2_p": 0.01291980421670705,
+            "daicc_vs_best": 3.2461845719624307
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 6.426016447325196,
+          "p": 0.011246053100447705
+        }
+      },
+      "bm": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 3,
+            "param": 0.0,
+            "loglik": 270.2655165965873,
+            "aicc": -534.5004209482767,
+            "bic": -520.522538923601,
+            "rse": 0.6017346932646886,
+            "r2_gls": 0.7920911637875018,
+            "daicc_vs_best": 0.0
+          },
+          {
+            "model_spec": "M1",
+            "k": 4,
+            "param": 0.0,
+            "loglik": 270.41252069532607,
+            "aicc": -532.7739558223252,
+            "bic": -514.1470490312206,
+            "rse": 0.6020055251183057,
+            "r2_gls": 0.7921687215288211,
+            "b2": 0.0035807694246469254,
+            "b2_se": 0.006615831054904011,
+            "b2_t": 0.5412425732958622,
+            "b2_p": 0.5884939578167643,
+            "daicc_vs_best": 1.7264651259514494
+          },
+          {
+            "model_spec": "M2",
+            "k": 19,
+            "param": 0.0,
+            "loglik": 272.6510265060741,
+            "aicc": -506.3124696788149,
+            "bic": -418.58158930484853,
+            "rse": 0.606116663311803,
+            "r2_gls": 0.7933461642203519,
+            "daicc_vs_best": 28.187951269461735
+          },
+          {
+            "model_spec": "M3",
+            "k": 20,
+            "param": 0.0,
+            "loglik": 272.7489944003928,
+            "aicc": -504.40281279035537,
+            "bic": -412.108027003628,
+            "rse": 0.6064352297468347,
+            "r2_gls": 0.7933975422009195,
+            "b2": 0.0029265348026727973,
+            "b2_se": 0.006692212919626951,
+            "b2_t": 0.437304496706888,
+            "b2_p": 0.6620133142349925,
+            "daicc_vs_best": 30.097608157921286
+          },
+          {
+            "model_spec": "M4",
+            "k": 35,
+            "param": 0.0,
+            "loglik": 286.16096395309626,
+            "aicc": -498.9708640764053,
+            "bic": -338.8894947611667,
+            "rse": 0.6021020589070178,
+            "r2_gls": 0.8003120453915156,
+            "daicc_vs_best": 35.529556871871364
+          },
+          {
+            "model_spec": "M5",
+            "k": 36,
+            "param": 0.0,
+            "loglik": 286.68340418305775,
+            "aicc": -497.81953805985717,
+            "bic": -333.26487713123186,
+            "rse": 0.6021024050485729,
+            "r2_gls": 0.8005766542354188,
+            "b2": 0.011456108755142712,
+            "b2_se": 0.011461077814873077,
+            "b2_t": 0.9995664404508346,
+            "b2_p": 0.3178414670621361,
+            "daicc_vs_best": 36.68088288841949
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 1.0448804599229788,
+          "p": 0.30668911632209783
+        }
+      }
+    },
+    "equal_slopes_M5_vs_M3": {
+      "M3_aicc": -983.0874317433739,
+      "M5_aicc": -971.4343877445975,
+      "daicc_M5_minus_M3": 11.653043998776411,
+      "M3_b2": 0.009276197283668639,
+      "M3_b2_se": 0.0048501309549573825,
+      "M3_b2_p": 0.05617479743593267,
+      "M5_b2": 0.024575233797680993,
+      "M5_b2_se": 0.008700373832759836,
+      "M5_b2_p": 0.004858869922216922,
+      "wald_F_equal_slopes": {
+        "F": 1.3875636602306796,
+        "q": 16,
+        "df2": 753,
+        "p": 0.14054645515972955
+      },
+      "lrt_equal_slopes": {
+        "stat": 22.890023016019086,
+        "df": 16,
+        "p": 0.11670623102794692
+      }
+    },
+    "mixing_lambda": {
+      "lambda_fixed": 0.8047299127172103,
+      "b2_pooled_M1": 0.01132650635419652,
+      "b2_from_order_intercepts": 0.002295246412758023,
+      "b2_from_order_slopes": 0.0017064354309063818,
+      "b2_from_within_order_resid": 0.007324824510532069,
+      "additivity_error": 4.5102810375396984e-17,
+      "x2_variance_retention_M4_vs_M1": 0.2980571648202695,
+      "b2_within_M5_at_fixed_lam": 0.024575233797681673,
+      "fwl_identity_error": 1.951563910473908e-16,
+      "frac_mixing_total": 0.35330239691974963,
+      "frac_within_resid": 0.6466976030802464
+    },
+    "mixing_ols": {
+      "lambda_fixed": 0.0,
+      "b2_pooled_M1": 0.023424550400711786,
+      "b2_from_order_intercepts": 0.010557560400839994,
+      "b2_from_order_slopes": 0.007539462718618051,
+      "b2_from_within_order_resid": 0.005327527281253918,
+      "additivity_error": 1.7694179454963432e-16,
+      "x2_variance_retention_M4_vs_M1": 0.16999177426610013,
+      "b2_within_M5_at_fixed_lam": 0.03133991220606669,
+      "fwl_identity_error": 8.335346302068558e-16,
+      "frac_mixing_total": 0.7725665086365177,
+      "frac_within_resid": 0.22743349136348992
+    }
+  },
+  "genoud_tb_upham": {
+    "n": 385,
+    "n_orders": 16,
+    "tree_info": {
+      "crown_depth_raw": 168.83429605700005,
+      "outgroup_stem_removed": 150.690758,
+      "min_tip_height_raw": 168.83422603790004,
+      "ultrametric_rel_spread": 4.147208336401804e-07
+    },
+    "models_withT": {
+      "ols": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 4,
+            "param": 0.0,
+            "loglik": 179.24682116663857,
+            "aicc": -350.3883791753824,
+            "bic": -334.680668996126,
+            "rse": 0.15249807145086758,
+            "r2_gls": 0.9676188633095408,
+            "bT": -5347.886769936938,
+            "bT_se": 453.7751903061432,
+            "Ea_eV": 1.0611353462753326,
+            "Ea_eV_se": 0.0900387226602298,
+            "daicc_vs_best": 102.94689671813865
+          },
+          {
+            "model_spec": "M1",
+            "k": 5,
+            "param": 0.0,
+            "loglik": 210.16046939010545,
+            "aicc": -410.16262743456446,
+            "bic": -390.55472210877195,
+            "rse": 0.1409164802597174,
+            "r2_gls": 0.9724229012745604,
+            "b2": 0.03987006024645849,
+            "b2_se": 0.004893904334837854,
+            "b2_t": 8.146881818395716,
+            "b2_p": 5.408947149726749e-15,
+            "bT": -5371.70888663345,
+            "bT_se": 419.3230564692637,
+            "Ea_eV": 1.0658621647621909,
+            "Ea_eV_se": 0.08320268095971482,
+            "daicc_vs_best": 43.17264845895659
+          },
+          {
+            "model_spec": "M2",
+            "k": 19,
+            "param": 0.0,
+            "loglik": 235.97325796408137,
+            "aicc": -431.8643241473408,
+            "bic": -358.8348925766948,
+            "rse": 0.13426828641100536,
+            "r2_gls": 0.9758835721022425,
+            "bT": -3001.3800903566025,
+            "bT_se": 554.9533978193067,
+            "Ea_eV": 0.5955381328168992,
+            "Ea_eV_se": 0.11011464739157265,
+            "daicc_vs_best": 21.47095174618022
+          },
+          {
+            "model_spec": "M3",
+            "k": 20,
+            "param": 0.0,
+            "loglik": 247.82148410060668,
+            "aicc": -453.33527589352104,
+            "bic": -376.57810151545766,
+            "rse": 0.13037691214652894,
+            "r2_gls": 0.9773231623186133,
+            "b2": 0.027047513300043645,
+            "b2_se": 0.005611236878004295,
+            "b2_t": 4.820240864553098,
+            "b2_p": 2.105354675557299e-06,
+            "bT": -3590.6850799141516,
+            "bT_se": 552.5641671262641,
+            "Ea_eV": 0.712468872201889,
+            "Ea_eV_se": 0.10964057281822051,
+            "daicc_vs_best": 0.0
+          },
+          {
+            "model_spec": "M4",
+            "k": 34,
+            "param": 0.0,
+            "loglik": 252.135235319731,
+            "aicc": -429.470470639462,
+            "bic": -301.86019727367733,
+            "rse": 0.13146308765971942,
+            "r2_gls": 0.9778256782860095,
+            "bT": -3161.1530803855617,
+            "bT_se": 565.8075810441445,
+            "Ea_eV": 0.627240518150279,
+            "Ea_eV_se": 0.11226834996051467,
+            "daicc_vs_best": 23.864805254059036
+          },
+          {
+            "model_spec": "M5",
+            "k": 35,
+            "param": 0.0,
+            "loglik": 259.7452908904292,
+            "aicc": -442.26995140836556,
+            "bic": -311.12706508078594,
+            "rse": 0.12907352561061625,
+            "r2_gls": 0.9786851889901107,
+            "b2": 0.039791251725003036,
+            "b2_se": 0.010576674552336199,
+            "b2_t": 3.762170380501484,
+            "b2_p": 0.00019733297969097105,
+            "bT": -3312.0860916297456,
+            "bT_se": 556.9698322382733,
+            "Ea_eV": 0.6571888622422509,
+            "Ea_eV_se": 0.11051475119471221,
+            "daicc_vs_best": 11.065324485155486
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 15.220111141396387,
+          "p": 9.567903877226412e-05
+        }
+      },
+      "lambda": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 5,
+            "param": 0.8731960196814769,
+            "loglik": 248.84602542577178,
+            "aicc": -487.53373950589713,
+            "bic": -467.92583418010463,
+            "rse": 0.23758592335402753,
+            "r2_gls": 0.9238053422334722,
+            "bT": -2053.2822645490523,
+            "bT_se": 541.0750888409211,
+            "Ea_eV": 0.40741520539316683,
+            "Ea_eV_se": 0.10736089346277193,
+            "daicc_vs_best": 14.005484372104547
+          },
+          {
+            "model_spec": "M1",
+            "k": 6,
+            "param": 0.8456510570710204,
+            "loglik": 256.88072305011195,
+            "aicc": -501.5392238780017,
+            "bic": -478.0419860944972,
+            "rse": 0.22176042320386713,
+            "r2_gls": 0.9287583808222515,
+            "b2": 0.023714690939895092,
+            "b2_se": 0.00577973780178126,
+            "b2_t": 4.1030738336584145,
+            "b2_p": 4.9888414494137764e-05,
+            "bT": -2542.774915665546,
+            "bT_se": 537.2713069002444,
+            "Ea_eV": 0.5045410377428028,
+            "Ea_eV_se": 0.10660614160649368,
+            "daicc_vs_best": 0.0
+          },
+          {
+            "model_spec": "M2",
+            "k": 20,
+            "param": 0.8150697549551519,
+            "loglik": 257.74720622956966,
+            "aicc": -473.186720151447,
+            "bic": -396.4295457733836,
+            "rse": 0.2148408362079189,
+            "r2_gls": 0.9310110551057253,
+            "bT": -1799.622379026174,
+            "bT_se": 563.0613856751778,
+            "Ea_eV": 0.35708364789393154,
+            "Ea_eV_se": 0.11172344594531193,
+            "daicc_vs_best": 28.352503726554687
+          },
+          {
+            "model_spec": "M3",
+            "k": 21,
+            "param": 0.7827406766376455,
+            "loglik": 264.6231646522747,
+            "aicc": -484.7008747590948,
+            "bic": -404.2282192845059,
+            "rse": 0.20201263898281915,
+            "r2_gls": 0.9353002814930174,
+            "b2": 0.021628069087027017,
+            "b2_se": 0.00586600054075198,
+            "b2_t": 3.687021325138584,
+            "b2_p": 0.00026125170698412033,
+            "bT": -2288.9273728690414,
+            "bT_se": 565.792099772584,
+            "Ea_eV": 0.45417224501877745,
+            "Ea_eV_se": 0.11226527814445632,
+            "daicc_vs_best": 16.838349118906876
+          },
+          {
+            "model_spec": "M4",
+            "k": 35,
+            "param": 0.7995074991681149,
+            "loglik": 268.49471760642723,
+            "aicc": -459.7688048403616,
+            "bic": -328.625918512782,
+            "rse": 0.20861477209100796,
+            "r2_gls": 0.9356510030378873,
+            "bT": -2008.403995883589,
+            "bT_se": 575.405690893504,
+            "Ea_eV": 0.39851039509907654,
+            "Ea_eV_se": 0.11417282065272209,
+            "daicc_vs_best": 41.77041903764007
+          },
+          {
+            "model_spec": "M5",
+            "k": 36,
+            "param": 0.8120203291130746,
+            "loglik": 275.41079342576177,
+            "aicc": -471.16641443773045,
+            "bic": -336.5048268171633,
+            "rse": 0.20889269092906054,
+            "r2_gls": 0.9372304035490074,
+            "b2": 0.03667215441755305,
+            "b2_se": 0.010218475911611128,
+            "b2_t": 3.5888086183070547,
+            "b2_p": 0.00037941805949591684,
+            "bT": -2082.0851449473103,
+            "bT_se": 566.7701573480009,
+            "Ea_eV": 0.41313031414171897,
+            "Ea_eV_se": 0.11245934572827306,
+            "daicc_vs_best": 30.372809440271226
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 13.832151638669075,
+          "p": 0.0001998863537283896
+        },
+        "M5_lambda_95ci": [
+          0.651839903495243,
+          0.8981519767649503
+        ],
+        "M5_order_slopes_at_mean": {
+          "Afrosoricida": {
+            "slope_at_mean": 0.5573602245628241,
+            "se": 0.09942445573780312
+          },
+          "Artiodactyla": {
+            "slope_at_mean": 0.45363641136329785,
+            "se": 0.09975909927211918
+          },
+          "Carnivora": {
+            "slope_at_mean": 0.5088249718472533,
+            "se": 0.08066639214287259
+          },
+          "Chiroptera": {
+            "slope_at_mean": 0.6655666865984631,
+            "se": 0.06256655740354196
+          },
+          "Cingulata": {
+            "slope_at_mean": 0.4076352916039835,
+            "se": 0.1076846248352228
+          },
+          "Dasyuromorphia": {
+            "slope_at_mean": 0.5897598185002751,
+            "se": 0.06149114088911594
+          },
+          "Didelphimorphia": {
+            "slope_at_mean": 0.5397745269030603,
+            "se": 0.10339395207459966
+          },
+          "Diprotodontia": {
+            "slope_at_mean": 0.5159426085127137,
+            "se": 0.06458181017648537
+          },
+          "Erinaceomorpha": {
+            "slope_at_mean": 1.3215895546880383,
+            "se": 0.37417511501206
+          },
+          "Lagomorpha": {
+            "slope_at_mean": 0.5785552284107124,
+            "se": 0.12919475499406255
+          },
+          "Macroscelidea": {
+            "slope_at_mean": 0.6638603041251598,
+            "se": 0.1858115307587613
+          },
+          "Peramelemorphia": {
+            "slope_at_mean": 0.6193027636944002,
+            "se": 0.1894737599410929
+          },
+          "Pilosa": {
+            "slope_at_mean": 0.3723399914462178,
+            "se": 0.11391100714697508
+          },
+          "Primates": {
+            "slope_at_mean": 0.5624278454300643,
+            "se": 0.08210029258367985
+          },
+          "Rodentia": {
+            "slope_at_mean": 0.5175712181120731,
+            "se": 0.05293750254728953
+          },
+          "Soricomorpha": {
+            "slope_at_mean": 0.6470340815188286,
+            "se": 0.08810876245048062
+          }
+        },
+        "M5_REML": {
+          "lambda": 0.8871578680771275,
+          "b2": 0.03785371229369538,
+          "b2_se": 0.010318836554591206,
+          "b2_p": 0.00028190952708346146
+        }
+      },
+      "ou": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 5,
+            "param": 6.029978364254072,
+            "loglik": 222.58972138673596,
+            "aicc": -435.0211314278255,
+            "bic": -415.413226102033,
+            "rse": 0.16321535304338483,
+            "r2_gls": 0.9281957556798691,
+            "bT": -2896.5895858635945,
+            "bT_se": 534.0646408144532,
+            "Ea_eV": 0.5747454509492413,
+            "Ea_eV_se": 0.10596987033267695,
+            "daicc_vs_best": 54.597680741134866
+          },
+          {
+            "model_spec": "M1",
+            "k": 6,
+            "param": 8.207423238431543,
+            "loglik": 237.99739864686012,
+            "aicc": -463.772575071498,
+            "bic": -440.2753372879935,
+            "rse": 0.1484172439511804,
+            "r2_gls": 0.9429871613963235,
+            "b2": 0.03521564040001983,
+            "b2_se": 0.005947868405753834,
+            "b2_t": 5.920716128479408,
+            "b2_p": 7.158995482764091e-09,
+            "bT": -3635.649767742079,
+            "bT_se": 496.35838729535317,
+            "Ea_eV": 0.7213908299098701,
+            "Ea_eV_se": 0.09848814154783068,
+            "daicc_vs_best": 25.846237097462335
+          },
+          {
+            "model_spec": "M2",
+            "k": 20,
+            "param": 12.07284587754565,
+            "loglik": 257.5301985090158,
+            "aicc": -472.7527047103393,
+            "bic": -395.9955303322759,
+            "rse": 0.13658899507618508,
+            "r2_gls": 0.959090597736481,
+            "bT": -2097.3190291590204,
+            "bT_se": 566.2694938449683,
+            "Ea_eV": 0.41615304324828567,
+            "Ea_eV_se": 0.11236000335949957,
+            "daicc_vs_best": 16.86610745862106
+          },
+          {
+            "model_spec": "M3",
+            "k": 21,
+            "param": 12.93718297290876,
+            "loglik": 267.08213335720745,
+            "aicc": -489.61881216896035,
+            "bic": -409.1461566943714,
+            "rse": 0.13247967486487885,
+            "r2_gls": 0.9626638819639726,
+            "b2": 0.02648586113233868,
+            "b2_se": 0.0061055185769376494,
+            "b2_t": 4.338019907495428,
+            "b2_p": 1.8618340111716108e-05,
+            "bT": -2601.169712007452,
+            "bT_se": 561.6617057611426,
+            "Ea_eV": 0.5161278168020155,
+            "Ea_eV_se": 0.11144571945368092,
+            "daicc_vs_best": 0.0
+          },
+          {
+            "model_spec": "M4",
+            "k": 35,
+            "param": 12.247781666324357,
+            "loglik": 273.985054951714,
+            "aicc": -470.74947953093516,
+            "bic": -339.60659320335554,
+            "rse": 0.13343002518533736,
+            "r2_gls": 0.9627689190564404,
+            "bT": -2224.160463960387,
+            "bT_se": 568.2379483113423,
+            "Ea_eV": 0.441321102264912,
+            "Ea_eV_se": 0.1127505869117814,
+            "daicc_vs_best": 18.869332638025185
+          },
+          {
+            "model_spec": "M5",
+            "k": 36,
+            "param": 12.078856833984727,
+            "loglik": 281.7984431371663,
+            "aicc": -483.94171386053955,
+            "bic": -349.2801262399724,
+            "rse": 0.13112835030001355,
+            "r2_gls": 0.9639470560443865,
+            "b2": 0.04099969922831393,
+            "b2_se": 0.010749403085710615,
+            "b2_t": 3.814137296871452,
+            "b2_p": 0.00016142500286426062,
+            "bT": -2343.836117043985,
+            "bT_se": 558.8964027938244,
+            "Ea_eV": 0.46506731661811673,
+            "Ea_eV_se": 0.11089702408146834,
+            "daicc_vs_best": 5.6770983084207955
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 15.626776370904622,
+          "p": 7.715428467644783e-05
+        }
+      },
+      "bm": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 4,
+            "param": 0.0,
+            "loglik": 186.4078423856008,
+            "aicc": -364.71042161330683,
+            "bic": -349.0027114340504,
+            "rse": 0.4301593217589539,
+            "r2_gls": 0.8998404293406379,
+            "bT": -1705.885182627622,
+            "bT_se": 581.959394610018,
+            "Ea_eV": 0.3384841792368139,
+            "Ea_eV_se": 0.11547321592318721,
+            "daicc_vs_best": 9.219669429484554
+          },
+          {
+            "model_spec": "M1",
+            "k": 5,
+            "param": 0.0,
+            "loglik": 192.0442011942189,
+            "aicc": -373.9300910427914,
+            "bic": -354.3221857169989,
+            "rse": 0.4244636532177896,
+            "r2_gls": 0.9027305624237707,
+            "b2": 0.02361221928232795,
+            "b2_se": 0.007017842248399051,
+            "b2_t": 3.364598183681672,
+            "b2_p": 0.0008444017973933654,
+            "bT": -2026.9956790808878,
+            "bT_se": 582.1303965774168,
+            "Ea_eV": 0.40219938348572476,
+            "Ea_eV_se": 0.11550714637828018,
+            "daicc_vs_best": 0.0
+          },
+          {
+            "model_spec": "M2",
+            "k": 19,
+            "param": 0.0,
+            "loglik": 189.55962941461382,
+            "aicc": -339.03706704840573,
+            "bic": -266.0076354777597,
+            "rse": 0.4352839497768557,
+            "r2_gls": 0.9014669818981876,
+            "bT": -1598.334430128006,
+            "bT_se": 597.0657847137263,
+            "Ea_eV": 0.3171438050094818,
+            "Ea_eV_se": 0.1184706474663868,
+            "daicc_vs_best": 34.89302399438566
+          },
+          {
+            "model_spec": "M3",
+            "k": 20,
+            "param": 0.0,
+            "loglik": 194.51931134348078,
+            "aicc": -346.73093037926924,
+            "bic": -269.97375600120586,
+            "rse": 0.43029909766193625,
+            "r2_gls": 0.9039732191534976,
+            "b2": 0.02223203984115739,
+            "b2_se": 0.007193228621092153,
+            "b2_t": 3.090690010319995,
+            "b2_p": 0.0021498400797165347,
+            "bT": -1914.2129292923116,
+            "bT_se": 599.0115566811309,
+            "Ea_eV": 0.3798208688687827,
+            "Ea_eV_se": 0.11885673032476211,
+            "daicc_vs_best": 27.19916066352215
+          },
+          {
+            "model_spec": "M4",
+            "k": 34,
+            "param": 0.0,
+            "loglik": 207.38240404664006,
+            "aicc": -339.9648080932801,
+            "bic": -212.35453472749543,
+            "rse": 0.4243552640659245,
+            "r2_gls": 0.9101801624609178,
+            "bT": -1403.2864978014027,
+            "bT_se": 597.2175407096825,
+            "Ea_eV": 0.27844211514327727,
+            "Ea_eV_se": 0.11850075910828312,
+            "daicc_vs_best": 33.96528294951128
+          },
+          {
+            "model_spec": "M5",
+            "k": 35,
+            "param": 0.0,
+            "loglik": 216.4720151595249,
+            "aicc": -355.7233999465569,
+            "bic": -224.5805136189773,
+            "rse": 0.41504381289562714,
+            "r2_gls": 0.9143227696681873,
+            "b2": 0.04846608571770959,
+            "b2_se": 0.011764682712932888,
+            "b2_t": 4.119625399198479,
+            "b2_p": 4.737687058037798e-05,
+            "bT": -1526.0604563114189,
+            "bT_se": 584.8728243588549,
+            "Ea_eV": 0.3028030996931905,
+            "Ea_eV_se": 0.11605130282337366,
+            "daicc_vs_best": 18.206691096234465
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 18.17922222576965,
+          "p": 2.0106043756095857e-05
+        }
+      }
+    },
+    "models_noT": {
+      "ols": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 3,
+            "param": 0.0,
+            "loglik": 119.54764213553312,
+            "aicc": -233.03229214508198,
+            "bic": -221.2355542682029,
+            "rse": 0.177844142382691,
+            "r2_gls": 0.9558451992808944,
+            "daicc_vs_best": 180.49040611512137
+          },
+          {
+            "model_spec": "M1",
+            "k": 4,
+            "param": 0.0,
+            "loglik": 141.2102476784688,
+            "aicc": -274.31523219904284,
+            "bic": -258.6075220197864,
+            "rse": 0.16833368749204067,
+            "r2_gls": 0.9605446898857282,
+            "b2": 0.03943288114801006,
+            "b2_se": 0.005845937475458885,
+            "b2_t": 6.745347741666484,
+            "b2_p": 5.6678582750646916e-11,
+            "daicc_vs_best": 139.20746606116052
+          },
+          {
+            "model_spec": "M2",
+            "k": 18,
+            "param": 0.0,
+            "loglik": 221.21158736109157,
+            "aicc": -404.55432226316674,
+            "bic": -335.26479470500306,
+            "rse": 0.13932668010160965,
+            "r2_gls": 0.973961472531413,
+            "daicc_vs_best": 8.968375997036617
+          },
+          {
+            "model_spec": "M3",
+            "k": 19,
+            "param": 0.0,
+            "loglik": 226.80244502051264,
+            "aicc": -413.52269826020336,
+            "bic": -340.49326668955734,
+            "rse": 0.13750499298981422,
+            "r2_gls": 0.9747068438684896,
+            "b2": 0.018979959662936995,
+            "b2_se": 0.0057713501159023465,
+            "b2_t": 3.2886515774947904,
+            "b2_p": 0.0011040128119377338,
+            "daicc_vs_best": 0.0
+          },
+          {
+            "model_spec": "M4",
+            "k": 33,
+            "param": 0.0,
+            "loglik": 235.7798243147004,
+            "aicc": -399.16648623623837,
+            "bic": -275.10261859790387,
+            "rse": 0.13697374379983024,
+            "r2_gls": 0.9758593265270705,
+            "daicc_vs_best": 14.356212023964986
+          },
+          {
+            "model_spec": "M5",
+            "k": 34,
+            "param": 0.0,
+            "loglik": 241.2673743010679,
+            "aicc": -407.73474860213577,
+            "bic": -280.1244752363511,
+            "rse": 0.13522692868556566,
+            "r2_gls": 0.9765377825144446,
+            "b2": 0.03526088676483304,
+            "b2_se": 0.011052119872307666,
+            "b2_t": 3.190418414948898,
+            "b2_p": 0.0015483536639499546,
+            "daicc_vs_best": 5.787949658067589
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 10.975099972734995,
+          "p": 0.0009234427349188321
+        }
+      },
+      "lambda": {
+        "table": [
+          {
+            "model_spec": "M0",
+            "k": 4,
+            "param": 0.8940575596630945,
+            "loglik": 241.9951073081842,
+            "aicc": -475.88495145847367,
+            "bic": -460.17724127921724,
+            "rse": 0.2519758590869446,
+            "r2_gls": 0.9194852427454117,
+            "daicc_vs_best": 7.14496847828724
+          },
+          {
+            "model_spec": "M1",
+            "k": 5,
+            "param": 0.8842010586668664,
+            "loglik": 246.59411564120367,
+            "aicc": -483.0299199367609,
+            "bic": -463.4220146109684,
+            "rse": 0.244225936891084,
+            "r2_gls": 0.9221104233982368,
+            "b2": 0.01805670602139093,
+            "b2_se": 0.005898886140412161,
+            "b2_t": 3.0610365400491166,
+            "b2_p": 0.0023616638052114712,
+            "daicc_vs_best": 0.0
+          },
+          {
+            "model_spec": "M2",
+            "k": 19,
+            "param": 0.839717375489709,
+            "loglik": 252.59129965809205,
+            "aicc": -465.1004075353622,
+            "bic": -392.0709759647162,
+            "rse": 0.22593795651809426,
+            "r2_gls": 0.9275466252109363,
+            "daicc_vs_best": 17.92951240139871
+          },
+          {
+            "model_spec": "M3",
+            "k": 20,
+            "param": 0.8283342226271146,
+            "loglik": 256.56102671849607,
+            "aicc": -470.8143611292998,
+            "bic": -394.05718675123643,
+            "rse": 0.21988966105382274,
+            "r2_gls": 0.9297538700889509,
+            "b2": 0.016379948359928908,
+            "b2_se": 0.005901203270362422,
+            "b2_t": 2.775696346911794,
+            "b2_p": 0.00579049579107309,
+            "daicc_vs_best": 12.215558807461093
+          },
+          {
+            "model_spec": "M4",
+            "k": 34,
+            "param": 0.84004834354152,
+            "loglik": 262.244071346838,
+            "aicc": -449.68814269367596,
+            "bic": -322.0778693278913,
+            "rse": 0.22509841891940754,
+            "r2_gls": 0.9310693859873161,
+            "daicc_vs_best": 33.34177724308495
+          },
+          {
+            "model_spec": "M5",
+            "k": 35,
+            "param": 0.8497782912491969,
+            "loglik": 268.4477227967557,
+            "aicc": -459.6748152210186,
+            "bic": -328.531928893439,
+            "rse": 0.22545803321644778,
+            "r2_gls": 0.9326588061257941,
+            "b2": 0.03540492609468239,
+            "b2_se": 0.010407939228618627,
+            "b2_t": 3.4017229844434285,
+            "b2_p": 0.000746613978953087,
+            "daicc_vs_best": 23.3551047157423
+          }
+        ],
+        "lrt_M5_vs_M4": {
+          "stat": 12.407302899835486,
+          "p": 0.00042765808732389375
+        }
+      }
+    },
+    "equal_slopes_M5_vs_M3": {
+      "M3_aicc": -484.7008747590948,
+      "M5_aicc": -471.16641443773045,
+      "daicc_M5_minus_M3": 13.53446032136435,
+      "M3_b2": 0.021628069087027017,
+      "M3_b2_se": 0.00586600054075198,
+      "M3_b2_p": 0.00026125170698412033,
+      "M5_b2": 0.03667215441755305,
+      "M5_b2_se": 0.010218475911611128,
+      "M5_b2_p": 0.00037941805949591684,
+      "wald_F_equal_slopes": {
+        "F": 1.3634254044007839,
+        "q": 15,
+        "df2": 351,
+        "p": 0.1628203305219828
+      },
+      "lrt_equal_slopes": {
+        "stat": 21.57525754697417,
+        "df": 15,
+        "p": 0.1194343777361237
+      }
+    },
+    "mixing_lambda": {
+      "lambda_fixed": 0.8120203291130746,
+      "b2_pooled_M1": 0.02437857448054237,
+      "b2_from_order_intercepts": 0.004282522884516915,
+      "b2_from_order_slopes": 0.008755731448020283,
+      "b2_from_within_order_resid": 0.011340320148005137,
+      "additivity_error": 3.469446951953614e-17,
+      "x2_variance_retention_M4_vs_M1": 0.3092351766107021,
+      "b2_within_M5_at_fixed_lam": 0.036672154417553275,
+      "fwl_identity_error": 1.889113865338743e-15,
+      "frac_mixing_total": 0.5348243123462207,
+      "frac_within_resid": 0.46517568765377787
+    },
+    "mixing_ols": {
+      "lambda_fixed": 0.0,
+      "b2_pooled_M1": 0.039870060724712275,
+      "b2_from_order_intercepts": 0.02225845670884008,
+      "b2_from_order_slopes": 0.010464155107286946,
+      "b2_from_within_order_resid": 0.007147448908585305,
+      "additivity_error": 5.551115123125783e-17,
+      "x2_variance_retention_M4_vs_M1": 0.17962361648917932,
+      "b2_within_M5_at_fixed_lam": 0.039791253779978185,
+      "fwl_identity_error": 1.3103233775790812e-14,
+      "frac_mixing_total": 0.820731426572543,
+      "frac_within_resid": 0.17926857342745833
+    }
+  },
+  "genoud_cross_checks": {
+    "genoud_all_upham_orderUpham": {
+      "n": 792,
+      "n_orders": 16,
+      "M1_lam": 0.8558664114514549,
+      "M1_b2": 0.007248702732444128,
+      "M1_se": 0.00448679209981977,
+      "M1_p": 0.10658823996952223,
+      "M5_lam": 0.8085831885673538,
+      "M5_b2": 0.019531660773861446,
+      "M5_se": 0.008389280089507654,
+      "M5_p": 0.02016501032846479,
+      "M5_dAICc_vs_M4": -3.4232049155349387,
+      "M5_OU_alpha": 19.432180294489218,
+      "M5_OU_b2": 0.018178631145806312,
+      "M5_OU_se": 0.009241867083155315,
+      "M5_OU_p": 0.04954860606196675
+    },
+    "genoud_all_alvarez_orderMSW05": {
+      "n": 719,
+      "n_orders": 16,
+      "M1_lam": 0.8570324551661088,
+      "M1_b2": 0.012761500419292585,
+      "M1_se": 0.005280751660579996,
+      "M1_p": 0.01591498254383419,
+      "M5_lam": 0.8108004350147618,
+      "M5_b2": 0.0284318374298985,
+      "M5_se": 0.008944636486711314,
+      "M5_p": 0.0015461340284624156,
+      "M5_dAICc_vs_M4": -8.289919686774397,
+      "M5_OU_alpha": 10.598776707200523,
+      "M5_OU_b2": 0.027299549374973,
+      "M5_OU_se": 0.009701720995933602,
+      "M5_OU_p": 0.005034832963199459
+    },
+    "genoud_tb_upham_orderUpham": {
+      "n": 387,
+      "n_orders": 15,
+      "M1_lam": 0.8438216920164542,
+      "M1_b2": 0.022654436858218965,
+      "M1_se": 0.0053387413745820496,
+      "M1_p": 2.764651835792324e-05,
+      "M5_lam": 0.821744324386549,
+      "M5_b2": 0.03288206840468629,
+      "M5_se": 0.009886313753293997,
+      "M5_p": 0.0009730026768799553,
+      "M5_dAICc_vs_M4": -9.452059919619728,
+      "M5_OU_alpha": 12.149378581204259,
+      "M5_OU_b2": 0.03573828920500496,
+      "M5_OU_se": 0.010349904192542128,
+      "M5_OU_p": 0.0006213379977560351
+    },
+    "genoud_tb_alvarez_orderMSW05": {
+      "n": 371,
+      "n_orders": 16,
+      "M1_lam": 0.8511297492846094,
+      "M1_b2": 0.02394124047329303,
+      "M1_se": 0.005998712071670051,
+      "M1_p": 7.944502456977511e-05,
+      "M5_lam": 0.786660950480469,
+      "M5_b2": 0.036832793971178904,
+      "M5_se": 0.010283927686545069,
+      "M5_p": 0.00039176868172098285,
+      "M5_dAICc_vs_M4": -11.37036026754123,
+      "M5_OU_alpha": 7.733684548376988,
+      "M5_OU_b2": 0.03834625504754246,
+      "M5_OU_se": 0.010756508004704018,
+      "M5_OU_p": 0.0004165281849890039
+    },
+    "genoud_tb_alvarez_orderUpham": {
+      "n": 373,
+      "n_orders": 15,
+      "M1_lam": 0.8493772603383837,
+      "M1_b2": 0.022904582720655636,
+      "M1_se": 0.005474743045023723,
+      "M1_p": 3.5881543319062515e-05,
+      "M5_lam": 0.7912384320819894,
+      "M5_b2": 0.033240031007095105,
+      "M5_se": 0.009978785437252427,
+      "M5_p": 0.0009598985573050208,
+      "M5_dAICc_vs_M4": -9.494436173666145,
+      "M5_OU_alpha": 7.828429381458579,
+      "M5_OU_b2": 0.03441832015931507,
+      "M5_OU_se": 0.010337767720031844,
+      "M5_OU_p": 0.0009655676823243186
+    },
+    "genoud_all_noMarine_upham": {
+      "n": 778,
+      "n_orders": 17,
+      "M1_lam": 0.841363019886196,
+      "M1_b2": 0.007833694238882107,
+      "M1_se": 0.0050243717750682385,
+      "M1_p": 0.11937171241385869,
+      "M5_lam": 0.7812527400017386,
+      "M5_b2": 0.025349583628334775,
+      "M5_se": 0.008782265028506587,
+      "M5_p": 0.004009145764880803,
+      "M5_dAICc_vs_M4": -6.468346832221641,
+      "M5_OU_alpha": 20.350290252905467,
+      "M5_OU_b2": 0.02547806441188222,
+      "M5_OU_se": 0.00986608681061432,
+      "M5_OU_p": 0.010002138763887855
+    },
+    "genoud_tb_noMarine_upham": {
+      "n": 381,
+      "n_orders": 16,
+      "M1_lam": 0.8334352061067106,
+      "M1_b2": 0.01943795753466675,
+      "M1_se": 0.005739811075416526,
+      "M1_p": 0.0007823816398543381,
+      "M5_lam": 0.7869515546581319,
+      "M5_b2": 0.03441950308293082,
+      "M5_se": 0.010003300634835054,
+      "M5_p": 0.0006507125613213413,
+      "M5_dAICc_vs_M4": -10.270339212510748,
+      "M5_OU_alpha": 12.85522725368806,
+      "M5_OU_b2": 0.03879566843269906,
+      "M5_OU_se": 0.010645812119437182,
+      "M5_OU_p": 0.00030920449473118163
+    }
+  },
+  "genoud_subclade_checks": {
+    "rodentia_suborders_genoud_noT": [
+      {
+        "suborder": "RodMyomorpha",
+        "n": 196,
+        "min_g": 7.3,
+        "max_g": 1870.9,
+        "span": 2.4087277148681556,
+        "lam": 0.8306460291804239,
+        "b2": 0.05510406802664659,
+        "se": 0.03537925614788396,
+        "p": 0.1209842070200989
+      },
+      {
+        "suborder": "RodSciuromorpha",
+        "n": 54,
+        "min_g": 20.6,
+        "max_g": 3599.0,
+        "span": 2.2423146262837577,
+        "lam": 0.0,
+        "b2": 0.12806757959516107,
+        "se": 0.048384403188957634,
+        "p": 0.010779110969525036
+      },
+      {
+        "suborder": "RodHystricomorpha",
+        "n": 53,
+        "min_g": 39.0,
+        "max_g": 26385.0,
+        "span": 2.830292491486643,
+        "lam": 0.9598480465479249,
+        "b2": 0.021583798315565488,
+        "se": 0.03582556748675519,
+        "p": 0.5495846458104656
+      },
+      {
+        "suborder": "RodCastorimorpha",
+        "n": 32,
+        "min_g": 8.3,
+        "max_g": 15270.0,
+        "span": 3.264760944680347,
+        "lam": 0.0,
+        "b2": -0.013274472000043218,
+        "se": 0.018861104639466206,
+        "p": 0.48716953485460535
+      }
+    ],
+    "rodentia_pooled_suborders_M5": {
+      "n": 335,
+      "lam": 0.8411581323248319,
+      "b2": 0.028200770837155876,
+      "se": 0.019123968936088784,
+      "p": 0.14127719772805988
+    },
+    "carnivora_checks_genoud_noT": [
+      {
+        "subset": "all_Carnivora",
+        "n": 75,
+        "span": 3.637567987821021,
+        "lam": 0.825491629729297,
+        "b1": 0.7510566131133573,
+        "b2": 0.03224074265938662,
+        "se": 0.02340968333274906,
+        "p": 0.17270487080462493
+      },
+      {
+        "subset": "terrestrial_drop_marine",
+        "n": 65,
+        "span": 3.306653811326427,
+        "lam": 0.6883035567756465,
+        "b1": 0.725033261250886,
+        "b2": 0.05910694448044279,
+        "se": 0.025902522580907684,
+        "p": 0.025939620659139514
+      },
+      {
+        "subset": "terrestrial_drop_Ursidae",
+        "n": 61,
+        "span": 3.1877412308599373,
+        "lam": 0.6415240911381035,
+        "b1": 0.723675006845145,
+        "b2": 0.06860411919805413,
+        "se": 0.02914963555214838,
+        "p": 0.022007369629432446
+      },
+      {
+        "subset": "drop_Mustelidae_and_marine",
+        "n": 51,
+        "span": 2.5595068423063205,
+        "lam": 0.6079306726615921,
+        "b1": 0.7565218823545817,
+        "b2": 0.04107124750802621,
+        "se": 0.04070800262860816,
+        "p": 0.31807058047793674
+      },
+      {
+        "subset": "Caniformia_terrestrial",
+        "n": 41,
+        "span": 3.306653811326427,
+        "lam": 0.6817427446527563,
+        "b1": 0.7145191389108285,
+        "b2": 0.05583131255481281,
+        "se": 0.03342924915169227,
+        "p": 0.10311130338902079
+      },
+      {
+        "subset": "Feliformia",
+        "n": 24,
+        "span": 2.4405942618398306,
+        "lam": 0.5768415199026077,
+        "b1": 0.7383955836362639,
+        "b2": 0.11697082658449451,
+        "se": 0.0636064343575539,
+        "p": 0.08010265644797583
+      }
+    ],
+    "artiodactyla_checks_genoud_noT": [
+      {
+        "subset": "Artiodactyla_all",
+        "n": 26,
+        "span": 2.3755644065796613,
+        "lam": 0.0,
+        "b2": -0.0326607736025306,
+        "se": 0.04015813072468789,
+        "p": 0.42438347206812255
+      },
+      {
+        "subset": "Artiodactyla_drop_Camelus",
+        "n": 25,
+        "span": 2.3755644065796613,
+        "lam": 0.0,
+        "b2": -0.0067863960052170985,
+        "se": 0.03663731294080623,
+        "p": 0.8547442954828505
+      },
+      {
+        "subset": "Cetartiodactyla_all",
+        "n": 26,
+        "span": 2.3755644065796613,
+        "lam": 0.0,
+        "b2": -0.0326607736025306,
+        "se": 0.04015813072468789,
+        "p": 0.42438347206812255
+      }
+    ]
+  },
+  "genoud_all_extras": {
+    "loo": [
+      {
+        "dropped": "Afrosoricida",
+        "n": 773,
+        "lam": 0.7984148542374971,
+        "b2": 0.0248168496682919,
+        "se": 0.008652968671567311,
+        "p": 0.004248070702880616
+      },
+      {
+        "dropped": "Artiodactyla",
+        "n": 762,
+        "lam": 0.8089512749846972,
+        "b2": 0.025889827462633564,
+        "se": 0.008884676743898284,
+        "p": 0.003677711013151927
+      },
+      {
+        "dropped": "Carnivora",
+        "n": 713,
+        "lam": 0.7626670634638327,
+        "b2": 0.01913492117748882,
+        "se": 0.00935205186998438,
+        "p": 0.041133937662025076
+      },
+      {
+        "dropped": "Chiroptera",
+        "n": 666,
+        "lam": 0.8129893112966107,
+        "b2": 0.02445716321482411,
+        "se": 0.008892957478873628,
+        "p": 0.006126593197348671
+      },
+      {
+        "dropped": "Cingulata",
+        "n": 778,
+        "lam": 0.8062443172416455,
+        "b2": 0.0252967128510721,
+        "se": 0.00874390318954617,
+        "p": 0.003926275028558181
+      },
+      {
+        "dropped": "Dasyuromorphia",
+        "n": 762,
+        "lam": 0.8067713148957458,
+        "b2": 0.0245319815028839,
+        "se": 0.009002005705741183,
+        "p": 0.006581002540756541
+      },
+      {
+        "dropped": "Didelphimorphia",
+        "n": 773,
+        "lam": 0.8143487986258962,
+        "b2": 0.02471506171063378,
+        "se": 0.00879655361540935,
+        "p": 0.005090752861535022
+      },
+      {
+        "dropped": "Diprotodontia",
+        "n": 757,
+        "lam": 0.8082034588360777,
+        "b2": 0.02642323035385813,
+        "se": 0.009493702398879783,
+        "p": 0.005522237621698102
+      },
+      {
+        "dropped": "Erinaceomorpha",
+        "n": 780,
+        "lam": 0.7988414682932345,
+        "b2": 0.024218745997763053,
+        "se": 0.008660960330147365,
+        "p": 0.005301770436589527
+      },
+      {
+        "dropped": "Lagomorpha",
+        "n": 774,
+        "lam": 0.8161354309040366,
+        "b2": 0.02401004499752155,
+        "se": 0.008704365949349983,
+        "p": 0.005951857292885872
+      },
+      {
+        "dropped": "Macroscelidea",
+        "n": 779,
+        "lam": 0.808336245626328,
+        "b2": 0.024512957308257297,
+        "se": 0.008741459983216198,
+        "p": 0.005175005079260489
+      },
+      {
+        "dropped": "Peramelemorphia",
+        "n": 779,
+        "lam": 0.8060002101769432,
+        "b2": 0.02457399279428682,
+        "se": 0.008724696326806553,
+        "p": 0.004981684492978999
+      },
+      {
+        "dropped": "Pholidota",
+        "n": 783,
+        "lam": 0.8138281048987833,
+        "b2": 0.024995429324181705,
+        "se": 0.00867410045224066,
+        "p": 0.004069405903691639
+      },
+      {
+        "dropped": "Pilosa",
+        "n": 781,
+        "lam": 0.8091882870355679,
+        "b2": 0.02512651934208142,
+        "se": 0.008755531544021063,
+        "p": 0.004223337203449847
+      },
+      {
+        "dropped": "Primates",
+        "n": 741,
+        "lam": 0.8333509017215516,
+        "b2": 0.022652656530160124,
+        "se": 0.008857396533540422,
+        "p": 0.010750457974636087
+      },
+      {
+        "dropped": "Rodentia",
+        "n": 452,
+        "lam": 0.7546694079773166,
+        "b2": 0.02659079134480873,
+        "se": 0.012019043904721038,
+        "p": 0.027478446058425438
+      },
+      {
+        "dropped": "Soricomorpha",
+        "n": 755,
+        "lam": 0.786239190274621,
+        "b2": 0.02568760978086563,
+        "se": 0.008708445063472915,
+        "p": 0.0032832983486392317
+      }
+    ],
+    "individual_orders": [
+      {
+        "order": "Afrosoricida",
+        "n": 15,
+        "min_g": 6.9,
+        "max_g": 790.0,
+        "span_dec": 2.058778000553186,
+        "lam_lin": 0.0,
+        "b1": 0.5620021642547949,
+        "b1_se": 0.09845334662372657,
+        "lam_quad": 0.0,
+        "b2": -0.01959134825252098,
+        "b2_se": 0.14369970381016683,
+        "b2_p": 0.8938167006532358,
+        "daicc": 4.6434504854883585
+      },
+      {
+        "order": "Artiodactyla",
+        "n": 26,
+        "min_g": 1613.0,
+        "max_g": 383000.0,
+        "span_dec": 2.3755644065796613,
+        "lam_lin": 0.0,
+        "b1": 0.7707195220218808,
+        "b1_se": 0.028183626510406963,
+        "lam_quad": 0.0,
+        "b2": -0.03266077298085675,
+        "b2_se": 0.04015813076507534,
+        "b2_p": 0.4243834812220172,
+        "daicc": 2.358047104281134
+      },
+      {
+        "order": "Carnivora",
+        "n": 75,
+        "min_g": 89.5,
+        "max_g": 388500.0,
+        "span_dec": 3.637567987821021,
+        "lam_lin": 0.9611146229170733,
+        "b1": 0.7510655976190985,
+        "b1_se": 0.0305329484690343,
+        "lam_quad": 0.951555813324866,
+        "b2": 0.032283464981115034,
+        "b2_se": 0.02341093956105844,
+        "b2_p": 0.17216660103938855,
+        "daicc": 0.45614518172003216
+      },
+      {
+        "order": "Chiroptera",
+        "n": 122,
+        "min_g": 3.7,
+        "max_g": 1024.3,
+        "span_dec": 2.442225448650054,
+        "lam_lin": 0.714961432085529,
+        "b1": 0.8153572340830976,
+        "b1_se": 0.03340444107520595,
+        "lam_quad": 0.7166785609410382,
+        "b2": 0.02451946007142977,
+        "b2_se": 0.038450575309505866,
+        "b2_p": 0.5249020777788664,
+        "daicc": 1.7593123890543723
+      },
+      {
+        "order": "Cingulata",
+        "n": 10,
+        "min_g": 1110.0,
+        "max_g": 45190.0,
+        "span_dec": 1.6097193625445438,
+        "lam_lin": 0.0,
+        "b1": 0.6785765745832925,
+        "b1_se": 0.053476603281113824,
+        "lam_quad": 0.0,
+        "b2": -0.1967696345890615,
+        "b2_se": 0.07471342977556658,
+        "b2_p": 0.03373282251970071,
+        "daicc": 2.1142358190855575
+      },
+      {
+        "order": "Dasyuromorphia",
+        "n": 26,
+        "min_g": 5.7,
+        "max_g": 5050.0,
+        "span_dec": 2.94741652244617,
+        "lam_lin": 0.0,
+        "b1": 0.7495827989520317,
+        "b1_se": 0.020388957703804538,
+        "lam_quad": 0.0,
+        "b2": 0.026017810818467848,
+        "b2_se": 0.02484646255256865,
+        "b2_p": 0.30591365044696384,
+        "daicc": 1.8843458891297828
+      },
+      {
+        "order": "Didelphimorphia",
+        "n": 15,
+        "min_g": 13.0,
+        "max_g": 3257.0,
+        "span_dec": 2.3988744062580363,
+        "lam_lin": 0.0,
+        "b1": 0.7898710217251964,
+        "b1_se": 0.04035928743658668,
+        "lam_quad": 0.0,
+        "b2": 0.03736422168837646,
+        "b2_se": 0.057747391782999556,
+        "b2_p": 0.529796003728866,
+        "daicc": 4.152280403112865
+      },
+      {
+        "order": "Diprotodontia",
+        "n": 31,
+        "min_g": 5.4,
+        "max_g": 32490.0,
+        "span_dec": 3.7793559515220143,
+        "lam_lin": 0.7791939350765145,
+        "b1": 0.7094423015003826,
+        "b1_se": 0.0228521159110028,
+        "lam_quad": 0.8254347486765578,
+        "b2": 0.013721804506181396,
+        "b2_se": 0.01643818957779594,
+        "b2_p": 0.4109235630069116,
+        "daicc": 2.1654405375524846
+      },
+      {
+        "order": "Erinaceomorpha",
+        "n": 8,
+        "min_g": 77.3,
+        "max_g": 823.0,
+        "span_dec": 1.027220341293945,
+        "lam_lin": 0.9482832935929942,
+        "b1": 0.927058921464278,
+        "b1_se": 0.2387305999840048,
+        "lam_quad": 0.0,
+        "b2": 1.5928437081043632,
+        "b2_se": 0.4532793586181047,
+        "b2_p": 0.017026978294223172,
+        "daicc": 9.588693439050658
+      },
+      {
+        "order": "Lagomorpha",
+        "n": 14,
+        "min_g": 109.3,
+        "max_g": 3362.0,
+        "span_dec": 1.4879775471537493,
+        "lam_lin": 0.0,
+        "b1": 0.6295429728898546,
+        "b1_se": 0.06345254869392172,
+        "lam_quad": 0.0,
+        "b2": 0.24737133224093966,
+        "b2_se": 0.15844253563781394,
+        "b2_p": 0.14675165637197635,
+        "daicc": 2.253337438119784
+      },
+      {
+        "order": "Macroscelidea",
+        "n": 9,
+        "min_g": 38.8,
+        "max_g": 206.1,
+        "span_dec": 0.7252462661850054,
+        "lam_lin": 0.0,
+        "b1": 0.8273975022044492,
+        "b1_se": 0.07365820803239627,
+        "lam_quad": 0.0,
+        "b2": 0.6133819406077406,
+        "b2_se": 0.385138552104163,
+        "b2_p": 0.16235115575202777,
+        "daicc": 8.826717816310591
+      },
+      {
+        "order": "Peramelemorphia",
+        "n": 9,
+        "min_g": 255.0,
+        "max_g": 1577.0,
+        "span_dec": 0.791291512894948,
+        "lam_lin": 0.0,
+        "b1": 0.7504785490110252,
+        "b1_se": 0.10231297629258045,
+        "lam_quad": 0.0,
+        "b2": -0.1270061692143224,
+        "b2_se": 0.45168005637531594,
+        "b2_p": 0.7880128808672499,
+        "daicc": 11.882176160669385
+      },
+      {
+        "order": "Pholidota",
+        "n": 5,
+        "min_g": 1430.0,
+        "max_g": 15910.0,
+        "span_dec": 1.0463341421815193,
+        "lam_lin": 0.0,
+        "b1": 0.5920133403078002,
+        "b1_se": 0.25344267349188093,
+        "lam_quad": 0.0,
+        "b2": -1.078296853009327,
+        "b2_se": 0.4330676817518523,
+        "b2_p": 0.13046778045925805,
+        "daicc": 14.945296369302802
+      },
+      {
+        "order": "Pilosa",
+        "n": 7,
+        "min_g": 240.0,
+        "max_g": 30600.0,
+        "span_dec": 2.1055101847699738,
+        "lam_lin": 0.0,
+        "b1": 0.6473084742978843,
+        "b1_se": 0.046636081845124175,
+        "lam_quad": 0.0,
+        "b2": -0.035240883849852064,
+        "b2_se": 0.05839221442679013,
+        "b2_p": 0.5787152627821,
+        "daicc": 41.38995740027289
+      },
+      {
+        "order": "Primates",
+        "n": 47,
+        "min_g": 51.5,
+        "max_g": 38000.0,
+        "span_dec": 2.8679763675756194,
+        "lam_lin": 0.4308765283976848,
+        "b1": 0.7722190964783334,
+        "b1_se": 0.03801787249158579,
+        "lam_quad": 0.3812419690846649,
+        "b2": 0.06027175781163776,
+        "b2_se": 0.04242979062388185,
+        "b2_p": 0.1625084308513781,
+        "daicc": 0.4418418708625964
+      },
+      {
+        "order": "Rodentia",
+        "n": 336,
+        "min_g": 7.3,
+        "max_g": 26385.0,
+        "span_dec": 3.558034238392686,
+        "lam_lin": 0.8630889030931499,
+        "b1": 0.7160645583406485,
+        "b1_se": 0.01610479975783515,
+        "lam_quad": 0.8597578720650152,
+        "b2": 0.022522928390132656,
+        "b2_se": 0.012697479194562504,
+        "b2_p": 0.07700821341332775,
+        "daicc": -1.0928588263378742
+      },
+      {
+        "order": "Soricomorpha",
+        "n": 33,
+        "min_g": 2.2,
+        "max_g": 130.1,
+        "span_dec": 1.7718546157393802,
+        "lam_lin": 0.983312842310698,
+        "b1": 0.7489219866190777,
+        "b1_se": 0.06007846132780791,
+        "lam_quad": 0.9756564836160818,
+        "b2": -0.07491561417673144,
+        "b2_se": 0.08826853784287747,
+        "b2_p": 0.4027566626901701,
+        "daicc": 2.0639475063958557
+      }
+    ],
+    "heterogeneity": {
+      "wide_orders": [
+        "Afrosoricida",
+        "Artiodactyla",
+        "Carnivora",
+        "Chiroptera",
+        "Cingulata",
+        "Dasyuromorphia",
+        "Didelphimorphia",
+        "Diprotodontia",
+        "Primates",
+        "Rodentia",
+        "Soricomorpha"
+      ],
+      "F_equal_b2": 0.6986694680407876,
+      "q": 10,
+      "df2": 743,
+      "p": 0.7262558090693063,
+      "daicc_vs_M5": 14.995118337448616
+    },
+    "subsets": {
+      "drop_Rodentia+Carnivora": {
+        "n": 377,
+        "n_orders": 15,
+        "lam": 0.6325690103890523,
+        "b2": 0.014617594230648888,
+        "se": 0.013967169105773104,
+        "p": 0.2960293568190998
+      },
+      "drop_Chiroptera+Soricomorpha": {
+        "n": 633,
+        "n_orders": 15,
+        "lam": 0.7936674439474907,
+        "b2": 0.02565237808585392,
+        "se": 0.008899335167230935,
+        "p": 0.004086047802397553
+      },
+      "Eutheria_only": {
+        "n": 707,
+        "n_orders": 13,
+        "lam": 0.8225567793267557,
+        "b2": 0.0266094921554776,
+        "se": 0.010028742798957853,
+        "p": 0.008156508764064064
+      },
+      "Marsupialia_only": {
+        "n": 81,
+        "n_orders": 4,
+        "lam": 0.0,
+        "b2": 0.013113447429558332,
+        "se": 0.013069903392876737,
+        "p": 0.31906100345077365
+      },
+      "wide_span>=2.5": {
+        "n": 515,
+        "n_orders": 5,
+        "lam": 0.8376601202724578,
+        "b2": 0.028305676066057744,
+        "se": 0.00930210501371537,
+        "p": 0.0024650925321526348
+      },
+      "wide_span>=3.0": {
+        "n": 442,
+        "n_orders": 3,
+        "lam": 0.8809121272750426,
+        "b2": 0.026403870822726154,
+        "se": 0.009904406674614901,
+        "p": 0.007964892276617888
+      },
+      "families_n>=5": {
+        "n": 681,
+        "n_groups": 43,
+        "lam": 0.610587621160506,
+        "b2": 0.02664269200685811,
+        "se": 0.017872718361612243,
+        "p": 0.1365735785923224
+      }
+    },
+    "huber_M5": {
+      "b2": 0.022346281200921858,
+      "se": 0.00751093040962193,
+      "p": 0.003021950071218823
+    },
+    "hinges": [
+      {
+        "knot_g": 15,
+        "gamma": 0.023249331131243108,
+        "se": 0.07896623870367918,
+        "p": 0.7685172483833574,
+        "daicc_vs_M4": 2.1114404955693544
+      },
+      {
+        "knot_g": 30,
+        "gamma": 0.05926343156881841,
+        "se": 0.05140469100455509,
+        "p": 0.24932555101187204,
+        "daicc_vs_M4": 0.8135997739476579
+      },
+      {
+        "knot_g": 50,
+        "gamma": 0.07658229368486534,
+        "se": 0.04161325908784549,
+        "p": 0.06611257442126506,
+        "daicc_vs_M4": -1.3341521609244182
+      },
+      {
+        "knot_g": 100,
+        "gamma": 0.06941437375932506,
+        "se": 0.03596272213939863,
+        "p": 0.05396031738234376,
+        "daicc_vs_M4": -1.6865538760213212
+      },
+      {
+        "knot_g": 150,
+        "gamma": 0.08626726316117257,
+        "se": 0.03512429652916386,
+        "p": 0.014271900717221226,
+        "daicc_vs_M4": -4.084875462535024
+      },
+      {
+        "knot_g": 300,
+        "gamma": 0.11118009202132374,
+        "se": 0.03589682182719849,
+        "p": 0.002026013433693507,
+        "daicc_vs_M4": -7.769356847463655
+      },
+      {
+        "knot_g": 500,
+        "gamma": 0.12019062274041088,
+        "se": 0.03728718144362676,
+        "p": 0.0013214770185980226,
+        "daicc_vs_M4": -8.584946513307045
+      },
+      {
+        "knot_g": 1000,
+        "gamma": 0.11699148432556866,
+        "se": 0.03899023948369384,
+        "p": 0.002784033174747937,
+        "daicc_vs_M4": -7.153333234323895
+      },
+      {
+        "knot_g": 3000,
+        "gamma": 0.12625579902458034,
+        "se": 0.04475932054686164,
+        "p": 0.004916890545777214,
+        "daicc_vs_M4": -6.052203312223469
+      },
+      {
+        "knot_g": 10000,
+        "gamma": 0.06148840770207158,
+        "se": 0.054469165053902036,
+        "p": 0.25931372580299145,
+        "daicc_vs_M4": 0.8790592106471422
+      },
+      {
+        "knot_g": 30000,
+        "gamma": 0.013992143753587486,
+        "se": 0.07350231517316091,
+        "p": 0.8490757569966357,
+        "daicc_vs_M4": 2.164309069678552
+      }
+    ],
+    "piecewise_quad_150g": {
+      "b2_lo": 0.01002959370443703,
+      "se_lo": 0.024755523797118317,
+      "p_lo": 0.6854856521370072,
+      "b2_hi": 0.030195961115312853,
+      "se_hi": 0.01247127132384755,
+      "p_hi": 0.015703275727391188,
+      "daicc_vs_M4": -4.282503320013234
+    },
+    "nonlinear": {
+      "M2_aicc": -981.5310152540528,
+      "M3_aicc": -983.0874317433739,
+      "M4_aicc": -965.3561561356744,
+      "M5_aicc": -971.4343877445975,
+      "ballesteros": {
+        "aicc": -980.2581600790386,
+        "neg2ll": -1021.3533360894688,
+        "k": 20,
+        "param": 0.7988066166030968,
+        "log10_mstar": 4.829748666326565,
+        "b_exp": 0.75,
+        "rse": 0.22343010993875487
+      },
+      "packard75": {
+        "aicc": -981.9132280736154,
+        "neg2ll": -1023.0084040840457,
+        "k": 20,
+        "param": 0.8135310937197368,
+        "log10_mstar": -0.7296590858541547,
+        "b_exp": 0.75,
+        "rse": 0.2285834741961968
+      }
+    }
+  },
+  "genoud_tb_extras": {
+    "loo": [
+      {
+        "dropped": "Afrosoricida",
+        "n": 378,
+        "lam": 0.8009216222997124,
+        "b2": 0.03663743847735018,
+        "se": 0.01019805839184537,
+        "p": 0.0003748523268742704
+      },
+      {
+        "dropped": "Artiodactyla",
+        "n": 365,
+        "lam": 0.8108420659040226,
+        "b2": 0.036918853575814176,
+        "se": 0.010419384053725183,
+        "p": 0.00045161316702431453
+      },
+      {
+        "dropped": "Carnivora",
+        "n": 330,
+        "lam": 0.7868497663569994,
+        "b2": 0.02677557035741397,
+        "se": 0.010540059264501016,
+        "p": 0.011581260832786338
+      },
+      {
+        "dropped": "Chiroptera",
+        "n": 349,
+        "lam": 0.8264822105497829,
+        "b2": 0.036495405312511574,
+        "se": 0.010530576631237793,
+        "p": 0.0006018223508586327
+      },
+      {
+        "dropped": "Cingulata",
+        "n": 376,
+        "lam": 0.8157881244140816,
+        "b2": 0.037747146095811715,
+        "se": 0.01029747223576834,
+        "p": 0.00028564366203116885
+      },
+      {
+        "dropped": "Dasyuromorphia",
+        "n": 365,
+        "lam": 0.8103064021335287,
+        "b2": 0.03852775364305101,
+        "se": 0.010759244107125173,
+        "p": 0.0003933992424662757
+      },
+      {
+        "dropped": "Didelphimorphia",
+        "n": 375,
+        "lam": 0.817792043119815,
+        "b2": 0.03693114649274309,
+        "se": 0.010334614973851462,
+        "p": 0.00040262132334132857
+      },
+      {
+        "dropped": "Diprotodontia",
+        "n": 363,
+        "lam": 0.8122394453144156,
+        "b2": 0.04206452742063695,
+        "se": 0.011574456391386528,
+        "p": 0.00032307841775873876
+      },
+      {
+        "dropped": "Erinaceomorpha",
+        "n": 379,
+        "lam": 0.8159553389327023,
+        "b2": 0.03670943365223114,
+        "se": 0.010223865104198598,
+        "p": 0.0003775290265955608
+      },
+      {
+        "dropped": "Lagomorpha",
+        "n": 378,
+        "lam": 0.825327280953916,
+        "b2": 0.03635751711166498,
+        "se": 0.01024547992340255,
+        "p": 0.0004406825529716614
+      },
+      {
+        "dropped": "Macroscelidea",
+        "n": 378,
+        "lam": 0.8164424316413942,
+        "b2": 0.03671921765888419,
+        "se": 0.010280447195674053,
+        "p": 0.00040481891783843816
+      },
+      {
+        "dropped": "Peramelemorphia",
+        "n": 377,
+        "lam": 0.8126561550318624,
+        "b2": 0.036738330557180614,
+        "se": 0.010269672157754118,
+        "p": 0.00039668855035605036
+      },
+      {
+        "dropped": "Pilosa",
+        "n": 380,
+        "lam": 0.8199242864923776,
+        "b2": 0.037862972152058735,
+        "se": 0.010296926142974307,
+        "p": 0.00027314471684665524
+      },
+      {
+        "dropped": "Primates",
+        "n": 363,
+        "lam": 0.8258118211600518,
+        "b2": 0.03464525171804082,
+        "se": 0.01022443177571216,
+        "p": 0.0007876398212945601
+      },
+      {
+        "dropped": "Rodentia",
+        "n": 252,
+        "lam": 0.7760662344523681,
+        "b2": 0.03785886379287934,
+        "se": 0.013616201933333221,
+        "p": 0.005899162181883645
+      },
+      {
+        "dropped": "Soricomorpha",
+        "n": 367,
+        "lam": 0.7926357868824756,
+        "b2": 0.03713112087968394,
+        "se": 0.010160169922107002,
+        "p": 0.0002989289092014772
+      }
+    ],
+    "individual_orders": [
+      {
+        "order": "Afrosoricida",
+        "n": 7,
+        "min_g": 6.9,
+        "max_g": 790.0,
+        "span_dec": 2.058778000553186,
+        "lam_lin": 0.0,
+        "b1": 0.7723351593983928,
+        "b1_se": 0.10718606745898224,
+        "lam_quad": 0.0,
+        "b2": -0.02470943058175967,
+        "b2_se": 0.13316793643155894,
+        "b2_p": 0.864633487656597,
+        "daicc": 25.92012282602338
+      },
+      {
+        "order": "Artiodactyla",
+        "n": 20,
+        "min_g": 1613.0,
+        "max_g": 383000.0,
+        "span_dec": 2.3755644065796613,
+        "lam_lin": 0.0,
+        "b1": 0.7438539712134989,
+        "b1_se": 0.03829169263505199,
+        "lam_quad": 0.0,
+        "b2": -0.017774656195986893,
+        "b2_se": 0.05158102363441965,
+        "b2_p": 0.7348853333869854,
+        "daicc": 4.027938577942571
+      },
+      {
+        "order": "Carnivora",
+        "n": 55,
+        "min_g": 161.5,
+        "max_g": 181333.0,
+        "span_dec": 3.0503043199752176,
+        "lam_lin": 0.9486408972483081,
+        "b1": 0.793666281552554,
+        "b1_se": 0.034127046874151495,
+        "lam_quad": 0.9303648725333837,
+        "b2": 0.06694157809606475,
+        "b2_se": 0.032589882475396605,
+        "b2_p": 0.045112660699191155,
+        "daicc": -1.7309918674280524
+      },
+      {
+        "order": "Chiroptera",
+        "n": 36,
+        "min_g": 3.7,
+        "max_g": 1024.3,
+        "span_dec": 2.442225448650054,
+        "lam_lin": 0.0,
+        "b1": 0.7426235186647464,
+        "b1_se": 0.03272903129255111,
+        "lam_quad": 0.0,
+        "b2": 0.023883275011234623,
+        "b2_se": 0.04747497102102728,
+        "b2_p": 0.6183596808709624,
+        "daicc": 2.612956356871443
+      },
+      {
+        "order": "Cingulata",
+        "n": 9,
+        "min_g": 1110.0,
+        "max_g": 45190.0,
+        "span_dec": 1.6097193625445438,
+        "lam_lin": 0.0,
+        "b1": 0.6911378355099838,
+        "b1_se": 0.04980436135393822,
+        "lam_quad": 0.0,
+        "b2": -0.14692998594619402,
+        "b2_se": 0.08189865252390369,
+        "b2_p": 0.132771410989357,
+        "daicc": 19.52733943138077
+      },
+      {
+        "order": "Dasyuromorphia",
+        "n": 20,
+        "min_g": 5.7,
+        "max_g": 5050.0,
+        "span_dec": 2.94741652244617,
+        "lam_lin": 0.0,
+        "b1": 0.7465514715718011,
+        "b1_se": 0.019797417288844356,
+        "lam_quad": 0.0,
+        "b2": 0.009277274641363678,
+        "b2_se": 0.02268780022405149,
+        "b2_p": 0.6880266277264417,
+        "daicc": 3.9678992337876906
+      },
+      {
+        "order": "Didelphimorphia",
+        "n": 10,
+        "min_g": 104.0,
+        "max_g": 3257.0,
+        "span_dec": 1.495784419266093,
+        "lam_lin": 0.0,
+        "b1": 0.7237949202536758,
+        "b1_se": 0.034015664257963506,
+        "lam_quad": 0.0,
+        "b2": 0.11879762270039737,
+        "b2_se": 0.08830567043357425,
+        "b2_p": 0.22714236525769566,
+        "daicc": 12.363759883236312
+      },
+      {
+        "order": "Diprotodontia",
+        "n": 22,
+        "min_g": 5.4,
+        "max_g": 32490.0,
+        "span_dec": 3.7793559515220143,
+        "lam_lin": 1.0,
+        "b1": 0.7245548106039321,
+        "b1_se": 0.025752071396120443,
+        "lam_quad": 1.0,
+        "b2": 0.02173574904913016,
+        "b2_se": 0.015248089828609618,
+        "b2_p": 0.17113152782970292,
+        "daicc": 1.4969243516693211
+      },
+      {
+        "order": "Erinaceomorpha",
+        "n": 6,
+        "min_g": 397.0,
+        "max_g": 823.0,
+        "span_dec": 0.3166093284491547,
+        "lam_lin": 0.0,
+        "b1": 1.5120421629551506,
+        "b1_se": 0.46916388588020486,
+        "lam_quad": 0.0,
+        "b2": 3.001764250473439,
+        "b2_se": 10.339368432623823,
+        "b2_p": 0.798903867594752,
+        "daicc": 25.752319563040203
+      },
+      {
+        "order": "Lagomorpha",
+        "n": 7,
+        "min_g": 109.3,
+        "max_g": 3096.0,
+        "span_dec": 1.4521807900611523,
+        "lam_lin": 0.0,
+        "b1": 0.828587519231388,
+        "b1_se": 0.05068464633237846,
+        "lam_quad": 0.0,
+        "b2": 0.1191556019329184,
+        "b2_se": 0.12771161476481638,
+        "b2_p": 0.41964210305043753,
+        "daicc": 24.216602449105068
+      },
+      {
+        "order": "Macroscelidea",
+        "n": 7,
+        "min_g": 38.8,
+        "max_g": 206.1,
+        "span_dec": 0.7252462661850054,
+        "lam_lin": 0.0,
+        "b1": 0.8874073177977585,
+        "b1_se": 0.04786997653303098,
+        "lam_quad": 0.0,
+        "b2": -0.6269261415835374,
+        "b2_se": 0.7221673180630439,
+        "b2_p": 0.4492015081204334,
+        "daicc": 24.4312259136466
+      },
+      {
+        "order": "Peramelemorphia",
+        "n": 8,
+        "min_g": 428.0,
+        "max_g": 1577.0,
+        "span_dec": 0.5663879243157308,
+        "lam_lin": 0.0,
+        "b1": 0.7788818279380672,
+        "b1_se": 0.11493427221808195,
+        "lam_quad": 0.0,
+        "b2": -1.7353412883076067,
+        "b2_se": 0.46063757291504204,
+        "b2_p": 0.01965099563809244,
+        "daicc": 43.882391919156746
+      },
+      {
+        "order": "Pilosa",
+        "n": 5,
+        "min_g": 240.0,
+        "max_g": 30600.0,
+        "span_dec": 2.1055101847699738,
+        "lam_lin": 0.0,
+        "b1": 0.6515708926636177,
+        "b1_se": 0.05403824591947927,
+        "lam_quad": 0.0,
+        "b2": -0.08170348709434559,
+        "b2_se": 0.06291360639186876,
+        "b2_p": 0.41774574434909395,
+        "daicc": 21.05876280837456
+      },
+      {
+        "order": "Primates",
+        "n": 22,
+        "min_g": 153.0,
+        "max_g": 38000.0,
+        "span_dec": 2.3950921657992112,
+        "lam_lin": 0.0,
+        "b1": 0.8146342884693506,
+        "b1_se": 0.056864492017507796,
+        "lam_quad": 0.0,
+        "b2": 0.1358577164307395,
+        "b2_se": 0.08319053601560861,
+        "b2_p": 0.11981937213788725,
+        "daicc": 0.8103523599269753
+      },
+      {
+        "order": "Rodentia",
+        "n": 133,
+        "min_g": 7.3,
+        "max_g": 26385.0,
+        "span_dec": 3.558034238392686,
+        "lam_lin": 0.8577234923474011,
+        "b1": 0.696388640215265,
+        "b1_se": 0.020292422891886912,
+        "lam_quad": 0.8650677785593436,
+        "b2": 0.034304871728600896,
+        "b2_se": 0.01539528058124568,
+        "b2_p": 0.027594308197029682,
+        "daicc": -2.820500238892464
+      },
+      {
+        "order": "Soricomorpha",
+        "n": 18,
+        "min_g": 2.2,
+        "max_g": 52.4,
+        "span_dec": 1.3769086061615203,
+        "lam_lin": 0.900409439579608,
+        "b1": 0.7472941486918643,
+        "b1_se": 0.09769903034596734,
+        "lam_quad": 0.0,
+        "b2": -0.3811267704693612,
+        "b2_se": 0.2236542518179975,
+        "b2_p": 0.11044754965260276,
+        "daicc": 4.0791703199391485
+      }
+    ],
+    "heterogeneity": {
+      "wide_orders": [
+        "Artiodactyla",
+        "Carnivora",
+        "Chiroptera",
+        "Dasyuromorphia",
+        "Diprotodontia",
+        "Primates",
+        "Rodentia"
+      ],
+      "F_equal_b2": 0.9199518977823543,
+      "q": 6,
+      "df2": 345,
+      "p": 0.4805309553226761,
+      "daicc_vs_M5": 7.209436003654162
+    },
+    "subsets": {
+      "drop_Rodentia+Carnivora": {
+        "n": 197,
+        "n_orders": 14,
+        "lam": 0.0,
+        "b2": 0.013826255302542544,
+        "se": 0.015048369608202083,
+        "p": 0.35953181091597664
+      },
+      "drop_Chiroptera+Soricomorpha": {
+        "n": 331,
+        "n_orders": 14,
+        "lam": 0.810381050513211,
+        "b2": 0.036967313556705614,
+        "se": 0.010471553382486938,
+        "p": 0.00048009250742149046
+      },
+      "Eutheria_only": {
+        "n": 325,
+        "n_orders": 12,
+        "lam": 0.8194802925519473,
+        "b2": 0.04541022408184532,
+        "se": 0.012547752548075337,
+        "p": 0.0003471698944280951
+      },
+      "Marsupialia_only": {
+        "n": 60,
+        "n_orders": 4,
+        "lam": 0.9726927429064298,
+        "b2": 0.015169177478483733,
+        "se": 0.012817015630092101,
+        "p": 0.24220016510403616
+      },
+      "wide_span>=2.5": {
+        "n": 230,
+        "n_orders": 4,
+        "lam": 0.8686715313642548,
+        "b2": 0.03755730198215614,
+        "se": 0.011305696735181508,
+        "p": 0.0010465474679599474
+      },
+      "wide_span>=3.0": {
+        "n": 210,
+        "n_orders": 3,
+        "lam": 0.8703243826744104,
+        "b2": 0.039845667218147675,
+        "se": 0.012099118376354464,
+        "p": 0.0011691404764381703
+      },
+      "families_n>=5": {
+        "n": 268,
+        "n_groups": 23,
+        "lam": 0.0,
+        "b2": 0.02914315800268991,
+        "se": 0.023275255465213526,
+        "p": 0.21185963489362641
+      }
+    },
+    "huber_M5": {
+      "b2": 0.0354031867482607,
+      "se": 0.008720586250353829,
+      "p": 6.061659169925269e-05
+    },
+    "hinges": [
+      {
+        "knot_g": 15,
+        "gamma": 0.04966781950175877,
+        "se": 0.1082178206009089,
+        "p": 0.6465458518279178,
+        "daicc_vs_M4": 2.20357833735045
+      },
+      {
+        "knot_g": 30,
+        "gamma": 0.11589714713548785,
+        "se": 0.06727828502625285,
+        "p": 0.0858320865264424,
+        "daicc_vs_M4": -0.8061754032618182
+      },
+      {
+        "knot_g": 50,
+        "gamma": 0.13273810949967885,
+        "se": 0.05409895766248028,
+        "p": 0.014628194488704532,
+        "daicc_vs_M4": -4.106695058683044
+      },
+      {
+        "knot_g": 100,
+        "gamma": 0.1200995414431546,
+        "se": 0.044607102799415266,
+        "p": 0.007434351225450954,
+        "daicc_vs_M4": -5.430484633541369
+      },
+      {
+        "knot_g": 150,
+        "gamma": 0.11343514121880217,
+        "se": 0.042615244299271195,
+        "p": 0.00812878504422425,
+        "daicc_vs_M4": -5.259622321620441
+      },
+      {
+        "knot_g": 300,
+        "gamma": 0.11795196284719171,
+        "se": 0.04327032371255125,
+        "p": 0.006733580841595272,
+        "daicc_vs_M4": -5.6240579064862
+      },
+      {
+        "knot_g": 500,
+        "gamma": 0.13244562700219037,
+        "se": 0.04442865330653558,
+        "p": 0.003072737107500468,
+        "daicc_vs_M4": -7.149272035368995
+      },
+      {
+        "knot_g": 1000,
+        "gamma": 0.1405102923997402,
+        "se": 0.045290530181474276,
+        "p": 0.002075059125105989,
+        "daicc_vs_M4": -7.911007307721206
+      },
+      {
+        "knot_g": 3000,
+        "gamma": 0.16769528386012947,
+        "se": 0.04977529734963416,
+        "p": 0.0008380757755957698,
+        "daicc_vs_M4": -9.818227645862748
+      },
+      {
+        "knot_g": 10000,
+        "gamma": 0.15406702498834707,
+        "se": 0.05976329440856788,
+        "p": 0.010345840299042702,
+        "daicc_vs_M4": -4.7868768395172765
+      },
+      {
+        "knot_g": 30000,
+        "gamma": 0.16379678793044292,
+        "se": 0.0955666378542033,
+        "p": 0.08742007256607583,
+        "daicc_vs_M4": -0.7694227945659122
+      }
+    ],
+    "piecewise_quad_150g": {
+      "b2_lo": 0.014920425343911737,
+      "se_lo": 0.03158841987057423,
+      "p_lo": 0.6369795989027225,
+      "b2_hi": 0.04469899213968458,
+      "se_hi": 0.01504066743812976,
+      "p_hi": 0.003164652609306123,
+      "daicc_vs_M4": -9.531200669322914
+    },
+    "nonlinear": {
+      "M2_aicc": -473.186720151447,
+      "M3_aicc": -484.7008747590948,
+      "M4_aicc": -459.7688048403616,
+      "M5_aicc": -471.16641443773045,
+      "ballesteros": {
+        "aicc": -487.16774820405595,
+        "neg2ll": -529.4754405117483,
+        "k": 20,
+        "param": 0.7871249640207995,
+        "log10_mstar": 4.758380544856903,
+        "b_exp": 0.75,
+        "rse": 0.2025767766916766
+      },
+      "packard75": {
+        "aicc": -477.39840895833987,
+        "neg2ll": -519.7061012660322,
+        "k": 20,
+        "param": 0.7920245093885069,
+        "log10_mstar": -0.09160391434597011,
+        "b_exp": 0.75,
+        "rse": 0.20652180056185654
+      }
+    }
+  },
+  "anage_tb_equal_slopes_M5_vs_M3": {
+    "M3_aicc": -484.8824164980588,
+    "M5_aicc": -472.1104826087577,
+    "daicc_M5_minus_M3": 12.771933889301067,
+    "M3_b2": 0.025689380015078256,
+    "M3_b2_se": 0.005931433063868038,
+    "M3_b2_p": 1.947928178606131e-05,
+    "M5_b2": 0.031098741737834154,
+    "M5_b2_se": 0.010104146492666749,
+    "M5_b2_p": 0.0022599287852237884,
+    "wald_F_equal_slopes": {
+      "F": 1.4398680209613712,
+      "q": 15,
+      "df2": 330,
+      "p": 0.12664883037954694
+    },
+    "lrt_equal_slopes": {
+      "stat": 22.673100715559713,
+      "df": 15,
+      "p": 0.09133147437234161
+    }
+  },
+  "power_genoud_all_noT": {
+    "n_sim": 500,
+    "b2_values": [
+      0.0,
+      0.015,
+      0.025,
+      0.0294,
+      0.04
+    ],
+    "groups": {
+      "Afrosoricida": {
+        "label": "Afrosoricida",
+        "n": 15,
+        "span_decades": 2.058778000553186,
+        "lambda_used": 0.0,
+        "rse_used": 0.19494275139548106,
+        "se_b2_exact": 0.13816909356846552,
+        "mde_80pct_b2": 0.42161222858809166,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000000341153,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.016
+          },
+          "0.015": {
+            "power_exact_t": 0.051150254176175886,
+            "power_mc_t": 0.046,
+            "prob_daicc_lt_minus2": 0.016
+          },
+          "0.025": {
+            "power_exact_t": 0.05319891860739363,
+            "power_mc_t": 0.048,
+            "prob_daicc_lt_minus2": 0.018
+          },
+          "0.0294": {
+            "power_exact_t": 0.054427114446435124,
+            "power_mc_t": 0.048,
+            "prob_daicc_lt_minus2": 0.022
+          },
+          "0.04": {
+            "power_exact_t": 0.05821223380284054,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.022
+          }
+        }
+      },
+      "Artiodactyla": {
+        "label": "Artiodactyla",
+        "n": 26,
+        "span_decades": 2.3755644065796613,
+        "lambda_used": 0.0,
+        "rse_used": 0.09373648526399793,
+        "se_b2_exact": 0.039873895921099335,
+        "mde_80pct_b2": 0.11667848242726239,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000085,
+            "power_mc_t": 0.052,
+            "prob_daicc_lt_minus2": 0.04
+          },
+          "0.015": {
+            "power_exact_t": 0.06503623603741639,
+            "power_mc_t": 0.068,
+            "prob_daicc_lt_minus2": 0.044
+          },
+          "0.025": {
+            "power_exact_t": 0.0923227051123761,
+            "power_mc_t": 0.082,
+            "prob_daicc_lt_minus2": 0.062
+          },
+          "0.0294": {
+            "power_exact_t": 0.10892704039591439,
+            "power_mc_t": 0.094,
+            "prob_daicc_lt_minus2": 0.076
+          },
+          "0.04": {
+            "power_exact_t": 0.16081833107236826,
+            "power_mc_t": 0.15,
+            "prob_daicc_lt_minus2": 0.12
+          }
+        }
+      },
+      "Carnivora": {
+        "label": "Carnivora",
+        "n": 75,
+        "span_decades": 3.637567987821021,
+        "lambda_used": 0.9611146229138177,
+        "rse_used": 0.43885384919749715,
+        "se_b2_exact": 0.02346810439316029,
+        "mde_80pct_b2": 0.06665189380927596,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000006,
+            "power_mc_t": 0.036,
+            "prob_daicc_lt_minus2": 0.03
+          },
+          "0.015": {
+            "power_exact_t": 0.09666649555242382,
+            "power_mc_t": 0.102,
+            "prob_daicc_lt_minus2": 0.092
+          },
+          "0.025": {
+            "power_exact_t": 0.1830142400987916,
+            "power_mc_t": 0.186,
+            "prob_daicc_lt_minus2": 0.17
+          },
+          "0.0294": {
+            "power_exact_t": 0.23526754524790489,
+            "power_mc_t": 0.224,
+            "prob_daicc_lt_minus2": 0.204
+          },
+          "0.04": {
+            "power_exact_t": 0.3905433419540189,
+            "power_mc_t": 0.382,
+            "prob_daicc_lt_minus2": 0.36
+          }
+        }
+      },
+      "Chiroptera": {
+        "label": "Chiroptera",
+        "n": 122,
+        "span_decades": 2.442225448650054,
+        "lambda_used": 0.7149614759682413,
+        "rse_used": 0.20661085367523538,
+        "se_b2_exact": 0.0383478136473768,
+        "mde_80pct_b2": 0.10832306553545315,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000352173,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.04
+          },
+          "0.015": {
+            "power_exact_t": 0.06741846630941963,
+            "power_mc_t": 0.058,
+            "prob_daicc_lt_minus2": 0.052
+          },
+          "0.025": {
+            "power_exact_t": 0.09911534340849644,
+            "power_mc_t": 0.09,
+            "prob_daicc_lt_minus2": 0.08
+          },
+          "0.0294": {
+            "power_exact_t": 0.118432233255376,
+            "power_mc_t": 0.116,
+            "prob_daicc_lt_minus2": 0.102
+          },
+          "0.04": {
+            "power_exact_t": 0.17878309398734338,
+            "power_mc_t": 0.18,
+            "prob_daicc_lt_minus2": 0.156
+          }
+        }
+      },
+      "Cingulata": {
+        "label": "Cingulata",
+        "n": 10,
+        "span_decades": 1.6097193625445438,
+        "lambda_used": 0.0,
+        "rse_used": 0.0787046997643435,
+        "se_b2_exact": 0.09861095604578785,
+        "mde_80pct_b2": 0.3215361980097508,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000000000065,
+            "power_mc_t": 0.05,
+            "prob_daicc_lt_minus2": 0.008
+          },
+          "0.015": {
+            "power_exact_t": 0.05201416141262105,
+            "power_mc_t": 0.05,
+            "prob_daicc_lt_minus2": 0.008
+          },
+          "0.025": {
+            "power_exact_t": 0.05560521488793486,
+            "power_mc_t": 0.052,
+            "prob_daicc_lt_minus2": 0.008
+          },
+          "0.0294": {
+            "power_exact_t": 0.05776025715024505,
+            "power_mc_t": 0.056,
+            "prob_daicc_lt_minus2": 0.008
+          },
+          "0.04": {
+            "power_exact_t": 0.06441113583360517,
+            "power_mc_t": 0.072,
+            "prob_daicc_lt_minus2": 0.012
+          }
+        }
+      },
+      "Dasyuromorphia": {
+        "label": "Dasyuromorphia",
+        "n": 26,
+        "span_decades": 2.94741652244617,
+        "lambda_used": 0.0,
+        "rse_used": 0.08554282564868604,
+        "se_b2_exact": 0.02489636905541156,
+        "mde_80pct_b2": 0.07285143556281792,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000085,
+            "power_mc_t": 0.052,
+            "prob_daicc_lt_minus2": 0.036
+          },
+          "0.015": {
+            "power_exact_t": 0.08902582034527651,
+            "power_mc_t": 0.108,
+            "prob_daicc_lt_minus2": 0.084
+          },
+          "0.025": {
+            "power_exact_t": 0.16104533277860514,
+            "power_mc_t": 0.178,
+            "prob_daicc_lt_minus2": 0.148
+          },
+          "0.0294": {
+            "power_exact_t": 0.2048365642947925,
+            "power_mc_t": 0.214,
+            "prob_daicc_lt_minus2": 0.182
+          },
+          "0.04": {
+            "power_exact_t": 0.3373979022923278,
+            "power_mc_t": 0.332,
+            "prob_daicc_lt_minus2": 0.292
+          }
+        }
+      },
+      "Didelphimorphia": {
+        "label": "Didelphimorphia",
+        "n": 15,
+        "span_decades": 2.3988744062580363,
+        "lambda_used": 0.0,
+        "rse_used": 0.10164659475597734,
+        "se_b2_exact": 0.05644140607421594,
+        "mde_80pct_b2": 0.1722265550494044,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000000341153,
+            "power_mc_t": 0.054,
+            "prob_daicc_lt_minus2": 0.024
+          },
+          "0.015": {
+            "power_exact_t": 0.056915755087777055,
+            "power_mc_t": 0.066,
+            "prob_daicc_lt_minus2": 0.032
+          },
+          "0.025": {
+            "power_exact_t": 0.06933677138106475,
+            "power_mc_t": 0.078,
+            "prob_daicc_lt_minus2": 0.046
+          },
+          "0.0294": {
+            "power_exact_t": 0.07684029276231776,
+            "power_mc_t": 0.084,
+            "prob_daicc_lt_minus2": 0.046
+          },
+          "0.04": {
+            "power_exact_t": 0.10018625093689006,
+            "power_mc_t": 0.11,
+            "prob_daicc_lt_minus2": 0.064
+          }
+        }
+      },
+      "Diprotodontia": {
+        "label": "Diprotodontia",
+        "n": 31,
+        "span_decades": 3.7793559515220143,
+        "lambda_used": 0.7791938901768158,
+        "rse_used": 0.15313606586640896,
+        "se_b2_exact": 0.016225701515667188,
+        "mde_80pct_b2": 0.0471040978675032,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000000000114,
+            "power_mc_t": 0.05,
+            "prob_daicc_lt_minus2": 0.036
+          },
+          "0.015": {
+            "power_exact_t": 0.14516818443615834,
+            "power_mc_t": 0.112,
+            "prob_daicc_lt_minus2": 0.078
+          },
+          "0.025": {
+            "power_exact_t": 0.3187798542644324,
+            "power_mc_t": 0.26,
+            "prob_daicc_lt_minus2": 0.218
+          },
+          "0.0294": {
+            "power_exact_t": 0.4168626036693298,
+            "power_mc_t": 0.356,
+            "prob_daicc_lt_minus2": 0.316
+          },
+          "0.04": {
+            "power_exact_t": 0.662786104694117,
+            "power_mc_t": 0.602,
+            "prob_daicc_lt_minus2": 0.554
+          }
+        }
+      },
+      "Erinaceomorpha": {
+        "label": "Erinaceomorpha",
+        "n": 8,
+        "span_decades": 1.027220341293945,
+        "lambda_used": 0.9482832935432705,
+        "rse_used": 0.3993087914973401,
+        "se_b2_exact": 0.69940405533071,
+        "mde_80pct_b2": 2.4410080093549165,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000007,
+            "power_mc_t": 0.042,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.015": {
+            "power_exact_t": 0.05003587141316211,
+            "power_mc_t": 0.042,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.025": {
+            "power_exact_t": 0.05009964563446206,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.0294": {
+            "power_exact_t": 0.05013780985394165,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.04": {
+            "power_exact_t": 0.05025511040750087,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.0
+          }
+        }
+      },
+      "Lagomorpha": {
+        "label": "Lagomorpha",
+        "n": 14,
+        "span_decades": 1.4879775471537493,
+        "lambda_used": 0.0,
+        "rse_used": 0.12535293579591011,
+        "se_b2_exact": 0.16766459179648796,
+        "mde_80pct_b2": 0.5158226547947805,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000000759104,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.02
+          },
+          "0.015": {
+            "power_exact_t": 0.0507696181350655,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.016
+          },
+          "0.025": {
+            "power_exact_t": 0.052139507888371295,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.016
+          },
+          "0.0294": {
+            "power_exact_t": 0.05296026869862715,
+            "power_mc_t": 0.042,
+            "prob_daicc_lt_minus2": 0.016
+          },
+          "0.04": {
+            "power_exact_t": 0.055487468563094056,
+            "power_mc_t": 0.05,
+            "prob_daicc_lt_minus2": 0.018
+          }
+        }
+      },
+      "Macroscelidea": {
+        "label": "Macroscelidea",
+        "n": 9,
+        "span_decades": 0.7252462661850054,
+        "lambda_used": 0.0,
+        "rse_used": 0.045004145888403055,
+        "se_b2_exact": 0.42531125257444186,
+        "mde_80pct_b2": 1.4259049430303046,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000005,
+            "power_mc_t": 0.046,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.015": {
+            "power_exact_t": 0.050103347459848846,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.025": {
+            "power_exact_t": 0.05028710249627777,
+            "power_mc_t": 0.046,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.0294": {
+            "power_exact_t": 0.05039707753807314,
+            "power_mc_t": 0.046,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.04": {
+            "power_exact_t": 0.050735145641761265,
+            "power_mc_t": 0.048,
+            "prob_daicc_lt_minus2": 0.002
+          }
+        }
+      },
+      "Peramelemorphia": {
+        "label": "Peramelemorphia",
+        "n": 9,
+        "span_decades": 0.791291512894948,
+        "lambda_used": 0.0,
+        "rse_used": 0.07953844846714785,
+        "se_b2_exact": 0.42092072666982383,
+        "mde_80pct_b2": 1.4111851994260562,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000005,
+            "power_mc_t": 0.06,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.015": {
+            "power_exact_t": 0.050105514804377214,
+            "power_mc_t": 0.06,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.025": {
+            "power_exact_t": 0.05029312400814576,
+            "power_mc_t": 0.06,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.0294": {
+            "power_exact_t": 0.0504054060620019,
+            "power_mc_t": 0.06,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.04": {
+            "power_exact_t": 0.050750567618259364,
+            "power_mc_t": 0.056,
+            "prob_daicc_lt_minus2": 0.002
+          }
+        }
+      },
+      "Pholidota": {
+        "label": "Pholidota",
+        "n": 5,
+        "span_decades": 1.0463341421815193,
+        "lambda_used": 0.0,
+        "rse_used": 0.1944522905048659,
+        "se_b2_exact": 0.7159653942209032,
+        "mde_80pct_b2": 3.8399464358352953,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000001147876,
+            "power_mc_t": 0.048,
+            "prob_daicc_lt_minus2": 0.006
+          },
+          "0.015": {
+            "power_exact_t": 0.050020327878608425,
+            "power_mc_t": 0.048,
+            "prob_daicc_lt_minus2": 0.006
+          },
+          "0.025": {
+            "power_exact_t": 0.05005646525343026,
+            "power_mc_t": 0.05,
+            "prob_daicc_lt_minus2": 0.006
+          },
+          "0.0294": {
+            "power_exact_t": 0.0500780892010957,
+            "power_mc_t": 0.05,
+            "prob_daicc_lt_minus2": 0.006
+          },
+          "0.04": {
+            "power_exact_t": 0.05014454434554219,
+            "power_mc_t": 0.046,
+            "prob_daicc_lt_minus2": 0.006
+          }
+        }
+      },
+      "Pilosa": {
+        "label": "Pilosa",
+        "n": 7,
+        "span_decades": 2.1055101847699738,
+        "lambda_used": 0.0,
+        "rse_used": 0.07006096249811432,
+        "se_b2_exact": 0.05455368496660072,
+        "mde_80pct_b2": 0.20279839670775268,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.04999999999999977,
+            "power_mc_t": 0.064,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.015": {
+            "power_exact_t": 0.055379190032358486,
+            "power_mc_t": 0.074,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.025": {
+            "power_exact_t": 0.06498665922191084,
+            "power_mc_t": 0.076,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.0294": {
+            "power_exact_t": 0.07076038675270166,
+            "power_mc_t": 0.09,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.04": {
+            "power_exact_t": 0.08860193092882468,
+            "power_mc_t": 0.112,
+            "prob_daicc_lt_minus2": 0.0
+          }
+        }
+      },
+      "Primates": {
+        "label": "Primates",
+        "n": 47,
+        "span_decades": 2.8679763675756194,
+        "lambda_used": 0.43087652839773577,
+        "rse_used": 0.1881694779145166,
+        "se_b2_exact": 0.042931653127320925,
+        "mde_80pct_b2": 0.12300924850664274,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000002,
+            "power_mc_t": 0.042,
+            "prob_daicc_lt_minus2": 0.038
+          },
+          "0.015": {
+            "power_exact_t": 0.06349028400539122,
+            "power_mc_t": 0.046,
+            "prob_daicc_lt_minus2": 0.04
+          },
+          "0.025": {
+            "power_exact_t": 0.0879337212581014,
+            "power_mc_t": 0.082,
+            "prob_daicc_lt_minus2": 0.066
+          },
+          "0.0294": {
+            "power_exact_t": 0.10279584980865268,
+            "power_mc_t": 0.102,
+            "prob_daicc_lt_minus2": 0.08
+          },
+          "0.04": {
+            "power_exact_t": 0.14925311001562935,
+            "power_mc_t": 0.134,
+            "prob_daicc_lt_minus2": 0.124
+          }
+        }
+      },
+      "Rodentia": {
+        "label": "Rodentia",
+        "n": 336,
+        "span_decades": 3.558034238392686,
+        "lambda_used": 0.8630889030842709,
+        "rse_used": 0.2346269130582232,
+        "se_b2_exact": 0.012757492794806332,
+        "mde_80pct_b2": 0.03584619988089708,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000002083,
+            "power_mc_t": 0.048,
+            "prob_daicc_lt_minus2": 0.044
+          },
+          "0.015": {
+            "power_exact_t": 0.2163401174751737,
+            "power_mc_t": 0.246,
+            "prob_daicc_lt_minus2": 0.24
+          },
+          "0.025": {
+            "power_exact_t": 0.497658019817165,
+            "power_mc_t": 0.5,
+            "prob_daicc_lt_minus2": 0.492
+          },
+          "0.0294": {
+            "power_exact_t": 0.6322962756429114,
+            "power_mc_t": 0.646,
+            "prob_daicc_lt_minus2": 0.62
+          },
+          "0.04": {
+            "power_exact_t": 0.8782724106676728,
+            "power_mc_t": 0.894,
+            "prob_daicc_lt_minus2": 0.886
+          }
+        }
+      },
+      "Soricomorpha": {
+        "label": "Soricomorpha",
+        "n": 33,
+        "span_decades": 1.7718546157393802,
+        "lambda_used": 0.9833128423000727,
+        "rse_used": 0.31511019716081023,
+        "se_b2_exact": 0.08453424295600719,
+        "mde_80pct_b2": 0.24481452511242996,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.0500000000000001,
+            "power_mc_t": 0.06,
+            "prob_daicc_lt_minus2": 0.044
+          },
+          "0.015": {
+            "power_exact_t": 0.05338934101764364,
+            "power_mc_t": 0.058,
+            "prob_daicc_lt_minus2": 0.048
+          },
+          "0.025": {
+            "power_exact_t": 0.05944788056770821,
+            "power_mc_t": 0.072,
+            "prob_daicc_lt_minus2": 0.05
+          },
+          "0.0294": {
+            "power_exact_t": 0.06309273414401394,
+            "power_mc_t": 0.076,
+            "prob_daicc_lt_minus2": 0.054
+          },
+          "0.04": {
+            "power_exact_t": 0.07437984298556842,
+            "power_mc_t": 0.082,
+            "prob_daicc_lt_minus2": 0.07
+          }
+        }
+      }
+    },
+    "pooled": {
+      "all_orders_M5": {
+        "label": "all_orders_M5",
+        "n": 788,
+        "span_decades": 5.246968342314727,
+        "lambda_used": 0.8104310413974983,
+        "rse_used": 0.2273645762758051,
+        "se_b2_exact": 0.00874927590135241,
+        "mde_80pct_b2": 0.024543628294532622,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000000000405,
+            "power_mc_t": 0.036,
+            "prob_daicc_lt_minus2": 0.022
+          },
+          "0.015": {
+            "power_exact_t": 0.40229460942011697,
+            "power_mc_t": 0.424,
+            "prob_daicc_lt_minus2": 0.4
+          },
+          "0.025": {
+            "power_exact_t": 0.8142780525884256,
+            "power_mc_t": 0.842,
+            "prob_daicc_lt_minus2": 0.834
+          },
+          "0.0294": {
+            "power_exact_t": 0.9186466208113605,
+            "power_mc_t": 0.938,
+            "prob_daicc_lt_minus2": 0.932
+          },
+          "0.04": {
+            "power_exact_t": 0.9954197414758629,
+            "power_mc_t": 1.0,
+            "prob_daicc_lt_minus2": 1.0
+          }
+        }
+      },
+      "drop_Rodentia_M5": {
+        "label": "drop_Rodentia_M5",
+        "n": 452,
+        "span_decades": 5.246968342314727,
+        "lambda_used": 0.7631593588034162,
+        "rse_used": 0.22264716144077318,
+        "se_b2_exact": 0.012080552425767126,
+        "mde_80pct_b2": 0.033923662267587126,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000664,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.036
+          },
+          "0.015": {
+            "power_exact_t": 0.2361005323614686,
+            "power_mc_t": 0.234,
+            "prob_daicc_lt_minus2": 0.224
+          },
+          "0.025": {
+            "power_exact_t": 0.541734753899998,
+            "power_mc_t": 0.568,
+            "prob_daicc_lt_minus2": 0.544
+          },
+          "0.0294": {
+            "power_exact_t": 0.6801557148101006,
+            "power_mc_t": 0.714,
+            "prob_daicc_lt_minus2": 0.698
+          },
+          "0.04": {
+            "power_exact_t": 0.9104521461246287,
+            "power_mc_t": 0.928,
+            "prob_daicc_lt_minus2": 0.914
+          }
+        }
+      },
+      "drop_Carnivora_M5": {
+        "label": "drop_Carnivora_M5",
+        "n": 713,
+        "span_decades": 5.240776093146416,
+        "lambda_used": 0.7647476512324063,
+        "rse_used": 0.205555915716673,
+        "se_b2_exact": 0.00937773743980542,
+        "mde_80pct_b2": 0.026310263373428566,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000063,
+            "power_mc_t": 0.042,
+            "prob_daicc_lt_minus2": 0.036
+          },
+          "0.015": {
+            "power_exact_t": 0.3586056338325467,
+            "power_mc_t": 0.372,
+            "prob_daicc_lt_minus2": 0.356
+          },
+          "0.025": {
+            "power_exact_t": 0.7587114129949426,
+            "power_mc_t": 0.758,
+            "prob_daicc_lt_minus2": 0.74
+          },
+          "0.0294": {
+            "power_exact_t": 0.8791384422166766,
+            "power_mc_t": 0.902,
+            "prob_daicc_lt_minus2": 0.896
+          },
+          "0.04": {
+            "power_exact_t": 0.9892596112933141,
+            "power_mc_t": 0.994,
+            "prob_daicc_lt_minus2": 0.994
+          }
+        }
+      },
+      "drop_Rodentia_Carnivora_M5": {
+        "label": "drop_Rodentia_Carnivora_M5",
+        "n": 377,
+        "span_decades": 5.240776093146416,
+        "lambda_used": 0.6318868487429501,
+        "rse_used": 0.18343009555260475,
+        "se_b2_exact": 0.013968354748941945,
+        "mde_80pct_b2": 0.03924416547187853,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000001722,
+            "power_mc_t": 0.038,
+            "prob_daicc_lt_minus2": 0.034
+          },
+          "0.015": {
+            "power_exact_t": 0.1881975127551347,
+            "power_mc_t": 0.184,
+            "prob_daicc_lt_minus2": 0.17
+          },
+          "0.025": {
+            "power_exact_t": 0.43056239574228805,
+            "power_mc_t": 0.43,
+            "prob_daicc_lt_minus2": 0.406
+          },
+          "0.0294": {
+            "power_exact_t": 0.5552795382258432,
+            "power_mc_t": 0.576,
+            "prob_daicc_lt_minus2": 0.548
+          },
+          "0.04": {
+            "power_exact_t": 0.8147927975005963,
+            "power_mc_t": 0.792,
+            "prob_daicc_lt_minus2": 0.784
+          }
+        }
+      }
+    }
+  },
+  "power_genoud_tb": {
+    "n_sim": 500,
+    "b2_values": [
+      0.0,
+      0.015,
+      0.025,
+      0.0294,
+      0.04
+    ],
+    "groups": {
+      "Afrosoricida": {
+        "label": "Afrosoricida",
+        "n": 7,
+        "span_decades": 2.058778000553186,
+        "lambda_used": 0.0,
+        "rse_used": 0.1334302224025595,
+        "se_b2_exact": 0.11598669518526021,
+        "mde_80pct_b2": 0.4826111993957627,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.049999999999978735,
+            "power_mc_t": 0.052,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.015": {
+            "power_exact_t": 0.051021753060170184,
+            "power_mc_t": 0.05,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.025": {
+            "power_exact_t": 0.05283878387988039,
+            "power_mc_t": 0.052,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.0294": {
+            "power_exact_t": 0.05392643637352597,
+            "power_mc_t": 0.054,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.04": {
+            "power_exact_t": 0.05727067982505701,
+            "power_mc_t": 0.05,
+            "prob_daicc_lt_minus2": 0.0
+          }
+        }
+      },
+      "Artiodactyla": {
+        "label": "Artiodactyla",
+        "n": 20,
+        "span_decades": 2.3755644065796613,
+        "lambda_used": 0.0,
+        "rse_used": 0.09553220063249483,
+        "se_b2_exact": 0.050226294021733064,
+        "mde_80pct_b2": 0.14990400592011593,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000002328,
+            "power_mc_t": 0.06,
+            "prob_daicc_lt_minus2": 0.034
+          },
+          "0.015": {
+            "power_exact_t": 0.059104106480677564,
+            "power_mc_t": 0.08,
+            "prob_daicc_lt_minus2": 0.05
+          },
+          "0.025": {
+            "power_exact_t": 0.07550650071421407,
+            "power_mc_t": 0.094,
+            "prob_daicc_lt_minus2": 0.06
+          },
+          "0.0294": {
+            "power_exact_t": 0.08543992564477919,
+            "power_mc_t": 0.098,
+            "prob_daicc_lt_minus2": 0.066
+          },
+          "0.04": {
+            "power_exact_t": 0.11641869716245365,
+            "power_mc_t": 0.118,
+            "prob_daicc_lt_minus2": 0.09
+          }
+        }
+      },
+      "Carnivora": {
+        "label": "Carnivora",
+        "n": 55,
+        "span_decades": 3.0503043199752176,
+        "lambda_used": 0.9486408972419402,
+        "rse_used": 0.393203196934487,
+        "se_b2_exact": 0.03381135090523159,
+        "mde_80pct_b2": 0.09657569147475478,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000004,
+            "power_mc_t": 0.052,
+            "prob_daicc_lt_minus2": 0.036
+          },
+          "0.015": {
+            "power_exact_t": 0.07197992539152542,
+            "power_mc_t": 0.088,
+            "prob_daicc_lt_minus2": 0.074
+          },
+          "0.025": {
+            "power_exact_t": 0.11214575602837551,
+            "power_mc_t": 0.134,
+            "prob_daicc_lt_minus2": 0.126
+          },
+          "0.0294": {
+            "power_exact_t": 0.13665908493032727,
+            "power_mc_t": 0.152,
+            "prob_daicc_lt_minus2": 0.138
+          },
+          "0.04": {
+            "power_exact_t": 0.21300866179488642,
+            "power_mc_t": 0.218,
+            "prob_daicc_lt_minus2": 0.194
+          }
+        }
+      },
+      "Chiroptera": {
+        "label": "Chiroptera",
+        "n": 36,
+        "span_decades": 2.442225448650054,
+        "lambda_used": 0.0,
+        "rse_used": 0.10965565423750892,
+        "se_b2_exact": 0.04693462338175547,
+        "mde_80pct_b2": 0.13563786049641097,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000000000114,
+            "power_mc_t": 0.052,
+            "prob_daicc_lt_minus2": 0.046
+          },
+          "0.015": {
+            "power_exact_t": 0.06108827276263756,
+            "power_mc_t": 0.056,
+            "prob_daicc_lt_minus2": 0.04
+          },
+          "0.025": {
+            "power_exact_t": 0.08112110479903283,
+            "power_mc_t": 0.082,
+            "prob_daicc_lt_minus2": 0.064
+          },
+          "0.0294": {
+            "power_exact_t": 0.09327835980361808,
+            "power_mc_t": 0.096,
+            "prob_daicc_lt_minus2": 0.072
+          },
+          "0.04": {
+            "power_exact_t": 0.13125225204180002,
+            "power_mc_t": 0.13,
+            "prob_daicc_lt_minus2": 0.11
+          }
+        }
+      },
+      "Cingulata": {
+        "label": "Cingulata",
+        "n": 9,
+        "span_decades": 1.6097193625445438,
+        "lambda_used": 0.0,
+        "rse_used": 0.06892309682234377,
+        "se_b2_exact": 0.09585176680366525,
+        "mde_80pct_b2": 0.33453470664812285,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000007,
+            "power_mc_t": 0.064,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.015": {
+            "power_exact_t": 0.05191145100051444,
+            "power_mc_t": 0.066,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.025": {
+            "power_exact_t": 0.05531737190806117,
+            "power_mc_t": 0.066,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.0294": {
+            "power_exact_t": 0.05736010989748983,
+            "power_mc_t": 0.07,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.04": {
+            "power_exact_t": 0.06365894189802605,
+            "power_mc_t": 0.072,
+            "prob_daicc_lt_minus2": 0.0
+          }
+        }
+      },
+      "Dasyuromorphia": {
+        "label": "Dasyuromorphia",
+        "n": 20,
+        "span_decades": 2.94741652244617,
+        "lambda_used": 0.0,
+        "rse_used": 0.07212703238666246,
+        "se_b2_exact": 0.022125109888560385,
+        "mde_80pct_b2": 0.0660339901304056,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000002328,
+            "power_mc_t": 0.052,
+            "prob_daicc_lt_minus2": 0.03
+          },
+          "0.015": {
+            "power_exact_t": 0.09779460501040205,
+            "power_mc_t": 0.106,
+            "prob_daicc_lt_minus2": 0.078
+          },
+          "0.025": {
+            "power_exact_t": 0.18612767939720334,
+            "power_mc_t": 0.182,
+            "prob_daicc_lt_minus2": 0.13
+          },
+          "0.0294": {
+            "power_exact_t": 0.23947755761587192,
+            "power_mc_t": 0.236,
+            "prob_daicc_lt_minus2": 0.176
+          },
+          "0.04": {
+            "power_exact_t": 0.3973784566689882,
+            "power_mc_t": 0.398,
+            "prob_daicc_lt_minus2": 0.294
+          }
+        }
+      },
+      "Didelphimorphia": {
+        "label": "Didelphimorphia",
+        "n": 10,
+        "span_decades": 1.495784419266093,
+        "lambda_used": 0.0,
+        "rse_used": 0.041327238400931776,
+        "se_b2_exact": 0.09327396187238993,
+        "mde_80pct_b2": 0.31271169639835034,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000005,
+            "power_mc_t": 0.054,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.015": {
+            "power_exact_t": 0.052150954607741565,
+            "power_mc_t": 0.058,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.025": {
+            "power_exact_t": 0.055985909252875055,
+            "power_mc_t": 0.066,
+            "prob_daicc_lt_minus2": 0.004
+          },
+          "0.0294": {
+            "power_exact_t": 0.05828730751638906,
+            "power_mc_t": 0.068,
+            "prob_daicc_lt_minus2": 0.004
+          },
+          "0.04": {
+            "power_exact_t": 0.06538966509166878,
+            "power_mc_t": 0.072,
+            "prob_daicc_lt_minus2": 0.006
+          }
+        }
+      },
+      "Diprotodontia": {
+        "label": "Diprotodontia",
+        "n": 22,
+        "span_decades": 3.7793559515220143,
+        "lambda_used": 1.0,
+        "rse_used": 0.2061907504784677,
+        "se_b2_exact": 0.01565671063173371,
+        "mde_80pct_b2": 0.04639037498906896,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000764,
+            "power_mc_t": 0.048,
+            "prob_daicc_lt_minus2": 0.034
+          },
+          "0.015": {
+            "power_exact_t": 0.148399877120136,
+            "power_mc_t": 0.152,
+            "prob_daicc_lt_minus2": 0.092
+          },
+          "0.025": {
+            "power_exact_t": 0.32731809698023123,
+            "power_mc_t": 0.322,
+            "prob_daicc_lt_minus2": 0.262
+          },
+          "0.0294": {
+            "power_exact_t": 0.42771803364913474,
+            "power_mc_t": 0.398,
+            "prob_daicc_lt_minus2": 0.336
+          },
+          "0.04": {
+            "power_exact_t": 0.6761293958730139,
+            "power_mc_t": 0.622,
+            "prob_daicc_lt_minus2": 0.556
+          }
+        }
+      },
+      "Erinaceomorpha": {
+        "label": "Erinaceomorpha",
+        "n": 6,
+        "span_decades": 0.3166093284491547,
+        "lambda_used": 0.0,
+        "rse_used": 0.12895959578300414,
+        "se_b2_exact": 8.618114020026498,
+        "mde_80pct_b2": 46.22164210999901,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000001147876,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.015": {
+            "power_exact_t": 0.05000014030068562,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.025": {
+            "power_exact_t": 0.05000038972203489,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.0294": {
+            "power_exact_t": 0.05000053897573897,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.04": {
+            "power_exact_t": 0.05000099768629939,
+            "power_mc_t": 0.044,
+            "prob_daicc_lt_minus2": 0.0
+          }
+        }
+      },
+      "Lagomorpha": {
+        "label": "Lagomorpha",
+        "n": 7,
+        "span_decades": 1.4521807900611523,
+        "lambda_used": 0.0,
+        "rse_used": 0.0578175236030955,
+        "se_b2_exact": 0.12562725332258332,
+        "mde_80pct_b2": 0.5227247772338641,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.049999999999978735,
+            "power_mc_t": 0.048,
+            "prob_daicc_lt_minus2": 0.004
+          },
+          "0.015": {
+            "power_exact_t": 0.05087093759233994,
+            "power_mc_t": 0.05,
+            "prob_daicc_lt_minus2": 0.002
+          },
+          "0.025": {
+            "power_exact_t": 0.05241969568085993,
+            "power_mc_t": 0.054,
+            "prob_daicc_lt_minus2": 0.004
+          },
+          "0.0294": {
+            "power_exact_t": 0.05334672352149877,
+            "power_mc_t": 0.056,
+            "prob_daicc_lt_minus2": 0.004
+          },
+          "0.04": {
+            "power_exact_t": 0.05619692641886854,
+            "power_mc_t": 0.062,
+            "prob_daicc_lt_minus2": 0.004
+          }
+        }
+      },
+      "Macroscelidea": {
+        "label": "Macroscelidea",
+        "n": 7,
+        "span_decades": 0.7252462661850054,
+        "lambda_used": 0.0,
+        "rse_used": 0.026684824000371983,
+        "se_b2_exact": 0.6995736724670186,
+        "mde_80pct_b2": 2.9108691181840993,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.049999999999978735,
+            "power_mc_t": 0.06,
+            "prob_daicc_lt_minus2": 0.004
+          },
+          "0.015": {
+            "power_exact_t": 0.0500280831187598,
+            "power_mc_t": 0.058,
+            "prob_daicc_lt_minus2": 0.004
+          },
+          "0.025": {
+            "power_exact_t": 0.05007800911928613,
+            "power_mc_t": 0.058,
+            "prob_daicc_lt_minus2": 0.004
+          },
+          "0.0294": {
+            "power_exact_t": 0.05010788511685583,
+            "power_mc_t": 0.058,
+            "prob_daicc_lt_minus2": 0.004
+          },
+          "0.04": {
+            "power_exact_t": 0.050199706186124245,
+            "power_mc_t": 0.058,
+            "prob_daicc_lt_minus2": 0.004
+          }
+        }
+      },
+      "Peramelemorphia": {
+        "label": "Peramelemorphia",
+        "n": 8,
+        "span_decades": 0.5663879243157308,
+        "lambda_used": 0.0,
+        "rse_used": 0.0644841332672012,
+        "se_b2_exact": 0.8786532059043215,
+        "mde_80pct_b2": 3.2663139351377604,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.04999999999999977,
+            "power_mc_t": 0.042,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.015": {
+            "power_exact_t": 0.05002069922647971,
+            "power_mc_t": 0.042,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.025": {
+            "power_exact_t": 0.05005749857563204,
+            "power_mc_t": 0.042,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.0294": {
+            "power_exact_t": 0.05007951974938783,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.0
+          },
+          "0.04": {
+            "power_exact_t": 0.0501472008707184,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.0
+          }
+        }
+      },
+      "Pilosa": {
+        "label": "Pilosa",
+        "n": 5,
+        "span_decades": 2.1055101847699738,
+        "lambda_used": 0.0,
+        "rse_used": 0.08015251301288498,
+        "se_b2_exact": 0.07291632763862588,
+        "mde_80pct_b2": 1.0268505026756514,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.0499999999989913,
+            "power_mc_t": 0.052,
+            "prob_daicc_lt_minus2": 0.044
+          },
+          "0.015": {
+            "power_exact_t": 0.05104987804037993,
+            "power_mc_t": 0.056,
+            "prob_daicc_lt_minus2": 0.048
+          },
+          "0.025": {
+            "power_exact_t": 0.05289804541298157,
+            "power_mc_t": 0.062,
+            "prob_daicc_lt_minus2": 0.042
+          },
+          "0.0294": {
+            "power_exact_t": 0.05399297608924719,
+            "power_mc_t": 0.062,
+            "prob_daicc_lt_minus2": 0.046
+          },
+          "0.04": {
+            "power_exact_t": 0.05730777976511541,
+            "power_mc_t": 0.062,
+            "prob_daicc_lt_minus2": 0.05
+          }
+        }
+      },
+      "Primates": {
+        "label": "Primates",
+        "n": 22,
+        "span_decades": 2.3950921657992112,
+        "lambda_used": 0.0,
+        "rse_used": 0.16501486478784852,
+        "se_b2_exact": 0.08676322717297986,
+        "mde_80pct_b2": 0.25707690066509303,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000000764,
+            "power_mc_t": 0.068,
+            "prob_daicc_lt_minus2": 0.046
+          },
+          "0.015": {
+            "power_exact_t": 0.05308158720183057,
+            "power_mc_t": 0.062,
+            "prob_daicc_lt_minus2": 0.046
+          },
+          "0.025": {
+            "power_exact_t": 0.058587041038132316,
+            "power_mc_t": 0.062,
+            "prob_daicc_lt_minus2": 0.046
+          },
+          "0.0294": {
+            "power_exact_t": 0.061897475924896694,
+            "power_mc_t": 0.07,
+            "prob_daicc_lt_minus2": 0.046
+          },
+          "0.04": {
+            "power_exact_t": 0.0721420769057238,
+            "power_mc_t": 0.072,
+            "prob_daicc_lt_minus2": 0.044
+          }
+        }
+      },
+      "Rodentia": {
+        "label": "Rodentia",
+        "n": 133,
+        "span_decades": 3.558034238392686,
+        "lambda_used": 0.8577234922857567,
+        "rse_used": 0.2232068023116542,
+        "se_b2_exact": 0.015619829850428594,
+        "mde_80pct_b2": 0.04409385761717021,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000235608,
+            "power_mc_t": 0.048,
+            "prob_daicc_lt_minus2": 0.042
+          },
+          "0.015": {
+            "power_exact_t": 0.15880859091710697,
+            "power_mc_t": 0.166,
+            "prob_daicc_lt_minus2": 0.156
+          },
+          "0.025": {
+            "power_exact_t": 0.3553832559412193,
+            "power_mc_t": 0.39,
+            "prob_daicc_lt_minus2": 0.368
+          },
+          "0.0294": {
+            "power_exact_t": 0.46350889914292237,
+            "power_mc_t": 0.512,
+            "prob_daicc_lt_minus2": 0.484
+          },
+          "0.04": {
+            "power_exact_t": 0.7196451505336647,
+            "power_mc_t": 0.732,
+            "prob_daicc_lt_minus2": 0.72
+          }
+        }
+      },
+      "Soricomorpha": {
+        "label": "Soricomorpha",
+        "n": 18,
+        "span_decades": 1.3769086061615203,
+        "lambda_used": 0.9004094395588977,
+        "rse_used": 0.2732958217915411,
+        "se_b2_exact": 0.2270849548377793,
+        "mde_80pct_b2": 0.6841709690289708,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.0500000000000816,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.016
+          },
+          "0.015": {
+            "power_exact_t": 0.050435569145778465,
+            "power_mc_t": 0.036,
+            "prob_daicc_lt_minus2": 0.018
+          },
+          "0.025": {
+            "power_exact_t": 0.051210466444888386,
+            "power_mc_t": 0.038,
+            "prob_daicc_lt_minus2": 0.018
+          },
+          "0.0294": {
+            "power_exact_t": 0.05167450125387362,
+            "power_mc_t": 0.04,
+            "prob_daicc_lt_minus2": 0.018
+          },
+          "0.04": {
+            "power_exact_t": 0.05310221144543119,
+            "power_mc_t": 0.038,
+            "prob_daicc_lt_minus2": 0.022
+          }
+        }
+      }
+    },
+    "pooled": {
+      "all_orders_M5": {
+        "label": "all_orders_M5",
+        "n": 385,
+        "span_decades": 5.240776093146416,
+        "lambda_used": 0.7995074991681149,
+        "rse_used": 0.20861477209100796,
+        "se_b2_exact": 0.010379967774994479,
+        "mde_80pct_b2": 0.029161398858836153,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000001606,
+            "power_mc_t": 0.058,
+            "prob_daicc_lt_minus2": 0.054
+          },
+          "0.015": {
+            "power_exact_t": 0.30227668237904903,
+            "power_mc_t": 0.288,
+            "prob_daicc_lt_minus2": 0.276
+          },
+          "0.025": {
+            "power_exact_t": 0.6707354827842121,
+            "power_mc_t": 0.67,
+            "prob_daicc_lt_minus2": 0.662
+          },
+          "0.0294": {
+            "power_exact_t": 0.8063872990155948,
+            "power_mc_t": 0.822,
+            "prob_daicc_lt_minus2": 0.8
+          },
+          "0.04": {
+            "power_exact_t": 0.9701530496191453,
+            "power_mc_t": 0.964,
+            "prob_daicc_lt_minus2": 0.962
+          }
+        }
+      },
+      "drop_Rodentia_M5": {
+        "label": "drop_Rodentia_M5",
+        "n": 252,
+        "span_decades": 5.240776093146416,
+        "lambda_used": 0.7566783641806969,
+        "rse_used": 0.19935904079927652,
+        "se_b2_exact": 0.013805763398358694,
+        "mde_80pct_b2": 0.038850297637430906,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000016456,
+            "power_mc_t": 0.074,
+            "prob_daicc_lt_minus2": 0.062
+          },
+          "0.015": {
+            "power_exact_t": 0.19109369859643346,
+            "power_mc_t": 0.204,
+            "prob_daicc_lt_minus2": 0.184
+          },
+          "0.025": {
+            "power_exact_t": 0.4376936899508481,
+            "power_mc_t": 0.408,
+            "prob_daicc_lt_minus2": 0.398
+          },
+          "0.0294": {
+            "power_exact_t": 0.5636919929992805,
+            "power_mc_t": 0.53,
+            "prob_daicc_lt_minus2": 0.508
+          },
+          "0.04": {
+            "power_exact_t": 0.8224413384433834,
+            "power_mc_t": 0.782,
+            "prob_daicc_lt_minus2": 0.77
+          }
+        }
+      },
+      "drop_Carnivora_M5": {
+        "label": "drop_Carnivora_M5",
+        "n": 330,
+        "span_decades": 5.240776093146416,
+        "lambda_used": 0.7676109463921222,
+        "rse_used": 0.18618263147345188,
+        "se_b2_exact": 0.010624766706167714,
+        "mde_80pct_b2": 0.02986394105864562,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.050000000000036245,
+            "power_mc_t": 0.046,
+            "prob_daicc_lt_minus2": 0.036
+          },
+          "0.015": {
+            "power_exact_t": 0.29060836071514123,
+            "power_mc_t": 0.296,
+            "prob_daicc_lt_minus2": 0.278
+          },
+          "0.025": {
+            "power_exact_t": 0.6500527575503753,
+            "power_mc_t": 0.654,
+            "prob_daicc_lt_minus2": 0.632
+          },
+          "0.0294": {
+            "power_exact_t": 0.78763196055185,
+            "power_mc_t": 0.78,
+            "prob_daicc_lt_minus2": 0.764
+          },
+          "0.04": {
+            "power_exact_t": 0.9634866979912412,
+            "power_mc_t": 0.966,
+            "prob_daicc_lt_minus2": 0.962
+          }
+        }
+      },
+      "drop_Rodentia_Carnivora_M5": {
+        "label": "drop_Rodentia_Carnivora_M5",
+        "n": 197,
+        "span_decades": 5.240776093146416,
+        "lambda_used": 0.0,
+        "rse_used": 0.11519426417841087,
+        "se_b2_exact": 0.015041388888575346,
+        "mde_80pct_b2": 0.04238738338915579,
+        "results": {
+          "0.0": {
+            "power_exact_t": 0.05000000000065066,
+            "power_mc_t": 0.056,
+            "prob_daicc_lt_minus2": 0.046
+          },
+          "0.015": {
+            "power_exact_t": 0.16799280477029715,
+            "power_mc_t": 0.196,
+            "prob_daicc_lt_minus2": 0.174
+          },
+          "0.025": {
+            "power_exact_t": 0.37940553599178034,
+            "power_mc_t": 0.4,
+            "prob_daicc_lt_minus2": 0.368
+          },
+          "0.0294": {
+            "power_exact_t": 0.4934240387180908,
+            "power_mc_t": 0.504,
+            "prob_daicc_lt_minus2": 0.482
+          },
+          "0.04": {
+            "power_exact_t": 0.7530282004638266,
+            "power_mc_t": 0.776,
+            "prob_daicc_lt_minus2": 0.742
+          }
+        }
+      }
+    }
+  },
+  "local_slope_summaries": {
+    "anage_tb_upham": {
+      "M1_b1": 0.5526303259535811,
+      "M1_b2": 0.02868134289832587,
+      "M1_local_slopes": {
+        "5g": {
+          "beta": 0.5927251226935925,
+          "se": 0.02707375156414899
+        },
+        "10g": {
+          "beta": 0.6099930117502328,
+          "se": 0.023895149013152008
+        },
+        "50g": {
+          "beta": 0.6500878084902442,
+          "se": 0.01694660879713931
+        },
+        "150g": {
+          "beta": 0.6774567651116324,
+          "se": 0.012947487104683528
+        },
+        "1000g": {
+          "beta": 0.7247183833435363,
+          "se": 0.010142686878187824
+        },
+        "10000g": {
+          "beta": 0.782081069140188,
+          "se": 0.01628925721353569
+        },
+        "100000g": {
+          "beta": 0.8394437549368398,
+          "se": 0.026308761330633784
+        },
+        "300000g": {
+          "beta": 0.866812711558228,
+          "se": 0.03144745279530628
+        }
+      },
+      "M5_b2": 0.031098741737834154,
+      "M5_b2_se": 0.010104146492666749,
+      "M5_slope_shift_per_decade": 0.06219748347566831,
+      "M5_slope_shift_over_4dec": 0.24878993390267323,
+      "M5_slope_shift_over_4dec_se": 0.08083317194133399
+    },
+    "genoud_tb_upham": {
+      "M1_b1": 0.5965545174890877,
+      "M1_b2": 0.023714690939895092,
+      "M1_local_slopes": {
+        "5g": {
+          "beta": 0.6297062327472593,
+          "se": 0.027796539997996878
+        },
+        "10g": {
+          "beta": 0.6439838993688779,
+          "se": 0.0246085278353976
+        },
+        "50g": {
+          "beta": 0.6771356146270495,
+          "se": 0.01763681314376496
+        },
+        "150g": {
+          "beta": 0.6997651808201131,
+          "se": 0.01360126558602971
+        },
+        "1000g": {
+          "beta": 0.7388426631284583,
+          "se": 0.010513703835456143
+        },
+        "10000g": {
+          "beta": 0.7862720450082484,
+          "se": 0.01624443166395272
+        },
+        "100000g": {
+          "beta": 0.8337014268880386,
+          "se": 0.026162341338050937
+        },
+        "300000g": {
+          "beta": 0.8563309930811022,
+          "se": 0.03129394110902172
+        }
+      },
+      "M5_b2": 0.03667215441755305,
+      "M5_b2_se": 0.010218475911611128,
+      "M5_slope_shift_per_decade": 0.0733443088351061,
+      "M5_slope_shift_over_4dec": 0.2933772353404244,
+      "M5_slope_shift_over_4dec_se": 0.08174780729288902
+    },
+    "genoud_all_noT_upham": {
+      "M1_b1": 0.6819097455901154,
+      "M1_b2": 0.010167816951294591,
+      "M1_local_slopes": {
+        "5g": {
+          "beta": 0.6961237437071839,
+          "se": 0.02240106807725656
+        },
+        "10g": {
+          "beta": 0.7022453794927046,
+          "se": 0.019779928121780838
+        },
+        "50g": {
+          "beta": 0.7164593776097731,
+          "se": 0.014184712277672153
+        },
+        "150g": {
+          "beta": 0.7261619407728961,
+          "se": 0.011180951084196224
+        },
+        "1000g": {
+          "beta": 0.742916647297883,
+          "se": 0.009782577495016489
+        },
+        "10000g": {
+          "beta": 0.7632522812004722,
+          "se": 0.015300662876194904
+        },
+        "100000g": {
+          "beta": 0.7835879151030614,
+          "se": 0.023734186998466647
+        },
+        "300000g": {
+          "beta": 0.7932904782661844,
+          "se": 0.028064420535612675
+        }
+      },
+      "M5_b2": 0.024575233797680993,
+      "M5_b2_se": 0.008700373832759836,
+      "M5_slope_shift_per_decade": 0.049150467595361985,
+      "M5_slope_shift_over_4dec": 0.19660187038144794,
+      "M5_slope_shift_over_4dec_se": 0.06960299066207869
+    }
+  }
+}
