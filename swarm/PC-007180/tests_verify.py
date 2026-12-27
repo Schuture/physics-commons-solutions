@@ -319,12 +319,15 @@ def main():
     assert err_RH < 1e-8
 
     # 8. Cross-check polynomial-scaling PHFB kernel engine vs exact_w_doublet_m1 on odd-A K=1/2!
-    from hfb import solve_hfb
+    #    Use explicit q1_target=-0.50 (intentional parity-mixing dipole constraint) so both
+    #    positive- and negative-parity norms are large (~0.25) and every constraint is solved cleanly.
+    from hfb import solve_hfb, solve_hfb_direct
     from pbcc_kernels import compute_fast_kernels_m1, extract_doublet_from_kernels, exact_w_doublet_m1
     eps_deg = {(0, 0, 1): 0.0, (0, 1, 1): 0.05, (0, 1, 3): 1.0, (0, 2, 3): 1.05}
     m5 = make_model(shells_m12(), eps_shells=eps_deg, G=0.25, chi2=0.15, chi3=0.25, normal_ordered_only=True)
-    hf5 = solve_hfb(m5, N_target=5.0, q3_target=2.0, seed_q3=1.2, seed_q2=0.3, seed_delta=0.4,
-                    block_two_m=1, pairing=True, tol=1e-10, mix=0.25, max_iter=500, fix_com=True)
+    hf5 = solve_hfb(m5, N_target=5.0, q3_target=2.0, q1_target=-0.50, seed_q3=1.2, seed_q2=0.3,
+                    seed_q1=-0.2, seed_delta=0.4, block_two_m=1, pairing=True, tol=1e-10, mix=0.25, max_iter=500)
+    assert hf5.converged and hf5.constraint_err < 1e-8 and abs(hf5.Q10 - (-0.50)) < 1e-8 and abs(hf5.Q30 - 2.0) < 1e-8
     k5 = compute_fast_kernels_m1(m5, hf5.U, hf5.V, None, n_phi=8, n_beta=16, zero_T=True, two_K=1)
     d5_k = extract_doublet_from_kernels(k5, 5, 1, 1, ul=0)
     d5_e = exact_w_doublet_m1(m5, hf5.U, hf5.V, None, 5, 1, 1, n_beta=16)["L0"]
@@ -340,6 +343,28 @@ def main():
     )
     print(f"[PHFB odd K=1/2 kernel vs exact_w_doublet_m1] err={err_phfb:.2e}, |<J^2>-3/4|={err_j2:.2e}")
     assert err_phfb < 1e-12 and err_j2 < 1e-11
+
+    # 9. Verify fixed HFB/HF center-of-mass dipole constraint (<Q10>=0) and residual-aware convergence
+    m6 = make_model(shells_m12(), G=0.35, chi2=0.10, chi3=0.20, normal_ordered_only=True)
+    hf_even = solve_hfb(m6, N_target=6.0, q3_target=1.8, seed_q3=0.8, seed_q2=0.4, seed_delta=0.5,
+                        pairing=True, tol=1e-10, mix=0.3, fix_com=True)
+    assert hf_even.converged and hf_even.constraint_err < 1e-9 and abs(hf_even.Q10) < 1e-9
+    hf_fixedn = solve_hfb(m6, N_target=6.0, q3_target=1.8, seed_q3=0.8, seed_q2=0.4,
+                          pairing=False, tol=1e-10, mix=0.3, fix_com=True)
+    assert hf_fixedn.converged and hf_fixedn.constraint_err < 1e-9 and abs(hf_fixedn.Q10) < 1e-9 and abs(hf_fixedn.Q30 - 1.8) < 1e-9
+    m5_35 = make_model(shells_m12(), eps_shells=eps_deg, G=0.25, chi2=0.15, chi3=0.35, normal_ordered_only=True)
+    hf_35 = solve_hfb(m5_35, N_target=5.0, q3_target=None, seed_q3=1.5, seed_q2=0.3, seed_delta=0.4,
+                      block_two_m=1, pairing=True, tol=1e-10, mix=0.25, max_iter=500, fix_com=True)
+    assert hf_35.converged and hf_35.constraint_err < 1e-9 and abs(hf_35.Q10) < 1e-9
+    hf_odd_scf = solve_hfb(m5, N_target=5.0, q3_target=2.0, seed_q3=1.2, seed_q2=0.3, seed_delta=0.4,
+                           block_two_m=1, pairing=True, tol=1e-10, mix=0.25, max_iter=60, fix_com=True,
+                           fallback_direct=False)
+    assert (not hf_odd_scf.converged) or (hf_odd_scf.constraint_err <= 1e-8)
+    hf_odd_auto = solve_hfb(m5, N_target=5.0, q3_target=2.0, seed_q3=1.2, seed_q2=0.3, seed_delta=0.4,
+                            block_two_m=1, pairing=True, tol=1e-10, mix=0.25, max_iter=60, fix_com=True)
+    assert hf_odd_auto.converged and hf_odd_auto.constraint_err < 1e-8 and abs(hf_odd_auto.Q10) < 1e-8 and abs(hf_odd_auto.Q30 - 2.0) < 1e-8
+    assert abs(hf_odd_auto.energy - 0.457819) < 1e-5
+    print(f"[HFB/HF COM dipole constraints] even={hf_even.constraint_err:.2e}, HF={hf_fixedn.constraint_err:.2e}, odd_free={hf_35.constraint_err:.2e}, odd_auto={hf_odd_auto.constraint_err:.2e} (E={hf_odd_auto.energy:.6f})")
     print("\nALL ALGEBRAIC & FOCK-SPACE VERIFICATION TESTS PASSED!")
 
 

@@ -1,13 +1,13 @@
 # Symmetry-Restored Deformed Bogoliubov Coupled Cluster ($P^N P^J_{KK} P^\pi$-BCCSD) for Nuclear Parity Doublets
 
 **Problem:** PC-007180 (*Symmetry-restored deformed Bogoliubov coupled cluster for nuclear parity doublets*)  
-**Verdict:** `partial` (self-contained formal construction, polynomial-scaling implementation, exact Fock-space algebraic verification, and systematic benchmarks on schematic pairing-plus-octupole and 3D spherical actinide-like models including odd-$A$ $K^\pi=\tfrac{1}{2}^\pm$ parity doublets and Schiff-like transition matrix elements; full *ab initio* $^{225}\mathrm{Ra}$ with chiral $NN+3N$ forces, $e_{\max}\ge 12\text{--}14$, $W_{>2}$ / exact disentanglement, and shape-fluctuation mixing remains open).
+**Verdict:** `partial` (self-contained formal construction, polynomial-scaling implementation, exact Fock-space algebraic verification, and systematic benchmarks on schematic pairing-plus-octupole and 3D spherical actinide-like models; demonstrates strong accuracy on Model 2 even-/odd-$A$ and Model 1 even-$A$ $0^+$ projection with exact disentanglement, while exposing both $W_{>2}$ truncation error and single-reference parity-norm collapse in odd-$A$ 3D Model 1 under strict $\langle Q_{10}\rangle=0$; full *ab initio* $^{225}\mathrm{Ra}$ with chiral $NN+3N$ forces, $e_{\max}\ge 12\text{--}14$, scalable $W_{>2}$, valence $\Delta j=3$ octupole shells, and shape mixing remains open).
 
 ---
 
 ## 1. Literature Triage and Scope
 
-All citations below were directly opened and inspected (cached in `.tmp/PC-007180/papers/`); no unread arXiv IDs are cited.
+All citations below were directly opened and inspected; no unread arXiv IDs are cited.
 
 | Paper | Venue / Date | Key Content Inspected | Gap Remaining for PC-007180 |
 |---|---|---|---|
@@ -30,13 +30,15 @@ All citations below were directly opened and inspected (cached in `.tmp/PC-00718
 
 ## 2. Formal Derivation of $P^N P^J_{KK} P^\pi$-BCCSD
 
-### 2.1 Reference State, Broken Symmetries, and Cluster Ansatz
+### 2.1 Reference State, Broken Symmetries, Constrained Solvers, and Cluster Ansatz
 
 We work in an orthonormal single-particle basis $\{c_p^\dagger\}_{p=0}^{M-1}$ of definite parity $\pi_p\in\{+1,-1\}$ and angular-momentum projection $m_p$. The Bogoliubov quasiparticle transformation is (matching Signoracci et al. `1412.2696` and Qiu et al. `1810.11245`):
 $$\beta = U^\dagger c + V^\dagger c^\dagger, \qquad \beta^\dagger = V^T c + U^T c^\dagger, \qquad c = U\beta + V^*\beta^\dagger, \qquad c^\dagger = V\beta + U^*\beta^\dagger,$$
 with unitarity $U^\dagger U + V^\dagger V = I$ and $U^T V + V^T U = 0$. An axial symmetry-breaking HFB (or fixed-$N$ HF) vacuum $|\Phi\rangle$ satisfies $\beta_k|\Phi\rangle = 0$ for all $k$ and is diagonalized block-by-block in $(+\Omega,-\Omega)$ (`hfb.py:_diag_hfb_axial`) so every quasiparticle column carries an exact axial projection $m_k$ ($U_{pk}\neq 0 \Rightarrow m_p=m_k$; $V_{pk}\neq 0 \Rightarrow m_p=-m_k$):
 - **Even-$A$ ($K=0$):** even number parity, $J_z|\Phi\rangle = 0$, breaking $U(1)$ (pairing), $SO(3)$ (quadrupole/octupole), and $\mathbb{Z}_2$ (parity, spontaneously or via $\lambda_3 Q_{30} + \lambda_1 Q_{10}$ with center-of-mass dipole constraint $\langle Q_{10}\rangle = 0$).
-- **Odd-$A$ ($K = +\tfrac{1}{2}$):** self-consistent 1-quasiparticle blocking (`block_two_m=1`) swaps the lowest $m_k = +\tfrac{1}{2}$ column $(U_k, V_k) \leftrightarrow (V_k^*, U_k^*)$, giving odd number parity and exact $J_z|\Phi\rangle = +\tfrac{1}{2}|\Phi\rangle$ (verified $\mathrm{Var}(J_z) \le 3.5\times 10^{-31}$ in `exp_m1.json`).
+- **Odd-$A$ ($K = +\tfrac{1}{2}$):** self-consistent 1-quasiparticle blocking (`block_two_m=1`) swaps a $m_k = +\tfrac{1}{2}$ column $(U_k, V_k) \leftrightarrow (V_k^*, U_k^*)$, giving odd number parity and exact $J_z|\Phi\rangle = +\tfrac{1}{2}|\Phi\rangle$ (verified $\mathrm{Var}(J_z) \le 3.5\times 10^{-31}$ in `exp_m1.json`).
+
+**Constraint enforcement in `hfb.py`:** Active constraints on $\langle \hat N\rangle = N_{\mathrm{target}}$, $\langle Q_{30}\rangle = q_3$, and $\langle Q_{10}\rangle = q_1$ (`q1_target=0.0` when `fix_com=True`) are solved in `solve_hfb` by coupled inner incremental bracketing + Brent root finding (`_solve_1d_bracketed`, using `_diag_hf_axial` when `pairing=False` and `_diag_hfb_axial` when `pairing=True`). The convergence flag `HFBResult.converged` requires **both** density/pairing convergence (`diff < tol`) **and** `constraint_err <= constraint_tol` across every active constraint. In odd-$A$ blocked regimes where blocking self-exchange lifts the blocked orbital above its near-degenerate partner and produces an S-shaped $\langle Q_{10}\rangle(\lambda_1)$ curve with a negative-slope branch at $\langle Q_{10}\rangle=0$ (Sec. 5.2), linear-multiplier SCF cleanly reports `converged=False` (when `fallback_direct=False`); by default (`fallback_direct=True`, $M\le 16$), `solve_hfb` automatically invokes `hfb.py:solve_hfb_direct`, which locates the true lowest constrained HFB minimum by multistart Augmented-Lagrangian + SLSQP minimization directly on the exact unitary real axial Bogoliubov Grassmannian manifold (using closed-form thin-SVD block exponentials), extracts exact Lagrange multipliers $(\mu,\lambda_1,\lambda_3)$ from $H_{20}=0$, and canonicalizes $(U,V)$ inside each $m_k$ block.
 
 The correlated intrinsic ket and bivariational bra are
 $$|\Psi\rangle = e^{\mathcal{T}}|\Phi\rangle, \qquad \langle\tilde\Psi| = \langle\Phi|(1+\Lambda)e^{-\mathcal{T}},$$
@@ -71,7 +73,7 @@ Using $R(g) e^{\mathcal{T}}|\Phi\rangle = n(g) e^{X(g)} e^{Y(g)} e^{Z(g)} e^{\ma
 $$e^{Z(g)} e^{\mathcal{T}}|\Phi\rangle = e^{W_0(g) + W_1(g) + W_2(g) + W_3(g) + \cdots}|\Phi\rangle,$$
 and the similarity-transformed operator $\hat{\mathcal{T}}(g) = X(g) + e^{Y(g)} W_{>0}(g) e^{-Y(g)}$ (`apply_D_to_T`).
 
-**Pole and monodromy obstacle of angle-contour ODEs:** Integrating the differential equation along the physical gauge angle $\varphi\in[0,\pi]$ crosses quasiparticle poles at $\mathrm{Re}\,\varphi=\pi/2$, $\mathrm{Im}\,\varphi = \tfrac{1}{2}\ln\frac{v_p^2}{1-v_p^2}$, and integrating along $\Theta\in[0,\pi]$ crosses negative-parity poles near $\Theta=\pi/2$, causing quadratic Riccati blowups or spurious complex monodromy in truncated $W_{\le 2}$ (Sec. 5.4).
+**Pole and monodromy obstacle of angle-contour ODEs:** Integrating the differential equation along the physical gauge angle $\varphi\in[0,\pi]$ crosses quasiparticle poles at $\mathrm{Re}\,\varphi=\pi/2$, $\mathrm{Im}\,\varphi = \tfrac{1}{2}\ln\frac{v_p^2}{1-v_p^2}$, and integrating along $\Theta\in[0,\pi]$ crosses negative-parity poles near $\Theta=\pi/2$, causing quadratic Riccati blowups or spurious complex monodromy in truncated $W_{\le 2}$ (Sec. 5.3).
 
 **Linear-Thouless homotopy (`pbcc_kernels.py:integrate_linear_Z`):** Instead of integrating along the group parameter $(\varphi,\beta,\Theta)$, at each quadrature point $g$ we compute the exact finite endpoint matrix $Z(g)$ directly from $r(g)$ and integrate the straight-line homotopy $\tilde Z(s) = s\,Z(g)$ for $s\in[0,1]$:
 $$\frac{dW}{ds}|\Phi\rangle = e^{-W(s)} Z(g) e^{W(s)}|\Phi\rangle, \qquad W(0) = \mathcal{T}_1 + \mathcal{T}_2.$$
@@ -96,7 +98,7 @@ Generalizing Qiu et al. (`1810.11245` App. D.2) from $U(1)$ to $G=U(1)\times SU(
 
 ---
 
-## 3. Exact Fock-Space Algebraic Verification (`tests_verify.py`)
+## 3. Exact Fock-Space Algebraic & Constraint Verification (`tests_verify.py`)
 
 All tests run on 1 CPU core (`OMP_NUM_THREADS=1`, etc.) and pass (`exit 0`):
 
@@ -113,16 +115,16 @@ All tests run on 1 CPU core (`OMP_NUM_THREADS=1`, etc.) and pass (`exit 0`):
 | ODE $W_{\le 3}$ vs exact `e^Z e^T \|Phi>` ($M=6$) | `9.46e-10` |
 | Full disentanglement `R e^T \|Phi> = n e^{W0} e^{\hat T} \|Phi>` | `1.50e-09` |
 | `H_g = R H R^{-1}` and `R H e^T = H_g R e^T` | `1.91e-13`, `8.11e-09` |
-| `PHFB` odd-$A$ $K=\tfrac{1}{2}$ kernel engine vs `exact_w_doublet_m1` (`n_beta=16`) | `err = 1.36e-15`, `\|<J^2>-3/4\| = 3.22e-15` |
-| High-$Z$ (`v^2=1-1e-4..1-1e-6`) degenerate/complex canonical vacua (4 cases) | `1.39e-18` to `6.49e-18` |
+| `PHFB` odd-$A$ $K=\tfrac{1}{2}$ kernel engine vs `exact_w_doublet_m1` (`q1_target=-0.50`, `n_beta=16`) | `err = 2.69e-15`, `\|<J^2>-3/4\| = 7.77e-16` |
+| HFB/HF COM dipole constraint `<Q10>=0` residuals (`even`, `fixed-N HF`, `odd_free`, `odd_auto`) | `8.42e-12`, `1.22e-12`, `6.24e-12`, `2.84e-14` |
 
-*(Note: `fock_exact.py:fock_bogoliubov_vacuum` uses an exact canonical $\rho=V^*V^T$ + iterative Youla/Autonne skew-symmetric decomposition in its high-$Z$ branch—verified to $\le 6.49\times 10^{-18}$ on real-degenerate and complex rotated pairs, and `2.0e-19..3.4e-12` in independent stress tests—and asserts `max ||beta_k |Phi>|| < 1e-7` [using `tol=1e-10` on canonical occupations, so synthetic inputs right at `u ~ 1e-5` could hit that guarded `RuntimeError`], achieving `9.22e-16` on odd-$A$ blocked 3D HFB `hfb5` and `3.39e-10`/`6.71e-10` on Model 2 `chi3=0.55/0.45`. `pbcc_kernels.py:exact_w_doublet_m1` applies exact $M=K$ masking to `P_psi`, `P_braL`, and `P_phi` plus $P^J_{KK}$ to `P_phi`, matching the polynomial-scaling PHFB kernel engine to `1.36e-15`.)*
+*(Note: `fock_exact.py:fock_bogoliubov_vacuum` uses an exact canonical $\rho=V^*V^T$ + iterative Youla/Autonne skew-symmetric decomposition in its high-$Z$ branch and asserts `max ||beta_k |Phi>|| < 1e-7`. `pbcc_kernels.py:exact_w_doublet_m1` applies exact $M=K$ masking to `P_psi`, `P_braL`, and `P_phi` plus $P^J_{KK}$ to `P_phi`, matching the polynomial-scaling PHFB kernel engine to `2.69e-15`.)*
 
 ---
 
 ## 4. Model 2 Benchmarks: Deformed Pairing-Plus-Octupole ($P^N P^\pi$)
 
-Parameters: `make_pairing_octupole_model(n_pairs=6, delta_eps=1.0, delta_pi=0.25, G=0.65, chi2=0.05)` ($M=12$, alternating parities, T-even $Q_2, Q_3, S_z$, T-odd P-odd $V_{PT}=\mathrm{diag}(A,-A)$). Data: `data/exp_m2.json` and `data/m2_odd_verified.json`.
+Parameters: `make_pairing_octupole_model(n_pairs=6, delta_eps=1.0, delta_pi=0.25, G=0.65, chi2=0.05)` ($M=12$, alternating parities, T-even $Q_2, Q_3, S_z$, T-odd P-odd $V_{PT}=\mathrm{diag}(A,-A)$). Data: `data/exp_m2.json` and `data/m2_odd_verified.json`. Model 2 has no $Q_{10}$ constraint (`fix_com=False`).
 
 ### 4.1 Even-$A$ ($N=6$) Spontaneous $U(1)+\mathbb{Z}_2$ Phase-Transition Sweep
 
@@ -136,7 +138,7 @@ Parameters: `make_pairing_octupole_model(n_pairs=6, delta_eps=1.0, delta_pi=0.25
 | `0.50` | `1.85` | `5.31` | `-6.0370` (`1.176`) | `-4.3311` | `-5.3300` | `-5.1949` | `-5.9981` | `-5.6065` | `-5.9359` (`1.091`) |
 | `0.60` | `4.2e-10` | `5.99` | `-7.3123` (`0.767`) | `-6.0296` | `-6.8970` | `-6.0296` | `-7.0229` | `-7.7050` | `-7.2880` (`0.835`) |
 
-*Key observation:* `ExW-LR` (exact untruncated $W$, isolating $T_{>2}$ error) tracks the exact ground-state energy across the entire spontaneous transition within `0.0026–0.1011` and reproduces $\Delta E$ cleanly for $\chi_3 \ge 0.40$. By contrast, $W_{\le 2}$-LR breaks down badly near the onset of octupole breaking ($\chi_3=0.35$, where `norm_m=0.0047`, producing $E_-=+23.06$) and overshoots at $\chi_3=0.60$ (`-7.7050` vs `-7.3123`), isolating $W_{>2}$ truncation as the dominant error source.
+*Key observation:* `ExW-LR` (exact untruncated $W$, isolating $T_{>2}$ error) tracks the exact ground-state energy across the entire spontaneous transition within `0.0026–0.1011` and reproduces $\Delta E$ cleanly for $\chi_3 \ge 0.40$. By contrast, $W_{\le 2}$-LR breaks down near the onset of octupole breaking ($\chi_3=0.35$, where `norm_m=0.0047`, producing $E_-=+23.06$) and overshoots at $\chi_3=0.60$ (`-7.7050` vs `-7.3123`), isolating $W_{>2}$ truncation as the dominant error source.
 
 ### 4.2 Projector Hierarchy, BCCD vs BCCSD, and $W_{\le 2}\to W_{\le 3}$ Truncation ($\chi_3=0.45$, $N=6$)
 
@@ -162,7 +164,7 @@ Parameters: `make_pairing_octupole_model(n_pairs=6, delta_eps=1.0, delta_pi=0.25
 
 ### 4.3 Odd-$A$ ($N=5$) Parity-Doublet Schiff Moment
 
-*(Note on provenance: `exp_m2.json` predates two fixes: (a) fixing `two_M=+1` in exact $S_{\mathrm{exact}}$ to prevent Kramers-partner sign flipping at $\chi_3=0.30$ and orthogonal $M_z=\pm\tfrac{1}{2}$ pairing at $\chi_3=0.45, 0.55$; (b) upgrading `fock_bogoliubov_vacuum` to canonical decomposition so `exact-W` at $\chi_3=0.45, 0.55$ is finite instead of `NaN`. The fixed values are reproduced in `data/m2_odd_verified.json` and `run_exp_m2.py` is patched.)*
+*(Data in `data/m2_odd_verified.json` use fixed `two_M=+1` for exact $S_{\mathrm{exact}}$ and the canonical vacuum constructor for `exact-W` at $\chi_3=0.45, 0.55$.)*
 
 | $\chi_3$ | Exact $\Delta E$ ($P_{\mathrm{gs}}$) | Exact $S_d$ / $S_{\mathrm{SOS}}$ (frac) | $S_{\mathrm{RR}}$ | PHFB $S_d$ | $W_{\le 2}$-LR $S_d$ | ExW-L0 $S_d$ | ExW-LR $S_d$ ($\Delta E$) | ExW-Var $S_d$ |
 |---|---|---|---|---|---|---|---|---|
@@ -172,11 +174,11 @@ Parameters: `make_pairing_octupole_model(n_pairs=6, delta_eps=1.0, delta_pi=0.25
 | `0.45` | `+0.1029` ($+$) | `+28.43` / `+31.70` (`89.7%`) | `+64.15` | `+2470.17` | `+19.62` | `+45.79` | `+32.30` (`+0.1728`) | `+35.55` |
 | `0.55` | `+0.0939` ($+$) | `+55.94` / `+55.97` (`99.95%`) | `+69.66` | `+4710.44` | `+35.61` | `+75.90` | `+56.78` (`+0.1056`) | `+59.44` |
 
-*\*Honest caveat:* At $\chi_3=0.35$, `ExW-LR` gives $S_d=-4.86$ vs exact $-4.93$, but this agreement reflects a **cancellation** between an overestimated splitting (`+0.7249` vs `-0.0194`, wrong ground-state parity) and an overestimated $|S_{z,+-}|$ (`2.743` vs `0.0787`). At $\chi_3=0.45, 0.55$ (where the doublet carries `89.7%` and `99.95%` of the full Schiff response and the HFB pairing collapses to an unpaired determinant), `ExW-LR` captures the correct parity ordering, splitting (`0.1728/0.1056` vs `0.1029/0.0939`), and Schiff moment (`+32.30/+56.78` vs `+28.43/+55.94`, i.e., `+13.6%`/`+1.5%`), vastly improving over `PHFB` (`+2470/+4710`) and rigid-rotor `S_RR` (`+64.15/+69.66`).
+*\*Honest caveat:* At $\chi_3=0.35$, `ExW-LR` gives $S_d=-4.86$ vs exact $-4.93$, reflecting cancellation between an overestimated splitting (`+0.7249` vs `-0.0194`, wrong ground-state parity) and an overestimated $|S_{z,+-}|$ (`2.743` vs `0.0787`). At $\chi_3=0.45, 0.55$ (where the doublet carries `89.7%` and `99.95%` of the full Schiff response, $Q_3$ directly couples the alternating-parity levels, and HFB pairing collapses to an unpaired determinant), `ExW-LR` captures the parity ordering, splitting (`0.1728/0.1056` vs `0.1029/0.0939`), and Schiff moment (`+32.30/+56.78` vs `+28.43/+55.94`), substantially improving over `PHFB` (`+2470/+4710`) and rigid-rotor `S_RR` (`+64.15/+69.66`).
 
 ### 4.4 Collapse Theorem, $\mu$-Sensitivity, $n_\varphi$ Drift, and $M=16$ Scaling
 
-- **Direct Fock-space $H_Z(g)$ collapse check with simultaneous $U(1)+\mathbb{Z}_2$ breaking (`data/m2_odd_verified.json`, $M=6, N=4, G=0.8, \chi_3=0.9, \chi_2=0.1$, $\mathrm{Var}(N)=2.1212, Q_3=0.8824, E_{\mathrm{BCC}}=-3.519154$):** Across all 6 points $(\varphi,\Theta)\in\{0, 0.35, 0.70\}\times\{0,\pi\}$, the angle-dependent BCCSD candidate $T_W(g)=D^{-1}(g)(T(0)-X(g))$ satisfies $r_1\le 1.5\times 10^{-14}$, $r_2\le 2.6\times 10^{-14}$ with constant $h_{\mathrm{ang}}(g)=-3.519154$ ($\mathrm{Im}\le 4.0\times 10^{-15}$), while the ODE-disentangled kernel varies genuinely with **both** $\varphi$ and $\Theta$: `(-3.5192, -3.5740+0.2411j, -3.7182+0.4529j)` at $\Theta=0$ and `(-3.5600, -3.6226+0.2263j, -3.7932+0.4110j)` at $\Theta=\pi$. (Also confirmed in `data/collapse_direct.json` at $\chi_3=0.6$ and `exp_m2.json` at $M=12$.)
+- **Direct Fock-space $H_Z(g)$ collapse check with simultaneous $U(1)+\mathbb{Z}_2$ breaking (`data/m2_odd_verified.json`, $M=6, N=4, G=0.8, \chi_3=0.9, \chi_2=0.1$, $\mathrm{Var}(N)=2.1212, Q_3=0.8824, E_{\mathrm{BCC}}=-3.519154$):** Across all 6 points $(\varphi,\Theta)\in\{0, 0.35, 0.70\}\times\{0,\pi\}$, $T_W(g)=D^{-1}(g)(T(0)-X(g))$ satisfies $r_1\le 1.5\times 10^{-14}$, $r_2\le 2.6\times 10^{-14}$ with constant $h_{\mathrm{ang}}(g)=-3.519154$ ($\mathrm{Im}\le 4.0\times 10^{-15}$), while the ODE-disentangled kernel varies genuinely with **both** $\varphi$ and $\Theta$: `(-3.5192, -3.5740+0.2411j, -3.7182+0.4529j)` at $\Theta=0$ and `(-3.5600, -3.6226+0.2263j, -3.7932+0.4110j)` at $\Theta=\pi$. (Also confirmed in `data/collapse_direct.json` at $\chi_3=0.6$ and `exp_m2.json` at $M=12$.)
 - **$\mu$-sensitivity ($\Delta\mu\in[-0.30, +0.30]$, $N_{\mathrm{HFB}}\in[5.381, 6.620]$, $\chi_3=0.45$):** Spread in energy drops from `0.9972` (HFB), `0.6572` (unproj BCCSD), and `0.7204` (unproj LR) to `0.1877` ($W_{\le 2}$-LR), `0.0113` (`ExW-L0`), and **`0.0039`** (`ExW-LR`, **168×** smaller than unprojected BCCSD).
 - **Gauge-grid convergence (`exp_m2.json`, $W_{\le 2}$-LR, $n_\varphi=4,6,8,10,12,16$):** Slow drift due to $W_{>2}$ error near $\mathrm{Re}\,\varphi=\pi/2$: $E_+: -5.05535\to -5.09487$ (step $12\to 16$: `-8.78e-3`), $E_-: -4.24074\to -4.10062$ (`+2.98e-2`), $\Delta E: 0.81460\to 0.99425$ (`+3.86e-2`), $N_+: 6.00069\to 6.00124$ (`+5.65e-6`), $\mathrm{Var}(N)_+: 0.61888\to 0.54320$ (`-1.57e-2`), $|Q_{3,+-}|: 3.42668\to 3.43949$ (`+5.32e-4`), $|S_{z,+-}|: 2.91406\to 2.92493$ (`+3.99e-4`).
 - **Larger space ($M=16, N=8, \dim_+=6470, \dim_-=6400, n_{\mathrm{var}}=848$, `207.9s`):** Exact $E_+=-2.4940, E_-=-0.7965, \Delta E=1.698$; HFB `-0.6822` ($\mathrm{Var}(N)=4.75, Q_3=4.36$), BCCSD `-1.8341`, PHFB `-2.3951 / -0.4785` ($\Delta E=1.917$), $W_{\le 2}$-L0 `-2.5855 / -0.7441` ($\Delta E=1.841, \mathrm{Var}(N)_+=0.106$), $W_{\le 2}$-LR `-2.2389 / -1.1556` ($\Delta E=1.083, \mathrm{Var}(N)_+=0.522$).
@@ -185,11 +187,11 @@ Parameters: `make_pairing_octupole_model(n_pairs=6, delta_eps=1.0, delta_pi=0.25
 
 ## 5. Model 1 Benchmarks: 3D Spherical Actinide-Like Model (Full $P^N P^J_{KK} P^\pi$)
 
-Basis: `shells_m12()` $= \{0s_{1/2}, 0p_{1/2}, 0p_{3/2}, 0d_{3/2}\}$ ($M=12$, dual $\Delta j=0,\Delta\ell=1$ parity doublets) and `shells_m16()` $= \{0p_{1/2}, 0p_{3/2}, 0d_{3/2}, 0d_{5/2}\}$ ($M=16$), with standard nuclear time-reversal phase $\mathcal{T}|n\ell jm\rangle=(-1)^{\ell+j-m}|n\ell j,-m\rangle$, normal-ordered pairing + $Q_2\cdot Q_2$ + $Q_3\cdot Q_3$, Schiff-like $S_\mu=(r^2-\tfrac{5}{3}\langle r^2\rangle_{\mathrm{ref}})rC_{1\mu}$, and PT-odd scalar $V_{PT}=(\boldsymbol\sigma\cdot\hat{\mathbf r})(1+0.15r^2)$. Data: `data/exp_m1.json` and `data/m1_extra.json`.
+Basis: `shells_m12()` $= \{0s_{1/2}, 0p_{1/2}, 0p_{3/2}, 0d_{3/2}\}$ ($M=12$) and `shells_m16()` $= \{0p_{1/2}, 0p_{3/2}, 0d_{3/2}, 0d_{5/2}\}$ ($M=16$), with standard nuclear time-reversal phase $\mathcal{T}|n\ell jm\rangle=(-1)^{\ell+j-m}|n\ell j,-m\rangle$, normal-ordered pairing + $Q_2\cdot Q_2$ + $Q_3\cdot Q_3$, Schiff-like $S_\mu=(r^2-\tfrac{5}{3}\langle r^2\rangle_{\mathrm{ref}})rC_{1\mu}$, and PT-odd scalar $V_{PT}=(\boldsymbol\sigma\cdot\hat{\mathbf r})(1+0.15r^2)$. All Model 1 data in `data/exp_m1.json` and `data/m1_extra.json` were regenerated with the fixed bracketed constraint solver (`hfb.py`).
 
 ### 5.1 Even-$A$ ($N=6, K=0$) Octupole-Constrained PES vs Fixed-$N$ HF+$P^J P^\pi$-CCSD
 
-Parameters: $G=0.35, \chi_2=0.10, \chi_3=0.20$, `fix_com=True` ($|Q_{10}|\le 3.7\times 10^{-16}$). Exact: $0^+ = -0.61473$, $2^+ = 2.18446$, $0^- = 2.52316$, $1^- = 2.52915$.
+Parameters: $G=0.35, \chi_2=0.10, \chi_3=0.20$, `fix_com=True` (all 5 points converged with $|Q_{10}|\le 8.5\times 10^{-12}$, total `constraint_err` $\le 2.0\times 10^{-11}$). Exact: $0^+ = -0.61473$, $2^+ = 2.18446$, $0^- = 2.52316$, $1^- = 2.52915$.
 
 | $q_3$ | HFB | BCCSD | PHFB $0^+$ | $W_{\le 2}$ L0 ($0^+$) | $W_{\le 2}$ LR ($0^+$) | ExW-L0 ($0^+$) | ExW-LR ($0^+$) | ExW-Var ($0^+$) | ExW-Var ($1^-$) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -200,33 +202,69 @@ Parameters: $G=0.35, \chi_2=0.10, \chi_3=0.20$, `fix_com=True` ($|Q_{10}|\le 3.7
 | `2.2` | `+1.4786` | `+1.0875` | `-0.5229` | `-0.5699` | `-0.3443` | `-0.6349` | `-0.6153` | `-0.6011` | `5.5030` |
 | **Spread** | **`0.6727`** | **`0.4494`** | **`0.0923`** | `0.2531` | `0.1134` | **`0.0174`** | **`0.0039`** | **`0.0035`** | `0.0082` |
 
-- `ExW-LR(0^+)` errors vs exact `-0.61473` are `+0.00253, +0.00095, -0.00079, -0.00137, -0.00056` — constraint sensitivity (`0.00390`) is **172.3× smaller than HFB** (`0.672738 / 0.003904`)!
-- For $1^-$, the single $K=0$ intrinsic reference carries very small $1^-$ projection norm (`5.56e-8` to `7.01e-4` in `L0`, `<=6e-4` in `LR`/`Var`), so `ExW-Var(1^-)` sits at `5.499–5.508` (picking up higher $1^-$ strength rather than the `2.529` lowest $1^-$ state).
-- **Fixed-$N$ HF + $P^J P^\pi$-CCSD comparison (`q3=1.8`, `pairing=False`):** Directly mirrors `2610.13449` in this strongly paired open-shell model, where it fails severely: `E_HF = +2.5571` (`Q20=1.273, Q30=2.572`), `E_CCSD = +3.0339`, `E_LR = +2.8373`, $W_{\le 2}$ hits **6 ODE blowups** (`J2_avg = 7.23 / 11.46`), and exact-$W$ gives `L0: norm=-0.0210, E=-0.7865`, `LR: norm=0.00334, E=+1.8422`, and `Var: norm=0.00583, E=+3.2417`. Paired HFB + $P^N P^J P^\pi$-BCCSD achieves **0 blowups** across the entire $q_3\in[0.5,2.2]$ sweep (`min_sv_A >= 0.147`).
+- `ExW-LR(0^+)` errors vs exact `-0.61473` are `+0.00253, +0.00095, -0.00079, -0.00137, -0.00056` — constraint sensitivity (`0.00390`) is **172.3× smaller than HFB** (`0.67274 / 0.00390`).
+- For $1^-$, the single $K=0$ intrinsic reference carries very small $1^-$ projection norm (`5.6e-8` to `7.0e-4`), so `ExW-Var(1^-)` sits at `5.499–5.508` (picking up higher $1^-$ strength rather than the `2.529` lowest $1^-$ state).
+- **Fixed-$N$ HF + $P^J P^\pi$-CCSD comparison (`q3=1.8`, `pairing=False`, `fix_com=True`):** With the fixed HF constraint solver, HF now converges cleanly (`Q10 = -1.22e-12`, `Q30 = 1.800000`, `Q20 = 1.1407`, `E_HF = +2.5345`), but in this strongly paired open-shell model the unprojected fixed-$N$ CCSD amplitudes fail to converge (`res = 7.87e-2`, `E_CCSD = +4.5799`, `E_LR = +11.5134`), yielding `W<=2 L0: E = +5.0132` (`J2 = 1.57`), `W<=2 LR: E = nan`, and exact-$W$ `L0 = +4.7446`, `LR = +4.5567`, `Var = +6.5835` (vs exact `-0.61473`). Paired HFB + $P^N P^J P^\pi$-BCCSD converges cleanly (`res < 1e-11`, `0` blowups) across the entire $q_3\in[0.5, 2.2]$ sweep.
 
-### 5.2 Odd-$A$ ($N=5, K^\pi=\tfrac{1}{2}^\pm$) $^{225}\mathrm{Ra}$-Like Parity Doublets
+### 5.2 Odd-$A$ ($N=5, K^\pi=\tfrac{1}{2}^\pm$) Parity Doublets: Failure Under Strict $\langle Q_{10}\rangle=0$ and $(Q_{10}, q_3)$ Dependence
 
-We examine **both** weak valence parity mixing (`exp_m1.json`) and strong octupole mixing (`m1_extra.json`) — exposing the exact norm-balance condition needed for single-reference parity-doublet projection:
+#### A. Strict $\langle Q_{10}\rangle = 0$ (`fix_com = True`): Single-Reference Parity-Norm Collapse
 
-| Case (`q3`, `Q30`) | Method | Norms $(\mathcal N_+,\mathcal N_-)$ | $E(\tfrac{1}{2}^+)$ | $E(\tfrac{1}{2}^-)$ | $\Delta E$ | $|S_{z,+-}|$ | $|V_{PT,-+}|$ | $S_{\mathrm{doublet}}$ |
+In the 12-orbital model space $\{0s_{1/2}, 0p_{1/2}, 0p_{3/2}, 0d_{3/2}\}$, angular-momentum triangle rules ($j_1 + j_2 \ge \lambda$) forbid any direct octupole ($\lambda=3$) matrix element involving $0s_{1/2}$ or $0p_{1/2}$: $\langle 0s_{1/2}|Q_{30}|0p_{1/2}\rangle = \langle 0s_{1/2}|Q_{30}|0p_{3/2}\rangle = \langle 0p_{1/2}|Q_{30}|0d_{3/2}\rangle = 0$ identically; $Q_{30}$ couples **only** $(0p_{3/2}, 0d_{3/2})$. Consequently, once $\langle Q_{10}\rangle = 0$ is solved properly (eliminating the earlier unconverged $\lambda_1$ 2-cycle bug in `hfb.py`), constraining $\langle Q_{30}\rangle = q_3$ polarizes the $0p_{3/2}\text{--}0d_{3/2}$ core while leaving the lowest blocked $m=+\tfrac{1}{2}$ valence quasiparticle almost purely $0p_{1/2}$ ($\Delta n_{0p_{1/2}} = 0.997$ at $q_3=2.0$), starving the $\tfrac{1}{2}^+$ projected norm and causing single-reference parity-doublet projection to fail:
+
+| Case (`q3`, solver, `|Q10|`) | Method | Norms $(\mathcal N_+,\mathcal N_-)$ | $E(\tfrac{1}{2}^+)$ | $E(\tfrac{1}{2}^-)$ | $\Delta E$ | $|S_{z,+-}|$ | $|V_{PT,-+}|$ | $S_{\mathrm{doublet}}$ |
 |---|---|---|---|---|---|---|---|---|
-| `near_deg_q3_12` (`1.20`) | Exact | — | `-1.7289` | `-1.7311` | `-0.0022` | `0.5532` | `1.1907` | `-600.42` (`S_ex=-600.45`) |
+| `near_deg_q3_12` (`1.2`, SCF, `6.2e-16`) | Exact | — | `-1.7289` | `-1.7311` | `-0.0022` | `0.5532` | `1.1907` | `-600.42` (`S_ex=-600.45`) |
 | `near_deg_q3_12` | PHFB / ExW-LR | `(4.4e-5,0.374)` / `(3.0e-5,0.514)` | `+1.745` / `-0.800` | `-1.649` / `-1.728` | `+3.39` / `+0.928` | `0.261` / `0.854` | `0.674` / `0.708` | `-0.10` / `-1.45` (`S_RR=-0.03`) |
-| `split_q3_15` (`1.50`) | Exact | — | `-1.1888` | `-1.3218` | `-0.1330` | `0.5346` | `1.1777` | `-9.47` (`S_ex=-9.58`) |
+| `split_q3_15` (`1.5`, SCF, `5.2e-16`) | Exact | — | `-1.1888` | `-1.3218` | `-0.1330` | `0.5346` | `1.1777` | `-9.47` (`S_ex=-9.58`) |
 | `split_q3_15` | PHFB / ExW-LR | `(1.7e-4,0.361)` / `(4.7e-5,0.520)` | `+2.869` / `+1.661` | `-1.229` / `-1.316` | `+4.10` / `+2.977` | `0.155` / `0.662` | `0.479` / `0.617` | `-0.04` / `-0.32` (`S_RR=-0.001`) |
-| **`chi3_025_q3_20`** (`2.00`, `Q10=-0.66`) | **Exact** | — | **`-1.4578`** | **`-1.4432`** | **`+0.0146`** | **`0.6236`** | **`1.1960`** | **`-102.22`** (`S_ex=-102.19`) |
-| `chi3_025_q3_20` | PHFB | `(0.134, 0.177)` | `-1.3321` | `-1.3626` | `0.0306` (inv.) | `0.7849` | `1.1972` | `-61.44` (`S_RR=-59.08`) |
-| `chi3_025_q3_20` | $W_{\le 2}$ L0 / LR | `(0.200,0.225)` / `(0.260,0.257)` | `-1.2194` / `-1.2527` | `-1.1960` / `-1.2423` | `+0.0234` / `+0.0105` | `0.6907` / `0.6699` | `1.2929` / `1.2242` | `-75.81` / `-157.03` |
-| `chi3_025_q3_20` | **ExW-L0** | `(0.197, 0.223)` | `-1.4433` | `-1.4287` | **`+0.01464`** (`0.36%`) | `0.7032`/`0.8036` | `1.1101`/`1.2894` | `-122.83` (`|S_d|` `+20.2%`) |
-| `chi3_025_q3_20` | **ExW-LR** | `(0.263, 0.263)` | **`-1.4492`** | **`-1.4312`** | **`+0.01803`** | **`0.6943`**/`0.7233` | **`1.2201`** (`+2.0%`) | **`-93.97`** (`|S_d|` `-8.1%`) |
-| `chi3_025_q3_20` | **ExW-Var** | `(0.300, 0.286)` | **`-1.4476`** | **`-1.4305`** | **`+0.01715`** | **`0.6815`** | **`1.1952`** (`-0.07%`) | **`-94.99`** (`|S_d|` `-7.1%`) |
-| `chi3_035_free` (`Q30=2.2e-5`) | Exact / ExW-LR / ExW-Var | `(0.016,0.443)` / `(0.024,0.401)` | `-2.2449`/`-2.2456`/`-2.2423` | `-2.2322`/`-2.2324`/`-2.2291` | `+0.0127`/`+0.0133`/`+0.0132` | `0.6127`/`0.5096`/`0.5983` | `1.1958`/`1.5134`/`1.1962` | `-115.16`/`-115.52`*/`-108.44` (`S_ex=-115.13`) |
-| `chi3_040_free` (`Q30=7.3e-6`) | Exact / ExW-LR / ExW-Var | `(0.006,0.439)` / `(0.009,0.395)` | `-2.6418`/`-2.6406`/`-2.6398` | `-2.6288`/`-2.6284`/`-2.6266` | `+0.0130`/`+0.0122`/`+0.0132` | `0.6051`/`0.4939`/`0.6016` | `1.1957`/`1.5699`/`1.1962` | `-111.40`/`-126.22`*/`-108.81` (`S_ex=-111.37`) |
+| `chi3=0.25` (exact reference) | **Exact** | — | **`-1.4578`** | **`-1.4432`** | **`+0.0146`** | **`0.6236`** | **`1.1960`** | **`-102.22`** (`S_ex=-102.19`) |
+| `chi3_025_q3_18_Q10_0` (`1.8`, direct, `6.6e-16`) | PHFB | `(8.8e-4, 0.339)` | `+1.0287` | `-1.3916` | `+2.420` | `0.371` | `0.847` | `-0.26` (`S_RR=-0.12`) |
+| `chi3_025_q3_18_Q10_0` | ExW (`L0`/`LR`/`Var`) | `(6.2e-4/2.0e-3/6.3e-4, 0.43..0.55)` | `-0.401`/`-1.254`/`-1.030` | `-1.448`/`-1.443`/`-1.439` | `+1.05`/`+0.190`/`+0.409` | `0.50`/`1.11`/`0.61` | `1.03`/`0.64`/`1.15` | **`-1.11` / `-7.73` / `-3.43`** |
+| `chi3_025_q3_20_Q10_0` (`2.0`, direct, `2.3e-14`) | PHFB | `(1.7e-3, 0.322)` | `+1.0739` | `-1.3947` | `+2.469` | `0.361` | `0.839` | `-0.25` (`S_RR=-0.23`) |
+| `chi3_025_q3_20_Q10_0` | $W_{\le 2}$ (`L0`/`LR`) | `(-8.1e-6/-1.1e-3, 0.43/0.52)` | `-831.7` / `-2.698` | `-1.226` / `-1.253` | — | — | — | `-0.002` / `-0.012` |
+| `chi3_025_q3_20_Q10_0` | ExW (`L0`/`LR`/`Var`) | `(+2.3e-4/-5.6e-5/+1.2e-4, 0.43..0.57)` | `+4.72`/`-16.69`/`+3.54` | `-1.448`/`-1.443`/`-1.438` | `+6.17`/`+15.25`/`+4.98` | `1.16`/`8.45`/`0.037` | `0.11`/`0.30`/`0.23` | **`+0.032` / `-0.149` / `+0.003`** |
+| `chi3_025_q3_22_Q10_0` (`2.2`, direct, `4.7e-14`) | ExW (`L0`/`LR`/`Var`) | `(-4.1e-3/-1.3e-2/+1.6e-2, 0.43..0.62)` | `-2.163`/`-1.589`/`-1.364` | `-1.449`/`-1.443`/`-1.437` | `+0.714`/`+0.146`/`+0.073` | `0.37`/`0.61`/`0.56` | `1.91`/`1.21`/`1.18` | **`-2.25` / `-10.13` / `-18.01`** |
+| `chi3_035_free_Q10_0` (`Q30=1.1e-9`, SCF, `6.2e-12`) | ExW (`L0`/`LR`/`Var`) | `(2.3e-23..5.0e-23, 0.41..0.46)` | n/a | `-2.238`/`-2.232`/`-2.229` | n/a | n/a | n/a | n/a (spherical HFB min.) |
+| `chi3_040_free_Q10_0` (`Q30=1.2e-9`, SCF, `8.9e-12`) | ExW (`L0`/`LR`/`Var`) | `(7.7e-23..1.2e-22, 0.40..0.44)` | n/a | `-2.633`/`-2.628`/`-2.627` | n/a | n/a | n/a | n/a (spherical HFB min.) |
 
-*Physical lessons:*
-1. In `near_deg_q3_12` and `split_q3_15`, the blocked $0p_{1/2}$ ($-$) valence orbital barely mixes with $0s_{1/2}$ ($+$), giving `PHFB norm_p = 4.4e-5 / 1.7e-4` and `ExW-LR norm_p = 3.0e-5 / 4.7e-5`, degrading single-reference projection of the $\tfrac{1}{2}^+$ partner (`E_+ = -0.800 / +1.661` vs `-1.729 / -1.189`, `S_doublet = -1.45 / -0.32` vs `-600.42 / -9.47`).
-2. In `chi3_025_q3_20` (near-degenerate $0s_{1/2},0p_{1/2}$ split by `0.05`, strong $q_3=2.0$), the norms are balanced (`0.263, 0.263` in `ExW-LR`), the **exact** doublet dominance is `99.97%` (`-102.22` vs `-102.19`, mirroring $^{225}\mathrm{Ra}$), and full $P^N P^J_{1/2,1/2} P^\pi$-BCCSD **restores the correct parity ordering** (which `PHFB` inverts!), hits absolute energies within `0.009–0.012` (`ExW-LR: -1.4492/-1.4312` vs `-1.4578/-1.4432`), matches $\Delta E$ (`+0.0180/+0.0171` vs `+0.0146`), $|V_{PT,-+}|$ (`1.2201` `[+2.0%]` in `LR`, `1.1952` `[-0.07%]` in `Var`), and $|S_{z,+-}|$ (`0.6943/0.6815` vs `0.6236`), giving **`S_doublet = -93.97` (`|S_d|` `-8.1%`) in `ExW-LR` and `-94.99` (`|S_d|` `-7.1%`) in `ExW-Var`** — dramatically outperforming `PHFB` (`-61.44`) and rigid-rotor `S_RR` (`-59.08`). *(Note: `Q10=-0.661` and `N_bcc=5.52` remain imperfect in this constrained odd-$A$ run, and `w2_diag` sees `min_sv_A=0.00172, max_Z=580.9` with `n_blowup=0`.)*
-3. *\*Honest caveat on `chi3_035_free` / `chi3_040_free`:* Because `norm_p` is small (`0.006–0.024`), `ExW-LR` exhibits left/right asymmetry (`|Sz|=(0.510, 0.803)` and `|V|=(0.946, 1.513)` at `chi3=0.35`, so `S_d=-115.52` benefits from cancellation), whereas `ExW-Var` is symmetric and matches exact `S_d` to `-5.8%` (`-108.44`) and `-2.3%` (`-108.81`) with `|V|=1.1962` (`+0.03%..+0.04%`).
+Key findings from the corrected `<Q10>=0` runs (`data/m1_extra.json`):
+1. At `chi3=0.25, q3=2.0, <Q10>=0`, the global constrained HFB minimum (`E_HFB = 0.45782`, $0p_{1/2}$-blocked, verified strict local minimum by projected constrained Hessian) gives $|\mathcal{N}_+| \le 2.3\times 10^{-4}$ and $S_{\mathrm{doublet}} \in [-0.15, +0.03]$ (exact `-102.22`). At `q3=1.8`, $S_{\mathrm{doublet}} \in [-7.73, -1.11]$; at `q3=2.2`, $S_{\mathrm{doublet}} \in [-18.01, -2.25]$. Note that the $\tfrac{1}{2}^-$ ground-state partner (which carries large norm $\sim 0.43\text{--}0.62$) is still reproduced to `0.0002–0.006` (`-1.4430` in `ExW-LR` vs exact `-1.4432`), while the norm-starved $\tfrac{1}{2}^+$ partner collapses.
+2. In `chi3_035_free` and `chi3_040_free`, properly solving $\langle Q_{10}\rangle=0$ collapses HFB to a parity-conserving spherical minimum (`Q30 ~ 1e-9`, $\mathcal{N}_+ \sim 10^{-23}$); the earlier nonzero $\mathcal{N}_+$ values there were artifacts of the unconverged dipole step.
+3. For `chi3_025` at `Q10=0`, linear-multiplier SCF oscillates between the $0p_{1/2}$- and $0s_{1/2}$-blocked configurations (`scf_diagnostic.conv=False`), because blocking self-exchange lifts the blocked quasiparticle energy above its partner and creates an S-shaped $\langle Q_{10}\rangle(\lambda_1)$ curve with a negative-slope branch at the global minimum (`lam1 = -0.0163`), requiring `solve_hfb_direct`.
+
+#### B. Dependence on Intentional Nonzero Dipole Reference ($\langle Q_{10}\rangle \neq 0$) and $q_3$
+
+Because $Q_{10}$ ($\lambda=1$) directly couples $0s_{1/2}$ and $0p_{1/2}$ ($\langle 0s_{1/2}|Q_{10}|0p_{1/2}\rangle = -0.4082$), constraining an intentional nonzero intrinsic dipole $\langle Q_{10}\rangle = q_1 \neq 0$ acts as a parity-mixing reference generator (exact parity projection $P^\pi$ restores $\langle J^\pi|Q_{10}|J^\pi\rangle \equiv 0$ in both projected states). To test whether single-reference projection yields a reference-independent prediction once the parity norms are balanced, we map the full $(Q_{10}, q_3)$ dependence at `chi3 = 0.25` (exact: `E_+ = -1.4578, E_- = -1.4432, dE = +0.01459, |Sz| = 0.6236, |V_PT| = 1.1960, S_d = -102.22`; `data/m1_extra.json`, all constraint residuals $\le 2.6\times 10^{-11}$):
+
+**Sweep in $Q_{10}$ at fixed $q_3 = 2.0$:**
+
+| $Q_{10}$ | $E_{\mathrm{HFB}}$ | $\lambda_1$ | ExW-LR $(\mathcal N_+,\mathcal N_-)$ | ExW-LR $\Delta E$ | ExW-LR $\|S_{z,+-}\|$ / $\|V_{PT,-+}\|$ | ExW-L0 $S_d$ | ExW-LR $S_d$ | ExW-Var $S_d$ | $W_{\le 2}$ (L0 / LR) $S_d$ |
+|---|---|---|---|---|---|---|---|---|---|
+| `0.00` | `0.4578` | `-0.0163` | `(-5.6e-5, 0.529)` | `+15.25` | `8.45` / `0.302` | `+0.03` | `-0.15` | `+0.003` | `-0.002` / `-0.012` |
+| `-0.10` | `0.4602` | `-0.0317` | `(0.147, 0.384)` | `+0.00490` | `0.5944` / `1.2364` | `-98.46` | `-301.92` | `-131.32` | — |
+| `-0.20` | `0.4643` | `-0.0504` | `(0.195, 0.335)` | `+0.00816` | `0.5809` / `1.2844` | `-1029.55` | `-183.61` | `-118.11` | — |
+| `-0.30` | `0.4706` | `-0.0774` | `(0.221, 0.309)` | `+0.01037` | `0.5950` / `1.2758` | `-228.24` | `-146.74` | `-114.73` | `-203.87` / `-178.86` |
+| `-0.40` | `0.4803` | `-0.1212` | `(0.240, 0.290)` | `+0.01218` | `0.6196` / `1.2539` | `-168.73` | `-127.74` | `-112.78` | — |
+| `-0.50` | `0.4956` | `-0.1877` | `(0.252, 0.276)` | `+0.01389` | `0.6483` / `1.2354` | `-149.14` | `-115.39` | `-109.51` | `-119.35` / `-818.50` |
+| `-0.66` | `0.5366` | `-0.3324` | `(0.264, 0.263)` | `+0.01803` | `0.6941` / `1.2201` | `-122.84` | `-93.97` | `-95.03` | `-75.65` / `-153.82` |
+| `-0.80` | `0.5937` | `-0.4867` | `(0.268, 0.255)` | `+0.02505` | `0.7326` / `1.2147` | `-89.63` | `-71.07` | `-73.79` | `-52.12` / `-89.53` |
+| `+0.50` | `0.4783` | `+0.1636` | `(0.241, 0.293)` | `+0.01265` | `0.6433` / `1.2477` | `-243.56` | `-127.07` | `-115.27` | `-296.51` / `-1615.76` |
+
+**Sweep in $q_3$ at fixed $Q_{10} = -0.50$ and $Q_{10} = -0.66$:**
+
+| $Q_{10}$ | $q_3$ | $E_{\mathrm{HFB}}$ | ExW-LR $(\mathcal N_+,\mathcal N_-)$ | ExW-LR $\Delta E$ | ExW-LR $\|S_{z,+-}\|$ / $\|V_{PT,-+}\|$ | ExW-L0 $S_d$ | ExW-LR $S_d$ | ExW-Var $S_d$ | $W_{\le 2}$ (L0 / LR) $S_d$ |
+|---|---|---|---|---|---|---|---|---|---|
+| `-0.50` | `1.6` | `0.2960` | `(0.232, 0.284)` | `+0.01366` | `0.6405` / `1.2472` | `-145.38` | `-116.74` | `-106.56` | — |
+| `-0.50` | `1.8` | `0.3870` | `(0.242, 0.280)` | `+0.01360` | `0.6440` / `1.2406` | `-145.79` | `-117.34` | `-108.04` | `-132.82` / `-82.66` |
+| `-0.50` | `2.0` | `0.4956` | `(0.252, 0.276)` | `+0.01389` | `0.6483` / `1.2354` | `-149.14` | `-115.39` | `-109.51` | `-119.35` / `-818.50` |
+| `-0.50` | `2.2` | `0.6249` | `(0.263, 0.272)` | `+0.01497` | `0.6531` / `1.2341` | `-153.99` | `-107.88` | `-109.64` | `-88.34` / `-65.24` |
+| `-0.66` | `1.6` | `0.3315` | `(0.248, 0.266)` | `+0.01603` | `0.6894` / `1.2249` | `-140.81` | `-105.15` | `-99.69` | — |
+| `-0.66` | `1.8` | `0.4246` | `(0.255, 0.265)` | `+0.01671` | `0.6912` / `1.2218` | `-132.73` | `-100.98` | `-98.11` | `-97.65` / `-257.57` |
+| `-0.66` | `2.0` | `0.5366` | `(0.264, 0.263)` | `+0.01803` | `0.6941` / `1.2201` | `-122.84` | `-93.97` | `-95.03` | `-75.65` / `-153.82` |
+| `-0.66` | `2.2` | `0.6712` | `(0.271, 0.261)` | `+0.02060` | `0.6975` / `1.2224` | `-108.22` | `-82.85` | `-89.05` | `-54.64` / `-53.58` |
+
+*Conclusion on Model 1 odd-$A$:* We **withdraw** the earlier single-point `-93.97` vs `-102.22` agreement as a `<Q10>=0` headline benchmark. Once `<Q10>=0` is enforced strictly, the lowest constrained HFB state fails in this 12-orbital model because $Q_{30}$ cannot directly couple $0s_{1/2}$ and $0p_{1/2}$. Adding an intentional nonzero dipole constraint $Q_{10}\neq 0$ restores balanced norms and recovers $|S_{z,+-}|$ (`0.58–0.73` vs `0.624`) and $|V_{PT,-+}|$ (`1.21–1.28` vs `1.196`), **but** the small denominator $\Delta E$ drifts steadily with $Q_{10}$ (`+0.00490` to `+0.02505`), driving `ExW-LR` $S_{\mathrm{doublet}}$ from `-301.9` to `-71.1` across $Q_{10}\in[-0.10,-0.80]$ (while $W_{\le 2}$-LR is unstable, spiking to `-818.5` at $Q_{10}=-0.50$ and `-1615.8` at $Q_{10}=+0.50$). Reliable odd-$A$ parity-doublet prediction in 3D requires model spaces with direct $\Delta j=3$ octupole valence couplings (as in actinides, e.g., $g_{9/2}\text{--}j_{15/2}$) and/or multi-reference shape mixing.
 
 ### 5.3 Per-Observable Convergence, $W_{\le 3}$ Check, Pole Diagnostic, Hellmann–Feynman, and $M=16$
 
@@ -234,11 +272,11 @@ We examine **both** weak valence parity mixing (`exp_m1.json`) and strong octupo
 
 | Sweep (fixed params) | Observable | Start $\to$ End | Prev step | Final step | Status |
 |---|---|---|---|---|---|
-| $n_\beta \in \{6,8,12,16,20,24\}$ (`n_phi=8`) | `E_L0` / `E_LR` | `-0.489428 → -0.499634` / `-0.305352 → -0.303600` | `+4.35e-5` / `+1.33e-4` | `+1.23e-4` / `+2.90e-5` | converged |
+| $n_\beta \in \{6,8,12,16,20,24\}$ (`n_phi=8`) | `E_L0` / `E_LR` | `-0.489428 → -0.499634` / `-0.305351 → -0.303600` | `+4.34e-5` / `+1.33e-4` | `+1.23e-4` / `+2.90e-5` | converged |
 | | `N_L0` / `vN_L0` / `J2_L0` | `6.0736→6.0715` / `0.2377→0.2313` / `0.0114→0.00035` | `+5.0e-5`/`-3.9e-4`/`+3.4e-5` | `+3.6e-5`/`+5.9e-5`/`+1.5e-4` | converged |
 | | `N_LR` / `vN_LR` / `J2_LR` | `6.1269→6.1285` / `0.5508→0.5552` / `0.0518→0.0492` | `+6.3e-5`/`-2.8e-5`/`+3.7e-5` | `+6.3e-6`/`-7.3e-5`/`+1.1e-4` | converged |
 | odd $N=5$ `exactW` $n_\beta\in\{6..24\}$ | `E_p` / `E_m` / `dE` / `\|Sz\|` / `\|Vpt\|` / `S_d` | converged by $n_\beta=12$ (`1.6607/-1.3165/2.9772/0.6621/0.6173/-0.3214`) | `<=1.6e-15` | `<=1.6e-15` | machine precision |
-| $n_{\mathrm{steps}} \in \{8,16,32,64\}$ (`8,10`) | `E_L0` / `E_LR` / `vN_L0` / `vN_LR` | `-0.496203→-0.496200` / `-0.303764→-0.303508` / `0.2354→0.2353` / `0.5532→0.5533` | `+2.2e-7`/`+1.2e-5`/`-5.2e-6`/`+6.6e-6` | `+1.6e-8`/`+6.9e-7`/`-2.9e-7`/`+3.6e-7` | converged |
+| $n_{\mathrm{steps}} \in \{8,16,32,64\}$ (`8,10`) | `E_L0` / `E_LR` / `vN_L0` / `vN_LR` | `-0.496203→-0.496199` / `-0.303764→-0.303508` / `0.2354→0.2353` / `0.5532→0.5533` | `+2.2e-7`/`+1.2e-5`/`-5.2e-6`/`+6.6e-6` | `+1.6e-8`/`+6.9e-7`/`-2.9e-7`/`+3.6e-7` | converged |
 | **$n_\varphi \in \{4,6,8,12,16\}$ (`n_beta=12`)** | `E_L0` / **`E_LR`** | `-0.520916 → -0.506755` / **`-0.285946 → -0.429277`** | `-5.27e-3` / **`-6.76e-2`** | `-3.29e-3` / **`-5.78e-2`** | **slow drift ($W_{>2}$)** |
 | | `vN_L0` / **`vN_LR`** / `J2_LR` | `0.2317→0.2211` / **`0.6672→0.3362`** / `0.0736→-0.0324` | `-1.46e-2`/`-1.29e-1`/`-4.80e-2` | `+1.56e-3`/`-8.92e-2`/`-3.48e-2` | **slow drift ($W_{>2}$)** |
 
@@ -252,28 +290,28 @@ The $n_\varphi$ non-convergence under $W_{\le 2}$ occurs because refining the mi
 - **Hellmann–Feynman consistency on $\langle r^2\rangle$ (`exp_m1.json`, $N=6, q_3=1.8, \epsilon=10^{-4}$):**
   - Unprojected BCC: $dE/d\epsilon = 15.5309$ vs $\langle r^2\rangle = 15.3827$ (`0.964%` diff); unprojected LR: `15.0949` vs `15.1168` (`0.145%`).
   - Projected `exact-W`: `L0` gives `14.1883` vs `14.0313` (`1.119%`); **`LR` gives `14.1844` vs `14.1776` (`0.048%`, 23.2× smaller discrepancy)**.
-- **Larger 3D spherical model space ($M=16$, `{0p1/2,0p3/2,0d3/2,0d5/2}`, $N=8$, `dim_p=906`, `n_var=324`, `96.4s`, `0` blowups):** Exact `0+ = 0.3839` (`0- = 3.9434`); HFB `2.4238` ($\mathrm{Var}(N)=6.84$), BCCSD `0.4867`, PHFB `1.1963`, $W_{\le 2}$-L0 `0.1911` ($\mathrm{Var}(N)=0.189, \langle J^2\rangle=-0.052$), $W_{\le 2}$-LR `0.5889` ($\mathrm{Var}(N)=1.271, \langle J^2\rangle=-0.0021$).
+- **Larger 3D spherical model space ($M=16$, `{0p1/2,0p3/2,0d3/2,0d5/2}`, $N=8$, `dim_p=906`, `n_var=324`, `168.9s`, `0` blowups, `Q10=-4.7e-12`):** Exact `0+ = 0.3839` (`0- = 3.9434`); HFB `2.4238` ($\mathrm{Var}(N)=6.84$), BCCSD `0.4867`, PHFB `1.1963`, $W_{\le 2}$-L0 `0.1911` ($\mathrm{Var}(N)=0.189, \langle J^2\rangle=-0.052$), $W_{\le 2}$-LR `0.5889` ($\mathrm{Var}(N)=1.271, \langle J^2\rangle=-0.0021$).
 
 ---
 
 ## 6. Reproduction
 
-Single-core execution (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1`, $\le 3$ GB RAM, `TMPDIR=$PWD/.tmp/PC-007180`):
+Single-core execution (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1`, $\le 3$ GB RAM):
 
 ```bash
-bash submission/PC-007180/reproduce.sh
+bash reproduce.sh
 ```
 
 Scripts and saved artifacts:
-- `models.py` (Model 1 & Model 2 Hamiltonians and operators), `qpalg.py` (polynomial-scaling QP algebra, Pfaffian, disentanglement, $W_{\le 3}$ ODE), `hfb.py` (axial HFB/HF + blocking + $\lambda_1,\lambda_3$ constraints), `pbcc.py` (BCCSD/BCCD + $\Lambda$ + Wigner $d^J_{MK}$), `pbcc_kernels.py` (linear-$Z$ homotopy multi-operator kernel engine + exact-$W$ benchmarks), `fock_exact.py` (canonical Bogoliubov vacuum + exact Fock diag).
-- `tests_verify.py` (algebraic suite, exit 0), `run_exp_m2.py` (`data/exp_m2.json`, 47 KB, ~18 min; patched post-run for `two_M=+1` in `S_exact_full`), `run_exp_m1.py` (`data/exp_m1.json`, 41 KB, ~11 min, supports `--resume`), `check_collapse_direct.py` (`data/collapse_direct.json`, 2.1 KB), `verify_m2_odd_and_schiff.py` (`data/m2_odd_verified.json`, 7.8 KB, supersedes `exp_m2.json` `odd_N5` `S_exact_full` and `chi3=0.45/0.55` `exactW`), `run_m1_odd_strong.py` (`data/m1_extra.json`, 13 KB, ~4.4 min).
+- `models.py` (Model 1 & Model 2 Hamiltonians and operators), `qpalg.py` (polynomial-scaling QP algebra, Pfaffian, disentanglement, $W_{\le 3}$ ODE), `hfb.py` (axial HFB/HF + blocking + bracketed root-finding constraints + `solve_hfb_direct` constrained minimizer), `pbcc.py` (BCCSD/BCCD + $\Lambda$ + Wigner $d^J_{MK}$), `pbcc_kernels.py` (linear-$Z$ homotopy multi-operator kernel engine + exact-$W$ benchmarks), `fock_exact.py` (canonical Bogoliubov vacuum + exact Fock diag).
+- `tests_verify.py` (algebraic & constraint verification suite, exit 0), `run_exp_m2.py` (`data/exp_m2.json`), `run_exp_m1.py` (`data/exp_m1.json`, regenerated with fixed `hfb.py`), `check_collapse_direct.py` (`data/collapse_direct.json`), `verify_m2_odd_and_schiff.py` (`data/m2_odd_verified.json`), `run_m1_odd_strong.py` (`data/m1_extra.json`, regenerated with strict $\langle Q_{10}\rangle=0$ and full $(Q_{10}, q_3)$ sensitivity tables).
 
 ---
 
 ## 7. What Remains Open for Full *Ab Initio* $^{225}\mathrm{Ra}$
 
-1. **Disentanglement truncation $W_{>2}$:** Truncating $W$ at $W_{\le 2}$ dominates projected errors (`25%–44%` kernel errors near $\varphi=\pi/2$) and causes slow $n_\varphi$ drift (`-0.058` on `E_LR` from `12→16`). Scalable inclusion of $W_3$ (or resummed / nonperturbative $e^Z e^{\mathcal{T}}$ approximations beyond $M=16$) is essential, especially for bivariational LR kernels.
-2. **Polynomial scaling & heavy actinide model spaces:** Full $^{225}\mathrm{Ra}$ requires $e_{\max}\ge 12\text{--}14$ with broken parity, broken $U(1)$, broken $SO(3)$, and NO2B chiral $NN+3N$ forces (compare `2608.28091` on $^{238}\mathrm{U}$ and `2612.26264` on Ne); storing and contracting full 4-index $W_2, W_3$ tensors on a $(\varphi,\beta,\Theta)$ mesh requires axial/block-sparse compression and HPC parallelization beyond our $\mathcal{O}(M^6)$ prototype.
-3. **Balanced odd-$A$ parity-doublet references and VAP/PGCM shape mixing:** As shown in Sec. 5.2, single-reference projection fails whenever the blocked valence orbital has small opposite-parity weight ($\mathcal{N}_+\sim 10^{-4}$). Furthermore, MR-CDFT (`2507.01369`) shows collective $(Q_{20}, Q_{30})$ shape fluctuations reduce $^{225}\mathrm{Ra}$ Schiff moments by factors of two to four, so multi-reference PGCM-BCC (mixing constrained octupole shapes and/or $\pm K$ blocked configurations) is required.
-4. **Variation-after-projection (VAP) / chemical-potential and dipole control:** Optimizing $(\mathcal{T},\Lambda)$ in the presence of $P^{NJ\pi}$ (rather than project-after-CC) and enforcing $\langle Q_{10}\rangle=0$ and $\langle N\rangle=N_0$ inside odd-$A$ projected states (`Q10=-0.661`, `N_bcc=5.52` in Sec. 5.2).
+1. **Disentanglement truncation $W_{>2}$:** Truncating $W$ at $W_{\le 2}$ dominates projected errors (`25%–44%` kernel errors near $\varphi=\pi/2$), causes slow $n_\varphi$ drift (`-0.058` on `E_LR` from `12→16`), and produces erratic odd-$A$ $S_{\mathrm{doublet}}$ spikes (`-818.5`, `-1615.8`). Scalable inclusion of $W_3$ or nonperturbative disentanglement beyond $M=16$ is essential.
+2. **Valence $\Delta j=3$ octupole shells, balanced odd-$A$ references, and multi-reference PGCM-BCC shape mixing:** As shown in Sec. 5.2, single-reference projection with $\langle Q_{10}\rangle=0$ fails in the small $\{0s_{1/2},0p_{1/2},0p_{3/2},0d_{3/2}\}$ model because $Q_{30}$ cannot directly couple $0s_{1/2}$ and $0p_{1/2}$, while adding an intentional dipole constraint $Q_{10}\neq 0$ leaves $\Delta E$ and $S_{\mathrm{doublet}}$ strongly sensitive to $Q_{10}$. Actinide spaces with $\Delta j=3$ intruder pairs (e.g., $g_{9/2}\text{--}j_{15/2}$) and multi-reference PGCM-BCC mixing across $(Q_{20}, Q_{30})$ (shown by MR-CDFT `2507.01369` to reduce $^{225}\mathrm{Ra}$ Schiff moments by factors of two to four) remain open.
+3. **Polynomial scaling & heavy actinide model spaces:** Full $^{225}\mathrm{Ra}$ requires $e_{\max}\ge 12\text{--}14$ with broken parity, broken $U(1)$, broken $SO(3)$, and NO2B chiral $NN+3N$ forces (compare `2608.28091` on $^{238}\mathrm{U}$ and `2612.26264` on Ne); storing and contracting 4-index $W_2, W_3$ tensors on a $(\varphi,\beta,\Theta)$ mesh requires axial/block-sparse compression and HPC parallelization beyond our prototype.
+4. **Variation-after-projection (VAP) and correlated constraints:** Optimizing $(\mathcal{T},\Lambda)$ in the presence of $P^{NJ\pi}$ (rather than project-after-CC) to suppress reference-state $(Q_{10}, q_3)$ sensitivity and control correlated particle number ($N_{\mathrm{bcc}}\approx 5.5\text{--}6.1$ in odd-$A$ unprojected BCCSD).
 5. **Realistic chiral $V_{PT}$ and triples/correlations:** Adding realistic $P$-odd/$T$-odd chiral $\pi NN$ and contact interactions, two-body Schiff/dipole currents, triaxial/cranking degrees of freedom, and coherent triples corrections (cf. `2611.20108`).
