@@ -1,0 +1,18 @@
+{
+  "source": "Ireland, Bragg & Collins, J. Fluid Mech. 796, 659-711 (2016); arXiv:1507.07022, Fig. 25 & Fig. 19a (Fr = 0.052)",
+  "calibration_c2": {
+    "x_tick_resid_dec": 2.2184339050212998e-06,
+    "y_tick_resid": 2.470078091926231e-07,
+    "x_left_r_eta": 0.5000031239053302
+  },
+  "calibration_c4": {
+    "x_tick_resid_dec": 2.2184339050212998e-06,
+    "y_tick_resid": 2.470078091926231e-07,
+    "x_left_r_eta": 0.5000031239053302
+  },
+  "calibration_fig19a_wrel_c2": {
+    "x_tick_resid_dec": 3.6710643722681624e-06,
+    "y_tick_resid": 8.326672684688674e-17
+  },
+  "n_curves_per_panel": 16
+}

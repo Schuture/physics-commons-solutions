@@ -1,0 +1,8 @@
+{
+  "N": 64, "nu": 0.03, "Re_lambda": 32.429046, "E_mean": 1.49744819e+00, "eps_mean": 4.73830224e-01,
+  "eta": 8.68830886e-02, "tau_eta": 2.51622369e-01, "tau_p": 2.63800763e-01, "St_actual": 1.048399, "Fr_actual": 0.010735,
+  "ell_g_over_eta": 102.391381, "Np": 8192, "n_samp": 100, "T_pwarm": 4.5000, "T_prod": 9.0000,
+  "C0_sig_horiz": 4.91172561e-01, "C0_sig_3d": 1.01340371e+00, "C0_fluid_horiz": 6.28840574e+00, "C0_fluid_3d": 1.58129908e+01,
+  "sig_horiz_tau_p2": 3.41811123e-02, "F4_sig11": 3.512657, "F4_sig12": 4.395700, "F4_s11": 3.723375, "F4_s12": 4.563834,
+  "n_slings": 0, "sling_rate_per_taup": 0.00000000e+00, "wall_seconds": 521.83
+}
