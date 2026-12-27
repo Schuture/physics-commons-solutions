@@ -36,7 +36,7 @@ def model_records(summary, classes):
 def fit_table(summary, classes):
     def fit(s):
         return f"{s['beta']:.2f} [{s['ci_lo']:.2f}, {s['ci_hi']:.2f}] ({s['n']})"
-    headers = ["Model", "Class", "Configs", "10⁴ F&gt;", "10⁴ F&lt;",
+    headers = ["Model", "Class", "Configs", r"$10^4\mathcal F_{>}$", r"$10^4\mathcal F_{<}$",
                "Primary β [95% CI] (modes)", "Wider β [95% CI] (modes)"]
     return table(headers, [
         [a, c, r["n_cfgs"], f"{1e4*r['F_gen_0.5w0']:.3f}", f"{1e4*r['F_ult_0.5w0']:.3f}",
@@ -199,7 +199,8 @@ def main():
             for w in (PRIMARY, WIDE, "[0.01,0.45]", "[0.05,0.55]"):
                 comparison(summary, a, b, c, w)
     checks = json.loads((HERE / "data/window_checks.json").read_text())
-    tables = {"participation": participation_table(checks), "fits": fit_table(summary, CLASSES[:2]), "primary": contrast_table(summary, PRIMARY),
+    tables = {"participation": participation_table(checks), "fits": fit_table(summary, CLASSES[:2]),
+              "primary": contrast_table(summary, PRIMARY),
               "wide": contrast_table(summary, WIDE), "lower": lower_windows(summary),
               "selections": fit_table(summary, CLASSES[2:]), "stability": status_table(summary)}
     doc = (HERE / "solution.md").read_text()

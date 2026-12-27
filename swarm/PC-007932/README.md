@@ -17,7 +17,7 @@ On $[0.05,0.70]\,\omega_0$, four pairs have 95% intervals excluding zero and nom
 | polynomial − m=2 | −0.318 | −0.432 |
 | m=∞ − KA-LJ | +0.037 | +0.089 |
 
-Polynomial minus m=2 is borderline in SM alone. See §§3.2–3.4 for every interval and KS result. KS reference values treat modes as independent and are unadjusted. A phonon-hybridization explanation remains untested for every pair. The large-system asymptotic exponent remains open.
+Polynomial minus m=2 is borderline in SM alone. Its 95% interval includes zero when shared simulation seeds are resampled jointly. Under that check, the intervals for the first four pairs still exclude zero in both classes. See §§3.2–3.4 for every interval and KS result. KS reference values treat modes as independent and are unadjusted. A phonon-hybridization explanation remains untested for every pair. The large-system asymptotic exponent remains open.
 
 The [Fig. 8 caption of Mocanu et al.](https://arxiv.org/pdf/2609.12665v2#page=7) already describes similar frequency dependence below $\omega_0$ for the three fixed-box IPL-12 spectra. The comparison here extends to additional stability classes and to KA-LJ.
 
@@ -39,4 +39,12 @@ python3 verify_windows.py
 python3 make_tables.py --check
 ```
 
-The independent check reads the four primary archives, solves the likelihood score by bisection, checks the 500-draw intervals and repeats the bootstrap with 50,000 draws. The [full summary](data/summary_analysis.json) and [diagnostics](data/window_checks.json) report the underlying estimates. The two $N=3000$ archives are small size checks, excluded from the main contrasts.
+The independent check reads all six archives, solves the likelihood score by bisection and checks all 160 comparison rows. It repeats the bootstrap with 50,000 draws for the 24 main FB and SM contrasts in §§3.2–3.3. The [full summary](data/summary_analysis.json) and [diagnostics](data/window_checks.json) report the underlying estimates. The two $N=3000$ archives are small size checks, excluded from the main contrasts.
+
+## Optional trajectory check
+
+The [archived comparison](data/replay_check.json) covers the first FB and SM states per file. This command builds the C++ engine with GNU C++ and OpenMP in an isolated directory. It recreates the original swap-energy ordering solely for the three primary IPL-12 replays. See §5 of the solution for scope and limitations. The output directory `replay/` must be new.
+
+```bash
+python3 replay_archive.py --models poly m2 minf kalj poly3000 minf3000
+```

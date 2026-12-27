@@ -1,0 +1,92 @@
+{
+  "poly": {
+    "archive": "poly_N1500_Tp0.1.npz",
+    "historical_swap": true,
+    "full": false,
+    "states": 2,
+    "max_abs_differences": {
+      "e_IS": 0.0,
+      "G": 0.0,
+      "K": 0.0,
+      "p": 0.0,
+      "omega_0": 0.0,
+      "m_w": 0.0,
+      "m_pr": 0.0
+    }
+  },
+  "m2": {
+    "archive": "m2_N1500_Tp0.1.npz",
+    "historical_swap": true,
+    "full": false,
+    "states": 2,
+    "max_abs_differences": {
+      "e_IS": 0.0,
+      "G": 0.0,
+      "K": 0.0,
+      "p": 0.0,
+      "omega_0": 0.0,
+      "m_w": 0.0,
+      "m_pr": 0.0
+    }
+  },
+  "minf": {
+    "archive": "minf_N1500_Tp0.1.npz",
+    "historical_swap": true,
+    "full": false,
+    "states": 2,
+    "max_abs_differences": {
+      "e_IS": 0.0,
+      "G": 0.0,
+      "K": 0.0,
+      "p": 0.0,
+      "omega_0": 0.0,
+      "m_w": 0.0,
+      "m_pr": 0.0
+    }
+  },
+  "kalj": {
+    "archive": "kalj_N1000_Tp0.55.npz",
+    "historical_swap": false,
+    "full": false,
+    "states": 2,
+    "max_abs_differences": {
+      "e_IS": 0.0,
+      "G": 0.0,
+      "K": 0.0,
+      "p": 0.0,
+      "omega_0": 0.0,
+      "m_w": 0.0,
+      "m_pr": 0.0
+    }
+  },
+  "poly3000": {
+    "archive": "poly_N3000_Tp0.1.npz",
+    "historical_swap": false,
+    "full": false,
+    "states": 2,
+    "max_abs_differences": {
+      "e_IS": 0.0,
+      "G": 0.0,
+      "K": 0.0,
+      "p": 0.0,
+      "omega_0": 0.0,
+      "m_w": 0.0,
+      "m_pr": 0.0
+    }
+  },
+  "minf3000": {
+    "archive": "minf_N3000_Tp0.1.npz",
+    "historical_swap": false,
+    "full": false,
+    "states": 2,
+    "max_abs_differences": {
+      "e_IS": 0.0,
+      "G": 0.0,
+      "K": 0.0,
+      "p": 0.0,
+      "omega_0": 0.0,
+      "m_w": 0.0,
+      "m_pr": 0.0
+    }
+  }
+}

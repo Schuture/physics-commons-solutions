@@ -5,6 +5,7 @@ This is a separate calculation: no imports from the simulation, analysis, or
 table generator. It uses the likelihood score, not scalar minimization. The
 500-draw comparison uses the published seeds, then extends both streams to
 50,000 draws for the primary-size FB and SM contrasts in the two main windows.
+For these contrasts also resample shared simulation seeds jointly as a check.
 """
 import argparse
 import itertools
@@ -86,6 +87,36 @@ def draws(y, pids, a, b, seed, size, sparse=False):
     return solve_score(sums[take[ok]].sum(axis=1) / total[ok], np.log(b/a))
 
 
+def shared_seed_check(blocks, pairs):
+    """Resample shared seed IDs together and extra seed IDs separately.
+
+    The simulation seed is base_seed + 1000003 * parent_id. The four main
+    files share a base seed. Overlap of the simulation inputs could affect
+    uncertainties even though the models evolve different trajectories.
+    """
+    for (wk, c), models in blocks.items():
+        for m1, m2 in itertools.combinations(models, 2):
+            tag = f"{m1}_vs_{m2}__{c}__{wk}"
+            left, right = models[m1], models[m2]
+            common = min(len(left[0]), len(right[0]))
+            total = max(len(left[0]), len(right[0]))
+            paired = np.random.default_rng(103).integers(common, size=(B, common))
+            take = paired
+            if total > common:
+                extra = np.random.default_rng(104).integers(common, total, size=(B, total-common))
+                take = np.column_stack([paired, extra])
+
+            def estimates(stats):
+                counts, sums, width = stats
+                indices = take[:, :len(counts)]
+                n = counts[indices].sum(axis=1)
+                assert np.all(n >= 5)
+                return solve_score(sums[indices].sum(axis=1) / n, width)
+
+            diff = estimates(left) - estimates(right)
+            pairs[tag]["ci95_shared_seeds_50000"] = np.percentile(diff, [2.5, 97.5]).tolist()
+
+
 def ks_stat(x1, x2):
     """Explicit supremum over the pooled empirical support, including ties."""
     grid = np.union1d(x1, x2)
@@ -94,8 +125,9 @@ def ks_stat(x1, x2):
     return float(np.max(np.abs(f1 - f2)))
 
 
-def check_model(filename, summary, samples):
+def check_model(filename, summary, samples, blocks):
     meta, cols, y, npr = read_arrays(filename)
+    assert meta["seed"] == 100000
     model = f"{meta['model']}_N{meta['N']}"
     stored = summary["datasets"][model]
     audit = {}
@@ -155,6 +187,11 @@ def check_model(filename, summary, samples):
             stat["fits"][wk] = check
             samples.setdefault((wk, c), {})[model] = (
                 x, beta, draws(w, p, a, b, 101, B), draws(w, p, a, b, 102, B))
+            pid = p[(w >= a) & (w <= b)].astype(int)
+            size = meta["parents"]
+            blocks.setdefault((wk, c), {})[model] = (
+                np.bincount(pid, minlength=size),
+                np.bincount(pid, weights=np.log(b/x), minlength=size), np.log(b/a))
         audit[c] = stat
     return model, audit
 
@@ -293,10 +330,11 @@ def main():
     parser.add_argument("--write", action="store_true", help="save the diagnostics instead of comparing")
     args = parser.parse_args()
     summary = json.loads((DATA / "summary_analysis.json").read_text())
-    samples = {}
-    diagnostics = dict(check_model(file, summary, samples) for file in FILES)
+    samples, blocks = {}, {}
+    diagnostics = dict(check_model(file, summary, samples, blocks) for file in FILES)
     pairs = contrasts(summary, samples)
     assert len(pairs) == 24
+    shared_seed_check(blocks, pairs)
     other = contrasts(summary, other_samples(summary, FILES, primary=True))
     larger = contrasts(summary, other_samples(summary, LARGER, primary=False))
     assert len(other) == 120 and len(larger) == 16
@@ -315,9 +353,9 @@ def main():
             rows = [r for k, r in pairs.items() if k.endswith(f"__{c}__{key(a,b)}")]
             assert len(rows) == 6
             counts = [sum(not r[field][0] <= 0 <= r[field][1] for r in rows)
-                      for field in ("ci95_500", "ci95_50000")]
+                      for field in ("ci95_500", "ci95_50000", "ci95_shared_seeds_50000")]
             print(f"{key(a,b)} {c}: intervals excluding zero {counts[0]}/6 (500), "
-                  f"{counts[1]}/6 ({B})")
+                  f"{counts[1]}/6 ({B}), {counts[2]}/6 ({B} shared seeds)")
 
 
 if __name__ == "__main__":

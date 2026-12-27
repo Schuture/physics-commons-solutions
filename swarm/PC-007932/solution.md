@@ -14,7 +14,7 @@
 
 ### 2.1 What is held fixed
 
-For each parent we sampled successive ordinary molecular dynamics (MD) segments with velocities redrawn before each segment. Each endpoint was quenched in a cubic box and that same FB state was then relaxed with respect to box shape at fixed volume. Different models use separate parent samples. The paired FB and SM states within a model share a starting configuration.
+For each parent we sampled successive ordinary molecular dynamics (MD) segments with velocities redrawn before each segment. Each endpoint was quenched in a cubic box and that same FB state was then relaxed with respect to box shape at fixed volume. The FB and SM states at an endpoint form a pair. Each model evolves its own parent trajectories. The primary runs use the same sequence of simulation seeds across models, so common random inputs could correlate the estimates (§3.4).
 
 | Model (code) | N | Density | $T_p$ | Parent preparation | Parents × segments | FB / SM states |
 |---|---:|---:|---:|---|---:|---:|
@@ -41,7 +41,7 @@ where $T_2=(1-x^2)^2$ and $T_\infty=\exp[x/(2(x-1))]$. All vanish beyond the cut
 * **FB** requires particle stability at fixed box. The analysis excludes configurations with a computed non-translational eigenvalue of the particle Hessian $H_{rr}$ below $-10^{-7}$. None of the 2,208 primary FB and SM records was flagged. This is a check of the computed low modes. Some frequencies are stored as zero and are excluded. FB permits residual shear stress and negative curvature under box deformation.
 * **Extended-Hessian selections** use the five traceless symmetric shear strains $E_a$ with $\mathrm{tr}(E_aE_b)=\delta_{ab}$. For a positive particle block on the non-translational subspace, eliminating the particles gives $M_{\rm lin}=H_{ss}^{\rm lin}-H_{rs}^{T}H_{rr}^{+}H_{rs}$. This is the Schur complement governing the extra negative directions. Numerically the solve projects out translations and uses a small diagonal shift (`run_factorial.py`). For the volume-preserving convention $M_{\rm VP}=M_{\rm lin}-pV I_5$, since $\det(I+tE_a)=1-t^2/2+O(t^3)$. Equivalently, add $pV$ to the energy before taking the linear-strain Hessian at the reference pressure. The two shear blocks divided by $2V$ differ by $p/2$. `EH_lin5+` and `EH_VP5+` retain FB states with no negative eigenvalue in the indicated block. A negative sign denotes at least one negative direction. These are curvature selections on FB states with possible residual stress.
 * **SM** minimizes particle coordinates and all five box-shape degrees of freedom at fixed volume and also requires a nonnegative VP shear block. The target maximum residual deviatoric stress component was $10^{-9}$. The largest recorded value was $2.06\times10^{-9}$ (§5). This relaxation is distinct from selecting FB states by their curvature.
-* **Branch selections** use athermal quasistatic shear (AQS) on subsets of FB states. Simple (S) and pure (P) shear are applied separately and reversed. A return mean-square displacement below $10^{-6}$ after removing center-of-mass motion defines true (T), otherwise fictitious (F). `ST_PT` and `SF_PF` denote the intersections. They test reversibility over a path. They do not impose stress minimization on the measured configurations.
+* **Branch selections** use athermal quasistatic shear (AQS) on subsets of FB states. Separate simple (S) and pure (P) paths drive the three off-diagonal or two independent diagonal deviatoric stress components toward zero, respectively. The code uses a forward step cap of 0.002 and then returns the box to its original shape, minimizing particle positions at each step. A return mean-square displacement below $10^{-6}$ after removing center-of-mass motion defines true (T), otherwise fictitious (F). `ST_PT` and `SF_PF` denote the intersections. They test reversibility over a path. They do not impose stress minimization on the measured configurations.
 
 ### 2.3 From modes to exponents
 
@@ -51,7 +51,7 @@ $$
 PR=\frac{(\sum_i|\mathbf e_i|^2)^2}{N\sum_i|\mathbf e_i|^4}.
 $$
 
-We use positive-frequency modes with $N\,PR>2$ as a proxy for the quasilocalized spectrum (the `gen` sample in the code). This removes ultralocal motion while retaining extended and possibly mixed modes. Define $\mathcal F_>(t)$ and $\mathcal F_<(t)$ as the counts with $0<y<t$ and respectively $N\,PR>2$ or $\le2$, divided by $3(N-1)n_{\rm cfg}$. These are fractions of the nominal non-translational spectrum. Their values compare prevalence in scaled frequency units. They are not estimates of a common dimensional prefactor. The smallest per-configuration maximum stored $y$ exceeds 1.11, above the fitted windows.
+We use positive-frequency modes with $N\,PR>2$ as a proxy for the quasilocalized spectrum (the `gen` sample in the code). This removes ultralocal motion while retaining extended and possibly mixed modes. Define $\mathcal F_>(t)$ and $\mathcal F_<(t)$ as the counts with $0<y<t$ and respectively $N\,PR>2$ or $\le2$, divided by $3(N-1)n_{\rm cfg}$. These are fractions of the nominal non-translational spectrum. Their values compare prevalence in scaled frequency units. They are not estimates of a common dimensional prefactor. For every primary configuration the highest stored $y$ exceeds 1.11, above the fitted windows.
 
 On $a\le y\le b$, condition on the observed count $n$ and fit a truncated density proportional to $y^\beta$ using
 
@@ -72,7 +72,7 @@ The numerical search is bounded by $-0.5\le\beta\le15$ and requires five modes. 
 The primary window is $[0.01,0.50]\,\omega_0$ and the wider window is $[0.05,0.70]\,\omega_0$. Both cumulative fractions are evaluated at $y=0.50$. Parentheses give numbers of modes used in the fits.
 
 <!-- fits -->
-| Model | Class | Configs | 10⁴ F&gt; | 10⁴ F&lt; | Primary β [95% CI] (modes) | Wider β [95% CI] (modes) |
+| Model | Class | Configs | $10^4\mathcal F_{>}$ | $10^4\mathcal F_{<}$ | Primary β [95% CI] (modes) | Wider β [95% CI] (modes) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | polynomial | FB | 360 | 2.502 | 0.111 | 3.78 [3.38, 4.23] (405) | 3.55 [3.35, 3.82] (1829) |
 | polynomial | SM | 360 | 2.045 | 0.074 | 4.35 [4.01, 4.77] (331) | 3.95 [3.75, 4.22] (1739) |
@@ -88,7 +88,7 @@ All four SM point estimates in the primary window exceed their FB counterparts b
 
 ### 3.2 Primary window $[0.01,0.50]\,\omega_0$
 
-Each pair is ordered as A minus B for $\Delta\hat\beta$. The last column is the reverse ratio $\mathcal F_{>,B}(0.50)/\mathcal F_{>,A}(0.50)$. The first three pairs compare IPL-12 cutoffs under the common preparation protocol. The last three use the separate KA-LJ sample.
+Each pair is ordered as A minus B for $\Delta\hat\beta$. The last column is the reverse ratio $\mathcal F_{>,B}(0.50)/\mathcal F_{>,A}(0.50)$. The first three pairs compare IPL-12 cutoffs under the common preparation protocol (§2.1). The last three use the separate KA-LJ sample.
 
 <!-- primary -->
 | A − B | Class | Modes A / B | Δβ [95% CI] | z | KS D | KS p | F(B) / F(A) |
@@ -136,7 +136,9 @@ Four pairs have positive difference intervals and nominal KS $p<0.05$ in **both*
 
 ### 3.4 Window and participation checks
 
-**Bootstrap precision.** An [independent calculation from the mode archives](verify_windows.py) solves the likelihood score by bisection. It reproduces the 500-draw comparisons and extends the same parent draws to 50,000. Every interval retains its original zero-inclusion status in §§3.2–3.3. For SM, the primary $m=2$ minus $m=\infty$ interval becomes $[-0.244,+1.466]$, and the wider polynomial minus $m=2$ interval becomes $[-0.875,-0.034]$. Extra draws reduce Monte Carlo variation of the interval endpoints without increasing the number of independent glasses. Both sets are in [window_checks.json](data/window_checks.json).
+**Bootstrap precision.** An [independent calculation from the mode archives](verify_windows.py) solves the likelihood score by bisection. It reproduces the 500-draw comparisons and extends the same parent draws to 50,000. The same intervals in §§3.2–3.3 contain zero with either draw count. For SM, the primary $m=2$ minus $m=\infty$ interval becomes $[-0.244,+1.466]$, and the wider polynomial minus $m=2$ interval becomes $[-0.875,-0.034]$. Extra draws reduce Monte Carlo variation of the interval endpoints without increasing the number of independent glasses. Both sets are in [window_checks.json](data/window_checks.json).
+
+**Shared simulation seeds.** The tables resample the two models independently. For a sensitivity check, we used 50,000 draws that resample common parent seed IDs jointly within each pair. All primary runs assign seed $100000+1000003j$ to parent $j$, starting at $j=0$. For a pair with 12 and 18 parents, the 12 common IDs are drawn together and the six remaining IDs are drawn separately with replacement. For equal counts, all IDs are drawn together. The same seed can initialize different trajectories and gives no assurance of matched annealing. All 12 primary intervals still contain zero. The four wider-window pairs identified in §3.3 still exclude zero in both classes. The borderline SM interval for polynomial minus $m=2$ now spans $[-0.909,+0.013]$ (field `ci95_shared_seeds_50000`). Whether this interval excludes zero depends on the resampling scheme.
 
 **Which frequencies enter?** None of the retained primary FB or SM modes lies in $[0.01,0.05)\,\omega_0$. For either upper limit (0.50 or 0.70), changing only the lower bound between 0.01 and 0.05 alters the likelihood normalization and moves each estimate by less than 0.0011. The wider fit adds many modes at the upper end.
 
@@ -155,7 +157,7 @@ Four pairs have positive difference intervals and nominal KS $p<0.05$ in **both*
 | KA-LJ | SM | 0/207 | 6/263 | 36/429 | 3.49 | 3.34 | 2.70 |
 <!-- /participation -->
 
-The diagnostic bins include the left edge and exclude the right. For IPL-12 the two upper cuts coincide. For KA-LJ ($N=1000$), $N\,PR\le300$ means $PR\le0.30$. The stricter $PR\le0.20$ cut removes 320 of 939 wider-window FB modes there and reduces the fitted exponent from 3.17 to 2.33. Removing high-participation modes can select against the high-frequency part of the window. These refits illustrate selection sensitivity, with no inference about a phonon-corrected exponent.
+The bins include their left edge and exclude their right edge. No retained FB or SM modes fall exactly on those boundaries. For IPL-12 the two upper cuts coincide. For KA-LJ ($N=1000$), $N\,PR\le300$ means $PR\le0.30$. The stricter $PR\le0.20$ cut removes 320 of 939 wider-window FB modes there and reduces the fitted exponent from 3.17 to 2.33. Removing high-participation modes can select against the high-frequency part of the window. These refits illustrate selection sensitivity, with no inference about a phonon-corrected exponent.
 
 Varying the **lower** participation cut to $N\,PR>1+\varepsilon$ for $\varepsilon=0.5,1,2,5,10$ moves primary FB/SM estimates by at most 0.27 relative to $\varepsilon=1$ (`pr_sensitivity` in the [summary](data/summary_analysis.json)).
 
@@ -192,7 +194,7 @@ The bulk modulus $K$, shear modulus $G$ and pressure $p$ below are FB means. Neg
 The VP criterion flags two polynomial and three $m=\infty$ configurations at fixed box. Within each of those two models the linear criterion flags just one. These five cases provide too few examples to estimate an unstable-subset tail. Ordering the IPL-12 samples by increasing FB $\mathcal F_>(0.50)$ gives $m=2$, polynomial, $m=\infty$. The fraction true under both shears falls across these three samples and the fraction fictitious under both rises. KA-LJ breaks both orderings. These fractions do not establish a monotonic law or causal mechanism.
 
 <!-- selections -->
-| Model | Class | Configs | 10⁴ F&gt; | 10⁴ F&lt; | Primary β [95% CI] (modes) | Wider β [95% CI] (modes) |
+| Model | Class | Configs | $10^4\mathcal F_{>}$ | $10^4\mathcal F_{<}$ | Primary β [95% CI] (modes) | Wider β [95% CI] (modes) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | polynomial | EH_lin5+ | 359 | 2.502 | 0.105 | 3.83 [3.47, 4.24] (404) | 3.56 [3.37, 3.82] (1826) |
 | polynomial | EH_VP5+ | 358 | 2.497 | 0.106 | 3.89 [3.48, 4.37] (402) | 3.58 [3.38, 3.83] (1822) |
@@ -212,15 +214,17 @@ The VP criterion flags two polynomial and three $m=\infty$ configurations at fix
 | KA-LJ | SF_PF | 10 | 5.672 | 0.000 | 2.61 [1.31, 4.76] (17) | 2.57 [2.11, 3.24] (58) |
 <!-- /selections -->
 
-The EH selections overlap almost completely with FB. The AQS intersections have only 8–59 configurations and may sample very few parents. Their uncertainties can be much larger than those of the primary FB/SM contrasts. The [pairwise table](data/pairwise.csv) includes all six pairs for each of these four selections as well as FB and SM. In the primary window the nominal KS $p$ for $m=2$ versus KA-LJ reaches 0.172 for `ST_PT`. Pairwise intervals for these exploratory subsets are conditional on parents represented in the subset and on bootstrap fits with at least five modes.
+The EH selections overlap almost completely with FB. The AQS intersections have only 8–59 configurations from 6–18 parents. Their uncertainties can be much larger than those of the primary FB/SM contrasts. The [pairwise table](data/pairwise.csv) includes all six pairs for each of these four selections as well as FB and SM. For these four additional selections all 24 primary-window difference intervals include zero. The smallest nominal KS $p$ among them is 0.172 for $m=2$ versus KA-LJ in `ST_PT`. Intervals for these exploratory subsets are conditional on the parents represented in the subset. We discard bootstrap fits with fewer than five modes and pair the remaining draws in order up to the shorter list.
 
 ### 3.6 Finite-size check
 
-At $N=3000$ the polynomial and $m=\infty$ samples each have three parents and four segments per parent. Both use 4,000 preparation steps and 100-step segments with the corrected swap algorithm. At $y=0.50$ the filtered counts (FB, SM) are (7, 5) for polynomial and (17, 15) for $m=\infty$. The corresponding $\mathcal F_>$ values are $(6.48,4.63)\times10^{-5}$ and $(1.57,1.39)\times10^{-4}$. This measures prevalence in a small sample. With so few parents, intervals from resampling them, especially after dropping draws with fewer than five modes, cannot support a size extrapolation. The contrasts in §§3.1–3.5 refer exclusively to $N=1500$ IPL-12 and $N=1000$ KA-LJ.
+At $N=3000$ the polynomial and $m=\infty$ samples each have three parents and four segments per parent. Both use 4,000 preparation steps and 100-step segments with the corrected swap algorithm. At $y=0.50$ the filtered counts (FB, SM) are (7, 5) for polynomial and (17, 15) for $m=\infty$. The corresponding $\mathcal F_>$ values are $(6.48,4.63)\times10^{-5}$ and $(1.57,1.39)\times10^{-4}$.
+
+The [same analysis at this size](data/pairwise.csv) gives polynomial minus $m=\infty$ differences of $-2.36\,[-4.79,-0.49]$ in FB and $+5.84\,[+4.40,+6.77]$ in SM on $[0.01,0.50]$. These nominal intervals exclude zero in opposite directions. On $[0.05,0.70]$ they give $+0.05\,[-0.65,+0.77]$ in FB and $+2.16\,[+0.22,+6.68]$ in SM. These estimates are fragile. With three parents each model has at most $3^3=27$ ordered bootstrap samples, including permutations, and draws with fewer than five modes are dropped. The polynomial SM fit at 0.50 uses exactly five modes before resampling. This check cannot resolve a size trend. The contrasts in §§3.1–3.5 refer exclusively to $N=1500$ IPL-12 and $N=1000$ KA-LJ.
 
 ## 4. Literature comparison
 
-**Fixed-box baseline.** [Mocanu et al., arXiv:2609.12665v2, caption to Fig. 8, p. 7](https://arxiv.org/pdf/2609.12665v2#page=7) already report similar frequency dependence below $\omega_0$ for the three **fixed-box IPL-12** models (polynomial, $m=2$, $m=\infty$). At $N=1500$, $T_p=0.10$, $\varepsilon=1$, the caption describes a window-dependent effective slope between four and five in the filtered cumulative scaling plot and a level about twice as high for $m=\infty$. Here $\beta$ parametrizes the density. Similar dependence need not imply equality on every subinterval. The three-model FB comparison serves as a baseline here. **The extension of the exponent comparison relative to Fig. 8 is limited to the additional stability classes (extended-Hessian selections, SM and AQS branches) and the separate KA-LJ model.**
+**Fixed-box baseline.** [Mocanu et al., arXiv:2609.12665v2, caption to Fig. 8, p. 7](https://arxiv.org/pdf/2609.12665v2#page=7) already report similar frequency dependence below $\omega_0$ for the three **fixed-box IPL-12** models (polynomial, $m=2$, $m=\infty$). At $N=1500$, $T_p=0.10$, $\varepsilon=1$, the caption describes a window-dependent effective slope between four and five in the filtered cumulative scaling plot and a level about twice as high for $m=\infty$. Their panels divide the cumulative fraction by fourth and fifth powers of $\omega/\omega_D$, with $\omega_D$ the Debye frequency. Here $\beta$ parametrizes the density fitted in units of $\omega_0$. Similar dependence need not imply equality on every subinterval. The three-model FB comparison serves as a baseline here. **The extension of the exponent comparison relative to Fig. 8 is limited to the additional stability classes (extended-Hessian selections, SM and AQS branches) and the separate KA-LJ model.**
 
 [Chakraborty et al.](https://arxiv.org/html/2412.06475v1) ([journal article](https://doi.org/10.1063/5.0279200)) studied shear stability and elastic branches, reporting a steeper, approximately $\omega^{6.5}$ spectrum after shear relaxation. Their 3D KA-LJ systems were prepared at zero pressure. Our KA-LJ states are at fixed density, with a nonzero mean pressure and a strong dependence of the SM fit on the window. [Lerner and Bouchbinder](https://arxiv.org/abs/2405.07851v2) tested heterogeneous-elasticity predictions in finite-dimensional glasses. Their [two-dimensional study](https://arxiv.org/abs/2208.05725v2) emphasizes preparation and size dependence. The [mean-field analysis of Pettinari, Lerner and Düring](https://arxiv.org/abs/2611.27564v1) distinguishes the glassy phase from its boundary. It cannot settle this finite-dimensional comparison.
 
@@ -244,9 +248,17 @@ python3 make_tables.py
 python3 make_tables.py --check
 ```
 
-[analyze_factorial.py](analyze_factorial.py) reads the six archived `.npz` files in `data/` and uses [stats_tools.py](stats_tools.py) for fits, intervals and nominal tests. It regenerates [summary_analysis.json](data/summary_analysis.json) and Figures 1–4. [verify_windows.py](verify_windows.py) independently checks the two main windows, writes the 50,000-draw and selection checks with `--write`, and tests the saved diagnostics when run without arguments. [make_tables.py](make_tables.py) renders Figure 5, the numerical tables, the `pairwise` field of [result.json](result.json) and [pairwise.csv](data/pairwise.csv). Use `--check` alone to compare these with the saved summary. Unavailable estimates in the summary are `null`. One-sample KS reference values in that file additionally ignore estimation of the fitted exponent.
+[analyze_factorial.py](analyze_factorial.py) reads the six archived `.npz` files in `data/` and uses [stats_tools.py](stats_tools.py) for fits, intervals and nominal tests. It regenerates [summary_analysis.json](data/summary_analysis.json) and Figures 1–4. [verify_windows.py](verify_windows.py) checks all 160 pairwise rows using the six mode files. It also checks the paired convergence records. With `--write` it saves the 50,000-draw results for the 24 main comparisons and the participation and residual diagnostics. Without arguments it checks these against the saved values. [make_tables.py](make_tables.py) renders Figure 5, the numerical tables, the `pairwise` field of [result.json](result.json) and [pairwise.csv](data/pairwise.csv). Use `make_tables.py --check` to check the tables, CSV and numerical contrasts against the saved summary. Unavailable estimates are `null` in JSON and empty in CSV. For example, only two modes pass the $[0.01,0.45]$ cut in polynomial SM at $N=3000$, below the five-mode minimum. The one-sample KS reference values in `summary_analysis.json` additionally ignore estimation of the fitted exponent.
 
-**Simulation provenance.** The recorded run arguments are stored as JSON in the `meta` field of each archive. The C++ engine, [simulation driver](run_factorial.py), [extra checks](run_extra_checks.py), [dynamics calibration](calibrate_dynamics.py) and [calibration data](calibration.json) document the preparation and numerical tests. Reproducing the statistical results uses the archived frequencies, participation ratios and configuration records. Running fresh simulations with the corrected engine will sample different IPL-12 parents.
+**Simulation provenance.** The recorded run arguments are stored as JSON in the `meta` field of each archive. The C++ engine, [simulation driver](run_factorial.py), [extra checks](run_extra_checks.py), [dynamics calibration](calibrate_dynamics.py) and [calibration data](calibration.json) document the preparation and numerical tests. Reproducing the statistical results uses the archived frequencies, participation ratios and configuration records. Fresh simulations with the corrected engine will sample different $N=1500$ IPL-12 parents.
+
+**Trajectory spot check.** [replay_archive.py](replay_archive.py) reruns the first segment of parent 0 in each archive with one worker, omitting AQS. For the three primary IPL-12 archives only, it reconstructs the historical swap order in an isolated build. The other archives use the supplied engine unchanged. All 12 checked states (one FB and one SM per archive) matched at stored precision in energy per particle, $K$, $G$, $p$, $\omega_0$, frequencies and participation ratios ([comparison](data/replay_check.json)). This check covers a single endpoint per archive. It does not measure the sampling bias. Individual trajectories can vary across compiler and hardware combinations.
+
+The optional command below creates a new `replay/` directory, including `comparison.json`. It requires a C++17 compiler with OpenMP.
+
+```bash
+python3 replay_archive.py --models poly m2 minf kalj poly3000 minf3000
+```
 
 The small finite-difference checks are optional. From the same directory run
 
