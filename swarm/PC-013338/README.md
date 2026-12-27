@@ -1,0 +1,7 @@
+# PC-13338: Ulysses composition contrast near closed fields: PFSS back-mapping uncertainty and a model-dependent interchange-reconnection estimate
+
+For 1993–2003 ICME-filtered Ulysses daily data (N=3,452) within 25 Mm of the open–closed boundary, strong (>100 G) versus weak (<30 G) closed-field median ratios stay above 1 in 18 static-PFSS ensemble members (KPVT/MDI: O7+/O6+ 1.44–2.11×, Fe/O 1.24–1.36×; WSO, using its P85/P50 quantile contrast: 1.59–1.89× and 1.33–1.39×). At matched open-flux expansion factor and source-surface radius 2.5 R_sun or polarity-optimal, the O7+/O6+ contrast largely disappears (0.80–1.07×) while Fe/O excess mostly persists (1.07–1.44×; MDI at 2.5 R_sun is not significant, p=0.088). A two-component mixing model, assuming open flux has the deep-coronal-hole Fe/O and closed loops Fe/O=0.17, gives a nominal closed-loop fraction of about 0.22–0.26 in strong-field-adjacent wind versus 0.04–0.10 in weak-field-adjacent wind.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13338
+
+Limits: Closed and open photospheric field strengths are strongly collinear (correlation 0.905), and matched strong-field pairs still have much stronger open-footpoint fields, so the mixing fractions are not a unique attribution (full Fe-based sensitivity 0.13–0.37; oxygen-based values vary more widely with model choice). At source-surface radii 1.5–2.0 R_sun the matched O7+/O6+ contrast persists (1.32–1.54×), and the 1D freeze-in calculation uses prescribed coronal temperature and density scalings.
