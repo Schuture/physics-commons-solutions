@@ -70,7 +70,37 @@ def main():
         assert len(neg_coeffs) >= 1
     print("PASS: N=4 Subcase A odd m=3,5,7 all yield negative coefficients in h(x), hence in G(c).")
 
-    # 6. General exact identity for MWC-squared with symbolic n=1,2,3
+    # 6. Subcase B symbolic check for 1 <= q1 < q2 <= 7
+    t = sp.Symbol("t")
+    for q1 in range(1, 8):
+        for q2 in range(q1 + 1, 8):
+            d = sp.gcd(1 + t**q1, 1 + t**q2)
+            deg_d = sp.Poly(d, t).degree()
+            if deg_d >= 1:
+                g_q = sp.gcd(q1, q2)
+                assert (q1 // g_q) % 2 == 1 and (q2 // g_q) % 2 == 1
+                assert sp.expand(d - (1 + t**g_q)) == 0
+                assert q2 - deg_d >= 2 * deg_d
+    print("PASS: N=4 Subcase B verified symbolically for all 1 <= q1 < q2 <= 7.")
+
+    # 7. Exhaustive symbolic check of N=5 (0 < P_min < P_max < 1) for D=2..6, 1 <= j < D
+    # WLOG Z_OFF = 1 + c^D, Z_ON = b0 + b1*c^j + b2*c^D with b0, b1, b2 > 0;
+    # p = Z_OFF + Z_ON divides Z_OFF*Z_ON iff rem(Z_OFF*Z_ON, p) == 0 identically in c.
+    b0_5, b1_5, b2_5 = sp.symbols("b0_5 b1_5 b2_5", positive=True)
+    n5_pairs = 0
+    for D in range(2, 7):
+        for j in range(1, D):
+            Z_off_5 = 1 + c**D
+            Z_on_5 = b0_5 + b1_5 * c**j + b2_5 * c**D
+            p_5 = Z_off_5 + Z_on_5
+            rem_5 = sp.rem(Z_off_5 * Z_on_5, p_5, c)
+            coeffs_5 = [sp.together(cf) for cf in sp.Poly(rem_5, c).all_coeffs()]
+            sols_5 = sp.solve(coeffs_5, [b0_5, b1_5, b2_5], dict=True)
+            assert len(sols_5) == 0, f"Unexpected positive N=5 solution at D={D}, j={j}: {sols_5}"
+            n5_pairs += 1
+    print(f"PASS: N=5 (0<P_min<P_max<1) impossibility verified symbolically for all {n5_pairs} pairs (D=2..6, 1<=j<D).")
+
+    # 8. General exact identity for MWC-squared with symbolic n=1,2,3
     a = sp.Symbol("a", positive=True)
     for n in [1, 2, 3]:
         zo = (1 + c)**n

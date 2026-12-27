@@ -7,6 +7,7 @@ checks general finite-b 4-state EQ models (n in {0,1} and n in {0,1,2,3} with
 80-digit mpmath exactness, and saves results_summary.json.
 """
 import json
+import os
 from math import comb
 import numpy as np
 import mpmath as mp
@@ -129,6 +130,7 @@ def analyze_eq_exact_pi(Q, log_w, occ, on_mask, c, tau_grid=None):
                 Ss[b, a] = val
             Ss[a, a] = Qs[a, a]
         ev, U = np.linalg.eigh(Ss)
+        ev = np.minimum(ev, 0.0)
         # alpha_a = sum_{j in other} pi_j Q_{j, idx[a]} / flux_tot = pi_{idx[a]} * exit_a / flux_tot
         exit_r = Q[np.ix_(idx, other_idx)].sum(axis=1)
         sq_s = np.sqrt(pi[idx])
@@ -452,54 +454,50 @@ def zoller_fig_s2_check():
 
 def check_general_4state_eq_finite_b():
     """Numerically optimize arbitrary 4-state reversible models (K_4 complete graph,
-    2+2 partition, n in {0,1} AND 1+3 partition, n in {0,1,2,3}) with 0<P_min<P_max<1,
-    E=1000, b_min=60 (or b_min=6), confirming impossibility of flat T_C + small Delta_AC."""
+    2+2 partition, n in {0,1}, {0,2}, {0,3}) with 0<P_min<P_max<1, E=1000,
+    confirming impossibility of flat T_C. Fixes la=0 WLOG by rescaling c' = a^(1/D)*c."""
     rng = np.random.default_rng(7)
     E = 1e3
     log_E = np.log(E)
     results = []
     # Case 1: Zoller 4-state class n = (0, 1, 0, 1), OFF={0,1}, ON={2,3}, full K_4 incl diagonals!
-    # In fast-TF limit, T_C^-1(c) = G(c)*(Zo+Zn)/(Zo*Zn) with Zo=1+a*c, Zn=(1/E)*(1+b*c), b=E^2*a.
-    # Let's check exact minimum of log(Tc_max/Tc_min) over ALL g0, g1 > 0, a > 0!
-    lc = np.linspace(-15.0, 5.0, 200)
+    # Fix la = 0 WLOG (rescale c) and g0 = 1 WLOG (rescale tau); midpoint at lc = -log_E.
+    lc1 = np.linspace(-log_E - 14.0, -log_E + 14.0, 400)
     def fast_4state_obj(th):
-        la, lg1 = th  # fix g0 = 1
-        lZo = np.logaddexp(0.0, la + lc)
-        lZn = -log_E + np.logaddexp(0.0, (la + 2.0 * log_E) + lc)
-        lG = np.logaddexp(0.0, lg1 + lc)
+        lg1 = th[0]
+        lZo = np.logaddexp(0.0, lc1)
+        lZn = -log_E + np.logaddexp(0.0, 2.0 * log_E + lc1)
+        lG = np.logaddexp(0.0, lg1 + lc1)
         lZ = np.logaddexp(lZo, lZn)
         lTc = lZo + lZn - lG - lZ
         return float(lTc.max() - lTc.min())
     best = np.inf; best_th = None
     for _ in range(30):
-        res = minimize(fast_4state_obj, rng.uniform(-10, 10, 2), method="Nelder-Mead", options={"maxiter": 1000})
+        res = minimize(fast_4state_obj, rng.uniform(-5, 20, 1), method="Nelder-Mead", options={"maxiter": 1000})
         if res.fun < best:
             best = res.fun; best_th = res.x
     max_over_min = float(np.exp(best))
-    # Analytic formula check: sqrt(E) = 31.62? Wait: at la=0, lg1=log_E, max/min = 250.5!
-    # Wait: what if lg1 = log_E? Check optimal la, lg1!
-    print(f"  General 4-state EQ (n={{0,1}}, 2+2, ALL K_4 edges, fast-TF): best T_C max/min = {max_over_min:.2f} (flatness = {1/max_over_min:.5f}), best_th={best_th}")
+    print(f"  General 4-state EQ (n={{0,1}}, 2+2, ALL K_4 edges, fast-TF): best T_C max/min = {max_over_min:.2f} (flatness = {1/max_over_min:.5f}), best_lg1={best_th[0]:.4f}")
     results.append(dict(case="4-state n in {0,1} (2+2, K_4, E=1000, fast-TF)", max_over_min=max_over_min, flatness=1.0/max_over_min))
 
-    # Case 2: 4-state EQ with n = (0, 2, 0, 2) or (0, 1, 0, 2) etc. with P_min=1/(E+1), P_max=E/(E+1)
-    for occ_off, occ_on in [([0, 1], [0, 1]), ([0, 2], [0, 2]), ([0, 3], [0, 3]), ([0, 1], [0, 1, 2])]:
-        if len(occ_off) + len(occ_on) != 4:
-            continue
-        D = max(max(occ_off), max(occ_on))
-        def obj_gen(th):
-            la = th[0]
-            lg = th[1:]
-            lZo = np.logaddexp(0.0, la + occ_off[1] * lc)
-            lZn = -log_E + np.logaddexp(0.0, (la + 2.0 * log_E) + occ_on[1] * lc)
+    # Case 2: 4-state EQ with n = (0, D, 0, D) for D=1, 2, 3 with P_min=1/(E+1), P_max=E/(E+1)
+    for occ_off, occ_on in [([0, 1], [0, 1]), ([0, 2], [0, 2]), ([0, 3], [0, 3])]:
+        D = occ_off[1]
+        lc_mid = -log_E / D
+        lc = np.linspace(lc_mid - 14.0, lc_mid + 14.0, 400)
+        lZo = np.logaddexp(0.0, D * lc)
+        lZn = -log_E + np.logaddexp(0.0, 2.0 * log_E + D * lc)
+        lZ = np.logaddexp(lZo, lZn)
+        def obj_gen(lg_tail):
+            lg = np.concatenate([[0.0], lg_tail])
             lG = np.full_like(lc, -np.inf)
             for m in range(D + 1):
                 lG = np.logaddexp(lG, lg[m] + m * lc)
-            lZ = np.logaddexp(lZo, lZn)
             lTc = lZo + lZn - lG - lZ
             return float(lTc.max() - lTc.min())
         best_g = np.inf
         for _ in range(30):
-            x0 = np.concatenate([[0.0], rng.uniform(-10, 15, D + 1)])
+            x0 = rng.uniform(-5, 25, D)
             res = minimize(obj_gen, x0, method="Nelder-Mead", options={"maxiter": 1200})
             if res.fun < best_g:
                 best_g = res.fun
@@ -558,7 +556,8 @@ if __name__ == "__main__":
     print("\n=== 4. GENERAL 4-STATE EQ (0<P_min<P_max<1, E=1000) NUMERICAL CHECK ===")
     summary["general_4state_eq"] = check_general_4state_eq_finite_b()
 
-    # Also save f_span for bounded_opt_omega10
-    with open(".tmp/PC-015920/results_summary.json", "w") as f:
+    # Save summary alongside this script
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results_summary.json")
+    with open(out_path, "w") as f:
         json.dump(summary, f, indent=2)
-    print("\nSaved .tmp/PC-015920/results_summary.json")
+    print(f"\nSaved {out_path}")

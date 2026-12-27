@@ -3,6 +3,7 @@ Fixes la=0 (without loss of generality by rescaling c' = a^(1/D) c) in the
 general 4-state EQ checks, and keeps all loops tight (~60s total on 1 CPU core).
 """
 import json
+import os
 from math import comb
 import numpy as np
 import mpmath as mp
@@ -293,6 +294,7 @@ if __name__ == "__main__":
               f"prom=[{r['prom_min']:.2e},{r['prom_max']:.2f}], I_full={r['I_full']:.4f} (V={r['V_full']:.4f}), "
               f"mp_db={r['mpmath_db_err']:.2e}", flush=True)
 
-    with open(".tmp/PC-015920/final_checks.json", "w") as f:
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "final_checks.json")
+    with open(out_path, "w") as f:
         json.dump(data, f, indent=2)
-    print("\nSaved .tmp/PC-015920/final_checks.json")
+    print(f"\nSaved {out_path}")
