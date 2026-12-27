@@ -37,6 +37,7 @@ if __name__ == "__main__":
 import numpy as np
 import sympy as sp
 from scipy.integrate import quad, dblquad
+from scipy.linalg import solve_banded
 from scipy.optimize import root
 from scipy.special import erf, gamma as Gamma
 
@@ -224,6 +225,31 @@ def field_identities():
     }
 
 
+def field_collocation(p, x0, x1, w, u, ramp_cells):
+    """Independent midpoint solve of the continuum equation for 0<x0<x1.
+
+    After using the saddle identity, the nonlocal kernel is (w^2/u) min(z,y)
+    with z and y clipped to [x0,x1]. Collapse each plateau to one node. For
+    increasing nodes z, K_ij=min(z_i,z_j) is the product of the cumulative
+    sum matrix, diag(diff(z)), and its transpose, taking z_previous=0 at
+    the left boundary. K^-1 is therefore a tridiagonal difference operator.
+    Apply K^-1 on the left so this check uses linear memory.
+    """
+    assert 0 < x0 < x1 < 1
+    edges = np.linspace(x0, x1, ramp_cells + 1)
+    z = np.r_[x0, 0.5 * (edges[:-1] + edges[1:]), x1]
+    weights = np.r_[x0, np.diff(edges), 1.0 - x1]
+    inv_dz = 1.0 / np.diff(np.r_[0.0, z])
+    # [p^2 K^-1 + (w^2/u) diag(weights)] phi = K^-1 1
+    band = np.zeros((3, z.size))
+    band[1] = p * p * (inv_dz + np.r_[inv_dz[1:], 0.0]) + (w * w / u) * weights
+    band[0, 1:] = band[2, :-1] = -(p * p) * inv_dz[1:]
+    rhs = np.zeros_like(z)
+    rhs[0] = inv_dz[0]
+    phi = solve_banded((1, 1), band, rhs)
+    return float(weights @ phi)
+
+
 def check_periodic_projection():
     """Check the Fourier projection and the field law, independently of a spin simulation."""
     u = w = 1.0
@@ -296,6 +322,20 @@ def check_periodic_projection():
             # The p=0 column is exact on this grid apart from rounding.
             # Its O(x0^2) diagonal comes from subtracting O(1) terms.
             assert matrix_error < 1.0e-6
+            # Resolve the boundary layer at p_min on two meshes. These cells
+            # discretize the Parisi coordinate x, not the spatial torus.
+            comparison = []
+            for cells in (4 * L, 16 * L):
+                numerical = field_collocation(pmin, x0, x1, w, u, cells)
+                comparison.append(
+                    {
+                        "ramp_cells": cells,
+                        "Xmin_over_L": numerical / L,
+                        "relative_error": abs(numerical / Xmin - 1.0),
+                    }
+                )
+            assert comparison[1]["relative_error"] < comparison[0]["relative_error"]
+            assert comparison[1]["relative_error"] < 2.0e-6
             row = {
                 "L": L,
                 "H": H,
@@ -308,6 +348,7 @@ def check_periodic_projection():
                 "X0_matrix": X0_matrix,
                 "X0_matrix_relative_error": matrix_error,
                 "Xmin_over_L": Xmin / L,
+                "Xmin_collocation": comparison,
                 "X0_times_H_to_two_thirds": X0 * H ** (2.0 / 3.0),
             }
             assert abs(row["X0_times_H_to_two_thirds"] - 6.0 ** (-1.0 / 3.0)) < 1e-12

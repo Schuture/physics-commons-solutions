@@ -53,6 +53,18 @@
               "X0_matrix": 140.8822292863284,
               "X0_matrix_relative_error": 1.1195488980320079e-12,
               "Xmin_over_L": 0.15844867781966296,
+              "Xmin_collocation": [
+                {
+                  "ramp_cells": 256,
+                  "Xmin_over_L": 0.15844449474424674,
+                  "relative_error": 2.6400191366571235e-05
+                },
+                {
+                  "ramp_cells": 1024,
+                  "Xmin_over_L": 0.15844841636690574,
+                  "relative_error": 1.650078503723229e-06
+                }
+              ],
               "X0_times_H_to_two_thirds": 0.5503212081491043
             },
             {
@@ -67,6 +79,18 @@
               "X0_matrix": 2254.11566854276,
               "X0_matrix_relative_error": 1.5957679622147225e-11,
               "Xmin_over_L": 0.15895446003245614,
+              "Xmin_collocation": [
+                {
+                  "ramp_cells": 2048,
+                  "Xmin_over_L": 0.15894978864430803,
+                  "relative_error": 2.9388216896575337e-05
+                },
+                {
+                  "ramp_cells": 8192,
+                  "Xmin_over_L": 0.15895416805848667,
+                  "relative_error": 1.836840371804982e-06
+                }
+              ],
               "X0_times_H_to_two_thirds": 0.5503212081491043,
               "two_size_X0_exponent": 1.3333333333333335
             },
@@ -82,6 +106,18 @@
               "X0_matrix": 36065.85243618621,
               "X0_matrix_relative_error": 4.821531973675519e-08,
               "Xmin_over_L": 0.15910388451464438,
+              "Xmin_collocation": [
+                {
+                  "ramp_cells": 16384,
+                  "Xmin_over_L": 0.1590990265832984,
+                  "relative_error": 3.053307818856599e-05
+                },
+                {
+                  "ramp_cells": 65536,
+                  "Xmin_over_L": 0.15910358088033488,
+                  "relative_error": 1.908402867845105e-06
+                }
+              ],
               "X0_times_H_to_two_thirds": 0.5503212081491045,
               "two_size_X0_exponent": 1.3333333333333335
             }
@@ -102,6 +138,18 @@
               "X0_matrix": 35.22055732154328,
               "X0_matrix_relative_error": 1.709743457922741e-14,
               "Xmin_over_L": 0.14952121284731804,
+              "Xmin_collocation": [
+                {
+                  "ramp_cells": 256,
+                  "Xmin_over_L": 0.14951890913940621,
+                  "relative_error": 1.540723130821764e-05
+                },
+                {
+                  "ramp_cells": 1024,
+                  "Xmin_over_L": 0.14952106886113548,
+                  "relative_error": 9.629816386524936e-07
+                }
+              ],
               "X0_times_H_to_two_thirds": 0.5503212081491045
             },
             {
@@ -116,6 +164,18 @@
               "X0_matrix": 281.7644585734327,
               "X0_matrix_relative_error": 3.873346088312246e-12,
               "Xmin_over_L": 0.14945861786679168,
+              "Xmin_collocation": [
+                {
+                  "ramp_cells": 2048,
+                  "Xmin_over_L": 0.14945599140875232,
+                  "relative_error": 1.757314550909772e-05
+                },
+                {
+                  "ramp_cells": 8192,
+                  "Xmin_over_L": 0.14945845370647456,
+                  "relative_error": 1.0983663535357735e-06
+                }
+              ],
               "X0_times_H_to_two_thirds": 0.5503212081491043,
               "two_size_X0_exponent": 0.9999999999999998
             },
@@ -131,6 +191,18 @@
               "X0_matrix": 2254.11566854276,
               "X0_matrix_relative_error": 1.5957679622147225e-11,
               "Xmin_over_L": 0.14945861786679168,
+              "Xmin_collocation": [
+                {
+                  "ramp_cells": 16384,
+                  "Xmin_over_L": 0.14945595010281432,
+                  "relative_error": 1.784951590910744e-05
+                },
+                {
+                  "ramp_cells": 65536,
+                  "Xmin_over_L": 0.14945845112558923,
+                  "relative_error": 1.1156345806062617e-06
+                }
+              ],
               "X0_times_H_to_two_thirds": 0.5503212081491043,
               "two_size_X0_exponent": 1.0
             }

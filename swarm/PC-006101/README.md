@@ -1,11 +1,13 @@
 # PC-006101 · Nonlinear susceptibility above six dimensions
 
-**Partial result.** Assume full replica symmetry breaking (RSB) at fixed
-$0 < T < T_c$ in $d>6$ and the positive-overlap Gibbs sector. The tree-level
-prediction depends on what is summed.
+**Partial result.** Consider the nearest-neighbour Ising spin glass with
+symmetric bonds in $d>6$ at fixed $0 < T < T_c$. Assume full replica
+symmetry breaking (RSB) in the selected Gibbs sector with $q\ge0$.
+The tree-level prediction depends on what is summed.
 
 * **Side-$L$ window in an infinite system.** Take the system size to infinity
-  before $h\to0^+$, then grow the window. The kernel
+  before $h\to0^+$, then grow the window. Apply the probe and measure
+  magnetization within that window. The kernel
   $\widetilde G(p)\sim (\sqrt u/w)/p$ gives $G(r)\sim r^{-(d-1)}$ and
   $|\chi_3^{\rm win}|\sim L$ with a negative singular contribution.
 * **Whole periodic box.** The sum over all separations selects $p=0$ exactly.

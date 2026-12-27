@@ -2,7 +2,7 @@
 
 ## Summary and Verdict
 
-**Partial result.** Consider the nearest-neighbour Ising spin glass with symmetric bonds in integer dimension $d>6$ at fixed $0 < T < T_c$. Assume full replica symmetry breaking (RSB) with the Parisi overlap distribution in a selected Gibbs state, supported on $q\ge 0$. This assumption specifies the overlap weights more closely than just requiring nonzero local means. Throughout, $\sim$ in scaling statements denotes a leading power up to a nonzero constant.
+**Partial result.** Consider the nearest-neighbour Ising spin glass with symmetric bonds in integer dimension $d>6$ at fixed $0 < T < T_c$. Assume full replica symmetry breaking (RSB) with the Parisi overlap distribution in a selected Gibbs state, supported on $q\ge 0$. This assumption specifies the overlap weights more closely than just requiring nonzero local means. In scaling statements $\sim$ denotes a leading power up to a nonzero constant, and $a\ll b$ means $a/b\to0$.
 
 1. **Window and periodic box.** The tree-level answer $|\chi_3^{\rm win}|\sim L$ with $\chi_3^{\rm win}<0$ is for a **side-$L$ window in an infinite system**. Take the system size to infinity, then $h\to0^+$, then grow the window. The small-momentum kernel $\widetilde G(p)\sim(\sqrt u/w)/p$ gives $G(r)\sim r^{-(d-1)}$.
 
@@ -72,7 +72,9 @@ K(p)=\frac{\left|\sum_{j\in W_L}e^{ip\cdot j}\right|^2}{L^d L_{\rm sys}^d},
 \qquad K(0)=\left(\frac{L}{L_{\rm sys}}\right)^d .
 $$
 
-The weights sum to one by orthogonality. At $L_{\rm sys}=L$ the zero mode has all the weight. Taking $L_{\rm sys}\to\infty$ first at fixed $L$ and positive $h$ makes its individual contribution vanish, since the field-regulated zero-momentum kernel in §2.2 is finite. The remaining modes form a continuum. We then take $h\to0^+$ in the selected state. In this window response the probe and the measured magnetization are restricted to $W_L$. A probe acting everywhere would still sum over sites outside the window. Counting pairs without periodic wrapping gives
+The weights sum to one by orthogonality. At $L_{\rm sys}=L$ the zero mode has all the weight. Taking $L_{\rm sys}\to\infty$ first at fixed $L$ and positive $h$ makes its individual contribution vanish, since the field-regulated zero-momentum kernel in §2.2 is finite. The remaining modes form a continuum. We then take $h\to0^+$ in the selected state.
+
+To measure this window response, keep the selected state and couple a probe $g$ to $\sum_{i\in W_L} S_i$. Differentiate the magnetization per spin of $W_L$ three times at $g=0$. The probe is uniform inside the window. Applying it everywhere and restricting only the measured magnetization would still sum over sites outside the window. Counting pairs without periodic wrapping gives
 
 $$
 \mathcal S_{\rm win}=
@@ -91,7 +93,7 @@ A L\int_{[-1,1]^d}\!d^d y\,
 \frac{\prod_\mu(1-|y_\mu|)}{|y|^{d-1}} .
 $$
 
-The integral is positive and finite. The radial measure cancels the singularity at the origin. Equivalently, lattice shells of unit thickness have $O(|r|^{d-1})$ sites each, so the region $|r|<\epsilon L$ contributes at most $O(\epsilon L)+O(1)$. Away from that region the rescaled sum converges as a Riemann sum. This gives the linear window law.
+The integral is positive and finite. The radial measure cancels the singularity at the origin. Equivalently, lattice shells of unit thickness have $O(|r|^{d-1})$ sites each, so the region $|r|<\epsilon L$ contributes at most $O(\epsilon L)+O(1)$. Away from that region the rescaled sum converges as a Riemann sum. Thus the growing term $-6\beta^3\mathcal S_{\rm win}$ in §1.1 is negative and linear in $L$.
 
 ## 2. Tree-level calculation of the response kernel
 
@@ -163,7 +165,7 @@ q_i=\frac{w}{2u}x_i\ (i=0,1),\quad
 \tau=wq_1-u q_1^2,\qquad H^2=\frac{4u}{3}q_0^3.
 $$
 
-The upper breakpoint $x_1>0$ is fixed by temperature. To check the saddle, the continued Parisi product is
+The upper breakpoint $x_1>0$ is fixed by temperature. At fixed $T$, $H$ and $h$ differ by a constant and have the same scaling with $L$. To check the saddle, the continued Parisi product is
 
 $$
 (Q^2)(x)=-2\bar q\,q(x)-\int_0^x [q(x)-q(t)]^2\,dt,\qquad
@@ -250,7 +252,7 @@ $$
 
 **At nonzero momentum** with $x_0\ll\hat p$, this is $(\sqrt u/w)/p$. In particular $X(2\pi/L;x_0)$ can grow linearly with $L$. This mode has zero weight in the periodic sum of §1.2.
 
-For the window, the limit $h\to0^+$ under the integral is well behaved at fixed $L$. For sufficiently small $x_0,\hat p$ one has $\tanh\Delta\ge1/2$, so $(\tanh\Delta+\lambda)/(1+\lambda\tanh\Delta)\le2$. In the closed form this bounds $X$ by a constant times $1/p$, locally integrable for $d>1$.
+For a **side-$L$ window in an infinite system**, take $h\to0^+$ under the integral of §1.2 at fixed $L$. For sufficiently small $x_0,\hat p$ one has $\tanh\Delta\ge1/2$, so $(\tanh\Delta+\lambda)/(1+\lambda\tanh\Delta)\le2$. In the closed form this bounds $X$ by a constant times $1/p$, locally integrable for $d>1$. Thus the zero-field kernel of limiting case 1 enters the window sum. Growing the window then gives $|\chi_3^{\rm win}|\sim L$.
 
 **At zero momentum** and $x_0>0$, the lower-plateau equation gives, without a small-$\hat p$ approximation,
 
@@ -289,7 +291,7 @@ $$
 \frac{h^{-2/3}}{L^{d/6}}=(hL^{d/4})^{-2/3}\ll1 .
 $$
 
-The upper edge $h\sim L^{-3/2}$ is where this becomes of order $L$. For $h\gg L^{-3/2}$ still in the small-field regime, $h^{-2/3}\ll L$. The projection is $p=0$ in all three cases. Near or below $L^{-d/4}$ the use of the unrounded field law is uncontrolled.
+For example, $h\propto L^{-a}$ with $3/2 < a < d/4$ gives $|\chi_3^{\rm per}|\sim L^{2a/3}$. Only at the upper edge $h\sim L^{-3/2}$ does the response become of order $L$. For $h\gg L^{-3/2}$ still in the small-field regime, $h^{-2/3}\ll L$. The projection is $p=0$ in all three cases. Near or below $L^{-d/4}$ the use of the unrounded field law is uncontrolled.
 
 **Check using the magnetization.** Restore the regular term $-nH^2/2$ in the dimensionless potential of §2.1. At a stationary point the derivative with respect to $H$ acts only on explicit source terms. With $\sum_{a < b}q_{ab}/n\to -\bar q/2$, the negative derivative per replica gives $m=H(1-\bar q(H))$ to the order kept, up to regular terms of order $H^3$. The nonanalytic term is $-H[\bar q(H)-\bar q(0)]\propto -H^{7/3}$. The susceptibility is a derivative at fixed $L$, evaluated afterwards at $h=h(L)$. In the field-controlled approximation its singular part is
 
@@ -319,7 +321,11 @@ For $d=10$ compare $H=L^{-2}$, strictly between $L^{-5/2}$ and $L^{-3/2}$ asympt
 | 512 | 4.402570 | 0.158954 | 0.550321 |
 | 4096 | 8.805139 | 0.159104 | 0.550321 |
 
-On the interior path an eightfold increase in $L$ multiplies $X(0)$ by $16$ (power $4/3$). The nonzero-mode column tends to $1/(2\pi)$. The last column checks the upper edge. Independent solves of the reduced system $A(0)\phi=\mathbf 1$ at $R=100$ agree with the six $X(0)$ values to within $4.9\times10^{-8}$ relative error. The lower plateau occupies a full grid cell, and the first column of $A(0)$ equals $(w^2/u)x_0^2\mathbf 1$ in exact arithmetic for this midpoint grid. The residuals here reflect floating-point cancellation for small $x_0^2$.
+On the interior path an eightfold increase in $L$ multiplies $X(0)$ by $16$ (power $4/3$). The nonzero-mode column tends to $1/(2\pi)$. The last column checks the upper edge.
+
+Independent solves of the reduced system $A(0)\phi=\mathbf 1$ at $R=100$ agree with the six $X(0)$ values to within $4.9\times10^{-8}$ relative error. The lower plateau occupies a full grid cell, and the first column of $A(0)$ equals $(w^2/u)x_0^2\mathbf 1$ in exact arithmetic for this midpoint grid. The residuals here reflect floating-point cancellation for small $x_0^2$.
+
+For the nonzero mode we also solve the continuum integral equation directly by midpoint quadrature on the sloped interval, treating each plateau as one cell. After the saddle cancellation the integral kernel is $(w^2/u)\min(z(x),z(t))$, where $z(x)=2u q(x)/w$. For increasing nodes $z_i$ starting at $i=1$, set $z_0=0$ and $D_{ij}=\mathbf 1_{j\le i}$. The matrix with entries $\min(z_i,z_j)$ factors as $D\,\mathrm{diag}(z_i-z_{i-1})D^T$. Since $D^{-1}$ takes first differences, multiplying by the inverse kernel gives a tridiagonal system. Over the six field and size pairs, the largest relative error in $X(2\pi/L)$ falls from $3.05\times10^{-5}$ with $4L$ cells on the slope to $1.91\times10^{-6}$ with $16L$ cells. These are quadrature errors in the Parisi coordinate. The nonzero mode remains absent from the periodic sum.
 
 The symbolic check in `field_identities()` substitutes the two plateaux and the sloped segment into the saddle equation. It also evaluates the stationary potential per replica, using $\operatorname{Tr}Q^3/n\to-\int_0^1 q(x)(Q^2)(x)\,dx$, then differentiates with respect to $H$. This gives $(d^3m/dH^3)/X(0)=-14/9$ for the terms retained.
 
