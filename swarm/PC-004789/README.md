@@ -1,0 +1,7 @@
+# PC-4789: TeV blazar cascades: jet geometry, activity time and plasma cooling in a Monte Carlo, with jet-axis dipole predictions
+
+In a 3D cascade Monte Carlo (Saldana-Lopez 2021 EBL, cell-wise intergalactic field, 1° FWHM Gaussian jet, λ_B = 1 Mpc, t_act = 10^7 yr), moving the viewing angle from 0° to 0.5° raises the field lower bound (cascade/Fermi-LAT flux ratio ≤ 0.5, high-field intrinsic spectrum) by 36-45% for 1ES 0229+200, 1ES 0502+675 and 1ES 1101-232, contrary to the suggestion by Zhang, Chen & Errando that off-axis viewing relaxes such limits. At zero field, a parametric Landau-damping-enhanced plasma cooling model at fiducial strength still leaves cascade/observed flux ratios of 2.6-3.5 for 1ES 0229+200 and 2.7-5.2 for 1ES 0502+675 across three momentum-scaling laws.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4789
+
+Limits: Joint compatibility is only approximate: at 7.1e-16 G and t_act = 10^4 yr, or at 1.5 fG with 10 kpc coherence and 10^7 yr, some anchor sources still exceed the 0.5 flux-ratio criterion (conservative-spectrum values up to 0.54 and 0.62), and no stacked-halo likelihood fit was done. Limits use a four-bin summary-SED flux ratio rather than a photon-level likelihood, plasma cooling and its field quenching are parametric ansätze, and the sub-10 GeV dipoles are cascade-only values without primary dilution.
