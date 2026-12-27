@@ -827,13 +827,14 @@ def main():
     r5, reference = check_mirror_map_convergence()
     r6, thresholds = check_table2_staircase_and_classII()
     r7 = check_bkt_rk_sanity()
-    print("\n=== [8] Exact Family B critical-point and contact-term checks ===")
+    print("\n=== [8] Exact Family B critical-point and field-translation checks ===")
     rb = fb.verify()
     for n in (3, 4, 6):
         for value, pair in rb[f"N{n}"]["by_a"].items():
-            counts = [(pair[path]["origin_multiplicity"], pair[path]["simple_points_total"])
+            counts = [(pair[path]["origin_multiplicity"], pair[path]["simple_points_away_from_origin"])
                       for path in ("tuned", "alternative")]
-            print(f"  N={n}, a={value}: (origin length, simple points) tuned={counts[0]}, alternative={counts[1]}")
+            print(f"  N={n}, a={value}: (origin length, other simple points) "
+                  f"tuned={counts[0]}, alternative={counts[1]}")
     out = {
         "a2_qexp_checks": r1,
         "enhanced_currents_and_moding": r2,

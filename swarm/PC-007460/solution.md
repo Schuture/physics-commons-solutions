@@ -193,7 +193,7 @@ Here $a=e^{t_1/d}$ and $\mu=e^{-Y_P/N}$ as derived below. The complex-structure 
 | $G5$ ($N=6$) | $(1,1)$ | $(1,2,3,-6,0)$ | $(1,0,0,0,-6)$ | $(6,3,2)$ | $\mu u_1$ |
 | $G5$ ($N=6$) | $(0,1)$ | $(1,2,3,-6,0)$ | $(5,0,0,0,-6)$ | $(6,3,2)$ | **Tuned** $\mu u_1^5$ |
 
-The charge sums are $\sum_i Q_{1,i}=0$ and $\sum_i Q_{2,i}=m-N=-m_{\rm sum}$. In $G2$, $d=4$ even though $N=2$.
+Define $m_{\rm sum}=N-m$. The charge sums are $\sum_i Q_{1,i}=0$ and $\sum_i Q_{2,i}=-m_{\rm sum}$. In $G2$, $d=4$ even though $N=2$.
 
 **The lift.** The cylinder shifts as $P\mapsto P+i\alpha_2$ under $U(1)_2$ and is neutral under $U(1)_1$. The D-term equations are
 $$
@@ -254,6 +254,8 @@ The radius columns are spectral thresholds. The IR columns depend on the **speci
 
 For the three tuned rows ($s_g=0$, $s_3=1$, $N=3,4,6$) the leading window is $\sqrt N<R/\sqrt{\alpha'}<\sqrt{2N}$. The upper bound is the onset of relevance for the leading mode, and the lower bound is the next twist threshold. Even in this window the leading tachyon does not determine the branch with $\hat c=1-2/[N(N-1)]$. Section 4.3 compares finite representatives of that same class.
 
+To relate the table to §2, at $R=N\sqrt{\alpha'}$ the $s_g=1$ mode has $k=N^2<2N(N-1)$ for $N=3,4,6$, so it is relevant and the linear models apply under the lift assumptions. For $N=2$ this is the threshold itself. At the covering self-dual radius $R=\sqrt{\alpha'}$ we have $k=1$, below the leading window of every tuned row. Several modes are then relevant. Section 3 isolates the untwisted one for $s_3=1$, and §4.3 treats only the specified twisted potentials.
+
 ### 4.2 Critical points and the GLSM saddle check for the specified polynomials
 
 Here $W=W_0+\mu t^m$ with $t=u_{\rm tw}$, including **only the tuned representative for Family B**. Hold $Y_P$ fixed and write
@@ -277,7 +279,7 @@ $$
  t^{N-m}=-\frac{m\mu}{NB},\qquad W_* = \frac{N-m}{N}\mu t^m,\qquad
  W_*^{N-m}=\left(\frac{N-m}{N}\right)^{N-m}\left(-\frac{m}{NB}\right)^m e^{-Y_P}.
 $$
-These points are simple. The determinant of the $v,w$ Hessian block is $-a^2t^2$ on B1 and $[(p-1)(q-1)-1]a^2t^2$ on B2. Both are nonzero under the assumptions in §4.1. The remaining Schur complement is $F''(t)=N(N-m)B t^{N-2}\ne0$. This yields $9,8,9,10$ simple points for the linear models and $4,3,2$ away from the origin for the tuned $N=3,4,6$ models. For instance, at $N=3$, $m=2$, B1 has $W_*=4e^{-Y_P}/27$ and B2 has $W_*=108e^{-Y_P}/(27+a^3)^2$. The B0 multiplicities from §4.3 bring the totals to $\nu(W_0)=\prod_j(d_j-1)$.
+These points are simple. The determinant of the $v,w$ Hessian block is $-a^2t^2$ on B1 and $[(p-1)(q-1)-1]a^2t^2$ on B2. Both are nonzero under the assumptions in §4.1. The remaining Schur complement is $F''(t)=N(N-m)B t^{N-2}\ne0$. This yields $9,8,9,10$ simple points for the linear models and $4,3,2$ away from the origin for the tuned $N=3,4,6$ models. For instance, at $N=3$, $m=2$, B1 has $W_*=4e^{-Y_P}/27$ and B2 has $W_*=108e^{-Y_P}/(27+a^3)^2$. Including the B0 multiplicities from §4.3, the total in each model equals the UV Jacobian-ring dimension $\nu(W_0)=\prod_j(d_j-1)$.
 
 **What is checked by the Coulomb equations.** At fixed dual parameter $Y_P$ the one-loop twisted superpotential for nonzero $z_i=Q_{1,i}\sigma_1+Q_{2,i}\sigma_2$ is
 $$\widetilde W_{\rm eff}=-\sum_i z_i(\log z_i-1)-t_1\sigma_1+Y_P\sigma_2.$$
@@ -352,7 +354,7 @@ $$
  W_{\rm tun}\left(t-\frac{\mu}{2N},v,w\right)
  =W_{\rm alt}(t,v,w)-\frac{3(N-1)}{8N}\mu^2 t^{N-2}+O(\mu^3).
 $$
-For $N=3$ the difference is exactly $-\mu^2 u_3/4+5\mu^3/216$. The last term is constant only at fixed $Y_P$. With the induced terms retained this is just a change of coordinates. Dropping them defines a different path in coupling space. In particular $\mu^2 t^{N-2}$ is allowed by the same symmetries.
+For $N=3$ the difference is exactly $-\mu^2 u_3/4+5\mu^3/216$. The last term is constant only at fixed $Y_P$. With the induced terms retained this is just a change of coordinates, moving the tuned degenerate point to $(t,v,w)=(\mu/(2N),0,0)$. Dropping them defines a different path in coupling space. In particular $\mu^2 t^{N-2}$ is allowed by the same symmetries. Its polynomial factor has nonzero UV class since $[t][t^{N-2}]=[M]\ne0$.
 
 This distinction matters even in the leading window $N<k<2N$. The **undressed** mode with $r=N-2,w_3=-1$ has
 $$h=\frac{N-2}{2N}+\frac{k}{N^2}=\frac12+\frac{k-N}{N^2}>\frac12 .$$
@@ -371,7 +373,9 @@ $$
 $$
 Here $P(1/6)=1/4$ and the full Hessian determinant at these solutions is $3a^2s^2P'(z)$. For $a\ne0$ and $a^3\notin\{-27,9\}$ there are two distinct roots, each giving three distinct points. In particular the discriminants at $a=1,2$ are $8/9,1/9$. Thus **all $2+3\cdot 2=8$ points are massive**. For example, at $a=2$ the off-axis triples are $(\rho/5,\rho^2/5,-2/15)$ and $(\rho/7,\rho^2/7,-1/21)$ for $\rho^3=1$. Their respective Hessian determinants are $-9/25$ and $9/49$. Checking the whole critical locus rules out a displaced degenerate point as well.
 
-The same comparison at $N=4,6$ is local already at the origin. In $W_{\rm alt}$ the Hessian block for $v,w$ has determinant $-(a\mu/(2N))^2$ there. The unique local solution of their stationary equations is $v=w=0$, leaving $t^N+\mu t^{N-1}/2$ with multiplicity $N-2$. The table records exact checks on the full LG cover at **each** of $a=1$ and $a=2$. The columns count the origin separately so that a simple origin is counted just once.
+The change at $N=4,6$ can already be seen locally. In $W_{\rm alt}$ the Hessian block for $v,w$ has determinant $-(a\mu/(2N))^2$ at the origin. The unique local solution of their stationary equations is $v=w=0$, leaving $t^N+\mu t^{N-1}/2$ with multiplicity $N-2$. Only the power $N-1$ of $t$ remains in the local scaling limit. Thus the alternative origin has $\hat c=1-2/(N-1)$, giving $1/3$ and $3/5$ in place of the tuned $5/6$ and $14/15$.
+
+The table records exact checks on the full LG cover at **each** of $a=1$ and $a=2$. The columns count the origin separately so that a simple origin is counted just once.
 
 | $N$ | Tuned origin multiplicity | Other simple points | Alternative origin multiplicity | Other simple points | Total multiplicity in either model |
 |---|---|---|---|---|---|

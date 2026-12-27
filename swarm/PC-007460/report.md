@@ -6,7 +6,7 @@ The result is partial. The isolated untwisted perturbation at $R=\sqrt{\alpha'}$
 
 For Class I with $(s_g,s_3)=(0,1)$, $N=3,4,6$, and $\sqrt N<R/\sqrt{\alpha'}<\sqrt{2N}$, the branch with $\hat c=1-2/[N(N-1)]$ belongs to the **tuned** GLSM with mirror $W_0+\mu u_{\rm tw}^{N-1}$. The alternative $W_{\rm tun}-\mu\partial_{u_{\rm tw}}W_0/(2N)$ has the same first-order class and different finite critical points. At $N=3$, $a=1,2$ it gives eight simple points, including the origin. The tuned origin has multiplicity four. All counts concern the transverse polynomial at fixed nonzero $\mu$, before the finite quotient.
 
-The first-order operator does not select the finite path. Determining the physical contact terms, the full dynamical metric and dilaton, the twisted flows at marginality and the Class II graded GLSM remains open. The solution does not infer real-time string evolution.
+For $N=4,6$ the alternative makes the two fields other than $u_{\rm tw}$ massive at the origin. There the local $\hat c$ falls from $5/6$ to $1/3$ and from $14/15$ to $3/5$, respectively. These comparisons establish an ambiguity in extending the first-order class to finite LG potentials. We do not derive a microscopic GLSM for the alternative. The physical contact terms, the full dynamical metric and dilaton, the twisted flows at marginality and the Class II graded GLSM remain open. The solution does not infer real-time string evolution.
 
 ## Reproduction
 
@@ -57,3 +57,4 @@ None of the tabulated $\delta$ values is $0,-1$ or $((N-2)/N)^{N-2}$ for its row
 * [Witten, hep-th/9304026](https://arxiv.org/abs/hep-th/9304026) for the LG central-charge formula.
 * [Bajnok et al., hep-th/0309120](https://arxiv.org/abs/hep-th/0309120) and [Hegedűs, arXiv:0710.2417](https://arxiv.org/abs/0710.2417) for the supersymmetric sine-Gordon perturbation and mass convention.
 * Python, SymPy, NumPy and the supplied format checker. The comparison of the two polynomials uses direct algebra and the included scripts.
+* Document and code checks used markdown-it-py, [KaTeX 0.16.22](https://www.npmjs.com/package/katex/v/0.16.22), Chromium via Playwright and Ruff. These tools are optional for reproducing the calculations.

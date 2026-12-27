@@ -189,6 +189,12 @@ def verify():
         delta = sp.expand(Wt.subs(t, t-mu/(2*n)) - Wa)
         assert delta.coeff(mu, 0) == delta.coeff(mu, 1) == 0
         assert delta.coeff(mu, 2) == -sp.Rational(3*(n-1), 8*n)*t**(n-2)
+        # Restoring all the translation terms moves the tuned singularity.
+        # The alternative without them is not even stationary at that point.
+        shifted = {t: mu/(2*n), v: 0, w: 0}
+        assert all(sp.expand(g.subs(shifted)) == 0 for g in gradients(Wa+delta))
+        assert sp.hessian(Wa+delta, U).subs(shifted).det() == 0
+        assert sp.cancel(sp.diff(Wa, t).subs(shifted)/mu**(n-1)) > 0
         # Nonzero mu can be scaled to 1 by u_i -> mu**(n/d_i) u_i.
         scale = {u: u*mu**(n//d) for u, d in zip(U, ds)}
         for W in (Wt, Wa):
@@ -208,6 +214,20 @@ def verify():
         c_hat = sum(1-sp.Rational(2, d) for d in ir_ds)
         cross_weight = sum(sp.Rational(1, d) for d in ir_ds)
         assert cross_weight > 1 and c_hat == 1-sp.Rational(2, n*(n-1))
+
+        # The alternative has two locally massive directions for a*mu != 0.
+        # The critical section v=w=0 is unique near the origin by the
+        # implicit function theorem. Read off the remaining power of t.
+        block = sp.hessian(Wa, (v, w)).subs(dict.fromkeys(U, 0))
+        assert block.det() == -(a*mu/(2*n))**2
+        axis = {v: 0, w: 0}
+        assert all(sp.diff(Wa, x).subs(axis) == 0 for x in (v, w))
+        effective = Wa.subs(axis)
+        assert effective == t**n + mu*t**(n-1)/2
+        power = min(e for (e,) in sp.Poly(effective, t).monoms())
+        alt_c_hat = 1-sp.Rational(2, power)
+        assert power == n-1 and alt_c_hat < c_hat
+
         ratios, relations = leading_classes(n, ds, j, W0)
         record = {
             "twisted_variable": str(t),
@@ -218,6 +238,9 @@ def verify():
             "second_order_h_dressing": str(h_dressing),
             "tuned_origin_c_hat": str(c_hat),
             "tuned_xyz_weight": str(cross_weight),
+            "alternative_origin_transverse_Hessian_det": str(block.det()),
+            "alternative_origin_effective_W": str(effective),
+            "alternative_origin_c_hat": str(alt_c_hat),
             "mu": 1,
             "by_a": {},
         }
@@ -231,7 +254,7 @@ def verify():
             alt = critical_scheme(Wa.subs(point), t)
             assert tuned["total_multiplicity"] == alt["total_multiplicity"] == D
             assert tuned["origin_multiplicity"] == math.prod(d-1 for d in ir_ds)
-            assert alt["origin_multiplicity"] == n-2
+            assert alt["origin_multiplicity"] == power-1
             p, q = [d for i, d in enumerate(ds) if i != j]
             certificate = reduced_certificate(n, p, q, value)
             ell = certificate["nonzero_pairs_per_root"]
