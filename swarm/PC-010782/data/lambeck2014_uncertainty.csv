@@ -1,0 +1,9 @@
+age_ka,esl_m,err95_halfwidth_m,source_note
+15.0,-100.0,3.10,"Lambeck et al. (2014, PNAS 111:15296) CSV esl; Fig. 4C 95% half-width"
+16.0,-116.0,3.62,"Lambeck et al. (2014) CSV esl; Fig. 4C 95% half-width (peaks ~5.2 m at 15.6-15.7 ka)"
+17.0,-123.0,2.43,"Lambeck et al. (2014) CSV esl; Fig. 4C 95% half-width"
+17.5,-122.5,1.87,"Linear interp of CSV esl (Fig. 4B ~-122.4 m); Fig. 4C 95% half-width"
+18.0,-122.0,1.78,"Lambeck et al. (2014) CSV esl; Fig. 4C 95% half-width"
+19.0,-126.0,1.21,"Lambeck et al. (2014) CSV esl; Fig. 4C 95% half-width"
+20.0,-132.0,1.85,"Lambeck et al. (2014) CSV esl; Fig. 4C 95% half-width"
+21.0,-134.0,1.58,"Lambeck et al. (2014) CSV esl; Fig. 4C 95% half-width"

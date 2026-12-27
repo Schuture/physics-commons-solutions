@@ -1,0 +1,19 @@
+case,amoc_max_pct,sat_min_C,sat_max_C,onset_min_ka,onset_max_ka,v19_17_max_m,v17_16_max_m,v19_15_max_m,v17_15_max_m,n_pass,passing_sims
+Lambeck central global (3 / 7 / 26 m),-35.0,-4.5,0.5,16.8,18.5,3.0,7.0,26.0,,0,
+Lambeck 95% quad global (5.7 / 11.4 / 29.3 m),-35.0,-4.5,0.5,16.8,18.5,5.71,11.36,29.33,,0,
+Lambeck 95% linear global (6.6 / 13.1 / 30.3 m),-35.0,-4.5,0.5,16.8,18.5,6.64,13.05,30.31,,0,
+Baseline (8 / 12 / 32 m),-35.0,-4.5,0.5,16.8,18.5,8.0,12.0,32.0,,0,
+Baseline + V17-16 <= 14.5 m,-35.0,-4.5,0.5,16.8,18.5,8.0,14.5,32.0,,0,
+Baseline + V17-16 <= 15.0 m (LOVECLIM boundary),-35.0,-4.5,0.5,16.8,18.5,8.0,15.0,32.0,,1,LOVECLIM
+Total V19-15 <= 32 m only (no sub-interval bounds),-35.0,-4.5,0.5,16.8,18.5,,,32.0,,1,LOVECLIM
+Total V19-15 <= 29.3 m only (Lambeck 95% quad total),-35.0,-4.5,0.5,16.8,18.5,,,29.33,,0,
+Baseline + V17-16 <= 15 m + V17-15 <= 28.5 m (95% lin),-35.0,-4.5,0.5,16.8,18.5,8.0,15.0,32.0,28.53,0,
+Baseline + V17-16 <= 15 m + onset 17.2-18.5 ka,-35.0,-4.5,0.5,17.2,18.5,8.0,15.0,32.0,,0,
+Relaxed MW (15 / 15 / 45 m),-35.0,-4.5,0.5,16.8,18.5,15.0,15.0,45.0,,2,TraCE-21ka;LOVECLIM
+"No MW bound (keep AMOC <= -35%, T in [-4.5,+0.5])",-35.0,-4.5,0.5,16.8,18.5,,,,,2,TraCE-21ka;LOVECLIM
+"No MW bound + T in [-9.0, +0.5] C",-35.0,-9.0,0.5,16.8,18.5,,,,,4,HadCM3_TraCE;TraCE-21ka;iTraCE;LOVECLIM
+Relax AMOC <= -25% (baseline MW/T/onset),-25.0,-4.5,0.5,16.8,18.5,8.0,12.0,32.0,,0,
+Relax AMOC <= -30% & onset 16.8-19.0 (baseline MW),-30.0,-4.5,0.5,16.8,19.0,8.0,12.0,32.0,,0,
+Relax AMOC <= -15% & T_hi <= +2.0 C (baseline MW),-15.0,-4.5,2.0,16.8,18.5,8.0,12.0,32.0,,1,iLOVE_routed_glac
+Drop Greenland T & onset (AMOC <= -35% + baseline MW),-35.0,,,,,8.0,12.0,32.0,,0,
+Drop Greenland T & onset (AMOC <= -35% + V17-16<=15m),-35.0,,,,,8.0,15.0,32.0,,1,LOVECLIM
