@@ -1,6 +1,6 @@
 # Mixed-state checks for the two-branch model
 
-This appendix gives the derivations behind Sections 3.3 and 3.5. The Gaussian inequalities below are analytic. The tabulated threshold brackets use those inequalities and numerical matrix calculations in double precision. Their precision is conditional on the model and its fixed displacement calibration.
+This appendix gives the derivations behind Sections 3.3 and 3.5. The Gaussian inequalities below are analytic. The tabulated threshold brackets use those inequalities and numerical matrix calculations in double precision. Section 3.5.1 applies them directly to the abstract two-branch Gaussian state parameterized by $(b, r, \ell)$, while Section 3.5.2 applies them to the field-consistent strong-field calibration constraints tying $E = 2g\sinh r$ to $E_0 = 0.053\text{ a.u.}$
 
 ## 1. Factor the partial transpose
 
@@ -31,6 +31,8 @@ $$
  \end{pmatrix},\qquad L=a+v.
 $$
 Thus $E_{\mathcal N}=\log_2\|H\|_1$. Scaling the position variable by $\sqrt A$ gives branch variances $(1,\nu^2)/2$ and shift $w=L/\sqrt A$. The three inputs to `thermal_en` are $\nu,w,h$. All three matter under loss.
+
+For symmetric **complex** lab displacements $\pm(b_r+ib_i)$, the same unitary conjugation with $W=\exp(iv_p X)\exp(-iv_x P)$ ($v_x=\sqrt{2\eta}\,b_r/C$, $v_p=\sqrt{2\eta}\,s^2 b_i/A$) reduces the partial transpose to $H=\tfrac12\bigl(\begin{smallmatrix}T_{\mathbf L}&k_{\rm c}T\\ k_{\rm c}T&T_{-\mathbf L}\end{smallmatrix}\bigr)$ with $h_{\rm c}=2\ell(b_r^2/C+s^2 b_i^2/A)$, $k_{\rm c}=e^{-h_{\rm c}}$, $L_x=\sqrt{2\eta}\,b_r(1+1/C)$ and $L_p=\sqrt{2\eta}\,b_i(1+s^2/A)$. Squeezing $(X,P)\mapsto(X(B/A)^{1/4},P(A/B)^{1/4})$ makes $T$ isotropic thermal $\tilde T$, and a phase-space rotation commuting with both $\tilde T$ and $(-1)^{\hat n}$ aligns the shift along $X$ with effective parameter $w_{\rm eff}=\sqrt{L_x^2/A+L_p^2/B}$. Thus `complex_thermal_en` evaluates complex-branch $E_{\mathcal N}$ directly via `thermal_en(nu, w_eff, h_c)` without a position grid.
 
 ## 2. Tight bounds without resolving a narrow kernel
 
@@ -98,20 +100,20 @@ $$
 $$
 The log of the ratio of these endpoints is the reported cutoff bound in bits. It does not include floating-point roundoff. The position grid in Sec. 3.3 uses the **untranslated** kernel of Sec. 1 and provides an independent check.
 
-### Unsqueezed comparison in Section 3.5
+### Unsqueezed comparison in Section 3.5.1
 
 When $r=0$, $T$ is the vacuum projector and $F$ projects onto the coherent state of amplitude $2\sqrt{\eta}\,b$. Only $H_-$ has a negative eigenvalue for $b>0$ and $\eta>0$. Put $u=b^2$, $k=e^{-2\ell u}$ and $c=e^{-4\eta u}$, the squared overlap with vacuum. Diagonalization in the span of these two states gives
 $$
  y=\|H\|_1-1=\frac{\sqrt{(1+k)^2-4kc}-(1-k)}2,\qquad
  y^2+(1-k)y=k(1-c).
 $$
-The comparison column solves $\log_2(1+y)=0.10$ on $0\le b\le0.1$. This finds the first crossing. Indeed, for $0<u\le0.01$ and the tabulated $\ell\le1/2$,
+The $r=0$ comparison column solves $\log_2(1+y)=0.10$ on $0\le b\le0.1$. This finds the first crossing. Indeed, for $0<u\le0.01$ and the tabulated $\ell\le1/2$,
 $$
  (2y+1-k)\frac{dy}{du}=k[4\eta c-2\ell(y+1-c)]>0
 $$
 because $c\ge e^{-0.04}>0.96$ and $0\le y\le1$. The code also evaluates the thermal blocks directly at these crossings.
 
-## 4. Excluding a range of couplings for log-negativity
+## 4. Excluding parameter regions for log-negativity
 
 In the scaled coordinates of Sec. 1 the norm of $H(\nu,w,h)$ is nonincreasing in $\nu$, nondecreasing in $w\ge0$, and nonincreasing in $h$. Each assertion follows from trace-norm contraction for Hermitian inputs.
 
@@ -119,15 +121,20 @@ In the scaled coordinates of Sec. 1 the norm of $H(\nu,w,h)$ is nonincreasing in
 * Reducing $w$ by a factor $u\in[0,1]$ mixes the optical mode on a beam splitter of amplitude transmission $u$ with a centered copy of the same Gaussian $T$. This preserves the covariance and scales both translated means.
 * Increasing $h$ dephases the matter off-diagonal blocks.
 
-At fixed $\ell$, $\nu,w,h$ are nondecreasing in $r\ge0$, as seen from Sec. 1. At fixed $r$, $w,h$ increase with $b$ and $\nu$ is independent of $b$. A box in $x=e^{-2r}\in[0,1]$ and $b=d_0g$ therefore admits an upper bound from a **single** evaluation at $(\nu_{\min},w_{\max},h_{\min})$, including the thermal cutoff error. Use
+At fixed $\ell$, $\nu,w,h$ are nondecreasing in $r\ge0$, as seen from Sec. 1. At fixed $r$, $w,h$ increase with $b$ and $\nu$ is independent of $b$. A box in $x=e^{-2r}\in[x_0,x_1]\subseteq[0,1]$ and $b\in[b_0,b_1]$ therefore admits an upper bound from a **single** evaluation at $(\nu_{\min},w_{\max},h_{\min})=(\nu(x_1),w(b_1,x_0),h(b_0,x_1))$, including the thermal cutoff error, where
 $$
- w=\frac{\sqrt{2\eta}\,b}{\sqrt{\eta x+\ell}}
+ w(b,x)=\frac{\sqrt{2\eta}\,b}{\sqrt{\eta x+\ell}}
  \left(1+\frac{1}{\eta+\ell x}\right)
 $$
-at the upper $b$ and lower $x$, including $x=0$ by continuity. This estimates the whole large-$r$ tail without assuming a finite optimal $r$. There is no assumption of joint monotonicity in $g$ or $r$.
+extends continuously to $x=0$.
 
+This single box bound handles all three $E_{\mathcal N}$ exclusion studies:
 
-## 5. Excluding a range of couplings for displaced-parity CHSH
+1. **Abstract state (Sec. 3.5.1):** rectangles in $(x,b)\in[0,1]\times[0,b_-]$ cover all $r\ge0$ and $0\le b\le b_-$.
+2. **Fixed drive $E=2g\sinh r=E_0$ (Sec. 3.5.2):** as $g$ increases on $[g_0,g_1]\subseteq[0,g_-]$, $b=d_0g$ increases on $[d_0g_0,d_0g_1]$ while $r(g)=\operatorname{asinh}(E_0/(2g))$ decreases, so $x(g)=e^{-2r(g)}=(\sqrt{1+(E_0/2g)^2}+E_0/(2g))^{-2}$ increases on $[x(g_0),x(g_1)]$ (with $x(0)=0$). A 1D bisection in $g$ covers all $g\in(0,g_-]$.
+3. **Field-scaled displacement $b=d_0(E/E_0)g$ with $E\le E_0$ (Sec. 3.5.2):** set $u=E/E_0\in[0,1]$, so $b=d_0 u g$ and $\sinh r=u E_0/(2g)$. On any rectangle $[u_0,u_1]\times[g_0,g_1]\subseteq[0,1]\times[0,g_-]$, $b\in[d_0 u_0 g_0,d_0 u_1 g_1]$ while $x\in[x(u_1 E_0/(2g_0)),\,x(u_0 E_0/(2g_1))]$ (taking $x_0=0$ when $g_0=0,u_1>0$ and $x_0=1$ when $u_1=0$). A 2D bisection in $(u,g)$ covers the entire $E\le E_0$ domain.
+
+## 5. Excluding parameter regions for displaced-parity CHSH
 
 Write the displacement as $\beta=(\sqrt A\,x+i\sqrt B\,p)/\sqrt2$, with dimensionless $x,p$. Put $d=a/\sqrt A$ and $q=v\sqrt B$. Integrating the untransposed kernels with the parity phase gives the Pauli–parity vector
 $$
@@ -140,14 +147,16 @@ In particular $(0,\pm p)$ with $0\le 2qp\le\pi/4$ gives
 $$
  \mathcal B_{\rm pair}=\frac{2k}{\nu}e^{-p^2}[\cos(2qp)+\sin(2qp)].
 $$
-Taking $p=q\tan(\pi/4-2qp)$ maximizes this expression on the first lobe. The pair supplies a **working setting**. The following upper bound allows unequal displacements anywhere in the complex plane.
+Solving $u=2q^2\tan(\pi/4-u)$ on $[0,\pi/4]$ and setting $p=u/(2q)$ maximizes this expression on the first lobe without numerical cancellation at large $q$. The pair supplies a **working setting**. The upper bounds below allow unequal displacements anywhere in the complex plane.
+
+### Ellipsoid and universal $z$-component bounds
 
 Suppose $v_x^2+R(v_y^2+v_z^2)\le M/\nu^2$ for every setting, with $R\ge1$. Each $\mathbf v$ is then $D\mathbf u$ for some $\|\mathbf u\|\le1$, where $D=\sqrt M\,\operatorname{diag}(1,R^{-1/2},R^{-1/2})/\nu$. The CHSH objective is convex in each $\mathbf u$, so its maximum over the balls can be taken on both unit spheres. The sum and difference of two unit vectors are orthogonal, with lengths $2\cos\theta,2\sin\theta$ for some $\theta$. Cauchy–Schwarz and the two largest squared axes of $D$ then give
 $$
  \mathcal B\le\frac2\nu\sqrt{M(1+1/R)}.
 $$
 
-To find a valid $M$ in a box, take $d\le d_+$, $q\le q_+$, $h\ge h_-$ and $\nu\ge\nu_-$ using the corner values (all four parameters are nondecreasing in $b,r$). The squared transverse components, weighted by $1,R$ and multiplied by $\nu^2$, are bounded by $e^{-2x^2}M_p$ where
+On a parameter box with $d\le d_+$, $q\le q_+$, $h\ge h_-$ and $\nu\ge\nu_-$ (all four are nondecreasing in $b,r$), the weighted transverse components satisfy $\nu^2(v_x^2+Rv_y^2)\le e^{-2x^2}M_p$, where
 $$
  M_p=e^{-2h_-}\sup_{p\ge0}e^{-2p^2}[1+(R-1)\sin^2(2q_+p)].
 $$
@@ -157,16 +166,53 @@ $$
 $$
 whose left side is strictly decreasing there.
 
-For $d_+^2\le3/4$,
+For the $z$ component, notice that for **all** real $x,d$, the antisymmetric Fock-space combinations of coherent states $|\psi_x\rangle=(|\sqrt2\,x\rangle-|-\sqrt2\,x\rangle)/\sqrt2$ and $|\psi_d\rangle=(|\sqrt2\,d\rangle-|-\sqrt2\,d\rangle)/\sqrt2$ satisfy $\langle\psi_x|\psi_d\rangle=e^{-(x-d)^2}-e^{-(x+d)^2}$, $\|\psi_x\|^2=1-e^{-4x^2}$ and $\|\psi_d\|^2=1-e^{-4d^2}$. By Cauchy–Schwarz,
 $$
- \sinh^2(2dx)\le4d^2x^2 e^{4d^2x^2/3}
- \le4d^2x^2 e^{x^2}\le 2d^2(e^{2x^2}-1).
+ \big(e^{-(x-d)^2}-e^{-(x+d)^2}\big)^2
+ \le (1-e^{-4x^2})(1-e^{-4d^2})
+ \le 2(1-e^{-2x^2})(1-e^{-4d^2}),
 $$
-The first inequality follows from $\sinh z/z\le e^{z^2/6}$ by series comparison, using $(2j+1)!\ge6^j j!$. The last uses $\sinh(x^2)\ge x^2$. Consequently $\nu^2 Rv_z^2\le (1-e^{-2x^2})R\,2m e^{-2m}$ with $m=\min(d_+^2,1/2)$. Combining the two terms gives a valid
+so for every $d\le d_+$ and all $x,p\in\mathbb R$,
 $$
- M=\max\{M_p,\ R\,2m e^{-2m}\}.
+ \nu^2 v_z^2=e^{-2p^2}\frac{\big(e^{-(x-d)^2}-e^{-(x+d)^2}\big)^2}{4}
+ \le \frac{1-e^{-4d_+^2}}{2}\,(1-e^{-2x^2}).
 $$
-The code starts from $R=\cot(2q_+p_*)$ at the symmetric setting and, when useful, decreases it to balance these terms. The inequality holds for every $R\ge1$. Independently, $\nu^2(v_x^2+v_y^2)\le1$ and $|\nu v_z|\le 1/2$ by the difference of two Gaussians. This gives $\mathcal B\le\sqrt{10}/\nu$ for all $d$, used also to bound the entire large-$r$ tail.
+When $d_+^2\le3/4$, series comparison $\sinh z/z\le e^{z^2/6}$ also gives $\sinh^2(2dx)\le 2d^2(e^{2x^2}-1)$, yielding the tighter small-$d$ factor $2me^{-2m}$ with $m=\min(d_+^2,1/2)$. Putting
+$$
+ z(d_+)=\begin{cases}
+  \min\!\big(2me^{-2m},\ \tfrac12(1-e^{-4d_+^2})\big), & d_+^2\le3/4,\\
+  \tfrac12(1-e^{-4d_+^2}), & d_+^2>3/4,
+ \end{cases}
+$$
+gives a nondecreasing function of $d_+\ge0$ satisfying $\nu^2 v_z^2\le z(d_+)(1-e^{-2x^2})$ for all $d\le d_+$. Hence $M=\max\{M_p,\,R\,z(d_+)\}$ is valid for every $R\ge1$ and **every** $d_+\ge0$. The same inequality directly puts $\mathbf v$ in the isotropic-$xy$ ellipsoid with semi-axes $(k,k,\sqrt{z(d_+)})/\nu_-$ ($k=e^{-h_-}$), giving
+$$
+ \mathcal B\le\frac{2}{\nu_-}\sqrt{k^2+\max(k^2,z(d_+))}
+$$
+(and $2\sqrt{k^2+z(d_+)}/\nu_-$ when $q_+=0$, where $v_y=0$).
+
+### Cylinder bound and large-$g$ / large-$r$ tails
+
+Independently of $d$ and $q$, $\sqrt{v_x^2+v_y^2}\le k/\nu_-$ and $|v_z|\le 1/(2\nu_-)$. Writing $\mathbf v_j=(\mathbf r_j,z_j)$, convexity places the maximum at $\|\mathbf r_0\|=\|\mathbf r_1\|=k/\nu_-$ and $z_0=z_1=1/(2\nu_-)$. Optimizing the angle between $\mathbf r_0$ and $\mathbf r_1$ gives
+$$
+ \mathcal B\le\frac{1}{\nu_-}\begin{cases}
+  \sqrt{8k^2+2}, & k\ge1/2,\\
+  1+2k, & k<1/2.
+ \end{cases}
+$$
+Taking $k\le1$ recovers the large-$r$ tail bound $\mathcal B\le\sqrt{10}/\nu_-$. Taking $k<1/2$ handles large displacements at fixed $E=E_0$: since $C=\eta+\ell e^{-2r}\le1$, $h=2\ell b^2/C\ge2\ell(d_0 g)^2$, so every $g\ge g_{\rm hi}=\sqrt{-\ln(k_{\rm req})/(2\ell)}/d_0$ satisfies $\mathcal B\le 1+2k_{\rm req}$. At fixed $E=E_0$, combining the small-$g$ tail $g\le g_{\rm lo}=E_0/(2\sinh r_{\rm cut})$, the large-$g$ tail $g\ge g_{\rm hi}$, and 1D bisection on $[g_{\rm lo},g_{\rm hi}]$ certifies sharp all-$g$ ceilings strictly below 2: $\mathcal B<1.86$ at 10% loss, $\mathcal B<1.26$ at 30% loss, and $\mathcal B<1.05$ at 50% loss (all $g>0$).
+
+### Extension to complex lab displacements $b=b_r+ib_i$
+
+For symmetric complex branches $\pm(b_r+ib_i)$, the off-diagonal parity has magnitude $\nu^{-1}k_{\rm c}e^{-x^2-p^2}$ with $k_{\rm c}=\exp(-h_{\rm c})$ and $h_{\rm c}=2\ell(b_r^2/C+s^2 b_i^2/A)$, while the diagonal parity difference is $\nu^{-1}[e^{-(x-d_x)^2-(p-d_p)^2}-e^{-(x+d_x)^2-(p+d_p)^2}]/2$ ($d_x=\sqrt{2\eta}\,b_r/\sqrt A$, $d_p=\sqrt{2\eta}\,b_i/\sqrt B$). Applying Cauchy–Schwarz to two-mode antisymmetric coherent states $(|\sqrt2\,x,\sqrt2\,p\rangle-|-\sqrt2\,x,-\sqrt2\,p\rangle)/\sqrt2$ and $(|\sqrt2\,d_x,\sqrt2\,d_p\rangle-|-\sqrt2\,d_x,-\sqrt2\,d_p\rangle)/\sqrt2$ yields
+$$
+ \nu^2 v_z(x,p)^2\le \tfrac12\big(1-e^{-4(d_x^2+d_p^2)}\big)\big(1-e^{-2(x^2+p^2)}\big)
+ \le \tfrac12\big(1-e^{-2(x^2+p^2)}\big),
+$$
+so $\mathbf v$ lies in the ellipsoid with semi-axes $(k_{\rm c},k_{\rm c},1/\sqrt2)/\nu$, giving
+$$
+ \mathcal B\le\frac{2}{\nu}\sqrt{k_{\rm c}^2+\max(k_{\rm c}^2,1/2)}
+$$
+alongside the cylinder bound with $k_{\rm c}$. Along $E=2g\sinh r=E_0$, $x(g)=e^{-2r(g)}$ increases with $g$, so $x(g)g^2/(\eta x(g)+\ell)$ is strictly increasing in $g$. On $[g_0,g_1]$, $h_{\rm c}\ge 2\ell[d_r^2 g_0^2/(\eta+\ell x_1)+x_0 d_i^2 g_0^2/(\eta x_0+\ell)]$ and $\nu\ge\nu(x_1)$. For the full analytic two-trajectory displacement $(d_r,d_i)=(47.4172,-114.4752)$ from `dati_F`, 1D bisection plus the same small-$g$ and large-$g$ tails certifies $\mathcal B<1.81$ at 5% loss and $\mathcal B<1.41$ at 10% loss for **all** $g>0$.
 
 ### The 50% loss row
 
@@ -174,13 +220,17 @@ For $\eta\le1/2$, mix the input mode with vacuum to form **two** outputs, each w
 $$
  |a_0(b_0+b_1)+a_1(b_0-b_1)|\le |b_0+b_1|+|b_0-b_1|=2.
 $$
-Thus a target of 2.05 is excluded at 50% loss for the unconditional test of Section 3.5. This argument does not apply to the coincidence-conditioned statistic of Section 5.
+Thus a target of 2.05 is excluded at 50% loss for any unconditional two-branch test of Section 3.5. This argument does not apply to the coincidence-conditioned statistic of Section 5.
 
 ## 6. Replaying the subdivisions
 
-[feasibility.py](feasibility.py) searches for a working point $g_+$ and separately tests the entire range $0\le b\le d_0 g_-$, with $g_-=0.998g_+$. Each successful leaf has an upper value at least $2\times10^{-8}$ below the target, including the explicit thermal cutoff allowance for $E_{\mathcal N}$. The parity tail uses $\sqrt{10}/\nu$ at a cutoff chosen $10^{-5}$ below the target. These are checks with roundoff margins, without directed rounding.
+[feasibility.py](feasibility.py) builds working points and exclusion certificates for all three studies in Section 3.5, using a margin `PAD = 2e-8` below each target (including the thermal cutoff allowance for $E_{\mathcal N}$). These are double-precision numerical enclosures without directed rounding.
 
-[threshold_covers.json](data/threshold_covers.json) gives one tree per loss and target. The root covers the full amplitude interval and the stored squeezing domain. The latter uses $e^{-2r}$ for log-negativity and $r$ for CHSH. Read the tree in preorder. A `g` bisects the amplitude at its midpoint and an `r` bisects the squeezing coordinate. Visit the lower half first. A dot marks a leaf. The 50% CHSH entry uses the preceding analytic proof. [verify_revision.py](verify_revision.py) checks the bounds and attained values from the saved data. Running `python3 dati_squeezed_loss.py` also rebuilds the subdivisions from scratch.
+[threshold_covers.json](data/threshold_covers.json) stores all preorder binary trees under three keys:
 
+* `abstract`: 2D trees in $(e^{-2r},b)$ for $E_{\mathcal N}$ and $(r,b)$ for CHSH on $0\le b\le b_-=0.998b_+$ (`g` bisects $b$, `r` bisects the squeezing coordinate, `.` is a leaf; 50% CHSH uses `extension`).
+* `fixed_E0`: for each loss, 1D trees in $g$ on $(0,g_-]$ for $E_{\mathcal N}$ (`EN_fixed_E0`), 2D trees in $(u,g)\in[0,1]\times[0,g_-]$ for field-scaled $E\le E_0$ $E_{\mathcal N}$ (`EN_scaled_E_le_E0`, where `u` bisects $E/E_0$ and `g` bisects $g$), and 1D trees in $g$ for fixed-$E_0$ CHSH (`CHSH_fixed_E0`, covering $[g_{\rm lo},g_-]$ for $\ell\le5\%$ and $[g_{\rm lo},g_{\rm hi}]$ for sharp all-$g$ ceilings $<1.86, <1.26, <1.05$ at $\ell=10\%,30\%,50\%$).
+* `scaled_CHSH`: 2D trees in $(r,g)\in[0,r_{\rm cut}]\times[0,g_-]$ for CHSH with $b=(2d_0/E_0)g^2\sinh r$ (`r` bisects $r$, `g` bisects $g$; 50% uses `extension`).
+* `complex_fixed_E0_CHSH`: 1D trees in $g$ certifying $\mathcal B<1.81$ at 5% loss and $\mathcal B<1.41$ at 10% loss across all $g>0$ for the full complex two-trajectory displacement $b=g(d_r+id_i)$ along $E=E_0$.
 
-For the four earlier couplings, `old_couplings_diagnostic` in [the main data](data/dati_squeezed_loss.json) contains the same subdivision information under `upper_checks`. The domain is $0\le r\le4$ and the tested upper limit is the attained value plus $2\times10^{-5}$. The checker reconstructs the achieved values at the stored $r$ and independently checks all 863 leaves for these four comparisons.
+For the four historical Round-1 couplings, `old_couplings_diagnostic` in [the main data](data/dati_squeezed_loss.json) retains the 863-leaf subdivisions under `upper_checks` on $0\le r\le4$. [verify_revision.py](verify_revision.py) independently replays all 9,021 boxes across these datasets, verifies every reported working point and cross-check, and (when `mpmath` is installed) certifies all 30 working points (16 CHSH, 14 $E_{\mathcal N}$), the $r=10.4$ ($10^{-6}$ loss) enclosure $[0.003827675761,0.003827675767]$, all 7 high-$r$ Gaussian intervals, and all 8,158 Section 3.5 exclusion boxes (6,980 CHSH in 30-digit `mpmath.iv` plus 1,178 $E_{\mathcal N}$ using directed-rounding nonnegative Gram construction and Higham/Weyl IEEE-754 trace-norm roundoff bounds).

@@ -137,6 +137,23 @@ def thermal_en(nu, w, h, levels=None, tol=1e-11):
                 truncation_bound_EN=log1p(err/(1+extra))/LN2)
 
 
+def complex_thermal_en(b_r, b_i, r, loss, levels=None, tol=1e-11):
+    """Exact unitary thermal-basis log-negativity for symmetric complex branches
+    |+b, r>, |-b, r> with b = b_r + i*b_i under intensity loss (bounds.md Sec. 1).
+    """
+    eta = 1.0 - loss
+    s2 = exp(-2.0 * r)
+    A = eta * s2 + loss
+    C = eta + loss * s2
+    B = C / s2
+    nu = hypot(1.0, 2.0 * sqrt(eta * loss) * sinh(r))
+    h_c = 2.0 * loss * (b_r * b_r / C + s2 * b_i * b_i / A)
+    Lx = sqrt(2.0 * eta) * b_r * (1.0 + 1.0 / C)
+    Lp = sqrt(2.0 * eta) * b_i * (1.0 + s2 / A)
+    w_eff = hypot(Lx / sqrt(A), Lp / sqrt(B))
+    return thermal_en(nu, w_eff, h_c, levels=levels, tol=tol)
+
+
 def log_negativity(state, levels=None, tol=1e-11):
     """Return a numerical E_N with its method. No under-resolved grid.
 
@@ -266,11 +283,17 @@ def chsh_at(state, settings):
 
 
 def phase_setting(q):
-    """Symmetric parity settings (0, +/- p) in scaled variables."""
+    """Symmetric parity settings (0, +/- p) in scaled variables.
+
+    Solve in the phase variable u = 2*q*p in [0, pi/4], where
+    u = 2*q^2 * tan(pi/4 - u) has no cancellation near u = pi/4.
+    """
     if q == 0:
         return 0.0
-    return brentq(lambda p: p-q*tan(pi/4-2*q*p), 0, min(q*1.01, pi/(8*q)),
-                  xtol=1e-15)
+    q2 = q * q
+    u = brentq(lambda t: t - 2.0 * q2 * tan(pi / 4.0 - t), 0.0, pi / 4.0,
+               xtol=1e-15)
+    return u / (2.0 * q)
 
 
 def phase_chsh(state):

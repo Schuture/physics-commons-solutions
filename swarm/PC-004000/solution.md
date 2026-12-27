@@ -5,19 +5,20 @@
 ## 1. Main results
 
 * **Squeezed direct above-threshold ionization (ATI).** In a two-branch model with $r=10.4$ and squeezed-frame amplitudes $\pm0.6$, light–matter log-negativity falls from 0.90577 at zero loss to **0.00382768 at $10^{-6}$ intensity loss**. It remains positive at 1% and 5% loss, about $3.84806\times10^{-7}$ and $7.69612\times10^{-8}$. The quadrature and displaced-parity tests below no longer reveal that entanglement. The large suppression is model-specific.
-* **Coupling required in that model.** For the separate scan $b=d_0g$, $d_0=47.32157648$, allowing $r\ge0$, the *mixed-state* estimates are as follows. Volumes are in units of $\lambda^3$ at 800 nm, evaluated at the working couplings. Section 3.5 gives the brackets and readout settings.
+* **Abstract two-branch Gaussian thresholds ($r\ge0$).** Treating the two-branch state as an abstract Gaussian family parameterized by dimensionless lab-frame half-displacement $b\ge0$ and squeezing $r\ge0$ (without assigning an ATI coupling or mode volume to unconstrained-$r$ points), the *mixed-state* working amplitudes near threshold are as follows. Section 3.5.1 gives the full seven-loss brackets and readout settings.
 
-| Loss | $g$ for $E_{\mathcal N}\ge0.10$ (a.u.) | Volume | $g$ for parity CHSH $\ge2.05$ (a.u.) | Volume |
+| Loss | $b$ for $E_{\mathcal N}\ge0.10$ | Working $r$ | $b$ for parity CHSH $\ge2.05$ | Working $r$ |
 |---:|---:|---:|---:|---:|
-| 1% | $2.11\times10^{-4}$ | $2.33\times10^{-6}$ | $1.3537\times10^{-3}$ | $5.66\times10^{-8}$ |
-| 5% | $4.7178\times10^{-4}$ | $4.66\times10^{-7}$ | $2.2406\times10^{-3}$ | $2.06\times10^{-8}$ |
+| 1% | $9.9844\times10^{-3}$ | 5.397639 | $6.4059\times10^{-2}$ | 1.261109 |
+| 5% | $2.2326\times10^{-2}$ | 4.613619 | $1.0603\times10^{-1}$ | 0.320428 |
 
+* **Field-consistent strong-field ATI calibration.** Connecting $b$ to the $E_0=0.053$ a.u. two-trajectory calibration $d_0=47.32157648$ via $E=2g\sinh r$ changes the physical thresholds substantially whenever unconstrained $r$ produces weak fields. At fixed calibrated drive $E=E_0$ (and identically for field-scaled $b=d_0(E/E_0)g$ subject to $E\le E_0$), $E_{\mathcal N}\ge0.10$ stays in the bright-squeezed regime ($\bar n\ge310$) across all losses, requiring $g\simeq2.1099\times10^{-4}$ and $4.7178\times10^{-4}$ a.u. at 1% and 5% loss ($V_{\rm eff}/\lambda^3\simeq2.33\times10^{-6}$ and $4.66\times10^{-7}$ at 800 nm) and rising to $6.6725\times10^{-4}$–$1.5054\times10^{-3}$ a.u. at 10%–50% loss. By contrast, displaced-parity CHSH $\ge2.05$ at fixed $E=E_0$ requires $g\simeq5.7040\times10^{-3}$ a.u. at 1% loss ($\bar n=21.6$) and $1.3753\times10^{-2}$ a.u. at 5% loss ($\bar n=3.71$, already few-photon), and remains strictly below 2 for all $g>0$ at 10%, 30% and 50% loss; under linear field scaling $b=(2d_0/E_0)g^2\sinh r$, it requires $g\simeq3.6996\times10^{-3}$ and $7.8864\times10^{-3}$ a.u. at 1% and 5% loss ($E/E_0=0.47$ and $0.43$, $\bar n=11.2$ and $2.13$, falling below $\bar n=1$ at $\ge10\%$ loss), leaving the semiclassical strong-field trajectory regime. See Section 3.5.2.
 * **Few-photon, single-mode calculation.** In the 1D soft-core model, coherent and squeezed-vacuum inputs of nominal mean photon number 2 give similar single-photon ionization probabilities, 0.00893 and 0.00839 on the reference grid. After coherent filtering onto the ground state and a leading continuum mode, the corresponding lossless log-negativities are 0.00314 and 0.23751. Section 4 separates this filter from conditioning on ionization alone.
 * **Retained idler.** A weak polarization-entangled pair source offers a conditional model for a measurement. With the transfer and readout assumptions of Section 5, the matter–idler coincidence state has CHSH **2.6243** at idler efficiency 0.005 ($P_{\rm coinc}=5.22\times10^{-8}$ per pulse). Removing its off-diagonal coherence gives **1.8558** with the same population statistics. Rotated matter readout and coherent polarization transfer are essential. This is a post-selected prediction with a detection loophole.
 
-![Residual entanglement for fixed branches and required laboratory couplings for the two targets](data/loss_summary.svg)
+![Residual entanglement for fixed branches and abstract two-branch lab displacement thresholds for the two targets](data/loss_summary.svg)
 
-*Left, loss acts on one fixed input state. Right, squeezing may vary independently for each target. Both horizontal axes are logarithmic. The values and numerical checks are in Sections 3.3 and 3.5.*
+*Left, loss acts on one fixed input state. Right, abstract two-branch Gaussian working lab half-displacement $b$ with squeezing allowed to vary over $r\ge0$. Both horizontal axes are logarithmic. Values, numerical checks and the separate field-consistent ATI calibration checks are in Sections 3.3 and 3.5.*
 
 ## 2. Relation to the open problem
 
@@ -78,9 +79,12 @@ The original velocity sum (36 velocities, real release times and approximate tun
 
 [Figure 6 of Rivera-Dean et al.](https://arxiv.org/html/2508.01621v2) reports about 0.5 near $\epsilon=10^{-3.5}$ and ten cycles, with a maximum about 0.79 in their scan. The differences illustrate the limited accuracy of the simplified trajectory sum. We do not infer a two-branch separation from that entropy.
 
-Section 3.5 uses a **fixed calibration** $b=d_0g$. The original 400-point trapezoidal half-difference $d_0=|d(+0.8v_{\lim})-d(-0.8v_{\lim})|/2$ with common $t_i=\pi/(4\omega)$ and $t_f=20\pi/\omega$ is 47.32157648. We retain it to isolate the correction to the loss calculation. The same sine integral evaluated analytically gives $0.8v_{\lim}(1-\cos(\pi/4))/\omega^2=47.41716762$. Using it rescales every coupling bracket by 0.997984 and every volume by 1.004044. This separate calibration effect exceeds some numerical errors. Neither convention supplies a species-specific coupling.
+The reference trajectory coefficient $d_0=|d(+0.8v_{\lim})-d(-0.8v_{\lim})|/2$ with common $t_i=\pi/(4\omega)$ and $t_f=20\pi/\omega$ is 47.32157648 on the original 400-point trapezoidal grid (analytically $0.8v_{\lim}(1-\cos(\pi/4))/\omega^2=47.41716762$, which shifts a fixed-$b$ ratio $b/d_0$ by factor 0.997984 and the Section 3.5.2 couplings by at most 0.2%). Note two built-in assumptions of this trajectory scale:
 
-Two different scans follow. At $\epsilon=10^{-3.5}$ the calibration gives $\delta_{\rm sq}=0.01496$. Section 3.3 instead fixes the illustrative $\delta_{\rm sq}=0.6$ from the posted loss test. At $r=10.4$ that corresponds to $g=0.6e^{-10.4}/d_0=3.86\times10^{-7}$ a.u. if the calibration is imposed. In Section 3.5, $\delta_{\rm sq}=d_0g e^r$ varies with $r$ at fixed $g$.
+1. Because both $v_{\lim}=E_0/(\sqrt2\,\omega)$ and $A_{\rm cl}(t)=-(E_0/\omega)\sin\omega t$ are linear in the driving field amplitude, $d_0=47.32157648$ is tied specifically to $E_0=0.053$ a.u. (Keldysh parameter $\gamma=\omega\sqrt{2I_p}/E_0=1.075$).
+2. Retaining only a real lab-frame displacement along the squeezed quadrature relies on $r\gg1$: for the same two reference trajectories, the dropped antisqueezed-quadrature displacement has squeezed-frame ratio $(e^{-r}b_{\rm Im})/(e^r b_{\rm Re})=(1+\sqrt2)\,e^{-2r}$ (below 0.2% for $r\ge3.56$, but 14% at $r=1.41$ and 192% at $r=0.114$), and the classical strong-field trajectory picture itself requires a bright field ($\bar n=\sinh^2r\gg1$).
+
+Accordingly, Section 3.3 studies the abstract fixed-separation loss test at $\delta_{\rm sq}=0.6$ and $r=10.4$ (if $b=d_0g$ were imposed there, $g=0.6e^{-10.4}/d_0=3.86\times10^{-7}$ a.u. would correspond to $E=2g\sinh r\simeq0.0127$ a.u., about $0.24E_0$). Section 3.5 separates the **abstract two-branch Gaussian state** thresholds in dimensionless $b$ (Section 3.5.1, without ATI coupling or mode-volume claims) from the **field-consistent strong-field calibration checks** linking $g$, $r$ and $E=2g\sinh r$ to $E_0$ (Section 3.5.2).
 
 ### 3.3 Fixed separation, loss and convergence at $r=10.4$
 
@@ -183,59 +187,103 @@ For scale only, take the [mean 1600 nm intensity reported by Li et al.](https://
 
 These numbers describe noise relative to a possible displacement. They neither measure light–matter entanglement in xenon nor transfer the 800 nm trajectory calibration to the two-color experiment.
 
-### 3.5 Feasibility from the mixed state
+### 3.5 Mixed-state thresholds: abstract Gaussian state and strong-field consistency
 
-For each target separately, take the infimum of $g\ge0$ for which **some** $r\ge0$ reaches it with $b=d_0g$. Squeezing and coupling are independent model parameters here. The CHSH target allows arbitrary displaced parities and matter Pauli axes, without coincidence post-selection. $E_{\mathcal N}=0.10$ sets the state target. A detector sensitivity would require system-specific noise and sampling assumptions. Use the 800 nm conversion
+In the earlier revision, unconstrained-$r$ two-branch mixed-state thresholds were divided by the fixed constant $d_0=47.32157648$ and interpreted as ATI couplings $g=b/d_0$ and 800 nm mode volumes. Under the single-mode field relation $E=2g\sinh r$ of Section 3.4, however, $d_0$ is derived for $E_0=0.053$ a.u., whereas the unconstrained-$r$ optima for CHSH (all losses) and for $E_{\mathcal N}$ ($\ge10\%$ loss) yield fields **9.5 to 173 times weaker than $E_0$** (for example $r=0.114084$, $\bar n=0.0131$, $E_0/E=58.8$ for CHSH at 30% loss, and $r=0.149289$, $\bar n=0.0225$, $E_0/E=173.2$ for $E_{\mathcal N}$ at 50% loss; see `unconstrained_field_diagnostic` in [the main data](data/dati_squeezed_loss.json)). We therefore separate the two questions cleanly: Section 3.5.1 presents the unconstrained-$r$ brackets strictly as properties of the abstract two-branch Gaussian state in dimensionless lab amplitude $b$, with no ATI coupling or mode-volume interpretation; Section 3.5.2 evaluates the strong-field calibration consistently with $E=2g\sinh r$.
+
+#### 3.5.1 Abstract two-branch Gaussian state (dimensionless lab amplitude $b$, $r\ge0$)
+
+Consider the abstract state $|\Psi\rangle=(|0\rangle_M|+b,r\rangle_L+|1\rangle_M|-b,r\rangle_L)/\sqrt2$ under vacuum intensity loss $\ell$, treating $b\ge0$ and $r\ge0$ as independent dimensionless parameters. For each target separately, we bracket the infimum of $b\ge0$ for which **some** $r\ge0$ reaches $E_{\mathcal N}\ge0.10$ or unconditional displaced-parity CHSH $\mathcal B\ge2.05$ (allowing arbitrary complex displaced parities and matter Pauli axes, without post-selection).
+
+**How the brackets are obtained.** We locate a working amplitude $b_+$ (rounded upwards to five significant digits), round $r$ and the scaled parity setting $p$ to six decimals, and evaluate the state directly at those printed parameters. For $E_{\mathcal N}$, losses up to 5% use a finite large-squeezing point with $\nu=22$, while $\ell\ge10\%$ refine local maxima over $r\in[0,1.5]$. For CHSH we optimize a symmetric pair $(0,\pm p)$ over $r$. We then certify the **entire** region $0\le b\le b_-=0.998b_+$, $r\ge0$, independently of those search heuristics: trace-norm contraction on the translated partial transpose bounds boxes in $(e^{-2r},b)$ for $E_{\mathcal N}$, while the universal ellipsoid and cylinder bounds of [bounds.md, Section 5](bounds.md) bound arbitrary complex parities over $(r,b)$ (with $\sqrt{10}/\nu$ covering the large-$r$ tail). See [feasibility.py](feasibility.py) and the `abstract` trees in [threshold_covers.json](data/threshold_covers.json). The generator uses double-precision enclosures with explicit truncation and slack margins, and [verify_revision.py](verify_revision.py) additionally certifies all 8,158 Section 3.5 exclusion boxes and all 30 working points with directed-rounding interval arithmetic (`mpmath.iv`) and IEEE-754 matrix-roundoff bounds. Left endpoints below are rounded down and right endpoints are the tested working $b_+$.
+
+**Abstract target $E_{\mathcal N}\ge0.10$.** The last column gives the first crossing for unsqueezed coherent branches ($r=0$) under the same loss channel.
+
+| Loss | Threshold $b$ | Working $r$ | Achieved $E_{\mathcal N}$ | $b$ at $r=0$ |
+|---:|---:|---:|---:|---:|
+| 0.01% | $[9.9646,\ 9.9846]\times10^{-4}$ | 7.695229 | 0.10000239 | 0.03593 |
+| 0.1% | $[3.1510,\ 3.1574]\times10^{-3}$ | 6.544388 | 0.10000229 | 0.03595 |
+| 1% | $[9.9644,\ 9.9844]\times10^{-3}$ | 5.397639 | 0.10000210 | 0.03612 |
+| 5% | $[2.2281,\ 2.2326]\times10^{-2}$ | 4.613619 | 0.10000883 | 0.03690 |
+| 10% | $[3.0354,\ 3.0415]\times10^{-2}$ | 0.651087 | 0.10000398 | 0.03796 |
+| 30% | $[3.9771,\ 3.9851]\times10^{-2}$ | 0.182570 | 0.10000228 | 0.04331 |
+| 50% | $[4.8232,\ 4.8329]\times10^{-2}$ | 0.149289 | 0.10000104 | 0.05183 |
+
+**Abstract target $\mathcal B\ge2.05$.** Working optical settings are $\beta_{0,1}=\pm i p\sqrt{B/2}$ with matter axes $\sigma_x,\sigma_y$ up to sign, where $B$ is twice the within-branch momentum variance of Section 3.1.
+
+| Loss | Threshold $b$ | Working $r$ | Achieved $\mathcal B$ | $p$ |
+|---:|---:|---:|---:|---:|
+| 0.01% | $[6.8814,\ 6.8952]\times10^{-3}$ | 3.649566 | 2.05000394 | 0.253829 |
+| 0.1% | $[2.1619,\ 2.1663]\times10^{-2}$ | 2.491302 | 2.05001136 | 0.252385 |
+| 1% | $[6.3930,\ 6.4059]\times10^{-2}$ | 1.261109 | 2.05000553 | 0.235437 |
+| 5% | $[1.0581,\ 1.0603]\times10^{-1}$ | 0.320428 | 2.05000705 | 0.176401 |
+| 10% | $[1.1999,\ 1.2024]\times10^{-1}$ | 0.169436 | 2.05000510 | 0.169904 |
+| 30% | $[1.8615,\ 1.8653]\times10^{-1}$ | 0.114084 | 2.05000135 | 0.206453 |
+| 50% | excluded | — | $\le 2$ | — |
+
+At 50% transmission, a balanced beam splitter yields two optical outputs with identical individual matter–light marginals; measuring one optical setting on each output produces a joint distribution for their signs, forcing $\mathcal B\le2$ for any unconditional test ([bounds.md, Section 5](bounds.md)).
+
+**Cross-checks and historical comparisons.** At 1% and 5% loss, substituting the abstract $E_{\mathcal N}$ working points into the untranslated position kernel ($m=8.5$) agrees with the thermal calculation to within $2\times10^{-11}$ at $N_x=640$ and $10^{-12}$ at $N_x=800$. At the abstract CHSH working points, an independent lab-frame Fock expansion with binomial vacuum loss (160 and 240 levels) agrees with the Gaussian parity value and thermal $E_{\mathcal N}$ to within $10^{-10}$ (see `threshold_cross_checks`). Restricting squeezing to $0\le r\le4$ at the 1% and 5% working $b_+$ gives $E_{\mathcal N}=0.099691$ and $0.099992$; slightly larger $b=0.01000224$ and $0.02232719$ reach $0.100002$ at $r=4$. For completeness, the historical pure-state-contrast displacements from the first posted version ($b=d_0 g_{\rm old}$ for $g_{\rm old}=8.31\times10^{-5}, 1.90\times10^{-4}$ a.u. for $E_{\mathcal N}$ and $2.50\times10^{-4}, 5.70\times10^{-4}$ a.u. for CHSH at 1% and 5% loss) attain mixed-state maxima over $0\le r\le4$ of only $E_{\mathcal N}=0.017419$ and $0.027971$, and $\mathcal B=2.000556$ and $2.002650$ (certified within $2\times10^{-5}$ in `old_couplings_diagnostic`).
+
+#### 3.5.2 Field-consistent strong-field ATI calibration checks
+
+To connect the two-branch state to the 800 nm strong-field calibration $d_0=47.32157648$ at $E_0=0.053$ a.u. without violating $E=2g\sinh r$, we examine both self-consistent prescriptions. For 800 nm mode volumes we use
 $$
  \mathcal V(g)=\frac{V_{\rm eff}}{\lambda^3}
  =\frac{2\pi\omega_{800}}{g^2\lambda_{800}^3},\qquad
  \omega_{800}=0.057,\quad \lambda_{800}=\frac{800\times10^{-9}}{5.29177210543\times10^{-11}}\ \text{in bohr}.
 $$
 
-**Check of the earlier estimates.** The old rounded couplings give the following best values found on $0\le r\le4$ using the mixed state. Upper bounds over this interval are within $2\times10^{-5}$ of each entry. All four estimates miss their targets.
+**Direct field-scaling test of the superseded CHSH points.** Replacing $b=d_0 g$ by the linearly field-scaled amplitude $b(g,r)=d_0(E/E_0)g=(2d_0/E_0)g^2\sinh r$ at the previously listed 1% and 5% CHSH working points $(g,r)=(1.3537\times10^{-3},1.261109)$ and $(2.2406\times10^{-3},0.320428)$ reduces the optimized displaced-parity CHSH from $2.0500$ to **1.9045** and **1.9802** (both below 2). At 30% loss $(3.9418\times10^{-3},0.114084)$, it falls to 1.9891.
 
-| Loss | Old $g$ for 0.10 | $E_{\mathcal N}$ found | $r$ | Old $g$ for 2.05 | $\mathcal B$ found | $r$ |
+**Prescription A: Fixed calibrated drive $E=2g\sinh r=E_0=0.053$ a.u.** Here $b=d_0 g$ is applied strictly at the drive field $E_0$ for which $d_0$ was computed, fixing $r(g)=\operatorname{asinh}(E_0/(2g))$ and $\bar n=(E_0/(2g))^2$. Each bracket below is certified by a 1D enclosure over $g\in(0,g_-]$ with $g_-=0.998g_+$ (`fixed_E0` in [threshold_covers.json](data/threshold_covers.json)).
+
+*Target $E_{\mathcal N}\ge0.10$ at $E=E_0$ (identical under field-scaled $b=d_0(E/E_0)g$ with $E\le E_0$):*
+
+| Loss | Threshold $g$ (a.u.) | $\mathcal V$ at threshold | $r(g_+)$ | $\bar n$ | Achieved $E_{\mathcal N}$ |
+|---:|---:|---:|---:|---:|---:|
+| 0.01% | $[2.1056,\ 2.1099]\times10^{-5}$ | $[2.3284,\ 2.3378]\times10^{-4}$ | 7.828822 | $1.58\times10^6$ | 0.10000414 |
+| 0.1% | $[6.6586,\ 6.6720]\times10^{-5}$ | $[2.3284,\ 2.3379]\times10^{-5}$ | 6.677544 | $1.58\times10^5$ | 0.10000202 |
+| 1% | $[2.1056,\ 2.1099]\times10^{-4}$ | $[2.3284,\ 2.3378]\times10^{-6}$ | 5.526252 | $1.58\times10^4$ | 0.10000636 |
+| 5% | $[4.7083,\ 4.7178]\times10^{-4}$ | $[4.6570,\ 4.6758]\times10^{-7}$ | 4.721614 | $3.16\times10^3$ | 0.10000523 |
+| 10% | $[6.6591,\ 6.6725]\times10^{-4}$ | $[2.3281,\ 2.3375]\times10^{-7}$ | 4.375041 | $1.58\times10^3$ | 0.10000331 |
+| 30% | $[1.1556,\ 1.1580]\times10^{-3}$ | $[7.7298,\ 7.7609]\times10^{-8}$ | 3.824075 | $5.24\times10^2$ | 0.10000436 |
+| 50% | $[1.5023,\ 1.5054]\times10^{-3}$ | $[4.5738,\ 4.5923]\times10^{-8}$ | 3.562039 | $3.10\times10^2$ | 0.10000219 |
+
+All seven $E_{\mathcal N}$ rows stay in the bright-squeezed regime ($\bar n\ge310$, $r\ge3.56$). At 0.01%–5% loss the coupling thresholds agree closely with $b_+/d_0$ from Section 3.5.1 because $E_{\mathcal N}$ plateaus at large $r$, whereas at 10%, 30% and 50% loss enforcing $E=E_0$ raises $g$ substantially (eliminating the $\bar n<1$ unconstrained optima).
+
+*Target $\mathcal B\ge2.05$ at $E=E_0$:*
+
+| Loss | Threshold $g$ (a.u.) | $\mathcal V$ at threshold | $r(g_+)$ | $\bar n$ | $p$ | Achieved $\mathcal B$ |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1% | $8.31\times10^{-5}$ | 0.0174194 | 4.000 | $2.50\times10^{-4}$ | 2.000556 | 0.01452 |
-| 5% | $1.90\times10^{-4}$ | 0.0279712 | 0.2549 | $5.70\times10^{-4}$ | 2.002650 | 0.01555 |
+| 0.01% | $[5.7059,\ 5.7174]\times10^{-4}$ | $[3.1709,\ 3.1837]\times10^{-7}$ | 4.529479 | $2.15\times10^3$ | 0.106474 | 2.05002426 |
+| 0.1% | $[1.8035,\ 1.8072]\times10^{-3}$ | $[3.1737,\ 3.1866]\times10^{-8}$ | 3.379674 | $2.15\times10^2$ | 0.106371 | 2.05004994 |
+| 1% | $[5.6925,\ 5.7040]\times10^{-3}$ | $[3.1858,\ 3.1987]\times10^{-9}$ | 2.240511 | 21.6 | 0.105376 | 2.05001025 |
+| 5%* | $[1.3725,\ 1.3753]\times10^{-2}$ | $[5.4801,\ 5.5022]\times10^{-10}$ | 1.410436 | 3.71 | 0.100734 | 2.05004746 |
+| 10% | excluded | — | — | — | — | $<1.86$ for all $g>0$ |
+| 30% | excluded | — | — | — | — | $<1.26$ for all $g>0$ |
+| 50% | excluded | — | — | — | — | $<1.05$ for all $g>0$ |
 
-**How the new brackets were obtained.** We first find a coupling $g_+$ that meets the target in a direct calculation. For negativity, at losses up to 5% we choose a finite large squeezing with $\nu=22$, and at the remaining losses we refine local maxima of a scan over $r\in[0,1.5]$. For CHSH we search over $r$ with a symmetric pair of optical settings. A scalar root search in $g$ followed by a small upward step supplies each working point.
+*\*At 5% loss, $\bar n=3.71$ already exits the macroscopic strong-field regime, so the listed coupling and volume are model outputs rather than a valid semiclassical ATI regime.* At 1% and 5% loss, independent lab-Fock checks (960 and 240 levels) agree with the tabulated CHSH values to within $10^{-9}$. At 10%, 30% and 50% loss, combining the small-$g$ bound $\sqrt{10}/\nu$, the large-$g$ cylinder bound $1+2e^{-2\ell(d_0g)^2}$ and 1D bisection certifies sharp all-$g$ ceilings $\mathcal B<1.86$, $<1.26$ and $<1.05$ across **all** $g>0$ ([bounds.md, Section 5](bounds.md)).
 
-We then check the **entire** region $0\le g\le g_-=0.998g_+$, $r\ge0$, independently of those search choices. For negativity we use trace-norm contraction on the translated partial transpose to bound rectangles in $(g,e^{-2r})$. For CHSH we enclose the three-component correlation vector for each rectangle in an ellipsoid, allowing both displacements to be complex and unrelated. The large-$r$ CHSH tail is bounded by $\sqrt{10}/\nu$. See [bounds.md, Sections 4–6](bounds.md), [feasibility.py](feasibility.py) and the [replayable subdivisions](data/threshold_covers.json). These are numerical bounds with truncation and roundoff margins, without interval arithmetic.
+**Effect of restoring the antisqueezed quadrature displacement ($b_{\rm Im}$).** Evaluating the full complex two-trajectory integral from `dati_F` along $E=E_0$ gives $b=g(d_{\rm Re}+id_{\rm Im})$ with analytic $(d_{\rm Re},d_{\rm Im})=(47.4172,-114.4752)$ ($|d_{\rm Im}/d_{\rm Re}|=1+\sqrt2$). Using the exact unitary complex thermal-basis reduction of [bounds.md, Section 1](bounds.md) across all seven fixed-$E_0$ $E_{\mathcal N}\ge0.10$ working points ($r\ge3.56$, truncation bound $<10^{-12}$, cross-checked at 50% loss against an $N_x=600$ position grid to $1.5\times10^{-15}$), restoring $b_{\rm Im}$ shifts $E_{\mathcal N}$ by only $-3.0\times10^{-13}$ bits at 0.01% loss, $-3.0\times10^{-9}$ at 1%, $-7.5\times10^{-8}$ at 5% and $-7.6\times10^{-6}$ at 50% loss. For displaced-parity CHSH, however, the extra antisqueezed-quadrature loss dephasing $\Delta h=2\ell e^{-2r}b_{\rm Im}^2/A$ eliminates even the 5% few-photon crossing: the two-mode coherent-state Cauchy–Schwarz bound of [bounds.md, Section 5](bounds.md) certifies $\mathcal B<1.81$ at 5% loss and $\mathcal B<1.41$ at 10% loss across **all** $g>0$ (see `complex_trajectory_diagnostic` and `complex_fixed_E0_CHSH`).
 
-In each $g$ interval, the right endpoint **is a tested working coupling** $g_+$. We round $g_+$ upwards to five significant digits, round $r$ and the scaled parity settings to six decimals, then evaluate the state at those printed parameters. We round the left endpoint down and the corresponding volume interval $[\mathcal V(g_+),\mathcal V(g_-)]$ outwards. See `working_point` in `feasibility_phase_map` for the direct evaluations. The intervals describe the search at fixed $d_0$. They exclude calibration and physical modeling uncertainties.
+**Prescription B: Linear field-scaled displacement $b(g,r)=d_0(E/E_0)g=(2d_0/E_0)g^2\sinh r$.** Here $E=2g\sinh r$ varies freely with $(g,r)$ and the trajectory amplitude scales linearly with $E$:
 
-**Target $E_{\mathcal N}\ge0.10$.** The last column gives the first crossing for unsqueezed branches using the same loss channel, in units of $10^{-4}$ a.u.
+* For **$E_{\mathcal N}\ge0.10$**, an upper field cap is required because without one any tiny $g>0$ reaches $E_{\mathcal N}\ge0.10$ by driving $E\gg E_0$ (for example at 1% loss, $g=10^{-6}$ a.u. reaches $E_{\mathcal N}\in[0.1029,0.1108]$ at $r=16.25$, where $E=11.4$ a.u. $\simeq216E_0$, far beyond atomic tunneling scales; see `strong_field_scaled_EN_uncapped_witness`). Imposing $E\le E_0$ yields the **exact same** coupling brackets as the fixed-$E_0$ $E_{\mathcal N}$ table above, certified over the full 2D domain $(E/E_0,g)\in[0,1]\times[0,g_-]$ (`EN_scaled_E_le_E0` in [threshold_covers.json](data/threshold_covers.json)).
+* For **$\mathcal B\ge2.05$**, the $1/\nu$ penalty bounds $r$ automatically and the unconstrained optimum lies at $E/E_0\in[0.29,0.48]$ (Keldysh parameter $\gamma=\omega\sqrt{2I_p}/E\in[2.25,3.74]$). Below are the 2D-certified brackets (`scaled_CHSH` in [threshold_covers.json](data/threshold_covers.json)); independent lab-Fock checks at 1% and 5% loss (560 and 240 levels) agree to within $10^{-9}$.
 
-| Loss | Threshold $g$ (a.u.) | $\mathcal V$ at threshold | Working $r$ | Achieved $E_{\mathcal N}$ | $10^4g$ at $r=0$ |
-|---:|---:|---:|---:|---:|---:|
-| 0.01% | $[2.1057,\ 2.1100]\times10^{-5}$ | $[2.3282,\ 2.3376]\times10^{-4}$ | 7.695229 | 0.10000682 | 7.5938 |
-| 0.1% | $[6.6589,\ 6.6723]\times10^{-5}$ | $[2.3282,\ 2.3377]\times10^{-5}$ | 6.544388 | 0.10000437 | 7.5973 |
-| 1% | $[2.1057,\ 2.1100]\times10^{-4}$ | $[2.3282,\ 2.3376]\times10^{-6}$ | 5.397639 | 0.10001004 | 7.6331 |
-| 5% | $[4.7083,\ 4.7178]\times10^{-4}$ | $[4.6570,\ 4.6758]\times10^{-7}$ | 4.613619 | 0.10000391 | 7.7986 |
-| 10% | $[6.4143,\ 6.4272]\times10^{-4}$ | $[2.5092,\ 2.5194]\times10^{-7}$ | 0.651087 | 0.10000196 | 8.0214 |
-| 30% | $[8.4044,\ 8.4213]\times10^{-4}$ | $[1.4616,\ 1.4675]\times10^{-7}$ | 0.182570 | 0.10000207 | 9.1520 |
-| 50% | $[1.0192,\ 1.0213]\times10^{-3}$ | $[9.9375,\ 9.9775]\times10^{-8}$ | 0.149289 | 0.10000214 | 10.9528 |
+| Loss | Threshold $g$ (a.u.) | Working $r$ | $\bar n$ | $E/E_0$ | $\gamma$ | $b$ | $p$ | Achieved $\mathcal B$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.01% | $[3.7480,\ 3.7556]\times10^{-4}$ | 4.211553 | $1.14\times10^3$ | 0.478 | 2.25 | 0.00849 | 0.279602 | 2.05001784 |
+| 0.1% | $[1.1836,\ 1.1860]\times10^{-3}$ | 3.061755 | $1.14\times10^2$ | 0.477 | 2.25 | 0.02677 | 0.279693 | 2.05005732 |
+| 1% | $[3.6922,\ 3.6996]\times10^{-3}$ | 1.924789 | 11.2 | 0.468 | 2.30 | 0.08197 | 0.280611 | 2.05001798 |
+| 5% | $[7.8706,\ 7.8864]\times10^{-3}$ | 1.172898 | 2.13 | 0.435 | 2.47 | 0.16226 | 0.283501 | 2.05000886 |
+| 10% | $[1.0707,\ 1.0729]\times10^{-2}$ | 0.874930 | 0.982 | 0.401 | 2.68 | 0.20369 | 0.285270 | 2.05003533 |
+| 30% | $[1.9495,\ 1.9535]\times10^{-2}$ | 0.380973 | 0.152 | 0.288 | 3.74 | 0.26594 | 0.278274 | 2.05001310 |
+| 50% | excluded | — | — | — | — | — | — | $\le 2$ |
 
-**Target $\mathcal B\ge2.05$.** The working settings are $\beta_{0,1}=\pm i p\sqrt{B/2}$ with matter axes $\sigma_x,\sigma_y$ up to sign. Here $B$ is twice the within-branch momentum variance of Section 3.1.
-
-| Loss | Threshold $g$ (a.u.) | $\mathcal V$ at threshold | Working $r$ | Achieved $\mathcal B$ | $p$ |
-|---:|---:|---:|---:|---:|---:|
-| 0.01% | $[1.4541,\ 1.4571]\times10^{-4}$ | $[4.8821,\ 4.9018]\times10^{-6}$ | 3.649566 | 2.05000497 | 0.253829 |
-| 0.1% | $[4.5685,\ 4.5777]\times10^{-4}$ | $[4.9464,\ 4.9663]\times10^{-7}$ | 2.491303 | 2.05000410 | 0.252382 |
-| 1% | $[1.3509,\ 1.3537]\times10^{-3}$ | $[5.6564,\ 5.6792]\times10^{-8}$ | 1.261109 | 2.05000630 | 0.235438 |
-| 5% | $[2.2361,\ 2.2406]\times10^{-3}$ | $[2.0647,\ 2.0730]\times10^{-8}$ | 0.320428 | 2.05000557 | 0.176400 |
-| 10% | $[2.5358,\ 2.5409]\times10^{-3}$ | $[1.6055,\ 1.6120]\times10^{-8}$ | 0.169436 | 2.05000456 | 0.169903 |
-| 30% | $[3.9339,\ 3.9418]\times10^{-3}$ | $[6.6711,\ 6.6979]\times10^{-9}$ | 0.114084 | 2.05000233 | 0.206454 |
-| 50% | excluded | — | — | $\le 2$ | — |
-
-At 50% transmission a balanced beam splitter gives two outputs with identical individual matter–light marginals. One optical setting can be measured on each output, providing a joint distribution for their signs and hence $\mathcal B\le2$ for this unconditional test. The [two-output argument](bounds.md) explains the missing volume.
-
-**Checks at 1% and 5%.** Substituting the tabulated $E_{\mathcal N}$ working points in the original position kernel ($m=8.5$) gives agreement with the thermal calculation to within $2\times10^{-11}$ at $N_x=640$ and $10^{-12}$ at 800. For each CHSH point, an independent calculation expands the two input branches in the lab Fock basis, applies the binomial beam splitter with vacuum, traces out the lost photons and evaluates $D(2\beta)(-1)^{\hat n}$. The 160- and 240-level results agree with the Gaussian parity calculation to within $10^{-10}$. See `threshold_cross_checks`.
-
-The $E_{\mathcal N}$ examples in Section 1 use $r>4$. If squeezing is limited to the range $0\le r\le4$, setting $r=4$ at those same working couplings gives 0.099699 and 0.099988. Slightly higher couplings (approximately $2.113674\times10^{-4}$ and $4.718183\times10^{-4}$ a.u., respectively) give about 0.100002 in both cases. These are sufficient examples at fixed $r=4$. Both CHSH examples already lie in $[0,4]$.
-
-The large difference between the two tables has a physical origin. Increasing $r$ can leave negative spectrum in the partial transpose while the parity signal carries a $1/\nu$ penalty. The small inferred volumes describe this single-mode calibration. They do not impose a general limit on free-space ATI or guarantee that any particular cavity realizes the assumed state.
+We deliberately omit ATI mode volumes from this field-scaled CHSH table: every row has $\gamma\ge2.25$ (exiting the tunneling regime), and by 5%–30% loss $\bar n$ drops from 2.13 to 0.152 photons, where a semiclassical strong-field trajectory calibration does not apply. Together, Prescriptions A and B show that in this single-mode calibration no self-consistent strong-field ATI regime reaches displaced-parity CHSH $\ge2.05$ at percent-level losses, while $E_{\mathcal N}\ge0.10$ at $E=E_0$ still requires deep subwavelength single-mode volumes ($\mathcal V\lesssim2.3\times10^{-6}$ at 1% loss). None of these model-specific estimates establishes a general no-go theorem for free-space ATI or guarantees cavity realizability.
 
 
 ## 4. A soft-core atom and a single quantized mode
