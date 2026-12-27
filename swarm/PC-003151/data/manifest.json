@@ -1,0 +1,21 @@
+{
+  "source_project": "https://osf.io/drwcq/",
+  "license": "CC-BY 4.0",
+  "files": {
+    "DB5.2.3.csv": {
+      "url": "https://osf.io/download/6b1d0c484f5fdf90dc1bbc5a/",
+      "sha256": "6497957ed33093cecf45333d26b9fe242ecfdb00cc2c9a425bd07a0703579e29",
+      "bytes": 12921616
+    },
+    "STD5.csv": {
+      "url": "https://osf.io/download/38htb/",
+      "sha256": "67601c2da5c51f90cf6298ff499cccc74d09ac80c2b98c7dde0d8db3ebb9ac5b",
+      "bytes": 879645
+    },
+    "STD5-IL.csv": {
+      "url": "https://osf.io/download/ck9t7/",
+      "sha256": "92c579d3e38f837476d8057f40cf78e377303e91dd19196f770d3cfa57bd38fc",
+      "bytes": 748394
+    }
+  }
+}
