@@ -13,12 +13,14 @@ Solves the coupled, continuous system unifying:
      (Geometry A: slider-on-flat-ice; Geometry B: flat-slider-on-pebbled-ice;
      Bore, Persson, Sveinsson, PRL 2026; Kietzig, Hatzikiriakos, Englezos, J. Glaciol. 2010).
   5. Stefan latent-heat frictional melting + advective sweep-out + slip-enhanced Reynolds
-     squeeze-out + roughness-mediated flooded-area hydrodynamic upturn.
+     squeeze-out + roughness-mediated flooded-area hydrodynamic upturn (extending the
+     classical meltwater-lubrication framework of Oksanen & Keinonen, Wear 78, 315, 1982;
+     summarised by Maeno & Arakawa, J. Appl. Phys. 95, 134, 2004).
   6. Temperature- and rate-dependent penetration hardness, elastic-to-plastic transition,
      and spherical ploughing friction (Liefferink et al., PRX 2021).
 
 Reproduce all numerical tables, theorem checks, continuity audits, and convergence checks:
-    OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=3 python3 submission/PC-000501/ukth_ice_friction.py
+    OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 ukth_ice_friction.py
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize, minimize_scalar
 
 # =============================================================================
 # 1. FIXED PHYSICAL CONSTANTS OF ICE Ih & WATER
@@ -497,11 +499,18 @@ def solve_ukth(
 # =============================================================================
 def run_benchmark_1_baran() -> Dict:
     """
-    Benchmark 1: Baran et al. (PNAS 2022) Tables I-IV & Baran-MacDowell (JCP 2024; JPCC 2025).
-    Reports BOTH:
-      (A) Constitutive Eq. (9) test (using Baran's MD-measured d_C and eta_0 with f_conf = 2.10), AND
-      (B) Fully end-to-end UKTH prediction (using UKTH h_eq from Eq. (3) and Eq. (8) eta_film with
-          exp(-h/h_conf), ZERO MD d_C injection!).
+    Benchmark 1 (consistency check / literature-parameterized fit):
+    Baran et al. (PNAS 2022) Tables I-IV & Baran-MacDowell (JCP 2024; JPCC 2025).
+    NOTE: f_conf = 2.10 and tau_0/T = 9.13e4 Pa/K were fitted by Baran & MacDowell
+    (arXiv:2402.04700) to the 2022 MD dataset across pressures, speeds, temperatures,
+    and both slider types; only the 4 wall-slip coefficients lambda_w(theta) are anchored
+    separately on the 4 reference states (262 K, 1 atm, 5 m/s). Accordingly, the 16
+    remaining states are a consistency check rather than an out-of-sample test.
+    Reports:
+      (A) Constitutive Eq. (9) consistency check (MD d_C & eta_0, BM24 fit + constant lambda_w),
+      (B) End-to-end UKTH check (UKTH Eq. (3) h_eq + Eq. (8) confinement decay, zero MD d_C input),
+      (C) All-20-state summary, and
+      (D) Pure Newtonian bulk baseline (no BM24 f_conf/Eyring fit) isolating the BM24 fit's role.
     """
     theta_map = {1: 120.0, 2: 107.0, 3: 91.0, 4: 50.0}
     he_pub = {1: 31.0, 2: 44.0, 3: 45.0, 4: 100.0}
@@ -537,6 +546,8 @@ def run_benchmark_1_baran() -> Dict:
         lam_ref[f_id] = (tau_atm * 101325.0) / (U * (1.0 - usU)) if usU < 0.999 else 1e12
 
     yt_l, yp_const_l, yp_e2e_l = [], [], []
+    yt_all, yc_all, ye_all = [], [], []
+    yn_c_l, yn_e_l = [], []
     err_hyd_const, err_hyd_e2e = [], []
     records = []
     for idx, (f_id, T, p_atm, U, eta_mPas, dc_A, usU, tau_atm) in enumerate(baran_rows):
@@ -546,18 +557,22 @@ def run_benchmark_1_baran() -> Dict:
         h_eq = solve_heq(dT_p, th, TM0_TIP4P)
         eta0 = eta_mPas * 1e-3
 
-        # (A) Constitutive test: MD d_C where reported, constant f_conf = 2.10
+        # (A) Constitutive consistency check: MD d_C where reported, constant f_conf = 2.10
         dc_const = dc_A * 1e-10 if not np.isnan(dc_A) else h_eq
-        tau_c_Pa, b_c = solve_tau_lub(U, T, F_CONF * eta0, dc_const, th, lam_w_override=lam_ref[f_id])
+        tau_c_Pa, _ = solve_tau_lub(U, T, F_CONF * eta0, dc_const, th, lam_w_override=lam_ref[f_id])
         tau_c_atm = tau_c_Pa / 101325.0
 
-        # (B) Fully end-to-end UKTH: predicted h_eq ONLY + Eq. (8) confinement decay (no piezo since smooth FCC)
+        # (B) End-to-end UKTH check: UKTH h_eq + Eq. (8) confinement decay (zero MD d_C input)
         eta_e2e = eta0 * (1.0 + (F_CONF - 1.0) * np.exp(-h_eq / H_CONF))
-        tau_e_Pa, b_e = solve_tau_lub(U, T, eta_e2e, h_eq, th, lam_w_override=lam_ref[f_id])
+        tau_e_Pa, _ = solve_tau_lub(U, T, eta_e2e, h_eq, th, lam_w_override=lam_ref[f_id])
         tau_e_atm = tau_e_Pa / 101325.0
 
+        # (D) Pure Newtonian bulk baseline without BM24 f_conf=2.10 / Eyring tau_0 fit:
+        tau_nc_atm = (U / (max(dc_const, AW) / eta0 + 1.0 / lam_ref[f_id])) / 101325.0
+        tau_ne_atm = (U / (max(h_eq, AW) / eta0 + 1.0 / lam_ref[f_id])) / 101325.0
+
         records.append({
-            "split": "anchor" if idx < 4 else "held_out",
+            "split": "slip_anchor" if idx < 4 else "non_anchor",
             "f": f_id, "theta_deg": th, "T_K": T, "p_atm": p_atm, "U_ms": U,
             "tau_MD_atm": tau_atm,
             "tau_const_atm": round(tau_c_atm, 2),
@@ -565,30 +580,137 @@ def run_benchmark_1_baran() -> Dict:
             "h_eq_pred_A": round(h_eq * 1e10, 2),
             "dc_MD_A": None if np.isnan(dc_A) else dc_A,
         })
+        yt_all.append(tau_atm)
+        yc_all.append(tau_c_atm)
+        ye_all.append(tau_e_atm)
         if idx >= 4:
             yt_l.append(tau_atm)
             yp_const_l.append(tau_c_atm)
             yp_e2e_l.append(tau_e_atm)
+            yn_c_l.append(tau_nc_atm)
+            yn_e_l.append(tau_ne_atm)
             if f_id in (3, 4):
                 err_hyd_const.append(abs(tau_c_atm - tau_atm) / tau_atm)
                 err_hyd_e2e.append(abs(tau_e_atm - tau_atm) / tau_atm)
 
+    def _r2_log(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+        return float(1.0 - np.sum((np.log10(y_true) - np.log10(y_pred)) ** 2) / np.sum((np.log10(y_true) - np.mean(np.log10(y_true))) ** 2))
+
     yt, yc, ye = np.array(yt_l), np.array(yp_const_l), np.array(yp_e2e_l)
-    r2_c = float(1.0 - np.sum((np.log10(yt) - np.log10(yc)) ** 2) / np.sum((np.log10(yt) - np.mean(np.log10(yt))) ** 2))
-    r2_e = float(1.0 - np.sum((np.log10(yt) - np.log10(ye)) ** 2) / np.sum((np.log10(yt) - np.mean(np.log10(yt))) ** 2))
+    ync, yne = np.array(yn_c_l), np.array(yn_e_l)
+    yta, yca, yea = np.array(yt_all), np.array(yc_all), np.array(ye_all)
+
+    # Supplementary strict split-sample refits of (f_conf, tau_0/T) on restricted subsets:
+    def _eval_subset(fc: float, t0_over_T: float, indices: List[int], use_heq: bool = False, newt: bool = False) -> Dict:
+        yt_s, yp_s = [], []
+        for ii in indices:
+            f_id, T, p_atm, U, eta_mPas, dc_A, _, tau_atm = baran_rows[ii]
+            th = theta_map[f_id]
+            h_eq_s = solve_heq(max(TM0_TIP4P - p_atm * 101325.0 / P_CC - T, 0.05), th, TM0_TIP4P)
+            eta0_s = eta_mPas * 1e-3
+            lw = lam_ref[f_id]
+            dc_s = h_eq_s if use_heq else (dc_A * 1e-10 if not np.isnan(dc_A) else h_eq_s)
+            dC_s = max(dc_s, AW)
+            if newt:
+                tau_s = U / (dC_s / eta0_s + 1.0 / lw)
+            else:
+                eta_f_s = eta0_s * (1.0 + (fc - 1.0) * np.exp(-h_eq_s / H_CONF)) if use_heq else fc * eta0_s
+                tau0_s = t0_over_T * T
+                tau_ns_s = tau0_s * np.arcsinh(eta_f_s * U / (tau0_s * dC_s))
+                if lw > 1e11:
+                    tau_s = tau_ns_s
+                else:
+                    tau_hi_s = min(lw * U, tau_ns_s) * 1.0001 + 1e-3
+                    tau_s = brentq(lambda t: dC_s * (tau0_s / eta_f_s) * np.sinh(min(t / tau0_s, 100.0)) + t / lw - U, 0.0, tau_hi_s, xtol=1e-6)
+            yt_s.append(tau_atm)
+            yp_s.append(tau_s / 101325.0)
+        yt_a, yp_a = np.array(yt_s), np.array(yp_s)
+        return {
+            "R2_log": round(_r2_log(yt_a, yp_a), 4),
+            "median_rel_err_pct": round(float(np.median(np.abs(yp_a - yt_a) / yt_a) * 100.0), 2),
+        }
+
+    def _fit_subset(train_indices: List[int]) -> Tuple[float, float]:
+        def obj(x: np.ndarray) -> float:
+            fc, t0_T = float(np.exp(x[0])), float(np.exp(x[1]))
+            sse = 0.0
+            for ii in train_indices:
+                f_id, T, p_atm, U, eta_mPas, dc_A, _, tau_atm = baran_rows[ii]
+                dc_s = dc_A * 1e-10
+                eta0_s = eta_mPas * 1e-3
+                lw = lam_ref[f_id]
+                tau0_s = t0_T * T
+                tau_ns_s = tau0_s * np.arcsinh(fc * eta0_s * U / (tau0_s * dc_s))
+                if lw > 1e11:
+                    tau_s = tau_ns_s
+                else:
+                    tau_s = brentq(lambda t: dc_s * (tau0_s / (fc * eta0_s)) * np.sinh(min(t / tau0_s, 100.0)) + t / lw - U, 0.0, min(lw * U, tau_ns_s) * 1.0001 + 1e-3, xtol=1e-6)
+                sse += (np.log10(tau_atm) - np.log10(tau_s / 101325.0)) ** 2
+            return float(sse)
+        opt_s = minimize(obj, np.array([np.log(2.1), np.log(9.13e4)]), method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-10})
+        return float(np.exp(opt_s.x[0])), float(np.exp(opt_s.x[1]))
+
+    # Split A: fit ONLY on isothermal 262 K f=3,4 states (n=5, zero T variation) -> test strictly OOS on unseen T=230-266 K (n=8)
+    train_262 = [3, 6, 7, 10, 11]
+    test_unseen_T = [12, 13, 14, 15, 16, 17, 18, 19]
+    f_262, t0_262 = _fit_subset(train_262)
+
+    # Split B: fit ONLY on 1 atm hydrophilic f=4 T-sweep (n=5, zero p/U variation) -> test strictly OOS on 600 atm + f=1 T-sweep (n=12)
+    train_f4_1atm = [3, 13, 15, 17, 19]
+    test_unseen_p_f1 = [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18]
+    f_1atm, t0_1atm = _fit_subset(train_f4_1atm)
+
+    strict_splits = {
+        "isothermal_262K_to_unseen_T_n8": {
+            "refit_f_conf": round(f_262, 3),
+            "refit_tau0_over_T": float(f"{t0_262:.4e}"),
+            "refit_const_MD_dC": _eval_subset(f_262, t0_262, test_unseen_T, use_heq=False),
+            "refit_e2e_UKTH_heq": _eval_subset(f_262, t0_262, test_unseen_T, use_heq=True),
+            "BM24_const_MD_dC": _eval_subset(F_CONF, TAU0_OVER_T, test_unseen_T, use_heq=False),
+            "BM24_e2e_UKTH_heq": _eval_subset(F_CONF, TAU0_OVER_T, test_unseen_T, use_heq=True),
+            "newtonian_const_MD_dC": _eval_subset(1.0, 1e12, test_unseen_T, use_heq=False, newt=True),
+            "newtonian_e2e_UKTH_heq": _eval_subset(1.0, 1e12, test_unseen_T, use_heq=True, newt=True),
+        },
+        "hydrophilic_1atm_to_unseen_600atm_and_f1T_n12": {
+            "refit_f_conf": round(f_1atm, 3),
+            "refit_tau0_over_T": float(f"{t0_1atm:.4e}"),
+            "refit_const_MD_dC": _eval_subset(f_1atm, t0_1atm, test_unseen_p_f1, use_heq=False),
+            "refit_e2e_UKTH_heq": _eval_subset(f_1atm, t0_1atm, test_unseen_p_f1, use_heq=True),
+            "BM24_const_MD_dC": _eval_subset(F_CONF, TAU0_OVER_T, test_unseen_p_f1, use_heq=False),
+            "BM24_e2e_UKTH_heq": _eval_subset(F_CONF, TAU0_OVER_T, test_unseen_p_f1, use_heq=True),
+            "newtonian_const_MD_dC": _eval_subset(1.0, 1e12, test_unseen_p_f1, use_heq=False, newt=True),
+            "newtonian_e2e_UKTH_heq": _eval_subset(1.0, 1e12, test_unseen_p_f1, use_heq=True, newt=True),
+        },
+    }
+
     return {
+        "provenance_note": "Consistency check (not out-of-sample): f_conf=2.10 and tau_0/T=9.13e4 Pa/K were previously fitted by Baran & MacDowell (arXiv:2402.04700) to the 2022 MD dataset; only lambda_w(theta) is anchored separately on the 4 reference states.",
         "coexistence_he_check": he_check,
-        "oos_n": len(yt),
+        "non_anchor_n": len(yt),
+        "total_n": len(yta),
         "constitutive_Eq9_with_MD_dC": {
-            "R2_log": round(r2_c, 4),
+            "R2_log": round(_r2_log(yt, yc), 4),
             "median_rel_err_pct": round(float(np.median(np.abs(yc - yt) / yt) * 100.0), 2),
             "hydrophilic_mean_rel_err_pct": round(float(np.mean(err_hyd_const) * 100.0), 2),
         },
         "end_to_end_UKTH_heq_and_Eq8": {
-            "R2_log": round(r2_e, 4),
+            "R2_log": round(_r2_log(yt, ye), 4),
             "median_rel_err_pct": round(float(np.median(np.abs(ye - yt) / yt) * 100.0), 2),
             "hydrophilic_mean_rel_err_pct": round(float(np.mean(err_hyd_e2e) * 100.0), 2),
         },
+        "all_20_states_check": {
+            "constitutive_R2_log": round(_r2_log(yta, yca), 4),
+            "constitutive_median_rel_err_pct": round(float(np.median(np.abs(yca - yta) / yta) * 100.0), 2),
+            "end_to_end_R2_log": round(_r2_log(yta, yea), 4),
+            "end_to_end_median_rel_err_pct": round(float(np.median(np.abs(yea - yta) / yta) * 100.0), 2),
+        },
+        "newtonian_bulk_baseline_no_BM24_fit": {
+            "with_MD_dC_R2_log": round(_r2_log(yt, ync), 4),
+            "with_MD_dC_median_rel_err_pct": round(float(np.median(np.abs(ync - yt) / yt) * 100.0), 2),
+            "with_UKTH_heq_R2_log": round(_r2_log(yt, yne), 4),
+            "with_UKTH_heq_median_rel_err_pct": round(float(np.median(np.abs(yne - yt) / yt) * 100.0), 2),
+        },
+        "strict_split_sample_refit_checks": strict_splits,
         "records": records,
     }
 
@@ -625,7 +747,7 @@ def run_benchmark_2_atila() -> Dict:
             h_ss = brentq(lambda h: alpha_val * v / (2.0 * (h + AW)) + K_wf * (Pi_disj(h, C_i, kap_i, A_i) - dp), AW, 1e-5, xtol=1e-14)
             eta_f = eta * (1.0 + (F_CONF - 1.0) * np.exp(-h_ss / H_CONF))
             tau_Pa, _ = solve_tau_lub(v, T, eta_f, h_ss, theta_deg=30.0)
-            sub[label] = {"h_ss_nm": round(h_ss * 1e9, 2), "tau_MPa": round(tau_Pa * 1e-6, 2)}
+            sub[label] = {"h_ss_nm": round(float(h_ss * 1e9), 2), "tau_MPa": round(float(tau_Pa * 1e-6), 2)}
         cont_results[alpha_tag] = sub
 
     return {
@@ -640,15 +762,155 @@ def run_benchmark_2_atila() -> Dict:
     }
 
 
+def _refine_onset_and_min(
+    T0: float,
+    p: float,
+    Rp: float,
+    par: UKTHParams,
+    F_N: float | None = None,
+    v_lo: float = 0.01,
+    v_hi: float = 200.0,
+    n_grid: int = 200,
+) -> Dict:
+    """
+    Find exact melting/temperature-clamp onset v_onset (bisection) and exact friction
+    minimum (v_min, mu_min) (bounded minimization around coarse grid minimum), together
+    with right-hand onset derivatives dln(h)/dln(v)|_onset+ and high-v exponents.
+    """
+    v_grid = np.geomspace(v_lo, v_hi, n_grid)
+    res_grid = [solve_ukth(vv, T0, p, Rp, par, F_N=F_N) for vv in v_grid]
+    mus_grid = np.array([r["mu"] for r in res_grid])
+    idx_g = int(np.argmin(mus_grid))
+
+    # Refine minimum with bounded scalar minimization in log(v):
+    lo_m = float(v_grid[max(idx_g - 2, 0)])
+    hi_m = float(v_grid[min(idx_g + 2, n_grid - 1)])
+    opt = minimize_scalar(
+        lambda lv: solve_ukth(float(np.exp(lv)), T0, p, Rp, par, F_N=F_N)["mu"],
+        bounds=(np.log(lo_m), np.log(hi_m)),
+        method="bounded",
+        options={"xatol": 1e-7},
+    )
+    v_min = float(np.exp(opt.x))
+    r_min = solve_ukth(v_min, T0, p, Rp, par, F_N=F_N)
+
+    # Locate melting / T_hi-clamp onset via bisection:
+    Tm_p = Tm_of_p(p) if par.include_cc else TM0_REAL
+    T_hi_C = (Tm_p - DT_REG) - TM0_REAL
+    v_onset = None
+    for i in range(n_grid - 1):
+        h0 = res_grid[i]["regime"].startswith("STEFAN") if par.include_latent else (res_grid[i]["T_C"] >= T_hi_C - 1e-7)
+        h1 = res_grid[i + 1]["regime"].startswith("STEFAN") if par.include_latent else (res_grid[i + 1]["T_C"] >= T_hi_C - 1e-7)
+        if not h0 and h1:
+            lo, hi = float(v_grid[i]), float(v_grid[i + 1])
+            for _ in range(48):
+                mid = 0.5 * (lo + hi)
+                rm = solve_ukth(mid, T0, p, Rp, par, F_N=F_N)
+                hm = rm["regime"].startswith("STEFAN") if par.include_latent else (rm["T_C"] >= T_hi_C - 1e-7)
+                if hm:
+                    hi = mid
+                else:
+                    lo = mid
+            v_onset = hi
+            break
+
+    r_on = solve_ukth(v_onset, T0, p, Rp, par, F_N=F_N) if v_onset is not None else None
+    dlnh_on, dlnmu_on, dlnmu_on_minus = None, None, None
+    if v_onset is not None:
+        rl1 = solve_ukth(v_onset * 0.9994, T0, p, Rp, par, F_N=F_N)
+        rl2 = solve_ukth(v_onset * 0.9998, T0, p, Rp, par, F_N=F_N)
+        dlnmu_on_minus = float(np.log(rl2["mu"] / rl1["mu"]) / np.log(0.9998 / 0.9994))
+        r1 = solve_ukth(v_onset * 1.0002, T0, p, Rp, par, F_N=F_N)
+        r2 = solve_ukth(v_onset * 1.0006, T0, p, Rp, par, F_N=F_N)
+        dlnh_on = float(np.log(r2["h_nm"] / r1["h_nm"]) / np.log(1.0006 / 1.0002))
+        dlnmu_on = float(np.log(r2["mu"] / r1["mu"]) / np.log(1.0006 / 1.0002))
+
+    r50 = solve_ukth(50.0, T0, p, Rp, par, F_N=F_N)
+    r100 = solve_ukth(100.0, T0, p, Rp, par, F_N=F_N)
+    r200 = solve_ukth(200.0, T0, p, Rp, par, F_N=F_N)
+    r500 = solve_ukth(500.0, T0, p, Rp, par, F_N=F_N)
+    r2000 = solve_ukth(2000.0, T0, p, Rp, par, F_N=F_N)
+    return {
+        "v_onset_ms": None if v_onset is None else round(float(v_onset), 3),
+        "mu_at_onset": None if r_on is None else round(float(r_on["mu"]), 5),
+        "h_at_onset_nm": None if r_on is None else round(float(r_on["h_nm"]), 2),
+        "v_min_ms": round(float(v_min), 3),
+        "mu_min": round(float(r_min["mu"]), 5),
+        "h_min_nm": round(float(r_min["h_nm"]), 2),
+        "regime_at_min": r_min["regime"],
+        "v_min_grid200_ms": round(float(v_grid[idx_g]), 3),
+        "mu_min_grid200": round(float(mus_grid[idx_g]), 5),
+        "dlnmu_dlnv_onset_minus": None if dlnmu_on_minus is None else round(dlnmu_on_minus, 4),
+        "dlnh_dlnv_onset_plus": None if dlnh_on is None else round(dlnh_on, 4),
+        "dlnmu_dlnv_onset_plus": None if dlnmu_on is None else round(dlnmu_on, 4),
+        "mu_at_100ms": round(float(r100["mu"]), 5),
+        "h_at_100ms_nm": round(float(r100["h_nm"]), 2),
+        "slope_50_to_200ms": round(float(np.log(r200["mu"] / r50["mu"]) / np.log(4.0)), 4),
+        "slope_500_to_2000ms": round(float(np.log(r2000["mu"] / r500["mu"]) / np.log(4.0)), 4),
+    }
+
+
+def _ok_wet_quadratic(
+    v: float,
+    dT: float,
+    p: float,
+    Rp: float,
+    par: UKTHParams,
+    include_sq: bool = False,
+) -> Tuple[float, float]:
+    """
+    Oksanen & Keinonen (Wear 78, 315, 1982)-type purely wet melting model evaluated on
+    the identical Carslaw-Jaeger conductance alpha_tot(v) and Couette advection v/(4 Rp):
+      - include_sq=False: exact quadratic sigma^2 - (alpha_tot*dT/v)*sigma - rho_w*L_f*eta_m*v/(4*Rp) = 0.
+      - include_sq=True: adds Reynolds squeeze-out 2*p*h^3/(3*eta_m*Rp^2) to the wet mass balance.
+    Returns (mu, h_nm).
+    """
+    eta_m = eta_water_real(TM0_REAL)
+    a_tot, _, _ = heat_transfer_coeff(v, Rp, par)
+    q_c = a_tot * dT
+    if not include_sq:
+        B = q_c / v
+        sig = 0.5 * B + np.sqrt(0.25 * B ** 2 + RHO_W * LF * eta_m * v / (4.0 * Rp))
+        h = eta_m * v / sig
+        return sig / p, h * 1e9
+
+    def res(h: float) -> float:
+        q_f = eta_m * v ** 2 / h
+        hdot_m = (q_f - q_c) / (RHO_W * LF)
+        hdot_l = h * v / (4.0 * Rp) + 2.0 * p * (h ** 3) / (3.0 * eta_m * Rp ** 2)
+        return hdot_m - hdot_l
+
+    h_max = eta_m * v ** 2 / max(q_c, 1e-30)
+    h_lo = min(1e-18, h_max * 1e-6)
+    h_hi = max(h_max, 1e-4)
+    while res(h_lo) <= 0.0:
+        h_lo *= 0.1
+    while res(h_hi) >= 0.0:
+        h_hi *= 2.0
+    h = brentq(res, h_lo, h_hi, xtol=1e-18, rtol=1e-12)
+    return (eta_m * v / h) / p, h * 1e9
+
+
 def run_benchmark_3_bore_and_upturn() -> Dict:
     """
-    Benchmark 3: Bore, Persson, Sveinsson (PRL 2026, arXiv:2603.11539) ice-glass/granite
-    comparison + Stefan latent-heat resolution of the high-v mu -> 0 artifact + explicit
-    sensitivity to phenomenological h_rough (3.5 nm vs 0 nm).
+    Benchmark 3:
+      (1) Sub-melting consistency check against Bore, Persson, Sveinsson (PRL 2026,
+          arXiv:2603.11539), which reuses their low-speed law (sigma_c=59 MPa, beta=0.61)
+          and Carslaw-Jaeger heat balance as inputs, plus explicit h_rough sensitivity.
+      (2) Mechanism decomposition of the high-speed minimum & upturn (comparing full UKTH,
+          include_latent=False, include_amorph=False, and no_latent_no_amorph) showing that
+          viscous Couette shear + T <= T_m(p) + finite h already yields a finite minimum at
+          melting onset, whereas Stefan latent-heat melting mainly governs the high-v rise
+          above the minimum (softening mu ~ v^(+1) to sigma_f ~ v^(+1/2)).
+      (3) Step-by-step comparison against the classical meltwater-lubrication model of
+          Oksanen & Keinonen (Wear 78, 315, 1982; summarised by Maeno & Arakawa, J. Appl.
+          Phys. 95, 134, 2004), isolating what UKTH adds at low v, v_min, and high v.
     """
     par_glass = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9)
     par_glass_nocc = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9, include_cc=False)
     par_glass_nolat = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9, include_latent=False)
+    par_glass_noam = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9, include_amorph=False)
+    par_glass_nolat_noam = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9, include_latent=False, include_amorph=False)
     par_glass_h0 = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=0.0, include_cc=False)
 
     def bore_orig(v: float, T0: float) -> Tuple[float, float]:
@@ -658,6 +920,9 @@ def run_benchmark_3_bore_and_upturn() -> Dict:
         return T_sol - TM0_REAL, sig_f(T_sol) / 35.0e6
 
     sweeps = {}
+    min_decomp = {}
+    ok_comp = {}
+    Rp = 0.5e-3
     for Tc0 in [-10.0, -4.0]:
         T0 = TM0_REAL + Tc0
         p_use = min(35.0e6, Plim_ice(T0, 3.8e-6))
@@ -665,8 +930,8 @@ def run_benchmark_3_bore_and_upturn() -> Dict:
         vs = [1e-4, 1e-3, 1e-2, 5e-2, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
         for v in vs:
             Tb, mub = bore_orig(v, T0)
-            ru = solve_ukth(v, T0, p_use, 0.5e-3, par_glass)
-            rn = solve_ukth(v, T0, p_use, 0.5e-3, par_glass_nolat)
+            ru = solve_ukth(v, T0, p_use, Rp, par_glass)
+            rn = solve_ukth(v, T0, p_use, Rp, par_glass_nolat)
             rows.append({
                 "v_ms": v,
                 "bore_mu": round(mub, 5), "bore_TC": round(Tb, 2),
@@ -674,22 +939,82 @@ def run_benchmark_3_bore_and_upturn() -> Dict:
                 "ukth_h_nm": round(ru["h_nm"], 2), "ukth_regime": ru["regime"],
                 "ukth_nolat_mu": round(rn["mu"], 5),
             })
-        v_grid = np.geomspace(0.01, 200.0, 200)
-        mu_grid = np.array([solve_ukth(vv, T0, p_use, 0.5e-3, par_glass)["mu"] for vv in v_grid])
-        idx_min = int(np.argmin(mu_grid))
-        sweeps[f"T0_{int(Tc0)}C"] = {
+
+        dec = {
+            "full_UKTH": _refine_onset_and_min(T0, p_use, Rp, par_glass),
+            "include_latent_False": _refine_onset_and_min(T0, p_use, Rp, par_glass_nolat),
+            "include_amorph_False": _refine_onset_and_min(T0, p_use, Rp, par_glass_noam),
+            "no_latent_no_amorph": _refine_onset_and_min(T0, p_use, Rp, par_glass_nolat_noam),
+        }
+        key = f"T0_{int(Tc0)}C"
+        min_decomp[key] = dec
+        sweeps[key] = {
             "p_MPa": round(p_use * 1e-6, 2),
-            "v_min_ms": round(float(v_grid[idx_min]), 3),
-            "mu_min": round(float(mu_grid[idx_min]), 5),
+            "v_onset_ms": dec["full_UKTH"]["v_onset_ms"],
+            "v_min_ms": dec["full_UKTH"]["v_min_ms"],
+            "mu_min": dec["full_UKTH"]["mu_min"],
+            "v_min_grid200_ms": dec["full_UKTH"]["v_min_grid200_ms"],
+            "mu_min_grid200": dec["full_UKTH"]["mu_min_grid200"],
             "mu_at_100ms_ukth": rows[-1]["ukth_mu"],
             "mu_at_100ms_bore": rows[-1]["bore_mu"],
             "rows": rows,
         }
 
-    p4 = min(35.0e6, Plim_ice(TM0_REAL - 4.0, 3.8e-6))
-    mu_50 = solve_ukth(50.0, TM0_REAL - 4.0, p4, 0.5e-3, par_glass)["mu"]
-    mu_200 = solve_ukth(200.0, TM0_REAL - 4.0, p4, 0.5e-3, par_glass)["mu"]
-    high_v_slope = float(np.log(mu_200 / mu_50) / np.log(200.0 / 50.0))
+        # Step-by-step comparison from Oksanen & Keinonen (1982)-type wet quadratic to full UKTH:
+        dT0 = -Tc0
+        dTp = Tm_of_p(p_use) - T0
+        v_ok_grid = np.geomspace(0.05, 200.0, 200)
+        ok_steps = {}
+        for sname, eval_fn in [
+            ("OK_wet_quadratic_noCC_noSq", lambda vv: _ok_wet_quadratic(vv, dT0, p_use, Rp, par_glass, False)),
+            ("OK_wet_quadratic_plus_CC", lambda vv: _ok_wet_quadratic(vv, dTp, p_use, Rp, par_glass, False)),
+            ("OK_wet_quadratic_plus_CC_and_sq", lambda vv: _ok_wet_quadratic(vv, dTp, p_use, Rp, par_glass, True)),
+            ("UKTH_no_amorph", lambda vv: (lambda r: (r["mu"], r["h_nm"]))(solve_ukth(vv, T0, p_use, Rp, par_glass_noam))),
+            ("UKTH_full", lambda vv: (lambda r: (r["mu"], r["h_nm"]))(solve_ukth(vv, T0, p_use, Rp, par_glass))),
+        ]:
+            vals = [eval_fn(vv) for vv in v_ok_grid]
+            mus = np.array([x[0] for x in vals])
+            im = int(np.argmin(mus))
+            lo_m = float(v_ok_grid[max(im - 2, 0)])
+            hi_m = float(v_ok_grid[min(im + 2, len(v_ok_grid) - 1)])
+            opt = minimize_scalar(lambda lv: eval_fn(float(np.exp(lv)))[0], bounds=(np.log(lo_m), np.log(hi_m)), method="bounded", options={"xatol": 1e-7})
+            vm = float(np.exp(opt.x))
+            mm, hm = eval_fn(vm)
+            m_lo, h_lo = eval_fn(1e-4)
+            m_100, h_100 = eval_fn(100.0)
+            m_500, _ = eval_fn(500.0)
+            m_2000, _ = eval_fn(2000.0)
+            ok_steps[sname] = {
+                "mu_at_1e-4ms": round(m_lo, 5),
+                "h_at_1e-4ms_nm": round(h_lo, 4),
+                "v_min_ms": round(vm, 3),
+                "mu_min": round(mm, 5),
+                "h_min_nm": round(hm, 2),
+                "mu_at_100ms": round(m_100, 5),
+                "h_at_100ms_nm": round(h_100, 2),
+                "slope_500_to_2000ms": round(float(np.log(m_2000 / m_500) / np.log(4.0)), 4),
+            }
+        ok_comp[key] = ok_steps
+
+    # Pressure & slip sensitivity in the high-v upturn (T0 = -10 C, v = 100 m/s, CC off to isolate hydrodynamics):
+    ok_pslip = []
+    for p_MPa in [1.0, 29.38, 100.0]:
+        for th in [30.0, 120.0]:
+            par_ps = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=th, geom="pebble", h_rough=3.5e-9, include_cc=False)
+            r = solve_ukth(100.0, TM0_REAL - 10.0, p_MPa * 1e6, Rp, par_ps)
+            m_ok, h_ok = _ok_wet_quadratic(100.0, 10.0, p_MPa * 1e6, Rp, par_ps, False)
+            sig_ok_kPa = m_ok * p_MPa * 1e3
+            sig_u_kPa = r["sigma_MPa"] * 1e3
+            ok_pslip.append({
+                "p_MPa": p_MPa, "theta_deg": th,
+                "ukth_sigma_kPa": round(sig_u_kPa, 2),
+                "ok_adv_only_sigma_kPa": round(sig_ok_kPa, 2),
+                "ratio_ukth_over_ok": round(sig_u_kPa / sig_ok_kPa, 4),
+                "ukth_h_nm": round(r["h_nm"], 1),
+                "ok_h_nm": round(h_ok, 1),
+                "b_eff_nm": round(r["b_eff_nm"], 2),
+                "S_sq": round(r["S_sq"], 3),
+            })
 
     bore_vals, ukth_cc, ukth_nocc, ukth_h0 = [], [], [], []
     for Tc0 in [-40.0, -20.0, -10.0, -5.0]:
@@ -697,18 +1022,280 @@ def run_benchmark_3_bore_and_upturn() -> Dict:
         for v in [1e-4, 1e-3, 1e-2, 0.1, 0.3, 1.0, 3.0]:
             _, mub = bore_orig(v, T0)
             bore_vals.append(mub)
-            ukth_cc.append(solve_ukth(v, T0, 35.0e6, 0.5e-3, par_glass)["mu"])
-            ukth_nocc.append(solve_ukth(v, T0, 35.0e6, 0.5e-3, par_glass_nocc)["mu"])
-            ukth_h0.append(solve_ukth(v, T0, 35.0e6, 0.5e-3, par_glass_h0)["mu"])
+            ukth_cc.append(solve_ukth(v, T0, 35.0e6, Rp, par_glass)["mu"])
+            ukth_nocc.append(solve_ukth(v, T0, 35.0e6, Rp, par_glass_nocc)["mu"])
+            ukth_h0.append(solve_ukth(v, T0, 35.0e6, Rp, par_glass_h0)["mu"])
     bv = np.array(bore_vals)
+    u_cc = np.array(ukth_cc)
+    u_nc = np.array(ukth_nocc)
     r2_fn = lambda pred: float(1.0 - np.sum((np.log10(bv) - np.log10(pred)) ** 2) / np.sum((np.log10(bv) - np.mean(np.log10(bv))) ** 2))
+    idx_lo = [i for i in range(28) if (i % 7) <= 2]
+    idx_hi = [i for i in range(28) if (i % 7) >= 3]
+
+    # Sensitivity of the 28-pt Bore consistency check to phenomenological h_rough (0..10 nm, no CC):
+    bore_hrough_sens = []
+    for hr_nm in [0.0, 1.0, 2.0, 3.5, 5.0, 10.0]:
+        par_hr = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=hr_nm * 1e-9, include_cc=False)
+        uv_hr = np.array([
+            solve_ukth(v, TM0_REAL + Tc0, 35.0e6, Rp, par_hr)["mu"]
+            for Tc0 in [-40.0, -20.0, -10.0, -5.0]
+            for v in [1e-4, 1e-3, 1e-2, 0.1, 0.3, 1.0, 3.0]
+        ])
+        bore_hrough_sens.append({
+            "h_rough_nm": hr_nm,
+            "R2_log": round(r2_fn(uv_hr), 4),
+            "median_rel_diff_pct": round(float(np.median(np.abs(uv_hr - bv) / bv) * 100.0), 2),
+        })
+
+    # Exact onset-slope theorem verification & temperature scaling across T0 in [-30, -2] C (Geom B & Geom A):
+    C30, kap30, A30 = disjoining_params(30.0)
+    h_eq_hi = solve_heq(DT_REG, 30.0)
+    dp_hi = RHO_W * LF * DT_REG / TM0_REAL
+
+    def _eval_onset_theorem(Tc0_val: float, geom_name: str, inc_lat: bool = True) -> Dict:
+        T0_v = TM0_REAL + Tc0_val
+        p_v = min(35.0e6, Plim_ice(T0_v, 3.8e-6))
+        par_v = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom=geom_name, h_rough=3.5e-9, include_latent=inc_lat)
+        ref_v = _refine_onset_and_min(T0_v, p_v, Rp, par_v, v_lo=0.05, v_hi=300.0, n_grid=120)
+        # Re-bisect v_onset to 1e-10 relative precision for exact analytical formula check:
+        lo_o, hi_o = ref_v["v_onset_ms"] * 0.998, ref_v["v_onset_ms"] * 1.002
+        T_hi_Cv = (Tm_of_p(p_v) - DT_REG) - TM0_REAL
+        for _ in range(44):
+            mid_o = 0.5 * (lo_o + hi_o)
+            rm_o = solve_ukth(mid_o, T0_v, p_v, Rp, par_v)
+            hm_o = rm_o["regime"].startswith("STEFAN") if inc_lat else (rm_o["T_C"] >= T_hi_Cv - 1e-7)
+            if hm_o:
+                hi_o = mid_o
+            else:
+                lo_o = mid_o
+        v_on_ex = hi_o
+        r_on_ex = solve_ukth(v_on_ex, T0_v, p_v, Rp, par_v)
+        h_on_ex = r_on_ex["h_nm"] * 1e-9
+        h_ex_ex = max(h_on_ex - h_eq_hi, 1e-12)
+        S_on = r_on_ex["S_sq"]
+        a1, _, _ = heat_transfer_coeff(v_on_ex * 0.9999, Rp, par_v)
+        a2, _, _ = heat_transfer_coeff(v_on_ex * 1.0001, Rp, par_v)
+        a0, _, _ = heat_transfer_coeff(v_on_ex, Rp, par_v)
+        gam_a = float(np.log(a2 / a1) / np.log(1.0001 / 0.9999))
+        dTp_v = max(Tm_of_p(p_v) - T0_v, 1e-4)
+        hdot_adv = h_ex_ex * (0.5 * v_on_ex) / (2.0 * Rp)
+        eta0_hi = eta_water_real(Tm_of_p(p_v) - DT_REG)
+        W_on = -(C_WF * AW / (6.0 * np.pi * eta0_hi) * (Pi_disj(h_on_ex, C30, kap30, A30) - dp_hi)) / hdot_adv
+        M_on = (a0 * dTp_v / (RHO_W * LF)) / hdot_adv if inc_lat else 0.0
+        beta_ex = h_on_ex / h_ex_ex
+        beta_a = h_on_ex / (h_on_ex + AW)
+        y_exact = (S_on + W_on + (2.0 - gam_a) * M_on) / (beta_a * (1.0 + S_on + W_on) + beta_ex * (1.0 + 3.0 * S_on) + M_on)
+        M_crit = (2.0 + 3.0 * S_on) / max(1.0 - gam_a, 1e-9)
+        return {
+            "T0_C": Tc0_val,
+            "p_MPa": round(p_v * 1e-6, 2),
+            "v_onset_ms": ref_v["v_onset_ms"],
+            "v_min_ms": ref_v["v_min_ms"],
+            "mu_min": ref_v["mu_min"],
+            "mu_at_100ms": ref_v["mu_at_100ms"],
+            "S_on": round(S_on, 3),
+            "gamma_alpha": round(gam_a, 4),
+            "M_on": round(M_on, 3),
+            "M_crit_lead": round(M_crit, 3),
+            "y_num": ref_v["dlnh_dlnv_onset_plus"],
+            "y_exact_analytic": round(float(y_exact), 4),
+            "abs_diff": float(f"{abs(ref_v['dlnh_dlnv_onset_plus'] - y_exact):.2e}"),
+        }
+
+    onset_theorem_by_geom = {}
+    for geom_name in ["pebble", "flat_ice"]:
+        rows_lat = [_eval_onset_theorem(Tc, geom_name, True) for Tc in [-30.0, -20.0, -10.0, -4.0, -2.0]]
+        rows_nol = [_eval_onset_theorem(Tc, geom_name, False) for Tc in [-30.0, -20.0, -10.0, -4.0, -2.0]]
+        Tc_star = float(brentq(lambda Tc: _eval_onset_theorem(Tc, geom_name, True)["y_num"] - 1.0, -15.0, -5.0, xtol=1e-2))
+        onset_theorem_by_geom[geom_name] = {
+            "Tc_star_crossover_C": round(Tc_star, 2),
+            "latent_True": rows_lat,
+            "latent_False": rows_nol,
+        }
+
+    # Oksanen-Keinonen (1982) vs UKTH temperature-scaling table across T0 in [-30, -2] C (Geom B):
+    ok_T_scaling = []
+    vg_ok_T = np.geomspace(0.05, 300.0, 200)
+    for row_l, row_n in zip(onset_theorem_by_geom["pebble"]["latent_True"], onset_theorem_by_geom["pebble"]["latent_False"]):
+        Tc0_v = row_l["T0_C"]
+        p_v = row_l["p_MPa"] * 1e6
+        ok_mus = [_ok_wet_quadratic(vv, -Tc0_v, p_v, Rp, par_glass, False)[0] for vv in vg_ok_T]
+        im_ok = int(np.argmin(ok_mus))
+        opt_ok = minimize_scalar(
+            lambda lv: _ok_wet_quadratic(float(np.exp(lv)), -Tc0_v, p_v, Rp, par_glass, False)[0],
+            bounds=(np.log(float(vg_ok_T[max(im_ok - 2, 0)])), np.log(float(vg_ok_T[min(im_ok + 2, len(vg_ok_T) - 1)]))),
+            method="bounded", options={"xatol": 1e-7},
+        )
+        v_ok_m = float(np.exp(opt_ok.x))
+        mu_ok_m, _ = _ok_wet_quadratic(v_ok_m, -Tc0_v, p_v, Rp, par_glass, False)
+        mu_ok_100, _ = _ok_wet_quadratic(100.0, -Tc0_v, p_v, Rp, par_glass, False)
+        ok_T_scaling.append({
+            "T0_C": Tc0_v,
+            "p_MPa": row_l["p_MPa"],
+            "OK_v_min_ms": round(v_ok_m, 2),
+            "OK_mu_min": round(mu_ok_m, 5),
+            "OK_mu_100ms": round(mu_ok_100, 5),
+            "UKTH_v_onset_ms": row_l["v_onset_ms"],
+            "UKTH_v_min_ms": row_l["v_min_ms"],
+            "UKTH_mu_min": row_l["mu_min"],
+            "UKTH_mu_100ms": row_l["mu_at_100ms"],
+            "UKTH_nolat_v_min_ms": row_n["v_min_ms"],
+            "UKTH_nolat_mu_min": row_n["mu_min"],
+            "UKTH_nolat_mu_100ms": row_n["mu_at_100ms"],
+        })
+
+    # Low-speed input ablation: remove Bore's (sigma_c=59 MPa, beta=0.61) completely (Liefferink Arrhenius only + shared heat balance):
+    par_nobore = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9, include_cc=False, sigma_c_scale=1.0e12)
+    u_nb = np.array([
+        solve_ukth(v, TM0_REAL + Tc0, 35.0e6, Rp, par_nobore)["mu"]
+        for Tc0 in [-40.0, -20.0, -10.0, -5.0]
+        for v in [1e-4, 1e-3, 1e-2, 0.1, 0.3, 1.0, 3.0]
+    ])
+    def _sub_stats(pred_arr: np.ndarray, idxs: List[int]) -> Dict:
+        yt_s, yp_s = bv[idxs], pred_arr[idxs]
+        r2_s = float(1.0 - np.sum((np.log10(yt_s) - np.log10(yp_s)) ** 2) / np.sum((np.log10(yt_s) - np.mean(np.log10(yt_s))) ** 2))
+        return {"R2_log": round(r2_s, 4), "median_rel_diff_pct": round(float(np.median(np.abs(yp_s - yt_s) / yt_s) * 100.0), 2)}
+
+    bore_input_ablation = {
+        "with_Bore_low_v_law_noCC": {
+            "all28": _sub_stats(u_nc, list(range(28))),
+            "low_v_le_1e-2": _sub_stats(u_nc, idx_lo),
+            "heated_0.1_to_3": _sub_stats(u_nc, idx_hi),
+        },
+        "without_Bore_low_v_law_Liefferink_only_noCC": {
+            "all28": _sub_stats(u_nb, list(range(28))),
+            "low_v_le_1e-2": _sub_stats(u_nb, idx_lo),
+            "heated_0.1_to_3": _sub_stats(u_nb, idx_hi),
+        },
+    }
+
+    # Sensitivity of crossover T_c* and (-10 C, -4 C) minima across Atila et al. (2025) Fig. S7 alpha_am range [0..0.87 A]:
+    alpha_am_sens = []
+    for alpha_A in [0.0, 0.08, 0.20, 0.35, 0.40, 0.87]:
+        inc_am = alpha_A > 0.0
+        a_val = alpha_A * 1e-10
+        row_a: Dict = {"alpha_am_A": alpha_A}
+        for Tc0_a in [-10.0, -4.0]:
+            T0_a = TM0_REAL + Tc0_a
+            p_a = min(35.0e6, Plim_ice(T0_a, 3.8e-6))
+            par_a = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9,
+                               alpha_am=a_val, include_amorph=inc_am, include_latent=True)
+            ra = _refine_onset_and_min(T0_a, p_a, Rp, par_a, v_lo=0.05, v_hi=200.0, n_grid=120)
+            row_a[f"T0_{int(Tc0_a)}C"] = {
+                "v_onset_ms": ra["v_onset_ms"], "v_min_ms": ra["v_min_ms"],
+                "mu_min": ra["mu_min"], "dlnh_dlnv_onset_plus": ra["dlnh_dlnv_onset_plus"],
+            }
+        if not inc_am:
+            row_a["Tc_star_C"] = None
+        else:
+            def _f_tc_a(Tc_v: float) -> float:
+                T0_v = TM0_REAL + Tc_v
+                p_v = min(35.0e6, Plim_ice(T0_v, 3.8e-6))
+                par_v = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9,
+                                   alpha_am=a_val, include_amorph=True, include_latent=True)
+                return _refine_onset_and_min(T0_v, p_v, Rp, par_v, v_lo=0.05, v_hi=300.0, n_grid=100)["dlnh_dlnv_onset_plus"] - 1.0
+            row_a["Tc_star_C"] = round(float(brentq(_f_tc_a, -30.0, -1.7, xtol=0.02)), 2)
+        alpha_am_sens.append(row_a)
+
+    # Energy-balance deficit when include_latent=False at v = 100 m/s:
+    nolat_energy_deficit = {}
+    for Tc0_e in [-10.0, -4.0]:
+        T0_e = TM0_REAL + Tc0_e
+        p_e = min(35.0e6, Plim_ice(T0_e, 3.8e-6))
+        rn_e = solve_ukth(100.0, T0_e, p_e, Rp, par_glass_nolat)
+        rf_e = solve_ukth(100.0, T0_e, p_e, Rp, par_glass)
+        a_tot_e, _, _ = heat_transfer_coeff(100.0, Rp, par_glass)
+        q_c_e = a_tot_e * max((rn_e["T_C"] + TM0_REAL) - T0_e, 0.0)
+        q_f_nl = rn_e["sigma_MPa"] * 1e6 * 100.0
+        q_f_fl = rf_e["sigma_MPa"] * 1e6 * 100.0
+        nolat_energy_deficit[f"T0_{int(Tc0_e)}C"] = {
+            "nolat_unaccounted_power_pct": round(100.0 * (q_f_nl - q_c_e) / q_f_nl, 2),
+            "full_latent_melt_power_pct": round(100.0 * (q_f_fl - q_c_e) / q_f_fl, 2),
+        }
+
+    # Ice-on-ice check at Oksanen & Keinonen (1982) experimental conditions (T0 = -1, -5, -15 C, v = 0.5..3.0 m/s):
+    par_ice_ok = UKTHParams(kappa_s=KAPPA_ICE, rho_s=RHO_I, cp_s=CP_ICE, theta_deg=30.0, geom="flat_ice", h_rough=3.5e-9)
+    ok_ice_on_ice = []
+    for Tc0_i in [-1.0, -5.0, -15.0]:
+        T0_i = TM0_REAL + Tc0_i
+        p_i = Plim_ice(T0_i, 3.8e-6)
+        r05 = solve_ukth(0.5, T0_i, p_i, Rp, par_ice_ok)
+        r10 = solve_ukth(1.0, T0_i, p_i, Rp, par_ice_ok)
+        r30 = solve_ukth(3.0, T0_i, p_i, Rp, par_ice_ok)
+        ok_ice_on_ice.append({
+            "T0_C": Tc0_i, "p_MPa": round(p_i * 1e-6, 2), "Pi_CC": round(r05["Pi_CC"], 2),
+            "mu_0.5ms": round(r05["mu"], 5), "mu_1.0ms": round(r10["mu"], 5), "mu_3.0ms": round(r30["mu"], 5),
+            "regime_1.0ms": r10["regime"],
+            "slope_0.5_to_3.0ms": round(float(np.log(r30["mu"] / r05["mu"]) / np.log(6.0)), 4),
+        })
+
+    # Independence of high-v melting onset, friction minimum, and Stefan upturn from Bore's reused low-v law & h_rough:
+    high_v_min_invariance = {}
+    for Tc0_inv in [-10.0, -4.0]:
+        T0_inv = TM0_REAL + Tc0_inv
+        p_inv = min(35.0e6, Plim_ice(T0_inv, 3.8e-6))
+        inv_rows = {}
+        for lbl_inv, kw_inv in [
+            ("default_Bore_hr3.5nm", dict(h_rough=3.5e-9, sigma_c_scale=59.0e6)),
+            ("no_Bore_low_v_law", dict(h_rough=3.5e-9, sigma_c_scale=1.0e12)),
+            ("h_rough_0nm_no_bridges", dict(h_rough=0.0, sigma_c_scale=59.0e6)),
+            ("h_rough_10nm", dict(h_rough=10.0e-9, sigma_c_scale=59.0e6)),
+        ]:
+            par_inv = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", **kw_inv)
+            ri = _refine_onset_and_min(T0_inv, p_inv, Rp, par_inv, v_lo=0.05, v_hi=200.0, n_grid=120)
+            inv_rows[lbl_inv] = {
+                "v_onset_ms": ri["v_onset_ms"], "v_min_ms": ri["v_min_ms"],
+                "mu_min": ri["mu_min"], "mu_at_100ms": ri["mu_at_100ms"],
+            }
+        high_v_min_invariance[f"T0_{int(Tc0_inv)}C"] = inv_rows
+
+    # High-Peclet contact-radius (R_p) scale-invariance check across two decades (0.05..5.0 mm, glass pebbles, Geometry B):
+    rp_scale_invariance = []
+    for Rp_mm in [0.05, 0.2, 0.5, 2.0, 5.0]:
+        Rp_v = Rp_mm * 1e-3
+        T0_rp = TM0_REAL - 10.0
+        p_rp = min(35.0e6, Plim_ice(T0_rp, 3.8e-6))
+        rrp = _refine_onset_and_min(T0_rp, p_rp, Rp_v, par_glass, v_lo=0.05, v_hi=200.0, n_grid=120)
+        def _f_tc_rp(Tc_v: float) -> float:
+            T0_t = TM0_REAL + Tc_v
+            p_t = min(35.0e6, Plim_ice(T0_t, 3.8e-6))
+            return _refine_onset_and_min(T0_t, p_t, Rp_v, par_glass, v_lo=0.05, v_hi=300.0, n_grid=100)["dlnh_dlnv_onset_plus"] - 1.0
+        tc_rp = float(brentq(_f_tc_rp, -20.0, -3.0, xtol=5e-3))
+        Pe_rp = float(np.pi * Rp_v * rrp["v_onset_ms"] / (8.0 * (par_glass.kappa_s / (par_glass.rho_s * par_glass.cp_s))))
+        rp_scale_invariance.append({
+            "Rp_mm": Rp_mm, "Pe_on": round(Pe_rp, 1),
+            "v_onset_ms": rrp["v_onset_ms"], "v_min_ms": rrp["v_min_ms"],
+            "mu_min": rrp["mu_min"],
+            "mu_min_scaled_to_0.5mm": round(float(rrp["mu_min"] * np.sqrt(Rp_mm / 0.5)), 5),
+            "Tc_star_C": round(tc_rp, 2),
+        })
 
     return {
+        "provenance_note": "Sub-melting Bore comparison is a model-reduction consistency check (not an independent prediction): UKTH reuses Bore et al.'s (2026) low-speed law (sigma_c=59 MPa, beta=0.61) and Carslaw-Jaeger moving-disk heat balance as inputs, together with phenomenological h_rough=3.5 nm.",
         "sweeps": sweeps,
-        "high_v_stefan_exponent_50_to_200ms": round(high_v_slope, 4),
-        "submelt_R2_log_UKTH_full_vs_Bore_28pts": round(r2_fn(ukth_cc), 4),
-        "submelt_R2_log_UKTH_noCC_vs_Bore_28pts": round(r2_fn(ukth_nocc), 4),
-        "submelt_R2_log_UKTH_hrough0_vs_Bore_28pts": round(r2_fn(ukth_h0), 4),
+        "minimum_mechanism_decomposition": min_decomp,
+        "onset_slope_theorem_and_T_scaling": onset_theorem_by_geom,
+        "alpha_am_crossover_sensitivity": alpha_am_sens,
+        "contact_radius_Rp_scale_invariance": rp_scale_invariance,
+        "high_v_min_invariance_to_Bore_and_hrough": high_v_min_invariance,
+        "no_latent_energy_deficit_100ms": nolat_energy_deficit,
+        "oksanen_keinonen_comparison": ok_comp,
+        "oksanen_keinonen_T_scaling_pebble": ok_T_scaling,
+        "oksanen_keinonen_ice_on_ice_check": ok_ice_on_ice,
+        "oksanen_keinonen_pressure_slip_100ms": ok_pslip,
+        "high_v_stefan_exponent_50_to_200ms_T0_minus4C": min_decomp["T0_-4C"]["full_UKTH"]["slope_50_to_200ms"],
+        "high_v_stefan_exponent_50_to_200ms_T0_minus10C": min_decomp["T0_-10C"]["full_UKTH"]["slope_50_to_200ms"],
+        "submelt_R2_log_UKTH_full_vs_Bore_28pts": round(r2_fn(u_cc), 4),
+        "submelt_R2_log_UKTH_noCC_vs_Bore_28pts": round(r2_fn(u_nc), 4),
+        "submelt_R2_log_UKTH_hrough0_vs_Bore_28pts": round(r2_fn(np.array(ukth_h0)), 4),
+        "bore_hrough_sensitivity_noCC": bore_hrough_sens,
+        "bore_low_v_input_ablation_noCC": bore_input_ablation,
+        "submelt_median_rel_diff_pct": {
+            "noCC_all28": round(float(np.median(np.abs(u_nc - bv) / bv) * 100.0), 2),
+            "noCC_low_v": round(float(np.median(np.abs(u_nc[idx_lo] - bv[idx_lo]) / bv[idx_lo]) * 100.0), 2),
+            "noCC_heated": round(float(np.median(np.abs(u_nc[idx_hi] - bv[idx_hi]) / bv[idx_hi]) * 100.0), 2),
+            "fullCC_all28": round(float(np.median(np.abs(u_cc - bv) / bv) * 100.0), 2),
+        },
     }
 
 
@@ -783,6 +1370,12 @@ def run_benchmark_4_kietzig() -> Dict:
     vg = np.geomspace(0.005, 3.0, 160)
     mu_b_g = [solve_ukth(vv, T0, p, Rp_th, par_bare, F_N=F_N)["mu"] for vv in vg]
     mu_i_g = [solve_ukth(vv, T0, p, Rp_th, par_ins, F_N=F_N)["mu"] for vv in vg]
+    par_bare_nolat = UKTHParams(kappa_s=14.0, rho_s=8380.0, cp_s=420.0, theta_deg=85.0, geom="flat_ice", h_rough=Ra, A_flood_ratio=A_flood_ratio, include_latent=False)
+    par_ins_nolat = UKTHParams(kappa_s=0.5, rho_s=8380.0, cp_s=420.0, theta_deg=85.0, geom="flat_ice", h_rough=Ra, A_flood_ratio=A_flood_ratio, include_latent=False)
+    bare_ref = _refine_onset_and_min(T0, p, Rp_th, par_bare, F_N=F_N, v_lo=0.005, v_hi=3.0, n_grid=160)
+    bare_nl = _refine_onset_and_min(T0, p, Rp_th, par_bare_nolat, F_N=F_N, v_lo=0.005, v_hi=3.0, n_grid=160)
+    ins_ref = _refine_onset_and_min(T0, p, Rp_th, par_ins, F_N=F_N, v_lo=0.005, v_hi=3.0, n_grid=160)
+    ins_nl = _refine_onset_and_min(T0, p, Rp_th, par_ins_nolat, F_N=F_N, v_lo=0.005, v_hi=3.0, n_grid=160)
     return {
         "p_MPa": round(p * 1e-6, 2),
         "disclosed_effective_params": {"Rp_th_mm": 1.8, "A_flood_over_A_app": 0.10, "kappa_eff_insul_WmK": 0.5, "sigma_ice_m0_MPa": 1.0},
@@ -792,6 +1385,12 @@ def run_benchmark_4_kietzig() -> Dict:
         "mu_min_bare": round(float(np.min(mu_b_g)), 4),
         "vmin_insulated_ms": round(float(vg[int(np.argmin(mu_i_g))]), 4),
         "mu_min_insulated": round(float(np.min(mu_i_g)), 4),
+        "refined_onset_and_min": {
+            "bare_full": {"v_onset_ms": bare_ref["v_onset_ms"], "v_min_ms": bare_ref["v_min_ms"], "mu_min": bare_ref["mu_min"], "mu_1.45ms": round(float(solve_ukth(1.45, T0, p, Rp_th, par_bare, F_N=F_N)["mu"]), 4)},
+            "bare_nolat": {"v_onset_ms": bare_nl["v_onset_ms"], "v_min_ms": bare_nl["v_min_ms"], "mu_min": bare_nl["mu_min"], "mu_1.45ms": round(float(solve_ukth(1.45, T0, p, Rp_th, par_bare_nolat, F_N=F_N)["mu"]), 4)},
+            "ins_full": {"v_onset_ms": ins_ref["v_onset_ms"], "v_min_ms": ins_ref["v_min_ms"], "mu_min": ins_ref["mu_min"], "mu_1.45ms": round(float(solve_ukth(1.45, T0, p, Rp_th, par_ins, F_N=F_N)["mu"]), 4)},
+            "ins_nolat": {"v_onset_ms": ins_nl["v_onset_ms"], "v_min_ms": ins_nl["v_min_ms"], "mu_min": ins_nl["mu_min"], "mu_1.45ms": round(float(solve_ukth(1.45, T0, p, Rp_th, par_ins_nolat, F_N=F_N)["mu"]), 4)},
+        },
     }
 
 
@@ -931,6 +1530,78 @@ def verify_analytical_theorems() -> Dict:
             row[f"dlna_dlnk_{geom}"] = round(float(dlna_dlnk), 5)
         duality.append(row)
 
+    # Theorem 2c: 1D spatially-resolved boundary-layer ODE vs. lumped uniform-h patch approximation:
+    def _solve_1d_stefan_ode(v: float, T0: float, p: float, Rp_val: float, par: UKTHParams) -> Tuple[float, float]:
+        Tm_p = Tm_of_p(p) if par.include_cc else TM0_REAL
+        T_hi = Tm_p - DT_REG
+        eta0 = eta_water_real(T_hi)
+        C_d, kap_d, A_d = disjoining_params(par.theta_deg)
+        dp_hi = RHO_W * LF * DT_REG / TM0_REAL
+        K_wf = par.c_wf * AW / (6.0 * np.pi * eta0)
+        h_eq_hi_d = solve_heq(DT_REG, par.theta_deg)
+        a_tot, _, _ = heat_transfer_coeff(v, Rp_val, par)
+        q_cond = a_tot * max(T_hi - T0, 0.0)
+        h0_in = solve_heq(max(Tm_p - T0, DT_REG), par.theta_deg)
+
+        def rhs(x: float, y: np.ndarray) -> List[float]:
+            h = max(float(y[0]), AW)
+            h_ex = max(h - h_eq_hi_d, 0.0)
+            eta_f = eta0 * (1.0 + (F_CONF - 1.0) * np.exp(-h / H_CONF))
+            tau, b_eff = solve_tau_lub(v, T_hi, eta_f, h, par.theta_deg)
+            xi = b_eff / h
+            phi_sl = (1.0 + 4.0 * xi) / (1.0 + xi)
+            v_adv = 0.5 * v * ((h + 2.0 * b_eff) / (h + b_eff) if par.geom == "flat_ice" else h / (h + b_eff))
+            hdot_am = (par.alpha_am * v / (2.0 * (h + AW))) if par.include_amorph else 0.0
+            hdot_wf = K_wf * (Pi_disj(h, C_d, kap_d, A_d) - dp_hi)
+            hdot_m = max(tau * v - q_cond, 0.0) / (RHO_W * LF)
+            hdot_sq = (2.0 * p * h_ex ** 3) / (3.0 * eta0 * Rp_val ** 2) * phi_sl
+            return [(hdot_am + hdot_wf + hdot_m - hdot_sq) / max(v_adv, 1e-12), tau]
+
+        sol = solve_ivp(rhs, [0.0, 2.0 * Rp_val], [h0_in, 0.0], method="Radau", rtol=1e-9, atol=[1e-15, 1e-6])
+        return float(sol.y[1, -1] / (2.0 * Rp_val)), float(sol.y[0, -1] * 1e9)
+
+    spatial_vs_lumped_S = []
+    for p_Pa in [1.0e4, 1.0e6, 1.0e7, 29.38e6, 1.0e8, 5.0e8]:
+        rl = solve_ukth(v_hi, TM0_REAL, p_Pa, Rp, par_adv)
+        s1d, h_end = _solve_1d_stefan_ode(v_hi, TM0_REAL, p_Pa, Rp, par_adv)
+        s_lump = rl["sigma_MPa"] * 1e6
+        spatial_vs_lumped_S.append({
+            "p_MPa": round(p_Pa * 1e-6, 3),
+            "S_sq": round(rl["S_sq"], 3),
+            "sigma_lumped_kPa": round(s_lump * 1e-3, 2),
+            "sigma_1D_ODE_kPa": round(s1d * 1e-3, 2),
+            "ratio_1D_over_lumped": round(s1d / s_lump, 4),
+            "h_lumped_nm": round(rl["h_nm"], 1),
+            "h_1D_exit_nm": round(h_end, 1),
+        })
+
+    par_gp_1d = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9)
+    spatial_glass_pebble = {}
+    for Tc0 in [-10.0, -4.0]:
+        T0_1d = TM0_REAL + Tc0
+        p_1d = min(35.0e6, Plim_ice(T0_1d, 3.8e-6))
+        rows_1d = []
+        sig_by_v = {}
+        for vv in [30.0, 50.0, 100.0, 200.0]:
+            rl = solve_ukth(vv, T0_1d, p_1d, Rp, par_gp_1d)
+            s1d, h_end = _solve_1d_stefan_ode(vv, T0_1d, p_1d, Rp, par_gp_1d)
+            sig_by_v[vv] = s1d
+            rows_1d.append({
+                "v_ms": vv, "S_sq": round(rl["S_sq"], 3),
+                "mu_lumped": round(rl["mu"], 5), "mu_1D_ODE": round(s1d / p_1d, 5),
+                "ratio_1D_over_lumped": round(s1d / (rl["sigma_MPa"] * 1e6), 4),
+                "h_lumped_nm": round(rl["h_nm"], 1), "h_1D_exit_nm": round(h_end, 1),
+            })
+        spatial_glass_pebble[f"T0_{int(Tc0)}C"] = {
+            "slope_50_to_200ms_1D_ODE": round(float(np.log(sig_by_v[200.0] / sig_by_v[50.0]) / np.log(4.0)), 4),
+            "rows": rows_1d,
+        }
+
+    # Oksanen-Keinonen (1982) symmetric transient 1D conduction baseline for Theorem 3 (304L steel, kappa_s=15):
+    e_ice_th = float(np.sqrt(KAPPA_ICE * RHO_I * CP_ICE))
+    e_steel_th = float(np.sqrt(ks0 * rhos0 * cps0))
+    ok_sym_dlna_dlnk = 0.5 * e_steel_th / (e_ice_th + e_steel_th)
+
     return {
         "theorem_2a_advection_limit": {
             "sigma_num_Pa": round(r_adv["sigma_MPa"] * 1e6, 2),
@@ -946,7 +1617,12 @@ def verify_analytical_theorems() -> Dict:
             "h_num_nm": round(r_sq["h_nm"], 2),
             "h_analytic_nm": round(h_th_sq * 1e9, 2),
         },
+        "theorem_2c_1d_spatial_ode_vs_lumped": {
+            "across_S_at_Tm0_100ms": spatial_vs_lumped_S,
+            "glass_pebble_upturn": spatial_glass_pebble,
+        },
         "theorem_3_exact_duality": duality,
+        "theorem_3_ok_symmetric_dlna_dlnk_304L": round(ok_sym_dlna_dlnk, 5),
     }
 
 
@@ -1128,10 +1804,33 @@ def run_convergence_study() -> Dict:
             "stefan_frac": round(cnt_st / (ng * ng), 5),
         })
 
+    # (d) Melting-point regularization cutoff sensitivity (DT_REG = 1e-3 .. 1e-6 K):
+    global DT_REG
+    dt_orig = DT_REG
+    dt_reg_table = []
+    try:
+        for dt_val in [1e-3, 1e-4, 1e-5, 1e-6]:
+            DT_REG = dt_val
+            h_eq_dt = solve_heq(dt_val, 30.0) * 1e9
+            entry = {"DT_REG_K": dt_val, "h_eq_at_Thi_nm": round(float(h_eq_dt), 2)}
+            for Tc0 in [-10.0, -4.0]:
+                T0_c = TM0_REAL + Tc0
+                p_c = min(35.0e6, Plim_ice(T0_c, 3.8e-6))
+                par_f = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9)
+                par_na = UKTHParams(kappa_s=3.2, rho_s=2700.0, cp_s=800.0, theta_deg=30.0, geom="pebble", h_rough=3.5e-9, include_amorph=False)
+                rf = _refine_onset_and_min(T0_c, p_c, 0.5e-3, par_f, v_lo=0.05, v_hi=200.0, n_grid=120)
+                rna = _refine_onset_and_min(T0_c, p_c, 0.5e-3, par_na, v_lo=0.05, v_hi=200.0, n_grid=120)
+                entry[f"T0_{int(Tc0)}C_full"] = {"v_onset_ms": rf["v_onset_ms"], "v_min_ms": rf["v_min_ms"], "mu_min": rf["mu_min"], "mu_100ms": rf["mu_at_100ms"]}
+                entry[f"T0_{int(Tc0)}C_noamorph"] = {"v_onset_ms": rna["v_onset_ms"], "v_min_ms": rna["v_min_ms"], "mu_min": rna["mu_min"]}
+            dt_reg_table.append(entry)
+    finally:
+        DT_REG = dt_orig
+
     return {
         "solver_tolerance_table": tol_table,
         "ode_convergence_table": ode_table,
         "regime_grid_convergence": grid_table,
+        "dt_reg_cutoff_sensitivity": dt_reg_table,
     }
 
 
@@ -1154,7 +1853,7 @@ def run_ablation_study() -> Dict:
 
 
 def main() -> None:
-    os.makedirs("submission/PC-000501", exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
     summary = {
         "benchmark_1_baran": run_benchmark_1_baran(),
         "benchmark_2_atila": run_benchmark_2_atila(),
@@ -1168,19 +1867,23 @@ def main() -> None:
         "convergence": run_convergence_study(),
         "ablation": run_ablation_study(),
     }
-    out_path = "submission/PC-000501/results_summary.json"
+    out_path = os.path.join(out_dir, "results_summary.json")
     with open(out_path, "w") as f:
         json.dump(summary, f, indent=2)
 
-    print("=== UKTH MODEL (CONTINUOUS v2) RUN COMPLETE ===")
+    print("=== UKTH MODEL (REVISED) RUN COMPLETE ===")
     b1 = summary["benchmark_1_baran"]
-    print(f"[B1 Baran] Constitutive(MD dC): {b1['constitutive_Eq9_with_MD_dC']} | End-to-End(UKTH h_eq+Eq8): {b1['end_to_end_UKTH_heq_and_Eq8']}")
+    print(f"[B1 Baran consistency] Constitutive(MD dC): {b1['constitutive_Eq9_with_MD_dC']} | End-to-End(UKTH h_eq+Eq8): {b1['end_to_end_UKTH_heq_and_Eq8']} | Newtonian baseline: {b1['newtonian_bulk_baseline_no_BM24_fit']}")
     b2 = summary["benchmark_2_atila"]
     print(f"[B2 Atila] 100K ODE={b2['cold_100K_d100nm_ODE_nm']} nm (exact={b2['cold_100K_d100nm_exact_analytic_nm']} nm, diff={b2['cold_rel_diff_from_exact']}); cont={b2['continuation_runs_with_Pi']}")
     b3 = summary["benchmark_3_bore_stefan"]
-    print(f"[B3 Bore] R2_log noCC={b3['submelt_R2_log_UKTH_noCC_vs_Bore_28pts']}, fullCC={b3['submelt_R2_log_UKTH_full_vs_Bore_28pts']}, hrough0={b3['submelt_R2_log_UKTH_hrough0_vs_Bore_28pts']}; high-v slope={b3['high_v_stefan_exponent_50_to_200ms']}; -10C vmin={b3['sweeps']['T0_-10C']['v_min_ms']} ({b3['sweeps']['T0_-10C']['mu_min']}); -4C vmin={b3['sweeps']['T0_-4C']['v_min_ms']} ({b3['sweeps']['T0_-4C']['mu_min']})")
+    md10 = b3["minimum_mechanism_decomposition"]["T0_-10C"]
+    md4 = b3["minimum_mechanism_decomposition"]["T0_-4C"]
+    print(f"[B3 Bore consistency] R2_log noCC={b3['submelt_R2_log_UKTH_noCC_vs_Bore_28pts']}, fullCC={b3['submelt_R2_log_UKTH_full_vs_Bore_28pts']}, hrough0={b3['submelt_R2_log_UKTH_hrough0_vs_Bore_28pts']}")
+    print(f"[B3 Minima -10C] full: v_on={md10['full_UKTH']['v_onset_ms']} v_min={md10['full_UKTH']['v_min_ms']} ({md10['full_UKTH']['mu_min']}) mu100={md10['full_UKTH']['mu_at_100ms']} | nolat: v_min={md10['include_latent_False']['v_min_ms']} ({md10['include_latent_False']['mu_min']}) mu100={md10['include_latent_False']['mu_at_100ms']} | noam: v_on={md10['include_amorph_False']['v_onset_ms']} v_min={md10['include_amorph_False']['v_min_ms']} ({md10['include_amorph_False']['mu_min']})")
+    print(f"[B3 Minima  -4C] full: v_on={md4['full_UKTH']['v_onset_ms']} v_min={md4['full_UKTH']['v_min_ms']} ({md4['full_UKTH']['mu_min']}) mu100={md4['full_UKTH']['mu_at_100ms']} | nolat: v_min={md4['include_latent_False']['v_min_ms']} ({md4['include_latent_False']['mu_min']}) mu100={md4['include_latent_False']['mu_at_100ms']} | noam: v_on={md4['include_amorph_False']['v_onset_ms']} v_min={md4['include_amorph_False']['v_min_ms']} ({md4['include_amorph_False']['mu_min']})")
     b4 = summary["benchmark_4_kietzig"]
-    print(f"[B4 Kietzig] vmin bare={b4['vmin_bare_ms']} ({b4['mu_min_bare']}) -> insul={b4['vmin_insulated_ms']} ({b4['mu_min_insulated']}); slopes(iso): " +
+    print(f"[B4 Kietzig] refined={b4['refined_onset_and_min']}; slopes(iso): " +
           ", ".join(f"v={r['v_ms']}:{r['dmu_dk_iso']:+.5f}" for r in b4["velocity_k_slopes"]))
     b5 = summary["benchmark_5_liefferink"]
     print(f"[B5 Liefferink] T_CC*={b5['Tc_pressure_melting_crossover_C']} C, p_hertz(2.5N)={b5['p_hertz_2.5N_glass_MPa']} MPa; -20C Eq6 plough peak={max(r['mu_plough_Eq6_pure'] for r in b5['ploughing_minus20C_FN2.5N']):.4f} (Hertz-gated={max(r['mu_plough_hertz_gated'] for r in b5['ploughing_minus20C_FN2.5N']):.4f}); -90C={b5['cold_eyring_minus90C'][0]['mu']}->{b5['cold_eyring_minus90C'][-1]['mu']}; -50C piezo err={b5['piezo_mean_rel_err_pct']}%")
