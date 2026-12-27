@@ -9,7 +9,7 @@ Also verifies the exact printed typo in psi_0 (x^12 + x^6 -> x^12 + x^8) and
 checks that a_1(d) + a_2(d) + a_3(d) = (d-1)^2 / (64 (d+2)^2) identically.
 
 Run with:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-011225/derive_lambda_invd.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 derive_lambda_invd.py
 """
 
 from __future__ import annotations

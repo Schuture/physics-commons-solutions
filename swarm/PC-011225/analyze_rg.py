@@ -18,11 +18,12 @@ Covers:
           factor approximants), constructive 5-loop non-decidability family
           (Cases I, II, III, IV), and synthetic ground-truth control benchmarks.
   Part 4: Finite-d / d=3 analysis (exact 2-loop lambda(d), d->2+ residue,
-          1/d Pade, and 2-loop (eps, Delta)-resummed stability / Hopf crossing
-          from arXiv:nlin/0407067).
+          1/d Pade, and quantitative node-to-focus / Hopf stability audit
+          of the 2-loop (eps, Delta) trace/determinant Eqs. (86)-(87) of
+          arXiv:nlin/0407067).
 
 Run with:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-011225/analyze_rg.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 analyze_rg.py
 """
 
 from __future__ import annotations
@@ -230,34 +231,48 @@ def make_psis_2loop(d):
     return [psi0, psi1, psi2, psi3, psi4]
 
 
+def _get_bl_exact_funcs():
+    """Expand all boundary-layer singular numerators (N0, N4a, N4b, N1(-z,x),
+    x^7*N1(-z,1/x), and the shared (x, 1/x) factor of N2/N3) symbolically in
+    (d, r, v) once so all vanishing low-order monomials at r = v = 0 cancel
+    identically (avoiding float64 cancellation residuals at small r, v)."""
+    if "funcs" not in _BL_CACHE:
+        r_s, v_s, d_s = sp.symbols("r v d")
+        x_s, z_s = 1 + r_s, 1 - v_s
+        N0_sym = sp.expand(
+            (x_s**20 + 1)*((-3*d_s**3 + 8*d_s**2 - 7*d_s - 16) + (-14*d_s**2 + 100*d_s + 40)*z_s**2 - 120*d_s*z_s**4)
+            + (x_s**18 + x_s**2)*((-30*d_s**3 + 76*d_s**2 - 78*d_s - 64) + (12*d_s**3 + 24*d_s**2 + 552*d_s - 144)*z_s**2 + (-184*d_s**2 - 76*d_s + 184)*z_s**4 - 440*d_s*z_s**6)
+            + (x_s**16 + x_s**4)*((-135*d_s**3 + 328*d_s**2 - 395*d_s + 48) + (96*d_s**3 + 522*d_s**2 + 1080*d_s - 1272)*z_s**2 + (63*d_s**3 - 1796*d_s**2 + 1495*d_s + 1728)*z_s**4 + (1054*d_s**2 - 2984*d_s - 576)*z_s**6 + 816*d_s*z_s**8)
+            + (x_s**14 + x_s**6)*((-360*d_s**3 + 848*d_s**2 - 1160*d_s + 768) + (336*d_s**3 + 1952*d_s**2 - 88*d_s - 2752)*z_s**2 + (378*d_s**3 - 7348*d_s**2 + 5918*d_s + 3136)*z_s**4 + (-312*d_s**3 + 6124*d_s**2 - 5320*d_s - 1232)*z_s**6 + (-1432*d_s**2 - 208*d_s + 224)*z_s**8 + 1248*d_s*z_s**10)
+            + (x_s**12 + x_s**8)*((-630*d_s**3 + 1456*d_s**2 - 2158*d_s + 2016) + (672*d_s**3 + 3844*d_s**2 - 3740*d_s - 2864)*z_s**2 + (945*d_s**3 - 16172*d_s**2 + 10945*d_s - 64)*z_s**4 + (-1248*d_s**3 + 15362*d_s**2 - 2296*d_s + 1408)*z_s**6 + (240*d_s**3 - 5376*d_s**2 - 4224*d_s - 768)*z_s**8 + (832*d_s**2 + 1792*d_s + 128)*z_s**10 - 640*d_s*z_s**12)
+            + 2*x_s**10*((-378*d_s**3 + 868*d_s**2 - 1322*d_s + 1344) + (420*d_s**3 + 2376*d_s**2 - 3024*d_s - 1200)*z_s**2 + (630*d_s**3 - 10436*d_s**2 + 6478*d_s - 1656)*z_s**4 + (-936*d_s**3 + 10292*d_s**2 + 416*d_s + 2064)*z_s**6 + (240*d_s**3 - 3912*d_s**2 - 3360*d_s - 480)*z_s**8 + (832*d_s**2 + 544*d_s)*z_s**10 + (-128*d_s**2 + 256*d_s)*z_s**12)
+        )
+        N4a_sym = sp.expand((x_s**4+1)*(3*d_s**2-3*d_s+2)+(x_s**3+x_s)*z_s*(-7*d_s**2+7*d_s-8)+2*x_s**2*((3*d_s**2-3*d_s+2)+(2*d_s**2-2*d_s+4)*z_s**2))
+        N4b_sym = sp.expand((x_s**4+1)*(-d_s+1)+(x_s**3+x_s)*z_s*(2*d_s-4)+2*x_s**2*(-d_s+3))
+        def n1_sym(zz, xx):
+            return 2*(xx**7*zz*(-2*d_s**2+2*d_s)+xx**6*((d_s**3-4*d_s**2+d_s+6)+(-6*d_s**2+6*d_s-12)*zz**2)+xx**5*zz*((5*d_s**3-20*d_s**2+7*d_s-4)+(-4*d_s**2+4*d_s-16)*zz**2)+xx**4*((3*d_s**3-10*d_s**2+3*d_s)+(8*d_s**3-26*d_s**2+10*d_s-28)*zz**2)+xx**3*zz*((10*d_s**3-28*d_s**2+10*d_s-20)+(4*d_s**3-8*d_s**2+4*d_s)*zz**2)+xx**2*((3*d_s**3-8*d_s**2+3*d_s-6)+(8*d_s**3-16*d_s**2+8*d_s)*zz**2)+xx*zz*(5*d_s**3-10*d_s**2+5*d_s)+d_s**3-2*d_s**2+d_s)
+        N1mx_sym = sp.expand(n1_sym(-z_s, x_s))
+        N1my_sym = sp.expand(sp.cancel(x_s**7 * n1_sym(-z_s, 1 / x_s)))
+        F23x_sym = sp.expand(2*x_s**3*z_s + x_s**2*(d_s - 3) + x_s*z_s*(-2*d_s + 2) + d_s - 1)
+        F23y_sym = sp.expand(2*z_s + x_s*(d_s - 3) + x_s**2*z_s*(-2*d_s + 2) + x_s**3*(d_s - 1))
+        _BL_CACHE["funcs"] = tuple(
+            sp.lambdify((r_s, v_s, d_s), sp.collect(expr, [r_s, v_s]), "numpy")
+            for expr in (N0_sym, N4a_sym, N4b_sym, N1mx_sym, N1my_sym, F23x_sym, F23y_sym)
+        )
+    return _BL_CACHE["funcs"]
+
+
 def compute_2loop_ab_bl(d_val, n_gl=48, s_max=90.0):
     """Cancellation-free boundary-layer Gauss-Legendre quadrature for b_0..b_4(d)
     (arXiv:nlin/0207007 Appendix, with psi_0 typo x^12+x^6 -> x^12+x^8 fixed).
     Substitutes x = 1 + r (r >= 0), z = 1 - v (v in [0, 1]) so the d->2+ singular
-    factor x^2 - 2xz + 1 = r^2 + 2(1+r)v is strictly positive with zero cancellation.
+    factor x^2 - 2xz + 1 = r^2 + 2(1+r)v is strictly positive with zero cancellation,
+    and maps v ~ t^4 near v = 0 to remove the fractional endpoint singularity of
+    (v*(2-v))^((d-1)/2) for non-odd-integer d.
     """
     d = float(d_val)
     pref = float(mp.gamma(mp.mpf(d) / 2) / (mp.sqrt(mp.pi) * mp.gamma(mp.mpf(d - 1) / 2))) / (64 * (d - 1) * d * (d + 2))
-    # Build exact (r, v)-expanded polynomial numerators for psi_0 and psi_4 (zero cancellation at r=v=0)
-    r_s, v_s = sp.symbols("r v")
-    x_s, z_s = 1 + r_s, 1 - v_s
-    if d not in _BL_CACHE:
-        N0_sym = sp.expand(
-            (x_s**20 + 1)*((-3*d**3 + 8*d**2 - 7*d - 16) + (-14*d**2 + 100*d + 40)*z_s**2 - 120*d*z_s**4)
-            + (x_s**18 + x_s**2)*((-30*d**3 + 76*d**2 - 78*d - 64) + (12*d**3 + 24*d**2 + 552*d - 144)*z_s**2 + (-184*d**2 - 76*d + 184)*z_s**4 - 440*d*z_s**6)
-            + (x_s**16 + x_s**4)*((-135*d**3 + 328*d**2 - 395*d + 48) + (96*d**3 + 522*d**2 + 1080*d - 1272)*z_s**2 + (63*d**3 - 1796*d**2 + 1495*d + 1728)*z_s**4 + (1054*d**2 - 2984*d - 576)*z_s**6 + 816*d*z_s**8)
-            + (x_s**14 + x_s**6)*((-360*d**3 + 848*d**2 - 1160*d + 768) + (336*d**3 + 1952*d**2 - 88*d - 2752)*z_s**2 + (378*d**3 - 7348*d**2 + 5918*d + 3136)*z_s**4 + (-312*d**3 + 6124*d**2 - 5320*d - 1232)*z_s**6 + (-1432*d**2 - 208*d + 224)*z_s**8 + 1248*d*z_s**10)
-            + (x_s**12 + x_s**8)*((-630*d**3 + 1456*d**2 - 2158*d + 2016) + (672*d**3 + 3844*d**2 - 3740*d - 2864)*z_s**2 + (945*d**3 - 16172*d**2 + 10945*d - 64)*z_s**4 + (-1248*d**3 + 15362*d**2 - 2296*d + 1408)*z_s**6 + (240*d**3 - 5376*d**2 - 4224*d - 768)*z_s**8 + (832*d**2 + 1792*d + 128)*z_s**10 - 640*d*z_s**12)
-            + 2*x_s**10*((-378*d**3 + 868*d**2 - 1322*d + 1344) + (420*d**3 + 2376*d**2 - 3024*d - 1200)*z_s**2 + (630*d**3 - 10436*d**2 + 6478*d - 1656)*z_s**4 + (-936*d**3 + 10292*d**2 + 416*d + 2064)*z_s**6 + (240*d**3 - 3912*d**2 - 3360*d - 480)*z_s**8 + (832*d**2 + 544*d)*z_s**10 + (-128*d**2 + 256*d)*z_s**12)
-        )
-        N4a_sym = sp.expand((x_s**4+1)*(3*d**2-3*d+2)+(x_s**3+x_s)*z_s*(-7*d**2+7*d-8)+2*x_s**2*((3*d**2-3*d+2)+(2*d**2-2*d+4)*z_s**2))
-        N4b_sym = sp.expand((x_s**4+1)*(-d+1)+(x_s**3+x_s)*z_s*(2*d-4)+2*x_s**2*(-d+3))
-        _BL_CACHE[d] = (
-            sp.lambdify((r_s, v_s), N0_sym, "numpy"),
-            sp.lambdify((r_s, v_s), N4a_sym, "numpy"),
-            sp.lambdify((r_s, v_s), N4b_sym, "numpy"),
-        )
-    N0_fn, N4a_fn, N4b_fn = _BL_CACHE[d]
+    N0_fn, N4a_fn, N4b_fn, N1mx_fn, N1my_fn, F23x_fn, F23y_fn = _get_bl_exact_funcs()
     psis = make_psis_2loop(d)
 
     gx, gw = np.polynomial.legendre.leggauss(n_gl)
@@ -275,39 +290,44 @@ def compute_2loop_ab_bl(d_val, n_gl=48, s_max=90.0):
         d1p = 3.0 + 3.0 * r + r * r - x * v
         zw = ((v * (2.0 - v)) ** ((d - 1.0) / 2.0)) * pref
         # psi0 is even in z and symmetric under x <-> 1/x: f0(x)+f0(1/x) = 2*f0(x), psi0(z)+psi0(-z) = 2*psi0(z)
-        p0_pos = (((N0_fn(r, v) / d2m) / d2m) / d2m) / (d1m * d2p * d1p) ** 3
+        p0_pos = (((N0_fn(r, v, d) / d2m) / d2m) / d2m) / (d1m * d2p * d1p) ** 3
         ig0 = 4.0 * x * p0_pos * zw
         # psi4 (exact x <-> 1/x symmetry: f4(x)+f4(1/x) = 2*f4(x); psi4(-z,x) uses d2p, d1p > 0)
-        p4_pos = ((((N4a_fn(r, v) * N4b_fn(r, v)) / d2m) / d2m) / d2m) / (d1m ** 3)
+        p4_pos = ((((N4a_fn(r, v, d) * N4b_fn(r, v, d)) / d2m) / d2m) / d2m) / (d1m ** 3)
         p4_neg = psis[4](-z, x)
         ig4 = 2.0 * x * (p4_pos + p4_neg) * zw
-        # psi1, psi2, psi3 (use exact d2m, d1m, d2p, d1p for ALL denominators — zero cancellation!)
+        # psi1, psi2, psi3 (use cancellation-free (r, v) numerators on all d2m singular pieces!)
         def n1_of(zz, xx):
             return 2 * (xx**7*zz*(-2*d**2+2*d)+xx**6*((d**3-4*d**2+d+6)+(-6*d**2+6*d-12)*zz**2)+xx**5*zz*((5*d**3-20*d**2+7*d-4)+(-4*d**2+4*d-16)*zz**2)+xx**4*((3*d**3-10*d**2+3*d)+(8*d**3-26*d**2+10*d-28)*zz**2)+xx**3*zz*((10*d**3-28*d**2+10*d-20)+(4*d**3-8*d**2+4*d)*zz**2)+xx**2*((3*d**3-8*d**2+3*d-6)+(8*d**3-16*d**2+8*d)*zz**2)+xx*zz*(5*d**3-10*d**2+5*d)+d**3-2*d**2+d)
-        def n2_of(zz, xx):
-            return 2 * (xx**4*(2*d**2-2*d+2)+xx**3*zz*(-4*d**2+4*d-4)+xx**2*((5*d**2-5*d+6)+(2*d**2-2*d+2)*zz**2)+xx*zz*(-5*d**2+5*d-6)+3*d**2-3*d+6)*(2*xx**3*zz+xx**2*(d-3)+xx*zz*(-2*d+2)+d-1)
-        def n3_of(zz, xx):
-            return 2*d*(d-1)*(2*xx**3*zz+xx**2*(d-3)+xx*zz*(-2*d+2)+d-1)
-        p1_pos = n1_of(z, x) / (d2p * d1p) ** 2
-        p1_neg = n1_of(-z, x) / (d2m * d1m) ** 2
-        p2_pos = n2_of(z, x) / (d2m * d1m ** 3)
-        p2_neg = n2_of(-z, x) / (d2p * d1p ** 3)
-        p3_pos = n3_of(z, x) / (d2m * d1m)
-        p3_neg = n3_of(-z, x) / (d2p * d1p)
+        def n2a_of(zz, xx):
+            return 2 * (xx**4*(2*d**2-2*d+2)+xx**3*zz*(-4*d**2+4*d-4)+xx**2*((5*d**2-5*d+6)+(2*d**2-2*d+2)*zz**2)+xx*zz*(-5*d**2+5*d-6)+3*d**2-3*d+6)
+        def f23_of(zz, xx):
+            return 2*xx**3*zz + xx**2*(d - 3) + xx*zz*(-2*d + 2) + d - 1
         d2m_y = d2m / (x * x)
         d1m_y = d1m / (x * x)
         d2p_y = d2p / (x * x)
         d1p_y = d1p / (x * x)
-        f1 = x**2 * (p1_pos + p1_neg) + y**2 * (n1_of(z, y) / (d2p_y * d1p_y)**2 + n1_of(-z, y) / (d2m_y * d1m_y)**2) - 4*(d-2)*(d+1)*(d+6*z**2-3)
-        f2 = x**2 * (p2_pos + p2_neg) + y**2 * (n2_of(z, y) / (d2m_y * d1m_y**3) + n2_of(-z, y) / (d2p_y * d1p_y**3)) - 8*(d**2-d+1)*(d+6*z**2-3)
-        f3 = x**2 * (p3_pos + p3_neg) + y**2 * (n3_of(z, y) / (d2m_y * d1m_y) + n3_of(-z, y) / (d2p_y * d1p_y)) - 4*d*(d-1)*(d+6*z**2-3)
+        p1_pos = n1_of(z, x) / (d2p * d1p) ** 2
+        p1_neg = ((N1mx_fn(r, v, d) / d2m) / d2m) / (d1m ** 2)
+        p1_neg_y = (((N1my_fn(r, v, d) * (y ** 7)) / d2m_y) / d2m_y) / (d1m_y ** 2)
+        p2_pos = n2a_of(z, x) * (F23x_fn(r, v, d) / d2m) / (d1m ** 3)
+        p2_neg = n2a_of(-z, x) * f23_of(-z, x) / (d2p * d1p ** 3)
+        p2_pos_y = n2a_of(z, y) * ((F23y_fn(r, v, d) * (y ** 3)) / d2m_y) / (d1m_y ** 3)
+        p2_neg_y = n2a_of(-z, y) * f23_of(-z, y) / (d2p_y * d1p_y ** 3)
+        p3_pos = 2 * d * (d - 1) * (F23x_fn(r, v, d) / d2m) / d1m
+        p3_neg = 2 * d * (d - 1) * f23_of(-z, x) / (d2p * d1p)
+        p3_pos_y = 2 * d * (d - 1) * ((F23y_fn(r, v, d) * (y ** 3)) / d2m_y) / d1m_y
+        p3_neg_y = 2 * d * (d - 1) * f23_of(-z, y) / (d2p_y * d1p_y)
+        f1 = x**2 * (p1_pos + p1_neg) + y**2 * (n1_of(z, y) / (d2p_y * d1p_y)**2 + p1_neg_y) - 4*(d-2)*(d+1)*(d+6*z**2-3)
+        f2 = x**2 * (p2_pos + p2_neg) + y**2 * (p2_pos_y + p2_neg_y) - 8*(d**2-d+1)*(d+6*z**2-3)
+        f3 = x**2 * (p3_pos + p3_neg) + y**2 * (p3_pos_y + p3_neg_y) - 4*d*(d-1)*(d+6*z**2-3)
         return np.vstack([ig0, f1 * y * zw, f2 * y * zw, f3 * y * zw, ig4])
 
-    # Region I: r = exp(-s), s in [0, s_max] with piecewise panels
-    s_panels = [0.0, 0.5, 2.0, 6.0, 14.0, 30.0, 60.0]
-    if s_max > 60.0:
-        s_panels.append(s_max)
-    xi, wxi = gl_ab(0.0, 1.0)
+    # Region I: r = exp(-s), s in [0, s_max] with piecewise panels respecting s_max
+    s_panels = [p for p in [0.0, 0.5, 2.0, 6.0, 14.0, 30.0, 60.0] if p < s_max] + [float(s_max)]
+    tt, wtt = gl_ab(0.0, 1.0)
+    xi = tt**4
+    wxi = 4.0 * (tt**3) * wtt
     rho, wrho = gl_ab(0.0, 1.0)
     tot = np.zeros(5)
     for a, b in zip(s_panels[:-1], s_panels[1:]):
@@ -321,11 +341,11 @@ def compute_2loop_ab_bl(d_val, n_gl=48, s_max=90.0):
             wB = 2.0 * s_val * vB * wrho
             valB = eval_vec(r, vB) @ wB
             tot += ws_val * r * (valA + valB)
-    # Region II: r in [1, inf) via u = 1/r in (0, 1], r = 1/u, dr = du/u^2; piecewise v panels resolve v=0
+    # Region II: r in [1, inf) via u = 1/r in (0, 1], r = 1/u, dr = du/u^2; t^4 panel resolves v=0
     u_panels = [0.0, 0.05, 0.25, 1.0]
-    v_panels = [0.0, 1e-4, 1e-2, 0.1, 1.0]
-    vv_list, wvv_list = [], []
-    for va, vb in zip(v_panels[:-1], v_panels[1:]):
+    vv_list = [1e-4 * xi]
+    wvv_list = [1e-4 * wxi]
+    for va, vb in [(1e-4, 1e-2), (1e-2, 0.1), (0.1, 1.0)]:
         vp, wvp = gl_ab(va, vb)
         vv_list.append(vp)
         wvv_list.append(wvp)
@@ -338,10 +358,11 @@ def compute_2loop_ab_bl(d_val, n_gl=48, s_max=90.0):
             tot += wu_val * (1.0 / (u_val * u_val)) * (eval_vec(r, vv) @ wvv)
     bs = 0.25 * tot
     bsum = float(np.sum(bs))
-    # Compute exact a_sum analytically/via z-quadrature (matches exact formula)
+    # Compute exact a_sum via z = 1 - t^4 quadrature (machine precision for all d > 2)
     a_exact = (d - 1)**2 / (64 * (d + 2)**2)
-    z_pts, z_w = gl_ab(0.0, 1.0)
-    wz = z_w * ((1.0 - z_pts**2) ** ((d - 1.0) / 2.0)) * pref
+    v_z = xi
+    z_pts = 1.0 - v_z
+    wz = wxi * ((v_z * (2.0 - v_z)) ** ((d - 1.0) / 2.0)) * pref
     a_vals = [
         0.0,
         float(0.125 * np.dot(4*(d-2)*(d+1)*(d+6*z_pts**2-3), wz)),
@@ -970,10 +991,11 @@ def run_part3():
 
 def run_part4():
     print("\n" + "=" * 78)
-    print("PART 4: Two-loop (eps, Delta)-resummed stability at d=3 (arXiv:nlin/0407067)")
+    print("PART 4: Two-loop (eps, Delta) stability audit (arXiv:nlin/0407067 Eqs. 86-87)")
     print("=" * 78)
     # Exact symbolic derivation of gamma_nu, gamma_{D_2}, Tr(omega), and Det(omega)
-    # directly from Z_nu and Z_{D_2} (Eqs. (Znu), (ZD) of ARonisPRE.tex / arXiv:nlin/0407067).
+    # directly from Z_nu and Z_{D_2} (Eqs. (63)-(64) / (Znu), (ZD) of arXiv:nlin/0407067),
+    # verifying Eqs. (86)-(87) ((tr), (det)) of arXiv:nlin/0407067.
     u1, u2, eps, zeta, Rs, s = sp.symbols("u1 u2 eps zeta R s")
     Znu = (1 - u1/eps + u2/(zeta*eps)
            - sp.Rational(1, 2)*((4*zeta + 3)/((2 + zeta)*eps) + (2*zeta + 1)/(zeta*eps**2))*u1**2
@@ -1001,7 +1023,7 @@ def run_part4():
     gnu_2, gD2_2 = sp.simplify(D1(ln2_nu) + D2(ln1_nu)), sp.simplify(D1(ln2_D) + D2(ln1_D))
     assert eps not in gnu_2.free_symbols and eps not in gD2_2.free_symbols
     gnu_ex, gD2_ex = gnu_1 + gnu_2, gD2_1 + gD2_2
-    # Compare with printed Eqs. (gnu2), (gD) of ARonisPRE.tex (flags minor printed typos!)
+    # Compare with printed Eqs. (82)-(83) ((gnu2), (gD)) of arXiv:nlin/0407067 (flags minor printed typos!)
     gnu_pr = 2*(u1 + u2) + 2*(4*zeta + 3)*u1**2/(2 + zeta) + 2*(5*zeta + 3)*u1*u2 - 4*Rs*(u1 + u2)**2
     gD2_pr = (2*(u1 + u2)**2/u2 - zeta*(13 + 19*zeta)*u1**3/((2 + zeta)*u2)
               + 2*(34*zeta + 19 + 6*zeta**2)*u1**2/(2 + zeta) - 6*u1**2
@@ -1030,9 +1052,9 @@ def run_part4():
     tr_p = sp.Rational(2, 3)*(3*zeta + 4)*eps - sp.Rational(4, 9)*(3*zeta + 3 + 2*Rs)*eps**2
     det_p = sp.Rational(4, 3)*(3*zeta + 2)*eps**2 - sp.Rational(4, 9)*(2*Rs + 1)*(3*zeta + 2)*eps**3
     assert sp.simplify(tr_ex - tr_p) == 0 and sp.simplify(det_ex - det_p) == 0
-    print(f"  EXACT symbolic verification from (Znu), (ZD): Tr_diff = 0, Det_diff = 0, eps-free = True!")
-    print(f"  Printed-equation typos caught in ARonisPRE.tex: exact-printed gnu = {diff_gnu}, gD2 = {diff_gD2}")
-    # Also verify printed NP-scheme Eqs. (gnu1)-(gD1) typo (-4*(2R+1) vs exact -2*(2R+1))
+    print(f"  EXACT symbolic verification from Eqs. (63)-(64) ((Znu), (ZD)): Tr_diff = 0, Det_diff = 0, eps-free = True!")
+    print(f"  Printed-equation typos caught in arXiv:nlin/0407067: exact-printed Eq. (82) = {diff_gnu}, Eq. (83) = {diff_gD2}")
+    # Also verify printed NP-scheme Eqs. (88)-(89) ((gnu1)-(gD1)) typo (-4*(2R+1) vs exact -2*(2R+1))
     cc_s = sp.Symbol("c")
     Dd = zeta * eps
     gnu_np = (2 + 3*Dd - cc_s*eps)*u1 + (2 + cc_s*Dd + 3*Dd)*u2 - 2*(u1 + u2)**2*(2*Rs + 1)
@@ -1048,37 +1070,133 @@ def run_part4():
     dJ1n = sp.Matrix([[dun[0]*sp.diff(J1n[i, j], u1) + dun[1]*sp.diff(J1n[i, j], u2) for j in range(2)] for i in range(2)]).subs(sub0).applyfunc(sp.simplify)
     Jnp = (J1n0 + J2n0 + dJ1n).applyfunc(sp.simplify)
     assert sp.simplify(Jnp.trace() - tr_p) == 0 and sp.simplify(sp.series(Jnp.det() - det_p, eps, 0, 4).removeO()) == 0
-    print("  NP-scheme Eqs. (gnu1)-(gD1) verified with -2*(2R+1) (printed -4*(2R+1)): Tr_diff = 0, Det_diff = 0 (c-independent)!")
+    print("  NP-scheme Eqs. (88)-(89) ((gnu1)-(gD1)) verified with -2*(2R+1) (printed -4*(2R+1)): Tr_diff = 0, Det_diff = 0 (c-independent)!")
+
+    # Small-eps asymptotic of eigenvalues at fixed Delta > 0 (confirming real positive node for small eps
+    # and matching exact d -> 2+ pole Res(lambda, d=2) = -2/3 from Part 1)
+    Delta_p = sp.Symbol("Delta", positive=True)
+    eps_p = sp.Symbol("eps_p", positive=True)
+    Tr_D = sp.Rational(2, 3)*(3*Delta_p + 4*eps_p) - sp.Rational(4, 9)*(3*Delta_p*eps_p + (3 + 2*Rs)*eps_p**2)
+    Det_D = (3*Delta_p + 2*eps_p)*(sp.Rational(4, 3)*eps_p - sp.Rational(4, 9)*(2*Rs + 1)*eps_p**2)
+    Disc_D = sp.expand(Tr_D**2 - 4*Det_D)
+    w_minus_ser = sp.simplify(sp.series((Tr_D - sp.sqrt(Disc_D))/2, eps_p, 0, 3).removeO())
+    w_plus_ser = sp.simplify(sp.series((Tr_D + sp.sqrt(Disc_D))/2, eps_p, 0, 3).removeO())
+    assert sp.simplify(w_minus_ser - (2*eps_p + (sp.Rational(2, 3)/Delta_p + sp.Rational(2, 3)*(1 - 2*Rs))*eps_p**2)) == 0
+    assert sp.simplify(w_plus_ser.coeff(eps_p, 0) - 2*Delta_p) == 0
+
+    # Exact critical thresholds where Tr(eps=2) = 0
+    R_exact = sp.Rational(-168, 1000)
+    d_crit_eps2 = float(2 + 2 * sp.solve(Tr_D.subs({eps_p: 2, Rs: R_exact}), Delta_p)[0])
+    R_crit_d3_eps2 = float(sp.solve(Tr_D.subs({eps_p: 2, Delta_p: sp.Rational(1, 2)}), Rs)[0])
+    assert abs(d_crit_eps2 - 3.792) < 1e-12 and abs(R_crit_d3_eps2 - (-0.09375)) < 1e-12
+
+    # Compare Eq. (85) (O(eps^2)-expanded eigenvalues) with quadratic roots of Eqs. (86)-(87) at d=3, eps=2, R=-0.168
+    rad_85 = 9*zeta**2 - 12*zeta - 8
+    om_85_p = ((zeta + sp.Rational(4, 3) + sp.sqrt(rad_85)/3)*eps
+               + sp.Rational(2, 9)*(-3 - 2*Rs - 3*zeta + (4*(1 + 3*zeta)*Rs - 6 - 12*zeta - 9*zeta**2)/sp.sqrt(rad_85))*eps**2)
+    om_85_d3_eps2 = complex(om_85_p.subs({zeta: sp.Rational(1, 4), eps: 2, Rs: R_exact}).evalf())
+
     ver = {
         "tr_diff_symbolic": "0",
         "det_diff_symbolic": "0",
-        "exact_minus_printed_gnu2": str(diff_gnu),
-        "exact_minus_printed_gD": str(diff_gD2),
-        "np_scheme_typo": "printed -4*(2R+1) in Eqs. (gnu1)-(gD1) vs exact -2*(2R+1)",
+        "exact_minus_printed_eq82_gnu2": str(diff_gnu),
+        "exact_minus_printed_eq83_gD": str(diff_gD2),
+        "np_scheme_typo_eqs88_89": "printed -4*(2R+1) in Eqs. (88)-(89) ((gnu1)-(gD1)) vs exact -2*(2R+1)",
+        "fixed_Delta_small_eps_omega_minus": str(w_minus_ser),
+        "fixed_Delta_small_eps_omega_plus": str(w_plus_ser),
+        "d_crit_Tr0_at_eps2_R_m0168": d_crit_eps2,
+        "R_crit_Tr0_at_d3_eps2": R_crit_d3_eps2,
+        "eq85_expanded_at_d3_eps2": [om_85_d3_eps2.real, abs(om_85_d3_eps2.imag)],
     }
 
-    # Stability crossings vs d (fixed Delta = (d-2)/2) at R = -0.168
+    def disc_pos_roots(Delta_val, R_val):
+        """Return sorted positive real roots of Disc(eps) = Tr(eps)^2 - 4*Det(eps) = 0 at fixed Delta, R."""
+        D_mp, R_mp = mp.mpf(str(Delta_val)), mp.mpf(str(R_val))
+        # Tr = c0 + c1*e + c2*e^2; Det = d1*e + d2*e^2 + d3*e^3
+        c0 = 2 * D_mp
+        c1 = mp.mpf(8) / 3 - mp.mpf(4) / 3 * D_mp
+        c2 = -mp.mpf(4) / 9 * (3 + 2 * R_mp)
+        d1 = 4 * D_mp
+        d2 = mp.mpf(8) / 3 - mp.mpf(4) / 3 * D_mp * (2 * R_mp + 1)
+        d3 = -mp.mpf(8) / 9 * (2 * R_mp + 1)
+        # Disc = c0^2 + (2*c0*c1 - 4*d1)*e + (c1^2 + 2*c0*c2 - 4*d2)*e^2 + (2*c1*c2 - 4*d3)*e^3 + c2^2*e^4
+        coeffs_desc = [
+            c2**2,
+            2 * c1 * c2 - 4 * d3,
+            c1**2 + 2 * c0 * c2 - 4 * d2,
+            2 * c0 * c1 - 4 * d1,
+            c0**2,
+        ]
+        rts = mp.polyroots(coeffs_desc, maxsteps=250, extraprec=50)
+        pos = sorted([r.real for r in rts if abs(r.imag) < mp.mpf("1e-30") and r.real > 0])
+        return pos
+
+    # Stability crossings & node-to-focus transition vs d (fixed Delta = (d-2)/2) at R = -0.168
     R = -0.168
     rows_d = []
-    print("\n[4a] Hopf (Tr=0) and saddle-node (Det=0) crossings for fixed Delta=(d-2)/2, R=-0.168:")
+    print("\n[4a] Node-to-focus (Disc=0), Hopf (Tr=0), and saddle-node (Det=0) crossings for fixed Delta=(d-2)/2, R=-0.168:")
     for dv in [2.001, 2.2, 2.5, 2.8, 3.0, 3.5, 4.0]:
         D = (dv - 2.0) / 2.0
         a = -4.0 / 9.0 * (3.0 + 2.0 * R)
         b = 8.0 / 3.0 - 4.0 / 3.0 * D
         c = 2.0 * D
         e_hopf = (-b - math.sqrt(b**2 - 4 * a * c)) / (2 * a)
+        det_hopf = (3 * D + 2 * e_hopf) * (4.0 / 3.0 * e_hopf - 4.0 / 9.0 * (2 * R + 1) * e_hopf**2)
+        om_hopf_im = math.sqrt(det_hopf)
         e_sn = 3.0 / (2.0 * R + 1.0)
+        pos_disc = disc_pos_roots(round(D, 10), R)
+        e_nf = float(pos_disc[0])
+        e_fn = float(pos_disc[1]) if len(pos_disc) > 1 else None
+        e_nf_1l = 0.75 * (math.sqrt(3.0) - 1.0) * D
+        w_deg = 0.5 * (a * e_nf**2 + b * e_nf + c)
         tr2 = a * 4 + b * 2 + c
         det2 = (3 * D + 4) * (8.0 / 3.0 - 4.0 / 9.0 * (2 * R + 1) * 4.0)
         disc2 = tr2**2 - 4 * det2
         om_re = tr2 / 2
         om_im = math.sqrt(-disc2) / 2 if disc2 < 0 else 0.0
-        rows_d.append({"d": dv, "Delta": D, "eps_Hopf": e_hopf, "eps_SN": e_sn, "Tr_2": tr2, "Det_2": det2, "omega_2_re": om_re, "omega_2_im": om_im})
-        print(f"  d={dv:5.3f}: eps_Hopf={e_hopf:.4f}, eps_SN={e_sn:.4f} | at eps=2: Tr={tr2:+.4f}, Det={det2:+.4f}, omega_pm={om_re:+.4f}+/-{om_im:.4f}i")
+        rows_d.append({
+            "d": dv, "Delta": D,
+            "eps_nf_1loop": e_nf_1l, "eps_nf": e_nf, "omega_deg": w_deg,
+            "eps_Hopf": e_hopf, "omega_Hopf_im": om_hopf_im,
+            "eps_fn": e_fn, "eps_SN": e_sn,
+            "Tr_2": tr2, "Det_2": det2, "omega_2_re": om_re, "omega_2_im": om_im,
+        })
+        print(
+            f"  d={dv:5.3f}: eps_nf={e_nf:.6f} (1L:{e_nf_1l:.6f}, w_deg={w_deg:.4f}), "
+            f"eps_Hopf={e_hopf:.4f}, eps_fn={e_fn:.4f}, eps_SN={e_sn:.4f} | "
+            f"at eps=2: Tr={tr2:+.4f}, Det={det2:+.4f}, omega_pm={om_re:+.4f}+/-{om_im:.4f}i"
+        )
+
+    # Sample eigenvalue profile across eps in (0, 2] at fixed d=3 (Delta=1/2), R=-0.168
+    d3_row = next(r for r in rows_d if r["d"] == 3.0)
+    sample_eps = [0.05, 0.10, 0.15, 0.18, d3_row["eps_nf"], 0.20, 0.50, 1.00, 2.00]
+    d3_profile = []
+    print("\n[4a-bis] Fixed d=3 (Delta=1/2, R=-0.168) eigenvalue profile across eps in (0, 2]:")
+    for ev in sample_eps:
+        trv = 1.0 + 2.0 * ev - (148.0 / 125.0) * ev**2
+        detv = 2.0 * ev + (278.0 / 125.0) * ev**2 - (664.0 / 1125.0) * ev**3
+        dv_val = trv**2 - 4.0 * detv
+        if abs(dv_val) < 1e-12:
+            regime = "degenerate IR-attractive node"
+            w_info = {"omega_minus": trv / 2, "omega_plus": trv / 2, "omega_im": 0.0}
+            print(f"  eps={ev:.6f}: Tr={trv:+.6f}, Det={detv:+.6f}, Disc={dv_val:+.2e} | {regime}: w={trv/2:.6f}")
+        elif dv_val > 0:
+            regime = "IR-attractive node (real)"
+            wm, wp = 0.5 * (trv - math.sqrt(dv_val)), 0.5 * (trv + math.sqrt(dv_val))
+            assert wm > 0 and wp > 0
+            w_info = {"omega_minus": wm, "omega_plus": wp, "omega_im": 0.0}
+            print(f"  eps={ev:.6f}: Tr={trv:+.6f}, Det={detv:+.6f}, Disc={dv_val:+.6f} | {regime}: w-={wm:.6f}, w+={wp:.6f}")
+        else:
+            regime = "IR-attractive focus (complex)"
+            re_w, im_w = 0.5 * trv, 0.5 * math.sqrt(-dv_val)
+            assert re_w > 0
+            w_info = {"omega_re": re_w, "omega_im": im_w}
+            print(f"  eps={ev:.6f}: Tr={trv:+.6f}, Det={detv:+.6f}, Disc={dv_val:+.6f} | {regime}: {re_w:+.6f} +/- {im_w:.6f}i")
+        d3_profile.append({"eps": ev, "Tr": trv, "Det": detv, "Disc": dv_val, "regime": regime, **w_info})
 
     # Sensitivity to R at d=3 (Delta=0.5)
     rows_R = []
-    print("\n[4b] Sensitivity of eps_Hopf(d=3) to R:")
+    print("\n[4b] Sensitivity of eps_nf and eps_Hopf at d=3 (Delta=1/2) to R:")
     D = 0.5
     for Rv in [-0.5, -0.3, -0.168, -0.1, 0.0, 0.2, 0.5]:
         a = -4.0 / 9.0 * (3.0 + 2.0 * Rv)
@@ -1086,14 +1204,40 @@ def run_part4():
         c = 2.0 * D
         e_hopf = (-b - math.sqrt(b**2 - 4 * a * c)) / (2 * a)
         e_sn = 3.0 / (2.0 * Rv + 1.0) if abs(2.0 * Rv + 1.0) > 1e-12 else None
-        rows_R.append({"R": Rv, "eps_Hopf": e_hopf, "eps_SN": e_sn})
+        pos_disc = disc_pos_roots(D, Rv)
+        e_nf = float(pos_disc[0])
+        w_deg = 0.5 * (a * e_nf**2 + b * e_nf + c)
+        rows_R.append({"R": Rv, "eps_nf": e_nf, "omega_deg": w_deg, "eps_Hopf": e_hopf, "eps_SN": e_sn})
         es_s = f"{e_sn:.4f}" if e_sn is not None else "inf"
-        print(f"  R={Rv:+.3f}: eps_Hopf(d=3)={e_hopf:.4f}, eps_SN={es_s}")
+        print(f"  R={Rv:+.3f}: eps_nf(d=3)={e_nf:.6f} (w_deg={w_deg:.4f}), eps_Hopf(d=3)={e_hopf:.4f}, eps_SN={es_s}")
 
-    # Note also fixed zeta = 1/4 ray crossing
+    # Fixed ray zeta = 1/4 (Delta = eps/4, ending at d=3, eps=2): verify focus throughout (0, 2]
     e_hopf_zeta = 1.5 * (3 * 0.25 + 4) / (3 * 0.25 + 3 + 2 * R)
-    print(f"\n  Fixed ray zeta=1/4 (d=3 at eps=2): eps_Hopf = {e_hopf_zeta:.4f}")
-    return {"verification": ver, "crossings_vs_d": rows_d, "sensitivity_R_d3": rows_R, "eps_Hopf_fixed_zeta_025": e_hopf_zeta}
+    # Disc(eps; zeta=1/4) = eps^2 * (1295044*eps^2 - 3579500*eps - 2609375) / 562500
+    disc_z_roots = mp.polyroots([mp.mpf(1295044), mp.mpf(-3579500), mp.mpf(-2609375)])
+    e_fn_zeta = float(max(r.real for r in disc_z_roots if r.real > 0))
+    assert e_fn_zeta > e_hopf_zeta > 2.0
+    print(f"\n[4c] Fixed ray zeta=1/4 (Delta=eps/4, d=3 at eps=2, R=-0.168):")
+    print(f"  Disc(eps) < 0 on all of (0, {e_fn_zeta:.4f}) -> IR-attractive focus throughout (0, 2]!")
+    print(f"  eps_Hopf = 2375/1138 = {e_hopf_zeta:.6f}, eps_SN = 375/83 = {375/83:.6f}")
+    print(f"  At eps=2: 1-loop Tr = +{19/3:.6f}, 2-loop Tr = {-569*4/375:.6f}, net Tr = +{19/3 - 569*4/375:.6f}")
+    print(f"  Eq. (85) expanded at d=3, eps=2: omega_pm = {om_85_d3_eps2.real:+.6f} +/- {abs(om_85_d3_eps2.imag):.6f}i (same Re, O(eps^3) diff in Im)")
+    return {
+        "verification": ver,
+        "crossings_vs_d": rows_d,
+        "d3_eigenvalue_profile": d3_profile,
+        "sensitivity_R_d3": rows_R,
+        "fixed_ray_zeta_025": {
+            "eps_Hopf": e_hopf_zeta,
+            "eps_fn": e_fn_zeta,
+            "eps_SN": 375.0 / 83.0,
+            "focus_on_0_to_2": True,
+            "Tr_1loop_at_2": 19.0 / 3.0,
+            "Tr_2loop_at_2": -569.0 * 4.0 / 375.0,
+            "Tr_net_at_2": 19.0 / 3.0 - 569.0 * 4.0 / 375.0,
+        },
+        "eps_Hopf_fixed_zeta_025": e_hopf_zeta,
+    }
 
 
 def main():
