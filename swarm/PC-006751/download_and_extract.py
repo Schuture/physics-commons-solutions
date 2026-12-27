@@ -3,6 +3,7 @@
 extract compact regional/equatorial/2.5deg/AMOC arrays with h5py,
 and delete each raw .nc immediately to keep disk footprint tiny.
 """
+import argparse
 import concurrent.futures
 import json
 import os
@@ -19,11 +20,8 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 RAW_DIR = os.path.join(BASE, "raw")
-EXT_DIR = os.path.join(BASE, "extracted")
-os.makedirs(RAW_DIR, exist_ok=True)
-os.makedirs(EXT_DIR, exist_ok=True)
-
-MANIFEST_PATH = os.path.join(BASE, "manifest.json")
+EXT_DIR = os.path.join(BASE, "data")
+MANIFEST_PATH = os.path.join(BASE, "source_urls.json")
 RHO0 = 1025.0  # kg/m^3 reference seawater density for msftyz -> Sv
 
 # (lat_min, lat_max, lon_min, lon_max) with lon in [0, 360), wrap supported if lon_min > lon_max
@@ -454,9 +452,23 @@ def process_key(key, files, mm_ocean_mask=None):
         save["box_names"] = np.array(BOX_NAMES)
         for bn in BOX_NAMES:
             save[f"box_{bn}"] = np.concatenate([p["boxes"][bn] for p in parts])[order]
-        save["tp"] = np.concatenate([p["tp"] for p in parts], axis=0)[order]
-        save["eq"] = np.concatenate([p["eq"] for p in parts], axis=0)[order]
-        save["zm"] = np.concatenate([p["zm"] for p in parts], axis=0)[order]
+        tp_full = np.concatenate([p["tp"] for p in parts], axis=0)[order]
+        eq_full = np.concatenate([p["eq"] for p in parts], axis=0)[order]
+        zm_full = np.concatenate([p["zm"] for p in parts], axis=0)[order]
+        if var in ("tos", "ts"):
+            # Losslessly compact tp to 15S-15N, 120E-280E used for EOF / Takahashi E & C
+            lm = np.abs(TP_LATS) <= 15.0
+            lonm = (TP_LONS >= 120.0) & (TP_LONS <= 280.0)
+            save["tp_lats"] = TP_LATS[lm]
+            save["tp_lons"] = TP_LONS[lonm]
+            save["tp"] = tp_full[:, lm, :][:, :, lonm]
+            save["eq"] = eq_full
+        elif var == "pr":
+            pm_lat = (TP_LATS >= -15.0) & (TP_LATS <= 15.0)
+            pm_lon = (TP_LONS >= 140.0) & (TP_LONS <= 260.0)
+            save["zm"] = zm_full
+            save["pac_pr_lat"] = np.nanmean(tp_full[:, pm_lat, :][:, :, pm_lon], axis=2).astype(np.float32)
+            save["pac_lats"] = TP_LATS[pm_lat]
 
     np.savez_compressed(out_path, **save)
     sz_mb = sum(f["size"] for f in files) / 1e6
@@ -466,44 +478,87 @@ def process_key(key, files, mm_ocean_mask=None):
 
 
 def main():
-    manifest = json.load(open(MANIFEST_PATH))
+    global RAW_DIR, EXT_DIR, MANIFEST_PATH
+    ap = argparse.ArgumentParser(description="Stream-download and extract CEDA NAHosMIP + piControl .npz files.")
+    ap.add_argument("--manifest", default=MANIFEST_PATH)
+    ap.add_argument("--out-dir", default=EXT_DIR)
+    ap.add_argument("--raw-dir", default=RAW_DIR)
+    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("keys", nargs="*", help="Optional subset of manifest keys to extract.")
+    args = ap.parse_args()
+    MANIFEST_PATH = args.manifest
+    EXT_DIR = args.out_dir
+    RAW_DIR = args.raw_dir
+    os.makedirs(EXT_DIR, exist_ok=True)
+    raw_dir_existed = os.path.exists(RAW_DIR)
+
+    with open(MANIFEST_PATH) as f:
+        manifest = json.load(f)
+    sel = set(args.keys) if args.keys else None
+
     # 1. Fetch MM sftlf first for exact ocean mask (strictly sftlf <= 1.0% land)
     mm_ocean_mask = None
     if "MM/fx/sftlf" in manifest:
-        fi = manifest["MM/fx/sftlf"][0]
-        sp = os.path.join(RAW_DIR, fi["name"])
-        download_file(fi["url"], sp, fi["size"])
-        with h5py.File(sp, "r") as h:
-            sftlf = np.array(h["sftlf"][:], dtype=np.float64)
-            thr = 1.0 if np.nanmax(sftlf) > 1.5 else 0.01
-            mm_ocean_mask = sftlf <= thr
-        print(f"[MASK] MM sftlf loaded: shape={sftlf.shape}, max={np.nanmax(sftlf):.2f}, thr={thr}, pure-ocean frac={mm_ocean_mask.mean():.3f}", flush=True)
+        sftlf_npz = os.path.join(EXT_DIR, "MM__fx__sftlf.npz")
+        if os.path.exists(sftlf_npz):
+            d_sf = np.load(sftlf_npz)
+            mm_ocean_mask = np.asarray(d_sf["pure_ocean_mask"], dtype=bool)
+            print(f"[MASK] MM sftlf loaded from cache: shape={mm_ocean_mask.shape}, pure-ocean frac={mm_ocean_mask.mean():.3f}", flush=True)
+        else:
+            os.makedirs(RAW_DIR, exist_ok=True)
+            fi = manifest["MM/fx/sftlf"][0]
+            sp = os.path.join(RAW_DIR, fi["name"])
+            download_file(fi["url"], sp, fi["size"])
+            try:
+                with h5py.File(sp, "r") as h:
+                    sftlf = np.array(h["sftlf"][:], dtype=np.float64)
+                    lat, lon = load_2d_coords(h)
+                    thr = 1.0 if np.nanmax(sftlf) > 1.5 else 0.01
+                    mm_ocean_mask = sftlf <= thr
+                np.savez_compressed(sftlf_npz, sftlf=sftlf.astype(np.float32), lat=lat.astype(np.float32),
+                                    lon=lon.astype(np.float32), pure_ocean_mask=mm_ocean_mask, thr=np.float64(thr))
+            finally:
+                if os.path.exists(sp):
+                    os.remove(sp)
+            print(f"[MASK] MM sftlf loaded & saved: shape={sftlf.shape}, max={np.nanmax(sftlf):.2f}, thr={thr}, pure-ocean frac={mm_ocean_mask.mean():.3f}", flush=True)
 
     # 2. Check MM/u03-hos/tos_chk only when requested or missing
-    sel = set(sys.argv[1:]) if len(sys.argv) > 1 else None
     if "MM/u03-hos/tos_chk" in manifest and (not sel or "MM/u03-hos/tos_chk" in sel):
         fi = manifest["MM/u03-hos/tos_chk"][0]
         tp = os.path.join(RAW_DIR, fi["name"])
         chk_out = os.path.join(EXT_DIR, "MM__u03-hos__tos_chk.npz")
         if not os.path.exists(chk_out):
+            os.makedirs(RAW_DIR, exist_ok=True)
             download_file(fi["url"], tp, fi["size"])
-            p = extract_surface_var_file(tp, "tos", is_temp=True)
-            np.savez_compressed(chk_out, time_yr=p["time_yr"], tp_lats=TP_LATS, tp_lons=TP_LONS,
-                                tp=p["tp"], **{f"box_{bn}": p["boxes"][bn] for bn in BOX_NAMES})
-            os.remove(tp)
+            try:
+                p = extract_surface_var_file(tp, "tos", is_temp=True)
+                np.savez_compressed(chk_out, time_yr=p["time_yr"], tp_lats=TP_LATS, tp_lons=TP_LONS,
+                                    tp=p["tp"], **{f"box_{bn}": p["boxes"][bn] for bn in BOX_NAMES})
+            finally:
+                if os.path.exists(tp):
+                    os.remove(tp)
             print(f"[CHK] MM tos_chk extracted: {len(p['time_yr'])} months", flush=True)
 
     tasks = [(k, v) for k, v in manifest.items() if (not sel or k in sel) and k not in ("MM/fx/sftlf", "MM/u03-hos/tos_chk")]
-    # Sort smaller-total-size keys first or run 3 workers to saturate CEDA bandwidth gently
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+    need_download = any(not os.path.exists(os.path.join(EXT_DIR, k.replace("/", "__") + ".npz")) for k, _ in tasks)
+    if need_download:
+        os.makedirs(RAW_DIR, exist_ok=True)
+    failures = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
         futs = {ex.submit(process_key, k, v, mm_ocean_mask): k for k, v in tasks}
         for fut in concurrent.futures.as_completed(futs):
             k = futs[fut]
             try:
                 fut.result()
             except Exception as e:
+                failures.append((k, str(e)))
                 print(f"[FAIL] {k}: {e}", flush=True)
                 traceback.print_exc()
+    if not raw_dir_existed and os.path.isdir(RAW_DIR) and not os.listdir(RAW_DIR):
+        os.rmdir(RAW_DIR)
+    if failures:
+        print(f"[ERROR] {len(failures)} key(s) failed: {[k for k, _ in failures]}", file=sys.stderr, flush=True)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

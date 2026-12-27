@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate Figure 3 (seasonal-cycle collapse, phase-locking shift, AR(1) attribution,
 and piControl block-distribution comparison) and summary_tables.txt from results_summary.json
-and submission/PC-006751/data/.
+and data/.
 """
 import argparse
 import json
@@ -23,7 +23,8 @@ def main():
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()
     D, O = args.data_dir, args.out_dir
-    r = json.load(open(os.path.join(O, "results_summary.json")))
+    with open(os.path.join(O, "results_summary.json")) as f:
+        r = json.load(f)
 
     def load(k):
         return np.load(os.path.join(D, k.replace("/", "__") + ".npz"), allow_pickle=True)
@@ -52,7 +53,7 @@ def main():
 
     # (b) Normalized Niño-3 monthly std(m) / mean(std) phase locking
     ax = axes[0, 1]
-    for mc, sv in [("MM", "ts"), ("LL", "tos"), ("ECE", "tos")]:
+    for mc in ("MM", "LL", "ECE"):
         sc = np.array(r["models"][mc]["windows"]["piCtrl"]["seasonal"]["nino3"]["monthly_std"])
         su = np.array(r["models"][mc]["windows"]["u03-y51_100"]["seasonal"]["nino3"]["monthly_std"])
         ax.plot(months, sc / sc.mean(), color=mcols[mc], lw=1.4, ls=":", alpha=0.85, label=f"{mc} piCtrl")

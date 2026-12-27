@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Reproducible ENSO & AMOC analysis for PC-006751 using extracted CEDA NAHosMIP + CMIP6 piControl data.
 
-Usage:
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-006751/analyze_enso_amoc.py \
-        --data-dir .tmp/PC-006751/extracted --out-dir submission/PC-006751
+Usage (from this submission directory):
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 analyze_enso_amoc.py \
+        --data-dir data --out-dir .
 """
 import argparse
 import json
@@ -312,7 +312,7 @@ def project_ec(tp_state, basis):
     X = np.where(np.isfinite(X), X, 0.0)
     pc1 = (X @ basis["e1"]) / basis["s1"]
     pc2 = (X @ basis["e2"]) / basis["s2"]
-    E = (pc1 - pc2) / np.sqrt(2.0)  # Eastern Pacific index (Wait: check sign below!)
+    E = (pc1 - pc2) / np.sqrt(2.0)  # Eastern Pacific index (sign/assignment verified below)
     C = (pc1 + pc2) / np.sqrt(2.0)  # Central Pacific index
     # Auto-verify which of (pc1-pc2)/sqrt2 vs (pc1+pc2)/sqrt2 correlates higher with Nino1+2 (EP)!
     LO, LA = np.meshgrid(basis["lo_sub"], basis["la_sub"])
