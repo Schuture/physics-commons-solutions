@@ -17,132 +17,211 @@
 #endif
 
 // Exact 3D Poisson-Boolean multi-bubble delayed false-vacuum domain (FVD) Monte Carlo
-// in expanding FLRW (vacuum + radiation background, Gamma(t) = Gamma_0 exp(beta*t)).
-// Units: H_V = sqrt(8 pi G rho_V / 3) = 1, t_p = 0, a(t_p) = 1, I(t_p) = I_p (default 0.34).
+// in expanding FLRW with vacuum-to-radiation energy conversion (arXiv:2305.04924 Eq. 12):
+//   rho_v(t) = F(t) = exp(-I(t)),   d(rho_r)/dt + 4 H rho_r = -d(rho_v)/dt,
+//   H(t) = sqrt(rho_v + rho_r),     Gamma(t) = Gamma_0 exp(beta * t).
+// Units: H_V = sqrt(8 pi G Delta_V / 3) = 1, t_p = 0, a(t_p) = 1, I(t_p) = I_p (default 0.34),
+// alpha_p = Delta_V / rho_{r,pre}(t_p) (pre-conversion radiation density at percolation).
+// Integrated forward in N = ln(a) from deep RD (a_0 = 1e-6, smooth Big Bang limit with no a floor).
 // Supports:
-//   --mode box : unconditioned 3D periodic box validation (checks F(t)=exp(-I(t)) and Palm density)
-//   --mode is  : stratified exact conditional importance-sampling Palm estimator for dn_FVD/d(R_eq, c/a, ...)
-//                accounting for exact bubble overlap, multi-bubble neighbor count N_nbr,
-//                gyration-tensor semi-axes (a >= b >= c), and exact shrinking 4-volume survival integral.
+//   mode=box : unconditioned 3D periodic box validation (checks F(t)=exp(-I(t)) and Palm density)
+//   mode=is  : stratified exact conditional importance-sampling Palm estimator for dn_FVD/d(R_eq, c/a, ...)
+//              accounting for exact bubble overlap, multi-bubble neighbor count N_nbr,
+//              gyration-tensor semi-axes (a >= b >= c), and exact logarithmic shrinking-4-volume survival I_int.
 
 struct Cosmo {
-    double beta_H = 5.0;   // beta / H_V
-    double alpha_p = 1e6;  // rho_V / rho_r(t_p); large = pure de Sitter
+    double beta_H = 5.0;     // beta / H_V
+    double alpha_p = 1e6;    // Delta_V / rho_{r,pre}(t_p)
     double v_w = 1.0;
-    double I_p = 0.34;     // I(t_p) at percolation t_p = 0
-    double I_s = 1.0;      // slicing time t_s where I(t_s) = I_s (island extraction epoch)
-    double t_min = -10.0;
+    double I_p = 0.34;       // I(t_p) at percolation t_p = 0
+    double I_s = 4.6;        // slicing time t_s where I(t_s) = I_s (island extraction epoch)
+    int vac_conv = 1;        // 1 = vacuum->radiation conversion (2305.04924 Eq. 12), 0 = constant rho_v
+    double a0 = 1e-6;        // initial scale factor in deep RD near Big Bang
+    int n_pre = 4000;        // RK4 steps in N = ln(a) from ln(a0) to N=0 (percolation)
+    double t_post_pad = 12.0;// integrate at least this far past t_s (in H_V^-1)
+    double t_min = 0.0;      // true Big Bang start time t_BB - t_p
     double t_max = 6.0;
-    int nt = 2400;
-    double dt = 0.0;
+    int nt = 0;
     double Gamma0 = 1.0;
     double t_s = 0.0;
     double a_s = 1.0;
     double H_s = 1.0;
+    double H_p = 1.0;
+    double rho_r_p = 0.0;
+    double rho_r_s = 0.0;
 
-    std::vector<double> ts, as, chs, Hs, rates, I_t;
+    std::vector<double> ts, as, chs, Hs, rates, I_t, rho_v, rho_r;
 
     void init() {
-        // Compute a(t) and comoving horizon chi(t) = int_0^t v_w/a(t') dt' around t=0 (a=1)
-        // ODE: da/dt = a * sqrt(1 + 1/(alpha_p * a^4)), dchi/dt = v_w / a
-        dt = (t_max - t_min) / nt;
-        ts.resize(nt + 1);
-        as.resize(nt + 1);
-        chs.resize(nt + 1);
-        Hs.resize(nt + 1);
+        // Exact coupled moment-ODE integration in N = ln(a) from deep RD (a = a0):
+        //   y = [t, chi, M0, M1, M2, M3, rho_rc]
+        //   I(N) = (4pi/3) M3, F(N) = exp(-I), rho_r = C/a^4 + rho_rc (C = 1/alpha_p)
+        //   H = sqrt(F + rho_r)  [vac_conv=1]  or  sqrt(1 + C/a^4) [vac_conv=0]
+        const double C = 1.0 / alpha_p;
+        const double N0 = std::log(a0);
+
+        struct State {
+            double t, chi, M0, M1, M2, M3, rc;
+        };
+        auto rhs = [&](double N, const State& y, double G_trial) -> State {
+            double a = std::exp(N);
+            double I = (4.0 * M_PI / 3.0) * y.M3;
+            double F = (I < 700.0) ? std::exp(-I) : 0.0;
+            double rpre = C / (a * a * a * a);
+            double rtot = (vac_conv != 0) ? (F + rpre + y.rc) : (1.0 + rpre);
+            double H = std::sqrt(std::max(1e-30, rtot));
+            double inv_aH = 1.0 / (a * H);
+            double ex = std::min(700.0, beta_H * y.t);
+            double Gam = G_trial * std::exp(ex);
+            double dI_dN = 4.0 * M_PI * v_w * y.M2 * inv_aH;
+            double drc_dN = (vac_conv != 0) ? (-4.0 * y.rc + dI_dN * F) : 0.0;
+            return {
+                1.0 / H,
+                v_w * inv_aH,
+                Gam * a * a * a / H,
+                v_w * y.M0 * inv_aH,
+                2.0 * v_w * y.M1 * inv_aH,
+                3.0 * v_w * y.M2 * inv_aH,
+                drc_dN
+            };
+        };
+        auto add_s = [](const State& a, const State& b, double s) -> State {
+            return {a.t + s*b.t, a.chi + s*b.chi, a.M0 + s*b.M0, a.M1 + s*b.M1, a.M2 + s*b.M2, a.M3 + s*b.M3, a.rc + s*b.rc};
+        };
+        auto rk4_step = [&](double N, double dN, const State& y, double G_trial) -> State {
+            State k1 = rhs(N, y, G_trial);
+            State k2 = rhs(N + 0.5 * dN, add_s(y, k1, 0.5 * dN), G_trial);
+            State k3 = rhs(N + 0.5 * dN, add_s(y, k2, 0.5 * dN), G_trial);
+            State k4 = rhs(N + dN, add_s(y, k3, dN), G_trial);
+            double c6 = dN / 6.0;
+            return {
+                y.t   + c6 * (k1.t   + 2*k2.t   + 2*k3.t   + k4.t),
+                y.chi + c6 * (k1.chi + 2*k2.chi + 2*k3.chi + k4.chi),
+                y.M0  + c6 * (k1.M0  + 2*k2.M0  + 2*k3.M0  + k4.M0),
+                y.M1  + c6 * (k1.M1  + 2*k2.M1  + 2*k3.M1  + k4.M1),
+                y.M2  + c6 * (k1.M2  + 2*k2.M2  + 2*k3.M2  + k4.M2),
+                y.M3  + c6 * (k1.M3  + 2*k2.M3  + 2*k3.M3  + k4.M3),
+                std::max(0.0, y.rc + c6 * (k1.rc + 2*k2.rc + 2*k3.rc + k4.rc))
+            };
+        };
+        auto init_state = [&]() -> State {
+            // Exact deep-RD Big Bang asymptotics at a = a0: t = a0^2/(2 sqrt(C)), chi = v_w a0 / sqrt(C)
+            double sc = std::sqrt(C);
+            return {a0 * a0 / (2.0 * sc), v_w * a0 / sc, 0.0, 0.0, 0.0, 0.0, 0.0};
+        };
+
+        // Shoot for log(G_trial) so that I(N=0) = I_p (at a=1)
+        auto eval_Ip = [&](double logG, int ns) -> double {
+            double G_tr = std::exp(logG);
+            State y = init_state();
+            double dN = (0.0 - N0) / ns;
+            for (int i = 0; i < ns; ++i) {
+                y = rk4_step(N0 + i * dN, dN, y, G_tr);
+                if (!std::isfinite(y.M3) || (4.0 * M_PI / 3.0) * y.M3 > 1e6) return 1e6;
+            }
+            return (4.0 * M_PI / 3.0) * y.M3;
+        };
+        double lo = -80.0, hi = 40.0;
+        for (int it = 0; it < 65; ++it) {
+            double mid = 0.5 * (lo + hi);
+            if (eval_Ip(mid, 1200) < I_p) lo = mid;
+            else hi = mid;
+        }
+        double G_trial = std::exp(0.5 * (lo + hi));
+
+        // Full high-resolution forward integration from N0 to N=0, then post-percolation past t_s + t_post_pad
+        ts.clear(); as.clear(); chs.clear(); Hs.clear(); rates.clear(); I_t.clear(); rho_v.clear(); rho_r.clear();
+        State y = init_state();
+        auto record = [&](double N, const State& st) {
+            double a = std::exp(N);
+            double I = (4.0 * M_PI / 3.0) * st.M3;
+            double F = (I < 700.0) ? std::exp(-I) : 0.0;
+            double rpre = C / (a * a * a * a);
+            double rv = (vac_conv != 0) ? F : 1.0;
+            double rr = (vac_conv != 0) ? (rpre + st.rc) : rpre;
+            double H = std::sqrt(std::max(1e-30, rv + rr));
+            ts.push_back(st.t);
+            as.push_back(a);
+            chs.push_back(st.chi);
+            Hs.push_back(H);
+            I_t.push_back(I);
+            rho_v.push_back(rv);
+            rho_r.push_back(rr);
+        };
+
+        double dN_pre = (0.0 - N0) / n_pre;
+        record(N0, y);
+        for (int i = 0; i < n_pre; ++i) {
+            double N = N0 + i * dN_pre;
+            y = rk4_step(N, dN_pre, y, G_trial);
+            record(N + dN_pre, y);
+        }
+        double t_p_raw = y.t;
+        double chi_p_raw = y.chi;
+        H_p = Hs.back();
+        rho_r_p = rho_r.back();
+
+        // Continue past N=0 with adaptive dN so dt <= 0.004 everywhere
+        double N_cur = 0.0;
+        bool found_ts = false;
+        double t_s_raw = 0.0;
+        for (int step = 0; step < 25000; ++step) {
+            double H_cur = Hs.back();
+            double dN = std::min(0.002, 0.004 * H_cur);
+            if (dN < 1e-6) dN = 1e-6;
+            double I_prev = I_t.back();
+            double t_prev = ts.back();
+            double a_prev = as.back();
+            double H_prev = Hs.back();
+            double rr_prev = rho_r.back();
+            y = rk4_step(N_cur, dN, y, G_trial);
+            N_cur += dN;
+            record(N_cur, y);
+            if (!found_ts && I_prev <= I_s && I_t.back() >= I_s) {
+                double f = (I_s - I_prev) / std::max(1e-30, I_t.back() - I_prev);
+                t_s_raw = t_prev + f * (ts.back() - t_prev);
+                a_s = a_prev + f * (as.back() - a_prev);
+                H_s = H_prev + f * (Hs.back() - H_prev);
+                rho_r_s = rr_prev + f * (rho_r.back() - rr_prev);
+                found_ts = true;
+            }
+            if (found_ts && (ts.back() - t_s_raw) >= t_post_pad) break;
+            if (N_cur > 4.5) break;
+        }
+
+        // Shift t -> t - t_p_raw and chi -> chi - chi_p_raw so t_p = 0, a(0) = 1, chi(0) = 0
+        Gamma0 = G_trial * std::exp(beta_H * t_p_raw);
+        nt = (int)ts.size() - 1;
         rates.resize(nt + 1);
-        I_t.assign(nt + 1, 0.0);
-        int i0 = (int)std::round((0.0 - t_min) / dt);
-        t_min = -i0 * dt;
-        t_max = (nt - i0) * dt;
-        for (int i = 0; i <= nt; ++i) ts[i] = t_min + i * dt;
-
-        auto H_of_a = [&](double a) {
-            return std::sqrt(1.0 + 1.0 / (alpha_p * std::pow(a, 4)));
-        };
-        auto step_rk4 = [&](double a, double chi, double h, double& an, double& chin) {
-            auto f_a = [&](double av) { return av * H_of_a(av); };
-            auto f_c = [&](double av) { return v_w / av; };
-            double k1a = f_a(a), k1c = f_c(a);
-            double a2 = std::max(1e-12, a + 0.5 * h * k1a);
-            double k2a = f_a(a2), k2c = f_c(a2);
-            double a3 = std::max(1e-12, a + 0.5 * h * k2a);
-            double k3a = f_a(a3), k3c = f_c(a3);
-            double a4 = std::max(1e-12, a + h * k3a);
-            double k4a = f_a(a4), k4c = f_c(a4);
-            an = a + (h / 6.0) * (k1a + 2.0 * k2a + 2.0 * k3a + k4a);
-            chin = chi + (h / 6.0) * (k1c + 2.0 * k2c + 2.0 * k3c + k4c);
-            if (an < 1e-12) an = 1e-12;
-        };
-
-        as[i0] = 1.0;
-        chs[i0] = 0.0;
-        for (int i = i0; i < nt; ++i) step_rk4(as[i], chs[i], dt, as[i + 1], chs[i + 1]);
-        for (int i = i0; i > 0; --i) {
-            double an, cn;
-            step_rk4(as[i], chs[i], -dt, an, cn);
-            // If radiation dominates far in the past, a hits small values cleanly (use substeps)
-            double a_cur = as[i], c_cur = chs[i];
-            int nsub = 4;
-            double hs = -dt / nsub;
-            for (int s = 0; s < nsub; ++s) {
-                step_rk4(a_cur, c_cur, hs, an, cn);
-                a_cur = an; c_cur = cn;
-            }
-            as[i - 1] = a_cur;
-            chs[i - 1] = c_cur;
-        }
-        for (int i = 0; i <= nt; ++i) Hs[i] = H_of_a(as[i]);
-
-        // Unnormalized nucleation rate per comoving volume per time: a^3 exp(beta_H * t)
-        // Compute J0(t_p=0) = (4pi/3) int_{t_min}^0 a(tn)^3 exp(beta_H*tn) (chi(0)-chi(tn))^3 dtn
-        auto eval_I_unnorm = [&](int it) {
-            double sum = 0.0;
-            for (int j = 0; j < it; ++j) {
-                double rb0 = chs[it] - chs[j];
-                double rb1 = chs[it] - chs[j + 1];
-                double f0 = std::pow(as[j], 3) * std::exp(beta_H * ts[j]) * rb0 * rb0 * rb0;
-                double f1 = std::pow(as[j + 1], 3) * std::exp(beta_H * ts[j + 1]) * rb1 * rb1 * rb1;
-                sum += 0.5 * (f0 + f1) * dt;
-            }
-            return (4.0 * M_PI / 3.0) * sum;
-        };
-        double J0 = eval_I_unnorm(i0);
-        Gamma0 = I_p / J0;
-        for (int i = 0; i <= nt; ++i) rates[i] = Gamma0 * std::pow(as[i], 3) * std::exp(beta_H * ts[i]);
-        // Evaluate I(t) across grid (especially around t_p .. t_max)
         for (int i = 0; i <= nt; ++i) {
-            double sum = 0.0;
-            for (int j = 0; j < i; ++j) {
-                double rb0 = chs[i] - chs[j];
-                double rb1 = chs[i] - chs[j + 1];
-                sum += 0.5 * (rates[j] * rb0 * rb0 * rb0 + rates[j + 1] * rb1 * rb1 * rb1) * dt;
-            }
-            I_t[i] = (4.0 * M_PI / 3.0) * sum;
+            ts[i] -= t_p_raw;
+            chs[i] -= chi_p_raw;
+            double ex = std::min(700.0, beta_H * ts[i]);
+            rates[i] = Gamma0 * (as[i] * as[i] * as[i]) * std::exp(ex);
         }
-        // Find t_s where I(t_s) = I_s
-        for (int i = 0; i < nt; ++i) {
-            if (I_t[i] <= I_s && I_t[i + 1] >= I_s) {
-                double f = (I_s - I_t[i]) / std::max(1e-30, I_t[i + 1] - I_t[i]);
-                t_s = ts[i] + f * dt;
-                a_s = as[i] + f * (as[i + 1] - as[i]);
-                H_s = Hs[i] + f * (Hs[i + 1] - Hs[i]);
-                break;
-            }
-        }
+        t_min = ts.front();
+        t_max = ts.back();
+        t_s = t_s_raw - t_p_raw;
+    }
+
+    inline int find_idx(double t) const {
+        if (t <= ts.front()) return 0;
+        if (t >= ts.back()) return nt;
+        auto it = std::upper_bound(ts.begin(), ts.end(), t);
+        return std::max(0, std::min(nt, (int)(it - ts.begin()) - 1));
     }
 
     inline double interp(const std::vector<double>& y, double t) const {
-        if (t <= t_min) return y.front();
-        if (t >= t_max) return y.back();
-        double u = (t - t_min) / dt;
-        int i = (int)std::floor(u);
+        if (t <= ts.front()) return y.front();
+        if (t >= ts.back()) return y.back();
+        int i = find_idx(t);
         if (i >= nt) i = nt - 1;
-        double f = u - i;
+        double h = ts[i + 1] - ts[i];
+        double f = (h > 1e-30) ? (t - ts[i]) / h : 0.0;
         return y[i] + f * (y[i + 1] - y[i]);
     }
 
-    // Exact analytic check for pure de Sitter (alpha_p -> inf, v_w = 1):
+    // Exact analytic check for pure de Sitter (vac_conv=0, alpha_p -> inf, v_w = 1):
     // I(t) = 8 pi Gamma(t) / [beta (beta+1)(beta+2)(beta+3)]
     double I_desitter_exact(double t) const {
         double g = Gamma0 * std::exp(beta_H * t);
@@ -153,21 +232,22 @@ struct Cosmo {
     // Compute exact exclusion integral I_excl(R, t_q) = (4pi/3) int_{t_min}^{t_q} rates(tn) * (R + rb)^3 dtn
     double I_excl(double R, double t_q) const {
         double chi_q = interp(chs, t_q);
-        int i_end = (int)std::floor((t_q - t_min) / dt);
+        int i_end = find_idx(t_q);
         if (i_end > nt) i_end = nt;
         double sum = 0.0;
         for (int j = 0; j < i_end; ++j) {
             double rb0 = chi_q - chs[j];
             double rb1 = chi_q - chs[j + 1];
             double s0 = R + rb0, s1 = R + rb1;
-            sum += 0.5 * (rates[j] * s0 * s0 * s0 + rates[j + 1] * s1 * s1 * s1) * dt;
+            double h = ts[j + 1] - ts[j];
+            sum += 0.5 * (rates[j] * s0 * s0 * s0 + rates[j + 1] * s1 * s1 * s1) * h;
         }
         // Final partial slab [ts[i_end], t_q]
         if (t_q > ts[i_end]) {
             double h = t_q - ts[i_end];
             double rb0 = chi_q - chs[i_end];
             double s0 = R + rb0, s1 = R;
-            double r_q = Gamma0 * std::pow(interp(as, t_q), 3) * std::exp(beta_H * t_q);
+            double r_q = Gamma0 * std::pow(interp(as, t_q), 3) * std::exp(std::min(700.0, beta_H * t_q));
             sum += 0.5 * (rates[i_end] * s0 * s0 * s0 + r_q * s1 * s1 * s1) * h;
         }
         return (4.0 * M_PI / 3.0) * sum;
@@ -175,12 +255,6 @@ struct Cosmo {
 
     // Physical radius at t_s for comoving radius R: R_phys = a_s * R, and horizon units H_s * R_phys
     double physical_H_R(double R_com) const { return H_s * a_s * R_com; }
-
-    // Post-t_s comoving integral of Gamma(t)*a(t)^3 over [t_s, t_s + dt_post] using FV de Sitter continuation
-    // or radiation-dominated exterior continuation? Inside the FV patch it is vacuum-dominated!
-    // Wait: a_FV(t) = a_s * exp(H_V * (t - t_s)) for vacuum-dominated interior; check comoving shrinkage delta_chi(dt_post)
-    // = int_0^{dt_post} v_w / a_FV(u) du = (v_w / a_s) * (1 - exp(-dt_post))!
-    // Wait: for exact FLRW evolution we can integrate a(t) in the common background table directly up to t_max!
 };
 
 // 3x3 symmetric Jacobi eigenvalues (descending)
@@ -237,11 +311,10 @@ struct IslandObs {
 // That is EXACT (even for non-spherical multi-bubble islands)!
 static double compute_internal_I(const std::vector<double>& dists, double dx3, const Cosmo& c, double t_s, double t_end) {
     if (t_end <= t_s) return 0.0;
+    if (t_end > c.t_max) t_end = c.t_max;
     double chi_s = c.interp(c.chs, t_s);
-    int i_s = (int)std::floor((t_s - c.t_min) / c.dt);
-    int i_e = std::min(c.nt - 1, (int)std::ceil((t_end - c.t_min) / c.dt));
-    // Precompute cumulative int_{t_s}^t rates(t') dt' vs d = chi(t) - chi(t_s)
-    // Better: sort dists or precompute small table over [t_s, t_end]
+    int i_s = c.find_idx(t_s);
+    int i_e = std::min(c.nt - 1, c.find_idx(t_end) + 1);
     int m = std::max(1, i_e - i_s);
     std::vector<double> d_tab(m + 1, 0.0), cumR(m + 1, 0.0);
     for (int k = 0; k < m; ++k) {
@@ -276,10 +349,10 @@ static double compute_internal_I(const std::vector<double>& dists, double dx3, c
 static void run_box_mode(const Cosmo& c, double L, int M, int n_real, uint64_t seed) {
     double t_s = c.t_s;
     double chi_s = c.interp(c.chs, t_s);
-    int i_end = (int)std::floor((t_s - c.t_min) / c.dt);
+    int i_end = c.find_idx(t_s);
     // CDF of nucleation time t_n in [t_min, t_s]
     std::vector<double> cdf(i_end + 1, 0.0);
-    for (int i = 0; i < i_end; ++i) cdf[i + 1] = cdf[i] + 0.5 * (c.rates[i] + c.rates[i + 1]) * c.dt;
+    for (int i = 0; i < i_end; ++i) cdf[i + 1] = cdf[i] + 0.5 * (c.rates[i] + c.rates[i + 1]) * (c.ts[i + 1] - c.ts[i]);
     double total_rate_int = cdf[i_end];
     if (t_s > c.ts[i_end]) {
         double r_s = c.interp(c.rates, t_s);
@@ -334,7 +407,7 @@ static void run_box_mode(const Cosmo& c, double L, int M, int n_real, uint64_t s
                     auto it = std::upper_bound(cdf.begin(), cdf.end(), u);
                     int idx = std::max(0, (int)(it - cdf.begin()) - 1);
                     double f = (u - cdf[idx]) / std::max(1e-30, cdf[idx + 1] - cdf[idx]);
-                    tn = c.ts[idx] + f * c.dt;
+                    tn = c.ts[idx] + f * (c.ts[idx + 1] - c.ts[idx]);
                 } else {
                     double f = (u - cdf[i_end]) / std::max(1e-30, total_rate_int - cdf[i_end]);
                     tn = c.ts[i_end] + f * (t_s - c.ts[i_end]);
@@ -505,7 +578,9 @@ static void run_box_mode(const Cosmo& c, double L, int M, int n_real, uint64_t s
     double F_mean = sum_F / n_real;
     double F_se = std::sqrt(std::max(0.0, sum_F2 / n_real - F_mean * F_mean) / n_real);
     std::cout << "# BOX_VALIDATION beta_H=" << c.beta_H << " alpha_p=" << c.alpha_p
-              << " I_s=" << c.I_s << " t_s=" << t_s << " a_s=" << c.a_s << " H_s=" << c.H_s
+              << " vac_conv=" << c.vac_conv << " I_s=" << c.I_s << " t_BB=" << c.t_min
+              << " H_p=" << c.H_p << " t_s=" << t_s << " a_s=" << c.a_s << " H_s=" << c.H_s
+              << " rho_r_s=" << c.rho_r_s
               << " L=" << L << " M=" << M << " n_real=" << n_real
               << " mean_Nb=" << (sum_nb / n_real)
               << " F_emp=" << F_mean << " F_se=" << F_se << " F_exact=" << F_exact
@@ -529,20 +604,23 @@ static void run_box_mode(const Cosmo& c, double L, int M, int n_real, uint64_t s
 static void run_is_mode(const Cosmo& c, const std::vector<double>& R_edges, int n_samp, int M_loc, double R_pad_fac, uint64_t seed, const std::string& dump_path, int max_dump = 500) {
     double t_s = c.t_s;
     double chi_s = c.interp(c.chs, t_s);
-    int i_end = (int)std::floor((t_s - c.t_min) / c.dt);
+    int i_end = c.find_idx(t_s);
     double ts_frac_rate = c.interp(c.rates, t_s);
 
     std::ofstream dump;
     bool do_dump = !dump_path.empty();
     if (do_dump) {
         dump.open(dump_path);
-        dump << "beta_H,alpha_p,I_s,stratum,R_min,R_max,w_strata,weight,R_in_com,R_eq_com,R_in_pH,R_eq_pH,ba,ca,N_nbr,V_core,I_int_tH,P_surv_tH,P_surv_2tH,P_surv_02,P_surv_04,P_surv_06,P_surv_10,P_surv_15,perc\n";
+        dump << "beta_H,alpha_p,I_s,stratum,R_min,R_max,w_strata,weight,R_in_com,R_eq_com,R_in_pH,R_eq_pH,ba,ca,N_nbr,V_core,I_int_tH,I_int_2tH,P_surv_tH,P_surv_2tH,I_int_02,I_int_05,I_int_10,I_int_15,I_int_25,I_int_40,I_int_60,I_int_inf,perc\n";
     }
 
     std::cout << "# IS_SUMMARY beta_H=" << c.beta_H << " alpha_p=" << c.alpha_p
-              << " I_s=" << c.I_s << " t_s=" << t_s << " a_s=" << c.a_s << " H_s=" << c.H_s
-              << " M_loc=" << M_loc << " n_samp=" << n_samp << " F_exact=" << std::exp(-c.I_excl(0.0, t_s)) << "\n";
-    std::cout << "beta_H,alpha_p,I_s,t_s,a_s,H_s,stratum,R_in_lo,R_in_hi,log10_w_excl,n_density,n_se,ESS,f_isol,f_perc,f_oob,mean_R_eq_pH,mean_ba,mean_ca,mean_Nnbr,mean_Psurv_tH,mean_Psurv_2tH,n_surv_tH,n_ca05,n_ca07\n";
+              << " vac_conv=" << c.vac_conv << " v_w=" << c.v_w
+              << " I_s=" << c.I_s << " t_BB=" << c.t_min << " H_p=" << c.H_p
+              << " t_s=" << t_s << " a_s=" << c.a_s << " H_s=" << c.H_s << " rho_r_s=" << c.rho_r_s
+              << " M_loc=" << M_loc << " R_pad_fac=" << R_pad_fac << " n_samp=" << n_samp
+              << " F_exact=" << std::exp(-c.I_excl(0.0, t_s)) << "\n";
+    std::cout << "beta_H,alpha_p,I_s,t_s,a_s,H_s,stratum,R_in_lo,R_in_hi,log10_w_excl,log10_n_density,n_density,n_se,ESS,f_isol,f_perc,f_oob,mean_R_eq_pH,mean_ba,mean_ca,mean_Nnbr,mean_Psurv_tH,mean_Psurv_2tH,n_surv_tH,n_ca05,n_ca07\n";
 
     int nstrat = (int)R_edges.size() - 1;
     if (M_loc % 2 == 0) M_loc += 1; // ensure origin is an exact voxel center
@@ -577,12 +655,6 @@ static void run_is_mode(const Cosmo& c, const std::vector<double>& R_edges, int 
         double R_box = std::max(R_max * 1.8 + 2.0 * R_typ, R_min + R_pad_fac * R_typ);
         double dx = (2.0 * R_box) / (M_loc - 1);
         double dx3 = dx * dx * dx;
-        if (I_ex > 200.0) {
-            std::cout << std::setprecision(8)
-                      << c.beta_H << "," << c.alpha_p << "," << c.I_s << "," << t_s << "," << c.a_s << "," << c.H_s << ","
-                      << st << "," << R_min << "," << R_max << "," << log10_w << ",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\n";
-            continue;
-        }
 
         // Build exact time-CDF for the spherical shell r_in(tn) < s <= r_out(tn),
         // conditioned on B(0, R_0) subset FV(t_s).
@@ -596,7 +668,7 @@ static void run_is_mode(const Cosmo& c, const std::vector<double>& R_edges, int 
         for (int i = 0; i < i_end; ++i) {
             double sr0 = shell_rate(c.rates[i], chi_s - c.chs[i]);
             double sr1 = shell_rate(c.rates[i + 1], chi_s - c.chs[i + 1]);
-            cdf[i + 1] = cdf[i] + 0.5 * (sr0 + sr1) * c.dt;
+            cdf[i + 1] = cdf[i] + 0.5 * (sr0 + sr1) * (c.ts[i + 1] - c.ts[i]);
         }
         double tot_lam = cdf[i_end];
         if (t_s > c.ts[i_end]) {
@@ -648,7 +720,7 @@ static void run_is_mode(const Cosmo& c, const std::vector<double>& R_edges, int 
                         auto it = std::upper_bound(cdf.begin(), cdf.end(), u);
                         int idx = std::max(0, (int)(it - cdf.begin()) - 1);
                         double f = (u - cdf[idx]) / std::max(1e-30, cdf[idx + 1] - cdf[idx]);
-                        tn = c.ts[idx] + f * c.dt;
+                        tn = c.ts[idx] + f * (c.ts[idx + 1] - c.ts[idx]);
                     } else {
                         double f = (u - cdf[i_end]) / std::max(1e-30, tot_lam - cdf[i_end]);
                         tn = c.ts[i_end] + f * (t_s - c.ts[i_end]);
@@ -960,20 +1032,23 @@ static void run_is_mode(const Cosmo& c, const std::vector<double>& R_edges, int 
                 sum_ps1 += w_rel * Ps1;
                 sum_ps2 += w_rel * Ps2;
 
-                if (do_dump && is < max_dump) { // compact sample dump (up to max_dump per stratum for downstream convolution!)
+                if (do_dump && is < max_dump) { // compact sample dump with exact logarithmic survival exponents I_int (no underflow!)
                     double I_02 = compute_internal_I(dists, dx3, c, t_s, t_s + 0.2);
-                    double I_04 = compute_internal_I(dists, dx3, c, t_s, t_s + 0.4);
-                    double I_06 = compute_internal_I(dists, dx3, c, t_s, t_s + 0.6);
+                    double I_05 = compute_internal_I(dists, dx3, c, t_s, t_s + 0.5);
                     double I_10 = compute_internal_I(dists, dx3, c, t_s, t_s + 1.0);
                     double I_15 = compute_internal_I(dists, dx3, c, t_s, t_s + 1.5);
+                    double I_25 = compute_internal_I(dists, dx3, c, t_s, t_s + 2.5);
+                    double I_40 = compute_internal_I(dists, dx3, c, t_s, t_s + 4.0);
+                    double I_60 = compute_internal_I(dists, dx3, c, t_s, t_s + 6.0);
+                    double I_inf = compute_internal_I(dists, dx3, c, t_s, c.t_max);
                     std::ostringstream oss;
                     oss << std::setprecision(7) << c.beta_H << "," << c.alpha_p << "," << c.I_s << "," << st << ","
                         << R_min << "," << R_max << "," << log10_w << "," << w_rel << ","
                         << R_in << "," << R_eq << "," << R_in_pH << "," << R_eq_pH << ","
                         << ba << "," << ca << "," << N_nbr << "," << V_core << ","
-                        << I_int_tH << "," << Ps1 << "," << Ps2 << ","
-                        << std::exp(-I_02) << "," << std::exp(-I_04) << "," << std::exp(-I_06) << ","
-                        << std::exp(-I_10) << "," << std::exp(-I_15) << ",0\n";
+                        << I_int_tH << "," << I_int_2tH << "," << Ps1 << "," << Ps2 << ","
+                        << I_02 << "," << I_05 << "," << I_10 << "," << I_15 << ","
+                        << I_25 << "," << I_40 << "," << I_60 << "," << I_inf << ",0\n";
                     local_dump += oss.str();
                 }
             }
@@ -983,12 +1058,13 @@ static void run_is_mode(const Cosmo& c, const std::vector<double>& R_edges, int 
             }
         }
         double ess = (sum_w2 > 0.0) ? (sum_w * sum_w / sum_w2) : 0.0;
+        double log10_n = (sum_w > 0.0) ? (log10_w + std::log10(sum_w)) : -9999.0;
         double n_d = sum_w * w_scale;
         double n_se = std::sqrt(sum_w2) * w_scale;
         double inv_w = (sum_w > 0.0) ? (1.0 / sum_w) : 0.0;
         std::cout << std::setprecision(8)
                   << c.beta_H << "," << c.alpha_p << "," << c.I_s << "," << t_s << "," << c.a_s << "," << c.H_s << ","
-                  << st << "," << R_min << "," << R_max << "," << log10_w << ","
+                  << st << "," << R_min << "," << R_max << "," << log10_w << "," << log10_n << ","
                   << n_d << "," << n_se << "," << ess << ","
                   << ((double)cnt_isol / n_samp) << "," << ((double)cnt_perc / n_samp) << "," << ((double)cnt_oob / n_samp) << ","
                   << (sum_req * inv_w) << "," << (sum_ba * inv_w) << "," << (sum_ca * inv_w) << ","
@@ -1023,6 +1099,10 @@ int main(int argc, char** argv) {
         else if (k == "v_w") c.v_w = std::stod(v);
         else if (k == "I_p") c.I_p = std::stod(v);
         else if (k == "I_s") c.I_s = std::stod(v);
+        else if (k == "vac_conv") c.vac_conv = std::stoi(v);
+        else if (k == "a0") c.a0 = std::stod(v);
+        else if (k == "n_pre") c.n_pre = std::stoi(v);
+        else if (k == "t_post_pad") c.t_post_pad = std::stod(v);
         else if (k == "L") L = std::stod(v);
         else if (k == "M") M = std::stoi(v);
         else if (k == "n_real") n_real = std::stoi(v);
@@ -1033,12 +1113,7 @@ int main(int argc, char** argv) {
         else if (k == "seed") seed = std::stoull(v);
         else if (k == "edges") edges_str = v;
         else if (k == "dump") dump_path = v;
-        else if (k == "t_min") c.t_min = std::stod(v);
-        else if (k == "t_max") c.t_max = std::stod(v);
-        else if (k == "nt") c.nt = std::stoi(v);
     }
-    // Adjust t_min automatically if beta_H is small (slow transition needs earlier bubbles!)
-    if (c.beta_H <= 3.5 && c.t_min > -16.0) c.t_min = -18.0;
     c.init();
     if (mode == "box") {
         run_box_mode(c, L, M, n_real, seed);

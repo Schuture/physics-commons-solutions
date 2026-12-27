@@ -108,23 +108,22 @@ def make_fig1():
     plt.close(fig)
 
 def make_fig2():
-    conv = read_csv("mc_is_conv.csv")
-    # parse blocks using raw lines
+    # parse blocks using raw lines and header names (robust against added columns)
     blocks = []
-    cur_meta, cur_rows = None, []
+    cur_meta, cur_hdr, cur_rows = None, None, []
     with open(os.path.join(DATA, "mc_is_conv.csv")) as f:
         for line in f:
             line = line.strip()
             if not line: continue
             if line.startswith("# IS_SUMMARY"):
-                if cur_meta: blocks.append((cur_meta, cur_rows))
+                if cur_meta: blocks.append((cur_meta, cur_hdr, cur_rows))
                 kv = dict(tok.split("=") for tok in line.split()[2:] if "=" in tok)
-                cur_meta = kv; cur_rows = []
+                cur_meta = kv; cur_hdr = None; cur_rows = []
             elif line.startswith("beta_H"):
-                continue
+                cur_hdr = line.split(",")
             else:
-                cur_rows.append(line.split(","))
-    if cur_meta: blocks.append((cur_meta, cur_rows))
+                cur_rows.append(dict(zip(cur_hdr, line.split(","))))
+    if cur_meta: blocks.append((cur_meta, cur_hdr, cur_rows))
 
     fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.2))
 
@@ -134,16 +133,16 @@ def make_fig2():
     x = np.arange(len(blocks))
     colors = ["#1f77b4", "#d62728", "#2ca02c"]
     for st in range(3):
-        vals = np.array([float(b[1][st][10]) for b in blocks])
-        errs = np.array([float(b[1][st][11]) for b in blocks])
-        fiso = np.array([float(b[1][st][13]) for b in blocks])
+        vals = np.array([float(b[2][st]["n_density"]) for b in blocks])
+        errs = np.array([float(b[2][st]["n_se"]) for b in blocks])
+        fiso = np.array([float(b[2][st]["f_isol"]) for b in blocks])
         ref = vals[2] / fiso[2]  # normalized to n=2400 isolated
         ax.errorbar(x + (st-1)*0.12, (vals/fiso)/ref, yerr=(errs/fiso)/ref,
                     fmt="o", color=colors[st], capsize=3, label=f"Stratum {st} ($n/f_{{\\rm isol}}$)")
     ax.axhline(1.0, color="0.4", ls="--", lw=1)
     ax.set_xticks(x); ax.set_xticklabels(labels, fontsize=7.5)
     ax.set_ylabel("Density / ($n=2400$ baseline)")
-    ax.set_title(r"(a) Octree Palm MC convergence ($\beta/H=3$)")
+    ax.set_title(r"(a) Octree Palm MC convergence ($\beta/H_V=3$)")
     ax.set_ylim(0.65, 1.35)
     ax.grid(True, axis="y", alpha=0.3)
     ax.legend(frameon=False, fontsize=8)
@@ -156,17 +155,16 @@ def make_fig2():
         p = os.path.join(DATA, f"mc_islands_{tag}.csv")
         if not os.path.exists(p): continue
         rs = read_csv(f"mc_islands_{tag}.csv")
-        # subsample max 250 pts for visual clarity
-        step = max(1, len(rs)//250)
+        step = max(1, len(rs)//300)
         rin = np.array([float(r["R_in_pH"]) for r in rs[::step]])
         req = np.array([float(r["R_eq_pH"]) for r in rs[::step]])
         ax.scatter(rin, req, s=9, alpha=0.45, color=col, label=lbl, edgecolors="none")
-    xx = np.linspace(0, 1.4, 50)
+    xx = np.linspace(0, 1.15, 50)
     ax.plot(xx, xx, "k:", lw=1.2, label=r"$R_{\rm eq}=R_{\rm in}$ (sphere)")
     ax.plot(xx, 2.0*xx, "k--", lw=1.0, alpha=0.6, label=r"$R_{\rm eq}=2 R_{\rm in}$")
     ax.set_xlabel(r"Inscribed radius $H_s R_{\rm in}$")
     ax.set_ylabel(r"Volume-equivalent radius $H_s R_{\rm eq}$")
-    ax.set_title("(b) Multi-bubble cavity elongation")
+    ax.set_title("(b) Multi-bubble cavity elongation (with conversion)")
     ax.grid(True, alpha=0.3)
     ax.legend(frameon=False, fontsize=8, loc="upper left")
 
@@ -178,15 +176,16 @@ def make_fig2():
         p = os.path.join(DATA, f"mc_scan_{tag}.csv")
         if not os.path.exists(p): continue
         rs = read_csv(f"mc_scan_{tag}.csv")
-        rmid = [0.5*(float(r["R_in_lo"])+float(r["R_in_hi"]))*float(r["a_s"])*float(r["H_s"]) for r in rs if float(r["n_density"])>0]
-        ca = [float(r["mean_ca"]) for r in rs if float(r["n_density"])>0]
+        valid = [r for r in rs if float(r.get("log10_n_density", -9999)) > -9000 or float(r["n_density"]) > 0]
+        rmid = [0.5*(float(r["R_in_lo"])+float(r["R_in_hi"]))*float(r["a_s"])*float(r["H_s"]) for r in valid]
+        ca = [float(r["mean_ca"]) for r in valid]
         ax.plot(rmid, ca, "o-", color=col, lw=1.8, ms=5, label=lbl)
     ax.axhline(0.5, color="0.4", ls="--", lw=1.2, label=r"$c/a=0.5$ filter")
     ax.axhline(0.7, color="0.4", ls=":", lw=1.2, label=r"$c/a=0.7$ filter")
     ax.set_xlabel(r"Stratum-center $H_s R_{\rm in}$")
     ax.set_ylabel(r"Weighted mean axis ratio $\langle c/a\rangle$")
     ax.set_title("(c) Non-sphericity vs patch size")
-    ax.set_ylim(0.25, 0.80)
+    ax.set_ylim(0.25, 0.85)
     ax.grid(True, alpha=0.3)
     ax.legend(frameon=False, fontsize=8, loc="lower right")
 
@@ -200,17 +199,20 @@ def make_fig3():
 
     fig, axes = plt.subplots(1, 2, figsize=(13.6, 4.6))
 
-    # (a) Differential mass function d beta_ref / d ln M (strictly voxel-resolved beta/H_V >= 2.5)
+    # (a) Differential mass function d beta_ref / d ln M (optimistic R_eq prescription)
     ax = axes[0]
-    tags = ["b2.5_a100_Is4.6", "b3.0_a100_Is4.6", "b4.0_a100_Is4.6", "b5.0_a100_Is4.6"]
-    cmap = plt.cm.viridis(np.linspace(0.10, 0.88, len(tags)))
-    for tag, col in zip(tags, cmap):
+    tags = ["b2.0_a100_Is4.6", "b2.5_a100_Is4.6", "b3.0_a100_Is4.6", "b4.0_a100_Is4.6", "b5.0_a100_Is4.6"]
+    # Include only voxel-resolved runs in fig3
+    valid_tags = [r["mc_tag"] for r in summ if r["variant"]=="alpha_base" and r["mc_tag"] in tags and r["valid_grid"]=="yes"]
+    valid_tags = sorted(set(valid_tags), key=lambda t: float(t.split("_")[0][1:]))
+    cmap = plt.cm.viridis(np.linspace(0.08, 0.88, max(1, len(valid_tags))))
+    for tag, col in zip(valid_tags, cmap):
         rr = [r for r in spec if r["mc_tag"] == tag]
         if not rr: continue
         lm = np.array([float(r["log10_M_over_MHs"]) for r in rr])
         lb = np.array([float(r["log10_beta_ref_dlnM"]) for r in rr])
         bh = float(rr[0]["beta_H"])
-        ok = lb > -25
+        ok = np.isfinite(lb) & (lb > -30)
         if np.any(ok):
             lbl = rf"$\beta/H_V={bh:.1f}$" + (" ($R_{{\\rm pad}}=8, M=51$)" if bh==5.0 else "")
             ax.plot(lm[ok], lb[ok], "o-", color=col, lw=2.0, ms=4.5, label=lbl)
@@ -218,37 +220,40 @@ def make_fig3():
                label=r"$f_{\rm PBH}=1$ ($T_{\rm reh}=10^6$ GeV)")
     ax.set_xlabel(r"$\log_{10}(M_{\rm PBH} / M_{H,s})$")
     ax.set_ylabel(r"$\log_{10}\!\left(d\beta_{\rm ref}/d\ln M\right)$ at $t_{\rm ref}=10\,t_s$")
-    ax.set_title(r"(a) PBH mass spectra ($R_{\rm eq}$ upper bound; $\beta/H_V\geq 2.5$)")
-    ax.set_ylim(-24, 0.5)
+    ax.set_title(r"(a) PBH mass spectra (optimistic $R_{\rm eq}$ prescription)")
+    ax.set_ylim(-26, 0.5)
     ax.grid(True, alpha=0.3)
     ax.legend(frameon=True, facecolor="white", framealpha=0.9, edgecolor="0.85", fontsize=8)
 
-    # (b) Total beta_s vs beta/H_V (>=2.5): bounds, decompositions & literature (legend outside right)
+    # (b) Total beta_s vs beta/H_V: spherical-mapping range & literature
     ax = axes[1]
-    base = [r for r in summ if r["variant"]=="alpha_base" and r["mc_tag"] in tags]
+    base = [r for r in summ if r["variant"]=="alpha_base" and r["mc_tag"] in valid_tags]
     base.sort(key=lambda r: float(r["beta_H"]))
     bh = np.array([float(r["beta_H"]) for r in base])
     def plot_col(key, lbl, fmt, col, lw=1.7):
         y = np.array([float(r[key]) for r in base])
-        ok = y > -100
+        ok = np.isfinite(y) & (y > -900)
         if np.any(ok):
             ax.plot(bh[ok], y[ok], fmt, color=col, lw=lw, ms=5.5, label=lbl)
-    plot_col("log10_beta_s_all", r"Upper bound: $R_{\rm eq}$ + $P_{\rm surv}$", "o-", "#1f77b4", 2.2)
+    plot_col("log10_beta_s_all", r"Optimistic $R_{\rm eq}$ + $P_{\rm surv}$", "o-", "#1f77b4", 2.2)
     plot_col("log10_beta_s_noPsurv", r"$R_{\rm eq}$, no $P_{\rm surv}$", "s--", "#17becf", 1.3)
     plot_col("log10_beta_s_ca05", r"$c/a \geq 0.5$ filter", "d--", "#2ca02c", 1.6)
     plot_col("log10_beta_s_ca07", r"$c/a \geq 0.7$ filter (rare tail)", "x--", "#8c564b", 1.4)
-    plot_col("log10_beta_s_TypeB", "Type B only", "^-", "#d62728", 1.6)
-    plot_col("log10_beta_s_Rin", r"Lower bound: conservative $R_{\rm in}$", "P-.", "#9467bd", 1.8)
+    plot_col("log10_beta_s_Rin", r"Conservative $R_{\rm in}$ + $P_{\rm surv}$", "P-.", "#9467bd", 1.9)
     plot_col("log10_hashino_Ip", "Hashino 2501.11040 ($I_p=0.34$)", "--", "0.2", 1.3)
-    plot_col("log10_hashino_Is", "Hashino 2501.11040 ($I_s=4.6$)", ":", "0.4", 1.4)
     y_lo = np.array([float(r["log10_FGJ_040"]) for r in base])
     y_hi = np.array([float(r["log10_FGJ_067"]) for r in base])
     ax.fill_between(bh, y_hi, y_lo, color="0.6", alpha=0.25, label="FGJ-inspired heuristic proxy")
+    h_is_vals = [float(r["log10_hashino_Is"]) for r in base]
+    ax.text(0.03, 0.04,
+            rf"Note: Hashino ($I_s=4.6$) lies below frame ({h_is_vals[0]:.0f} to {h_is_vals[-1]:.0f})",
+            transform=ax.transAxes, fontsize=7.6, color="0.3",
+            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.8", alpha=0.9))
     ax.set_xlabel(r"$\beta / H_V$")
     ax.set_ylabel(r"$\log_{10}\,\beta_s$ (at $t_s$, $I_s=4.6$)")
-    ax.set_title(r"(b) Upper/lower bounds vs literature ($\beta/H_V\geq 2.5$)")
-    ax.set_xlim(2.38, 5.12)
-    ax.set_ylim(-58, 1)
+    ax.set_title(r"(b) $R_{\rm eq}$–$R_{\rm in}$ spherical-mapping range vs literature")
+    ax.set_xlim(min(bh)-0.15, max(bh)+0.15)
+    ax.set_ylim(-95, 2)
     ax.grid(True, alpha=0.3)
     ax.legend(frameon=True, facecolor="white", framealpha=0.95, edgecolor="0.85", fontsize=7.6,
               loc="center left", bbox_to_anchor=(1.02, 0.5))

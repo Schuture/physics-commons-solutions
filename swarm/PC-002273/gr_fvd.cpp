@@ -57,6 +57,7 @@ struct Params {
     double Gamma_phi = 0.0;   // covariant scalar->fluid damping rate (units H_i=1)
     int slicing = 0;          // 0 = geodesic (A=1), 1 = 1+log (dA/dt = -n_bm * A * (K - K_b))
     double n_bm = 1.0;        // Bona-Masso coefficient for slicing=1
+    int fluid_hrsc = 1;       // 1 = conservative WENO5-Z + LLF for fluid (shock-capturing), 0 = centered 4th-order FD
     int init_mode = 0;        // 0 = 2601.21878 Eq (23) compensated, 1 = constraint-solved supercooled wall
     double alpha_sc = -1.0;   // if >0 in init_mode=1, sets VF = rhob * alpha_sc / (1 + alpha_sc)
     double rho_floor = 1e-18;
@@ -311,12 +312,63 @@ static void fill_fine_ghosts(Level& fine, std::vector<double>& buf, const Level&
     }
 }
 
-// Compute RHS of the 10-variable system on a level
+// WENO5-Z left reconstruction at face j+1/2 from (q_{j-2}, q_{j-1}, q_j, q_{j+1}, q_{j+2})
+static inline double weno5z_recon(double qm2, double qm1, double q0, double qp1, double qp2) {
+    double p0 = (2.0 * qm2 - 7.0 * qm1 + 11.0 * q0) / 6.0;
+    double p1 = (-qm1 + 5.0 * q0 + 2.0 * qp1) / 6.0;
+    double p2 = (2.0 * q0 + 5.0 * qp1 - qp2) / 6.0;
+    double b0 = (13.0 / 12.0) * (qm2 - 2.0 * qm1 + q0) * (qm2 - 2.0 * qm1 + q0)
+              + 0.25 * (qm2 - 4.0 * qm1 + 3.0 * q0) * (qm2 - 4.0 * qm1 + 3.0 * q0);
+    double b1 = (13.0 / 12.0) * (qm1 - 2.0 * q0 + qp1) * (qm1 - 2.0 * q0 + qp1)
+              + 0.25 * (qm1 - qp1) * (qm1 - qp1);
+    double b2 = (13.0 / 12.0) * (q0 - 2.0 * qp1 + qp2) * (q0 - 2.0 * qp1 + qp2)
+              + 0.25 * (3.0 * q0 - 4.0 * qp1 + qp2) * (3.0 * q0 - 4.0 * qp1 + qp2);
+    double tau5 = std::abs(b0 - b2);
+    const double eps = 1e-40;
+    double r0 = tau5 / (b0 + eps);
+    double r1 = tau5 / (b1 + eps);
+    double r2 = tau5 / (b2 + eps);
+    double a0 = 0.1 * (1.0 + r0 * r0);
+    double a1 = 0.6 * (1.0 + r1 * r1);
+    double a2 = 0.3 * (1.0 + r2 * r2);
+    double inv_sum = 1.0 / (a0 + a1 + a2);
+    return (a0 * p0 + a1 * p1 + a2 * p2) * inv_sum;
+}
+
+static inline double minmod(double a, double b) {
+    if (a * b <= 0.0) return 0.0;
+    return (std::abs(a) < std::abs(b)) ? a : b;
+}
+
+static inline void prim_from_cons(double Et, double St, double R, double B, double w, double rho_floor, double v_cap,
+                                  double& rho_out, double& v_out) {
+    double vol = std::max(1e-30, R * R * B);
+    double E = std::max(rho_floor, Et / vol);
+    double S = St / vol;
+    double xi_max = (1.0 + w) * v_cap / (1.0 + w * v_cap * v_cap);
+    double xi = S / E;
+    if (xi > xi_max) xi = xi_max;
+    if (xi < -xi_max) xi = -xi_max;
+    double opw = 1.0 + w;
+    double disc = std::max(0.0, opw * opw - 4.0 * w * xi * xi);
+    double v = (2.0 * xi) / (opw + std::sqrt(disc));
+    if (v > v_cap) v = v_cap;
+    if (v < -v_cap) v = -v_cap;
+    double rho = E * (1.0 - v * v) / (1.0 + w * v * v);
+    if (rho < rho_floor) rho = rho_floor;
+    rho_out = rho;
+    v_out = v;
+}
+
+// Compute RHS of the 10-variable system on a level.
+// When p.fluid_hrsc != 0, rhs[iRho] and rhs[iV] store conservative d(R^2 B E_fl)/dt and d(R^2 B S_r_fl)/dt.
 static void compute_rhs(const Level& lv, const std::vector<double>& u, std::vector<double>& rhs, double t, const Params& p) {
     const double inv12dr = 1.0 / (12.0 * lv.dr);
     const double inv12dr2 = 1.0 / (12.0 * lv.dr * lv.dr);
+    const double invdr = 1.0 / lv.dr;
     const double ko_fac = p.ko_eps / (64.0 * lv.dr);
     const double w = p.w;
+    const double cs = std::sqrt(w);
     const int str = lv.stride;
     double a_bg, H_bg, adot_bg, K_bg, rho_bg;
     flrw_bg(t, w, a_bg, H_bg, adot_bg, K_bg, rho_bg);
@@ -331,6 +383,60 @@ static void compute_rhs(const Level& lv, const std::vector<double>& u, std::vect
     const double* pPhi = &u[(size_t)iPhi * str + NG];
     const double* pPi = &u[(size_t)iPi * str + NG];
     const double* pA = &u[(size_t)iA * str + NG];
+
+    // If HRSC enabled, precompute WENO5-Z + LLF conservative fluid fluxes at all n+1 faces f = j+1/2 (j = -1 .. n-1)
+    std::vector<double> FE_face, FS_face;
+    if (p.fluid_hrsc != 0) {
+        FE_face.resize(lv.n + 1, 0.0);
+        FS_face.resize(lv.n + 1, 0.0);
+        for (int f = 0; f <= lv.n; ++f) {
+            int j = f - 1; // face between j and j+1
+            if (lv.i0 == 0 && f == 0) {
+                // Exact origin face r = 0: R = 0 => F_E = F_S = 0
+                FE_face[0] = 0.0;
+                FS_face[0] = 0.0;
+                continue;
+            }
+            // 4th-order face interpolation for smooth metric A, R
+            double Rf = (-pR[j - 1] + 9.0 * pR[j] + 9.0 * pR[j + 1] - pR[j + 2]) * 0.0625;
+            double Af = (p.slicing == 0) ? 1.0 : std::max(1e-6, (-pA[j - 1] + 9.0 * pA[j] + 9.0 * pA[j + 1] - pA[j + 2]) * 0.0625);
+            // WENO5-Z reconstruction of primitive (rho, v) with positivity fallback
+            double rL = weno5z_recon(pRho[j - 2], pRho[j - 1], pRho[j], pRho[j + 1], pRho[j + 2]);
+            double rR = weno5z_recon(pRho[j + 3], pRho[j + 2], pRho[j + 1], pRho[j], pRho[j - 1]);
+            double rmin = std::min(std::max(pRho[j], p.rho_floor), std::max(pRho[j + 1], p.rho_floor));
+            if (rL < 0.1 * rmin || !std::isfinite(rL)) {
+                double sL = minmod(pRho[j] - pRho[j - 1], pRho[j + 1] - pRho[j]);
+                rL = std::max(p.rho_floor, pRho[j] + 0.5 * sL);
+            }
+            if (rR < 0.1 * rmin || !std::isfinite(rR)) {
+                double sR = minmod(pRho[j + 1] - pRho[j], pRho[j + 2] - pRho[j + 1]);
+                rR = std::max(p.rho_floor, pRho[j + 1] - 0.5 * sR);
+            }
+            double vL = weno5z_recon(pV[j - 2], pV[j - 1], pV[j], pV[j + 1], pV[j + 2]);
+            double vR = weno5z_recon(pV[j + 3], pV[j + 2], pV[j + 1], pV[j], pV[j - 1]);
+            if (std::abs(vL) > p.v_cap || !std::isfinite(vL)) {
+                double sL = minmod(pV[j] - pV[j - 1], pV[j + 1] - pV[j]);
+                vL = std::max(-p.v_cap, std::min(p.v_cap, pV[j] + 0.5 * sL));
+            }
+            if (std::abs(vR) > p.v_cap || !std::isfinite(vR)) {
+                double sR = minmod(pV[j + 1] - pV[j], pV[j + 2] - pV[j + 1]);
+                vR = std::max(-p.v_cap, std::min(p.v_cap, pV[j + 1] - 0.5 * sR));
+            }
+            double vL2 = vL * vL, vR2 = vR * vR;
+            double EL = (1.0 + w * vL2) / (1.0 - vL2) * rL;
+            double ER = (1.0 + w * vR2) / (1.0 - vR2) * rR;
+            double PrL = (w + vL2) / (1.0 - vL2) * rL;
+            double PrR = (w + vR2) / (1.0 - vR2) * rR;
+            double SrL = (1.0 + w) / (1.0 - vL2) * rL * vL;
+            double SrR = (1.0 + w) / (1.0 - vR2) * rR * vR;
+            double lamL = (std::abs(vL) + cs) / (1.0 + std::abs(vL) * cs);
+            double lamR = (std::abs(vR) + cs) / (1.0 + std::abs(vR) * cs);
+            double lam = std::max(lamL, lamR);
+            double geom = 0.5 * Af * Rf * Rf;
+            FE_face[f] = geom * ((SrL + SrR) - lam * (ER - EL));
+            FS_face[f] = geom * ((PrL + PrR) - lam * (SrR - SrL));
+        }
+    }
 
     for (int j = 0; j < lv.n; ++j) {
         double R = pR[j];
@@ -410,36 +516,46 @@ static void compute_rhs(const Level& lv, const std::vector<double>& u, std::vect
         double lapA = (p.slicing == 0) ? 0.0 : (ddA + (2.0 * dR * invR - dB * invB) * dA) * (invB * invB);
         double rhsK = -lapA + A * (K2UR * K2UR + 2.0 * (U * invR) * (U * invR) + 4.0 * M_PI * (E_tot + Pr_tot + 2.0 * Pt_tot));
 
-        // Fluid evolution (exact SymPy-verified generalization for A != 1 and (qE, qr))
-        // Note: 2*Sr*a_r term enters energy eq; a_r enters Euler eq.
-        double Dt_rho = (1.0 + w) * rho / omwv2 * (-v2 * K2UR + K - 2.0 * v * Gam * invR - dv * invB)
-                      - (1.0 - w) / omwv2 * drho * v * invB;
-        double Dt_v = omv2 * v / omwv2 * (K2UR - w * K + 2.0 * w * v * Gam * invR)
-                    - omv2 * omv2 * w / ((1.0 + w) * omwv2) * (drho / rho) * invB
-                    - (1.0 - w) / omwv2 * dv * v * invB;
-        if (p.slicing != 0) {
-            double sE_a = 2.0 * Sr_fl * a_r;
-            double sM_a = (E_fl + Pr_fl) * a_r;
-            double qE_tot = qE - sE_a;
-            double qr_tot = qr - sM_a;
-            double dEdr = (1.0 + w * v2) / omv2;
-            double dEdv = 2.0 * (1.0 + w) * rho * v / (omv2 * omv2);
-            double dSdr = (1.0 + w) * v / omv2;
-            double dSdv = (1.0 + w) * rho * (1.0 + v2) / (omv2 * omv2);
-            double det = dEdr * dSdv - dEdv * dSdr;
-            Dt_rho += (dSdv * qE_tot - dEdv * qr_tot) / det;
-            Dt_v   += (-dSdr * qE_tot + dEdr * qr_tot) / det;
-        } else if (p.Gamma_phi > 0.0) {
-            double dEdr = (1.0 + w * v2) / omv2;
-            double dEdv = 2.0 * (1.0 + w) * rho * v / (omv2 * omv2);
-            double dSdr = (1.0 + w) * v / omv2;
-            double dSdv = (1.0 + w) * rho * (1.0 + v2) / (omv2 * omv2);
-            double det = dEdr * dSdv - dEdv * dSdr;
-            Dt_rho += (dSdv * qE - dEdv * qr) / det;
-            Dt_v   += (-dSdr * qE + dEdr * qr) / det;
+        // Fluid evolution
+        double rhsRho = 0.0, rhsV = 0.0;
+        if (p.fluid_hrsc != 0) {
+            // Exact Valencia conservative flux-balance RHS for (R^2 B E_fl, R^2 B S_r_fl)
+            double volA = A * R * R * B;
+            double SE = volA * (K2UR * Pr_fl - 2.0 * U * invR * Pt_fl - Sr_fl * a_r + qE);
+            double SS = volA * (2.0 * Gam * invR * Pt_fl + K2UR * Sr_fl - E_fl * a_r + qr);
+            rhsRho = -(FE_face[j + 1] - FE_face[j]) * invdr + SE;
+            rhsV   = -(FS_face[j + 1] - FS_face[j]) * invdr + SS;
+        } else {
+            // Original 4th-order centered primitive FD (SymPy-verified generalization for A != 1 and (qE, qr))
+            double Dt_rho = (1.0 + w) * rho / omwv2 * (-v2 * K2UR + K - 2.0 * v * Gam * invR - dv * invB)
+                          - (1.0 - w) / omwv2 * drho * v * invB;
+            double Dt_v = omv2 * v / omwv2 * (K2UR - w * K + 2.0 * w * v * Gam * invR)
+                        - omv2 * omv2 * w / ((1.0 + w) * omwv2) * (drho / rho) * invB
+                        - (1.0 - w) / omwv2 * dv * v * invB;
+            if (p.slicing != 0) {
+                double sE_a = 2.0 * Sr_fl * a_r;
+                double sM_a = (E_fl + Pr_fl) * a_r;
+                double qE_tot = qE - sE_a;
+                double qr_tot = qr - sM_a;
+                double dEdr = (1.0 + w * v2) / omv2;
+                double dEdv = 2.0 * (1.0 + w) * rho * v / (omv2 * omv2);
+                double dSdr = (1.0 + w) * v / omv2;
+                double dSdv = (1.0 + w) * rho * (1.0 + v2) / (omv2 * omv2);
+                double det = dEdr * dSdv - dEdv * dSdr;
+                Dt_rho += (dSdv * qE_tot - dEdv * qr_tot) / det;
+                Dt_v   += (-dSdr * qE_tot + dEdr * qr_tot) / det;
+            } else if (p.Gamma_phi > 0.0) {
+                double dEdr = (1.0 + w * v2) / omv2;
+                double dEdv = 2.0 * (1.0 + w) * rho * v / (omv2 * omv2);
+                double dSdr = (1.0 + w) * v / omv2;
+                double dSdv = (1.0 + w) * rho * (1.0 + v2) / (omv2 * omv2);
+                double det = dEdr * dSdv - dEdv * dSdr;
+                Dt_rho += (dSdv * qE - dEdv * qr) / det;
+                Dt_v   += (-dSdr * qE + dEdr * qr) / det;
+            }
+            rhsRho = A * Dt_rho;
+            rhsV = A * Dt_v;
         }
-        double rhsRho = A * Dt_rho;
-        double rhsV = A * Dt_v;
 
         // Scalar field evolution
         double rhsPhi = A * Pi;
@@ -449,7 +565,7 @@ static void compute_rhs(const Level& lv, const std::vector<double>& u, std::vect
         // Slicing equation
         double rhsA = (p.slicing == 0) ? 0.0 : (-p.n_bm * A * (K - K_bg));
 
-        // 6th-order Kreiss-Oliger dissipation
+        // 6th-order Kreiss-Oliger dissipation (omitted on fluid when HRSC LLF is active)
         auto ko = [&](const double* ptr) {
             return ko_fac * (ptr[j + 3] - 6.0 * ptr[j + 2] + 15.0 * ptr[j + 1] - 20.0 * ptr[j]
                            + 15.0 * ptr[j - 1] - 6.0 * ptr[j - 2] + ptr[j - 3]);
@@ -457,8 +573,8 @@ static void compute_rhs(const Level& lv, const std::vector<double>& u, std::vect
 
         rhs[(size_t)iR * str + (j + NG)] = rhsR + ko(pR);
         rhs[(size_t)iU * str + (j + NG)] = rhsU + ko(pU);
-        rhs[(size_t)iRho * str + (j + NG)] = rhsRho + ko(pRho);
-        rhs[(size_t)iV * str + (j + NG)] = rhsV + ko(pV);
+        rhs[(size_t)iRho * str + (j + NG)] = rhsRho + ((p.fluid_hrsc != 0) ? 0.0 : ko(pRho));
+        rhs[(size_t)iV * str + (j + NG)] = rhsV + ((p.fluid_hrsc != 0) ? 0.0 : ko(pV));
         rhs[(size_t)iB * str + (j + NG)] = rhsB + ko(pB);
         rhs[(size_t)iGam * str + (j + NG)] = rhsGam + ko(pGam);
         rhs[(size_t)iK * str + (j + NG)] = rhsK + ko(pK);
@@ -813,24 +929,79 @@ static void rk4_step_level(Level& lv, const Level* par, const Params& p) {
         else fill_fine_ghosts(lv, buf, *par, tq, p);
     };
 
+    // For conservative HRSC fluid, cache initial conserved (Et0, St0) = (R^2 B E_fl, R^2 B S_r_fl)
+    std::vector<double> Et0, St0;
+    if (p.fluid_hrsc != 0) {
+        Et0.resize(lv.n);
+        St0.resize(lv.n);
+        for (int j = 0; j < lv.n; ++j) {
+            double R = std::max(1e-14, lv.at(lv.u, iR, j));
+            double B = std::max(1e-12, lv.at(lv.u, iB, j));
+            double rho = std::max(p.rho_floor, lv.at(lv.u, iRho, j));
+            double v = std::max(-p.v_cap, std::min(p.v_cap, lv.at(lv.u, iV, j)));
+            double vol = R * R * B;
+            Et0[j] = vol * (1.0 + p.w * v * v) / (1.0 - v * v) * rho;
+            St0[j] = vol * (1.0 + p.w) / (1.0 - v * v) * rho * v;
+        }
+    }
+
+    auto update_stage = [&](std::vector<double>& dst, const std::vector<double>& k, double fac) {
+        for (int v = 0; v < NVAR; ++v) {
+            if (p.fluid_hrsc != 0 && (v == iRho || v == iV)) continue;
+            for (int j = 0; j < lv.n; ++j) {
+                dst[(size_t)v * lv.stride + (j + NG)] = lv.u[(size_t)v * lv.stride + (j + NG)] + fac * k[(size_t)v * lv.stride + (j + NG)];
+            }
+        }
+        if (p.fluid_hrsc != 0) {
+            for (int j = 0; j < lv.n; ++j) {
+                double R = std::max(1e-14, lv.at(dst, iR, j));
+                double B = std::max(1e-12, lv.at(dst, iB, j));
+                double Et = Et0[j] + fac * lv.at(k, iRho, j);
+                double St = St0[j] + fac * lv.at(k, iV, j);
+                double rho, vv;
+                prim_from_cons(Et, St, R, B, p.w, p.rho_floor, p.v_cap, rho, vv);
+                lv.at(dst, iRho, j) = rho;
+                lv.at(dst, iV, j) = vv;
+            }
+        }
+    };
+
     apply_bc(lv.u, t0);
     compute_rhs(lv, lv.u, lv.k1, t0, p);
 
-    size_t sz = lv.u.size();
-    for (size_t idx = 0; idx < sz; ++idx) lv.u_tmp[idx] = lv.u[idx] + 0.5 * dt * lv.k1[idx];
+    update_stage(lv.u_tmp, lv.k1, 0.5 * dt);
     apply_bc(lv.u_tmp, t0 + 0.5 * dt);
     compute_rhs(lv, lv.u_tmp, lv.k2, t0 + 0.5 * dt, p);
 
-    for (size_t idx = 0; idx < sz; ++idx) lv.u_tmp[idx] = lv.u[idx] + 0.5 * dt * lv.k2[idx];
+    update_stage(lv.u_tmp, lv.k2, 0.5 * dt);
     apply_bc(lv.u_tmp, t0 + 0.5 * dt);
     compute_rhs(lv, lv.u_tmp, lv.k3, t0 + 0.5 * dt, p);
 
-    for (size_t idx = 0; idx < sz; ++idx) lv.u_tmp[idx] = lv.u[idx] + dt * lv.k3[idx];
+    update_stage(lv.u_tmp, lv.k3, dt);
     apply_bc(lv.u_tmp, t0 + dt);
     compute_rhs(lv, lv.u_tmp, lv.k4, t0 + dt, p);
 
-    for (size_t idx = 0; idx < sz; ++idx)
-        lv.u[idx] += (dt / 6.0) * (lv.k1[idx] + 2.0 * lv.k2[idx] + 2.0 * lv.k3[idx] + lv.k4[idx]);
+    for (int v = 0; v < NVAR; ++v) {
+        if (p.fluid_hrsc != 0 && (v == iRho || v == iV)) continue;
+        for (int j = 0; j < lv.n; ++j) {
+            size_t idx = (size_t)v * lv.stride + (j + NG);
+            lv.u[idx] += (dt / 6.0) * (lv.k1[idx] + 2.0 * lv.k2[idx] + 2.0 * lv.k3[idx] + lv.k4[idx]);
+        }
+    }
+    if (p.fluid_hrsc != 0) {
+        for (int j = 0; j < lv.n; ++j) {
+            double R = std::max(1e-14, lv.at(lv.u, iR, j));
+            double B = std::max(1e-12, lv.at(lv.u, iB, j));
+            size_t idxE = (size_t)iRho * lv.stride + (j + NG);
+            size_t idxS = (size_t)iV * lv.stride + (j + NG);
+            double Et = Et0[j] + (dt / 6.0) * (lv.k1[idxE] + 2.0 * lv.k2[idxE] + 2.0 * lv.k3[idxE] + lv.k4[idxE]);
+            double St = St0[j] + (dt / 6.0) * (lv.k1[idxS] + 2.0 * lv.k2[idxS] + 2.0 * lv.k3[idxS] + lv.k4[idxS]);
+            double rho, vv;
+            prim_from_cons(Et, St, R, B, p.w, p.rho_floor, p.v_cap, rho, vv);
+            lv.at(lv.u, iRho, j) = rho;
+            lv.at(lv.u, iV, j) = vv;
+        }
+    }
 
     // Enforce safe bounds on rho, v, B, A
     for (int j = 0; j < lv.n; ++j) {
@@ -960,7 +1131,8 @@ static Result run_sim(const Params& p_in) {
         if (bad) { res.hit_nan = true; break; }
 
         bool need_tH = (!recorded_tH && t >= res.t_H);
-        bool need_diag = (res.steps % diag_every == 0) || need_tH || recorded_ah;
+        bool at_tmax = (t >= p.tmax - 1e-12);
+        bool need_diag = (res.steps % diag_every == 0) || need_tH || recorded_ah || at_tmax;
         if (!need_diag) continue;
 
         Diag d = compute_diag(levels, p, t);
@@ -1038,15 +1210,17 @@ static Result run_sim(const Params& p_in) {
             }
         }
 
-        // Dispersal check: scalar center settled near true vacuum and no trapped/throat features
-        if (!recorded_ah && t > std::max(2.0 * p.ti, 0.5 * res.t_H)) {
+        // Dispersal check: require t past both horizon crossing and wall infall+bounce,
+        // scalar settled near true vacuum, and no collapsing overdensity anywhere on the grid.
+        double t_disp_min = std::max(2.0 * p.ti, std::max(1.2 * res.t_H, p.ti + 2.5 * p.ri + 0.6));
+        if (!recorded_ah && t > t_disp_min) {
             if (std::abs(d.phi_0 - p.phi_T) < 0.35 * p.phi_T && d.r_wall <= 1e-6) {
                 max_phi_0_since_dip = std::max(max_phi_0_since_dip, std::abs(d.phi_0 - p.phi_T));
                 double a_bg, H_bg, adot_bg, K_bg, rho_bg;
                 flrw_bg(t, p.w, a_bg, H_bg, adot_bg, K_bg, rho_bg);
-                if (d.max_rho_tot < 2.0 * rho_bg && d.min_Gam > 0.3) disp_count++;
+                if (d.max_rho_tot < 2.5 * rho_bg && d.min_Gam > 0.5) disp_count++;
                 else disp_count = 0;
-                if (disp_count >= 10 && t > 1.2 * res.t_H) {
+                if (disp_count >= 10) {
                     res.outcome = "Dispersal";
                     res.H2_norm_end = d.H2_norm;
                     res.H2_rel_end = d.H2_rel;
@@ -1056,8 +1230,11 @@ static Result run_sim(const Params& p_in) {
                     break;
                 }
             }
-            // Extra dispersal exit if wall long gone and t well past t_H
-            if (t > 2.5 * res.t_H && d.r_wall <= 1e-6 && d.min_Gam > 0.5 && std::abs(d.phi_0 - p.phi_T) < 0.5 * p.phi_T) {
+            // Late-time dispersal exit only well after wall bounce and when density is near background
+            double a_bg, H_bg, adot_bg, K_bg, rho_bg;
+            flrw_bg(t, p.w, a_bg, H_bg, adot_bg, K_bg, rho_bg);
+            if (t > std::max(2.5 * res.t_H, p.ti + 4.0 * p.ri + 1.2) && d.r_wall <= 1e-6
+                && d.min_Gam > 0.7 && d.max_rho_tot < 3.0 * rho_bg && std::abs(d.phi_0 - p.phi_T) < 0.35 * p.phi_T) {
                 res.outcome = "Dispersal";
                 res.H2_norm_end = d.H2_norm;
                 res.H2_rel_end = d.H2_rel;
@@ -1068,14 +1245,15 @@ static Result run_sim(const Params& p_in) {
             }
         }
 
-        if (t >= p.tmax - 1e-12) {
+        if (at_tmax) {
             res.hit_tmax = true;
             res.H2_norm_end = d.H2_norm;
             res.H2_rel_end = d.H2_rel;
             res.energy_phi_end = d.E_phi_tot;
             res.Q_transferred = Q_int;
             res.phi_center_end = d.phi_0;
-            if (!recorded_ah) res.outcome = (d.r_wall <= 1e-6 && d.min_Gam > 0.5) ? "Dispersal" : "Unresolved";
+            // If evolved cleanly past bounce with no AH and weak gravity (min_Gam > 0.7), classify as Dispersal
+            if (!recorded_ah) res.outcome = (d.min_Gam > 0.75 && res.min_Gam > 0.65) ? "Dispersal" : "Unresolved";
         }
     }
     res.t_end = levels[0].t;
@@ -1133,6 +1311,7 @@ static bool parse_line(const std::string& line, Params& p) {
         else if (k == "Gamma_phi") p.Gamma_phi = std::stod(v);
         else if (k == "slicing") p.slicing = std::stoi(v);
         else if (k == "n_bm") p.n_bm = std::stod(v);
+        else if (k == "fluid_hrsc") p.fluid_hrsc = std::stoi(v);
         else if (k == "init_mode") p.init_mode = std::stoi(v);
         else if (k == "alpha_sc") p.alpha_sc = std::stod(v);
         else if (k == "tmax") p.tmax = std::stod(v);

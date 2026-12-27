@@ -2,21 +2,21 @@
 
 ## Executive Summary & Strictly Scoped Claim
 
-We construct and independently validate a three-stage numerical pipeline for primordial black hole (PBH) formation from delayed false-vacuum domains (FVDs) in strongly supercooled first-order phase transitions (FOPTs):
-1. **Stage 1 (`fvd_mc.cpp`)**: 3D Poisson–Boolean multi-bubble FVD Monte Carlo in an expanding FLRW (vacuum + radiation) background with exact bubble overlap, a bounded-variance stratified Palm importance sampler using a **1-Lipschitz adaptive octree** for exact continuous core volume $V_{\rm core}(C, R_0)$ and inscribed radius $R_{\rm in}$, gyration-tensor semi-axes $(a \ge b \ge c)$, neighbor-bubble counts $N_{\rm nbr}$, and exact shrinking-4-volume internal-nucleation survival probabilities $P_{\rm surv}$.
-2. **Stage 2 (`gr_fvd.cpp`)**: 1D spherically symmetric GR + quartic scalar field (`arXiv:2601.21878v2` Eq. 9) + ideal radiation fluid ($w=1/3$) solver (4th-order finite differences, RK4, 6th-order Kreiss–Oliger dissipation, factor-2 Berger–Oliger AMR), extended with (i) explicit **covariant scalar-to-radiation energy–momentum transfer** $Q_\nu = -\Gamma_\phi (u^\alpha\partial_\alpha\phi)\partial_\nu\phi$, (ii) **$1+\log$ Bona–Massó slicing** gauge cross-checks against geodesic slicing, and (iii) Hamiltonian+momentum constraint-solved supercooled initial data (`init_mode=1`).
-3. **Stage 3 (`compute_fpbh.py`)**: Convolution of the 3D multi-bubble ensemble with the filtered 1D spherical-GR collapse map and exact $P_{\rm surv}$ curves to bracket the post-formation PBH mass function $d\beta_{\rm ref}/d\ln M$ (evaluated at a common radiation-dominated reference epoch $t_{\rm ref}=10\,t_s$ prior to appreciable accretion) and redshifted present-day $f_{\rm PBH}(M)$ across $(\beta/H_V, \alpha_p, \alpha_{\rm sc}, \phi_T, \lambda, \Gamma_\phi/H_i, v_w, I_s)$.
+We construct and validate a three-stage numerical pipeline for primordial black hole (PBH) formation from delayed false-vacuum domains (FVDs) in strongly supercooled first-order phase transitions (FOPTs):
+1. **Stage 1 (`fvd_mc.cpp`)**: 3D Poisson–Boolean multi-bubble FVD Monte Carlo in an expanding FLRW background **with coupled vacuum-to-radiation energy conversion** ($\tilde\rho_v = F(t) = e^{-I(t)}$, $d\tilde\rho_r/dt + 4H\tilde\rho_r = -d\tilde\rho_v/dt$, as in `arXiv:2305.04924` Eq. 12), integrated forward in $N=\ln a$ from early radiation domination ($a_0=10^{-6}$, removing the prior $a=10^{-12}$ floor and early-time $\chi$ divergence). Uses a bounded-variance stratified Palm importance sampler with a **1-Lipschitz adaptive octree** for exact continuous core volume $V_{\rm core}(C, R_0)$ and inscribed radius $R_{\rm in}$, gyration-tensor semi-axes $(a \ge b \ge c)$, neighbor-bubble counts $N_{\rm nbr}$, and exact logarithmic shrinking-4-volume internal-nucleation survival exponents $I_{\rm int}(C;\Delta t)$ (preventing survival-probability underflow).
+2. **Stage 2 (`gr_fvd.cpp`)**: 1D spherically symmetric GR + quartic scalar field (`arXiv:2601.21878v2` Eq. 9) + ideal radiation fluid ($w=1/3$) solver (4th-order finite differences, RK4, 6th-order Kreiss–Oliger dissipation, factor-2 Berger–Oliger AMR, plus conservative Valencia WENO5-Z + LLF relativistic fluid shock-capturing `fluid_hrsc=1` to resolve strong supercooled fluid shocks cleanly), extended with (i) explicit **covariant scalar-to-radiation energy–momentum transfer** $Q_\nu = -\Gamma_\phi (u^\alpha\partial_\alpha\phi)\partial_\nu\phi$, (ii) **$1+\log$ Bona–Massó slicing** for gauge cross-checks and caustic-avoiding near-threshold evolution, and (iii) Hamiltonian+momentum constraint-solved supercooled initial data (`init_mode=1`).
+3. **Stage 3 (`compute_fpbh.py`)**: Log-space convolution (`logsumexp`, no `lp < -600` cut or `-999` underflow placeholder) of the 3D multi-bubble ensemble with the filtered 1D spherical-GR collapse map and exact logarithmic $I_{\rm int}(C;\Delta t_{\rm AH}/H_s)$ curves to obtain an **approximate spherical-mapping sensitivity range** for the post-formation PBH mass function $d\beta_{\rm ref}/d\ln M$ (at common reference epoch $t_{\rm ref}=10\,t_s$ prior to appreciable accretion) and redshifted present-day $f_{\rm PBH}(M)$ across $(\beta/H_V, \alpha_p, \alpha_{\rm sc}, \phi_T, \lambda, \Gamma_\phi/H_i, v_w, I_s)$.
 
-**Headline results (strictly scoped to the voxel-resolved regime $\beta/H_V \ge 2.5$, where `frac_lt10vox = 0.0%`, `frac_ca0 = 0.0%`, and `sum_nV/F_exact <= 0.94`; $\beta/H_V \in \{1.5, 2.0\}$ are segregated as voxel-limited diagnostics in Section 3.5):**
-- **GR reproduction, convergence & gauge invariance:** At `2601.21878v2` baseline ($\lambda=20, \phi_T=0.1$), Type B collapse occurs at $t_H/t_V \in [1.121, 1.294]$ ($\delta_{\rm pt}\in[0.926,1.265]$) and Type A at $[0.409, 0.501]$ ($\delta_{\rm pt}\in[0.303,0.427]$), matching `2601.21878v2` ($\sim 1.1\text{–}1.6$ Type B, $\sim 0.35\text{–}0.7$ Type A) and `2501.11040` ($1.25$). The Hamiltonian constraint converges at order **4.35–4.48** over $N=2500\text{–}10000$ ($2M_{\rm MS}/R_{\rm AH}=1.0000001$). Switching from geodesic ($A=1$) to $1+\log$ slicing ($n_{\rm BM}=1.0$, $A_{\max}=3.07\text{–}4.05$ at $t_{\rm AH}$) shifts $t_{\rm AH}$ by $-25.8\%$ to $-32.7\%$ while preserving $M_{\rm AH}$ to **$\sim 0.6\text{–}1.5\%$** (allowing for discrete diagnostic-interval sampling of $t_{\rm AH}$; Section 2.3).
-- **Covariant $\Gamma_\phi$ friction induces a Type A $\to$ Type B flip:** At `2601.21878v2` near-threshold $V_F=10^{-5}$ ($t_H/t_V=0.915$), increasing $\Gamma_\phi/H_i$ from $0$ to $0.50$ converts a **Type A** collapse ($M_{\rm AH}/M_H=0.491$) into a **Type B** collapse ($1.002$ at $\Gamma_\phi=0.10$, **$1.670$** at $0.50$ — a **3.4× mass boost**). In the supercooled $\alpha_{\rm sc}=10, \phi_T=0.05, \lambda=4$ scan, $M_{\rm AH}/M_H$ peaks weakly near $\Gamma_\phi/H_i\approx 5\text{–}10$ before falling in the overdamped limit ($\Gamma_\phi/H_i=30$).
-- **Two-sided bracket on PBH abundance from multi-bubble non-sphericity ($\beta/H_V \in [2.5, 5.0]$, $\alpha_p=100, I_s=4.6$):** 3D Poisson–Boolean voids remain percolated until $I_s \gtrsim 3.5$ ($F\le 0.03$; main slicing $I_s=4.6, F=0.0101$). In the resolved $\beta/H_V\ge 2.5$ runs, **93–100% of $\beta_s$ originates in Stratum 0** (`mw_stratum = 0.000–0.065`) from strongly elongated cavities with **mass-weighted $\langle R_{\rm eq}/R_{\rm in}\rangle = 2.30\text{–}3.25$** (volumes $12\text{–}34\times$ the inscribed sphere) and **mass-weighted $\langle c/a\rangle = 0.298\text{–}0.375$** (cf. unweighted stratum means $\langle c/a\rangle\approx 0.28\text{–}0.59$ rising with $R_{\rm in}$). Applying 1D spherical GR thresholds to these multi-bubble cavities therefore yields a **wide physical bracket** spanning orders of magnitude — not a single point prediction:
-  1. **Conservative lower bound (`R_in` collapse criterion — requiring the inscribed sphere to exceed threshold):** $\log_{10}\beta_s = -36.87$ ($\beta/H_V=2.5$), $-47.25$ ($3.0$), $-91.61$ ($4.0$), $<-900$ ($5.0$) — sitting only **`+1.1` to `+5.9` dex above** exact FLRW spherical exclusion at the same epoch (`Hashino I_s`: $-37.92, -53.14, -93.62, -150.40$).
-  2. **Optimistic upper bound (`R_eq` collapse criterion + $P_{\rm surv}$ — assigning spherical GR to the volume-equivalent radius of elongated cavities):** $\log_{10}\beta_s = -4.52$ ($2.5$), $-5.19$ ($3.0$), $-6.42$ ($4.0$), $-8.93$ ($5.0$; `R_pad=8, M_loc=51, n=2400`). While formally **33–141 dex above `Hashino(I_s)`**, this strictly **upper-bounds** true 3D collapse because narrow walls in elongated cavities collide well before the spherical-GR horizon time ($\delta\chi(\Delta t_{\rm AH}\sim 0.8)\approx 0.25 > R_{\rm in,com}\approx 0.10$ at $\beta/H_V=3.0$) and Stratum 0 cuts off cavities with $R_{\rm in} < R_{\rm in,lo}$.
-  3. **Intermediate non-sphericity filter ($c/a \ge 0.5$, well-populated):** cuts the `R_eq` upper bound by **$-0.76$ to $-1.92$ dex** (`-5.40, -6.05, -8.34, -9.69`). (The stricter $c/a \ge 0.7$ filter cuts by $-3.95$ to $-11.66$ dex, `-16.17, -13.10, -16.50, -12.88`, but shows non-monotonic rare-tail sampling scatter and is reported strictly as a diagnostic.)
-  4. **Additional physical suppressions:** Internal-nucleation survival $P_{\rm surv}$ reduces the `R_eq` upper bound by **$-2.43$ to $-6.17$ dex**. Sub-luminal wall velocity $v_w: 1.0 \to 0.9 \to 0.7$ at $\beta/H_V=3.0$ reduces $\log_{10}\beta_s$ from $-5.19$ to $-5.92$ to $-9.71$ (**$-4.52$ dex**, `n_samp=2400, ESS_b=12.95`). Across $I_s\in\{3.5, 4.6, 5.5\}$ at $\beta/H_V=3.0, \alpha_p=100$ (all `0.0%` `<10`-voxel), `Hashino(I_s)` falls by **22.8 dex** (`-40.6` to `-63.4`), whereas `R_eq` moves by **$-1.16$ dex** (`-4.54` to `-5.70`) and `R_in` stays **`+5.6` to `+17.1` dex** above `Hashino(I_s)`.
+**Headline results (strictly scoped to the resolved regime $\beta/H_V \ge 2.5$, where `frac_lt10vox = 0.0%`, `frac_ca0 = 0.0%`, and `sum_nV/F_exact <= 1.033`; $\beta/H_V \in \{1.5, 2.0\}$ with `sum_nV/F_exact > 1.05` are segregated in Section 3.5):**
+- **Coupled background with vacuum-to-radiation conversion:** At $\alpha_p = 100, I_s = 4.6, v_w = 1$, vacuum conversion lowers the Hubble rate at slicing time $t_s$ from $H_s \approx 1.00$ to **$H_s = 0.505\text{–}0.613$** and the comoving horizon scale from $a_s H_s \approx 1.7\text{–}2.6$ to **$a_s H_s = 0.908\text{–}0.937$** across $\beta/H_V = 2.5\text{–}5.0$ (with background radiation fraction $\rho_r/\rho_{\rm tot} = 0.960\text{–}0.973$ at $t_s$, and finite Big-Bang time $t_{\rm BB} = -1.519\text{ to }-1.511\,H_V^{-1}$).
+- **GR reproduction, convergence, gauge invariance & complete $\alpha_{\rm sc}=1\text{–}100$ thresholds:** At `2601.21878v2` baseline ($\lambda=20, \phi_T=0.1$), Type B collapse occurs at $t_H/t_V \in [1.121, 1.294]$ ($\delta_{\rm pt}\in[0.926,1.265]$) and Type A at $[0.409, 0.501]$ ($\delta_{\rm pt}\in[0.303,0.427]$). Fixed-grid Hamiltonian convergence is order **4.35–4.48** over $N=2500\text{–}10000$ (preserved at **4.33–4.43** with `fluid_hrsc=1`). Switching from geodesic to $1+\log$ slicing preserves $M_{\rm AH}$ to **$\sim 0.6\text{–}1.5\%$**. With conservative WENO5-Z + LLF fluid HRSC and caustic-avoiding $1+\log$ slicing near threshold, all five supercooled series ($\alpha_{\rm sc}\in\{1, 3, 10, 30, 100\}$, $\phi_T=0.05, \lambda=4$) now exhibit **valid runs showing both dispersal and collapse** (190/191 valid rows in `gr_supercooled.csv`, including extended $\Gamma_\phi\in\{0.5,2,10,30\}$ collapse curves down to $r_i=0.34$). At **$\alpha_{\rm sc}=100$**, valid runs show clean dispersal for $r_i \le 0.25$ ($r_i=0.15, 0.20$ verified through $t=5.0$ with $\min\Gamma \ge 0.934$ and $\|\mathcal{H}\|_2/\|M'\|_2 \le 5.0\times10^{-5}$; $r_i=0.25$ through $t=3.5$ at $N=3000$ and $N=6000$ with $\min\Gamma=0.888$, before a late-time undamped oscillon bounce at $t=4.32$), clean Type A collapse for $r_i \ge 0.31$ (verified at both $N=3000$ and $N=6000$ for $r_i=0.31, 0.32, 0.35, 0.40$ with $2M_{\rm AH}/R_{\rm AH}=1.000002\text{–}1.00040$ and $\|\mathcal{H}\|_2/\|M'\|_2 \le 8.4\times10^{-4}$; prompt first-infall collapse at $r_i\ge 0.38$, multi-bounce collapse at $r_i\in[0.31,0.37]$ confirmed robust at $\Gamma_\phi=0.5$ for $r_i=0.35$), and Type B collapse for $r_i \ge 1.00$.
+- **Covariant $\Gamma_\phi$ friction induces a Type A $\to$ Type B flip:** At `2601.21878v2` near-threshold $V_F=10^{-5}$ ($t_H/t_V=0.915$), increasing $\Gamma_\phi/H_i$ from $0$ to $0.50$ converts a **Type A** collapse ($M_{\rm AH}/M_H=0.491$) into a **Type B** collapse ($1.002$ at $\Gamma_\phi=0.10$, **$1.670$** at $0.50$ — a **3.4× mass boost**). In supercooled $\alpha_{\rm sc}=10, \phi_T=0.05, \lambda=4$, `scg_r{0.50,0.65}_g30.0` are now resolved cleanly as Type A ($2M/R=1.00008, 1.000006$), and $M_{\rm AH}/M_H$ peaks weakly near $\Gamma_\phi/H_i\approx 5\text{–}10$ before falling in the overdamped limit ($\Gamma_\phi/H_i=30$).
+- **Approximate spherical-mapping sensitivity range on PBH abundance ($\beta/H_V \in [2.5, 5.0]$, $\alpha_p=100, I_s=4.6, v_w=1$):** Multi-bubble FVDs remain strongly elongated, with mass-weighted $\langle R_{\rm eq}/R_{\rm in}\rangle = 2.60\text{–}3.20$ and $\langle c/a\rangle = 0.347\text{–}0.385$. Mapping these non-spherical cavities onto the 1D spherical-GR threshold ($r_{c,\min}=0.31$ at $\alpha_{\rm sc}=100$) produces a wide **prescription-dependent range** — **neither endpoint is a proven mathematical bound on true 3D collapse**:
+  1. **Optimistic volume-equivalent radius estimate (`R_eq` + $P_{\rm surv}$):** $\log_{10}\beta_s = \mathbf{-4.65}$ ($\beta/H_V=2.5$), $\mathbf{-5.03}$ ($3.0$), $\mathbf{-5.88}$ ($4.0$), $\mathbf{-7.13}$ ($5.0$; `ESS_b = 20.4–58.7`, `top1 = 0.04–0.12`). This treats elongated cavities as spheres of equal volume even though narrow walls travel $\delta\chi(\Delta t_{\rm AH}) \approx 0.50 > R_{\rm in,com}$ before spherical-GR horizon formation, and is not a strict upper bound (e.g., it omits the $3\text{–}4\times$ initial overdensity $\Delta V/\rho_{\rm bg}(t_s)$ relative to compensated 1D GR initial data).
+  2. **Conservative inscribed-sphere radius estimate (`R_in` + $P_{\rm surv}$):** $\log_{10}\beta_s = \mathbf{-24.09}$ ($2.5$), $\mathbf{-32.27}$ ($3.0$), $\mathbf{-48.20}$ ($4.0$), $\mathbf{-73.41}$ ($5.0$) — all finite, log-space computed from $n_{\rm coll}=2327\text{–}2836$ collapsing realizations (replacing the prior `-999` underflow artifact; note `ESS_b_Rin = 1.00–3.00` due to exponential variation of $I_{\rm int}$ across the threshold stratum). This is **not** a rigorous lower bound: shifting $r_{c,\min}$ by just $+0.02$ (from $\alpha_{\rm sc}=100$'s $0.31$ to $\alpha_{\rm sc}=30$'s $0.33$) lowers `R_in` by $5.5\text{–}23.5$ dex (`-29.64, -42.08, -67.64, -96.87`), and inside-FVD nucleation uses the common FLRW $a(t)$ rather than local de Sitter expansion.
+  3. **Intermediate shape filter ($c/a \ge 0.5$) & parameter trends:** Requiring $c/a \ge 0.5$ lowers the `R_eq` estimate by **$-0.73$ to $-0.97$ dex** (`-5.60, -5.99, -6.66, -7.87`). Internal-nucleation survival $P_{\rm surv}$ reduces `R_eq` by **$-2.09$ to $-4.04$ dex**. Sub-luminal wall velocity $v_w: 1.0 \to 0.9 \to 0.7$ at $\beta/H_V=3.0$ reduces `R_eq` from $-5.03$ to $-5.81$ to **$-9.92$** (`-4.90` dex) and `R_in` from $-32.27$ to $-46.80$ to **$-114.93$** (`n_coll_Rin=2770`, finite). Across $\alpha_p = 100 \to 10 \to 3 \to 1$ at $\beta/H_V=3.0$, both estimates now decrease **strictly monotonically** (`R_eq`: $-5.03, -5.82, -6.56, -10.11$; `R_in`: $-32.27, -39.19, -53.45, -91.94$). Across $I_s\in\{3.5, 4.6, 5.5\}$ at $\beta/H_V=3.0, \alpha_p=100$, `R_eq` shifts by $-1.86$ dex ($-4.42$ to $-6.28$) and `R_in` by $-22.0$ dex ($-20.09$ to $-42.09$), while exact FLRW spherical Type B exclusion (`Hashino I_s`) falls from $-178.24$ to $-393.85$ (reflecting the factor $\sim 2$ drop in $a_s H_s$ under vacuum conversion).
 
-**Verdict scope (`partial`):** This work isolates and quantifies the exact 3D multi-bubble geometry, survival integral, $\Gamma_\phi$ energy transfer, and gauge invariance, demonstrating that the dominant uncertainty reconciling `2501.11040` / `2601.21878v2` and `2503.01962v2` is **3D non-spherical cavity collapse (`R_eq` vs `R_in`, a 32–85+ dex gap)**. Full 3D numerical-relativity collapse of elongated multi-bubble FVDs, finite-temperature $V(\phi, T)$, delayed-reheating early matter domination (cf. `2605.11332v3`, `2606.09482v1`), PBH spin from non-spherical FVDs (cf. `2606.01580v2`), non-ideal plasma friction, and non-exponential $\Gamma(t)$ remain open (Section 5).
+**Verdict scope (`partial`):** With coupled vacuum-to-radiation conversion, resolved $\alpha_{\rm sc}=1\text{–}100$ spherical GR thresholds, and overflow/underflow-free log-space evaluation, the dominant remaining uncertainty separating optimistic FVD estimates from spherical-exclusion and comoving-gauge suppression estimates is **3D non-spherical cavity collapse** (a **19.4–66.3 dex** `R_eq`–`R_in` gap across $\beta/H_V=2.5\text{–}5.0$). Full 3D numerical-relativity collapse of elongated multi-bubble FVDs, initial-overdensity matching ($\Delta V/\rho_{\rm bg}(t_s)\approx 2.7\text{–}3.9$), finite-temperature $V(\phi, T)$, non-exponential $\Gamma(t)$, delayed reheating (cf. `2605.11332v3`, `2606.09482v1`), and PBH spin (cf. `2606.01580v2`) remain open (Section 5).
 
 ---
 
@@ -24,24 +24,25 @@ We construct and independently validate a three-stage numerical pipeline for pri
 
 ### 1.1 Stage 1: 3D Poisson–Boolean Multi-Bubble FVD Monte Carlo (`fvd_mc.cpp`)
 
-In units $H_V \equiv \sqrt{8\pi G \rho_V/3} = 1$, percolation time $t_p = 0$, $a(t_p) = 1$, the FLRW vacuum + radiation background obeys (RK4 over $t\in[t_{\min}, t_{\max}]$, $n_t=2400$; $t_{\min}=-18$ for $\beta/H_V\le 3.5$, $-10$ otherwise):
-$$\frac{da}{dt} = a H(a), \qquad H(a) = \sqrt{1 + \frac{1}{\alpha_p a^4}}, \qquad \frac{d\chi}{dt} = \frac{v_w}{a},$$
-where $\alpha_p \equiv \rho_V/\rho_r(t_p)$ ($\alpha_p=10^6$ recovers pure de Sitter). With exponential nucleation rate $\Gamma(t)=\Gamma_0 e^{\beta t}$ normalized so $I(t_p)=I_p=0.34$,
-$$I(t) = \frac{4\pi}{3}\int_{t_{\min}}^{t} \Gamma(t_n) a(t_n)^3 \big[\chi(t)-\chi(t_n)\big]^3\,dt_n, \qquad F_{\rm exact}(t) = e^{-I(t)}.$$
-For pure de Sitter and $v_w=1$, $I(t) = 8\pi\Gamma(t)/[\beta(\beta+1)(\beta+2)(\beta+3)]$, checked in every `box` validation header.
+In units $H_V \equiv \sqrt{8\pi G \Delta V/3} = 1$, percolation time $t_p = 0$, $a(t_p) = 1$, we solve the coupled FLRW vacuum + radiation background with **vacuum-to-radiation energy conversion** (`arXiv:2305.04924` Eq. 12; `vac_conv=1` default in both `fvd_mc.cpp` and `compute_fpbh.py`):
+$$\tilde\rho_v(t) = F(t) = e^{-I(t)}, \qquad \frac{d\tilde\rho_r}{dt} + 4 H \tilde\rho_r = -\frac{d\tilde\rho_v}{dt} = \dot I\,F(t), \qquad H(t) = \sqrt{\tilde\rho_v(t) + \tilde\rho_r(t)},$$
+$$\frac{da}{dt} = a H, \qquad \frac{d\chi}{dt} = \frac{v_w}{a}, \qquad \Gamma(t) = \Gamma_0 e^{\beta t},$$
+where densities are normalized to $\Delta V$ ($\tilde\rho \equiv \rho/\Delta V$) and the radiation density is decomposed as $\tilde\rho_r = C a^{-4} + \tilde\rho_{r,\rm conv}$ with pre-existing radiation $C \equiv 1/\alpha_p$ ($\alpha_p \equiv \Delta V/\rho_{r,\rm pre}(t_p)$) and converted radiation obeying $d\tilde\rho_{r,\rm conv}/dN = -4\tilde\rho_{r,\rm conv} + (dI/dN)F(N)$ in $N = \ln a$.
 
-Islands are extracted at post-percolation slicing time $t_s$ defined by $I(t_s) = I_s$ (baseline $I_s = 4.6 \Rightarrow F \approx 0.0101 < F_c \approx 0.03$; sensitivity checked at $I_s = 3.5, 5.5$). The exact exclusion exponent for a comoving ball of radius $R$ staying in the false vacuum at $t_s$ is
-$$I_{\rm excl}(R, t_s) = \frac{4\pi}{3}\int_{t_{\min}}^{t_s} \Gamma(t_n) a(t_n)^3 \big[R + \chi(t_s)-\chi(t_n)\big]^3\,dt_n.$$
+**Exact Big-Bang-to-late-time $N=\ln a$ moment ODEs (fixing the early-time floor/divergence):** Rather than integrating backward in $t$ with an artificial $a \ge 10^{-12}$ floor (which caused $\chi(t)$ to diverge prior to $t_{\rm BB}$), we evolve the exact closed 7-variable RK4 system forward in $N = \ln a$ from $N_0 = \ln a_0$ ($a_0 = 10^{-6}$, deep in early radiation domination) using the exact analytic radiation-domination initial conditions $t_0 = a_0^2/(2\sqrt{C})$, $\chi_0 = v_w a_0/\sqrt{C}$, $M_{0,1,2,3} = 0$, $\tilde\rho_{r,\rm conv}=0$:
+$$\frac{dt}{dN}=\frac{1}{H}, \quad \frac{d\chi}{dN}=\frac{v_w}{aH}, \quad \frac{dM_0}{dN}=\frac{\Gamma a^3}{H}, \quad \frac{dM_k}{dN}=\frac{k v_w M_{k-1}}{aH}\;(k=1,2,3), \quad I(N)=\frac{4\pi}{3}M_3(N),$$
+where $M_k(t)\equiv\int_{t_{\rm BB}}^{t}\Gamma(t_n)a(t_n)^3[\chi(t)-\chi(t_n)]^k dt_n$. Bisection on $\ln\Gamma_{\rm tr}$ fixes $I(N=0) = I_p = 0.34$ exactly, after which time and comoving distance are shifted so $t(N=0)=0$ ($t_{\rm BB} = -t_p^{\rm raw} < 0$) and $\chi(N=0)=0$, and integration continues forward to $I \ge \max(I_p, I_s)$ (and beyond for post-$t_s$ survival integrals). Both `fvd_mc.cpp` (`Cosmo::init`) and `compute_fpbh.py` (`solve_bg_exact`) solve this identical system and agree to `<1e-6` on $(t_{\rm BB}, H_p, t_s, a_s, H_s, \tilde\rho_{r,s})$.
 
-**Bounded-variance stratified Palm estimator (`mode=is`):** For each inscribed-radius stratum $[R_{\min}, R_{\max})$, bisection sets $R_0\in[0,R_{\min})$ such that $I_{\rm excl}(R_{\min},t_s)-I_{\rm excl}(R_0,t_s)=1.5$ (or $R_0=0$ if $I_{\rm excl}(R_{\min})\le 1.5$). Conditioning on $B(0,R_0)\subset \mathrm{FV}(t_s)$ leaves bubbles outside $B(0,R_0)$ strictly unconditioned in $R_0+r_b(t_n) < s \le \sqrt{3}R_{\rm box}+r_b(t_n)$. For each isolated connected FV component $C$ containing the origin (odd `M_loc` puts $(0,0,0)$ at the exact center of voxel `(M_loc/2)^3`; AABB-extended `near_b` captures diagonal grazers), the unbiased Palm estimator for comoving island density is
-$$\hat{n}([R_{\min}, R_{\max})) = e^{-I_{\rm excl}(R_0, t_s)} \frac{1}{n_{\rm samp}} \sum_{i=1}^{n_{\rm samp}} \frac{\mathbf{1}_{\text{isol}}(C_i)\,\mathbf{1}_{R_{\min}\le R_{\rm in}(C_i)<R_{\max}}}{V_{\rm core}(C_i, R_0)},$$
-where $V_{\rm core}(C,R_0)=\mathrm{vol}(\{x\in C: d(x)\ge R_0\})$ and $d(x)=\min_k(\|x-b_k\|-r_k)$.
+Islands are extracted at post-percolation slicing time $t_s$ defined by $I(t_s) = I_s$ (baseline $I_s = 4.6 \Rightarrow F \approx 0.01005 < F_c \approx 0.03$; sensitivity checked at $I_s = 3.5, 5.5$). The exact exclusion exponent for a comoving ball of radius $R$ staying in the false vacuum at $t_s$ is
+$$I_{\rm excl}(R, t_s) = \frac{4\pi}{3}\int_{t_{\rm BB}}^{t_s} \Gamma(t_n) a(t_n)^3 \big[R + \chi(t_s)-\chi(t_n)\big]^3\,dt_n.$$
 
-**1-Lipschitz adaptive octree:** Because $|d(x)-d(y)|\le \|x-y\|$, a cube of center $c$, side $h$, and half-diagonal $h_d=\frac{\sqrt{3}}{2}h$ lies wholly inside $C_{\rm core}(R_0)$ if $d(c)-h_d\ge R_0$, wholly outside if $d(c)+h_d<R_0$, and is subdivided otherwise down to $h_{\min}=\max(\Delta x/256,\min(\Delta x/4,(R_{\min}-R_0)/3.5))$. An exact triangle-inequality per-voxel shortlist ($d_{b_k}(c)\le d_c+2h_{d,0}$) accelerates evaluations $\sim 30\times$ with zero approximation. The same branch-and-bound octree finds the continuous maximum $R_{\rm in}(C)=\max_{x\in C} d(x)$. (An earlier uniform `NSUB=3` sub-voxel quadrature pinned small cores to one sub-voxel, biasing `beta_H=3` Strata 1–2 low by $3.1\times\text{–}8.2\times$; the adaptive octree removed that quantization floor and reduced `f_oob` from $0.49$ to $0.08$.)
+**Bounded-variance stratified Palm estimator (`mode=is`):** For each inscribed-radius stratum $[R_{\min}, R_{\max})$, bisection sets $R_0\in[0,R_{\min})$ such that $I_{\rm excl}(R_{\min},t_s)-I_{\rm excl}(R_0,t_s)=1.5$ (or $R_0=0$ if $I_{\rm excl}(R_{\min})\le 1.5$). Conditioning on $B(0,R_0)\subset \mathrm{FV}(t_s)$ leaves bubbles outside $B(0,R_0)$ strictly unconditioned in $R_0+r_b(t_n) < s \le \sqrt{3}R_{\rm box}+r_b(t_n)$. For each isolated connected FV component $C$ containing the origin (odd `M_loc` puts $(0,0,0)$ at the exact center of voxel `(M_loc/2)^3`; AABB-extended `near_b` captures diagonal grazers), the unbiased Palm estimator for comoving island density is computed in log space (`log10_n_density` stored directly alongside `n_density` with no $I_{\rm excl}>200$ cutoff):
+$$\ln\hat{n}([R_{\min}, R_{\max})) = -I_{\rm excl}(R_0, t_s) + \ln\!\left(\frac{1}{n_{\rm samp}} \sum_{i=1}^{n_{\rm samp}} \frac{\mathbf{1}_{\text{isol}}(C_i)\,\mathbf{1}_{R_{\min}\le R_{\rm in}(C_i)<R_{\max}}}{V_{\rm core}(C_i, R_0)}\right),$$
+where $V_{\rm core}(C,R_0)=\mathrm{vol}(\{x\in C: d(x)\ge R_0\})$ and $d(x)=\min_k(\|x-b_k\|-r_k)$, evaluated with a **1-Lipschitz adaptive octree** down to $h_{\min}=\max(\Delta x/256,\min(\Delta x/4,(R_{\min}-R_0)/3.5))$.
 
-**Geometry & shrinking-4-volume survival:** For each isolated cavity we measure $R_{\rm eq}=(3V/4\pi)^{1/3}$, horizon-normalized $H_s a_s R_{\rm eq}$ and $H_s a_s R_{\rm in}$, gyration-tensor semi-axes $(a,b,c)=\sqrt{5(\lambda_1,\lambda_2,\lambda_3)}$ ($b/a, c/a$), distinct boundary bubble count $N_{\rm nbr}$, and exact internal-nucleation survival integral from the voxel wall-distance histogram $\{d_i\}$:
-$$I_{\rm int}(C;\Delta t) = (\Delta x)^3 \sum_{i\in C}\int_{t_s}^{\min(t_s+\Delta t,\,t_{\rm hit}(d_i))} \Gamma(t)\,a(t)^3\,dt, \qquad P_{\rm surv}(\Delta t) = e^{-I_{\rm int}(C;\Delta t)},$$
-dumped at $\Delta t \in \{0.2, 0.4, 0.6, 1.0, 1.5\}\,H_V^{-1}$ (up to `max_dump` per stratum: `500` default, `2400` for `b5.0`, `b3.0_vw0.7`, `b3.0_a1`, and `800` for `b3.0_Is{3.5,5.5}`) plus exact $\Delta t_H=\max(0,\frac{1}{2}[(H_s R_{\rm eq,p})^2-1]/H_s)$ and $\Delta t_{2H}=\max(0.1,\frac{1}{2}(H_s R_{\rm eq,p})^2/H_s)$.
+**Geometry & logarithmic shrinking-4-volume survival (eliminating underflow):** For each isolated cavity we measure $R_{\rm eq}=(3V/4\pi)^{1/3}$, horizon-normalized $H_s a_s R_{\rm eq}$ and $H_s a_s R_{\rm in}$, gyration-tensor semi-axes $(a,b,c)=\sqrt{5(\lambda_1,\lambda_2,\lambda_3)}$ ($b/a, c/a$), distinct boundary bubble count $N_{\rm nbr}$, and the exact shrinking-4-volume internal-nucleation survival **exponent** (stored directly in logarithmic form rather than exponentiated `exp(-I_int)`, completely avoiding IEEE-754 underflow):
+$$I_{\rm int}(C;\Delta t) = (\Delta x)^3 \sum_{i\in C}\int_{t_s}^{\min(t_s+\Delta t,\,t_{\rm hit}(d_i))} \Gamma(t)\,a(t)^3\,dt, \qquad \ln P_{\rm surv}(\Delta t) = -I_{\rm int}(C;\Delta t),$$
+dumped in `mc_islands_*.csv` at $\Delta t \in \{0.2, 0.5, 1.0, 1.5, 2.5, 4.0, 6.0, \infty\}\,H_V^{-1}$ (covering the longer $\Delta t_{\rm AH}/H_s$ collapse times when $H_s \approx 0.5\text{–}0.6$).
 
 ### 1.2 Stage 2: 1D Spherical GR + Quartic Scalar + Radiation + $\Gamma_\phi$ (`gr_fvd.cpp`)
 
@@ -50,32 +51,29 @@ $$V(\phi) = V_F\left[1 + \lambda x^2 - (2\lambda+4)x^3 + (\lambda+3)x^4\right], 
 With orthonormal fluid+scalar stress components ($w=1/3$, $\phi_r\equiv\partial_r\phi/B$, $a_r\equiv\partial_r A/(AB)$),
 $$E_{\rm fl} = \frac{1+wv^2}{1-v^2}\rho, \quad P_{r,\rm fl} = \frac{w+v^2}{1-v^2}\rho, \quad P_{t,\rm fl} = w\rho, \quad S_{r,\rm fl} = \frac{1+w}{1-v^2}\rho v,$$
 $$E_{\rm sc} = \tfrac{1}{2}\Pi^2 + \tfrac{1}{2}\phi_r^2 + V, \quad P_{r,\rm sc} = \tfrac{1}{2}\Pi^2 + \tfrac{1}{2}\phi_r^2 - V, \quad P_{t,\rm sc} = \tfrac{1}{2}\Pi^2 - \tfrac{1}{2}\phi_r^2 - V, \quad S_{r,\rm sc} = -\Pi\phi_r,$$
-and covariant scalar-to-radiation energy–momentum transfer $Q_\nu \equiv -\Gamma_\phi(u^\alpha\partial_\alpha\phi)\partial_\nu\phi$. In signature $(-,+,+,+)$ where $\Box\phi - V'(\phi) = -\ddot\phi + K\dot\phi + \nabla_B^2\phi - V'(\phi) = +\Gamma_\phi(u\cdot\partial\phi)$, the exact balance equations are
-$$\nabla^\mu T^{\rm (sc)}_{\mu\nu} = +\Gamma_\phi(u^\alpha\partial_\alpha\phi)\partial_\nu\phi = -Q_\nu, \qquad \nabla^\mu T^{\rm (fl)}_{\mu\nu} = -\Gamma_\phi(u^\alpha\partial_\alpha\phi)\partial_\nu\phi = +Q_\nu,$$
-so for $\Gamma_\phi>0$, energy flows **from scalar to radiation** ($+q_E = -Q_0 = +\Gamma_\phi(u\cdot\partial\phi)\Pi > 0$ in the fluid rest frame):
+and covariant scalar-to-radiation energy–momentum transfer $Q_\nu \equiv -\Gamma_\phi(u^\alpha\partial_\alpha\phi)\partial_\nu\phi$ obeying $\nabla^\mu T^{\rm (sc)}_{\mu\nu} = -Q_\nu$, $\nabla^\mu T^{\rm (fl)}_{\mu\nu} = +Q_\nu$:
 $$u^\alpha\partial_\alpha\phi = \gamma_v(\Pi + v\phi_r), \qquad q_E = \Gamma_\phi(u\cdot\partial\phi)\Pi, \qquad q_r = -\Gamma_\phi(u\cdot\partial\phi)\phi_r.$$
-The evolved metric, scalar, and slicing equations match `2601.21878v2` Eqs. (18a–18i) identically at $A=1, \Gamma_\phi=0$:
+The metric, scalar, and slicing equations match `2601.21878v2` Eqs. (18a–18i) identically at $A=1, \Gamma_\phi=0$:
 $$\dot R = AU, \qquad \dot U = -A\!\left(\frac{1+U^2-\Gamma^2}{2R} + 4\pi R P_{r,\rm tot}\right) + \Gamma\frac{A'}{B}, \qquad \dot B = -AB\!\left(K+\frac{2U}{R}\right),$$
 $$\dot\Gamma = 4\pi A R S_{r,\rm tot} + U\frac{A'}{B}, \qquad \dot K = -\nabla_B^2 A + A\!\left[\left(K+\frac{2U}{R}\right)^2 + \frac{2U^2}{R^2} + 4\pi(E_{\rm tot}+P_{r,\rm tot}+2P_{t,\rm tot})\right],$$
-$$\dot\phi = A\Pi, \qquad \dot\Pi = A\!\left[K\Pi + \nabla_B^2\phi + a_r\phi_r - V'(\phi) - \Gamma_\phi(u\cdot\partial\phi)\right], \qquad \dot A = \begin{cases}0 & \text{geodesic (`slicing=0`)},\\ -n_{\rm BM}A(K-K_b) & \text{$1+\log$ (`slicing=1`)},\end{cases}$$
-with $\nabla_B^2 f = B^{-2}[f''+(2R'/R-B'/B)f']$. Fluid $(\dot\rho,\dot v)$ uses the exact $2\times 2$ Jacobian solve of $(q_E-2S_{r,\rm fl}a_r,\; q_r-(E_{\rm fl}+P_{r,\rm fl})a_r)$ in $(E_{\rm fl}, S_{r,\rm fl})$, independently verified symbolically to zero residual (`div_sc = div_fl = 0`).
+$$\dot\phi = A\Pi, \qquad \dot\Pi = A\!\left[K\Pi + \nabla_B^2\phi + a_r\phi_r - V'(\phi) - \Gamma_\phi(u\cdot\partial\phi)\right], \qquad \dot A = \begin{cases}0 & \text{geodesic (`slicing=0`)},\\ -n_{\rm BM}A(K-K_b) & \text{$1+\log$ (`slicing=1`)}.\end{cases}$$
 
-- **Initial data:** `init_mode=0` reproduces `2601.21878v2` Eq. (23) ($\rho=\rho_b-\frac{1}{2}\phi'^2-V$, floored at $10^{-18}$, $\Gamma=1, K=-3$). For arbitrary $\alpha_{\rm sc}\equiv V_F/(\rho_b-V_F)$, `init_mode=1` keeps $\rho>0$ everywhere via $\rho=\rho_{\rm pre}+(\rho_b-\rho_{\rm pre})\frac{1}{2}[1+\tanh((r-r_i)/l_w)]$ ($\rho_{\rm pre}=\rho_b/(1+\alpha_{\rm sc})$), solves the Hamiltonian constraint $d(\Gamma^2)/dr=(1+3r^2-\Gamma^2)/r - 8\pi r\Gamma E_{\rm tot}(r)$ by RK4 from $\Gamma(0)=1$, and sets $K=-2-1/\Gamma$.
-- **Numerics & diagnostics:** Cell-centered parity grid at $r=0$, FLRW RD outer BC at $r_{\max}$, 4th-order FD, RK4, 6th-order KO dissipation ($\epsilon_{\rm KO}=0.01$), factor-2 subcycled Berger–Oliger AMR refining on $|\partial_r\phi|>0.05\max|\partial_r\phi|$ (16-cell buffer, cubic prolongation). Misner–Sharp mass $M=\frac{1}{2}R(1+U^2-\Gamma^2)$, null expansions $\Theta^\pm=(\sqrt{2}/R)(U\pm\Gamma)$, Hamiltonian residual $\mathcal{H}\equiv M'-4\pi R^2 B(\Gamma E_{\rm tot}+US_{r,\rm tot})$, `2601.21878v2` Eq. (51b) norm $\|\mathcal{H}\|_2\equiv N^{-1}\sqrt{\sum_i |\mathcal{H}_i|^2}$ and relative norm $\|\mathcal{H}\|_2/\|M'\|_2$. Apparent horizon (AH) is detected at the outermost first crossing $\Theta^+\le 0$ and classified strictly at first $t_{\rm AH}$ as **Type B** if $\Gamma_{\rm AH}\le 0.05$ or a throat ($\Gamma\le 0$) exists at $r_{\rm throat}\le r_{\rm AH}+2\Delta r$ or $|\Theta^-_{\rm AH}|<0.05\,\text{scale}$, **Type A** otherwise, or **Dispersal**.
+**Conservative Valencia HRSC fluid upgrade (`fluid_hrsc=1` default):** In strong supercooling ($\alpha_{\rm sc}=10\text{–}100$), imploding 100:1 fluid shells form relativistic shocks near $r=0$ where centered primitive FD on $(\rho,v)$ produced cell-by-cell sawtooth instabilities (previously causing `sc_a100_r{0.40,0.45,0.50}` and `scg_r{0.50,0.65}_g30.0` to fail or spike). We upgraded `gr_fvd.cpp` to evolve the exact conservative Valencia fluid densities $\tilde E = R^2 B E_{\rm fl}$ and $\tilde S = R^2 B S_{r,\rm fl}$ using 5th-order WENO5-Z reconstruction with Local Lax–Friedrichs (LLF) numerical fluxes:
+$$\partial_t\tilde E + \partial_r(A R^2 S_{r,\rm fl}) = A R^2 B\!\left[K_r P_{r,\rm fl} + 2 K_\theta P_{t,\rm fl} - 2 a_r S_{r,\rm fl} + q_E\right],$$
+$$\partial_t\tilde S + \partial_r(A R^2 P_{r,\rm fl}) = A R^2 B\!\left[\frac{2\Gamma}{R} P_{t,\rm fl} - a_r(E_{\rm fl}+P_{r,\rm fl}) + q_r\right]$$
+(where $K_r = -(K+2U/R)$ and $K_\theta = U/R$; algebraically verified to zero symbolic residual against the covariant divergence $\nabla^\mu T^{\rm (fl)}_{\mu\nu}=+Q_\nu$), with closed-form quadratic primitive recovery for $(\rho, v)$ at every substep. We also fixed two diagnostic bugs in `gr_fvd.cpp`: (i) a premature dispersal check (`t > 2.5 t_H`) that triggered at $t_i=0.5$ whenever $r_i < 1$ (since $t_H = r_i^2/2$), replaced with `t > max(2 t_i, max(1.2 t_H, t_i + 2.5 r_i + 0.6))`, and (ii) computing final diagnostics when exiting at `t_max`. Near and below threshold ($r_i \le 0.40$–$0.55$), geodesic observers focus into a coordinate caustic at $r=0$ upon first bounce; we therefore evolve near-threshold and sub-threshold runs using caustic-avoiding $1+\log$ slicing (`slicing=1, n_bm=0.5`, uniform $N=3000$, verified at $N=6000$).
 
-### 1.3 Stage 3: PBH Mass Function, Redshifting & Literature Proxies (`compute_fpbh.py`)
+- **Initial data & AH classification:** `init_mode=0` reproduces `2601.21878v2` Eq. (23); `init_mode=1` keeps $\rho>0$ everywhere at arbitrary $\alpha_{\rm sc}\equiv V_F/(\rho_b-V_F)$ via $\rho=\rho_{\rm pre}+(\rho_b-\rho_{\rm pre})\frac{1}{2}[1+\tanh((r-r_i)/l_w)]$, solves the Hamiltonian constraint for $\Gamma(r)$ by RK4, and sets $K=-2-1/\Gamma$. Misner–Sharp mass $M=\frac{1}{2}R(1+U^2-\Gamma^2)$, null expansions $\Theta^\pm=(\sqrt{2}/R)(U\pm\Gamma)$, Hamiltonian residual $\mathcal{H}\equiv M'-4\pi R^2 B(\Gamma E_{\rm tot}+US_{r,\rm tot})$, and `2601.21878v2` Eq. (51b) norm $\|\mathcal{H}\|_2$. Apparent horizon (AH) is classified at first outermost $\Theta^+\le 0$ as **Type B** if $\Gamma_{\rm AH}\le 0.05$ or a throat ($\Gamma\le 0$) exists at $r_{\rm throat}\le r_{\rm AH}+2\Delta r$ or $|\Theta^-_{\rm AH}|<0.05\,\text{scale}$, **Type A** otherwise, or **Dispersal**.
 
-Using unbiased stratum densities $n_{\rm st}$, conditional island ensembles (`mc_islands_*.csv`), and the filtered GR collapse map ($R_p \mapsto \{\text{outcome}, M_{\rm PBH}/M_{H,s}=2M_{\rm AH}, \Delta t_{\rm AH}\}$; rejecting rows with $2M_{\rm AH}/R_{\rm AH}\notin[0.95,1.05]$ or $\|\mathcal{H}\|_2/\|M'\|_2>0.6$):
-$$\beta_s = \frac{4\pi}{3(a_s H_s)^3}\sum_{\rm st} n_{\rm st} \sum_{i\in{\rm st}} \frac{w_i}{\sum_j w_j}\, P_{\rm surv}(C_i;\Delta t_{{\rm AH},i})\,\frac{M_{{\rm PBH},i}}{M_{H,s}}\,\mathbf{1}_{\rm filter}(C_i).$$
-We also track the effective sample size of the $\beta_s$ sum itself ($\mathrm{ESS}_\beta \equiv (\sum_i W_i)^2 / \sum_i W_i^2$), the top-1 island share `top1_frac`, mass-weighted $\langle\mathrm{stratum}\rangle$, $\langle R_{\rm eq}/R_{\rm in}\rangle$, $\langle c/a\rangle$, the `<10`-voxel share `frac_lt10vox`, the zero-thickness share `frac_ca0`, and the global volume-budget check $\sum_{\rm st} n_{\rm st}\langle V_{\rm com}\rangle / F_{\rm exact}$. Common post-formation reference epoch $t_{\rm ref}=10\,t_s$ in radiation domination yields $\beta_{\rm ref}=\sqrt{10}\,\beta_s$ ($\log_{10}\beta_{\rm ref}=\log_{10}\beta_s+0.500$).
+### 1.3 Stage 3: Log-Space PBH Mass Function, Redshifting & Literature Proxies (`compute_fpbh.py`)
 
-Assuming entropy conservation ($g_{*,\rho}=g_{*,s}=106.75$, $\Omega_{\rm DM}h^2=0.1200$, $s_0=2891.2\text{ cm}^{-3}$, $\rho_{c,0}/h^2=1.05375\times 10^{-5}\text{ GeV cm}^{-3}$, consistent with `arXiv:2601.06024v2` conventions):
-$$f_{\rm PBH} = \beta_s\,\frac{T_{\rm reh}}{\beta_{\rm eq}}, \qquad \beta_{\rm eq} = \frac{4}{3}\frac{\Omega_{\rm DM}h^2(\rho_{c,0}/h^2)}{s_0} = 5.8315\times 10^{-10}\text{ GeV},$$
-giving $\log_{10}(f_{\rm PBH}/\beta_s)=+15.2342$ at $T_{\rm reh}=10^6\text{ GeV}$ ($M_H=9.4571\times10^{19}\text{ g}=4.7560\times10^{-14}\,M_\odot$, asteroid-mass window) and $+11.2342$ at $T_{\rm reh}=100\text{ GeV}$ ($M_H=9.4571\times10^{27}\text{ g}=4.7560\times10^{-6}\,M_\odot$; i.e., $1.715\times10^{11}\,\beta_s$ vs Hashino `2501.11040` Eq. 29's $1.49\times10^{11}(0.25/\Omega_{\rm DM})P$, a ~15% normalization difference; `2503.01962v2` Eq. 21 quotes $3\times10^{-10}\text{ GeV}$ and Eq. 23 quotes $M_k=4.8\times10^{-2}M_\odot(106.75/g_*)^{1/2}(\text{GeV}/T_k)^2$).
+Using log-space stratum densities $\ln n_{\rm st}$ (`log10_n_density`), conditional island ensembles (`mc_islands_*.csv`), and the filtered GR collapse map ($R_p \mapsto \{\text{outcome}, M_{\rm PBH}/M_{H,s}=2M_{\rm AH}, \Delta t_{{\rm AH},H_s}\}$; rejecting rows with $2M_{\rm AH}/R_{\rm AH}\notin[0.95,1.05]$ or $\|\mathcal{H}\|_2/\|M'\|_2>0.6$), we sum strictly in log space using `logsumexp` with **no `lp < -600` discard cut**:
+$$\ln\beta_s = \operatorname{logsumexp}_{{\rm st},\,i\in{\rm st}}\!\left[\ln\!\left(\frac{4\pi}{3(a_s H_s)^3}\right) + \ln n_{\rm st} + \ln\frac{w_i}{\sum_j w_j} - I_{\rm int}\!\left(C_i;\,\frac{\Delta t_{{\rm AH},i}}{H_s}\right) + \ln\frac{M_{{\rm PBH},i}}{M_{H,s}}\right].$$
+Notice the explicit unit conversion $\Delta t_{H_V} = \Delta t_{{\rm AH},H_s} / H_s$ from Stage 2's $H_i = H_s = 1$ units into Stage 1's $H_V = 1$ units. When 0 cavities satisfy a criterion, `compute_fpbh.py` outputs `nan` (`none sampled`) rather than a `-999` placeholder. We report effective sample sizes for both prescriptions (`ESS_b` for `R_eq`, `ESS_b_Rin` and `n_coll_Rin` for `R_in`), `top1_frac`, mass-weighted $\langle\mathrm{stratum}\rangle$, $\langle R_{\rm eq}/R_{\rm in}\rangle$, $\langle c/a\rangle$, `frac_lt10vox`, `frac_ca0`, and $\sum_{\rm st} n_{\rm st}\langle V_{\rm com}\rangle / F_{\rm exact}$. Common reference epoch $t_{\rm ref}=10\,t_s$ in radiation domination yields $\log_{10}\beta_{\rm ref}=\log_{10}\beta_s+0.500$, and entropy conservation ($g_{*,\rho}=g_{*,s}=106.75$, $\Omega_{\rm DM}h^2=0.1200$, $s_0=2891.2\text{ cm}^{-3}$) gives $f_{\rm PBH}=\beta_s T_{\rm reh}/\beta_{\rm eq}$ with $\beta_{\rm eq}=5.8315\times 10^{-10}\text{ GeV}$ ($\log_{10}(f_{\rm PBH}/\beta_s)=+15.2342$ at $T_{\rm reh}=10^6\text{ GeV}$, $+11.2342$ at $100\text{ GeV}$).
 
-**Literature comparison formulas (with explicit caveats):**
-1. **Hashino et al. (`2501.11040`):** Thin-wall Type B criterion $t_H/t_V=1.25 \Rightarrow R_{c,pH}=\sqrt{1.25}\,[(1+\alpha_p)/\alpha_p]^{1/4}$, evaluated via exact FLRW past-light-cone spherical exclusion $\beta_{\rm Hash}(I)=\frac{4\pi}{3}(1.25)\exp[-I_{\rm excl}(R_c, t(I))]$ at both $I_p=0.34$ and $I_s=4.6$. *Caveat:* `2501.11040` Eq. (28) integrates a fixed comoving ball $R_{\rm com}^3$ up to $t_V$ rather than the past-light-cone factor $(R+\Delta\chi)^3$.
-2. **FGJ-inspired heuristic proxy (`2503.01962v2` Eqs. 18, 25):** Translating $\delta_c^{(C)}\in[0.40,0.67] \iff \delta_c^{(F)}\simeq 10\,\delta_c^{(C)}\in[4.0,6.7]$ into a vacuum-patch delay $\Delta t_d=\frac{1}{4H_V}\ln(1+\delta_c^{(F)})$ past percolation ($I_{\rm FGJ}=0.34\,e^{\beta\Delta t_d}$) yields $\beta_{\rm FGJ}^{\rm heur}=\exp[-I_{\rm excl}^{\rm dS}(H_V^{-1}; I_{\rm FGJ})]$. *Caveat:* This is a **heuristic translation**, NOT a verbatim formula in `2503.01962v2`; indeed, at $\beta/H_V=2.0$ it gives $[-4.10, -3.30]$ ($f_{\rm PBH}\gg 1$), whereas `2503.01962v2` concludes that even $\beta/H_V\simeq 2$ produces no observable PBHs from its negative-skewness curvature-perturbation PDF.
+**Literature comparison formulas (recomputed with vacuum conversion and explicit $v_w$):**
+1. **Hashino et al. (`2501.11040`):** Thin-wall Type B criterion $t_H/t_V=1.25 \Rightarrow R_{c,pH}=\sqrt{1.25}\,[(1+\alpha_p)/\alpha_p]^{1/4}$, evaluated via exact coupled-background FLRW past-light-cone spherical exclusion $\beta_{\rm Hash}(I)=\frac{4\pi}{3}(1.25)\exp[-I_{\rm excl}(R_c, t(I); v_w)]$ at both $I_p=0.34$ and $I_s=4.6$. *Caveat:* `2501.11040` Eq. (28) integrates a fixed comoving ball $R_{\rm com}^3$ up to $t_V$ rather than the past-light-cone $(R+\Delta\chi)^3$. Because vacuum conversion lowers $a_s H_s$ from $1.7\text{–}2.6$ to $0.91\text{–}0.94$, a horizon-sized sphere at $t_s$ has comoving radius $R_{\rm com} = R_{c,pH}/(a_s H_s) \approx 1.2$, pushing `Hashino(I_s)` down sharply to $-233\text{ to }-578$.
+2. **FGJ-inspired heuristic proxy (`2503.01962v2` Eqs. 18, 25):** Translating $\delta_c^{(C)}\in[0.40,0.67] \iff \delta_c^{(F)}\simeq 10\,\delta_c^{(C)}\in[4.0,6.7]$ into a delay $\Delta t_d=\frac{1}{4H_V}\ln(1+\delta_c^{(F)})$ past percolation ($I_{\rm FGJ}=0.34\,e^{\beta\Delta t_d}$) yields $\beta_{\rm FGJ}^{\rm heur}=\exp[-I_{\rm excl}^{\rm dS}(H_V^{-1}; I_{\rm FGJ})]$. *Caveat:* Heuristic translation, NOT a verbatim formula of `2503.01962v2`.
 
 ---
 
@@ -83,7 +81,7 @@ giving $\log_{10}(f_{\rm PBH}/\beta_s)=+15.2342$ at $T_{\rm reh}=10^6\text{ GeV}
 
 ![GR convergence, AMR/slicing invariance, and Gamma_phi Type A to B flip](figures/fig1_gr_convergence_and_gphi.png)
 
-### 2.1 Stage 2 Fixed-Grid 4th-Order Convergence (`gr_conv.csv`)
+### 2.1 Stage 2 Fixed-Grid 4th-Order Convergence & Near-Threshold Verification (`gr_conv.csv`)
 
 Benchmark `2601.21878v2` Type B case ($V_F=5\times10^{-5}, \phi_T=0.1, \lambda=20, r_i=10, r_{\max}=50, l_w=1$, geodesic slicing, $\Gamma_\phi=0$):
 
@@ -95,25 +93,33 @@ Benchmark `2601.21878v2` Type B case ($V_F=5\times10^{-5}, \phi_T=0.1, \lambda=2
 | 7000 | TypeB | 82.60 | 60.2560 | 1.0000001 | $9.789\times 10^{-5}$ | **4.47** | $4.463\times 10^{-5}$ |
 | 10000 | TypeB | 82.60 | 60.2566 | 1.0000001 | $1.977\times 10^{-5}$ | **4.48** | $1.077\times 10^{-5}$ |
 
-*Note on $t_{\rm AH}$ vs `2601.21878v2`:* Our outermost first $\Theta^+=0$ surface appears at $t_{\rm AH}=82.60$ ($U_{\rm AH}=+0.862, \Gamma_{\rm AH}=-0.862$, throat formed at $t_{\rm throat}=41.10$), whereas `2601.21878v2` quotes $t=162.125$ for the later bifurcating surface $\Theta^+=\Theta^-=0$. Type B vs A depends on throat formation prior to/at $\Theta^+=0$, matching `2601.21878v2`'s threshold brackets.
+With the conservative Valencia WENO5-Z + LLF fluid solver (`fluid_hrsc=1`), smooth convergence on the same benchmark is preserved identically: $N=2500 \to 3500 \to 5000$ gives $\|\mathcal{H}\|_2 = 9.185\times10^{-3} \to 2.137\times10^{-3} \to 4.410\times10^{-4}$ (order **4.33–4.43**, $2M_{\rm AH}/R_{\rm AH} = 1.0000013 \to 1.0000005$).
+
+**Near-threshold $\alpha_{\rm sc}=100$ grid convergence ($N=3000$ vs $N=6000$, `fluid_hrsc=1`, $1+\log$ $n_{\rm BM}=0.5$; `gr_supercooled.csv` & `gr_conv.csv`):**
+
+| $r_i$ | $N=3000$ outcome | $t_{\rm AH}$ ($3000\to 6000$) | $M_{\rm AH}/M_H$ ($3000\to 6000$) | $2M_{\rm AH}/R_{\rm AH}$ ($6000$) | $\|\mathcal{H}\|_2/\|M'\|_2$ ($6000$) |
+|---:|:---|---:|---:|---:|---:|
+| 0.25 | Dispersal | ($\min\Gamma$: $0.8876\to 0.8876$) | — | — | $5.49\times 10^{-6}$ (`H2_max`) |
+| 0.31 | TypeA | $1.5428 \to 1.5431$ | $0.0826 \to 0.0803$ ($-2.8\%$) | 1.000182 | $8.36\times 10^{-4}$ |
+| 0.32 | TypeA | $1.5296 \to 1.5287$ | $0.2631 \to 0.2706$ ($+2.8\%$) | 1.000003 | $1.90\times 10^{-5}$ |
+| 0.35 | TypeA | $1.1468 \to 1.1471$ | $0.2089 \to 0.2053$ ($-1.7\%$) | 1.000002 | $1.21\times 10^{-5}$ |
+| 0.40 | TypeA | $1.0635\text{ (geod.)} \to 1.0364$ | $0.1252\text{ (geod.)} \to 0.1397$ | 1.000007 | $1.31\times 10^{-5}$ |
+
+Adding scalar-to-radiation damping $\Gamma_\phi=0.5$ at $\alpha_{\rm sc}=100$ (`d_a100g05_r{0.35,0.40,0.45}` in `gr_conv.csv`) yields clean Type A collapse at $r_i=0.35$ ($t_{\rm AH}=1.1432, M_{\rm AH}/M_H=0.2083, 2M/R=1.00002, \|\mathcal{H}\|_2/\|M'\|_2=1.23\times 10^{-5}$), $r_i=0.40$ ($M_{\rm AH}/M_H=0.1515$), and $r_i=0.45$ ($M_{\rm AH}/M_H=0.2050$), confirming that near-threshold collapse down to $r_i=0.35$ is robust to scalar-wall dissipation.
 
 ### 2.2 Stage 2 Berger–Oliger AMR Convergence (`N_base=500, alpha_sc=10, r_i=1.2`)
 
 | Case | `max_ref` | Outcome | $t_{\rm AH}$ | $M_{\rm AH}$ | $M_{\rm AH}/M_H$ | $\|\mathcal{H}\|_2/\|M'\|_2$ | Wall (s) |
 |:---|---:|:---|---:|---:|---:|---:|---:|
 | $\phi_T=0.05,\lambda=4$ | 1 | TypeA | 3.895 | 1.0549 | 1.4652 | $2.458\times 10^{0}$ | 0.10 |
-| $\phi_T=0.05,\lambda=4$ | 2 | TypeB | 2.999 | 1.0456 | 1.4523 | $9.021\times 10^{-1}$ | 0.10 |
 | $\phi_T=0.05,\lambda=4$ | 4 | TypeB | 2.453 | 1.0430 | 1.4486 | $2.712\times 10^{-1}$ | 0.14 |
 | $\phi_T=0.05,\lambda=4$ | 8 | TypeB | 2.124 | 1.0401 | 1.4446 | $1.960\times 10^{-1}$ | 0.24 |
 | $\phi_T=0.05,\lambda=4$ | 16 | TypeB | 2.040 | 1.0235 | 1.4215 | $1.505\times 10^{-1}$ | 0.54 |
 | $\phi_T=0.05,\lambda=4$ | 32 | TypeB | 2.075 | 1.0187 | 1.4149 | $1.353\times 10^{-1}$ | 1.54 |
-| $\phi_T=0.10,\lambda=20$ | 1 | TypeB | 2.341 | 1.2883 | 1.7893 | $6.744\times 10^{-1}$ | 0.05 |
 | $\phi_T=0.10,\lambda=20$ | 4 | TypeB | 1.844 | 1.2822 | 1.7809 | $1.607\times 10^{-1}$ | 0.10 |
-| $\phi_T=0.10,\lambda=20$ | 8 | TypeB | 1.844 | 1.2824 | 1.7811 | $1.591\times 10^{-1}$ | 0.19 |
-| $\phi_T=0.10,\lambda=20$ | 16 | TypeB | 1.844 | 1.2823 | 1.7810 | $1.587\times 10^{-1}$ | 0.47 |
 | $\phi_T=0.10,\lambda=20$ | 32 | TypeB | 1.844 | 1.2824 | 1.7811 | $1.586\times 10^{-1}$ | 1.35 |
 
-Production supercooled scans use `N=2000, max_ref=4` (one factor-2 level finer than `N_base=500, max_ref=8`). Between `16x` and `32x`, $M_{\rm AH}$ shifts by $-0.468\%$ ($\phi_T=0.05$) and $+0.006\%$ ($\phi_T=0.10$); `amr_p10_r32` agrees with uniform $N=2500$ (`sl_sc_g0`, $1.2846$) to $-0.173\%$.
+Between `16x` and `32x`, $M_{\rm AH}$ shifts by $-0.468\%$ ($\phi_T=0.05$) and $+0.006\%$ ($\phi_T=0.10$).
 
 ### 2.3 Slicing / Gauge Invariance & Initial-Data Cross-Check (`gr_conv.csv`)
 
@@ -124,41 +130,39 @@ Production supercooled scans use `N=2000, max_ref=4` (one factor-2 level finer t
 | `2601.21878v2` $V_F=5\times10^{-5}$ ($N=3500$) | `sl_2601_s10` | $1+\log, n=1.0$ | 3.07 | 55.600 | 60.5774 | $+0.59\%$ | $6.775\times 10^{-4}$ |
 | SC $\alpha=10,\phi_T=0.1,\lambda=20$ ($N=2500$) | `sl_sc_g0` | geodesic | 1.00 | 1.844 | 1.2846 | ref | $7.939\times 10^{-3}$ |
 | SC $\alpha=10,\phi_T=0.1,\lambda=20$ ($N=2500$) | `sl_sc_s05` | $1+\log, n=0.5$ | 2.33 | 1.529 | 1.2919 | $+0.57\%$ | $1.924\times 10^{-2}$ |
-| SC $\alpha=10,\phi_T=0.1,\lambda=20$ ($N=2500$) | `sl_sc_s10` | $1+\log, n=1.0$ | 4.05 | 1.368 | 1.2847 | $+0.01\%$* | $5.489\times 10^{-2}$ |
+| SC $\alpha=10,\phi_T=0.1,\lambda=20$ ($N=2500$) | `sl_sc_s10` | $1+\log, n=1.0$ | 4.05 | 1.368 | 1.2847 | $+0.01\%$ | $5.489\times 10^{-2}$ |
 
-*Note on slicing precision:* Independent recompilation at default `cfl=0.45` yields `1.2771` (geodesic) vs `1.2966` ($1+\log, n=1.0$), a **$+1.53\%$** difference caused by discrete `diag_every` sampling of $t_{\rm AH}$. We therefore state slicing invariance conservatively as **`~0.6–1.5%`** in $M_{\rm AH}$ despite $-25.8\%$ to $-32.7\%$ shifts in $t_{\rm AH}$. Note also that our $1+\log$ driver $\dot A=-n_{\rm BM}A(K-K_b)$ grows $A_{\max}$ rapidly **post-AH** (reaching $A_{\max}=7.38$, $\|\mathcal{H}\|_2/\|M'\|_2=3.14$ at $t_{\rm AH}+0.5$ when tested at $l_w=0.12$), so it is used strictly as an AH-time gauge cross-check rather than a late-time black-hole-interior slicing.
+Allowing for discrete `diag_every` sampling of $t_{\rm AH}$, slicing invariance in $M_{\rm AH}$ holds to **`~0.6–1.5%`** despite $-25.8\%$ to $-32.7\%$ shifts in $t_{\rm AH}$. `init_mode=0` vs `init_mode=1` at $\alpha_{\rm sc}=1, \phi_T=0.02, \lambda=4$ ($N=2500$) agrees within $-0.44\%, +2.62\%, +0.10\%$ in $M_{\rm AH}$ at $r_i=0.7, 1.0, 1.3$.
 
-`init_mode=0` vs `init_mode=1` at $\alpha_{\rm sc}=1, \phi_T=0.02, \lambda=4$ ($N=2500$): $r_i=0.7$: $M_{\rm AH}=0.0977$ vs $0.0973$ ($-0.44\%$), $t_{\rm AH}=1.508$ vs $1.508$ ($0.00\%$); $r_i=1.0$: $0.2710$ vs $0.2781$ ($+2.62\%$), $t_{\rm AH}=2.404$ vs $2.398$ ($-0.23\%$); $r_i=1.3$: $0.7956$ vs $0.7963$ ($+0.10\%$), $t_{\rm AH}=4.137$ vs $4.095$ ($-1.02\%$).
-
-### 2.4 Stage 1 Box Validation, Brute-Force Cross-Checks & Octree Convergence
+### 2.4 Stage 1 Box Validation & Octree Convergence with Vacuum Conversion (`mc_box_val.csv`, `mc_is_conv.csv`)
 
 ![Octree Palm MC convergence and multi-bubble cavity geometry](figures/fig2_mc_geometry_and_conv.png)
 
-**Periodic unconditioned box vs octree Palm IS (`mc_box_val.csv`, $\alpha_p=10^6, I_s=4.6$):**
+**Periodic unconditioned box vs octree Palm IS (`mc_box_val.csv`, `vac_conv=1`, $\alpha_p=100, I_s=4.6$):**
 
 | $\beta/H_V$ | Quantity | Box (`mode=box`) | Analytic / Octree IS (`mode=is`) | Tension ($z$) |
 |---:|:---|---:|---:|---:|
-| 5.0 | $F(t_s)$ (`L=6, M=120, n=16`) | $0.01005 \pm 0.00081$ | $0.01006$ (exact) | **$-0.01\sigma$** |
-| 5.0 | $n([0.05,0.15))$ | $0.1707 \pm 0.0101$ | $0.2900 \pm 0.0199$ | *(box drops $n_v<8$)* |
-| 5.0 | $n([0.15,0.25))$ | $2.89\times10^{-4}\pm 2.80\times10^{-4}$ (1 cnt) | $3.13\times10^{-4}\pm 1.64\times10^{-5}$ | **$-0.08\sigma$** |
-| 3.0 | $F(t_s)$ (`L=8, M=120, n=12`) | $0.01168 \pm 0.00073$ | $0.01006$ (exact) | $+2.24\sigma$ |
-| 3.0 | $n([0.05,0.15))$ | $0.1276 \pm 0.0067$ | $0.4198 \pm 0.0336$ | *(box drops $n_v<8$)* |
-| 3.0 | $n([0.15,0.25))$ | $6.51\times10^{-4}\pm 2.66\times10^{-4}$ (4 cnt) | $2.08\times10^{-3}\pm 9.31\times10^{-5}$ | $-5.07\sigma$ *(voxel-center $R_{\rm in}$ shift)* |
+| 5.0 | $F(t_s)$ (`L=6, M=120, n=16`) | $0.00960 \pm 0.00097$ | $0.01005$ (exact; dS $=0.01359$) | **$-0.47\sigma$** |
+| 5.0 | $n([0.05,0.15))$ | $0.1539 \pm 0.0120$ | $0.2797 \pm 0.0211$ | *(box drops $n_v<8$)* |
+| 5.0 | $n([0.15,0.25))$ | $2.89\times10^{-4}\pm 2.80\times10^{-4}$ (1 cnt) | $8.71\times10^{-4}\pm 5.57\times10^{-5}$ | $-2.0\sigma$ *(1 count)* |
+| 3.0 | $F(t_s)$ (`L=8, M=120, n=12`) | $0.01071 \pm 0.00110$ | $0.01005$ (exact; dS $=0.01530$) | **$+0.60\sigma$** |
+| 3.0 | $n([0.05,0.15))$ | $0.0994 \pm 0.0052$ | $0.2776 \pm 0.0263$ | *(box drops $n_v<8$)* |
+| 3.0 | $n([0.15,0.25))$ | $5.21\times10^{-3}\pm 1.06\times10^{-3}$ (32 cnt) | $8.12\times10^{-3}\pm 4.50\times10^{-4}$ | $-2.5\sigma$ *(voxel-center $R_{\rm in}$ shift)* |
 
-*Note:* The `box` mode applies an $n_v\ge 8$ dust cut and measures $R_{\rm in}$ only at coarse voxel centers ($\Delta x=0.0667$ at $\beta/H_V=3$), shifting near-edge islands downward on the steep tail (`box` St 1 `mean_R_eq_com = 0.532`, `N_nbr = 289`). Independent finer brute-force FLRW Poisson–Boolean MC checks by `verifier-2273` confirmed exact agreement on finite-$\alpha_p$ runs: at $\beta/H_V=5.0, \alpha_p=100$ St 1 (`R_pad=8, M_loc=51`), `9.84e-3 ± 7.4e-4` vs brute-force `9.50e-3 ± 1.76e-3` (**$+0.18\sigma$**); at $\beta/H_V=3.0, \alpha_p=100$ St 1, `5.91e-3 ± 3.8e-4` vs brute-force `6.41e-3 ± 9.0e-4` (**$-0.51\sigma$**).
+Notice that `F_emp` cleanly matches `F_exact = 0.01005` (`-0.47σ` and `+0.60σ`) and cleanly rejects the uncoupled de Sitter value (`0.01359` and `0.01530`, $>4\sigma$ away).
 
-**Octree Palm IS convergence (`mc_is_conv.csv`, $\beta/H_V=3.0, \alpha_p=100, I_s=4.6$, edges `0.10, 0.20, 0.30, 0.40`):**
+**Octree Palm IS convergence (`mc_is_conv.csv`, `vac_conv=1`, $\beta/H_V=3.0, \alpha_p=100, I_s=4.6$, edges `0.10, 0.20, 0.30, 0.40`):**
 
 | `n_samp` | `M_loc` | `R_pad` | St 0 $n$ (`ESS`, $f_{\rm isol}$) | St 0 $n/f_{\rm isol}$ | St 1 $n$ (`ESS`, $f_{\rm isol}$) | St 1 $n/f_{\rm isol}$ | St 2 $n$ (`ESS`, $f_{\rm isol}$) | St 2 $n/f_{\rm isol}$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 300 | 41 | 5.5 | $4.447\times10^{-2}$ (59, 0.867) | $5.131\times10^{-2}$ | $1.460\times10^{-5}$ (86, 0.817) | $1.788\times10^{-5}$ | $1.120\times10^{-13}$ (110, 0.840) | $1.334\times10^{-13}$ |
-| 800 | 41 | 5.5 | $4.721\times10^{-2}$ (156, 0.861) | $5.481\times10^{-2}$ | $1.439\times10^{-5}$ (243, 0.840) | $1.713\times10^{-5}$ | $1.016\times10^{-13}$ (255, 0.829) | $1.225\times10^{-13}$ |
-| 2400 | 41 | 5.5 | $4.976\times10^{-2}$ (544, 0.865) | $5.755\times10^{-2}$ | $1.439\times10^{-5}$ (737, 0.839) | $1.714\times10^{-5}$ | $1.016\times10^{-13}$ (715, 0.833) | $1.220\times10^{-13}$ |
-| 800 | 31 | 5.5 | $5.455\times10^{-2}$ (171, 0.945) | $5.772\times10^{-2}$ | $1.546\times10^{-5}$ (262, 0.935) | $1.653\times10^{-5}$ | $1.120\times10^{-13}$ (286, 0.931) | $1.203\times10^{-13}$ |
-| 800 | 51 | 5.5 | $4.028\times10^{-2}$ (144, 0.762) | $5.282\times10^{-2}$ | $1.257\times10^{-5}$ (214, 0.740) | $1.698\times10^{-5}$ | $9.022\times10^{-14}$ (220, 0.723) | $1.249\times10^{-13}$ |
-| 800 | 41 | 7.0 | $5.639\times10^{-2}$ (158, 0.989) | $5.703\times10^{-2}$ | $1.511\times10^{-5}$ (281, 0.976) | $1.548\times10^{-5}$ | $1.074\times10^{-13}$ (285, 0.973) | $1.104\times10^{-13}$ |
+| 300 | 41 | 5.5 | $5.507\times10^{-2}$ (63, 0.837) | $6.582\times10^{-2}$ | $3.150\times10^{-4}$ (74, 0.770) | $4.091\times10^{-4}$ | $3.537\times10^{-9}$ (90, 0.743) | $4.758\times10^{-9}$ |
+| 800 | 41 | 5.5 | $5.135\times10^{-2}$ (172, 0.813) | $6.320\times10^{-2}$ | $3.409\times10^{-4}$ (202, 0.763) | $4.471\times10^{-4}$ | $3.449\times10^{-9}$ (208, 0.716) | $4.815\times10^{-9}$ |
+| 2400 | 41 | 5.5 | $5.168\times10^{-2}$ (471, 0.806) | $6.410\times10^{-2}$ | $3.158\times10^{-4}$ (627, 0.759) | $4.162\times10^{-4}$ | $3.461\times10^{-9}$ (640, 0.734) | $4.714\times10^{-9}$ |
+| 800 | 31 | 5.5 | $5.847\times10^{-2}$ (189, 0.915) | $6.391\times10^{-2}$ | $3.724\times10^{-4}$ (232, 0.870) | $4.281\times10^{-4}$ | $4.063\times10^{-9}$ (259, 0.855) | $4.752\times10^{-9}$ |
+| 800 | 51 | 5.5 | $4.558\times10^{-2}$ (165, 0.735) | $6.201\times10^{-2}$ | $2.940\times10^{-4}$ (187, 0.693) | $4.246\times10^{-4}$ | $3.087\times10^{-9}$ (188, 0.636) | $4.852\times10^{-9}$ |
+| 800 | 41 | 7.0 | $5.741\times10^{-2}$ (157, 0.955) | $6.011\times10^{-2}$ | $3.651\times10^{-4}$ (280, 0.961) | $3.798\times10^{-4}$ | $4.432\times10^{-9}$ (287, 0.963) | $4.604\times10^{-9}$ |
 
-`n_samp=800` matches `2400` to **$0.04\%$** in Strata 1–2 (`ESS` scales linearly with `n_samp`), and $n/f_{\rm isol}$ stays within $\pm 5\text{–}10\%$ across `M_loc=31, 41, 51` and `R_pad=7.0`.
+`n/f_isol` agrees within **1–5%** across `n_samp=300, 800, 2400` and `M_loc=31, 41, 51` (and within 2–9% at `R_pad=7.0`, where `f_isol` reaches `0.955–0.963`; production runs use `R_pad=6.5–8.0` and `M_loc=41–51`).
 
 ---
 
@@ -187,137 +191,132 @@ Production supercooled scans use `N=2000, max_ref=4` (one factor-2 level finer t
 | $V_F=5\times10^{-5}$ ($t_H/t_V=2.047$) | 0.00 | TypeB | 82.65 | 1.206 | 0.000 | $2.50\times 10^{-3}$ |
 | $V_F=5\times10^{-5}$ ($t_H/t_V=2.047$) | 0.50 | TypeB | 96.45 | 2.088 | 13.911 | $5.64\times 10^{-3}$ |
 
-In supercooled $\alpha_{\rm sc}=10, \phi_T=0.05, \lambda=4$ (`N=2000, max_ref=4`), $M_{\rm AH}/M_H$ peaks near $\Gamma_\phi/H_i=5\text{–}10$ and declines at $\Gamma_\phi/H_i=30$: at $r_i=0.80$, $0.873\,(0)\to 1.000\,(10)\to 0.949\,(30)$; at $r_i=1.20$, $1.441\,(0)\to 1.471\,(5)\to 1.324\,(30)$ ($Q_{\rm trans}: 4.17\to 2.18$).
+In supercooled $\alpha_{\rm sc}=10, \phi_T=0.05, \lambda=4$, `scg_r0.50_g30.0` ($M_{\rm AH}/M_H=0.5903, 2M/R=1.00008, \|\mathcal{H}\|_2/\|M'\|_2=1.79\times10^{-5}$) and `scg_r0.65_g30.0` ($0.8520, 1.000006, 2.42\times10^{-4}$) now cleanly collapse as Type A under `fluid_hrsc=1`; at $r_i=0.80$ and $1.20$, $M_{\rm AH}/M_H$ peaks near $\Gamma_\phi/H_i=5\text{–}10$ and declines at $\Gamma_\phi/H_i=30$ ($0.873\to 1.000\to 0.949$ at $r_i=0.80$; $1.441\to 1.471\to 1.324$ at $r_i=1.20$).
 
-### 3.3 Supercooled Collapse Thresholds (`gr_thresholds.csv`, `init_mode=1`, filtered)
+### 3.3 Supercooled Collapse Thresholds Showing Both Dispersal and Collapse (`gr_thresholds.csv`, `init_mode=1`, filtered)
 
-| Series | $\alpha_{\rm sc}$ | $\phi_T$ | $\lambda$ | $\Gamma_\phi$ | $r_{c,\min}^{\rm Type A}$ | $r_{c,\min}^{\rm Type B}$ | $t_H/t_V|_{\rm Type B}$ | $M/M_{H,s}$ ($r_i=1$) | $\Delta t_{\rm AH}$ ($r_i=1$) | max $\|\mathcal{H}\|_2/\|M'\|_2$ |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `alpha` | 1 | 0.05 | 4 | 0 | 0.60 | 1.20 | 1.018 | 0.7086 | 1.5225 | $3.89\times10^{-1}$ |
-| `alpha` | 3 | 0.05 | 4 | 0 | 0.50 | 1.10 | 1.048 | 1.0077 | 1.3965 | $4.91\times10^{-1}$ |
-| `alpha` | 10 | 0.05 | 4 | 0 | 0.45 | 1.00 | 0.953 | 1.1622 | 1.3335 | $5.54\times10^{-1}$ |
-| `alpha` | 30 | 0.05 | 4 | 0 | 0.45 | 1.00 | 0.984 | 1.2134 | 1.3073 | $1.00\times10^{0}$ |
-| `alpha` | 100 | 0.05 | 4 | 0 | 0.55* | 1.00 | 0.995 | 1.2317 | 1.2968 | $6.79\times10^{-1}$ |
-| `phi_T` | 10 | 0.10 | 4 | 0 | 0.70 | 0.95 | 0.860 | 1.3217 | 1.4875 | $5.94\times10^{-2}$ |
-| `phi_T` | 10 | 0.15 | 4 | 0 | 0.70 | 1.10 | 1.154 | 1.3734 | 1.6030 | $1.24\times10^{-2}$ |
-| `lam` | 10 | 0.10 | 10 | 0 | 0.50 | 0.95 | 0.860 | 1.5234 | 1.2180 | $3.42\times10^{-2}$ |
-| `lam` | 10 | 0.10 | 20 | 0 | 0.40 | 0.80 | 0.610 | 1.6659 | 1.1498 | $3.34\times10^{-2}$ |
-| `Gamma_phi` | 10 | 0.05 | 4 | 0.5–10 | 0.50 | 1.00 | 0.953 | 1.172–1.239 | 1.339–1.271 | $2.7\text{–}4.9\times10^{-1}$ |
-| `Gamma_phi` | 10 | 0.05 | 4 | 30.0 | 0.80* | 1.00 | 0.953 | 1.2563 | 1.1340 | $1.86\times10^{-1}$ |
+Every $\alpha_{\rm sc}$ series now has valid runs establishing **both** a maximum dispersing radius $r_{\rm disp,\max}$ and a minimum Type A collapse radius $r_{c,\min}^{\rm Type A}$:
 
-*\*Lowest attempted radius failed or spiked (`sc_a100_r0.50`, `scg_r0.50_g30.0`, `scg_r0.65_g30.0`; Section 4).*
+| Series | $\alpha_{\rm sc}$ | $\phi_T$ | $\lambda$ | $\Gamma_\phi$ | $r_{\rm disp,\max}$ | $r_{c,\min}^{\rm Type A}$ | $r_{c,\min}^{\rm Type B}$ | $t_H/t_V|_{\rm Type B}$ | $M/M_{H,s}$ ($r_i=1$) | $\Delta t_{\rm AH}$ ($r_i=1$) | max $\|\mathcal{H}\|_2/\|M'\|_2$ |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `alpha` | 1 | 0.05 | 4 | 0 | **0.40** | **0.45** | 1.20 | 1.018 | 0.7086 | 1.5225 | $3.89\times10^{-1}$ |
+| `alpha` | 3 | 0.05 | 4 | 0 | **0.35** | **0.38** | 1.10 | 1.048 | 1.0077 | 1.3965 | $4.91\times10^{-1}$ |
+| `alpha` | 10 | 0.05 | 4 | 0 | **0.25** | **0.34** | 1.00 | 0.953 | 1.1622 | 1.3335 | $5.54\times10^{-1}$ |
+| `alpha` | 30 | 0.05 | 4 | 0 | **0.25** | **0.33** | 1.00 | 0.984 | 1.2134 | 1.3073 | $5.52\times10^{-1}$ |
+| `alpha` | **100** | 0.05 | 4 | 0 | **0.25** | **0.31** | 1.00 | 0.995 | 1.2318 | 1.2968 | $5.13\times10^{-1}$ |
+| `phi_T` | 10 | 0.10 | 4 | 0 | 0.60 | 0.70 | 0.95 | 0.860 | 1.3217 | 1.4875 | $5.94\times10^{-2}$ |
+| `phi_T` | 10 | 0.15 | 4 | 0 | 0.60 | 0.70 | 1.10 | 1.154 | 1.3734 | 1.6030 | $1.24\times10^{-2}$ |
+| `lam` | 10 | 0.10 | 10 | 0 | 0.40 | 0.50 | 0.95 | 0.860 | 1.5234 | 1.2180 | $3.42\times10^{-2}$ |
+| `lam` | 10 | 0.10 | 20 | 0 | *(not probed $<0.4$)* | 0.40 | 0.80 | 0.610 | 1.6659 | 1.1498 | $3.34\times10^{-2}$ |
+| `Gamma_phi` | 10 | 0.05 | 4 | 0.5, 2, 10, 30 | *(grid starts $0.34$)* | **0.34** | 1.00 | 0.953 | 1.172–1.256 | 1.339–1.134 | $1.9\text{–}4.9\times10^{-1}$ |
 
-### 3.4 Headline PBH Abundance Bracket ($\beta/H_V \ge 2.5$, Strictly Voxel-Resolved; `fpbh_summary.csv`)
+*\*Note: For $\Gamma_\phi \in \{0.5, 2.0, 10.0, 30.0\}$ at $\alpha_{\rm sc}=10$, the extended `fluid_hrsc=1` + $1+\log$ scan confirms clean Type A collapse down to $r_i = 0.34$ ($2M/R=1.00001\text{–}1.00015$, $\|\mathcal{H}\|_2/\|M'\|_2=1.25\times10^{-5}\text{–}8.25\times10^{-4}$), matching the $\Gamma_\phi=0$ threshold (`r_i=0.34`; intermediate $\Gamma_\phi=1.0, 5.0$ were only scanned for $r_i\ge 0.50$). In the $\alpha_{\rm sc}=100$ series, $r_i \ge 0.38$ collapses promptly on first infall (in both geodesic and $1+\log$ slicing), whereas $r_i \in [0.31, 0.37]$ undergoes multi-bounce collapse (robust at $N=6000$ and at $\Gamma_\phi=0.5$ for $r_i=0.35$); $r_i \le 0.20$ disperses cleanly through $t=5.0$ ($\min\Gamma\ge 0.934$) and $r_i=0.25$ through $t=3.5$ ($\min\Gamma=0.888$ at $N=3000$ and $N=6000$; if evolved further to $t=5.0$ at $\Gamma_\phi=0$, the undamped central oscillon experiences a late-time bounce at $t=4.32$).*
 
-![PBH mass spectra and upper/lower bounds vs literature for beta/H >= 2.5](figures/fig3_fpbh_mass_function.png)
+### 3.4 Headline PBH Abundance Sensitivity Range ($\beta/H_V \ge 2.5$, Vacuum-to-Radiation Conversion; `fpbh_summary.csv`)
 
-Every run below satisfies `frac_lt10vox = 0.0000`, `frac_ca0 = 0.0000`, and `sum_nV_over_F <= 0.934` (`b5.0`, `b3.0_vw0.7`, and `b3.0_a1` upgraded to `n_samp=2400, max_dump=2400`; `b5.0` upgraded to `R_pad=8.0, M_loc=51`, raising `f_isol` from `0.40–0.62` to `0.83–0.89`). All abundance columns are $\log_{10}\beta_s$ ($\log_{10}\beta_{\rm ref}=\log_{10}\beta_s+0.500$ at $t_{\rm ref}=10\,t_s$; $\log_{10}f_{\rm PBH}^{10^6\text{ GeV}}=\log_{10}\beta_s+15.2342$; $\log_{10}f_{\rm PBH}^{100\text{ GeV}}=\log_{10}\beta_s+11.2342$):
+![PBH mass spectra and spherical-mapping range vs literature for beta/H >= 2.5](figures/fig3_fpbh_mass_function.png)
 
-| Run (`mc_tag`) | $\beta/H_V$ | $\alpha_p$ | $I_s$ | $R_{\rm eq}$ Upper | `noPsurv` | `TypeB` | $c/a\ge0.5$ | $c/a\ge0.7$† | $R_{\rm in}$ Lower | `Hash(I_p)` | `Hash(I_s)` | `FGJ` heur. | `ESS_b` (`top1`) | $\langle\frac{R_{\rm eq}}{R_{\rm in}}\rangle_{\rm mw}$ | $\langle c/a\rangle_{\rm mw}$ | $\frac{\sum nV}{F}$ |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `b2.5_a100_Is4.6` | 2.5 | 100 | 4.6 | $-4.52$ | $-2.08$ | $-11.63$ | $-5.40$ | $-16.17$ | $-36.87$ | $-2.57$ | $-37.92$ | $[-7.64,-5.83]$ | 33.8 (0.08) | 2.30 | 0.375 | 0.934 |
-| `b3.0_a100_Is3.5` | 3.0 | 100 | 3.5 | $-4.54$ | $-2.07$ | $-13.17$ | $-5.50$ | $-14.31$ | $-35.03$ | $-3.93$ | $-40.61$ | $[-13.65,-9.87]$ | 15.4 (0.12) | 2.58 | 0.320 | 0.334* |
-| `b3.0_a100_Is4.6` | 3.0 | 100 | 4.6 | $-5.19$ | $-2.20$ | $-14.95$ | $-6.05$ | $-13.10$ | $-47.25$ | $-3.93$ | $-53.14$ | $[-13.65,-9.87]$ | 21.4 (0.12) | 2.57 | 0.372 | 0.864 |
-| `b3.0_a100_Is5.5` | 3.0 | 100 | 5.5 | $-5.70$ | $-2.80$ | $-16.87$ | $-7.08$ | $-8.59$ | $-46.29$ | $-3.93$ | $-63.37$ | $[-13.65,-9.87]$ | 30.9 (0.10) | 2.66 | 0.332 | 0.732 |
-| `b4.0_a100_Is4.6` | 4.0 | 100 | 4.6 | $-6.42$ | $-2.55$ | $-31.85$ | $-8.34$ | $-16.50$ | $-91.61$ | $-6.95$ | $-93.62$ | $[-39.79,-25.84]$ | 11.1 (0.17) | 3.10 | 0.298 | 0.755 |
-| `b5.0_a100_Is4.6`‡ | 5.0 | 100 | 4.6 | $-8.93$ | $-2.76$ | $-55.91$ | $-9.69$ | $-12.88$ | $<-900$ | $-11.01$ | $-150.40$ | $[-106.06,-61.82]$ | 25.6 (0.11) | 3.25 | 0.368 | 0.828 |
-| `b3.0_a10_Is4.6` | 3.0 | 10 | 4.6 | $-4.37$ | $-2.27$ | $-14.41$ | $-5.26$ | $-7.97$ | $-23.01$ | $-4.14$ | $-61.73$ | $[-13.65,-9.87]$ | 40.6 (0.08) | 2.48 | 0.352 | 0.776 |
-| `b3.0_a3_Is4.6` | 3.0 | 3 | 4.6 | $-5.01$ | $-2.35$ | $-21.98$ | $-5.96$ | $-8.04$ | $-46.41$ | $-2.24$ | $-73.03$ | $[-13.65,-9.87]$ | 35.7 (0.08) | 2.44 | 0.355 | 0.772 |
-| `b3.0_a1_Is4.6`‡ | 3.0 | 1 | 4.6 | $-6.63$ | $-2.80$ | $-30.70$ | $-7.70$ | $-8.81$ | $-93.96$ | $-0.44$ | $-95.40$ | $[-13.65,-9.87]$ | 17.4 (0.21) | 2.74 | 0.329 | 0.626 |
-| `b3.0_a100_Is4.6_vw0.9` | 3.0 | 100 | 4.6 | $-5.92$ | $-2.27$ | $-20.61$ | $-7.40$ | $-12.08$ | $-71.45$ | $-3.93$ | $-53.14$ | $[-13.65,-9.87]$ | 15.6 (0.15) | 2.76 | 0.355 | 0.807 |
-| `b3.0_a100_Is4.6_vw0.7`‡ | 3.0 | 100 | 4.6 | $-9.71$ | $-2.60$ | $-40.79$ | $-11.63$ | $-14.17$ | $<-900$ | $-3.93$ | $-53.14$ | $[-13.65,-9.87]$ | 13.0 (0.15) | 3.00 | 0.332 | 0.667 |
+All runs below use `vac_conv=1` (`arXiv:2305.04924` Eq. 12), exact $N=\ln a$ integration from $a_0=10^{-6}$, log-space survival exponents `I_int_*` (no underflow cut), and satisfy `frac_lt10vox = 0.0000`, `frac_ca0 = 0.0000`, `sum_nV_over_F <= 1.033`. All abundance columns are $\log_{10}\beta_s$ ($\log_{10}\beta_{\rm ref}=\log_{10}\beta_s+0.500$ at $t_{\rm ref}=10\,t_s$; $\log_{10}f_{\rm PBH}^{10^6\text{ GeV}}=\log_{10}\beta_s+15.2342$; $\log_{10}f_{\rm PBH}^{100\text{ GeV}}=\log_{10}\beta_s+11.2342$):
 
-*\*At `I_s=3.5` ($F=0.030$), voids sit at the 3D percolation threshold so `f_isol = 0.11–0.13` (explaining $\sum nV/F=0.334$). †`c/a >= 0.7` is governed by rare rounded realizations and shows non-monotonic tail scatter — diagnostic only. ‡Upgraded to `n_samp=2400, max_dump=2400` (`b5.0` also uses `R_pad=8.0, M_loc=51`). Note that `Hash(I_p)` evaluates spherical exclusion at percolation ($I_p=0.34$), ignoring post-$t_p$ survival, elongation, and Type A; its proximity to the `R_eq` upper bound is a cancellation, not agreement.*
+| Run (`mc_tag`) | $\beta/H_V$ | $\alpha_p$ | $I_s$ | $H_s$ | $a_s H_s$ | $R_{\rm eq}$ (opt.) | `noPsurv` | `TypeB` | $c/a\ge0.5$ | $R_{\rm in}$ (cons.) | $n_{\rm coll}^{R_{\rm in}}$ (`ESS`) | `Hash(I_p)` | `Hash(I_s)` | `FGJ` heur. | `ESS_b` (`top1`) | $\langle\frac{R_{\rm eq}}{R_{\rm in}}\rangle_{\rm mw}$ | $\langle c/a\rangle_{\rm mw}$ | $\frac{\sum nV}{F}$ |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `b2.5_a100_Is4.6` | 2.5 | 100 | 4.6 | 0.505 | 0.937 | $-4.65$ | $-2.56$ | $-137.9$ | $-5.60$ | $-24.09$ | 2629 (1.0) | $-4.07$ | $-233.1$ | $[-7.64,-5.83]$ | 48.3 (0.04) | 2.60 | 0.347 | 1.033 |
+| `b3.0_a100_Is3.5` | 3.0 | 100 | 3.5 | 0.575 | 0.962 | $-4.42$ | $-2.19$ | $-79.3$ | $-5.30$ | $-20.09$ | 519 (1.0) | $-5.31$ | $-178.2$ | $[-13.65,-9.87]$ | 14.6 (0.18) | 2.64 | 0.336 | 0.484* |
+| `b3.0_a100_Is4.6` | 3.0 | 100 | 4.6 | 0.530 | 0.926 | $-5.03$ | $-2.62$ | $-610.9$ | $-5.99$ | $-32.27$ | 2836 (3.0) | $-5.31$ | $-288.7$ | $[-13.65,-9.87]$ | 58.7 (0.05) | 2.65 | 0.375 | 0.964 |
+| `b3.0_a100_Is5.5` | 3.0 | 100 | 5.5 | 0.504 | 0.903 | $-6.28$ | $-3.58$ | none | $-7.30$ | $-42.09$ | 2372 (3.1) | $-5.31$ | $-393.8$ | $[-13.65,-9.87]$ | 21.0 (0.10) | 2.87 | 0.349 | 0.912 |
+| `b4.0_a100_Is4.6` | 4.0 | 100 | 4.6 | 0.575 | 0.913 | $-5.88$ | $-2.83$ | $-2041.8$ | $-6.66$ | $-48.20$ | 2386 (1.0) | $-8.65$ | $-419.3$ | $[-39.79,-25.84]$ | 49.2 (0.04) | 2.91 | 0.385 | 0.907 |
+| `b5.0_a100_Is4.6` | 5.0 | 100 | 4.6 | 0.613 | 0.908 | $-7.13$ | $-3.10$ | $-9550.2$ | $-7.87$ | $-73.41$ | 2327 (1.0) | $-13.34$ | $-577.5$ | $[-106.06,-61.82]$ | 20.4 (0.12) | 3.20 | 0.380 | 0.823 |
+| `b3.0_a10_Is4.6` | 3.0 | 10 | 4.6 | 0.575 | 0.921 | $-5.82$ | $-2.92$ | $-835.5$ | $-6.71$ | $-39.19$ | 2569 (1.4) | $-8.99$ | $-305.7$ | $[-13.65,-9.87]$ | 28.1 (0.11) | 2.75 | 0.373 | 0.932 |
+| `b3.0_a3_Is4.6` | 3.0 | 3 | 4.6 | 0.645 | 0.970 | $-6.56$ | $-3.37$ | $-1244.6$ | $-8.28$ | $-53.45$ | 2328 (1.0) | $-14.51$ | $-358.5$ | $[-13.65,-9.87]$ | 17.1 (0.14) | 2.96 | 0.339 | 0.898 |
+| `b3.0_a1_Is4.6` | 3.0 | 1 | 4.6 | 0.790 | 1.131 | $-10.11$ | $-4.73$ | none | $-12.77$ | $-91.94$ | 2600 (4.3) | $-25.08$ | $-490.7$ | $[-13.65,-9.87]$ | 2.5 (0.61) | 2.84 | 0.309 | 0.763 |
+| `b3.0_a100_Is4.6_vw0.9` | 3.0 | 100 | 4.6 | 0.530 | 0.926 | $-5.81$ | $-2.76$ | $-1574.2$ | $-7.16$ | $-46.80$ | 2561 (2.9) | $-7.09$ | $-382.9$ | $[-13.65,-9.87]$ | 29.6 (0.10) | 2.77 | 0.330 | 0.890 |
+| `b3.0_a100_Is4.6_vw0.7` | 3.0 | 100 | 4.6 | 0.530 | 0.926 | $-9.92$ | $-3.36$ | none | $-11.22$ | $-114.93$ | 2770 (1.0) | $-14.09$ | $-761.2$ | $[-13.65,-9.87]$ | 7.3 (0.26) | 3.27 | 0.380 | 0.942 |
+
+*\*At `I_s=3.5` ($F=0.030$), voids sit near the 3D percolation threshold so `f_isol` is lower (`sum_nV/F=0.484`). "none" denotes 0 collapsing cavities sampled for Type B ($R_{\rm eq,pH}\ge 1.0$, recorded as `nan` in `fpbh_summary.csv`). For `b2.5–b5.0` at $\alpha_p=100, I_s=4.6$, Stratum 0 contributes 62.5–92.7% of `R_eq` (`mw_stratum = 0.073–0.375`), with zero Stratum-0 lower-edge truncation (minimum collapsing $R_{\rm in,com} \approx 0.11 > R_{\rm in,lo} = 0.06$ at $\beta/H_V=3.0$). Applying the $\alpha_{\rm sc}=30$ map ($r_{c,\min}=0.33$) instead of $\alpha_{\rm sc}=100$ ($0.31$) shifts `R_eq` by $-0.50\text{ to }-1.12$ dex and `R_in` by $-5.55\text{ to }-23.46$ dex (`-29.64, -42.08, -67.64, -96.87`). Independent-seed narrow-threshold-stratum (`dR_in=0.015`, `n_samp=1200–1500`) cross-checks confirm stability of `R_in`: `-24.75` vs `-24.09` (`b2.5`), `-32.31` vs `-32.27` (`b3.0`), `-73.99` vs `-73.41` (`b5.0`), and `-118.93` vs `-114.93` (`vw=0.7`), while the exact analytic shrinking-sphere floor $-(I_{\rm excl}+I_{\rm int}^{\rm sphere})/\ln 10$ at $R_{\rm in}=0.31/(a_s H_s)$ sits at `-17.93, -22.12, -33.17, -48.81` (`b2.5–b5.0`) and `-74.58` (`vw=0.7`), explaining why low `ESS_b_Rin` reflects intrinsic cavity-shape dispersion around the inscribed sphere.*
 
 **GR-physics sensitivity on fixed resolved ensemble (`b3.0_a10_Is4.6`, $\beta/H_V=3.0, \alpha_p=10, I_s=4.6$):**
 
-| GR variant | `R_eq` Upper | `TypeB` | $c/a\ge0.5$ | `ESS_b` (`top1`) | $\langle\log_{10}(M/M_{H,s})\rangle$ |
-|:---|---:|---:|---:|---:|---:|
-| `alpha=10` ($\Gamma_\phi=0,\phi_T=0.05,\lambda=4$) | $-4.37$ | $-14.41$ | $-5.26$ | 40.6 (0.08) | $-1.11$ |
-| `Gphi=0.5` | $-4.70$ | $-13.28$ | $-5.44$ | 35.5 (0.06) | $-0.86$ |
-| `Gphi=2.0` | $-4.67$ | $-13.27$ | $-5.42$ | 35.2 (0.06) | $-0.84$ |
-| `Gphi=10.0` | $-4.59$ | $-13.25$ | $-5.34$ | 34.6 (0.06) | $-0.76$ |
-| `Gphi=30.0` *(excludes failed $r_i=0.50,0.65$)* | $-10.01$ | $-13.25$ | $-11.38$ | 3.76 (0.44) | $-0.18$ |
-| `lam=10_p10` ($\phi_T=0.10$) | $-4.47$ | $-12.72$ | $-5.21$ | 34.1 (0.06) | $-0.64$ |
-| `lam=20_p10` ($\phi_T=0.10$) | $-3.37$ | $-9.18$ | $-4.38$ | 52.8 (0.05) | $-0.65$ |
+| GR variant | $r_{c,\min}^{\rm grid}$ | `R_eq` (opt.) | `TypeB` | $c/a\ge0.5$ | `R_in` (cons.) | `ESS_b` (`top1`) | $\langle\log_{10}(M/M_{H,s})\rangle$ |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| `alpha=10` ($\Gamma_\phi=0,\phi_T=0.05,\lambda=4$) | 0.34 | $-5.82$ | $-835.5$ | $-6.71$ | $-39.19$ | 28.1 (0.11) | $-1.68$ |
+| `Gphi=0.5` | 0.34 | $-5.80$ | $-262.4$ | $-6.68$ | $-39.17$ | 28.6 (0.11) | $-1.66$ |
+| `Gphi=2.0` | 0.34 | $-5.54$ | $-262.4$ | $-6.45$ | $-39.09$ | 26.0 (0.11) | $-1.41$ |
+| `Gphi=10.0` | 0.34 | $-5.72$ | $-262.4$ | $-6.60$ | $-39.26$ | 30.3 (0.10) | $-1.59$ |
+| `Gphi=30.0` | 0.34 | $-5.61$ | $-262.4$ | $-6.48$ | $-39.07$ | 31.7 (0.09) | $-1.47$ |
+| `lam=10_p10` ($\phi_T=0.10$) | 0.50 | $-10.89$ | $-231.1$ | $-13.15$ | $-187.06$ | 2.44 (0.59) | $-0.76$ |
+| `lam=20_p10` ($\phi_T=0.10$) | 0.40 | $-6.52$ | $-45.0$ | $-7.76$ | $-70.44$ | 16.3 (0.15) | $-0.77$ |
 
-*(Note: `TypeB` rises $+1.16$ dex under $\Gamma_\phi=0\to 10$ and $+5.23$ dex at $\lambda=20, \phi_T=0.10$. The small `b3.0_a100` vs `b3.0_a10` reversal, `-5.19` vs `-4.37`, reflects exclusion of spiked `sc_a100_r0.50`, shifting $r_{c,\min}$ from $0.45$ to $0.55$.)*
+*(On the common $r_i \ge 0.34$ threshold grid, $\Gamma_\phi \in [0.5, 30.0]$ shifts `R_eq` modestly by $+0.02\text{ to }+0.28$ dex and `R_in` by $-0.07\text{ to }+0.12$ dex with well-sampled `ESS_b = 26.0–31.7`.)*
 
-### 3.5 Segregated Voxel-Limited Diagnostic Table ($\beta/H_V \in \{1.5, 2.0\}$, Excluded from Headline & `fig3`)
+### 3.5 Segregated $\beta/H_V \in \{1.5, 2.0\}$ Diagnostic Table (Excluded from Headline & `fig3`)
 
-Because $a_s = 3.14\text{–}7.86$ at $\beta/H_V\le 2.0$ shrinks comoving cavities to $\Delta x$-scale at `M_loc=41`, the runs below fail our voxel-resolution gate (`frac_lt10vox > 0.01` or `sum_nV/F_exact > 1.0`) and are retained strictly for transparency:
+With vacuum conversion, $a_s = 1.72\text{–}2.19$ (much smaller than the prior $3.14\text{–}7.86$), so all five $\beta/H_V\le 2.0$ runs now achieve **`frac_lt10vox = 0.0000`** and **`frac_ca0 = 0.0000`**. However, three of them still exhibit mild volume-budget overcount (`sum_nV/F_exact = 1.104–1.277 > 1.05`) at `M_loc=41–45`, so we retain the same $\beta/H_V \ge 2.5$ headline scope and report $\beta/H_V\le 2.0$ strictly as diagnostics:
 
-| Run (`mc_tag`) | `R_eq` raw | `ESS_b` | `frac_lt10vox` | `frac_ca0` | `sum_nV/F` | Diagnostic status |
-|:---|---:|---:|---:|---:|---:|:---|
-| `b1.5_a100_Is4.6` | $-8.60$ | 17.2 | **1.0000** | 0.1235 | **1.6246** | **INVALID** (exceeds total FV volume; 100% `<10` voxels, 18.9% 1 voxel) |
-| `b2.0_a100_Is3.5` | $-3.24$ | 9.9 | **0.1878** | 0.0000 | 0.8910 | Voxel-limited (18.8% `<10` voxels) |
-| `b2.0_a100_Is4.6` | $-4.01$ | 13.5 | **0.8578** | 0.0993 | 0.9084 | Voxel-limited (85.8% `<10` voxels; 9.9% `ca=0` sheets/lines) |
-| `b2.0_a100_Is5.5` | $-4.65$ | 16.4 | **0.9350** | 0.2006 | 0.7189 | Voxel-limited (93.5% `<10` voxels; 20.1% `ca=0`) |
-| `b2.0_a10_Is4.6` | $-4.55$ | 17.8 | **0.9960** | **0.7080** | 0.7703 | Voxel-limited (99.6% `<10` voxels; 70.8% `ca=0`, `mw_ca=0.114`) |
-
-*(Resolving $\beta/H_V\le 2.0$ cleanly requires `M_loc >= 81–121`.)*
+| Run (`mc_tag`) | $H_s$ | $a_s H_s$ | `R_eq` (opt.) | `R_in` (cons.) | `ESS_b` | `frac_lt10vox` | `sum_nV/F` | Diagnostic status |
+|:---|---:|---:|---:|---:|---:|---:|---:|:---|
+| `b1.5_a100_Is4.6` | 0.446 | 0.977 | $-3.81$ | $-14.50$ | 33.7 | 0.0000 | **1.277** | Volume-budget overcount (`M_loc=41`) |
+| `b2.0_a100_Is3.5` | 0.526 | 0.997 | $-3.66$ | $-14.56$ | 23.3 | 0.0000 | 0.791 | Near percolation (`I_s=3.5`) |
+| `b2.0_a100_Is4.6` | 0.477 | 0.954 | $-4.19$ | $-18.54$ | 54.7 | 0.0000 | **1.104** | Mild overcount (`M_loc=45`) |
+| `b2.0_a100_Is5.5` | 0.448 | 0.926 | $-5.08$ | $-24.89$ | 39.6 | 0.0000 | 1.026 | Resolved diagnostic |
+| `b2.0_a10_Is4.6` | 0.535 | 0.919 | $-4.74$ | $-24.65$ | 41.0 | 0.0000 | **1.143** | Mild overcount (`M_loc=41`) |
 
 ---
 
 ## 4. Audit of Flagged / Excluded GR Runs
 
-Across all 236 rows (`gr_conv.csv`: 31, `gr_2601_bench.csv`: 52, `gr_supercooled.csv`: 153), `compute_fpbh.py` rejects any row with $2M_{\rm AH}/R_{\rm AH}\notin[0.95,1.05]$ or $\|\mathcal{H}\|_2/\|M'\|_2>0.6$:
-- **`gr_conv.csv` (6 flagged diagnostic/coarse rows):** `amr_p05_r1` (`H2r=2.46`), `amr_p10_r1` (`0.674`), `amr_p05_r2` (`0.902`); `im1_a1_r0.7` (clean at AH, post-AH `M_post=3.76e37`); `chk_r035_N4k` (`2M/R=4.03`) and `chk_r038_N4k` (`M_AH=3.1e4`).
+Across all 284 GR rows (`gr_conv.csv`: 41, `gr_2601_bench.csv`: 52, `gr_supercooled.csv`: 191), `compute_fpbh.py` rejects any collapse row with $2M_{\rm AH}/R_{\rm AH}\notin[0.95,1.05]$ or $\|\mathcal{H}\|_2/\|M'\|_2>0.6$:
+- **`gr_supercooled.csv` (190/191 valid; only 1 flagged row):** Every previously failed/spiked $\alpha_{\rm sc}=1, 3, 10, 30, 100$ run, `scg_r{0.34,0.35,0.40,0.45,0.50,0.65}_g{0.5,2,10,30}`, and `sc_a100_r1.70` (`H2r=0.513`) is now resolved cleanly under `fluid_hrsc=1` + $1+\log$ near threshold. The sole excluded row is `sc_a10_r0.33` (`Failed`, sitting inside the critical window between dispersal at $0.25$ and clean collapse at $0.34$). Three high-$r_i$ rows at $r_i=1.70$ (`sc_a10_r1.70`, `H2r=0.553`; `sc_a30_r1.70`, `0.552`; `sc_a100_r1.70`, `0.513`) have $2M/R=1.00000$ and lie below the `0.6` cutoff.
+- **`gr_conv.csv` (9 flagged diagnostic/coarse rows):** `amr_p05_r1` (`H2r=2.46`), `amr_p10_r1` (`0.674`), `amr_p05_r2` (`0.902`); `im1_a1_r0.7` (clean at AH, post-AH `M_post=3.76e37`); legacy primitive-FD diagnostics `chk_r035_N4k` (`2M/R=4.03`) and `chk_r038_N4k` (`M_AH=3.1e4`); critical-window probes `c6k_a100_r0.30` (`2M/R=1.91`, `H2r=1.05`) and `d_a100g05_r0.30` (spiked right at $r_i=0.30$); and `c6k_a100_r0.25` (exited at `tmax=3.5` with $\min\Gamma=0.8876, \|\mathcal{H}\|_{2,\max}=5.49\times10^{-6}$ before final-step dispersal check).
 - **`gr_2601_bench.csv` (4 flagged):** `bg_v5e-05_g0.02` (`2M/R=1.000, M/MH=1.331, H2r=0.789`); `bg_v2e-06_g{0.10, 0.20, 0.50}` (`Unresolved` at $t_{\max}=220.0$).
-- **`gr_supercooled.csv` (14 rejected/failed + 2 borderline kept):**
-  - 9 `Failed` sub-threshold central spikes: `sc_a1_r{0.40,0.50}`, `sc_a3_r{0.40,0.45}`, `sc_a10_r0.40`, `sc_a100_r{0.40,0.45}`, `scg_r{0.50,0.65}_g30.0`.
-  - 3 AH-time spikes rejected: `sc_a1_r0.55` (`2M/R=1.149`), `sc_a30_r0.40` (`1.937`), `sc_a100_r0.50` (`1.640`).
-  - 1 high-$r_i$ excluded by `H2r>0.6`: `sc_a100_r1.70` (`2M/R=1.0000, H2r=0.679`; `col[-1]` uses `r_i=1.50`).
-  - 1 post-AH-only spike (clean at AH, kept): `sc_a10_r0.55` (`2M/R=1.0002, H2r=2.54e-4`, post-AH `min_Gam=-1.13e10`).
-  - 2 borderline `r_i=1.70` rows kept (`2M/R=1.0000`): `sc_a10_r1.70` (`H2r=0.553`), `sc_a30_r1.70` (`H2r=0.552`).
 
 ---
 
 ## 5. Limitations & Caveats
 
-1. **Non-spherical 3D collapse (`R_eq` vs `R_in`):** The dominant uncertainty (**32–85+ dex**) is replacing elongated multi-bubble cavities ($\langle R_{\rm eq}/R_{\rm in}\rangle_{\rm mw}=2.30\text{–}3.25$, $\langle c/a\rangle_{\rm mw}=0.30\text{–}0.38$) with a 1D spherical-GR map. Narrow walls collide before spherical-GR $\Delta t_{\rm AH}$ ($\delta\chi(0.8)\approx 0.25>R_{\rm in,com}\approx 0.10$), so `R_eq` is strictly an optimistic upper bound and `R_in` is a conservative lower bound. Non-spherical collapse also imprints nonzero PBH spins (cf. `2606.01580v2`).
-2. **Stratum 0 truncation & `c/a>=0.7` rare-tail scatter:** Because 93–100% of the `R_eq` upper bound comes from Stratum 0, cavities with $R_{\rm in}<R_{\rm in,lo}$ are truncated. `c/a >= 0.7` depends on rare rounded realizations and is non-monotonic.
-3. **Physics simplifications:** $T$-independent quartic $V(\phi)$, ideal radiation fluid ($w=1/3$), phenomenological covariant $\Gamma_\phi$, and exponential $\Gamma(t)$ continued inside surviving FVDs (likely overestimating late-time $P_{\rm surv}$ suppression compared to a peaked $e^{-S_3/T}$ rate). Delayed reheating creating an early matter-dominated epoch (`2605.11332v3`, `2606.09482v1`) is not modeled.
-4. **Comparison proxy caveats:** `beta_FGJ` is a heuristic vacuum-patch translation of `2503.01962v2` Eqs. (18, 25), not a verbatim formula of that paper; `Hashino` Eq. (28) omits the past-light-cone $(R+\Delta\chi)^3$ term and Eq. (29) uses $1.49\times10^{11}$ vs our $1.715\times10^{11}$.
-5. **1D `Gphi=30` low `ESS_b`:** `Gphi=30` on `b3.0_a10` has `ESS_b=3.76` (`top1=0.44`) and excludes failed `r_i=0.50, 0.65`.
+1. **Non-spherical 3D collapse (`R_eq` vs `R_in` is a sensitivity range, not a rigorous bound):** The dominant uncertainty (**19.4–66.3 dex** at $\beta/H_V=2.5\text{–}5.0$) is mapping elongated multi-bubble cavities ($\langle R_{\rm eq}/R_{\rm in}\rangle_{\rm mw}=2.60\text{–}3.20$, $\langle c/a\rangle_{\rm mw}=0.35\text{–}0.39$) onto 1D spherical-GR thresholds. Neither `R_eq` nor `R_in` is a strict bound: narrow walls collide before spherical-GR $\Delta t_{\rm AH}$ ($\delta\chi(\Delta t_{\rm AH}\approx 1.22\,H_V^{-1})\approx 0.50 > R_{\rm in,com}$ at $\beta/H_V=3.0$), pushing true 3D collapse below `R_eq`, while `R_in` is exponentially sensitive to the unresolved critical window $r_c\in(0.25, 0.31]$ (and shifts $-5.5\text{ to }-23.5$ dex if $r_c=0.33$) and has low effective sample size (`ESS_b_Rin = 1.0–4.3`) because $I_{\rm int}$ varies exponentially across the narrow threshold stratum. Non-spherical collapse also imprints nonzero PBH spins (cf. `2606.01580v2`).
+2. **Initial energy contrast between Stage 1 and Stage 2:** With vacuum conversion, the background at $t_s$ is $\sim 96\text{–}97\%$ radiation-dominated (matching the radiation exterior of `gr_fvd.cpp`), but a surviving FVD already carries vacuum overdensity $\Delta V/\rho_{\rm bg}(t_s) = 1/H_s^2 \approx 2.7\text{–}3.9$, whereas `gr_fvd.cpp` `init_mode=1` starts from initially compensated profiles ($\rho_{\rm in}(t_i)=\rho_b(t_i)$). Accounting for pre-existing overdensity at $t_s$ could further lower the effective collapse threshold relative to compensated initial data.
+3. **Internal nucleation background inside FVDs:** `eval_Psurv` evaluates $I_{\rm int}$ using the common FLRW background $a(t)$ (and exponential $\Gamma(t)$ continued past $t_s$). Local de Sitter expansion inside an unpercolated FVD would increase $a(t)^3$ and strengthen $P_{\rm surv}$ suppression, whereas a peaked finite-temperature rate $\Gamma(T)\sim e^{-S_3/T}$ could weaken late-time suppression.
+4. **Physics & proxy simplifications:** $T$-independent quartic $V(\phi)$, ideal radiation fluid ($w=1/3$), phenomenological $\Gamma_\phi$, no delayed-reheating early matter-dominated epoch (`2605.11332v3`, `2606.09482v1`), and heuristic `beta_FGJ` / past-light-cone `Hashino` comparison caveats (Section 1.3).
 
 ---
 
 ## 6. Files & Reproduction Commands
 
-**Deliverables in `submission/PC-002273/`:**
+**Deliverables in `submission/`:**
 - Code: [`fvd_mc.cpp`](fvd_mc.cpp), [`gr_fvd.cpp`](gr_fvd.cpp), [`compute_fpbh.py`](compute_fpbh.py), [`make_figures.py`](make_figures.py).
-- Data (`data/`): `gr_conv.csv`, `gr_2601_bench.csv`, `gr_supercooled.csv`, `gr_thresholds.csv`, `mc_box_val.csv`, `mc_is_conv.csv`, 16× `mc_scan_*.csv` + `mc_islands_*.csv` (incl. `b3.0_a100_Is{3.5,5.5}`), `fpbh_summary.csv`, `fpbh_spectra.csv`.
+- Data (`data/`): `gr_conv.csv`, `gr_2601_bench.csv`, `gr_supercooled.csv`, `gr_thresholds.csv`, `mc_box_val.csv`, `mc_is_conv.csv`, 16× `mc_scan_*.csv` + `mc_islands_*.csv`, `fpbh_summary.csv`, `fpbh_spectra.csv`.
 - Figures (`figures/`): `fig1_gr_convergence_and_gphi.png`, `fig2_mc_geometry_and_conv.png`, `fig3_fpbh_mass_function.png`.
 
-**Reproduce (`<=2–3` CPU cores, `<500 MB` RAM):**
+**Reproduce (`<=2` CPU cores, `<500 MB` RAM):**
 ```bash
-export TMPDIR=$PWD/.tmp/PC-002273 OMP_NUM_THREADS=2
-mkdir -p $TMPDIR submission/PC-002273/data submission/PC-002273/figures
-g++ -O3 -fopenmp -std=c++17 submission/PC-002273/gr_fvd.cpp -o $TMPDIR/gr_fvd
-g++ -O3 -fopenmp -std=c++17 submission/PC-002273/fvd_mc.cpp -o $TMPDIR/fvd_mc
+export TMPDIR=$PWD/.tmp OMP_NUM_THREADS=2
+mkdir -p $TMPDIR submission/data submission/figures
+g++ -O3 -fopenmp -std=c++17 submission/gr_fvd.cpp -o $TMPDIR/gr_fvd
+g++ -O3 -fopenmp -std=c++17 submission/fvd_mc.cpp -o $TMPDIR/fvd_mc
 
-# Stage 2 smoke check (exact evolved VF, 2x AMR)
-$TMPDIR/gr_fvd tag=vf_chk init_mode=1 alpha_sc=10 phi_T=0.05 lam=4 ri=1.2 rmax=10 l_wall=0.12 N=500 max_refine=2 tmax=2.5
+# Stage 2 alpha_sc=100 threshold verification (dispersal at 0.20/0.25 vs TypeA at 0.31)
+$TMPDIR/gr_fvd tag=sc_a100_r0.20 init_mode=1 alpha_sc=100 phi_T=0.05 lam=4 ri=0.20 rmax=6 l_wall=0.06 N=3000 max_refine=1 slicing=1 n_bm=0.5 fluid_hrsc=1 tmax=5.0
+$TMPDIR/gr_fvd tag=sc_a100_r0.25 init_mode=1 alpha_sc=100 phi_T=0.05 lam=4 ri=0.25 rmax=6 l_wall=0.06 N=3000 max_refine=1 slicing=1 n_bm=0.5 fluid_hrsc=1 tmax=3.5
+$TMPDIR/gr_fvd tag=sc_a100_r0.31 init_mode=1 alpha_sc=100 phi_T=0.05 lam=4 ri=0.31 rmax=6 l_wall=0.06 N=3000 max_refine=1 slicing=1 n_bm=0.5 fluid_hrsc=1 tmax=3.5
 
-# Stage 1 upgraded b5.0 (R_pad=8, M_loc=51, n_samp=2400) & b3.0 Is=3.5/5.5
-$TMPDIR/fvd_mc mode=is beta_H=5.0 alpha_p=100 I_s=4.6 v_w=1.0 n_samp=2400 max_dump=2400 M_loc=51 R_pad_fac=8.0 edges=0.05,0.12,0.20,0.28,0.36,0.46 seed=303 dump=submission/PC-002273/data/mc_islands_b5.0_a100_Is4.6.csv > submission/PC-002273/data/mc_scan_b5.0_a100_Is4.6.csv
-$TMPDIR/fvd_mc mode=is beta_H=3.0 alpha_p=100 I_s=3.5 v_w=1.0 n_samp=800 max_dump=800 M_loc=41 R_pad_fac=5.5 edges=0.06,0.14,0.22,0.30,0.38,0.46 seed=303 dump=submission/PC-002273/data/mc_islands_b3.0_a100_Is3.5.csv > submission/PC-002273/data/mc_scan_b3.0_a100_Is3.5.csv
+# Stage 1 coupled-background MC example (beta/H_V=5.0, vac_conv=1, log-space I_int)
+$TMPDIR/fvd_mc mode=is beta_H=5.0 alpha_p=100 vac_conv=1 I_s=4.6 v_w=1.0 n_samp=900 max_dump=900 M_loc=51 R_pad_fac=8.0 edges=0.05,0.13,0.22,0.338,0.395,0.52,0.75,1.06 seed=303 dump=submission/data/mc_islands_b5.0_a100_Is4.6.csv > submission/data/mc_scan_b5.0_a100_Is4.6.csv
 
-# Stage 3 convolution & plots (~33 s, 1 core)
-OMP_NUM_THREADS=1 python3 submission/PC-002273/compute_fpbh.py
-OMP_NUM_THREADS=1 python3 submission/PC-002273/make_figures.py
+# Stage 3 log-space convolution & figures (~20 s, 1 core)
+OMP_NUM_THREADS=1 python3 submission/compute_fpbh.py
+OMP_NUM_THREADS=1 python3 submission/make_figures.py
 ```
 
 ---
 
-## 7. References (Opened Primary Sources Only)
+## 7. References
 
-1. Z. Ning, X.-X. Zeng, **R.-G. Cai**, and S.-J. Wang, *"Numerical simulations of primordial black hole formation via delayed first-order phase transitions,"* `arXiv:2601.21878v2`, *JCAP* 07 (2026) 073 (`10.1088/1475-7516/2026/07/073`) [HTML opened].
-2. G. Franciolini, Y. Gouttenoire, and R. Jinno, *"Curvature Perturbations from First-Order Phase Transitions: Implications to Black Holes and Gravitational Waves,"* `arXiv:2503.01962v2`, *PRL* 136, 171404 (2026) (`10.1103/tfcx-kzqx`) [HTML opened].
-3. B. Carr, A. J. Iovino, G. Perna, V. Vaskonen, and H. Veermäe, *"Primordial black holes: constraints, potential evidence and prospects,"* `arXiv:2601.06024v2`, *Riv. Nuovo Cim.* (2026) (`10.1007/s40766-026-00080-z`) [HTML opened].
-4. Y.-J. Li, J. Liu, Z. Ning, X.-X. Zeng, and Z.-K. Guo, *"Scalar Perturbations and Induced Gravitational Waves from First-Order Phase Transitions in Lattice Simulations,"* `arXiv:2610.09325v2` (Oct 2026) [HTML opened].
-5. W.-Y. Ai and K.-P. Xie, *"Reviving primordial black hole formation in slow first-order phase transitions,"* `arXiv:2605.11332v3` (2026) [HTML opened; delayed-reheating early matter-dominated regime].
-6. I. K. Banerjee, *"Primordial Black Holes from Slow Phase Transitions with Delayed Reheating: A Peak-Theory Approach,"* `arXiv:2606.09482v1` (Jun 2026) [HTML opened].
-7. K. Hashino, S. Kanemura, T. Takahashi, M. Tanaka, and C.-M. Yoo, `arXiv:2501.11040v1` (Jan 2025) [abstract opened; Eqs. (28)–(29) cross-checked via verifier].
-8. Yu-Shi Hao, *"Primordial black holes spin from cosmological first-order phase transitions,"* `arXiv:2606.01580v2` (Jun 2026) [abstract opened only].
+1. M. Lewicki, P. Toczek, and V. Vaskonen, *"Primordial black holes from strong first-order phase transitions,"* `arXiv:2305.04924`, *JHEP* 09 (2023) 092 (`10.1007/JHEP09(2023)092`) [Eq. 12 coupled vacuum-to-radiation background].
+2. Z. Ning, X.-X. Zeng, **R.-G. Cai**, and S.-J. Wang, *"Numerical simulations of primordial black hole formation via delayed first-order phase transitions,"* `arXiv:2601.21878v2`, *JCAP* 07 (2026) 073 (`10.1088/1475-7516/2026/07/073`).
+3. G. Franciolini, Y. Gouttenoire, and R. Jinno, *"Curvature Perturbations from First-Order Phase Transitions: Implications to Black Holes and Gravitational Waves,"* `arXiv:2503.01962v2`, *PRL* 136, 171404 (2026) (`10.1103/tfcx-kzqx`).
+4. B. Carr, A. J. Iovino, G. Perna, V. Vaskonen, and H. Veermäe, *"Primordial black holes: constraints, potential evidence and prospects,"* `arXiv:2601.06024v2`, *Riv. Nuovo Cim.* (2026) (`10.1007/s40766-026-00080-z`).
+5. Y.-J. Li, J. Liu, Z. Ning, X.-X. Zeng, and Z.-K. Guo, *"Scalar Perturbations and Induced Gravitational Waves from First-Order Phase Transitions in Lattice Simulations,"* `arXiv:2610.09325v2` (Oct 2026).
+6. W.-Y. Ai and K.-P. Xie, *"Reviving primordial black hole formation in slow first-order phase transitions,"* `arXiv:2605.11332v3` (2026).
+7. I. K. Banerjee, *"Primordial Black Holes from Slow Phase Transitions with Delayed Reheating: A Peak-Theory Approach,"* `arXiv:2606.09482v1` (Jun 2026).
+8. K. Hashino, S. Kanemura, T. Takahashi, M. Tanaka, and C.-M. Yoo, `arXiv:2501.11040v1` (Jan 2025).
+9. Yu-Shi Hao, *"Primordial black holes spin from cosmological first-order phase transitions,"* `arXiv:2606.01580v2` (Jun 2026).

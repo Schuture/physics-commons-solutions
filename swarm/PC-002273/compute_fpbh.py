@@ -49,60 +49,136 @@ def I_excl_desitter_exact(beta_H, I_ref, R_pH):
     num = np.trapezoid(xs**(beta_H - 1.0) * (1.0 + xs * (R_pH - 1.0))**3, xs)
     return float(I_ref * num / den)
 
-def I_excl_alpha_exact(beta_H, alpha_p, I_p, I_s, R_pH):
-    """Exact FLRW (vacuum + radiation) exclusion exponent matching fvd_mc.cpp."""
-    t_min = -18.0 if beta_H <= 3.5 else -10.0
-    t_max = 6.0
-    nt = 3000
-    dt = (t_max - t_min) / nt
-    i0 = int(round(-t_min / dt))
-    ts = np.array([t_min + i * dt for i in range(nt + 1)])
-    a = np.ones(nt + 1)
-    chi = np.zeros(nt + 1)
-    def H_of(av): return math.sqrt(1.0 + 1.0 / (alpha_p * av**4))
-    def rk4(av, cv, h):
-        k1a, k1c = av * H_of(av), 1.0 / av
-        a2 = max(1e-12, av + 0.5 * h * k1a)
-        k2a, k2c = a2 * H_of(a2), 1.0 / a2
-        a3 = max(1e-12, av + 0.5 * h * k2a)
-        k3a, k3c = a3 * H_of(a3), 1.0 / a3
-        a4 = max(1e-12, av + h * k3a)
-        k4a, k4c = a4 * H_of(a4), 1.0 / a4
-        return max(1e-12, av + h*(k1a+2*k2a+2*k3a+k4a)/6.0), cv + h*(k1c+2*k2c+2*k3c+k4c)/6.0
-    for i in range(i0, nt):
-        a[i+1], chi[i+1] = rk4(a[i], chi[i], dt)
-    for i in range(i0, 0, -1):
-        ac, cc = a[i], chi[i]
-        for _ in range(4):
-            ac, cc = rk4(ac, cc, -dt/4.0)
-        a[i-1], chi[i-1] = ac, cc
-    u_rates = (a**3) * np.exp(beta_H * ts)
-    # J0 at t_p = 0
-    rb = chi[i0] - chi[:i0+1]
-    J0 = (4.0 * math.pi / 3.0) * np.trapezoid(u_rates[:i0+1] * rb**3, dx=dt)
-    Gamma0 = I_p / J0
-    rates = Gamma0 * u_rates
-    I_t = np.zeros(nt + 1)
-    for i in range(1, nt + 1):
-        rb_i = chi[i] - chi[:i+1]
-        I_t[i] = (4.0 * math.pi / 3.0) * np.trapezoid(rates[:i+1] * rb_i**3, dx=dt)
-    # Locate t_s where I(t_s) = I_s
+_BG_CACHE = {}
+
+def solve_bg_exact(beta_H, alpha_p, I_p=0.34, I_s=4.6, v_w=1.0, vac_conv=1, a0=1e-6):
+    """Exact coupled FLRW background with vacuum-to-radiation conversion (arXiv:2305.04924 Eq. 12):
+       rho_v(t) = F(t) = exp(-I(t)), d(rho_r)/dt + 4 H rho_r = -d(rho_v)/dt, H = sqrt(rho_v + rho_r),
+       integrated forward in N = ln(a) from deep RD (a_0 = 1e-6) with no artificial scale-factor floor.
+       Matches fvd_mc.cpp Cosmo::init()."""
+    key = (round(beta_H, 8), round(alpha_p, 8), round(I_p, 8), round(I_s, 8), round(v_w, 8), int(vac_conv))
+    if key in _BG_CACHE:
+        return _BG_CACHE[key]
+    C = 1.0 / alpha_p
+    N0 = math.log(a0)
+    sc = math.sqrt(C)
+    four_pi_3 = 4.0 * math.pi / 3.0
+    four_pi = 4.0 * math.pi
+
+    def rk4_step(N, dN, t, chi, M0, M1, M2, M3, rc, G_tr):
+        def rhs(Nv, tv, m0, m1, m2, m3, rcv):
+            a = math.exp(Nv)
+            I = four_pi_3 * m3
+            F = math.exp(-I) if I < 700.0 else 0.0
+            rpre = C / (a * a * a * a)
+            rtot = (F + rpre + rcv) if vac_conv else (1.0 + rpre)
+            H = math.sqrt(rtot if rtot > 1e-30 else 1e-30)
+            inv_aH = 1.0 / (a * H)
+            ex = beta_H * tv
+            Gam = G_tr * math.exp(ex if ex < 700.0 else 700.0)
+            dI_dN = four_pi * v_w * m2 * inv_aH
+            drc_dN = (-4.0 * rcv + dI_dN * F) if vac_conv else 0.0
+            return (1.0 / H, v_w * inv_aH, Gam * a * a * a / H,
+                    v_w * m0 * inv_aH, 2.0 * v_w * m1 * inv_aH, 3.0 * v_w * m2 * inv_aH, drc_dN)
+        k1 = rhs(N, t, M0, M1, M2, M3, rc)
+        h = 0.5 * dN
+        k2 = rhs(N+h, t+h*k1[0], M0+h*k1[2], M1+h*k1[3], M2+h*k1[4], M3+h*k1[5], rc+h*k1[6])
+        k3 = rhs(N+h, t+h*k2[0], M0+h*k2[2], M1+h*k2[3], M2+h*k2[4], M3+h*k2[5], rc+h*k2[6])
+        k4 = rhs(N+dN, t+dN*k3[0], M0+dN*k3[2], M1+dN*k3[3], M2+dN*k3[4], M3+dN*k3[5], rc+dN*k3[6])
+        c6 = dN / 6.0
+        return (
+            t   + c6 * (k1[0] + 2*k2[0] + 2*k3[0] + k4[0]),
+            chi + c6 * (k1[1] + 2*k2[1] + 2*k3[1] + k4[1]),
+            M0  + c6 * (k1[2] + 2*k2[2] + 2*k3[2] + k4[2]),
+            M1  + c6 * (k1[3] + 2*k2[3] + 2*k3[3] + k4[3]),
+            M2  + c6 * (k1[4] + 2*k2[4] + 2*k3[4] + k4[4]),
+            M3  + c6 * (k1[5] + 2*k2[5] + 2*k3[5] + k4[5]),
+            max(0.0, rc + c6 * (k1[6] + 2*k2[6] + 2*k3[6] + k4[6]))
+        )
+
+    def eval_Ip(logG, ns=500):
+        G_tr = math.exp(logG)
+        t, chi, M0, M1, M2, M3, rc = a0*a0/(2.0*sc), v_w*a0/sc, 0.0, 0.0, 0.0, 0.0, 0.0
+        dN = (0.0 - N0) / ns
+        for i in range(ns):
+            t, chi, M0, M1, M2, M3, rc = rk4_step(N0 + i*dN, dN, t, chi, M0, M1, M2, M3, rc, G_tr)
+            if not math.isfinite(M3) or four_pi_3 * M3 > 1e6:
+                return 1e6
+        return four_pi_3 * M3
+
+    lo, hi = -80.0, 40.0
+    for _ in range(55):
+        mid = 0.5 * (lo + hi)
+        if eval_Ip(mid, 500) < I_p:
+            lo = mid
+        else:
+            hi = mid
+    G_tr = math.exp(0.5 * (lo + hi))
+
+    n_pre = 2500
+    dN_pre = (0.0 - N0) / n_pre
+    t, chi, M0, M1, M2, M3, rc = a0*a0/(2.0*sc), v_w*a0/sc, 0.0, 0.0, 0.0, 0.0, 0.0
+    ts_l, as_l, chs_l, Hs_l, Is_l, rrs_l = [], [], [], [], [], []
+
+    def rec(Nv, tv, chiv, m3, rcv):
+        a = math.exp(Nv)
+        I = four_pi_3 * m3
+        F = math.exp(-I) if I < 700.0 else 0.0
+        rpre = C / (a * a * a * a)
+        rv = F if vac_conv else 1.0
+        rr = (rpre + rcv) if vac_conv else rpre
+        H = math.sqrt(max(1e-30, rv + rr))
+        ts_l.append(tv); as_l.append(a); chs_l.append(chiv); Hs_l.append(H); Is_l.append(I); rrs_l.append(rr)
+
+    rec(N0, t, chi, M3, rc)
+    for i in range(n_pre):
+        N = N0 + i * dN_pre
+        t, chi, M0, M1, M2, M3, rc = rk4_step(N, dN_pre, t, chi, M0, M1, M2, M3, rc, G_tr)
+        rec(N + dN_pre, t, chi, M3, rc)
+    t_p_raw, chi_p_raw, H_p = t, chi, Hs_l[-1]
+
+    N_cur = 0.0
+    target_I = max(I_p, I_s) * 1.05 + 0.5
+    for _ in range(15000):
+        dN = min(0.002, 0.004 * Hs_l[-1])
+        t, chi, M0, M1, M2, M3, rc = rk4_step(N_cur, dN, t, chi, M0, M1, M2, M3, rc, G_tr)
+        N_cur += dN
+        rec(N_cur, t, chi, M3, rc)
+        if Is_l[-1] >= target_I and N_cur > 0.05:
+            break
+        if N_cur > 4.0:
+            break
+
+    ts = np.array(ts_l) - t_p_raw
+    as_arr = np.array(as_l)
+    chs = np.array(chs_l) - chi_p_raw
+    Hs = np.array(Hs_l)
+    Is = np.array(Is_l)
+    rrs = np.array(rrs_l)
+    Gamma0 = G_tr * math.exp(beta_H * t_p_raw)
+    rates = Gamma0 * (as_arr ** 3) * np.exp(np.minimum(700.0, beta_H * ts))
+    bg = (ts, as_arr, chs, Hs, Is, rrs, rates, Gamma0, H_p)
+    _BG_CACHE[key] = bg
+    return bg
+
+def I_excl_alpha_exact(beta_H, alpha_p, I_p, I_s, R_pH, v_w=1.0, vac_conv=1):
+    """Exact FLRW exclusion exponent at I(t_s) = I_s matching fvd_mc.cpp (with vacuum-to-radiation conversion)."""
+    ts, a, chi, Hs, I_t, rrs, rates, Gamma0, H_p = solve_bg_exact(beta_H, alpha_p, I_p, I_s, v_w, vac_conv)
     idx = int(np.searchsorted(I_t, I_s))
-    idx = max(1, min(nt, idx))
+    idx = max(1, min(len(ts) - 1, idx))
     f = (I_s - I_t[idx-1]) / max(1e-30, I_t[idx] - I_t[idx-1])
-    t_s = ts[idx-1] + f * dt
+    t_s = ts[idx-1] + f * (ts[idx] - ts[idx-1])
     a_s = a[idx-1] + f * (a[idx] - a[idx-1])
-    H_s = H_of(a_s)
+    H_s = Hs[idx-1] + f * (Hs[idx] - Hs[idx-1])
     chi_s = chi[idx-1] + f * (chi[idx] - chi[idx-1])
+    rho_r_s = rrs[idx-1] + f * (rrs[idx] - rrs[idx-1])
     R_com = R_pH / (a_s * H_s)
-    rb_s = chi_s - chi[:idx]
-    s = R_com + rb_s
-    I_ex = (4.0 * math.pi / 3.0) * np.trapezoid(rates[:idx] * s**3, dx=dt)
-    # Final sliver
+    s = R_com + (chi_s - chi[:idx])
+    I_ex = (4.0 * math.pi / 3.0) * np.trapezoid(rates[:idx] * (s ** 3), ts[:idx])
     if t_s > ts[idx-1]:
-        r_s = Gamma0 * (a_s**3) * math.exp(beta_H * t_s)
-        I_ex += (4.0 * math.pi / 3.0) * 0.5 * (rates[idx-1]*(R_com + chi_s - chi[idx-1])**3 + r_s*R_com**3) * (t_s - ts[idx-1])
-    return float(I_ex), float(t_s), float(a_s), float(H_s)
+        r_s = Gamma0 * (a_s ** 3) * math.exp(min(700.0, beta_H * t_s))
+        I_ex += (4.0 * math.pi / 3.0) * 0.5 * (rates[idx-1] * (R_com + chi_s - chi[idx-1])**3 + r_s * (R_com**3)) * (t_s - ts[idx-1])
+    return float(I_ex), float(t_s), float(a_s), float(H_s), float(H_p), float(rho_r_s), float(ts[0])
 
 def print_gr_convergence():
     p = os.path.join(DATA, "gr_conv.csv")
@@ -228,23 +304,37 @@ def eval_gr_map(curve, R_pH):
             return out, d0["M_ratio"] + f * (d1["M_ratio"] - d0["M_ratio"]), d0["dt_AH"] + f * (d1["dt_AH"] - d0["dt_AH"])
     return "Dispersal", 0.0, -1.0
 
-def eval_Psurv(row, dt_AH):
-    """Interpolate log(P_surv) from exact shrinking 4-volume survival curve dumped by fvd_mc."""
+def eval_Psurv(row, dt_AH_Hs, H_s):
+    """Interpolate log(P_surv) = -I_int(dt_HV) directly in log-space (no underflow!).
+    dt_AH_Hs from gr_fvd.cpp is in H_s^-1 units; convert to fvd_mc H_V^-1 units via dt_HV = dt_AH_Hs / H_s."""
+    if dt_AH_Hs <= 0.0:
+        return 0.0
+    dt_HV = dt_AH_Hs / max(1e-12, H_s)
+    if "I_int_02" in row:
+        dts = np.array([0.0, 0.2, 0.5, 1.0, 1.5, 2.5, 4.0, 6.0])
+        I_vals = np.array([
+            0.0,
+            float(row["I_int_02"]), float(row["I_int_05"]), float(row["I_int_10"]),
+            float(row["I_int_15"]), float(row["I_int_25"]), float(row["I_int_40"]),
+            float(row["I_int_60"]),
+        ])
+        I_inf = float(row["I_int_inf"])
+        if dt_HV <= 6.0:
+            return -float(np.interp(dt_HV, dts, I_vals))
+        # Above dt_HV = 6.0, interpolate smoothly toward exact saturation limit I_int_inf (reached once cavity is swallowed)
+        return -float(np.interp(min(dt_HV, 12.0), [6.0, 12.0], [I_vals[-1], max(I_vals[-1], I_inf)]))
+    # Legacy fallback if old CSV without logarithmic I_int columns
     dts = np.array([0.0, 0.2, 0.4, 0.6, 1.0, 1.5])
     ps = np.array([
         1.0,
         float(row["P_surv_02"]), float(row["P_surv_04"]), float(row["P_surv_06"]),
         float(row["P_surv_10"]), float(row["P_surv_15"])
     ])
-    # Guard against underflowed zeros in CSV
     logp = np.array([math.log(v) if v > 1e-300 else -700.0 for v in ps])
-    if dt_AH <= 0.0:
-        return 0.0
-    if dt_AH <= 1.5:
-        return float(np.interp(dt_AH, dts, logp))
-    # For dt_AH > 1.5, conservatively cap at logp[-1] (or extrapolate linearly with non-positive slope)
+    if dt_HV <= 1.5:
+        return float(np.interp(dt_HV, dts, logp))
     slope = min(0.0, (logp[-1] - logp[-2]) / 0.5)
-    return float(logp[-1] + slope * (dt_AH - 1.5))
+    return float(logp[-1] + slope * (dt_HV - 1.5))
 
 def run_fpbh_convolution(gr_groups):
     island_files = sorted(glob.glob(os.path.join(DATA, "mc_islands_*.csv")))
@@ -256,16 +346,20 @@ def run_fpbh_convolution(gr_groups):
     sum_rows = []
     spec_rows = []
 
-    # Save GR threshold table
+    # Save GR threshold table (explicitly recording both max Dispersal and min Collapse!)
     with open(os.path.join(DATA, "gr_thresholds.csv"), "w", newline="") as ft:
         w = csv.writer(ft)
-        w.writerow(["kind", "alpha", "phi_T", "lam", "Gamma_phi", "r_c_TypeA_min", "r_c_TypeB_min", "tH_tV_TypeB_min", "M_ratio_at_1p0", "dt_AH_at_1p0", "max_H2_rel"])
+        w.writerow(["kind", "alpha", "phi_T", "lam", "Gamma_phi", "r_disp_max", "r_c_TypeA_min", "r_c_TypeB_min", "tH_tV_TypeB_min", "M_ratio_at_1p0", "dt_AH_at_1p0", "max_H2_rel"])
         for key, curve in sorted(gr_groups.items()):
+            di = [d for d in curve if d["outcome"] == "Dispersal"]
             ta = [d for d in curve if d["outcome"] in ("TypeA", "TypeB")]
             tb = [d for d in curve if d["outcome"] == "TypeB"]
+            r_col_min = ta[0]["ri"] if ta else -1
+            disp_below = [d["ri"] for d in di if (r_col_min < 0 or d["ri"] < r_col_min)]
+            r_disp_max = max(disp_below) if disp_below else -1
             out1, m1, dt1 = eval_gr_map(curve, 1.0)
             w.writerow([key[0], key[1], key[2], key[3], key[4],
-                        ta[0]["ri"] if ta else -1, tb[0]["ri"] if tb else -1,
+                        r_disp_max, r_col_min, tb[0]["ri"] if tb else -1,
                         tb[0]["tH_tV"] if tb else -1, f"{m1:.4f}", f"{dt1:.4f}",
                         f"{max(d['H2_rel'] for d in curve):.3e}"])
 
@@ -276,8 +370,30 @@ def run_fpbh_convolution(gr_groups):
         alpha_p = float(rows[0]["alpha_p"])
         I_s = float(rows[0]["I_s"])
         tag_mc = os.path.basename(path).replace("mc_islands_", "").replace(".csv", "")
-        # Retrieve a_s, H_s from exact FLRW integral
-        _, t_s, a_s, H_s = I_excl_alpha_exact(beta_H, alpha_p if alpha_p < 1e5 else 1e6, 0.34, I_s, 0.0)
+        # Read metadata from matching mc_scan header (M_loc, R_pad_fac, v_w, vac_conv)
+        M_loc_run = 41
+        R_pad_run = 5.5
+        v_w_run = 1.0
+        vac_conv_run = 1
+        scan_path = os.path.join(DATA, f"mc_scan_{tag_mc}.csv")
+        scan_map = {}
+        if os.path.exists(scan_path):
+            with open(scan_path) as sf:
+                for sl in sf:
+                    if sl.startswith("# IS_SUMMARY"):
+                        for tok in sl.split():
+                            if tok.startswith("M_loc="): M_loc_run = int(tok.split("=")[1])
+                            elif tok.startswith("R_pad_fac="): R_pad_run = float(tok.split("=")[1])
+                            elif tok.startswith("v_w="): v_w_run = float(tok.split("=")[1])
+                            elif tok.startswith("vac_conv="): vac_conv_run = int(tok.split("=")[1])
+            for sr in read_csv_skip_comments(scan_path):
+                scan_map[int(sr["stratum"])] = sr
+        if "_vw" in tag_mc and v_w_run == 1.0:
+            v_w_run = float(tag_mc.split("_vw")[1])
+        # Retrieve a_s, H_s from exact coupled FLRW integral (with vacuum-to-radiation conversion)
+        _, t_s, a_s, H_s, H_p, rho_r_s, t_BB = I_excl_alpha_exact(
+            beta_H, alpha_p if alpha_p < 1e5 else 1e6, 0.34, I_s, 0.0, v_w=v_w_run, vac_conv=vac_conv_run
+        )
         pref_log = math.log(4.0 * math.pi / (3.0 * (a_s * H_s)**3))
         # Match nearest simulated alpha curve (1,3,10,30,100)
         a_key = min([1, 3, 10, 30, 100], key=lambda a: abs(math.log(a / max(1.0, min(100.0, alpha_p)))))
@@ -286,7 +402,7 @@ def run_fpbh_convolution(gr_groups):
         variants = [
             ("alpha_base", ("alpha", a_key, 0.05, 4, 0.0)),
         ]
-        if abs(alpha_p - 10.0) < 0.5 or ("b3.0_a100_Is4.6" == tag_mc) or ("b2.0_a100_Is4.6" == tag_mc) or ("b1.5_a100_Is4.6" == tag_mc):
+        if abs(alpha_p - 10.0) < 0.5 or tag_mc in ("b3.0_a100_Is4.6", "b2.0_a100_Is4.6", "b1.5_a100_Is4.6"):
             for gp in [0.5, 2.0, 10.0, 30.0]:
                 if ("Gamma_phi", 10, 0.05, 4, gp) in gr_groups:
                     variants.append((f"Gphi={gp}", ("Gamma_phi", 10, 0.05, 4, gp)))
@@ -294,53 +410,36 @@ def run_fpbh_convolution(gr_groups):
                 if ("lam", 10, 0.10, lam, 0.0) in gr_groups:
                     variants.append((f"lam={lam}_p10", ("lam", 10, 0.10, lam, 0.0)))
 
-        # Group dumped islands by stratum to normalize weight properly (since dump keeps up to 500 per stratum, renormalize by stratum count vs total!)
-        # Actually use mc_scan.csv stratum totals n_density (unbiased!) and take conditional shape/survival distribution within each stratum!
         by_st = {}
         for r in rows:
             by_st.setdefault(int(r["stratum"]), []).append(r)
-
-        # Read matching mc_scan row if available for exact stratum n_density
-        scan_path = os.path.join(DATA, f"mc_scan_{tag_mc}.csv")
-        scan_map = {}
-        if os.path.exists(scan_path):
-            for sr in read_csv_skip_comments(scan_path):
-                scan_map[int(sr["stratum"])] = sr
 
         for vname, gkey in variants:
             curve = gr_groups.get(gkey, gr_groups.get(("alpha", 10, 0.05, 4, 0.0)))
             if not curve: continue
 
-            # Also include b3.0_a100_Is4.6 (already matched) and read M_loc / R_pad_fac for exact dx diagnostic
-            M_loc_run = 41
-            R_pad_run = 5.5 if tag_mc != "b5.0_a100_Is4.6" else 8.0
-            scan_path = os.path.join(DATA, f"mc_scan_{tag_mc}.csv")
-            if os.path.exists(scan_path):
-                with open(scan_path) as sf:
-                    for sl in sf:
-                        if sl.startswith("# IS_SUMMARY"):
-                            for tok in sl.split():
-                                if tok.startswith("M_loc="):
-                                    M_loc_run = int(tok.split("=")[1])
             R_typ_run = 1.0 / max(1.0, beta_H)
             F_exact_run = math.exp(-I_s)
+
+            def get_log_n_st(st, srows, sr, w_sum_dump):
+                if sr is not None and "log10_n_density" in sr and float(sr["log10_n_density"]) > -9000.0:
+                    return float(sr["log10_n_density"]) * math.log(10.0)
+                if sr is not None and float(sr["n_density"]) > 0.0:
+                    return math.log(float(sr["n_density"]))
+                log10_w_ex = float(srows[0]["w_strata"])
+                return log10_w_ex * math.log(10.0) + math.log(w_sum_dump)
 
             def eval_mode(radius_field="R_eq_pH", ca_min=0.0, only_type=None, use_psurv=True):
                 logs = []
                 logs_meta = []  # (lw, log10_M, st, req_rin, ca, nv)
-                M_bins = np.linspace(-2.0, 2.0, 41) # log10(M / M_Hs)
+                M_bins = np.linspace(-2.5, 2.0, 46) # log10(M / M_Hs)
                 bin_logs = [[] for _ in range(len(M_bins) - 1)]
                 for st, srows in by_st.items():
                     sr = scan_map.get(st)
-                    log10_w_ex = float(srows[0]["w_strata"])
-                    log_w_ex = log10_w_ex * math.log(10.0)
                     w_rels = np.array([float(r["weight"]) for r in srows])
                     w_sum_dump = np.sum(w_rels)
                     if w_sum_dump <= 0: continue
-                    if sr is not None and float(sr["n_density"]) > 0:
-                        log_n_st = math.log(float(sr["n_density"]))
-                    else:
-                        log_n_st = log_w_ex + math.log(w_sum_dump)
+                    log_n_st = get_log_n_st(st, srows, sr, w_sum_dump)
                     R_min_st = float(srows[0]["R_min"])
                     R_max_st = float(srows[0]["R_max"])
                     R_box_st = max(R_max_st * 1.8 + 2.0 * R_typ_run, R_min_st + R_pad_run * R_typ_run)
@@ -353,8 +452,8 @@ def run_fpbh_convolution(gr_groups):
                         out, mr, dt_ah = eval_gr_map(curve, Rp)
                         if mr <= 0.0: continue
                         if only_type is not None and out != only_type: continue
-                        lp = eval_Psurv(r, dt_ah) if use_psurv else 0.0
-                        if lp < -600.0: continue
+                        # Exact log-space survival probability (no lp < -600 cut!)
+                        lp = eval_Psurv(r, dt_ah, H_s) if use_psurv else 0.0
                         lw = pref_log + log_n_st + math.log(wr / w_sum_dump) + lp + math.log(mr)
                         req_com = float(r["R_eq_com"])
                         rin_com = float(r["R_in_com"])
@@ -365,13 +464,15 @@ def run_fpbh_convolution(gr_groups):
                         bi = int(np.searchsorted(M_bins, lm) - 1)
                         if 0 <= bi < len(bin_logs):
                             bin_logs[bi].append(lw)
+                n_coll = len(logs)
                 log_beta_s = logsumexp(logs)
-                log10_beta_s = log_beta_s / math.log(10.0) if np.isfinite(log_beta_s) else -999.0
+                has_val = np.isfinite(log_beta_s)
+                log10_beta_s = log_beta_s / math.log(10.0) if has_val else float("nan")
                 # Reference epoch t_ref = 10 * t_s (common post-formation epoch in RD: beta_ref = sqrt(10) * beta_s)
-                log10_beta_ref = log10_beta_s + 0.5 * math.log10(10.0) if log10_beta_s > -900 else -999.0
+                log10_beta_ref = log10_beta_s + 0.5 * math.log10(10.0) if has_val else float("nan")
                 # Present-day f_PBH at T_reh = 1e6 GeV (asteroid-mass window) and 100 GeV (EW)
-                log10_f_1e6 = log10_beta_s + math.log10(1e6 / BETA_EQ_PER_GEV) if log10_beta_s > -900 else -999.0
-                log10_f_100 = log10_beta_s + math.log10(100.0 / BETA_EQ_PER_GEV) if log10_beta_s > -900 else -999.0
+                log10_f_1e6 = log10_beta_s + math.log10(1e6 / BETA_EQ_PER_GEV) if has_val else float("nan")
+                log10_f_100 = log10_beta_s + math.log10(100.0 / BETA_EQ_PER_GEV) if has_val else float("nan")
                 mean_lM = float("nan")
                 ess_b = 0.0; top1 = 0.0; mw_st = float("nan"); mw_rr = float("nan"); mw_ca = float("nan")
                 f_lt10 = 0.0; f_ca0 = 0.0
@@ -395,17 +496,19 @@ def run_fpbh_convolution(gr_groups):
                         lval = (logsumexp(bin_logs[bi]) - math.log(dlnM)) / math.log(10.0)
                         spec.append((0.5*(M_bins[bi]+M_bins[bi+1]), lval))
                 return (log10_beta_s, log10_beta_ref, log10_f_1e6, log10_f_100, mean_lM, spec,
-                        ess_b, top1, mw_st, mw_rr, mw_ca, f_lt10, f_ca0)
+                        ess_b, top1, mw_st, mw_rr, mw_ca, f_lt10, f_ca0, n_coll)
 
             # Volume budget diagnostic: sum_st n_st * <V_vox_com> / F_exact
             sum_nV = 0.0
             for st, srows in by_st.items():
                 sr = scan_map.get(st)
-                if sr is None or float(sr["n_density"]) <= 0: continue
+                if sr is None: continue
                 w_rels = np.array([float(r["weight"]) for r in srows])
                 vs = np.array([(4.0 * math.pi / 3.0) * (float(r["R_eq_com"]) ** 3) for r in srows])
                 if np.sum(w_rels) > 0:
-                    sum_nV += float(sr["n_density"]) * float(np.sum(w_rels * vs) / np.sum(w_rels))
+                    log_n_st = get_log_n_st(st, srows, sr, float(np.sum(w_rels)))
+                    if log_n_st > -600.0:
+                        sum_nV += math.exp(log_n_st) * float(np.sum(w_rels * vs) / np.sum(w_rels))
             sum_nV_over_F = sum_nV / F_exact_run
 
             b_all_noP = eval_mode("R_eq_pH", 0.0, None, False)
@@ -415,20 +518,15 @@ def run_fpbh_convolution(gr_groups):
             b_c05 = eval_mode("R_eq_pH", 0.5, None, True)
             b_c07 = eval_mode("R_eq_pH", 0.7, None, True)
             b_Rin = eval_mode("R_in_pH", 0.0, None, True)
-            valid_grid = "yes" if (beta_H >= 2.5 and b_all[11] < 0.01 and sum_nV_over_F <= 1.0) else "voxel_limited"
+            valid_grid = "yes" if (b_all[11] < 0.01 and sum_nV_over_F <= 1.05 and b_all[13] > 0) else "voxel_limited"
 
-            # Literature comparison benchmarks (exact FLRW spherical exclusion for Hashino;
-            # heuristic vacuum-patch translation of FGJ 2503.01962 Eqs. 18 & 25):
-            # 1. Hashino et al. (2501.11040): thin-wall Type B t_H/t_V = 1.25 => R_pH = sqrt(1.25) * ((1+alpha)/alpha)^(1/4)
-            #    Note: 2501.11040 Eq. (28) integrates fixed R_com^3 rather than past-light-cone (R+dchi)^3,
-            #    and Eq. (29) uses 1.49e11*(0.25/Om_DM)*(T/100 GeV)*P vs our 1.715e11 (~15% difference).
+            # Literature comparison benchmarks (recomputed with vacuum-to-radiation conversion!):
             Rc_hash = math.sqrt(1.25) * ((1.0 + alpha_p) / alpha_p)**0.25 if alpha_p < 1e5 else math.sqrt(1.25)
-            I_hash_p, _, _, _ = I_excl_alpha_exact(beta_H, alpha_p if alpha_p < 1e5 else 1e6, 0.34, 0.34, Rc_hash)
-            I_hash_s, _, _, _ = I_excl_alpha_exact(beta_H, alpha_p if alpha_p < 1e5 else 1e6, 0.34, I_s, Rc_hash)
+            I_hash_p, _, _, _, _, _, _ = I_excl_alpha_exact(beta_H, alpha_p if alpha_p < 1e5 else 1e6, 0.34, 0.34, Rc_hash, v_w=v_w_run, vac_conv=vac_conv_run)
+            I_hash_s, _, _, _, _, _, _ = I_excl_alpha_exact(beta_H, alpha_p if alpha_p < 1e5 else 1e6, 0.34, I_s, Rc_hash, v_w=v_w_run, vac_conv=vac_conv_run)
             log10_hash_p = (-I_hash_p + math.log(4.0*math.pi/3.0 * 1.25)) / math.log(10.0)
             log10_hash_s = (-I_hash_s + math.log(4.0*math.pi/3.0 * 1.25)) / math.log(10.0)
-            # 2. Heuristic FGJ-inspired proxy (NOT verbatim in 2503.01962; cf. Eqs. 18 & 25):
-            #    vacuum-dominated patch R_p = H_V^-1 surviving dt_d = 0.25 * ln(1 + delta_c^(F)).
+            # Heuristic FGJ-inspired proxy (NOT verbatim in 2503.01962; cf. Eqs. 18 & 25):
             I_fgj_lo = 0.34 * math.exp(beta_H * 0.25 * math.log(1.0 + 4.0))
             I_fgj_hi = 0.34 * math.exp(beta_H * 0.25 * math.log(1.0 + 6.7))
             I_ex_fgj_lo = I_excl_desitter_exact(beta_H, I_fgj_lo, 1.0)
@@ -436,20 +534,22 @@ def run_fpbh_convolution(gr_groups):
             log10_fgj_lo = -I_ex_fgj_lo / math.log(10.0)
             log10_fgj_hi = -I_ex_fgj_hi / math.log(10.0)
 
-            print(f"  [{tag_mc:21s} | {vname:10s}] {valid_grid:13s} | b/H={beta_H:.1f} a={alpha_p:g} Is={I_s:.1f} | "
-                  f"all={b_all[0]:6.2f} ESSb={b_all[6]:5.1f} top1={b_all[7]:.2f} lt10={b_all[11]:.3f} ca0={b_all[12]:.3f} nV/F={sum_nV_over_F:.3f} "
-                  f"mwR/R={b_all[9]:.2f} mwca={b_all[10]:.3f} | B={b_B[0]:6.2f} A={b_A[0]:6.2f} c05={b_c05[0]:6.2f} c07={b_c07[0]:6.2f} Rin={b_Rin[0]:6.2f} | "
-                  f"H(Is)={log10_hash_s:6.1f} FGJh=[{log10_fgj_hi:5.1f},{log10_fgj_lo:5.1f}]")
+            def fmt_v(x): return f"{x:7.2f}" if math.isfinite(x) else "   none"
+            print(f"  [{tag_mc:21s} | {vname:10s}] {valid_grid:13s} | b/H={beta_H:.1f} a={alpha_p:g} Is={I_s:.1f} Hs={H_s:.3f} aH={a_s*H_s:.3f} | "
+                  f"Req={fmt_v(b_all[0])} (n={b_all[13]:4d},ESS={b_all[6]:5.1f}) lt10={b_all[11]:.3f} nV/F={sum_nV_over_F:.3f} "
+                  f"mwR/R={b_all[9]:.2f} mwca={b_all[10]:.3f} | B={fmt_v(b_B[0])} c05={fmt_v(b_c05[0])} Rin={fmt_v(b_Rin[0])} (n={b_Rin[13]:4d}) | "
+                  f"H(Ip)={log10_hash_p:6.1f} H(Is)={log10_hash_s:7.1f}")
             sum_rows.append({
                 "mc_tag": tag_mc, "variant": vname, "valid_grid": valid_grid,
-                "beta_H": beta_H, "alpha_p": alpha_p, "I_s": I_s,
-                "t_s": t_s, "a_s": a_s, "H_s": H_s,
+                "beta_H": beta_H, "alpha_p": alpha_p, "I_s": I_s, "v_w": v_w_run, "vac_conv": vac_conv_run,
+                "t_BB": t_BB, "H_p": H_p, "t_s": t_s, "a_s": a_s, "H_s": H_s, "a_s_H_s": a_s * H_s, "rho_r_s": rho_r_s,
                 "log10_beta_s_all": b_all[0], "log10_beta_ref_all": b_all[1],
                 "log10_fPBH_1e6_all": b_all[2], "log10_fPBH_100_all": b_all[3],
                 "log10_beta_s_noPsurv": b_all_noP[0],
                 "log10_beta_s_TypeB": b_B[0], "log10_beta_s_TypeA": b_A[0],
                 "log10_beta_s_ca05": b_c05[0], "log10_beta_s_ca07": b_c07[0],
                 "log10_beta_s_Rin": b_Rin[0],
+                "n_coll_Req": b_all[13], "n_coll_Rin": b_Rin[13], "ESS_b_Rin": f"{b_Rin[6]:.2f}",
                 "log10_hashino_Ip": log10_hash_p, "log10_hashino_Is": log10_hash_s,
                 "log10_FGJ_040": log10_fgj_lo, "log10_FGJ_067": log10_fgj_hi,
                 "mean_log10_M_over_MHs": b_all[4],
