@@ -1,21 +1,29 @@
 """Posterior sampling, marginal-likelihood, and field-level Fisher solvers.
 
-Implements controlled-error field-level Fisher estimation (via Louis's identity and
-independent-split unbiased U-statistic) alongside baseline/competing methods for
-direct error-control benchmarking:
+Implements field-level Fisher estimation (via Louis's identity and independent-split
+U-statistics) alongside independent ground-truth and baseline methods for error-control
+benchmarking:
   1. bf_smc_scores     : Adaptive Tempered SMC (beta: 0 -> 1) with leapfrog HMC and
-                         exact Jacobian-1 zero-mean-preserving involution flips T_S
-                         (single-cell |S|=1 and correlated-pair |S|=2 moves).
+                         an exact Jacobian-1 zero-mean-preserving affine involution
+                         proposal T_S (single-cell |S|=1 and correlated-pair |S|=2 moves).
+                         T_S preserves g(d_u) on flipped cells u in S while shifting
+                         unflipped cells j not in S by O(1/N), producing a nonzero
+                         full-map delta ln L that is accounted for exactly in the
+                         Metropolis-Hastings step (approximate-symmetry proposal).
                          Runs two independent particle clouds per sky for zero finite-M
                          bias in F = E[s^(1) s^(2)^T] and explicit SMC variance diagnostics.
-  2. bf_mcmc_scores    : Branch-Flip-Augmented MALA/HMC (same exact involution T_S).
-  3. std_hmc_scores    : Standard HMC/MALA WITHOUT branch flips (baseline mimicking
-                         standard field-level MCMC such as arXiv:2606.18227).
-  4. laplace_is_scores : Single-mode MAP + exact Hessian Laplace approximation and
+  2. mm_is_scores      : Independent exhaustive 2^N-branch enumeration + balance-heuristic
+                         multi-mode Student-t importance sampling (zero reliance on SMC,
+                         tempering, or T_S flips; exact self-certifying ESS on small grids).
+  3. pt_hmc_sample     : Independent flip-free Parallel Tempering (Replica Exchange) HMC
+                         with exact fresh prior refreshes at beta_0 = 0 and stepping-stone
+                         log-evidence (zero reliance on SMC or T_S flips).
+  4. bf_mcmc_scores    : Branch-Flip-Augmented HMC (same approximate-symmetry proposal T_S).
+  5. std_hmc_scores    : Standard HMC WITHOUT branch flips (baseline mimicking standard
+                         field-level MCMC such as arXiv:2606.18227).
+  6. laplace_is_scores : Single-mode MAP + exact Hessian Laplace approximation and
                          Laplace-proposal importance sampling.
-  5. prior_is_scores   : Naive prior importance sampling z ~ N(0, I).
-  6. single_branch_saddle_fisher : Analytic/MC single-branch inverse expansion
-                         (arXiv:2603.22415 App. A / arXiv:2606.18227 Eq. 12-16).
+  7. prior_is_scores   : Naive prior importance sampling z ~ N(0, I).
 """
 import math
 import numpy as np
@@ -167,13 +175,17 @@ def _correlated_pairs(Pinv, max_pairs_per_cell=3):
 
 def _involution_flip_sweep(delta, z, lp, ll, beta, y_zm, b1, b2, sig_e, model,
                            rng, n_single, n_pair, nbrs=None, forward_fn=None):
-    """Apply exact Jacobian-1 zero-mean-preserving involution moves T_S (|S|=1 and |S|=2).
+    """Apply approximate-symmetry Metropolis-Hastings moves using the exact Jacobian-1
+    zero-mean-preserving affine involution T_S (|S|=1 and |S|=2).
 
     For any non-empty proper subset S of {0,...,N-1} and a = -b1/b2:
       T_S(d)_u = a - d_u                                      (u in S)
       T_S(d)_j = d_j + (1/(N-|S|)) * sum_{u in S} (2 d_u - a) (j not in S).
-    Exact properties: sum T_S(d) = sum d = 0, T_S(T_S(d)) = d, |det DT_S| = 1.
-    For local quadratic forward_fn=None, uses O(N) incremental prior energy update.
+    Exact properties: sum T_S(d) = sum d = 0, T_S(T_S(d)) = d, |det DT_S|_{P0} = 1,
+    and g(T_S(d)_u) = g(d_u) on u in S. Shifting unflipped cells j not in S changes the
+    full map and produces a nonzero delta ln L = O(1/(N sig_e^2)), which is accounted
+    for exactly via beta * (ll_new - ll) in the Metropolis acceptance step.
+    For local quadratic forward_fn=None, uses O(N) incremental prior/map updates.
     """
     if abs(b2) < 1e-12:
         return delta, z, lp, ll, 0, 0
@@ -217,8 +229,8 @@ def _involution_flip_sweep(delta, z, lp, ll, beta, y_zm, b1, b2, sig_e, model,
             shift = -Delta * inv_Nm1
             # O(1) prior energy change (since Pinv @ 1 = 0!)
             dprior = -Delta * c_fac * q[row, xi] - 0.5 * (Delta * c_fac) ** 2 * diag_P[xi]
-            # Exact O(N) likelihood change:
-            # g_new(x) = g_cur(x) (EXACT invariance under a - d_x!)
+            # O(N) exact map & likelihood update:
+            # g_new(x) = g_cur(x) on the flipped cell x, while unflipped cells j != x shift by O(1/N):
             # g_new(j) = g_cur(j) + shift * (b1 + 2 b2 d_j) + shift^2 * b2   (j != x)
             dg = shift[:, None] * (b1 + 2.0 * b2 * delta) + (shift**2 * b2)[:, None]
             dg[row, xi] = 0.0
@@ -386,7 +398,7 @@ def _lp_ll_gz_eval(z, delta, beta, y_zm, b1, b2, sig_e, model, forward_fn=None, 
 def bf_smc_sample(y_zm, b1, b2, sig_e, model, n_part=512, ess_target=0.55,
                   n_hmc=2, n_leap=4, use_flips=True, n_pair_frac=0.5, rng=None,
                   forward_fn=None, grad_forward_fn=None, nbrs=None):
-    """Adaptive Tempered SMC (beta: 0 -> 1) with leapfrog HMC + exact T_S involution flips.
+    """Adaptive Tempered SMC (beta: 0 -> 1) with leapfrog HMC + approximate-symmetry T_S flips.
     Returns (delta_particles, logZ, diag_dict)."""
     N = model["N"]
     d_dim = model["d_dim"]
@@ -651,6 +663,300 @@ def prior_is_scores(y_zm, b1, b2, sig_e, model, n_is=8192,
     raw_sc = _scores_from_samples(ds, y_zm, b1, b2, sig_e, model, shapes, b_phi_map)
     s_is = {sh: w @ v for sh, v in raw_sc.items()}
     return s_is, logZ, ess
+
+
+def find_all_modes_2N(y_zm, b1, b2, sig_e, model, n_extra_rand=64, rng=None):
+    """Exhaustive 2^N sign-branch enumeration + vectorized Levenberg-Marquardt Newton
+    to locate all distinct local modes of p(z | y_zm) on small grids (N <= 8),
+    with zero reliance on SMC, tempering, or T_S branch flips."""
+    N = model["N"]
+    d_dim = model["d_dim"]
+    L_mat = model["L_mat"]
+    B = model["B"]
+    sqrt_lam = np.sqrt(model["lam"])
+    var_d = model["sigma_d"] ** 2
+    inv_se2 = 1.0 / sig_e**2
+
+    n_br = 1 << N
+    bits = ((np.arange(n_br)[:, None] >> np.arange(N)[None, :]) & 1) * 2.0 - 1.0
+    # Start 1: zero-offset branch roots
+    disc0 = np.maximum(b1**2 + 4.0 * b2 * (y_zm + b2 * var_d), 0.0)
+    d0 = (-b1 + bits * np.sqrt(disc0)[None, :]) / (2.0 * b2)
+    # Start 2: offset-refined branch roots (accounting for non-zero mean of g(d))
+    c_off = np.mean(b1 * d0 + b2 * (d0**2 - var_d), axis=-1, keepdims=True)
+    disc1 = np.maximum(b1**2 + 4.0 * b2 * (y_zm[None, :] + c_off + b2 * var_d), 0.0)
+    d1 = (-b1 + bits * np.sqrt(disc1)) / (2.0 * b2)
+
+    d_starts = np.vstack([
+        d0 - np.mean(d0, axis=-1, keepdims=True),
+        d1 - np.mean(d1, axis=-1, keepdims=True),
+    ])
+    z0 = (d_starts @ B) / sqrt_lam[None, :]
+    if n_extra_rand > 0 and rng is not None:
+        z_rand = rng.standard_normal((n_extra_rand, d_dim)) * 1.5
+        z0 = np.vstack([z0, z_rand])
+
+    M = z0.shape[0]
+    z = z0.copy()
+    lam_d = np.full(M, 1e-2)
+    eye_d = np.eye(d_dim)[None, :, :]
+
+    for it in range(35):
+        da = z @ L_mat.T
+        g = b1 * da + b2 * (da**2 - var_d)
+        g_zm = g - np.mean(g, axis=-1, keepdims=True)
+        r = y_zm[None, :] - g_zm
+        ll = -0.5 * inv_se2 * np.sum(r**2, axis=-1)
+        lp = -0.5 * np.sum(z**2, axis=-1) + ll
+        gp = b1 + 2.0 * b2 * da
+        gz = -z + (r * inv_se2 * gp) @ L_mat
+
+        gpL = gp[:, :, None] * L_mat[None, :, :]
+        gpL_zm = gpL - np.mean(gpL, axis=1, keepdims=True)
+        H1 = np.einsum("mni,mnj->mij", gpL_zm, gpL_zm)
+        w2 = 2.0 * b2 * r
+        H2 = np.einsum("mn,ni,nj->mij", w2, L_mat, L_mat)
+        H = eye_d + inv_se2 * (H1 - H2)
+        H = 0.5 * (H + np.swapaxes(H, -1, -2))
+        evals = np.linalg.eigvalsh(H)
+        shift = np.maximum(0.0, -evals[:, 0] + 1e-2) + lam_d
+        H_d = H + shift[:, None, None] * eye_d
+        step = np.linalg.solve(H_d, gz[:, :, None])[:, :, 0]
+        sn = np.linalg.norm(step, axis=-1)
+        scale = np.minimum(1.0, 2.0 / np.maximum(sn, 1e-12))
+        z_new = z + step * scale[:, None]
+        da_n = z_new @ L_mat.T
+        g_n = b1 * da_n + b2 * (da_n**2 - var_d)
+        g_n -= np.mean(g_n, axis=-1, keepdims=True)
+        lp_n = -0.5 * np.sum(z_new**2, axis=-1) - 0.5 * inv_se2 * np.sum((y_zm[None, :] - g_n) ** 2, axis=-1)
+        acc = lp_n > lp
+        z[acc] = z_new[acc]
+        lam_d[acc] = np.maximum(lam_d[acc] * 0.3, 1e-6)
+        lam_d[~acc] = np.minimum(lam_d[~acc] * 5.0, 1e4)
+        if it > 12 and np.any(acc) and np.max(np.linalg.norm(gz[acc], axis=-1)) < 1e-8:
+            break
+
+    da = z @ L_mat.T
+    g = b1 * da + b2 * (da**2 - var_d)
+    g -= np.mean(g, axis=-1, keepdims=True)
+    r = y_zm[None, :] - g
+    lp = -0.5 * np.sum(z**2, axis=-1) - 0.5 * inv_se2 * np.sum(r**2, axis=-1)
+    gp = b1 + 2.0 * b2 * da
+    gz = -z + (r * inv_se2 * gp) @ L_mat
+    gnorm = np.linalg.norm(gz, axis=-1)
+
+    order = np.argsort(-lp)
+    modes_z, modes_lp, modes_H = [], [], []
+    for idx in order:
+        if gnorm[idx] > 1e-4:
+            continue
+        zi = z[idx]
+        if any(np.linalg.norm(zi - zm) < 1e-2 for zm in modes_z):
+            continue
+        Hi = _hessian_neg_logp(zi, y_zm, b1, b2, sig_e, model)
+        if np.linalg.eigvalsh(Hi)[0] <= 0.0:
+            continue
+        modes_z.append(zi)
+        modes_lp.append(float(lp[idx]))
+        modes_H.append(Hi)
+    return modes_z, modes_lp, modes_H
+
+
+def mm_is_scores(y_zm, b1, b2, sig_e, model, n_is=16384, df_t=5.0,
+                 shapes=("local", "equilateral"), b_phi_map=None, rng=None,
+                 modes_cache=None):
+    """Independent ground-truth balance-heuristic Multi-Mode Student-t Importance Sampling
+    built from exhaustive 2^N branch enumeration + exact Hessians + defensive prior tail.
+    Returns (s_is_dict, logZ, ess, n_modes, modes_cache)."""
+    d_dim = model["d_dim"]
+    L_mat = model["L_mat"]
+    if modes_cache is None:
+        mz, mlp, mH = find_all_modes_2N(y_zm, b1, b2, sig_e, model, n_extra_rand=64, rng=rng)
+        ev_list, evec_list, log_lap = [], [], []
+        for k in range(len(mz)):
+            ev, evec = np.linalg.eigh(mH[k])
+            ev = np.maximum(ev, 1e-3)
+            ev_list.append(ev)
+            evec_list.append(evec)
+            log_lap.append(mlp[k] - 0.5 * float(np.sum(np.log(ev))))
+        modes_cache = (mz, ev_list, evec_list, np.array(log_lap))
+    else:
+        mz, ev_list, evec_list, _ = modes_cache
+    K = len(mz)
+    ll_arr = modes_cache[3] - np.max(modes_cache[3])
+    w_lap = np.exp(ll_arr)
+    w_lap /= np.sum(w_lap)
+    # Defensive mixture: 85% Laplace-weighted modes + 10% uniform over modes + 5% broad prior Student-t (cov = 2*I)
+    w_comp = np.append(0.85 * w_lap + 0.10 / K, 0.05)
+    w_comp /= np.sum(w_comp)
+    counts = np.maximum(1, np.round(w_comp * n_is).astype(int))
+    counts[np.argmax(counts)] += n_is - int(np.sum(counts))
+    w_mix = counts / float(n_is)
+
+    zs_list = []
+    for k in range(K):
+        nk = int(counts[k])
+        u = rng.standard_normal((nk, d_dim))
+        chi = rng.chisquare(df_t, size=nk)
+        sc = np.sqrt(df_t / chi)
+        cov_half = evec_list[k] * (1.0 / np.sqrt(ev_list[k]))[None, :]
+        zs_list.append(mz[k][None, :] + (u * sc[:, None]) @ cov_half.T)
+    nk = int(counts[K])
+    u = rng.standard_normal((nk, d_dim))
+    chi = rng.chisquare(df_t, size=nk)
+    sc = np.sqrt(df_t / chi)
+    zs_list.append((u * sc[:, None]) * math.sqrt(2.0))
+    zs = np.vstack(zs_list)
+
+    c_t = (
+        math.lgamma(0.5 * (df_t + d_dim))
+        - math.lgamma(0.5 * df_t)
+        - 0.5 * d_dim * math.log(df_t * math.pi)
+    )
+    log_q_mat = np.empty((K + 1, n_is), dtype=np.float64)
+    for k in range(K):
+        dz = zs - mz[k][None, :]
+        proj = dz @ evec_list[k]
+        r2 = np.sum((proj**2) * ev_list[k][None, :], axis=-1)
+        log_q_mat[k] = (
+            math.log(w_mix[k]) + c_t + 0.5 * float(np.sum(np.log(ev_list[k])))
+            - 0.5 * (df_t + d_dim) * np.log1p(r2 / df_t)
+        )
+    r2_p = 0.5 * np.sum(zs**2, axis=-1)
+    log_q_mat[K] = (
+        math.log(w_mix[K]) + c_t - 0.5 * d_dim * math.log(2.0)
+        - 0.5 * (df_t + d_dim) * np.log1p(r2_p / df_t)
+    )
+    m_q = np.max(log_q_mat, axis=0)
+    log_q = m_q + np.log(np.sum(np.exp(log_q_mat - m_q[None, :]), axis=0))
+
+    ds = zs @ L_mat.T
+    lp, _, _ = _lp_ll_gz_eval(zs, ds, 1.0, y_zm, b1, b2, sig_e, model)
+    lp = lp - 0.5 * d_dim * math.log(2.0 * math.pi)
+    lw = lp - log_q
+    mw = float(np.max(lw))
+    ew = np.exp(lw - mw)
+    logZ = mw + math.log(float(np.mean(ew))) - 0.5 * d_dim * math.log(2.0 * math.pi * sig_e**2)
+    w = ew / np.sum(ew)
+    ess = 1.0 / float(np.sum(w**2))
+    raw_sc = _scores_from_samples(ds, y_zm, b1, b2, sig_e, model, shapes, b_phi_map)
+    s_is = {sh: w @ v for sh, v in raw_sc.items()}
+    return s_is, logZ, ess, K, modes_cache
+
+
+def pt_hmc_sample(y_zm, b1, b2, sig_e, model, n_chains=2, n_temps=20, n_burn=300,
+                  n_steps=1200, n_leap=4, beta_min=1e-3, rng=None):
+    """Independent flip-free Parallel Tempering (Replica Exchange) HMC with exact
+    fresh prior refreshes at beta_0 = 0 and stepping-stone marginal likelihood logZ.
+
+    Vectorized over (n_chains, n_temps). Uses ZERO branch flips and ZERO SMC weights.
+    Returns (samples (n_steps, n_chains, N), logZ_per_chain (n_chains,), diag_dict).
+    """
+    N = model["N"]
+    d_dim = model["d_dim"]
+    L_mat = model["L_mat"]
+    var_d = model["sigma_d"] ** 2
+    inv_se2 = 1.0 / sig_e**2
+
+    betas = np.geomspace(beta_min, 1.0, n_temps)
+    betas[0] = 0.0
+    dbetas = np.diff(betas)  # (n_temps - 1,)
+
+    z = rng.standard_normal((n_chains, n_temps, d_dim))
+    delta = np.einsum("ctd,nd->ctn", z, L_mat)
+    eps = np.array(
+        [
+            min(0.5, 0.3 / max(math.sqrt(b) * (abs(b1) + 2.0 * abs(b2) * model["sigma_d"]) / sig_e * model["sigma_d"], 0.5))
+            for b in betas
+        ],
+        dtype=np.float64,
+    )
+    eps = np.tile(eps[None, :], (n_chains, 1))
+
+    def eval_all(za, da):
+        g = b1 * da + b2 * (da**2 - var_d)
+        g = g - np.mean(g, axis=-1, keepdims=True)
+        r = y_zm[None, None, :] - g
+        lla = -0.5 * inv_se2 * np.sum(r**2, axis=-1)
+        lpa = -0.5 * np.sum(za**2, axis=-1) + betas[None, :] * lla
+        dg = (betas[None, :, None] * r * inv_se2) * (b1 + 2.0 * b2 * da)
+        gza = -za + np.einsum("ctn,nd->ctd", dg, L_mat)
+        return lpa, lla, gza
+
+    samples = np.empty((n_steps, n_chains, N), dtype=np.float64)
+    ll_hist = np.empty((n_steps, n_chains, n_temps - 1), dtype=np.float64)
+    swap_acc = 0
+    swap_tot = 0
+    hmc_accs = []
+
+    lp, ll, gz = eval_all(z, delta)
+    for t in range(n_burn + n_steps):
+        # Exact fresh prior draw at beta_0 = 0
+        z[:, 0, :] = rng.standard_normal((n_chains, d_dim))
+        delta[:, 0, :] = z[:, 0, :] @ L_mat.T
+        lp, ll, gz = eval_all(z, delta)
+
+        p0 = rng.standard_normal((n_chains, n_temps, d_dim))
+        p = p0 + 0.5 * eps[:, :, None] * gz
+        zn = z.copy()
+        for l in range(n_leap):
+            zn = zn + eps[:, :, None] * p
+            dn = np.einsum("ctd,nd->ctn", zn, L_mat)
+            lpn, lln, gzn = eval_all(zn, dn)
+            p = p + (eps[:, :, None] if l < n_leap - 1 else 0.5 * eps[:, :, None]) * gzn
+        H0 = -lp + 0.5 * np.sum(p0**2, axis=-1)
+        H1 = -lpn + 0.5 * np.sum(p**2, axis=-1)
+        la = np.where(np.isfinite(H0 - H1), H0 - H1, -np.inf)
+        take = np.log(rng.random((n_chains, n_temps))) < la
+        take[:, 0] = False
+        z[take] = zn[take]
+        delta[take] = dn[take]
+        lp[take] = lpn[take]
+        ll[take] = lln[take]
+        gz[take] = gzn[take]
+        if t < n_burn:
+            eps = np.clip(eps * np.exp(0.05 * (take.astype(float) - 0.65)), 1e-4, 1.5)
+        else:
+            hmc_accs.append(float(np.mean(take[:, 1:])))
+
+        # Even-odd adjacent replica-exchange sweeps
+        for parity in (0, 1):
+            ks = np.arange(parity, n_temps - 1, 2)
+            dE = (betas[ks + 1] - betas[ks])[None, :] * (ll[:, ks] - ll[:, ks + 1])
+            sw = (dE >= 0.0) | (np.log(rng.random((n_chains, len(ks)))) < dE)
+            if np.any(sw):
+                c_idx, j_idx = np.where(sw)
+                k_idx = ks[j_idx]
+                z_tmp = z[c_idx, k_idx].copy()
+                z[c_idx, k_idx] = z[c_idx, k_idx + 1]
+                z[c_idx, k_idx + 1] = z_tmp
+                d_tmp = delta[c_idx, k_idx].copy()
+                delta[c_idx, k_idx] = delta[c_idx, k_idx + 1]
+                delta[c_idx, k_idx + 1] = d_tmp
+                ll_tmp = ll[c_idx, k_idx].copy()
+                ll[c_idx, k_idx] = ll[c_idx, k_idx + 1]
+                ll[c_idx, k_idx + 1] = ll_tmp
+            swap_acc += int(np.sum(sw))
+            swap_tot += n_chains * len(ks)
+
+        if t >= n_burn:
+            idx_s = t - n_burn
+            samples[idx_s] = delta[:, -1, :]
+            ll_hist[idx_s] = ll[:, :-1]
+
+    # Exact stepping-stone logZ per chain: sum_{k=0}^{K-2} log mean_t exp((beta_{k+1}-beta_k) * ll_k(t))
+    logZ_c = np.zeros(n_chains, dtype=np.float64)
+    for c in range(n_chains):
+        dl = ll_hist[:, c, :] * dbetas[None, :]  # (n_steps, K-1)
+        m_dl = np.max(dl, axis=0)
+        logZ_c[c] = float(np.sum(m_dl + np.log(np.mean(np.exp(dl - m_dl[None, :]), axis=0))))
+    logZ_c -= 0.5 * d_dim * math.log(2.0 * math.pi * sig_e**2)
+
+    diag = {
+        "hmc_acc": float(np.mean(hmc_accs)) if hmc_accs else 0.0,
+        "swap_acc": float(swap_acc / max(swap_tot, 1)),
+    }
+    return samples, logZ_c, diag
 
 
 def estimate_fl_fisher_bf_smc(

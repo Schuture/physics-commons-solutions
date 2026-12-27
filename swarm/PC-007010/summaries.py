@@ -21,7 +21,7 @@ Supports on both 1D and 3D periodic grids (using the exact same k <= k_max modes
 """
 import math
 import numpy as np
-from cosmology import _fft_n, _ifft_n, png_score_fft, phi_from_delta
+from cosmology import _fft_n, _ifft_n, png_score_fft, phi_from_delta, delta_quad_png
 
 
 def build_k_bins(model, n_bins=None):
@@ -474,3 +474,302 @@ def compute_summary_fishers(
             "score_vs_crn_rel": fd_rel_err.get(k, None),
         }
     return results, F_comp_mc
+
+
+def _sig_f_from_F(F):
+    try:
+        Fs = 0.5 * (F + F.T)
+        if np.linalg.eigvalsh(Fs)[0] <= 0.0:
+            return float("inf")
+        inv = np.linalg.inv(Fs)
+        return float(math.sqrt(inv[0, 0])) if inv[0, 0] > 0.0 else float("inf")
+    except np.linalg.LinAlgError:
+        return float("inf")
+
+
+def _sig_f_fix_sige_from_F(F):
+    try:
+        F3 = 0.5 * (F[:3, :3] + F[:3, :3].T)
+        if np.linalg.eigvalsh(F3)[0] <= 0.0:
+            return float("inf")
+        inv = np.linalg.inv(F3)
+        return float(math.sqrt(inv[0, 0])) if inv[0, 0] > 0.0 else float("inf")
+    except np.linalg.LinAlgError:
+        return float("inf")
+
+
+def _pool_cov_chan(means, m2s, counts):
+    """Exact Chan parallel covariance pooling across a list of blocks (zero cancellation)."""
+    n_tot = int(sum(counts))
+    mu = sum(c * m for c, m in zip(counts, means)) / float(n_tot)
+    M2 = sum(m2s)
+    for c, m in zip(counts, means):
+        dm = m - mu
+        M2 = M2 + c * np.outer(dm, dm)
+    return M2 / float(n_tot - 1), n_tot
+
+
+def _fisher_ustat(C, H_list, n_cov):
+    """Unbiased U-statistic split-sample Fisher matrix from covariance C and list of
+    independent derivative estimates H_1, ..., H_L (each shape (4, D)):
+      F = hartlap * (1 / (L*(L-1))) * sum_{u != v} H_u C^{-1} H_v^T.
+    """
+    D = C.shape[0]
+    hartlap = (n_cov - D - 2.0) / (n_cov - 1.0) if n_cov > D + 2 else 1.0
+    sc = np.sqrt(np.maximum(np.diag(C), 0.0))
+    keep = sc > 1e-15
+    Ck = C[np.ix_(keep, keep)]
+    sck = sc[keep]
+    Cc = Ck / np.outer(sck, sck)
+    evals, evecs = np.linalg.eigh(Cc)
+    good = evals > 1e-10 * float(evals[-1])
+    ev_g = evals[good]
+    Q_g = evecs[:, good]
+    inv_ev = 1.0 / ev_g
+
+    L = len(H_list)
+    proj = [((H[:, keep] / sck[None, :]) @ Q_g) for H in H_list]
+    P_sum = sum(proj)
+    F_tot = (P_sum * inv_ev[None, :]) @ P_sum.T
+    F_diag = sum((p * inv_ev[None, :]) @ p.T for p in proj)
+    F_u = hartlap * (F_tot - F_diag) / float(L * (L - 1))
+    F_u = 0.5 * (F_u + F_u.T)
+    F_plug = hartlap * F_tot / float(L * L)
+    F_plug = 0.5 * (F_plug + F_plug.T)
+    cond = float(evals[-1] / ev_g[0])
+    return F_u, F_plug, int(np.sum(good)), cond, float(hartlap)
+
+
+def compute_summary_fishers_blocks(
+    model, spec, b1, b2, sig_e, shapes=("local", "equilateral"), b_phi_map=None,
+    n_blocks=5, n_cov_per_block=40000, n_deriv_pairs_per_block=16000,
+    batch=10000, seed=12345, anti_aliased_fn=None,
+):
+    """Multi-shape, K-block antithetic CRN split-sample summary Fisher estimator with
+    direct leave-one-block-out jackknife AND repeated-seed MC uncertainties.
+
+    For each of K independent blocks (independent seeds):
+      1. Draws n_cov_per_block maps to estimate block mean & centered scatter M2.
+      2. Draws TWO independent sub-halves of n_deriv_pairs_per_block/2 antithetic
+         pairs (+d, +e) & (-d, -e) to compute exact CRN pathwise derivatives for ALL
+         4 parameters [f_NL, b1, b2, sig_e] (sharing Cov and nuisance derivatives
+         across shapes, with exact quadratic PNG perturbation delta_quad_png and
+         optional b_phi*Phi term for f_NL).
+    Pools all K blocks via exact Chan covariance + 2K-fold U-statistic Fisher (zero
+    derivative plug-in bias), and reports:
+      - sig_f_se_mc : leave-one-block-out jackknife MC SE of pooled sigma_S (capturing
+                      BOTH Cov and J Monte Carlo uncertainty simultaneously),
+      - sig_f_blocks: K independent single-block repeated-seed sigma_S estimates,
+      - unstable    : True if rel MC SE > 10% or any jackknife replicate is non-PD.
+    """
+    b_phi_map = {} if b_phi_map is None else b_phi_map
+    # Auto-scale f_NL FD step so rms(hf * d2_png) ~ 1e-4 * rms(delta) (optimal float64 balance)
+    rng_sc = np.random.default_rng(seed + 17)
+    d_probe = rng_sc.standard_normal((128, model["d_dim"])) @ model["L_mat"].T
+    rms_d = max(float(np.std(d_probe)), 1e-6)
+    hf_map = {}
+    for sh in shapes:
+        d2p = delta_quad_png(d_probe, model, shape=sh)
+        rms_d2 = float(np.std(d2p))
+        hf_map[sh] = min(1e4, max(1e-4, 1e-4 * rms_d / max(rms_d2, 1e-30)))
+    hp = 1e-5
+
+    # Accumulators across K blocks
+    cov_means = {}
+    cov_m2s = {}
+    cov_counts = []
+    # H_halves[sh][k] = list of 2K arrays of shape (4, D)
+    H_halves = {sh: {} for sh in shapes}
+
+    for b in range(n_blocks):
+        rng_b = np.random.default_rng(seed + 10007 * b)
+        # 1) Block covariance draws (exact Chan update over mini-batches)
+        b_mu = None
+        b_m2 = None
+        b_n = 0
+        done = 0
+        while done < n_cov_per_block:
+            m = min(batch, n_cov_per_block - done)
+            y, _ = simulate_maps(rng_b, m, model, b1, b2, sig_e, return_scores=False,
+                                 anti_aliased_fn=anti_aliased_fn)
+            fams = assemble_summary_vectors(extract_summaries(y, model, spec))
+            if b_mu is None:
+                b_mu = {k: np.zeros(v.shape[1], dtype=np.float64) for k, v in fams.items()}
+                b_m2 = {k: np.zeros((v.shape[1], v.shape[1]), dtype=np.float64) for k, v in fams.items()}
+            for k, X in fams.items():
+                if X.shape[1] == 0:
+                    continue
+                xm = np.mean(X, axis=0)
+                xc = X - xm[None, :]
+                xm2 = xc.T @ xc
+                if b_n == 0:
+                    b_mu[k] = xm
+                    b_m2[k] = xm2
+                else:
+                    dm = xm - b_mu[k]
+                    n_new = b_n + m
+                    b_mu[k] = b_mu[k] + dm * (m / float(n_new))
+                    b_m2[k] = b_m2[k] + xm2 + np.outer(dm, dm) * (b_n * m / float(n_new))
+            b_n += m
+            done += m
+        cov_counts.append(b_n)
+        for k in b_mu:
+            cov_means.setdefault(k, []).append(b_mu[k])
+            cov_m2s.setdefault(k, []).append(b_m2[k])
+
+        # 2) Two independent antithetic CRN derivative halves within block b
+        n_half_pairs = max(1, n_deriv_pairs_per_block // 2)
+        for half_idx in range(2):
+            acc_nuis = None  # shared (3, D) for [b1, b2, sig_e]
+            acc_fnl = {sh: None for sh in shapes}  # (D,) per shape
+            done = 0
+            while done < n_half_pairs:
+                m = min(max(1, batch // 2), n_half_pairs - done)
+                zm = rng_b.standard_normal((m, model["d_dim"]))
+                d0 = zm @ model["L_mat"].T
+                e0 = rng_b.standard_normal((m, model["N"]))
+                e0 -= np.mean(e0, axis=-1, keepdims=True)
+                dm_ = np.concatenate([d0, -d0], axis=0)
+                em = np.concatenate([e0, -e0], axis=0)
+
+                # Shared nuisance perturbations: b1, b2, sig_e
+                nuis_perts = [
+                    (b1 + hp, b1 - hp, b2, b2, sig_e, sig_e),
+                    (b1, b1, b2 + hp, b2 - hp, sig_e, sig_e),
+                    (b1, b1, b2, b2, sig_e + hp, sig_e - hp),
+                ]
+                for pi, (b1p, b1m, b2p, b2m, sep, sem) in enumerate(nuis_perts):
+                    yp, _ = simulate_maps(rng_b, 2 * m, model, b1p, b2p, sep, return_scores=False,
+                                          delta_override=dm_, eps_override=sep * em,
+                                          anti_aliased_fn=anti_aliased_fn)
+                    ym, _ = simulate_maps(rng_b, 2 * m, model, b1m, b2m, sem, return_scores=False,
+                                          delta_override=dm_, eps_override=sem * em,
+                                          anti_aliased_fn=anti_aliased_fn)
+                    fp = assemble_summary_vectors(extract_summaries(yp, model, spec))
+                    fm = assemble_summary_vectors(extract_summaries(ym, model, spec))
+                    if acc_nuis is None:
+                        acc_nuis = {k: np.zeros((3, v.shape[1]), dtype=np.float64) for k, v in fp.items()}
+                    for k in fp:
+                        if fp[k].shape[1] > 0:
+                            acc_nuis[k][pi] += np.sum((fp[k] - fm[k]) / (2.0 * hp), axis=0)
+
+                # Per-shape f_NL perturbation (exact quadratic PNG map + optional b_phi*Phi)
+                phi_both = None
+                for sh in shapes:
+                    hf = hf_map[sh]
+                    d2_half = delta_quad_png(d0, model, shape=sh)
+                    d2m = np.concatenate([d2_half, d2_half], axis=0)  # Q(-d) == Q(d)
+                    bp = float(b_phi_map.get(sh, 0.0))
+                    if bp != 0.0:
+                        if phi_both is None:
+                            p_half = phi_from_delta(d0, model)
+                            phi_both = np.concatenate([p_half, -p_half], axis=0)
+                        ep = sig_e * em + (hf * bp) * phi_both
+                        en = sig_e * em - (hf * bp) * phi_both
+                    else:
+                        ep = sig_e * em
+                        en = sig_e * em
+                    yp, _ = simulate_maps(rng_b, 2 * m, model, b1, b2, sig_e, return_scores=False,
+                                          delta_override=dm_ + hf * d2m, eps_override=ep,
+                                          anti_aliased_fn=anti_aliased_fn)
+                    ym, _ = simulate_maps(rng_b, 2 * m, model, b1, b2, sig_e, return_scores=False,
+                                          delta_override=dm_ - hf * d2m, eps_override=en,
+                                          anti_aliased_fn=anti_aliased_fn)
+                    fp = assemble_summary_vectors(extract_summaries(yp, model, spec))
+                    fm = assemble_summary_vectors(extract_summaries(ym, model, spec))
+                    if acc_fnl[sh] is None:
+                        acc_fnl[sh] = {k: np.zeros(v.shape[1], dtype=np.float64) for k, v in fp.items()}
+                    for k in fp:
+                        if fp[k].shape[1] > 0:
+                            acc_fnl[sh][k] += np.sum((fp[k] - fm[k]) / (2.0 * hf), axis=0)
+                done += m
+
+            denom = float(2 * n_half_pairs)
+            for sh in shapes:
+                for k in acc_nuis:
+                    if acc_nuis[k].shape[1] == 0:
+                        continue
+                    H_blk = np.vstack([acc_fnl[sh][k][None, :] / denom, acc_nuis[k] / denom])
+                    H_halves[sh].setdefault(k, []).append(H_blk)
+
+    # Assemble pooled U-statistic Fisher, jackknife MC SE, and per-block seed values
+    out_by_shape = {sh: {} for sh in shapes}
+    for k in cov_means:
+        D = len(cov_means[k][0])
+        if D == 0:
+            continue
+        C_pool, n_tot = _pool_cov_chan(cov_means[k], cov_m2s[k], cov_counts)
+        # Precompute leave-one-block-out covariances and single-block covariances
+        C_loo = []
+        n_loo = []
+        C_blk = []
+        for b in range(n_blocks):
+            idx_keep = [j for j in range(n_blocks) if j != b]
+            cb_loo, nb_loo = _pool_cov_chan(
+                [cov_means[k][j] for j in idx_keep],
+                [cov_m2s[k][j] for j in idx_keep],
+                [cov_counts[j] for j in idx_keep],
+            )
+            C_loo.append(cb_loo)
+            n_loo.append(nb_loo)
+            C_blk.append(cov_m2s[k][b] / float(cov_counts[b] - 1))
+
+        for sh in shapes:
+            Hs = H_halves[sh][k]
+            F_pool, F_plug, rank, cond, hartlap = _fisher_ustat(C_pool, Hs, n_tot)
+            sig_pool = _sig_f_from_F(F_pool)
+            sig_pool_12 = _sig_f_fix_sige_from_F(F_pool)
+
+            # Leave-one-block-out jackknife (exact pooled estimator SE)
+            sig_jack = []
+            sig_jack_12 = []
+            for b in range(n_blocks):
+                H_loo = [Hs[u] for u in range(2 * n_blocks) if u // 2 != b]
+                F_b, _, _, _, _ = _fisher_ustat(C_loo[b], H_loo, n_loo[b])
+                sig_jack.append(_sig_f_from_F(F_b))
+                sig_jack_12.append(_sig_f_fix_sige_from_F(F_b))
+
+            finite_jack = [v for v in sig_jack if math.isfinite(v)]
+            if len(finite_jack) == n_blocks:
+                jm = float(np.mean(finite_jack))
+                se_mc = float(math.sqrt(((n_blocks - 1.0) / n_blocks) * sum((v - jm) ** 2 for v in finite_jack)))
+            else:
+                se_mc = float("nan")
+
+            # Per-block independent repeated-seed sigma_S values
+            sig_blocks = []
+            for b in range(n_blocks):
+                F_sb, _, _, _, _ = _fisher_ustat(C_blk[b], [Hs[2 * b], Hs[2 * b + 1]], cov_counts[b])
+                sig_blocks.append(_sig_f_from_F(F_sb))
+            finite_blk = [v for v in sig_blocks if math.isfinite(v)]
+            blk_sd = float(np.std(finite_blk, ddof=1)) if len(finite_blk) >= 2 else float("nan")
+
+            rel_se = (se_mc / sig_pool) if (math.isfinite(se_mc) and math.isfinite(sig_pool) and sig_pool > 0) else float("nan")
+            unstable = (
+                (not math.isfinite(sig_pool))
+                or (len(finite_jack) < n_blocks)
+                or (not math.isfinite(rel_se))
+                or (rel_se > 0.10)
+                or (cond > 1e6)
+            )
+
+            out_by_shape[sh][k] = {
+                "D": int(D),
+                "rank": int(rank),
+                "cond": float(cond),
+                "hartlap": float(hartlap),
+                "n_blocks": int(n_blocks),
+                "n_cov_total": int(n_tot),
+                "n_deriv_total": int(2 * n_blocks * n_deriv_pairs_per_block),
+                "F": F_pool,
+                "F_plug": F_plug,
+                "sig_f": float(sig_pool),
+                "sig_f_fix_sige": float(sig_pool_12),
+                "sig_f_se_mc": float(se_mc),
+                "sig_f_rel_se_mc": float(rel_se),
+                "sig_f_jack": [float(v) for v in sig_jack],
+                "sig_f_blocks": [float(v) for v in sig_blocks],
+                "sig_f_blocks_sd": float(blk_sd),
+                "unstable": bool(unstable),
+            }
+    return out_by_shape

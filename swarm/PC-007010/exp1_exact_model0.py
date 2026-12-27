@@ -537,10 +537,12 @@ def main():
             print(f"  SNR={snr:.0f} eta={eta:.2f}: sig_b2_FL={s_b2_fl:.4f} | M4={r[4]:.3f} M5={r[5]:.3f} M6={r[6]:.3f} M8={r[8]:.3f} M10={r[10]:.3f}")
     out["b2_only_check"] = b2_only
 
-    os.makedirs("submission/PC-007010/data", exist_ok=True)
-    with open("submission/PC-007010/data/exp1_exact_model0.json", "w") as f:
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    os.makedirs(data_dir, exist_ok=True)
+    out_path = os.path.join(data_dir, "exp1_exact_model0.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-007010/data/exp1_exact_model0.json in {time.time()-t0:.1f}s")
+    print(f"\nSaved {out_path} in {time.time()-t0:.1f}s")
 
 
 if __name__ == "__main__":

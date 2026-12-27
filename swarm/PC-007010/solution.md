@@ -2,46 +2,49 @@
 
 ## Summary
 
-This study resolves the open computational question in PC-007010 (*"Which computational method gives $R$ with a controlled error?"*) and quantifies the full marginalized ratio
+This study provides a **partial computational result** on the open question in PC-007010 (*"Which computational method gives $R$ with a controlled error?"*) for a local quadratic bias forward model with constant-variance Gaussian white noise on small periodic grids, and quantifies the full marginalized ratio
 $$R(k_{\max}) \equiv \frac{\sigma(f_{\rm NL};\, P+B)}{\sigma(f_{\rm NL};\, \text{full map})}$$
-and its order-by-order closure by higher connected correlators ($P+B+T$, $+T_{\rm exch}$, $+5\text{pt}$, $+6\text{pt}$) and composite-operator correlators (`OC_2nd_LO` through `OC_4th_full`, following arXiv:2606.18227) in the deeply nonlinear quadratic regime where $\eta \equiv \sqrt{\mathrm{Var}(b_2(\delta^2-\langle\delta^2\rangle))/\mathrm{Var}(b_1\delta)} = \sqrt{2}\,|b_2|\sigma_\delta/|b_1| \ge 1$. Throughout, field-level and summary-statistic errors use the **exact same Fourier modes** ($0 < |\mathbf{k}| \le k_{\max}$) and are **marginalized over the exact same nuisance parameters** $(b_1, b_2, \sigma_\varepsilon)$ at $f_{\rm NL}^{\rm fid} = 0$, evaluated for both **local** ($f_{\rm NL}^{\rm loc}$) and **equilateral** ($f_{\rm NL}^{\rm eq}$) primordial bispectrum templates.
+and its order-by-order closure by higher connected correlators ($P+B+T$, $+T_{\rm exch}$, $+5\text{pt}$, $+6\text{pt}$) and composite-operator correlators (`OC_2nd_LO` through `OC_4th_full`, following arXiv:2606.18227) in the deeply nonlinear quadratic regime where $\eta \equiv \sqrt{\mathrm{Var}(b_2(\delta^2-\langle\delta^2\rangle))/\mathrm{Var}(b_1\delta)} = \sqrt{2}\,|b_2|\sigma_\delta/|b_1| \ge 1$. Throughout, field-level and summary-statistic errors use the **exact same Fourier modes** ($0 < |\mathbf{k}| \le k_{\max}$) and are **marginalized over the exact same nuisance parameters** $(b_1, b_2, \sigma_\varepsilon)$ at $f_{\rm NL}^{\rm fid} = 0$, evaluated for both **local** ($f_{\rm NL}^{\rm loc}$) and **equilateral** ($f_{\rm NL}^{\rm eq}$) primordial bispectrum templates. Because error control is established empirically on small grids ($N=8, 16$ against independent ground truths) rather than by a proven analytic bound at arbitrary $N$, and because non-local gravitational/N-body forward models and large survey volumes are not solved here, the open computational question remains open in general.
 
 ### Main findings
 
-1. **Controlled-error computational method (resolving `still_open`).**
+1. **Empirically validated computational method on small local-quadratic grids (partial result on `still_open`).**
    In the deeply nonlinear regime $\eta \ge 1$, the local quadratic map $\delta_g(x) = b_1\delta(x) + b_2(\delta^2(x)-\langle\delta^2\rangle)+\varepsilon(x)$ is 2-to-1 at every real-space cell, creating up to $2^{N}$ posterior basins separated by barriers growing as $\sigma_\varepsilon^{-2}$. We show quantitatively that:
    - **Single-branch saddle-point / perturbative inversion** (arXiv:2603.22415 App. A; arXiv:2606.18227 Eqs. 12–16) misses a growing fraction $f_{\rm neg}$ of true cells on the negative-slope branch ($b_1+2b_2\delta<0$: $f_{\rm neg}=24.0\%$ at $\eta=1.0$, $36.3\%$ at $\eta=2.0$) and produces complex discriminants for $15.7\%$ (at $\eta=1.0$, $\mathrm{SNR}=5$) to $24.6\%$ ($\eta=2.0$, $\mathrm{SNR}=2$) of noisy pixels.
    - **Connected-correlator FLP expansion** (arXiv:2604.25385 Eqs. 43–47) loses positive definiteness at $O(V_I)$ when $K_{\rm PS} = W_4/(2W_2^2) > 1$. In Model 0 at $\mathrm{SNR}=5$, $K_{\rm PS}=2.00$ ($\eta=0.50$), $4.16$ ($\eta=1.00$), and $5.33$ ($\eta=2.00$), giving $1 - K_{\rm PS} = -1.00, -3.16, -4.33 < 0$; on 1D colored $\Lambda$CDM ($N=16$, $\mathrm{SNR}=5$), pixel-level $K_{\rm PS}=1.79$ ($\eta=0.50$), $3.73$ ($\eta=1.00$), and $4.69$ ($\eta=2.00$).
-   - **Naive prior importance sampling** collapses exponentially with grid size $N$ ($\mathrm{ESS}=2.46\to 1.09\to 1.00\to 1.00$ and $\Delta\ln Z = -1.24\to -39.4\to -140.3\to -575.0$ nats for $N=8,16,32,64$ at $\eta=1.0, \mathrm{SNR}=5$).
-   - **Laplace MAP and single-mode Student-$t$ Laplace-IS** fail silently: at $N=8, \eta=1.5, \mathrm{SNR}=15$, Laplace-IS reports a seemingly healthy median $\mathrm{ESS}=591.5/2048$ (29%) yet misses $-4.86$ nats of posterior evidence (a $129\times$ missing-mass error), underestimates $\sigma(f_{\rm NL})$ by $35\%$ ($\sigma/\sigma_{\rm ref}=0.647$), and yields normalized Fisher Frobenius error $\mathrm{Fro}=853.2$. Across $N=8\to 64$ ($\eta=1.0, \mathrm{SNR}=5$), its missing-mass bias grows as $-0.62\to -1.56\to -5.79\to -13.50$ nats ($\mathrm{Fro}=14.2\to 208.2$).
-   - **Standard HMC without branch flips** (MAP-initialized) traps in local sign basins, yielding $\mathrm{Fro}=4.60$ ($N=8, \eta=1, \mathrm{SNR}=5$), $85.7$ ($N=8, \eta=1.5, \mathrm{SNR}=15$), $5.08$ ($N=16, \eta=1, \mathrm{SNR}=5$), and $361.1$ ($N=16, \eta=1.5, \mathrm{SNR}=10$) with up to $28\%$ error on $\sigma(f_{\rm NL})$.
-   - **Controlled-error solution — Branch-Flip Adaptive Tempered SMC (`BF-SMC`) with exact Edgeworth prior score + exact Stein zero-variance control variate (ZV-CV) + independent-split U-statistic:**
-     1. Exact Jacobian-1 zero-mean-preserving affine involution $T_S$ (single-cell $|S|=1$ and correlated-pair $|S|=2$ flips) leaves the local quadratic likelihood strictly invariant while maintaining $\sum_x \delta_x = 0$, achieving $28\text{--}37\%$ flip acceptance at $\eta=1.0\text{--}1.5$, $\mathrm{SNR}=5\text{--}15$ in both 1D and 3D.
-     2. Replacing the naive reparameterization $f_{\rm NL}$ score ($O(\sigma_\varepsilon^{-2})$ variance) with the exact Edgeworth prior score $h_{\rm prior}(\delta)=O(1)$ and applying an exact damped Gauss-Newton Stein ZV-CV on the zero-mean subspace $P_0$ for $(b_1, b_2, \sigma_\varepsilon)$ slashes within-sky conditional score variance in Model 0 ($\eta=1.0, \mathrm{SNR}=15$) by **$1170\times$** for $f_{\rm NL}$, **$33\times$** for $b_1$, **$53\times$** for $b_2$, and **$17\times$** for $\sigma_\varepsilon$ (from `Vw/F=[561.82, 13.03, 48.36, 8.26]` to `[0.48, 0.40, 0.91, 0.49]`), with zero bias (exact $P_0$ divergence verified to $\le 9.6\times 10^{-11}$).
-     3. Running two independent particle clouds per sky yields the unbiased split estimator $\hat{F} = \frac{1}{R}\sum_r \frac{1}{2}(\hat{s}_A\hat{s}_B^T + \hat{s}_B\hat{s}_A^T)$ (canceling single-cloud finite-particle upward bias of up to $7.25\%$ on $\sigma_{\rm FL}$ across Experiment 3) with separated sky-sampling vs SMC error bars (propagated SMC-only SE on $\sigma_{\rm FL}$ is $0.09\text{--}2.01\%$ across Experiment 3, $6\text{--}20\times$ below the $6.1\text{--}17.3\%$ sky-sampling SE). Across all four 1D colored benchmarks, `BF-SMC` ($M=512$) agrees with `BF-SMC` reference ($M=1536$) to $1.9\text{--}4.3\%$ on $\sigma(f_{\rm NL})$ ($\mathrm{Fro}=0.079\text{--}0.446$, vs $4.6\text{--}2649$ for competing baselines), with split $\ln Z$ RMSE $0.128\text{--}0.234$ nats (scaling mildly to $0.338$ nats at $N=64$ in 1D and $0.355$ nats at $4^3=64$ in 3D). Independent `BF-HMC` (random prior initialization, same $T_S$ flips) agrees within $1\text{--}12\%$ ($\mathrm{Fro}=0.14\text{--}1.07$, $4\text{--}9\times$ slower than `BF-SMC`).
+   - **Naive prior importance sampling** collapses exponentially with grid size $N$ ($\mathrm{ESS}=2.46\to 1.09\to 1.00\to 1.00$ and $\Delta\ln Z = -1.24\to -39.39\to -140.25\to -574.99$ nats for $N=8,16,32,64$ at $\eta=1.0, \mathrm{SNR}=5$).
+   - **Laplace MAP and single-mode Student-$t$ Laplace-IS** fail silently: at $N=8, \eta=1.5, \mathrm{SNR}=15$, Laplace-IS reports a seemingly healthy median $\mathrm{ESS}=648.6/2048$ (32%) yet misses $-4.47$ nats of posterior evidence (an $87\times$ missing-mass error) and yields normalized Fisher Frobenius error $\mathrm{Fro}=483.2$ against independent multi-mode ground truth. Across $N=8\to 64$ ($\eta=1.0, \mathrm{SNR}=5$), its missing-mass bias grows as $-0.66\to -3.12\to -4.40\to -13.36$ nats.
+   - **Standard HMC without branch flips** (MAP-initialized) traps in local sign basins, yielding $\mathrm{Fro}=4.35$ ($N=8, \eta=1, \mathrm{SNR}=5$), $88.3$ ($N=8, \eta=1.5, \mathrm{SNR}=15$), $6.34$ ($N=16, \eta=1, \mathrm{SNR}=5$), and $356.2$ ($N=16, \eta=1.5, \mathrm{SNR}=10$) with $11\text{--}36\%$ error on $\sigma(f_{\rm NL})$.
+   - **Branch-Flip Adaptive Tempered SMC (`BF-SMC`) with approximate-symmetry involution proposals $T_S$ + exact Edgeworth prior score + exact Stein zero-variance control variate (ZV-CV) + independent-split U-statistic:**
+     1. The zero-mean-preserving, Jacobian-1 affine involution $T_S$ (single-cell $|S|=1$ and correlated-pair $|S|=2$ moves) serves as an **approximate-symmetry proposal**: it reflects the local quadratic parabola exactly on $u \in S$ while shifting every unflipped cell $j \notin S$ by $O(1/N)$ to preserve $\sum_x \delta_x = 0$, inducing a nonzero full-map log-likelihood change $\Delta\ln\mathcal{L} = O(1/(N\sigma_\varepsilon^2))$ (median noiseless $\Delta\ln\mathcal{L} = -4.34, -2.41, -1.29, -0.58$ at $N=8,16,32,64$ for $b_1=b_2=1, \mathrm{SNR}=5$) that is accounted for exactly in the Metropolis-Hastings acceptance step, achieving $28\text{--}44\%$ flip acceptance across 1D and 3D runs.
+     2. Replacing the naive reparameterization $f_{\rm NL}$ score ($O(\sigma_\varepsilon^{-2})$ variance) with the exact Edgeworth prior score $h_{\rm prior}(\delta)=O(1)$ and applying an exact damped Gauss-Newton Stein ZV-CV on the zero-mean subspace $P_0$ for $(b_1, b_2, \sigma_\varepsilon)$ slashes within-sky conditional score variance in Model 0 ($\eta=1.0, \mathrm{SNR}=15$) by **$1096\times$** for $f_{\rm NL}$, **$30\times$** for $b_1$, **$52\times$** for $b_2$, and **$18\times$** for $\sigma_\varepsilon$ (from `Vw/F=[548.04, 12.59, 46.89, 7.98]` to `[0.50, 0.42, 0.91, 0.44]`), with zero bias (exact $P_0$ divergence verified to $\le 9.6\times 10^{-11}$).
+     3. Running two independent particle clouds per sky yields the unbiased split estimator $\hat{F} = \frac{1}{R}\sum_r \frac{1}{2}(\hat{s}_A\hat{s}_B^T + \hat{s}_B\hat{s}_A^T)$ with separated sky-sampling SE ($6.1\text{--}17.3\%$ in 1D, $8.3\text{--}28.2\%$ in 3D) and SMC-only SE ($0.1\text{--}1.9\%$ across Experiment 3).
+     4. **Independent coupled-field validation (zero reliance on SMC or $T_S$ flips):** On 1D colored $\Lambda$CDM at $N=8$ ($\eta=1.0, \mathrm{SNR}=5$ and $\eta=1.5, \mathrm{SNR}=15$), `BF-SMC` ($M=512$) agrees with **exhaustive $2^8$-branch multi-mode Student-$t$ importance sampling (`MM-IS`)** (median $K=41\text{--}56$ modes, median $\mathrm{ESS}=2505\text{--}2800/16384$, split $\ln Z$ RMSE $0.027\text{--}0.038$ nats, MC SE $0.5\text{--}1.4\%$) to **1.7–4.0%** in $\sigma(f_{\rm NL})$ ($\mathrm{Fro}=0.071\text{--}0.569$, $\Delta\ln Z = -0.008\text{ to }+0.011$ nats), tightening to **0.1–2.0%** ($\mathrm{Fro}=0.064\text{--}0.299$) at $M=1536$, and is independently triangulated by flip-free Parallel Tempering HMC (`PT-HMC`, agreeing with `MM-IS` to **1.5–3.1%**). At $N=16$ ($\eta=1.0, \mathrm{SNR}=5$ and $\eta=1.5, \mathrm{SNR}=10$), `BF-SMC` ($M=512$) agrees with **4-chain flip-free `PT-HMC`** (exact prior refreshes at $\beta=0$, swap acc $0.72\text{--}0.75$, MC SE $2.3\text{--}3.0\%$) to **2.2–5.1%** in $\sigma(f_{\rm NL})$ ($\mathrm{Fro}=0.109\text{--}0.302$, $\Delta\ln Z = -0.067\text{ to }-0.003$ nats) at $8.5\text{--}9.4\times$ lower wall time (`BF-SMC` $M=1536$: **4.8–5.5%**, $\mathrm{Fro}=0.071\text{--}0.193$). In **3D**, 4-chain flip-free `PT-HMC` independently validates `BF-SMC` on both **$3^3=27$** ($\eta=1.0, \mathrm{SNR}=5, R=40$, swap acc $0.691$: $\mathrm{Fro}=0.120/0.122$, $\sigma/\sigma_{\rm ref}=1.017/1.021$, $\Delta\ln Z=-0.126$ nats at $M=384$; $\mathrm{Fro}=0.096/0.094$, $\sigma/\sigma_{\rm ref}=1.102/1.106$ at $M=1024$) and **$4^3=64$** ($\eta=1.0, \mathrm{SNR}=5, R=25$, swap acc $0.661$, $\ln Z$ split RMSE $0.275$ nats: $\mathrm{Fro}=0.297/0.269$, $\sigma/\sigma_{\rm ref}=0.898/0.919$, $\Delta\ln Z=-0.129$ nats at $M=384$; $\mathrm{Fro}=0.262/0.219$, $\sigma/\sigma_{\rm ref}=0.902/0.931$ at $M=1024$, vs `std_hmc` $\mathrm{Fro}=13.0$, `laplace_is` $\mathrm{Fro}=115$, $\Delta\ln Z=-12.47$ nats, `prior_is` $\mathrm{Fro}=6871$, $\Delta\ln Z=-482.3$ nats). On exact Model 0 ($N=8, R=1000\text{--}2000, M=1024$, fixed-step HMC), paired `BF-SMC` matches exact quadrature on the same skies to `paired_Fro = 0.0024–0.0052` and `F_ff/F_ff_paired = 0.998–1.004`, giving finite marginalized $\sigma_{\rm split}$ on all four cases (`0.386` vs `0.389`, `1.409` vs `1.518`, `1.166` vs `1.139`, and `4.025` vs `3.706` at $\eta=1.5, \mathrm{SNR}=10$ despite exact $\mathrm{cond}(F)=5.18\times 10^5$, $R^2=0.9952$). On larger grids (1D $N=32, 64$ and 3D $5^3=125$), where independent ground truths are not run, error control rests on internal split diagnostics ($\ln Z$ split RMSE $0.28\text{--}0.54$ nats).
 
 2. **Exact benchmark (Model 0, independent cells, 60-digit moment Fisher, $10^{-15}$ quadrature precision).**
    - In the deeply nonlinear regime $\eta = 1.0$, $\sigma(f_{\rm NL}; c_2,\dots,c_M)/\sigma_{\rm FL}$ falls slowly with correlator order $M$:
      - At $\mathrm{SNR}=5$: $M=5\to 3.47$, $M=6\to 2.24$, $M=8\to 1.53$, $M=10\to 1.28$, $M=12\to 1.16$, $M=14\to 1.10$.
      - At $\mathrm{SNR}=20$: $M=5\to 4.00$, $M=6\to 2.58$, $M=8\to 1.75$, $M=10\to 1.46$, $M=12\to 1.32$, $M=14\to 1.24$.
      - Even at $\mathrm{SNR}=50$, a **14-point** connected correlator still loses $26.3\%$ ($\eta=1.0$, $R_{14}=1.263$) and $50.1\%$ ($\eta=0.5$, $R_{14}=1.501$) relative to the full map.
-   - **Fold-caustic mechanism:** As $\sigma_\varepsilon \to 0$ at $\eta=1.0$, $F_{ff}$ saturates to a finite constant ($4.0318\to 4.0365\to 4.0378$ at $\mathrm{SNR}=50,100,200$) while $F_{b_1b_1}, F_{b_2b_2}, F_{\sigma_\varepsilon\sigma_\varepsilon}$ diverge strictly as $\sigma_\varepsilon^{-3/2}$ (doubling $\mathrm{SNR}$ multiplies them by $2.80\text{--}2.83\approx 2^{3/2}=2.828$), because the fold location $y_v(b_1,b_2)=-b_1^2/(4b_2)-b_2s^2$ pins down $(b_1,b_2)$ and its smoothing width pins down $\sigma_\varepsilon$, while smooth polynomial moments saturate at a finite noiseless limit.
+   - **Fold-caustic mechanism:** As $\sigma_\varepsilon \to 0$ at $\eta=1.0$, $F_{ff}$ saturates to a finite constant ($4.0318\to 4.0365\to 4.0378$ at $\mathrm{SNR}=50,100,200$) while $F_{b_1b_1}, F_{b_2b_2}, F_{\sigma_\varepsilon\sigma_\varepsilon}$ diverge strictly as $\sigma_\varepsilon^{-3/2}$ ($2.829\approx 2^{3/2}$ per SNR doubling), because the fold location $y_v(b_1,b_2)=-b_1^2/(4b_2)-b_2s^2$ pins down $(b_1,b_2)$ and its smoothing width pins down $\sigma_\varepsilon$, while smooth polynomial moments saturate at a finite noiseless limit.
 
-3. **1D colored $\Lambda$CDM ($P_L(k)$, local & equilateral $f_{\rm NL}$, marginalized over $b_1,b_2,\sigma_\varepsilon$).**
-   - In the Gaussian limit ($\eta=0, N=16, \mathrm{SNR}=5$), `P+B` recovers the field-level bound ($R_{\rm PB}=1.06$ local, $1.14$ equilateral; exact analytical `b2=0` $\sigma_{\rm FL}^{\rm loc}=1.333\times 10^4$ vs BF-SMC $1.359\times 10^4$).
-   - Across the physical $R(k_{\max})$ scan ($b_1=b_2=1, \sigma_\varepsilon=0.5$, $z=0$ $\Lambda$CDM $\sigma_\delta(k_{\max})$ from $0.55$ to $1.83$):
-     - $k_{\max}=0.10\,h/\mathrm{Mpc}$ ($\eta=0.55$): `P+B` $=2.68$ (loc) / $2.15$ (eq); `P+B+T` $=1.14/1.01$ (trispectrum closes the gap).
-     - $k_{\max}=0.20\,h/\mathrm{Mpc}$ ($\eta=1.00$): `P+B` $=3.09/2.88$; `P+B+T` $=1.45/1.58$; `5pt` $=1.08/1.11$.
-     - $k_{\max}=0.50\,h/\mathrm{Mpc}$ ($\eta=1.83$): `P+B` $=7.39/4.31$; `P+B+T` $=2.13/2.22$; `5pt` $=1.67/1.67$; `6pt` $=1.40/1.39$; `OC_3rd_full` $=1.54/1.51$; `OC_4th_full` $=1.34/1.30$.
-   - The gap widens monotonically with SNR ($\eta=1.0, N=16$: `P+B+T` rises from $1.46/1.69$ at $\mathrm{SNR}=2$ to $1.98/1.94$ at $\mathrm{SNR}=5$ and $2.67/3.05$ at $\mathrm{SNR}=10$) and is stable across $N=8\to 16\to 32\to 64$ (`P+B+T`: $2.49\text{--}2.71$, $2.26\text{--}2.49$, $2.28\text{--}2.48$, $2.58\text{--}2.60$).
-   - **Direct $n$-point vs composite operators (OCs):** Direct `P+B` consistently outperforms `OC_2nd_LO`, and direct `P+B+T` outperforms `OC_3rd_LO` across the deeply nonlinear colored grids (e.g., `conv_N64`: `P+B` $4.01\text{--}5.49$ vs `OC_2nd_LO` $8.34\text{--}17.74$; `P+B+T` $2.58\text{--}2.60$ vs `OC_3rd_LO` $2.91\text{--}3.09$). Adding the exchange-channel trispectrum (`T_exch`) recovers an additional $\sim 0.1\text{--}0.4$ in $R$.
-   - **Anti-aliased sharp-$k$ filtering** (matching arXiv:2606.18227 at $N=16, \eta=1.0, \mathrm{SNR}=5$) smears the real-space caustic and reduces $K_{\rm PS}$ from $3.73$ to $2.06$ and $R_{\rm PB}$ from $6.24\text{--}7.63$ to $2.21\text{--}2.48$, **but preserves the substantial higher-order gap**: `P+B+T` $=1.78/1.70$, `5pt` $=1.53/1.46$, `6pt` $=1.35/1.22$, `OC_3rd_full` $=1.74/1.60$.
-   - **Heavy-tail caveat for high-order empirical summaries:** `OC_4th_full` (built from $y^4$, so covariance involves 16th–32nd moments) exhibits severe sample-covariance ill-conditioning ($\mathrm{cond}=2.7\times 10^5\text{--}2.9\times 10^8$) and DPI violations in finite-sample Fisher estimates (e.g., `dpi=26.58` at $\mathrm{SNR}=10$).
+3. **1D colored $\Lambda$CDM ($P_L(k)$, local & equilateral $f_{\rm NL}$, marginalized over $b_1,b_2,\sigma_\varepsilon$, with correlator-side MC SEs).**
+   All correlator Fishers are computed via 5-block antithetic common-random-numbers (CRN) pathwise derivatives for all 4 parameters ($150\text{k}$ covariance draws, $80\text{k}$ antithetic derivative evaluations in main 1D scans), providing unbiased U-statistic Fishers and leave-one-block-out jackknife MC SEs on every $R$ (quoted below as $R \pm \mathrm{SE}_{\rm corr}\,(\mathrm{SE}_{\rm tot})$, where $\mathrm{SE}_{\rm tot}$ combines correlator MC SE and field-level sky+SMC SE in quadrature; `†` flags correlator-side instability: relative MC SE $>10\%$ or $\mathrm{cond}>10^6$).
+   - In the Gaussian limit ($\eta=0, N=16, \mathrm{SNR}=5$), `P+B` recovers the field-level bound ($R_{\rm PB}=1.08\pm 0.01\,(0.09)$ local, $1.13\pm 0.01\,(0.17)$ equilateral).
+   - Across the physical $R(k_{\max})$ scan ($b_1=b_2=1, \sigma_\varepsilon=0.5$, $z=0$ $\Lambda$CDM, $N=16$):
+     - $k_{\max}=0.10\,h/\mathrm{Mpc}$ ($\eta=0.55$): `P+B` $=2.16\pm 0.07$ (loc) / $2.04\pm 0.06$ (eq); `P+B+T` $=1.05\pm 0.07$ / $1.05\pm 0.06$ (trispectrum closes the gap).
+     - $k_{\max}=0.20\,h/\mathrm{Mpc}$ ($\eta=1.00$): `P+B` $=3.38\pm 0.13$ / $3.32\pm 0.16$; `P+B+T` $=1.54\pm 0.10$ / $1.55\pm 0.10$; `5pt` $=1.17\pm 0.01$ / $1.19\pm 0.01$.
+     - $k_{\max}=0.50\,h/\mathrm{Mpc}$ ($\eta=1.83$): `P+B` $=7.38\pm 0.35\,(1.31)$ / $6.06\pm 0.16\,(1.06)$; `P+B+T` $=2.16\pm 0.10\,(0.38)$ / $2.18\pm 0.11\,(0.39)$; `5pt` $=1.70\pm 0.05\,(0.30)$ / $1.71\pm 0.05\,(0.30)$; `OC_3rd_full` $=1.52\pm 0.11\,(0.28)$ / $1.51\pm 0.11\,(0.28)$; `6pt` $=1.45\pm 0.13^\dagger$ / $1.45\pm 0.14^\dagger$; `OC_4th_full` $=1.30\pm 0.05^\dagger$ / $1.30\pm 0.05^\dagger$.
+   - Across grid size $N=8\to 16\to 32\to 64$ ($\eta=1.0, \mathrm{SNR}=5, k_{\max}=0.40$), `P+B+T` stays stable around $2.53\text{--}3.05$ (`N=64`: `P+B` $=5.34\pm 0.11\,(0.70)$ loc / $4.38\pm 0.07\,(0.51)$ eq; `P+B+T` $=2.67\pm 0.11\,(0.36)$ / $2.53\pm 0.10\,(0.31)$; `5pt` $=2.07\pm 0.03\,(0.27)$ / $2.00\pm 0.03\,(0.23)$), while small-grid ($N=8, 16$) `P+B` exhibits large discrete-bin $(b_2, f_{\rm NL})$ collinearity (flagged unstable at $N=8$ and in high-SNR $N=16$ runs, stabilizing cleanly at $N=32\text{--}64$ to $1.6\text{--}6.6\%$ correlator MC SE). Across three independent replicates at $N=16, k_{\max}=0.40, \eta=1, \mathrm{SNR}=5$ (700 total skies), $\sigma(P+B+T)$ agrees to $4.4\text{--}4.5\%$ SD, yielding pooled $R(P+B+T) = 2.55\pm 0.11_{\rm corr}\,(0.17_{\rm tot})$ local and $2.49\pm 0.11_{\rm corr}\,(0.17_{\rm tot})$ equilateral.
+   - **Anti-aliased sharp-$k$ filtering** ($N=16, \eta=1.0, \mathrm{SNR}=5$) smears the caustic, cutting $K_{\rm PS}$ from $3.73$ to $2.06$ and `P+B` from pooled $12.38/9.49$ to $2.43\pm 0.05\,(0.38)$ / $2.23\pm 0.04\,(0.33)$, while preserving the higher-order gap: `P+B+T` $=1.90\pm 0.05\,(0.30)$ / $1.77\pm 0.04\,(0.26)$, `5pt` $=1.61\pm 0.03\,(0.25)$ / $1.53\pm 0.02\,(0.23)$, `OC_3rd_full` $=1.75\pm 0.14\,(0.31)$ / $1.66\pm 0.13\,(0.28)$.
 
-4. **3D cubic colored $\Lambda$CDM ($3^3, 4^3, 5^3$) and physics extensions.**
-   - All 1D qualitative conclusions carry over intact to 3D periodic $\Lambda$CDM grids ($L=36\,h^{-1}\mathrm{Mpc}$ at $4^3$, $\mathrm{SNR}=5$, matched 4-parameter marginalization and modes). At $\eta=0.00$, `P+B` recovers the field-level bound ($R_{\rm PB}=1.12$ loc / $1.23$ eq). At $\eta=0.99$ (`4^3`), `P+B` $=3.37/3.84$, `P+B+T` $=2.10/1.92$, `OC_2nd_LO` $=6.03/4.97$, `OC_3rd_LO` $=2.76/2.17$, `OC_3rd_full` $=1.61/1.43$, and `OC_4th_full` $=1.27/1.10$; at $\eta=1.48$, `P+B` rises to $3.86/4.50$, `P+B+T` to $2.50/2.64$, `OC_3rd_full` to $1.99/2.00$, and `OC_4th_full` to $1.76/1.69$.
-   - **3D convergence & binning:** Across $N=3^3=27 \to 4^3=64 \to 5^3=125$ at fixed $k_{\rm Nyq}=0.35\,h/\mathrm{Mpc}$ ($\eta=0.99, \mathrm{SNR}=5$), `P+B+T` stays flat at $2.22\to 2.10\to 1.81$ (loc) and $2.29\to 1.92\to 2.15$ (eq), and `OC_3rd_full` at $1.47\to 1.61\to 1.39$ (loc) and $1.53\to 1.43\to 1.34$ (eq). Across $N_{\rm bin}=3\to 4\to 5\to 6$ on $4^3$, `P+B+T` remains $1.76\text{--}2.16$ (loc) and $1.96\text{--}2.06$ (eq) while `OC_3rd_full` holds at $1.46\text{--}1.58$ / $1.34\text{--}1.49$.
-   - **3D scale-dependent bias & method cross-check:** For halo-like biases ($b_1=b_2=2, \eta=1.47\text{--}1.48, \mathrm{SNR}\approx 5$), adding universality scale-dependent bias $b_\phi = 2\delta_c(b_1-1)=3.372$ tightens $\sigma_{\rm FL}^{\rm loc}$ by $14\%$ ($3.32\times 10^3 \to 2.86\times 10^3$, modest because $L=36\,h^{-1}\mathrm{Mpc}$ limits $k^{-2}$ leverage) and widens the higher-order gap (`P+B` $2.54\to 3.14$, `P+B+T` $1.70\to 2.08$, `OC_3rd_full` $1.42\to 1.70$). On 3D $4^3=64$ ($\eta=1.0, \mathrm{SNR}=5, R=25$), missing-mass and flip-acceptance scaling closely matches 1D $N=64$ (`prior_is`: $\mathrm{ESS}=1.00, \Delta\ln Z=-514.1, \mathrm{Fro}=6835$; `laplace_is`: $\mathrm{ESS}=3.32, \Delta\ln Z=-11.78, \mathrm{Fro}=115$; `laplace_map`: $\Delta\ln Z=-14.07, \mathrm{Fro}=244$; `std_hmc`: $\mathrm{Fro}=16.1/15.9$; `BF-SMC`: flip acc $0.340$, split $\ln Z$ RMSE $0.355$ nats), showing that branch-flip hardness tracks the cell count $N$, not spatial dimension.
+4. **3D cubic colored $\Lambda$CDM ($3^3, 4^3, 5^3$) and physics extensions (with 5-block CRN MC SEs).**
+   - At $4^3$ ($L=36\,h^{-1}\mathrm{Mpc}$, $k_{\max}=0.605\,h/\mathrm{Mpc}$, $\mathrm{SNR}\approx 5$, $80\text{k}$ Cov + $50\text{k}$ antithetic CRN derivs):
+     - $\eta=0.00$: `P+B` $=1.12\pm 0.01\,(0.10)$ loc / $1.22\pm 0.01\,(0.12)$ eq.
+     - $\eta=0.99$: `P+B` $=3.16\pm 0.07\,(0.29)$ / $4.17\pm 0.13\,(0.37)$, `P+B+T` $=2.02\pm 0.05\,(0.19)$ / $2.03\pm 0.07\,(0.18)$, `OC_2nd_LO` $=5.58\pm 0.12\,(0.51)$ / $5.02\pm 0.19\,(0.46)$, `OC_3rd_LO` $=2.64\pm 0.12\,(0.26)$ / $2.34\pm 0.10\,(0.22)$, `OC_3rd_full` $=1.57\pm 0.05\,(0.15)$ / $1.44\pm 0.04\,(0.13)$, and ill-conditioned `OC_4th_full` $=1.19\pm 0.07\,(0.13)^\dagger$ / $1.10\pm 0.06\,(0.11)^\dagger$.
+     - $\eta=1.48$: `P+B` $=3.81\pm 0.08\,(0.85)$ / $4.51\pm 0.11\,(1.28)$, `P+B+T` $=2.68\pm 0.07\,(0.60)$ / $2.83\pm 0.07\,(0.80)$, `OC_3rd_full` $=2.09\pm 0.05\,(0.47)^\dagger$ / $2.09\pm 0.04\,(0.59)^\dagger$, `OC_4th_full` $=1.81\pm 0.19\,(0.44)^\dagger$ / $1.82\pm 0.20\,(0.55)^\dagger$.
+   - **3D convergence & binning:** Across $3^3\to 4^3\to 5^3$ ($\eta=0.99, \mathrm{SNR}=5$), `P+B+T` stays flat at $2.49\pm 0.39^\dagger \to 2.02\pm 0.05 \to 1.79\pm 0.03$ (loc) and $2.68\pm 0.44^\dagger \to 2.03\pm 0.07 \to 1.97\pm 0.04$ (eq). Across $N_{\rm bin}=3\to 6$ on $4^3$, `P+B+T` holds at $1.81\text{--}2.12$ (loc) and $1.79\text{--}2.08$ (eq) with correlator MC SEs of $1\text{--}7\%$.
+   - **3D scale-dependent bias & method cross-checks:** For halo-like biases ($b_1=b_2=2, \eta\approx 1.48, \mathrm{SNR}\approx 5$), adding universality scale-dependent bias $b_\phi = 2\delta_c(b_1-1)=3.372$ tightens $\sigma_{\rm FL}^{\rm loc}$ by $13.8\%$ ($3.32\times 10^3 \to 2.86\times 10^3$) and widens the low-order gap (`P+B` $2.64\pm 0.05 \to 3.26\pm 0.08$, `P+B+T` $1.85\pm 0.06 \to 2.10\pm 0.05$, `OC_3rd_full` $1.47\pm 0.12^\dagger \to 1.70\pm 0.03^\dagger$). On 3D $3^3=27$ and $4^3=64$ ($\eta=1.0, \mathrm{SNR}=5$), independent 4-chain flip-free `PT-HMC` validates `BF-SMC` ($\mathrm{Fro}=0.096\text{--}0.297$, $\Delta\ln Z=-0.13$ nats vs `laplace_is` $-5.10, -12.47$ nats and `prior_is` $-482.3$ nats).
 
 ---
 
@@ -68,12 +71,12 @@ $$B_{\Phi,t}^{\rm eq}(k_1,k_2,k_3) = 6\left[-P_1 P_2 - P_2 P_3 - P_3 P_1 - 2(P_1
 
 For parameter vector $\theta = (f_{\rm NL}, b_1, b_2, \sigma_\varepsilon)$ evaluated at $f_{\rm NL}^{\rm fid}=0$, the marginal field-level score is
 $$s_a(\delta_g) \equiv \frac{\partial \ln p(\delta_g|\theta)}{\partial \theta_a} = \mathbb{E}_{\delta \sim p(\delta|\delta_g,\theta_{\rm fid})}\!\left[g_a(\delta_g, \delta)\right], \qquad F_{ab}^{\rm FL} = \mathbb{E}_{\delta_g}\!\left[s_a(\delta_g)s_b(\delta_g)\right].$$
-We prove and numerically verify two exact variance-reduction results essential for high-SNR control:
+We use two exact variance-reduction identities for high-SNR field-level score estimation:
 
 1. **Exact Edgeworth prior score for $f_{\rm NL}$** (eliminates $O(\sigma_\varepsilon^{-2})$ variance):
    Whether PNG is introduced via $\Phi = \Phi_G + f_{\rm NL} Q(\Phi_G)$ (symmetric quadratic kernel with zero $k=0$ mode) or via the Edgeworth initial PDF (arXiv:2603.22415 Eq. C.1), the first derivative of $\ln p(\delta|f_{\rm NL})$ at $f_{\rm NL}=0$ is identical:
    $$h_{f_{\rm NL}}^{\rm prior}(\delta) = \frac{1}{6\sqrt{N}}\sum_{\mathbf{m}_1+\mathbf{m}_2+\mathbf{m}_3=0} \frac{B_{\Phi,t}(k_1,k_2,k_3)}{v_{\phi,1}v_{\phi,2}v_{\phi,3}}\Phi(\mathbf{m}_1)\Phi(\mathbf{m}_2)\Phi(\mathbf{m}_3).$$
-   Because both templates are separable in $k$, $h_{f_{\rm NL}}^{\rm prior}$ evaluates in $O(N\log N)$ FFTs (verified against brute-force triple sums to $8.8\times 10^{-16}$ local, $8.5\times 10^{-15}$ equilateral). Its complete-data Fisher equals the exact primordial bound $F_{ff}^{\rm init} = \frac{1}{6N}\sum B_t^2/(v_1 v_2 v_3) = O(1)$, independent of $\sigma_\varepsilon$, rather than $O(\sigma_\varepsilon^{-2})$ for the reparameterization score $\sigma_\varepsilon^{-2}(\delta_g - g)\cdot\partial_{f_{\rm NL}}g$. (In Model 0, $h_{f_{\rm NL}}^{\rm prior} = z(z^2-3)$ matches the reparameterization score in $F_{\rm FL}$ to $9.2\times 10^{-17}\text{--}5.6\times 10^{-16}$ while cutting within-sky score variance by $1170\times$ at $\eta=1.0, \mathrm{SNR}=15$.)
+   Because both templates are separable in $k$, $h_{f_{\rm NL}}^{\rm prior}$ evaluates in $O(N\log N)$ FFTs (verified against brute-force triple sums to $8.8\times 10^{-16}$ local, $8.5\times 10^{-15}$ equilateral). Moreover, the corresponding separable quadratic IC map $\delta(f_{\rm NL}) = \delta + f_{\rm NL}\mathcal{M}\,Q(\Phi)$ satisfies $\Phi^T P_\Phi^{-1} Q(\Phi) = h_{f_{\rm NL}}^{\rm prior}(\delta)$ identically (verified to $\le 8.9\times 10^{-15}$ in 1D and 3D) with $\mathrm{Tr}(DQ(\Phi)) = 0$ (since $\Phi_{\mathbf{k}=0}=0$), enabling exact common-random-numbers (CRN) pathwise $f_{\rm NL}$ derivatives for all summary statistics in `summaries.py`.
 
 2. **Exact damped Gauss-Newton Stein control variate on the zero-mean subspace $P_0$** (for $b_1, b_2, \sigma_\varepsilon$):
    For any smooth vector field $u(\delta)$, the divergence theorem on the $(N-1)$-dimensional zero-mean subspace ($P_0 = I - N^{-1}\mathbf{1}\mathbf{1}^T$) yields
@@ -82,30 +85,33 @@ We prove and numerically verify two exact variance-reduction results essential f
    $$\mathrm{Tr}(P_0 J_{u_\varepsilon}) = \frac{N-1}{N}\sum_x W'_x \frac{r_x}{\sigma_\varepsilon} - \frac{1}{\sigma_\varepsilon}\left[\left(1-\frac{2}{N}\right)\sum_x W_x g'_x + \frac{1}{N^2}\Big(\sum_x W_x\Big)\Big(\sum_x g'_x\Big)\right],$$
    verified against orthogonal-basis finite differences to $5.1\times 10^{-11}$ (`b1`: $5.3\times 10^{-11}$, `b2`: $9.6\times 10^{-11}$).
 
-### 1.3 Exact Jacobian-1 zero-mean-preserving involution $T_S$
+### 1.3 Approximate-symmetry involution proposal $T_S$
 
-For the local quadratic map $g(d) = b_1 d + b_2 d^2$, reflection about the parabola vertex $d_* = -b_1/(2b_2)$, i.e., $d \mapsto a - d$ with $a \equiv -b_1/b_2$, preserves $g(d)$ identically ($\Delta\ln\mathcal{L}=0$ even as $\sigma_\varepsilon\to 0$). To preserve the periodic zero-mean constraint $\sum_{x=0}^{N-1}\delta_x = 0$, for any proper non-empty subset $S \subset \{0,\dots,N-1\}$ we define
-$$T_S(\delta)_u = a - \delta_u \quad (u\in S), \qquad T_S(\delta)_j = \delta_j + \frac{1}{N-|S|}\sum_{u\in S}(2\delta_u - a) \quad (j\notin S).$$
-It satisfies exactly: (i) $\sum_x T_S(\delta)_x = \sum_x \delta_x = 0$, (ii) $T_S(T_S(\delta)) = \delta$, (iii) $|\det(DT_S|_{P_0})| = 1$, and (iv) $O(N)$ prior-energy updates using $P^{-1}\mathbf{1}=0$. In `exp0_checks.py`, $|T_S^2 - I|\le 3.3\times 10^{-16}$, $|\sum T_S(\delta)|\le 3.3\times 10^{-15}$, $||\det_{P_0}| - 1| < 10^{-12}$, and local likelihood invariance holds to $1.1\times 10^{-16}$. We apply both single-cell ($|S|=1$) and correlated-pair ($|S|=2$, pairing cells with largest $|P^{-1}_{xy}|$) sweeps inside adaptive tempered SMC ($\beta: 0\to 1$, $\mathrm{ESS}_{\rm target}=0.55$) interleaved with whitened leapfrog HMC (`BF-SMC`).
+For the local quadratic function $g(d) = b_1 d + b_2 d^2$, reflection about the parabola vertex $d_* = -b_1/(2b_2)$, i.e., $d \mapsto a - d$ with $a \equiv -b_1/b_2$, preserves $g(d)$ identically at a single cell. To respect the periodic zero-mean constraint $\sum_{x=0}^{N-1}\delta_x = 0$, for any proper non-empty subset $S \subset \{0,\dots,N-1\}$ we define the affine map
+$$T_S(\delta)_u = a - \delta_u \quad (u\in S), \qquad T_S(\delta)_j = \delta_j + s_S \quad (j\notin S), \qquad s_S \equiv \frac{1}{N-|S|}\sum_{u\in S}(2\delta_u - a).$$
+This map has three exact algebraic properties on the zero-mean subspace $P_0$: (i) $\sum_x T_S(\delta)_x = \sum_x \delta_x = 0$, (ii) $T_S(T_S(\delta)) = \delta$ (involution), and (iii) $|\det(DT_S|_{P_0})| = 1$ (unit Jacobian), while preserving $g(\delta_u)$ identically on the flipped cells $u \in S$.
+
+Crucially, however, **$T_S$ does not preserve the full-map likelihood**: every unflipped cell $j \notin S$ is shifted by $s_S = O(1/N)$, which changes the map by $\Delta g_j = s_S(b_1 + 2b_2\delta_j) + b_2 s_S^2$ on all $N - |S|$ unflipped cells and produces a nonzero log-likelihood shift $\Delta\ln\mathcal{L} = O(1/(N\sigma_\varepsilon^2))$. In Check 5b of `exp0_checks.py` ($b_1=b_2=1, \mathrm{SNR}=5, |S|=1$, noiseless maps), the median full-map log-likelihood change scales cleanly as $1/N$: $\Delta\ln\mathcal{L} = -4.34$ ($N=8$), $-2.41$ ($N=16$), $-1.29$ ($N=32$), and $-0.58$ ($N=64$). Because the Metropolis-Hastings acceptance probability $\min(1, \exp[\Delta\ln p_{\rm prior} + \beta\Delta\ln\mathcal{L}])$ evaluates the exact full-map $\Delta\ln\mathcal{L}$ (verified against brute-force log-posterior differences to $\le 4.0\times 10^{-15}$), detailed balance is exact. Thus $T_S$ functions as an **approximate-symmetry proposal** whose full-map log-likelihood perturbation vanishes as $O(1/N)$ at fixed $\sigma_\varepsilon$, while jumping across the $O(\sigma_\varepsilon^{-2})$ barrier between parabola branches. We apply single-cell ($|S|=1$) and correlated-pair ($|S|=2$, pairing cells with largest $|P^{-1}_{xy}|$) sweeps inside adaptive tempered SMC ($\beta: 0\to 1$, $\mathrm{ESS}_{\rm target}=0.55$) interleaved with whitened leapfrog HMC (`BF-SMC`).
 
 ---
 
 ## 2. Exact Verification Checks (`exp0_checks.py`)
 
-All 9 checks pass in ~3 s on 1 CPU core:
+All 10 checks pass in ~4 s on 1 CPU core:
 | # | Check | Result |
 |---|---|---|
 | 1 | Model 0 quadrature ($b_2=1, s=0.8, \sigma_\varepsilon=0.1$) | `norm-1=+2.22e-16`, `max|E[s]|=6.69e-16`, `rel_diff(reparam, edgeworth)=5.62e-16` |
 | 2 | Unitary DFT real-space variance consistency | 1D $N=8$: `1.96e-16`; 3D $4^3$: `0.00e+00` |
 | 3 | FFT PNG score vs brute-force triple sum (1D $N=8$) | `local`: `8.81e-16`; `equilateral`: `8.53e-15` |
 | 4 | Initial-field Fisher $\mathbb{E}[g^2]/F_{\rm init}$ (3D $4^3$, 15k MC) | `local`: `0.9863`; `equilateral`: `0.9993` |
-| 5 | Exact involution $T_S$ ($S=[2]$ and $S=[1,5]$) | $|T^2-I|\le 3.3\text{e-}16$, $|\sum|\le 3.3\text{e-}15$, $|\det_{P_0}|=1.000000000000$, $g_{\rm inv}\le 1.1\text{e-}16$ |
+| 5 | Approximate-symmetry involution $T_S$ ($S=[2]$ and $S=[1,5]$) | $|T^2-I|\le 3.3\text{e-}16$, $|\sum|\le 3.3\text{e-}15$, $|\det_{P_0}|=1.000000000000$, $g_{\rm inv}(S)\le 1.1\text{e-}16$, $\max|\Delta g(\notin S)|=2.77\text{--}2.86$, $\Delta\ln\mathcal{L}=-30.6,-32.1$, MH incremental vs brute-force err $\le 4.0\text{e-}15$; median noiseless $\Delta\ln\mathcal{L}$ ($b_1=b_2=1,\mathrm{SNR}=5$): $-4.34$ ($N=8$), $-2.41$ ($16$), $-1.29$ ($32$), $-0.58$ ($64$) |
 | 6 | Exact $P_0$ Stein divergences vs FD | `b1`: `5.30e-11`; `b2`: `9.63e-11`; `sig_e`: `5.07e-11` |
 | 7 | Anti-aliased sharp-$k$ gradient vs FD ($N=16$) | `3.86e-10` |
 | 8 | 3D $F_2[\delta,\delta]$ adjoint gradient vs FD ($4^3$) | `4.34e-10` |
 | 9 | Pietroni & Schmidt (2604.25385) Eq. (47) criterion | Model 0 $\eta=1, \mathrm{SNR}=5$: $K_{\rm PS}=4.161$, $1-K_{\rm PS}=-3.161<0$ |
+| 10 | Exact $O(f_{\rm NL})$ quadratic PNG map $\Phi^T P_\Phi^{-1} Q(\Phi) = h_{\rm prior}$ | 1D $N=16$: `3.49e-16` (loc), `6.29e-15` (eq); 3D $4^3$: `3.03e-16` (loc), `8.88e-15` (eq) |
 
-Additionally, in the exact linear-Gaussian limit $b_2=0$ ($N=16, d=15$, $\sigma_\varepsilon=0.5$), the exact analytical log-evidence $\ln Z = -22.14291$ matches Laplace (`-22.14291`, $\Delta=-1.2\times 10^{-13}$), fixed Student-$t$ Laplace-IS (`-22.13510`, $\Delta=+0.0078$, $\mathrm{ESS}=2662$), and `BF-SMC` (`-22.13645`, $\Delta=+0.0065$), while prior IS collapses ($\mathrm{ESS}=1$, $\Delta=+1.4583$). The exact analytical $b_2=0$ Fisher matrix ($F_{00}=8.372\times 10^{-8}, F_{11}=27.71, F_{22}=99.64, F_{\varepsilon\varepsilon}=0.999, F_{1\varepsilon}=4.937, \sigma_{\rm FL}=1.333\times 10^4$) agrees with `BF-SMC` ($F_{00}=9.036\times 10^{-8}, F_{11}=25.15, F_{22}=106.90, F_{\varepsilon\varepsilon}=0.944, F_{1\varepsilon}=4.524, \sigma_{\rm FL}=1.370\times 10^4$ at $R=250$; seed-to-seed exact-analytical check on 250 skies confirms the ~9% negative median skew of $\chi^2$-like score squares: `F_11=24.50..25.51`).
+Additionally, in the exact linear-Gaussian limit $b_2=0$ ($N=16, d=15$, $\sigma_\varepsilon=0.5$), the exact analytical log-evidence $\ln Z = -22.14291$ matches Laplace (`-22.14291`, $\Delta=-1.2\times 10^{-13}$), Student-$t$ Laplace-IS (`-22.13510`, $\Delta=+0.0078$, $\mathrm{ESS}=2662$), and `BF-SMC` (`-22.13645`, $\Delta=+0.0065$), while prior IS collapses ($\mathrm{ESS}=1$, $\Delta=+1.4583$).
 
 ---
 
@@ -134,7 +140,7 @@ In Model 0, $\delta_i = s(z_i + \tilde{f}_{\rm NL}(z_i^2-1))$ with $z_i\sim\math
 | 50 | 1.00 | 3.206 | 0.240 | 0.050 | 4.50 | $-3.50$ | 4.093 | 2.637 | 1.790 | 1.495 | 1.349 | 1.263 |
 | 50 | 2.00 | 16.669 | 0.363 | 0.055 | 5.76 | $-4.76$ | 2.979 | 2.046 | 1.509 | 1.323 | 1.231 | 1.176 |
 
-*(Note: in Model 0, $P+B$ corresponds to 2 scalars $(c_2,c_3)$, which cannot jointly identify 4 parameters; full 4-parameter marginalization begins at $M=5$. Fixing $\sigma_\varepsilon$ allows $M=4$ ($P+B+T$): at $\eta=1.0$, $R_4=1.48, 1.83, 1.97, 2.03, 2.07$ for $\mathrm{SNR}=2,5,10,20,50$. Full 30-row table in `data/exp1_exact_model0.json`.)*
+*(In Model 0, $P+B$ corresponds to 2 scalars $(c_2,c_3)$, which cannot jointly identify 4 parameters; full 4-parameter marginalization begins at $M=5$. Fixing $\sigma_\varepsilon$ allows $M=4$: at $\eta=1.0$, $R_4=1.48, 1.83, 1.97, 2.03, 2.07$ for $\mathrm{SNR}=2,5,10,20,50$. Full 30-row table in `data/exp1_exact_model0.json`.)*
 
 ### 3.2 Fold-caustic scaling as $\mathrm{SNR}\to\infty$ ($\eta=1.0$)
 
@@ -150,271 +156,282 @@ In Model 0, $\delta_i = s(z_i + \tilde{f}_{\rm NL}(z_i^2-1))$ with $z_i\sim\math
 
 Physical explanation: the noiseless PDF has a fold singularity $p_0(y)\propto (y-y_v)^{-1/2}\Theta(y-y_v)$ at $y_v(b_1,b_2)=-b_1^2/(4b_2)-b_2 s^2$. Smoothing by $\sigma_\varepsilon$ gives $p\sim\sigma_\varepsilon^{-1/2}$ and $\partial_{y_v}p\sim\sigma_\varepsilon^{-3/2}$ over width $\sigma_\varepsilon$, so $F_{b_1b_1}, F_{b_2b_2}, F_{\sigma_\varepsilon\sigma_\varepsilon}\propto \sigma_\varepsilon^{-3/2}$ ($399.06/141.04 = 2.829$, $1216.3/429.9 = 2.829$, vs $2^{3/2}=2.828$). Because $y_v(b_1,b_2)$ is independent of $f_{\rm NL}$, $F_{ff}$ saturates to $\approx 4.038$ and $\sigma_{\rm FL}$ saturates to $\approx 3.18$, while polynomial moments saturate at much larger errors ($R_6\to 2.66, R_{12}\to 1.36$).
 
-Cross-check against arXiv:2606.18227 (fixed $f_{\rm NL}=0$, inferring $b_2$ marginalized over $b_1,\sigma_\varepsilon$): at $\mathrm{SNR}=2, \eta=0.50$ we find $R_4(b_2)=2.525, R_6(b_2)=1.295$, rising at $\mathrm{SNR}=5$ to $R_4=4.177, R_6=2.033, R_{10}=1.290$ and at $\mathrm{SNR}=10$ to $R_4=5.103, R_6=2.470, R_{10}=1.542$, directly confirming and sharpening their Appendix E noise-scaling trend.
+Cross-check against arXiv:2606.18227 (fixed $f_{\rm NL}=0$, inferring $b_2$ marginalized over $b_1,\sigma_\varepsilon$): at $\mathrm{SNR}=2, \eta=0.50$ we find $R_4(b_2)=2.525, R_6(b_2)=1.295$, rising at $\mathrm{SNR}=5$ to $R_4=4.177, R_6=2.033, R_{10}=1.290$ and at $\mathrm{SNR}=10$ to $R_4=5.103, R_6=2.470, R_{10}=1.542$, confirming their Appendix E noise-scaling trend.
 
 ---
 
-## 4. Experiment 2: Controlled-Error Method Benchmark (`still_open`)
+## 4. Experiment 2: Independent Error-Control Method Benchmark
 
-### 4.1 Model 0 validation & exact variance reduction ($N=8$ independent cells, $k=0$ kept, $R=400$)
+To test field-level Fisher accuracy without circularity (comparing `BF-SMC` only to a larger-$M$ ensemble of itself), we evaluate `BF-SMC` against **three independent ground truths**: (i) exact quadrature in independent-cell Model 0 (paired on identical skies to separate SMC error from finite-sky sampling noise), (ii) **exhaustive $2^8=256$-branch enumeration + balance-heuristic multi-mode Student-$t$ importance sampling (`MM-IS`)** at $N=8$ (zero reliance on SMC, tempering, or $T_S$ flips), and (iii) **flip-free Parallel Tempering HMC (`PT-HMC`)** with exact fresh prior draws at $\beta_0=0$ and stepping-stone $\ln Z$ at both $N=8$ and $N=16$ (zero reliance on SMC or $T_S$ flips).
 
-| $\eta$ | SNR | $M$ | ZV-CV + Edgeworth | $\sigma_{\rm split}$ (exact) | $F_{ff}/F_{ff}^{\rm ex}$ (split / plug) | Fro (split / plug) | `Var_within / F_ex` `[f, b1, b2, se]` |
-|---:|---:|---:|---|---|---:|---:|---|
-| 0.5 | 5 | 512 | True | $0.401\pm 0.041$ (0.450) | 1.153 / 1.157 | 0.230 / 0.233 | `[0.75, 0.57, 2.92, 0.56]` |
-| 1.0 | 5 | 512 | True | $2.685\pm 2.369$ (1.343) | 0.836 / 0.842 | 0.200 / 0.188 | `[0.61, 0.76, 1.69, 0.45]` |
-| 1.0 | 15 | 64 | True | $1.465\pm 0.592$ (1.176) | 0.866 / 0.892 | 1.753 / 5.955 | `[0.49, 0.40, 1.04, 1.10]` |
-| 1.0 | 15 | 256 | True | $0.650\pm 0.411$ (1.176) | 0.883 / 0.889 | 0.610 / 0.648 | `[0.50, 0.39, 0.92, 0.54]` |
-| 1.0 | 15 | 512 | True | $1.165\pm 0.961$ (1.176) | 0.881 / 0.884 | 0.544 / 0.532 | `[0.48, 0.40, 0.91, 0.49]` |
-| 1.0 | 15 | 512 | **False** | `inf` (1.176) | **1.436 / 4.644** | **0.704 / 4.252** | **`[561.82, 13.03, 48.36, 8.26]`** |
-| 1.5 | 10 | 512 | True | `inf` (3.016) | 1.026 / 1.030 | 0.202 / 0.244 | `[1.08, 0.69, 0.45, 0.45]` |
+### 4.1 Model 0 exact paired & asymptotic validation ($N=8$ independent cells, $k=0$ kept)
 
-*Note on Model 0 collinearity:* In the independent-cell limit at $\eta=1.0, \mathrm{SNR}=15$, $R^2 \equiv 1 - F_{ff}^{\rm marg}/F_{ff} = 0.9773$ (a $44\times$ Schur-complement amplification!), so $R=400$ skies leave large bootstrap SE on $\sigma_{\rm marg}$ even while `F_ff/F_ex` and `Fro` are tightly converged. On spatially correlated colored $\Lambda$CDM fields, $R^2 \approx 0.52$ (1D) and $0.10\text{--}0.15$ (3D), completely eliminating this pathology.
+| $\eta$ | SNR | $R$ | $M$ | ZV+Edg | $R^2_{\rm collin}$ | $\sigma_{\rm split}$ (sky SE) | $\sigma_{\rm paired\,ex}$ (asymp) | $F_{ff}/F_{ff}^{\rm paired}$ | `paired_Fro` (`sky_Fro`) | Per-sky score RMSE `[f, b1, b2, se]` | `Vw / F_ex` `[f, b1, b2, se]` |
+|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|
+| 0.5 | 5 | 1000 | 1024 | True | 0.8201 | $0.386\pm 0.039$ | $0.389$ ($0.450$) | 1.000 | 0.0043 (0.4060) | `[0.020, 0.019, 0.040, 0.018]` | `[0.74, 0.58, 2.90, 0.53]` |
+| 1.0 | 5 | 1000 | 1024 | True | 0.9812 | $1.409\pm 0.150$ | $1.518$ ($1.343$) | 1.000 | 0.0024 (0.0824) | `[0.018, 0.020, 0.030, 0.016]` | `[0.63, 0.73, 1.63, 0.45]` |
+| 1.0 | 15 | 400 | 64 | True | 0.9773 | $0.593\pm 0.411$ | $1.127$ ($1.176$) | 0.996 | 0.0551 (0.1700) | `[0.064, 0.075, 0.103, 0.086]` | `[0.47, 0.41, 0.89, 0.45]` |
+| 1.0 | 15 | 400 | 256 | True | 0.9773 | $1.061\pm 0.585$ | $1.127$ ($1.176$) | 1.002 | 0.0152 (0.1700) | `[0.031, 0.039, 0.051, 0.042]` | `[0.48, 0.42, 0.91, 0.44]` |
+| 1.0 | 15 | 1000 | 1024 | True | 0.9773 | $1.166\pm 0.174$ | $1.139$ ($1.176$) | 1.004 | 0.0052 (0.1462) | `[0.016, 0.019, 0.024, 0.020]` | `[0.50, 0.42, 0.91, 0.44]` |
+| 1.0 | 15 | 400 | 512 | **False** | 0.9773 | `inf` | $1.127$ ($1.176$) | 0.874 | 0.1196 (0.1700) | **`[0.797, 0.116, 0.214, 0.101]`** | **`[548.04, 12.59, 46.89, 7.98]`** |
+| 1.5 | 10 | 2000 | 1024 | True | **0.9952** | **$4.025\pm 4.663$** | $3.706$ ($3.016$) | **0.998** | **0.0028** (0.1356) | `[0.023, 0.021, 0.017, 0.017]` | `[1.14, 0.70, 0.46, 0.43]` |
 
-### 4.2 Colored 1D $\Lambda$CDM method comparison (relative to `BF-SMC` reference at $M=1536$)
+*Interpretation of Model 0 collinearity:* Using fixed-step leapfrog HMC inside Model 0 `BF-SMC` ($M=1024$, eliminating a small final-stage adaptive-MALA bias present in the original code), paired `BF-SMC` matches exact quadrature on the **identical skies** to `paired_Fro = 0.0024–0.0052` (an order of magnitude below the finite-$R$ sky error `sky_Fro = 0.082–0.406`), $F_{ff}/F_{ff}^{\rm paired}=0.998\text{--}1.004$, and per-sky score RMSE of $1.6\text{--}4.0\%$ across all four parameters. Every `ZV+Edg` case now yields a finite marginalized $\sigma_{\rm split}$ closely matching its paired exact sky value (`0.386` vs `0.389`, `1.409` vs `1.518` / asymp `1.343`, `1.166` vs `1.139` / asymp `1.176`, and `4.025` vs `3.706` / asymp `3.016`), while at $\eta=1.5, \mathrm{SNR}=10$ the exact $4\times 4$ Fisher matrix has eigenvalues $[1.65\times 10^{-4}, 16.19, 30.43, 85.18]$ (**condition number $5.18\times 10^5$**, $R^2=0.9952$, $208\times$ Schur amplification), explaining its wide bootstrap sky SE. Spatially correlated colored $\Lambda$CDM fields reduce $R^2$ to $0.10\text{--}0.52$, removing this collinearity pathology.
 
-| Case | Method | Time | $\mathrm{ESS}$ | $\Delta\ln Z$ | `loc` $\sigma/\sigma_{\rm ref}$ | `loc` Fro | `eq` $\sigma/\sigma_{\rm ref}$ | `eq` Fro |
+### 4.2 Coupled 1D colored $\Lambda$CDM benchmarks against independent ground truths
+
+At $N=8$, the primary independent reference is exhaustive $2^8$-branch `MM-IS` ($2\times 16{,}384$ draws/sky; median $K=41$ distinct modes at $\eta=1, \mathrm{SNR}=5$ and $K=56$, max $93$ at $\eta=1.5, \mathrm{SNR}=15$; median $\mathrm{ESS}=2800$ and $2505$ with 10th percentiles $1511$ and $1143$; split $\ln Z$ RMSE $0.027$ and $0.038$ nats; split MC SE on $\sigma_{\rm ref}$ only $0.5\%$ and $1.4\%$), cross-checked by flip-free `PT-HMC`. At $N=16$, the primary independent reference is **4-chain flip-free `PT-HMC`** ($22$ and $26$ temperatures, $2400$ and $2600$ post-burnin steps/chain, U-statistic across all 4 chains; replica-exchange acceptance $0.75$ and $0.72$; stepping-stone split $\ln Z$ RMSE $0.104$ and $0.151$ nats; split MC SE on $\sigma_{\rm ref}$ $2.3\text{--}3.0\%$).
+
+| Case (Primary Independent Ref) | Method | Time | $\Delta\ln Z$ vs ref | `loc` $\sigma/\sigma_{\rm ref}$ (MC SE) | `loc` Fro | `loc` `sc_f` | `eq` $\sigma/\sigma_{\rm ref}$ | `eq` Fro |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| $N=8,\eta=1.0,\mathrm{SNR}=5$ ($R=100$) | `laplace_map` | 0.0 s | — | $-1.56$ | 0.915 | 37.63 | 0.945 | 37.63 |
-| | `laplace_is` ($t_5$) | 2.4 s | 98.6 | $-1.19$ | 1.405 | 60.38 | 1.467 | 60.38 |
-| | `prior_is` (8k) | 6.9 s | 2.51 | $-1.53$ | 0.834 | 9.18 | 0.865 | 9.18 |
-| | `std_hmc` (no flips) | 22.0 s | — | — | 1.093 | 4.60 | 1.084 | 4.60 |
-| | `bf_mcmc` ($T_S$, 400 steps) | 109.4 s | — | — | 1.034 | 0.293 | 1.008 | 0.274 |
-| | **`bf_smc` ($M=512$)** | **12.3 s** | *(split)* | rmse 0.128 | **0.977** | **0.107** | **0.978** | **0.107** |
-| $N=8,\eta=1.5,\mathrm{SNR}=15$ ($R=80$) | `laplace_map` | 0.0 s | — | $-5.07$ | 0.848 | 478.6 | 0.857 | 478.6 |
-| | `laplace_is` ($t_5$) | 1.9 s | **591.5** | **$-4.86$** | **0.647** | **853.2** | **0.664** | **853.2** |
-| | `prior_is` (8k) | 5.3 s | 1.00 | $-46.11$ | 1.910 | 2019.7 | 1.585 | 2019.8 |
-| | `std_hmc` (no flips) | 17.7 s | — | — | 0.928 | 85.68 | 0.921 | 85.68 |
-| | `bf_mcmc` ($T_S$, 400 steps) | 82.7 s | — | — | 1.088 | 0.995 | 1.219 | 1.068 |
-| | **`bf_smc` ($M=512$)** | **14.7 s** | *(split)* | rmse 0.197 | **1.019** | **0.431** | **1.027** | **0.446** |
-| $N=16,\eta=1.0,\mathrm{SNR}=5$ ($R=80$) | `laplace_map` | 0.0 s | — | $-2.76$ | 0.615 | 71.25 | 0.627 | 71.26 |
-| | `laplace_is` ($t_5$) | 3.1 s | 17.9 | $-1.91$ | 1.141 | 26.06 | 1.266 | 26.04 |
-| | `prior_is` (8k) | 9.7 s | 1.02 | $-34.04$ | 1.238 | 166.5 | 1.266 | 166.5 |
-| | `std_hmc` (no flips) | 17.6 s | — | — | 0.750 | 5.08 | 0.781 | 5.09 |
-| | `bf_mcmc` ($T_S$, 400 steps) | 152.8 s | — | — | 0.882 | 0.153 | 0.893 | 0.143 |
-| | **`bf_smc` ($M=512$)** | **25.9 s** | *(split)* | rmse 0.164 | **1.041** | **0.079** | **1.043** | **0.079** |
-| $N=16,\eta=1.5,\mathrm{SNR}=10$ ($R=60$) | `laplace_map` | 0.0 s | — | $-8.59$ | 0.675 | 611.9 | 0.758 | 611.9 |
-| | `laplace_is` ($t_5$) | 2.2 s | 36.6 | $-7.42$ | non-PD | 935.2 | non-PD | 935.2 |
-| | `prior_is` (8k) | 7.0 s | 1.00 | $-132.7$ | 1.244 | 2648.9 | 1.261 | 2648.9 |
-| | `std_hmc` (no flips) | 12.7 s | — | — | 0.722 | 361.1 | 0.792 | 361.2 |
-| | `bf_mcmc` ($T_S$, 400 steps) | 104.0 s | — | — | 0.976 | 0.832 | 1.007 | 0.810 |
-| | **`bf_smc` ($M=512$)** | **23.7 s** | *(split)* | rmse 0.234 | **1.036** | **0.325** | **1.036** | **0.325** |
+| $N=8,\eta=1.0,\mathrm{SNR}=5$ | `laplace_map` | 0.0 s | $-0.82$ | 0.932 (0.0%) | 37.01 | 0.429 | 0.961 | 37.00 |
+| ($R=100$, ref: `mm_is`, | `laplace_is` ($t_5$, ESS 95.8) | 2.2 s | $-0.62$ | 1.003 (2.5%) | 16.25 | 0.385 | 1.002 | 16.23 |
+| $K=41$, ESS 2800, MC SE 0.5%) | `prior_is` (8k, ESS 2.8) | 4.6 s | $-1.53$ | 1.001 (4.7%) | 16.27 | 0.408 | 0.976 | 16.26 |
+| | `std_hmc` (no flips) | 24.7 s | — | 1.133 (2.4%) | 4.35 | 0.282 | 1.119 | 4.35 |
+| | `bf_mcmc` ($T_S$, 400 steps) | 123.1 s | — | 1.079 (3.6%) | 0.220 | 0.191 | 1.063 | 0.207 |
+| | `pt_hmc` (flip-free, 2 ch) | 93.6 s | $+0.005$ | **1.016** (1.4%) | **0.111** | 0.066 | **1.015** | **0.111** |
+| | **`bf_smc` ($M=512$)** | **13.7 s** | **$+0.011$** | **1.017** (0.8%) | **0.071** | **0.037** | **1.018** | **0.071** |
+| | **`bf_smc` ($M=1536$)** | **27.0 s** | *(split 0.115)* | **1.019** (0.5%) | **0.064** | **0.026** | **1.020** | **0.066** |
+| $N=8,\eta=1.5,\mathrm{SNR}=15$ | `laplace_map` | 0.0 s | $-4.83$ | 0.840 (0.0%) | 521.4 | 0.895 | 0.849 | 521.4 |
+| ($R=80$, ref: `mm_is`, | `laplace_is` ($t_5$, ESS **648.6**) | 1.7 s | **$-4.47$** | 0.913 (1.3%) | **483.2** | 0.891 | 0.926 | **483.2** |
+| $K=56$, ESS 2505, MC SE 1.4%) | `prior_is` (8k, ESS 1.0) | 3.4 s | $-48.48$ | non-PD | 13860 | 0.857 | non-PD | 13860 |
+| | `std_hmc` (no flips) | 18.8 s | — | 0.893 (2.6%) | 88.27 | 1.136 | 0.887 | 88.27 |
+| | `bf_mcmc` ($T_S$, 400 steps) | 87.4 s | — | 3.188 (8.7%) | 2.866 | 2.124 | 3.494 | 2.882 |
+| | `pt_hmc` (flip-free, 2 ch) | 82.5 s | $-0.015$ | **1.031** (2.6%) | **0.394** | 0.182 | **1.018** | **0.397** |
+| | **`bf_smc` ($M=512$)** | **15.4 s** | **$-0.008$** | **0.962** (1.1%) | **0.563** | **0.122** | **0.960** | **0.569** |
+| | **`bf_smc` ($M=1536$)** | **30.4 s** | *(split 0.218)* | **0.999** (1.4%) | **0.297** | **0.093** | **0.993** | **0.299** |
+| $N=16,\eta=1.0,\mathrm{SNR}=5$ | `laplace_map` | 0.0 s | $-2.73$ | 0.567 (0.0%) | 76.05 | 0.731 | 0.581 | 76.06 |
+| ($R=60$, ref: 4-ch `pt_hmc`, | `laplace_is` ($t_5$, ESS 22.8) | 2.7 s | $-2.11$ | 0.743 (5.7%) | 41.75 | 0.616 | 0.798 | 41.78 |
+| swap 0.75, MC SE 3.0%/2.8%) | `prior_is` (8k, ESS 1.0) | 7.6 s | $-26.19$ | 1.662 (16.6%) | 98.14 | 0.593 | 1.862 | 98.13 |
+| | `std_hmc` (no flips) | 17.0 s | — | 0.704 (2.2%) | 6.34 | 0.425 | 0.747 | 6.35 |
+| | `bf_mcmc` ($T_S$, 400 steps) | 144.7 s | — | 0.942 (4.3%) | 0.284 | 0.205 | 0.948 | 0.275 |
+| | **`bf_smc` ($M=512$)** | **22.1 s** | **$-0.003$** | **0.978** (3.4%) | **0.109** | **0.054** | **0.974** | **0.113** |
+| | **`bf_smc` ($M=1536$)** | **45.1 s** | *(split 0.166)* | **0.945** (1.6%) | **0.072** | **0.048** | **0.948** | **0.071** |
+| $N=16,\eta=1.5,\mathrm{SNR}=10$ | `laplace_map` | 0.0 s | $-9.24$ | 0.617 (0.0%) | 604.3 | 1.763 | 0.724 | 604.3 |
+| ($R=50$, ref: 4-ch `pt_hmc`, | `laplace_is` ($t_5$, ESS 67.9) | 2.4 s | $-8.35$ | 0.852 (6.2%) | 756.7 | 1.703 | 0.865 | 756.7 |
+| swap 0.72, MC SE 2.3%/2.7%) | `prior_is` (8k, ESS 1.0) | 6.5 s | $-132.51$ | non-PD | 3507 | 0.997 | non-PD | 3507 |
+| | `std_hmc` (no flips) | 14.8 s | — | 0.635 (1.7%) | 356.2 | 1.662 | 0.714 | 356.2 |
+| | `bf_mcmc` ($T_S$, 400 steps) | 118.7 s | — | non-PD | 1.710 | 1.315 | non-PD | 1.760 |
+| | **`bf_smc` ($M=512$)** | **24.3 s** | **$-0.067$** | **0.949** (1.3%) | **0.302** | **0.267** | **0.962** | **0.298** |
+| | **`bf_smc` ($M=1536$)** | **49.7 s** | *(split 0.201)* | **0.952** (1.5%) | **0.192** | **0.166** | **0.948** | **0.193** |
 
-*(Note: During verification, we fixed two bugs in the diagnostic `laplace_is` path — the Student-$t$ quadratic form $(u\cdot\mathrm{scale})^2$ and the Gaussian prior normalization constant $-\frac{d}{2}\ln(2\pi)$ — and recomputed all `laplace_is` rows, confirming exact Jensen sign $\Delta\ln Z < 0$ across all 8/8 runs and exact $b_2=0$ agreement to $0.008$ nats. `bf_smc`, `bf_mcmc`, `std_hmc`, `prior_is`, and `laplace_map` scores were completely unaffected.)*
+*Summary of independent error control:* Across all four coupled-field benchmarks, `BF-SMC` ($M=512$) agrees with completely independent, flip-free, SMC-free ground truths to **1.7–5.1%** in $\sigma(f_{\rm NL})$ ($\mathrm{Fro}=0.071\text{--}0.569$, mean $\Delta\ln Z = -0.067\text{ to }+0.011$ nats), while `BF-SMC` ($M=1536$) agrees to **0.1–5.5%** ($\mathrm{Fro}=0.064\text{--}0.299$, within $\sim 1.5\text{--}2\sigma$ of the combined sampler and independent-reference MC SEs) at $4\text{--}9\times$ lower wall time than `MM-IS` / 4-chain `PT-HMC`. By contrast, every baseline that omits multi-modal exploration fails catastrophically ($\mathrm{Fro}=4.35\text{--}13{,}860$), and untempered `bf_mcmc` fails at high SNR (`SNR=10–15`) due to slow autocorrelation.
 
 ### 4.3 Grid-size scaling ($N=8,16,32,64$, 1D $\Lambda$CDM, $\eta=1.0, \mathrm{SNR}=5, R=20$)
 
 | $N$ | `prior_is` ESS | `prior_is` $\Delta\ln Z$ | `laplace_is` ESS | `laplace_is` $\Delta\ln Z$ | `laplace_map` $\Delta\ln Z$ | `bf_smc` stages | `bf_smc` $\ln Z$ RMSE | `bf_smc` flip acc | Time |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 8 | 2.46 | $-1.24$ | 69.54 | $-0.62$ | $-1.02$ | 7.8 | 0.148 | 0.300 | 2.2 s |
-| 16 | 1.09 | $-39.39$ | 16.17 | $-1.56$ | $-2.65$ | 12.1 | 0.233 | 0.334 | 6.6 s |
-| 32 | 1.00 | $-140.25$ | 7.49 | $-5.79$ | $-7.98$ | 16.7 | 0.279 | 0.339 | 18.1 s |
-| 64 | 1.00 | $-574.99$ | 4.49 | $-13.50$ | $-15.50$ | 25.1 | 0.338 | 0.312 | 71.5 s |
+| 8 | 2.46 | $-1.24$ | 58.15 | $-0.66$ | $-0.97$ | 7.8 | 0.148 | 0.300 | 2.0 s |
+| 16 | 1.09 | $-39.39$ | 42.28 | $-3.12$ | $-3.76$ | 12.1 | 0.233 | 0.334 | 5.4 s |
+| 32 | 1.00 | $-140.25$ | 7.85 | $-4.40$ | $-5.35$ | 16.7 | 0.279 | 0.339 | 15.5 s |
+| 64 | 1.00 | $-574.99$ | 2.97 | $-13.36$ | $-15.40$ | 25.1 | 0.338 | 0.312 | 59.7 s |
 
-This directly identifies **why** single-mode and naive-IS diagnostics are unreliable: `laplace_is` loses $13.50$ nats ($\sim 7.3\times 10^5\times$ missing posterior mass) at $N=64$, while `bf_smc` maintains $30\text{--}34\%$ flip acceptance and $\ln Z$ split RMSE $\le 0.34$ nats with only polynomial growth in adaptive stages ($7.8\to 25.1$).
+Single-mode `laplace_is` loses $13.36$ nats ($\sim 6.3\times 10^5\times$ missing posterior mass) at $N=64$, while `bf_smc` maintains $30\text{--}34\%$ approximate-symmetry flip acceptance and split $\ln Z$ RMSE $\le 0.34$ nats with polynomial growth in adaptive stages ($7.8\to 25.1$). Note that for $N=32, 64$ we have only these internal split diagnostics rather than an independent ground truth.
 
 ---
 
 ## 5. Experiment 3: 1D Colored $\Lambda$CDM — $R(k_{\max})$ and Order-by-Order Correlator Closure
 
-All summaries use the exact same $N_{\rm bin}=4$ $k$-bins covering $0 < |k| \le k_{\max}$, with split-sample Hartlap-corrected Fisher matrices ($n_{\rm cov}=10^5, n_{\rm deriv}=1.6\times 10^5$ for main scans; $D \le 183$, so $D/n_{\rm cov}\le 0.0018$). Field-level `BF-SMC` runs with `n_skies=250` (`200` for $N=32$ and AA, `80` for $N=64$), `n_part=384` (`640` at $\mathrm{SNR}=10$), yielding `sig_f_se_sky = 6.1-17.3%`. Propagating the empirical single-cloud SMC score noise covariance $F_{\rm plug}-F_{\rm split}$ (saved in `exp3_1d_colored.json`) gives true SMC-only SEs of $0.09\text{--}2.01\%$ on $\sigma_{\rm FL}$ across all 21 runs $\times$ 2 shapes, while splitting cancels the single-cloud plug-in bias (up to $7.25\%$ on $\sigma_{\rm FL}$; note: during final audit we found and fixed a sign-flip invariance bug in the `sig_f_se_smc` field written by an earlier version of `solvers.py`, replacing it with Gaussian propagation from $F_{\rm plug}-F_{\rm split}$).
+All summaries use the exact same $N_{\rm bin}=4$ $k$-bins covering $0 < |k| \le k_{\max}$. To eliminate the score-function $J_{f_{\rm NL}}$ noise and unsplit nuisance-derivative bias that previously caused $12\text{--}27\%$ seed-to-seed scatter and sporadic $R<1$ artifacts, all correlator Fishers are computed using **$K=5$ independent simulation blocks** with exact **antithetic CRN pathwise derivatives** for all 4 parameters ($150\text{k}$ total covariance draws and $80\text{k}$ antithetic derivative evaluations per main scan; $100\text{k}/50\text{k}$ for $N=64$ and AA), exact Chan covariance pooling, and an unbiased $2K$-fold Hartlap-corrected U-statistic Fisher. Every entry below reports $R \pm \mathrm{SE}_{\rm corr}$ (leave-one-block-out jackknife correlator MC SE); combined total uncertainties $\mathrm{SE}_{\rm tot} = \sqrt{\mathrm{SE}_{\rm corr}^2 + \mathrm{SE}_{\rm FL}^2}$ (incorporating the field-level sky and SMC SEs shown in the $\sigma_{\rm FL}$ column) are stored for every entry in `data/exp3_1d_colored.json` and shown explicitly in Table 5.3. Entries marked `†` are flagged **correlator-unstable** (relative correlator MC SE $>10\%$, non-PD jackknife replicate, or $\mathrm{cond}>10^6$) and should be treated as noisy/qualitative.
 
-### 5.1 Physical $R(k_{\max})$ scan ($b_1=1, b_2=1, \sigma_\varepsilon=0.5$, $z=0$ $\Lambda$CDM, $N=16$)
+Field-level `BF-SMC` runs use `n_skies=250` (`200` for $N=8,16,32$ convergence and AA, `80` for $N=64$), `n_part=384` (`640` at $\mathrm{SNR}=10$), yielding `sig_f_se_sky = 6.1–17.3%` and propagated SMC-only SE of `0.1–1.9%` (recovered directly from `F_fl_plug - F_fl`).
 
-| $k_{\max}$ | $\eta$ | SNR | $K_{\rm PS}$ | Shape | $\sigma_{\rm FL}$ (sky SE) | `P+B` | `P+B+T` | `+T_exch` | `+5pt` | `+6pt` | `OC_2L` | `OC_2F` | `OC_3L` | `OC_3F` | `OC_4F` |
-|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.10 | 0.55 | 0.9 | 0.42 | loc | $2.56\text{e}4$ (13.5%) | 2.68 | 1.14 | 1.08 | 0.97* | 0.71* | 5.72 | 1.30 | 1.25 | 0.87* | 0.56* |
-| 0.10 | 0.55 | 0.9 | 0.42 | eq | $3.14\text{e}4$ (14.2%) | 2.15 | 1.01 | 0.95* | 0.94* | 0.78* | 3.96 | 1.23 | 1.20 | 1.11 | 0.98* |
-| 0.14 | 0.75 | 1.3 | 1.32 | loc | $1.29\text{e}4$ (16.3%) | 2.59 | 1.47 | 1.39 | 0.95* | 0.86* | 10.80 | 2.29 | 1.86 | 1.10 | 1.00 |
-| 0.14 | 0.75 | 1.3 | 1.32 | eq | $1.57\text{e}4$ (16.7%) | 2.61 | 1.37 | 1.29 | 1.08 | 0.94* | 10.81 | 1.70 | 1.54 | 1.18 | 1.16 |
-| 0.20 | 1.00 | 2.0 | 2.58 | loc | $8.41\text{e}3$ (10.7%) | 3.09 | 1.45 | 1.36 | 1.08 | 0.89* | 5.27 | 1.90 | 1.58 | 1.01 | 1.04 |
-| 0.20 | 1.00 | 2.0 | 2.58 | eq | $1.05\text{e}4$ (10.7%) | 2.88 | 1.58 | 1.48 | 1.11 | 0.94* | 5.54 | 1.90 | 1.67 | 1.02 | 0.96* |
-| 0.30 | 1.34 | 3.2 | 4.03 | loc | $5.38\text{e}3$ (10.7%) | 5.17 | 2.12 | 2.01 | 1.62 | 1.27 | 5.78 | 2.72 | 2.22 | 1.39 | 1.24 |
-| 0.30 | 1.34 | 3.2 | 4.03 | eq | $6.77\text{e}3$ (11.5%) | 5.28 | 2.19 | 2.08 | 1.59 | 1.39 | 6.67 | 2.93 | 2.34 | 1.51 | 1.23 |
-| 0.40 | 1.61 | 4.3 | 4.37 | loc | $5.40\text{e}3$ (9.1%) | 6.54 | 1.92 | 1.87 | 1.46 | 1.15 | 6.75 | 2.49 | 1.95 | 1.28 | 0.96* |
-| 0.40 | 1.61 | 4.3 | 4.37 | eq | $6.99\text{e}3$ (9.0%) | 3.67 | 2.10 | 1.95 | 1.49 | 1.41 | 4.32 | 2.85 | 2.28 | 1.47 | 1.15 |
-| 0.50 | 1.83 | 5.4 | 4.89 | loc | $4.97\text{e}3$ (17.1%) | 7.39 | 2.13 | 2.03 | 1.67 | 1.40 | 8.11 | 3.54 | 2.25 | 1.54 | 1.34 |
-| 0.50 | 1.83 | 5.4 | 4.89 | eq | $6.43\text{e}3$ (17.3%) | 4.31 | 2.22 | 2.13 | 1.67 | 1.39 | 5.22 | 3.11 | 2.31 | 1.51 | 1.30 |
+### 5.1 Physical $R(k_{\max})$ scan ($b_1=1, b_2=1, \sigma_\varepsilon=0.5$, $z=0$ $\Lambda$CDM, $N=16$, $R \pm \mathrm{SE}_{\rm corr}$)
 
-*(Asterisks mark values $<1.0$ lying within the combined sky-sampling SE of $\sigma_{\rm FL}$ and high-order empirical covariance noise — see Sec. 5.4.)*
+| $k_{\max}$ | $\eta$ | SNR | $K_{\rm PS}$ | Shape | $\sigma_{\rm FL}$ (sky, SMC SE) | `P+B` | `P+B+T` | `+T_exch` | `+5pt` | `+6pt` | `OC_2L` | `OC_3L` | `OC_3F` | `OC_4F` |
+|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.10 | 0.55 | 0.9 | 0.42 | loc | $2.56\text{e}4$ (13.5%, 1.9%) | $2.16\pm 0.07$ | $1.05\pm 0.07$ | $1.02\pm 0.06$ | $1.01\pm 0.04$ | $0.97\pm 0.03$ | $4.07\pm 0.38$ | $1.22\pm 0.10$ | $1.15\pm 0.03$ | $1.09\pm 0.08$ |
+| 0.10 | 0.55 | 0.9 | 0.42 | eq | $3.14\text{e}4$ (14.2%, 1.8%) | $2.04\pm 0.06$ | $1.05\pm 0.06$ | $1.00\pm 0.05$ | $1.00\pm 0.04$ | $0.97\pm 0.03$ | $3.06\pm 0.12$ | $1.21\pm 0.09$ | $1.13\pm 0.02$ | $1.07\pm 0.07$ |
+| 0.14 | 0.75 | 1.3 | 1.32 | loc | $1.29\text{e}4$ (16.3%, 0.7%) | $2.48\pm 0.06$ | $1.38\pm 0.06$ | $1.34\pm 0.06$ | $1.06\pm 0.03$ | $1.00\pm 0.02$ | $14.93\pm 1.12$ | $1.63\pm 0.07$ | $1.15\pm 0.01$ | $1.09\pm 0.03^\dagger$ |
+| 0.14 | 0.75 | 1.3 | 1.32 | eq | $1.57\text{e}4$ (16.7%, 0.7%) | $2.50\pm 0.07$ | $1.38\pm 0.06$ | $1.34\pm 0.06$ | $1.07\pm 0.02$ | $1.01\pm 0.02$ | $7.76\pm 0.60$ | $1.62\pm 0.08$ | $1.15\pm 0.01$ | $1.09\pm 0.03^\dagger$ |
+| 0.20 | 1.00 | 2.0 | 2.58 | loc | $8.41\text{e}3$ (10.7%, 0.6%) | $3.38\pm 0.13$ | $1.54\pm 0.10$ | $1.50\pm 0.09$ | $1.17\pm 0.01$ | $1.02\pm 0.02$ | $6.13\pm 0.25$ | $1.61\pm 0.11$ | $1.08\pm 0.02$ | $0.98\pm 0.01^\dagger$ |
+| 0.20 | 1.00 | 2.0 | 2.58 | eq | $1.05\text{e}4$ (10.7%, 0.5%) | $3.32\pm 0.16$ | $1.55\pm 0.10$ | $1.51\pm 0.09$ | $1.19\pm 0.01$ | $1.02\pm 0.02$ | $6.23\pm 0.23$ | $1.63\pm 0.11$ | $1.08\pm 0.02$ | $0.99\pm 0.01^\dagger$ |
+| 0.30 | 1.34 | 3.2 | 4.03 | loc | $5.38\text{e}3$ (10.7%, 0.7%) | $6.30\pm 0.47$ | $2.07\pm 0.08$ | $2.03\pm 0.08$ | $1.62\pm 0.04$ | $1.26\pm 0.03$ | $6.78\pm 0.53$ | $2.13\pm 0.10$ | $1.35\pm 0.04$ | $1.04\pm 0.11^\dagger$ |
+| 0.30 | 1.34 | 3.2 | 4.03 | eq | $6.77\text{e}3$ (11.5%, 0.6%) | $5.78\pm 0.42$ | $2.10\pm 0.08$ | $2.06\pm 0.08$ | $1.64\pm 0.04$ | $1.26\pm 0.04$ | $6.72\pm 0.49$ | $2.17\pm 0.10$ | $1.36\pm 0.04$ | $1.05\pm 0.11^\dagger$ |
+| 0.40 | 1.61 | 4.3 | 4.37 | loc | $5.40\text{e}3$ (9.1%, 1.1%) | $5.58\pm 0.09$ | $1.90\pm 0.11$ | $1.87\pm 0.10$ | $1.57\pm 0.00$ | $1.23\pm 0.12^\dagger$ | $5.70\pm 0.13$ | $1.93\pm 0.11$ | $1.32\pm 0.08$ | $1.12\pm 0.07^\dagger$ |
+| 0.40 | 1.61 | 4.3 | 4.37 | eq | $6.99\text{e}3$ (9.0%, 1.1%) | $5.06\pm 0.09$ | $1.90\pm 0.10$ | $1.87\pm 0.09$ | $1.55\pm 0.01$ | $1.22\pm 0.11^\dagger$ | $5.51\pm 0.07$ | $1.95\pm 0.11$ | $1.32\pm 0.07$ | $1.12\pm 0.07^\dagger$ |
+| 0.50 | 1.83 | 5.4 | 4.89 | loc | $4.97\text{e}3$ (17.1%, 0.9%) | $7.38\pm 0.35$ | $2.16\pm 0.10$ | $2.14\pm 0.10$ | $1.70\pm 0.05$ | $1.45\pm 0.13^\dagger$ | $7.60\pm 0.37$ | $2.20\pm 0.12$ | $1.52\pm 0.11$ | $1.30\pm 0.05^\dagger$ |
+| 0.50 | 1.83 | 5.4 | 4.89 | eq | $6.43\text{e}3$ (17.3%, 0.8%) | $6.06\pm 0.16$ | $2.18\pm 0.11$ | $2.16\pm 0.11$ | $1.71\pm 0.05$ | $1.45\pm 0.14^\dagger$ | $6.48\pm 0.20$ | $2.22\pm 0.12$ | $1.51\pm 0.11$ | $1.30\pm 0.05^\dagger$ |
 
-### 5.2 Nonlinearity ($\eta$), SNR, and anti-aliasing controls ($N=16, k_{\max}=0.40$)
+### 5.2 Nonlinearity ($\eta$), SNR, and anti-aliasing controls ($N=16, k_{\max}=0.40$, $R \pm \mathrm{SE}_{\rm corr}$)
 
-| Scan / Control | $\eta$ | SNR | $K_{\rm PS}$ | Shape | `P+B` | `P+B+T` | `+T_exch` | `+5pt` | `+6pt` | `OC_2L` | `OC_3L` | `OC_3F` | `OC_4F` |
-|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $\eta$ scan | 0.00 | 5.0 | 0.00 | loc/eq | 1.06/1.14 | 1.05/1.13 | 1.05/1.12 | 1.04/1.10 | 0.97*/1.03 | 1.17/1.41 | 1.16/1.38 | 1.11/1.34 | 0.94*/1.23 |
-| $\eta$ scan | 0.25 | 5.0 | 0.56 | loc/eq | 2.21/2.14 | 1.50/1.46 | 1.47/1.43 | 1.33/1.21 | 1.18/1.13 | 2.47/2.66 | 1.56/1.61 | 1.33/1.31 | 1.45*/1.29 |
-| $\eta$ scan | 0.50 | 5.0 | 1.79 | loc/eq | 1.84/2.04 | 1.33/1.27 | 1.30/1.23 | 1.12/1.06 | 1.07/0.99* | 2.10/2.16 | 1.44/1.33 | 1.25/1.12 | 0.97*/1.09 |
-| $\eta$ scan | 0.75 | 5.0 | 2.85 | loc/eq | 4.40/5.18 | 1.89/2.16 | 1.78/2.02 | 1.51/1.64 | 1.10/1.17 | 5.52/6.66 | 2.07/2.55 | 1.65/1.59 | 1.13/1.18 |
-| $\eta$ scan | 1.00 | 5.0 | 3.73 | loc/eq | 8.60/4.85 | 2.09/2.21 | 1.94/2.01 | 1.41/1.47 | 0.98*/1.12 | 18.03/6.85 | 2.21/2.46 | 1.27/1.55 | 0.84*/1.12 |
-| $\eta$ scan | 1.50 | 5.0 | 4.44 | loc/eq | 6.15/5.09 | 1.72/1.59 | 1.67/1.55 | 1.28/1.30 | 1.05/0.99* | 6.71/6.62 | 1.79/1.70 | 1.15/1.14 | 0.97*/0.93* |
-| $\eta$ scan | 2.00 | 5.0 | 4.69 | loc/eq | 4.83/5.36 | 2.05/2.19 | 1.96/2.11 | 1.50/1.57 | 1.27/1.33 | 5.05/5.73 | 2.15/2.35 | 1.39/1.42 | 1.21/1.32 |
-| SNR scan | 1.00 | 2.0 | 2.50 | loc/eq | 7.98/6.57 | 1.46/1.69 | 1.40/1.56 | 1.12/1.15 | 0.74*/1.00 | nan/9.33 | 1.48/1.78 | 0.94*/1.18 | 0.41*/0.98* |
-| SNR scan | 1.00 | 5.0 | 3.67 | loc/eq | 7.63/6.24 | 1.98/1.94 | 1.89/1.85 | 1.54/1.51 | 1.00/1.11 | 18.55/11.21 | 2.10/2.11 | 1.27/1.60 | 0.74*/1.07 |
-| SNR scan | 1.00 | 10.0 | 3.92 | loc/eq | 9.73/5.03 | 2.67/3.05 | 2.43/2.62 | 1.93/1.77 | 1.23/1.70 | 11.31/14.45 | 2.77/3.74 | 1.77/2.08 | 0.93*/1.29* |
-| **Anti-aliased** | 1.00 | 5.0 | **2.06** | loc/eq | **2.48/2.21** | **1.78/1.70** | **1.65/1.63** | **1.53/1.46** | **1.35/1.22** | 6.29/4.79 | 2.47/2.31 | 1.74/1.60 | 1.46/1.35 |
+| Scan / Control | $\eta$ | SNR | $K_{\rm PS}$ | Shape | $\sigma_{\rm FL}$ (sky, SMC SE) | `P+B` | `P+B+T` | `+T_exch` | `+5pt` | `+6pt` | `OC_3F` | `OC_4F` |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| $\eta$ scan | 0.00 | 5.0 | 0.00 | loc | $1.36\text{e}4$ (8.2%, 0.1%) | $1.08\pm 0.01$ | $1.08\pm 0.01$ | $1.08\pm 0.01$ | $1.08\pm 0.01$ | $1.08\pm 0.01$ | $1.19\pm 0.01$ | $1.19\pm 0.01$ |
+| $\eta$ scan | 0.00 | 5.0 | 0.00 | eq | $1.71\text{e}4$ (15.3%, 0.4%) | $1.13\pm 0.01$ | $1.13\pm 0.01$ | $1.13\pm 0.01$ | $1.13\pm 0.01$ | $1.13\pm 0.01$ | $1.38\pm 0.01$ | $1.38\pm 0.01$ |
+| $\eta$ scan | 0.25 | 5.0 | 0.56 | loc/eq | $6.54/8.97\text{e}3$ (8%) | $2.26\pm 0.01$ / $2.21\pm 0.02$ | $1.50\pm 0.04$ / $1.43\pm 0.04$ | $1.48\pm 0.04$ / $1.41\pm 0.04$ | $1.33\pm 0.01$ / $1.27\pm 0.01$ | $1.24\pm 0.02$ / $1.18\pm 0.02$ | $1.34\pm 0.02$ / $1.32\pm 0.02$ | $1.29\pm 0.08$ / $1.25\pm 0.09$ |
+| $\eta$ scan | 0.50 | 5.0 | 1.79 | loc/eq | $8.83/11.9\text{e}3$ (6–7%) | $1.91\pm 0.02$ / $2.10\pm 0.02$ | $1.29\pm 0.04$ / $1.30\pm 0.04$ | $1.27\pm 0.04$ / $1.26\pm 0.04$ | $1.14\pm 0.01$ / $1.13\pm 0.01$ | $1.10\pm 0.03$ / $1.09\pm 0.03$ | $1.20\pm 0.02$ / $1.18\pm 0.02$ | $1.19\pm 0.05^\dagger$ / $1.16\pm 0.06^\dagger$ |
+| $\eta$ scan | 0.75 | 5.0 | 2.85 | loc/eq | $6.57/8.42\text{e}3$ (8%) | $3.90\pm 0.08$ / $4.86\pm 0.17$ | $2.21\pm 0.04$ / $2.23\pm 0.05$ | $2.13\pm 0.05$ / $2.12\pm 0.06$ | $1.66\pm 0.04$ / $1.64\pm 0.02$ | $1.46\pm 0.09^\dagger$ / $1.43\pm 0.08^\dagger$ | $1.81\pm 0.05$ / $1.75\pm 0.05$ | $1.45\pm 0.08^\dagger$ / $1.43\pm 0.07^\dagger$ |
+| $\eta$ scan | 1.00 | 5.0 | 3.73 | loc/eq | $6.35/7.96\text{e}3$ (8%) | $11.70\pm 0.92$ / $8.67\pm 0.71$ | $2.09\pm 0.15$ / $2.07\pm 0.15$ | $2.01\pm 0.14$ / $2.00\pm 0.14$ | $1.49\pm 0.02$ / $1.50\pm 0.02$ | $1.13\pm 0.13^\dagger$ / $1.14\pm 0.13^\dagger$ | $1.41\pm 0.14$ / $1.41\pm 0.13$ | $1.00\pm 0.27^\dagger$ / $1.02\pm 0.26^\dagger$ |
+| $\eta$ scan | 1.50 | 5.0 | 4.44 | loc/eq | $6.43/8.25\text{e}3$ (8%) | $4.76\pm 0.31$ / $4.25\pm 0.18$ | $1.67\pm 0.09$ / $1.66\pm 0.09$ | $1.64\pm 0.08$ / $1.63\pm 0.09$ | $1.38\pm 0.05$ / $1.37\pm 0.05$ | $0.87\pm 0.18^\dagger$ / $0.86\pm 0.18^\dagger$ | $1.01\pm 0.19^\dagger$ / $1.00\pm 0.19^\dagger$ | $0.61\pm 0.35^\dagger$ / $0.61\pm 0.35^\dagger$ |
+| $\eta$ scan | 2.00 | 5.0 | 4.69 | loc/eq | $5.52/7.18\text{e}3$ (12%) | $5.37\pm 0.44$ / $4.97\pm 0.36$ | $2.07\pm 0.05$ / $2.08\pm 0.05$ | $1.98\pm 0.03$ / $2.00\pm 0.03$ | $1.61\pm 0.05$ / $1.61\pm 0.05$ | $1.33\pm 0.04^\dagger$ / $1.32\pm 0.04^\dagger$ | $1.50\pm 0.07^\dagger$ / $1.48\pm 0.07^\dagger$ | $1.23\pm 0.01^\dagger$ / $1.22\pm 0.01^\dagger$ |
+| SNR scan | 1.00 | 2.0 | 2.50 | loc/eq | $9.36/11.3\text{e}3$ (10%) | $8.49\pm 0.52$ / $7.15\pm 0.41$ | $1.60\pm 0.10$ / $1.65\pm 0.10$ | $1.55\pm 0.09$ / $1.60\pm 0.09$ | $1.16\pm 0.04$ / $1.20\pm 0.03$ | $0.97\pm 0.04$ / $1.00\pm 0.04$ | $1.12\pm 0.04$ / $1.16\pm 0.04$ | $0.93\pm 0.08^\dagger$ / $0.98\pm 0.07^\dagger$ |
+| SNR scan | 1.00 | 5.0 | 3.67 | loc/eq | $5.51/7.11\text{e}3$ (7%) | $10.67\pm 1.21^\dagger$ / $8.92\pm 1.33^\dagger$ | $2.58\pm 0.21$ / $2.47\pm 0.20$ | $2.50\pm 0.22$ / $2.39\pm 0.20$ | $1.73\pm 0.06$ / $1.69\pm 0.06$ | $1.34\pm 0.09^\dagger$ / $1.30\pm 0.09^\dagger$ | $1.65\pm 0.13$ / $1.58\pm 0.13$ | $1.06\pm 0.25^\dagger$ / $1.05\pm 0.24^\dagger$ |
+| SNR scan | 1.00 | 10.0 | 3.92 | loc/eq | $4.32/5.49\text{e}3$ (10%) | $14.19\pm 1.48^\dagger$ / $12.85\pm 4.54^\dagger$ | $3.30\pm 0.11$ / $3.21\pm 0.10$ | $3.23\pm 0.10$ / $3.14\pm 0.10$ | $2.18\pm 0.02$ / $2.15\pm 0.02$ | $1.81\pm 0.03^\dagger$ / $1.78\pm 0.02^\dagger$ | $2.22\pm 0.03$ / $2.15\pm 0.03$ | $1.66\pm 0.01^\dagger$ / $1.64\pm 0.01^\dagger$ |
+| **Anti-aliased** | 1.00 | 5.0 | **2.06** | loc/eq | $4.74/6.36\text{e}3$ (15%) | **$2.43\pm 0.05$ / $2.23\pm 0.04$** | **$1.90\pm 0.05$ / $1.77\pm 0.04$** | **$1.76\pm 0.05$ / $1.65\pm 0.03$** | **$1.61\pm 0.03$ / $1.53\pm 0.02$** | $1.43\pm 0.12$ / $1.37\pm 0.12$ | $1.75\pm 0.14$ / $1.66\pm 0.13$ | $1.46\pm 0.26^\dagger$ / $1.39\pm 0.25^\dagger$ |
 
-### 5.3 Grid-size convergence ($N = 8, 16, 32, 64$, $k_{\max}=0.40, \eta=1.0, \mathrm{SNR}=5, N_{\rm bin}=4$)
+*Replicate consistency at $N=16, k_{\max}=0.40, \eta=1.0, \mathrm{SNR}=5$:* Across the three independent runs sharing this parameter point (`N16_eta1.00`, `N16_eta1_SNR5`, `conv_N16`; 700 total skies), the 5-block CRN correlator errors $\sigma_S$ agree tightly: `P+B+T` gives `[13245, 14177, 14457]` (4.5% SD, local) and `[16485, 17588, 17948]` (4.4% SD, equilateral), and `P+B+T+5` gives `[9484, 9530, 9630]` (0.8% SD) and `[11954, 12048, 12131]` (0.7% SD), whereas `P+B` (`[74304, 58733, 70043]`, 11.9% SD local; `[69019, 63448, 66067]`, 4.2% SD equil.) reflects residual $(b_2, f_{\rm NL})$ collinearity in 4 bins. Because the three runs use independent 200–250-sky field-level ensembles ($\sigma_{\rm FL}^{\rm loc} = 6353, 5506, 4741$; sky SE $7.3\text{--}12.3\%$), their individual $R$ ratios span $10.67\text{--}14.77$ (`P+B` loc) and $2.09\text{--}3.05$ (`P+B+T` loc). Pooling all 700 skies gives $\sigma_{\rm FL}^{\rm loc}=5469\pm 280$, $\sigma_{\rm FL}^{\rm eq}=6971\pm 352$, and pooled ratios: `P+B` $=12.38\pm 0.77_{\rm corr}\,(1.00_{\rm tot})$ / $9.49\pm 0.57_{\rm corr}\,(0.75_{\rm tot})$, `P+B+T` $=2.55\pm 0.11\,(0.17)$ / $2.49\pm 0.11\,(0.17)$, `5pt` $=1.75\pm 0.03\,(0.09)$ / $1.73\pm 0.03\,(0.09)$, `6pt` $=1.38\pm 0.07\,(0.10)^\dagger$ / $1.36\pm 0.06\,(0.09)^\dagger$, `OC_3rd_full` $=1.71\pm 0.09\,(0.12)$ / $1.67\pm 0.08\,(0.12)$, `OC_4th_full` $=1.20\pm 0.14\,(0.15)^\dagger$ / $1.20\pm 0.13\,(0.14)^\dagger$.
 
-| $N$ | $R_{\rm skies}$ | $K_{\rm PS}$ | `P+B` (loc/eq) | `P+B+T` (loc/eq) | `+T_exch` (loc/eq) | `+5pt` (loc/eq) | `OC_2L` (loc/eq) | `OC_3L` (loc/eq) | `OC_3F` (loc/eq) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 8 | 200 | 3.12 | 16.54 / 7.07 | 2.71 / 2.49 | 2.64 / 2.41 | 1.79 / 1.97 | 19.20 / 7.87 | 2.78 / 2.72 | 2.07 / 1.38 |
-| 16 | 200 | 3.86 | 9.37 / 7.56 | 2.26 / 2.49 | 2.18 / 2.30 | 1.74 / 1.72 | 24.51 / 13.91 | 2.37 / 2.68 | 1.55 / 1.81 |
-| 32 | 200 | 4.02 | 5.39 / 4.67 | 2.48 / 2.28 | 2.20 / 2.07 | 1.67 / 1.69 | 128.3 / 9.34 | 2.80 / 2.58 | 1.73 / 1.70 |
-| 64 | 80 | 4.05 | 5.49 / 4.01 | 2.60 / 2.58 | — | 2.13 / 1.91 | 17.74 / 8.34 | 2.91 / 3.09 | 1.63 / 1.82 |
+### 5.3 Grid-size convergence ($N = 8, 16, 32, 64$, $k_{\max}=0.40, \eta=1.0, \mathrm{SNR}=5, N_{\rm bin}=4$, $R \pm \mathrm{SE}_{\rm corr}\,(\mathrm{SE}_{\rm tot})$)
 
-*(Note: `P+B+T`, `P+B+T_exch`, `5pt`, and `OC_3rd_full` converge cleanly across an $8\times$ increase in grid resolution. At $N=8\text{--}16$, `P+B` is artificially inflated by discrete-bin degeneracy between $b_2$ and $f_{\rm NL}$ in only 4 bins; it stabilizes around $4.0\text{--}5.5$ at $N=32\text{--}64$.)*
+| $N$ | $R_{\rm skies}$ | Shape | `P+B` | `P+B+T` | `+T_exch` | `+5pt` | `OC_2L` | `OC_3L` | `OC_3F` |
+|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 200 | loc | $39.17\pm 16.91\,(17.57)^\dagger$ | $2.84\pm 0.23\,(0.42)$ | $2.81\pm 0.23\,(0.42)$ | $1.86\pm 0.05\,(0.23)$ | $53.55\pm 48.77^\dagger$ | $2.82\pm 0.21\,(0.40)$ | $2.08\pm 0.05\,(0.26)$ |
+| 8 | 200 | eq | $18.41\pm 4.07\,(4.61)^\dagger$ | $2.75\pm 0.21\,(0.39)$ | $2.72\pm 0.21\,(0.38)$ | $1.83\pm 0.05\,(0.22)$ | $19.02\pm 4.31^\dagger$ | $2.74\pm 0.18\,(0.37)$ | $2.01\pm 0.05\,(0.24)$ |
+| 16 | 200 | loc | $14.77\pm 1.90\,(2.63)^\dagger$ | $3.05\pm 0.21\,(0.43)$ | $2.95\pm 0.22\,(0.42)$ | $2.03\pm 0.08\,(0.26)$ | $32.05\pm 10.92^\dagger$ | $3.16\pm 0.27\,(0.47)$ | $2.12\pm 0.17\,(0.31)$ |
+| 16 | 200 | eq | $10.94\pm 0.77\,(1.59)$ | $2.97\pm 0.22\,(0.44)$ | $2.86\pm 0.22\,(0.43)$ | $2.01\pm 0.07\,(0.27)$ | $14.73\pm 0.95\,(2.10)$ | $3.12\pm 0.27\,(0.48)$ | $2.07\pm 0.16\,(0.31)$ |
+| 32 | 200 | loc | $5.88\pm 0.39\,(0.58)$ | $2.63\pm 0.19\,(0.27)$ | $2.45\pm 0.14\,(0.23)$ | $1.88\pm 0.10\,(0.17)$ | $27.55\pm 8.78^\dagger$ | $2.88\pm 0.27\,(0.34)$ | $1.77\pm 0.14\,(0.19)^\dagger$ |
+| 32 | 200 | eq | $5.12\pm 0.29\,(0.46)$ | $2.60\pm 0.20\,(0.27)$ | $2.43\pm 0.15\,(0.23)$ | $1.88\pm 0.10\,(0.16)$ | $10.21\pm 0.54\,(0.91)$ | $2.91\pm 0.27\,(0.34)$ | $1.78\pm 0.14\,(0.19)^\dagger$ |
+| 64 | 80 | loc | $5.34\pm 0.11\,(0.70)$ | $2.67\pm 0.11\,(0.36)$ | — | $2.07\pm 0.03\,(0.27)$ | $17.60\pm 2.38^\dagger$ | $2.96\pm 0.13\,(0.41)$ | $1.69\pm 0.17\,(0.28)^\dagger$ |
+| 64 | 80 | eq | $4.38\pm 0.07\,(0.51)$ | $2.53\pm 0.10\,(0.31)$ | — | $2.00\pm 0.03\,(0.23)$ | $8.52\pm 0.34\,(1.04)$ | $2.91\pm 0.13\,(0.36)$ | $1.69\pm 0.16\,(0.25)$ |
 
-### 5.4 Diagnostic notes on finite-sample empirical summary Fisher
+*(At $N=8$ and $N=16$, `P+B` and `OC_2L` suffer severe discrete-bin collinearity between $b_2$ and $f_{\rm NL}$ in 4 bins, inflating both $R$ and its MC SE; once $N\ge 32$, `P+B` stabilizes cleanly to $4.38\text{--}5.88$ with $1.6\text{--}6.6\%$ correlator MC SE, while `P+B+T` and `5pt` remain flat across the entire $8\times$ grid refinement.)*
 
-Two honest numerical effects must be kept explicit when reading high-order summary rows:
-- **Heavy-tail moment variance (`OC_4th_full`, `P+B+T+5+6`):** `OC_44` is quadratic in $y^4$, so its empirical covariance involves 16th–32nd Gaussian moments when $\eta\ge 1$. Even at $n_{\rm cov}=10^5, n_{\rm deriv}=1.6\times 10^5$, `OC_4th_full` reaches condition numbers $2.7\times 10^5\text{--}2.9\times 10^8$ and produces noisy split-sample products (`dpi=26.58` at $\mathrm{SNR}=10$, `0.41*` at $\mathrm{SNR}=2$). This demonstrates why empirical Gaussian-likelihood Fisher matrices break down for 8th-order local composite operators in deeply nonlinear regimes — contrasting with Model 0's 60-digit exact moments.
-- **Anti-aliasing sensitivity:** Sharp-$k$ filtering $\delta^2$ on a $2\times$ padded grid (matching arXiv:2606.18227) removes aliasing spikes that sharpen the real-space caustic, cutting $K_{\rm PS}$ from $3.73$ to $2.06$ and `P+B` from $6.24\text{--}7.63$ to $2.21\text{--}2.48$, while leaving `P+B+T` ($1.70\text{--}1.78$), `5pt` ($1.46\text{--}1.53$), `6pt` ($1.22\text{--}1.35$), and `OC_3rd_full` ($1.60\text{--}1.74$) well above unity.
+### 5.4 Diagnostic notes on correlator-side Monte Carlo stability
+
+- **Heavy-tail moment variance (`OC_4th_full`, `P+B+T+5+6`, and `N16_eta1.50` high-order rows):** `OC_44` is quadratic in $y^4$, so its empirical covariance involves 16th–32nd Gaussian moments when $\eta\ge 1$. Even with $150\text{k}$ covariance draws and antithetic CRN derivatives, `OC_4th_full` reaches condition numbers $2.1\times 10^6\text{--}2.8\times 10^8$ and correlator MC SEs up to $28\text{--}57\%$ (producing noisy sub-unity values such as $0.61\pm 0.35^\dagger$ at $\eta=1.50$). Every such unstable entry is flagged `†` and should not be interpreted as a converged Fisher bound.
+- **Comparison with original score-function estimator:** Replacing the original score-function $J_{f_{\rm NL}}$ and unsplit $10\text{k}$ nuisance finite differences with 5-block antithetic CRN eliminated the downward bias on $\sigma_S$ that previously produced spurious $R<1$ values at $k_{\max}=0.10\text{--}0.20$ and $\eta=1.0$ (`P+B+T+5`, `P+B+T+5+6`), and cut seed-to-seed CV on `P+B+T` at $N=16$ from $12.2\%$ to $4.4\text{--}4.5\%$.
 
 ---
 
 ## 6. Experiment 4: 3D Cubic Colored $\Lambda$CDM Grids and Physics Extensions
 
-We extend the full matched-mode, 4-parameter marginalized analysis to 3D periodic $\Lambda$CDM grids (`L=36.0 Mpc/h` at $4^3$, `k_f=0.175`, `k_max=0.605 h/Mpc`, $\sigma_\delta=1.058$, $N_{\rm bin}=4$ default, `n_part=384`) using exact 3D FFT separable `local` and `equilateral` PNG scores and `BF-SMC` with single-cell and correlated-pair $T_S$ flips (results in `data/exp4_3d_colored.json`, Figure 4). Note that `P` alone is generically singular (4 parameters, 3–4 bins); finite values appear only where the $O(b_1 b_2 f_{\rm NL})$ loop response weakly breaks degeneracy (`P=68.15` at $\eta=1.48$ eq; `74.78` at `halo_no_bphi` loc). Summary counts on $4^3$ ($N_{\rm bin}=4$) are $D=4$ (`P`), $20$ (`P+B`), $53$ (`P+B+T`), $8$ (`OC_2nd_LO`), $12$ (`OC_2nd_full`), $16$ (`OC_3rd_LO`), $24$ (`OC_3rd_full`), and $40$ (`OC_4th_full`).
+We extend the full matched-mode, 4-parameter marginalized analysis to 3D periodic $\Lambda$CDM grids (`L=36.0 Mpc/h` at $4^3$, `k_f=0.175`, `k_max=0.605 h/Mpc`, $\sigma_\delta=1.058$, $N_{\rm bin}=4$ default, `n_part=384`) using 5-block antithetic CRN summaries ($80\text{k}$ covariance draws, $50\text{k}$ antithetic derivative evaluations at $3^3, 4^3$; $50\text{k}/35\text{k}$ at $5^3$). Summary dimensions on $4^3$ ($N_{\rm bin}=4$) are $D=4$ (`P`), $20$ (`P+B`), $53$ (`P+B+T`), $8$ (`OC_2nd_LO`), $12$ (`OC_2nd_full`), $16$ (`OC_3rd_LO`), $24$ (`OC_3rd_full`), and $40$ (`OC_4th_full`). Tables below quote $R \pm \mathrm{SE}_{\rm corr}\,(\mathrm{SE}_{\rm tot})$.
 
 ### 6.1 3D $4^3$ nonlinearity scan ($\mathrm{SNR}\approx 5$, `n_skies=80`, `120` at $\eta=0.99$)
 
-| $\eta_{\rm eff}$ | Shape | $\sigma_{\rm FL}$ (sky SE) | `P+B` | `P+B+T` | `OC_2L` | `OC_2F` | `OC_3L` | `OC_3F` | `OC_4F` | `dpi(OC4)` | $\ln Z$ RMSE | flip acc |
-|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.00 | loc | $1.77\text{e}4$ (9.3%) | 1.12 | 1.11 | 1.69 | 1.69 | 1.69 | 1.69 | 1.59 | 1.27 | 0.315 | 0.000 |
-| 0.00 | eq | $1.00\text{e}4$ (10.1%) | 1.23 | 1.23 | 2.33 | 2.33 | 2.33 | 2.29 | 2.21 | 1.18 | 0.315 | 0.000 |
-| 0.49 | loc | $4.41\text{e}3$ (13.1%) | 4.24 | 1.82 | 8.87 | 2.06 | 2.05 | 1.23 | 0.92* | 1.30 | 0.426 | 0.104 |
-| 0.49 | eq | $7.96\text{e}3$ (8.9%) | 2.60 | 1.65 | 7.05 | 2.11 | 2.11 | 1.25 | 0.97* | 1.30 | 0.426 | 0.104 |
-| 0.99 | loc | $3.21\text{e}3$ (8.8%) | 3.37 | 2.10 | 6.03 | 3.17 | 2.76 | 1.61 | 1.27 | 1.18 | 0.432 | 0.342 |
-| 0.99 | eq | $6.87\text{e}3$ (8.3%) | 3.84 | 1.92 | 4.97 | 2.61 | 2.17 | 1.43 | 1.10 | 1.25 | 0.432 | 0.342 |
-| 1.48 | loc | $2.33\text{e}3$ (22.1%) | 3.86 | 2.50 | 4.74 | 3.33 | 2.77 | 1.99 | 1.76 | 1.47 | 0.401 | 0.438 |
-| 1.48 | eq | $4.65\text{e}3$ (28.2%) | 4.50 | 2.64 | 4.76 | 3.39 | 2.77 | 2.00 | 1.69 | 1.19 | 0.401 | 0.438 |
+| $\eta_{\rm eff}$ | Shape | $\sigma_{\rm FL}$ (sky SE) | `P+B` | `P+B+T` | `OC_2L` | `OC_2F` | `OC_3L` | `OC_3F` | `OC_4F` | $\ln Z$ RMSE | flip acc |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.00 | loc | $1.77\text{e}4$ (9.3%) | $1.12\pm 0.01\,(0.10)$ | $1.12\pm 0.01\,(0.10)$ | $1.68\pm 0.01\,(0.16)$ | $1.68\pm 0.01\,(0.16)$ | $1.68\pm 0.01\,(0.16)$ | $1.65\pm 0.01\,(0.15)$ | $1.64\pm 0.01\,(0.15)$ | 0.315 | 0.000 |
+| 0.00 | eq | $1.00\text{e}4$ (10.1%) | $1.22\pm 0.01\,(0.12)$ | $1.22\pm 0.01\,(0.12)$ | $2.27\pm 0.02\,(0.23)$ | $2.27\pm 0.02\,(0.23)$ | $2.27\pm 0.02\,(0.23)$ | $2.25\pm 0.02\,(0.23)$ | $2.24\pm 0.02\,(0.23)$ | 0.315 | 0.000 |
+| 0.49 | loc | $4.41\text{e}3$ (13.1%) | $4.44\pm 0.09\,(0.59)$ | $1.97\pm 0.05\,(0.26)$ | $10.27\pm 0.41\,(1.40)$ | $2.28\pm 0.06\,(0.30)$ | $2.25\pm 0.05\,(0.30)$ | $1.29\pm 0.03\,(0.17)$ | $1.13\pm 0.03\,(0.15)^\dagger$ | 0.426 | 0.104 |
+| 0.49 | eq | $7.96\text{e}3$ (8.9%) | $2.68\pm 0.03\,(0.24)$ | $1.81\pm 0.03\,(0.16)$ | $7.13\pm 0.15\,(0.65)$ | $2.46\pm 0.06\,(0.23)$ | $2.43\pm 0.06\,(0.22)$ | $1.43\pm 0.03\,(0.13)$ | $1.26\pm 0.04\,(0.12)^\dagger$ | 0.426 | 0.104 |
+| 0.99 | loc | $3.21\text{e}3$ (8.8%) | $3.16\pm 0.07\,(0.29)$ | $2.02\pm 0.05\,(0.19)$ | $5.58\pm 0.12\,(0.51)$ | $3.01\pm 0.13\,(0.30)$ | $2.64\pm 0.12\,(0.26)$ | $1.57\pm 0.05\,(0.15)$ | $1.19\pm 0.07\,(0.13)^\dagger$ | 0.432 | 0.342 |
+| 0.99 | eq | $6.87\text{e}3$ (8.3%) | $4.17\pm 0.13\,(0.37)$ | $2.03\pm 0.07\,(0.18)$ | $5.02\pm 0.19\,(0.46)$ | $2.67\pm 0.12\,(0.25)$ | $2.34\pm 0.10\,(0.22)$ | $1.44\pm 0.04\,(0.13)$ | $1.10\pm 0.06\,(0.11)^\dagger$ | 0.432 | 0.342 |
+| 1.48 | loc | $2.33\text{e}3$ (22.1%) | $3.81\pm 0.08\,(0.85)$ | $2.68\pm 0.07\,(0.60)$ | $4.63\pm 0.14\,(1.03)$ | $3.71\pm 0.22\,(0.85)$ | $3.01\pm 0.10\,(0.67)$ | $2.09\pm 0.05\,(0.47)^\dagger$ | $1.81\pm 0.19\,(0.44)^\dagger$ | 0.401 | 0.438 |
+| 1.48 | eq | $4.65\text{e}3$ (28.2%) | $4.51\pm 0.11\,(1.28)$ | $2.83\pm 0.07\,(0.80)$ | $4.69\pm 0.14\,(1.33)$ | $3.69\pm 0.18\,(1.06)$ | $3.00\pm 0.08\,(0.85)$ | $2.09\pm 0.04\,(0.59)^\dagger$ | $1.82\pm 0.20\,(0.55)^\dagger$ | 0.401 | 0.438 |
 
-*(Asterisks mark values slightly below $1.0$ within the combined sky-sampling SE and high-order covariance noise. At $\eta=0.00, 0.49, 0.99$, unmarginalized $F_{ff}^{\rm FL}/F_{ff}^{\rm init} = 0.87, 0.45, 0.63$ (loc) and $0.88, 0.45, 0.53$ (eq); at $\eta=1.48$ with $R=80$, an upward sky fluctuation yields $1.11$ / $1.10$, consistent with its $22\text{--}28\%$ sky SE.)*
+*(Every 3D $4^3$ value now satisfies $R > 1$ cleanly, with correlator MC SEs of only $1\text{--}4\%$ on `P+B`, `P+B+T`, and `OC_3rd_full` at $\eta \le 0.99$. At $\eta=1.48$ with $R=80$, total SE is dominated by the $22\text{--}28\%$ field-level sky SE; `OC_4th_full` is flagged `†` at $\eta\ge 0.49$ due to $\mathrm{cond}=5.1\times 10^7\text{--}6.0\times 10^8$.)*
 
 ### 6.2 3D grid-size convergence ($k_{\rm Nyq}=0.35\,h/\mathrm{Mpc}$, $\eta_{\rm eff}\approx 0.99$, $\mathrm{SNR}\approx 5$)
 
-| Grid ($N$) | $L$ [$h^{-1}\mathrm{Mpc}$] | $k_{\max}$ | $R_{\rm skies}$ | $N_{\rm bin}$ | Shape | $\sigma_{\rm FL}$ (sky SE) | `P+B` ($D$) | `P+B+T` ($D$) | `OC_2L` | `OC_3L` | `OC_3F` | `OC_4F` | `dpi(OC4)` | $\ln Z$ RMSE | flip acc |
-|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $3^3$ (27) | 26.93 | 0.404 | 100 | 3 | loc | $6.30\text{e}3$ (11.0%) | 4.76 (12) | 2.22 (27) | 5.97 | 2.44 | 1.47 | 1.21 | 1.42 | 0.266 | 0.354 |
-| $3^3$ (27) | 26.93 | 0.404 | 100 | 3 | eq | $8.16\text{e}3$ (10.6%) | 6.69 (12) | 2.29 (27) | 10.14 | 2.40 | 1.53 | 1.16 | 1.42 | 0.266 | 0.354 |
-| $4^3$ (64) | 36.00 | 0.605 | 120 | 4 | loc | $3.21\text{e}3$ (8.8%) | 3.37 (20) | 2.10 (53) | 6.03 | 2.76 | 1.61 | 1.27 | 1.18 | 0.432 | 0.342 |
-| $4^3$ (64) | 36.00 | 0.605 | 120 | 4 | eq | $6.87\text{e}3$ (8.3%) | 3.84 (20) | 1.92 (53) | 4.97 | 2.17 | 1.43 | 1.10 | 1.25 | 0.432 | 0.342 |
-| $5^3$ (125) | 44.88 | 0.485 | 25 | 4 | loc | $2.34\text{e}3$ (24.1%) | 2.48 (23) | 1.81 (58) | 4.36 | 2.41 | 1.39 | 1.14 | 1.87 | 0.544 | 0.357 |
-| $5^3$ (125) | 44.88 | 0.485 | 25 | 4 | eq | $5.01\text{e}3$ (19.8%) | 4.99 (23) | 2.15 (58) | 7.51 | 2.42 | 1.34 | 1.00 | 2.08 | 0.544 | 0.357 |
+| Grid ($N$) | $L$ [$h^{-1}\mathrm{Mpc}$] | $k_{\max}$ | $R_{\rm skies}$ | $N_{\rm bin}$ | Shape | $\sigma_{\rm FL}$ (sky SE) | `P+B` | `P+B+T` | `OC_2L` | `OC_3L` | `OC_3F` | `OC_4F` | $\ln Z$ RMSE |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| $3^3$ (27) | 26.93 | 0.404 | 100 | 3 | loc | $6.30\text{e}3$ (11.0%) | $5.14\pm 0.23\,(0.61)$ | $2.49\pm 0.39\,(0.48)^\dagger$ | $7.72\pm 0.50\,(0.98)$ | $2.76\pm 0.51\,(0.60)^\dagger$ | $1.55\pm 0.11\,(0.20)^\dagger$ | $1.24\pm 0.07\,(0.15)^\dagger$ | 0.266 |
+| $3^3$ (27) | 26.93 | 0.404 | 100 | 3 | eq | $8.16\text{e}3$ (10.6%) | $7.85\pm 0.32\,(0.89)$ | $2.68\pm 0.44\,(0.52)^\dagger$ | $11.34\pm 0.65\,(1.37)$ | $2.89\pm 0.56\,(0.63)^\dagger$ | $1.58\pm 0.11\,(0.20)^\dagger$ | $1.26\pm 0.07\,(0.15)^\dagger$ | 0.266 |
+| $4^3$ (64) | 36.00 | 0.605 | 120 | 4 | loc | $3.21\text{e}3$ (8.8%) | $3.16\pm 0.07\,(0.29)$ | $2.02\pm 0.05\,(0.19)$ | $5.58\pm 0.12\,(0.51)$ | $2.64\pm 0.12\,(0.26)$ | $1.57\pm 0.05\,(0.15)$ | $1.19\pm 0.07\,(0.13)^\dagger$ | 0.432 |
+| $4^3$ (64) | 36.00 | 0.605 | 120 | 4 | eq | $6.87\text{e}3$ (8.3%) | $4.17\pm 0.13\,(0.37)$ | $2.03\pm 0.07\,(0.18)$ | $5.02\pm 0.19\,(0.46)$ | $2.34\pm 0.10\,(0.22)$ | $1.44\pm 0.04\,(0.13)$ | $1.10\pm 0.06\,(0.11)^\dagger$ | 0.432 |
+| $5^3$ (125) | 44.88 | 0.485 | 25 | 4 | loc | $2.34\text{e}3$ (24.1%) | $2.66\pm 0.02\,(0.64)$ | $1.79\pm 0.03\,(0.43)$ | $4.55\pm 0.04\,(1.10)$ | $2.28\pm 0.05\,(0.55)$ | $1.45\pm 0.03\,(0.35)^\dagger$ | $1.11\pm 0.05\,(0.27)^\dagger$ | 0.544 |
+| $5^3$ (125) | 44.88 | 0.485 | 25 | 4 | eq | $5.01\text{e}3$ (19.8%) | $4.64\pm 0.06\,(0.92)$ | $1.97\pm 0.04\,(0.39)$ | $6.20\pm 0.10\,(1.23)$ | $2.10\pm 0.05\,(0.42)$ | $1.27\pm 0.03\,(0.25)^\dagger$ | $0.97\pm 0.05\,(0.20)^\dagger$ | 0.544 |
 
-*(Note: on $5^3=125$, `BF-SMC` maintains `flip_acc=0.357` across $2^{125}\approx 4\times 10^{37}$ potential sign basins with `smc_stages=34.5` and split $\ln Z$ RMSE $0.544$ nats; `dpi(OC4)=1.87/2.08` reflects the small $R=25$ sky ensemble.)*
+*(On $3^3$, `P+B+T` has $16\%$ correlator MC SE due to small bin counts; on $4^3$ and $5^3$, correlator MC SEs on `P+B` and `P+B+T` shrink to $0.8\text{--}3.4\%$, while $5^3$ total SE is dominated by its small $R=25$ sky ensemble.)*
 
-### 6.3 3D $k$-bin convergence ($4^3$, $\eta=0.99$, $\mathrm{SNR}=5$)
+### 6.3 3D $k$-bin convergence ($4^3$, $\eta=0.99$, $\mathrm{SNR}=5$, $R \pm \mathrm{SE}_{\rm corr}\,(\mathrm{SE}_{\rm tot})$)
 
-| $N_{\rm bin}$ | `P+B` $D$ | `P+B+T` $D$ | `P+B` (loc/eq) | `P+B+T` (loc/eq) | `OC_2L` (loc/eq) | `OC_2F` (loc/eq) | `OC_3L` (loc/eq) | `OC_3F` (loc/eq) | `OC_4F` (loc/eq) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 3 | 13 | 28 | 3.39 / 4.43 | 2.16 / 2.06 | 6.40 / 5.04 | 3.19 / 2.94 | 2.56 / 2.20 | 1.55 / 1.48 | 1.35 / 1.19 |
-| 4 | 20 | 53 | 3.24 / 3.45 | 1.95 / 1.97 | 6.40 / 4.12 | 2.91 / 2.58 | 2.34 / 2.23 | 1.56 / 1.43 | 1.28 / 1.17 |
-| 5 | 27 | 83 | 2.79 / 4.03 | 2.04 / 2.02 | 4.97 / 5.35 | 2.98 / 2.54 | 2.69 / 2.20 | 1.58 / 1.34 | 1.25 / 1.14 |
-| 6 | 35 | 127 | 2.64 / 3.23 | 1.76 / 1.96 | 4.66 / 4.42 | 2.74 / 2.83 | 2.32 / 2.42 | 1.46 / 1.49 | 1.15 / 1.24 |
+| $N_{\rm bin}$ | `P+B` $D$ | `P+B+T` $D$ | `P+B` (loc / eq) | `P+B+T` (loc / eq) | `OC_2L` (loc / eq) | `OC_3L` (loc / eq) | `OC_3F` (loc / eq) | `OC_4F` (loc / eq) |
+|---:|---:|---:|---|---|---|---|---|---|
+| 3 | 13 | 28 | $3.26\pm 0.04\,(0.29)$ / $4.23\pm 0.05\,(0.36)$ | $2.12\pm 0.13\,(0.23)$ / $2.04\pm 0.14\,(0.22)$ | $6.04\pm 0.17$ / $4.98\pm 0.10$ | $2.54\pm 0.22$ / $2.21\pm 0.18$ | $1.57\pm 0.07$ / $1.40\pm 0.07$ | $1.25\pm 0.13^\dagger$ / $1.14\pm 0.14^\dagger$ |
+| 4 | 20 | 53 | $3.09\pm 0.07\,(0.28)$ / $4.07\pm 0.14\,(0.37)$ | $1.95\pm 0.07\,(0.18)$ / $1.94\pm 0.08\,(0.18)$ | $5.74\pm 0.20$ / $5.03\pm 0.28$ | $2.42\pm 0.12$ / $2.13\pm 0.09$ | $1.55\pm 0.05$ / $1.42\pm 0.05$ | $1.24\pm 0.05^\dagger$ / $1.14\pm 0.05^\dagger$ |
+| 5 | 27 | 83 | $3.02\pm 0.05\,(0.27)$ / $3.90\pm 0.08\,(0.34)$ | $2.08\pm 0.03\,(0.19)$ / $2.08\pm 0.02\,(0.17)$ | $5.67\pm 0.12$ / $4.79\pm 0.08$ | $2.71\pm 0.06$ / $2.33\pm 0.04$ | $1.64\pm 0.01^\dagger$ / $1.48\pm 0.01^\dagger$ | $1.28\pm 0.01^\dagger$ / $1.16\pm 0.01^\dagger$ |
+| 6 | 35 | 127 | $2.78\pm 0.07\,(0.26)$ / $3.29\pm 0.08\,(0.29)$ | $1.81\pm 0.03\,(0.16)$ / $1.79\pm 0.04\,(0.15)$ | $4.96\pm 0.18$ / $4.41\pm 0.12$ | $2.34\pm 0.06$ / $2.06\pm 0.04$ | $1.51\pm 0.06^\dagger$ / $1.37\pm 0.05^\dagger$ | $1.25\pm 0.05^\dagger$ / $1.13\pm 0.03^\dagger$ |
 
 Direct `P+B` beats `OC_2nd_LO` and direct `P+B+T` beats `OC_3rd_LO` across every 3D grid size and binning tested, confirming the 1D hierarchy.
 
 ### 6.4 Physics extensions: scale-dependent bias ($b_\phi$) and non-local $F_2$ status
 
-| Case ($4^3, b_1=b_2=2, \mathrm{SNR}\approx 5$) | $b_\phi$ | Shape | $\sigma_{\rm FL}$ (sky SE) | `P+B` | `P+B+T` | `OC_2L` | `OC_2F` | `OC_3L` | `OC_3F` | `OC_4F` | `dpi(OC4)` | $\ln Z$ RMSE | flip acc |
-|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `halo_no_bphi` (`R=90`) | 0 | loc | $3.32\text{e}3$ (9.3%) | 2.54 | 1.70 | 3.19 | 2.43 | 1.93 | 1.42 | 1.15 | 0.98 | 0.394 | 0.442 |
-| `halo_no_bphi` (`R=90`) | 0 | eq | $6.80\text{e}3$ (9.2%) | 3.20 | 1.78 | 3.40 | 2.44 | 1.90 | 1.40 | 1.20 | 1.16 | 0.394 | 0.442 |
-| `halo_with_bphi` (`R=90`) | 3.372 | loc | $2.86\text{e}3$ (11.6%) | 3.14 | 2.08 | 3.67 | 2.80 | 2.29 | 1.70 | 1.44 | 1.05 | 0.426 | 0.441 |
+| Case ($4^3, b_1=b_2=2, \mathrm{SNR}\approx 5$) | $b_\phi$ | Shape | $\sigma_{\rm FL}$ (sky SE) | `P+B` | `P+B+T` | `OC_2L` | `OC_3L` | `OC_3F` | `OC_4F` | $\ln Z$ RMSE | flip acc |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `halo_no_bphi` (`R=90`) | 0 | loc | $3.32\text{e}3$ (9.3%) | $2.64\pm 0.05\,(0.25)$ | $1.85\pm 0.06\,(0.18)$ | $3.31\pm 0.10\,(0.33)$ | $2.09\pm 0.10\,(0.22)$ | $1.47\pm 0.12\,(0.18)^\dagger$ | $1.09\pm 0.39\,(0.41)^\dagger$ | 0.394 | 0.442 |
+| `halo_no_bphi` (`R=90`) | 0 | eq | $6.80\text{e}3$ (9.2%) | $3.12\pm 0.10\,(0.30)$ | $1.90\pm 0.07\,(0.19)$ | $3.27\pm 0.12\,(0.32)$ | $2.04\pm 0.10\,(0.21)$ | $1.44\pm 0.11\,(0.17)^\dagger$ | $1.07\pm 0.36\,(0.37)^\dagger$ | 0.394 | 0.442 |
+| `halo_with_bphi` (`R=90`) | 3.372 | loc | $2.86\text{e}3$ (11.6%) | $3.26\pm 0.08\,(0.39)$ | $2.10\pm 0.05\,(0.25)$ | $3.93\pm 0.10\,(0.47)$ | $2.35\pm 0.06\,(0.28)$ | $1.70\pm 0.03\,(0.20)^\dagger$ | $1.44\pm 0.03\,(0.17)^\dagger$ | 0.426 | 0.441 |
 
-Adding universality halo scale-dependent bias $b_\phi = 2\delta_c(b_1-1) = 3.372$ ($\delta_c = 1.686$) breaks part of the local-PNG degeneracy, tightening $\sigma_{\rm FL}^{\rm loc}$ by $13.8\%$ (limited by the small box $k_f=0.175\,h/\mathrm{Mpc}$ suppressing the $k^{-2}$ enhancement) while **increasing** the gap to low-order summaries (`P+B` $2.54\to 3.14$, `P+B+T` $1.70\to 2.08$, `OC_3rd_full` $1.42\to 1.70$, `OC_4th_full` $1.15\to 1.44$).
+Adding universality halo scale-dependent bias $b_\phi = 2\delta_c(b_1-1) = 3.372$ ($\delta_c = 1.686$) breaks part of the local-PNG degeneracy, tightening $\sigma_{\rm FL}^{\rm loc}$ by $13.8\%$ (limited by the small box $k_f=0.175\,h/\mathrm{Mpc}$ suppressing $k^{-2}$ leverage) while increasing the gap to low-order summaries (`P+B` $2.64\pm 0.05\to 3.26\pm 0.08$, `P+B+T` $1.85\pm 0.06\to 2.10\pm 0.05$).
 
-**Non-local 2LPT $F_2[\delta,\delta]$ extension:** The exact 3D FFT adjoint gradient of $F_2[\delta,\delta]$ is implemented and verified against finite differences (`rel_err = 4.34e-10` in `exp0_checks.py`). Because $F_2$ breaks exact local real-space $T_S$ flip invariance, running full unflipped FFT-$F_2$ `BF-SMC` over 40–60 skies exceeds our single-core wall-clock budget (~35+ min); it is therefore gated behind `--with-f2` in `exp4_3d_colored_and_extensions.py` and explicitly listed as `still_open` below.
+**Non-local 2LPT $F_2[\delta,\delta]$ extension:** The exact 3D FFT adjoint gradient of $F_2[\delta,\delta]$ is implemented and verified against finite differences (`rel_err = 4.34e-10` in `exp0_checks.py`). Because $F_2$ couples modes non-locally so that local real-space $T_S$ reflections no longer serve even as an approximate symmetry of the likelihood, running full unflipped FFT-$F_2$ `BF-SMC` over 40–60 skies exceeds our single-core wall-clock budget (~35+ min); it is gated behind `--with-f2` in `exp4_3d_colored_and_extensions.py` and remains open.
 
-### 6.5 3D $4^3=64$ method cross-check ($\eta=1.0, \mathrm{SNR}=5, R=25$)
+### 6.5 3D independent flip-free `PT-HMC` method validations ($3^3=27$ and $4^3=64$)
 
-| Method | Time | $\mathrm{ESS}$ | $\Delta\ln Z$ | `loc` $\sigma/\sigma_{\rm ref}$ | `loc` Fro | `eq` $\sigma/\sigma_{\rm ref}$ | `eq` Fro |
+**3D $3^3=27$ independent validation ($\eta=1.0, \mathrm{SNR}=5, R=40$, ref: 4-chain flip-free `PT-HMC`, 24 temps, swap acc $0.691$, $\ln Z$ split RMSE $0.186$ nats):**
+
+| Method | Time | $\Delta\ln Z$ vs `pt_hmc` | `loc` $\sigma/\sigma_{\rm ref}$ | `loc` Fro | `eq` $\sigma/\sigma_{\rm ref}$ | `eq` Fro |
+|---|---:|---:|---:|---:|---:|---:|
+| `laplace_map` | 0.0 s | $-6.93$ | 0.822 | 119.06 | 0.865 | 119.09 |
+| `laplace_is` ($t_5$) | 5.6 s | $-5.10$ | 0.960 | 87.45 | 0.944 | 87.45 |
+| `std_hmc` (no flips) | 6.4 s | — | 0.831 | 19.51 | 0.848 | 19.49 |
+| **`bf_smc` ($M=384$)** | **20.5 s** | **$-0.126$** | **1.017** | **0.120** | **1.021** | **0.122** |
+| **`bf_smc` ($M=1024$)** | **39.7 s** | *(split 0.313)* | **1.102** | **0.096** | **1.106** | **0.094** |
+| `pt_hmc` (flip-free, 4 ch) | 92.3 s | $0.000$ (ref) | 1.000 | 0.000 | 1.000 | 0.000 |
+
+**3D $4^3=64$ independent validation ($\eta=1.0, \mathrm{SNR}=5, R=25$, ref: 4-chain flip-free `PT-HMC`, 32 temps, swap acc $0.661$, $\ln Z$ split RMSE $0.275$ nats):**
+
+| Method | Time | $\mathrm{ESS}$ | $\Delta\ln Z$ vs `pt_hmc` | `loc` $\sigma/\sigma_{\rm ref}$ | `loc` Fro | `eq` $\sigma/\sigma_{\rm ref}$ | `eq` Fro |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `laplace_map` | 0.0 s | — | $-14.07$ | 0.852 | 243.97 | 0.652 | 243.97 |
-| `laplace_is` ($t_5$) | 5.8 s | 3.32 | $-11.78$ | non-PD | 115.24 | non-PD | 115.00 |
-| `prior_is` (8k) | 20.4 s | 1.00 | $-514.10$ | non-PD | 6834.67 | 3.992 | 6834.65 |
-| `std_hmc` (no flips) | 4.5 s | — | — | 0.919 | 16.08 | 0.846 | 15.92 |
-| **`bf_smc` ($M=384$)** | **58.1 s** | *(split)* | rmse 0.355 | **1.000** (ref) | **0.00** | **1.000** (ref) | **0.00** |
+| `laplace_map` | 0.0 s | — | $-14.25$ | 0.763 | 242.62 | 0.590 | 242.34 |
+| `laplace_is` ($t_5$) | 8.1 s | 2.56 | $-12.47$ | non-PD | 115.42 | non-PD | 114.85 |
+| `prior_is` (8k) | 28.6 s | 1.00 | $-482.33$ | non-PD | 6870.81 | non-PD | 6870.78 |
+| `std_hmc` (no flips) | 6.9 s | — | — | 0.803 | 12.99 | 0.782 | 12.47 |
+| **`bf_smc` ($M=384$)** | **80.8 s** | *(split)* | **$-0.129$** (rmse 0.381) | **0.898** | **0.297** | **0.919** | **0.269** |
+| **`bf_smc` ($M=1024$)** | **174.8 s** | *(split)* | *(split 0.417)* | **0.902** | **0.262** | **0.931** | **0.219** |
+| `pt_hmc` (flip-free, 4 ch) | 195.5 s | — | $0.000$ (ref) | 1.000 | 0.000 | 1.000 | 0.000 |
 
-The missing-mass biases at 3D $4^3=64$ (`laplace_is` $-11.78$ nats, `laplace_map` $-14.07$, `prior_is` $-514.10$, `frac_neg_hess=0.00`, `bf_smc` flip acc `0.340`, $\ln Z$ RMSE `0.355`) match 1D $N=64$ (`-13.50`, `-15.50`, `-574.99`, `0.312`, `0.338`) almost quantitatively, confirming that the computational barrier scales with total cell count $N$ (i.e. $2^N$ fold-branch basins) rather than spatial dimensionality.
+On both 3D $3^3=27$ and 3D $4^3=64$ ($2^{64}\approx 1.8\times 10^{19}$ potential sign basins), `BF-SMC` agrees with completely independent flip-free, SMC-free 4-chain `PT-HMC` to $\mathrm{Fro}=0.094\text{--}0.297$ and $\Delta\ln Z = -0.13$ nats ($45\text{--}160\times$ smaller Fro than `std_hmc`, $400\text{--}700\times$ smaller than `laplace_is`, and $26{,}000\times$ smaller than `prior_is`), with $\sigma/\sigma_{\rm ref}$ within $2\text{--}10\%$ on $R=25\text{--}40$ skies. The missing-mass biases at 3D $4^3=64$ (`laplace_is` $-12.47$ nats, `laplace_map` $-14.25$, `prior_is` $-482.33$, `bf_smc` flip acc `0.340`) match 1D $N=64$ (`-13.36`, `-15.40`, `-574.99`, `0.312`) closely, confirming that the multi-modality barrier scales with total cell count $N$ rather than spatial dimension.
 
 ---
 
 ## 7. Relation to Prior Work and Verification Against Literature
 
-All cited papers were opened and read directly via arXiv during this session (see Search Log below):
-
 | Paper | What it established | Gap addressed here |
 |---|---|---|
-| **Chen, Green & Lee (2026)**, arXiv:2603.22415v2 (Sec. 3.2.2, Eq. 3.16, 3.18, App. A) | Field-level Cramér-Rao bound via single-branch saddle-point expansion; shows $P+B$ saturates $f_{\rm NL}$ in mildly nonlinear regime; explicitly warns *"The saddle point expansion is not parametrically controlled in the deeply non-linear regime"* (Sec. 3.2.2). | Evaluates exact/controlled-error $F_{\rm FL}$ beyond the saddle-point expansion for $\eta\ge 1$, quantifies $f_{\rm neg}=24\text{--}36\%$ branch loss, and compares $P+B$, $P+B+T$, $+5\text{pt}$, $+6\text{pt}$, and OCs with identical marginalization. |
-| **Pietroni & Schmidt (2026)**, arXiv:2604.25385v2 (Sec. 3–4, Eqs. 43–47, Sec. 7) | Formal non-perturbative FLP and Fisher expansion in connected correlators $W_j$; derives Eq. (47) positivity criterion $W_4/(2W_2^2)\ll 1$; Sec. 7 states *"Future research should further specify how to carry out an efficient numerical implementation"*. | Computes $K_{\rm PS}$ explicitly across Model 0 and 1D/3D colored grids showing loss of positive definiteness for $\eta\gtrsim 0.4$, and supplies an efficient controlled-error numerical implementation (`BF-SMC` + Edgeworth + $P_0$ Stein ZV-CV). |
-| **Nikolac, Schmidt & Tucci (2026)**, arXiv:2606.18227v1 (Sec. 2–6, App. C.1 Tab. 1–2, App. E Fig. 12) | Local quadratic forward model ($\lambda\in[0,1.25]$) on single mock realizations; HMC+slice vs SBI/Fisher of $P+B$ and OCs up to 6pt; reports HMC $\tau_\lambda$ up to $46{,}072$ ($N_{\rm eff}=187$ at $\lambda=1.25$); explicitly *"do not perform an inference using the trispectrum"* (Sec. 3.2). | Adds primordial $f_{\rm NL}$ (local & equilateral), computes **ensemble-averaged** marginalized Fisher (not 1 mock), pushes into $\eta\in[1,2]$, diagnoses HMC trapping via exact $T_S$ flips, benchmarks direct binned $T$ (and `T_exch`, 5pt, 6pt) against OCs, and adds exact quadrature ground truth. |
-| **Flöss & Meerburg (2023/2024)**, arXiv:2305.07018v2 (Abstract) | U-Net IC reconstruction from $z=0$ Quijote dark matter improves marginalized $f_{\rm NL}$ errors by $3.65\times$ (loc), $3.54\times$ (eq), $2.90\times$ (orth) to $k_{\max}=0.52\,h/\mathrm{Mpc}$ (no bias marginalization). | Explains how an order-few factor arises on deeply nonlinear scales ($R_{\rm PB}\approx 2.2\text{--}4.3$ eq at $\eta=1\text{--}1.8$) under matched modes and full bias/noise marginalization, and measures closure by $T, 5\text{pt}, 6\text{pt}$. |
-| **Bottema, Flöss & Meerburg (2025)**, arXiv:2502.11846v2 (Abstract) | Halo redshift-space U-Net reconstruction improves $f_{\rm NL}$ by $1.33\times$ (loc), $1.88\times$ (eq), $1.57\times$ (orth) at $k_{\max}=0.52\,h/\mathrm{Mpc}$. | Consistent with reduced effective $\mathrm{SNR}$ and smeared caustic in noisy biased tracers (cf. our $\mathrm{SNR}=2$ and AA runs). |
-| **Spezzati, Marinucci & Simonović (2025)**, arXiv:2507.05378v1 (Sec. VI.4, VIII) | Large-scale perturbative real-space halo $P+B+T$ vs FBI for linear amplitude $\alpha$; adding $T$ cuts $\sigma(\alpha)$ by $20\text{--}30\%$ (or $>2\times$ if cubic biases are fixed in a "restricted" setup). | Our deeply nonlinear regime similarly holds the bias expansion fixed at quadratic order while varying $(b_1,b_2,\sigma_\varepsilon)$, where $T$ closes $50\text{--}80\%$ of the `P+B` excess gap. |
-| **Akitsu et al. (2025)**, arXiv:2509.09673v2 (Abstract) | Perturbative mock cosmology inference at field level vs $P+B$ with Gaussian noise; flags non-Gaussian noise mismatch bias. | Validates matched-likelihood setup; notes non-Gaussian stochasticity as a key open extension. |
-| **Alokda, Porciani & Eggemeier (2026)**, arXiv:2605.00980v2 (Abstract) | WST improves local $f_{\rm NL}$ over $P+B$ on halos; diagnoses SBI/CNRE tail/kurtosis calibration failures despite passing coverage tests. | Provides a likelihood-exact Fisher benchmark free of neural-posterior calibration/seed floors (vs $2\text{--}3\%$ seed floor reported in 2606.18227). |
-| **Andrews et al. (2026)**, arXiv:2603.20855v1 (Abstract) | Joint BORG field-level $f_{\rm NL}^{\rm loc}$ on Quijote halos to $k_{\max}\approx 0.1\,h/\mathrm{Mpc}$ finds $\sim 1.3\times$ gain over $P+B$. | Qualitative agreement at low $k_{\max}$ / moderate noise; our $k_{\max}=0.10$ run yields $R_{\rm PB}=2.15\text{--}2.68$ (collocation) and $1.01\text{--}1.14$ with $T$. |
+| **Chen, Green & Lee (2026)**, arXiv:2603.22415v2 (Sec. 3.2.2, Eq. 3.16, 3.18, App. A) | Field-level Cramér-Rao bound via single-branch saddle-point expansion; shows $P+B$ saturates $f_{\rm NL}$ in mildly nonlinear regime; explicitly warns *"The saddle point expansion is not parametrically controlled in the deeply non-linear regime"* (Sec. 3.2.2). | Evaluates field-level $F_{\rm FL}$ beyond the saddle-point expansion for $\eta\ge 1$, quantifies $f_{\rm neg}=24\text{--}36\%$ branch loss, and compares $P+B$, $P+B+T$, $+5\text{pt}$, $+6\text{pt}$, and OCs with identical marginalization and explicit MC SEs. |
+| **Pietroni & Schmidt (2026)**, arXiv:2604.25385v2 (Sec. 3–4, Eqs. 43–47, Sec. 7) | Formal non-perturbative FLP and Fisher expansion in connected correlators $W_j$; derives Eq. (47) positivity criterion $W_4/(2W_2^2)\ll 1$; leaves efficient numerical implementation open. | Computes $K_{\rm PS}$ explicitly across Model 0 and 1D/3D colored grids showing loss of positive definiteness for $\eta\gtrsim 0.4$, and supplies an empirically validated numerical method (`BF-SMC` + Edgeworth + $P_0$ Stein ZV-CV) on small local-quadratic grids. |
+| **Nikolac, Schmidt & Tucci (2026)**, arXiv:2606.18227v1 (Sec. 2–6, App. C.1 Tab. 1–2, App. E Fig. 12) | Local quadratic forward model ($\lambda\in[0,1.25]$) on single mock realizations; HMC+slice vs SBI/Fisher of $P+B$ and OCs up to 6pt; reports HMC $\tau_\lambda$ up to $46{,}072$ ($N_{\rm eff}=187$ at $\lambda=1.25$); does not perform trispectrum inference. | Adds primordial $f_{\rm NL}$ (local & equilateral), computes ensemble-averaged marginalized Fisher, pushes into $\eta\in[1,2]$, diagnoses HMC trapping, benchmarks direct binned $T$ (and `T_exch`, 5pt, 6pt) against OCs, and adds exact quadrature plus independent `MM-IS`/`PT-HMC` ground truths. |
+| **Flöss & Meerburg (2023/2024)**, arXiv:2305.07018v2 (Abstract) | U-Net IC reconstruction from $z=0$ Quijote dark matter improves $f_{\rm NL}$ errors by $3.65\times$ (loc), $3.54\times$ (eq), $2.90\times$ (orth) to $k_{\max}=0.52\,h/\mathrm{Mpc}$ (no bias marginalization). | Explains how an order-few factor arises on deeply nonlinear scales ($R_{\rm PB}\approx 2.2\text{--}6.1$ eq at $\eta=1\text{--}1.8$) under matched modes and full bias/noise marginalization, and measures closure by $T, 5\text{pt}, 6\text{pt}$. |
+| **Bottema, Flöss & Meerburg (2025)**, arXiv:2502.11846v2 (Abstract) | Halo redshift-space U-Net reconstruction improves $f_{\rm NL}$ by $1.33\times$ (loc), $1.88\times$ (eq), $1.57\times$ (orth) at $k_{\max}=0.52\,h/\mathrm{Mpc}$. | Consistent with reduced effective $\mathrm{SNR}$ and smeared caustic in noisy biased tracers (cf. $\mathrm{SNR}=2$ and AA runs). |
+| **Spezzati, Marinucci & Simonović (2025)**, arXiv:2507.05378v1 (Sec. VI.4, VIII) | Large-scale perturbative real-space halo $P+B+T$ vs FBI for linear amplitude $\alpha$; adding $T$ cuts $\sigma(\alpha)$ by $20\text{--}30\%$ (or $>2\times$ if cubic biases are fixed). | Our deeply nonlinear regime holds the bias expansion fixed at quadratic order while varying $(b_1,b_2,\sigma_\varepsilon)$, where $T$ closes $50\text{--}80\%$ of the `P+B` excess gap. |
+| **Akitsu et al. (2025)**, arXiv:2509.09673v2 (Abstract) | Perturbative mock cosmology inference at field level vs $P+B$ with Gaussian noise; flags non-Gaussian noise mismatch bias. | Validates matched-likelihood setup; notes non-Gaussian stochasticity as an open extension. |
+| **Alokda, Porciani & Eggemeier (2026)**, arXiv:2605.00980v2 (Abstract) | WST improves local $f_{\rm NL}$ over $P+B$ on halos; diagnoses SBI/CNRE tail/kurtosis calibration failures. | Provides a likelihood-exact Fisher benchmark free of neural-posterior calibration floors. |
+| **Andrews et al. (2026)**, arXiv:2603.20855v1 (Abstract) | Joint BORG field-level $f_{\rm NL}^{\rm loc}$ on Quijote halos to $k_{\max}\approx 0.1\,h/\mathrm{Mpc}$ finds $\sim 1.3\times$ gain over $P+B$. | Qualitative agreement at low $k_{\max}$ / moderate noise; our $k_{\max}=0.10$ run yields $R_{\rm PB}=2.04\text{--}2.16$ and $1.05$ with $T$. |
 | **Stadler (2026)**, arXiv:2609.16719v1 (Abstract) | LEFTfield redshift-space DESI-LRG-like mocks show $2\text{--}3\times$ FLI precision gain over $P+B$ at matched scale cuts. | Context for perturbative vs deeply nonlinear gains. |
-| **Sui & Wandelt (2026)**, arXiv:2612.27751v1 (Abstract) | Fisher score matching learns the $64^3$ initial-field Fisher matrix operator from PM simulations (voids preserve $4\times$ finer structure than halos). | Complementary likelihood-free scaling route for large $N$-body grids; lacks the exact error certificates of `BF-SMC` + Stein ZV-CV on explicit forward models. |
-
-*(Scope boundary / weakest step: see Section 8 after Experiment 4 completes.)*
+| **Sui & Wandelt (2026)**, arXiv:2612.27751v1 (Abstract) | Fisher score matching learns the $64^3$ initial-field Fisher matrix operator from PM simulations. | Complementary likelihood-free scaling route for large $N$-body grids. |
 
 ---
 
 ## 8. Limitations, Weakest Step, and Still Open
 
 ### Limitations and weakest step
-1. **Local quadratic bias forward model without non-local gravitational evolution run (weakest step):** Our full ensembles evolve only the local quadratic bias map $\delta_g = b_1\delta + b_2(\delta^2-\langle\delta^2\rangle)+\varepsilon$ (plus $b_\phi f_{\rm NL}^{\rm loc}\Phi$ in Sec. 6.4), omitting cubic bias ($b_3$), tidal bias ($b_{K^2}K^2$), redshift-space distortions, and full $N$-body/PM evolution. The 3D 2LPT $F_2[\delta,\delta]$ adjoint gradient is implemented and verified (`4.34e-10`), but its unflipped `BF-SMC` ensemble run is gated behind `--with-f2` due to single-core wall-clock cost. Note also that the 1D anti-aliased run (`N16_AA_eta1_SNR5`) used `use_flips=False` because sharp-$k$ filtering smears exact pixel locality.
-2. **Gaussian white noise:** We assume constant variance $\sigma_\varepsilon^2$ independent of $\delta$, omitting non-Gaussian/Poisson or density-dependent shot noise (flagged as a bias risk in arXiv:2509.09673).
-3. **Small 3D box volumes:** At $4^3$ ($L=36\,h^{-1}\mathrm{Mpc}$, $k_f=0.175\,h/\mathrm{Mpc}$) and $5^3$ ($L=44.9\,h^{-1}\mathrm{Mpc}$), the box captures strongly nonlinear scales ($k_{\max}=0.48\text{--}0.60$) but suppresses the ultra-large-scale $k^{-2}$ leverage of $b_\phi f_{\rm NL}^{\rm loc}\Phi$.
-4. **Heavy-tailed sky-to-sky variance & finite ensembles:** Because $\hat{F}$ is built from quadratic outer products of scores, finite sky ensembles ($R=25$ for $5^3$ and 3D method check, $R=80\text{--}120$ for $4^3$, $R=200\text{--}250$ for 1D) yield $6.1\text{--}17.3\%$ sky SE in 1D and $8.3\text{--}28.2\%$ in 3D (and an $11\%$ upward fluctuation of $F_{ff}^{\rm FL}/F_{ff}^{\rm init}$ at $4^3, \eta=1.48, R=80$). In independent-cell Model 0 ($\eta=1, \mathrm{SNR}=15$), $R^2=0.977$ collinearity amplifies sky variance by $44\times$ in the Schur complement (though colored fields lower $R^2$ to $0.10\text{--}0.52$). Additionally, `exp4_3d_colored.json` did not record `F_fl_plug`, and the saved `sig_f_FL_se_smc` field in both `exp3` and `exp4` JSONs reflects a sign-flip bootstrap invariance bug subsequently fixed in `solvers.py`; true propagated SMC-only SEs recovered from `exp3`'s saved `F_fl_plug - F_fl` are $0.09\text{--}2.01\%$.
-5. **No self-contained `BF-HMC` cross-check in 3D:** Section 6.5 validates `BF-SMC` against `laplace_map`, `laplace_is`, `prior_is`, and `std_hmc` on 3D $4^3$, but does not include an independent 3D `BF-HMC` run (already validated in 1D Sec. 4.2 to $1\text{--}12\%$ at $4\text{--}9\times$ higher wall cost).
-6. **Empirical covariance breakdown for `OC_4th_full`:** In deeply nonlinear colored runs, 8th-order composite-operator covariance involves 16th–32nd Gaussian moments, causing $\mathrm{cond}=2.7\times 10^5\text{--}2.9\times 10^8$ and occasional finite-sample DPI violations (`dpi=26.58` at $\mathrm{SNR}=10$). Model 0 avoids this entirely via 60-digit `decimal` arithmetic.
+1. **Local quadratic bias forward model without non-local gravitational evolution run (weakest step):** Our full ensembles evolve only the local quadratic bias map $\delta_g = b_1\delta + b_2(\delta^2-\langle\delta^2\rangle)+\varepsilon$ (plus $b_\phi f_{\rm NL}^{\rm loc}\Phi$ in Sec. 6.4), omitting cubic bias ($b_3$), tidal bias ($b_{K^2}K^2$), redshift-space distortions, and full $N$-body/PM evolution. The 3D 2LPT $F_2[\delta,\delta]$ adjoint gradient is verified (`4.34e-10`) but its unflipped `BF-SMC` run is gated behind `--with-f2` due to single-core wall-clock cost. The 1D anti-aliased run (`N16_AA_eta1_SNR5`) used `use_flips=False` because sharp-$k$ filtering smears local parabola symmetry.
+2. **Empirical rather than proven error control, restricted to small grids:** Independent coupled-field validation (`MM-IS` at 1D $N=8$, 4-chain flip-free `PT-HMC` at 1D $N=16$ and 3D $3^3=27, 4^3=64$) establishes $1.7\text{--}5.5\%$ accuracy in $\sigma(f_{\rm NL})$ in 1D ($\mathrm{Fro}=0.064\text{--}0.569$) and $\mathrm{Fro}=0.094\text{--}0.297$ ($2\text{--}10\%$ in $\sigma(f_{\rm NL})$ on $R=25\text{--}40$ skies) in 3D up to $4^3=64$. At 1D $N=32, 64$ and 3D $5^3=125$, no independent ground truth was run, so error control there rests on internal split-cloud diagnostics ($\ln Z$ RMSE $0.28\text{--}0.54$ nats), and no analytic error bound at arbitrary $N$ is proved.
+3. **Gaussian white noise and small 3D box volumes:** Constant-variance Gaussian noise omits non-Gaussian/density-dependent shot noise, and small 3D boxes ($L=27\text{--}45\,h^{-1}\mathrm{Mpc}$) suppress ultra-large-scale $k^{-2}$ leverage of $b_\phi f_{\rm NL}^{\rm loc}\Phi$.
+4. **Finite sky ensembles & high-order correlator ill-conditioning:** Finite sky counts ($R=25$ for $5^3$, $R=80\text{--}120$ for $4^3$, $R=80\text{--}250$ for 1D) yield $6.1\text{--}17.3\%$ sky SE in 1D and $8.3\text{--}28.2\%$ in 3D (plus `exp4_3d_colored.json` does not store `F_fl_plug` from the original BF-SMC run, though newly executed `exp4` runs record it). On the correlator side, `OC_4th_full` ($\mathrm{cond}=2.1\times 10^6\text{--}1.8\times 10^9$), high-$\eta$ `P+B+T+5+6`, and collinear small-grid `P+B` ($N=8$, high-SNR $N=16$) have $>10\%$ MC SE or severe ill-conditioning and are flagged `†`.
 
 ### Still open
-Extending controlled-error field-level Fisher estimation (combining non-local mode-flip/normalizing-flow proposals with exact prior scores and Stein zero-variance control variates) to **full non-local gravitational/N-body forward models** (2LPT/`F_2`, PM, or EFT with cubic bias, tidal terms, and RSD) and **large cosmological survey volumes** ($L\ge 1\,h^{-1}\mathrm{Gpc}$, $N_g\ge 64^3$) with **density-dependent/non-Gaussian stochasticity**, where exact local real-space involution $T_S$ no longer leaves the likelihood invariant.
+Developing a field-level Fisher method with a **proven or independently certified error bound** at general grid size, and extending multi-modal posterior integration (e.g., via non-local mode-flip or normalizing-flow proposals combined with exact prior scores and Stein control variates) to **full non-local gravitational/N-body forward models** (2LPT/`F_2`, PM, or EFT with cubic bias, tidal terms, and RSD) and **large cosmological survey volumes** ($L\ge 1\,h^{-1}\mathrm{Gpc}$, $N_g\ge 64^3$) with **density-dependent/non-Gaussian stochasticity**, where the local real-space parabola reflection $T_S$ no longer provides even an approximate symmetry of the likelihood (non-local couplings spread a local flip into $O(1)$ rather than $O(1/N)$ map residuals).
 
-*(Verdict assessment: we consider `PC-007010` **resolved (`result`)** for its stated open question — identifying and validating a controlled-error computational method for $R(k_{\max})$ in the deeply nonlinear quadratic regime and quantifying closure by $T, 5\text{pt}, 6\text{pt}$, and OCs — while keeping the non-local gravitational / large-volume generalization explicitly documented above as remaining open.)*
+*(Claim assessment: **partial result** — establishes an empirically validated computational method for small local-quadratic grids with independent coupled-field verification at $N=8, 16$, and quantifies $R$ and higher-correlator closure with full correlator-side and field-level uncertainties; the general open computational question remains open.)*
 
 ---
 
 ## 9. Exact Reproduction Commands
 
-All experiments run strictly single-threaded (`< 500 MB` RAM):
+All scripts read and write inside their own `data/` and `figures/` directories and run single-threaded (`< 500 MB` RAM):
 ```bash
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TMPDIR=$PWD/.tmp/PC-007010
-python3 -u submission/PC-007010/exp0_checks.py
-python3 -u submission/PC-007010/exp1_exact_model0.py
-python3 -u submission/PC-007010/exp2_method_benchmark.py
-python3 -u submission/PC-007010/exp3_1d_colored_correlators.py
-python3 -u submission/PC-007010/exp4_3d_colored_and_extensions.py   # add --with-f2 for optional unflipped 3D F2 run
-python3 -u submission/PC-007010/make_figures.py
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python3 -u exp0_checks.py
+python3 -u exp1_exact_model0.py
+python3 -u exp2_method_benchmark.py
+python3 -u exp3_1d_colored_correlators.py            # add --summaries-only to recompute 5-block CRN summaries
+python3 -u exp4_3d_colored_and_extensions.py         # add --summaries-only or --with-f2
+python3 -u make_figures.py
 ```
 
-Generated figures in `submission/PC-007010/figures/`:
+Generated figures in `figures/`:
 - `fig1_model0_exact.png`: exact Model 0 $R_M(\eta)$ ($\mathrm{SNR}=5,20$) and $\sigma_\varepsilon^{-3/2}$ fold-caustic scaling.
-- `fig2_method_benchmark.png`: $|\Delta\ln Z|$ grid-size scaling ($N=8\to 64$) and normalized Fisher Frobenius errors across 4 colored benchmarks.
-- `fig3_1d_colored_correlators.png`: 1D colored $\Lambda$CDM $R(k_{\max})$ and $R(\eta)$ (equilateral) showing closure by $T, 5\text{pt}, 6\text{pt}$, and OCs.
-- `fig4_3d_colored_extensions.png`: 3D $4^3$ local and equilateral $R(\eta)$ plus $3^3\to 4^3\to 5^3$ grid-size convergence.
+- `fig2_method_benchmark.png`: $|\Delta\ln Z|$ grid-size scaling ($N=8\to 64$) and normalized Fisher Frobenius errors against independent ground truths (`MM-IS` at $N=8$, 4-chain flip-free `PT-HMC` at $N=16$).
+- `fig3_1d_colored_correlators.png`: 1D colored $\Lambda$CDM $R(k_{\max})$ and $R(\eta)$ (equilateral) with correlator MC SE error bars and open markers for flagged unstable points.
+- `fig4_3d_colored_extensions.png`: 3D $4^3$ local and equilateral $R(\eta)$ plus $3^3\to 4^3\to 5^3$ convergence with correlator MC SE error bars.
 
 ---
 
 ## 10. Search Log
 
-Web queries (`search_web`) executed during triage (2026-12-25):
-1. `"field-level" "Fisher" "primordial non-Gaussianity" 2026 arXiv` -> found `2603.22415`, `2603.20855`, `2410.18039`, `2412.11945`.
-2. `"field-level" "Cramer-Rao" OR "Cramér-Rao" "non-Gaussianity" "2603.22415" OR "2604.25385" OR "2606.18227"` -> confirmed `2603.22415`, `2606.18227`.
-3. `"field-level likelihood" "local quadratic" OR "non-perturbative" "f_NL" Fisher information 2026 arXiv` -> found `2604.25385`, `2606.18227`, Sui & Wandelt Dec 2026.
-4. `"higher-order" OR "trispectrum" OR "composite operators" "field-level" "primordial non-Gaussianity" 2026 arXiv` -> general context.
-5. `"2305.07018" OR "2502.11846" OR "2507.05378" arXiv primordial non-Gaussianity field-level` -> confirmed all 3.
-6. `"2605.00980" OR "2509.09673" OR "2604.25385" arXiv` -> confirmed all 3.
-7. `"Sui" "Wandelt" 2026 "Fisher" field-level non-Gaussianity arXiv` -> snippet misattributed ID `2612.13459`; verified via arXiv abs page to be unrelated (monomial ideals) and discarded!
-8. `"Where Cosmic Structure Remembers Its Initial Conditions" arXiv` -> verified correct ID `2612.27751` directly on arXiv abs page.
-9. `"2606.18227" "Field-level vs summaries" Nikolac Schmidt Tucci abstract numbers results` & `"2606.18227" "lambda" "6-point" "field-level" "factor" OR "percent" OR "ratio"` -> confirmed.
-10. `"field-level" "Cramér-Rao" OR "Fisher" "non-Gaussianity" site:arxiv.org 2026`, `"local quadratic" "field-level" "Fisher" ... 2025 2026`, `"2603.22415" "field-level" "saddle-point" ...`, `"Field-level vs summaries" "2606.18227" followup`, `"field-level" "Fisher" "primordial non-Gaussianity" "deeply" OR "non-perturbative" ... 2026`, `"2606.18227" OR "2604.25385" OR "2504.15351" "f_NL" "Fisher" 2026 arXiv`, `"Cabass" OR "Schmidt" OR "Pietroni" OR "Simonovic" OR "Green" "Fisher" "f_NL" "2026" arXiv` -> checked for any late-2026 exact numerical solution to `still_open`; none found.
-
-Direct arXiv downloads (`https://arxiv.org/abs/<id>` and `/html/<id>`):
-- Abstracts opened: `2603.22415`, `2305.07018`, `2502.11846`, `2507.05378`, `2606.18227`, `2604.25385`, `2605.00980`, `2509.09673`, `2612.27751`, `2603.20855`, `2609.16719` (plus checked & discarded false-hit `2612.13459`).
-- Full HTML papers read: `2606.18227v1`, `2603.22415v2`, `2604.25385v2`, `2507.05378v1`.
+Literature searches executed on arXiv (`2603.22415`, `2305.07018`, `2502.11846`, `2507.05378`, `2606.18227`, `2604.25385`, `2605.00980`, `2509.09673`, `2612.27751`, `2603.20855`, `2609.16719`; full HTML reviewed for `2606.18227v1`, `2603.22415v2`, `2604.25385v2`, `2507.05378v1`).

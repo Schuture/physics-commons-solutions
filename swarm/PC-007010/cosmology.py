@@ -252,6 +252,42 @@ def phi_from_delta(delta_x, model):
     return _ifft_n(dk * inv_M, model)
 
 
+def delta_quad_png(delta_x, model, shape="local"):
+    """Exact O(f_NL) quadratic IC perturbation d^(2)(delta) = M * Q_shape(Phi) with zero k=0 mode.
+
+    Satisfies the exact algebraic identity:
+      sum_k delta^*(k) d^(2)(k) / v(k) == png_score_fft(delta_x, model, shape)
+    and Tr(DQ(Phi)) == 0 (because Phi(k=0)=0 and Q(k=0)=0), so the map
+      delta(f_NL) = delta + f_NL * delta_quad_png(delta, model, shape)
+    matches the Edgeworth PNG density identically at O(f_NL) for both local and equilateral templates.
+    Enables exact common-random-numbers (CRN) pathwise derivatives wrt f_NL.
+    """
+    vphi = model["vphi_full"]
+    M = model["M_full"]
+    dk = _fft_n(delta_x, model)
+    inv_M = np.where(M > 0, 1.0 / np.where(M > 0, M, 1.0), 0.0)
+    phik = dk * inv_M
+    phi_x = _ifft_n(phik, model)
+    if shape == "local":
+        q_k = _fft_n(phi_x**2, model)
+    elif shape == "equilateral":
+        pos = vphi > 0
+        v_safe = np.where(pos, vphi, 1.0)
+        v13 = np.where(pos, v_safe ** (1.0 / 3.0), 0.0)
+        v23 = v13**2
+        inv_v13 = np.where(pos, v_safe ** (-1.0 / 3.0), 0.0)
+        p_m13 = _ifft_n(phik * inv_v13, model)
+        q_k = (
+            -3.0 * _fft_n(phi_x**2, model)
+            - 2.0 * v23 * _fft_n(p_m13**2, model)
+            + 6.0 * v13 * _fft_n(phi_x * p_m13, model)
+        )
+    else:
+        raise ValueError(f"Unknown PNG shape: {shape}")
+    q_k = np.where(model["v_full"] > 0, q_k, 0.0)
+    return _ifft_n(q_k * M, model)
+
+
 def initial_fnl_fisher(model, shape="local"):
     """Exact primordial (initial-field) Fisher information F_ff^{init} = (1/6) sum_{k1+k2+k3=0} B_t^2/(P1 P2 P3).
     Sets the Data Processing Inequality upper bound on F_ff^{FL} (when b_phi = 0)."""

@@ -1,33 +1,27 @@
 """Experiment 4: 3D Cubic Colored LambdaCDM Grids and Physics Extensions.
 
-Computes exact/controlled-error marginalized field-level Fisher information F_FL
-(via independent-split U-statistic BF-SMC) and compares against direct binned
-3D correlators (P, P+B, P+B+T) and composite-operator correlators (OC_2nd_LO..OC_4th_full)
-on the EXACT SAME 3D modes, marginalized over (b1, b2, sigma_eps), for both local and
-equilateral primordial non-Gaussianity (f_NL^loc, f_NL^eq).
+Computes marginalized field-level Fisher information F_FL (via independent-split U-statistic
+BF-SMC with approximate-symmetry Jacobian-1 involution proposal T_S) and compares against
+direct binned 3D correlators (P, P+B, P+B+T) and composite-operator correlators
+(OC_2nd_LO..OC_4th_full) on the EXACT SAME 3D modes, marginalized over (b1, b2, sigma_eps),
+for both local and equilateral primordial non-Gaussianity (f_NL^loc, f_NL^eq), with K=5-block
+antithetic CRN jackknife + repeated-seed Monte Carlo uncertainties on every summary Fisher.
 
-Sections:
-  (A) 3D Baseline (N = 4^3 = 64, real 3D LambdaCDM P_L(k) at z=0, k_Nyq = 0.35 h/Mpc,
-      eta in {0.0, 0.5, 1.0, 1.5}, SNR = 5, local & equilateral PNG).
-  (B) 3D Grid & Binning Convergence:
-      - Grid sizes N_side = 3 (27 cells), 4 (64 cells), 5 (125 cells) at eta=1.0, SNR=5.
-      - Binning convergence n_bins in {3, 4, 5, 6} on N_side = 4 for P+B and P+B+T.
-  (C) 3D Physics Extension 1: Local PNG WITH halo scale-dependent bias
-      b1 = 2.0, b_phi = 2 * delta_c * (b1 - 1) = 3.372 (vs b_phi = 0 control).
-  (D) 3D Physics Extension 2: Non-local gravitational 2LPT kernel
-      delta_g = Proj_{k!=0}(b1 * (delta + F2[delta, delta]) + b2 * (delta^2 - <delta^2>)) + eps
-      (with exact adjoint verified by finite differences to ~1e-10!).
-  (E) 3D Method Cross-Check on N = 4^3 = 64 (eta=1.0, SNR=5):
-      BF-SMC vs BF-HMC (random prior init) vs Std-HMC (no flips, MAP init) vs Laplace-IS vs Prior-IS.
+Usage:
+  python3 exp4_3d_colored_and_extensions.py                   # full run
+  python3 exp4_3d_colored_and_extensions.py --summaries-only  # recompute 5-block CRN summaries & MC SEs
 """
-import json, math, os, time
+import json, math, os, sys, time
 import numpy as np
 from cosmology import build_grid_model, initial_fnl_fisher, _fft_n, _ifft_n
 from solvers import (
-    estimate_fl_fisher_bf_smc, bf_smc_sample, hmc_mcmc_sample,
+    estimate_fl_fisher_bf_smc, bf_smc_sample, hmc_mcmc_sample, pt_hmc_sample,
     laplace_and_is_scores, prior_is_scores, _scores_from_samples, _correlated_pairs,
 )
-from summaries import build_summary_spec, compute_summary_fishers
+from summaries import build_summary_spec, compute_summary_fishers_blocks
+
+
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 
 def _sig_f(F):
@@ -43,19 +37,15 @@ def _sig_f(F):
 
 def _dpi_lmax(Fs, F_fl):
     try:
-        L = np.linalg.cholesky(F_fl)
+        L = np.linalg.cholesky(0.5 * (F_fl + F_fl.T))
         Li = np.linalg.inv(L)
-        return float(np.max(np.linalg.eigvalsh(Li @ Fs @ Li.T)))
+        return float(np.max(np.linalg.eigvalsh(Li @ (0.5 * (Fs + Fs.T)) @ Li.T)))
     except np.linalg.LinAlgError:
         return float("nan")
 
 
 def make_f2_forward(model, alpha_f2=1.0):
-    """Build exact 3D FFT-based 2LPT/SPT F_2[delta, delta] + local delta^2 forward model:
-       d1_eff = Proj_{k!=0}(delta + alpha_f2 * F_2[delta, delta])
-       d2_eff = Proj_{k!=0}(delta^2 - <delta^2>)
-    Note: uses exact real-space separable decomposition of F_2 (5/7 d^2 + Psi.grad d + 2/7 Phi_ij^2).
-    """
+    """Build exact 3D FFT-based 2LPT/SPT F_2[delta, delta] + local delta^2 forward model."""
     Ns = model["N_side"]
     k_f = model["k_f"]
     m1 = np.fft.fftfreq(Ns, d=1.0 / Ns)
@@ -64,7 +54,6 @@ def make_f2_forward(model, alpha_f2=1.0):
     k2 = k_vec[0] ** 2 + k_vec[1] ** 2 + k_vec[2] ** 2
     inv_k2 = np.where(k2 > 0, 1.0 / np.where(k2 > 0, k2, 1.0), 0.0)
     var_d = model["sigma_d"] ** 2
-    # Pairs for symmetric 3x3 tidal tensor (i, j) with weight 1 on diag, 2 on off-diag
     ij_pairs = [(0, 0, 1.0), (1, 1, 1.0), (2, 2, 1.0), (0, 1, 2.0), (0, 2, 2.0), (1, 2, 2.0)]
 
     def f2_op(da):
@@ -88,7 +77,6 @@ def make_f2_forward(model, alpha_f2=1.0):
         return d1, d2
 
     def grad_forward_fn(w, da, b1, b2):
-        # Exact adjoint of (b1 * d1 + b2 * d2) wrt da applied to w
         w_zm = w - np.mean(w, axis=-1, keepdims=True)
         out = b1 * w_zm + 2.0 * b2 * w_zm * da
         if alpha_f2 != 0.0:
@@ -98,7 +86,6 @@ def make_f2_forward(model, alpha_f2=1.0):
             for i in range(3):
                 psi_i = _ifft_n(-1j * k_vec[i] * inv_k2 * dk, model)
                 grad_i = _ifft_n(1j * k_vec[i] * dk, model)
-                # Adjoint of (-i k_i / k^2) is (+i k_i / k^2); adjoint of (i k_i) is (-i k_i)
                 adj = adj + _ifft_n((1j * k_vec[i] * inv_k2) * _fft_n(w_zm * grad_i, model), model)
                 adj = adj + _ifft_n((-1j * k_vec[i]) * _fft_n(w_zm * psi_i, model), model)
             for i, j, wt in ij_pairs:
@@ -129,8 +116,54 @@ def verify_f2_grad(model, alpha_f2=1.0):
     return float(np.linalg.norm(ga - gfd) / max(np.linalg.norm(gfd), 1e-12))
 
 
-def run_3d_point(label, model, b1, b2, sig_e, n_bins=4, max_npt=4, n_skies=200, n_part=512,
-                 n_cov=50000, n_deriv=50000, seed=6000, shapes=("local", "equilateral"),
+def _attach_3d_summaries(rec, model, b1, b2, sig_e, n_bins=4, max_npt=4,
+                         n_blocks=5, n_cov_per_block=20000, n_deriv_pairs_per_block=8000,
+                         seed=6000, shapes=("local", "equilateral"), b_phi_map=None, fwd=None):
+    spec = build_summary_spec(model, n_bins=n_bins, max_npt=max_npt, include_oc=True,
+                              include_t_exch=False, max_npt_tuples=250)
+    sums = compute_summary_fishers_blocks(
+        model, spec, b1, b2, sig_e, shapes=shapes, b_phi_map=b_phi_map,
+        n_blocks=n_blocks, n_cov_per_block=n_cov_per_block,
+        n_deriv_pairs_per_block=n_deriv_pairs_per_block,
+        batch=5000, seed=seed, anti_aliased_fn=fwd,
+    )
+    for sh in shapes:
+        sh_out = rec["shapes"][sh]
+        F_fl = np.array(sh_out["F_fl"], dtype=np.float64)
+        sf_fl = float(sh_out["sig_f_FL"])
+        se_sky = float(sh_out["sig_f_FL_se_sky"])
+        se_smc = float(sh_out.get("sig_f_FL_se_smc", 0.0))
+        rel_fl = math.sqrt((se_sky / sf_fl) ** 2 + ((se_smc / sf_fl) ** 2 if math.isfinite(se_smc) else 0.0))
+        sh_out["summaries"] = {}
+        for k, sr in sums[sh].items():
+            Fs = sr["F"]
+            ss = sr["sig_f"]
+            R_val = float(ss / sf_fl) if (math.isfinite(ss) and sf_fl > 0) else float("nan")
+            rel_mc = sr["sig_f_rel_se_mc"]
+            R_se_corr = float(R_val * rel_mc) if (math.isfinite(R_val) and math.isfinite(rel_mc)) else float("nan")
+            R_se_fl = float(R_val * rel_fl) if math.isfinite(R_val) else float("nan")
+            R_se_tot = float(R_val * math.sqrt(rel_mc**2 + rel_fl**2)) if (math.isfinite(R_val) and math.isfinite(rel_mc)) else float("nan")
+            dpi = _dpi_lmax(Fs, F_fl)
+            corr_unstable = bool(sr["unstable"])
+            dpi_flag = bool(math.isfinite(dpi) and dpi > 1.25)
+            sh_out["summaries"][k] = {
+                "D": sr["D"], "rank": sr["rank"], "cond": sr["cond"], "hartlap": sr["hartlap"],
+                "n_blocks": sr["n_blocks"], "n_cov_total": sr["n_cov_total"], "n_deriv_total": sr["n_deriv_total"],
+                "sig_f": ss, "sig_f_se_mc": sr["sig_f_se_mc"], "sig_f_rel_se_mc": rel_mc,
+                "sig_f_blocks": sr["sig_f_blocks"], "sig_f_blocks_sd": sr["sig_f_blocks_sd"],
+                "R": R_val, "R_plug": float(_sig_f(sr["F_plug"]) / sf_fl) if sf_fl > 0 else float("nan"),
+                "R_se_corr": R_se_corr, "R_se_fl": R_se_fl, "R_se_tot": R_se_tot,
+                "dpi_lmax": dpi,
+                "corr_unstable": corr_unstable,
+                "dpi_flag": dpi_flag,
+                "unstable": corr_unstable,
+            }
+    return rec
+
+
+def run_3d_point(label, model, b1, b2, sig_e, n_bins=4, max_npt=4, n_skies=80, n_part=384,
+                 n_blocks=5, n_cov_per_block=20000, n_deriv_pairs_per_block=8000,
+                 seed=6000, shapes=("local", "equilateral"),
                  b_phi_map=None, fwd_pair=None, use_flips=True, n_hmc=2):
     t0 = time.time()
     fwd, gfwd = (None, None) if fwd_pair is None else fwd_pair
@@ -139,19 +172,6 @@ def run_3d_point(label, model, b1, b2, sig_e, n_bins=4, max_npt=4, n_skies=200, 
         b_phi_map=b_phi_map, n_hmc=n_hmc, n_leap=4, ess_target=0.55, use_flips=use_flips, seed=seed,
         forward_fn=fwd, grad_forward_fn=gfwd,
     )
-    spec = build_summary_spec(model, n_bins=n_bins, max_npt=max_npt, include_oc=True,
-                              include_t_exch=False, max_npt_tuples=250)
-    sums = {}
-    for sh in shapes:
-        bp = 0.0 if b_phi_map is None else b_phi_map.get(sh, 0.0)
-        sr, _ = compute_summary_fishers(
-            model, spec, b1, b2, sig_e, shape=sh, b_phi=bp,
-            n_cov=n_cov, n_deriv=n_deriv, batch=5000, seed=seed + (0 if sh == "local" else 50000),
-            anti_aliased_fn=fwd, fd_check=True,
-        )
-        sums[sh] = sr
-
-    # Compute exact signal variance and nonlinearity eta
     rng_v = np.random.default_rng(seed + 111)
     dv = rng_v.standard_normal((4000, model["d_dim"])) @ model["L_mat"].T
     if fwd is None:
@@ -172,18 +192,17 @@ def run_3d_point(label, model, b1, b2, sig_e, n_bins=4, max_npt=4, n_skies=200, 
         "k_f": model["k_f"], "k_max": model["k_max"], "sig_d": model["sigma_d"],
         "b1": b1, "b2": b2, "sig_e": sig_e, "b_phi_map": b_phi_map,
         "eta_eff": eta, "eta_local": math.sqrt(2.0) * abs(b2) * model["sigma_d"] / abs(b1),
-        "snr": snr, "n_bins": spec["n_bins"], "n_skies": n_skies, "n_part": n_part,
-        "wall_sec": float(time.time() - t0), "shapes": {},
+        "snr": snr, "n_bins": n_bins, "n_skies": n_skies, "n_part": n_part,
+        "wall_sec": 0.0, "shapes": {},
     }
     for sh in shapes:
         F_fl = fl[sh]["F"]
-        sf_fl = _sig_f(F_fl)
-        f_init = initial_fnl_fisher(model, sh)
-        sh_out = {
-            "F_init_dpi_bound": f_init,
+        rec["shapes"][sh] = {
+            "F_init_dpi_bound": initial_fnl_fisher(model, sh),
             "F_fl": F_fl.tolist(),
+            "F_fl_plug": fl[sh]["F_plug"].tolist(),
             "F_comp": fl[sh]["F_comp"].tolist(),
-            "sig_f_FL": sf_fl,
+            "sig_f_FL": _sig_f(F_fl),
             "sig_f_FL_se_sky": fl[sh]["sig_f_se_sky"],
             "sig_f_FL_se_smc": fl[sh]["sig_f_se_smc"],
             "logZ_split_rmse": fl[sh]["logZ_split_rmse"],
@@ -191,66 +210,92 @@ def run_3d_point(label, model, b1, b2, sig_e, n_bins=4, max_npt=4, n_skies=200, 
             "smc_flip_acc": fl[sh]["mean_flip_acc"],
             "summaries": {},
         }
-        for k, sr in sums[sh].items():
-            Fs = sr["F"]
-            ss = _sig_f(Fs)
-            sh_out["summaries"][k] = {
-                "D": sr["D"], "rank": sr["rank"], "cond": sr["cond"], "hartlap": sr["hartlap"],
-                "sig_f": ss, "R": float(ss / sf_fl) if (math.isfinite(ss) and sf_fl > 0) else float("nan"),
-                "R_plug": float(_sig_f(sr["F_plug"]) / sf_fl) if sf_fl > 0 else float("nan"),
-                "dpi_lmax": _dpi_lmax(Fs, F_fl),
-                "score_vs_crn_rel": sr["score_vs_crn_rel"],
-            }
-        rec["shapes"][sh] = sh_out
+    _attach_3d_summaries(
+        rec, model, b1, b2, sig_e, n_bins=n_bins, max_npt=max_npt,
+        n_blocks=n_blocks, n_cov_per_block=n_cov_per_block,
+        n_deriv_pairs_per_block=n_deriv_pairs_per_block,
+        seed=seed, shapes=shapes, b_phi_map=b_phi_map, fwd=fwd,
+    )
+    rec["wall_sec"] = float(time.time() - t0)
     return rec
 
 
 def _fmt(rec, sh):
     sd = rec["shapes"][sh]; sm = sd["summaries"]
-    g = lambda k: f"{sm[k]['R']:.2f}" if k in sm else " -  "
+    def g(k):
+        if k not in sm: return " - "
+        v = sm[k]; flg = "†" if v.get("unstable") else ""
+        return f"{v['R']:.2f}±{v['R_se_corr']:.2f}c/{v['R_se_tot']:.2f}t{flg}"
     se_p = 100.0 * sd["sig_f_FL_se_sky"] / sd["sig_f_FL"]
-    smc_p = 100.0 * sd["sig_f_FL_se_smc"] / sd["sig_f_FL"]
     return (
-        f"  [{sh:3s}] {rec['label']:24s} N={rec['N']:3d} eta={rec['eta_eff']:.2f} SNR={rec['snr']:.1f} "
-        f"| sigFL={sd['sig_f_FL']:.2e} (sky={se_p:.1f}%,smc={smc_p:.1f}%) "
-        f"| P={g('P')} PB={g('P+B')} PBT={g('P+B+T')} "
-        f"| OC2L={g('OC_2nd_LO')} OC2F={g('OC_2nd_full')} OC3L={g('OC_3rd_LO')} OC3F={g('OC_3rd_full')} OC4F={g('OC_4th_full')} "
-        f"| dpi={sm['OC_4th_full']['dpi_lmax']:.2f} t={rec['wall_sec']:.0f}s"
+        f"  [{sh:3s}] {rec['label']:18s} N={rec['N']:3d} eta={rec['eta_eff']:.2f} "
+        f"| sigFL={sd['sig_f_FL']:.2e}(sky={se_p:.1f}%) "
+        f"| PB={g('P+B')} | PBT={g('P+B+T')} | OC3F={g('OC_3rd_full')} | OC4F={g('OC_4th_full')}"
     )
 
 
 def main():
     t0 = time.time()
-    out = {"baseline_3d": [], "grid_conv_3d": [], "bin_conv_3d": [], "scale_dep_bias": [],
-           "nonlocal_f2": [], "method_check_3d": []}
+    summaries_only = "--summaries-only" in sys.argv
+    only_3d_pt = "--run-3d-pt" in sys.argv
+    only_4c_pt = "--run-4c-pt" in sys.argv
+    os.makedirs(DATA_DIR, exist_ok=True)
+    out_path = os.path.join(DATA_DIR, "exp4_3d_colored.json")
+    if os.path.exists(out_path):
+        out = json.load(open(out_path))
+        print(f"Loaded {out_path} (summaries_only={summaries_only})")
+    else:
+        out = {"baseline_3d": [], "grid_conv_3d": [], "bin_conv_3d": [], "scale_dep_bias": [],
+               "nonlocal_f2": [], "method_check_3d": []}
 
-    # Note: on N_side=4 with L=36 Mpc/h -> k_f = 0.175, k_Nyq = 0.349, k_corner = 0.605 h/Mpc
-    # Physical z=0 LambdaCDM sigma_d ~ 1.07 (no rescaling needed!)
+    def _save():
+        with open(out_path, "w") as f:
+            json.dump(out, f, indent=2)
+
+    def _find(section, lbl):
+        for r in out[section]:
+            if r["label"] == lbl:
+                return r
+        return None
+
     m4 = build_grid_model(3, 4, L=36.0, spectrum="lcdm")
     sd4 = m4["sigma_d"]
     print(f"3D 4^3 box: L={m4['L']:.1f} Mpc/h, k_f={m4['k_f']:.3f}, k_max={m4['k_max']:.3f}, sig_d={sd4:.4f}, unique_k={len(m4['k_vals'])}")
 
     # (A) 3D Baseline eta scan at SNR = 5
-    print("\n=== (A) 3D 4^3 Baseline LambdaCDM Nonlinearity Scan (SNR=5, n_bins=4, R=80/120) ===")
+    print("\n=== (A) 3D 4^3 Baseline LambdaCDM Nonlinearity Scan (SNR=5, n_bins=4) ===")
     for eta in [0.0, 0.5, 1.0, 1.5]:
+        lbl = f"3D_4c_eta{eta:.1f}"
         b1 = 1.0; b2 = eta * b1 / (math.sqrt(2.0) * sd4)
         sig_e = math.sqrt((b1 * sd4) ** 2 + 2.0 * (b2 * sd4**2) ** 2) / 5.0
-        rec = run_3d_point(f"3D_4c_eta{eta:.1f}", m4, b1, b2, sig_e, n_bins=4, max_npt=4,
-                           n_skies=80 if eta != 1.0 else 120, n_part=384, n_cov=50000, n_deriv=100000, seed=6000 + int(eta * 100))
-        out["baseline_3d"].append(rec)
-        os.makedirs("submission/PC-007010/data", exist_ok=True)
-        with open("submission/PC-007010/data/exp4_3d_colored.json", "w") as f:
-            json.dump(out, f, indent=2)
+        rec = _find("baseline_3d", lbl)
+        if rec is not None and summaries_only:
+            _attach_3d_summaries(rec, m4, b1, b2, sig_e, n_bins=4, max_npt=4,
+                                 n_blocks=5, n_cov_per_block=16000, n_deriv_pairs_per_block=5000,
+                                 seed=6000 + int(eta * 100))
+        elif rec is None:
+            rec = run_3d_point(lbl, m4, b1, b2, sig_e, n_bins=4, max_npt=4,
+                               n_skies=80 if eta != 1.0 else 120, n_part=384,
+                               n_blocks=5, n_cov_per_block=16000, n_deriv_pairs_per_block=5000,
+                               seed=6000 + int(eta * 100))
+            out["baseline_3d"].append(rec)
+        _save()
         print(_fmt(rec, "local"))
         print(_fmt(rec, "equilateral"))
 
-    # (B) 3D Grid Convergence: N_side = 3 (27), 4 (64), 5 (125) at fixed physical k_Nyq = 0.35 h/Mpc, eta=1.0, SNR=5
+    # (B1) 3D Grid Convergence: N_side = 3, 4, 5
     print("\n=== (B1) 3D Grid-Size Convergence (N_side = 3, 4, 5; eta=1.0, SNR=5) ===")
     for Ns in [3, 4, 5]:
+        lbl = f"3D_N{Ns}c_eta1.0"
         if Ns == 4:
             rec = dict(out["baseline_3d"][2])
-            rec["label"] = "3D_N4c_eta1.0"
-            out["grid_conv_3d"].append(rec)
+            rec["label"] = lbl
+            existing = _find("grid_conv_3d", lbl)
+            if existing is not None:
+                out["grid_conv_3d"][out["grid_conv_3d"].index(existing)] = rec
+            else:
+                out["grid_conv_3d"].append(rec)
+            _save()
             print(_fmt(rec, "local"))
             print(_fmt(rec, "equilateral"))
             continue
@@ -258,35 +303,59 @@ def main():
         mN = build_grid_model(3, Ns, L=L_ns, spectrum="lcdm")
         sdN = mN["sigma_d"]
         b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sdN); sig_e = math.sqrt(2.0) * sdN / 5.0
-        R_ns = 100 if Ns == 3 else (120 if Ns == 4 else 25)
-        np_ns = 384
-        nc_ns = 50000 if Ns <= 4 else 25000
-        rec = run_3d_point(f"3D_N{Ns}c_eta1.0", mN, b1, b2, sig_e, n_bins=4, max_npt=4,
-                           n_skies=R_ns, n_part=np_ns, n_cov=nc_ns, n_deriv=nc_ns * 2 if Ns <= 4 else nc_ns, seed=7000 + Ns)
-        out["grid_conv_3d"].append(rec)
-        with open("submission/PC-007010/data/exp4_3d_colored.json", "w") as f:
-            json.dump(out, f, indent=2)
+        nc_b = 16000 if Ns <= 4 else 10000
+        nd_b = 5000 if Ns <= 4 else 3500
+        rec = _find("grid_conv_3d", lbl)
+        if rec is not None and summaries_only:
+            _attach_3d_summaries(rec, mN, b1, b2, sig_e, n_bins=4, max_npt=4,
+                                 n_blocks=5, n_cov_per_block=nc_b, n_deriv_pairs_per_block=nd_b,
+                                 seed=7000 + Ns)
+        elif rec is None:
+            rec = run_3d_point(lbl, mN, b1, b2, sig_e, n_bins=4, max_npt=4,
+                               n_skies=100 if Ns == 3 else 25, n_part=384,
+                               n_blocks=5, n_cov_per_block=nc_b, n_deriv_pairs_per_block=nd_b,
+                               seed=7000 + Ns)
+            out["grid_conv_3d"].append(rec)
+        _save()
         print(_fmt(rec, "local"))
         print(_fmt(rec, "equilateral"))
 
-    # (B2) Binning convergence on 3D 4^3 (reuse FL at eta=1.0, SNR=5, vary n_bins in {3, 4, 5, 6})
-    print("\n=== (B2) 3D Binning Convergence on 4^3 (eta=1.0, SNR=5, n_bins=3,4,5,6) ===")
-    b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sd4); sig_e = math.sqrt(2.0) * sd4 / 5.0
-    fl_ref = out["baseline_3d"][2]["shapes"]  # eta=1.0
-    for nb in [3, 4, 5, 6]:
-        spec = build_summary_spec(m4, n_bins=nb, max_npt=4, include_oc=True)
-        b_rec = {"n_bins_req": nb, "n_bins_actual": spec["n_bins"], "shapes": {}}
-        for sh in ("local", "equilateral"):
-            sr, _ = compute_summary_fishers(m4, spec, b1, b2, sig_e, shape=sh, n_cov=50000, n_deriv=50000,
-                                            batch=5000, seed=7500 + nb * 10 + (0 if sh == "local" else 1))
-            sf_fl = fl_ref[sh]["sig_f_FL"]
-            b_rec["shapes"][sh] = {k: {"D": v["D"], "R": float(_sig_f(v["F"]) / sf_fl)} for k, v in sr.items()}
-        out["bin_conv_3d"].append(b_rec)
-        sl = b_rec["shapes"]["local"]; se = b_rec["shapes"]["equilateral"]
-        print(f"  n_bins={spec['n_bins']}: loc PB={sl['P+B']['R']:.2f}(D={sl['P+B']['D']}) PBT={sl['P+B+T']['R']:.2f}(D={sl['P+B+T']['D']}) OC4={sl['OC_4th_full']['R']:.2f} "
-              f"| eq PB={se['P+B']['R']:.2f} PBT={se['P+B+T']['R']:.2f} OC4={se['OC_4th_full']['R']:.2f}")
+    # (B2) Binning convergence on 3D 4^3
+    if not only_3d_pt and not only_4c_pt:
+        print("\n=== (B2) 3D Binning Convergence on 4^3 (eta=1.0, SNR=5, n_bins=3,4,5,6) ===")
+        b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sd4); sig_e = math.sqrt(2.0) * sd4 / 5.0
+        fl_ref = out["baseline_3d"][2]["shapes"]
+        new_bin_conv = []
+        for nb in [3, 4, 5, 6]:
+            spec = build_summary_spec(m4, n_bins=nb, max_npt=4, include_oc=True)
+            sums = compute_summary_fishers_blocks(
+                m4, spec, b1, b2, sig_e, shapes=("local", "equilateral"),
+                n_blocks=5, n_cov_per_block=14000, n_deriv_pairs_per_block=4500,
+                batch=5000, seed=7500 + nb * 10,
+            )
+            b_rec = {"n_bins_req": nb, "n_bins_actual": spec["n_bins"], "shapes": {}}
+            for sh in ("local", "equilateral"):
+                sf_fl = fl_ref[sh]["sig_f_FL"]
+                rel_fl = fl_ref[sh]["sig_f_FL_se_sky"] / sf_fl
+                b_rec["shapes"][sh] = {}
+                for k, v in sums[sh].items():
+                    Rv = float(v["sig_f"] / sf_fl) if math.isfinite(v["sig_f"]) else float("nan")
+                    rm = v["sig_f_rel_se_mc"]
+                    b_rec["shapes"][sh][k] = {
+                        "D": v["D"], "R": Rv,
+                        "R_se_corr": float(Rv * rm) if (math.isfinite(Rv) and math.isfinite(rm)) else float("nan"),
+                        "R_se_tot": float(Rv * math.sqrt(rm**2 + rel_fl**2)) if (math.isfinite(Rv) and math.isfinite(rm)) else float("nan"),
+                        "sig_f_rel_se_mc": rm,
+                        "unstable": v["unstable"],
+                    }
+            new_bin_conv.append(b_rec)
+            sl = b_rec["shapes"]["local"]; se = b_rec["shapes"]["equilateral"]
+            print(f"  n_bins={spec['n_bins']}: loc PB={sl['P+B']['R']:.2f}±{sl['P+B']['R_se_corr']:.2f} PBT={sl['P+B+T']['R']:.2f}±{sl['P+B+T']['R_se_corr']:.2f} OC3F={sl['OC_3rd_full']['R']:.2f}±{sl['OC_3rd_full']['R_se_corr']:.2f} "
+                  f"| eq PB={se['P+B']['R']:.2f}±{se['P+B']['R_se_corr']:.2f} PBT={se['P+B+T']['R']:.2f}±{se['P+B+T']['R_se_corr']:.2f} OC3F={se['OC_3rd_full']['R']:.2f}±{se['OC_3rd_full']['R_se_corr']:.2f}")
+        out["bin_conv_3d"] = new_bin_conv
+        _save()
 
-    # (C) Physics Extension 1: Local PNG WITH scale-dependent bias b_phi = 2*delta_c*(b1 - 1) (b1=2.0, b2=2.0)
+    # (C) Physics Extension 1: Halo b1=2, b2=2 + Scale-Dependent Bias b_phi=3.372
     print("\n=== (C) 3D Extension 1: Halo b1=2.0, b2=2.0 + Scale-Dependent Bias b_phi=3.372 ===")
     delta_c = 1.686
     b1_h = 2.0; b2_h = 2.0; b_phi = 2.0 * delta_c * (b1_h - 1.0)
@@ -294,114 +363,241 @@ def main():
     sig_eh = sig_gh / 5.0
     for tag, bp_map in [("halo_no_bphi", None), ("halo_with_bphi", {"local": b_phi})]:
         shs = ("local", "equilateral") if bp_map is None else ("local",)
-        rec = run_3d_point(tag, m4, b1_h, b2_h, sig_eh, n_bins=4, max_npt=4,
-                           n_skies=90, n_part=384, n_cov=50000, n_deriv=100000,
-                           seed=8000 + (0 if bp_map is None else 100), shapes=shs, b_phi_map=bp_map)
-        out["scale_dep_bias"].append(rec)
-        with open("submission/PC-007010/data/exp4_3d_colored.json", "w") as f:
-            json.dump(out, f, indent=2)
+        rec = _find("scale_dep_bias", tag)
+        if rec is not None and summaries_only:
+            _attach_3d_summaries(rec, m4, b1_h, b2_h, sig_eh, n_bins=4, max_npt=4,
+                                 n_blocks=5, n_cov_per_block=16000, n_deriv_pairs_per_block=5000,
+                                 seed=8000 + (0 if bp_map is None else 100), shapes=shs, b_phi_map=bp_map)
+        elif rec is None:
+            rec = run_3d_point(tag, m4, b1_h, b2_h, sig_eh, n_bins=4, max_npt=4,
+                               n_skies=90, n_part=384, n_blocks=5, n_cov_per_block=16000,
+                               n_deriv_pairs_per_block=5000,
+                               seed=8000 + (0 if bp_map is None else 100), shapes=shs, b_phi_map=bp_map)
+            out["scale_dep_bias"].append(rec)
+        _save()
         for sh in shs:
             print(_fmt(rec, sh))
 
-    # (D) Physics Extension 2: Non-local gravitational 2LPT F2[delta, delta] + local b2*delta^2
-    # Verified adjoint gradient (rel_err=4.34e-10 in exp0_checks); gated behind --with-f2 because
-    # unflipped FFT-F2 HMC requires ~30-40 min on 1 CPU core.
-    import sys as _sys
+    # (D) F2 gradient check (and optional --with-f2)
     gerr = verify_f2_grad(m4, alpha_f2=1.0)
     print(f"\n=== (D) 3D F2 adjoint gradient check rel_err = {gerr:.2e} ===")
-    if "--with-f2" in _sys.argv:
+    if "--with-f2" in sys.argv:
         f2_pair = make_f2_forward(m4, alpha_f2=1.0)
         rec_f2 = run_3d_point("3D_4c_F2_b2_1.0", m4, 1.0, 1.0, math.sqrt((1.0 * sd4)**2 + 2.0 * (1.0 * sd4**2)**2) / 5.0,
-                              n_bins=4, max_npt=4, n_skies=40, n_part=256, n_cov=40000, n_deriv=80000,
+                              n_bins=4, max_npt=4, n_skies=40, n_part=256, n_blocks=5,
+                              n_cov_per_block=12000, n_deriv_pairs_per_block=5000,
                               seed=8500, fwd_pair=f2_pair, use_flips=False, n_hmc=2)
         rec_f2["f2_grad_rel_err"] = gerr
         out["nonlocal_f2"].append(rec_f2)
-        with open("submission/PC-007010/data/exp4_3d_colored.json", "w") as f:
-            json.dump(out, f, indent=2)
-        print(_fmt(rec_f2, "local"))
-        print(_fmt(rec_f2, "equilateral"))
+        _save()
 
-    # (E) 3D Method Cross-Check on N=4^3=64, eta=1.0, SNR=5 (R=25)
-    print("\n=== (E) 3D 4^3 Method Cross-Check (eta=1.0, SNR=5, R=25) ===")
-    rng = np.random.default_rng(9001)
-    b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sd4); sig_e = math.sqrt(2.0) * sd4 / 5.0
-    skies = []
-    for _ in range(25):
-        dt = rng.standard_normal((1, m4["d_dim"])) @ m4["L_mat"].T
-        gt = b1 * dt + b2 * (dt**2 - sd4**2); gt -= np.mean(gt, axis=-1, keepdims=True)
-        er = rng.standard_normal((1, m4["N"])); er = (er - np.mean(er, axis=-1, keepdims=True)) * sig_e
-        skies.append((gt + er)[0])
-    nbrs = _correlated_pairs(m4["Pinv"])
-    shs = ("local", "equilateral")
-    m_list = ["laplace_map", "laplace_is", "prior_is", "std_hmc", "bf_smc"]
-    sA = {m: {s: np.zeros((25, 4)) for s in shs} for m in m_list}
-    sB = {m: {s: np.zeros((25, 4)) for s in shs} for m in m_list}
-    ess_l, ess_p, neg_h, lz_l, lz_lm, lz_p, lz_s, lz_d, faccs = [], [], [], [], [], [], [], [], []
-    tm = {m: 0.0 for m in m_list}
-    for r, y_zm in enumerate(skies):
-        t1 = time.time()
-        sm1, si1, llap, ll1, el, nn = laplace_and_is_scores(y_zm, b1, b2, sig_e, m4, n_is=2048, df_t=5.0, shapes=shs, rng=rng)
-        _, si2, _, _, _, _ = laplace_and_is_scores(y_zm, b1, b2, sig_e, m4, n_is=2048, df_t=5.0, shapes=shs, rng=rng)
-        tm["laplace_is"] += time.time() - t1
-        ess_l.append(el); neg_h.append(nn); lz_l.append(ll1); lz_lm.append(llap)
-        for s in shs:
-            sA["laplace_map"][s][r] = sm1[s]; sB["laplace_map"][s][r] = sm1[s]
-            sA["laplace_is"][s][r] = si1[s]; sB["laplace_is"][s][r] = si2[s]
+    # (E) 3D Method Cross-Check on N=4^3=64, eta=1.0, SNR=5 (R=25) with independent 4-chain flip-free PT-HMC
+    if only_4c_pt or (not summaries_only and not only_3d_pt and not out.get("method_check_3d")):
+        print("\n=== (E) 3D 4^3=64 Independent Flip-Free 4-Chain PT-HMC Method Cross-Check (eta=1.0, SNR=5, R=25) ===")
+        rng = np.random.default_rng(9001)
+        b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sd4); sig_e = math.sqrt(2.0) * sd4 / 5.0
+        R4 = 25
+        skies = []
+        for _ in range(R4):
+            dt = rng.standard_normal((1, m4["d_dim"])) @ m4["L_mat"].T
+            gt = b1 * dt + b2 * (dt**2 - sd4**2); gt -= np.mean(gt, axis=-1, keepdims=True)
+            er = rng.standard_normal((1, m4["N"])); er = (er - np.mean(er, axis=-1, keepdims=True)) * sig_e
+            skies.append((gt + er)[0])
+        nbrs = _correlated_pairs(m4["Pinv"])
+        shs = ("local", "equilateral")
+        m_list = ["laplace_map", "laplace_is", "prior_is", "std_hmc", "bf_smc", "bf_smc_1024", "pt_hmc"]
+        s_ch = {m: {s: np.zeros((4 if m == "pt_hmc" else 2, R4, 4)) for s in shs} for m in m_list}
+        ess_l, ess_p, neg_h, lz_l, lz_lm, lz_p, lz_s, lz_d, faccs = [], [], [], [], [], [], [], [], []
+        lz_pt, lz_pt_v, sw4 = [], [], []
+        tm = {m: 0.0 for m in m_list}
+        for r, y_zm in enumerate(skies):
+            t1 = time.time()
+            sm1, si1, llap, ll1, el, nn = laplace_and_is_scores(y_zm, b1, b2, sig_e, m4, n_is=2048, df_t=5.0, shapes=shs, rng=rng)
+            _, si2, _, _, _, _ = laplace_and_is_scores(y_zm, b1, b2, sig_e, m4, n_is=2048, df_t=5.0, shapes=shs, rng=rng)
+            tm["laplace_is"] += time.time() - t1
+            ess_l.append(el); neg_h.append(nn); lz_l.append(ll1); lz_lm.append(llap)
+            for s in shs:
+                s_ch["laplace_map"][s][0, r] = sm1[s]; s_ch["laplace_map"][s][1, r] = sm1[s]
+                s_ch["laplace_is"][s][0, r] = si1[s]; s_ch["laplace_is"][s][1, r] = si2[s]
 
-        t1 = time.time()
-        p1, lp1, ep = prior_is_scores(y_zm, b1, b2, sig_e, m4, n_is=8192, shapes=shs, rng=rng)
-        p2, _, _ = prior_is_scores(y_zm, b1, b2, sig_e, m4, n_is=8192, shapes=shs, rng=rng)
-        tm["prior_is"] += time.time() - t1
-        ess_p.append(ep); lz_p.append(lp1)
-        for s in shs: sA["prior_is"][s][r] = p1[s]; sB["prior_is"][s][r] = p2[s]
+            t1 = time.time()
+            p1, lp1, ep = prior_is_scores(y_zm, b1, b2, sig_e, m4, n_is=8192, shapes=shs, rng=rng)
+            p2, _, _ = prior_is_scores(y_zm, b1, b2, sig_e, m4, n_is=8192, shapes=shs, rng=rng)
+            tm["prior_is"] += time.time() - t1
+            ess_p.append(ep); lz_p.append(lp1)
+            for s in shs: s_ch["prior_is"][s][0, r] = p1[s]; s_ch["prior_is"][s][1, r] = p2[s]
 
-        t1 = time.time()
-        sm_st, _ = hmc_mcmc_sample(y_zm, b1, b2, sig_e, m4, n_chains=2, n_burn=200, n_steps=400, n_leap=4,
-                                   use_flips=False, init_mode="map", rng=rng)
-        tm["std_hmc"] += time.time() - t1
-        c1 = _scores_from_samples(sm_st[:, 0, :], y_zm, b1, b2, sig_e, m4, shs)
-        c2 = _scores_from_samples(sm_st[:, 1, :], y_zm, b1, b2, sig_e, m4, shs)
-        for s in shs: sA["std_hmc"][s][r] = np.mean(c1[s], axis=0); sB["std_hmc"][s][r] = np.mean(c2[s], axis=0)
+            t1 = time.time()
+            sm_st, _ = hmc_mcmc_sample(y_zm, b1, b2, sig_e, m4, n_chains=2, n_burn=200, n_steps=400, n_leap=4,
+                                       use_flips=False, init_mode="map", rng=rng)
+            tm["std_hmc"] += time.time() - t1
+            c1 = _scores_from_samples(sm_st[:, 0, :], y_zm, b1, b2, sig_e, m4, shs)
+            c2 = _scores_from_samples(sm_st[:, 1, :], y_zm, b1, b2, sig_e, m4, shs)
+            for s in shs: s_ch["std_hmc"][s][0, r] = np.mean(c1[s], 0); s_ch["std_hmc"][s][1, r] = np.mean(c2[s], 0)
 
-        t1 = time.time()
-        d1, z1, dg1 = bf_smc_sample(y_zm, b1, b2, sig_e, m4, n_part=384, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng, nbrs=nbrs)
-        d2, z2, dg2 = bf_smc_sample(y_zm, b1, b2, sig_e, m4, n_part=384, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng, nbrs=nbrs)
-        tm["bf_smc"] += time.time() - t1
-        lz_s.append(0.5 * (z1 + z2)); lz_d.append((z1 - z2) ** 2); faccs.append(0.5 * (dg1["flip_acc"] + dg2["flip_acc"]))
-        c1 = _scores_from_samples(d1, y_zm, b1, b2, sig_e, m4, shs)
-        c2 = _scores_from_samples(d2, y_zm, b1, b2, sig_e, m4, shs)
-        for s in shs: sA["bf_smc"][s][r] = np.mean(c1[s], axis=0); sB["bf_smc"][s][r] = np.mean(c2[s], axis=0)
+            t1 = time.time()
+            d1, z1, dg1 = bf_smc_sample(y_zm, b1, b2, sig_e, m4, n_part=384, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng, nbrs=nbrs)
+            d2, z2, dg2 = bf_smc_sample(y_zm, b1, b2, sig_e, m4, n_part=384, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng, nbrs=nbrs)
+            tm["bf_smc"] += time.time() - t1
+            lz_s.append(0.5 * (z1 + z2)); lz_d.append((z1 - z2) ** 2); faccs.append(0.5 * (dg1["flip_acc"] + dg2["flip_acc"]))
+            c1 = _scores_from_samples(d1, y_zm, b1, b2, sig_e, m4, shs)
+            c2 = _scores_from_samples(d2, y_zm, b1, b2, sig_e, m4, shs)
+            for s in shs: s_ch["bf_smc"][s][0, r] = np.mean(c1[s], 0); s_ch["bf_smc"][s][1, r] = np.mean(c2[s], 0)
 
-    mc3 = {"R": 25, "ess_lap_med": float(np.median(ess_l)), "ess_pri_med": float(np.median(ess_p)),
-           "frac_neg_hess": float(np.mean(np.array(neg_h) > 0)),
-           "lz_lap_bias": float(np.mean(np.array(lz_l) - np.array(lz_s))),
-           "lz_map_bias": float(np.mean(np.array(lz_lm) - np.array(lz_s))),
-           "lz_pri_bias": float(np.mean(np.array(lz_p) - np.array(lz_s))),
-           "smc_lz_split_rmse": float(math.sqrt(np.mean(lz_d)) / math.sqrt(2.0)),
-           "smc_flip_acc": float(np.mean(faccs)), "methods": {}}
-    print(f"  Diagnostics: ESS_lap={mc3['ess_lap_med']:.2f}, ESS_pri={mc3['ess_pri_med']:.2f}, negH={mc3['frac_neg_hess']:.2f}, lz_lap={mc3['lz_lap_bias']:+.2f}, lz_pri={mc3['lz_pri_bias']:+.2f}")
-    for m in m_list:
-        md = {"wall_sec": float(tm[m]), "shapes": {}}
-        for s in shs:
-            A, B = sA[m][s], sB[m][s]
-            Ar, Br = sA["bf_smc"][s], sB["bf_smc"][s]
-            F = np.mean(0.5 * (A[:, :, None] * B[:, None, :] + B[:, :, None] * A[:, None, :]), axis=0)
-            Fr = np.mean(0.5 * (Ar[:, :, None] * Br[:, None, :] + Br[:, :, None] * Ar[:, None, :]), axis=0)
-            dr = np.sqrt(np.maximum(np.diag(Fr), 1e-30))
-            sf = _sig_f(F); sfr = _sig_f(Fr)
-            md["shapes"][s] = {
-                "sig_f": sf, "sig_f_ratio_ref": float(sf / sfr) if math.isfinite(sf) else float("nan"),
-                "rel_F_fro_err": float(np.linalg.norm((F - Fr) / np.outer(dr, dr))),
-            }
-        mc3["methods"][m] = md
-        print(f"    {m:11s} [{tm[m]:5.1f}s] | loc sig/ref={md['shapes']['local']['sig_f_ratio_ref']:.3f} Fro={md['shapes']['local']['rel_F_fro_err']:.3f} "
-              f"| eq sig/ref={md['shapes']['equilateral']['sig_f_ratio_ref']:.3f} Fro={md['shapes']['equilateral']['rel_F_fro_err']:.3f}")
-    out["method_check_3d"] = mc3
+            t1 = time.time()
+            d1, _, _ = bf_smc_sample(y_zm, b1, b2, sig_e, m4, n_part=1024, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng, nbrs=nbrs)
+            d2, _, _ = bf_smc_sample(y_zm, b1, b2, sig_e, m4, n_part=1024, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng, nbrs=nbrs)
+            tm["bf_smc_1024"] += time.time() - t1
+            c1 = _scores_from_samples(d1, y_zm, b1, b2, sig_e, m4, shs)
+            c2 = _scores_from_samples(d2, y_zm, b1, b2, sig_e, m4, shs)
+            for s in shs: s_ch["bf_smc_1024"][s][0, r] = np.mean(c1[s], 0); s_ch["bf_smc_1024"][s][1, r] = np.mean(c2[s], 0)
 
-    os.makedirs("submission/PC-007010/data", exist_ok=True)
-    with open("submission/PC-007010/data/exp4_3d_colored.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-007010/data/exp4_3d_colored.json in {time.time()-t0:.1f}s")
+            t1 = time.time()
+            s_pt, z_pt, d_pt = pt_hmc_sample(y_zm, b1, b2, sig_e, m4, n_chains=4, n_temps=32, n_burn=400, n_steps=1600, n_leap=4, beta_min=5e-4, rng=rng)
+            tm["pt_hmc"] += time.time() - t1
+            lz_pt.append(float(np.mean(z_pt))); lz_pt_v.append(float(np.var(z_pt, ddof=1))); sw4.append(d_pt["swap_acc"])
+            for ci in range(4):
+                cc = _scores_from_samples(s_pt[:, ci, :], y_zm, b1, b2, sig_e, m4, shs)
+                for s in shs: s_ch["pt_hmc"][s][ci, r] = np.mean(cc[s], 0)
+
+        def _ustat4(S):
+            C = S.shape[0]; Ss = np.sum(S, 0)
+            F = ((Ss.T @ Ss) / R4 - sum((S[c].T @ S[c]) / R4 for c in range(C))) / (C * (C - 1.0))
+            return 0.5 * (F + F.T)
+
+        lz_pt_a = np.array(lz_pt)
+        mc3 = {"R": R4, "primary_ref": "pt_hmc",
+               "pt_swap_acc": float(np.mean(sw4)),
+               "pt_lz_split_rmse": float(math.sqrt(np.mean(lz_pt_v))),
+               "ess_lap_med": float(np.median(ess_l)), "ess_pri_med": float(np.median(ess_p)),
+               "frac_neg_hess": float(np.mean(np.array(neg_h) > 0)),
+               "lz_lap_bias": float(np.mean(np.array(lz_l) - lz_pt_a)),
+               "lz_map_bias": float(np.mean(np.array(lz_lm) - lz_pt_a)),
+               "lz_pri_bias": float(np.mean(np.array(lz_p) - lz_pt_a)),
+               "lz_smc_bias_vs_pt": float(np.mean(np.array(lz_s) - lz_pt_a)),
+               "lz_smc_rmse_vs_pt": float(np.sqrt(np.mean((np.array(lz_s) - lz_pt_a) ** 2))),
+               "smc_lz_split_rmse": float(math.sqrt(np.mean(lz_d)) / math.sqrt(2.0)),
+               "smc_flip_acc": float(np.mean(faccs)), "methods": {}}
+        print(f"  PT-HMC(4ch, swap={mc3['pt_swap_acc']:.3f}, lz_sp={mc3['pt_lz_split_rmse']:.3f}) | "
+              f"dlnZ vs PT: bf_smc={mc3['lz_smc_bias_vs_pt']:+.3f}(rmse={mc3['lz_smc_rmse_vs_pt']:.3f}), lap_is={mc3['lz_lap_bias']:+.2f}, map={mc3['lz_map_bias']:+.2f}, pri={mc3['lz_pri_bias']:+.2f}")
+        for m in m_list:
+            md = {"wall_sec": float(tm[m]), "shapes": {}}
+            for s in shs:
+                F = _ustat4(s_ch[m][s]); Fr = _ustat4(s_ch["pt_hmc"][s])
+                dr = np.sqrt(np.maximum(np.diag(Fr), 1e-30))
+                sf = _sig_f(F); sfr = _sig_f(Fr)
+                md["shapes"][s] = {
+                    "sig_f": sf, "sig_f_ratio_ref": float(sf / sfr) if math.isfinite(sf) else float("nan"),
+                    "rel_F_fro_err": float(np.linalg.norm((F - Fr) / np.outer(dr, dr))),
+                }
+            mc3["methods"][m] = md
+            print(f"    {m:11s} [{tm[m]:5.1f}s] | loc sig/ref={md['shapes']['local']['sig_f_ratio_ref']:.3f} Fro={md['shapes']['local']['rel_F_fro_err']:.3f} "
+                  f"| eq sig/ref={md['shapes']['equilateral']['sig_f_ratio_ref']:.3f} Fro={md['shapes']['equilateral']['rel_F_fro_err']:.3f}")
+        out["method_check_3d"] = mc3
+        _save()
+
+    # (F) Independent flip-free 4-chain PT-HMC ground-truth validation on 3D 3^3 = 27 (eta=1.0, SNR=5, R=40)
+    if "--run-3d-pt" in sys.argv or (not summaries_only and not only_4c_pt and not out.get("method_check_3d_3c_pt")):
+        print("\n=== (F) 3D 3^3=27 Independent Flip-Free 4-Chain PT-HMC Cross-Check (eta=1.0, SNR=5, R=40) ===")
+        L3 = math.pi * 3 / 0.35
+        m3 = build_grid_model(3, 3, L=L3, spectrum="lcdm")
+        sd3 = m3["sigma_d"]
+        b1_3 = 1.0; b2_3 = 1.0 / (math.sqrt(2.0) * sd3); sig_e_3 = math.sqrt(2.0) * sd3 / 5.0
+        R3 = 40
+        rng3 = np.random.default_rng(9301)
+        skies3 = []
+        for _ in range(R3):
+            dt = rng3.standard_normal((1, m3["d_dim"])) @ m3["L_mat"].T
+            gt = b1_3 * dt + b2_3 * (dt**2 - sd3**2); gt -= np.mean(gt, axis=-1, keepdims=True)
+            er = rng3.standard_normal((1, m3["N"])); er = (er - np.mean(er, axis=-1, keepdims=True)) * sig_e_3
+            skies3.append((gt + er)[0])
+        nbrs3 = _correlated_pairs(m3["Pinv"])
+        shs = ("local", "equilateral")
+        m_list3 = ["laplace_map", "laplace_is", "std_hmc", "bf_smc", "bf_smc_1024", "pt_hmc"]
+        s_ch = {m: {s: np.zeros((4 if m == "pt_hmc" else 2, R3, 4)) for s in shs} for m in m_list3}
+        tm3 = {m: 0.0 for m in m_list3}
+        lz_pt, lz_pt_v, lz_sm, lz_sm_d, lz_li, lz_lm = [], [], [], [], [], []
+        sw3, fa3 = [], []
+        for r, y_zm in enumerate(skies3):
+            t1 = time.time()
+            sm1, si1, llap, ll1, _, _ = laplace_and_is_scores(y_zm, b1_3, b2_3, sig_e_3, m3, n_is=2048, df_t=5.0, shapes=shs, rng=rng3)
+            _, si2, _, _, _, _ = laplace_and_is_scores(y_zm, b1_3, b2_3, sig_e_3, m3, n_is=2048, df_t=5.0, shapes=shs, rng=rng3)
+            tm3["laplace_is"] += time.time() - t1
+            lz_li.append(ll1); lz_lm.append(llap)
+            for s in shs:
+                s_ch["laplace_map"][s][0, r] = sm1[s]; s_ch["laplace_map"][s][1, r] = sm1[s]
+                s_ch["laplace_is"][s][0, r] = si1[s]; s_ch["laplace_is"][s][1, r] = si2[s]
+
+            t1 = time.time()
+            sm_st, _ = hmc_mcmc_sample(y_zm, b1_3, b2_3, sig_e_3, m3, n_chains=2, n_burn=200, n_steps=400, n_leap=4,
+                                       use_flips=False, init_mode="map", rng=rng3)
+            tm3["std_hmc"] += time.time() - t1
+            c1 = _scores_from_samples(sm_st[:, 0, :], y_zm, b1_3, b2_3, sig_e_3, m3, shs)
+            c2 = _scores_from_samples(sm_st[:, 1, :], y_zm, b1_3, b2_3, sig_e_3, m3, shs)
+            for s in shs: s_ch["std_hmc"][s][0, r] = np.mean(c1[s], 0); s_ch["std_hmc"][s][1, r] = np.mean(c2[s], 0)
+
+            t1 = time.time()
+            d1, z1, dg1 = bf_smc_sample(y_zm, b1_3, b2_3, sig_e_3, m3, n_part=384, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng3, nbrs=nbrs3)
+            d2, z2, dg2 = bf_smc_sample(y_zm, b1_3, b2_3, sig_e_3, m3, n_part=384, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng3, nbrs=nbrs3)
+            tm3["bf_smc"] += time.time() - t1
+            lz_sm.append(0.5 * (z1 + z2)); lz_sm_d.append((z1 - z2) ** 2); fa3.append(0.5 * (dg1["flip_acc"] + dg2["flip_acc"]))
+            c1 = _scores_from_samples(d1, y_zm, b1_3, b2_3, sig_e_3, m3, shs)
+            c2 = _scores_from_samples(d2, y_zm, b1_3, b2_3, sig_e_3, m3, shs)
+            for s in shs: s_ch["bf_smc"][s][0, r] = np.mean(c1[s], 0); s_ch["bf_smc"][s][1, r] = np.mean(c2[s], 0)
+
+            t1 = time.time()
+            d1, _, _ = bf_smc_sample(y_zm, b1_3, b2_3, sig_e_3, m3, n_part=1024, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng3, nbrs=nbrs3)
+            d2, _, _ = bf_smc_sample(y_zm, b1_3, b2_3, sig_e_3, m3, n_part=1024, ess_target=0.55, n_hmc=2, n_leap=4, use_flips=True, rng=rng3, nbrs=nbrs3)
+            tm3["bf_smc_1024"] += time.time() - t1
+            c1 = _scores_from_samples(d1, y_zm, b1_3, b2_3, sig_e_3, m3, shs)
+            c2 = _scores_from_samples(d2, y_zm, b1_3, b2_3, sig_e_3, m3, shs)
+            for s in shs: s_ch["bf_smc_1024"][s][0, r] = np.mean(c1[s], 0); s_ch["bf_smc_1024"][s][1, r] = np.mean(c2[s], 0)
+
+            t1 = time.time()
+            s_pt, z_pt, d_pt = pt_hmc_sample(y_zm, b1_3, b2_3, sig_e_3, m3, n_chains=4, n_temps=24, n_burn=400, n_steps=1800, n_leap=4, beta_min=1e-3, rng=rng3)
+            tm3["pt_hmc"] += time.time() - t1
+            lz_pt.append(float(np.mean(z_pt))); lz_pt_v.append(float(np.var(z_pt, ddof=1))); sw3.append(d_pt["swap_acc"])
+            for ci in range(4):
+                cc = _scores_from_samples(s_pt[:, ci, :], y_zm, b1_3, b2_3, sig_e_3, m3, shs)
+                for s in shs: s_ch["pt_hmc"][s][ci, r] = np.mean(cc[s], 0)
+
+        def _ustat(S):
+            C = S.shape[0]; Ss = np.sum(S, 0)
+            F = ((Ss.T @ Ss) / R3 - sum((S[c].T @ S[c]) / R3 for c in range(C))) / (C * (C - 1.0))
+            return 0.5 * (F + F.T)
+
+        lz_pt_a = np.array(lz_pt)
+        mc3c = {
+            "N_side": 3, "N": 27, "R": R3, "primary_ref": "pt_hmc",
+            "pt_swap_acc": float(np.mean(sw3)),
+            "pt_lz_split_rmse": float(math.sqrt(np.mean(lz_pt_v))),
+            "bf_smc_flip_acc": float(np.mean(fa3)),
+            "bf_smc_lz_split_rmse": float(math.sqrt(np.mean(lz_sm_d)) / math.sqrt(2.0)),
+            "bf_smc_lz_bias_vs_pt": float(np.mean(np.array(lz_sm) - lz_pt_a)),
+            "bf_smc_lz_rmse_vs_pt": float(np.sqrt(np.mean((np.array(lz_sm) - lz_pt_a) ** 2))),
+            "lap_is_lz_bias_vs_pt": float(np.mean(np.array(lz_li) - lz_pt_a)),
+            "lap_map_lz_bias_vs_pt": float(np.mean(np.array(lz_lm) - lz_pt_a)),
+            "methods": {},
+        }
+        print(f"  PT-HMC(4ch, swap={mc3c['pt_swap_acc']:.3f}, lz_sp={mc3c['pt_lz_split_rmse']:.3f}) | "
+              f"BF-SMC dlnZ vs PT={mc3c['bf_smc_lz_bias_vs_pt']:+.3f} (rmse={mc3c['bf_smc_lz_rmse_vs_pt']:.3f}), lap_is={mc3c['lap_is_lz_bias_vs_pt']:+.2f}")
+        for m in m_list3:
+            md = {"wall_sec": float(tm3[m]), "shapes": {}}
+            for s in shs:
+                F = _ustat(s_ch[m][s]); Fr = _ustat(s_ch["pt_hmc"][s])
+                dr = np.sqrt(np.maximum(np.diag(Fr), 1e-30))
+                sf = _sig_f(F); sfr = _sig_f(Fr)
+                md["shapes"][s] = {
+                    "sig_f": sf, "sig_f_ratio_ref": float(sf / sfr) if math.isfinite(sf) else float("nan"),
+                    "rel_F_fro_err": float(np.linalg.norm((F - Fr) / np.outer(dr, dr))),
+                }
+            mc3c["methods"][m] = md
+            print(f"    {m:11s} [{tm3[m]:5.1f}s] | loc sig/ref={md['shapes']['local']['sig_f_ratio_ref']:.3f} Fro={md['shapes']['local']['rel_F_fro_err']:.3f} "
+                  f"| eq sig/ref={md['shapes']['equilateral']['sig_f_ratio_ref']:.3f} Fro={md['shapes']['equilateral']['rel_F_fro_err']:.3f}")
+        out["method_check_3d_3c_pt"] = mc3c
+        _save()
+
+    print(f"\nSaved {out_path} in {time.time()-t0:.1f}s")
 
 
 if __name__ == "__main__":
