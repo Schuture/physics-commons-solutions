@@ -1,0 +1,7 @@
+# PC-3159: PVI structures and ion-scale waves in near-Sun wind: PSP conditional heating budget and 2D3V hybrid-PIC current-sheet tests
+
+In 1,427 PSP intervals of 224 s (13.3-24.6 R_sun), the strictly left-hand wave fraction anti-correlates with sub-ion kurtosis (Spearman rho=-0.525, -0.235, -0.260 in sub-Alfvénic imbalanced, super-Alfvénic imbalanced and low-cross-helicity wind), and PVI>3 regions fill 1.04-1.27% of the volume but carry 24.2-31.6% of the model-estimated stochastic heating Q_SH (not Parseval-calibrated). In 2D3V hybrid-PIC with an imposed double force-free current sheet and fluid electrons (beta=0.3, dB_w/B0=0.30), parallel ion-cyclotron waves broaden the sheet (w_late/w0=2.30, versus 1.74 for oblique kinetic Alfvén waves of matched total energy) and change ln(mu) by +0.431 inside PVI>3 versus +0.194 outside (+0.159 versus +0.180 for the kinetic Alfvén waves).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3159
+
+Limits: The PSP wave results are correlational; single bi-Maxwellian proton moments merge core and beam, signed cascade-rate confidence intervals often span zero, and absolute Q_SH varies 18-39x with amplitude calibration. The simulations are idealized 2D3V with no electron kinetics or minor ions; several quantities shift between 128^2 and 256^2 grids (e.g. the ion-cyclotron resonant-band field-particle share inside PVI>3 falls from 16.4% to 6.2%).
