@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Exact rational verification of all exponent inequalities and small numerical
-sanity checks for the proof in submission/PC-007266/solution.md.
+sanity checks for the proof in solution.md.
 
 Run with:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  TMPDIR=./.tmp/PC-007266 python3 submission/PC-007266/verify_exponents.py
+  python3 verify_exponents.py
 """
 from fractions import Fraction
 import itertools

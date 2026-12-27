@@ -186,7 +186,7 @@ where $e_k(K) := \sqrt{A_k(K)^2 - B_k^2}$ (well-defined below).
 4. $|A_k(K) - e_k(K) - C_k| \le C N^{2\kappa}|k|^{-2}$ *for all $k \neq 0$, and*
    $$|E_{\mathrm{ref}}(K) - E_{\mathrm{ref}}(\infty)| \le C \frac{N^{3\kappa}}{K}, \qquad |E_{\mathrm{ref}}(\infty) - 4\pi \mathfrak{a} N^{1+\kappa}| \le C N^{5\kappa/2}.$$
 
-*Proof.* (1) Immediate from Lemma 2.1(4) and $N/L = N^\kappa$. By Lemma 2.5, $|B_k - 8\pi\mathfrak{a}N^\kappa| \le C_1 N^{2\kappa-1}(1+|k|)$ and $|4\sigma_k - 16\pi\mathfrak{a}N^\kappa| \le C_1 N^{2\kappa-1}(1+|k|)$ (and $|2\sigma_0 - 8\pi\mathfrak{a}N^\kappa| \le C_1 N^{2\kappa-1}$). For $0 < |k| < K$: $A_k - |B_k| \ge |k|^2 - 2C_1 N^{2\kappa-1}(1+|k|) \ge \frac{1}{2}|k|^2$ (for large $N$, since $|k|\ge 2\pi$ and $2\kappa-1 < 0$), and $A_k + |B_k| \ge \frac{1}{2}|k|^2 + 8\pi\mathfrak{a}N^\kappa$. For $|k| \ge K \ge K_0 N^{\kappa/2}$: choosing $K_0^2 \ge 14\|V\|_1$, we have $A_k - |B_k| \ge |k|^2 - 3\|V\|_1 N^\kappa \ge \frac{1}{2}|k|^2$ and $A_k + |B_k| \ge \frac{1}{2}|k|^2$.
+*Proof.* (1) Immediate from Lemma 2.1(4) and $N/L = N^\kappa$. By Lemma 2.5, $|B_k - 8\pi\mathfrak{a}N^\kappa| \le C_1 N^{2\kappa-1}(1+|k|)$ (hence also $\bigl||B_k| - 8\pi\mathfrak{a}N^\kappa\bigr| \le C_1 N^{2\kappa-1}(1+|k|)$ by the reverse triangle inequality) and $|4\sigma_k - 16\pi\mathfrak{a}N^\kappa| \le C_1 N^{2\kappa-1}(1+|k|)$ (and $|2\sigma_0 - 8\pi\mathfrak{a}N^\kappa| \le C_1 N^{2\kappa-1}$). For $0 < |k| < K$: $A_k - |B_k| \ge |k|^2 - 2C_1 N^{2\kappa-1}(1+|k|) \ge \frac{1}{2}|k|^2$ (for large $N$, since $|k|\ge 2\pi$ and $2\kappa-1 < 0$), and $A_k + |B_k| \ge \frac{1}{2}|k|^2 + 8\pi\mathfrak{a}N^\kappa$. For $|k| \ge K \ge K_0 N^{\kappa/2}$: choosing $K_0^2 \ge 14\|V\|_1$, we have $A_k - |B_k| \ge |k|^2 - 3\|V\|_1 N^\kappa \ge \frac{1}{2}|k|^2$ and $A_k + |B_k| \ge \frac{1}{2}|k|^2$.
 
 (2) Follows immediately from $e_k = \sqrt{(A_k - |B_k|)(A_k + |B_k|)}$ and the two-sided bounds just proved (since $|k|^2 \ge c(|k|^2 + N^\kappa)$ when $|k| \ge K_0 N^{\kappa/2}$, and $|k| \ge 2\pi > 1$). For $|k| \le N^{\kappa/2}$, $e_k \ge c N^{\kappa/2}|k| \ge c N^{\kappa/2}|k|^{1-\delta}$; for $|k| > N^{\kappa/2}$, $e_k \ge c|k|^2 \ge c|k|^{1+\delta}|k|^{1-\delta} \ge c N^{\kappa/2}|k|^{1-\delta}$.
 
@@ -391,7 +391,7 @@ Now start from (2.3) (dropping the non-negative $\pi_{\mathcal{H}} V_L \pi_{\mat
 $$\left|\langle\Theta_0, \sum_{i=1}^4 \mathcal{E}_i\Theta_0\rangle\right| \le C_2 N^{\eta_1}\langle\Theta_0, \sum_{k\neq 0}|k|^{1-2\delta} b_k^\dagger b_k\Theta_0\rangle + C_2 N^{\eta_2}\langle\Theta_0, \widetilde{\mathcal{N}}\Theta_0\rangle + C_2 N^{\eta_3},$$
 where (checking every single exponent in `verify_exponents.py`):
 - $\eta_1 = \frac{5}{2}\kappa + 2\delta + \lambda_0 - 1 = \frac{37}{6}\kappa + 2\delta + \varepsilon - 1 < \frac{\kappa}{2}$ (since $\frac{17}{3}\kappa + 2\delta + \varepsilon < 1$);
-- $\eta_2 = \max\bigl\{\frac{11}{2}\kappa + 2\delta - 1,\, \frac{5}{2}\kappa + \frac{\lambda_0 - 1}{2} + 0,\, \frac{13}{4}\kappa - \frac{1}{2},\, \frac{5}{2}\kappa + \lambda - 1,\, \frac{3}{2}\kappa + \lambda_0 - 1,\, \frac{7}{2}\kappa + \lambda_0 - 1,\, \frac{7}{2}\kappa + 2\lambda - 2,\, \frac{11}{2}\kappa - 1,\, \frac{11}{2}\kappa + \lambda - 2\bigr\} < \frac{\kappa}{2}$ (with the $\sqrt{\log N}$ factor from Lemma 3.3(1) absorbed into the strict power gap $\frac{\kappa}{2} - \eta_2 > 0$, since $\frac{5}{2}\kappa + \frac{\lambda_0 - 1}{2} = \frac{13}{3}\kappa + \frac{\varepsilon}{2} - \frac{1}{2} < \frac{\kappa}{2} \iff \frac{23}{6}\kappa + \frac{\varepsilon}{2} < \frac{1}{2}$);
+- $\eta_2 = \max\bigl\{\frac{11}{2}\kappa + 2\delta - 1,\, \frac{5}{2}\kappa + \frac{\lambda_0 - 1}{2},\, \frac{13}{4}\kappa - \frac{1}{2},\, \frac{5}{2}\kappa + \lambda - 1,\, \frac{3}{2}\kappa + \lambda_0 - 1,\, \frac{7}{2}\kappa + \lambda_0 - 1,\, \frac{7}{2}\kappa + 2\lambda - 2,\, \frac{11}{2}\kappa - 1,\, \frac{11}{2}\kappa + \lambda - 2\bigr\} < \frac{\kappa}{2}$ (with the $\sqrt{\log N}$ factor from Lemma 3.3(1) absorbed into the strict power gap $\frac{\kappa}{2} - \eta_2 > 0$, since $\frac{5}{2}\kappa + \frac{\lambda_0 - 1}{2} = \frac{13}{3}\kappa + \frac{\varepsilon}{2} - \frac{1}{2} < \frac{\kappa}{2} \iff \frac{23}{6}\kappa + \frac{\varepsilon}{2} < \frac{1}{2}$);
 - $\eta_3 = \max\bigl\{\frac{11}{2}\kappa + 2\delta - 1,\, \frac{5}{2}\kappa + \frac{\lambda_0 - 1}{2},\, \frac{13}{4}\kappa - \frac{1}{2},\, \frac{7}{2}\kappa + \lambda - 1,\, \frac{5}{2}\kappa + \lambda_0 - 1,\, \frac{9}{2}\kappa + \lambda_0 - 1,\, \frac{9}{2}\kappa + 2\lambda - 2,\, \frac{11}{2}\kappa - 1,\, \frac{11}{2}\kappa + \lambda - 2\bigr\} < \frac{\kappa}{2}$ (note $\frac{9}{2}\kappa + \lambda_0 - 1 = \frac{49}{6}\kappa + \varepsilon - 1 < \frac{\kappa}{2} \iff \frac{23}{3}\kappa + \varepsilon < 1$, and $\sqrt{\log N}$ is absorbed by the strict power gap!).
 
 Since $\widetilde{\mathcal{N}} \le \sum_{k\neq 0}|k|^{1-2\delta} b_k^\dagger b_k$, combining with (4.1) gives, for all sufficiently large $N$,
@@ -434,7 +434,7 @@ $$\|(\widetilde{\mathbb{N}}+1)^{s/2}\sum_{p\neq 0, k}\sqrt{N} f_{p,k}\mathfrak{b
 - For $w_k = |k|^{1-2\delta}, s = 1$: note $\alpha_\delta := \sup_p \sum_{k\neq 0}|k|^{1-2\delta} N f_{p,k}^2 \le C_\delta N^{2\kappa-1}$ and $\sum_{k\neq 0}|k|^{1-2\delta}\nu_k^2 \le C_\delta N^{2\kappa}$ (Lemma 2.6(3)), giving $C_\delta N^{7\kappa/2-1}\langle\psi, (\widetilde{\mathbb{N}}+1)^4\mathcal{K}_\delta\psi\rangle + C_\delta N^{7\kappa/2-1}\langle\psi, (\widetilde{\mathbb{N}}+1)^3\psi\rangle + C_\delta N^{4\kappa-1}\langle\psi, (\widetilde{\mathbb{N}}+1)^3\psi\rangle$.
 - For $w_k = |k|^2, s = 0$: note $\sup_p \sum_{k\neq 0}|k|^2 N f_{p,k}^2 \le 4\|V\|_1 N^\kappa$ (Lemma 2.2) and $\sum_{k\neq 0}|k|^2\nu_k^2 \le C N^{1+\kappa}$, giving $C N^{7\kappa/2-1}\langle\psi, \mathbb{K}_{\mathfrak{b}}(\widetilde{\mathbb{N}}+1)^3\psi\rangle + C N^{5\kappa/2}\langle\psi, (\widetilde{\mathbb{N}}+1)^2\psi\rangle + C N^{3\kappa}\langle\psi, (\widetilde{\mathbb{N}}+1)^2\psi\rangle$.
 
-(2) Using the explicit pair-mode product formula for $\Gamma_1$, set $t := \frac{1}{8(\|\nu\|_\infty^2 + 1)} \ge c N^{-\kappa/2}$. Since $\alpha_k^2 = \frac{\nu_k^2}{1+\nu_k^2}$, $\gamma_k^{-2} = \frac{1}{1+\nu_k^2}$, and $0 \le (e^{2t}-1)\nu_k^2 \le 4t\nu_k^2 \le 1/2$, each unordered pair $\{k, -k\}$ satisfies
+(2) Using the explicit pair-mode product formula for $\Gamma_1$, set $t := \frac{1}{8(\|\nu\|_\infty^2 + 1)}$. By Lemma 2.6(3), $\|\nu\|_\infty^2 \le C N^{\kappa/2}$, while at $k_0 = (2\pi, 0, 0)$ Lemma 2.5 gives $A_{k_0} = 8\pi\mathfrak{a}N^\kappa + O(1)$ and $e_{k_0} = 8\pi^{3/2}\mathfrak{a}^{1/2}N^{\kappa/2} + o(N^{\kappa/2})$, so $\|\nu\|_\infty^2 \ge \nu_{k_0}^2 = \frac{A_{k_0} - e_{k_0}}{2e_{k_0}} \ge c' N^{\kappa/2}$ for large $N$; hence $c N^{-\kappa/2} \le t \le C N^{-\kappa/2}$. Since $\alpha_k^2 = \frac{\nu_k^2}{1+\nu_k^2}$, $\gamma_k^{-2} = \frac{1}{1+\nu_k^2}$, and $0 \le (e^{2t}-1)\nu_k^2 \le 4t\nu_k^2 \le 1/2$, each unordered pair $\{k, -k\}$ satisfies
 $$\sum_{n=0}^\infty \gamma_k^{-2} e^{2tn}\alpha_k^{2n} = \frac{1}{1 - (e^{2t}-1)\nu_k^2} \le 1 + 8t\nu_k^2 \le e^{8t\nu_k^2}, \qquad \sum_{n=0}^\infty n\gamma_k^{-2} e^{2tn}\alpha_k^{2n} = \frac{e^{2t}\nu_k^2}{(1-(e^{2t}-1)\nu_k^2)^2} \le 8\nu_k^2.$$
 Multiplying over all pairs gives $\langle\Gamma_1, e^{t\mathbb{N}}\Gamma_1\rangle \le \exp(4t\sum_{k\neq 0}\nu_k^2) \le e^{C N^\kappa}$ and $\langle\Gamma_1, e^{t\mathbb{N}}\mathbb{K}_0\Gamma_1\rangle \le 8(\sum_{k\neq 0}|k|^2\nu_k^2)e^{C N^\kappa} \le C N^{1+\kappa} e^{C N^\kappa}$ (Lemma 2.6(3)). Since $(\mathbb{N}+1)^r \le C_r t^{-r} e^{\frac{t}{2}\mathbb{N}}$ and $\mathbb{N}, \mathbb{K}_0, \chi_\delta$ commute, Markov's inequality on $1-\chi_\delta = \mathbf{1}_{\mathbb{N}>N^{3\kappa/2+\delta_{\mathrm{ub}}}}$ gives, for every $r \ge 0$,
 $$\langle(1-\chi_\delta)\Gamma_1, (\mathbb{N}+1)^r(\mathbb{K}_0+1)(1-\chi_\delta)\Gamma_1\rangle \le C_r N^{(r/2+1)\kappa+1}\exp\bigl(C N^\kappa - \tfrac{t}{2}N^{3\kappa/2+\delta_{\mathrm{ub}}}\bigr) \le C_{r, M'} N^{-M'}$$
@@ -517,7 +517,7 @@ Collecting all terms completes the proof. $\square$
 *Proof of Proposition 5.1.* Evaluate (2.3) (with $K = \infty$) on the normalized state $\Psi_1 = Z_1^{-1} U_N^*(1-G)\phi \in H^1_s(\Lambda^N) \cap \mathcal{F}^+_{N/2}$ ($Z_1 \ge 1/2$ by Lemma 5.2(2)). (Infinite-sum rearrangements of $\mathcal{E}_{\mathrm{log}}$ and $\mathcal{E}_{\mathrm{odd}}$ on $\psi = (1-G)\phi$ are justified by introducing a finite momentum cutoff $M_{\mathrm{cut}} \to \infty$, since Lemmas 3.2(2)–3.3(2) are uniform in $M_{\mathrm{cut}}$, $\|Y_2\|_2 < \infty$, and $\phi, G\phi \in \mathcal{D}(\mathbb{K}_{\mathfrak{b}}^{1/2}(\widetilde{\mathbb{N}}+1)^m)$ for all $m \ge 0$ by Lemma 5.2(1)–(2); likewise, the identity (2.3) holds directly on $H^1_s(\Lambda^N)$ by Lemma 2.3 and the absolute convergence of the commutator and Bogoliubov sums on $\mathcal{F}^+_{N/2}\cap H^1_s(\Lambda^N)$.) By Lemmas 5.3 and 5.4, the kinetic and potential terms contribute at most $C(N^{13\kappa/2-1} + N^{4\kappa-1}\log N + N^{4\kappa+\delta_s-1} + N^{9\kappa/2-2}) \le C N^{\kappa/2}$ (verified in `verify_exponents.py` for all $\kappa \in (0, 3/23)$).
 
 For the error terms $\mathcal{E}_1, \mathcal{E}_2, \mathcal{E}_3, \mathcal{E}_4$ evaluated on $\psi = (1-G)\phi \in \mathcal{F}_+^{\le N/2}$:
-- For $\mathcal{E}_{\mathrm{log}}$, Lemma 3.2(2) gives $\pm U_N\mathcal{E}_{\mathrm{log}}U_N^*\big|_{\mathcal{F}_+^{\le N/2}} \le \mathcal{B} := C(N^{4\kappa+2\delta-1}(\widetilde{\mathbb{N}}+1)\mathcal{K}_\delta + N^{11\kappa/2+2\delta-1}(\widetilde{\mathbb{N}}+1))$. Since $\mathcal{B} \pm A \ge 0$ implies $|\langle u, A v\rangle| \le \langle u, \mathcal{B} u\rangle^{1/2}\langle v, \mathcal{B} v\rangle^{1/2}$ (take $\langle tu \pm e^{i\theta}v, (\mathcal{B}\mp A)(tu \pm e^{i\theta}v)\rangle \ge 0$, add, and optimize over $t>0$), we have $|\langle(1-G)\phi, U_N\mathcal{E}_{\mathrm{log}}U_N^*(1-G)\phi\rangle| \le 2\langle\phi, \mathcal{B}\phi\rangle + 2\langle G\phi, \mathcal{B} G\phi\rangle$. By Lemma 5.2(1)–(2) (noting $\mathcal{K}_\delta\Gamma_1 = 0$ and $\mathcal{K}_\delta \le C N^{\kappa/2}\mathbb{K}_{\mathfrak{b}}$), $\langle\phi, (\widetilde{\mathbb{N}}+1)\mathcal{K}_\delta\phi\rangle \le C N^{-10}$ and $\langle G\phi, (\widetilde{\mathbb{N}}+1)\mathcal{K}_\delta G\phi\rangle \le C_\delta N^{7\kappa/2-1}\langle\phi, (\widetilde{\mathbb{N}}+1)^4\mathcal{K}_\delta\phi\rangle + C_\delta N^{4\kappa-1}\langle\phi, (\widetilde{\mathbb{N}}+1)^3\phi\rangle \le C_\delta N^{4\kappa-1}$. Hence $|\langle\Psi_1, \mathcal{E}_{\mathrm{log}}\Psi_1\rangle| \le C_\delta(N^{11\kappa/2+2\delta-1} + N^{8\kappa+2\delta-2}) \le C N^{\kappa/2}$.
+- For $\mathcal{E}_{\mathrm{log}}$, Lemma 3.2(2) gives $\pm U_N\mathcal{E}_{\mathrm{log}}U_N^*\big|_{\mathcal{F}_+^{\le N/2}} \le \mathcal{B} := C(N^{4\kappa+2\delta-1}(\widetilde{\mathbb{N}}+1)\mathcal{K}_\delta + N^{11\kappa/2+2\delta-1}(\widetilde{\mathbb{N}}+1))$. Since $\mathcal{B} \pm A \ge 0$ implies $|\langle u, A v\rangle| \le \langle u, \mathcal{B} u\rangle^{1/2}\langle v, \mathcal{B} v\rangle^{1/2}$ (take $\langle tu \pm e^{i\theta}v, (\mathcal{B}\mp A)(tu \pm e^{i\theta}v)\rangle \ge 0$, add, and optimize over $t>0$), we have $|\langle(1-G)\phi, U_N\mathcal{E}_{\mathrm{log}}U_N^*(1-G)\phi\rangle| \le 2\langle\phi, \mathcal{B}\phi\rangle + 2\langle G\phi, \mathcal{B} G\phi\rangle$. By Lemma 5.2(1)–(2) (noting $\mathcal{K}_\delta\Gamma_1 = 0$ and $\mathcal{K}_\delta \le C N^{\kappa/2}\mathbb{K}_{\mathfrak{b}}$), $\langle\phi, (\widetilde{\mathbb{N}}+1)\mathcal{K}_\delta\phi\rangle \le C N^{-10}$ and $\langle G\phi, (\widetilde{\mathbb{N}}+1)\mathcal{K}_\delta G\phi\rangle \le C_\delta N^{7\kappa/2-1}\langle\phi, (\widetilde{\mathbb{N}}+1)^4\mathcal{K}_\delta\phi\rangle + C_\delta N^{4\kappa-1}\langle\phi, (\widetilde{\mathbb{N}}+1)^3\phi\rangle \le C_\delta N^{4\kappa-1}$. Hence $|\langle\Psi_1, \mathcal{E}_{\mathrm{log}}\Psi_1\rangle| \le C_\delta(N^{11\kappa/2+2\delta-1} + N^{9\kappa+2\delta-2} + N^{8\kappa+2\delta-2}) \le C N^{\kappa/2}$.
 - For $\mathcal{E}_{\mathrm{odd}}$, Lemma 3.3(2) and Lemma 5.2(1)–(2) give $|\langle\Psi_1, \mathcal{E}_{\mathrm{odd}}\Psi_1\rangle| \le C N^{13\kappa/4-1/2}\sqrt{\log N}\,\langle\psi, (\widetilde{\mathbb{N}}+1)^2\psi\rangle \le C N^{13\kappa/4-1/2}\sqrt{\log N} \le C N^{\kappa/2}$ (since $13\kappa/4 - 1/2 < \kappa/2 \iff \kappa < 2/11$).
 - For $\mathcal{E}_1', \mathcal{E}_2, F_1+F_1^\dagger, F_2, F_3, \mathcal{E}_3^{\mathrm{comm}}, \mathcal{E}_4$, Lemma 3.4(2) and Lemma 5.2(1)–(2) give $|\langle\Psi_1, \cdots\Psi_1\rangle| \le C N^{6\kappa-1}\langle\psi, (\widetilde{\mathbb{N}}+1)^2\psi\rangle \le C N^{6\kappa-1} \le C N^{\kappa/2}$ (since $6\kappa - 1 < \kappa/2 \iff \kappa < 2/11$).
 
@@ -615,22 +615,35 @@ for all $N \ge N_0(\kappa, V)$. This completes the proof of Theorem 1. $\square$
 
 ---
 
-## 7. Reproducibility: Verification Script
+## 7. Reproducibility and Provenance
 
-The accompanying script `submission/PC-007266/verify_exponents.py` verifies:
-1. All 88 exact rational (`fractions.Fraction`) exponent inequalities used across §§2–6 (including all 8 unordered Case D pair types with $S_{\widetilde{\mathcal{H}}}$) at seven sample values $\kappa \in \{1/10000, 1/43, 1/20, 1/10, 1/8, 129/1000, 3/23 - 1/10000\}$.
-2. The exact partition $(33, 8, 2, 38)$ of all $81$ tuples $I \in \{0, 1, 2\}^4$ in Stage 1 IMS (§6.2).
-3. Numerical verification of the Bogoliubov algebraic identities (including $B_k < 0$ and $B_k = 0$) and the Lipschitz/size bounds on $\widetilde{h}(n/N)$ and $g_1, g_2, g_3$.
-4. Numerical sanity checks of the weighted Schur ratio for $H_{(\ell,k'),(\ell',k)}$ in Lemma 3.3 and the discrete sum $\sup_{P\neq 0}\sum_{k\neq 0, P}|P-k|^{-2}|k|^{-3/2}$ in Lemma 5.4.
-5. Matrix verification of the one-body commutator identity $[\delta_k', (\delta_k')^\dagger] = (a_0^\dagger a_0)\sum f_{\ell,k}^2(a_{\ell-k}^\dagger a_{\ell-k} - a_\ell^\dagger a_\ell)$ on a truncated Fock space.
+### 7.1. Verification Scripts
 
-**Exact reproduction command:**
+Two self-contained scripts accompany this document in the same folder:
+
+1. `verify_exponents.py` (original verification script):
+   - Verifies all 88 exact rational (`fractions.Fraction`) exponent inequalities used across §§2–6 (including all 8 unordered Case D pair types with $S_{\widetilde{\mathcal{H}}}$) at seven sample values $\kappa \in \{1/10000, 1/43, 1/20, 1/10, 1/8, 129/1000, 3/23 - 1/10000\}$.
+   - Verifies the exact partition $(33, 8, 2, 38)$ of all $81$ tuples $I \in \{0, 1, 2\}^4$ in Stage 1 IMS (§6.2).
+   - Checks the Bogoliubov algebraic identities (including $B_k < 0$ and $B_k = 0$) and the Lipschitz/size bounds on $\widetilde{h}(n/N)$ and $g_1, g_2, g_3$.
+   - Checks the weighted Schur ratio for $H_{(\ell,k'),(\ell',k)}$ in Lemma 3.3 and the discrete sum $\sup_{P\neq 0}\sum_{k\neq 0, P}|P-k|^{-2}|k|^{-3/2}$ in Lemma 5.4 on $[-4, 4]^3$.
+   - Checks the one-body commutator identity $[\delta_k', (\delta_k')^\dagger] = (a_0^\dagger a_0)\sum f_{\ell,k}^2(a_{\ell-k}^\dagger a_{\ell-k} - a_\ell^\dagger a_\ell)$ on a truncated Fock space.
+
+2. `verify_proof_checks.py` (extended reproducibility script):
+   - Proves all 89 piecewise-linear exponent inequalities across the **entire open interval** $\kappa \in (0, 3/23)$ in exact rational arithmetic by evaluating endpoints and midpoints on both affine pieces $(0, 12/115]$ and $[12/115, 3/23)$ (identifying the four constraints tight at $\kappa \to (3/23)^-$).
+   - Verifies Lemma 2.1 (two-body Schur complement), Lemma 2.3 (many-body lifting and normal-ordered $\mathcal{R}$), Eqs. (2.2)–(2.3) (full decomposition with $\mathcal{E}_1, \mathcal{E}_2, \mathcal{E}_3, \mathcal{E}_4$), Lemma 3.4's five commutator identities, the excitation-space map $U_N$ ($g_1, g_2, g_3, O_{\mathrm{exc}}$), and the §6.2 IMS identity on an exact $N=5$, $5$-mode Fock space for both finite $K$ and $K = \infty$.
+   - Verifies Lemma 2.5's resolvent identities ($|p| \ge K$, $0 < |p| < K$, and form differences), Eq. (3.1) ($[\mathfrak{b}_k, g_i(\mathbb{N})]$), Lemma 3.3's $(X, Y_1, Y_2)$ normal-ordering, Eq. (5.1) ($[\mathfrak{b}_k, G]$), Lemma 5.3's $\epsilon_k$ expansion, Lemma 5.4's $T^{(1)}\text{--}T^{(7)}$ and $\widetilde{\epsilon}_{jk}$ expansion, and Lemma 5.2(2)'s pair-mode Chernoff sums.
+   - Evaluates the Lemma 3.3 weighted Schur ratio and Lemma 5.4 $C_{jk}$ sum on the larger $[-8, 8]^3$ box.
+
+**Exact reproduction commands (run inside this folder):**
 ```bash
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-TMPDIR=./.tmp/PC-007266 python3 submission/PC-007266/verify_exponents.py
+python3 verify_exponents.py
+
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
+python3 verify_proof_checks.py
 ```
 
-**Observed output:**
+**Observed output (`verify_exponents.py`):**
 ```text
 kappa =      1/10000 (0.000100): 88/88 exponent checks PASSED
 kappa =         1/43 (0.023256): 88/88 exponent checks PASSED
@@ -645,6 +658,21 @@ Weighted Schur ratio (Upsilon H): max=0.002126; C_jk sum (delta=0.5): max=0.0241
 [delta_k', (delta_k')^dag] 1-body identity: max_err=3.55e-15 PASSED
 ALL CHECKS PASSED (616 exact rational exponent checks + 4 structural/numerical checks).
 ```
+
+**Observed output (`verify_proof_checks.py`):**
+```text
+[1] Full open-interval (0, 3/23) symbolic proof: 89/89 piecewise-linear inequalities PROVED.
+    Breakpoint kappa = 12/115; tight at kappa -> (3/23)-: ['IMS Case D (12,22)', 'E_1/E_3 Upsilon (M_0)', "E_3 F_2/F_3 delta' const", "Proper var delta' const"]
+[2] Finite-K (K=1.5, N=5) Fock identities: Lem2.1=7.11e-15, Lem2.3=3.41e-13, Eq(2.2)=1.22e-15, Eq(2.3)=3.41e-13, Lem3.4(5 comms)=2.71e-19, U_N=4.44e-16, IMS=0.00e+00
+[3] Global (K=inf, N=5) Fock identities: Lem2.1=7.11e-15, Lem2.3=3.98e-13, Eq(2.2)=1.34e-15, Eq(2.3)=5.68e-13, Lem3.4(5 comms)=3.79e-19, U_N=4.44e-16, IMS=0.00e+00
+[4] Lem2.5 & Sec3/Sec5 identities: Lem2.5=1.08e-19, Eq(3.1)=5.55e-17, Lem3.3=8.88e-16, Eq(5.1)=3.33e-16, Lem5.3=2.22e-16, Lem5.4=8.88e-16, Chernoff=2.61e-14
+[5] [-8,8]^3 lattice sums: weighted Schur max=0.002135, C_jk sum (delta_s=0.5) max=0.028918
+ALL INDEPENDENT VERIFICATION CHECKS PASSED.
+```
+
+### 7.2. Provenance Note
+
+See `PROVENANCE.md` for the status of the original AI session record: the raw timestamped conversation and tool-call logs from the original discovery and initial verification runs are missing from the archived submission materials and cannot be supplied here. Surviving provenance metadata (including the 23 recorded literature search queries and verification audit notes) is preserved in `result.json` and documented in `PROVENANCE.md`.
 
 ---
 
