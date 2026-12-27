@@ -5,14 +5,15 @@ C++/OpenMP `scf_nbody` (OMP_NUM_THREADS=2):
   1. Isolated 10 Gyr stability, N/dt convergence, exact-shell 2-body test, &
      numerical softening / Power-radius artifact sweep.
   2. Experiment A: SN-energy-capped outflow-burst suite across (M200, M*,
-     M_{*,post}/M_{*,pre}, tau_burst/t_dyn, N_burst, eps_eff), fitted directly
-     against Muni+2024 (EDGE, arXiv:2407.14579) Eq. (3) and coreNFW n.
+     M_{*,post}/M_{*,pre}, tau_burst/t_dyn, N_burst, gas-lifting efficiency eps_gas),
+     fitted directly against Muni+2024 (EDGE, arXiv:2407.14579) Eq. (3) and coreNFW n.
+     Note: each blowout removes the central Hernquist gas mass completely (M_gas_lo=0).
   3. Experiment B: Impulsive minor-merger heating suite (1:5..1:100 mass ratios,
      3D l_max=4 SCF cross-check, cusp-replenishment check, and 36-realization
      Fakhouri+2010 EPS stochastic merger ensembles across M200=1e7, 1e8, 1e9).
 
 Usage:
-  OMP_NUM_THREADS=2 python3 -u submission/PC-002786/run_suite_and_analyze.py
+  OMP_NUM_THREADS=2 python3 -u run_suite_and_analyze.py
 """
 from __future__ import annotations
 import json, math, os, subprocess, sys, time
@@ -117,9 +118,10 @@ def t_dyn_kpc_gyr(M200: float, c200: float, r_kpc: float, z: float = 0.0) -> flo
 def sn_capped_gas_mass(M200: float, c200: float, M_star_burst: float, a_gas: float,
                        eps_eff: float, z: float = 0.0) -> float:
     """
-    Max gas mass expelled per burst by SNII energy eps_eff * e51 * f_SNII * M_star_burst
-    against gravitational lift from a_gas to R200 (exact DM + self-gas binding energy,
-    capped at cosmic baryon fraction f_b * M200).
+    Max gas mass expelled per burst by SNII gas-lifting energy eps_gas * e51 * f_SNII * M_star_burst
+    (parameter named eps_eff for backward compatibility; represents gas-lifting efficiency eps_gas,
+    NOT the fraction of SN energy gained by dark matter eps_DM) against gravitational lift from
+    a_gas to R200 (exact DM + self-gas binding energy, capped at cosmic baryon fraction f_b * M200).
     """
     R2 = E.r200_kpc(M200, z)
     rg = np.geomspace(max(0.01 * a_gas, 1e-3), R2, 300)

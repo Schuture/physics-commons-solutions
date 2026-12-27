@@ -6,7 +6,7 @@ SPARC (Lelli+2016) coreNFW fitting & epsilon_eff calibration, and exact
 Pontzen & Governato (2012) impulsive 1-cycle analytic benchmark.
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-002786/energetics_and_sparc.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 energetics_and_sparc.py
 """
 from __future__ import annotations
 import csv, json, math, time
@@ -18,7 +18,7 @@ BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
 OUT = BASE / "results"
 OUT.mkdir(parents=True, exist_ok=True)
-SPARC_DIR = Path(".tmp/PC-002786/sparc")
+SPARC_DIR = DATA / "sparc" if (DATA / "sparc" / "SPARC_Lelli2016c.mrt").exists() else Path(".tmp/PC-002786/sparc")
 
 # Cosmological & physical constants (Planck 2018 flat LambdaCDM; kpc, Msun, erg, km/s)
 G_KPC_MSUN_KMS2 = 4.300917270e-6   # kpc (km/s)^2 / Msun
@@ -145,20 +145,23 @@ def corenfw_delta_W_DM(M200: float, c: float, r_c: float, n: float, z: float = 0
       Delta W_DM = -0.5 * int_0^{R200} G (M_cNFW^2(r) - M_NFW^2(r)) / r^2 dr  [Msun (km/s)^2]
     Also returns |W_NFW| and R200. Normalize M_cNFW so M_cNFW(R200) = M200 exactly.
     """
-    if n <= 0.0:
+    if n <= 1.0e-12:
         R = r200_kpc(M200, z)
         return 0.0, exact_nfw_W_virial(M200, c, z), R
     R = r200_kpc(M200, z)
     rs = R / c
     Fc = float(nfw_F(c))
     # Exact boundary normalization so M_cNFW(R200) = M200 (usually tanh^n(R/rc) > 0.999)
-    t_edge = math.tanh(R / r_c) ** n
+    log_t_edge = math.log(math.tanh(R / r_c))
     def ig_dW(r):
         x = r / rs
         M_nfw = M200 * float(nfw_F(x)) / Fc
-        fn = (math.tanh(r / r_c) ** n) / t_edge
-        M_c = M_nfw * fn
-        return -0.5 * G_KPC_MSUN_KMS2 * (M_c * M_c - M_nfw * M_nfw) / (r * r)
+        th = math.tanh(r / r_c)
+        if th <= 0.0:
+            diff_fac = -1.0
+        else:
+            diff_fac = math.expm1(2.0 * n * (math.log(th) - log_t_edge))
+        return -0.5 * G_KPC_MSUN_KMS2 * (M_nfw * M_nfw * diff_fac) / (r * r)
     # Split integration around r_c for high precision
     pts = [p for p in [0.1 * r_c, r_c, 3.0 * r_c, rs] if 0.0 < p < R]
     dW, _ = integrate.quad(ig_dW, 0.0, R, points=sorted(pts), epsabs=0.0, epsrel=1e-9, limit=250)
@@ -507,7 +510,7 @@ def main():
             return 10.0**lo
         if rhi >= 0.0:
             return 10.0**hi
-        return 10.0**optimize.brentq(resid, lo, hi, xtol=1e-3)
+        return 10.0**optimize.brentq(resid, lo, hi, xtol=1e-4)
 
     # Core grid: z=0, eta=1.8, all n_crit, eps=0.01 + eps_med_sparc + 1e-3 + 0.05 + 0.10
     for n_c in n_crits:
@@ -526,31 +529,88 @@ def main():
     phase["boundaries"]["z0_eta1.8_n0.5_eps0.01_noBarDM"] = [
         solve_Mstar_crit(10.0**lm, c200_dm14(10.0**lm, 0.0), 0.0, 0.5, 1.8, 0.01, False) for lm in logM_grid
     ]
+    phase["boundaries"]["z0_eta1.8_n1.0_eps0.01_noBarDM"] = [
+        solve_Mstar_crit(10.0**lm, c200_dm14(10.0**lm, 0.0), 0.0, 1.0, 1.8, 0.01, False) for lm in logM_grid
+    ]
+    # Matched concentration-mass curves using Shinozaki+2026 Eq. (9) c(M) for coreNFW too
+    for n_c in [0.5, 1.0]:
+        phase["boundaries"][f"z0_s26c_eta1.8_n{n_c}_eps0.01"] = [
+            solve_Mstar_crit(10.0**lm, c200_shinozaki(10.0**lm), 0.0, n_c, 1.8, 0.01, True) for lm in logM_grid
+        ]
+        phase["boundaries"][f"z0_s26c_eta1.8_n{n_c}_eps0.01_noBarDM"] = [
+            solve_Mstar_crit(10.0**lm, c200_shinozaki(10.0**lm), 0.0, n_c, 1.8, 0.01, False) for lm in logM_grid
+        ]
+    # SPARC-median eps_DM static curves (DM14 and S26)
+    phase["boundaries"]["z0_eta1.8_n0.5_epsSPARC"] = [
+        solve_Mstar_crit(10.0**lm, c200_dm14(10.0**lm, 0.0), 0.0, 0.5, 1.8, eps_med_sparc, True) for lm in logM_grid
+    ]
     # c(M, z=0) scatter band (+/- 2 sigma with sigma_log10_c = 0.14 dex, Diemer & Kravtsov / DM14) at n=0.5, eps=0.01, eta=1.8
     for sig_tag, fac in [("c_m2sig", 10.0**(-0.28)), ("c_p2sig", 10.0**(+0.28))]:
         phase["boundaries"][f"z0_eta1.8_n0.5_eps0.01_{sig_tag}"] = [
             solve_Mstar_crit(10.0**lm, c200_dm14(10.0**lm, 0.0) * fac, 0.0, 0.5, 1.8, 0.01, True) for lm in logM_grid
         ]
-    # Print key comparison at M200 = 1e8, 1e9, 1e10 Msun
-    for idx in [4, 8, 12]:
-        lm = logM_grid[idx]
-        m_n025 = phase["boundaries"]["z0_eta1.8_n0.25_eps0.01"][idx]
-        m_n05 = phase["boundaries"]["z0_eta1.8_n0.5_eps0.01"][idx]
-        m_n10 = phase["boundaries"]["z0_eta1.8_n1.0_eps0.01"][idx]
-        m_z6 = phase["boundaries"]["z6.0_eta1.8_n0.5_eps0.01"][idx]
-        print(f"  M200=1e{lm:.0f}: M*_crit(eps=1%) n=0.25 -> {m_n025:.2e}, n=0.5 -> {m_n05:.2e}, n=1.0 -> {m_n10:.2e}, z6(n=0.5) -> {m_z6:.2e}")
 
-    # Also compute exact Shinozaki+2026 static Burkert curve on logM_grid for direct comparison!
+    # Exact Burkert static curves on logM_grid under BOTH Shinozaki+2026 Eq. (9) c(M) AND DM14 c(M)
     phase["shinozaki_burkert_eps001"] = []
+    phase["dm14_burkert_eps001"] = []
     for lm in logM_grid:
         M2 = 10.0**lm
-        cs = c200_shinozaki(M2)
         R = r200_kpc(M2, 0.0)
         phi2 = G_KPC_MSUN_KMS2 * M2 / R
-        pN = psi_nfw_eq16(cs)
-        pB, _ = exact_burkert_psi(M2, cs, 0.0)
-        dE = (pN - pB) * M2 * phi2 * ERG_PER_MSUN_KMS2
-        phase["shinozaki_burkert_eps001"].append(dE / (0.01 * E51_ERG * F_SNII["Chabrier"]))
+        for c_fn, key in [(c200_shinozaki, "shinozaki_burkert_eps001"), (lambda m: c200_dm14(m, 0.0), "dm14_burkert_eps001")]:
+            c_v = c_fn(M2)
+            pN = psi_nfw_eq16(c_v)
+            pB, _ = exact_burkert_psi(M2, c_v, 0.0)
+            dE = (pN - pB) * M2 * phi2 * ERG_PER_MSUN_KMS2
+            phase[key].append(dE / (0.01 * E51_ERG * F_SNII["Chabrier"]))
+
+    # Build clean matched c(M) comparison summary table at M200 = 1e7..1e11 (eps_DM = 1%, z=0, eta=1.8)
+    matched_cm = []
+    print("\n  Matched c(M) Burkert vs coreNFW (eta=1.8, eps_DM=1%, z=0) comparison:")
+    for idx, lm in [(0, 7.0), (4, 8.0), (8, 9.0), (12, 10.0), (16, 11.0)]:
+        M2 = 10.0**lm
+        R = r200_kpc(M2, 0.0)
+        c_s26 = c200_shinozaki(M2)
+        c_dm = c200_dm14(M2, 0.0)
+        _, eta_b_s26 = exact_burkert_psi(M2, c_s26, 0.0)
+        _, eta_b_dm = exact_burkert_psi(M2, c_dm, 0.0)
+        rB_s26 = eta_b_s26 * (R / c_s26)
+        rB_dm = eta_b_dm * (R / c_dm)
+        bkt_s26 = phase["shinozaki_burkert_eps001"][idx]
+        bkt_dm = phase["dm14_burkert_eps001"][idx]
+        c05_s26 = phase["boundaries"]["z0_s26c_eta1.8_n0.5_eps0.01"][idx]
+        c05_s26_nb = phase["boundaries"]["z0_s26c_eta1.8_n0.5_eps0.01_noBarDM"][idx]
+        c10_s26 = phase["boundaries"]["z0_s26c_eta1.8_n1.0_eps0.01"][idx]
+        c05_dm = phase["boundaries"]["z0_eta1.8_n0.5_eps0.01"][idx]
+        c05_dm_nb = phase["boundaries"]["z0_eta1.8_n0.5_eps0.01_noBarDM"][idx]
+        c10_dm = phase["boundaries"]["z0_eta1.8_n1.0_eps0.01"][idx]
+        row_m = {
+            "logM200": lm, "M200": M2, "c200_s26": c_s26, "c200_dm14": c_dm,
+            "s26_matched": {
+                "burkert_Mstar": bkt_s26, "r_B_kpc": rB_s26,
+                "cnfw_n05_Mstar": c05_s26, "cnfw_n05_noBarDM_Mstar": c05_s26_nb,
+                "r_c_n05_kpc": 1.8 * r_half_star_kpc(c05_s26),
+                "ratio_bkt_over_n05": bkt_s26 / c05_s26,
+                "ratio_bkt_over_n05_noBarDM": bkt_s26 / c05_s26_nb,
+                "bar_dm_shift_pct_n05": 100.0 * (c05_s26 / c05_s26_nb - 1.0),
+                "cnfw_n10_Mstar": c10_s26, "r_c_n10_kpc": 1.8 * r_half_star_kpc(c10_s26),
+                "ratio_bkt_over_n10": bkt_s26 / c10_s26,
+            },
+            "dm14_matched": {
+                "burkert_Mstar": bkt_dm, "r_B_kpc": rB_dm,
+                "cnfw_n05_Mstar": c05_dm, "cnfw_n05_noBarDM_Mstar": c05_dm_nb,
+                "r_c_n05_kpc": 1.8 * r_half_star_kpc(c05_dm),
+                "ratio_bkt_over_n05": bkt_dm / c05_dm,
+                "ratio_bkt_over_n05_noBarDM": bkt_dm / c05_dm_nb,
+                "bar_dm_shift_pct_n05": 100.0 * (c05_dm / c05_dm_nb - 1.0),
+                "cnfw_n10_Mstar": c10_dm, "r_c_n10_kpc": 1.8 * r_half_star_kpc(c10_dm),
+                "ratio_bkt_over_n10": bkt_dm / c10_dm,
+            },
+        }
+        matched_cm.append(row_m)
+        print(f"    logM={lm:.0f}: S26 matched n=0.5 -> {bkt_s26/c05_s26:5.1f}x (n=1.0 -> {bkt_s26/c10_s26:4.1f}x, dW_bar +{row_m['s26_matched']['bar_dm_shift_pct_n05']:.2f}%); "
+              f"DM14 matched n=0.5 -> {bkt_dm/c05_dm:5.1f}x (n=1.0 -> {bkt_dm/c10_dm:4.1f}x, dW_bar +{row_m['dm14_matched']['bar_dm_shift_pct_n05']:.2f}%)")
+    phase["matched_cm_comparison"] = matched_cm
 
     (OUT / "energetics_phase_boundary.json").write_text(json.dumps({
         "shinozaki_2026_verification": s26_rows,

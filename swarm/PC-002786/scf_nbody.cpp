@@ -11,7 +11,7 @@
 //
 // Units: kpc, Msun, Gyr  (G = 4.498502151575286e-6 kpc^3 Msun^-1 Gyr^-2;
 //                         1 kpc/Gyr = 0.977813106 km/s)
-// Compile: g++ -O3 -fopenmp -std=c++17 submission/PC-002786/scf_nbody.cpp -o .tmp/PC-002786/scf_nbody
+// Compile: g++ -O3 -fopenmp -std=c++17 scf_nbody.cpp -o scf_nbody
 
 #include <algorithm>
 #include <cmath>
@@ -560,7 +560,7 @@ static inline void subhalo_accel_on_point(const MergerEvent& sub, double px, dou
 
 static void write_profile(const std::string& path, const Params& p, const TruncNFW& ic,
                           const std::vector<double>& x, const std::vector<double>& y, const std::vector<double>& z,
-                          double cx, double cy, double cz, double mp, double dE_rel, double elapsed_s,
+                          double cx, double cy, double cz, double mp, double E0, double Ef, double dE_rel, double elapsed_s,
                           double bound_frac) {
     const int nb = 32;
     double rmin = 0.002 * ic.R200; // ~9 pc at 1e7, ~20 pc at 1e8, ~42 pc at 1e9, ~200 pc at 1e11
@@ -589,6 +589,7 @@ static void write_profile(const std::string& path, const Params& p, const TruncN
        << " R200=" << ic.R200 << " rs=" << ic.rs << " M_tot=" << ic.M_tot
        << " N=" << p.N << " dt=" << p.dt << " t_end=" << p.t_end << " eps=" << p.eps_soft
        << " cx=" << cx << " cy=" << cy << " cz=" << cz
+       << " E0=" << E0 << " Ef=" << Ef
        << " dE_rel=" << dE_rel << " bound_frac=" << bound_frac << " wall_s=" << elapsed_s << "\n";
     os << "# r_kpc rho_Msun_kpc3 rho_err count\n";
     for (int b = 0; b < nb; ++b) {
@@ -912,9 +913,10 @@ int main(int argc, char** argv) {
     double elapsed_s = omp_get_wtime() - t_wall0;
 
     if (!p.out_file.empty()) {
-        write_profile(p.out_file, p, ic, x, y, z, cx, cy, cz, mp, dE_rel, elapsed_s, bound_frac);
+        write_profile(p.out_file, p, ic, x, y, z, cx, cy, cz, mp, E0, Ef, dE_rel, elapsed_s, bound_frac);
     }
     std::cout << "DONE mode=" << p.mode << " M200=" << p.M200 << " N=" << p.N
+              << " E0=" << E0 << " Ef=" << Ef
               << " dE_rel=" << dE_rel << " bound=" << bound_frac
               << " c_off=" << std::sqrt(cx*cx + cy*cy + cz*cz)
               << " wall_s=" << elapsed_s << "\n";

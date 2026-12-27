@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
-PC-002786 Supplement (fixing self-audit catches before verification):
-  1. Strong-heating local-recycling (R_out = 5 a_gas) outflow-burst experiments:
+PC-002786 Supplement:
+  1. Strong-heating outflow-burst experiments (gas removed completely during blowout,
+     M_gas_lo = 0; R_out = 5 a_gas used solely to set M_gas_hi from the SN gas-lifting
+     efficiency eps_gas; see recalibrate_coupling.py for the eps_DM-matched grid):
      - Clean impulsive->adiabatic tau/t_dyn transition (mg/M200 ~ 0.03-0.10)
-     - Strong-burst N/dt convergence table (N=5e4->2e5->1e6, dt=4->2->1 Myr)
+     - Strong-burst N/dt convergence table (N=5e4->2e5, dt=4->2->1->0.5 Myr)
      - Coherent EDGE timing sweeps (2407.14579 Eq. 3 slope m=-0.24..-0.30)
-     - Local-recycling (M200, M*) threshold grid (also reporting rho(0.015 R200)
-       to avoid inward extrapolation at M200=1e10-1e11)
+     - Fixed gas-lifting efficiency (eps_gas = 0.0078 and 0.05) threshold grid
+       (reporting rho(0.015 R200) to avoid inward extrapolation at M200>=1e10)
   2. Jitter-free Experiment B (exact cusp-recoil frame, zero random-walk heating):
      - q=0.00 null control
      - Single mass-ratio sweep q in {0.01, 0.02, 0.05, 0.10, 0.20}
@@ -16,7 +18,7 @@ PC-002786 Supplement (fixing self-audit catches before verification):
        (12 realizations each at 1e7, 1e8, 1e9; plus 12 at M200=1e8, z=0, c=21.2)
 
 Usage:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 python3 -u submission/PC-002786/supplement_pc002786.py
+  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 -u supplement_pc002786.py
 """
 from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
@@ -37,8 +39,12 @@ OUT = BASE / "results"
 def sn_capped_gas_mass_local(M200: float, c200: float, M_star_burst: float, a_gas: float,
                              eps_eff: float, z: float = 0.0, r_out_mult: float = 5.0) -> float:
     """
-    Max gas mass displaced per SN blowout cycle from a_gas -> r_out = r_out_mult * a_gas
-    (local gas recycling in dwarf galaxies, capped at R200 and f_b * M200).
+    Gas mass m_g lifted per SN blowout cycle by gas-lifting energy eps_gas * E_SN_burst
+    (parameter named eps_eff for backward compatibility; represents gas-lifting efficiency
+    eps_gas, NOT dark-matter energy gain eps_DM) using the lift work from a_gas to
+    r_out = min(r_out_mult * a_gas, R200), capped at f_b * M200.
+    Note: in scf_nbody.cpp, the displaced gas component is then removed entirely
+    (M_gas_lo = 0) during each blowout; r_out enters only here to set m_g.
     """
     R2 = E.r200_kpc(M200, z)
     r_out = min(r_out_mult * a_gas, R2)
