@@ -10,7 +10,7 @@ Exact finite-Nc SU(Nc) color-algebra verification for:
                                 hard factors generalizing 2503.16162 eq:pA-qg-final!)
        - qA -> q' qbar' (q)    (2009.11930 wils1, wils2)
        - 2604.07509 App. E S^(1..5) exact correlation-limit collapse +
-         general-coordinate check of S^(5) prefactor/sign mismatch in L2301.
+         general-coordinate check of S^(5) prefactor/sign mismatch in lines 2296-2298.
 """
 import json
 import os
