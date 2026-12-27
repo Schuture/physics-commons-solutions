@@ -26,10 +26,28 @@ from dark_sector_models import (
     eval_ide_background,
 )
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-DESI_DIR = os.path.join(REPO_ROOT, '.tmp', 'data', 'desi_dr2')
-PP_DIR = os.path.join(REPO_ROOT, '.tmp', 'data', 'pantheon_plus')
-BAO_DATA_DIR = os.path.join(REPO_ROOT, '.tmp', 'src', 'bao_data')
+def _resolve_data_dir(*rel_candidates):
+    """Locate public cosmological data directories cleanly from submission/ or nested directories."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    env_root = os.environ.get('COSMO_DATA_DIR')
+    roots = ([env_root] if env_root else []) + [
+        here,
+        os.path.abspath(os.path.join(here, '..')),
+        os.path.abspath(os.path.join(here, '..', '..')),
+        os.path.abspath(os.path.join(here, '..', '..', '..')),
+    ]
+    for root in roots:
+        for rel in rel_candidates:
+            cand = os.path.join(root, rel)
+            if os.path.isdir(cand):
+                return cand
+    return os.path.join(roots[1], rel_candidates[0])
+
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+DESI_DIR = _resolve_data_dir(os.path.join('.tmp', 'data', 'desi_dr2'), os.path.join('data', 'desi_dr2'), 'desi_dr2')
+PP_DIR = _resolve_data_dir(os.path.join('.tmp', 'data', 'pantheon_plus'), os.path.join('data', 'pantheon_plus'), 'pantheon_plus')
+BAO_DATA_DIR = _resolve_data_dir(os.path.join('.tmp', 'src', 'bao_data'), os.path.join('data', 'bao_data'), 'bao_data')
 
 # Gauss-Legendre quadrature nodes on [0, 1] for ultra-fast, high-accuracy distance integrals
 _GL_N_LOW = 64

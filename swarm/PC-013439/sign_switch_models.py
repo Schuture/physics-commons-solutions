@@ -24,7 +24,7 @@ from scipy.special import erf
 from scipy.integrate import solve_ivp
 
 from dark_sector_models import (
-    OMEGA_R_REL, OMEGA_R_ALL, MNU_DEFAULT,
+    OMEGA_R_REL, OMEGA_R_ALL, OMEGA_NU1_REL, MNU_DEFAULT,
     omega_nu_of_z, eh98_sigma8_transfer_ratio,
 )
 
@@ -455,6 +455,162 @@ def compute_s8_fs8(g, wb, wc, h, sigma8_ref=0.8111, D0_ref=None,
     return {'sigma8': float(sig8), 'S8': float(S8), 'fs8_z': fs8}
 
 
+# Precomputed Eisenstein-Hu (1998) k-grid and top-hat window for vectorized batch evaluation
+_KH_EH = np.geomspace(1e-4, 20.0, 600)
+_LOG_KH_EH = np.log(_KH_EH)
+_X_W_EH = _KH_EH * 8.0
+_W2_EH = np.where(
+    _X_W_EH < 1e-3,
+    1.0 - _X_W_EH ** 2 / 10.0,
+    3.0 * (np.sin(_X_W_EH) - _X_W_EH * np.cos(_X_W_EH)) / _X_W_EH ** 3,
+) ** 2
+
+
+def eh98_sigma8_transfer_ratio_batch(wb, wc, h, wb_ref=0.02237, wc_ref=0.1200, h_ref=0.6736, n_s=0.965):
+    """Vectorized Eisenstein & Hu (1998) transfer-integral ratio matching eh98_sigma8_transfer_ratio."""
+    wb = np.atleast_1d(np.asarray(wb, dtype=float))
+    wc = np.atleast_1d(np.asarray(wc, dtype=float))
+    h = np.atleast_1d(np.asarray(h, dtype=float))
+
+    def _sr(wbi, wci, hi):
+        wm = wbi + wci
+        Om = wm / (hi * hi)
+        fb = wbi / wm
+        alpha_g = 1.0 - 0.328 * np.log(431.0 * wm) * fb + 0.38 * np.log(22.3 * wm) * fb * fb
+        s = 44.5 * np.log(9.83 / wm) / np.sqrt(1.0 + 10.0 * wbi ** 0.75)
+        k_mpc = _KH_EH[None, :] * hi[:, None]
+        Gamma = (Om * hi)[:, None] * (
+            alpha_g[:, None] + (1.0 - alpha_g[:, None]) / (1.0 + (0.43 * k_mpc * s[:, None]) ** 4)
+        )
+        q = (_KH_EH[None, :] / Gamma) * (2.7255 / 2.7) ** 2
+        L0 = np.log(2.0 * np.e + 1.8 * q)
+        C0 = 14.2 + 731.0 / (1.0 + 62.5 * q)
+        Tk = L0 / (L0 + C0 * q * q)
+        integ = (k_mpc / 0.05) ** (n_s - 1.0) * (k_mpc ** 4 / (wm[:, None] ** 2)) * (Tk * Tk) * _W2_EH[None, :]
+        return np.sqrt(np.trapezoid(integ, _LOG_KH_EH, axis=1))
+
+    ref = _sr(np.array([wb_ref]), np.array([wc_ref]), np.array([h_ref]))[0]
+    return _sr(wb, wc, h) / ref
+
+
+def fast_growth_ss_batch(wb, wc, h, model='lcdm', z_dag=2.5, width=5.0,
+                         z_eval=(0.0, 0.38, 0.51, 0.698, 1.48), a_init=1e-3):
+    """Vectorized RK4 growth solver over arrays (wb, wc, h) at fixed (model, z_dag, width).
+
+    Mathematically identical to fast_growth_ss (agrees to <1e-13 across all 5 models).
+    """
+    wb = np.atleast_1d(np.asarray(wb, dtype=float))
+    wc = np.atleast_1d(np.asarray(wc, dtype=float))
+    h = np.atleast_1d(np.asarray(h, dtype=float))
+    h2 = h * h
+    inv_h2 = 1.0 / h2
+    Ob0 = wb * inv_h2
+    Oc0 = wc * inv_h2
+    Onu0 = (MNU_DEFAULT / 93.14) * inv_h2
+    Or0 = OMEGA_R_REL * inv_h2
+    Om0 = Ob0 + Oc0 + Onu0
+    Ombc0 = Ob0 + Oc0
+    Ode0 = 1.0 - Om0 - Or0
+    nu_c = MNU_DEFAULT / (3.15137 * 1.676e-4)
+    x_dag = -math.log1p(z_dag)
+
+    def _bg_coeffs(x, force_hi_z=False):
+        a = math.exp(x)
+        inva = 1.0 / a
+        inva3 = inva * inva * inva
+        y = nu_c * a
+        on = OMEGA_NU1_REL * (1.0 + y ** 1.83) ** (1.0 / 1.83)
+        orn_c = (OMEGA_R_REL + on) * inva3 * inva
+        od_u = -1.0 if (model == 'abrupt' and force_hi_z) else _od_scalar(a, 1.0, model, z_dag, width)
+        return a, inva3, orn_c, od_u
+
+    x_init = math.log(a_init)
+    a0, inva3_0, orn_c0, od_u0 = _bg_coeffs(x_init)
+    Om_i = Ombc0 * inva3_0
+    Or_i = orn_c0 * inv_h2
+    E2_i = Om_i + Or_i + Ode0 * od_u0
+    ok = E2_i > 1e-12
+    E_i = np.sqrt(np.maximum(E2_i, 1e-30))
+    dm = np.full_like(wb, a0)
+    tm = -(Om_i / (Om_i + Or_i)) * a0 * a0 * E_i
+
+    pts = [x_init, 0.0] + [-math.log1p(zv) for zv in z_eval]
+    if model == 'abrupt':
+        if x_init < x_dag < 0.0:
+            pts.append(x_dag)
+    elif model in ('erf', 'tanh', 'sscdm'):
+        hw = max(2.5 / max(width, 0.5), 0.04)
+        for p in (x_dag - hw, x_dag, x_dag + hw):
+            if x_init < p < 0.0:
+                pts.append(p)
+    pts = sorted(set(pts))
+    rec = {pts[0]: (dm.copy(), tm.copy())}
+
+    for k in range(len(pts) - 1):
+        xa, xb = pts[k], pts[k + 1]
+        dx_t = xb - xa
+        is_hi_seg = (model == 'abrupt' and xb <= x_dag + 1e-15)
+        is_near = (model != 'lcdm') and abs(0.5 * (xa + xb) - x_dag) < max(3.0 / max(width, 0.5), 0.08)
+        n_sub = max(2, int(math.ceil(dx_t / (0.04 if is_near else 0.14))))
+        if model in ('erf', 'tanh', 'sscdm') and is_near and width > 10.0:
+            n_sub = max(n_sub, int(math.ceil(dx_t * width * 1.2)))
+        n_sub = min(n_sub, 80)
+        h_s = dx_t / n_sub
+        x = xa
+        for _ in range(n_sub):
+            a1, c3_1, cr_1, od_1 = _bg_coeffs(x, force_hi_z=is_hi_seg)
+            O1 = Ombc0 * c3_1
+            E2_1 = O1 + cr_1 * inv_h2 + Ode0 * od_1
+            ok &= (E2_1 > 1e-12)
+            E1 = np.sqrt(np.maximum(E2_1, 1e-30))
+            d1 = -tm / (a1 * E1)
+            t1 = -tm - 1.5 * (a1 / E1) * O1 * dm
+
+            xm = x + 0.5 * h_s
+            dm2 = dm + 0.5 * h_s * d1
+            tm2 = tm + 0.5 * h_s * t1
+            a2, c3_2, cr_2, od_2 = _bg_coeffs(xm, force_hi_z=is_hi_seg)
+            O2 = Ombc0 * c3_2
+            E2_2 = O2 + cr_2 * inv_h2 + Ode0 * od_2
+            ok &= (E2_2 > 1e-12)
+            E2 = np.sqrt(np.maximum(E2_2, 1e-30))
+            d2 = -tm2 / (a2 * E2)
+            t2 = -tm2 - 1.5 * (a2 / E2) * O2 * dm2
+
+            dm3 = dm + 0.5 * h_s * d2
+            tm3 = tm + 0.5 * h_s * t2
+            d3 = -tm3 / (a2 * E2)
+            t3 = -tm3 - 1.5 * (a2 / E2) * O2 * dm3
+
+            xe = x + h_s
+            dm4 = dm + h_s * d3
+            tm4 = tm + h_s * t3
+            a4, c3_4, cr_4, od_4 = _bg_coeffs(xe, force_hi_z=is_hi_seg)
+            O4 = Ombc0 * c3_4
+            E2_4 = O4 + cr_4 * inv_h2 + Ode0 * od_4
+            ok &= (E2_4 > 1e-12)
+            E4 = np.sqrt(np.maximum(E2_4, 1e-30))
+            d4 = -tm4 / (a4 * E4)
+            t4 = -tm4 - 1.5 * (a4 / E4) * O4 * dm4
+
+            dm = dm + (h_s / 6.0) * (d1 + 2.0 * d2 + 2.0 * d3 + d4)
+            tm = tm + (h_s / 6.0) * (t1 + 2.0 * t2 + 2.0 * t3 + t4)
+            x = xe
+        rec[xb] = (dm.copy(), tm.copy())
+
+    z_arr = np.asarray(z_eval, dtype=float)
+    D_out = np.empty((len(wb), len(z_arr)))
+    f_out = np.empty((len(wb), len(z_arr)))
+    for i, zv in enumerate(z_arr):
+        xo = -math.log1p(float(zv))
+        dv, tv = rec[xo]
+        av, c3_v, cr_v, od_v = _bg_coeffs(xo, force_hi_z=False)
+        Ev = np.sqrt(np.maximum(Ombc0 * c3_v + cr_v * inv_h2 + Ode0 * od_v, 1e-30))
+        D_out[:, i] = dv
+        f_out[:, i] = -tv / (av * Ev * np.maximum(dv, 1e-30))
+    return {'D0': dm, 'Om0': Om0, 'z_eval': z_arr, 'D_z': D_out, 'f_z': f_out, 'ok': ok}
+
+
 if __name__ == '__main__':
     print("=== Self-testing sign_switch_models.py ===")
     # 1. Exact normalization Omega_d(0) == Ode0 and sign switch at z_dag
@@ -498,3 +654,19 @@ if __name__ == '__main__':
         s0 = compute_s8_fs8(g0, 0.0224, 0.120, 0.688, D0_ref=gr['D0'])
         s1 = compute_s8_fs8(g1, 0.0224, 0.120, 0.688, D0_ref=gr['D0'])
         print(f"    eta={eta:4.1f}: OFF S8={s0['S8']:.5f} | ON S8={s1['S8']:.5f} (diff={s1['S8']-s0['S8']:+.5f}, max|drho_d/drho_m|={g1['drho_d_ratio_max']:.2e})")
+
+    # 4. Verify vectorized batch growth & EH98 match scalar solvers to <1e-13
+    wbs = np.array([0.02237, 0.02260, 0.02210])
+    wcs = np.array([0.1200, 0.1185, 0.1220])
+    hs  = np.array([0.6736, 0.6880, 0.7000])
+    tf_b = eh98_sigma8_transfer_ratio_batch(wbs, wcs, hs)
+    for idx in range(len(wbs)):
+        tf_s = eh98_sigma8_transfer_ratio(wbs[idx], wcs[idx], hs[idx])
+        assert abs(tf_b[idx] - tf_s) < 1e-13, f"EH98 batch mismatch: {tf_b[idx]} vs {tf_s}"
+    for m in ('lcdm', 'abrupt', 'tanh', 'erf', 'sscdm'):
+        gb = fast_growth_ss_batch(wbs, wcs, hs, model=m, z_dag=2.5, width=6.5)
+        for idx in range(len(wbs)):
+            gs = fast_growth_ss(wbs[idx], wcs[idx], hs[idx], model=m, z_dag=2.5, width=6.5)
+            assert abs(gb['D0'][idx] - gs['D0']) < 1e-13
+            assert np.max(np.abs(gb['f_z'][idx] - gs['f_z'])) < 1e-13
+    print("  [PASS] Vectorized fast_growth_ss_batch and eh98 batch match scalar solvers (<1e-13)")
