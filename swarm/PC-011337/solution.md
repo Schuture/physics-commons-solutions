@@ -259,7 +259,7 @@ Run from the folder containing this file. `requirements.txt` pins the numerical 
 
 | Command | Work performed |
 |---|---|
-| `bash run_all.sh --verify` | Check saved results, including a separate scalar reconstruction of band ratios, slopes and jackknife errors, and repeat the analysis after deleting the archival singlet records in memory. |
+| `bash run_all.sh --verify` | Check saved results, including a separate scalar reconstruction of band ratios, slopes and jackknife errors, repeat the analysis after deleting the archival singlet records in memory, and verify headline consistency across `README.md`, `result.json` and `solution.md` (plus `ISSUE.md` and `RESPONSE.md` when present). |
 | `bash run_all.sh --analysis` | Rebuild `qs_identifiability_results.json`, `tables.md` and `profiles.png` from the stored samples and parton results, then check them. |
 | `bash run_all.sh --from-grid` | Also recompute the transforms, scan and `angle_audit.json` starting from `rcbk_dipoles.npz`. |
 | `bash run_all.sh --full` | Regenerate the BK grid, parton scan, historical controls and independent generator samples, then redo the analysis and checks. This is the longest option. |
