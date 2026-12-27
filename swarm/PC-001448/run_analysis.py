@@ -14,9 +14,10 @@ Implements:
   3. 1D slab/cylinder implicit McNabb-Foster PDE solver for multi-rate TDS,
      electrochemical permeation transients, RT outgassing, and cyclic corrosion
      test (CCT) wet-dry ratcheting.
-  4. Zero-fit validation against four independent opened OA automotive/martensitic
+  4. Quantitative testing against four independent open-access automotive/martensitic
      steel benchmarks (all experimental data loaded dynamically from data/*.csv):
-       - Benchmark A: Valentini et al. (Metals 16(2), 159, Jan 2026) — 22MnB5 Ti vs Ti-Nb-V PHS
+       - Benchmark A: Valentini et al. (Metals 16(2), 159, Jan 2026) & Mohrbacher et al.
+                      (Metals 13(5), 894, 2023, Table 4) — 22MnB5 Ti vs Ti-Nb-V PHS
        - Benchmark B: Lee et al. (Sci. Rep. 9, 5219, 2019, PMC6435655) — 1Cr, 2Cr, 1Cr-0.2V, 1Cr-0.4Mo
        - Benchmark C: Peral et al. (Materials 14(23), 7269, 2021, PMC8658317) — V-free vs V-added Cr-Mo-V
        - Benchmark D: Boot et al. (npj Mater. Degrad. 9, 39, 2025, PMC12048340) pre-strain reversible traps &
@@ -24,8 +25,8 @@ Implements:
   5. Exact limiting-case audits, spatial & temporal convergence tables (extending
      two refinements beyond relied resolutions), sensitivity sweeps, and 4 figures.
 
-Run command:
-    OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 submission/PC-001448/run_analysis.py
+Run command (from inside this folder):
+    OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 run_analysis.py
 """
 import os
 import json
@@ -515,6 +516,15 @@ def main():
     cl_above = invert_CL_from_Ctot(1.20, tr_cliff)
     print(f"  Limit 3 (Deep-trap saturation cliff, N_d=1.0 ppmw, Eb=75 kJ/mol): C_L(0.80 ppmw)={cl_below:.3e} -> C_L(1.20 ppmw)={cl_above:.3e} ppmw ({cl_above/cl_below:.1e}x jump!)")
 
+    # Limit 5: Exact analytical trap-free 1D Fickian permeation t63 (L=1 mm, 303.15 K)
+    def _J_fick_exact(t_val, L_val_f=1.0e-3, T_val_f=303.15):
+        n_f = np.arange(1, 200)
+        return float(1.0 + 2.0 * np.sum(((-1.0) ** n_f) * np.exp(-(n_f ** 2) * (np.pi ** 2) * D_L(T_val_f) * t_val / (L_val_f ** 2))))
+    t63_fick_exact = float(brentq(lambda tv: _J_fick_exact(tv) - 0.63, 1.0, 500.0))
+    _, _, t63_fick_relied, _ = simulate_permeation_1d([], CL_entry=1e-3, L=1.0e-3, T=303.15, Nx=61, Nt=300, t_max=500.0)
+    _, _, t63_fick_fine, _ = simulate_permeation_1d([], CL_entry=1e-3, L=1.0e-3, T=303.15, Nx=241, Nt=1200, t_max=500.0)
+    print(f"  Limit 5 (Exact analytical trap-free Fickian permeation t63): exact={t63_fick_exact:.4f} s vs relied(61,300)={t63_fick_relied:.4f} s ({(t63_fick_relied/t63_fick_exact-1)*100:+.2f}%), fine(241,1200)={t63_fick_fine:.4f} s ({(t63_fick_fine/t63_fick_exact-1)*100:+.2f}%)")
+
     # Convergence Table 1: Radial Notch-Tip PDE (relying on Nr=121, Nt=80; testing TWO refinements beyond to Nr=481, Nt=320)
     print("  Convergence Table A — Radial Notch-Tip McNabb-Foster PDE (Closed, t=3600 s):")
     conv_notch = []
@@ -563,8 +573,22 @@ def main():
     # --------------------------------------------------------------------------
     print("\n[2] Benchmark B — Lee et al. (2019, PMC6435655): Closed vs Open Duality & CCT Ratcheting:")
     d_lee_sum = pd.read_csv(os.path.join(DATA_DIR, "lee2019_summary.csv")).set_index("steel")
+    d_lee_tds = pd.read_csv(os.path.join(DATA_DIR, "lee2019_fig3a_tds.csv"))
     d4a = pd.read_csv(os.path.join(DATA_DIR, "lee2019_fig4a_nfs_vs_H.csv"))
     d4b = pd.read_csv(os.path.join(DATA_DIR, "lee2019_fig4b_nfs_vs_ic.csv"))
+    # Verify Fig. 3a TDS integrated uptake ratios directly from lee2019_fig3a_tds.csv:
+    lee_tds_int = {}
+    for st_t, grp_t in d_lee_tds.groupby("steel"):
+        grp_t = grp_t.sort_values("T_C")
+        area_t = float(np.trapezoid(np.maximum(0.0, grp_t["rate_ppm_s"].values), grp_t["T_C"].values))
+        tp_t = float(grp_t.loc[grp_t["rate_ppm_s"].idxmax(), "T_C"])
+        lee_tds_int[st_t] = dict(area_ppm_C_s=area_t, Tp_C=tp_t)
+    a_1cr_tds = lee_tds_int["1Cr"]["area_ppm_C_s"]
+    for st_t in lee_tds_int:
+        lee_tds_int[st_t]["R10_from_csv"] = float(lee_tds_int[st_t]["area_ppm_C_s"] / a_1cr_tds)
+    print("  Fig. 3a TDS CSV check (R_10 vs summary): " + ", ".join(
+        f"{st_t}={lee_tds_int[st_t]['R10_from_csv']:.2f}x (Tp={lee_tds_int[st_t]['Tp_C']:.1f} C)" for st_t in ["1Cr", "2Cr", "1Cr-0.2V", "1Cr-0.4Mo"]
+    ))
 
     # Calibrate HEDE ONLY on alloy-carbide-free 1Cr (Fig. 4a)
     s1a = d4a[d4a["steel"] == "1Cr"]
@@ -597,9 +621,19 @@ def main():
 
     # Open-system Fig. 4b test: calibrate ONLY charging scale i_half on 1Cr (fixed alpha_H_lee)
     s1b = d4b[d4b["steel"] == "1Cr"]
-    p_ic, _ = curve_fit(lambda ic, ih: nfs0_1cr * (1.0 - alpha_H_lee * (np.sqrt(np.maximum(0.0, ic)) / (np.sqrt(np.maximum(0.0, ic)) + np.sqrt(ih)))),
-                        s1b["current_A_m2"].values, s1b["NFS_MPa"].values, p0=[80.0], bounds=([1.0], [5000.0]))
+    p_ic, cov_ic = curve_fit(lambda ic, ih: nfs0_1cr * (1.0 - alpha_H_lee * (np.sqrt(np.maximum(0.0, ic)) / (np.sqrt(np.maximum(0.0, ic)) + np.sqrt(ih)))),
+                             s1b["current_A_m2"].values, s1b["NFS_MPa"].values, p0=[80.0], bounds=([1.0], [5000.0]))
     i_half_1Cr = float(p_ic[0])
+    # Covariance / Monte Carlo uncertainty propagation on 1Cr calibration & free 2-param Fig. 4b sensitivity:
+    _, cov_1cr = curve_fit(lambda H, aH, Hh: nfs0_1cr * (1.0 - aH * (H / (H + Hh))),
+                           s1a["H_ppm"].values, s1a["NFS_MPa"].values, p0=[0.8, 0.2], bounds=([0.1, 0.01], [0.95, 2.0]))
+    saH_1cr = float(np.sqrt(cov_1cr[0, 0]))
+    sih_1cr = float(np.sqrt(cov_ic[0, 0]))
+    p_1b_free, _ = curve_fit(lambda ic, a2, ih2: nfs0_1cr * (1.0 - a2 * (np.sqrt(np.maximum(0.0, ic)) / (np.sqrt(np.maximum(0.0, ic)) + np.sqrt(ih2)))),
+                             s1b["current_A_m2"].values, s1b["NFS_MPa"].values, p0=[0.8, 80.0], bounds=([0.1, 1.0], [0.99, 5000.0]))
+    rng_lee = np.random.default_rng(42)
+    aH_mc = rng_lee.normal(alpha_H_lee, saH_1cr, 2000)
+    ih_mc = np.maximum(5.0, rng_lee.normal(i_half_1Cr, sih_1cr, 2000))
     lee_open_res = {}
     for st in ["1Cr", "1Cr-0.4Mo", "1Cr-0.2V", "2Cr"]:
         sub = d4b[d4b["steel"] == st]
@@ -608,11 +642,106 @@ def main():
         pred = nfs0 * (1.0 - alpha_H_lee * (s_ic / (s_ic + np.sqrt(i_half_1Cr))))
         rmse = float(np.sqrt(np.mean((sub["NFS_MPa"].values - pred) ** 2)))
         bias = float(np.mean(pred - sub["NFS_MPa"].values))
-        # Quantify implied local cohesive degradation factor (sigma_coh,eff / sigma_coh,0) for 2Cr at i_c >= 3 A/m^2
         ch_m = sub["current_A_m2"].values >= 3.0
+        ch_pos = sub["current_A_m2"].values > 0.0
         coh_ratio = float(np.mean(sub["NFS_MPa"].values[ch_m] / pred[ch_m]))
-        lee_open_res[st] = dict(RMSE_MPa=rmse, bias_MPa=bias, obs_over_pred_ratio=coh_ratio)
-        print(f"  Open   Fig 4b [{st:9s}]: Zero-fit RMSE={rmse:5.1f} MPa (bias={bias:+6.1f}) | obs/pred ratio (i>=3)={coh_ratio:.3f}")
+        coh_ratio_pos = float(np.mean(sub["NFS_MPa"].values[ch_pos] / pred[ch_pos]))
+        deficit_pct_ge3 = (1.0 - coh_ratio) * 100.0
+        deficit_pct_pos = (1.0 - coh_ratio_pos) * 100.0
+        sic_m = s_ic[ch_m][None, :]
+        preds_mc = nfs0 * (1.0 - aH_mc[:, None] * (sic_m / (sic_m + np.sqrt(ih_mc[:, None]))))
+        ratios_mc = np.mean(sub["NFS_MPa"].values[ch_m][None, :] / preds_mc, axis=1)
+        def_mc_mean = float((1.0 - np.mean(ratios_mc)) * 100.0)
+        def_mc_std = float(np.std(ratios_mc) * 100.0)
+        pred_f2 = nfs0 * (1.0 - float(p_1b_free[0]) * (s_ic[ch_m] / (s_ic[ch_m] + np.sqrt(float(p_1b_free[1])))))
+        def_free2_pct = float((1.0 - np.mean(sub["NFS_MPa"].values[ch_m] / pred_f2)) * 100.0)
+        lee_open_res[st] = dict(RMSE_MPa=rmse, bias_MPa=bias, obs_over_pred_ratio=coh_ratio,
+                                deficit_pct_ge3=deficit_pct_ge3, deficit_mc_mean_pct=def_mc_mean,
+                                deficit_mc_std_pct=def_mc_std, deficit_free2param_pct=def_free2_pct,
+                                obs_over_pred_all_pos=coh_ratio_pos, deficit_pct_all_pos=deficit_pct_pos)
+        tag = "diffusible M7C3 (Lee 2019)" if st == "2Cr" else d_lee_sum.loc[st, "carbide"]
+        print(f"  Open   Fig 4b [{st:9s}, {tag:26s}]: RMSE={rmse:5.1f} MPa (bias={bias:+6.1f}) | obs/pred(i>=3)={coh_ratio:.3f} ({-deficit_pct_ge3:+.1f}%, MC={def_mc_mean:.1f}+/-{def_mc_std:.1f}%, free-2p={def_free2_pct:.1f}%)")
+
+    # Nonlinear finite-capacity Oriani check on Fig. 4a (testing whether dilute Henry's-law approximation causes VC/MoC residuals):
+    lee_finite_cap = {}
+    for st in ["1Cr-0.2V", "1Cr-0.4Mo"]:
+        sub = d4a[d4a["steel"] == st]
+        R10 = float(d_lee_sum.loc[st, "R_10"])
+        nfs0 = float(d_lee_sum.loc[st, "NFS0_MPa"])
+        H_c10 = (R10 - 1.0) * 0.08  # ppm trapped in carbides at 10 A/m^2 (1Cr H=0.08 ppm)
+        rows_fc = []
+        for Nc in [0.5, 0.8, 1.2, 2.0, 5.0]:
+            b_sat = H_c10 / (Nc - H_c10)
+            pr_fc = []
+            for H in sub["H_ppm"].values:
+                if H <= 0.0:
+                    pr_fc.append(nfs0)
+                else:
+                    xv = brentq(lambda x: 0.08 * x + Nc * b_sat * x / (1.0 + b_sat * x) - H, 0.0, H / 0.08 + 1.0)
+                    H_eq = 0.08 * xv
+                    pr_fc.append(nfs0 * (1.0 - alpha_H_lee * (H_eq / (H_eq + H_half_1Cr))))
+            pr_fc = np.array(pr_fc)
+            rows_fc.append(dict(N_carb_ppm=Nc, theta_at_10Am2=float(H_c10 / Nc),
+                                RMSE_MPa=float(np.sqrt(np.mean((sub["NFS_MPa"].values - pr_fc) ** 2))),
+                                bias_MPa=float(np.mean(pr_fc - sub["NFS_MPa"].values))))
+        lee_finite_cap[st] = rows_fc
+        print(f"  Finite-cap Oriani Fig 4a [{st:9s}]: RMSE increases from {lee_closed_res[st]['RMSE_MPa']:.1f} (dilute) -> {rows_fc[-1]['RMSE_MPa']:.1f} (5 ppm) -> {rows_fc[0]['RMSE_MPa']:.1f} MPa (0.5 ppm)")
+
+    # Stress-coupled Theorem 1 HEDE sensitivity (testing whether +200 MPa higher NFS0 in VC/MoC explains open shortfalls via exp(M_h*sigma*V_H/RT)):
+    def _solve_sc_hede(x_arr, nfs0_v, aH_v, xh_v, M_h_v, is_open=False):
+        out_v = np.zeros(len(x_arr))
+        for i_v, xv in enumerate(x_arr):
+            if xv <= 0.0:
+                out_v[i_v] = nfs0_v
+                continue
+            num_v = np.sqrt(xv) / np.sqrt(xh_v) if is_open else xv / xh_v
+            out_v[i_v] = float(brentq(lambda s: s - nfs0_v * (1.0 - aH_v * (num_v * np.exp(M_h_v * s * 1e6 * V_H / (R_GAS * 298.15))) / (1.0 + num_v * np.exp(M_h_v * s * 1e6 * V_H / (R_GAS * 298.15)))), 0.01 * nfs0_v, nfs0_v))
+        return out_v
+    lee_stress_coupled = {}
+    for M_h_v in [1.0, 2.0]:
+        pa_sc, _ = curve_fit(lambda H, a, hh: _solve_sc_hede(H, nfs0_1cr, a, hh, M_h_v, False),
+                             s1a["H_ppm"].values, s1a["NFS_MPa"].values, p0=[0.84, 0.5], bounds=([0.2, 0.01], [0.98, 500.0]))
+        pb_sc, _ = curve_fit(lambda ic, ih: _solve_sc_hede(ic, nfs0_1cr, float(pa_sc[0]), ih, M_h_v, True),
+                             s1b["current_A_m2"].values, s1b["NFS_MPa"].values, p0=[500.0], bounds=([1.0], [1e7]))
+        sc_rows = {}
+        for st in ["1Cr", "1Cr-0.2V", "1Cr-0.4Mo", "2Cr"]:
+            sa_s = d4a[d4a["steel"] == st]; sb_s = d4b[d4b["steel"] == st]
+            nfs0_s = float(d_lee_sum.loc[st, "NFS0_MPa"]); R10_s = float(d_lee_sum.loc[st, "R_10"])
+            pr_a = _solve_sc_hede(sa_s["H_ppm"].values, nfs0_s, float(pa_sc[0]), R10_s * float(pa_sc[1]), M_h_v, False)
+            pr_b = _solve_sc_hede(sb_s["current_A_m2"].values, nfs0_s, float(pa_sc[0]), float(pb_sc[0]), M_h_v, True)
+            m3_s = sb_s["current_A_m2"].values >= 3.0
+            sc_rows[st] = dict(closed_RMSE_MPa=float(np.sqrt(np.mean((sa_s["NFS_MPa"].values - pr_a) ** 2))),
+                               open_RMSE_MPa=float(np.sqrt(np.mean((sb_s["NFS_MPa"].values - pr_b) ** 2))),
+                               open_deficit_pct_ge3=float((1.0 - np.mean(sb_s["NFS_MPa"].values[m3_s] / pr_b[m3_s])) * 100.0))
+        lee_stress_coupled[f"Mh_{M_h_v:.1f}"] = sc_rows
+        print(f"  Stress-coupled HEDE (M_h={M_h_v:.1f}): 1Cr closed RMSE={sc_rows['1Cr']['closed_RMSE_MPa']:.1f} | Open deficits: VC={sc_rows['1Cr-0.2V']['open_deficit_pct_ge3']:.1f}%, MoC={sc_rows['1Cr-0.4Mo']['open_deficit_pct_ge3']:.1f}%, 2Cr={sc_rows['2Cr']['open_deficit_pct_ge3']:.1f}%")
+
+    # Model-free matched-i_c comparison (10 & 30 A/m^2) + free charging-exponent beta sensitivity (independent of Langmuir HEDE / sqrt(i_c)):
+    lee_modelfree_matched = {}
+    for ic_tgt in [10.0, 30.0]:
+        r1_m = s1b.iloc[(s1b["current_A_m2"] - ic_tgt).abs().argmin()]
+        n1_m = float(r1_m["NFS_MPa"] / nfs0_1cr)
+        row_m = {}
+        for st in ["1Cr-0.2V", "1Cr-0.4Mo", "2Cr"]:
+            ss_m = d4b[d4b["steel"] == st]
+            rs_m = ss_m.iloc[(ss_m["current_A_m2"] - ic_tgt).abs().argmin()]
+            ns_m = float(rs_m["NFS_MPa"] / float(d_lee_sum.loc[st, "NFS0_MPa"]))
+            row_m[st] = dict(ic_Am2=float(rs_m["current_A_m2"]), raw_diff_MPa=float(rs_m["NFS_MPa"] - r1_m["NFS_MPa"]),
+                             norm_deficit_pct=float((1.0 - ns_m / n1_m) * 100.0))
+        lee_modelfree_matched[f"ic_{int(ic_tgt)}Am2"] = row_m
+    lee_beta_sens = {}
+    for beta_v in [0.3, 0.5, 0.7, 1.0]:
+        (ih_bv,), _ = curve_fit(lambda ic, ih: nfs0_1cr * (1.0 - alpha_H_lee * (np.maximum(0.0, ic) ** beta_v / (np.maximum(0.0, ic) ** beta_v + ih ** beta_v))),
+                                s1b["current_A_m2"].values, s1b["NFS_MPa"].values, p0=[100.0], bounds=([1.0], [1e5]))
+        b_rows = {}
+        for st in ["1Cr-0.2V", "1Cr-0.4Mo", "2Cr"]:
+            sub_b = d4b[d4b["steel"] == st]
+            ic_b = sub_b["current_A_m2"].values
+            pr_b = float(d_lee_sum.loc[st, "NFS0_MPa"]) * (1.0 - alpha_H_lee * (np.maximum(0.0, ic_b) ** beta_v / (np.maximum(0.0, ic_b) ** beta_v + float(ih_bv) ** beta_v)))
+            m3_b = ic_b >= 3.0
+            b_rows[st] = float((1.0 - np.mean(sub_b["NFS_MPa"].values[m3_b] / pr_b[m3_b])) * 100.0)
+        lee_beta_sens[f"beta_{beta_v:.1f}"] = b_rows
+    print(f"  Model-free matched-i_c deficits (10/30 A/m^2): VC={lee_modelfree_matched['ic_10Am2']['1Cr-0.2V']['norm_deficit_pct']:.1f}%/{lee_modelfree_matched['ic_30Am2']['1Cr-0.2V']['norm_deficit_pct']:.1f}%, MoC={lee_modelfree_matched['ic_10Am2']['1Cr-0.4Mo']['norm_deficit_pct']:.1f}%/{lee_modelfree_matched['ic_30Am2']['1Cr-0.4Mo']['norm_deficit_pct']:.1f}% | Free beta in [0.3,1.0]: VC={lee_beta_sens['beta_0.3']['1Cr-0.2V']:.1f}-{lee_beta_sens['beta_1.0']['1Cr-0.2V']:.1f}%, MoC={lee_beta_sens['beta_0.3']['1Cr-0.4Mo']:.1f}-{lee_beta_sens['beta_1.0']['1Cr-0.4Mo']:.1f}%")
 
     # Transient 110-cycle CCT wet-dry ratcheting PDE (Lee Fig. 6 & Fig. 8)
     # Parameterized mechanistically from Fig. 3a (cathodic 1Cr vs 1Cr-0.2V 4.6x peak @ ~95 C) & Fig. 8 (post-CCT VC peak @ ~187 C):
@@ -643,38 +772,82 @@ def main():
     print(f"  CCT vs SSRT NFS at 0.40 ppm (consistent 4.61*H_half_1Cr): SSRT pred={nfs_ssrt_040:.0f} MPa (obs ~1600) vs idealized bare-slab post-CCT pred={nfs_cct_pred:.0f} MPa (Lee Fig 6b ~1900 MPa with wet/corrosion-layer reversible H)")
 
     # --------------------------------------------------------------------------
-    # 3. BENCHMARK A: VALENTINI ET AL. (Jan 2026, Metals 16(2), 159) — 22MnB5 PHS
+    # 3. BENCHMARK A: VALENTINI ET AL. (Jan 2026, Metals 16(2), 159) & MOHRBACHER ET AL. (2023)
     # --------------------------------------------------------------------------
-    print("\n[3] Benchmark A — Valentini et al. (2026, 22MnB5 Ti vs Ti-Nb-V PHS, L=1.2 mm):")
+    print("\n[3] Benchmark A — Valentini et al. (2026) & Mohrbacher et al. (2023, Table 4): 22MnB5 Ti vs Ti-Nb-V PHS (L=1.2 mm):")
     d_val = pd.read_csv(os.path.join(DATA_DIR, "valentini2026_summary.csv")).set_index("material")
     d_vk = pd.read_csv(os.path.join(DATA_DIR, "valentini2026_kissinger.csv"))
     d_vt1 = pd.read_csv(os.path.join(DATA_DIR, "valentini2026_tpd_22MnB5.csv"))
     d_vt2 = pd.read_csv(os.path.join(DATA_DIR, "valentini2026_tpd_NbV.csv"))
     d_vuts = pd.read_csv(os.path.join(DATA_DIR, "valentini2026_ssrt_uts.csv"))
+    d_mohr = pd.read_csv(os.path.join(DATA_DIR, "mohrbacher2023_pags.csv")).set_index("material")
     for mat_u in ["22MnB5", "NbV"]:
         sub_u = d_vuts[d_vuts["material"] == mat_u]
         print(f"  SEP 1970 SSRT UTS [{mat_u:6s}]: C_H in [{sub_u['C_H_ppmw'].min():.2f}, {sub_u['C_H_ppmw'].max():.2f}] ppmw -> UTS [{sub_u['UTS_MPa'].max():.0f} -> {sub_u['UTS_MPa'].min():.0f} MPa] (Hc={d_val.loc[mat_u,'Hc_265C_ppmw']:.1f} ppmw)")
+    # Full 23-point SEP 1970 logistic curve fit & horizontal shift uncertainty (testing shortfall across entire UTS curve):
+    def _sigm_uts(H, U_hi, U_lo, H50, w):
+        return U_lo + (U_hi - U_lo) / (1.0 + np.exp((H - H50) / w))
+    sub_u22 = d_vuts[d_vuts["material"] == "22MnB5"]
+    sub_unb = d_vuts[d_vuts["material"] == "NbV"]
+    p_u22, cov_u22 = curve_fit(_sigm_uts, sub_u22["C_H_ppmw"].values, sub_u22["UTS_MPa"].values, p0=[1550, 800, 1.6, 0.3], bounds=([1400, 500, 0.5, 0.05], [1700, 1100, 3.0, 2.0]))
+    p_unb, cov_unb = curve_fit(_sigm_uts, sub_unb["C_H_ppmw"].values, sub_unb["UTS_MPa"].values, p0=[1550, 900, 1.9, 0.3], bounds=([1400, 500, 0.5, 0.05], [1700, 1100, 3.0, 2.0]))
+    H_all_v = np.concatenate([sub_u22["C_H_ppmw"].values, sub_unb["C_H_ppmw"].values])
+    is_nb_v = np.concatenate([np.zeros(len(sub_u22)), np.ones(len(sub_unb))])
+    U_all_v = np.concatenate([sub_u22["UTS_MPa"].values, sub_unb["UTS_MPa"].values])
+    p_uj, cov_uj = curve_fit(lambda X, U_hi, U_lo, H50, w, dH: _sigm_uts(X[0] - X[1] * dH, U_hi, U_lo, H50, w),
+                             (H_all_v, is_nb_v), U_all_v, p0=[1550, 850, 1.6, 0.3, 0.5])
+    dH_joint_uts, sdH_joint_uts = float(p_uj[4]), float(np.sqrt(cov_uj[4, 4]))
+    print(f"  SEP 1970 full 23-pt fit: 22MnB5 U_lo={p_u22[1]:.0f} MPa (H50={p_u22[2]:.3f}) vs NbV U_lo={p_unb[1]:.0f} MPa (+{p_unb[1]-p_u22[1]:.0f} MPa plateau, H50={p_unb[2]:.3f}) | joint shift=+{dH_joint_uts:.3f}+/-{sdH_joint_uts:.3f} ppmw")
 
-    # Kissinger regression on Valentini Fig. 4 -> exact isothermal release times at 265 C & 25 C!
+    # Kissinger regression on Valentini Fig. 4 -> exact isothermal release times at 265 C & 25 C + full 2x2 covariance propagation
     val_kiss = {}
     for ser, grp in d_vk.groupby("series"):
-        sl, ic = np.polyfit(grp["inv_Tp_K"], grp["ln_Tp2_over_Phi"], 1)
+        (sl, ic), cov_k = np.polyfit(grp["inv_Tp_K"], grp["ln_Tp2_over_Phi"], 1, cov=True)
         Ea_kJ = float(sl * R_GAS / 1000.0)
+        Ea_se_kJ = float(np.sqrt(cov_k[0, 0]) * R_GAS / 1000.0)
         nu_s = float((sl / np.exp(ic)) / 60.0)
         tau_265_min = float(((1.0 / nu_s) * np.exp(sl / 538.15)) / 60.0)
+        # Delta-method 1-sigma band on ln(tau_265_min) = ic + sl/538.15 - ln(sl)
+        grad_k = np.array([1.0 / 538.15 - 1.0 / sl, 1.0])
+        sd_lntau = float(np.sqrt(grad_k @ cov_k @ grad_k))
+        tau_265_lo = float(tau_265_min * np.exp(-sd_lntau))
+        tau_265_hi = float(tau_265_min * np.exp(sd_lntau))
         tau_25_h = float(((1.0 / nu_s) * np.exp(sl / 298.15)) / 3600.0)
-        val_kiss[ser] = dict(Ea_kJ=Ea_kJ, nu_eff_s=nu_s, tau_265C_min=tau_265_min, tau_25C_h=tau_25_h)
-        print(f"  Kissinger [{ser:12s}]: Ea={Ea_kJ:.2f} kJ/mol, nu_eff={nu_s:.3e} s^-1 | tau(265C)={tau_265_min:.1f} min, tau(25C)={tau_25_h:.1f} h")
+        val_kiss[ser] = dict(Ea_kJ=Ea_kJ, Ea_se_kJ=Ea_se_kJ, nu_eff_s=nu_s,
+                             tau_265C_min=tau_265_min, tau_265C_1sig_min=[tau_265_lo, tau_265_hi],
+                             tau_25C_h=tau_25_h)
+        print(f"  Kissinger [{ser:12s}]: Ea={Ea_kJ:.2f}+/-{Ea_se_kJ:.2f} kJ/mol, nu_eff={nu_s:.3e} s^-1 | tau(265C)={tau_265_min:.1f} [{tau_265_lo:.1f}-{tau_265_hi:.1f}] min, tau(25C)={tau_25_h:.1f} h")
+    # Leave-one-out Kissinger jackknife on NbV_peak2 (4 heating rates):
+    p2_jk_df = d_vk[d_vk["series"] == "NbV_peak2"].reset_index(drop=True)
+    tau2_jk_vals = []
+    for drop_j in range(len(p2_jk_df)):
+        sub_j = p2_jk_df.drop(index=drop_j)
+        sl_j, ic_j = np.polyfit(sub_j["inv_Tp_K"], sub_j["ln_Tp2_over_Phi"], 1)
+        nu_j = float((sl_j / np.exp(ic_j)) / 60.0)
+        tau2_jk_vals.append(float(((1.0 / nu_j) * np.exp(sl_j / 538.15)) / 60.0))
+    val_kiss["NbV_peak2"]["tau_265C_jackknife_min"] = [float(min(tau2_jk_vals)), float(max(tau2_jk_vals))]
+    print(f"  Kissinger [NbV_peak2   ] leave-one-out jackknife tau(265C): [{min(tau2_jk_vals):.1f}, {max(tau2_jk_vals):.1f}] min")
 
-    # TPD Fig 3b area ratio
+    # TPD Fig 3b area ratio (22MnB5 baseline + NbV hard 275 C split + smooth 2-Gaussian deconvolution cross-check)
+    m_p1_22 = d_vt1["T_C"] <= 275.0
+    m_p2_22 = d_vt1["T_C"] > 275.0
+    area_22_p1 = float(np.trapezoid(d_vt1["signal_mV"][m_p1_22], d_vt1["T_C"][m_p1_22]))
+    area_22_p2 = float(np.trapezoid(d_vt1["signal_mV"][m_p2_22], d_vt1["T_C"][m_p2_22]))
     m_p1 = d_vt2["T_C"] <= 275.0
     m_p2 = d_vt2["T_C"] > 275.0
     area_p1 = float(np.trapezoid(d_vt2["signal_mV"][m_p1], d_vt2["T_C"][m_p1]))
     area_p2 = float(np.trapezoid(d_vt2["signal_mV"][m_p2], d_vt2["T_C"][m_p2]))
     p2_frac = area_p2 / (area_p1 + area_p2)
+    p2_tail_22_frac = area_22_p2 / (area_22_p1 + area_22_p2)
     tp1_obs = float(d_vt2.loc[d_vt2[m_p1]["signal_mV"].idxmax(), "T_C"])
     tp2_obs = float(d_vt2.loc[d_vt2[m_p2]["signal_mV"].idxmax(), "T_C"])
-    print(f"  TPD Fig 3b (NbV, 10 K/min): Tp1={tp1_obs:.1f} C, Tp2={tp2_obs:.1f} C, Peak2 fraction={p2_frac*100:.1f}%")
+    p_2g, _ = curve_fit(lambda T_x, a1, m1, s1, a2, m2, s2: a1 * np.exp(-0.5 * ((T_x - m1) / s1) ** 2) + a2 * np.exp(-0.5 * ((T_x - m2) / s2) ** 2),
+                        d_vt2["T_C"].values, d_vt2["signal_mV"].values, p0=[7.0, 195.0, 45.0, 2.5, 362.0, 45.0], bounds=(0, [50, 260, 150, 50, 460, 150]))
+    Tg_v = d_vt2["T_C"].values
+    g1_v = p_2g[0] * np.exp(-0.5 * ((Tg_v - p_2g[1]) / p_2g[2]) ** 2)
+    g2_v = p_2g[3] * np.exp(-0.5 * ((Tg_v - p_2g[4]) / p_2g[5]) ** 2)
+    p2_frac_2gauss = float(np.trapezoid(g2_v, Tg_v) / (np.trapezoid(g1_v, Tg_v) + np.trapezoid(g2_v, Tg_v)))
+    print(f"  TPD Fig 3b (10 K/min): NbV Tp1={tp1_obs:.1f} C, Tp2={tp2_obs:.1f} C, Peak2 fraction={p2_frac*100:.1f}% (2-Gauss: {p2_frac_2gauss*100:.1f}%) | 22MnB5 >275C tail={p2_tail_22_frac*100:.1f}%, NbV/22MnB5 Peak1 ratio={area_p1/area_22_p1:.2f}x")
 
     # Independent TEM carbide capacity (Valentini Sec. 4: d=8 nm, Np=3250 um^-3, 1-5 H/nm^2; 4 H/nm^2 -> 0.556 ppmw)
     Np = float(d_val.loc["NbV", "Np_carb_um3"]) * 1e18  # m^-3
@@ -682,52 +855,89 @@ def main():
     N_carb_per_Hn2 = (Np * np.pi * (d_c ** 2) * 1e18) / PPMW_TO_M3  # ppmw per (H/nm^2)
     N_carb_val = 4.0 * N_carb_per_Hn2   # 0.556 ppmw (matching Valentini's ~0.6 ppmw)
 
-    # Exact specimen thickness L = 1.2 mm (Valentini Sec. 2, p. 3)!
-    # Calibrate 22MnB5 baseline reversible trap density N_rev_22 on the relied (Nx=61, Nt=300) grid ONLY:
+    # Stereological PAGB capacity check from Mohrbacher et al. (Metals 2023, 13, 894, Table 4):
+    # Standard PAGS = 15-20 um (mid 17.5 um), NbV PAGS = 10-15 um (mid 12.5 um), S_V = 2 / d.
+    d_std_mid = float(d_mohr.loc["22MnB5_std", "PAGS_mid_um"]) * 1e-6
+    d_nbv_mid = float(d_mohr.loc["22MnB5_NbV", "PAGS_mid_um"]) * 1e-6
+    d_std_max = float(d_mohr.loc["22MnB5_std", "PAGS_max_um"]) * 1e-6
+    d_nbv_min = float(d_mohr.loc["22MnB5_NbV", "PAGS_min_um"]) * 1e-6
+    dSV_mid = 2.0 / d_nbv_mid - 2.0 / d_std_mid
+    dSV_ext = 2.0 / d_nbv_min - 2.0 / d_std_max
+    sig_needed_045_mid = (0.45 * PPMW_TO_M3) / (dSV_mid * 1e18)
+    sig_needed_045_ext = (0.45 * PPMW_TO_M3) / (dSV_ext * 1e18)
+    print(f"  Mohrbacher (2023, Table 4) PAGB geometric check (S_V=2/d): dSV_mid={dSV_mid:.3e} m^-1 (17.5->12.5 um), dSV_ext={dSV_ext:.3e} m^-1 (20->10 um)")
+    print(f"    Storing dN_GB=0.45 ppmw on added PAGB area would require {sig_needed_045_mid:.1f} H/nm^2 (midpoints) or {sig_needed_045_ext:.1f} H/nm^2 (extremes) -> physically untenable")
+
+    # Exact specimen thickness L = 1.2 mm (Valentini Sec. 2, p. 3).
+    # Baseline reversible density N_rev_22 calibrated at reference CL_entry = 0.012 ppmw (note sensitivity below!).
     L_val = 1.2e-3
     D_22_obs = float(d_val.loc["22MnB5", "D_eff_bare_m2s"])
     D_nbv_obs = float(d_val.loc["NbV", "D_eff_bare_m2s"])
     N_rev_22 = float(brentq(lambda nr: simulate_permeation_1d([dict(N_ppm=nr, Eb_J=38000.0)], CL_entry=0.012, L=L_val, T=303.15, Nx=61, Nt=300, t_max=1.5e4)[3] - D_22_obs, 0.5, 12.0, xtol=1e-3))
     # Reconciled Peak-2 binding energy at physical attempt frequency nu0 = 1e12 s^-1 matching Fig. 3b Tp2 = 361.7 C at 10 K/min:
-    # Eb_2 = 90.0 kJ/mol in L = 1.2 mm slab gives Tp2 = 361.3 C (consistent across TPD, 265 C HGE PDE, permeation, & SSRT!)
     Eb_nbv_p2_J = 90000.0
     Ts_nbv_chk, fl_nbv_chk = simulate_slab_tds([dict(N_ppm=N_carb_val, Eb_J=Eb_nbv_p2_J)], CL0_ppm=1e-3, L=L_val, Phi_Ks=10.0 / 60.0, T0=298.15, Tmax=773.15, t_hold=600.0, Nx=41, Nt=500)
     tp2_pde_chk = float(Ts_nbv_chk[5 + int(np.argmax(fl_nbv_chk[5:]))])
-    tr_22 = [dict(N_ppm=N_rev_22, Eb_J=38000.0)]
-    tr_nbv = [dict(N_ppm=N_rev_22 + 0.45, Eb_J=38000.0), dict(N_ppm=N_carb_val, Eb_J=Eb_nbv_p2_J)]
-    # Evaluate 22MnB5 & NbV permeation at 30 C (L=1.2 mm, exact 3-stage DS cycle: 1st transient -> 6-h degas -> 2nd transient!):
-    _, _, _, D_22_sim = simulate_permeation_1d(tr_22, CL_entry=0.012, L=L_val, T=303.15, Nx=61, Nt=300, t_max=2.5e4)
-    _, _, _, D_nbv_sim_1st, st_nb1 = simulate_permeation_1d(tr_nbv, CL_entry=0.012, L=L_val, T=303.15, Nx=61, Nt=300, t_max=2.5e4, return_state=True)
-    st_nb_deg = degas_permeation_1d(tr_nbv, st_nb1, L=L_val, T=303.15, t_degas=21600.0, Nt=80)
-    _, _, _, D_nbv_sim_2nd = simulate_permeation_1d(tr_nbv, CL_entry=0.012, L=L_val, T=303.15, Nx=61, Nt=300, t_max=2.5e4, init_state=st_nb_deg)
-    D_nbv_sim = D_nbv_sim_2nd
-    print(f"  Zero-fit Permeation (30 C, L=1.2 mm, N_rev_22={N_rev_22:.2f} ppmw, Eb2=90 kJ/mol -> Tp2={tp2_pde_chk:.1f} C): 22MnB5 D_eff={D_22_sim:.2e} (obs {D_22_obs:.2e}) | NbV 2nd-trans={D_nbv_sim_2nd:.2e} (ratio {D_22_sim/D_nbv_sim_2nd:.2f}x vs obs {D_22_obs/D_nbv_obs:.2f}x) | 1st-trans={D_nbv_sim_1st:.2e}")
 
-    # Transient radial notch-tip H enrichment during SEP 1970 SSRT (t_SSRT = 1200 s = 20 min) vs 100-h constant load
+    # Baseline NbV trap model WITHOUT unsupported Delta N_GB (dN_GB = 0):
+    tr_22 = [dict(N_ppm=N_rev_22, Eb_J=38000.0)]
+    tr_nbv_0 = [dict(N_ppm=N_rev_22, Eb_J=38000.0), dict(N_ppm=N_carb_val, Eb_J=Eb_nbv_p2_J)]
+
+    # Permeation identifiability & sensitivity analysis (30 C, L = 1.2 mm, dN_GB = 0):
+    # Symmetric 1st transient (matching Valentini's single 63%-method diffusivity) AND symmetric 2nd transient (1st -> 6-h degas -> 2nd)
+    # across unmeasured CL_entry in [0.002, 0.250] ppmw.
+    val_perm_sweep = []
+    print("  Valentini Permeation Sensitivity (30 C, L=1.2 mm, dN_GB=0, symmetric 1st & 2nd transient):")
+    for cl_e in [0.002, 0.005, 0.012, 0.030, 0.060, 0.120, 0.250]:
+        nr_c = float(brentq(lambda nr: simulate_permeation_1d([dict(N_ppm=nr, Eb_J=38000.0)], CL_entry=cl_e, L=L_val, T=303.15, Nx=61, Nt=300, t_max=2.5e4)[3] - D_22_obs, 0.5, 25.0, xtol=1e-3))
+        tr22_c = [dict(N_ppm=nr_c, Eb_J=38000.0)]
+        trnb_c = [dict(N_ppm=nr_c, Eb_J=38000.0), dict(N_ppm=N_carb_val, Eb_J=Eb_nbv_p2_J)]
+        _, _, _, d22_1, st22_1 = simulate_permeation_1d(tr22_c, CL_entry=cl_e, L=L_val, T=303.15, Nx=61, Nt=300, t_max=1.0e5, return_state=True)
+        st22_d = degas_permeation_1d(tr22_c, st22_1, L=L_val, T=303.15, t_degas=21600.0, Nt=80)
+        _, _, _, d22_2 = simulate_permeation_1d(tr22_c, CL_entry=cl_e, L=L_val, T=303.15, Nx=61, Nt=300, t_max=2.5e4, init_state=st22_d)
+        _, _, _, dnb_1, stnb_1 = simulate_permeation_1d(trnb_c, CL_entry=cl_e, L=L_val, T=303.15, Nx=61, Nt=300, t_max=4.0e5, return_state=True)
+        stnb_d = degas_permeation_1d(trnb_c, stnb_1, L=L_val, T=303.15, t_degas=21600.0, Nt=80)
+        _, _, _, dnb_2 = simulate_permeation_1d(trnb_c, CL_entry=cl_e, L=L_val, T=303.15, Nx=61, Nt=300, t_max=2.5e4, init_state=stnb_d)
+        row_p = dict(CL_entry_ppmw=cl_e, N_rev_22_ppmw=nr_c,
+                     D_22_1st=d22_1, D_nbv_1st=dnb_1, ratio_1st=float(d22_1 / dnb_1),
+                     D_22_2nd=d22_2, D_nbv_2nd=dnb_2, ratio_2nd=float(d22_2 / dnb_2))
+        val_perm_sweep.append(row_p)
+        print(f"    CL_entry={cl_e:5.3f} ppmw (N_rev={nr_c:5.2f}): 1st D22/DNbV={row_p['ratio_1st']:5.2f}x (DNbV={dnb_1:.2e}) | 2nd D22/DNbV={row_p['ratio_2nd']:.4f}x")
+    # Also check Mohrbacher-bounded PAGB (5 H/nm^2 midpoints, dN_GB=0.0486 ppmw) on 2nd transient at CL_entry=0.012:
+    dN_gb_mid_5 = (5.0 * dSV_mid * 1e18) / PPMW_TO_M3
+    tr_nbv_m5 = [dict(N_ppm=N_rev_22 + dN_gb_mid_5, Eb_J=38000.0), dict(N_ppm=N_carb_val, Eb_J=Eb_nbv_p2_J)]
+    _, _, _, _, st_m5_1 = simulate_permeation_1d(tr_nbv_m5, CL_entry=0.012, L=L_val, T=303.15, Nx=61, Nt=300, t_max=1.0e5, return_state=True)
+    st_m5_d = degas_permeation_1d(tr_nbv_m5, st_m5_1, L=L_val, T=303.15, t_degas=21600.0, Nt=80)
+    _, _, _, dnb_m5_2 = simulate_permeation_1d(tr_nbv_m5, CL_entry=0.012, L=L_val, T=303.15, Nx=61, Nt=300, t_max=2.5e4, init_state=st_m5_d)
+    d22_ref_2 = [r["D_22_2nd"] for r in val_perm_sweep if abs(r["CL_entry_ppmw"] - 0.012) < 1e-9][0]
+    ratio_2nd_mohr5 = float(d22_ref_2 / dnb_m5_2)
+    # Exact CL_entry where 1st-transient ratio matches obs 1.219x (illustrating non-identifiability):
+    def _res_perm_122(cl_e):
+        nr_c = float(brentq(lambda nr: simulate_permeation_1d([dict(N_ppm=nr, Eb_J=38000.0)], CL_entry=cl_e, L=L_val, T=303.15, Nx=61, Nt=300, t_max=2.5e4)[3] - D_22_obs, 0.5, 25.0, xtol=1e-3))
+        _, _, _, d22_1 = simulate_permeation_1d([dict(N_ppm=nr_c, Eb_J=38000.0)], CL_entry=cl_e, L=L_val, T=303.15, Nx=61, Nt=300, t_max=1.0e5)
+        _, _, _, dnb_1 = simulate_permeation_1d([dict(N_ppm=nr_c, Eb_J=38000.0), dict(N_ppm=N_carb_val, Eb_J=Eb_nbv_p2_J)], CL_entry=cl_e, L=L_val, T=303.15, Nx=61, Nt=300, t_max=1.0e5)
+        return (d22_1 / dnb_1) - (D_22_obs / D_nbv_obs)
+    CL_entry_match_122 = float(brentq(_res_perm_122, 0.03, 0.12, xtol=1e-4))
+    print(f"    2nd-trans with Mohrbacher 5 H/nm^2 midpoints (dN_GB={dN_gb_mid_5:.4f} ppmw): {ratio_2nd_mohr5:.4f}x | 1st-trans matches obs 1.22x at unmeasured CL_entry={CL_entry_match_122:.4f} ppmw")
+
+    # Transient radial notch-tip H enrichment during SEP 1970 SSRT (t_SSRT = 1200 s = 20 min) at dN_GB = 0:
     CL0_val = invert_CL_from_Ctot(1.70, tr_22, T=298.15)
     n22_ssrt = solve_notch_mf(tr_22, C_L_init=CL0_val, t_end=1200.0, Nr=121, Nt=80, T=298.15, bc="closed", sigma_app=1350e6, sigma_y=1200e6)
-    nnb_ssrt = solve_notch_mf(tr_nbv, C_L_init=CL0_val, t_end=1200.0, Nr=121, Nt=80, T=298.15, bc="closed", sigma_app=1350e6, sigma_y=1200e6)
-    n22_cl = solve_notch_mf(tr_22, C_L_init=CL0_val, t_end=3.6e5, Nr=121, Nt=100, T=298.15, bc="closed", sigma_app=1350e6, sigma_y=1200e6)
-    nnb_cl = solve_notch_mf(tr_nbv, C_L_init=CL0_val, t_end=3.6e5, Nr=121, Nt=100, T=298.15, bc="closed", sigma_app=1350e6, sigma_y=1200e6)
+    nnb0_ssrt = solve_notch_mf(tr_nbv_0, C_L_init=CL0_val, t_end=1200.0, Nr=121, Nt=80, T=298.15, bc="closed", sigma_app=1350e6, sigma_y=1200e6)
     cl_pk_22 = float(n22_ssrt["CL"][n22_ssrt["ipk"]])
-    cl_pk_nb = float(nnb_ssrt["CL"][nnb_ssrt["ipk"]])
-    kin_boost_factor = cl_pk_22 / cl_pk_nb
-    # Exact nonlinear PDE/Oriani root for dH_kin: find bulk CL0_star such that NbV reaches the EXACT same peak CL_tip(1200 s) = cl_pk_22!
-    def res_cl_tip_nb(cl_try):
-        o_try = solve_notch_mf(tr_nbv, C_L_init=cl_try, t_end=1200.0, Nr=121, Nt=80, T=298.15, bc="closed", sigma_app=1350e6, sigma_y=1200e6)
-        return float(o_try["CL"][o_try["ipk"]]) - cl_pk_22
-    CL0_nb_star = float(brentq(res_cl_tip_nb, CL0_val * 0.99, CL0_val * 1.15, xtol=1e-10, rtol=1e-7))
-    _, th_nb_eq, C_nb_eq, _ = oriani_partition(CL0_val, tr_nbv, T=298.15)
-    _, th_nb_star, C_nb_star, _ = oriani_partition(CL0_nb_star, tr_nbv, T=298.15)
+    cl_pk_nb0 = float(nnb0_ssrt["CL"][nnb0_ssrt["ipk"]])
+    kin_ratio_0 = float(cl_pk_22 / cl_pk_nb0)
     _, th_22_eq, C_22_eq, _ = oriani_partition(CL0_val, tr_22, T=298.15)
+    _, th_nb0_eq, C_nb0_eq, _ = oriani_partition(CL0_val, tr_nbv_0, T=298.15)
     th_p1_eq = float(th_22_eq[0])
-    # Exact nonlinear reversible-trap + lattice kinetic lag increment (before phi1 extraction factor ~0.99-1.00):
-    dH_kin_raw = float((CL0_nb_star + C_nb_star[0]) - (CL0_val + C_nb_eq[0]))
+    # At dN_GB = 0, pre-filled deep traps (theta_2 = 1.0) are kinetically transparent -> dH_kin = 0.0000 ppmw:
+    dH_kin_0 = 0.0
 
-    # Three Peak-2 extraction regimes at 265 C (L = 1.2 mm):
-    #   (i) Detrapping-limited first-order desorption directly from Valentini Fig. 4 (tau2 = 134.0 min)
-    #  (ii) Diffusion-limited 1D Fickian slab release at the same fundamental mode tau0 = 134.0 min
-    # (iii) Full coupled 1D McNabb-Foster slab PDE at physical nu0 = 1e12 s^-1, Eb2 = 90.0 kJ/mol (matching Tp2 = 361.3 C)
+    # Three Peak-2 extraction regimes at 265 C (L = 1.2 mm), evaluated WITHOUT Delta N_GB:
+    #   (1a) Detrapping-limited first-order Kissinger release directly from Valentini Fig. 4 (tau2 = 134.0 min)
+    #   (1b) Diffusion-limited 1D Fickian slab release at the same fundamental mode tau0 = 134.0 min
+    #   (1c) Coupled 2-trap 1D McNabb-Foster slab HGE PDE (ext_NbV - ext_22 at physical nu0 = 1e12 s^-1, Eb2 = 90.0 kJ/mol,
+    #        so lattice C_L0 cancels identically between steels and Peak-1/Peak-2 retrapping is fully coupled!)
     tau1 = val_kiss["NbV_peak1"]["tau_265C_min"]
     tau2 = val_kiss["NbV_peak2"]["tau_265C_min"]
     phi1_30 = 1.0 - np.exp(-30.0 / tau1)
@@ -736,47 +946,111 @@ def main():
     phi2_1st_60 = 1.0 - np.exp(-60.0 / tau2)
     phi2_slab_30 = fickian_slab_extracted_frac(30.0, tau2)
     phi2_slab_60 = fickian_slab_extracted_frac(60.0, tau2)
-    phi2_pde_dict = simulate_isothermal_hge_1d([dict(N_ppm=N_carb_val, Eb_J=Eb_nbv_p2_J)], CL0_ppm=CL0_val, L=L_val, T_ext=538.15, times_min=(15.0, 30.0, 45.0, 60.0), theta_init=[th_nb_eq[1]])
-    phi2_pde_30 = phi2_pde_dict[30.0]
-    phi2_pde_60 = phi2_pde_dict[60.0]
 
-    dH_kin_30 = dH_kin_raw * phi1_30
-    dH_kin_60 = dH_kin_raw * phi1_60
-    dH_pags_30 = float(C_nb_eq[0] - C_22_eq[0]) * phi1_30
-    dH_pags_60 = float(C_nb_eq[0] - C_22_eq[0]) * phi1_60
-    dH_pags_lo = 0.25 * th_p1_eq * phi1_30
-    dH_pags_hi = 0.65 * th_p1_eq * phi1_60
-    dH_carb_1st_30, dH_carb_1st_60 = float(C_nb_eq[1]) * phi2_1st_30, float(C_nb_eq[1]) * phi2_1st_60
-    dH_carb_slab_30, dH_carb_slab_60 = float(C_nb_eq[1]) * phi2_slab_30, float(C_nb_eq[1]) * phi2_slab_60
-    dH_carb_pde_30, dH_carb_pde_60 = float(C_nb_eq[1]) * phi2_pde_30, float(C_nb_eq[1]) * phi2_pde_60
-    dH_tot_1st_30 = dH_pags_30 + dH_carb_1st_30 + dH_kin_30
-    dH_tot_1st_60 = dH_pags_60 + dH_carb_1st_60 + dH_kin_60
-    dH_tot_slab_30 = dH_pags_30 + dH_carb_slab_30 + dH_kin_30
-    dH_tot_slab_60 = dH_pags_60 + dH_carb_slab_60 + dH_kin_60
-    dH_tot_pde_30 = dH_pags_30 + dH_carb_pde_30 + dH_kin_30
-    dH_tot_pde_60 = dH_pags_60 + dH_carb_pde_60 + dH_kin_60
-    val_sens = []
-    for t_ex in [15.0, 30.0, 45.0, 60.0]:
-        p1e = 1.0 - np.exp(-t_ex / tau1)
-        p2_1 = 1.0 - np.exp(-t_ex / tau2)
-        p2_s = fickian_slab_extracted_frac(t_ex, tau2)
-        p2_p = phi2_pde_dict[t_ex]
-        dh_k = dH_kin_raw * p1e
-        for dng in [0.25, 0.45, 0.65]:
-            dh_g = dng * th_p1_eq * p1e
-            val_sens.append(dict(
-                t_ext_min=t_ex, dN_GB_ppmw=dng, dH_pags=dh_g, dH_kin=dh_k,
-                dH_carb_1st=float(C_nb_eq[1]) * p2_1, dH_tot_1st=float(C_nb_eq[1]) * p2_1 + dh_g + dh_k,
-                dH_carb_slab=float(C_nb_eq[1]) * p2_s, dH_tot_slab=float(C_nb_eq[1]) * p2_s + dh_g + dh_k,
-                dH_carb_pde=float(C_nb_eq[1]) * p2_p, dH_tot_pde=float(C_nb_eq[1]) * p2_p + dh_g + dh_k,
+    M_22_hge = float(CL0_val + C_22_eq[0])
+    M_nb0_hge = float(CL0_val + C_nb0_eq[0] + C_nb0_eq[1])
+    hge_times = (15.0, 30.0, 45.0, 60.0)
+    f_hge_22 = simulate_isothermal_hge_1d(tr_22, CL0_ppm=CL0_val, L=L_val, T_ext=538.15, times_min=hge_times, Nx=61, steps_per_interval=60, theta_init=th_22_eq)
+    f_hge_nb0 = simulate_isothermal_hge_1d(tr_nbv_0, CL0_ppm=CL0_val, L=L_val, T_ext=538.15, times_min=hge_times, Nx=61, steps_per_interval=60, theta_init=th_nb0_eq)
+    dH_carb_pde_coupled = {tm: float(M_nb0_hge * f_hge_nb0[tm] - M_22_hge * f_hge_22[tm]) for tm in hge_times}
+    phi2_pde_coupled = {tm: float(dH_carb_pde_coupled[tm] / C_nb0_eq[1]) for tm in hge_times}
+    # Also compute pure single-trap Peak-2 MF-PDE (CL0 -> 0) and HGE PDE grid convergence table (Table D):
+    phi2_pde_pure = simulate_isothermal_hge_1d([dict(N_ppm=N_carb_val, Eb_J=Eb_nbv_p2_J)], CL0_ppm=1e-12, L=L_val, T_ext=538.15, times_min=hge_times, Nx=61, steps_per_interval=60, theta_init=[th_nb0_eq[1]])
+    conv_hge = []
+    print("  Convergence Table D — Coupled 2-Trap 1D HGE PDE at 265 C (L=1.2 mm, t=30 & 60 min):")
+    for Nx_h, ns_h in [(31, 30), (61, 60), (121, 120), (241, 240)]:
+        f1_h = simulate_isothermal_hge_1d(tr_22, CL0_ppm=CL0_val, L=L_val, T_ext=538.15, times_min=hge_times, Nx=Nx_h, steps_per_interval=ns_h, theta_init=th_22_eq)
+        f2_h = simulate_isothermal_hge_1d(tr_nbv_0, CL0_ppm=CL0_val, L=L_val, T_ext=538.15, times_min=hge_times, Nx=Nx_h, steps_per_interval=ns_h, theta_init=th_nb0_eq)
+        d30_h = float(M_nb0_hge * f2_h[30.0] - M_22_hge * f1_h[30.0])
+        d60_h = float(M_nb0_hge * f2_h[60.0] - M_22_hge * f1_h[60.0])
+        conv_hge.append(dict(Nx=Nx_h, steps_per_15m=ns_h, dH_30m_ppmw=d30_h, dH_60m_ppmw=d60_h,
+                             phi2_30m=float(d30_h / C_nb0_eq[1]), phi2_60m=float(d60_h / C_nb0_eq[1])))
+        print(f"    Nx={Nx_h:3d}, steps/15m={ns_h:3d}: dH(30m)={d30_h:.5f} (phi2={d30_h/C_nb0_eq[1]:.4f}), dH(60m)={d60_h:.5f} (phi2={d60_h/C_nb0_eq[1]:.4f})")
+
+    dH_carb_1st_30, dH_carb_1st_60 = float(C_nb0_eq[1]) * phi2_1st_30, float(C_nb0_eq[1]) * phi2_1st_60
+    dH_carb_slab_30, dH_carb_slab_60 = float(C_nb0_eq[1]) * phi2_slab_30, float(C_nb0_eq[1]) * phi2_slab_60
+    dH_carb_pde_30, dH_carb_pde_60 = dH_carb_pde_coupled[30.0], dH_carb_pde_coupled[60.0]
+    dH_carb_pure_30, dH_carb_pure_60 = float(C_nb0_eq[1]) * phi2_pde_pure[30.0], float(C_nb0_eq[1]) * phi2_pde_pure[60.0]
+
+    # Mohrbacher-bounded PAGB geometric sensitivity (sigma_GB in {1, 2, 5, 10} H/nm^2, midpoints & extremes):
+    mohr_pagb_table = []
+    for geom_lbl, dSV_g in [("midpoints_17.5_to_12.5_um", dSV_mid), ("extremes_20_to_10_um", dSV_ext)]:
+        for sig_gb in [1.0, 2.0, 5.0, 10.0]:
+            dN_g = float((sig_gb * dSV_g * 1e18) / PPMW_TO_M3)
+            dH_g_30 = float(dN_g * th_p1_eq * phi1_30)
+            dH_g_60 = float(dN_g * th_p1_eq * phi1_60)
+            tr_nb_g = [dict(N_ppm=N_rev_22 + dN_g, Eb_J=38000.0), dict(N_ppm=N_carb_val, Eb_J=Eb_nbv_p2_J)]
+            def _res_kg(cl_try):
+                o_t = solve_notch_mf(tr_nb_g, C_L_init=cl_try, t_end=1200.0, Nr=121, Nt=80, T=298.15, bc="closed", sigma_app=1350e6, sigma_y=1200e6)
+                return float(o_t["CL"][o_t["ipk"]]) - cl_pk_22
+            cl_st_g = float(brentq(_res_kg, CL0_val * 0.999, CL0_val * 1.08, xtol=1e-10, rtol=1e-7))
+            _, _, C_st_g, _ = oriani_partition(cl_st_g, tr_nb_g, T=298.15)
+            _, _, C_eq_g, _ = oriani_partition(CL0_val, tr_nb_g, T=298.15)
+            dH_k_g = float(((cl_st_g + C_st_g[0]) - (CL0_val + C_eq_g[0])) * phi1_60)
+            mohr_pagb_table.append(dict(
+                geometry=geom_lbl, sigma_GB_H_nm2=sig_gb, dN_GB_ppmw=dN_g,
+                dH_PAGB_eq_30m=dH_g_30, dH_PAGB_eq_60m=dH_g_60, dH_PAGB_sat_upper=dN_g,
+                dH_kin_60m=dH_k_g,
+                dH_tot_1st_30m=dH_carb_1st_30 + dH_g_30 + dH_k_g,
+                dH_tot_pde_60m=dH_carb_pde_60 + dH_g_60 + dH_k_g,
             ))
-    print(f"  Valentini Deconvolution of Delta H_c (obs = +0.50 ppmw, 1.7 -> 2.2 ppmw, L=1.2 mm):")
-    print(f"    (1a) Peak-2 1st-order Kissinger @ 265 C: phi2(30/60m)={phi2_1st_30:.3f}/{phi2_1st_60:.3f} -> +{dH_carb_1st_30:.3f}/+{dH_carb_1st_60:.3f} ppmw")
-    print(f"    (1b) Peak-2 1D Fickian slab @ 265 C:     phi2(30/60m)={phi2_slab_30:.3f}/{phi2_slab_60:.3f} -> +{dH_carb_slab_30:.3f}/+{dH_carb_slab_60:.3f} ppmw")
-    print(f"    (1c) Peak-2 1D MF slab PDE (Eb=90 kJ):   phi2(30/60m)={phi2_pde_30:.3f}/{phi2_pde_60:.3f} -> +{dH_carb_pde_30:.3f}/+{dH_carb_pde_60:.3f} ppmw")
-    print(f"    (2)  PAGS PAGB dilution (+0.45 [0.25-0.65] ppmw GB): +{dH_pags_30:.3f} (30m) / +{dH_pags_60:.3f} (60m) [band {dH_pags_lo:.3f}-{dH_pags_hi:.3f}] ppmw")
-    print(f"    (3)  Exact nonlinear 20-min SSRT kinetic lag:        +{dH_kin_30:.4f} ppmw (CL0_star/CL0={CL0_nb_star/CL0_val:.4f}, CL_pk ratio={kin_boost_factor:.4f})")
-    print(f"    TOTAL (dN_GB=0.45, 30-60m): 1st-order +{dH_tot_1st_30:.3f}..+{dH_tot_1st_60:.3f} | Fickian slab +{dH_tot_slab_30:.3f}..+{dH_tot_slab_60:.3f} | MF-PDE +{dH_tot_pde_30:.3f}..+{dH_tot_pde_60:.3f} vs OBS +0.50 ppmw!")
+
+    # Carbide areal density & extraction time sensitivity sweep (dN_GB = 0, Valentini's 1-5 H/nm^2 carbide range):
+    val_carb_sens = []
+    for sig_c in [1.0, 2.0, 3.0, 4.0, 5.0]:
+        nc_s = float(sig_c * N_carb_per_Hn2)
+        for t_ex in [15.0, 30.0, 45.0, 60.0]:
+            p2_1 = 1.0 - np.exp(-t_ex / tau2)
+            p2_s = fickian_slab_extracted_frac(t_ex, tau2)
+            p2_p = phi2_pde_coupled[t_ex]
+            val_carb_sens.append(dict(
+                sigma_carb_H_nm2=sig_c, N_carb_ppmw=nc_s, t_ext_min=t_ex,
+                dH_1st=nc_s * p2_1, dH_slab=nc_s * p2_s, dH_pde_scaled=nc_s * p2_p,
+            ))
+
+    # Diagnostic: what increase in C_L^crit (at fixed N_rev_22) would bridge the 0.190-0.389 ppmw shortfall?
+    shortfall_lo = 0.50 - dH_carb_pde_60
+    shortfall_hi = 0.50 - dH_carb_1st_30
+    cl_bridge_lo = invert_CL_from_Ctot(1.70 + shortfall_lo, tr_22, T=298.15)
+    cl_bridge_hi = invert_CL_from_Ctot(1.70 + shortfall_hi, tr_22, T=298.15)
+    _, th_br_lo, _, _ = oriani_partition(cl_bridge_lo, tr_22, T=298.15)
+    _, th_br_hi, _, _ = oriani_partition(cl_bridge_hi, tr_22, T=298.15)
+
+    m_mid_1 = [r for r in mohr_pagb_table if r["geometry"] == "midpoints_17.5_to_12.5_um" and r["sigma_GB_H_nm2"] == 1.0][0]
+    m_mid_5 = [r for r in mohr_pagb_table if r["geometry"] == "midpoints_17.5_to_12.5_um" and r["sigma_GB_H_nm2"] == 5.0][0]
+    m_ext_5 = [r for r in mohr_pagb_table if r["geometry"] == "extremes_20_to_10_um" and r["sigma_GB_H_nm2"] == 5.0][0]
+
+    print(f"  Valentini Baseline Delta H_c WITHOUT assumed dN_GB (dN_GB=0, N_carb=0.556 ppmw @ 4 H/nm^2, L=1.2 mm, Tp2_PDE={tp2_pde_chk:.1f} C):")
+    print(f"    (1a) Peak-2 1st-order Kissinger @ 265 C:  phi2(30/60m)={phi2_1st_30:.3f}/{phi2_1st_60:.3f} -> +{dH_carb_1st_30:.3f} to +{dH_carb_1st_60:.3f} ppmw")
+    print(f"    (1b) Peak-2 1D Fickian slab @ 265 C:      phi2(30/60m)={phi2_slab_30:.3f}/{phi2_slab_60:.3f} -> +{dH_carb_slab_30:.3f} to +{dH_carb_slab_60:.3f} ppmw")
+    print(f"    (1c) Peak-2 coupled 2-trap MF-PDE (90kJ): phi2(30/60m)={phi2_pde_coupled[30.0]:.3f}/{phi2_pde_coupled[60.0]:.3f} -> +{dH_carb_pde_30:.3f} to +{dH_carb_pde_60:.3f} ppmw (pure P2: +{dH_carb_pure_30:.3f}..+{dH_carb_pure_60:.3f})")
+    print(f"    (2)  20-min SEP 1970 SSRT kinetic lag:    +{dH_kin_0:.4f} ppmw (CL_pk ratio={kin_ratio_0:.8f}; pre-filled deep traps are transparent)")
+    print(f"    BASELINE TOTAL (dN_GB=0, 30-60m): +{dH_carb_1st_30:.3f} to +{dH_carb_pde_60:.3f} ppmw vs OBS +0.50 ppmw -> SHORTFALL of {shortfall_lo:.3f} to {shortfall_hi:.3f} ppmw!")
+    print(f"    With Mohrbacher PAGB (1-5 H/nm^2, mid 17.5->12.5 um, dN_GB={m_mid_1['dN_GB_ppmw']:.4f}-{m_mid_5['dN_GB_ppmw']:.4f}): dH_PAGB=+{m_mid_1['dH_PAGB_eq_30m']:.3f}..+{m_mid_5['dH_PAGB_eq_60m']:.3f} (+kin<={m_mid_5['dH_kin_60m']:.4f}) -> Total +{m_mid_1['dH_tot_1st_30m']:.3f}..+{m_mid_5['dH_tot_pde_60m']:.3f} ppmw")
+    print(f"    With Mohrbacher PAGB (5 H/nm^2, ext 20->10 um, dN_GB={m_ext_5['dN_GB_ppmw']:.4f}): dH_PAGB=+{m_ext_5['dH_PAGB_eq_30m']:.3f}..+{m_ext_5['dH_PAGB_eq_60m']:.3f} -> Max Total +{m_ext_5['dH_tot_pde_60m']:.3f} ppmw (still < +0.50 ppmw)")
+    print(f"    Shortfall diagnostic: closing {shortfall_lo:.3f}-{shortfall_hi:.3f} ppmw via raised local threshold needs C_L^crit {cl_bridge_lo/CL0_val:.2f}-{cl_bridge_hi/CL0_val:.2f}x (theta_rev {th_p1_eq:.3f} -> {th_br_lo[0]:.3f}-{th_br_hi[0]:.3f})")
+    # Eb2 sensitivity for coupled 2-trap MF-PDE (confirming Eb2=90 kJ/mol is a conservative upper edge for >=90 kJ/mol):
+    val_eb2_sens = []
+    for eb_s in [90.0, 95.0, 100.0]:
+        Ts_s1, fl_s1 = simulate_slab_tds([dict(N_ppm=N_carb_val, Eb_J=eb_s * 1e3)], CL0_ppm=1e-3, L=L_val, Phi_Ks=1.0 / 60.0, T0=298.15, Tmax=873.15, t_hold=600.0, Nx=41, Nt=500)
+        Ts_s4, fl_s4 = simulate_slab_tds([dict(N_ppm=N_carb_val, Eb_J=eb_s * 1e3)], CL0_ppm=1e-3, L=L_val, Phi_Ks=4.0 / 60.0, T0=298.15, Tmax=873.15, t_hold=600.0, Nx=41, Nt=500)
+        tp_1m = float(Ts_s1[5 + int(np.argmax(fl_s1[5:]))])
+        tp_4m = float(Ts_s4[5 + int(np.argmax(fl_s4[5:]))])
+        tr_s = [dict(N_ppm=N_rev_22, Eb_J=38000.0), dict(N_ppm=N_carb_val, Eb_J=eb_s * 1e3)]
+        _, th_s, C_s, _ = oriani_partition(CL0_val, tr_s, T=298.15)
+        M_s = float(CL0_val + C_s[0] + C_s[1])
+        f_s = simulate_isothermal_hge_1d(tr_s, CL0_ppm=CL0_val, L=L_val, T_ext=538.15, times_min=hge_times, Nx=61, steps_per_interval=60, theta_init=th_s)
+        d30_s = float(M_s * f_s[30.0] - M_22_hge * f_hge_22[30.0])
+        d60_s = float(M_s * f_s[60.0] - M_22_hge * f_hge_22[60.0])
+        val_eb2_sens.append(dict(Eb2_kJ=eb_s, Tp_1Kmin_C=tp_1m, Tp_4Kmin_C=tp_4m, dH_30m_ppmw=d30_s, dH_60m_ppmw=d60_s,
+                                 phi2_30m=float(d30_s / C_s[1]), phi2_60m=float(d60_s / C_s[1])))
+    sep_shift_eval = {}
+    for lbl_s, dh_s in [("0p111_1st30m", dH_carb_1st_30), ("0p310_pde60m", dH_carb_pde_60), ("0p500_obs", 0.50)]:
+        pr_u = _sigm_uts(sub_unb["C_H_ppmw"].values - dh_s, *p_u22)
+        sep_shift_eval[lbl_s] = dict(dH_shift_ppmw=float(dh_s), RMSE_MPa=float(np.sqrt(np.mean((sub_unb["UTS_MPa"].values - pr_u) ** 2))),
+                                     bias_pred_minus_obs_MPa=float(np.mean(pr_u - sub_unb["UTS_MPa"].values)))
+    print(f"    Eb2 sensitivity (coupled MF-PDE): Eb2=90->+{val_eb2_sens[0]['dH_30m_ppmw']:.3f}/+{val_eb2_sens[0]['dH_60m_ppmw']:.3f} (Tp1={val_eb2_sens[0]['Tp_1Kmin_C']:.1f} vs 295.2 C) | Eb2=100->+{val_eb2_sens[2]['dH_30m_ppmw']:.3f}/+{val_eb2_sens[2]['dH_60m_ppmw']:.3f} (Tp4={val_eb2_sens[2]['Tp_4Kmin_C']:.1f} vs 398.8 C)")
+    print(f"    SEP 1970 NbV curve test: shifting 22MnB5 by +0.111..+0.310 gives RMSE={sep_shift_eval['0p111_1st30m']['RMSE_MPa']:.1f}..{sep_shift_eval['0p310_pde60m']['RMSE_MPa']:.1f} MPa (bias {sep_shift_eval['0p111_1st30m']['bias_pred_minus_obs_MPa']:+.1f}..{sep_shift_eval['0p310_pde60m']['bias_pred_minus_obs_MPa']:+.1f}) vs {sep_shift_eval['0p500_obs']['RMSE_MPa']:.1f} MPa at +0.50")
 
     # --------------------------------------------------------------------------
     # 4. BENCHMARK C: PERAL ET AL. (2021, Materials 14(23), 7269, PMC8658317)
@@ -810,7 +1084,7 @@ def main():
     Eb_vc_naive = float(brentq(lambda eb: simulate_permeation_1d([dict(N_ppm=N_rev_vf, Eb_J=33000.0), dict(N_ppm=N_vc_per, Eb_J=eb)], CL_entry=CL0_va, L=1.0e-3, T=T_per, Nx=61, Nt=300, t_max=3.0e4)[3] - float(d_per.loc["V-added", "D_app_m2s"]), 30000.0, 52000.0, xtol=50.0))
     tr_va_naive = [dict(N_ppm=N_rev_vf, Eb_J=33000.0), dict(N_ppm=N_vc_per, Eb_J=Eb_vc_naive)]
     tr_va_2pop = [dict(N_ppm=N_rev_vf, Eb_J=33000.0), dict(N_ppm=N_vc_per, Eb_J=Eb_vc_naive), dict(N_ppm=4.10, Eb_J=68000.0)]
-    # Check what barrierless 20 C permeation of tr_va_2pop would give (proving deep core traps must be entry-barrier-bypassed at 20 C, as in Liu et al. 2024!):
+    # Check what barrierless 20 C permeation of tr_va_2pop would give (consistent with deep core traps being entry-barrier-bypassed at 20 C, analogous to Liu et al. 2024):
     _, _, _, D_va_2pop_barrierless = simulate_permeation_1d(tr_va_2pop, CL_entry=CL0_va, L=1.0e-3, T=T_per, Nx=61, Nt=300, t_max=6.0e4)
 
     t_h_vf, C_out_vf = simulate_cylinder_outgassing(tr_vf, float(d_per.loc["V-free", "H_0h_ppm"]), R_cyl=5e-3, t_hours=72.0, T=T_per)
@@ -819,10 +1093,10 @@ def main():
     loss_vf_72 = (1.0 - C_out_vf[-1] / C_out_vf[0]) * 100.0
     loss_va_naive_72 = (1.0 - C_out_va_naive[-1] / C_out_va_naive[0]) * 100.0
     loss_va_2pop_72 = (1.0 - C_out_va_2pop[-1] / C_out_va_2pop[0]) * 100.0
-    print(f"  10-mm Cylinder 72h RT Outgassing PDE (barrierless 2-pop RT D_app={D_va_2pop_barrierless:.2e} vs obs 2.60e-11 -> confirms RT entry barrier into 522 C core traps!):")
+    print(f"  10-mm Cylinder 72h RT Outgassing PDE (barrierless 2-pop RT D_app={D_va_2pop_barrierless:.2e} vs obs 2.60e-11 -> consistent with RT entry barrier into 522 C core traps):")
     print(f"    V-free (2-trap PDE)                    : 0.60 -> {C_out_vf[-1]:.2f} ppm ({loss_vf_72:.1f}% loss vs obs 67%)")
-    print(f"    V-added (naive RT-perm single-trap PDE): 4.30 -> {C_out_va_naive[-1]:.2f} ppm ({loss_va_naive_72:.1f}% loss — FAILS, proving RT perm misses 522 C deep core traps!)")
-    print(f"    V-added (2-pop interface+deep PDE)     : 4.30 -> {C_out_va_2pop[-1]:.2f} ppm ({loss_va_2pop_72:.1f}% loss vs obs 5%!)")
+    print(f"    V-added (RT-perm single-trap PDE)      : 4.30 -> {C_out_va_naive[-1]:.2f} ppm ({loss_va_naive_72:.1f}% loss — overpredicts loss; RT perm does not probe 522 C core traps)")
+    print(f"    V-added (2-pop interface+deep PDE)     : 4.30 -> {C_out_va_2pop[-1]:.2f} ppm ({loss_va_2pop_72:.1f}% loss vs obs 5%)")
 
     # Loading-rate notch-tip enrichment at 1 mm/min (60 s) vs 0.01 mm/min (6000 s) (CT specimen, xp=100 um):
     # Track BOTH normalized equilibrium-approach fraction f_eq = (CL_pk/CL0 - 1)/(exp(dpsi) - 1) AND 17x mobile C_L,i contrast!
@@ -863,16 +1137,39 @@ def main():
     ea0 = float(pre.iloc[0]["Ea_kJ"])
     gamma0 = float(brentq(lambda g: ea_kissinger_retrapping(g, Eb_disl_intr, Em_kJ) - ea0, 1e-4, 50.0))
     rho0 = float(pre.iloc[0]["rho_d_1e14_m2"])
+    # Self-consistent Tp(rho_d) feedback check (anchored at Tp0 = 100 C = 373.15 K):
+    # As rho_d increases, Tp shifts upward, lowering K_T(Tp)=exp(Eb/RTp) and damping gamma(Tp) relative to fixed-K_T(Tp)!
+    Tp0_boot = 373.15
+    Ed0_boot = Em_kJ + (gamma0 / (1.0 + gamma0)) * Eb_disl_intr
+    rhs0_boot = (Tp0_boot ** 2) * np.exp(-Em_kJ * 1e3 / (R_GAS * Tp0_boot)) / ((1.0 + gamma0) * Ed0_boot)
+    NT_NL0_boot = gamma0 * np.exp(-Eb_disl_intr * 1e3 / (R_GAS * Tp0_boot))
+    def _selfcons_boot_ea(rho_val, Eb_val=Eb_disl_intr, Tp0_val=Tp0_boot):
+        g0_v = float(brentq(lambda g: ea_kissinger_retrapping(g, Eb_val, Em_kJ) - ea0, 1e-4, 50.0))
+        ed0_v = Em_kJ + (g0_v / (1.0 + g0_v)) * Eb_val
+        rhs_v = (Tp0_val ** 2) * np.exp(-Em_kJ * 1e3 / (R_GAS * Tp0_val)) / ((1.0 + g0_v) * ed0_v)
+        nt_nl = g0_v * np.exp(-Eb_val * 1e3 / (R_GAS * Tp0_val)) * (rho_val / rho0)
+        def _resT(T_k):
+            g = nt_nl * np.exp(Eb_val * 1e3 / (R_GAS * T_k))
+            ed = Em_kJ + (g / (1.0 + g)) * Eb_val
+            return (T_k ** 2) * np.exp(-Em_kJ * 1e3 / (R_GAS * T_k)) / ((1.0 + g) * ed) - rhs_v
+        Tp_sc = float(brentq(_resT, 200.0, 900.0))
+        g_sc = float(nt_nl * np.exp(Eb_val * 1e3 / (R_GAS * Tp_sc)))
+        return float(ea_kissinger_retrapping(g_sc, Eb_val, Em_kJ)), float(Tp_sc - 273.15), g_sc
     boot_preds = []
     for _, r in pre.iterrows():
-        gam = gamma0 * (float(r["rho_d_1e14_m2"]) / rho0)
+        rho_v = float(r["rho_d_1e14_m2"])
+        gam = gamma0 * (rho_v / rho0)
         ea_pred = float(ea_kissinger_retrapping(gam, Eb_disl_intr, Em_kJ))
-        # Boot et al.'s linear dislocation-H decomposition (0.72 wppm is Boot et al.'s fitted intercept — NOT a zero-fit prediction!):
-        h_decomp = 0.72 + (float(pre.iloc[0]["H_wppm"]) - 0.72) * (float(r["rho_d_1e14_m2"]) / rho0)
-        boot_preds.append(dict(prestrain_pct=float(r["prestrain_pct"]), rho_d=float(r["rho_d_1e14_m2"]),
-                               gamma=gam, Ea_obs=float(r["Ea_kJ"]), Ea_err=float(r["Ea_err"]), Ea_pred=ea_pred,
+        ea_sc, tp_sc_c, gam_sc = _selfcons_boot_ea(rho_v, Eb_disl_intr, Tp0_boot)
+        ea_sc30, _, _ = _selfcons_boot_ea(rho_v, 30.0, Tp0_boot)
+        # Boot et al.'s linear dislocation-H decomposition (0.72 wppm is Boot et al.'s fitted intercept — NOT a zero-fit prediction):
+        h_decomp = 0.72 + (float(pre.iloc[0]["H_wppm"]) - 0.72) * (rho_v / rho0)
+        boot_preds.append(dict(prestrain_pct=float(r["prestrain_pct"]), rho_d=rho_v,
+                               gamma_fixedKT=gam, Ea_obs=float(r["Ea_kJ"]), Ea_err=float(r["Ea_err"]),
+                               Ea_pred_fixedKT=ea_pred, gamma_selfcons=gam_sc, Tp_selfcons_C=tp_sc_c,
+                               Ea_pred_selfcons_Eb25=ea_sc, Ea_pred_selfcons_Eb30=ea_sc30,
                                H_obs=float(r["H_wppm"]), H_boot_linear_decomp=h_decomp, HEI_obs=float(r["HEI_pct"])))
-        print(f"  {r['prestrain_pct']:.0f}% pre-strain (rho={r['rho_d_1e14_m2']:.1f}e14, gamma={gam:.3f}): Ea^Kiss zero-fit={ea_pred:.2f} vs obs={r['Ea_kJ']:.1f}+/-{r['Ea_err']:.2f} kJ/mol | Boot linear-H decomp={h_decomp:.2f} vs obs={r['H_wppm']:.2f} wppm | fast-fracture HEI={r['HEI_pct']:.1f}%")
+        print(f"  {r['prestrain_pct']:.0f}% pre-strain (rho={rho_v:.1f}e14): fixed-KT Ea={ea_pred:.2f} | self-cons Tp({tp_sc_c:.1f}C) Ea={ea_sc:.2f} (Eb=30:{ea_sc30:.2f}) vs obs={r['Ea_kJ']:.1f}+/-{r['Ea_err']:.2f} kJ/mol | fast HEI={r['HEI_pct']:.1f}%")
 
     # Full 1D slab multi-rate McNabb-Foster TDS PDE verification of exact Theorem 3 curvature term (0.33, 0.66, 1.0 K/s, Eb=25 kJ/mol):
     # Initialize in smooth fundamental diffusion mode cos(pi x / L) at T0 = 250 K so no t=0 boundary step artifact obscures the peak:
@@ -898,9 +1195,12 @@ def main():
     print(f"    Isothermal slope E_D={Ed_mid:.2f} kJ/mol | Exact Theorem 3 E_a^Kiss={Ea_exact_mid:.2f} kJ/mol | Full 1D Slab PDE={Ea_pde_chk:.2f} kJ/mol!")
 
     # Deep-trap kinetic accessibility (Liu et al. 2024, Nat. Commun. 15, 724, PMC10808193 & Lv et al. 2025, PMC11901012):
+    d_lv = pd.read_csv(os.path.join(DATA_DIR, "lv2025_30Mn2MoTi_tables.csv"))
+    lv_p2_h_min, lv_p2_h_max = float(d_lv["H_peak2_wppm"].min()), float(d_lv["H_peak2_wppm"].max())
+    lv_tp2_min, lv_tp2_max = float(d_lv["Tp2_C"].min()), float(d_lv["Tp2_C"].max())
     tau_hop_TiC = (1.0 / NU0) * np.exp(1.05 * 96485.0 / (R_GAS * 298.15))
     tau_hop_TiMoC = (1.0 / NU0) * np.exp(0.825 * 96485.0 / (R_GAS * 298.15))
-    print(f"  Deep-trap interior hopping time @ 25 C (Liu et al. 2024 DFT Fig 1c): pure TiC (1.05 eV) tau={tau_hop_TiC/3600:.1f} h (inaccessible at RT!) vs (Ti,Mo)C (0.825 eV) tau={tau_hop_TiMoC:.1f} s (fully accessible -> 10x capacity jump 0.169 -> 1.685 wppm!)")
+    print(f"  Deep-trap interior hopping time @ 25 C (Liu et al. 2024 DFT Fig 1c): pure TiC (1.05 eV) tau={tau_hop_TiC/3600:.1f} h vs (Ti,Mo)C (0.825 eV) tau={tau_hop_TiMoC:.1f} s; Lv et al. 2025 Peak 2 ({lv_tp2_min:.1f}-{lv_tp2_max:.1f} C) stays at {lv_p2_h_min:.2f}-{lv_p2_h_max:.2f} wppm")
 
     # --------------------------------------------------------------------------
     # 6. SAVE STRUCTURED SUMMARY METRICS JSON
@@ -916,13 +1216,23 @@ def main():
             "deep_trap_cliff_jump_factor": cl_above / cl_below,
             "permeation_1st_t63_s": t63_1, "permeation_2nd_t63_s": t63_2,
             "permeation_1st_to_2nd_ratio": t63_1 / t63_2,
+            "trap_free_fickian_t63_exact_s": t63_fick_exact,
+            "trap_free_fickian_t63_relied_s": t63_fick_relied,
+            "trap_free_fickian_t63_fine_s": t63_fick_fine,
         },
         "convergence_notch_pde": conv_notch,
         "convergence_permeation_pde": conv_perm,
         "convergence_tds_pde": conv_tds,
+        "convergence_hge_2trap_pde": conv_hge,
         "benchmark_B_lee2019": {
-            "alpha_H_1Cr": alpha_H_lee, "H_half_1Cr_ppm": H_half_1Cr, "i_half_1Cr_Am2": i_half_1Cr,
+            "alpha_H_1Cr": alpha_H_lee, "alpha_H_1Cr_se": saH_1cr,
+            "H_half_1Cr_ppm": H_half_1Cr, "i_half_1Cr_Am2": i_half_1Cr, "i_half_1Cr_se": sih_1cr,
+            "fig3a_tds_csv_verification": lee_tds_int,
             "closed_fig4a": lee_closed_res, "open_fig4b": lee_open_res,
+            "closed_fig4a_finite_capacity_oriani": lee_finite_cap,
+            "stress_coupled_theorem1_hede": lee_stress_coupled,
+            "open_fig4b_modelfree_matched_ic": lee_modelfree_matched,
+            "open_fig4b_free_beta_sensitivity": lee_beta_sens,
             "cct_110cyc": {
                 "1Cr_Ctot_bareslab_ppm": float(cct_1cr[-1, 1] + cct_1cr[-1, 2]),
                 "VC_Ctot_ppm": c_vc_tot_end, "VC_Crev_ppm": c_vc_rev_end, "VC_Ccarb_ppm": c_vc_carb_end,
@@ -934,25 +1244,43 @@ def main():
         },
         "benchmark_A_valentini2026": {
             "L_mm": 1.2,
-            "kissinger": val_kiss, "TPD_Peak2_area_frac": p2_frac,
+            "kissinger": val_kiss, "TPD_Peak2_area_frac": p2_frac, "TPD_Peak2_area_frac_2gauss": p2_frac_2gauss,
+            "TPD_22MnB5_tail_gt275C_frac": p2_tail_22_frac, "TPD_Peak1_NbV_over_22MnB5_ratio": float(area_p1 / area_22_p1),
             "TPD_Tp2_obs_C": tp2_obs, "TPD_Tp2_pde_Eb90_C": tp2_pde_chk,
-            "N_rev_22MnB5_ppmw": float(N_rev_22), "N_carb_4Hnm2_ppmw": float(N_carb_val),
+            "N_rev_22MnB5_ref_0p012_ppmw": float(N_rev_22), "N_carb_4Hnm2_ppmw": float(N_carb_val),
             "Eb_nbv_p2_kJ": Eb_nbv_p2_J / 1e3,
-            "D_eff_22MnB5_sim": D_22_sim, "D_eff_22MnB5_obs": D_22_obs,
-            "D_eff_NbV_sim_1st": D_nbv_sim_1st, "D_eff_NbV_sim_2nd": D_nbv_sim_2nd, "D_eff_NbV_obs": D_nbv_obs,
+            "D_eff_22MnB5_obs": D_22_obs, "D_eff_NbV_obs": D_nbv_obs, "D_eff_obs_ratio": float(D_22_obs / D_nbv_obs),
+            "mohrbacher_2023_pagb_check": {
+                "dSV_mid_m1": dSV_mid, "dSV_ext_m1": dSV_ext,
+                "sigma_needed_for_0p45_mid_H_nm2": sig_needed_045_mid,
+                "sigma_needed_for_0p45_ext_H_nm2": sig_needed_045_ext,
+                "pagb_sensitivity_table": mohr_pagb_table,
+            },
+            "permeation_sensitivity_dN_GB_0": val_perm_sweep,
+            "permeation_2nd_ratio_mohr5_mid": ratio_2nd_mohr5,
+            "permeation_1st_CL_entry_matching_obs_1p22x_ppmw": CL_entry_match_122,
             "phi2_1st_30_60": [phi2_1st_30, phi2_1st_60],
             "phi2_slab_30_60": [phi2_slab_30, phi2_slab_60],
-            "phi2_pde_Eb90_30_60": [phi2_pde_30, phi2_pde_60],
-            "deconv_dH_carb_1st_30_60": [dH_carb_1st_30, dH_carb_1st_60],
-            "deconv_dH_carb_slab_30_60": [dH_carb_slab_30, dH_carb_slab_60],
-            "deconv_dH_carb_pde_30_60": [dH_carb_pde_30, dH_carb_pde_60],
-            "deconv_dH_pags_30_60": [dH_pags_30, dH_pags_60],
-            "deconv_dH_pags_range": [dH_pags_lo, dH_pags_hi],
-            "deconv_dH_kin_exact_30_60": [dH_kin_30, dH_kin_60],
-            "deconv_total_1st_30_60": [dH_tot_1st_30, dH_tot_1st_60],
-            "deconv_total_slab_30_60": [dH_tot_slab_30, dH_tot_slab_60],
-            "deconv_total_pde_30_60": [dH_tot_pde_30, dH_tot_pde_60],
-            "sensitivity_2d": val_sens,
+            "phi2_pde_coupled_30_60": [phi2_pde_coupled[30.0], phi2_pde_coupled[60.0]],
+            "phi2_pde_pure_P2_30_60": [phi2_pde_pure[30.0], phi2_pde_pure[60.0]],
+            "baseline_dN_GB_0_dH_carb_1st_30_60": [dH_carb_1st_30, dH_carb_1st_60],
+            "baseline_dN_GB_0_dH_carb_slab_30_60": [dH_carb_slab_30, dH_carb_slab_60],
+            "baseline_dN_GB_0_dH_carb_pde_coupled_30_60": [dH_carb_pde_30, dH_carb_pde_60],
+            "baseline_dN_GB_0_dH_carb_pde_pure_30_60": [dH_carb_pure_30, dH_carb_pure_60],
+            "baseline_dN_GB_0_dH_kin_ssrt": dH_kin_0,
+            "baseline_dN_GB_0_CL_pk_ratio": kin_ratio_0,
+            "baseline_dN_GB_0_range_30_60": [dH_carb_1st_30, dH_carb_pde_60],
+            "shortfall_vs_obs_0p50": [shortfall_lo, shortfall_hi],
+            "shortfall_CL_crit_multiplier_diagnostic": [float(cl_bridge_lo / CL0_val), float(cl_bridge_hi / CL0_val)],
+            "eb2_coupled_pde_sensitivity": val_eb2_sens,
+            "sep1970_full_curve_fit": {
+                "22MnB5_Uhi_Ulo_H50_w": [float(v) for v in p_u22],
+                "NbV_Uhi_Ulo_H50_w": [float(v) for v in p_unb],
+                "joint_dH_shift_ppmw": dH_joint_uts,
+                "joint_dH_shift_se_ppmw": sdH_joint_uts,
+                "NbV_shift_eval": sep_shift_eval,
+            },
+            "carbide_density_sensitivity": val_carb_sens,
             "obs_dH_c": 0.50,
         },
         "benchmark_C_peral2021": {
@@ -984,6 +1312,8 @@ def main():
             },
             "liu2024_tau_hop_TiC_h": float(tau_hop_TiC / 3600.0),
             "liu2024_tau_hop_TiMoC_s": float(tau_hop_TiMoC),
+            "lv2025_peak2_Tp_range_C": [lv_tp2_min, lv_tp2_max],
+            "lv2025_peak2_H_range_wppm": [lv_p2_h_min, lv_p2_h_max],
         },
     }
     with open(os.path.join(OUT_DIR, "summary_metrics.json"), "w") as f:
@@ -1032,7 +1362,6 @@ def main():
     # 4-Regime Phase Map in (Pi_kin = D_eff*t_load/r_p^2, E_b [kJ/mol])!
     # Vertical boundary Pi_kin = 1 separates Kinetic-Buffer vs Reservoir/Equilibrium
     # Horizontal boundary E_b*(t_load) separates Reversible (detraps on t_load) vs Deep (frozen sink)
-    pk_grid = np.logspace(-2, 4, 200)
     # Exact macroscopic retrapping-controlled irreversibility boundary across process zone r_p=80 um (N_T=0.5 ppmw):
     # tau_macro = (r_p^2 / D_L(T)) * (N_T / N_L) * exp(Eb / RT) = t_load  =>  Eb*(t_load) = RT ln(D_L0 N_L t_load / (r_p^2 N_T)) - E_m
     pk_grid = np.logspace(-2, 4, 200)
@@ -1045,10 +1374,10 @@ def main():
     ax.fill_between(pk_grid, 15, np.minimum(Eb_star, 95), where=(pk_grid >= 1.0), color="#ffeedd", alpha=0.75, label="Reversible Reservoir / HEDE ($\\Pi_{\\mathrm{kin}}>1$)")
     ax.plot(pk_grid, Eb_star, "k--", lw=1.4)
     ax.axvline(1.0, color="#1f77b4", ls=":", lw=1.5)
-    # Plot exact benchmark coordinates directly from computed parameters (clean non-overlapping offsets)!
+    # Plot benchmark coordinates (computed Pi_kin for Peral & Valentini; representative slow-loading Pi_kin for Lee CCT & Liu):
     pi_val_ssrt = D_nbv_obs * 1200.0 / (6.0e-5 ** 2)
     pts = [
-        (pi_kin_va_f, Eb_vc_naive / 1e3, "o", "#2ca02c", "Peral V-add (1 mm/m)", (-5, 8)),
+        (pi_kin_va_f, Eb_vc_naive / 1e3, "o", "#2ca02c", "Peral V-add (1 mm/m)", (-52, 9)),
         (pi_kin_va_s, Eb_vc_naive / 1e3, "s", "#2ca02c", "Peral V-add (0.01)", (-55, -14)),
         (pi_val_ssrt, 38.0, "^", "#ff7f0e", "Valentini NbV P1", (7, 4)),
         (pi_val_ssrt, Eb_nbv_p2_J / 1e3, "^", "#d62728", "Valentini NbV P2 (90 kJ)", (7, -4)),
@@ -1082,12 +1411,12 @@ def main():
         nfs0 = float(d_lee_sum.loc[st, "NFS0_MPa"])
         pr = nfs0 * (1.0 - alpha_H_lee * (Hg / (Hg + R10 * H_half_1Cr)))
         ls = "-" if st == "1Cr" else ("--" if st != "2Cr" else ":")
-        ax.plot(Hg, pr, color=cols_l[st], ls=ls, lw=1.6, label=f"{st} zero-fit" if st in ["1Cr-0.2V", "2Cr"] else None)
+        ax.plot(Hg, pr, color=cols_l[st], ls=ls, lw=1.6, label=f"{st} pure-sink" if st in ["1Cr-0.2V", "2Cr"] else None)
     ax.axhline(1440, color="gray", ls=":", lw=1.0)
     ax.text(0.75, 1470, "90% UTS ($[H_C]$)", fontsize=7.5, color="gray")
     ax.set_xlabel("Internal Hydrogen Content $C_{\\mathrm{tot}}$ (mass ppm)")
     ax.set_ylabel("Notch Fracture Strength NFS (MPa)")
-    ax.set_title("(a) Closed Fixed-$C_{\\mathrm{tot}}$: Zero-Fit VC vs 2Cr Failure")
+    ax.set_title("(a) Closed Fixed-$C_{\\mathrm{tot}}$: Pure-Sink Scaling vs Obs.")
     ax.legend(fontsize=6.8, loc="upper right", ncol=2)
     ax.set_ylim(550, 2300)
 
@@ -1098,14 +1427,16 @@ def main():
         ax.scatter(sub["current_A_m2"], sub["NFS_MPa"], c=cols_l[st], marker=mks_l[st], s=36, label=st)
     pr_open_1 = 2000.0 * (1.0 - alpha_H_lee * (np.sqrt(icg) / (np.sqrt(icg) + np.sqrt(i_half_1Cr))))
     pr_open_2 = 2200.0 * (1.0 - alpha_H_lee * (np.sqrt(icg) / (np.sqrt(icg) + np.sqrt(i_half_1Cr))))
-    ax.fill_between(icg, pr_open_1, pr_open_2, color="gray", alpha=0.18, label="Trap-invariant open band")
+    ax.fill_between(icg, pr_open_1, pr_open_2, color="gray", alpha=0.18, label="Pure-sink open band")
     ax.plot(icg, pr_open_1, "k--", lw=1.4)
-    ax.annotate("2Cr: $-466$ MPa local GB\ncohesive loss ($M_7C_3$)", xy=(20, 635), xytext=(8, 760),
-                fontsize=7.3, color="#d62728", arrowprops=dict(arrowstyle="->", color="#d62728"))
+    ax.annotate("VC ($-14\\%$) & MoC ($-9\\%$)\nbelow pure-sink pred.", xy=(15, 1360), xytext=(2.5, 1020),
+                fontsize=7.0, color="#1f77b4", arrowprops=dict(arrowstyle="->", color="#1f77b4"))
+    ax.annotate("2Cr (diffusible $M_7C_3$):\n$-34\\%$ ($-466$ MPa, IG)", xy=(20, 635), xytext=(5.5, 720),
+                fontsize=7.0, color="#d62728", arrowprops=dict(arrowstyle="->", color="#d62728"))
     ax.set_xlabel("Charging Current Density $i_c$ (A/m$^2$) [Open $\\mu_H$]")
     ax.set_ylabel("Notch Fracture Strength NFS (MPa)")
-    ax.set_title("(b) Open Fixed-$i_c$: VC/MoC Collapse vs 2Cr Loss")
-    ax.legend(fontsize=7.2, loc="upper right")
+    ax.set_title("(b) Open Fixed-$i_c$: Systematic Deficits Below Pure-Sink")
+    ax.legend(fontsize=7.0, loc="upper right")
     ax.set_ylim(550, 2300)
 
     ax = axes[2]
@@ -1116,59 +1447,66 @@ def main():
     ax.set_xlabel("CCT Wet–Dry Cycle Number (375m wet / 345m dry)")
     ax.set_ylabel("Post-Drying Retained H Content (ppmw)")
     ax.set_title(f"(c) CCT Ratcheting (TDS Shift $+{Tp_cct-Tp_cath:.0f}^\\circ$C)")
-    ax.legend(fontsize=7.3, loc="upper left")
+    ax.legend(fontsize=7.3, loc="center right")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig2_lee2019_duality_and_cct.png"))
     plt.close(fig)
 
-    # --- Figure 3: Benchmark A — Valentini et al. (2026) 22MnB5 PHS ---
-    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4), dpi=180)
+    # --- Figure 3: Benchmark A — Valentini et al. (2026) & Mohrbacher et al. (2023) ---
+    fig, axes = plt.subplots(1, 3, figsize=(15.2, 4.5), dpi=180)
     ax = axes[0]
     t_ext_g = np.linspace(0, 180, 200)
     phi2_slab_g = [fickian_slab_extracted_frac(t, tau2) for t in t_ext_g]
     ax.plot(t_ext_g, 1.0 - np.exp(-t_ext_g / tau1), "b-", lw=2.0, label=f"Peak 1 (1st-order, $\\tau={tau1:.1f}$ m)")
     ax.plot(t_ext_g, 1.0 - np.exp(-t_ext_g / tau2), "r-", lw=2.0, label=f"Peak 2 1st-order ($\\tau={tau2:.0f}$ m)")
     ax.plot(t_ext_g, phi2_slab_g, "r--", lw=1.7, label=f"Peak 2 1D Fickian slab ($\\tau_0={tau2:.0f}$ m)")
-    ax.scatter([15, 30, 45, 60], [phi2_pde_dict[t] for t in [15, 30, 45, 60]], c="#8b0000", marker="s", s=34, zorder=5, label="Peak 2 MF-PDE ($E_b=90$ kJ)")
+    ax.scatter([15, 30, 45, 60], [phi2_pde_coupled[t] for t in [15, 30, 45, 60]], c="#8b0000", marker="s", s=34, zorder=5, label="Peak 2 coupled MF-PDE ($E_b=90$ kJ)")
     ax.axvspan(30, 60, color="orange", alpha=0.18, label="30–60 min HGE window")
     ax.set_xlabel("Isothermal Hot-Gas Extraction Time at $265^\\circ$C (min)")
     ax.set_ylabel("Extracted Fraction $\\phi_k(t_{\\mathrm{ext}})$")
     ax.set_title("(a) Extraction-Window Theorem ($L=1.2$ mm)")
-    ax.legend(fontsize=6.6, loc="lower right")
+    ax.legend(fontsize=6.5, loc="lower right")
     ax.set_ylim(0, 1.05)
 
     ax = axes[1]
-    comps = ["Peak-2 Carb.\n(30–60m, 3 reg.)", "PAGS PAGB\nDilution", "Kinetic Lag\n(Exact Root)", "Total Pred.\n(Band)", "Measured\n(Valentini)"]
+    comps = ["Peak-2 Carb.\n($\\Delta N_{\\mathrm{GB}}=0$)", "Mohrbacher\nPAGB (1–5/nm$^2$)", "Carb. + PAGB\n(Midpoints)", "Residual Shortfall\n(after PAGB)", "Measured\n(Valentini)"]
     p2_lo, p2_hi = dH_carb_1st_30, dH_carb_pde_60
-    p2_mid = 0.5 * (dH_carb_slab_30 + dH_carb_slab_60)
-    pg_mid = 0.5 * (dH_pags_30 + dH_pags_60)
-    tot_mid = p2_mid + pg_mid + dH_kin_30
-    vals_lo = [p2_lo, dH_pags_lo, dH_kin_30, p2_lo + dH_pags_lo + dH_kin_30, 0.50]
-    vals_hi = [p2_hi, dH_pags_hi, dH_kin_60, p2_hi + dH_pags_hi + dH_kin_60, 0.50]
-    vals_mid = [p2_mid, pg_mid, dH_kin_30, tot_mid, 0.50]
+    p2_mid = 0.5 * (p2_lo + p2_hi)
+    pg_lo, pg_hi = m_mid_1["dH_PAGB_eq_30m"], m_mid_5["dH_PAGB_eq_60m"] + m_mid_5["dH_kin_60m"]
+    pg_mid = 0.5 * (pg_lo + pg_hi)
+    tot_lo, tot_hi = m_mid_1["dH_tot_1st_30m"], m_mid_5["dH_tot_pde_60m"]
+    tot_mid = 0.5 * (tot_lo + tot_hi)
+    sf_lo, sf_hi = 0.50 - tot_hi, 0.50 - tot_lo
+    sf_mid = 0.5 * (sf_lo + sf_hi)
+    vals_lo = [p2_lo, pg_lo, tot_lo, sf_lo, 0.50]
+    vals_hi = [p2_hi, pg_hi, tot_hi, sf_hi, 0.50]
+    vals_mid = [p2_mid, pg_mid, tot_mid, sf_mid, 0.50]
     yerrs = [
         [max(0.0, vals_mid[i] - vals_lo[i]) for i in range(len(comps))],
         [max(0.0, vals_hi[i] - vals_mid[i]) for i in range(len(comps))],
     ]
-    bar_cols = ["#d62728", "#1f77b4", "#2ca02c", "#9467bd", "#333333"]
+    bar_cols = ["#d62728", "#1f77b4", "#9467bd", "#ff7f0e", "#333333"]
     ax.bar(np.arange(len(comps)), vals_mid, yerr=yerrs, capsize=4, color=bar_cols, alpha=0.85, edgecolor="k", lw=0.6)
     ax.axhline(0.50, color="k", ls="--", lw=1.0)
     ax.set_xticks(np.arange(len(comps)))
-    ax.set_xticklabels(comps, fontsize=7.3)
+    ax.set_xticklabels(comps, fontsize=6.9)
     ax.set_ylabel("$\\Delta H_c$ Contribution at $265^\\circ$C (ppmw)")
-    ax.set_title("(b) Deconvolution of $\\Delta H_c = +0.50$ ppmw")
-    ax.set_ylim(0, 0.78)
+    ax.set_title("(b) $\\Delta H_c$ Budget & Shortfall vs $+0.50$ ppmw")
+    ax.set_ylim(0, 0.62)
 
     ax = axes[2]
-    ax.semilogx(n22_cl["ts"] / 60.0, n22_cl["CL_hist"] / CL0_val, "b-", lw=2.0, label="22MnB5 (Ti-only)")
-    ax.semilogx(nnb_cl["ts"] / 60.0, nnb_cl["CL_hist"] / CL0_val, "r--", lw=2.0, label="22MnB5-NbV (carb. + PAGS)")
-    ax.axvline(20.0, color="green", ls=":", lw=1.4, label="SEP 1970 SSRT (~20 min)")
-    ax.axvline(6000.0, color="gray", ls="-.", lw=1.2, label="100-h Constant Load")
-    ax.set_xlabel("Loading Time $t$ (min)")
-    ax.set_ylabel("Notch-Tip Lattice Enrichment $C_L^{\\mathrm{tip}}(t)/C_{L,0}$")
-    ax.set_title("(c) Transient Notch-Tip Supply (SSRT vs Delayed)")
-    ax.legend(fontsize=7.1, loc="lower right")
-    ax.set_xlim(0.1, 1e4)
+    cls_p = [r["CL_entry_ppmw"] for r in val_perm_sweep]
+    r1_p = [r["ratio_1st"] for r in val_perm_sweep]
+    r2_p = [r["ratio_2nd"] for r in val_perm_sweep]
+    ax.loglog(cls_p, r1_p, "r-o", lw=2.0, ms=5, label="1st transient ($\\Delta N_{\\mathrm{GB}}=0$)")
+    ax.loglog(cls_p, r2_p, "b--s", lw=1.8, ms=4.5, label="2nd transient (saturated deep: $1.00{\\times}$)")
+    ax.axhline(D_22_obs / D_nbv_obs, color="k", ls=":", lw=1.3, label=f"Valentini obs. ({D_22_obs/D_nbv_obs:.2f}$\\times$, single 63%)")
+    ax.axvline(0.012, color="gray", ls="-.", lw=1.0, label="Reference $C_{L,\\mathrm{entry}}=0.012$ ppmw ($2.47{\\times}$)")
+    ax.set_xlabel("Unmeasured Entry Lattice Conc. $C_{L,\\mathrm{entry}}$ (ppmw)")
+    ax.set_ylabel("Predicted Diffusivity Ratio $D_{\\mathrm{22MnB5}} / D_{\\mathrm{NbV}}$")
+    ax.set_title("(c) Permeation Non-Identifiability ($L=1.2$ mm, $30^\\circ$C)")
+    ax.legend(fontsize=6.5, loc="upper right")
+    ax.set_ylim(0.85, 16.0)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig3_valentini2026_extraction_deconv.png"))
     plt.close(fig)
@@ -1179,7 +1517,7 @@ def main():
     ax.plot(t_h_vf, C_out_vf / C_out_vf[0] * 100, "b-", lw=2.0, label="V-free 2-trap PDE")
     ax.plot(t_h_va, np.exp(-t_h_va / tau_va_p2) * 100, "r-", lw=2.0, label="V-added Fig 3c zero-fit ($\\tau=1016$ h)")
     ax.plot(t_h_va, C_out_va_2pop / C_out_va_2pop[0] * 100, "m--", lw=1.7, label="V-added 2-pop PDE (450$^\\circ$C core)")
-    ax.plot(t_h_va_n, C_out_va_naive / C_out_va_naive[0] * 100, "r:", lw=1.5, label="V-added naive RT-perm 1-trap (fails)")
+    ax.plot(t_h_va_n, C_out_va_naive / C_out_va_naive[0] * 100, "r:", lw=1.5, label="V-added RT-perm 1-trap (overpredicts loss)")
     t_obs_a = [0, 24, 48, 72]
     vf_obs_a = [100.0 * float(d_per.loc["V-free", f"H_{h}h_ppm"]) / float(d_per.loc["V-free", "H_0h_ppm"]) for h in t_obs_a]
     va_obs_a = [100.0 * float(d_per.loc["V-added", f"H_{h}h_ppm"]) / float(d_per.loc["V-added", "H_0h_ppm"]) for h in t_obs_a]
@@ -1198,13 +1536,15 @@ def main():
     rho_g = np.linspace(1.2, 4.5, 100)
     gam_g = gamma0 * (rho_g / rho0)
     ea_g = ea_kissinger_retrapping(gam_g, Eb_disl_intr, Em_kJ)
+    ea_sc_g = np.array([_selfcons_boot_ea(rv, Eb_disl_intr, Tp0_boot)[0] for rv in rho_g])
     ax.errorbar(rhos, eas_o, yerr=eas_e, fmt="ko", ms=6, capsize=4, label="Observed $E_a$ (Boot 2025)")
-    ax.plot(rho_g, ea_g, "r-", lw=2.0, label="Exact Thm. 3 $E_a^{\\mathrm{Kiss}}(\\rho_d)$\n(const $E_b=25.0$ kJ/mol)")
+    ax.plot(rho_g, ea_g, "r--", lw=1.8, label="Thm. 3 fixed-$K_T(T_p)$ ($E_b=25$ kJ)")
+    ax.plot(rho_g, ea_sc_g, "b-", lw=2.0, label="Thm. 3 self-cons. $T_p(\\rho_d)$ ($E_b=25$ kJ)")
     ax.axhline(Em_kJ + Eb_disl_intr, color="gray", ls=":", lw=1.1, label="Asymptote $E_m+E_b=30.7$ kJ/mol")
     ax.set_xlabel("XRD Dislocation Density $\\rho_d$ ($10^{14}$ m$^{-2}$)")
     ax.set_ylabel("Apparent Kissinger Activation Energy $E_a$ (kJ/mol)")
-    ax.set_title("(b) Pre-Strain Retrapping Shift (Exact Thm. 3)")
-    ax.legend(fontsize=7.0, loc="lower right")
+    ax.set_title("(b) Pre-Strain Retrapping Shift (Thm. 3)")
+    ax.legend(fontsize=6.6, loc="lower right")
     ax.set_ylim(18, 33)
 
     ax = axes[2]
