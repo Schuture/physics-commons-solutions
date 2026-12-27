@@ -451,7 +451,7 @@ def cheb_diff_matrix(n: int) -> Tuple[np.ndarray, np.ndarray]:
     c[0] = 2.0
     c[-1] = 2.0
     c *= (-1.0) ** j
-    X = np.tile(x, (n, 1))
+    X = np.tile(x[:, None], (1, n))
     dX = X - X.T
     D = (c[:, None] / c[None, :]) / (dX + np.eye(n))
     D -= np.diag(np.sum(D, axis=1))

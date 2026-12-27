@@ -87,7 +87,7 @@ def make_fig1_ksi() -> None:
     ax.set_ylabel("Normalized force / displacement")
     ax.set_title("(c) KSI eigenmode & optical shielding")
     ax.grid(True, alpha=0.25)
-    ax.legend(loc="upper left", frameon=True, fontsize=7.5)
+    ax.legend(loc="upper right", frameon=True, fontsize=7.5)
 
     fig.tight_layout()
     fig.savefig(FIGS / "fig1_ksi_compton_drag.png", bbox_inches="tight")
@@ -150,22 +150,28 @@ def make_fig3_cygx1() -> None:
 
     # (a) Photon SEDs across ablation rungs
     ax = axs[0]
+    sig_fb = saved["evolving_full_fb"]["sigma_eq"]
+    sig_sl = saved["slab_w0.1"]["sigma_eq"]
     styles = [
-        ("static_seed_no_fb", "0.35", ":", r"Static seed ($\sigma=2000$)"),
-        ("evolving_fixed_sigma", "C2", "--", r"Evolving SSC, fixed $\sigma=2000$"),
-        ("evolving_full_fb", "C0", "-", r"Evolving SSC + pair fb ($\sigma_{\rm eq}=528$)"),
-        ("slab_w0.1", "C1", "-.", r"Slab $w=0.1R$ + pair fb ($\sigma_{\rm eq}=1589$)"),
+        ("static_seed_no_fb", "0.25", ":", 1.9, r"Static seed, steady state ($\sigma=2000$)"),
+        ("evolving_fixed_sigma", "C2", "--", 1.8, r"Evolving SSC, fixed $\sigma=2000$"),
+        ("evolving_full_fb", "C0", "-", 1.9, rf"Evolving SSC + pair fb ($\sigma_{{\rm eq}}={sig_fb:.0f}$)"),
+        ("slab_w0.1", "C1", "-.", 1.8, rf"Slab $w=0.1R$ + pair fb ($\sigma_{{\rm eq}}={sig_sl:.0f}$)"),
     ]
-    for k, col, ls, lbl in styles:
+    for k, col, ls, lw, lbl in styles:
         r = saved[k]
-        ax.loglog(r["x_keV"], r["eL_esc"], color=col, ls=ls, label=lbl)
+        ax.loglog(r["x_keV"], r["eL_esc"], color=col, ls=ls, lw=lw, label=lbl)
+    if "eL_esc_passive" in saved["static_seed_no_fb"]:
+        r_st = saved["static_seed_no_fb"]
+        ax.loglog(r_st["x_keV"], r_st["eL_esc_passive"], color="0.60", ls="--", lw=1.1,
+                  label=r"Static seed, passive $\gamma\gamma$ att.")
     ax.set_xlim(1e-3, 1e6)
     ax.set_ylim(1e32, 1e38)
     ax.set_xlabel(r"Photon energy $\varepsilon$ [keV]")
     ax.set_ylabel(r"$\varepsilon L_\varepsilon$ [erg s$^{-1}$]")
     ax.set_title(r"(a) Cyg X-1 closed-loop SSC SEDs")
     ax.grid(True, which="both", alpha=0.25)
-    ax.legend(loc="lower center", frameon=True, fontsize=7.3)
+    ax.legend(loc="lower center", frameon=True, fontsize=7.0)
 
     # (b) Particle spectra gamma^2 dN/dgamma
     ax = axs[1]
@@ -226,36 +232,40 @@ def make_fig4_bifurcation() -> None:
 
     s0_b = np.array([r["sigma0"] for r in bif["rows"]])
     noic_s = np.array([r["noic_unlim_sigma_eq"] for r in bif["rows"]])
+    noic_pre_s = np.array([r["noic_unlim_preloaded_sigma_eq"] for r in bif["rows"]])
     ic_u_s = np.array([r["ic_unlim_sigma_eq"] for r in bif["rows"]])
     ic_r_s = np.array([r["ic_rr_sigma_eq"] for r in bif["rows"]])
     noic_e = np.array([r["noic_unlim_eta_sec"] for r in bif["rows"]])
+    noic_pre_e = np.array([r["noic_unlim_preloaded_eta_sec"] for r in bif["rows"]])
     ic_u_e = np.array([r["ic_unlim_eta_sec"] for r in bif["rows"]])
     ic_r_e = np.array([r["ic_rr_eta_sec"] for r in bif["rows"]])
 
     ax = axs[0]
     ax.loglog(s0_ode, seq_ode, "k^-", label="Monoenergetic ODE (2612.31554)")
-    ax.loglog(s0_b, noic_s, "C0o--", label=r"Extended PL, no IC (unlim. $\gamma_{\rm cut}$)")
-    ax.loglog(s0_b, ic_u_s, "C2s:", ms=5, label=r"Extended PL + SSC (unlim. $\gamma_{\rm cut}$)")
+    ax.loglog(s0_b, noic_s, "C0o--", label=r"Extended PL, no IC (cold start)")
+    ax.loglog(s0_b, ic_u_s, "C2s:", ms=5, label=r"Extended PL + SSC (cold start)")
+    ax.loglog(s0_b, noic_pre_s, "C3v-.", ms=4.5, label=r"Extended PL (pair-loaded start)")
     ax.loglog(s0_b, ic_r_s, "C1d-", label=r"Extended PL + SSC (RR-limited)")
-    ax.axvline(ode["sigma_0c"], color="0.5", ls=":", lw=1.0, label=rf"$\sigma_{{0,c}}={ode['sigma_0c']:.2e}$")
+    ax.axvline(ode["sigma_0c"], color="0.5", ls=":", lw=1.0, label=rf"ODE $\sigma_{{0,c}}={ode['sigma_0c']:.2e}$")
     ax.axhline(ode["sigma_thr"], color="0.7", ls="--", lw=1.0)
     ax.set_xlabel(r"Initial magnetization $\sigma_0$")
     ax.set_ylabel(r"Equilibrium magnetization $\sigma_{\rm eq}$")
-    ax.set_title(r"(a) Bifurcation smoothing ($B=250$ G, $L=3\times10^{12}$ cm)")
+    ax.set_title(r"(a) Shifted saddle-node vs. RR clamp ($B=250$ G, $L=3\times10^{12}$ cm)")
     ax.grid(True, which="both", alpha=0.25)
-    ax.legend(loc="lower right", frameon=True, fontsize=7.4)
+    ax.legend(loc="upper left", frameon=True, fontsize=7.0)
 
     ax = axs[1]
     ax.loglog(s0_ode, np.maximum(eta_ode, 1e-2), "k^-", label="Monoenergetic ODE (2612.31554)")
-    ax.loglog(s0_b, noic_e, "C0o--", label=r"Extended PL, no IC (unlim.)")
-    ax.loglog(s0_b, ic_u_e, "C2s:", ms=5, label=r"Extended PL + SSC (unlim.)")
+    ax.loglog(s0_b, noic_e, "C0o--", label=r"Extended PL, no IC (cold start)")
+    ax.loglog(s0_b, ic_u_e, "C2s:", ms=5, label=r"Extended PL + SSC (cold start)")
+    ax.loglog(s0_b, noic_pre_e, "C3v-.", ms=4.5, label=r"Extended PL (pair-loaded start)")
     ax.loglog(s0_b, ic_r_e, "C1d-", label=r"Extended PL + SSC (RR-limited)")
     ax.axvline(ode["sigma_0c"], color="0.5", ls=":", lw=1.0)
     ax.set_xlabel(r"Initial magnetization $\sigma_0$")
     ax.set_ylabel(r"Secondary pair multiplicity $\eta_{\rm sec} = n_{\rm sec}/n_0$")
-    ax.set_title(r"(b) Pair multiplicity across $\sigma_{0,c}$")
+    ax.set_title(r"(b) Pair multiplicity & bistability across $\sigma_{0,c}$")
     ax.grid(True, which="both", alpha=0.25)
-    ax.legend(loc="upper left", frameon=True, fontsize=7.5)
+    ax.legend(loc="upper left", frameon=True, fontsize=7.0)
 
     fig.tight_layout()
     fig.savefig(FIGS / "fig4_bifurcation_ssc.png", bbox_inches="tight")

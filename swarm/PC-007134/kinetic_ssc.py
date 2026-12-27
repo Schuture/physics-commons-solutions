@@ -194,9 +194,9 @@ class KineticSSCSolver:
         self,
         B: float,
         R: float,
-        n_g: int = 108,
+        n_g: int = 114,
         n_e: int = 130,
-        g_min: float = 1.005,
+        g_min: float = 1.002,
         g_max: float = 1e5,
         x_min: float = 1e-9,
         x_max: float = 1e4,
@@ -209,6 +209,7 @@ class KineticSSCSolver:
         with_ssa: bool = True,
         with_downscatter: bool = False,
         build_ic_tensor: bool = True,
+        legacy_ic_floor: bool = False,
     ):
         self.B = B
         self.R = R
@@ -224,6 +225,8 @@ class KineticSSCSolver:
         self.with_ann = with_ann
         self.with_ssa = with_ssa
         self.with_downscatter = with_downscatter
+        self.legacy_ic_floor = legacy_ic_floor
+        self.g_min = g_min
 
         # Kinetic grids: gamma = 1 + T_kin (log-spaced in T_kin resolves cold pileup cleanly!)
         # Actually log-spaced gamma in [g_min, g_max] gives good dynamic range;
@@ -253,6 +256,12 @@ class KineticSSCSolver:
         norm_pow = np.where(pow_raw > 0.0, self.gdot_sync_thin / np.maximum(pow_raw, 1e-300), 0.0)
         self.P_sync = G_mat * norm_pow[None, :]  # [s^-1] power (in m_e c^2 / s) per unit x_k
         self.j_sync_num = self.P_sync / self.x[:, None]  # photons / s / unit x_k per electron
+        if not self.legacy_ic_floor:
+            # Bin i = 0 is the non-cooling cold-floor sink (c_rate[0] = 0 in _step_cool_implicit):
+            # zero radiative emission from bin 0 so cold piled-up pairs cannot emit un-conserved power.
+            self.gdot_sync_thin[0] = 0.0
+            self.P_sync[:, 0] = 0.0
+            self.j_sync_num[:, 0] = 0.0
 
         # Precompute SSA cross-section matrix A_ssa[k, i] such that
         #   alpha_SSA[k] = sum_i A_ssa[k, i] * N_pm[i]   [cm^-1]
@@ -338,7 +347,12 @@ class KineticSSCSolver:
 
         for i in range(self.n_g):
             gi = float(self.gamma[i])
-            if gi <= 1.005:
+            if self.legacy_ic_floor:
+                if gi <= 1.005:
+                    self.ic_blocks.append(None)
+                    continue
+            elif i == 0:
+                # Non-cooling cold-floor sink bin (c_rate[0] = 0): zero IC emission for exact energy parity.
                 self.ic_blocks.append(None)
                 continue
             # Gam_eps = 4 * x_0 * gamma
@@ -381,6 +395,32 @@ class KineticSSCSolver:
             self.ic_eloss_mat[:, i] = eloss_j
             # Store compact 1D sparse triplet (ks, j0s, rate)
             self.ic_blocks.append((ks.astype(np.int32), j0s.astype(np.int32), rate))
+
+    def find_gamma_ssa(self, gdot_sync_eff: np.ndarray, gdot_ic: np.ndarray) -> float:
+        """Locate the physical SSA-IC cooling crossover gamma_SSA where gdot_sync_eff = gdot_ic.
+        Searches active cooling bins (i >= 1) and log-linearly interpolates the root."""
+        if self.legacy_ic_floor:
+            diff_g = gdot_sync_eff - gdot_ic
+            cross = np.where(diff_g > 0.0)[0]
+            return float(self.gamma[cross[0]]) if len(cross) > 0 else float(self.gamma[-1])
+        if not self.with_ic or float(np.max(gdot_ic[1:])) <= 0.0:
+            return float(self.gamma[1])
+        diff = gdot_sync_eff[1:] - gdot_ic[1:]
+        pos = np.where(diff > 0.0)[0]
+        if len(pos) == 0:
+            return float(self.gamma[-1])
+        k = int(pos[0]) + 1
+        if k == 1:
+            return float(self.gamma[1])
+        gs0, gi0 = float(gdot_sync_eff[k - 1]), float(gdot_ic[k - 1])
+        gs1, gi1 = float(gdot_sync_eff[k]), float(gdot_ic[k])
+        if gs0 > 0.0 and gi0 > 0.0 and gs1 > 0.0 and gi1 > 0.0:
+            y0 = math.log(gs0 / gi0)
+            y1 = math.log(gs1 / gi1)
+            if y1 != y0:
+                frac = -y0 / (y1 - y0)
+                return float(math.exp(math.log(self.gamma[k - 1]) + frac * (math.log(self.gamma[k]) - math.log(self.gamma[k - 1]))))
+        return float(self.gamma[k])
 
     def ssa_tau(self, N_pm: np.ndarray) -> np.ndarray:
         """Optical depth tau_SSA(x) = max(0, alpha_SSA(x) * R)."""
@@ -528,9 +568,7 @@ class KineticSSCSolver:
         idx_ssa = np.where(tau_ssa >= 1.0)[0]
         x_ssa = float(self.x[idx_ssa[-1]]) if len(idx_ssa) > 0 else float(self.x[0])
         # Find gamma_SSA where gdot_sync_eff = gdot_ic
-        diff_g = gdot_sync_eff - gdot_ic
-        cross = np.where(diff_g > 0.0)[0]
-        g_ssa = float(self.gamma[cross[0]]) if len(cross) > 0 else float(self.gamma[-1])
+        g_ssa = self.find_gamma_ssa(gdot_sync_eff, gdot_ic)
         diag = dict(
             L_sync=L_sync_in, L_ic_net=L_ic_net, L_esc=L_esc, L_gg=L_gg,
             P_lepton_sync=P_lepton_sync, P_lepton_ic=P_lepton_ic,
@@ -570,7 +608,7 @@ def run_unit_tests() -> Dict:
 
     # Test 4: Exact IC Thomson limit & photon-number conservation & closed-box energy conservation
     sol = KineticSSCSolver(
-        B=1e8, R=2.5e6, n_g=90, n_e=110, g_min=1.005, g_max=1e4,
+        B=1e8, R=2.5e6, n_g=96, n_e=110, g_min=1.002, g_max=1e4,
         x_min=1e-8, x_max=1e4, t_gamma_esc_factor=1e12, t_e_esc_factor=1e12,
         with_ic=True, with_gg=True, with_ann=True, with_ssa=True,
     )
@@ -647,7 +685,7 @@ def rohoza26_injected_spectra(x: np.ndarray, L1: float, L2: float,
     return L1 * g1, L2 * g2  # erg/s per ln(x)
 
 
-def run_rohoza26_benchmark(n_g: int = 108, n_e: int = 130) -> Dict:
+def run_rohoza26_benchmark(n_g: int = 114, n_e: int = 130, g_min: float = 1.002) -> Dict:
     """Replicate Table 3 models (MoC-xi0.1, 0.25, 0.5, 1.0) plus slab & aniso tests."""
     models = [
         ("MoC-xi0.1", 0.1, 2.20e35, 2.10e6, 1.0, 1.0, 1.0),
@@ -662,7 +700,7 @@ def run_rohoza26_benchmark(n_g: int = 108, n_e: int = 130) -> Dict:
     out = []
     for name, xi, L2, R, tg_fac, te_fac, f_gg in models:
         sol = KineticSSCSolver(
-            B=1e8, R=R, n_g=n_g, n_e=n_e, g_min=1.005, g_max=200.0,
+            B=1e8, R=R, n_g=n_g, n_e=n_e, g_min=g_min, g_max=200.0,
             x_min=1e-6, x_max=1e3, t_gamma_esc_factor=tg_fac, t_e_esc_factor=te_fac,
             f_gg_aniso=f_gg, with_ic=True, with_gg=True, with_ann=True, with_ssa=True,
         )
@@ -859,20 +897,28 @@ def run_closed_loop_ssc_case(
     eta_rad: float = 0.8,
     f_up: float = 1.0,
     mode: str = "evolving_full_fb",
-    n_steps: int = 500,
-    t_end_adv: float = 6.0,
+    n_steps: int = 1000,
+    t_end_adv: float = 12.0,
     n_g_save: bool = False,
     ignore_rr_limit: bool = False,
     kappa_max: float = 4.0,
+    eta_init: float = 0.0,
 ) -> Dict:
     """Run one closed-loop kinetic-SSC configuration to steady state.
-    Tracks primary pairs (N_prim) and secondary gamma-gamma pairs (N_sec) separately
-    so eta(t) = f_up * n_sec(t) / n_0 matches 2612.31554 Eq. (1) exactly!
+    Tracks primary pairs (N_prim) and secondary gamma-gamma pairs (N_sec) separately:
+      - eta_sec = n_sec / n_0  (secondary pair density over cold upstream density n_0,
+                                the eta of arXiv:2612.31554 Eq. 1)
+      - eta_eff = f_up * eta_sec  (effective upstream loading entering sigma(t) = sigma_0 / (1 + eta_eff))
+      - sec_to_prim_ratio = n_sec / n_prim = tau_T_sec / tau_T_prim (in-zone secondary-to-primary ratio)
 
     Modes:
-      'static_seed_no_fb'     : frozen background soft seed photon field (initial 100 keV IC
-                                bump at U_rad = beta_rec * U_B), no photon evolution in cooling
-                                or gamma-gamma feedback, fixed sigma = sigma0.
+      'static_seed_no_fb'     : frozen external seed photon field (Rohoza+26 159 keV IC shape
+                                sustained by Q_g_static = N_g_static / t_gamma_esc); particle
+                                cooling and gg pair production interact only with N_g_static
+                                (no evolving SSC feedback, fixed sigma = sigma0), while the
+                                outgoing photon spectrum N_g_out is evolved to steady state with
+                                exact source-sink energy parity (plus a separate steady-state
+                                passive-attenuation diagnostic N_g_out_passive).
       'evolving_fixed_sigma'  : evolving photon field (sync + SSA + KN IC + gg + ann) updates
                                 cooling & gamma_cut(t), fixed sigma = sigma0 (f_up = 0).
       'evolving_full_fb'      : full closed-loop evolving photons + gg pair loading updating
@@ -892,30 +938,40 @@ def run_closed_loop_ssc_case(
     L1_ref = 1.285e37 * (P_inj / 2.5e37)
     eL_ic_ref, _ = rohoza26_injected_spectra(sol.x, L1_ref, 0.0)
     N_g_static = (eL_ic_ref * (sol.dx / sol.x) * sol.t_gamma_esc) / (sol.x * M_E_C2 * V)
+    Q_g_static = N_g_static / sol.t_gamma_esc
     U_static_erg = float(np.sum(N_g_static * sol.x) * M_E_C2)
     x_eff_static = float(np.sum(N_g_static * sol.x * sol.x) / max(np.sum(N_g_static * sol.x), 1e-300))
 
     # Track primary and secondary pairs separately!
     N_prim = np.zeros(sol.n_g)
     N_sec = np.zeros(sol.n_g)
+    if eta_init > 0.0:
+        # Optional pre-loaded cold secondary pairs for hysteresis / bistability tests
+        N_sec[0] = eta_init * n0
     N_g = np.zeros(sol.n_e)
+    N_g_out = np.zeros(sol.n_e)
+    N_g_out_passive = np.zeros(sol.n_e)
     if mode == "static_seed_no_fb":
         N_g = N_g_static.copy()
+        N_g_out = N_g_static.copy()
+        N_g_out_passive = N_g_static.copy()
 
     dt = (t_end_adv * sol.t_adv) / n_steps
     sigma_cur = sigma0
     eta_sec = 0.0
+    eta_eff = 0.0
     g_cut_cur = min(kappa_max * sigma0, g_acc_max) if ignore_rr_limit else g_rad_sync
     g_ssa_cur = 10.0
     hist = []
     P_inj_tot_last = P_inj
     for step_idx in range(n_steps):
         N_pm = N_prim + N_sec
+        eta_sec = float(np.sum(N_sec)) / max(n0, 1e-30)
         if mode in ("evolving_full_fb", "evolving_no_ic") and f_up > 0.0:
-            eta_sec = f_up * float(np.sum(N_sec)) / max(n0, 1e-30)
-            sigma_cur = sigma0 / (1.0 + eta_sec)
+            eta_eff = f_up * eta_sec
+            sigma_cur = sigma0 / (1.0 + eta_eff)
         else:
-            eta_sec = 0.0
+            eta_eff = 0.0
             sigma_cur = sigma0
 
         g_br_cur = 0.2 * sigma_cur
@@ -953,30 +1009,37 @@ def run_closed_loop_ssc_case(
         Q_sync = (sol.j_sync_num * sol.dx[:, None] * f_esc_ssa[:, None]) @ N_pm_new
         loss_ph = (1.0 / sol.t_gamma_esc) + R_gg_ph + rem_ic_ph
         if mode == "static_seed_no_fb":
-            # Diagnostic outgoing single-pass spectrum (no feedback into N_g_work!)
-            N_g_out = np.maximum((N_g_static + dt * (Q_sync + Q_ic + Q_ann)) / (1.0 + dt * loss_ph), 0.0)
+            # Steady-state outgoing photon transport with exact source-sink parity:
+            # external seed injection + plasma emission minus only the interactions on N_g_static
+            # that entered the particle equations (no self-attenuation or feedback).
+            Q_net_static = Q_g_static + Q_sync + Q_ic + Q_ann - (R_gg_ph + rem_ic_ph) * N_g_static
+            N_g_out = np.maximum((N_g_out + dt * Q_net_static) / (1.0 + dt / sol.t_gamma_esc), 0.0)
+            # Separate passive-attenuation diagnostic (newly emitted photons also attenuated by R_gg_static)
+            N_g_out_passive = np.maximum(
+                (N_g_out_passive + dt * (Q_g_static + Q_sync + Q_ic + Q_ann)) / (1.0 + dt * loss_ph), 0.0
+            )
             N_g_next = N_g_static
         else:
             N_g_next = np.maximum((N_g + dt * (Q_sync + Q_ic + Q_ann)) / (1.0 + dt * loss_ph), 0.0)
             N_g_out = N_g_next
 
         N_prim, N_sec, N_g = N_prim_new, N_sec_new, N_g_next
-        diff_g = gdot_sync_eff - gdot_ic
-        cross = np.where(diff_g > 0.0)[0]
-        g_ssa_cur = float(sol.gamma[cross[0]]) if len(cross) > 0 else float(sol.gamma[-1])
+        g_ssa_cur = sol.find_gamma_ssa(gdot_sync_eff, gdot_ic)
         idx_ssa = np.where(tau_ssa >= 1.0)[0]
         x_ssa_cur = float(sol.x[idx_ssa[-1]]) if len(idx_ssa) > 0 else float(sol.x[0])
 
         L_sync_cur = float(np.sum(Q_sync * sol.x)) * M_E_C2 * V
-        L_ic_cur = float(np.sum((Q_ic - rem_ic_ph * N_g_out) * sol.x)) * M_E_C2 * V
+        # Use N_g_work (the actual scattered/absorbing target field) so L_ic_net == P_lepton_ic identically!
+        L_ic_cur = float(np.sum((Q_ic - rem_ic_ph * N_g_work) * sol.x)) * M_E_C2 * V
         L_esc_cur = float(np.sum(N_g_out * sol.x / sol.t_gamma_esc)) * M_E_C2 * V
-        L_gg_cur = float(np.sum(R_gg_ph * N_g_out * sol.x)) * M_E_C2 * V
+        L_gg_cur = float(np.sum(R_gg_ph * N_g_work * sol.x)) * M_E_C2 * V
         tau_T_cur = float(np.sum(N_pm_new)) * SIGMA_T * sol.R
         tau_T_sec_cur = float(np.sum(N_sec_new)) * SIGMA_T * sol.R
         if step_idx % max(n_steps // 30, 1) == 0 or step_idx == n_steps - 1:
             hist.append(dict(
                 t_adv=float((step_idx + 1) * dt / sol.t_adv),
-                sigma=sigma_cur, eta=eta_sec, tau_T=tau_T_cur, tau_T_sec=tau_T_sec_cur,
+                sigma=sigma_cur, eta=eta_sec, eta_eff=eta_eff,
+                tau_T=tau_T_cur, tau_T_sec=tau_T_sec_cur,
                 L_sync=L_sync_cur, L_ic_net=L_ic_cur,
                 xi=L_sync_cur / max(L_ic_cur, 1e-30),
                 g_cut=g_cut_cur, g_ssa=g_ssa_cur,
@@ -984,47 +1047,78 @@ def run_closed_loop_ssc_case(
 
     # Steady-state summary observables
     N_pm = N_prim + N_sec
+    eta_sec = float(np.sum(N_sec)) / max(n0, 1e-30)
+    eta_eff = (f_up * eta_sec) if (mode in ("evolving_full_fb", "evolving_no_ic") and f_up > 0.0) else 0.0
+    tau_T_prim_cur = tau_T_cur - tau_T_sec_cur
+    sec_to_prim_ratio = tau_T_sec_cur / max(tau_T_prim_cur, 1e-30)
     eL_esc = (N_g_out * sol.x / sol.t_gamma_esc) * M_E_C2 * V * (sol.x / sol.dx)
     x_keV = sol.x / KEV_TO_MC2
     g2N = (sol.gamma ** 2) * (N_pm / sol.dg)
     g2N_sec = (sol.gamma ** 2) * (N_sec / sol.dg)
     m_p = (sol.gamma >= max(1.5 * g_ssa_cur, 3.0)) & (sol.gamma <= max(0.3 * g_cut_cur, 6.0)) & (N_pm > 1e-30)
     p_slope = -float(np.polyfit(np.log(sol.gamma[m_p]), np.log(N_pm[m_p] / sol.dg[m_p]), 1)[0]) if np.sum(m_p) >= 4 else float("nan")
+    m_p3 = (sol.gamma >= 3.0) & (sol.gamma <= max(0.3 * g_cut_cur, 6.0)) & (N_pm > 1e-30)
+    p_slope_from3 = -float(np.polyfit(np.log(sol.gamma[m_p3]), np.log(N_pm[m_p3] / sol.dg[m_p3]), 1)[0]) if np.sum(m_p3) >= 4 else float("nan")
     ipk_tot = int(np.argmax(eL_esc))
     m_mev = (x_keV >= 2e3) & (x_keV <= 20e3) & (eL_esc > 1e25)
     mev_slope = float(np.polyfit(np.log(x_keV[m_mev]), np.log(eL_esc[m_mev]), 1)[0]) if np.sum(m_mev) >= 3 else float("nan")
-    _, R_gg_ph = sol._gg_rates(N_g_out)
-    tau_gg = R_gg_ph * sol.t_gamma_esc
+    _, R_gg_ph_final = sol._gg_rates(N_g_work)
+    tau_gg = R_gg_ph_final * sol.t_gamma_esc
     idx_t = np.where((x_keV > 300.0) & (tau_gg >= 1.0))[0]
     eps_tail_MeV = float(x_keV[idx_t[0]] / 1e3) if len(idx_t) > 0 else float("nan")
     # EXACT total energy closure (rest + kinetic + photons)!
     P_e_esc_tot = float(np.sum(N_pm * sol.gamma / sol.t_e_esc)) * M_E_C2 * V
     L_esc_tot = L_esc_cur
     if mode == "static_seed_no_fb":
-        # Static background photon field enters as fixed energy bath; compare against P_inj_tot + U_static/t_esc
-        P_ref = P_inj_tot_last + float(np.sum(N_g_static * sol.x / sol.t_gamma_esc)) * M_E_C2 * V
+        L_static_tot = float(np.sum(N_g_static * sol.x / sol.t_gamma_esc)) * M_E_C2 * V
+        P_ref = P_inj_tot_last + L_static_tot
         e_closure = (L_esc_tot + P_e_esc_tot - P_ref) / max(P_ref, 1e-30)
     else:
+        L_static_tot = 0.0
         e_closure = (L_esc_tot + P_e_esc_tot - P_inj_tot_last) / max(P_inj_tot_last, 1e-30)
     res = dict(
         mode=mode, sigma0=sigma0, f_up=f_up, B=B, R=R,
+        g_min=sol.g_min, n_g=sol.n_g, n_e=sol.n_e, n_steps=n_steps, t_end_adv=t_end_adv,
         ignore_rr_limit=ignore_rr_limit,
-        P_inj_kin=P_inj, P_inj_tot=P_inj_tot_last,
+        P_inj_kin=P_inj, P_inj_tot=P_inj_tot_last, L_static_seed=L_static_tot,
         L_sync=L_sync_cur, L_ic_net=L_ic_cur,
         L_esc=L_esc_tot, P_e_esc_tot=P_e_esc_tot, L_gg=L_gg_cur,
         energy_closure_err=e_closure,
         xi=L_sync_cur / max(L_ic_cur, 1e-30),
         U_gam_over_U_B=float(np.sum(N_g_out * sol.x) * M_E_C2) / sol.U_B,
-        sigma_eq=sigma_cur, eta_sec_eq=eta_sec, n0=n0,
-        tau_T_tot=tau_T_cur, tau_T_prim=tau_T_cur - tau_T_sec_cur, tau_T_sec=tau_T_sec_cur,
+        sigma_eq=sigma_cur,
+        eta_sec_eq=eta_sec,
+        eta_eff_eq=eta_eff,
+        sec_to_prim_ratio=sec_to_prim_ratio,
+        n0=n0,
+        tau_T_tot=tau_T_cur, tau_T_prim=tau_T_prim_cur, tau_T_sec=tau_T_sec_cur,
         g_br_eq=0.2 * sigma_cur, g_cut_eq=g_cut_cur, g_ssa_eq=g_ssa_cur,
         eps_ssa_keV=x_ssa_cur / KEV_TO_MC2,
         eps_peak_keV=float(x_keV[ipk_tot]),
         eps_tail_MeV=eps_tail_MeV,
         mev_slope=mev_slope,
         particle_slope_s=p_slope,
+        particle_slope_s_from3=p_slope_from3,
         hist=hist,
     )
+    if mode == "static_seed_no_fb":
+        # Passive-attenuation diagnostic (steady-state N_g_out attenuated by static-seed tau_gg without pair feedback)
+        L_esc_p = float(np.sum(N_g_out_passive * sol.x / sol.t_gamma_esc)) * M_E_C2 * V
+        e_clos_p = (L_esc_p + P_e_esc_tot - P_ref) / max(P_ref, 1e-30)
+        eL_esc_p = (N_g_out_passive * sol.x / sol.t_gamma_esc) * M_E_C2 * V * (sol.x / sol.dx)
+        m_mev_p = (x_keV >= 2e3) & (x_keV <= 20e3) & (eL_esc_p > 1e25)
+        mev_slope_p = float(np.polyfit(np.log(x_keV[m_mev_p]), np.log(eL_esc_p[m_mev_p]), 1)[0]) if np.sum(m_mev_p) >= 3 else float("nan")
+        L_gg_p = float(np.sum(R_gg_ph_final * N_g_out_passive * sol.x)) * M_E_C2 * V
+        res["passive_attenuation"] = dict(
+            L_esc=L_esc_p,
+            energy_closure_err=e_clos_p,
+            mev_slope=mev_slope_p,
+            L_gg_absorbed=L_gg_p,
+            eps_peak_keV=float(x_keV[int(np.argmax(eL_esc_p))]),
+        )
+        if n_g_save:
+            res["eL_esc_passive"] = eL_esc_p.tolist()
+            res["eL_static_seed"] = eL_ic_ref.tolist()
     if n_g_save:
         res["x_keV"] = x_keV.tolist()
         res["eL_esc"] = eL_esc.tolist()
@@ -1033,8 +1127,9 @@ def run_closed_loop_ssc_case(
         res["g2N_sec"] = g2N_sec.tolist()
         res["tau_gg"] = tau_gg.tolist()
     print(f"[SSC] {mode:21s} s0={sigma0:8.1f} f_up={f_up:.2f} rr={not ignore_rr_limit}: "
-          f"sig_eq={sigma_cur:8.1f} eta_s={eta_sec:.3f} tauT={tau_T_cur:.3f}(sec={tau_T_sec_cur:.3f}) "
-          f"xi={res['xi']:.3f} g_cut={g_cut_cur:.1f} g_ssa={g_ssa_cur:.2f} s={p_slope:.2f} e_clos={e_closure:+.4f}", flush=True)
+          f"sig_eq={sigma_cur:8.1f} n_sec/n0={eta_sec:.3f} sec/prim={sec_to_prim_ratio:.2f} "
+          f"tauT={tau_T_cur:.3f}(sec={tau_T_sec_cur:.3f}) "
+          f"xi={res['xi']:.3f} g_cut={g_cut_cur:.1f} g_ssa={g_ssa_cur:.2f} s={p_slope:.2f} e_clos={e_closure:+.5f}", flush=True)
     return res
 
 
@@ -1042,41 +1137,50 @@ def run_bifurcation_energy_resolved() -> Dict:
     """Core Novel Experiment 2: Test whether Argyropoulos+26 (arXiv:2612.31554)
     saddle-node bifurcation at sigma_{0,c} survives extended power-law spectra
     AND evolving IC/SSC cooling!
-    Parameters: B = 250 G, L = 3e12 cm (sigma_thr ~ 1.2e5, sigma_{0,c} ~ 2.6e8)."""
+    Integrates to true steady state (t_end = 200-400 R/c to overcome critical
+    slowing down near the saddle-node point) from both cold (eta_init = 0) and
+    pre-loaded (eta_init = 2000) initial conditions to test bistability.
+    Parameters: B = 250 G, L = 3e12 cm (sigma_thr ~ 1.2e5, sigma_{0,c} ~ 2.5e8)."""
     B, L = 250.0, 3e12
     sol_ic = KineticSSCSolver(
-        B=B, R=L, n_g=90, n_e=110, g_min=1.01, g_max=5e9,
+        B=B, R=L, n_g=96, n_e=110, g_min=1.002, g_max=5e9,
         x_min=1e-12, x_max=1e9, with_ic=True, with_gg=True, with_ann=False, with_ssa=True,
     )
     sol_noic = KineticSSCSolver(
-        B=B, R=L, n_g=90, n_e=110, g_min=1.01, g_max=5e9,
+        B=B, R=L, n_g=96, n_e=110, g_min=1.002, g_max=5e9,
         x_min=1e-12, x_max=1e9, with_ic=False, with_gg=True, with_ann=False, with_ssa=True,
         build_ic_tensor=False,
     )
     rows = []
-    # Match Argyropoulos+26 Poynting normalization: f_rec = 0.5 => eta_rad=0.5, beta_rec=0.1?
-    # Note Argyropoulos+26 uses P_in = 4 * f_rec * ell_B * c * m_e c^2 / (sigma_T L) * V/L
-    # with f_rec = 0.5 -> eta_rad = 1.0, beta_rec = 0.1!
-    for log_s0 in [6.6, 7.4, 8.0, 8.4, 8.8, 9.4]:
+    for log_s0 in [6.6, 7.4, 8.0, 8.4, 8.7, 8.8, 9.4]:
         s0 = 10.0 ** log_s0
-        # (a) RR-unlimited (direct apples-to-apples comparison to 2612.31554 Eqs. 48-50!)
+        # Use t_end=300 R/c near the critical slowing-down point (8.7, 8.8), 160 R/c elsewhere
+        t_end_u = 300.0 if log_s0 in (8.7, 8.8) else 160.0
+        nst_u = int(round(t_end_u / 0.25))  # dt = 0.25 t_adv (verified identical to dt=0.0625 to 6 digits)
+        # (a) RR-unlimited cold start (eta_init = 0)
         r_no_u = run_closed_loop_ssc_case(
             sol_noic, sigma0=s0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
-            mode="evolving_no_ic", n_steps=400, t_end_adv=8.0, ignore_rr_limit=True,
+            mode="evolving_no_ic", n_steps=nst_u, t_end_adv=t_end_u, ignore_rr_limit=True,
         )
         r_ic_u = run_closed_loop_ssc_case(
             sol_ic, sigma0=s0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
-            mode="evolving_full_fb", n_steps=400, t_end_adv=8.0, ignore_rr_limit=True,
+            mode="evolving_full_fb", n_steps=nst_u, t_end_adv=t_end_u, ignore_rr_limit=True,
         )
-        # (b) RR-limited (2612.31554 Sec. 5 / realistic radiative cooling limit!)
+        # (b) RR-unlimited pre-loaded pair start (eta_init = 2000) to capture lower bistable branch!
+        r_no_pre = run_closed_loop_ssc_case(
+            sol_noic, sigma0=s0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
+            mode="evolving_no_ic", n_steps=640, t_end_adv=160.0, ignore_rr_limit=True, eta_init=2000.0,
+        )
+        # (c) RR-limited (2612.31554 Sec. 5 / realistic radiative cooling limit!)
         r_ic_rr = run_closed_loop_ssc_case(
             sol_ic, sigma0=s0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
-            mode="evolving_full_fb", n_steps=400, t_end_adv=8.0, ignore_rr_limit=False,
+            mode="evolving_full_fb", n_steps=320, t_end_adv=80.0, ignore_rr_limit=False,
         )
         rows.append(dict(
             log10_sigma0=log_s0, sigma0=s0,
             noic_unlim_sigma_eq=r_no_u["sigma_eq"], noic_unlim_eta_sec=r_no_u["eta_sec_eq"],
             noic_unlim_Ugam_UB=r_no_u["U_gam_over_U_B"], noic_unlim_gcut=r_no_u["g_cut_eq"],
+            noic_unlim_preloaded_sigma_eq=r_no_pre["sigma_eq"], noic_unlim_preloaded_eta_sec=r_no_pre["eta_sec_eq"],
             ic_unlim_sigma_eq=r_ic_u["sigma_eq"], ic_unlim_eta_sec=r_ic_u["eta_sec_eq"],
             ic_unlim_xi=r_ic_u["xi"], ic_unlim_Ugam_UB=r_ic_u["U_gam_over_U_B"],
             ic_rr_sigma_eq=r_ic_rr["sigma_eq"], ic_rr_eta_sec=r_ic_rr["eta_sec_eq"],
@@ -1102,7 +1206,7 @@ def main() -> None:
         json.dump(ut, f, indent=2)
 
     print("\n=== Benchmark 1: Rohoza+26 static LeHaMoC ===")
-    b1 = run_rohoza26_benchmark(n_g=108, n_e=130)
+    b1 = run_rohoza26_benchmark(n_g=114, n_e=130, g_min=1.002)
     with open(OUT_DIR / "rohoza26_benchmark.json", "w") as f:
         json.dump(b1, f, indent=2)
 
@@ -1111,13 +1215,13 @@ def main() -> None:
     with open(OUT_DIR / "argyropoulos26_ode.json", "w") as f:
         json.dump(b2, f, indent=2)
 
-    print("\n=== Exp 1: Closed-Loop Evolving SSC (Cyg X-1 corona) ===")
+    print("\n=== Exp 1: Closed-Loop Evolving SSC (Cyg X-1 corona, g_min=1.002, t_end=12 R/c) ===")
     sol_cyg = KineticSSCSolver(
-        B=1e8, R=2.5e6, n_g=108, n_e=130, g_min=1.005, g_max=5e4,
+        B=1e8, R=2.5e6, n_g=114, n_e=130, g_min=1.002, g_max=5e4,
         x_min=1e-6, x_max=1e4, with_ic=True, with_gg=True, with_ann=True, with_ssa=True,
     )
     sol_cyg_noic = KineticSSCSolver(
-        B=1e8, R=2.5e6, n_g=108, n_e=130, g_min=1.005, g_max=5e4,
+        B=1e8, R=2.5e6, n_g=114, n_e=130, g_min=1.002, g_max=5e4,
         x_min=1e-6, x_max=1e4, with_ic=False, with_gg=True, with_ann=True, with_ssa=True,
         build_ic_tensor=False,
     )
@@ -1133,17 +1237,17 @@ def main() -> None:
         s_use = sol_cyg_noic if mode == "evolving_no_ic" else sol_cyg
         ablations.append(run_closed_loop_ssc_case(
             s_use, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=f_up,
-            mode=mode, n_steps=500, t_end_adv=6.0, n_g_save=save,
+            mode=mode, n_steps=1000, t_end_adv=12.0, n_g_save=save,
         ))
     # Slab escape comparison (w = 0.1 R photon escape, R/c lepton advection)
     sol_slab = KineticSSCSolver(
-        B=1e8, R=2.5e6, n_g=108, n_e=130, g_min=1.005, g_max=5e4,
+        B=1e8, R=2.5e6, n_g=114, n_e=130, g_min=1.002, g_max=5e4,
         x_min=1e-6, x_max=1e4, t_gamma_esc_factor=0.1, t_e_esc_factor=1.0,
         with_ic=True, with_gg=True, with_ann=True, with_ssa=True,
     )
     ablations.append(run_closed_loop_ssc_case(
         sol_slab, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
-        mode="evolving_full_fb", n_steps=500, t_end_adv=6.0, n_g_save=True,
+        mode="evolving_full_fb", n_steps=1000, t_end_adv=12.0, n_g_save=True,
     ))
     ablations[-1]["tag"] = "slab_w0.1"
 
@@ -1152,11 +1256,11 @@ def main() -> None:
     for s0 in [300.0, 1000.0, 2000.0, 5000.0, 10000.0]:
         r_fx = run_closed_loop_ssc_case(
             sol_cyg, sigma0=s0, beta_rec=0.1, eta_rad=0.8, f_up=0.0,
-            mode="evolving_fixed_sigma", n_steps=450, t_end_adv=6.0,
+            mode="evolving_fixed_sigma", n_steps=900, t_end_adv=12.0,
         )
         r_fb = run_closed_loop_ssc_case(
             sol_cyg, sigma0=s0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
-            mode="evolving_full_fb", n_steps=450, t_end_adv=6.0,
+            mode="evolving_full_fb", n_steps=900, t_end_adv=12.0,
         )
         sigma_scan.append(dict(sigma0=s0, fixed_sigma=r_fx, full_fb=r_fb))
 
@@ -1168,24 +1272,232 @@ def main() -> None:
     with open(OUT_DIR / "bifurcation_ssc.json", "w") as f:
         json.dump(bif, f, indent=2)
 
-    print("\n=== Convergence Suite (Cyg X-1 evolving_full_fb, +1 refinement beyond headline) ===")
-    conv = []
-    for ng, ne, nst in [(72, 90, 250), (108, 130, 500), (156, 180, 1000)]:
+    print("\n=== Convergence Suite: Grid Refinement + g_min Sweeps (Cyg X-1) ===")
+    grid_ref = []
+    for ng, ne, nst in [(76, 90, 500), (114, 130, 1000), (164, 180, 1800)]:
         sc = KineticSSCSolver(
-            B=1e8, R=2.5e6, n_g=ng, n_e=ne, g_min=1.005, g_max=5e4,
+            B=1e8, R=2.5e6, n_g=ng, n_e=ne, g_min=1.002, g_max=5e4,
             x_min=1e-6, x_max=1e4, with_ic=True, with_gg=True, with_ann=True, with_ssa=True,
         )
-        rc = run_closed_loop_ssc_case(
+        rc_fb = run_closed_loop_ssc_case(
             sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
-            mode="evolving_full_fb", n_steps=nst, t_end_adv=6.0,
+            mode="evolving_full_fb", n_steps=nst, t_end_adv=12.0,
         )
-        rc["n_g"] = ng
-        rc["n_e"] = ne
-        rc["n_steps"] = nst
-        rc.pop("hist", None)
-        conv.append(rc)
+        rc_fx = run_closed_loop_ssc_case(
+            sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=0.0,
+            mode="evolving_fixed_sigma", n_steps=nst, t_end_adv=12.0,
+        )
+        rc_st = run_closed_loop_ssc_case(
+            sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=0.0,
+            mode="static_seed_no_fb", n_steps=nst, t_end_adv=12.0,
+        )
+        rc_fb.pop("hist", None)
+        rc_fx.pop("hist", None)
+        rc_st.pop("hist", None)
+        grid_ref.append(dict(
+            n_g=ng, n_e=ne, n_steps=nst, g_min=1.002,
+            full_fb=rc_fb, fixed_sigma=rc_fx, static_seed=rc_st,
+        ))
+
+    # g_min sweep at constant ~15.4 bins/decade (isolates pure g_min-floor sensitivity)
+    gmin_const_dens = []
+    for gmin in [1.02, 1.01, 1.005, 1.002, 1.001, 1.0005, 1.0001]:
+        dec = math.log10((5e4 - 1.0) / (gmin - 1.0))
+        ng_d = int(round(15.43 * dec))
+        sc = KineticSSCSolver(
+            B=1e8, R=2.5e6, n_g=ng_d, n_e=130, g_min=gmin, g_max=5e4,
+            x_min=1e-6, x_max=1e4, with_ic=True, with_gg=True, with_ann=True, with_ssa=True,
+        )
+        rc_fb = run_closed_loop_ssc_case(
+            sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
+            mode="evolving_full_fb", n_steps=1000, t_end_adv=12.0,
+        )
+        rc_fx = run_closed_loop_ssc_case(
+            sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=0.0,
+            mode="evolving_fixed_sigma", n_steps=1000, t_end_adv=12.0,
+        )
+        rc_fb.pop("hist", None)
+        rc_fx.pop("hist", None)
+        row_g = dict(g_min=gmin, n_g=ng_d, n_e=130, full_fb=rc_fb, fixed_sigma=rc_fx)
+        if gmin in (1.02, 1.005, 1.002, 1.0001):
+            rc_st = run_closed_loop_ssc_case(
+                sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=0.0,
+                mode="static_seed_no_fb", n_steps=1000, t_end_adv=12.0,
+            )
+            rc_st.pop("hist", None)
+            row_g["static_seed"] = rc_st
+        gmin_const_dens.append(row_g)
+
+    # g_min sweep at fixed n_g = 114
+    gmin_fixed_ng = []
+    for gmin in [1.02, 1.005, 1.002, 1.001, 1.0001]:
+        sc = KineticSSCSolver(
+            B=1e8, R=2.5e6, n_g=114, n_e=130, g_min=gmin, g_max=5e4,
+            x_min=1e-6, x_max=1e4, with_ic=True, with_gg=True, with_ann=True, with_ssa=True,
+        )
+        rc_fb = run_closed_loop_ssc_case(
+            sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
+            mode="evolving_full_fb", n_steps=1000, t_end_adv=12.0,
+        )
+        rc_fx = run_closed_loop_ssc_case(
+            sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=0.0,
+            mode="evolving_fixed_sigma", n_steps=1000, t_end_adv=12.0,
+        )
+        rc_fb.pop("hist", None)
+        rc_fx.pop("hist", None)
+        gmin_fixed_ng.append(dict(g_min=gmin, n_g=114, n_e=130, full_fb=rc_fb, fixed_sigma=rc_fx))
+
+    # Diagnostic reproduction of legacy (unpatched) bin-0 emission + gi<=1.005 artifact
+    legacy_diag = []
+    for gmin in [1.02, 1.005, 1.002]:
+        sc = KineticSSCSolver(
+            B=1e8, R=2.5e6, n_g=108, n_e=130, g_min=gmin, g_max=5e4,
+            x_min=1e-6, x_max=1e4, with_ic=True, with_gg=True, with_ann=True, with_ssa=True,
+            legacy_ic_floor=True,
+        )
+        rc_fb = run_closed_loop_ssc_case(
+            sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
+            mode="evolving_full_fb", n_steps=500, t_end_adv=6.0,
+        )
+        rc_fx = run_closed_loop_ssc_case(
+            sc, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=0.0,
+            mode="evolving_fixed_sigma", n_steps=500, t_end_adv=6.0,
+        )
+        rc_fb.pop("hist", None)
+        rc_fx.pop("hist", None)
+        legacy_diag.append(dict(g_min=gmin, n_g=108, n_e=130, full_fb=rc_fb, fixed_sigma=rc_fx))
+
+    # Time-step (dt) convergence at headline (114, 130, g_min=1.002, t_end=12 R/c)
+    dt_conv = []
+    for nst in [250, 500, 1000, 2000]:
+        rc_dt = run_closed_loop_ssc_case(
+            sol_cyg, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
+            mode="evolving_full_fb", n_steps=nst, t_end_adv=12.0,
+        )
+        dt_conv.append(dict(
+            n_steps=nst, dt_adv=12.0 / nst,
+            sigma_eq=rc_dt["sigma_eq"], eta_sec_eq=rc_dt["eta_sec_eq"],
+            tau_T_tot=rc_dt["tau_T_tot"], xi=rc_dt["xi"],
+            particle_slope_s=rc_dt["particle_slope_s"],
+            energy_closure_err=rc_dt["energy_closure_err"],
+        ))
+
+    # Steady-state PDE residual & channel-by-channel energy parity verification
+    V_cyg = (4.0 / 3.0) * math.pi * (sol_cyg.R ** 3)
+    pde_residuals = {}
+    slope_windows = {}
+    for r_ab in ablations:
+        if "eL_esc" not in r_ab:
+            continue
+        tag = r_ab.get("tag", r_ab["mode"])
+        s_ref = sol_slab if tag == "slab_w0.1" else sol_cyg
+        g_arr = np.array(r_ab["gamma"])
+        dndg_arr = np.array(r_ab["g2N"]) / (g_arr ** 2)
+        def _fit_w(lo: float, hi: float) -> float:
+            mw = (g_arr >= lo) & (g_arr <= hi) & (dndg_arr > 1e-30)
+            return -float(np.polyfit(np.log(g_arr[mw]), np.log(dndg_arr[mw]), 1)[0]) if np.sum(mw) >= 4 else float("nan")
+        slope_windows[tag] = dict(
+            default_1p5gssa_to_0p3gcut=r_ab["particle_slope_s"],
+            from3_to_0p3gcut=r_ab["particle_slope_s_from3"],
+            fixed_5_to_1000=_fit_w(5.0, 1000.0),
+            fixed_10_to_1000=_fit_w(10.0, 1000.0),
+        )
+        N_pm_s = dndg_arr * s_ref.dg
+        N_sec_s = (np.array(r_ab["g2N_sec"]) / (g_arr ** 2)) * s_ref.dg
+        N_prim_s = N_pm_s - N_sec_s
+        N_g_out_s = (np.array(r_ab["eL_esc"]) / (s_ref.x / s_ref.dx)) / (s_ref.x / s_ref.t_gamma_esc * M_E_C2 * V_cyg)
+        if tag == "static_seed_no_fb":
+            N_g_wrk_s = (np.array(r_ab["eL_static_seed"]) * (s_ref.dx / s_ref.x) * s_ref.t_gamma_esc) / (s_ref.x * M_E_C2 * V_cyg)
+            Q_g_ext_s = N_g_wrk_s / s_ref.t_gamma_esc
+        else:
+            N_g_wrk_s = N_g_out_s
+            Q_g_ext_s = np.zeros(s_ref.n_e)
+        Q_pm_s = _injection_primary_powerlaw(s_ref.gamma, s_ref.dg, r_ab["P_inj_kin"], V_cyg, r_ab["g_br_eq"], r_ab["g_cut_eq"])
+        f_ssa_s = 1.0 / (1.0 + s_ref.ssa_tau(N_pm_s))
+        gdot_s = (s_ref.P_sync * s_ref.dx[:, None] * f_ssa_s[:, None]).sum(axis=0)
+        Q_ic_s, rem_ic_s, gdot_i = s_ref._ic_rates(N_pm_s, N_g_wrk_s)
+        Q_gg_s, R_gg_s = s_ref._gg_rates(N_g_wrk_s)
+        r_ann_s, Q_ann_s = s_ref._ann_rates(N_pm_s)
+        Q_sync_s = (s_ref.j_sync_num * s_ref.dx[:, None] * f_ssa_s[:, None]) @ N_pm_s
+        if tag == "static_seed_no_fb":
+            rhs_ph = Q_g_ext_s + Q_sync_s + Q_ic_s + Q_ann_s - (R_gg_s + rem_ic_s) * N_g_wrk_s - N_g_out_s / s_ref.t_gamma_esc
+        else:
+            rhs_ph = Q_sync_s + Q_ic_s + Q_ann_s - (1.0 / s_ref.t_gamma_esc + R_gg_s + rem_ic_s) * N_g_out_s
+        c_rt = np.zeros(s_ref.n_g)
+        c_rt[1:] = (gdot_s[1:] + gdot_i[1:]) / (s_ref.gamma[1:] - s_ref.gamma[:-1])
+        flx = c_rt * N_pm_s
+        div_f = np.zeros(s_ref.n_g)
+        div_f[:-1] = flx[1:] - flx[:-1]
+        div_f[-1] = -flx[-1]
+        rhs_pm = div_f + Q_pm_s + Q_gg_s - ((1.0 / s_ref.t_e_esc) + r_ann_s) * N_pm_s
+        P_ls = float(np.sum(gdot_s * N_pm_s)); P_ps = float(np.sum(Q_sync_s * s_ref.x))
+        P_li = float(np.sum(gdot_i * N_pm_s)); P_pi = float(np.sum((Q_ic_s - rem_ic_s * N_g_wrk_s) * s_ref.x))
+        P_gp = float(np.sum(R_gg_s * N_g_wrk_s * s_ref.x)); P_ge = float(np.sum(Q_gg_s * s_ref.gamma))
+        P_ae = float(np.sum(r_ann_s * N_pm_s * s_ref.gamma)); P_ap = float(np.sum(Q_ann_s * s_ref.x))
+        pde_residuals[tag] = dict(
+            photon_L1_energy_res=float(np.sum(np.abs(rhs_ph * s_ref.x)) / np.sum((Q_g_ext_s + Q_sync_s + Q_ic_s + Q_ann_s) * s_ref.x)),
+            pair_L1_energy_res=float(np.sum(np.abs(rhs_pm * s_ref.gamma)) / np.sum((Q_pm_s + Q_gg_s) * s_ref.gamma)),
+            sync_parity_err=abs(P_ps - P_ls) / max(P_ls, 1e-30),
+            ic_parity_err=abs(P_pi - P_li) / max(P_li, 1e-30),
+            gg_parity_err=abs(P_ge - P_gp) / max(P_gp, 1e-30),
+            ann_parity_err=abs(P_ap - P_ae) / max(P_ae, 1e-30),
+        )
+
+    # Mildly-relativistic Thomson normalization sensitivity check (gamma < 50)
+    sol_th = KineticSSCSolver(
+        B=1e8, R=2.5e6, n_g=114, n_e=130, g_min=1.002, g_max=5e4,
+        x_min=1e-6, x_max=1e4, with_ic=True, with_gg=True, with_ann=True, with_ssa=True,
+    )
+    for i in range(1, sol_th.n_g):
+        gi = float(sol_th.gamma[i])
+        if gi > 50.0 or sol_th.ic_blocks[i] is None:
+            continue
+        eloss_c = float(sol_th.ic_eloss_mat[0, i])
+        eloss_th = (4.0 / 3.0) * SIGMA_T * C_LIGHT * (gi * gi - 1.0) * float(sol_th.x[0])
+        if eloss_c > 0.0:
+            fac = eloss_th / eloss_c
+            ks_i, j0s, rt = sol_th.ic_blocks[i]
+            sol_th.ic_blocks[i] = (ks_i, j0s, rt * fac)
+            sol_th.ic_rem_mat[:, i] *= fac
+            sol_th.ic_eloss_mat[:, i] *= fac
+    rc_th_fb = run_closed_loop_ssc_case(
+        sol_th, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
+        mode="evolving_full_fb", n_steps=1000, t_end_adv=12.0,
+    )
+    rc_th_fx = run_closed_loop_ssc_case(
+        sol_th, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=0.0,
+        mode="evolving_fixed_sigma", n_steps=1000, t_end_adv=12.0,
+    )
+    mild_rel_th = dict(
+        full_fb=dict(sigma_eq=rc_th_fb["sigma_eq"], tau_T_tot=rc_th_fb["tau_T_tot"], xi=rc_th_fb["xi"], g_ssa_eq=rc_th_fb["g_ssa_eq"], particle_slope_s=rc_th_fb["particle_slope_s"]),
+        fixed_sigma=dict(tau_T_tot=rc_th_fx["tau_T_tot"], xi=rc_th_fx["xi"], g_ssa_eq=rc_th_fx["g_ssa_eq"], particle_slope_s=rc_th_fx["particle_slope_s"]),
+    )
+
+    # Cyg X-1 hysteresis / global-attractor uniqueness check (preloaded eta_init = 20, 100)
+    cygx1_hyst = []
+    for e_in in [0.0, 20.0, 100.0]:
+        rc_h = run_closed_loop_ssc_case(
+            sol_cyg, sigma0=2000.0, beta_rec=0.1, eta_rad=0.8, f_up=1.0,
+            mode="evolving_full_fb", n_steps=1000, t_end_adv=16.0, eta_init=e_in,
+        )
+        cygx1_hyst.append(dict(
+            eta_init=e_in, sigma_init=2000.0 / (1.0 + e_in),
+            sigma_eq=rc_h["sigma_eq"], eta_sec_eq=rc_h["eta_sec_eq"],
+            tau_T_tot=rc_h["tau_T_tot"], xi=rc_h["xi"],
+        ))
+
     with open(OUT_DIR / "ssc_convergence.json", "w") as f:
-        json.dump(conv, f, indent=2)
+        json.dump(dict(
+            grid_refinement=grid_ref,
+            g_min_sweep_const_density=gmin_const_dens,
+            g_min_sweep_fixed_ng=gmin_fixed_ng,
+            dt_convergence=dt_conv,
+            steady_state_pde_residuals=pde_residuals,
+            slope_window_sensitivity=slope_windows,
+            mild_rel_thomson_check=mild_rel_th,
+            cygx1_hysteresis_check=cygx1_hyst,
+            legacy_unpatched_diagnostic=legacy_diag,
+        ), f, indent=2)
 
     print(f"\nALL DONE in {time.time() - t0:.1f} s")
 
