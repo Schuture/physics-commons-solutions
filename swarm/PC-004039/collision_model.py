@@ -1,60 +1,62 @@
 """Coupled collisional-growth + ejecta + wind ODE and stochastic Poisson-chain MC.
 
-Key numerical feature:
-- Exact piecewise/Filippov sliding-mode handling at the Rantala+2026 Appendix B
-  wind-boost turn-on mass m_boost_min = 600 M_sun (zero RK chattering across the step!).
-- Exact mass bookkeeping [m, m_gain, m_coll, m_wind] satisfying
-  |m - (m0 + m_gain - m_coll - m_wind)| < 1e-10 M_sun.
+Key physical & numerical features:
+- Two-layer stellar structure [m_he, m_env, m_gain, m_coll, m_wind] tracking convective
+  helium-core buildup (f_he0 = 0.56 from PARSEC v2.0, Costa+2025 Tables F.1-F.2) and
+  hydrogen-envelope stripping during both main sequence (MS) and post-MS core-He burning
+  (CHeB, tau_he = 0.35 Myr, Wolf-Rayet winds from Costa+2021 Eqs. 1-3 = Sander+2019 + Vink 2015).
+- Smooth Spitzer mass-segregation dynamical gate f_seg(Sigma_h) suppressing runaway supply
+  when t_seg(Sigma_h) exceeds the massive-star MS lifetime.
+- Exact event-driven solve_ivp handling of both m_env = 0 (envelope stripping) and
+  Filippov sliding mode at the Rantala+2026 Appendix B >600 M_sun wind-boost cliff.
+- Exact mass bookkeeping satisfying |(m_he + m_env) - (m0 + m_gain - m_coll - m_wind)| <= 1e-10 M_sun.
 """
 import numpy as np
 from scipy.integrate import solve_ivp
 
 from vms_physics import (
-    bifrost_radius_params,
+    DEFAULT_F_HE0,
+    DEFAULT_TAU_HE_MYR,
     coll_loss_fraction_single,
     eff_ejecta_per_gained,
+    spitzer_seg_factor,
     stellar_radius_rsun,
     wind_mdot,
+    wr_costa21_mdot,
 )
 
 
 def supply_rate_msun_yr(t_myr, m_msun, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
-                        f_R=1.0, radius_mode="bifrost", t_life_myr=3.5):
-    """Collisional mass-gain rate m_dot_gain [M_sun / yr] (before ejecta/wind).
-
-    Physically grounded hybrid supply law combining:
-      1. Relaxation-decaying cluster-core flux:
-         dot_m_seg(t) = A_seg * (Sigma_h / 2.94e5)^alpha_Sigma * (M_cl / 1.5e5)^alpha_M
-                        * (1 + t / t_dec)^(-p_dec) * ramp(t)
-      2. Optional gravitational-focusing mass/radius dependence:
-         (R(m, Z) / R(1000, 0.1))^gamma_R * (m / 1000)^gamma_m
-         Note: gamma_R = gamma_m = 0 recovers the pure supply-limited regime observed in
-         Rantala+2026 Fig. 9-10 (HD9Z1 vs HD9Z2 gain nearly independent of m_star!).
-         When m_foc_cap > 0, uses smooth harmonic combination dot_m_seg * foc / (dot_m_seg + foc).
-    """
+                        f_R=1.0, radius_mode="bifrost", t_life_myr=3.5,
+                        use_seg_gate=True):
+    """Collisional mass-gain rate m_dot_gain [M_sun / yr] (before ejecta/wind)."""
     if params is None:
         params = {}
-    A_seg = params.get("A_seg", 1.2e-3)          # M_sun/yr at Sigma_h=2.94e5, M_cl=1.5e5, t=0
-    alpha_S = params.get("alpha_Sigma", 1.0)
-    alpha_M = params.get("alpha_M", 0.0)         # weak in BIFROST Fig. 6
-    t_dec = params.get("t_dec", 0.65)            # Myr
+    A_seg = params.get("A_seg", 2.885e-3)
+    alpha_S = params.get("alpha_Sigma", 0.876)
+    alpha_M = params.get("alpha_M", 0.0)
+    t_dec = params.get("t_dec", 0.50)
     p_dec = params.get("p_dec", 1.1)
-    t_seg = params.get("t_seg", 0.08)            # Myr onset ramp
-    t_on = params.get("t_on", 0.0)               # optional delay window start [Myr]
+    t_seg = params.get("t_seg", 0.08)
+    t_on = params.get("t_on", 0.0)
     gamma_R = params.get("gamma_R", 0.0)
     gamma_m = params.get("gamma_m", 0.0)
     use_foc_sat = params.get("use_foc_sat", False)
     foc_norm = params.get("foc_norm", 1.0)
     late_r_boost = params.get("late_r_boost", False)
+    t_seg_hd9 = params.get("t_seg_hd9", 0.09)
+    t_crit_seg = params.get("t_crit_seg", 2.5)
+    gate_flag = params.get("use_seg_gate", use_seg_gate)
 
-    if t_myr < t_on:
+    if t_myr < t_on or A_seg <= 0.0:
         return 0.0
     t_eff = max(t_myr - t_on, 0.0)
-    # Smooth mass-segregation onset ramp (matches t ~ 0.1 Myr start in BIFROST Fig. 9)
     ramp = 1.0 - np.exp(-(t_eff / max(t_seg, 1e-4)) ** 2) if t_seg > 0 else 1.0
     decay = (1.0 + t_eff / max(t_dec, 1e-4)) ** (-p_dec)
+    f_seg = float(spitzer_seg_factor(Sigma_h, t_seg_hd9=t_seg_hd9, t_crit_myr=t_crit_seg)) if gate_flag else 1.0
     dot_seg = (
-        A_seg
+        f_seg
+        * A_seg
         * (Sigma_h / 2.943e5) ** alpha_S
         * (M_cl / 1.5e5) ** alpha_M
         * decay
@@ -66,8 +68,6 @@ def supply_rate_msun_yr(t_myr, m_msun, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
 
     r_star = stellar_radius_rsun(m_msun, Z_rel, f_R=f_R, mode=radius_mode,
                                  t_myr=t_myr, t_life_myr=t_life_myr)
-    # When late_r_boost is True, normalize to the star's own ZAMS radius at (m, Z) so we isolate
-    # ONLY late-MS envelope inflation / f_R without penalizing metallicity variations.
     if late_r_boost:
         r_ref = stellar_radius_rsun(m_msun, Z_rel, f_R=1.0, mode="bifrost")
     else:
@@ -76,269 +76,432 @@ def supply_rate_msun_yr(t_myr, m_msun, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
     m_fac = (max(m_msun, 1.0) / 1000.0) ** gamma_m if gamma_m != 0.0 else 1.0
 
     if use_foc_sat:
-        # Smooth saturation: at small R or low m, focusing limits accretion;
-        # at large R/m, core supply flux limits accretion.
         dot_foc = foc_norm * dot_seg * (r_star / r_ref) * (max(m_msun, 1.0) / 1000.0)
         return (dot_seg * dot_foc) / max(dot_seg + dot_foc, 1e-30)
     return dot_seg * r_fac * m_fac
 
 
-def _rhs_side(t_myr, m, side_above, Z_rel, Sigma_h, M_cl, params,
-              wind_law, f_wind, m_boost_min, mdot_cap,
-              C_ej, ej_mode, m2_eff, f_R, radius_mode, t_life_myr,
-              gieles_z_exp, gieles_f, gieles_a, res_cap_frac, m_gain_cum):
-    """Evaluate (dm/dt, gain_rate, coll_rate, wind_rate) in M_sun/Myr with exact side choice."""
-    if m_gain_cum >= res_cap_frac * M_cl:
-        g_yr = 0.0
-    else:
-        g_yr = float(supply_rate_msun_yr(t_myr, m, Z_rel, Sigma_h, M_cl, params,
-                                         f_R=f_R, radius_mode=radius_mode, t_life_myr=t_life_myr))
-    eps = float(eff_ejecta_per_gained(m, m2_eff, C=C_ej, mode=ej_mode))
-    c_yr = eps * g_yr
-    # Exact side evaluation at m_boost_min discontinuity
-    m_for_wind = m * (1.0 + 1e-12) if (side_above and abs(m - m_boost_min) <= 1e-9 * max(1.0, m_boost_min)) else (
-        m * (1.0 - 1e-12) if (not side_above and abs(m - m_boost_min) <= 1e-9 * max(1.0, m_boost_min)) else m
-    )
-    w_yr = float(wind_mdot(m_for_wind, Z_rel, law=wind_law, f_wind=f_wind,
-                           m_boost_min=m_boost_min, mdot_cap=mdot_cap,
-                           f_R=f_R, gieles_z_exp=gieles_z_exp,
-                           gieles_f=gieles_f, gieles_a=gieles_a))
-    scale = 1e6  # M_sun/yr -> M_sun/Myr
-    return (g_yr - c_yr - w_yr) * scale, g_yr * scale, c_yr * scale, w_yr * scale
+def _split_core_env_rates(dm_acc_yr, w_yr, m_env, f_he0, env_pinned_zero):
+    """Exact two-layer (m_he, m_env) mass-transfer rates [M_sun/yr].
+
+    Accretion adds f_he0*dm_acc to the convective core and (1-f_he0)*dm_acc to the H envelope.
+    Winds strip the H envelope first; once m_env == 0 (env_pinned_zero=True) and net envelope
+    rate <= 0, m_env remains identically 0 and residual wind erodes the exposed He core.
+    Guarantees d(m_he + m_env)/dt == dm_acc_yr - w_yr identically!
+    """
+    dm_env_try = (1.0 - f_he0) * dm_acc_yr - w_yr
+    if env_pinned_zero and dm_env_try <= 0.0:
+        return dm_acc_yr - w_yr, 0.0
+    return f_he0 * dm_acc_yr, dm_env_try
 
 
-def integrate_vms_ode(Z_rel, Sigma_h, M_cl=1.5e5, m0=150.0, t_life_myr=3.5,
+def integrate_vms_ode(Z_rel, Sigma_h, M_cl=1.5e5, m0=130.0, t_life_myr=3.5,
                       params=None, wind_law="vink18", f_wind=1.0, m_boost_min=0.0,
                       mdot_cap=np.inf, C_ej=0.3, ej_mode="both", m2_eff=40.0,
                       f_R=1.0, radius_mode="bifrost",
                       gieles_z_exp=0.0, gieles_f=3.0, gieles_a=2.6,
                       res_cap_frac=0.5, rtol=1e-9, atol=1e-11, n_out=200,
-                      record_history=False, const_supply_yr=None):
-    """Integrate [m, m_gain, m_coll, m_wind] over [0, t_life_myr] with exact Filippov sliding
-    at m = m_boost_min (if m_boost_min > 0 and f_wind != 1.0).
+                      record_history=False, const_supply_yr=None,
+                      f_he0=DEFAULT_F_HE0, tau_he_myr=DEFAULT_TAU_HE_MYR,
+                      use_seg_gate=True, wr_on_ms=False, cap_wr=False):
+    """Integrate two-layer [m_he, m_env, m_gain, m_coll, m_wind] over [0, t_life_myr].
 
-    If const_supply_yr is not None, overrides supply_rate_msun_yr with a constant rate
-    (for exact analytic equilibrium testing).
+    Phase 1 ([0, t_ms], t_ms = max(t_life_myr - tau_he_myr, 0)):
+      MS collisional growth + ejecta + MS wind, with exact event handling for m_env = 0
+      and exact Filippov sliding mode at m = m_boost_min (if m_boost_min > 0 and f_wind != 1).
+    Phase 2 ([t_ms, t_life_myr], if tau_he_myr > 0):
+      Post-MS core-He burning (CHeB / WR) with zero collisional supply and wind
+      max(wind_ms, wr_costa21) across WN (first half) and WCO (second half) stages.
+      Set tau_he_myr=0.0, use_seg_gate=False for single-phase / analytic-limit benchmarks.
     """
+    t_he = max(0.0, min(float(tau_he_myr), float(t_life_myr)))
+    t_ms = float(t_life_myr) - t_he
     t_eval_global = np.linspace(0.0, t_life_myr, n_out) if record_history else None
-    has_jump = (m_boost_min > 0.0 and abs(f_wind - 1.0) > 1e-12 and wind_law in ("vink18", "vink18_capped", "sabhahit_kink"))
+    has_jump = (
+        m_boost_min > 0.0
+        and abs(f_wind - 1.0) > 1e-12
+        and wind_law in ("vink18", "vink18_capped", "sabhahit_kink")
+    )
 
-    def rates(t, y, side_above=None):
-        m, mg, mc, mw = y
-        m_pos = max(m, 1.0)
+    m_floor = 5.0 if t_he > 0.0 else 10.0
+    tol_env = 1e-8
+    tol_m = 1e-7 * max(1.0, m_boost_min)
+    ode_method = "RK45"
+    step_cap_ms = max(t_ms / 50.0, 1e-4) if record_history else max(t_ms / 15.0, 1e-3)
+
+    # State y = [m_he, m_env, m_gain, m_coll, m_wind]
+    y = np.array([f_he0 * float(m0), (1.0 - f_he0) * float(m0), 0.0, 0.0, 0.0], dtype=float)
+    t = 0.0
+    m_max = float(m0)
+    t_max = 0.0
+    hist_t, hist_y = ([0.0], [y.copy()]) if record_history else (None, None)
+
+    def ms_rates(ti, yi, side_above=None, env_zero=False):
+        m_he, m_env, mg, mc, mw = yi
+        m_tot = max(m_he + m_env, 1.0)
         if const_supply_yr is not None:
             g_yr = float(const_supply_yr)
         elif mg >= res_cap_frac * M_cl:
             g_yr = 0.0
         else:
-            g_yr = float(supply_rate_msun_yr(t, m_pos, Z_rel, Sigma_h, M_cl, params,
-                                             f_R=f_R, radius_mode=radius_mode, t_life_myr=t_life_myr))
-        eps = float(eff_ejecta_per_gained(m_pos, m2_eff, C=C_ej, mode=ej_mode))
+            g_yr = float(supply_rate_msun_yr(ti, m_tot, Z_rel, Sigma_h, M_cl, params,
+                                             f_R=f_R, radius_mode=radius_mode,
+                                             t_life_myr=t_life_myr, use_seg_gate=use_seg_gate))
+        eps = float(eff_ejecta_per_gained(m_tot, m2_eff, C=C_ej, mode=ej_mode))
         c_yr = eps * g_yr
         if side_above is True:
-            mw_arg = m_boost_min * (1.0 + 1e-9) if m_pos <= m_boost_min * (1.0 + 1e-6) else m_pos
+            mw_arg = m_boost_min * (1.0 + 1e-9) if m_tot <= m_boost_min * (1.0 + 1e-6) else m_tot
         elif side_above is False:
-            mw_arg = m_boost_min * (1.0 - 1e-9) if m_pos >= m_boost_min * (1.0 - 1e-6) else m_pos
+            mw_arg = m_boost_min * (1.0 - 1e-9) if m_tot >= m_boost_min * (1.0 - 1e-6) else m_tot
         else:
-            mw_arg = m_pos
-        w_yr = float(wind_mdot(mw_arg, Z_rel, law=wind_law, f_wind=f_wind,
+            mw_arg = m_tot
+        t_frac = min(ti / max(t_ms, 1e-6), 1.0)
+        x_bar = 0.70 * (max(m_env, 0.0) + max(1.0 - t_frac, 0.0) * max(m_he, 0.0)) / max(m_he + m_env, 1.0)
+        w_ms = float(wind_mdot(mw_arg, Z_rel, law=wind_law, f_wind=f_wind,
                                m_boost_min=m_boost_min, mdot_cap=mdot_cap,
                                f_R=f_R, gieles_z_exp=gieles_z_exp,
-                               gieles_f=gieles_f, gieles_a=gieles_a))
+                               gieles_f=gieles_f, gieles_a=gieles_a, X_bar=x_bar))
+        if wr_on_ms and env_zero:
+            w_wr = float(wr_costa21_mdot(max(m_he, 1.0), Z_rel, stage="WN"))
+            if cap_wr and wind_law == "vink18_capped":
+                w_wr = min(w_wr, mdot_cap)
+            w_yr = max(w_ms, w_wr)
+        else:
+            w_yr = w_ms
+        dm_acc = g_yr - c_yr
+        d_he, d_env = _split_core_env_rates(dm_acc, w_yr, m_env, f_he0, env_zero)
         s = 1e6
-        return np.array([(g_yr - c_yr - w_yr) * s, g_yr * s, c_yr * s, w_yr * s])
+        return np.array([d_he * s, d_env * s, g_yr * s, c_yr * s, w_yr * s])
 
-    # Segment-based exact integrator around m = m_boost_min (and floor m = 10 M_sun)
-    y = np.array([float(m0), 0.0, 0.0, 0.0])
-    t = 0.0
-    m_max = y[0]
-    t_max = 0.0
-    hist_t, hist_y = ([0.0], [y.copy()]) if record_history else (None, None)
-    tol_m = 1e-7 * max(1.0, m_boost_min)
-    max_segs = 60
+    def _record(sol):
+        nonlocal m_max, t_max
+        if len(sol.t) == 0:
+            return
+        m_arr = sol.y[0] + sol.y[1]
+        idx_m = int(np.argmax(m_arr))
+        if m_arr[idx_m] > m_max:
+            m_max = float(m_arr[idx_m])
+            t_max = float(sol.t[idx_m])
+        if record_history:
+            hist_t.extend(sol.t.tolist())
+            hist_y.extend(sol.y.T.tolist())
+
+    # ------------------------------------------------------------------
+    # PHASE 1: Main-sequence collisional growth [0, t_ms]
+    # ------------------------------------------------------------------
+    max_segs = 120
     seg = 0
-    # Use fast RK45 for non-stiff/moderately stiff problems; switch to Radau if huge wind cap/boost.
-    ode_method = "RK45"
-    step_cap = max(t_life_myr / 50.0, 1e-4) if record_history else max(t_life_myr / 15.0, 1e-3)
-
-    while t < t_life_myr - 1e-12 and seg < max_segs:
+    while t < t_ms - 1e-12 and seg < max_segs:
         seg += 1
-        if y[0] <= 10.0:
-            # Star evaporated down to floor
-            y_end = y.copy()
-            if record_history:
-                hist_t.append(t_life_myr)
-                hist_y.append(y_end)
-            y = y_end
-            t = t_life_myr
+        m_tot = y[0] + y[1]
+        if m_tot <= m_floor:
+            t = t_ms
             break
 
+        # Determine envelope regime (pinned at 0 vs positive)
+        env_zero = (y[1] <= tol_env)
+        if env_zero:
+            # Check if accretion immediately re-opens H envelope
+            r_probe = ms_rates(t, [y[0], 0.0, y[2], y[3], y[4]],
+                               side_above=(m_tot > m_boost_min) if has_jump else None,
+                               env_zero=True)
+            if r_probe[1] > 0.0:
+                env_zero = False
+
         if not has_jump:
-            def rhs(ti, yi):
-                return rates(ti, yi, side_above=None)
+            def rhs_ms(ti, yi, ez=env_zero):
+                return ms_rates(ti, yi, side_above=None, env_zero=ez)
 
             def ev_floor(ti, yi):
-                return yi[0] - 10.0
+                return (yi[0] + yi[1]) - m_floor
             ev_floor.terminal = True
             ev_floor.direction = -1
 
+            events = [ev_floor]
+            if not env_zero:
+                def ev_env_hit(ti, yi):
+                    return yi[1]
+                ev_env_hit.terminal = True
+                ev_env_hit.direction = -1
+                events.append(ev_env_hit)
+            else:
+                def ev_env_reopen(ti, yi):
+                    r0 = ms_rates(ti, [yi[0], 0.0, yi[2], yi[3], yi[4]], side_above=None, env_zero=False)
+                    return r0[1]
+                ev_env_reopen.terminal = True
+                ev_env_reopen.direction = 1
+                events.append(ev_env_reopen)
+
             t_span_ev = None
             if record_history:
-                mask = (t_eval_global > t) & (t_eval_global <= t_life_myr)
-                t_span_ev = np.unique(np.append(t_eval_global[mask], t_life_myr))
-            sol = solve_ivp(rhs, (t, t_life_myr), y, method=ode_method,
+                mask = (t_eval_global > t) & (t_eval_global <= t_ms)
+                t_span_ev = np.unique(np.append(t_eval_global[mask], t_ms))
+            sol = solve_ivp(rhs_ms, (t, t_ms), y, method=ode_method,
                             rtol=rtol, atol=atol, t_eval=t_span_ev,
-                            events=[ev_floor], max_step=step_cap)
-            if record_history and len(sol.t) > 0:
-                hist_t.extend(sol.t.tolist())
-                hist_y.extend(sol.y.T.tolist())
-                idx_m = int(np.argmax(sol.y[0]))
-                if sol.y[0, idx_m] > m_max:
-                    m_max = float(sol.y[0, idx_m])
-                    t_max = float(sol.t[idx_m])
+                            events=events, max_step=step_cap_ms)
+            _record(sol)
+            if len(sol.t_events[0]) > 0:
+                t = float(sol.t_events[0][0])
+                y = sol.y_events[0][0].copy()
+                if y[1] < 0.0:
+                    y[0] += y[1]
+                    y[1] = 0.0
+                t = t_ms
+                break
+            elif len(sol.t_events[1]) > 0:
+                t = float(sol.t_events[1][0])
+                y = sol.y_events[1][0].copy()
+                if not env_zero:
+                    # Preserve exact total mass when snapping tiny numerical m_env to 0
+                    y[0] += y[1]
+                    y[1] = 0.0
+                else:
+                    y[1] = max(y[1], 0.0)
             else:
-                if np.max(sol.y[0]) > m_max:
-                    idx_m = int(np.argmax(sol.y[0]))
-                    m_max = float(sol.y[0, idx_m])
-                    t_max = float(sol.t[idx_m])
-            y = sol.y[:, -1].copy()
-            t = float(sol.t[-1])
+                t = float(sol.t[-1])
+                y = sol.y[:, -1].copy()
+                if env_zero and y[1] < 0.0:
+                    y[0] += y[1]
+                    y[1] = 0.0
             continue
 
-        # Jump-aware mode at m = m_boost_min
-        at_wall = abs(y[0] - m_boost_min) <= tol_m
+        # Jump-aware mode at m = m_he + m_env = m_boost_min (Appendix B >600 M_sun cliff)
+        at_wall = abs(m_tot - m_boost_min) <= tol_m
         if at_wall:
-            r_lo = rates(t, [m_boost_min, y[1], y[2], y[3]], side_above=False)
-            r_hi = rates(t, [m_boost_min, y[1], y[2], y[3]], side_above=True)
-            if r_lo[0] > 0.0 and r_hi[0] < 0.0:
-                # Filippov sliding mode! Pin m = m_boost_min; wind_eff = g - c
-                def rhs_slide(ti, yi):
-                    r0 = rates(ti, [m_boost_min, yi[1], yi[2], yi[3]], side_above=False)
-                    return np.array([0.0, r0[1], r0[2], r0[1] - r0[2]])
+            r_lo = ms_rates(t, [y[0], y[1], y[2], y[3], y[4]], side_above=False, env_zero=env_zero)
+            r_hi = ms_rates(t, [y[0], y[1], y[2], y[3], y[4]], side_above=True, env_zero=env_zero)
+            dm_lo = r_lo[0] + r_lo[1]
+            dm_hi = r_hi[0] + r_hi[1]
+            if dm_lo > 0.0 and dm_hi < 0.0:
+                # Filippov sliding mode! Pin m_he + m_env = m_boost_min; w_eff = g - c
+                def rhs_slide(ti, yi, ez=env_zero):
+                    r0 = ms_rates(ti, yi, side_above=False, env_zero=ez)
+                    g_s, c_s = r0[2], r0[3]
+                    dm_acc_s = g_s - c_s
+                    w_eff_s = dm_acc_s  # keeps dm_tot/dt == 0 exactly!
+                    d_he_s, d_env_s = _split_core_env_rates(dm_acc_s, w_eff_s, yi[1], f_he0, ez)
+                    return np.array([d_he_s, d_env_s, g_s, c_s, w_eff_s])
 
-                def ev_exit_down(ti, yi):
-                    return rates(ti, [m_boost_min, yi[1], yi[2], yi[3]], side_above=False)[0]
+                def ev_exit_down(ti, yi, ez=env_zero):
+                    rr = ms_rates(ti, yi, side_above=False, env_zero=ez)
+                    return rr[0] + rr[1]
                 ev_exit_down.terminal = True
                 ev_exit_down.direction = -1
 
-                def ev_exit_up(ti, yi):
-                    return rates(ti, [m_boost_min, yi[1], yi[2], yi[3]], side_above=True)[0]
+                def ev_exit_up(ti, yi, ez=env_zero):
+                    rr = ms_rates(ti, yi, side_above=True, env_zero=ez)
+                    return rr[0] + rr[1]
                 ev_exit_up.terminal = True
                 ev_exit_up.direction = 1
 
-                y_pin = np.array([m_boost_min, y[1], y[2], y[3]])
+                events = [ev_exit_down, ev_exit_up]
+                if not env_zero:
+                    def ev_env_s(ti, yi):
+                        return yi[1]
+                    ev_env_s.terminal = True
+                    ev_env_s.direction = -1
+                    events.append(ev_env_s)
+
+                y_pin = y.copy()
+                # Exact mass-conserving snap onto m_boost_min
+                dm_snap = m_boost_min - (y_pin[0] + y_pin[1])
+                y_pin[0] += dm_snap
+                if dm_snap >= 0.0:
+                    y_pin[2] += dm_snap
+                else:
+                    y_pin[4] -= dm_snap
+
                 t_span_ev = None
                 if record_history:
-                    mask = (t_eval_global > t) & (t_eval_global <= t_life_myr)
-                    t_span_ev = np.unique(np.append(t_eval_global[mask], t_life_myr))
-                sol = solve_ivp(rhs_slide, (t, t_life_myr), y_pin, method=ode_method,
+                    mask = (t_eval_global > t) & (t_eval_global <= t_ms)
+                    t_span_ev = np.unique(np.append(t_eval_global[mask], t_ms))
+                sol = solve_ivp(rhs_slide, (t, t_ms), y_pin, method=ode_method,
                                 rtol=rtol, atol=atol, t_eval=t_span_ev,
-                                events=[ev_exit_down, ev_exit_up],
-                                max_step=step_cap)
-                if record_history and len(sol.t) > 0:
-                    hist_t.extend(sol.t.tolist())
-                    hist_y.extend(sol.y.T.tolist())
-                # If terminal event fired, sol.y[:, -1] may lag sol.t_events if t_eval used
+                                events=events, max_step=step_cap_ms)
+                _record(sol)
                 if len(sol.t_events[0]) > 0:
                     t = float(sol.t_events[0][0])
                     y = sol.y_events[0][0].copy()
-                    m_new = m_boost_min * (1.0 - 2e-6)
-                    y[3] += (y[0] - m_new)
-                    y[0] = m_new
+                    eps_m = m_boost_min * 2e-6
+                    y[0] -= eps_m
+                    y[4] += eps_m
                 elif len(sol.t_events[1]) > 0:
                     t = float(sol.t_events[1][0])
                     y = sol.y_events[1][0].copy()
-                    m_new = m_boost_min * (1.0 + 2e-6)
-                    y[1] += (m_new - y[0])
-                    y[0] = m_new
+                    eps_m = m_boost_min * 2e-6
+                    y[0] += eps_m
+                    y[2] += eps_m
+                elif len(events) > 2 and len(sol.t_events[2]) > 0:
+                    t = float(sol.t_events[2][0])
+                    y = sol.y_events[2][0].copy()
+                    y[0] += y[1]
+                    y[1] = 0.0
                 else:
                     t = float(sol.t[-1])
                     y = sol.y[:, -1].copy()
-                if y[0] > m_max:
-                    m_max, t_max = float(y[0]), t
                 continue
-            elif r_hi[0] >= 0.0:
+            elif dm_hi >= 0.0:
                 side_above = True
-                m_new = m_boost_min * (1.0 + 2e-6)
-                y[1] += (m_new - y[0])
-                y[0] = m_new
+                eps_m = max(0.0, m_boost_min * (1.0 + 2e-6) - (y[0] + y[1]))
+                y[0] += eps_m
+                y[2] += eps_m
             else:
                 side_above = False
-                m_new = m_boost_min * (1.0 - 2e-6)
-                y[3] += (y[0] - m_new)
-                y[0] = m_new
+                eps_m = max(0.0, (y[0] + y[1]) - m_boost_min * (1.0 - 2e-6))
+                y[0] -= eps_m
+                y[4] += eps_m
         else:
-            side_above = y[0] > m_boost_min
+            side_above = (m_tot > m_boost_min)
 
-        def rhs_s(ti, yi, sa=side_above):
-            return rates(ti, yi, side_above=sa)
+        def rhs_s(ti, yi, sa=side_above, ez=env_zero):
+            return ms_rates(ti, yi, side_above=sa, env_zero=ez)
 
         def ev_wall(ti, yi):
-            return yi[0] - m_boost_min
+            return (yi[0] + yi[1]) - m_boost_min
         ev_wall.terminal = True
         ev_wall.direction = -1 if side_above else 1
 
         def ev_floor(ti, yi):
-            return yi[0] - 10.0
+            return (yi[0] + yi[1]) - m_floor
         ev_floor.terminal = True
         ev_floor.direction = -1
 
+        events = [ev_wall, ev_floor]
+        if not env_zero:
+            def ev_env_h(ti, yi):
+                return yi[1]
+            ev_env_h.terminal = True
+            ev_env_h.direction = -1
+            events.append(ev_env_h)
+
         t_span_ev = None
         if record_history:
-            mask = (t_eval_global > t) & (t_eval_global <= t_life_myr)
-            t_span_ev = np.unique(np.append(t_eval_global[mask], t_life_myr))
-        sol = solve_ivp(rhs_s, (t, t_life_myr), y, method=ode_method,
+            mask = (t_eval_global > t) & (t_eval_global <= t_ms)
+            t_span_ev = np.unique(np.append(t_eval_global[mask], t_ms))
+        sol = solve_ivp(rhs_s, (t, t_ms), y, method=ode_method,
                         rtol=rtol, atol=atol, t_eval=t_span_ev,
-                        events=[ev_wall, ev_floor],
-                        max_step=step_cap)
-        if record_history and len(sol.t) > 0:
-            hist_t.extend(sol.t.tolist())
-            hist_y.extend(sol.y.T.tolist())
-            idx_m = int(np.argmax(sol.y[0]))
-            if sol.y[0, idx_m] > m_max:
-                m_max, t_max = float(sol.y[0, idx_m]), float(sol.t[idx_m])
-        else:
-            idx_m = int(np.argmax(sol.y[0]))
-            if sol.y[0, idx_m] > m_max:
-                m_max, t_max = float(sol.y[0, idx_m]), float(sol.t[idx_m])
-
+                        events=events, max_step=step_cap_ms)
+        _record(sol)
         if len(sol.t_events[0]) > 0:
             t = float(sol.t_events[0][0])
             y = sol.y_events[0][0].copy()
-            y[0] = m_boost_min
         elif len(sol.t_events[1]) > 0:
             t = float(sol.t_events[1][0])
             y = sol.y_events[1][0].copy()
-            y[0] = 10.0
+            t = t_ms
+            break
+        elif len(events) > 2 and len(sol.t_events[2]) > 0:
+            t = float(sol.t_events[2][0])
+            y = sol.y_events[2][0].copy()
+            y[0] += y[1]
+            y[1] = 0.0
         else:
             t = float(sol.t[-1])
             y = sol.y[:, -1].copy()
 
-    cons_err = abs(y[0] - (m0 + y[1] - y[2] - y[3]))
+    m_tams = float(y[0] + y[1])
+    mw_at_tams = float(y[4])
+
+    # ------------------------------------------------------------------
+    # PHASE 2: Post-MS core-He burning / Wolf-Rayet stripping [t_ms, t_life_myr]
+    # ------------------------------------------------------------------
+    if t_he > 0.0 and (y[0] + y[1]) > m_floor:
+        t_mid_he = t_ms + 0.5 * t_he
+        stages = [("WN", t_ms, t_mid_he), ("WCO", t_mid_he, float(t_life_myr))]
+        step_cap_he = max(t_he / 20.0, 1e-4)
+        for st_name, t_a, t_b in stages:
+            t_loc = t_a
+            for _sub in range(6):
+                if t_loc >= t_b - 1e-12 or (y[0] + y[1]) <= m_floor:
+                    break
+                env_zero = (y[1] <= tol_env)
+                if env_zero and y[1] != 0.0:
+                    y[0] += y[1]
+                    y[1] = 0.0
+
+                def rhs_he(ti, yi, st=st_name, ez=env_zero):
+                    m_tot_i = max(yi[0] + yi[1], 1.0)
+                    x_bar_i = 0.70 * max(yi[1], 0.0) / m_tot_i
+                    w_ms = float(wind_mdot(m_tot_i, Z_rel, law=wind_law, f_wind=f_wind,
+                                           m_boost_min=m_boost_min, mdot_cap=mdot_cap,
+                                           f_R=f_R, gieles_z_exp=gieles_z_exp,
+                                           gieles_f=gieles_f, gieles_a=gieles_a, X_bar=x_bar_i))
+                    w_wr = float(wr_costa21_mdot(max(yi[0], 1.0), Z_rel, stage=st))
+                    if cap_wr and wind_law == "vink18_capped":
+                        w_wr = min(w_wr, mdot_cap)
+                    w_yr = max(w_ms, w_wr)
+                    s = 1e6
+                    if ez:
+                        return np.array([-w_yr * s, 0.0, 0.0, 0.0, w_yr * s])
+                    return np.array([0.0, -w_yr * s, 0.0, 0.0, w_yr * s])
+
+                def ev_fl_he(ti, yi):
+                    return (yi[0] + yi[1]) - m_floor
+                ev_fl_he.terminal = True
+                ev_fl_he.direction = -1
+
+                evs = [ev_fl_he]
+                if not env_zero:
+                    def ev_env_he(ti, yi):
+                        return yi[1]
+                    ev_env_he.terminal = True
+                    ev_env_he.direction = -1
+                    evs.append(ev_env_he)
+
+                t_span_ev = None
+                if record_history:
+                    mask = (t_eval_global > t_loc) & (t_eval_global <= t_b)
+                    t_span_ev = np.unique(np.append(t_eval_global[mask], t_b))
+                sol = solve_ivp(rhs_he, (t_loc, t_b), y, method=ode_method,
+                                rtol=rtol, atol=atol, t_eval=t_span_ev,
+                                events=evs, max_step=step_cap_he)
+                _record(sol)
+                if len(sol.t_events[0]) > 0:
+                    y = sol.y_events[0][0].copy()
+                    if y[1] < 0.0:
+                        y[0] += y[1]
+                        y[1] = 0.0
+                    t_loc = t_b
+                    break
+                elif len(evs) > 1 and len(sol.t_events[1]) > 0:
+                    t_loc = float(sol.t_events[1][0])
+                    y = sol.y_events[1][0].copy()
+                    y[0] += y[1]
+                    y[1] = 0.0
+                else:
+                    t_loc = float(sol.t[-1])
+                    y = sol.y[:, -1].copy()
+                    if env_zero and y[1] < 0.0:
+                        y[0] += y[1]
+                        y[1] = 0.0
+
+    m_final = float(y[0] + y[1])
+    cons_err = abs(m_final - (float(m0) + y[2] - y[3] - y[4]))
     res = {
-        "m_final": float(y[0]),
-        "m_gain": float(y[1]),
-        "m_coll": float(y[2]),
-        "m_wind": float(y[3]),
+        "m_final": m_final,
+        "m_he_final": float(y[0]),
+        "m_env_final": float(y[1]),
+        "m_tams": m_tams,
+        "m_gain": float(y[2]),
+        "m_coll": float(y[3]),
+        "m_wind": float(y[4]),
+        "m_wind_postms": float(y[4] - mw_at_tams),
         "m_max": float(m_max),
         "t_max_myr": float(t_max),
         "cons_err_msun": float(cons_err),
     }
     if record_history:
         res["t"] = np.asarray(hist_t)
-        res["m_hist"] = np.asarray([h[0] for h in hist_y])
-        res["mg_hist"] = np.asarray([h[1] for h in hist_y])
-        res["mc_hist"] = np.asarray([h[2] for h in hist_y])
-        res["mw_hist"] = np.asarray([h[3] for h in hist_y])
+        res["m_hist"] = np.asarray([h[0] + h[1] for h in hist_y])
+        res["mhe_hist"] = np.asarray([h[0] for h in hist_y])
+        res["mg_hist"] = np.asarray([h[2] for h in hist_y])
+        res["mc_hist"] = np.asarray([h[3] for h in hist_y])
+        res["mw_hist"] = np.asarray([h[4] for h in hist_y])
     return res
 
 
 def sample_segregated_secondaries(rng, size, m2_min=0.5, m2_max=150.0, alpha_imf=1.35):
-    """Draw secondary masses from a mass-segregated power-law IMF dN/dm ~ m^-alpha.
-
-    With alpha=1.35 (vs Kroupa 2.35), mean mass ~25-40 M_sun, matching the segregated
-    colliding-secondary budget of Vergara+2025 Fig. 5 (10-100 M_sun dominates mass!).
-    """
+    """Draw secondary masses from a mass-segregated power-law IMF dN/dm ~ m^-alpha."""
     u = rng.random(size)
     p = 1.0 - alpha_imf
     return (u * (m2_max ** p - m2_min ** p) + m2_min ** p) ** (1.0 / p)
@@ -351,16 +514,15 @@ def run_poisson_mc(n_mc, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
                    alpha_imf=1.35, m2_min=0.5, m2_max=150.0,
                    p_vms_merger=0.0, dt_myr=0.005, seed=42,
                    res_cap_frac=0.5, fixed_m0=None, fixed_tlife=None,
+                   f_he0=DEFAULT_F_HE0, tau_he_myr=DEFAULT_TAU_HE_MYR,
+                   use_seg_gate=True, cap_wr=False, pi_high_he=135.0,
                    return_samples=False):
     """Vectorized stochastic Poisson collision-chain Monte Carlo (1 CPU core).
 
-    Steps time on a uniform grid dt_myr with exact Poisson draw K ~ Poisson(lambda*dt)
-    per star per step, exact BIFROST Eq. (2) collision ejecta per collision, and exact
-    wind loss with sub-stepping across m_boost_min = 600 M_sun.
-    Tracks exact per-star mass conservation [m, m_gain, m_coll, m_wind].
+    Tracks two-layer (m_he, m_env) per star through MS collisional growth (t_life - tau_he)
+    and post-MS core-He-burning Wolf-Rayet wind stripping (tau_he) with exact mass conservation.
     """
     rng = np.random.default_rng(seed)
-    # Theoretical mean secondary mass for rate conversion lambda = m_dot_gain / <m2>
     p = 1.0 - alpha_imf
     mean_m2 = ((m2_max ** (p + 1.0) - m2_min ** (p + 1.0)) / (p + 1.0)) / (
         (m2_max ** p - m2_min ** p) / p
@@ -374,33 +536,39 @@ def run_poisson_mc(n_mc, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
     else:
         t_life = rng.uniform(t_life_range[0], t_life_range[1], size=n_mc)
 
-    t_end = float(np.max(t_life))
+    t_he = max(0.0, float(tau_he_myr))
+    t_ms_star = np.maximum(t_life - t_he, 0.1)
+    t_end = float(np.max(t_ms_star))
     n_steps = int(np.ceil(t_end / dt_myr))
     dt_actual = t_end / n_steps
 
-    m = m0.copy()
+    m_he = f_he0 * m0
+    m_env = (1.0 - f_he0) * m0
     mg = np.zeros(n_mc)
     mc = np.zeros(n_mc)
     mw = np.zeros(n_mc)
     m_max = m0.copy()
-    m_at_life = np.zeros(n_mc)
+    m_he_tams = np.zeros(n_mc)
+    m_env_tams = np.zeros(n_mc)
     done = np.zeros(n_mc, dtype=bool)
     gamma_R = 0.0 if params is None else params.get("gamma_R", 0.0)
     gamma_m = 0.0 if params is None else params.get("gamma_m", 0.0)
+    m_floor = 5.0 if t_he > 0.0 else 10.0
 
-    # Precompute base time-dependent rate for fast vectorization
+    # Phase 1: MS collisional growth + MS winds (Strang splitting)
     for step in range(n_steps):
         t_mid = (step + 0.5) * dt_actual
         alive = ~done
         if not np.any(alive):
             break
         idx = np.flatnonzero(alive)
-        m_a = m[idx]
+        m_he_a = m_he[idx]
+        m_env_a = m_env[idx]
+        m_a = m_he_a + m_env_a
 
-        # Base supply rate per star [M_sun / yr]
         base_r = float(supply_rate_msun_yr(t_mid, 1000.0, Z_rel, Sigma_h, M_cl,
                                            params={**(params or {}), "gamma_R": 0.0, "gamma_m": 0.0},
-                                           f_R=f_R))
+                                           f_R=f_R, use_seg_gate=use_seg_gate))
         if gamma_R != 0.0 or gamma_m != 0.0:
             r_s = stellar_radius_rsun(m_a, Z_rel, f_R=f_R)
             r_ref = stellar_radius_rsun(1000.0, 0.10, f_R=1.0)
@@ -409,77 +577,114 @@ def run_poisson_mc(n_mc, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
             rate_yr = np.full(len(idx), base_r)
         rate_yr = np.where(mg[idx] >= res_cap_frac * M_cl, 0.0, rate_yr)
 
-        # Wind loss over dt_actual using exact 4-substep RK2 with m_boost_min clamp
-        # Apply half-step wind, collisions, half-step wind (Strang splitting)
         for _half in (0, 1):
             h_yr = 0.5 * dt_actual * 1e6
             if m_boost_min > 0.0 and abs(f_wind - 1.0) > 1e-12:
                 w1 = wind_mdot(m_a, Z_rel, law=wind_law, f_wind=f_wind,
                                m_boost_min=m_boost_min, mdot_cap=mdot_cap, f_R=f_R)
                 m_try = m_a - w1 * h_yr
-                # Prevent jumping straight down across the >600 floor into lower-wind side
                 cross_dn = (m_a > m_boost_min) & (m_try < m_boost_min)
                 w_lo = wind_mdot(np.full_like(m_a, m_boost_min * (1.0 - 1e-9)), Z_rel,
                                  law=wind_law, f_wind=f_wind, m_boost_min=m_boost_min,
                                  mdot_cap=mdot_cap, f_R=f_R)
-                # Remaining fraction of step below wall
                 dm_cap = np.where(cross_dn, (m_a - m_boost_min) + np.minimum(
                     w_lo * (h_yr - (m_a - m_boost_min) / np.maximum(w1, 1e-30)),
-                    np.maximum(m_boost_min - 10.0, 0.0)), 0.0)
-                # Standard midpoint for non-crossing stars
-                m_mid = np.maximum(m_a - 0.5 * w1 * h_yr, 10.0)
+                    np.maximum(m_boost_min - m_floor, 0.0)), 0.0)
+                m_mid = np.maximum(m_a - 0.5 * w1 * h_yr, m_floor)
                 w_mid = wind_mdot(m_mid, Z_rel, law=wind_law, f_wind=f_wind,
                                   m_boost_min=m_boost_min, mdot_cap=mdot_cap, f_R=f_R)
-                dm_std = np.minimum(w_mid * h_yr, np.maximum(m_a - 10.0, 0.0))
-                dm_w = np.where(cross_dn, np.minimum(dm_cap, np.maximum(m_a - 10.0, 0.0)), dm_std)
+                dm_std = np.minimum(w_mid * h_yr, np.maximum(m_a - m_floor, 0.0))
+                dm_w = np.where(cross_dn, np.minimum(dm_cap, np.maximum(m_a - m_floor, 0.0)), dm_std)
             else:
                 w1 = wind_mdot(m_a, Z_rel, law=wind_law, f_wind=f_wind,
                                m_boost_min=m_boost_min, mdot_cap=mdot_cap, f_R=f_R)
-                m_mid = np.maximum(m_a - 0.5 * w1 * h_yr, 10.0)
+                m_mid = np.maximum(m_a - 0.5 * w1 * h_yr, m_floor)
                 w_mid = wind_mdot(m_mid, Z_rel, law=wind_law, f_wind=f_wind,
                                   m_boost_min=m_boost_min, mdot_cap=mdot_cap, f_R=f_R)
-                dm_w = np.minimum(w_mid * h_yr, np.maximum(m_a - 10.0, 0.0))
-            m_a = m_a - dm_w
+                dm_w = np.minimum(w_mid * h_yr, np.maximum(m_a - m_floor, 0.0))
+
+            # Strip m_env first, then m_he
+            env_loss = np.minimum(dm_w, m_env_a)
+            he_loss = dm_w - env_loss
+            m_env_a = m_env_a - env_loss
+            m_he_a = m_he_a - he_loss
+            m_a = m_he_a + m_env_a
             mw[idx] += dm_w
 
             if _half == 0:
-                # Poisson collision draw in this step
                 lam = np.maximum(rate_yr * (dt_actual * 1e6) / mean_m2, 0.0)
                 k = rng.poisson(lam)
                 has_c = np.flatnonzero(k > 0)
                 if len(has_c) > 0:
-                    # For fast exactness: draw individual collisions up to k_max
-                    # (typically mean lam < 0.5-2 per 5 kyr step at I3D5!)
                     k_sub = k[has_c]
                     max_k = int(np.max(k_sub))
-                    # Fast loop over collision multiplicity layers
                     for layer in range(max_k):
                         act = has_c[k_sub > layer]
                         m2 = sample_segregated_secondaries(rng, len(act), m2_min, m2_max, alpha_imf)
                         if p_vms_merger > 0.0:
-                            # Rare secondary VMS-VMS merger kick (seen as spikes in BIFROST Fig. 10)
                             is_vms = rng.random(len(act)) < p_vms_merger
                             if np.any(is_vms):
                                 m2[is_vms] = rng.uniform(150.0, 500.0, size=int(np.sum(is_vms)))
                         ml, mr = coll_loss_fraction_single(m_a[act], m2, C=C_ej, mode=ej_mode)
+                        dm_net = mr - m_a[act]
+                        m_he_a[act] += f_he0 * dm_net
+                        m_env_a[act] += (1.0 - f_he0) * dm_net
                         m_a[act] = mr
                         mg[idx[act]] += m2
                         mc[idx[act]] += ml
 
-        m[idx] = m_a
+        m_he[idx] = m_he_a
+        m_env[idx] = m_env_a
         m_max[idx] = np.maximum(m_max[idx], m_a)
 
         t_next = (step + 1) * dt_actual
-        fin = idx[t_life[idx] <= t_next + 1e-12]
+        fin = idx[t_ms_star[idx] <= t_next + 1e-12]
         if len(fin) > 0:
-            m_at_life[fin] = m[fin]
+            m_he_tams[fin] = m_he[fin]
+            m_env_tams[fin] = m_env[fin]
             done[fin] = True
 
     still = ~done
     if np.any(still):
-        m_at_life[still] = m[still]
+        m_he_tams[still] = m_he[still]
+        m_env_tams[still] = m_env[still]
 
+    # Phase 2: Post-MS core-He burning / WR stripping (tau_he_myr)
+    m_he_f = m_he_tams.copy()
+    m_env_f = m_env_tams.copy()
+    if t_he > 0.0:
+        n_he_steps = max(20, int(np.ceil(t_he / min(dt_myr, 0.01))))
+        dt_he_yr = (t_he * 1e6) / n_he_steps
+        for step_h in range(n_he_steps):
+            st = "WN" if step_h < n_he_steps // 2 else "WCO"
+            m_tot = m_he_f + m_env_f
+            w_ms = wind_mdot(m_tot, Z_rel, law=wind_law, f_wind=f_wind,
+                             m_boost_min=m_boost_min, mdot_cap=mdot_cap, f_R=f_R)
+            w_wr = wr_costa21_mdot(np.maximum(m_he_f, 1.0), Z_rel, stage=st)
+            if cap_wr and wind_law == "vink18_capped":
+                w_wr = np.minimum(w_wr, mdot_cap)
+            w1 = np.maximum(w_ms, w_wr)
+            # Midpoint RK2 step
+            m_mid = np.maximum(m_tot - 0.5 * w1 * dt_he_yr, m_floor)
+            env_mid = np.maximum(m_env_f - 0.5 * w1 * dt_he_yr, 0.0)
+            he_mid = np.maximum(m_mid - env_mid, 1.0)
+            w_ms2 = wind_mdot(m_mid, Z_rel, law=wind_law, f_wind=f_wind,
+                              m_boost_min=m_boost_min, mdot_cap=mdot_cap, f_R=f_R)
+            w_wr2 = wr_costa21_mdot(he_mid, Z_rel, stage=st)
+            if cap_wr and wind_law == "vink18_capped":
+                w_wr2 = np.minimum(w_wr2, mdot_cap)
+            w_mid = np.maximum(w_ms2, w_wr2)
+            dm_w = np.minimum(w_mid * dt_he_yr, np.maximum(m_tot - m_floor, 0.0))
+            env_loss = np.minimum(dm_w, m_env_f)
+            he_loss = dm_w - env_loss
+            m_env_f -= env_loss
+            m_he_f -= he_loss
+            mw += dm_w
+
+    m_at_life = m_he_f + m_env_f
     cons_err = float(np.max(np.abs(m_at_life - (m0 + mg - mc - mw))))
+    is_imbh = m_he_f >= pi_high_he
+    is_imbh_300 = is_imbh & (m_at_life > 300.0)
     out = {
         "n_mc": int(n_mc),
         "mean": float(np.mean(m_at_life)),
@@ -489,6 +694,10 @@ def run_poisson_mc(n_mc, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
         "p05": float(np.percentile(m_at_life, 5)),
         "p95": float(np.percentile(m_at_life, 95)),
         "max_10": float(np.mean(np.max(m_at_life[: (n_mc // 10) * 10].reshape(-1, 10), axis=1))) if n_mc >= 10 else float(np.max(m_at_life)),
+        "mean_m_he": float(np.mean(m_he_f)),
+        "f_imbh_135": float(np.mean(is_imbh)),
+        "f_imbh_300": float(np.mean(is_imbh_300)),
+        "mean_imbh_cond": float(np.mean(m_at_life[is_imbh])) if np.any(is_imbh) else 0.0,
         "mean_gain": float(np.mean(mg)),
         "mean_coll": float(np.mean(mc)),
         "mean_wind": float(np.mean(mw)),
@@ -497,4 +706,5 @@ def run_poisson_mc(n_mc, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
     }
     if return_samples:
         out["samples"] = m_at_life
+        out["samples_m_he"] = m_he_f
     return out

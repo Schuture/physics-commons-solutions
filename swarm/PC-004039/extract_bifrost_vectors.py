@@ -1,16 +1,17 @@
 """Extract exact machine-precision vector data from arXiv:2601.07917v2 PDF figures.
 
-Saves work/PC-004039/bifrost_data.json and prints cross-checks against the paper text
-and Eqs. (B1)-(B2).
+Saves bifrost_data.json in the script directory (Figs. 3, 4, 5, 9, 10, 11, B1, C1)
+and prints cross-checks against the paper text and Eqs. (B1)-(B2).
 """
 import json
 import os
+import sys
 import numpy as np
 import pymupdf
 
-PDF_PATH = ".tmp/2601.07917.pdf"
-OUT_JSON = "work/PC-004039/bifrost_data.json"
-os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__))
+PDF_PATH = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "2601.07917v2.pdf")
+OUT_JSON = os.path.join(HERE, "bifrost_data.json")
 
 
 def get_box_drawings(page, box, pad=0.6):
@@ -216,6 +217,96 @@ def extract_fig_10(doc):
     }
 
 
+def extract_fig_3(doc):
+    """Extract IMBH formation fraction f_IMBH(M_bullet > 300 M_sun) for all 45 IM3 cells (Fig. 3)."""
+    p = doc[9]  # page 10
+    box = (70.86, 102.04, 256.04, 236.72)
+    drws = get_box_drawings(p, box, pad=1.0)
+    xt = sorted(set(round(d["rect"].x0, 3) for d in drws if d["rect"].width < 0.2 and 1.5 < d["rect"].height < 6.0 and abs(d["rect"].y1 - box[3]) < 1.0))
+    yt = sorted(set(round(d["rect"].y0, 3) for d in drws if d["rect"].height < 0.2 and 1.5 < d["rect"].width < 6.0 and abs(d["rect"].x0 - box[0]) < 1.0))
+    slope_x = (0.0 - (-2.0)) / (xt[-1] - xt[0])
+    xlim = (float(10 ** (-2.0 + slope_x * (box[0] - xt[0]))), float(10 ** (-2.0 + slope_x * (box[2] - xt[0]))))
+    slope_y = (0.0 - 1.0) / (yt[-1] - yt[0])
+    ylim = (float(1.0 + slope_y * (box[3] - yt[0])), float(1.0 + slope_y * (box[1] - yt[0])))
+    z_grid = [0.010, 0.018, 0.032, 0.056, 0.100, 0.178, 0.316, 0.562, 1.000]
+    curves = {}
+    for d in drws:
+        if len(d["items"]) == 8 and d["fill"] is None and d["color"] is not None:
+            c = tuple(round(v, 2) for v in d["color"])
+            pts = path_to_xy(d, box, xlim, ylim, True, False)
+            # Match color from Fig. 3 legend: blue=1.4e4, red=2.9e4, yellow=6.3e4, purple=1.4e5, green=2.9e5
+            if c[2] > 0.7 and c[0] < 0.1:
+                label = "Sigma_1.37e4"
+            elif c[0] > 0.8 and c[1] < 0.4:
+                label = "Sigma_2.94e4"
+            elif c[0] > 0.8 and c[1] > 0.6:
+                label = "Sigma_6.34e4"
+            elif c[2] > 0.4:
+                label = "Sigma_1.37e5"
+            elif c[1] > 0.5:
+                label = "Sigma_2.94e5"
+            else:
+                label = f"other_{c}"
+            # Snap x to Table 1 Z grid and clamp f_IMBH to [0, 1] rounded to 0.1 (10 realizations)
+            curves[label] = [[z_grid[i], round(max(0.0, min(1.0, pts[i][1])), 2)] for i in range(min(len(pts), len(z_grid)))]
+    return {"box": list(box), "xlim": list(xlim), "ylim": list(ylim), "curves": curves}
+
+
+def extract_fig_4(doc):
+    """Extract all 5 IM3 panels (45 cells): stellar BH floor and runaway IMBH curves (plus 22 non-detections)."""
+    p = doc[10]  # page 11
+    panels = [
+        ("Sigma_1.37e4", 1.37e4, (76.7, 101.91, 278.03, 181.46)),
+        ("Sigma_2.94e4", 2.94e4, (76.7, 186.77, 278.03, 266.32)),
+        ("Sigma_6.34e4", 6.34e4, (76.7, 271.62, 278.03, 350.88)),
+        ("Sigma_1.37e5", 1.366e5, (76.7, 356.18, 278.03, 435.73)),
+        ("Sigma_2.94e5", 2.943e5, (76.7, 441.03, 278.03, 520.59)),
+    ]
+    z_grid = [0.010, 0.018, 0.032, 0.056, 0.100, 0.178, 0.316, 0.562, 1.000]
+    out_panels = {}
+    all_cells = []
+    for label, sh_val, box in panels:
+        drws = get_box_drawings(p, box, pad=1.0)
+        xt = sorted(set(round(d["rect"].x0, 3) for d in drws if d["rect"].width < 0.2 and 1.5 < d["rect"].height < 6.0 and abs(d["rect"].y1 - box[3]) < 1.0))
+        yt = sorted(set(round(d["rect"].y0, 3) for d in drws if d["rect"].height < 0.2 and 1.5 < d["rect"].width < 6.0 and abs(d["rect"].x0 - box[0]) < 1.0))
+        ylim = infer_log_ylim_from_ticks(box, {yt[0]: 3.0, yt[1]: 2.0})
+        slope_x = (0.0 - (-2.0)) / (xt[-1] - xt[0])
+        xlim = (float(10 ** (-2.0 + slope_x * (box[0] - xt[0]))), float(10 ** (-2.0 + slope_x * (box[2] - xt[0]))))
+        sbh_pts, imbh_pts = [], []
+        for d in drws:
+            if 5 <= len(d["items"]) <= 12 and d["fill"] is None and d["color"] is not None:
+                c = tuple(round(v, 2) for v in d["color"])
+                pts = path_to_xy(d, box, xlim, ylim, True, True)
+                if c[0] > 0.5:
+                    sbh_pts = pts
+                elif c[2] > 0.5:
+                    imbh_pts = pts
+        # Snap to exact Z grid
+        imbh_map = {}
+        for zv, mv in imbh_pts:
+            zs = min(z_grid, key=lambda z0: abs(np.log10(z0 / zv)))
+            imbh_map[zs] = round(mv, 2)
+        sbh_map = {}
+        for zv, mv in sbh_pts:
+            zs = min(z_grid, key=lambda z0: abs(np.log10(z0 / zv)))
+            sbh_map[zs] = round(mv, 2)
+        out_panels[label] = {
+            "Sigma_h": sh_val,
+            "stellar_bh": [[z, sbh_map.get(z, None)] for z in z_grid],
+            "runaway_imbh": [[z, imbh_map[z]] for z in z_grid if z in imbh_map],
+            "nondetection_Z": [z for z in z_grid if z not in imbh_map],
+        }
+        for z in z_grid:
+            all_cells.append({
+                "Sigma_h": sh_val,
+                "Z_rel": z,
+                "has_runaway_imbh": (z in imbh_map),
+                "M_imbh_obs": imbh_map.get(z, 0.0),
+                "M_stellar_bh_obs": sbh_map.get(z, 0.0),
+            })
+    return {"panels": out_panels, "im3_45_cells": all_cells}
+
+
 def extract_fig_5(doc):
     p = doc[10]
     box = (339.51, 102.18, 540.90, 248.22)
@@ -272,6 +363,8 @@ def main():
     doc = pymupdf.open(PDF_PATH)
     data = {
         "source": "Rantala et al. (2026), MNRAS 549, 4, arXiv:2601.07917v2 (vector PDF extraction)",
+        "fig_3": extract_fig_3(doc),
+        "fig_4": extract_fig_4(doc),
         "fig_b1": extract_fig_b1(doc),
         "fig_c1": extract_fig_c1(doc),
         "fig_9": extract_fig_9(doc),
@@ -317,6 +410,14 @@ def main():
     print(f"  gain dots: z001={f10['n_gain_dots_z001']}, z010={f10['n_gain_dots_z010']}")
     for k in ["loss_z001", "loss_z010"]:
         print(f"  {k}: {len(f10[k])} curves, peak={ [round(max(p[1] for p in c),4) for c in f10[k]] }")
+
+    print("\n=== Fig 3 & Fig 4 (45 IM3 cells: 23 detections + 22 non-detections) ===")
+    f4 = data["fig_4"]
+    n_det = sum(1 for c in f4["im3_45_cells"] if c["has_runaway_imbh"])
+    n_non = sum(1 for c in f4["im3_45_cells"] if not c["has_runaway_imbh"])
+    print(f"  IM3 total={len(f4['im3_45_cells'])}, detections={n_det}, non-detections={n_non}")
+    for k, v in f4["panels"].items():
+        print(f"  {k}: det={len(v['runaway_imbh'])}, nondet_Z={v['nondetection_Z']}")
 
     print("\n=== Fig 5 verification ===")
     for k, pts in data["fig_5"]["curves"].items():
