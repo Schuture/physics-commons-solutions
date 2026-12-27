@@ -514,27 +514,45 @@ struct SwapStats {
 };
 
 struct MCVerletList {
-    double skin = 0.90;
-    double rlist = XC * SIGMA_MAX + 0.90;
-    double rlist2 = (XC * SIGMA_MAX + 0.90) * (XC * SIGMA_MAX + 0.90);
-    double max_move2 = 0.30 * 0.30; // safe: 0.30 + 0.30 + trial(0.26) = 0.86 < 0.90!
-    std::vector<int> start, nbrs;
+    struct alignas(32) Atom { double x, y, z, s; };
+    double smax_actual = SIGMA_MAX;
+    double skin = 0.50;
+    double rlist = XC * SIGMA_MAX + 0.50;
+    double rlist2 = (XC * SIGMA_MAX + 0.50) * (XC * SIGMA_MAX + 0.50);
+    double max_move2 = 0.14 * 0.14;
+    std::vector<Atom> a;
+    std::vector<int> start, nbrs, deg, cursor;
     std::vector<double> rx, ry, rz;
+    CellList cl;
+
+    void configure(const Config& c, double dr_max) {
+        smax_actual = 0.0;
+        for (double s : c.sig) if (s > smax_actual) smax_actual = s;
+        smax_actual += 1e-6;
+        double trial_r = 0.5 * 1.73205080757 * dr_max;
+        double mm = std::max(0.32, std::min(0.40, 2.2 * dr_max));
+        skin = 2.0 * mm + trial_r + 0.03;
+        rlist = XC * smax_actual + skin;
+        rlist2 = rlist * rlist;
+        max_move2 = mm * mm;
+    }
 
     void build(const Config& c) {
+        const int N = c.N;
         rx = c.x; ry = c.y; rz = c.z;
-        CellList cl;
+        a.resize(N);
+        for (int i = 0; i < N; ++i) a[i] = {c.x[i], c.y[i], c.z[i], c.sig[i]};
         cl.build(c, rlist);
         int nc = cl.nc;
-        std::vector<std::vector<int>> adj(c.N);
-        for (int i = 0; i < c.N; ++i) adj[i].reserve(110);
+        deg.assign(N, 0);
         const double L = c.L, halfL = 0.5 * L;
-        for (int i = 0; i < c.N; ++i) {
+        // Pass 1: count neighbors
+        for (int i = 0; i < N; ++i) {
             int cid_i = cl.cell_of[i];
             int iz = cid_i % nc;
             int iy = (cid_i / nc) % nc;
             int ix = cid_i / (nc * nc);
-            double xi = c.x[i], yi = c.y[i], zi = c.z[i];
+            double xi = a[i].x, yi = a[i].y, zi = a[i].z;
             for (const auto& off : cl.offsets) {
                 int jx = ix + off[0]; if (jx >= nc) jx -= nc;
                 int jy = iy + off[1]; if (jy >= nc) jy -= nc;
@@ -542,42 +560,67 @@ struct MCVerletList {
                 int cid = (jx * nc + jy) * nc + jz;
                 for (int j = cl.head[cid]; j != -1; j = cl.next[j]) {
                     if (j <= i) continue;
-                    double dx = xi - c.x[j], dy = yi - c.y[j], dz = zi - c.z[j];
+                    double dx = xi - a[j].x, dy = yi - a[j].y, dz = zi - a[j].z;
                     if (dx > halfL) dx -= L; else if (dx < -halfL) dx += L;
                     if (dy > halfL) dy -= L; else if (dy < -halfL) dy += L;
                     if (dz > halfL) dz -= L; else if (dz < -halfL) dz += L;
                     if (dx*dx + dy*dy + dz*dz < rlist2) {
-                        adj[i].push_back(j);
-                        adj[j].push_back(i);
+                        deg[i]++; deg[j]++;
                     }
                 }
             }
         }
-        start.assign(c.N + 1, 0);
-        nbrs.clear();
-        nbrs.reserve(c.N * 105);
-        for (int i = 0; i < c.N; ++i) {
-            start[i] = static_cast<int>(nbrs.size());
-            for (int j : adj[i]) nbrs.push_back(j);
+        start.resize(N + 1);
+        start[0] = 0;
+        for (int i = 0; i < N; ++i) start[i + 1] = start[i] + deg[i];
+        nbrs.resize(start[N]);
+        cursor = start;
+        // Pass 2: fill flat neighbor list
+        for (int i = 0; i < N; ++i) {
+            int cid_i = cl.cell_of[i];
+            int iz = cid_i % nc;
+            int iy = (cid_i / nc) % nc;
+            int ix = cid_i / (nc * nc);
+            double xi = a[i].x, yi = a[i].y, zi = a[i].z;
+            for (const auto& off : cl.offsets) {
+                int jx = ix + off[0]; if (jx >= nc) jx -= nc;
+                int jy = iy + off[1]; if (jy >= nc) jy -= nc;
+                int jz = iz + off[2]; if (jz >= nc) jz -= nc;
+                int cid = (jx * nc + jy) * nc + jz;
+                for (int j = cl.head[cid]; j != -1; j = cl.next[j]) {
+                    if (j <= i) continue;
+                    double dx = xi - a[j].x, dy = yi - a[j].y, dz = zi - a[j].z;
+                    if (dx > halfL) dx -= L; else if (dx < -halfL) dx += L;
+                    if (dy > halfL) dy -= L; else if (dy < -halfL) dy += L;
+                    if (dz > halfL) dz -= L; else if (dz < -halfL) dz += L;
+                    if (dx*dx + dy*dy + dz*dz < rlist2) {
+                        nbrs[cursor[i]++] = j;
+                        nbrs[cursor[j]++] = i;
+                    }
+                }
+            }
         }
-        start[c.N] = static_cast<int>(nbrs.size());
     }
 
     inline double particle_energy(const Config& c, int i, double xi, double yi, double zi, double si, int excl = -1) const {
         double E = 0.0;
         const double L = c.L, halfL = 0.5 * L;
+        double smax_i = sigma_ij(si, smax_actual);
+        double rc2_hi = UC * smax_i * smax_i;
         int k0 = start[i], k1 = start[i + 1];
         for (int k = k0; k < k1; ++k) {
             int j = nbrs[k];
             if (j == excl) continue;
-            double dx = xi - c.x[j];
-            double dy = yi - c.y[j];
-            double dz = zi - c.z[j];
+            const Atom& aj = a[j];
+            double dx = xi - aj.x;
+            double dy = yi - aj.y;
+            double dz = zi - aj.z;
             if (dx > halfL) dx -= L; else if (dx < -halfL) dx += L;
             if (dy > halfL) dy -= L; else if (dy < -halfL) dy += L;
             if (dz > halfL) dz -= L; else if (dz < -halfL) dz += L;
             double r2 = dx*dx + dy*dy + dz*dz;
-            double sij = sigma_ij(si, c.sig[j]);
+            if (r2 >= rc2_hi) continue;
+            double sij = sigma_ij(si, aj.s);
             double s2 = sij * sij;
             if (r2 < UC * s2) {
                 if (r2 < 1e-12) return 1e30;
@@ -587,9 +630,77 @@ struct MCVerletList {
         return E;
     }
 
-    inline bool moved_too_far(const Config& c, int i) const {
-        const double L = c.L, halfL = 0.5 * L;
-        double dx = c.x[i] - rx[i], dy = c.y[i] - ry[i], dz = c.z[i] - rz[i];
+    // Fused single-pass branchless dE for displacement move (ox,oy,oz) -> (ox+ddx,oy+ddy,oz+ddz)
+    inline double disp_dE(double L, double invL, int i, double ox, double oy, double oz,
+                          double ddx, double ddy, double ddz, double si) const {
+        double dE = 0.0;
+        double smax_i = sigma_ij(si, smax_actual);
+        double rc2_hi = UC * smax_i * smax_i;
+        const Atom* __restrict__ ap = a.data();
+        const int* __restrict__ np = nbrs.data();
+        int k0 = start[i], k1 = start[i + 1];
+        for (int k = k0; k < k1; ++k) {
+            const Atom& aj = ap[np[k]];
+            double odx = ox - aj.x; odx -= L * std::rint(odx * invL);
+            double ody = oy - aj.y; ody -= L * std::rint(ody * invL);
+            double odz = oz - aj.z; odz -= L * std::rint(odz * invL);
+            double or2 = odx*odx + ody*ody + odz*odz;
+            double ndx = odx + ddx, ndy = ody + ddy, ndz = odz + ddz;
+            double nr2 = ndx*ndx + ndy*ndy + ndz*ndz;
+            if (or2 >= rc2_hi && nr2 >= rc2_hi) continue;
+            double sij = sigma_ij(si, aj.s);
+            double s2 = sij * sij;
+            double rc2 = UC * s2;
+            if (nr2 < rc2) {
+                if (nr2 < 1e-12) return 1e30;
+                dE += pair_energy_u(nr2 / s2);
+            }
+            if (or2 < rc2) {
+                dE -= pair_energy_u(or2 / s2);
+            }
+        }
+        return dE;
+    }
+
+    // Fused single-pass branchless dE for changing particle i's diameter from si_old to si_new (excluding excl)
+    inline double swap_half_dE(double L, double invL, int i, double si_old, double si_new, int excl) const {
+        double dE = 0.0;
+        const Atom* __restrict__ ap = a.data();
+        const int* __restrict__ np = nbrs.data();
+        const double ix = ap[i].x, iy = ap[i].y, iz = ap[i].z;
+        double smax_hi = sigma_ij(std::max(si_old, si_new), smax_actual);
+        double rc2_hi = UC * smax_hi * smax_hi;
+        int k0 = start[i], k1 = start[i + 1];
+        for (int k = k0; k < k1; ++k) {
+            int j = np[k];
+            if (j == excl) continue;
+            const Atom& aj = ap[j];
+            double dx = ix - aj.x; dx -= L * std::rint(dx * invL);
+            double dy = iy - aj.y; dy -= L * std::rint(dy * invL);
+            double dz = iz - aj.z; dz -= L * std::rint(dz * invL);
+            double r2 = dx*dx + dy*dy + dz*dz;
+            if (r2 >= rc2_hi) continue;
+            double s_old = sigma_ij(si_old, aj.s);
+            double s_new = sigma_ij(si_new, aj.s);
+            double s2_old = s_old * s_old, s2_new = s_new * s_new;
+            if (r2 < UC * s2_new) {
+                if (r2 < 1e-12) return 1e30;
+                dE += pair_energy_u(r2 / s2_new);
+            }
+            if (r2 < UC * s2_old) {
+                dE -= pair_energy_u(r2 / s2_old);
+            }
+        }
+        return dE;
+    }
+
+    inline bool moved_too_far(int i) const {
+        double dx = a[i].x - rx[i], dy = a[i].y - ry[i], dz = a[i].z - rz[i];
+        return (dx*dx + dy*dy + dz*dz > max_move2); // exact if unwrapped? Wait: check min image!
+    }
+    inline bool moved_too_far_pbc(double L, int i) const {
+        const double halfL = 0.5 * L;
+        double dx = a[i].x - rx[i], dy = a[i].y - ry[i], dz = a[i].z - rz[i];
         if (dx > halfL) dx -= L; else if (dx < -halfL) dx += L;
         if (dy > halfL) dy -= L; else if (dy < -halfL) dy += L;
         if (dz > halfL) dz -= L; else if (dz < -halfL) dz += L;
@@ -597,56 +708,62 @@ struct MCVerletList {
     }
 };
 
-SwapStats run_swap_mc(Config& c, double T, int n_sweeps, double p_swap, double dr_max, RNG& rng) {
+SwapStats run_swap_mc(Config& c, double T, int n_sweeps, double p_swap, double dr_max, RNG& rng,
+                      std::vector<double>* ux_out = nullptr,
+                      std::vector<double>* uy_out = nullptr,
+                      std::vector<double>* uz_out = nullptr) {
     assert(std::fabs(c.gamma) < 1e-12);
     MCVerletList vl;
+    vl.configure(c, dr_max);
     vl.build(c);
     double beta = 1.0 / T;
     double dsig_max = 0.22; // symmetric restricted swap proposal -> exact detailed balance!
     long long n_disp = 0, a_disp = 0, n_swap = 0, a_swap = 0;
+    const double L = c.L, invL = 1.0 / L;
+    const int N = c.N;
+    const bool track_u = (ux_out != nullptr && uy_out != nullptr && uz_out != nullptr);
 
     for (int sw = 0; sw < n_sweeps; ++sw) {
-        for (int step = 0; step < c.N; ++step) {
+        for (int step = 0; step < N; ++step) {
             if (rng.uni() < p_swap) {
-                int i = rng.randint(c.N);
-                int j = rng.randint(c.N - 1);
+                int i = rng.randint(N);
+                int j = rng.randint(N - 1);
                 if (j >= i) j++;
                 int tries = 0;
-                while (std::fabs(c.sig[i] - c.sig[j]) > dsig_max && tries < 16) {
-                    i = rng.randint(c.N);
-                    j = rng.randint(c.N - 1);
+                while (std::fabs(vl.a[i].s - vl.a[j].s) > dsig_max && tries < 16) {
+                    i = rng.randint(N);
+                    j = rng.randint(N - 1);
                     if (j >= i) j++;
                     tries++;
                 }
-                if (std::fabs(c.sig[i] - c.sig[j]) > dsig_max) continue;
+                double si = vl.a[i].s, sj = vl.a[j].s;
+                if (std::fabs(si - sj) > dsig_max) continue;
                 n_swap++;
-                if (std::fabs(c.sig[i] - c.sig[j]) < 1e-12) { a_swap++; continue; }
-                double e_old = vl.particle_energy(c, i, c.x[i], c.y[i], c.z[i], c.sig[i], j)
-                             + vl.particle_energy(c, j, c.x[j], c.y[j], c.z[j], c.sig[j], i);
-                double e_new = vl.particle_energy(c, i, c.x[i], c.y[i], c.z[i], c.sig[j], j)
-                             + vl.particle_energy(c, j, c.x[j], c.y[j], c.z[j], c.sig[i], i);
-                double dE = e_new - e_old;
+                if (std::fabs(si - sj) < 1e-12) { a_swap++; continue; }
+                double dE = vl.swap_half_dE(L, invL, i, si, sj, j) + vl.swap_half_dE(L, invL, j, sj, si, i);
                 if (dE <= 0.0 || rng.uni() < std::exp(-beta * dE)) {
-                    std::swap(c.sig[i], c.sig[j]);
+                    vl.a[i].s = sj; vl.a[j].s = si;
+                    c.sig[i] = sj;  c.sig[j] = si;
                     a_swap++;
                 }
             } else {
-                int i = rng.randint(c.N);
+                int i = rng.randint(N);
                 n_disp++;
-                double ox = c.x[i], oy = c.y[i], oz = c.z[i];
-                double nx = ox + (rng.uni() - 0.5) * dr_max;
-                double ny = oy + (rng.uni() - 0.5) * dr_max;
-                double nz = oz + (rng.uni() - 0.5) * dr_max;
-                if (nx >= c.L) nx -= c.L; else if (nx < 0.0) nx += c.L;
-                if (ny >= c.L) ny -= c.L; else if (ny < 0.0) ny += c.L;
-                if (nz >= c.L) nz -= c.L; else if (nz < 0.0) nz += c.L;
-                double e_old = vl.particle_energy(c, i, ox, oy, oz, c.sig[i]);
-                double e_new = vl.particle_energy(c, i, nx, ny, nz, c.sig[i]);
-                double dE = e_new - e_old;
+                double ox = vl.a[i].x, oy = vl.a[i].y, oz = vl.a[i].z;
+                double ddx = (rng.uni() - 0.5) * dr_max;
+                double ddy = (rng.uni() - 0.5) * dr_max;
+                double ddz = (rng.uni() - 0.5) * dr_max;
+                double dE = vl.disp_dE(L, invL, i, ox, oy, oz, ddx, ddy, ddz, vl.a[i].s);
                 if (dE <= 0.0 || rng.uni() < std::exp(-beta * dE)) {
-                    c.x[i] = nx; c.y[i] = ny; c.z[i] = nz;
+                    double nx = ox + ddx, ny = oy + ddy, nz = oz + ddz;
+                    if (nx >= L) nx -= L; else if (nx < 0.0) nx += L;
+                    if (ny >= L) ny -= L; else if (ny < 0.0) ny += L;
+                    if (nz >= L) nz -= L; else if (nz < 0.0) nz += L;
+                    vl.a[i].x = nx; vl.a[i].y = ny; vl.a[i].z = nz;
+                    c.x[i] = nx;    c.y[i] = ny;    c.z[i] = nz;
+                    if (track_u) { (*ux_out)[i] += ddx; (*uy_out)[i] += ddy; (*uz_out)[i] += ddz; }
                     a_disp++;
-                    if (vl.moved_too_far(c, i)) vl.build(c);
+                    if (vl.moved_too_far_pbc(L, i)) vl.build(c);
                 }
             }
         }
@@ -1542,6 +1659,34 @@ void cmd_test() {
             }
         std::cout << "[CHECK 3b] Fine CellList vs brute-force U: err=" << std::scientific << std::fabs(U_cl - U_bf) << std::fixed << "\n";
         assert(std::fabs(U_cl - U_bf) < 1e-10);
+
+        // MCVerletList fused disp_dE and swap_half_dE exactness vs brute force
+        MCVerletList vl_chk;
+        vl_chk.configure(c, 0.22);
+        vl_chk.build(c);
+        double max_mc_err = 0.0;
+        for (int i = 0; i < 10; ++i) {
+            double ox = c.x[i], oy = c.y[i], oz = c.z[i];
+            double ddx = 0.07, ddy = -0.06, ddz = 0.05;
+            double nx = ox + ddx, ny = oy + ddy, nz = oz + ddz;
+            if (nx >= c.L) nx -= c.L;
+            if (ny < 0.0) ny += c.L;
+            if (nz >= c.L) nz -= c.L;
+            double dE_fast = vl_chk.disp_dE(c.L, 1.0 / c.L, i, ox, oy, oz, ddx, ddy, ddz, c.sig[i]);
+            double dE_ref  = cl_chk.particle_energy(c, i, nx, ny, nz, c.sig[i])
+                           - cl_chk.particle_energy(c, i, ox, oy, oz, c.sig[i]);
+            max_mc_err = std::max(max_mc_err, std::fabs(dE_fast - dE_ref));
+            int j = (i + 17) % c.N;
+            double dEs_fast = vl_chk.swap_half_dE(c.L, 1.0 / c.L, i, c.sig[i], c.sig[j], j)
+                            + vl_chk.swap_half_dE(c.L, 1.0 / c.L, j, c.sig[j], c.sig[i], i);
+            double dEs_ref  = (cl_chk.particle_energy(c, i, c.x[i], c.y[i], c.z[i], c.sig[j], j)
+                             + cl_chk.particle_energy(c, j, c.x[j], c.y[j], c.z[j], c.sig[i], i))
+                            - (cl_chk.particle_energy(c, i, c.x[i], c.y[i], c.z[i], c.sig[i], j)
+                             + cl_chk.particle_energy(c, j, c.x[j], c.y[j], c.z[j], c.sig[j], i));
+            max_mc_err = std::max(max_mc_err, std::fabs(dEs_fast - dEs_ref));
+        }
+        std::cout << "[CHECK 3c] Fast MCVerletList disp/swap dE vs CellList: max_err=" << std::scientific << max_mc_err << std::fixed << "\n";
+        assert(max_mc_err < 1e-10);
     }
 
     // 2. FIRE + Hessian + AQS shear modulus verification
@@ -1825,12 +1970,13 @@ void cmd_moduli(const std::string& cfg_file, double T_meas, int n_dipoles,
         }
 
         // 3. Direct finite-T twin-copy step-strain G_step(dt) with common random numbers
-        // Average over 2 orthogonal shear orientations (xy and xz via coordinate swap!)
+        // Average over all 3 orthogonal shear orientations (xy, xz, yz via coordinate swaps!)
         std::vector<double> G_step_vals(step_ts.size(), 0.0);
-        int n_orient = 2;
+        int n_orient = 3;
         for (int ori = 0; ori < n_orient; ++ori) {
             Config base = c0;
-            if (ori == 1) { std::swap(base.y, base.z); } // turns xy shear into xz shear!
+            if (ori == 1) { std::swap(base.y, base.z); }       // xz shear
+            else if (ori == 2) { std::swap(base.x, base.z); }  // zy shear
             base.draw_velocities(T_meas, rng);
             Config cp = base, cm = base;
             cp.gamma =  dgamma; cm.gamma = -dgamma;
@@ -2358,9 +2504,133 @@ void cmd_aging(int N, double T_init, double T_age, int M_age, double t_max,
     }
 }
 
+// -----------------------------------------------------------------------------
+// Subcommand: swap_equil
+// Rigorous long Swap MC equilibration with convergence trace (e_pot, e_IS,
+// Qs_swap, Fs_swap, S_kpeak) and direct measurement of swap relaxation time
+// tau_alpha_swap! Supports n_chains independent chains, burn_in sweeps,
+// and n_take samples per chain spaced by sample_gap sweeps.
+// Usage: swap_equil N T n_chains burn_in sample_gap n_take seed out_bin trace_csv [init_bin]
+// -----------------------------------------------------------------------------
+void cmd_swap_equil(int N, double T, int n_chains, int burn_in, int sample_gap, int n_take,
+                    uint64_t seed, const std::string& out_bin, const std::string& trace_csv,
+                    const std::string& init_bin = "") {
+    RNG rng(seed);
+    double dr_max = std::min(0.30, std::max(0.11, 0.10 + 0.65 * T));
+    std::vector<Config> init_cfgs;
+    if (!init_bin.empty() && init_bin != "none") init_cfgs = load_configs(init_bin);
+
+    std::ofstream tr(trace_csv);
+    tr << std::fixed << std::setprecision(6);
+    tr << "chain,phase,sweep,e_pot,e_IS,Fs_swap,Qs_swap,S_kpeak\n";
+
+    std::vector<Config> saved;
+    saved.reserve(n_chains * n_take);
+
+    auto measure_state = [&](const Config& c, const std::vector<WaveVec>& kvs,
+                             const std::vector<double>& ux, const std::vector<double>& uy, const std::vector<double>& uz,
+                             bool do_is) {
+        NeighborList nl; nl.build(c);
+        std::vector<double> fx, fy, fz;
+        double ep = compute_forces(c, nl, fx, fy, fz).U / c.N;
+        double eis = -1.0;
+        if (do_is) {
+            Config cis = c;
+            eis = fire_minimize(cis, 1e-10, 20000).e_is;
+        }
+        double fs = compute_Fs(ux, uy, uz, kvs);
+        double qs = compute_Qs(ux, uy, uz, 0.3);
+        double sk = compute_Sk(c, kvs);
+        return std::array<double, 5>{ep, eis, fs, qs, sk};
+    };
+
+    std::vector<double> tau_Fs_list, tau_Qs_list;
+
+    for (int ch = 0; ch < n_chains; ++ch) {
+        Config c;
+        if (!init_cfgs.empty()) {
+            c = init_cfgs[ch % init_cfgs.size()];
+        } else {
+            c.init_lattice(N, 1.0, rng);
+            run_swap_mc(c, 1.0, 300, 0.25, 0.30, rng);
+            double T_cur = 0.5;
+            while (T_cur > T * 1.15) {
+                run_swap_mc(c, T_cur, 350, 0.25, std::min(0.28, 0.10 + 0.65 * T_cur), rng);
+                T_cur *= 0.72;
+            }
+        }
+        auto kvs = make_kvecs(c.L, 7.0);
+
+        // Burn-in phase with log-spaced checkpoints (recording e_pot, e_IS, Qs, Fs)
+        auto b_steps = make_log_steps(burn_in, 4);
+        std::vector<double> ux(N, 0.0), uy(N, 0.0), uz(N, 0.0);
+        int cur_sw = 0;
+        for (size_t idx = 0; idx < b_steps.size(); ++idx) {
+            int target = b_steps[idx];
+            if (target > cur_sw) {
+                run_swap_mc(c, T, target - cur_sw, 0.28, dr_max, rng, &ux, &uy, &uz);
+                cur_sw = target;
+            }
+            bool do_is = (target == 0 || target == burn_in || (idx % 2 == 0 && target >= 100));
+            auto m = measure_state(c, kvs, ux, uy, uz, do_is);
+            tr << ch << ",burn," << cur_sw << "," << m[0] << "," << m[1] << "," << m[2] << "," << m[3] << "," << m[4] << "\n";
+        }
+        tr << std::flush;
+
+        // Equilibrium production + direct swap relaxation correlation measurement!
+        int prod_total = std::max(1, (n_take - 1) * sample_gap);
+        std::vector<double> pux(N, 0.0), puy(N, 0.0), puz(N, 0.0);
+        // Save first equilibrated sample right after burn_in
+        {
+            Config cs = c;
+            cs.draw_velocities(T, rng);
+            saved.push_back(cs);
+        }
+        if (n_take > 1 && sample_gap > 0) {
+            auto p_steps = make_log_steps(prod_total, 5);
+            // Also include exact sample checkpoints k * sample_gap
+            for (int s = 1; s < n_take; ++s) p_steps.push_back(s * sample_gap);
+            std::sort(p_steps.begin(), p_steps.end());
+            p_steps.erase(std::unique(p_steps.begin(), p_steps.end()), p_steps.end());
+
+            std::vector<double> ts_p, fs_p, qs_p;
+            int p_cur = 0;
+            int next_samp = 1;
+            for (int target : p_steps) {
+                if (target > p_cur) {
+                    run_swap_mc(c, T, target - p_cur, 0.28, dr_max, rng, &pux, &puy, &puz);
+                    p_cur = target;
+                }
+                bool is_samp = (next_samp < n_take && target == next_samp * sample_gap);
+                auto m = measure_state(c, kvs, pux, puy, puz, is_samp || target == 0);
+                tr << ch << ",prod," << p_cur << "," << m[0] << "," << m[1] << "," << m[2] << "," << m[3] << "," << m[4] << "\n";
+                ts_p.push_back(double(p_cur));
+                fs_p.push_back(m[2]);
+                qs_p.push_back(m[3]);
+                if (is_samp) {
+                    Config cs = c;
+                    cs.draw_velocities(T, rng);
+                    saved.push_back(cs);
+                    next_samp++;
+                }
+            }
+            double tfs = interp_crossing(ts_p, fs_p, 1.0 / std::exp(1.0));
+            double tqs = interp_crossing(ts_p, qs_p, 1.0 / std::exp(1.0));
+            tau_Fs_list.push_back(tfs);
+            tau_Qs_list.push_back(tqs);
+            std::cout << "SWAP_EQUIL ch=" << ch << " T=" << T << " burn=" << burn_in
+                      << " prod=" << prod_total << " tau_Fs_swap=" << tfs
+                      << " tau_Qs_swap=" << tqs << " Fs_end=" << fs_p.back()
+                      << " Qs_end=" << qs_p.back() << "\n" << std::flush;
+        }
+    }
+    save_configs(out_bin, saved);
+    std::cout << "SWAP_EQUIL DONE T=" << T << " saved=" << saved.size() << " -> " << out_bin << "\n" << std::flush;
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "Usage: glass_sim <test|equil|moduli|eq_md|tjump|pts|aging> [args...]\n";
+        std::cerr << "Usage: glass_sim <test|equil|swap_equil|moduli|eq_md|tjump|pts|aging> [args...]\n";
         return 1;
     }
     std::string cmd = argv[1];
@@ -2371,6 +2641,12 @@ int main(int argc, char** argv) {
         int n_ch = (argc >= 9) ? std::stoi(argv[8]) : 0;
         cmd_equil(std::stoi(argv[2]), std::stod(argv[3]), std::stoi(argv[4]),
                   std::stoi(argv[5]), std::stoull(argv[6]), argv[7], n_ch);
+    } else if (cmd == "swap_equil") {
+        if (argc < 11) { std::cerr << "swap_equil N T n_chains burn_in sample_gap n_take seed out_bin trace_csv [init_bin]\n"; return 1; }
+        std::string ib = (argc >= 12) ? argv[11] : "";
+        cmd_swap_equil(std::stoi(argv[2]), std::stod(argv[3]), std::stoi(argv[4]),
+                       std::stoi(argv[5]), std::stoi(argv[6]), std::stoi(argv[7]),
+                       std::stoull(argv[8]), argv[9], argv[10], ib);
     } else if (cmd == "moduli") {
         if (argc < 9) { std::cerr << "moduli cfg_file T_meas n_dipoles dt_md gamma_L seed out_csv\n"; return 1; }
         cmd_moduli(argv[2], std::stod(argv[3]), std::stoi(argv[4]),
