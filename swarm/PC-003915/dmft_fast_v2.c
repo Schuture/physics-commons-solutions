@@ -442,6 +442,7 @@ int main(int argc, char **argv) {
 
     double *ou3_Phi = malloc((size_t)N * Km3 * 9 * sizeof(double));
     double *ou3_L = malloc((size_t)N * Km3 * 6 * sizeof(double));
+    double **ou3_x0_cache = calloc((size_t)Km3, sizeof(double *));
     for (int b = 0; b < Km3; b++) {
         for (int n = 0; n < N; n++) {
             size_t off = ((size_t)b * N + n);
@@ -582,6 +583,42 @@ int main(int argc, char **argv) {
         double sum_c = 0, sum_p = 0, sum_e = 0, sum_sig = 0;
         double sum_c2 = 0, sum_p2 = 0, sum_e2 = 0, sum_sig2 = 0;
 
+        /* Lazily memoize exact CRN OU(3) trajectories per mode (bit-identical across iterations) */
+        if (has_noise) {
+            for (int ib = 0; ib < n_m3; ib++) {
+                int b = act_m3[ib];
+                if (!ou3_x0_cache[b]) {
+                    double *buf = malloc((size_t)M * (N + 1) * sizeof(double));
+                    if (!buf) { fprintf(stderr, "OOM caching OU3 mode %d\n", b); exit(1); }
+                    const double *P_b = ou3_Phi + (size_t)b * N * 9;
+                    const double *L_b = ou3_L + (size_t)b * N * 6;
+                    for (int m = 0; m < M; m++) {
+                        double *row = buf + (size_t)m * (N + 1);
+                        uint64_t rs = splitmix64(seed ^ ((uint64_t)m * 0xd1b54a32d192ed03ULL + (uint64_t)b * 0x94d049bb133111ebULL + 0x517cc1b727220a95ULL));
+                        double z0, z1, z2, zdum;
+                        rng_pair_n(&rs, &z0, &z1);
+                        rng_pair_n(&rs, &z2, &zdum);
+                        double x0 = L_init[0] * z0;
+                        double x1 = L_init[1] * z0 + L_init[2] * z1;
+                        double x2 = L_init[3] * z0 + L_init[4] * z1 + L_init[5] * z2;
+                        row[0] = x0;
+                        for (int n = 0; n < N; n++) {
+                            rng_pair_n(&rs, &z0, &z1);
+                            rng_pair_n(&rs, &z2, &zdum);
+                            const double *P = P_b + n * 9;
+                            const double *L = L_b + n * 6;
+                            double nx0 = P[0] * x0 + P[1] * x1 + P[2] * x2 + L[0] * z0;
+                            double nx1 = P[3] * x0 + P[4] * x1 + P[5] * x2 + L[1] * z0 + L[2] * z1;
+                            double nx2 = P[6] * x0 + P[7] * x1 + P[8] * x2 + L[3] * z0 + L[4] * z1 + L[5] * z2;
+                            x0 = nx0; x1 = nx1; x2 = nx2;
+                            row[n + 1] = x0;
+                        }
+                    }
+                    ou3_x0_cache[b] = buf;
+                }
+            }
+        }
+
         for (int m = 0; m < M; m++) {
             /* Independent per-mode OU(3) sampling: strict CRN even when active modes switch! */
             if (has_noise) {
@@ -589,27 +626,8 @@ int main(int argc, char **argv) {
                 for (int ib = 0; ib < n_m3; ib++) {
                     int b = act_m3[ib];
                     double amp = sq_d3[ib];
-                    uint64_t rs = splitmix64(seed ^ ((uint64_t)m * 0xd1b54a32d192ed03ULL + (uint64_t)b * 0x94d049bb133111ebULL + 0x517cc1b727220a95ULL));
-                    double z0, z1, z2, zdum;
-                    rng_pair_n(&rs, &z0, &z1);
-                    rng_pair_n(&rs, &z2, &zdum);
-                    double x0 = L_init[0] * z0;
-                    double x1 = L_init[1] * z0 + L_init[2] * z1;
-                    double x2 = L_init[3] * z0 + L_init[4] * z1 + L_init[5] * z2;
-                    eta[0] += amp * x0;
-                    const double *P_b = ou3_Phi + (size_t)b * N * 9;
-                    const double *L_b = ou3_L + (size_t)b * N * 6;
-                    for (int n = 0; n < N; n++) {
-                        rng_pair_n(&rs, &z0, &z1);
-                        rng_pair_n(&rs, &z2, &zdum);
-                        const double *P = P_b + n * 9;
-                        const double *L = L_b + n * 6;
-                        double nx0 = P[0] * x0 + P[1] * x1 + P[2] * x2 + L[0] * z0;
-                        double nx1 = P[3] * x0 + P[4] * x1 + P[5] * x2 + L[1] * z0 + L[2] * z1;
-                        double nx2 = P[6] * x0 + P[7] * x1 + P[8] * x2 + L[3] * z0 + L[4] * z1 + L[5] * z2;
-                        x0 = nx0; x1 = nx1; x2 = nx2;
-                        eta[n + 1] += amp * x0;
-                    }
+                    const double *row = ou3_x0_cache[b] + (size_t)m * (N + 1);
+                    for (int n = 0; n <= N; n++) eta[n] += amp * row[n];
                 }
                 yfree[0] = 0.0;
                 for (int a = 0; a < n_ac; a++) z_f[a] = 0.0;
@@ -823,5 +841,7 @@ int main(int argc, char **argv) {
             fclose(fp);
         }
     }
+    for (int b = 0; b < Km3; b++) free(ou3_x0_cache[b]);
+    free(ou3_x0_cache);
     return 0;
 }

@@ -1,0 +1,317 @@
+=== TAIL-20 DIAGNOSTICS FOR MULTI-SEED REPLICATES ===
+seed=314159 mode=RF phi=10.0 v0=0.1 conv=1 it=23 relM=1.38e-03 tail_sdir_mean=0.494597 tail_sdir_sd=0.002987 tail_smr_mean=0.473353 tail_smr_sd=0.006296 tail_p_mean=1.484587 tail_p_sd=0.005969
+seed=314159 mode=RF phi=10.0 v0=0.03 conv=1 it=31 relM=1.19e-03 tail_sdir_mean=0.330728 tail_sdir_sd=0.002222 tail_smr_mean=0.311340 tail_smr_sd=0.002479 tail_p_mean=1.186446 tail_p_sd=0.000950
+seed=314159 mode=RF phi=10.0 v0=0.01 conv=1 it=51 relM=1.38e-03 tail_sdir_mean=0.256442 tail_sdir_sd=0.000540 tail_smr_mean=0.222667 tail_smr_sd=0.001065 tail_p_mean=1.028703 tail_p_sd=0.002485
+seed=314159 mode=RF phi=10.0 v0=0.003 conv=1 it=90 relM=1.37e-03 tail_sdir_mean=0.215348 tail_sdir_sd=0.001132 tail_smr_mean=0.198954 tail_smr_sd=0.001453 tail_p_mean=0.913363 tail_p_sd=0.001680
+seed=314159 mode=RF phi=10.0 v0=0.001 conv=1 it=69 relM=1.36e-03 tail_sdir_mean=0.167158 tail_sdir_sd=0.000580 tail_smr_mean=0.156866 tail_smr_sd=0.000781 tail_p_mean=0.848128 tail_p_sd=0.002445
+seed=314159 mode=SH phi=10.0 v0=0.1 conv=1 it=20 relM=1.29e-03 tail_sdir_mean=0.440636 tail_sdir_sd=0.001129 tail_smr_mean=0.411563 tail_smr_sd=0.001273 tail_p_mean=1.410986 tail_p_sd=0.006026
+seed=314159 mode=SH phi=10.0 v0=0.03 conv=0 it=120 relM=2.12e-03 tail_sdir_mean=0.302397 tail_sdir_sd=0.000240 tail_smr_mean=0.283346 tail_smr_sd=0.000321 tail_p_mean=1.146228 tail_p_sd=0.001012
+seed=314159 mode=SH phi=10.0 v0=0.01 conv=1 it=29 relM=1.17e-03 tail_sdir_mean=0.230574 tail_sdir_sd=0.000742 tail_smr_mean=0.202270 tail_smr_sd=0.001012 tail_p_mean=1.020547 tail_p_sd=0.003789
+seed=314159 mode=SH phi=10.0 v0=0.003 conv=1 it=90 relM=1.36e-03 tail_sdir_mean=0.180754 tail_sdir_sd=0.000656 tail_smr_mean=0.157271 tail_smr_sd=0.000673 tail_p_mean=0.905386 tail_p_sd=0.000731
+seed=314159 mode=SH phi=10.0 v0=0.001 conv=1 it=58 relM=1.34e-03 tail_sdir_mean=0.158439 tail_sdir_sd=0.000648 tail_smr_mean=0.147458 tail_smr_sd=0.001611 tail_p_mean=0.836309 tail_p_sd=0.001659
+seed=314159 mode=RF phi=14.0 v0=0.1 conv=1 it=13 relM=1.32e-03 tail_sdir_mean=0.731563 tail_sdir_sd=0.003939 tail_smr_mean=0.675694 tail_smr_sd=0.002086 tail_p_mean=2.535829 tail_p_sd=0.007881
+seed=314159 mode=RF phi=14.0 v0=0.03 conv=1 it=32 relM=8.99e-04 tail_sdir_mean=0.539855 tail_sdir_sd=0.005457 tail_smr_mean=0.467010 tail_smr_sd=0.005745 tail_p_mean=2.165123 tail_p_sd=0.002292
+seed=314159 mode=RF phi=14.0 v0=0.01 conv=1 it=34 relM=1.10e-03 tail_sdir_mean=0.416483 tail_sdir_sd=0.001370 tail_smr_mean=0.351646 tail_smr_sd=0.002013 tail_p_mean=2.002745 tail_p_sd=0.001889
+seed=314159 mode=RF phi=14.0 v0=0.003 conv=0 it=120 relM=7.52e-03 tail_sdir_mean=0.330299 tail_sdir_sd=0.002223 tail_smr_mean=0.265708 tail_smr_sd=0.002132 tail_p_mean=1.884921 tail_p_sd=0.007108
+seed=314159 mode=SH phi=14.0 v0=0.1 conv=1 it=14 relM=1.11e-03 tail_sdir_mean=0.644032 tail_sdir_sd=0.001951 tail_smr_mean=0.582246 tail_smr_sd=0.004645 tail_p_mean=2.451398 tail_p_sd=0.002027
+seed=314159 mode=SH phi=14.0 v0=0.03 conv=1 it=15 relM=1.37e-03 tail_sdir_mean=0.486148 tail_sdir_sd=0.002969 tail_smr_mean=0.418792 tail_smr_sd=0.003500 tail_p_mean=2.132951 tail_p_sd=0.006854
+seed=314159 mode=SH phi=14.0 v0=0.01 conv=1 it=31 relM=1.44e-03 tail_sdir_mean=0.386325 tail_sdir_sd=0.001208 tail_smr_mean=0.328627 tail_smr_sd=0.001570 tail_p_mean=1.960656 tail_p_sd=0.001865
+seed=314159 mode=SH phi=14.0 v0=0.003 conv=0 it=120 relM=6.64e-03 tail_sdir_mean=0.310659 tail_sdir_sd=0.003529 tail_smr_mean=0.260956 tail_smr_sd=0.003361 tail_p_mean=1.856492 tail_p_sd=0.007980
+seed=314159 mode=RF phi=20.0 v0=0.1 conv=1 it=22 relM=1.30e-03 tail_sdir_mean=1.008833 tail_sdir_sd=0.009562 tail_smr_mean=0.901106 tail_smr_sd=0.009992 tail_p_mean=4.337481 tail_p_sd=0.002871
+seed=314159 mode=RF phi=20.0 v0=0.03 conv=1 it=25 relM=1.50e-03 tail_sdir_mean=0.789440 tail_sdir_sd=0.006703 tail_smr_mean=0.661662 tail_smr_sd=0.006937 tail_p_mean=3.931509 tail_p_sd=0.002854
+seed=314159 mode=RF phi=20.0 v0=0.01 conv=1 it=39 relM=1.48e-03 tail_sdir_mean=0.653432 tail_sdir_sd=0.005239 tail_smr_mean=0.526983 tail_smr_sd=0.007720 tail_p_mean=3.735828 tail_p_sd=0.012104
+seed=314159 mode=RF phi=20.0 v0=0.003 conv=1 it=68 relM=1.41e-03 tail_sdir_mean=0.510591 tail_sdir_sd=0.003158 tail_smr_mean=0.394792 tail_smr_sd=0.003429 tail_p_mean=3.604040 tail_p_sd=0.001056
+seed=314159 mode=SH phi=20.0 v0=0.1 conv=0 it=120 relM=8.96e-04 tail_sdir_mean=0.895899 tail_sdir_sd=0.000990 tail_smr_mean=0.784415 tail_smr_sd=0.006724 tail_p_mean=4.263084 tail_p_sd=0.001197
+seed=314159 mode=SH phi=20.0 v0=0.03 conv=1 it=50 relM=1.42e-03 tail_sdir_mean=0.699467 tail_sdir_sd=0.004279 tail_smr_mean=0.593759 tail_smr_sd=0.003111 tail_p_mean=3.907565 tail_p_sd=0.014173
+seed=314159 mode=SH phi=20.0 v0=0.01 conv=1 it=33 relM=1.21e-03 tail_sdir_mean=0.586043 tail_sdir_sd=0.005878 tail_smr_mean=0.497006 tail_smr_sd=0.003090 tail_p_mean=3.730296 tail_p_sd=0.003552
+seed=314159 mode=SH phi=20.0 v0=0.003 conv=1 it=54 relM=1.39e-03 tail_sdir_mean=0.436086 tail_sdir_sd=0.002819 tail_smr_mean=0.371304 tail_smr_sd=0.001997 tail_p_mean=3.609980 tail_p_sd=0.003832
+seed=314159 mode=RF phi=2.0 v0=0.1 conv=1 it=24 relM=1.37e-03 tail_sdir_mean=0.067046 tail_sdir_sd=0.000125 tail_smr_mean=0.066322 tail_smr_sd=0.000285 tail_p_mean=0.080314 tail_p_sd=0.000186
+seed=314159 mode=RF phi=2.0 v0=0.03 conv=1 it=20 relM=1.17e-03 tail_sdir_mean=0.025814 tail_sdir_sd=0.000062 tail_smr_mean=0.025551 tail_smr_sd=0.000148 tail_p_mean=0.029483 tail_p_sd=0.000183
+seed=314159 mode=RF phi=2.0 v0=0.01 conv=0 it=120 relM=9.64e-03 tail_sdir_mean=0.009332 tail_sdir_sd=0.000012 tail_smr_mean=0.009249 tail_smr_sd=0.000118 tail_p_mean=0.010400 tail_p_sd=0.000016
+seed=314159 mode=RF phi=2.0 v0=0.003 conv=1 it=22 relM=5.91e-04 tail_sdir_mean=0.002941 tail_sdir_sd=0.000009 tail_smr_mean=0.002936 tail_smr_sd=0.000054 tail_p_mean=0.003188 tail_p_sd=0.000013
+seed=314159 mode=SH phi=2.0 v0=0.1 conv=1 it=29 relM=1.38e-03 tail_sdir_mean=0.059874 tail_sdir_sd=0.000065 tail_smr_mean=0.057986 tail_smr_sd=0.000196 tail_p_mean=0.066864 tail_p_sd=0.000235
+seed=314159 mode=SH phi=2.0 v0=0.03 conv=0 it=120 relM=4.02e-03 tail_sdir_mean=0.023904 tail_sdir_sd=0.000031 tail_smr_mean=0.024025 tail_smr_sd=0.000075 tail_p_mean=0.025578 tail_p_sd=0.000031
+seed=314159 mode=SH phi=2.0 v0=0.01 conv=0 it=120 relM=7.87e-03 tail_sdir_mean=0.008858 tail_sdir_sd=0.000017 tail_smr_mean=0.008702 tail_smr_sd=0.000094 tail_p_mean=0.008712 tail_p_sd=0.000026
+seed=314159 mode=SH phi=2.0 v0=0.003 conv=0 it=120 relM=1.18e-02 tail_sdir_mean=0.002717 tail_sdir_sd=0.000013 tail_smr_mean=0.002678 tail_smr_sd=0.000056 tail_p_mean=0.002576 tail_p_sd=0.000012
+seed=314159 mode=RF phi=3.0 v0=0.1 conv=1 it=29 relM=1.35e-03 tail_sdir_mean=0.114503 tail_sdir_sd=0.000190 tail_smr_mean=0.112963 tail_smr_sd=0.000401 tail_p_mean=0.162770 tail_p_sd=0.000239
+seed=314159 mode=RF phi=3.0 v0=0.03 conv=1 it=28 relM=1.32e-03 tail_sdir_mean=0.050181 tail_sdir_sd=0.000245 tail_smr_mean=0.050172 tail_smr_sd=0.000310 tail_p_mean=0.071208 tail_p_sd=0.000530
+seed=314159 mode=RF phi=3.0 v0=0.01 conv=1 it=40 relM=1.44e-03 tail_sdir_mean=0.021703 tail_sdir_sd=0.000059 tail_smr_mean=0.021277 tail_smr_sd=0.000175 tail_p_mean=0.030189 tail_p_sd=0.000104
+seed=314159 mode=RF phi=3.0 v0=0.003 conv=1 it=52 relM=1.15e-03 tail_sdir_mean=0.007203 tail_sdir_sd=0.000026 tail_smr_mean=0.007147 tail_smr_sd=0.000119 tail_p_mean=0.009838 tail_p_sd=0.000034
+seed=314159 mode=SH phi=3.0 v0=0.1 conv=0 it=120 relM=6.59e-03 tail_sdir_mean=0.102038 tail_sdir_sd=0.000071 tail_smr_mean=0.098880 tail_smr_sd=0.000375 tail_p_mean=0.138093 tail_p_sd=0.000118
+seed=314159 mode=SH phi=3.0 v0=0.03 conv=1 it=36 relM=1.17e-03 tail_sdir_mean=0.046157 tail_sdir_sd=0.000107 tail_smr_mean=0.046147 tail_smr_sd=0.000283 tail_p_mean=0.061662 tail_p_sd=0.000373
+seed=314159 mode=SH phi=3.0 v0=0.01 conv=1 it=55 relM=1.42e-03 tail_sdir_mean=0.019168 tail_sdir_sd=0.000064 tail_smr_mean=0.018840 tail_smr_sd=0.000183 tail_p_mean=0.024012 tail_p_sd=0.000097
+seed=314159 mode=SH phi=3.0 v0=0.003 conv=0 it=120 relM=9.74e-03 tail_sdir_mean=0.006591 tail_sdir_sd=0.000038 tail_smr_mean=0.006549 tail_smr_sd=0.000137 tail_p_mean=0.007993 tail_p_sd=0.000050
+seed=314159 mode=RF phi=4.0 v0=0.1 conv=1 it=29 relM=1.31e-03 tail_sdir_mean=0.168012 tail_sdir_sd=0.000177 tail_smr_mean=0.165442 tail_smr_sd=0.000492 tail_p_mean=0.278608 tail_p_sd=0.000514
+seed=314159 mode=RF phi=4.0 v0=0.03 conv=1 it=25 relM=1.40e-03 tail_sdir_mean=0.084338 tail_sdir_sd=0.000351 tail_smr_mean=0.081945 tail_smr_sd=0.000461 tail_p_mean=0.147012 tail_p_sd=0.000195
+seed=314159 mode=RF phi=4.0 v0=0.01 conv=0 it=120 relM=3.68e-03 tail_sdir_mean=0.043141 tail_sdir_sd=0.000132 tail_smr_mean=0.041334 tail_smr_sd=0.000485 tail_p_mean=0.074417 tail_p_sd=0.000103
+seed=314159 mode=RF phi=4.0 v0=0.003 conv=1 it=117 relM=1.04e-03 tail_sdir_mean=0.018909 tail_sdir_sd=0.000062 tail_smr_mean=0.018715 tail_smr_sd=0.000146 tail_p_mean=0.032967 tail_p_sd=0.000123
+seed=314159 mode=SH phi=4.0 v0=0.1 conv=0 it=120 relM=7.33e-03 tail_sdir_mean=0.149936 tail_sdir_sd=0.000268 tail_smr_mean=0.144094 tail_smr_sd=0.000438 tail_p_mean=0.241047 tail_p_sd=0.001037
+seed=314159 mode=SH phi=4.0 v0=0.03 conv=1 it=17 relM=1.28e-03 tail_sdir_mean=0.075942 tail_sdir_sd=0.000247 tail_smr_mean=0.074306 tail_smr_sd=0.000762 tail_p_mean=0.124272 tail_p_sd=0.000659
+seed=314159 mode=SH phi=4.0 v0=0.01 conv=1 it=33 relM=1.21e-03 tail_sdir_mean=0.039382 tail_sdir_sd=0.000278 tail_smr_mean=0.039116 tail_smr_sd=0.000351 tail_p_mean=0.065651 tail_p_sd=0.000185
+seed=314159 mode=SH phi=4.0 v0=0.003 conv=1 it=32 relM=1.08e-03 tail_sdir_mean=0.015546 tail_sdir_sd=0.000032 tail_smr_mean=0.015759 tail_smr_sd=0.000228 tail_p_mean=0.027262 tail_p_sd=0.000066
+seed=314159 mode=RF phi=5.0 v0=0.1 conv=1 it=9 relM=9.10e-04 tail_sdir_mean=0.222791 tail_sdir_sd=0.000191 tail_smr_mean=0.217887 tail_smr_sd=0.000880 tail_p_mean=0.415560 tail_p_sd=0.000163
+seed=314159 mode=RF phi=5.0 v0=0.03 conv=0 it=120 relM=5.90e-03 tail_sdir_mean=0.122066 tail_sdir_sd=0.000689 tail_smr_mean=0.119288 tail_smr_sd=0.000840 tail_p_mean=0.256344 tail_p_sd=0.001539
+seed=314159 mode=RF phi=5.0 v0=0.01 conv=0 it=120 relM=5.67e-03 tail_sdir_mean=0.071109 tail_sdir_sd=0.000543 tail_smr_mean=0.068696 tail_smr_sd=0.000803 tail_p_mean=0.156752 tail_p_sd=0.000653
+seed=314159 mode=RF phi=5.0 v0=0.003 conv=1 it=112 relM=1.02e-03 tail_sdir_mean=0.038441 tail_sdir_sd=0.000162 tail_smr_mean=0.036860 tail_smr_sd=0.000317 tail_p_mean=0.086570 tail_p_sd=0.000117
+seed=314159 mode=SH phi=5.0 v0=0.1 conv=1 it=26 relM=1.38e-03 tail_sdir_mean=0.200217 tail_sdir_sd=0.000110 tail_smr_mean=0.192370 tail_smr_sd=0.000662 tail_p_mean=0.374659 tail_p_sd=0.001145
+seed=314159 mode=SH phi=5.0 v0=0.03 conv=1 it=32 relM=1.43e-03 tail_sdir_mean=0.115784 tail_sdir_sd=0.000263 tail_smr_mean=0.111171 tail_smr_sd=0.000332 tail_p_mean=0.238537 tail_p_sd=0.001731
+seed=314159 mode=SH phi=5.0 v0=0.01 conv=0 it=120 relM=3.26e-03 tail_sdir_mean=0.065587 tail_sdir_sd=0.000492 tail_smr_mean=0.063683 tail_smr_sd=0.000868 tail_p_mean=0.142401 tail_p_sd=0.001051
+seed=314159 mode=SH phi=5.0 v0=0.003 conv=0 it=120 relM=8.25e-03 tail_sdir_mean=0.033313 tail_sdir_sd=0.000332 tail_smr_mean=0.031511 tail_smr_sd=0.000506 tail_p_mean=0.080219 tail_p_sd=0.000541
+seed=314159 mode=RF phi=6.0 v0=0.1 conv=1 it=11 relM=1.18e-03 tail_sdir_mean=0.280195 tail_sdir_sd=0.000722 tail_smr_mean=0.274433 tail_smr_sd=0.000590 tail_p_mean=0.585320 tail_p_sd=0.000310
+seed=314159 mode=RF phi=6.0 v0=0.03 conv=0 it=120 relM=3.92e-03 tail_sdir_mean=0.164063 tail_sdir_sd=0.001177 tail_smr_mean=0.158329 tail_smr_sd=0.001091 tail_p_mean=0.398466 tail_p_sd=0.003224
+seed=314159 mode=RF phi=6.0 v0=0.01 conv=1 it=91 relM=1.13e-03 tail_sdir_mean=0.102421 tail_sdir_sd=0.000812 tail_smr_mean=0.097113 tail_smr_sd=0.000439 tail_p_mean=0.274932 tail_p_sd=0.001137
+seed=314159 mode=RF phi=6.0 v0=0.003 conv=1 it=70 relM=1.04e-03 tail_sdir_mean=0.074686 tail_sdir_sd=0.000276 tail_smr_mean=0.072515 tail_smr_sd=0.000411 tail_p_mean=0.199973 tail_p_sd=0.000632
+seed=314159 mode=SH phi=6.0 v0=0.1 conv=1 it=24 relM=1.43e-03 tail_sdir_mean=0.252953 tail_sdir_sd=0.000492 tail_smr_mean=0.240996 tail_smr_sd=0.000901 tail_p_mean=0.532317 tail_p_sd=0.002398
+seed=314159 mode=SH phi=6.0 v0=0.03 conv=1 it=42 relM=1.36e-03 tail_sdir_mean=0.153595 tail_sdir_sd=0.000265 tail_smr_mean=0.144511 tail_smr_sd=0.000431 tail_p_mean=0.379936 tail_p_sd=0.001096
+seed=314159 mode=SH phi=6.0 v0=0.01 conv=0 it=120 relM=2.36e-03 tail_sdir_mean=0.098487 tail_sdir_sd=0.000173 tail_smr_mean=0.091312 tail_smr_sd=0.000322 tail_p_mean=0.266761 tail_p_sd=0.000104
+seed=314159 mode=SH phi=6.0 v0=0.003 conv=0 it=120 relM=1.10e-02 tail_sdir_mean=0.061105 tail_sdir_sd=0.000860 tail_smr_mean=0.057239 tail_smr_sd=0.000734 tail_p_mean=0.183122 tail_p_sd=0.000971
+seed=314159 mode=RF phi=8.0 v0=0.1 conv=1 it=15 relM=1.32e-03 tail_sdir_mean=0.406028 tail_sdir_sd=0.001328 tail_smr_mean=0.381657 tail_smr_sd=0.000630 tail_p_mean=0.986509 tail_p_sd=0.002155
+seed=314159 mode=RF phi=8.0 v0=0.03 conv=1 it=75 relM=1.30e-03 tail_sdir_mean=0.264706 tail_sdir_sd=0.000707 tail_smr_mean=0.247457 tail_smr_sd=0.001604 tail_p_mean=0.749529 tail_p_sd=0.003573
+seed=314159 mode=RF phi=8.0 v0=0.01 conv=1 it=56 relM=1.40e-03 tail_sdir_mean=0.192910 tail_sdir_sd=0.000898 tail_smr_mean=0.177797 tail_smr_sd=0.001092 tail_p_mean=0.617399 tail_p_sd=0.001706
+seed=314159 mode=RF phi=8.0 v0=0.003 conv=1 it=47 relM=1.40e-03 tail_sdir_mean=0.132442 tail_sdir_sd=0.000338 tail_smr_mean=0.115138 tail_smr_sd=0.000796 tail_p_mean=0.501523 tail_p_sd=0.000867
+seed=314159 mode=SH phi=8.0 v0=0.1 conv=1 it=61 relM=1.25e-03 tail_sdir_mean=0.355475 tail_sdir_sd=0.000530 tail_smr_mean=0.341399 tail_smr_sd=0.001059 tail_p_mean=0.956849 tail_p_sd=0.002442
+seed=314159 mode=SH phi=8.0 v0=0.03 conv=1 it=25 relM=1.28e-03 tail_sdir_mean=0.245925 tail_sdir_sd=0.000397 tail_smr_mean=0.224530 tail_smr_sd=0.000996 tail_p_mean=0.704622 tail_p_sd=0.000833
+seed=314159 mode=SH phi=8.0 v0=0.01 conv=0 it=120 relM=6.93e-03 tail_sdir_mean=0.171682 tail_sdir_sd=0.001009 tail_smr_mean=0.155783 tail_smr_sd=0.001222 tail_p_mean=0.568461 tail_p_sd=0.000940
+seed=314159 mode=SH phi=8.0 v0=0.003 conv=1 it=42 relM=1.39e-03 tail_sdir_mean=0.120873 tail_sdir_sd=0.000317 tail_smr_mean=0.110802 tail_smr_sd=0.000953 tail_p_mean=0.468468 tail_p_sd=0.002039
+seed=314159 mode=RF phi=20.0 v0=0.001 conv=0 it=120 relM=2.51e-03 tail_sdir_mean=0.336530 tail_sdir_sd=0.004155 tail_smr_mean=0.244727 tail_smr_sd=0.001333 tail_p_mean=3.544527 tail_p_sd=0.002473
+seed=314159 mode=RF phi=20.0 v0=0.0003 conv=0 it=120 relM=1.40e-02 tail_sdir_mean=0.390981 tail_sdir_sd=0.024270 tail_smr_mean=0.329350 tail_smr_sd=0.017512 tail_p_mean=3.500797 tail_p_sd=0.016243
+seed=314159 mode=RF phi=5.0 v0=0.001 conv=0 it=120 relM=7.56e-03 tail_sdir_mean=0.021816 tail_sdir_sd=0.000174 tail_smr_mean=0.021106 tail_smr_sd=0.000302 tail_p_mean=0.052782 tail_p_sd=0.000751
+seed=314159 mode=SH phi=5.0 v0=0.001 conv=1 it=91 relM=1.48e-03 tail_sdir_mean=0.018519 tail_sdir_sd=0.000070 tail_smr_mean=0.018261 tail_smr_sd=0.000106 tail_p_mean=0.044532 tail_p_sd=0.000145
+seed=314159 mode=RF phi=4.0 v0=0.001 conv=0 it=120 relM=7.47e-03 tail_sdir_mean=0.007333 tail_sdir_sd=0.000040 tail_smr_mean=0.007236 tail_smr_sd=0.000187 tail_p_mean=0.013663 tail_p_sd=0.000037
+seed=271828 mode=RF phi=10.0 v0=0.1 conv=1 it=44 relM=1.43e-03 tail_sdir_mean=0.490755 tail_sdir_sd=0.007318 tail_smr_mean=0.459232 tail_smr_sd=0.005046 tail_p_mean=1.495644 tail_p_sd=0.003780
+seed=271828 mode=RF phi=10.0 v0=0.03 conv=1 it=15 relM=1.28e-03 tail_sdir_mean=0.353815 tail_sdir_sd=0.002394 tail_smr_mean=0.316508 tail_smr_sd=0.001692 tail_p_mean=1.187629 tail_p_sd=0.002514
+seed=271828 mode=RF phi=10.0 v0=0.01 conv=1 it=25 relM=1.31e-03 tail_sdir_mean=0.263209 tail_sdir_sd=0.002685 tail_smr_mean=0.238559 tail_smr_sd=0.002028 tail_p_mean=1.034385 tail_p_sd=0.000750
+seed=271828 mode=RF phi=10.0 v0=0.003 conv=1 it=37 relM=1.28e-03 tail_sdir_mean=0.200504 tail_sdir_sd=0.002370 tail_smr_mean=0.177147 tail_smr_sd=0.001893 tail_p_mean=0.912038 tail_p_sd=0.002173
+seed=271828 mode=RF phi=10.0 v0=0.001 conv=0 it=120 relM=4.24e-03 tail_sdir_mean=0.155391 tail_sdir_sd=0.001160 tail_smr_mean=0.142402 tail_smr_sd=0.001371 tail_p_mean=0.836912 tail_p_sd=0.001758
+seed=271828 mode=SH phi=10.0 v0=0.1 conv=1 it=18 relM=1.44e-03 tail_sdir_mean=0.448742 tail_sdir_sd=0.005839 tail_smr_mean=0.407478 tail_smr_sd=0.004193 tail_p_mean=1.440900 tail_p_sd=0.005926
+seed=271828 mode=SH phi=10.0 v0=0.03 conv=1 it=22 relM=1.42e-03 tail_sdir_mean=0.328325 tail_sdir_sd=0.001548 tail_smr_mean=0.303962 tail_smr_sd=0.002026 tail_p_mean=1.165080 tail_p_sd=0.003792
+seed=271828 mode=SH phi=10.0 v0=0.01 conv=1 it=42 relM=1.50e-03 tail_sdir_mean=0.230834 tail_sdir_sd=0.001175 tail_smr_mean=0.202194 tail_smr_sd=0.002187 tail_p_mean=1.013370 tail_p_sd=0.001413
+seed=271828 mode=SH phi=10.0 v0=0.003 conv=0 it=120 relM=5.93e-03 tail_sdir_mean=0.186870 tail_sdir_sd=0.001878 tail_smr_mean=0.161460 tail_smr_sd=0.003039 tail_p_mean=0.900596 tail_p_sd=0.001396
+seed=271828 mode=SH phi=10.0 v0=0.001 conv=1 it=102 relM=1.49e-03 tail_sdir_mean=0.118694 tail_sdir_sd=0.000551 tail_smr_mean=0.109793 tail_smr_sd=0.000589 tail_p_mean=0.811568 tail_p_sd=0.002860
+seed=271828 mode=RF phi=14.0 v0=0.1 conv=1 it=15 relM=9.65e-04 tail_sdir_mean=0.699699 tail_sdir_sd=0.004399 tail_smr_mean=0.661440 tail_smr_sd=0.003446 tail_p_mean=2.541550 tail_p_sd=0.012915
+seed=271828 mode=RF phi=14.0 v0=0.03 conv=1 it=53 relM=1.50e-03 tail_sdir_mean=0.507880 tail_sdir_sd=0.002601 tail_smr_mean=0.458758 tail_smr_sd=0.004365 tail_p_mean=2.210444 tail_p_sd=0.004205
+seed=271828 mode=RF phi=14.0 v0=0.01 conv=1 it=45 relM=1.31e-03 tail_sdir_mean=0.404932 tail_sdir_sd=0.000487 tail_smr_mean=0.383012 tail_smr_sd=0.001460 tail_p_mean=2.015870 tail_p_sd=0.003270
+seed=271828 mode=RF phi=14.0 v0=0.003 conv=1 it=23 relM=1.49e-03 tail_sdir_mean=0.313483 tail_sdir_sd=0.002991 tail_smr_mean=0.289168 tail_smr_sd=0.002271 tail_p_mean=1.911586 tail_p_sd=0.003554
+seed=271828 mode=SH phi=14.0 v0=0.1 conv=1 it=20 relM=1.41e-03 tail_sdir_mean=0.568965 tail_sdir_sd=0.006860 tail_smr_mean=0.585460 tail_smr_sd=0.005070 tail_p_mean=2.463254 tail_p_sd=0.009292
+seed=271828 mode=SH phi=14.0 v0=0.03 conv=1 it=30 relM=1.32e-03 tail_sdir_mean=0.438584 tail_sdir_sd=0.003235 tail_smr_mean=0.433436 tail_smr_sd=0.002080 tail_p_mean=2.161959 tail_p_sd=0.005777
+seed=271828 mode=SH phi=14.0 v0=0.01 conv=1 it=42 relM=1.41e-03 tail_sdir_mean=0.307104 tail_sdir_sd=0.003073 tail_smr_mean=0.285821 tail_smr_sd=0.002527 tail_p_mean=2.012720 tail_p_sd=0.003646
+seed=271828 mode=SH phi=14.0 v0=0.003 conv=1 it=104 relM=1.27e-03 tail_sdir_mean=0.256794 tail_sdir_sd=0.001653 tail_smr_mean=0.242265 tail_smr_sd=0.002196 tail_p_mean=1.859369 tail_p_sd=0.002582
+seed=271828 mode=RF phi=20.0 v0=0.1 conv=1 it=13 relM=1.49e-03 tail_sdir_mean=0.964948 tail_sdir_sd=0.009806 tail_smr_mean=0.870688 tail_smr_sd=0.003930 tail_p_mean=4.346558 tail_p_sd=0.013078
+seed=271828 mode=RF phi=20.0 v0=0.03 conv=1 it=40 relM=1.41e-03 tail_sdir_mean=0.649033 tail_sdir_sd=0.003505 tail_smr_mean=0.601899 tail_smr_sd=0.002788 tail_p_mean=4.033224 tail_p_sd=0.000669
+seed=271828 mode=RF phi=20.0 v0=0.01 conv=1 it=55 relM=1.27e-03 tail_sdir_mean=0.569975 tail_sdir_sd=0.003274 tail_smr_mean=0.522693 tail_smr_sd=0.003905 tail_p_mean=3.778903 tail_p_sd=0.001833
+seed=271828 mode=RF phi=20.0 v0=0.003 conv=1 it=52 relM=1.32e-03 tail_sdir_mean=0.420979 tail_sdir_sd=0.002000 tail_smr_mean=0.354963 tail_smr_sd=0.001557 tail_p_mean=3.623343 tail_p_sd=0.002272
+seed=271828 mode=SH phi=20.0 v0=0.1 conv=1 it=17 relM=1.09e-03 tail_sdir_mean=0.758079 tail_sdir_sd=0.008735 tail_smr_mean=0.782848 tail_smr_sd=0.007170 tail_p_mean=4.272338 tail_p_sd=0.008419
+seed=271828 mode=SH phi=20.0 v0=0.03 conv=1 it=26 relM=1.45e-03 tail_sdir_mean=0.608962 tail_sdir_sd=0.003759 tail_smr_mean=0.587156 tail_smr_sd=0.002202 tail_p_mean=3.972444 tail_p_sd=0.001743
+seed=271828 mode=SH phi=20.0 v0=0.01 conv=1 it=64 relM=1.33e-03 tail_sdir_mean=0.393648 tail_sdir_sd=0.002059 tail_smr_mean=0.381775 tail_smr_sd=0.001276 tail_p_mean=3.777564 tail_p_sd=0.000722
+seed=271828 mode=SH phi=20.0 v0=0.003 conv=1 it=61 relM=1.14e-03 tail_sdir_mean=0.338302 tail_sdir_sd=0.002376 tail_smr_mean=0.287316 tail_smr_sd=0.003048 tail_p_mean=3.644513 tail_p_sd=0.002181
+seed=271828 mode=RF phi=2.0 v0=0.1 conv=1 it=17 relM=1.26e-03 tail_sdir_mean=0.066636 tail_sdir_sd=0.000057 tail_smr_mean=0.067208 tail_smr_sd=0.000091 tail_p_mean=0.081368 tail_p_sd=0.000340
+seed=271828 mode=RF phi=2.0 v0=0.03 conv=1 it=24 relM=1.43e-03 tail_sdir_mean=0.025299 tail_sdir_sd=0.000071 tail_smr_mean=0.025436 tail_smr_sd=0.000112 tail_p_mean=0.028787 tail_p_sd=0.000150
+seed=271828 mode=RF phi=2.0 v0=0.01 conv=1 it=42 relM=1.16e-03 tail_sdir_mean=0.009342 tail_sdir_sd=0.000023 tail_smr_mean=0.009526 tail_smr_sd=0.000074 tail_p_mean=0.010222 tail_p_sd=0.000037
+seed=271828 mode=RF phi=2.0 v0=0.003 conv=1 it=98 relM=1.33e-03 tail_sdir_mean=0.002930 tail_sdir_sd=0.000012 tail_smr_mean=0.002900 tail_smr_sd=0.000029 tail_p_mean=0.003170 tail_p_sd=0.000016
+seed=271828 mode=SH phi=2.0 v0=0.1 conv=1 it=21 relM=1.36e-03 tail_sdir_mean=0.061450 tail_sdir_sd=0.000147 tail_smr_mean=0.059742 tail_smr_sd=0.000258 tail_p_mean=0.068840 tail_p_sd=0.000594
+seed=271828 mode=SH phi=2.0 v0=0.03 conv=1 it=28 relM=1.26e-03 tail_sdir_mean=0.024029 tail_sdir_sd=0.000041 tail_smr_mean=0.023365 tail_smr_sd=0.000046 tail_p_mean=0.024646 tail_p_sd=0.000094
+seed=271828 mode=SH phi=2.0 v0=0.01 conv=1 it=32 relM=6.88e-04 tail_sdir_mean=0.008812 tail_sdir_sd=0.000027 tail_smr_mean=0.008627 tail_smr_sd=0.000083 tail_p_mean=0.008666 tail_p_sd=0.000023
+seed=271828 mode=SH phi=2.0 v0=0.003 conv=1 it=23 relM=1.08e-03 tail_sdir_mean=0.002763 tail_sdir_sd=0.000009 tail_smr_mean=0.002695 tail_smr_sd=0.000046 tail_p_mean=0.002638 tail_p_sd=0.000014
+seed=271828 mode=RF phi=3.0 v0=0.1 conv=1 it=19 relM=1.23e-03 tail_sdir_mean=0.113892 tail_sdir_sd=0.000305 tail_smr_mean=0.113708 tail_smr_sd=0.000836 tail_p_mean=0.166354 tail_p_sd=0.000336
+seed=271828 mode=RF phi=3.0 v0=0.03 conv=1 it=16 relM=1.46e-03 tail_sdir_mean=0.050518 tail_sdir_sd=0.000128 tail_smr_mean=0.050140 tail_smr_sd=0.000230 tail_p_mean=0.069759 tail_p_sd=0.000171
+seed=271828 mode=RF phi=3.0 v0=0.01 conv=1 it=51 relM=1.10e-03 tail_sdir_mean=0.020771 tail_sdir_sd=0.000101 tail_smr_mean=0.020779 tail_smr_sd=0.000187 tail_p_mean=0.028877 tail_p_sd=0.000102
+seed=271828 mode=RF phi=3.0 v0=0.003 conv=1 it=54 relM=1.45e-03 tail_sdir_mean=0.007059 tail_sdir_sd=0.000023 tail_smr_mean=0.006922 tail_smr_sd=0.000127 tail_p_mean=0.009471 tail_p_sd=0.000016
+seed=271828 mode=SH phi=3.0 v0=0.1 conv=1 it=22 relM=1.20e-03 tail_sdir_mean=0.104602 tail_sdir_sd=0.000155 tail_smr_mean=0.100838 tail_smr_sd=0.000300 tail_p_mean=0.145155 tail_p_sd=0.000791
+seed=271828 mode=SH phi=3.0 v0=0.03 conv=1 it=25 relM=1.30e-03 tail_sdir_mean=0.046768 tail_sdir_sd=0.000033 tail_smr_mean=0.045143 tail_smr_sd=0.000105 tail_p_mean=0.060270 tail_p_sd=0.000358
+seed=271828 mode=SH phi=3.0 v0=0.01 conv=1 it=50 relM=6.93e-04 tail_sdir_mean=0.019791 tail_sdir_sd=0.000042 tail_smr_mean=0.018974 tail_smr_sd=0.000048 tail_p_mean=0.024875 tail_p_sd=0.000067
+seed=271828 mode=SH phi=3.0 v0=0.003 conv=1 it=75 relM=1.33e-03 tail_sdir_mean=0.006643 tail_sdir_sd=0.000047 tail_smr_mean=0.006324 tail_smr_sd=0.000076 tail_p_mean=0.008193 tail_p_sd=0.000043
+seed=271828 mode=RF phi=4.0 v0=0.1 conv=1 it=20 relM=1.30e-03 tail_sdir_mean=0.167182 tail_sdir_sd=0.000257 tail_smr_mean=0.167696 tail_smr_sd=0.000409 tail_p_mean=0.284937 tail_p_sd=0.001483
+seed=271828 mode=RF phi=4.0 v0=0.03 conv=1 it=31 relM=1.43e-03 tail_sdir_mean=0.085065 tail_sdir_sd=0.000085 tail_smr_mean=0.082414 tail_smr_sd=0.000321 tail_p_mean=0.140559 tail_p_sd=0.000767
+seed=271828 mode=RF phi=4.0 v0=0.01 conv=1 it=31 relM=1.09e-03 tail_sdir_mean=0.042002 tail_sdir_sd=0.000252 tail_smr_mean=0.041355 tail_smr_sd=0.000414 tail_p_mean=0.071673 tail_p_sd=0.000239
+seed=271828 mode=RF phi=4.0 v0=0.003 conv=1 it=81 relM=1.44e-03 tail_sdir_mean=0.017181 tail_sdir_sd=0.000038 tail_smr_mean=0.016610 tail_smr_sd=0.000116 tail_p_mean=0.029301 tail_p_sd=0.000075
+seed=271828 mode=SH phi=4.0 v0=0.1 conv=1 it=21 relM=1.45e-03 tail_sdir_mean=0.152630 tail_sdir_sd=0.000239 tail_smr_mean=0.146515 tail_smr_sd=0.000669 tail_p_mean=0.254421 tail_p_sd=0.001996
+seed=271828 mode=SH phi=4.0 v0=0.03 conv=1 it=21 relM=1.47e-03 tail_sdir_mean=0.077954 tail_sdir_sd=0.000494 tail_smr_mean=0.073942 tail_smr_sd=0.000371 tail_p_mean=0.125707 tail_p_sd=0.000471
+seed=271828 mode=SH phi=4.0 v0=0.01 conv=1 it=44 relM=1.49e-03 tail_sdir_mean=0.038304 tail_sdir_sd=0.000187 tail_smr_mean=0.035171 tail_smr_sd=0.000211 tail_p_mean=0.063217 tail_p_sd=0.000100
+seed=271828 mode=SH phi=4.0 v0=0.003 conv=1 it=70 relM=1.30e-03 tail_sdir_mean=0.016540 tail_sdir_sd=0.000048 tail_smr_mean=0.015215 tail_smr_sd=0.000163 tail_p_mean=0.027034 tail_p_sd=0.000051
+seed=271828 mode=RF phi=5.0 v0=0.1 conv=1 it=22 relM=1.35e-03 tail_sdir_mean=0.221787 tail_sdir_sd=0.000195 tail_smr_mean=0.220125 tail_smr_sd=0.000548 tail_p_mean=0.433372 tail_p_sd=0.001897
+seed=271828 mode=RF phi=5.0 v0=0.03 conv=1 it=18 relM=1.20e-03 tail_sdir_mean=0.126266 tail_sdir_sd=0.000593 tail_smr_mean=0.119425 tail_smr_sd=0.000975 tail_p_mean=0.250504 tail_p_sd=0.000392
+seed=271828 mode=RF phi=5.0 v0=0.01 conv=1 it=39 relM=1.24e-03 tail_sdir_mean=0.070864 tail_sdir_sd=0.000217 tail_smr_mean=0.070095 tail_smr_sd=0.000389 tail_p_mean=0.154811 tail_p_sd=0.000357
+seed=271828 mode=RF phi=5.0 v0=0.003 conv=1 it=91 relM=1.35e-03 tail_sdir_mean=0.037778 tail_sdir_sd=0.000206 tail_smr_mean=0.035330 tail_smr_sd=0.000314 tail_p_mean=0.086710 tail_p_sd=0.000140
+seed=271828 mode=SH phi=5.0 v0=0.1 conv=1 it=19 relM=1.47e-03 tail_sdir_mean=0.203261 tail_sdir_sd=0.001610 tail_smr_mean=0.194001 tail_smr_sd=0.001329 tail_p_mean=0.394085 tail_p_sd=0.001331
+seed=271828 mode=SH phi=5.0 v0=0.03 conv=0 it=120 relM=3.33e-03 tail_sdir_mean=0.117164 tail_sdir_sd=0.000222 tail_smr_mean=0.110366 tail_smr_sd=0.000830 tail_p_mean=0.235227 tail_p_sd=0.000322
+seed=271828 mode=SH phi=5.0 v0=0.01 conv=0 it=120 relM=8.65e-03 tail_sdir_mean=0.067861 tail_sdir_sd=0.000624 tail_smr_mean=0.062036 tail_smr_sd=0.001065 tail_p_mean=0.142096 tail_p_sd=0.000820
+seed=271828 mode=SH phi=5.0 v0=0.003 conv=1 it=32 relM=1.12e-03 tail_sdir_mean=0.034972 tail_sdir_sd=0.000281 tail_smr_mean=0.031425 tail_smr_sd=0.000511 tail_p_mean=0.079727 tail_p_sd=0.000349
+seed=271828 mode=RF phi=6.0 v0=0.1 conv=1 it=26 relM=1.47e-03 tail_sdir_mean=0.282068 tail_sdir_sd=0.002843 tail_smr_mean=0.271256 tail_smr_sd=0.001709 tail_p_mean=0.604041 tail_p_sd=0.003244
+seed=271828 mode=RF phi=6.0 v0=0.03 conv=0 it=120 relM=7.74e-03 tail_sdir_mean=0.166845 tail_sdir_sd=0.002221 tail_smr_mean=0.160382 tail_smr_sd=0.001310 tail_p_mean=0.398231 tail_p_sd=0.001680
+seed=271828 mode=RF phi=6.0 v0=0.01 conv=0 it=120 relM=1.89e-03 tail_sdir_mean=0.107159 tail_sdir_sd=0.000141 tail_smr_mean=0.106133 tail_smr_sd=0.000515 tail_p_mean=0.280591 tail_p_sd=0.000606
+seed=271828 mode=RF phi=6.0 v0=0.003 conv=0 it=120 relM=7.91e-03 tail_sdir_mean=0.064628 tail_sdir_sd=0.000620 tail_smr_mean=0.059487 tail_smr_sd=0.000641 tail_p_mean=0.186503 tail_p_sd=0.000195
+seed=271828 mode=SH phi=6.0 v0=0.1 conv=1 it=18 relM=1.19e-03 tail_sdir_mean=0.253737 tail_sdir_sd=0.001486 tail_smr_mean=0.239991 tail_smr_sd=0.001093 tail_p_mean=0.564170 tail_p_sd=0.001177
+seed=271828 mode=SH phi=6.0 v0=0.03 conv=1 it=29 relM=1.21e-03 tail_sdir_mean=0.158253 tail_sdir_sd=0.000621 tail_smr_mean=0.149665 tail_smr_sd=0.001047 tail_p_mean=0.370152 tail_p_sd=0.001732
+seed=271828 mode=SH phi=6.0 v0=0.01 conv=1 it=76 relM=1.26e-03 tail_sdir_mean=0.099610 tail_sdir_sd=0.000289 tail_smr_mean=0.090728 tail_smr_sd=0.000529 tail_p_mean=0.259746 tail_p_sd=0.000656
+seed=271828 mode=SH phi=6.0 v0=0.003 conv=0 it=120 relM=8.38e-03 tail_sdir_mean=0.061392 tail_sdir_sd=0.000720 tail_smr_mean=0.055572 tail_smr_sd=0.000902 tail_p_mean=0.181530 tail_p_sd=0.000540
+seed=271828 mode=RF phi=8.0 v0=0.1 conv=0 it=120 relM=1.05e-02 tail_sdir_mean=0.390843 tail_sdir_sd=0.005971 tail_smr_mean=0.380690 tail_smr_sd=0.001999 tail_p_mean=0.997331 tail_p_sd=0.005301
+seed=271828 mode=RF phi=8.0 v0=0.03 conv=1 it=21 relM=1.49e-03 tail_sdir_mean=0.255418 tail_sdir_sd=0.001691 tail_smr_mean=0.245524 tail_smr_sd=0.001654 tail_p_mean=0.757397 tail_p_sd=0.003978
+seed=271828 mode=RF phi=8.0 v0=0.01 conv=0 it=120 relM=7.17e-03 tail_sdir_mean=0.162379 tail_sdir_sd=0.002846 tail_smr_mean=0.153400 tail_smr_sd=0.001015 tail_p_mean=0.621453 tail_p_sd=0.000878
+seed=271828 mode=RF phi=8.0 v0=0.003 conv=1 it=53 relM=1.34e-03 tail_sdir_mean=0.117782 tail_sdir_sd=0.000517 tail_smr_mean=0.108469 tail_smr_sd=0.000366 tail_p_mean=0.505946 tail_p_sd=0.001068
+seed=271828 mode=SH phi=8.0 v0=0.1 conv=1 it=24 relM=1.16e-03 tail_sdir_mean=0.339340 tail_sdir_sd=0.001742 tail_smr_mean=0.347998 tail_smr_sd=0.003668 tail_p_mean=0.930475 tail_p_sd=0.002308
+seed=271828 mode=SH phi=8.0 v0=0.03 conv=1 it=21 relM=1.41e-03 tail_sdir_mean=0.228098 tail_sdir_sd=0.003458 tail_smr_mean=0.230234 tail_smr_sd=0.002193 tail_p_mean=0.721804 tail_p_sd=0.004469
+seed=271828 mode=SH phi=8.0 v0=0.01 conv=1 it=49 relM=1.43e-03 tail_sdir_mean=0.162745 tail_sdir_sd=0.000452 tail_smr_mean=0.160532 tail_smr_sd=0.000495 tail_p_mean=0.560960 tail_p_sd=0.001169
+seed=271828 mode=SH phi=8.0 v0=0.003 conv=1 it=71 relM=1.46e-03 tail_sdir_mean=0.096899 tail_sdir_sd=0.000984 tail_smr_mean=0.096948 tail_smr_sd=0.001800 tail_p_mean=0.504633 tail_p_sd=0.000505
+seed=271828 mode=RF phi=20.0 v0=0.001 conv=1 it=79 relM=1.32e-03 tail_sdir_mean=0.439514 tail_sdir_sd=0.000767 tail_smr_mean=0.329554 tail_smr_sd=0.001397 tail_p_mean=3.541436 tail_p_sd=0.003682
+seed=271828 mode=RF phi=20.0 v0=0.0003 conv=1 it=68 relM=1.42e-03 tail_sdir_mean=0.396950 tail_sdir_sd=0.001211 tail_smr_mean=0.270066 tail_smr_sd=0.001598 tail_p_mean=3.405657 tail_p_sd=0.004625
+seed=271828 mode=RF phi=5.0 v0=0.001 conv=0 it=120 relM=1.32e-03 tail_sdir_mean=0.020514 tail_sdir_sd=0.000113 tail_smr_mean=0.019024 tail_smr_sd=0.000286 tail_p_mean=0.050909 tail_p_sd=0.000061
+seed=271828 mode=SH phi=5.0 v0=0.001 conv=1 it=110 relM=1.32e-03 tail_sdir_mean=0.019669 tail_sdir_sd=0.000160 tail_smr_mean=0.017552 tail_smr_sd=0.000331 tail_p_mean=0.048511 tail_p_sd=0.000129
+seed=271828 mode=RF phi=4.0 v0=0.001 conv=0 it=120 relM=3.07e-03 tail_sdir_mean=0.007083 tail_sdir_sd=0.000042 tail_smr_mean=0.007038 tail_smr_sd=0.000154 tail_p_mean=0.012890 tail_p_sd=0.000033
+seed=161803 mode=RF phi=10.0 v0=0.1 conv=1 it=16 relM=1.26e-03 tail_sdir_mean=0.496168 tail_sdir_sd=0.002173 tail_smr_mean=0.479926 tail_smr_sd=0.002664 tail_p_mean=1.485271 tail_p_sd=0.001251
+seed=161803 mode=RF phi=10.0 v0=0.03 conv=1 it=33 relM=1.46e-03 tail_sdir_mean=0.341629 tail_sdir_sd=0.002102 tail_smr_mean=0.312706 tail_smr_sd=0.001298 tail_p_mean=1.185356 tail_p_sd=0.002691
+seed=161803 mode=RF phi=10.0 v0=0.01 conv=1 it=28 relM=1.27e-03 tail_sdir_mean=0.243070 tail_sdir_sd=0.001391 tail_smr_mean=0.227827 tail_smr_sd=0.001121 tail_p_mean=1.019744 tail_p_sd=0.002255
+seed=161803 mode=RF phi=10.0 v0=0.003 conv=0 it=120 relM=4.41e-03 tail_sdir_mean=0.182359 tail_sdir_sd=0.000664 tail_smr_mean=0.158053 tail_smr_sd=0.001358 tail_p_mean=0.889346 tail_p_sd=0.000427
+seed=161803 mode=RF phi=10.0 v0=0.001 conv=1 it=79 relM=1.49e-03 tail_sdir_mean=0.110043 tail_sdir_sd=0.000713 tail_smr_mean=0.115930 tail_smr_sd=0.000767 tail_p_mean=0.818953 tail_p_sd=0.000258
+seed=161803 mode=SH phi=10.0 v0=0.1 conv=0 it=120 relM=1.17e-02 tail_sdir_mean=0.383543 tail_sdir_sd=0.001356 tail_smr_mean=0.418872 tail_smr_sd=0.001861 tail_p_mean=1.410214 tail_p_sd=0.001808
+seed=161803 mode=SH phi=10.0 v0=0.03 conv=1 it=21 relM=1.38e-03 tail_sdir_mean=0.272477 tail_sdir_sd=0.001461 tail_smr_mean=0.301763 tail_smr_sd=0.001527 tail_p_mean=1.159901 tail_p_sd=0.001186
+seed=161803 mode=SH phi=10.0 v0=0.01 conv=1 it=84 relM=1.16e-03 tail_sdir_mean=0.200049 tail_sdir_sd=0.001214 tail_smr_mean=0.231115 tail_smr_sd=0.001614 tail_p_mean=1.005416 tail_p_sd=0.002749
+seed=161803 mode=SH phi=10.0 v0=0.003 conv=1 it=87 relM=1.44e-03 tail_sdir_mean=0.145831 tail_sdir_sd=0.000772 tail_smr_mean=0.170217 tail_smr_sd=0.001203 tail_p_mean=0.901798 tail_p_sd=0.001693
+seed=161803 mode=SH phi=10.0 v0=0.001 conv=1 it=117 relM=1.40e-03 tail_sdir_mean=0.123831 tail_sdir_sd=0.000461 tail_smr_mean=0.109568 tail_smr_sd=0.000595 tail_p_mean=0.833436 tail_p_sd=0.001325
+seed=161803 mode=RF phi=14.0 v0=0.1 conv=0 it=120 relM=3.52e-03 tail_sdir_mean=0.653964 tail_sdir_sd=0.000780 tail_smr_mean=0.656012 tail_smr_sd=0.001247 tail_p_mean=2.537656 tail_p_sd=0.001133
+seed=161803 mode=RF phi=14.0 v0=0.03 conv=1 it=25 relM=1.32e-03 tail_sdir_mean=0.472252 tail_sdir_sd=0.002946 tail_smr_mean=0.450882 tail_smr_sd=0.002329 tail_p_mean=2.228830 tail_p_sd=0.003875
+seed=161803 mode=RF phi=14.0 v0=0.01 conv=0 it=120 relM=2.73e-03 tail_sdir_mean=0.354261 tail_sdir_sd=0.004940 tail_smr_mean=0.324321 tail_smr_sd=0.002191 tail_p_mean=2.025781 tail_p_sd=0.002676
+seed=161803 mode=RF phi=14.0 v0=0.003 conv=1 it=41 relM=1.29e-03 tail_sdir_mean=0.261272 tail_sdir_sd=0.001168 tail_smr_mean=0.255808 tail_smr_sd=0.000974 tail_p_mean=1.879554 tail_p_sd=0.004240
+seed=161803 mode=SH phi=14.0 v0=0.1 conv=1 it=29 relM=1.28e-03 tail_sdir_mean=0.623734 tail_sdir_sd=0.003318 tail_smr_mean=0.560026 tail_smr_sd=0.005091 tail_p_mean=2.495396 tail_p_sd=0.002565
+seed=161803 mode=SH phi=14.0 v0=0.03 conv=0 it=120 relM=5.61e-03 tail_sdir_mean=0.448580 tail_sdir_sd=0.006247 tail_smr_mean=0.431059 tail_smr_sd=0.002894 tail_p_mean=2.208390 tail_p_sd=0.006883
+seed=161803 mode=SH phi=14.0 v0=0.01 conv=1 it=39 relM=1.31e-03 tail_sdir_mean=0.364927 tail_sdir_sd=0.001108 tail_smr_mean=0.338734 tail_smr_sd=0.001951 tail_p_mean=2.021351 tail_p_sd=0.001889
+seed=161803 mode=SH phi=14.0 v0=0.003 conv=1 it=96 relM=1.42e-03 tail_sdir_mean=0.264220 tail_sdir_sd=0.002105 tail_smr_mean=0.216388 tail_smr_sd=0.002776 tail_p_mean=1.890105 tail_p_sd=0.001731
+seed=161803 mode=RF phi=20.0 v0=0.1 conv=1 it=18 relM=1.41e-03 tail_sdir_mean=0.874587 tail_sdir_sd=0.002593 tail_smr_mean=0.893407 tail_smr_sd=0.004727 tail_p_mean=4.375564 tail_p_sd=0.007259
+seed=161803 mode=RF phi=20.0 v0=0.03 conv=1 it=48 relM=1.49e-03 tail_sdir_mean=0.664419 tail_sdir_sd=0.003134 tail_smr_mean=0.584446 tail_smr_sd=0.002209 tail_p_mean=3.985263 tail_p_sd=0.004381
+seed=161803 mode=RF phi=20.0 v0=0.01 conv=1 it=65 relM=1.35e-03 tail_sdir_mean=0.476278 tail_sdir_sd=0.011031 tail_smr_mean=0.428802 tail_smr_sd=0.003704 tail_p_mean=3.772914 tail_p_sd=0.002144
+seed=161803 mode=RF phi=20.0 v0=0.003 conv=1 it=58 relM=1.47e-03 tail_sdir_mean=0.346940 tail_sdir_sd=0.001663 tail_smr_mean=0.292101 tail_smr_sd=0.003238 tail_p_mean=3.635209 tail_p_sd=0.002172
+seed=161803 mode=SH phi=20.0 v0=0.1 conv=1 it=24 relM=1.08e-03 tail_sdir_mean=0.865533 tail_sdir_sd=0.006009 tail_smr_mean=0.753856 tail_smr_sd=0.007515 tail_p_mean=4.307552 tail_p_sd=0.003630
+seed=161803 mode=SH phi=20.0 v0=0.03 conv=1 it=32 relM=1.43e-03 tail_sdir_mean=0.686810 tail_sdir_sd=0.002151 tail_smr_mean=0.577385 tail_smr_sd=0.002551 tail_p_mean=3.969450 tail_p_sd=0.001090
+seed=161803 mode=SH phi=20.0 v0=0.01 conv=1 it=53 relM=1.31e-03 tail_sdir_mean=0.531459 tail_sdir_sd=0.003838 tail_smr_mean=0.426441 tail_smr_sd=0.005855 tail_p_mean=3.751519 tail_p_sd=0.005139
+seed=161803 mode=SH phi=20.0 v0=0.003 conv=0 it=120 relM=2.70e-03 tail_sdir_mean=0.407273 tail_sdir_sd=0.009941 tail_smr_mean=0.311003 tail_smr_sd=0.002379 tail_p_mean=3.623996 tail_p_sd=0.000764
+seed=161803 mode=RF phi=2.0 v0=0.1 conv=1 it=20 relM=1.50e-03 tail_sdir_mean=0.067008 tail_sdir_sd=0.000107 tail_smr_mean=0.067094 tail_smr_sd=0.000321 tail_p_mean=0.080196 tail_p_sd=0.000261
+seed=161803 mode=RF phi=2.0 v0=0.03 conv=1 it=15 relM=1.33e-03 tail_sdir_mean=0.025151 tail_sdir_sd=0.000057 tail_smr_mean=0.024869 tail_smr_sd=0.000163 tail_p_mean=0.028615 tail_p_sd=0.000061
+seed=161803 mode=RF phi=2.0 v0=0.01 conv=1 it=28 relM=1.45e-03 tail_sdir_mean=0.009216 tail_sdir_sd=0.000014 tail_smr_mean=0.009169 tail_smr_sd=0.000106 tail_p_mean=0.010259 tail_p_sd=0.000012
+seed=161803 mode=RF phi=2.0 v0=0.003 conv=1 it=82 relM=9.47e-04 tail_sdir_mean=0.002811 tail_sdir_sd=0.000010 tail_smr_mean=0.002694 tail_smr_sd=0.000041 tail_p_mean=0.003090 tail_p_sd=0.000012
+seed=161803 mode=SH phi=2.0 v0=0.1 conv=1 it=17 relM=1.13e-03 tail_sdir_mean=0.055850 tail_sdir_sd=0.000118 tail_smr_mean=0.060035 tail_smr_sd=0.000437 tail_p_mean=0.066447 tail_p_sd=0.000256
+seed=161803 mode=SH phi=2.0 v0=0.03 conv=1 it=15 relM=1.36e-03 tail_sdir_mean=0.021581 tail_sdir_sd=0.000136 tail_smr_mean=0.023269 tail_smr_sd=0.000177 tail_p_mean=0.023432 tail_p_sd=0.000058
+seed=161803 mode=SH phi=2.0 v0=0.01 conv=0 it=120 relM=6.38e-03 tail_sdir_mean=0.007939 tail_sdir_sd=0.000025 tail_smr_mean=0.008451 tail_smr_sd=0.000103 tail_p_mean=0.008138 tail_p_sd=0.000032
+seed=161803 mode=SH phi=2.0 v0=0.003 conv=0 it=120 relM=4.15e-03 tail_sdir_mean=0.002454 tail_sdir_sd=0.000013 tail_smr_mean=0.002549 tail_smr_sd=0.000052 tail_p_mean=0.002523 tail_p_sd=0.000011
+seed=161803 mode=RF phi=3.0 v0=0.1 conv=1 it=14 relM=1.37e-03 tail_sdir_mean=0.114736 tail_sdir_sd=0.000185 tail_smr_mean=0.113521 tail_smr_sd=0.000461 tail_p_mean=0.162855 tail_p_sd=0.000242
+seed=161803 mode=RF phi=3.0 v0=0.03 conv=1 it=33 relM=1.40e-03 tail_sdir_mean=0.049795 tail_sdir_sd=0.000186 tail_smr_mean=0.049190 tail_smr_sd=0.000252 tail_p_mean=0.069077 tail_p_sd=0.000224
+seed=161803 mode=RF phi=3.0 v0=0.01 conv=1 it=24 relM=1.01e-03 tail_sdir_mean=0.020503 tail_sdir_sd=0.000086 tail_smr_mean=0.019806 tail_smr_sd=0.000136 tail_p_mean=0.028430 tail_p_sd=0.000099
+seed=161803 mode=RF phi=3.0 v0=0.003 conv=1 it=85 relM=1.38e-03 tail_sdir_mean=0.007034 tail_sdir_sd=0.000010 tail_smr_mean=0.006981 tail_smr_sd=0.000066 tail_p_mean=0.009851 tail_p_sd=0.000010
+seed=161803 mode=SH phi=3.0 v0=0.1 conv=1 it=19 relM=5.88e-04 tail_sdir_mean=0.094424 tail_sdir_sd=0.000118 tail_smr_mean=0.101361 tail_smr_sd=0.000452 tail_p_mean=0.137457 tail_p_sd=0.000672
+seed=161803 mode=SH phi=3.0 v0=0.03 conv=0 it=120 relM=3.86e-03 tail_sdir_mean=0.042314 tail_sdir_sd=0.000078 tail_smr_mean=0.045829 tail_smr_sd=0.000296 tail_p_mean=0.057957 tail_p_sd=0.000081
+seed=161803 mode=SH phi=3.0 v0=0.01 conv=1 it=27 relM=9.69e-04 tail_sdir_mean=0.017151 tail_sdir_sd=0.000040 tail_smr_mean=0.018481 tail_smr_sd=0.000103 tail_p_mean=0.023261 tail_p_sd=0.000133
+seed=161803 mode=SH phi=3.0 v0=0.003 conv=1 it=83 relM=1.25e-03 tail_sdir_mean=0.005921 tail_sdir_sd=0.000017 tail_smr_mean=0.006448 tail_smr_sd=0.000120 tail_p_mean=0.007877 tail_p_sd=0.000013
+seed=161803 mode=RF phi=4.0 v0=0.1 conv=1 it=16 relM=1.27e-03 tail_sdir_mean=0.168250 tail_sdir_sd=0.000372 tail_smr_mean=0.165457 tail_smr_sd=0.000581 tail_p_mean=0.277031 tail_p_sd=0.000351
+seed=161803 mode=RF phi=4.0 v0=0.03 conv=1 it=29 relM=1.37e-03 tail_sdir_mean=0.082944 tail_sdir_sd=0.000150 tail_smr_mean=0.080405 tail_smr_sd=0.000322 tail_p_mean=0.140779 tail_p_sd=0.000667
+seed=161803 mode=RF phi=4.0 v0=0.01 conv=1 it=24 relM=1.26e-03 tail_sdir_mean=0.041610 tail_sdir_sd=0.000118 tail_smr_mean=0.040999 tail_smr_sd=0.000288 tail_p_mean=0.072421 tail_p_sd=0.000056
+seed=161803 mode=RF phi=4.0 v0=0.003 conv=1 it=51 relM=1.15e-03 tail_sdir_mean=0.017386 tail_sdir_sd=0.000089 tail_smr_mean=0.016808 tail_smr_sd=0.000280 tail_p_mean=0.031311 tail_p_sd=0.000065
+seed=161803 mode=SH phi=4.0 v0=0.1 conv=1 it=16 relM=1.20e-03 tail_sdir_mean=0.137647 tail_sdir_sd=0.000256 tail_smr_mean=0.148742 tail_smr_sd=0.001006 tail_p_mean=0.243779 tail_p_sd=0.000296
+seed=161803 mode=SH phi=4.0 v0=0.03 conv=0 it=120 relM=2.42e-03 tail_sdir_mean=0.069993 tail_sdir_sd=0.000137 tail_smr_mean=0.075098 tail_smr_sd=0.000682 tail_p_mean=0.120304 tail_p_sd=0.000058
+seed=161803 mode=SH phi=4.0 v0=0.01 conv=1 it=24 relM=1.17e-03 tail_sdir_mean=0.033961 tail_sdir_sd=0.000061 tail_smr_mean=0.036606 tail_smr_sd=0.000189 tail_p_mean=0.060973 tail_p_sd=0.000130
+seed=161803 mode=SH phi=4.0 v0=0.003 conv=1 it=68 relM=1.32e-03 tail_sdir_mean=0.014115 tail_sdir_sd=0.000046 tail_smr_mean=0.015381 tail_smr_sd=0.000186 tail_p_mean=0.025963 tail_p_sd=0.000069
+seed=161803 mode=RF phi=5.0 v0=0.1 conv=1 it=15 relM=1.28e-03 tail_sdir_mean=0.227231 tail_sdir_sd=0.000305 tail_smr_mean=0.220151 tail_smr_sd=0.000708 tail_p_mean=0.422482 tail_p_sd=0.001688
+seed=161803 mode=RF phi=5.0 v0=0.03 conv=1 it=26 relM=1.45e-03 tail_sdir_mean=0.124851 tail_sdir_sd=0.000403 tail_smr_mean=0.121128 tail_smr_sd=0.000757 tail_p_mean=0.247169 tail_p_sd=0.000234
+seed=161803 mode=RF phi=5.0 v0=0.01 conv=1 it=38 relM=1.49e-03 tail_sdir_mean=0.072674 tail_sdir_sd=0.000072 tail_smr_mean=0.070012 tail_smr_sd=0.000336 tail_p_mean=0.153409 tail_p_sd=0.000422
+seed=161803 mode=RF phi=5.0 v0=0.003 conv=1 it=50 relM=1.24e-03 tail_sdir_mean=0.036232 tail_sdir_sd=0.000067 tail_smr_mean=0.034587 tail_smr_sd=0.000354 tail_p_mean=0.085028 tail_p_sd=0.000265
+seed=161803 mode=SH phi=5.0 v0=0.1 conv=0 it=120 relM=7.66e-03 tail_sdir_mean=0.182549 tail_sdir_sd=0.000443 tail_smr_mean=0.200567 tail_smr_sd=0.000555 tail_p_mean=0.382382 tail_p_sd=0.001207
+seed=161803 mode=SH phi=5.0 v0=0.03 conv=1 it=22 relM=1.37e-03 tail_sdir_mean=0.103099 tail_sdir_sd=0.000598 tail_smr_mean=0.114918 tail_smr_sd=0.000825 tail_p_mean=0.223018 tail_p_sd=0.000940
+seed=161803 mode=SH phi=5.0 v0=0.01 conv=1 it=51 relM=1.42e-03 tail_sdir_mean=0.058133 tail_sdir_sd=0.000026 tail_smr_mean=0.061806 tail_smr_sd=0.000245 tail_p_mean=0.134932 tail_p_sd=0.000358
+seed=161803 mode=SH phi=5.0 v0=0.003 conv=1 it=23 relM=1.33e-03 tail_sdir_mean=0.030121 tail_sdir_sd=0.000079 tail_smr_mean=0.032881 tail_smr_sd=0.000355 tail_p_mean=0.075664 tail_p_sd=0.000121
+seed=161803 mode=RF phi=6.0 v0=0.1 conv=1 it=30 relM=1.44e-03 tail_sdir_mean=0.283686 tail_sdir_sd=0.000809 tail_smr_mean=0.272334 tail_smr_sd=0.001945 tail_p_mean=0.597375 tail_p_sd=0.000697
+seed=161803 mode=RF phi=6.0 v0=0.03 conv=1 it=12 relM=1.32e-03 tail_sdir_mean=0.168477 tail_sdir_sd=0.000869 tail_smr_mean=0.160499 tail_smr_sd=0.000910 tail_p_mean=0.383985 tail_p_sd=0.000369
+seed=161803 mode=RF phi=6.0 v0=0.01 conv=0 it=120 relM=1.90e-03 tail_sdir_mean=0.104578 tail_sdir_sd=0.000165 tail_smr_mean=0.097659 tail_smr_sd=0.000156 tail_p_mean=0.272002 tail_p_sd=0.000059
+seed=161803 mode=RF phi=6.0 v0=0.003 conv=1 it=31 relM=1.32e-03 tail_sdir_mean=0.064768 tail_sdir_sd=0.000818 tail_smr_mean=0.058878 tail_smr_sd=0.000779 tail_p_mean=0.188156 tail_p_sd=0.001043
+seed=161803 mode=SH phi=6.0 v0=0.1 conv=1 it=25 relM=1.21e-03 tail_sdir_mean=0.226493 tail_sdir_sd=0.000859 tail_smr_mean=0.248773 tail_smr_sd=0.000833 tail_p_mean=0.547152 tail_p_sd=0.002484
+seed=161803 mode=SH phi=6.0 v0=0.03 conv=1 it=31 relM=1.44e-03 tail_sdir_mean=0.137682 tail_sdir_sd=0.000071 tail_smr_mean=0.153094 tail_smr_sd=0.000190 tail_p_mean=0.362274 tail_p_sd=0.001077
+seed=161803 mode=SH phi=6.0 v0=0.01 conv=1 it=39 relM=1.47e-03 tail_sdir_mean=0.089207 tail_sdir_sd=0.000298 tail_smr_mean=0.096209 tail_smr_sd=0.000391 tail_p_mean=0.255453 tail_p_sd=0.000421
+seed=161803 mode=SH phi=6.0 v0=0.003 conv=0 it=120 relM=7.16e-03 tail_sdir_mean=0.056802 tail_sdir_sd=0.000300 tail_smr_mean=0.063430 tail_smr_sd=0.001048 tail_p_mean=0.176311 tail_p_sd=0.001765
+seed=161803 mode=RF phi=8.0 v0=0.1 conv=1 it=12 relM=1.35e-03 tail_sdir_mean=0.378129 tail_sdir_sd=0.002699 tail_smr_mean=0.382871 tail_smr_sd=0.001904 tail_p_mean=0.995452 tail_p_sd=0.003060
+seed=161803 mode=RF phi=8.0 v0=0.03 conv=1 it=39 relM=1.48e-03 tail_sdir_mean=0.242629 tail_sdir_sd=0.000926 tail_smr_mean=0.240383 tail_smr_sd=0.000927 tail_p_mean=0.757641 tail_p_sd=0.001267
+seed=161803 mode=RF phi=8.0 v0=0.01 conv=1 it=103 relM=1.20e-03 tail_sdir_mean=0.178228 tail_sdir_sd=0.001354 tail_smr_mean=0.177263 tail_smr_sd=0.001698 tail_p_mean=0.608328 tail_p_sd=0.000888
+seed=161803 mode=RF phi=8.0 v0=0.003 conv=1 it=33 relM=1.37e-03 tail_sdir_mean=0.116399 tail_sdir_sd=0.000774 tail_smr_mean=0.118238 tail_smr_sd=0.000603 tail_p_mean=0.501752 tail_p_sd=0.000887
+seed=161803 mode=SH phi=8.0 v0=0.1 conv=1 it=13 relM=1.29e-03 tail_sdir_mean=0.344835 tail_sdir_sd=0.002751 tail_smr_mean=0.325546 tail_smr_sd=0.002443 tail_p_mean=0.961702 tail_p_sd=0.001713
+seed=161803 mode=SH phi=8.0 v0=0.03 conv=0 it=120 relM=8.33e-03 tail_sdir_mean=0.232444 tail_sdir_sd=0.002111 tail_smr_mean=0.236032 tail_smr_sd=0.001341 tail_p_mean=0.733094 tail_p_sd=0.002095
+seed=161803 mode=SH phi=8.0 v0=0.01 conv=1 it=31 relM=1.46e-03 tail_sdir_mean=0.161929 tail_sdir_sd=0.001490 tail_smr_mean=0.159388 tail_smr_sd=0.001281 tail_p_mean=0.585554 tail_p_sd=0.002201
+seed=161803 mode=SH phi=8.0 v0=0.003 conv=1 it=73 relM=1.42e-03 tail_sdir_mean=0.116528 tail_sdir_sd=0.000871 tail_smr_mean=0.109005 tail_smr_sd=0.000782 tail_p_mean=0.503543 tail_p_sd=0.000469
+seed=161803 mode=RF phi=20.0 v0=0.001 conv=1 it=43 relM=1.34e-03 tail_sdir_mean=0.369132 tail_sdir_sd=0.002084 tail_smr_mean=0.316780 tail_smr_sd=0.002073 tail_p_mean=3.522325 tail_p_sd=0.008845
+seed=161803 mode=RF phi=20.0 v0=0.0003 conv=1 it=44 relM=1.37e-03 tail_sdir_mean=0.251059 tail_sdir_sd=0.001432 tail_smr_mean=0.182812 tail_smr_sd=0.001342 tail_p_mean=3.459781 tail_p_sd=0.001617
+seed=161803 mode=RF phi=5.0 v0=0.001 conv=1 it=53 relM=1.34e-03 tail_sdir_mean=0.019740 tail_sdir_sd=0.000063 tail_smr_mean=0.018541 tail_smr_sd=0.000222 tail_p_mean=0.046659 tail_p_sd=0.000102
+seed=161803 mode=SH phi=5.0 v0=0.001 conv=1 it=90 relM=1.33e-03 tail_sdir_mean=0.016227 tail_sdir_sd=0.000051 tail_smr_mean=0.018076 tail_smr_sd=0.000119 tail_p_mean=0.044841 tail_p_sd=0.000088
+seed=161803 mode=RF phi=4.0 v0=0.001 conv=1 it=85 relM=1.39e-03 tail_sdir_mean=0.006810 tail_sdir_sd=0.000045 tail_smr_mean=0.006465 tail_smr_sd=0.000146 tail_p_mean=0.011993 tail_p_sd=0.000048
+seed=indep5 pt_seed=500001 mode=RF phi=10.0 v0=0.1 conv=1 it=19 relM=1.07e-03 tail_sdir_mean=0.474019 tail_sdir_sd=0.003453 tail_smr_mean=0.484415 tail_smr_sd=0.002450 tail_p_mean=1.450284 tail_p_sd=0.005618
+seed=indep5 pt_seed=501010 mode=RF phi=10.0 v0=0.03 conv=1 it=36 relM=1.31e-03 tail_sdir_mean=0.333866 tail_sdir_sd=0.000684 tail_smr_mean=0.331185 tail_smr_sd=0.001059 tail_p_mean=1.165226 tail_p_sd=0.001504
+seed=indep5 pt_seed=502019 mode=RF phi=10.0 v0=0.01 conv=1 it=65 relM=1.22e-03 tail_sdir_mean=0.260568 tail_sdir_sd=0.000724 tail_smr_mean=0.239427 tail_smr_sd=0.000558 tail_p_mean=1.031662 tail_p_sd=0.002564
+seed=indep5 pt_seed=503028 mode=RF phi=10.0 v0=0.003 conv=1 it=38 relM=1.11e-03 tail_sdir_mean=0.171468 tail_sdir_sd=0.001749 tail_smr_mean=0.163094 tail_smr_sd=0.000504 tail_p_mean=0.914928 tail_p_sd=0.001218
+seed=indep5 pt_seed=504037 mode=RF phi=10.0 v0=0.001 conv=1 it=34 relM=1.46e-03 tail_sdir_mean=0.131096 tail_sdir_sd=0.000414 tail_smr_mean=0.121039 tail_smr_sd=0.000623 tail_p_mean=0.841048 tail_p_sd=0.000364
+seed=indep5 pt_seed=505046 mode=SH phi=10.0 v0=0.1 conv=1 it=23 relM=1.37e-03 tail_sdir_mean=0.436625 tail_sdir_sd=0.001665 tail_smr_mean=0.417288 tail_smr_sd=0.002275 tail_p_mean=1.414327 tail_p_sd=0.001853
+seed=indep5 pt_seed=506055 mode=SH phi=10.0 v0=0.03 conv=0 it=110 relM=8.65e-03 tail_sdir_mean=0.286589 tail_sdir_sd=0.003145 tail_smr_mean=0.286263 tail_smr_sd=0.002050 tail_p_mean=1.149303 tail_p_sd=0.003405
+seed=indep5 pt_seed=507064 mode=SH phi=10.0 v0=0.01 conv=0 it=110 relM=9.62e-03 tail_sdir_mean=0.215196 tail_sdir_sd=0.003235 tail_smr_mean=0.216609 tail_smr_sd=0.001879 tail_p_mean=1.001090 tail_p_sd=0.001547
+seed=indep5 pt_seed=508073 mode=SH phi=10.0 v0=0.003 conv=0 it=110 relM=5.32e-03 tail_sdir_mean=0.153533 tail_sdir_sd=0.000799 tail_smr_mean=0.155635 tail_smr_sd=0.001521 tail_p_mean=0.890112 tail_p_sd=0.003422
+seed=indep5 pt_seed=509082 mode=SH phi=10.0 v0=0.001 conv=1 it=69 relM=1.37e-03 tail_sdir_mean=0.115350 tail_sdir_sd=0.000704 tail_smr_mean=0.128855 tail_smr_sd=0.001162 tail_p_mean=0.773344 tail_p_sd=0.001315
+seed=indep5 pt_seed=510091 mode=RF phi=14.0 v0=0.1 conv=1 it=17 relM=1.27e-03 tail_sdir_mean=0.665385 tail_sdir_sd=0.009258 tail_smr_mean=0.669693 tail_smr_sd=0.003952 tail_p_mean=2.565048 tail_p_sd=0.003315
+seed=indep5 pt_seed=511100 mode=RF phi=14.0 v0=0.03 conv=0 it=110 relM=3.83e-03 tail_sdir_mean=0.484891 tail_sdir_sd=0.001102 tail_smr_mean=0.471624 tail_smr_sd=0.002963 tail_p_mean=2.224582 tail_p_sd=0.007134
+seed=indep5 pt_seed=512109 mode=RF phi=14.0 v0=0.01 conv=1 it=39 relM=1.32e-03 tail_sdir_mean=0.349963 tail_sdir_sd=0.001536 tail_smr_mean=0.345616 tail_smr_sd=0.001984 tail_p_mean=2.040693 tail_p_sd=0.000978
+seed=indep5 pt_seed=513118 mode=RF phi=14.0 v0=0.003 conv=0 it=110 relM=3.36e-03 tail_sdir_mean=0.303596 tail_sdir_sd=0.003081 tail_smr_mean=0.308280 tail_smr_sd=0.001330 tail_p_mean=1.876948 tail_p_sd=0.003564
+seed=indep5 pt_seed=514127 mode=SH phi=14.0 v0=0.1 conv=0 it=110 relM=6.56e-03 tail_sdir_mean=0.517409 tail_sdir_sd=0.003114 tail_smr_mean=0.574280 tail_smr_sd=0.005308 tail_p_mean=2.449177 tail_p_sd=0.008382
+seed=indep5 pt_seed=515136 mode=SH phi=14.0 v0=0.03 conv=0 it=110 relM=4.03e-03 tail_sdir_mean=0.494216 tail_sdir_sd=0.000522 tail_smr_mean=0.438626 tail_smr_sd=0.001748 tail_p_mean=2.184574 tail_p_sd=0.004393
+seed=indep5 pt_seed=516145 mode=SH phi=14.0 v0=0.01 conv=1 it=23 relM=1.43e-03 tail_sdir_mean=0.354720 tail_sdir_sd=0.002933 tail_smr_mean=0.308862 tail_smr_sd=0.007701 tail_p_mean=2.034888 tail_p_sd=0.003431
+seed=indep5 pt_seed=517154 mode=SH phi=14.0 v0=0.003 conv=1 it=48 relM=1.36e-03 tail_sdir_mean=0.275900 tail_sdir_sd=0.000475 tail_smr_mean=0.270991 tail_smr_sd=0.001019 tail_p_mean=1.856434 tail_p_sd=0.003215
+seed=indep5 pt_seed=518163 mode=RF phi=20.0 v0=0.1 conv=1 it=27 relM=1.48e-03 tail_sdir_mean=0.874640 tail_sdir_sd=0.006171 tail_smr_mean=0.854777 tail_smr_sd=0.006183 tail_p_mean=4.434720 tail_p_sd=0.002823
+seed=indep5 pt_seed=519172 mode=RF phi=20.0 v0=0.03 conv=1 it=70 relM=1.38e-03 tail_sdir_mean=0.659962 tail_sdir_sd=0.004266 tail_smr_mean=0.642376 tail_smr_sd=0.004643 tail_p_mean=3.981362 tail_p_sd=0.010914
+seed=indep5 pt_seed=520181 mode=RF phi=20.0 v0=0.01 conv=1 it=54 relM=1.13e-03 tail_sdir_mean=0.547989 tail_sdir_sd=0.007547 tail_smr_mean=0.470488 tail_smr_sd=0.005888 tail_p_mean=3.810259 tail_p_sd=0.004927
+seed=indep5 pt_seed=521190 mode=RF phi=20.0 v0=0.003 conv=1 it=41 relM=1.20e-03 tail_sdir_mean=0.393051 tail_sdir_sd=0.003051 tail_smr_mean=0.464320 tail_smr_sd=0.003497 tail_p_mean=3.609554 tail_p_sd=0.005748
+seed=indep5 pt_seed=522199 mode=SH phi=20.0 v0=0.1 conv=1 it=21 relM=1.47e-03 tail_sdir_mean=0.690413 tail_sdir_sd=0.003888 tail_smr_mean=0.789326 tail_smr_sd=0.006405 tail_p_mean=4.217666 tail_p_sd=0.002926
+seed=indep5 pt_seed=523208 mode=SH phi=20.0 v0=0.03 conv=1 it=36 relM=1.42e-03 tail_sdir_mean=0.561622 tail_sdir_sd=0.000533 tail_smr_mean=0.574686 tail_smr_sd=0.002499 tail_p_mean=3.895691 tail_p_sd=0.007502
+seed=indep5 pt_seed=524217 mode=SH phi=20.0 v0=0.01 conv=1 it=35 relM=1.43e-03 tail_sdir_mean=0.489930 tail_sdir_sd=0.001428 tail_smr_mean=0.453273 tail_smr_sd=0.001135 tail_p_mean=3.731480 tail_p_sd=0.004773
+seed=indep5 pt_seed=525226 mode=SH phi=20.0 v0=0.003 conv=0 it=110 relM=8.21e-03 tail_sdir_mean=0.332813 tail_sdir_sd=0.012305 tail_smr_mean=0.304629 tail_smr_sd=0.012999 tail_p_mean=3.612080 tail_p_sd=0.002073
+seed=indep5 pt_seed=526235 mode=RF phi=2.0 v0=0.1 conv=1 it=13 relM=1.26e-03 tail_sdir_mean=0.065258 tail_sdir_sd=0.000086 tail_smr_mean=0.064796 tail_smr_sd=0.000197 tail_p_mean=0.078583 tail_p_sd=0.000166
+seed=indep5 pt_seed=527244 mode=RF phi=2.0 v0=0.03 conv=1 it=19 relM=1.48e-03 tail_sdir_mean=0.025427 tail_sdir_sd=0.000049 tail_smr_mean=0.024276 tail_smr_sd=0.000142 tail_p_mean=0.028006 tail_p_sd=0.000093
+seed=indep5 pt_seed=528253 mode=RF phi=2.0 v0=0.01 conv=1 it=29 relM=1.45e-03 tail_sdir_mean=0.009454 tail_sdir_sd=0.000027 tail_smr_mean=0.009480 tail_smr_sd=0.000105 tail_p_mean=0.010695 tail_p_sd=0.000030
+seed=indep5 pt_seed=529262 mode=RF phi=2.0 v0=0.003 conv=1 it=29 relM=6.65e-04 tail_sdir_mean=0.002759 tail_sdir_sd=0.000008 tail_smr_mean=0.002878 tail_smr_sd=0.000059 tail_p_mean=0.003036 tail_p_sd=0.000008
+seed=indep5 pt_seed=530271 mode=SH phi=2.0 v0=0.1 conv=1 it=16 relM=1.12e-03 tail_sdir_mean=0.061904 tail_sdir_sd=0.000075 tail_smr_mean=0.059272 tail_smr_sd=0.000323 tail_p_mean=0.067778 tail_p_sd=0.000547
+seed=indep5 pt_seed=531280 mode=SH phi=2.0 v0=0.03 conv=0 it=110 relM=5.74e-03 tail_sdir_mean=0.022705 tail_sdir_sd=0.000042 tail_smr_mean=0.022487 tail_smr_sd=0.000102 tail_p_mean=0.023058 tail_p_sd=0.000020
+seed=indep5 pt_seed=532289 mode=SH phi=2.0 v0=0.01 conv=1 it=25 relM=7.87e-04 tail_sdir_mean=0.008451 tail_sdir_sd=0.000047 tail_smr_mean=0.008347 tail_smr_sd=0.000075 tail_p_mean=0.008407 tail_p_sd=0.000039
+seed=indep5 pt_seed=533298 mode=SH phi=2.0 v0=0.003 conv=1 it=49 relM=1.38e-03 tail_sdir_mean=0.002593 tail_sdir_sd=0.000007 tail_smr_mean=0.002642 tail_smr_sd=0.000049 tail_p_mean=0.002536 tail_p_sd=0.000009
+seed=indep5 pt_seed=534307 mode=RF phi=3.0 v0=0.1 conv=1 it=21 relM=1.16e-03 tail_sdir_mean=0.112594 tail_sdir_sd=0.000249 tail_smr_mean=0.108989 tail_smr_sd=0.000312 tail_p_mean=0.157811 tail_p_sd=0.001025
+seed=indep5 pt_seed=535316 mode=RF phi=3.0 v0=0.03 conv=1 it=59 relM=1.45e-03 tail_sdir_mean=0.048833 tail_sdir_sd=0.000174 tail_smr_mean=0.049129 tail_smr_sd=0.000396 tail_p_mean=0.067268 tail_p_sd=0.000192
+seed=indep5 pt_seed=536325 mode=RF phi=3.0 v0=0.01 conv=1 it=46 relM=1.37e-03 tail_sdir_mean=0.022102 tail_sdir_sd=0.000039 tail_smr_mean=0.021552 tail_smr_sd=0.000188 tail_p_mean=0.029511 tail_p_sd=0.000078
+seed=indep5 pt_seed=537334 mode=RF phi=3.0 v0=0.003 conv=1 it=38 relM=1.25e-03 tail_sdir_mean=0.006857 tail_sdir_sd=0.000021 tail_smr_mean=0.006872 tail_smr_sd=0.000068 tail_p_mean=0.009351 tail_p_sd=0.000014
+seed=indep5 pt_seed=538343 mode=SH phi=3.0 v0=0.1 conv=1 it=19 relM=1.39e-03 tail_sdir_mean=0.103700 tail_sdir_sd=0.000301 tail_smr_mean=0.101416 tail_smr_sd=0.000517 tail_p_mean=0.140779 tail_p_sd=0.000792
+seed=indep5 pt_seed=539352 mode=SH phi=3.0 v0=0.03 conv=0 it=110 relM=9.23e-03 tail_sdir_mean=0.042654 tail_sdir_sd=0.000057 tail_smr_mean=0.043948 tail_smr_sd=0.000360 tail_p_mean=0.056921 tail_p_sd=0.000094
+seed=indep5 pt_seed=540361 mode=SH phi=3.0 v0=0.01 conv=1 it=30 relM=1.38e-03 tail_sdir_mean=0.019672 tail_sdir_sd=0.000083 tail_smr_mean=0.018965 tail_smr_sd=0.000128 tail_p_mean=0.024705 tail_p_sd=0.000079
+seed=indep5 pt_seed=541370 mode=SH phi=3.0 v0=0.003 conv=1 it=83 relM=1.12e-03 tail_sdir_mean=0.006016 tail_sdir_sd=0.000013 tail_smr_mean=0.006209 tail_smr_sd=0.000089 tail_p_mean=0.007518 tail_p_sd=0.000011
+seed=indep5 pt_seed=542379 mode=RF phi=4.0 v0=0.1 conv=1 it=20 relM=1.48e-03 tail_sdir_mean=0.169235 tail_sdir_sd=0.000436 tail_smr_mean=0.165648 tail_smr_sd=0.001251 tail_p_mean=0.275339 tail_p_sd=0.001596
+seed=indep5 pt_seed=543388 mode=RF phi=4.0 v0=0.03 conv=1 it=29 relM=1.49e-03 tail_sdir_mean=0.079116 tail_sdir_sd=0.000234 tail_smr_mean=0.080455 tail_smr_sd=0.000332 tail_p_mean=0.137143 tail_p_sd=0.000951
+seed=indep5 pt_seed=544397 mode=RF phi=4.0 v0=0.01 conv=1 it=41 relM=1.04e-03 tail_sdir_mean=0.038395 tail_sdir_sd=0.000106 tail_smr_mean=0.037886 tail_smr_sd=0.000378 tail_p_mean=0.065579 tail_p_sd=0.000153
+seed=indep5 pt_seed=545406 mode=RF phi=4.0 v0=0.003 conv=0 it=110 relM=9.85e-03 tail_sdir_mean=0.018129 tail_sdir_sd=0.000171 tail_smr_mean=0.017232 tail_smr_sd=0.000280 tail_p_mean=0.032290 tail_p_sd=0.000162
+seed=indep5 pt_seed=546415 mode=SH phi=4.0 v0=0.1 conv=1 it=17 relM=1.13e-03 tail_sdir_mean=0.150963 tail_sdir_sd=0.000537 tail_smr_mean=0.145068 tail_smr_sd=0.001261 tail_p_mean=0.241000 tail_p_sd=0.000668
+seed=indep5 pt_seed=547424 mode=SH phi=4.0 v0=0.03 conv=1 it=33 relM=9.86e-04 tail_sdir_mean=0.078353 tail_sdir_sd=0.000143 tail_smr_mean=0.075411 tail_smr_sd=0.000257 tail_p_mean=0.125683 tail_p_sd=0.000354
+seed=indep5 pt_seed=548433 mode=SH phi=4.0 v0=0.01 conv=0 it=110 relM=8.01e-03 tail_sdir_mean=0.034709 tail_sdir_sd=0.000094 tail_smr_mean=0.036689 tail_smr_sd=0.000449 tail_p_mean=0.059595 tail_p_sd=0.000209
+seed=indep5 pt_seed=549442 mode=SH phi=4.0 v0=0.003 conv=1 it=30 relM=1.44e-03 tail_sdir_mean=0.015883 tail_sdir_sd=0.000040 tail_smr_mean=0.015590 tail_smr_sd=0.000111 tail_p_mean=0.027005 tail_p_sd=0.000109
+seed=indep5 pt_seed=550451 mode=RF phi=5.0 v0=0.1 conv=1 it=22 relM=1.45e-03 tail_sdir_mean=0.223055 tail_sdir_sd=0.000709 tail_smr_mean=0.214708 tail_smr_sd=0.002160 tail_p_mean=0.420984 tail_p_sd=0.001033
+seed=indep5 pt_seed=551460 mode=RF phi=5.0 v0=0.03 conv=1 it=40 relM=1.24e-03 tail_sdir_mean=0.123378 tail_sdir_sd=0.000317 tail_smr_mean=0.116121 tail_smr_sd=0.000272 tail_p_mean=0.240032 tail_p_sd=0.000844
+seed=indep5 pt_seed=552469 mode=RF phi=5.0 v0=0.01 conv=1 it=39 relM=1.13e-03 tail_sdir_mean=0.072246 tail_sdir_sd=0.000169 tail_smr_mean=0.068262 tail_smr_sd=0.000322 tail_p_mean=0.156838 tail_p_sd=0.000286
+seed=indep5 pt_seed=553478 mode=RF phi=5.0 v0=0.003 conv=0 it=110 relM=2.84e-03 tail_sdir_mean=0.037278 tail_sdir_sd=0.000152 tail_smr_mean=0.035242 tail_smr_sd=0.000396 tail_p_mean=0.088603 tail_p_sd=0.000381
+seed=indep5 pt_seed=554487 mode=SH phi=5.0 v0=0.1 conv=1 it=21 relM=1.40e-03 tail_sdir_mean=0.189204 tail_sdir_sd=0.001164 tail_smr_mean=0.190849 tail_smr_sd=0.000449 tail_p_mean=0.370472 tail_p_sd=0.001764
+seed=indep5 pt_seed=555496 mode=SH phi=5.0 v0=0.03 conv=0 it=110 relM=3.61e-03 tail_sdir_mean=0.110085 tail_sdir_sd=0.000185 tail_smr_mean=0.110987 tail_smr_sd=0.000614 tail_p_mean=0.229822 tail_p_sd=0.000153
+seed=indep5 pt_seed=556505 mode=SH phi=5.0 v0=0.01 conv=1 it=71 relM=1.44e-03 tail_sdir_mean=0.059865 tail_sdir_sd=0.000162 tail_smr_mean=0.065776 tail_smr_sd=0.000406 tail_p_mean=0.132789 tail_p_sd=0.000324
+seed=indep5 pt_seed=557514 mode=SH phi=5.0 v0=0.003 conv=0 it=110 relM=2.06e-03 tail_sdir_mean=0.031698 tail_sdir_sd=0.000041 tail_smr_mean=0.032145 tail_smr_sd=0.000488 tail_p_mean=0.074005 tail_p_sd=0.000052
+seed=indep5 pt_seed=558523 mode=RF phi=6.0 v0=0.1 conv=1 it=15 relM=1.27e-03 tail_sdir_mean=0.274905 tail_sdir_sd=0.000751 tail_smr_mean=0.269302 tail_smr_sd=0.001322 tail_p_mean=0.597431 tail_p_sd=0.002110
+seed=indep5 pt_seed=559532 mode=RF phi=6.0 v0=0.03 conv=1 it=23 relM=1.49e-03 tail_sdir_mean=0.163448 tail_sdir_sd=0.001126 tail_smr_mean=0.164992 tail_smr_sd=0.001803 tail_p_mean=0.396473 tail_p_sd=0.002265
+seed=indep5 pt_seed=560541 mode=RF phi=6.0 v0=0.01 conv=1 it=46 relM=1.16e-03 tail_sdir_mean=0.104038 tail_sdir_sd=0.000374 tail_smr_mean=0.100734 tail_smr_sd=0.000606 tail_p_mean=0.281921 tail_p_sd=0.000186
+seed=indep5 pt_seed=561550 mode=RF phi=6.0 v0=0.003 conv=1 it=51 relM=1.39e-03 tail_sdir_mean=0.059108 tail_sdir_sd=0.000408 tail_smr_mean=0.063589 tail_smr_sd=0.000511 tail_p_mean=0.177622 tail_p_sd=0.000200
+seed=indep5 pt_seed=562559 mode=SH phi=6.0 v0=0.1 conv=0 it=110 relM=1.89e-03 tail_sdir_mean=0.238521 tail_sdir_sd=0.000410 tail_smr_mean=0.241692 tail_smr_sd=0.001057 tail_p_mean=0.541269 tail_p_sd=0.000015
+seed=indep5 pt_seed=563568 mode=SH phi=6.0 v0=0.03 conv=1 it=43 relM=1.48e-03 tail_sdir_mean=0.148787 tail_sdir_sd=0.000300 tail_smr_mean=0.146615 tail_smr_sd=0.001002 tail_p_mean=0.364451 tail_p_sd=0.000763
+seed=indep5 pt_seed=564577 mode=SH phi=6.0 v0=0.01 conv=1 it=26 relM=1.50e-03 tail_sdir_mean=0.101781 tail_sdir_sd=0.000298 tail_smr_mean=0.096082 tail_smr_sd=0.000380 tail_p_mean=0.254930 tail_p_sd=0.000429
+seed=indep5 pt_seed=565586 mode=SH phi=6.0 v0=0.003 conv=1 it=34 relM=1.16e-03 tail_sdir_mean=0.061152 tail_sdir_sd=0.000090 tail_smr_mean=0.058883 tail_smr_sd=0.000270 tail_p_mean=0.177394 tail_p_sd=0.000473
+seed=indep5 pt_seed=566595 mode=RF phi=8.0 v0=0.1 conv=1 it=15 relM=1.37e-03 tail_sdir_mean=0.378496 tail_sdir_sd=0.004306 tail_smr_mean=0.383021 tail_smr_sd=0.001757 tail_p_mean=0.988143 tail_p_sd=0.002329
+seed=indep5 pt_seed=567604 mode=RF phi=8.0 v0=0.03 conv=1 it=39 relM=1.38e-03 tail_sdir_mean=0.242063 tail_sdir_sd=0.000954 tail_smr_mean=0.267159 tail_smr_sd=0.001330 tail_p_mean=0.742740 tail_p_sd=0.002541
+seed=indep5 pt_seed=568613 mode=RF phi=8.0 v0=0.01 conv=1 it=36 relM=1.27e-03 tail_sdir_mean=0.185352 tail_sdir_sd=0.001310 tail_smr_mean=0.170602 tail_smr_sd=0.001548 tail_p_mean=0.629165 tail_p_sd=0.000862
+seed=indep5 pt_seed=569622 mode=RF phi=8.0 v0=0.003 conv=1 it=72 relM=1.34e-03 tail_sdir_mean=0.106912 tail_sdir_sd=0.000546 tail_smr_mean=0.113885 tail_smr_sd=0.000441 tail_p_mean=0.486552 tail_p_sd=0.000210
+seed=indep5 pt_seed=570631 mode=SH phi=8.0 v0=0.1 conv=1 it=22 relM=1.24e-03 tail_sdir_mean=0.348838 tail_sdir_sd=0.002343 tail_smr_mean=0.335138 tail_smr_sd=0.003173 tail_p_mean=0.911291 tail_p_sd=0.002364
+seed=indep5 pt_seed=571640 mode=SH phi=8.0 v0=0.03 conv=1 it=24 relM=1.27e-03 tail_sdir_mean=0.226376 tail_sdir_sd=0.000557 tail_smr_mean=0.234509 tail_smr_sd=0.000562 tail_p_mean=0.725796 tail_p_sd=0.001850
+seed=indep5 pt_seed=572649 mode=SH phi=8.0 v0=0.01 conv=1 it=40 relM=1.38e-03 tail_sdir_mean=0.168365 tail_sdir_sd=0.000366 tail_smr_mean=0.151920 tail_smr_sd=0.000831 tail_p_mean=0.575287 tail_p_sd=0.001066
+seed=indep5 pt_seed=573658 mode=SH phi=8.0 v0=0.003 conv=1 it=50 relM=1.36e-03 tail_sdir_mean=0.110018 tail_sdir_sd=0.000264 tail_smr_mean=0.111888 tail_smr_sd=0.000383 tail_p_mean=0.490919 tail_p_sd=0.001081
+seed=indep5 pt_seed=574667 mode=RF phi=20.0 v0=0.001 conv=1 it=83 relM=9.66e-04 tail_sdir_mean=0.336501 tail_sdir_sd=0.002465 tail_smr_mean=0.248708 tail_smr_sd=0.002617 tail_p_mean=3.519136 tail_p_sd=0.003201
+seed=indep5 pt_seed=575676 mode=RF phi=20.0 v0=0.0003 conv=0 it=110 relM=4.47e-03 tail_sdir_mean=0.291986 tail_sdir_sd=0.002936 tail_smr_mean=0.314719 tail_smr_sd=0.002542 tail_p_mean=3.442282 tail_p_sd=0.006097
+seed=indep5 pt_seed=576685 mode=RF phi=5.0 v0=0.001 conv=1 it=79 relM=1.43e-03 tail_sdir_mean=0.019539 tail_sdir_sd=0.000082 tail_smr_mean=0.019602 tail_smr_sd=0.000117 tail_p_mean=0.050799 tail_p_sd=0.000050
+seed=indep5 pt_seed=577694 mode=SH phi=5.0 v0=0.001 conv=0 it=110 relM=2.97e-03 tail_sdir_mean=0.017413 tail_sdir_sd=0.000104 tail_smr_mean=0.017265 tail_smr_sd=0.000391 tail_p_mean=0.042054 tail_p_sd=0.000063
+seed=indep5 pt_seed=578703 mode=RF phi=4.0 v0=0.001 conv=1 it=107 relM=1.34e-03 tail_sdir_mean=0.006933 tail_sdir_sd=0.000028 tail_smr_mean=0.007147 tail_smr_sd=0.000159 tail_p_mean=0.012478 tail_p_sd=0.000015
