@@ -20,8 +20,7 @@ python3 "$CODE/theory_balance.py"
 echo "=== [4/4] Recompute analysis_summary.json and figures from archived JSON/NPZ data ==="
 python3 "$CODE/analyze_and_plot.py"
 
-# Note: To reproduce individual simulation runs from scratch (~20-60 s each base,
-# ~2-10 min fine/finest; full 300+ run sweep ~2.5 h on 1 core), invoke:
-#   python3 code/run_suite.py <p1_main|p1b_bisect|p2_cont|p3_2pl_coup|p4_switch_decomp|p5_conv>
-#   python3 code/run_fine_confirm.py <core1|core2>
+# Note: To reproduce individual simulation runs from scratch (respecting 1-thread BLAS per worker), invoke:
+#   python3 code/run_suite.py <p1_main|p1b_bisect|p5_conv|all_base> --workers 2
+#   python3 code/run_fine_confirm.py <bisect_fine|finest|confirm_a|confirm_b|all> --workers 2
 echo "=== DONE ==="
