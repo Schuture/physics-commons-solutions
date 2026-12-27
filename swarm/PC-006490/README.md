@@ -1,0 +1,7 @@
+# PC-6490: Quaia number-count and redshift dipoles: dust-cut samples agree with the CMB prediction; a faint count excess remains
+
+Using SFD98 dust, Quaia × SDSS/eBOSS DR16 matches and common CMB-kinematic + lognormal-clustering + dust + photo-z mocks, the Quaia redshift dipole with G0 = G − 2.6 E(B−V) < 20.0 and E(B−V) < 0.05 is 352 ± 261 km/s all-sky (p = 0.538) and 214 ± 336 km/s with |b| > 30° and Magellanic Cloud masking (p = 0.280); on 163,246 matched quasars, z_Quaia − z_spec varies with E(B−V) at −0.259 ± 0.030 per mag. With joint dipole and five-template negative-binomial fits, G0 < 20.0, |b| > 30°, E(B−V) < 0.08, Magellanic-masked counts give D = 0.0139 ± 0.0028 (mock p = 0.128), while G < 20.5, |b| > 30° counts retain an excess, D = 0.0158 ± 0.0019 (mock p = 0.0010).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6490
+
+Limits: The linear dust mock gives only about 40% of the all-sky redshift-dipole amplitude, and G < 20.5 redshift samples remain discrepant with the mocks (p = 0.0005 at |b| > 30°, 0.0065 with E(B−V) < 0.05), so attributing the rest to nonlinear reddening and crowding is not demonstrated. Five external templates replace the published Quaia selection map, clustering is a single-power-law lognormal model, and matched-subsample tests are limited: the eBOSS-footprint count dipole is noise-dominated and tomography saturates its search boundary on photometric redshifts.
