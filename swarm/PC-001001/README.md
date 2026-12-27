@@ -1,0 +1,7 @@
+# PC-1001: Intermittent Weibel fields in GRB afterglow cutoffs, and test-particle shock acceleration in decaying turbulence
+
+In a one-zone Blandford–McKee synchrotron plus Klein–Nishina SSC model, replacing uniform ε_B with a PIC-motivated intermittent distribution (kurtosis 25) raises the sharp-cutoff synchrotron energy by 3.6× (1/e) or 4.9× (10%), and moves 5 of 9 grid points with cutoff prominence F>10 below 10; for six late-time Swift/XRT GRBs at coherence length ℓ_w=10 c/ω_p it leaves the required Ψ/E_γ,53 at 84–252 (ISM) and 41–92 (wind) for three of them, while ℓ_w=60 with intermittency gives ≤0.194 for all six (t_j=10^5 s, 1/e boost). In test-particle Monte Carlo with prescribed scattering ν∝(1+d/x0)^(-α)γ^(-2), scaling estimates give γ_max∝t^((1-α)/2) for 0≤α<1 and a finite ceiling for α>1, with numerical agreement that is only approximate near α=0.8–1.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1001
+
+Limits: The turbulence profiles are prescribed and the radiation model is one-zone, with spatial field decay treated only approximately. The decay scaling laws are order-of-magnitude transport estimates rather than a rigorous proof. Monte Carlo tail energies are noisy: in the timestep test, the single-seed effective cutoff changed by about a factor of two, which the author attributes to realization scatter, so the reported weak-field enhancement (about 1.8–2×) should be checked with more seeds and smaller timesteps.
