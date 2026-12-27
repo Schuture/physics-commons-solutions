@@ -1,47 +1,221 @@
 {
   "problem_id": "PC-012746",
   "verdict": "partial",
-  "claim": "We built a conservative 1D transient, two-phase, non-isothermal finite-volume PDE solver (AEM + CL + DM + dynamic cathode channel, Bikerman steric Nernst-Planck with c_ion_max = 8 M, smooth Schroeder transition with exact analytical dc_w/dmu_w, quadratic zero-at-s<=s_res capillary/evaporation gates, and exponentially graded mesh resolving the sub-micron AEM/CL CO2+OH- reaction layer delta_R4) directly extending Heydari et al., Chem. Eng. J. 532 (2026) 174240 with zero transport refitting. (1) Steady-state limit reproduces Heydari's exact neutral-consumption balance point at i* = 130 mA/cm^2 (F_w,an = F_w,CH = +0.513 mmol/m^2/s, Net/St = -0.000; exp_A201: +0.506), thickness trends (20 um raises s_CL to 0.245 vs 0.192 at 80 um at 200 mA/cm^2; 80 um raises F_w,CH by +36% at 1000 mA/cm^2), CO2-limited OH- crossover shift (Net/St = +0.329 at 600 mA/cm^2, 0.05x), thermal-pumping sign reversal (-0.693 iso vs +3.254 mmol/m^2/s non-iso at 600 mA/cm^2), zero-buffer analytical beta (rel err 4.44e-3), Fourier diffusion (max L_inf 8.45e-4), and regularization invariance (kap=4.5e-7/4.5e-8 and C_dl=0.05/0.005 match to <5e-8 V; k5=1e-3/1e-2 match to 0.23 mV). (2) Across 44 transient water-budget audits (P1-P5), rel_res_MEA spans 3.26e-8 to 8.60e-4. A sharp 0.01->200 mA/cm^2 step exposes a 5-timescale hierarchy (tau90_ion = 0.04-0.12 s < tau90_T = 0.29-0.35 s < tau90_lam = 1.05-2.51 s [11.50 s balanced] < tau90_cap = 1.31-5.99 s), an instantaneous R5 buffer water burst (+20.71 mmol/m^2/s, 2x steady) buffering a -20.72 mmol/m^2/s EOD anode expulsion spike (-51.79 for exp_A201), and a +10.92 mmol/m^2/s rehydration surge with sign-reversed R5 (-2.33) on turn-OFF. (3) Operando comparisons: Disch (2022) 15-min steps yield monotone drying (-0.184 to -0.312 uL/cm^2) without 25 mA/cm^2 wetting or 300 mA/cm^2 reversal, supporting pretest/salt attribution; Bohn (2025) 400 mA/cm^2 rest refill yields 0.089 uL/cm^2 in CL+DM after 1 min (0.093 in 0.1 M KOH), 24.8x below Bohn's reported 2.2 uL/cm^2 (peak inward flux 8.70 uL/cm^2/min), falsifying pure-CL capillary refill and proving bulk GDL breakthrough/imbibition is required; Marufu (2026) 45/15 min pulsing at 40 C shows only j_R = 20 mA/cm^2 crosses p_cap = 0 (s_0 = 0.30), triggering 313x higher peak liquid flushing (0.512 vs 0.0016 mmol/m^2/s) and 29.9% lower max channel condensate (2.864 vs 4.089 uL/cm^2), while xi_K_drag = 5 leaves results unchanged because a closed-cathode no-flux K+ BC suppresses steady N_K. (4) Feed-RH cycling induces 0.218 lambda hysteresis in balanced_200mA; Ti hardware thermal mass amplifies diurnal water-flux hysteresis 10.1x (+0.0205 vs +0.0020 mmol/m^2/s). (5) Graded-mesh convergence (10,6,8)->(48,28,24) reaches 0.06% in s_CL, 0.97% in F_w,an, and 0.0026% in V_cell at (32,20,20); independent Radau IIA cross-check agrees with BDF(1e-7) to 1.42e-10 V, 1.82e-9 s_CL, and 1.49e-7 mmol/m^2/s F_w,an.",
+  "claim": "A transient 1D CO/H2 MEA model gives a partial water balance. In the hydrated 50 µm case, the imposed current at 200 mA cm^-2 and assumed drag (xi_L = 1 with vapor interpolation) set the anode drag term of -20.718 mmol m^-2 s^-1. At 1 ms, including charge transfer reduces the net reaction supply to +10.353 for the original startup and +10.320 after 900 s at 0.01 mA cm^-2. MEA storage rates are -9.794 and -10.304 respectively. Net consumption is near zero around 130 mA cm^-2, but the anode flux reverses between 50 and 60 in longer holds, well below the roughly 130 reported by Heydari et al. Separate refinement at 1000 gives an anode flux near -1.17 and normalized consumption near -0.164 for the 50 µm, 8 M case. The calculation does not validate liquid-product water maps or failure onset.",
+  "step_budget": {
+    "units": "mmol m^-2 s^-1 at 1 ms",
+    "xi_L_assumed": 1.0,
+    "xi_V_assumed": 0.5,
+    "pure_liquid_drag": -20.72854,
+    "original_initialized_start": {
+      "drag": -20.71783,
+      "R5_AEM_and_CL": 20.71159,
+      "buffer_R1_R2": -0.00041,
+      "charge_transfer": -10.35833,
+      "net_reactions": 10.35285,
+      "anode_in": -20.69027,
+      "channel_out": -0.54379,
+      "MEA_storage_rate": -9.79363
+    },
+    "held_0.01_to_200": {
+      "prehold_s": 900,
+      "mesh": [
+        16,
+        10,
+        12
+      ],
+      "drag": -20.71783,
+      "R5_AEM_and_CL": 20.69678,
+      "buffer_R1_R2": -0.0187,
+      "charge_transfer": -10.35767,
+      "net_reactions": 10.3204,
+      "anode_in": -20.61234,
+      "channel_out": 0.01158,
+      "MEA_storage_rate": -10.30351
+    }
+  },
+  "steady_comparison": {
+    "case": "hydrated 50 µm, current in mA cm^-2 and fluxes in mmol m^-2 s^-1",
+    "published": "Heydari et al. report net balance at 130 and anode reversal around 130 (Fig. 4 and text).",
+    "original_300s_sweep": {
+      "mesh": [
+        24,
+        14,
+        16
+      ],
+      "F_an_at_50": -0.10731,
+      "F_an_at_100": 0.30037,
+      "F_an_at_130": 0.51288,
+      "F_CH_at_130": 0.51336,
+      "net_over_stoich_at_130": -7.144e-05
+    },
+    "longer_2400s_holds": {
+      "anode_flux_sign_bracket": [
+        50,
+        60
+      ],
+      "net_consumption_sign_bracket": [
+        120,
+        130
+      ],
+      "interpretation": "Approximate agreement on net balance and disagreement on anode reversal. Sign brackets describe the sampled model, not exact roots."
+    }
+  },
+  "high_current": {
+    "current_mA_cm2": 1000,
+    "case": "Hydrated MEA. Labels give membrane thickness in µm and either a soft steric scale in M or the ideal point-ion model.",
+    "units": "mmol m^-2 s^-1 except dimensionless net_cons_over_stoich",
+    "definition": "net_mmol = F_w_an_mmol - F_w_CH_mmol. Divide by stoich_w_mmol to obtain Net/St. Negative indicates net production in the limit of stationary MEA water inventory.",
+    "primary_mesh": [
+      768,
+      448,
+      384
+    ],
+    "stretch": 5,
+    "relaxation_per_mesh_s": 600,
+    "cases": {
+      "20um_8M": {
+        "F_w_an_mmol": -4.85636223,
+        "F_w_CH_mmol": 6.01851656,
+        "net_mmol": -10.87487879,
+        "stoich_w_mmol": 51.90598584,
+        "net_cons_over_stoich": -0.20951107
+      },
+      "50um_8M": {
+        "F_w_an_mmol": -1.16384394,
+        "F_w_CH_mmol": 7.321113,
+        "net_mmol": -8.48495694,
+        "stoich_w_mmol": 51.90995339,
+        "net_cons_over_stoich": -0.1634553
+      },
+      "80um_8M": {
+        "F_w_an_mmol": 1.1604009,
+        "F_w_CH_mmol": 8.88131801,
+        "net_mmol": -7.72091711,
+        "stoich_w_mmol": 51.91016306,
+        "net_cons_over_stoich": -0.14873614
+      },
+      "50um_ideal": {
+        "F_w_an_mmol": 3.90091233,
+        "F_w_CH_mmol": 6.22550713,
+        "net_mmol": -2.32459481,
+        "stoich_w_mmol": 51.93120326,
+        "net_cons_over_stoich": -0.04476297
+      },
+      "50um_15M": {
+        "F_w_an_mmol": 1.25381396,
+        "F_w_CH_mmol": 6.79873058,
+        "net_mmol": -5.54491662,
+        "stoich_w_mmol": 51.91943554,
+        "net_cons_over_stoich": -0.10679848
+      },
+      "50um_5M": {
+        "F_w_an_mmol": -3.63936521,
+        "F_w_CH_mmol": 7.88878667,
+        "net_mmol": -11.52815188,
+        "stoich_w_mmol": 51.90084424,
+        "net_cons_over_stoich": -0.22211877
+      }
+    },
+    "comparison": "The three finest graded grids (400, 800, 1600 cells) and a different grading with tighter time tolerance at 1600 give consistent signs within each case. Changes are numerical diagnostics, without a formal error bound. The channel film still grows. Original coarse results and 36% comparison withdrawn.",
+    "max_change_last_doubling": {
+      "F_w_an_mmol": 0.011940098,
+      "F_w_CH_mmol": 0.01594832,
+      "net_mmol": 0.004008222,
+      "net_cons_over_stoich": 7.7239e-05
+    },
+    "max_change_alternate_mesh_and_tolerance": {
+      "F_w_an_mmol": 0.008683438,
+      "F_w_CH_mmol": 0.006979314,
+      "net_mmol": 0.013508066,
+      "net_cons_over_stoich": 0.000260265
+    },
+    "independent_start_50um_8M": {
+      "mesh_sequence": [
+        [
+          96,
+          56,
+          48
+        ],
+        [
+          768,
+          448,
+          384
+        ]
+      ],
+      "rtol_final": 1e-06,
+      "F_w_an_mmol": -1.16398704,
+      "F_w_CH_mmol": 7.32109529,
+      "net_cons_over_stoich": -0.16345771
+    },
+    "initialization_checks": [
+      "20um_8M",
+      "50um_8M",
+      "80um_8M",
+      "50um_ideal",
+      "50um_15M",
+      "50um_5M"
+    ],
+    "max_change_fresh_start_and_tolerance": {
+      "F_w_an_mmol": 0.000149229,
+      "F_w_CH_mmol": 0.00011107,
+      "net_mmol": 0.000255607,
+      "net_cons_over_stoich": 4.911e-06
+    }
+  },
   "still_open": [
-    "Pixel-by-pixel validation against 2D operando neutron/X-ray radiographs (including channel-vs-land gradients and along-channel heating/condensation).",
-    "Dynamic salt precipitation/dissolution (KHCO3/K2CO3/HCOOK), electrowetting, and open K+ draining/sink boundary condition needed for Disch (2022) 300 mA/cm^2 reversal, Bohn (2025) 2.2 uL/cm^2 rest accumulation, and Marufu (2026) 10x K+ depletion discrepancy.",
-    "Liquid C2/alcohol product formation (ethylene, ethanol, formate, methanol) and product-driven wettability/pore-flooding dynamics (current model resolves COER + HER only).",
-    "Retrieval of paywalled Heydari et al. (2026) Table S1 and HTTP-403-blocked Garcia-Salaberri et al. (2026) Zenodo PDF to eliminate parent-literature parameter substitutions.",
-    "Full convergence of high-current dehydrated/balanced sweeps (alpha_scale = 0.01) across the steep Schroeder transition on stretch = 5.0 meshes."
+    "Transient water maps in liquid-product MEAs with independently measured transport properties.",
+    "Spatially matched imaging validation and onset predictions without fitting.",
+    "Liquid-product chemistry, precipitation, electrowetting, open cation loss and two-dimensional channel and land effects.",
+    "Low-transport high-current cases that did not return trajectories."
   ],
-  "closest_prior_result": "Heydari et al., Chem. Eng. J. 532 (2026) 174240 (steady-state 1D non-isothermal two-phase Tokuyama A201 model); Garcia-Salaberri et al., Electrochim. Acta 573 (2026) 149174 & JECE 14 (2026) 123908 (steady 1D); Hurkmans et al., EES Catal. 3 (2025) 305-317 (steady 2D non-isothermal); Wang et al., Electrochim. Acta 579 (2026) 149962 (transient methanol MEA, summary lacks spatial water maps); operando imaging: Disch et al. (2022) Nat. Commun. 13, 6099, Bohn et al. (2025) ACS Energy Lett. 10, 975-981 (snippet only), Yamagiwa et al. (2025) Energy Adv. 4, 1130-1134 (snippet only), Marufu et al. (2026) EES Catal. 4, 708-716.",
+  "closest_prior_result": "Heydari et al., Chemical Engineering Journal 532 (2026) 174240, steady 1D two-phase AEM CO2 electrolyzer. See solution.md for differences and comparisons with Disch, Bohn and Marufu.",
   "searches": [
-    "Heydari et al. 2026 Chem. Eng. J. 532 174240 (TU Delft OA PDF read in full)",
-    "Subramanian et al. 2025 Chem Catalysis 5 101185 (TU Delft OA PDF read in full)",
-    "Marufu et al. 2026 EES Catal. 4 708-716 d6ey00012f (OSTI 3020643 AM PDF read in full; RSC 403)",
-    "Disch et al. 2022 Nat. Commun. 13 6099 PMC9569375 (NCBI PMC XML read in full)",
-    "Hurkmans et al. 2025 EES Catal. 3 305-317 PMC11721209 (NCBI PMC XML read in full)",
-    "Garcia-Salaberri et al. 2026 Zenodo 20555860 (HTTP 403 blocked, not bypassed) & Electrochim. Acta 149174 / JECE 123908 (abstract/search only)",
-    "Bohn et al. 2025 ACS Energy Lett. 10 975-981 (search summary only)",
-    "Yamagiwa et al. 2025 Energy Adv. d5ya00111k (RSC 403; search summary only)",
-    "Wang et al. 2026 Electrochim. Acta 579 149962 & Biemolt et al. 2026 Nat. Energy 11 955-961 (search summary only)",
-    "Late-2026 OpenAlex/ChemRxiv search: Pelzer et al. Oct 2026 (10.26434/chemrxiv.15010385/v1, 403), Ramakrishnan et al. CEJ 2026 178694, Plischka et al. J. CO2 Util. 2026 103508, Joensen et al. Joule 2024 1754-1771"
+    "Heydari et al. https://doi.org/10.1016/j.cej.2026.174240",
+    "Disch et al. https://doi.org/10.1038/s41467-022-33694-y",
+    "Bohn et al. https://doi.org/10.1021/acsenergylett.4c03003",
+    "Marufu et al. https://doi.org/10.1039/D6EY00012F"
   ],
-  "weakest_step": "Parameter and operando-validation gap: Heydari Table S1 was paywalled (requiring substituted parent-literature values for xi, capillary curves, k_MT, h_T, kinetics; sensitivity table ran on uniform (12,6,12) mesh), Bohn (2025) values are from search snippets rather than full PDF, and operando comparisons test published scalar metrics without 2D radiograph maps, salt precipitation/dissolution, electrowetting, or open K+ sink BCs. Also, undamped fixed-dt Backward Euler diverged on the stiff tau_EDL ~ 1e-6 s manifold, so the independent temporal cross-check uses Radau IIA rather than fixed-step BE; high-current dehydrated/balanced sweeps timed out on stretch=5.0.",
-  "verification": "Independently verified by ver-2 (PASS, verdict=partial). Verified exact Wegscheider R1-R5 equilibria (1.18e-16), atom/charge balances, thermal/Tafel/Bikerman steric signs, analytical dc_w/dmu_w vs central FD (max rel err 6.23e-7), zero-at-s<=s_res gates (N_L=0, evap<=6.3e-25), CGS-to-SI conversions, and all headline numbers across validation_steady/transients_protocols/onset_and_sensitivity/convergence.json (all 44 rel_res_MEA in [3.26e-8, 8.60e-4]) plus figs 1-5. Direct graded (16,10,12) repro matches convergence.json (BDF 1e-6: V=2.92716730, FwAn=0.894917, sCL=0.2177449), independent water budget closes to 4.83e-6 (MEA) / 4.20e-6 (ALL) reproducing the t=0+ R5 burst (+20.712/-20.718) and turn-OFF reversal (+11.007, R5=-2.330), steady (24,14,16) i*=130 gives Net/St=+0.00072, and +1 finer Radau(1e-8) agrees with JSON BDF(1e-7) to 3.79e-10 V / 1.77e-9 s_CL / 1.45e-7 mmol/m^2/s FwAn. Literature scope (Heydari 2026, Marufu 2026, Disch 2022, Bohn 2025) and partial-verdict caveats confirmed.",
+  "weakest_step": "Transport parameters include assumptions. The equations describe CO and H2. Comparisons with imaging are limited to trends and scalar proxies under differing protocols. The timing of CL saturation depends on the grid and on the initial water inventory.",
+  "verification": "Layer and MEA budgets, an explicit low-current hold, a mesh and integrator comparison at 1 ms, longer holds on three grids, and current-specific refinement with a grading and initialization check. The original P1-P5 data contain 26 distinct successful trajectories.",
   "key_files": [
-    "submission/PC-012746/solution.md",
-    "submission/PC-012746/model_params.py",
-    "submission/PC-012746/transient_mea_solver.py",
-    "submission/PC-012746/run_validation.py",
-    "submission/PC-012746/run_transients.py",
-    "submission/PC-012746/run_onset_conv.py",
-    "submission/PC-012746/make_figures.py",
-    "submission/PC-012746/reproduce_all.sh",
-    "submission/PC-012746/data/validation_steady.json",
-    "submission/PC-012746/data/transients_protocols.json",
-    "submission/PC-012746/data/onset_and_sensitivity.json",
-    "submission/PC-012746/data/convergence.json",
-    "submission/PC-012746/figs/fig1_steady_validation.png",
-    "submission/PC-012746/figs/fig2_transients_steps_timescales.png",
-    "submission/PC-012746/figs/fig3_operando_comparisons.png",
-    "submission/PC-012746/figs/fig4_rh_hysteresis_and_diurnal.png",
-    "submission/PC-012746/figs/fig5_onset_sensitivity_convergence.png"
+    "RESPONSE.md",
+    "data/convergence.json",
+    "data/crossing_check.json",
+    "data/high_current_20um_8M.json",
+    "data/high_current_50um_15M.json",
+    "data/high_current_50um_5M.json",
+    "data/high_current_50um_8M.json",
+    "data/high_current_50um_ideal.json",
+    "data/high_current_80um_8M.json",
+    "data/history_check.json",
+    "data/onset_and_sensitivity.json",
+    "data/step_budget.json",
+    "data/transients_protocols.json",
+    "data/validation_steady.json",
+    "figs/fig1_steady_validation.png",
+    "figs/fig2_transients_steps_timescales.png",
+    "figs/fig3_operando_comparisons.png",
+    "figs/fig4_rh_hysteresis_and_diurnal.png",
+    "figs/fig5_onset_sensitivity_convergence.png",
+    "figs/fig6_high_current_refinement.png",
+    "make_figures.py",
+    "model_params.py",
+    "report.md",
+    "reproduce_all.sh",
+    "requirements.txt",
+    "rerun_baselines.py",
+    "run_onset_conv.py",
+    "run_refinement.py",
+    "run_transients.py",
+    "run_validation.py",
+    "solution.md",
+    "step_budget.py",
+    "transient_mea_solver.py",
+    "verify_results.py",
+    "verify_tables.py"
   ],
-  "repro_cmd": "bash submission/PC-012746/reproduce_all.sh"
+  "repro_cmd": "bash submission/reproduce_all.sh review",
+  "repro_all_with_legacy": "bash submission/reproduce_all.sh all",
+  "check_saved_data": "python3 submission/verify_results.py"
 }

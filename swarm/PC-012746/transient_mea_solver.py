@@ -1,10 +1,10 @@
-"""Conservative 1D finite-volume transient PDE solver for a two-phase,
+"""1D finite-volume transient PDE solver for a two-phase,
 non-isothermal, AEM zero-gap CO2 electrolyzer (AEM + CL + DM + dynamic CH).
 
-Direct time-dependent extension of Heydari et al., Chem. Eng. J. 532 (2026) 174240
+Transient model based on Heydari et al., Chem. Eng. J. 532 (2026) 174240
 (Eqs. 1-78). Uses strict SI units throughout.
 
-State vector layout (100% local +/-1 stencil -> O(1) Jacobian colors!):
+State vector layout:
   [0 : n_ion]                  mu_w      [J mol^-1]   in AEM + CL ionomer
   [n_ion : 6*n_ion]            c_j       [mol m^-3]   5 dissolved species (CO2, H+, OH-, HCO3-, CO3^2-)
   [6*n_ion : 7*n_ion]          phi_L     [V]          electrolyte potential (cathode solid phi_S_cat = 0)
@@ -20,7 +20,6 @@ import math
 from dataclasses import dataclass
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.optimize import root
 from scipy.sparse import lil_matrix
 from scipy.special import erf
 
@@ -136,7 +135,7 @@ def membrane_water_state(mu_w: np.ndarray, T: np.ndarray, p: ModelParams):
     kap = p.kappa_w_comp
     c_w = (lam / denom) * (1.0 + kap * (p_M - P_REF))
 
-    # Exact analytical derivative dc_w / dmu_w (zero finite-difference cancellation!)
+    # Partial derivative dc_w / dmu_w at fixed T, away from numerical floors
     sig_pos = _sigmoid(mu_shift, eps_mu)        # d(softplus(mu_shift))/dmu
     sig_neg = _sigmoid(-mu_shift, eps_mu)       # d(softplus(-mu_shift))/d(-mu)
     dpM_dmu = sig_pos / V_W
@@ -344,7 +343,7 @@ class TransientMEASolver:
         mu_w = np.zeros(g.n_ion, dtype=float)
         c_bc, _, _, _ = donnan_anode_bc(p.T_op, p)
         c_ion = np.repeat(c_bc[:, None], g.n_ion, axis=1)
-        # At OCV, set phi_L to equilibrium potential of COER so switching on small current starts smoothly
+        # Initial guess only. This is not a current-conditioned or open-circuit solution.
         pH0 = -math.log10(max(c_bc[1], 1e-16) / 1000.0)
         Eeq0 = p.E0_COER - (2.303 * R * p.T_op / F) * pH0
         phi_L = np.full(g.n_ion, -Eeq0 + 0.5, dtype=float)
@@ -379,7 +378,7 @@ class TransientMEASolver:
         if c_CO2_lim_mult is None:
             c_CO2_lim_mult = p.c_CO2_limit_mult
 
-        n_M, n_CL, n_DM = g.n_M, g.n_CL, g.n_DM
+        n_M, n_CL = g.n_M, g.n_CL
         n_ion, n_por, n_tot = g.n_ion, g.n_por, g.n_tot
 
         mu_w, c_ion, phi_L, s, n_G, T, c_CH, M_L_CH = self.unpack(y)
@@ -413,7 +412,7 @@ class TransientMEASolver:
         dphi_f = phi_L[1:] - phi_L[:-1]
 
         # 3. Ionic fluxes N_j & ionic current i_L_f at faces 0..n_ion
-        # Include exact Bikerman excluded-volume steric term when p.ion_mode == "steric":
+        # A Bikerman-type term with smoothed denominator for ions only:
         #   N_j = -D_j * (dc_j/dx + (z_j F/RT) c_j dphi/dx + c_j/(c_max - c_tot) * dc_tot/dx)
         use_steric = (p.ion_mode == "steric")
         if use_steric:
@@ -646,7 +645,8 @@ class TransientMEASolver:
         R_PT_gas[1, :] = -R_w_GL
         R_PT_gas[1, :n_CL] -= R_w_GI_CL
 
-        # 11. Time derivatives
+        # 11. Time derivatives. Ionomer storage uses the partial derivative
+        # at fixed temperature; no explicit (dc_w/dT)_mu dT/dt term is used.
         dmu_dt = (-(N_w[1:] - N_w[:-1]) / dx_ion + R_CT_w + R_B_w + R_w_GI + R_w_LI) / (g.eps_I * dcw_dmu)
         dc_ion_dt = (-(N_ion[:, 1:] - N_ion[:, :-1]) / dx_ion[None, :] + R_CT_ion + R_B_ion + R_PT_ion) / g.eps_I[None, :]
         R_LI_por = np.zeros(n_por, dtype=float); R_LI_por[:n_CL] = R_w_LI_CL
@@ -783,7 +783,7 @@ class TransientMEASolver:
     def _build_jac_sparsity(self):
         """Strictly local +/-1 stencil sparsity -> O(1) Jacobian colors for any grid size!"""
         g = self.g
-        n_M, n_CL, n_DM = g.n_M, g.n_CL, g.n_DM
+        n_M, n_CL = g.n_M, g.n_CL
         n_ion, n_por, n_tot = g.n_ion, g.n_por, g.n_tot
         S = lil_matrix((self.n_state, self.n_state), dtype=int)
 
@@ -850,11 +850,15 @@ class TransientMEASolver:
         rtol: float = 1e-6,
         atol: float = 1e-8,
         max_step: float = np.inf,
-        # Keep c_tot_ion strictly bounded in steric mode via smooth floor above
+        # Optional wall-time limit per integration
         max_wall_s: float = 0.0,
         method: str = "BDF",
     ):
         import time as _time
+        import os as _os
+        # On slower machines the per-solve guard can be extended without
+        # changing any time interval, coefficient or integrator tolerance.
+        max_wall_s *= float(_os.environ.get("MEA_TIMEOUT_FACTOR", "1"))
         t_wall0 = _time.monotonic()
         def rhs(t, y):
             if max_wall_s > 0.0 and (_time.monotonic() - t_wall0) > max_wall_s:

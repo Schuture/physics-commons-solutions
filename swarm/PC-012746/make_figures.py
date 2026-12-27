@@ -1,337 +1,525 @@
-"""Generate publication-quality diagnostic figures from saved JSON data files.
-Outputs PNGs into submission/PC-012746/figs/.
-"""
+"""Render diagnostic figures from the supplied JSON, with no additional solves."""
 
 from __future__ import annotations
+
 import json
+from pathlib import Path
 import os
 import numpy as np
+
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "data"
+FIGS = HERE / "figs"
+FIGS.mkdir(exist_ok=True)
+os.environ.setdefault("MPLCONFIGDIR", str(Path(".tmp").resolve() / "mpl"))
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(HERE, "data")
-FIG_DIR = os.path.join(HERE, "figs")
-os.makedirs(FIG_DIR, exist_ok=True)
+NAVY = "#173955"
+TEAL = "#007B77"
+ORANGE = "#BC5227"
+PURPLE = "#704F98"
+BLUE = "#3572AD"
+GOLD = "#B88713"
+GREY = "#627483"
+LIGHT = "#DCEBED"
+COLORS = [NAVY, TEAL, ORANGE, PURPLE, BLUE, GOLD]
+plt.rcParams.update(
+    {
+        "font.family": "DejaVu Sans",
+        "font.size": 9,
+        "axes.labelcolor": NAVY,
+        "axes.edgecolor": "#ACBAC5",
+        "axes.titlecolor": NAVY,
+        "axes.titlesize": 10.5,
+        "axes.titleweight": "bold",
+        "axes.titlelocation": "left",
+        "axes.titlepad": 9,
+        "axes.prop_cycle": plt.cycler(color=COLORS),
+        "axes.spines.right": False,
+        "axes.spines.top": False,
+        "axes.axisbelow": True,
+        "axes.grid": True,
+        "grid.color": "#E1E7EB",
+        "grid.linewidth": 0.65,
+        "grid.alpha": 0.8,
+        "xtick.color": "#476071",
+        "ytick.color": "#476071",
+        "xtick.labelsize": 8.5,
+        "ytick.labelsize": 8.5,
+        "text.color": NAVY,
+        "lines.linewidth": 1.8,
+        "lines.markersize": 4.6,
+        "legend.fontsize": 8,
+        "legend.frameon": True,
+        "legend.framealpha": 0.93,
+        "legend.edgecolor": "none",
+        "legend.handlelength": 2.3,
+        "legend.borderaxespad": 0.3,
+        "legend.columnspacing": 1.2,
+        "axes.unicode_minus": True,
+        "mathtext.fontset": "dejavusans",
+    }
+)
+J = "Current density (mA cm⁻²)"
+FLUX = "mmol m⁻² s⁻¹"
+VOL = "µL cm⁻²"
 
-plt.rcParams.update({
-    "font.size": 9,
-    "axes.grid": True,
-    "grid.alpha": 0.3,
-    "lines.linewidth": 1.8,
-})
+
+def load(name):
+    return json.loads((DATA / (name + ".json")).read_text())
 
 
-def load_json(name):
-    with open(os.path.join(DATA_DIR, name)) as f:
-        return json.load(f)
+def finish(fig, name):
+    fig.savefig(FIGS / (name + ".png"), dpi=180, bbox_inches="tight", pad_inches=0.15)
+    plt.close(fig)
+
+
+def zero(ax):
+    ax.axhline(0.0, color="#6B7F8C", lw=1.0, zorder=1)
+
+
+def time_axis(ax, start=1e-6, end=300):
+    ax.set(xscale="log", xlim=(start, end), xlabel="Time since current step (s)")
+    ticks = [
+        (1e-6, "10⁻⁶"),
+        (1e-4, "10⁻⁴"),
+        (0.001, "10⁻³"),
+        (0.01, "0.01"),
+        (0.1, "0.1"),
+        (1.0, "1"),
+        (10.0, "10"),
+        (100.0, "100"),
+    ]
+    if start >= 0.1:
+        ticks.append((300.0, "300"))
+    x, labels = zip(*[(value, label) for value, label in ticks if start <= value <= end])
+    ax.set_xticks(x, labels)
 
 
 def fig1_steady():
-    val = load_json("validation_steady.json")
-    fig, axs = plt.subplots(2, 2, figsize=(10.5, 7.6))
-
-    # (a) Polarization curves
-    ax = axs[0, 0]
-    styles = [
-        ("hydrated_50um", "Hydrated (α, ξ), 50 μm", "C0", "-"),
-        ("exp_A201_50um", "Exp. A201 (Table 2), 50 μm", "C2", "--"),
-        ("balanced_50um", "Balanced (0.01α, ξ), 50 μm", "C1", "-."),
-        ("dehydrated_50um", "Dehydrated (0.01α, 4ξ), 50 μm", "C3", ":"),
-        ("hydrated_20um", "Hydrated, 20 μm", "C4", "-"),
-        ("hydrated_80um", "Hydrated, 80 μm", "C5", "--"),
-    ]
-    for key, lab, col, ls in styles:
-        rows = [r for r in val[key]["rows"] if r.get("ok")]
-        ax.plot([r["i_mA_cm2"] for r in rows], [r["V_cell"] for r in rows], color=col, ls=ls, marker="o", ms=3, label=lab)
-    ax.set_xlabel(r"Current density $i$ (mA cm$^{-2}$)")
-    ax.set_ylabel(r"Cell voltage $V_{\mathrm{cell}}$ (V)")
-    ax.set_title("(a) Polarization curves")
-    ax.legend(fontsize=7, loc="lower right")
-
-    # (b) Anode water flux F_w,an (re-entrant steric sign reversal!)
-    ax = axs[0, 1]
-    for key, lab, col, ls in [
-        ("hydrated_50um", "Hydrated 50 μm", "C0", "-"),
-        ("hydrated_20um", "Hydrated 20 μm", "C4", "-"),
-        ("hydrated_80um", "Hydrated 80 μm", "C5", "--"),
-        ("balanced_50um", "Balanced 50 μm", "C1", "-."),
-        ("dehydrated_50um", "Dehydrated 50 μm", "C3", ":"),
+    v = load("validation_steady")
+    checks = load("crossing_check")
+    fig, a = plt.subplots(2, 2, figsize=(10.8, 7.2), layout="constrained")
+    old = [r for r in v["hydrated_50um"]["rows"] if r["ok"]]
+    for j, (axis, key, low, left, right, factor) in enumerate(
+        [
+            (a[0, 0], "F_w_an_mmol", 50, 50, 60, 1.0),
+            (a[0, 1], "net_cons_over_stoich", 100, 120, 130, 100.0),
+        ]
+    ):
+        zero(axis)
+        axis.axvspan(left, right, color=LIGHT, zorder=-1)
+        axis.axvline(130, color=ORANGE, ls="--", lw=1.25)
+        for k, color, marker, ls in [(0, BLUE, "s", "--"), (2, TEAL, "o", "-")]:
+            r = checks["runs"][k]
+            rows = [h for h in r["holds"] if h["i_mA_cm2"] >= low]
+            axis.plot(
+                [x["i_mA_cm2"] for x in rows],
+                [x["at"]["2400s"][key] * factor for x in rows],
+                color=color,
+                marker=marker,
+                ls=ls,
+                ms=4.0,
+                label="2400 s, " + str(tuple(r["grid"])),
+            )
+        samples = [r for r in old if low <= r["i_mA_cm2"] <= 140]
+        axis.plot(
+            [r["i_mA_cm2"] for r in samples],
+            [r[key] * factor for r in samples],
+            ls="none",
+            marker="D",
+            mfc="white",
+            mew=1.4,
+            color=NAVY,
+            ms=5,
+            label="Original 300 s sweep",
+        )
+        axis.set(xlim=(low - 2, 142), xlabel=J)
+        axis.set_xticks(list(range(low, 141, 10)))
+        axis.text(
+            130,
+            0.97,
+            " Heydari ≈130",
+            color=ORANGE,
+            fontsize=8,
+            ha="right",
+            va="top",
+            transform=axis.get_xaxis_transform(),
+            bbox=dict(facecolor="white", alpha=0.86, edgecolor="none", pad=1.7),
+        )
+        if j == 0:
+            axis.set(
+                title="(a)  Anode reversal between 50 and 60",
+                ylabel=f"Anode flux ({FLUX})",
+                ylim=(-0.15, 0.69),
+            )
+            axis.legend(loc="upper left")
+        else:
+            axis.set(
+                title="(b)  Net balance between 120 and 130",
+                ylabel="Flux difference / demand (%)",
+                ylim=(-1.82, 0.63),
+            )
+            axis.legend(loc="lower right")
+    for k, col, label, line in [
+        ("hydrated_20um", PURPLE, "20 µm", "-."),
+        ("hydrated_50um", TEAL, "50 µm", "-"),
+        ("hydrated_80um", NAVY, "80 µm", "--"),
     ]:
-        rows = [r for r in val[key]["rows"] if r.get("ok")]
-        ax.plot([r["i_mA_cm2"] for r in rows], [r["F_w_an_mmol"] for r in rows], color=col, ls=ls, marker="s", ms=3, label=lab)
-    ax.axhline(0.0, color="k", lw=0.8)
-    ax.set_xlabel(r"Current density $i$ (mA cm$^{-2}$)")
-    ax.set_ylabel(r"Anode water flux $F_{w,\mathrm{an}}$ (mmol m$^{-2}$ s$^{-1}$)")
-    ax.set_title(r"(b) Anode water flux (+ into cell, − to anode)")
-    ax.legend(fontsize=7)
-
-    # (c) Net water consumption / stoichiometric demand
-    ax = axs[1, 0]
-    for key, lab, col, ls in [
-        ("hydrated_50um", "Hydrated 50 μm", "C0", "-"),
-        ("hydrated_20um", "Hydrated 20 μm", "C4", "-"),
-        ("hydrated_80um", "Hydrated 80 μm", "C5", "--"),
-        ("hydrated_CO2lim", "CO$_2$-limited (0.05×), 50 μm", "C6", ":"),
-    ]:
-        rows = [r for r in val[key]["rows"] if r.get("ok")]
-        ax.plot([r["i_mA_cm2"] for r in rows], [r["net_cons_over_stoich"] for r in rows], color=col, ls=ls, marker="^", ms=3, label=lab)
-    ax.axhline(0.0, color="k", lw=0.8)
-    ax.set_xlabel(r"Current density $i$ (mA cm$^{-2}$)")
-    ax.set_ylabel(r"$(F_{w,\mathrm{an}}-F_{w,\mathrm{CH}})/F_{w,\mathrm{stoich}}$")
-    ax.set_title("(c) Normalized net water consumption (− = net production)")
-    ax.legend(fontsize=7)
-
-    # (d) Membrane minimum water content lambda_min
-    ax = axs[1, 1]
-    for key, lab, col, ls in styles[:4]:
-        rows = [r for r in val[key]["rows"] if r.get("ok")]
-        ax.plot([r["i_mA_cm2"] for r in rows], [r["lam_min"] for r in rows], color=col, ls=ls, marker="o", ms=3, label=lab)
-    ax.axhline(10.0, color="r", lw=0.9, ls="--", label="Dry-out threshold λ=10")
-    ax.set_xlabel(r"Current density $i$ (mA cm$^{-2}$)")
-    ax.set_ylabel(r"Minimum membrane water content $\lambda_{\min}$")
-    ax.set_title("(d) Membrane hydration window")
-    ax.legend(fontsize=7)
-
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig1_steady_validation.png"), dpi=180)
-    plt.close(fig)
+        r = [x for x in v[k]["rows"] if x["ok"]]
+        for ax, field in zip(a[1], ["V_cell", "s_CL_avg"]):
+            ax.plot(
+                [x["i_mA_cm2"] for x in r],
+                [x[field] for x in r],
+                marker="o",
+                color=col,
+                ls=line,
+                label=label,
+            )
+    a[1, 0].set(title="(c)  Hydrated membranes, 300 s holds", ylabel="Cell voltage (V)", xlabel=J)
+    a[1, 1].set(title="(d)  CL liquid saturation, 300 s holds", ylabel="CL cell mean", xlabel=J)
+    for ax in a[1]:
+        ax.legend()
+    finish(fig, "fig1_steady_validation")
 
 
 def fig2_transients_steps():
-    tr_all = load_json("transients_protocols.json")
-    p1b = tr_all["P1_current_steps"]["sharp_steps_0_200_0"]
-    fig, axs = plt.subplots(2, 2, figsize=(10.5, 7.4))
-
-    # (a) Term-by-term transient water budget on hydrated_50um step 0->200 mA/cm2
-    tr = p1b["hydrated_50um"]["trajectory"]
+    step = load("step_budget")["held_step"]
+    tr = step["up_trace"]
     t = np.array(tr["t_s"])
-    m = (t > 0.0) & (t <= 300.0)
-    ax = axs[0, 0]
-    ax.semilogx(t[m], np.array(tr["F_w_an_mmol"])[m], label=r"$F_{w,\mathrm{an}}$ (net)")
-    ax.semilogx(t[m], np.array(tr["F_w_an_diff_mmol"])[m], "--", label=r"$F_{w,\mathrm{an}}^{\mathrm{diff}}$")
-    ax.semilogx(t[m], np.array(tr["F_w_an_eod_mmol"])[m], ":", label=r"$F_{w,\mathrm{an}}^{\mathrm{EOD}}$")
-    ax.semilogx(t[m], np.array(tr["src_B_R5_mmol"])[m], label=r"$R_{B,\mathrm{R5}}$ (+H$_2$O)")
-    ax.semilogx(t[m], np.array(tr["src_CT_w_mmol"])[m], label=r"$R_{\mathrm{CT},\mathrm{H_2O}}$")
-    ax.semilogx(t[m], np.array(tr["F_w_CH_tot_mmol"])[m], label=r"$F_{w,\mathrm{CH}}$")
-    ax.axhline(0.0, color="k", lw=0.7)
-    ax.set_xlabel("Time after step (s)")
-    ax.set_ylabel(r"Water flux / source (mmol m$^{-2}$ s$^{-1}$)")
-    ax.set_title("(a) Hydrated 50 μm: term-by-term water budget (0→200 mA cm⁻²)")
-    ax.legend(fontsize=6.5, ncol=2)
-
-    # (b) CL saturation response across L_M = 20, 50, 80 um + balanced
-    ax = axs[0, 1]
-    for key, lab, ls in [
-        ("hydrated_20um", "Hydrated 20 μm", "-"),
-        ("hydrated_50um", "Hydrated 50 μm", "--"),
-        ("hydrated_80um", "Hydrated 80 μm", "-."),
-        ("exp_A201_50um", "Exp. A201 50 μm", ":"),
-        ("balanced_50um", "Balanced 50 μm", "-"),
+    fig, a = plt.subplots(3, 2, figsize=(10.8, 10.0), layout="constrained")
+    fig.suptitle(
+        "Hydrated 50 µm AEM     |     900 s at 0.01 mA cm⁻² followed by 300 s at 200 mA cm⁻²",
+        fontsize=11.5,
+        fontweight="bold",
+        color=NAVY,
+    )
+    for ax, panel, series in [
+        (
+            a[0, 0],
+            "(a)  Boundary fluxes",
+            [
+                ("F_an", "Total at anode", NAVY, "-"),
+                ("EOD_an", "Drag from input", ORANGE, "--"),
+                ("diff_an", "Diffusion", TEAL, "-"),
+                ("F_CH", "To channel", PURPLE, ":"),
+            ],
+        ),
+        (
+            a[0, 1],
+            "(b)  Water sources and storage",
+            [
+                ("reaction", "Net reactions", TEAL, "-"),
+                ("R5", "R5", BLUE, ":"),
+                ("rate_MEA", "MEA storage rate", NAVY, "-"),
+                ("CT", "Charge transfer", ORANGE, "--"),
+            ],
+        ),
     ]:
-        if not p1b[key].get("trajectory"):
-            continue
-        tk = np.array(p1b[key]["trajectory"]["t_s"])
-        mk = (tk > 0.0) & (tk <= 300.0)
-        ax.semilogx(tk[mk], np.array(p1b[key]["trajectory"]["s_CL_avg"])[mk], ls=ls, label=lab)
-    ax.set_xlabel("Time after step (s)")
-    ax.set_ylabel(r"Average CL liquid saturation $s_{\mathrm{CL}}$")
-    ax.set_title("(b) CL capillary drainage timescale (0→200 mA cm⁻²)")
-    ax.legend(fontsize=7)
-
-    # (c) Spatial snapshots of lambda(x,t) in balanced_50um
-    ax = axs[1, 0]
-    snaps = p1b["balanced_50um"]["snapshots"]
-    for label, sn in snaps.items():
-        ax.plot(sn["x_ion_um"], sn["lam"], label=f"t = {label}")
-    ax.axvline(50.0, color="k", lw=0.8, ls="--")
-    ax.set_xlabel(r"Position $x$ (μm)  [AEM: 0–50, CL: 50–55]")
-    ax.set_ylabel(r"Water content $\lambda(x,t)$")
-    ax.set_title("(c) Balanced 50 μm: Schroeder-transition front")
-    ax.legend(fontsize=6.5, ncol=2)
-
-    # (d) Spatial snapshots of T(x,t) in hydrated_50um
-    ax = axs[1, 1]
-    snaps_h = p1b["hydrated_50um"]["snapshots"]
-    for label, sn in snaps_h.items():
-        ax.plot(sn["x_tot_um"], sn["T_C"], label=f"t = {label}")
-    ax.axvline(50.0, color="k", lw=0.7, ls="--")
-    ax.axvline(55.0, color="k", lw=0.7, ls=":")
-    ax.set_xlabel(r"Position $x$ (μm)  [AEM | CL | DM]")
-    ax.set_ylabel(r"Temperature $T(x,t)$ (°C)")
-    ax.set_title("(d) Hydrated 50 μm: thermal wave propagation")
-    ax.legend(fontsize=6.5, ncol=2)
-
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig2_transients_steps_timescales.png"), dpi=180)
-    plt.close(fig)
+        zero(ax)
+        for k, name, color, ls in series:
+            ax.plot(t[1:], tr[k][1:], color=color, ls=ls, label=name, lw=2.0)
+        ax.axvline(0.001, color=GREY, lw=1.0, ls="--")
+        ax.text(0.001, 24.6, "1 ms", color=GREY, ha="center", fontsize=8)
+        ax.set(title=panel, ylabel=FLUX, ylim=(-37.0, 28.0))
+        time_axis(ax)
+        ax.legend(ncol=2, loc="lower center")
+    # Plot genuine cell-centered profiles in the three materials. In the
+    # AEM subtract the pre-step local value so that the tiny change is visible.
+    nm, nc, nd = step["grid"]
+    xf = np.array(step["cell_faces_um"])
+    x = (xf[1:] + xf[:-1]) / 2.0
+    layers = [
+        (a[1, 0], x[:nm], "lambda_M", "(c)  Membrane hydration change", "Δλ × 10⁴"),
+        (a[1, 1], x[nm : nm + nc], "s_CL", "(d)  Catalyst layer", "Liquid saturation"),
+        (a[2, 0], x[nm + nc :], "s_DM", "(e)  Diffusion medium", "Liquid saturation"),
+    ]
+    for ax, pos, key, name, ylabel in layers:
+        p = {r["t_s"]: r[key] for r in step["up_profiles"]}
+        for tt, label, col, line, marker in [
+            (0.0, "Step start", GREY, "--", None),
+            (0.001, "1 ms", BLUE, "-", None),
+            (0.1, "0.1 s", GOLD, ":", None),
+            (1.0, "1 s", PURPLE, "-.", None),
+            (10.0, "10 s", TEAL, "-", "o"),
+            (300.0, "300 s", ORANGE, "-", "s"),
+        ]:
+            values = np.array(p[tt])
+            if key == "lambda_M":
+                values = 1e4 * (values - p[0.0])
+            ax.plot(pos, values, label=label, ls=line, color=col, marker=marker, ms=2.8)
+        ax.set(title=name, ylabel=ylabel, xlabel="Distance from anode (µm)")
+        if key == "lambda_M":
+            ax.legend(ncol=2, loc="lower left")
+        else:
+            ax.ticklabel_format(style="plain", useOffset=False, axis="y")
+            if key == "s_DM":
+                ax.legend(ncol=2, loc="center", bbox_to_anchor=(0.51, 0.37))
+            else:
+                ax.legend(ncol=2, loc="center right")
+    ax = a[2, 1]
+    zero(ax)
+    for k, label, color, ls in [
+        ("inv_MEA", "MEA", NAVY, "-"),
+        ("inv_CH", "Channel", TEAL, "-"),
+        ("inv_DM", "DM", ORANGE, "--"),
+        ("inv_CL", "CL", PURPLE, "-."),
+    ]:
+        values = np.array(tr[k])
+        ax.plot(t[1:], values[1:] - values[0], label=label, color=color, ls=ls)
+    ax.set(title="(f)  Change in water inventories", ylabel="Change (mmol m⁻²)")
+    time_axis(ax, start=0.1)
+    ax.legend(ncol=2, loc="upper left")
+    finish(fig, "fig2_transients_steps_timescales")
 
 
 def fig3_operando():
-    tr_all = load_json("transients_protocols.json")
-    fig, axs = plt.subplots(1, 3, figsize=(13.2, 4.1))
-
-    # (a) Disch 2022 15-min steps
-    ax = axs[0]
-    p1a = tr_all["P1_current_steps"]
-    for key, lab in [
-        ("disch2022_sustainion_74um", "Sustainion 74 μm (0.1 M KOH)"),
-        ("hydrated_A201_50um", "Hydrated A201 50 μm"),
-        ("exp_A201_50um", "Exp. A201 50 μm"),
+    data = load("transients_protocols")
+    fig, axes = plt.subplots(1, 3, figsize=(12.0, 3.75), layout="constrained")
+    ax = axes[0]
+    for key, name, color, ls in [
+        ("disch2022_sustainion_74um", "74 µm proxy", NAVY, "-"),
+        ("hydrated_A201_50um", "50 µm hydrated", TEAL, "--"),
+        ("exp_A201_50um", "50 µm A201 variant", ORANGE, "-."),
     ]:
-        if p1a[key].get("ok"):
-            rows = p1a[key]["step_summary"]
-            ax.plot([r["i_mA_cm2"] for r in rows], [r["dV_cath_uL_cm2"] for r in rows], marker="o", label=lab)
-    ax.axhline(0.0, color="k", lw=0.8)
-    ax.set_xlabel(r"Current density $i$ (mA cm$^{-2}$)")
-    ax.set_ylabel(r"$\Delta V_{w,\mathrm{cath}}$ vs OCV (μL cm$^{-2}$)")
-    ax.set_title("(a) Disch (2022) 15-min step protocol")
-    ax.legend(fontsize=7)
-
-    # (b) Bohn 2025 pulse-rest 400 -> 0 mA/cm2
-    ax = axs[1]
-    p2 = tr_all["P2_bohn2025"]
-    for key, lab in [
-        ("bohn2025_piperion_40um_KHCO3", "PiperION 40 μm (KHCO$_3$)"),
-        ("bohn2025_piperion_40um_xi4", "PiperION 40 μm (2×ξ)"),
-        ("bohn2025_piperion_40um_0.1MKOH", "PiperION 40 μm (0.1 M KOH)"),
+        r = data["P1_current_steps"][key]["step_summary"]
+        ax.plot(
+            [x["i_mA_cm2"] for x in r],
+            [x["dV_cath_uL_cm2"] for x in r],
+            marker="o",
+            label=name,
+            ls=ls,
+            color=color,
+        )
+    zero(ax)
+    ax.set(
+        title="(a)  Disch protocol, 15 min holds", xlabel=J, ylabel=f"Cathode inventory change ({VOL})"
+    )
+    ax.legend(loc="upper right")
+    ax = axes[1]
+    tr = data["P2_bohn2025"]["bohn2025_piperion_40um_KHCO3"]["trajectory"]
+    time = np.array(tr["t_s"])
+    m = (time >= 600.0) & (time <= 660.0)
+    dm = np.array(tr["inv_L_DM_uL_cm2"])[m]
+    cl = np.array(tr["inv_L_CL_uL_cm2"])[m] + np.array(tr["inv_I_CL_uL_cm2"])[m]
+    for v, name, col, ls in [
+        (cl + dm, "Sum", NAVY, "-"),
+        (dm, "DM liquid", TEAL, "--"),
+        (cl, "CL liquid + ionomer", ORANGE, "-."),
     ]:
-        if p2[key].get("ok"):
-            tr = p2[key]["trajectory"]
-            t = np.array(tr["t_s"])
-            m = t >= 600.0
-            inv = np.array(tr["inv_L_CL_uL_cm2"]) + np.array(tr["inv_L_DM_uL_cm2"]) + np.array(tr["inv_I_CL_uL_cm2"])
-            ax.plot(t[m] - 600.0, inv[m] - inv[m][0], label=lab)
-    ax.axhline(2.2, color="r", ls="--", lw=1.1, label="Bohn (2025) operando: 2.2 μL cm⁻²")
-    ax.set_xlabel("Time after current interruption (s)")
-    ax.set_ylabel(r"$\Delta V_{w,\mathrm{CL+DM}}$ (μL cm$^{-2}$)")
-    ax.set_title("(b) Bohn (2025) rest-period refill")
-    ax.legend(fontsize=6.8)
-
-    # (c) Marufu 2026 45/15 min pulsing (4 h)
-    ax = axs[2]
-    p3 = tr_all["P3_marufu2026"]
-    for key, lab in [
-        ("const_200", "Const 200 mA cm⁻²"),
-        ("pulse_200_100", "Pulse 200/100"),
-        ("pulse_200_50", "Pulse 200/50"),
-        ("pulse_200_20", "Pulse 200/20"),
-    ]:
-        if p3[key].get("ok"):
-            tr = p3[key]["trajectory"]
-            ax.plot(np.array(tr["t_s"]) / 3600.0, tr["s_CL_avg"], label=lab, lw=1.3)
-    ax.axhline(0.30, color="k", ls=":", lw=0.9, label=r"$p_{\mathrm{cap}}=0$ ($s_0=0.30$)")
-    ax.set_xlabel("Time (h)")
-    ax.set_ylabel(r"Average CL saturation $s_{\mathrm{CL}}$")
-    ax.set_title("(c) Marufu (2026) 45/15 min pulsing (40 °C)")
-    ax.legend(fontsize=6.8, loc="lower right")
-
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig3_operando_comparisons.png"), dpi=180)
-    plt.close(fig)
+        ax.plot(time[m] - 600.0, v - v[0], color=col, ls=ls, label=name)
+    ax.set(
+        title="(b)  Bohn proxy, model refill only",
+        xlabel="Time into rest (s)",
+        ylabel=f"Inventory change ({VOL})",
+        xlim=(0.0, 60.0),
+        ylim=(-0.002, 0.115),
+    )
+    ax.legend(loc="upper left")
+    ax = axes[2]
+    cases = [
+        ("const_200", "200 constant", NAVY),
+        ("pulse_200_100", "200 / 100", BLUE),
+        ("pulse_200_50", "200 / 50", ORANGE),
+        ("pulse_200_20", "200 / 20", TEAL),
+    ]
+    for key, name, color in cases:
+        r = data["P3_marufu2026"][key]["trajectory"]
+        ax.plot(np.array(r["t_s"]) / 3600.0, r["s_CL_avg"], label=name, color=color, lw=1.4)
+    ax.axhline(0.30, color=GREY, ls="--", lw=1.0)
+    ax.set(
+        title="(c)  Marufu protocol, 45/15 min",
+        xlabel="Time including conditioning (h)",
+        ylabel="CL saturation, cell mean",
+        ylim=(0.15, 0.325),
+    )
+    ax.legend(ncol=2, loc="lower center", fontsize=7.5)
+    finish(fig, "fig3_operando_comparisons")
 
 
 def fig4_rh_diurnal():
-    tr_all = load_json("transients_protocols.json")
-    fig, axs = plt.subplots(1, 2, figsize=(10.5, 4.1))
-
-    # (a) Feed-RH hysteresis
-    ax = axs[0]
-    p4 = tr_all["P4_RH_steps"]
-    for key, lab in [
-        ("hydrated_200mA", "Hydrated 200 mA cm⁻²"),
-        ("exp_A201_200mA", "Exp. A201 200 mA cm⁻²"),
-        ("balanced_200mA", "Balanced 200 mA cm⁻²"),
+    d = load("transients_protocols")
+    fig, axes = plt.subplots(1, 2, figsize=(10.8, 3.75), layout="constrained")
+    ax = axes[0]
+    for name, lab, col, ls in [
+        ("hydrated_200mA", "Hydrated", NAVY, "-"),
+        ("balanced_200mA", "Reduced transport", TEAL, "-"),
     ]:
-        if p4[key].get("ok"):
-            tr = p4[key]["trajectory"]
-            ax.plot(np.array(tr["t_s"]) / 60.0, tr["lam_min"], label=lab)
-    ax.set_xlabel("Time (min)  [RH: 100→50→0→50→100%]")
-    ax.set_ylabel(r"Minimum membrane water content $\lambda_{\min}$")
-    ax.set_title("(a) Feed-RH step response & hysteresis")
-    ax.legend(fontsize=7)
-
-    # (b) Diurnal solar ramp
-    ax = axs[1]
-    p5 = tr_all["P5_diurnal_solar"]
-    for key, lab in [
-        ("hydrated_peak300_intrinsic", "Hydrated 300 peak (intrinsic)"),
-        ("hydrated_peak600_intrinsic", "Hydrated 600 peak (intrinsic)"),
-        ("hydrated_peak600_TiMass", "Hydrated 600 peak (Ti mass)"),
-        ("exp_A201_peak500_TiMass", "Exp. A201 500 peak (Ti mass)"),
+        t = d["P4_RH_steps"][name]["trajectory"]
+        ax.plot(np.array(t["t_s"]) / 60.0, t["lam_min"], color=col, ls=ls, label=lab)
+    for j, rh in enumerate([100, 50, 0, 50, 100]):
+        ax.text(5 + 10 * j, 17.5, f"{rh}%", ha="center", fontsize=8, color=GREY)
+        if j % 2 == 1:
+            ax.axvspan(j * 10.0, (j + 1) * 10.0, color=LIGHT, alpha=0.5, lw=0.0)
+    ax.set(
+        title="(a)  Inlet humidity cycle at 200 mA cm⁻²",
+        xlabel="Time (min)",
+        ylabel="Minimum membrane hydration λ",
+        xlim=(0.0, 50.0),
+        ylim=(11.0, 18.0),
+    )
+    ax.legend(loc="center right")
+    ax = axes[1]
+    for name, lab, col, ls in [
+        ("hydrated_peak300_intrinsic", "300 peak", BLUE, "-"),
+        ("hydrated_peak600_intrinsic", "600 peak", NAVY, "-"),
+        ("hydrated_peak600_TiMass", "600 with extra thermal mass", ORANGE, "--"),
+        ("exp_A201_peak500_TiMass", "500 A201 variant, extra mass", TEAL, "-."),
     ]:
-        if p5[key].get("ok"):
-            tr = p5[key]["trajectory"]
-            ax.plot(np.array(tr["t_s"]) / 3600.0, tr["F_w_CH_tot_mmol"], label=lab)
-    ax.set_xlabel("Solar hour (h)")
-    ax.set_ylabel(r"Channel water flux $F_{w,\mathrm{CH}}$ (mmol m$^{-2}$ s$^{-1}$)")
-    ax.set_title("(b) 24 h diurnal solar ramp water efflux")
-    ax.legend(fontsize=7)
-
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig4_rh_hysteresis_and_diurnal.png"), dpi=180)
-    plt.close(fig)
+        r = d["P5_diurnal_solar"][name]["trajectory"]
+        ax.plot(np.array(r["t_s"]) / 3600.0, r["F_w_CH_tot_mmol"], color=col, ls=ls, label=lab)
+    zero(ax)
+    ax.set(
+        title="(b)  Half-sine current ramps",
+        xlabel="Hour",
+        xlim=(0.0, 24.0),
+        ylabel=f"Water flux to channel ({FLUX})",
+        ylim=(-0.3, 4.75),
+    )
+    ax.set_xticks(np.arange(0, 25, 3))
+    ax.legend(ncol=2, loc="upper center", fontsize=7.4)
+    finish(fig, "fig4_rh_hysteresis_and_diurnal")
 
 
 def fig5_onset_conv():
-    os_d = load_json("onset_and_sensitivity.json")
-    conv = load_json("convergence.json")
-    fig, axs = plt.subplots(1, 3, figsize=(13.2, 4.1))
+    onset = load("onset_and_sensitivity")["onset_map"]
+    conv = load("convergence")
+    fig, axes = plt.subplots(1, 3, figsize=(12.4, 3.9), layout="constrained")
+    ax = axes[0]
+    alphas = sorted({r["alpha_scale"] for r in onset}, reverse=True)
+    currents = sorted({r["i_target_mA_cm2"] for r in onset})
+    m = np.full((len(alphas), len(currents)), np.nan)
+    for r in onset:
+        if r["ok"]:
+            m[alphas.index(r["alpha_scale"]), currents.index(r["i_target_mA_cm2"])] = r[
+                "lam_min_transient"
+            ]
+    cmap = plt.cm.viridis.copy()
+    cmap.set_bad("#EAEFF1")
+    ax.imshow(m, aspect="auto", cmap=cmap, vmin=14.0, vmax=17.0)
+    ax.grid(False)
+    ax.set_xticks(range(len(currents)), [f"{j:g}" for j in currents])
+    ax.set_yticks(range(len(alphas)), [f"{x:g}" for x in alphas])
+    ax.set(
+        title="(a)  Sampled minimum AEM λ",
+        xlabel="Target current (mA cm⁻²)",
+        ylabel="Water transport multiplier",
+    )
+    for i, row in enumerate(m):
+        for k, val in enumerate(row):
+            if np.isfinite(val):
+                ax.text(
+                    k,
+                    i,
+                    f"{val:.2f}",
+                    ha="center",
+                    va="center",
+                    color="white" if val < 15.7 else NAVY,
+                    fontsize=8.0,
+                )
+            else:
+                ax.text(k, i, "timeout", ha="center", va="center", color=GREY, fontsize=7.0)
+    ax = axes[1]
+    sp = conv["spatial"][:-1]
+    n = [x["n_tot"] for x in sp]
+    for k, lab, color, marker in [
+        ("V_cell", "Voltage", PURPLE, "s"),
+        ("F_w_an_mmol", "Anode flux", NAVY, "D"),
+        ("F_w_CH_mmol", "Channel flux", ORANGE, "^"),
+        ("s_CL_avg", "CL cell mean", TEAL, "o"),
+    ]:
+        ax.semilogy(
+            n, [x["rel_err_vs_finest_300s"][k] for x in sp], color=color, marker=marker, label=lab
+        )
+    ax.set_xticks(n)
+    ax.set(
+        title="(b)  Mesh check at 200 mA cm⁻²",
+        xlabel="Number of cells",
+        ylabel="Relative difference vs 100 cells",
+    )
+    ax.legend(loc="center left", bbox_to_anchor=(0.05, 0.32), ncol=2, fontsize=7.3)
+    ax = axes[2]
+    runs = [r for r in conv["temporal_radau_crosscheck"]["radau_runs"] if r["ok"]]
+    for key, label, color, marker in [
+        ("err_FwAn_300s_mmol", "Anode", NAVY, "D"),
+        ("err_FwCH_300s_mmol", "Channel", ORANGE, "^"),
+    ]:
+        ax.loglog(
+            [r["rtol"] for r in runs], [r[key] for r in runs], marker=marker, color=color, label=label
+        )
+    ax.set(
+        title="(c)  Time check at 200 mA cm⁻²",
+        xlabel="Radau relative tolerance",
+        ylabel=f"Flux difference vs BDF ({FLUX})",
+    )
+    ax.legend()
+    finish(fig, "fig5_onset_sensitivity_convergence")
 
-    # (a) Onset map (lambda_min steady vs alpha_scale & i_target)
-    ax = axs[0]
-    rows = [r for r in os_d["onset_map"] if r.get("ok")]
-    alphas = sorted({r["alpha_scale"] for r in rows})
-    is_ = sorted({r["i_target_mA_cm2"] for r in rows})
-    mat = np.full((len(alphas), len(is_)), np.nan)
-    for r in rows:
-        mat[alphas.index(r["alpha_scale"]), is_.index(r["i_target_mA_cm2"])] = r["lam_min_transient"]
-    im = ax.imshow(mat, aspect="auto", origin="lower", cmap="viridis", vmin=6, vmax=17)
-    ax.set_xticks(range(len(is_))); ax.set_xticklabels([f"{x:.0f}" for x in is_])
-    ax.set_yticks(range(len(alphas))); ax.set_yticklabels([f"{a:g}" for a in alphas])
-    ax.set_xlabel(r"Step target $i$ (mA cm$^{-2}$)")
-    ax.set_ylabel(r"Membrane $\alpha$ scale factor")
-    ax.set_title(r"(a) Dynamic $\lambda_{\min}$ after 10→$i$ step")
-    for ia in range(len(alphas)):
-        for ii in range(len(is_)):
-            if not np.isnan(mat[ia, ii]):
-                ax.text(ii, ia, f"{mat[ia,ii]:.1f}", ha="center", va="center", color="w" if mat[ia, ii] < 12 else "k", fontsize=7.5)
-    fig.colorbar(im, ax=ax, shrink=0.85)
 
-    # (b) Spatial mesh convergence
-    ax = axs[1]
-    sp = conv["spatial"]
-    ns = [r["n_tot"] for r in sp[:-1]]
-    ev = [max(r["rel_err_vs_finest_300s"]["V_cell"], 1e-12) for r in sp[:-1]]
-    ea = [max(r["rel_err_vs_finest_300s"].get("F_w_an_mmol", 1e-12), 1e-12) for r in sp[:-1]]
-    ech = [max(r["rel_err_vs_finest_300s"]["F_w_CH_mmol"], 1e-12) for r in sp[:-1]]
-    es = [max(r["rel_err_vs_finest_300s"]["s_CL_avg"], 1e-12) for r in sp[:-1]]
-    ax.loglog(ns, ev, "o-", label=r"$V_{\mathrm{cell}}$ (300 s)")
-    ax.loglog(ns, ea, "d-", label=r"$F_{w,\mathrm{an}}$ (300 s)")
-    ax.loglog(ns, ech, "s-", label=r"$F_{w,\mathrm{CH}}$ (300 s)")
-    ax.loglog(ns, es, "^-", label=r"$s_{\mathrm{CL}}$ (300 s)")
-    ax.set_xlabel(r"Total graded FV cells $N_{\mathrm{tot}}$ (ref: 100)")
-    ax.set_ylabel("Relative error vs finest mesh")
-    ax.set_title("(b) Graded-mesh spatial convergence")
-    ax.legend(fontsize=7)
-
-    # (c) Independent Radau IIA temporal convergence vs BDF (1e-7) ref
-    ax = axs[2]
-    rad = [r for r in conv["temporal_radau_crosscheck"]["radau_runs"] if r.get("ok", True)]
-    rts = [r["rtol"] for r in rad]
-    ax.loglog(rts, [max(r["err_V_300s"], 1e-12) for r in rad], "o-", label=r"$|\Delta V_{\mathrm{cell}}|$ (V)")
-    ax.loglog(rts, [max(r["err_sCL_300s"], 1e-12) for r in rad], "s-", label=r"$|\Delta s_{\mathrm{CL}}|$")
-    ax.loglog(rts, [max(r["err_FwAn_300s_mmol"], 1e-12) for r in rad], "^-", label=r"$|\Delta F_{w,\mathrm{an}}|$ (mmol/m²/s)")
-    ax.loglog(rts, [max(r["err_FwCH_300s_mmol"], 1e-12) for r in rad], "d--", label=r"$|\Delta F_{w,\mathrm{CH}}|$ (mmol/m²/s)")
-    ax.set_xlabel(r"Radau IIA tolerance $\mathrm{rtol}$ ($\mathrm{atol}=10^{-2}\mathrm{rtol}$)")
-    ax.set_ylabel("Absolute error at t=300 s vs BDF (1e-7)")
-    ax.set_title("(c) Independent Radau IIA vs BDF convergence")
-    ax.legend(fontsize=7)
-
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig5_onset_sensitivity_convergence.png"), dpi=180)
-    plt.close(fig)
+def fig6_high_current():
+    names = [
+        ("50um_8M", "50 µm, 8 M", NAVY, "o"),
+        ("20um_8M", "20 µm, 8 M", TEAL, "s"),
+        ("80um_8M", "80 µm, 8 M", ORANGE, "D"),
+        ("50um_ideal", "50 µm, ideal", GREY, "^"),
+        ("50um_15M", "50 µm, 15 M", PURPLE, "v"),
+        ("50um_5M", "50 µm, 5 M", GOLD, "P"),
+    ]
+    fig, a = plt.subplots(2, 2, figsize=(10.8, 7.2), layout="constrained")
+    datasets = [
+        (load("high_current_" + name), label, color, marker) for name, label, color, marker in names
+    ]
+    for axis, field, title, unit in [
+        (a[0, 0], "F_w_an_mmol", "(a)  Anode flux at 1000 mA cm⁻²", f"Anode flux ({FLUX})"),
+        (
+            a[0, 1],
+            "net_cons_over_stoich",
+            "(b)  Normalized consumption at 1000 mA cm⁻²",
+            "Net / stoichiometric demand",
+        ),
+    ]:
+        zero(axis)
+        for data, label, color, marker in datasets:
+            axis.plot(
+                [sum(r["grid"]) for r in data["rows"]],
+                [r["at"]["600s"][field] for r in data["rows"]],
+                color=color,
+                marker=marker,
+                label=label,
+            )
+        axis.set(xscale="log", title=title, xlabel="Number of cells", ylabel=unit)
+        ticks = [38, 100, 200, 400, 800, 1600]
+        axis.set_xticks(ticks, list(map(str, ticks)))
+        axis.margins(y=0.1)
+    a[0, 0].legend(ncol=2, loc="best", fontsize=7.5)
+    for axis, field, title, unit in [
+        (a[1, 0], "F_w_an_mmol", "(c)  Anode flux under refinement", f"Absolute change ({FLUX})"),
+        (
+            a[1, 1],
+            "net_cons_over_stoich",
+            "(d)  Normalized consumption under refinement",
+            "Absolute change in Net/St",
+        ),
+    ]:
+        for data, label, color, marker in datasets:
+            fine = [r for r in data["rows"] if r["grid"][0] >= 48]
+            v = np.array([r["at"]["600s"][field] for r in fine])
+            axis.semilogy(
+                [sum(r["grid"]) for r in fine[1:]],
+                np.abs(np.diff(v)),
+                color=color,
+                marker=marker,
+                label=label,
+            )
+        axis.set(xscale="log", title=title, xlabel="Number of cells on finer grid", ylabel=unit)
+        ticks = [200, 400, 800, 1600]
+        axis.set_xticks(ticks, list(map(str, ticks)))
+        axis.minorticks_off()
+    a[1, 1].legend(ncol=2, loc="best", fontsize=7.5)
+    finish(fig, "fig6_high_current_refinement")
 
 
 if __name__ == "__main__":
@@ -340,4 +528,5 @@ if __name__ == "__main__":
     fig3_operando()
     fig4_rh_diurnal()
     fig5_onset_conv()
-    print(f"Saved 5 figures to {FIG_DIR}")
+    fig6_high_current()
+    print("Saved six figures.")

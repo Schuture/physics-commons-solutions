@@ -1,14 +1,10 @@
-"""Part 2: Full zero-refit transient protocol suite with exact term-by-term
-water-budget decomposition and quantitative comparison against published
-operando neutron imaging observations:
-  P1. Current steps (Disch et al. 2022 Nat. Commun. 13, 6099: 0->25->50->100->200->300 mA/cm2, 15 min holds)
-      + sharp steps (0->200->0, 100->600->100) across L_M = 20, 50, 80 um for timescale hierarchy!
-  P2. High-to-rest pulse (Bohn et al. 2025 ACS Energy Lett. 10, 975-981: 400 mA/cm2 x 10 min -> 0 mA/cm2 x 1 min & 5 min rest)
-  P3. Low-frequency pulsing (Marufu et al. 2026 EES Catal. 4, 708-716, d6ey00012f: 4 cycles 45 min @ 200 / 15 min @ 20, 50, 100 + const 200 control, plus xi_K_drag test!)
-  P4. Feed-RH steps (100% -> 50% -> 0% -> 50% -> 100% at 200 mA/cm2; hysteresis & Schroeder's paradox!)
-  P5. Diurnal solar irradiance ramp (24 h half-sine j_peak=300, 600 mA/cm2; intrinsic vs Ti hardware thermal mass!)
+"""Part 2: Transient proxies for current, RH and diurnal driving.
 
-Outputs: submission/PC-012746/data/transients_protocols.json
+P1a, P2 and P3 use nominal protocol timings from Disch, Bohn and Marufu.
+A low current of 0.01 mA/cm2 represents rest. P1b starts directly from
+initial_equilibrium_state() at 200 mA/cm2, with no low-current pre-hold.
+The controlled step including a pre-hold is in step_budget.py.
+Output: data/transients_protocols.json
 """
 
 from __future__ import annotations
@@ -22,7 +18,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from model_params import make_case, F, R, M_H2O, RHO_W
+from model_params import make_case, F, M_H2O, RHO_W
 from transient_mea_solver import TransientMEASolver, audit_water_budget
 
 DATA_DIR = os.path.join(HERE, "data")
@@ -129,17 +125,16 @@ def extract_tau_90(t_rel: np.ndarray, val: np.ndarray) -> float:
     dv = vf - v0
     if abs(dv) < 1e-9:
         return 0.0
-    target = v0 + 0.90 * dv
     frac = (val - v0) / dv
     idx = np.where(frac >= 0.90)[0]
     return float(t_rel[idx[0]]) if len(idx) else float(t_rel[-1])
 
 
 def run_P1_current_steps_and_timescales():
-    print("=== P1: Current steps (Disch 2022) & sharp-step timescale hierarchy ===", flush=True)
+    print("=== P1: Current steps (Disch 2022) & startup response times ===", flush=True)
     out = {}
     # P1a: Disch 2022 protocol on disch2022 (Sustainion 74 um, 0.1 M KOH, 23 C) + hydrated A201
-    # Note: OCV rest holds use 0.01 mA/cm^2 (0.1 A/m^2, 4e-4 x of 25 mA/cm^2) to keep Tafel potential pinned without altering water balance (<1e-3 mmol/m^2/s)
+    # Note: OCV rest holds use 0.01 mA/cm^2 (0.1 A/m^2, 4e-4 x of 25 mA/cm^2) as a finite near-rest current
     steps_i = [0.01, 25.0, 50.0, 100.0, 200.0, 300.0]
     segs = [(k * 900.0, (k + 1) * 900.0, i_mA * 10.0, 1.0, 30) for k, i_mA in enumerate(steps_i)]
     for label, case, kw in [
@@ -187,7 +182,7 @@ def run_P1_current_steps_and_timescales():
             out[label] = {"ok": False, "error": str(e)}
             print(f"  P1a {label}: FAILED: {e}", flush=True)
 
-    # P1b: Sharp step 0 -> 200 -> 0 mA/cm2 across L_M = 20, 50, 80 um + hydrated vs exp_A201 vs balanced
+    # P1b: Initialized startup -> 200 -> 0.01 mA/cm2 across L_M = 20, 50, 80 um + hydrated vs exp_A201 vs balanced
     ts_rows = {}
     for label, case, kw in [
         ("hydrated_20um", "hydrated", {"L_M": 20e-6}),
@@ -255,6 +250,7 @@ def run_P1_current_steps_and_timescales():
         }
         print(f"  P1b {label:16s}: tau_T={tau_T:.2f}s tau_lam={tau_lam:.2f}s tau_ion={tau_ion:.2f}s tau_cap={tau_cap:.1f}s "
               f"peakFwAn={peak_neg_FwAn:.2f}@{t_peak_neg_FwAn:.2f}s peakB={peak_srcB:.2f}->{srcB_u[-1]:.2f} res={tr['rel_res_MEA']:.1e}", flush=True)
+    # Historical key retained for compatibility, see docstring for actual startup.
     out["sharp_steps_0_200_0"] = ts_rows
     return out
 
@@ -294,7 +290,7 @@ def run_P2_bohn2025_pulse_rest():
             dV_cath_5m = cath_inv(k900) - cath_inv(k600)
             dV_all_5m = all_cath_inv(k900) - all_cath_inv(k600)
             rate_init_uL_cm2_min = (all_cath_inv(k_init) - all_cath_inv(k600)) / max((t_cat[k_init] - t_cat[k600]) / 60.0, 1e-6)
-            # Peak instantaneous net inward water flux into cathode (CL+DM) during rest
+            # Peak sampled external transport into AEM+CL+DM, excluding reaction, during rest
             m_rest = (t_cat > 600.0) & (t_cat <= 660.0)
             Fw_net_rest = np.array(tr["F_w_an_mmol"])[m_rest] - np.array(tr["F_w_CH_tot_mmol"])[m_rest]
             peak_inward_uL_cm2_min = float(np.max(Fw_net_rest) * 1e-3 * MOL_M2_TO_UL_CM2 * 60.0)
@@ -346,7 +342,7 @@ def run_P3_marufu2026_pulsing():
         st_use = 3.0 if p.alpha_scale < 0.05 else 5.0
         s = TransientMEASolver(p, 16, 10, 12, graded=True, stretch=st_use)
         y0 = s.initial_equilibrium_state()
-        segs = [(0.0, 900.0, 1000.0, 1.0, 20)]  # 15 min @ 100 mA/cm2 conditioning (exact Marufu 2026!)
+        segs = [(0.0, 900.0, 1000.0, 1.0, 20)]  # 15 min @ 100 mA/cm2 conditioning (conditioning proxy)
         t_cur = 900.0
         for cyc in range(4):
             segs.append((t_cur, t_cur + 2700.0, 2000.0, 1.0, 22)); t_cur += 2700.0

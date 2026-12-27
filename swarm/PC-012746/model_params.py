@@ -3,14 +3,14 @@ transient, two-phase, non-isothermal AEM zero-gap CO2 electrolyzer model.
 
 Base geometry, physics, and membrane transport cases follow:
   Heydari et al., Chem. Eng. J. 532 (2026) 174240 (CC BY, full PDF read).
-Where Heydari's Table S1 was behind the publisher paywall, standard values
+Where Heydari's Table S1 was not used, assumptions and estimates
 from the cited parent papers (Weber & Newman 2004, Weng et al. 2018/2019/2020,
 Grew & Chiu 2010, Peng et al. 2018, Zenyuk et al. 2015, Pinsent et al. 1956)
 are used and tagged explicitly in PARAMETER_PROVENANCE.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import math
 
 # Physical constants (exact SI)
@@ -38,7 +38,7 @@ KAPPA_W_COMP = 4.5e-10   # Pa^-1 (isothermal compressibility of liquid water)
 
 # Species order in electrolyte (AEM + CL ionomer):
 #   0: CO2, 1: H+, 2: OH-, 3: HCO3-, 4: CO3^2-
-#   (K+ determined from electroneutrality: c_M + sum z_j c_j = 0)
+#   (K+ computed as max(-c_M - sum_j z_j c_j, 1e-12) for the five species)
 ION_Z = (0.0, 1.0, -1.0, -1.0, -2.0)
 Z_K = 1.0
 
@@ -67,7 +67,7 @@ M_K = 0.039098
 DH_RXN = (55840.0, 9140.0, 14900.0, -46700.0, -40940.0)  # J mol^-1
 K_EQ_298 = (
     1.0e-8,                        # 10^-14 M^2 = 1e-8 (mol/m^3)^2
-    10.0 ** (-6.35) * 1000.0,      # 0.4467 mol m^-3
+    10.0 ** (-6.35) * 1000.0,      # 4.467e-4 mol m^-3
     10.0 ** (-10.33) * 1000.0,     # 4.677e-8 mol m^-3
     10.0 ** (-6.35 + 14.0) / 1000.0,  # 4.467e4 m^3 mol^-1
     10.0 ** (-10.33 + 14.0) / 1000.0, # 4.677 m^3 mol^-1
@@ -85,9 +85,9 @@ PARAMETER_PROVENANCE = {
     "alpha_V_base": "Heydari2026_Table1 (3.0e-9 mol^2 J^-1 cm^-1 s^-1 = 3.0e-7 SI)",
     "alpha_V_exp_A201": "Heydari2026_Table2 (2.61e-10 to 5.22e-10 mol^2 J^-1 cm^-1 s^-1 from Peng2018/Li2010)",
     "alpha_scale_dehyd": "Heydari2026_Sec3.3 (0.01*alpha, 4*xi)",
-    "xi_L_base_xi_V_base": "Literature_WeberNewman2004_Weng2019 (Table S1 unretrieved; sensitivity swept)",
+    "xi_L_base_xi_V_base": "Assumed xi_L=1, xi_V=0.5 (inspired by Weber/Newman and Weng; Table S1 not used)",
     "lambda_L": "Heydari2026_Fig5b (17.0 for Tokuyama A201)",
-    "lambda_V_isotherm": "Literature_Peng2018_Grew2010 (Tokuyama A201 vapor isotherm, lambda_V(1)=13.0)",
+    "lambda_V_isotherm": "Literature_Peng2018_Grew2010 (Tokuyama A201 vapor isotherm, lambda_V(1)=13.043)",
     "IEC_rho_M": "Literature_TokuyamaA201 (IEC=1.7 meq/g, dry density 1130 kg/m^3 -> V_M=5.21e-4 m^3/mol)",
     "q_tortuosity": "Literature_GrewChiu2010 (q=1.5 Bruggeman-like in AEM)",
     "eps0_CL_DM_fI": "Literature_Weng2019_2020 (eps0_CL=0.40, f_I=0.25, eps0_DM=0.78)",
@@ -130,13 +130,13 @@ class ModelParams:
     alpha_L_base: float = 6.3e-5   # mol^2 J^-1 m^-1 s^-1 (Heydari Table 1: 6.3e-7 CGS)
     alpha_V_base: float = 3.0e-7   # mol^2 J^-1 m^-1 s^-1 (Heydari Table 1: 3.0e-9 CGS)
     alpha_scale: float = 1.0       # 1.0 hydrated, 0.01 dehydrated (Heydari Sec. 3.3)
-    xi_L_base: float = 1.0         # base liquid-mode EOD [mol H2O / mol e^-]
+    xi_L_base: float = 1.0         # assumed liquid-mode EOD [mol H2O / mol e^-]
     xi_V_base: float = 0.5         # base vapor-mode EOD [mol H2O / mol e^-]
     xi_scale: float = 1.0          # 1.0 hydrated, 4.0 dehydrated (Heydari Sec. 3.3)
     # Note: optional co-ion K+ crossover drag (disabled in Heydari pure-AEM baseline)
     xi_K_drag: float = 0.0         # >0 adds +xi_K_drag * N_K+ toward cathode
     # Ion-packing / steric limit (Bikerman excluded-volume NP, Borukhov et al. 1997):
-    # "steric" enforces exact c_tot < c_ion_max (physical hydrated packing / ~K2CO3 solubility 8 M);
+    # "steric" uses a softened free-volume denominator. c_ion_max is not a hard bound.
     # "ideal" recovers point-ion Heydari Eq. (38)-(39) (used for cross-check at low-moderate i).
     ion_mode: str = "steric"
     c_ion_max: float = 8000.0      # mol m^-3 total mobile ions (8 M; sensitivity swept 5-15 M & ideal)
@@ -183,10 +183,10 @@ class ModelParams:
     # Carbonate kinetics multiplier (Heydari Fig. S9 sensitivity on k4)
     k4_mult: float = 1.0
     k5_mult: float = 1.0
-    k1_k3_fast_scale: float = 1.0  # scales ultra-fast H2O/HCO3- protonation equilibria (verified invariant)
+    k1_k3_fast_scale: float = 1.0  # scales ultra-fast H2O/HCO3- protonation equilibria (held at one)
     buffers_enabled: bool = True
 
-    # Numerical quasi-static regularization (verified invariant in convergence suite)
+    # Numerical regularization (selected endpoint sensitivity tests in run_validation.py)
     kappa_w_comp: float = KAPPA_W_COMP   # liquid-water compressibility in membrane [Pa^-1]
     C_dl_area_CL: float = 0.05           # CL double-layer capacitance [F m^-2] (5 uF cm^-2; tau ~ 1e-4 s)
     C_geom_area_M: float = 5.0e-4        # AEM dielectric regularization [F m^-2] (tau ~ 1e-6 s)
@@ -321,7 +321,7 @@ def make_case(case: str = "hydrated", **overrides) -> ModelParams:
     elif case == "marufu2026":
         # Marufu et al. (2026) EES Catal. 4, 708-716 (d6ey00012f):
         # Sustainion ~50 um, 0.5 M KOH, 40 C, 45 min @ 200 mA/cm2 / 15 min @ 20, 50, 100 mA/cm2
-        # Note: Cu catalyst in Marufu 2026; transport equations use same AEM/CL/DM properties (zero refit)
+        # Cu catalyst in Marufu 2026; the proxy retains Ag reaction kinetics here.
         p = ModelParams(
             L_M=50.0e-6,
             T_op=313.15,        # 40 C

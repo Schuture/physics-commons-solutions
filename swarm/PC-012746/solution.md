@@ -1,267 +1,317 @@
-# Transient Water Transport in Vapor-Fed CO₂ Electrolyzers (PC-012746)
+# Transient water transport in a vapor-fed CO₂-to-CO cell (PC-012746)
 
-**Verdict:** `partial` (self-consistent conservative 1D transient PDE extension with full term-by-term water-budget closure, steady-state recovery of Heydari et al. (2026), sub-micron boundary-layer resolution, and quantitative falsification/diagnostic tests against published scalar operando neutron-imaging metrics; pixel-level 2D radiograph validation, salt precipitation/dissolution kinetics, open K⁺ sink BCs, liquid C₂/alcohol products, and Heydari Table S1 / García-Salaberri Zenodo parameters remain open).
+**Partial result.** In this one-dimensional CO/H₂ model, the 50 µm hydrated anion-exchange membrane (AEM) and the catalyst layer both lose water during the first millisecond of a step to 200 mA cm⁻². **The imposed current and the assumed drag law** ($\xi_L=1$, with a small vapor correction) set the electro-osmotic flux of **−20.72 mmol m⁻² s⁻¹** toward the anode.
 
----
+In the original initialized startup, the bicarbonate–hydroxide reaction (R5) produces +20.71 at 1 ms, but charge transfer consumes 10.36. All reactions together supply **+10.35**. Repeating the step after 900 s at 0.01 mA cm⁻² gives a net reaction source of **+10.32** and a water storage rate of **−10.30** for the membrane-electrode assembly (MEA), in the same units. As inward diffusion grows, the total anode flux reverses direction (§5.1).
 
-## 1. Scope & Literature Audit
+The steady comparison is mixed. The model gives **near-zero net consumption around 130 mA cm⁻²**, in approximate agreement with Heydari et al. The **anode flux reverses earlier** than the roughly 130 they report, between 50 and 100 in the original sweep and between 50 and 60 in longer holds (§3.1).
 
-### 1.1 Primary Sources Opened and Read in Full
-- **Heydari et al., *Chem. Eng. J.* 532 (2026) 174240** (`10.1016/j.cej.2026.174240`, CC-BY PDF via TU Delft repository): steady-state 1D non-isothermal two-phase zero-gap exchange-MEA model (Tokuyama A201, 50 µm; 0.5 M KHCO₃; 293.15 K; Eqs. 1–78, Tables 1–2). Establishes the 130 mA cm⁻² balance point, hydrated `(α, ξ)` vs intermediate `(0.01α, ξ)` vs dehydrated `(0.01α, 4ξ)` regimes, and thickness sweep (20–80 µm). Supplementary Table S1 is behind the publisher paywall and was not retrieved.
-- **Subramanian, Iglesias van Montfort & Burdyny, *Chem Catalysis* 5(2) (2025) 101185** (`10.1016/j.checat.2024.101185`, TU Delft PDF): review/analysis of CO₂ electrolyzer configurations and transport limitations.
-- **Marufu et al., *EES Catalysis* 4(3) (2026) 708–716** (`10.1039/D6EY00012F`, Accepted Manuscript PDF via OSTI `3020643`, LLNL-JRNL-2012865): operando neutron radiography of low-frequency pulsing at 40 °C, 0.5 M KOH, Sustainion, Cu/TMA-PPO on Sigracet (`j_P = 200 mA cm⁻²` for 45 min, `j_R = 20, 50, 100 mA cm⁻²` for 15 min, 4 cycles). Constant 200 mA cm⁻² precipitates/fails at 2.5 h; `j_R = 100` fluctuates after 4 h; `j_R = 50` precipitates at 7 h; `j_R = 20` runs 24 h (limited by K⁺ depletion). Reports an order-of-magnitude K⁺ depletion discrepancy (`5727.13 ppm` at 90–50 mA cm⁻² vs `359.27 ppm` at 10–50 mA cm⁻²) and maximum GDL saturation of 45–50% in Sigracet.
-- **Disch et al., *Nat. Commun.* 13 (2022) 6099** (`10.1038/s41467-022-33694-y`, full XML via NCBI PMC `PMC9569375`): operando neutron radiography of Sustainion X37-50 RT (74 µm ex situ), 0.1 M KOH, 23 ± 3 °C, 50 °C bubbler, 47.5 sccm CO₂ + 2.5 sccm N₂, 2 cm × 1 cm active area, 500 µm channels, 15 min holds from 0 to 300 mA cm⁻². Reports slight wetting at 25 mA cm⁻² (with pretest equilibration caveats), progressive drying from 50–200 mA cm⁻² stronger under channel than land, and intensity reversal at 300 mA cm⁻² attributed to hydrated KHCO₃ or HCOOK salts.
-- **Hurkmans et al., *EES Catalysis* 3 (2025) 305–317** (`10.1039/D4EY00190G`, full XML via NCBI PMC `PMC11721209`): steady-state 2D non-isothermal full vs exchange MEA model noting up to 10 K along-channel temperature rise.
+## 1. Scope and relation to the problem
 
-### 1.2 Search-Snippet / Abstract-Only References (Not Opened in Full)
-The following were blocked by HTTP 403/paywall or available only via bibliographic search summaries and are NOT cited for unverified internal equations:
-- García-Salaberri, Casado & Marugán, *Electrochim. Acta* 573 (2026) 149174 (Zenodo `20555860` returned HTTP 403; not bypassed) and *JECE* 14 (2026) 123908 (steady 1D alkaline zero-gap models).
-- Bohn et al., *ACS Energy Lett.* 10(2) (2025) 975–981 (`10.1021/acsenergylett.4c03003`): search summary reports dry-assembled PiperION (~40 µm), 2 cm² active area, 400 mA cm⁻², 10 min on / 1 min rest, operational water consumption 6.1 µL min⁻¹, initial accumulation rate upon interruption 6.9 µL min⁻¹ (`3.45 µL cm⁻² min⁻¹`), and additional cathode-GDL water accumulated during 1 min rest of **2.2 µL cm⁻²**.
-- Yamagiwa et al., *Energy Adv.* 4(9) (2025) 1130–1134 (`10.1039/D5YA00111K`): RSC HTTP 403; time-resolved zero-gap CO imaging summary only.
-- Wang et al., *Electrochim. Acta* 579 (2026) 149962: transient CO₂-to-methanol MEA under fluctuating voltage (summary reports current/FE/energy, not spatial water maps).
-- Biemolt et al., *Nat. Energy* 11 (2026) 955–961 (`10.1038/s41560-026-02052-3`): perspective.
-- Joensen et al., *Joule* 8 (2024) 1754–1771 (`10.1016/j.joule.2024.02.027`), Pelzer et al. (ChemRxiv Oct 2026, `10.26434/chemrxiv.15010385/v1`, HTTP 403), Ramakrishnan et al. (*CEJ* 2026, `10.1016/j.cej.2026.178694`), Plischka et al. (*J. CO₂ Util.* 2026, `10.1016/j.jcou.2026.103508`).
-- Parent-literature parameter references used where Heydari Table S1 was unavailable: Weber & Newman (2004), Weng, Bell & Weber (2018, 2019, 2020), Grew & Chiu (2010), Peng et al. (2018), Zenyuk et al. (2015), Pinsent et al. (1956), Schulz et al. (2006), Fuller et al. (1966).
+The calculation follows water in the AEM, the catalyst layer (CL), the diffusion medium (DM, representing the gas-diffusion layer or GDL), and a lumped cathode channel (CH). It extends the steady two-phase MEA model of [Heydari et al., *Chemical Engineering Journal* 532, 174240 (2026)](https://doi.org/10.1016/j.cej.2026.174240) by adding storage, time-dependent operating conditions, a channel inventory and a regularized ion crowding term. The anode is a boundary. The Ag cathode produces CO and H₂. A prescribed current ramp represents variable illumination. There is no light-conversion model.
 
-**Gap addressed:** To our knowledge, no open transient 1D non-isothermal two-phase zero-gap CO₂ electrolyzer PDE with exact term-by-term water-budget closure, Bikerman steric ion packing, sub-micron AEM/CL reaction-layer resolution, and quantitative comparison to Disch (2022), Bohn (2025), and Marufu (2026) protocols has been published. Because Heydari et al. (2026) is CC-BY and fully readable, our model extends Heydari et al. (2026) directly rather than the inaccessible García-Salaberri Zenodo PDF.
+The question asks for spatially and temporally tested water transport in a **liquid-product** cell. These results address the transient balance and its interpretation in a related gas-fed cell. The model has no liquid-product chemistry, salt precipitation or dissolution, electrowetting, potassium removal into a cathode effluent, or lateral variation under channels and lands. Several transport parameters are assumed. The comparisons in §5.2 use scalar water inventories or trends. They leave operando map validation and prediction of local dry-out or flooding onset without fitting open.
 
----
+## 2. Equations and conventions
 
-## 2. Mathematical Formulation (Conservative 1D Transient PDE)
+[model_params.py](model_params.py) specifies the inputs. [transient_mea_solver.py](transient_mea_solver.py) implements a cell-centered finite-volume discretization in SI units. Positive flux runs from the anode through the AEM, CL and DM toward the channel. Thus $F_{\rm an}>0$ supplies the MEA and $F_{\rm CH}>0$ removes water from it. In the text and tables, currents are in mA cm⁻² and fluxes, through-plane integrals of reaction rates and storage rates per geometric area are in **mmol m⁻² s⁻¹** unless otherwise stated. The cell area is the geometric reference area.
 
-Implemented in [model_params.py](file://model_params.py) and [transient_mea_solver.py](file://transient_mea_solver.py) in strict SI units using cell-centered finite volumes across four coupled domains:
-- **AEM** ($0 \le x \le L_M$), **CL** ($L_M \le x \le L_M + L_{\mathrm{CL}}$), **DM/GDL** ($L_M + L_{\mathrm{CL}} \le x \le L_{\mathrm{tot}}$), and **dynamic lumped gas channel (CH)** (depth $H_{\mathrm{CH}}$, residence time $\tau_{\mathrm{res}}$, liquid film holdup $M_{L,\mathrm{CH}}$).
+### 2.1 Water accounting
 
-### 2.1 State Vector & Sparsity
-All spatial operators use a strictly local $\pm 1$ stencil:
-$$y = \bigl[\mu_w,\, c_{j\in\{\mathrm{CO_2,H^+,OH^-,HCO_3^-,CO_3^{2-}\}}},\, \phi_L,\, s,\, n_{G,i\in\{\mathrm{CO_2,H_2O,CO,H_2}\}}=\varepsilon_G c_{G,i},\, T,\, c_{G,\mathrm{CH},i},\, M_{L,\mathrm{CH}}\bigr].$$
-Promoting $\phi_L$ to a state variable (with physical double-layer capacitance $C_{\mathrm{dl,CL}} = 0.05\ \mathrm{F\,m^{-2}}$ and geometric membrane capacitance $C_{\mathrm{geom},M} = 5\times10^{-4}\ \mathrm{F\,m^{-2}}$) keeps the Jacobian coloring $O(1)$ across arbitrary grid refinements. Electroneutral $\mathrm{K}^+$ is computed algebraically from $c_M(x,t) + \sum_j z_j c_j = 0$, where $c_M = (V_M + \lambda V_w)^{-1}$.
+Let $W$ include ionomer water in the AEM and CL and liquid and vapor in the CL and DM. The channel is outside this control volume. The implemented rate balance is
 
-### 2.2 Conservation Laws
-1. **Ionomer water (AEM + CL):**
-   $$\varepsilon_I \frac{\partial c_w}{\partial \mu_w}\frac{\partial \mu_w}{\partial t} = -\frac{\partial N_w}{\partial x} + R_{\mathrm{CT},w} + R_{B,w} + R_{w,\mathrm{GI}} + R_{w,\mathrm{LI}},$$
-   with $N_w = -\alpha_{\mathrm{eff}}\frac{\partial \mu_w}{\partial x} - \xi_A \frac{i_L}{F} + \xi_K N_K$, where $\xi_K = 0$ in the baseline (swept to $\xi_K=5$ in P3). Smooth Schröder transition (`eps_mu = 0.05 J mol⁻¹`) blends liquid-mode $(p_M, \alpha_L, \xi_L, \lambda_L)$ and vapor-mode $(a_w, \alpha_V, \xi_V, \lambda_V(a_w))$ via the log-normal pore fraction $S_M(p_M)$ (Heydari Eqs. 43–56, 60–61) with **exact analytical** $\partial c_w/\partial \mu_w$ (preventing finite-difference cancellation in BDF). Liquid compressibility $\kappa_{w,\mathrm{comp}} = 4.5\times10^{-7}\ \mathrm{Pa^{-1}}$ regularizes the stiff liquid-saturated limit (verified invariant in Section 4.3).
-2. **Dissolved species & Bikerman steric Nernst–Planck (AEM + CL):**
-   $$\varepsilon_I \frac{\partial c_j}{\partial t} = -\frac{\partial N_j}{\partial x} + R_{\mathrm{CT},j} + R_{B,j} + R_{\mathrm{PT},j},$$
-   $$N_j = -D_{j,\mathrm{eff}}\left[\frac{\partial c_j}{\partial x} + \frac{z_j F}{RT}c_j\frac{\partial \phi_L}{\partial x} + \mathbf{1}_{\mathrm{steric}}\frac{c_j}{\mathrm{softplus}(c_{\max}-c_{\mathrm{tot}}, 200)}\frac{\partial c_{\mathrm{tot}}}{\partial x}\right],$$
-   where $c_{\mathrm{tot}} = \sum_{j\neq\mathrm{CO_2}} c_j + c_K$ and baseline $c_{\max} = 8000\ \mathrm{mol\,m^{-3}}$ (8 M, cross-checked against ideal point-ion, 5 M, and 15 M). `ion_mode="ideal"` recovers point-ion Heydari Eqs. (38)–(39) but causes unphysical 30.9 M $\mathrm{K}^+$ accumulation at 1000 mA cm⁻². Diffusivities follow Grew & Chiu (2010) reduced-mass scaling with tortuosity $\varepsilon_w^{1.5}$ (and $\varepsilon_I^{1.5}$ in CL). Anode face $x=0$ uses cached Donnan equilibrium BCs and galvanostatic $i_L(0) = i_{\mathrm{app}}$ (Dirichlet gauge $\phi_L(0)=0$ when $i_{\mathrm{app}} \le 10^{-9}$). Homogeneous buffer reactions R1–R5 are Wegscheider-consistent (`k1_k3_fast_scale = 1.0`, `k4` Pinsent 1956, `k5_mult = 1e-3`, verified invariant in Section 4.3).
-3. **Electrolyte potential (AEM + CL):**
-   $$C_{\mathrm{dl,vol}}\frac{\partial \phi_L}{\partial t} = -\frac{\partial i_L}{\partial x} - (j_{\mathrm{CO}} + j_{\mathrm{HER}}),$$
-   with Ag cathode Tafel COER, alkaline HER, and acidic HER kinetics gated by $(1 - s_{\mathrm{CL}})$ for COER mass-access.
-4. **Porous liquid saturation (CL + DM):**
-   $$\varepsilon_{p,\mathrm{eff}}\frac{\rho_w}{M_w}\frac{\partial s}{\partial t} = -\frac{\partial N_L}{\partial x} + R_{w,\mathrm{GL}} - R_{w,\mathrm{LI}},$$
-   with mixed-wettability CL ($p_{\mathrm{cap}} = 0$ at $s_0 = 0.30$, Zenyuk 2015 style) and hydrophobic PTFE-treated DM ($p_{\mathrm{cap}} > 0$ for $s > s_{\mathrm{res,DM}}=0.02$). Evaporation (`evap_gate`), liquid-to-ionomer uptake (`uptake_fac`), and upwind Darcy mobility (`mob_gate`) use quadratic excess-saturation factors $s_{\mathrm{ex}}^2 / (s_{\mathrm{ex}}^2 + c)$ that are **identically zero** for $s \le s_{\mathrm{res}}$ (preventing phantom evaporation at $s=0$).
-5. **Multicomponent gas (CL + DM):**
-   $$\frac{\partial (\varepsilon_G c_{G,i})}{\partial t} = -\frac{\partial (N_{G,i}^{\mathrm{diff}} + N_{G,i}^{\mathrm{conv}})}{\partial x} + R_{\mathrm{CT},i} + R_{\mathrm{PT},i},$$
-   with Stefan–Maxwell–Knudsen + Fuller binary diffusivities and Darcy convection.
-6. **Non-isothermal energy (AEM + CL + DM):**
-   $$(\rho C_p)_{\mathrm{eff}}\frac{\partial T}{\partial t} = -\frac{\partial q_T}{\partial x} + Q_{\mathrm{Ohm}} + Q_{\mathrm{act}} + Q_{\mathrm{Peltier}} + Q_{\mathrm{buf}} + \Delta H_{\mathrm{vap}}(R_{w,\mathrm{GL}} + R_{w,\mathrm{GI}}),$$
-   with convective anode ($h_{T,\mathrm{an}} = 2000\ \mathrm{W\,m^{-2}\,K^{-1}}$ + OER overpotential/Peltier heat) and gas-channel ($h_{T,\mathrm{CH}} = 150\ \mathrm{W\,m^{-2}\,K^{-1}}$) boundaries, plus optional lumped hardware thermal mass $C_{\mathrm{th,extra}}$ (e.g., $5\times10^4\ \mathrm{J\,m^{-2}\,K^{-1}}$ for Ti flow fields in P5).
-7. **Dynamic cathode channel (CH):**
-   $$\frac{dc_{G,\mathrm{CH},i}}{dt} = \frac{c_{\mathrm{in},i}-c_{G,\mathrm{CH},i}}{\tau_{\mathrm{res}}} + \frac{N_{G,i}(L_{\mathrm{tot}})}{H_{\mathrm{CH}}} + \delta_{i,\mathrm{H_2O}}\frac{R_{\mathrm{evap,CH}}}{H_{\mathrm{CH}}}, \qquad \frac{dM_{L,\mathrm{CH}}}{dt} = N_L(L_{\mathrm{tot}}) - R_{\mathrm{evap,CH}} - \frac{M_{L,\mathrm{CH}}}{\tau_{\mathrm{drain}}}.$$
+$$
+\dot W = F_{\rm an} - F_{\rm CH} + S_{\rm rxn},\qquad
+S_{\rm rxn}=S_5+S_{12}+S_{\rm CT}.
+$$
 
-### 2.3 Parameter Provenance Summary
-Exact key-by-key tags live in `PARAMETER_PROVENANCE` in [model_params.py](file://model_params.py):
-- **Direct from Heydari et al. (2026) full PDF:** $L_M=50\ \mu\mathrm{m}$ (sweep 20, 80 µm), $L_{\mathrm{CL}}=5\ \mu\mathrm{m}$, $L_{\mathrm{DM}}=325\ \mu\mathrm{m}$, $T_{\mathrm{op}}=293.15\ \mathrm{K}$, 0.5 M KHCO₃, RH$_{\mathrm{in}}=100\%$, $\lambda_L=17.0$, $\alpha_L=6.3\times10^{-5}\ \mathrm{mol^2\,J^{-1}\,m^{-1}\,s^{-1}}$, $\alpha_V=3.0\times10^{-7}\ \mathrm{mol^2\,J^{-1}\,m^{-1}\,s^{-1}}$ (Table 1), experimental $\alpha_V$ values (Table 2: A201 $5.22\times10^{-10}$ & $2.61\times10^{-10}$ CGS → midpoint $3.9\times10^{-8}$ SI; PiperION $2.10\times10^{-10}$ CGS → $2.1\times10^{-8}$ SI), dehydrated scaling $(0.01\alpha, 4\xi)$ (Sec. 3.3), and membrane log-normal pore params ($r_0=1.25\ \mathrm{nm}, \sigma=0.3, \theta=90.02^\circ$).
-- **From opened operando papers:** Disch (2022) $L_M=74\ \mu\mathrm{m}$, 0.1 M KOH, 23 °C, $H_{\mathrm{CH}}=500\ \mu\mathrm{m}$, $\tau_{\mathrm{res}}=0.06\ \mathrm{s}$; Marufu (2026) $T_{\mathrm{op}}=40\ ^\circ\mathrm{C}$, 0.5 M KOH, 45/15 min pulse schedule.
-- **Substituted parent-literature values (Heydari Table S1 paywalled; swept in Section 6):** $\xi_L=1.0, \xi_V=0.5$ (2.0–3.0 in protocol cases), $\lambda_V(a_w)$ A201 vapor isotherm, IEC = 1.7 meq g⁻¹, $\rho_{M,\mathrm{dry}}=1130\ \mathrm{kg\,m^{-3}}$, $q=1.5$, $\varepsilon_{0,\mathrm{CL}}=0.40, f_I=0.25, \varepsilon_{0,\mathrm{DM}}=0.78$, $k_{\mathrm{sat,CL}}=8\times10^{-16}\ \mathrm{m^2}$, $k_{\mathrm{sat,DM}}=10^{-12}\ \mathrm{m^2}$, capillary parameters, carbonate rates, Ag/IrO₂ kinetics, $k_{\mathrm{MT}}$, and $h_T/k_T$.
+Here $S_5=\int_{\rm AEM+CL}\varepsilon_I r_5\,dx$ counts water from $\mathrm{HCO_3^-+OH^-\rightleftharpoons CO_3^{2-}+H_2O}$, and $S_{12}=-\int_{\rm AEM+CL}\varepsilon_I(r_1+r_2)\,dx$ accounts for water dissociation and CO₂ hydration. Rates $r_k$ are signed forward minus reverse rates per ionomer volume. R3 and R4 have zero direct water stoichiometry. The CL charge-transfer term is $S_{\rm CT}=-\int_{\rm CL}[j_{\rm CO}/(2F)+j_{\rm HER,alk}/F]\,dx$, with volumetric current densities. Acidic hydrogen evolution uses protons. The normalizing demand $S_{\rm st}=I_{\rm F}(1-f_{\rm CO}/2)/F$ counts both hydrogen evolution pathways in the HER term, as in the submitted code. Here $I_{\rm F}$ is the total Faradaic current per geometric area and $f_{\rm CO}$ is its fraction going to CO. At steady MEA inventory, $F_{\rm an}-F_{\rm CH}=-S_{\rm rxn}$. With nonzero storage the flux difference alone is a transport rate.
 
-### 2.4 Exponentially Graded Mesh & Key Discovery
-At the AEM/CL interface ($x = L_M$), dissolved CO₂ reacts with OH⁻ via R4 across a sub-micron boundary layer $\delta_{\mathrm{R4}} \sim \sqrt{D_{\mathrm{CO_2}}/(k_4 c_{\mathrm{OH^-}})} \approx 0.15\text{–}0.6\ \mu\mathrm{m}$. Uniform meshes severely under-resolve $N_{\mathrm{CO_2}}(L_M)$ (Section 7), producing spurious anode flux drift. Exponential grading clustering cells at $x=L_M$ (`graded=True`, `stretch=5.0`; `stretch=3.0` for `balanced` crossing the Schröder front) resolves $\delta_{\mathrm{R4}}$ down to $\Delta x_{\mathrm{CL,min}} = 0.0066\ \mu\mathrm{m}$.
+The ionomer flux and storage law are
+$$
+ N_w=-\alpha_{\rm eff}\partial_x\mu_w-\xi_A i_L/F+\xi_K N_K,\qquad
+ \varepsilon_I\left.\frac{\partial c_w}{\partial\mu_w}\right\vert_{T}\dot\mu_w=
+ -\partial_xN_w+R_{\rm CT,w}+R_{B,w}+R_{GI}+R_{LI}.
+$$
+Here $\mu_w$ is the water chemical potential and $i_L$ is the ionic current density. The first term includes the pressure-driven contribution through the chemical potential. Water uptake, the water transport coefficient and drag interpolate between vapor and liquid states via a smooth pore-filling fraction $S_M$. The code uses $\lambda=S_M\lambda_L+(1-S_M)\lambda_V(a_w)$ and $c_w=\lambda[1+\kappa(p_M-p_{\rm ref})]/(V_M+\lambda V_w)$. The code floors the storage derivative at $10^{-10}$ in SI units. The storage law omits the explicit $(\partial c_w/\partial T)_{\mu_w}\dot T$ term. The MEA rate balance above follows by summing the implemented storage equations. Reconstructed inventory changes are also checked by time integration (§7). The temperature dependence matters especially in vapor-equilibrated regions.
 
----
+In the porous layers the liquid balance is
+$$
+ \varepsilon_p(\rho_w/M_w)\dot s=-\partial_xN_L+R_{GL}-R_{LI}.
+$$
+Gas water obeys $\partial_t(\varepsilon_G c_{G,w})=-\partial_x N_{G,w}-R_{GL}-R_{GI}$. The transfer directions are gas to liquid (GL), gas to ionomer (GI) and liquid to ionomer (LI). Internal transfers cancel on summing. $F_{\rm CH}$ contains both liquid and vapor at the DM exit. The channel balance adds feed minus outlet and film drainage,
+$$
+ \dot W_{\rm CH}= F_{\rm CH}+ H_{\rm CH}(c_{w,\rm in}-c_{w,\rm CH})/\tau_{\rm res}
+ -M_{L,\rm CH}/\tau_{\rm drain},\qquad
+ W_{\rm CH}=H_{\rm CH}c_{w,\rm CH}+M_{L,\rm CH}.
+$$
+Film evaporation and condensation cancel within $W_{\rm CH}$. A negative $F_{\rm CH}$ means flow into the DM. It does not identify condensation.
 
-## 3. Steady-State Validation Against Heydari et al. (2026)
+### 2.2 Coupling and parameters
 
-Generated by [run_validation.py](file://run_validation.py) → [validation_steady.json](file://data/validation_steady.json) (zero transport refitting; `stretch=5.0`; `hydrated_50um` on `(24,14,16)`, `balanced/dehydrated/exp_A201` on `(20,12,12)`, `20 um` & `CO2lim` on `(16,10,12)`, `80 um` on `(24,10,12)`). Sign convention: $F_{w,\mathrm{an}} > 0$ enters cell from anode; $F_{w,\mathrm{CH}} > 0$ exits to channel; $\mathrm{Net/St} = (F_{w,\mathrm{an}} - F_{w,\mathrm{CH}})/F_{w,\mathrm{stoich}} < 0$ means net water production.
+The five dissolved species are CO₂, H⁺, OH⁻, HCO₃⁻ and CO₃²⁻. Electroneutrality supplies K⁺ with a small numerical floor. Dissolved species use diffusion and, for charged species, electric migration and optionally the additional concentration-gradient term
+$$
+ N_j=-D_{j,\rm eff}\left[\partial_x c_j+
+ {z_jF\over RT}c_j\partial_x\phi_L+
+ {c_j\over b(c_{\max}-c_\Sigma)}\partial_x c_\Sigma\right],\qquad
+ b(u)=\delta\log(1+e^{u/\delta}).
+$$
+The last term applies only to ions in the steric mode. $c_\Sigma$ sums mobile ions including K⁺, $\delta=200$ mol m⁻³, and the code bounds exponential arguments. The nominal 8 M packing scale is a **soft** regularization. A finite denominator at and above that concentration permits overshoot. The point-ion option omits this term. Ionic fluxes determine current, with a capacitance term $C_{\rm vol}\dot\phi_L=-\partial_x i_L-j_{\rm CO}-j_{\rm HER}$. Donnan concentrations, $\mu_w=0$ at the anode face and $i_L(0)=i_{\rm app}$ for positive applied current close the anode side. Tafel kinetics reduce the accessible CO-producing area by a factor $1-s$. The model blocks ionic flux at the outer CL face.
 
-![Steady-state validation curves](figs/fig1_steady_validation.png)
+The gas mixture (CO₂, H₂O, CO, H₂) uses mixture-averaged diffusion with Knudsen resistance and Darcy convection. Liquid Darcy flow depends on $p_L=p_G+p_{\rm cap}(s)$. The CL capillary pressure changes sign at $s=0.30$. Liquid mobility and evaporation are gated by excess saturation above 0.05 in the CL and 0.02 in the DM. The energy equation includes conduction, resistive and reaction heating, buffer enthalpies and latent heat, with heat exchange at both ends. Defaults are 2000 and 150 W m⁻² K⁻¹ at the anode and channel. The channel gas is mixed at the operating temperature.
 
-### 3.1 Core Cases & Exact Balance Point ($i^* = 130\ \mathrm{mA\,cm^{-2}}$)
+The default geometry (50 µm AEM, 5 µm CL, 325 µm DM), fully humidified CO₂, 0.5 M KHCO₃ anolyte, 293.15 K and nominal water coefficients ($\alpha_L=6.3\times10^{-5}$ and $\alpha_V=3.0\times10^{-7}$ mol² J⁻¹ m⁻¹ s⁻¹) follow [Heydari et al., §§2–3 and Tables 1–2](https://repository.tudelft.nl/file/File_39d661de-750b-4b5c-ba98-db44e81a975d). The A201 variant uses $\alpha_V=3.9\times10^{-8}$ and assumes $\xi_L=2.5$, $\xi_V=1$. The hydrated baseline assumes $\xi_L=1$, $\xi_V=0.5$, $\xi_K=0$. The “balanced” and “dehydrated” sets multiply both water transport coefficients by 0.01, with drag multipliers 1 and 4 respectively. These are case labels. The hydrated runs use $\tau_{\rm res}=0.1$ s and $\tau_{\rm drain}=10^6$ s. As in the original submission, the drivers increase the water compressibility from $4.5\times10^{-10}$ to $4.5\times10^{-7}$ Pa⁻¹ and multiply the forward and reverse R5 rates by $10^{-3}$. The early-time rates are conditional on these choices. Section 4 checks selected endpoints.
 
-| Case | $i$ (mA cm⁻²) | $V_{\mathrm{cell}}$ (V) | $\mathrm{FE}_{\mathrm{CO}}$ | $F_{w,\mathrm{an}}$ (mmol m⁻² s⁻¹) | $F_{w,\mathrm{CH}}$ (mmol m⁻² s⁻¹) | Net/St | $\lambda_{\min}$ (AEM) | $s_{\mathrm{CL}}$ | $T_{\max}$ (°C) | $c_{K,\max}$ (M) | `rel_res_MEA` |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `hydrated_50um` | 10 | 2.4549 | 1.0000 | −0.105 | 0.018 | −0.237 | 17.00 | 0.298 | 20.08 | 0.36 | 1.2e−4 |
-| `hydrated_50um` | 50 | 2.7057 | 0.9999 | −0.107 | 0.193 | −0.116 | 17.00 | 0.283 | 20.42 | 0.99 | 2.7e−5 |
-| `hydrated_50um` | 100 | 2.8159 | 0.9998 | +0.300 | 0.386 | −0.016 | 17.00 | 0.260 | 20.89 | 1.91 | 1.0e−4 |
-| **`hydrated_50um`** | **130** | **2.8576** | **0.9997** | **+0.513** | **0.513** | **−0.000** | **17.00** | **0.247** | **21.18** | **2.40** | **4.3e−5** |
-| `hydrated_50um` | 200 | 2.9272 | 0.9996 | +0.913 | 0.841 | +0.007 | 17.00 | 0.218 | 21.86 | 3.24 | 2.6e−5 |
-| `hydrated_50um` | 400 | 3.0491 | 0.9993 | +1.624 | 1.939 | −0.015 | 17.00 | 0.145 | 23.91 | 4.33 | 1.2e−5 |
-| `hydrated_50um` | 600 | 3.1329 | 0.9991 | +1.513 | 3.298 | −0.057 | 16.99 | 0.098 | 26.03 | 4.66 | 6.5e−6 |
-| `hydrated_50um` | 1000 | 3.2653 | 0.9983 | +3.240 | 6.967 | −0.072 | 16.99 | 0.065 | 30.38 | 4.82 | 1.9e−6 |
-| `exp_A201_50um` | 130 | 2.8523 | 0.9997 | +0.506 | 0.506 | −0.000 | 17.00 | 0.173 | 21.17 | 2.40 | 5.0e−5 |
-| `exp_A201_50um` | 600 | 3.1296 | 0.9991 | +1.411 | 3.268 | −0.060 | 16.99 | 0.051 | 26.00 | 4.66 | 5.1e−6 |
-| `balanced_50um` | 10 | 2.4388 | 1.0000 | −0.073 | 0.018 | −0.175 | 16.99 | 0.074 | 20.08 | 0.36 | 9.2e−4 |
-| `balanced_50um` | 100 | 2.8068 | 0.9998 | +0.061 | 0.142 | −0.016 | 16.47 | 0.050 | 20.89 | 2.23 | 2.7e−4 |
-| `balanced_50um` | 130 | 2.8544 | 0.9997 | +0.038 | 0.031 | +0.001 | 14.80 | 0.050 | 21.18 | 2.91 | 3.3e−5 |
-| `dehydrated_50um` | 10 | 2.4378 | 1.0000 | −0.077 | 0.018 | −0.182 | 16.97 | 0.051 | 20.08 | 0.36 | 6.9e−4 |
-| `hydrated_20um` | 200 | 2.9086 | 0.9996 | −0.537 | 0.745 | −0.124 | 17.00 | 0.245 | 21.65 | 2.51 | 2.2e−5 |
-| `hydrated_20um` | 1000 | 3.2281 | 0.9984 | −5.753 | 5.977 | −0.226 | 17.00 | 0.097 | 29.33 | 4.62 | 1.9e−6 |
-| `hydrated_80um` | 10 | 2.4662 | 1.0000 | +0.032 | 0.018 | +0.027 | 17.00 | 0.297 | 20.08 | 0.40 | 1.2e−3 |
-| `hydrated_80um` | 200 | 2.9395 | 0.9996 | +1.229 | 1.011 | +0.021 | 17.00 | 0.192 | 22.05 | 3.73 | 1.8e−4 |
-| `hydrated_80um` | 1000 | 3.2969 | 0.9983 | +14.075 | 8.151 | +0.114 | 16.99 | 0.050 | 31.27 | 4.92 | 3.6e−6 |
-| `CO2lim (0.05×)` | 200 | 3.2241 | 0.9385 | −3.644 | 1.604 | −0.477 | 17.00 | 0.192 | 22.05 | 2.14 | 4.4e−5 |
-| `CO2lim (0.05×)` | 600 | 3.4073 | 0.9000 | +16.998 | 5.761 | +0.329 | 16.99 | 0.074 | 26.00 | 3.50 | 4.5e−6 |
+The calculation did not use the authors' Table S1. The drag choices, sorption curve, porous properties, capillary curves, kinetic, thermal and phase-transfer coefficients include estimates and substitutions listed in `PARAMETER_PROVENANCE`. The kinetics were chosen in relation to a voltage range. No transport parameters were fitted to the imaging transients. This is neither an independent measurement of those parameters nor a replication of the full parameter set.
 
-*Timeouts disclosed:* On the stiff `stretch=5.0` graded grid, `balanced_50um` timed out at `25 s` wall limit for $i = 200, 400, 600\ \mathrm{mA\,cm^{-2}}$, and `dehydrated_50um` timed out for $i = 50\text{–}200\ \mathrm{mA\,cm^{-2}}$ (`balanced_50um` at $200\ \mathrm{mA\,cm^{-2}}$ converges cleanly at `stretch=3.0` in P1b/P4).
+### 2.3 Discretization
 
-**Key steady-state matches to Heydari et al. (2026):**
-- Exact neutral-consumption balance point at **`i* = 130 mA cm⁻²`** (`Net/St = −0.000`, `F_w,an = F_w,CH = +0.513 mmol m⁻² s⁻¹`, and `+0.506` for `exp_A201`).
-- Thinner membranes (`20 µm`) increase CL saturation (`s_CL = 0.245` vs `0.218` at 50 µm vs `0.192` at 80 µm at 200 mA cm⁻²) while thicker membranes (`80 µm`) drive **+36% more** water efflux to the channel at 1000 mA cm⁻² (`8.151` vs `5.977 mmol m⁻² s⁻¹`), directly matching Heydari Sec. 3.4.
-- CO₂ limitation (`0.05×`) lowers $\mathrm{FE}_{\mathrm{CO}}$ to `0.9000` at 600 mA cm⁻² and shifts stoichiometry to strong net consumption (`Net/St = +0.329`, `F_w,an = +16.998`).
+Mesh triples give AEM, CL and DM cell counts. Grading clusters AEM and CL cells at their interface, where dissolved CO₂ reacts with OH⁻. The DM grid is uniform. Stretch is 5 unless specified. High stretch refines the interface while leaving large cells at the anode. A small minimum width alone says little about the anode flux. The ODE systems use SciPy BDF with a sparse Jacobian pattern. The code rescales absolute tolerances by variable. Section 7 separates resolution and time-integration checks.
 
-### 3.2 Steric Packing vs Ideal Point-Ion Check (1000 mA cm⁻², `hydrated_50um`, `(16,10,12)` graded)
+## 3. Comparison with the steady model
 
-| `ion_mode` | $c_{\max}$ (M) | $V_{\mathrm{cell}}$ (V) | $F_{w,\mathrm{an}}$ (mmol m⁻² s⁻¹) | $F_{w,\mathrm{CH}}$ (mmol m⁻² s⁻¹) | Net/St | $c_{K,\max}$ (M) | $c_{\mathrm{tot,max}}$ (M) |
+### 3.1 Two distinct zeros
+
+[Heydari et al., pp. 7–8, Fig. 4a–b and accompanying text](https://repository.tudelft.nl/file/File_39d661de-750b-4b5c-ba98-db44e81a975d#page=9) report a net consumption balance at 130 and an anode water-flux reversal **around 130**. In the original hydrated 50 µm sweep, the flux difference is nearly zero at 130, but **the anode flux already changes sign between 50 and 100**, from −0.107 to +0.300. Thus agreement on the first comparison comes with a discrepancy on the second. Net balance requires $F_{\rm an}=F_{\rm CH}$ when storage is stationary. Anode reversal requires $F_{\rm an}=0$. With outward channel flux these conditions differ.
+
+The table gives results from the original ascending sequence of 300 s holds on (24,14,16). The [stored sweep](data/validation_steady.json) also includes 10 and 25. “Net/St” denotes $(F_{\rm an}-F_{\rm CH})/S_{\rm st}$. Negative values at stationary inventory mean net production. The last column is the instantaneous storage term, distinct from the numerical integration residual.
+
+| Current | $F_{\rm an}$ | $F_{\rm CH}$ | Net/St | $\dot W$ |
+|---:|---:|---:|---:|---:|
+| 50 | −0.10731 | +0.19257 | −0.11572 | −0.03379 |
+| 100 | +0.30037 | +0.38563 | −0.01645 | −0.01291 |
+| 130 | +0.51288 | +0.51336 | −0.0000714 | −0.00305 |
+| 200 | +0.91297 | +0.84091 | +0.00695 | −0.00262 |
+| 400 | +1.62428 | +1.93913 | −0.01518 | −0.00235 |
+| 600 | +1.51337 | +3.29768 | −0.05733 | −0.00122 |
+
+At 130 the flux difference is approximately −0.000481 before rounding the individual fluxes. The two fluxes round to +0.513, and the storage rate exceeds their difference in magnitude. A [rerun through 130](rerun_baselines.py) reproduces each of the five archived anode fluxes within 0.000001 and gives Net/St $=-0.00007144$ at 130. The result supports only approximate agreement at this sampled current. It does not establish an exact root or a unique transition.
+
+**Longer holds.** To distinguish storage drift from mesh dependence, [run_refinement.py](run_refinement.py) restarts each graded grid from the same initialization and applies 50, 60, 70, 100, 120, 130 and 140 in sequence for 2400 s each, with BDF `rtol=1e-6`. The [full records](data/crossing_check.json) include times 300 and 1200 s into each hold. Across all 21 holds the largest changes from 1200 to 2400 s are 0.000177 in anode flux and 0.000036 in channel flux (rounded up). Final $|\dot W|$ is below 0.000004. These are checks on the MEA. The channel film can still accumulate.
+
+| Mesh | $F_{\rm an}(50)$ | $F_{\rm an}(60)$ | $F_{\rm an}(100)$ | $F_{\rm an}(130)$ | $F_{\rm CH}(130)$ | Net/St at 120 | Net/St at 130 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `ideal` | — | 3.2219 | +4.090 | 5.814 | −0.033 | **30.88** | **47.15** |
-| `steric` | 15 | 3.2457 | +7.427 | 6.296 | +0.022 | 8.83 | 14.02 |
-| `steric` (baseline) | 8 | 3.2627 | +11.324 | 6.693 | +0.089 | 4.82 | 7.98 |
-| `steric` | 5 | 3.2798 | +15.227 | 7.116 | +0.156 | 2.98 | 5.19 |
+| (24,14,16) | −0.07990 | +0.00053 | +0.31093 | +0.51527 | +0.51270 | −0.003042 | +0.000381 |
+| (48,28,24) | −0.07490 | +0.00635 | +0.32031 | +0.52768 | +0.52292 | −0.002736 | +0.000707 |
+| (96,56,48) | −0.07161 | +0.00990 | +0.32515 | +0.53369 | +0.52879 | −0.002718 | +0.000728 |
 
-Ideal Nernst–Planck produces unphysical 30.9 M $\mathrm{K}^+$ (47.1 M total ions) at the cathode interface; Bikerman steric packing strictly caps concentrations while preserving low/moderate-current results.
+Thus these holds bracket the anode sign change at **50–60** and a net-consumption sign change at **120–130** on all three meshes. Differences from the original sweep include both the history of the applied current and the hold time. Neither bracket is a fitted threshold.
 
----
+![Comparison of anode flux and net water consumption with the two reported transitions](figs/fig1_steady_validation.png)
 
-## 4. Analytical Limits & Regularization Invariance
+**Figure 1.** Shading marks the sign brackets for the longer holds. The dashed orange lines indicate the approximate literature currents. The lower panels show the original finite-duration sweeps on the grids listed in the data file.
 
-From [validation_steady.json](file://data/validation_steady.json):
-1. **Zero-buffer isothermal balance (200 mA cm⁻²):** `beta_num = 0.50523` vs exact `0.50300` (**rel err = 4.44 × 10⁻³**), `src_B_w = 0.0`, `F_w,CH = −0.018 mmol m⁻² s⁻¹`, `FE_CO = 0.9940`.
-2. **Isothermal vs non-isothermal (600 mA cm⁻²):** Turning on energy conservation flips channel vapor flux from **−0.693** (inward, isothermal 20.00 °C) to **+3.254 mmol m⁻² s⁻¹** (outward, 25.97 °C) and anode flux from **−2.978** to **+1.354 mmol m⁻² s⁻¹**, confirming Heydari's thermal-pumping mechanism.
-3. **1D linear diffusion Fourier-series benchmark** (`n_cells = 40`): max $L_\infty$ error across $t \in [0.2, 5.0]\ \mathrm{s}$ is **8.45 × 10⁻⁴** (decaying to `7.37 × 10⁻⁵` at 5.0 s).
-4. **OCV equilibrium drift:** `lam_avg = 16.996`, `aw_CL_min = 1.000`, `s_CL_avg = 0.3002`, `s_DM_avg = 0.0243`, `T_CL_max = 20.001 °C`.
-5. **Regularization invariance (200 mA cm⁻², `(16,10,12)` graded):**
-   - Baseline (`k5=1e-3, k13=1.0, kap=4.5e-7, Cdl=0.05`): `V = 2.927163 V`, `F_w,an = 0.90154`, `F_w,CH = 0.82500`, `s_CL = 0.21769`.
-   - `k5=1e-4`: `2.925353 V` (−1.81 mV), `0.89872`, `0.82531`, `0.21785`.
-   - `k5=1e-2`: `2.927397 V` (+0.23 mV), `0.90236`, `0.82491`, `0.21766`.
-   - `kap=4.5e-8`: `2.927163 V` (−2 × 10⁻⁸ V), `0.90154`, `0.82500`, `0.21769`.
-   - `Cdl=0.005`: `2.927163 V` (+4.5 × 10⁻⁸ V), `0.90151`, `0.82500`, `0.21769`.
+### 3.2 High-current mesh test
 
----
+The original 1000 mA cm⁻² endpoints for 20, 50 and 80 µm membranes and the original ideal/steric table are withdrawn. Their meshes did not establish the sign or magnitude of the anode flux. The old 36% channel-flux comparison is withdrawn as well. [run_validation.py](run_validation.py) now stops at 600. The 200 mA cm⁻² study in §7 is specific to its current and startup.
 
-## 5. Transient Protocols, Exact Water Budget & Operando Comparisons
+**Replacement calculation.** [run_refinement.py](run_refinement.py) solves each thickness and each ion model at 1000. On the first mesh the solver holds 100 and 400 for 200 s each, then 1000 for 600 s. On subsequent meshes, layer-wise linear interpolation of the preceding endpoint initializes a fresh 600 s solve at 1000. All fluxes and rates are recomputed on the new grid. This continuation is a way to find near-stationary MEA fluxes. It does not represent a series of physical current steps with identical elapsed times. Channel film accumulation is allowed and checked separately.
 
-Generated by [run_transients.py](file://run_transients.py) → [transients_protocols.json](file://data/transients_protocols.json) (`534.3 s`, `(16,10,12)` graded, `stretch=5.0`, or `3.0` for `balanced_50um`; `i_rest = 0.1 A m⁻² = 0.01 mA cm⁻²`). Across **all 44** audited trajectories, `rel_res_MEA` spans **`3.26 × 10⁻⁸` to `8.60 × 10⁻⁴`**.
+The main sequence uses stretch 5, BDF `rtol=1e-5`, nominal `atol=1e-7`. From (48,28,24) onward all three counts double together. A further solve at the largest counts changes stretch to 3 and tightens `rtol` and nominal `atol` tenfold. This is a joint check on grading and solver sensitivity. The table shows the [hydrated 50 µm, 8 M case](data/high_current_50um_8M.json). Coarse entries are retained **only to diagnose resolution dependence**. Extra digits make numerical changes visible.
 
-![Sharp step transients and timescale hierarchy](figs/fig2_transients_steps_timescales.png)
+| Grid | $F_{\rm an}$ | $F_{\rm CH}$ | $F_{\rm an}-F_{\rm CH}$ | Net/St |
+|---|---:|---:|---:|---:|
+| (16,10,12) | +11.32484 | +6.69278 | +4.63206 | +0.08923 |
+| (24,14,16) | +3.23997 | +6.96660 | −3.72663 | −0.07179 |
+| (32,20,20) | −0.97884 | +7.11356 | −8.09240 | −0.15589 |
+| (48,28,24) | −1.34305 | +7.18697 | −8.53002 | −0.16432 |
+| (96,56,48) | −1.23927 | +7.25597 | −8.49523 | −0.16365 |
+| (192,112,96) | −1.18981 | +7.29310 | −8.48291 | −0.16342 |
+| (384,224,192) | −1.17144 | +7.31187 | −8.48331 | −0.16342 |
+| (768,448,384) | −1.16384 | +7.32111 | −8.48496 | −0.16346 |
+| (768,448,384), stretch 3 | −1.17126 | +7.32575 | −8.49702 | −0.16369 |
 
-### 5.1 Sharp Current Steps & Exact Term-by-Term Budget (`P1b`, `0.01 → 200 → 0.01 mA cm⁻²`)
+At the finest stretch-5 endpoint, diffusion (+102.425) almost cancels drag (−103.589). The **total** anode flux is a small difference of large terms. Small numerical changes in diffusion can therefore dominate the inferred sign on coarse grids. The last doubling changes the total by 0.00759 (0.65% of its magnitude), while the alternate grading changes it by 0.00742. The defensible scale for this model is about **−1.17 at the anode and −0.164 for Net/St**. Such net production at high current also differs from the small consumption discussed by Heydari et al. near Fig. 4.
 
-**Five-timescale hierarchy** ($\tau_{90}$, seconds):
+**Thickness and ion packing.** Each row below has its own full refinement series, linked by case. The three values in each group use 400, 800 and 1600 cells in that order. The alternate column uses 1600 cells at stretch 3 with the tighter solver tolerances.
 
-| Case | $\tau_{90,\mathrm{ion}}$ (`HCO₃⁻`) | $\tau_{90,T}$ | $\tau_{90,\lambda}$ | $\tau_{90,\mathrm{cap}}$ ($s_{\mathrm{CL}}$) | Peak $F_{w,\mathrm{an}}$ (mmol m⁻² s⁻¹) | Peak $R_{B,\mathrm{R5}}$ | Final $R_{B,\mathrm{R5}}$ | `rel_res_MEA` |
+| Case | $F_{\rm an}$, stretch 5 | Alternate | Net/St, stretch 5 | Alternate |
+|---|---:|---:|---:|---:|
+| [20 µm, 8 M](data/high_current_20um_8M.json) | −4.8708 / −4.8601 / −4.8564 | −4.8650 | −0.20960 / −0.20952 / −0.20951 | −0.20973 |
+| [50 µm, 8 M](data/high_current_50um_8M.json) | −1.1898 / −1.1714 / −1.1638 | −1.1713 | −0.16342 / −0.16342 / −0.16346 | −0.16369 |
+| [80 µm, 8 M](data/high_current_80um_8M.json) | +1.1248 / +1.1485 / +1.1604 | +1.1544 | −0.14848 / −0.14866 / −0.14874 | −0.14899 |
+| [50 µm, ideal](data/high_current_50um_ideal.json) | +3.8828 / +3.8952 / +3.9009 | +3.8985 | −0.04457 / −0.04470 / −0.04476 | −0.04488 |
+| [50 µm, 15 M](data/high_current_50um_15M.json) | +1.2312 / +1.2470 / +1.2538 | +1.2482 | −0.10670 / −0.10675 / −0.10680 | −0.10699 |
+| [50 µm, 5 M](data/high_current_50um_5M.json) | −3.6661 / −3.6473 / −3.6394 | −3.6480 | −0.22208 / −0.22209 / −0.22212 | −0.22238 |
+
+At 1000 the signs of both quantities agree on these four grids within each case. Across all six cases, the last doubling changes $F_{\rm an}$ by at most 0.01195, $F_{\rm CH}$ by 0.01595, their difference by 0.00401 and Net/St by 0.000078 (upper values rounded up). Comparing the two finest gradings gives maxima of 0.00869, 0.00698, 0.01351 and 0.000261, respectively. Changes in the difference need not decrease monotonically because the errors in the two fluxes can cancel. These comparisons support the signs and approximate magnitudes. They provide no formal error bound.
+
+**Time dependence.** On the last two primary grids and the alternate grid, changes from 300 to 600 s are below 0.000022 in $F_{\rm an}$, 0.00167 in $F_{\rm CH}$ (largest in the 20 µm case) and 0.000033 in Net/St. The final absolute MEA storage rate is below 0.000017. The channel liquid inventory still grows at 4.79–7.07 on the finest primary grids. The MEA fluxes have nearly settled under the specified channel law, while the full cell remains transient. This check concerns integrated rates. Even at the 600 s endpoint a local saturation derivative can reach $1.37\times10^{-3}$ s⁻¹ (20 µm, 1600 cells).
+
+**Initialization check.** In [six separate runs](data/history_check.json) the 100 and 400 conditioning holds start on (96,56,48), bypassing four coarser meshes. For 50 µm, 8 M, the subsequent 600 s hold at 1000 gives $F_{\rm an}=-1.23972$, differing by 0.000453 from continuation on this grid. Transferring directly from there to (768,448,384) at stretch 5 and relaxing at 1000 with `rtol=1e-6` gives $F_{\rm an}=-1.16399$, $F_{\rm CH}=+7.32110$ and Net/St $=-0.163458$.
+
+This test varies history and time tolerance while keeping the grading fixed. All six cases retain their signs at 1600 cells. Comparing these endpoints with the primary sequence gives absolute changes below 0.000150 in anode flux, 0.000112 in channel flux and 0.000005 in Net/St. The changes from spatial refinement are larger.
+
+**Finest primary grid.** The last two columns are maximum local concentrations of potassium and of all mobile ions, in mol L⁻¹. The rows report finite-grid values to allow checks of the arithmetic.
+
+| Case | $F_{\rm an}$ | $F_{\rm CH}$ | Difference | $S_{\rm st}$ | Net/St | Peak K⁺ | Peak $c_\Sigma$ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 20 µm, 8 M | −4.8564 | +6.0185 | −10.8749 | 51.9060 | −0.20951 | 4.610 | 7.659 |
+| 50 µm, 8 M | −1.1638 | +7.3211 | −8.4850 | 51.9100 | −0.16346 | 4.816 | 7.969 |
+| 80 µm, 8 M | +1.1604 | +8.8813 | −7.7209 | 51.9102 | −0.14874 | 4.912 | 8.109 |
+| 50 µm, ideal | +3.9009 | +6.2255 | −2.3246 | 51.9312 | −0.04476 | 30.096 | 45.959 |
+| 50 µm, 15 M | +1.2538 | +6.7987 | −5.5449 | 51.9194 | −0.10680 | 8.793 | 13.960 |
+| 50 µm, 5 M | −3.6394 | +7.8888 | −11.5282 | 51.9008 | −0.22212 | 2.974 | 5.185 |
+
+For 8 M the anode supplies water at 80 µm and removes it at 20 and 50 µm. At 50 µm the sign changes with the ion model. Net/St remains negative throughout this table. The ideal model reaches 45.959 M total ions. The steric model exceeds its nominal scale in the 50 µm, 5 M case (5.185 M) and the 80 µm, 8 M case (8.109 M). These results illustrate limitations of the constitutive choices. The numerical comparison does not establish a physical packing limit.
+
+![Dependence on mesh size and absolute changes on successive doublings at 1000 mA cm⁻²](figs/fig6_high_current_refinement.png)
+
+**Figure 6.** Every point is a numerical resolution test at 1000 mA cm⁻², with stretch 5. The bottom panels show the absolute change from the preceding grid after doubling the cell count in each layer.
+
+## 4. Limiting and sensitivity checks
+
+The following checks are in [validation_steady.json](data/validation_steady.json), under `analytical_limits`. They test selected numerical behavior and dependencies of this model.
+
+* An independent scalar diffusion calculation on 40 uniform cells with $c(0)=0$, $\partial_xc(L)=0$ and initial $c=1$ gives a maximum cell-center error of $8.45\times10^{-4}$ against a Fourier series at the five sample times from 0.2 to 5 s. This isolates a discretization test from the coupled MEA physics.
+* With buffers disabled and temperature fixed, the 200 mA cm⁻² run gives $F_{\rm an}/(i/F)=0.50523$ versus a stoichiometric reference of $0.5\,f_{\rm CO}+f_{\rm H_2}=0.50300$. Channel transport (−0.018) and storage enter the full balance. The stoichiometric reference alone does not specify the anode flux.
+* On (16,10,12), the 600 mA cm⁻² channel vapor flux at 300 s changes from −0.693 isothermally to +3.254 with heating. This illustrates thermal sensitivity on this mesh.
+* The 200 mA cm⁻², 150 s baseline uses $\kappa=4.5\times10^{-7}$ Pa⁻¹, CL capacitance 0.05 F m⁻², and an R5 rate multiplier of $10^{-3}$. Reducing either of the first two parameters tenfold changes the endpoint voltage by less than $10^{-6}$ V. Decreasing or increasing the R5 multiplier tenfold changes voltage by −1.81 or +0.23 mV, respectively. This endpoint test gives no assurance that early-time rates or response times are insensitive to regularization.
+
+## 5. Transient water balance
+
+### 5.1 Which terms act after the current changes?
+
+The original P1b calculation in [run_transients.py](run_transients.py) initialized the membrane from the Donnan boundary composition and a chosen potential, set $s_{\rm CL}=0.30$, $s_{\rm DM}=0.02$ and used an empty channel film. It applied 200 immediately and returned to 0.01 after 300 s. Its historical key `sharp_steps_0_200_0` in [transients_protocols.json](data/transients_protocols.json) denotes this **initialized startup**. To test the stated **0.01 → 200 → 0.01** step, [step_budget.py](step_budget.py) first holds 0.01 for 900 s, then applies 200 for 300 s and returns to 0.01 for 300 s, all at 100% inlet RH. This hold has the same duration as the first stage of the Disch-style sequence. Immediately before the step the DM and channel are still gaining water at +0.0341 and +0.0182, respectively. Time zero denotes the upward step. At the unconditioned start, the smoothed condensation law gives +2.253 in the DM at 100% RH. The condensation term uses a smoothed positive part with a nonzero value at zero argument, and the evaporation gate vanishes at the assigned residual liquid content. The chosen initial state is therefore out of equilibrium. Both runs use the same hydrated 50 µm case. The primary grid is (16,10,12).
+
+**Input and response.** The galvanostatic boundary fixes $i_L(0)=2000$ A m⁻². With $F=96485.33212$ C mol⁻¹ and assumed $\xi_L=1$, the pure-liquid value $-1000\xi_L i/F$ is −20.72854 in the flux units used here. In the code, $\xi_A=\xi_L S_M+\xi_V(1-S_M)$ in this case. The first membrane cell has $S_M\simeq0.998967$ and $\xi_A\simeq0.999483$ at 1 ms. Hence **−20.71783 follows from the imposed current and drag law**. The model evolves the diffusive contribution, the reaction rates and the local inventories. As a result, total anode flux can reverse even while the applied current and drag contribution remain almost constant.
+
+In the table, $0^-$ and $0^+$ refer to the same stored state evaluated just before and just after switching the boundary current. Only the drag term in the boundary water flux jumps, from −0.00104 to −20.71783. $S_5$ spans the AEM and CL ionomer. Charge transfer occurs in the CL. R5 responds as the ionic concentrations evolve. The source at 1 ms differs from the value at $0^+$.
+
+| Start and time | $F_{\rm an}^{\rm diff}$ | $F_{\rm an}$ | $F_{\rm CH}$ | $S_5$ | $S_{12}$ | $S_{\rm CT}$ | $S_{\rm rxn}$ | $\dot W$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `hydrated_20um` | 0.120 s | 0.285 s | 1.052 s | 5.989 s | −20.718 | +20.714 | +11.646 | 3.1e−5 |
-| `hydrated_50um` | 0.120 s | 0.355 s | 2.019 s | 5.989 s | −20.718 | +20.714 | +10.302 | 9.9e−6 |
-| `hydrated_80um` | 0.120 s | 0.355 s | 2.510 s | 5.989 s | −20.718 | +20.714 | +10.143 | 6.5e−4 |
-| `exp_A201_50um` | 0.120 s | 0.355 s | 1.625 s | 4.818 s | −51.789 | +20.714 | +10.298 | 3.4e−5 |
-| `balanced_50um` | 0.040 s | 0.355 s | 11.498 s | 1.307 s | −20.718 | +20.715 | +10.616 | 5.7e−4 |
+| Initialized, $0^+$ | 0 | −20.718 | 0 | 0 | 0 | −0.001 | −0.001 | −20.719 |
+| Initialized, 1 ms | +0.028 | −20.690 | −0.544 | +20.712 | −0.00041 | −10.358 | **+10.353** | **−9.794** |
+| After hold, $0^-$ | +0.076 | +0.075 | +0.009 | −0.013 | −0.01892 | −0.001 | −0.032 | +0.034 |
+| After hold, $0^+$ | +0.076 | −20.642 | +0.009 | −0.013 | −0.01892 | −0.001 | −0.032 | −20.683 |
+| After hold, 1 ms | +0.105 | −20.612 | +0.012 | +20.697 | −0.01870 | −10.358 | **+10.320** | **−10.304** |
+| After hold, 0.1 s | +13.259 | −7.459 | +1.012 | +16.097 | −0.021 | −10.366 | +5.710 | −2.761 |
+| After hold, 1 s | +17.080 | −3.638 | +1.577 | +12.015 | −0.021 | −10.368 | +1.625 | −3.589 |
+| After hold, 300 s | +21.600 | +0.882 | +0.828 | +10.306 | −0.00450 | −10.369 | −0.067 | −0.014 |
 
-**Term-by-term transient decomposition (`hydrated_50um`, mmol m⁻² s⁻¹):**
+In the original saved sample, $20.71159-10.35833-0.00041=10.35285$. The positive reaction term supplies about half the magnitude of the assumed drag. **The MEA still loses water.** The MEA rate is $-20.69027-(-0.54379)+10.35285=-9.79363$. [step_budget.json](data/step_budget.json) contains that arithmetic under `original_1ms`. The [full startup control](rerun_baselines.py) with the original output times gives +10.35285 and −9.79363. A separate 10 ms run with denser early output agrees within 0.001 in each budget term. The table rounds each entry after summation.
 
-| $t$ (s) | $i$ (mA cm⁻²) | $F_{w,\mathrm{an}}$ | $F_{w,\mathrm{an}}^{\mathrm{diff}}$ | $F_{w,\mathrm{an}}^{\mathrm{EOD}}$ | $R_{B,\mathrm{R5}}$ | $R_{\mathrm{CT},w}$ | $F_{w,\mathrm{CH}}$ | $s_{\mathrm{CL}}$ | $\lambda_{\min}$ (AEM) | $T_{\max}$ (°C) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.000 | 200.0 | **−20.718** | −0.000 | −20.718 | −0.000 | −0.001 | 0.000 | 0.3000 | 16.996 | 20.00 |
-| 0.001 | 200.0 | −20.690 | +0.028 | −20.718 | **+20.712** | −10.358 | −0.544 | 0.3004 | 16.996 | 20.06 |
-| 0.011 | 200.0 | −14.475 | +6.243 | −20.718 | +20.708 | −10.363 | +0.083 | 0.3003 | 16.996 | 20.22 |
-| 0.096 | 200.0 | −7.093 | +13.625 | −20.718 | +16.123 | −10.366 | +0.620 | 0.2983 | 16.996 | 20.94 |
-| 1.052 | 200.0 | −2.486 | +18.232 | −20.718 | +11.959 | −10.368 | +1.043 | 0.2734 | 16.996 | 21.91 |
-| 9.251 | 200.0 | +0.906 | +21.623 | −20.718 | +10.276 | −10.368 | +0.832 | 0.2188 | 16.995 | 21.86 |
-| 300.000 | 200.0 | +0.895 | +21.613 | −20.718 | +10.306 | −10.369 | +0.826 | 0.2177 | 16.995 | 21.85 |
-| **300.010** | **0.01** | **+10.915** | +10.916 | −0.001 | **−2.327** | −0.002 | +0.767 | 0.2178 | 16.996 | 21.65 |
-| 301.042 | 0.01 | +3.206 | +3.207 | −0.001 | −0.971 | −0.001 | −0.187 | 0.2468 | 16.996 | 20.01 |
-| 600.000 | 0.01 | +0.138 | +0.139 | −0.001 | −0.013 | −0.001 | −0.026 | 0.3008 | 16.996 | 20.00 |
+**Where water goes.** For the actual step after the hold, the AEM/CL flux at 1 ms is −11.296, and the CL/DM liquid-plus-vapor flux is +0.259. Integrating over each layer gives the following instantaneous rates.
 
-**Mechanistic finding:** At $t = 0^+$, electro-osmotic drag immediately triggers a giant water expulsion toward the anode ($-20.7\ \mathrm{mmol\,m^{-2}\,s^{-1}}$; $-51.8$ for `exp_A201`), simultaneously buffered inside the CL by an **instantaneous R5 burst** ($\mathrm{HCO_3^- + OH^- \to CO_3^{2-} + H_2O}$ at $+20.71\ \mathrm{mmol\,m^{-2}\,s^{-1}}$, **twice** the steady value and twice $|R_{\mathrm{CT},w}|$), causing slight transient wetting (`s_CL = 0.3004`) and channel condensation (`F_w,CH = −0.544`). Upon turn-OFF (`t = 300.010 s`), EOD collapses while back-diffusion drives a `+10.92 mmol m⁻² s⁻¹` inward **rehydration surge** and **R5 reverses sign** (`−2.33 mmol m⁻² s⁻¹`, protonating CO₃²⁻ and consuming water). In `balanced_50um`, the Schröder front propagates across the membrane over ~11.5 s (`lam(x=L_M^-) = 12.996 → 12.122`; minimum inside CL ionomer reaches **`10.151`** at 300 s, while `lam_min` reported for the AEM domain is `12.122`).
+| Layer | Inlet minus outlet | Reactions | Water storage rate |
+|---|---:|---:|---:|
+| AEM | −9.316 | +0.007 | −9.309 |
+| CL, all phases | −11.556 | +10.313 | −1.242 |
+| DM, all phases | +0.248 | 0 | +0.248 |
+| MEA | −20.624 | +10.320 | −10.304 |
 
-![Operando neutron imaging comparisons](figs/fig3_operando_comparisons.png)
+The inventory changes integrated over the first millisecond are −0.00819 in the membrane, −0.00248 in the CL and +0.00019 in the DM, in mmol m⁻². Most of the initial MEA loss is in the membrane. In the CL, the **liquid** inventory rate is $-F_{L,\rm CL/DM}+S_{GL,\rm CL}-S_{LI}=0.09427-0.01685-0.87057=-0.79315$. The R5 and charge-transfer terms act on ionomer water. R5 contributes +0.026 in the membrane and +20.671 in the CL. The old unweighted CL cell mean of 0.3004 at 1 ms after initialized startup does not establish net wetting. A rerun gives a thickness-weighted saturation of 0.299995, slightly below its initial value. In the held case the channel gains +0.021 at 1 ms including feed, outlet and drainage. Neither the initial loss nor the subsequent refill identifies a failure threshold.
 
-### 5.2 Quantitative Comparison to Operando Neutron-Imaging Protocols
+![Step response of boundary fluxes, reactions, layer inventories and water profiles](figs/fig2_transients_steps_timescales.png)
 
-1. **Disch et al. (2022) — `P1a` (15 min holds `0.01 → 25 → 50 → 100 → 200 → 300 mA cm⁻²`):**
-   - `disch2022_sustainion_74um` (`rel_res_MEA = 6.9e−5`): $\Delta V_{w,\mathrm{cath}}$ vs OCV is `[0.000, −0.184, −0.239, −0.281, −0.307, −0.312] µL cm⁻²` (`s_CL = 0.308 → 0.052`, `T_max = 23.16 → 26.03 °C`, channel condensate `+4.37 µL cm⁻²`).
-   - **Agreement & diagnostic mismatch:** Reproduces progressive drying from 50–200 mA cm⁻² (with `hydrated_A201` giving `−0.084` to `−0.231` and `exp_A201` giving `−0.089` to `−0.248 µL cm⁻²`), but does **not** reproduce Disch's slight wetting at 25 mA cm⁻² or intensity reversal at 300 mA cm⁻². This quantitatively supports Disch et al.'s attribution of those features to pretest-history transients (at 25 mA cm⁻²) and hygroscopic $\mathrm{KHCO_3/HCOOK}$ salt retention (at 300 mA cm⁻²), neither of which is included here.
+**Figure 2.** The vertical markers in (a) and (b) locate the 1 ms budget. Panels (c)–(e) connect cell-center values on (16,10,12). The hydration change in (c) is relative to each cell’s pre-step value. Panel (f) includes all phases in each indicated region.
 
-2. **Bohn et al. (2025) — `P2` (`400 mA cm⁻² × 10 min → rest 5 min`, PiperION 40 µm):**
-   - `KHCO₃` baseline (`rel_res_MEA = 3.3e−6`): initial peak inward flux upon interruption is **`8.70 µL cm⁻² min⁻¹`** (`17.50` at `2×ξ`; `8.77` in 0.1 M KOH), bracketed near Bohn's reported `6.9 µL min⁻¹` (`3.45 µL cm⁻² min⁻¹` for 2 cm²).
-   - **Sharp quantitative falsification of pure-CL refill:** After 1 min of rest, accumulated `CL + DM + ionomer` water is only **`0.0888 µL cm⁻²`** (`0.0924` at `2×ξ`, `0.0935` in 0.1 M KOH; `0.0480` incl. CH) — **24.8× below Bohn's reported `2.2 µL cm⁻²`** (`23.5×` for 0.1 M KOH). Physically, a 5 µm CL has total pore volume $L_{\mathrm{CL}}\varepsilon_{p,\mathrm{eff}} = 0.15\ \mu\mathrm{L\,cm^{-2}}$, and the hydrophobic DM barrier prevents bulk liquid entry when $p_M \le 1\ \mathrm{atm}$. Thus Bohn's `2.2 µL cm⁻²` *cannot* be explained by standard CL capillary/ionomer refill alone; it requires bulk GDL liquid breakthrough/imbibition (hydrophilic salt/electrowetting, thicker/flooded CL, or osmotic cation flux).
+For the held step, at 300 s the membrane minimum hydration $\lambda_{\min}$ changes from 16.99591 to 16.99548. The thickness-weighted CL and DM saturations fall from 0.30158 to 0.21734 and from 0.02858 to 0.02055, respectively. The mixed channel stores 4.85 then 222.13 mmol m⁻² including vapor. Ten milliseconds after turning back to 0.01, inward diffusion still supplies +10.995, drag is −0.001, and R5 has reversed to −2.330. After 300 s of rest the CL and DM saturations have risen to 0.30084 and 0.02612.
 
-3. **Marufu et al. (2026, `d6ey00012f`) — `P3` (`45/15 min` pulsing × 4 cycles, 40 °C, 0.5 M KOH, Sustainion):**
+The first passage through 90% of the change from $0^+$ to 300 s is bracketed by adjacent output times below. These are sampling brackets, rounded outward, for each model run. CL means use cell widths. At 1 ms, BDF (`rtol=1e-6`) gives net reactions of +10.32040 and +10.32038 on the two meshes. Radau IIA (`rtol=1e-7`) on the first gives +10.32042. The small spread on this early source does not carry over to the CL saturation response time.
 
-| Protocol | $s_{\mathrm{CL}}$ range | Max $s_{\mathrm{DM}}$ | Max $M_{L,\mathrm{CH}}$ (µL cm⁻²) | Peak $F_{w,\mathrm{CH}}^{\mathrm{liq}}$ (mmol m⁻² s⁻¹) | End $c_K$ (M) | `rel_res_MEA` |
-|---|---|---:|---:|---:|---:|---:|
-| `const_200` | `[0.1923, 0.3048]` | 0.0239 | **4.089** | 0.0016 | 2.084 | 1.4e−6 |
-| `pulse_200_100` | `[0.1923, 0.3048]` | 0.0254 | 3.218 | 0.0060 | 1.400 | 4.0e−6 |
-| `pulse_200_50` | `[0.1923, 0.3048]` | 0.0377 | 2.921 | 0.2038 | 1.028 | 4.9e−5 |
-| **`pulse_200_20`** | **`[0.1923, 0.3112]`** | **0.0434** | **2.864 (−29.9%)** | **0.5120** | **0.800** | 5.0e−5 |
-| `pulse_200_20_Kdrag5` | `[0.1922, 0.3115]` | 0.0434 | 2.864 | 0.5120 | 0.800 | 5.5e−5 |
+| Mesh | Mean CL HCO₃⁻ (s) | Peak CL temperature (s) | Minimum AEM $\lambda$ (s) | Mean CL saturation (s) |
+|---|---:|---:|---:|---:|
+| (16,10,12) | 0.03225–0.03300 | 0.313–0.321 | 3.90–4.00 | 17.90–18.32 |
+| (32,20,20) | 0.03152–0.03226 | 0.313–0.321 | 3.56–3.65 | 11.89–12.17 |
 
-   Only `j_R = 20 mA cm⁻²` drives $s_{\mathrm{CL}}$ past $p_{\mathrm{cap}} = 0$ ($s_0 = 0.30$) during every rest phase, unlocking a `0.512 mmol m⁻² s⁻¹` liquid flushing pulse into the DM/channel (**313×** higher peak liquid flux than `const_200`) and reducing cumulative peak channel condensate by **29.9%** (`2.864` vs `4.089 µL cm⁻²`). Setting `xi_K_drag = 5` produces virtually identical results (`2.864` vs `2.864`), proving that a closed-cathode no-flux $\mathrm{K}^+$ BC enforces $N_K \approx 0$ at steady state and **cannot** capture Marufu's 10× $\mathrm{K}^+$ depletion discrepancy without an open cation precipitation/draining sink BC.
+The earlier 0.120, 0.355, 2.019 and 5.989 s were first sampled crossings for the initialized startup, using equal weights for CL cells and coarser sampling. They should not be transferred to a conditioned step. Spatial snapshots for that original trajectory and the reduced-transport `balanced_50um` case are in `transients_protocols.json`, under `snapshots`.
 
-![Feed-RH hysteresis and diurnal solar ramp](figs/fig4_rh_hysteresis_and_diurnal.png)
+### 5.2 Comparison with operando imaging protocols
 
-### 5.3 Feed-RH Steps (`P4`) & 24 h Diurnal Solar Ramp (`P5`)
-- **Feed-RH cycling (`100 → 50 → 0 → 50 → 100%`, 10 min holds at 200 mA cm⁻²):** `hydrated_200mA`, `hydrated_500mA`, and `exp_A201_200mA` remain fully liquid-equilibrated (`lam_min = 16.9947–16.9955`, zero hysteresis, `rel_res_MEA = 3.3e−8 to 3.5e−7`). By contrast, **`balanced_200mA`** (`rel_res_MEA = 9.5e−6`) exhibits persistent 10 min hysteresis across the Schröder regime: `lam_min = 12.122 → 11.687 → 11.475 → 11.687 → 11.904` (**0.218 deficit** on return to 100% RH; `F_w,an = −0.373 → −0.403`, `ΔF_w,an = 0.030 mmol m⁻² s⁻¹`).
-- **24 h diurnal solar ramp (`P5`):** With intrinsic MEA thermal mass, the cell is quasi-steady (`hydrated_peak600_intrinsic`: 9 am vs 3 pm `ΔF_w,an = +0.0020 mmol m⁻² s⁻¹`, `T_max = 25.97 °C`, `rel_res_MEA = 8.6e−4`). Adding Ti flow-field thermal mass (`5×10⁴ J m⁻² K⁻¹`) amplifies hysteresis **10.1×** (`ΔF_w,an = +0.0205 mmol m⁻² s⁻¹`; `exp_A201_peak500_TiMass`: `ΔF_w,an = +0.0187`, `Δs_CL = +0.0047`). `balanced_peak400_intrinsic` timed out at `t = 2.583×10⁴ s` (recorded `ok: false`).
+The following are model proxies from [run_transients.py](run_transients.py) on (16,10,12). For comparison with the earlier record, cathode refill is the change in CL and DM liquid plus **CL** ionomer water, excluding the membrane, vapor and channel. Volumes use $10^5 M_w/\rho_w$ µL cm⁻² per mol m⁻². The model does not calculate neutron attenuation. In the plots, curves are simulations and any experimental value is identified separately.
 
----
+![Simulated responses for the three imaging protocols](figs/fig3_operando_comparisons.png)
 
-## 6. Dynamic Dry-Out Onset Map & Parameter Sensitivity
+**Figure 3.** Modeled inventory and saturation changes under three approximate protocols. The horizontal dashed line in (c) denotes the assumed zero of the CL capillary-pressure curve.
 
-From [onset_and_sensitivity.json](file://data/onset_and_sensitivity.json):
-- **Onset map (`10 → i_target mA cm⁻²`, `(16,10,12)` graded `stretch=5.0`):** Across all converged `(α_scale, i)` pairs (`α ≥ 0.1` up to 600 mA cm⁻²; `α = 0.03` up to 400 mA cm⁻²; `α = 0.01` at 100 mA cm⁻²), membrane $\lambda_{\min}$ drops smoothly without undershooting below steady state (`lam_overshoot = 0.00`; minimum reached `14.59` at `α=0.03, i=400`, `aw_min = 0.941`, `s_CL = 0.050`). However, **dynamic anode water expulsion spikes monotonically** with $i$ regardless of $\alpha$: `FwAn_peak_neg = −9.36, −19.71, −40.43, −61.15 mmol m⁻² s⁻¹` at `100, 200, 400, 600 mA cm⁻²` (`s_CL` dips slightly below steady at 600 mA cm⁻², `0.098` vs `0.101`). Four extreme low-$\alpha$, high-$i$ points (`0.03@600`, `0.01@200,400,600`) timed out at `25 s`.
-- **OAT sensitivity over unretrieved Table S1 parameters** *(disclosure: executed on uniform `(12,6,12)` mesh, baseline `V = 2.9322 V`, `F_w,an = +0.029`, `F_w,CH = +0.935`, `s_CL = 0.2153`, `peak = −20.72`; interpret relative shifts within this fixed mesh)*:
-  - **Highest impact on steady `F_w,an` / `F_w,CH` / `V`:** `tau_res` (`0.02→1.0 s`: `F_w,an = +1.148 → −3.158`, `V = 2.927 → 3.087 V`), `k4_mult` (`0.25→4.0`: `F_w,an = −1.674 → +0.790`), `alpha_scale` (`0.01`: `lam_min = 12.22`, `F_w,an = −1.072`), `f_D_ion_scale` (`0.5→2.0`: `F_w,an = +0.210 → −0.416`, `V = 2.969 → 2.902 V`), `h_T_CH` (`50→500`: `F_w,an = +0.137 → −0.246`), `c_ion_max` (`5→15 M`: `F_w,an = −0.077 → +0.110`).
-  - **Highest impact on peak transient burst:** `xi_L/xi_V` (`1.0/0.5 → 5.0/1.0`: `peak = −20.72 → −103.56 mmol m⁻² s⁻¹`, `s_CL = 0.2153 → 0.0533`).
-  - **Negligible impact at hydrated 200 mA cm⁻²:** `k_MT_L` (`1e-5 → 1e-3`: `F_w,an = 0.029 → 0.030`), `k_sat_DM` (`1e-13 → 1e-11`: `0.032 → 0.028`), `p_c0_DM` (`2e4`: `0.029`).
+* **Disch et al.** In the 74 µm, 0.1 M KOH proxy with 15 min holds at 0.01, 25, 50, 100, 200 and 300, cathode volume changes from the first endpoint are 0, −0.184, −0.239, −0.281, −0.307 and −0.312 µL cm⁻². The model captures the direction of drying from 50 to 200 but misses the slight wetting at 25 and the image reversal at 300 discussed by [Disch et al., *Nature Communications* 13, 6099 (2022)](https://doi.org/10.1038/s41467-022-33694-y). This mismatch does not identify its cause.
+* **Bohn et al.** After 600 s at 400 and 60 s at 0.01, the 40 µm, 23 °C, 100% RH, 0.5 M KHCO₃ proxy regains **0.0888 µL cm⁻²**. Of this, 0.0552 is DM liquid. The rest is CL liquid and ionomer. The corresponding total is 0.0924 with doubled drag and 0.0935 with 0.1 M KOH. The original scalar comparison used 2.2 µL cm⁻², about 24.8 times the baseline total. The [publisher's text for Bohn et al., *ACS Energy Letters* 10, 975–981 (2025), Fig. 3](https://doi.org/10.1021/acsenergylett.4c03003) associates **2.2 with low humidity** and **2.4 with high humidity** in the GDL at 50 °C and 0.1 M KHCO₃. The earlier comparison used a search summary. Differences in temperature, humidity, electrolyte, cycling and measured region preclude using that ratio as a validation error or as evidence for a unique refill mechanism.
+* **Marufu et al.** The simulation applies a 15 min conditioning hold at 100, then four cycles of 45 min at 200 and 15 min at the indicated lower current, at 40 °C with 0.5 M KOH. The comparison follows the timing of [Marufu et al., *EES Catalysis* 4, 708–716 (2026)](https://doi.org/10.1039/D6EY00012F). Their Cu ethylene cell and the Ag proxy have different reaction chemistry.
 
----
+| Lower current | Largest CL cell mean during lower-current intervals | Peak liquid flux into CH over run | Peak channel liquid (µL cm⁻²) |
+|---|---:|---:|---:|
+| 200, constant | 0.1923 | 0.00163 | 4.089 |
+| 100 | 0.2558 | 0.00603 | 3.218 |
+| 50 | 0.2899 | 0.20380 | 2.921 |
+| 20 | 0.3110 | 0.51200 | 2.864 |
 
-## 7. Convergence Verification (+1 Refinement Beyond Relied-Upon Grid)
+At a lower current of 20 mA cm⁻², the CL cell mean exceeds the assumed zero-capillary-pressure saturation of 0.30 during each reduced-current interval. The peak channel inventory is about 30% lower than in the constant case. This statistic depends on the imposed drainage law and on charge passed. The threshold is a parameter of a local constitutive curve. A mean crossing does not measure flooding. Adding $\xi_K=5$ changes the peak channel inventory by less than 0.001 µL cm⁻² in that case. There is no open cathode K⁺ sink here, so this test cannot establish a mechanism for experimental cation loss.
 
-From [convergence.json](file://data/convergence.json) (`hydrated_50um`, `0 → 200 mA cm⁻²`, $t = 300\ \mathrm{s}$):
+### 5.3 Feed humidity and diurnal drive
 
-![Dynamic onset map, spatial convergence, and Radau IIA cross-check](figs/fig5_onset_sensitivity_convergence.png)
+![Membrane response to feed humidity and channel water flux during current ramps](figs/fig4_rh_hysteresis_and_diurnal.png)
 
-### 7.1 Graded-Mesh Spatial Convergence (`stretch = 5.0`) vs Uniform-Mesh Catch
+**Figure 4.** Model responses under inlet-humidity steps and diurnal current ramps. The ramp labels give peak current in mA cm⁻². The two 600 curves nearly overlap.
 
-| Mesh `(nM, nCL, nDM)` | $\Delta x_{\mathrm{CL,min}}$ (µm) | $V_{\mathrm{cell}}$ (V) | $F_{w,\mathrm{an}}$ (mmol m⁻² s⁻¹) | $F_{w,\mathrm{CH}}$ (mmol m⁻² s⁻¹) | $s_{\mathrm{CL}}$ | $N_{\mathrm{CO_2}}(L_M)$ (mmol m⁻² s⁻¹) | Rel. err $F_{w,\mathrm{an}}$ | Rel. err $s_{\mathrm{CL}}$ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Graded `(10,6,8)` | 0.0441 | 2.92772 | 0.8330 | 0.8044 | 0.21543 | −2.334 | 1.12e−1 | 1.58e−2 |
-| **Graded `(16,10,12)`** | **0.0220** | **2.92717** | **0.8949** | **0.8257** | **0.21774** | **−2.450** | **4.65e−2** | **5.27e−3** |
-| Graded `(24,14,16)` | 0.0146 | 2.92719 | 0.9172 | 0.8401 | 0.21841 | −2.482 | 2.28e−2 | 2.21e−3 |
-| Graded `(32,20,20)` | 0.0096 | 2.92717 | 0.9295 | 0.8479 | 0.21876 | −2.498 | 9.67e−3 | 6.29e−4 |
-| Graded `(48,28,24)` (+ref) | 0.0066 | 2.92725 | 0.9386 | 0.8561 | 0.21890 | −2.506 | ref | ref |
-| Uniform `(12,6,12)` | 0.8333 | 2.93218 | 0.0291 | 0.9354 | — | −0.462 | — | — |
-| Uniform `(24,12,24)` | 0.4167 | 2.93113 | 0.1789 | 0.9316 | — | −0.892 | — | — |
-| Uniform `(48,24,48)` | 0.2083 | 2.92991 | 0.4725 | 0.9114 | — | −1.537 | — | — |
+After 200 s at the operating current, inlet relative humidity cycles through 100%, 50%, 0%, 50% and 100% with 10 min holds at 200 mA cm⁻². The reduced-transport “balanced” case gives endpoint membrane minima 12.122, 11.687, 11.475, 11.687 and 11.904. The difference on return to 100% is 0.218. The hydrated case stays near 16.995. This is a finite-duration history effect, with no test of equilibrium hysteresis.
 
-### 7.2 Temporal BDF Convergence & Independent `Radau IIA` Cross-Check (`(16,10,12)` graded)
+In the 24 h ramp, current follows a half sine from 06:00 to 18:00 with a 0.01 floor. For the hydrated 600 peak, the difference $F_{\rm an}(15{:}00)-F_{\rm an}(09{:}00)$ at equal current is +0.0020 with intrinsic thermal capacity and +0.0205 with an extra $5\times10^4$ J m⁻² K⁻¹ distributed over the MEA. These are small differences within one grid. The balanced 400 peak run timed out and provides no endpoint.
 
-| `rtol` (`atol=1e-2·rtol`) | BDF `V_300s` (V) | BDF `F_w,an` | BDF `rel_res_MEA` | Radau IIA `|ΔV|` vs BDF(1e−7) | Radau `|Δs_CL|` | Radau `|ΔF_w,an|` | Radau `|ΔF_w,CH|` |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `1e-3` | 2.927167 | 0.89492 | 7.8e−3 | 1.20e−7 | 1.77e−6 | 4.55e−5 | 5.12e−4 |
-| `1e-4` | 2.927167 | 0.89486 | 4.0e−4 | 1.12e−9 | 1.40e−8 | 8.56e−7 | 7.76e−6 |
-| `1e-5` | 2.927167 | 0.89493 | 1.3e−5 | 9.23e−10 | 1.22e−8 | 9.68e−7 | 3.59e−7 |
-| `1e-6` | 2.927167 | 0.89492 | 4.8e−6 | 2.23e−10 | 2.88e−9 | 2.31e−7 | 5.84e−9 |
-| `1e-7` (+ref) | 2.927167 | 0.89491 | 4.9e−6 | 1.42e−10 | 1.82e−9 | 1.49e−7 | 1.06e−8 |
+## 6. What the simulations say about onset
 
-*Note on integrator verification:* Undamped fixed-step Backward Euler (`dt = 0.25–2.0 s`) diverged on the stiff $\tau_{\mathrm{EDL}} \sim 10^{-6}\ \mathrm{s}$ manifold in $\phi_L$ and $k_{b1} = 1.4\times10^8$ H₂O dissociation, so the independent integrator cross-check uses 3-stage L-stable implicit Runge–Kutta **Radau IIA**. A post-run fix to a missing cross-interface thermal-conductivity sparsity entry `(T[n_M-1], s[0])` and `(T[n_M], mu_w[n_M-1])` in `_build_jac_sparsity` changed `BDF rtol=1e-7` by only `6.7e-9 V`, `3.1e-8 mmol m⁻² s⁻¹` (`F_w,an`), `1.6e-10` (`F_w,CH`), and `3.4e-10` (`s_CL`).
+The [step scan](data/onset_and_sensitivity.json) starts with 150 s at 10, then samples 300 s after a step to 100, 200, 400 or 600. The trial dry-out indicators are minimum AEM hydration below 10 or minimum CL ionomer activity below 0.85. Of 20 combinations, 16 returned trajectories. None crossed these chosen indicators at the sampled times. The lowest recorded hydration is 14.59 with minimum activity 0.941 at water-transport multiplier 0.03 and current 400. The 0.03 case at 600 and the 0.01 cases at 200, 400 and 600 timed out. The missing cases lie precisely in the region of greatest concern. The scan records CL cell means, which do not exclude local flooding.
 
----
+The one-at-a-time runs in the same file use a coarse uniform (12,6,12) mesh. Its baseline anode flux at 300 s is only +0.029, compared with about +0.895 on the graded (16,10,12) grid for the hydrated 200 startup. Accordingly, those sensitivities are exploratory. Changes in the prompt electro-osmotic term when varying $\xi_L$ follow directly from the drag law. They do not independently determine $\xi_L$. No local failure time or universal trigger is inferred.
 
-## 8. Limitations & Remaining Open Questions
-1. **No pixel-by-pixel 2D neutron radiograph validation:** Tested against published scalar metrics only; 2D channel-vs-land gradients and along-channel heating/condensation (cf. Hurkmans 2025) are omitted.
-2. **No salt precipitation/dissolution, electrowetting, or open $\mathrm{K}^+$ sink BC:** Required to capture Disch's 300 mA cm⁻² intensity reversal, Bohn's `2.2 µL cm⁻²` rest refill (if GDL breakthrough/hygroscopic), and Marufu's 10× $\mathrm{K}^+$ depletion.
-3. **COER/HER chemistry only:** Liquid solar fuel products ($\mathrm{C_2H_4}$, ethanol, formate, methanol) and their product-induced pore wetting/swelling are not modeled.
-4. **Unretrieved parameters:** Heydari Table S1 and García-Salaberri Zenodo `20555860` remain inaccessible; parent-literature substitutions carry uncertainties flagged in Section 6.
-5. **High-stiffness dehydrated regime:** Steep Schröder fronts in `balanced`/`dehydrated` (`stretch=5.0`) timed out at 25 s for high $i$; adaptive remeshing or continuation would complete those curves.
+## 7. Numerical checks and limits of inference
 
----
+### 7.1 Original 200 mA cm⁻² startup
 
-## 9. Reproducibility & Key Files
-- Scripts: [model_params.py](file://model_params.py), [transient_mea_solver.py](file://transient_mea_solver.py), [run_validation.py](file://run_validation.py), [run_transients.py](file://run_transients.py), [run_onset_conv.py](file://run_onset_conv.py), [make_figures.py](file://make_figures.py)
-- Saved data: [validation_steady.json](file://data/validation_steady.json), [transients_protocols.json](file://data/transients_protocols.json), [onset_and_sensitivity.json](file://data/onset_and_sensitivity.json), [convergence.json](file://data/convergence.json)
-- Figures: [fig1](file://figs/fig1_steady_validation.png), [fig2](file://figs/fig2_transients_steps_timescales.png), [fig3](file://figs/fig3_operando_comparisons.png), [fig4](file://figs/fig4_rh_hysteresis_and_diurnal.png), [fig5](file://figs/fig5_onset_sensitivity_convergence.png)
-- Full end-to-end reproduction (single core, ~19 min): `bash submission/PC-012746/reproduce_all.sh`
-- Fast convergence + figure check (~2 min): `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TMPDIR=.tmp python3 -u submission/PC-012746/run_onset_conv.py --conv-only && python3 -u submission/PC-012746/make_figures.py`
+[convergence.json](data/convergence.json) gives the following **300 s** check from the initialized state using BDF `rtol=1e-6`. The CL column is the original arithmetic cell mean. It differs from a thickness-weighted mean on graded grids.
+
+| Grid, stretch 5 | Minimum CL width (µm) | $F_{\rm an}$ | $F_{\rm CH}$ | CL cell mean | CO₂ flux at AEM/CL |
+|---|---:|---:|---:|---:|---:|
+| (10,6,8) | 0.0441 | +0.8330 | +0.8044 | 0.21543 | −2.334 |
+| (16,10,12) | 0.0220 | +0.8949 | +0.8257 | 0.21774 | −2.450 |
+| (24,14,16) | 0.0146 | +0.9172 | +0.8401 | 0.21841 | −2.482 |
+| (32,20,20) | 0.0096 | +0.9295 | +0.8479 | 0.21876 | −2.498 |
+| (48,28,24) | 0.0066 | +0.9386 | +0.8561 | 0.21890 | −2.506 |
+
+Relative to the last grid, the (16,10,12) and (32,20,20) anode fluxes differ by 4.65% and 0.97%. These are pairwise comparisons. At (16,10,12), Radau IIA and BDF with `rtol=1e-7` agree at 300 s within $2\times10^{-6}$ in anode flux. Both methods solve the same spatial equations, so the temporal comparison does not test spatial convergence. See §3.2 for the separate 1000 mA cm⁻² checks, and §5.1 for the low-current pre-hold.
+
+![Sampled hydration minima and numerical checks restricted to the initialized 200 mA cm⁻² startup](figs/fig5_onset_sensitivity_convergence.png)
+
+**Figure 5.** Panel (a) marks missing trajectories explicitly. Panels (b) and (c) compare 300 s values at 200 mA cm⁻², with the 100-cell mesh and the BDF solution at relative tolerance $10^{-7}$ as their respective references.
+
+### 7.2 Budget audit
+
+The original protocol data contain **26 distinct successful trajectories** (8 P1, 4 P2, 6 P3, 4 P4, 4 P5). Some residuals were also copied to summary fields. Counting those fields again would give 44 entries. For each trajectory, `audit_water_budget` compares the reconstructed MEA inventory change with a trapezoidal time integral of the exterior flux difference plus the reaction sum. It normalizes the absolute discrepancy by the integrated sum of absolute boundary fluxes, absolute charge-transfer rate and absolute combined buffer rate. Values span about $3.26\times10^{-8}$ to $8.60\times10^{-4}$. The scale can greatly exceed the net change. Sampling near discontinuities, solver tolerances and storage approximations all affect this diagnostic.
+
+For the new held step, [step_budget.py](step_budget.py) separately sums the finite-volume storage terms in each material and the channel, checks them against the respective face fluxes and reactions, and checks the input drag formula. Agreement to rounding in this algebraic test is expected from cancellation of internal fluxes. The maximum mismatch across the two BDF traces is below $2\times 10^{-14}$ mmol m⁻² s⁻¹. This algebraic identity is separate from time-integration accuracy.
+
+To check the inventory directly, take the same BDF solution and sample it at 240, 480 and 960 logarithmic intervals between $10^{-7}$ and 300 s, adding zero and fixed diagnostic times. On (16,10,12) the MEA change at 300 s is −119.91742 mmol m⁻². Subtracting the trapezoidal integral of $F_{\rm an}-F_{\rm CH}+S_{\rm rxn}$ gives residuals +0.14595, +0.03338 and +0.00354 mmol m⁻². At 1 ms the densest sampling gives −0.0104860 mmol m⁻² of inventory change with residual $+2.37\times10^{-8}$ mmol m⁻². On (32,20,20) the corresponding 300 s change is −124.53786 mmol m⁻² with residual +0.00007. The several-unit difference between meshes exceeds the integration residuals. Small residuals do not establish spatial convergence or agreement with experiment.
+
+## 8. What remains open
+
+A test of the posed liquid-fuel problem would require independently characterized membrane and porous-layer properties for the same assembly, liquid-product and salt chemistry, and comparisons to time-resolved spatial water maps under the measured operating protocol. Local changes in ionomer hydration, liquid saturation, and channel holdup represent different observables. The calculations here separate their modeled responses but leave validated dry-out and flooding onset unresolved.
+
+## 9. Reproduction
+
+The tested environment was Python 3.10 with NumPy 2.2.6, SciPy 1.15.3 and Matplotlib 3.10.8 ([requirements.txt](requirements.txt)). From the directory containing this file, run
+
+```bash
+python3 verify_results.py
+bash reproduce_all.sh check
+bash reproduce_all.sh review
+bash reproduce_all.sh all
+```
+
+These are alternative levels of verification. The first command only reads the supplied data, using the Python standard library. `check` also regenerates the figures. `review` checks the two original baselines, then recomputes the step audit, longer holds, high-current series and independent starts. It keeps the archived protocols, sweeps and 200 mA cm⁻² checks for comparison. `all` regenerates the original suites as well. The shell script sets numerical-library thread counts to one and stages reruns before replacing results. The older low-transport cases are slow and some hit per-solve wall-time limits. Their status and wall times can depend on the machine. To allow longer solves, set e.g. `MEA_TIMEOUT_FACTOR=4` before the command. A failed case provides no physical endpoint.
+
+Before regenerating data, `python3 verify_tables.py` checks the numerical entries and sampling bounds in the tables against the posted JSON at the displayed precision. A fresh solve can change the last digits. The numerical checks in `verify_results.py` allow for small variations.
+
+Individual computations are also available.
+
+| Command | Evidence |
+|---|---|
+| `python3 rerun_baselines.py` | [Original startup and the 300 s holds through 130](rerun_baselines.py), checked against the archive |
+| `python3 step_budget.py` | [Original arithmetic, conditioned step, profiles and time checks](data/step_budget.json) |
+| `python3 run_refinement.py --crossings` | [Long holds](data/crossing_check.json) |
+| `python3 run_refinement.py --case 50um_8M` | [Baseline 1000 mA cm⁻² series](data/high_current_50um_8M.json) |
+| `python3 run_refinement.py --high` | All thickness and packing cases in §3.2 |
+| `python3 run_refinement.py --history` | [Six independent starts and tolerance checks at 1000](data/history_check.json) |
+| `python3 run_validation.py` | [Original 300 s sweeps through 600 and §4 checks](data/validation_steady.json) |
+| `python3 run_transients.py` | [P1–P5 and spatial snapshots](data/transients_protocols.json) |
+| `python3 run_onset_conv.py` | [Indicator and sensitivity scan](data/onset_and_sensitivity.json) and [200 mA cm⁻² convergence tests](data/convergence.json) |
+| `python3 make_figures.py` | Figures from saved data, with no solver runs |

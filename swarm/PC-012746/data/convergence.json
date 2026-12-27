@@ -516,7 +516,6 @@
         "err_sCL_21s": 1.4366943051902226e-08,
         "err_FwAn_21s_mmol": 6.166982931266052e-07
       }
-    ],
-    "fixed_dt_be_note": "Undamped fixed-dt Backward Euler (dt=0.25-2.0 s) diverged on the stiff tau_EDL ~ 1e-6 s phi_L manifold and kb1 = 1.4e8 H2O dissociation."
+    ]
   }
 }

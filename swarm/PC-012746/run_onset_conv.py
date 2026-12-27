@@ -1,12 +1,11 @@
-"""Part 3: Dynamic vs steady-state dry-out/flooding onset map (including
+"""Part 3: Sampled dry-out and flooding indicators (including
 transient overshoot), one-at-a-time sensitivity over unretrieved Table S1
 parameters, spatial mesh convergence (+1 refinement beyond relied-upon grid),
-temporal tolerance convergence (+1 beyond), and independent fixed-dt
-Backward-Euler cross-check.
+temporal tolerance convergence (+1 beyond), and Radau IIA cross-check.
 
 Outputs:
-  submission/PC-012746/data/onset_and_sensitivity.json
-  submission/PC-012746/data/convergence.json
+  data/onset_and_sensitivity.json
+  data/convergence.json
 """
 
 from __future__ import annotations
@@ -31,7 +30,6 @@ MOL_M2_TO_UL_CM2 = (M_H2O / RHO_W) * 1.0e5
 def run_onset_map():
     print("=== 1. Dynamic vs Steady-State Dry-Out Onset Map ===", flush=True)
     # Scan (alpha_scale, i_target_mA_cm2) for steps from i_init=10 mA/cm2 -> i_target (t=300s)
-    # Also scan step-UP 100 -> 600 vs steady 600, checking transient overshoot in lam_min, aw_CL_min, s_CL, cK_max
     rows = []
     for alpha_sc in [1.0, 0.3, 0.1, 0.03, 0.01]:
         for i_tgt in [100.0, 200.0, 400.0, 600.0]:
@@ -71,7 +69,7 @@ def run_onset_map():
 
 def run_sensitivity():
     print("=== 2. OAT Sensitivity on Unretrieved Table S1 Parameters ===", flush=True)
-    # Measure impact on 0 -> 200 mA/cm2 (hydrated) and Bohn-like 400 -> 0 mA/cm2 rest (1 min)
+    # Measure impact on 0 -> 200 mA/cm2 (hydrated)
     base_kw = dict(COMMON)
     tests = [
         ("baseline", {}),
@@ -211,8 +209,6 @@ def run_convergence():
     out["temporal_bdf"] = tm_rows
 
     # 3c. Independent 3-stage implicit Runge-Kutta (Radau IIA) cross-check (0 -> 300s, 0 -> 200 mA/cm2)
-    # Note: Fixed-step undamped Backward Euler fails due to the stiff tau_EDL ~ 1e-6 s manifold in phi_L
-    # and kb1 = 1.4e8 H2O dissociation; adaptive L-stable Radau IIA provides an independent integrator cross-check.
     sol_ref = s.solve_transient(y0, (0.0, 300.0), lambda _t: 2000.0, t_eval=np.array([21.0, 300.0]), rtol=1e-7, atol=1e-9, max_wall_s=60.0, method="BDF")
     _, d_ref21 = s.evaluate_all(21.0, sol_ref.y[:, 0], 2000.0)
     _, d_ref = s.evaluate_all(300.0, sol_ref.y[:, 1], 2000.0)
@@ -251,7 +247,6 @@ def run_convergence():
             "FwCH_21s_mmol": float(d_ref21["F_w_DM_CH_tot"] * 1e3), "sCL_21s": float(d_ref21["s_CL_avg"]),
         },
         "radau_runs": rad_rows,
-        "fixed_dt_be_note": "Undamped fixed-dt Backward Euler (dt=0.25-2.0 s) diverged on the stiff tau_EDL ~ 1e-6 s phi_L manifold and kb1 = 1.4e8 H2O dissociation.",
     }
     return out
 
@@ -302,7 +297,6 @@ def main():
                 "FwCH_21s_mmol": float(d_ref21["F_w_DM_CH_tot"] * 1e3), "sCL_21s": float(d_ref21["s_CL_avg"]),
             },
             "radau_runs": rad_rows,
-            "fixed_dt_be_note": "Undamped fixed-dt Backward Euler (dt=0.25-2.0 s) diverged on the stiff tau_EDL ~ 1e-6 s phi_L manifold and kb1 = 1.4e8 H2O dissociation.",
         }
         conv.pop("temporal_be_crosscheck", None)
         with open(conv_path, "w") as f:
