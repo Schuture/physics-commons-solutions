@@ -1602,3 +1602,382 @@ def pasta3d_bcc_bloch_spectrum(f: SkyrmeForce, det_etf, G_cut=1.55, N_grid=20,
         top_occ_min_above_Usaddle=bool(b_min[max(n_occ - 1, 0)] > U_saddle),
         G_cut=float(G_cut), N_grid=N_grid, N_k=N_k, n_k_ibz=len(k_pts),
     )
+
+
+# =============================================================================
+# 4. FULL 2D PERIODIC HEXAGONAL SELF-CONSISTENT SKYRME HF + BLOCH (TUBE)
+# =============================================================================
+def _d6_symmetrize_hex(arr):
+    """Exact D_6 real-space symmetrization on N_grid x N_grid hexagonal fractional grid."""
+    N = arr.shape[0]
+    idx = np.arange(N)
+    I1, I2 = np.meshgrid(idx, idx, indexing="ij")
+    out = np.zeros_like(arr)
+    c1, c2 = I1.copy(), I2.copy()
+    for _ in range(6):
+        out += arr[c1 % N, c2 % N]
+        out += arr[c2 % N, c1 % N]
+        c1, c2 = (-c2) % N, (c1 + c2) % N
+    return out / 12.0
+
+
+def _solve_2d_hex_species_sc(Bp, Up, n_target, area, Gx, Gy, m1_list, m2_list, N_grid,
+                             k_pts, k_wts):
+    """Exact 2D hexagonal periodic Floquet-Bloch solver for one species with variable
+    B(r_perp), U(r_perp) (SO=False), returning (mu, n_2d, tau_2d, summary_dict).
+    Uses exact piecewise-smooth kz_F(n, k_perp) integration via CubicSpline in kz^2
+    and D_6 real-space symmetrization over the irreducible BZ star.
+    """
+    nG = len(Gx)
+    d1 = (m1_list[:, None] - m1_list[None, :]) % N_grid
+    d2 = (m2_list[:, None] - m2_list[None, :]) % N_grid
+    B_hat = np.fft.fft2(Bp) / (N_grid * N_grid)
+    U_hat = np.fft.fft2(Up) / (N_grid * N_grid)
+    Bm = B_hat[d1, d2]
+    Um = U_hat[d1, d2]
+
+    U_min = float(np.min(Up))
+    B_min = float(np.min(Bp))
+    B_max = float(np.max(Bp))
+    eF_est = U_min + B_max * (3.0 * np.pi**2 * max(n_target, 1e-4)) ** (2.0 / 3.0) + 18.0
+    kz2_max = max(0.35, (eF_est - U_min) / max(B_min, 1.0))
+    kz_est = np.sqrt(kz2_max)
+    n_bands = min(nG, max(16, int(np.ceil(area * kz_est**2 / (4.0 * np.pi) * 1.6)) + 10))
+
+    N_c = 7
+    kz2_c = np.linspace(0.0, kz2_max, N_c)
+    K0_list = []
+    ev_c = np.empty((len(k_pts), N_c, n_bands))
+    for ik, kp in enumerate(k_pts):
+        kGx = kp[0] + Gx
+        kGy = kp[1] + Gy
+        K0 = (kGx[:, None] * kGx[None, :] + kGy[:, None] * kGy[None, :]) * Bm + Um
+        K0 = 0.5 * (K0 + K0.conj().T)
+        K0_list.append(K0)
+        for iz, kz2 in enumerate(kz2_c):
+            H = K0 + kz2 * Bm
+            ev_c[ik, iz] = np.linalg.eigvalsh(0.5 * (H + H.conj().T))[:n_bands]
+
+    pref = 2.0 / (np.pi * area)
+
+    def _kz2F_lin(mu_v, curve):
+        if curve[0] >= mu_v:
+            return 0.0
+        if curve[-1] <= mu_v:
+            return float(kz2_c[-1])
+        j = max(0, min(N_c - 2, int(np.searchsorted(curve, mu_v)) - 1))
+        return float(kz2_c[j] + (mu_v - curve[j]) / max(curve[j + 1] - curve[j], 1e-12) * (kz2_c[j + 1] - kz2_c[j]))
+
+    def dens_approx(mu_v):
+        tot = 0.0
+        for ik in range(len(k_pts)):
+            w = k_wts[ik]
+            for ib in range(n_bands):
+                c = ev_c[ik, :, ib]
+                if c[0] < mu_v:
+                    tot += w * np.sqrt(max(_kz2F_lin(mu_v, c), 0.0))
+        return pref * tot
+
+    mu_lo = float(np.min(ev_c[:, 0, :])) - 0.1
+    mu_hi = float(np.min(ev_c[:, -1, 0]))
+    while dens_approx(mu_hi) < n_target:
+        mu_hi += 5.0
+        if mu_hi > float(np.max(ev_c[:, -1, :])):
+            raise RuntimeError(f"2D SC kz2_max={kz2_max:.3f} too small for n_target={n_target:.5f}")
+    mu = brentq(lambda m: dens_approx(m) - n_target, mu_lo, mu_hi, xtol=1e-8)
+
+    splines = []
+    for ik in range(len(k_pts)):
+        for ib in range(n_bands):
+            c = ev_c[ik, :, ib]
+            if c[0] < mu + 1.0:
+                splines.append((ik, ib, CubicSpline(kz2_c, c)))
+
+    def _kz2F_cs(mu_v, cs):
+        if float(cs(0.0)) >= mu_v:
+            return 0.0
+        if float(cs(kz2_c[-1])) <= mu_v:
+            return float(kz2_c[-1])
+        return brentq(lambda x: float(cs(x)) - mu_v, 0.0, float(kz2_c[-1]), xtol=1e-9)
+
+    def dens_cs(mu_v):
+        return pref * sum(k_wts[ik] * np.sqrt(max(_kz2F_cs(mu_v, cs), 0.0)) for ik, ib, cs in splines)
+
+    mu = brentq(lambda m: dens_cs(m) - n_target, mu - 0.5, mu + 0.5, xtol=1e-8)
+
+    by_k = {}
+    raw_n = 0.0
+    for ik, ib, cs in splines:
+        k2f = _kz2F_cs(mu, cs)
+        if k2f <= 1e-12:
+            continue
+        kzf = np.sqrt(k2f)
+        by_k.setdefault(ik, []).append((ib, kzf))
+        raw_n += pref * k_wts[ik] * kzf
+    renorm = n_target / max(raw_n, 1e-15)
+
+    n_2d = np.zeros((N_grid, N_grid))
+    tau_2d = np.zeros((N_grid, N_grid))
+    n_ab_2d = np.zeros((N_grid, N_grid))
+    i1 = m1_list % N_grid
+    i2 = m2_list % N_grid
+    norm2 = N_grid * N_grid
+    e_sp_sum = 0.0
+    U_cav = float(Up[0, 0])
+    B_cav = float(Bp[0, 0])
+    xg4, wg4 = np.polynomial.legendre.leggauss(4)
+    x4 = 0.5 * (xg4 + 1.0)
+    w4 = 0.5 * wg4
+
+    for ik, items in by_k.items():
+        kp = k_pts[ik]
+        kGx = kp[0] + Gx
+        kGy = kp[1] + Gy
+        K0 = K0_list[ik]
+        max_k2 = max(kzf * kzf for _, kzf in items)
+        nz_loc = 4
+        kz2_loc = np.linspace(0.0, max_k2, nz_loc)
+        max_ib = max(ib for ib, _ in items) + 1
+        ev_loc = np.empty((nz_loc, max_ib))
+        ec_loc = np.empty((nz_loc, nG, max_ib), dtype=np.complex128)
+        for jz, k2 in enumerate(kz2_loc):
+            H = K0 + k2 * Bm
+            ev, ec = np.linalg.eigh(0.5 * (H + H.conj().T))
+            ev_loc[jz] = ev[:max_ib]
+            ec_loc[jz] = ec[:, :max_ib]
+        act_bands = sorted(set(ib for ib, _ in items))
+        prob_nodes = {}
+        gprob_nodes = {}
+        ev_nodes = {}
+        for ib in act_bands:
+            pr = np.empty((nz_loc, N_grid, N_grid))
+            gpr = np.empty((nz_loc, N_grid, N_grid))
+            for jz in range(nz_loc):
+                cvec = ec_loc[jz, :, ib]
+                buf = np.zeros((N_grid, N_grid), dtype=np.complex128)
+                buf[i1, i2] = cvec
+                psi = np.fft.ifft2(buf) * norm2
+                pr[jz] = np.real(psi * psi.conj())
+                bx = np.zeros((N_grid, N_grid), dtype=np.complex128); bx[i1, i2] = kGx * cvec
+                by = np.zeros((N_grid, N_grid), dtype=np.complex128); by[i1, i2] = kGy * cvec
+                dxp = np.fft.ifft2(bx) * norm2; dyp = np.fft.ifft2(by) * norm2
+                gpr[jz] = np.real(dxp * dxp.conj() + dyp * dyp.conj())
+            prob_nodes[ib] = pr
+            gprob_nodes[ib] = gpr
+            ev_nodes[ib] = ev_loc[:, ib]
+
+        for ib, kzf in items:
+            wt_b = pref * renorm * k_wts[ik] * kzf
+            pr_b = prob_nodes[ib]; gpr_b = gprob_nodes[ib]; ev_b = ev_nodes[ib]
+            for jq in range(4):
+                kzv = kzf * x4[jq]
+                k2v = kzv * kzv
+                pos = (k2v / max(max_k2, 1e-12)) * (nz_loc - 1)
+                j0 = min(nz_loc - 2, int(pos))
+                t = pos - j0
+                p_r = (1.0 - t) * pr_b[j0] + t * pr_b[j0 + 1]
+                gp_r = (1.0 - t) * gpr_b[j0] + t * gpr_b[j0 + 1]
+                e_v = (1.0 - t) * ev_b[j0] + t * ev_b[j0 + 1]
+                wq = wt_b * w4[jq]
+                n_2d += wq * p_r
+                tau_2d += wq * (gp_r + k2v * p_r)
+                e_sp_sum += wq * e_v * area
+                if e_v > U_cav + B_cav * k2v:
+                    n_ab_2d += wq * p_r
+
+    n_2d = _d6_symmetrize_hex(n_2d)
+    tau_2d = _d6_symmetrize_hex(tau_2d)
+    n_ab_2d = _d6_symmetrize_hex(n_ab_2d)
+    b_min = np.min(ev_c[:, 0, :], axis=0)
+    b_max = np.max(ev_c[:, 0, :], axis=0)
+    n_occ = int(np.sum(b_min < mu))
+    top_bw = float(b_max[max(n_occ - 1, 0)] - b_min[max(n_occ - 1, 0)])
+    trace_rhs = float(area * np.mean(Bp * tau_2d + Up * n_2d))
+    return mu, n_2d, tau_2d, dict(
+        e_sp_sum=float(e_sp_sum), trace_rhs=trace_rhs,
+        trace_relerr=float(abs(e_sp_sum - trace_rhs) / max(abs(e_sp_sum), 1.0)),
+        U_cav=U_cav, mu_minus_Ucav=float(mu - U_cav),
+        np_cav=float(n_2d[0, 0]), np_cav_ab=float(n_ab_2d[0, 0]),
+        np_cav_tl=float(n_2d[0, 0] - n_ab_2d[0, 0]), top_bw=top_bw,
+    )
+
+
+def self_consistent_tube_2d_hf(f: SkyrmeForce, det_etf, G_cut=1.8, N_grid=32,
+                               N_k=4, max_iter=45, mix=0.35, tol=2e-6,
+                               include_so_etf=False):
+    """Full 2D periodic hexagonal-lattice SELF-CONSISTENT Skyrme HF + Floquet-Bloch
+    solver (no density ansatz, exact 2D FFT Poisson Coulomb, exact beta equilibrium)
+    for inverted 'tube' (bucatini) initialized from converged ETF det_etf.
+    When include_so_etf=True, includes the variationally consistent semiclassical
+    ETF spin-orbit mean-field functional dE_SO = -0.5 * sum_q (n_q/B_q) |W_q|^2
+    and its exact functional derivative in U_q (capturing mean-field SO rearrangement).
+    """
+    from skyrme import beta_eq_uniform
+    R_ws = float(det_etf["R"]); n_bar = float(det_etf["n_bar"]); Yp = float(det_etf["Yp"])
+    a, a1, a2, b1, b2, area = _build_2d_lattice(R_ws, lattice="hex")
+    s = np.arange(N_grid) / N_grid
+    u1, u2 = np.meshgrid(s, s, indexing="ij")
+    rx = u1 * a1[0] + u2 * a2[0]; ry = u1 * a1[1] + u2 * a2[1]
+    r2_min = np.full_like(rx, 1e18)
+    for n1 in (-1, 0, 1):
+        for n2 in (-1, 0, 1):
+            dx = rx - (n1 * a1[0] + n2 * a2[0]); dy = ry - (n1 * a1[1] + n2 * a2[1])
+            r2_min = np.minimum(r2_min, dx * dx + dy * dy)
+    r_cl = np.minimum(np.sqrt(r2_min), R_ws)
+    xi_ext = np.concatenate([[0.0], det_etf["xi"], [R_ws]])
+    nn = np.maximum(CubicSpline(xi_ext, np.concatenate([[det_etf["nn"][0]], det_etf["nn"], [det_etf["nn"][-1]]]), bc_type=((1, 0.0), (1, 0.0)))(r_cl), 1e-10)
+    np_ = np.maximum(CubicSpline(xi_ext, np.concatenate([[det_etf["np_"][0]], det_etf["np_"], [det_etf["np_"][-1]]]), bc_type=((1, 0.0), (1, 0.0)))(r_cl), 1e-10)
+    nn *= (1.0 - Yp) * n_bar / np.mean(nn)
+    np_ *= Yp * n_bar / np.mean(np_)
+
+    m_int = np.arange(N_grid, dtype=int)
+    m_int = np.where(m_int >= (N_grid + 1) // 2, m_int - N_grid, m_int)
+    M1, M2 = np.meshgrid(m_int, m_int, indexing="ij")
+    Gx_full = M1 * b1[0] + M2 * b2[0]; Gy_full = M1 * b1[1] + M2 * b2[1]
+    G2_full = Gx_full**2 + Gy_full**2
+    mask = G2_full <= G_cut * G_cut
+    m1_l = M1[mask].astype(int); m2_l = M2[mask].astype(int)
+    assert len(set(zip(m1_l.tolist(), m2_l.tolist()))) == len(m1_l), "Duplicate 2D SC G vectors!"
+    Gx = Gx_full[mask]; Gy = Gy_full[mask]
+    k_pts, k_wts = _hex_ibz_kmesh(b1, b2, N_k)
+
+    def _d2d(arr):
+        ah = np.fft.fft2(arr)
+        return np.real(np.fft.ifft2(1j * Gx_full * ah)), np.real(np.fft.ifft2(1j * Gy_full * ah)), np.real(np.fft.ifft2(-G2_full * ah))
+
+    c_tf = 0.6 * (3.0 * np.pi**2) ** (2.0 / 3.0)
+    tn = c_tf * nn**(5.0 / 3.0); tp = c_tf * np_**(5.0 / 3.0)
+    dm = M_N - M_P; e_prev = 1e9; conv = False
+    u_ref = beta_eq_uniform(f, n_bar)
+
+    def _fields(nn_, np__, tn_, tp_):
+        nn_s = np.maximum(nn_, 1e-10); np_s = np.maximum(np__, 1e-10)
+        n = nn_s + np_s
+        dnn_x, dnn_y, lap_nn = _d2d(nn_s); dnp_x, dnp_y, lap_np = _d2d(np_s)
+        dn_x, dn_y, lap_n = dnn_x + dnp_x, dnn_y + dnp_y, lap_nn + lap_np
+        gn2 = dn_x**2 + dn_y**2; gnn2 = dnn_x**2 + dnn_y**2; gnp2 = dnp_x**2 + dnp_y**2
+        Bn = (f.hb2_2mn + 0.25 * f.t1 * ((1 + 0.5 * f.x1) * n - (0.5 + f.x1) * nn_s) + 0.25 * (f.c2_plus * n + f.c2_minus * nn_s))
+        Bp = (f.hb2_2mp + 0.25 * f.t1 * ((1 + 0.5 * f.x1) * n - (0.5 + f.x1) * np_s) + 0.25 * (f.c2_plus * n + f.c2_minus * np_s))
+        if f.t4 != 0.0:
+            Bn += 0.25 * f.t4 * n**f.beta * ((1 + 0.5 * f.x4) * n - (0.5 + f.x4) * nn_s)
+            Bp += 0.25 * f.t4 * n**f.beta * ((1 + 0.5 * f.x4) * n - (0.5 + f.x4) * np_s)
+        if f.t5 != 0.0:
+            Bn += 0.25 * f.t5 * n**f.gamma * ((1 + 0.5 * f.x5) * n + (0.5 + f.x5) * nn_s)
+            Bp += 0.25 * f.t5 * n**f.gamma * ((1 + 0.5 * f.x5) * n + (0.5 + f.x5) * np_s)
+        tau = tn_ + tp_; sum_n2 = nn_s**2 + np_s**2
+        n_al = n**f.alpha; n_alm1 = n**(f.alpha - 1.0)
+        def _uq(nq, dnq_x, dnq_y, lap_nq, tq):
+            U = (f.t0 * ((1 + 0.5 * f.x0) * n - (0.5 + f.x0) * nq)
+                 + 0.25 * f.t1 * ((1 + 0.5 * f.x1) * (tau - 1.5 * lap_n) - (0.5 + f.x1) * (tq - 1.5 * lap_nq))
+                 + 0.25 * (f.c2_plus * (tau + 0.5 * lap_n) + f.c2_minus * (tq + 0.5 * lap_nq))
+                 + (f.t3 / 12.0) * ((1 + 0.5 * f.x3) * (2 + f.alpha) * n_al * n - (0.5 + f.x3) * (2 * n_al * nq + f.alpha * n_alm1 * sum_n2)))
+            if f.t4 != 0.0:
+                n_bm1 = n**(f.beta - 1.0); n_bm2 = n**(f.beta - 2.0)
+                sum_gt = gnn2 + 4 * nn_s * tn_ - 2 * nn_s * lap_nn + gnp2 + 4 * np_s * tp_ - 2 * np_s * lap_np
+                U += 0.125 * f.t4 * (
+                    (1 + 0.5 * f.x4) * n_bm1 * (2 * (1 + f.beta) * n * tau - (2 * f.beta + 3) * (0.5 * f.beta * gn2 + n * lap_n))
+                    + (0.5 + f.x4) * n_bm2 * (3 * f.beta * n * (dn_x * dnq_x + dn_y * dnq_y) + 3 * n * n * lap_nq - 2 * n * n * tq
+                                              + f.beta * (f.beta - 1) * nq * gn2 + f.beta * n * nq * lap_n - 0.5 * f.beta * n * sum_gt))
+            if f.t5 != 0.0:
+                n_gm1 = n**(f.gamma - 1.0)
+                sum_t5 = (nn_s * tn_ - 0.25 * gnn2) + (np_s * tp_ - 0.25 * gnp2)
+                U += 0.25 * f.t5 * n_gm1 * (
+                    (1 + 0.5 * f.x5) * ((1 + f.gamma) * n * tau + 0.25 * f.gamma * gn2 + 0.5 * n * lap_n)
+                    + (0.5 + f.x5) * (n * tq + 0.5 * n * lap_nq + f.gamma * sum_t5 + 0.5 * f.gamma * (dn_x * dnq_x + dn_y * dnq_y)))
+            return U
+        Un = _uq(nn_s, dnn_x, dnn_y, lap_nn, tn_)
+        Up_nuc = _uq(np_s, dnp_x, dnp_y, lap_np, tp_)
+        so_eps = np.zeros_like(n)
+        if include_so_etf:
+            Wn_x, Wn_y = f.b4 * dn_x + f.b4p * dnn_x, f.b4 * dn_y + f.b4p * dnn_y
+            Wp_x, Wp_y = f.b4 * dn_x + f.b4p * dnp_x, f.b4 * dn_y + f.b4p * dnp_y
+            Wn2 = Wn_x * Wn_x + Wn_y * Wn_y
+            Wp2 = Wp_x * Wp_x + Wp_y * Wp_y
+            Jn_x, Jn_y = -(nn_s / Bn) * Wn_x, -(nn_s / Bn) * Wn_y
+            Jp_x, Jp_y = -(np_s / Bp) * Wp_x, -(np_s / Bp) * Wp_y
+            div_Jn = _d2d(Jn_x)[0] + _d2d(Jn_y)[1]
+            div_Jp = _d2d(Jp_x)[0] + _d2d(Jp_y)[1]
+            div_J = div_Jn + div_Jp
+            # Exact derivatives dB_q' / dn_q
+            c_n = 0.25 * f.t1 * (1.0 + 0.5 * f.x1) + 0.25 * f.c2_plus
+            c_q = -0.25 * f.t1 * (0.5 + f.x1) + 0.25 * f.c2_minus
+            dBn_dnn = c_n + c_q; dBn_dnp = c_n
+            dBp_dnp = c_n + c_q; dBp_dnn = c_n
+            if f.t4 != 0.0:
+                a4 = 0.25 * f.t4 * (1.0 + 0.5 * f.x4)
+                b4c = -0.25 * f.t4 * (0.5 + f.x4)
+                nb_m1 = n ** (f.beta - 1.0); nb_0 = n ** f.beta
+                dBn_dnn = dBn_dnn + a4 * (f.beta + 1.0) * nb_0 + b4c * (f.beta * nb_m1 * nn_s + nb_0)
+                dBn_dnp = dBn_dnp + a4 * (f.beta + 1.0) * nb_0 + b4c * (f.beta * nb_m1 * nn_s)
+                dBp_dnp = dBp_dnp + a4 * (f.beta + 1.0) * nb_0 + b4c * (f.beta * nb_m1 * np_s + nb_0)
+                dBp_dnn = dBp_dnn + a4 * (f.beta + 1.0) * nb_0 + b4c * (f.beta * nb_m1 * np_s)
+            if f.t5 != 0.0:
+                a5 = 0.25 * f.t5 * (1.0 + 0.5 * f.x5)
+                b5c = 0.25 * f.t5 * (0.5 + f.x5)
+                ng_m1 = n ** (f.gamma - 1.0); ng_0 = n ** f.gamma
+                dBn_dnn = dBn_dnn + a5 * (f.gamma + 1.0) * ng_0 + b5c * (f.gamma * ng_m1 * nn_s + ng_0)
+                dBn_dnp = dBn_dnp + a5 * (f.gamma + 1.0) * ng_0 + b5c * (f.gamma * ng_m1 * nn_s)
+                dBp_dnp = dBp_dnp + a5 * (f.gamma + 1.0) * ng_0 + b5c * (f.gamma * ng_m1 * np_s + ng_0)
+                dBp_dnn = dBp_dnn + a5 * (f.gamma + 1.0) * ng_0 + b5c * (f.gamma * ng_m1 * np_s)
+            wn_fac = 0.5 * nn_s * Wn2 / (Bn * Bn)
+            wp_fac = 0.5 * np_s * Wp2 / (Bp * Bp)
+            Un = Un - (f.b4 * div_J + f.b4p * div_Jn) - 0.5 * Wn2 / Bn + wn_fac * dBn_dnn + wp_fac * dBp_dnn
+            Up_nuc = Up_nuc - (f.b4 * div_J + f.b4p * div_Jp) - 0.5 * Wp2 / Bp + wn_fac * dBn_dnp + wp_fac * dBp_dnp
+            so_eps = -0.5 * (nn_s * Wn2 / Bn + np_s * Wp2 / Bp)
+        np_hat = np.fft.fft2(np_s) / (N_grid * N_grid)
+        Vc_hat = np.zeros_like(np_hat); nz = G2_full > 1e-12
+        Vc_hat[nz] = 4.0 * np.pi * E2 * np_hat[nz] / G2_full[nz]
+        Vc = np.real(np.fft.ifft2(Vc_hat) * (N_grid * N_grid))
+        if not f.drop_coul_ex:
+            Vc -= E2 * (3.0 / np.pi) ** (1.0 / 3.0) * np_s ** (1.0 / 3.0)
+        E_c = 0.5 * area * float(np.mean(Vc * (np_s - np.mean(np_s))))
+        eps = Bn * tn_ + Bp * tp_ + so_eps + 0.5 * f.t0 * ((1 + 0.5 * f.x0) * n * n - (0.5 + f.x0) * sum_n2)
+        eps += 0.25 * f.t1 * (0.75 * (1 + 0.5 * f.x1) * gn2 - 0.75 * (0.5 + f.x1) * (gnn2 + gnp2))
+        eps += 0.25 * (-0.25 * f.c2_plus * gn2 - 0.25 * f.c2_minus * (gnn2 + gnp2))
+        eps += (f.t3 / 12.0) * n_al * ((1 + 0.5 * f.x3) * n * n - (0.5 + f.x3) * sum_n2)
+        if f.t4 != 0.0:
+            eps += 0.25 * f.t4 * n**f.beta * (0.75 * (1 + 0.5 * f.x4) * gn2 - 0.75 * (0.5 + f.x4) * (gnn2 + gnp2))
+            eps += (f.beta / 8.0) * f.t4 * n**(f.beta - 1.0) * ((1 + 0.5 * f.x4) * n * gn2 - (0.5 + f.x4) * (dn_x * (nn_s * dnn_x + np_s * dnp_x) + dn_y * (nn_s * dnn_y + np_s * dnp_y)))
+        if f.t5 != 0.0:
+            eps += 0.25 * f.t5 * n**f.gamma * (-0.25 * (1 + 0.5 * f.x5) * gn2 - 0.25 * (0.5 + f.x5) * (gnn2 + gnp2))
+        E_sky = area * float(np.mean(eps))
+        return Bn, Bp, Un, Up_nuc + Vc, E_sky, E_c
+
+    for it in range(max_iter):
+        Bn, Bp, Un, Up, E_sky, E_c = _fields(nn, np_, tn, tp)
+        mu_n, nn_new, tn_new, _ = _solve_2d_hex_species_sc(Bn, Un, (1 - Yp) * n_bar, area, Gx, Gy, m1_l, m2_l, N_grid, k_pts, k_wts)
+        mu_p, np_new, tp_new, dp = _solve_2d_hex_species_sc(Bp, Up, Yp * n_bar, area, Gx, Gy, m1_l, m2_l, N_grid, k_pts, k_wts)
+        eps_e, _, mu_e = electron_thermo(Yp * n_bar)
+        e_tot = (E_sky + E_c) / (area * n_bar) + eps_e / n_bar - Yp * dm
+        beta_res = mu_p + mu_e - mu_n - dm
+        dn_rms = float(np.sqrt(np.mean((nn_new - nn) ** 2 + (np_new - np_) ** 2)))
+        de = abs(e_tot - e_prev)
+        if it >= 5 and de < tol and abs(beta_res) < 0.02 and dn_rms < 1e-4:
+            conv = True
+            break
+        dYp = float(np.clip(-beta_res / 1800.0, -0.002, 0.002))
+        Yp_new = float(np.clip(Yp + 0.5 * dYp, 0.005, 0.12))
+        nn = (1 - mix) * nn + mix * nn_new
+        np_ = (1 - mix) * np_ + mix * np_new
+        tn = (1 - mix) * tn + mix * tn_new
+        tp = (1 - mix) * tp + mix * tp_new
+        nn *= (1.0 - Yp_new) * n_bar / np.mean(nn)
+        np_ *= Yp_new * n_bar / np.mean(np_)
+        Yp = Yp_new
+        e_prev = e_tot
+
+    return dict(
+        force=f.name, geom="tube", n_bar=n_bar, R_ws=R_ws, nG=len(Gx),
+        G_cut=float(G_cut), N_grid=N_grid, N_k=N_k, include_so_etf=bool(include_so_etf),
+        converged=conv, n_iter=it + 1,
+        e=float(e_tot), e_uniform=float(u_ref["e"]),
+        de_u_keV=float((e_tot - u_ref["e"]) * 1e3),
+        Yp=float(Yp), beta_res=float(beta_res),
+        mu_p=float(mu_p), U_cav=dp["U_cav"],
+        mu_p_minus_Ucav=dp["mu_minus_Ucav"],
+        np_cav_tot=dp["np_cav"], np_cav_above=dp["np_cav_ab"],
+        np_cav_tail=dp["np_cav_tl"], top_occ_bw=dp["top_bw"],
+        trace_relerr=dp["trace_relerr"],
+        amp_n=float(np.max(nn) - np.min(nn)), amp_p=float(np.max(np_) - np.min(np_)),
+        is_inhom=bool(np.max(nn) - np.min(nn) > 1e-3),
+    )

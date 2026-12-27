@@ -3,10 +3,12 @@ all 6 competing geometries: sphere (droplet), rod (cylinder/spaghetti),
 slab (plate/lasagna), tube (bucatini / inverted cylinder), bubble (Swiss cheese /
 inverted sphere), and uniform matter, in cold charge-neutral beta equilibrium.
 
-Supports two smooth C^infty profile parametrizations with exact analytic 1st & 2nd
+Supports three smooth profile parametrizations with exact analytic 1st & 2nd
 derivatives:
   - 'strd': Eq. (5) of Pearson, Chamel & Potekhin (2020), Phys. Rev. C 101, 015802
             (arXiv:2001.03876) — used for direct BSk24 benchmarking.
+  - 'softd': Eqs. (14) and (16) of Shchechilin et al. (2024), Phys. Rev. C 109, 055802
+             (arXiv:2404.04020) — C^infty with f'(0)=f'(R)=0 and lasagna-antilasagna symmetry.
   - 'cosws': strictly C^infty periodic Woods-Saxon profile using cos(pi*xi/R),
              satisfying f'(0)=f'(R)=0 and exact lasagna-antilasagna symmetry
              f(R-z) = 1 - f(z) at C = R/2 (cf. Shchechilin et al. 2024, arXiv:2404.04020).
@@ -58,6 +60,27 @@ def profile_f_d1_d2(xi, R, C, a, kind="cosws"):
         u = (cC - cx) / denom
         du = (scale * sx) / denom
         d2u = (scale * scale * cx) / denom
+    elif kind == "softd":
+        # Eqs. (14) and (16) of Shchechilin et al. (2024, arXiv:2404.04020):
+        # f(xi) = (R-xi)^2 / ((R-xi)^2 + ((C-R)/C)^2 * xi^2 * exp((xi-C)/a))
+        alpha = ((C - R) / C) ** 2
+        x_exp = (xi - C) / a
+        s = np.maximum(x_exp, 0.0)
+        em_s = np.exp(-s)
+        e_p = np.exp(x_exp - s)
+        N = (R - xi) ** 2 * em_s
+        N1 = -2.0 * (R - xi) * em_s
+        N2 = 2.0 * em_s
+        M = alpha * (xi ** 2) * e_p
+        M1 = alpha * (2.0 * xi + xi ** 2 / a) * e_p
+        M2 = alpha * (2.0 + 4.0 * xi / a + xi ** 2 / (a * a)) * e_p
+        D = N + M
+        D1 = N1 + M1
+        D2 = N2 + M2
+        f = N / D
+        f1 = (N1 * D - N * D1) / (D * D)
+        f2 = (N2 * D - N * D2) / (D * D) - 2.0 * D1 * f1 / D
+        return f, f1, f2
     elif kind == "strd":
         xmR = xi - R
         CmR = C - R
