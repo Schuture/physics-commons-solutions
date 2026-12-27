@@ -1,0 +1,4202 @@
+{
+  "BCC-CSM2-MR": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r1i1p1f1/Amon/tas/gn/v20181126/",
+            20181126
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r1i1p1f1/Amon/rsdt/gn/v20181126/",
+            20181126
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r1i1p1f1/Amon/rsut/gn/v20181126/",
+            20181126
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r1i1p1f1/Amon/rlut/gn/v20181126/",
+            20181126
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r2i1p1f1/Amon/tas/gn/v20181115/",
+            20181115
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r2i1p1f1/Amon/rsdt/gn/v20181115/",
+            20181115
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r2i1p1f1/Amon/rsut/gn/v20181115/",
+            20181115
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r2i1p1f1/Amon/rlut/gn/v20181115/",
+            20181115
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r3i1p1f1/Amon/tas/gn/v20181119/",
+            20181119
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r3i1p1f1/Amon/rsdt/gn/v20181119/",
+            20181119
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r3i1p1f1/Amon/rsut/gn/v20181119/",
+            20181119
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r3i1p1f1/Amon/rlut/gn/v20181119/",
+            20181119
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r1i1p1f1/Amon/ts/gn/v20181126/",
+            20181126
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r2i1p1f1/Amon/ts/gn/v20181115/",
+            20181115
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/historical/r3i1p1f1/Amon/ts/gn/v20181119/",
+            20181119
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r1i1p1f1/Amon/tas/gn/v20190426/",
+            20190426
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r1i1p1f1/Amon/rsdt/gn/v20190426/",
+            20190426
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r1i1p1f1/Amon/rsut/gn/v20190426/",
+            20190426
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r1i1p1f1/Amon/rlut/gn/v20190426/",
+            20190426
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r2i1p1f1/Amon/tas/gn/v20190520/",
+            20190520
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r2i1p1f1/Amon/rsdt/gn/v20190520/",
+            20190520
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r2i1p1f1/Amon/rsut/gn/v20190520/",
+            20190520
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r2i1p1f1/Amon/rlut/gn/v20190520/",
+            20190520
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r3i1p1f1/Amon/tas/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r3i1p1f1/Amon/rsdt/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r3i1p1f1/Amon/rsut/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r3i1p1f1/Amon/rlut/gn/v20190507/",
+            20190507
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r1i1p1f1/Amon/ts/gn/v20190426/",
+            20190426
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r2i1p1f1/Amon/ts/gn/v20190520/",
+            20190520
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-GHG/r3i1p1f1/Amon/ts/gn/v20190507/",
+            20190507
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r1i1p1f1/Amon/tas/gn/v20190507/",
+            20190507
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r1i1p1f1/Amon/rsdt/gn/v20190507/",
+            20190507
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r1i1p1f1/Amon/rsut/gn/v20190507/",
+            20190507
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r1i1p1f1/Amon/rlut/gn/v20190507/",
+            20190507
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r2i1p1f1/Amon/tas/gn/v20190507/",
+            20190507
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r2i1p1f1/Amon/rsdt/gn/v20190507/",
+            20190507
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r2i1p1f1/Amon/rsut/gn/v20190507/",
+            20190507
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r2i1p1f1/Amon/rlut/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r3i1p1f1/Amon/tas/gn/v20190508/",
+            20190508
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r3i1p1f1/Amon/rsdt/gn/v20190508/",
+            20190508
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r3i1p1f1/Amon/rsut/gn/v20190508/",
+            20190508
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r3i1p1f1/Amon/rlut/gn/v20190508/",
+            20190508
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r1i1p1f1/Amon/ts/gn/v20190507/",
+            20190507
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r2i1p1f1/Amon/ts/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-aer/r3i1p1f1/Amon/ts/gn/v20190508/",
+            20190508
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r1i1p1f1/Amon/tas/gn/v20190426/",
+            20190426
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r1i1p1f1/Amon/rsdt/gn/v20190426/",
+            20190426
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r1i1p1f1/Amon/rsut/gn/v20190426/",
+            20190426
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r1i1p1f1/Amon/rlut/gn/v20190426/",
+            20190426
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r2i1p1f1/Amon/tas/gn/v20190507/",
+            20190507
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r2i1p1f1/Amon/rsdt/gn/v20190507/",
+            20190507
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r2i1p1f1/Amon/rsut/gn/v20190507/",
+            20190507
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r2i1p1f1/Amon/rlut/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r3i1p1f1/Amon/tas/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r3i1p1f1/Amon/rsdt/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r3i1p1f1/Amon/rsut/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r3i1p1f1/Amon/rlut/gn/v20190507/",
+            20190507
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r1i1p1f1/Amon/ts/gn/v20190426/",
+            20190426
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r2i1p1f1/Amon/ts/gn/v20190507/",
+            20190507
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r3i1p1f1/Amon/ts/gn/v20190507/",
+            20190507
+          ]
+        }
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f1",
+        "n_yr": 250,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/piControl/r1i1p1f1/Amon/tas/gn/v20181016/",
+            20181016
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/piControl/r1i1p1f1/Amon/rsdt/gn/v20181016/",
+            20181016
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/piControl/r1i1p1f1/Amon/rsut/gn/v20181016/",
+            20181016
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/piControl/r1i1p1f1/Amon/rlut/gn/v20181016/",
+            20181016
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/abrupt-4xCO2/r1i1p1f1/Amon/tas/gn/v20181016/",
+            20181016
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/abrupt-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20181016/",
+            20181016
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/abrupt-4xCO2/r1i1p1f1/Amon/rsut/gn/v20181016/",
+            20181016
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/BCC/BCC-CSM2-MR/abrupt-4xCO2/r1i1p1f1/Amon/rlut/gn/v20181016/",
+            20181016
+          ]
+        }
+      }
+    },
+    "rfmip": {},
+    "sftlf": null
+  },
+  "CESM2": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r1i1p1f1/Amon/tas/gn/v20190308/",
+            20190308
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r1i1p1f1/Amon/rsdt/gn/v20190308/",
+            20190308
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r1i1p1f1/Amon/rsut/gn/v20190308/",
+            20190308
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r1i1p1f1/Amon/rlut/gn/v20190308/",
+            20190308
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r2i1p1f1/Amon/tas/gn/v20190308/",
+            20190308
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r2i1p1f1/Amon/rsdt/gn/v20190308/",
+            20190308
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r2i1p1f1/Amon/rsut/gn/v20190308/",
+            20190308
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r2i1p1f1/Amon/rlut/gn/v20190308/",
+            20190308
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r3i1p1f1/Amon/tas/gn/v20190308/",
+            20190308
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r3i1p1f1/Amon/rsdt/gn/v20190308/",
+            20190308
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r3i1p1f1/Amon/rsut/gn/v20190308/",
+            20190308
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r3i1p1f1/Amon/rlut/gn/v20190308/",
+            20190308
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r4i1p1f1/Amon/tas/gn/v20190308/",
+            20190308
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r4i1p1f1/Amon/rsdt/gn/v20190308/",
+            20190308
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r4i1p1f1/Amon/rsut/gn/v20190308/",
+            20190308
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r4i1p1f1/Amon/rlut/gn/v20190308/",
+            20190308
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r5i1p1f1/Amon/tas/gn/v20190308/",
+            20190308
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r5i1p1f1/Amon/rsdt/gn/v20190308/",
+            20190308
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r5i1p1f1/Amon/rsut/gn/v20190308/",
+            20190308
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r5i1p1f1/Amon/rlut/gn/v20190308/",
+            20190308
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r1i1p1f1/Amon/ts/gn/v20190308/",
+            20190308
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r2i1p1f1/Amon/ts/gn/v20190308/",
+            20190308
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/historical/r3i1p1f1/Amon/ts/gn/v20190308/",
+            20190308
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r1i1p1f1/Amon/tas/gn/v20190730/",
+            20190730
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r1i1p1f1/Amon/rsdt/gn/v20190730/",
+            20190730
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r1i1p1f1/Amon/rsut/gn/v20190730/",
+            20190730
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r1i1p1f1/Amon/rlut/gn/v20190730/",
+            20190730
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r2i1p1f1/Amon/tas/gn/v20191106/",
+            20191106
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r2i1p1f1/Amon/rsdt/gn/v20191106/",
+            20191106
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r2i1p1f1/Amon/rsut/gn/v20191106/",
+            20191106
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r2i1p1f1/Amon/rlut/gn/v20191106/",
+            20191106
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r3i1p1f1/Amon/tas/gn/v20191106/",
+            20191106
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r3i1p1f1/Amon/rsdt/gn/v20191106/",
+            20191106
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r3i1p1f1/Amon/rsut/gn/v20191106/",
+            20191106
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r3i1p1f1/Amon/rlut/gn/v20191106/",
+            20191106
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r1i1p1f1/Amon/ts/gn/v20190730/",
+            20190730
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r2i1p1f1/Amon/ts/gn/v20191106/",
+            20191106
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-GHG/r3i1p1f1/Amon/ts/gn/v20191106/",
+            20191106
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r1i1p1f1"
+        ],
+        "n_2d": 1,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-aer/r1i1p1f1/Amon/tas/gn/v20200206/",
+            20200206
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-aer/r1i1p1f1/Amon/rsdt/gn/v20200206/",
+            20200206
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-aer/r1i1p1f1/Amon/rsut/gn/v20200206/",
+            20200206
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-aer/r1i1p1f1/Amon/rlut/gn/v20200206/",
+            20200206
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-aer/r1i1p1f1/Amon/ts/gn/v20200206/",
+            20200206
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r1i1p1f1/Amon/tas/gn/v20190730/",
+            20190730
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r1i1p1f1/Amon/rsdt/gn/v20190730/",
+            20190730
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r1i1p1f1/Amon/rsut/gn/v20190730/",
+            20190730
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r1i1p1f1/Amon/rlut/gn/v20190730/",
+            20190730
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r2i1p1f1/Amon/tas/gn/v20191106/",
+            20191106
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r2i1p1f1/Amon/rsdt/gn/v20191106/",
+            20191106
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r2i1p1f1/Amon/rsut/gn/v20191106/",
+            20191106
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r2i1p1f1/Amon/rlut/gn/v20191106/",
+            20191106
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r3i1p1f1/Amon/tas/gn/v20190730/",
+            20190730
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r3i1p1f1/Amon/rsdt/gn/v20190730/",
+            20190730
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r3i1p1f1/Amon/rsut/gn/v20190730/",
+            20190730
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r3i1p1f1/Amon/rlut/gn/v20190730/",
+            20190730
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r1i1p1f1/Amon/ts/gn/v20190730/",
+            20190730
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r2i1p1f1/Amon/ts/gn/v20191106/",
+            20191106
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NCAR/CESM2/hist-nat/r3i1p1f1/Amon/ts/gn/v20190730/",
+            20190730
+          ]
+        }
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f1",
+        "n_yr": 300,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/piControl/r1i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/piControl/r1i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/piControl/r1i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/piControl/r1i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/abrupt-4xCO2/r1i1p1f1/Amon/tas/gn/v20190927/",
+            20190927
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/abrupt-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20190927/",
+            20190927
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/abrupt-4xCO2/r1i1p1f1/Amon/rsut/gn/v20190927/",
+            20190927
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/NCAR/CESM2/abrupt-4xCO2/r1i1p1f1/Amon/rlut/gn/v20190927/",
+            20190927
+          ]
+        }
+      }
+    },
+    "rfmip": {
+      "piClim-control": {
+        "member": "r1i1p1f1",
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/NCAR/CESM2/piClim-control/r1i1p1f1/Amon/rsdt/gn/v20190815/",
+            20190815
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/NCAR/CESM2/piClim-control/r1i1p1f1/Amon/rsut/gn/v20190815/",
+            20190815
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/NCAR/CESM2/piClim-control/r1i1p1f1/Amon/rlut/gn/v20190815/",
+            20190815
+          ]
+        }
+      },
+      "piClim-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/NCAR/CESM2/piClim-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20190815/",
+            20190815
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/NCAR/CESM2/piClim-4xCO2/r1i1p1f1/Amon/rsut/gn/v20190815/",
+            20190815
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/NCAR/CESM2/piClim-4xCO2/r1i1p1f1/Amon/rlut/gn/v20190815/",
+            20190815
+          ]
+        }
+      }
+    },
+    "sftlf": {
+      "zstore": "gs://cmip6/CMIP6/ScenarioMIP/NCAR/CESM2/ssp585/r10i1p1f1/fx/sftlf/gn/v20200528/",
+      "version": 20200528
+    }
+  },
+  "CNRM-CM6-1": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f2",
+          "r2i1p1f2",
+          "r3i1p1f2",
+          "r4i1p1f2",
+          "r5i1p1f2"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f2__tas": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r1i1p1f2/Amon/tas/gr/v20180917/",
+            20180917
+          ],
+          "r1i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r1i1p1f2/Amon/rsdt/gr/v20180917/",
+            20180917
+          ],
+          "r1i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r1i1p1f2/Amon/rsut/gr/v20180917/",
+            20180917
+          ],
+          "r1i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r1i1p1f2/Amon/rlut/gr/v20180917/",
+            20180917
+          ],
+          "r2i1p1f2__tas": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r2i1p1f2/Amon/tas/gr/v20181126/",
+            20181126
+          ],
+          "r2i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r2i1p1f2/Amon/rsdt/gr/v20181126/",
+            20181126
+          ],
+          "r2i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r2i1p1f2/Amon/rsut/gr/v20181126/",
+            20181126
+          ],
+          "r2i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r2i1p1f2/Amon/rlut/gr/v20181126/",
+            20181126
+          ],
+          "r3i1p1f2__tas": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r3i1p1f2/Amon/tas/gr/v20190125/",
+            20190125
+          ],
+          "r3i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r3i1p1f2/Amon/rsdt/gr/v20190125/",
+            20190125
+          ],
+          "r3i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r3i1p1f2/Amon/rsut/gr/v20190125/",
+            20190125
+          ],
+          "r3i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r3i1p1f2/Amon/rlut/gr/v20190125/",
+            20190125
+          ],
+          "r4i1p1f2__tas": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r4i1p1f2/Amon/tas/gr/v20190125/",
+            20190125
+          ],
+          "r4i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r4i1p1f2/Amon/rsdt/gr/v20190125/",
+            20190125
+          ],
+          "r4i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r4i1p1f2/Amon/rsut/gr/v20190125/",
+            20190125
+          ],
+          "r4i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r4i1p1f2/Amon/rlut/gr/v20190125/",
+            20190125
+          ],
+          "r5i1p1f2__tas": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r5i1p1f2/Amon/tas/gr/v20190125/",
+            20190125
+          ],
+          "r5i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r5i1p1f2/Amon/rsdt/gr/v20190125/",
+            20190125
+          ],
+          "r5i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r5i1p1f2/Amon/rsut/gr/v20190125/",
+            20190125
+          ],
+          "r5i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r5i1p1f2/Amon/rlut/gr/v20190125/",
+            20190125
+          ],
+          "r1i1p1f2__ts": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r1i1p1f2/Amon/ts/gr/v20180917/",
+            20180917
+          ],
+          "r2i1p1f2__ts": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r2i1p1f2/Amon/ts/gr/v20181126/",
+            20181126
+          ],
+          "r3i1p1f2__ts": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r3i1p1f2/Amon/ts/gr/v20190125/",
+            20190125
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r1i1p1f2",
+          "r2i1p1f2",
+          "r4i1p1f2",
+          "r5i1p1f2",
+          "r6i1p1f2"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r1i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r1i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r1i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r1i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r2i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r2i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r2i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r2i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r4i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r4i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r4i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r4i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r5i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r5i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r5i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r5i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r5i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r5i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r5i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r5i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r6i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r6i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r6i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r6i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r6i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r6i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r6i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r6i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r1i1p1f2/Amon/ts/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r2i1p1f2/Amon/ts/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r4i1p1f2/Amon/ts/gr/v20190308/",
+            20190308
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r1i1p1f2",
+          "r2i1p1f2",
+          "r3i1p1f2",
+          "r4i1p1f2",
+          "r5i1p1f2"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r1i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r1i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r1i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r1i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r2i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r2i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r2i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r2i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r3i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r3i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r3i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r3i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r4i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r4i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r4i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r4i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r5i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r5i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r5i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r5i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r5i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r5i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r5i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r5i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r1i1p1f2/Amon/ts/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r2i1p1f2/Amon/ts/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r3i1p1f2/Amon/ts/gr/v20190308/",
+            20190308
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [
+          "r1i1p1f2",
+          "r2i1p1f2",
+          "r3i1p1f2",
+          "r4i1p1f2"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r1i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r1i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r1i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r1i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r2i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r2i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r2i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r2i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r3i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r3i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r3i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r3i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r4i1p1f2/Amon/tas/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r4i1p1f2/Amon/rsdt/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r4i1p1f2/Amon/rsut/gr/v20190308/",
+            20190308
+          ],
+          "r4i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r4i1p1f2/Amon/rlut/gr/v20190308/",
+            20190308
+          ],
+          "r1i1p1f2__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r1i1p1f2/Amon/ts/gr/v20190308/",
+            20190308
+          ],
+          "r2i1p1f2__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r2i1p1f2/Amon/ts/gr/v20190308/",
+            20190308
+          ],
+          "r3i1p1f2__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r3i1p1f2/Amon/ts/gr/v20190308/",
+            20190308
+          ]
+        }
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f2",
+        "n_yr": 300,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/piControl/r1i1p1f2/Amon/tas/gr/v20180814/",
+            20180814
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/piControl/r1i1p1f2/Amon/rsdt/gr/v20180814/",
+            20180814
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/piControl/r1i1p1f2/Amon/rsut/gr/v20180814/",
+            20180814
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/piControl/r1i1p1f2/Amon/rlut/gr/v20180814/",
+            20180814
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f2",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/abrupt-4xCO2/r1i1p1f2/Amon/tas/gr/v20180705/",
+            20180705
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/abrupt-4xCO2/r1i1p1f2/Amon/rsdt/gr/v20180705/",
+            20180705
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/abrupt-4xCO2/r1i1p1f2/Amon/rsut/gr/v20180705/",
+            20180705
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/abrupt-4xCO2/r1i1p1f2/Amon/rlut/gr/v20180705/",
+            20180705
+          ]
+        }
+      }
+    },
+    "rfmip": {
+      "piClim-control": {
+        "member": "r1i1p1f2",
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/CNRM-CERFACS/CNRM-CM6-1/piClim-control/r1i1p1f2/Amon/rsdt/gr/v20190621/",
+            20190621
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/CNRM-CERFACS/CNRM-CM6-1/piClim-control/r1i1p1f2/Amon/rsut/gr/v20190621/",
+            20190621
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/CNRM-CERFACS/CNRM-CM6-1/piClim-control/r1i1p1f2/Amon/rlut/gr/v20190621/",
+            20190621
+          ]
+        }
+      },
+      "piClim-4xCO2": {
+        "member": "r1i1p1f2",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/CNRM-CERFACS/CNRM-CM6-1/piClim-4xCO2/r1i1p1f2/Amon/rsdt/gr/v20190621/",
+            20190621
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/CNRM-CERFACS/CNRM-CM6-1/piClim-4xCO2/r1i1p1f2/Amon/rsut/gr/v20190621/",
+            20190621
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/CNRM-CERFACS/CNRM-CM6-1/piClim-4xCO2/r1i1p1f2/Amon/rlut/gr/v20190621/",
+            20190621
+          ]
+        }
+      },
+      "piClim-histall": {
+        "member": "r1i1p1f2",
+        "n_yr": 165,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/CNRM-CERFACS/CNRM-CM6-1/piClim-histall/r1i1p1f2/Amon/rsdt/gr/v20201217/",
+            20201217
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/CNRM-CERFACS/CNRM-CM6-1/piClim-histall/r1i1p1f2/Amon/rsut/gr/v20201217/",
+            20201217
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/CNRM-CERFACS/CNRM-CM6-1/piClim-histall/r1i1p1f2/Amon/rlut/gr/v20201217/",
+            20201217
+          ]
+        }
+      }
+    },
+    "sftlf": {
+      "zstore": "gs://cmip6/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r29i1p1f2/fx/sftlf/gr/v20200529/",
+      "version": 20200529
+    }
+  },
+  "CanESM5": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r1i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r1i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r1i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r1i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r2i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r2i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r2i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r2i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r3i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r3i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r3i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r3i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r4i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r4i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r4i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r4i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r5i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r5i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r5i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r5i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r1i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r2i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/historical/r3i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r11i1p1f1",
+          "r12i1p1f1",
+          "r13i1p1f1",
+          "r14i1p1f1",
+          "r15i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r11i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r11i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r11i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r11i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r11i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r11i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r11i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r11i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r12i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r12i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r12i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r12i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r13i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r13i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r13i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r13i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r14i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r14i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r14i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r14i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r14i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r14i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r14i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r14i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r15i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r15i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r15i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r15i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r15i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r15i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r15i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r15i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r11i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r11i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r12i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r13i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r11i1p1f1",
+          "r12i1p1f1",
+          "r13i1p1f1",
+          "r14i1p1f1",
+          "r15i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r11i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r11i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r11i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r11i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r11i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r11i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r11i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r11i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r12i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r12i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r12i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r12i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r13i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r13i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r13i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r13i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r14i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r14i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r14i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r14i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r14i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r14i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r14i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r14i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r15i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r15i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r15i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r15i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r15i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r15i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r15i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r15i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r11i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r11i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ],
+          "r12i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r12i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ],
+          "r13i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r13i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r1i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r1i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r1i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r1i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r2i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r2i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r2i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r2i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r3i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r3i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r3i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r3i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r4i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r4i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r4i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r4i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r1i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r2i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r3i1p1f1/Amon/ts/gn/v20190429/",
+            20190429
+          ]
+        }
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f1",
+        "n_yr": 300,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/piControl/r1i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/piControl/r1i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/piControl/r1i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/piControl/r1i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/abrupt-4xCO2/r1i1p1f1/Amon/tas/gn/v20190429/",
+            20190429
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/abrupt-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/abrupt-4xCO2/r1i1p1f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/CCCma/CanESM5/abrupt-4xCO2/r1i1p1f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ]
+        }
+      }
+    },
+    "rfmip": {
+      "piClim-control": {
+        "member": "r1i1p2f1",
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/CCCma/CanESM5/piClim-control/r1i1p2f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/CCCma/CanESM5/piClim-control/r1i1p2f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/CCCma/CanESM5/piClim-control/r1i1p2f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ]
+        }
+      },
+      "piClim-4xCO2": {
+        "member": "r1i1p2f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/CCCma/CanESM5/piClim-4xCO2/r1i1p2f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/CCCma/CanESM5/piClim-4xCO2/r1i1p2f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/CCCma/CanESM5/piClim-4xCO2/r1i1p2f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ]
+        }
+      },
+      "piClim-histall": {
+        "member": "r1i1p2f1",
+        "n_yr": 165,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/CCCma/CanESM5/piClim-histall/r1i1p2f1/Amon/rsdt/gn/v20190429/",
+            20190429
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/CCCma/CanESM5/piClim-histall/r1i1p2f1/Amon/rsut/gn/v20190429/",
+            20190429
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/CCCma/CanESM5/piClim-histall/r1i1p2f1/Amon/rlut/gn/v20190429/",
+            20190429
+          ]
+        }
+      }
+    },
+    "sftlf": {
+      "zstore": "gs://cmip6/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r10i1p2f1/fx/sftlf/gn/v20190429/",
+      "version": 20190429
+    }
+  },
+  "GFDL-ESM4": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f1"
+        ],
+        "n_2d": 1,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/historical/r1i1p1f1/Amon/tas/gr1/v20190726/",
+            20190726
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/historical/r1i1p1f1/Amon/rsdt/gr1/v20190726/",
+            20190726
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/historical/r1i1p1f1/Amon/rsut/gr1/v20190726/",
+            20190726
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/historical/r1i1p1f1/Amon/rlut/gr1/v20190726/",
+            20190726
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/historical/r1i1p1f1/Amon/ts/gr1/v20190726/",
+            20190726
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r1i1p1f1"
+        ],
+        "n_2d": 1,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-GHG/r1i1p1f1/Amon/tas/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-GHG/r1i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-GHG/r1i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-GHG/r1i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-GHG/r1i1p1f1/Amon/ts/gr1/v20180701/",
+            20180701
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r1i1p1f1"
+        ],
+        "n_2d": 1,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-aer/r1i1p1f1/Amon/tas/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-aer/r1i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-aer/r1i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-aer/r1i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-aer/r1i1p1f1/Amon/ts/gr1/v20180701/",
+            20180701
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r1i1p1f1/Amon/tas/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r1i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r1i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r1i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r2i1p1f1/Amon/tas/gr1/v20180701/",
+            20180701
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r2i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r2i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r2i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r3i1p1f1/Amon/tas/gr1/v20180701/",
+            20180701
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r3i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r3i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r3i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r1i1p1f1/Amon/ts/gr1/v20180701/",
+            20180701
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r2i1p1f1/Amon/ts/gr1/v20180701/",
+            20180701
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NOAA-GFDL/GFDL-ESM4/hist-nat/r3i1p1f1/Amon/ts/gr1/v20180701/",
+            20180701
+          ]
+        }
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f1",
+        "n_yr": 300,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/piControl/r1i1p1f1/Amon/tas/gr1/v20180701/",
+            20180701
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/piControl/r1i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/piControl/r1i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/piControl/r1i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/abrupt-4xCO2/r1i1p1f1/Amon/tas/gr1/v20180701/",
+            20180701
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/abrupt-4xCO2/r1i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/abrupt-4xCO2/r1i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-ESM4/abrupt-4xCO2/r1i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ]
+        }
+      }
+    },
+    "rfmip": {
+      "piClim-control": {
+        "member": "r1i1p1f1",
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/AerChemMIP/NOAA-GFDL/GFDL-ESM4/piClim-control/r1i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/AerChemMIP/NOAA-GFDL/GFDL-ESM4/piClim-control/r1i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/AerChemMIP/NOAA-GFDL/GFDL-ESM4/piClim-control/r1i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ]
+        }
+      },
+      "piClim-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/NOAA-GFDL/GFDL-ESM4/piClim-4xCO2/r1i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/NOAA-GFDL/GFDL-ESM4/piClim-4xCO2/r1i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/NOAA-GFDL/GFDL-ESM4/piClim-4xCO2/r1i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ]
+        }
+      },
+      "piClim-aer": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/AerChemMIP/NOAA-GFDL/GFDL-ESM4/piClim-aer/r1i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/AerChemMIP/NOAA-GFDL/GFDL-ESM4/piClim-aer/r1i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/AerChemMIP/NOAA-GFDL/GFDL-ESM4/piClim-aer/r1i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ]
+        }
+      },
+      "piClim-ghg": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/NOAA-GFDL/GFDL-ESM4/piClim-ghg/r1i1p1f1/Amon/rsdt/gr1/v20180701/",
+            20180701
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/NOAA-GFDL/GFDL-ESM4/piClim-ghg/r1i1p1f1/Amon/rsut/gr1/v20180701/",
+            20180701
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/NOAA-GFDL/GFDL-ESM4/piClim-ghg/r1i1p1f1/Amon/rlut/gr1/v20180701/",
+            20180701
+          ]
+        }
+      }
+    },
+    "sftlf": {
+      "zstore": "gs://cmip6/CMIP6/AerChemMIP/NOAA-GFDL/GFDL-ESM4/piClim-NTCF/r1i1p1f1/fx/sftlf/gr1/v20180701/",
+      "version": 20180701
+    }
+  },
+  "GISS-E2-1-G": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f1",
+          "r1i1p1f2",
+          "r1i1p1f3",
+          "r2i1p1f1",
+          "r2i1p1f2"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f1/Amon/tas/gn/v20180827/",
+            20180827
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f1/Amon/rsdt/gn/v20180827/",
+            20180827
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f1/Amon/rsut/gn/v20180827/",
+            20180827
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f1/Amon/rlut/gn/v20180827/",
+            20180827
+          ],
+          "r1i1p1f2__tas": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f2/Amon/tas/gn/v20190903/",
+            20190903
+          ],
+          "r1i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f2/Amon/rsdt/gn/v20190903/",
+            20190903
+          ],
+          "r1i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f2/Amon/rsut/gn/v20190903/",
+            20190903
+          ],
+          "r1i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f2/Amon/rlut/gn/v20190903/",
+            20190903
+          ],
+          "r1i1p1f3__tas": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f3/Amon/tas/gn/v20190903/",
+            20190903
+          ],
+          "r1i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f3/Amon/rsdt/gn/v20190903/",
+            20190903
+          ],
+          "r1i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f3/Amon/rsut/gn/v20190903/",
+            20190903
+          ],
+          "r1i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f3/Amon/rlut/gn/v20190903/",
+            20190903
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r2i1p1f1/Amon/tas/gn/v20180827/",
+            20180827
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r2i1p1f1/Amon/rsdt/gn/v20180827/",
+            20180827
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r2i1p1f1/Amon/rsut/gn/v20180827/",
+            20180827
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r2i1p1f1/Amon/rlut/gn/v20180827/",
+            20180827
+          ],
+          "r2i1p1f2__tas": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r2i1p1f2/Amon/tas/gn/v20190903/",
+            20190903
+          ],
+          "r2i1p1f2__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r2i1p1f2/Amon/rsdt/gn/v20190903/",
+            20190903
+          ],
+          "r2i1p1f2__rsut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r2i1p1f2/Amon/rsut/gn/v20190903/",
+            20190903
+          ],
+          "r2i1p1f2__rlut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r2i1p1f2/Amon/rlut/gn/v20190903/",
+            20190903
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f1/Amon/ts/gn/v20180827/",
+            20180827
+          ],
+          "r1i1p1f2__ts": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f2/Amon/ts/gn/v20190903/",
+            20190903
+          ],
+          "r1i1p1f3__ts": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r1i1p1f3/Amon/ts/gn/v20190903/",
+            20190903
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r1i1p1f1/Amon/tas/gn/v20180907/",
+            20180907
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r1i1p1f1/Amon/rsdt/gn/v20180907/",
+            20180907
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r1i1p1f1/Amon/rsut/gn/v20180907/",
+            20180907
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r1i1p1f1/Amon/rlut/gn/v20180907/",
+            20180907
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r2i1p1f1/Amon/tas/gn/v20180908/",
+            20180908
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r2i1p1f1/Amon/rsdt/gn/v20180908/",
+            20180908
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r2i1p1f1/Amon/rsut/gn/v20180908/",
+            20180908
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r2i1p1f1/Amon/rlut/gn/v20180908/",
+            20180908
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r3i1p1f1/Amon/tas/gn/v20180910/",
+            20180910
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r3i1p1f1/Amon/rsdt/gn/v20180910/",
+            20180910
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r3i1p1f1/Amon/rsut/gn/v20180910/",
+            20180910
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r3i1p1f1/Amon/rlut/gn/v20180910/",
+            20180910
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r4i1p1f1/Amon/tas/gn/v20180910/",
+            20180910
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r4i1p1f1/Amon/rsdt/gn/v20180910/",
+            20180910
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r4i1p1f1/Amon/rsut/gn/v20180910/",
+            20180910
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r4i1p1f1/Amon/rlut/gn/v20180910/",
+            20180910
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r5i1p1f1/Amon/tas/gn/v20180910/",
+            20180910
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r5i1p1f1/Amon/rsdt/gn/v20180910/",
+            20180910
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r5i1p1f1/Amon/rsut/gn/v20180910/",
+            20180910
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r5i1p1f1/Amon/rlut/gn/v20180910/",
+            20180910
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r1i1p1f1/Amon/ts/gn/v20180907/",
+            20180907
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r2i1p1f1/Amon/ts/gn/v20180908/",
+            20180908
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r3i1p1f1/Amon/ts/gn/v20180910/",
+            20180910
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r1i1p1f1/Amon/tas/gn/v20180821/",
+            20180821
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r1i1p1f1/Amon/rsdt/gn/v20180821/",
+            20180821
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r1i1p1f1/Amon/rsut/gn/v20180821/",
+            20180821
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r1i1p1f1/Amon/rlut/gn/v20180821/",
+            20180821
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r2i1p1f1/Amon/tas/gn/v20180821/",
+            20180821
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r2i1p1f1/Amon/rsdt/gn/v20180821/",
+            20180821
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r2i1p1f1/Amon/rsut/gn/v20180821/",
+            20180821
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r2i1p1f1/Amon/rlut/gn/v20180821/",
+            20180821
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f1/Amon/tas/gn/v20180822/",
+            20180822
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f1/Amon/rsdt/gn/v20180822/",
+            20180822
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f1/Amon/rsut/gn/v20180822/",
+            20180822
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f1/Amon/rlut/gn/v20180822/",
+            20180822
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r4i1p1f1/Amon/tas/gn/v20180823/",
+            20180823
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r4i1p1f1/Amon/rsdt/gn/v20180823/",
+            20180823
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r4i1p1f1/Amon/rsut/gn/v20180823/",
+            20180823
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r4i1p1f1/Amon/rlut/gn/v20180823/",
+            20180823
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r5i1p1f1/Amon/tas/gn/v20180823/",
+            20180823
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r5i1p1f1/Amon/rsdt/gn/v20180823/",
+            20180823
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r5i1p1f1/Amon/rsut/gn/v20180823/",
+            20180823
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r5i1p1f1/Amon/rlut/gn/v20180823/",
+            20180823
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r1i1p1f1/Amon/ts/gn/v20180821/",
+            20180821
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r2i1p1f1/Amon/ts/gn/v20180821/",
+            20180821
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f1/Amon/ts/gn/v20180822/",
+            20180822
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [],
+        "n_2d": 0,
+        "zstores": {}
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f1",
+        "n_yr": 300,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/piControl/r1i1p1f1/Amon/tas/gn/v20180824/",
+            20180824
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/piControl/r1i1p1f1/Amon/rsdt/gn/v20180824/",
+            20180824
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/piControl/r1i1p1f1/Amon/rsut/gn/v20180824/",
+            20180824
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/piControl/r1i1p1f1/Amon/rlut/gn/v20180824/",
+            20180824
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/abrupt-4xCO2/r1i1p1f1/Amon/tas/gn/v20181002/",
+            20181002
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/abrupt-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20181002/",
+            20181002
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/abrupt-4xCO2/r1i1p1f1/Amon/rsut/gn/v20181002/",
+            20181002
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/abrupt-4xCO2/r1i1p1f1/Amon/rlut/gn/v20181002/",
+            20181002
+          ]
+        }
+      }
+    },
+    "rfmip": {
+      "piClim-control": {
+        "member": "r1i1p1f1",
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/NASA-GISS/GISS-E2-1-G/piClim-control/r1i1p1f1/Amon/rsdt/gn/v20191003/",
+            20191003
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/NASA-GISS/GISS-E2-1-G/piClim-control/r1i1p1f1/Amon/rsut/gn/v20191003/",
+            20191003
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/NASA-GISS/GISS-E2-1-G/piClim-control/r1i1p1f1/Amon/rlut/gn/v20191003/",
+            20191003
+          ]
+        }
+      },
+      "piClim-4xCO2": {
+        "member": "r1i1p1f2",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/NASA-GISS/GISS-E2-1-G/piClim-4xCO2/r1i1p1f2/Amon/rsdt/gn/v20191003/",
+            20191003
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/NASA-GISS/GISS-E2-1-G/piClim-4xCO2/r1i1p1f2/Amon/rsut/gn/v20191003/",
+            20191003
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/NASA-GISS/GISS-E2-1-G/piClim-4xCO2/r1i1p1f2/Amon/rlut/gn/v20191003/",
+            20191003
+          ]
+        }
+      },
+      "piClim-histall": {
+        "member": "r1i1p1f1",
+        "n_yr": 165,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/NASA-GISS/GISS-E2-1-G/piClim-histall/r1i1p1f1/Amon/rsdt/gn/v20191202/",
+            20191202
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/NASA-GISS/GISS-E2-1-G/piClim-histall/r1i1p1f1/Amon/rsut/gn/v20191202/",
+            20191202
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/NASA-GISS/GISS-E2-1-G/piClim-histall/r1i1p1f1/Amon/rlut/gn/v20191202/",
+            20191202
+          ]
+        }
+      }
+    },
+    "sftlf": {
+      "zstore": "gs://cmip6/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/piControl/r1i1p5f1/fx/sftlf/gn/v20180824/",
+      "version": 20180824
+    }
+  },
+  "HadGEM3-GC31-LL": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f3",
+          "r2i1p1f3",
+          "r3i1p1f3",
+          "r4i1p1f3"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f3__tas": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r1i1p1f3/Amon/tas/gn/v20190624/",
+            20190624
+          ],
+          "r1i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r1i1p1f3/Amon/rsdt/gn/v20190624/",
+            20190624
+          ],
+          "r1i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r1i1p1f3/Amon/rsut/gn/v20190624/",
+            20190624
+          ],
+          "r1i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r1i1p1f3/Amon/rlut/gn/v20190624/",
+            20190624
+          ],
+          "r2i1p1f3__tas": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r2i1p1f3/Amon/tas/gn/v20190624/",
+            20190624
+          ],
+          "r2i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r2i1p1f3/Amon/rsdt/gn/v20190624/",
+            20190624
+          ],
+          "r2i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r2i1p1f3/Amon/rsut/gn/v20190624/",
+            20190624
+          ],
+          "r2i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r2i1p1f3/Amon/rlut/gn/v20190624/",
+            20190624
+          ],
+          "r3i1p1f3__tas": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r3i1p1f3/Amon/tas/gn/v20190626/",
+            20190626
+          ],
+          "r3i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r3i1p1f3/Amon/rsdt/gn/v20190626/",
+            20190626
+          ],
+          "r3i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r3i1p1f3/Amon/rsut/gn/v20190626/",
+            20190626
+          ],
+          "r3i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r3i1p1f3/Amon/rlut/gn/v20190626/",
+            20190626
+          ],
+          "r4i1p1f3__tas": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r4i1p1f3/Amon/tas/gn/v20190624/",
+            20190624
+          ],
+          "r4i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r4i1p1f3/Amon/rsdt/gn/v20190624/",
+            20190624
+          ],
+          "r4i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r4i1p1f3/Amon/rsut/gn/v20190624/",
+            20190624
+          ],
+          "r4i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r4i1p1f3/Amon/rlut/gn/v20190624/",
+            20190624
+          ],
+          "r1i1p1f3__ts": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r1i1p1f3/Amon/ts/gn/v20190624/",
+            20190624
+          ],
+          "r2i1p1f3__ts": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r2i1p1f3/Amon/ts/gn/v20190624/",
+            20190624
+          ],
+          "r3i1p1f3__ts": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r3i1p1f3/Amon/ts/gn/v20190626/",
+            20190626
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r1i1p1f3",
+          "r2i1p1f3",
+          "r3i1p1f3",
+          "r4i1p1f3"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r1i1p1f3/Amon/tas/gn/v20190802/",
+            20190802
+          ],
+          "r1i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r1i1p1f3/Amon/rsdt/gn/v20190802/",
+            20190802
+          ],
+          "r1i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r1i1p1f3/Amon/rsut/gn/v20190802/",
+            20190802
+          ],
+          "r1i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r1i1p1f3/Amon/rlut/gn/v20190802/",
+            20190802
+          ],
+          "r2i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r2i1p1f3/Amon/tas/gn/v20190806/",
+            20190806
+          ],
+          "r2i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r2i1p1f3/Amon/rsdt/gn/v20190806/",
+            20190806
+          ],
+          "r2i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r2i1p1f3/Amon/rsut/gn/v20190806/",
+            20190806
+          ],
+          "r2i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r2i1p1f3/Amon/rlut/gn/v20190806/",
+            20190806
+          ],
+          "r3i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r3i1p1f3/Amon/tas/gn/v20190802/",
+            20190802
+          ],
+          "r3i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r3i1p1f3/Amon/rsdt/gn/v20190802/",
+            20190802
+          ],
+          "r3i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r3i1p1f3/Amon/rsut/gn/v20190802/",
+            20190802
+          ],
+          "r3i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r3i1p1f3/Amon/rlut/gn/v20190802/",
+            20190802
+          ],
+          "r4i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r4i1p1f3/Amon/tas/gn/v20190805/",
+            20190805
+          ],
+          "r4i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r4i1p1f3/Amon/rsdt/gn/v20190805/",
+            20190805
+          ],
+          "r4i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r4i1p1f3/Amon/rsut/gn/v20190805/",
+            20190805
+          ],
+          "r4i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r4i1p1f3/Amon/rlut/gn/v20190805/",
+            20190805
+          ],
+          "r1i1p1f3__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r1i1p1f3/Amon/ts/gn/v20190802/",
+            20190802
+          ],
+          "r2i1p1f3__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r2i1p1f3/Amon/ts/gn/v20190806/",
+            20190806
+          ],
+          "r3i1p1f3__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r3i1p1f3/Amon/ts/gn/v20190802/",
+            20190802
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r1i1p1f3",
+          "r2i1p1f3",
+          "r3i1p1f3",
+          "r4i1p1f3"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r1i1p1f3/Amon/tas/gn/v20190814/",
+            20190814
+          ],
+          "r1i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r1i1p1f3/Amon/rsdt/gn/v20190814/",
+            20190814
+          ],
+          "r1i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r1i1p1f3/Amon/rsut/gn/v20190814/",
+            20190814
+          ],
+          "r1i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r1i1p1f3/Amon/rlut/gn/v20190814/",
+            20190814
+          ],
+          "r2i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r2i1p1f3/Amon/tas/gn/v20190815/",
+            20190815
+          ],
+          "r2i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r2i1p1f3/Amon/rsdt/gn/v20190815/",
+            20190815
+          ],
+          "r2i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r2i1p1f3/Amon/rsut/gn/v20190815/",
+            20190815
+          ],
+          "r2i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r2i1p1f3/Amon/rlut/gn/v20190815/",
+            20190815
+          ],
+          "r3i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r3i1p1f3/Amon/tas/gn/v20190814/",
+            20190814
+          ],
+          "r3i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r3i1p1f3/Amon/rsdt/gn/v20190814/",
+            20190814
+          ],
+          "r3i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r3i1p1f3/Amon/rsut/gn/v20190814/",
+            20190814
+          ],
+          "r3i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r3i1p1f3/Amon/rlut/gn/v20190814/",
+            20190814
+          ],
+          "r4i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r4i1p1f3/Amon/tas/gn/v20190814/",
+            20190814
+          ],
+          "r4i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r4i1p1f3/Amon/rsdt/gn/v20190814/",
+            20190814
+          ],
+          "r4i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r4i1p1f3/Amon/rsut/gn/v20190814/",
+            20190814
+          ],
+          "r4i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r4i1p1f3/Amon/rlut/gn/v20190814/",
+            20190814
+          ],
+          "r1i1p1f3__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r1i1p1f3/Amon/ts/gn/v20190814/",
+            20190814
+          ],
+          "r2i1p1f3__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r2i1p1f3/Amon/ts/gn/v20190815/",
+            20190815
+          ],
+          "r3i1p1f3__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r3i1p1f3/Amon/ts/gn/v20190814/",
+            20190814
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [
+          "r1i1p1f3",
+          "r2i1p1f3",
+          "r3i1p1f3",
+          "r4i1p1f3"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r1i1p1f3/Amon/tas/gn/v20190726/",
+            20190726
+          ],
+          "r1i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r1i1p1f3/Amon/rsdt/gn/v20190726/",
+            20190726
+          ],
+          "r1i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r1i1p1f3/Amon/rsut/gn/v20190726/",
+            20190726
+          ],
+          "r1i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r1i1p1f3/Amon/rlut/gn/v20190726/",
+            20190726
+          ],
+          "r2i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r2i1p1f3/Amon/tas/gn/v20190729/",
+            20190729
+          ],
+          "r2i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r2i1p1f3/Amon/rsdt/gn/v20190729/",
+            20190729
+          ],
+          "r2i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r2i1p1f3/Amon/rsut/gn/v20190729/",
+            20190729
+          ],
+          "r2i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r2i1p1f3/Amon/rlut/gn/v20190729/",
+            20190729
+          ],
+          "r3i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r3i1p1f3/Amon/tas/gn/v20190730/",
+            20190730
+          ],
+          "r3i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r3i1p1f3/Amon/rsdt/gn/v20190730/",
+            20190730
+          ],
+          "r3i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r3i1p1f3/Amon/rsut/gn/v20190730/",
+            20190730
+          ],
+          "r3i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r3i1p1f3/Amon/rlut/gn/v20190730/",
+            20190730
+          ],
+          "r4i1p1f3__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r4i1p1f3/Amon/tas/gn/v20190805/",
+            20190805
+          ],
+          "r4i1p1f3__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r4i1p1f3/Amon/rsdt/gn/v20190805/",
+            20190805
+          ],
+          "r4i1p1f3__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r4i1p1f3/Amon/rsut/gn/v20190805/",
+            20190805
+          ],
+          "r4i1p1f3__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r4i1p1f3/Amon/rlut/gn/v20190805/",
+            20190805
+          ],
+          "r1i1p1f3__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r1i1p1f3/Amon/ts/gn/v20190726/",
+            20190726
+          ],
+          "r2i1p1f3__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r2i1p1f3/Amon/ts/gn/v20190729/",
+            20190729
+          ],
+          "r3i1p1f3__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r3i1p1f3/Amon/ts/gn/v20190730/",
+            20190730
+          ]
+        }
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f1",
+        "n_yr": 250,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/piControl/r1i1p1f1/Amon/tas/gn/v20211103/",
+            20211103
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/piControl/r1i1p1f1/Amon/rsdt/gn/v20190628/",
+            20190628
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/piControl/r1i1p1f1/Amon/rsut/gn/v20190628/",
+            20190628
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/piControl/r1i1p1f1/Amon/rlut/gn/v20211103/",
+            20211103
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f3",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/abrupt-4xCO2/r1i1p1f3/Amon/tas/gn/v20190620/",
+            20190620
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/abrupt-4xCO2/r1i1p1f3/Amon/rsdt/gn/v20190620/",
+            20190620
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/abrupt-4xCO2/r1i1p1f3/Amon/rsut/gn/v20190620/",
+            20190620
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/abrupt-4xCO2/r1i1p1f3/Amon/rlut/gn/v20190620/",
+            20190620
+          ]
+        }
+      }
+    },
+    "rfmip": {
+      "piClim-control": {
+        "member": "r1i1p1f3",
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MOHC/HadGEM3-GC31-LL/piClim-control/r1i1p1f3/Amon/rsdt/gn/v20191113/",
+            20191113
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MOHC/HadGEM3-GC31-LL/piClim-control/r1i1p1f3/Amon/rsut/gn/v20191113/",
+            20191113
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MOHC/HadGEM3-GC31-LL/piClim-control/r1i1p1f3/Amon/rlut/gn/v20191113/",
+            20191113
+          ]
+        }
+      },
+      "piClim-4xCO2": {
+        "member": "r1i1p1f3",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MOHC/HadGEM3-GC31-LL/piClim-4xCO2/r1i1p1f3/Amon/rsdt/gn/v20191113/",
+            20191113
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MOHC/HadGEM3-GC31-LL/piClim-4xCO2/r1i1p1f3/Amon/rsut/gn/v20191113/",
+            20191113
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MOHC/HadGEM3-GC31-LL/piClim-4xCO2/r1i1p1f3/Amon/rlut/gn/v20191113/",
+            20191113
+          ]
+        }
+      },
+      "piClim-histall": {
+        "member": "r1i1p1f3",
+        "n_yr": 165,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MOHC/HadGEM3-GC31-LL/piClim-histall/r1i1p1f3/Amon/rsdt/gn/v20200923/",
+            20200923
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MOHC/HadGEM3-GC31-LL/piClim-histall/r1i1p1f3/Amon/rsut/gn/v20200923/",
+            20200923
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MOHC/HadGEM3-GC31-LL/piClim-histall/r1i1p1f3/Amon/rlut/gn/v20200923/",
+            20200923
+          ]
+        }
+      }
+    },
+    "sftlf": {
+      "zstore": "gs://cmip6/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/piControl/r1i1p1f1/fx/sftlf/gn/v20190709/",
+      "version": 20190709
+    }
+  },
+  "IPSL-CM6A-LR": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r1i1p1f1/Amon/tas/gr/v20180803/",
+            20180803
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r1i1p1f1/Amon/rsdt/gr/v20180803/",
+            20180803
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r1i1p1f1/Amon/rsut/gr/v20180803/",
+            20180803
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r1i1p1f1/Amon/rlut/gr/v20180803/",
+            20180803
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r2i1p1f1/Amon/tas/gr/v20180803/",
+            20180803
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r2i1p1f1/Amon/rsdt/gr/v20180803/",
+            20180803
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r2i1p1f1/Amon/rsut/gr/v20180803/",
+            20180803
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r2i1p1f1/Amon/rlut/gr/v20180803/",
+            20180803
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r3i1p1f1/Amon/tas/gr/v20180803/",
+            20180803
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r3i1p1f1/Amon/rsdt/gr/v20180803/",
+            20180803
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r3i1p1f1/Amon/rsut/gr/v20180803/",
+            20180803
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r3i1p1f1/Amon/rlut/gr/v20180803/",
+            20180803
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r4i1p1f1/Amon/tas/gr/v20180803/",
+            20180803
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r4i1p1f1/Amon/rsdt/gr/v20180803/",
+            20180803
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r4i1p1f1/Amon/rsut/gr/v20180803/",
+            20180803
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r4i1p1f1/Amon/rlut/gr/v20180803/",
+            20180803
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r5i1p1f1/Amon/tas/gr/v20180803/",
+            20180803
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r5i1p1f1/Amon/rsdt/gr/v20180803/",
+            20180803
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r5i1p1f1/Amon/rsut/gr/v20180803/",
+            20180803
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r5i1p1f1/Amon/rlut/gr/v20180803/",
+            20180803
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r1i1p1f1/Amon/ts/gr/v20180803/",
+            20180803
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r2i1p1f1/Amon/ts/gr/v20180803/",
+            20180803
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r3i1p1f1/Amon/ts/gr/v20180803/",
+            20180803
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r1i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r1i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r1i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r1i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r2i1p1f1/Amon/tas/gr/v20180926/",
+            20180926
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r2i1p1f1/Amon/rsdt/gr/v20180926/",
+            20180926
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r2i1p1f1/Amon/rsut/gr/v20180926/",
+            20180926
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r2i1p1f1/Amon/rlut/gr/v20180926/",
+            20180926
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r3i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r3i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r3i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r3i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r4i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r4i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r4i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r4i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r5i1p1f1/Amon/tas/gr/v20180926/",
+            20180926
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r5i1p1f1/Amon/rsdt/gr/v20180926/",
+            20180926
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r5i1p1f1/Amon/rsut/gr/v20180926/",
+            20180926
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r5i1p1f1/Amon/rlut/gr/v20180926/",
+            20180926
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r1i1p1f1/Amon/ts/gr/v20180914/",
+            20180914
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r2i1p1f1/Amon/ts/gr/v20180926/",
+            20180926
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r3i1p1f1/Amon/ts/gr/v20180914/",
+            20180914
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r1i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r1i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r1i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r1i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r2i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r2i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r2i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r2i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r3i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r3i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r3i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r3i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r4i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r4i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r4i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r4i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r5i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r5i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r5i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r5i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r1i1p1f1/Amon/ts/gr/v20180914/",
+            20180914
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r2i1p1f1/Amon/ts/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r3i1p1f1/Amon/ts/gr/v20180914/",
+            20180914
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r1i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r1i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/hist-nat/r1i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/hist-nat/r1i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r2i1p1f1/Amon/tas/gr/v20180925/",
+            20180925
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r2i1p1f1/Amon/rsdt/gr/v20180925/",
+            20180925
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r2i1p1f1/Amon/rsut/gr/v20180925/",
+            20180925
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r2i1p1f1/Amon/rlut/gr/v20180925/",
+            20180925
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r3i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r3i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r3i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r3i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r4i1p1f1/Amon/tas/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r4i1p1f1/Amon/rsdt/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r4i1p1f1/Amon/rsut/gr/v20180914/",
+            20180914
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r4i1p1f1/Amon/rlut/gr/v20180914/",
+            20180914
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r1i1p1f1/Amon/ts/gr/v20180914/",
+            20180914
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r2i1p1f1/Amon/ts/gr/v20180925/",
+            20180925
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r3i1p1f1/Amon/ts/gr/v20180914/",
+            20180914
+          ]
+        }
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f1",
+        "n_yr": 300,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/piControl/r1i1p1f1/Amon/tas/gr/v20200326/",
+            20200326
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/piControl/r1i1p1f1/Amon/rsdt/gr/v20200326/",
+            20200326
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/piControl/r1i1p1f1/Amon/rsut/gr/v20200326/",
+            20200326
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/piControl/r1i1p1f1/Amon/rlut/gr/v20200326/",
+            20200326
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/abrupt-4xCO2/r1i1p1f1/Amon/tas/gr/v20190118/",
+            20190118
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/abrupt-4xCO2/r1i1p1f1/Amon/rsdt/gr/v20190118/",
+            20190118
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/abrupt-4xCO2/r1i1p1f1/Amon/rsut/gr/v20190118/",
+            20190118
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/abrupt-4xCO2/r1i1p1f1/Amon/rlut/gr/v20190118/",
+            20190118
+          ]
+        }
+      }
+    },
+    "rfmip": {
+      "piClim-control": {
+        "member": "r1i1p1f1",
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-control/r1i1p1f1/Amon/rsdt/gr/v20181204/",
+            20181204
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-control/r1i1p1f1/Amon/rsut/gr/v20181204/",
+            20181204
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-control/r1i1p1f1/Amon/rlut/gr/v20181204/",
+            20181204
+          ]
+        }
+      },
+      "piClim-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-4xCO2/r1i1p1f1/Amon/rsdt/gr/v20181204/",
+            20181204
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-4xCO2/r1i1p1f1/Amon/rsut/gr/v20181204/",
+            20181204
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-4xCO2/r1i1p1f1/Amon/rlut/gr/v20181204/",
+            20181204
+          ]
+        }
+      },
+      "piClim-aer": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-aer/r1i1p1f1/Amon/rsdt/gr/v20190118/",
+            20190118
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-aer/r1i1p1f1/Amon/rsut/gr/v20190118/",
+            20190118
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-aer/r1i1p1f1/Amon/rlut/gr/v20190118/",
+            20190118
+          ]
+        }
+      },
+      "piClim-histall": {
+        "member": "r1i1p1f1",
+        "n_yr": 165,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-histall/r1i1p1f1/Amon/rsdt/gr/v20191022/",
+            20191022
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-histall/r1i1p1f1/Amon/rsut/gr/v20191022/",
+            20191022
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/IPSL/IPSL-CM6A-LR/piClim-histall/r1i1p1f1/Amon/rlut/gr/v20191022/",
+            20191022
+          ]
+        }
+      }
+    },
+    "sftlf": {
+      "zstore": "gs://cmip6/CMIP6/ScenarioMIP/IPSL/IPSL-CM6A-LR/ssp245/r25i1p1f1/fx/sftlf/gr/v20200218/",
+      "version": 20200218
+    }
+  },
+  "MIROC6": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/tas/gn/v20181212/",
+            20181212
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/rsdt/gn/v20190311/",
+            20190311
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/rsut/gn/v20190311/",
+            20190311
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/rlut/gn/v20181212/",
+            20181212
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r2i1p1f1/Amon/tas/gn/v20181212/",
+            20181212
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r2i1p1f1/Amon/rsdt/gn/v20190311/",
+            20190311
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r2i1p1f1/Amon/rsut/gn/v20190311/",
+            20190311
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r2i1p1f1/Amon/rlut/gn/v20181212/",
+            20181212
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r3i1p1f1/Amon/tas/gn/v20181212/",
+            20181212
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r3i1p1f1/Amon/rsdt/gn/v20190311/",
+            20190311
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r3i1p1f1/Amon/rsut/gn/v20190311/",
+            20190311
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r3i1p1f1/Amon/rlut/gn/v20181212/",
+            20181212
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r4i1p1f1/Amon/tas/gn/v20181212/",
+            20181212
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r4i1p1f1/Amon/rsdt/gn/v20190311/",
+            20190311
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r4i1p1f1/Amon/rsut/gn/v20190311/",
+            20190311
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r4i1p1f1/Amon/rlut/gn/v20181212/",
+            20181212
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r5i1p1f1/Amon/tas/gn/v20181212/",
+            20181212
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r5i1p1f1/Amon/rsdt/gn/v20190311/",
+            20190311
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r5i1p1f1/Amon/rsut/gn/v20190311/",
+            20190311
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r5i1p1f1/Amon/rlut/gn/v20181212/",
+            20181212
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/ts/gn/v20181212/",
+            20181212
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r2i1p1f1/Amon/ts/gn/v20181212/",
+            20181212
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/historical/r3i1p1f1/Amon/ts/gn/v20181212/",
+            20181212
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r1i1p1f1/Amon/tas/gn/v20190705/",
+            20190705
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r1i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r1i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r1i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r2i1p1f1/Amon/tas/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r2i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r2i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r2i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r3i1p1f1/Amon/tas/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r3i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r3i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r3i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r1i1p1f1/Amon/ts/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r2i1p1f1/Amon/ts/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r3i1p1f1/Amon/ts/gn/v20190705/",
+            20190705
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r1i1p1f1/Amon/tas/gn/v20190705/",
+            20190705
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r1i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r1i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r1i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r2i1p1f1/Amon/tas/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r2i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r2i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r2i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r3i1p1f1/Amon/tas/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r3i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r3i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r3i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r1i1p1f1/Amon/ts/gn/v20190705/",
+            20190705
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r2i1p1f1/Amon/ts/gn/v20190705/",
+            20190705
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r3i1p1f1/Amon/ts/gn/v20190705/",
+            20190705
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [],
+        "n_2d": 0,
+        "zstores": {}
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f1",
+        "n_yr": 300,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/piControl/r1i1p1f1/Amon/tas/gn/v20181212/",
+            20181212
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/piControl/r1i1p1f1/Amon/rsdt/gn/v20190311/",
+            20190311
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/piControl/r1i1p1f1/Amon/rsut/gn/v20190311/",
+            20190311
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/piControl/r1i1p1f1/Amon/rlut/gn/v20181212/",
+            20181212
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/abrupt-4xCO2/r1i1p1f1/Amon/tas/gn/v20190705/",
+            20190705
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/abrupt-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/abrupt-4xCO2/r1i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/MIROC/MIROC6/abrupt-4xCO2/r1i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ]
+        }
+      }
+    },
+    "rfmip": {
+      "piClim-control": {
+        "member": "r1i1p1f1",
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-control/r1i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-control/r1i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-control/r1i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ]
+        }
+      },
+      "piClim-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-4xCO2/r1i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-4xCO2/r1i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ]
+        }
+      },
+      "piClim-aer": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-aer/r1i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-aer/r1i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-aer/r1i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ]
+        }
+      },
+      "piClim-histall": {
+        "member": "r1i1p1f1",
+        "n_yr": 165,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-histall/r1i1p1f1/Amon/rsdt/gn/v20190705/",
+            20190705
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-histall/r1i1p1f1/Amon/rsut/gn/v20190705/",
+            20190705
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MIROC/MIROC6/piClim-histall/r1i1p1f1/Amon/rlut/gn/v20190705/",
+            20190705
+          ]
+        }
+      }
+    },
+    "sftlf": {
+      "zstore": "gs://cmip6/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r8i1p1f1/fx/sftlf/gn/v20201228/",
+      "version": 20201228
+    }
+  },
+  "MRI-ESM2-0": {
+    "damip": {
+      "historical": {
+        "members": [
+          "r1i1p1f1",
+          "r2i1p1f1",
+          "r3i1p1f1",
+          "r4i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r1i1p1f1/Amon/tas/gn/v20190222/",
+            20190222
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r1i1p1f1/Amon/rsdt/gn/v20190222/",
+            20190222
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r1i1p1f1/Amon/rsut/gn/v20190222/",
+            20190222
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r1i1p1f1/Amon/rlut/gn/v20190222/",
+            20190222
+          ],
+          "r2i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r2i1p1f1/Amon/tas/gn/v20190222/",
+            20190222
+          ],
+          "r2i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r2i1p1f1/Amon/rsdt/gn/v20190222/",
+            20190222
+          ],
+          "r2i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r2i1p1f1/Amon/rsut/gn/v20190222/",
+            20190222
+          ],
+          "r2i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r2i1p1f1/Amon/rlut/gn/v20190222/",
+            20190222
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r3i1p1f1/Amon/tas/gn/v20190222/",
+            20190222
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r3i1p1f1/Amon/rsdt/gn/v20190222/",
+            20190222
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r3i1p1f1/Amon/rsut/gn/v20190222/",
+            20190222
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r3i1p1f1/Amon/rlut/gn/v20190222/",
+            20190222
+          ],
+          "r4i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r4i1p1f1/Amon/tas/gn/v20190222/",
+            20190222
+          ],
+          "r4i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r4i1p1f1/Amon/rsdt/gn/v20190222/",
+            20190222
+          ],
+          "r4i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r4i1p1f1/Amon/rsut/gn/v20190222/",
+            20190222
+          ],
+          "r4i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r4i1p1f1/Amon/rlut/gn/v20190222/",
+            20190222
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r5i1p1f1/Amon/tas/gn/v20190222/",
+            20190222
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r5i1p1f1/Amon/rsdt/gn/v20190222/",
+            20190222
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r5i1p1f1/Amon/rsut/gn/v20190222/",
+            20190222
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r5i1p1f1/Amon/rlut/gn/v20190222/",
+            20190222
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r1i1p1f1/Amon/ts/gn/v20190222/",
+            20190222
+          ],
+          "r2i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r2i1p1f1/Amon/ts/gn/v20190222/",
+            20190222
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r3i1p1f1/Amon/ts/gn/v20190222/",
+            20190222
+          ]
+        }
+      },
+      "hist-GHG": {
+        "members": [
+          "r1i1p1f1",
+          "r3i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r1i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r1i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r1i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r1i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r3i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r3i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r3i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r3i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r5i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r5i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r5i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r5i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r1i1p1f1/Amon/ts/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r3i1p1f1/Amon/ts/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-GHG/r5i1p1f1/Amon/ts/gn/v20190320/",
+            20190320
+          ]
+        }
+      },
+      "hist-aer": {
+        "members": [
+          "r1i1p1f1",
+          "r3i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r1i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r1i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r1i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r1i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r3i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r3i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r3i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r3i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r5i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r5i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r5i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r5i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r1i1p1f1/Amon/ts/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r3i1p1f1/Amon/ts/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r5i1p1f1/Amon/ts/gn/v20190320/",
+            20190320
+          ]
+        }
+      },
+      "hist-nat": {
+        "members": [
+          "r1i1p1f1",
+          "r3i1p1f1",
+          "r5i1p1f1"
+        ],
+        "n_2d": 3,
+        "zstores": {
+          "r1i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r1i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r1i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r1i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r1i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r3i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r3i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r3i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r3i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__tas": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r5i1p1f1/Amon/tas/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__rsdt": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r5i1p1f1/Amon/rsdt/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__rsut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r5i1p1f1/Amon/rsut/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__rlut": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r5i1p1f1/Amon/rlut/gn/v20190320/",
+            20190320
+          ],
+          "r1i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r1i1p1f1/Amon/ts/gn/v20190320/",
+            20190320
+          ],
+          "r3i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r3i1p1f1/Amon/ts/gn/v20190320/",
+            20190320
+          ],
+          "r5i1p1f1__ts": [
+            "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-nat/r5i1p1f1/Amon/ts/gn/v20190320/",
+            20190320
+          ]
+        }
+      }
+    },
+    "deck": {
+      "piControl": {
+        "member": "r1i1p1f1",
+        "n_yr": 300,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/piControl/r1i1p1f1/Amon/tas/gn/v20190222/",
+            20190222
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/piControl/r1i1p1f1/Amon/rsdt/gn/v20190222/",
+            20190222
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/piControl/r1i1p1f1/Amon/rsut/gn/v20190222/",
+            20190222
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/piControl/r1i1p1f1/Amon/rlut/gn/v20190222/",
+            20190222
+          ]
+        }
+      },
+      "abrupt-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 150,
+        "zstores": {
+          "tas": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/abrupt-4xCO2/r1i1p1f1/Amon/tas/gn/v20190308/",
+            20190308
+          ],
+          "rsdt": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/abrupt-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20190308/",
+            20190308
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/abrupt-4xCO2/r1i1p1f1/Amon/rsut/gn/v20190308/",
+            20190308
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/abrupt-4xCO2/r1i1p1f1/Amon/rlut/gn/v20190308/",
+            20190308
+          ]
+        }
+      }
+    },
+    "rfmip": {
+      "piClim-control": {
+        "member": "r1i1p1f1",
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MRI/MRI-ESM2-0/piClim-control/r1i1p1f1/Amon/rsdt/gn/v20200114/",
+            20200114
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MRI/MRI-ESM2-0/piClim-control/r1i1p1f1/Amon/rsut/gn/v20200114/",
+            20200114
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MRI/MRI-ESM2-0/piClim-control/r1i1p1f1/Amon/rlut/gn/v20200114/",
+            20200114
+          ]
+        }
+      },
+      "piClim-4xCO2": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MRI/MRI-ESM2-0/piClim-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20200114/",
+            20200114
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MRI/MRI-ESM2-0/piClim-4xCO2/r1i1p1f1/Amon/rsut/gn/v20200114/",
+            20200114
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MRI/MRI-ESM2-0/piClim-4xCO2/r1i1p1f1/Amon/rlut/gn/v20200114/",
+            20200114
+          ]
+        }
+      },
+      "piClim-aer": {
+        "member": "r1i1p1f1",
+        "n_yr": 30,
+        "zstores": {
+          "rsdt": [
+            "gs://cmip6/CMIP6/RFMIP/MRI/MRI-ESM2-0/piClim-aer/r1i1p1f1/Amon/rsdt/gn/v20200114/",
+            20200114
+          ],
+          "rsut": [
+            "gs://cmip6/CMIP6/RFMIP/MRI/MRI-ESM2-0/piClim-aer/r1i1p1f1/Amon/rsut/gn/v20200114/",
+            20200114
+          ],
+          "rlut": [
+            "gs://cmip6/CMIP6/RFMIP/MRI/MRI-ESM2-0/piClim-aer/r1i1p1f1/Amon/rlut/gn/v20200114/",
+            20200114
+          ]
+        }
+      }
+    },
+    "sftlf": {
+      "zstore": "gs://cmip6/CMIP6/DAMIP/MRI/MRI-ESM2-0/ssp245-cov-modgreen/r1i1p1f1/fx/sftlf/gn/v20201223/",
+      "version": 20201223
+    }
+  }
+}
