@@ -30,9 +30,10 @@ Also includes:
     Delta omega_c(13.5 T), and exact MAP min-chi^2 comparison vs MB1b
   - Full evaluation of Cen & Kee (2025) ab initio Eq. (eq_Jc2_apdx) c2 + c2' matrices
   - Doubled-chain convergence check (MB1b_16k, MB2b_16k)
-  - Sensitivity suites S1-S8 (eta_c=1, Sarkis 2026, inconsistent s_zz=+1, raw w0=4.3,
-    tight ab-initio inter_lim=0.8/j2_lim=0.5, bw=0.6, pinned DFT K_{c2}=0.20+-0.05,
-    and MB1b allowing both signs of j_c1)
+  - Sensitivity suites S1-S8 (eta_c=1, Sarkis 2026, inconsistent s_zz=+1, raw w0=4.3
+    for M0/MB1b/MB2b and raw Sarkis w0=4.90 in S4b/S4c, tight ab-initio inter_lim=0.8/j2_lim=0.5,
+    bw=0.6, pinned DFT K_{c2}=0.20+-0.05, and MB1b allowing both signs of j_c1), plus
+    model-independent bare-LSWT tension chi^2 between Gtot and 13.5 T absolute energies
   - Importance reweighting under H_{c1}^{(a)} = 6.0 +- 0.4 T
   - Zero-field ZZ1 8x8 BdG stability & (0,0,L) bandwidth check
   - Catalog check of ALL 38 published 2D sets from Kim & Mourigal (2026) Table S1
@@ -452,8 +453,10 @@ def make_log_prob(mname, data_cfg):
         a_mu, a_sig = data_cfg["alpha"]
         val += -0.5 * ((obs["alpha_deg"] - a_mu) / a_sig) ** 2
 
-        if data_cfg.get("use_raw_w0", False):
-            val += -0.5 * ((obs["w0_13p5"] - 4.3) / 0.3) ** 2
+        raw_w0 = data_cfg.get("use_raw_w0", False)
+        if raw_w0:
+            w0_mu, w0_sig = (4.3, 0.3) if raw_w0 is True else raw_w0
+            val += -0.5 * ((obs["w0_13p5"] - w0_mu) / w0_sig) ** 2
         else:
             gt_mu, gt_sig = data_cfg["Gtot"]
             val += -0.5 * ((obs["Gtot_esr"] - gt_mu) / gt_sig) ** 2
@@ -860,7 +863,8 @@ def mb1_nogo_and_cen_kee_abinitio():
                     }
         return best_res
 
-    def find_map_chi2(jc1_b, Kc2_b, include_Jc2=False, Jc2_b=(-0.6, 0.6), seed_base=10):
+    def find_map_chi2(jc1_b, Kc2_b, include_Jc2=False, Jc2_b=(-0.6, 0.6), seed_base=10,
+                      use_raw_w0=False, bw_target=(1.30, 0.30)):
         bounds = [(-25.0, -1.0), (0.0, 15.0), (-5.0, 10.0), jc1_b, Kc2_b, (2.0, 3.0), (0.35, 1.05)]
         if include_Jc2:
             bounds.append(Jc2_b)
@@ -875,10 +879,16 @@ def mb1_nogo_and_cen_kee_abinitio():
             Jc2 = X[7] if include_Jc2 else np.zeros_like(K)
             z = np.zeros_like(K)
             obs = observables_batch(K, G, Gp, z, -jc1, jc1, Jc2, Kc2, z, z, g_ab, eta_c, +1.0, -1.0, 13.5, use_max_exit=True)
+            if use_raw_w0:
+                w0_mu, w0_sig = (4.3, 0.3) if use_raw_w0 is True else use_raw_w0
+                en_term = ((obs["w0_13p5"] - w0_mu) / w0_sig) ** 2
+            else:
+                en_term = ((obs["Gtot_esr"] - 8.75) / 0.65) ** 2
+            bw_mu, bw_sig = bw_target
             chi2 = (
                 ((g_ab - 2.45) / 0.15) ** 2 + ((eta_c - 0.60) / 0.08) ** 2
-                + ((obs["alpha_deg"] - 33.5) / 2.0) ** 2 + ((obs["Gtot_esr"] - 8.75) / 0.65) ** 2
-                + ((obs["dHc_T"] - 0.80) / 0.30) ** 2 + ((obs["bw_13p5"] - 1.30) / 0.30) ** 2
+                + ((obs["alpha_deg"] - 33.5) / 2.0) ** 2 + en_term
+                + ((obs["dHc_T"] - 0.80) / 0.30) ** 2 + ((obs["bw_13p5"] - bw_mu) / bw_sig) ** 2
             )
             pen = 1e6 * out_box
             pen += np.where(~obs["ac_is_min"], 1e4, 0.0)
@@ -908,14 +918,41 @@ def mb1_nogo_and_cen_kee_abinitio():
             np.array([0.0]), np.array([0.0]), np.array([g_ab]), np.array([eta_c]),
             +1.0, -1.0, 13.5, use_max_exit=True,
         )
+        JJ3_at_Hca7 = float((7.0 - o["Hca_T"][0]) * g_ab * MU_B / eta_c)
+        assert -10.0 <= JJ3_at_Hca7 <= 15.0, f"MAP JJ3 out of box: {JJ3_at_Hca7}"
         chi2_prior = ((g_ab - 2.45) / 0.15) ** 2 + ((eta_c - 0.60) / 0.08) ** 2
         chi2_data = float(best_val - chi2_prior)
         return {
             "min_chi2_tot": float(best_val), "chi2_data": chi2_data, "chi2_prior": float(chi2_prior),
-            "K": K, "G": G, "Gp": Gp, "j_c1": jc1, "K_c2": Kc2, "J_c2": Jc2, "g_ab": g_ab, "eta_c": eta_c,
+            "K": K, "G": G, "Gp": Gp, "JJ3_at_Hca7": JJ3_at_Hca7,
+            "j_c1": jc1, "K_c2": Kc2, "J_c2": Jc2, "g_ab": g_ab, "eta_c": eta_c,
             "alpha_deg": float(o["alpha_deg"][0]), "Gtot_esr": float(o["Gtot_esr"][0]),
-            "dHc_T": float(o["dHc_T"][0]), "bw_13p5": float(o["bw_13p5"][0]),
+            "dHc_T": float(o["dHc_T"][0]), "w0_13p5": float(o["w0_13p5"][0]),
+            "w1p5_13p5": float(o["w1p5_13p5"][0]), "bw_13p5": float(o["bw_13p5"][0]),
             "Jp_ab": float(o["Jp_ab"][0]), "Jp_c": float(o["Jp_c"][0]),
+        }
+
+    # Model-independent bare-LSWT tension between Gtot=8.75+-0.65 meV and 13.5 T w0(0,0,0)
+    abs_energy_tension = {}
+    for t_lbl, w0_mu, w0_sig in [
+        ("Balz_Janssen_4.30_0.30", 4.30, 0.30),
+        ("Balz_Janssen_4.30_0.20", 4.30, 0.20),
+        ("Sarkis_4.90_0.30",       4.90, 0.30),
+        ("Sarkis_4.90_0.15",       4.90, 0.15),
+        ("Sarkis_4.90_0.04",       4.90, 0.04),
+    ]:
+        def _t_obj(x):
+            g_t, gt_t = x
+            h_t = g_t * MU_B * 13.5
+            w0_t = np.sqrt(max(h_t * (h_t + 1.5 * gt_t), 0.0))
+            return ((g_t - 2.45) / 0.15) ** 2 + ((gt_t - 8.75) / 0.65) ** 2 + ((w0_t - w0_mu) / w0_sig) ** 2
+        rt = opt.minimize(_t_obj, [2.35, 8.0], bounds=[(2.0, 3.0), (0.5, 15.0)])
+        g_t, gt_t = float(rt.x[0]), float(rt.x[1])
+        h_t = g_t * MU_B * 13.5
+        w0_t = float(np.sqrt(h_t * (h_t + 1.5 * gt_t)))
+        abs_energy_tension[t_lbl] = {
+            "w0_target_meV": w0_mu, "w0_sigma_meV": w0_sig,
+            "min_chi2": float(rt.fun), "g_ab_opt": g_t, "Gtot_opt_meV": gt_t, "w0_opt_meV": w0_t,
         }
 
     opt_bounds = {
@@ -934,6 +971,12 @@ def mb1_nogo_and_cen_kee_abinitio():
         "MAP_chi2_MB1_jc1_pos": find_map_chi2((1e-5, 1.5), (-1.5, 1.5), include_Jc2=False, seed_base=210),
         "MAP_chi2_MB1_jc1_neg": find_map_chi2((-1.5, -1e-5), (-1.5, 1.5), include_Jc2=False, seed_base=220),
         "MAP_chi2_MB1b": find_map_chi2((1e-5, 1.5), (-1.5, 1.5), include_Jc2=True, seed_base=230),
+        "MAP_chi2_S4_MB1_jc1_pos": find_map_chi2((1e-5, 1.5), (-1.5, 1.5), include_Jc2=False, seed_base=240, use_raw_w0=(4.30, 0.30), bw_target=(1.30, 0.30)),
+        "MAP_chi2_S4_MB1_jc1_neg": find_map_chi2((-1.5, -1e-5), (-1.5, 1.5), include_Jc2=False, seed_base=250, use_raw_w0=(4.30, 0.30), bw_target=(1.30, 0.30)),
+        "MAP_chi2_S4_MB1b": find_map_chi2((1e-5, 1.5), (-1.5, 1.5), include_Jc2=True, seed_base=260, use_raw_w0=(4.30, 0.30), bw_target=(1.30, 0.30)),
+        "MAP_chi2_S4b_MB1_jc1_pos": find_map_chi2((1e-5, 1.5), (-1.5, 1.5), include_Jc2=False, seed_base=270, use_raw_w0=(4.90, 0.30), bw_target=(1.37, 0.30)),
+        "MAP_chi2_S4b_MB1_jc1_neg": find_map_chi2((-1.5, -1e-5), (-1.5, 1.5), include_Jc2=False, seed_base=280, use_raw_w0=(4.90, 0.30), bw_target=(1.37, 0.30)),
+        "MAP_chi2_S4b_MB1b": find_map_chi2((1e-5, 1.5), (-1.5, 1.5), include_Jc2=True, seed_base=290, use_raw_w0=(4.90, 0.30), bw_target=(1.37, 0.30)),
     }
 
     # 5. Full Cen & Kee Eq. (eq_Jc2_apdx) ab initio evaluation (U=3 eV, J_H=0.2U)
@@ -962,6 +1005,7 @@ def mb1_nogo_and_cen_kee_abinitio():
         "MB1_unconstrained_20M_mcmc_box": scan_mcmc_20M,
         "MB1_small_interlayer_2D": small_inter,
         "MB1_global_opt_bounds": opt_bounds,
+        "abs_energy_tension_13p5T": abs_energy_tension,
         "Cen_Kee_abinitio_eq_Jc2_apdx": {
             "Jp_ab_c2_only": float(M_fm_c2[0, 0]),
             "Jp_ab_c2p_only": float(M_fm_c2p[0, 0]),
@@ -993,6 +1037,16 @@ def mb1_nogo_and_cen_kee_abinitio():
     print(f"[MB1] Exact MAP min chi2_tot: MB1(jc1>0)={opt_bounds['MAP_chi2_MB1_jc1_pos']['min_chi2_tot']:.2f}, "
           f"MB1(jc1<0)={opt_bounds['MAP_chi2_MB1_jc1_neg']['min_chi2_tot']:.2f}, "
           f"MB1b(+Jc2)={opt_bounds['MAP_chi2_MB1b']['min_chi2_tot']:.2f}")
+    print(f"[MB1] Exact MAP min chi2_tot (S4 w0=4.3): MB1(pos)={opt_bounds['MAP_chi2_S4_MB1_jc1_pos']['min_chi2_tot']:.2f}, "
+          f"MB1(neg)={opt_bounds['MAP_chi2_S4_MB1_jc1_neg']['min_chi2_tot']:.2f}, "
+          f"MB1b={opt_bounds['MAP_chi2_S4_MB1b']['min_chi2_tot']:.2f}")
+    print(f"[MB1] Exact MAP min chi2_tot (S4b w0=4.9): MB1(pos)={opt_bounds['MAP_chi2_S4b_MB1_jc1_pos']['min_chi2_tot']:.2f}, "
+          f"MB1(neg)={opt_bounds['MAP_chi2_S4b_MB1_jc1_neg']['min_chi2_tot']:.2f}, "
+          f"MB1b={opt_bounds['MAP_chi2_S4b_MB1b']['min_chi2_tot']:.2f}")
+    print(f"[13.5T] Bare-LSWT tension min chi2 vs Gtot=8.75+-0.65: "
+          f"Balz/Janssen(4.30+-0.30)={abs_energy_tension['Balz_Janssen_4.30_0.30']['min_chi2']:.2f}, "
+          f"Sarkis(4.90+-0.04)={abs_energy_tension['Sarkis_4.90_0.04']['min_chi2']:.2f}, "
+          f"Sarkis(4.90+-0.30)={abs_energy_tension['Sarkis_4.90_0.30']['min_chi2']:.2f}")
     print(f"[DFT] Cen & Kee Eq. (eq_Jc2_apdx) c2+c2': Jp_ab={M_fm_2[0,0]:.3f} (c2={M_fm_c2[0,0]:.3f}, c2'={M_fm_c2p[0,0]:.3f}), dGtot={(M_fm_2[2,2]-M_fm_2[0,0])/3:.3f}, M_zz[b,c]={M_zz_2[1,2]:+.3f}, dE0={dE0_2:+.4f}, dEs={dEs_2:+.4f}")
     return out
 
@@ -1113,15 +1167,17 @@ def main():
                 bw0_list.append(zw["bw_lowest_0T"])
 
         pred_summ = {
-            k: [float(np.percentile(pred[k], q)) for q in (16, 50, 84)]
+            k: [float(np.percentile(pred_all[k], q)) for q in (16, 50, 84)]
             for k in ("alpha_deg", "Gtot_esr", "Hca_T", "Hcb_T", "dHc_T", "bw_13p5", "w0_13p5", "w1p5_13p5", "dE_zz12_0", "Jp_ab", "Jp_c", "dHcb_21_T")
         }
+        pred_summ["w0_13p5_sub200"] = [float(np.percentile(pred["w0_13p5"], q)) for q in (16, 50, 84)]
+        pred_summ["w1p5_13p5_sub200"] = [float(np.percentile(pred["w1p5_13p5"], q)) for q in (16, 50, 84)]
         pred_summ["frac_Hca_exits_ZZ2"] = float((pred_all["dhca_21"] > 0.0).mean())
         pred_summ["frac_Hcb_exits_ZZ2"] = float((pred_all["dhcb_21"] > 0.0).mean())
-        pred_summ["dHcb_21_T_full_med_68"] = [float(np.percentile(pred_all["dHcb_21_T"], q)) for q in (16, 50, 84)]
+        pred_summ["dHcb_21_T_full_med_68"] = pred_summ["dHcb_21_T"]
         pred_summ["frac_Jp_ab_pos"] = float((pred_all["Jp_ab"] > 0.0).mean())
         pred_summ["frac_bw_13p5_pos"] = float((pred_all["bw_13p5"] > 0.0).mean())
-        pred_summ["bw_13p5_full_med_68"] = [float(np.percentile(pred_all["bw_13p5"], q)) for q in (16, 50, 84)]
+        pred_summ["bw_13p5_full_med_68"] = pred_summ["bw_13p5"]
         pred_summ["bw_13p5_max"] = float(pred_all["bw_13p5"].max())
         pred_summ["max_log_prob"] = float(lp_all.max())
         pred_summ["min_neg2logP"] = float(-2.0 * lp_all.max())
@@ -1133,7 +1189,7 @@ def main():
         pred_summ["Hc1_reweighted_6p0_0p4"] = hc1_rw
         pred_summ["ZZ1_0T_stable_frac"] = (stab_cnt / float(n_bdg)) if n_bdg > 0 else None
         pred_summ["ZZ1_0T_bw_meV_med_68"] = [float(np.percentile(bw0_list, q)) for q in (16, 50, 84)] if bw0_list else None
-        gp_g = Gp / np.maximum(G, 1e-6)
+        gp_g = Gpa_f / np.maximum(Ga_f, 1e-6)
         pred_summ["Gp_over_G_med_68"] = [float(np.percentile(gp_g, q)) for q in (16, 50, 84)]
 
         return {
@@ -1204,14 +1260,20 @@ def main():
         "S7_pin_Kc2_0.2_MB1b":     ("MB1b", dict(base_cfg, pin_Kc2=(0.20, 0.05))),
         "S7_pin_Kc2_0.2_MB2b":     ("MB2b", dict(base_cfg, pin_Kc2=(0.20, 0.05))),
         "S8_both_signs_MB1b":      ("MB1b", dict(base_cfg, allow_neg_jc1=True)),
+        "S4_raw_w0_4.3_M0":        ("M0",   dict(cfg_M0, use_raw_w0=True)),
+        "S4_raw_w0_4.3_MB2b":      ("MB2b", dict(base_cfg, use_raw_w0=True)),
+        "S4b_raw_w0_4.9_MB1b":     ("MB1b", dict(base_cfg, use_raw_w0=(4.90, 0.30), bw_13p5=(1.37, 0.30))),
+        "S4c_Sarkis_w0_4.9_MB1b":  ("MB1b", dict(base_cfg, Hca=(7.3, 0.25), dHc=(0.30, 0.20), use_raw_w0=(4.90, 0.20), bw_13p5=(1.37, 0.15))),
     }
     print("\n=== SENSITIVITY ANALYSES (6000 steps, 2000 burn) ===")
     for sname, (mname, scfg) in sens_configs.items():
-        r = run_model(mname, scfg, n_steps=6000, burn=2000, n_w=64, seed=123, n_hc1=0)
+        n_hc1_s = 40 if sname in ("S4_raw_w0_4.3_MB1b", "S4_raw_w0_4.3_MB2b", "S4b_raw_w0_4.9_MB1b", "S4c_Sarkis_w0_4.9_MB1b") else 0
+        r = run_model(mname, scfg, n_steps=6000, burn=2000, n_w=64, seed=123, n_hc1=n_hc1_s)
         results["sensitivity"][sname] = r
         p = r["params"]
+        pr = r["predictive"]
         parts = ", ".join(f"{nm}={p[nm]['q50']:+.2f}[{p[nm]['q16']:+.2f},{p[nm]['q84']:+.2f}]" for nm in r["param_names"][:7])
-        print(f"  {sname:26s} (Rhat={r['rhat_max']:.3f}, ESS={r['ess_min']:.0f}): {parts}")
+        print(f"  {sname:26s} (Rhat={r['rhat_max']:.3f}, ESS={r['ess_min']:.0f}): {parts} | w0={pr['w0_13p5'][1]:.2f}, w1.5={pr['w1p5_13p5'][1]:.2f}, Gt={pr['Gtot_esr'][1]:.2f}")
 
     # ==========================================================================
     # Catalog Check: ALL 38 sets from Kim & Mourigal (2026) Table S1 + Li (2025)
