@@ -4,7 +4,7 @@ Exact analytical false-alarm & attenuation scaling laws for MFT in strong guide 
 Verifies closed-form expressions numerically to machine precision on a 1D non-reconnecting
 force-free current sheet: B = (B0*tanh(z/delta), Bg, 0), E = (0, dE_M, 0).
 """
-import json, math
+import json, math, os
 import numpy as np
 
 
@@ -127,9 +127,10 @@ def verify_all():
     print(f"[analytic 5] 4-sc attenuation d_sc=20->120 d_e: ratio={ratio:.4f} vs 1/d_sc={exp_ratio:.4f}")
     out['separation_attenuation'] = sep_res
 
-    with open('submission/PC-004845/analytic_checks.json', 'w') as f:
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'analytic_checks.json')
+    with open(out_path, 'w') as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-004845/analytic_checks.json")
+    print(f"Saved {out_path}")
 
 
 if __name__ == '__main__':

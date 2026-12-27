@@ -388,10 +388,12 @@ def main():
             res = analyze_event(tag, d, tiso, win_half_s=hw, use_4sc_div=d4)
             if res:
                 out[tag] = res
-    os.makedirs("submission/PC-004845", exist_ok=True)
-    with open("submission/PC-004845/mms_validation.json", "w") as f:
+    out_dir = os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, "mms_validation.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-004845/mms_validation.json")
+    print(f"Saved {out_path}")
 
 
 if __name__ == '__main__':

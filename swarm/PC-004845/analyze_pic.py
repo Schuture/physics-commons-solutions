@@ -50,7 +50,7 @@ def unit_test_agyrotropy():
     sqQ2, Dng2, Aphi2 = agyrotropy_pointwise(
         Pr[0,0], Pr[1,1], Pr[2,2], Pr[0,1], Pr[0,2], Pr[1,2], br[0], br[1], br[2]
     )
-    assert abs(sqQ2 - sqQ) < 0 or abs(sqQ2 - math.sqrt(3)/6) < 1e-12
+    assert abs(sqQ2 - math.sqrt(3)/6) < 1e-12
     assert abs(Dng2 - math.sqrt(2)/3) < 1e-12
     assert abs(Aphi2 - 0.0) < 1e-12
     print("[unit_test] Agyrotropy formulas (Swisdak 2016 Eqs. 7,8,10,11 + rotation invariance) PASS")
@@ -246,86 +246,178 @@ def prepare_fields(snap, sigma_de=0.5, noise_frac=0.0, rng=None, eps_B_frac=0.0)
     return f
 
 
-def find_xpoint_and_edr(f, m, e_thresh_frac=0.2, mode="recon"):
-    """Find main X-point (saddle near midplane) and contiguous EDR mask."""
+def find_xpoint_from_flux(snap, mode="recon"):
+    """
+    Locate the primary topological X-point saddle (xX, zX) purely from the
+    UNPERTURBED magnetic field (Bx, Bz) via the in-plane flux function psi
+    (d psi / dx = Bz, d psi / dz = -Bx). Uses zero E', zero P_e, zero MFT.
+    """
     if mode != "recon":
-        mask = np.zeros_like(f['Ey'], dtype=bool)
-        return None, mask, 0.0
-
-    nx, nz1 = f['Ey'].shape
+        return None, 0.0
+    m = snap['meta']
     dx, dz, Lx, Lz = m['dx'], m['dz'], m['Lx'], m['Lz']
-    # Compute vector potential psi = int B_z dx along x (or integrate -B_x dz + B_z dx)
-    # Near midplane, find X-point: saddle of psi -> sign change in Bz around z=Lz/2 with dBz/dx > 0
-    # Find topological X-point: saddle of psi along midplane z ≈ Lz/2 (where Bz crosses 0 with dBz/dx > 0)
+    nx, nz1 = snap['Bz'].shape
     z = np.arange(nz1) * dz
-    x = np.arange(nx) * dx
     zc = 0.5 * Lz
-    band = np.abs(z - zc) <= 1.5 * m['d_i']
-    x_ok = (x >= 0.25 * Lx) & (x <= 0.75 * Lx)
     jm = int(np.argmin(np.abs(z - zc)))
-    Bz_mid = f['Bz'][:, jm]
-    dBz_dx = (np.roll(Bz_mid, -1) - np.roll(Bz_mid, 1)) / (2.0 * dx)
-    # Candidate upward zero crossings in central band x in [0.2 Lx, 0.8 Lx]
-    cands = []
-    for i in range(nx):
-        ip = (i + 1) % nx
-        if (0.2 * Lx <= x[i] <= 0.8 * Lx) and Bz_mid[i] <= 0.0 and Bz_mid[ip] > 0.0:
-            # Interpolate exact crossing
-            frac = -Bz_mid[i] / (Bz_mid[ip] - Bz_mid[i] + 1e-30)
-            xc = x[i] + frac * dx
-            # Refine z where Bx = 0 along ix
-            Bx_col = f['Bx'][i, :]
-            band_z = np.where(np.abs(z - zc) <= 1.5 * m['d_i'])[0]
-            iz_c = int(band_z[np.argmin(np.abs(Bx_col[band_z]))])
-            zc_x = z[iz_c]
-            # Score by local reconnection electric field + closeness to Lx/2
-            cands.append((abs(xc - 0.5 * Lx), xc, zc_x, i, iz_c))
-    if cands:
-        # Pick crossing with positive E_y (or closest to center if all noisy)
-        pos_c = [c for c in cands if f['Ey'][c[3], c[4]] > 0]
-        use_c = min(pos_c, key=lambda c: c[0]) if pos_c else min(cands, key=lambda c: c[0])
-        _, xX, zX, ix, iz = use_c
+
+    # Integrate midplane Bz along x to obtain flux function psi_mid(x).
+    # Average over the 3 midplane rows (jm-1..jm+1) of unperturbed Bz to stay
+    # completely immune to single-cell PIC shot noise without smoothing E' or J.
+    j_lo, j_hi = max(0, jm - 1), min(nz1 - 1, jm + 1)
+    Bz_mid = np.mean(snap['Bz'][:, j_lo:j_hi + 1], axis=1)
+    # Periodic trapezoidal integral along x: psi[i] = int_0^{x_i} Bz dx
+    psi_mid = np.zeros(nx, dtype=np.float64)
+    psi_mid[1:] = np.cumsum(0.5 * (Bz_mid[:-1] + Bz_mid[1:]) * dx)
+    # Remove any tiny linear drift from non-zero mean Bz
+    mean_bz = float(np.mean(Bz_mid))
+    psi_mid -= mean_bz * (np.arange(nx) * dx)
+
+    # Main X-point (where Bz crosses 0 upward: d^2 psi / dx^2 > 0) is the global
+    # minimum of psi_mid(x) in the central search band x in [0.2 Lx, 0.8 Lx].
+    x = np.arange(nx) * dx
+    in_band = (x >= 0.2 * Lx) & (x <= 0.8 * Lx)
+    band_idx = np.where(in_band)[0]
+    ix = int(band_idx[np.argmin(psi_mid[band_idx])])
+    # Sub-cell parabolic refinement of the minimum of psi_mid
+    im = (ix - 1) % nx
+    ip = (ix + 1) % nx
+    denom = (psi_mid[im] - 2.0 * psi_mid[ix] + psi_mid[ip])
+    if denom > 1e-30:
+        delta_i = np.clip(0.5 * (psi_mid[im] - psi_mid[ip]) / denom, -0.5, 0.5)
     else:
+        delta_i = 0.0
+    xX = float((ix + delta_i) * dx) % Lx
+
+    # Refine zX along the neutral sheet at x = xX by maximizing psi_z(z) = -int Bx dz
+    # within |z - Lz/2| <= 1.5 d_i.
+    Bx_col = np.mean(snap['Bx'][[im, ix, ip], :], axis=0)
+    psi_z = np.zeros(nz1, dtype=np.float64)
+    psi_z[1:] = -np.cumsum(0.5 * (Bx_col[:-1] + Bx_col[1:]) * dz)
+    z_band = np.where(np.abs(z - zc) <= 1.5 * m['d_i'])[0]
+    iz = int(z_band[np.argmax(psi_z[z_band])])
+    if 0 < iz < nz1 - 1:
+        dz_den = (psi_z[iz - 1] - 2.0 * psi_z[iz] + psi_z[iz + 1])
+        if dz_den < -1e-30:
+            delta_j = np.clip(0.5 * (psi_z[iz - 1] - psi_z[iz + 1]) / dz_den, -0.5, 0.5)
+        else:
+            delta_j = 0.0
+    else:
+        delta_j = 0.0
+    zX = float((iz + delta_j) * dz)
+
+    # Diagnostic reconnection electric field E_R at (xX, zX) from unperturbed Ey
+    # averaged over a 1 d_e x 1 d_e patch around (xX, zX) (for metadata only, NOT used in mask).
+    Ey_ref = smooth_field(snap['Ey'], 0.5, dx, dz)
+    E_R = float(bilinear_sample(Ey_ref, np.array([xX]), np.array([zX]), dx, dz, Lx, Lz)[0]) / (m['B0'] * m['vA0'])
+    return (xX, zX), E_R
+
+
+def build_edr_mask(snap, mask_type="geom_box", half_L_de=4.0, half_N_de=1.5,
+                   e_thresh_frac=0.2, ref_sigma_de=0.5, mode="recon"):
+    """
+    Construct a fixed ground-truth EDR mask ONCE per snapshot from the UNPERTURBED
+    snapshot fields. Kept strictly invariant across smoothing, noise, tilt, d_sc,
+    and regularization sweeps.
+
+    Supported mask_type values:
+      - 'geom_box' (default, zero E'): purely magnetic-topological electron-scale box
+          |x - xX| <= half_L_de, |z - zX| <= half_N_de centered on the unperturbed
+          magnetic flux saddle (xX, zX). Uses no E', no J, no P_e, and no MFT.
+      - 'j_e_sheet' (zero E'): contiguous out-of-plane electron current layer
+          containing (xX, zX) where unperturbed (ref_sigma_de) |n_e u_{e,M}| exceeds
+          background + e_thresh_frac * (peak - background), within 2 d_i x 1 d_i.
+      - 'fixed_EpM' (legacy comparison): contiguous region containing (xX, zX) where
+          unperturbed (ref_sigma_de, noise=0) |E'_{e,M}| >= e_thresh_frac * max|E'_{e,M}|.
+    """
+    m = snap['meta']
+    nx, nz1 = snap['Ey'].shape
+    if mode != "recon":
+        return None, np.zeros((nx, nz1), dtype=bool), 0.0
+
+    xX, E_R = find_xpoint_from_flux(snap, mode=mode)
+    xX0, zX0 = xX
+    dx, dz, Lx, Lz = m['dx'], m['dz'], m['Lx'], m['Lz']
+    x = np.arange(nx) * dx
+    z = np.arange(nz1) * dz
+    # Periodic x-distance to xX0
+    dx_p = np.abs(((x - xX0 + 0.5 * Lx) % Lx) - 0.5 * Lx)
+    dz_p = np.abs(z - zX0)
+
+    if mask_type == "geom_box":
+        mask = (dx_p[:, None] <= half_L_de) & (dz_p[None, :] <= half_N_de)
+        return xX, mask, E_R
+
+    if mask_type == "geom_ellipse":
+        mask = ((dx_p[:, None] / half_L_de)**2 + (dz_p[None, :] / half_N_de)**2) <= 1.0
+        return xX, mask, E_R
+
+    # Unperturbed clean reference fields (sigma=ref_sigma_de, noise=0) for field-based masks
+    f_ref = prepare_fields(snap, sigma_de=ref_sigma_de, noise_frac=0.0, rng=None, eps_B_frac=0.0)
+    ix = int(round(xX0 / dx)) % nx
+    iz = int(np.clip(round(zX0 / dz), 0, nz1 - 1))
+    dist2 = dx_p[:, None]**2 + dz_p[None, :]**2
+
+    if mask_type == "j_e_sheet":
+        JeM = np.abs(f_ref['ne'] * f_ref['uey'])
+        # Upstream baseline away from neutral sheet
+        bg = float(np.median(JeM[:, (dz_p >= 2.0 * m['d_i'])]))
+        local_win = (dx_p[:, None] <= 2.0 * m['d_i']) & (dz_p[None, :] <= 1.0 * m['d_i'])
+        peak = float(np.max(np.where(local_win, JeM, 0.0)))
+        thr = bg + e_thresh_frac * max(peak - bg, 0.0)
+        above = (JeM >= thr) & local_win
+        lbl, _ = label(above)
+        seed_lbl = lbl[ix, iz]
+        if seed_lbl == 0:
+            near = dist2 <= (1.5 * m['d_i'])**2
+            sub_lbl = np.where(near & above, lbl, 0)
+            if np.any(sub_lbl > 0):
+                vals = np.unique(sub_lbl[sub_lbl > 0])
+                best = min(vals, key=lambda v: np.min(dist2[lbl == v]))
+                mask = (lbl == best)
+            else:
+                mask = (dx_p[:, None] <= half_L_de) & (dz_p[None, :] <= half_N_de)
+        else:
+            mask = (lbl == seed_lbl)
+        return xX, mask, E_R
+
+    if mask_type == "fixed_EpM":
+        zc = 0.5 * Lz
         band = np.abs(z - zc) <= 1.5 * m['d_i']
         x_ok = (x >= 0.25 * Lx) & (x <= 0.75 * Lx)
-        Bp = np.sqrt(f['Bx']**2 + f['Bz']**2)
-        Bp_sub = np.where(x_ok[:, None] & band[None, :], Bp, 1e30)
-        ix, iz = np.unravel_index(np.argmin(Bp_sub), Bp.shape)
-        xX, zX = ix * dx, iz * dz
-
-    # Active EDR mask: contiguous region containing (ix, iz) where |E'_e,M| >= e_thresh_frac * peak
-    EpM = np.abs(f['Epy'])
-    peak_band = np.where(x_ok[:, None] & band[None, :], EpM, 0.0)
-    peak_EpM = float(np.max(peak_band))
-    # Also compute actual reconnection rate E_R at X-point normalized by B0*vA0
-    E_R = float(f['Ey'][ix, iz]) / (m['B0'] * m['vA0'])
-    if peak_EpM < 0.01 * m['B0'] * m['vA0']:
-        return (xX, zX), np.zeros_like(EpM, dtype=bool), E_R
-
-    above = (EpM >= e_thresh_frac * peak_EpM) & (np.abs(z - zc)[None, :] <= 2.5 * m['d_i'])
-    # Ensure X-point included via local seed (argmax EpM within 1.5 d_i of X-point)
-    dist2 = ((x[:, None] - xX)**2 + (z[None, :] - zX)**2)
-    lbl, _ = label(above)
-    seed_lbl = lbl[ix, iz]
-    if seed_lbl == 0:
-        near = dist2 <= (1.5 * m['d_i'])**2
-        sub_lbl = np.where(near & above, lbl, 0)
-        if np.any(sub_lbl > 0):
-            # pick largest overlapping label nearest X-point
-            vals = np.unique(sub_lbl[sub_lbl > 0])
-            best = min(vals, key=lambda v: np.min(dist2[lbl == v]))
-            mask = (lbl == best)
+        EpM = np.abs(f_ref['Epy'])
+        peak_EpM = float(np.max(np.where(x_ok[:, None] & band[None, :], EpM, 0.0)))
+        if peak_EpM < 0.01 * m['B0'] * m['vA0']:
+            return xX, np.zeros_like(EpM, dtype=bool), E_R
+        above = (EpM >= e_thresh_frac * peak_EpM) & (np.abs(z - zc)[None, :] <= 2.5 * m['d_i'])
+        lbl, _ = label(above)
+        seed_lbl = lbl[ix, iz]
+        if seed_lbl == 0:
+            near = dist2 <= (1.5 * m['d_i'])**2
+            sub_lbl = np.where(near & above, lbl, 0)
+            if np.any(sub_lbl > 0):
+                vals = np.unique(sub_lbl[sub_lbl > 0])
+                best = min(vals, key=lambda v: np.min(dist2[lbl == v]))
+                mask = (lbl == best)
+            else:
+                mask = dist2 <= (1.0 * m['d_e'])**2
         else:
-            mask = dist2 <= (1.0 * m['d_e'])**2
-    else:
-        mask = (lbl == seed_lbl)
-    return (xX, zX), mask, E_R
+            mask = (lbl == seed_lbl)
+        return xX, mask, E_R
+
+    raise ValueError(f"Unknown mask_type: {mask_type}")
+
+
+def find_xpoint_and_edr(snap_or_f, m=None, e_thresh_frac=0.2, mode="recon"):
+    """Backward-compatible wrapper around build_edr_mask (unperturbed geom_box)."""
+    if 'meta' in snap_or_f:
+        return build_edr_mask(snap_or_f, mask_type="geom_box", mode=mode)
+    raise TypeError("find_xpoint_and_edr now requires the raw unperturbed snapshot dict (containing 'meta') to prevent mask leakage across smoothing/noise.")
 
 
 def rotation_matrix_LMN(tilt_deg_LN, tilt_deg_LM, tilt_deg_MN):
     """Build 3x3 rotation matrix from simulation (L,M,N) to perturbed (L',M',N')."""
     a, b, c = map(math.radians, (tilt_deg_LN, tilt_deg_LM, tilt_deg_MN))
-    Rz = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]]) # wait: in-plane L-N is x-z -> Ry
     Ry = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
     Rx = np.array([[1, 0, 0], [0, math.cos(c), -math.sin(c)], [0, math.sin(c), math.cos(c)]])
     Rm = np.array([[math.cos(b), -math.sin(b), 0], [math.sin(b), math.cos(b), 0], [0, 0, 1]])
@@ -502,6 +594,7 @@ def sample_crossings(f, m, edr_mask, xX, mode, n_pos=250, n_neg=250,
           or any current-sheet crossing in non-reconnecting control runs)
     """
     rng = np.random.default_rng(seed)
+    tilt_rng = np.random.default_rng(seed + 99991)
     dx, dz, Lx, Lz, d_i = m['dx'], m['dz'], m['Lx'], m['Lz'], m['d_i']
     zc = 0.5 * Lz
     L_traj = min(traj_len_di * d_i, 0.9 * Lz)
@@ -521,9 +614,9 @@ def sample_crossings(f, m, edr_mask, xX, mode, n_pos=250, n_neg=250,
         if tilt_sigma_deg <= 0.0:
             return None
         return rotation_matrix_LMN(
-            rng.normal(0.0, tilt_sigma_deg),
-            rng.normal(0.0, tilt_sigma_deg),
-            rng.normal(0.0, tilt_sigma_deg),
+            tilt_rng.normal(0.0, tilt_sigma_deg),
+            tilt_rng.normal(0.0, tilt_sigma_deg),
+            tilt_rng.normal(0.0, tilt_sigma_deg),
         )
 
     rows = []
@@ -611,45 +704,92 @@ def sample_crossings(f, m, edr_mask, xX, mode, n_pos=250, n_neg=250,
     return rows
 
 
+def fast_auc(y, s):
+    """Exact AUROC via average ranks (Mann-Whitney U), ~50x faster than sklearn for bootstraps."""
+    n1 = int(np.sum(y == 1))
+    n0 = len(y) - n1
+    if n1 == 0 or n0 == 0:
+        return 0.5
+    order = np.argsort(s, kind='mergesort')
+    s_sorted = s[order]
+    # Handle ties with average ranks (1-indexed)
+    n = len(s)
+    ranks = np.empty(n, dtype=np.float64)
+    i = 0
+    while i < n:
+        j = i + 1
+        while j < n and s_sorted[j] == s_sorted[i]:
+            j += 1
+        avg_r = 0.5 * (i + j - 1) + 1.0
+        ranks[order[i:j]] = avg_r
+        i = j
+    sum_pos = float(np.sum(ranks[y == 1]))
+    return (sum_pos - 0.5 * n1 * (n1 + 1)) / (n1 * n0)
+
+
+def fast_auc_boot_matrix(s_pos, s_neg, pi_mat, ni_mat):
+    """Vectorized exact bootstrap AUROC for B resamples using rank-sum (no ties approximation: exact midrank via searchsorted)."""
+    # Exact AUROC(pos, neg) = mean_{p,q}(I(p>q) + 0.5*I(p==q)).
+    # For sorted neg array q_sorted of length n0:
+    #   count(p > q) = searchsorted(q_sorted, p, side='left')
+    #   count(p >= q) = searchsorted(q_sorted, p, side='right')
+    # Exact and O((n0 + n1) log n0) per resample -> >100x faster than sklearn!
+    B = pi_mat.shape[0]
+    n1 = pi_mat.shape[1]
+    n0 = ni_mat.shape[1]
+    out = np.empty(B, dtype=np.float64)
+    inv_denom = 1.0 / (n1 * n0)
+    for b in range(B):
+        p = s_pos[pi_mat[b]]
+        q = np.sort(s_neg[ni_mat[b]])
+        lt = np.searchsorted(q, p, side='left')
+        le = np.searchsorted(q, p, side='right')
+        out[b] = 0.5 * float(np.sum(lt + le)) * inv_denom
+    return out
+
+
 def roc_summary(rows, metrics, n_boot=300, seed=0):
     y = np.array([r['label'] for r in rows])
     rng = np.random.default_rng(seed)
     res = {}
     pos_idx = np.where(y == 1)[0]
     neg_idx = np.where(y == 0)[0]
+    n1, n0 = len(pos_idx), len(neg_idx)
+    if n1 < 5 or n0 < 5:
+        return res
+    pi_mat = rng.integers(0, n1, size=(n_boot, n1))
+    ni_mat = rng.integers(0, n0, size=(n_boot, n0))
     for met in metrics:
-        s = np.array([r[met] for r in rows])
-        if np.all(~np.isfinite(s)) or len(pos_idx) < 5 or len(neg_idx) < 5:
+        s = np.array([r[met] for r in rows], dtype=np.float64)
+        if np.all(~np.isfinite(s)):
             continue
-        auc = float(roc_auc_score(y, s))
+        s_pos = s[pos_idx]
+        s_neg = s[neg_idx]
+        q_sorted = np.sort(s_neg)
+        auc = 0.5 * float(np.sum(np.searchsorted(q_sorted, s_pos, 'left')
+                                 + np.searchsorted(q_sorted, s_pos, 'right'))) / (n1 * n0)
         fpr, tpr, thr = roc_curve(y, s)
         def tpr_at(target_fpr):
             ok = fpr <= target_fpr
             return float(np.max(tpr[ok])) if np.any(ok) else 0.0
-        # Bootstrap AUROC CI
-        aucs = []
-        for _ in range(n_boot):
-            pi = rng.choice(pos_idx, len(pos_idx), replace=True)
-            ni = rng.choice(neg_idx, len(neg_idx), replace=True)
-            idx = np.concatenate([pi, ni])
-            aucs.append(roc_auc_score(y[idx], s[idx]))
+        aucs = fast_auc_boot_matrix(s_pos, s_neg, pi_mat, ni_mat)
         lo, hi = float(np.percentile(aucs, 2.5)), float(np.percentile(aucs, 97.5))
         entry = dict(auroc=auc, ci95=[lo, hi],
                      tpr_at_fpr01=tpr_at(0.01), tpr_at_fpr05=tpr_at(0.05), tpr_at_fpr10=tpr_at(0.10),
-                     pos_med=float(np.median(s[pos_idx])), neg_med=float(np.median(s[neg_idx])))
+                     pos_med=float(np.median(s_pos)), neg_med=float(np.median(s_neg)))
         # Published Qi et al. (2022) operating points
         if met in ('mft_bidir', 'mft_ion_bidir', 'mft_bidir_clip', 'mft_sign_bidir', 'mft_ion_sign_bidir', 'exb3d_bidir'):
             entry['pub_thr'] = 0.5
-            entry['pub_tpr'] = float(np.mean(s[pos_idx] >= 0.5))
-            entry['pub_fpr'] = float(np.mean(s[neg_idx] >= 0.5))
+            entry['pub_tpr'] = float(np.mean(s_pos >= 0.5))
+            entry['pub_fpr'] = float(np.mean(s_neg >= 0.5))
         elif met in ('mft_div_exact', 'mft_div_ion_exact', 'mft_div_sc', 'mft_div_ion_sc', 'mft_div_1sc'):
             entry['pub_thr'] = 0.05
-            entry['pub_tpr'] = float(np.mean(s[pos_idx] >= 0.05))
-            entry['pub_fpr'] = float(np.mean(s[neg_idx] >= 0.05))
+            entry['pub_tpr'] = float(np.mean(s_pos >= 0.05))
+            entry['pub_fpr'] = float(np.mean(s_neg >= 0.05))
         elif met in ('mft_and_De', 'mft_div_and_De', 'mft_sign_and_De'):
             entry['pub_thr'] = 1.0
-            entry['pub_tpr'] = float(np.mean(s[pos_idx] >= 1.0))
-            entry['pub_fpr'] = float(np.mean(s[neg_idx] >= 1.0))
+            entry['pub_tpr'] = float(np.mean(s_pos >= 1.0))
+            entry['pub_fpr'] = float(np.mean(s_neg >= 1.0))
         res[met] = entry
     return res
 

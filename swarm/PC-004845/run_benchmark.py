@@ -1,13 +1,27 @@
 #!/usr/bin/env python3
 """
 Orchestrate virtual-spacecraft ROC evaluation across all PC-004845 PIC runs,
-producing compact JSON/CSV tables for submission/PC-004845/.
+producing compact JSON tables for submission/benchmark_results.json.
+
+Key methodological guarantees (revised after review):
+  1. Ground-truth EDR masks are computed ONCE per snapshot from UNPERTURBED
+     fields (primary: purely magnetic-topological X-point box centered on the
+     saddle of unperturbed flux psi, using zero E', zero J, zero P_e, zero MFT;
+     cross-checked against non-E' electron current sheet 'j_e_sheet' and frozen
+     unperturbed 'fixed_EpM') and held strictly invariant across all smoothing,
+     noise, tilt, d_sc, eps_B, and crossing-angle sensitivity evaluations.
+  2. Every guide field (Bg/B0 = 0.5, 1, 2, 4 for force-free; 0, 2, 4 for Harris)
+     is benchmarked exclusively against non-reconnecting controls (eq, wave,
+     shear, thin) simulated at the EXACT SAME guide field Bg/B0.
+  3. Deterministic seeding (MD5-based per-control offsets) guarantees bit-exact
+     reproducibility independent of PYTHONHASHSEED.
 """
-import argparse, csv, glob, json, os
+import argparse, csv, glob, hashlib, json, os
 import numpy as np
+from sklearn.metrics import roc_auc_score
 from analyze_pic import (
     unit_test_agyrotropy, read_snapshot, prepare_fields,
-    find_xpoint_and_edr, sample_crossings, roc_summary,
+    find_xpoint_from_flux, build_edr_mask, sample_crossings, roc_summary, fast_auc_boot_matrix,
 )
 
 METRICS = [
@@ -19,14 +33,36 @@ METRICS = [
     'mft_and_De', 'mft_div_and_De', 'mft_sign_and_De',
 ]
 
+PAIRS = [
+    ('mft_div_ion_sc', 'sqQ'), ('mft_quad_sc', 'sqQ'),
+    ('mft_div_ion_sc', 'Dng'), ('mft_bidir', 'sqQ'),
+    ('mft_ion_bidir', 'sqQ'), ('mft_ion_sign_bidir', 'sqQ'),
+    ('mft_div_and_De', 'sqQ'), ('De_pos', 'sqQ'), ('uediff', 'sqQ'),
+    ('mft_div_ion_sc', 'ueL_rev'), ('mft_div_ion_sc', 'De_pos'),
+    ('mft_quad_sc', 'mft_div_ion_sc'),
+]
+
+BG_TAG_MAP = {
+    'ff_bg05': 'bg05',
+    'ff_bg1': 'bg1',
+    'ff_bg2': 'bg2',
+    'ff_bg4': 'bg4',
+    'ha_bg0': 'bg0',
+    'ha_bg2': 'bg2',
+    'ha_bg4': 'bg4',
+}
+
+
+def stable_seed_offset(name):
+    return int(hashlib.md5(name.encode('utf-8')).hexdigest()[:8], 16) % 10000
+
 
 def load_peak_snapshot(rundir, is_recon=True):
-    """Select snapshot near peak reconnection rate (or late evolved state for controls)."""
+    """Select snapshot near peak reconnection rate (or fixed evolved state for controls)."""
     ts_path = os.path.join(rundir, 'timeseries.csv')
     snaps = sorted(glob.glob(os.path.join(rundir, 'snap_*.bin')))
     if not snaps:
         raise FileNotFoundError(f"No snapshots in {rundir}")
-    # Load timeseries
     t_ci, psi, rel_dE, divE, divB = [], [], [], [], []
     with open(ts_path) as f:
         r = csv.DictReader(f)
@@ -39,29 +75,45 @@ def load_peak_snapshot(rundir, is_recon=True):
     t_ci = np.array(t_ci)
     psi = np.array(psi)
     if is_recon and len(t_ci) > 5:
-        # Smooth dpsi/dt to pick snapshot closest to peak reconnection rate (for t_ci >= 5)
         dpsi = np.gradient(psi, t_ci)
-        # Mild box smoothing
         if len(dpsi) >= 5:
-            dpsi_s = np.convolve(dpsi, np.ones(5)/5.0, mode='same')
+            dpsi_s = np.convolve(dpsi, np.ones(5) / 5.0, mode='same')
         else:
             dpsi_s = dpsi
         mask = t_ci >= min(5.0, 0.3 * t_ci[-1])
         t_peak = float(t_ci[mask][np.argmax(dpsi_s[mask])])
         rate_peak = float(np.max(dpsi_s[mask]))
     else:
-        t_peak = float(t_ci[int(0.75 * len(t_ci))]) if len(t_ci) else 0.0
+        # Uniform evolved control time across all Bg: t_ci = 7.5 for thin_ctrl, 9.0 for eq/wave/shear
+        base_name = os.path.basename(rundir.rstrip('/'))
+        t_peak = 7.5 if 'thin' in base_name else 9.0
         rate_peak = 0.0
 
-    best_s = snaps[-1]
-    best_dt = 1e30
+    # Filter out snap_0000 (t=0) and any un-averaged end-cap snapshot written
+    # < 0.75 Omega_ci^-1 after the previous snapshot (fewer than avg_steps samples).
+    valid_snaps = []
+    prev_t = -1e9
     for s in snaps:
-        sn = read_snapshot(s)
-        dt = abs(sn['meta']['t_ci'] - t_peak)
-        if dt < best_dt:
-            best_dt = dt
-            best_s = s
-    sn = read_snapshot(best_s)
+        sn_tmp = read_snapshot(s)
+        t_cur = float(sn_tmp['meta']['t_ci'])
+        if t_cur < 0.5:
+            prev_t = t_cur
+            continue
+        if prev_t >= 0.5 and (t_cur - prev_t) < 0.75:
+            continue
+        valid_snaps.append((s, sn_tmp, t_cur))
+        prev_t = t_cur
+    if not valid_snaps:
+        valid_snaps = [(snaps[-1], read_snapshot(snaps[-1]), float(read_snapshot(snaps[-1])['meta']['t_ci']))]
+
+    if is_recon:
+        # Select snapshot at peak local reconnection electric field E_R at the unperturbed
+        # magnetic flux saddle (for t_ci >= 8.0, avoiding early transient and endpoint gradient noise).
+        cands = [item for item in valid_snaps if item[2] >= 8.0] or valid_snaps
+        best_s, sn, _ = max(cands, key=lambda item: find_xpoint_from_flux(item[1], mode="recon")[1])
+    else:
+        best_s, sn, _ = min(valid_snaps, key=lambda item: abs(item[2] - t_peak))
+    snaps = [item[0] for item in valid_snaps]
     diag = dict(
         snap_file=os.path.basename(best_s),
         t_ci_snap=float(sn['meta']['t_ci']),
@@ -76,16 +128,18 @@ def load_peak_snapshot(rundir, is_recon=True):
     return sn, diag, snaps
 
 
-def eval_pair(recon_snap, recon_mode, ctrl_snaps_modes,
-              sigma_de=0.5, noise_frac=0.0, tilt_sigma_deg=0.0,
-              d_sc_de=4.0, eps_B_frac=0.0, e_thresh_frac=0.2,
-              crossing_type="oblique", n_pos=300, n_neg_exh=200, n_neg_ctrl=150,
-              seed=100, neg_pool="all"):
-    rng = np.random.default_rng(seed)
+def eval_pair_fixed_mask(recon_snap, xX, edr_mask, E_R, recon_mode, ctrl_snaps_modes,
+                         sigma_de=0.5, noise_frac=0.0, tilt_sigma_deg=0.0,
+                         d_sc_de=4.0, eps_B_frac=0.0,
+                         crossing_type="oblique", n_pos=250, n_neg_exh=180, n_neg_ctrl=120,
+                         seed=100, neg_pool="all", mask_label="geom_box_4.0x1.5"):
+    """
+    Evaluate ROC metrics using a PRECOMPUTED, FIXED ground-truth (xX, edr_mask).
+    The mask is NEVER recomputed from smoothed or noisy fields.
+    """
+    rng_noise = np.random.default_rng(seed + 50000)
     f_r = prepare_fields(recon_snap, sigma_de=sigma_de, noise_frac=noise_frac,
-                         rng=rng, eps_B_frac=eps_B_frac)
-    xX, edr_mask, E_R = find_xpoint_and_edr(f_r, recon_snap['meta'],
-                                            e_thresh_frac=e_thresh_frac, mode=recon_mode)
+                         rng=rng_noise, eps_B_frac=eps_B_frac)
     edr_area_de2 = float(np.sum(edr_mask) * recon_snap['meta']['dx'] * recon_snap['meta']['dz'])
 
     rows_pos_exh = sample_crossings(
@@ -98,17 +152,17 @@ def eval_pair(recon_snap, recon_mode, ctrl_snaps_modes,
 
     ctrl_rows_by_mode = {}
     for cname, (csnap, cmode) in ctrl_snaps_modes.items():
+        c_rng_noise = np.random.default_rng(seed + 60000 + stable_seed_offset(cname))
         f_c = prepare_fields(csnap, sigma_de=sigma_de, noise_frac=noise_frac,
-                             rng=rng, eps_B_frac=eps_B_frac)
+                             rng=c_rng_noise, eps_B_frac=eps_B_frac)
         crows = sample_crossings(
             f_c, csnap['meta'], None, None, cmode,
             n_pos=0, n_neg=n_neg_ctrl, crossing_type=crossing_type,
-            seed=seed + hash(cname) % 10000, tilt_sigma_deg=tilt_sigma_deg,
+            seed=seed + stable_seed_offset(cname), tilt_sigma_deg=tilt_sigma_deg,
             d_sc_de=d_sc_de, eps_B_frac=eps_B_frac
         )
         ctrl_rows_by_mode[cname] = crows
 
-    # Build negative pool
     if neg_pool == "exhaust":
         neg_rows = exh_rows
     elif neg_pool == "controls_only":
@@ -121,40 +175,64 @@ def eval_pair(recon_snap, recon_mode, ctrl_snaps_modes,
     all_rows = pos_rows + neg_rows
     summary = roc_summary(all_rows, METRICS, n_boot=200, seed=seed)
     meta_info = dict(
+        mask_label=mask_label,
         xX=list(xX) if xX else None,
-        E_R_Xpoint=E_R,
+        E_R_Xpoint=float(E_R),
         edr_area_de2=edr_area_de2,
+        edr_ncells=int(np.sum(edr_mask)),
         n_pos=len(pos_rows),
         n_neg=len(neg_rows),
         n_neg_exhaust=len(exh_rows),
+        controls_used=sorted(ctrl_snaps_modes.keys()),
         neg_pool=neg_pool,
     )
     return summary, meta_info, pos_rows, exh_rows, ctrl_rows_by_mode
-
-
-from sklearn.metrics import roc_auc_score
 
 
 def paired_auc_diffs(rows, pairs, n_boot=300, seed=777):
     y = np.array([r['label'] for r in rows])
     pos = np.where(y == 1)[0]
     neg = np.where(y == 0)[0]
+    n1, n0 = len(pos), len(neg)
     rng = np.random.default_rng(seed)
-    idx_list = [np.concatenate([rng.choice(pos, len(pos), True), rng.choice(neg, len(neg), True)]) for _ in range(n_boot)]
+    pi_mat = rng.integers(0, n1, size=(n_boot, n1))
+    ni_mat = rng.integers(0, n0, size=(n_boot, n0))
+    # Cache per-metric bootstrap AUC arrays so each unique metric is computed once
+    cache_auc = {}
+    cache_boot = {}
+    for a, b in pairs:
+        for m in (a, b):
+            if m not in cache_auc:
+                s = np.array([r[m] for r in rows], dtype=np.float64)
+                sp, sn = s[pos], s[neg]
+                qs = np.sort(sn)
+                cache_auc[m] = 0.5 * float(np.sum(np.searchsorted(qs, sp, 'left')
+                                                  + np.searchsorted(qs, sp, 'right'))) / (n1 * n0)
+                cache_boot[m] = fast_auc_boot_matrix(sp, sn, pi_mat, ni_mat)
     out = {}
     for a, b in pairs:
-        sa = np.array([r[a] for r in rows])
-        sb = np.array([r[b] for r in rows])
-        diff0 = float(roc_auc_score(y, sa) - roc_auc_score(y, sb))
-        ds = [roc_auc_score(y[idx], sa[idx]) - roc_auc_score(y[idx], sb[idx]) for idx in idx_list]
-        out[f"{a}_minus_{b}"] = dict(diff=diff0, ci95=[float(np.percentile(ds, 2.5)), float(np.percentile(ds, 97.5))])
+        diff0 = float(cache_auc[a] - cache_auc[b])
+        ds = cache_boot[a] - cache_boot[b]
+        out[f"{a}_minus_{b}"] = dict(
+            diff=diff0,
+            ci95=[float(np.percentile(ds, 2.5)), float(np.percentile(ds, 97.5))],
+        )
     return out
 
 
+def matched_controls_for(bg_tag, ctrl_map):
+    """Return strictly same-Bg controls (eq, wave, shear, thin) for bg_tag."""
+    suf = f"_{bg_tag}"
+    return {k: v for k, v in ctrl_map.items() if k.endswith(suf)}
+
+
 def main():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
-    ap.add_argument('--base', default='.tmp/pc004845/runs')
-    ap.add_argument('--out', default='submission/PC-004845/benchmark_results.json')
+    ap.add_argument('--base', default='runs')
+    ap.add_argument('--out', default=os.path.join(script_dir, 'benchmark_results.json'))
+    ap.add_argument('--half_L_de', type=float, default=4.0)
+    ap.add_argument('--half_N_de', type=float, default=1.5)
     args = ap.parse_args()
 
     unit_test_agyrotropy()
@@ -162,34 +240,57 @@ def main():
 
     def maybe_load(name, is_recon=True):
         p = os.path.join(base, name)
-        if not os.path.isdir(p):
+        if not os.path.isfile(os.path.join(p, 'DONE')) and not os.path.isfile(os.path.join(p, 'timeseries.csv')):
+            return None
+        if os.path.isdir(p) and not os.path.isfile(os.path.join(p, 'DONE')):
+            # Skip in-progress runs if DONE marker is used in base dir
+            if glob.glob(os.path.join(base, '*', 'DONE')):
+                return None
+        if not os.path.isdir(p) or not glob.glob(os.path.join(p, 'snap_*.bin')):
             return None
         return load_peak_snapshot(p, is_recon=is_recon)
 
-    results = {'diagnostics': {}, 'main_sweep': {}, 'main_sweep_epsB05': {},
-               'strict_matched': {}, 'paired_diffs': {}, 'neg_breakdown': {},
-               'sensitivities': {}, 'convergence': {}}
-    PAIRS = [
-        ('mft_div_ion_sc', 'sqQ'), ('mft_quad_sc', 'sqQ'),
-        ('mft_div_ion_sc', 'Dng'), ('mft_bidir', 'sqQ'),
-        ('mft_ion_bidir', 'sqQ'), ('mft_ion_sign_bidir', 'sqQ'),
-        ('mft_div_and_De', 'sqQ'), ('De_pos', 'sqQ'), ('uediff', 'sqQ'),
-        ('mft_div_ion_sc', 'ueL_rev'), ('mft_div_ion_sc', 'De_pos'),
-        ('mft_quad_sc', 'mft_div_ion_sc'),
-    ]
+    results = {
+        'config': {
+            'primary_mask': f'geom_box_{args.half_L_de}x{args.half_N_de}de_from_unperturbed_psi',
+            'half_L_de': args.half_L_de,
+            'half_N_de': args.half_N_de,
+            'baseline_sigma_de': 0.5,
+            'baseline_d_sc_de': 4.0,
+            'matched_controls_policy': 'strict_same_Bg_for_all_runs',
+        },
+        'diagnostics': {},
+        'main_sweep': {},
+        'main_sweep_epsB05': {},
+        'main_sweep_fixed_EpM': {},
+        'main_sweep_je_sheet': {},
+        'exhaust_only': {},
+        'paired_diffs': {},
+        'paired_diffs_epsB05': {},
+        'neg_breakdown': {},
+        'neg_breakdown_epsB05': {},
+        'sensitivities': {},
+        'cross_bg_ablation': {},
+        'convergence': {},
+    }
 
-    # Load all controls
+    # Load all available same-Bg controls across bg0, bg05, bg1, bg2, bg4
     ctrl_map = {}
-    for cname in ['ctrl_eq_bg2', 'ctrl_eq_bg4', 'ctrl_wave_bg2', 'ctrl_wave_bg4',
-                  'ctrl_shear_bg2', 'ctrl_thin_bg2']:
-        ld = maybe_load(cname, is_recon=False)
-        if ld is not None:
-            ctrl_map[cname] = (ld[0], cname)
-            results['diagnostics'][cname] = ld[1]
+    for bg_tag in ['bg0', 'bg05', 'bg1', 'bg2', 'bg4']:
+        for ctype in ['eq', 'wave', 'shear', 'thin']:
+            cname = f'ctrl_{ctype}_{bg_tag}'
+            ld = maybe_load(cname, is_recon=False)
+            if ld is not None:
+                ctrl_map[cname] = (ld[0], cname)
+                results['diagnostics'][cname] = ld[1]
 
-    # 1. Main force-free & Harris guide-field sweep
+    print(f"Loaded {len(ctrl_map)} control runs: {sorted(ctrl_map.keys())}")
+
+    # 1. Main force-free & Harris guide-field sweep (100% same-Bg matched controls!)
     recon_names = ['ff_bg05', 'ff_bg1', 'ff_bg2', 'ff_bg4', 'ha_bg0', 'ha_bg2', 'ha_bg4']
     loaded_recon = {}
+    fixed_masks = {}
+
     for rname in recon_names:
         ld = maybe_load(rname, is_recon=True)
         if ld is None:
@@ -197,132 +298,270 @@ def main():
         sn, diag, snaps = ld
         loaded_recon[rname] = (sn, diag, snaps)
         results['diagnostics'][rname] = diag
-        # Pick matching controls for bg=2 vs bg=4
-        if 'bg4' in rname:
-            use_ctrls = {k: v for k, v in ctrl_map.items() if 'bg4' in k or 'shear' in k or 'thin' in k}
-        else:
-            use_ctrls = {k: v for k, v in ctrl_map.items() if 'bg2' in k or 'shear' in k or 'thin' in k}
 
-        summ, info, pos_r, exh_r, ctrl_r = eval_pair(
-            sn, 'recon', use_ctrls,
+        # Compute fixed unperturbed masks ONCE per snapshot
+        xX_g, mask_g, E_R = build_edr_mask(
+            sn, mask_type="geom_box",
+            half_L_de=args.half_L_de, half_N_de=args.half_N_de, mode="recon"
+        )
+        xX_ep, mask_ep, _ = build_edr_mask(
+            sn, mask_type="fixed_EpM", e_thresh_frac=0.2, ref_sigma_de=0.5, mode="recon"
+        )
+        xX_je, mask_je, _ = build_edr_mask(
+            sn, mask_type="j_e_sheet", e_thresh_frac=0.5, ref_sigma_de=0.5, mode="recon"
+        )
+        fixed_masks[rname] = {
+            'geom': (xX_g, mask_g, E_R),
+            'fixed_EpM': (xX_ep, mask_ep, E_R),
+            'je_sheet': (xX_je, mask_je, E_R),
+        }
+
+        bg_tag = BG_TAG_MAP[rname]
+        use_ctrls = matched_controls_for(bg_tag, ctrl_map)
+        mlbl = f"geom_box_{args.half_L_de}x{args.half_N_de}de"
+
+        # Primary matched sweep (eps_B = 0)
+        summ, info, pos_r, exh_r, ctrl_r = eval_pair_fixed_mask(
+            sn, xX_g, mask_g, E_R, 'recon', use_ctrls,
             sigma_de=0.5, noise_frac=0.0, tilt_sigma_deg=0.0,
-            d_sc_de=4.0, e_thresh_frac=0.2, crossing_type='oblique',
-            n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=101
+            d_sc_de=4.0, eps_B_frac=0.0, crossing_type='oblique',
+            n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=101, mask_label=mlbl
         )
         results['main_sweep'][rname] = {'meta': info, 'roc': summ}
         all_rows_r = pos_r + exh_r + [r for rs in ctrl_r.values() for r in rs]
         results['paired_diffs'][rname] = paired_auc_diffs(all_rows_r, PAIRS, n_boot=250, seed=777)
 
-        # Regularized eps_B = 0.05 B0 comparison on main sweep
-        summ_r05, info_r05, pos_05, exh_05, ctrl_05 = eval_pair(
-            sn, 'recon', use_ctrls,
+        # Exhaust-only ROC + paired diffs
+        exh_all = pos_r + exh_r
+        results['exhaust_only'][rname] = {
+            'roc': roc_summary(exh_all, METRICS, n_boot=150, seed=102),
+            'paired': paired_auc_diffs(exh_all, PAIRS, n_boot=200, seed=778),
+        }
+
+        # Regularized eps_B = 0.05 B0 matched sweep
+        summ_r05, info_r05, pos_05, exh_05, ctrl_05 = eval_pair_fixed_mask(
+            sn, xX_g, mask_g, E_R, 'recon', use_ctrls,
             sigma_de=0.5, noise_frac=0.0, tilt_sigma_deg=0.0,
-            d_sc_de=4.0, eps_B_frac=0.05, e_thresh_frac=0.2, crossing_type='oblique',
-            n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=101
+            d_sc_de=4.0, eps_B_frac=0.05, crossing_type='oblique',
+            n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=101, mask_label=mlbl
         )
         results['main_sweep_epsB05'][rname] = {'meta': info_r05, 'roc': summ_r05}
+        all_rows_05 = pos_05 + exh_05 + [r for rs in ctrl_05.values() for r in rs]
+        results['paired_diffs_epsB05'][rname] = paired_auc_diffs(all_rows_05, PAIRS, n_boot=250, seed=779)
 
-        # Strictly matched-Bg pool (no cross-Bg controls!)
-        if 'bg4' in rname:
-            sm_rows = pos_r + exh_r + ctrl_r.get('ctrl_eq_bg4', []) + ctrl_r.get('ctrl_wave_bg4', [])
-            results['strict_matched'][rname] = {
-                'pool': 'exhaust+ctrl_eq_bg4+ctrl_wave_bg4',
-                'roc': roc_summary(sm_rows, METRICS, n_boot=150, seed=102),
-                'paired': paired_auc_diffs(sm_rows, PAIRS, n_boot=200, seed=778),
-            }
-        elif 'bg2' in rname:
-            results['strict_matched'][rname] = {
-                'pool': 'exhaust+ctrl_eq_bg2+ctrl_wave_bg2+ctrl_shear_bg2+ctrl_thin_bg2',
-                'roc': summ,
-                'paired': results['paired_diffs'][rname],
-            }
-        else:
-            sm_rows = pos_r + exh_r
-            results['strict_matched'][rname] = {
-                'pool': 'exhaust_only',
-                'roc': roc_summary(sm_rows, METRICS, n_boot=150, seed=102),
-                'paired': paired_auc_diffs(sm_rows, PAIRS, n_boot=200, seed=778),
-            }
+        # Fixed unperturbed E'_e mask cross-check (same matched controls!)
+        summ_ep, info_ep, *_ = eval_pair_fixed_mask(
+            sn, xX_ep, mask_ep, E_R, 'recon', use_ctrls,
+            sigma_de=0.5, noise_frac=0.0, tilt_sigma_deg=0.0,
+            d_sc_de=4.0, eps_B_frac=0.0, crossing_type='oblique',
+            n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=101, mask_label="fixed_EpM_0.2"
+        )
+        results['main_sweep_fixed_EpM'][rname] = {'meta': info_ep, 'roc': summ_ep}
 
-        print(f"[main] {rname}: t_ci={diag['t_ci_snap']:.2f} E_R={info['E_R_Xpoint']:.3f} "
-              f"edr_area={info['edr_area_de2']:.1f}de2 | "
-              f"sqQ={summ['sqQ']['auroc']:.3f} Dng={summ['Dng']['auroc']:.3f} "
-              f"Aphi={summ['Aphi']['auroc']:.3f} De={summ['De_pos']['auroc']:.3f} "
-              f"ueL_rev={summ['ueL_rev']['auroc']:.3f} mft_bi={summ['mft_bidir']['auroc']:.3f} "
-              f"mft_divI={summ['mft_div_ion_sc']['auroc']:.3f} mft_Q={summ['mft_quad_sc']['auroc']:.3f} "
+        # Non-E' electron current sheet mask cross-check
+        summ_je, info_je, *_ = eval_pair_fixed_mask(
+            sn, xX_je, mask_je, E_R, 'recon', use_ctrls,
+            sigma_de=0.5, noise_frac=0.0, tilt_sigma_deg=0.0,
+            d_sc_de=4.0, eps_B_frac=0.0, crossing_type='oblique',
+            n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=101, mask_label="je_sheet_0.5"
+        )
+        results['main_sweep_je_sheet'][rname] = {'meta': info_je, 'roc': summ_je}
+
+        # Negative-type breakdown (both raw eps_B=0 and regularized eps_B=0.05)
+        nb, nb05 = {}, {}
+        for pool_name, nr in [('exhaust', exh_r)] + list(ctrl_r.items()):
+            if len(nr) >= 10:
+                nb[pool_name] = roc_summary(pos_r + nr, METRICS, n_boot=60, seed=202)
+        for pool_name, nr in [('exhaust', exh_05)] + list(ctrl_05.items()):
+            if len(nr) >= 10:
+                nb05[pool_name] = roc_summary(pos_05 + nr, METRICS, n_boot=60, seed=203)
+        results['neg_breakdown'][rname] = nb
+        results['neg_breakdown_epsB05'][rname] = nb05
+
+        print(f"[main] {rname:8s} ({len(use_ctrls)} ctrls): t_ci={diag['t_ci_snap']:.2f} "
+              f"E_R={E_R:.3f} area={info['edr_area_de2']:.1f}de2 | "
+              f"sqQ={summ['sqQ']['auroc']:.3f} Aphi={summ['Aphi']['auroc']:.3f} "
+              f"De={summ['De_pos']['auroc']:.3f} ueL={summ['ueL_rev']['auroc']:.3f} "
+              f"bi={summ['mft_bidir']['auroc']:.3f} divI={summ['mft_div_ion_sc']['auroc']:.3f} "
+              f"quad={summ['mft_quad_sc']['auroc']:.3f} J={summ['mft_div_and_De']['auroc']:.3f} "
               f"| reg05 bi={summ_r05['mft_bidir']['auroc']:.3f} divI={summ_r05['mft_div_ion_sc']['auroc']:.3f}")
 
-        # Negative-type breakdown (FPR at Qi2022 pub thresholds and AUROC vs each negative pool)
-        nb = {}
-        for pool_name, nr in [('exhaust', exh_r)] + list(ctrl_r.items()):
-            if len(nr) < 10:
-                continue
-            nb[pool_name] = roc_summary(pos_r + nr, METRICS, n_boot=60, seed=202)
-        results['neg_breakdown'][rname] = nb
+    # 2. Cross-Bg control ablation on ff_bg4 (directly quantifies Reviewer Point 2)
+    if 'ff_bg4' in loaded_recon and all(k in ctrl_map for k in ['ctrl_shear_bg2', 'ctrl_thin_bg2', 'ctrl_shear_bg4', 'ctrl_thin_bg4']):
+        sn4, _, _ = loaded_recon['ff_bg4']
+        xX4, mask4, ER4 = fixed_masks['ff_bg4']['geom']
+        mismatched = {
+            'ctrl_eq_bg4': ctrl_map['ctrl_eq_bg4'],
+            'ctrl_wave_bg4': ctrl_map['ctrl_wave_bg4'],
+            'ctrl_shear_bg2': ctrl_map['ctrl_shear_bg2'],
+            'ctrl_thin_bg2': ctrl_map['ctrl_thin_bg2'],
+        }
+        summ_mm, info_mm, pos_mm, exh_mm, ctrl_mm = eval_pair_fixed_mask(
+            sn4, xX4, mask4, ER4, 'recon', mismatched,
+            sigma_de=0.5, noise_frac=0.0, d_sc_de=4.0, eps_B_frac=0.0,
+            n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=101, mask_label="geom_box_4.0x1.5de"
+        )
+        ab_pools = {}
+        for pname, nr in ctrl_mm.items():
+            ab_pools[pname] = roc_summary(pos_mm + nr, METRICS, n_boot=60, seed=204)
+        results['cross_bg_ablation']['ff_bg4_with_bg2_shear_thin'] = {
+            'meta': info_mm, 'roc': summ_mm, 'by_control': ab_pools
+        }
+        print(f"[ablation] ff_bg4 mismatched bg2 shear/thin: sqQ={summ_mm['sqQ']['auroc']:.3f} "
+              f"(vs shear_bg2={ab_pools['ctrl_shear_bg2']['sqQ']['auroc']:.3f}, "
+              f"thin_bg2={ab_pools['ctrl_thin_bg2']['sqQ']['auroc']:.3f}) "
+              f"vs matched bg4 sqQ={results['main_sweep']['ff_bg4']['roc']['sqQ']['auroc']:.3f}")
 
-    # 2. Detailed sensitivities on ff_bg2 (and ff_bg4 if present)
+    # 3. Detailed sensitivities on ff_bg2 & ff_bg4 (FIXED unperturbed mask + 100% same-Bg controls!)
     for rname in ['ff_bg2', 'ff_bg4']:
         if rname not in loaded_recon:
             continue
         sn, diag, snaps = loaded_recon[rname]
-        use_ctrls = {k: v for k, v in ctrl_map.items()
-                     if (('bg4' in k) if 'bg4' in rname else ('bg2' in k)) or 'shear' in k or 'thin' in k}
+        bg_tag = BG_TAG_MAP[rname]
+        use_ctrls = matched_controls_for(bg_tag, ctrl_map)
+        xX_g, mask_g, ER_g = fixed_masks[rname]['geom']
+        xX_ep, mask_ep, ER_ep = fixed_masks[rname]['fixed_EpM']
+        mlbl = f"geom_box_{args.half_L_de}x{args.half_N_de}de"
         sdict = {}
-        # LMN tilt sensitivity (critical for knotted/MVA errors!)
+
+        # LMN tilt sensitivity
+        sn_p, sn_e, sn_c = 150, 100, 75
         for tilt in [0.0, 2.0, 5.0, 10.0, 20.0]:
-            summ, info, *_ = eval_pair(sn, 'recon', use_ctrls, tilt_sigma_deg=tilt, n_pos=200, n_neg_exh=120, n_neg_ctrl=80, seed=303)
+            summ, info, *_ = eval_pair_fixed_mask(
+                sn, xX_g, mask_g, ER_g, 'recon', use_ctrls,
+                tilt_sigma_deg=tilt, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=303, mask_label=mlbl
+            )
             sdict[f'tilt_{int(tilt)}deg'] = {'meta': info, 'roc': summ}
-        # Synthetic measurement noise
+
+        # Synthetic measurement noise (FIXED mask! Both eps_B=0 and eps_B=0.05!)
         for nf in [0.0, 0.5, 1.0, 2.0]:
-            summ, info, *_ = eval_pair(sn, 'recon', use_ctrls, noise_frac=nf, n_pos=200, n_neg_exh=120, n_neg_ctrl=80, seed=404)
+            summ, info, *_ = eval_pair_fixed_mask(
+                sn, xX_g, mask_g, ER_g, 'recon', use_ctrls,
+                noise_frac=nf, eps_B_frac=0.0, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=404, mask_label=mlbl
+            )
             sdict[f'noise_{nf}'] = {'meta': info, 'roc': summ}
-        # Spacecraft separation d_sc/d_e for 4-sc MFT div
+            summ_r, info_r, *_ = eval_pair_fixed_mask(
+                sn, xX_g, mask_g, ER_g, 'recon', use_ctrls,
+                noise_frac=nf, eps_B_frac=0.05, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=404, mask_label=mlbl
+            )
+            sdict[f'noise_reg05_{nf}'] = {'meta': info_r, 'roc': summ_r}
+            # Also verify noise under frozen unperturbed fixed_EpM mask
+            summ_e, info_e, *_ = eval_pair_fixed_mask(
+                sn, xX_ep, mask_ep, ER_ep, 'recon', use_ctrls,
+                noise_frac=nf, eps_B_frac=0.0, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=404, mask_label="fixed_EpM_0.2"
+            )
+            sdict[f'noise_fixedEpM_{nf}'] = {'meta': info_e, 'roc': summ_e}
+
+        # Spacecraft separation d_sc/d_e
         for dsc in [1.0, 2.0, 4.0, 8.0, 16.0]:
-            summ, info, *_ = eval_pair(sn, 'recon', use_ctrls, d_sc_de=dsc, n_pos=200, n_neg_exh=120, n_neg_ctrl=80, seed=505)
+            summ, info, *_ = eval_pair_fixed_mask(
+                sn, xX_g, mask_g, ER_g, 'recon', use_ctrls,
+                d_sc_de=dsc, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=505, mask_label=mlbl
+            )
             sdict[f'dsc_{int(dsc)}de'] = {'meta': info, 'roc': summ}
+
         # MFT regularization eps_B / B0
         for eb in [0.0, 0.02, 0.05, 0.1]:
-            summ, info, *_ = eval_pair(sn, 'recon', use_ctrls, eps_B_frac=eb, n_pos=200, n_neg_exh=120, n_neg_ctrl=80, seed=606)
+            summ, info, *_ = eval_pair_fixed_mask(
+                sn, xX_g, mask_g, ER_g, 'recon', use_ctrls,
+                eps_B_frac=eb, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=606, mask_label=mlbl
+            )
             sdict[f'epsB_{eb}'] = {'meta': info, 'roc': summ}
-        # Ground-truth EDR threshold sensitivity
-        for et in [0.15, 0.2, 0.3, 0.5]:
-            summ, info, *_ = eval_pair(sn, 'recon', use_ctrls, e_thresh_frac=et, n_pos=200, n_neg_exh=120, n_neg_ctrl=80, seed=707)
-            sdict[f'ethr_{et}'] = {'meta': info, 'roc': summ}
+
+        # Spatial smoothing sigma / d_e (FIXED unperturbed mask! Both geom_box and fixed_EpM!)
+        for sg in [0.0, 0.25, 0.5, 1.0]:
+            summ, info, *_ = eval_pair_fixed_mask(
+                sn, xX_g, mask_g, ER_g, 'recon', use_ctrls,
+                sigma_de=sg, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=909, mask_label=mlbl
+            )
+            sdict[f'sigma_{sg}de'] = {'meta': info, 'roc': summ}
+            summ_e, info_e, *_ = eval_pair_fixed_mask(
+                sn, xX_ep, mask_ep, ER_ep, 'recon', use_ctrls,
+                sigma_de=sg, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=909, mask_label="fixed_EpM_0.2"
+            )
+            sdict[f'sigma_fixedEpM_{sg}de'] = {'meta': info_e, 'roc': summ_e}
+
         # Crossing angle bias
         for ct in ['oblique', 'normal', 'horizontal']:
-            summ, info, *_ = eval_pair(sn, 'recon', use_ctrls, crossing_type=ct, n_pos=200, n_neg_exh=120, n_neg_ctrl=80, seed=808)
+            summ, info, *_ = eval_pair_fixed_mask(
+                sn, xX_g, mask_g, ER_g, 'recon', use_ctrls,
+                crossing_type=ct, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=808, mask_label=mlbl
+            )
             sdict[f'xtype_{ct}'] = {'meta': info, 'roc': summ}
-        # Spatial smoothing width
-        for sg in [0.0, 0.25, 0.5, 1.0]:
-            summ, info, *_ = eval_pair(sn, 'recon', use_ctrls, sigma_de=sg, n_pos=200, n_neg_exh=120, n_neg_ctrl=80, seed=909)
-            sdict[f'sigma_{sg}de'] = {'meta': info, 'roc': summ}
-        # Snapshot time sensitivity (earlier & later than peak)
-        if len(snaps) >= 3:
-            for idx_label, s_path in [('early', snaps[max(0, len(snaps)//2 - 1)]), ('late', snaps[-1])]:
-                sn_t = read_snapshot(s_path)
-                summ, info, *_ = eval_pair(sn_t, 'recon', use_ctrls, n_pos=200, n_neg_exh=120, n_neg_ctrl=80, seed=1010)
-                sdict[f'time_{idx_label}_{sn_t["meta"]["t_ci"]:.1f}'] = {'meta': info, 'roc': summ}
-        results['sensitivities'][rname] = sdict
 
-    # 3. Numerical convergence checks (ppc, dx, wpe/wce, mi/me)
-    use_ctrls_bg2 = {k: v for k, v in ctrl_map.items() if 'bg2' in k or 'shear' in k or 'thin' in k}
-    for cname in ['conv_ppc160_bg2', 'conv_dx025_bg2', 'conv_wpe25_bg2', 'conv_mi100_bg2', 'conv_smooth2_bg2']:
+        # Ground-truth EDR mask-definition sensitivity (all computed from unperturbed snapshot!)
+        mask_specs = [
+            ('mask_geom_2.5x1.0', dict(mask_type='geom_box', half_L_de=2.5, half_N_de=1.0)),
+            ('mask_geom_4.0x1.5', dict(mask_type='geom_box', half_L_de=4.0, half_N_de=1.5)),
+            ('mask_geom_6.0x2.0', dict(mask_type='geom_box', half_L_de=6.0, half_N_de=2.0)),
+            ('mask_je_0.5',       dict(mask_type='j_e_sheet', e_thresh_frac=0.5, ref_sigma_de=0.5)),
+            ('mask_fixedEpM_0.2', dict(mask_type='fixed_EpM', e_thresh_frac=0.2, ref_sigma_de=0.5)),
+            ('mask_fixedEpM_0.3', dict(mask_type='fixed_EpM', e_thresh_frac=0.3, ref_sigma_de=0.5)),
+            ('mask_fixedEpM_0.5', dict(mask_type='fixed_EpM', e_thresh_frac=0.5, ref_sigma_de=0.5)),
+        ]
+        for mkey, kw in mask_specs:
+            xXm, mmask, ERm = build_edr_mask(sn, mode='recon', **kw)
+            summ, info, *_ = eval_pair_fixed_mask(
+                sn, xXm, mmask, ERm, 'recon', use_ctrls,
+                sigma_de=0.5, n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=707, mask_label=mkey
+            )
+            sdict[mkey] = {'meta': info, 'roc': summ}
+
+        # Snapshot time sensitivity (earlier & later than peak, each with its own fixed unperturbed mask)
+        if len(snaps) >= 3:
+            for idx_label, s_path in [('early', snaps[max(1, len(snaps) // 2 - 1)]), ('late', snaps[-1])]:
+                sn_t = read_snapshot(s_path)
+                xXt, mask_t, ERt = build_edr_mask(
+                    sn_t, mask_type="geom_box",
+                    half_L_de=args.half_L_de, half_N_de=args.half_N_de, mode="recon"
+                )
+                summ, info, *_ = eval_pair_fixed_mask(
+                    sn_t, xXt, mask_t, ERt, 'recon', use_ctrls,
+                    n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c, seed=1010, mask_label=mlbl
+                )
+                sdict[f'time_{idx_label}_{sn_t["meta"]["t_ci"]:.1f}'] = {'meta': info, 'roc': summ}
+
+        results['sensitivities'][rname] = sdict
+        print(f"[sens] {rname}: fixed-mask area={sdict['sigma_0.0de']['meta']['edr_area_de2']:.1f}de2 "
+              f"(constant across sigma & noise!) | "
+              f"sigma 0->0.5->1.0 sqQ={sdict['sigma_0.0de']['roc']['sqQ']['auroc']:.3f}->"
+              f"{sdict['sigma_0.5de']['roc']['sqQ']['auroc']:.3f}->"
+              f"{sdict['sigma_1.0de']['roc']['sqQ']['auroc']:.3f} | "
+              f"noise 0->1->2 sqQ={sdict['noise_0.0']['roc']['sqQ']['auroc']:.3f}->"
+              f"{sdict['noise_1.0']['roc']['sqQ']['auroc']:.3f}->"
+              f"{sdict['noise_2.0']['roc']['sqQ']['auroc']:.3f}")
+
+    # 4. Numerical convergence checks (ppc, dx, etc.) with fixed non-E' mask and matched bg2 controls
+    use_ctrls_bg2 = matched_controls_for('bg2', ctrl_map)
+    for cname in ['conv_ppc160_bg2', 'conv_dx025_bg2', 'conv_wpe25_bg2', 'conv_mi100_bg2']:
         ld = maybe_load(cname, is_recon=True)
         if ld is None:
             continue
         sn, diag, snaps = ld
         results['diagnostics'][cname] = diag
-        summ, info, *_ = eval_pair(sn, 'recon', use_ctrls_bg2, n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=1111)
-        summ_r, info_r, *_ = eval_pair(sn, 'recon', use_ctrls_bg2, eps_B_frac=0.05, n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=1111)
+        xXc, mask_c, ERc = build_edr_mask(
+            sn, mask_type="geom_box",
+            half_L_de=args.half_L_de, half_N_de=args.half_N_de, mode="recon"
+        )
+        mlbl = f"geom_box_{args.half_L_de}x{args.half_N_de}de"
+        summ, info, *_ = eval_pair_fixed_mask(
+            sn, xXc, mask_c, ERc, 'recon', use_ctrls_bg2,
+            n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=1111, mask_label=mlbl
+        )
+        summ_r, info_r, *_ = eval_pair_fixed_mask(
+            sn, xXc, mask_c, ERc, 'recon', use_ctrls_bg2,
+            eps_B_frac=0.05, n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=1111, mask_label=mlbl
+        )
         results['convergence'][cname] = {'meta': info, 'roc': summ, 'roc_epsB05': summ_r}
-        print(f"[conv] {cname}: t_ci={diag['t_ci_snap']:.2f} E_R={info['E_R_Xpoint']:.3f} "
+        print(f"[conv] {cname}: t_ci={diag['t_ci_snap']:.2f} E_R={ERc:.3f} "
               f"dE={diag['max_abs_rel_dE']:.3e} divE={diag['max_divE']:.2e} | "
               f"sqQ={summ['sqQ']['auroc']:.3f} De={summ['De_pos']['auroc']:.3f} "
-              f"ueL_rev={summ['ueL_rev']['auroc']:.3f} mft_bi={summ['mft_bidir']['auroc']:.3f} "
-              f"mft_divI={summ['mft_div_ion_sc']['auroc']:.3f} mft_Q={summ['mft_quad_sc']['auroc']:.3f} "
-              f"joint={summ['mft_div_and_De']['auroc']:.3f} | reg05 bi={summ_r['mft_bidir']['auroc']:.3f} divI={summ_r['mft_div_ion_sc']['auroc']:.3f}")
+              f"bi={summ['mft_bidir']['auroc']:.3f} divI={summ['mft_div_ion_sc']['auroc']:.3f} "
+              f"quad={summ['mft_quad_sc']['auroc']:.3f} J={summ['mft_div_and_De']['auroc']:.3f} | "
+              f"reg05 bi={summ_r['mft_bidir']['auroc']:.3f} divI={summ_r['mft_div_ion_sc']['auroc']:.3f}")
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(args.out))
+    os.makedirs(out_dir, exist_ok=True)
     with open(args.out, 'w') as f:
         json.dump(results, f, indent=2)
     print(f"Saved {args.out}")

@@ -171,6 +171,22 @@ static inline void deposit_segment_exact(
     // Break at integer cell crossings in x and z using parametric t in [0,1]
     double rx0 = x0 * inv_dx, rx1 = x1 * inv_dx;
     double rz0 = z0 * inv_dz, rz1 = z1 * inv_dz;
+    // Fast path for non-negative coordinates staying inside a single cell (vast majority of particles)
+    if (rx0 >= 0.0 && rx1 >= 0.0 && rz0 >= 0.0 && rz1 >= 0.0) {
+        int ci0 = (int)rx0, ci1 = (int)rx1;
+        int cj0 = (int)rz0, cj1 = (int)rz1;
+        if (ci0 == ci1 && cj0 == cj1) {
+            int wi = (ci0 >= nx) ? (ci0 - nx) : ci0;
+            if (wi >= nx) wi %= nx;
+            int cj = (cj0 >= nz) ? (nz - 1) : cj0;
+            double u0 = rx0 - ci0, u1 = rx1 - ci0;
+            double w0 = rz0 - cj0, w1 = rz1 - cj0;
+            if (cj0 >= nz) { w0 = 1.0; w1 = 1.0; }
+            deposit_subseg(Jx, Jy, Jz, nx, nz1, inv_dx, inv_dz, inv_dt,
+                           wi, cj, u0, w0, u1, w1, q, vy, total_frac);
+            return;
+        }
+    }
     int ci0 = (int)std::floor(rx0), ci1 = (int)std::floor(rx1);
     int cj0 = (int)std::floor(rz0), cj1 = (int)std::floor(rz1);
     if (ci0 == ci1 && cj0 == cj1) {
@@ -334,12 +350,44 @@ void push_and_deposit(Particles& sp, Grid& g, double dt,
             double x0 = sp.x[p], z0 = sp.z[p];
             double sx = x0 * inv_dx, sz = z0 * inv_dz;
 
-            double ex = interp_stag(g.Ex, nx, nz, nz1, sx, sz, true,  false, true);
-            double ey = interp_stag(g.Ey, nx, nz, nz1, sx, sz, false, false, true);
-            double ez = interp_stag(g.Ez, nx, nz, nz1, sx, sz, false, true,  false);
-            double bx = interp_stag(g.Bx, nx, nz, nz1, sx, sz, false, true,  false);
-            double by = interp_stag(g.By, nx, nz, nz1, sx, sz, true,  true,  false);
-            double bz = interp_stag(g.Bz, nx, nz, nz1, sx, sz, true,  false, true);
+            // Hoisted exact staggered CIC field interpolation (matches interp_stag identically)
+            int i0 = (int)sx;
+            if (i0 >= nx) i0 = nx - 1;
+            int i1 = (i0 + 1 == nx) ? 0 : i0 + 1;
+            double ax = sx - i0, mx = 1.0 - ax;
+
+            double fx = sx - 0.5;
+            int ih0, ih1; double axh;
+            if (fx < 0.0) { ih0 = nx - 1; ih1 = 0; axh = fx + 1.0; }
+            else { ih0 = (int)fx; ih1 = (ih0 + 1 == nx) ? 0 : ih0 + 1; axh = fx - ih0; }
+            double mxh = 1.0 - axh;
+
+            int j0, j1; double az;
+            if (sz >= nz) { j0 = nz - 1; j1 = nz; az = 1.0; }
+            else { j0 = (int)sz; j1 = j0 + 1; az = sz - j0; }
+            double mz = 1.0 - az;
+
+            double fz = sz - 0.5;
+            int jh0, jh1; double azh;
+            if (fz < 0.0) { jh0 = 0; jh1 = 0; azh = fz + 1.0; }
+            else if (fz >= nz - 1) { jh0 = nz - 1; jh1 = nz - 1; azh = fz - (nz - 1); }
+            else { jh0 = (int)fz; jh1 = jh0 + 1; azh = fz - jh0; }
+            double mzh = 1.0 - azh;
+
+            int b0 = i0 * nz1, b1 = i1 * nz1;
+            int bh0 = ih0 * nz1, bh1 = ih1 * nz1;
+
+            double w_ii_00 = mx * mz,   w_ii_10 = ax * mz,   w_ii_01 = mx * az,   w_ii_11 = ax * az;
+            double w_hi_00 = mxh * mz,  w_hi_10 = axh * mz,  w_hi_01 = mxh * az,  w_hi_11 = axh * az;
+            double w_ih_00 = mx * mzh,  w_ih_10 = ax * mzh,  w_ih_01 = mx * azh,  w_ih_11 = ax * azh;
+            double w_hh_00 = mxh * mzh, w_hh_10 = axh * mzh, w_hh_01 = mxh * azh, w_hh_11 = axh * azh;
+
+            double ex = w_hi_00*g.Ex[bh0+j0]  + w_hi_10*g.Ex[bh1+j0]  + w_hi_01*g.Ex[bh0+j1]  + w_hi_11*g.Ex[bh1+j1];
+            double ey = w_ii_00*g.Ey[b0+j0]   + w_ii_10*g.Ey[b1+j0]   + w_ii_01*g.Ey[b0+j1]   + w_ii_11*g.Ey[b1+j1];
+            double ez = w_ih_00*g.Ez[b0+jh0]  + w_ih_10*g.Ez[b1+jh0]  + w_ih_01*g.Ez[b0+jh1]  + w_ih_11*g.Ez[b1+jh1];
+            double bx = w_ih_00*g.Bx[b0+jh0]  + w_ih_10*g.Bx[b1+jh0]  + w_ih_01*g.Bx[b0+jh1]  + w_ih_11*g.Bx[b1+jh1];
+            double by = w_hh_00*g.By[bh0+jh0] + w_hh_10*g.By[bh1+jh0] + w_hh_01*g.By[bh0+jh1] + w_hh_11*g.By[bh1+jh1];
+            double bz = w_hi_00*g.Bz[bh0+j0]  + w_hi_10*g.Bz[bh1+j0]  + w_hi_01*g.Bz[bh0+j1]  + w_hi_11*g.Bz[bh1+j1];
 
             // Relativistic Boris pusher
             double uxm = sp.ux[p] + qm_half_dt * ex;
