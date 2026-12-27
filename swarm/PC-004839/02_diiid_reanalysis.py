@@ -4,7 +4,7 @@
 Rigorous statistical reanalysis of the DIII-D NT dataset (Paz-Soldan 2024 NF 64, 094002;
 nfad69a4supp1.xlsx, 305 rows / 283 valid tauth / 260 f_GW <= 1).
 
-Outputs compact JSON and CSV tables to submission/PC-004839/data/.
+Outputs compact JSON and CSV tables to ./data/ (relative to this script).
 """
 import os
 import json
@@ -18,8 +18,8 @@ from scipy.stats import gaussian_kde
 from sklearn.model_selection import KFold, GroupKFold
 from sklearn.linear_model import Ridge, Lasso
 
-ROOT = ""
-DATA_DIR = os.path.join(ROOT, "submission/PC-004839/data")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 # IPB98(y,2) exponents (ITER Physics Basis 1999 NF 39, 2175)
 IPB98 = dict(C=0.0562, ip=0.93, bt=0.15, ne=0.41, P=-0.69, R=1.97, kappa_a=0.78, eps=0.58, M=0.19)
@@ -450,6 +450,7 @@ def main():
     bt_lun75 = bootstrap_wls(X_eng, y_lun, w_kde_log, g_sub, frac=0.75, N=5000, cluster=False, seed=42)
     bt_cl100 = bootstrap_wls(X_eng, y_lun, w_kde_log, g_sub, frac=1.0, N=5000, cluster=True, seed=42)
     bt_ols_cl = bootstrap_wls(X_eng, y_lun, np.ones(len(sub)), g_sub, frac=1.0, N=5000, cluster=True, seed=42)
+    bt_lin50 = bootstrap_wls(X_eng, y_lun, w_kde_lin, g_sub, frac=0.5, N=5000, cluster=False, seed=42)
 
     print(f"\n[1. Lunia 2025 Replication (n={len(sub)}, shots={sub['shotnum'].nunique()})]")
     print("  Target Lunia Table 1 : C=0.0821±0.018, ip=1.02±0.12, bt=0.11±0.16, ne=0.51±0.14, P=-0.91±0.05 (R2=0.877)")
@@ -487,6 +488,7 @@ def main():
         "kde_lin": {"C": float(np.exp(b_kde_lin[0])), "beta": b_kde_lin.tolist(), "R2w": float(r2w_kn), "R2u": float(r2u_kn)},
         "kde_clip": {"C": float(np.exp(b_kc[0])), "beta": b_kc.tolist(), "R2w": float(r2w_kc)},
         "boot_kde50_5k": {"mean": bt_lun50.mean(axis=0).tolist(), "2sd": (2*bt_lun50.std(axis=0)).tolist(), "C_mean": float(np.exp(bt_lun50[:,0]).mean()), "C_2sd": float(2*np.exp(bt_lun50[:,0]).std())},
+        "boot_kde_lin50_5k": {"mean": bt_lin50.mean(axis=0).tolist(), "2sd": (2*bt_lin50.std(axis=0)).tolist(), "C_mean": float(np.exp(bt_lin50[:,0]).mean()), "C_2sd": float(2*np.exp(bt_lin50[:,0]).std())},
         "boot_cl100_kde_5k": {"mean": bt_cl100.mean(axis=0).tolist(), "2sd": (2*bt_cl100.std(axis=0)).tolist()},
         "boot_cl100_ols_5k": {"mean": bt_ols_cl.mean(axis=0).tolist(), "2sd": (2*bt_ols_cl.std(axis=0)).tolist()},
         "pin_loss_ols": {"beta": b_pin.tolist(), "R2": float(r2u_pin)},
@@ -522,7 +524,7 @@ def main():
     cmap_r = {"ip":"ip","bt":"bcentr","ne":"density","ptot":"ptot","R":"rsurf","kappa_a":"kappa_a","eps":"eps"}
     for j, nm in enumerate(sh_names):
         qlo, qhi = np.quantile(bt_fs[:, j], [0.025, 0.975])
-        ref = IPB98.get(nm, np.nan)
+        ref = IPB98.get("P" if nm == "ptot" else nm, np.nan)
         print(f"    {nm:8s}: {b_fs[j]:+.3f} (CR1 SE={np.sqrt(cov_fs_cl[j,j]):.3f}, boot 95% CI=[{qlo:+.3f}, {qhi:+.3f}], IPB98={ref})")
         free_sh_rows.append(dict(param=nm, coef=float(b_fs[j]), se_cr1=float(np.sqrt(cov_fs_cl[j,j])),
                                  ci95_lo=float(qlo), ci95_hi=float(qhi), ipb98=float(ref) if not np.isnan(ref) else None))
@@ -607,6 +609,8 @@ def main():
               f"aP={ba[4]:+.3f} (d={ba[4]-b_ref[4]:+.3f}), aI={ba[1]:+.3f}, R2={r2a:.4f}, CV_grp={cva['grp_rmse']:.4f}")
         add_rows.append(dict(added=lbl, coef_added=float(ba[-1]), se_cr1_added=float(se_add), t_added=float(t_add),
                              alpha_I=float(ba[1]), alpha_B=float(ba[2]), alpha_n=float(ba[3]), alpha_P=float(ba[4]),
+                             se_alpha_I=float(np.sqrt(cl[1, 1])), se_alpha_B=float(np.sqrt(cl[2, 2])),
+                             se_alpha_n=float(np.sqrt(cl[3, 3])), se_alpha_P=float(np.sqrt(cl[4, 4])),
                              d_alpha_P=float(ba[4]-b_ref[4]), d_alpha_I=float(ba[1]-b_ref[1]),
                              R2=float(r2a), rmse=float(rmsea),
                              cv_grp_rmse=cva["grp_rmse"], cv_row_rmse=cva["row_rmse"]))
@@ -787,6 +791,11 @@ def main():
         "ext_prior5": {k: v for k, v in bh_ext.items() if k != "flat_beta"},
         "ext_prior1": {k: v for k, v in bh_ext_p1.items() if k != "flat_beta"},
     }
+    C_base_draws = np.exp(bh_base["flat_beta"][:, 0])
+    results["bayesian"]["base"]["C_mean"] = float(C_base_draws.mean())
+    results["bayesian"]["base"]["C_2sd"] = float(2.0 * C_base_draws.std())
+    results["bayesian"]["base"]["C_q025"] = float(np.quantile(C_base_draws, 0.025))
+    results["bayesian"]["base"]["C_q975"] = float(np.quantile(C_base_draws, 0.975))
     for key in ["base", "ext_prior5", "ext_prior1"]:
         for ak in ["mean", "sd", "q025", "q975"]:
             results["bayesian"][key][ak] = results["bayesian"][key][ak].tolist()
@@ -866,6 +875,35 @@ def main():
     )
     print(fgw_prof.to_string())
     fgw_prof.to_csv(os.path.join(DATA_DIR, "diiid_fgw_binned_diagnostics.csv"))
+    # Multiple-testing check across the 35-point f_c grid via Rademacher shot-cluster wild bootstrap (B=1000)
+    def _sup_F_grid(X0, y_vec, fgw_vec, grid):
+        b0, *_ = np.linalg.lstsq(X0, y_vec, rcond=None)
+        rss0 = float(np.sum((y_vec - X0 @ b0)**2))
+        fmax = 0.0
+        n_obs = len(y_vec)
+        for fc_g in grid:
+            Xh_g = np.column_stack([X0, np.maximum(0.0, np.log(fgw_vec / fc_g))])
+            bh_g, *_ = np.linalg.lstsq(Xh_g, y_vec, rcond=None)
+            rss1 = float(np.sum((y_vec - Xh_g @ bh_g)**2))
+            fval = ((rss0 - rss1) / 1.0) / (rss1 / (n_obs - Xh_g.shape[1]))
+            if fval > fmax:
+                fmax = fval
+        return fmax
+
+    yhat_s = Xv @ b_all
+    supF_obs = _sup_F_grid(Xv, yv, fgw, fc_grid)
+    rng_wb = np.random.default_rng(101)
+    ug_v = np.unique(gv)
+    shot_idx_v = np.searchsorted(ug_v, gv)
+    B_wb = 1000
+    supF_null = np.zeros(B_wb)
+    for b_i in range(B_wb):
+        signs = rng_wb.choice([-1.0, 1.0], size=len(ug_v))
+        supF_null[b_i] = _sup_F_grid(Xv, yhat_s + r_all * signs[shot_idx_v], fgw, fc_grid)
+    p_wb = float((np.sum(supF_null >= supF_obs) + 1) / (B_wb + 1))
+    print(f"  Wild bootstrap (Rademacher shot-cluster, B={B_wb}): sup-F={supF_obs:.2f}, "
+          f"null q95={np.quantile(supF_null, 0.95):.2f}, max_null={supF_null.max():.2f}, p={p_wb:.4f}")
+
     results["fgw_regime"] = {
         "n_all": int(n283), "n_gt1": int(m_hi.sum()),
         "single_all": {"beta": b_all.tolist(), "R2": float(r2_all), "rmse": float(rmse_all), "BIC": float(bic_single), "cv_grp": cv_all["grp_rmse"]},
@@ -874,6 +912,9 @@ def main():
         "best_hinge": {"f_c": float(best_fc["f_c"]), "n_above": int(best_fc["n_above"]), "beta": bh_b.tolist(),
                        "se_cr1": np.sqrt(np.diag(cl_hb)).tolist(), "R2": float(r2_hb), "rmse": float(rmse_hb),
                        "dBIC": float(best_fc["dBIC_vs_single"]), "cv_grp": float(best_fc["cv_grp_rmse"])},
+        "wild_bootstrap": {"B": B_wb, "supF_obs": float(supF_obs),
+                           "null_q95": float(np.quantile(supF_null, 0.95)),
+                           "null_max": float(supF_null.max()), "p_value": p_wb},
     }
 
     # ------------------------------------------------------------------

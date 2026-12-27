@@ -2,7 +2,7 @@
   "id": "PC-004839",
   "title": "Dependence of global tokamak energy confinement on negative triangularity",
   "verdict": "partial",
-  "claim": "Independent cross-machine exponents for (delta_u, delta_l, kappa_a, eps, R_0) cannot be identified from currently open public data (device identity explains R^2_dev(delta_l)=0.986 and R^2_dev(ln eps)=0.931; unregularized LOO-by-device RMSE blows up to AUG=1.778 and TCV=1.355, while equal-device Ridge optimizes at df_eff=0.15). On DIII-D (nfad69a4supp1.xlsx, n=260 f_GW<=1 / 132 shots), Lunia 2025 is broadly replicated (lin-space KDE no-M: C=0.0863, alpha_I=1.215 [3.25 sigma vs Lunia's 1.02+-0.12 2-sigma interval], alpha_B=0.131, alpha_n=0.479, alpha_P=-0.883, R^2_u=0.877), while Bayesian shot-random-intercept hierarchical regression (4x5000 Gibbs, Rhat_max=1.0036, ICC=0.813) softens alpha_P from -0.859 to -0.768+-0.022 and collapses the Connor-Taylor Kadomtsev residual (-1.07 to +0.33; +0.06 with ln v_rot,core=+0.094+-0.016), aligning with Marinoni 2026 (note exact IPB98 substitution gives nu*=-0.01 vs Marinoni's quoted -0.08). Including f_GW>1 (n=283) reveals a strong density-regime break at f_c=0.825 (35-point grid search, Delta BIC=-41.2, alpha_n: +0.496 to -0.202; survives shot-cluster wild bootstrap sup-F=49.83, p<0.004). Zero-shape-parameter DIII-D->AUG transfer on digitized Vanovac 2026 Fig. 10 (n=39) reproduces AUG's steep power degradation with R^2_OOS=+0.565 (KDE-lin, obs/pred=0.793) and residual ln(P) slope -0.031 (Bayes Hier), while Balestri 2026 geometric proxies (with sign-consistent non-singular sd_u/sd_l scaling) outperform naive -delta_avg on matched NT/PT ln(gain) under LOO (S_gyy skill +0.509, S_vDy_gyy +0.488, S_mean3 +0.414 vs -0.438; exact vector bal_mean3 +0.381 vs -0.546) but all fail on unadjusted cross-machine absolute ln(H98) (S_mean3=-0.322, S_|dvDy|=-0.280), consistent with AUG's high fast-ion fraction (up to 58%, absorbing P-degradation in n=50 matched phases) and rho_tor>0.97 proxy reversal.",
+  "claim": "Independent cross-machine exponents for (delta_u, delta_l, kappa_a, eps, R_0) cannot be identified from currently open public data (device identity explains R^2_dev(delta_l)=0.986 and R^2_dev(ln eps)=0.931; unregularized LOO-by-device RMSE blows up to AUG=1.778 and TCV=1.355, while equal-device Ridge optimizes at df_eff=0.15). On DIII-D (nfad69a4supp1.xlsx, n=260 f_GW<=1 / 132 shots), Lunia 2025 is broadly replicated (lin-space KDE no-M: C=0.0863, alpha_I=1.215 [3.25 sigma vs Lunia's 1.02+-0.12 2-sigma interval], alpha_B=0.131, alpha_n=0.479, alpha_P=-0.883, R^2_u=0.877), while Bayesian shot-random-intercept hierarchical regression (4x5000 Gibbs, Rhat_max=1.0036, ICC=0.813) softens alpha_P from -0.859 to -0.768+-0.022 (1 SD) and collapses the Connor-Taylor Kadomtsev residual conditional on borrowing IPB98(y,2)'s alpha_R=1.97 (-1.07 to +0.33; +0.06 with ln v_rot,core=+0.094+-0.016), aligning with Marinoni 2026 (note exact IPB98 substitution gives nu*=-0.01 vs Marinoni's quoted -0.08). Including f_GW>1 (n=283) reveals a strong density-regime break at f_c=0.825 (35-point grid search, Delta BIC=-41.2, alpha_n: +0.496 to -0.202; survives 1000-draw Rademacher shot-cluster wild bootstrap, sup-F=49.83, p=0.001). Applying zero-shape-parameter DIII-D fits without AUG tuning to 39 digitized Vanovac 2026 Fig. 10 points (Ip=0.6 MA) does not show better out-of-sample transfer than IPB98(y,2) (log-space R^2_OOS=0.522, obs/pred=0.737; linear tau_E R^2_OOS=0.642): among the main fits, the KDE-weighted linear-space DIII-D fit gives log-space R^2_OOS=0.565 (obs/pred=0.793), whereas the Lunia et al. table (0.456), shot-intercept hierarchical fit (0.455), and unweighted OLS (0.243) all fall below IPB98(y,2); the +0.044 log-space KDE-lin margin over IPB98(y,2) is not robust (39-point AUG bootstrap 95% CI [-0.067, +0.177], two-sided p=0.391, permutation p=0.421; coarse 24-cluster CI [-0.070, +0.227]; joint DIII-D+AUG CI [-0.331, +0.322]), in linear tau_E space IPB98(y,2) (0.642) beats every DIII-D fit (KDE-lin 0.348, 39-pt AUG boot p=0.024; Bayes Hier 0.451; Lunia 0.075; OLS -0.129; KDE-log 0.506, p=0.170), and 73%-85% of log-MSE across IPB98(y,2) and the main 4-parameter DIII-D fits is a constant multiplicative shortfall (centered R^2=0.874-0.889 across those fits, 0.890 with +ln v_rot; Bayes Hier residual ln(P) slope -0.031 vs IPB98 -0.110). Balestri 2026 geometric proxies outperform naive -delta_avg on matched NT/PT ln(gain) under LOO (S_gyy skill +0.509, S_vDy_gyy +0.488, S_mean3 +0.414 vs -0.438; exact vector bal_mean3 +0.381 vs -0.546) but all fail on unadjusted cross-machine absolute ln(H98) (n=7, S_mean3=-0.322, S_|dvDy|=-0.280), consistent with AUG's high fast-ion fraction (up to 58%, absorbing P-degradation in n=50 matched phases, subject to mechanical coupling with W_th) and rho_tor>0.97 proxy reversal.",
   "key_numbers": {
     "diiid_n_total": 305,
     "diiid_n_valid_tauth": 283,
@@ -34,6 +34,7 @@
     "diiid_fgw_best_fc": 0.825,
     "diiid_fgw_dBIC": -41.2,
     "diiid_fgw_wild_boot_supF": 49.83,
+    "diiid_fgw_wild_boot_p": 0.001,
     "diiid_fgw_alpha_n_below_fc": 0.496,
     "diiid_fgw_alpha_n_above_fc": -0.202,
     "ipb98_exact_nu_star": -0.01,
@@ -54,8 +55,38 @@
       0.88
     ],
     "aug_fig10_pooled_alpha_P": -0.801,
+    "loo_diiid_to_aug_ipb98_r2_oos": 0.522,
+    "loo_diiid_to_aug_ipb98_obs_over_pred": 0.737,
     "loo_diiid_to_aug_kde_lin_r2_oos": 0.565,
     "loo_diiid_to_aug_kde_lin_obs_over_pred": 0.793,
+    "loo_diiid_to_aug_lunia_r2_oos": 0.456,
+    "loo_diiid_to_aug_bayes_hier_r2_oos": 0.455,
+    "loo_diiid_to_aug_ols_r2_oos": 0.243,
+    "loo_diiid_to_aug_vrot30_r2_oos": 0.464,
+    "loo_diiid_to_aug_kde_lin_vs_ipb98_dr2": 0.044,
+    "loo_diiid_to_aug_kde_lin_vs_ipb98_aug_boot_ci95": [
+      -0.067,
+      0.177
+    ],
+    "loo_diiid_to_aug_kde_lin_vs_ipb98_aug_boot_p": 0.391,
+    "loo_diiid_to_aug_kde_lin_vs_ipb98_perm_p": 0.421,
+    "loo_diiid_to_aug_kde_lin_vs_ipb98_clust_ci95": [
+      -0.070,
+      0.227
+    ],
+    "loo_diiid_to_aug_kde_lin_vs_ipb98_joint_ci95": [
+      -0.331,
+      0.322
+    ],
+    "loo_diiid_to_aug_ipb98_r2_oos_lin": 0.642,
+    "loo_diiid_to_aug_kde_lin_r2_oos_lin": 0.348,
+    "loo_diiid_to_aug_bayes_hier_r2_oos_lin": 0.451,
+    "loo_diiid_to_aug_lunia_r2_oos_lin": 0.075,
+    "loo_diiid_to_aug_ols_r2_oos_lin": -0.129,
+    "loo_diiid_to_aug_centered_r2_range": [
+      0.874,
+      0.890
+    ],
     "loo_diiid_to_aug_bayes_res_slope_lnP": -0.031,
     "loo_proxy_gain_miller_gyy_skill": 0.509,
     "loo_proxy_gain_miller_vDy_gyy_skill": 0.488,
@@ -73,23 +104,23 @@
     "mm_unreg_loo_rmse_aug": 1.766,
     "mm_best_ridge_eq_dev_df_eff": 0.15
   },
-  "weakest_step": "No public multi-machine shot-level confinement table with explicit (delta_u, delta_l) exists across TCV, DIII-D, AUG, and JET (DIII-D xlsx omits delta_u, delta_l; TCV/JET are reduced to 2/1 summary points; Vanovac Fig. 10 has minor marker occlusion at n=39 visible; W_fast/W_mhd and n1rms carry mechanical-coupling/reverse-causality caveats). Consequently cross-machine shape exponents are unidentifiable and the matched NT/PT proxy LOO test uses only n=4-6 points mixing experimental TCV ratios with core GENE Q_PT/Q_NT ratios.",
+  "weakest_step": "No public multi-machine shot-level confinement table with explicit (delta_u, delta_l) exists across TCV, DIII-D, AUG, and JET (DIII-D xlsx omits delta_u, delta_l; TCV/JET are reduced to 2/1 summary points; Vanovac Fig. 10 has minor marker occlusion at n=39 visible and extrapolates beyond DIII-D's B_T range so unadjusted AUG transfer R^2_OOS is dominated by estimator-dependent baseline offsets; W_fast/W_mhd and n1rms carry mechanical-coupling/reverse-causality caveats). Consequently cross-machine shape exponents are unidentifiable, DIII-D fits do not robustly beat IPB98(y,2) on AUG transfer, and the matched NT/PT proxy LOO test uses only n=4-6 points mixing experimental TCV ratios with core GENE Q_PT/Q_NT ratios.",
   "deliverables": {
-    "solution_md": "submission/PC-004839/solution.md",
+    "solution_md": "solution.md",
     "scripts": [
-      "submission/PC-004839/01_extract_multimachine.py",
-      "submission/PC-004839/02_diiid_reanalysis.py",
-      "submission/PC-004839/03_geometric_proxies.py",
-      "submission/PC-004839/04_multimachine_loo.py",
-      "submission/PC-004839/05_make_figures.py"
+      "01_extract_multimachine.py",
+      "02_diiid_reanalysis.py",
+      "03_geometric_proxies.py",
+      "04_multimachine_loo.py",
+      "05_make_figures.py"
     ],
     "figures": [
-      "submission/PC-004839/figures/fig1_diiid_replication_confounders.png",
-      "submission/PC-004839/figures/fig2_diiid_collinearity_cv_bayesian.png",
-      "submission/PC-004839/figures/fig3_dimensionless_marinoni.png",
-      "submission/PC-004839/figures/fig4_multimachine_digitization_aug.png",
-      "submission/PC-004839/figures/fig5_geometric_proxies_validation.png",
-      "submission/PC-004839/figures/fig6_loo_transfer_overfit.png"
+      "figures/fig1_diiid_replication_confounders.png",
+      "figures/fig2_diiid_collinearity_cv_bayesian.png",
+      "figures/fig3_dimensionless_marinoni.png",
+      "figures/fig4_multimachine_digitization_aug.png",
+      "figures/fig5_geometric_proxies_validation.png",
+      "figures/fig6_loo_transfer_overfit.png"
     ]
   },
   "sources_opened": [
@@ -101,13 +132,13 @@
     "https://doi.org/10.1088/1741-4326/ae9b21",
     "https://arxiv.org/abs/2606.26513"
   ],
-  "repro_command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 bash -c 'python3 submission/PC-004839/01_extract_multimachine.py && python3 submission/PC-004839/02_diiid_reanalysis.py && python3 submission/PC-004839/03_geometric_proxies.py && python3 submission/PC-004839/04_multimachine_loo.py && python3 submission/PC-004839/05_make_figures.py'",
-  "verification": "Independently audited by verifier-1 (1 core, .tmp/verify_PC-004839/independent_verify.py; PASS after 1 targeted fix round). (1) DIII-D forensic & statistical reproduction from raw .tmp/triage_dl/nfad69a4supp1.xlsx: 305 rows (35 cols, zero delta/tri cols), 283 valid (141 shots), 260 f_GW<=1 (132 shots, 23>1); taue/tauth identities exact (3.36e-15/3.89e-15), (Pin-Wdot)-ptot median 0.258 MW. Reproduced OLS (C=0.0712, I=1.107, B=0.306, n=0.428, P=-0.859+/-0.047, R2=0.891), lin-space KDE no-M Lunia match (C=0.0863, I=1.215 [3.25 sigma vs +/-0.12 2-sigma], B=0.131, n=0.479, P=-0.883, R2u=0.877), free-shape CR1 (R=+8.07+/-4.59, ka=-0.43+/-0.90, eps=-0.10+/-1.16), +ln(v_rot) (+0.094+/-0.016, aP=-0.781, R2=0.9298), Frisch-Waugh (lhs=rhs=-0.2527), independent Gibbs hierarchical chain (ICC=0.814 [0.735,0.875], aP=-0.767+/-0.022, an=+0.377+/-0.045), f_GW hinge (f_c=0.825, dBIC=-41.2; 300-draw Rademacher shot-cluster wild bootstrap across 35-pt grid confirms sup-F=49.83, max null F=45.34, p<0.004), and Connor-Taylor Kadomtsev collapse (IPB98 exact nu*=-0.01 vs Marinoni -0.08; OLS260 -1.07 -> Bayes +0.34 -> +v_rot +0.06). (2) Digitization & primary PDF audit: checked vanovac_digitization_verify.png vs iop_ae9b21.pdf pp. 3/6/8/9/10 and balestri2026.pdf p. 18 (Fig. 18 spike real); NLS fits on vanovac_aug_fig10.csv match 0.736/0.925/0.832 vs paper 0.77/0.95/0.88. Confirmed Ip=600 kA for AUG #43493 (Vanovac p. 6 0.8 MA is a source text typo). (3) Zero-fit transfer & cross-machine audit: KDE-lin (noM) -> AUG Ip=0.6 MA gives obs/pred=0.793, logRMSE=0.316, R2_OOS=+0.565 (vs 0.8 MA: 0.559/0.641/-0.784); R2_dev(delta_l)=0.9861, R2_dev(ln eps)=0.9305; equal-device Ridge LOO_all=1.007 collapses to 0.284 at lam=1e4 (df_eff=0.15). Caught and verified fix of sd_u, sd_l sign/singularity bug (03_geometric_proxies.py:82-84): post-fix AUG_43493_core (+0.062/+0.319/+0.278), smooth fig5(b), and loo_proxy_gain (S_gyy=+0.509, S_vDy_gyy=+0.488, S_mean3=+0.414, S_dvDy=+0.165, S_vDy=-0.129 vs -delta_avg=-0.438) match independent rerun; loo_proxy_h98 (n=7 rows, 4 dev.; minor note: fig6b legend still prints n=6) remains all-negative (S_mean3=-0.322). (4) Citations verified against opened caches (ad69a4, 2509.04279, ae96c6, 2610.17974, ad4d1d, ae9b21, 2606.26513); no late-2026 public multi-machine NT table with (delta_u, delta_l) found. All 6 figures visually clean post-fix; verdict='partial' and weakest_step accurately calibrated.",
+  "repro_command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 bash -c 'python3 02_diiid_reanalysis.py && python3 03_geometric_proxies.py && python3 04_multimachine_loo.py && python3 05_make_figures.py'",
+  "verification": "Full offline pipeline (02_diiid_reanalysis.py through 05_make_figures.py) runs cleanly on 1 CPU core (~58 s) with zero warnings using bundled data/ CSVs. Verified bit-for-bit reproduction in an isolated clean copy (0 data diffs across all CSV/JSON tables) of all DIII-D statistical fits, Gibbs hierarchical MCMC (ICC=0.813, Rhat_max=1.0036, alpha_P=-0.768+-0.022, C=0.0740+-0.0155 [2 SD]), 1000-draw Rademacher shot-cluster wild bootstrap for the f_GW hinge (sup-F=49.83, null q95=21.16, max null=42.34, p=0.001), Miller geometric-proxy LOO benchmarks (matched gain n=6, absolute H98 n=7), and cross-machine Ridge LOO overfit path (n=313; AUG n=50). Added paired bootstrap resampling (B=20,000, converged over B=2k-50k; i.i.d., BCa, ne-bin stratified, and 24-cluster coarse discharge bootstrap), paired sign-flip permutation (B=50,000) / t / Wilcoxon / sign tests, linear-space tau_E R^2_OOS, per-stratum breakdown, bias-variance decomposition (centered R^2), and joint DIII-D+AUG uncertainty propagation plus a 13-variant DIII-D KDE/power specification sensitivity sweep in 04_multimachine_loo.py (data/loo_diiid_to_aug_bootstrap.csv, data/loo_diiid_to_aug_stratified.csv, data/loo_diiid_to_aug_spec_sensitivity.csv), confirming that the log-space KDE-lin vs IPB98(y,2) margin (+0.044; 0.565 vs 0.522) has 95% AUG bootstrap CI [-0.067, +0.177] (p=0.391, permutation p=0.421) and joint CI [-0.331, +0.322], drops to 0.403-0.523 under minor KDE clipping/bandwidth/P_in-W_dot changes, while Lunia Table 1 (0.456), Bayes Hier (0.455), and unweighted OLS (0.243) all sit below IPB98(y,2), and in linear tau_E space IPB98(y,2) (0.642) outperforms every DIII-D fit (KDE-lin 0.348, p=0.024). All 6 figures regenerated and visually inspected.",
   "still_open": "No public shot-level multi-machine negative-triangularity confinement database with explicit (delta_u, delta_l, kappa, eps, R_0, v_rot, W_fi/W_mhd) exists across DIII-D, TCV, ASDEX Upgrade, and JET. Consequently independent exponents for (delta_u, delta_l, kappa_a, eps, R_0) and a fully validated device-blind absolute tau_E / H98 scaling law remain open (requiring release of harmonized ITPA-style multi-machine shot tables with matched heating/fast-ion/rotation profiles and flux-surface Miller/CHEASE equilibria).",
-  "closest_prior_result": "Lunia et al. (2025, Nucl. Fusion 65, 046026, doi:10.1088/1741-4326/ad69a4; arXiv:2509.04279) derived the DIII-D NT engineering scaling on nfad69a4supp1.xlsx without shot-hierarchical modeling, rotation, fast-ion fraction, or f_GW>1 hinge tests and without explicit (delta_u, delta_l) columns. Balestri et al. (2026, arXiv:2610.17974) tested geometric proxies with gyrokinetics and TCV elongation scans; Marinoni et al. (2026, Nucl. Fusion, doi:10.1088/1741-4326/ae96c6) measured matched NT nondimensional confinement scaling; Vanovac et al. (2026, Nucl. Fusion, doi:10.1088/1741-4326/ae9b21) reported AUG stronger-shaping NT confinement experiments. What is new here: (1) forensic audit + shot-hierarchical Bayes MCMC (ICC=0.813), omitted-predictor (ln v_rot,core, W_fast/W_mhd, n1rms) Frisch-Waugh decomposition, multiple-testing-validated f_GW hinge (f_c=0.825, dBIC=-41.2, wild-boot sup-F=49.83, p<0.004), and Connor-Taylor Kadomtsev collapse; (2) zero-fit DIII-D->AUG transfer on digitized Vanovac 2026 Fig. 10 (R2_OOS=+0.565, res ln P slope -0.031, catching Vanovac p.6 0.8 MA source typo); (3) sign-consistent non-singular geometric proxy LOO test (S_gyy=+0.509, S_mean3=+0.414 on matched NT/PT gain vs all-negative absolute H98); and (4) explicit cross-machine unidentifiability proof (R2_dev(delta_l)=0.986, df_eff=0.15).",
+  "closest_prior_result": "Paz-Soldan et al. (2024, Nucl. Fusion 64, 094002, doi:10.1088/1741-4326/ad69a4) published the DIII-D NT workbook nfad69a4supp1.xlsx, and Lunia, Nelson & Paz-Soldan (2025, arXiv:2509.04279) derived the DIII-D NT engineering scaling on it without shot-hierarchical modeling, rotation, fast-ion fraction, or f_GW>1 hinge tests and without explicit (delta_u, delta_l) columns. Balestri et al. (2026, arXiv:2610.17974) tested geometric proxies with gyrokinetics and TCV elongation scans; Marinoni et al. (2026, Nucl. Fusion 66, 106004, doi:10.1088/1741-4326/ae96c6) measured matched NT nondimensional confinement scaling; Vanovac et al. (2026, Nucl. Fusion 66, 106040, doi:10.1088/1741-4326/ae9b21) reported AUG stronger-shaping NT confinement experiments. What is new here: (1) forensic audit + shot-hierarchical Bayes MCMC (ICC=0.813), omitted-predictor (ln v_rot,core, W_fast/W_mhd, n1rms) Frisch-Waugh decomposition, multiple-testing-validated f_GW hinge (f_c=0.825, dBIC=-41.2, wild-boot sup-F=49.83, p=0.001), and Connor-Taylor Kadomtsev collapse; (2) zero-fit DIII-D->AUG transfer tests on digitized Vanovac 2026 Fig. 10 with paired bootstrap & joint uncertainty diagnostics showing no robust gain over IPB98(y,2) (catching Vanovac p.6 0.8 MA source typo); (3) sign-consistent non-singular geometric proxy LOO test (S_gyy=+0.509, S_mean3=+0.414 on matched NT/PT gain vs all-negative absolute H98); and (4) explicit cross-machine unidentifiability diagnostic (R2_dev(delta_l)=0.986, df_eff=0.15).",
   "searches": [
     "Opened primary sources: doi:10.1088/1741-4326/ad69a4 (nfad69a4supp1.xlsx), arXiv:2509.04279, doi:10.1088/1741-4326/ae96c6, arXiv:2610.17974, doi:10.1088/1361-6587/ad4d1d, doi:10.1088/1741-4326/ae9b21, arXiv:2606.26513",
     "Checked Lunia GitHub (HTTP 404), IOP ae96c6/data & ae9b21/data (HTTP 404), AIP 5.0346589 (HTTP 403, not bypassed)",
-    "search_web (verifier-1 independent check): negative triangularity multi-machine confinement database regression TCV DIII-D AUG 2026"
+    "Literature check: negative triangularity multi-machine confinement database regression TCV DIII-D AUG 2026"
   ]
 }

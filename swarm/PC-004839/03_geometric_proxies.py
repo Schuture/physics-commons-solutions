@@ -23,15 +23,15 @@ import json
 import numpy as np
 import pandas as pd
 
-ROOT = ""
-DATA_DIR = os.path.join(ROOT, "submission/PC-004839/data")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 
 def compute_miller_proxies(
     A=5.0, kappa=1.37, delta=0.16, zeta=-0.07,
     s_kappa=0.19, s_delta=0.33, s_zeta=-0.21,
     drR=-0.23, q=2.01, s_hat=1.6, alpha_mhd=0.0,
-    delta_u=None, delta_l=None, asym_blend="cos_sin",
+    delta_u=None, delta_l=None, asym_blend="tanh",
     N_theta=512, theta_B=1.0, use_exact_gradB=True,
 ):
     """
@@ -82,9 +82,8 @@ def compute_miller_proxies(
         d_scale = max(abs(du), abs(dl), 0.1)
         sd_u = abs(s_delta) * du / d_scale
         sd_l = abs(s_delta) * dl / d_scale
-        if asym_blend == "sin" or asym_blend in ("tanh", "sharp"):
-            # Simple proportional radial derivative: d(delta)/dr = 2 * delta / r (or s_delta scaling)
-            d_del_dr = (0.5 * (sd_u + sd_l) + 0.5 * (sd_u - sd_l) * s_func) * np.sqrt(np.maximum(1.0 - del_th**2, 1e-6)) / r
+        # Simple proportional radial derivative: d(delta)/dr = s_delta * sqrt(1 - delta^2) / r
+        d_del_dr = (0.5 * (sd_u + sd_l) + 0.5 * (sd_u - sd_l) * s_func) * np.sqrt(np.maximum(1.0 - del_th**2, 1e-6)) / r
 
     # Clip |delta| < 0.98 for arcsin safety
     del_c = np.clip(del_th, -0.98, 0.98)

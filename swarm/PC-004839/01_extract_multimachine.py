@@ -7,8 +7,8 @@ Extract and verify:
   3. Calibrated scatter digitization from Vanovac et al. (2026) NF 66, 106040 (Figs. 3, 9, 10, 11)
      with verification overlays and cross-figure matching uncertainty report.
 
-All outputs are compact CSVs in submission/PC-004839/data/.
-Verification overlays are saved in .tmp/pc004839/.
+All outputs are compact CSVs in ./data/ (relative to this script).
+Verification overlays are saved in $PC004839_TMP_DIR (default ./tmp_verify).
 """
 import os
 import warnings
@@ -24,15 +24,14 @@ from matplotlib import cm
 from scipy import ndimage
 from scipy.optimize import linear_sum_assignment
 
-ROOT = ""
-OUT_DATA = os.path.join(ROOT, "submission/PC-004839/data")
-TMP_DIR = os.path.join(ROOT, ".tmp/pc004839")
-os.makedirs(OUT_DATA, exist_ok=True)
-os.makedirs(TMP_DIR, exist_ok=True)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+OUT_DATA = os.path.join(BASE_DIR, "data")
+TMP_DIR = os.environ.get("PC004839_TMP_DIR", os.path.join(BASE_DIR, "tmp_verify"))
+RAW_DIR = os.environ.get("PC004839_RAW_DIR", os.path.join(BASE_DIR, "raw"))
 
-XLSX_PATH = os.path.join(ROOT, ".tmp/triage_dl/nfad69a4supp1.xlsx")
-BALESTRI_PDF = os.path.join(TMP_DIR, "balestri2026.pdf")
-VANOVAC_PDF = os.path.join(ROOT, ".tmp/triage_dl/iop_ae9b21.pdf")
+XLSX_PATH = os.path.join(RAW_DIR, "nfad69a4supp1.xlsx")
+BALESTRI_PDF = os.path.join(RAW_DIR, "balestri2026.pdf")
+VANOVAC_PDF = os.path.join(RAW_DIR, "iop_ae9b21.pdf")
 
 
 # ----------------------------------------------------------------------
@@ -947,6 +946,8 @@ def extract_vanovac():
 
 
 if __name__ == "__main__":
+    os.makedirs(OUT_DATA, exist_ok=True)
+    os.makedirs(TMP_DIR, exist_ok=True)
     extract_diiid()
     extract_balestri()
     extract_vanovac()

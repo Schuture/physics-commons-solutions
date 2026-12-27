@@ -3,23 +3,27 @@
 04_multimachine_loo.py
 Cross-machine synthesis & leave-one-device-out (LOO) evaluation:
   1. Disentangling delta_top, delta_bot, P, and W_fi/W_mhd inside digitized AUG (Vanovac 2026)
-  2. Zero-shape-parameter engineering law transfer: DIII-D -> AUG (Fig. 10 tau_E vs P_net) & TCV/JET
+  2. Zero-shape-parameter engineering law transfer: DIII-D -> AUG (Fig. 10 tau_E vs P_net)
   3. Zero-shape-parameter geometric-proxy LOO prediction of NT/PT gain & H98 across DIII-D/TCV/AUG/JET
   4. Regularized cross-machine shape scaling regression (Ridge path, df_eff, condition number,
      strict LOO-by-device blow-up diagnostic, error-propagation bootstrap N=5000).
 """
 import os
+import sys
 import json
+import importlib.util
 import warnings
 warnings.filterwarnings("ignore")
+sys.dont_write_bytecode = True
 
 import numpy as np
 import pandas as pd
 from scipy import stats, optimize
+from scipy.stats import gaussian_kde
 from sklearn.linear_model import Ridge
 
-ROOT = ""
-DATA_DIR = os.path.join(ROOT, "submission/PC-004839/data")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 IPB98 = dict(C=0.0562, ip=0.93, bt=0.15, ne=0.41, P=-0.69, R=1.97, kappa_a=0.78, eps=0.58, M=0.19)
 
@@ -56,7 +60,7 @@ def main():
     # ------------------------------------------------------------------
     # 1. Within-AUG Partial Regression (Vanovac 2026 Figs 3, 9, 10, 11)
     # ------------------------------------------------------------------
-    print("[1. Within-AUG Confounding Analysis (Vanovac 2026 digitized n=51/53)]")
+    print("[1. Within-AUG Confounding Analysis (Vanovac 2026 digitized n=50)]")
     am = aug_m.dropna(subset=["delta_bot", "Wfi_Wmhd_pct"]).copy().reset_index(drop=True)
     am["delta_avg"] = 0.5 * (am["delta_top"] + am["delta_bot"])
     am["f_fi"] = am["Wfi_Wmhd_pct"] / 100.0
@@ -130,12 +134,12 @@ def main():
         ("Check_Ip0.8_typo",     0.8, 2.5, 1.634, 1.480, 0.2814),
     ]
     # Models trained ONLY on DIII-D (or IPB98 PT H-mode ref)
+    b_ipb = np.array([np.log(IPB98["C"]), IPB98["ip"], IPB98["bt"], IPB98["ne"], IPB98["P"]])
     b_lun = np.array([np.log(0.0821), 1.02, 0.11, 0.51, -0.91])
     b_kde_lin = np.array(d3d_res["lunia_replication"]["kde_lin"]["beta"])
+    b_kde_log = np.array(d3d_res["lunia_replication"]["kde_log"]["beta"])
     b_ols = np.array(d3d_res["lunia_replication"]["ols"]["beta"])
     b_bh = np.array(d3d_res["bayesian"]["base"]["mean"])
-    # Also DIII-D + v_rot! Evaluate at AUG assumed v_rot = 40, 70, 100 km/s
-    c_vr = d3d_res["omitted_predictors"]["single_additions"][1]
     # Fit exact +vrot on DIII-D ext_f
     ef = d3d[d3d["valid_tauth"] & d3d["fgw_le_1"] & d3d["has_rot"] & d3d["has_zeff"] & d3d["ti_core"].notna()].copy()
     sf_ef = ef["kappa_a"]**IPB98["kappa_a"] * ef["eps"]**IPB98["eps"] * ef["rsurf"]**IPB98["R"] * 2.0**IPB98["M"]
@@ -145,9 +149,14 @@ def main():
 
     transfer_rows = []
     tau_obs = aug_f10["tau_E_s"].values
+    y_obs_aug = np.log(tau_obs)
+    var_y_aug = float(np.var(y_obs_aug))
     P_aug = aug_f10["P_net_MW"].values
     ne_aug = aug_f10["ne_mid_1e19"].values
+    bins_aug = aug_f10["ne_bin"].values
+    n_aug = len(tau_obs)
 
+    preds_by_geom = {}
     for gname, Ip, Bt, R, ka, eps in geom_aug_list:
         sf_a = R**IPB98["R"] * ka**IPB98["kappa_a"] * eps**IPB98["eps"] * 2.0**IPB98["M"]
         sf_a_noM = R**IPB98["R"] * ka**IPB98["kappa_a"] * eps**IPB98["eps"]
@@ -155,40 +164,424 @@ def main():
             ("IPB98(y,2)_PT_ref",     ipb98_tau(Ip, Bt, ne_aug, P_aug, R, ka, eps)),
             ("Lunia2025_Tab1(noM)",   np.exp(b_lun[0]) * Ip**b_lun[1] * Bt**b_lun[2] * ne_aug**b_lun[3] * P_aug**b_lun[4] * sf_a_noM),
             ("DIIID_KDE_lin_M2",      np.exp(b_kde_lin[0]) * Ip**b_kde_lin[1] * Bt**b_kde_lin[2] * ne_aug**b_kde_lin[3] * P_aug**b_kde_lin[4] * sf_a),
+            ("DIIID_KDE_log_M2",      np.exp(b_kde_log[0]) * Ip**b_kde_log[1] * Bt**b_kde_log[2] * ne_aug**b_kde_log[3] * P_aug**b_kde_log[4] * sf_a),
             ("DIIID_OLS_n260",        np.exp(b_ols[0]) * Ip**b_ols[1] * Bt**b_ols[2] * ne_aug**b_ols[3] * P_aug**b_ols[4] * sf_a),
             ("DIIID_BayesHier_n260",  np.exp(b_bh[0]) * Ip**b_bh[1] * Bt**b_bh[2] * ne_aug**b_bh[3] * P_aug**b_bh[4] * sf_a),
             ("DIIID+vrot(30km/s)",    np.exp(b_vr[0]) * Ip**b_vr[1] * Bt**b_vr[2] * ne_aug**b_vr[3] * P_aug**b_vr[4] * (30.0**b_vr[5]) * sf_a),
             ("DIIID+vrot(66km/s)",    np.exp(b_vr[0]) * Ip**b_vr[1] * Bt**b_vr[2] * ne_aug**b_vr[3] * P_aug**b_vr[4] * (66.0**b_vr[5]) * sf_a),
         ]
+        preds_by_geom[gname] = {mnm: np.log(tp) for mnm, tp in models_pred}
         # Note: Check Lunia C with M^0.19 NOT double-counted! In 02_diiid_reanalysis, noM gave C=0.0863!
+        var_tau_aug = float(np.var(tau_obs))
         for mnm, t_pred in models_pred:
-            # Multiplicative bias ratio (obs / pred) and log-RMSE
-            lr = np.log(tau_obs / t_pred)
-            rmse_log = float(np.sqrt(np.mean(lr**2)))
+            # Multiplicative bias ratio (obs / pred), log-RMSE, bias-variance decomposition, AND linear-space tau_E metrics
+            lr = y_obs_aug - np.log(t_pred)
+            mse_log = float(np.mean(lr**2))
+            rmse_log = float(np.sqrt(mse_log))
             mae_rel = float(np.mean(np.abs(tau_obs / t_pred - 1.0)))
             med_rat = float(np.median(tau_obs / t_pred))
             bias_log = float(np.mean(lr))
-            # Check correlation & residual slope vs ln(P_net)!
+            var_e = float(np.var(lr))
+            sd_resid = float(np.sqrt(var_e))
+            frac_bias = float((bias_log**2) / mse_log)
+            r2_oos = float(1.0 - mse_log / var_y_aug)
+            r2_cent = float(1.0 - var_e / var_y_aug)
             sl_res, _ = np.polyfit(np.log(P_aug), lr, 1)
-            r2_oos = float(1.0 - np.sum(lr**2) / np.sum((np.log(tau_obs) - np.log(tau_obs).mean())**2))
+            # Linear-space tau_E [s] OOS metrics
+            e_lin = tau_obs - t_pred
+            rmse_lin = float(np.sqrt(np.mean(e_lin**2)))
+            mae_lin = float(np.mean(np.abs(e_lin)))
+            r2_oos_lin = float(1.0 - np.mean(e_lin**2) / var_tau_aug)
             if gname == "Balestri_43493_Ip0.6":
-                print(f"  [{gname}] {mnm:22s}: obs/pred med={med_rat:.3f}, logRMSE={rmse_log:.3f}, R2_OOS={r2_oos:+.3f}, res_slope(lnP)={sl_res:+.3f}")
+                print(f"  [{gname}] {mnm:22s}: obs/pred med={med_rat:.3f}, logRMSE={rmse_log:.3f}, R2_log={r2_oos:+.3f}, "
+                      f"R2_lin={r2_oos_lin:+.3f}, R2_cent={r2_cent:+.3f} (bias^2={100*frac_bias:4.1f}%), res_slope(lnP)={sl_res:+.3f}")
             transfer_rows.append(dict(aug_geom=gname, model=mnm, obs_over_pred_med=med_rat,
-                                      bias_log=bias_log, rmse_log=rmse_log, mae_rel=mae_rel,
-                                      r2_oos=r2_oos, resid_slope_lnP=float(sl_res)))
+                                      bias_log=bias_log, sd_resid_log=sd_resid, frac_mse_bias=frac_bias,
+                                      rmse_log=rmse_log, mae_rel=mae_rel, r2_oos=r2_oos,
+                                      r2_centered=r2_cent, r2_oos_lin=r2_oos_lin,
+                                      rmse_lin_s=rmse_lin, mae_lin_s=mae_lin, resid_slope_lnP=float(sl_res)))
     df_tr = pd.DataFrame(transfer_rows)
     df_tr.to_csv(os.path.join(DATA_DIR, "loo_diiid_to_aug_transfer.csv"), index=False)
     print("  Check Ip=0.8 MA typo sensitivity for Lunia2025:",
           f"obs/pred med={df_tr[(df_tr['aug_geom']=='Check_Ip0.8_typo')&(df_tr['model']=='Lunia2025_Tab1(noM)')]['obs_over_pred_med'].values[0]:.3f}")
-    # Also check DIII-D+vrot at TCV kappa=1.5 #85531 (low rotation ECRH-only: v_rot ~ 5-15 km/s!) and #86414 (k=0.95)!
-    # Check what DIII-D+vrot predicts for AUG absolute bias AND for TCV ECRH!
     results["diiid_to_aug_transfer"] = transfer_rows
+
+    # ------------------------------------------------------------------
+    # 2b. Paired Bootstrap & Joint DIII-D+AUG Uncertainty on AUG Transfer
+    # ------------------------------------------------------------------
+    print("\n[2b. Paired Bootstrap (B=20,000) & Joint DIII-D+AUG Uncertainty on AUG Fig. 10 (n=39)]")
+    rng_tr = np.random.default_rng(42)
+    B_tr = 20000
+    idx_iid = rng_tr.integers(0, n_aug, size=(B_tr, n_aug))
+    bin_indices = [np.where(bins_aug == bn)[0] for bn in ["ne_3_4", "ne_4_5", "ne_5_6"]]
+    idx_strat = np.hstack([rng_tr.choice(bi, size=(B_tr, len(bi)), replace=True) for bi in bin_indices])
+    yb_iid = y_obs_aug[idx_iid]
+    vy_iid = np.var(yb_iid, axis=1)
+    yb_st = y_obs_aug[idx_strat]
+    vy_st = np.var(yb_st, axis=1)
+    vt_iid = np.var(tau_obs[idx_iid], axis=1)
+    # Coarse (ne_bin, 0.5 MW) discharge-cluster bootstrap indices (B=10,000) & sign-flip permutation matrix (B=50,000)
+    rng_extra = np.random.default_rng(777)
+    cl_ids = np.array([f"{b}_{int(round(p * 2.0))}" for b, p in zip(bins_aug, P_aug)])
+    ucl = np.unique(cl_ids)
+    cl_map = {c: np.where(cl_ids == c)[0] for c in ucl}
+    B_cl = 10000
+    cl_draws = [np.concatenate([cl_map[c] for c in rng_extra.choice(ucl, size=len(ucl), replace=True)]) for _ in range(B_cl)]
+    B_perm = 50000
+    perm_signs = rng_extra.choice([-1.0, 1.0], size=(B_perm, n_aug))
+
+    def _r2_oos(y_v, yp_v):
+        return float(1.0 - np.mean((y_v - yp_v)**2) / np.var(y_v))
+
+    boot_rows = []
+    for gname in ["Balestri_43493_Ip0.6", "Std_AUG_Ip0.6"]:
+        y_ipb_g = preds_by_geom[gname]["IPB98(y,2)_PT_ref"]
+        e_ipb_g = y_obs_aug - y_ipb_g
+        se_ipb_g = e_ipb_g**2
+        r2_ipb_obs = _r2_oos(y_obs_aug, y_ipb_g)
+        r2_ipb_iid = 1.0 - np.mean(se_ipb_g[idx_iid], axis=1) / vy_iid
+        r2_ipb_st = 1.0 - np.mean(se_ipb_g[idx_strat], axis=1) / vy_st
+        rmse_ipb_iid = np.sqrt(np.mean(se_ipb_g[idx_iid], axis=1))
+        vc_ipb_iid = np.var(e_ipb_g[idx_iid], axis=1)
+        # Linear-space IPB98 baseline
+        se_lin_ipb = (tau_obs - np.exp(y_ipb_g))**2
+        r2_lin_ipb_obs = float(1.0 - np.mean(se_lin_ipb) / np.var(tau_obs))
+        r2_lin_ipb_iid = 1.0 - np.mean(se_lin_ipb[idx_iid], axis=1) / vt_iid
+        if gname == "Balestri_43493_Ip0.6":
+            print(f"  IPB98(y,2) own R2_log={r2_ipb_obs:+.4f}, 95% AUG-boot CI=[{np.quantile(r2_ipb_iid,0.025):+.4f}, {np.quantile(r2_ipb_iid,0.975):+.4f}] | R2_lin={r2_lin_ipb_obs:+.4f}")
+        for mnm, yp_m in preds_by_geom[gname].items():
+            if mnm == "IPB98(y,2)_PT_ref":
+                continue
+            e_m = y_obs_aug - yp_m
+            se_m = e_m**2
+            r2_m_obs = _r2_oos(y_obs_aug, yp_m)
+            dr2_obs = r2_m_obs - r2_ipb_obs
+            r2_m_iid = 1.0 - np.mean(se_m[idx_iid], axis=1) / vy_iid
+            dr2_iid = r2_m_iid - r2_ipb_iid
+            r2_m_st = 1.0 - np.mean(se_m[idx_strat], axis=1) / vy_st
+            dr2_st = r2_m_st - r2_ipb_st
+            drmse_iid = np.sqrt(np.mean(se_m[idx_iid], axis=1)) - rmse_ipb_iid
+            # Linear-space tau_E paired bootstrap
+            se_lin_m = (tau_obs - np.exp(yp_m))**2
+            r2_lin_m_obs = float(1.0 - np.mean(se_lin_m) / np.var(tau_obs))
+            dr2_lin_obs = r2_lin_m_obs - r2_lin_ipb_obs
+            dr2_lin_iid = (1.0 - np.mean(se_lin_m[idx_iid], axis=1) / vt_iid) - r2_lin_ipb_iid
+            p_boot_lin_2s = float(2.0 * min(np.mean(dr2_lin_iid >= 0), np.mean(dr2_lin_iid <= 0)))
+            # Coarse discharge-cluster bootstrap & paired sign-flip permutation test
+            dr2_cl = np.array([(np.mean(se_ipb_g[ii]) - np.mean(se_m[ii])) / np.var(y_obs_aug[ii]) for ii in cl_draws])
+            d_sq = se_m - se_ipb_g
+            perm_d = np.mean(perm_signs * d_sq[None, :], axis=1)
+            p_perm_log = float(np.mean(np.abs(perm_d) >= abs(np.mean(d_sq))))
+
+            # BCa 95% CI on i.i.d. bootstrap
+            z0 = stats.norm.ppf(np.clip(np.mean(dr2_iid < dr2_obs), 1e-6, 1.0 - 1e-6))
+            jk = np.array([_r2_oos(np.delete(y_obs_aug, k), np.delete(yp_m, k))
+                           - _r2_oos(np.delete(y_obs_aug, k), np.delete(y_ipb_g, k)) for k in range(n_aug)])
+            jk_m = jk.mean()
+            acc = float(np.sum((jk_m - jk)**3) / (6.0 * (np.sum((jk_m - jk)**2)**1.5 + 1e-18)))
+            q_lo = float(stats.norm.cdf(z0 + (z0 + stats.norm.ppf(0.025)) / max(1e-6, 1.0 - acc * (z0 + stats.norm.ppf(0.025)))))
+            q_hi = float(stats.norm.cdf(z0 + (z0 + stats.norm.ppf(0.975)) / max(1e-6, 1.0 - acc * (z0 + stats.norm.ppf(0.975)))))
+            bca_lo, bca_hi = np.quantile(dr2_iid, [np.clip(q_lo, 0.0, 1.0), np.clip(q_hi, 0.0, 1.0)])
+
+            # Centered R2 difference (bias-removed)
+            dr2c_obs = float((np.var(e_ipb_g) - np.var(e_m)) / var_y_aug)
+            dr2c_iid = (vc_ipb_iid - np.var(e_m[idx_iid], axis=1)) / vy_iid
+
+            # Paired tests on squared log-errors d_i = e_m^2 - e_ipb^2 (negative = model better)
+            _, p_t = stats.ttest_1samp(d_sq, 0.0)
+            _, p_w = stats.wilcoxon(d_sq)
+            n_better = int(np.sum(d_sq < 0))
+            p_sign = float(stats.binomtest(n_better, n_aug, 0.5).pvalue)
+            pr_pos = float(np.mean(dr2_iid > 0))
+            p_boot_2s = float(2.0 * min(np.mean(dr2_iid >= 0), np.mean(dr2_iid <= 0)))
+
+            rec_b = dict(
+                aug_geom=gname, model=mnm, r2_oos=r2_m_obs, r2_ipb98=r2_ipb_obs,
+                delta_r2=dr2_obs,
+                r2_ci95_lo=float(np.quantile(r2_m_iid, 0.025)), r2_ci95_hi=float(np.quantile(r2_m_iid, 0.975)),
+                dr2_iid_lo=float(np.quantile(dr2_iid, 0.025)), dr2_iid_hi=float(np.quantile(dr2_iid, 0.975)),
+                dr2_bca_lo=float(bca_lo), dr2_bca_hi=float(bca_hi),
+                dr2_strat_lo=float(np.quantile(dr2_st, 0.025)), dr2_strat_hi=float(np.quantile(dr2_st, 0.975)),
+                dr2_clust_lo=float(np.quantile(dr2_cl, 0.025)), dr2_clust_hi=float(np.quantile(dr2_cl, 0.975)),
+                drmse_iid_lo=float(np.quantile(drmse_iid, 0.025)), drmse_iid_hi=float(np.quantile(drmse_iid, 0.975)),
+                pr_dr2_gt0=pr_pos, p_boot_2s=p_boot_2s, p_perm_log=p_perm_log, p_paired_t=float(p_t), p_wilcoxon=float(p_w),
+                n_better_of_39=n_better, p_sign=p_sign,
+                delta_r2_cent=dr2c_obs,
+                dr2_cent_lo=float(np.quantile(dr2c_iid, 0.025)), dr2_cent_hi=float(np.quantile(dr2c_iid, 0.975)),
+                r2_oos_lin=r2_lin_m_obs, delta_r2_lin=dr2_lin_obs,
+                dr2_lin_iid_lo=float(np.quantile(dr2_lin_iid, 0.025)), dr2_lin_iid_hi=float(np.quantile(dr2_lin_iid, 0.975)),
+                p_boot_lin_2s=p_boot_lin_2s,
+            )
+            boot_rows.append(rec_b)
+            if gname == "Balestri_43493_Ip0.6":
+                print(f"  {mnm:22s}: dR2_log={dr2_obs:+.4f} [{rec_b['dr2_iid_lo']:+.4f}, {rec_b['dr2_iid_hi']:+.4f}] "
+                      f"(p_boot={p_boot_2s:.3f}, p_perm={p_perm_log:.3f}) | "
+                      f"dR2_lin={dr2_lin_obs:+.4f} [{rec_b['dr2_lin_iid_lo']:+.4f}, {rec_b['dr2_lin_iid_hi']:+.4f}] (p={p_boot_lin_2s:.3f})")
+
+    # Per-density-bin and low-vs-high-power breakdown on Balestri_43493_Ip0.6
+    strat_rows = []
+    for slbl, smask in [
+        ("ne_3_4", bins_aug == "ne_3_4"),
+        ("ne_4_5", bins_aug == "ne_4_5"),
+        ("ne_5_6", bins_aug == "ne_5_6"),
+        ("P_lt_3.5MW", P_aug < 3.5),
+        ("P_ge_3.5MW", P_aug >= 3.5),
+    ]:
+        ym = y_obs_aug[smask]
+        for mnm in ["IPB98(y,2)_PT_ref", "DIIID_KDE_lin_M2", "Lunia2025_Tab1(noM)",
+                    "DIIID_BayesHier_n260", "DIIID_OLS_n260", "DIIID_KDE_log_M2"]:
+            em = ym - preds_by_geom["Balestri_43493_Ip0.6"][mnm][smask]
+            strat_rows.append(dict(
+                stratum=slbl, n=int(smask.sum()), model=mnm,
+                obs_over_pred_med=float(np.median(np.exp(em))),
+                rmse_log=float(np.sqrt(np.mean(em**2))),
+                r2_oos_log=float(1.0 - np.mean(em**2) / np.var(ym)),
+            ))
+    pd.DataFrame(strat_rows).to_csv(os.path.join(DATA_DIR, "loo_diiid_to_aug_stratified.csv"), index=False)
+
+    # Bootstrap convergence check for KDE-lin vs IPB98(y,2)
+    e_k0 = y_obs_aug - preds_by_geom["Balestri_43493_Ip0.6"]["DIIID_KDE_lin_M2"]
+    se_k0 = e_k0**2
+    se_i0 = (y_obs_aug - preds_by_geom["Balestri_43493_Ip0.6"]["IPB98(y,2)_PT_ref"])**2
+    boot_conv = []
+    for B_c in [2000, 5000, 10000, 20000, 50000]:
+        rc = np.random.default_rng(42)
+        ii = rc.integers(0, n_aug, size=(B_c, n_aug))
+        dr = (np.mean(se_i0[ii], axis=1) - np.mean(se_k0[ii], axis=1)) / np.var(y_obs_aug[ii], axis=1)
+        boot_conv.append(dict(B=B_c, dr2_lo=float(np.quantile(dr, 0.025)), dr2_hi=float(np.quantile(dr, 0.975)),
+                              pr_gt0=float(np.mean(dr > 0))))
+
+    # Joint DIII-D training-set uncertainty + 39-point AUG resampling (Balestri_43493_Ip0.6)
+    sf_d3d = (d3d_sub["kappa_a"].values**IPB98["kappa_a"] * d3d_sub["eps"].values**IPB98["eps"] *
+              d3d_sub["rsurf"].values**IPB98["R"] * 2.0**IPB98["M"])
+    y_d3d = np.log(d3d_sub["tauth"].values / sf_d3d)
+    X_d3d = np.column_stack([np.ones(len(d3d_sub)), np.log(d3d_sub["ip"]), np.log(d3d_sub["bcentr"]),
+                             np.log(d3d_sub["density"]), np.log(d3d_sub["ptot"])])
+    shots_d3d = d3d_sub["shotnum"].values
+
+    def _kde_w(X_feat):
+        Z = (X_feat - X_feat.mean(axis=0)) / X_feat.std(axis=0)
+        dens = gaussian_kde(Z.T, bw_method="scott")(Z.T)
+        w = 1.0 / np.maximum(dens, 1e-12)
+        return w / w.mean()
+
+    def _wls_b(Xm, ym, wm):
+        sw = np.sqrt(wm)
+        b_v, *_ = np.linalg.lstsq(Xm * sw[:, None], ym * sw, rcond=None)
+        return b_v
+
+    w_kde_lin = _kde_w(d3d_sub[["ip", "bcentr", "density", "ptot"]].values)
+    w_kde_log = _kde_w(X_d3d[:, 1:])
+
+    Ip0, Bt0, R0_a, ka0, eps0 = 0.6, 2.5, 1.634, 1.480, 0.2814
+    sf_a0 = R0_a**IPB98["R"] * ka0**IPB98["kappa_a"] * eps0**IPB98["eps"] * 2.0**IPB98["M"]
+    X_aug0 = np.column_stack([np.ones(n_aug), np.full(n_aug, np.log(Ip0)), np.full(n_aug, np.log(Bt0)),
+                              np.log(ne_aug), np.log(P_aug)])
+    y_ipb0 = preds_by_geom["Balestri_43493_Ip0.6"]["IPB98(y,2)_PT_ref"]
+
+    rng_j = np.random.default_rng(123)
+    ug_d = np.unique(shots_d3d)
+    G_d = len(ug_d)
+    idx_map_d = {g: np.where(shots_d3d == g)[0] for g in ug_d}
+    B_j = 2000
+    joint_unc = {}
+    for mnm, w_vec in [("DIIID_KDE_lin_M2", w_kde_lin), ("DIIID_KDE_log_M2", w_kde_log),
+                       ("DIIID_OLS_n260", np.ones(len(y_d3d)))]:
+        r2_d3d_only = np.zeros(B_j)
+        dr2_joint = np.zeros(B_j)
+        for bi in range(B_j):
+            chosen = rng_j.choice(ug_d, size=G_d, replace=True)
+            ii = np.concatenate([idx_map_d[g] for g in chosen])
+            b_i = _wls_b(X_d3d[ii], y_d3d[ii], w_vec[ii])
+            yp_i = np.log(sf_a0) + X_aug0 @ b_i
+            r2_d3d_only[bi] = 1.0 - np.mean((y_obs_aug - yp_i)**2) / var_y_aug
+            jj = rng_j.integers(0, n_aug, size=n_aug)
+            vy_j = np.var(y_obs_aug[jj])
+            dr2_joint[bi] = (np.mean((y_obs_aug[jj] - y_ipb0[jj])**2) - np.mean((y_obs_aug[jj] - yp_i[jj])**2)) / vy_j
+        joint_unc[mnm] = dict(
+            d3d_only_r2_lo=float(np.quantile(r2_d3d_only, 0.025)),
+            d3d_only_r2_hi=float(np.quantile(r2_d3d_only, 0.975)),
+            joint_dr2_lo=float(np.quantile(dr2_joint, 0.025)),
+            joint_dr2_hi=float(np.quantile(dr2_joint, 0.975)),
+            joint_pr_gt0=float(np.mean(dr2_joint > 0)),
+        )
+
+    # Also check re-estimating KDE weights on each DIII-D shot-cluster resample (B=1000)
+    X_lin_feat = d3d_sub[["ip", "bcentr", "density", "ptot"]].values
+    B_rk = 1000
+    r2_rk = np.zeros(B_rk); dr2_rk = np.zeros(B_rk)
+    for bi in range(B_rk):
+        chosen = rng_j.choice(ug_d, size=G_d, replace=True)
+        ii = np.concatenate([idx_map_d[g] for g in chosen])
+        Xf = X_lin_feat[ii] + rng_j.normal(0.0, 1e-6, size=(len(ii), 4))
+        b_i = _wls_b(X_d3d[ii], y_d3d[ii], _kde_w(Xf))
+        yp_i = np.log(sf_a0) + X_aug0 @ b_i
+        r2_rk[bi] = 1.0 - np.mean((y_obs_aug - yp_i)**2) / var_y_aug
+        jj = rng_j.integers(0, n_aug, size=n_aug)
+        dr2_rk[bi] = (np.mean((y_obs_aug[jj] - y_ipb0[jj])**2) - np.mean((y_obs_aug[jj] - yp_i[jj])**2)) / np.var(y_obs_aug[jj])
+    joint_unc["DIIID_KDE_lin_reKDE"] = dict(
+        d3d_only_r2_lo=float(np.quantile(r2_rk, 0.025)), d3d_only_r2_hi=float(np.quantile(r2_rk, 0.975)),
+        joint_dr2_lo=float(np.quantile(dr2_rk, 0.025)), joint_dr2_hi=float(np.quantile(dr2_rk, 0.975)),
+        joint_pr_gt0=float(np.mean(dr2_rk > 0)),
+    )
+
+    # Exact Bayes Hier Gibbs posterior propagation (importing bayesian_hierarchical_gibbs from 02_diiid_reanalysis.py)
+    spec02 = importlib.util.spec_from_file_location("m02_diiid", os.path.join(BASE_DIR, "02_diiid_reanalysis.py"))
+    m02_mod = importlib.util.module_from_spec(spec02)
+    spec02.loader.exec_module(m02_mod)
+    bh_post = m02_mod.bayesian_hierarchical_gibbs(X_d3d, y_d3d, shots_d3d, n_chains=4, n_warmup=1500, n_samples=5000, prior_sd=10.0, seed=11)
+    flat_bh = bh_post["flat_beta"]
+    draw_bh = rng_j.integers(0, len(flat_bh), size=B_j)
+    r2_bh_o = np.zeros(B_j); dr2_bh_j = np.zeros(B_j)
+    for bi in range(B_j):
+        yp_i = np.log(sf_a0) + X_aug0 @ flat_bh[draw_bh[bi]]
+        r2_bh_o[bi] = 1.0 - np.mean((y_obs_aug - yp_i)**2) / var_y_aug
+        jj = rng_j.integers(0, n_aug, size=n_aug)
+        dr2_bh_j[bi] = (np.mean((y_obs_aug[jj] - y_ipb0[jj])**2) - np.mean((y_obs_aug[jj] - yp_i[jj])**2)) / np.var(y_obs_aug[jj])
+    joint_unc["DIIID_BayesHier_n260"] = dict(
+        d3d_only_r2_lo=float(np.quantile(r2_bh_o, 0.025)), d3d_only_r2_hi=float(np.quantile(r2_bh_o, 0.975)),
+        joint_dr2_lo=float(np.quantile(dr2_bh_j, 0.025)), joint_dr2_hi=float(np.quantile(dr2_bh_j, 0.975)),
+        joint_pr_gt0=float(np.mean(dr2_bh_j > 0)),
+    )
+
+    # Joint DIII-D shot-cluster + AUG resampling for DIII-D + ln(v_rot) at 30 and 66 km/s
+    y_ef_v = np.log(ef["tauth"].values / sf_ef.values)
+    shots_ef = ef["shotnum"].values
+    ug_ef = np.unique(shots_ef)
+    idx_map_ef = {g: np.where(shots_ef == g)[0] for g in ug_ef}
+    for vr_lbl, vr_val in [("DIIID+vrot(30km/s)", 30.0), ("DIIID+vrot(66km/s)", 66.0)]:
+        X_aug_vr = np.column_stack([X_aug0, np.full(n_aug, np.log(vr_val))])
+        r2_vr_o = np.zeros(B_j); dr2_vr_j = np.zeros(B_j)
+        for bi in range(B_j):
+            chosen = rng_j.choice(ug_ef, size=len(ug_ef), replace=True)
+            ii = np.concatenate([idx_map_ef[g] for g in chosen])
+            b_i, *_ = np.linalg.lstsq(X_vr[ii], y_ef_v[ii], rcond=None)
+            yp_i = np.log(sf_a0) + X_aug_vr @ b_i
+            r2_vr_o[bi] = 1.0 - np.mean((y_obs_aug - yp_i)**2) / var_y_aug
+            jj = rng_j.integers(0, n_aug, size=n_aug)
+            dr2_vr_j[bi] = (np.mean((y_obs_aug[jj] - y_ipb0[jj])**2) - np.mean((y_obs_aug[jj] - yp_i[jj])**2)) / np.var(y_obs_aug[jj])
+        joint_unc[vr_lbl] = dict(
+            d3d_only_r2_lo=float(np.quantile(r2_vr_o, 0.025)), d3d_only_r2_hi=float(np.quantile(r2_vr_o, 0.975)),
+            joint_dr2_lo=float(np.quantile(dr2_vr_j, 0.025)), joint_dr2_hi=float(np.quantile(dr2_vr_j, 0.975)),
+            joint_pr_gt0=float(np.mean(dr2_vr_j > 0)),
+        )
+
+    print("  Joint DIII-D training + AUG 39-pt resampling 95% CIs (vs IPB98):")
+    for mnm, ju in joint_unc.items():
+        print(f"    {mnm:22s}: D3D-only R2=[{ju['d3d_only_r2_lo']:+.3f}, {ju['d3d_only_r2_hi']:+.3f}] | "
+              f"Joint dR2=[{ju['joint_dr2_lo']:+.3f}, {ju['joint_dr2_hi']:+.3f}], P(>0)={ju['joint_pr_gt0']:.3f}")
+
+    # Merge joint uncertainty into boot_rows for Balestri_43493_Ip0.6
+    for r in boot_rows:
+        if r["aug_geom"] == "Balestri_43493_Ip0.6" and r["model"] in joint_unc:
+            r.update(joint_unc[r["model"]])
+    df_boot = pd.DataFrame(boot_rows)
+    df_boot.to_csv(os.path.join(DATA_DIR, "loo_diiid_to_aug_bootstrap.csv"), index=False)
+
+    # Mean log-prediction extrapolation decomposition at AUG mean (Ip=0.6, Bt=2.5, ne, P)
+    # Both raw MA/T units and unit-invariant lever-arm shifts relative to DIII-D geometric mean
+    x_aug_mean = np.array([1.0, np.log(Ip0), np.log(Bt0), float(np.mean(np.log(ne_aug))), float(np.mean(np.log(P_aug)))])
+    x_d3d_mean = np.array([0.0, float(np.mean(np.log(d3d_sub["ip"]))), float(np.mean(np.log(d3d_sub["bcentr"].abs()))),
+                           float(np.mean(np.log(d3d_sub["density"]))), float(np.mean(np.log(d3d_sub["ptot"])))])
+    b_lun_eq = b_lun.copy(); b_lun_eq[0] -= IPB98["M"] * np.log(2.0)
+    extrap_decomp = {}
+    extrap_decomp_ui = {}
+    for mnm, bv in [("Lunia2025_Tab1(noM)", b_lun_eq), ("DIIID_KDE_lin_M2", b_kde_lin),
+                    ("DIIID_KDE_log_M2", b_kde_log), ("DIIID_OLS_n260", b_ols), ("DIIID_BayesHier_n260", b_bh)]:
+        parts = (bv - b_ipb) * x_aug_mean
+        extrap_decomp[mnm] = dict(total=float(parts.sum()), lnC=float(parts[0]), Ip=float(parts[1]),
+                                  Bt=float(parts[2]), ne=float(parts[3]), P=float(parts[4]))
+        dx = x_aug_mean[1:] - x_d3d_mean[1:]
+        p_ui = (bv[1:] - b_ipb[1:]) * dx
+        d_d3d_mean = float((bv[0] - b_ipb[0]) + np.dot(bv[1:] - b_ipb[1:], x_d3d_mean[1:]))
+        extrap_decomp_ui[mnm] = dict(total=float(d_d3d_mean + p_ui.sum()), at_d3d_geomean=d_d3d_mean,
+                                     Ip=float(p_ui[0]), Bt=float(p_ui[1]), ne=float(p_ui[2]), P=float(p_ui[3]))
+
+    # AUG density-bin width + digitization jitter sensitivity (B=5000)
+    lo_map = {"ne_3_4": 3.0, "ne_4_5": 4.0, "ne_5_6": 5.0}
+    ne_lo = np.array([lo_map[b] for b in bins_aug])
+    dr2_ne = np.zeros(5000)
+    for bi in range(5000):
+        ne_i = ne_lo + rng_j.uniform(0.0, 1.0, size=n_aug)
+        P_i = np.clip(P_aug + rng_j.normal(0.0, aug_f10["P_net_err"].values), 0.1, None)
+        t_i = np.clip(tau_obs + rng_j.normal(0.0, aug_f10["tau_E_err"].values), 1e-4, None)
+        yi = np.log(t_i)
+        Xi = np.column_stack([np.ones(n_aug), np.full(n_aug, np.log(Ip0)), np.full(n_aug, np.log(Bt0)), np.log(ne_i), np.log(P_i)])
+        yp_k = np.log(sf_a0) + Xi @ b_kde_lin
+        yp_i = np.log(sf_a0) + Xi @ b_ipb
+        dr2_ne[bi] = (np.mean((yi - yp_i)**2) - np.mean((yi - yp_k)**2)) / np.var(yi)
+
+    # DIII-D KDE hyperparameter & power-definition specification sensitivity -> AUG Fig. 10
+    def _fit_d3d_spec(space="lin", bw="scott", power=1.0, clip=None, use_pin=False):
+        pcol = "pin_loss_calc" if use_pin else "ptot"
+        Xs = np.column_stack([np.ones(len(d3d_sub)), np.log(d3d_sub["ip"]), np.log(d3d_sub["bcentr"]),
+                              np.log(d3d_sub["density"]), np.log(d3d_sub[pcol])])
+        Xf = d3d_sub[["ip", "bcentr", "density", pcol]].values if space == "lin" else Xs[:, 1:]
+        Z = (Xf - Xf.mean(axis=0)) / Xf.std(axis=0)
+        if isinstance(bw, (int, float)):
+            kde = gaussian_kde(Z.T, bw_method=lambda k: k.scotts_factor() * bw)
+        else:
+            kde = gaussian_kde(Z.T, bw_method=bw)
+        w = (1.0 / np.maximum(kde(Z.T), 1e-12))**power
+        if clip is not None:
+            lo_q, hi_q = np.quantile(w, clip)
+            w = np.clip(w, lo_q, hi_q)
+        w = w / w.mean()
+        return _wls_b(Xs, y_d3d, w)
+
+    spec_defs = [
+        ("KDE-lin_bw0.5xScott",  dict(space="lin", bw=0.5)),
+        ("KDE-lin_bw0.75xScott", dict(space="lin", bw=0.75)),
+        ("KDE-lin_bw1.0xScott",  dict(space="lin", bw="scott")),
+        ("KDE-lin_Silverman",    dict(space="lin", bw="silverman")),
+        ("KDE-lin_bw1.5xScott",  dict(space="lin", bw=1.5)),
+        ("KDE-lin_bw2.0xScott",  dict(space="lin", bw=2.0)),
+        ("KDE-lin_clip5_95",     dict(space="lin", bw="scott", clip=(0.05, 0.95))),
+        ("KDE-lin_power0.5",     dict(space="lin", bw="scott", power=0.5)),
+        ("KDE-lin_PinMinusWdot", dict(space="lin", bw="scott", use_pin=True)),
+        ("KDE-log_bw1.0xScott",  dict(space="log", bw="scott")),
+        ("KDE-log_clip5_95",     dict(space="log", bw="scott", clip=(0.05, 0.95))),
+        ("KDE-log_power0.5",     dict(space="log", bw="scott", power=0.5)),
+        ("KDE-log_PinMinusWdot", dict(space="log", bw="scott", use_pin=True)),
+    ]
+    spec_rows = []
+    var_tau0 = float(np.var(tau_obs))
+    for sname, kw in spec_defs:
+        bs = _fit_d3d_spec(**kw)
+        yp_s = np.log(sf_a0) + X_aug0 @ bs
+        e_s = y_obs_aug - yp_s
+        spec_rows.append(dict(
+            spec=sname, alpha_I=float(bs[1]), alpha_B=float(bs[2]), alpha_n=float(bs[3]), alpha_P=float(bs[4]),
+            obs_over_pred_med=float(np.median(np.exp(e_s))),
+            r2_oos_log=float(1.0 - np.mean(e_s**2) / var_y_aug),
+            r2_oos_lin=float(1.0 - np.mean((tau_obs - np.exp(yp_s))**2) / var_tau0),
+            r2_centered=float(1.0 - np.var(e_s) / var_y_aug),
+        ))
+    pd.DataFrame(spec_rows).to_csv(os.path.join(DATA_DIR, "loo_diiid_to_aug_spec_sensitivity.csv"), index=False)
+
+    results["diiid_to_aug_bootstrap"] = {
+        "B_aug": B_tr,
+        "B_joint": B_j,
+        "B_cluster": B_cl,
+        "n_coarse_clusters": int(len(ucl)),
+        "B_perm": B_perm,
+        "ipb98_r2_ci95_balestri": [float(np.quantile(1.0 - np.mean(se_i0[idx_iid], axis=1) / vy_iid, 0.025)),
+                                   float(np.quantile(1.0 - np.mean(se_i0[idx_iid], axis=1) / vy_iid, 0.975))],
+        "models": boot_rows,
+        "stratified": strat_rows,
+        "spec_sensitivity": spec_rows,
+        "kde_lin_convergence": boot_conv,
+        "joint_d3d_aug": joint_unc,
+        "extrapolation_decomp_vs_ipb98": extrap_decomp,
+        "extrapolation_decomp_unit_invariant_vs_d3d_geomean": extrap_decomp_ui,
+        "aug_ne_bin_dig_jitter_dr2_ci95": [float(np.quantile(dr2_ne, 0.025)), float(np.quantile(dr2_ne, 0.975))],
+    }
 
     # ------------------------------------------------------------------
     # 3. Zero-Shape-Parameter Geometric-Proxy LOO Prediction
     # ------------------------------------------------------------------
     print("\n[3. Zero-Shape-Parameter Geometric-Proxy LOO Tests]")
-    # Part A: Experimental H98 across 6 distinct shape configurations spanning 4 devices
+    # Part A: Experimental H98 across 7 distinct shape configurations spanning 4 devices
     # (DIII-D armor med, DIII-D #171421, TCV #85531 k=1.5, TCV #86414 k=0.95, AUG #43493, AUG 2022 weak, JET #105835)
     exp_pts = df_prox[df_prox["exp_H98"].notna() & (~df_prox["name"].isin(["AUG_43493_LCFS", "JET_105835_symA"]))].copy().reset_index(drop=True)
     # Also add a pure matched-NT/PT gain dataset (TCV k=1.5 & k=0.95 exp H98 ratio, TCV 68145 / DIII-D 171421 / AUG 43493 / JET 105835 GENE Q_PT/Q_NT!)
@@ -256,7 +649,7 @@ def main():
                     pearson_r=r_p, spearman_rho=rho_s, loo_rmse=rmse, null_rmse=rmse_null,
                     skill_vs_null=float(1.0 - rmse / rmse_null), preds=preds.tolist())
 
-    print("  [A] Experimental ln(H98) across 6 shapes / 4 devices (TCV k=1.5/0.95, DIII-D lim/div, AUG strong/weak, JET):")
+    print("  [A] Experimental ln(H98) across 7 shapes / 4 devices (TCV k=1.5/0.95, DIII-D lim/div, AUG strong/weak, JET):")
     exp_pts["neg_delta_avg"] = -exp_pts["delta_avg"]
     exp_pts["neg_delta_nonX"] = -exp_pts["delta_nonX"]
     exp_pts["neg_delta_min"] = -exp_pts["delta_min"]
@@ -290,7 +683,7 @@ def main():
     # ------------------------------------------------------------------
     # 4. Regularized Cross-Machine Shape Scaling & Overfit/Identifiability
     # ------------------------------------------------------------------
-    print("\n[4. Regularized Cross-Machine Shape Scaling (DIII-D n=260 + AUG n=51 + TCV n=2 + JET n=1)]")
+    print("\n[4. Regularized Cross-Machine Shape Scaling (DIII-D n=260 + AUG n=50 + TCV n=2 + JET n=1)]")
     # Build harmonized table for log(H98) ~ (delta_u, delta_l, ln_kappa_a, ln_eps, ln_P)
     # Assign DIII-D armor campaign LCFS delta_u = -0.50, delta_l = -0.50 (Marinoni 2026 / Paz-Soldan 2024;
     # sensitivity tested below at -0.35, -0.45, -0.55!)

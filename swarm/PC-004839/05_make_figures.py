@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
 05_make_figures.py
-Generate 6 compact, publication-quality figures for PC-004839 in
-submission/PC-004839/figures/.
+Generate 6 compact, publication-quality figures for PC-004839 in ./figures/.
 """
 import os
 import json
@@ -13,9 +12,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 
-ROOT = ""
-DATA = os.path.join(ROOT, "submission/PC-004839/data")
-FIG = os.path.join(ROOT, "submission/PC-004839/figures")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(BASE_DIR, "data")
+FIG = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG, exist_ok=True)
 
 plt.rcParams.update({
@@ -47,11 +46,11 @@ def fig1_diiid_replication_confounders(d3d_res):
     vr_row = [r for r in d3d_res["omitted_predictors"]["single_additions"] if "v_rot" in r["added"]][0]
     models = [
         ("Lunia 2025 Tab.1", [1.02, 0.11, 0.51, -0.91], [0.12, 0.16, 0.14, 0.05], "#1f77b4", "s"),
-        ("Our KDE-lin (n=260)", lr["kde_lin"]["beta"][1:5], lr["boot_kde50_5k"]["2sd"][1:5], "#2ca02c", "^"),
+        ("Our KDE-lin (n=260)", lr["kde_lin"]["beta"][1:5], lr["boot_kde_lin50_5k"]["2sd"][1:5], "#2ca02c", "^"),
         ("Our OLS CR1 (n=260)", lr["ols"]["beta"][1:5], [2*x for x in lr["ols"]["se_cr1"][1:5]], "#7f7f7f", "o"),
         ("Bayes Hier (ICC=0.81)", bh["mean"][1:5], [2*x for x in bh["sd"][1:5]], "#d62728", "D"),
-        ("OLS + $\\ln v_{\\rm rot}$", [vr_row["alpha_I"], vr_row["alpha_B"], vr_row["alpha_n"], vr_row["alpha_P"]],
-         [0.10, 0.12, 0.12, 0.04], "#9467bd", "P"),
+        ("OLS + $\\ln v_{\\rm rot}$ (n=244)", [vr_row["alpha_I"], vr_row["alpha_B"], vr_row["alpha_n"], vr_row["alpha_P"]],
+         [2*vr_row["se_alpha_I"], 2*vr_row["se_alpha_B"], 2*vr_row["se_alpha_n"], 2*vr_row["se_alpha_P"]], "#9467bd", "P"),
     ]
     offs = np.linspace(0.26, -0.26, len(models))
     for (lbl, vals, errs, col, mk), dy in zip(models, offs):
@@ -118,13 +117,13 @@ def fig1_diiid_replication_confounders(d3d_res):
     fgrid = np.linspace(0.33, 1.92, 200)
     hinge_diff = (bh_b[3] - b_s[3]) * np.log(fgrid / 0.66) + bh_b[5] * np.maximum(0.0, np.log(fgrid / best_fc))
     hinge_diff -= np.interp(0.66, fgrid, hinge_diff)
-    ax.plot(fgrid, hinge_diff, "k-", lw=2.0, label=f"Best hinge $f_c={best_fc:.2f}$\n($\\Delta$BIC$={fg['best_hinge']['dBIC']:.1f}$)")
+    ax.plot(fgrid, hinge_diff, "k-", lw=2.0, label=f"Best hinge $f_c={best_fc:.3f}$\n($\\Delta$BIC$={fg['best_hinge']['dBIC']:.1f}$)")
     ax.axvline(1.0, color="#d62728", ls="--", lw=1.1, label="$f_{\\rm GW}=1.0$ ($n_{>1}=23$)")
     ax.axhline(0.0, color="gray", ls=":", lw=0.9)
     ax.set_xlabel("Greenwald fraction $f_{\\rm GW}$")
     ax.set_ylabel("Single-law residual $\\ln(\\tau_{\\rm th}/\\hat{\\tau}_{\\rm single})$")
     ax.set_title("(c) Broken $f_{\\rm GW}$ Density Regime ($n=283$)")
-    ax.legend(loc="lower left", fontsize=7.2)
+    ax.legend(loc="upper right", fontsize=7.0, frameon=True, framealpha=0.92)
     ax.grid(alpha=0.2)
 
     plt.savefig(os.path.join(FIG, "fig1_diiid_replication_confounders.png"), bbox_inches="tight")
@@ -206,10 +205,10 @@ def fig3_dimensionless_marinoni(d3d_res):
     pnames = ["$\\rho_*$", "$\\nu_*$", "$\\beta$", "$q$"]
     y0 = np.arange(4)[::-1]
     entries = [
-        ("IPB98(y,2) [ref]",           [-2.69, -0.08, -0.90, -3.00], [0]*4, "k", "s"),
-        ("ITER97-L [ref]",             [-1.85, +0.21, -1.41, -3.56], [0]*4, "#7f7f7f", "^"),
+        ("IPB98(y,2) [Marinoni ref]",  [-2.69, -0.08, -0.90, -3.00], [0]*4, "k", "s"),
+        ("ITER97-L [Marinoni ref]",    [-1.85, +0.21, -1.41, -3.56], [0]*4, "#7f7f7f", "^"),
         ("Marinoni 2026 DIII-D eng",   [-1.97, -0.05, -2.25, -4.81], [0]*4, "#1f77b4", "o"),
-        ("Lunia KDE-WLS (DIII-D)",     [ct["Lunia_2025_KDE_WLS"][k] for k in ["rho_star","nu_star","beta","q"]],
+        ("Our KDE-WLS (log space)",    [ct["Lunia_2025_KDE_WLS"][k] for k in ["rho_star","nu_star","beta","q"]],
                                        [ct["Lunia_2025_KDE_WLS"][f"sd_{k}"] for k in ["rho_star","nu_star","beta","q"]], "#ff7f0e", "v"),
         ("Bayes Hier (n=260)",         [ct["DIIID_Bayes_Hier_n260"][k] for k in ["rho_star","nu_star","beta","q"]],
                                        [ct["DIIID_Bayes_Hier_n260"][f"sd_{k}"] for k in ["rho_star","nu_star","beta","q"]], "#d62728", "D"),
@@ -237,7 +236,7 @@ def fig3_dimensionless_marinoni(d3d_res):
     # (b) Kadomtsev residual & 1/(1+alpha_P) leverage amplification
     ax = axes[1]
     kkeys = ["IPB98", "Lunia_2025_KDE_WLS", "DIIID_OLS_n260", "DIIID_Bayes_Hier_n260", "DIIID_plus_vrot", "Marinoni2026_eng_rounded"]
-    klbls = ["IPB98\n(ref)", "Lunia\nKDE", "OLS\n(n=260)", "Bayes\nHier", "DIII-D\n+$v_{\\rm rot}$", "Marinoni\neng"]
+    klbls = ["IPB98\n(ref)", "KDE-WLS\n(log)", "OLS\n(n=260)", "Bayes\nHier", "DIII-D\n+$v_{\\rm rot}$", "Marinoni\neng"]
     kvals = [d3d_res["sanity_connor_taylor"]["IPB98"]["kadomtsev_res_a"]] + [ct[k]["kadomtsev_res_a"] for k in kkeys[1:]]
     cols = ["#4e79a7" if abs(v)<0.4 else "#e15759" for v in kvals]
     bars = ax.bar(np.arange(len(klbls)), kvals, color=cols, edgecolor="k", lw=0.6, width=0.65)
@@ -294,7 +293,7 @@ def fig4_multimachine_digitization_aug():
     ax = axes[1, 0]
     sc = ax.scatter(f11["delta_top"], f11["Wfi_Wmhd_pct"], c=f11["P_MW"], cmap="viridis", s=40, edgecolors="k", lw=0.4)
     cb = plt.colorbar(sc, ax=ax, pad=0.02); cb.set_label("$P$ [MW]")
-    ax.axhline(15.0, color="#d62728", ls=":", lw=1.1, label="DIII-D median $W_{\\rm fast}/W_{\\rm MHD}$ (14%)")
+    ax.axhline(15.0, color="#d62728", ls=":", lw=1.1, label="DIII-D median $W_{\\rm fast}/W_{\\rm MHD}$ (15%)")
     ax.set_xlabel("$\\delta_{\\rm top}$ (AUG 2025, Vanovac Fig. 11)")
     ax.set_ylabel("$W_{\\rm fi}/W_{\\rm MHD}$ [%]")
     ax.set_title(f"(c) High Fast-Ion Fraction in AUG ($n={len(f11)}$)")
@@ -313,14 +312,17 @@ def fig4_multimachine_digitization_aug():
     t_ipb = IPB98["C"] * Ip**IPB98["ip"] * Bt**IPB98["bt"] * ne**IPB98["ne"] * Pg**IPB98["P"] * sf
     b_lun = [np.log(0.0821), 1.02, 0.11, 0.51, -0.91]
     t_lun = np.exp(b_lun[0]) * Ip**b_lun[1] * Bt**b_lun[2] * ne**b_lun[3] * Pg**b_lun[4] * (sf / 2.0**IPB98["M"])
+    b_kde_lin = d3d_res["lunia_replication"]["kde_lin"]["beta"]
+    t_kde_lin = np.exp(b_kde_lin[0]) * Ip**b_kde_lin[1] * Bt**b_kde_lin[2] * ne**b_kde_lin[3] * Pg**b_kde_lin[4] * sf
     b_bh = d3d_res["bayesian"]["base"]["mean"]
     t_bh = np.exp(b_bh[0]) * Ip**b_bh[1] * Bt**b_bh[2] * ne**b_bh[3] * Pg**b_bh[4] * sf
-    ax.plot(Pg, t_ipb, "k--", lw=1.6, label="IPB98(y,2) ($\\bar{n}_e=4.5$)")
-    ax.plot(Pg, t_lun, "r-", lw=1.8, label="Lunia 2025 ($\\alpha_P=-0.91$, 0 AUG fit)")
-    ax.plot(Pg, t_bh, "m-.", lw=1.6, label="DIII-D Bayes Hier ($\\alpha_P=-0.77$)")
+    ax.plot(Pg, t_ipb, "k--", lw=1.6, label="IPB98(y,2) ($R^2_{\\log}=0.522$)")
+    ax.plot(Pg, t_kde_lin, color="#2ca02c", ls=":", lw=1.8, label="DIII-D KDE-lin ($R^2_{\\log}=0.565$)")
+    ax.plot(Pg, t_lun, "r-", lw=1.5, label="Lunia 2025 ($R^2_{\\log}=0.456$)")
+    ax.plot(Pg, t_bh, "m-.", lw=1.5, label="DIII-D Bayes Hier ($R^2_{\\log}=0.455$)")
     ax.set_xlabel("$P_{\\rm net}$ [MW]")
     ax.set_ylabel("$\\tau_E$ [s]")
-    ax.set_title("(d) Zero-Fit Transfer: DIII-D $\\to$ AUG Fig. 10")
+    ax.set_title("(d) Zero-Fit Transfer: DIII-D $\\to$ AUG Fig. 10\n(curves at $\\bar{n}_e=4.5\\times 10^{19}\\,\\mathrm{m}^{-3}$)")
     ax.set_ylim(0.01, 0.19)
     ax.legend(loc="upper right", fontsize=6.7, frameon=True)
     ax.grid(alpha=0.22)
@@ -365,7 +367,7 @@ def fig5_geometric_proxies():
     pts_m = [
         (-0.35, -0.35, "DIII-D\narmor", "w", "*", (0.025, 0.02)),
         (-0.16, -0.16, "DIII-D\n171421", "lime", "o", (0.03, 0.03)),
-        (-0.22, -0.22, "TCV\nk=1.5", "cyan", "D", (-0.17, -0.06)),
+        (-0.22, -0.22, "TCV\nk=1.5", "cyan", "D", (-0.19, +0.03)),
         (+0.128, -0.353, "AUG\n43493", "yellow", "^", (0.025, -0.08)),
         (+0.198, -0.177, "JET\n105835", "magenta", "s", (0.02, 0.03)),
     ]
@@ -400,7 +402,10 @@ def fig5_geometric_proxies():
             vp = np.where((rho_g>=rmin)&(rho_g<=rmax), np.interp(rho_g, gp["rho_tor"], gp["value"]), np.nan)
             vals.append(vn / vp - 1.0)
         if ok:
-            mean3 = np.nanmean(np.vstack(vals), axis=0)
+            arr = np.vstack(vals)
+            valid_mask = np.any(~np.isnan(arr), axis=0)
+            mean3 = np.full(len(rho_g), np.nan)
+            mean3[valid_mask] = np.nanmean(arr[:, valid_mask], axis=0)
             ax.plot(rho_g, mean3, ls=ls, color=col, lw=1.8, label=lbl)
     ax.axhline(0, color="k", lw=0.9)
     ax.axvline(0.97, color="#d62728", ls=":", lw=1.0, label="AUG reversal ($\\rho\\approx0.97$)")
@@ -411,29 +416,65 @@ def fig5_geometric_proxies():
     ax.legend(loc="upper left", fontsize=6.7)
     ax.grid(alpha=0.22)
 
-    plt.tight_layout()
     plt.savefig(os.path.join(FIG, "fig5_geometric_proxies_validation.png"), bbox_inches="tight")
     plt.close()
 
 
 def fig6_loo_transfer_overfit():
-    fig, axes = plt.subplots(1, 3, figsize=(14.6, 4.5), gridspec_kw={"width_ratios": [1.1, 1.05, 1.15], "wspace": 0.30})
+    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.9), gridspec_kw={"width_ratios": [1.30, 1.02, 1.12], "wspace": 0.30})
 
-    # (a) Zero-fit DIII-D -> AUG transfer RMSE & median obs/pred
+    # (a) Zero-fit DIII-D -> AUG transfer: paired bootstrap Delta R^2_OOS vs IPB98(y,2)
     ax = axes[0]
     tr = pd.read_csv(os.path.join(DATA, "loo_diiid_to_aug_transfer.csv"))
-    tr0 = tr[tr["aug_geom"] == "Balestri_43493_Ip0.6"].copy().reset_index(drop=True)
-    yy = np.arange(len(tr0))[::-1]
-    short = ["IPB98(y,2)", "Lunia 2025", "DIII-D KDE-lin", "DIII-D OLS", "Bayes Hier", "+$v_{\\rm rot}$ (30 km/s)", "+$v_{\\rm rot}$ (66 km/s)"]
-    cols = ["#7f7f7f" if i==0 else ("#2ca02c" if r["rmse_log"]<0.30 else "#e15759") for i, r in tr0.iterrows()]
-    ax.barh(yy, tr0["rmse_log"], color=cols, edgecolor="k", lw=0.6, height=0.65)
-    for i, r in tr0.iterrows():
-        ax.text(r["rmse_log"] + 0.015, yy[i], f"{r['rmse_log']:.2f} (obs/pred={r['obs_over_pred_med']:.2f})", va="center", fontsize=6.9)
-    ax.set_yticks(yy); ax.set_yticklabels(short, fontsize=8.0)
-    ax.set_xlim(0, 0.92)
-    ax.set_xlabel("OOS log-RMSE on AUG Fig. 10 ($n=39$)")
-    ax.set_title("(a) Zero-Fit Transfer: DIII-D $\\to$ AUG\n(0 AUG parameters fitted)")
+    tr0 = tr[tr["aug_geom"] == "Balestri_43493_Ip0.6"].set_index("model")
+    bt = pd.read_csv(os.path.join(DATA, "loo_diiid_to_aug_bootstrap.csv"))
+    bt0 = bt[bt["aug_geom"] == "Balestri_43493_Ip0.6"].set_index("model")
+    r2_ipb = float(tr0.loc["IPB98(y,2)_PT_ref", "r2_oos"])
+
+    order = [
+        ("DIIID_KDE_lin_M2",     "DIII-D KDE-lin"),
+        ("DIIID+vrot(30km/s)",   "+$v_{\\rm rot}$ (30 km/s)"),
+        ("Lunia2025_Tab1(noM)",  "Lunia 2025 Tab.1"),
+        ("DIIID_BayesHier_n260", "Bayes Hier."),
+        ("DIIID_OLS_n260",       "DIII-D OLS"),
+        ("DIIID+vrot(66km/s)",   "+$v_{\\rm rot}$ (66 km/s)"),
+    ]
+    yy = np.arange(len(order))[::-1]
+    ax.axvline(0.0, color="#333333", ls="--", lw=1.3, zorder=2, label=f"IPB98(y,2) ref ($R^2={r2_ipb:.3f}$)")
+    added_blue = False
+    added_red = False
+    added_joint = False
+    for idx_m, (mkey, mlbl) in enumerate(order):
+        rb = bt0.loc[mkey]
+        rt = tr0.loc[mkey]
+        dr2 = float(rb["delta_r2"])
+        lo_a, hi_a = float(rb["dr2_iid_lo"]), float(rb["dr2_iid_hi"])
+        if "joint_dr2_lo" in rb and pd.notna(rb["joint_dr2_lo"]):
+            lo_j, hi_j = float(rb["joint_dr2_lo"]), float(rb["joint_dr2_hi"])
+            ax.plot([lo_j, hi_j], [yy[idx_m], yy[idx_m]], color="#888888", lw=1.6, alpha=0.55, zorder=3,
+                    label="Joint DIII-D + AUG 95% CI" if not added_joint else None)
+            ax.plot([lo_j, hi_j], [yy[idx_m], yy[idx_m]], "|", color="#888888", ms=5, alpha=0.65, zorder=3)
+            added_joint = True
+        spans_zero = (lo_a <= 0.0 <= hi_a)
+        col = "#1f77b4" if spans_zero else "#d62728"
+        lbl_err = None
+        if spans_zero and not added_blue:
+            lbl_err = "39-pt AUG boot CI (spans 0)"
+            added_blue = True
+        elif (not spans_zero) and not added_red:
+            lbl_err = "39-pt AUG boot CI ($<0$)"
+            added_red = True
+        ax.errorbar(dr2, yy[idx_m], xerr=[[dr2 - lo_a], [hi_a - dr2]], fmt="o",
+                    color=col, ms=5.5, lw=2.0, capsize=3.2, zorder=5, label=lbl_err)
+        ax.text(0.355, yy[idx_m], f"$R^2_{{\\log}}={rt['r2_oos']:.3f}$", va="center", ha="left", fontsize=7.2, color="#222222")
+    ax.set_yticks(yy)
+    ax.set_yticklabels([lbl for _, lbl in order], fontsize=8.0)
+    ax.set_xlim(-0.76, 0.62)
+    ax.set_ylim(-1.95, len(order) - 0.35)
+    ax.set_xlabel("Log-space $\\Delta R^2_{\\rm OOS} = R^2_{\\rm model} - R^2_{\\rm IPB98}$ (AUG Fig. 10, $n=39$)")
+    ax.set_title("(a) Zero-Fit Transfer vs IPB98(y,2)\n(0 AUG fits; KDE-lin margin not robust)", pad=10)
     ax.grid(axis="x", alpha=0.22)
+    ax.legend(loc="lower left", ncol=2, columnspacing=0.9, handlelength=1.4, fontsize=6.1, frameon=True, framealpha=0.94)
 
     # (b) Zero-parameter geometric-proxy LOO skill (gain & H98)
     ax = axes[1]
@@ -445,11 +486,11 @@ def fig6_loo_transfer_overfit():
     lh_k = lh.set_index("predictor").loc[keep]
     x = np.arange(len(keep)); w = 0.36
     ax.bar(x - w/2, lg_k["skill_vs_null"], width=w, color="#1f77b4", edgecolor="k", lw=0.5, label="Matched NT/PT gain ($n=6$)")
-    ax.bar(x + w/2, lh_k["skill_vs_null"], width=w, color="#ff7f0e", edgecolor="k", lw=0.5, label="Exp. $\\ln H_{98}$ ($n=6$)")
+    ax.bar(x + w/2, lh_k["skill_vs_null"], width=w, color="#ff7f0e", edgecolor="k", lw=0.5, label="Exp. $\\ln H_{98}$ ($n=7$)")
     ax.axhline(0, color="k", lw=0.9)
     ax.set_xticks(x); ax.set_xticklabels(lbls, rotation=32, ha="right", fontsize=7.6)
     ax.set_ylabel("LOO skill ($1 - \\mathrm{RMSE}/\\mathrm{RMSE}_{\\rm null}$)")
-    ax.set_title("(b) 1-Slope Proxy LOO Skill (4 Devices)")
+    ax.set_title("(b) 1-Slope Proxy LOO Skill (4 Devices)", pad=10)
     ax.legend(loc="upper left", fontsize=6.9, frameon=True)
     ax.grid(axis="y", alpha=0.22)
 
@@ -458,18 +499,17 @@ def fig6_loo_transfer_overfit():
     mm = pd.read_csv(os.path.join(DATA, "multimachine_ridge_loo_path.csv"))
     me = mm[mm["weight_mode"] == "equal_device"]
     ax.plot(me["df_eff"], me["loo_rmse_all"], "k-", lw=2.2, label="Weighted LOO (all 4)")
-    ax.plot(me["df_eff"], me["loo_rmse_AUG"], "--", color="#d62728", lw=1.4, label="Hold out AUG ($n=51$)")
+    ax.plot(me["df_eff"], me["loo_rmse_AUG"], "--", color="#d62728", lw=1.4, label="Hold out AUG ($n=50$)")
     ax.plot(me["df_eff"], me["loo_rmse_TCV"], "--", color="#1f77b4", lw=1.4, label="Hold out TCV ($n=2$)")
     ax.plot(me["df_eff"], me["loo_rmse_DIIID"], ":", color="#2ca02c", lw=1.5, label="Hold out DIII-D ($n=260$)")
     ax.plot(me["df_eff"], me["loo_rmse_JET"], ":", color="#9467bd", lw=1.5, label="Hold out JET ($n=1$)")
     ax.set_xlabel("Effective degrees of freedom $\\mathrm{df}_{\\rm eff}(\\lambda)$")
     ax.set_ylabel("LOO-by-device $\\ln H_{98}$ RMSE")
     ax.set_ylim(0, 2.0)
-    ax.set_title("(c) Cross-Machine Overfit Diagnostic\n(Equal-dev; $R^2_{\\rm dev}(\\delta_l)=0.986$)")
+    ax.set_title("(c) Cross-Machine Overfit Diagnostic\n(Equal-dev; $R^2_{\\rm dev}(\\delta_l)=0.986$)", pad=10)
     ax.legend(loc="upper left", fontsize=6.7, frameon=True)
     ax.grid(alpha=0.22)
 
-    plt.tight_layout()
     plt.savefig(os.path.join(FIG, "fig6_loo_transfer_overfit.png"), bbox_inches="tight")
     plt.close()
 
