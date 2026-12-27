@@ -5,17 +5,17 @@ invoke sweep groups on at most 2 cores total).
 """
 import subprocess, sys, os, re, json, time
 
-ROOT = ""
-BIN_EPM = f"{ROOT}/.tmp/PC-001860/epm_2d3d"
-BIN_MF  = f"{ROOT}/.tmp/PC-001860/mf_epm"
-OUT_DIR = f"{ROOT}/submission/PC-001860/data"
+HERE = os.path.dirname(os.path.abspath(__file__))
+BIN_DIR = os.environ.get("BIN_DIR", os.path.join(HERE, "bin"))
+BIN_EPM = os.path.join(BIN_DIR, "epm_2d3d")
+BIN_MF  = os.path.join(BIN_DIR, "mf_epm")
+OUT_DIR = os.path.join(HERE, "data")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 ENV = os.environ.copy()
 ENV.update({
     "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1",
     "MKL_NUM_THREADS": "1", "NUMEXPR_NUM_THREADS": "1",
-    "TMPDIR": f"{ROOT}/.tmp/PC-001860"
 })
 
 def run_cmd(args):

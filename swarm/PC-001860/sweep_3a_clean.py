@@ -6,14 +6,13 @@ bit-for-bit identical simultaneous sparse/FFT updates, well-equilibrated strain_
 """
 import subprocess, os, json, time
 
-ROOT = ""
-BIN  = f"{ROOT}/.tmp/PC-001860/epm_dis"
-OUT  = f"{ROOT}/submission/PC-001860/data/epm_dis_2d3d_results.json"
+HERE = os.path.dirname(os.path.abspath(__file__))
+BIN  = os.path.join(os.environ.get("BIN_DIR", os.path.join(HERE, "bin")), "epm_dis")
+OUT  = os.path.join(HERE, "data", "epm_dis_2d3d_results.json")
 ENV  = os.environ.copy()
 ENV.update({
     "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1",
     "MKL_NUM_THREADS": "1", "NUMEXPR_NUM_THREADS": "1",
-    "TMPDIR": f"{ROOT}/.tmp/PC-001860"
 })
 
 def run_cmd(args):
@@ -64,8 +63,8 @@ for eta in [0.0, 0.25, 0.5, 1.0]:
             res["flow2d"].append(run_cmd([BIN, "epm2d_dis", str(L), str(eta), str(gd), "0.1", str(seq), str(sms), "42"]))
 save()
 
-# 2D L=512 check (well-equilibrated strain_eq=3.0!) for eta=0.0, 0.5, 1.0
-for eta in [0.0, 0.5, 1.0]:
+# 2D L=512 check (well-equilibrated strain_eq=3.0!) for eta=0.0, 0.25, 0.5, 1.0
+for eta in [0.0, 0.25, 0.5, 1.0]:
     for gd in [3e-3, 1e-2, 3e-2]:
         res["flow2d"].append(run_cmd([BIN, "epm2d_dis", "512", str(eta), str(gd), "0.1", "3.0", "4.0", "42"]))
 # 2D dt-halving convergence at L=128
@@ -74,7 +73,7 @@ for eta in [0.0, 0.5]:
         res["dt2d"].append(run_cmd([BIN, "epm2d_dis", "128", str(eta), "3e-3", str(dt), "3.0", "8.0", "42"]))
 save()
 
-# 3. 3D QS (sync vs async across eta in {0, 0.25, 0.5, 1.0} and L in {16, 32})
+# 3. 3D QS (sync vs async across eta in {0, 0.25, 0.5, 1.0} and L in {16, 32, 48})
 for L in [16, 32]:
     sms = 8.0 if L == 16 else 4.0
     seeds = [41, 42] if L == 16 else [41]
@@ -83,9 +82,12 @@ for L in [16, 32]:
     for eta in [0.0, 0.25, 0.5, 1.0]:
         for sd in seeds:
             res["qs3d_async"].append(run_cmd([BIN, "qs3d_async", str(L), str(eta), "3.0", str(sms), str(sd)]))
+res["qs3d_sync"].append(run_cmd([BIN, "qs3d_sync", "48", "3.0", "2.5", "41"]))
+for eta in [0.0, 0.5, 1.0]:
+    res["qs3d_async"].append(run_cmd([BIN, "qs3d_async", "48", str(eta), "3.0", "2.5", "41"]))
 save()
 
-# 4. 3D Flow curves (L=16, 32 + L=64 verification beyond fit range!)
+# 4. 3D Flow curves (L=16, 32 + expanded L=64 check across all four eta and 5 rates!)
 for eta in [0.0, 0.25, 0.5, 1.0]:
     for L in [16, 32]:
         for gd in [3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1]:
@@ -93,10 +95,15 @@ for eta in [0.0, 0.25, 0.5, 1.0]:
             res["flow3d"].append(run_cmd([BIN, "epm3d_dis", str(L), str(eta), str(gd), "0.1", "3.0", str(sms), "42"]))
 save()
 
-# 3D L=64 check (well-equilibrated strain_eq=3.0!) for eta=0.0, 0.5, 1.0
-for eta in [0.0, 0.5, 1.0]:
-    for gd in [3e-3, 1e-2, 3e-2]:
-        res["flow3d"].append(run_cmd([BIN, "epm3d_dis", "64", str(eta), str(gd), "0.1", "3.0", "3.0", "42"]))
+# 3D L=64 check (well-equilibrated strain_eq=3.0!) across eta in {0, 0.25, 0.5, 1.0} and gdot in {1e-3..1e-1}
+for eta in [0.0, 0.25, 0.5, 1.0]:
+    for gd in [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]:
+        sms = 2.5 if gd <= 1e-3 else 3.0
+        res["flow3d"].append(run_cmd([BIN, "epm3d_dis", "64", str(eta), str(gd), "0.1", "3.0", str(sms), "42"]))
+# Second-seed check at L=64, eta=0.0
+res["flow3d_L64_seed43"] = []
+for gd in [3e-3, 1e-2, 3e-2]:
+    res["flow3d_L64_seed43"].append(run_cmd([BIN, "epm3d_dis", "64", "0.0", str(gd), "0.1", "3.0", "3.0", "43"]))
 # 3D dt-halving convergence at L=32
 for eta in [0.0, 0.5]:
     for dt in [0.2, 0.1, 0.05]:

@@ -153,6 +153,16 @@ def build_upwind_drift(x_c, dx, v):
     D[N - 1, N - 1] = -v / dx[N - 1]
     return D
 
+def build_fv_drift(x_c, dx, v):
+    """Conservative finite-volume upwind drift operator: int dx_i (D P)_i = v (P_{N-1} - P_0)."""
+    N = len(x_c)
+    D = np.zeros((N, N))
+    for i in range(N - 1):
+        D[i, i + 1] = v / dx[i]
+        D[i, i] = -v / dx[i]
+    D[N - 1, N - 1] = -v / dx[N - 1]
+    return D
+
 def solve_inner_mu1(A=0.3, v_c=1.0, etas=(0.0, 0.1, 0.25, 0.5, 1.0), n_half=320):
     theta = np.arctan(np.pi * A / v_c) / np.pi
     u_c, du, u_faces = build_sinh_grid(n_half, n_half, -1e5, 1e5, 0.03)
@@ -184,7 +194,7 @@ def solve_inner_mu1(A=0.3, v_c=1.0, etas=(0.0, 0.1, 0.25, 0.5, 1.0), n_half=320)
     return results
 
 def solve_full(mu, eta, A=0.5, d_max=1.0, gammas=(1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4, 3e-4, 1e-3),
-               n_neg=220, n_pos=260, x_scale=1e-6):
+               n_neg=220, n_pos=260, x_scale=1e-6, conservative_drift=False):
     # Domain [-6, 8] is plenty since d_max=1.0 makes P(x) decay super-exponentially outside [-1, 2]!
     x_c, dx, x_faces = build_sinh_grid(n_neg, n_pos, -6.0, 8.0, x_scale)
     i_reset = int(np.argmin(np.abs(x_c - 1.0)))
@@ -203,7 +213,7 @@ def solve_full(mu, eta, A=0.5, d_max=1.0, gammas=(1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 
     else:
         L_levy = build_levy_operator_bounded(x_c, dx, x_faces, mu, A, d_max=d_max)
 
-    L_drift1 = build_upwind_drift(x_c, dx, 1.0)
+    L_drift1 = build_fv_drift(x_c, dx, 1.0) if conservative_drift else build_upwind_drift(x_c, dx, 1.0)
     neg = x_c < 0
     pos = x_c > 0
     rhs = np.zeros_like(x_c)
@@ -284,7 +294,45 @@ if __name__ == "__main__":
         r2 = solve_full(1.5, 0.5, A=1.0, d_max=1.0, gammas=(1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5), n_neg=n_neg, n_pos=n_pos)
         conv.append({"n": [n_neg, n_pos], "mu1_eta05_beta_low": r1["beta_loc"][:3], "mu15_eta05_beta_low": r2["beta_loc"][:3]})
 
+    print("\n=== 4. CONSERVATIVE FV REFINEMENT AT mu=0.5, eta=0.25 (diagnosing finite-Gamma / near-origin scale) ===")
+    mu05_ref = []
+    for xsc, nn, np_ in [(1e-6, 200, 240), (1e-7, 220, 260), (1e-8, 220, 260), (1e-8, 300, 360)]:
+        r05 = solve_full(0.5, 0.25, A=0.3, d_max=1.0,
+                         gammas=(1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5),
+                         n_neg=nn, n_pos=np_, x_scale=xsc, conservative_drift=True)
+        mu05_ref.append({
+            "x_scale": xsc, "n": [nn, np_], "beta_loc": r05["beta_loc"][:4],
+            "dm_loc": r05["dm_loc"][:4], "G_chk_low": r05["rows"][0]["G_chk_ratio"]
+        })
+
+    print("\n=== 5. CONTINUUM FP EXTENSION STRICTLY OUTSIDE JAGLA DOMAIN (eta=1.5 > 1) ===")
+    eta15_ext = []
+    for mu, A in [(0.5, 0.3), (1.0, 0.3), (1.5, 1.0), (2.0, 0.3)]:
+        r15 = solve_full(mu, 1.5, A=A, d_max=1.0,
+                         gammas=(1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4, 3e-4, 1e-3),
+                         n_neg=200, n_pos=240, x_scale=1e-6)
+        eta15_ext.append(r15)
+
+    print("\n=== 6. 6-DECADE mu=1 LOG-VS-POWER-LAW CHECK (Gamma in [1e-10, 1e-4]) ===")
+    mu1_log_chk = {}
+    gs6 = (1e-10, 1e-9, 1e-8, 1e-7, 1e-6, 1e-5, 1e-4)
+    for eta in [0.0, 0.25, 0.5, 1.0]:
+        rl = solve_full(1.0, eta, A=0.3, d_max=1.0, gammas=gs6, n_neg=240, n_pos=280, x_scale=1e-9, conservative_drift=True)
+        ds = np.array([row["dsig"] for row in rl["rows"]])
+        ga = np.array([row["Gamma"] for row in rl["rows"]])
+        pure = ds / (ga**(1.0 / (1.0 + eta)))
+        with_log = ds / ((ga**(1.0 / (1.0 + eta))) * np.abs(np.log(ga)))
+        mu1_log_chk[f"eta_{eta:.2f}"] = {
+            "gammas": list(gs6),
+            "dsig_over_G_pow": [float(x) for x in pure],
+            "dsig_over_G_pow_lnG": [float(x) for x in with_log],
+            "ratio_pure_1e-10_to_1e-5": float(pure[0] / pure[5]),
+            "ratio_log_1e-10_to_1e-5": float(with_log[0] / with_log[5]),
+        }
+
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mf_continuum_results.json")
     with open(out_path, "w") as f:
-        json.dump({"inner_mu1": inner, "full": full_res, "convergence": conv}, f, indent=2)
+        json.dump({"inner_mu1": inner, "full": full_res, "convergence": conv,
+                   "mu05_fv_refinement": mu05_ref, "eta15_extension": eta15_ext,
+                   "mu1_log_vs_power": mu1_log_chk}, f, indent=2)
     print("Saved:", out_path)

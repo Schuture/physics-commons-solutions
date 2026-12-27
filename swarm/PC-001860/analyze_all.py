@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
 Comprehensive, reproducible statistical & finite-size scaling analysis for PC-001860.
-Reads all simulation JSONs from submission/PC-001860/ and writes submission/PC-001860/data/summary.json
+Reads all simulation JSONs from this script's directory and writes data/summary.json
 so every number quoted in solution.md is programmatically verified against archived data.
 """
 import json, os, math
 import numpy as np
 from scipy import optimize
 
-ROOT = "submission/PC-001860"
-DATA = f"{ROOT}/data"
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(ROOT, "data")
 
 def load_json(path):
     if not os.path.exists(path):
@@ -164,6 +164,18 @@ if disc:
               f"(sy={fb['sy']:.4f}+-{fb['sy_err']:.4f}, chi2={fb['chi2_red']:.2f}) | pred={1+eta:.2f} | D_minus exp={dm_slope:.3f}")
     p1["N_conv"] = disc["N_conv"]
     p1["dt_conv"] = disc["dt_conv"]
+    for ext_k, sy0, pred in [("eta15_mu1_ext", 0.276, 2.5), ("eta15_mu05_ext", 0.35, 2.5)]:
+        if ext_k in disc and disc[ext_k]:
+            rows = sorted(disc[ext_k], key=lambda x: x["gdot"])
+            gs = [r["Gamma"] for r in rows]
+            ss = [r["sigma"] for r in rows]
+            es = [r["err"] for r in rows]
+            dms = [r["D_minus"] for r in rows]
+            fb = fit_hb_free(gs, ss, es, sy_init=sy0)
+            dm_slope = float(np.polyfit(np.log(gs), np.log(dms), 1)[0])
+            p1["discrete"][ext_k] = {"free": fb, "D_minus_exp": dm_slope, "rows": rows}
+            print(f"  Discrete MF ({ext_k}, N=1e5): free beta={fb['beta']:.3f}+-{fb['beta_err']:.3f} "
+                  f"(sy={fb['sy']:.4f}+-{fb['sy_err']:.4f}, chi2={fb['chi2_red']:.2f}) | pred={pred:.2f} | D_minus exp={dm_slope:.3f}")
 summary["pillar1"] = p1
 
 # ============================================================================
@@ -250,10 +262,12 @@ if d3a:
             # 3) Free 3-param HB fit on r_all
             fit_free = fit_hb_free([r["gdot"] for r in r_all], [r["sigma"] for r in r_all],
                                    [r["err"] for r in r_all], sy_init=sy_a)
-            # 4) Joint FSS collapse across all L <= fit_L
+            # 4) Joint FSS collapse across all L <= fit_L (and 3-size all-L collapse in 3D)
             r_fss = [r for r in rows if int(r["L"]) <= fit_L and r["gdot"] <= 3.1e-2]
             fss = fit_fss_collapse(r_fss, sy_fixed=sy_a, beta_init=fit_async_inf["beta"] if not np.isnan(fit_async_inf["beta"]) else 1.5,
                                    nu_init=1.1 if dim == 2 else 0.7)
+            fss_all_L = fit_fss_collapse(rows, sy_fixed=sy_a, beta_init=fit_async_all["beta"] if not np.isnan(fit_async_all["beta"]) else 1.5,
+                                         nu_init=0.7) if dim == 3 else {}
             loc = local_betas([r["gdot"] for r in r_all], [r["sigma"] for r in r_all], sy_a)
             if eta == 0.0:
                 beta0_async = fit_async_inf["beta"]
@@ -262,13 +276,19 @@ if d3a:
             if r_chk:
                 fc = wls_powerlaw_fixed_sy([r["gdot"] for r in r_chk], [r["sigma"] for r in r_chk],
                                            [r["err"] for r in r_chk], sy_a, sy_ae)
+                r_chk_low = [r for r in r_chk if r["gdot"] <= 3.1e-2]
+                fc_low = wls_powerlaw_fixed_sy([r["gdot"] for r in r_chk_low], [r["sigma"] for r in r_chk_low],
+                                               [r["err"] for r in r_chk_low], sy_a, sy_ae) if len(r_chk_low) >= 2 else {}
+                fc_free = fit_hb_free([r["gdot"] for r in r_chk], [r["sigma"] for r in r_chk],
+                                      [r["err"] for r in r_chk], sy_init=sy_a) if len(r_chk) >= 4 else {}
                 m_fit = {r["gdot"]: (r["sigma"], r["err"]) for r in r_all}
                 diffs = {f"{r['gdot']:.0e}": float(r["sigma"] - m_fit[r["gdot"]][0]) for r in r_chk if r["gdot"] in m_fit}
-                chk_info = {"L": chk_L, "fit": fc, "dsig_vs_fitL": diffs}
+                chk_info = {"L": chk_L, "n_rates": len(r_chk), "gdots": [r["gdot"] for r in r_chk],
+                            "fit": fc, "fit_low": fc_low, "fit_free": fc_free, "dsig_vs_fitL": diffs}
             out_d["flow"][f"eta_{eta:.2f}"] = {
                 "fit_async_low": fit_async_inf, "fit_async_all": fit_async_all,
                 "fit_wrong_sync": fit_wrong_sync, "fit_free": fit_free, "fss": fss,
-                "local_betas": loc, "check_next_L": chk_info
+                "fss_all_L": fss_all_L, "local_betas": loc, "check_next_L": chk_info
             }
             print(f"  FLOW eta={eta:.2f} (L={fit_L}): beta(async,<=3e-2)={fit_async_inf['beta']:.3f}+-{fit_async_inf['err']:.3f} "
                   f"(dB={db:+.3f}, chi2={fit_async_inf['chi2_red']:.2f}) | all={fit_async_all['beta']:.3f}+-{fit_async_all['err']:.3f} | "

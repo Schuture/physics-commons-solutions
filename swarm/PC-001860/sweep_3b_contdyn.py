@@ -12,15 +12,15 @@ Clean Pillar 3b sweep (resumable): Variational 2D Dynamic-Propagator Continuous-
 """
 import subprocess, os, json, time
 
-ROOT    = ""
-BIN_DYN = f"{ROOT}/.tmp/PC-001860/epm_dyn_cont"
-BIN_IMP = f"{ROOT}/.tmp/PC-001860/epm_2d3d"
-OUT     = f"{ROOT}/submission/PC-001860/data/epm2d_contdyn_results.json"
+HERE    = os.path.dirname(os.path.abspath(__file__))
+BIN_DIR = os.environ.get("BIN_DIR", os.path.join(HERE, "bin"))
+BIN_DYN = os.path.join(BIN_DIR, "epm_dyn_cont")
+BIN_IMP = os.path.join(BIN_DIR, "epm_2d3d")
+OUT     = os.path.join(HERE, "data", "epm2d_contdyn_results.json")
 ENV     = os.environ.copy()
 ENV.update({
     "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1",
     "MKL_NUM_THREADS": "1", "NUMEXPR_NUM_THREADS": "1",
-    "TMPDIR": f"{ROOT}/.tmp/PC-001860"
 })
 
 def parse_kv(line):
@@ -126,25 +126,35 @@ if not res["mode2_DT"]:
 if not res["mode3"]:
     for sm in [0, 1]:
         for Gam in [2.0, 0.125, 0.02]:
-            for gd in [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]:
+            gdots = [3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1] if (Gam == 0.02 and sm == 1) else [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
+            for gd in gdots:
                 res["mode3"].append(run_cmd([BIN_DYN, "contdyn2d", "64", "3", str(sm), "0.70",
-                                             "1.0", "1.0", "0.5", str(Gam), str(gd), "0.05", "2.0", "4.0", "42"]))
-        for gd in [3e-3, 1e-2, 3e-2, 1e-1]:
+                                             "1.0", "1.0", "0.5", str(Gam), str(gd), "0.05", "2.0", "4.0" if gd >= 1e-3 else "3.5", "42"]))
+        for gd in ([3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1] if sm == 1 else [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]):
             res["mode3"].append(run_cmd([BIN_DYN, "contdyn2d", "128", "3", str(sm), "0.70",
-                                         "1.0", "1.0", "0.5", "0.02", str(gd), "0.05", "2.0", "3.5", "42"]))
+                                         "1.0", "1.0", "0.5", "0.02", str(gd), "0.05", "2.0", "3.5" if gd >= 1e-3 else "3.0", "42"]))
+        for gd in [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]:
+            res["mode3"].append(run_cmd([BIN_DYN, "contdyn2d", "256", "3", str(sm), "0.70",
+                                         "1.0", "1.0", "0.5", "0.02", str(gd), "0.05", "2.0", "3.0", "42"]))
     save()
 
 # 6. Mode 4 (Massive + Pairwise KV Drag, c_T=0.5, tau_V in {0.05, 0.5, 4.0} -> ell_V in {0.025, 0.25, 2.0})
 if not res["mode4"]:
     for sm in [0, 1]:
         for tauV in [0.05, 0.5, 4.0]:
-            for gd in [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]:
+            gdots = [3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1] if tauV == 0.05 else [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
+            for gd in gdots:
                 res["mode4"].append(run_cmd([BIN_DYN, "contdyn2d", "64", "4", str(sm), "0.70",
-                                             "1.0", str(tauV), "0.5", "1.0", str(gd), "0.05", "2.0", "4.0", "42"]))
-        for tauV in [0.05, 4.0]:
-            for gd in [3e-3, 1e-2, 3e-2, 1e-1]:
-                res["mode4"].append(run_cmd([BIN_DYN, "contdyn2d", "128", "4", str(sm), "0.70",
-                                             "1.0", str(tauV), "0.5", "1.0", str(gd), "0.05", "2.0", "3.5", "42"]))
+                                             "1.0", str(tauV), "0.5", "1.0", str(gd), "0.05", "2.0", "4.0" if gd >= 1e-3 else "3.5", "42"]))
+        for gd in [3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1]:
+            res["mode4"].append(run_cmd([BIN_DYN, "contdyn2d", "128", "4", str(sm), "0.70",
+                                         "1.0", "0.05", "0.5", "1.0", str(gd), "0.05", "2.0", "3.5" if gd >= 1e-3 else "3.0", "42"]))
+        for gd in [3e-3, 1e-2, 3e-2, 1e-1]:
+            res["mode4"].append(run_cmd([BIN_DYN, "contdyn2d", "128", "4", str(sm), "0.70",
+                                         "1.0", "4.0", "0.5", "1.0", str(gd), "0.05", "2.0", "3.5", "42"]))
+        for gd in [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]:
+            res["mode4"].append(run_cmd([BIN_DYN, "contdyn2d", "256", "4", str(sm), "0.70",
+                                         "1.0", "0.05", "0.5", "1.0", str(gd), "0.05", "2.0", "3.0", "42"]))
     save()
 
 # 7. dt-halving convergence at L=128 (gdot=1e-2) across Modes 0, 2, 3, 4 (smooth=0 & 1)
@@ -176,9 +186,10 @@ if not res["qs_cont"]:
                                        "1.0", "1.0", "1.0", "1.0", "0.0", "0.05", "2.0", str(sms), "42"]))
         res["qs_cont"].append(run_cmd([BIN_DYN, "qscont2d", str(L), "2", "1", "0.70",
                                        "0.5", "1.0", "1.0", "1.0", "0.0", "0.05", "2.0", str(sms), "42"]))
-    res["qs_cont"].append(run_cmd([BIN_DYN, "qscont2d", "64", "3", "0", "0.70",
-                                   "1.0", "1.0", "0.5", "0.02", "0.0", "0.05", "2.0", "2.5", "42"]))
-    res["qs_cont"].append(run_cmd([BIN_DYN, "qscont2d", "64", "4", "0", "0.70",
-                                   "1.0", "0.05", "0.5", "1.0", "0.0", "0.05", "2.0", "2.5", "42"]))
+    for L, sms in [(32, 3.0), (64, 2.5), (128, 1.5)]:
+        res["qs_cont"].append(run_cmd([BIN_DYN, "qscont2d", str(L), "3", "0", "0.70",
+                                       "1.0", "1.0", "0.5", "0.02", "0.0", "0.05", "2.0", str(sms), "42"]))
+        res["qs_cont"].append(run_cmd([BIN_DYN, "qscont2d", str(L), "4", "0", "0.70",
+                                       "1.0", "0.05", "0.5", "1.0", "0.0", "0.05", "2.0", str(sms), "42"]))
     save()
 print("DONE sweep_3b_contdyn!", flush=True)
