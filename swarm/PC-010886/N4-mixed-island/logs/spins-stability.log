@@ -1,0 +1,49 @@
+Exact quadratic signs checked at 2401 pairs
+Supplement stability 235 regular scalar threshold 3
+Tasks 45 regular channels 3553 6871 rows 235
+PASS 23 38 even d 0 rows 11 checks 418 seconds 3.457
+PASS 17 32 even d 0 rows 55 checks 1760 seconds 3.989
+PASS 19 32 even d 0 rows 49 checks 1568 seconds 4.857
+PASS 15 28 even d 0 rows 120 checks 3360 seconds 4.873
+PASS 23 38 odd d 55/62 rows 4 checks 296 seconds 7.356
+PASS 23 38 odd d 55/61 rows 3 checks 222 seconds 7.756
+PASS 23 38 odd d 113/126 rows 2 checks 148 seconds 7.779
+PASS 23 38 odd d 565/628 rows 2 checks 148 seconds 7.919
+PASS 19 32 odd d 1761/2000 rows 9 checks 558 seconds 4.455
+PASS 19 32 odd d 8/9 rows 9 checks 558 seconds 4.25
+PASS 19 32 odd d 32/35 rows 7 checks 434 seconds 3.99
+PASS 19 32 odd d 167/186 rows 7 checks 434 seconds 4.917
+PASS 19 32 odd d 46/51 rows 6 checks 372 seconds 4.116
+PASS 19 32 odd d 77/86 rows 4 checks 248 seconds 3.677
+PASS 19 32 odd d 42/43 rows 4 checks 248 seconds 3.493
+PASS 17 32 odd d 3843/4000 rows 6 checks 372 seconds 3.56
+PASS 17 32 odd d 44479/50000 rows 10 checks 620 seconds 5.217
+PASS 17 32 odd d 113/126 rows 5 checks 310 seconds 4.821
+PASS 17 32 odd d 127/128 rows 5 checks 310 seconds 3.915
+PASS 19 32 odd d 27/29 rows 3 checks 186 seconds 9.638
+PASS 17 32 odd d 23/28 rows 4 checks 248 seconds 3.009
+PASS 17 32 odd d 91/102 rows 4 checks 248 seconds 5.387
+PASS 17 32 odd d 565/628 rows 3 checks 186 seconds 3.992
+PASS 17 32 odd d 167/186 rows 4 checks 248 seconds 4.909
+PASS 17 32 odd d 9/13 rows 3 checks 186 seconds 5.099
+PASS 17 32 odd d 11/12 rows 3 checks 186 seconds 4.28
+PASS 15 28 odd d 563/1000 rows 15 checks 810 seconds 4.311
+PASS 15 28 odd d 87/100 rows 15 checks 810 seconds 3.906
+PASS 17 32 odd d 19/22 rows 2 checks 124 seconds 4.462
+PASS 15 28 odd d 57/64 rows 14 checks 756 seconds 3.291
+PASS 17 32 odd d 55/61 rows 2 checks 124 seconds 4.907
+PASS 17 32 odd d 23/22 rows 2 checks 124 seconds 4.476
+PASS 17 32 odd d 13/25 rows 1 checks 62 seconds 4.136
+PASS 15 28 odd d 183/200 rows 11 checks 594 seconds 3.391
+PASS 17 32 odd d 115/114 rows 1 checks 62 seconds 4.788
+PASS 15 28 odd d 1319/2000 rows 9 checks 486 seconds 3.607
+PASS 15 28 odd d 110/117 rows 11 checks 594 seconds 4.118
+PASS 15 28 odd d 4/5 rows 9 checks 486 seconds 2.79
+PASS 15 28 odd d 8/11 rows 8 checks 432 seconds 3.073
+PASS 15 28 odd d 43/48 rows 5 checks 270 seconds 2.634
+PASS 15 28 odd d 46/51 rows 8 checks 432 seconds 3.582
+PASS 15 28 odd d 210/211 rows 5 checks 270 seconds 3.315
+PASS 15 28 odd d 114/127 rows 4 checks 216 seconds 3.125
+PASS 15 28 odd d 88183/100000 rows 4 checks 216 seconds 3.515
+PASS 15 28 odd d 54/53 rows 2 checks 108 seconds 2.699
+ALL SPIN TESTS PASSED 20848 finite tests 235 rows 50.934 s

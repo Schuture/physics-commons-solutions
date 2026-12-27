@@ -1,0 +1,14 @@
+PASS rejected 6 modified steps
+PASS numerical state comparisons 244
+PASS all order-13 state components for odd total derivatives 153664
+PASS spin 0 all levels through 20 terms 66
+PASS spin 2 all levels through 20 terms 76
+PASS spin 4 all levels through 20 terms 85
+PASS spin 6 all levels through 20 terms 93
+PASS spin 8 all levels through 20 terms 100
+PASS spin 10 all levels through 20 terms 106
+PASS spin 12 all levels through 20 terms 111
+PASS spin 14 all levels through 20 terms 115
+PASS spin 16 all levels through 20 terms 118
+PASS spin 18 all levels through 20 terms 120
+PASS exact radial polynomial coefficients 25740 full finite jet components 301840

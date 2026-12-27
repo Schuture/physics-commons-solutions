@@ -1,0 +1,16 @@
+COVER expandng.json 146 tiles 26 strips
+COVER from_free.json 3 tiles 2 strips
+COVER ngframe.json 151 tiles 23 strips
+COVER no epsilon 5 single-correlator tiles
+PASS orders (9, 14, 1, 12, 2) rows 1 seconds 0.8
+PASS orders (9, 14, 14, 12, 12) rows 12 seconds 11.0
+PASS orders (13, 18, 18, 16, 16) rows 156 seconds 65.2
+PASS orders (15, 22, 0, 22, 0) rows 12 seconds 3.0
+PASS orders (17, 22, 22, 20, 20) rows 37 seconds 33.9
+PASS orders (19, 24, 24, 22, 22) rows 27 seconds 41.5
+PASS orders (19, 28, 0, 28, 0) rows 36 seconds 6.6
+PASS orders (21, 26, 26, 24, 24) rows 23 seconds 66.5
+PASS 304 obligations 304 distinct rows counts [19207, 33338, 85214, 40120] seconds 228.5
+PASS even spin-2 continuum from 3
+  dimensions in [0.517,0.52] x [1.39,1.427]
+  1.047 < lambda_sse < 1.07     1.45 < lambda_eee < 1.58

@@ -1,0 +1,5 @@
+flex15_ward_500_50_4.json elo failed Reject('mixed low elo')
+flex15_ward_500_50_3.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(149, 100), Fraction(79, 50)) (3, 4) [70, 142, 100, 142]
+flex15_ward_500_50_3.json eup PASS (Fraction(21, 20), Fraction(133, 125), Fraction(149, 100), Fraction(79, 50)) (3, 12) [48, 130, 100, 144]
+flex15_ward_500_50_2.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(37, 25), Fraction(8, 5)) (3, 4) [52, 168, 100, 126]
+flex15_ward_500_50_2.json eup PASS (Fraction(21, 20), Fraction(133, 125), Fraction(37, 25), Fraction(8, 5)) (3, 4) [46, 94, 100, 130]

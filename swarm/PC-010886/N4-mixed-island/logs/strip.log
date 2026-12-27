@@ -1,0 +1,53 @@
+Exponential factor, 150 compactifications and 1000 pole tests passed
+Whole strip (540000000, 562500000, 500000000, 3000000000) scale 1000000000 cells 83 odd threshold 27/50 price 1/4
+Checking L 11 K 23 6 rows
+PASS wide#5 groups 16 splits 14 refinements 4 odd checks 0
+PASS wide#6 groups 16 splits 30 refinements 2 odd checks 0
+PASS wide#13 groups 16 splits 15 refinements 9 odd checks 0
+PASS wide#14 groups 16 splits 0 refinements 0 odd checks 0
+PASS wide#19 groups 16 splits 11 refinements 0 odd checks 0
+PASS wide#34 groups 16 splits 16 refinements 1 odd checks 0
+Checking L 15 K 28 5 rows
+PASS strip#1 groups 50 splits 41 refinements 755 odd checks 2
+PASS strip#2 groups 50 splits 45 refinements 876 odd checks 2
+PASS strip#11 groups 50 splits 101 refinements 124 odd checks 1
+PASS strip#27 groups 50 splits 99 refinements 1060 odd checks 2
+PASS strip#30 groups 50 splits 107 refinements 181 odd checks 1
+Checking L 17 K 32 10 rows
+PASS strip#7 groups 56 splits 32 refinements 522 odd checks 2
+PASS strip#9 groups 56 splits 67 refinements 543 odd checks 1
+PASS strip#10 groups 56 splits 114 refinements 758 odd checks 1
+PASS strip#12 groups 56 splits 125 refinements 474 odd checks 1
+PASS strip#26 groups 56 splits 152 refinements 399 odd checks 1
+PASS strip#28 groups 56 splits 86 refinements 623 odd checks 1
+PASS strip#29 groups 56 splits 122 refinements 837 odd checks 1
+PASS strip#31 groups 56 splits 102 refinements 359 odd checks 1
+PASS strip#33 groups 56 splits 157 refinements 177 odd checks 1
+PASS strip#34 groups 56 splits 174 refinements 175 odd checks 1
+Checking L 19 K 32 24 rows
+PASS strip#3 groups 56 splits 226 refinements 420 odd checks 1
+PASS strip#4 groups 56 splits 205 refinements 487 odd checks 1
+PASS strip#5 groups 56 splits 167 refinements 624 odd checks 1
+PASS strip#6 groups 56 splits 120 refinements 213 odd checks 1
+PASS strip#8 groups 56 splits 50 refinements 547 odd checks 1
+PASS strip#13 groups 56 splits 129 refinements 719 odd checks 1
+PASS strip#14 groups 56 splits 167 refinements 293 odd checks 1
+PASS strip#15 groups 56 splits 174 refinements 273 odd checks 1
+PASS strip#16 groups 56 splits 192 refinements 291 odd checks 1
+PASS strip#17 groups 56 splits 171 refinements 196 odd checks 1
+PASS strip#18 groups 56 splits 203 refinements 491 odd checks 1
+PASS strip#19 groups 56 splits 150 refinements 207 odd checks 1
+PASS strip#20 groups 56 splits 123 refinements 239 odd checks 1
+PASS strip#21 groups 56 splits 200 refinements 566 odd checks 1
+PASS strip#22 groups 56 splits 106 refinements 42 odd checks 1
+PASS strip#23 groups 56 splits 206 refinements 374 odd checks 1
+PASS strip#24 groups 56 splits 197 refinements 228 odd checks 1
+PASS strip#25 groups 56 splits 211 refinements 264 odd checks 1
+PASS strip#32 groups 56 splits 182 refinements 1114 odd checks 1
+PASS strip#35 groups 56 splits 163 refinements 154 odd checks 1
+PASS strip#36 groups 56 splits 195 refinements 448 odd checks 1
+PASS strip#37 groups 56 splits 214 refinements 323 odd checks 1
+PASS strip#38 groups 56 splits 125 refinements 114 odd checks 1
+PASS strip#39 groups 56 splits 178 refinements 280 odd checks 1
+Pure 6 two intervals 35 separate residue 4
+STRIP VERIFIED 45 rows 2250 groups 89123 ms

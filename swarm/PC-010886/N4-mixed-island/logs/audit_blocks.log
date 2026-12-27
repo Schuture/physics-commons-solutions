@@ -1,0 +1,11 @@
+exact z vs rho through 10 ell 0 Delta 518149/1000000 d 894477/1000000 both orders OK
+exact z vs rho through 10 ell 0 Delta 57/40 d 0 both orders OK
+exact z vs rho through 10 ell 1 Delta 23/10 d 3/4 both orders OK
+exact z vs rho through 10 ell 2 Delta 300001/100000 d 4/5 both orders OK
+exact z vs rho through 10 ell 4 Delta 8 d 0 both orders OK
+exact z vs rho through 10 ell 5 Delta 25/4 d 13/12 both orders OK
+short scalar propagator through 14 OK
+free scalar even multiplets through energy 14 weights ['2', '1/4', '1/64', '1/1024', '1/16384', '1/262144', '1/4194304'] OK
+direct Taylor series vs kernels 210 entries at L 11 OK
+tail monomials vs Bernstein polynomial L 11 K 23 OK
+BLOCK AUDIT PASSED

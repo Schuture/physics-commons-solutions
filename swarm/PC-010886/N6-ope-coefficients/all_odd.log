@@ -1,0 +1,5 @@
+PASS slo 35 state tests, isolated sizes (196, 1156)
+PASS sup 39 state tests, isolated sizes (196, 1156)
+PASS elo 176 state tests, isolated size 1156 no odd terms isolated
+PASS eup 138 state tests, isolated size 1156 no odd terms isolated
+PASS .963 < lambda_sse < 1.197    .05 < lambda_eee < 3.85

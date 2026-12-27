@@ -1,0 +1,6 @@
+rational stress coefficient product passed
+s 0.91 margin 0.3 k 8 xi 0.0196335079
+stress responses -0.69314718055994531 2.253e-129
+s 0.51815 margin 0.012 k 128 xi 0.00098804466
+stress responses -0.69314718055994531 6.564e-65
+diagnostics passed

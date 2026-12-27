@@ -1,0 +1,5 @@
+trial 1 relaxgA ['m', 15, 4, np.float64(5.7979959099273005e-05), 0.894, 'PASS', 15, 26, 4.035]
+trial 15 relaxgA ['s', 15, 0, np.float64(0.013568414747426923), 0.023, 'PASS', 0, 0, 0.085]
+trial 59 relaxgB ['m', 19, 7, np.float64(5.285396302747675e-07), 1.758, 'PASS', 129, 182, 4.679]
+same rows 3 of 3
+Search seconds 97.261

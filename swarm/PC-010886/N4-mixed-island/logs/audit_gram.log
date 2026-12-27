@@ -1,0 +1,14 @@
+PASS Delta 13/17 spin 0 difference 4/5 levels through 6 pairs of directions 49 ranks [1, 3, 6, 10, 15, 21, 28]
+PASS Delta 4 spin 0 difference 0 levels through 5 pairs of directions 36 ranks [1, 3, 6, 10, 15, 21]
+PASS Delta 7/3 spin 1 difference -7/9 levels through 5 pairs of directions 49 ranks [3, 9, 18, 30, 45, 63]
+PASS Delta 319/100 spin 2 difference 13/14 levels through 4 pairs of directions 49 ranks [5, 15, 30, 50, 75]
+PASS Delta 11/2 spin 3 difference 0 levels through 4 pairs of directions 64 ranks [7, 21, 42, 70, 105]
+PASS Delta 7 spin 4 difference 9/10 levels through 3 pairs of directions 64 ranks [9, 27, 54, 90]
+PASS Delta 1/2 spin 0 difference 1/2 levels through 6 pairs of directions 49 ranks [1, 3, 5, 7, 9, 11, 13]
+PASS Delta 2 spin 1 difference 0 levels through 5 pairs of directions 49 ranks [3, 8, 15, 24, 35, 48]
+PASS Delta 3 spin 2 difference 0 levels through 5 pairs of directions 64 ranks [5, 12, 21, 32, 45, 60]
+PASS absent coupling 1/2 0 0 at level 2
+PASS absent coupling 1/2 0 2/3 at level 2
+PASS absent coupling 2 1 3/5 at level 1
+PASS absent coupling 3 2 13/14 at level 1
+GRAM AUDIT PASSED

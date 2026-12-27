@@ -1,0 +1,8 @@
+./certificates/outer.json 35425
+./fourier.py 10766
+./level2.json 5040
+./level2.py 11283
+Wall seconds 37.43
+CPU percent 99%
+Largest resident size KiB 69008
+Exit code 0

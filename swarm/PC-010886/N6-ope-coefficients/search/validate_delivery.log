@@ -1,0 +1,10 @@
+PASS 77 proof and top-level JSON files, unique keys and no floating tokens
+PASS 169 Python source files compile
+PASS both branches and all 861 uses in row_index.tsv
+PASS quick-proof.zip 5 members
+PASS search/search.zip 2380 members
+PASS chart12 limits agree with the main code, statement, both tables and both full logs
+PASS ngchart12 limits agree with the main code, statement, both tables and both full logs
+PASS POLAR quoted OPE or ratio and squared norm endpoints
+PASS ALL_ODD quoted OPE or ratio and squared norm endpoints
+PASS 392 relative file links in Markdown

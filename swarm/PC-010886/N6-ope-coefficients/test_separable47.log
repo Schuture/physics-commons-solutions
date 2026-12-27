@@ -1,0 +1,5 @@
+PASS equal finite jets 5 2 6 False signed integer components 312
+PASS equal finite jets 7 0 9 True signed integer components 16800
+PASS equal finite jets 11 4 14 True signed integer components 93240
+PASS equal finite jets 13 3 18 True signed integer components 187264
+PASS equal finite jets 47 48 7 True signed integer components 1248000

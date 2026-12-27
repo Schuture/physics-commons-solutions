@@ -1,0 +1,56 @@
+PASS 0 2 numerator coefficients 36 residual polynomials 9 radix bits 32 seconds 0.0
+PASS rejected altered term 0 2
+PASS 2 7 numerator coefficients 1885 residual polynomials 60 radix bits 96 seconds 0.02
+PASS rejected altered term 2 7
+PASS 10 5 numerator coefficients 1183 residual polynomials 87 radix bits 136 seconds 0.01
+PASS rejected altered term 10 5
+PASS 0 52 numerator coefficients 2044836 residual polynomials 1484 radix bits 800 seconds 36.55
+PASS 1 52 numerator coefficients 2126880 residual polynomials 1537 radix bits 816 seconds 39.61
+PASS 2 52 numerator coefficients 2212434 residual polynomials 1590 radix bits 824 seconds 42.09
+PASS 4 51 numerator coefficients 2203362 residual polynomials 1638 radix bits 832 seconds 32.1
+PASS 5 50 numerator coefficients 2137590 residual polynomials 1632 radix bits 832 seconds 37.47
+PASS 3 52 numerator coefficients 2297148 residual polynomials 1643 radix bits 840 seconds 44.37
+PASS 6 49 numerator coefficients 2046240 residual polynomials 1625 radix bits 824 seconds 23.96
+PASS 7 48 numerator coefficients 1981280 residual polynomials 1617 radix bits 816 seconds 30.28
+PASS 8 47 numerator coefficients 1892366 residual polynomials 1608 radix bits 808 seconds 35.12
+PASS 9 46 numerator coefficients 1828218 residual polynomials 1598 radix bits 808 seconds 23.73
+PASS 10 45 numerator coefficients 1741740 residual polynomials 1587 radix bits 800 seconds 32.37
+PASS 11 44 numerator coefficients 1678404 residual polynomials 1575 radix bits 800 seconds 31.59
+PASS 12 43 numerator coefficients 1594362 residual polynomials 1562 radix bits 792 seconds 28.95
+PASS 14 41 numerator coefficients 1450232 residual polynomials 1533 radix bits 776 seconds 21.79
+PASS 13 42 numerator coefficients 1531838 residual polynomials 1548 radix bits 784 seconds 28.29
+PASS 15 40 numerator coefficients 1388520 residual polynomials 1517 radix bits 776 seconds 25.32
+PASS 17 38 numerator coefficients 1248450 residual polynomials 1482 radix bits 768 seconds 20.73
+PASS 16 39 numerator coefficients 1309350 residual polynomials 1500 radix bits 768 seconds 22.3
+PASS 18 37 numerator coefficients 1171716 residual polynomials 1463 radix bits 760 seconds 20.88
+PASS 20 35 numerator coefficients 1037330 residual polynomials 1422 radix bits 736 seconds 14.2
+PASS 19 36 numerator coefficients 1111628 residual polynomials 1443 radix bits 752 seconds 19.39
+PASS 21 34 numerator coefficients 978054 residual polynomials 1400 radix bits 728 seconds 16.96
+PASS 22 33 numerator coefficients 906192 residual polynomials 1377 radix bits 720 seconds 10.67
+PASS 24 31 numerator coefficients 778302 residual polynomials 1328 radix bits 712 seconds 13.32
+PASS 23 32 numerator coefficients 847728 residual polynomials 1353 radix bits 720 seconds 14.56
+PASS 25 30 numerator coefficients 720650 residual polynomials 1302 radix bits 712 seconds 11.96
+PASS 27 28 numerator coefficients 596820 residual polynomials 1247 radix bits 696 seconds 9.88
+PASS 28 27 numerator coefficients 524552 residual polynomials 1218 radix bits 696 seconds 6.82
+PASS 26 29 numerator coefficients 653660 residual polynomials 1275 radix bits 704 seconds 10.97
+PASS 30 25 numerator coefficients 390663 residual polynomials 1157 radix bits 672 seconds 3.92
+PASS 31 24 numerator coefficients 337025 residual polynomials 1125 radix bits 656 seconds 5.33
+PASS 29 26 numerator coefficients 457380 residual polynomials 1188 radix bits 688 seconds 7.51
+PASS 32 24 numerator coefficients 337025 residual polynomials 1150 radix bits 656 seconds 3.38
+PASS 35 20 numerator coefficients 168861 residual polynomials 987 radix bits 600 seconds 2.72
+PASS 33 23 numerator coefficients 284200 residual polynomials 1116 radix bits 640 seconds 4.34
+PASS 34 21 numerator coefficients 201135 residual polynomials 1023 radix bits 608 seconds 3.11
+PASS 36 19 numerator coefficients 137760 residual polynomials 950 radix bits 584 seconds 2.01
+PASS 38 17 numerator coefficients 90687 residual polynomials 873 radix bits 536 seconds 1.89
+PASS 37 18 numerator coefficients 113620 residual polynomials 912 radix bits 568 seconds 2.43
+PASS 39 16 numerator coefficients 73185 residual polynomials 833 radix bits 520 seconds 0.88
+PASS 41 14 numerator coefficients 44640 residual polynomials 750 radix bits 480 seconds 0.66
+PASS 40 15 numerator coefficients 56848 residual polynomials 792 radix bits 496 seconds 1.02
+PASS 42 13 numerator coefficients 33495 residual polynomials 707 radix bits 456 seconds 0.33
+PASS 45 10 numerator coefficients 13156 residual polynomials 572 radix bits 384 seconds 0.11
+PASS 43 12 numerator coefficients 25389 residual polynomials 663 radix bits 432 seconds 0.24
+PASS 46 9 numerator coefficients 8855 residual polynomials 525 radix bits 360 seconds 0.07
+PASS 44 11 numerator coefficients 18200 residual polynomials 618 radix bits 408 seconds 0.26
+PASS 47 8 numerator coefficients 5985 residual polynomials 477 radix bits 336 seconds 0.05
+PASS 48 7 numerator coefficients 3672 residual polynomials 428 radix bits 312 seconds 0.03
+PASS 49 mixed spins, totals 44841663 59950 wall seconds 249.12

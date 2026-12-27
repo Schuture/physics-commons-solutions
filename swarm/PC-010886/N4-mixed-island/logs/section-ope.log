@@ -1,0 +1,7 @@
+Closed linear relaxation of Section 9 with 5 vertices.
+0.51814785783 <= s <= 0.51815049118
+1.41261789349 <= e <= 1.41263447617
+1.45689747185 <= b/a <= 1.45689747186
+1.05185373000 <= a <= 1.05185373000
+1.53244304000 <= b <= 1.53244304000
+Intersect also with the strict bounds in NOTES.md, including (J).

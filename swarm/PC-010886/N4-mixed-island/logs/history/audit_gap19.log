@@ -1,0 +1,13 @@
+Pass scalar L 15 Delta 29/10 d 0 moments 216
+Pass scalar L 15 Delta 29/10 d 9/10 moments 144
+Pass scalar L 15 Delta 3 d 0 moments 216
+Pass scalar L 15 Delta 3 d 9/10 moments 144
+Pass scalar L 15 Delta 13/3 d 0 moments 216
+Pass scalar L 15 Delta 13/3 d 9/10 moments 144
+Pass scalar L 19 Delta 29/10 d 0 moments 330
+Pass scalar L 19 Delta 29/10 d 9/10 moments 220
+Pass scalar L 19 Delta 3 d 0 moments 330
+Pass scalar L 19 Delta 3 d 9/10 moments 220
+Pass scalar L 19 Delta 13/3 d 0 moments 330
+Pass scalar L 19 Delta 13/3 d 9/10 moments 220
+SHIFTED SCALAR AUDIT PASSED 2730 moments

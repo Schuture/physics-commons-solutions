@@ -1,0 +1,4 @@
+PASS 1 ['even', 2, '3', '3001/1000'] <= 2.39400 18.51 s
+PASS 4 ['even', 2, '31/10', '9/2'] <= 0.00999319 39.91 s
+PASS 5 ['even', 2, '3', '3001/1000'] >= 2.35999 65.37 s
+PHYSICAL WINDOW AUDIT PASSED 3 rows

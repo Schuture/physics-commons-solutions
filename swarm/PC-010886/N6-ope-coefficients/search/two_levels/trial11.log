@@ -1,0 +1,100 @@
+Trying k00 9 0 2 0 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 0.5, 4.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (6, np.float64(3.31572539609617e-06), np.float64(1.6578626980496766e-06))
+k00 elo OK 0.41
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (4, np.float64(6.285121031207116e-05), np.float64(3.142560515594908e-05))
+k00 eup OK 0.63
+Trying k01 9 0 2 0 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.0, 3.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (27, np.float64(0.0), np.float64(1.7756856615819548e-13), 'stop'))
+k01 elo failed 0.11
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (34, np.float64(0.0), np.float64(2.6466665200487264e-14), 'stop'))
+k01 eup failed 0.22
+Trying k02 9 0 2 0 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.3, 2.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (23, np.float64(0.0), np.float64(3.2553037803530376e-13), 'stop'))
+k02 elo failed 0.1
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (25, np.float64(0.0), np.float64(1.062040972571635e-14), 'stop'))
+k02 eup failed 0.2
+Trying k03 9 0 2 0 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.4, 1.8)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (26, np.float64(0.0), np.float64(6.475053501244073e-13), 'stop'))
+k03 elo failed 0.11
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (25, np.float64(0.0), np.float64(1.925325165659786e-14), 'stop'))
+k03 eup failed 0.21
+Trying k04 9 0 2 0 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.45, 1.7)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (25, np.float64(0.0), np.float64(6.191609225529288e-14), 'stop'))
+k04 elo failed 0.1
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (24, np.float64(0.0), np.float64(6.214291715824972e-13), 'stop'))
+k04 eup failed 0.2
+Trying k10 9 0 2 2 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 0.5, 4.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (3, np.float64(0.01517547814392016), np.float64(0.005990993250630683))
+k10 elo OK 0.12
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (2, np.float64(7.053627474196914e-05), np.float64(2.087809761196907e-05))
+k10 eup OK 0.25
+Trying k11 9 0 2 2 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.0, 3.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (3, np.float64(0.0002453988428108155), np.float64(0.00012269942140548384))
+k11 elo OK 0.16
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (28, np.float64(0.0), np.float64(6.09987179232034e-14), 'stop'))
+k11 eup failed 0.27
+Trying k12 9 0 2 2 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.3, 2.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (22, np.float64(0.0), np.float64(4.206222817730359e-13), 'stop'))
+k12 elo failed 0.1
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (26, np.float64(0.0), np.float64(2.2003939800483513e-14), 'stop'))
+k12 eup failed 0.21
+Trying k13 9 0 2 2 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.4, 1.8)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (23, np.float64(0.0), np.float64(3.7167428556937804e-13), 'stop'))
+k13 elo failed 0.1
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (24, np.float64(0.0), np.float64(4.284679164027537e-13), 'stop'))
+k13 eup failed 0.2
+Trying k14 9 0 2 2 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.45, 1.7)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (24, np.float64(0.0), np.float64(2.458875905278263e-13), 'stop'))
+k14 elo failed 0.1
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (25, np.float64(0.0), np.float64(6.041197460187847e-14), 'stop'))
+k14 eup failed 0.21
+Trying k20 9 0 6 6 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 0.5, 4.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (3, np.float64(0.01812000984251374), np.float64(0.009060004921256803))
+k20 elo OK 0.12
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (3, np.float64(0.000144216712642492), np.float64(6.562092058827571e-05))
+k20 eup OK 0.29
+Trying k21 9 0 6 6 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.0, 3.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (3, np.float64(0.002891401259728861), np.float64(0.0005839212932163829))
+k21 elo OK 0.12
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (31, np.float64(0.0), np.float64(1.3380500954955241e-14), 'stop'))
+k21 eup failed 0.24
+Trying k22 9 0 6 6 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.3, 2.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (26, np.float64(0.0), np.float64(4.0732444812862953e-14), 'stop'))
+k22 elo failed 0.11
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (30, np.float64(0.0), np.float64(7.273709004654073e-14), 'stop'))
+k22 eup failed 0.23
+Trying k23 9 0 6 6 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.4, 1.8)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (31, np.float64(0.0), np.float64(6.088032616222338e-14), 'stop'))
+k23 elo failed 0.12
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (26, np.float64(0.0), np.float64(8.441499171733254e-13), 'stop'))
+k23 eup failed 0.23
+Trying k24 9 0 6 6 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.45, 1.7)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (28, np.float64(0.0), np.float64(3.132284458131879e-14), 'stop'))
+k24 elo failed 0.11
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (28, np.float64(0.0), np.float64(1.8953570731245987e-14), 'stop'))
+k24 eup failed 0.23
+Trying k30 9 0 12 12 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 0.5, 4.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (4, np.float64(0.018923617609215054), np.float64(0.009485685405485889))
+k30 elo OK 0.15
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (3, np.float64(0.00014446144781682878), np.float64(7.223072390840713e-05))
+k30 eup OK 0.32
+Trying k31 9 0 12 12 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.0, 3.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) OK (2, np.float64(0.0029106967411905264), np.float64(0.0012443870268485646))
+k31 elo OK 0.1
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (36, np.float64(0.0), np.float64(1.2021338670409999e-14), 'stop'))
+k31 eup failed 0.24
+Trying k32 9 0 12 12 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.3, 2.0)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (29, np.float64(0.0), np.float64(9.14962955589622e-14), 'stop'))
+k32 elo failed 0.12
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (29, np.float64(0.0), np.float64(1.6388205442045578e-14), 'stop'))
+k32 eup failed 0.24
+Trying k33 9 0 12 12 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.4, 1.8)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (25, np.float64(0.0), np.float64(8.922732837497516e-13), 'stop'))
+k33 elo failed 0.12
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (30, np.float64(0.0), np.float64(1.0371569577328209e-13), 'stop'))
+k33 eup failed 0.24
+Trying k34 9 0 12 12 0.5 (0.5165, 0.518225, 1.37, 1.415) (1.05, 1.064, 1.45, 1.7)
+elo (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (27, np.float64(0.0), np.float64(1.5799649193472077e-13), 'stop'))
+k34 elo failed 0.11
+eup (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) fail (1, (31, np.float64(0.0), np.float64(3.717305636413439e-13), 'stop'))
+k34 eup failed 0.23

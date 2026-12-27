@@ -1,0 +1,5 @@
+file f1
+slo PASS [6, 38, 420, 17]
+sup PASS [36, 10, 420, 9]
+elo reject Reject((('even-block', 4), 'endpoint', 0))
+eup PASS [90, 66, 2346, 33]

@@ -1,0 +1,41 @@
+Reviewing 1293 ['v', 43, 66, [51814600, 51814900, 141257300, 141258200]]
+uncompressed even light spin 0
+uncompressed odd light spin 0
+uncompressed even ordinary spin 0
+uncompressed even ordinary spin 10
+uncompressed even ordinary spin 20
+uncompressed even ordinary spin 30
+uncompressed even ordinary spin 40
+uncompressed even ordinary spin 50
+uncompressed even ordinary spin 60
+uncompressed odd ordinary spin 0
+uncompressed odd ordinary spin 10
+uncompressed odd ordinary spin 20
+uncompressed odd ordinary spin 30
+uncompressed odd ordinary spin 40
+uncompressed odd ordinary spin 50
+uncompressed odd ordinary spin 60
+PASS full-table signs ('v', 43, 66)
+	Command being timed: "taskset -c 40 python3 -B -u review.py"
+	User time (seconds): 2736.18
+	System time (seconds): 28.57
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 46:05.01
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5969380
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2
+	Minor (reclaiming a frame) page faults: 4549281
+	Voluntary context switches: 954
+	Involuntary context switches: 2144
+	Swaps: 0
+	File system inputs: 216
+	File system outputs: 784
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

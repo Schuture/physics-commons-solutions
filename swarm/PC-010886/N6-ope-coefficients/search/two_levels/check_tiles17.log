@@ -1,0 +1,17 @@
+reduce3_L17_0.json discard PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(17, 10)) 7 [75, 198, 100, 141] 26.14
+reduce3_L17_1.json discard PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(17, 10)) 3 [73, 188, 100, 133] 3.79
+reduce3_L17_13.json discard PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(17, 10)) 5 [63, 170, 100, 129] 3.97
+reduce3_L17_14.json discard PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(17, 10)) 5 [69, 180, 100, 129] 3.97
+reduce3_L17_2.json discard PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(17, 10)) 5 [73, 174, 100, 137] 4.0
+reduce3_L17_3.json discard PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(17, 10)) 5 [71, 192, 100, 139] 4.06
+reduce3_L17_4.json discard PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(17, 10)) 5 [63, 170, 100, 121] 3.98
+r3_L17_1.json elo PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(3, 2), Fraction(31, 20)) 3 [67, 168, 100, 137] 3.95
+r3_L17_1.json eup PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(3, 2), Fraction(31, 20)) 3 [61, 172, 100, 141] 3.87
+r3_L17_2.json elo PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(151, 100), Fraction(77, 50)) 3 [59, 154, 100, 141] 3.82
+reduce4_L17_2.json discard PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(149, 100), Fraction(8, 5)) 3 [67, 178, 100, 147] 4.02
+reduce4_L17_3.json discard PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(149, 100), Fraction(8, 5)) 5 [67, 208, 100, 155] 4.18
+reduce4_L17_4.json discard PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(149, 100), Fraction(8, 5)) 5 [63, 166, 100, 165] 4.19
+reduce4_L17_5.json discard PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(149, 100), Fraction(8, 5)) 5 [53, 172, 100, 211] 4.35
+reduce4_L17_7.json discard PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(149, 100), Fraction(8, 5)) 7 [75, 200, 100, 147] 3.86
+r4_L17_2.json elo PASS (Fraction(2103, 2000), Fraction(1053, 1000), Fraction(151, 100), Fraction(77, 50)) 1 [63, 160, 100, 143] 4.05
+r4_L17_2.json eup PASS (Fraction(2103, 2000), Fraction(1053, 1000), Fraction(151, 100), Fraction(77, 50)) 3 [81, 150, 100, 173] 3.89

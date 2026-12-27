@@ -1,0 +1,47 @@
+0 extra elo True L 15 passes from 4989 /1000
+1 extra eup True L 15 passes from 4998 /1000
+2 reduce3 new 0 True L 17 passes from 4975 /1000
+3 reduce3 new 1 True L 17 passes from 4977 /1000
+4 reduce3 new 2 True L 17 passes from 4972 /1000
+5 reduce3 new 3 True L 17 passes from 4975 /1000
+6 reduce3 new 4 True L 17 passes from 4971 /1000
+7 reduce3 new 5 True L 17 passes from 4968 /1000
+8 reduce3 new 6 True L 17 passes from 4969 /1000
+9 extra elo True L 17 passes from 4995 /1000
+10 extra eup True L 17 passes from 5000 /1000
+11 reduce4 new 0 True L 19 passes from 4976 /1000
+12 reduce4 new 1 True L 19 passes from 4981 /1000
+13 reduce4 new 2 True L 19 passes from 4988 /1000
+14 reduce4 new 3 True L 19 passes from 4995 /1000
+15 reduce4 new 4 True L 19 passes from 4974 /1000
+16 extra elo True L 19 passes from 4994 /1000
+17 extra eup True L 19 passes from 5000 /1000
+18 edge new 0 True L 21 passes from 4998 /1000
+19 edge new 1 True L 21 passes from 4904 /1000
+20 extra elo True L 21 passes from 5000 /1000
+21 extra eup True L 21 passes from 5000 /1000
+22 final new 0 True L 21 passes from 5000 /1000
+23 final new 1 True L 23 passes from 4875 /1000
+24 extra elo True L 23 passes from 5000 /1000
+25 extra eup True L 23 passes from 5000 /1000
+26 reduce3 new 0 False L 17 passes from 1325 /1000
+27 reduce3 new 1 False L 17 passes from 1330 /1000
+28 reduce3 new 2 False L 17 passes from 1321 /1000
+29 reduce3 new 3 False L 17 passes from 1326 /1000
+30 reduce3 new 4 False L 17 passes from 1319 /1000
+31 reduce3 new 5 False L 17 passes from 1310 /1000
+32 reduce3 new 6 False L 17 passes from 1316 /1000
+33 extra elo False L 17 passes from 1349 /1000
+34 extra eup False L 17 passes from 1365 /1000
+35 reduce4 new 0 False L 19 passes from 1336 /1000
+36 reduce4 new 1 False L 19 passes from 1339 /1000
+37 reduce4 new 2 False L 19 passes from 1344 /1000
+38 reduce4 new 3 False L 19 passes from 1350 /1000
+39 reduce4 new 4 False L 19 passes from 1335 /1000
+40 extra elo False L 19 passes from 1350 /1000
+41 extra eup False L 19 passes from 1367 /1000
+42 edge new 0 False L 21 passes from 1353 /1000
+43 extra elo False L 21 passes from 1362 /1000
+44 extra eup False L 21 passes from 1368 /1000
+trial False 19 maximum 1368 [1310, 1316, 1319, 1321, 1325, 1326, 1330, 1335, 1336, 1339, 1344, 1349, 1350, 1350, 1353, 1362, 1365, 1367, 1368]
+trial True 26 maximum 5000 [4875, 4904, 4968, 4969, 4971, 4972, 4974, 4975, 4975, 4976, 4977, 4981, 4988, 4989, 4994, 4995, 4995, 4998, 4998, 5000, 5000, 5000, 5000, 5000, 5000, 5000]

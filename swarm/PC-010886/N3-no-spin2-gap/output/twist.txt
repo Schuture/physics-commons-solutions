@@ -1,0 +1,13 @@
+rational Casimir and ratio tests and sampled shift comparisons OK
+s 0.65 roots 5 z 1.0e-12 h 0.25 normalized filtered leading family -0.69314718055995
+s 0.65 roots 5 z 1.0e-12 h 2.5 normalized filtered leading family -0.69314718055995
+s 0.65 roots 5 z 1.0e-12 h 29.6 normalized filtered leading family -0.69314718055995
+s 0.65 roots 5 z 1.0e-19 h 0.25 normalized filtered leading family -0.69314718055995
+s 0.65 roots 5 z 1.0e-19 h 2.5 normalized filtered leading family -0.69314718055995
+s 0.65 roots 5 z 1.0e-19 h 29.6 normalized filtered leading family -0.69314718055995
+s 0.51815 roots 29 z 1.0e-30 h 0.25 normalized filtered leading family -0.69314718055995
+s 0.51815 roots 29 z 1.0e-30 h 2.5 normalized filtered leading family -0.69314718055995
+s 0.51815 roots 29 z 1.0e-30 h 29.6 normalized filtered leading family -0.69314718055995
+s 0.51815 roots 29 z 1.0e-35 h 0.25 normalized filtered leading family -0.69314718055995
+s 0.51815 roots 29 z 1.0e-35 h 2.5 normalized filtered leading family -0.69314718055995
+s 0.51815 roots 29 z 1.0e-35 h 29.6 normalized filtered leading family -0.69314718055995

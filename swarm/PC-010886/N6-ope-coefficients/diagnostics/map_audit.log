@@ -1,0 +1,8 @@
+PASS seam and negative control with a rational gap of width 10^-60
+PASS detected uncovered strip when changing 0.5095 to 0.50951
+PASS detected uncovered strip when changing 1.05182199 to 1.05182200
+PASS 14 earlier mixed rows for 15 joint directions
+PASS threshold 5.5 steps 46 rows 354 top-edge rows 9 closed cells 553 including strict OPE cuts and joint input agreement
+PASS 9 earlier mixed rows for 7 joint directions
+PASS threshold 3 steps 24 rows 507 top-edge rows 5 closed cells 1108 including strict OPE cuts and joint input agreement
+PASS map audit conditioned on the sign tests and the final joint projections

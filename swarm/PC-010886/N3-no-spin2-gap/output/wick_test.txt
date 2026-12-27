@@ -1,0 +1,8 @@
+direct Wick contractions, reflection sign and four crossings, max relative error 2.37389e-65
+free scalar spin-two primary coefficient 1/4
+exact families through level 10 s 501/1000 counts [1, 21, 35, 21, 36]
+exact families through level 10 s 13/25 counts [1, 21, 35, 21, 36]
+exact families through level 10 s 3/4 counts [1, 21, 35, 21, 36]
+exact families through level 10 s 1 counts [1, 21, 35, 21, 36]
+exact families through level 10 s 11/10 counts [1, 21, 35, 21, 36]
+spin-two weight factor sampled maximum 0.22969984062641038 quadratic discriminant -17990914990127143391/250000000000000000000000

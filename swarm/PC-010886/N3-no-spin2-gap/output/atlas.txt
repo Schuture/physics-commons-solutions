@@ -1,0 +1,4 @@
+Box area 0.00000000081675
+Area outside dimension certificates in initial domain 0.000000000591
+atlas.html generated 94898 bytes
+Dimension and OPE records 1298 29

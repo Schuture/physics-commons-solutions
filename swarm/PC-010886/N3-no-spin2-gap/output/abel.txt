@@ -1,0 +1,12 @@
+Wick coefficients divided by their exact-spin leading asymptotic
+2 0.9996416878045
+22 1.000024032664
+202 1.000003191333
+2002 1.000000328378
+even period OK
+filter order 1 max sample error / (y f(y/16)) 0.9311778
+filter order 3 max sample error / (y f(y/16)) 25.76693
+filter order 7 max sample error / (y f(y/16)) 1.208957e+10
+PASS filter signs, ODE checks, double zeros
+forward, inverse, radial relative errors at most 5.49502e-77
+crossed-power transforms OK

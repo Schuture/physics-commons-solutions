@@ -1,0 +1,25 @@
+[Stage 1] Exact symbolic proofs (Rychkov-Yvernay 4F3, Lemma 3, Theorem 1, Casimir PDE)
+  PASS: RY 4F3 ODE, Lemma 3 T4=16(S-1)oT3, Thm 1 (1<=b_s<=1+s/2), (a,b) Casimir PDE
+[Stage 2] High-precision (50 dps) block, tail-sum & free-scalar cross-checks
+  PASS: free_diag_err=8.02e-51, free_g1_err=2.67e-51, max_b_rel_err=9.98e-51, max_W_rel_err=8.53e-50, max_Sigma_rel_err=7.0e-26
+[Stage 3] Exact Q(sqrt(2)) Bernstein certifications (Lambda = 5, S = 8, l* = 16)
+  PASS T0_full_upper    M=79/50    (upper, T=0)  stats={'eps_sign': 1, 'id_boxes': 8, 'l0_cont': 17, 'l2_to_14_max': 3, 'tail_1_10': 1, 'tail_diagA': 1, 'tail_diagB': 1}
+  PASS T0_full_lower    M=43/50    (lower, T=0)  stats={'eps_sign': 1, 'id_boxes': 8, 'l0_cont': 5, 'l2_to_14_max': 1, 'tail_1_10': 1, 'tail_diagA': 1, 'tail_diagB': 1}
+  PASS T1_full_upper    M=36/25    (upper, T=1)  stats={'eps_sign': 1, 'id_boxes': 8, 'l0_cont': 1, 'stress_T': 1, 'l2_gap': 1, 'l4_to_14_max': 17, 'tail_1_10': 1, 'tail_diagA': 1, 'tail_diagB': 1}
+  PASS T1_bench_upper   M=113/100  (upper, T=1)  stats={'eps_sign': 1, 'id_boxes': 1, 'l0_cont': 13, 'stress_T': 1, 'l2_gap': 1, 'l4_to_14_max': 3, 'tail_1_10': 1, 'tail_diagA': 1, 'tail_diagB': 1}
+  PASS T1_bench_lower   M=49/50    (lower, T=1)  stats={'eps_sign': 1, 'id_boxes': 1, 'l0_cont': 1, 'stress_T': 1, 'l2_gap': 1, 'l4_to_14_max': 1, 'tail_1_10': 1, 'tail_diagA': 1, 'tail_diagB': 1}
+  PASS T0_free_upper    M=51/25    (upper, T=0)  stats={'eps_sign': 1, 'id_boxes': 1, 'l0_cont': 1, 'l2_to_14_max': 1, 'tail_1_10': 1, 'tail_diagA': 1, 'tail_diagB': 1}
+[Stage 4] Falsified-input / tamper rejection tests
+  PASS: 5/5 tamper tests rejected: {'free_below_2': 'id_0', 'bench_upper_too_low': 'id_0', 'sign_flipped_alpha': 'eps_sign', 'full_lower_too_high': 'id_0', 'mc_sha256_mismatch': 'rejected'}
+[Stage 5] Auditing mc_audit_data.json (SHA-256 locked)
+  PASS: sha256=698598244d7a65ad..., L96 cfrac gain=9.78x, max_wolff_z=1.325, max_eq_z=2.338
+  L>=32 (8 sizes): Ds(chi)=0.51715+-0.00152 (chi2=2.42/6), Ds(|m|)=0.51860+-0.00194 (chi2=2.00/6)
+  L>=32 (8 sizes): De(dlnm2)=1.39806+-0.00456 (chi2=2.09/6), De(dU4)=1.39951+-0.00855 (chi2=1.00/6)
+  dlnm2 bg test: c0=-7.02+-1.25, chi2 40.28-> 8.60 (dchi2=31.68)
+  Cv bg: c0=-1.5704+-0.0368, c1=2.0795+-0.0211 (chi2=4.77/8)
+  e_inf=-0.990595+-0.000029 (chi2=8.00/8), U4*=0.46541+-0.00100, xi/L*=0.64382+-0.00132
+[Bounds] No spin-2 gap (T=0, full R_inner): lambda_sse in (0.927361849549, 1.256980508998)
+[Bounds] Reehorst (a)-(d) (T=1, full R_inner): lambda_sse in (0.927361849549, 6/5 = 1.2)
+[Bounds] Conditional [0.5180,0.5183]x[1.4120,1.4133]: lambda_sse in (0.989949493661, 1.063014581274)
+[Bounds] Free-scalar calibration (1/2, 1): lambda_phi2 < 1.428285685709 (exact sqrt(2) = 1.414213562373...)
+SUMMARY_JSON {"S_cut": 8, "cert_lambda": 5, "certified_lambda_sse_outward": {"T0_free_upper_lambda": "1.428285685709", "T0_full_lower_lambda": "0.927361849549", "T0_full_upper_lambda": "1.256980508998", "T1_bench_lower_lambda": "0.989949493661", "T1_bench_upper_lambda": "1.063014581274", "T1_full_upper_lambda": "1.2"}, "certified_p_eps_bounds": {"T0_free_upper": "51/25", "T0_full": ["43/50", "79/50"], "T1_bench_conditional": ["49/50", "113/100"], "T1_full": ["43/50", "36/25"]}, "claim_type": "partial_result", "functionals_certified": 6, "l_star": 16, "mc_audit": {"Cv_c0": [-1.5704, 0.0368], "De_dU4_L32": [1.39951, 0.00855, 1.0, 6], "De_dlnm2_L32": [1.39806, 0.00456, 2.09, 6], "Ds_absm_L32": [0.5186, 0.00194, 2.0, 6], "Ds_chi_L32": [0.51715, 0.00152, 2.42, 6], "L96_cfrac_gain": 9.7784, "U4_star": [0.46541, 0.001], "dlnm2_bg_c0": [-7.021, 1.247], "dlnm2_dchi2": 31.68, "e_inf": [-0.990595, 2.9e-05], "max_eq_z": 2.3376, "max_wolff_z": 1.3245, "mc_sha256": "698598244d7a65adfe4c6f5cc34c7c18b42261706e756a7f6dc1542e5911962f", "xi_over_L_star": [0.64382, 0.00132]}, "problem_id": "PC-10886", "status": "PASS", "tamper_tests_passed": 5}

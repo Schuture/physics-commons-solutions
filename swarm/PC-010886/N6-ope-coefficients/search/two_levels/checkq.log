@@ -1,0 +1,24 @@
+q00.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 20), Fraction(39, 10))
+q01.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 10), Fraction(77, 20))
+q02.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(3, 20), Fraction(381, 100))
+q03.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 5), Fraction(377, 100))
+q04.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 4), Fraction(37, 10))
+q05.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(3, 10), Fraction(73, 20))
+q10.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 20), Fraction(39, 10))
+failed elo state hull
+PASS eup 3900 124 1156
+q11.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 10), Fraction(77, 20))
+PASS eup 3850 138 1156
+q12.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(3, 20), Fraction(381, 100))
+q13.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 5), Fraction(377, 100))
+q14.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 4), Fraction(37, 10))
+q15.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(3, 10), Fraction(73, 20))
+q20.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 20), Fraction(39, 10))
+PASS elo 50 176 1156
+PASS eup 3900 137 1156
+q21.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 10), Fraction(77, 20))
+failed eup state hull
+q22.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(3, 20), Fraction(381, 100))
+q23.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 5), Fraction(377, 100))
+q24.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 4), Fraction(37, 10))
+q25.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(3, 10), Fraction(73, 20))

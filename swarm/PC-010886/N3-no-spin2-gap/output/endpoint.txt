@@ -1,0 +1,7 @@
+D 3 Bernstein ratio 1 maximum principle recursion ratio 0.428571429 residual 8.4e-15
+D 3.02 Bernstein ratio 1 maximum principle recursion ratio 0.428796475 residual 8.8e-15
+D (4+1j) Bernstein ratio 1 maximum principle recursion ratio 0.416288084 residual 7.7e-15
+D (3+12j) Bernstein ratio 1 maximum principle recursion ratio 0.278929201 residual 5e-15
+D (10-7j) Bernstein ratio 1 maximum principle recursion ratio 0.272867916 residual 6e-15
+D (38+92j) Bernstein ratio 1 maximum principle recursion ratio 0.0555535192 residual 9.8e-15
+M=1 maximum of |sqrt(1-z)|/(1-|rho|) on mesh 1.7071068 vs 3.3888996

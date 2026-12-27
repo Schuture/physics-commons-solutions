@@ -1,0 +1,9 @@
+slo lower bounds in units of 1e-20
+identity and scalar sum 262052081709282    Ward contraction 2313728282591149
+sup lower bounds in units of 1e-20
+identity and scalar sum 455488556945508    Ward contraction 196522706965342
+elo lower bounds in units of 1e-20
+identity and scalar sum 441735802379314    Ward contraction 165775820165868
+eup lower bounds in units of 1e-20
+identity and scalar sum 1623695158537588    Ward contraction 49916180253618
+PASS all four minima and stress signs on the full rectangle

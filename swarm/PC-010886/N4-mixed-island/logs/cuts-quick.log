@@ -1,0 +1,9 @@
+Directed products and (4R) interval OK
+PASS 1 order 15 boundary and 27 grid tests 1.457 s
+PASS 2 order 15 boundary and 27 grid tests 2.764 s
+PASS 3 order 15 boundary and 36 grid tests 3.854 s
+PASS 4 order 15 boundary and 27 grid tests 5.067 s
+PASS 5 order 15 boundary and 27 grid tests 6.058 s
+PASS 6 order 15 boundary and 27 grid tests 7.042 s
+PASS 7 order 15 boundary and 27 grid tests 8.053 s
+PHYSICAL CUT AUDIT PASSED 7 boundary tests and 198 grid tests

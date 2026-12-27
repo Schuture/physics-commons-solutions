@@ -1,0 +1,11 @@
+w232.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(17, 10)) [181, 90, 100, 48]
+w231.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(13, 10), Fraction(2, 1)) [181, 86, 100, 32]
+w231.json eup PASS (Fraction(21, 20), Fraction(133, 125), Fraction(13, 10), Fraction(2, 1)) [177, 94, 100, 56]
+w222.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(17, 10)) [189, 86, 100, 50]
+w221.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(13, 10), Fraction(2, 1)) [165, 108, 100, 30]
+w230.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(1, 1), Fraction(3, 1)) [121, 78, 100, 24]
+w230.json eup PASS (Fraction(21, 20), Fraction(133, 125), Fraction(1, 1), Fraction(3, 1)) [107, 124, 100, 24]
+w220.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(1, 1), Fraction(3, 1)) [149, 92, 100, 26]
+w220.json eup PASS (Fraction(21, 20), Fraction(133, 125), Fraction(1, 1), Fraction(3, 1)) [77, 106, 100, 22]
+w132.json elo failed Reject('mixed low elo')
+w131.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(13, 10), Fraction(2, 1)) [142, 62, 100, 29]

@@ -1,0 +1,120 @@
+Coordinate substitution audit 5 8 [0]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 7 both orders 36 Fourier coefficients 24 moments 8 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 7 both orders 36 Fourier coefficients 12 moments 6 ms
+PASS odd ell 0 Delta 3 d 9/10 N 7 both orders 36 Fourier coefficients 24 moments 7 ms
+PASS even ell 0 Delta 10/3 d 0 N 7 both orders 36 Fourier coefficients 12 moments 6 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 7 both orders 36 Fourier coefficients 24 moments 6 ms
+FOURIER AUDIT PASSED 5 8 96 moments 32 ms
+Moment comparison 5 8 0 3072
+Coordinate substitution audit 5 11 [0]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 10 both orders 66 Fourier coefficients 24 moments 20 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 10 both orders 66 Fourier coefficients 12 moments 16 ms
+PASS odd ell 0 Delta 3 d 9/10 N 10 both orders 66 Fourier coefficients 24 moments 19 ms
+PASS even ell 0 Delta 10/3 d 0 N 10 both orders 66 Fourier coefficients 12 moments 16 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 10 both orders 66 Fourier coefficients 24 moments 16 ms
+FOURIER AUDIT PASSED 5 11 96 moments 88 ms
+Moment comparison 5 11 0 5544
+Coordinate substitution audit 7 11 [0]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 10 both orders 66 Fourier coefficients 40 moments 20 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 10 both orders 66 Fourier coefficients 20 moments 15 ms
+PASS odd ell 0 Delta 3 d 9/10 N 10 both orders 66 Fourier coefficients 40 moments 18 ms
+PASS even ell 0 Delta 10/3 d 0 N 10 both orders 66 Fourier coefficients 20 moments 16 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 10 both orders 66 Fourier coefficients 40 moments 16 ms
+FOURIER AUDIT PASSED 7 11 160 moments 85 ms
+Moment comparison 7 11 0 10120
+Coordinate substitution audit 9 14 [0]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 13 both orders 105 Fourier coefficients 60 moments 52 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 13 both orders 105 Fourier coefficients 30 moments 43 ms
+PASS odd ell 0 Delta 3 d 9/10 N 13 both orders 105 Fourier coefficients 60 moments 49 ms
+PASS even ell 0 Delta 10/3 d 0 N 13 both orders 105 Fourier coefficients 30 moments 42 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 13 both orders 105 Fourier coefficients 60 moments 42 ms
+FOURIER AUDIT PASSED 9 14 240 moments 229 ms
+Moment comparison 9 14 0 24360
+Coordinate substitution audit 5 8 [1]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 5 both orders 27 Fourier coefficients 24 moments 5 ms
+FOURIER AUDIT PASSED 5 8 24 moments 5 ms
+Moment comparison 5 8 1 2016
+Coordinate substitution audit 5 11 [1]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 8 both orders 54 Fourier coefficients 24 moments 14 ms
+FOURIER AUDIT PASSED 5 11 24 moments 14 ms
+Moment comparison 5 11 1 4104
+Coordinate substitution audit 7 11 [1]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 8 both orders 54 Fourier coefficients 40 moments 15 ms
+FOURIER AUDIT PASSED 7 11 40 moments 15 ms
+Moment comparison 7 11 1 7560
+Coordinate substitution audit 9 14 [1]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 11 both orders 90 Fourier coefficients 60 moments 40 ms
+FOURIER AUDIT PASSED 9 14 60 moments 40 ms
+Moment comparison 9 14 1 19440
+Coordinate substitution audit 5 8 [2]
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 4 both orders 25 Fourier coefficients 24 moments 4 ms
+PASS even ell 2 Delta 14/3 d 0 N 4 both orders 25 Fourier coefficients 12 moments 3 ms
+PASS even ell 2 Delta 3 d 0 N 4 both orders 25 Fourier coefficients 12 moments 3 ms
+FOURIER AUDIT PASSED 5 8 48 moments 10 ms
+Moment comparison 5 8 2 1680
+Coordinate substitution audit 5 11 [2]
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 7 both orders 52 Fourier coefficients 24 moments 13 ms
+PASS even ell 2 Delta 14/3 d 0 N 7 both orders 52 Fourier coefficients 12 moments 9 ms
+PASS even ell 2 Delta 3 d 0 N 7 both orders 52 Fourier coefficients 12 moments 8 ms
+FOURIER AUDIT PASSED 5 11 48 moments 29 ms
+Moment comparison 5 11 2 3456
+Coordinate substitution audit 7 11 [2]
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 7 both orders 52 Fourier coefficients 40 moments 13 ms
+PASS even ell 2 Delta 14/3 d 0 N 7 both orders 52 Fourier coefficients 20 moments 9 ms
+PASS even ell 2 Delta 3 d 0 N 7 both orders 52 Fourier coefficients 20 moments 8 ms
+FOURIER AUDIT PASSED 7 11 80 moments 31 ms
+Moment comparison 7 11 2 6400
+Coordinate substitution audit 9 14 [2]
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 10 both orders 88 Fourier coefficients 60 moments 33 ms
+PASS even ell 2 Delta 14/3 d 0 N 10 both orders 88 Fourier coefficients 30 moments 23 ms
+PASS even ell 2 Delta 3 d 0 N 10 both orders 88 Fourier coefficients 30 moments 22 ms
+FOURIER AUDIT PASSED 9 14 120 moments 78 ms
+Moment comparison 9 14 2 17820
+Moment comparison 5 8 3 1248
+Moment comparison 5 11 3 3024
+Moment comparison 7 11 3 5600
+Moment comparison 9 14 3 15600
+Moment comparison 5 8 4 792
+Moment comparison 5 11 4 2448
+Moment comparison 7 11 4 4560
+Moment comparison 9 14 4 14040
+Moment comparison 5 8 5 384
+Moment comparison 5 11 5 1920
+Moment comparison 7 11 5 3600
+Moment comparison 9 14 5 12000
+Coordinate substitution audit 5 8 [6]
+PASS odd ell 6 Delta 7001/1000 d 9/10 N 1 both orders 15 Fourier coefficients 24 moments 2 ms
+PASS even ell 6 Delta 26/3 d 0 N 1 both orders 15 Fourier coefficients 12 moments 1 ms
+PASS even ell 6 Delta 7 d 0 N 1 both orders 15 Fourier coefficients 12 moments 1 ms
+FOURIER AUDIT PASSED 5 8 48 moments 4 ms
+Moment comparison 5 8 6 384
+Moment comparison 5 11 6 1248
+Moment comparison 7 11 6 2400
+Moment comparison 9 14 6 10500
+Moment comparison 5 11 7 792
+Moment comparison 7 11 7 1560
+Moment comparison 9 14 7 7920
+Moment comparison 5 11 8 384
+Moment comparison 7 11 8 800
+Moment comparison 9 14 8 6000
+Coordinate substitution audit 5 11 [9]
+PASS odd ell 9 Delta 10001/1000 d 9/10 N 1 both orders 21 Fourier coefficients 24 moments 3 ms
+FOURIER AUDIT PASSED 5 11 24 moments 3 ms
+Moment comparison 5 11 9 384
+Coordinate substitution audit 7 11 [9]
+PASS odd ell 9 Delta 10001/1000 d 9/10 N 1 both orders 21 Fourier coefficients 40 moments 3 ms
+FOURIER AUDIT PASSED 7 11 40 moments 3 ms
+Moment comparison 7 11 9 800
+Moment comparison 9 14 9 4080
+Moment comparison 9 14 10 2700
+Moment comparison 9 14 11 1440
+Coordinate substitution audit 9 14 [12]
+PASS odd ell 12 Delta 13001/1000 d 9/10 N 1 both orders 27 Fourier coefficients 60 moments 5 ms
+PASS even ell 12 Delta 44/3 d 0 N 1 both orders 27 Fourier coefficients 30 moments 2 ms
+PASS even ell 12 Delta 13 d 0 N 1 both orders 27 Fourier coefficients 30 moments 2 ms
+FOURIER AUDIT PASSED 9 14 120 moments 9 ms
+Moment comparison 9 14 12 1440
+Trial [('edge#2', 11), ('inner#1', 15)]
+[('edge#2', 39, 28, 19, 3, 1055)]
+[('inner#1', 46, 37, 1, 3, 2119)]
+SHARING AUDIT PASSED

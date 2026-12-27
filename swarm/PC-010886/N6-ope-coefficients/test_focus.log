@@ -1,0 +1,6 @@
+PASS 4 1 5 1 exact coefficients 936 and tails 0.03
+PASS 7 2 8 4 exact coefficients 8800 and tails 0.22
+PASS 11 4 12 5 exact coefficients 34272 and tails 1.69
+PASS 13 5 16 7 exact coefficients 77056 and tails 5.32
+PASS 17 3 21 11 exact coefficients 224640 and tails 14.01
+PASS 392 lower controls and rejection outside the radius

@@ -1,0 +1,157 @@
+Scalar residue inequalities and level-two coefficients: 2550 rational tests
+Delta >= 0.51 price < 52 raw weight allowed 1/52000
+Delta >= 0.55 price < 8.1 raw weight allowed 1/8100
+Delta >= 0.6 price < 3.14 raw weight allowed 1/3140
+Delta >= 0.75 price < 1 raw weight allowed 1/1000
+Delta >= 1 price < 0.61 raw weight allowed 1/610
+Delta >= 1.5 price < 0.48 raw weight allowed 1/480
+Delta >= 2 price < 0.4 raw weight allowed 1/400
+Delta >= 2.5 price < 0.33 raw weight allowed 1/330
+PRICE BOUNDS VERIFIED
+Input (500000000, 562500000, 500000000, 3000000000) scale 1000000000
+Without scan (517662500, 519232500, 1406000000, 1421000000) cells 405
+With scan (517930000, 518640000, 1409000000, 1417000000) cells 505
+Ratio (Fraction(1437, 1000), Fraction(1477, 1000)) cells 3
+Checking L 11 K 23 rows 22
+PASS outer#1 groups 16 splits 32 refinements 4
+PASS outer#2 groups 16 splits 0 refinements 0
+PASS outer#6 groups 16 splits 8 refinements 0
+PASS outer#9 groups 16 splits 14 refinements 0
+PASS outer#12 groups 16 splits 11 refinements 0
+PASS outer#15 groups 16 splits 8 refinements 0
+PASS outer#19 groups 16 splits 13 refinements 10
+PASS outer#24 groups 16 splits 19 refinements 7
+PASS outer#25 groups 16 splits 20 refinements 3
+PASS outer#30 groups 16 splits 18 refinements 26
+PASS outer#35 groups 16 splits 16 refinements 1
+PASS outer#39 groups 16 splits 15 refinements 0
+PASS edge#1 groups 16 splits 5 refinements 0
+PASS edge#4 groups 16 splits 28 refinements 4
+PASS wide#5 groups 16 splits 14 refinements 4
+PASS wide#6 groups 16 splits 30 refinements 2
+PASS wide#12 groups 42 splits 22 refinements 490
+PASS wide#13 groups 16 splits 15 refinements 9
+PASS wide#14 groups 16 splits 0 refinements 0
+PASS wide#19 groups 16 splits 11 refinements 0
+PASS wide#28 groups 42 splits 25 refinements 485
+PASS wide#34 groups 16 splits 16 refinements 1
+Checking L 15 K 28 rows 93
+PASS additional#1 groups 50 splits 74 refinements 772
+PASS additional#2 groups 50 splits 81 refinements 521
+PASS additional#3 groups 50 splits 78 refinements 430
+PASS additional#4 groups 50 splits 27 refinements 466
+PASS additional#5 groups 50 splits 93 refinements 427
+PASS additional#6 groups 50 splits 61 refinements 112
+PASS additional#7 groups 50 splits 91 refinements 163
+PASS additional#8 groups 50 splits 113 refinements 521
+PASS additional#9 groups 50 splits 59 refinements 681
+PASS additional#10 groups 50 splits 176 refinements 2828
+PASS additional#12 groups 50 splits 139 refinements 317
+PASS additional#13 groups 50 splits 120 refinements 305
+PASS additional#14 groups 50 splits 141 refinements 484
+PASS additional#15 groups 50 splits 129 refinements 206
+PASS additional#16 groups 50 splits 56 refinements 706
+PASS additional#17 groups 50 splits 64 refinements 521
+PASS additional#18 groups 50 splits 139 refinements 770
+PASS additional#19 groups 50 splits 29 refinements 476
+PASS additional#20 groups 50 splits 139 refinements 310
+PASS additional#21 groups 50 splits 59 refinements 12
+PASS additional#22 groups 50 splits 146 refinements 469
+PASS additional#23 groups 50 splits 159 refinements 113
+PASS additional#24 groups 50 splits 152 refinements 242
+PASS additional#25 groups 50 splits 52 refinements 581
+PASS additional#27 groups 50 splits 29 refinements 469
+PASS additional#28 groups 50 splits 130 refinements 372
+PASS additional#29 groups 50 splits 151 refinements 625
+PASS additional#30 groups 50 splits 151 refinements 696
+PASS additional#31 groups 50 splits 99 refinements 288
+PASS additional#32 groups 50 splits 166 refinements 789
+PASS additional#33 groups 50 splits 187 refinements 858
+PASS additional#34 groups 51 splits 22 refinements 456
+PASS additional#35 groups 51 splits 56 refinements 646
+PASS additional#36 groups 50 splits 196 refinements 1695
+PASS additional#37 groups 50 splits 133 refinements 699
+PASS additional#38 groups 50 splits 42 refinements 593
+PASS additional#39 groups 50 splits 76 refinements 621
+PASS additional#40 groups 50 splits 41 refinements 5
+PASS additional#41 groups 50 splits 50 refinements 31
+PASS additional#42 groups 50 splits 139 refinements 733
+PASS additional#43 groups 50 splits 128 refinements 799
+PASS additional#44 groups 50 splits 131 refinements 522
+PASS additional#47 groups 50 splits 103 refinements 252
+PASS additional#49 groups 50 splits 132 refinements 375
+PASS additional#50 groups 50 splits 35 refinements 458
+PASS additional#51 groups 50 splits 74 refinements 595
+PASS additional#52 groups 50 splits 41 refinements 11
+PASS additional#53 groups 50 splits 81 refinements 139
+PASS additional#54 groups 50 splits 104 refinements 298
+PASS additional#56 groups 50 splits 130 refinements 225
+PASS additional#57 groups 50 splits 144 refinements 529
+PASS additional#60 groups 50 splits 80 refinements 25
+PASS additional#61 groups 50 splits 121 refinements 87
+PASS additional#62 groups 50 splits 109 refinements 32
+PASS additional#63 groups 50 splits 100 refinements 55
+PASS additional#64 groups 50 splits 133 refinements 54
+PASS additional#66 groups 50 splits 175 refinements 334
+PASS additional#67 groups 50 splits 88 refinements 28
+PASS additional#68 groups 50 splits 82 refinements 18
+PASS additional#69 groups 50 splits 92 refinements 25
+PASS additional#70 groups 50 splits 119 refinements 40
+PASS additional#71 groups 50 splits 107 refinements 37
+PASS additional#73 groups 50 splits 75 refinements 16
+PASS additional#74 groups 50 splits 194 refinements 668
+PASS additional#75 groups 50 splits 210 refinements 194
+PASS additional#76 groups 50 splits 157 refinements 71
+PASS additional#77 groups 50 splits 152 refinements 71
+PASS additional#78 groups 50 splits 139 refinements 129
+PASS additional#81 groups 50 splits 197 refinements 132
+PASS additional#85 groups 50 splits 232 refinements 351
+PASS additional#86 groups 50 splits 217 refinements 615
+PASS additional#87 groups 50 splits 163 refinements 106
+PASS additional#88 groups 50 splits 170 refinements 96
+PASS additional#89 groups 50 splits 147 refinements 95
+PASS additional#90 groups 50 splits 152 refinements 113
+PASS additional#91 groups 50 splits 138 refinements 88
+PASS additional#92 groups 50 splits 75 refinements 39
+PASS additional#93 groups 50 splits 142 refinements 81
+PASS additional#94 groups 50 splits 158 refinements 116
+PASS additional#95 groups 50 splits 154 refinements 194
+PASS additional#96 groups 52 splits 263 refinements 1059
+PASS additional#99 groups 52 splits 217 refinements 112
+PASS additional#100 groups 52 splits 194 refinements 96
+PASS additional#101 groups 52 splits 218 refinements 142
+PASS additional#104 groups 52 splits 234 refinements 132
+PASS additional#107 groups 52 splits 245 refinements 135
+PASS additional#108 groups 52 splits 96 refinements 29
+PASS additional#109 groups 52 splits 138 refinements 56
+PASS additional#111 groups 52 splits 220 refinements 131
+PASS additional#112 groups 52 splits 201 refinements 98
+PASS additional#113 groups 52 splits 121 refinements 37
+PASS additional#114 groups 52 splits 102 refinements 38
+PASS additional#115 groups 52 splits 220 refinements 163
+Checking L 17 K 32 rows 24
+PASS additional#11 groups 56 splits 41 refinements 531
+PASS additional#26 groups 56 splits 161 refinements 1734
+PASS additional#45 groups 56 splits 195 refinements 971
+PASS additional#46 groups 56 splits 123 refinements 380
+PASS additional#48 groups 56 splits 190 refinements 255
+PASS additional#55 groups 56 splits 190 refinements 186
+PASS additional#58 groups 56 splits 195 refinements 363
+PASS additional#59 groups 56 splits 141 refinements 484
+PASS additional#65 groups 56 splits 237 refinements 283
+PASS additional#72 groups 56 splits 273 refinements 186
+PASS additional#79 groups 56 splits 244 refinements 111
+PASS additional#80 groups 56 splits 267 refinements 161
+PASS additional#82 groups 56 splits 244 refinements 191
+PASS additional#83 groups 56 splits 225 refinements 104
+PASS additional#84 groups 56 splits 240 refinements 117
+PASS additional#97 groups 58 splits 351 refinements 2589
+PASS additional#98 groups 58 splits 188 refinements 145
+PASS additional#102 groups 58 splits 237 refinements 119
+PASS additional#103 groups 58 splits 206 refinements 99
+PASS additional#105 groups 58 splits 251 refinements 136
+PASS additional#106 groups 58 splits 286 refinements 173
+PASS additional#110 groups 58 splits 339 refinements 238
+PASS additional#116 groups 58 splits 281 refinements 156
+PASS additional#117 groups 58 splits 294 refinements 175
+STABILITY VERIFIED 139 rows 6444 groups, weight at most 1/1000 in 210483 ms

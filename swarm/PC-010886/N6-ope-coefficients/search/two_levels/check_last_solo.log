@@ -1,0 +1,6 @@
+solo_1370_finalx1_0_L23.json box PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(381, 250), Fraction(309, 200)) 1 (1, 4) [94, 296, 100, 246]
+solo_1370_finalx0_2_L23.json box PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(381, 250), Fraction(309, 200)) 1 (5, 6) [78, 250, 100, 252]
+solo_1370_finalo0_0_L23.json elo PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(763, 500), Fraction(77, 50)) 1 (5, 4) [96, 286, 100, 256]
+solo_1370_finalo1_0_L23.json elo PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(763, 500), Fraction(77, 50)) 1 (5, 4) [82, 256, 100, 244]
+solo_1370_finalo1_1_L23.json elo PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(61, 40), Fraction(771, 500)) 1 (5, 4) [88, 290, 100, 234]
+solo_1370_finalo1_1_L23.json eup PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(61, 40), Fraction(771, 500)) 1 (3, 4) [64, 190, 100, 222]

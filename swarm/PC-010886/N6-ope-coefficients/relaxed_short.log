@@ -1,0 +1,9 @@
+COVER outer.json 61 tiles 18 strips
+COVER no epsilon 8 single-correlator tiles
+PASS orders (13, 20, 0, 20, 0) rows 61 seconds 8.1
+PASS 61 obligations 61 distinct rows counts [1832, 1952, 0, 2969] seconds 8.1
+PASS slo 35 state tests, isolated sizes (196, 1156)
+PASS sup 39 state tests, isolated sizes (196, 1156)
+PASS elo 176 state tests, isolated size 1156 no odd terms isolated
+PASS eup 138 state tests, isolated size 1156 no odd terms isolated
+PASS .963 < lambda_sse < 1.197    .05 < lambda_eee < 3.85

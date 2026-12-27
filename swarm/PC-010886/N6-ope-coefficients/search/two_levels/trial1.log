@@ -1,0 +1,32 @@
+slo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (9, 0.008045296379402241, np.float64(0.008045296377152563))
+a1 11 8 0 slo OK 0.18
+sup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (18, 0.001048406621635592, np.float64(0.0010484066215978541))
+a1 11 8 0 sup OK 0.48
+elo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) fail (9, -2.312964792255937e-12, 'AlmostSolved')
+a1 11 8 0 elo failed 3.82
+eup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) fail (9, -9.428432626564133e-12, 'AlmostSolved')
+a1 11 8 0 eup failed 6.38
+slo (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (13, 0.00397683254839885, np.float64(0.0018763914391039225))
+a2 11 8 1 slo OK 0.19
+sup (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (12, 0.018241895428294082, np.float64(0.017456646024420493))
+a2 11 8 1 sup OK 0.33
+elo (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) fail (9, -4.110079707944453e-12, 'AlmostSolved')
+a2 11 8 1 elo failed 3.32
+eup (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) fail (10, -8.43588040389708e-15, 'Solved')
+a2 11 8 1 eup failed 7.26
+slo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (14, 0.00831697805012509, np.float64(0.008316978049994234))
+a3 13 12 0 slo OK 0.5
+sup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (18, 0.0011538545599470039, np.float64(0.00115385455993966))
+a3 13 12 0 sup OK 1.01
+elo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) fail (13, -1.949180514943715e-11, 'AlmostSolved')
+a3 13 12 0 elo failed 12.87
+eup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) fail (10, -7.692828629964625e-12, 'AlmostSolved')
+a3 13 12 0 eup failed 20.43
+slo (Fraction(1011, 2000), Fraction(27, 50), Fraction(123, 100), Fraction(31, 20)) OK (13, 0.005676052937205753, np.float64(0.005676052937190756))
+a4 13 12 2 slo OK 0.22
+sup (Fraction(1011, 2000), Fraction(27, 50), Fraction(123, 100), Fraction(31, 20)) fail (21, -3.774188460414696e-14, 'Solved')
+a4 13 12 2 sup failed 0.74
+elo (Fraction(1011, 2000), Fraction(27, 50), Fraction(123, 100), Fraction(31, 20)) fail (13, -2.1801901782004593e-11, 'AlmostSolved')
+a4 13 12 2 elo failed 14.51
+eup (Fraction(1011, 2000), Fraction(27, 50), Fraction(123, 100), Fraction(31, 20)) fail (10, -2.193687175150165e-11, 'AlmostSolved')
+a4 13 12 2 eup failed 21.91

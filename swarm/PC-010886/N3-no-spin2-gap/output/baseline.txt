@@ -1,0 +1,31 @@
+Pure Python signs passed certificates 1 m 9 16 [50050000, 50668750, 103250000, 106500000]
+Pure Python signs passed certificates 32 p 9 16 [50000000, 50050000, 90000000, 100000000]
+Pure Python signs passed certificates 33 p 9 16 [50000000, 50050000, 100000000, 110000000]
+Pure Python signs passed certificates 64 s 11 18 [50000000, 55000000, 50000000, 90000000]
+Pure Python signs passed certificates 859 c 21 33 [51830000, 51835000, 141365000, 141405000]
+Pure Python signs passed ope 1 rh 13 21 [51770000, 51865000, 140600000, 141900000]
+Pure Python signs passed ope 2 rl 15 24 [51770000, 51865000, 140600000, 141900000]
+PASS unaccelerated sign samples
+	Command being timed: "taskset -c 11-16 python3 -B -u baseline.py"
+	User time (seconds): 153.99
+	System time (seconds): 1.91
+	Percent of CPU this job got: 123%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:06.39
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 988720
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 492404
+	Voluntary context switches: 581
+	Involuntary context switches: 452
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 24
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

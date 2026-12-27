@@ -1,0 +1,9 @@
+PASS embedding 3 6
+PASS embedding 11 15
+PASS embedding 25 29
+PASS embedding 31 35
+PASS embedding 37 41
+PASS embedding 43 47
+PASS embedding 43 51
+PASS embedding 47 51
+PASS omission criterion

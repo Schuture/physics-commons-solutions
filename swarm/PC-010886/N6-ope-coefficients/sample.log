@@ -1,0 +1,8 @@
+minima in order of low tests, Ward contraction, even states/blocks, odd states/blocks if present
+PASS slo L 7 samples 5 minima 1.115793E-2 3.087131E-3 2.978246E-1
+PASS sup L 7 samples 5 minima 1.107228E-3 2.874256E-4 2.883862E-3
+PASS elo L 7 samples 5 minima 8.353973E-4 2.311349E-4 1.336113E-3 4.110794E-2
+PASS eup L 7 samples 5 minima 1.090924E-3 3.018324E-4 1.744795E-3 1.454543E-3
+PASS elo L 11 samples 1 minima 7.290559E-6 1.677717E-4 6.656463E-5 1.703341E-3
+PASS eup L 11 samples 1 minima 6.269238E-5 2.680165E-4 4.507391E-4 1.267119E-2
+PASS discard L 15 samples 1 minima 1.545122E-6 3.010964E-5 1.857385E-6 4.126875E-5

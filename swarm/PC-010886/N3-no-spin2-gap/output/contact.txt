@@ -1,0 +1,8 @@
+s 101/200 through n 8 second scalar mass 10201/6120000 first moment -50484749/820080000 ratio -4949/134
+s 259/500 through n 8 second scalar mass 201243/33500000 first moment -503845391/8525750000 ratio -15022/1527
+s 21/40 through n 8 second scalar mass 147/17600 first moment -83349/1443200 ratio -567/82
+s 1081/2000 through n 8 second scalar mass 31551147/2324000000 first moment -529286850779/9672488000000 ratio -452939/112374
+s 3/5 through n 8 second scalar mass 6/175 first moment -81/1925 ratio -27/22
+N1 quadratic comparison 805306368/3480129289 27/175 4347/25000
+Half-unit shift constants passed 6/5 1/3
+Half-unit shift constants passed 13/12 1/2

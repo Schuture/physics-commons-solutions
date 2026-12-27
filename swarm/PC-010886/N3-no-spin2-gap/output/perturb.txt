@@ -1,0 +1,5 @@
+two-particle Wick coefficients checked for k,l from 1 through 11
+levels 10 det -3.65059e-13 max change 1.7914e-13 residuals 1.7e-17 6.5e-29 1.4e-41 2.6e-54 last 1.53e-62
+levels 20 det -3.66006e-13 max change 1.7906e-13 residuals 1.7e-17 6.5e-29 1.4e-41 2.6e-54 last 3.92e-63
+levels 40 det -3.66028e-13 max change 1.7906e-13 residuals 1.7e-17 6.5e-29 1.4e-41 2.6e-54 last 5.81e-63
+levels 60 det -3.66028e-13 max change 1.7906e-13 residuals 1.7e-17 6.5e-29 1.4e-41 2.6e-54 last 8.31e-63

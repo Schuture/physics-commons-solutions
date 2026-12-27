@@ -1,0 +1,6 @@
+m10.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(1, 100), Fraction(5, 1))
+PASS elo 10 151 1156
+PASS eup 5000 119 1156
+m11.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(2, 5), Fraction(4, 1))
+PASS eup 4000 126 1156
+m12.json (Fraction(963, 1000), Fraction(1197, 1000), Fraction(3, 5), Fraction(7, 2))

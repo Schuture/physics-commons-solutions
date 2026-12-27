@@ -1,0 +1,7 @@
+PASS 0 1 mixed 6 entries [0.0, 0.0, 0.0]
+PASS 0 9 mixed 2870 entries [0.014, 0.026, 0.013]
+PASS 4 14 mixed 23010 entries [0.22, 0.205, 0.11]
+PASS 14 15 mixed 54760 entries [0.64, 0.5, 0.307]
+PASS 7 22 mixed 129560 entries [2.357, 1.26, 0.826]
+PASS 0 23 equal 1794 entries [0.055, 0.022, 0.016]
+PASS 22 30 equal 10332 entries [0.716, 0.101, 0.084]

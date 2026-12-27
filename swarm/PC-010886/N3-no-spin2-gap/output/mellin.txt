@@ -1,0 +1,9 @@
+Spin-two Mellin recurrence and contact polynomial passed
+Stress residue polynomial identities through radial power 17 by 150 rational evaluations
+Forward and inverse denominators 46953 smallest tested ratio 51/125
+Conjugated potential and norm bound at 820 exact rational inputs
+Spin projection and Vandermonde comparison 53352 rational tests
+Phase and small-angle contour bounds sampled 11375
+Finite pole sum, contact constants and residual -0.0011941123325391624 -0.006679802797496979 1.453446564434046e-18 1.7505917043354432e-13
+Contact interpolation through energy 2s+4 smallest sampled Gram eigenvalue 4.358068759323729 moment error 9.040329706485944e-12
+Sampled crossing, exchange, contour displacement errors [9.24879305e-19 3.86630981e-18 1.08484768e-09]

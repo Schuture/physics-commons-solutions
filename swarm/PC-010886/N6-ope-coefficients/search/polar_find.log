@@ -1,0 +1,18 @@
+ratio sign -1 endpoint 1.4567214457 rows floor11_0 left11_0 narrow12b_1 narrow12c_2 ward8b_cup
+ratio sign 1 endpoint 1.4571017096 rows lines9b_1 narrow11b_3 narrow12a_0 ward8b_cup
+norm2 sign -1 endpoint 3.45424540218 rows lines8a_1 narrow10c_0 narrow12c_2 ward8b_cup
+norm2 sign 1 endpoint 3.45533336895 rows floor11_0 lines8a_1 narrow11b_3 narrow12b_1 ward8b_cup
+ratio sign -1 endpoint 1.45660075003 rows nglines10a_2 ngnarrow12a_1 ngnarrow12c_2
+ratio sign 1 endpoint 1.45719444469 rows nglines10a_3 nglines11a_1 ngnarrow11a_0 ngnarrow12b_3
+norm2 sign -1 endpoint 3.45390301466 rows nglines9a_0 nglines9a_2 ngnarrow11a_0 ngnarrow12c_2
+norm2 sign 1 endpoint 3.4555686655 rows nglines10a_3 ngnarrow12a_1 ngnarrow12b_3
+gap ratio 1.4567214457 1.4571017096
+gap angle_rad 0.9692066668 0.9693284452
+gap norm2 3.45424540218 3.45533336895
+gap norm 1.8585600345 1.8588527024
+nogap ratio 1.45660075003 1.45719444469
+nogap angle_rad 0.9691680054 0.9693581368
+nogap norm2 3.45390301466 3.4555686655
+nogap norm 1.8584679213 1.8589159921
+PASS intervals include both numerical ratio comparisons and the norm from Chang et al.
+PASS identical polar coefficients

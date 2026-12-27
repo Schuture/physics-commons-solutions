@@ -1,0 +1,18 @@
+fast 1 0.001
+PASS all state jets 1 0.001
+fast 2 0.0
+PASS all state jets 2 0.001
+fast 5 0.001
+PASS all state jets 5 0.003
+fast 8 0.003
+PASS all state jets 8 0.016
+fast 11 0.008
+PASS all state jets 11 0.056
+fast 16 0.031
+PASS all state jets 16 0.346
+fast 25 0.192
+PASS all state jets 25 3.656
+fast 39 1.727
+PASS all state jets 39 47.259
+fast 47 3.868
+PASS all state jets 47 123.606

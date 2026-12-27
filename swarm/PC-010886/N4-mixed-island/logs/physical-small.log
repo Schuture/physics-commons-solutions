@@ -1,0 +1,14 @@
+Directed products and (4R) interval OK
+outer#3 independent derivative polynomials 11 23 0.03 s
+PASS midpoint, all light tests, six regular multiplets and nine tail tests 0.27 s
+PASS light test at 1001/2000 109/100 0.38 s
+PASS light test at 1001/2000 123/100 0.46 s
+PASS light test at 101/200 109/100 0.51 s
+PASS light test at 101/200 123/100 0.55 s
+inner#1 independent derivative polynomials 15 28 0.09 s
+PASS midpoint, all light tests, six regular multiplets and nine tail tests 0.66 s
+PASS light test at 103/200 703/500 0.82 s
+PASS light test at 103/200 1421/1000 0.97 s
+PASS light test at 25821/50000 703/500 1.1 s
+PASS light test at 25821/50000 1421/1000 1.23 s
+PHYSICAL POINT AUDIT PASSED 2 rows

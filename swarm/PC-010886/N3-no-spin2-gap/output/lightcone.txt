@@ -1,0 +1,14 @@
+Rational binomial tests 2880 and high-energy ratios OK
+Wick odd diagonal identities 0.505 max error 1.11e-15
+Wick odd diagonal identities 0.518 max error 1.11e-15
+Wick odd diagonal identities 0.91 max error 1.6e-14
+Casimir sample D 1.03 l 0 relative residual 3.79e-13
+Casimir sample D 3.0 l 2 relative residual 8.14e-13
+Casimir sample D 3.047 l 2 relative residual 8.2e-13
+Casimir sample D 5.5 l 4 relative residual 1.38e-12
+m 101 J 3 log factor from missing tail 11.23
+m 1001 J 5 log factor from missing tail 16.53
+m 10001 J 10 log factor from missing tail 29.67
+m 1000000 J 31 log factor from missing tail 1.93
+m 10000000000 J 316 log factor from missing tail -11175.17
+Energy and ODE comparison tests 880 OK

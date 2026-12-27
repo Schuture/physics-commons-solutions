@@ -1,0 +1,12 @@
+residue at spin 0 level through 6 polynomial identities 16 OK
+residue at spin 1 level through 7 polynomial identities 24 OK
+residue at spin 0 level through 22 polynomial identities 144 OK
+residue at spin 1 level through 21 polynomial identities 143 OK
+residue at spin 2 level through 20 polynomial identities 141 OK
+residue at spin 5 level through 18 polynomial identities 141 OK
+residue at spin 10 level through 12 polynomial identities 89 OK
+residue at spin 19 level through 7 polynomial identities 36 OK
+edge test 1/2 1 OK
+edge test 2001/4000 26/25 OK
+edge test 1/2 101/100 OK
+RESIDUE AUDIT PASSED

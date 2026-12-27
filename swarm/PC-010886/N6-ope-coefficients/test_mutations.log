@@ -1,0 +1,23 @@
+PASS unmodified epsilon lower bound
+PASS rejected negate all weights    (('even', 0), 'endpoint', 0)
+PASS rejected zero functional    zero functional
+PASS rejected illegal derivative    even derivative on a crossing difference
+PASS rejected extra component    functional vector lengths
+PASS rejected float    integer functional required
+PASS rejected bound changed    mixed low elo
+PASS rejected remove gap    coarse state test uses the spin two gap
+PASS rejected bad cut 2    sigma omitted levels not covered
+PASS rejected bad cut 1    coarse epsilon levels not covered
+PASS rejected bad cut 3    even omitted levels not covered
+PASS rejected bad cut 4    order/cut
+PASS rejected thin vertical hole    ('uncovered', Fraction(517749999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999, 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000), Fraction(2071, 4000), Fraction(63, 50))
+PASS rejected thin corner hole    ('uncovered', Fraction(2071, 4000), Fraction(263, 500), Fraction(1479999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999, 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000))
+PASS rejected deleted outer tile    ('uncovered', Fraction(1, 1), Fraction(21, 20), Fraction(21, 10))
+COVER expandng.json 146 tiles 26 strips
+COVER from_free.json 3 tiles 2 strips
+COVER ngframe.json 151 tiles 23 strips
+COVER no epsilon 5 single-correlator tiles
+PASS rejected missing no-scalar argument    missing one-correlator test for absence of epsilon
+PASS rejected assume OPE bounds in advance    no preceding sigma bounds
+PASS rejected Ward use without T    missing hypotheses
+PASS rejected skip charge proof    no preceding Ward bounds

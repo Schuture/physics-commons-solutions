@@ -1,0 +1,9 @@
+PASS state tests slo 35 leaves
+PASS isolated signs slo (196, 1156)
+PASS state tests sup 39 leaves
+PASS isolated signs sup (196, 1156)
+PASS state tests elo 120 leaves
+PASS isolated signs elo (196, 1156)
+PASS state tests eup 127 leaves
+PASS isolated signs eup (196, 1156)
+PASS endpoints in thousandths 963 1197 395 2820

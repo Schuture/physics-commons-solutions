@@ -1,0 +1,7 @@
+Pure sigma rows exclude e <= 0.85 in 32 cells
+Printed rational constants OK
+Upper bound on antipodal difference [-0.0278152370423266237174281996448087979020681367 +/- 4.54e-47]
+Lower bound on orthogonal derivative [1.637632272423005036976716946567526521419277141 +/- 5.51e-46]
+PASS Coupling 17 groups 18 splits 1 refined
+PASS Absent 46 groups 32 splits 3 refined
+MULTIPLICITY VERIFIED in 12594 ms

@@ -1,0 +1,8 @@
+Damping polynomial 6 sampled comparison margin divided by x 0.00632504621727554
+Damping polynomial 5 sampled comparison margin divided by x 0.0026691249113601654
+Exact diagonal stress series through relative order 32, hypergeometric check passed
+Disk and reflection comparisons 2400 smallest radial ratio 0.8658956894147865
+Taylor comparison, smallest sampled coefficient -0.0009531516569
+Transformed odd Wick jets passed
+Comparison functions at the ray and the outer arc passed
+Comparison on all tested scales, stress boundary norm sample maximum 9.071040544237484

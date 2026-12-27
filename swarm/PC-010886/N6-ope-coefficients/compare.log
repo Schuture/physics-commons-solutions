@@ -1,0 +1,22 @@
+with even spin-two gap
+dimension widths 0.0000151 0.0001655
+lambda_sse 1.05182199 1.051875 width 0.00005301
+center distances to lo, hi 0.00003174 0.00002127
+width as percent of central estimate in [0.00503, 0.00504]
+width divided by twice quoted uncertainty in [240.95, 240.96]
+lambda_eee 1.53228886 1.5326117 width 0.00032284
+center distances to lo, hi 0.00015418 0.00016866
+width as percent of central estimate in [0.02106, 0.02107]
+width divided by twice quoted uncertainty in [278.31, 278.32]
+ratio of old to new lambda_sse widths in [5143.145, 5143.146]
+without spin-two input
+dimension widths 0.00004101 0.0006374
+lambda_sse 1.0517952 1.05189903 width 0.00010383
+center distances to lo, hi 0.00005853 0.0000453
+width as percent of central estimate in [0.00987, 0.00988]
+width divided by twice quoted uncertainty in [471.95, 471.96]
+lambda_eee 1.5321969 1.53267021 width 0.00047331
+center distances to lo, hi 0.00024614 0.00022717
+width as percent of central estimate in [0.03088, 0.03089]
+width divided by twice quoted uncertainty in [408.02, 408.03]
+ratio of old to new lambda_sse widths in [2625.812, 2625.813]

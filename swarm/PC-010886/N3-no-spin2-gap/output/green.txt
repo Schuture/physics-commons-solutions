@@ -1,0 +1,68 @@
+Overshoot ratio 0.9999999999999998 1.8319301883574368 convolution error 2.74719495518827e-06
+Seam corrections checked at 0.03
+Seam corrections checked at 0.21
+Seam corrections checked at 0.41
+Seam corrections checked at 0.499
+Seam corrections checked at 0.5
+Order 8 scaled Green correction 3.6195343640040143
+Order 32 scaled Green correction 3.1350498846396397
+Order 128 scaled Green correction 3.032040051623809
+Order 512 scaled Green correction 3.0078720076085412
+Seam bound at 0.01 ratio 5.906801666697145
+Seam bound at 0.25 ratio 6.066804656741886
+Seam bound at 0.49 ratio 7.202895367434823
+Seam bound at 0.5 ratio 7.7409817664540945
+s 0.505 normalization 0.9999999999229122 left slope 0.8105694690812371 phi(0) by interpolation 0.8625986815304428
+Entrance identity 1.0 0.9999999999099516
+Entrance identity 0.0 3.3038681714179537e-06
+Entrance identity 1.0 0.9999999998895421
+Entrance identity 1.0 0.9999999999128679
+Spin two comparison including descendants 0.6762477660908254
+Approach to 1 [1.2609241650847276, 1.027279499354169, 1.0027387939922154, 1.0002739868342907]
+Small-shift estimate at 0.1 1.2609241650847276 1.1789843345574094 lower bound on log slope 0.447038972218966
+Weighted radius 1.4623228755255107
+Endpoint identity with a seam 0.6 0.999999999913201
+Endpoint identity with a seam 0.9 0.9999999999097476
+Endpoint identity with a seam 1.0 0.9999999999091177
+Moment comparisons 0.19560843747559284 0.07033870898759757 endpoint 1.1696988518497502 including extra 1.3446988518497502
+Below 2s 0.7152390499281488 lower estimate 0.5387248355253119
+Odd Wick levels through 5 sum 1.943294316232019 scaled tail 1.4176420941995227
+Odd Wick levels through 25 sum 1.9961129981782781 scaled tail 2.4293761385761616
+Odd Wick levels through 75 sum 1.9995212762500596 scaled tail 2.69282109341476
+Odd Wick levels through 151 sum 1.9998787185938225 scaled tail 2.7653373422533862
+s 0.53 normalization 0.999999999923092 left slope 0.8105694690813436 phi(0) by interpolation 0.8348246198119134
+Entrance identity 1.0 0.9999999999101435
+Entrance identity 0.0 3.295680690591102e-06
+Entrance identity 1.0 0.9999999998897855
+Entrance identity 1.0 0.9999999999130331
+Spin two comparison including descendants 0.6227679590622698
+Approach to 1 [1.2454907090586849, 1.025733339876617, 1.0025842107801797, 1.0002585288989598]
+Small-shift estimate at 0.1 1.2454907090586849 1.1669504445264736 lower bound on log slope 0.447038972218966
+Weighted radius 1.4135740215294867
+Endpoint identity with a seam 0.6 0.9999999999134013
+Endpoint identity with a seam 0.9 0.999999999909954
+Endpoint identity with a seam 1.0 0.9999999999093113
+Moment comparisons 0.18467230424766046 0.06547092287771937 endpoint 1.1299594286557746 including extra 1.3049594286557746
+Below 2s 0.7305908700081588 lower estimate 0.5387248355253119
+Odd Wick levels through 5 sum 1.9413428766113292 scaled tail 1.4664280847167699
+Odd Wick levels through 25 sum 1.9959407925483448 scaled tail 2.537004657284514
+Odd Wick levels through 75 sum 1.9994988917022245 scaled tail 2.818734174987181
+Odd Wick levels through 151 sum 1.9998729664093708 scaled tail 2.89649289993537
+s 0.6 normalization 0.9999999999235218 left slope 0.8105694690816001 phi(0) by interpolation 0.768615333976784
+Entrance identity 1.0 0.9999999999106048
+Entrance identity 0.0 3.2760605869926123e-06
+Entrance identity 1.0 0.9999999998903704
+Entrance identity 1.0 0.9999999999134291
+Spin two comparison including descendants 0.5120410747390082
+Approach to 1 [1.2085553353333889, 1.022028633680138, 1.0022137790078096, 1.0002214862556247]
+Small-shift estimate at 0.1 1.2085553353333889 1.1374715293484663 lower bound on log slope 0.447038972218966
+Weighted radius 1.297422172480276
+Endpoint identity with a seam 0.6 0.9999999999138812
+Endpoint identity with a seam 0.9 0.9999999999104484
+Endpoint identity with a seam 1.0 0.9999999999097775
+Moment comparisons 0.15904840114996144 0.054239637215243997 endpoint 1.035380811057433 including extra 1.187880811057433
+Below 2s 0.767416118109586 lower estimate 0.5387248355253119
+Odd Wick levels through 5 sum 1.9359424982842643 scaled tail 1.6014375428933914
+Odd Wick levels through 25 sum 1.9954501221168877 scaled tail 2.843673676945213
+Odd Wick levels through 75 sum 1.9994346379091925 scaled tail 3.1801617607921107
+Odd Wick levels through 151 sum 1.999856421578273 scaled tail 3.2737315937965112

@@ -1,0 +1,113 @@
+setup [13, 18, 18, 16, 16, 18] seconds 18.02
+trying weak500_55_0 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 0.05, 4.0)
+tryingtrying weak500_55_1  weak500_55_2 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.25, 2.0)(1.05, 1.064, 1.4, 1.8)
+
+weak500_55_0 elo OK (2, np.float64(0.020576505341292652), np.float64(0.010287838353504997)) seconds 0.54
+weak500_55_0 eup OK (2, np.float64(0.03049476265995292), np.float64(0.011805922335968957)) seconds 1.03
+trying weak500_55_3 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.45, 1.65)
+weak500_55_1 elo OK (5, np.float64(0.0015881508373462054), np.float64(0.0007940754186731291)) seconds 1.16
+weak500_55_2 elo OK (4, np.float64(0.00012449334685921576), np.float64(6.224667342966117e-05)) seconds 1.31
+weak500_55_1 eup OK (3, np.float64(0.0037663466538423343), np.float64(0.001883173326921228)) seconds 2.0
+weak500_55_2 eup OK (3, np.float64(0.0010528657247136845), np.float64(0.0005264328623567627)) seconds 2.16
+weak500_55_3 elo OK (5, np.float64(1.0211836044601493e-05), np.float64(5.105918022368233e-06)) seconds 1.51
+weak500_55_3 eup OK (5, np.float64(4.0792293684407954e-05), np.float64(2.0414771675081322e-05)) seconds 2.87
+result weak500_55_0 elo eup
+result weak500_55_1 elo eup
+result weak500_55_2 elo eup
+result weak500_55_3 elo eup
+trying weak1000_30_0 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 0.05, 4.0)
+tryingtrying weak1000_30_2  weak1000_30_1 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200))(1.05, 1.064, 1.4, 1.8) (1.05, 1.064, 1.25, 2.0)
+
+weak1000_30_0 elo failed (0, (55, np.float64(0.0), np.float64(5.402695564360848e-13), 'stop')) seconds 0.88
+weak1000_30_1 elo failed (0, (57, np.float64(0.0), np.float64(9.654285442500864e-13), 'stop')) seconds 0.98
+weak1000_30_2 elo failed (0, (68, np.float64(0.0), np.float64(8.304881854954903e-13), 'stop')) seconds 1.07
+weak1000_30_0 eup failed (0, (57, np.float64(0.0), np.float64(5.995417707791573e-13), 'stop')) seconds 1.68
+trying weak1000_30_3 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.45, 1.65)
+weak1000_30_1 eup failed (0, (56, np.float64(0.0), np.float64(9.539550673514754e-13), 'stop')) seconds 1.84
+weak1000_30_2 eup failed (0, (64, np.float64(0.0), np.float64(3.3459672712843844e-13), 'stop')) seconds 1.97
+weak1000_30_3 elo failed (0, (56, np.float64(0.0), np.float64(6.986031608683387e-13), 'stop')) seconds 0.77
+weak1000_30_3 eup failed (0, (54, np.float64(0.0), np.float64(3.357772339940994e-13), 'stop')) seconds 1.52
+result weak1000_30_0
+result weak1000_30_1
+result weak1000_30_2
+result weak1000_30_3
+trying weak750_55_0 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 0.05, 4.0)
+trying weak750_55_1 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.25, 2.0)
+trying weak750_55_2 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.4, 1.8)
+weak750_55_0 elo OK (3, np.float64(0.04604540447116115), np.float64(0.01998083070864068)) seconds 0.61
+weak750_55_0 eup OK (2, np.float64(0.05510109831752036), np.float64(0.027550549158760124)) seconds 1.11
+trying weak750_55_3 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.45, 1.65)
+weak750_55_1 elo OK (3, np.float64(0.001774319503296845), np.float64(0.0006524857162433645)) seconds 1.62
+weak750_55_2 elo OK (3, np.float64(0.000142277766213869), np.float64(5.0253461203252775e-05)) seconds 1.72
+weak750_55_3 elo OK (3, np.float64(1.1153768649810325e-05), np.float64(5.592327578917561e-06)) seconds 1.03
+weak750_55_1 eup OK (4, np.float64(0.0043975440623797366), np.float64(0.000892979017423523)) seconds 3.32
+weak750_55_2 eup OK (4, np.float64(0.0011840701712259357), np.float64(0.0005920350856129242)) seconds 3.52
+weak750_55_3 eup OK (6, np.float64(4.3812081576825095e-05), np.float64(2.1906040788360892e-05)) seconds 2.73
+result weak750_55_0 elo eup
+result weak750_55_1 elo eup
+result weak750_55_2 elo eup
+result weak750_55_3 elo eup
+trying weak750_30_0 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 0.05, 4.0)
+trying weak750_30_1 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.25, 2.0)
+trying weak750_30_2 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.4, 1.8)
+weak750_30_2 elo failed (0, (54, np.float64(0.0), np.float64(6.618984469455792e-13), 'stop')) seconds 0.87
+weak750_30_2 eup failed (0, (51, np.float64(0.0), np.float64(9.637383120120975e-13), 'stop')) seconds 1.6
+trying weak750_30_3 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.45, 1.65)
+weak750_30_0 elo failed (0, (56, np.float64(0.0), np.float64(5.379345089624768e-13), 'stop')) seconds 1.75
+weak750_30_1 elo failed (0, (63, np.float64(0.0), np.float64(5.351665730187897e-13), 'stop')) seconds 1.8
+weak750_30_3 elo failed (0, (71, np.float64(0.0), np.float64(9.99920496264952e-13), 'stop')) seconds 0.93
+weak750_30_1 eup failed (0, (52, np.float64(0.0), np.float64(9.967013472020381e-13), 'stop')) seconds 3.24
+weak750_30_0 eup failed (0, (59, np.float64(0.0), np.float64(9.24382240250488e-13), 'stop')) seconds 3.33
+weak750_30_3 eup failed (0, (59, np.float64(0.0), np.float64(7.462809218423737e-13), 'stop')) seconds 1.72
+result weak750_30_0
+result weak750_30_1
+result weak750_30_2
+result weak750_30_3
+trying weak600_40_0 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 0.05, 4.0)
+trying weak600_40_1 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.25, 2.0)
+trying weak600_40_2 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.4, 1.8)
+weak600_40_1 elo failed (0, (56, np.float64(0.0), np.float64(6.303878259581966e-13), 'stop')) seconds 0.85
+weak600_40_1 eup failed (0, (54, np.float64(0.0), np.float64(9.066666640940634e-13), 'stop')) seconds 1.6
+trying weak600_40_3 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.45, 1.65)
+weak600_40_0 elo failed (0, (61, np.float64(0.0), np.float64(3.089289792001111e-13), 'stop')) seconds 1.85
+weak600_40_2 elo failed (0, (75, np.float64(0.0), np.float64(3.2708335699010226e-13), 'stop')) seconds 2.13
+weak600_40_3 elo failed (0, (62, np.float64(0.0), np.float64(7.007517475972679e-13), 'stop')) seconds 0.82
+weak600_40_3 eup failed (0, (55, np.float64(0.0), np.float64(4.887478537136282e-13), 'stop')) seconds 1.57
+weak600_40_0 eup failed (0, (60, np.float64(0.0), np.float64(3.522318594770368e-13), 'stop')) seconds 3.49
+weak600_40_2 eup failed (0, (58, np.float64(0.0), np.float64(6.825319948094128e-13), 'stop')) seconds 3.62
+result weak600_40_0
+result weak600_40_1
+result weak600_40_2
+result weak600_40_3
+trying weak625_30_0 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 0.05, 4.0)
+trying weak625_30_1 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.25, 2.0)
+trying weak625_30_2 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.4, 1.8)
+weak625_30_0 elo failed (0, (52, np.float64(0.0), np.float64(6.030498762454174e-13), 'stop')) seconds 0.87
+weak625_30_1 elo failed (0, (49, np.float64(0.0), np.float64(8.243923873103473e-13), 'stop')) seconds 0.86
+weak625_30_2 elo failed (0, (61, np.float64(0.0), np.float64(6.303270697517327e-13), 'stop')) seconds 1.02
+weak625_30_0 eup failed (0, (48, np.float64(0.0), np.float64(9.855914289309643e-13), 'stop')) seconds 1.58
+trying weak625_30_3 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.45, 1.65)
+weak625_30_1 eup failed (0, (60, np.float64(0.0), np.float64(9.863590445416602e-13), 'stop')) seconds 1.71
+weak625_30_2 eup failed (0, (57, np.float64(0.0), np.float64(3.726787543415322e-13), 'stop')) seconds 1.81
+weak625_30_3 elo failed (0, (62, np.float64(0.0), np.float64(8.909429966650317e-13), 'stop')) seconds 0.86
+weak625_30_3 eup failed (0, (55, np.float64(0.0), np.float64(9.64609026262162e-13), 'stop')) seconds 1.81
+result weak625_30_0
+result weak625_30_1
+result weak625_30_2
+result weak625_30_3
+trying weak500_40_0 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 0.05, 4.0)
+trying weak500_40_1 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.25, 2.0)
+trying weak500_40_2 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.4, 1.8)
+weak500_40_1 elo failed (0, (47, np.float64(0.0), np.float64(6.009939164471921e-13), 'stop')) seconds 1.3
+weak500_40_2 elo failed (0, (53, np.float64(0.0), np.float64(7.02875238732557e-13), 'stop')) seconds 1.47
+weak500_40_0 elo failed (0, (53, np.float64(0.0), np.float64(3.889116027704013e-13), 'stop')) seconds 1.52
+weak500_40_1 eup failed (0, (55, np.float64(0.0), np.float64(9.301285533091463e-13), 'stop')) seconds 2.38
+trying weak500_40_3 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.45, 1.65)
+weak500_40_2 eup failed (0, (57, np.float64(0.0), np.float64(8.353929156753584e-13), 'stop')) seconds 2.52
+weak500_40_0 eup failed (0, (61, np.float64(0.0), np.float64(6.19306981643533e-13), 'stop')) seconds 2.68
+weak500_40_3 elo failed (0, (54, np.float64(0.0), np.float64(6.9317985722146e-13), 'stop')) seconds 1.0
+weak500_40_3 eup failed (0, (60, np.float64(0.0), np.float64(7.302579037137053e-13), 'stop')) seconds 2.05
+result weak500_40_0
+result weak500_40_1
+result weak500_40_2
+result weak500_40_3

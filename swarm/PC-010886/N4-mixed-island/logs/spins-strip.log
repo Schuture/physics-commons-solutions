@@ -1,0 +1,19 @@
+Exact quadratic signs checked at 2401 pairs
+Supplement strip 39 regular scalar threshold 3
+Tasks 15 regular channels 614 1189 rows 39
+PASS 19 32 odd d 187/200 rows 5 checks 310 seconds 3.46
+PASS 19 32 odd d 389/400 rows 7 checks 434 seconds 3.581
+PASS 19 32 even d 0 rows 24 checks 768 seconds 4.379
+PASS 19 32 odd d 33/32 rows 4 checks 248 seconds 2.622
+PASS 19 32 odd d 255/256 rows 5 checks 310 seconds 2.874
+PASS 17 32 even d 0 rows 10 checks 320 seconds 1.315
+PASS 19 32 odd d 19/18 rows 2 checks 124 seconds 4.099
+PASS 19 32 odd d 4/7 rows 1 checks 62 seconds 2.722
+PASS 17 32 odd d 271/400 rows 4 checks 248 seconds 2.93
+PASS 17 32 odd d 27/32 rows 2 checks 124 seconds 2.343
+PASS 15 28 even d 0 rows 5 checks 140 seconds 0.59
+PASS 17 32 odd d 1/2 rows 1 checks 62 seconds 2.197
+PASS 17 32 odd d 74/73 rows 3 checks 186 seconds 4.618
+PASS 15 28 odd d 7/16 rows 3 checks 162 seconds 1.297
+PASS 15 28 odd d 25/32 rows 2 checks 108 seconds 1.299
+ALL SPIN TESTS PASSED 3606 finite tests 39 rows 14.224 s

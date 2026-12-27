@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "For a unitary local 3D Z2 CFT with a unique vacuum and a stress tensor, exactly one nonidentity scalar primary dimension below three per charge (allowing arbitrary positive multiplicity) and no imposed spin-2 gap, (s,e)=(Delta_sigma,Delta_epsilon) in [0.5,0.5896875] x [0.5,3] implies that both multiplicities are one, (s,e) lies in (0.51814722,0.518151105) x (1.41260558,1.41264568), 1.456836 < b/a < 1.456933, 1.05184295 < a < 1.05186281 and 1.53239 < b < 1.53247783 for unit-normalized a=lambda_sse and b=lambda_eee with the sign of epsilon chosen to make a positive, and (s,e,a,b) lies in the joint outer region of Section 9 whose dimension projection has less than 26.255% of that open rectangle’s area and whose four-dimensional volume is less than 1.523% of the product of the displayed inner intervals for s,e,a,b.",
+  "weakest_step": "The physical-to-polynomial translation for unequal external operators, especially the descendant sign under pair reversal and endpoint shortening."
+}

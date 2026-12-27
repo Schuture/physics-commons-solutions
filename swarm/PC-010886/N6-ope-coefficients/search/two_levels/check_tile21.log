@@ -1,0 +1,7 @@
+loose_50_tile_L21_6_0.json box PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(38, 25), Fraction(77, 50)) (5, 8) [75, 248, 100, 209]
+loose_50_tile_L21_1_0.json box PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(38, 25), Fraction(77, 50)) (3, 10) [67, 208, 100, 251]
+loose_50_tile_L21_0_1.json box PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(38, 25), Fraction(77, 50)) (5, 10) [53, 246, 100, 219]
+loose_50_tile_L21_1_1.json box PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(38, 25), Fraction(77, 50)) (5, 8) [65, 254, 100, 213]
+loose_50_tile_L21_1_2.json box PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(38, 25), Fraction(77, 50)) (1, 10) [75, 284, 100, 249]
+loose_50_tile_L21_6_1.json box PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(38, 25), Fraction(77, 50)) (5, 6) [61, 224, 100, 195]
+loose_50_tile_L21_6_2.json box PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(38, 25), Fraction(77, 50)) (5, 8) [67, 252, 100, 203]

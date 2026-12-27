@@ -1,0 +1,64 @@
+setup [21, 26, 26, 24, 24, 26] seconds 267.59
+trying solo_1370_new6_0_L21 (Fraction(2589, 5000), Fraction(5179, 10000), Fraction(1406103, 1000000), Fraction(22027, 15625)) (1.0515, 1.0545, 1.52, 1.55)
+tryingtrying  solo_1370_new6_1_L21solo_1370_new6_2_L21  (Fraction(2589, 5000), Fraction(5179, 10000), Fraction(1406103, 1000000), Fraction(2815831, 2000000))(Fraction(2589, 5000), Fraction(5179, 10000), Fraction(2815831, 2000000), Fraction(22027, 15625))  (1.0515, 1.0545, 1.52, 1.55)(1.0515, 1.0545, 1.52, 1.55)
+
+solo_1370_new6_2_L21 box OK (4, np.float64(4.307921378767111e-08), np.float64(2.1539606880558815e-08)) seconds 21.59
+trying solo_1370_new1_0_L21 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(175991, 125000), Fraction(141049, 100000)) (1.0515, 1.0545, 1.52, 1.55)
+solo_1370_new6_1_L21 box OK (6, np.float64(5.126273217208248e-07), np.float64(2.5631366093538286e-07)) seconds 24.85
+trying solo_1370_new1_1_L21 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(175991, 125000), Fraction(1409209, 1000000)) (1.0515, 1.0545, 1.52, 1.55)
+solo_1370_new6_0_L21 box OK (5, np.float64(1.5899324344007132e-08), np.float64(7.950812680770914e-09)) seconds 30.75
+trying solo_1370_new1_2_L21 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(1409209, 1000000), Fraction(141049, 100000)) (1.0515, 1.0545, 1.52, 1.55)
+solo_1370_new1_0_L21 box failed (2, (64, np.float64(0.0), np.float64(1.0935203849556538e-13), 'stop')) seconds 18.47
+trying solo_1370_new0_0_L21 (Fraction(10359, 20000), Fraction(259, 500), Fraction(140869, 100000), Fraction(1411253, 1000000)) (1.0515, 1.0545, 1.52, 1.55)
+solo_1370_new1_2_L21 box failed (2, (64, np.float64(0.0), np.float64(1.8126471717609236e-14), 'stop')) seconds 16.17
+trying solo_1370_new0_1_L21 (Fraction(10359, 20000), Fraction(259, 500), Fraction(140869, 100000), Fraction(2819943, 2000000)) (1.0515, 1.0545, 1.52, 1.55)
+solo_1370_new1_1_L21 box OK (5, np.float64(3.033179823855168e-08), np.float64(1.5165899192663367e-08)) seconds 24.89
+trying solo_1370_new0_2_L21 (Fraction(10359, 20000), Fraction(259, 500), Fraction(2819943, 2000000), Fraction(1411253, 1000000)) (1.0515, 1.0545, 1.52, 1.55)
+solo_1370_new0_0_L21 box failed (2, (53, np.float64(0.0), np.float64(1.7440701885201156e-13), 'stop')) seconds 13.35
+trying solo_1370_fresh0_0_L21 (Fraction(2589, 5000), Fraction(20729, 40000), Fraction(14061, 10000), Fraction(14139, 10000)) (1.0515, 1.0545, 1.52, 1.545)
+solo_1370_new0_2_L21 box failed (2, (52, np.float64(0.0), np.float64(9.04280727039963e-13), 'stop')) seconds 11.09
+trying solo_1370_fresh0_1_L21 (Fraction(2589, 5000), Fraction(20729, 40000), Fraction(14061, 10000), Fraction(14139, 10000)) (1.0515, 1.0545, 1.522, 1.54)
+solo_1370_new0_1_L21 box failed (2, (58, np.float64(0.0), np.float64(1.6008746862430397e-13), 'stop')) seconds 14.17
+trying solo_1370_fresh0_2_L21 (Fraction(2589, 5000), Fraction(20729, 40000), Fraction(14061, 10000), Fraction(14139, 10000)) (1.0515, 1.0545, 1.524, 1.539)
+solo_1370_fresh0_0_L21 elo OK (6, np.float64(1.1950080554684667e-06), np.float64(5.975040278078198e-07)) seconds 15.83
+solo_1370_fresh0_1_L21 elo OK (4, np.float64(3.427496272354737e-07), np.float64(1.7137481357051207e-07)) seconds 12.38
+solo_1370_fresh0_1_L21 eup failed (1, (60, np.float64(0.0), np.float64(3.7843286967129833e-13), 'stop')) seconds 22.31
+trying solo_1370_fresh1_0_L21 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.52, 1.545)
+solo_1370_fresh0_2_L21 elo OK (4, np.float64(3.6764943705225654e-09), np.float64(1.8382471767924171e-09)) seconds 24.92
+solo_1370_fresh0_2_L21 eup failed (1, (54, np.float64(0.0), np.float64(1.548524193584024e-13), 'stop')) seconds 34.33
+trying solo_1370_fresh1_1_L21 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.522, 1.54)
+solo_1370_fresh1_0_L21 elo OK (5, np.float64(1.6685563668824844e-06), np.float64(8.342781834709545e-07)) seconds 16.79
+solo_1370_fresh0_0_L21 eup OK (4, np.float64(4.3151713068226023e-10), np.float64(7.799436685906233e-11)) seconds 48.25
+trying solo_1370_fresh1_2_L21 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.524, 1.539)
+solo_1370_fresh1_1_L21 elo OK (5, np.float64(6.040592008214611e-07), np.float64(3.0202960041541634e-07)) seconds 19.83
+solo_1370_fresh1_2_L21 elo OK (4, np.float64(9.442890695523105e-08), np.float64(4.7214453446647875e-08)) seconds 19.87
+solo_1370_fresh1_0_L21 eup OK (4, np.float64(8.169290835640219e-08), np.float64(4.085181456045154e-08)) seconds 38.59
+trying solo_1370_fresh2_0_L21 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.52, 1.545)
+solo_1370_fresh1_2_L21 eup failed (1, (60, np.float64(0.0), np.float64(3.1445435280192223e-13), 'stop')) seconds 29.9
+trying solo_1370_fresh2_1_L21 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.522, 1.54)
+solo_1370_fresh1_1_L21 eup failed (2, (56, np.float64(0.0), np.float64(1.6279443193541652e-13), 'stop')) seconds 38.02
+trying solo_1370_fresh2_2_L21 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.524, 1.539)
+solo_1370_fresh2_0_L21 elo OK (5, np.float64(2.430063372875365e-06), np.float64(1.2094685288891697e-06)) seconds 16.21
+solo_1370_fresh2_1_L21 elo OK (3, np.float64(8.635528547660361e-07), np.float64(3.763360580943953e-07)) seconds 12.25
+solo_1370_fresh2_2_L21 elo OK (6, np.float64(1.8145785288504048e-07), np.float64(9.074071025077338e-08)) seconds 19.92
+solo_1370_fresh2_0_L21 eup OK (4, np.float64(1.6343302823162119e-07), np.float64(8.175923627701254e-08)) seconds 32.76
+solo_1370_fresh2_1_L21 eup failed (2, (65, np.float64(0.0), np.float64(2.207771643440149e-13), 'stop')) seconds 26.85
+solo_1370_fresh2_2_L21 eup failed (1, (68, np.float64(0.0), np.float64(2.626607367000413e-13), 'stop')) seconds 30.0
+result solo_1370_new6_0_L21 box
+result solo_1370_new6_1_L21 box
+result solo_1370_new6_2_L21 box
+result solo_1370_new1_0_L21
+result solo_1370_new1_1_L21 box
+result solo_1370_new1_2_L21
+result solo_1370_new0_0_L21
+result solo_1370_new0_1_L21
+result solo_1370_new0_2_L21
+result solo_1370_fresh0_0_L21 elo eup
+result solo_1370_fresh0_1_L21 elo
+result solo_1370_fresh0_2_L21 elo
+result solo_1370_fresh1_0_L21 elo eup
+result solo_1370_fresh1_1_L21 elo
+result solo_1370_fresh1_2_L21 elo
+result solo_1370_fresh2_0_L21 elo eup
+result solo_1370_fresh2_1_L21 elo
+result solo_1370_fresh2_2_L21 elo

@@ -1,0 +1,6 @@
+PASS equal even channels 47 0 52 120000 27.18 1.98
+PASS equal even channels 47 2 52 121200 27.89 2.06
+PASS equal even channels 47 16 52 129600 32.95 2.67
+PASS equal even channels 47 20 52 132000 34.44 2.85
+PASS equal even channels 47 24 52 134400 32.49 1.79
+PASS equal even channels 47 48 52 148800 29.5 2.71

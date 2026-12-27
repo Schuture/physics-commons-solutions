@@ -1,0 +1,13 @@
+Exact identities at 121 pairs and uniform remainder estimates OK
+1.05184295 < a < 1.05186281 and 1.53239 < b < 1.53247783
+12.08647986 < r+35.7s-5.57e < 12.08649599
+0.91547676 < a-1.55s+0.472e < 0.91548396
+12.50120078 < b+35.26s-5.1685e < 12.50122808
+11.18121339 < b-1.457a+37.55s-5.858e < 11.18123036
+Lower bound on the smallest slack, units of 10^-15: 392145
+JOINT BOUNDS VERIFIED with 11 combinations, physical volume fraction < 0.0184
+Cube, simplex and octahedron volume tests passed
+Rational volume proof: 50 feasible vertices, 131 161 nonzero simplices
+Area fraction at most 26254001 / 100000000
+Volume fractions at most 1107343 1522198 / 100000000 (initial s,e,r,u and refined s,e,a,b boxes)
+PHYSICAL VOLUME VERIFIED fraction < 0.015223

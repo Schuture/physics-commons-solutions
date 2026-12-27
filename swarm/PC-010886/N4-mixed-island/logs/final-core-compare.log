@@ -1,0 +1,2 @@
+Identical 12 files totaling 768383 bytes
+From the exported directory run python3 verify.py --core --direct --workers 4

@@ -1,0 +1,13 @@
+Point checks on 6 rows [('narrow12a.json', 0), ('narrow12b.json', 1), ('narrow12c.json', 2), ('ngnarrow12a.json', 1), ('ngnarrow12b.json', 3), ('ngnarrow12c.json', 2)]
+PASS independently negative at spin 16 between -6.04e-13 -6.03e-13
+PASS independently negative at spin 20 between -1.062e-8 -1.061e-8
+PASS independently negative at spin 24 between -2.681e-6 -2.680e-6
+PASS odd spin 14 point tests 24 seconds 45.16
+PASS odd spin 11 point tests 24 seconds 40.82
+PASS odd spin 32 point tests 24 seconds 15.55
+PASS odd spin 33 point tests 24 seconds 22.35
+PASS odd spin 36 point tests 24 seconds 10.52
+PASS even spin 16 point tests 24 seconds 4.88
+PASS even spin 20 point tests 24 seconds 8.88
+PASS even spin 24 point tests 24 seconds 5.39
+PASS 192 positive corner tests, seconds 81.24

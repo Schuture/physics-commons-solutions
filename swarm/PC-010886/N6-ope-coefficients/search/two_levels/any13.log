@@ -1,0 +1,22 @@
+setup [13, 18, 18, 16, 16, 18] seconds 18.8
+trying any13_0 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.42, 1.6)
+any13_0 elo OK (4, np.float64(7.696947602855303e-05), np.float64(3.8623757081995835e-05)) seconds 1.02
+any13_0 eup OK (5, np.float64(1.866154442776817e-06), np.float64(9.331833766470371e-07)) seconds 2.67
+trying any13_1 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.45, 1.56)
+any13_1 elo OK (4, np.float64(1.0081091715713475e-05), np.float64(5.041136816893435e-06)) seconds 1.22
+any13_1 eup failed (2, (50, np.float64(0.0), np.float64(7.405832332288083e-14), 'stop')) seconds 2.83
+trying any13_2 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.46, 1.585)
+any13_2 elo OK (4, np.float64(4.264258638049696e-06), np.float64(2.134996044272225e-06)) seconds 1.21
+any13_2 eup OK (8, np.float64(3.430680131725453e-07), np.float64(1.7153400662037188e-07)) seconds 3.86
+trying any13_3 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.48, 1.55)
+any13_3 elo OK (4, np.float64(1.3273301155414252e-07), np.float64(6.641059193459318e-08)) seconds 1.58
+any13_3 eup failed (2, (46, np.float64(0.0), np.float64(1.1226593009214008e-14), 'stop')) seconds 2.93
+trying any13_4 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.4, 1.65)
+any13_4 elo OK (4, np.float64(0.00014013172752806784), np.float64(7.006586376409846e-05)) seconds 0.93
+any13_4 eup OK (4, np.float64(4.14933884451546e-05), np.float64(2.0752574748400532e-05)) seconds 2.13
+trying any13f3_0 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.49, 1.55)
+any13f3_0 elo OK (3, np.float64(2.470581016433826e-07), np.float64(1.2388909700466327e-07)) seconds 1.18
+any13f3_0 eup failed (2, (51, np.float64(0.0), np.float64(5.757724101703993e-13), 'stop')) seconds 2.88
+trying any13f3_1 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.5, 1.545)
+any13f3_1 elo OK (7, np.float64(1.532442816524282e-09), np.float64(7.66221408695332e-10)) seconds 6.82
+any13f3_1 eup failed (1, (47, np.float64(0.0), np.float64(1.7896668762228293e-13), 'stop')) seconds 7.87

@@ -1,0 +1,51 @@
+Verified whole closed strip 540000000 562500000 500000000 3000000000 global grid cells 95
+Preparing 17 32 10 rows
+Preparing 19 32 24 rows
+PASS strip#7 groups 56 splits 25 depth 4 seconds 17.264
+PASS strip#9 groups 56 splits 56 depth 4 seconds 19.536
+PASS strip#12 groups 56 splits 111 depth 6 seconds 23.639
+PASS strip#10 groups 56 splits 98 depth 6 seconds 24.974
+PASS strip#6 groups 56 splits 114 depth 6 seconds 25.092
+PASS strip#5 groups 56 splits 158 depth 7 seconds 27.935
+PASS strip#4 groups 56 splits 201 depth 8 seconds 30.795
+PASS strip#3 groups 56 splits 220 depth 9 seconds 31.642
+PASS strip#28 groups 56 splits 73 depth 4 seconds 25.322
+PASS strip#29 groups 56 splits 107 depth 6 seconds 27.932
+PASS strip#26 groups 56 splits 152 depth 7 seconds 34.856
+PASS strip#31 groups 56 splits 89 depth 5 seconds 31.008
+PASS strip#8 groups 56 splits 42 depth 3 seconds 21.57
+PASS strip#13 groups 56 splits 113 depth 6 seconds 25.913
+PASS strip#14 groups 56 splits 161 depth 7 seconds 27.324
+PASS strip#15 groups 56 splits 169 depth 7 seconds 29.764
+PASS strip#33 groups 56 splits 157 depth 7 seconds 37.828
+PASS strip#34 groups 56 splits 174 depth 7 seconds 38.625
+Preparing 15 28 5 rows
+PASS strip#16 groups 56 splits 187 depth 8 seconds 32.903
+PASS strip#17 groups 56 splits 169 depth 7 seconds 30.888
+PASS strip#18 groups 56 splits 200 depth 8 seconds 33.327
+PASS strip#19 groups 56 splits 150 depth 7 seconds 30.144
+PASS strip#20 groups 56 splits 115 depth 5 seconds 27.085
+PASS strip#22 groups 56 splits 104 depth 6 seconds 25.934
+PASS strip#21 groups 56 splits 192 depth 8 seconds 34.461
+PASS strip#23 groups 56 splits 202 depth 8 seconds 32.078
+PASS strip#2 groups 50 splits 26 depth 3 seconds 15.894
+PASS strip#1 groups 50 splits 24 depth 3 seconds 16.881
+PASS strip#27 groups 50 splits 71 depth 5 seconds 18.588
+PASS strip#11 groups 50 splits 93 depth 5 seconds 18.79
+PASS strip#24 groups 56 splits 196 depth 8 seconds 41.15
+PASS strip#30 groups 50 splits 103 depth 7 seconds 17.623
+Preparing 11 23 6 rows
+PASS strip#32 groups 56 splits 163 depth 7 seconds 35.344
+PASS strip#25 groups 56 splits 209 depth 8 seconds 39.465
+PASS strip#35 groups 56 splits 161 depth 8 seconds 33.724
+PASS wide#14 groups 16 splits 0 depth 0 seconds 0.412
+PASS wide#5 groups 16 splits 14 depth 3 seconds 0.49
+PASS wide#6 groups 16 splits 30 depth 4 seconds 0.639
+PASS wide#19 groups 16 splits 11 depth 3 seconds 0.36
+PASS wide#13 groups 16 splits 14 depth 3 seconds 0.872
+PASS wide#34 groups 16 splits 16 depth 4 seconds 0.545
+PASS strip#36 groups 56 splits 192 depth 8 seconds 30.736
+PASS strip#38 groups 56 splits 123 depth 6 seconds 29.462
+PASS strip#37 groups 56 splits 207 depth 7 seconds 33.295
+PASS strip#39 groups 56 splits 176 depth 8 seconds 32.407
+INTEGER STRIP VERIFIED 45 rows 2250 groups 250.976 s

@@ -1,0 +1,17 @@
+loose_50_new0_1_L23.json box PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(381, 250), Fraction(1537, 1000)) (1, 8) [70, 268, 100, 238]
+loose_50_new0_2_L23.json box PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(381, 250), Fraction(1537, 1000)) (1, 10) [82, 198, 100, 254]
+loose_50_new0_0_L23.json box PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(381, 250), Fraction(1537, 1000)) (1, 10) [82, 192, 100, 254]
+loose_50_new0_3_L23.json box PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(381, 250), Fraction(1537, 1000)) (5, 10) [68, 260, 100, 234]
+loose_50_new0_4_L23.json box PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(381, 250), Fraction(1537, 1000)) (1, 10) [72, 226, 100, 244]
+loose_50_fresh1_0_L23.json elo PASS (Fraction(2103, 2000), Fraction(1053, 1000), Fraction(763, 500), Fraction(192, 125)) (5, 8) [86, 274, 100, 224]
+loose_50_fresh1_0_L23.json eup PASS (Fraction(2103, 2000), Fraction(1053, 1000), Fraction(763, 500), Fraction(192, 125)) (3, 14) [56, 240, 100, 228]
+Traceback (most recent call last):
+  File "submission/search/two_levels/check_loose.py", line 18, in <module>
+    for p in sys.argv[1:]:check(p)
+  File "submission/search/two_levels/check_loose.py", line 7, in check
+    d=json.loads(Path(path).read_text())
+  File "<path>", line 1134, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "<path>", line 1119, in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+FileNotFoundError: [Errno 2] No such file or directory: 'loose_50_fresh1_1_L23.json'

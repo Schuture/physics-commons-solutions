@@ -1,0 +1,4 @@
+PASS exact compactification and interval maps 981
+PASS numerical exponential check at 31 points
+PASS both radical components of the state projections 20480
+PASS scalar overlap and tensor comparisons 441

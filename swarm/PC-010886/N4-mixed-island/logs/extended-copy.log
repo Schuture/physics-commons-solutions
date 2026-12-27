@@ -1,0 +1,3 @@
+Identical 31 files totaling 2876695 bytes
+To verify all of Section 16, use Python 3 and --workers 8 for each of
+stability/enclose.py, stability/floors.py, stability/primaries.py, extension/strip.py

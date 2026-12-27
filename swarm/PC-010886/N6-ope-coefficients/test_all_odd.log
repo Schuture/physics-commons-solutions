@@ -1,0 +1,7 @@
+PASS coefficient projections against main verifier 34560
+PASS elo alternate state verification [234, 64] 15
+PASS elo direct sums at 3 rational points and zeroing the odd columns
+PASS rejected changed endpoint elo ArithmeticError('elo boundary')
+PASS eup alternate state verification [156, 64] 11
+PASS eup direct sums at 3 rational points and zeroing the odd columns
+PASS rejected changed endpoint eup ArithmeticError('eup boundary')

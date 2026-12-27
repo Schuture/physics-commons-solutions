@@ -1,0 +1,17 @@
+largest Clifford and inversion residual 8.886119947416683e-16
+level 0 smallest -1.66e-13 positive 2
+level 1 smallest -3.93e-14 positive 4
+level 2 smallest -4.26e-14 positive 6
+level 3 smallest -4.49e-14 positive 8
+level 4 smallest -6.29e-14 positive 10
+level 5 smallest -9.26e-14 positive 12
+level 6 smallest -1.03e-13 positive 14
+level 7 smallest -1.35e-13 positive 16
+level 8 smallest -1.69e-13 positive 18
+largest normalized stress flux error 2.220446049250313e-16
+energy 1 integer spin multiplicities []
+energy 2 integer spin multiplicities [1, 0, 0]
+energy 3 integer spin multiplicities [0, 1, 1, 0]
+energy 4 integer spin multiplicities [1, 0, 2, 1, 0]
+energy 5 integer spin multiplicities [0, 1, 1, 2, 2, 0]
+mass product spin two at six, norm 240 overlap -24 weight 1.6

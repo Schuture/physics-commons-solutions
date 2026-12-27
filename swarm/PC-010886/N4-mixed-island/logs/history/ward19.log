@@ -1,0 +1,3 @@
+Supplement to the island check, cells 1 box (518144250, 518154200, 1412558000, 1412690000) ratio (Fraction(29131, 20000), Fraction(145707, 100000))
+PASS 1 L 19 K 32 groups 54 splits 178 refined 63
+WARD VERIFIED c_T/c_B > 11831/12500 in 36599 ms

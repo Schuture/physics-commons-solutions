@@ -1,0 +1,6 @@
+PASS isolated mixed monomial lower bounds 5 1 84
+PASS isolated mixed monomial lower bounds 7 8 1440
+PASS isolated mixed monomial lower bounds 9 12 3640
+PASS isolated mixed monomial lower bounds 13 18 10906
+PASS isolated mixed monomial lower bounds 17 22 21114
+PASS isolated mixed monomial lower bounds 23 28 45936

@@ -1,0 +1,10 @@
+Old unscaled floating comparison flags a positive matrix True
+scale 1.0 coefficient 1.9 extra matrix cuts 0
+scale 1.0 coefficient 2.1 extra matrix cuts 2
+scale 1e-230 coefficient 1.9 extra matrix cuts 0
+scale 1e-230 coefficient 2.1 extra matrix cuts 2
+scale 1e+220 coefficient 1.9 extra matrix cuts 0
+scale 1e+220 coefficient 2.1 extra matrix cuts 2
+scale 1e+305 coefficient 1.9 extra matrix cuts 0
+scale 1e+305 coefficient 2.1 extra matrix cuts 2
+SEARCH SCALE TEST PASSED

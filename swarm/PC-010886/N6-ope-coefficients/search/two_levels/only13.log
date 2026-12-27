@@ -1,0 +1,29 @@
+setup [13, 18, 18, 16, 16, 18] seconds 19.49
+trying only13_ward_50_30_0 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 0.05, 4.0)
+trying only13_ward_50_30_1 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 0.75, 2.5)
+trying only13_ward_50_30_2 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.25, 2.0)
+only13_ward_50_30_1 elo failed (0, (57, np.float64(0.0), np.float64(8.783788101178961e-13), 'stop')) seconds 0.88
+only13_ward_50_30_0only13_ward_50_30_2  eloelo  failedfailed  (0, (59, np.float64(0.0), np.float64(7.409765326326622e-13), 'stop'))(0, (54, np.float64(0.0), np.float64(6.704448001786285e-13), 'stop'))  secondsseconds  0.940.95
+
+only13_ward_50_30_1 eup failed (0, (60, np.float64(0.0), np.float64(8.449742975295405e-13), 'stop')) seconds 1.75
+trying only13_ward_50_30_3 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.4, 1.8)
+only13_ward_50_30_2 eup failed (0, (58, np.float64(0.0), np.float64(6.821909041407971e-13), 'stop')) seconds 1.82
+only13_ward_50_30_0 eup failed (0, (60, np.float64(0.0), np.float64(6.285258450548337e-13), 'stop')) seconds 1.84
+trying only13_ward_50_30_4 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.45, 1.65)
+trying only13_ward_50_30_5 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.47, 1.6)
+only13_ward_50_30_3 elo failed (0, (57, np.float64(0.0), np.float64(9.292377496204122e-13), 'stop')) seconds 0.81
+only13_ward_50_30_4 elo failed (0, (47, np.float64(0.0), np.float64(6.521930471145571e-13), 'stop')) seconds 0.75
+only13_ward_50_30_5 elo failed (0, (52, np.float64(0.0), np.float64(4.805870686107319e-13), 'stop')) seconds 0.82
+only13_ward_50_30_4 eup failed (0, (54, np.float64(0.0), np.float64(6.621474424903131e-13), 'stop')) seconds 1.53
+trying only13_ward_50_30_6 (Fraction(1033, 2000), Fraction(20729, 40000), Fraction(137, 100), Fraction(283, 200)) (1.05, 1.064, 1.48, 1.58)
+only13_ward_50_30_5 eup failed (0, (49, np.float64(0.0), np.float64(6.569629738813764e-13), 'stop')) seconds 1.56
+only13_ward_50_30_3 eup failed (0, (65, np.float64(0.0), np.float64(7.086125757891467e-13), 'stop')) seconds 1.69
+only13_ward_50_30_6 elo failed (0, (58, np.float64(0.0), np.float64(7.513950908505625e-13), 'stop')) seconds 0.78
+only13_ward_50_30_6 eup failed (0, (57, np.float64(0.0), np.float64(7.33676724995061e-13), 'stop')) seconds 1.53
+result only13_ward_50_30_0
+result only13_ward_50_30_1
+result only13_ward_50_30_2
+result only13_ward_50_30_3
+result only13_ward_50_30_4
+result only13_ward_50_30_5
+result only13_ward_50_30_6

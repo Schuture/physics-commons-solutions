@@ -1,0 +1,335 @@
+test_full_tail.py OK seconds 5.68
+test_elementary.py OK seconds 2.18
+test_fourier.py OK seconds 11.75
+test_poles.py OK seconds 14.67
+test_cancel.py OK seconds 13.69
+test_even_jets.py OK seconds 29.01
+test_oddscalar.py OK seconds 15.49
+test_focus.py OK seconds 31.72
+test_full_cancel.py OK seconds 11.69
+test_all_odd.py OK seconds 3.93
+test_margins.py OK seconds 4.69
+test_level2.py OK seconds 3.14
+test_levels.py OK seconds 4.53
+test_pde.py OK seconds 1.62
+test_rejection.py OK seconds 1.88
+test_joint.py OK seconds 1.57
+test_five.py OK seconds 23.29
+test_stress.py OK seconds 2.67
+test_affine.py OK seconds 1.07
+test_blocks.py OK seconds 0.44
+test_boxes.py OK seconds 1.61
+test_compact.py OK seconds 3.93
+test_envelope.py OK seconds 1.36
+test_focus47.py OK seconds 0.08
+test_intervals.py OK seconds 0.8
+test_legs.py OK seconds 6.05
+test_mutations.py OK seconds 5.82
+test_polar.py OK seconds 0.71
+test_separable.py OK seconds 3.24
+test_window.py OK seconds 0.04
+test_mft.py OK seconds 43.06
+test_share.py OK seconds 33.3
+test_long_equal.py OK seconds 125.52
+test_angfast.py OK seconds 168.99
+test_long_mixed.py OK seconds 183.03
+--- long_mixed
+PASS 0 2 numerator coefficients 36 residual polynomials 9 radix bits 32 seconds 0.0
+PASS rejected altered term 0 2
+PASS 2 7 numerator coefficients 1885 residual polynomials 60 radix bits 96 seconds 0.01
+PASS rejected altered term 2 7
+PASS 10 5 numerator coefficients 1183 residual polynomials 87 radix bits 136 seconds 0.01
+PASS rejected altered term 10 5
+PASS 2 52 numerator coefficients 2212434 residual polynomials 1590 radix bits 824 seconds 25.9
+PASS 0 52 numerator coefficients 2044836 residual polynomials 1484 radix bits 800 seconds 28.95
+PASS 1 52 numerator coefficients 2126880 residual polynomials 1537 radix bits 816 seconds 38.78
+PASS 3 52 numerator coefficients 2297148 residual polynomials 1643 radix bits 840 seconds 34.52
+PASS 5 50 numerator coefficients 2137590 residual polynomials 1632 radix bits 832 seconds 24.61
+PASS 4 51 numerator coefficients 2203362 residual polynomials 1638 radix bits 832 seconds 34.9
+PASS 6 49 numerator coefficients 2046240 residual polynomials 1625 radix bits 824 seconds 23.25
+PASS 8 47 numerator coefficients 1892366 residual polynomials 1608 radix bits 808 seconds 21.39
+PASS 7 48 numerator coefficients 1981280 residual polynomials 1617 radix bits 816 seconds 36.58
+PASS 9 46 numerator coefficients 1828218 residual polynomials 1598 radix bits 808 seconds 20.45
+PASS 10 45 numerator coefficients 1741740 residual polynomials 1587 radix bits 800 seconds 19.45
+PASS 13 42 numerator coefficients 1531838 residual polynomials 1548 radix bits 784 seconds 16.63
+PASS 12 43 numerator coefficients 1594362 residual polynomials 1562 radix bits 792 seconds 17.23
+PASS 11 44 numerator coefficients 1678404 residual polynomials 1575 radix bits 800 seconds 26.86
+PASS 15 40 numerator coefficients 1388520 residual polynomials 1517 radix bits 776 seconds 14.7
+PASS 14 41 numerator coefficients 1450232 residual polynomials 1533 radix bits 776 seconds 15.4
+PASS 16 39 numerator coefficients 1309350 residual polynomials 1500 radix bits 768 seconds 13.7
+PASS 18 37 numerator coefficients 1171716 residual polynomials 1463 radix bits 760 seconds 12.16
+PASS 17 38 numerator coefficients 1248450 residual polynomials 1482 radix bits 768 seconds 13.07
+PASS 19 36 numerator coefficients 1111628 residual polynomials 1443 radix bits 752 seconds 11.38
+PASS 21 34 numerator coefficients 978054 residual polynomials 1400 radix bits 728 seconds 9.87
+PASS 20 35 numerator coefficients 1037330 residual polynomials 1422 radix bits 736 seconds 10.54
+PASS 22 33 numerator coefficients 906192 residual polynomials 1377 radix bits 720 seconds 9.08
+PASS 24 31 numerator coefficients 778302 residual polynomials 1328 radix bits 712 seconds 7.7
+PASS 23 32 numerator coefficients 847728 residual polynomials 1353 radix bits 720 seconds 8.45
+PASS 25 30 numerator coefficients 720650 residual polynomials 1302 radix bits 712 seconds 7.09
+PASS 28 27 numerator coefficients 524552 residual polynomials 1218 radix bits 696 seconds 5.06
+PASS 27 28 numerator coefficients 596820 residual polynomials 1247 radix bits 696 seconds 5.81
+PASS 26 29 numerator coefficients 653660 residual polynomials 1275 radix bits 704 seconds 6.43
+PASS 31 24 numerator coefficients 337025 residual polynomials 1125 radix bits 656 seconds 3.15
+PASS 30 25 numerator coefficients 390663 residual polynomials 1157 radix bits 672 seconds 3.69
+PASS 29 26 numerator coefficients 457380 residual polynomials 1188 radix bits 688 seconds 4.39
+PASS 34 21 numerator coefficients 201135 residual polynomials 1023 radix bits 608 seconds 1.79
+PASS 33 23 numerator coefficients 284200 residual polynomials 1116 radix bits 640 seconds 2.67
+PASS 32 24 numerator coefficients 337025 residual polynomials 1150 radix bits 656 seconds 3.23
+PASS 37 18 numerator coefficients 113620 residual polynomials 912 radix bits 568 seconds 1.47
+PASS 36 19 numerator coefficients 137760 residual polynomials 950 radix bits 584 seconds 1.88
+PASS 35 20 numerator coefficients 168861 residual polynomials 987 radix bits 600 seconds 2.48
+PASS 39 16 numerator coefficients 73185 residual polynomials 833 radix bits 520 seconds 0.81
+PASS 40 15 numerator coefficients 56848 residual polynomials 792 radix bits 496 seconds 0.59
+PASS 38 17 numerator coefficients 90687 residual polynomials 873 radix bits 536 seconds 1.08
+PASS 42 13 numerator coefficients 33495 residual polynomials 707 radix bits 456 seconds 0.31
+PASS 43 12 numerator coefficients 25389 residual polynomials 663 radix bits 432 seconds 0.22
+PASS 41 14 numerator coefficients 44640 residual polynomials 750 radix bits 480 seconds 0.44
+PASS 45 10 numerator coefficients 13156 residual polynomials 572 radix bits 384 seconds 0.11
+PASS 44 11 numerator coefficients 18200 residual polynomials 618 radix bits 408 seconds 0.15
+PASS 46 9 numerator coefficients 8855 residual polynomials 525 radix bits 360 seconds 0.07
+PASS 48 7 numerator coefficients 3672 residual polynomials 428 radix bits 312 seconds 0.03
+PASS 47 8 numerator coefficients 5985 residual polynomials 477 radix bits 336 seconds 0.05
+PASS 49 mixed spins, totals 44841663 59950 wall seconds 182.98
+--- long_equal
+PASS spin 48 all even levels through 52 56628 value checks 55902 coefficients seconds since start 14.04
+PASS spin 46 all even levels through 52 55671 value checks 54948 coefficients seconds since start 27.27
+PASS spin 44 all even levels through 52 54644 value checks 53925 coefficients seconds since start 39.47
+PASS spin 42 all even levels through 52 53550 value checks 52836 coefficients seconds since start 50.91
+PASS spin 40 all even levels through 52 52392 value checks 51684 coefficients seconds since start 60.95
+PASS spin 38 all even levels through 52 51173 value checks 50472 coefficients seconds since start 68.22
+PASS spin 36 all even levels through 52 49896 value checks 49203 coefficients seconds since start 73.95
+PASS spin 34 all even levels through 52 48564 value checks 47880 coefficients seconds since start 79.21
+PASS spin 32 all even levels through 52 47180 value checks 46506 coefficients seconds since start 84.19
+PASS spin 30 all even levels through 52 45747 value checks 45084 coefficients seconds since start 88.85
+PASS spin 28 all even levels through 52 44268 value checks 43617 coefficients seconds since start 93.18
+PASS spin 26 all even levels through 52 42746 value checks 42108 coefficients seconds since start 97.14
+PASS spin 24 all even levels through 52 41184 value checks 40560 coefficients seconds since start 100.69
+PASS spin 22 all even levels through 52 39585 value checks 38976 coefficients seconds since start 103.96
+PASS spin 20 all even levels through 52 37952 value checks 37359 coefficients seconds since start 106.98
+PASS spin 18 all even levels through 52 36288 value checks 35712 coefficients seconds since start 109.77
+PASS spin 16 all even levels through 52 34596 value checks 34038 coefficients seconds since start 112.31
+PASS spin 14 all even levels through 52 32879 value checks 32340 coefficients seconds since start 114.61
+PASS spin 12 all even levels through 52 31140 value checks 30621 coefficients seconds since start 116.72
+PASS spin 10 all even levels through 52 29382 value checks 28884 coefficients seconds since start 118.61
+PASS spin 8 all even levels through 52 27608 value checks 27132 coefficients seconds since start 120.32
+PASS spin 6 all even levels through 52 25821 value checks 25368 coefficients seconds since start 121.84
+PASS spin 4 all even levels through 52 24024 value checks 23595 coefficients seconds since start 123.21
+PASS spin 2 all even levels through 52 22220 value checks 21816 coefficients seconds since start 124.41
+PASS spin 0 all even levels through 52 20412 value checks 20034 coefficients seconds since start 125.46
+PASS all 25 even spins, 1005550 values and 990600 coefficients
+--- angfast
+fast 1 0.001
+PASS all state jets 1 0.001
+fast 2 0.0
+PASS all state jets 2 0.0
+fast 5 0.001
+PASS all state jets 5 0.003
+fast 8 0.003
+PASS all state jets 8 0.015
+fast 11 0.008
+PASS all state jets 11 0.055
+fast 16 0.03
+PASS all state jets 16 0.33
+fast 25 0.193
+PASS all state jets 25 3.639
+fast 39 1.783
+PASS all state jets 39 48.515
+fast 47 4.959
+PASS all state jets 47 116.309
+--- full_tail
+PASS angular L2 and l1 bounds through level 16, 85 checks
+PASS numerical Chebyshev and rho bound comparisons
+PASS six longer numerical sums in the absolute error enclosures
+--- fourier
+PASS rejected 6 modified steps
+PASS numerical state comparisons 244
+PASS all order-13 state components for odd total derivatives 153664
+PASS spin 0 all levels through 20 terms 66
+PASS spin 2 all levels through 20 terms 76
+PASS spin 4 all levels through 20 terms 85
+PASS spin 6 all levels through 20 terms 93
+PASS spin 8 all levels through 20 terms 100
+PASS spin 10 all levels through 20 terms 106
+PASS spin 12 all levels through 20 terms 111
+PASS spin 14 all levels through 20 terms 115
+PASS spin 16 all levels through 20 terms 118
+PASS spin 18 all levels through 20 terms 120
+PASS exact radial polynomial coefficients 25740 full finite jet components 301840
+--- poles
+PASS diagnostic near null dimensions, independent PDE 621 Fourier values
+PASS spin 0 K 8 residue coefficients 155 conserved-limit coefficients 0
+PASS spin 1 K 7 residue coefficients 130 conserved-limit coefficients 24
+PASS spin 2 K 10 residue coefficients 336 conserved-limit coefficients 46
+PASS spin 4 K 13 residue coefficients 735 conserved-limit coefficients 80
+PASS spin 0 K 21 residue coefficients 1958 conserved-limit coefficients 0
+PASS spin 1 K 22 residue coefficients 2366 conserved-limit coefficients 155
+PASS spin 2 K 21 residue coefficients 2210 conserved-limit coefficients 153
+PASS spin 7 K 22 residue coefficients 3160 conserved-limit coefficients 212
+PASS spin 13 K 25 residue coefficients 5270 conserved-limit coefficients 309
+PASS totals 16320 979
+--- elementary
+PASS exact compactification and interval maps 981
+PASS numerical exponential check at 31 points
+PASS both radical components of the state projections 20480
+PASS scalar overlap and tensor comparisons 441
+--- even_jets
+PASS equal even channels 11 2 14 2268 0.03 0.01
+PASS equal even channels 19 6 24 10340 0.22 0.03
+PASS equal even channels 25 0 30 20384 0.59 0.06
+PASS equal even channels 33 2 38 44676 2.61 0.41
+PASS equal even channels 35 26 40 60876 4.65 0.51
+PASS equal even channels 37 4 42 62320 5.13 0.4
+PASS equal even channels 39 32 44 84000 9.59 0.89
+--- cancel
+PDE sample, ell 16 direction (1, 27/4 ) -6.0360274995008758837843675007589492337872094738974443314683828791250E-13
+widths with 320 and 640 bits 5.679523906794082e-30 2.6589692780346912e-126
+PASS negative finite sum in -6.04e-13 -6.03e-13
+PDE sample, ell 20 direction (1, 1 ) -1.06184236192736741908986385459794805032146626699184055411384134283E-8
+widths with 320 and 640 bits 5.367677075566288e-29 2.512972684430206e-125
+PASS negative finite sum in -1.062e-8 -1.061e-8
+PDE sample, ell 24 direction (1, 0 ) -0.00000268052082512693784136859371695914458709386458438523057200000000000
+widths with 320 and 640 bits 4.605303929218994e-28 2.156054251159564e-124
+PASS negative finite sum in -2.681e-6 -2.680e-6
+--- focus
+PASS 4 1 5 1 exact coefficients 936 and tails 0.03
+PASS 7 2 8 4 exact coefficients 8800 and tails 0.23
+PASS 11 4 12 5 exact coefficients 34272 and tails 1.8
+PASS 13 5 16 7 exact coefficients 77056 and tails 5.83
+PASS 17 3 21 11 exact coefficients 224640 and tails 20.39
+PASS 392 lower controls and rejection outside the radius
+--- oddscalar
+PASS isolated mixed monomial lower bounds 5 1 84
+PASS isolated mixed monomial lower bounds 7 8 1440
+PASS isolated mixed monomial lower bounds 9 12 3640
+PASS isolated mixed monomial lower bounds 13 18 10906
+PASS isolated mixed monomial lower bounds 17 22 21114
+PASS isolated mixed monomial lower bounds 23 28 45936
+--- full_cancel
+PASS exact angular estimates 45
+PASS numerical level-104 sum, spin 16 -6.0360143650085703229554473253989637238985807828117763220733093699375E-13
+PASS numerical level-104 sum, spin 20 -1.06184235976422133824414621059365162527769048839407927022941879943E-8
+PASS numerical level-104 sum, spin 24 -0.00000268052082483068649482906615803878572080427143266038947100000000000
+--- five
+PASS main covering test including high strip
+PASS numerical state comparisons 264
+PASS independent order-13 replay 66 spectral rows, extra leaves 66
+--- all_odd
+PASS coefficient projections against main verifier 34560
+PASS elo alternate state verification [234, 64] 15
+PASS elo direct sums at 3 rational points and zeroing the odd columns
+PASS rejected changed endpoint elo ArithmeticError('elo boundary')
+PASS eup alternate state verification [156, 64] 11
+PASS eup direct sums at 3 rational points and zeroing the odd columns
+PASS rejected changed endpoint eup ArithmeticError('eup boundary')
+--- margins
+PASS 115 interval point checks and 20 numerical stress comparisons
+--- level2
+PASS explicit weights against recurrence and pair projection 96
+PASS energy rays at selected rational points 192
+PASS numerical exponential check at 31 points
+PASS coefficient projections against main verifier 69120
+PASS low polynomials via direct sums 144
+--- mft
+PASS unequal-field product 7/5 9/10 through order 20 families 121 state coefficients 4356
+PASS unequal-field product 51/100 13/10 through order 20 families 121 state coefficients 4356
+PASS unequal-field product 518149/1000000 11301/8000 through order 20 families 121 state coefficients 4356
+PASS unequal-field product 5/2 3/4 through order 20 families 121 state coefficients 4356
+--- levels
+PASS 0 1 mixed 6 entries [0.0, 0.0, 0.0]
+PASS 0 9 mixed 2870 entries [0.009, 0.015, 0.007]
+PASS 4 14 mixed 23010 entries [0.129, 0.119, 0.062]
+PASS 14 15 mixed 54760 entries [0.369, 0.295, 0.174]
+PASS 7 22 mixed 129560 entries [1.355, 0.729, 0.483]
+PASS 0 23 equal 1794 entries [0.031, 0.013, 0.009]
+PASS 22 30 equal 10332 entries [0.411, 0.06, 0.05]
+--- pde
+PASS quadratic Casimir on 38 rational test cases and 3514 coefficients
+--- rejection
+PASS rejected L=25 candidate at .518148806 1.41262528
+Normalized finite stress polynomial is strictly between -1e-12 and -9e-13
+PASS rejected L=35 candidate at .51817 1.41289
+Normalized finite stress polynomial is strictly between -3e-18 and -9e-19
+--- joint
+PASS exact correlated PSD tests 191 of 240 including 91 beyond interval hulls
+PASS exact correlated odd tests 179 of 300 including 60 beyond interval hulls
+--- share
+PASS embedding 3 6
+PASS embedding 11 15
+PASS embedding 25 29
+PASS embedding 31 35
+PASS embedding 37 41
+PASS embedding 43 47
+PASS embedding 43 51
+PASS embedding 47 51
+PASS omission criterion
+--- stress
+PASS free spin-two coefficient and radial factor
+PASS 800 joint sign cases, accepted 274
+PASS Ward and identity controls 5 8 9 5
+PASS Ward and identity controls 9 12 14 9
+PASS Ward and identity controls 17 22 22 9
+--- affine
+PASS affine multiplier tests 140 accepted 70
+--- blocks
+PASS scalar overlap tests 245 exact coefficients
+PASS scalar and conserved current sum through level 12
+PASS Wick crossing for all five orderings and three points
+PASS products 2,4,8 and relative mixed-ordering signs
+PASS angular moments through degree 24, including spins outside interpolation
+--- boxes
+PASS low polynomial boxes 10000 positive 3329
+--- compact
+pack and intervals passed
+--- envelope
+PASS 900 joint controls and exact evaluations, Ward False
+PASS 1800 joint controls and exact evaluations, Ward True
+PASS combination, strict inequality, five negative controls and inverse-charge order
+--- focus47
+Ready 7 2 8 14 seconds 0.03
+basis 0 seconds 0.03
+basis 0 seconds 0.04
+PASS 7 2 8 4 8800 exact entries 880 absolute tails 0.05
+--- intervals
+PASS finite and infinite intervals, subdivisions and spin tails
+PASS centered powers and 75 bivariate interval tests
+PASS odd-block contractions including alternating terms and D rounding
+PASS exact substitutions and numerical exponential at 201 points
+PASS rejected an uncovered strip, a negative middle and a non-PSD middle
+--- legs
+PASS exact checks of external leg bounds 23652
+--- mutations
+PASS unmodified epsilon lower bound
+PASS rejected negate all weights    (('even', 0), 'endpoint', 0)
+PASS rejected zero functional    zero functional
+PASS rejected illegal derivative    even derivative on a crossing difference
+PASS rejected extra component    functional vector lengths
+PASS rejected float    integer functional required
+PASS rejected bound changed    mixed low elo
+PASS rejected remove gap    coarse state test uses the spin two gap
+PASS rejected bad cut 2    sigma omitted levels not covered
+PASS rejected bad cut 1    coarse epsilon levels not covered
+PASS rejected bad cut 3    even omitted levels not covered
+PASS rejected bad cut 4    order/cut
+PASS rejected thin vertical hole    ('uncovered', Fraction(517749999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999, 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000), Fraction(2071, 4000), Fraction(63, 50))
+PASS rejected thin corner hole    ('uncovered', Fraction(2071, 4000), Fraction(263, 500), Fraction(1479999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999, 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000))
+PASS rejected deleted outer tile    ('uncovered', Fraction(1, 1), Fraction(21, 20), Fraction(21, 10))
+COVER expandng.json 146 tiles 26 strips
+COVER from_free.json 3 tiles 2 strips
+COVER ngframe.json 151 tiles 23 strips
+COVER no epsilon 5 single-correlator tiles
+PASS rejected missing no-scalar argument    missing one-correlator test for absence of epsilon
+PASS rejected assume OPE bounds in advance    no preceding sigma bounds
+PASS rejected Ward use without T    missing hypotheses
+PASS rejected skip charge proof    no preceding Ward bounds
+--- polar
+PASS rational point reconstruction 66 and 6 altered-weight checks
+PASS numerical angle comparison at 199 slopes and rational remainder checks
+--- separable
+PASS equal finite jets 5 2 6 False signed integer components 312
+PASS equal finite jets 7 0 9 True signed integer components 16800
+PASS equal finite jets 11 4 14 True signed integer components 93240
+PASS equal finite jets 13 3 18 True signed integer components 187264
+--- window
+PASS nonnegative angular coefficients at levels 0 through 20
+PASS five Wick orderings at four points and squared OPE coefficients 2, 8
+PASS 35 diagnostic programs in 183.04 seconds

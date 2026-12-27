@@ -1,0 +1,15 @@
+Quadratic roots with multiplicity through level 200 5250
+Joint resonances 201
+Small polynomial denominator checks passed
+Shift 8 close roots 30 sampled min loss/a 0.755829
+Shift 16 close roots 52 sampled min loss/a 0.812644
+Shift 32 close roots 93 sampled min loss/a 0.745812
+Shift 64 close roots 170 sampled min loss/a 0.753126
+Shift 128 close roots 339 sampled min loss/a 0.745396
+Shift 256 close roots 674 sampled min loss/a 0.768694
+Sample N = 9 multiplicity 1 angle 0 absolute error 0.0003064609
+Sample N = 24 multiplicity 1 angle 0 absolute error 6.633065e-6
+Sample N = 9 multiplicity 1 angle 0.42 absolute error 0.01167591
+Sample N = 24 multiplicity 1 angle 0.42 absolute error 0.0006983413
+Sample N = 9 multiplicity 2 angle 1.8 absolute error 0.0004852252
+Sample N = 24 multiplicity 2 angle 1.8 absolute error 0.0004077566

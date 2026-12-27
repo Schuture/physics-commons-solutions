@@ -1,0 +1,6 @@
+Directed products and (4R) interval OK
+PASS 33 limit 2.39518 combined 90 regular 15 seconds 9.219
+PASS 40 limit 2.11003 combined 90 regular 5 seconds 9.569
+PASS 49 limit 0.000168931 combined 90 regular 15 seconds 1.476
+PASS 1 limit 0.0000000337734 combined 90 regular 10 seconds 5.317
+DIRECT SPECTRAL TESTS PASSED 4 rows 360 combined 45 regular 14.94 s

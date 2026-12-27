@@ -1,0 +1,4 @@
+PASS rejected L=25 candidate at .518148806 1.41262528
+Normalized finite stress polynomial is strictly between -1e-12 and -9e-13
+PASS rejected L=35 candidate at .51817 1.41289
+Normalized finite stress polynomial is strictly between -3e-18 and -9e-19

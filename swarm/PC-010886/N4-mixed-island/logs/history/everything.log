@@ -1,0 +1,55 @@
+Running verify.py --workers 8 --audit --extras --windows
+FOURIER AUDIT PASSED 21 38 1056 moments 409 ms
+FOURIER AUDIT PASSED 21 38 528 moments 37 ms
+FOURIER AUDIT PASSED 21 38 528 moments 228 ms
+FOURIER AUDIT PASSED 21 38 264 moments 182 ms
+FOURIER AUDIT PASSED 21 38 528 moments 279 ms
+FOURIER AUDIT PASSED 23 38 1248 moments 439 ms
+FOURIER AUDIT PASSED 23 38 624 moments 39 ms
+FOURIER AUDIT PASSED 23 38 312 moments 192 ms
+FOURIER AUDIT PASSED 23 38 624 moments 233 ms
+FOURIER AUDIT PASSED 23 38 624 moments 291 ms
+FOURIER AUDIT PASSED 27 44 2100 moments 760 ms
+FOURIER AUDIT PASSED 27 44 1680 moments 722 ms
+FOURIER AUDIT PASSED 27 44 840 moments 489 ms
+FOURIER AUDIT PASSED 33 51 2448 moments 1236 ms
+FOURIER AUDIT PASSED 33 51 612 moments 93 ms
+FOURIER AUDIT PASSED 33 51 612 moments 579 ms
+FOURIER AUDIT PASSED 33 51 1224 moments 830 ms
+FOURIER AUDIT PASSED 33 51 612 moments 675 ms
+FOURIER AUDIT PASSED 37 55 3040 moments 1683 ms
+FOURIER AUDIT PASSED 37 55 760 moments 758 ms
+FOURIER AUDIT PASSED 37 55 1520 moments 1141 ms
+FOURIER AUDIT PASSED 37 55 2280 moments 1004 ms
+FOURIER AUDIT PASSED 43 63 1012 moments 1272 ms
+FOURIER AUDIT PASSED 49 69 1300 moments 1902 ms
+FOURIER AUDIT PASSED 43 63 6072 moments 4523 ms
+FOURIER AUDIT PASSED 43 63 1012 moments 1141 ms
+FOURIER AUDIT PASSED 49 69 7800 moments 6575 ms
+FOURIER AUDIT PASSED 43 63 1012 moments 153 ms
+FOURIER AUDIT PASSED 49 69 1300 moments 174 ms
+FOURIER AUDIT PASSED 49 69 1300 moments 1471 ms
+MULTIPLICITY VERIFIED in 6455 ms
+WARD VERIFIED c_T/c_B > 946537/1000000
+PROJECTED ENCLOSURE VERIFIED full
+WINDOWS VERIFIED 56
+VERIFIED 572 functionals; 198 projective wedges; 2454345 ms
+  elapsed 2454.987 s
+Running window_table.py .tmp/meeting-final/full.log
+  elapsed 0.134 s
+Running projection/export.py .tmp/meeting-final/full.log --out .tmp/meeting-final/polygon.json
+  elapsed 0.37 s
+Running projection/audit_polygon.py .tmp/meeting-final/polygon.json
+POLYGON AUDIT PASSED 50 feasible lifts and 12 linear bounds
+  elapsed 0.065 s
+Running threshold/enclose.py --workers 8 --ope
+EXTRA SCALAR MULTIPLICITIES VERIFIED
+MAGNITUDES VERIFIED 29/10 {(0, 1): Fraction(210357, 200000), (0, -1): Fraction(1051927, 1000000), (1, 1): Fraction(383, 250), (1, -1): Fraction(76643, 50000)}
+GAP VERIFIED 29/10 196 rows 4 magnitude rows 10965 groups 843453 ms
+  elapsed 843.784 s
+Running threshold/enclose.py --workers 8 --ope --lower
+EXTRA SCALAR MULTIPLICITIES VERIFIED
+MAGNITUDES VERIFIED 11/4 {(0, 1): Fraction(210351, 200000), (0, -1): Fraction(26299, 25000), (1, 1): Fraction(76593, 50000), (1, -1): Fraction(1533, 1000)}
+GAP VERIFIED 11/4 201 rows 4 magnitude rows 11398 groups 982999 ms
+  elapsed 983.481 s
+ALL VERIFIED in 6 steps with 8 workers in 4282.822 s

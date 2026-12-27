@@ -1,0 +1,70 @@
+setup [17, 22, 22, 20, 20, 22] seconds 86.22
+trying reduce3_L17_0 (Fraction(5173, 10000), Fraction(2587, 5000), Fraction(69859, 50000), Fraction(35011, 25000)) (1.05, 1.064, 1.4, 1.7)
+trying reduce3_L17_1 (Fraction(5173, 10000), Fraction(2587, 5000), Fraction(35011, 25000), Fraction(14037, 10000)) (1.05, 1.064, 1.4, 1.7)
+trying reduce3_L17_2 (Fraction(5171, 10000), Fraction(1293, 2500), Fraction(139363, 100000), Fraction(28013, 20000)) (1.05, 1.064, 1.4, 1.7)
+trying reduce3_L17_3 (Fraction(1293, 2500), Fraction(5173, 10000), Fraction(27903, 20000), Fraction(70109, 50000)) (1.05, 1.064, 1.4, 1.7)
+reduce3_L17_3 discard OK (4, np.float64(0.0001107759477102174), np.float64(5.538797385495897e-05)) seconds 3.44
+trying reduce3_L17_4 (Fraction(517, 1000), Fraction(5171, 10000), Fraction(13921, 10000), Fraction(139913, 100000)) (1.05, 1.064, 1.4, 1.7)
+reduce3_L17_1 discard OK (4, np.float64(6.441597495008994e-05), np.float64(3.2207987475080246e-05)) seconds 4.14
+trying reduce3_L17_13 (Fraction(1033, 2000), Fraction(2067, 4000), Fraction(34587, 25000), Fraction(139279, 100000)) (1.05, 1.064, 1.4, 1.7)
+reduce3_L17_2 discard OK (6, np.float64(0.0001755195356366274), np.float64(8.775976781827399e-05)) seconds 5.0
+trying reduce3_L17_14 (Fraction(2067, 4000), Fraction(517, 1000), Fraction(138729, 100000), Fraction(6983, 5000)) (1.05, 1.064, 1.4, 1.7)
+reduce3_L17_0 discard OK (5, np.float64(9.794678205677054e-05), np.float64(4.897339102831664e-05)) seconds 5.04
+trying r3_L17_0 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.49, 1.565)
+reduce3_L17_4 discard OK (5, np.float64(0.0002331617251862056), np.float64(0.00011658086259308531)) seconds 3.16
+trying r3_L17_1 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.5, 1.55)
+reduce3_L17_13 discard OK (4, np.float64(0.0004983236194378378), np.float64(0.0002491618097189008)) seconds 3.16
+trying r3_L17_2 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.51, 1.54)
+reduce3_L17_14 discard OK (3, np.float64(0.0003276507967927611), np.float64(0.0001638253983964434)) seconds 2.37
+trying reduce4_L17_0 (Fraction(10359, 20000), Fraction(259, 500), Fraction(140869, 100000), Fraction(1411253, 1000000)) (1.0514, 1.057, 1.49, 1.6)
+r3_L17_0 elo OK (5, np.float64(0.00014261971257175388), np.float64(2.307160965189108e-05)) seconds 5.03
+reduce4_L17_0 discard failed (2, (49, np.float64(0.0), np.float64(1.2649161379127414e-13), 'stop')) seconds 3.77
+trying reduce4_L17_1 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(175991, 125000), Fraction(141049, 100000)) (1.0514, 1.057, 1.49, 1.6)
+r3_L17_1 elo OK (4, np.float64(2.7857952676700854e-05), np.float64(3.0101804200377558e-06)) seconds 4.55
+r3_L17_2 elo OK (4, np.float64(1.635656644890146e-06), np.float64(8.180008864711041e-07)) seconds 3.89
+r3_L17_0 eup OK (5, np.float64(4.0131931514058366e-05), np.float64(2.006596575715447e-05)) seconds 8.89
+trying reduce4_L17_2 (Fraction(2587, 5000), Fraction(207, 400), Fraction(35049, 25000), Fraction(140523, 100000)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L17_1 discard failed (2, (52, np.float64(0.0), np.float64(1.7111401597495243e-14), 'stop')) seconds 3.86
+trying reduce4_L17_3 (Fraction(207, 400), Fraction(647, 1250), Fraction(350307, 250000), Fraction(1404853, 1000000)) (1.0514, 1.057, 1.49, 1.6)
+r3_L17_1 eup OK (4, np.float64(3.383090773338389e-06), np.float64(1.6915453866020447e-06)) seconds 9.18
+trying reduce4_L17_4 (Fraction(647, 1250), Fraction(5177, 10000), Fraction(1402753, 1000000), Fraction(703189, 500000)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L17_2 discard OK (4, np.float64(2.773861066534755e-05), np.float64(1.3869305332486364e-05)) seconds 2.69
+trying reduce4_L17_5 (Fraction(5177, 10000), Fraction(2589, 5000), Fraction(702289, 500000), Fraction(1408203, 1000000)) (1.0514, 1.057, 1.49, 1.6)
+r3_L17_2 eup failed (3, (56, np.float64(0.0), np.float64(1.4499085809395071e-13), 'stop')) seconds 11.11
+trying reduce4_L17_6 (Fraction(2589, 5000), Fraction(5179, 10000), Fraction(1406103, 1000000), Fraction(22027, 15625)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L17_3 discard OK (6, np.float64(1.1381382004268905e-05), np.float64(5.690691002199136e-06)) seconds 4.41
+trying reduce4_L17_7 (Fraction(2587, 5000), Fraction(207, 400), Fraction(13987, 10000), Fraction(35049, 25000)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L17_4 discard OK (5, np.float64(1.4676248726693817e-06), np.float64(7.338124363947617e-07)) seconds 4.63
+trying r4_L17_0 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.49, 1.565)
+reduce4_L17_7 discard OK (4, np.float64(4.9660522162943095e-05), np.float64(2.4830261081447834e-05)) seconds 2.87
+trying r4_L17_1 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.5, 1.55)
+r4_L17_0 elo OK (3, np.float64(0.0008866670380396268), np.float64(0.0004433335190198173)) seconds 2.07
+reduce4_L17_6 discard failed (2, (54, np.float64(0.0), np.float64(5.626444403676077e-14), 'stop')) seconds 4.27
+trying r4_L17_2 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.51, 1.54)
+r4_L17_0 eup OK (2, np.float64(0.0003167354088920428), np.float64(0.00015836770444591086)) seconds 3.85
+r4_L17_1 elo OK (4, np.float64(0.00042073855316506175), np.float64(0.0001619114356008755)) seconds 2.67
+r4_L17_2 elo OK (4, np.float64(9.381311495893722e-05), np.float64(4.6906596593176975e-05)) seconds 2.85
+r4_L17_1 eup OK (7, np.float64(4.533614079735587e-05), np.float64(2.2668070398856877e-05)) seconds 7.37
+r4_L17_2 eup OK (6, np.float64(2.197874254034002e-07), np.float64(1.0989371273389947e-07)) seconds 8.64
+reduce4_L17_5 discard OK (7, np.float64(7.0738983137651846e-09), np.float64(3.5369491356895306e-09)) seconds 15.08
+result reduce3_L17_0 discard
+result reduce3_L17_1 discard
+result reduce3_L17_2 discard
+result reduce3_L17_3 discard
+result reduce3_L17_4 discard
+result reduce3_L17_13 discard
+result reduce3_L17_14 discard
+result r3_L17_0 elo eup
+result r3_L17_1 elo eup
+result r3_L17_2 elo
+result reduce4_L17_0
+result reduce4_L17_1
+result reduce4_L17_2 discard
+result reduce4_L17_3 discard
+result reduce4_L17_4 discard
+result reduce4_L17_5 discard
+result reduce4_L17_6
+result reduce4_L17_7 discard
+result r4_L17_0 elo eup
+result r4_L17_1 elo eup
+result r4_L17_2 elo eup

@@ -1,0 +1,57 @@
+Running verify.py --workers 8 --audit --extras --windows
+FOURIER AUDIT PASSED 21 38 1056 moments 412 ms
+FOURIER AUDIT PASSED 21 38 528 moments 224 ms
+FOURIER AUDIT PASSED 21 38 528 moments 284 ms
+FOURIER AUDIT PASSED 21 38 264 moments 187 ms
+FOURIER AUDIT PASSED 23 38 1248 moments 449 ms
+FOURIER AUDIT PASSED 21 38 528 moments 60 ms
+FOURIER AUDIT PASSED 23 38 312 moments 196 ms
+FOURIER AUDIT PASSED 23 38 624 moments 243 ms
+FOURIER AUDIT PASSED 23 38 624 moments 289 ms
+FOURIER AUDIT PASSED 23 38 624 moments 61 ms
+FOURIER AUDIT PASSED 27 44 2100 moments 776 ms
+FOURIER AUDIT PASSED 27 44 1680 moments 725 ms
+FOURIER AUDIT PASSED 27 44 840 moments 482 ms
+FOURIER AUDIT PASSED 33 51 2448 moments 1260 ms
+FOURIER AUDIT PASSED 33 51 612 moments 69 ms
+FOURIER AUDIT PASSED 33 51 612 moments 446 ms
+FOURIER AUDIT PASSED 33 51 612 moments 570 ms
+FOURIER AUDIT PASSED 33 51 1224 moments 1171 ms
+FOURIER AUDIT PASSED 37 55 3040 moments 1668 ms
+FOURIER AUDIT PASSED 37 55 2280 moments 996 ms
+FOURIER AUDIT PASSED 37 55 760 moments 1090 ms
+FOURIER AUDIT PASSED 37 55 1520 moments 1116 ms
+FOURIER AUDIT PASSED 43 63 1012 moments 1955 ms
+FOURIER AUDIT PASSED 49 69 1300 moments 1937 ms
+FOURIER AUDIT PASSED 43 63 6072 moments 4516 ms
+FOURIER AUDIT PASSED 43 63 1012 moments 1402 ms
+FOURIER AUDIT PASSED 49 69 7800 moments 9146 ms
+FOURIER AUDIT PASSED 43 63 1012 moments 223 ms
+FOURIER AUDIT PASSED 49 69 1300 moments 174 ms
+FOURIER AUDIT PASSED 49 69 1300 moments 1560 ms
+MULTIPLICITY VERIFIED in 7198 ms
+WARD VERIFIED c_T/c_B > 946537/1000000
+PROJECTED ENCLOSURE VERIFIED full
+JOINT BOUNDS VERIFIED with 11 combinations, physical volume fraction < 0.0184
+PHYSICAL VOLUME VERIFIED fraction < 0.015223
+WINDOWS VERIFIED 56
+VERIFIED 572 functionals; 198 projective wedges; 2797279 ms
+  elapsed 2797.949 s
+Running window_table.py .tmp/meeting-joint/full.log
+  elapsed 0.163 s
+Running projection/export.py .tmp/meeting-joint/full.log --out .tmp/meeting-joint/polygon.json
+  elapsed 0.588 s
+Running projection/audit_polygon.py .tmp/meeting-joint/polygon.json
+POLYGON AUDIT PASSED 50 feasible lifts and 12 linear bounds
+  elapsed 0.097 s
+Running threshold/enclose.py --workers 8 --ope
+EXTRA SCALAR MULTIPLICITIES VERIFIED
+MAGNITUDES VERIFIED 29/10 {(0, 1): Fraction(210357, 200000), (0, -1): Fraction(1051927, 1000000), (1, 1): Fraction(383, 250), (1, -1): Fraction(76643, 50000)}
+GAP VERIFIED 29/10 196 rows 4 magnitude rows 10965 groups 696084 ms
+  elapsed 696.516 s
+Running threshold/enclose.py --workers 8 --ope --lower
+EXTRA SCALAR MULTIPLICITIES VERIFIED
+MAGNITUDES VERIFIED 11/4 {(0, 1): Fraction(210351, 200000), (0, -1): Fraction(26299, 25000), (1, 1): Fraction(76593, 50000), (1, -1): Fraction(1533, 1000)}
+GAP VERIFIED 11/4 201 rows 4 magnitude rows 11398 groups 629540 ms
+  elapsed 629.949 s
+ALL VERIFIED in 6 steps with 8 workers in 4125.263 s

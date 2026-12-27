@@ -1,0 +1,5 @@
+PASS free spin-two coefficient and radial factor
+PASS 800 joint sign cases, accepted 274
+PASS Ward and identity controls 5 8 9 5
+PASS Ward and identity controls 9 12 14 9
+PASS Ward and identity controls 17 22 22 9

@@ -1,0 +1,11 @@
+loose_50_box_L19_2.json box PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(303, 200), Fraction(309, 200)) (5, 2) [58, 178, 100, 150]
+loose_50_box_L19_3.json box PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(303, 200), Fraction(309, 200)) (5, 2) [60, 178, 100, 152]
+loose_50_box_L19_4.json box PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(303, 200), Fraction(309, 200)) (5, 2) [52, 208, 100, 158]
+loose_50_box_L19_5.json box PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(303, 200), Fraction(309, 200)) (7, 8) [60, 252, 100, 178]
+loose_50_box_L19_7.json box PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(303, 200), Fraction(309, 200)) (5, 2) [56, 188, 100, 148]
+loose_50_b0_L19_0.json elo PASS (Fraction(5257, 5000), Fraction(2109, 2000), Fraction(38, 25), Fraction(77, 50)) (3, 4) [66, 176, 100, 182]
+loose_50_b0_L19_0.json eup PASS (Fraction(5257, 5000), Fraction(2109, 2000), Fraction(38, 25), Fraction(77, 50)) (3, 14) [58, 184, 100, 184]
+loose_50_r3_L19_1.json elo PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(38, 25), Fraction(77, 50)) (3, 8) [72, 182, 13156, 196]
+loose_50_r3_L19_2.json elo PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(759, 500), Fraction(77, 50)) (3, 4) [56, 202, 100, 178]
+loose_50_r3_L19_0.json elo PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(1517, 1000), Fraction(771, 500)) (3, 2) [50, 174, 100, 168]
+loose_50_r3_L19_0.json eup failed Reject('mixed low eup')

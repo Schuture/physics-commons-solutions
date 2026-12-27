@@ -1,0 +1,6 @@
+Directed products and (4R) interval OK
+PASS outer#1 pure extra short tests 0 seconds 0.111
+PASS edge#2 mixed extra short tests 1 seconds 0.277
+PASS edge#3 mixed extra short tests 0 seconds 0.2
+PASS plain43#1 mixed extra short tests 0 seconds 56.689
+PHYSICAL TESTS PASSED {'pure': 1, 'mixed': 3} rows 4 centers 16 corners 1 extra short tests 56.881 s

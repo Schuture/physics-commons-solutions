@@ -1,0 +1,3 @@
+PASS angular L2 and l1 bounds through level 16, 85 checks
+PASS numerical Chebyshev and rho bound comparisons
+PASS six longer numerical sums in the absolute error enclosures

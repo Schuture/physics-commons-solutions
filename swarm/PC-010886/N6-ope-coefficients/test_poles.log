@@ -1,0 +1,11 @@
+PASS diagnostic near null dimensions, independent PDE 621 Fourier values
+PASS spin 0 K 8 residue coefficients 155 conserved-limit coefficients 0
+PASS spin 1 K 7 residue coefficients 130 conserved-limit coefficients 24
+PASS spin 2 K 10 residue coefficients 336 conserved-limit coefficients 46
+PASS spin 4 K 13 residue coefficients 735 conserved-limit coefficients 80
+PASS spin 0 K 21 residue coefficients 1958 conserved-limit coefficients 0
+PASS spin 1 K 22 residue coefficients 2366 conserved-limit coefficients 155
+PASS spin 2 K 21 residue coefficients 2210 conserved-limit coefficients 153
+PASS spin 7 K 22 residue coefficients 3160 conserved-limit coefficients 212
+PASS spin 13 K 25 residue coefficients 5270 conserved-limit coefficients 309
+PASS totals 16320 979

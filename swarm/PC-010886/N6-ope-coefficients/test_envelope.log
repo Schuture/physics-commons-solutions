@@ -1,0 +1,3 @@
+PASS 900 joint controls and exact evaluations, Ward False
+PASS 1800 joint controls and exact evaluations, Ward True
+PASS combination, strict inequality, five negative controls and inverse-charge order

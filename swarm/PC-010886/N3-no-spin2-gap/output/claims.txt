@@ -1,0 +1,15 @@
+bands 20
+strength 4
+spin-two interior intervals 5
+single-correlator targets 24
+stress inequalities 35
+coupling vector inequalities 8
+primary spectrum inequalities 55
+joint inequalities 18
+result.json matches the target rectangle, OPE bounds and ratio
+exact widths 33/4000000 99/1000000
+PASS comparisons with displayed numbers only
+Closed strip checks 9 area bound 0.000000000591
+0.89443 < e-s < 0.894524
+0.376283 < e-2s < 0.376375
+PASS dimension strip implications

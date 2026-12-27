@@ -1,0 +1,28 @@
+file h09
+elo reject Reject('mixed low elo')
+eup PASS [104, 62, 1599, 0]
+file h10
+elo PASS [130, 72, 1599, 0]
+file h18
+elo PASS [140, 90, 1935, 0]
+eup PASS [102, 72, 1935, 0]
+file h19
+elo PASS [146, 60, 1935, 0]
+file h20
+elo PASS [156, 56, 1935, 0]
+file g3
+elo PASS [84, 52, 1886, 0]
+file h24
+elo PASS [136, 80, 2250, 0]
+eup PASS [102, 94, 2250, 0]
+file h26
+elo PASS [134, 94, 2250, 0]
+file g1
+elo PASS [64, 58, 2142, 23]
+eup PASS [70, 74, 2142, 21]
+file g2
+eup PASS [102, 70, 1989, 19]
+file i301
+elo PASS [175, 96, 2451, 28]
+file i321
+elo PASS [89, 74, 2850, 30]

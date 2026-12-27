@@ -1,0 +1,8 @@
+five Wick orders through 5 integer and 11/2 half-integer energies OK
+nonzero multiplet totals per channel [3, 3, 5] 5
+even Gram including determinant OK, light [2, 4, 8] stress [1/4, 1/2, 1]
+odd light squared 2 extra dimension 3/2 squared 3
+odd descendant weights and alternating signs OK
+Conserved spin-two moments in Q(sqrt(2)) 210 OK
+Stress projection at four corners and center OK
+WARD AUDIT PASSED

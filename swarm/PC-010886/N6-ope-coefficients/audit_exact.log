@@ -1,0 +1,10 @@
+PASS independent low-scale checks 45 and sample states
+Exact checks of low controls against independent PDE intervals at selected points only.
+PASS (47, 52, 52) 162 checks [('narrow12a_0', 30), ('narrow12b_1', 30), ('narrow12c_2', 30), ('ngnarrow12a_1', 24), ('ngnarrow12b_3', 24), ('ngnarrow12c_2', 24)] seconds 492.8
+PASS (43, 48, 48) 138 checks [('narrow11b_3', 30), ('left11_0', 30), ('floor11_0', 30), ('ngnarrow11a_0', 24), ('nglines11a_1', 24)] seconds 280.4
+PASS (41, 46, 46) 60 checks [('narrow10b_1', 30), ('narrow10c_0', 30)] seconds 185.3
+PASS (39, 44, 44) 78 checks [('lines9b_1', 30), ('nglines10a_2', 24), ('nglines10a_3', 24)] seconds 216.6
+PASS (37, 42, 42) 78 checks [('lines8a_1', 30), ('nglines9a_0', 24), ('nglines9a_2', 24)] seconds 172.3
+PASS (35, 40, 40) 90 checks [('planes7v_0', 30), ('ward8b_clo', 30), ('ward8b_cup', 30)] seconds 75.0
+PASS (33, 38, 38) 30 checks [('planes7v_3', 30)] seconds 65.1
+PASS 636 coefficient checks on the final combinations, seconds 754.7

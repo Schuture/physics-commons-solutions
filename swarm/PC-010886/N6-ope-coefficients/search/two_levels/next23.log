@@ -1,0 +1,48 @@
+setup [23, 28, 28, 26, 26, 28] seconds 465.39
+trying loose_50_new0_0_L23 (Fraction(10359, 20000), Fraction(259, 500), Fraction(2819943, 2000000), Fraction(1411253, 1000000)) (1.0515, 1.054, 1.524, 1.537)
+trying loose_50_new0_1_L23 (Fraction(10359, 20000), Fraction(20719, 40000), Fraction(2819943, 2000000), Fraction(1411253, 1000000)) (1.0515, 1.054, 1.524, 1.537)
+trying loose_50_new0_2_L23 (Fraction(20719, 40000), Fraction(259, 500), Fraction(2819943, 2000000), Fraction(1411253, 1000000)) (1.0515, 1.054, 1.524, 1.537)
+loose_50_new0_1_L23 box OK (5, np.float64(1.2142369935679459e-07), np.float64(6.071184961172317e-08)) seconds 41.52
+trying loose_50_new0_3_L23 (Fraction(20719, 40000), Fraction(259, 500), Fraction(2819943, 2000000), Fraction(5642449, 4000000)) (1.0515, 1.054, 1.524, 1.537)
+loose_50_new0_2_L23 box OK (5, np.float64(1.1552026967980565e-08), np.float64(5.776013483477227e-09)) seconds 52.5
+trying loose_50_new0_4_L23 (Fraction(20719, 40000), Fraction(259, 500), Fraction(5642449, 4000000), Fraction(1411253, 1000000)) (1.0515, 1.054, 1.524, 1.537)
+loose_50_new0_0_L23 box OK (7, np.float64(1.041226299321035e-08), np.float64(5.206131469502606e-09)) seconds 77.09
+trying loose_50_fresh0_0_L23 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.526, 1.536)
+loose_50_new0_3_L23 box OK (6, np.float64(8.26171725878607e-08), np.float64(3.63270158676432e-08)) seconds 50.89
+trying loose_50_fresh0_1_L23 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.527, 1.5355)
+loose_50_new0_4_L23 box OK (5, np.float64(2.7200765528354087e-08), np.float64(1.3607157999320774e-08)) seconds 43.49
+trying loose_50_fresh0_2_L23 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.528, 1.535)
+loose_50_fresh0_0_L23 elo OK (6, np.float64(3.388611022395406e-07), np.float64(1.6989153418106584e-07)) seconds 36.04
+loose_50_fresh0_2_L23 elo failed (3, (58, np.float64(0.0), np.float64(4.0769176659615654e-14), 'stop')) seconds 34.74
+loose_50_fresh0_2_L23 eup failed (2, (62, np.float64(0.0), np.float64(4.4919269569777726e-13), 'stop')) seconds 52.68
+trying loose_50_fresh0_3_L23 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.529, 1.534)
+loose_50_fresh0_1_L23 elo OK (6, np.float64(2.9354289136793904e-08), np.float64(1.467714467757314e-08)) seconds 60.33
+loose_50_fresh0_0_L23 eup OK (6, np.float64(1.4996458358991703e-07), np.float64(7.498229177317628e-08)) seconds 75.9
+trying loose_50_fresh1_0_L23 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.526, 1.536)
+loose_50_fresh0_3_L23 elo failed (2, (59, np.float64(0.0), np.float64(8.115855462257532e-13), 'stop')) seconds 15.8
+loose_50_fresh0_3_L23 eup failed (2, (52, np.float64(0.0), np.float64(1.3104385409764334e-14), 'stop')) seconds 31.57
+trying loose_50_fresh1_1_L23 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.527, 1.5355)
+loose_50_fresh1_0_L23 elo OK (5, np.float64(6.43707981231768e-07), np.float64(2.939208781481016e-07)) seconds 32.78
+loose_50_fresh0_1_L23 eup failed (3, (89, np.float64(0.0), np.float64(1.7854444299083967e-12), 'stop')) seconds 103.79
+trying loose_50_fresh1_2_L23 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.528, 1.535)
+loose_50_fresh1_0_L23 eup OK (4, np.float64(2.2631321332981218e-07), np.float64(1.1271986994146332e-07)) seconds 60.26
+trying loose_50_fresh1_3_L23 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.529, 1.534)
+loose_50_fresh1_1_L23 elo OK (5, np.float64(6.545165346787568e-08), np.float64(3.2737826793222125e-08)) seconds 42.23
+loose_50_fresh1_3_L23 elo failed (2, (57, np.float64(0.0), np.float64(3.2257247276230037e-14), 'stop')) seconds 18.68
+loose_50_fresh1_2_L23 elo failed (3, (84, np.float64(1.2975166393682377e-12), np.float64(1.2977624887407729e-12), 'stop')) seconds 43.66
+loose_50_fresh1_3_L23 eup failed (2, (55, np.float64(0.0), np.float64(3.832693250773002e-13), 'stop')) seconds 38.2
+loose_50_fresh1_2_L23 eup failed (2, (69, np.float64(0.0), np.float64(2.870451455409845e-14), 'stop')) seconds 68.27
+loose_50_fresh1_1_L23 eup OK (8, np.float64(3.818454458273962e-10), np.float64(1.9092279623586506e-10)) seconds 166.16
+result loose_50_new0_0_L23 box
+result loose_50_new0_1_L23 box
+result loose_50_new0_2_L23 box
+result loose_50_new0_3_L23 box
+result loose_50_new0_4_L23 box
+result loose_50_fresh0_0_L23 elo eup
+result loose_50_fresh0_1_L23 elo
+result loose_50_fresh0_2_L23
+result loose_50_fresh0_3_L23
+result loose_50_fresh1_0_L23 elo eup
+result loose_50_fresh1_1_L23 elo eup
+result loose_50_fresh1_2_L23
+result loose_50_fresh1_3_L23

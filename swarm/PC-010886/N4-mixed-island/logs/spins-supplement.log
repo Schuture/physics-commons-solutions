@@ -1,0 +1,58 @@
+Exact quadratic signs checked at 2401 pairs
+Supplement supplement 105 regular scalar threshold 3
+Supplement supplement 2 regular scalar threshold 29/10
+Supplement supplement 2 regular scalar threshold 11/4
+Tasks 24 regular channels 2146 4116 rows 109
+Sampling above window 43 63 even 0 482/125 rows 7
+Sampling above window 43 63 even 2 5551/1000 rows 7
+Sampling above window 43 63 even 4 201/40 rows 7
+PASS 43 63 even d 0 rows 7 checks 434 seconds 83.182
+Sampling above window 43 63 odd 0 2701/500 rows 7
+PASS 49 69 even d 0 rows 6 checks 408 seconds 129.824
+PASS 37 55 even d 0 rows 1 checks 54 seconds 13.015
+PASS 37 55 odd d 178/199 rows 1 checks 108 seconds 43.558
+Sampling above window 27 44 even 0 193/25 rows 36
+Sampling above window 27 44 even 2 773/100 rows 36
+Sampling above window 27 44 even 4 761/100 rows 36
+Sampling above window 27 44 even 6 7033/1000 rows 36
+PASS 27 44 even d 0 rows 36 checks 1584 seconds 21.765
+PASS 43 63 odd d 178/199 rows 7 checks 868 seconds 129.14
+Sampling above window 27 44 odd 0 138/25 rows 36
+Sampling above window 23 38 even 4 683/100 rows 16
+Sampling above window 23 38 even 8 4519/500 rows 16
+Sampling above window 23 38 even 10 5521/500 rows 16
+Sampling above window 23 38 even 12 261/20 rows 16
+Sampling above window 23 38 even 14 3763/250 rows 16
+Sampling above window 23 38 even 16 683/40 rows 16
+Sampling above window 27 44 odd 2 15/2 rows 36
+Sampling above window 27 44 odd 3 4657/1000 rows 36
+PASS 23 38 even d 0 rows 16 checks 608 seconds 6.164
+Sampling above window 23 38 odd 4 6149/1000 rows 16
+Sampling above window 27 44 odd 5 169/25 rows 36
+Sampling above window 23 38 odd 6 4083/500 rows 16
+Sampling above window 23 38 odd 7 883/100 rows 16
+Sampling above window 23 38 odd 8 10143/1000 rows 16
+Sampling above window 23 38 odd 9 1097/100 rows 16
+Sampling above window 23 38 odd 10 247/20 rows 16
+Sampling above window 23 38 odd 11 1313/100 rows 16
+Sampling above window 23 38 odd 12 29/2 rows 16
+Sampling above window 23 38 odd 13 303/20 rows 16
+Sampling above window 23 38 odd 14 33/2 rows 16
+PASS 23 38 odd d 178/199 rows 16 checks 1184 seconds 15.79
+PASS 15 28 even d 0 rows 37 checks 1036 seconds 1.956
+PASS 49 69 odd d 178/199 rows 6 checks 816 seconds 237.68
+PASS 15 28 odd d 57/64 rows 19 checks 1026 seconds 2.251
+PASS 15 28 odd d 76/85 rows 7 checks 378 seconds 2.012
+PASS 15 28 odd d 170/189 rows 5 checks 270 seconds 2.083
+PASS 15 28 odd d 113/126 rows 4 checks 216 seconds 1.846
+PASS 7 28 even d 0 rows 2 checks 56 seconds 0.321
+PASS 15 28 odd d 79/88 rows 2 checks 108 seconds 1.426
+PASS 9 28 even d 0 rows 1 checks 28 seconds 0.342
+PASS 7 28 odd d 17/19 rows 1 checks 54 seconds 1.204
+PASS 7 28 even d 0 rows 1 checks 28 seconds 0.324
+PASS 9 28 odd d 17/19 rows 1 checks 54 seconds 1.264
+PASS 9 28 even d 0 rows 1 checks 28 seconds 0.337
+PASS 7 28 even d 0 rows 1 checks 28 seconds 0.313
+PASS 9 28 odd d 17/19 rows 1 checks 54 seconds 1.243
+PASS 27 44 odd d 178/199 rows 36 checks 3096 seconds 49.446
+ALL SPIN TESTS PASSED 12524 finite tests 109 rows 257.949 s

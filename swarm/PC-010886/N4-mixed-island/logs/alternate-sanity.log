@@ -1,0 +1,7 @@
+Angular moments and free scalar OK
+Homogeneous controls, chart splits and tail monomials OK
+Three exact surd powers, determinant and wedge controls, dyadic products OK 375
+OPE shifts including sign and scale OK 56
+Grid (43, 49, [2017, 2095, 12])
+Refined (60, 62, [3076, 3700, 20]) {(0, 1): Fraction(21017, 20000), (0, -1): Fraction(1053, 1000), (1, 1): Fraction(38, 25), (1, -1): Fraction(309, 200)}
+ALTERNATE SANITY CHECKS PASSED

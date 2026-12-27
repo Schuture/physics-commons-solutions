@@ -1,0 +1,5 @@
+PASS finite and infinite intervals, subdivisions and spin tails
+PASS centered powers and 75 bivariate interval tests
+PASS odd-block contractions including alternating terms and D rounding
+PASS exact substitutions and numerical exponential at 201 points
+PASS rejected an uncovered strip, a negative middle and a non-PSD middle

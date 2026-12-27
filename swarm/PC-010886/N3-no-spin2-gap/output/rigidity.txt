@@ -1,0 +1,6 @@
+Exact projection norm and orthogonality 55
+Radial root and disk comparisons 21 2001
+Gamma ratio errors on the Regge ray [np.float64(0.02438064120907566), np.float64(0.0024127155611375194), np.float64(0.00024102460293400234)]
+Exact low coefficients of the constant polynomial passed
+Quadratic polynomial Regge test, limiting value (0.14084828111809655-1.7896470966248288j)
+Scaled relative errors [np.float64(0.18259328558973748), np.float64(0.08449378352499472), np.float64(0.040618504155967246), np.float64(0.01997422940884841)]

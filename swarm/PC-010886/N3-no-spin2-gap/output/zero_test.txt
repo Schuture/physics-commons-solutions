@@ -1,0 +1,5 @@
+complex polar estimates checked, angular relative error 4.9116e-55
+half-annulus Green identity absolute error 3.2627e-55
+R 100 tower mass less log(R) 0.4222695
+R 1000 tower mass less log(R) 0.4222543
+R 10000 tower mass less log(R) 0.4222541

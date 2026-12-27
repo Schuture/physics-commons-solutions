@@ -1,0 +1,34 @@
+Statement agrees with all 14 exact endpoints and 2 percentages
+Main rows at each L [(11, 41), (15, 110), (17, 46), (19, 50), (21, 21), (23, 85), (27, 52), (33, 75), (37, 55), (43, 32), (49, 5)]
+Main rows 572 groups 35060 arcs 198
+Main rows, maximum energy threshold K 69
+Search inputs plan 572 OK
+Search inputs quick 26 OK
+Search inputs windows 56 OK
+Search inputs projection-quick 7 OK
+Search inputs projection-full 9 OK
+Search inputs alternate 4 OK
+Search inputs threshold 196 OK
+Search inputs lower 201 OK
+Search inputs threshold-magnitudes 4 OK
+Search inputs lower-magnitudes 4 OK
+Main run matches 572 records and 35060 groups
+Disjoint spectral windows for 13 even and 15 odd primaries, plus four nested intervals
+Windows 56 rows, stress-weight implications OK
+Projected edges 12 cuts 9 relative area below 26254001 /100000000
+Exact identities at 121 pairs and uniform remainder estimates OK
+1.05184295 < a < 1.05186281 and 1.53239 < b < 1.53247783
+12.08647986 < r+35.7s-5.57e < 12.08649599
+0.91547676 < a-1.55s+0.472e < 0.91548396
+12.50120078 < b+35.26s-5.1685e < 12.50122808
+11.18121339 < b-1.457a+37.55s-5.858e < 11.18123036
+Lower bound on the smallest slack, units of 10^-15: 392145
+JOINT BOUNDS VERIFIED with 11 combinations, physical volume fraction < 0.0184
+Cube, simplex and octahedron volume tests passed
+Rational volume proof: 50 feasible vertices, 131 161 nonzero simplices
+Area fraction at most 26254001 / 100000000
+Volume fractions at most 1107343 1522198 / 100000000 (initial s,e,r,u and refined s,e,a,b boxes)
+PHYSICAL VOLUME VERIFIED fraction < 0.015223
+G = 29/10 200 rows 10965 groups OK
+G = 11/4 205 rows 11398 groups OK
+BUNDLE AUDIT PASSED

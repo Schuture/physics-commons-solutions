@@ -1,0 +1,2 @@
+Identical 78 files totaling 19298117 bytes
+From the exported directory run python3 verify_all.py --workers 8

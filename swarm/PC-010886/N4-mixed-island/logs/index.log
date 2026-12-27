@@ -1,0 +1,15 @@
+Regular spin tests main 63696
+Regular spin tests threshold 40218
+Regular spin tests supplement 12524
+Regular spin tests stability 20848
+Regular spin tests strip 3606
+Regular spin tests 140892
+Tail tests independent-tail 1086 1011690
+Tail tests tail-stability 235 111714
+Tail tests tail-strip 39 21180
+Tail controls 1144584
+Identical sets of 1360 distinct records
+Spectral weight numbers matched 56
+Upper strip identities and floor checks matched 45 139
+All four isolated Section 16 runs match apart from order and time
+INDEX AUDIT PASSED

@@ -1,0 +1,3 @@
+Identical 27 files totaling 2563365 bytes
+Run both stability/enclose.py and stability/primaries.py with Python 3, or use the alternate proof below
+From the exported directory run python3 alternate/stability.py --workers 8

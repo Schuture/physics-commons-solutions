@@ -1,0 +1,95 @@
+Python 3.10.12
+Entry point verify.py --workers 8
+Local modules affine.py angfast.py atlas.py coarse.py compact.py continuum.py envelope.py fewlevels.py focus.py joint.py known.py local.py oddscalar.py paired.py paving.py positive.py radial.py reduce.py separable.py share.py smalllegs.py stress.py targets.py verify.py
+Standard library only. 24 Python files and 69 JSON files.
+Total bytes 7214287
+PASS copied replay inputs to ../.tmp/distribution_test
+coarse slo [29, 8, 336, 0] PASS
+coarse sup [25, 24, 336, 0] PASS
+coarse elo [159, 24, 5264, 0] PASS
+coarse eup [123, 32, 5264, 0] PASS
+PASS  0.97 < lambda_sse < 1.19     0.5 < lambda_eee < 2.4
+COVER from_free.json 3 tiles 2 strips
+COVER outer.json 61 tiles 18 strips
+COVER no epsilon 9 single-correlator tiles
+PASS orders (9, 14, 1, 12, 2) rows 1 seconds 0.8
+PASS orders (13, 20, 0, 20, 0) rows 61 seconds 5.6
+PASS orders (15, 22, 0, 22, 0) rows 2 seconds 1.7
+PASS 64 obligations 64 distinct rows counts [1974, 2090, 2226, 3057] seconds 8.1
+PASS even spin-2 continuum from 5.5
+  dimensions in [0.5095,0.526] x [1.26,1.48]
+  0.97 < lambda_sse < 1.19     0.5 < lambda_eee < 2.4
+PASS 0 spin 0 through 18, energy and spin tails, leaves 61
+PASS 1 spin 0 through 18, energy and spin tails, leaves 80
+PASS 2 spin 0 through 18, energy and spin tails, leaves 76
+PASS 3 spin 0 through 18, energy and spin tails, leaves 74
+PASS 4 spin 0 through 18, energy and spin tails, leaves 69
+PASS 5 spin 0 through 18, energy and spin tails, leaves 78
+PASS 6 spin 0 through 18, energy and spin tails, leaves 79
+PASS 7 spin 0 through 18, energy and spin tails, leaves 80
+PASS 8 spin 0 through 18, energy and spin tails, leaves 73
+PASS 9 spin 0 through 18, energy and spin tails, leaves 76
+PASS 10 spin 0 through 18, energy and spin tails, leaves 85
+PASS 11 spin 0 through 18, energy and spin tails, leaves 58
+PASS 12 spin 0 through 18, energy and spin tails, leaves 73
+PASS 13 spin 0 through 18, energy and spin tails, leaves 85
+PASS 14 spin 0 through 18, energy and spin tails, leaves 65
+PASS 15 spin 0 through 18, energy and spin tails, leaves 62
+PASS 16 spin 0 through 18, energy and spin tails, leaves 81
+PASS 17 spin 0 through 18, energy and spin tails, leaves 76
+PASS 18 spin 0 through 18, energy and spin tails, leaves 59
+PASS 19 spin 0 through 18, energy and spin tails, leaves 79
+PASS 20 spin 0 through 18, energy and spin tails, leaves 63
+PASS 21 spin 0 through 18, energy and spin tails, leaves 47
+PASS 22 spin 0 through 18, energy and spin tails, leaves 77
+PASS 23 spin 0 through 18, energy and spin tails, leaves 78
+PASS 24 spin 0 through 18, energy and spin tails, leaves 77
+PASS 25 spin 0 through 18, energy and spin tails, leaves 59
+PASS 26 spin 0 through 18, energy and spin tails, leaves 59
+PASS 27 spin 0 through 18, energy and spin tails, leaves 52
+PASS 28 spin 0 through 18, energy and spin tails, leaves 53
+PASS 29 spin 0 through 18, energy and spin tails, leaves 74
+PASS 30 spin 0 through 18, energy and spin tails, leaves 84
+PASS 31 spin 0 through 18, energy and spin tails, leaves 76
+PASS 32 spin 0 through 18, energy and spin tails, leaves 74
+PASS 33 spin 0 through 18, energy and spin tails, leaves 82
+PASS 34 spin 0 through 18, energy and spin tails, leaves 81
+PASS 35 spin 0 through 18, energy and spin tails, leaves 79
+PASS 36 spin 0 through 18, energy and spin tails, leaves 81
+PASS 37 spin 0 through 18, energy and spin tails, leaves 78
+PASS 38 spin 0 through 18, energy and spin tails, leaves 81
+PASS 39 spin 0 through 18, energy and spin tails, leaves 81
+PASS 40 spin 0 through 18, energy and spin tails, leaves 76
+PASS 41 spin 0 through 18, energy and spin tails, leaves 78
+PASS 42 spin 0 through 18, energy and spin tails, leaves 84
+PASS 43 spin 0 through 18, energy and spin tails, leaves 73
+PASS 44 spin 0 through 18, energy and spin tails, leaves 81
+PASS 45 spin 0 through 18, energy and spin tails, leaves 78
+PASS 46 spin 0 through 18, energy and spin tails, leaves 86
+PASS 47 spin 0 through 18, energy and spin tails, leaves 74
+PASS 48 spin 0 through 18, energy and spin tails, leaves 56
+PASS 49 spin 0 through 18, energy and spin tails, leaves 72
+PASS 50 spin 0 through 18, energy and spin tails, leaves 73
+PASS 51 spin 0 through 18, energy and spin tails, leaves 74
+PASS 52 spin 0 through 18, energy and spin tails, leaves 86
+PASS 53 spin 0 through 18, energy and spin tails, leaves 59
+PASS 54 spin 0 through 18, energy and spin tails, leaves 79
+PASS 55 spin 0 through 18, energy and spin tails, leaves 82
+PASS 56 spin 0 through 18, energy and spin tails, leaves 75
+PASS 57 spin 0 through 18, energy and spin tails, leaves 74
+PASS 58 spin 0 through 18, energy and spin tails, leaves 80
+PASS 59 spin 0 through 18, energy and spin tails, leaves 79
+PASS 60 spin 0 through 18, energy and spin tails, leaves 81
+PASS covering 61 tiles, grid shape (18, 23) including the no-scalar case
+PASS dimensions in [0.5095,0.526] x [1.26,1.48]
+PASS state tests slo 35 leaves
+PASS isolated signs slo (196, 1156)
+PASS state tests sup 39 leaves
+PASS isolated signs sup (196, 1156)
+PASS state tests elo 120 leaves
+PASS isolated signs elo (196, 1156)
+PASS state tests eup 127 leaves
+PASS isolated signs eup (196, 1156)
+PASS endpoints in thousandths 963 1197 395 2820
+PASS .963 < lambda_sse < 1.197 and .395 < lambda_eee < 2.82
+PASS full proof from 0.5005 through 1.1, seconds 21.64

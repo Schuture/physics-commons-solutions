@@ -1,0 +1,47 @@
+Fourier Casimir numerical study of additional mixed rows, 3 points per row
+extra elo True PASS elo L 15 samples 3 minima 9.608623E-7 7.117657E-7 5.037129E-7 2.997978E-4 extra 24 1.42215E-7
+extra eup True PASS eup L 15 samples 3 minima 6.267416E-7 2.767464E-6 8.967581E-7 4.278622E-4 extra 24 2.96257E-7
+reduce3 new 0 True PASS discard L 17 samples 3 minima 1.625317E-6 6.923426E-6 4.836506E-6 1.255544E-3 extra 24 1.68932E-6
+reduce3 new 1 True PASS discard L 17 samples 3 minima 1.251041E-6 5.288401E-6 3.803663E-6 1.178041E-3 extra 24 1.32304E-6
+reduce3 new 2 True PASS discard L 17 samples 3 minima 2.629974E-6 1.119486E-5 8.065536E-6 1.149994E-3 extra 24 2.70508E-6
+reduce3 new 3 True PASS discard L 17 samples 3 minima 1.648696E-6 7.051561E-6 5.168770E-6 1.038753E-3 extra 24 1.72184E-6
+reduce3 new 4 True PASS discard L 17 samples 3 minima 3.622319E-6 1.546712E-5 1.121034E-5 1.370062E-3 extra 24 3.77510E-6
+reduce3 new 5 True PASS discard L 17 samples 3 minima 7.928583E-6 3.395334E-5 2.632906E-5 1.177703E-3 extra 24 8.29863E-6
+reduce3 new 6 True PASS discard L 17 samples 3 minima 5.090580E-6 2.164690E-5 1.564356E-5 1.410150E-3 extra 24 5.21622E-6
+extra elo True PASS elo L 17 samples 3 minima 5.016693E-9 1.008856E-8 8.059453E-9 1.019839E-5 extra 24 5.52237E-9
+extra eup True PASS eup L 17 samples 3 minima 2.682026E-9 5.176402E-9 4.230977E-9 7.537749E-6 extra 24 3.19212E-9
+reduce4 new 0 True PASS box L 19 samples 3 minima 7.963622E-7 2.072791E-6 1.706670E-6 3.618123E-4 extra 24 5.53144E-7
+reduce4 new 1 True PASS box L 19 samples 3 minima 4.798001E-7 1.242996E-6 1.052324E-6 3.763810E-4 extra 24 3.64240E-7
+reduce4 new 2 True PASS box L 19 samples 3 minima 7.745434E-8 1.878552E-7 1.707995E-7 1.662336E-4 extra 24 1.22871E-7
+reduce4 new 3 True PASS box L 19 samples 3 minima 4.057848E-9 1.562738E-8 1.295252E-8 1.482624E-6 extra 24 6.49470E-9
+reduce4 new 4 True PASS box L 19 samples 3 minima 9.084059E-7 2.381995E-6 1.958976E-6 2.813838E-4 extra 24 6.07581E-7
+extra elo True PASS elo L 19 samples 3 minima 4.103326E-9 1.002728E-8 7.811657E-9 9.071460E-7 extra 24 5.30142E-9
+extra eup True PASS eup L 19 samples 3 minima 3.933543E-9 9.583495E-9 6.382134E-9 1.170265E-5 extra 24 4.79445E-9
+edge new 0 True PASS box L 21 samples 3 minima 1.399522E-10 5.751343E-10 8.397448E-10 3.351917E-7 extra 24 2.68382E-10
+edge new 1 True PASS box L 21 samples 3 minima 1.929308E-12 1.033080E-11 4.979577E-11 7.551765E-8 extra 24 1.59587E-10
+extra elo True PASS elo L 21 samples 3 minima 3.743450E-11 1.423422E-11 1.001950E-11 1.470047E-7 extra 24 1.08637E-11
+extra eup True PASS eup L 21 samples 3 minima 3.474733E-10 2.734944E-10 1.615657E-10 1.537664E-6 extra 24 1.24298E-10
+final new 0 True PASS box L 21 samples 3 minima 1.274359E-11 3.495416E-11 9.668808E-11 2.603281E-7 extra 24 2.56637E-11
+final new 1 True PASS box L 23 samples 3 minima 8.251423E-13 1.832505E-12 6.820228E-12 1.758347E-8 extra 24 9.48174E-12
+extra elo True PASS elo L 23 samples 3 minima 1.194721E-11 2.188543E-11 2.903440E-11 6.834983E-8 extra 24 1.59165E-11
+extra eup True PASS eup L 23 samples 3 minima 9.046322E-12 2.997702E-12 9.281274E-13 5.526599E-8 extra 24 7.15130E-13
+reduce3 new 0 False PASS discard L 17 samples 3 minima 1.854392E-7 2.501853E-6 2.290556E-6 9.818218E-4 extra 24 1.89060E-7
+reduce3 new 1 False PASS discard L 17 samples 3 minima 1.175771E-7 1.643788E-6 7.686285E-7 7.246910E-4 extra 24 1.16699E-7
+reduce3 new 2 False PASS discard L 17 samples 3 minima 2.241308E-7 2.378370E-6 1.147012E-6 8.016457E-4 extra 24 2.23981E-7
+reduce3 new 3 False PASS discard L 17 samples 3 minima 1.554234E-7 1.826793E-6 5.296702E-7 6.395852E-4 extra 24 1.55592E-7
+reduce3 new 4 False PASS discard L 17 samples 3 minima 3.002524E-7 2.954576E-6 1.507974E-6 9.515715E-4 extra 24 2.98628E-7
+reduce3 new 5 False PASS discard L 17 samples 3 minima 6.636227E-7 6.591963E-6 7.923349E-6 1.057694E-3 extra 24 6.95738E-7
+reduce3 new 6 False PASS discard L 17 samples 3 minima 5.270227E-7 6.872298E-6 6.370517E-6 1.379504E-3 extra 24 5.41087E-7
+extra elo False PASS elo L 17 samples 3 minima 6.516973E-8 1.773714E-6 2.766339E-7 1.306643E-3 extra 24 5.00296E-8
+extra eup False PASS eup L 17 samples 3 minima 8.535618E-8 7.849039E-6 1.364854E-7 4.336230E-4 extra 24 2.45022E-8
+reduce4 new 0 False PASS box L 19 samples 3 minima 1.556526E-7 7.904278E-7 6.208755E-7 3.669523E-4 extra 24 4.34974E-8
+reduce4 new 1 False PASS box L 19 samples 3 minima 8.809182E-8 4.338831E-7 5.234795E-7 2.500631E-4 extra 24 2.46630E-8
+reduce4 new 2 False PASS box L 19 samples 3 minima 6.427369E-9 2.847140E-8 1.513363E-8 4.898772E-5 extra 24 1.80613E-9
+reduce4 new 3 False PASS box L 19 samples 3 minima 1.579734E-10 6.928880E-10 3.465128E-10 4.562292E-7 extra 24 4.48678E-11
+reduce4 new 4 False PASS box L 19 samples 3 minima 1.825110E-7 9.298321E-7 4.238606E-7 3.180477E-4 extra 24 5.09712E-8
+extra elo False PASS elo L 19 samples 3 minima 7.994625E-11 7.629635E-10 1.102693E-9 3.438305E-7 extra 24 5.42744E-11
+extra eup False PASS eup L 19 samples 3 minima 2.513802E-10 5.879429E-10 3.044154E-10 2.150847E-6 extra 24 4.25981E-11
+edge new 0 False PASS box L 21 samples 3 minima 5.306138E-12 2.510622E-11 1.533897E-11 5.031033E-8 extra 24 1.99296E-12
+extra elo False PASS elo L 21 samples 3 minima 3.698236E-12 2.469550E-11 1.431672E-11 9.150229E-8 extra 24 1.38480E-12
+extra eup False PASS eup L 21 samples 3 minima 3.417834E-11 7.921550E-11 4.172698E-11 3.231835E-7 extra 24 4.68557E-12
+PASS 45 mixed rows and 1080 extra block checks

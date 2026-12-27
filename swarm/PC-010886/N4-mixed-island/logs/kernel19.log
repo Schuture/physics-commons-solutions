@@ -1,0 +1,3 @@
+L 19 parity 0 derivatives 55 products checked 121000
+L 19 parity 1 derivatives 55 products checked 242000
+EXACT KERNEL AUDIT PASSED 19 entries 242000 nonzero 39537

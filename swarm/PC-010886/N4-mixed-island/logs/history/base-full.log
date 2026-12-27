@@ -1,0 +1,857 @@
+Extra stress check on (518147220, 518151105, 1412605580, 1412645680) cells 1 threshold 946537/1000000
+Decimal reference data inside claimed intervals
+Before using magnitudes (518145400, 518152950, 1412580000, 1412673000) cells 3205 ratio (Fraction(29133, 20000), Fraction(291407, 200000)) cells 3
+OPE bound (0, 1) 105183/100000 cells 1
+OPE bound (0, -1) 1683/1600 cells 1
+With first magnitude interval (518147000, 518151105, 1412604000, 1412649000) cells 3511 ratio (Fraction(1456829, 1000000), Fraction(1456933, 1000000)) cells 7
+OPE bound (0, 1) 1051841/1000000 cells 1
+OPE bound (0, -1) 2103729/2000000 cells 1
+Pure sigma coverage of first coordinate OK
+Without direction restrictions (518141600, 518164000, 1412530000, 1412764000) cells 1589
+Closed coverage (500000000, 589687500, 500000000, 3000000000) minus interior of (518147220, 518151105, 1412605580, 1412645680) cells 3570 scale 1000000000
+Exterior of OPE ratio range (Fraction(364209, 250000), Fraction(1456933, 1000000)) cells 7
+OPE bound (0, 1) 1051841/1000000 cells 1
+OPE bound (0, -1) 2103729/2000000 cells 1
+OPE bound (1, 1) 153239/100000 cells 1
+OPE bound (1, -1) 153249/100000 cells 1
+Checking orders [(21, 38), (23, 38), (27, 44)] size 158
+Coordinate substitution audit 21 38 [0]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 37 both orders 741 Fourier coefficients 264 moments 136 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 37 both orders 741 Fourier coefficients 132 moments 63 ms
+PASS odd ell 0 Delta 3 d 9/10 N 37 both orders 741 Fourier coefficients 264 moments 110 ms
+PASS even ell 0 Delta 10/3 d 0 N 37 both orders 741 Fourier coefficients 132 moments 59 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 37 both orders 741 Fourier coefficients 264 moments 40 ms
+FOURIER AUDIT PASSED 21 38 1056 moments 409 ms
+Coordinate substitution audit 21 38 [36]
+PASS odd ell 36 Delta 37001/1000 d 9/10 N 1 both orders 75 Fourier coefficients 264 moments 24 ms
+PASS even ell 36 Delta 116/3 d 0 N 1 both orders 75 Fourier coefficients 132 moments 8 ms
+PASS even ell 36 Delta 37 d 0 N 1 both orders 75 Fourier coefficients 132 moments 5 ms
+FOURIER AUDIT PASSED 21 38 528 moments 37 ms
+Coordinate substitution audit 21 38 [12]
+PASS odd ell 12 Delta 13001/1000 d 9/10 N 24 both orders 625 Fourier coefficients 264 moments 143 ms
+PASS even ell 12 Delta 44/3 d 0 N 24 both orders 625 Fourier coefficients 132 moments 58 ms
+PASS even ell 12 Delta 13 d 0 N 24 both orders 625 Fourier coefficients 132 moments 27 ms
+FOURIER AUDIT PASSED 21 38 528 moments 228 ms
+Coordinate substitution audit 21 38 [1]
+Coordinate substitution audit 21 38 [2]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 35 both orders 702 Fourier coefficients 264 moments 182 ms
+FOURIER AUDIT PASSED 21 38 264 moments 182 ms
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 34 both orders 700 Fourier coefficients 264 moments 190 ms
+PASS even ell 2 Delta 14/3 d 0 N 34 both orders 700 Fourier coefficients 132 moments 55 ms
+PASS even ell 2 Delta 3 d 0 N 34 both orders 700 Fourier coefficients 132 moments 32 ms
+FOURIER AUDIT PASSED 21 38 528 moments 279 ms
+Coordinate substitution audit 23 38 [0]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 37 both orders 741 Fourier coefficients 312 moments 149 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 37 both orders 741 Fourier coefficients 156 moments 65 ms
+PASS odd ell 0 Delta 3 d 9/10 N 37 both orders 741 Fourier coefficients 312 moments 122 ms
+PASS even ell 0 Delta 10/3 d 0 N 37 both orders 741 Fourier coefficients 156 moments 60 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 37 both orders 741 Fourier coefficients 312 moments 41 ms
+FOURIER AUDIT PASSED 23 38 1248 moments 439 ms
+Coordinate substitution audit 23 38 [36]
+PASS odd ell 36 Delta 37001/1000 d 9/10 N 1 both orders 75 Fourier coefficients 312 moments 25 ms
+PASS even ell 36 Delta 116/3 d 0 N 1 both orders 75 Fourier coefficients 156 moments 8 ms
+PASS even ell 36 Delta 37 d 0 N 1 both orders 75 Fourier coefficients 156 moments 5 ms
+FOURIER AUDIT PASSED 23 38 624 moments 39 ms
+Coordinate substitution audit 23 38 [1]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 35 both orders 702 Fourier coefficients 312 moments 192 ms
+FOURIER AUDIT PASSED 23 38 312 moments 192 ms
+Coordinate substitution audit 23 38 [12]
+PASS odd ell 12 Delta 13001/1000 d 9/10 N 24 both orders 625 Fourier coefficients 312 moments 151 ms
+PASS even ell 12 Delta 44/3 d 0 N 24 both orders 625 Fourier coefficients 156 moments 52 ms
+PASS even ell 12 Delta 13 d 0 N 24 both orders 625 Fourier coefficients 156 moments 28 ms
+FOURIER AUDIT PASSED 23 38 624 moments 233 ms
+Coordinate substitution audit 23 38 [2]
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 34 both orders 700 Fourier coefficients 312 moments 192 ms
+PASS even ell 2 Delta 14/3 d 0 N 34 both orders 700 Fourier coefficients 156 moments 63 ms
+PASS even ell 2 Delta 3 d 0 N 34 both orders 700 Fourier coefficients 156 moments 36 ms
+FOURIER AUDIT PASSED 23 38 624 moments 291 ms
+Coordinate substitution audit 27 44 [1, 14, 42]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 41 both orders 945 Fourier coefficients 420 moments 324 ms
+PASS odd ell 14 Delta 15001/1000 d 9/10 N 28 both orders 841 Fourier coefficients 420 moments 247 ms
+PASS even ell 14 Delta 50/3 d 0 N 28 both orders 841 Fourier coefficients 210 moments 77 ms
+PASS even ell 14 Delta 15 d 0 N 28 both orders 841 Fourier coefficients 210 moments 42 ms
+PASS odd ell 42 Delta 43001/1000 d 9/10 N 1 both orders 87 Fourier coefficients 420 moments 36 ms
+PASS even ell 42 Delta 134/3 d 0 N 1 both orders 87 Fourier coefficients 210 moments 23 ms
+PASS even ell 42 Delta 43 d 0 N 1 both orders 87 Fourier coefficients 210 moments 9 ms
+FOURIER AUDIT PASSED 27 44 2100 moments 760 ms
+Coordinate substitution audit 27 44 [0]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 43 both orders 990 Fourier coefficients 420 moments 250 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 43 both orders 990 Fourier coefficients 210 moments 103 ms
+PASS odd ell 0 Delta 3 d 9/10 N 43 both orders 990 Fourier coefficients 420 moments 201 ms
+PASS even ell 0 Delta 10/3 d 0 N 43 both orders 990 Fourier coefficients 210 moments 97 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 43 both orders 990 Fourier coefficients 420 moments 70 ms
+FOURIER AUDIT PASSED 27 44 1680 moments 722 ms
+Coordinate substitution audit 27 44 [2]
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 40 both orders 943 Fourier coefficients 420 moments 342 ms
+PASS even ell 2 Delta 14/3 d 0 N 40 both orders 943 Fourier coefficients 210 moments 93 ms
+PASS even ell 2 Delta 3 d 0 N 40 both orders 943 Fourier coefficients 210 moments 54 ms
+FOURIER AUDIT PASSED 27 44 840 moments 489 ms
+  spin batches complete in 312862 ms
+Checking orders [(33, 51), (37, 55)] size 130
+Coordinate substitution audit 33 51 [0]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 50 both orders 1326 Fourier coefficients 612 moments 426 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 50 both orders 1326 Fourier coefficients 306 moments 173 ms
+PASS odd ell 0 Delta 3 d 9/10 N 50 both orders 1326 Fourier coefficients 612 moments 337 ms
+PASS even ell 0 Delta 10/3 d 0 N 50 both orders 1326 Fourier coefficients 306 moments 182 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 50 both orders 1326 Fourier coefficients 612 moments 115 ms
+FOURIER AUDIT PASSED 33 51 2448 moments 1236 ms
+Coordinate substitution audit 33 51 [49]
+PASS odd ell 49 Delta 50001/1000 d 9/10 N 1 both orders 101 Fourier coefficients 612 moments 93 ms
+FOURIER AUDIT PASSED 33 51 612 moments 93 ms
+Coordinate substitution audit 33 51 [1]
+Coordinate substitution audit 33 51 [2]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 48 both orders 1274 Fourier coefficients 612 moments 578 ms
+FOURIER AUDIT PASSED 33 51 612 moments 579 ms
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 47 both orders 1272 Fourier coefficients 612 moments 570 ms
+PASS even ell 2 Delta 14/3 d 0 N 47 both orders 1272 Fourier coefficients 306 moments 173 ms
+PASS even ell 2 Delta 3 d 0 N 47 both orders 1272 Fourier coefficients 306 moments 86 ms
+FOURIER AUDIT PASSED 33 51 1224 moments 830 ms
+Coordinate substitution audit 33 51 [17]
+PASS odd ell 17 Delta 18001/1000 d 9/10 N 32 both orders 1122 Fourier coefficients 612 moments 673 ms
+FOURIER AUDIT PASSED 33 51 612 moments 675 ms
+Coordinate substitution audit 37 55 [0]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 54 both orders 1540 Fourier coefficients 760 moments 593 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 54 both orders 1540 Fourier coefficients 380 moments 223 ms
+PASS odd ell 0 Delta 3 d 9/10 N 54 both orders 1540 Fourier coefficients 760 moments 491 ms
+PASS even ell 0 Delta 10/3 d 0 N 54 both orders 1540 Fourier coefficients 380 moments 209 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 54 both orders 1540 Fourier coefficients 760 moments 164 ms
+FOURIER AUDIT PASSED 37 55 3040 moments 1683 ms
+Coordinate substitution audit 37 55 [1]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 52 both orders 1484 Fourier coefficients 760 moments 757 ms
+FOURIER AUDIT PASSED 37 55 760 moments 758 ms
+Coordinate substitution audit 37 55 [2]
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 51 both orders 1482 Fourier coefficients 760 moments 826 ms
+PASS even ell 2 Delta 14/3 d 0 N 51 both orders 1482 Fourier coefficients 380 moments 201 ms
+PASS even ell 2 Delta 3 d 0 N 51 both orders 1482 Fourier coefficients 380 moments 112 ms
+FOURIER AUDIT PASSED 37 55 1520 moments 1141 ms
+Coordinate substitution audit 37 55 [18, 53]
+PASS odd ell 18 Delta 19001/1000 d 9/10 N 35 both orders 1314 Fourier coefficients 760 moments 651 ms
+PASS even ell 18 Delta 62/3 d 0 N 35 both orders 1314 Fourier coefficients 380 moments 188 ms
+PASS even ell 18 Delta 19 d 0 N 35 both orders 1314 Fourier coefficients 380 moments 86 ms
+PASS odd ell 53 Delta 54001/1000 d 9/10 N 1 both orders 109 Fourier coefficients 760 moments 76 ms
+FOURIER AUDIT PASSED 37 55 2280 moments 1004 ms
+  spin batches complete in 862313 ms
+Checking orders [(43, 63), (49, 69)] size 37
+Coordinate substitution audit 43 63 [1]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 60 both orders 1952 Fourier coefficients 1012 moments 1271 ms
+FOURIER AUDIT PASSED 43 63 1012 moments 1272 ms
+Coordinate substitution audit 49 69 [1]
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 66 both orders 2345 Fourier coefficients 1300 moments 1900 ms
+FOURIER AUDIT PASSED 49 69 1300 moments 1902 ms
+Coordinate substitution audit 43 63 [0, 2]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 62 both orders 2016 Fourier coefficients 1012 moments 941 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 62 both orders 2016 Fourier coefficients 506 moments 377 ms
+PASS odd ell 0 Delta 3 d 9/10 N 62 both orders 2016 Fourier coefficients 1012 moments 774 ms
+PASS even ell 0 Delta 10/3 d 0 N 62 both orders 2016 Fourier coefficients 506 moments 367 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 62 both orders 2016 Fourier coefficients 1012 moments 246 ms
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 59 both orders 1950 Fourier coefficients 1012 moments 1286 ms
+PASS even ell 2 Delta 14/3 d 0 N 59 both orders 1950 Fourier coefficients 506 moments 328 ms
+PASS even ell 2 Delta 3 d 0 N 59 both orders 1950 Fourier coefficients 506 moments 197 ms
+FOURIER AUDIT PASSED 43 63 6072 moments 4523 ms
+Coordinate substitution audit 43 63 [21]
+PASS odd ell 21 Delta 22001/1000 d 9/10 N 40 both orders 1722 Fourier coefficients 1012 moments 1140 ms
+FOURIER AUDIT PASSED 43 63 1012 moments 1141 ms
+Coordinate substitution audit 49 69 [0, 2]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 68 both orders 2415 Fourier coefficients 1300 moments 1413 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 68 both orders 2415 Fourier coefficients 650 moments 506 ms
+PASS odd ell 0 Delta 3 d 9/10 N 68 both orders 2415 Fourier coefficients 1300 moments 1182 ms
+PASS even ell 0 Delta 10/3 d 0 N 68 both orders 2415 Fourier coefficients 650 moments 483 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 68 both orders 2415 Fourier coefficients 1300 moments 364 ms
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 65 both orders 2343 Fourier coefficients 1300 moments 1877 ms
+PASS even ell 2 Delta 14/3 d 0 N 65 both orders 2343 Fourier coefficients 650 moments 498 ms
+PASS even ell 2 Delta 3 d 0 N 65 both orders 2343 Fourier coefficients 650 moments 242 ms
+FOURIER AUDIT PASSED 49 69 7800 moments 6575 ms
+Coordinate substitution audit 43 63 [61]
+PASS odd ell 61 Delta 62001/1000 d 9/10 N 1 both orders 125 Fourier coefficients 1012 moments 151 ms
+FOURIER AUDIT PASSED 43 63 1012 moments 153 ms
+Coordinate substitution audit 49 69 [67]
+PASS odd ell 67 Delta 68001/1000 d 9/10 N 1 both orders 137 Fourier coefficients 1300 moments 174 ms
+FOURIER AUDIT PASSED 49 69 1300 moments 174 ms
+Coordinate substitution audit 49 69 [23]
+PASS odd ell 23 Delta 24001/1000 d 9/10 N 44 both orders 2070 Fourier coefficients 1300 moments 1470 ms
+FOURIER AUDIT PASSED 49 69 1300 moments 1471 ms
+  spin batches complete in 1146308 ms
+Checking L=11 K=23 for 41 functionals
+  built in 4756 ms
+  PASS edge#1 groups=14 splits=5 refined=0 depth=2 ms=12
+  PASS edge#2 groups=39 splits=28 refined=19 depth=3 ms=499
+  PASS edge#3 groups=39 splits=31 refined=167 depth=4 ms=574
+  PASS edge#4 groups=14 splits=28 refined=4 depth=4 ms=29
+  PASS outer#1 groups=14 splits=32 refined=4 depth=4 ms=426
+  PASS outer#10 groups=38 splits=32 refined=170 depth=3 ms=587
+  PASS outer#12 groups=14 splits=11 refined=0 depth=3 ms=160
+  PASS outer#13 groups=38 splits=19 refined=100 depth=3 ms=3667
+  PASS outer#15 groups=14 splits=8 refined=0 depth=3 ms=157
+  PASS outer#16 groups=38 splits=37 refined=474 depth=3 ms=768
+  PASS outer#19 groups=14 splits=13 refined=10 depth=3 ms=25
+  PASS outer#2 groups=14 splits=0 refined=0 depth=0 ms=76
+  PASS outer#20 groups=38 splits=18 refined=22 depth=3 ms=3368
+  PASS outer#24 groups=14 splits=18 refined=7 depth=5 ms=24
+  PASS outer#25 groups=14 splits=20 refined=3 depth=4 ms=24
+  PASS outer#28 groups=38 splits=44 refined=492 depth=4 ms=795
+  PASS outer#3 groups=38 splits=20 refined=136 depth=3 ms=3956
+  PASS outer#30 groups=14 splits=18 refined=26 depth=4 ms=25
+  PASS outer#31 groups=38 splits=25 refined=46 depth=3 ms=522
+  PASS outer#35 groups=14 splits=16 refined=1 depth=4 ms=22
+  PASS outer#39 groups=14 splits=15 refined=0 depth=3 ms=21
+  PASS outer#4 groups=38 splits=45 refined=29 depth=3 ms=504
+  PASS outer#5 groups=38 splits=33 refined=20 depth=3 ms=1426
+  PASS outer#6 groups=14 splits=8 refined=0 depth=3 ms=204
+  PASS outer#7 groups=38 splits=19 refined=18 depth=3 ms=513
+  PASS outer#8 groups=38 splits=97 refined=1077 depth=7 ms=4322
+  PASS outer#9 groups=14 splits=14 refined=0 depth=3 ms=38
+  PASS wide#10 groups=38 splits=40 refined=60 depth=5 ms=454
+  PASS wide#12 groups=38 splits=11 refined=11 depth=3 ms=454
+  PASS wide#13 groups=14 splits=15 refined=9 depth=3 ms=21
+  PASS wide#14 groups=14 splits=0 refined=0 depth=0 ms=8
+  PASS wide#19 groups=14 splits=11 refined=0 depth=3 ms=18
+  PASS wide#23 groups=38 splits=36 refined=392 depth=4 ms=687
+  PASS wide#25 groups=38 splits=38 refined=42 depth=3 ms=414
+  PASS wide#26 groups=38 splits=38 refined=67 depth=4 ms=629
+  PASS wide#28 groups=38 splits=14 refined=25 depth=3 ms=464
+  PASS wide#34 groups=14 splits=16 refined=1 depth=4 ms=21
+  PASS wide#5 groups=14 splits=14 refined=4 depth=3 ms=41
+  PASS wide#6 groups=14 splits=30 refined=2 depth=4 ms=28
+  PASS wide#7 groups=38 splits=38 refined=411 depth=4 ms=726
+  PASS wide#9 groups=38 splits=40 refined=42 depth=4 ms=771
+Checking L=15 K=28 for 110 functionals
+  built in 11331 ms
+  PASS broader#10 groups=17 splits=23 refined=0 depth=3 ms=65
+  PASS directions#1 groups=48 splits=197 refined=496 depth=8 ms=1635
+  PASS directions#2 groups=48 splits=158 refined=168 depth=8 ms=1581
+  PASS extend#10 groups=46 splits=56 refined=168 depth=6 ms=1199
+  PASS extend#11 groups=46 splits=146 refined=1566 depth=7 ms=1924
+  PASS extend#12 groups=17 splits=13 refined=0 depth=3 ms=70
+  PASS extend#13 groups=17 splits=0 refined=0 depth=0 ms=35
+  PASS extend#14 groups=17 splits=15 refined=16 depth=4 ms=128
+  PASS extend#15 groups=46 splits=16 refined=2 depth=3 ms=1684
+  PASS extend#25 groups=17 splits=25 refined=1 depth=4 ms=49
+  PASS extend#4 groups=17 splits=28 refined=5 depth=5 ms=105
+  PASS extend#5 groups=17 splits=27 refined=0 depth=3 ms=96
+  PASS extend#6 groups=46 splits=23 refined=2 depth=3 ms=1932
+  PASS extend#7 groups=46 splits=40 refined=5 depth=4 ms=1620
+  PASS extend#8 groups=46 splits=73 refined=509 depth=4 ms=3488
+  PASS extend#9 groups=46 splits=46 refined=61 depth=6 ms=1159
+  PASS far#10 groups=46 splits=30 refined=2 depth=3 ms=1477
+  PASS far#11 groups=46 splits=38 refined=2 depth=3 ms=1562
+  PASS far#12 groups=46 splits=70 refined=557 depth=4 ms=2067
+  PASS far#13 groups=46 splits=51 refined=35 depth=4 ms=1445
+  PASS far#14 groups=46 splits=54 refined=219 depth=5 ms=1487
+  PASS far#15 groups=46 splits=107 refined=621 depth=6 ms=1676
+  PASS far#16 groups=46 splits=139 refined=316 depth=7 ms=1578
+  PASS far#17 groups=17 splits=33 refined=27 depth=5 ms=107
+  PASS far#18 groups=17 splits=0 refined=0 depth=0 ms=20
+  PASS far#19 groups=17 splits=10 refined=1 depth=2 ms=52
+  PASS far#20 groups=46 splits=18 refined=2 depth=3 ms=1263
+  PASS far#8 groups=17 splits=28 refined=8 depth=4 ms=104
+  PASS far#9 groups=17 splits=28 refined=0 depth=3 ms=102
+  PASS inner#1 groups=46 splits=37 refined=1 depth=3 ms=1087
+  PASS inner#10 groups=46 splits=177 refined=85 depth=8 ms=1302
+  PASS inner#12 groups=46 splits=44 refined=6 depth=4 ms=1135
+  PASS inner#13 groups=46 splits=109 refined=149 depth=6 ms=2596
+  PASS inner#17 groups=46 splits=131 refined=46 depth=7 ms=2334
+  PASS inner#18 groups=46 splits=193 refined=99 depth=7 ms=1349
+  PASS inner#19 groups=46 splits=181 refined=145 depth=7 ms=1494
+  PASS inner#2 groups=46 splits=101 refined=36 depth=6 ms=2019
+  PASS inner#20 groups=46 splits=106 refined=35 depth=6 ms=1869
+  PASS inner#21 groups=17 splits=22 refined=5 depth=5 ms=49
+  PASS inner#22 groups=17 splits=22 refined=4 depth=4 ms=47
+  PASS inner#23 groups=46 splits=177 refined=79 depth=7 ms=887
+  PASS inner#27 groups=46 splits=155 refined=61 depth=6 ms=1254
+  PASS inner#28 groups=46 splits=178 refined=91 depth=8 ms=808
+  PASS inner#3 groups=46 splits=219 refined=902 depth=8 ms=4044
+  PASS inner#30 groups=46 splits=191 refined=89 depth=8 ms=948
+  PASS inner#31 groups=46 splits=154 refined=65 depth=7 ms=1196
+  PASS inner#32 groups=46 splits=118 refined=44 depth=7 ms=1135
+  PASS inner#33 groups=46 splits=184 refined=119 depth=8 ms=1528
+  PASS inner#34 groups=46 splits=169 refined=78 depth=7 ms=1664
+  PASS inner#35 groups=46 splits=163 refined=73 depth=7 ms=2273
+  PASS inner#36 groups=46 splits=163 refined=93 depth=7 ms=1417
+  PASS inner#37 groups=46 splits=163 refined=205 depth=8 ms=3167
+  PASS inner#38 groups=17 splits=46 refined=16 depth=6 ms=68
+  PASS inner#39 groups=46 splits=139 refined=56 depth=6 ms=1378
+  PASS inner#4 groups=17 splits=24 refined=4 depth=4 ms=50
+  PASS inner#40 groups=46 splits=149 refined=95 depth=6 ms=1355
+  PASS inner#41 groups=46 splits=142 refined=80 depth=6 ms=1382
+  PASS inner#42 groups=17 splits=36 refined=9 depth=5 ms=81
+  PASS inner#43 groups=46 splits=35 refined=4 depth=4 ms=1158
+  PASS inner#44 groups=46 splits=75 refined=23 depth=5 ms=1243
+  PASS inner#45 groups=46 splits=104 refined=112 depth=8 ms=1727
+  PASS inner#46 groups=46 splits=143 refined=113 depth=6 ms=1550
+  PASS inner#5 groups=46 splits=35 refined=2 depth=4 ms=986
+  PASS inner#6 groups=17 splits=26 refined=5 depth=5 ms=102
+  PASS inner#7 groups=46 splits=48 refined=7 depth=6 ms=1099
+  PASS inner#8 groups=46 splits=94 refined=18 depth=5 ms=1038
+  PASS inner#9 groups=46 splits=47 refined=8 depth=5 ms=927
+  PASS outer#11 groups=46 splits=97 refined=1679 depth=5 ms=10591
+  PASS outer#14 groups=46 splits=145 refined=1406 depth=6 ms=8207
+  PASS outer#17 groups=46 splits=50 refined=34 depth=3 ms=4466
+  PASS outer#18 groups=46 splits=81 refined=205 depth=5 ms=7644
+  PASS outer#21 groups=46 splits=131 refined=332 depth=6 ms=8501
+  PASS outer#22 groups=46 splits=35 refined=5 depth=3 ms=7091
+  PASS outer#23 groups=46 splits=138 refined=282 depth=6 ms=1655
+  PASS outer#26 groups=46 splits=106 refined=53 depth=6 ms=7747
+  PASS outer#27 groups=46 splits=95 refined=72 depth=5 ms=1178
+  PASS outer#29 groups=46 splits=74 refined=1324 depth=5 ms=2318
+  PASS outer#32 groups=46 splits=48 refined=95 depth=4 ms=1129
+  PASS outer#33 groups=46 splits=140 refined=748 depth=6 ms=1686
+  PASS outer#34 groups=46 splits=126 refined=552 depth=6 ms=1551
+  PASS outer#36 groups=46 splits=49 refined=177 depth=5 ms=1173
+  PASS outer#37 groups=46 splits=128 refined=448 depth=6 ms=3108
+  PASS outer#38 groups=46 splits=119 refined=319 depth=7 ms=1472
+  PASS wide#11 groups=46 splits=69 refined=147 depth=5 ms=1274
+  PASS wide#15 groups=46 splits=136 refined=676 depth=6 ms=1627
+  PASS wide#16 groups=46 splits=122 refined=538 depth=6 ms=3051
+  PASS wide#17 groups=46 splits=196 refined=2330 depth=8 ms=2306
+  PASS wide#18 groups=17 splits=28 refined=3 depth=3 ms=56
+  PASS wide#20 groups=46 splits=134 refined=1555 depth=8 ms=1851
+  PASS wide#21 groups=46 splits=172 refined=641 depth=7 ms=1515
+  PASS wide#22 groups=17 splits=38 refined=27 depth=6 ms=68
+  PASS wide#24 groups=46 splits=64 refined=257 depth=4 ms=1799
+  PASS wide#27 groups=46 splits=51 refined=227 depth=4 ms=2103
+  PASS wide#29 groups=46 splits=174 refined=284 depth=7 ms=2812
+  PASS wide#3 groups=46 splits=132 refined=815 depth=6 ms=1654
+  PASS wide#30 groups=17 splits=29 refined=3 depth=4 ms=88
+  PASS wide#31 groups=46 splits=98 refined=427 depth=6 ms=1421
+  PASS wide#32 groups=46 splits=170 refined=650 depth=8 ms=2838
+  PASS wide#33 groups=17 splits=25 refined=4 depth=4 ms=56
+  PASS wide#36 groups=17 splits=46 refined=25 depth=7 ms=69
+  PASS wide#4 groups=17 splits=31 refined=6 depth=4 ms=181
+  PASS wide#42 groups=17 splits=33 refined=7 depth=6 ms=57
+  PASS wide#43 groups=17 splits=25 refined=2 depth=4 ms=48
+  PASS wide#44 groups=46 splits=79 refined=255 depth=6 ms=1343
+  PASS wide#45 groups=46 splits=106 refined=123 depth=6 ms=1259
+  PASS wide#46 groups=17 splits=21 refined=0 depth=3 ms=96
+  PASS wide#47 groups=17 splits=26 refined=0 depth=3 ms=94
+  PASS wide#55 groups=17 splits=26 refined=1 depth=4 ms=49
+  PASS wide#56 groups=46 splits=127 refined=76 depth=6 ms=1361
+  PASS wide#8 groups=46 splits=45 refined=89 depth=3 ms=2820
+Checking L=17 K=32 for 46 functionals
+  built in 21385 ms
+  PASS inner#11 groups=52 splits=216 refined=105 depth=8 ms=2164
+  PASS inner#14 groups=52 splits=143 refined=43 depth=7 ms=1104
+  PASS inner#15 groups=52 splits=247 refined=134 depth=8 ms=1778
+  PASS inner#16 groups=52 splits=253 refined=133 depth=8 ms=1454
+  PASS inner#24 groups=52 splits=239 refined=127 depth=7 ms=1420
+  PASS inner#25 groups=52 splits=185 refined=81 depth=8 ms=1247
+  PASS inner#26 groups=52 splits=170 refined=64 depth=7 ms=1227
+  PASS inner#29 groups=52 splits=168 refined=64 depth=7 ms=1214
+  PASS mid#1 groups=54 splits=135 refined=74 depth=6 ms=2095
+  PASS mid#2 groups=54 splits=145 refined=42 depth=6 ms=3162
+  PASS ratio#1 groups=54 splits=280 refined=206 depth=9 ms=2516
+  PASS ratio#10 groups=54 splits=82 refined=9 depth=5 ms=1733
+  PASS ratio#11 groups=54 splits=199 refined=88 depth=7 ms=1277
+  PASS ratio#12 groups=54 splits=246 refined=124 depth=8 ms=1428
+  PASS ratio#13 groups=54 splits=167 refined=48 depth=6 ms=1145
+  PASS ratio#14 groups=54 splits=263 refined=134 depth=8 ms=1430
+  PASS ratio#15 groups=54 splits=221 refined=119 depth=8 ms=3447
+  PASS ratio#16 groups=54 splits=283 refined=279 depth=9 ms=2424
+  PASS ratio#2 groups=54 splits=290 refined=276 depth=10 ms=3850
+  PASS ratio#3 groups=54 splits=45 refined=4 depth=4 ms=1770
+  PASS ratio#4 groups=54 splits=241 refined=173 depth=8 ms=2291
+  PASS ratio#5 groups=54 splits=212 refined=136 depth=8 ms=2314
+  PASS ratio#6 groups=54 splits=252 refined=144 depth=8 ms=1440
+  PASS ratio#7 groups=54 splits=155 refined=40 depth=6 ms=1962
+  PASS ratio#8 groups=54 splits=380 refined=436 depth=10 ms=2816
+  PASS ratio#9 groups=54 splits=125 refined=34 depth=6 ms=2106
+  PASS wide#1 groups=52 splits=209 refined=104 depth=7 ms=2875
+  PASS wide#2 groups=52 splits=191 refined=100 depth=8 ms=4558
+  PASS wide#35 groups=52 splits=132 refined=46 depth=7 ms=2500
+  PASS wide#37 groups=52 splits=124 refined=34 depth=6 ms=2419
+  PASS wide#38 groups=52 splits=112 refined=30 depth=7 ms=2359
+  PASS wide#39 groups=52 splits=160 refined=85 depth=6 ms=2641
+  PASS wide#40 groups=52 splits=133 refined=47 depth=7 ms=2467
+  PASS wide#41 groups=52 splits=174 refined=90 depth=6 ms=2713
+  PASS wide#48 groups=52 splits=113 refined=38 depth=6 ms=2314
+  PASS wide#49 groups=52 splits=131 refined=46 depth=7 ms=2365
+  PASS wide#50 groups=52 splits=173 refined=69 depth=6 ms=2632
+  PASS wide#51 groups=52 splits=145 refined=82 depth=6 ms=2548
+  PASS wide#52 groups=52 splits=111 refined=27 depth=6 ms=2358
+  PASS wide#53 groups=52 splits=191 refined=91 depth=7 ms=2715
+  PASS wide#54 groups=52 splits=179 refined=149 depth=7 ms=3402
+  PASS wide#57 groups=52 splits=194 refined=93 depth=7 ms=4692
+  PASS wide#58 groups=52 splits=112 refined=29 depth=5 ms=2269
+  PASS wide#59 groups=52 splits=219 refined=149 depth=8 ms=2816
+  PASS wide#60 groups=52 splits=167 refined=115 depth=7 ms=2618
+  PASS wide#61 groups=52 splits=135 refined=153 depth=8 ms=2426
+Checking L=19 K=32 for 50 functionals
+  built in 24939 ms
+  PASS broader#7 groups=19 splits=62 refined=34 depth=6 ms=163
+  PASS broader#8 groups=52 splits=206 refined=365 depth=8 ms=3264
+  PASS broader#9 groups=19 splits=46 refined=9 depth=6 ms=125
+  PASS extend#1 groups=52 splits=175 refined=174 depth=7 ms=3299
+  PASS extend#16 groups=52 splits=175 refined=153 depth=7 ms=3254
+  PASS extend#17 groups=52 splits=157 refined=116 depth=7 ms=3201
+  PASS extend#18 groups=52 splits=118 refined=24 depth=5 ms=2909
+  PASS extend#19 groups=52 splits=174 refined=81 depth=7 ms=5799
+  PASS extend#2 groups=52 splits=188 refined=552 depth=6 ms=3745
+  PASS extend#20 groups=52 splits=177 refined=88 depth=7 ms=3866
+  PASS extend#21 groups=52 splits=153 refined=65 depth=7 ms=3072
+  PASS extend#22 groups=52 splits=164 refined=179 depth=7 ms=3389
+  PASS extend#23 groups=52 splits=147 refined=278 depth=7 ms=3319
+  PASS extend#24 groups=52 splits=141 refined=212 depth=7 ms=3028
+  PASS extend#26 groups=52 splits=128 refined=30 depth=6 ms=2834
+  PASS extend#27 groups=52 splits=151 refined=55 depth=6 ms=3824
+  PASS extend#28 groups=52 splits=209 refined=106 depth=8 ms=3279
+  PASS extend#3 groups=52 splits=145 refined=196 depth=7 ms=3146
+  PASS extend#30 groups=52 splits=200 refined=87 depth=7 ms=3282
+  PASS extend#33 groups=52 splits=156 refined=71 depth=7 ms=3116
+  PASS extend#34 groups=52 splits=170 refined=120 depth=7 ms=3109
+  PASS extend#35 groups=52 splits=160 refined=144 depth=7 ms=3135
+  PASS extend#36 groups=52 splits=188 refined=74 depth=8 ms=3140
+  PASS far#3 groups=52 splits=197 refined=460 depth=8 ms=3329
+  PASS far#31 groups=52 splits=190 refined=298 depth=8 ms=3175
+  PASS far#33 groups=19 splits=56 refined=14 depth=6 ms=143
+  PASS far#6 groups=19 splits=48 refined=12 depth=6 ms=144
+  PASS far#7 groups=19 splits=40 refined=16 depth=5 ms=123
+  PASS mid#10 groups=54 splits=326 refined=194 depth=9 ms=2306
+  PASS mid#11 groups=54 splits=172 refined=56 depth=8 ms=1671
+  PASS mid#12 groups=54 splits=197 refined=66 depth=7 ms=1765
+  PASS mid#13 groups=54 splits=232 refined=106 depth=8 ms=1984
+  PASS mid#14 groups=54 splits=166 refined=48 depth=6 ms=1644
+  PASS mid#15 groups=54 splits=305 refined=170 depth=8 ms=3236
+  PASS mid#16 groups=54 splits=315 refined=179 depth=8 ms=2344
+  PASS mid#17 groups=54 splits=330 refined=197 depth=9 ms=2284
+  PASS mid#18 groups=54 splits=123 refined=19 depth=5 ms=1498
+  PASS mid#19 groups=54 splits=299 refined=169 depth=9 ms=2249
+  PASS mid#20 groups=54 splits=228 refined=111 depth=7 ms=2051
+  PASS mid#21 groups=54 splits=274 refined=144 depth=8 ms=2247
+  PASS mid#22 groups=54 splits=203 refined=78 depth=7 ms=1743
+  PASS mid#23 groups=54 splits=240 refined=119 depth=8 ms=2005
+  PASS mid#3 groups=54 splits=101 refined=12 depth=4 ms=1440
+  PASS mid#4 groups=54 splits=251 refined=120 depth=8 ms=1972
+  PASS mid#5 groups=54 splits=318 refined=182 depth=9 ms=4147
+  PASS mid#6 groups=54 splits=78 refined=7 depth=4 ms=1355
+  PASS mid#7 groups=54 splits=64 refined=7 depth=4 ms=1296
+  PASS mid#8 groups=54 splits=314 refined=186 depth=9 ms=2237
+  PASS mid#9 groups=54 splits=198 refined=75 depth=8 ms=1793
+  PASS widen#10 groups=19 splits=60 refined=21 depth=6 ms=148
+Checking L=21 K=38 for 21 functionals
+  PASS close#1 groups=63 splits=211 refined=77 depth=9 ms=4106
+  PASS close#10 groups=63 splits=266 refined=125 depth=9 ms=4090
+  PASS close#11 groups=63 splits=227 refined=85 depth=8 ms=3776
+  PASS close#12 groups=63 splits=311 refined=161 depth=8 ms=4325
+  PASS close#16 groups=63 splits=383 refined=247 depth=10 ms=4628
+  PASS close#17 groups=63 splits=288 refined=153 depth=8 ms=4288
+  PASS close#18 groups=63 splits=309 refined=168 depth=8 ms=4430
+  PASS close#19 groups=63 splits=161 refined=37 depth=7 ms=3310
+  PASS close#2 groups=63 splits=365 refined=207 depth=9 ms=4636
+  PASS close#20 groups=63 splits=322 refined=168 depth=9 ms=4557
+  PASS close#22 groups=63 splits=232 refined=99 depth=8 ms=3997
+  PASS close#23 groups=63 splits=348 refined=197 depth=9 ms=4721
+  PASS close#25 groups=63 splits=202 refined=58 depth=7 ms=3544
+  PASS close#26 groups=63 splits=241 refined=104 depth=8 ms=4020
+  PASS close#27 groups=63 splits=425 refined=281 depth=11 ms=4904
+  PASS close#3 groups=63 splits=181 refined=53 depth=7 ms=3521
+  PASS close#4 groups=63 splits=119 refined=19 depth=5 ms=3100
+  PASS close#5 groups=63 splits=117 refined=17 depth=5 ms=3081
+  PASS close#6 groups=63 splits=349 refined=203 depth=9 ms=4677
+  PASS close#7 groups=63 splits=358 refined=202 depth=10 ms=4824
+  PASS close#9 groups=63 splits=247 refined=105 depth=8 ms=4004
+Checking L=23 K=38 for 85 functionals
+  PASS broader#1 groups=61 splits=324 refined=209 depth=9 ms=10044
+  PASS broader#12 groups=61 splits=285 refined=141 depth=8 ms=9639
+  PASS broader#5 groups=61 splits=193 refined=92 depth=7 ms=8905
+  PASS broader#6 groups=61 splits=208 refined=207 depth=7 ms=9178
+  PASS close#13 groups=63 splits=384 refined=212 depth=8 ms=4275
+  PASS close#14 groups=63 splits=378 refined=219 depth=9 ms=4346
+  PASS close#15 groups=63 splits=339 refined=183 depth=9 ms=4015
+  PASS close#21 groups=63 splits=364 refined=194 depth=9 ms=4206
+  PASS close#24 groups=63 splits=309 refined=154 depth=8 ms=4015
+  PASS close#8 groups=63 splits=372 refined=205 depth=9 ms=4289
+  PASS extend#29 groups=61 splits=212 refined=101 depth=7 ms=9344
+  PASS extend#31 groups=61 splits=225 refined=138 depth=8 ms=9373
+  PASS extend#32 groups=61 splits=237 refined=153 depth=8 ms=9432
+  PASS extend#37 groups=61 splits=218 refined=86 depth=7 ms=9048
+  PASS extend#38 groups=61 splits=207 refined=152 depth=7 ms=9118
+  PASS extend#39 groups=61 splits=228 refined=119 depth=9 ms=9416
+  PASS far#1 groups=61 splits=255 refined=154 depth=7 ms=9433
+  PASS far#2 groups=61 splits=301 refined=268 depth=9 ms=10208
+  PASS far#21 groups=61 splits=279 refined=163 depth=8 ms=9908
+  PASS far#22 groups=61 splits=204 refined=91 depth=7 ms=9007
+  PASS far#23 groups=61 splits=273 refined=139 depth=8 ms=9753
+  PASS far#24 groups=61 splits=335 refined=210 depth=9 ms=10412
+  PASS far#25 groups=61 splits=257 refined=124 depth=8 ms=9567
+  PASS far#26 groups=61 splits=422 refined=349 depth=9 ms=11292
+  PASS far#27 groups=61 splits=276 refined=143 depth=8 ms=9529
+  PASS far#29 groups=61 splits=287 refined=264 depth=8 ms=10131
+  PASS far#30 groups=61 splits=275 refined=179 depth=8 ms=9761
+  PASS far#32 groups=61 splits=202 refined=151 depth=7 ms=9072
+  PASS far#34 groups=61 splits=217 refined=79 depth=6 ms=9162
+  PASS far#35 groups=61 splits=390 refined=257 depth=10 ms=10811
+  PASS far#36 groups=61 splits=336 refined=316 depth=9 ms=10499
+  PASS far#38 groups=61 splits=217 refined=72 depth=8 ms=9190
+  PASS far#39 groups=61 splits=316 refined=170 depth=9 ms=9850
+  PASS far#4 groups=61 splits=284 refined=631 depth=9 ms=10214
+  PASS far#41 groups=61 splits=266 refined=271 depth=8 ms=9768
+  PASS far#43 groups=61 splits=259 refined=145 depth=8 ms=9507
+  PASS far#44 groups=61 splits=303 refined=222 depth=9 ms=10325
+  PASS far#5 groups=61 splits=264 refined=397 depth=10 ms=9866
+  PASS focus#1 groups=63 splits=397 refined=232 depth=9 ms=4409
+  PASS focus#10 groups=63 splits=339 refined=174 depth=8 ms=4021
+  PASS focus#11 groups=63 splits=223 refined=80 depth=8 ms=3465
+  PASS focus#12 groups=63 splits=348 refined=180 depth=9 ms=4101
+  PASS focus#15 groups=63 splits=513 refined=341 depth=10 ms=4649
+  PASS focus#16 groups=63 splits=418 refined=258 depth=9 ms=4454
+  PASS focus#17 groups=63 splits=403 refined=235 depth=9 ms=4401
+  PASS focus#18 groups=63 splits=451 refined=285 depth=9 ms=4575
+  PASS focus#2 groups=63 splits=470 refined=302 depth=10 ms=4858
+  PASS focus#3 groups=63 splits=255 refined=109 depth=9 ms=3641
+  PASS focus#4 groups=63 splits=122 refined=22 depth=5 ms=2931
+  PASS focus#5 groups=63 splits=134 refined=26 depth=7 ms=3027
+  PASS focus#6 groups=63 splits=248 refined=92 depth=8 ms=4165
+  PASS focus#7 groups=63 splits=390 refined=229 depth=9 ms=5034
+  PASS focus#8 groups=63 splits=396 refined=227 depth=10 ms=4294
+  PASS unscanned#1 groups=61 splits=236 refined=93 depth=7 ms=7562
+  PASS unscanned#10 groups=61 splits=174 refined=50 depth=6 ms=7172
+  PASS unscanned#11 groups=61 splits=262 refined=112 depth=7 ms=7738
+  PASS unscanned#12 groups=61 splits=128 refined=28 depth=6 ms=6875
+  PASS unscanned#13 groups=61 splits=100 refined=20 depth=6 ms=6706
+  PASS unscanned#14 groups=61 splits=288 refined=136 depth=8 ms=4424
+  PASS unscanned#16 groups=61 splits=170 refined=46 depth=7 ms=3685
+  PASS unscanned#17 groups=61 splits=376 refined=212 depth=9 ms=4730
+  PASS unscanned#19 groups=61 splits=194 refined=73 depth=8 ms=3939
+  PASS unscanned#2 groups=61 splits=387 refined=231 depth=9 ms=8535
+  PASS unscanned#20 groups=61 splits=201 refined=77 depth=8 ms=7281
+  PASS unscanned#21 groups=61 splits=180 refined=60 depth=7 ms=7218
+  PASS unscanned#22 groups=61 splits=211 refined=75 depth=8 ms=7363
+  PASS unscanned#23 groups=61 splits=156 refined=53 depth=6 ms=7055
+  PASS unscanned#27 groups=61 splits=291 refined=129 depth=8 ms=4476
+  PASS unscanned#29 groups=61 splits=331 refined=175 depth=8 ms=4875
+  PASS unscanned#3 groups=61 splits=219 refined=98 depth=7 ms=7436
+  PASS unscanned#35 groups=61 splits=356 refined=191 depth=8 ms=4984
+  PASS unscanned#36 groups=61 splits=346 refined=186 depth=8 ms=4723
+  PASS unscanned#37 groups=61 splits=156 refined=44 depth=7 ms=6999
+  PASS unscanned#38 groups=61 splits=407 refined=318 depth=10 ms=8610
+  PASS unscanned#39 groups=61 splits=261 refined=127 depth=7 ms=7817
+  PASS unscanned#4 groups=61 splits=105 refined=19 depth=5 ms=6738
+  PASS unscanned#40 groups=61 splits=384 refined=213 depth=8 ms=4885
+  PASS unscanned#41 groups=61 splits=256 refined=101 depth=7 ms=7704
+  PASS unscanned#5 groups=61 splits=342 refined=175 depth=8 ms=4724
+  PASS unscanned#8 groups=61 splits=229 refined=87 depth=8 ms=4199
+  PASS unscanned#9 groups=61 splits=162 refined=47 depth=7 ms=7010
+  PASS wide2#12 groups=61 splits=276 refined=228 depth=8 ms=9623
+  PASS wide2#17 groups=61 splits=205 refined=116 depth=7 ms=9136
+  PASS widen#5 groups=61 splits=244 refined=222 depth=8 ms=9379
+  PASS widen#9 groups=61 splits=221 refined=108 depth=7 ms=9255
+Checking L=27 K=44 for 52 functionals
+  PASS arc#1 groups=72 splits=462 refined=270 depth=9 ms=10086
+  PASS arc#2 groups=72 splits=481 refined=285 depth=9 ms=10510
+  PASS broader#13 groups=70 splits=276 refined=149 depth=9 ms=18623
+  PASS broader#2 groups=70 splits=238 refined=127 depth=8 ms=17957
+  PASS far#28 groups=70 splits=298 refined=310 depth=8 ms=20877
+  PASS far#37 groups=70 splits=312 refined=190 depth=8 ms=20903
+  PASS far#40 groups=70 splits=330 refined=404 depth=8 ms=20827
+  PASS far#42 groups=70 splits=403 refined=284 depth=10 ms=23668
+  PASS far#45 groups=70 splits=299 refined=148 depth=7 ms=22074
+  PASS focus#13 groups=72 splits=449 refined=253 depth=9 ms=8575
+  PASS focus#14 groups=72 splits=437 refined=248 depth=9 ms=8542
+  PASS focus#9 groups=72 splits=421 refined=232 depth=10 ms=9082
+  PASS high#1 groups=72 splits=532 refined=333 depth=11 ms=9302
+  PASS high#10 groups=72 splits=455 refined=261 depth=10 ms=8560
+  PASS high#11 groups=72 splits=589 refined=395 depth=10 ms=9494
+  PASS high#12 groups=72 splits=453 refined=263 depth=9 ms=8524
+  PASS high#13 groups=72 splits=406 refined=206 depth=9 ms=8326
+  PASS high#2 groups=72 splits=239 refined=73 depth=8 ms=6962
+  PASS high#3 groups=72 splits=120 refined=24 depth=5 ms=6223
+  PASS high#4 groups=72 splits=117 refined=19 depth=5 ms=6242
+  PASS high#5 groups=72 splits=528 refined=337 depth=12 ms=9073
+  PASS high#6 groups=72 splits=354 refined=167 depth=8 ms=7999
+  PASS high#7 groups=72 splits=367 refined=176 depth=8 ms=8229
+  PASS high#8 groups=72 splits=315 refined=123 depth=8 ms=7475
+  PASS high#9 groups=72 splits=627 refined=419 depth=10 ms=9801
+  PASS refined#1 groups=72 splits=599 refined=386 depth=12 ms=6798
+  PASS refined#11 groups=72 splits=557 refined=371 depth=11 ms=8632
+  PASS refined#12 groups=72 splits=403 refined=207 depth=9 ms=5760
+  PASS refined#13 groups=72 splits=418 refined=219 depth=8 ms=5860
+  PASS refined#15 groups=72 splits=559 refined=345 depth=10 ms=6541
+  PASS refined#16 groups=72 splits=664 refined=442 depth=11 ms=6790
+  PASS refined#17 groups=72 splits=609 refined=405 depth=11 ms=8572
+  PASS refined#2 groups=72 splits=376 refined=162 depth=8 ms=5480
+  PASS refined#3 groups=72 splits=343 refined=142 depth=10 ms=5205
+  PASS refined#4 groups=72 splits=174 refined=35 depth=5 ms=4774
+  PASS refined#5 groups=72 splits=633 refined=417 depth=10 ms=6843
+  PASS refined#7 groups=72 splits=719 refined=499 depth=10 ms=7095
+  PASS refined#8 groups=72 splits=555 refined=352 depth=10 ms=6398
+  PASS refined#9 groups=72 splits=343 refined=163 depth=9 ms=5740
+  PASS sharp#5 groups=72 splits=411 refined=211 depth=9 ms=8757
+  PASS unscanned#15 groups=70 splits=613 refined=492 depth=11 ms=9628
+  PASS unscanned#18 groups=70 splits=479 refined=287 depth=9 ms=9366
+  PASS unscanned#25 groups=70 splits=438 refined=233 depth=9 ms=9272
+  PASS unscanned#26 groups=70 splits=532 refined=384 depth=10 ms=9645
+  PASS unscanned#28 groups=70 splits=381 refined=176 depth=7 ms=8567
+  PASS unscanned#30 groups=70 splits=457 refined=269 depth=10 ms=9410
+  PASS unscanned#31 groups=70 splits=404 refined=208 depth=9 ms=9088
+  PASS unscanned#32 groups=70 splits=252 refined=98 depth=7 ms=7488
+  PASS unscanned#33 groups=70 splits=491 refined=305 depth=10 ms=9377
+  PASS unscanned#34 groups=70 splits=504 refined=288 depth=9 ms=9157
+  PASS unscanned#6 groups=70 splits=509 refined=320 depth=11 ms=9153
+  PASS unscanned#7 groups=70 splits=482 refined=331 depth=10 ms=9554
+Checking L=33 K=51 for 75 functionals
+  PASS angles#1 groups=82 splits=544 refined=317 depth=10 ms=19142
+  PASS angles#2 groups=82 splits=629 refined=391 depth=12 ms=19690
+  PASS broader#11 groups=80 splits=436 refined=386 depth=8 ms=61517
+  PASS broader#14 groups=80 splits=257 refined=111 depth=7 ms=59099
+  PASS broader#15 groups=80 splits=443 refined=1075 depth=9 ms=66653
+  PASS broader#16 groups=80 splits=260 refined=130 depth=7 ms=59851
+  PASS broader#17 groups=80 splits=452 refined=381 depth=9 ms=61861
+  PASS broader#3 groups=80 splits=459 refined=923 depth=9 ms=65874
+  PASS broader#4 groups=80 splits=307 refined=281 depth=7 ms=61617
+  PASS fine#1 groups=82 splits=431 refined=212 depth=10 ms=18886
+  PASS fine#10 groups=82 splits=561 refined=327 depth=11 ms=19854
+  PASS fine#11 groups=82 splits=622 refined=383 depth=12 ms=20654
+  PASS fine#12 groups=82 splits=651 refined=413 depth=11 ms=21825
+  PASS fine#2 groups=82 splits=285 refined=87 depth=7 ms=17198
+  PASS fine#3 groups=82 splits=701 refined=449 depth=11 ms=22064
+  PASS fine#4 groups=82 splits=307 refined=113 depth=8 ms=17712
+  PASS fine#5 groups=82 splits=605 refined=361 depth=13 ms=21320
+  PASS fine#6 groups=82 splits=372 refined=163 depth=9 ms=18295
+  PASS fine#7 groups=82 splits=315 refined=114 depth=9 ms=17439
+  PASS fine#8 groups=82 splits=436 refined=214 depth=9 ms=18931
+  PASS fine#9 groups=82 splits=706 refined=476 depth=11 ms=21707
+  PASS micro#1 groups=82 splits=614 refined=373 depth=11 ms=20368
+  PASS noscan#1 groups=80 splits=479 refined=283 depth=10 ms=26139
+  PASS noscan#10 groups=80 splits=465 refined=224 depth=9 ms=24414
+  PASS noscan#11 groups=80 splits=422 refined=200 depth=9 ms=26238
+  PASS noscan#12 groups=80 splits=716 refined=587 depth=11 ms=31526
+  PASS noscan#13 groups=80 splits=509 refined=267 depth=10 ms=28649
+  PASS noscan#14 groups=80 splits=569 refined=324 depth=10 ms=29837
+  PASS noscan#2 groups=80 splits=248 refined=60 depth=6 ms=22223
+  PASS noscan#3 groups=80 splits=536 refined=303 depth=10 ms=28286
+  PASS noscan#4 groups=80 splits=238 refined=55 depth=8 ms=22528
+  PASS noscan#5 groups=80 splits=382 refined=156 depth=8 ms=25866
+  PASS noscan#6 groups=80 splits=417 refined=199 depth=9 ms=26263
+  PASS noscan#7 groups=80 splits=497 refined=271 depth=10 ms=28419
+  PASS noscan#8 groups=80 splits=649 refined=406 depth=11 ms=31155
+  PASS noscan#9 groups=80 splits=329 refined=118 depth=7 ms=21439
+  PASS precision#3 groups=82 splits=353 refined=149 depth=8 ms=17983
+  PASS precision#4 groups=82 splits=311 refined=110 depth=9 ms=17959
+  PASS precision#7 groups=82 splits=534 refined=304 depth=10 ms=19949
+  PASS precision#8 groups=82 splits=589 refined=345 depth=11 ms=20085
+  PASS projective#1 groups=82 splits=452 refined=229 depth=9 ms=23117
+  PASS projective#2 groups=82 splits=400 refined=181 depth=9 ms=22627
+  PASS refined#10 groups=82 splits=561 refined=327 depth=10 ms=19910
+  PASS refined#14 groups=82 splits=516 refined=280 depth=10 ms=19101
+  PASS refined#6 groups=82 splits=483 refined=257 depth=10 ms=20676
+  PASS sharp#1 groups=82 splits=360 refined=158 depth=9 ms=17865
+  PASS sharp#2 groups=82 splits=268 refined=83 depth=7 ms=16647
+  PASS sharp#3 groups=82 splits=560 refined=317 depth=12 ms=19963
+  PASS sharp#4 groups=82 splits=298 refined=105 depth=8 ms=17091
+  PASS sharp#6 groups=82 splits=384 refined=171 depth=9 ms=18281
+  PASS sharp#7 groups=82 splits=483 refined=264 depth=10 ms=18545
+  PASS sharp#8 groups=82 splits=463 refined=242 depth=10 ms=18875
+  PASS sharp#9 groups=82 splits=674 refined=425 depth=11 ms=21355
+  PASS unscanned#24 groups=80 splits=413 refined=193 depth=8 ms=25935
+  PASS wide2#1 groups=80 splits=354 refined=203 depth=8 ms=54350
+  PASS wide2#11 groups=80 splits=437 refined=593 depth=10 ms=57902
+  PASS wide2#13 groups=80 splits=243 refined=88 depth=6 ms=51837
+  PASS wide2#14 groups=80 splits=317 refined=175 depth=8 ms=53741
+  PASS wide2#15 groups=80 splits=322 refined=330 depth=8 ms=54651
+  PASS wide2#16 groups=80 splits=333 refined=308 depth=9 ms=58373
+  PASS wide2#5 groups=80 splits=386 refined=354 depth=8 ms=56003
+  PASS widen#1 groups=80 splits=504 refined=510 depth=9 ms=59777
+  PASS widen#11 groups=80 splits=479 refined=292 depth=9 ms=33403
+  PASS widen#12 groups=80 splits=598 refined=428 depth=9 ms=35717
+  PASS widen#13 groups=80 splits=504 refined=312 depth=9 ms=33682
+  PASS widen#14 groups=80 splits=523 refined=302 depth=10 ms=34102
+  PASS widen#15 groups=80 splits=549 refined=354 depth=9 ms=35259
+  PASS widen#16 groups=80 splits=443 refined=237 depth=9 ms=32237
+  PASS widen#2 groups=80 splits=564 refined=619 depth=10 ms=59968
+  PASS widen#3 groups=80 splits=506 refined=694 depth=9 ms=59583
+  PASS widen#4 groups=80 splits=429 refined=422 depth=8 ms=57785
+  PASS widen#6 groups=80 splits=226 refined=69 depth=7 ms=52449
+  PASS widen#7 groups=80 splits=281 refined=208 depth=7 ms=54199
+  PASS widen#8 groups=80 splits=262 refined=138 depth=7 ms=53388
+  PASS wider#7 groups=80 splits=535 refined=474 depth=9 ms=58333
+Checking L=37 K=55 for 55 functionals
+  PASS angle9#1 groups=88 splits=562 refined=303 depth=11 ms=26166
+  PASS combined#1 groups=90 splits=491 refined=244 depth=10 ms=27369
+  PASS combined#2 groups=90 splits=561 refined=306 depth=9 ms=27262
+  PASS direction10#1 groups=88 splits=593 refined=338 depth=11 ms=26282
+  PASS direction10#2 groups=88 splits=653 refined=388 depth=11 ms=27066
+  PASS micro#2 groups=88 splits=677 refined=403 depth=11 ms=31135
+  PASS micro#3 groups=88 splits=678 refined=413 depth=11 ms=29016
+  PASS precision#1 groups=88 splits=681 refined=410 depth=12 ms=28849
+  PASS precision#10 groups=88 splits=859 refined=573 depth=12 ms=30694
+  PASS precision#11 groups=88 splits=566 refined=312 depth=11 ms=27961
+  PASS precision#2 groups=88 splits=660 refined=398 depth=12 ms=28936
+  PASS precision#5 groups=88 splits=745 refined=465 depth=12 ms=29504
+  PASS precision#6 groups=88 splits=519 refined=270 depth=10 ms=27504
+  PASS precision#9 groups=88 splits=789 refined=504 depth=12 ms=29400
+  PASS preliminary#1 groups=88 splits=488 refined=238 depth=10 ms=23188
+  PASS preliminary#2 groups=88 splits=530 refined=281 depth=10 ms=23556
+  PASS smaller#1 groups=90 splits=841 refined=737 depth=13 ms=30558
+  PASS smaller#2 groups=90 splits=347 refined=117 depth=9 ms=23708
+  PASS smaller#3 groups=90 splits=830 refined=552 depth=13 ms=28491
+  PASS smaller#4 groups=90 splits=360 refined=131 depth=9 ms=23914
+  PASS smaller#5 groups=90 splits=788 refined=556 depth=13 ms=27270
+  PASS smaller#6 groups=90 splits=852 refined=643 depth=12 ms=28209
+  PASS smaller#7 groups=90 splits=539 refined=285 depth=10 ms=25461
+  PASS smaller#8 groups=90 splits=524 refined=272 depth=10 ms=25845
+  PASS smaller#9 groups=90 splits=607 refined=346 depth=10 ms=25562
+  PASS unrestricted#1 groups=86 splits=557 refined=302 depth=9 ms=36295
+  PASS unrestricted#10 groups=86 splits=970 refined=772 depth=12 ms=44262
+  PASS unrestricted#11 groups=86 splits=531 refined=283 depth=9 ms=37370
+  PASS unrestricted#2 groups=86 splits=313 refined=96 depth=7 ms=32380
+  PASS unrestricted#3 groups=86 splits=549 refined=301 depth=10 ms=36341
+  PASS unrestricted#4 groups=86 splits=303 refined=91 depth=7 ms=33042
+  PASS unrestricted#5 groups=86 splits=396 refined=155 depth=8 ms=34196
+  PASS unrestricted#6 groups=86 splits=449 refined=210 depth=9 ms=35212
+  PASS unrestricted#7 groups=86 splits=398 refined=153 depth=7 ms=33812
+  PASS unrestricted#8 groups=86 splits=458 refined=206 depth=8 ms=34976
+  PASS unrestricted#9 groups=86 splits=997 refined=763 depth=12 ms=44387
+  PASS wide2#10 groups=86 splits=513 refined=855 depth=10 ms=80818
+  PASS wide2#18 groups=86 splits=510 refined=310 depth=8 ms=42611
+  PASS wide2#19 groups=86 splits=596 refined=573 depth=10 ms=45746
+  PASS wide2#2 groups=86 splits=533 refined=384 depth=9 ms=80532
+  PASS wide2#20 groups=86 splits=485 refined=372 depth=9 ms=43310
+  PASS wide2#3 groups=86 splits=540 refined=506 depth=10 ms=81608
+  PASS wide2#4 groups=86 splits=411 refined=383 depth=9 ms=78597
+  PASS wide2#6 groups=86 splits=525 refined=380 depth=9 ms=43640
+  PASS wide2#7 groups=86 splits=454 refined=286 depth=9 ms=43137
+  PASS wide2#8 groups=86 splits=546 refined=413 depth=10 ms=45173
+  PASS wide2#9 groups=86 splits=478 refined=376 depth=9 ms=80172
+  PASS wider#1 groups=86 splits=461 refined=244 depth=8 ms=42216
+  PASS wider#2 groups=86 splits=575 refined=398 depth=9 ms=43852
+  PASS wider#3 groups=86 splits=797 refined=804 depth=10 ms=48297
+  PASS wider#4 groups=86 splits=658 refined=730 depth=10 ms=47018
+  PASS wider#5 groups=86 splits=463 refined=289 depth=10 ms=42236
+  PASS wider#6 groups=86 splits=515 refined=429 depth=9 ms=78769
+  PASS wider#8 groups=86 splits=558 refined=945 depth=10 ms=80993
+  PASS wider#9 groups=86 splits=595 refined=370 depth=9 ms=45307
+Checking L=43 K=63 for 32 functionals
+  PASS closer#1 groups=102 splits=758 refined=468 depth=13 ms=51608
+  PASS closer#10 groups=102 splits=703 refined=408 depth=12 ms=49915
+  PASS closer#11 groups=102 splits=1177 refined=855 depth=13 ms=54937
+  PASS closer#12 groups=102 splits=741 refined=434 depth=12 ms=50908
+  PASS closer#13 groups=102 splits=816 refined=514 depth=12 ms=51278
+  PASS closer#2 groups=102 splits=490 refined=212 depth=9 ms=48715
+  PASS closer#3 groups=102 splits=984 refined=848 depth=14 ms=52716
+  PASS closer#4 groups=102 splits=1145 refined=1264 depth=13 ms=54273
+  PASS closer#5 groups=102 splits=946 refined=653 depth=13 ms=53815
+  PASS closer#6 groups=102 splits=510 refined=225 depth=9 ms=49097
+  PASS closer#7 groups=102 splits=626 refined=337 depth=10 ms=51897
+  PASS closer#8 groups=102 splits=679 refined=381 depth=11 ms=51557
+  PASS closer#9 groups=102 splits=687 refined=401 depth=11 ms=50208
+  PASS nearer#1 groups=102 splits=1301 refined=1027 depth=14 ms=56449
+  PASS ope#1 groups=100 splits=626 refined=335 depth=10 ms=50091
+  PASS ope#2 groups=100 splits=653 refined=359 depth=11 ms=49957
+  PASS ope#3 groups=100 splits=791 refined=509 depth=12 ms=51073
+  PASS ope#4 groups=100 splits=600 refined=303 depth=10 ms=49401
+  PASS plain43#1 groups=98 splits=744 refined=502 depth=11 ms=69904
+  PASS plain43#10 groups=98 splits=568 refined=280 depth=10 ms=66548
+  PASS plain43#11 groups=98 splits=778 refined=463 depth=11 ms=74645
+  PASS plain43#12 groups=98 splits=814 refined=505 depth=11 ms=75291
+  PASS plain43#2 groups=98 splits=414 refined=153 depth=8 ms=65161
+  PASS plain43#3 groups=98 splits=714 refined=420 depth=10 ms=68292
+  PASS plain43#4 groups=98 splits=406 refined=148 depth=9 ms=63778
+  PASS plain43#5 groups=98 splits=512 refined=225 depth=8 ms=65123
+  PASS plain43#6 groups=98 splits=639 refined=353 depth=11 ms=67504
+  PASS plain43#7 groups=98 splits=465 refined=191 depth=8 ms=64253
+  PASS plain43#8 groups=98 splits=682 refined=393 depth=10 ms=68698
+  PASS plain43#9 groups=98 splits=577 refined=276 depth=9 ms=66712
+  PASS smaller#10 groups=102 splits=784 refined=495 depth=11 ms=54858
+  PASS smaller#11 groups=102 splits=887 refined=586 depth=12 ms=51907
+Checking L=49 K=69 for 5 functionals
+  PASS epsilon49#1 groups=111 splits=833 refined=492 depth=12 ms=94954
+  PASS epsilon49#2 groups=111 splits=760 refined=425 depth=11 ms=91764
+  PASS ratio49#1 groups=111 splits=809 refined=480 depth=12 ms=90622
+  PASS refined49#1 groups=111 splits=835 refined=530 depth=13 ms=100115
+  PASS refined49#2 groups=111 splits=472 refined=161 depth=8 ms=91046
+Pure sigma rows exclude e <= 0.85 in 32 cells
+Printed rational constants OK
+Upper bound on antipodal difference [-0.0278152370423266237174281996448087979020681367 +/- 4.54e-47]
+Lower bound on orthogonal derivative [1.637632272423005036976716946567526521419277141 +/- 5.51e-46]
+PASS Coupling 17 groups 18 splits 1 refined
+PASS Absent 46 groups 32 splits 3 refined
+MULTIPLICITY VERIFIED in 6455 ms
+Affine lower bound cut#1 [-12586084187230, -61361787226849, 70368744177664, -16760016718295, -250414426]
+Extra PASS cut#1 L 37 K 55 groups 84
+Affine lower bound cut#2 [-61617385712810, -49596171237756, -27646651932437, 70368744177664, 2241810764]
+Extra PASS cut#2 L 43 K 63 groups 96
+Affine lower bound cut#3 [-39036201520920, 32295940657365, 18106513293174, -70368744177664, 19137400811]
+Extra PASS cut#3 L 43 K 63 groups 96
+Extra PASS stress#1 L 43 K 63 groups 100
+Affine lower bound cut#4 [-3126467874189, -43702690200669, 70368744177664, -30562662840875, 882312521]
+Extra PASS cut#4 L 49 K 69 groups 105
+Affine lower bound cut#5 [-21153508018715, 17183968901243, -55836326702548, 3882557976437, 70368744177664]
+Extra PASS cut#5 L 49 K 69 groups 105
+Affine lower bound cut#6 [-19250673228725, -61376372868959, 70368744177664, 17796765408, -275838418]
+Extra PASS cut#6 L 49 K 69 groups 105
+Affine lower bound cut#7 [-18156185268214, -20159409043770, 59856327596215, -1248182071582, -70368744177664]
+Extra PASS cut#7 L 49 K 69 groups 105
+Affine lower bound cut#8 [-19568099351785, 61422525140658, -70368744177664, -102973496557, -3927322960]
+Extra PASS cut#8 L 49 K 69 groups 105
+Affine lower bound cut#9 [-7015779190161, 43699445787025, -70368744177664, 30554821436492, -60448454]
+Extra PASS cut#9 L 49 K 69 groups 105
+WARD VERIFIED c_T/c_B > 946537/1000000
+Reference point inside half-spaces
+Rational elimination and conic witnesses 12 edges OK
+planes 9 vertices 50 projected 12
+relative area <= 0.26254001
+s in 0.51814722000 0.51815110500
+e in 1.41260558000 1.41264568000
+r in 1.45683600000 1.45693300000
+u in 0.90381970603 0.90385382110
+e - 9 s in -3.25072239682 -3.25071134810
+s - 0.156 e + 0.028 r in 0.33857219077 0.33857264216
+a in 1.05184295094 1.05186280189
+PROJECTED ENCLOSURE VERIFIED full
+PASS window#1 even 4 6 683/100 squared-weight >= 0.0000000337734 groups 66 open
+PASS window#2 even 8 361/40 4519/500 squared-weight >= 0.00000000835797 groups 66 open
+PASS window#3 even 10 1378/125 5521/500 squared-weight >= 0.000000000724706 groups 66 open
+PASS window#4 even 12 1628/125 261/20 squared-weight >= 0.0000000000297788 groups 66 open
+PASS window#5 even 14 751/50 3763/250 squared-weight >= 0.0000000000157433 groups 66 open
+PASS window#6 even 16 1701/100 683/40 squared-weight >= 0.000000000000408432 groups 66 open
+PASS window#7 odd 4 152/25 6149/1000 squared-weight >= 0.000000490045 groups 66 open
+PASS window#8 odd 6 1599/200 4083/500 squared-weight >= 0.00000342486 groups 66 open
+PASS window#9 odd 7 433/50 883/100 squared-weight >= 0.000000952158 groups 66 open
+PASS window#10 odd 8 499/50 10143/1000 squared-weight >= 0.0000000170339 groups 66 open
+PASS window#11 odd 9 529/50 1097/100 squared-weight >= 0.00000000473050 groups 66 open
+PASS window#12 odd 10 47/4 247/20 squared-weight >= 0.0000000110871 groups 66 open
+PASS window#13 odd 11 25/2 1313/100 squared-weight >= 0.00000000231425 groups 66 open
+PASS window#14 odd 12 68/5 29/2 squared-weight >= 0.000000000646873 groups 66 open
+PASS window#15 odd 13 29/2 303/20 squared-weight >= 0.000000000288496 groups 66 open
+PASS window#16 odd 14 311/20 33/2 squared-weight >= 0.000000000126089 groups 66 open
+PASS window#17 even 0 3789/1000 387/100 squared-weight >= 0.0000416744 groups 75 open
+PASS window#18 even 0 13/2 193/25 squared-weight >= 0.0000000000549150 groups 75 open
+PASS window#19 even 2 1083/200 561/100 squared-weight >= 0.0000129115 groups 75 open
+PASS window#20 even 2 129/20 773/100 squared-weight >= 0.000000000617665 groups 75 open
+PASS window#21 even 4 5017/1000 10057/2000 squared-weight >= 0.00000254643 groups 75 open
+PASS window#22 even 4 719/100 761/100 squared-weight >= 0.0000130459 groups 75 open
+PASS window#23 even 6 878/125 7033/1000 squared-weight >= 0.000000364462 groups 75 open
+PASS window#24 odd 0 253/50 138/25 squared-weight >= 0.000000120336 groups 75 open
+PASS window#25 odd 2 4163/1000 2099/500 squared-weight >= 0.00000676037 groups 75 open
+PASS window#26 odd 2 162/25 15/2 squared-weight >= 0.0000000108338 groups 75 open
+PASS window#27 odd 3 2309/500 4657/1000 squared-weight >= 0.000000192267 groups 75 open
+PASS window#28 odd 5 333/50 169/25 squared-weight >= 0.000000343783 groups 75 open
+PASS window#29 even 0 3 13/4 squared-weight <= 0.00899955 groups 68 cap
+PASS window#30 even 0 3 7/2 squared-weight <= 0.0249999 groups 68 cap
+PASS window#31 even 2 3 3001/1000 squared-weight <= 2.39300 groups 68 cap
+PASS window#32 even 2 3 301/100 squared-weight <= 2.39300 groups 68 cap
+PASS window#33 even 2 3 31/10 squared-weight <= 2.39518 groups 68 cap
+PASS window#34 even 2 301/100 4 squared-weight <= 0.00849017 groups 68 cap
+PASS window#35 even 2 31/10 9/2 squared-weight <= 0.00399944 groups 68 cap
+PASS window#36 even 2 31/10 19/4 squared-weight <= 0.00948290 groups 68 cap
+PASS window#37 even 2 31/10 5 squared-weight <= 0.0382743 groups 68 cap
+PASS window#38 odd 0 3 4 squared-weight <= 0.000289914 groups 68 cap
+PASS window#39 odd 0 3 9/2 squared-weight <= 0.000369992 groups 68 cap
+PASS window#40 even 2 3 30001/10000 squared-weight >= 2.11003 groups 74 initial
+PASS window#41 even 2 3 15001/5000 squared-weight >= 2.24000 groups 74 initial
+PASS window#42 even 2 3 6001/2000 squared-weight >= 2.33000 groups 74 initial
+PASS window#43 even 2 3 3001/1000 squared-weight >= 2.36500 groups 74 initial
+PASS window#44 even 2 3 601/200 squared-weight >= 2.38600 groups 74 initial
+PASS window#45 even 2 3 301/100 squared-weight >= 2.38800 groups 74 initial
+PASS window#46 even 2 3 31/10 squared-weight >= 2.39000 groups 74 initial
+PASS window#47 even 2 3 3001/1000 squared-weight <= 0.000130614 groups 68 orth
+PASS window#48 even 2 3 301/100 squared-weight <= 0.000139988 groups 68 orth
+PASS window#49 even 2 3 31/10 squared-weight <= 0.000168931 groups 68 orth
+PASS window#50 even 2 3 7/2 squared-weight <= 0.000235717 groups 68 orth
+PASS window#51 even 2 3 4 squared-weight <= 0.000565665 groups 68 orth
+PASS window#52 even 2 3 9/2 squared-weight <= 0.00120111 groups 68 orth
+PASS window#53 even 0 3803/1000 482/125 squared-weight >= 0.000168541 groups 103 open
+PASS window#54 even 2 547/100 5551/1000 squared-weight >= 0.000150825 groups 103 open
+PASS window#55 even 4 251/50 201/40 squared-weight >= 0.00000382926 groups 103 open
+PASS window#56 odd 0 1037/200 2701/500 squared-weight >= 0.0000000569565 groups 103 open
+WINDOWS VERIFIED 56
+VERIFIED 572 functionals; 198 projective wedges; 2454345 ms

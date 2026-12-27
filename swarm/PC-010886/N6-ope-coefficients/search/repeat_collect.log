@@ -1,0 +1,150 @@
+collect 47 6 ['narrow12a_0', 'narrow12b_1', 'narrow12c_2', 'ngnarrow12a_1', 'ngnarrow12b_3', 'ngnarrow12c_2']
+tables 47 340.57
+low narrow12b_1 L 47 seconds 35.87
+low narrow12a_0 L 47 seconds 36.34
+low narrow12c_2 L 47 seconds 37.63
+low ngnarrow12a_1 L 47 seconds 19.43
+low ngnarrow12c_2 L 47 seconds 19.7
+low ngnarrow12b_3 L 47 seconds 23.31
+done 47 402.74
+collect 43 15 ['narrow11a_2', 'narrow11b_1', 'narrow11b_3', 'narrow11c_0', 'left11_0', 'bottom11_0', 'floor11_0', 'ngnarrow11a_0', 'ngnarrow11a_1', 'ngnarrow11a_2', 'ngnarrow11a_3', 'nglines11a_0', 'nglines11a_1', 'nglines11a_2', 'nglines11a_3']
+tables 43 198.71
+low narrow11b_1 L 43 seconds 23.77
+low narrow11a_2 L 43 seconds 23.88
+low narrow11b_3 L 43 seconds 24.07
+low narrow11c_0 L 43 seconds 18.69
+low bottom11_0 L 43 seconds 18.41
+low left11_0 L 43 seconds 19.24
+low floor11_0 L 43 seconds 18.86
+low ngnarrow11a_0 L 43 seconds 19.97
+low ngnarrow11a_1 L 43 seconds 19.98
+low ngnarrow11a_3 L 43 seconds 18.43
+low nglines11a_0 L 43 seconds 18.28
+low ngnarrow11a_2 L 43 seconds 20.13
+low nglines11a_1 L 43 seconds 11.32
+low nglines11a_3 L 43 seconds 12.58
+low nglines11a_2 L 43 seconds 15.25
+done 43 296.68
+collect 41 7 ['narrow10a_1', 'narrow10a_2', 'lines10a_0', 'narrow10b_1', 'narrow10b_2', 'narrow10b_3', 'narrow10c_0']
+tables 41 115.56
+low narrow10a_1 L 41 seconds 19.85
+low narrow10a_2 L 41 seconds 19.88
+low lines10a_0 L 41 seconds 19.9
+low narrow10b_1 L 41 seconds 12.68
+low narrow10b_2 L 41 seconds 14.99
+low narrow10b_3 L 41 seconds 14.99
+low narrow10c_0 L 41 seconds 9.43
+done 41 158.79
+collect 39 15 ['lines9a_0', 'lines9a_1', 'narrow9a_1', 'narrow9a_2', 'narrow9a_3', 'lines9b_0', 'lines9b_1', 'ngnarrow9b_0', 'ngnarrow9b_1', 'ngnarrow9b_2', 'ngnarrow9b_3', 'nglines10a_0', 'nglines10a_1', 'nglines10a_2', 'nglines10a_3']
+tables 39 98.74
+low lines9a_1 L 39 seconds 11.36
+low narrow9a_1 L 39 seconds 11.58
+low lines9a_0 L 39 seconds 12.98
+low lines9b_0 L 39 seconds 7.91
+low narrow9a_2 L 39 seconds 10.19
+low narrow9a_3 L 39 seconds 11.97
+low lines9b_1 L 39 seconds 8.65
+low ngnarrow9b_0 L 39 seconds 9.41
+low ngnarrow9b_1 L 39 seconds 10.9
+low ngnarrow9b_2 L 39 seconds 9.65
+low ngnarrow9b_3 L 39 seconds 9.4
+low nglines10a_0 L 39 seconds 11.93
+low nglines10a_1 L 39 seconds 9.86
+low nglines10a_2 L 39 seconds 12.37
+low nglines10a_3 L 39 seconds 8.97
+done 39 155.23
+collect 37 13 ['angle8b_0', 'lines8a_0', 'lines8a_1', 'narrow8a_0', 'narrow8a_1', 'nglines9a_0', 'nglines9a_1', 'nglines9a_2', 'nglines9a_3', 'ngnarrow9a_0', 'ngnarrow9a_1', 'ngnarrow9a_2', 'ngnarrow9a_3']
+tables 37 73.65
+low angle8b_0 L 37 seconds 9.04
+low lines8a_1 L 37 seconds 13.32
+low lines8a_0 L 37 seconds 13.62
+low narrow8a_0 L 37 seconds 8.25
+low narrow8a_1 L 37 seconds 9.63
+low nglines9a_0 L 37 seconds 9.43
+low nglines9a_1 L 37 seconds 8.43
+low nglines9a_2 L 37 seconds 7.53
+low nglines9a_3 L 37 seconds 7.85
+low ngnarrow9a_0 L 37 seconds 9.3
+low ngnarrow9a_1 L 37 seconds 9.76
+low ngnarrow9a_2 L 37 seconds 9.79
+low ngnarrow9a_3 L 37 seconds 9.7
+done 37 119.69
+collect 35 15 ['ope7u_slo', 'ope7u_sup', 'ope7u_elo', 'ope7u_eup', 'planes7v_0', 'planes7v_1', 'planes7v_2', 'narrow8a_2', 'narrow8a_3', 'ward8b_clo', 'ward8b_cup', 'ngnarrow8a_0', 'ngnarrow8a_1', 'ngnarrow8a_2', 'ngnarrow8a_3']
+tables 35 60.74
+low ope7u_slo L 35 seconds 6.91
+low ope7u_elo L 35 seconds 6.98
+low ope7u_sup L 35 seconds 7.03
+low ope7u_eup L 35 seconds 4.85
+low planes7v_0 L 35 seconds 4.91
+low planes7v_1 L 35 seconds 4.95
+low planes7v_2 L 35 seconds 4.96
+low narrow8a_2 L 35 seconds 4.92
+low narrow8a_3 L 35 seconds 4.88
+low ward8b_clo L 35 seconds 4.9
+low ward8b_cup L 35 seconds 4.89
+low ngnarrow8a_0 L 35 seconds 5.49
+low ngnarrow8a_1 L 35 seconds 5.5
+low ngnarrow8a_3 L 35 seconds 4.84
+low ngnarrow8a_2 L 35 seconds 5.5
+done 35 88.7
+collect 33 5 ['planes7v_3', 'ngope7v_slo', 'ngope7v_sup', 'ngope7v_elo', 'ngope7v_eup']
+tables 33 28.92
+low ngope7v_slo L 33 seconds 4.91
+low ngope7v_sup L 33 seconds 4.95
+low planes7v_3 L 33 seconds 5.14
+low ngope7v_elo L 33 seconds 3.85
+low ngope7v_eup L 33 seconds 3.82
+done 33 38.35
+collect 27 1 ['op6b_elo']
+tables 27 9.59
+low op6b_elo L 27 seconds 2.37
+done 27 12.43
+collect 25 11 ['op5C_slo', 'op5C_sup', 'op5C_elo', 'op5C_eup', 'op6b_slo', 'op6b_sup', 'op6b_eup', 'ngope6_slo', 'ngope6_sup', 'ngope6_elo', 'ngope6_eup']
+tables 25 6.43
+low op5C_elo L 25 seconds 1.81
+low op5C_sup L 25 seconds 1.81
+low op5C_slo L 25 seconds 1.81
+low op6b_slo L 25 seconds 1.33
+low op6b_sup L 25 seconds 1.33
+low op5C_eup L 25 seconds 1.36
+low op6b_eup L 25 seconds 1.33
+low ngope6_slo L 25 seconds 1.56
+low ngope6_sup L 25 seconds 1.58
+low ngope6_eup L 25 seconds 1.33
+low ngope6_elo L 25 seconds 1.58
+done 25 12.95
+collect 21 4 ['op5_slo', 'op5_sup', 'op5_elo', 'op5_eup']
+tables 21 2.67
+low op5_sup L 21 seconds 1.03
+low op5_elo L 21 seconds 1.03
+low op5_slo L 21 seconds 1.04
+low op5_eup L 21 seconds 0.7
+done 21 4.82
+collect 19 6 ['op4b_elo', 'op4b_eup', 'ngope5_slo', 'ngope5_sup', 'ngope5_elo', 'ngope5_eup']
+tables 19 1.68
+low ngope5_slo L 19 seconds 0.72
+low op4b_eup L 19 seconds 0.76
+low op4b_elo L 19 seconds 0.77
+low ngope5_sup L 19 seconds 0.54
+low ngope5_elo L 19 seconds 0.65
+low ngope5_eup L 19 seconds 0.65
+done 19 3.53
+collect 17 4 ['op4_elo', 'op4_eup', 'ngope4_elo', 'ngope4_eup']
+tables 17 1.02
+low ngope4_elo L 17 seconds 0.53
+low op4_elo L 17 seconds 0.55
+low op4_eup L 17 seconds 0.56
+low ngope4_eup L 17 seconds 0.36
+done 17 2.29
+collect 13 4 ['r3opes_elo', 'r3opes_eup', 'ngopes_elo', 'ngopes_eup']
+tables 13 0.63
+low ngopes_elo L 13 seconds 0.42
+low r3opes_eup L 13 seconds 0.43
+low r3opes_elo L 13 seconds 0.43
+low ngopes_eup L 13 seconds 0.31
+done 13 1.77
+collect 11 2 ['_elo', '_eup']
+tables 11 0.32
+low _elo L 11 seconds 0.3
+low _eup L 11 seconds 0.3
+done 11 1.03

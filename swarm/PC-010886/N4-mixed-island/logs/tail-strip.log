@@ -1,0 +1,44 @@
+Homogeneous identities, ranges, subdivision, rejection tests OK
+Checking 19 32 24 rows
+PASS extension/strip#3 controls 600 splits 4 depth 3 s 0.332
+PASS extension/strip#4 controls 600 splits 2 depth 2 s 0.161
+PASS extension/strip#5 controls 600 splits 0 depth 0 s 0.145
+PASS extension/strip#6 controls 600 splits 0 depth 0 s 0.149
+PASS extension/strip#8 controls 600 splits 0 depth 0 s 0.15
+PASS extension/strip#13 controls 600 splits 0 depth 0 s 0.148
+PASS extension/strip#14 controls 600 splits 1 depth 1 s 0.151
+PASS extension/strip#15 controls 600 splits 1 depth 1 s 0.149
+PASS extension/strip#16 controls 600 splits 3 depth 3 s 0.161
+PASS extension/strip#17 controls 600 splits 0 depth 0 s 0.15
+PASS extension/strip#18 controls 600 splits 3 depth 2 s 0.164
+PASS extension/strip#19 controls 600 splits 2 depth 2 s 0.155
+PASS extension/strip#20 controls 600 splits 0 depth 0 s 0.151
+PASS extension/strip#21 controls 600 splits 4 depth 3 s 0.162
+PASS extension/strip#22 controls 600 splits 0 depth 0 s 0.149
+PASS extension/strip#23 controls 600 splits 22 depth 12 s 0.242
+PASS extension/strip#24 controls 600 splits 1 depth 1 s 0.153
+PASS extension/strip#25 controls 600 splits 0 depth 0 s 0.148
+PASS extension/strip#32 controls 600 splits 1 depth 1 s 0.154
+PASS extension/strip#35 controls 600 splits 0 depth 0 s 0.151
+PASS extension/strip#36 controls 600 splits 1 depth 1 s 0.155
+PASS extension/strip#37 controls 600 splits 3 depth 2 s 0.166
+PASS extension/strip#38 controls 600 splits 0 depth 0 s 0.151
+PASS extension/strip#39 controls 600 splits 3 depth 2 s 0.164
+Checking 17 32 10 rows
+PASS extension/strip#7 controls 486 splits 0 depth 0 s 0.183
+PASS extension/strip#9 controls 486 splits 0 depth 0 s 0.1
+PASS extension/strip#10 controls 486 splits 1 depth 1 s 0.102
+PASS extension/strip#12 controls 486 splits 4 depth 3 s 0.115
+PASS extension/strip#26 controls 486 splits 0 depth 0 s 0.101
+PASS extension/strip#28 controls 486 splits 0 depth 0 s 0.101
+PASS extension/strip#29 controls 486 splits 0 depth 0 s 0.099
+PASS extension/strip#31 controls 486 splits 0 depth 0 s 0.101
+PASS extension/strip#33 controls 486 splits 0 depth 0 s 0.102
+PASS extension/strip#34 controls 486 splits 0 depth 0 s 0.1
+Checking 15 28 5 rows
+PASS extension/strip#1 controls 384 splits 0 depth 0 s 0.111
+PASS extension/strip#2 controls 384 splits 0 depth 0 s 0.065
+PASS extension/strip#11 controls 384 splits 4 depth 3 s 0.077
+PASS extension/strip#27 controls 384 splits 0 depth 0 s 0.064
+PASS extension/strip#30 controls 384 splits 5 depth 4 s 0.081
+INTEGER TAIL AUDIT PASSED 39 rows 21180 controls 65 splits max depth 12 5.473 s

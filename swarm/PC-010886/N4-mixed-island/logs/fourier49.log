@@ -1,0 +1,13 @@
+Coordinate substitution audit 49 69 [0, 1, 2, 23, 67]
+PASS sigma ell 0 Delta 13/25 d 9/10 N 68 both orders 2415 Fourier coefficients 1300 moments 2538 ms
+PASS epsilon ell 0 Delta 7/5 d 0 N 68 both orders 2415 Fourier coefficients 650 moments 1039 ms
+PASS odd ell 0 Delta 3 d 9/10 N 68 both orders 2415 Fourier coefficients 1300 moments 1678 ms
+PASS even ell 0 Delta 10/3 d 0 N 68 both orders 2415 Fourier coefficients 650 moments 1036 ms
+PASS sigma ell 0 Delta 1/2 d 1/2 N 68 both orders 2415 Fourier coefficients 1300 moments 624 ms
+PASS odd ell 1 Delta 2001/1000 d 9/10 N 66 both orders 2345 Fourier coefficients 1300 moments 3051 ms
+PASS odd ell 2 Delta 3001/1000 d 9/10 N 65 both orders 2343 Fourier coefficients 1300 moments 3000 ms
+PASS even ell 2 Delta 14/3 d 0 N 65 both orders 2343 Fourier coefficients 650 moments 930 ms
+PASS even ell 2 Delta 3 d 0 N 65 both orders 2343 Fourier coefficients 650 moments 558 ms
+PASS odd ell 23 Delta 24001/1000 d 9/10 N 44 both orders 2070 Fourier coefficients 1300 moments 2243 ms
+PASS odd ell 67 Delta 68001/1000 d 9/10 N 1 both orders 137 Fourier coefficients 1300 moments 290 ms
+FOURIER AUDIT PASSED 49 69 11700 moments 17029 ms

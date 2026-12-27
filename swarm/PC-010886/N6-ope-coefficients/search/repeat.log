@@ -1,0 +1,9 @@
+slo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (7, 0.005871698117185232, np.float64(0.0058716981170928734))
+passed slo [29, 8, 336, 0] secs 0.12
+sup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (10, 0.0008690397807100175, np.float64(0.0008690397806090401))
+passed sup [25, 24, 336, 0] secs 0.061
+elo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (14, 0.0006204817521714894, np.float64(0.0006204817437898697))
+passed elo [159, 24, 5264, 0] secs 6.153
+eup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (14, 0.0006579327383203397, np.float64(0.0006128393806530408))
+passed eup [123, 32, 5264, 0] secs 5.122
+ALL PASS

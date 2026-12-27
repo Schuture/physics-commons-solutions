@@ -1,0 +1,357 @@
+RUN relaxed_project.py --workers 8
+COVER outer.json 61 tiles 18 strips
+COVER no epsilon 8 single-correlator tiles
+COVER frame1.json 14 tiles 9 strips
+COVER strips.json 3 tiles 4 strips
+EXTRA reduce3 0 (7, 2)
+EXTRA reduce3 1 (7, 2)
+EXTRA reduce3 2 (5, 2)
+EXTRA reduce3 3 (7, 2)
+EXTRA reduce3 4 (5, 2)
+EXTRA reduce3 5 (5, 2)
+EXTRA reduce3 6 (5, 2)
+COVER reduce3 22 single 7 mixed 16 strips
+EXTRA elo (3, 6)
+EXTRA eup (3, 16)
+EXTRA reduce4 0 (5, 2)
+EXTRA reduce4 1 (5, 2)
+EXTRA reduce4 2 (5, 2)
+EXTRA reduce4 3 (7, 8)
+EXTRA reduce4 4 (5, 2)
+COVER reduce4 36 single 5 mixed 15 strips
+EXTRA elo (3, 4)
+EXTRA eup (3, 14)
+EXTRA edge 0 (5, 8)
+EXTRA edge 1 (3, 10)
+COVER edge 36 single 2 mixed 11 strips
+EXTRA elo (5, 12)
+EXTRA eup (3, 14)
+EXTRA final 0 (5, 10)
+EXTRA final 1 (1, 10)
+COVER final 36 single 2 mixed 9 strips
+EXTRA elo (5, 10)
+EXTRA eup (5, 14)
+EXTRA reduce3 0 (7, 4, 1)
+EXTRA reduce3 1 (3, 4, 1)
+EXTRA reduce3 2 (3, 2, 1)
+EXTRA reduce3 3 (3, 4, 1)
+EXTRA reduce3 4 (5, 2, 1)
+EXTRA reduce3 5 (7, 2, 1)
+EXTRA reduce3 6 (7, 2, 1)
+COVER reduce3 22 single 7 mixed 16 strips
+EXTRA elo (3, 2, 1)
+EXTRA eup (3, 4, 1)
+EXTRA reduce4 0 (1, 2, 1)
+EXTRA reduce4 1 (5, 4, 1)
+EXTRA reduce4 2 (5, 4, 1)
+EXTRA reduce4 3 (5, 4, 1)
+EXTRA reduce4 4 (5, 2, 1)
+COVER reduce4 36 single 5 mixed 15 strips
+EXTRA elo (3, 4, 1)
+EXTRA eup (3, 6, 1)
+EXTRA edge 0 (1, 4, 1)
+COVER edge 36 single 1 mixed 11 strips
+EXTRA elo (5, 4, 1)
+EXTRA eup (3, 6, 1)
+EXTRA final 0 (1, 4, 1)
+EXTRA final 1 (5, 6, 1)
+COVER final 36 single 2 mixed 10 strips
+EXTRA elo (5, 4, 1)
+EXTRA eup (3, 4, 1)
+PASS orders (13, 20, 0, 20, 0) rows 61 seconds 3.6
+PASS orders (17, 22, 22, 20, 20) rows 18 seconds 11.1
+PASS orders (17, 24, 0, 24, 0) rows 2 seconds 1.1
+PASS orders (19, 24, 24, 22, 22) rows 14 seconds 19.0
+PASS orders (19, 28, 0, 28, 0) rows 14 seconds 3.8
+PASS orders (21, 26, 26, 24, 24) rows 8 seconds 28.8
+PASS orders (23, 28, 28, 26, 26) rows 7 seconds 40.4
+PASS orders (23, 30, 0, 30, 0) rows 10 seconds 6.5
+PASS orders (23, 32, 0, 32, 0) rows 58 seconds 18.1
+PASS 405 obligations 192 distinct rows counts [6342, 17360, 35636, 19069] seconds 132.7
+PASS A joint bounds from 118_slo 161_sup 162_elo 163_eup
+dimensions 0.518 0.518225 1.40945 1.4139
+1.0515074 < lambda_sse < 1.0529981     1.527024 < lambda_eee < 1.535487
+PASS B joint bounds from 117_slo 161_elo 162_eup 77_sup
+dimensions 0.51795 0.518225 1.40945 1.4139
+1.0515074 < lambda_sse < 1.0532961     1.526036 < lambda_eee < 1.541953
+OK relaxed_project.py seconds 171.12
+RUN fourier.py
+PASS 0 spin 0 through 18, energy and spin tails, leaves 61
+PASS 1 spin 0 through 18, energy and spin tails, leaves 80
+PASS 2 spin 0 through 18, energy and spin tails, leaves 76
+PASS 3 spin 0 through 18, energy and spin tails, leaves 74
+PASS 4 spin 0 through 18, energy and spin tails, leaves 69
+PASS 5 spin 0 through 18, energy and spin tails, leaves 78
+PASS 6 spin 0 through 18, energy and spin tails, leaves 79
+PASS 7 spin 0 through 18, energy and spin tails, leaves 80
+PASS 8 spin 0 through 18, energy and spin tails, leaves 73
+PASS 9 spin 0 through 18, energy and spin tails, leaves 76
+PASS 10 spin 0 through 18, energy and spin tails, leaves 85
+PASS 11 spin 0 through 18, energy and spin tails, leaves 58
+PASS 12 spin 0 through 18, energy and spin tails, leaves 73
+PASS 13 spin 0 through 18, energy and spin tails, leaves 85
+PASS 14 spin 0 through 18, energy and spin tails, leaves 65
+PASS 15 spin 0 through 18, energy and spin tails, leaves 62
+PASS 16 spin 0 through 18, energy and spin tails, leaves 81
+PASS 17 spin 0 through 18, energy and spin tails, leaves 76
+PASS 18 spin 0 through 18, energy and spin tails, leaves 59
+PASS 19 spin 0 through 18, energy and spin tails, leaves 79
+PASS 20 spin 0 through 18, energy and spin tails, leaves 63
+PASS 21 spin 0 through 18, energy and spin tails, leaves 47
+PASS 22 spin 0 through 18, energy and spin tails, leaves 77
+PASS 23 spin 0 through 18, energy and spin tails, leaves 78
+PASS 24 spin 0 through 18, energy and spin tails, leaves 77
+PASS 25 spin 0 through 18, energy and spin tails, leaves 59
+PASS 26 spin 0 through 18, energy and spin tails, leaves 59
+PASS 27 spin 0 through 18, energy and spin tails, leaves 52
+PASS 28 spin 0 through 18, energy and spin tails, leaves 53
+PASS 29 spin 0 through 18, energy and spin tails, leaves 74
+PASS 30 spin 0 through 18, energy and spin tails, leaves 84
+PASS 31 spin 0 through 18, energy and spin tails, leaves 76
+PASS 32 spin 0 through 18, energy and spin tails, leaves 74
+PASS 33 spin 0 through 18, energy and spin tails, leaves 82
+PASS 34 spin 0 through 18, energy and spin tails, leaves 81
+PASS 35 spin 0 through 18, energy and spin tails, leaves 79
+PASS 36 spin 0 through 18, energy and spin tails, leaves 81
+PASS 37 spin 0 through 18, energy and spin tails, leaves 78
+PASS 38 spin 0 through 18, energy and spin tails, leaves 81
+PASS 39 spin 0 through 18, energy and spin tails, leaves 81
+PASS 40 spin 0 through 18, energy and spin tails, leaves 76
+PASS 41 spin 0 through 18, energy and spin tails, leaves 78
+PASS 42 spin 0 through 18, energy and spin tails, leaves 84
+PASS 43 spin 0 through 18, energy and spin tails, leaves 73
+PASS 44 spin 0 through 18, energy and spin tails, leaves 81
+PASS 45 spin 0 through 18, energy and spin tails, leaves 78
+PASS 46 spin 0 through 18, energy and spin tails, leaves 86
+PASS 47 spin 0 through 18, energy and spin tails, leaves 74
+PASS 48 spin 0 through 18, energy and spin tails, leaves 56
+PASS 49 spin 0 through 18, energy and spin tails, leaves 72
+PASS 50 spin 0 through 18, energy and spin tails, leaves 73
+PASS 51 spin 0 through 18, energy and spin tails, leaves 74
+PASS 52 spin 0 through 18, energy and spin tails, leaves 86
+PASS 53 spin 0 through 18, energy and spin tails, leaves 59
+PASS 54 spin 0 through 18, energy and spin tails, leaves 79
+PASS 55 spin 0 through 18, energy and spin tails, leaves 82
+PASS 56 spin 0 through 18, energy and spin tails, leaves 75
+PASS 57 spin 0 through 18, energy and spin tails, leaves 74
+PASS 58 spin 0 through 18, energy and spin tails, leaves 80
+PASS 59 spin 0 through 18, energy and spin tails, leaves 79
+PASS 60 spin 0 through 18, energy and spin tails, leaves 81
+PASS covering 61 tiles, grid shape (18, 23) including the no-scalar case
+PASS dimensions in [0.5095,0.526] x [1.26,1.48]
+PASS state tests slo 35 leaves
+PASS isolated signs slo (196, 1156)
+PASS state tests sup 39 leaves
+PASS isolated signs sup (196, 1156)
+PASS state tests elo 120 leaves
+PASS isolated signs elo (196, 1156)
+PASS state tests eup 127 leaves
+PASS isolated signs eup (196, 1156)
+PASS endpoints in thousandths 963 1197 395 2820
+PASS .963 < lambda_sse < 1.197 and .395 < lambda_eee < 2.82
+PASS full proof from 0.5005 through 1.1, seconds 21.87
+OK fourier.py seconds 22.0
+RUN five.py
+PASS 0 even spin-two continuum from 5, leaves 65
+PASS 1 even spin-two continuum from 5, leaves 83
+PASS 2 even spin-two continuum from 5, leaves 63
+PASS 3 even spin-two continuum from 5, leaves 73
+PASS 4 even spin-two continuum from 5, leaves 68
+PASS 5 even spin-two continuum from 5, leaves 74
+PASS 6 even spin-two continuum from 5, leaves 86
+PASS 7 even spin-two continuum from 5, leaves 81
+PASS 8 even spin-two continuum from 5, leaves 79
+PASS 9 even spin-two continuum from 5, leaves 77
+PASS 10 even spin-two continuum from 5, leaves 89
+PASS 11 even spin-two continuum from 5, leaves 56
+PASS 12 even spin-two continuum from 5, leaves 85
+PASS 13 even spin-two continuum from 5, leaves 84
+PASS 14 even spin-two continuum from 5, leaves 69
+PASS 15 even spin-two continuum from 5, leaves 62
+PASS 16 even spin-two continuum from 5, leaves 86
+PASS 17 even spin-two continuum from 5, leaves 76
+PASS 18 even spin-two continuum from 5, leaves 60
+PASS 19 even spin-two continuum from 5, leaves 82
+PASS 20 even spin-two continuum from 5, leaves 65
+PASS 21 even spin-two continuum from 5, leaves 48
+PASS 22 even spin-two continuum from 5, leaves 85
+PASS 23 even spin-two continuum from 5, leaves 87
+PASS 24 even spin-two continuum from 5, leaves 85
+PASS 25 even spin-two continuum from 5, leaves 62
+PASS 26 even spin-two continuum from 5, leaves 58
+PASS 27 even spin-two continuum from 5, leaves 54
+PASS 28 even spin-two continuum from 5, leaves 54
+PASS 29 even spin-two continuum from 5, leaves 61
+PASS 30 even spin-two continuum from 5, leaves 89
+PASS 31 even spin-two continuum from 5, leaves 84
+PASS 32 even spin-two continuum from 5, leaves 77
+PASS 33 even spin-two continuum from 5, leaves 71
+PASS 34 even spin-two continuum from 5, leaves 68
+PASS 35 even spin-two continuum from 5, leaves 68
+PASS 36 even spin-two continuum from 5, leaves 75
+PASS 37 even spin-two continuum from 5, leaves 79
+PASS 38 even spin-two continuum from 5, leaves 86
+PASS 39 even spin-two continuum from 5, leaves 74
+PASS 40 even spin-two continuum from 5, leaves 79
+PASS 41 even spin-two continuum from 5, leaves 68
+PASS 42 even spin-two continuum from 5, leaves 73
+PASS 43 even spin-two continuum from 5, leaves 73
+PASS 44 even spin-two continuum from 5, leaves 76
+PASS 45 even spin-two continuum from 5, leaves 85
+PASS 46 even spin-two continuum from 5, leaves 71
+PASS 47 even spin-two continuum from 5, leaves 76
+PASS 48 even spin-two continuum from 5, leaves 76
+PASS 49 even spin-two continuum from 5, leaves 57
+PASS 50 even spin-two continuum from 5, leaves 94
+PASS 51 even spin-two continuum from 5, leaves 89
+PASS 52 even spin-two continuum from 5, leaves 82
+PASS 53 even spin-two continuum from 5, leaves 83
+PASS 54 even spin-two continuum from 5, leaves 89
+PASS 55 even spin-two continuum from 5, leaves 89
+PASS 56 even spin-two continuum from 5, leaves 81
+PASS 57 even spin-two continuum from 5, leaves 60
+PASS 58 even spin-two continuum from 5, leaves 86
+PASS 59 even spin-two continuum from 5, leaves 86
+PASS 60 even spin-two continuum from 5, leaves 75
+PASS 61 even spin-two continuum from 5, leaves 85
+PASS 62 even spin-two continuum from 5, leaves 75
+PASS 63 even spin-two continuum from 5, leaves 88
+PASS 64 even spin-two continuum from 5, leaves 60
+PASS 65 even spin-two continuum from 5, leaves 80
+PASS 66 tiles including no scalar, grid (21, 23)
+PASS dimensions in [0.5095,0.526] x [1.26,1.48]
+PASS slo 35 state tests, isolated sizes (196, 1156)
+PASS sup 39 state tests, isolated sizes (196, 1156)
+PASS elo 176 state tests, isolated size 1156 no odd terms isolated
+PASS eup 138 state tests, isolated size 1156 no odd terms isolated
+PASS .963 < lambda_sse < 1.197    .05 < lambda_eee < 3.85
+If sigma is the only relevant odd scalar, strengthen the bounds as follows.
+PASS state tests slo 35 leaves
+PASS isolated signs slo (196, 1156)
+PASS state tests sup 39 leaves
+PASS isolated signs sup (196, 1156)
+PASS state tests elo 120 leaves
+PASS isolated signs elo (196, 1156)
+PASS state tests eup 127 leaves
+PASS isolated signs eup (196, 1156)
+PASS endpoints in thousandths 963 1197 395 2820
+PASS .963 < lambda_sse < 1.197 and .395 < lambda_eee < 2.82
+PASS from .5005 <= Delta_sigma <= 1, seconds 25.92
+OK five.py seconds 26.05
+RUN five_high.py
+PASS closed cover 2 strips
+PASS 0 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 1 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 2 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 3 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 4 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 5 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 6 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 7 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 8 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 9 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 10 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS 11 all standard signs plus spin two in [5, 11/2], leaves 1
+PASS exclusion of [1,1.1] for the open gap (3,5), seconds 9.81
+OK five_high.py seconds 9.9
+RUN elementary.py
+PASS scalar norm identity and level one
+PASS states slo 27 leaves
+PASS isolated slo (100, 4489) controls
+PASS states sup 33 leaves
+PASS isolated sup (100, 4489) controls
+PASS states elo 117 leaves
+PASS isolated elo (100, 4489) controls
+PASS states eup 103 leaves
+PASS isolated eup (100, 4489) controls
+PASS independent small check on 1019/2000 263/500 63/50 37/25
+0.97 < lambda_sse < 1.19     0.5 < lambda_eee < 2.4
+OK elementary.py seconds 32.7
+RUN full_tail.py
+elo odd 5/2 0 between -2480688176 -2480688175 in units of 1e-12 tail < 1 x 1e-18
+elo epsilon 1 0 between -21372638 -21372637 in units of 1e-12 tail < 1 x 1e-18
+elo epsilon 4 2 between -270770873 -270770872 in units of 1e-12 tail < 1 x 1e-18
+eup odd 5/2 0 between -11442290543 -11442290542 in units of 1e-12 tail < 1 x 1e-18
+eup epsilon 1 0 between -304971931 -304971930 in units of 1e-12 tail < 1 x 1e-18
+eup epsilon 4 2 between -617604580 -617604579 in units of 1e-12 tail < 1 x 1e-18
+PASS six strictly negative complete-block evaluations, levels 0 through 80 and a geometric tail
+OK full_tail.py seconds 35.17
+RUN full_cancel.py
+spin 16 ratio 27/4 K 192 tail * 1e30 <= 8837
+infinite sum in [ -60360144 , -60360143 ] * 1e-20
+PASS full negative block 16
+spin 20 ratio 1 K 192 tail * 1e30 <= 31743
+infinite sum in [ -1061842359765 , -1061842359764 ] * 1e-20
+PASS full negative block 20
+spin 24 ratio 0 K 196 tail * 1e30 <= 2792
+infinite sum in [ -268052082483069 , -268052082483068 ] * 1e-20
+PASS full negative block 24
+OK full_cancel.py seconds 75.13
+RUN test_rejection.py
+PASS rejected L=25 candidate at .518148806 1.41262528
+Normalized finite stress polynomial is strictly between -1e-12 and -9e-13
+PASS rejected L=35 candidate at .51817 1.41289
+Normalized finite stress polynomial is strictly between -3e-18 and -9e-19
+OK test_rejection.py seconds 2.71
+RUN test_cancel.py
+PDE sample, ell 16 direction (1, 27/4 ) -6.0360274995008758837843675007589492337872094738974443314683828791250E-13
+widths with 320 and 640 bits 5.679523906794082e-30 2.6589692780346912e-126
+PASS negative finite sum in -6.04e-13 -6.03e-13
+PDE sample, ell 20 direction (1, 1 ) -1.06184236192736741908986385459794805032146626699184055411384134283E-8
+widths with 320 and 640 bits 5.367677075566288e-29 2.512972684430206e-125
+PASS negative finite sum in -1.062e-8 -1.061e-8
+PDE sample, ell 24 direction (1, 0 ) -0.00000268052082512693784136859371695914458709386458438523057200000000000
+widths with 320 and 640 bits 4.605303929218994e-28 2.156054251159564e-124
+PASS negative finite sum in -2.681e-6 -2.680e-6
+OK test_cancel.py seconds 19.0
+RUN compare.py
+with even spin-two gap
+dimension widths 0.0000151 0.0001655
+lambda_sse 1.05182199 1.051875 width 0.00005301
+center distances to lo, hi 0.00003174 0.00002127
+width as percent of central estimate in [0.00503, 0.00504]
+width divided by twice quoted uncertainty in [240.95, 240.96]
+lambda_eee 1.53228886 1.5326117 width 0.00032284
+center distances to lo, hi 0.00015418 0.00016866
+width as percent of central estimate in [0.02106, 0.02107]
+width divided by twice quoted uncertainty in [278.31, 278.32]
+ratio of old to new lambda_sse widths in [5143.145, 5143.146]
+without spin-two input
+dimension widths 0.00004101 0.0006374
+lambda_sse 1.0517952 1.05189903 width 0.00010383
+center distances to lo, hi 0.00005853 0.0000453
+width as percent of central estimate in [0.00987, 0.00988]
+width divided by twice quoted uncertainty in [471.95, 471.96]
+lambda_eee 1.5321969 1.53267021 width 0.00047331
+center distances to lo, hi 0.00024614 0.00022717
+width as percent of central estimate in [0.03088, 0.03089]
+width divided by twice quoted uncertainty in [408.02, 408.03]
+ratio of old to new lambda_sse widths in [2625.812, 2625.813]
+OK compare.py seconds 0.11
+RUN compare_joint.py
+Comparison only, Chang et al., Table 1.
+gap x 0.518144 < 0.518148782 < 0.51814883 < 0.5181591
+gap y 1.41257 < 1.41262499 < 1.41262557 < 1.4127355
+gap t 1.05182199 < 1.05185362 < 1.05185384 < 1.051875
+gap u 1.53228886 < 1.53244246 < 1.53244362 < 1.5326117
+gap c 0.9465178 < 0.946538633 < 0.946538717 < 0.9465509
+nogap x 0.51813092 < 0.518148782 < 0.51814883 < 0.51817193
+nogap y 1.4123796 < 1.41262499 < 1.41262557 < 1.413017
+nogap t 1.0517952 < 1.05185362 < 1.05185384 < 1.05189903
+nogap u 1.5321969 < 1.53244246 < 1.53244362 < 1.53267021
+band 0 min and max 1.475641117 1.475641511
+band 1 min and max -5.3233098 -5.323308596
+band 2 min and max 6.79171056 6.79171282
+band 3 min and max 1.63487696871 1.63487735725
+band 4 min and max 2.2954106968 2.295411032
+early affine 0 max 5.3233098 < 5.32342
+early affine 1 max -5.323308596 < -5.32321
+early affine 2 max -1.475641117 < -1.47561
+early affine 3 max 1.475641511 < 1.47566
+early affine 4 max -0.0003437122712 < 0
+PASS all corners of numerical comparison box 32
+Certified consequences of last band on N1.
+If x <= 0.51815 then t > 1.0518434
+If x >= 0.51815 then t < 1.0518672
+OK compare_joint.py seconds 0.09
+PASS supplementary tests 11 seconds 393.98

@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "In a unitary three-dimensional Z2-symmetric CFT with a stress tensor, one relevant odd scalar σ of dimension in [0.5,0.588] and at most one relevant nonidentity even scalar, without any further spin or twist gap, σ × σ contains a relevant even scalar ε and (Δσ, Δε) belongs to (0.51814575,0.518154) × (1.412576,1.412675), with 1.051825245 < λσσε < 1.0518791807, 1.5320858082 < λεεε < 1.5327412435 and 1.4565678432 < λεεε/λσσε < 1.4571671651 in the λσσε > 0 convention.",
+  "weakest_step": "The mixed radial-frame normalization, including the sign of the alternating channel and the relative factor in the shared OPE coefficient, requires particular care."
+}

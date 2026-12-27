@@ -1,0 +1,61 @@
+setup [19, 24, 24, 22, 22, 24] seconds 154.5
+trying loose_50_box_L19_0 (Fraction(10359, 20000), Fraction(259, 500), Fraction(140869, 100000), Fraction(1411253, 1000000)) (1.0514, 1.057, 1.515, 1.545)
+trying loose_50_box_L19_1 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(175991, 125000), Fraction(141049, 100000)) (1.0514, 1.057, 1.515, 1.545)
+trying loose_50_box_L19_2 (Fraction(2587, 5000), Fraction(207, 400), Fraction(35049, 25000), Fraction(140523, 100000)) (1.0514, 1.057, 1.515, 1.545)
+loose_50_box_L19_0 box failed (1, (49, np.float64(0.0), np.float64(6.065236209217079e-13), 'stop')) seconds 6.26
+trying loose_50_box_L19_3 (Fraction(207, 400), Fraction(647, 1250), Fraction(350307, 250000), Fraction(1404853, 1000000)) (1.0514, 1.057, 1.515, 1.545)
+loose_50_box_L19_2 box OK (3, np.float64(0.0001086446816637911), np.float64(5.4387184034129156e-05)) seconds 6.35
+trying loose_50_box_L19_4 (Fraction(647, 1250), Fraction(5177, 10000), Fraction(1402753, 1000000), Fraction(703189, 500000)) (1.0514, 1.057, 1.515, 1.545)
+loose_50_box_L19_1 box failed (1, (54, np.float64(0.0), np.float64(7.177551813725861e-14), 'stop')) seconds 7.38
+trying loose_50_box_L19_5 (Fraction(5177, 10000), Fraction(2589, 5000), Fraction(702289, 500000), Fraction(1408203, 1000000)) (1.0514, 1.057, 1.515, 1.545)
+loose_50_box_L19_4 box OK (5, np.float64(1.5092733547000546e-05), np.float64(7.5515545805981965e-06)) seconds 7.1
+trying loose_50_box_L19_6 (Fraction(2589, 5000), Fraction(5179, 10000), Fraction(1406103, 1000000), Fraction(22027, 15625)) (1.0514, 1.057, 1.515, 1.545)
+loose_50_box_L19_3 box OK (6, np.float64(6.10299369043823e-05), np.float64(3.0530216366705206e-05)) seconds 9.26
+trying loose_50_box_L19_7 (Fraction(2587, 5000), Fraction(207, 400), Fraction(13987, 10000), Fraction(35049, 25000)) (1.0514, 1.057, 1.515, 1.545)
+loose_50_box_L19_5 box OK (5, np.float64(4.5811591226844806e-07), np.float64(2.0581696248776066e-07)) seconds 12.24
+trying loose_50_b0_L19_0 (Fraction(2589, 5000), Fraction(20729, 40000), Fraction(14061, 10000), Fraction(14139, 10000)) (1.0514, 1.0545, 1.52, 1.54)
+loose_50_box_L19_7 box OK (3, np.float64(0.00013366352734174063), np.float64(6.68988741836174e-05)) seconds 5.78
+trying loose_50_b0_L19_1 (Fraction(2589, 5000), Fraction(20729, 40000), Fraction(14061, 10000), Fraction(14139, 10000)) (1.0514, 1.0545, 1.524, 1.537)
+loose_50_box_L19_6 box failed (2, (58, np.float64(0.0), np.float64(2.6328748674179375e-14), 'stop')) seconds 10.97
+trying loose_50_b0_L19_2 (Fraction(2589, 5000), Fraction(20729, 40000), Fraction(14061, 10000), Fraction(14139, 10000)) (1.0514, 1.0545, 1.526, 1.536)
+loose_50_b0_L19_2 elo failed (1, (51, np.float64(0.0), np.float64(4.4396159924765536e-14), 'stop')) seconds 6.41
+loose_50_b0_L19_1 elo failed (2, (64, np.float64(0.0), np.float64(9.716521343641712e-13), 'stop')) seconds 12.61
+loose_50_b0_L19_2 eup failed (1, (54, np.float64(0.0), np.float64(1.9226848258340707e-14), 'stop')) seconds 12.98
+trying loose_50_b1_L19_0 (Fraction(5179, 10000), Fraction(20729, 40000), Fraction(14079, 10000), Fraction(14139, 10000)) (1.0514, 1.0545, 1.52, 1.54)
+loose_50_b0_L19_0 elo OK (8, np.float64(4.603135971485515e-07), np.float64(2.302314152261583e-07)) seconds 19.35
+loose_50_b0_L19_1 eup failed (2, (50, np.float64(0.0), np.float64(2.4998634866475476e-14), 'stop')) seconds 25.85
+trying loose_50_b1_L19_1 (Fraction(5179, 10000), Fraction(20729, 40000), Fraction(14079, 10000), Fraction(14139, 10000)) (1.0514, 1.0545, 1.524, 1.537)
+loose_50_b1_L19_0 elo OK (4, np.float64(6.00319551171893e-07), np.float64(3.0234902463795177e-07)) seconds 9.97
+loose_50_b0_L19_0 eup OK (5, np.float64(3.068692851120271e-07), np.float64(1.5343464265848063e-07)) seconds 32.52
+trying loose_50_b1_L19_2 (Fraction(5179, 10000), Fraction(20729, 40000), Fraction(14079, 10000), Fraction(14139, 10000)) (1.0514, 1.0545, 1.526, 1.536)
+loose_50_b1_L19_0 eup OK (5, np.float64(7.770355110959655e-07), np.float64(3.8851775541193234e-07)) seconds 21.01
+trying loose_50_r3_L19_0 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.517, 1.542)
+loose_50_b1_L19_2 elo failed (1, (54, np.float64(0.0), np.float64(4.72868448477498e-13), 'stop')) seconds 6.91
+loose_50_b1_L19_2 eup failed (1, (56, np.float64(0.0), np.float64(5.12599035365442e-13), 'stop')) seconds 13.54
+trying loose_50_r3_L19_1 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.52, 1.54)
+loose_50_r3_L19_0 elo OK (6, np.float64(6.69640155832367e-07), np.float64(3.353207832547389e-07)) seconds 14.07
+loose_50_b1_L19_1 elo OK (5, np.float64(1.542028465132259e-10), np.float64(7.710140412540501e-11)) seconds 28.45
+loose_50_r3_L19_1 elo OK (4, np.float64(4.77367055491691e-08), np.float64(2.3868352715290808e-08)) seconds 13.11
+loose_50_b1_L19_1 eup failed (2, (59, np.float64(0.0), np.float64(5.860660890815896e-14), 'stop')) seconds 38.2
+trying loose_50_r3_L19_2 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.518, 1.54)
+loose_50_r3_L19_0 eup OK (5, np.float64(1.5554977472618457e-07), np.float64(7.777488741228522e-08)) seconds 29.61
+loose_50_r3_L19_1 eup failed (2, (68, np.float64(0.0), np.float64(4.718879618008195e-13), 'stop')) seconds 22.83
+loose_50_r3_L19_2 elo OK (5, np.float64(4.2752574483520385e-07), np.float64(2.1376287236601942e-07)) seconds 14.82
+loose_50_r3_L19_2 eup failed (2, (68, np.float64(0.0), np.float64(4.718879618008195e-13), 'stop')) seconds 26.08
+result loose_50_box_L19_0
+result loose_50_box_L19_1
+result loose_50_box_L19_2 box
+result loose_50_box_L19_3 box
+result loose_50_box_L19_4 box
+result loose_50_box_L19_5 box
+result loose_50_box_L19_6
+result loose_50_box_L19_7 box
+result loose_50_b0_L19_0 elo eup
+result loose_50_b0_L19_1
+result loose_50_b0_L19_2
+result loose_50_b1_L19_0 elo eup
+result loose_50_b1_L19_1 elo
+result loose_50_b1_L19_2
+result loose_50_r3_L19_0 elo eup
+result loose_50_r3_L19_1 elo
+result loose_50_r3_L19_2 elo

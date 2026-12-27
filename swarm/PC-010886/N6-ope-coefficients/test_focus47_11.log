@@ -1,0 +1,12 @@
+Ready 7 2 8 14 seconds 0.05
+basis 0 seconds 0.05
+basis 0 seconds 0.06
+PASS 7 2 8 4 8800 exact entries 880 absolute tails 0.07
+Ready 47 11 44 77 seconds 282.56
+basis 0 seconds 282.57
+basis 200 seconds 316.08
+basis 400 seconds 351.82
+basis 0 seconds 386.27
+basis 200 seconds 419.48
+basis 400 seconds 452.95
+PASS 47 11 44 12 3900000 exact entries 150000 absolute tails 488.85

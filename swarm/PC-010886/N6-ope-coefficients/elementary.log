@@ -1,0 +1,11 @@
+PASS scalar norm identity and level one
+PASS states slo 27 leaves
+PASS isolated slo (100, 4489) controls
+PASS states sup 33 leaves
+PASS isolated sup (100, 4489) controls
+PASS states elo 117 leaves
+PASS isolated elo (100, 4489) controls
+PASS states eup 103 leaves
+PASS isolated eup (100, 4489) controls
+PASS independent small check on 1019/2000 263/500 63/50 37/25
+0.97 < lambda_sse < 1.19     0.5 < lambda_eee < 2.4

@@ -1,0 +1,9 @@
+spin 16 ratio 27/4 K 192 tail * 1e30 <= 8837
+infinite sum in [ -60360144 , -60360143 ] * 1e-20
+PASS full negative block 16
+spin 20 ratio 1 K 192 tail * 1e30 <= 31743
+infinite sum in [ -1061842359765 , -1061842359764 ] * 1e-20
+PASS full negative block 20
+spin 24 ratio 0 K 196 tail * 1e30 <= 2792
+infinite sum in [ -268052082483069 , -268052082483068 ] * 1e-20
+PASS full negative block 24

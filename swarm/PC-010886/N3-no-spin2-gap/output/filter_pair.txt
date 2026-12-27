@@ -1,0 +1,12 @@
+Multiplicity 1 largest limiting-response error 1.7847e-23
+  Leading direct minus crossed after scaling, y=10^(-8) 0.175450796593
+  Leading direct minus crossed after scaling, y=10^(-12) 0.175422843376
+  Leading direct minus crossed after scaling, y=10^(-16) 0.175422843321
+  Leading direct minus crossed after scaling, y=10^(-20) 0.175422843321
+  Leading direct minus crossed after scaling, y=10^(-25) 0.175422843321
+Multiplicity 2 largest limiting-response error 1.30157e-20
+  Leading direct minus crossed after scaling, y=10^(-8) -1316.94734717
+  Leading direct minus crossed after scaling, y=10^(-12) 4.01449264366
+  Leading direct minus crossed after scaling, y=10^(-16) 4.01440573956
+  Leading direct minus crossed after scaling, y=10^(-20) 4.01440573955
+  Leading direct minus crossed after scaling, y=10^(-25) 4.01440573955

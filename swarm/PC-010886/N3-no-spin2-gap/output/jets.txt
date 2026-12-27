@@ -1,0 +1,9 @@
+Norm bound for the higher levels 1916179/2278125
+Bound on the inverse 2278125/361946
+Tail and derivative estimates passed
+Angular and Gram comparisons passed
+Numerical truncated example at order 3 with K 6 through level 20
+Norm of the jet error 7.70261e-05
+Norm of the corrected jet error 1.85074e-21
+Example lower bound log10(p) for s = 0.51815, m = 3, B = 132 -458.18353416
+Wick tail coefficient comparisons passed

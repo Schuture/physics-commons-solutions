@@ -1,0 +1,13 @@
+opened Exclusion map · 3D Ising CFT
+cover-zoom No full-cell exclusion Width in Δσ 0.000003885 · 1.456836 < b/a < 1.456933
+cover-initial Excluded Width in Δσ 0.000003885 · 1.456836 < b/a < 1.456933
+cover-plain No full-cell exclusion Width in Δσ 0.0000224
+Projection slice checks [1.9950180396577366e-11, 31734, 101, 0, True]
+Coupling sections vs rational intersection 170 samples 42 nonempty 172 vertices
+cover-conditional No full-cell exclusion Width in Δσ 0.000003885 · 1.456836 < b/a < 1.456933
+cover-projected No full-cell exclusion Width in Δσ 0.000003885 · 1.456836 < b/a < 1.456933
+cover-narrow No full-cell exclusion Width in Δσ 0.000003885 · 1.456836 < b/a < 1.456933
+Projection slice checks [1.9950180396577366e-11, 31734, 101, 0, True]
+cover-joint-mobile No full-cell exclusion Width in Δσ 0.000003885 · 1.456836 < b/a < 1.456933
+page errors []
+MAP TESTS PASSED

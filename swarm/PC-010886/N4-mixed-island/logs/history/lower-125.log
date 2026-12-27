@@ -1,0 +1,147 @@
+Exterior of ratio interval (Fraction(1447, 1000), Fraction(1469, 1000)) cells 4
+Initial window (500000000, 525000000, 500000000, 2750000000) G 11/4 scale 1000000000
+Unrestricted (517900000, 518790000, 1409000000, 1418500000) cells 542
+With scan (518000000, 518450000, 1410500000, 1415200000) cells 668
+OPE bound (0, 1) 5249/5000 cells 1
+OPE bound (0, -1) 1317/1250 cells 1
+OPE bound (1, 1) 1521/1000 cells 1
+OPE bound (1, -1) 309/200 cells 1
+Checking gap variant L 15 K 28 rows 58
+PASS gap#1 groups 47 splits 15 refined 26 depth 3 ms 2392
+PASS gap#2 groups 47 splits 53 refined 23 depth 4 ms 2859
+PASS gap#3 groups 17 splits 0 refined 0 depth 0 ms 45
+PASS gap#4 groups 46 splits 33 refined 17 depth 3 ms 2453
+PASS gap#5 groups 17 splits 29 refined 7 depth 4 ms 187
+PASS gap#6 groups 46 splits 40 refined 2 depth 3 ms 2546
+PASS gap#7 groups 46 splits 123 refined 395 depth 4 ms 3689
+PASS gap#8 groups 17 splits 24 refined 5 depth 4 ms 166
+PASS gap#9 groups 46 splits 32 refined 4 depth 3 ms 2445
+PASS gap#10 groups 46 splits 131 refined 273 depth 5 ms 2999
+PASS gap#11 groups 17 splits 15 refined 1 depth 4 ms 124
+PASS gap#12 groups 46 splits 33 refined 2 depth 3 ms 2522
+PASS gap#13 groups 46 splits 53 refined 204 depth 5 ms 1910
+PASS gap#14 groups 17 splits 0 refined 0 depth 0 ms 47
+PASS gap#15 groups 17 splits 0 refined 0 depth 0 ms 44
+PASS gap#16 groups 47 splits 32 refined 2 depth 3 ms 1311
+PASS gap#17 groups 47 splits 91 refined 15 depth 4 ms 1343
+PASS gap#18 groups 46 splits 44 refined 4 depth 4 ms 1228
+PASS gap#19 groups 46 splits 123 refined 28 depth 5 ms 1481
+PASS gap#20 groups 46 splits 141 refined 66 depth 5 ms 1617
+PASS gap#21 groups 46 splits 167 refined 132 depth 8 ms 1678
+PASS gap#22 groups 46 splits 146 refined 162 depth 6 ms 1632
+PASS gap#23 groups 46 splits 143 refined 361 depth 8 ms 1604
+PASS gap#24 groups 46 splits 150 refined 148 depth 5 ms 1656
+PASS gap#25 groups 46 splits 146 refined 366 depth 7 ms 1654
+PASS gap#26 groups 46 splits 52 refined 46 depth 4 ms 1266
+PASS gap#27 groups 17 splits 2 refined 0 depth 1 ms 29
+PASS gap#28 groups 17 splits 4 refined 0 depth 2 ms 29
+PASS gap#29 groups 47 splits 152 refined 144 depth 6 ms 2750
+PASS gap#30 groups 17 splits 9 refined 0 depth 3 ms 42
+PASS gap#31 groups 46 splits 135 refined 57 depth 5 ms 1548
+PASS gap#32 groups 46 splits 87 refined 27 depth 4 ms 1388
+PASS gap#33 groups 17 splits 0 refined 0 depth 0 ms 45
+PASS gap#34 groups 17 splits 0 refined 0 depth 0 ms 45
+PASS gap#35 groups 46 splits 176 refined 328 depth 7 ms 2690
+PASS gap#36 groups 17 splits 5 refined 0 depth 2 ms 36
+PASS gap#37 groups 46 splits 203 refined 357 depth 8 ms 1961
+PASS gap#38 groups 17 splits 21 refined 3 depth 4 ms 60
+PASS gap#39 groups 46 splits 140 refined 188 depth 6 ms 1635
+PASS gap#40 groups 46 splits 146 refined 408 depth 8 ms 1730
+PASS gap#41 groups 46 splits 154 refined 511 depth 9 ms 1754
+PASS gap#42 groups 46 splits 203 refined 793 depth 9 ms 1977
+PASS gap#43 groups 17 splits 2 refined 0 depth 1 ms 46
+PASS gap#44 groups 17 splits 0 refined 0 depth 0 ms 36
+PASS gap#45 groups 17 splits 2 refined 0 depth 1 ms 44
+PASS gap#46 groups 17 splits 2 refined 0 depth 1 ms 43
+PASS gap#47 groups 17 splits 14 refined 15 depth 3 ms 108
+PASS gap#48 groups 17 splits 14 refined 24 depth 3 ms 106
+PASS gap#49 groups 17 splits 2 refined 0 depth 1 ms 48
+PASS gap#50 groups 17 splits 9 refined 0 depth 3 ms 81
+PASS gap#51 groups 47 splits 135 refined 38 depth 6 ms 1552
+PASS gap#52 groups 47 splits 139 refined 114 depth 6 ms 1618
+PASS gap#53 groups 47 splits 166 refined 184 depth 7 ms 1784
+PASS gap#54 groups 47 splits 173 refined 311 depth 7 ms 1861
+PASS gap#55 groups 46 splits 141 refined 272 depth 7 ms 1682
+PASS gap#56 groups 17 splits 0 refined 0 depth 0 ms 32
+PASS gap#57 groups 46 splits 152 refined 263 depth 7 ms 1697
+PASS gap#58 groups 17 splits 0 refined 0 depth 0 ms 31
+Checking gap variant L 19 K 32 rows 30
+PASS gap#59 groups 52 splits 129 refined 182 depth 6 ms 2893
+PASS gap#60 groups 52 splits 111 refined 60 depth 5 ms 2805
+PASS gap#61 groups 52 splits 160 refined 135 depth 7 ms 2937
+PASS gap#62 groups 52 splits 173 refined 232 depth 7 ms 3153
+PASS gap#63 groups 52 splits 165 refined 54 depth 7 ms 2951
+PASS gap#64 groups 52 splits 147 refined 37 depth 6 ms 2873
+PASS gap#65 groups 52 splits 48 refined 3 depth 4 ms 2447
+PASS gap#66 groups 52 splits 137 refined 53 depth 6 ms 2878
+PASS gap#67 groups 52 splits 212 refined 223 depth 7 ms 3371
+PASS gap#68 groups 52 splits 203 refined 121 depth 9 ms 3273
+PASS gap#69 groups 52 splits 249 refined 325 depth 7 ms 3566
+PASS gap#70 groups 52 splits 244 refined 338 depth 9 ms 3538
+PASS gap#71 groups 52 splits 223 refined 236 depth 8 ms 3286
+PASS gap#72 groups 52 splits 129 refined 25 depth 5 ms 2764
+PASS gap#73 groups 52 splits 201 refined 245 depth 7 ms 3236
+PASS gap#74 groups 52 splits 214 refined 160 depth 9 ms 3332
+PASS gap#75 groups 52 splits 125 refined 35 depth 6 ms 2791
+PASS gap#76 groups 52 splits 170 refined 51 depth 7 ms 2974
+PASS gap#77 groups 52 splits 129 refined 30 depth 6 ms 2820
+PASS gap#78 groups 52 splits 253 refined 158 depth 8 ms 3403
+PASS gap#79 groups 52 splits 247 refined 352 depth 7 ms 3626
+PASS gap#80 groups 52 splits 267 refined 342 depth 10 ms 6055
+PASS gap#81 groups 52 splits 206 refined 195 depth 7 ms 3329
+PASS gap#82 groups 52 splits 88 refined 7 depth 4 ms 5122
+PASS gap#83 groups 52 splits 225 refined 158 depth 7 ms 4378
+PASS gap#84 groups 52 splits 275 refined 226 depth 8 ms 6616
+PASS gap#85 groups 52 splits 233 refined 109 depth 8 ms 6507
+PASS gap#86 groups 52 splits 136 refined 31 depth 7 ms 5171
+PASS gap#87 groups 52 splits 249 refined 178 depth 8 ms 6240
+PASS gap#88 groups 52 splits 226 refined 100 depth 8 ms 5914
+Checking gap variant L 23 K 38 rows 41
+PASS gap#89 groups 61 splits 262 refined 182 depth 7 ms 8012
+PASS gap#90 groups 61 splits 213 refined 75 depth 7 ms 14597
+PASS gap#91 groups 61 splits 293 refined 171 depth 7 ms 15307
+PASS gap#92 groups 61 splits 258 refined 130 depth 8 ms 14945
+PASS gap#93 groups 61 splits 251 refined 120 depth 7 ms 14837
+PASS gap#94 groups 61 splits 125 refined 20 depth 7 ms 12696
+PASS gap#95 groups 61 splits 325 refined 188 depth 8 ms 14877
+PASS gap#96 groups 61 splits 305 refined 195 depth 9 ms 16098
+PASS gap#97 groups 61 splits 300 refined 145 depth 7 ms 14700
+PASS gap#98 groups 61 splits 413 refined 280 depth 9 ms 16683
+PASS gap#99 groups 61 splits 290 refined 135 depth 8 ms 15113
+PASS gap#100 groups 61 splits 282 refined 172 depth 8 ms 14443
+PASS gap#101 groups 61 splits 101 refined 15 depth 5 ms 12566
+PASS gap#102 groups 61 splits 183 refined 57 depth 7 ms 13161
+PASS gap#103 groups 61 splits 261 refined 119 depth 8 ms 15659
+PASS gap#104 groups 61 splits 196 refined 66 depth 7 ms 14328
+PASS gap#105 groups 61 splits 121 refined 22 depth 6 ms 13574
+PASS gap#106 groups 61 splits 168 refined 61 depth 7 ms 14220
+PASS gap#107 groups 61 splits 155 refined 40 depth 6 ms 13365
+PASS gap#108 groups 61 splits 296 refined 138 depth 10 ms 14769
+PASS gap#109 groups 61 splits 428 refined 264 depth 9 ms 14661
+PASS gap#110 groups 61 splits 309 refined 149 depth 8 ms 14987
+PASS gap#111 groups 63 splits 155 refined 36 depth 6 ms 8666
+PASS gap#112 groups 63 splits 168 refined 44 depth 5 ms 12931
+PASS gap#113 groups 63 splits 225 refined 96 depth 7 ms 10698
+PASS gap#114 groups 63 splits 110 refined 21 depth 5 ms 8180
+PASS gap#115 groups 63 splits 288 refined 191 depth 8 ms 14469
+PASS gap#116 groups 63 splits 266 refined 110 depth 7 ms 14386
+PASS gap#117 groups 63 splits 187 refined 59 depth 7 ms 14491
+PASS gap#118 groups 63 splits 162 refined 45 depth 6 ms 7489
+PASS gap#119 groups 63 splits 174 refined 64 depth 7 ms 12765
+PASS gap#120 groups 63 splits 242 refined 146 depth 8 ms 15068
+PASS gap#121 groups 63 splits 303 refined 144 depth 8 ms 15219
+PASS gap#122 groups 63 splits 442 refined 332 depth 11 ms 16757
+PASS gap#123 groups 63 splits 302 refined 145 depth 8 ms 16342
+PASS gap#124 groups 63 splits 202 refined 73 depth 6 ms 13211
+PASS gap#125 groups 63 splits 163 refined 48 depth 7 ms 12989
+PASS magnitude#1 groups 63 splits 170 refined 47 depth 6 ms 10991
+PASS magnitude#2 groups 63 splits 161 refined 39 depth 6 ms 6494
+PASS magnitude#3 groups 63 splits 157 refined 39 depth 6 ms 11631
+PASS magnitude#4 groups 63 splits 163 refined 45 depth 6 ms 6467
+Additional diagonal inequalities passed
+Pure rows exclude e through 0.85 on 12 cells
+PASS Coupling L 7 17 groups 0 splits 0 refined
+PASS Absent L 9 46 groups 68 splits 36 refined
+EXTRA SCALAR MULTIPLICITIES VERIFIED
+MAGNITUDES VERIFIED 11/4 {(0, 1): Fraction(5249, 5000), (0, -1): Fraction(1317, 1250), (1, 1): Fraction(1521, 1000), (1, -1): Fraction(309, 200)}
+GAP VERIFIED 11/4 125 rows 4 magnitude rows 6109 groups 621968 ms

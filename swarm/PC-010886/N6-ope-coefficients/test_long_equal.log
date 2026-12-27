@@ -1,0 +1,26 @@
+PASS spin 48 all even levels through 52 56628 value checks 55902 coefficients seconds since start 13.72
+PASS spin 46 all even levels through 52 55671 value checks 54948 coefficients seconds since start 27.17
+PASS spin 44 all even levels through 52 54644 value checks 53925 coefficients seconds since start 39.62
+PASS spin 42 all even levels through 52 53550 value checks 52836 coefficients seconds since start 51.47
+PASS spin 40 all even levels through 52 52392 value checks 51684 coefficients seconds since start 62.73
+PASS spin 38 all even levels through 52 51173 value checks 50472 coefficients seconds since start 73.14
+PASS spin 36 all even levels through 52 49896 value checks 49203 coefficients seconds since start 81.61
+PASS spin 34 all even levels through 52 48564 value checks 47880 coefficients seconds since start 88.0
+PASS spin 32 all even levels through 52 47180 value checks 46506 coefficients seconds since start 96.55
+PASS spin 30 all even levels through 52 45747 value checks 45084 coefficients seconds since start 104.66
+PASS spin 28 all even levels through 52 44268 value checks 43617 coefficients seconds since start 112.07
+PASS spin 26 all even levels through 52 42746 value checks 42108 coefficients seconds since start 119.12
+PASS spin 24 all even levels through 52 41184 value checks 40560 coefficients seconds since start 125.73
+PASS spin 22 all even levels through 52 39585 value checks 38976 coefficients seconds since start 131.72
+PASS spin 20 all even levels through 52 37952 value checks 37359 coefficients seconds since start 136.8
+PASS spin 18 all even levels through 52 36288 value checks 35712 coefficients seconds since start 140.65
+PASS spin 16 all even levels through 52 34596 value checks 34038 coefficients seconds since start 144.79
+PASS spin 14 all even levels through 52 32879 value checks 32340 coefficients seconds since start 148.84
+PASS spin 12 all even levels through 52 31140 value checks 30621 coefficients seconds since start 152.52
+PASS spin 10 all even levels through 52 29382 value checks 28884 coefficients seconds since start 155.9
+PASS spin 8 all even levels through 52 27608 value checks 27132 coefficients seconds since start 158.94
+PASS spin 6 all even levels through 52 25821 value checks 25368 coefficients seconds since start 161.54
+PASS spin 4 all even levels through 52 24024 value checks 23595 coefficients seconds since start 164.0
+PASS spin 2 all even levels through 52 22220 value checks 21816 coefficients seconds since start 166.17
+PASS spin 0 all even levels through 52 20412 value checks 20034 coefficients seconds since start 168.07
+PASS all 25 even spins, 1005550 values and 990600 coefficients

@@ -1,0 +1,36 @@
+Chebyshev vs cleared recurrence, exact zeros 1265 through level 10
+direct Taylor test, errors 80 max absolute 5.7568e-57
+exponential max observed error 5.296e-23 budget 1.0e-19
+exact scalar pole reconstruction passed
+integer transfer round trips through 5001 bits passed
+mixed-order table entries equal to Python reference 492668
+OPE offsets and exponential error direction passed
+interval envelopes checked on ordinary even and odd legs
+combined identity and isolated matrix scaling and strictness passed
+identity, isolated matrix, alternating, ordinary, high-state projections passed
+GMP acceleration including isolated lower polynomial checked against Python arithmetic: True
+univariate GMP/Python comparisons passed 216
+affine and bivariate interval checks, Bernstein charts and rejection tests passed
+GFF Gram coefficients, disk products, endpoint spherical mean and complex bounds passed
+min observed |Casimir difference|/[n(n+|D|)] 0.4
+translated spin intervals and exactly saturated weight penalties passed
+spin-two lower bound checked at 42 rational inputs, order 21
+uncovered 1 7 1 8
+uncovered 1 7 1 8
+uncovered 1 7 1 8
+uncovered 1 7 1 8
+uncovered 1 7 1 8
+uncovered 1 7 1 8
+uncovered 1 7 1 8
+uncovered 1 7 1 8
+both spin-two directions, saturation, perturbation and 168 rational inputs passed
+open interior interval, exact penalty and perturbed endpoints passed
+spectral moment signs, 126 exact evaluations, perturbations and target directions passed
+scalar interval price at 45 rational inputs, distinct functional and weight rejection passed
+joint tensor restriction, affine support and 68 exact lower tests passed
+mixed spin-two alignment, 48 rational determinant and diagonal checks passed
+direction consequences at 1000000 lower bounds in thousandths [279, 276, 770]
+direction consequences at 10000000 lower bounds in thousandths [177, 110, 637]
+sector signs and rejection of incomplete or weak support passed
+bad weights and incomplete coverage rejected
+diagnostics passed

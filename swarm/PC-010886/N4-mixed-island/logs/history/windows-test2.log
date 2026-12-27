@@ -1,0 +1,10 @@
+Uses the main enclosure (518147220, 518151105, 1412605580, 1412645680) with ratio (Fraction(364209, 250000), Fraction(1456933, 1000000)) and magnitudes {(0, 1): Fraction(1051841, 1000000), (0, -1): Fraction(2103729, 2000000), (1, 1): Fraction(153239, 100000), (1, -1): Fraction(153249, 100000)}
+PASS window#1 even 2 3 3001/1000 squared-weight <= 2.39400 groups 59 cap
+PASS window#2 even 2 3 301/100 squared-weight <= 2.39997 groups 59 cap
+PASS window#3 even 2 3 31/10 squared-weight <= 2.39797 groups 59 cap
+PASS window#4 even 2 31/10 9/2 squared-weight <= 0.00999319 groups 59 cap
+PASS window#5 even 2 3 3001/1000 squared-weight >= 2.35999 groups 65 initial
+PASS window#6 even 2 3 301/100 squared-weight >= 2.38000 groups 65 initial
+PASS window#7 even 2 3 31/10 squared-weight >= 2.38700 groups 65 initial
+WINDOWS VERIFIED 7
+Time 54311 ms

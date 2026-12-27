@@ -1,0 +1,29 @@
+PASS angular PDE through level 30, spin 0 nodes 32
+PASS angular PDE through level 30, spin 2 nodes 33
+PASS angular PDE through level 30, spin 4 nodes 34
+PASS angular PDE through level 30, spin 6 nodes 35
+PASS angular PDE through level 30, spin 8 nodes 36
+PASS angular PDE through level 30, spin 10 nodes 37
+PASS angular PDE through level 30, spin 12 nodes 38
+PASS angular PDE through level 30, spin 14 nodes 39
+PASS angular PDE through level 30, spin 16 nodes 40
+PASS angular PDE through level 30, spin 18 nodes 41
+PASS angular PDE through level 30, spin 20 nodes 42
+PASS angular PDE through level 30, spin 22 nodes 43
+PASS angular PDE through level 30, spin 24 nodes 44
+PASS angular PDE through level 30, spin 26 nodes 45
+PASS angular PDE through level 30, spin 28 nodes 46
+PASS 0 combined leaves 136
+PASS 1 combined leaves 118
+PASS 2 combined leaves 135
+PASS 3 combined leaves 137
+PASS 4 combined leaves 118
+PASS 5 combined leaves 136
+PASS 6 combined leaves 118
+PASS 7 combined leaves 117
+PASS 8 combined leaves 135
+PASS 9 combined leaves 118
+PASS 10 combined leaves 136
+PASS 11 combined leaves 118
+PASS high strip covering (2, 6)
+PASS exclusion of [1,1.1] for the open gap (3,5), seconds 100.24

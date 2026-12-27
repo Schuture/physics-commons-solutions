@@ -1,0 +1,36 @@
+Entry point verify.py --workers 8
+Local modules affine.py angfast.py atlas.py coarse.py compact.py continuum.py envelope.py fewlevels.py focus.py joint.py known.py local.py oddscalar.py paired.py paving.py positive.py radial.py reduce.py separable.py share.py smalllegs.py stress.py targets.py verify.py
+Standard library only. 24 Python files and 69 JSON files.
+Total bytes 7214287
+PASS copied replay inputs to ../.tmp/exact_only
+coarse slo [29, 8, 336, 0] PASS
+coarse sup [25, 24, 336, 0] PASS
+coarse elo [159, 24, 5264, 0] PASS
+coarse eup [123, 32, 5264, 0] PASS
+PASS  0.97 < lambda_sse < 1.19     0.5 < lambda_eee < 2.4
+COVER from_free.json 3 tiles 2 strips
+COVER outer.json 61 tiles 18 strips
+COVER no epsilon 9 single-correlator tiles
+PASS orders (9, 14, 1, 12, 2) rows 1 seconds 0.8
+PASS orders (13, 20, 0, 20, 0) rows 61 seconds 3.8
+PASS orders (15, 22, 0, 22, 0) rows 2 seconds 1.7
+PASS 64 obligations 64 distinct rows counts [1974, 2090, 2226, 3057] seconds 6.3
+PASS even spin-2 continuum from 5.5
+  dimensions in [0.5095,0.526] x [1.26,1.48]
+  0.97 < lambda_sse < 1.19     0.5 < lambda_eee < 2.4
+COVER expandng.json 146 tiles 26 strips
+COVER from_free.json 3 tiles 2 strips
+COVER ngframe.json 151 tiles 23 strips
+COVER no epsilon 5 single-correlator tiles
+PASS orders (9, 14, 1, 12, 2) rows 1 seconds 0.8
+PASS orders (9, 14, 14, 12, 12) rows 12 seconds 7.8
+PASS orders (13, 18, 18, 16, 16) rows 156 seconds 44.4
+PASS orders (15, 22, 0, 22, 0) rows 12 seconds 2.4
+PASS orders (17, 22, 22, 20, 20) rows 37 seconds 22.1
+PASS orders (19, 24, 24, 22, 22) rows 27 seconds 26.7
+PASS orders (19, 28, 0, 28, 0) rows 36 seconds 4.6
+PASS orders (21, 26, 26, 24, 24) rows 23 seconds 40.7
+PASS 304 obligations 304 distinct rows counts [19207, 33338, 85214, 40120] seconds 149.7
+PASS even spin-2 continuum from 3
+  dimensions in [0.517,0.52] x [1.39,1.427]
+  1.047 < lambda_sse < 1.07     1.45 < lambda_eee < 1.58

@@ -1,0 +1,7 @@
+s 0.5005 sigma block 8.7e-17, Wick alternating 1.4e-15, mixed 1.6e-15, epsilon 1.1e-14
+s 0.51815 sigma block 5.9e-18, Wick alternating 3.4e-15, mixed 6.5e-15, epsilon 1.1e-14
+s 0.54 sigma block 9.7e-18, Wick alternating 4.9e-15, mixed 4e-15, epsilon 3.1e-14
+s 0.65 sigma block 3e-17, Wick alternating 4.9e-15, mixed 2.8e-15, epsilon 7.1e-14
+s 1.0 sigma block 4.5e-17, Wick alternating 4.4e-14, mixed 1.2e-13, epsilon 4e-13
+s 1.2 sigma block 5.5e-17, Wick alternating 5.4e-14, mixed 8e-14, epsilon 1.8e-12
+s 1.4 sigma block 3.2e-16, Wick alternating 2.7e-13, mixed 2.7e-13, epsilon 7.4e-12

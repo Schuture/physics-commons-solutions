@@ -1,0 +1,22 @@
+Small cases including a minimum in an edge OK
+Unconditional relaxation
+0.51814722000 <= s <= 0.51815110500
+1.41260558000 <= e <= 1.41264568000
+1.45683600000 <= b/a <= 1.45693300000
+1.05184295094 <= a <= 1.05186280189
+1.53238999958 <= b <= 1.53247782379
+Dimension grid including reference 170 sections, 42 nonempty, 172 vertices
+Vertices and edge midpoints of the projected polygon have lifts
+Reference dimensions 4 vertices
+0.51814880600 <= s <= 0.51814880600
+1.41262528000 <= e <= 1.41262528000
+1.45689031687 <= b/a <= 1.45690641667
+1.05184893158 <= a <= 1.05185543237
+1.53242852404 <= b <= 1.53245492876
+Small dimension rectangle 16 vertices
+0.51814878200 <= s <= 0.51814883000
+1.41262499000 <= e <= 1.41262557000
+1.45688784484 <= b/a <= 1.45690888925
+1.05184879432 <= a <= 1.05185560789
+1.53242612381 <= b <= 1.53245727383
+EXACT SECTIONS PASSED

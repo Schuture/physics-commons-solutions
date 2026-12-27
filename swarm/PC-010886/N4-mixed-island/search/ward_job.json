@@ -1,0 +1,38 @@
+{
+  "L": 43,
+  "K": 63,
+  "t": 5,
+  "box": [
+    518147000,
+    518151105,
+    1412604000,
+    1412649000
+  ],
+  "wedge": [
+    "1",
+    "1456829/1000000",
+    "1",
+    "1456933/1000000"
+  ],
+  "ward": "0.946537",
+  "scale": -1.35,
+  "stable": 5,
+  "center_bias": 0.36,
+  "options": {
+    "lights": 3,
+    "cut": 0.035,
+    "warm": true,
+    "merge": true,
+    "coarse": "thin",
+    "opts": {
+      "warmmix": 0.96,
+      "beta": 0.95,
+      "goal": 3e-18
+    },
+    "maxround": 78,
+    "bias": 0.295,
+    "guard": 1.45,
+    "controls": true,
+    "extra": 1
+  }
+}

@@ -1,0 +1,61 @@
+setup [17, 22, 22, 20, 20, 22] seconds 61.99
+trying solo_1370_reduce3_L17_0 (Fraction(5173, 10000), Fraction(2587, 5000), Fraction(69859, 50000), Fraction(35011, 25000)) (1.05, 1.064, 1.4, 1.7)
+trying solo_1370_reduce3_L17_1 trying solo_1370_reduce3_L17_2 (Fraction(5173, 10000), Fraction(2587, 5000), Fraction(35011, 25000), Fraction(14037, 10000)) (Fraction(5171, 10000), Fraction(1293, 2500), Fraction(139363, 100000), Fraction(28013, 20000))(1.05, 1.064, 1.4, 1.7) 
+(1.05, 1.064, 1.4, 1.7)
+trying solo_1370_reduce3_L17_3 (Fraction(1293, 2500), Fraction(5173, 10000), Fraction(27903, 20000), Fraction(70109, 50000)) (1.05, 1.064, 1.4, 1.7)
+trying solo_1370_reduce3_L17_4 (Fraction(517, 1000), Fraction(5171, 10000), Fraction(13921, 10000), Fraction(139913, 100000)) (1.05, 1.064, 1.4, 1.7)
+trying solo_1370_reduce3_L17_13 (Fraction(1033, 2000), Fraction(2067, 4000), Fraction(34587, 25000), Fraction(139279, 100000)) (1.05, 1.064, 1.4, 1.7)
+trying solo_1370_reduce3_L17_14 (Fraction(2067, 4000), Fraction(517, 1000), Fraction(138729, 100000), Fraction(6983, 5000)) (1.05, 1.064, 1.4, 1.7)
+trying solo_1370_r3_L17_0 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.49, 1.565)
+trying solo_1370_r3_L17_1 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.5, 1.55)
+trying solo_1370_r3_L17_2 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.51, 1.54)
+solo_1370_r3_L17_0 elo OK (4, np.float64(1.104132552111267e-05), np.float64(5.520662760535866e-06)) seconds 4.16
+solo_1370_r3_L17_1 elo OK (5, np.float64(1.8522406107076562e-06), np.float64(9.266095872761707e-07)) seconds 7.71
+solo_1370_r3_L17_1 eup failed (1, (52, np.float64(0.0), np.float64(6.077305383085796e-14), 'stop')) seconds 11.38
+trying solo_1370_r3b_L17_0 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.49, 1.585)
+solo_1370_r3_L17_2 elo OK (6, np.float64(1.134137288048266e-07), np.float64(5.6706864420713525e-08)) seconds 11.97
+solo_1370_r3_L17_2 eup failed (1, (45, np.float64(0.0), np.float64(2.2683115288813805e-13), 'stop')) seconds 15.42
+trying solo_1370_r3b_L17_1 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.5, 1.565)
+solo_1370_r3_L17_0 eup failed (3, (89, np.float64(3.41103315891901e-12), np.float64(3.489430133957364e-12), 'stop')) seconds 16.36
+trying solo_1370_r3b_L17_2 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.48, 1.61)
+solo_1370_r3b_L17_0 elo OK (4, np.float64(1.104132552111267e-05), np.float64(5.520662760535866e-06)) seconds 4.95
+solo_1370_r3b_L17_2 elo OK (3, np.float64(2.319798147517897e-05), np.float64(1.1598990737484009e-05)) seconds 3.67
+solo_1370_r3b_L17_1 elo OK (5, np.float64(1.8522406107076562e-06), np.float64(9.266095872761707e-07)) seconds 6.46
+solo_1370_r3b_L17_0 eup OK (4, np.float64(1.0437492564650647e-06), np.float64(5.220298390513003e-07)) seconds 12.75
+trying solo_1370_r3b_L17_3 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.45, 1.65)
+solo_1370_r3b_L17_2 eup OK (4, np.float64(1.8677622070454048e-05), np.float64(9.354624678145629e-06)) seconds 9.13
+solo_1370_r3b_L17_3 elo OK (5, np.float64(6.967672374532418e-05), np.float64(3.4838361872679236e-05)) seconds 3.42
+solo_1370_r3b_L17_3 eup OK (6, np.float64(6.466071073854666e-05), np.float64(3.2389225853632526e-05)) seconds 7.85
+solo_1370_r3b_L17_1 eup failed (3, (89, np.float64(3.41103315891901e-12), np.float64(3.489430133957364e-12), 'stop')) seconds 18.61
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "<path>", line 125, in worker
+    result = (True, func(*args, **kwds))
+  File "<path>", line 48, in mapstar
+    return list(map(*args))
+  File "submission/search/two_levels/tiles.py", line 12, in work
+    return p,tuple(s.run(p,box,b,modes))
+  File "submission/search/two_levels/no_odd_gap.py", line 34, in run
+    A,P=M.problem(box,mode,bounds,grid=grid)
+  File ".tmp/rehydrated/.tmp/work/mixed.py", line 200, in problem
+    return np.vstack([Al,A]),P
+  File "<path>", line 292, in vstack
+    return _nx.concatenate(arrs, 0, dtype=dtype, casting=casting)
+ValueError: all the input array dimensions except for the concatenation axis must match exactly, but along dimension 1, the array at index 0 has size 0 and the array at index 1 has size 225
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "submission/search/two_levels/weak_gap.py", line 14, in <module>
+    relax(L,n,float(sys.argv[3]))
+  File "submission/search/two_levels/weak_gap.py", line 11, in relax
+    batch(n,jobs)
+  File "submission/search/two_levels/ss_only.py", line 31, in batch
+    done=p.map(work,tasks,chunksize=1)
+  File "<path>", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+  File "<path>", line 774, in get
+    raise self._value
+ValueError: all the input array dimensions except for the concatenation axis must match exactly, but along dimension 1, the array at index 0 has size 0 and the array at index 1 has size 225

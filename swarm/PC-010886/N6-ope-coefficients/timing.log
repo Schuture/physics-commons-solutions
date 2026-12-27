@@ -1,0 +1,9 @@
+Sat Dec 26 16:19:16 UTC 2026
+Sat Dec 26 17:08:28 UTC 2026
+Exit code 0
+Wall seconds 2951.78
+User CPU seconds 16713.87
+System CPU seconds 533.22
+CPU percentage 584%
+Largest single-process resident size (KiB) 16758340
+Linux process affinity for verifier and workers 18-25

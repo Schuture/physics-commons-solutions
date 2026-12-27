@@ -1,0 +1,11 @@
+Arc probes 11904 including both orientations, vertical and wraparound
+Statement agrees with all 14 exact endpoints
+Integer coordinates enclosed 234969 max bits 183 rows 546
+Global grid 122 by 174 cells 21228 distinct unions 695
+{'plain': 20124, 'preliminary outside': 20994, 'conditional outside': 21172, 'final outside': 21172, 'preliminary inside': 234, 'conditional inside': 56, 'final inside': 56}
+Rejected missing early wedges at ('preliminary', 'dimension hole')
+Rejected missing nonconditional lower cut at ('preliminary', 'magnitude hole')
+Rejected missing intermediate upper a cut at ('conditional', 'magnitude hole')
+Rejected missing upper b cut at ('final', 'magnitude hole')
+Rejected missing boundary at ('unrestricted direction hole', (500000000, 500500000, 500000000, 850000000))
+FULL GEOMETRY AUDIT PASSED

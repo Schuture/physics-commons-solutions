@@ -1,0 +1,85 @@
+PASS 0 even spin-two continuum from 5, leaves 65
+PASS 1 even spin-two continuum from 5, leaves 83
+PASS 2 even spin-two continuum from 5, leaves 63
+PASS 3 even spin-two continuum from 5, leaves 73
+PASS 4 even spin-two continuum from 5, leaves 68
+PASS 5 even spin-two continuum from 5, leaves 74
+PASS 6 even spin-two continuum from 5, leaves 86
+PASS 7 even spin-two continuum from 5, leaves 81
+PASS 8 even spin-two continuum from 5, leaves 79
+PASS 9 even spin-two continuum from 5, leaves 77
+PASS 10 even spin-two continuum from 5, leaves 89
+PASS 11 even spin-two continuum from 5, leaves 56
+PASS 12 even spin-two continuum from 5, leaves 85
+PASS 13 even spin-two continuum from 5, leaves 84
+PASS 14 even spin-two continuum from 5, leaves 69
+PASS 15 even spin-two continuum from 5, leaves 62
+PASS 16 even spin-two continuum from 5, leaves 86
+PASS 17 even spin-two continuum from 5, leaves 76
+PASS 18 even spin-two continuum from 5, leaves 60
+PASS 19 even spin-two continuum from 5, leaves 82
+PASS 20 even spin-two continuum from 5, leaves 65
+PASS 21 even spin-two continuum from 5, leaves 48
+PASS 22 even spin-two continuum from 5, leaves 85
+PASS 23 even spin-two continuum from 5, leaves 87
+PASS 24 even spin-two continuum from 5, leaves 85
+PASS 25 even spin-two continuum from 5, leaves 62
+PASS 26 even spin-two continuum from 5, leaves 58
+PASS 27 even spin-two continuum from 5, leaves 54
+PASS 28 even spin-two continuum from 5, leaves 54
+PASS 29 even spin-two continuum from 5, leaves 61
+PASS 30 even spin-two continuum from 5, leaves 89
+PASS 31 even spin-two continuum from 5, leaves 84
+PASS 32 even spin-two continuum from 5, leaves 77
+PASS 33 even spin-two continuum from 5, leaves 71
+PASS 34 even spin-two continuum from 5, leaves 68
+PASS 35 even spin-two continuum from 5, leaves 68
+PASS 36 even spin-two continuum from 5, leaves 75
+PASS 37 even spin-two continuum from 5, leaves 79
+PASS 38 even spin-two continuum from 5, leaves 86
+PASS 39 even spin-two continuum from 5, leaves 74
+PASS 40 even spin-two continuum from 5, leaves 79
+PASS 41 even spin-two continuum from 5, leaves 68
+PASS 42 even spin-two continuum from 5, leaves 73
+PASS 43 even spin-two continuum from 5, leaves 73
+PASS 44 even spin-two continuum from 5, leaves 76
+PASS 45 even spin-two continuum from 5, leaves 85
+PASS 46 even spin-two continuum from 5, leaves 71
+PASS 47 even spin-two continuum from 5, leaves 76
+PASS 48 even spin-two continuum from 5, leaves 76
+PASS 49 even spin-two continuum from 5, leaves 57
+PASS 50 even spin-two continuum from 5, leaves 94
+PASS 51 even spin-two continuum from 5, leaves 89
+PASS 52 even spin-two continuum from 5, leaves 82
+PASS 53 even spin-two continuum from 5, leaves 83
+PASS 54 even spin-two continuum from 5, leaves 89
+PASS 55 even spin-two continuum from 5, leaves 89
+PASS 56 even spin-two continuum from 5, leaves 81
+PASS 57 even spin-two continuum from 5, leaves 60
+PASS 58 even spin-two continuum from 5, leaves 86
+PASS 59 even spin-two continuum from 5, leaves 86
+PASS 60 even spin-two continuum from 5, leaves 75
+PASS 61 even spin-two continuum from 5, leaves 85
+PASS 62 even spin-two continuum from 5, leaves 75
+PASS 63 even spin-two continuum from 5, leaves 88
+PASS 64 even spin-two continuum from 5, leaves 60
+PASS 65 even spin-two continuum from 5, leaves 80
+PASS 66 tiles including no scalar, grid (21, 23)
+PASS dimensions in [0.5095,0.526] x [1.26,1.48]
+PASS slo 35 state tests, isolated sizes (196, 1156)
+PASS sup 39 state tests, isolated sizes (196, 1156)
+PASS elo 176 state tests, isolated size 1156 no odd terms isolated
+PASS eup 138 state tests, isolated size 1156 no odd terms isolated
+PASS .963 < lambda_sse < 1.197    .05 < lambda_eee < 3.85
+If sigma is the only relevant odd scalar, strengthen the bounds as follows.
+PASS state tests slo 35 leaves
+PASS isolated signs slo (196, 1156)
+PASS state tests sup 39 leaves
+PASS isolated signs sup (196, 1156)
+PASS state tests elo 120 leaves
+PASS isolated signs elo (196, 1156)
+PASS state tests eup 127 leaves
+PASS isolated signs eup (196, 1156)
+PASS endpoints in thousandths 963 1197 395 2820
+PASS .963 < lambda_sse < 1.197 and .395 < lambda_eee < 2.82
+PASS from .5005 <= Delta_sigma <= 1, seconds 45.79

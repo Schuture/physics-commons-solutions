@@ -1,0 +1,19 @@
+Dimension records 1298 [('c', 228), ('m', 980), ('p', 2), ('s', 37), ('v', 51)]
+Uncovered open strip pieces 28
+Smallest bounding rectangle of the complement, endpoints 0.51814575 0.518154 1.412576 1.412675
+Closed exterior verified for strict widths 0.00000825 0.000099
+OPE records 29 conditional coverage checks 660
+xl 1.051817
+xh 1.051884
+rl 1.45656
+rh 1.45718
+eee endpoints 1.53203456952 1.53278432712
+bands reach ignoring costs 1.51 (costs checked in extension.py)
+strength reach ignoring costs 1.48 (costs checked in extension.py)
+Near-conservation targets 21
+Interior windows 5 (costs checked in intervals.py)
+Primary weight and moment bounds 40
+Joint couplings 6 cells, 18 bounds
+Stress direction 2 bounds
+Single-correlator intervals 24
+PASS geometry only

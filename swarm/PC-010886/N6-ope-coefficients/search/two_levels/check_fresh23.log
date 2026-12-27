@@ -1,0 +1,7 @@
+loose_50_fresh1_1_L23.json elo PASS (Fraction(2103, 2000), Fraction(1053, 1000), Fraction(1527, 1000), Fraction(3071, 2000)) (5, 10) [74, 214, 100, 228]
+loose_50_fresh1_1_L23.json eup PASS (Fraction(2103, 2000), Fraction(1053, 1000), Fraction(1527, 1000), Fraction(3071, 2000)) (5, 14) [74, 266, 100, 278]
+loose_50_fresh1_0_L23.json elo PASS (Fraction(2103, 2000), Fraction(1053, 1000), Fraction(763, 500), Fraction(192, 125)) (5, 8) [86, 274, 100, 224]
+loose_50_fresh1_0_L23.json eup PASS (Fraction(2103, 2000), Fraction(1053, 1000), Fraction(763, 500), Fraction(192, 125)) (3, 14) [56, 240, 100, 228]
+loose_50_fresh0_0_L23.json elo PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(763, 500), Fraction(192, 125)) (5, 8) [70, 264, 100, 224]
+loose_50_fresh0_0_L23.json eup PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(763, 500), Fraction(192, 125)) (5, 14) [56, 234, 100, 234]
+loose_50_fresh0_1_L23.json elo PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(1527, 1000), Fraction(3071, 2000)) (5, 10) [82, 226, 100, 246]

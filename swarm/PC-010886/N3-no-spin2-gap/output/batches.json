@@ -1,0 +1,763 @@
+{
+  "ag02": {
+    "OK": 1,
+    "no": 5
+  },
+  "ag04": {
+    "no": 1,
+    "OK": 1
+  },
+  "ag09": {
+    "OK": 1
+  },
+  "ag11": {
+    "OK": 1
+  },
+  "b01": {
+    "OK": 9,
+    "no": 4
+  },
+  "b02": {
+    "OK": 23,
+    "no": 1
+  },
+  "b03": {
+    "OK": 56
+  },
+  "b04": {
+    "OK": 14,
+    "no": 16,
+    "lower spin-two interval": 1
+  },
+  "b05": {
+    "OK": 17,
+    "no": 15
+  },
+  "b06": {
+    "OK": 7,
+    "no": 7
+  },
+  "b07": {
+    "OK": 23,
+    "no": 3
+  },
+  "b08": {
+    "OK": 16
+  },
+  "b09": {
+    "OK": 27,
+    "upper spin-two interval": 1,
+    "no": 4,
+    "lower spin-two interval": 3
+  },
+  "b10": {
+    "OK": 13
+  },
+  "b11": {
+    "OK": 25
+  },
+  "b12": {
+    "OK": 7,
+    "no": 2
+  },
+  "b13": {
+    "OK": 15
+  },
+  "b14": {
+    "no": 7,
+    "OK": 34,
+    "lower spin-two interval": 9
+  },
+  "b15": {
+    "OK": 18
+  },
+  "b16": {
+    "OK": 22
+  },
+  "b17": {
+    "OK": 7,
+    "no": 3
+  },
+  "b18": {
+    "OK": 9,
+    "no": 1
+  },
+  "b19": {
+    "no": 1,
+    "OK": 10
+  },
+  "b20": {
+    "no": 1,
+    "OK": 47
+  },
+  "b21": {
+    "lower spin-two interval": 8,
+    "OK": 42
+  },
+  "b22": {
+    "OK": 5,
+    "no": 27,
+    "lower spin-two interval": 5,
+    "upper spin-two interval": 2
+  },
+  "b23": {
+    "no": 4,
+    "OK": 8
+  },
+  "b24": {
+    "OK": 22
+  },
+  "b25": {
+    "OK": 6,
+    "no": 3
+  },
+  "b27": {
+    "OK": 4,
+    "no": 1
+  },
+  "b28": {
+    "OK": 1,
+    "no": 3
+  },
+  "b29": {
+    "no": 3,
+    "lower spin-two interval": 1,
+    "OK": 8
+  },
+  "b30": {
+    "no": 2,
+    "OK": 2
+  },
+  "b31": {
+    "OK": 5,
+    "no": 1
+  },
+  "b32": {
+    "OK": 7,
+    "no": 1
+  },
+  "b33": {
+    "no": 6,
+    "OK": 1
+  },
+  "b34": {
+    "no": 11,
+    "OK": 1
+  },
+  "b35": {
+    "no": 6,
+    "OK": 8
+  },
+  "b36": {
+    "OK": 15,
+    "no": 1
+  },
+  "b37": {
+    "OK": 6
+  },
+  "b38": {
+    "no": 6,
+    "OK": 4
+  },
+  "b39": {
+    "OK": 13
+  },
+  "b40": {
+    "OK": 5,
+    "no": 3
+  },
+  "b42": {
+    "OK": 5,
+    "no": 2
+  },
+  "b43": {
+    "OK": 8
+  },
+  "b44": {
+    "OK": 5,
+    "upper spin-two interval": 1
+  },
+  "b45": {
+    "OK": 4,
+    "upper spin-two interval": 1
+  },
+  "b46": {
+    "OK": 4
+  },
+  "b47": {
+    "upper spin-two interval": 4,
+    "OK": 4
+  },
+  "b48": {
+    "OK": 5,
+    "no": 3
+  },
+  "b49": {
+    "OK": 8
+  },
+  "br01": {
+    "OK": 8,
+    "no": 1
+  },
+  "br02": {
+    "even spin 2": 1,
+    "OK": 21
+  },
+  "bridge00": {
+    "no": 42,
+    "OK": 21,
+    "even spin 2": 2
+  },
+  "bridge01": {
+    "no": 58,
+    "even spin 2": 3,
+    "OK": 28
+  },
+  "bridge20": {
+    "no": 36,
+    "OK": 6,
+    "epsilon": 5
+  },
+  "bridge21": {
+    "OK": 2
+  },
+  "bridge22": {
+    "no": 13,
+    "OK": 7
+  },
+  "dc01": {
+    "no": 14,
+    "OK": 1
+  },
+  "dc02": {
+    "scalar cost": 9,
+    "OK": 16,
+    "even spin 0": 1
+  },
+  "dc03": {
+    "OK": 28,
+    "no": 1,
+    "even spin 2": 1
+  },
+  "dc04": {
+    "OK": 25,
+    "even spin 2": 1,
+    "even spin 0": 2,
+    "no": 1
+  },
+  "dc05": {
+    "OK": 26,
+    "even spin 0": 1
+  },
+  "dc06": {
+    "OK": 16,
+    "even spin 2": 3,
+    "epsilon": 2,
+    "even spin 0": 2
+  },
+  "dc07": {
+    "OK": 17,
+    "even spin 2": 2,
+    "even spin 12": 2,
+    "even spin 0": 1
+  },
+  "dc08": {
+    "OK": 12,
+    "even spin 0": 4,
+    "even spin 14": 3,
+    "epsilon": 2,
+    "even spin 6": 1
+  },
+  "dc09": {
+    "OK": 6,
+    "even spin 2": 1
+  },
+  "fi01": {
+    "even spin 2": 1,
+    "OK": 17
+  },
+  "fi02": {
+    "OK": 16,
+    "even spin 0": 2,
+    "no": 4,
+    "even spin 2": 2
+  },
+  "fi03": {
+    "OK": 7,
+    "no": 11,
+    "even spin 2": 1,
+    "even spin 0": 1
+  },
+  "j03": {
+    "OK": 1
+  },
+  "j04": {
+    "OK": 1
+  },
+  "m10": {
+    "OK": 1,
+    "no": 3
+  },
+  "m11": {
+    "OK": 2,
+    "no": 2
+  },
+  "nt00": {
+    "OK": 6
+  },
+  "nt01": {
+    "no": 2,
+    "OK": 10
+  },
+  "nt02": {
+    "OK": 12
+  },
+  "nt03": {
+    "no": 3,
+    "OK": 8
+  },
+  "nt04": {
+    "no": 5,
+    "OK": 7
+  },
+  "nt05": {
+    "OK": 15,
+    "no": 4
+  },
+  "nt06": {
+    "OK": 14,
+    "no": 1,
+    "spin 0": 1
+  },
+  "nt07": {
+    "spin 26": 1,
+    "OK": 6,
+    "no": 3,
+    "spin 0": 1
+  },
+  "nt08": {
+    "OK": 6,
+    "spin 0": 2,
+    "spin 36": 1,
+    "no": 6
+  },
+  "o18": {
+    "OK": 4
+  },
+  "o19": {
+    "OK": 4
+  },
+  "o21": {
+    "no": 1,
+    "identity": 1,
+    "OK": 1,
+    "sigma+epsilon": 1
+  },
+  "o22": {
+    "OK": 2
+  },
+  "o23": {
+    "no": 11,
+    "odd spin 1": 1,
+    "sigma+epsilon": 2,
+    "OK": 4
+  },
+  "o24": {
+    "OK": 6,
+    "identity": 2
+  },
+  "o25": {
+    "no": 4,
+    "OK": 4
+  },
+  "o26": {
+    "OK": 2
+  },
+  "o27": {
+    "no": 3,
+    "OK": 5
+  },
+  "o28": {
+    "no": 4,
+    "odd spin 0": 2,
+    "OK": 1
+  },
+  "o29": {
+    "OK": 5,
+    "no": 4,
+    "odd spin 2": 1
+  },
+  "o30": {
+    "OK": 3,
+    "even spin 2": 1
+  },
+  "o32": {
+    "OK": 1
+  },
+  "o33": {
+    "OK": 1
+  },
+  "o35": {
+    "OK": 1
+  },
+  "o36": {
+    "OK": 1
+  },
+  "o37": {
+    "OK": 1
+  },
+  "r1": {
+    "no": 169,
+    "sigma+epsilon": 15,
+    "odd spin 1": 2,
+    "odd spin 2": 4,
+    "odd spin 0": 9,
+    "OK": 124,
+    "odd spin 8": 1
+  },
+  "r10": {
+    "OK": 67,
+    "no": 75,
+    "odd spin 5": 1
+  },
+  "r11": {
+    "OK": 6
+  },
+  "r12": {
+    "OK": 152,
+    "even spin 4": 2,
+    "odd spin 1": 1,
+    "identity": 17,
+    "even spin 8": 1,
+    "odd spin 0": 2,
+    "tail": 1
+  },
+  "r13": {
+    "no": 1,
+    "OK": 6
+  },
+  "r14": {
+    "no": 1,
+    "OK": 47,
+    "sigma+epsilon": 4
+  },
+  "r15": {
+    "no": 9,
+    "OK": 3
+  },
+  "r16": {
+    "OK": 150,
+    "even spin 4": 2,
+    "no": 11,
+    "odd spin 0": 18,
+    "even spin 18": 1,
+    "odd spin 1": 1,
+    "identity": 9,
+    "even spin 2": 5,
+    "sigma+epsilon": 3,
+    "even spin 14": 1,
+    "even spin 0": 1
+  },
+  "r17": {
+    "OK": 25,
+    "no": 2
+  },
+  "r18": {
+    "OK": 24,
+    "no": 15,
+    "identity": 1
+  },
+  "r19": {
+    "OK": 113,
+    "even spin 4": 1,
+    "odd spin 0": 39,
+    "no": 149,
+    "odd spin 1": 5
+  },
+  "r2": {
+    "no": 5,
+    "OK": 29
+  },
+  "r20": {
+    "OK": 24,
+    "no": 28
+  },
+  "r21": {
+    "no": 31,
+    "OK": 37
+  },
+  "r22": {
+    "OK": 8
+  },
+  "r23": {
+    "identity": 15,
+    "sigma+epsilon": 2,
+    "odd spin 0": 8,
+    "no": 3,
+    "OK": 19
+  },
+  "r24": {
+    "OK": 8
+  },
+  "r25": {
+    "OK": 20
+  },
+  "r26": {
+    "OK": 6,
+    "identity": 1
+  },
+  "r27": {
+    "identity": 10,
+    "OK": 21,
+    "odd spin 3": 1
+  },
+  "r28": {
+    "identity": 9,
+    "OK": 12,
+    "no": 9,
+    "odd spin 0": 1,
+    "sigma+epsilon": 1
+  },
+  "r29": {
+    "OK": 9,
+    "identity": 1
+  },
+  "r3": {
+    "OK": 101,
+    "no": 84,
+    "sigma+epsilon": 5,
+    "even spin 6": 1
+  },
+  "r30": {
+    "OK": 20,
+    "odd spin 1": 1,
+    "no": 3
+  },
+  "r31": {
+    "OK": 5,
+    "odd spin 22": 2
+  },
+  "r32": {
+    "no": 8,
+    "OK": 15
+  },
+  "r33": {
+    "OK": 9,
+    "no": 5,
+    "odd spin 1": 3
+  },
+  "r34": {
+    "no": 2,
+    "OK": 3,
+    "odd spin 2": 1
+  },
+  "r35": {
+    "OK": 3
+  },
+  "r36": {
+    "odd spin 2": 1,
+    "odd spin 0": 1,
+    "OK": 2
+  },
+  "r37": {
+    "OK": 4,
+    "no": 2
+  },
+  "r4": {
+    "OK": 127,
+    "even spin 4": 2,
+    "odd spin 0": 2,
+    "no": 283
+  },
+  "r40": {
+    "OK": 3,
+    "no": 4
+  },
+  "r41": {
+    "no": 2,
+    "OK": 2
+  },
+  "r43": {
+    "OK": 9,
+    "no": 9
+  },
+  "r45": {
+    "OK": 1
+  },
+  "r46": {
+    "OK": 1
+  },
+  "r47": {
+    "OK": 4
+  },
+  "r48": {
+    "OK": 1,
+    "no": 1
+  },
+  "r49": {
+    "OK": 2
+  },
+  "r5": {
+    "no": 370,
+    "OK": 154
+  },
+  "r50": {
+    "OK": 4
+  },
+  "r51": {
+    "OK": 3
+  },
+  "r52": {
+    "OK": 4
+  },
+  "r53": {
+    "OK": 3
+  },
+  "r55": {
+    "no": 1,
+    "OK": 3
+  },
+  "r56": {
+    "OK": 2,
+    "no": 1
+  },
+  "r57": {
+    "OK": 4
+  },
+  "r58": {
+    "OK": 2,
+    "no": 1
+  },
+  "r59": {
+    "OK": 5
+  },
+  "r6": {
+    "OK": 63,
+    "no": 12,
+    "odd spin 0": 1
+  },
+  "r60": {
+    "OK": 3,
+    "no": 1
+  },
+  "r63": {
+    "OK": 1,
+    "no": 1
+  },
+  "r7": {
+    "OK": 10,
+    "no": 3
+  },
+  "r70": {
+    "OK": 2
+  },
+  "r71": {
+    "OK": 3
+  },
+  "r72": {
+    "OK": 2
+  },
+  "r73": {
+    "OK": 2
+  },
+  "r8": {
+    "OK": 38,
+    "identity": 1
+  },
+  "r9": {
+    "no": 3,
+    "OK": 8,
+    "odd spin 16": 1
+  },
+  "sp01": {
+    "OK": 3,
+    "spin 2": 4,
+    "spin 0": 3
+  },
+  "sp02": {
+    "OK": 6,
+    "no": 6
+  },
+  "sp03": {
+    "OK": 6,
+    "no": 5
+  },
+  "sp04": {
+    "no": 10,
+    "OK": 3
+  },
+  "sp05": {
+    "no": 5,
+    "OK": 7,
+    "spin 0": 1
+  },
+  "sp06": {
+    "no": 6,
+    "OK": 8
+  },
+  "sp07": {
+    "no": 5,
+    "OK": 8
+  },
+  "sp08": {
+    "spin 0": 1,
+    "no": 2,
+    "OK": 5
+  },
+  "sp09": {
+    "OK": 7,
+    "spin 2": 1,
+    "spin 0": 1,
+    "no": 1
+  },
+  "sp10": {
+    "OK": 5,
+    "no": 4,
+    "spin 2": 1
+  },
+  "sp11": {
+    "no": 5,
+    "OK": 6
+  },
+  "sp12": {
+    "no": 7,
+    "OK": 4
+  },
+  "w00": {
+    "no": 31,
+    "even spin 2": 3,
+    "OK": 20,
+    "even spin 4": 2,
+    "even spin 6": 1,
+    "even spin 14": 1,
+    "epsilon": 2
+  },
+  "w10": {
+    "no": 86,
+    "OK": 23,
+    "even spin 2": 1,
+    "even spin 0": 1
+  },
+  "w11": {
+    "no": 75,
+    "OK": 24,
+    "even spin 2": 2,
+    "even spin 0": 1
+  },
+  "w12": {
+    "no": 63,
+    "even spin 2": 2,
+    "OK": 22
+  },
+  "w20": {
+    "even spin 2": 2,
+    "OK": 11,
+    "no": 18,
+    "epsilon": 4
+  },
+  "w21": {
+    "OK": 5,
+    "no": 25,
+    "epsilon": 1
+  }
+}

@@ -1,0 +1,28 @@
+slo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (12, 0.0051246436392895925, np.float64(0.005124643633761387))
+b1 11 8 0 slo OK 0.19
+sup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) fail (15, -5.3567321318727437e-14, 'Solved')
+b1 11 8 0 sup failed 0.39
+slo (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (18, 0.0003789525414815843, np.float64(0.00037895254096077856))
+b2 11 8 1 slo OK 0.34
+sup (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (16, 0.002908111191740269, np.float64(0.002456412561971511))
+b2 11 8 1 sup OK 0.6
+slo (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (15, 0.0013730078227225711, np.float64(0.0013730078160091863))
+b3 13 8 1 slo OK 0.56
+sup (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (13, 0.006051593874468523, np.float64(0.005480343506889564))
+b3 13 8 1 sup OK 0.82
+slo (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (10, 0.0021771498518660124, np.float64(0.0021771498518628647))
+b4 13 8 1 slo OK 0.21
+sup (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (13, 0.008570264433772203, np.float64(0.008075480170008476))
+b4 13 8 1 sup OK 0.5
+elo (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) fail (8, -2.494824197078404e-12, 'AlmostSolved')
+b4 13 8 1 elo failed 8.13
+eup (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) fail (8, -9.469099874811528e-13, 'AlmostSolved')
+b4 13 8 1 eup failed 15.88
+elo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) fail (8, -1.570018082358947e-11, 'AlmostSolved')
+b5 13 8 0 elo failed 7.76
+eup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) fail (8, -3.088716836119723e-12, 'AlmostSolved')
+b5 13 8 0 eup failed 14.79
+elo (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) fail (11, -1.1917022504308593e-13, 'AlmostSolved')
+b6 11 8 1 elo failed 6.82
+eup (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) fail (10, -3.2400897745087066e-14, 'Solved')
+b6 11 8 1 eup failed 13.15

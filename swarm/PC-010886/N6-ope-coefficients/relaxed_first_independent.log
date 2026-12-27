@@ -1,0 +1,22 @@
+COVER outer.json 61 tiles 18 strips
+COVER no epsilon 8 single-correlator tiles
+COVER frame1.json 14 tiles 9 strips
+COVER strips.json 3 tiles 4 strips
+EXTRA reduce3 0 (7, 4, 1)
+EXTRA reduce3 1 (3, 4, 1)
+EXTRA reduce3 2 (3, 2, 1)
+EXTRA reduce3 3 (3, 4, 1)
+EXTRA reduce3 4 (5, 2, 1)
+EXTRA reduce3 5 (7, 2, 1)
+EXTRA reduce3 6 (7, 2, 1)
+COVER reduce3 22 single 7 mixed 16 strips
+EXTRA elo (3, 4, 1)
+EXTRA eup (3, 4, 1)
+PASS orders (13, 20, 0, 20, 0) rows 61 seconds 11.6
+PASS orders (17, 22, 22, 20, 20) rows 9 seconds 30.1
+PASS orders (17, 24, 0, 24, 0) rows 2 seconds 2.6
+PASS orders (19, 28, 0, 28, 0) rows 14 seconds 6.1
+PASS orders (23, 32, 0, 32, 0) rows 27 seconds 20.7
+PASS 113 obligations 113 distinct rows counts [3085, 6306, 6780, 7627] seconds 71.3
+PASS without Ward input 0.5174 0.518225 1.3987 1.415
+PASS 1.0514 < lambda_sse < 1.057     1.49 < lambda_eee < 1.585

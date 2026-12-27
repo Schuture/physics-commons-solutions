@@ -1,0 +1,45 @@
+Closed coverage (500500000, 540000000, 500000000, 3000000000) minus interior of (515000000, 524000000, 1375000000, 1450000000) cells 91 scale 1000000000
+Assembling L=11 K=23 for 23 functionals
+  built in 2782 ms
+  PASS outer#1 groups=14 splits=32 refined=4 depth=4 ms=48
+  PASS outer#10 groups=38 splits=32 refined=170 depth=3 ms=547
+  PASS outer#12 groups=14 splits=11 refined=0 depth=3 ms=16
+  PASS outer#13 groups=38 splits=19 refined=100 depth=3 ms=494
+  PASS outer#15 groups=14 splits=8 refined=0 depth=3 ms=16
+  PASS outer#16 groups=38 splits=37 refined=474 depth=3 ms=722
+  PASS outer#19 groups=14 splits=13 refined=10 depth=3 ms=19
+  PASS outer#2 groups=14 splits=0 refined=0 depth=0 ms=11
+  PASS outer#20 groups=38 splits=18 refined=22 depth=3 ms=445
+  PASS outer#24 groups=14 splits=18 refined=7 depth=5 ms=23
+  PASS outer#25 groups=14 splits=20 refined=3 depth=4 ms=23
+  PASS outer#28 groups=38 splits=44 refined=492 depth=4 ms=756
+  PASS outer#3 groups=38 splits=20 refined=136 depth=3 ms=534
+  PASS outer#30 groups=14 splits=18 refined=26 depth=4 ms=24
+  PASS outer#31 groups=38 splits=25 refined=46 depth=3 ms=491
+  PASS outer#35 groups=14 splits=16 refined=1 depth=4 ms=22
+  PASS outer#39 groups=14 splits=15 refined=0 depth=3 ms=19
+  PASS outer#4 groups=38 splits=45 refined=29 depth=3 ms=431
+  PASS outer#5 groups=38 splits=33 refined=20 depth=3 ms=398
+  PASS outer#6 groups=14 splits=8 refined=0 depth=3 ms=17
+  PASS outer#7 groups=38 splits=19 refined=18 depth=3 ms=443
+  PASS outer#8 groups=38 splits=97 refined=1077 depth=7 ms=702
+  PASS outer#9 groups=14 splits=14 refined=0 depth=3 ms=29
+Assembling L=15 K=28 for 16 functionals
+  built in 9829 ms
+  PASS outer#11 groups=46 splits=97 refined=1679 depth=5 ms=2440
+  PASS outer#14 groups=46 splits=145 refined=1406 depth=6 ms=3187
+  PASS outer#17 groups=46 splits=50 refined=34 depth=3 ms=1117
+  PASS outer#18 groups=46 splits=81 refined=205 depth=5 ms=1206
+  PASS outer#21 groups=46 splits=131 refined=332 depth=6 ms=1426
+  PASS outer#22 groups=46 splits=35 refined=5 depth=3 ms=1052
+  PASS outer#23 groups=46 splits=138 refined=282 depth=6 ms=2670
+  PASS outer#26 groups=46 splits=106 refined=53 depth=6 ms=1200
+  PASS outer#27 groups=46 splits=95 refined=72 depth=5 ms=1111
+  PASS outer#29 groups=46 splits=74 refined=1324 depth=5 ms=2179
+  PASS outer#32 groups=46 splits=48 refined=95 depth=4 ms=1089
+  PASS outer#33 groups=46 splits=140 refined=748 depth=6 ms=2858
+  PASS outer#34 groups=46 splits=126 refined=552 depth=6 ms=1475
+  PASS outer#36 groups=46 splits=49 refined=177 depth=5 ms=1132
+  PASS outer#37 groups=46 splits=128 refined=448 depth=6 ms=1466
+  PASS outer#38 groups=46 splits=119 refined=319 depth=7 ms=1465
+VERIFIED 39 functionals; 0 projective wedges; 24542 ms

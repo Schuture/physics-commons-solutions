@@ -1,0 +1,14 @@
+Statement agrees with all 14 exact endpoints and 2 percentages
+Main rows at each L [(11, 41), (15, 110), (17, 46), (19, 50), (21, 21), (23, 85), (27, 52), (33, 75), (37, 55), (43, 32), (49, 5)]
+Main rows 572 groups 35060 arcs 198
+Main rows, maximum energy threshold K 69
+Search inputs plan 572 OK
+Search inputs quick 26 OK
+Search inputs windows 56 OK
+Search inputs projection-quick 7 OK
+Search inputs projection-full 9 OK
+Search inputs alternate 4 OK
+Search inputs threshold 196 OK
+Search inputs lower 201 OK
+Search inputs threshold-magnitudes 4 OK
+Search inputs lower-magnitudes 4 OK

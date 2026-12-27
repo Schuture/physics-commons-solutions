@@ -1,0 +1,7 @@
+Index of obligations in addition to coarse.json
+66 files 858 stored rows 861 uses in proof order
+Spin-two threshold 5.5 uses 354 by test {'exclude': 171, 'slo': 8, 'sup': 8, 'elo': 8, 'eup': 8, 'discard': 101, 'affine': 15, 'box': 33, 'clo': 1, 'cup': 1}
+Orders {9: 1, 11: 2, 13: 63, 15: 10, 17: 10, 19: 25, 21: 16, 23: 99, 25: 31, 27: 25, 29: 7, 31: 8, 33: 1, 35: 14, 37: 14, 39: 7, 41: 10, 43: 8, 47: 3}
+Spin-two threshold 3 uses 507 by test {'exclude': 305, 'slo': 5, 'sup': 5, 'elo': 5, 'eup': 5, 'discard': 151, 'box': 19, 'affine': 12}
+Orders {9: 13, 13: 164, 15: 12, 17: 73, 19: 117, 21: 38, 23: 2, 25: 27, 29: 17, 31: 6, 33: 7, 35: 4, 37: 8, 39: 8, 43: 8, 47: 3}
+Index only. The signs are checked by verify.py.

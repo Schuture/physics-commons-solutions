@@ -1,0 +1,11 @@
+972 exact affine identities OK
+Unconditioned 534 combined 32 magnitude 6
+Before using magnitudes (518145400, 518152950, 1412580000, 1412673000) cells 3205 ratio (Fraction(29133, 20000), Fraction(291407, 200000)) cells 3
+OPE bound (0, 1) 105183/100000 cells 1
+OPE bound (0, -1) 1683/1600 cells 1
+With first magnitude interval (518147000, 518151105, 1412604000, 1412649000) cells 3511 ratio (Fraction(1456829, 1000000), Fraction(1456933, 1000000)) cells 7
+OPE bound (0, 1) 1051841/1000000 cells 1
+OPE bound (0, -1) 2103729/2000000 cells 1
+Invalid intervals, conflicting conditions and missing prerequisites rejected
+outer#3 two shifted matrix tests on rectangle OK, 42 groups
+STAGE AUDIT PASSED

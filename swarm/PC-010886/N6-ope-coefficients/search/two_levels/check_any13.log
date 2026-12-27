@@ -1,0 +1,10 @@
+any13_0.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(71, 50), Fraction(8, 5)) 3 [43, 90, 100, 87] 12.27
+any13_0.json eup PASS (Fraction(21, 20), Fraction(133, 125), Fraction(71, 50), Fraction(8, 5)) 3 [49, 80, 100, 105] 2.38
+any13_1.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(29, 20), Fraction(39, 25)) 3 [47, 110, 100, 93] 2.36
+any13_2.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(73, 50), Fraction(317, 200)) 5 [51, 114, 100, 103] 2.38
+any13_2.json eup PASS (Fraction(21, 20), Fraction(133, 125), Fraction(73, 50), Fraction(317, 200)) 3 [61, 82, 100, 117] 2.42
+any13_3.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(37, 25), Fraction(31, 20)) 5 [61, 114, 100, 115] 2.44
+any13_4.json elo PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(33, 20)) 3 [43, 82, 100, 83] 2.3
+any13_4.json eup PASS (Fraction(21, 20), Fraction(133, 125), Fraction(7, 5), Fraction(33, 20)) 3 [53, 114, 100, 89] 2.33
+any13f3_0.json elo PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(149, 100), Fraction(31, 20)) 5 [55, 114, 100, 121] 2.5
+any13f3_1.json elo PASS (Fraction(5257, 5000), Fraction(1057, 1000), Fraction(3, 2), Fraction(309, 200)) 5 [41, 124, 7480, 157] 21.77

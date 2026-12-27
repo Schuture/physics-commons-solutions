@@ -1,0 +1,9 @@
+Gram comparison and projection constants passed at 101/200
+Gram comparison and projection constants passed at 7/10
+Gram comparison and projection constants passed at 99/100
+nodes 2 product 0.0015238 jet sample error 0.0001522352 largest multiplier 1.022
+nodes 8 product 5.1483e-5 jet sample error 0.0001285802 largest multiplier 1.0681
+nodes 24 product 2.3855e-6 jet sample error 2.482899e-5 largest multiplier 419.98
+nodes 64 product 1.3572e-7 jet sample error 6.600359e-6 largest multiplier 6.5184e+16
+nodes 112 product 2.5836e-8 jet sample error 5.436888e-7 largest multiplier 7.8266e+38
+disk residues and shifted products passed

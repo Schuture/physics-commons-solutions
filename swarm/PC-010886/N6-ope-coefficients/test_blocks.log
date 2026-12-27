@@ -1,0 +1,5 @@
+PASS scalar overlap tests 245 exact coefficients
+PASS scalar and conserved current sum through level 12
+PASS Wick crossing for all five orderings and three points
+PASS products 2,4,8 and relative mixed-ordering signs
+PASS angular moments through degree 24, including spins outside interpolation

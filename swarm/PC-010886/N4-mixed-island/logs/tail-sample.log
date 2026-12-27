@@ -1,0 +1,7 @@
+Homogeneous identities, ranges, subdivision, rejection tests OK
+Checking 49 69 1 rows
+PASS certificates/refined49#1 controls 3750 splits 0 depth 0 s 68.765
+Checking 11 23 2 rows
+PASS certificates/edge#1 controls 72 splits 0 depth 0 s 0.037
+PASS certificates/outer#1 controls 72 splits 0 depth 0 s 0.005
+INTEGER TAIL AUDIT PASSED 3 rows 3894 controls 0 splits max depth 0 69.189 s

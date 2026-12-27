@@ -1,0 +1,5 @@
+center bound 1081/2000 (19, 35, -17) 2 7
+center bound 3/5 (240, 430, -197) 20 10
+center bound 13/20 (190, 330, -143) 10 18
+center bound 7/10 (520, 880, -360) 9 60
+PASS third-order mass bound

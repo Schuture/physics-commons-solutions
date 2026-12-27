@@ -1,0 +1,7 @@
+loose_50_b1_L21_0.json elo PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(381, 250), Fraction(1537, 1000)) (5, 6) [77, 256, 100, 199]
+loose_50_b1_L21_0.json eup PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(381, 250), Fraction(1537, 1000)) (3, 14) [77, 220, 100, 247]
+loose_50_b1_L21_1.json elo PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(61, 40), Fraction(192, 125)) (5, 8) [65, 260, 100, 207]
+loose_50_b1_L21_2.json elo PASS (Fraction(2103, 2000), Fraction(527, 500), Fraction(763, 500), Fraction(307, 200)) (5, 12) [61, 118, 100, 245]
+loose_50_b0_L21_0.json elo PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(381, 250), Fraction(1537, 1000)) (3, 8) [63, 254, 100, 203]
+loose_50_b0_L21_0.json eup PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(381, 250), Fraction(1537, 1000)) (5, 14) [57, 148, 100, 237]
+loose_50_b0_L21_1.json elo PASS (Fraction(2103, 2000), Fraction(2109, 2000), Fraction(61, 40), Fraction(192, 125)) (3, 10) [55, 232, 100, 233]

@@ -1,0 +1,21 @@
+========================================================================
+PC-10886 Certified Conformal-Bootstrap Verifier (100% Pure Python Exact)
+========================================================================
+[STAGE 1] First-principles HOR factorization (216-pt Lagrange identity), 8-term annihilation,
+          spin-saturation Lemma (all even l=0..24, levels 0..24), and pole==zero-sum: PASS
+[STAGE 2] Built exact cleared tables + certified tail majorants (KAP=20, LAM=9): PASS
+[STAGE 2] Built exact cleared tables + certified tail majorants (KAP=24, LAM=11): PASS
+[STAGE 3] Negative-control soundness checks (sign-flipped & 3D Ising point rejected): PASS
+[STAGE 4] All 61 exclusion tiles (42 at Lambda=9, kappa=20; 19 at Lambda=11, kappa=24)
+          certified in exact Z[sqrt(2)] Bernstein arithmetic (3024 total boxes): PASS
+[STAGE 5] Exact stratified 2D rational coverage (18x23 grid: cells, edges, vertices)
+          + full gap-tile coverage across [1001/2000, 11/10]: PASS
+------------------------------------------------------------------------
+CERTIFIED INITIAL WINDOW  : Delta_sigma in [0.5005, 1.1000] = [1001/2000, 11/10]
+                            (16.89x wider than Rung N1 [0.5050, 0.5405]; 10x closer to unitarity 1/2)
+CERTIFIED INNER ENCLOSURE : (Delta_sigma, Delta_eps) in (0.5095, 0.5260) x (1.2600, 1.4800)
+                            = (1019/2000, 263/500) x (63/50, 37/25)  (3.04x smaller area than Rung N1)
+CERTIFIED EXPONENT BOUNDS : eta in (19/1000, 13/250) = (0.0190, 0.0520)
+                            nu  in (50/87, 25/38) ~= (0.574713, 0.657895)
+VERDICT                   : ALL CHECKS PASSED (0 claims left unverified)
+========================================================================

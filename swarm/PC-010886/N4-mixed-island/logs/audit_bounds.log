@@ -1,0 +1,5 @@
+16104 state tests, 21 shortening zeros, 21 sharp J bounds, 23552 tail cases OK
+47500 matrix contractions OK
+11904 projective comparisons including vertical OK
+2304 OPE threshold identities and strict implications OK
+BOUND CHECKS PASSED

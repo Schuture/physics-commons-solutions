@@ -1,0 +1,51 @@
+setup [19, 24, 24, 22, 22, 24] seconds 148.61
+trying reduce4_L19_0y0 (Fraction(10359, 20000), Fraction(259, 500), Fraction(140869, 100000), Fraction(2819943, 2000000)) (1.0514, 1.057, 1.49, 1.6)
+trying reduce4_L19_0y1 (Fraction(10359, 20000), Fraction(259, 500), Fraction(2819943, 2000000), Fraction(1411253, 1000000)) (1.0514, 1.057, 1.49, 1.6)
+trying reduce4_L19_0 (Fraction(10359, 20000), Fraction(259, 500), Fraction(140869, 100000), Fraction(1411253, 1000000)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L19_0y1 discard failed (1, (48, np.float64(0.0), np.float64(1.01810156402479e-13), 'stop')) seconds 5.56
+trying reduce4_L19_1 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(175991, 125000), Fraction(141049, 100000)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L19_0 discard failed (1, (54, np.float64(0.0), np.float64(2.7151875344932364e-13), 'stop')) seconds 6.75
+trying reduce4_L19_1y0 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(175991, 125000), Fraction(1409209, 1000000)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L19_0y0 discard failed (2, (54, np.float64(0.0), np.float64(5.591279632474796e-13), 'stop')) seconds 10.77
+trying reduce4_L19_1y1 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(1409209, 1000000), Fraction(141049, 100000)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L19_1 discard failed (2, (53, np.float64(0.0), np.float64(1.3572525975404665e-14), 'stop')) seconds 10.3
+trying reduce4_L19_6 (Fraction(2589, 5000), Fraction(5179, 10000), Fraction(1406103, 1000000), Fraction(22027, 15625)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L19_1y1 discard failed (1, (59, np.float64(0.0), np.float64(3.825427251239637e-13), 'stop')) seconds 6.29
+trying reduce4_L19_6y0 (Fraction(2589, 5000), Fraction(5179, 10000), Fraction(1406103, 1000000), Fraction(2815831, 2000000)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L19_1y0 discard OK (4, np.float64(2.4521437892545075e-09), np.float64(1.2260719048437466e-09)) seconds 16.39
+trying reduce4_L19_6y1 (Fraction(2589, 5000), Fraction(5179, 10000), Fraction(2815831, 2000000), Fraction(22027, 15625)) (1.0514, 1.057, 1.49, 1.6)
+reduce4_L19_6y0 discard OK (5, np.float64(4.490616163870964e-07), np.float64(2.2453080822922118e-07)) seconds 8.88
+trying reduce4b_L19_0 (Fraction(2591, 5000), Fraction(20729, 40000), Fraction(2826687, 2000000), Fraction(353471, 250000)) (1.0515, 1.053, 1.5, 1.6)
+.tmp/rehydrated/.tmp/work/socp.py:18: RuntimeWarning: invalid value encountered in sqrt
+  a=np.sqrt(det(s))
+reduce4_L19_6 discard failed (2, (79, np.float64(1.2737495184203296e-12), np.float64(1.273803638762615e-12), 'stop')) seconds 11.14
+trying reduce4b_L19_1 (Fraction(259, 500), Fraction(10361, 20000), Fraction(1409453, 1000000), Fraction(705367, 500000)) (1.0515, 1.053, 1.5, 1.6)
+reduce4b_L19_1 discard failed (1, (50, np.float64(0.0), np.float64(2.7924012415715163e-14), 'stop')) seconds 4.42
+trying reduce4b_L19_2 (Fraction(259, 500), Fraction(10361, 20000), Fraction(705367, 500000), Fraction(282403, 200000)) (1.0515, 1.053, 1.5, 1.6)
+reduce4b_L19_0 discard failed (2, (73, np.float64(3.0076830702640373e-12), np.float64(3.00775177854265e-12), 'stop')) seconds 9.37
+trying r4_L19b_0 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.518, 1.54)
+reduce4b_L19_2 discard failed (1, (49, np.float64(0.0), np.float64(2.8057448208192407e-13), 'stop')) seconds 4.23
+trying r4_L19b_1 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.52, 1.537)
+reduce4_L19_6y1 discard failed (3, (76, np.float64(5.568040770226965e-13), np.float64(9.451569141350596e-13), 'stop')) seconds 12.68
+trying r4_L19b_2 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.525, 1.535)
+r4_L19b_0 elo OK (6, np.float64(1.5484148554558482e-05), np.float64(7.743682610222846e-06)) seconds 7.77
+r4_L19b_1 elo OK (5, np.float64(3.8075084541882687e-06), np.float64(1.9037542270117225e-06)) seconds 8.34
+r4_L19b_0 eup OK (5, np.float64(4.242963182822556e-06), np.float64(2.121481591579877e-06)) seconds 15.36
+r4_L19b_2 elo OK (5, np.float64(1.9716754220954816e-09), np.float64(9.858376700020528e-10)) seconds 19.85
+r4_L19b_2 eup failed (2, (50, np.float64(0.0), np.float64(3.944784793767696e-13), 'stop')) seconds 30.02
+r4_L19b_1 eup OK (9, np.float64(9.610476956403892e-08), np.float64(4.805238470323436e-08)) seconds 34.46
+result reduce4_L19_0
+result reduce4_L19_0y0
+result reduce4_L19_0y1
+result reduce4_L19_1
+result reduce4_L19_1y0 discard
+result reduce4_L19_1y1
+result reduce4_L19_6
+result reduce4_L19_6y0 discard
+result reduce4_L19_6y1
+result reduce4b_L19_0
+result reduce4b_L19_1
+result reduce4b_L19_2
+result r4_L19b_0 elo eup
+result r4_L19b_1 elo eup
+result r4_L19b_2 elo

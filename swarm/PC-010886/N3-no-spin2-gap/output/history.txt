@@ -1,0 +1,12 @@
+Logged searches 5146 in 178 batches
+OK records before selection 2735
+certificates 1298 records from 66 sources
+ope 29 records from 15 sources
+extension 105 records from 10 sources
+stress 21 records from 6 sources
+intervals 185 records from 21 sources
+spectral 40 records from 11 sources
+solo 103 records from 10 sources
+supplement 2 records from 2 sources
+angle 2 records from 2 sources
+PASS log checks only

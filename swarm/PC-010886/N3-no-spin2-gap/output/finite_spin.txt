@@ -1,0 +1,7 @@
+Two-argument Taylor bounds passed 480
+Minimum disk slack divided by contour shift on sample 0.4489834171367024
+Plane cut Wick crossing errors at five increasing cutoffs [0.24110526300552781, 0.037481748312667255, 0.006416981013303028, 0.0011482789651210928, 0.0002107872557579876]
+Frequency test 2 absolute error 4.44906702029131e-16
+Frequency test 4 absolute error 2.2605018925539055e-16
+Frequency test 8 absolute error 1.5575918109295886e-15
+Frequency test 12 absolute error 8.870196869071296e-16

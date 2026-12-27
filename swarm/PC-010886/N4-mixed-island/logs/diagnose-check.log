@@ -1,0 +1,6 @@
+finite light test on the decimal reference direction [-9.007453775553839548284808384e+172 +/- 6.09e+144]
+wedge controls [-9.630166930239897950182135623e+172 +/- 6.60e+144] [-9.621555350790193560287448751e+172 +/- 6.61e+144] [-8.389046411925003127849373347e+172 +/- 5.01e+144]
+Interval checker REJECTED the candidate ('light', 'z-depth', 0, 'node', 0, 'row', 0, 0)
+finite light test on the decimal reference direction [-9.649863277662168495978173716e+172 +/- 2.95e+144]
+wedge controls [-9.644427642319455492235109844e+172 +/- 3.64e+144] [-9.655316820202089991580093500e+172 +/- 2.93e+144] [-9.649853818625442004184847937e+172 +/- 5.48e+144]
+Interval checker REJECTED the candidate ('light', 'z-depth', 0, 'node', 0, 'row', 0, 0)

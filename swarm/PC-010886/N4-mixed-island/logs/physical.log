@@ -1,0 +1,44 @@
+Directed products and (4R) interval OK
+ward#1 independent derivative polynomials 43 63 28.55 s
+PASS midpoint, all light tests, six regular multiplets and nine tail tests 47.11 s
+PASS light test at 518147/1000000 353151/250000 52.24 s
+PASS light test at 518147/1000000 1412649/1000000 57.75 s
+PASS light test at 103630221/200000000 353151/250000 63.02 s
+PASS light test at 103630221/200000000 1412649/1000000 68.48 s
+ope#1 independent derivative polynomials 43 63 4.11 s
+PASS midpoint, all light tests, six regular multiplets and nine tail tests 19.38 s
+PASS light test at 518147/1000000 353151/250000 19.63 s
+PASS light test at 518147/1000000 1412649/1000000 19.89 s
+PASS light test at 12953781/25000000 353151/250000 24.19 s
+PASS light test at 12953781/25000000 1412649/1000000 28.43 s
+ope#2 independent derivative polynomials 43 63 3.72 s
+PASS midpoint, all light tests, six regular multiplets and nine tail tests 4.68 s
+PASS light test at 518147/1000000 353151/250000 4.95 s
+PASS light test at 518147/1000000 1412649/1000000 5.23 s
+PASS light test at 12953781/25000000 353151/250000 5.55 s
+PASS light test at 12953781/25000000 1412649/1000000 5.87 s
+ope#3 independent derivative polynomials 43 63 3.66 s
+PASS midpoint, all light tests, six regular multiplets and nine tail tests 4.59 s
+PASS light test at 518147/1000000 353151/250000 4.87 s
+PASS light test at 518147/1000000 1412649/1000000 5.15 s
+PASS light test at 12953781/25000000 353151/250000 5.48 s
+PASS light test at 12953781/25000000 1412649/1000000 5.82 s
+ope#4 independent derivative polynomials 43 63 3.69 s
+PASS midpoint, all light tests, six regular multiplets and nine tail tests 4.63 s
+PASS light test at 518147/1000000 353151/250000 4.9 s
+PASS light test at 518147/1000000 1412649/1000000 5.18 s
+PASS light test at 12953781/25000000 353151/250000 5.52 s
+PASS light test at 12953781/25000000 1412649/1000000 5.85 s
+refined49#1 independent derivative polynomials 49 69 74.41 s
+PASS midpoint, all light tests, six regular multiplets and nine tail tests 101.19 s
+PASS light test at 518147/1000000 353151/250000 108.87 s
+PASS light test at 518147/1000000 1412621/1000000 117.34 s
+PASS light test at 25907361/50000000 353151/250000 124.55 s
+PASS light test at 25907361/50000000 1412621/1000000 131.68 s
+refined49#2 independent derivative polynomials 49 69 7.78 s
+PASS midpoint, all light tests, six regular multiplets and nine tail tests 34.25 s
+PASS light test at 518147/1000000 1412621/1000000 34.72 s
+PASS light test at 518147/1000000 1412649/1000000 43.35 s
+PASS light test at 25907361/50000000 1412621/1000000 43.88 s
+PASS light test at 25907361/50000000 1412649/1000000 51.02 s
+PHYSICAL POINT AUDIT PASSED 7 rows

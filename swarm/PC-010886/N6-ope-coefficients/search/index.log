@@ -1,0 +1,68 @@
+angle8b.json 1 {'s837angle.json': 1}
+base_e.json 2 {'broad11.json': 2}
+base_s.json 2 {'baseS17.json': 2}
+bottom11.json 1 {'line43by.json': 1}
+expandng.json 146 {'ngwide21b.json': 4, 'ngwide21a.json': 19, 'ngwide19a.json': 27, 'extRd17.json': 9, 'ngwide17a.json': 24, 'extRb13.json': 22, 'extRc13.json': 18, 'edgeSa19.json': 17, 'extSa15.json': 6}
+floor11.json 1 {'mixline43cy_0.json': 1}
+frame1.json 14 {'r1.json': 8, 'fill1.json': 6}
+from_free.json 3 {'freeS15.json': 2, 'free9.json': 1}
+left11.json 1 {'mixline43bx_0.json': 1}
+lines10a.json 1 {'s841ds9.json': 1}
+lines8a.json 2 {'s837dims.json': 1, 'cut37yl.json': 1}
+lines9a.json 2 {'xd39a.json': 1, 'yd39a.json': 1}
+lines9b.json 2 {'s839ds2.json': 2}
+narrow10a.json 2 {'s841ops9.json': 2}
+narrow10b.json 3 {'s841join10.json': 3}
+narrow10c.json 1 {'s841tk10.json': 1}
+narrow11a.json 1 {'s843ops10b.json': 1}
+narrow11b.json 2 {'s843ops10b.json': 1, 's843u11.json': 1}
+narrow11c.json 1 {'fix43tlo.json': 1}
+narrow12a.json 1 {'chk47tb.json': 1}
+narrow12b.json 1 {'chk47dth.json': 1}
+narrow12c.json 1 {'chk47dul.json': 1}
+narrow8a.json 4 {'s837probe.json': 2, 's835box.json': 1, 'acc35sparse.json': 1}
+narrow9a.json 3 {'s839ops.json': 3}
+ngframe.json 151 {'ngref17.json': 4, 'nghi13.json': 19, 'ngmid13.json': 95, 'nglow9.json': 9, 'ngbase9.json': 3, 'ngup19.json': 17, 'ngs15.json': 3, 'ngfix15.json': 1}
+nglines10a.json 4 {'n839ds9.json': 4}
+nglines11a.json 4 {'nts43.json': 4}
+nglines9a.json 4 {'n837ds9.json': 4}
+ngnarrow11a.json 4 {'s843ng11a.json': 4}
+ngnarrow12a.json 1 {'chk47ngth.json': 1}
+ngnarrow12b.json 1 {'chk47nguh.json': 1}
+ngnarrow12c.json 1 {'chk47ngul.json': 1}
+ngnarrow8a.json 4 {'n835box.json': 4}
+ngnarrow9a.json 4 {'n837ops9.json': 4}
+ngnarrow9b.json 4 {'n839ops9.json': 4}
+ngope4.json 4 {'ngsigma23.json': 2, 'ngopes17ea.json': 2}
+ngope5.json 4 {'higher19ng.json': 4}
+ngope6.json 4 {'ng625b.json': 4}
+ngope7v.json 4 {'acc33nopes.json': 4}
+ngopes.json 4 {'ngtight19.json': 2, 'ngope13.json': 2}
+ngreduce.json 43 {'refng19a.json': 5, 'refng17a.json': 24, 'ngref17.json': 2, 'ngmid13.json': 8, 'ngup19.json': 4}
+ngreduce5.json 34 {'refng21b.json': 3, 'refng19b.json': 18, 'refng19a.json': 5, 'refng17a.json': 7, 'ngup19.json': 1}
+ngreduce6.json 32 {'ng625a.json': 6, 'refng21c.json': 11, 'refng19b.json': 11, 'refng19a.json': 3, 'refng17a.json': 1}
+ngreduce7.json 47 {'acc33ngsplit.json': 2, 'acc33ngcut.json': 1, 'lastn31a.json': 5, 'acc31ngfix.json': 1, 'ng729b.json': 17, 'ng625a.json': 1, 'ng725a.json': 10, 'ng625c.json': 6, 'refng21c.json': 1, 'refng19b.json': 2, 'refng19a.json': 1}
+op4.json 4 {'bound4s23.json': 2, 'strip417bounds.json': 2}
+op4b.json 4 {'bound4s23.json': 2, 'coeff419energy0.json': 2}
+op5.json 4 {'s521op.json': 4}
+op5C.json 4 {'higher25b.json': 4}
+op6b.json 4 {'r625ope.json': 3, 's727a.json': 1}
+ope7u.json 4 {'acc35sparse.json': 1, 'acc35op.json': 3}
+outer.json 61 {'outer.json': 58, 'outer_all.json': 3}
+planes7v.json 4 {'support35features.json': 3, 'acc33op.json': 1}
+r3opes.json 4 {'r3s23.json': 2, 'r3m13.json': 2}
+reduce3.json 29 {'reduce3m.json': 7, 'reduce3s.json': 22}
+reduce4.json 44 {'fine19_1_0.json': 1, 'fine17_1_0.json': 6, 'reduce3m.json': 1, 'env23.json': 26, 'reduce3s.json': 10}
+reduce4b.json 17 {'strip419cut.json': 3, 'env23.json': 14}
+reduce5.json 28 {'s521c.json': 2, 's521b.json': 8, 's521a.json': 2, 's519a.json': 3, 'strip419cut.json': 2, 'env23.json': 11}
+reduce6.json 29 {'r625c.json': 8, 'r625a.json': 10, 'r625b.json': 6, 'env23.json': 5}
+reduce7t.json 38 {'acc35cut.json': 1, 's731a.json': 2, 'slim31a.json': 2, 'acc31cut.json': 2, 's729b.json': 3, 'scaled29b.json': 1, 's729c.json': 2, 's729a.json': 1, 's727b.json': 14, 's727a.json': 1, 's727c.json': 7, 'env23.json': 2}
+reduce7u.json 6 {'acc35split2.json': 2, 'slim31a.json': 2, 's727a.json': 1, 's727b.json': 1}
+reduce8a.json 1 {'s837cut.json': 1}
+reduce8b.json 1 {'s837cut.json': 1}
+right11.json 4 {'s841right10.json': 2, 'retile11b.json': 1, 's841fix10d.json': 1}
+right8b.json 7 {'s837right.json': 3, 's837fixrt.json': 4}
+strips.json 3 {'strips.json': 3}
+ward8b.json 2 {'p835new.json': 2}
+changed frames {}
+total 70 files 129 sources 858 rows plus two sets of four small functionals

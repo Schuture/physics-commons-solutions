@@ -1,0 +1,7 @@
+elo odd 5/2 0 between -2480688176 -2480688175 in units of 1e-12 tail < 1 x 1e-18
+elo epsilon 1 0 between -21372638 -21372637 in units of 1e-12 tail < 1 x 1e-18
+elo epsilon 4 2 between -270770873 -270770872 in units of 1e-12 tail < 1 x 1e-18
+eup odd 5/2 0 between -11442290543 -11442290542 in units of 1e-12 tail < 1 x 1e-18
+eup epsilon 1 0 between -304971931 -304971930 in units of 1e-12 tail < 1 x 1e-18
+eup epsilon 4 2 between -617604580 -617604579 in units of 1e-12 tail < 1 x 1e-18
+PASS six strictly negative complete-block evaluations, levels 0 through 80 and a geometric tail

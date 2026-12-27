@@ -1,0 +1,22 @@
+Joint controls (41, 46, 46) 2 rows 136.3 seconds
+Joint controls (39, 44, 44) 3 rows 106.7 seconds
+Joint controls (43, 48, 48) 5 rows 310.2 seconds
+Joint controls (37, 42, 42) 3 rows 80.5 seconds
+Joint controls (33, 38, 38) 1 rows 36.5 seconds
+Joint controls (35, 40, 40) 3 rows 66.8 seconds
+Joint controls (47, 52, 52) 6 rows 526.6 seconds
+PASS chart12.json axis bounds 5 extra affine bounds 10 from 14 rows
+PASS ngchart12.json axis bounds 7 extra affine bounds 0 from 9 rows
+PASS even spin-2 continuum from 5.5
+  dimensions in [0.518144,0.5181591] x [1.41257,1.4127355]
+  1.05182199 < lambda_sse < 1.051875     1.53228886 < lambda_eee < 1.5326117
+  0.9465178 < c_T/c_B < 0.9465509
+  1.4756322 < (0.3)*y + (1)*lambda_sse < 1.4756569
+  -5.3234109 < (-13)*x + (1)*y < -5.3232641
+  6.7914118 < (5)*lambda_sse + (1)*lambda_eee < 6.7919847
+  1.6348694 < (0.43)*x + (0.255)*y + (1)*lambda_sse < 1.6348925
+  2.2954034 < (2.4)*x + (1)*lambda_sse < 2.2954272
+PASS even spin-2 continuum from 3
+  dimensions in [0.51813092,0.51817193] x [1.4123796,1.413017]
+  1.0517952 < lambda_sse < 1.05189903     1.5321969 < lambda_eee < 1.53267021
+PASS combinations conditional on earlier bounds and signs, seconds 529.1

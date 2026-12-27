@@ -1,0 +1,85 @@
+file j00
+elo PASS [164, 54, 1935, 0]
+eup PASS [128, 64, 1935, 0]
+file j01
+elo PASS [152, 46, 1935, 0]
+eup PASS [122, 76, 1935, 0]
+file j02
+elo PASS [150, 54, 1935, 0]
+eup PASS [112, 64, 1935, 0]
+file j03
+elo reject Reject((('even', 2), 'endpoint', 7))
+eup PASS [102, 72, 1935, 0]
+file j04
+elo PASS [170, 66, 1935, 0]
+eup PASS [98, 68, 1935, 0]
+file j05
+elo PASS [176, 72, 1935, 0]
+eup PASS [114, 90, 1935, 0]
+file j10
+elo PASS [134, 84, 2070, 0]
+eup PASS [148, 64, 2070, 0]
+file j11
+elo PASS [130, 86, 2070, 0]
+eup PASS [136, 100, 2070, 0]
+file j12
+elo PASS [130, 82, 2070, 0]
+eup PASS [106, 90, 2070, 0]
+file j13
+elo PASS [142, 84, 2070, 0]
+eup PASS [102, 92, 2070, 0]
+file j14
+elo PASS [158, 102, 2070, 0]
+eup PASS [94, 94, 2070, 0]
+file j15
+elo PASS [132, 86, 2070, 0]
+eup PASS [90, 82, 2070, 0]
+file j20
+elo PASS [124, 84, 2250, 0]
+eup PASS [150, 60, 2250, 0]
+file j21
+elo PASS [122, 88, 2250, 0]
+eup PASS [138, 100, 2250, 0]
+file j22
+elo PASS [122, 90, 2250, 0]
+eup PASS [104, 94, 2250, 0]
+file j23
+elo PASS [124, 92, 2250, 0]
+eup PASS [102, 96, 2250, 0]
+file j24
+elo PASS [138, 100, 2250, 0]
+eup PASS [92, 96, 2250, 0]
+file j25
+elo PASS [138, 88, 2250, 0]
+eup PASS [92, 82, 2250, 0]
+file k00
+elo PASS [146, 74, 1599, 0]
+eup PASS [98, 58, 1599, 0]
+file k01
+file k02
+file k03
+file k04
+file k10
+elo PASS [90, 78, 1886, 0]
+eup PASS [106, 62, 1886, 0]
+file k11
+elo PASS [142, 56, 1886, 0]
+file k12
+file k13
+file k14
+file k20
+elo PASS [72, 76, 2700, 0]
+eup PASS [122, 54, 2700, 0]
+file k21
+elo PASS [122, 78, 2700, 0]
+file k22
+file k23
+file k24
+file k30
+elo PASS [78, 78, 4131, 0]
+eup PASS [108, 54, 4131, 0]
+file k31
+elo PASS [122, 70, 4131, 0]
+file k32
+file k33
+file k34

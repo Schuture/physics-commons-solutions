@@ -1,0 +1,5961 @@
+{
+ "certificates/angle8b.json": [
+  {
+   "take": [
+    "s837angle.json",
+    "2",
+    3
+   ]
+  }
+ ],
+ "certificates/base_e.json": {
+  "elo": {
+   "take": [
+    "broad11.json",
+    3,
+    2
+   ]
+  },
+  "eup": {
+   "take": [
+    "broad11.json",
+    4,
+    2
+   ]
+  }
+ },
+ "certificates/base_s.json": [
+  [
+   "1.05",
+   {
+    "take": [
+     "baseS17.json",
+     6,
+     2
+    ]
+   }
+  ],
+  [
+   "1.064",
+   {
+    "take": [
+     "baseS17.json",
+     15,
+     2
+    ]
+   }
+  ]
+ ],
+ "certificates/bottom11.json": [
+  {
+   "take": [
+    "line43by.json",
+    "0",
+    3
+   ]
+  }
+ ],
+ "certificates/expandng.json": [
+  {
+   "take": [
+    "ngwide21b.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21b.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21b.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21b.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "12",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "14",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "15",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "17",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide21a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "20",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "21",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "24",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "25",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "26",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "27",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "30",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "31",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "12",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "14",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "15",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "17",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide19a.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRd17.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRd17.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRd17.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRd17.json",
+    "15",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRd17.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRd17.json",
+    "12",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRd17.json",
+    "18",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRd17.json",
+    "22",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRd17.json",
+    "23",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "24",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "25",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "26",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "27",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "31",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "17",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "20",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "23",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "18",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "12",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngwide17a.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "21",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "22",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "25",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "26",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "14",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "33",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "32",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "17",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "18",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "29",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "30",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "35",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "36",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "38",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRb13.json",
+    "39",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "26",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "12",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "29",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "23",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "20",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "22",
+    3
+   ]
+  },
+  {
+   "take": [
+    "extRc13.json",
+    "21",
+    3
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "42"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "36"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "12"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "6"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "0"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "54"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "48"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "30"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "24"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "18"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "60"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "72"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "66"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "96"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "90"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "84"
+   ]
+  },
+  {
+   "take": [
+    "edgeSa19.json",
+    "78"
+   ]
+  },
+  {
+   "take": [
+    "extSa15.json",
+    "1"
+   ]
+  },
+  {
+   "take": [
+    "extSa15.json",
+    "5"
+   ]
+  },
+  {
+   "take": [
+    "extSa15.json",
+    "9"
+   ]
+  },
+  {
+   "take": [
+    "extSa15.json",
+    "2"
+   ]
+  },
+  {
+   "take": [
+    "extSa15.json",
+    "6"
+   ]
+  },
+  {
+   "take": [
+    "extSa15.json",
+    "10"
+   ]
+  }
+ ],
+ "certificates/floor11.json": [
+  {
+   "take": [
+    "mixline43cy_0.json",
+    "0",
+    3
+   ]
+  }
+ ],
+ "certificates/frame1.json": [
+  {
+   "take": [
+    "r1.json",
+    0
+   ]
+  },
+  {
+   "take": [
+    "r1.json",
+    1
+   ]
+  },
+  {
+   "take": [
+    "r1.json",
+    2
+   ]
+  },
+  {
+   "take": [
+    "r1.json",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r1.json",
+    4
+   ]
+  },
+  {
+   "take": [
+    "r1.json",
+    5
+   ]
+  },
+  {
+   "take": [
+    "r1.json",
+    6
+   ]
+  },
+  {
+   "take": [
+    "r1.json",
+    7
+   ]
+  },
+  {
+   "take": [
+    "fill1.json",
+    0
+   ]
+  },
+  {
+   "take": [
+    "fill1.json",
+    1
+   ]
+  },
+  {
+   "take": [
+    "fill1.json",
+    2
+   ]
+  },
+  {
+   "take": [
+    "fill1.json",
+    3
+   ]
+  },
+  {
+   "take": [
+    "fill1.json",
+    4
+   ]
+  },
+  {
+   "take": [
+    "fill1.json",
+    5
+   ]
+  }
+ ],
+ "certificates/from_free.json": [
+  {
+   "take": [
+    "freeS15.json",
+    "1"
+   ]
+  },
+  {
+   "take": [
+    "free9.json",
+    0
+   ]
+  },
+  {
+   "take": [
+    "freeS15.json",
+    "8"
+   ]
+  }
+ ],
+ "certificates/left11.json": [
+  {
+   "take": [
+    "mixline43bx_0.json",
+    "0",
+    3
+   ]
+  }
+ ],
+ "certificates/lines10a.json": [
+  {
+   "take": [
+    "s841ds9.json",
+    "3",
+    3
+   ]
+  }
+ ],
+ "certificates/lines8a.json": [
+  {
+   "take": [
+    "s837dims.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "cut37yl.json",
+    "0",
+    3
+   ]
+  }
+ ],
+ "certificates/lines9a.json": [
+  {
+   "take": [
+    "xd39a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "yd39a.json",
+    "0",
+    3
+   ]
+  }
+ ],
+ "certificates/lines9b.json": [
+  {
+   "take": [
+    "s839ds2.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s839ds2.json",
+    "1",
+    3
+   ]
+  }
+ ],
+ "certificates/narrow10a.json": {
+  "1": {
+   "take": [
+    "s841ops9.json",
+    "3",
+    3
+   ]
+  },
+  "2": {
+   "take": [
+    "s841ops9.json",
+    "0",
+    3
+   ]
+  }
+ },
+ "certificates/narrow10b.json": {
+  "1": {
+   "take": [
+    "s841join10.json",
+    "2",
+    3
+   ]
+  },
+  "2": {
+   "take": [
+    "s841join10.json",
+    "3",
+    3
+   ]
+  },
+  "3": {
+   "take": [
+    "s841join10.json",
+    "1",
+    3
+   ]
+  }
+ },
+ "certificates/narrow10c.json": {
+  "0": {
+   "take": [
+    "s841tk10.json",
+    "0",
+    3
+   ]
+  }
+ },
+ "certificates/narrow11a.json": {
+  "2": {
+   "take": [
+    "s843ops10b.json",
+    "1",
+    3
+   ]
+  }
+ },
+ "certificates/narrow11b.json": {
+  "1": {
+   "take": [
+    "s843ops10b.json",
+    "3",
+    3
+   ]
+  },
+  "3": {
+   "take": [
+    "s843u11.json",
+    "0",
+    3
+   ]
+  }
+ },
+ "certificates/narrow11c.json": {
+  "0": {
+   "take": [
+    "fix43tlo.json",
+    "2",
+    3
+   ]
+  }
+ },
+ "certificates/narrow12a.json": {
+  "0": {
+   "take": [
+    "chk47tb.json",
+    "0",
+    3
+   ]
+  }
+ },
+ "certificates/narrow12b.json": {
+  "1": {
+   "take": [
+    "chk47dth.json",
+    "1",
+    3
+   ]
+  }
+ },
+ "certificates/narrow12c.json": {
+  "2": {
+   "take": [
+    "chk47dul.json",
+    "0",
+    3
+   ]
+  }
+ },
+ "certificates/narrow8a.json": {
+  "0": {
+   "take": [
+    "s837probe.json",
+    "0",
+    3
+   ]
+  },
+  "1": {
+   "take": [
+    "s837probe.json",
+    "1",
+    3
+   ]
+  },
+  "2": {
+   "take": [
+    "s835box.json",
+    "1",
+    3
+   ]
+  },
+  "3": {
+   "take": [
+    "acc35sparse.json",
+    "2",
+    3
+   ]
+  }
+ },
+ "certificates/narrow9a.json": {
+  "1": {
+   "take": [
+    "s839ops.json",
+    "3",
+    3
+   ]
+  },
+  "2": {
+   "take": [
+    "s839ops.json",
+    "0",
+    3
+   ]
+  },
+  "3": {
+   "take": [
+    "s839ops.json",
+    "1",
+    3
+   ]
+  }
+ },
+ "certificates/ngframe.json": [
+  {
+   "take": [
+    "ngref17.json",
+    "18",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngref17.json",
+    "21",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngref17.json",
+    "27",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngref17.json",
+    "24",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "22",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "23",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "24",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "12",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "14",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "28",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "29",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "30",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "17",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "18",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "18",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "20",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "22",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "21",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "23",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "30",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "32",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "31",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "42",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "40",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "41",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "43",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "44",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "47",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "48",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "50",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "51",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "49",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "27",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "29",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "28",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "34",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "35",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "36",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "24",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "25",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "26",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "70",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "72",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "74",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "69",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "71",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "73",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "75",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "87",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "88",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "89",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "90",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "91",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "92",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "93",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "94",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "95",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "61",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "62",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "63",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "64",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "65",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "66",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "79",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "80",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "82",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "83",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "78",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "81",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "84",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "54",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "55",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "56",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "57",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "58",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "119",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "120",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "122",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "123",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "125",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "126",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "118",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "121",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "124",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "127",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "107",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "109",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "111",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "113",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "115",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "108",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "110",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "112",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "114",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "97",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "98",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "99",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "100",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "101",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "102",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "103",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "104",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nghi13.json",
+    "33",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nglow9.json",
+    17
+   ]
+  },
+  {
+   "take": [
+    "nglow9.json",
+    28
+   ]
+  },
+  {
+   "take": [
+    "nglow9.json",
+    23
+   ]
+  },
+  {
+   "take": [
+    "nglow9.json",
+    15
+   ]
+  },
+  {
+   "take": [
+    "nglow9.json",
+    10
+   ]
+  },
+  {
+   "take": [
+    "nglow9.json",
+    27
+   ]
+  },
+  {
+   "take": [
+    "nglow9.json",
+    21
+   ]
+  },
+  {
+   "take": [
+    "ngbase9.json",
+    4
+   ]
+  },
+  {
+   "take": [
+    "nglow9.json",
+    5
+   ]
+  },
+  {
+   "take": [
+    "ngbase9.json",
+    5
+   ]
+  },
+  {
+   "take": [
+    "ngbase9.json",
+    2
+   ]
+  },
+  {
+   "take": [
+    "nglow9.json",
+    4
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "24"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "21"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "33"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "30"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "27"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "12"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "57"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "48"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "45"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "42"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "54"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "39"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "36"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "51"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "7"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "0"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "4"
+   ]
+  },
+  {
+   "take": [
+    "ngs15.json",
+    "12"
+   ]
+  },
+  {
+   "take": [
+    "ngfix15.json",
+    "3"
+   ]
+  },
+  {
+   "take": [
+    "ngs15.json",
+    "0"
+   ]
+  },
+  {
+   "take": [
+    "ngs15.json",
+    "1"
+   ]
+  }
+ ],
+ "certificates/nglines10a.json": [
+  {
+   "take": [
+    "n839ds9.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "n839ds9.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "n839ds9.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "n839ds9.json",
+    "3",
+    3
+   ]
+  }
+ ],
+ "certificates/nglines11a.json": [
+  {
+   "take": [
+    "nts43.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nts43.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nts43.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "nts43.json",
+    "3",
+    3
+   ]
+  }
+ ],
+ "certificates/nglines9a.json": [
+  {
+   "take": [
+    "n837ds9.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "n837ds9.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "n837ds9.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "n837ds9.json",
+    "3",
+    3
+   ]
+  }
+ ],
+ "certificates/ngnarrow11a.json": {
+  "0": {
+   "take": [
+    "s843ng11a.json",
+    "2",
+    3
+   ]
+  },
+  "1": {
+   "take": [
+    "s843ng11a.json",
+    "0",
+    3
+   ]
+  },
+  "2": {
+   "take": [
+    "s843ng11a.json",
+    "1",
+    3
+   ]
+  },
+  "3": {
+   "take": [
+    "s843ng11a.json",
+    "3",
+    3
+   ]
+  }
+ },
+ "certificates/ngnarrow12a.json": {
+  "1": {
+   "take": [
+    "chk47ngth.json",
+    "0",
+    3
+   ]
+  }
+ },
+ "certificates/ngnarrow12b.json": {
+  "3": {
+   "take": [
+    "chk47nguh.json",
+    "3",
+    3
+   ]
+  }
+ },
+ "certificates/ngnarrow12c.json": {
+  "2": {
+   "take": [
+    "chk47ngul.json",
+    "1",
+    3
+   ]
+  }
+ },
+ "certificates/ngnarrow8a.json": {
+  "0": {
+   "take": [
+    "n835box.json",
+    "0",
+    3
+   ]
+  },
+  "1": {
+   "take": [
+    "n835box.json",
+    "1",
+    3
+   ]
+  },
+  "2": {
+   "take": [
+    "n835box.json",
+    "2",
+    3
+   ]
+  },
+  "3": {
+   "take": [
+    "n835box.json",
+    "3",
+    3
+   ]
+  }
+ },
+ "certificates/ngnarrow9a.json": {
+  "0": {
+   "take": [
+    "n837ops9.json",
+    "2",
+    3
+   ]
+  },
+  "1": {
+   "take": [
+    "n837ops9.json",
+    "3",
+    3
+   ]
+  },
+  "2": {
+   "take": [
+    "n837ops9.json",
+    "0",
+    3
+   ]
+  },
+  "3": {
+   "take": [
+    "n837ops9.json",
+    "1",
+    3
+   ]
+  }
+ },
+ "certificates/ngnarrow9b.json": {
+  "0": {
+   "take": [
+    "n839ops9.json",
+    "2",
+    3
+   ]
+  },
+  "1": {
+   "take": [
+    "n839ops9.json",
+    "3",
+    3
+   ]
+  },
+  "2": {
+   "take": [
+    "n839ops9.json",
+    "0",
+    3
+   ]
+  },
+  "3": {
+   "take": [
+    "n839ops9.json",
+    "1",
+    3
+   ]
+  }
+ },
+ "certificates/ngope4.json": {
+  "slo": {
+   "take": [
+    "ngsigma23.json",
+    "3",
+    2
+   ]
+  },
+  "sup": {
+   "take": [
+    "ngsigma23.json",
+    "15",
+    2
+   ]
+  },
+  "elo": {
+   "take": [
+    "ngopes17ea.json",
+    "3",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "ngopes17ea.json",
+    "9",
+    3
+   ]
+  }
+ },
+ "certificates/ngope5.json": {
+  "slo": {
+   "take": [
+    "higher19ng.json",
+    "0",
+    3
+   ]
+  },
+  "sup": {
+   "take": [
+    "higher19ng.json",
+    "7",
+    3
+   ]
+  },
+  "elo": {
+   "take": [
+    "higher19ng.json",
+    "12",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "higher19ng.json",
+    "15",
+    3
+   ]
+  }
+ },
+ "certificates/ngope6.json": {
+  "slo": {
+   "take": [
+    "ng625b.json",
+    "2",
+    3
+   ]
+  },
+  "sup": {
+   "take": [
+    "ng625b.json",
+    "3",
+    3
+   ]
+  },
+  "elo": {
+   "take": [
+    "ng625b.json",
+    "8",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "ng625b.json",
+    "9",
+    3
+   ]
+  }
+ },
+ "certificates/ngope7v.json": {
+  "slo": {
+   "take": [
+    "acc33nopes.json",
+    "0",
+    3
+   ]
+  },
+  "sup": {
+   "take": [
+    "acc33nopes.json",
+    "1",
+    3
+   ]
+  },
+  "elo": {
+   "take": [
+    "acc33nopes.json",
+    "2",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "acc33nopes.json",
+    "3",
+    3
+   ]
+  }
+ },
+ "certificates/ngopes.json": {
+  "slo": {
+   "take": [
+    "ngtight19.json",
+    "27",
+    2
+   ]
+  },
+  "sup": {
+   "take": [
+    "ngtight19.json",
+    "36",
+    2
+   ]
+  },
+  "elo": {
+   "take": [
+    "ngope13.json",
+    "19",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "ngope13.json",
+    "22",
+    3
+   ]
+  }
+ },
+ "certificates/ngreduce.json": [
+  {
+   "take": [
+    "refng19a.json",
+    "28",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "32",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "33",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "36",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "37",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "12",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "15",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "20",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "23",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "24",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "25",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "27",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "28",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "30",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "31",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "32",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "33",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "34",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "35",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngref17.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngref17.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "25",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "24",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "14",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "31",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "30",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "36",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngmid13.json",
+    "37",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "24"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "21"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "18"
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "15"
+   ]
+  }
+ ],
+ "certificates/ngreduce5.json": [
+  {
+   "take": [
+    "refng21b.json",
+    "26",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21b.json",
+    "29",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21b.json",
+    "32",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "21",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "24",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "25",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "27",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "28",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "30",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "31",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "33",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "34",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "26",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "28",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "21",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "15",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "20",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ngup19.json",
+    "18"
+   ]
+  }
+ ],
+ "certificates/ngreduce6.json": [
+  {
+   "take": [
+    "ng625a.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625a.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625a.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625a.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "14",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "15",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "12",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "21",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "22",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "24",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "21",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng17a.json",
+    "15",
+    3
+   ]
+  }
+ ],
+ "certificates/ngreduce7.json": [
+  {
+   "take": [
+    "acc33ngsplit.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "acc33ngsplit.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "acc33ngcut.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "lastn31a.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "acc31ngfix.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "lastn31a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "lastn31a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "lastn31a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "lastn31a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "15",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "16",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "17",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "18",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "20",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng729b.json",
+    "14",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625c.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625c.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625c.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625c.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625c.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng625c.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "ng725a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng21c.json",
+    "14",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19b.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "refng19a.json",
+    "13",
+    3
+   ]
+  }
+ ],
+ "certificates/op4.json": {
+  "slo": {
+   "take": [
+    "bound4s23.json",
+    2,
+    2
+   ]
+  },
+  "sup": {
+   "take": [
+    "bound4s23.json",
+    3,
+    2
+   ]
+  },
+  "elo": {
+   "take": [
+    "strip417bounds.json",
+    "3",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "strip417bounds.json",
+    "6",
+    3
+   ]
+  }
+ },
+ "certificates/op4b.json": {
+  "slo": {
+   "take": [
+    "bound4s23.json",
+    5,
+    2
+   ]
+  },
+  "sup": {
+   "take": [
+    "bound4s23.json",
+    7,
+    2
+   ]
+  },
+  "elo": {
+   "take": [
+    "coeff419energy0.json",
+    "13",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "coeff419energy0.json",
+    "18",
+    3
+   ]
+  }
+ },
+ "certificates/op5.json": {
+  "slo": {
+   "take": [
+    "s521op.json",
+    "2",
+    3
+   ]
+  },
+  "sup": {
+   "take": [
+    "s521op.json",
+    "7",
+    3
+   ]
+  },
+  "elo": {
+   "take": [
+    "s521op.json",
+    "14",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "s521op.json",
+    "21",
+    3
+   ]
+  }
+ },
+ "certificates/op5C.json": {
+  "slo": {
+   "take": [
+    "higher25b.json",
+    "7",
+    3
+   ]
+  },
+  "sup": {
+   "take": [
+    "higher25b.json",
+    "10",
+    3
+   ]
+  },
+  "elo": {
+   "take": [
+    "higher25b.json",
+    "11",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "higher25b.json",
+    "13",
+    3
+   ]
+  }
+ },
+ "certificates/op6b.json": {
+  "slo": {
+   "take": [
+    "r625ope.json",
+    "1",
+    3
+   ]
+  },
+  "sup": {
+   "take": [
+    "r625ope.json",
+    "6",
+    3
+   ]
+  },
+  "elo": {
+   "take": [
+    "s727a.json",
+    "11",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "r625ope.json",
+    "14",
+    3
+   ]
+  }
+ },
+ "certificates/ope7u.json": {
+  "slo": {
+   "take": [
+    "acc35sparse.json",
+    "0",
+    3
+   ]
+  },
+  "sup": {
+   "take": [
+    "acc35op.json",
+    "1",
+    3
+   ]
+  },
+  "elo": {
+   "take": [
+    "acc35op.json",
+    "6",
+    3
+   ]
+  },
+  "eup": {
+   "take": [
+    "acc35op.json",
+    "7",
+    3
+   ]
+  }
+ },
+ "certificates/outer.json": [
+  {
+   "take": [
+    "outer.json",
+    0
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    1
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    2
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    3
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    4
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    5
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    6
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    7
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    8
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    9
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    10
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    11
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    12
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    13
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    14
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    15
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    16
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    17
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    18
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    19
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    20
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    21
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    22
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    23
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    24
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    25
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    26
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    27
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    28
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    29
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    30
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    31
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    32
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    33
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    34
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    35
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    36
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    37
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    38
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    39
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    40
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    41
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    42
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    43
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    44
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    45
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    46
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    47
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    48
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    49
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    50
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    51
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    52
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    53
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    54
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    55
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    56
+   ]
+  },
+  {
+   "take": [
+    "outer.json",
+    57
+   ]
+  },
+  {
+   "take": [
+    "outer_all.json",
+    58
+   ]
+  },
+  {
+   "take": [
+    "outer_all.json",
+    59
+   ]
+  },
+  {
+   "take": [
+    "outer_all.json",
+    60
+   ]
+  }
+ ],
+ "certificates/planes7v.json": [
+  {
+   "take": [
+    "support35features.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "support35features.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "support35features.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "acc33op.json",
+    "1",
+    3
+   ]
+  }
+ ],
+ "certificates/r3opes.json": {
+  "slo": {
+   "take": [
+    "r3s23.json",
+    3,
+    2
+   ]
+  },
+  "sup": {
+   "take": [
+    "r3s23.json",
+    7,
+    2
+   ]
+  },
+  "elo": {
+   "take": [
+    "r3m13.json",
+    5
+   ]
+  },
+  "eup": {
+   "take": [
+    "r3m13.json",
+    7
+   ]
+  }
+ },
+ "certificates/reduce3.json": [
+  {
+   "take": [
+    "reduce3m.json",
+    9
+   ]
+  },
+  {
+   "take": [
+    "reduce3m.json",
+    12
+   ]
+  },
+  {
+   "take": [
+    "reduce3m.json",
+    1
+   ]
+  },
+  {
+   "take": [
+    "reduce3m.json",
+    3
+   ]
+  },
+  {
+   "take": [
+    "reduce3m.json",
+    4
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    22
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    11
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    21
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    9
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    7
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    5
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    20
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    4
+   ]
+  },
+  {
+   "take": [
+    "reduce3m.json",
+    0
+   ]
+  },
+  {
+   "take": [
+    "reduce3m.json",
+    6
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    6
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    8
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    10
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    12
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    14
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    15
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    16
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    17
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    18
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    19
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    0
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    2
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    3
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    1
+   ]
+  }
+ ],
+ "certificates/reduce4.json": [
+  {
+   "take": [
+    "fine19_1_0.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "fine17_1_0.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "fine17_1_0.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "fine17_1_0.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "fine17_1_0.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "fine17_1_0.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "fine17_1_0.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "reduce3m.json",
+    13
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    23
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    21
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    22
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    18
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    17
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    13
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    16
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    11
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    4
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    9
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    15
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    19
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    20
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    24
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    25
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    5
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    8
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    10
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    12
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    7
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    2
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    14
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    3
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    6
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    22
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    0
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    13
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    1
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    21
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    20
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    14
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    15
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    16
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    17
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    18
+   ]
+  },
+  {
+   "take": [
+    "reduce3s.json",
+    19
+   ]
+  }
+ ],
+ "certificates/reduce4b.json": [
+  {
+   "take": [
+    "strip419cut.json",
+    "31",
+    3
+   ]
+  },
+  {
+   "take": [
+    "strip419cut.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "strip419cut.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    23
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    21
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    22
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    18
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    17
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    13
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    16
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    15
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    19
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    20
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    24
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    25
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    12
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    14
+   ]
+  }
+ ],
+ "certificates/reduce5.json": [
+  {
+   "take": [
+    "s521c.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521c.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521b.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521b.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521b.json",
+    "19",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521b.json",
+    "23",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521a.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521b.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521b.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521b.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521b.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s521a.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s519a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s519a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s519a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "strip419cut.json",
+    "31",
+    3
+   ]
+  },
+  {
+   "take": [
+    "strip419cut.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    21
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    22
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    18
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    17
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    13
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    15
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    19
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    20
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    24
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    25
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    14
+   ]
+  }
+ ],
+ "certificates/reduce6.json": [
+  {
+   "take": [
+    "r625c.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625c.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625c.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625c.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625c.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625c.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625c.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625c.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625b.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625b.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625b.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625b.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625b.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625b.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "r625a.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    22
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    18
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    17
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    20
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    24
+   ]
+  }
+ ],
+ "certificates/reduce7t.json": [
+  {
+   "take": [
+    "acc35cut.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s731a.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "slim31a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "acc31cut.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "slim31a.json",
+    "4",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s731a.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "acc31cut.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s729b.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s729b.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "scaled29b.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s729c.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s729c.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s729b.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s729a.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727c.json",
+    "8",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727c.json",
+    "9",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727c.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727c.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727c.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727c.json",
+    "3",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727c.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "13",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "12",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "11",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "7",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "14",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "15",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "10",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    18
+   ]
+  },
+  {
+   "take": [
+    "env23.json",
+    17
+   ]
+  }
+ ],
+ "certificates/reduce7u.json": [
+  {
+   "take": [
+    "acc35split2.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "acc35split2.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "slim31a.json",
+    "5",
+    3
+   ]
+  },
+  {
+   "take": [
+    "slim31a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727a.json",
+    "6",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s727b.json",
+    "15",
+    3
+   ]
+  }
+ ],
+ "certificates/reduce8a.json": [
+  {
+   "take": [
+    "s837cut.json",
+    "3",
+    3
+   ]
+  }
+ ],
+ "certificates/reduce8b.json": [
+  {
+   "take": [
+    "s837cut.json",
+    "2",
+    3
+   ]
+  }
+ ],
+ "certificates/right11.json": [
+  {
+   "take": [
+    "s841right10.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s841right10.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "retile11b.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s841fix10d.json",
+    "0",
+    3
+   ]
+  }
+ ],
+ "certificates/right8b.json": [
+  {
+   "take": [
+    "s837right.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s837right.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s837right.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s837fixrt.json",
+    "0",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s837fixrt.json",
+    "1",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s837fixrt.json",
+    "2",
+    3
+   ]
+  },
+  {
+   "take": [
+    "s837fixrt.json",
+    "3",
+    3
+   ]
+  }
+ ],
+ "certificates/strips.json": [
+  {
+   "take": [
+    "strips.json",
+    0
+   ]
+  },
+  {
+   "take": [
+    "strips.json",
+    1
+   ]
+  },
+  {
+   "take": [
+    "strips.json",
+    2
+   ]
+  }
+ ],
+ "certificates/ward8b.json": {
+  "clo": {
+   "take": [
+    "p835new.json",
+    "0",
+    3
+   ]
+  },
+  "cup": {
+   "take": [
+    "p835new.json",
+    "3",
+    3
+   ]
+  }
+ },
+ "coarse.json": {
+  "take": [
+   "initial.json"
+  ]
+ },
+ "level2.json": {
+  "limits": [
+   963,
+   1197,
+   395,
+   2820
+  ],
+  "box": [
+   "1019/2000",
+   "263/500",
+   "63/50",
+   "37/25"
+  ],
+  "slo": {
+   "take": [
+    "sm11q1.json",
+    "rows",
+    "slo"
+   ]
+  },
+  "sup": {
+   "take": [
+    "few2_11_False.json",
+    "rows",
+    "sup"
+   ]
+  },
+  "elo": {
+   "take": [
+    "sm11r3.json",
+    "rows",
+    "elo"
+   ]
+  },
+  "eup": {
+   "take": [
+    "full11r1.json",
+    "rows",
+    "eup"
+   ]
+  }
+ },
+ "chart12.json": {
+  "take": [
+   "chart12.json"
+  ]
+ },
+ "ngchart12.json": {
+  "take": [
+   "ngchart12.json"
+  ]
+ }
+}

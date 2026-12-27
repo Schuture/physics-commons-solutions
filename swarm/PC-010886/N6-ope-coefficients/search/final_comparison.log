@@ -1,0 +1,21 @@
+PASS 70 JSON files from 129 raw search outputs
+Reassembled 858 rows, both sets of four low-order functionals and both combinations
+PASS 70 JSON files from 129 raw search outputs
+Reassembled 858 rows, both sets of four low-order functionals and both combinations
+PASS 70 JSON files from 129 raw search outputs
+Reassembled 858 rows, both sets of four low-order functionals and both combinations
+PASS the two mixed rows of all_odd.json match q20 elo and q11 eup
+PASS relaxed.json rebuilt from the individual numerical candidates
+PASS 66 order 13 vectors 38551 bytes
+PASS 12 order 21 vectors 15400 bytes
+PASS four files and short proof note, bytes 40280
+Entry point verify.py --workers 8
+Local modules affine.py angfast.py atlas.py coarse.py compact.py continuum.py envelope.py fewlevels.py focus.py joint.py known.py local.py oddscalar.py paired.py paving.py positive.py radial.py reduce.py separable.py share.py smalllegs.py stress.py targets.py verify.py
+Standard library only. 24 Python files and 69 JSON files.
+Total bytes 7214287
+PASS replay inputs match, comparing Python bytes and exact JSON data
+Entry point polar.py --workers 8
+Local modules affine.py angfast.py atlas.py coarse.py compact.py continuum.py envelope.py fewlevels.py focus.py joint.py known.py local.py oddscalar.py paired.py paving.py polar.py positive.py project_only.py radial.py reduce.py separable.py share.py smalllegs.py stress.py targets.py verify.py
+Standard library only. 26 Python files and 70 JSON files.
+Total bytes 7223389
+PASS replay inputs match, comparing Python bytes and exact JSON data

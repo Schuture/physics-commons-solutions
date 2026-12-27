@@ -1,0 +1,2 @@
+PASS diagonal 6 intervals 8 largest denominator 64
+PASS diagonal 5 intervals 8 largest denominator 64

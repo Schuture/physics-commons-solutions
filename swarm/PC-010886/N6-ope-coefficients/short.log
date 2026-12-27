@@ -1,0 +1,15 @@
+coarse slo [29, 8, 336, 0] PASS
+coarse sup [25, 24, 336, 0] PASS
+coarse elo [159, 24, 5264, 0] PASS
+coarse eup [123, 32, 5264, 0] PASS
+PASS  0.97 < lambda_sse < 1.19     0.5 < lambda_eee < 2.4
+COVER from_free.json 3 tiles 2 strips
+COVER outer.json 61 tiles 18 strips
+COVER no epsilon 9 single-correlator tiles
+PASS orders (9, 14, 1, 12, 2) rows 1 seconds 0.8
+PASS orders (13, 20, 0, 20, 0) rows 61 seconds 6.6
+PASS orders (15, 22, 0, 22, 0) rows 2 seconds 1.8
+PASS 64 obligations 64 distinct rows counts [1974, 2090, 2226, 3057] seconds 9.2
+PASS even spin-2 continuum from 5.5
+  dimensions in [0.5095,0.526] x [1.26,1.48]
+  0.97 < lambda_sse < 1.19     0.5 < lambda_eee < 2.4

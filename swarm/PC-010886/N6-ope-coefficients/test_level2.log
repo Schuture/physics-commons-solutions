@@ -1,0 +1,5 @@
+PASS explicit weights against recurrence and pair projection 96
+PASS energy rays at selected rational points 192
+PASS numerical exponential check at 31 points
+PASS coefficient projections against main verifier 69120
+PASS low polynomials via direct sums 144

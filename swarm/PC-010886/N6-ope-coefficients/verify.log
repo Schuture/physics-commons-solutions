@@ -1,0 +1,69 @@
+coarse slo [29, 8, 336, 0] PASS
+coarse sup [25, 24, 336, 0] PASS
+coarse elo [159, 24, 5264, 0] PASS
+coarse eup [123, 32, 5264, 0] PASS
+PASS  0.97 < lambda_sse < 1.19     0.5 < lambda_eee < 2.4
+COVER from_free.json 3 tiles 2 strips
+COVER outer.json 61 tiles 18 strips
+COVER no epsilon 9 single-correlator tiles
+COVER frame1.json 14 tiles 9 strips
+COVER strips.json 3 tiles 4 strips
+COVER reduce3.json 29 tiles 16 strips
+COVER reduce4.json 44 tiles 15 strips
+COVER reduce4b.json 17 tiles 7 strips
+COVER reduce5.json 28 tiles 11 strips
+COVER reduce6.json 29 tiles 10 strips
+COVER reduce7t.json 38 tiles 13 strips
+COVER reduce7u.json 6 tiles 3 strips
+COVER reduce8a.json 1 tiles 1 strips
+COVER reduce8b.json 1 tiles 1 strips
+COVER right8b.json 7 tiles 3 strips
+COVER right11.json 4 tiles 3 strips
+COVER expandng.json 146 tiles 26 strips
+COVER from_free.json 3 tiles 2 strips
+COVER ngframe.json 151 tiles 23 strips
+COVER no epsilon 5 single-correlator tiles
+COVER ngreduce.json 43 tiles 11 strips
+COVER ngreduce5.json 34 tiles 12 strips
+COVER ngreduce6.json 32 tiles 8 strips
+COVER ngreduce7.json 47 tiles 10 strips
+COVER upper sigma strip by single-correlator tests 8 strips
+PASS orders (9, 14, 1, 12, 2) rows 2 seconds 0.8
+PASS orders (9, 14, 14, 12, 12) rows 12 seconds 5.7
+PASS orders (11, 16, 16, 15, 14) rows 2 seconds 7.3
+PASS orders (13, 18, 18, 16, 16) rows 166 seconds 34.9
+PASS orders (13, 20, 0, 20, 0) rows 61 seconds 3.0
+PASS orders (15, 20, 20, 18, 18) rows 8 seconds 6.2
+PASS orders (15, 22, 0, 22, 0) rows 14 seconds 2.1
+PASS orders (17, 22, 22, 20, 20) rows 81 seconds 32.3
+PASS orders (17, 24, 0, 24, 0) rows 2 seconds 1.1
+PASS orders (19, 24, 24, 22, 22) rows 87 seconds 54.3
+PASS orders (19, 28, 0, 28, 0) rows 52 seconds 5.1
+PASS orders (21, 26, 26, 24, 24) rows 54 seconds 65.1
+PASS orders (23, 32, 0, 32, 0) rows 60 seconds 12.1
+PASS orders (29, 34, 34, 32, 32) rows 24 seconds 126.5
+PASS orders (27, 32, 32, 30, 30) rows 25 seconds 73.9
+PASS orders (25, 30, 30, 28, 28) rows 58 seconds 113.6
+PASS orders (35, 40, 40, 38, 38) rows 18 seconds 197.2
+PASS orders (33, 38, 38, 36, 36) rows 8 seconds 81.2
+PASS orders (31, 36, 36, 34, 34) rows 14 seconds 87.7
+PASS orders (41, 46, 46, 44, 44) rows 10 seconds 367.2
+PASS orders (39, 44, 44, 42, 42) rows 15 seconds 218.9
+PASS orders (37, 42, 42, 40, 40) rows 22 seconds 240.7
+PASS orders (47, 52, 52, 50, 50) rows 6 seconds 764.9
+PASS orders (43, 48, 48, 46, 46) rows 16 seconds 441.0
+PASS chart12.json axis bounds 5 extra affine bounds 10 from 14 rows
+PASS ngchart12.json axis bounds 7 extra affine bounds 0 from 9 rows
+PASS 861 obligations 817 distinct rows counts [57862, 123490, 147204, 226120] seconds 2944.2
+PASS even spin-2 continuum from 5.5
+  dimensions in [0.518144,0.5181591] x [1.41257,1.4127355]
+  1.05182199 < lambda_sse < 1.051875     1.53228886 < lambda_eee < 1.5326117
+  0.9465178 < c_T/c_B < 0.9465509
+  1.4756322 < (0.3)*y + (1)*lambda_sse < 1.4756569
+  -5.3234109 < (-13)*x + (1)*y < -5.3232641
+  6.7914118 < (5)*lambda_sse + (1)*lambda_eee < 6.7919847
+  1.6348694 < (0.43)*x + (0.255)*y + (1)*lambda_sse < 1.6348925
+  2.2954034 < (2.4)*x + (1)*lambda_sse < 2.2954272
+PASS even spin-2 continuum from 3
+  dimensions in [0.51813092,0.51817193] x [1.4123796,1.413017]
+  1.0517952 < lambda_sse < 1.05189903     1.5321969 < lambda_eee < 1.53267021

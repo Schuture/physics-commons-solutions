@@ -1,0 +1,31 @@
+Uses the main enclosure (518147220, 518151105, 1412605580, 1412645680) with ratio (Fraction(364209, 250000), Fraction(1456933, 1000000)) and magnitudes {(0, 1): Fraction(1051841, 1000000), (0, -1): Fraction(2103729, 2000000), (1, 1): Fraction(153239, 100000), (1, -1): Fraction(153249, 100000)}
+PASS window#1 even 0 189/50 97/25 squared-weight >= 0.000058282 groups 66
+PASS window#2 even 0 127/20 39/5 squared-weight >= 0.00000000034394 groups 66
+PASS window#3 even 2 539/100 141/25 squared-weight >= 0.000010989 groups 66
+PASS window#4 even 2 63/10 81/10 squared-weight >= 0.00000000096076 groups 66
+PASS window#5 even 4 627/125 503/100 squared-weight >= 0.0000010958 groups 66
+PASS window#6 even 4 6 683/100 squared-weight >= 0.000000033761 groups 66
+PASS window#7 even 4 71/10 153/20 squared-weight >= 0.0000034347 groups 66
+PASS window#8 even 6 3511/500 1407/200 squared-weight >= 0.00000054093 groups 66
+PASS window#9 even 8 361/40 4519/500 squared-weight >= 0.0000000083579 groups 66
+PASS window#10 even 10 1378/125 5521/500 squared-weight >= 0.00000000072467 groups 66
+PASS window#11 even 12 1628/125 261/20 squared-weight >= 0.000000000029777 groups 66
+PASS window#12 even 14 751/50 3763/250 squared-weight >= 0.000000000015737 groups 66
+PASS window#13 even 16 1701/100 683/40 squared-weight >= 0.00000000000040843 groups 66
+PASS window#14 odd 0 5 279/50 squared-weight >= 0.00000024265 groups 66
+PASS window#15 odd 2 4159/1000 2101/500 squared-weight >= 0.0000044714 groups 66
+PASS window#16 odd 2 63/10 77/10 squared-weight >= 0.00000052231 groups 66
+PASS window#17 odd 3 461/100 933/200 squared-weight >= 0.0000068155 groups 66
+PASS window#18 odd 4 152/25 6149/1000 squared-weight >= 0.00000049004 groups 66
+PASS window#19 odd 5 6657/1000 677/100 squared-weight >= 0.00000018992 groups 66
+PASS window#20 odd 6 1599/200 4083/500 squared-weight >= 0.0000034247 groups 66
+PASS window#21 odd 7 433/50 883/100 squared-weight >= 0.00000095182 groups 66
+PASS window#22 odd 8 499/50 10143/1000 squared-weight >= 0.000000017029 groups 66
+PASS window#23 odd 9 529/50 1097/100 squared-weight >= 0.0000000047286 groups 66
+PASS window#24 odd 10 47/4 247/20 squared-weight >= 0.000000011087 groups 66
+PASS window#25 odd 11 25/2 1313/100 squared-weight >= 0.0000000023142 groups 66
+PASS window#26 odd 12 68/5 29/2 squared-weight >= 0.00000000064664 groups 66
+PASS window#27 odd 13 29/2 303/20 squared-weight >= 0.00000000028830 groups 66
+PASS window#28 odd 14 311/20 33/2 squared-weight >= 0.00000000012608 groups 66
+WINDOWS VERIFIED 28
+Time 366730 ms

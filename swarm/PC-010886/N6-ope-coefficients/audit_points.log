@@ -1,0 +1,162 @@
+Direct two-variable PDE and 70 decimal digits. Low, Ward, even, odd minima.
+narrow8a.json 2 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 35 samples 1 minima 1.853675E-17 1.969691E-17 2.715696E-16 1.574954E-14
+narrow8a.json 3 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 35 samples 1 minima 1.155210E-17 2.040034E-18 3.310423E-17 5.241078E-15
+ngnarrow8a.json 0 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 35 samples 1 minima 4.082820E-17 1.857973E-17 8.183588E-18 4.326840E-15
+ngnarrow8a.json 1 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 35 samples 1 minima 5.407738E-17 8.153585E-17 3.600204E-17 4.216928E-13
+ngnarrow8a.json 2 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 35 samples 1 minima 8.203890E-18 6.389756E-17 2.820901E-17 4.383541E-15
+ngnarrow8a.json 3 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 35 samples 1 minima 4.538228E-17 5.296512E-18 2.339459E-18 1.399007E-14
+ope7u.json elo x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS elo L 35 samples 1 minima 1.670336E-17 2.720073E-17 4.760076E-17 7.295658E-15
+ope7u.json eup x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS eup L 35 samples 1 minima 1.331566E-17 7.319684E-18 2.268869E-17 6.263592E-15
+ope7u.json slo x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS slo L 35 samples 1 minima 1.469533E-16 6.017346E-16 2.052796E-17 1.827333E-15
+ope7u.json sup x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS sup L 35 samples 1 minima 1.268797E-16 1.466670E-16 1.264427E-16 1.994899E-14
+ward8b.json clo x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS clo L 35 samples 1 minima 2.299679E-17 2.528699E-10 9.369861E-18 4.620544E-14
+ward8b.json cup x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS cup L 35 samples 1 minima 8.961341E-18 -6.241757E-10 2.606290E-18 1.555350E-15
+nglines9a.json 0 x 103623/200000 y 11301/8000 gap threshold 3
+PASS box L 37 samples 1 minima 2.844501E-18 5.045559E-19 2.227279E-19 6.549582E-15
+lines8a.json 0 x 259069/500000 y 11301/8000 gap threshold 11/2
+PASS box L 37 samples 1 minima 1.150987E-18 5.555637E-19 5.269244E-17 8.790951E-13
+nglines9a.json 2 x 10363/20000 y 70609/50000 gap threshold 3
+PASS box L 37 samples 1 minima 9.525573E-18 1.708295E-18 7.256091E-19 7.116636E-15
+reduce8b.json 0 x 10363/20000 y 70621/50000 gap threshold 11/2
+PASS box L 37 samples 1 minima 3.820581E-18 1.271959E-16 3.655990E-18 2.381053E-13
+lines8a.json 1 x 10363/20000 y 141243/100000 gap threshold 11/2
+PASS box L 37 samples 1 minima 4.242200E-16 1.197492E-18 3.482543E-18 1.739453E-14
+narrow8a.json 0 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 37 samples 1 minima 3.270976E-16 1.735546E-16 8.621105E-20 6.921171E-16
+narrow8a.json 1 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 37 samples 1 minima 7.758416E-19 2.838540E-19 2.156728E-17 3.332670E-13
+ngnarrow9a.json 0 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 37 samples 1 minima 2.641465E-18 1.350147E-19 5.960979E-20 3.881571E-16
+ngnarrow9a.json 1 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 37 samples 1 minima 6.897583E-18 1.010573E-17 4.462293E-18 8.232211E-14
+ngnarrow9a.json 2 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 37 samples 1 minima 1.455763E-18 1.164414E-17 5.141357E-18 1.005148E-15
+ngnarrow9a.json 3 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 37 samples 1 minima 3.759454E-18 1.833577E-19 8.095216E-20 1.256178E-15
+reduce8a.json 0 x 10363/20000 y 282569/200000 gap threshold 11/2
+PASS box L 37 samples 1 minima 4.258459E-16 1.716789E-16 6.072258E-19 1.204367E-15
+nglines9a.json 3 x 10363/20000 y 8833/6250 gap threshold 3
+PASS box L 37 samples 1 minima 2.855514E-16 3.112612E-18 9.516810E-19 7.653819E-15
+right8b.json 5 x 41453/80000 y 2260369/1600000 gap threshold 11/2
+PASS box L 37 samples 1 minima 1.603582E-18 3.200239E-20 1.817583E-18 1.666680E-16
+right8b.json 6 x 41453/80000 y 2260443/1600000 gap threshold 11/2
+PASS box L 37 samples 1 minima 1.322789E-18 1.600343E-17 1.175820E-19 7.825448E-16
+right8b.json 0 x 1036327/2000000 y 1129981/800000 gap threshold 11/2
+PASS box L 37 samples 1 minima 3.736858E-17 9.221293E-18 9.993981E-19 9.652654E-18
+right8b.json 1 x 1036327/2000000 y 226011/160000 gap threshold 11/2
+PASS box L 37 samples 1 minima 1.207629E-16 4.045304E-17 1.639048E-18 3.439040E-17
+right8b.json 2 x 1036327/2000000 y 11301/8000 gap threshold 11/2
+PASS box L 37 samples 1 minima 2.105934E-16 1.066538E-17 1.789175E-19 7.332098E-17
+right8b.json 3 x 129541/250000 y 2260369/1600000 gap threshold 11/2
+PASS box L 37 samples 1 minima 4.359289E-18 4.053194E-20 1.243850E-18 8.499243E-17
+right8b.json 4 x 129541/250000 y 2260443/1600000 gap threshold 11/2
+PASS box L 37 samples 1 minima 2.322976E-19 1.851526E-19 3.522871E-19 9.171323E-16
+nglines9a.json 1 x 51819/100000 y 11301/8000 gap threshold 3
+PASS box L 37 samples 1 minima 5.754880E-19 7.608815E-20 3.293674E-20 3.307774E-16
+nglines10a.json 0 x 518121/1000000 y 11301/8000 gap threshold 3
+PASS box L 39 samples 1 minima 2.001311E-18 5.275374E-20 2.314107E-20 7.394669E-16
+lines9a.json 0 x 518141/1000000 y 11301/8000 gap threshold 11/2
+PASS box L 39 samples 1 minima 2.509789E-20 7.331551E-21 8.948284E-19 3.900958E-14
+lines9b.json 0 x 518143/1000000 y 11301/8000 gap threshold 11/2
+PASS box L 39 samples 1 minima 6.787493E-21 1.527764E-21 4.293041E-19 1.199807E-15
+nglines10a.json 2 x 10363/20000 y 70611/50000 gap threshold 3
+PASS box L 39 samples 1 minima 2.272837E-17 1.887658E-19 5.580445E-20 1.231358E-16
+lines9a.json 1 x 10363/20000 y 282503/200000 gap threshold 11/2
+PASS box L 39 samples 1 minima 1.438723E-20 2.886457E-21 1.026178E-19 3.889524E-15
+narrow9a.json 1 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 39 samples 1 minima 2.743691E-20 7.430317E-21 5.693984E-19 1.837801E-14
+narrow9a.json 2 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 39 samples 1 minima 5.549541E-21 4.203631E-21 1.127101E-19 1.182306E-17
+narrow9a.json 3 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 39 samples 1 minima 8.879216E-20 7.940082E-21 1.193785E-19 1.034817E-16
+ngnarrow9b.json 0 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 39 samples 1 minima 1.629899E-19 3.572317E-21 1.573415E-21 3.729670E-17
+ngnarrow9b.json 1 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 39 samples 1 minima 1.524636E-19 2.660407E-19 1.174633E-19 1.976496E-15
+ngnarrow9b.json 2 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 39 samples 1 minima 3.289995E-20 4.076244E-19 1.799966E-19 2.687386E-17
+ngnarrow9b.json 3 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 39 samples 1 minima 8.927244E-19 2.210664E-20 9.752813E-21 4.000778E-16
+lines9b.json 1 x 10363/20000 y 35319/25000 gap threshold 11/2
+PASS box L 39 samples 1 minima 7.141246E-17 3.023087E-17 8.237846E-19 1.728834E-16
+nglines10a.json 3 x 10363/20000 y 141317/100000 gap threshold 3
+PASS box L 39 samples 1 minima 1.209398E-17 2.832823E-19 1.054909E-19 2.998718E-16
+nglines10a.json 1 x 25909/50000 y 11301/8000 gap threshold 3
+PASS box L 39 samples 1 minima 4.728399E-20 3.392203E-21 1.472747E-21 2.661784E-17
+lines10a.json 0 x 10363/20000 y 28251/20000 gap threshold 11/2
+PASS box L 41 samples 1 minima 5.596931E-22 7.577076E-23 1.018144E-20 2.255718E-16
+narrow10a.json 1 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 41 samples 1 minima 1.479455E-21 3.631414E-22 4.065231E-20 7.692960E-16
+narrow10a.json 2 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 41 samples 1 minima 3.158746E-22 2.758094E-22 1.362857E-20 1.106437E-18
+narrow10b.json 1 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 41 samples 1 minima 5.369575E-19 1.114460E-21 1.419017E-20 1.713830E-18
+narrow10b.json 2 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 41 samples 1 minima 7.049404E-22 2.573474E-22 1.153186E-20 1.043241E-19
+narrow10b.json 3 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 41 samples 1 minima 8.995751E-21 6.753550E-21 1.641797E-20 1.973587E-17
+narrow10c.json 0 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 41 samples 1 minima 1.311416E-17 1.341869E-17 7.510037E-20 2.764678E-17
+right11.json 0 x 1036321/2000000 y 282517/200000 gap threshold 11/2
+PASS box L 41 samples 1 minima 2.854050E-18 6.837572E-19 1.797602E-20 1.691498E-18
+right11.json 1 x 1036321/2000000 y 11301/8000 gap threshold 11/2
+PASS box L 41 samples 1 minima 1.639541E-18 6.792960E-20 2.507623E-21 5.085884E-19
+right11.json 3 x 1036321/2000000 y 565097/400000 gap threshold 11/2
+PASS box L 41 samples 1 minima 4.099080E-21 3.257829E-19 9.075504E-20 5.029039E-17
+nglines11a.json 0 x 518127/1000000 y 11301/8000 gap threshold 3
+PASS box L 43 samples 1 minima 9.631971E-21 8.536568E-19 3.744290E-19 1.197620E-17
+left11.json 0 x 8096/15625 y 11301/8000 gap threshold 11/2
+PASS box L 43 samples 1 minima 1.863034E-21 8.439287E-22 7.831771E-19 4.468495E-18
+nglines11a.json 2 x 10363/20000 y 8827/6250 gap threshold 3
+PASS box L 43 samples 1 minima 1.195100E-20 5.841309E-19 2.151941E-19 8.171209E-18
+bottom11.json 0 x 10363/20000 y 353141/250000 gap threshold 11/2
+PASS box L 43 samples 1 minima 2.075459E-21 1.694696E-22 1.436955E-19 1.935217E-18
+floor11.json 0 x 10363/20000 y 141257/100000 gap threshold 11/2
+PASS box L 43 samples 1 minima 1.002096E-21 4.713562E-23 7.658704E-20 9.973573E-19
+narrow11a.json 2 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 43 samples 1 minima 4.435153E-21 2.567783E-21 3.606563E-20 1.941861E-18
+narrow11b.json 1 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 43 samples 1 minima 4.390204E-21 2.960214E-21 9.968509E-20 2.929163E-18
+narrow11b.json 3 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 43 samples 1 minima 3.602946E-21 2.739759E-21 4.623410E-21 2.715797E-18
+narrow11c.json 0 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 43 samples 1 minima 2.262603E-20 1.957565E-20 1.773068E-20 5.197609E-18
+ngnarrow11a.json 0 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 43 samples 1 minima 7.098979E-21 1.013987E-20 4.467007E-21 1.486264E-18
+ngnarrow11a.json 1 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 43 samples 1 minima 3.059263E-20 2.027230E-19 7.999027E-20 2.201039E-17
+ngnarrow11a.json 2 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 43 samples 1 minima 1.348416E-19 1.106652E-18 4.672170E-19 8.610460E-17
+ngnarrow11a.json 3 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 43 samples 1 minima 5.881796E-20 3.062535E-20 1.318481E-20 2.394923E-17
+nglines11a.json 3 x 10363/20000 y 28261/20000 gap threshold 3
+PASS box L 43 samples 1 minima 7.879343E-21 3.151541E-19 1.375614E-19 1.765503E-18
+right11.json 2 x 10363211/20000000 y 565083/400000 gap threshold 11/2
+PASS box L 43 samples 1 minima 1.806921E-19 8.385956E-22 8.571559E-20 2.597064E-18
+nglines11a.json 1 x 129543/250000 y 11301/8000 gap threshold 3
+PASS box L 43 samples 1 minima 3.163909E-21 2.346359E-20 9.452437E-21 1.701027E-18
+narrow12a.json 0 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 47 samples 1 minima 1.654323E-21 2.629204E-23 5.871799E-24 9.490728E-21
+narrow12b.json 1 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 47 samples 1 minima 1.109997E-20 3.960023E-24 2.236736E-21 1.041708E-17
+narrow12c.json 2 x 10363/20000 y 11301/8000 gap threshold 11/2
+PASS box L 47 samples 1 minima 3.085754E-23 4.057544E-24 3.439145E-21 4.875425E-20
+ngnarrow12a.json 1 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 47 samples 1 minima 1.296661E-22 8.061135E-22 3.560132E-22 3.306454E-20
+ngnarrow12b.json 3 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 47 samples 1 minima 1.886219E-23 9.132221E-23 4.022816E-23 8.563313E-20
+ngnarrow12c.json 2 x 10363/20000 y 11301/8000 gap threshold 3
+PASS box L 47 samples 1 minima 6.750363E-22 1.280914E-21 5.657688E-22 1.736572E-20
+PASS direct PDE audit 80 tests in 112.92 seconds

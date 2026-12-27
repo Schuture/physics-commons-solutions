@@ -1,0 +1,142 @@
+Run audit_blocks.py
+exact z vs rho through 10 ell 0 Delta 518149/1000000 d 894477/1000000 both orders OK
+exact z vs rho through 10 ell 0 Delta 57/40 d 0 both orders OK
+exact z vs rho through 10 ell 1 Delta 23/10 d 3/4 both orders OK
+exact z vs rho through 10 ell 2 Delta 300001/100000 d 4/5 both orders OK
+exact z vs rho through 10 ell 4 Delta 8 d 0 both orders OK
+exact z vs rho through 10 ell 5 Delta 25/4 d 13/12 both orders OK
+short scalar propagator through 14 OK
+free scalar even multiplets through energy 14 weights ['2', '1/4', '1/64', '1/1024', '1/16384', '1/262144', '1/4194304'] OK
+direct Taylor series vs kernels 210 entries at L 11 OK
+tail monomials vs Bernstein polynomial L 11 K 23 OK
+BLOCK AUDIT PASSED
+Run audit_cert.py
+interval signs, substitutions, exponential, split, Bernstein and 2688 mixed entries under each of the two maps OK
+determinant, wedge and polynomial interior negative controls rejected
+coverage seams, missing layer, arc and one-unit hole controls OK
+free Wick mixed crossing and pair reversal max relative residual 5.551115123125783e-16
+valid tile accepted, sign-flipped and zero functionals rejected
+direct identity, light matrix and both OPE shifts OK
+direct regular multiplets including stress and near-conserved odd vector OK
+direct state tail samples OK
+CERTIFICATE AUDIT PASSED
+Run audit_cover.py
+Arc probes 11904 including both orientations, vertical and wraparound
+Statement agrees with all 14 exact endpoints and 2 percentages
+Integer coordinates enclosed 266639 max bits 184 rows 572
+Global grid 128 by 182 cells 23296 distinct unions 745
+{'plain': 22328, 'preliminary outside': 22986, 'conditional outside': 23211, 'final outside': 23244, 'preliminary inside': 310, 'conditional inside': 85, 'final inside': 52}
+Rejected missing early wedges at ('preliminary', 'dimension hole')
+Rejected missing nonconditional lower cut at ('preliminary', 'magnitude hole')
+Rejected missing intermediate upper a cut at ('conditional', 'magnitude hole')
+Rejected missing upper b cut at ('final', 'magnitude hole')
+Rejected missing boundary at ('unrestricted direction hole', (500000000, 500500000, 500000000, 850000000))
+FULL GEOMETRY AUDIT PASSED
+Run audit_bounds.py
+16104 state tests, 21 shortening zeros, 21 sharp J bounds, 23552 tail cases OK
+47500 matrix contractions OK
+11904 projective comparisons including vertical OK
+2304 OPE threshold identities and strict implications OK
+BOUND CHECKS PASSED
+Run audit_wick.py
+five Wick orders through 14 integer and 29/2 half-integer energies OK
+nonzero multiplet totals per channel [7, 7, 34] 14
+even Gram including determinant OK, light [2, 4, 8] stress [1/4, 1/2, 1]
+odd light squared 2 extra dimension 3/2 squared 3
+odd descendant weights and alternating signs OK
+Run audit_generalized.py
+Five analytic forms through degree 11 and angular moments through 15 OK
+Rows, s, retained Wick sum, extra p=3, extra p=4, absolute tail bound at n>120, wrong-sign partial sum
+Values after s divided by the strictly positive identity. Exact comparisons before display.
+edge#2 1/2 [-2.136652859e-8 +/- 2.61e-18] [-11.57552455 +/- 2.23e-9] [-1.479646192 +/- 3.11e-10] [1.877745291e-54 +/- 4.06e-64] [-6.268155395 +/- 3.56e-10]
+outer#20 518149/1000000 [-9.239869206e-8 +/- 3.19e-18] [-55.93289162 +/- 3.47e-9] [-7.698441030 +/- 4.01e-10] [6.087565151e-54 +/- 3.30e-64] [-12.79413430 +/- 1.83e-9]
+wide#7 11/20 [-1.398540181e-7 +/- 4.72e-17] [-33.46632605 +/- 3.50e-9] [-3.579500948 +/- 2.74e-10] [4.822820248e-54 +/- 2.07e-64] [-10.68350771 +/- 1.23e-9]
+extend#7 23/40 [-6.840905163e-7 +/- 2.42e-17] [-667.0088158 +/- 4.57e-9] [-39.21832447 +/- 3.56e-9] [2.561656666e-42 +/- 1.22e-52] [-214.6416715 +/- 2.72e-8]
+far#11 47/80 [-6.492881823e-7 +/- 4.27e-17] [-521.2743762 +/- 1.52e-8] [-31.20238486 +/- 1.95e-9] [2.040527976e-42 +/- 3.26e-52] [-155.7307169 +/- 3.33e-8]
+GENERALIZED WICK CHECK PASSED
+Run audit_gram.py
+PASS Delta 13/17 spin 0 difference 4/5 levels through 6 pairs of directions 49 ranks [1, 3, 6, 10, 15, 21, 28]
+PASS Delta 4 spin 0 difference 0 levels through 5 pairs of directions 36 ranks [1, 3, 6, 10, 15, 21]
+PASS Delta 7/3 spin 1 difference -7/9 levels through 5 pairs of directions 49 ranks [3, 9, 18, 30, 45, 63]
+PASS Delta 319/100 spin 2 difference 13/14 levels through 4 pairs of directions 49 ranks [5, 15, 30, 50, 75]
+PASS Delta 11/2 spin 3 difference 0 levels through 4 pairs of directions 64 ranks [7, 21, 42, 70, 105]
+PASS Delta 7 spin 4 difference 9/10 levels through 3 pairs of directions 64 ranks [9, 27, 54, 90]
+PASS Delta 1/2 spin 0 difference 1/2 levels through 6 pairs of directions 49 ranks [1, 3, 5, 7, 9, 11, 13]
+PASS Delta 2 spin 1 difference 0 levels through 5 pairs of directions 49 ranks [3, 8, 15, 24, 35, 48]
+PASS Delta 3 spin 2 difference 0 levels through 5 pairs of directions 64 ranks [5, 12, 21, 32, 45, 60]
+PASS absent coupling 1/2 0 0 at level 2
+PASS absent coupling 1/2 0 2/3 at level 2
+PASS absent coupling 2 1 3/5 at level 1
+PASS absent coupling 3 2 13/14 at level 1
+GRAM AUDIT PASSED
+Run alternate/sanity.py
+Angular moments and free scalar OK
+Homogeneous controls, chart splits and tail monomials OK
+Three exact surd powers, determinant and wedge controls, dyadic products OK 375
+OPE shifts including sign and scale OK 56
+Grid (43, 49, [2017, 2095, 12])
+Refined (60, 62, [3076, 3700, 20]) {(0, 1): Fraction(21017, 20000), (0, -1): Fraction(1053, 1000), (1, 1): Fraction(38, 25), (1, -1): Fraction(309, 200)}
+ALTERNATE SANITY CHECKS PASSED
+Run audit_product.py
+exchange eigenvalue 1 (dimension, spin) multiplicities {(0, 0): 1, (2, 0): 1, (3, 1): 1, (3, 2): 1}
+exchange eigenvalue -1 (dimension, spin) multiplicities {(2, 0): 1, (3, 1): 1, (3, 2): 1}
+FREE PRODUCT CHARACTER CHECK PASSED
+Run audit_multiplicity.py
+Printed rational constants OK
+Upper bound on antipodal difference [-0.0278152370423266237174281996448087979020681367 +/- 4.54e-47]
+Lower bound on orthogonal derivative [1.637632272423005036976716946567526521419277141 +/- 5.51e-46]
+Exact double-angle examples and polarization tests 676
+Exact descent tests 666
+Antipodal norm inequality 441
+First-order state identities 40
+MULTIPLICITY AUDIT PASSED
+Run audit_mass.py
+Secant passed 594 rational interval checks and a required rejection
+Directional test passed 1445 rational matrix checks
+MASS TEST PASSED 2019 denominator, compact interval and eigenvalue checks
+Run audit_windows.py
+Half-line checks including endpoints 3024
+WINDOW TEST PASSED including six expected rejections
+Run audit_residues.py
+residue at spin 0 level through 6 polynomial identities 16 OK
+residue at spin 1 level through 7 polynomial identities 24 OK
+residue at spin 0 level through 22 polynomial identities 144 OK
+residue at spin 1 level through 21 polynomial identities 143 OK
+residue at spin 2 level through 20 polynomial identities 141 OK
+residue at spin 5 level through 18 polynomial identities 141 OK
+residue at spin 10 level through 12 polynomial identities 89 OK
+residue at spin 19 level through 7 polynomial identities 36 OK
+edge test 1/2 1 OK
+edge test 2001/4000 26/25 OK
+edge test 1/2 101/100 OK
+RESIDUE AUDIT PASSED
+Run audit_stages.py
+972 exact affine identities OK
+Unconditioned 534 combined 32 magnitude 6
+Before using magnitudes (518145400, 518152950, 1412580000, 1412673000) cells 3205 ratio (Fraction(29133, 20000), Fraction(291407, 200000)) cells 3
+OPE bound (0, 1) 105183/100000 cells 1
+OPE bound (0, -1) 1683/1600 cells 1
+With first magnitude interval (518147000, 518151105, 1412604000, 1412649000) cells 3511 ratio (Fraction(1456829, 1000000), Fraction(1456933, 1000000)) cells 7
+OPE bound (0, 1) 1051841/1000000 cells 1
+OPE bound (0, -1) 2103729/2000000 cells 1
+Invalid intervals, conflicting conditions and missing prerequisites rejected
+outer#3 two shifted matrix tests on rectangle OK, 42 groups
+STAGE AUDIT PASSED
+Run projection/challenge.py
+50 vertices agree, fraction agrees exactly
+Nonlinear values via direct integer square roots OK
+625 normalized evaluations agree
+Detected deleted cuts [1, 2, 3, 4, 5, 6, 7, 8, 9]
+COROLLARY TESTS PASSED
+Run stability/weight.py
+Scalar residue inequalities and level-two coefficients: 2550 rational tests
+Delta >= 0.51 price < 52 raw weight allowed 1/52000
+Delta >= 0.55 price < 8.1 raw weight allowed 1/8100
+Delta >= 0.6 price < 3.14 raw weight allowed 1/3140
+Delta >= 0.75 price < 1 raw weight allowed 1/1000
+Delta >= 1 price < 0.61 raw weight allowed 1/610
+Delta >= 1.5 price < 0.48 raw weight allowed 1/480
+Delta >= 2 price < 0.4 raw weight allowed 1/400
+Delta >= 2.5 price < 0.33 raw weight allowed 1/330
+PRICE BOUNDS VERIFIED
+SHORT AUDITS PASSED 16

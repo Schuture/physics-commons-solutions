@@ -1,0 +1,5 @@
+exact minor division and rank test passed
+s 0.505 smallest sampled singular value 6.43139e-09, correction 3.22487e-05, remaining norm 3.6e-27
+s 0.51815 smallest sampled singular value 8.91942e-08, correction 2.26498e-06, remaining norm 2.6e-27
+s 0.5405 smallest sampled singular value 4.82981e-07, correction 3.99566e-07, remaining norm 2.9e-27
+finite-series samples only, passed

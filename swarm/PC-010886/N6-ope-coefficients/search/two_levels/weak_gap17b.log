@@ -1,0 +1,50 @@
+setup [17, 22, 22, 20, 20, 22] seconds 76.0
+trying solo_1370_reduce3_L17_0 (Fraction(5173, 10000), Fraction(2587, 5000), Fraction(69859, 50000), Fraction(35011, 25000)) (1.05, 1.064, 1.4, 1.7)
+tryingtrying solo_1370_reduce3_L17_2  solo_1370_reduce3_L17_1 (Fraction(5171, 10000), Fraction(1293, 2500), Fraction(139363, 100000), Fraction(28013, 20000)) (Fraction(5173, 10000), Fraction(2587, 5000), Fraction(35011, 25000), Fraction(14037, 10000)) (1.05, 1.064, 1.4, 1.7)(1.05, 1.064, 1.4, 1.7)
+
+solo_1370_reduce3_L17_2 discard OK (4, np.float64(1.5272906326867728e-05), np.float64(7.636453163242756e-06)) seconds 4.45
+trying solo_1370_reduce3_L17_3 (Fraction(1293, 2500), Fraction(5173, 10000), Fraction(27903, 20000), Fraction(70109, 50000)) (1.05, 1.064, 1.4, 1.7)
+solo_1370_reduce3_L17_0 discard OK (5, np.float64(8.985549228006097e-06), np.float64(4.492774614149842e-06)) seconds 5.5
+trying solo_1370_reduce3_L17_4 (Fraction(517, 1000), Fraction(5171, 10000), Fraction(13921, 10000), Fraction(139913, 100000)) (1.05, 1.064, 1.4, 1.7)
+solo_1370_reduce3_L17_1 discard OK (6, np.float64(5.927599590862158e-06), np.float64(2.9637997954920775e-06)) seconds 6.74
+trying solo_1370_reduce3_L17_13 (Fraction(1033, 2000), Fraction(2067, 4000), Fraction(34587, 25000), Fraction(139279, 100000)) (1.05, 1.064, 1.4, 1.7)
+solo_1370_reduce3_L17_13 discard OK (4, np.float64(4.1764081328763855e-05), np.float64(2.0882040664372864e-05)) seconds 4.12
+trying solo_1370_reduce3_L17_14 (Fraction(2067, 4000), Fraction(517, 1000), Fraction(138729, 100000), Fraction(6983, 5000)) (1.05, 1.064, 1.4, 1.7)
+solo_1370_reduce3_L17_3 discard OK (7, np.float64(9.446170982076747e-06), np.float64(4.723085490807022e-06)) seconds 6.52
+trying solo_1370_r3_L17_0 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.49, 1.565)
+solo_1370_reduce3_L17_4 discard OK (6, np.float64(2.1428733997515303e-05), np.float64(1.071436699892625e-05)) seconds 5.72
+trying solo_1370_r3_L17_1 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.5, 1.55)
+solo_1370_r3_L17_0 elo OK (4, np.float64(1.104132552111267e-05), np.float64(5.520662760535866e-06)) seconds 5.38
+solo_1370_reduce3_L17_14 discard OK (6, np.float64(2.658340664736611e-05), np.float64(1.3291703323782547e-05)) seconds 6.09
+trying solo_1370_r3_L17_2 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.51, 1.54)
+solo_1370_r3_L17_1 elo OK (5, np.float64(1.8522406107076562e-06), np.float64(9.266095872761707e-07)) seconds 7.93
+solo_1370_r3_L17_1 eup failed (1, (52, np.float64(0.0), np.float64(6.077305383085796e-14), 'stop')) seconds 11.71
+trying solo_1370_r3b_L17_0 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.49, 1.585)
+solo_1370_r3b_L17_0 elo OK (4, np.float64(1.104132552111267e-05), np.float64(5.520662760535866e-06)) seconds 4.99
+solo_1370_r3_L17_2 elo OK (6, np.float64(1.134137288048266e-07), np.float64(5.6706864420713525e-08)) seconds 12.04
+solo_1370_r3_L17_0 eup failed (3, (89, np.float64(3.41103315891901e-12), np.float64(3.489430133957364e-12), 'stop')) seconds 18.45
+trying solo_1370_r3b_L17_1 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.5, 1.565)
+solo_1370_r3_L17_2 eup failed (1, (45, np.float64(0.0), np.float64(2.2683115288813805e-13), 'stop')) seconds 15.56
+trying solo_1370_r3b_L17_2 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.48, 1.61)
+solo_1370_r3b_L17_0 eup OK (4, np.float64(1.0437492564650647e-06), np.float64(5.220298390513003e-07)) seconds 12.94
+trying solo_1370_r3b_L17_3 (Fraction(2587, 5000), Fraction(20729, 40000), Fraction(13987, 10000), Fraction(283, 200)) (1.0514, 1.057, 1.45, 1.65)
+solo_1370_r3b_L17_2 elo OK (3, np.float64(2.319798147517897e-05), np.float64(1.1598990737484009e-05)) seconds 3.89
+solo_1370_r3b_L17_1 elo OK (5, np.float64(1.8522406107076562e-06), np.float64(9.266095872761707e-07)) seconds 7.95
+solo_1370_r3b_L17_3 elo OK (5, np.float64(6.967672374532418e-05), np.float64(3.4838361872679236e-05)) seconds 4.55
+solo_1370_r3b_L17_2 eup OK (4, np.float64(1.8677622070454048e-05), np.float64(9.354624678145629e-06)) seconds 9.44
+solo_1370_r3b_L17_3 eup OK (6, np.float64(6.466071073854666e-05), np.float64(3.2389225853632526e-05)) seconds 10.49
+solo_1370_r3b_L17_1 eup failed (3, (89, np.float64(3.41103315891901e-12), np.float64(3.489430133957364e-12), 'stop')) seconds 20.75
+result solo_1370_reduce3_L17_0 discard
+result solo_1370_reduce3_L17_1 discard
+result solo_1370_reduce3_L17_2 discard
+result solo_1370_reduce3_L17_3 discard
+result solo_1370_reduce3_L17_4 discard
+result solo_1370_reduce3_L17_13 discard
+result solo_1370_reduce3_L17_14 discard
+result solo_1370_r3_L17_0 elo
+result solo_1370_r3_L17_1 elo
+result solo_1370_r3_L17_2 elo
+result solo_1370_r3b_L17_0 elo eup
+result solo_1370_r3b_L17_1 elo
+result solo_1370_r3b_L17_2 elo eup
+result solo_1370_r3b_L17_3 elo eup

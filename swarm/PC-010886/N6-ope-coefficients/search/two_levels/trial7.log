@@ -1,0 +1,30 @@
+Trying g1 9 10 12 1 3 1 (1.02, 1.1, 0.1, 3.0)
+elo (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (4, np.float64(1.584148123536993e-05), np.float64(7.920740617672895e-06))
+g1 elo OK 0.55
+eup (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (4, np.float64(3.784578611674423e-06), np.float64(1.8922893059020174e-06))
+g1 eup OK 0.9
+Trying g2 9 10 12 0 3 1 (1.02, 1.1, 0.1, 3.0)
+elo (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) fail (1, (39, np.float64(0.0), np.float64(3.11624769129037e-13), 'stop'))
+g2 elo failed 0.24
+eup (Fraction(517, 1000), Fraction(13, 25), Fraction(139, 100), Fraction(1427, 1000)) OK (4, np.float64(5.024332099566808e-07), np.float64(2.5139629225613973e-07))
+g2 eup OK 0.71
+Trying g3 9 0 2 2 0.5 0 (0.963, 1.197, 0.1, 3.0)
+elo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (3, np.float64(0.0008409738203685788), np.float64(0.00042048691018431623))
+g3 elo OK 0.18
+eup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) fail (1, (25, np.float64(0.0), np.float64(1.0547481319399728e-13), 'stop'))
+g3 eup failed 0.29
+Trying g4 9 0 2 1 2 0 (0.963, 1.197, 0.1, 3.0)
+elo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (2, np.float64(0.0003606376368104421), np.float64(0.00012906594481906786))
+g4 elo OK 0.14
+eup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) fail (2, (43, np.float64(0.0), np.float64(4.5164452950317647e-13), 'stop'))
+g4 eup failed 0.36
+Trying g5 9 0 2 2 2.5 0 (0.963, 1.197, 0.1, 3.0)
+elo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (3, np.float64(0.0008984355290094084), np.float64(0.00013490820134348788))
+g5 elo OK 0.17
+eup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (3, np.float64(0.0003920673989816009), np.float64(0.0001960336994908385))
+g5 eup OK 0.35
+Trying g6 9 0 2 2 3 0 (0.963, 1.197, 0.1, 3.0)
+elo (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (3, np.float64(0.000900636040699587), np.float64(0.00031092278583000257))
+g6 elo OK 0.16
+eup (Fraction(1019, 2000), Fraction(263, 500), Fraction(63, 50), Fraction(37, 25)) OK (3, np.float64(0.0004817651733697563), np.float64(0.00024088258668494107))
+g6 eup OK 0.32

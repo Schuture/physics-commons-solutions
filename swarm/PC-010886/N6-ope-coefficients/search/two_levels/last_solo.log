@@ -1,0 +1,61 @@
+setup [23, 28, 28, 26, 26, 28] seconds 392.32
+trying solo_1370_finalx1_0_L23 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(175991, 125000), Fraction(141049, 100000)) (1.0515, 1.054, 1.524, 1.545)
+tryingtrying solo_1370_finalx1_2_L23  solo_1370_finalx1_1_L23 (Fraction(5179, 10000), Fraction(10359, 20000), Fraction(175991, 125000), Fraction(1409209, 1000000))(Fraction(5179, 10000), Fraction(10359, 20000), Fraction(1409209, 1000000), Fraction(141049, 100000))  (1.0515, 1.054, 1.524, 1.545)(1.0515, 1.054, 1.524, 1.545)
+
+solo_1370_finalx1_2_L23 box OK (5, np.float64(3.7474350053531415e-07), np.float64(1.873717501290816e-07)) seconds 33.32
+trying solo_1370_finalx0_0_L23 (Fraction(10359, 20000), Fraction(259, 500), Fraction(140869, 100000), Fraction(1411253, 1000000)) (1.0515, 1.054, 1.524, 1.545)
+solo_1370_finalx1_0_L23 box OK (5, np.float64(4.6904219337064626e-08), np.float64(2.3502272291486326e-08)) seconds 40.37
+trying solo_1370_finalx0_1_L23 (Fraction(10359, 20000), Fraction(259, 500), Fraction(2819943, 2000000), Fraction(1411253, 1000000)) (1.0515, 1.054, 1.524, 1.545)
+solo_1370_finalx1_1_L23 box OK (8, np.float64(7.103010099701604e-08), np.float64(3.551505017124982e-08)) seconds 55.59
+trying solo_1370_finalx0_2_L23 (Fraction(10359, 20000), Fraction(259, 500), Fraction(140869, 100000), Fraction(2819943, 2000000)) (1.0515, 1.054, 1.524, 1.545)
+solo_1370_finalx0_0_L23 box failed (2, (70, np.float64(0.0), np.float64(3.807667350282219e-13), 'stop')) seconds 23.99
+trying solo_1370_finalo0_0_L23 (Fraction(5179, 10000), Fraction(20729, 40000), Fraction(14079, 10000), Fraction(14139, 10000)) (1.0515, 1.054, 1.526, 1.54)
+solo_1370_finalx0_1_L23 box failed (3, (68, np.float64(0.0), np.float64(9.69618530099228e-13), 'stop')) seconds 42.39
+trying solo_1370_finalo0_1_L23 (Fraction(5179, 10000), Fraction(20729, 40000), Fraction(14079, 10000), Fraction(14139, 10000)) (1.0515, 1.054, 1.525, 1.542)
+solo_1370_finalo0_0_L23 elo OK (5, np.float64(1.9697942882153713e-08), np.float64(9.84902456059632e-09)) seconds 46.86
+solo_1370_finalx0_2_L23 box OK (8, np.float64(2.8848741182956558e-08), np.float64(1.4424370578054757e-08)) seconds 68.26
+trying solo_1370_finalo0_2_L23 (Fraction(5179, 10000), Fraction(20729, 40000), Fraction(14079, 10000), Fraction(14139, 10000)) (1.0515, 1.054, 1.527, 1.539)
+solo_1370_finalo0_1_L23 elo OK (6, np.float64(1.7026725998287799e-07), np.float64(8.517431329390164e-08)) seconds 43.2
+solo_1370_finalo0_0_L23 eup failed (2, (70, np.float64(0.0), np.float64(9.22173797614564e-14), 'stop')) seconds 72.65
+trying solo_1370_finalo1_0_L23 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.526, 1.54)
+.tmp/rehydrated/.tmp/work/socp.py:36: RuntimeWarning: invalid value encountered in sqrt
+  mid[:,0]=np.sqrt(g[:,None].ravel()-(mid[:,1:]**2).sum(axis=1))
+solo_1370_finalo0_2_L23 elo failed (2, (79, np.float64(1.5954566539320037e-12), np.float64(nan), 'stop')) seconds 26.97
+solo_1370_finalo1_0_L23 elo OK (4, np.float64(3.8381751575703726e-08), np.float64(5.662494608784079e-09)) seconds 30.78
+solo_1370_finalo0_2_L23 eup failed (2, (60, np.float64(0.0), np.float64(8.20297742569399e-13), 'stop')) seconds 43.54
+trying solo_1370_finalo1_1_L23 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.525, 1.542)
+solo_1370_finalo0_1_L23 eup OK (5, np.float64(1.580499714794774e-08), np.float64(7.9024986188044e-09)) seconds 90.66
+trying solo_1370_finalo1_2_L23 (Fraction(10359, 20000), Fraction(20729, 40000), Fraction(140869, 100000), Fraction(14139, 10000)) (1.0515, 1.054, 1.527, 1.539)
+solo_1370_finalo1_0_L23 eup failed (2, (89, np.float64(1.5481245046784617e-12), np.float64(2.1443071761147795e-12), 'stop')) seconds 56.59
+trying solo_1370_finalo2_0_L23 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.526, 1.54)
+solo_1370_finalo1_1_L23 elo OK (5, np.float64(2.0766644289806614e-07), np.float64(1.0383322140289364e-07)) seconds 25.66
+solo_1370_finalo2_0_L23 elo OK (4, np.float64(8.37819856310267e-08), np.float64(2.6372313791100943e-08)) seconds 24.67
+.tmp/rehydrated/.tmp/work/socp.py:18: RuntimeWarning: invalid value encountered in sqrt
+  a=np.sqrt(det(s))
+.tmp/rehydrated/.tmp/work/socp.py:19: RuntimeWarning: invalid value encountered in sqrt
+  b=np.sqrt(det(z))
+solo_1370_finalo1_2_L23 elo failed (4, (78, np.float64(7.047480855986125e-12), np.float64(7.047573126954519e-12), 'stop')) seconds 49.09
+solo_1370_finalo1_1_L23 eup OK (5, np.float64(4.0615455107020356e-08), np.float64(2.0307727499311868e-08)) seconds 62.44
+trying solo_1370_finalo2_1_L23 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.525, 1.542)
+solo_1370_finalo1_2_L23 eup failed (2, (62, np.float64(0.0), np.float64(7.699247303261482e-13), 'stop')) seconds 67.32
+trying solo_1370_finalo2_2_L23 (Fraction(259, 500), Fraction(20729, 40000), Fraction(28189, 20000), Fraction(14139, 10000)) (1.0515, 1.053, 1.527, 1.539)
+solo_1370_finalo2_0_L23 eup failed (3, (89, np.float64(9.581970689460878e-12), np.float64(9.893712948345439e-12), 'stop')) seconds 60.78
+solo_1370_finalo2_1_L23 elo OK (6, np.float64(3.890815121275104e-07), np.float64(1.9459207062934028e-07)) seconds 29.74
+solo_1370_finalo2_1_L23 eup OK (5, np.float64(9.38079822160531e-08), np.float64(4.690399121069373e-08)) seconds 61.96
+solo_1370_finalo2_2_L23 elo OK (5, np.float64(1.9886286217815768e-10), np.float64(9.943143598046956e-11)) seconds 51.72
+solo_1370_finalo2_2_L23 eup failed (2, (81, np.float64(0.0), np.float64(2.3421545163312033e-13), 'stop')) seconds 72.76
+result solo_1370_finalx1_0_L23 box
+result solo_1370_finalx1_1_L23 box
+result solo_1370_finalx1_2_L23 box
+result solo_1370_finalx0_0_L23
+result solo_1370_finalx0_1_L23
+result solo_1370_finalx0_2_L23 box
+result solo_1370_finalo0_0_L23 elo
+result solo_1370_finalo0_1_L23 elo eup
+result solo_1370_finalo0_2_L23
+result solo_1370_finalo1_0_L23 elo
+result solo_1370_finalo1_1_L23 elo eup
+result solo_1370_finalo1_2_L23
+result solo_1370_finalo2_0_L23 elo
+result solo_1370_finalo2_1_L23 elo eup
+result solo_1370_finalo2_2_L23 elo

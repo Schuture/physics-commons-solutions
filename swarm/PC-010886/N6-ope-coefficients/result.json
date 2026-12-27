@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "In a unitary 3D CFT with Z2 symmetry, one relevant odd scalar sigma and at most one relevant even scalar, the unit-normalized couplings in the convention lambda_sse > 0 obey 1.05182199 < lambda_sse < 1.051875 and 1.53228886 < lambda_eee < 1.5326117 for 1/2 <= Delta_sigma <= 1.1 with a stress tensor and all other even spin-two primaries at dimension at least 11/2, and 1.0517952 < lambda_sse < 1.05189903 and 1.5321969 < lambda_eee < 1.53267021 for 1/2 <= Delta_sigma <= 0.58 without stress-tensor assumptions, with epsilon forced to occur in sigma x sigma in both cases.",
+  "weakest_step": "The most delicate step is matching the mixed crossing prefactors and the sign of the alternating radial block at every descendant spin, checked independently using scalar overlaps and the two-variable Casimir equation."
+}
