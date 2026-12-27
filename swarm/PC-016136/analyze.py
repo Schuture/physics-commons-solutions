@@ -38,47 +38,146 @@ def cross_time(ts, ys, target):
     return float("nan")
 
 
-def fit_oz(qs, s4, q_max=None, s4_inf=0.0):
-    """Fit S4(q) = s4_inf + chi4 / (1 + (q*xi)^2) with 1/S4 relative weighting (or unweighted log)."""
+def reconstruct_nvec(q_min_shell0):
+    """Reconstruct exact shell wavevector counts nvec(q) from glass_heat.cpp's periodic binning.
+
+    Shell 0 is (0, 1.5*dq], containing the 4 upper-half-plane wavevectors {(1,0),(0,1),(1,1),(-1,1)}
+    whose mean magnitude is q_min_shell0 = ((2 + 2*sqrt(2))/4) * dq.
+    """
+    dq = q_min_shell0 / ((2.0 + 2.0 * math.sqrt(2.0)) / 4.0)
+    L0 = 2.0 * math.pi / dq
+    nmax = min(22, max(8, int(math.floor(2.2 * L0 / (2.0 * math.pi)))))
+    q_edges = [(m + 0.5) * dq for m in range(1, 17)]
+    q_cur = 16.5 * dq
+    while q_cur < 2.2:
+        q_cur *= 1.15
+        q_edges.append(q_cur)
+    nbins = len(q_edges)
+    cnt = [0] * nbins
+    qsum = [0.0] * nbins
+    for mx in range(-nmax, nmax + 1):
+        for my in range(0, nmax + 1):
+            if my == 0 and mx <= 0:
+                continue
+            qmag = dq * math.hypot(mx, my)
+            if qmag >= q_edges[-1]:
+                continue
+            m2 = mx * mx + my * my
+            if m2 > 144 and ((abs(mx) + my) % 2 != 0):
+                continue
+            if m2 > 300 and ((abs(mx) % 2 != 0) or (my % 2 != 0)):
+                continue
+            b = next((i for i, e in enumerate(q_edges) if e >= qmag), nbins)
+            if b < nbins:
+                cnt[b] += 1
+                qsum[b] += qmag
+    qs_out = np.array([qsum[i] / cnt[i] for i in range(nbins) if cnt[i] > 0], dtype=float)
+    nv_out = np.array([cnt[i] for i in range(nbins) if cnt[i] > 0], dtype=float)
+    return qs_out, nv_out
+
+
+def fit_s4(qs, s4, p=1.5, q_max=None, s4_inf=0.0, space="log", max_xi=500.0, nvec=None):
+    """Fit S4(q) = s4_inf + chi4 / (1 + (q*xi)^2)^p in log or linear space.
+
+    Parameters
+    ----------
+    p : float
+        Exponent: p=1.0 for Ornstein-Zernike (OZ), p=1.5 for 2D sharp-interface Debye-Porod (DP).
+    s4_inf : float
+        High-q constant baseline (0.0 for unsubtracted, Var(b) for subtracted).
+    space : {"log", "lin"}
+        "log" fits log(model) to log(S4) on points with S4 > s4_inf;
+        "lin" fits model to S4 in linear least squares on all points q <= q_max.
+    nvec : array-like or None
+        If provided, applies Gaussian mode-count weighting: sigma = 1/sqrt(nvec) in log space
+        and sigma = S4/sqrt(nvec) in linear space.
+    """
     qs = np.asarray(qs, dtype=float)
     s4 = np.asarray(s4, dtype=float)
-    mask = np.isfinite(qs) & np.isfinite(s4) & (s4 > s4_inf)
+    if space == "log":
+        mask = np.isfinite(qs) & np.isfinite(s4) & (s4 > s4_inf)
+    else:
+        mask = np.isfinite(qs) & np.isfinite(s4)
     if q_max is not None:
         mask &= (qs <= q_max)
     qf, sf = qs[mask], s4[mask]
     if len(qf) < 3:
-        return dict(chi4=float("nan"), xi4=float("nan"), r2=float("nan"), npts=int(len(qf)))
-    # Initial guess via linear regression on 1/(S4 - s4_inf) vs q^2
-    inv_y = 1.0 / (sf - s4_inf)
-    A = np.vstack([np.ones_like(qf), qf**2]).T
-    c0, c1 = np.linalg.lstsq(A, inv_y, rcond=None)[0]
-    chi_init = 1.0 / max(c0, 1e-6)
-    xi_init = math.sqrt(max(c1 / max(c0, 1e-6), 0.1))
+        return dict(chi4=float("nan"), xi4=float("nan"), xi4_se=float("nan"),
+                    chi4_se=float("nan"), r2=float("nan"), npts=int(len(qf)),
+                    capped=False, p=float(p), space=space, s4_inf=float(s4_inf))
 
-    def oz(q, chi, xi):
-        return s4_inf + chi / (1.0 + (q * xi) ** 2)
+    # Initial guess via linear regression on (S4 - s4_inf)^(-1/p) vs q^2 on positive excess points
+    pos = sf > s4_inf
+    if np.sum(pos) >= 2:
+        inv_y = np.power(sf[pos] - s4_inf, -1.0 / p)
+        A = np.vstack([np.ones(np.sum(pos)), qf[pos] ** 2]).T
+        c0, c1 = np.linalg.lstsq(A, inv_y, rcond=None)[0]
+        chi_init = max(c0, 1e-6) ** (-p)
+        xi_init = math.sqrt(max(c1 / max(c0, 1e-6), 0.1))
+    else:
+        chi_init = max(float(sf[0] - s4_inf), 1.0)
+        xi_init = 3.0
+
+    def model(q, chi, xi):
+        return s4_inf + chi / np.power(1.0 + (q * xi) ** 2, p)
+
+    sigma = None
+    if space == "log":
+        fit_fn = lambda q, chi, xi: np.log(np.maximum(model(q, chi, xi), 1e-12))
+        y_target = np.log(sf)
+        if nvec is not None:
+            nvf = np.asarray(nvec, dtype=float)[mask]
+            sigma = 1.0 / np.sqrt(np.maximum(nvf, 1.0))
+    elif space == "lin":
+        fit_fn = model
+        y_target = sf
+        if nvec is not None:
+            nvf = np.asarray(nvec, dtype=float)[mask]
+            sigma = np.maximum(sf, 1e-6) / np.sqrt(np.maximum(nvf, 1.0))
+    else:
+        raise ValueError(f"Unknown fit space: {space}")
 
     try:
-        # Fit in log space so small-q peak and decay tail both constrain xi4 accurately
         popt, pcov = curve_fit(
-            lambda q, chi, xi: np.log(np.maximum(oz(q, chi, xi), 1e-12)),
-            qf, np.log(sf),
-            p0=[max(chi_init, 0.2), max(min(xi_init, 200.0), 0.2)],
-            bounds=([1e-3, 0.05], [1e6, 500.0]),
-            maxfev=20000,
+            fit_fn, qf, y_target,
+            p0=[max(min(chi_init, 1e5), 0.2), max(min(xi_init, 0.4 * max_xi), 0.2)],
+            sigma=sigma,
+            absolute_sigma=False,
+            bounds=([1e-3, 0.05], [1e6, max_xi]),
+            maxfev=50000,
         )
-        chi, xi = popt
-        se = np.sqrt(np.maximum(np.diag(pcov), 0.0))
-        pred = np.log(np.maximum(oz(qf, chi, xi), 1e-12))
-        ylog = np.log(sf)
-        ss_res = np.sum((ylog - pred) ** 2)
-        ss_tot = np.sum((ylog - np.mean(ylog)) ** 2)
+        chi, xi = float(popt[0]), float(popt[1])
+        diag = np.diag(pcov)
+        xi_se = float(np.sqrt(diag[1])) if (np.isfinite(diag[1]) and diag[1] > 0.0) else float("inf")
+        chi_se = float(np.sqrt(diag[0])) if (np.isfinite(diag[0]) and diag[0] > 0.0) else float("inf")
+        pred = fit_fn(qf, chi, xi)
+        ss_res = float(np.sum((y_target - pred) ** 2))
+        ss_tot = float(np.sum((y_target - np.mean(y_target)) ** 2))
         r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan")
-        return dict(chi4=float(chi), xi4=float(xi), xi4_se=float(se[1]),
-                    chi4_se=float(se[0]), r2=float(r2), npts=int(len(qf)))
+        capped = bool(
+            xi >= 0.95 * max_xi
+            or chi >= 0.95e6
+            or (not math.isfinite(xi_se))
+            or xi_se > 10.0 * xi
+        )
+        return dict(chi4=chi, xi4=xi, xi4_se=xi_se, chi4_se=chi_se,
+                    r2=float(r2), npts=int(len(qf)),
+                    capped=capped,
+                    p=float(p), space=space, s4_inf=float(s4_inf))
     except Exception:
         return dict(chi4=float("nan"), xi4=float("nan"), xi4_se=float("nan"),
-                    chi4_se=float("nan"), r2=float("nan"), npts=int(len(qf)))
+                    chi4_se=float("nan"), r2=float("nan"), npts=int(len(qf)),
+                    capped=False, p=float(p), space=space, s4_inf=float(s4_inf))
+
+
+def fit_oz(qs, s4, q_max=None, s4_inf=0.0, space="log", max_xi=500.0, nvec=None):
+    """Fit Ornstein-Zernike S4(q) = s4_inf + chi4 / (1 + (q*xi)^2) (p=1)."""
+    return fit_s4(qs, s4, p=1.0, q_max=q_max, s4_inf=s4_inf, space=space, max_xi=max_xi, nvec=nvec)
+
+
+def fit_dp(qs, s4, q_max=1.5, s4_inf=0.0, space="log", max_xi=200.0, nvec=None):
+    """Fit 2D Debye-Porod S4(q) = s4_inf + chi4 / (1 + (q*xi)^2)^1.5 (p=1.5)."""
+    return fit_s4(qs, s4, p=1.5, q_max=q_max, s4_inf=s4_inf, space=space, max_xi=max_xi, nvec=nvec)
 
 
 def fit_oz_free_p(qs, s4, q_max=None):

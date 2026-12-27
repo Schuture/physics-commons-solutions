@@ -705,13 +705,14 @@ struct Sim {
         return sum / (8.0 * N);
     }
 
-    // Spatial diagnostics at current time: S4(q), g4(r), chord lengths, cluster count
+    // Spatial diagnostics at current time: S4(q), g4(r), chord lengths, cluster count, shuffled null
     void compute_spatial_diag(const std::string &prefix, double t, double T_cur,
                               const std::vector<double> &cb,
                               const std::vector<double> &x0, const std::vector<double> &y0,
                               double L0, double cb_thresh, double ac_main,
                               const std::vector<std::vector<int>> &bonds,
-                              std::ostream &summary_out) const {
+                              std::ostream &summary_out,
+                              bool compute_s4_g4 = true) const {
         // Binary indicator b_i = 1 (liquid) if cb[i] <= cb_thresh, else 0
         std::vector<double> b(N), dcb(N);
         double xl = 0.0, cb_mean = 0.0;
@@ -750,6 +751,7 @@ struct Sim {
         for (int i = 0; i < N; ++i) dcr[i] -= xl_cr;
 
         // --- 1. Exact S_4(q, t) using initial reference positions r_i(0) in box L0 ---
+        if (compute_s4_g4) {
         // Use exact discrete wavevectors q = (2*pi/L0) * (mx, my) for small q (mx^2+my^2 <= m2_max)
         // plus sampled directions for larger q up to q = 8.0
         int nmax = std::min(22, std::max(8, (int)std::floor(2.2 * L0 / (2.0 * PI))));
@@ -873,10 +875,12 @@ struct Sim {
                 out << std::setprecision(7) << rval << "," << gb << "," << gc << "," << (long long)gcnt[rb] << "\n";
             }
         }
+        } // end if (compute_s4_g4)
 
         // --- 3. Chord-length distribution & connected-component liquid pockets ---
-        auto analyze_grid = [&](double ac, double &l_liq, double &l_gla, int &n_clus, int &n_clus_ge2,
-                                int &max_clus, double &d_nn, double &xl_grid, bool save_chords) {
+        auto analyze_grid_cb = [&](const std::vector<double> &cb_in, double ac, double &l_liq, double &l_gla,
+                                   int &n_clus, int &n_clus_ge2, int &max_clus, double &d_nn,
+                                   double &xl_grid, double &mean_clus_sz, bool save_chords) {
             int M = std::max(4, (int)std::round(L / ac));
             double cell = L / M;
             std::vector<double> csum(M * M, 0.0);
@@ -885,7 +889,7 @@ struct Sim {
                 int gx = std::min(M - 1, std::max(0, (int)(x[i] / cell)));
                 int gy = std::min(M - 1, std::max(0, (int)(y[i] / cell)));
                 int id = gy * M + gx;
-                csum[id] += cb[i];
+                csum[id] += cb_in[i];
                 ccnt[id]++;
             }
             // State: 1 = liquid (mean cb <= cb_thresh), 0 = glass (empty cells inherit neighbor or 0)
@@ -1005,19 +1009,41 @@ struct Sim {
                 }
                 d_nn /= cx_cl.size();
             }
+            mean_clus_sz = (n_clus > 0) ? ((double)nliq / (double)n_clus) : 0.0;
         };
 
-        double l_l = 0, l_g = 0, dnn = 0, xlg = 0;
+        double l_l = 0, l_g = 0, dnn = 0, xlg = 0, msz = 0;
         int nc = 0, nc2 = 0, mxc = 0;
-        analyze_grid(ac_main, l_l, l_g, nc, nc2, mxc, dnn, xlg, true);
+        analyze_grid_cb(cb, ac_main, l_l, l_g, nc, nc2, mxc, dnn, xlg, msz, compute_s4_g4);
         double Lp = (nc > 0) ? L / std::sqrt((double)nc) : 0.0;
         double Lp2 = (nc2 > 0) ? L / std::sqrt((double)nc2) : 0.0;
+
+        // Spatially shuffled null control (16 random permutations of cb across particle positions)
+        double Lp_shuf = 0.0, msz_shuf = 0.0;
+        {
+            std::vector<double> cb_shuf = cb;
+            std::mt19937_64 srng((uint64_t)N * 1000003ULL + (uint64_t)std::llround(t * 100.0) + 17ULL);
+            int n_perm = 16, n_ok = 0;
+            for (int pr = 0; pr < n_perm; ++pr) {
+                std::shuffle(cb_shuf.begin(), cb_shuf.end(), srng);
+                double sl1 = 0, sg1 = 0, dnn1 = 0, xlg1 = 0, msz1 = 0;
+                int c1 = 0, c2 = 0, mc1 = 0;
+                analyze_grid_cb(cb_shuf, ac_main, sl1, sg1, c1, c2, mc1, dnn1, xlg1, msz1, false);
+                if (c1 > 0) {
+                    Lp_shuf += L / std::sqrt((double)c1);
+                    msz_shuf += msz1;
+                    n_ok++;
+                }
+            }
+            if (n_ok > 0) { Lp_shuf /= n_ok; msz_shuf /= n_ok; }
+        }
 
         summary_out << std::setprecision(7)
                     << t << "," << T_cur << "," << L << "," << L0 << ","
                     << xl << "," << cb_mean << "," << var_b << "," << var_cb << "," << xl_cr << ","
                     << l_l << "," << l_g << "," << nc << "," << nc2 << "," << mxc << ","
-                    << Lp << "," << Lp2 << "," << dnn << "," << xlg << "," << ac_main << "\n";
+                    << Lp << "," << Lp2 << "," << dnn << "," << xlg << "," << ac_main << ","
+                    << msz << "," << Lp_shuf << "," << msz_shuf << "\n";
         summary_out.flush();
 
         // Grid sensitivity check around x_l = 0.5
@@ -1026,8 +1052,8 @@ struct Sim {
             static bool hdr_done = false;
             if (!hdr_done) { gs << "ac,t,xl,xl_grid,l_liq,l_gla,n_clus,n_clus_ge2,Lp,Lp_ge2,d_nn\n"; hdr_done = true; }
             for (double ac : {1.10, 1.47, 2.00}) {
-                double ll2, lg2, dnn2, xlg2; int c1, c2, mc;
-                analyze_grid(ac, ll2, lg2, c1, c2, mc, dnn2, xlg2, false);
+                double ll2, lg2, dnn2, xlg2, msz2; int c1, c2, mc;
+                analyze_grid_cb(cb, ac, ll2, lg2, c1, c2, mc, dnn2, xlg2, msz2, false);
                 gs << ac << "," << t << "," << xl << "," << xlg2 << "," << ll2 << "," << lg2 << ","
                    << c1 << "," << c2 << "," << (c1 > 0 ? L / std::sqrt((double)c1) : 0.0) << ","
                    << (c2 > 0 ? L / std::sqrt((double)c2) : 0.0) << "," << dnn2 << "\n";
@@ -1157,6 +1183,8 @@ int main(int argc, char **argv) {
         double n_swap = std::stod(get_arg(argc, argv, "--nswap", "2.0"));
         bool use_nvt = has_flag(argc, argv, "--nvt");
         bool do_diag = has_flag(argc, argv, "--diag");
+        bool s4_at_50_only = has_flag(argc, argv, "--s4_at_50_only");
+        double xl_stop = std::stod(get_arg(argc, argv, "--xl_stop", "0.90"));
         uint64_t seed = std::stoull(get_arg(argc, argv, "--seed", "1"));
         std::string in_cfg = get_arg(argc, argv, "--in", "");
         std::string out_cfg = get_arg(argc, argv, "--out", "");
@@ -1212,35 +1240,43 @@ int main(int argc, char **argv) {
             std::ofstream tr(prefix + "_eq_trace.csv");
             tr << "t,T,rho,P,PE,CB,xl,Fs_cr,Fs_self\n";
             std::ofstream diag_s(prefix + "_diag.csv");
-            diag_s << "t,T,L,L0,xl,cb_mean,var_b,var_cb,xl_cr,l_liq,l_gla,n_clus,n_clus_ge2,max_clus,Lp,Lp_ge2,d_nn,xl_grid,ac\n";
+            diag_s << "t,T,L,L0,xl,cb_mean,var_b,var_cb,xl_cr,l_liq,l_gla,n_clus,n_clus_ge2,max_clus,Lp,Lp_ge2,d_nn,xl_grid,ac,mean_clus_sz,Lp_shuf,mean_sz_shuf\n";
             std::vector<double> cb;
             int total_steps = (int)std::round(t_dyn / dt);
             int next_meas = 1;
             double meas_fac = 1.08;
             bool diag_done = false;
-            std::vector<double> milestones = {0.20, 0.35, 0.50, 0.65};
+            std::vector<double> all_ms = {0.05, 0.10, 0.20, 0.35, 0.50, 0.65};
+            std::vector<double> milestones;
+            for (double m : all_ms) if (m <= xl_stop + 1e-6) milestones.push_back(m);
             size_t ms_idx = 0;
+            int check_every = std::max(5, (int)std::round(0.2 / dt));
             for (int step = 1; step <= total_steps; ++step) {
                 s.step_md(dt, md_mode, T, P, 1.0, 3.0);
-                if (step >= next_meas || step == total_steps) {
+                bool do_trace = (step >= next_meas || step == total_steps);
+                bool do_ms_check = (do_diag && ms_idx < milestones.size() && (step % check_every == 0));
+                if (do_trace || do_ms_check) {
                     double tcur = step * dt;
                     s.compute_cb(bonds, cb);
                     double cbm = 0, xl = 0;
                     for (double v : cb) { cbm += v; if (v <= 0.5) xl += 1.0; }
                     cbm /= N; xl /= N;
-                    double fscr = s.compute_fs_cr(bonds, 6.9);
-                    double fss = s.compute_fs_self(6.9);
-                    tr << std::setprecision(7) << tcur << "," << s.temp() << "," << N / (s.L * s.L)
-                       << "," << s.pressure() << "," << s.pe / N << "," << cbm << "," << xl
-                       << "," << fscr << "," << fss << "\n";
-                    tr.flush();
+                    if (do_trace) {
+                        double fscr = s.compute_fs_cr(bonds, 6.9);
+                        double fss = s.compute_fs_self(6.9);
+                        tr << std::setprecision(7) << tcur << "," << s.temp() << "," << N / (s.L * s.L)
+                           << "," << s.pressure() << "," << s.pe / N << "," << cbm << "," << xl
+                           << "," << fscr << "," << fss << "\n";
+                        tr.flush();
+                        next_meas = std::max(step + 1, (int)std::round(next_meas * meas_fac));
+                    }
                     if (do_diag && ms_idx < milestones.size() && xl >= milestones[ms_idx]) {
-                        s.compute_spatial_diag(prefix, tcur, s.temp(), cb, x0, y0, L0, 0.5, 1.47, bonds, diag_s);
+                        bool run_s4 = (!s4_at_50_only) || (milestones[ms_idx] >= 0.45 && milestones[ms_idx] <= 0.55);
+                        s.compute_spatial_diag(prefix, tcur, s.temp(), cb, x0, y0, L0, 0.5, 1.47, bonds, diag_s, run_s4);
                         while (ms_idx < milestones.size() && xl >= milestones[ms_idx]) ms_idx++;
                         if (ms_idx >= milestones.size()) diag_done = true;
                     }
-                    next_meas = std::max(step + 1, (int)std::round(next_meas * meas_fac));
-                    if (cbm < 0.05 && xl > 0.90 && (!do_diag || diag_done)) break;
+                    if (xl >= xl_stop && (!do_diag || diag_done) && (xl_stop < 0.89 || cbm < 0.05)) break;
                 }
             }
         }
@@ -1322,6 +1358,8 @@ int main(int argc, char **argv) {
         bool use_nvt = has_flag(argc, argv, "--nvt");
         bool save_snap = has_flag(argc, argv, "--snap");
         bool reset_after_exp = has_flag(argc, argv, "--reset_after_exp");
+        bool s4_at_50_only = has_flag(argc, argv, "--s4_at_50_only");
+        double xl_stop = std::stod(get_arg(argc, argv, "--xl_stop", "0.992"));
         uint64_t seed = std::stoull(get_arg(argc, argv, "--seed", "101"));
         std::string prefix = get_arg(argc, argv, "--prefix", "heat");
 
@@ -1348,17 +1386,20 @@ int main(int argc, char **argv) {
         std::ofstream tr(prefix + "_trace.csv");
         tr << "t,T_target,T,rho,P,PE,CB,xl,xl_03,xl_07,Fs_cr\n";
         std::ofstream diag_s(prefix + "_diag.csv");
-        diag_s << "t,T,L,L0,xl,cb_mean,var_b,var_cb,xl_cr,l_liq,l_gla,n_clus,n_clus_ge2,max_clus,Lp,Lp_ge2,d_nn,xl_grid,ac\n";
+        diag_s << "t,T,L,L0,xl,cb_mean,var_b,var_cb,xl_cr,l_liq,l_gla,n_clus,n_clus_ge2,max_clus,Lp,Lp_ge2,d_nn,xl_grid,ac,mean_clus_sz,Lp_shuf,mean_sz_shuf\n";
 
-        std::vector<double> milestones = {0.02, 0.05, 0.10, 0.20, 0.35, 0.50, 0.65, 0.80, 0.90};
+        std::vector<double> all_ms = {0.02, 0.05, 0.10, 0.20, 0.35, 0.50, 0.65, 0.80, 0.90};
+        std::vector<double> milestones;
+        for (double m : all_ms) if (m <= xl_stop + 1e-6) milestones.push_back(m);
         size_t ms_idx = 0;
         bool snap_saved = false;
         std::vector<double> cb;
         long long total_steps = (long long)std::llround(t_max / dt);
         long long next_meas = std::max(1LL, (long long)std::round(0.2 / dt));
         double meas_fac = (gamma_h > 0.0) ? 1.03 : 1.05;
-        long long max_lin_gap = (gamma_h > 0.0) ? (long long)std::round(1.0 / (gamma_h * dt) * 0.004) : (long long)std::round(500.0 / dt);
+        long long max_lin_gap = (gamma_h > 0.0) ? (long long)std::round(1.0 / (gamma_h * dt) * 0.004) : (long long)std::round(25.0 / dt);
         if (max_lin_gap < 10) max_lin_gap = 10;
+        long long ms_check_every = std::max(5LL, (long long)std::round(0.2 / dt));
         // Also measure frequently once xl starts rising so milestones are hit accurately!
         double t12 = -1, t90 = -1, t95 = -1, t99 = -1;
         double xl_prev = 0.0, t_prev = 0.0;
@@ -1371,7 +1412,9 @@ int main(int argc, char **argv) {
             double tcur = step * dt;
             double T_cur = (gamma_h > 0.0) ? (T_init_target + gamma_h * tcur) : T_h;
             s.step_md(dt, md_mode, T_cur, P, 1.0, 3.0);
-            if (step >= next_meas || step == total_steps) {
+            bool do_trace = (step >= next_meas || step == total_steps);
+            bool do_ms_check = (ms_idx < milestones.size() && (step % ms_check_every == 0));
+            if (do_trace || do_ms_check) {
                 s.compute_cb(bonds, cb);
                 double cbm = 0, xl = 0, xl03 = 0, xl07 = 0;
                 for (double v : cb) {
@@ -1381,11 +1424,6 @@ int main(int argc, char **argv) {
                     if (v <= 0.7) xl07 += 1.0;
                 }
                 cbm /= s.N; xl /= s.N; xl03 /= s.N; xl07 /= s.N;
-                double fscr = (step % 2 == 0 || xl > 0.01) ? s.compute_fs_cr(bonds, 6.9) : -1.0;
-                tr << std::setprecision(7) << tcur << "," << T_cur << "," << s.temp() << ","
-                   << s.N / (s.L * s.L) << "," << s.pressure() << "," << s.pe / s.N << ","
-                   << cbm << "," << xl << "," << xl03 << "," << xl07 << "," << fscr << "\n";
-                tr.flush();
 
                 if (t12 < 0 && xl >= 0.50) t12 = interp(xl_prev, t_prev, xl, tcur, 0.50);
                 if (t90 < 0 && xl >= 0.90) t90 = interp(xl_prev, t_prev, xl, tcur, 0.90);
@@ -1393,8 +1431,11 @@ int main(int argc, char **argv) {
                 if (t99 < 0 && xl >= 0.99) t99 = interp(xl_prev, t_prev, xl, tcur, 0.99);
 
                 // Trigger spatial diag at milestone crossing
+                bool hit_ms = false;
                 if (ms_idx < milestones.size() && xl >= milestones[ms_idx]) {
-                    s.compute_spatial_diag(prefix, tcur, T_cur, cb, x0, y0, L0, cb_thresh, ac, bonds, diag_s);
+                    hit_ms = true;
+                    bool run_s4 = (!s4_at_50_only) || (milestones[ms_idx] >= 0.45 && milestones[ms_idx] <= 0.55);
+                    s.compute_spatial_diag(prefix, tcur, T_cur, cb, x0, y0, L0, cb_thresh, ac, bonds, diag_s, run_s4);
                     if (save_snap && !snap_saved && xl >= 0.48) {
                         s.save_snapshot_cb(prefix + "_snap_xl05.csv", cb, tcur, xl);
                         snap_saved = true;
@@ -1402,19 +1443,27 @@ int main(int argc, char **argv) {
                     while (ms_idx < milestones.size() && xl >= milestones[ms_idx]) ms_idx++;
                 }
 
-                // Adapt measurement spacing during active transformation
-                long long gap;
-                if (xl > 0.005 && xl < 0.96) {
-                    double rate = (xl - xl_prev) / std::max(1e-9, tcur - t_prev);
-                    if (rate > 1e-12) gap = (long long)std::round(0.018 / (rate * dt));
-                    else gap = (long long)std::round(step * (meas_fac - 1.0));
-                    gap = std::max(std::max(1LL, (long long)std::round(0.2 / dt)), std::min(gap, max_lin_gap));
-                } else {
-                    gap = std::min(max_lin_gap, std::max(1LL, (long long)std::round(step * (meas_fac - 1.0))));
+                if (do_trace || hit_ms) {
+                    double fscr = (step % 2 == 0 || xl > 0.01) ? s.compute_fs_cr(bonds, 6.9) : -1.0;
+                    tr << std::setprecision(7) << tcur << "," << T_cur << "," << s.temp() << ","
+                       << s.N / (s.L * s.L) << "," << s.pressure() << "," << s.pe / s.N << ","
+                       << cbm << "," << xl << "," << xl03 << "," << xl07 << "," << fscr << "\n";
+                    tr.flush();
+
+                    // Adapt measurement spacing during active transformation
+                    long long gap;
+                    if (xl > 0.005 && xl < 0.96) {
+                        double rate = (xl - xl_prev) / std::max(1e-9, tcur - t_prev);
+                        if (rate > 1e-12) gap = (long long)std::round(0.018 / (rate * dt));
+                        else gap = (long long)std::round(step * (meas_fac - 1.0));
+                        gap = std::max(std::max(1LL, (long long)std::round(0.2 / dt)), std::min(gap, max_lin_gap));
+                    } else {
+                        gap = std::min(max_lin_gap, std::max(1LL, (long long)std::round(step * (meas_fac - 1.0))));
+                    }
+                    next_meas = step + gap;
+                    xl_prev = xl; t_prev = tcur;
                 }
-                next_meas = step + gap;
-                xl_prev = xl; t_prev = tcur;
-                if (xl >= 0.992) break;
+                if (xl >= xl_stop) break;
             }
         }
         double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_wall0).count();

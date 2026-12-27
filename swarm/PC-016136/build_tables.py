@@ -3,12 +3,13 @@
 import csv, glob, json, math, os, sys
 import numpy as np
 
-sys.path.insert(0, "submission/PC-016136")
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import analyze as an
 
-PROD = ".tmp/PC-016136/prod"
-P0 = ".tmp/PC-016136/phase0"
-DATA = "submission/PC-016136/data"
+PROD = os.environ.get("GLASS_HEAT_PROD", ".tmp/PC-016136/prod")
+P0 = os.environ.get("GLASS_HEAT_P0", ".tmp/PC-016136/phase0")
+DATA = os.path.join(HERE, "data")
 os.makedirs(DATA, exist_ok=True)
 
 

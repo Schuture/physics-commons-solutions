@@ -263,5 +263,7 @@ if __name__ == "__main__":
     print("\n=== RUIZ-RUIZ 2023 POCKET SPACING CHECK ===")
     print(json.dumps({k: round(v, 4) for k, v in gv["ruiz_ruiz"].items()}, indent=2))
 
-    with open("submission/PC-016136/kjma_theory_out.json", "w") as f:
+    import os
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kjma_theory_out.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
