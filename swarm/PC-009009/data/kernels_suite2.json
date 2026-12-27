@@ -1,0 +1,29 @@
+{
+  "method": "Mikkola-Tanikawa (1999) Logarithmic Hamiltonian leapfrog + Gragg-Bulirsch-Stoer extrapolation, G=1, M12=1, a0=1",
+  "reference": {
+    "tag": "ref_v0.1_j0.01",
+    "q": 1.0, "mu3": 0.5, "j0": 0.01, "v_inf": 0.1,
+    "gamma_close": 1.6340866,
+    "mean_dE_rel_close": 0.45758193,
+    "med_dE_rel_close": 0.2527456,
+    "p_ej2_close": 0.41510417,
+    "ratio_tau10_to_eq49": 5.2178333,
+    "c_diff_perp": 6.6750048,
+    "c_tide_halo_equiv": 3.0048079,
+    "f_esc_close": 0.96,
+    "f_badE_close": 0,
+    "max_dE_cons": 1.4579468e-06,
+    "max_dL_cons": 3.0336352e-09
+  },
+  "rows": [
+    {"tag":"ref_v0.1_j0.01","q":1,"mu3":0.5,"j0":0.01,"v_inf":0.1,"tol":1e-10,"n_close":4000,"n_dist":2500,"f_esc_close":0.96,"f_ion_close":0,"f_badE_close":0,"max_dE_cons":1.4579468e-06,"gamma_close":1.6340866,"mean_dE_rel_close":0.45758193,"med_dE_rel_close":0.2527456,"p_ej2_close":0.41510417,"ratio_tau10_to_eq49":5.2178333,"c_diff_perp":6.6750048,"c_tide_halo_equiv":3.0048079},
+    {"tag":"conv_tol1e-9","q":1,"mu3":0.5,"j0":0.01,"v_inf":0.1,"tol":1e-09,"n_close":1500,"n_dist":800,"f_esc_close":0.96866667,"f_ion_close":0,"f_badE_close":0.0013333333,"max_dE_cons":4.3814824e-06,"gamma_close":1.6207898,"mean_dE_rel_close":0.44275323,"med_dE_rel_close":0.2392568,"p_ej2_close":0.40674467,"ratio_tau10_to_eq49":5.2072752,"c_diff_perp":6.2749738,"c_tide_halo_equiv":2.8247307},
+    {"tag":"conv_tol1e-11","q":1,"mu3":0.5,"j0":0.01,"v_inf":0.1,"tol":1e-11,"n_close":1500,"n_dist":800,"f_esc_close":0.94,"f_ion_close":0,"f_badE_close":0,"max_dE_cons":6.4313052e-08,"gamma_close":1.6399868,"mean_dE_rel_close":0.46643676,"med_dE_rel_close":0.2327297,"p_ej2_close":0.44255319,"ratio_tau10_to_eq49":5.4153745,"c_diff_perp":7.0492531,"c_tide_halo_equiv":3.1732788},
+    {"tag":"scan_v0.03_j0.01","q":1,"mu3":0.5,"j0":0.01,"v_inf":0.03,"tol":1e-10,"n_close":1500,"n_dist":800,"f_esc_close":0.95733333,"f_ion_close":0,"f_badE_close":0,"max_dE_cons":7.0220056e-07,"gamma_close":1.7012395,"mean_dE_rel_close":0.47500768,"med_dE_rel_close":0.26310559,"p_ej2_close":0.44289694,"ratio_tau10_to_eq49":4.5686327,"c_diff_perp":7.4615574,"c_tide_halo_equiv":3.358881},
+    {"tag":"scan_v0.3_j0.01","q":1,"mu3":0.5,"j0":0.01,"v_inf":0.3,"tol":1e-10,"n_close":1500,"n_dist":800,"f_esc_close":0.95266667,"f_ion_close":0,"f_badE_close":0,"max_dE_cons":2.0956506e-07,"gamma_close":1.5867206,"mean_dE_rel_close":0.31127678,"med_dE_rel_close":0.10918759,"p_ej2_close":0.43946816,"ratio_tau10_to_eq49":7.6763058,"c_diff_perp":7.2619467,"c_tide_halo_equiv":3.2690246},
+    {"tag":"scan_v1.0_j0.01","q":1,"mu3":0.5,"j0":0.01,"v_inf":1,"tol":1e-10,"n_close":1500,"n_dist":800,"f_esc_close":0.91133333,"f_ion_close":0.088666667,"f_badE_close":0,"max_dE_cons":1.7978733e-07,"gamma_close":1.3364505,"mean_dE_rel_close":-0.22569891,"med_dE_rel_close":-0.3712652,"p_ej2_close":0.62545721,"ratio_tau10_to_eq49":17.799521,"c_diff_perp":13.730283,"c_tide_halo_equiv":6.180799},
+    {"tag":"scan_v3.0_j0.01","q":1,"mu3":0.5,"j0":0.01,"v_inf":3,"tol":1e-10,"n_close":1500,"n_dist":800,"f_esc_close":0.812,"f_ion_close":0.188,"f_badE_close":0,"max_dE_cons":2.2965554e-09,"gamma_close":0.94845658,"mean_dE_rel_close":-0.19165611,"med_dE_rel_close":-0.21005155,"p_ej2_close":0.99507389,"ratio_tau10_to_eq49":49.079359,"c_diff_perp":23.520971,"c_tide_halo_equiv":10.588157},
+    {"tag":"scan_v0.1_j0.1","q":1,"mu3":0.5,"j0":0.1,"v_inf":0.1,"tol":1e-10,"n_close":1500,"n_dist":1000,"f_esc_close":0.95666667,"f_ion_close":0,"f_badE_close":0,"max_dE_cons":6.1926797e-08,"gamma_close":1.6932039,"mean_dE_rel_close":0.43836055,"med_dE_rel_close":0.23383429,"p_ej2_close":0.40418118,"ratio_tau10_to_eq49":5.1360645,"c_diff_perp":6.380216,"c_tide_halo_equiv":2.8721063},
+    {"tag":"scan_v0.1_j0.5","q":1,"mu3":0.5,"j0":0.5,"v_inf":0.1,"tol":1e-10,"n_close":1500,"n_dist":1000,"f_esc_close":0.96333333,"f_ion_close":0,"f_badE_close":0,"max_dE_cons":4.9325129e-08,"gamma_close":1.7413315,"mean_dE_rel_close":0.46296304,"med_dE_rel_close":0.26021638,"p_ej2_close":0.42906574,"ratio_tau10_to_eq49":4.4100138,"c_diff_perp":7.1382602,"c_tide_halo_equiv":3.2133461}
+  ]
+}

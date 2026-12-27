@@ -5,11 +5,13 @@ in Press-Schechter and Sheth-Tormen + NFW evolving mixed PBH+CDM halos (z in [0,
 Checks:
   1. Adiabatic-only halos (M in [1e4, 1e15] Msun, matching 2512.12227 halo range) vs
      adiabatic + PBH isocurvature + initial clustering halos (down to M_2 = 2m/f_eff).
-  2. Exact Peters hyperbolic GW capture cross-section (85 pi / 12 sqrt(2) * 2^(7/2) = 85 pi / 3;
-     we also compare with the 19 pi / 3 typo/factor printed in 2404.08416 Eq. 88!).
+  2. Exact Peters hyperbolic GW capture cross-section (170 pi / 3 -> b_max = (340 pi eta / 3)^(1/7);
+     also compared with the 19 pi / 3 factor printed in 2404.08416 Eq. 88).
   3. Exact causal delay-time integral over formation redshift z_f >= z for R_L3(z).
   4. Inner NFW cusp regularization check for R_L3 (r_min/r_s sensitivity & relaxation-core cap).
-  5. Exact mixed PBH+CDM scaling: rho_PBH = f_PBH * (Om_DM/Om_M) * rho_env, v_disp set by rho_env!
+  5. Formation-redshift microhalo concentration sensitivity (DM14 vs c_iso = min(10^3, max(c_DM14, 3.5(1+z_f)))),
+     written reproducibly to late_captures_zf_boost.csv.
+  6. Exact mixed PBH+CDM scaling: rho_PBH = f_PBH * (Om_DM/Om_M) * rho_env, v_disp set by rho_env.
 """
 import argparse
 import csv
@@ -20,24 +22,15 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cosmology_hmf import (
-    G, c, Msun, Gpc, yr, Gyr, km_s,
+    G, c, Msun, Gpc, yr, Gyr, km_s, z_eq, delta_c_PS,
     rho_M0, rho_DM0, f_DM_frac,
     cosmic_time_s, H_of_z, hmf_dn_dlnM, nfw_shells,
+    nfw_concentration_dm14, sigma2_xi_tophat_exact,
 )
 
 
 def avg_vsigma_L2(m1_Msun, m2_Msun, sigma_v_ms, use_exact_85pi=True):
-    """Thermally averaged GW 2-body capture rate <v_rel sigma_2> [m^3/s].
-    Uses Maxwellian relative-velocity dispersion sqrt(2)*sigma_v (consistent with 2404.08416 Eq. 92).
-    Exact quadrupole formula for parabolic/hyperbolic encounter (Peters & Mathews 1963;
-    Bird et al. 2016 PRL 116, 201301):
-      E_GW = (85 pi / (12 sqrt(2))) * G^(7/2) mu^2 M^(5/2) / (c^5 r_p^(7/2))
-           = (170 pi / 3) * G^7 mu^2 M^6 / (c^5 b^7 v^7)   [using r_p = b^2 v^2 / (2GM)]
-      b_max = (340 pi eta / 3)^(1/7) * G M / (c^(5/7) v^(9/7))
-      <v sigma_2> = 2 sqrt(pi) * (340 pi eta / 3)^(2/7) * G^2 M^2 / (c^(10/7) sigma_v^(11/7)).
-    (Note: 2404.08416 Eq. 88 prints 19 pi / 3 instead of 170 pi / 3, giving a 2.28x lower rate;
-     we use the exact 340 pi eta / 3 and record the ratio in late_prefactor_check.json.)
-    """
+    """Thermally averaged GW 2-body capture rate <v_rel sigma_2> [m^3/s]."""
     m1 = m1_Msun * Msun
     m2 = m2_Msun * Msun
     M = m1 + m2
@@ -58,57 +51,29 @@ def F_kappa_2404(kappa, gam):
 
 
 def dRL3_rate_density_local(m_Msun, rho_pbh_phys, sigma_v_ms, dt_delay_s, gam=1.0, kappa_min=5.0):
-    """Local merger rate per unit physical volume [m^-3 s^-1] at delay time dt_delay_s after formation
-    for monochromatic PBHs of mass m_Msun at physical density rho_pbh_phys and 1D vel. disp. sigma_v_ms.
-    Obtained from exact time derivative d/dt of 2404.08416 Eq. (99) (with G, c restored and 1/2 sym):
-      dR_cum / dt = (gam / (7 * t)) * R_cum(t).
-    Wait: check dimensions of Eq. (99):
-      (7 pi / 24) * (1360 eta sigma_v^8 t / (3 G^3 M^3 / c^5))^(gam/7) -> G^3 M^3 / c^5 has units [s] so G^3 M^3 / (c^5 * M) ...
-      Let's compute from SI directly: tau_circ(a) = 3 c^5 a^4 / (1360 G^3 mu M^2), and a_max = G mu M / (kappa_min * <m> * sigma_v^2/2).
-      Wait: Eq. (99): (1360 eta sigma_v^8 t / (3 c^5 G M))^ (gam/7) -> check units!
-      sigma_v^8 * t / (c^5 * G * M) = (m^8 s^-8) * s / (m^5 s^-5 * m^3 kg^-1 s^-2 * kg) = 1!! EXACT!!
-    """
+    """Local merger rate per unit physical volume [m^-3 s^-1] at delay time dt_delay_s."""
     m = m_Msun * Msun
     M = 2.0 * m
     eta = 0.25
-    n_pbh = rho_pbh_phys / m
     sv = np.clip(sigma_v_ms, 1.0, c)
-    # Dimensionless variable in Eq. (99):
     xi_t = 1360.0 * eta * (sv ** 8) * dt_delay_s / (3.0 * (c ** 5) * G * M)
-    # Eq. (99) cumulative rate density = (7 pi / 24) * (G^5 M^3 / sv^9) * (n_pbh^3 / eta) * xi_t^(gam/7) * F(kappa)
-    # Check units: G^5 M^3 / sv^9 * m^-9 = (m^15 kg^-5 s^-10) * kg^3 / (m^9 s^-9) * m^-9 = m^-3 kg^-2 s^-1!
-    # Wait: rho_DM^3 / (eta * <m> * M_...): let's check Eq. (99) prefactor with G!
-    # Eq. (99): (7 pi / 24) * G^5 * M^3 * rho_pbh^3 / (eta * <m> * sv^9)
-    # Units: G^5 * M^3 * (kg^3 m^-9) / (kg * m^9 s^-9) = m^15 kg^-5 s^-10 * kg^5 m^-18 s^9 = m^-3 s^-1!
-    # Wait! In Eq. (99) it's rho_pbh^3 / (m * sv^9) * G^5 * M^3 -> matches!
-    # Check numerically against 2404.08416 Eq. (99) numerical value 1.3e-16 Gpc^-3 yr^-1 at M=1, eta=0.25, sv=1 km/s, t=t0!
     F_k = F_kappa_2404((m / (2.0 * eta * M)) * kappa_min, gam)
-    # Note: 0.5 symmetry factor for identical mass pairs (m1,m2) -> let's test vs 1.3e-16 below!
     pref = (7.0 * np.pi / 24.0) * (G ** 5) * (M ** 3) * (rho_pbh_phys ** 3) / (eta * m * (sv ** 9))
     R_cum = pref * (xi_t ** (gam / 7.0)) * F_k
-    # Convert cumulative rate formed per unit time to instantaneous differential at t_delay via (gam/7)/t_delay
-    # Wait: in 2404.08416 Eq. (99), R_L3 IS ALREADY in Gpc^-3 yr^-1 (rate density at age t, NOT cumulative probability!).
-    # So its formation-time kernel dR_L3/dt_f at delay dt = t(z) - t(z_f) satisfies int_0^t dR/dt_f dt_f = R_L3(t)
-    # => dR_L3 / dt_f = (gam / (7 * dt_delay)) * R_cum(dt_delay)!
     return (gam / (7.0 * max(dt_delay_s, 1.0))) * R_cum
 
 
 def halo_RL2_and_RL3_kernel(
     M_Msun, z, f_pbh, m_pbh_Msun, n_shells=10, r_min_frac=1e-3,
-    gam_L3=1.0, apply_core_cap=True, use_exact_85pi=True,
+    gam_L3=1.0, apply_core_cap=True, use_exact_85pi=True, c_override=None,
 ):
-    """Per-halo physical merger rate R_L2,halo(M, z) [s^-1] and cumulative R_L3,halo(M, z) [s^-1]
-    at fixed halo age t(z), plus shell-summed L3 formation weight W_L3(M, z) = (R_L3,cum / t(z)^(gam/7)).
-    Proper mixed PBH+CDM scaling: rho_PBH = f_PBH * (Om_DM/Om_M) * rho_env, v_disp set by rho_env!
-    """
+    """Per-halo physical merger rate R_L2,halo(M, z) [s^-1] and cumulative R_L3,halo(M, z) [s^-1]."""
     f_eff = f_pbh * f_DM_frac
     N_pbh_halo = M_Msun * f_eff / m_pbh_Msun
     if N_pbh_halo < 2.0:
         return 0.0, 0.0, 0.0
 
-    # Optional relaxation-core cap inside NFW to prevent log divergence of rho^3 integral:
-    # r_c defined where local relaxation time t_r(r) = 0.065 * v_disp^3 / (G^2 m rho_PBH ln Lambda) ~ t(z)/18
-    sh = nfw_shells(M_Msun, z, n_shells=n_shells, r_min_frac=r_min_frac)
+    sh = nfw_shells(M_Msun, z, n_shells=n_shells, c_override=c_override, r_min_frac=r_min_frac)
     rho_env = sh["rho_env"]
     rho_pbh = f_eff * rho_env
     v_disp = sh["v_disp"]
@@ -116,29 +81,20 @@ def halo_RL2_and_RL3_kernel(
     V_shell = (4.0 * np.pi / 3.0) * (r_edges[1:] ** 3 - r_edges[:-1] ** 3)
     t_z = float(cosmic_time_s(z))
 
-    # Effective density cap for L3 core collapse (if PBH dominates inside radius where t_r < t(z)/18)
     if apply_core_cap:
         lnL = np.log(max(2.0, N_pbh_halo))
         t_r = 0.065 * (v_disp ** 3) / np.maximum(G ** 2 * (m_pbh_Msun * Msun) * rho_pbh * lnL, 1e-40)
-        # Do NOT let density grow arbitrarily in unrelaxed cusp beyond the core-boundary density
-        rho_pbh_eff_L3 = np.where(t_r < t_z / 18.0, rho_pbh * (t_r / (t_z / 18.0)) ** 0.5, rho_pbh)
-        # Wait: mild core flattening inside r_c keeps rho_pbh finite while preserving physical core boost;
-        # we also report apply_core_cap=False for exact NFW comparison!
-        rho_pbh_L3 = rho_pbh_eff_L3
+        rho_pbh_L3 = np.where(t_r < t_z / 18.0, rho_pbh * (t_r / (t_z / 18.0)) ** 0.5, rho_pbh)
     else:
         rho_pbh_L3 = rho_pbh
 
-    # L2: 0.5 * n_pbh^2 * <v sigma_2> * V_shell (0.5 avoids double-counting identical-mass pairs)
     n_pbh = rho_pbh / (m_pbh_Msun * Msun)
     vsig = avg_vsigma_L2(m_pbh_Msun, m_pbh_Msun, v_disp, use_exact_85pi=use_exact_85pi)
     R_L2_halo = float(np.sum(0.5 * (n_pbh ** 2) * vsig * V_shell))
 
-    # L3: requires >= 3 PBHs in halo
     if N_pbh_halo < 3.0:
         return R_L2_halo, 0.0, 0.0
-    # Compute cumulative R_L3_halo(t_z) and coefficient W_L3 = R_L3_halo(t) / t^(gam/7)
     R_L3_local_cum = dRL3_rate_density_local(m_pbh_Msun, rho_pbh_L3, v_disp, t_z, gam=gam_L3) * (7.0 * t_z / gam_L3)
-    # Wait: check factor of 0.5 in L3 too! (already consistent with dRL3 formula above)
     R_L3_halo_cum = float(np.sum(0.5 * R_L3_local_cum * V_shell))
     W_L3_halo = R_L3_halo_cum / (t_z ** (gam_L3 / 7.0))
     return R_L2_halo, R_L3_halo_cum, W_L3_halo
@@ -149,9 +105,7 @@ def compute_late_rates_vs_z(
     hmf_model="PS", include_iso=True, n_M=50, n_shells=10,
     r_min_frac=1e-3, gam_L3=1.0, apply_core_cap=True, M_min_override=None,
 ):
-    """Computes comoving R_L2(z), R_L3(z) (both instantaneous eq. 99 and exact z_f integral),
-    and effective overdensity delta_eff(z) across z_grid.
-    """
+    """Computes comoving R_L2(z), R_L3(z) (both instantaneous eq. 99 and exact z_f integral)."""
     f_eff = f_pbh * f_DM_frac
     M_min = (2.0 * m_pbh_Msun / f_eff) if (include_iso and M_min_override is None) else (1e4 if M_min_override is None else M_min_override)
     M_max = 1e15
@@ -164,7 +118,6 @@ def compute_late_rates_vs_z(
     dlnM = lnM[1] - lnM[0]
     wM = np.full(n_M, dlnM); wM[0] *= 0.5; wM[-1] *= 0.5
 
-    # First evaluate on a formation-redshift grid z_f spanning [0, z_max_int]
     z_f_grid = np.unique(np.concatenate([z_grid, np.geomspace(0.05, 100.0, 28)]))
     z_f_grid = np.sort(z_f_grid)
     t_f_grid = cosmic_time_s(z_f_grid)
@@ -178,7 +131,7 @@ def compute_late_rates_vs_z(
 
     for iz, zf in enumerate(z_f_grid):
         dn = hmf_dn_dlnM(Ms, zf, f_pbh, m_pbh_Msun, xi_c=xi_c, alpha=alpha,
-                          model=hmf_model, include_ad=True, include_iso=include_iso)
+                         model=hmf_model, include_ad=True, include_iso=include_iso)
         rl2_sum = 0.0
         rl3_sum = 0.0
         wl3_sum = 0.0
@@ -198,13 +151,8 @@ def compute_late_rates_vs_z(
         W_L3_zf[iz] = wl3_sum
         delta_eff_L2_zf[iz] = rl2_sum / max(R_L2_1, 1e-40)
 
-    # Exact causal delay-time integral for R_L3(z) over formation epoch z_f >= z:
-    # R_L3(z) = int_0^{t(z)} dt_f * W_L3(t_f) * (gam/7) * (t(z) - t_f)^(gam/7 - 1)
-    # Note: integrable singularity at t_f -> t(z)! Integrate analytically on each segment [t_a, t_b]
-    # assuming W_L3(t_f) is piecewise linear!
     p = gam_L3 / 7.0
     R_L3_causal_zf = np.zeros_like(z_f_grid)
-    # t_f_grid is descending (since z_f_grid is ascending); reverse for ascending t
     t_asc = t_f_grid[::-1]
     W_asc = W_L3_zf[::-1]
     for it in range(1, len(t_asc)):
@@ -213,18 +161,60 @@ def compute_late_rates_vs_z(
         for j in range(it):
             ta, tb = t_asc[j], t_asc[j + 1]
             ua, ub = max(t_cur - ta, 0.0), max(t_cur - tb, 0.0)
-            Wa, Wb = W_asc[j], W_asc[j + 1]
-            W_mid = 0.5 * (Wa + Wb)
-            # Exact integral of W_mid * p * u^(p-1) du from ub to ua = W_mid * (ua^p - ub^p)
+            W_mid = 0.5 * (W_asc[j] + W_asc[j + 1])
             tot += W_mid * (ua ** p - ub ** p)
         R_L3_causal_zf[len(t_asc) - 1 - it] = tot
 
-    # Interpolate onto requested z_grid (exact match since z_grid subset of z_f_grid)
     R_L2 = np.array([R_L2_zf[np.argmin(np.abs(z_f_grid - zv))] for zv in z_grid])
     R_L3_inst = np.array([R_L3_inst_zf[np.argmin(np.abs(z_f_grid - zv))] for zv in z_grid])
     R_L3_causal = np.array([R_L3_causal_zf[np.argmin(np.abs(z_f_grid - zv))] for zv in z_grid])
     d_eff = np.array([delta_eff_L2_zf[np.argmin(np.abs(z_f_grid - zv))] for zv in z_grid])
     return R_L2, R_L3_causal, R_L3_inst, d_eff
+
+
+def compute_zf_concentration_boost(out_dir, m_pbh_Msun=30.0, alpha=1.5, n_M=44, n_shells=10):
+    """Compares z=0 R_L2 under DM14 concentration vs formation-redshift microhalo concentration
+    c_iso(M) = min(10^3, max(c_DM14(M, 0), 3.5 * (1 + z_f(M)))), writing late_captures_zf_boost.csv.
+    """
+    rows = []
+    for xi_c in [0.0, 1e-2, 1.0, 1e2]:
+        for f_pbh in [1e-3, 1e-2, 1e-1, 1.0]:
+            f_eff = f_pbh * f_DM_frac
+            M_min = 2.0 * m_pbh_Msun / f_eff
+            M_max = 1e15
+            lnM = np.linspace(np.log(M_min), np.log(M_max), n_M)
+            Ms = np.exp(lnM)
+            dlnM = lnM[1] - lnM[0]
+            wM = np.full(n_M, dlnM); wM[0] *= 0.5; wM[-1] *= 0.5
+            dn = hmf_dn_dlnM(Ms, 0.0, f_pbh, m_pbh_Msun, xi_c=xi_c, alpha=alpha,
+                             model="PS", include_ad=True, include_iso=True)
+            rl2_dm, rl2_zf, rl3_zf = 0.0, 0.0, 0.0
+            for im, Mv in enumerate(Ms):
+                if dn[im] <= 1e-120:
+                    continue
+                wt = wM[im] * dn[im] * (Gpc ** 3) * yr
+                r2_dm, _, _ = halo_RL2_and_RL3_kernel(Mv, 0.0, f_pbh, m_pbh_Msun, n_shells=n_shells)
+                rl2_dm += wt * r2_dm
+                # Formation redshift z_f of isocurvature halo: sigma_iso(M, z_f) = delta_c
+                N_pbh = Mv * f_eff / m_pbh_Msun
+                R_m = (3.0 * Mv * Msun / (4.0 * np.pi * rho_M0)) ** (1.0 / 3.0)
+                delta_H = f_eff * np.sqrt(1.0 / max(N_pbh, 1e-30) + sigma2_xi_tophat_exact(R_m, xi_c, alpha))
+                one_p_zf = max(1.0, (1.0 + z_eq) * delta_H / delta_c_PS)
+                c_dm = float(nfw_concentration_dm14(Mv, 0.0))
+                c_iso = min(1e3, max(c_dm, 3.5 * one_p_zf))
+                r2_zf, r3_zf, _ = halo_RL2_and_RL3_kernel(Mv, 0.0, f_pbh, m_pbh_Msun, n_shells=n_shells, c_override=c_iso)
+                rl2_zf += wt * r2_zf
+                rl3_zf += wt * r3_zf
+            rows.append({
+                "xi_c": xi_c, "f_pbh": f_pbh,
+                "R_L2_DM14": rl2_dm, "R_L2_zf_conc": rl2_zf,
+                "R_L3_inst_zf_conc": rl3_zf,
+                "boost_zf_DM14": rl2_zf / max(rl2_dm, 1e-40),
+            })
+    with open(os.path.join(out_dir, "late_captures_zf_boost.csv"), "w", newline="") as fp:
+        w = csv.DictWriter(fp, fieldnames=list(rows[0].keys()))
+        w.writeheader(); w.writerows(rows)
+    print("[Late] Wrote late_captures_zf_boost.csv")
 
 
 def run_all(out_dir):
@@ -244,7 +234,6 @@ def run_all(out_dir):
     for xi_c in [0.0, 1e-2, 1.0, 1e2]:
         for f in [1e-3, 1e-2, 1e-1, 1.0]:
             configs.append((xi_c, f, "PS", True))
-    # Add Sheth-Tormen & adiabatic-only comparison curves
     for f in [1e-3, 1e-2, 1e-1, 1.0]:
         configs.append((0.0, f, "ST", True))
         configs.append((0.0, f, "PS", False))
@@ -266,7 +255,10 @@ def run_all(out_dir):
         w.writeheader(); w.writerows(rows)
     print("[Late] Wrote late_captures_redshift.csv")
 
-    # 3. Convergence in (n_M, n_shells, r_min_frac, core_cap)
+    # 3. Formation-redshift concentration boost check
+    compute_zf_concentration_boost(out_dir)
+
+    # 4. Convergence in (n_M, n_shells, r_min_frac, core_cap)
     conv = []
     for nM, nsh, rmf, cap in [
         (24, 6, 1e-3, True),

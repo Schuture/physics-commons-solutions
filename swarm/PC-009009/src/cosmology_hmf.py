@@ -29,7 +29,7 @@ Myr = 1e6 * yr
 Gyr = 1e9 * yr
 km_s = 1e3
 
-# Planck 2018 cosmology (matching PC-012772 and 2604.19316 / 2512.12227)
+# Planck 2018 cosmology (matching 2604.19316 / 2512.12227)
 h_H = 0.674
 H0 = h_H * 100e3 / Mpc
 Om_M = 0.315

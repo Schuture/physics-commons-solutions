@@ -11,74 +11,74 @@
       "nu_peak_Hz": 1.4938669757138159
     },
     "mc_d1_s10": {
-      "slope_0.001_0.05Hz": 0.6666666666666682,
-      "slope_0.1_3Hz": 0.6604073885736919,
-      "slope_5_50Hz": 0.6510715892227168,
-      "slope_5_50Hz_min": 0.09908643007324258,
-      "Omega_1Hz": 3.999762092950922e-10,
-      "Omega_25Hz": 3.1312807994713028e-09,
-      "Omega_peak": 6.408519526022657e-09,
-      "nu_peak_Hz": 411.79294238496476
+      "slope_0.001_0.05Hz": 0.6666666666666686,
+      "slope_0.1_3Hz": 0.6165488493859621,
+      "slope_5_50Hz": 0.4580257866081797,
+      "slope_5_50Hz_min": -0.5262170578482142,
+      "Omega_1Hz": 6.786791875989476e-10,
+      "Omega_25Hz": 2.7731304822089573e-09,
+      "Omega_peak": 3.102010870768118e-09,
+      "nu_peak_Hz": 44.81012411151441
     },
     "mc_d1_s10_noHardJmix": {
-      "slope_0.001_0.05Hz": 0.6666666666666689,
-      "slope_0.1_3Hz": 0.6345802706469421,
-      "slope_5_50Hz": -2.1064570467691954,
-      "slope_5_50Hz_min": -2.787534932847066,
-      "Omega_1Hz": 3.422085611542184e-10,
-      "Omega_25Hz": 2.769654523738059e-11,
-      "Omega_peak": 4.4321052685322964e-10,
+      "slope_0.001_0.05Hz": 0.6666666666666702,
+      "slope_0.1_3Hz": 0.6353918945288779,
+      "slope_5_50Hz": -2.1340974449801586,
+      "slope_5_50Hz_min": -2.591519952288536,
+      "Omega_1Hz": 3.316343621891817e-10,
+      "Omega_25Hz": 1.8443052358279547e-11,
+      "Omega_peak": 4.2718814824339845e-10,
       "nu_peak_Hz": 2.698936461850908
     },
     "mc_d1_s10_noTide": {
-      "slope_0.001_0.05Hz": 0.6666666666666675,
-      "slope_0.1_3Hz": 0.6560307662072358,
-      "slope_5_50Hz": 0.5376640863838068,
-      "slope_5_50Hz_min": 0.25597491523832616,
-      "Omega_1Hz": 6.525660981289633e-10,
-      "Omega_25Hz": 2.751381849175009e-09,
-      "Omega_peak": 6.549274658261214e-09,
-      "nu_peak_Hz": 477.4183226072862
+      "slope_0.001_0.05Hz": 0.6666666666666694,
+      "slope_0.1_3Hz": 0.6514272180458653,
+      "slope_5_50Hz": 0.5398997334066344,
+      "slope_5_50Hz_min": 0.12156512211626591,
+      "Omega_1Hz": 5.943902526360934e-10,
+      "Omega_25Hz": 2.439641105642873e-09,
+      "Omega_peak": 5.526507171996863e-09,
+      "nu_peak_Hz": 355.1883523698662
     },
     "mc_d1_s10_noRecoil": {
-      "slope_0.001_0.05Hz": 0.6666666666666697,
-      "slope_0.1_3Hz": 0.6653814924933724,
-      "slope_5_50Hz": 0.6720540961775654,
-      "slope_5_50Hz_min": 0.6535949092182278,
-      "Omega_1Hz": 2.2622751153969313e-09,
-      "Omega_25Hz": 1.9162982082131073e-08,
-      "Omega_peak": 6.439281798818647e-08,
-      "nu_peak_Hz": 196.5974958149483
+      "slope_0.001_0.05Hz": 0.6666666666666681,
+      "slope_0.1_3Hz": 0.6463340315145609,
+      "slope_5_50Hz": 0.609823778288357,
+      "slope_5_50Hz_min": 0.4513527306250751,
+      "Omega_1Hz": 1.3680783924122303e-09,
+      "Omega_25Hz": 8.742638290484061e-09,
+      "Omega_peak": 1.9956382413485155e-08,
+      "nu_peak_Hz": 146.26405672325487
     },
     "mc_d1_s10_cdm_0p1": {
-      "slope_0.001_0.05Hz": 0.6666666666666701,
-      "slope_0.1_3Hz": 0.6494195342671181,
-      "slope_5_50Hz": 0.6232611140008866,
-      "slope_5_50Hz_min": 0.503737827870637,
-      "Omega_1Hz": 6.407495270733572e-10,
-      "Omega_25Hz": 3.990903113701907e-09,
-      "Omega_peak": 1.5023993021252752e-08,
-      "nu_peak_Hz": 264.25203995154567
+      "slope_0.001_0.05Hz": 0.6666666666666673,
+      "slope_0.1_3Hz": 0.6222082205200565,
+      "slope_5_50Hz": 0.40482219329227115,
+      "slope_5_50Hz_min": 0.17430009776202837,
+      "Omega_1Hz": 1.872977298101271e-09,
+      "Omega_25Hz": 4.699323103936802e-09,
+      "Omega_peak": 1.1423686674213033e-08,
+      "nu_peak_Hz": 169.57342739806688
     },
     "mc_d1_s10_cdm_0p01": {
-      "slope_0.001_0.05Hz": 0.6666666666666663,
-      "slope_0.1_3Hz": 0.6352127828974845,
-      "slope_5_50Hz": 0.3431554058608844,
-      "slope_5_50Hz_min": 0.2599923891378637,
-      "Omega_1Hz": 9.4941668797781e-10,
-      "Omega_25Hz": 2.7245291871857436e-09,
-      "Omega_peak": 1.2378802937095477e-08,
-      "nu_peak_Hz": 477.4183226072862
+      "slope_0.001_0.05Hz": 0.666666666666668,
+      "slope_0.1_3Hz": 0.6464390376085232,
+      "slope_5_50Hz": 0.06382747505669353,
+      "slope_5_50Hz_min": 0.00786294327784276,
+      "Omega_1Hz": 3.909642895432644e-09,
+      "Omega_25Hz": 8.086097884003202e-09,
+      "Omega_peak": 1.7388444880963316e-08,
+      "nu_peak_Hz": 411.79294238496476
     },
     "mc_d1_s10_cdm_0p001": {
-      "slope_0.001_0.05Hz": 0.6666666666666676,
-      "slope_0.1_3Hz": 0.6605826593182375,
-      "slope_5_50Hz": 0.13134462725458765,
-      "slope_5_50Hz_min": -0.2097813079794264,
-      "Omega_1Hz": 1.9749434622615853e-09,
-      "Omega_25Hz": 5.388703527099241e-09,
-      "Omega_peak": 5.569206559560836e-09,
-      "nu_peak_Hz": 38.650575360708615
+      "slope_0.001_0.05Hz": 0.6666666666666667,
+      "slope_0.1_3Hz": 0.6696207970822273,
+      "slope_5_50Hz": 0.19951415671230535,
+      "slope_5_50Hz_min": -0.38450882367423134,
+      "Omega_1Hz": 6.708906716332742e-09,
+      "Omega_25Hz": 2.6780047200114704e-08,
+      "Omega_peak": 2.711648191168465e-08,
+      "nu_peak_Hz": 28.755147279527463
     },
     "sharp_d2_s10": {
       "slope_0.001_0.05Hz": 0.6666666666666685,
@@ -91,14 +91,14 @@
       "nu_peak_Hz": 0.9586307950357793
     },
     "mc_d2_s10": {
-      "slope_0.001_0.05Hz": 0.6666666666666698,
-      "slope_0.1_3Hz": 0.6673972104320676,
-      "slope_5_50Hz": 0.5294553368666296,
-      "slope_5_50Hz_min": 0.4741332717226072,
-      "Omega_1Hz": 9.012064369563713e-10,
-      "Omega_25Hz": 6.269956666811902e-09,
-      "Omega_peak": 2.460916080759755e-08,
-      "nu_peak_Hz": 411.79294238496476
+      "slope_0.001_0.05Hz": 0.6666666666666674,
+      "slope_0.1_3Hz": 0.6622011166807223,
+      "slope_5_50Hz": 0.22556961306538484,
+      "slope_5_50Hz_min": -0.008535813689832139,
+      "Omega_1Hz": 8.16034961492513e-10,
+      "Omega_25Hz": 2.45701724959988e-09,
+      "Omega_peak": 9.599749679742909e-09,
+      "nu_peak_Hz": 477.4183226072862
     },
     "sharp_d01_s1000": {
       "slope_0.001_0.05Hz": 0.6666666666666686,
@@ -111,108 +111,140 @@
       "nu_peak_Hz": 8.80955818748077
     },
     "mc_d01_s1000": {
-      "slope_0.001_0.05Hz": 0.6666666666666697,
-      "slope_0.1_3Hz": 0.6025594520177028,
-      "slope_5_50Hz": -0.027261802637037143,
-      "slope_5_50Hz_min": -0.22909640567510792,
-      "Omega_1Hz": 3.395436547750914e-11,
-      "Omega_25Hz": 4.08209668613227e-11,
-      "Omega_peak": 4.2779358962266216e-11,
-      "nu_peak_Hz": 5.653189946945123
+      "slope_0.001_0.05Hz": 0.6666666666666686,
+      "slope_0.1_3Hz": 0.6659396721392826,
+      "slope_5_50Hz": -0.15766538868025604,
+      "slope_5_50Hz_min": -0.5190886383491744,
+      "Omega_1Hz": 4.430735878319245e-10,
+      "Omega_25Hz": 9.8324197054012e-10,
+      "Omega_peak": 1.1623754199701271e-09,
+      "nu_peak_Hz": 10.213493384368201
     }
   },
   "unified_m30_sgwb": {
     "xi0_f0.001": {
-      "Omega_10mHz": 2.611527577423874e-12,
-      "Omega_25Hz": 3.642868330628543e-10,
-      "Omega_peak": 6.258589342061118e-10,
-      "slope_10mHz_5Hz": 0.6550824762617014
+      "channels": "E2+E3+L_controlled",
+      "e3_controlled": true,
+      "Omega_10mHz": 2.6114035062626163e-12,
+      "Omega_25Hz": 3.642694592652536e-10,
+      "Omega_peak": 6.258292894000993e-10,
+      "slope_10mHz_5Hz": 0.6550824524874495
     },
     "xi0_f0.01": {
-      "Omega_10mHz": 1.2574915659714195e-10,
-      "Omega_25Hz": 1.6362227533417388e-08,
-      "Omega_peak": 2.4731208920598187e-08,
-      "slope_10mHz_5Hz": 0.6533908771774073
+      "channels": "E2+E3+L_controlled",
+      "e3_controlled": true,
+      "Omega_10mHz": 1.2563019381812985e-10,
+      "Omega_25Hz": 1.6345503473343693e-08,
+      "Omega_peak": 2.4704228930198097e-08,
+      "slope_10mHz_5Hz": 0.653388659734786
     },
     "xi0_f0.1": {
-      "Omega_10mHz": 6.974552886092286e-10,
-      "Omega_25Hz": 2.775400924278584e-08,
-      "Omega_peak": 4.7965257837541545e-08,
-      "slope_10mHz_5Hz": 0.5846662559566524
+      "channels": "E2+E3+L_controlled",
+      "e3_controlled": true,
+      "Omega_10mHz": 6.299768996323461e-10,
+      "Omega_25Hz": 1.8495422957693547e-08,
+      "Omega_peak": 3.235724688117368e-08,
+      "slope_10mHz_5Hz": 0.5745273325009643
     },
     "xi0_f1": {
-      "Omega_10mHz": 2.2397734390534282e-08,
-      "Omega_25Hz": 3.2490410419859953e-06,
-      "Omega_peak": 5.984084887412997e-06,
-      "slope_10mHz_5Hz": 0.6530119387269819
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
+      "Omega_10mHz": 7.084099277752692e-10,
+      "Omega_25Hz": 1.9014650008024075e-08,
+      "Omega_peak": 2.3674403018604933e-08,
+      "slope_10mHz_5Hz": 0.42120922386091914
     },
     "xi0.01_f0.001": {
-      "Omega_10mHz": 9.452431128534341e-11,
-      "Omega_25Hz": 1.3523289783309898e-08,
-      "Omega_peak": 2.3969545540838957e-08,
-      "slope_10mHz_5Hz": 0.6562524862296428
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
+      "Omega_10mHz": 3.814231169380417e-11,
+      "Omega_25Hz": 5.096988554577511e-09,
+      "Omega_peak": 8.516939060773975e-09,
+      "slope_10mHz_5Hz": 0.6521803699133739
     },
     "xi0.01_f0.01": {
-      "Omega_10mHz": 5.593124616560859e-09,
-      "Omega_25Hz": 7.975940512465639e-07,
-      "Omega_peak": 1.382525958246368e-06,
-      "slope_10mHz_5Hz": 0.6567078566143488
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
+      "Omega_10mHz": 1.10695063319662e-17,
+      "Omega_25Hz": 1.5177027831839312e-15,
+      "Omega_peak": 3.040427112827033e-15,
+      "slope_10mHz_5Hz": 0.6668560748773205
     },
     "xi0.01_f0.1": {
-      "Omega_10mHz": 2.528406858391104e-08,
-      "Omega_25Hz": 2.165001762694122e-06,
-      "Omega_peak": 2.697822505069301e-06,
-      "slope_10mHz_5Hz": 0.6241084507226118
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
+      "Omega_10mHz": 6.767221343028884e-16,
+      "Omega_25Hz": 1.0626392319338365e-13,
+      "Omega_peak": 2.0186012717080527e-13,
+      "slope_10mHz_5Hz": 0.6667154429309249
     },
     "xi0.01_f1": {
-      "Omega_10mHz": 3.6392749194788345e-13,
-      "Omega_25Hz": 6.880890132799961e-12,
-      "Omega_peak": 1.2280391167606466e-11,
-      "slope_10mHz_5Hz": 0.2785363776717367
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
+      "Omega_10mHz": 4.198997981085309e-14,
+      "Omega_25Hz": 6.87590145050281e-12,
+      "Omega_peak": 1.2280346389624778e-11,
+      "slope_10mHz_5Hz": 0.6667033187673017
     },
     "xi1_f0.001": {
-      "Omega_10mHz": 2.5284539623656364e-10,
-      "Omega_25Hz": 2.1650741299766955e-08,
-      "Omega_peak": 2.697934168114527e-08,
-      "slope_10mHz_5Hz": 0.6241093826265907
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
+      "Omega_10mHz": 3.095861530413152e-20,
+      "Omega_25Hz": 3.6894165240161594e-18,
+      "Omega_peak": 7.481019585928655e-18,
+      "slope_10mHz_5Hz": 0.6667795692124742
     },
     "xi1_f0.01": {
-      "Omega_10mHz": 3.201749502288556e-15,
-      "Omega_25Hz": 2.0870941423914383e-16,
-      "Omega_peak": 4.387516314120835e-14,
-      "slope_10mHz_5Hz": -0.062499809382253586
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
+      "Omega_10mHz": 1.1577684564579852e-18,
+      "Omega_25Hz": 1.5984483383759129e-16,
+      "Omega_peak": 3.166402283435807e-16,
+      "slope_10mHz_5Hz": 0.6667503073494472
     },
     "xi1_f0.1": {
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
       "Omega_10mHz": 6.79113882912472e-17,
       "Omega_25Hz": 1.0627836129459636e-14,
       "Omega_peak": 2.0185673016778604e-14,
       "slope_10mHz_5Hz": 0.6667177276734824
     },
     "xi1_f1": {
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
       "Omega_10mHz": 4.199344834547645e-15,
       "Omega_25Hz": 6.875409795027083e-13,
       "Omega_peak": 1.2279473191569037e-12,
       "slope_10mHz_5Hz": 0.6667035317634076
     },
     "xi100_f0.001": {
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
       "Omega_10mHz": 3.551283596460358e-21,
       "Omega_25Hz": 3.9580721157887813e-19,
       "Omega_peak": 7.747821748351762e-19,
       "slope_10mHz_5Hz": 0.6667995759572751
     },
     "xi100_f0.01": {
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
       "Omega_10mHz": 1.18173332953121e-19,
       "Omega_25Hz": 1.6007653212988156e-17,
       "Omega_peak": 3.1678095275917514e-17,
       "slope_10mHz_5Hz": 0.6667621088627486
     },
     "xi100_f0.1": {
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
       "Omega_10mHz": 6.7961744284016155e-18,
       "Omega_25Hz": 1.0627871228389948e-15,
       "Omega_peak": 2.018566962424854e-15,
       "slope_10mHz_5Hz": 0.6667184497059507
     },
     "xi100_f1": {
+      "channels": "E2+L_only_E3_uncontrolled",
+      "e3_controlled": false,
       "Omega_10mHz": 4.199542424903939e-16,
       "Omega_25Hz": 6.875404877337104e-14,
       "Omega_peak": 1.227946445649331e-13,
@@ -221,132 +253,208 @@
   },
   "lvk_z0_check_m30": {
     "xi_0": {
+      "controlled_f_points": [
+        0.001,
+        0.01,
+        0.1
+      ],
+      "lvk_total_comparison_valid": true,
       "R0_at_f_grid": {
         "0.001": {
-          "R_tot": 3.406310874993712,
+          "e3_controlled": true,
+          "Gamma_ydec": 0.007328837366007979,
+          "xi_ydec": 0.0,
+          "R_tot_controlled": 3.406150171157475,
+          "R_tot_unif_controlled": 3.8779235518733106,
           "R_E2": 3.405865817456338,
-          "R_E3": 0.0004449500448569631,
+          "R_E3_controlled_or_diag": 0.00028424620861992026,
           "R_L": 1.0749251722643261e-07
         },
         "0.01": {
-          "R_tot": 15.78517304963746,
+          "e3_controlled": true,
+          "Gamma_ydec": 0.07254679949699876,
+          "xi_ydec": 0.0,
+          "R_tot_controlled": 15.633701928280427,
+          "R_tot_unif_controlled": 25.497746462323427,
           "R_E2": 15.361652905834147,
-          "R_E3": 0.4234373698774962,
+          "R_E3_controlled_or_diag": 0.2719662485204613,
           "R_L": 8.277392581909157e-05
         },
         "0.1": {
-          "R_tot": 270.7721685465473,
+          "e3_controlled": true,
+          "Gamma_ydec": 0.6335945104046582,
+          "xi_ydec": 0.0,
+          "R_tot_controlled": 186.94260889355627,
+          "R_tot_unif_controlled": 195.63056948416303,
           "R_E2": 7.767511975064063,
-          "R_E3": 262.9184031732557,
+          "R_E3_controlled_or_diag": 179.08884352026462,
           "R_L": 0.08625339822757969
         },
         "1": {
-          "R_tot": 34275.651422958894,
+          "e3_controlled": false,
+          "Gamma_ydec": 2.5292201571182025,
+          "xi_ydec": 0.0,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 92.94521580286091,
-          "R_E3": 34169.50578322431,
+          "R_E3_controlled_or_diag": 31465.976635209063,
           "R_L": 13.200423931719966
         }
       },
-      "f_at_17p9": 0.01107226888728922,
-      "f_at_44": 0.022944415044847576,
-      "exceeds_44_for_all_f_ge_1e-3": false
+      "f_at_17p9_controlled": 0.01133848907209782,
+      "f_at_44_controlled": 0.026122298401652214
     },
     "xi_0.01": {
+      "controlled_f_points": [],
+      "lvk_total_comparison_valid": false,
       "R0_at_f_grid": {
         "0.001": {
-          "R_tot": 134.18768648281835,
+          "e3_controlled": false,
+          "Gamma_ydec": 3.698351075766695,
+          "xi_ydec": 251.81499152376392,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 46.07490209714333,
-          "R_E3": 88.11278420065199,
+          "R_E3_controlled_or_diag": 110.75911420000728,
           "R_L": 1.8502301675882593e-07
         },
         "0.01": {
-          "R_tot": 7578.753548710782,
+          "e3_controlled": false,
+          "Gamma_ydec": 36.795554902209375,
+          "xi_ydec": 253.09874699731995,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 1.1825596731235218e-10,
-          "R_E3": 7578.753527812682,
+          "R_E3_controlled_or_diag": 9768.218384716747,
           "R_L": 2.0897981699361918e-05
         },
         "0.1": {
-          "R_tot": 11271.456298054034,
+          "e3_controlled": false,
+          "Gamma_ydec": 343.8237508165852,
+          "xi_ydec": 270.82791175620747,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 8.668627444423748e-118,
-          "R_E3": 11271.45500666012,
+          "R_E3_controlled_or_diag": 4223.677018736367,
           "R_L": 0.0012913939135751123
         },
         "1": {
-          "R_tot": 0.07380188096314043,
+          "e3_controlled": false,
+          "Gamma_ydec": 2170.8445328109437,
+          "xi_ydec": 428.6529400280455,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 0.0,
-          "R_E3": 4.017610856814567e-08,
+          "R_E3_controlled_or_diag": 1.020139331130804e-12,
           "R_L": 0.07380184078703186
         }
       },
-      "f_at_17p9": 0.346708235372809,
-      "f_at_44": 0.29148467972922854,
-      "exceeds_44_for_all_f_ge_1e-3": false
+      "f_at_17p9_controlled": null,
+      "f_at_44_controlled": null
     },
     "xi_1": {
+      "controlled_f_points": [],
+      "lvk_total_comparison_valid": false,
       "R0_at_f_grid": {
         "0.001": {
-          "R_tot": 112.72032264203332,
+          "e3_controlled": false,
+          "Gamma_ydec": 369.1095526774347,
+          "xi_ydec": 25181.499152376393,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 8.342237164708767e-128,
-          "R_E3": 112.72032258769413,
+          "R_E3_controlled_or_diag": 42.240995257841405,
           "R_L": 5.433919064943628e-08
         },
         "0.01": {
-          "R_tot": 2.1675476745302646e-06,
+          "e3_controlled": false,
+          "Gamma_ydec": 3672.373357070734,
+          "xi_ydec": 25309.874699731994,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 0.0,
-          "R_E3": 4.0197055412022895e-10,
+          "R_E3_controlled_or_diag": 1.0210886328425425e-14,
           "R_L": 2.1671457039761448e-06
         },
         "0.1": {
-          "R_tot": 0.00012913558970525777,
+          "e3_controlled": false,
+          "Gamma_ydec": 34319.64922512845,
+          "xi_ydec": 27082.791175620747,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 0.0,
-          "R_E3": 3.195046675298012e-129,
+          "R_E3_controlled_or_diag": 3.0818318157562587e-174,
           "R_L": 0.00012913558970525777
         },
         "1": {
-          "R_tot": 0.007379667431642827,
+          "e3_controlled": false,
+          "Gamma_ydec": 216834.06048553964,
+          "xi_ydec": 42865.29400280455,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 0.0,
-          "R_E3": 0.0,
+          "R_E3_controlled_or_diag": 0.0,
           "R_L": 0.007379667431642827
         }
       },
-      "f_at_17p9": 0.0012693165645784265,
-      "f_at_44": 0.0011296609849281278,
-      "exceeds_44_for_all_f_ge_1e-3": false
+      "f_at_17p9_controlled": null,
+      "f_at_44_controlled": null
     },
     "xi_100": {
+      "controlled_f_points": [],
+      "lvk_total_comparison_valid": false,
       "R0_at_f_grid": {
         "0.001": {
-          "R_tot": 5.621787853082618e-09,
+          "e3_controlled": false,
+          "Gamma_ydec": 36910.22971284423,
+          "xi_ydec": 2518149.915237639,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 0.0,
-          "R_E3": 3.19185150701463e-131,
+          "R_E3_controlled_or_diag": 3.072541339277625e-176,
           "R_L": 5.621787853082618e-09
         },
         "0.01": {
-          "R_tot": 2.1679955806130218e-07,
+          "e3_controlled": false,
+          "Gamma_ydec": 367230.1535739232,
+          "xi_ydec": 2530987.4699731995,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 0.0,
-          "R_E3": 0.0,
+          "R_E3_controlled_or_diag": 0.0,
           "R_L": 2.1679955806130218e-07
         },
         "0.1": {
-          "R_tot": 1.2913555157610302e-05,
+          "e3_controlled": false,
+          "Gamma_ydec": 3431902.196656315,
+          "xi_ydec": 2708279.1175620747,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 0.0,
-          "R_E3": 0.0,
+          "R_E3_controlled_or_diag": 0.0,
           "R_L": 1.2913555157610302e-05
         },
         "1": {
-          "R_tot": 0.0007379662263351826,
+          "e3_controlled": false,
+          "Gamma_ydec": 21683155.65575841,
+          "xi_ydec": 4286529.400280455,
+          "R_tot_controlled": null,
+          "R_tot_unif_controlled": null,
           "R_E2": 0.0,
-          "R_E3": 0.0,
+          "R_E3_controlled_or_diag": 0.0,
           "R_L": 0.0007379662263351826
         }
       },
-      "f_at_17p9": null,
-      "f_at_44": null,
-      "exceeds_44_for_all_f_ge_1e-3": false
+      "f_at_17p9_controlled": null,
+      "f_at_44_controlled": null
     }
   },
   "lvk_O3_GWTC3_band_Gpc3_yr": [
     17.9,
     44.0
-  ]
+  ],
+  "lvk_O3_SGWB_bounds_2101_12130": {
+    "flat_20_76p6Hz": 5.8e-09,
+    "alpha23_25Hz": 3.4e-09
+  }
 }

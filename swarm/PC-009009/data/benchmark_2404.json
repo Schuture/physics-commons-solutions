@@ -1,0 +1,40 @@
+{
+  "description": "Self-contained benchmark of early 3-body rate at m=1 Msun, f_PBH=1, z=0 against Raidal, Vaskonen & Veermae (2024, arXiv:2404.08416) Eqs. (81) and (84).",
+  "K_audit": {
+    "K_2404_eq81_alpha1_r16_9": 3.994041854941495,
+    "K_exact_Emin_alpha1_gam1_r4_7": 1.4494644174874318,
+    "ratio_2404_to_exact_Emin": 2.755529426424245,
+    "note": "2404.08416 Eq. (81) integrates r^(16/9) holding the lower cutoff fixed on final energy E>=E_min; enforcing the physical pre-ejection bound E'>=E_min (E>=r*E_min) yields r^(4*gamma/7), reducing K(alpha=1, gamma=1) from 3.994 to 1.449."
+  },
+  "mono_comparison": {
+    "gamma_1.0": {
+      "R_2404_eq84_K1": 37421.05263157895,
+      "R_2404_eq84_K4": 149684.2105263158,
+      "R_exp1_exact_Emin": 78848.84881101384
+    },
+    "suite1_self_contained_LogH_BS": {
+      "q": 1.0,
+      "mu3": 0.5,
+      "f_esc": 0.93685714,
+      "gamma_channels": [
+        1.2393883,
+        1.3834752,
+        1.316335
+      ],
+      "er_quantiles": [
+        2.1752027,
+        2.2868844,
+        2.5617569,
+        3.1521203,
+        4.368488499999999,
+        6.567462199999999,
+        9.3068824
+      ],
+      "R_pois_approx_hier_1.5_4.0": 74363.3686675618,
+      "R_pois_approx_all_1.0_4.0": 84582.04713802291,
+      "R_exact_expGamma_dth_hier": 373235.7412201593,
+      "Gamma_ydec": 2.5292201571182042,
+      "f_crowd": 1.0
+    }
+  }
+}

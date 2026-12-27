@@ -1,10 +1,25 @@
-// halo_mc.cpp — Continuous jump-diffusion Fokker-Planck / Monte Carlo (a, j) evolution
+// halo_mc.cpp — Continuous-time jump-diffusion Fokker-Planck / Monte Carlo (a, j) evolution
 // of PBH binaries inside (A) Stasenko (2025, arXiv:2506.11290) top-hat clusters and
 // (B) Aljaf & Cholis (2026, arXiv:2512.12227) evolving mixed PBH+CDM NFW halos.
 //
-// Calibrated equal-mass scattering parameters from PC-012772 Suite 2 (READ-ONLY):
-//   q=1, mu3=0.5, j0=0.01, v_inf=0.1:
-//     gamma_close = 1.578, mean_dE_rel_close = 0.564 (med 0.261), ratio_tau10_to_eq49 = 2.33
+// Calibrated equal-mass scattering parameters from self-contained Suite 2 (src/threebody_kernels.cpp,
+// written to data/kernels_suite2.json and passed via CLI by run_halo_experiments.py):
+//   q=1, mu3=0.5, j0=0.01, v_inf=0.1 (Mikkola-Tanikawa LogH+BS):
+//     gamma_close ~ 1.634, mean_dE_rel_close ~ 0.458 (med 0.253), c_tide_halo_equiv ~ 3.00
+//
+// Time integration (revised to guarantee strict time-step convergence):
+//   - Strong encounters (r_p <= eta_p * a) are sampled as an exact continuous-time Poisson
+//     (event-driven / Gillespie) process, eliminating multi-encounter saturation when tau_inv * dt > 1.
+//   - Weak distant tidal diffusion uses the exact bounded focusing-to-geometric transition
+//     F_geom(u) = 1 + 2u - 2u^2 ln(1 + 1/u) in [1, 2] (for u = eta_p a sigma^2 / (3 G m))
+//     and 2D Jacobi/Wright-Fisher disk diffusion on j in [0, 1] (preserving exact thermal
+//     equilibrium P_th(j) = 2j with zero flux / no sticky wall at j = 1, matching Heggie-Rasio
+//     (1 - j^2) vanishing of eccentricity kicks at j -> 1).
+//   - Between strong encounters, GW radiation (adaptive RK4 Peters 1964) and weak tidal diffusion
+//     are advanced via Strang splitting with adaptive step size dt controlled by --eps_j,
+//     resolving the diffusive loss-cone crossing time t_lc = j_lc^2 / D_0.
+//   - Optional --legacy_fixed_steps <N> retains the original fixed-log-step loop for direct
+//     diagnostic comparison against the converged continuous-time integrator.
 //
 // Build: g++ -O3 -std=c++17 -pthread halo_mc.cpp -o halo_mc
 // Core budget: <= 2 threads.
@@ -45,10 +60,10 @@ static constexpr double RHO_DM0 = OM_DM * RHO_C0;
 static constexpr double RHO_EQ = RHO_DM0 * (1.0 + Z_EQ) * (1.0 + Z_EQ) * (1.0 + Z_EQ);
 static constexpr double T0_SI = 13.7904 * GYR;
 
-// PC-012772 Suite-2 calibrated equal-mass defaults (q=1, mu3=0.5, j0=0.01, v_inf=0.1)
-static constexpr double GAMMA_CLOSE_DEF = 1.578;
-static constexpr double MEAN_DE_HARD_DEF = 0.564;
-static constexpr double C_TIDE_EQ49_DEF = 2.33;
+// Self-contained Suite-2 calibrated equal-mass defaults (overridden via CLI from data/kernels_suite2.json)
+static constexpr double GAMMA_CLOSE_DEF = 1.634;
+static constexpr double MEAN_DE_HARD_DEF = 0.458;
+static constexpr double C_TIDE_DEF = 3.00;
 
 // Fast deterministic RNG (xoshiro256**)
 struct RNG {
@@ -90,22 +105,16 @@ static inline void peters_deriv(double a, double j, double m, double &da, double
     double j5 = j2 * j2 * j_safe;
     double j7 = j5 * j2;
     da = -(64.0 / 5.0) * c_gw * inv_a3 / j7 * (1.0 + (73.0 / 24.0) * e2 + (37.0 / 96.0) * e4);
-    // dj/dt = +(304/15) c_gw / (a^4 j^6) * e^2 * (1 + 121/304 e^2)
     dj = (304.0 / 15.0) * c_gw * (inv_a3 / a) / (j5 * j_safe) * e2 * (1.0 + (121.0 / 304.0) * e2);
 }
 
 // Exact Peters (1964) coalescence time estimate for equal mass m
 static inline double t_gw_peters(double a, double j, double m) {
-    // Low-j exact limit (2506.11290 Eq. 13): 3 c^5 a^4 j^7 / (170 G^3 m^3)
-    // Smooth interpolation to circular (j=1): 5 c^5 a^4 / (512 G^3 m^3)
-    // Ratio circular/low-j = (5/512)/(3/170) = 0.5534 -> blend accurately with Peters factor!
     double c5_G3m3 = (C_SI * C_SI * C_SI * C_SI * C_SI) / (G_SI * G_SI * G_SI * m * m * m);
     double a4 = a * a * a * a;
     double j2 = j * j;
     double j7 = j2 * j2 * j2 * j;
     double t_low = (3.0 / 170.0) * c5_G3m3 * a4 * j7;
-    // Exact Peters (1964) ratio t_exact / t_lowj:
-    // j={0, 0.01, 0.05, 0.2, 0.5, 0.9, 1.0} -> {1.0, 0.9857, 0.9322, 0.7770, 0.6050, 0.5429, 0.5534}
     static constexpr double jg[7] = {0.0, 0.01, 0.05, 0.2, 0.5, 0.9, 1.0};
     static constexpr double rg[7] = {1.0, 0.9857, 0.9322, 0.7770, 0.6050, 0.5429, 0.5534};
     double jc = std::clamp(j, 0.0, 1.0);
@@ -125,7 +134,6 @@ static bool advance_gw(double &a, double &j, double m, double dt, double &t_merg
     double r_s_bin = 2.0 * G_SI * (2.0 * m) / (C_SI * C_SI);
     double a_min = 3.0 * r_s_bin;
     if (a <= a_min) { t_merge_offset = 0.0; return true; }
-    // Fast-path: if t_gw >> dt, single accurate RK4 step (or analytic low-j step)
     double tgw = t_gw_peters(a, j, m);
     if (tgw > 50.0 * dt) {
         double da, dj;
@@ -137,7 +145,6 @@ static bool advance_gw(double &a, double &j, double m, double dt, double &t_merg
             return false;
         }
     }
-    // Substepped RK4 with adaptive step controlling |da/a| <= 0.1 and |dj/j| <= 0.15
     double t_rem = dt;
     double t_done = 0.0;
     int guard = 0;
@@ -148,7 +155,6 @@ static bool advance_gw(double &a, double &j, double m, double dt, double &t_merg
         double dt_a = (da1 < 0.0) ? (0.12 * a / (-da1)) : t_rem;
         double dt_j = (dj1 > 0.0 && j < 0.999) ? (0.20 * j / dj1) : t_rem;
         double h = std::min({t_rem, dt_a, dt_j});
-        // Check merger in near-circular final plunge
         if (h <= 0.0 || t_gw_peters(a, j, m) <= 1.05 * h) {
             t_merge_offset = t_done + std::min(t_rem, t_gw_peters(a, j, m));
             a = a_min;
@@ -176,7 +182,33 @@ static bool advance_gw(double &a, double &j, double m, double dt, double &t_merg
     return false;
 }
 
-// Self-test: Peters invariant conservation + RK4 convergence + merger time check
+// Exact bounded focusing-to-geometric transition factor for distant tidal (Delta j)^2 integral:
+//   F_geom(u) = (eta_p a)^2 * int_{eta_p a}^inf 2(r_p + r_0) / [r_p^3 (r_p + 2 r_0)] dr_p
+//             = 1 + 2u - 2u^2 ln(1 + 1/u) in [1, 2], where u = eta_p a / (2 r_0) = eta_p a sig^2 / (3 G m).
+static inline double tidal_f_geom(double u) {
+    if (u <= 1e-6) return 1.0 + 2.0 * u;
+    if (u >= 1e4) return 2.0 - 2.0 / (3.0 * u);
+    return 1.0 + 2.0 * u - 2.0 * u * u * std::log1p(1.0 / u);
+}
+
+// 2D Jacobi / Wright-Fisher disk diffusion step on j in [0, 1]:
+//   Fokker-Planck: dP/dt = (D_0 / 4) d/dj [ (1 - j^2) j d/dj (P / j) ]
+//   - Preserves exact thermal equilibrium P_th(j) = 2j on [0, 1] with zero flux at j = 1.
+//   - Reduces identically to isotropic 2D Brownian motion with <|Delta j|^2> = D_0 * dt at j << 1.
+//   - Matches Heggie & Rasio (1996) (1 - j^2) vanishing of eccentricity kicks at j -> 1.
+static inline double step_jacobi_disk(double j, double var_step, RNG &rng) {
+    if (var_step <= 1e-18) return j;
+    double drift_fac = std::max(0.0, 1.0 - 0.5 * var_step);
+    double one_m_j2 = std::max(0.0, 1.0 - j * j);
+    double sd = std::sqrt(0.5 * var_step * one_m_j2);
+    double jx = j * drift_fac + sd * rng.normal();
+    double jy = sd * rng.normal();
+    double r = std::hypot(jx, jy);
+    while (r > 1.0) r = std::abs(2.0 - r);
+    return std::max(1e-9, r);
+}
+
+// Self-test: (1) Peters invariant conservation & merger time, (2) Jacobi disk detailed balance P_th(j) = 2j
 static int run_selftest() {
     double m = 30.0 * MSUN;
     double a0 = 1.0 * AU, j0 = 0.05;
@@ -195,10 +227,31 @@ static int run_selftest() {
     double a2 = a0, j2 = j0, toff2 = 0.0;
     bool merged2 = advance_gw(a2, j2, m, 1.5 * tgw0, toff2);
     double rel_t = std::abs(toff2 - tgw0) / tgw0;
+
+    // Test 2: Jacobi disk stationary distribution P_th(j) = 2j (<j> = 2/3, <j^2> = 1/2, no pileup at j>0.99)
+    RNG rng(2026);
+    int N_j = 20000;
+    double sum_j = 0.0, sum_j2 = 0.0;
+    int cnt_hi = 0;
+    for (int i = 0; i < N_j; ++i) {
+        double jj = 0.05;
+        for (int s = 0; s < 400; ++s) jj = step_jacobi_disk(jj, 0.02, rng); // total D*t = 8.0 >> 1
+        sum_j += jj;
+        sum_j2 += jj * jj;
+        if (jj > 0.99) ++cnt_hi;
+    }
+    double mean_j = sum_j / N_j;
+    double mean_j2 = sum_j2 / N_j;
+    double f_hi = double(cnt_hi) / N_j; // exact for P(j)=2j is 1 - 0.99^2 = 0.0199
+    bool ok_peters = (rel_c0 < 1e-3 && !merged && merged2 && rel_t < 0.01);
+    bool ok_jacobi = (std::abs(mean_j - 2.0/3.0) < 0.01 && std::abs(mean_j2 - 0.5) < 0.01 && std::abs(f_hi - 0.0199) < 0.005);
     std::cout << "[selftest] Peters c0 drift = " << rel_c0
               << " | merged@0.9t=" << merged << " merged@1.5t=" << merged2
-              << " | t_mer/t_gw_approx = " << toff2 / tgw0 << " (rel=" << rel_t << ")\n";
-    return (rel_c0 < 1e-3 && !merged && merged2 && rel_t < 0.01) ? 0 : 1;
+              << " | t_mer/t_gw_approx = " << toff2 / tgw0 << " (rel=" << rel_t << ")\n"
+              << "[selftest] Jacobi disk P_th(j)=2j: <j>=" << mean_j << " (exact 0.6667)"
+              << " <j^2>=" << mean_j2 << " (exact 0.5000)"
+              << " P(j>0.99)=" << f_hi << " (exact 0.0199)\n";
+    return (ok_peters && ok_jacobi) ? 0 : 1;
 }
 
 // ============================================================================
@@ -214,12 +267,13 @@ struct StasenkoCfg {
     double eta_p = 1.0;         // hard scattering pericenter r_p <= eta_p * a
     double gamma_j = GAMMA_CLOSE_DEF;
     double mean_dE = MEAN_DE_HARD_DEF;
-    double c_tide = C_TIDE_EQ49_DEF;
+    double c_tide = C_TIDE_DEF;
     double v_esc_fac = 2.0;     // v_esc = v_esc_fac * sigma
-    double t_start_yr = 0.0;    // 0 => active from t_min; >0 => start encounters at t_f
-    int mode = 0;               // 0=sharp_jcut, 1=cont_mc, 2=cont_mc_no_hard_jmix (ablation), 3=cont_mc_no_tide, 4=cont_mc_no_recoil
-    int n_bin = 200000;
-    int n_steps = 120;
+    double t_start_yr = 0.0;
+    int mode = 0;               // 0=sharp_jcut, 1=cont_mc, 2=noHardJmix, 3=noTide, 4=noRecoil
+    int n_bin = 250000;
+    double eps_j = 0.15;        // adaptive continuous-time diffusion step accuracy control
+    int legacy_fixed_steps = 0; // >0 runs original fixed log-step loop for diagnostic comparison
     uint64_t seed = 42;
 };
 
@@ -229,7 +283,6 @@ static std::vector<double> run_stasenko_sharp(const StasenkoCfg &cfg, const std:
     double sig = cfg.sigma_kms * KM_S;
     double rho_pbh = cfg.rho_pbh_scale * 140.0 * RHO_EQ * std::pow(delta, 4.0);
     // Physical mean PBH separation at t_eq: xbar = (m / rho_PBH,eq)^(1/3) = (S_EQ / cbrt(delta)) * cbrt(m / RHO_DM0)
-    // (Note: 2506.11290 Eq. 7 prints 1/s_eq typo in the denominator, whereas Eq. 24 T ~ 1e34 (m/Msun)^(-5/3) yr uses s_eq!)
     double xbar = (S_EQ / std::cbrt(delta)) * std::cbrt(m / RHO_DM0);
     double c5_G3m3 = std::pow(C_SI, 5.0) / (G_SI * G_SI * G_SI * m * m * m);
     double T = (3.0 / 170.0) * c5_G3m3 * std::pow(xbar, 4.0) * std::pow(delta, 4.0 / 3.0);
@@ -243,7 +296,6 @@ static std::vector<double> run_stasenko_sharp(const StasenkoCfg &cfg, const std:
         double t = std::sqrt(t_edges[i] * t_edges[i + 1]);
         double jmin = std::pow(t / T, 3.0 / 37.0) * std::pow(delta, 16.0 / 37.0);
         if (jmin >= 1.0) continue;
-        // 256-pt composite midpoint in ln(j)
         int nj = 256;
         double lj0 = std::log(jmin), lj1 = 0.0;
         double dlj = (lj1 - lj0) / nj;
@@ -254,10 +306,7 @@ static std::vector<double> run_stasenko_sharp(const StasenkoCfg &cfg, const std:
             double tau_inv = (2.0 * std::sqrt(2.0 * PI) / m) * rho_pbh * sig * (cfg.eta_p * a) * (cfg.eta_p * a)
                              * (1.0 + 3.0 * G_SI * m / (cfg.eta_p * a * sig * sig));
             double t_eff = std::max(0.0, t - cfg.t_start_yr * YR);
-            double S = 1.0;
-            if (a <= a_h && j > cfg.j_cut) S = 1.0;
-            else S = std::exp(-std::min(700.0, t_eff * tau_inv));
-            // dj = j * dlj; integrand j^(-37/8) * j = j^(-29/8)
+            double S = (a <= a_h && j > cfg.j_cut) ? 1.0 : std::exp(-std::min(700.0, t_eff * tau_inv));
             sum += std::pow(j, -29.0 / 8.0) * S * dlj;
         }
         double dPdt = (3.0 / 16.0) * (delta * delta / T) * std::pow(t / T, -5.0 / 8.0) * sum;
@@ -268,14 +317,12 @@ static std::vector<double> run_stasenko_sharp(const StasenkoCfg &cfg, const std:
 
 static void run_stasenko_mc(const StasenkoCfg &cfg, const std::vector<double> &t_edges,
                             std::vector<double> &rate_out, std::vector<double> &rate_se_out,
-                            double &frac_ejected_merged, double &frac_ionized) {
+                            double &frac_ejected_merged, double &frac_ionized, double &avg_steps_out) {
     double m = cfg.m_msun * MSUN;
     double delta = cfg.delta_pbh;
     double sig = cfg.sigma_kms * KM_S;
     double rho_pbh = cfg.rho_pbh_scale * 140.0 * RHO_EQ * std::pow(delta, 4.0);
     double n_pbh = rho_pbh / m;
-    // Physical mean PBH separation at t_eq: xbar = (m / rho_PBH,eq)^(1/3) = (S_EQ / cbrt(delta)) * cbrt(m / RHO_DM0)
-    // (Note: 2506.11290 Eq. 7 prints 1/s_eq typo in the denominator, whereas Eq. 24 T ~ 1e34 (m/Msun)^(-5/3) yr uses s_eq!)
     double xbar = (S_EQ / std::cbrt(delta)) * std::cbrt(m / RHO_DM0);
     double c5_G3m3 = std::pow(C_SI, 5.0) / (G_SI * G_SI * G_SI * m * m * m);
     double T = (3.0 / 170.0) * c5_G3m3 * std::pow(xbar, 4.0) * std::pow(delta, 4.0 / 3.0);
@@ -283,26 +330,29 @@ static void run_stasenko_mc(const StasenkoCfg &cfg, const std::vector<double> &t
     double v_esc = cfg.v_esc_fac * sig;
     double pref_R = (cfg.f_pbh * RHO_DM0 / m) * (GPC * GPC * GPC) * YR;
 
-    // Sample initial binaries uniformly in (ln t_gw, ln j) over [10^2 yr, 10^18 yr] x [jmin(t), 1]
-    // Note: t_gw = 10^18 yr corresponds to 1e8 * t0 -> ensures hardened binaries are never truncated!
     double lnt_min = std::log(1e2 * YR);
     double lnt_max = std::log(1e18 * YR);
     int nb = static_cast<int>(t_edges.size()) - 1;
     double lnt_e0 = std::log(t_edges.front()), lnt_e1 = std::log(t_edges.back());
     double d_lnt_bin = (lnt_e1 - lnt_e0) / nb;
 
-    // Pre-build log-time stepping grid
     double t_sim_min = 1e2 * YR;
     double t_sim_max = t_edges.back();
-    std::vector<double> ts(cfg.n_steps + 1);
-    for (int s = 0; s <= cfg.n_steps; ++s) {
-        ts[s] = t_sim_min * std::pow(t_sim_max / t_sim_min, static_cast<double>(s) / cfg.n_steps);
+    double t_act_start = cfg.t_start_yr * YR;
+
+    std::vector<double> ts_leg;
+    if (cfg.legacy_fixed_steps > 0) {
+        ts_leg.resize(cfg.legacy_fixed_steps + 1);
+        for (int s = 0; s <= cfg.legacy_fixed_steps; ++s) {
+            ts_leg[s] = t_sim_min * std::pow(t_sim_max / t_sim_min, static_cast<double>(s) / cfg.legacy_fixed_steps);
+        }
     }
 
     int n_threads = (cfg.n_bin >= 20000) ? 2 : 1;
     std::vector<std::vector<double>> th_sum(n_threads, std::vector<double>(nb, 0.0));
     std::vector<std::vector<double>> th_sq(n_threads, std::vector<double>(nb, 0.0));
     std::vector<double> th_ej_m(n_threads, 0.0), th_ion(n_threads, 0.0), th_tot_m(n_threads, 0.0);
+    std::vector<uint64_t> th_steps(n_threads, 0);
 
     auto worker = [&](int tid) {
         RNG rng(cfg.seed + static_cast<uint64_t>(tid) * 1000003ULL);
@@ -315,99 +365,174 @@ static void run_stasenko_mc(const StasenkoCfg &cfg, const std::vector<double> &t
             double jmin_i = std::pow(tgw_i / T, 3.0 / 37.0) * std::pow(delta, 16.0 / 37.0);
             if (jmin_i >= 1.0) continue;
             double lj_min = std::log(jmin_i);
-            double lj_i = lj_min * rng.uniform(); // uniform in [lj_min, 0]
+            double lj_i = lj_min * rng.uniform();
             double j = std::exp(lj_i);
             double a = std::pow((170.0 / 3.0) * (G_SI * G_SI * G_SI * m * m * m) * tgw_i / (std::pow(C_SI, 5.0) * std::pow(j, 7.0)), 0.25);
 
-            // Exact weight: dP = (3/16) (delta^2 / T) (t/T)^(-5/8) j^(-37/8) dt dj
-            // dt = t d(lnt), dj = j d(lj), pdf = 1 / ((lnt_max - lnt_min) * (-lj_min))
             double vol = (lnt_max - lnt_min) * (-lj_min);
             double w = (3.0 / 16.0) * (delta * delta) * std::pow(tgw_i / T, 3.0 / 8.0) * std::pow(j, -29.0 / 8.0) * vol * norm_N;
 
+            if (cfg.legacy_fixed_steps > 0) {
+                // Legacy fixed-log-step loop retained ONLY for diagnostic comparison
+                bool ejected = false, alive = true;
+                for (int s = 0; s < cfg.legacy_fixed_steps && alive; ++s) {
+                    double t_cur = ts_leg[s], dt = ts_leg[s + 1] - ts_leg[s];
+                    double t_off = 0.0;
+                    if (advance_gw(a, j, m, dt, t_off)) {
+                        double t_mer = t_cur + t_off;
+                        if (t_mer >= t_edges.front() && t_mer < t_edges.back()) {
+                            int b = std::clamp(static_cast<int>((std::log(t_mer) - lnt_e0) / d_lnt_bin), 0, nb - 1);
+                            th_sum[tid][b] += w; th_sq[tid][b] += w * w; th_tot_m[tid] += w;
+                            if (ejected) th_ej_m[tid] += w;
+                        }
+                        alive = false; break;
+                    }
+                    if (ejected || t_cur + dt < t_act_start) continue;
+                    if ((cfg.mode == 1 || cfg.mode == 4) && cfg.c_tide > 0.0 && j < 0.999) {
+                        double dj2_rate = cfg.c_tide * 0.5 * std::sqrt(2.0 * PI) * G_SI * rho_pbh * a
+                                          / (sig * cfg.eta_p * cfg.eta_p)
+                                          * (1.0 + 2.0 * cfg.eta_p * a * sig * sig / (3.0 * G_SI * m));
+                        double var_step = dj2_rate * dt;
+                        if (var_step > 1e-18) {
+                            if (var_step > 0.2) {
+                                double j_th = std::sqrt(std::max(1e-12, rng.uniform()));
+                                double frac = 1.0 - std::exp(-var_step);
+                                j = std::sqrt((1.0 - frac) * j * j + frac * j_th * j_th);
+                            } else {
+                                double sd = std::sqrt(0.5 * var_step);
+                                j = std::min(1.0, std::max(1e-6, std::hypot(j + sd * rng.normal(), sd * rng.normal())));
+                            }
+                        }
+                    }
+                    double tau_inv = 2.0 * std::sqrt(2.0 * PI) * n_pbh * sig * (cfg.eta_p * a) * (cfg.eta_p * a)
+                                     * (1.0 + 3.0 * G_SI * m / (cfg.eta_p * a * sig * sig));
+                    if (rng.uniform() < 1.0 - std::exp(-std::min(700.0, tau_inv * dt))) {
+                        if (a > a_h) {
+                            double lnL = std::log(std::max(1.5, 1.1 * a * sig * sig / (G_SI * m)));
+                            double p_ion = std::clamp(0.45 + 0.1 * lnL / (1.0 + lnL), 0.3, 0.95);
+                            if (cfg.mode == 2 || rng.uniform() < p_ion) { th_ion[tid] += w; alive = false; break; }
+                            a *= (1.0 + 0.3 * rng.exp1());
+                            j = std::pow(std::max(1e-12, rng.uniform()), 0.5);
+                        } else if (cfg.mode == 2) {
+                            j = 0.99;
+                        } else {
+                            double dE_rel = cfg.mean_dE * rng.exp1();
+                            double eps_abs = G_SI * m * m / (2.0 * a);
+                            double v_rec = (1.0 / 3.0) * std::sqrt(3.0 * eps_abs * dE_rel / m);
+                            a /= (1.0 + dE_rel);
+                            j = std::min(1.0, std::max(1e-6, std::pow(std::max(1e-30, rng.uniform()), 1.0 / cfg.gamma_j)));
+                            if (cfg.mode != 4 && v_rec > v_esc) ejected = true;
+                        }
+                    }
+                }
+                th_steps[tid] += cfg.legacy_fixed_steps;
+                continue;
+            }
+
+            // Converged continuous-time event-driven + adaptive Strang-split SDE integrator
+            double t = t_sim_min;
             bool ejected = false;
-            bool alive = true;
-            for (int s = 0; s < cfg.n_steps && alive; ++s) {
-                double t_cur = ts[s];
-                double dt = ts[s + 1] - ts[s];
-                // 1) Check GW merger over dt first
+            bool use_tide = ((cfg.mode == 1 || cfg.mode == 4) && cfg.c_tide > 0.0);
+            double haz_rem = rng.exp1();
+            int guard = 0;
+            while (t < t_sim_max && guard < 250000) {
+                ++guard;
+                if (ejected || (t < t_act_start)) {
+                    double t_seg_end = ejected ? t_sim_max : std::min(t_sim_max, t_act_start);
+                    double t_off = 0.0;
+                    if (advance_gw(a, j, m, t_seg_end - t, t_off)) {
+                        double t_mer = t + t_off;
+                        if (t_mer >= t_edges.front() && t_mer < t_edges.back()) {
+                            int b = std::clamp(static_cast<int>((std::log(t_mer) - lnt_e0) / d_lnt_bin), 0, nb - 1);
+                            th_sum[tid][b] += w;
+                            th_sq[tid][b] += w * w;
+                            th_tot_m[tid] += w;
+                            if (ejected) th_ej_m[tid] += w;
+                        }
+                        break;
+                    }
+                    t = t_seg_end;
+                    if (ejected) break;
+                    continue;
+                }
+
+                double tau_inv = 2.0 * std::sqrt(2.0 * PI) * n_pbh * sig * (cfg.eta_p * a) * (cfg.eta_p * a)
+                                 * (1.0 + 3.0 * G_SI * m / (cfg.eta_p * a * sig * sig));
+                double dt_enc = haz_rem / std::max(tau_inv, 1e-40);
+
+                double dt = std::min(t_sim_max - t, dt_enc);
+                double tgw = t_gw_peters(a, j, m);
+                // Keep a(t) and tau_inv(a) accurate during GW inspiral in ALL modes
+                if (dt > 0.1 * tgw && dt_enc < 5.0 * tgw) {
+                    dt = std::min(dt, std::max(0.1 * tgw, 1e-6 * t));
+                }
+                double dj2_rate = 0.0;
+                if (use_tide) {
+                    double u_geom = cfg.eta_p * a * sig * sig / (3.0 * G_SI * m);
+                    dj2_rate = cfg.c_tide * 0.5 * std::sqrt(2.0 * PI) * G_SI * rho_pbh * a
+                               / (sig * cfg.eta_p * cfg.eta_p) * tidal_f_geom(u_geom);
+                    double tgw_circ = (3.0 / 170.0) * c5_G3m3 * a * a * a * a;
+                    double j_lc = std::min(1.0, std::pow(1.0 / std::max(dj2_rate * tgw_circ, 1e-60), 0.2));
+                    double j_scale = std::max(j, j_lc);
+                    double var_cap = std::min(0.03, 2.0 * cfg.eps_j * cfg.eps_j * j_scale * j_scale);
+                    double dt_diff = var_cap / std::max(dj2_rate, 1e-40);
+                    double dt_gw = std::max(0.2 * tgw, 0.2 * cfg.eps_j * cfg.eps_j * j_lc * j_lc / std::max(dj2_rate, 1e-40));
+                    dt = std::min({dt, dt_diff, dt_gw});
+                }
+                bool do_enc = (dt == dt_enc && t + dt < t_sim_max);
+
+                // Strang splitting: half tidal diffusion -> exact Peters RK4 GW -> half tidal diffusion
+                double var_half = 0.5 * dj2_rate * dt;
+                if (use_tide && var_half > 1e-18) {
+                    j = step_jacobi_disk(j, var_half, rng);
+                }
                 double t_off = 0.0;
                 if (advance_gw(a, j, m, dt, t_off)) {
-                    double t_mer = t_cur + t_off;
+                    double t_mer = t + t_off;
                     if (t_mer >= t_edges.front() && t_mer < t_edges.back()) {
-                        int b = static_cast<int>((std::log(t_mer) - lnt_e0) / d_lnt_bin);
-                        b = std::clamp(b, 0, nb - 1);
+                        int b = std::clamp(static_cast<int>((std::log(t_mer) - lnt_e0) / d_lnt_bin), 0, nb - 1);
                         th_sum[tid][b] += w;
                         th_sq[tid][b] += w * w;
                         th_tot_m[tid] += w;
-                        if (ejected) th_ej_m[tid] += w;
                     }
-                    alive = false;
                     break;
                 }
-                if (ejected || t_cur + dt < cfg.t_start_yr * YR) continue;
-
-                // 2) Weak distant tidal diffusion in 2D j_perp plane (modes 1, 4 only)
-                if ((cfg.mode == 1 || cfg.mode == 4) && cfg.c_tide > 0.0 && j < 0.999) {
-                    // d<(Delta j)^2>/dt = C_tide * sqrt(pi/2) * G * rho_pbh * a / (sig * eta_p^2) * (1 + 2 eta_p a sig^2 / (3 G m))
-                    double dj2_rate = cfg.c_tide * 0.5 * std::sqrt(2.0 * PI) * G_SI * rho_pbh * a
-                                      / (sig * cfg.eta_p * cfg.eta_p)
-                                      * (1.0 + 2.0 * cfg.eta_p * a * sig * sig / (3.0 * G_SI * m));
-                    double var_step = dj2_rate * dt;
-                    if (var_step > 1e-18) {
-                        if (var_step > 0.2) {
-                            // Large-diffusion limit: relaxes smoothly toward thermal P(j)=2j (j=sqrt(u))
-                            double j_th = std::sqrt(std::max(1e-12, rng.uniform()));
-                            double frac = 1.0 - std::exp(-var_step);
-                            j = std::sqrt((1.0 - frac) * j * j + frac * j_th * j_th);
-                        } else {
-                            double sd = std::sqrt(0.5 * var_step);
-                            double jx = j + sd * rng.normal();
-                            double jy = sd * rng.normal();
-                            j = std::min(1.0, std::max(1e-6, std::hypot(jx, jy)));
-                        }
-                    }
+                if (use_tide && var_half > 1e-18) {
+                    j = step_jacobi_disk(j, var_half, rng);
                 }
 
-                // 3) Strong encounters (r_p <= eta_p * a): Poisson rate matching 2506.11290 Eq. 18
-                double tau_inv = 2.0 * std::sqrt(2.0 * PI) * n_pbh * sig * (cfg.eta_p * a) * (cfg.eta_p * a)
-                                 * (1.0 + 3.0 * G_SI * m / (cfg.eta_p * a * sig * sig));
-                double p_enc = 1.0 - std::exp(-std::min(700.0, tau_inv * dt));
-                if (rng.uniform() < p_enc) {
+                t += dt;
+                if (do_enc) {
+                    haz_rem = rng.exp1();
                     if (a > a_h) {
-                        // Soft binary: ionization probability (ratio from 2512.12227 App. C) + softening + j-mix
                         double lnL = std::log(std::max(1.5, 1.1 * a * sig * sig / (G_SI * m)));
-                        // t_evap^-1 + t_ejc^-1 vs tau_inv: soft close encounters ionize rapidly!
                         double p_ion = std::clamp(0.45 + 0.1 * lnL / (1.0 + lnL), 0.3, 0.95);
                         if (cfg.mode == 2 || rng.uniform() < p_ion) {
                             th_ion[tid] += w;
-                            alive = false;
                             break;
                         }
-                        // Surviving soft encounter widens orbit and thermalizes j
-                        double dE_soft = 0.3 * rng.exp1();
-                        a *= (1.0 + dE_soft);
+                        a *= (1.0 + 0.3 * rng.exp1());
                         j = std::pow(std::max(1e-12, rng.uniform()), 0.5);
                     } else {
-                        // Hard binary!
                         if (cfg.mode == 2) {
-                            // Ablation: j -> 1 drop-out without j_cut (tests pure removal of j_cut!)
                             j = 0.99;
                         } else {
-                            // Calibrated PC-012772 Suite-2 hardening & sub-thermal j redistribution!
                             double dE_rel = cfg.mean_dE * rng.exp1();
-                            double a_new = a / (1.0 + dE_rel);
                             double eps_abs = G_SI * m * m / (2.0 * a);
                             double v_rec = (1.0 / 3.0) * std::sqrt(3.0 * eps_abs * dE_rel / m);
-                            a = a_new;
-                            // Draw j' from P(j) = gamma_j * j^(gamma_j - 1)
-                            j = std::min(1.0, std::max(1e-6, std::pow(std::max(1e-30, rng.uniform()), 1.0 / cfg.gamma_j)));
+                            a /= (1.0 + dE_rel);
+                            j = std::min(1.0, std::max(1e-9, std::pow(std::max(1e-30, rng.uniform()), 1.0 / cfg.gamma_j)));
                             if (cfg.mode != 4 && v_rec > v_esc) {
                                 ejected = true;
                             }
                         }
                     }
+                } else {
+                    haz_rem -= tau_inv * dt;
+                    if (haz_rem < 0.0) haz_rem = 0.0;
                 }
             }
+            th_steps[tid] += guard;
         }
     };
 
@@ -418,8 +543,9 @@ static void run_stasenko_mc(const StasenkoCfg &cfg, const std::vector<double> &t
     rate_out.assign(nb, 0.0);
     rate_se_out.assign(nb, 0.0);
     double tot_m = 0.0, ej_m = 0.0, ion = 0.0;
+    uint64_t tot_steps = 0;
     for (int t = 0; t < n_threads; ++t) {
-        tot_m += th_tot_m[t]; ej_m += th_ej_m[t]; ion += th_ion[t];
+        tot_m += th_tot_m[t]; ej_m += th_ej_m[t]; ion += th_ion[t]; tot_steps += th_steps[t];
         for (int b = 0; b < nb; ++b) {
             rate_out[b] += th_sum[t][b];
             rate_se_out[b] += th_sq[t][b];
@@ -432,21 +558,12 @@ static void run_stasenko_mc(const StasenkoCfg &cfg, const std::vector<double> &t
     }
     frac_ejected_merged = (tot_m > 0.0) ? (ej_m / tot_m) : 0.0;
     frac_ionized = ion;
+    avg_steps_out = double(tot_steps) / std::max(1, cfg.n_bin);
 }
 
 // ============================================================================
 // MODE B: Evolving Mixed PBH+CDM NFW Halos (testing 2512.12227 Eq. 15!)
 // ============================================================================
-// Reads halo grid file produced by build_halo_grid.py:
-//   Header: n_times n_halos n_shells
-//   t_edges[n_times+1] (in seconds)
-//   For each halo h=0..n_halos-1:
-//     M0_Msun
-//     For each step s=0..n_times-1:
-//       dn_dlnM_w (comoving number density weight dlnM * dn/dlnM [m^-3])
-//       For each shell i=0..n_shells-1:
-//         M_shell_kg rho_env v_disp
-
 struct ShellSnap {
     double M_shell_kg, rho_env, v_disp;
 };
@@ -454,8 +571,8 @@ struct HaloTable {
     int n_t = 0, n_h = 0, n_sh = 0;
     std::vector<double> t_edges;
     std::vector<double> M0;
-    std::vector<double> dn_w;       // [h * n_t + s]
-    std::vector<ShellSnap> shells;  // [(h * n_t + s) * n_sh + i]
+    std::vector<double> dn_w;
+    std::vector<ShellSnap> shells;
 };
 
 static bool load_halo_grid(const std::string &path, HaloTable &ht) {
@@ -480,19 +597,18 @@ static bool load_halo_grid(const std::string &path, HaloTable &ht) {
     return true;
 }
 
-// Early 2-body baseline (2512.12227 / 2404.08416 Poisson initial (a, j) distribution at formation)
-// Evolve sample with f_DM_outside = 1 to get exact isolated rate AND per-halo binary-single rates!
 struct CosmoCfg {
     std::string grid_path;
     std::string out_path;
     double m_msun = 30.0;
     double f_pbh = 1.0;
     double f_bin = 0.5;
-    int dyn_mode = 0;       // 0=iso_only, 1=aljaf_ode_purePBH (rho=rho_env), 2=mixed_ode_cdm (rho=f_eff*rho_env), 3=mixed_mc_pc12772
-    int n_bin = 12000;      // binaries per halo-shell-ensemble
+    int dyn_mode = 0;       // 0=iso_only, 1=aljaf_ode_purePBH, 2=mixed_ode_cdm, 3=mixed_mc_cont
+    int n_bin = 12000;
     double gamma_j = GAMMA_CLOSE_DEF;
     double mean_dE = MEAN_DE_HARD_DEF;
-    double c_tide = C_TIDE_EQ49_DEF;
+    double c_tide = C_TIDE_DEF;
+    double eps_j = 0.20;
     uint64_t seed = 12345;
 };
 
@@ -503,100 +619,52 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
         std::exit(2);
     }
     double m = cfg.m_msun * MSUN;
-    double M_tot = 2.0 * m;
-    double n_t = ht.n_t;
-    double t_start = ht.t_edges.front();
-    double t_end = ht.t_edges.back();
-
-    // Early binary (t_gw, j) distribution calibrated to exact Raidal+2024 / Ali-Haimoud+2017 Poisson scaling:
-    // dP/dt = (1/2 * n_bar)^(-1) * R_E2_noSL(t) -> here we track per-initial-binary survival & merger probability!
-    // Exact Poisson early-binary density: dP/(d lnt_gw d lnj) proportional to t_gw^(3/37) * j^(-29/8)?
-    // Check 2404.08416 / Stasenko Eq. (23) with delta = f_pbh (unclustered homogeneous PBH fraction f_pbh):
-    double delta0 = (cfg.dyn_mode == 1) ? 1.0 : cfg.f_pbh;
-    double xbar = (S_EQ / std::cbrt(std::max(delta0, 1e-12))) * std::cbrt(m / RHO_DM0);
     double c5_G3m3 = std::pow(C_SI, 5.0) / (G_SI * G_SI * G_SI * m * m * m);
-    double T = (3.0 / 170.0) * c5_G3m3 * std::pow(xbar, 4.0) * std::pow(std::max(delta0, 1e-12), 4.0 / 3.0);
-    // For early-binary rate normalization per PBH binary (so R_unp matches 2512.12227 & Raidal+2024):
-    // In 2512.12227 Eq. (4): R_unp(t) = f_out(t) * f_bin * (f_pbh^2 * rho_DM / (2 m)) * (dP/dt)
-    // Wait: for exact 2404.08416 early-2-body rate, R_E2_noSL(t) = 1.6e6 f^(53/37) (t/t0)^(-34/37) (M/Msun)^(-32/37) eta^(-34/37) S_E(f).
-    // That differs from Stasenko Eq. (23) in normalization because S_E(f) includes matter & outer PBH torques!
-    // So we draw (t_gw, j) from the exact Poisson pair distribution, normalize total weight so that
-    // the isolated rate R_iso(t) equals the exact early-2-body Poisson rate, and measure the EXACT
-    // fractional environmental boost/suppression factor phi_halo(M, s, i) = R_proc(t) / R_iso(t)!
-    // Wait: even better, compute BOTH exact absolute rates (from Stasenko-f distribution AND normalized to exact 2404/2604 R_E2)!
+    double t_start = ht.t_edges.front();
     double lnt_min = std::log(std::max(0.5 * t_start, 1e5 * YR));
-    double lnt_max = std::log(1e4 * T0_SI);  // 10^4 * t0 covers Aljaf+Cholis's 100*t0 with 100x margin!
-    double lj_lo = std::log(1e-4);
+    double lnt_max = std::log(1e4 * T0_SI);
 
-    // Build initial sample of binaries surviving to t_start (at z_start)
     struct BinInit { double a, j, w; };
     std::vector<BinInit> init_pop;
     init_pop.reserve(cfg.n_bin);
     {
         RNG rng(cfg.seed);
-        double w_sum_check = 0.0;
         for (int k = 0; k < cfg.n_bin; ++k) {
             double lnt_i = lnt_min + (lnt_max - lnt_min) * rng.uniform();
             double tgw_i = std::exp(lnt_i);
-            // Draw j from early-2-body peaked distribution P(j) ~ j^(-29/8) above j_ch (matching 2512.12227 Fig. 3!)
             double j_ch = std::clamp(0.015 * std::pow(std::max(cfg.f_pbh, 1e-4), 16.0 / 37.0)
                                      * std::pow(cfg.m_msun / 10.0, 5.0 / 37.0)
                                      * std::pow(tgw_i / T0_SI, 3.0 / 37.0), 2e-4, 0.5);
-            double lj_min_k = std::log(j_ch);
-            double lj_i = lj_min_k * rng.uniform();
-            double j0 = std::exp(lj_i);
-            double a0 = std::pow((170.0 / 3.0) * (G_SI * G_SI * G_SI * m * m * m) * tgw_i / (std::pow(C_SI, 5.0) * std::pow(j0, 7.0)), 0.25);
-            // Advance from 0 -> t_start in isolation; keep survivors!
-            // Exact early-2-body merger density dP/dt ~ t^(-34/37) (independent of j shape at fixed t_gw),
-            // normalized so that int_{t_start}^{t_end} dP/dt dt matches the exact early-2-body rate fraction.
             double w_k = std::pow(tgw_i / T0_SI, 3.0 / 37.0) * (lnt_max - lnt_min) / cfg.n_bin;
-            // Weight in j peaked near j_ch (matching Ali-Haimoud+2017 / Raidal+2019 P(j|a) ~ j/(j^2+j_ch^2)^(3/2)):
-            // With uniform draw in ln(j) on [ln(j_ch), 0], multiply by normalized density in ln(j):
-            double dj_pdf = std::pow(j0 / j_ch, -0.5);
-            // Simpler & exact: sample j from j_ch * (1 + tan(u))^... -> use power law P(j) = 2 j_ch^2 j / (j^2 + j_ch^2)^2
-            // (exact Holtsmark/Cauchy 2D form for early PBH torques!)
             double u_j = rng.uniform();
             double j_exact = j_ch * std::sqrt(u_j / std::max(1.0 - u_j, 1e-8));
             if (j_exact > 1.0) j_exact = 0.9999 * std::pow(rng.uniform(), 0.5);
-            a0 = std::pow((170.0 / 3.0) * (G_SI * G_SI * G_SI * m * m * m) * tgw_i / (std::pow(C_SI, 5.0) * std::pow(j_exact, 7.0)), 0.25);
-            // Re-advance from t=0 to t_start (pure GW)
+            double a0 = std::pow((170.0 / 3.0) * (G_SI * G_SI * G_SI * m * m * m) * tgw_i / (std::pow(C_SI, 5.0) * std::pow(j_exact, 7.0)), 0.25);
             double t_off = 0.0;
             if (advance_gw(a0, j_exact, m, t_start, t_off)) continue;
             init_pop.push_back({a0, j_exact, w_k});
-            w_sum_check += w_k;
         }
-        (void)w_sum_check;
     }
 
-    // Measure exact isolated rate R_iso_raw[s] (units: weight per initial surviving-at-t_start cohort)
     std::vector<double> iso_mer(ht.n_t, 0.0);
     double iso_wt_tot = 0.0;
-    {
-        for (const auto &bi : init_pop) {
-            iso_wt_tot += bi.w;
-            double a = bi.a, j = bi.j;
-            for (int s = 0; s < ht.n_t; ++s) {
-                double dt = ht.t_edges[s + 1] - ht.t_edges[s];
-                double t_off = 0.0;
-                if (advance_gw(a, j, m, dt, t_off)) {
-                    iso_mer[s] += bi.w;
-                    break;
-                }
+    for (const auto &bi : init_pop) {
+        iso_wt_tot += bi.w;
+        double a = bi.a, j = bi.j;
+        for (int s = 0; s < ht.n_t; ++s) {
+            double dt = ht.t_edges[s + 1] - ht.t_edges[s];
+            double t_off = 0.0;
+            if (advance_gw(a, j, m, dt, t_off)) {
+                iso_mer[s] += bi.w;
+                break;
             }
         }
     }
 
-    // Compute exact per-time normalization so isolated rate equals R_E2_ref(z) = 1.6e6 f^(53/37) (t/t0)^(-34/37) M^(-32/37) eta^(-34/37) S_E
-    // For dyn_mode==1 (aljaf_eq15_naive), we run at f_eff=1 and output rate normalized to f_pbh=1, f_bin=0.5!
     double f_int_eff = (cfg.dyn_mode == 1) ? 1.0 : (cfg.f_pbh * F_DM_FRAC);
-    // Track comoving merger rate ratio and absolute contribution across all halos & shells!
-    std::vector<double> halo_mer_rate(ht.n_t, 0.0);
-    std::vector<double> halo_ion_rate(ht.n_t, 0.0);
-    std::vector<double> halo_M_in_tot(ht.n_t, 0.0);
-    std::vector<double> halo_hard_mer(ht.n_t, 0.0);
-    std::vector<double> halo_soft_mer(ht.n_t, 0.0);
+    std::vector<double> halo_mer_rate(ht.n_t, 0.0), halo_ion_rate(ht.n_t, 0.0);
+    std::vector<double> halo_M_in_tot(ht.n_t, 0.0), halo_hard_mer(ht.n_t, 0.0), halo_soft_mer(ht.n_t, 0.0);
 
-    // Parallel over halo masses (max 2 threads!)
     int n_threads = (cfg.dyn_mode == 0) ? 1 : 2;
     std::vector<std::vector<double>> th_mer(n_threads, std::vector<double>(ht.n_t, 0.0));
     std::vector<std::vector<double>> th_ion(n_threads, std::vector<double>(ht.n_t, 0.0));
@@ -607,51 +675,40 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
     auto halo_worker = [&](int tid) {
         RNG rng(cfg.seed + 7777ULL + static_cast<uint64_t>(tid) * 999983ULL);
         for (int h = tid; h < ht.n_h; h += n_threads) {
-            double M_last_s[64] = {0.0};
             for (int i = 0; i < ht.n_sh; ++i) {
                 double M_sh_end = ht.shells[(h * ht.n_t + (ht.n_t - 1)) * ht.n_sh + i].M_shell_kg;
-                // Subsample binaries for this (halo, shell) for speed while preserving exact statistics
                 int n_sub = std::min(static_cast<int>(init_pop.size()), cfg.n_bin);
-                // Track each binary's entry time drawn from exact p_enter (2512.12227 Eq. 26-27)!
-                // Wait: compute shell entry fraction f_in(s) = M_sh(s) / M_sh_end (clamped monotonic).
                 std::vector<double> f_in(ht.n_t, 0.0);
                 double f_prev = 0.0;
                 for (int s = 0; s < ht.n_t; ++s) {
                     double fv = (M_sh_end > 0.0) ? std::clamp(ht.shells[(h * ht.n_t + s) * ht.n_sh + i].M_shell_kg / M_sh_end, f_prev, 1.0) : 0.0;
                     f_in[s] = fv;
                     f_prev = fv;
-                }
-                // Track total mass inside this (h, i) weighted by dn_w[h, s]
-                for (int s = 0; s < ht.n_t; ++s) {
                     th_Min[tid][s] += ht.dn_w[h * ht.n_t + s] * ht.shells[(h * ht.n_t + s) * ht.n_sh + i].M_shell_kg;
                 }
 
-                // Evolve each binary in the shell population: before entering, pure GW; after entering, halo physics!
                 double B_hh = std::sqrt(3.0) / 2.0;
                 double H_hh = 7.6 * B_hh;
-                // Compute per-step fraction merged inside shell divided by M_sh(s) -> then multiply by dn_w[h, s] * M_sh(s)!
                 std::vector<double> sh_mer(ht.n_t, 0.0), sh_ion(ht.n_t, 0.0);
                 std::vector<double> sh_hard(ht.n_t, 0.0), sh_soft(ht.n_t, 0.0);
                 std::vector<double> sh_wt_ent(ht.n_t, 0.0);
+
                 for (int k = 0; k < n_sub; ++k) {
                     const auto &bi = init_pop[k];
                     double a = bi.a, j = bi.j;
-                    // Draw uniform u_ent in [0, 1] -> enters shell at first step s where f_in[s] >= u_ent!
                     double u_ent = rng.uniform();
-                    bool inside = false;
-                    bool ejected = false;
+                    bool inside = false, ejected = false;
                     bool was_hard_act = false, was_soft_act = false;
                     bool alive = true;
+                    double haz_rem = rng.exp1();
                     for (int s = 0; s < ht.n_t; ++s) {
                         if (!inside && f_in[s] >= u_ent) inside = true;
-                        // Accumulate entered cohort weight (surviving + merged + ionized inside shell)
-                        // so sh_mer[s]/sh_wt_ent[s] is the exact merger fraction per unit DM mass in shell!
                         if (inside) sh_wt_ent[s] += bi.w;
                         if (!alive) continue;
                         double dt = ht.t_edges[s + 1] - ht.t_edges[s];
                         if (!inside) {
                             double t_off = 0.0;
-                            if (advance_gw(a, j, m, dt, t_off)) { alive = false; }
+                            if (advance_gw(a, j, m, dt, t_off)) alive = false;
                             continue;
                         }
                         const auto &sh = ht.shells[(h * ht.n_t + s) * ht.n_sh + i];
@@ -661,15 +718,12 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
                         double n_int = rho_int / m;
 
                         if (cfg.dyn_mode == 1 || cfg.dyn_mode == 2) {
-                            // Exact 2512.12227 orbit-averaged ODEs (Eqs. 6-9) & App. C ionization (Eqs. 22-24)!
                             if (a <= a_h) {
-                                // Hardening ODE (substepped 4x per dt for stability)
                                 int nsub = 4;
                                 double dts = dt / nsub;
                                 bool merged = false;
                                 for (int q = 0; q < nsub; ++q) {
                                     double da_h = -G_SI * H_hh * rho_int / v_d * a * a;
-                                    // Eccentricity growth K ~ 0.2 -> de/dt = +G H K rho/v * a => dj/dt = -(e/j) de/dt
                                     double e = std::sqrt(std::max(0.0, 1.0 - j * j));
                                     double K_ecc = 0.20;
                                     double de_h = G_SI * H_hh * K_ecc * rho_int / v_d * a;
@@ -686,7 +740,6 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
                                     alive = false;
                                 }
                             } else if (a > 1.81 * a_h) {
-                                // Soft regime: ionization check (App. C Eqs. 22-24) + softening ODEs
                                 double lam = std::max(1.2, 1.1 * a * v_d * v_d / (G_SI * m));
                                 double lnL = std::log(lam);
                                 double inv_tevap = 16.0 * std::sqrt(PI) * B_hh * rho_int * G_SI * a * lnL / (std::sqrt(3.0) * v_d);
@@ -708,7 +761,6 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
                                     }
                                 }
                             } else {
-                                // Intermediate regime: pure GW
                                 double t_off = 0.0;
                                 if (advance_gw(a, j, m, dt, t_off)) {
                                     sh_mer[s] += bi.w;
@@ -716,40 +768,59 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
                                 }
                             }
                         } else if (cfg.dyn_mode == 3) {
-                            // Continuous MC jump-diffusion with PC-012772 Suite-2 calibrated kernels!
-                            double t_off = 0.0;
-                            if (advance_gw(a, j, m, dt, t_off)) {
-                                sh_mer[s] += bi.w;
-                                if (was_hard_act) sh_hard[s] += bi.w;
-                                if (was_soft_act) sh_soft[s] += bi.w;
-                                alive = false;
-                            } else if (!ejected) {
-                                // Weak distant tidal diffusion (2D j_perp walk)
-                                if (cfg.c_tide > 0.0 && j < 0.999) {
-                                    double dj2_rate = cfg.c_tide * 0.5 * std::sqrt(2.0 * PI) * G_SI * rho_int * a / v_d
-                                                      * (1.0 + 2.0 * a * v_d * v_d / (3.0 * G_SI * m));
-                                    double var_s = dj2_rate * dt;
-                                    if (var_s > 1e-16) {
-                                        if (var_s > 0.2) {
-                                            double j_th = std::sqrt(std::max(1e-12, rng.uniform()));
-                                            double fr = 1.0 - std::exp(-var_s);
-                                            j = std::sqrt((1.0 - fr) * j * j + fr * j_th * j_th);
-                                        } else {
-                                            double sd = std::sqrt(0.5 * var_s);
-                                            j = std::min(1.0, std::max(1e-6, std::hypot(j + sd * rng.normal(), sd * rng.normal())));
-                                        }
+                            // Continuous-time adaptive event-driven + Strang-split Jacobi diffusion inside shell step dt
+                            double t_rem = dt;
+                            int sub_guard = 0;
+                            while (t_rem > 0.0 && alive && sub_guard < 4000) {
+                                ++sub_guard;
+                                if (ejected || rho_int <= 0.0) {
+                                    double t_off = 0.0;
+                                    if (advance_gw(a, j, m, t_rem, t_off)) {
+                                        sh_mer[s] += bi.w;
+                                        if (was_hard_act) sh_hard[s] += bi.w;
+                                        if (was_soft_act) sh_soft[s] += bi.w;
+                                        alive = false;
                                     }
+                                    t_rem = 0.0;
+                                    break;
                                 }
-                                // Strong encounter (r_p <= a)
                                 double tau_inv = 2.0 * std::sqrt(2.0 * PI) * n_int * v_d * a * a
                                                  * (1.0 + 3.0 * G_SI * m / (a * v_d * v_d));
-                                if (rng.uniform() < 1.0 - std::exp(-std::min(700.0, tau_inv * dt))) {
+                                double dt_enc = haz_rem / std::max(tau_inv, 1e-40);
+                                double u_geom = a * v_d * v_d / (3.0 * G_SI * m);
+                                double dj2_rate = (cfg.c_tide > 0.0)
+                                    ? (cfg.c_tide * 0.5 * std::sqrt(2.0 * PI) * G_SI * rho_int * a / v_d * tidal_f_geom(u_geom))
+                                    : 0.0;
+                                double sub_dt = std::min(t_rem, dt_enc);
+                                if (dj2_rate > 0.0) {
+                                    double tgw_circ = (3.0 / 170.0) * c5_G3m3 * a * a * a * a;
+                                    double j_lc = std::min(1.0, std::pow(1.0 / std::max(dj2_rate * tgw_circ, 1e-60), 0.2));
+                                    double j_sc = std::max(j, j_lc);
+                                    double dt_diff = std::min(0.03, 2.0 * cfg.eps_j * cfg.eps_j * j_sc * j_sc) / std::max(dj2_rate, 1e-40);
+                                    double dt_gw = std::max(0.2 * t_gw_peters(a, j, m), 0.2 * cfg.eps_j * cfg.eps_j * j_lc * j_lc / std::max(dj2_rate, 1e-40));
+                                    sub_dt = std::min({sub_dt, dt_diff, dt_gw});
+                                }
+                                bool do_enc = (sub_dt == dt_enc && sub_dt < t_rem);
+                                double var_half = 0.5 * dj2_rate * sub_dt;
+                                if (var_half > 1e-18) j = step_jacobi_disk(j, var_half, rng);
+                                double t_off = 0.0;
+                                if (advance_gw(a, j, m, sub_dt, t_off)) {
+                                    sh_mer[s] += bi.w;
+                                    if (was_hard_act) sh_hard[s] += bi.w;
+                                    if (was_soft_act) sh_soft[s] += bi.w;
+                                    alive = false;
+                                    break;
+                                }
+                                if (var_half > 1e-18) j = step_jacobi_disk(j, var_half, rng);
+                                t_rem -= sub_dt;
+                                if (do_enc) {
+                                    haz_rem = rng.exp1();
                                     if (a <= a_h) {
                                         double dE_rel = cfg.mean_dE * rng.exp1();
                                         double eps_abs = G_SI * m * m / (2.0 * a);
                                         double v_rec = (1.0 / 3.0) * std::sqrt(3.0 * eps_abs * dE_rel / m);
                                         a /= (1.0 + dE_rel);
-                                        j = std::min(1.0, std::max(1e-6, std::pow(std::max(1e-30, rng.uniform()), 1.0 / cfg.gamma_j)));
+                                        j = std::min(1.0, std::max(1e-9, std::pow(std::max(1e-30, rng.uniform()), 1.0 / cfg.gamma_j)));
                                         was_hard_act = true;
                                         if (v_rec > 2.0 * v_d) ejected = true;
                                     } else {
@@ -758,18 +829,20 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
                                         if (rng.uniform() < p_ion) {
                                             sh_ion[s] += bi.w;
                                             alive = false;
-                                        } else {
-                                            a *= (1.0 + 0.3 * rng.exp1());
-                                            j = std::pow(std::max(1e-12, rng.uniform()), 0.5);
-                                            was_soft_act = true;
+                                            break;
                                         }
+                                        a *= (1.0 + 0.3 * rng.exp1());
+                                        j = std::pow(std::max(1e-12, rng.uniform()), 0.5);
+                                        was_soft_act = true;
                                     }
+                                } else {
+                                    haz_rem -= tau_inv * sub_dt;
+                                    if (haz_rem < 0.0) haz_rem = 0.0;
                                 }
                             }
                         }
                     }
                 }
-                // Accumulate mass-weighted merger/ionization fractions into halo total
                 for (int s = 0; s < ht.n_t; ++s) {
                     double M_sh = ht.shells[(h * ht.n_t + s) * ht.n_sh + i].M_shell_kg;
                     double mass_wt = ht.dn_w[h * ht.n_t + s] * M_sh;
@@ -780,7 +853,6 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
                         th_soft[tid][s] += mass_wt * (sh_soft[s] / sh_wt_ent[s]);
                     }
                 }
-                (void)M_last_s;
             }
         }
     };
@@ -801,8 +873,6 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
         }
     }
 
-    // Write compact CSV: compares per-step processed-halo merger fraction vs isolated fraction!
-    // ratio_in_to_iso(s) = (halo_mer_rate[s] / halo_M_in_tot[s]) / (iso_mer[s] / iso_surv_w[s])
     std::ofstream out(cfg.out_path);
     out << "s,t_start_Gyr,t_mid_Gyr,t_end_Gyr,f_in_hmf,iso_frac_step,halo_frac_step,ratio_halo_to_iso,total_ratio_to_iso,ion_frac_step,hard_mer_share,soft_mer_share\n";
     double rho_m0_kg = OM_M * RHO_C0;
@@ -822,7 +892,6 @@ static void run_cosmo_halo(const CosmoCfg &cfg) {
             << f_in << "," << iso_f << "," << halo_f << "," << r_hi << "," << r_tot << ","
             << ion_f << "," << h_sh << "," << s_sh << "\n";
     }
-    (void)M_tot; (void)t_end;
 }
 
 int main(int argc, char **argv) {
@@ -856,7 +925,9 @@ int main(int argc, char **argv) {
             else if (k == "--t_start_yr") cfg.t_start_yr = nextd();
             else if (k == "--mode") cfg.mode = nexti();
             else if (k == "--n_bin") cfg.n_bin = nexti();
-            else if (k == "--n_steps") cfg.n_steps = nexti();
+            else if (k == "--eps_j") cfg.eps_j = nextd();
+            else if (k == "--legacy_fixed_steps") cfg.legacy_fixed_steps = nexti();
+            else if (k == "--n_steps") { /* kept for backward CLI compatibility; ignored unless --legacy_fixed_steps */ (void)nexti(); }
             else if (k == "--n_bins") n_bins = nexti();
             else if (k == "--seed") cfg.seed = static_cast<uint64_t>(std::stoull(argv[++i]));
             else if (k == "--out") out_path = argv[++i];
@@ -868,13 +939,15 @@ int main(int argc, char **argv) {
         double T_out = 0.0;
         auto r_sharp = run_stasenko_sharp(cfg, t_edges, T_out);
         std::vector<double> r_mc(n_bins, 0.0), r_se(n_bins, 0.0);
-        double frac_ej = 0.0, frac_ion = 0.0;
+        double frac_ej = 0.0, frac_ion = 0.0, avg_steps = 0.0;
         if (cfg.mode != 0) {
-            run_stasenko_mc(cfg, t_edges, r_mc, r_se, frac_ej, frac_ion);
+            run_stasenko_mc(cfg, t_edges, r_mc, r_se, frac_ej, frac_ion, avg_steps);
         }
         std::ofstream out(out_path);
         out << "# mode=" << cfg.mode << " m=" << cfg.m_msun << " delta=" << cfg.delta_pbh
             << " sigma=" << cfg.sigma_kms << " f=" << cfg.f_pbh << " rho_scale=" << cfg.rho_pbh_scale
+            << " eps_j=" << cfg.eps_j << " legacy_steps=" << cfg.legacy_fixed_steps
+            << " avg_steps=" << avg_steps
             << " frac_ej_merged=" << frac_ej << " frac_ion=" << frac_ion << "\n";
         out << "t_mid_yr,t_lo_yr,t_hi_yr,R_sharp,R_mc,R_mc_se\n";
         for (int i = 0; i < n_bins; ++i) {
@@ -902,6 +975,7 @@ int main(int argc, char **argv) {
             else if (k == "--gamma") cfg.gamma_j = nextd();
             else if (k == "--mean_dE") cfg.mean_dE = nextd();
             else if (k == "--c_tide") cfg.c_tide = nextd();
+            else if (k == "--eps_j") cfg.eps_j = nextd();
             else if (k == "--seed") cfg.seed = static_cast<uint64_t>(std::stoull(argv[++i]));
         }
         run_cosmo_halo(cfg);

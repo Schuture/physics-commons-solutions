@@ -1,6 +1,9 @@
 {
-  "mono_m1_f1_z0_pois_approx_Suite1_hier": 54565.22212415007,
-  "mono_m1_f1_z0_exact_expGamma_dth": 506644.79587562394,
+  "mono_m1_f1_z0_pois_approx_Suite1_hier": 74363.3686675618,
+  "mono_m1_f1_z0_pois_approx_Suite1_all": 84582.04713802291,
+  "mono_m1_f1_z0_exp1_exact_Emin_gam1": 78848.84881101384,
+  "mono_m1_f1_z0_exact_expGamma_dth": 373235.7412201593,
   "mono_m1_f1_z0_2404_eq84_K4_gam1": 149684.2105263158,
+  "mono_m1_f1_z0_Gamma_ydec": 2.5292201571182042,
   "mono_m1_f1_z0_f_crowd": 1.0
 }

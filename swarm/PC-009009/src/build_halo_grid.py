@@ -22,7 +22,6 @@ def write_halo_grid(
     t_end = float(cosmic_time_s(0.0))
     t_edges = np.linspace(t_start, t_end, n_t + 1)
     if z_start > 15.0:
-        # Log-spaced early times + linear late times for resolution at both z~30 and z~0!
         t_edges = np.geomspace(t_start, t_end, n_t + 1)
     t_mids = 0.5 * (t_edges[:-1] + t_edges[1:])
     z_mids = z_of_time_s(t_mids)
@@ -32,8 +31,6 @@ def write_halo_grid(
     dlnM = lnM[1] - lnM[0]
     wM = np.full(n_h, dlnM); wM[0] *= 0.5; wM[-1] *= 0.5
 
-    # Correa+2015 accretion history: M(z) = M0 * (1+z)^a * exp(b*z)
-    # Note: for minihalos below 1e4 Msun formed from isocurvature fluctuations, use flat/early collapse!
     with open(out_path, "w") as fp:
         fp.write(f"{n_t} {n_h} {n_sh}\n")
         fp.write(" ".join(f"{t:.8e}" for t in t_edges) + "\n")
@@ -46,8 +43,6 @@ def write_halo_grid(
                     M0, zs, f_pbh, m_pbh_Msun, xi_c=xi_c, alpha=alpha,
                     model=hmf_model, include_ad=True, include_iso=include_iso,
                 ))
-                # Evaluate NFW profile at the instantaneous mass M(z) along Correa+2015 history
-                # (for isocurvature minihalos M0 < 1e4, halo already collapsed early so M(z) ~ M0!)
                 if M0 >= 1e4:
                     M_z = M0 * ((1.0 + zs) ** a_c) * np.exp(b_c * zs)
                     M_z = float(np.clip(M_z, 1e-3 * M0, M0))
@@ -62,10 +57,10 @@ def write_halo_grid(
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--out_dir", default=os.path.join(os.path.dirname(__file__), "..", "..", "..", ".tmp", "pc009009"))
+    p.add_argument("--out_dir", default=os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".tmp_halo")))
     args = p.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
-    # 1. Standard adiabatic 1e4..1e15 Msun, z=12->0 (matches 2512.12227!)
+    # 1. Standard adiabatic 1e4..1e15 Msun, z=12->0 (matches 2512.12227)
     write_halo_grid(os.path.join(args.out_dir, "halo_ad_z12_PS.txt"), z_start=12.0, n_t=32, n_h=18, n_sh=10, M_min=1e4, M_max=1e15, hmf_model="PS", include_iso=False)
     write_halo_grid(os.path.join(args.out_dir, "halo_ad_z12_ST.txt"), z_start=12.0, n_t=32, n_h=18, n_sh=10, M_min=1e4, M_max=1e15, hmf_model="ST", include_iso=False)
     # Refined grid for convergence check (20 shells, 24 halos, 48 timesteps)
