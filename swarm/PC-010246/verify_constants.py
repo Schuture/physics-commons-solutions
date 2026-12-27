@@ -1,16 +1,11 @@
-"""Numerical sanity checks for exact constants and lemmas in solution.md (PC-010246).
+"""Supporting checks for PC-010246. Run with Python 3.8+ and NumPy, without -O.
 
-This script does NOT prove the theorem; it independently checks:
-1. All numerical inequalities in Lemma 2 (Holomorphic One-Step Reparametrization)
-   and Lemma 4 (Neutral block count).
-2. The quadtree distortion bound, bad-square distance bound, and bad-square count
-   on adversarial complex polynomial derivatives P' = (P1', P2') with clustered/multiple roots.
-3. The Siegel-disc Dirichlet sum and golden-mean Diophantine bound in Remark 8.
-4. The filtration inclusion on V^+ for a sample degree-6 composition of two
-   generalized Henon maps, and the smooth radial compactification rho(r).
-5. The exact Faà di Bruno combinatorial coefficient identity for r = 2..6.
+Test selected constants in Lemmas 2 and 4, sampled quadtree subdivisions,
+a filtration example, and the arithmetic and chart radii of Proposition C.
+The proof of the Euclidean separation after pullback is in Section 7.
 """
 import math
+from fractions import Fraction
 import numpy as np
 
 
@@ -39,32 +34,56 @@ def check_numerical_inequalities():
     pts = [(a, b) for a in range(-3, 4) for b in range(-3, 4) if a * a + b * b < 4]
     assert len(pts) == 9 and len(pts) <= 16
 
-    # Case 1 subdivision integer m = ceil(20 * x) for x > 0.1
+    # Large-image subdivision integer m = ceil(20 * x) for x > 0.1
     for x in np.linspace(0.10001, 100.0, 10000):
         m = math.ceil(20.0 * x)
         assert m >= 3 and m < 30.0 * x
         assert 0.02 <= (x / m) * 0.86 and (x / m) * 1.14 <= 0.1
 
-    # Neutral block bound: ell + 1 <= 2^ell for all ell >= 1
-    for ell in range(1, 60):
-        assert ell + 1 <= 2 ** ell
+    # Cauchy on h' and the relative Taylor error on a 1/16 grid.
+    # Worst case at fixed L is M=2^L. Bound lambda by the side length.
+    delta = Fraction(1, 16)
+    for L in range(1, 257):
+        r = 10 + L
+        M = 2**L
+        derivative = 2**r * math.factorial(r - 1) * M
+        taylor = derivative * delta**r * 2**(r-1) / math.factorial(r - 1)
+        relative = taylor / (delta / (2*M))
+        assert relative == Fraction(1, 65536) < Fraction(1, 20000)
 
-    # Faa di Bruno coefficient bounds for r = 2..15
-    for r in range(2, 16):
-        assert math.factorial(r - 1) * (2 ** r) + 1 <= math.factorial(r) * (2 ** r)
-        s_comb = sum(math.comb(r - 1, k - 1) / math.factorial(k) for k in range(2, r + 1))
-        assert s_comb <= 2 ** (r - 1)
+    # Count closed grid cells meeting the closed unit disc, including tangencies.
+    def gap(i):
+        return max(i, -i-1, 0)
 
+    cells = sum(gap(i)**2 + gap(j)**2 <= 16**2
+                for i in range(-17, 17) for j in range(-17, 17))
+    assert cells <= 34**2 and cells * delta**2 < 5
+    assert 1 + 2.9 * math.sqrt(2) / 32 < 1.13
+    assert 2 * 0.001 + 0.13 * 1.001 < 0.14
+    # Area sum for a leaf with m^2 subcells; squared radii use factors of 1/2.
+    for j in range(2, 13):
+        side = Fraction(1, 2**j)
+        for m in (1, 3, 7, 32, 127):
+            assert m**2 * (delta**2 / 2) * ((side/m)**2 / 2) == delta**2 * side**2 / 4
+
+    # Lemma 4. A red descendant requires |alpha'|^2 > exp(-m Theta)/400.
+    assert (Fraction(1, 100) / Fraction(1, 5))**2 == Fraction(1, 400)
+    # Check the grouping by last red depth, using z=exp(Theta).
+    for B in (1, 2, 5, 17, 1000):
+        for z in (Fraction(101, 100), Fraction(2), Fraction(10)):
+            total = 1
+            for ell in range(1, 60):
+                total = B * total + 400 * (5*z)**ell
+                assert ell + 1 <= 2**ell
+                assert total <= 400 * (ell+1) * (5*B*z)**ell <= 400 * (16*B*z)**ell
     # Quadtree scale count J_max - 1 <= 10 + 2 * log2(M) for all M >= 2
     for m_exp in np.linspace(1.0, 100.0, 1000):
         m_val = 2.0 ** m_exp
         j_max = math.ceil(math.log2(1000.0 * m_val * m_val))
         assert j_max - 1 <= 10.0 + 2.0 * m_exp
 
-    # Exact grid + quadtree leaf area sum: 0.5 * delta^2 * 0.5 * 4 = delta^2, sum < 5
-    # Exact Jacobian cocycle distortion: (2 * 2)^m = 4^m, squared = 16^m, times 5^m = 80^m, times 2^m = 160^m
-    assert 5 * 16 == 80 and 80 * 2 == 160
-    print("[PASS] All numerical, combinatorial, and distortion inequalities verified.")
+    print(f"[PASS] Lemmas 2 and 4: {cells} grid cells; Taylor bound {relative} "
+          "(L=1..256); sampled area and neutral-block bounds.")
 
 
 def check_quadtree_adversarial():
@@ -73,7 +92,9 @@ def check_quadtree_adversarial():
     max_bad_ratio = 0.0
     cases = []
 
-    # Include explicit multiple-root case (r=5: deg P'=3) and constant case (r=2)
+    # In this test r is the actual degree of the derivative pair plus 2.
+    # This tests the root count with the smallest permissible degree bound.
+    # Include a multiple-root case and a constant case.
     cases.append((2, [], lambda w: np.full_like(w, 1.0 + 0.5j, dtype=complex),
                   lambda w: np.full_like(w, 0.2 - 0.3j, dtype=complex)))
     r_mult = 5
@@ -96,48 +117,106 @@ def check_quadtree_adversarial():
                       lambda w, p=p1: np.polyval(p, w),
                       lambda w, p=p2: np.polyval(p, w)))
 
+    # Breadth first, grouping the squares of each side length. The sampled
+    # test cannot certify goodness everywhere. Stop at the original 1/32 cutoff.
+    axis = -1.0 + (np.arange(8) + 0.5) / 4
+    initial = (axis[:, None] + 1j * axis[None, :]).ravel()
+    grid = np.linspace(-1.5, 1.5, 5)
+    offsets = (grid[:, None] + 1j * grid[None, :]).ravel()
+    quarters = np.array([-1-1j, -1+1j, 1-1j, 1+1j]) / 4
+
     for r, roots, p1p, p2p in cases:
         def vec_pp(w, a=p1p, b=p2p):
             return np.stack([a(w), b(w)], axis=-1)
 
-        stack = [(-1.0 + (i + 0.5) * 0.25 + 1j * (-1.0 + (j + 0.5) * 0.25), 0.25)
-                 for i in range(8) for j in range(8)]
-        leaves = []
-        bad_by_scale = {}
-        while stack:
-            c, ell = stack.pop()
-            u = np.linspace(-1.5 * ell, 1.5 * ell, 5)
-            uu, vv = np.meshgrid(u, u)
-            pts3 = c + uu + 1j * vv
-            vc = vec_pp(c)
-            nc = float(np.linalg.norm(vc))
-            if nc == 0.0:
-                devs = np.array([1.0])
-            else:
-                devs = np.linalg.norm(vec_pp(pts3) - vc, axis=-1) / nc
-            if float(np.max(devs)) <= 0.13 or ell <= 0.03125:
-                leaves.append((c, ell))
-            else:
-                if roots:
-                    d_min = min(float(np.min(np.abs(pts3 - z))) for z in roots)
-                    assert d_min < 20.0 * r * ell, f"d_min={d_min} >= {20*r*ell}"
-                bad_by_scale[ell] = bad_by_scale.get(ell, 0) + 1
-                h = ell / 2.0
-                for si in (-0.5, 0.5):
-                    for sj in (-0.5, 0.5):
-                        stack.append((c + si * h + 1j * sj * h, h))
+        centers, ell = initial, 0.25
+        leaves, area = 0, 0.0
+        while centers.size:
+            if ell <= 1 / 32:
+                leaves += centers.size
+                area += centers.size * ell**2
+                break
 
-        area_sum = sum(ell * ell for _, ell in leaves)
-        assert abs(area_sum - 4.0) < 1e-12
-        max_leaves = max(max_leaves, len(leaves))
-        for _, cnt in bad_by_scale.items():
-            if roots:
-                bound = 2.0 * math.pi * (r - 2) * (20 * r + 3) ** 2
-                max_bad_ratio = max(max_bad_ratio, cnt / bound)
-                assert cnt <= bound
+            pts = centers[:, None] + ell * offsets
+            vc = vec_pp(centers)
+            norms = np.linalg.norm(vc, axis=-1)
+            variation = np.linalg.norm(vec_pp(pts) - vc[:, None, :], axis=-1)
+            bad = (norms == 0) | (variation.max(axis=1) > 0.13 * norms)
+            count = int(bad.sum())
+            leaves += centers.size - count
+            area += (centers.size - count) * ell**2
+            if not count:
+                break
+
+            assert roots, "A nonzero constant derivative should pass the variation test"
+            # Distances to the entire expanded square 3Q, not just sample points.
+            v = centers[bad, None] - np.asarray(roots)[None, :]
+            dx = np.maximum(np.abs(v.real) - 1.5 * ell, 0)
+            dy = np.maximum(np.abs(v.imag) - 1.5 * ell, 0)
+            d_min = np.hypot(dx, dy).min(axis=1)
+            assert np.all(d_min < 20.0 * r * ell)
+            bound = 2.0 * math.pi * (r - 2) * (20 * r + 3) ** 2
+            max_bad_ratio = max(max_bad_ratio, count / bound)
+            assert count <= bound
+            centers = (centers[bad, None] + ell * quarters).ravel()
+            ell /= 2
+
+        assert area == 4.0  # all square areas are exact dyadic rationals
+        max_leaves = max(max_leaves, leaves)
 
     print(f"[PASS] All {len(cases)} adversarial quadtree cases passed "
           f"(max_leaves={max_leaves}, max bad/bound={max_bad_ratio:.6f}).")
+
+
+def check_proposition_c():
+    # In the bidisc, the distance from (s exp(i theta), 0) to the boundary
+    # is the minimum of r-s and r. Equality is attained along a radius.
+    # Divide lengths by r. H need not preserve these distances.
+    def chart_gap(s):
+        assert 0 <= s <= 1
+        return min(1 - s, 1)
+
+    old, new = chart_gap(Fraction(1)), chart_gap(Fraction(1, 2))
+    assert old == 0 and new == Fraction(1, 2)
+    # Non-isometric linear charts H(z,w)=(cz*z,cw*w), r=1.
+    for cz, cw in ((1, 1), (2, 1), (1, 5), (Fraction(1, 2), Fraction(1, 4))):
+        eta = min(new/cz, Fraction(1)/cw)
+        assert eta >= new / max(cz, cw)
+    print(f"[PASS] Chart gap / r: radius r -> {old}, radius r/2 -> {new}.")
+
+    # Integer arithmetic in Z[alpha] with alpha^2 = 1 - alpha.
+    # The pair (u,v) represents u + v*alpha.
+    def product(x, y):
+        u, v = x
+        s, t = y
+        return u*s + v*t, u*t + v*s - v*t
+
+    for q in range(1, 5000):
+        # floor(q*alpha+1/2) using the integer part of q*sqrt(5)
+        p = (math.isqrt(5*q*q) - q + 1) // 2
+        norm = p*p + p*q - q*q
+        assert product((p, -q), (p+q, q)) == (norm, 0)
+        assert abs(norm) >= 1
+        # 0 < p+q+q*alpha < 3q iff 0 < 2p+q+q*sqrt(5) < 6q.
+        assert p >= 0 and 5*q-2*p > 0 and (5*q-2*p)**2 > 5*q*q
+
+    # For k >= 5, use phi > 8/5 and enclose the Binet correction by (5/8)^12.
+    root_lo, root_hi = Fraction(2236, 1000), Fraction(2237, 1000)
+    assert root_lo**2 < 5 < root_hi**2 and (1 + root_lo) / 2 > Fraction(8, 5)
+    err = Fraction(5, 8)**12
+    assert (1 - err) / root_hi > Fraction(445, 1000)
+    assert (1 + err) / root_lo < Fraction(450, 1000)
+
+    # sin(9*pi/20) = cos(pi/20) >= 1 - (pi/20)^2/2 and pi < 22/7.
+    pi_hi = Fraction(22, 7)
+    amp_lo = (1 - (pi_hi / 20)**2 / 2) / (9 * pi_hi / 20)
+    assert amp_lo > Fraction(69, 100)
+
+    # Uniform coefficient left after the earlier and later frequencies.
+    lower = Fraction(69, 200) - Fraction(3, 38) - Fraction(1, 19)
+    assert lower > Fraction(1, 5)
+    print(f"[PASS] Golden-mean factorization and bound for 1 <= q <= 4999; "
+          f"lacunary lower coefficient {lower} > 1/5.")
 
 
 def check_filtration_and_siegel():
@@ -164,8 +243,10 @@ def check_filtration_and_siegel():
     # Golden mean Dirichlet factor and Diophantine constant
     alpha = (math.sqrt(5.0) - 1.0) / 2.0
     min_c = min(n * abs(np.exp(2j * math.pi * n * alpha) - 1.0) for n in range(1, 5000))
+    assert min_c >= 4.0 / 3.0
     dirichlet_lim = math.sqrt(5.0) * math.sin(math.pi / math.sqrt(5.0)) / math.pi
     assert dirichlet_lim > 0.70
+    assert math.sin(0.45 * math.pi) / (0.45 * math.pi) > 0.69
 
     # Check Fibonacci convergents q_k approach dirichlet_lim
     a_prev, a_curr = 1, 1
@@ -174,14 +255,20 @@ def check_filtration_and_siegel():
         a_prev, a_curr = a_curr, a_prev + a_curr
         q = a_curr
         amp = abs(np.sin(math.pi * q * q * alpha) / np.sin(math.pi * q * alpha)) / q
+        if q >= 8:
+            assert 0.445 < q * abs(q * alpha - round(q * alpha)) < 0.450
+            assert amp > 0.69
         ratios.append(amp)
     assert abs(ratios[-1] - dirichlet_lim) < 1e-4
 
-    print(f"[PASS] Composition k=2 filtration verified; golden-mean min n|e^(2pi i n alpha)-1|={min_c:.5f}, "
+    print(f"[PASS] Sample k=2 filtration; min n|e^(2pi i n alpha)-1| (1..4999)={min_c:.5f}, "
           f"Dirichlet limit={dirichlet_lim:.5f} (last convergent={ratios[-1]:.5f}).")
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Please enable assertions by running Python without -O.")
+    check_proposition_c()
     check_numerical_inequalities()
     check_quadtree_adversarial()
     check_filtration_and_siegel()

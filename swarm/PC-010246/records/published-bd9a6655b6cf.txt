@@ -1,0 +1,32 @@
+Original published excerpts for PC-010246
+Source revision bd9a6655b6cf9950e1d1d3ad79672a7fe2e561ba
+
+[1] result.json, lines 7-21, search list
+  "searches": [
+    "\"complex Hénon\" \"large deviation\" OR \"large deviations\" OR \"pressure\" analytic",
+    "\"complex Hénon\" \"strong positive recurrence\" OR \"SPR\" OR \"entropic continuity\"",
+    "\"complex Hénon\" \"equilibrium state\" OR \"equilibrium states\" 2025 OR 2026",
+    "Bianchi Dinh \"Hénon\" 2025 OR 2026 arXiv",
+    "\"Hénon\" \"thermodynamic formalism\" 2025 OR 2026 arXiv",
+    "\"Buzzi\" \"Crovisier\" \"Sarig\" \"Hénon\" OR \"complex\" 2025 OR 2026",
+    "\"Burguet\" \"Liao\" \"Tong\" 2026 arXiv",
+    "\"Luo\" \"Yang\" \"strong positive recurrence\" 2026 arXiv",
+    "\"de Thélin\" \"Dinh\" \"Kaufmann\" 2026 arXiv",
+    "\"Bianchi\" \"He\" \"2606.29363\" OR \"thermodynamic path metric\"",
+    "\"Vergamini\" \"Wu\" \"2407.15418\"",
+    "\"Berger\" \"Hénon\" \"strongly regular\" \"large deviation\"",
+    "\"complex Hénon\" \"Siegel\" \"linearization\" \"coboundary\" \"large deviation\""
+  ],
+
+[2] solution.md, lines 742-752, recorded command and output
+Reproduction command:
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-010246/verify_constants.py
+```
+
+Observed output:
+```text
+[PASS] All numerical, combinatorial, and distortion inequalities verified.
+[PASS] All 12 adversarial quadtree cases passed (max_leaves=4096, max bad/bound=0.032120).
+[PASS] Composition k=2 filtration verified; golden-mean min n|e^(2pi i n alpha)-1|=1.86406, Dirichlet limit=0.70200 (last convergent=0.70200).
+```

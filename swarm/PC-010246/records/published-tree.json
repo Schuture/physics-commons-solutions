@@ -1,0 +1,36 @@
+{
+  "repository": "Schuture/physics-commons-solutions",
+  "commit": "bd9a6655b6cf9950e1d1d3ad79672a7fe2e561ba",
+  "directory": "swarm/PC-010246",
+  "tree": "960caee75ff27e129cb3d1575b89b426735dc500",
+  "entries": [
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eabbf6799b360e93db2a910eb32ed26a07caecd8",
+      "size": 1341
+    },
+    {
+      "path": "result.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6025c03366a4dca72fe61b66f358c362b15d70e",
+      "size": 7073
+    },
+    {
+      "path": "solution.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3c9ada408ff231e75bac4500814acf4f5c705ab3",
+      "size": 106582
+    },
+    {
+      "path": "verify_constants.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "393b2e41a2a435921332d6f902ffbca13ff33e11",
+      "size": 7927
+    }
+  ]
+}

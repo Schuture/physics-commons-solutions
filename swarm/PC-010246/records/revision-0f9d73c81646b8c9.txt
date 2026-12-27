@@ -1,0 +1,494 @@
+[2026-12-27T00:34:54Z]
+$ python3 - <<'PY'
+from pathlib import Path
+s=Path('submission/solution.md').read_text()
+lemma=s[s.index('### Lemma 2'):s.index('### Lemma 3')]
+for line in lemma.splitlines():
+    if 's_0' in line and ('h\'' in line or 'h^{(r)}' in line or 'tau^{(r)}' in line or 'tau\'' in line):
+        print(line)
+PY
+\tfrac{1}{2}\mathfrak{M}(g)^{-1} s_0 \le \|h'(z)\| \le 2\mathfrak{M}(g) s_0.
+\|h^{(r)}(z)\| \le r!\, 2^r \mathfrak{M}(g) s_0 \qquad (z \in \mathbb{D}(0, 1.5)).
+Thus $\tau(w) := h(c_S + \lambda_S w)$ is holomorphic on $\mathbb{D}(0,2)$, satisfies $\|\tau^{(r)}(w)\| \le \lambda_S^r r! 2^r \mathfrak{M}(g) s_0$, and has $m_\tau := \inf_{\mathbb{D}(0,2)}\|\tau'\| \ge \frac{1}{2}\lambda_S \mathfrak{M}(g)^{-1} s_0$ and $\sup_{\mathbb{D}(0,2)}\|\tau'\| \le 4\mathfrak{M}(g)^2 m_\tau$.
+\|\tau'(w) - P'(w)\| \le \frac{|w|^{r-1}}{(r-1)!}\sup_{\mathbb{D}(0,2)}\|\tau^{(r)}\| \le r\, 2^{2r-1} \lambda_S^r \mathfrak{M}(g) s_0.
+[exit 0]
+
+[2026-12-27T00:34:54Z]
+$ python3 - <<'PY'
+# The regular disc stays in U_p on |z| < 2, so sup |h'| <= 2 M s0 there.
+# On |z| < 3/2 Cauchy uses a circle of radius 1/2 for h', of order r-1.
+# Compare this to the derivative bound used for Step 2.
+from math import factorial
+from fractions import Fraction as F
+print("r    Cauchy/old    relative Taylor coefficient after dividing by M^2 delta^(r-1)")
+for r in (2,3,4,5,8,16,32,64):
+    cauchy = 2 * factorial(r-1) * 2**(r-1)
+    old = factorial(r) * 2**r
+    # Taylor for tau' on the disc of radius 2. m_tau >= lambda*s0/(2M).
+    coefficient = F(2 * 2**(r-1) * cauchy, factorial(r-1))
+    print(r,F(cauchy,old),coefficient)
+    assert coefficient == 4**r
+    assert cauchy <= old
+PY
+r    Cauchy/old    relative Taylor coefficient after dividing by M^2 delta^(r-1)
+2 1/2 16
+3 1/3 64
+4 1/4 256
+5 1/5 1024
+8 1/8 65536
+16 1/16 4294967296
+32 1/32 18446744073709551616
+64 1/64 340282366920938463463374607431768211456
+[exit 0]
+
+[2026-12-27T00:35:13Z]
+$ python3 - <<'PY'
+# Theorem A only requires log(16 B)/p to be arbitrarily small.
+# Can the grid be fixed while the Taylor degree increases with log M?
+# Write delta=1/16, L=ceil(log2 M), r=L+k. Worst case is M=2^L.
+from fractions import Fraction as F
+def remainder(L, k):
+    r = L + k
+    return F(4**r * 2**(2*L),16**(r-1))
+print('k    bound     <= 1/20000')
+for k in range(6,12):
+    b=remainder(1,k)
+    assert all(remainder(L,k)==b for L in (2,5,32,256,1024))
+    print(k,b,b<=F(1,20000))
+# The grid has at most 34^2 cells. Exact ceiling bound for the leaf count
+# by 64+6*pi*(r-2)*(20r+3)^2*(10+2L) per cell. Take pi < 22/7.
+from math import log
+print('M = 2^p    r    log(16 B)/p')
+for p in (1,10,100,1000,10000,100000):
+    r = 10+p
+    B = 34**2 * (64 + 6*F(22,7)*(r-2)*(20*r+3)**2*(10+2*p))
+    print(p,r,round(log(16*B)/p,8))
+PY
+k    bound     <= 1/20000
+6 1/256 False
+7 1/1024 False
+8 1/4096 False
+9 1/16384 False
+10 1/65536 True
+11 1/262144 True
+M = 2^p    r    log(16 B)/p
+1 11 28.25867695
+10 20 3.10516438
+100 110 0.38186591
+1000 1010 0.04711099
+10000 10010 0.00562915
+100000 100010 0.00065499
+[exit 0]
+
+[2026-12-27T00:35:45Z]
+$ python3 - <<'PY'
+from pathlib import Path
+p=Path('submission/solution.md')
+s=p.read_text()
+def span(a,b,v):
+    global s
+    i=s.index(a)
+    j=s.index(b,i+len(a))
+    s=s[:i]+v+s[j:]
+def change(a,b):
+    global s
+    assert a in s,a
+    s=s.replace(a,b)
+change(r'Fix an integer $r \ge 2$ and an integer $p \ge 1$.',r'Fix an integer $p \ge 1$.')
+span(r'\mathfrak{M}(g) :=', 'The open set',r'''\mathfrak{M}(g) := \mathfrak{M}_0^p .
+$$
+''')
+span(r'\varepsilon_* < \operatorname{dist}', 'Here $',r'''\varepsilon_* < \operatorname{dist}(K, \mathbb{C}^2 \setminus U_p).
+$$
+''')
+span(r'There exists a constant $C_r^{\mathrm{hol}}',r'for every $\varepsilon',r'''Put $L_g=\lceil\log_2\mathfrak M(g)\rceil$ and $r=10+L_g$. We use the bound
+$$
+ B(g)=34^2\left[64+6\pi(r-2)(20r+3)^2(10+2L_g)\right].
+$$
+In particular $\log(16B(f^{\pm p}))/p\to0$ as $p\to\infty$ for fixed $f$, since $L_g=\lceil p\log_2\mathfrak M_0\rceil$ and $B(g)$ is polynomial in $L_g$. The key point is that holomorphy lets us fix the grid size and increase the Taylor order with $p$.
+
+For every $\varepsilon''')
+span('*Step 1: Derivative','Let $\\mathcal{G}$',r'''**Step 1. Cauchy estimate for the composed map.**
+Throughout $\mathbb D(0,2)$, the bounds on $Dg$ and its inverse at the image give
+$$
+ \tfrac12\mathfrak M(g)^{-1}s_0\le\|h'(z)\|
+ =\|Dg_{\sigma(z)}\sigma'(z)\|\le 2\mathfrak M(g)s_0.
+$$
+For $|z|<1.5$ the circle of radius $1/2$ about $z$ lies in $\mathbb D(0,2)$. Applying Cauchy's formula to $h'$ on this circle gives
+$$
+ \|h^{(r)}(z)\|\le (r-1)!\,2^{r-1}\sup_{|u-z|=1/2}\|h'(u)\|
+ \le (r-1)!\,2^r\mathfrak M(g)s_0 .
+$$
+In particular the estimate requires only first derivative bounds on $g$ and $g^{-1}$.
+
+**Step 2. A fixed grid and polynomial approximation.**
+Set $\delta=1/16$. ''')
+change(r'\#\mathcal{G} < 20 c_r^{-2} \mathfrak{M}(g)^{\frac{4}{r-1}}.',r'\#\mathcal{G} \le (2/\delta+2)^2=34^2.')
+change(r'\lambda_S^r r! 2^r',r'\lambda_S^r (r-1)! 2^r')
+change(r'\le r\, 2^{2r-1} \lambda_S^r',r'\le 2^{2r-1} \lambda_S^r')
+span(r'\le r\, 4^r \lambda_S',r'Consequently,',r'''\le 4^r \delta^{r-1}\mathfrak{M}(g)^2
+\le 4^{2-r+L_g}=4^{-8}=\frac{1}{65536}<\frac{1}{20000}<10^{-3}=:\eta_0.
+$$
+''')
+change(r"If $r = 2$, $P'$ is constant, so every initial square is good and $\#\mathcal{L}(S) = 64$. Assume $r \ge 3$. ", "")
+change(r'Since $\deg P_i',r"If $Z=\varnothing$ then $P'$ is constant and there are no bad squares. Otherwise, since $\deg P_i")
+span(r'\le C_0 r^3',r'Notice also',r'''\le \frac{B(g)}{34^2}.
+  $$
+  ''')
+span(r'\le 20 c_r^{-2}',r'- **(H4):**',r'''\le 34^2\cdot B(g)/34^2=B(g)$.
+''')
+change(r'Fix $r \ge 2$, $p \ge 1$, $g = f^{\pm p}$',r'Fix $p \ge 1$, $g = f^{\pm p}$')
+span(r'3. Choose an integer $r \ge 2$',r'Put $g := f^p$',r'''3. By Lemma 2, choose an integer $p\ge1$ so large that, for $D=16B(f^p)$,
+   $$
+   \frac{\log D}{p}<\frac{t\delta}{6}.
+   $$
+
+''')
+change('B_r(g)','B(g)')
+change(r'for $(r, p, g)$',r'for $(p,g)$')
+assert not any(k in s for k in ['M_{r,g}', 'B_r(', 'C_r^', 'c_r^', 'Faà'])
+p.write_text(s)
+print('Updated Lemma 2, Lemma 4 and the choice of p in Section 5.')
+PY
+Updated Lemma 2, Lemma 4 and the choice of p in Section 5.
+[exit 0]
+
+[2026-12-27T00:36:00Z]
+$ python3 - <<'PY'
+from pathlib import Path
+p=Path('submission/solution.md')
+s=p.read_text().replace(r'For every $\varepsilonfor every ', 'For every ')
+s=s.replace(r'*Step 3: Quadtree stopping on $[-1,1]^2$.*',r'**Step 3. Quadtree stopping on $[-1,1]^2$.**')
+s=s.replace(r'*Step 4: Distortion on good leaves and subdivision into $\varepsilon$-regular children.*',r'**Step 4. Distortion on good leaves and subdivision into $\varepsilon$-regular children.**')
+s=s.replace('*Step 5: Verification of (H1)–(H5).*','**Step 5. Verification of (H1)–(H5).**')
+s=s.replace(r'$\mathbb{R}$; on $(-c_0, c_0)$',r'$\mathbb{R}$ in the extended sense, with $c(s)=+\infty$ for $|s|>M_g:=\sup_{X_\phi}|\tilde g|$ by boundedness of the averages. On $(-c_0, c_0)$')
+s=s.replace(r'$\widehat\mu_1^{(p)} = (\widehat\mu_1^{(p)})^u$',r'$\widehat\mu_1^{(p)} = (\mu_1^{(p)})^u$').replace(r'(\widehat\mu_1^{(p)})^u',r'(\mu_1^{(p)})^u')
+s=s.replace(r'\mu^{(p)} - \beta\mu_1^{(p)}$. Then',r'\mu^{(p)} - \beta\mu_1^{(p)}$. Here and below a zero-weight term denotes the zero measure or zero entropy contribution, even when the normalized measure is undefined. Then')
+s=s.replace(r'y \sim x_j \sim p$',r'y \sim x_j \sim q_0$')
+p.write_text(s)
+print('Checked shifts of notation in Sections 1, 3, 5 and 6.')
+PY
+Checked shifts of notation in Sections 1, 3, 5 and 6.
+[exit 0]
+
+[2026-12-27T00:37:05Z]
+$ set -e
+python3 - <<'PY'
+from pathlib import Path
+p=Path('submission/verify_constants.py')
+s=p.read_text()
+i=s.index("    # Neutral block bound")
+j=s.index("    # Quadtree scale count",i)
+s=s[:i]+'''    # Cauchy on h' and the relative Taylor error on a 1/16 grid.
+    # Worst case at fixed L is M=2^L. Bound lambda by the side length.
+    delta = Fraction(1, 16)
+    for L in range(1, 257):
+        r = 10 + L
+        M = 2**L
+        derivative = 2**r * math.factorial(r - 1) * M
+        taylor = derivative * delta**r * 2**(r-1) / math.factorial(r - 1)
+        relative = taylor / (delta / (2*M))
+        assert relative == Fraction(1, 65536) < Fraction(1, 20000)
+
+    # Count closed grid cells meeting the closed unit disc, including tangencies.
+    def gap(i):
+        return max(i, -i-1, 0)
+
+    cells = sum(gap(i)**2 + gap(j)**2 <= 16**2
+                for i in range(-17, 17) for j in range(-17, 17))
+    assert cells <= 34**2 and cells * delta**2 < 5
+    assert 1 + 2.9 * math.sqrt(2) / 32 < 1.13
+    assert 2 * 0.001 + 0.13 * 1.001 < 0.14
+    # Area sum for a leaf with m^2 subcells; squared radii use factors of 1/2.
+    for j in range(2, 13):
+        side = Fraction(1, 2**j)
+        for m in (1, 3, 7, 32, 127):
+            assert m**2 * (delta**2 / 2) * ((side/m)**2 / 2) == delta**2 * side**2 / 4
+
+    # Lemma 4. A red descendant requires |alpha'|^2 > exp(-m Theta)/400.
+    assert (Fraction(1, 100) / Fraction(1, 5))**2 == Fraction(1, 400)
+    # Check the grouping by last red depth, using z=exp(Theta).
+    for B in (1, 2, 5, 17, 1000):
+        for z in (Fraction(101, 100), Fraction(2), Fraction(10)):
+            total = 1
+            for ell in range(1, 60):
+                total = B * total + 400 * (5*z)**ell
+                assert ell + 1 <= 2**ell
+                assert total <= 400 * (ell+1) * (5*B*z)**ell <= 400 * (16*B*z)**ell
+'''+s[j:]
+i=s.index('    # Exact grid + quadtree')
+j=s.index('def check_quadtree',i)
+s=s[:i]+'''    print(f"[PASS] Lemmas 2 and 4: {cells} grid cells; Taylor bound {relative} "
+          "(L=1..256); sampled area and neutral-block bounds.")
+
+\n'''+s[j:]
+s=s.replace('    # Include explicit multiple-root case (r=5: deg P\'=3) and constant case (r=2)',"""    # In this test r is the actual degree of the derivative pair plus 2.
+    # This tests the root count with the smallest permissible degree bound.
+    # Include a multiple-root case and a constant case.""")
+p.write_text(s)
+PY
+cd submission
+python3 verify_constants.py
+[PASS] Chart gap / r: radius r -> 0, radius r/2 -> 1/2.
+[PASS] Golden-mean factorization and bound for 1 <= q <= 4999; lacunary lower coefficient 811/3800 > 1/5.
+[PASS] Lemmas 2 and 4: 864 grid cells; Taylor bound 1/65536 (L=1..256); sampled area and neutral-block bounds.
+[PASS] All 12 adversarial quadtree cases passed (max_leaves=4096, max bad/bound=0.032120).
+[PASS] Sample k=2 filtration; min n|e^(2pi i n alpha)-1| (1..4999)=1.86406, Dirichlet limit=0.70200 (last convergent=0.70200).
+[exit 0]
+
+[2026-12-27T00:39:02Z]
+$ python3 - <<'PY'
+from pathlib import Path
+import re
+for file, expressions in [
+    ("2501.07455v1", ("Theorem G.", "Proposition 2.8.", "Lemma 2.18.", "Proposition 2.21.", "Remark 3.5.", "Proposition 7.13.", "Definition 8.5.", "Theorem 10.5.", "Addendum 10.7.", "Theorem 11.13.", "Theorem 11.15.", "11.15. Equilibrium States", "Lemma 12.1.", "Proof of Theorem 11.19.", "Lemma B.15.", "Theorem B.18.")),
+    ("0710.3650v3", ("Definition 1.1.", "Remark 1.4.", "Theorem 1.6.")),
+]:
+    text=Path(".tmp/sources",file+".txt").read_text()
+    print("arXiv",file)
+    for expr in expressions:
+        found=re.search(r"^\s*("+re.escape(expr)+r")",text,re.M)
+        if found:
+            print(expr, "PDF page", 1+text.count("\f",0,found.start(1)))
+        else:
+            print(expr, "no exact match at start of line")
+PY
+arXiv 2501.07455v1
+Theorem G. PDF page 9
+Proposition 2.8. PDF page 14
+Lemma 2.18. PDF page 17
+Proposition 2.21. PDF page 19
+Remark 3.5. PDF page 21
+Proposition 7.13. PDF page 41
+Definition 8.5. PDF page 43
+Theorem 10.5. PDF page 54
+Addendum 10.7. PDF page 55
+Theorem 11.13. PDF page 58
+Theorem 11.15. PDF page 59
+11.15. Equilibrium States PDF page 65
+Lemma 12.1. PDF page 66
+Proof of Theorem 11.19. PDF page 70
+Lemma B.15. no exact match at start of line
+Theorem B.18. PDF page 89
+arXiv 0710.3650v3
+Definition 1.1. PDF page 2
+Remark 1.4. PDF page 2
+Theorem 1.6. PDF page 2
+[exit 0]
+
+[2026-12-27T00:39:30Z]
+$ python3 - <<'PY'
+from pathlib import Path
+src=Path('.tmp/sources/2501.07455v1.txt').read_text()
+for start in ('Theorem G.', 'B.6. Large Deviations. Let', 'Lemma B.15. For any', 'Theorem B.18. Let'):
+    i=src.index(start)
+    print(start,'PDF page',1+src.count('\f',0,i))
+    block=' '.join(src[i:i+1100].split())
+    print('Shift itself required to be SPR in this opening?', 'irreducible SPR Markov shift' in block)
+    if start=='Theorem G.':
+        print('ASIP named?', 'almost sure invariance principle' in block)
+PY
+Theorem G. PDF page 9
+Shift itself required to be SPR in this opening? False
+ASIP named? True
+B.6. Large Deviations. Let PDF page 87
+Shift itself required to be SPR in this opening? False
+Lemma B.15. For any PDF page 88
+Shift itself required to be SPR in this opening? False
+Theorem B.18. Let PDF page 89
+Shift itself required to be SPR in this opening? False
+[exit 0]
+
+[2026-12-27T00:39:37Z]
+$ python3 - <<'PY'
+from pathlib import Path
+s=Path('.tmp/sources/2501.07455v1.txt').read_text()
+# Inspect the actual shift hypotheses. The PDF extractor interleaves
+# the integral symbol (rendered as R) with the line break after Markov.
+for phrase in ('B.6. Large Deviations. Let', 'Theorem B.18. Let'):
+    i=s.index(phrase)
+    a=s.index('irreducible',i)
+    b=s.index('entropy',a)
+    print(phrase,repr(s[a:b+7]))
+PY
+B.6. Large Deviations. Let 'irreducible one-sided or a two-sided Markov shift with\nfinite Gurevich entropy'
+Theorem B.18. Let 'irreducible SPR Markov\n                                             R     shift with finite Gurevich entropy'
+[exit 0]
+
+[2026-12-27T00:40:01Z]
+$ set -e
+python3 - <<'PY'
+from pathlib import Path
+p=Path('submission/solution.md')
+s=p.read_text()
+def edit(a,b):
+    global s
+    assert s.count(a)==1, a
+    s=s.replace(a,b)
+edit(r'with variance $\sigma_g^2$ and error rate $o(n^{\frac{1}{4}+\delta})$ for every $\delta > 0$.',r'with variance $\sigma_g^2$. For $\phi=0$ the ASIP error is $o(n^{1/4+\delta})$ for every $\delta>0$.')
+edit(r'These give existence of the asymptotic variance, the CLT and the stated ASIP. Theorem 11.13(5) gives',r'''These give existence of the asymptotic variance, the CLT and the ASIP. When $\phi=0$, the coding is SPR for zero potential, so the error rate in [BCS Theorem B.18](https://arxiv.org/pdf/2501.07455v1#page=89) transfers by equality of laws as in [§12.7](https://arxiv.org/pdf/2501.07455v1#page=70). For general $\phi$ we use Theorem G(2) without specifying an ASIP rate. Theorem B.18 explicitly assumes an SPR shift, whereas the coding below is obtained for the lifted potential. For the local deviation estimate, §B.6 requires only an irreducible shift of finite Gurevich entropy and an SPR potential.
+
+Theorem 11.13(5), applied via Theorem G(2), gives''')
+edit(r'As $\widehat K_{\mathbb{C}}$ is compact', r'As $\widehat K_{\mathbb{C}}$ is compact')
+edit(r'Assume $|a| \le 1$ by Section 1, and let $\tilde f \in \operatorname{Diff}^\infty(S^4)$ be the extension of Lemma 1.',r'''Work in the normal form of Section 1 with $|a|\le 1$ and let $\tilde f\in\operatorname{Diff}^\infty(S^4)$ be the extension of Lemma 1 with its Euclidean metric near $K$. We identify $K$ with its image under the coordinate change. All statements about the extension and its classes use these coordinates. In the inverse reduction we take the inverse of the constructed extension to return to the original time direction. Time reversal interchanges stable and unstable spaces, preserves the homoclinic relation and periods, and interchanges the two Pesin block bounds. Hence it preserves SPR for the same potential. Section 1 gives equality in law for each individual sum in either direction. For process statements such as the ASIP, apply BCS in the original time direction once SPR has been obtained.''')
+edit('especially §2.6 on complex Pesin manifolds and Theorem 3.1 on uniqueness.', 'especially §2.6 on complex Pesin manifolds, [Theorem 3.1 on uniqueness](https://arxiv.org/pdf/math/9205210v1#page=13) and [Corollary 4.8 on the Bernoulli property](https://arxiv.org/pdf/math/9205210v1#page=22).')
+edit('11.15, 12.6 and Appendix B.6.', '11.15, 12.6–12.7 and Appendix B.6–B.7.')
+edit('Its quadtree test uses',r'''It counts closed cells meeting the unit disc on the grid of side $1/16$. It checks the relative Taylor bound with exact fractions for $1\le L_g\le256$ and samples the area identity and the count by last red depth. Its quadtree test uses''')
+edit('[PASS] Selected numerical and combinatorial bounds in Lemmas 2 and 4.', '[PASS] Lemmas 2 and 4: 864 grid cells; Taylor bound 1/65536 (L=1..256); sampled area and neutral-block bounds.')
+p.write_text(s)
+print("ASIP rate restricted to zero potential. Section 8 updated.")
+PY
+ASIP rate restricted to zero potential. Section 8 updated.
+[exit 0]
+
+[2026-12-27T00:40:42Z]
+$ python3 - <<'PY'
+# How much separation can we claim for the pulled-back circle?
+# Even linear scalar charts H=cI show that eta need not be r/2.
+# Test a lower bound based on the derivative up to the first boundary hit.
+from fractions import Fraction as F
+for cz,cw in [(1,1),(2,1),(1,5),(F(1,2),F(1,4))]:
+    r=F(1)
+    radius=r/2
+    eta=min((r-radius)/cz,r/cw)
+    L=max(cz,cw)
+    print("diag",cz,cw,"eta",eta,"r/(2L)",r/(2*L))
+    assert eta>=r/(2*L)
+PY
+diag 1 1 eta 1/2 r/(2L) 1/2
+diag 2 1 eta 1/4 r/(2L) 1/4
+diag 1 5 eta 1/5 r/(2L) 1/10
+diag 1/2 1/4 eta 1 r/(2L) 1
+[exit 0]
+
+[2026-12-27T00:41:02Z]
+$ set -e
+python3 - <<'PY'
+from pathlib import Path
+p=Path('submission/solution.md')
+s=p.read_text()
+i=s.index('The gap $r/2$ is in the chart.')
+j=s.index('Set $C=',i)
+s=s[:i]+r'''The gap $r/2$ is measured in the chart. To compare distances, put $L_H=\max_{y\in\Delta}\|DH_y\|$. For $z_0\in\Gamma$ and $x\notin\operatorname{int}\Delta$, let $y$ be the first point of $\partial\Delta$ on the segment from $z_0$ to $x$. The part up to $y$ lies in $\Delta$, even if $\Delta$ is nonconvex. Since at least one coordinate of $H(y)$ has modulus $r$, integration along this part gives
+$$
+ r/2\le \|H(y)-H(z_0)\|\le L_H\|y-z_0\|\le L_H\|x-z_0\|.
+$$
+Taking $x$ on the boundary gives $\eta\ge r/(2L_H)>0$. For $x\notin\Delta$, the same first intersection gives $\|x-z_0\|\ge\|y-z_0\|\ge\eta$, so $\operatorname{dist}(x,\Gamma)\ge\eta$.
+
+'''+s[j:]
+s=s.replace('Theorem A controls the two complex Lyapunov directions', 'Theorem A controls the two complex Lyapunov directions')
+s=s.replace('In particular the estimate requires only first derivative bounds', 'In particular the estimate requires only first derivative bounds')
+s=s.replace('once SPR has been obtained. Note that for', 'once SPR has been obtained.\n\nFor')
+s=s.replace('**(Unconditional small-oscillation equilibrium states — partial solution to Problem 4).**','**Small-oscillation equilibrium states (Berger et al., §9, Problem 4).**')
+s=s.replace('**Step 3. Quadtree stopping on $[-1,1]^2$.**', '**Step 3. Quadtree stopping on $[-1,1]^2$.**')
+s=s.replace('**Case 2 (', '**Small image (').replace('**Case 1 (', '**Large image (')
+s=s.replace('in Case 2', 'in the small-image case').replace('In Case 1', 'In the large-image case').replace('in Case 1', 'in the large-image case')
+p.write_text(s)
+v=Path('submission/verify_constants.py')
+s=v.read_text().replace('    print(f"[PASS] Chart gap', '''    # Non-isometric linear charts H(z,w)=(cz*z,cw*w), r=1.
+    for cz, cw in ((1, 1), (2, 1), (1, 5), (Fraction(1, 2), Fraction(1, 4))):
+        eta = min(new/cz, Fraction(1)/cw)
+        assert eta >= new / max(cz, cw)
+    print(f"[PASS] Chart gap''').replace('Case 1 subdivision', 'Large-image subdivision')
+v.write_text(s)
+print("Added the physical-coordinate lower bound using the first boundary hit.")
+PY
+grep -n 'Case 1\|Case 2\|[Ll]arge.image\|[Ss]mall.image' submission/solution.md | cut -c1-140 || true
+Added the physical-coordinate lower bound using the first boundary hit.
+331:- **Small image ($x_Q \le 0.1$):** Produce a single child with affine map $\gamma_w(u) := c_S + \lambda_S(c_Q + \rho_Q u)$, so $\tilde\r
+337:- **Large image ($x_Q > 0.1$):** Set $m := \lceil 20 x_Q \rceil$. Since $20 x_Q > 2$, we have $m \ge 3$ and $m < 20 x_Q + 1 < 30 x_Q$. P
+344:  Thus every child in the large-image case is $\varepsilon$-regular and **red**. Their combined area contribution is $m^2 (\lambda_S \rh
+350:- **(H4):** Let $Q_0 \subset \mathbb{C}^2$ satisfy $\operatorname{diam}(Q_0) < 0.01\varepsilon$. On each leaf $Q\in\mathcal{L}(S)$, in t
+[exit 0]
+
+[2026-12-27T00:41:15Z]
+$ set -e
+cd submission
+python3 --version
+python3 -c "import numpy; print('NumPy', numpy.__version__)"
+python3 - <<'PY'
+from pathlib import Path
+import subprocess, sys
+s=Path('solution.md').read_text()
+c=s.split('## 7.')[1].split('## 8.')[0]
+assert c.count(r'\overline{\mathbb D(0,r)}') == 2
+assert r'\{(z,0):|z|=r/2\}' in c
+assert r'\gamma(\theta)&:=H^{-1}\bigl((r/2)e^{2\pi i\theta},0' in c
+assert r'\eta\ge r/(2L_H)>0' in c and r'\log 2-C\eta=-1' in c
+assert r'|p-q\alpha|\,|p+q+q\alpha|' in c
+assert r'\mu_0' not in c
+print('[PASS] Step 1 and Step 2 formulas in the manuscript.')
+expected=s.split('## 8.')[1].split('```text\n')[1].split('```')[0]
+out=subprocess.check_output([sys.executable,'verify_constants.py'],text=True)
+print(out,end='')
+assert out==expected
+print('[PASS] Exact match to Section 8.')
+PY
+Python 3.10.19
+NumPy 2.2.6
+[PASS] Step 1 and Step 2 formulas in the manuscript.
+[PASS] Chart gap / r: radius r -> 0, radius r/2 -> 1/2.
+[PASS] Golden-mean factorization and bound for 1 <= q <= 4999; lacunary lower coefficient 811/3800 > 1/5.
+[PASS] Lemmas 2 and 4: 864 grid cells; Taylor bound 1/65536 (L=1..256); sampled area and neutral-block bounds.
+[PASS] All 12 adversarial quadtree cases passed (max_leaves=4096, max bad/bound=0.032120).
+[PASS] Sample k=2 filtration; min n|e^(2pi i n alpha)-1| (1..4999)=1.86406, Dirichlet limit=0.70200 (last convergent=0.70200).
+[PASS] Exact match to Section 8.
+[exit 0]
+
+[2026-12-27T00:41:43Z]
+$ set -e
+python3 - <<'PY'
+from pathlib import Path
+p=Path('submission/solution.md')
+s=p.read_text()
+s=s.replace('every positive deviation event has probability zero for all sufficiently large times.', r'for each fixed $\varepsilon>0$ the event $S_n(g)/n>\varepsilon$ has probability zero for all sufficiently large $n$.')
+i=s.index('Lemmas 2 and 4 use')
+j=s.index('Lemma 1 gives',i)
+s=s[:i]+r'''The obstacle is to control the number of small discs needed during long intervals with little expansion, without assuming an entropy gap over a real exterior growth rate.
+
+For $g=f^{\pm p}$, Lemma 2 uses a fixed grid and a Taylor order growing linearly with $p$. The number of small-derivative children per step grows at most polynomially in $p$. For the other children, Lemma 4 uses the fact that the derivative on a complex line is a similarity. A lower bound on the final derivative and an upper bound on expansion force a lower bound on the area of the parameter disc. Summing these areas bounds the number of possible choices up to the last such child. The logarithmic cost per original iterate, apart from the chosen expansion threshold, tends to zero. In Section 5 the resulting entropy comparison forces the limit of the unstable lifts to give full mass to the unstable direction. Applying the argument in reverse time handles the stable direction.
+
+'''+s[j:]
+s=s.replace('the script compares the two radii in the unit bidisc, checks', 'the script compares the two radii in the unit bidisc, tests the separation estimate in four diagonal linear charts, checks')
+s=s.replace('The unit-bidisc test concerns the chart only. Section 7 proves the Euclidean separation and the inequalities for arbitrary denominators.', 'Section 7 proves the separation for the actual linearizing chart and the inequalities for arbitrary denominators.')
+s=s.replace('The several-variable linearization theorem applies (see [Raissy', 'Pöschel’s several-variable linearization theorem applies (see [Raissy')
+s=s.replace('with $s=n=2$](https://arxiv.org/pdf/0710.3650v3#page=2)). In linearizing', 'with $s=n=2$](https://arxiv.org/pdf/0710.3650v3#page=2)). The invariant manifold in that theorem has the full ambient dimension, hence contains a neighborhood of the fixed point. In linearizing')
+s=s.replace('for every $w \\in \\mathbb{D}(0,2)$,\\n', 'for every $w \\in \\mathbb{D}(0,2)$,\\n')
+p.write_text(s)
+print("Manuscript summary, linearization and check descriptions updated.")
+PY
+cd submission
+python3 verify_constants.py
+sha256sum solution.md verify_constants.py
+Manuscript summary, linearization and check descriptions updated.
+[PASS] Chart gap / r: radius r -> 0, radius r/2 -> 1/2.
+[PASS] Golden-mean factorization and bound for 1 <= q <= 4999; lacunary lower coefficient 811/3800 > 1/5.
+[PASS] Lemmas 2 and 4: 864 grid cells; Taylor bound 1/65536 (L=1..256); sampled area and neutral-block bounds.
+[PASS] All 12 adversarial quadtree cases passed (max_leaves=4096, max bad/bound=0.032120).
+[PASS] Sample k=2 filtration; min n|e^(2pi i n alpha)-1| (1..4999)=1.86406, Dirichlet limit=0.70200 (last convergent=0.70200).
+39fc8a8272239801773dc5f1f196ea83b23a4deaeda7abe52c17cf25e324a102  solution.md
+2d84c0104a09f4b0842dac19ffd483e28005925fbfe9fbcdd05c7f3840c40f53  verify_constants.py
+[exit 0]
+
+[2026-12-27T00:41:59Z]
+$ set -e
+cd submission
+python3 - <<'PY'
+from pathlib import Path
+p=Path('solution.md')
+s=p.read_text().replace(r'For a centered Hölder observable that is not a measurable coboundary, for each fixed $\varepsilon>0$ the event',r'We construct a centered Hölder observable $g$ that is not a measurable coboundary. For each fixed $\varepsilon>0$ the event')
+s=s.replace(r'The number of small-derivative children per step grows at most polynomially in $p$.',r'The number of child discs with small central derivative grows at most polynomially in $p$ per step.')
+s=s.replace(r'Fix $N \ge 1$, $M \ge 8$, a biholomorphism',r'Fix integers $N \ge 1$, $M \ge 8$, a biholomorphism')
+s=s.replace('Theorem 11.13(5), applied via Theorem G(2), gives','Theorem 11.13(5), applied via Theorem G(2), gives')
+p.write_text(s)
+PY
+python3 verify_constants.py
+sha256sum solution.md verify_constants.py
+[PASS] Chart gap / r: radius r -> 0, radius r/2 -> 1/2.
+[PASS] Golden-mean factorization and bound for 1 <= q <= 4999; lacunary lower coefficient 811/3800 > 1/5.
+[PASS] Lemmas 2 and 4: 864 grid cells; Taylor bound 1/65536 (L=1..256); sampled area and neutral-block bounds.
+[PASS] All 12 adversarial quadtree cases passed (max_leaves=4096, max bad/bound=0.032120).
+[PASS] Sample k=2 filtration; min n|e^(2pi i n alpha)-1| (1..4999)=1.86406, Dirichlet limit=0.70200 (last convergent=0.70200).
+fb0f7758f138ee45dcb6911f195c0efdb156877de5cbf43946eeb98a333787c1  solution.md
+2d84c0104a09f4b0842dac19ffd483e28005925fbfe9fbcdd05c7f3840c40f53  verify_constants.py
+[exit 0]

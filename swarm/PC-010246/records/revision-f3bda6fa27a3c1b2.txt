@@ -1,0 +1,433 @@
+[2026-12-26T18:05:24Z]
+$ for f in files/original/*; do echo "$f $(git hash-object "$f")"; done
+sed -n '689,706p' files/original/solution.md
+files/original/result.json a6025c03366a4dca72fe61b66f358c362b15d70e
+files/original/solution.md 3c9ada408ff231e75bac4500814acf4f5c705ab3
+files/original/verify_constants.py 393b2e41a2a435921332d6f902ffbca13ff33e11
+
+*Step 1: Siegel linearization and invariant circle $\Gamma$.* First, for all integers $q \ge 1$, letting $p \in \mathbb{Z}$ minimize $|q\alpha - p| \le 1/2$, since $\alpha^2 + \alpha - 1 = 0$ we have $|p^2 + pq - q^2| \ge 1$, hence
+$$
+\|q\alpha\| = |q\alpha - p| = \frac{|p^2 + pq - q^2|}{q\,|q\alpha + p + q|} \ge \frac{1}{q\bigl((2\alpha + 1)q + 1/2\bigr)} = \frac{1}{q(\sqrt{5}\,q + 1/2)} \ge \frac{1}{3q},
+$$
+so $|e^{2\pi i q\alpha} - 1| = 2\sin(\pi\|q\alpha\|) \ge 4\|q\alpha\| \ge \frac{4}{3q}$. Checking all multi-indices $(m_1, m_2) \in \mathbb{Z}_{\ge 0}^2$ with $m_1 + m_2 \ge 2$:
+- $|\lambda_1^{m_1}\lambda_2^{m_2} - \lambda_1| = |a^{m_2} e^{2\pi i(m_1-m_2-1)\alpha} - 1|$ is $\ge 1 - |a|$ if $m_2 \ge 1$, and $\ge \frac{4}{3(m_1-1)}$ if $m_2 = 0$;
+- $|\lambda_1^{m_1}\lambda_2^{m_2} - \lambda_2| = |a|\cdot|a^{m_2-1} e^{2\pi i(m_1-m_2+1)\alpha} - 1|$ is $\ge 1 - |a|$ if $m_2 = 0$, $\ge |a|(1 - |a|)$ if $m_2 \ge 2$, and $\ge \frac{4|a|}{3m_1}$ if $m_2 = 1$.
+
+Thus $(\lambda_1, \lambda_2)$ satisfies the Siegel Diophantine condition in $\mathbb{C}^2$ of order $1$. By Siegel's linearization theorem (Siegel 1942 / Sternberg / Zehnder), there exists a biholomorphism $H: U \to \mathbb{D}(0, r_0)^2$ around $(0,0)$ with $H(0,0) = (0,0)$ conjugating $f$ to $L(z,w) = (\lambda_1 z, \lambda_2 w)$. Fix $r \in (0, r_0)$, set
+$$
+\Delta := H^{-1}\bigl(\overline{\mathbb{D}(0,r)} \times \overline{\mathbb{D}(0,r)}\bigr), \qquad
+\Gamma := H^{-1}\bigl(\{|z| = r,\, w = 0\}\bigr).
+$$
+Then $f(\Delta) \subset \Delta$, $f(\Gamma) = \Gamma$ (hence $\Gamma \subset K$, as orbits in $\Gamma$ stay bounded for all $n\in\mathbb{Z}$), and the real-analytic embedding $\gamma:\mathbb{T} \to \Gamma$, $\gamma(\theta) := H^{-1}(r e^{2\pi i\theta}, 0)$, conjugates the irrational rotation $R_\alpha(\theta) = \theta + \alpha \pmod 1$ to $f|_\Gamma$. By unique ergodicity of $R_\alpha$, $\mu_0 := \gamma_*\mathrm{Leb}_{\mathbb{T}}$ is the unique $f$-invariant probability measure supported on $\Gamma$, and $h_{\mu_0}(f) = 0$.
+
+*Step 2: Globally Lipschitz potential $\phi$ with unique equilibrium state $\mu_0$.* Since $\Gamma \subset \operatorname{int}(\Delta)$ is compact, $\eta := \operatorname{dist}(\Gamma, \partial\Delta) > 0$. Set $C := (\log 2 + 1)/\eta$ and define the globally $C$-Lipschitz potential $\phi(z) := -C\operatorname{dist}(z, \Gamma)$. Note $P(f, \mu_0, \phi) = 0$. Let $\nu \in \mathcal{M}_e(f)$ be any ergodic measure with $\nu \ne \mu_0$. Since $f(\Delta) \subset \Delta$, ergodicity forces $\nu(\Delta) \in \{0, 1\}$.
+- If $\nu(\Delta) = 1$: since $L^n(z,w) = (\lambda_1^n z, \lambda_2^n w)$ with $|\lambda_2| = |a| < 1$, Poincaré recurrence forces $\operatorname{supp}(\nu) \subset H^{-1}(\overline{\mathbb{D}(0,r)}\times\{0\})$, where $f$ is conjugate to an isometric rotation, so $h_\nu(f) = 0$. By unique ergodicity on $\Gamma$, $\nu(\Gamma) < 1$, so $\int\operatorname{dist}(\cdot,\Gamma)\,d\nu > 0$ and $P(f,\nu,\phi) < 0$.
+[exit 0]
+
+[2026-12-26T18:05:24Z]
+$ python3 -V
+python3 -c "import numpy; print('NumPy',numpy.__version__)"
+python3 files/original/verify_constants.py
+Python 3.10.19
+NumPy 2.2.6
+[PASS] All numerical, combinatorial, and distortion inequalities verified.
+[PASS] All 12 adversarial quadtree cases passed (max_leaves=4096, max bad/bound=0.032120).
+[PASS] Composition k=2 filtration verified; golden-mean min n|e^(2pi i n alpha)-1|=1.86406, Dirichlet limit=0.70200 (last convergent=0.70200).
+[exit 0]
+
+[2026-12-26T18:06:08Z]
+$ python3 - <<'PY'
+from math import sqrt, log
+from fractions import Fraction
+alpha = (sqrt(5)-1)/2
+print("q   distance  submitted quotient  factored quotient   1/(3q)")
+for q in (1,2,3,5,8,13):
+    p=round(q*alpha)
+    v = abs(p*p+p*q-q*q)/abs(p+q+q*alpha)
+    print(f'{q:2d}  {abs(q*alpha-p):.8f}  {v/q:.8f}          {v:.8f}          {1/(3*q):.8f}')
+    assert abs(v-abs(p-q*alpha)) < 1e-12 and v>=1/(3*q)
+for s in (Fraction(1),Fraction(1,2)):
+    gap = min(1-s, 1)
+    print("circle radius / r =",s,"bidisc boundary gap / r =",gap)
+    if gap: print("outside pressure upper bound =", log(2)-(log(2)+1))
+PY
+q   distance  submitted quotient  factored quotient   1/(3q)
+ 1  0.38196601  0.38196601          0.38196601          0.33333333
+ 2  0.23606798  0.11803399          0.23606798          0.16666667
+ 3  0.14589803  0.04863268          0.14589803          0.11111111
+ 5  0.09016994  0.01803399          0.09016994          0.06666667
+ 8  0.05572809  0.00696601          0.05572809          0.04166667
+13  0.03444185  0.00264937          0.03444185          0.02564103
+circle radius / r = 1 bidisc boundary gap / r = 0
+circle radius / r = 1/2 bidisc boundary gap / r = 1/2
+outside pressure upper bound = -1.0
+[exit 0]
+
+[2026-12-26T18:07:40Z]
+$ python3 - <<'PY'
+from pathlib import Path
+s = Path("submission/solution.md")
+text = s.read_text()
+i = text.index('### Proposition C')
+j = text.index('## 2.',i)
+k = text.index('## 7.')
+l = text.index('## 8.',k)
+text = (text[:i] + text[i:j].replace(r'\mu_0', r'\mu_\Gamma') + text[j:k]
+        + text[k:l].replace(r'\mu_0',r'\mu_\Gamma') + text[l:])
+i = text.index('*Step 1:',text.index('## 7.'))
+j = text.index('Checking all multi-indices',i)
+text = text[:i] + r"""**Step 1. Linearization and the invariant circle.** For an integer $q\ge 1$, let $p$ be a nearest integer to $q\alpha$. Write $\|q\alpha\|=|q\alpha-p|$. Since $\alpha^2+\alpha=1$ and $\alpha$ is irrational,
+$$
+1\le |p^2+pq-q^2|=|p-q\alpha|\,|p+q+q\alpha|.
+$$
+The second factor is at most $(2\alpha+1)q+1/2=\sqrt{5}\,q+1/2<3q$. Thus
+$$
+\|q\alpha\|\ge\frac{1}{\sqrt{5}\,q+1/2}\ge\frac{1}{3q},
+\qquad |e^{2\pi i q\alpha}-1|=2\sin(\pi\|q\alpha\|)\ge 4\|q\alpha\|\ge \frac{4}{3q}.
+$$
+""" + text[j:]
+i = text.index(r'Thus $(\lambda_1, \lambda_2)$',i)
+j = text.index('*Step 3:',i)
+text = text[:i] + r"""In particular, all these divisors are at least $b/(m_1+m_2)$ for $b=|a|(1-|a|)>0$. The eigenvalues are distinct. The minimum divisor over degrees $2$ through $N$ is at least $b/N$, so the Brjuno sum with $p_j=2^j$ is bounded above by $\sum_{j\ge0}2^{-j}\log(2^{j+1}/b)<\infty$. The several-variable linearization theorem applies (see [Raissy, Definition 1.1, Remark 1.4 and Theorem 1.6 with $s=n=2$](https://arxiv.org/pdf/0710.3650v3#page=2)). In linearizing coordinates, $L(z,w)=(\lambda_1 z,\lambda_2 w)$ preserves every sufficiently small bidisc in the forward direction. Shrinking the chart, we have a biholomorphism $H:U\to\mathbb D(0,r_0)^2$ with $H(0,0)=0$ and $f\circ H^{-1}=H^{-1}\circ L$ there.
+
+Fix $0<r<r_0$. Keep the **closed bidisc of radius $r$** and choose the **circle of radius $r/2$** in the linearizing coordinates. Set
+$$
+\begin{aligned}
+\Delta &:= H^{-1}\bigl(\overline{\mathbb D(0,r)}\times\overline{\mathbb D(0,r)}\bigr),\\
+\Gamma &:= H^{-1}\bigl(\{(z,0):|z|=r/2\}\bigr),\\
+\gamma(\theta)&:=H^{-1}\bigl((r/2)e^{2\pi i\theta},0\bigr),\qquad \theta\in\mathbb T=\mathbb R/\mathbb Z .
+\end{aligned}
+$$
+Since $|\lambda_1|=1$ and $|\lambda_2|=|a|<1$, we have $f(\Delta)\subseteq\Delta$ and $f\circ\gamma=\gamma\circ R_\alpha$, where $R_\alpha(\theta)=\theta+\alpha\bmod 1$. Thus $f(\Gamma)=\Gamma$ and $\Gamma\subset K$, as both forward and backward orbits on the circle are bounded. The real-analytic embedding $\gamma$ conjugates $f|_\Gamma$ to an irrational rotation. Hence $\mu_\Gamma:=\gamma_*\mathrm{Leb}_{\mathbb T}$ is the unique invariant probability carried by $\Gamma$ and $h_{\mu_\Gamma}(f)=0$.
+
+**Step 2. A globally Lipschitz potential.** Both coordinates on $H(\Gamma)$ have modulus strictly less than $r$. Since $H$ is a homeomorphism on a neighborhood of $\Delta$, this puts $\Gamma$ in $\operatorname{int}\Delta$. The disjoint compact sets $\Gamma$ and $\partial\Delta$ have positive Euclidean distance
+$$
+\eta:=\operatorname{dist}(\Gamma,\partial\Delta)>0.
+$$
+The gap $r/2$ is in the chart. We only need positivity of $\eta$ in the original coordinates. For $x\notin\Delta$, every segment from $x$ to a point of $\Gamma$ meets $\partial\Delta$, so $\operatorname{dist}(x,\Gamma)\ge\eta$.
+
+Set $C=(\log 2+1)/\eta$ and $\phi(x)=-C\operatorname{dist}(x,\Gamma)$ on $\mathbb C^2$. This function is $C$-Lipschitz. The free energy $P(f,\nu,\phi):=h_\nu(f)+\int\phi\,d\nu$ equals $0$ at $\nu=\mu_\Gamma$. For any other ergodic invariant probability $\nu$, the inclusion $\Delta\subseteq f^{-1}\Delta$ and invariance imply equality modulo $\nu$, so $\nu(\Delta)\in\{0,1\}$.
+
+- If $\nu(\Delta)=1$, invariance gives $\int |w|^2\,d(H_*\nu)=|a|^2\int |w|^2\,d(H_*\nu)$. Thus $w=0$ almost everywhere and the dynamics reduces to an isometry of the closed $z$-disc. Hence $h_\nu(f)=0$. Since $\nu\ne\mu_\Gamma$, uniqueness on $\Gamma$ gives $\nu(\Gamma)<1$. The integral of the distance to $\Gamma$ is strictly positive, so $P(f,\nu,\phi)<0$.
+- If $\nu(\Delta)=0$, the exterior distance bound and $h_\nu(f)\le\log 2$ give
+  $$
+  P(f,\nu,\phi)\le\log 2-C\eta=-1.
+  $$
+
+Entropy is affine under ergodic decomposition and $\phi$ is bounded on $K$. It follows that $\mu_\Gamma$ is the unique equilibrium state.
+
+""" + text[j:]
+text = text.replace(r"*Step 3: Lacunary $\beta$-Hölder non-coboundary with limit $-\infty$.*", r"**Step 3. A lacunary $\beta$-Hölder non-coboundary with limit $-\infty$.**")
+s.write_text(text)
+PY
+[exit 0]
+
+[2026-12-26T18:09:17Z]
+$ cd submission
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 verify_constants.py
+[PASS] Chart gap / r: radius r -> 0, radius r/2 -> 1/2.
+[PASS] Golden-mean factorization and bound for 1 <= q <= 4999; lacunary lower coefficient 811/3800 > 1/5.
+[PASS] Selected numerical and combinatorial bounds in Lemmas 2 and 4.
+[PASS] All 12 adversarial quadtree cases passed (max_leaves=4096, max bad/bound=0.032120).
+[PASS] Sample k=2 filtration; min n|e^(2pi i n alpha)-1| (1..4999)=1.86406, Dirichlet limit=0.70200 (last convergent=0.70200).
+[exit 0]
+
+[2026-12-26T18:14:40Z]
+$ python3 - <<'PY'
+from pathlib import Path
+import re
+sources=Path(".tmp/sources")
+original=Path("files/original/solution.md").read_text()
+print("Submitted ball definition:",re.search(r'B_N\^u\(x,\\rho\) := [^$]+',original)[0])
+for paper in ('2611.34165v1','2501.07455v1','0710.3650v3'):
+    file=(sources/(paper+'.txt')).read_text()
+    print(paper)
+    if paper.startswith('2611'):
+        for phrase in ('intrinsic Riemannian distance','Lemma 4.2','Lemma 4.3'):
+            print(phrase, 'PDF page', file[:file.index(phrase)].count('\f')+1)
+    if paper.startswith('2501'):
+        for label in ('Proposition 2.8.', 'Remark 3.5.', 'Addendum 10.7.', 'Theorem 11.15.', '11.15. Equilibrium States', 'Lemma B.15.'):
+            print(label, 'PDF page', file[:file.index(label)].count('\f')+1)
+    if paper.startswith('0710'):
+        for label in ('Definition 1.1.', 'Remark 1.4.', 'Theorem 1.6.'):
+            print(label, 'PDF page', file[:file.index(label)].count('\f')+1)
+PY
+Submitted ball definition: B_N^u(x,\rho) := \{y \in \xi(x) : \|g^j(x) - g^j(y)\| < \rho \text{ for } 0\le j < N\}
+2611.34165v1
+intrinsic Riemannian distance PDF page 25
+Lemma 4.2 PDF page 12
+Lemma 4.3 PDF page 26
+2501.07455v1
+Proposition 2.8. PDF page 14
+Remark 3.5. PDF page 21
+Addendum 10.7. PDF page 55
+Theorem 11.15. PDF page 59
+11.15. Equilibrium States PDF page 65
+Lemma B.15. PDF page 88
+0710.3650v3
+Definition 1.1. PDF page 2
+Remark 1.4. PDF page 2
+Theorem 1.6. PDF page 2
+[exit 0]
+
+[2026-12-26T18:14:47Z]
+$ python3 - <<'PY'
+from pathlib import Path
+import re
+# Anchor the lemma statement to exclude earlier cross-references.
+s = Path('.tmp/sources/2611.34165v1.txt').read_text()
+for m in re.finditer(r'^Lemma (3\.[12]|4\.[23]) \(',s,re.M):
+    print("Lemma", m.group(1), "statement on PDF page", s[:m.start()].count('\f')+1)
+PY
+Lemma 3.1 statement on PDF page 19
+Lemma 3.2 statement on PDF page 20
+Lemma 4.2 statement on PDF page 25
+Lemma 4.3 statement on PDF page 26
+[exit 0]
+
+[2026-12-26T18:15:14Z]
+$ python3 - <<'PY'
+from pathlib import Path
+p=Path("submission/solution.md")
+s=p.read_text()
+i=s.index('### Lemma 6')
+j=s.index('### Lemma 7',i)
+L=s[i:j]
+start=L.index(r'with $\|(g^j\circ\sigma_0')
+end=L.index(r'there is a constant',start)
+L=L[:start]+r"""where the finite family $\Psi(B)$ consists of affine maps of the closed unit disc into $\mathbb D(0,2)$ satisfying, for $0\le j\le N$ and $|u|\le 1$,
+   $$
+   g^j(\sigma_0(\psi(u)))\in U_p,\qquad \|(g^j\circ\sigma_0\circ\psi)'(u)\|\le 1,
+   $$
+   """+L[end:]
+start=L.index("Take a measurable partition")
+end=L.index(r"Pick $\rho > 0$",start)
+L=L[:start]+r"""Write $\tilde g=\tilde f^{\pm p}$ for the corresponding smooth diffeomorphism of $S^4$. It agrees with $g$ on $U_p$, and $\nu$ is carried by $K$. Use a measurable partition $\xi$ subordinate to local unstable plaques, with conditional probabilities $\nu_x^\xi$. Let $d^u$ denote intrinsic path distance on the full unstable leaf of $\tilde g$, in the metric of Lemma 1. Define
+$$
+B_N^u(x,\rho)=\{y\in \xi(x):d^u(\tilde g^j x,\tilde g^j y)<\rho\ \text{for }0\le j<N\}.
+$$
+The Ledrappier–Young conditional entropy formula along the full unstable manifold gives
+$$
+\lim_{\rho\downarrow0}\liminf_{N\to\infty}-N^{-1}\log \nu_x^\xi(B_N^u(x,\rho))=h_\nu(g)
+\qquad\text{for }\nu\text{-a.e. }x
+$$
+(see [Burguet–Liao–Tong, (4.1)–(4.2) and Lemmas 4.2–4.3](https://arxiv.org/pdf/2611.34165v1#page=25)). Intersecting the leaf ball with $\xi(x)$ leaves its conditional mass unchanged.
+
+"""+L[end:]
+L=L.replace(r"By Egorov's theorem and inner regularity,", r"On this atom the conditional probabilities agree almost everywhere. Restrict to that full conditional measure set. By Egorov's theorem and inner regularity,")
+start=L.index('Because $g$ is holomorphic')
+end=L.index(r'Choose $y_0',start)
+L=L[:start]+r"""Use local unstable plaques sufficiently small that their negative iterates stay in the holomorphic neighborhood of $K$. Indeed, local unstable plaques contract in backward time, and $K$ has positive distance from the complement of $U_p$. The maps $\tilde g$ and $g$ and their inverses agree near $K$, so the local unstable germs are those of the holomorphic map. They are complex-analytic curves (see [Bedford–Lyubich–Smillie, §2.6](https://arxiv.org/pdf/math/9205210v1#page=11)). """+L[end:]
+start=L.index(r"since $S_t \cap")
+end=L.index(r'Hence $\zeta(B)',start)
+L=L[:start]+r"""the segment $[u_1,u_2]$ stays in $S_t\cap\overline{\mathbb D(0,1)}$ by convexity. Its image under $\sigma_0\circ\psi$ is an arc in the unstable plaque. By the $U_p$ condition each iterate of this arc up to time $N$ agrees with the corresponding $\tilde g$-iterate and lies in the Euclidean part of the metric. The derivative bound controls the full length. For $0\le j<N$,
+$$
+d^u(\tilde g^j x,\tilde g^j y)
+\le \operatorname{length}\big((g^j\circ\sigma_0\circ\psi)([u_1,u_2])\big)
+\le |u_1-u_2|<\rho .
+$$
+Thus $y\in B_N^u(x,\rho)$ since both endpoints belong to $\xi(x_*)$. """+L[end:]
+s=s[:i]+L+s[j:]
+p.write_text(s)
+print("Lemma 6 now bounds intrinsic path length using both hypotheses from Lemma 4(2).")
+PY
+Lemma 6 now bounds intrinsic path length using both hypotheses from Lemma 4(2).
+[exit 0]
+
+[2026-12-26T18:22:27Z]
+$ python3 - <<'PY'
+from pathlib import Path
+from hashlib import sha1
+import json
+m = json.loads(Path("submission/records/published-tree.json").read_text())
+b = b''.join((e["mode"]+" "+e["path"]).encode()+b'\0'+bytes.fromhex(e["sha"]) for e in m["entries"])
+tree = sha1(f"tree {len(b)}\0".encode()+b).hexdigest()
+print("Commit", m["commit"])
+print("Directory tree", tree)
+assert tree == m['tree']
+for e in m['entries']:
+    print(e['path'], e['size'], e['sha'])
+PY
+Commit bd9a6655b6cf9950e1d1d3ad79672a7fe2e561ba
+Directory tree 960caee75ff27e129cb3d1575b89b426735dc500
+README.md 1341 eabbf6799b360e93db2a910eb32ed26a07caecd8
+result.json 7073 a6025c03366a4dca72fe61b66f358c362b15d70e
+solution.md 106582 3c9ada408ff231e75bac4500814acf4f5c705ab3
+verify_constants.py 7927 393b2e41a2a435921332d6f902ffbca13ff33e11
+[exit 0]
+
+[2026-12-26T18:25:06Z]
+$ python3 - <<'PY'
+from itertools import product
+from math import gcd
+# Check the signs in the passage from finite-time exponents to Pesin blocks.
+# Uniform periodic orbits. Set chi=2, chi'=1. Use N*u_N=(log norm + 2*N)_+.
+checked=0
+for d in range(1,9):
+    for a in product((-4,-1,2),repeat=d):
+        prev=None
+        for N in (1,2,4,8):
+            u=[max(0,2*N+sum(a[(i+k)%d] for k in range(N))) for i in range(d)]
+            if prev is not None:
+                assert sum(u)<=2*prev
+            prev=sum(u)
+            failed=0
+            for i in range(d):
+                partial=0
+                for k in range(d//gcd(N,d)):
+                    partial+=u[(i+k*N)%d]
+                    if partial>(k+1)*N:
+                        failed+=1
+                        break
+                    assert sum(a[(i+j)%d] for j in range((k+1)*N))<=-(k+1)*N
+            assert failed*N<=sum(u)
+            checked+=1
+print("dyadic monotonicity, contraction and maximal bound:",checked,"periodic tests")
+PY
+dyadic monotonicity, contraction and maximal bound: 39360 periodic tests
+[exit 0]
+
+[2026-12-26T18:25:51Z]
+$ python3 - <<'PY'
+from pathlib import Path
+p=Path("submission/solution.md")
+s=p.read_text()
+i=s.index('By [BCS Theorem 3.1')
+j=s.index('By [BCS Theorem G]',i)
+s=s[:i]+r"""#### From convergence of the lifts to SPR
+
+[BCS Theorem 3.1 and Remark 3.5](https://arxiv.org/pdf/2501.07455v1#page=21) give SPR from these conditions. For clarity we verify the pressure version here using both lift convergences in Theorem A. This also applies in part (3), where the limit need not be ergodic.
+
+Let $Y$ be the class under consideration, or $K$ for $\phi=0$. Suppose every weak limit of pressure-maximizing sequences of ergodic probabilities on $Y$ has exponents $\lambda^-<-\chi<0<\chi<\lambda^+$ almost everywhere, and both lifts converge along every such convergent sequence. In both applications the measures sufficiently near the pressure supremum have positive entropy, hence have these two lifts. In parts (1)–(2) this follows from the preceding convergence by compactness, with $\chi=\chi_\phi$.
+
+For $N\ge1$ use the continuous functions on $\widehat K_{\mathbb C}$
+$$
+u_N^\pm(x,E)=\left(\chi+N^{-1}\log\|Df^{\pm N}_x|_E\|\right)_+,
+\qquad
+J_N(\nu)=\int u_N^+\,d\widehat\nu^s+\int u_N^-\,d\widehat\nu^u ,
+$$
+where $v_+=\max(v,0)$. By submultiplicativity and convexity of the positive part, $u_{2N}^\pm\le (u_N^\pm+u_N^\pm\circ F_f^{\pm N})/2$. Invariance gives $J_{2N}(\nu)\le J_N(\nu)$. At every limiting measure $\nu$ as above, $J_N(\nu)\to0$ by Oseledets and bounded convergence. The functions are bounded uniformly in $N$ by the one-step derivative bounds on $K$.
+
+Given $\delta>0$, there is a fixed dyadic $N$ such that $J_N<\delta$ for all ergodic measures on $Y$ sufficiently close in free energy to the supremum. Otherwise take a sequence $\nu_m$ with free energies approaching that supremum and $J_{2^m}(\nu_m)\ge\delta$. Pass to a weakly convergent subsequence. For each fixed $j$ the dyadic inequality gives $J_{2^j}(\nu_m)\ge\delta$ eventually. Convergence of both lifts transfers this inequality to the limit for every $j$, a contradiction.
+
+Fix $0<\chi'<\chi$. Apply the maximal ergodic inequality to $u_N^+$ under $F_f^N$ on the stable lift and $u_N^-$ under $F_f^{-N}$ on the unstable lift. For a nonnegative function $u$ the probability that any forward average exceeds $a>0$ is at most $\int u/a$ (also [BCS Lemma 2.18](https://arxiv.org/pdf/2501.07455v1#page=17) applied to $-u$). Thus outside a set of $\nu$-mass at most $J_N(\nu)/(\chi-\chi')$, both families of averages are at most $\chi-\chi'$. Summing the logarithmic bounds over $k$ blocks gives, for every $k\ge1$,
+$$
+\max\left(\|D f^{kN}_x|_{E^s(x)}\|,\ \|D f^{-kN}_x|_{E^u(x)}\|\right)
+\le e^{-\chi'kN}.
+$$
+These points belong to the Pliss set $P_N(\chi')$ of [BCS (2.6)](https://arxiv.org/pdf/2501.07455v1#page=19) for $\tilde f$. For each $\epsilon>0$, Proposition 2.21 there bounds the mass outside a single $(\chi',\epsilon)$-Pesin block by a constant depending only on $\tilde f,\chi',\epsilon$ times the mass outside $P_N(\chi')$. Choose $\delta$ first so this bound is less than $1/2$, then choose the common $N$ and pressure threshold above. This is SPR in BCS Definition 1.12. In particular $X_\phi$ is SPR for $\tilde\phi$, and both $X$ and $K$ are SPR at zero potential.
+
+""" + s[j:]
+i=s.index('By the addendum,')
+j=s.index('BCS Lemma 12.1',i)
+s=s[:i]+r"""Here is how the pressure conclusion of Addendum 10.7 applies. Use a coding parameter $0<\chi_c<\chi'<\chi_\phi$. Every ergodic measure on $X_\phi$ with free energy above some $P_0<P_f(\phi)$ has entropy $>h_{\mu_\phi}(f)/2$ by the convergence shown above. Hence it is $\chi_c$-hyperbolic by Section 1 and lifts by $(\Sigma 4)$. Together with $(\Sigma 3)$ this gives equality of the pressures for $\tilde\phi$ and $\widehat\phi=\tilde\phi\circ\pi$ and an ergodic equilibrium lift $\widehat\mu$ of $\mu_\phi$.
+
+For the SPR assertion on the shift, use $(\Sigma 6)$ and [BCS Definition 8.5(a)](https://arxiv.org/pdf/2501.07455v1#page=43). For the prescribed tolerance, choose a $(\chi_c,\epsilon)$-Pesin block charged uniformly by ergodic measures of sufficiently high free energy on $X_\phi$. Its inverse image lies in a finite union of cylinders modulo every invariant shift measure. Thus every ergodic shift measure of sufficiently high free energy gives this finite union uniformly positive mass, by projection. Since $\widehat\phi$ is Hölder, [BCS Proposition 7.13](https://arxiv.org/pdf/2501.07455v1#page=41) gives SPR for $\widehat\phi$.
+
+""" + s[j:]
+s=s.replace(r"By BCS Theorem 3.1, Remark 3.5 and Theorem G (with",r"The same sequence argument gives both lift convergences, and the free-energy bound gives positive entropy for all sufficiently near-maximizing measures on $X$. By the SPR argument above with $\chi=\gamma_\phi/4$ and BCS Theorem G (with")
+p.write_text(s)
+print("Section 6 now checks the pressure criterion and the coding for nonzero potentials.")
+PY
+Section 6 now checks the pressure criterion and the coding for nonzero potentials.
+[exit 0]
+
+[2026-12-26T18:28:32Z]
+$ python3 - <<'PY'
+from fractions import Fraction as F
+from math import pi,sqrt
+root_low,root_high = F(2236,1000),F(2237,1000)
+assert root_low**2 < 5 < root_high**2
+assert (1+root_low)/2 > F(8,5)
+d = F(5,8)**12
+lo,hi = (1-d)/root_high, (1+d)/root_low
+print("rational enclosure of q_k ||q_k alpha|| for k >= 5:",lo,hi)
+assert F(445,1000) < lo < hi < F(45,100)
+# sin(9 pi/20)=cos(pi/20) >= 1-(pi/20)^2/2 and pi<22/7
+P = F(22,7)
+amp = (1-(P/20)**2/2)/(9*P/20)
+print("lower bound on the normalized main amplitude:",amp, float(amp))
+assert amp>F(69,100)
+print("lower bound after the other frequencies:", F(69,200)-F(3,38)-F(1,19))
+PY
+rational enclosure of q_k ||q_k alpha|| for k >= 5: 8559417013875/19215683682304 8620452170125/19207093747712
+lower bound on the normalized main amplitude: 9679/13860 0.6983405483405484
+lower bound after the other frequencies: 811/3800
+[exit 0]
+
+[2026-12-26T18:29:22Z]
+$ python3 - <<'PY'
+from pathlib import Path
+p=Path("submission/solution.md")
+s=p.read_text()
+i=s.index('**Step 3. A lacunary')
+j=s.index('## 8.',i)
+s=s[:i]+r"""**Step 3. A centered Hölder observable that is not a measurable coboundary.** The radius change leaves the map in angular coordinates equal to $R_\alpha$. We work there first and write $S_n^R$ for its Birkhoff sums.
+
+Let $\varphi=(1+\sqrt5)/2$. Define the Fibonacci convergents by $p_1=p_2=1$, $q_1=1$, $q_2=2$ and the same two-term recurrence $a_{k+1}=a_k+a_{k-1}$ for both sequences. By induction and the Fibonacci formula,
+$$
+ q_k\alpha-p_k=(-1)^k\varphi^{-(k+1)},\qquad
+ q_k=\frac{\varphi^{k+1}-(-\varphi)^{-(k+1)}}{\sqrt5}.
+$$
+In particular $p_k$ is a nearest integer and for $k\ge5$
+$$
+ q_k\|q_k\alpha\|=\frac{1-(-\varphi^{-2})^{k+1}}{\sqrt5}\in(0.445,0.450).
+$$
+Indeed $\varphi>8/5$ bounds the correction in the numerator by $(5/8)^{12}$, and $2.236<\sqrt5<2.237$. The geometric sum of the $q_k$-th Fourier mode has normalized amplitude
+$$
+ D_k:=\frac{1}{q_k}\left|\frac{\sin(\pi q_k^2\alpha)}{\sin(\pi q_k\alpha)}\right|
+ =\frac{\sin(\pi q_k\|q_k\alpha\|)}{q_k\sin(\pi\|q_k\alpha\|)}
+ \ge\frac{\sin(0.45\pi)}{0.45\pi}>0.69 .
+$$
+Here $\sin x\le x$ for $x\ge0$ and $\sin x/x$ decreases on $(0,\pi)$. The last inequality follows from $\sin(0.45\pi)=\cos(\pi/20)\ge 1-(\pi/20)^2/2$ and $\pi<22/7$. Also $D_k\to\sqrt5\sin(\pi/\sqrt5)/\pi\approx0.70200$.
+
+Fix $0<\beta<1$. Choose $n_j=q_{k_j}$ with $k_1\ge 5$ and $n_{j+1}\ge(20n_j)^{1/\min(\beta,1-\beta)}$. For both $b=\beta$ and $b=1-\beta$ this gives $n_{j+1}^b\ge20n_j^b$. Define
+$$
+ g_0(\theta)=\sum_{j\ge1}n_j^{-\beta}\cos(2\pi n_j\theta).
+$$
+The series converges absolutely and uniformly, so $g_0$ is continuous and has integral zero. For $h=d_{\mathbb T}(\theta_1,\theta_2)>0$, geometric summation gives
+$$
+ |g_0(\theta_1)-g_0(\theta_2)|
+ \le 2\pi h\sum_{n_j\le h^{-1}}n_j^{1-\beta}+2\sum_{n_j>h^{-1}}n_j^{-\beta}
+ \le \frac{20}{19}(2\pi+2)h^\beta .
+$$
+The parametrization $\gamma$ is a smooth embedding of a compact circle with nonvanishing derivative. It is locally bi-Lipschitz, and compactness and injectivity give a positive lower distance bound for pairs separated by any fixed positive angular distance. Thus $g_0\circ\gamma^{-1}$ is $\beta$-Hölder on $\Gamma$. Extend it by McShane–Whitney for the metric $|x-y|^\beta$ and clip to $[\min g_0,\max g_0]$. The resulting bounded $\beta$-Hölder observable $g$ on $\mathbb C^2$ has $\int g\,d\mu_\Gamma=0$ and $S_n(g)\circ\gamma=S_n^R(g_0)$.
+
+At time $n_j$, the $i=j$ summand in $S_{n_j}^R(g_0)$ is
+$$
+ n_j^{-\beta}\frac{\sin(\pi n_j^2\alpha)}{\sin(\pi n_j\alpha)}
+ \cos\big(2\pi n_j\theta+\pi n_j(n_j-1)\alpha\big).
+$$
+The set $E_j$ where the absolute cosine is at least $1/2$ has Lebesgue measure $2/3$. On $E_j$ the displayed summand has magnitude at least $(69/200)n_j^{1-\beta}$ by the bound for $D_{k_j}$.
+
+For $i<j$, the geometric sum of the unweighted $n_i$-th mode is bounded by $2/|e^{2\pi i n_i\alpha}-1|\le 3n_i/2$ by Step 1. For $i>j$ it is bounded by $n_j$. Thus the combined magnitudes of the other summands are at most
+$$
+ \frac32\sum_{i<j}n_i^{1-\beta}+n_j\sum_{i>j}n_i^{-\beta}
+ \le\left(\frac{3}{38}+\frac{1}{19}\right)n_j^{1-\beta}.
+$$
+It follows that
+$$
+ \inf_{\theta\in E_j}|S_{n_j}^R(g_0)(\theta)|\ \ge\
+ \left(\frac{69}{200}-\frac{3}{38}-\frac1{19}\right)n_j^{1-\beta}
+ =\frac{811}{3800}n_j^{1-\beta}\ \longrightarrow\ \infty .
+$$
+A measurable coboundary $g=u\circ f-u$ would have uniformly tight sums. Indeed, for every $M>0$ and $n\ge1$, invariance gives
+$$
+ \mu_\Gamma(|S_n(g)|>2M)\le \mu_\Gamma(|u\circ f^n|>M)+\mu_\Gamma(|u|>M)=2\mu_\Gamma(|u|>M).
+$$
+For a finite a.e. transfer the right side tends to zero as $M\to\infty$. For each fixed $M$ the left side is at least $2/3$ along all sufficiently large $n_j$, a contradiction.
+
+Finally, unique ergodicity of $R_\alpha$ gives $S_n^R(g_0)/n\to0$ **uniformly**. For each fixed $\varepsilon>0$ the event $S_n(g)/n>\varepsilon$ is empty on $\Gamma$ for all sufficiently large $n$. With $\log 0=-\infty$ this gives
+$$
+ \lim_{n\to\infty}\frac1n\log\mu_\Gamma\{S_n(g)/n>\varepsilon\}=-\infty .
+$$
+This rules out a finite strictly convex rate on a neighborhood of zero. $\square$
+
+---
+
+""" +s[j:]
+p.write_text(s)
+print("Step 3: explicit uniform tail test for a finite measurable transfer.")
+PY
+Step 3: explicit uniform tail test for a finite measurable transfer.
+[exit 0]
