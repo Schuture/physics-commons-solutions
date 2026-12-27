@@ -297,10 +297,101 @@
         "Gmu_quot": "g_s/(8*pi*t_p)",
         "mu_over_fa_MP": "4*pi",
         "V0_over_MP4": "g_s**3/(2*pi*t_2*t_p**3)",
+        "dphi_dtheta_over_MP_single": "sqrt(g_s)/(2*sqrt(pi))",
         "phi_max_over_MP_round_P1": "sqrt(pi)*sqrt(g_s)/2",
+        "phi_max_over_MP_symmetric": "sqrt(2)*sqrt(pi)*sqrt(g_s)/4",
         "alpha_c_codim2": "g_s/(2*pi)",
-        "Ne_max_round_P1": 2.4674011002723395,
-        "Ne_max_symmetric_reduced_mass": 1.2337005501361697,
+        "V_exact_sphere_green_fn": "V0 * (1 + (g_s/(2*pi)) * ln(sin(theta/2)))",
+        "eps_S2_single": "g_s/(8*pi) * cot(theta/2)**2",
+        "eta_S2_single": "-1/(2*sin(theta/2)**2)",
+        "eta_covariant_trace_S2_single": -1,
+        "eta_covariant_trace_S2_symmetric": -2,
+        "eta_nl_Hinv_upper_bound_on_tach_to_pi": -0.5,
+        "eta_max_single_antipode": -0.5,
+        "N_SR_S2_single": "-2*ln(cos(theta/2)) + const (unbounded as theta -> pi)",
+        "ns_SR_upper_bound_single": 0.0,
+        "lambda_hilltop_exact_single": 0.43649167310370846,
+        "ns_hilltop_exact_single": 0.12701665379258312,
+        "eps_S2_symmetric": "g_s/(4*pi) * cot(theta/2)**2",
+        "eta_S2_symmetric": "-1/sin(theta/2)**2",
+        "eta_max_symmetric_antipode": -1.0,
+        "N_SR_S2_symmetric": "-ln(cos(theta/2)) + const (unbounded as theta -> pi)",
+        "ns_SR_upper_bound_symmetric": -1.0,
+        "lambda_hilltop_exact_symmetric": 0.79128784747792,
+        "ns_hilltop_exact_symmetric": -0.58257569495584,
+        "exact_S2_ODE_checks": [
+          {
+            "g_s": 0.1,
+            "reduced_mass": false,
+            "delta0": 0.01,
+            "theta_end": 0.1,
+            "N_exact_ODE": 12.404811946856565,
+            "N_SR_formula": 10.594142024074714,
+            "lambda_ODE": 0.43653823967202765,
+            "ns_hilltop_ODE": 0.1269226477962222
+          },
+          {
+            "g_s": 0.1,
+            "reduced_mass": false,
+            "delta0": 0.0001,
+            "theta_end": 0.1,
+            "N_exact_ODE": 22.955220824603877,
+            "N_SR_formula": 19.80447406354395,
+            "lambda_ODE": 0.4364916777599206,
+            "ns_hilltop_ODE": 0.12701664439288152
+          },
+          {
+            "g_s": 0.1,
+            "reduced_mass": false,
+            "delta0": 1e-08,
+            "theta_end": 0.1,
+            "N_exact_ODE": 44.05604064146136,
+            "N_SR_formula": 38.225154806662985,
+            "lambda_ODE": 0.4364916731037102,
+            "ns_hilltop_ODE": 0.12701665379257965
+          },
+          {
+            "g_s": 0.1,
+            "reduced_mass": true,
+            "delta0": 0.0001,
+            "theta_end": 0.1,
+            "N_exact_ODE": 12.711992166865542,
+            "N_SR_formula": 9.902237031771975,
+            "lambda_ODE": 0.7912878771925048,
+            "ns_hilltop_ODE": -0.5825757549799501
+          },
+          {
+            "g_s": 0.1,
+            "reduced_mass": true,
+            "delta0": 1e-08,
+            "theta_end": 0.1,
+            "N_exact_ODE": 24.35167872189931,
+            "N_SR_formula": 19.112577403331493,
+            "lambda_ODE": 0.7912878474779204,
+            "ns_hilltop_ODE": -0.5825756949558407
+          }
+        ],
+        "exact_S2_mukhanov_sasaki_N56_checks": [
+          {
+            "g_s": 0.1,
+            "reduced_mass": false,
+            "N_before_end": 56.0,
+            "N_tot": 70.43208237023097,
+            "delta_star": 5.442908638427646e-11,
+            "ns_mukhanov_sasaki": 0.12701665379317006,
+            "cl_drift_over_H_2pi_at_tp1e4": 0.002585517629712108
+          },
+          {
+            "g_s": 0.1,
+            "reduced_mass": true,
+            "N_before_end": 56.0,
+            "N_tot": 68.00052189180187,
+            "delta_star": 1.3304626839483222e-19,
+            "ns_mukhanov_sasaki": -0.582575694956688,
+            "cl_drift_over_H_2pi_at_tp1e4": 8.101448806757213e-12
+          }
+        ],
+        "two_brane_S2xS2_N_at_delta1e-4": 12.711992086295572,
         "volume_scaling_exponent_n_fixed_t2": "9/4"
       },
       "d7_benchmarks": [
@@ -572,68 +663,152 @@
     ],
     "flux_filter": {
       "rho_min_2611_08491_bench": 7.652995674752347,
-      "Q_th_cont_min": 168.08566857148688,
-      "chi_O7_min_SO8_for_Q_th_cont": 336.17133714297375,
-      "passed_L_eff_320_gs_02": 24,
-      "sample_L_eff_320": [
+      "Q_th_cont_min_per_throat": 168.08566857148688,
+      "N_flux_cov_cont_min_image_pair": 336.17133714297375,
+      "chi_O7_min_SO8_image_pair_cont": 672.3426742859475,
+      "chi_O7_min_SO8_image_pair_int": 673,
+      "lefschetz_hodge_sum_min_cont": 335,
+      "lefschetz_hodge_sum_min_int_sharp": 336,
+      "lefschetz_hodge_sum_min_gs02_MK192": 382,
+      "passed_single_throat_Leff_320_gs_02": 24,
+      "sample_single_throat_Leff_320": [
         [
           16,
           12,
+          192,
           7.853981633974482
         ],
         [
           16,
           13,
+          208,
           8.508480103472357
         ],
         [
           16,
           14,
+          224,
           9.162978572970228
         ],
         [
           16,
           15,
+          240,
           9.817477042468102
         ],
         [
           16,
           16,
+          256,
           10.471975511965976
         ]
       ],
-      "passed_L_eff_24_GS43b_SO8_gs_02": 0,
-      "passed_L_eff_24_GS43b_SO8_gs_05": 0,
+      "passed_image_pair_Lcov_24_GS43b_SO8_gs_02": 0,
+      "passed_image_pair_Lcov_24_GS43b_SO8_gs_05": 0,
+      "passed_image_pair_Lcov_320_gs_02": 0,
+      "passed_image_pair_Lcov_384_gs_02": 1,
+      "sample_image_pair_Lcov_384": [
+        [
+          16,
+          12,
+          384,
+          7.853981633974482
+        ]
+      ],
+      "passed_image_pair_Lcov_640_gs_02": 24,
+      "sample_image_pair_Lcov_640": [
+        [
+          16,
+          12,
+          384,
+          7.853981633974482
+        ],
+        [
+          16,
+          13,
+          416,
+          8.508480103472357
+        ],
+        [
+          16,
+          14,
+          448,
+          9.162978572970228
+        ],
+        [
+          16,
+          15,
+          480,
+          9.817477042468102
+        ],
+        [
+          16,
+          16,
+          512,
+          10.471975511965976
+        ]
+      ],
+      "min_MK_global_weak_coupling": {
+        "M": 13,
+        "K": 13,
+        "MK_min_per_throat": 169,
+        "two_MK_min_cover": 338,
+        "chi_O7_min_SO8_image_pair": 676,
+        "gs_window": [
+          0.27218934911242604,
+          0.2736699707413556
+        ]
+      },
       "min_MK_by_gs": {
         "0.1": {
           "M_min": 22,
           "K_min": 9,
-          "MK_min": 198,
-          "fits_GS43b_SO8_24": false
+          "rho": 8.567979964335798,
+          "MK_min_per_throat": 198,
+          "two_MK_min_cover": 396,
+          "chi_O7_min_SO8_image_pair": 792,
+          "fits_GS43b_SO8_Lcov_24": false,
+          "fits_Lcov_320": false
         },
         "0.2": {
           "M_min": 16,
           "K_min": 12,
-          "MK_min": 192,
-          "fits_GS43b_SO8_24": false
+          "rho": 7.853981633974482,
+          "MK_min_per_throat": 192,
+          "two_MK_min_cover": 384,
+          "chi_O7_min_SO8_image_pair": 768,
+          "fits_GS43b_SO8_Lcov_24": false,
+          "fits_Lcov_320": false
         },
         "0.3": {
           "M_min": 13,
           "K_min": 15,
-          "MK_min": 195,
-          "fits_GS43b_SO8_24": false
+          "rho": 8.055365778435366,
+          "MK_min_per_throat": 195,
+          "two_MK_min_cover": 390,
+          "chi_O7_min_SO8_image_pair": 780,
+          "fits_GS43b_SO8_Lcov_24": false,
+          "fits_Lcov_320": false
         },
         "0.5": {
           "M_min": 10,
           "K_min": 19,
-          "MK_min": 190,
-          "fits_GS43b_SO8_24": false
+          "rho": 7.958701389094142,
+          "MK_min_per_throat": 190,
+          "two_MK_min_cover": 380,
+          "chi_O7_min_SO8_image_pair": 760,
+          "fits_GS43b_SO8_Lcov_24": false,
+          "fits_Lcov_320": false
         },
         "0.8": {
           "M_min": 8,
           "K_min": 24,
-          "MK_min": 192,
-          "fits_GS43b_SO8_24": false
+          "rho": 7.853981633974482,
+          "MK_min_per_throat": 192,
+          "two_MK_min_cover": 384,
+          "chi_O7_min_SO8_image_pair": 768,
+          "fits_GS43b_SO8_Lcov_24": false,
+          "fits_Lcov_320": false
         }
       }
     },
