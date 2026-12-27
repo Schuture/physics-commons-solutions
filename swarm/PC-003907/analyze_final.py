@@ -39,6 +39,7 @@ def analyze_spring_bias(path):
                    n_q=len(sub_q), n_c=len(sub_c))
         for tag, sub in [("q", sub_q), ("c", sub_c)]:
             if sub:
+                rec[f"n_seeds_{tag}"] = len({int(r["seed"]) for r in sub})
                 rec[f"w_{tag}_raw"] = float(np.nanmedian(aa.col(sub, "w_raw")))
                 rec[f"w_{tag}_mean"] = float(np.nanmean(aa.col(sub, "w_raw")))
                 rec[f"w_{tag}_unb"] = float(np.nanmedian(aa.col(sub, "w_unb")))
@@ -47,18 +48,23 @@ def analyze_spring_bias(path):
                 rec[f"ov_unb_{tag}"] = float(np.nanmedian(aa.col(sub, "ov_unb")))
                 rec[f"n_spr_{tag}"] = float(np.nanmedian(aa.col(sub, "n_springs")))
                 rec[f"ok_unb_{tag}"] = float(np.nanmean(aa.col(sub, "ok_unb")))
+                rec[f"n_spr0_{tag}"] = int(np.sum(aa.col(sub, "n_springs") == 0))
+                rec[f"n_ovunb99_{tag}"] = int(np.sum(aa.col(sub, "ov_unb") >= 0.99))
+                ovh0 = aa.col(sub, "ov_h0")
+                if np.any(np.isfinite(ovh0)):
+                    rec[f"ov_h0_{tag}"] = float(np.nanmedian(ovh0))
         tbl.append(rec)
     # Fits in unjamming window dz_iso <= 0.35
     dz_a = np.array([r["dz_iso"] for r in tbl])
     m = dz_a <= 0.35
     fits = {}
-    for fk in ["w_min", "w_q_raw", "w_q_mean", "w_q_unb", "w_c_raw", "w_c_unb", "Ne_q_raw", "Ne_c_raw", "xi1_q_raw", "xi1_c_raw"]:
+    for fk in ["w_min", "w_q_raw", "w_q_mean", "w_q_unb", "w_c_raw", "w_c_mean", "w_c_unb", "Ne_q_raw", "Ne_c_raw", "xi1_q_raw", "xi1_c_raw"]:
         y = np.array([r.get(fk, np.nan) for r in tbl])
         if np.sum(m & np.isfinite(y) & (y > 0)) >= 3:
             fits[f"{fk}_vs_dz"] = aa.boot_fit(dz_a[m], y[m])
     # Also broader fit dz_iso <= 1.0
     m2 = dz_a <= 1.0
-    for fk in ["w_q_raw", "w_c_raw", "w_min"]:
+    for fk in ["w_q_raw", "w_q_unb", "w_c_raw", "w_c_unb", "w_min", "xi1_q_raw", "xi1_c_raw"]:
         y = np.array([r.get(fk, np.nan) for r in tbl])
         if np.sum(m2 & np.isfinite(y) & (y > 0)) >= 3:
             fits[f"{fk}_vs_dz_le1"] = aa.boot_fit(dz_a[m2], y[m2])
