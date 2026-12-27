@@ -2,25 +2,29 @@
 set -euo pipefail
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
 DIR="$(cd "$(dirname "$0")" && pwd)"
-OUT="./.tmp/dynamo_repro_p3876"
+OUT="${TMPDIR:-./.tmp}/dynamo_repro_p3876"
 mkdir -p "$OUT"
-echo "[1/3] Compiling dynamo.c and running 5 analytical/conservation selftests..."
+echo "[1/4] Compiling dynamo.c and running 5 analytical/conservation selftests..."
 gcc -O3 -march=native -std=gnu11 -o "$OUT/dynamo" "$DIR/dynamo.c" -lopenblas -lm
 "$OUT/dynamo" --selftest
-echo "[2/3] Checking Earth rapid-freezing timescales & Stefan-number energetics..."
+echo "[2/4] Checking Earth rapid-freezing timescales & Stefan-number energetics..."
 python3 "$DIR/earth_ic_physics.py"
-echo "[3/3] Checking archived Case 0/1 & pulse-grid scaling summary..."
+echo "[3/4] Recomputing summary tables, regressions, grid convergence, and figures from data/..."
+python3 "$DIR/analyze_p3876.py" "$DIR/data"
+python3 "$DIR/make_p3876_figs.py" "$DIR/data" "$DIR/figures"
+echo "[4/4] Checking Christensen et al. (2001) benchmarks and key L=24 vs L=31 diagnostics..."
 python3 -c "
-import pandas as pd, numpy as np
-c0 = pd.read_csv('$DIR/data/c0_L24.csv')
-c1 = pd.read_csv('$DIR/data/c1_tw1_L24_fin.csv')
-p  = pd.read_csv('$DIR/data/pulse_grid_summary.csv')
+import json, os, pandas as pd
+d = '$DIR/data'
+c0 = pd.read_csv(os.path.join(d, 'c0_L24.csv'))
+c1 = pd.read_csv(os.path.join(d, 'c1_tw1_L24_fin.csv'))
+c1_31 = pd.read_csv(os.path.join(d, 'c1_tw1_L31_conv.csv'))
+conv = pd.read_csv(os.path.join(d, 'grid_convergence_summary.csv'))
+st = json.load(open(os.path.join(d, 'fit_stats.json')))
 print(f'Case 0 final: Ek={c0.Ekin.iloc[-1]:.4f} (ref 58.35)')
-print(f'Case 1 final: Ek={c1.Ekin.iloc[-1]:.4f} (ref 30.773), Em={c1.Emag.iloc[-1]:.2f} (ref 626.4)')
-r2_I = np.corrcoef(np.log(p.I), p.fdip_min)[0,1]**2
-r2_R = np.corrcoef(np.log(p.Rol_max), p.fdip_min)[0,1]**2
-r2_M = np.corrcoef(np.log(p.M_min), p.fdip_min)[0,1]**2
-print(f'R^2(log I, fdip_min)={r2_I:.4f} vs R^2(log Rol_max)={r2_R:.4f} vs R^2(log M_min)={r2_M:.4f}')
-print(f'Pulse g10_pk range: [{p.g10_pk.min():.3f}, {p.g10_pk.max():.3f}] vs Em_pk: [{p.Em_pk.min():.2f}, {p.Em_pk.max():.2f}]')
+print(f'Case 1 L=24:  Ek={c1.Ekin.iloc[-1]:.4f}, Em={c1.Emag.iloc[-1]:.2f} | L=31: Ek={c1_31.Ekin.iloc[-1]:.4f}, Em={c1_31.Emag.iloc[-1]:.2f} (ref 30.773, 626.4)')
+print(f'Pulse fit (N={st[\"n_pulses\"]}): fdip_min ~ {st[\"c0\"]:.3f} * I^({st[\"exponent_I\"]:.4f}), log-lin R^2={st[\"r2_logI_lin\"]:.4f}, Ic={st[\"Ic_fit\"]:.2f} (boot 95% CI {st[\"Ic_boot_ci95\"]})')
+print(f'g10_pk range: {st[\"g10_pk_range\"]}, Em_pk range: {st[\"Em_pk_range\"]}, g10_sag min (L=24): {st[\"g10_sag_min\"]:.4f}')
+print(conv[['case','grid','Ek_amp','Em_pk','g10_pk','g10_sag','fdip_min']].to_string(index=False))
 "
-echo "Done. Full 3D MHD rerun uses run_sweep.py with dynamo binary above (see solution.md)."
+echo "Done. Exact per-run simulation commands are in data/run_commands.json and run_all_commands.sh."

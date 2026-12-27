@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-analyze_p3876.py - Aggregate all PC-003876 CSV runs into a unified regime table
-and compute key transition metrics relative to the matched unpulsed control.
+analyze_p3876.py - Aggregate all PC-003876 CSV runs in data/ into a unified regime table
+and compute key transition metrics relative to matched-grid unpulsed controls.
 """
-import glob, os, re
+import glob
+import os
+import sys
 import numpy as np
 import pandas as pd
 
@@ -11,7 +13,6 @@ import pandas as pd
 def summarize_run(csv_path, ctrl_df=None, t0=0.05):
     df = pd.read_csv(csv_path)
     name = os.path.basename(csv_path).replace(".csv", "")
-    # Pre-pulse reference (t <= t0)
     pre = df[df["t"] <= t0 + 1e-9]
     if len(pre) == 0:
         pre = df.iloc[:1]
@@ -19,7 +20,6 @@ def summarize_run(csv_path, ctrl_df=None, t0=0.05):
     em_0 = pre["Emag"].iloc[0]
     ek_0 = pre["Ekin"].iloc[0]
 
-    # Interpolate control onto df.t if provided
     if ctrl_df is not None:
         g10_c = np.interp(df["t"], ctrl_df["t"], np.abs(ctrl_df["g10_cmb"]))
         em_c = np.interp(df["t"], ctrl_df["t"], ctrl_df["Emag"])
@@ -30,7 +30,8 @@ def summarize_run(csv_path, ctrl_df=None, t0=0.05):
         em_ratio = df["Emag"] / max(em_0, 1e-12)
 
     post = df[df["t"] >= t0]
-    if len(post) < 2: return None
+    if len(post) < 2:
+        return None
     post_idx = post.index
     ip_dip_max = post_idx[np.argmax(dip_ratio.loc[post_idx].values)]
     ip_dip_min = post_idx[np.argmin(df.loc[post_idx, "fdip_l12"].values)]
@@ -39,19 +40,15 @@ def summarize_run(csv_path, ctrl_df=None, t0=0.05):
     ip_rol_max = post_idx[np.argmax(df.loc[post_idx, "Rol"].values)]
     ip_m_min = post_idx[np.argmin(df.loc[post_idx, "M_ratio"].values)]
 
-    # Dipole sign reversal check
     s0 = np.sign(df["g10_cmb"].iloc[0])
     reversed_flag = int(np.any(np.sign(post["g10_cmb"].values) * s0 < 0))
     fdip_min = float(post["fdip_l12"].min())
     fdip_ax_min = float(post["fdip_ax_cmb"].min())
     fdip_surf_min = float(post["fdip_surf_e"].min())
-    # Duration spent multipolar (fdip_l12 < 0.5)
     dt_arr = np.diff(df["t"].values, prepend=df["t"].values[0])
     t_multi = float(np.sum(dt_arr[(df["t"] >= t0) & (df["fdip_l12"] < 0.5)]))
-    # Duration with M < 1
     t_Mlt1 = float(np.sum(dt_arr[(df["t"] >= t0) & (df["M_ratio"] < 1.0)]))
-    # Late-time recovery (last 20% of run)
-    tail = df[df["t"] >= df["t"].max() - 0.3]
+    tail = df[df["t"] >= df["t"].max() - min(0.2, 0.3 * df["t"].max())]
 
     return {
         "name": name,
@@ -84,16 +81,46 @@ def summarize_run(csv_path, ctrl_df=None, t0=0.05):
     }
 
 
-if __name__ == "__main__":
-    ctrl_p = "./.tmp/dynamo/p3876/ctrl_Ra150_A0.csv"
-    ctrl_df = pd.read_csv(ctrl_p) if os.path.exists(ctrl_p) else None
+def main():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(script_dir, "data")
+
+    ctrl24_p = os.path.join(data_dir, "ctrl_Ra150_A0.csv")
+    ctrl31_p = os.path.join(data_dir, "conv_L31_ctrl.csv")
+    ctrl42_p = os.path.join(data_dir, "conv_L42_ctrl.csv")
+    ctrl220_p = os.path.join(data_dir, "r220_A0_tp1p0.csv")
+    ctrl24 = pd.read_csv(ctrl24_p) if os.path.exists(ctrl24_p) else None
+    ctrl31 = pd.read_csv(ctrl31_p) if os.path.exists(ctrl31_p) else None
+    ctrl42 = pd.read_csv(ctrl42_p) if os.path.exists(ctrl42_p) else None
+    ctrl220 = pd.read_csv(ctrl220_p) if os.path.exists(ctrl220_p) else None
+
     rows = []
-    for p in sorted(glob.glob("./.tmp/dynamo/p3876/*.csv")):
-        if "_prof" in p or "base_" in p or "summary" in p:
+    for p in sorted(glob.glob(os.path.join(data_dir, "*.csv"))):
+        bn = os.path.basename(p)
+        if any(tok in bn for tok in ("summary", "spinup", "c0_", "c1_", "_prof", "grid_conv")):
             continue
-        use_ctrl = ctrl_df if (ctrl_df is not None and (os.path.basename(p).startswith("p_") or "conv_" in p or "comp_" in p or "bc_" in p)) else None
+        if bn.startswith("conv_L31_") and "ctrl" not in bn:
+            use_ctrl = ctrl31
+        elif bn.startswith("conv_L42_") and "ctrl" not in bn:
+            use_ctrl = ctrl42
+        elif bn.startswith("r220_A12"):
+            use_ctrl = ctrl220
+        elif bn.startswith(("p_", "comp_", "bc_", "conv_L24_")):
+            use_ctrl = ctrl24
+        else:
+            use_ctrl = None
         r = summarize_run(p, use_ctrl)
-        if r is not None: rows.append(r)
+        if r is not None:
+            rows.append(r)
+
     out = pd.DataFrame(rows)
-    out.to_csv("./.tmp/dynamo/p3876/summary.csv", index=False)
-    print(out[["name", "g10_amp_max", "Ek_amp_max", "Rol_max", "M_min", "fdip_l12_min", "fdip_surf_min", "tilt_max_deg", "t_multi", "reversed", "fdip_end"]].to_string(index=False))
+    out_path = os.path.join(data_dir, "all_runs_summary.csv")
+    out.to_csv(out_path, index=False)
+    cols = ["name", "t_end", "g10_amp_max", "g10_amp_min", "Ek_amp_max", "Rol_max",
+            "M_min", "fdip_l12_min", "fdip_surf_min", "t_multi", "reversed"]
+    print(out[cols].to_string(index=False))
+    print(f"Wrote {out_path} ({len(out)} runs)")
+
+
+if __name__ == "__main__":
+    main()

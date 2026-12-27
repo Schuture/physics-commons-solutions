@@ -1,0 +1,55 @@
+{
+  "n_pulses": 15,
+  "tau_adv": 0.082,
+  "c0": 0.79241,
+  "exponent_I": -0.1905,
+  "Ic_fit": 11.214,
+  "Ic_boot_median": 11.333,
+  "Ic_boot_ci95": [
+    9.651,
+    13.98
+  ],
+  "r2_logI_lin": 0.9374,
+  "r2_logI_log": 0.9068,
+  "r2_logA_lin": 0.4381,
+  "r2_logtp_lin": 0.4566,
+  "r2_logRol_lin": 0.6603,
+  "r2_logM_lin": 0.6174,
+  "two_var_c0": 0.7872,
+  "two_var_aA": -0.1875,
+  "two_var_atp": -0.1929,
+  "two_var_r2_log": 0.907,
+  "two_var_ratio": 1.0288,
+  "two_var_ratio_ci95": [
+    0.5766,
+    1.4608
+  ],
+  "Ek_amp_fit": [
+    0.8768,
+    1.1162,
+    0.981
+  ],
+  "Rol_fit": [
+    0.0221,
+    0.693,
+    0.9339
+  ],
+  "M_min_fit": [
+    12.7786,
+    -0.8397,
+    0.884
+  ],
+  "g10_pk_range": [
+    1.0335,
+    1.1322
+  ],
+  "Em_pk_range": [
+    1.5296,
+    5.1015
+  ],
+  "g10_sag_min": 0.211,
+  "fdip_surf_min_all": 0.8954,
+  "dfdip_L31_minus_L24_I6": -0.0265,
+  "dfdip_L31_minus_L24_I12": 0.0283,
+  "Ic_shifted_by_I12_offset": 15.22
+}
