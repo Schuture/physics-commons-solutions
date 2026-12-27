@@ -84,22 +84,22 @@ ps_sw = sorted(int(k) for k in lag_sw)
 ax.errorbar(ps_sw, [lag_sw[str(p)][0] for p in ps_sw], yerr=[lag_sw[str(p)][1] for p in ps_sw],
             fmt='m^', ms=4.8, capsize=2.5, fillstyle='none', label='Sawford+ (2015)')
 
-# Afriat LP band for Lag_vv
-ps_lpl = [1,2,3,4,6,8,10]
-ivL = LP['intervals']['em2.0_SF+grad_Dge0_h1']['lag_vv']
+# Afriat LP band for Lag_vv joint ratio zeta_p^L / zeta_2^L (like-for-like vs DNS ESS ratios!)
+ps_lpl = list(range(1, 11))
+ivL = LP['intervals']['em2.0_SF+grad_Dge0_h1']['lag_vv_ratio']
 ax.fill_between(ps_lpl, [ivL[str(p)][0] for p in ps_lpl], [ivL[str(p)][1] for p in ps_lpl],
-                color='tab:green', alpha=0.16, label='Afriat LP ($vv$, 2x err)')
+                color='tab:green', alpha=0.16, label='Afriat LP ratio ($vv$, 2x err)')
 
 ax.plot(ps_l, [ev1['lag_vv_norm'][str(p)] for p in ps_l], 'tab:blue', ls='-', lw=1.6, label='M1: BLN ($vv$)')
 ax.plot(ps_l, [ev4['lag_vv_norm'][str(p)] for p in ps_l], 'tab:orange', ls='--', lw=1.7, label='M4: BSY+Fil ($vv$)')
 ax.plot(ps_l, [ev4['lag_vu_norm'][str(p)] for p in ps_l], 'tab:red', ls=':', lw=1.7, label='M4: BSY+Fil ($vu$)')
-ax.plot(ps_l, [MODS['models']['M0_SL94_1DFil_0p']['eval']['lag_vv'][str(p)] for p in ps_l],
+ax.plot(ps_l, [MODS['models']['M0_SL94_1DFil_0p']['eval']['lag_vv_norm'][str(p)] for p in ps_l],
         'tab:green', ls='-.', lw=1.5, label='M0: SL94+1D-Fil (0p)')
 # K41 reference
 ax.plot([0, 6], [0, 3], 'k:', lw=0.9, label='K41 ($p/2$)')
 ax.set_xlabel('Moment order $p$')
 ax.set_ylabel(r'$\zeta_p^L / \zeta_2^L$')
-ax.set_title('(c) Out-of-sample Lagrangian exponents')
+ax.set_title(r'(c) Lagrangian ratios (BS23 Eq. 4 vs $vu$)')
 ax.set_xlim(0.5, 10.5); ax.set_ylim(0.3, 2.75)
 ax.legend(fontsize=7.3, loc='lower right')
 

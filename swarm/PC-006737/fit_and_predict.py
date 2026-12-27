@@ -17,6 +17,7 @@ import csv
 import json
 from pathlib import Path
 import numpy as np
+from scipy.integrate import simpson
 from scipy.optimize import least_squares, brentq
 
 HERE = Path(__file__).parent
@@ -307,6 +308,21 @@ def main():
             round(ev['lag_vv_rms_bs23'], 4), round(ev['lag_vv_rms_saw15'], 4),
         ])
 
+    # --- 1b. Exact M0 bulk-vs-filament crossover p_c for Candidate A ---
+    def m0_bulk_A(p_val):
+        def zb(p1, p2):
+            pe = p1 + p2
+            return pe/9.0 + 2.0*(1.0 - (2.0/3.0)**(pe/3.0))
+        chi = brentq(lambda x: zb(x, 2.0*p_val) + x - p_val, 0.0, p_val + 5.0, xtol=1e-12)
+        return 2.0*chi - 0.5*p_val
+    p_c_m0 = float(brentq(lambda pv: m0_bulk_A(pv) - (1.3*pv - 3.6), 2.0, 4.0, xtol=1e-12))
+    results['models']['M0_SL94_1DFil_0p']['crossover_check'] = {
+        'p_c': round(p_c_m0, 4),
+        'p3_bulk': round(m0_bulk_A(3.0), 4),
+        'p3_filament': round(1.3*3.0 - 3.6, 4),
+    }
+    print(f"  M0 bulk/filament crossover: p_c={p_c_m0:.4f} (at p=3: bulk={m0_bulk_A(3.0):.4f} vs fil={1.3*3.0-3.6:.4f})")
+
     # --- 2. Grid convergence check vs exact Dinkelbach root-finding (N_h = 81, 161, 321, 641) ---
     print("\n=== 2. Numerical Convergence: Discrete (h1, h2) Grid vs Exact Dinkelbach ===")
     p_m1 = fitted_params['M1_BLN_5p']
@@ -351,7 +367,7 @@ def main():
         ('M4_BSY_Fil_5p', make_M4_bsy_fil, fitted_params['M4_BSY_Fil_5p'], ([4.0,8.0,1.8,0.0,0.02], [12.0,35.0,2.5,0.35,0.40])),
         ('M5_SL_Fil_5p',  make_M5_sl_fil,  fitted_params['M5_SL_Fil_5p'],  ([1.8,0.0,0.02,0.0,0.3], [2.5,0.35,0.40,0.22,0.85])),
     ]:
-        keys = ['a2', 'a4', 'a6', 'a8', 'F4', 'F6', 'a4_B', 'a6_B', 'L4', 'L8', 'L10', 'L10_vu', 'xi30', 'dC6', 'dC8']
+        keys = ['a2', 'a4', 'a6', 'a8', 'F4', 'F6', 'a4_B', 'a6_B', 'L4', 'L6', 'L8', 'L10', 'L10_vu', 'xi30', 'dC6', 'dC8']
         samples = {k: [] for k in keys}
         param_samples = []
         for _ in range(B):
@@ -371,6 +387,7 @@ def main():
                 samples['a4_B'].append(evb['acc_B']['4'])
                 samples['a6_B'].append(evb['acc_B']['6'])
                 samples['L4'].append(evb['lag_vv_norm']['4'])
+                samples['L6'].append(evb['lag_vv_norm']['6'])
                 samples['L8'].append(evb['lag_vv_norm']['8'])
                 samples['L10'].append(evb['lag_vv_norm']['10'])
                 samples['L10_vu'].append(evb['lag_vu_norm']['10'])
@@ -474,9 +491,22 @@ def main():
                         round(float(abs(rho_dns - rho_pred)), 5)])
         print(f"  R_lambda={rl:5.0f}: aC2={ac2:7.3f} aL2={al2:7.3f} (aC2-aL2={a2_diff:6.3f} vs 3a0={a2_bs22:6.3f}) "
               f"rho_LC={rho_dns:.4f} (pred={rho_pred:.4f})")
+    # Also evaluate pure M1 MF scaling anchored at DNS <|a|^2>/a_K^2 = aC2 - aL2 = 13.236 at R_lambda=650
+    a2_m1_lc = results['models']['M1_BLN_5p']['eval']['acc_A']['2']
+    aC2_m1_lc = results['models']['M1_BLN_5p']['eval']['acc_C']['2']
+    anchor_650 = (ALAC_AC2[-1][1] - ALAC_AL2[-1][1]) / ALAC_AC2[-1][1]
+    pure_m1_lc = []
+    for (rl, ac2), (_, al2) in zip(ALAC_AC2, ALAC_AL2):
+        rho_dns = -np.sqrt(al2 / ac2)
+        ratio_mf = anchor_650 * (rl / 650.0)**(a2_m1_lc - aC2_m1_lc)
+        rho_mf = -np.sqrt(max(0.0, 1.0 - ratio_mf))
+        pure_m1_lc.append([rl, round(float(rho_dns), 5), round(float(rho_mf), 5), round(float(abs(rho_mf - rho_dns)), 5)])
+    print("  Pure M1 scaling anchored at <|a|^2>/a_K^2=13.236 (R_lambda=650) abs errs:", [r[3] for r in pure_m1_lc])
+
     results['local_convective'] = {
         'c_at_650': round(c_fit, 5),
         'rows': lc_rows,
+        'pure_M1_anchored_650': pure_m1_lc,
         'predicted_exponents_M1': {
             'aC_p': results['models']['M1_BLN_5p']['eval']['acc_C'],
             'a_A_p': results['models']['M1_BLN_5p']['eval']['acc_A'],
@@ -488,6 +518,56 @@ def main():
             'cancel_deficit': results['models']['M4_BSY_Fil_5p']['eval']['cancel_deficit_A'],
         },
     }
+
+    # --- 6b. Reproducible 16-realization 3D solenoidal Gaussian FFT check of Hill-Wilczak factor of 4 ---
+    rng_fft = np.random.default_rng(20260673)
+    N_fft, k0_fft, n_real = 64, 3.0, 16
+    dx_fft = 2.0 * np.pi / N_fft
+    k1_fft = np.fft.fftfreq(N_fft, d=dx_fft) * 2.0 * np.pi
+    kx, ky, kz = np.meshgrid(k1_fft, k1_fft, k1_fft, indexing='ij')
+    k2 = kx**2 + ky**2 + kz**2
+    k2_safe = np.where(k2 > 0.0, k2, 1.0)
+    Ek_fft = (k2**2) * np.exp(-k2 / k0_fft**2)
+    amp_fft = np.sqrt(np.where(k2 > 0.0, Ek_fft / (4.0 * np.pi * k2_safe), 0.0))
+    r_idx = np.arange(1, N_fft // 2)
+    r_vals = r_idx * dx_fft
+    gp2_list, I_hw_list = [], []
+    ks_fft = [kx, ky, kz]
+    for _ in range(n_real):
+        wh = [np.fft.fftn(rng_fft.standard_normal((N_fft, N_fft, N_fft))) for _ in range(3)]
+        kdotw = kx*wh[0] + ky*wh[1] + kz*wh[2]
+        uh = [amp_fft * (wh[m] - ks_fft[m]*kdotw/k2_safe) for m in range(3)]
+        u = [np.fft.ifftn(uhi).real for uhi in uh]
+        std_u = np.sqrt(np.mean(u[0]**2 + u[1]**2 + u[2]**2) / 3.0)
+        u = [ui / std_u for ui in u]
+        rhs_h = np.zeros((N_fft, N_fft, N_fft), dtype=complex)
+        for i in range(3):
+            for j in range(3):
+                rhs_h -= ks_fft[i] * ks_fft[j] * np.fft.fftn(u[i] * u[j])
+        ph = np.where(k2 > 0.0, rhs_h / k2_safe, 0.0)
+        gp = [np.fft.ifftn(1j * ks_fft[i] * ph).real for i in range(3)]
+        gp2_list.append(float(np.mean(gp[0]**2 + gp[1]**2 + gp[2]**2)))
+        D1111 = np.zeros(len(r_idx)); D2222 = np.zeros(len(r_idx)); D1122 = np.zeros(len(r_idx))
+        for s_i, s in enumerate(r_idx):
+            d0x = np.roll(u[0], -s, axis=0) - u[0]; d1x = np.roll(u[1], -s, axis=0) - u[1]; d2x = np.roll(u[2], -s, axis=0) - u[2]
+            d1y = np.roll(u[1], -s, axis=1) - u[1]; d0y = np.roll(u[0], -s, axis=1) - u[0]; d2y = np.roll(u[2], -s, axis=1) - u[2]
+            d2z = np.roll(u[2], -s, axis=2) - u[2]; d0z = np.roll(u[0], -s, axis=2) - u[0]; d1z = np.roll(u[1], -s, axis=2) - u[1]
+            D1111[s_i] = (np.mean(d0x**4) + np.mean(d1y**4) + np.mean(d2z**4)) / 3.0
+            D2222[s_i] = (np.mean(d1x**4) + np.mean(d2x**4) + np.mean(d0y**4) + np.mean(d2y**4) + np.mean(d0z**4) + np.mean(d1z**4)) / 6.0
+            D1122[s_i] = (np.mean(d0x**2*d1x**2) + np.mean(d0x**2*d2x**2) + np.mean(d1y**2*d0y**2) +
+                          np.mean(d1y**2*d2y**2) + np.mean(d2z**2*d0z**2) + np.mean(d2z**2*d1z**2)) / 6.0
+        ig = (D1111 + D2222 - 6.0*D1122) / (r_vals**3)
+        I_hw_list.append(float(simpson(np.concatenate([[0.0], ig]), x=np.concatenate([[0.0], r_vals]))))
+    gp2_mean = float(np.mean(gp2_list))
+    I_hw_mean = float(np.mean(I_hw_list))
+    fft_check = {
+        'N': N_fft, 'k0': k0_fft, 'n_realizations': n_real,
+        'gradp2_mean': round(gp2_mean, 4),
+        'four_times_I_mean': round(4.0 * I_hw_mean, 4),
+        'ratio_with_factor4': round(4.0 * I_hw_mean / gp2_mean, 4),
+        'ratio_without_factor4': round(I_hw_mean / gp2_mean, 4),
+    }
+    print(f"  3D Gaussian FFT Hill-Wilczak check (N={N_fft}, {n_real} real.): ratio(4*I/<|grad p|^2>)={fft_check['ratio_with_factor4']:.4f} vs {fft_check['ratio_without_factor4']:.4f} without factor 4")
 
     # Hill 2002 / BS2022 Eq. (17) audit including C_eps(R_lambda) drift
     l_eta = DATA['eulerian_calibration']['zeta_long']['iyer2020_notes']['dns_L_over_eta']
@@ -516,6 +596,7 @@ def main():
         'a0_OLS_240_1300': round(a0_sl, 4),
         'H_chi_mean_ge240': round(float(np.mean([v for r, v in HCHI_PTS if r >= 240])), 4),
         'H_chi_std_ge240': round(float(np.std([v for r, v in HCHI_PTS if r >= 240])), 4),
+        'gaussian_fft_check': fft_check,
     }
     print("\n=== 7. Hill (2002) / BS2022 Audit ===")
     print(json.dumps(results['hill_audit'], indent=2))
