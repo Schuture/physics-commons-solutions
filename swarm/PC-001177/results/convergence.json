@@ -1,0 +1,198 @@
+{
+  "propagator_matrix": [
+    {
+      "n_steps": 8,
+      "k2_T": 0.7924543365197307,
+      "h2_T": 1.4841295850956415,
+      "beta2": 0.6781875884981633,
+      "ups2": 1.0114310475969388
+    },
+    {
+      "n_steps": 16,
+      "k2_T": 0.7923749627699928,
+      "h2_T": 1.484063458674133,
+      "beta2": 0.6781934447349606,
+      "ups2": 1.0113926554867751
+    },
+    {
+      "n_steps": 32,
+      "k2_T": 0.7923704613582576,
+      "h2_T": 1.4840597085405387,
+      "beta2": 0.678193497940572,
+      "ups2": 1.011389940775964
+    },
+    {
+      "n_steps": 64,
+      "k2_T": 0.7923701935717511,
+      "h2_T": 1.4840594854471911,
+      "beta2": 0.6781934936824999,
+      "ups2": 1.0113897649510344
+    }
+  ],
+  "ode_timestep": [
+    {
+      "dt_tol_fac": 2.0,
+      "n_steps": 1224,
+      "a_f_RE": 60.270224814004415,
+      "i_f_deg": 5.142658863203328,
+      "e_f": 0.05490361100944701,
+      "J2_f": 0.00013259136819773393,
+      "C22_f": 3.976712565082697e-05,
+      "t_lmo_Myr": 104.20869474565086,
+      "t_lpt_Myr": 164.4792776138836,
+      "t_cst_Myr": 297.3145281080124
+    },
+    {
+      "dt_tol_fac": 1.0,
+      "n_steps": 2450,
+      "a_f_RE": 60.27080506030852,
+      "i_f_deg": 5.1450010031388285,
+      "e_f": 0.05489810670546795,
+      "J2_f": 0.000132460883777035,
+      "C22_f": 3.9727987250716915e-05,
+      "t_lmo_Myr": 104.20875935514616,
+      "t_lpt_Myr": 164.3595591579171,
+      "t_cst_Myr": 297.2168445896051
+    },
+    {
+      "dt_tol_fac": 0.5,
+      "n_steps": 4904,
+      "a_f_RE": 60.269259516190125,
+      "i_f_deg": 5.14837762944404,
+      "e_f": 0.05490801769523805,
+      "J2_f": 0.0001323960171209092,
+      "C22_f": 3.9708529314064937e-05,
+      "t_lmo_Myr": 104.20876342279972,
+      "t_lpt_Myr": 164.37675077105445,
+      "t_cst_Myr": 297.2512521854716
+    },
+    {
+      "dt_tol_fac": 0.25,
+      "n_steps": 9807,
+      "a_f_RE": 60.26941657039715,
+      "i_f_deg": 5.149281844458463,
+      "e_f": 0.05490730941338019,
+      "J2_f": 0.00013236334202853197,
+      "C22_f": 3.96987292283308e-05,
+      "t_lmo_Myr": 104.20877185387225,
+      "t_lpt_Myr": 164.383007681488,
+      "t_cst_Myr": 297.2228315692041
+    }
+  ],
+  "grid_refinement_ch2": [
+    {
+      "grid_size": "17x17",
+      "viable_frac": 0.39792,
+      "tau0_max_at_50Myr": 0.3705,
+      "tau0_max_at_100Myr": 0.1887,
+      "tau0_max_at_150Myr": 0.1157,
+      "tau0_max_at_200Myr": 0.0712
+    },
+    {
+      "grid_size": "33x33",
+      "viable_frac": 0.38292,
+      "tau0_max_at_50Myr": 0.323,
+      "tau0_max_at_100Myr": 0.1711,
+      "tau0_max_at_150Myr": 0.1067,
+      "tau0_max_at_200Myr": 0.0835
+    },
+    {
+      "grid_size": "65x65",
+      "viable_frac": 0.38059,
+      "tau0_max_at_50Myr": 0.3398,
+      "tau0_max_at_100Myr": 0.163,
+      "tau0_max_at_150Myr": 0.1106,
+      "tau0_max_at_200Myr": 0.0808
+    }
+  ],
+  "physical_sensitivity": [
+    {
+      "variant": "Baseline Gold-A1 (cD=0.002, 1x, 1/tan i, 3-ep, LLR b=0.19)",
+      "a_f_RE": 60.27,
+      "i_f_deg": 5.15,
+      "e_f": 0.0549,
+      "t_lmo_Myr": 104.2,
+      "t_cst_Myr": 297.2
+    },
+    {
+      "variant": "Low ocean drag (cD=0.001)",
+      "a_f_RE": 60.27,
+      "i_f_deg": 5.15,
+      "e_f": 0.0549,
+      "t_lmo_Myr": 104.2,
+      "t_cst_Myr": 297.2
+    },
+    {
+      "variant": "High ocean drag (cD=0.004)",
+      "a_f_RE": 60.27,
+      "i_f_deg": 5.14,
+      "e_f": 0.0549,
+      "t_lmo_Myr": 104.2,
+      "t_cst_Myr": 297.2
+    },
+    {
+      "variant": "Top+bottom ocean drag (2x cD)",
+      "a_f_RE": 60.27,
+      "i_f_deg": 5.14,
+      "e_f": 0.0549,
+      "t_lmo_Myr": 104.2,
+      "t_cst_Myr": 297.2
+    },
+    {
+      "variant": "1/sin(i) damping (Chyba+89 approx)",
+      "a_f_RE": 60.3,
+      "i_f_deg": 4.92,
+      "e_f": 0.055,
+      "t_lmo_Myr": 104.2,
+      "t_cst_Myr": 297.3
+    },
+    {
+      "variant": "Smooth tanh-log Precambrian schedule",
+      "a_f_RE": 60.29,
+      "i_f_deg": 4.79,
+      "e_f": 0.063,
+      "t_lmo_Myr": 104.2,
+      "t_cst_Myr": 337.1
+    },
+    {
+      "variant": "CPL constant-Q lunar rheology (beta=0.0)",
+      "a_f_RE": 60.27,
+      "i_f_deg": 5.77,
+      "e_f": 0.0548,
+      "t_lmo_Myr": 104.2,
+      "t_cst_Myr": 297.2
+    },
+    {
+      "variant": "Maxwell lunar rheology (beta=-1.0)",
+      "a_f_RE": 60.29,
+      "i_f_deg": 7.8,
+      "e_f": 0.0545,
+      "t_lmo_Myr": 104.2,
+      "t_cst_Myr": 297.1
+    },
+    {
+      "variant": "CTL/Wisdom lunar rheology (beta=+1.0)",
+      "a_f_RE": 60.28,
+      "i_f_deg": 0.34,
+      "e_f": 0.0553,
+      "t_lmo_Myr": 104.2,
+      "t_cst_Myr": 297.4
+    },
+    {
+      "variant": "Active-LMO LPT (tau0=0.20s, cD=0.002)",
+      "a_f_RE": 60.26,
+      "i_f_deg": 0.0,
+      "e_f": 0.0014,
+      "t_lmo_Myr": 212.3,
+      "t_cst_Myr": NaN
+    },
+    {
+      "variant": "Active-LMO LPT (tau0=0.20s, cD=1e-5)",
+      "a_f_RE": 60.15,
+      "i_f_deg": 2.59,
+      "e_f": 0.0,
+      "t_lmo_Myr": 148.4,
+      "t_cst_Myr": 322.6
+    }
+  ]
+}
