@@ -1,19 +1,20 @@
 // cd_sim.cpp — Multi-species Fe-9Cr cluster dynamics simulator (pulsed vs steady)
-// Sources for all base parameters:
-//   - He et al., J. Nucl. Mater. 601, 155325 (2024): rho_a, rho_d, d_gb, 15% SIA bias,
+// Selected parameter sources and model choices (see solution.md):
+//   - He et al., J. Nucl. Mater. 601, 155325 (2024): rho_d, d_gb, 15% SIA bias,
 //     E_m(V1)=0.60 eV, E_m(I1)=0.27 eV, E_m(He1)=0.08 eV, K_avg=4.2e-8 dpa/s, 8.8 appm He/dpa.
 //   - Xolotl Fe network (ORNL-Fusion/xolotl, BSD-3-Clause): a0=0.287 nm, D0=1e-7 m^2/s,
 //     r_V(m)=r_I(m)=(a0/2)*(3m/pi)^(1/3), r_He1=0.30 nm, capillary V_m/He_pV_m binding laws,
 //     V2-V4 & He2-He3 mobility scaling, heTrapTable[1..8].
-//   - Fu et al., Nature Materials 4, 68 (2005): I2=0.83, I3=0.92, I4=1.64 eV binding energies.
-//   - Fu & Willaime, Phys. Rev. B 72, 064117 (2005): He1V1 binding energy = 2.30 eV (sensitivity vs Xolotl 0.873 eV).
+//   - Assumed small-SIA binding energies I2=0.83, I3=0.92, I4=1.64 eV.
+//   - Fu & Willaime, C. R. Physique 9 (2008), Table 2, reaction 3: He1V1 binding energy = 2.30 eV (sensitivity vs Xolotl 0.873 eV).
 //   - Nordlund et al., Nature Comm. 9, 1084 (2018): arc-dpa Fe (Ed=40 eV, b=-0.568, c=0.286 -> xi~0.327 at 15.5 keV).
 //
-// Integrator: L-stable TR-BDF2 with exact analytical Jacobian, dense LU, and adaptive step control.
-// Conserves total I, V, and He explicitly via sink/recombination/trap-mutation counters + lumped tails.
+// Integrator: TR-BDF2 with the explicit-species Jacobian at frozen tails.
+// Sink/recombination/trap-mutation counters and lumped tails monitor balance.
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -56,12 +57,12 @@ struct Params {
     double Eb_HeV_log = 2.50;     // eV (Xolotl)
     double Eb_I_bulk = 4.88;      // eV (Xolotl)
     double Eb_I_inf = 3.77;       // eV (SIA formation energy capillary asymptote)
-    double Eb_I2 = 0.83;          // eV (Fu et al. 2005)
-    double Eb_I3 = 0.92;          // eV (Fu et al. 2005)
-    double Eb_I4 = 1.64;          // eV (Fu et al. 2005)
+    double Eb_I2 = 0.83;          // eV (model input)
+    double Eb_I3 = 0.92;          // eV (model input)
+    double Eb_I4 = 1.64;          // eV (model input)
     double Eb_He2 = 0.50;         // eV (Xolotl)
     double Eb_Hen = 1.00;         // eV (Xolotl, n>=3)
-    double Eb_He1V1 = 2.30;       // eV (Fu & Willaime 2005); set <0 to use Xolotl formula (0.873 eV)
+    double Eb_He1V1 = 2.30;       // eV (alpha Fe, Fu & Willaime 2008); set <0 to use Xolotl formula (0.873 eV)
     double Eb_He_from_HeV = 5.0;  // eV (Xolotl default fallback; sensitivity check e.g. 2.3-5.0)
     int allow_I_diss = 1;         // 1: allow I_n -> I_{n-1}+I_1; 0: Xolotl no I dissociation
     int allow_trap_mut = 1;       // 1: He_p -> He_p V1 + I1 using heTrapTable
@@ -105,10 +106,11 @@ struct Params {
     // Numerics
     double rtol = 1.0e-5;
     double atol = 1.0e2;          // m^-3 (physical cluster scales are 1e12-1e25 m^-3)
-    int max_exact_pulses = 400;   // above this, use validated stroboscopic cycle-averaging
+    int max_exact_pulses = 400;   // only relevant in diagnostic macro mode
     double macro_rel_tol = 0.03;  // max allowed relative state jump per macro-step
     double macro_growth = 1.5;
-    int force_exact = 0;          // 1: never macro-step
+    int force_exact = 1;          // integrate every pulse. 0 allows unreliable macro extrapolation
+    int legacy_estimator = 0;     // 1 replays the original time-step rule for diagnosis
     int quiet = 1;
     std::string dump_dist = "";   // optional CSV path for final size distribution
     std::string dump_trace = "";  // optional CSV path for time trace
@@ -354,6 +356,9 @@ struct Network {
                         // Immediate trap mutation above N_Hp=8 (exothermic in Xolotl table)
                         add_rxn(a, b, idx_HV(np, 1), idx_I(1), 0, 0, 0, 0, -1); // -1 signals TM pair creation
                     } else {
+                        // Inherited overflow closure. Counts TM and one V in
+                        // the mixed tail, but omits its matching I. See the
+                        // low-dose inventory limit in solution.md, section 5.
                         add_rxn(a, b, -12, -1, np, 1, 0, 0, -1);
                     }
                 }
@@ -479,7 +484,7 @@ struct Network {
             double kp = rx.geom * (R.D[rx.mob_p1] + R.D[rx.mob_p2]);
             double eb = rx.Eb;
             if (rx.d_mode == 1 && eb < 0.0) {
-                // Exothermic trap mutation: spontaneous rate limited by soft barrier ~0.1 eV
+                // Exothermic trap mutation: use zero barrier
                 // Use capped detailed-balance floor eb=0 -> rate <= kp/Omega_a
                 eb = 0.0;
             }
@@ -507,16 +512,17 @@ struct Network {
         return K;
     }
 
-    // Compute RHS f(y) and optionally dense Jacobian J[i*n_sp + j] for the n_sp species,
-    // plus rates of change of the tails and counters.
+    // The TR-BDF2 solver freezes tails in its Newton iterations. The SciPy
+    // interface also differentiates the tail and balance equations (full=true).
     void eval_rhs_jac(const double* y, const TempRates& R, double K_raw, double K_eff,
-                      double* f, double* J, double* aux_rate) const {
+                      double* f, double* J, double* aux_rate, bool full = false) const {
+        const int stride = full ? n_tot : n_sp;
         std::fill(f, f + n_sp, 0.0);
-        if (J) std::fill(J, J + (size_t)n_sp * n_sp, 0.0);
+        if (J) std::fill(J, J + (size_t)stride * stride, 0.0);
         if (aux_rate) std::fill(aux_rate, aux_rate + (n_tot - n_sp), 0.0);
 
         auto addJ = [&](int row, int col, double val) {
-            if (J) J[(size_t)row * n_sp + col] += val;
+            if (J) J[(size_t)row * stride + col] += val;
         };
 
         // Source injection
@@ -537,6 +543,7 @@ struct Network {
             double ys = y[sk.src];
             f[sk.src] -= ks * ys;
             addJ(sk.src, sk.src, -ks);
+            if (full) addJ(c_SI + sk.defect_kind, sk.src, ks * sk.count);
             if (aux_rate) {
                 if (sk.defect_kind == 0) aux_rate[c_SI - n_sp] += ks * ys * sk.count;
                 else if (sk.defect_kind == 1) aux_rate[c_SV - n_sp] += ks * ys * sk.count;
@@ -544,7 +551,7 @@ struct Network {
             }
         }
 
-        // Evolving sink absorption of mobile species onto tail clusters (exact conservation!)
+        // Evolving sink absorption of mobile species onto tail clusters.
         auto apply_tail_sink = [&](int mob, double C_tail, double M_tail, int tail_M_idx,
                                    int kind, int is_loop_tail, double bias_mob, double He_tail_idx) {
             (void)He_tail_idx;
@@ -557,6 +564,23 @@ struct Network {
             double ym = y[mob];
             f[mob] -= kt * ym;
             addJ(mob, mob, -kt);
+            if (J && full) {
+                // Tail radius is piecewise constant (rounded mean size).
+                int ct = is_loop_tail ? t_CI : (tail_M_idx == t_MV ? t_CV : t_CHV);
+                double dC = (kt / C_tail) * ym;
+                auto addFlux = [&](int row, double factor) {
+                    addJ(row, mob, factor * kt);
+                    addJ(row, ct, factor * dC);
+                };
+                addJ(mob, ct, -dC);
+                if (kind == 2) addFlux(t_HeHV, sp[mob].he);
+                else {
+                    int count = kind == 0 ? sp[mob].i : sp[mob].v;
+                    bool annihilate = is_loop_tail ? kind == 1 : kind == 0;
+                    addFlux(tail_M_idx, annihilate ? -count : count);
+                    if (annihilate) addFlux(c_RIV, count);
+                }
+            }
             if (aux_rate) {
                 double flux = kt * ym;
                 if (is_loop_tail) {
@@ -572,7 +596,7 @@ struct Network {
                         aux_rate[c_RIV - n_sp] += flux * sp[mob].i;
                     } else if (kind == 2) {
                         // Absorbed into HV tail if void/HV tail
-                        aux_rate[(tail_M_idx == t_MV ? t_HeHV : t_HeHV) - n_sp] += flux * sp[mob].he;
+                        aux_rate[t_HeHV - n_sp] += flux * sp[mob].he;
                     }
                 }
             }
@@ -639,6 +663,19 @@ struct Network {
                     addJ(rx.p2, rx.r1, d_a); addJ(rx.p2, rx.r2, d_b);
                 }
             }
+            if (J && full) {
+                auto addFlux = [&](int row, double factor) {
+                    addJ(row, rx.r1, factor * d_a);
+                    addJ(row, rx.r2, factor * d_b);
+                };
+                if (rx.p1 == -10) { addFlux(t_CI, 1); addFlux(t_MI, rx.tail_i); }
+                if (rx.p1 == -11) { addFlux(t_CV, 1); addFlux(t_MV, rx.tail_v); }
+                if (rx.p1 == -12) {
+                    addFlux(t_CHV, 1); addFlux(t_HeHV, rx.tail_he); addFlux(t_VHV, rx.tail_v);
+                }
+                if (rx.is_recomb) addFlux(c_RIV, rx.n_recomb);
+                if (rx.n_recomb == -1) addFlux(c_TM, 1);
+            }
             if (aux_rate) {
                 if (rx.p1 == -10) { aux_rate[t_CI - n_sp] += rate; aux_rate[t_MI - n_sp] += rate * rx.tail_i; }
                 else if (rx.p1 == -11) { aux_rate[t_CV - n_sp] += rate; aux_rate[t_MV - n_sp] += rate * rx.tail_v; }
@@ -665,6 +702,7 @@ struct Network {
             addJ(rx.src, rx.src, -k);
             addJ(rx.p1, rx.src, k);
             addJ(rx.p2, rx.src, k);
+            if (full && rx.is_tm) addJ(c_TM, rx.src, k);
             if (aux_rate && rx.is_tm) aux_rate[c_TM - n_sp] += rate;
         }
 
@@ -701,7 +739,7 @@ struct Network {
 
 // Fast sparse-aware LU factorization using pre-built immobile-first, mobile-last permutation
 // (arrowhead sparsity: ~200 almost-tridiagonal immobile rows + <=8 mobile rows at the end).
-// Preserves full partial pivoting inside a column's active rows for rock-solid numerical stability!
+// Pivot among the active rows of each column.
 struct SparseArrow {
     int n = 0;
     std::vector<int> perm;    // new_idx -> old_idx
@@ -710,8 +748,8 @@ struct SparseArrow {
     std::vector<std::vector<int>> row_nz; // sorted cols > k for each row
 };
 
-// Reorder dense matrix J using perm, then perform sparse-skipping LU (exact, zero approximation!)
-// Exploits the fact that >98% of J entries are strictly zero, dropping ~4M flops -> ~15k flops!
+// Reorder dense matrix J using perm, then perform sparse-skipping LU
+// Skip structurally zero entries.
 static bool lu_factor_fast(int n, std::vector<double>& A, std::vector<int>& piv,
                            std::vector<int>& active_cols, std::vector<int>& active_rows) {
     piv.resize(n);
@@ -902,7 +940,7 @@ static bool be_step(const Network& net, const Network::TempRates& R, double K_ra
     return false;
 }
 
-// Integrate [t_start, t_end] with adaptive TR-BDF2 / embedded error estimate (comparing BE step vs 2-stage TR-BDF2)
+// Integrate [t_start, t_end] with adaptive TR-BDF2 and a stage divided difference.
 // Handles optional time-varying T(t_in_cycle).
 static void integrate_interval(const Network& net, std::vector<double>& y,
                                double t_start, double t_end, int is_on,
@@ -962,8 +1000,9 @@ static void integrate_interval(const Network& net, std::vector<double>& y,
             }
             (void)W1; (void)W2;
         }
-        // Embedded error estimator: compare TR-BDF2 vs 1st-order BE step (only need BE RHS difference!)
-        // Cheap local truncation estimate using divided difference between stages (classic Hosea & Shampine TR-BDF2):
+        // For smooth y, d = -h^2 y''' / 2 + O(h^3), with units of density / time.
+        // The TR-BDF2 local defect has leading magnitude |k_err h^3 y'''|.
+        // The old h^2*d formula underweights short steps. Retain it for replay only.
         double err = 10.0;
         if (ok) {
             net.eval_rhs_jac(y_2.data(), R, K_raw, K_eff, ws.f_tmp.data(), nullptr, nullptr);
@@ -971,7 +1010,8 @@ static void integrate_interval(const Network& net, std::vector<double>& y,
             err = 0.0;
             for (int i = 0; i < ws.n; ++i) {
                 double d = (1.0 / GAM) * (ws.f1[i] - ws.f0[i]) - (1.0 / (1.0 - GAM)) * (ws.f_tmp[i] - ws.f1[i]);
-                double est = std::fabs(k_err * h * h * d);
+                double est = net.P.legacy_estimator ? std::fabs(k_err * h * h * d)
+                                                    : std::fabs(2.0 * k_err * h * d);
                 double sc = net.P.atol + net.P.rtol * std::max(std::fabs(y[i]), std::fabs(y_2[i]));
                 err = std::max(err, est / sc);
             }
@@ -1118,7 +1158,7 @@ static Summary run_sim(const Params& P) {
 
         // Adaptive error-controlled RK2 (Heun) stroboscopic cycle-map integrator!
         // Advances discrete pulse map Phi(y) directly via adaptive macro-step M (double or float integer cycles).
-        // Exact mode (force_exact=1) runs every single pulse with zero approximation.
+        // force_exact=1 resolves each pulse numerically, without cycle extrapolation.
         int init_exact = P.force_exact ? (int)std::ceil(n_cyc_tot_d) : std::min((int)std::ceil(n_cyc_tot_d), 10);
         double cyc_target = n_cyc_tot_d;
         double M_cur = 1.0;
@@ -1131,7 +1171,9 @@ static Summary run_sim(const Params& P) {
                 integrate_interval(net, y, 0.0, on, 1, 0.0, ws, -1.0, &n_steps);
                 if (dt > P.tau_p) integrate_interval(net, y, 0.0, dt - P.tau_p, 0, P.tau_p, ws, -1.0, &n_steps);
                 cyc_done = cyc_target;
-                dpa_done = cyc_done * K_inst * P.tau_p;
+                // Irradiation is over once the ON part is over. A fractional
+                // cycle does not in general deliver that fraction of a shot.
+                dpa_done += K_inst * on;
                 break;
             }
             if (P.force_exact || cyc_done < init_exact || n_cyc_tot_d <= P.max_exact_pulses || rem < 3.0) {
@@ -1337,6 +1379,7 @@ static void apply_kv(Params& P, const std::string& kv) {
     else if (k == "max_exact_pulses") P.max_exact_pulses = i();
     else if (k == "macro_rel_tol") P.macro_rel_tol = d();
     else if (k == "force_exact") P.force_exact = i();
+    else if (k == "legacy_estimator") P.legacy_estimator = i();
     else if (k == "dump_dist") P.dump_dist = v;
     else if (k == "dump_trace") P.dump_trace = v;
     else { std::cerr << "Unknown param: " << k << "\n"; std::exit(1); }
@@ -1345,6 +1388,7 @@ static void apply_kv(Params& P, const std::string& kv) {
 // Mode:
 //   cd_sim --batch <stdin: one job per line of key=val tokens>
 //   cd_sim key=val ...
+#ifndef CD_SIM_LIBRARY
 int main(int argc, char** argv) {
     if (argc >= 2 && std::string(argv[1]) == "--batch") {
         // Optional header suppression via --no-header
@@ -1376,3 +1420,4 @@ int main(int argc, char** argv) {
     print_row(P, s);
     return 0;
 }
+#endif

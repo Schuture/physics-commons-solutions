@@ -1,251 +1,211 @@
-# PC-012748 — Defect Survival Between Intense Neutron Pulses in Fusion Structural Materials (Fe–9Cr)
+# PC-012748 · Fe–9Cr model at 573 K, 1 μs pulses at 1 Hz for 200 s — end-of-cycle swelling reversal with 2.30 eV He₁V₁ binding
 
-**Status / Recommended Verdict:** **`partial`**
-**Date:** 2026-12-25
-**Primary artifacts:** [cd_sim.cpp](file://cd_sim.cpp), [scd_verify.cpp](file://scd_verify.cpp), [verify_ref.py](file://verify_ref.py), [analyze_results.py](file://analyze_results.py), and saved outputs in [data/](file://data/).
+**Partial result.** In this mean-field model the pulsed/continuous ratio of clustered-vacancy volume is **8.171 × 10⁻⁶ without He** at 200 s. With 8.8 appm He per dpa the ratio rises to **7.684 for 2.30 eV** He₁V₁ binding. At **0.873 eV** it is **0.769**, so there is no reversal at 200 s. These are samples just before the next pulse. Even the He-free ratio is above one shortly after the last burst.
 
----
+There is an important conflict with [He et al., *J. Nucl. Mater.* **601**, 155325 (2024), Sec. 3.1.1 and Fig. 8](https://www.osti.gov/servlets/purl/2901375). **At 573 and 773 K they report no net V–He accumulation under pulsing at any frequency studied, but accumulation under equivalent steady irradiation.** Here the inclusive He–V count is larger after pulsing in the 2.30 eV runs. The disagreement is unresolved (§4). This calculation tests how the assumed kinetics affect the comparison. It does not establish the sign of physical swelling in Fe–9Cr.
 
-## 1. Executive Summary
+## 1. Exposure, model and observables
 
-We formulate, independently verify, and run a multi-species, explicitly conserving Fe–9Cr cluster dynamics (CD) model (`I_n`, `V_m`, `He_p`, `He_p V_m`, lumped tails, and exact defect/He counters) plus a companion Gillespie stochastic cluster dynamics (SCD) checker to evaluate defect survival, interstitial-loop evolution, `He–V` embryo nucleation, and swelling under pulsed vs. continuous 14 MeV fusion-like irradiation.
+Both systems start defect-free. The reference receives a constant $\bar K=4.2\times10^{-8}$ dpa/s. At repetition rate $f$, each cycle of length $1/f$ begins with a rectangular pulse of width $w=10^{-6}$ s and rate $\bar K/(fw)$, followed by zero source for $1/f-w$. The primary case has $f=1$ Hz, $K_{\rm on}=0.042$ dpa/s, a 0.999999 s gap, $T=573$ K, and 200 cycles (8.4 × 10⁻⁶ dpa). A separate 1000 s comparison has 4.2 × 10⁻⁵ dpa. There is no thermal transient, overlap correction or ballistic breakup in these comparisons.
 
-**Core results (all verbatim from saved files):**
-1. **Four quantitative audits of He et al. (2024) (*J. Nucl. Mater.* 601, 155325):**
-   - Total DT yield `4.69e19` (`132 MJ / 17.6 MeV = 4.6811e19`) is per shot, not per cm² (unmoderated fluence at `R = 2.5 m` is `5.9602e13 n cm⁻²/shot`, vs. Table 1's `0.85e13 n cm⁻²` over 1 s at 1 Hz).
-   - A `10⁶×` PKA-rate confusion equates time-averaged `2.3032e13 PKA cm⁻³ s⁻¹` (`K_avg = 4.2e-8 dpa s⁻¹`) with instantaneous `K_inst = 0.042 dpa s⁻¹` (`2.3032e19 PKA cm⁻³ s⁻¹`). For `V_c = 5000 a_0³ = 1.2194e-19 cm³` (`a_0 = 0.29 nm`) and `Δt_c = 100 ns`, `Λ_ov = 2.8087e-7` at `τ_p = 1 μs`, so true cascade overlap requires **`K_ov = 1.4954e5 dpa s⁻¹`** (NRT, `N_d = 155`) or **`4.4379e4 dpa s⁻¹`** (arc-dpa, `N_d = 46`), or `2.9907e4 dpa s⁻¹` (`5 V_c`).
-   - Simulation volume unit typo: Table 2 writes `Ω = 10⁻⁸ cm³`, whereas Appendix B / Fig. B.13 use `10⁻⁸ m³`.
-   - Appendix D Eqs. (D.3)–(D.4) omit the geometric exponent `p` and predict an optimal frequency `f* = 1/R_i` **only at fixed pulse count `P`** (where total dose `PK/f ∝ 1/f` shrinks). At fixed irradiation time/dose, the linear geometric sum is strictly monotonic in `f`.
-2. **Pulsed `He–V` burst nucleation flips the sign of pulsed swelling relative to He-free Fe–9Cr:**
-   - At `573 K, 200 s, 8.4e-6 dpa, 1 Hz, τ_p = 1 μs`, the He-free control gives `swelling p/c = 5.766e-10` (massive pulsed suppression via recombination), whereas **every He-containing model across 13 physics ablations** gives `N_HV p/c = 96.56×–749.2×` and `swelling p/c = 2.673×–411.1×` (`baseline`: `405.6×` / `7.51×`; at `1000 s`: `415.6×` / `26.12×` DFT `2.30 eV`, and `4.014e4×` / `1.492×` Xolotl `0.873 eV`).
-   - In the intermediate regime (`573 K`, DFT `2.30 eV`, `200 s`), `N_HV p/c` obeys an exact **`1/f`** law (`f = 0.1, 0.5, 1, 2, 5 Hz` → `3940, 809, 406, 203, 81.3`, product `f × p/c ≈ 394–407`). When `He₁V₁` dissociates between pulses (`773 K`, Xolotl `0.873 eV`), it obeys an exact **`1/f²`** law (`f = 0.1, 0.5, 1, 2 Hz` → `2.91e4, 1.04e3, 256, 63.7`).
-   - True **nonlinear non-monotonic `f*` at fixed dose** emerges in the dense `(T, f)` map (`exp3`, `100 s`) at `850 K` DFT (`f = 0.1 → 0.5 → 1.0 → 5.0 Hz`: `HV_p/c = 2.01e4 → 2.87e4 → 1.76e4 → 4.10e3`) and `725 K` Xolotl (`1920 → 112 → 7120 → 2.55 → 4.14e5`), accompanied by sharp interstitial-loop collapse (`I_cl p/c`: `~1.0` at `T ≤ 573 K` → `0.832–0.996` at `650 K` → `0.029–0.822` at `725 K` → `0.001–0.211` at `773 K` → `<10⁻³` at `850 K`).
-3. **Defect lifetimes & impulse recombination collapse (`exp4`):**
-   - For Fe–9Cr (`ρ_d = 1.5e15 m⁻²`), `τ_He = 147.2–18.70 ns` (`300–900 K`), `τ_I = 199.1 μs → 0.1884 μs` (`1.374 μs ≈ τ_p` at `573 K`), and `τ_V = 80.07 s (300 K) → 0.8527 s (373 K) → 1.262 ms (573 K) → 54.42 μs (773 K) → 15.27 μs (900 K)`.
-   - Across `ρ_d = 10¹³–1.5×10¹⁵ m⁻²` in the impulse sub-regime (`τ_p < 0.2 τ_I, t_off > 5 τ_V, n = 60`), the zero-parameter analytical law `ln(1 + Γ_eff)/Γ_eff` collapses surviving fractions with **`RMSE = 0.0748`** (`0.3221` in the long-pulse sub-regime, `n = 54`, due to `D_I ≫ D_V` asymmetry).
-4. **Extreme-intensity cascade overlap & post-pulse thermal spikes (`exp5`):**
-   - Without overlap (`b_bal = 0`, `573 K`, `K_avg = 10⁻⁵ dpa/s`, `20 s`), raising `K_inst` from `1 → 10⁶ dpa/s` raises `N_HV` only `1.74×` (`2.129e19 → 3.699e19`). With audited arc-dpa overlap (`K_ov = 4.44e4 dpa/s, α_ov = 0.5`), `N_HV` drops `15.6%` at `10⁴` (`3.685e19 → 3.109e19`), `5.7×` at `10⁵` (`6.455e18`), and **`1.6×10⁹×`** at `10⁶ dpa/s` (`2.273e10`, `N_Icl` drops `3.7×10⁴×`). Ballistic breakup (`b_bal = 30 dpa⁻¹`) shifts totals by `<0.3%` at `2×10⁻⁴ dpa`.
-   - A transient thermal spike (`τ_T = 10⁻⁴ s`, `ΔT = 0 → 400 K`) strongly suppresses `N_Vcl` (`588×` at `373 K`) and swelling (`210×` at `373 K`), leaving DFT `2.30 eV` `N_HV` nearly flat (`-17%` at `373 K`, `+3.5%` at `573 K`), whereas Xolotl `0.873 eV` `N_HV` drops **`503×`** at `573 K` (`1.711e14 → 3.403e11`).
+### 1.1 What is counted
 
-**Why `partial` (not `full`):** High-dose duration/spacing sweeps (`exp2`, `0.01–1.0 dpa`) and Latin-hypercube global UQ (`exp6`) were stopped before completion to meet the deadline; the baseline uses homogenized parameterized cluster dynamics rather than atomistic MD–OKMC; two auxiliary binding-energy sets (Fu et al. 2005; Fu & Willaime 2005) came from search summaries rather than opened PDFs (bracketed by ablations and the directly opened Xolotl code); high-frequency rows (`13/90` in `exp1`, `13/108` in `exp3`) hit per-run timeouts; and tail truncation shifts `N_Icl`/`swelling` by `~1.5×–1.7×` at `0.01 dpa` on the `24×24×8×12` grid.
+Let $C_X$ be number density in m⁻³ and $\Omega_a=a_0^3/2$, with $a_0=0.287$ nm. A subscript “tail” denotes clusters beyond the explicit bins. A tail stores its count and constituent inventories separately.
 
----
+$$
+\begin{aligned}
+N_{\rm Vcl} &= \sum_{m\ge2} C_{V_m}+N_{\rm V,tail},&
+M_{\rm Vcl}&=\sum_{m\ge2}mC_{V_m}+M_{\rm V,tail},\\
+N_{\rm HV} &= \sum_{p,m\ge1} C_{{\rm He}_pV_m}+N_{\rm HV,tail},&
+M_{\rm V|HV}&=\sum_{p,m\ge1}m C_{{\rm He}_pV_m}+M_{\rm V|HV,tail},\\
+S&=\Omega_a(M_{\rm Vcl}+M_{\rm V|HV}),&
+R_X&=X_{\rm pulsed}/X_{\rm continuous}.
+\end{aligned}
+$$
 
-## 2. Literature Checked & Parameter Provenance
+The sums run over explicit bins. $N_{\rm Icl}$ counts $I_n$ for $n\ge2$ plus its tail. $S$, called *swelling* in the code, is a dimensionless proxy. It excludes free $V_1$ and includes even He₁V₁. It assigns one atomic volume per clustered vacancy without modeling cavity pressure, relaxation volumes, detectability or strain. A number-density ratio need not equal a vacancy-inventory ratio. For example, without He the latter is $R_{\rm Vcl}$ times the pulsed/continuous mean-size ratio. A He–V ratio for the He-free control is undefined.
 
-### Directly opened primary sources and code
-1. **He et al., *J. Nucl. Mater.* 601, 155325 (2024)** (`doi:10.1016/j.jnucmat.2024.155325`; full 14-page PDF via OSTI `https://www.osti.gov/servlets/purl/2901375`, saved in `.tmp/triage/papers/osti_2901375.pdf`): `ρ_a = 8.5e22 cm⁻³`, `ρ_d = 1.5e15 m⁻²`, `d_gb = 50 μm`, `15%` SIA bias (`bias_I = 1.15`), `E_m(I₁) = 0.27 eV`, `E_m(V₁) = 0.60 eV`, `E_m(He₁) = 0.08 eV`, `K_avg = 4.2e-8 dpa/s`, `K_inst = 0.042 dpa/s`, `8.8 appm He/dpa`, `τ_p = 1 μs`, `1 Hz` LIFE reference parameters, Appendices A–D.
-2. **ORNL Xolotl Fe network (`https://github.com/ORNL-Fusion/xolotl`, BSD-3-Clause)** (downloaded source files in `.tmp/pc012748_refs/`: `Constants.h`, `FeTraits.h`, `FeClusterGenerator.h/.tpp`, `FeReactionNetwork.h/.tpp/.cpp`, `FeReaction.tpp`, `FeNetworkHandler.cpp`, `Reaction.tpp`, `SinkReaction.tpp`): `a_0 = 0.287 nm`, `D_0 = 1.0e-7 m²/s`, `r_He1 = 0.30 nm`, spherical radii `r_V(m) = r_I(m) = (a_0/2)(3m/π)^(1/3)`, capillary `V_m` (`E_b,bulk = 1.73 eV, E_b,surf = 2.59 eV`) and `He_p V_m` (`E_b,log = 2.50 eV`, giving `E_b(He₁V₁) = 0.873 eV`), `E_b(I_bulk) = 4.88 eV`, `E_b(He₂) = 0.50 eV`, `E_b(He_n≥3) = 1.00 eV`, `E_b(He→HeV) = 5.0 eV`, `V₂–V₄` (`0.62, 0.37, 0.48 eV`) and `He₂–He₃` mobility scaling, `heTrapTable[1..8]`, logarithmic dislocation sink formula (ablation `sink_model = 1`).
-3. **Nordlund et al., *Nature Commun.* 9, 1084 (2018)** (`doi:10.1038/s41467-018-03415-5`; full PDF via OSTI `https://www.osti.gov/servlets/purl/1427709`): Table 1 Fe arc-dpa (`E_d = 40 eV, b = -0.568±0.020, c = 0.286±0.005`, yielding `ξ_surv = 0.327` at `T_d = 15.5 keV`) and rpa (`b = 1018±145 eV, c = 0.95±0.04`).
-4. **Wu et al., *Nucl. Fusion* 66, 086045 (2026)** (`doi:10.1088/1741-4326/ae80e2`, PDF opened): steady-rate MD–OKMC only (zero mentions of pulsed/IFE/inertial irradiation).
-5. **Yoshie et al., *J. Phys.: Conf. Ser.* 3149, 012012 (2025)** (`doi:10.1088/1742-6596/3149/1/012012`, PDF opened): 8 MeV e⁻ Ni / 2 MeV Fe self-ion at 573 K with small rate-equation model.
-6. **Lee et al., *Nucl. Instrum. Methods Phys. Res. B* (1986)** (`doi:10.1016/0168-583x(86)90021-2`, p. 1 abstract opened): early pulsed-irradiation theory.
-7. **2025–2026 follow-up check (OpenAlex abstracts/metadata only — PDFs behind publisher gates, none close PC-012748):** `10.1016/j.jnucmat.2025.155906`, `10.1080/15361055.2026.2712786`, `10.1016/j.actamat.2026.122602`, `10.1016/j.jnucmat.2025.156222`, `10.1016/j.nme.2025.101977`, `10.1088/1741-4326/ae38f7`, `10.1016/j.jnucmat.2026.156512`, `10.1016/j.cossms.2026.101291`. (Zenodo API `10497098`/`10515152` returned HTTP 403 anti-bot and was not bypassed.)
+### 1.2 Rate equations and assumptions
 
-### Secondary-summary parameters (NOT PDF-opened; explicitly bracketed)
-- **Fu et al., *Nature Mater.* 4, 68 (2005)** (web-search summary): `E_b(I₂) = 0.83 eV`, `E_b(I₃) = 0.92 eV`, `E_b(I₄) = 1.64 eV`, and pure-Fe migration energies (`E_m(V₁) = 0.67 eV, E_m(I₁) = 0.34 eV`) tested in `abl_pure_Fe_Fu2005`.
-- **Fu & Willaime, *Phys. Rev. B* 72, 064117 (2005)** (web-search summary): `E_b(He₁V₁) = 2.30 eV`. Because this source was not opened as a full PDF, **all key experiments (`exp1`, `exp3`, `exp5` spikes) were run in parallel with BOTH `2.30 eV` (DFT baseline) AND the directly opened Xolotl formula (`0.873 eV`)**, plus `abl_no_I_diss`, `abl_He_diss_2p5eV`, and `abl_pure_Fe_Fu2005`.
+[cd_sim.cpp](cd_sim.cpp) defines a spatially uniform mass-action network. For each species the rate is its source plus stoichiometrically weighted capture and emission rates, less fixed-sink loss. The grid has $I_{1:24}, V_{1:24}, {\rm He}_{1:8}$ and ${\rm He}_p V_m$ with $1\le p\le8,\ 1\le m\le12$. Larger clusters enter lumped tails that absorb mobile species. All concentrations, including fractions of one object in a finite sample, evolve continuously.
 
----
+* The source adds $0.327 K(t)/\Omega_a$ of **each** defect type (I and V, counted as constituent atoms) per volume per second. Of the I atoms, 30% enter dimers, trimers and tetramers in proportions 50/30/20. Of the V atoms, 20% enter dimers and trimers in proportions 60/40. Divide each atom rate by cluster size to get the cluster rate. The rest enter as monomers. Free He enters at $8.8\times10^{-6}K(t)/\Omega_a$, or zero in the control. The efficiency and partitions are fixed approximations to cascade survival and clustering. There is no explicit neutron transport, chromium chemistry, H or I–He complex.
+* For mobile species $D_j=D_{0j}\exp[-E_{mj}/(k_BT)]$. The monomer prefactor is $10^{-7}$ m²/s and the I, V and He migration energies are 0.27, 0.60 and 0.08 eV. Also mobile are $V_{2:4}$ (0.62, 0.37, 0.48 eV) and ${\rm He}_{2:3}$ (0.08 eV), with prefactors divided by size. Fixed sink loss is $D_j[Z_j\rho_d+24/d_g^2]C_j$, with $\rho_d=1.5\times10^{15}$ m⁻², $d_g=50$ μm, $Z_I=1.15$ and other biases one.
+* Mobile species capture at $4\pi(r_i+r_j)(D_i+D_j)C_iC_j/(1+\delta_{ij})$. The radii for $I_n, V_n$ and mixed clusters with $n$ vacancies use $a_0(3n/\pi)^{1/3}/2$, and $r_{{\rm He}_1}=0.30$ nm. Opposite defects can annihilate. The code tracks recombined pairs, sinks, production and trap mutation. Small-I binding energies 0.83, 0.92 and 1.64 eV are retained model inputs. In particular, 0.83 eV is an assumption here.
+* For emission of $V_1$ from a bare $V_m$, the binding law in eV is $B(m)=1.73-2.59[m^{2/3}-(m-1)^{2/3}]$. For mixed clusters the model adds $2.50\ln(1+p/m)$ and clips to ±5 eV. The only difference between the two He-bearing cases is whether He₁V₁ uses that formula, giving $1.73-2.59+2.50\ln2=0.872868$ eV, or a 2.30 eV override for the reverse of He₁ + V₁ capture. There is no second independent He emission channel for that pair. The other emission, capture and trap-mutation channels are specified in `Network::build` and `eval_rates`.
 
-## 3. Mathematical Model & Numerics
+The 2.30 eV input is a binding energy for **α-Fe**, tabulated by [Fu and Willaime, *C. R. Physique* **9** (2008), Table 2, reaction 3](https://comptes-rendus.academie-sciences.fr/physique/item/10.1016/j.crhy.2007.09.018.pdf#page=7). The table distinguishes the binding energy from its 2.36 eV dissociation energy. Only the former is used here, since the rate prefactor already includes thermally activated diffusion. The alternative evaluates the [Xolotl Fe binding formula](https://github.com/ORNL-Fusion/xolotl/blob/17ef8b5decedee18d8f7e7f7418c36dbdc59ef65/xolotl/core/include/xolotl/core/network/impl/FeReaction.tpp#L106-L116). These are two assumptions in a hybrid model. The single-rate change is a sensitivity test, without a consistent refit of all neighboring cluster free energies. Neither is identified as the binding law of He et al. or a measured value for Fe–9Cr. The file tags `dft` and `xol` distinguish those inputs only.
 
-The ODE system in [cd_sim.cpp](file://cd_sim.cpp) tracks species `I₁..I_{N_I}`, `V₁..V_{N_V}`, `He₁..He_{N_Hp}`, and `He_p V_m` (`1 ≤ p ≤ N_He, 1 ≤ m ≤ N_VH`), plus conserved lumped tails (`I_tail`, `V_tail`, `HV_tail`) and exact cumulative counters (`S_I, S_V, S_He, R_IV, Inj_I, Inj_V, Inj_He, TM`) with atomic volume `Ω_a = a_0³/2` (`ρ_a = 1/Ω_a`). Production uses `f_I_cl = 0.30` (in `I₂..I₄`), `f_V_cl = 0.20` (in `V₂..V₃`), `ξ_surv = 0.327`, and `8.8 appm He/dpa`. Default production grid in `exp1/exp3/exp4/exp5` and `exp7` ablations is `N_I=24, N_V=24, N_Hp=8, N_He=8, N_VH=12` (`rtol=1e-4, atol=1e6 m⁻³`, `max_exact_pulses=10, macro_rel_tol=0.04`).
+## 2. Time resolution and vacancy losses
 
-- **Dislocation + GB sinks:** `k_d² = bias · ρ_d + 24/d_gb²` (baseline `sink_model = 0`; Xolotl logarithmic formula tested as `sink_model = 1`).
-- **Time integration:** L-stable TR-BDF2 with exact analytical Jacobian, sparse-skipping immobile-first / mobile-last LU (single factorization reused across stages), and exact auxiliary quadrature weights `0.5/(2-γ), 0.5/(2-γ), b₂` (summing to `1.0`). Long pulse trains (`> max_exact_pulses`) use adaptive RK2 (Heun) stroboscopic cycle-map macro-stepping.
-- **Optional physics modules:** Poisson cascade overlap (`K_eff = K_inst · exp(-α_ov K_inst/K_ov)`), ballistic breakup (`b_bal · K_eff`), and exponential post-pulse thermal spike `T(t) = T₀ + ΔT_spike exp(-t_in_cycle / τ_T)`.
-- **Companion stochastic check:** [scd_verify.cpp](file://scd_verify.cpp) implements Gillespie SSA master-equation evolution with the Neumann homogeneity check `Ω^{1/3} > ℓ_max`.
+### 2.1 Separating cycle extrapolation from time-step error
 
----
+The original Heun extrapolation advanced many cycles using differences of single-cycle maps. Its error scale had a floor of 10¹⁴ m⁻³ for small immobile populations, with separate checks for mobile species above 10¹⁶ m⁻³. A species that relaxes within a cycle can therefore be extrapolated to an incorrect residual while the large populations look accurate. The rejected He-free row had only **8.01 × 10⁴ m⁻³** bare clusters, smaller even than the ODE absolute tolerance of 10⁶ m⁻³. Good global balances alone would not detect this error.
 
-## 4. Quantitative Audit of He et al. (2024)
+[controller_checks.csv](data/controller_checks.csv) replays the original step-size rule. Changing only `force_exact` from 0 to 1 at fixed tolerances disables extrapolation. It still solves the ODE numerically. Each ratio below uses its own continuous reference, including when tolerances change.
 
-| Audit item | Reported in He et al. (2024) | Audited calculation | Factor / implication |
-|---|---|---|---|
-| DT neutron yield vs. fluence (Sec. 2.1, Table 1) | `4.69e19` per shot; Table 1: `0.85e13 n cm⁻²` (1 s at 1 Hz) | `132 MJ / 17.6 MeV = 4.6811e19 n/shot`; at `R = 2.5 m`, `4.6811e19 / (4πR²) = 5.9602e13 n cm⁻²/shot` | Total yield, not areal fluence (`~7×` vs. moderated Table 1) |
-| PKA rate & overlap threshold (Sec. 2.1, App. A) | Equates `2.31e13 PKA cm⁻³ s⁻¹` with `K_inst = 0.042 dpa s⁻¹` | `2.3032e13 cm⁻³ s⁻¹` gives **`K_avg = 4.2e-8 dpa s⁻¹`**; `K_inst = 0.042 dpa s⁻¹` is `2.3032e19 cm⁻³ s⁻¹`. For `V_c = 5000 a_0³ = 1.2194e-19 cm³`, `Δt_c = 100 ns`: `pka_ov = 8.2004e25 cm⁻³ s⁻¹`, `Λ_ov(1 μs) = 2.8087e-7` | **`10⁶×` error.** True overlap threshold: **`K_ov = 1.4954e5 dpa s⁻¹`** (NRT `N_d=155`), **`4.4379e4 dpa s⁻¹`** (arc-dpa `N_d=46`), or `2.9907e4` (`5 V_c`) |
-| Simulation volume (Table 2 vs. App. B / Fig. B.13) | Table 2: `Ω = 10⁻⁸ cm³` (`10⁻¹⁴ m³`) | App. B / Fig. B.13 start at `10⁻⁸ m³` (floor `1/Ω = 10⁸ m⁻³`) | `10⁶×` unit typo in Table 2 |
-| Optimal frequency (App. D, Eqs. D.3–D.4) | Omits exponent `p`; claims `f* = 1/R_i` | `Σ_{p=0}^{P-1} Δc_i e^{-p δt/R_i}` | `f* = 1/R_i` is a **fixed-`P`** artifact (total dose `∝ 1/f`); at fixed dose, linear sum is strictly monotonic |
+| He-free, 573 K and 200 s | Relative tolerance | Absolute tolerance (m⁻³) | Pulsed $N_{\rm Vcl}$ (m⁻³) | Pulsed $S$ | $R_S$ |
+|---|---:|---:|---:|---:|---:|
+| Macro extrapolation, rejected | 10⁻⁴ | 10⁶ | 8.008 × 10⁴ | 1.233 × 10⁻²³ | discarded |
+| Original controller, every cycle | 10⁻⁴ | 10⁶ | 1.788 × 10⁹ | 1.699 × 10⁻¹⁹ | 7.943 × 10⁻⁶ |
+| Original controller, every cycle | 10⁻⁶ | 1 | 1.840 × 10⁹ | 1.748 × 10⁻¹⁹ | 8.174 × 10⁻⁶ |
+| LSODA, every cycle | 10⁻⁷ | 0.1 | 1.839 × 10⁹ | 1.748 × 10⁻¹⁹ | **8.171 × 10⁻⁶** |
 
-**Numerical check of App. D (`verify_ref.py`, `R = 0.2 s`, predicted `f* = 5 Hz`):**
+The steady $S$ is 2.139 × 10⁻¹⁴ in all four rows. In the last row $N_{\rm Vcl,c}=6.093\times10^{14}$ m⁻³ and the mean bare cluster sizes are 8.040 (pulsed) and 2.970 (continuous).
 
-| `f` [Hz] | `He_D4 (P=100)` | `Exact_Geo (P=100)` | `He_D4 (t=100 s)` | `Exact_Geo (t=100 s)` |
-|---:|---:|---:|---:|---:|
-| 0.5 | `3.2416e+19` | `3.2417e+17` | `1.6208e+19` | `3.2417e+17` |
-| 1.0 | `2.4054e+21` | `2.4218e+19` | `2.4054e+21` | `2.4218e+19` |
-| 2.0 | `1.4652e+22` | `1.5962e+20` | `2.9304e+22` | `1.5962e+20` |
-| **5.0** | **`2.6267e+22` (peak)** | `4.1553e+20` | `1.3133e+23` | `4.1553e+20` |
-| 10.0 | `2.1653e+22` | `5.5031e+20` | `2.1653e+23` | `5.5031e+20` |
-| 20.0 | `1.3902e+22` | `6.2846e+20` | `2.7803e+23` | `6.2846e+20` |
-| 100.0 | `3.3959e+21` | `6.9161e+20` | `3.3959e+23` | `6.9630e+20` |
+For the revised estimates [resolve.py](resolve.py) uses SciPy LSODA with the same [C++ rates](review_rhs.cpp). Each source switch ends one integration and starts another. The tails and balance counters evolve with the species. There is no cycle extrapolation.
 
----
+The original TR-BDF2 controller has a separate time-step error. It multiplied a divided difference of **rates** by the square of the step $h$, giving inconsistent units. With $F_c$ the rate at fractional step $c$ and $\gamma=2-\sqrt{2}$, the difference $(F_\gamma-F_0)/\gamma-(F_1-F_\gamma)/(1-\gamma)$ is $-h^2 y'''/2+O(h^3)$ on a smooth segment. The corrected C++ estimate uses $2|k_{\rm err} h|$ times the magnitude of this difference, where $k_{\rm err}=(-3\gamma^2+4\gamma-2)/[12(2-\gamma)]$. `legacy_estimator=1` retains the old rule for the diagnostic rows. Neither tolerance is a bound on the final ratio.
 
-## 5. Verification, Conservation & Convergence
+### 2.2 When is the sample taken?
 
-### 5.1 Independent Python/SciPy `Radau` vs. C++ `TR-BDF2` ([verify_ref.py](file://verify_ref.py), `N_I=16, N_V=16, N_He=8, N_VH=12`)
-Run duration: `2m19s`, exit `0`.
+Pulse 200 begins at 199 s and ends at 199.000001 s. From then to 200 s the pulsed dose is fixed. Every row compares with steady exposure at **200 s** for the same 8.4 × 10⁻⁶ dpa. The first two rows compare different clock times at equal dose. The last is just before the next shot. No entry is a cycle average.
 
-| Case | `C_I1` rel err | `C_V1` rel err | `C_He1` rel err | `N_Icl` rel err | `mean_Icl` rel err | `N_Vcl` rel err | `N_HV` rel err | `swelling` rel err |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `cont_373_100s` | `5.67e-09` | `8.45e-10` | `1.16e-08` | `5.61e-08` | `1.42e-10` | `6.90e-09` | `1.48e-08` | `5.08e-08` |
-| `cont_573_1000s` | `2.71e-08` | `1.54e-08` | `1.89e-08` | `1.65e-08` | `6.67e-09` | `5.86e-09` | `1.91e-08` | `8.42e-09` |
-| `cont_773_1000s` | `9.49e-09` | `5.60e-09` | `6.26e-09` | `3.80e-09` | `4.99e-09` | `3.92e-09` | `1.10e-08` | `2.66e-08` |
-| `pulse_573_1Hz_10s` | `1.40e-05` | `1.27e-02` | `9.80e-03` | `2.61e-05` | `3.08e-06` | `2.10e-03` | `1.05e-02` | `1.11e-02` |
-| `pulse_373_1Hz_10s` | `2.59e-04` | `1.83e-05` | `3.04e-03` | `1.40e-04` | `3.26e-05` | `4.32e-03` | `2.92e-03` | `4.35e-03` |
+| Delay after trailing edge | Original rule, 10⁻⁴ / 10⁶ | Original rule, 10⁻⁶ / 1 | LSODA $R_S$ | LSODA pulsed $C_{V_1}$ (m⁻³) | LSODA pulsed $N_{\rm Vcl}$ (m⁻³) |
+|---|---:|---:|---:|---:|---:|
+| 1 ms | 3.102 | 2.999 | 2.935 | 4.996 × 10²⁰ | 9.613 × 10¹⁴ |
+| 10 ms | 1.869 | 1.813 | 1.771 | 3.783 × 10¹⁷ | 5.404 × 10¹⁴ |
+| 0.999999 s | 7.943 × 10⁻⁶ | 8.174 × 10⁻⁶ | 8.171 × 10⁻⁶ | 5.694 × 10⁷ | 1.839 × 10⁹ |
 
-Continuous runs agree to `1.42e-10–5.61e-08`; exact pulsed runs agree to `3.08e-06–1.27e-02` (governed by ODE tolerance during the `1 μs` burst).
+At the trailing edge the source has just supplied many small bare clusters. In the dark interval the source vanishes, small clusters emit vacancies and mobile species continue to reach sinks. The $V_1$ sink time alone is 1.26 ms at 573 K, far shorter than the gap. The continuous source replenishes small clusters throughout. Dissociation redistributes vacancies and can lower $S$ without destroying vacancies.
 
-### 5.2 Conservation residuals across all saved datasets
-| Dataset | Rows | Max `cons_I` | Max `cons_V` | Max `cons_He` |
-|---|---:|---:|---:|---:|
-| `exp1_benchmark.csv` | `77/90` | `3.50e-04` | `8.27e-04` | `2.04e-06` |
-| `exp3_T_freq.csv` | `95/108` | `1.05e-03` | `2.48e-03` | `4.75e-06` |
-| `exp4_scaling_collapse.csv` | `216/216` | `6.73e-04` | `2.91e-04` | `0.00e+00` |
-| `exp5_overlap_spikes.csv` | `210/210` | `3.80e-07` | `2.67e-09` | `1.92e-07` |
-| `exp7_convergence_ablations.csv` | `55/55` | `6.03e-06` | `6.45e-07` | `4.90e-12` |
+The size distribution changes with the delay. To see the scale of the effect, the following are He-free concentrations in m⁻³ from the [saved states](data/states/noHe_T573_f1.csv). The last column is the lifetime for emission of one vacancy in isolation, calculated from the binding law and the mobilities of the two products ([rates.csv](data/rates.csv)). Capture and sink loss also act in the simulation.
 
-### 5.3 Network, tolerance, and macro-stepping convergence (`exp7_convergence_ablations.csv`)
-- **Low-dose pulsed network (`573 K, 50 s, 2.1e-6 dpa`):** `16×16×8×10` through `60×60×12×20` agree to all 7 printed digits (`N_Icl = 7.950475e+20`, `mean_Icl = 4.072292`, `N_Vcl = 1.849117e+09`, `N_HV = 3.084553e+15`, `swelling = 4.182798e-14`; `f_tail_I ≤ 5.98e-21`, `f_tail_HV ≤ 4.49e-09`).
-- **High-dose continuous network (`573 K, 0.01 dpa`):** tail truncation is non-negligible on smaller grids — report explicitly:
+| Size | Pulse edge | 1 ms later | End of gap | Continuous, 200 s | Emission time |
+|---|---:|---:|---:|---:|---:|
+| V₂ | 1.50 × 10¹⁹ | 1.01 × 10¹⁴ | 682 | 1.81 × 10¹³ | 0.215 μs |
+| V₃ | 3.02 × 10¹⁹ | 7.09 × 10¹¹ | 1.30 × 10⁵ | 5.91 × 10¹⁴ | 41.1 μs |
+| V₆ | 2.92 × 10¹³ | 8.06 × 10¹⁴ | 1.34 × 10⁸ | 6.25 × 10⁸ | 18.8 ms |
+| V₈ | 6.60 × 10⁸ | 6.34 × 10⁹ | 6.46 × 10⁸ | 5.30 × 10³ | 123 ms |
 
-| Grid (`N_I×N_V×N_He×N_VH`) | `N_Icl` [m⁻³] | `mean_Icl` | `N_HV` [m⁻³] | `swelling` | `f_tail_I` | `f_tail_HV` |
-|---|---:|---:|---:|---:|---:|---:|
-| `16×16×8×10` | `1.282e+23` | `10.88` | `6.463e+16` | `7.078e-11` | `0.837` | `0.996` |
-| `24×24×8×12` | `6.085e+22` | `14.00` | `6.069e+16` | `7.021e-11` | `0.677` | `0.995` |
-| `40×40×10×16` | `3.759e+22` | `11.45` | `4.896e+16` | `5.582e-11` | `0.234` | `0.991` |
-| `60×60×12×20` | `3.562e+22` | `10.00` | `4.220e+16` | `4.685e-11` | `0.024` | `0.985` |
+Thus the pulse can leave **more** of some larger sizes even though the total bare cluster count is much smaller. The steady reference is dominated by trimers. The longer-lived residual in the pulsed case has a higher mean size.
 
-- **Tolerance (`573 K, 20 s pulsed`):** `rtol=1e-3, atol=1e8` vs. `rtol=1e-7, atol=1e0` matches `N_Icl` to `6.93e-05`, `mean_Icl` to `8.06e-06`, `N_HV` to `2.73%`, `swelling` to `2.66%` (`N_Vcl` differs by `12.4%` at `1.8e9 m⁻³`).
-- **Stroboscopic macro-step vs. `force_exact=1` (`200 s, 1 Hz, 8.4e-6 dpa`):**
-  - `T = 373 K` (`mt = 0.08..0.01`): max rel err `N_Icl ≤ 1.29e-05`, `mean_Icl ≤ 8.04e-06`, `N_Vcl ≤ 4.48e-04`, `N_HV ≤ 4.25e-05`, `swelling ≤ 2.34e-04`.
-  - `T = 573 K` (`mt = 0.08..0.01`): `N_Icl ≤ 1.10e-04`, `mean_Icl ≤ 2.86e-05`, `N_HV ≤ 4.81e-05`, `swelling ≤ 1.76e-05`. Note: bare `N_Vcl` decays to trace levels (`1.788e+09` exact vs. `6.88e+02–6.69e+05` macro, `rel_err = 1.00`), irrelevant to swelling (`N_HV = 1.084e+16`).
-  - `T = 773 K` (`mt = 0.08..0.01`): `N_Icl ≤ 1.82e-04`, `mean_Icl ≤ 1.68e-06`, `N_Vcl ≤ 1.98e-04`, `N_HV ≤ 9.92e-05`, `swelling ≤ 9.92e-05`.
+The vacancy balance is $C_{V_1}+M_{\rm Vcl}+M_{\rm V|HV}+S_V+R_{IV}={\rm Inj}_V+{\rm TM}$. Here $S_V$ counts vacancies lost at fixed sinks, $R_{IV}$ counts annihilated pairs, and TM counts new pairs from trap mutation. In the He-free run at 200 s $R_{IV}/(S_V+R_{IV})$ is **0.628% pulsed and 0.432% continuous**. Thus fixed sinks account for 99.372% and 99.568% of the respective vacancy losses. These aggregate shares do not identify individual reaction paths, but they rule out recombination as the dominant vacancy loss in this comparison.
 
-### 5.4 Stochastic SCD Master-Equation Check ([scd_checks.txt](file://data/scd_checks.txt), `t = 1 s`)
-All 6 runs pass Neumann homogeneity (`L = 1.00–2.15 μm ≫ ℓ_max = 25.82 nm`, `neumann_ok = 1`). A `10×` volume rescale at `373 K` continuous confirms invariance: `Ω = 10⁻¹⁸ m³` (`C_V1 = 6.43e20, N_Icl = 1.30e20, mean_Icl = 2.515`) vs. `Ω = 10⁻¹⁷ m³` (`C_V1 = 6.316e20, N_Icl = 1.392e20, mean_Icl = 2.496`). At `573 K` (`1 s`), `N_Icl = 2.4e19` (cont) vs. `2.5e19` (pulsed) with `N_HV = 0`; at `773 K` (`1 s` pulsed), `N_Icl = N_Vcl = N_HV = 0`, illustrating discrete nucleation suppression below the `1/Ω` floor that smooth MFRT misses at ultra-low doses.
+## 3. Results at 573 K and 1 Hz
 
----
+### 3.1 Binding energy and exposure time
 
-## 6. Main Physics Results
+[Benchmark densities](data/exp1_benchmark.csv) and [paired ratios](data/ratios.csv) below use LSODA with relative tolerance 10⁻⁷ and absolute tolerance 0.1 m⁻³. Each row compares the end of the final gap to the continuous sample at the same time and dose. Subscripts p and c denote pulsed and continuous. Concentrations are in m⁻³. Digits are provided to help reproduce the calculation.
 
-### 6.1 Scenario 1 & 2 Benchmark (`exp1_benchmark.csv`, `77/90` rows ok)
-13 high-frequency rows (`f = 5, 10 Hz` at `573/773 K`) hit the 45 s per-run timeout and are omitted.
+| Time (s) | He₁V₁ input | $S_{\rm p}$ | $S_{\rm c}$ | $R_S$ | $N_{\rm HV,p}$ | $N_{\rm HV,c}$ | $R_{\rm HV}$ |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 200 | No He | 1.748 × 10⁻¹⁹ | 2.139 × 10⁻¹⁴ | **8.171 × 10⁻⁶** | 0 | 0 | — |
+| 200 | 2.30 eV | 1.673 × 10⁻¹³ | 2.177 × 10⁻¹⁴ | **7.684** | 1.110 × 10¹⁶ | 2.672 × 10¹³ | 415.25 |
+| 200 | 0.873 eV | 1.645 × 10⁻¹⁴ | 2.139 × 10⁻¹⁴ | **0.769** | 5.555 × 10¹⁴ | 1.336 × 10¹⁰ | 4.157 × 10⁴ |
+| 1000 | 2.30 eV | 6.040 × 10⁻¹³ | 2.260 × 10⁻¹⁴ | 26.73 | 3.435 × 10¹⁶ | 8.076 × 10¹³ | 425.36 |
+| 1000 | 0.873 eV | 3.198 × 10⁻¹⁴ | 2.121 × 10⁻¹⁴ | 1.508 | 1.088 × 10¹⁵ | 2.686 × 10¹⁰ | 4.052 × 10⁴ |
 
-**Scenario 1 (`1000 s, 1 Hz, τ_p = 1 μs, K_avg = 4.2e-8 dpa/s`, `4.2e-5 dpa`):**
+The large He–V ratio at 0.873 eV owes much to the small continuous denominator. At 200 s the steady bare clusters hold 1.810 × 10¹⁵ vacancies per m³ and the pulsed bare clusters hold only 1.479 × 10¹⁰. At 2.30 eV the pulsed mixed clusters hold 1.416 × 10¹⁶ vacancies per m³, more than compensating for this loss. At 0.873 eV they hold only 1.391 × 10¹⁵. This is why **only 2.30 eV reverses suppression at 200 s** in the comparison. Interstitial clusters at 2.30 eV have similar end densities (2.542 × 10²¹ pulsed and 2.532 × 10²¹ continuous) and mean sizes (4.265 and 4.264). The free interstitial densities differ substantially (6.342 × 10¹² and 1.524 × 10¹⁵).
 
-| `E_b(He₁V₁)` | `T` [K] | `N_Icl` cont | `I_cl p/c` | `N_Vcl` cont | `V_cl p/c` | `N_HV` cont | `HV p/c` | `sw p/c` |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| DFT `2.30 eV` | 373 | `2.368e+22` | `0.999` | `2.424e+17` | `1.011e+01` | `5.857e+16` | `1.234` | `16.05` |
-| DFT `2.30 eV` | 573 | `7.026e+21` | `1.005` | `6.040e+14` | `2.819e-10` | `8.076e+13` | `415.6` | `26.12` |
-| Xolotl `0.873 eV` | 373 | `2.368e+22` | `0.999` | `2.424e+17` | `1.012e+01` | `6.030e+13` | `83.07` | `18.03` |
-| Xolotl `0.873 eV` | 573 | `7.026e+21` | `1.005` | `6.040e+14` | `2.899e-10` | `2.686e+10` | `4.014e+04` | `1.492` |
+The submitted benchmark gave **7.510 and 0.761 at 200 s**, then **26.12 and 1.492 at 1000 s**, in descending order of binding energy. Resolving every cycle with the original tolerances preserves these four rounded swelling ratios, despite the large error in the much smaller bare vacancy population. Tightening that controller to 10⁻⁶ / 1 gives 7.768 and 0.784 at 200 s. The time-step error in the mixed population is observable even after disabling the cycle shortcut. The 1000 s result at weak binding cannot be used to infer the sign at 200 s.
 
-Size-distribution moments at `1000 s, 1 Hz` (`dist_T*_1Hz_*.csv`, DFT `2.30 eV`): `373 K` (`I_cl mean 4.08`, `V_cl mean 3.75 → 6.67`, `HV mean_V 2.06 → 2.15`); `573 K` (`I_cl mean 4.95`, `V_cl N = 6.04e14 → 1.70e5`, `HV mean_V 1.46 → 1.49`); `773 K` (`I_cl N = 1.35e18 → 3.84e15`, `V_cl N = 5.12e12 → 0`, `HV N = 4.38e11 → 4.00e15`, `mean_V = 1.00`).
+![After pulse 200 the He-free swelling ratio falls through unity. At the end of the gap only the 2.30 eV case exceeds one. Weakly bound He₁V₁ pairs deplete rapidly.](data/phase.png)
 
-**Scenario 2 (`200 s`, fixed `K_avg = 4.2e-8 dpa/s`, `HV p/c`):**
-- **Exact `1/f` burst-nucleation law (`573 K`, DFT `2.30 eV`):** `f = 0.1, 0.5, 1, 2, 5 Hz` → `HV p/c = 3940, 809, 406, 203, 81.3` (`f × p/c ≈ 394–407`), arising from bimolecular `k_{He,V} C_He C_V ∝ K_inst²` integrated over `P = f t` shots (`∝ 1/(f τ_p)`).
-- **Exact `1/f²` law when `He₁V₁` dissociates between pulses (`773 K`, Xolotl `0.873 eV`):** `f = 0.1, 0.5, 1, 2 Hz` → `HV p/c = 2.91e4, 1.04e3, 256, 63.7`.
+*Figure 1.* The left panel compares to steady irradiation at equal dose. The right panel gives the pulsed pair concentrations. Both panels use logarithmic scales and start at different delays to show the relevant variation. Lines connect saved samples and do not locate a crossing precisely. [Source data](data/phase.csv) · [Plot script](plot_phase.py).
 
-### 6.2 Dense `(T, f)` Phase Map (`exp3_T_freq.csv`, `95/108` rows ok, `100 s, K_avg = 4.2e-8 dpa/s, τ_p = 1 μs`)
-13 high-frequency (`f = 20 Hz` at `T ≥ 450 K`, except `725 K` Xolotl) rows timed out at 30 s.
+### 3.2 Bare vacancy clusters at 1000 s
 
-| `T` [K] | DFT `HV p/c` (`0.1 / 0.5 / 1 / 5 / 20 Hz`) | DFT `cont_HV` | DFT `I_cl p/c` (`0.1 / 0.5 / 1 / 5 Hz`) | Xolotl `HV p/c` (`0.1 / 0.5 / 1 / 5 Hz`) |
-|---:|---|---:|---|---|
-| 300 | `1.03 / 1.01 / 1.00 / 1.00 / 1.00` | `3.34e+17` | `1.041 / 1.008 / 1.004 / 1.001` | — (`I_cl`: same) |
-| 373 | `6.54 / 1.58 / 1.19 / 1.02 / 1.01` | `9.40e+15` | `0.942 / 0.988 / 0.994 / 0.999` | — |
-| 450 | `1.47e2 / 3.03e1 / 1.52e1 / 3.07 / N/A` | `3.90e+14` | `1.016 / 0.988 / 0.990 / 0.996` | — |
-| 500 | `6.78e2 / 1.39e2 / 6.99e1 / 1.40e1 / N/A` | `8.36e+13` | `1.038 / 1.007 / 1.003 / 1.000` | — |
-| 573 | `3.90e3 / 8.03e2 / 4.03e2 / 8.08e1 / N/A` | `1.46e+13` | `1.034 / 1.007 / 1.003 / 1.001` | — |
-| 650 | `1.60e4 / 3.30e3 / 1.66e3 / 3.32e2 / N/A` | `3.53e+12` | `0.832 / 0.963 / 0.981 / 0.996` | — |
-| 725 | `4.83e4 / 9.99e3 / 5.02e3 / 1.01e3 / N/A` | `1.10e+12` | `0.029 / 0.105 / 0.339 / 0.822` | `1920 / 112 / 7120 / 2.55` (`20 Hz: 4.14e5`) |
-| 773 | `8.28e4 / 1.81e4 / 9.13e3 / 1.84e3 / N/A` | `3.55e+11` | `0.001 / 0.001 / 0.003 / 0.211` | `1.65e4 / 588 / 145 / 529` |
-| 850 | **`2.01e4 / 2.87e4 / 1.76e4 / 4.10e3 / N/A`** | `8.84e+09` | **`0.000 / 0.000 / 0.000 / 0.000`** | `8.42e4 / 3.08e3 / 1.74e3 / 33.9` |
+The bare cluster **number** ratio requires its own correction. The original shortcut left fewer than 2 × 10⁵ m⁻³ in either pulsed case, again below its absolute tolerance. With `force_exact=1` the original tolerances give about **2.9 × 10⁻⁶** in both cases. The columns use a matched steady denominator for each solver.
 
-(Full Xolotl columns are in `data/exp3_T_freq.csv`; `cont_HV` at `725/773/850 K` Xolotl is `3.991e5 / 2.42e4 / 5.33e2 m⁻³`.) Unlike the linear Appendix D formula, **true nonlinear non-monotonic `f*` at fixed dose** appears at `850 K` DFT (`peak at 0.5 Hz`) and in `725–773 K` Xolotl (competition between `He₁V₁` dissociation and inter-pulse recombination/clustering).
+| He₁V₁ input | Solver | $N_{\rm Vcl,p}$ (m⁻³) | $N_{\rm Vcl,c}$ (m⁻³) | $R_{\rm Vcl}$ |
+|---|---|---:|---:|---:|
+| 2.30 eV | Original rule, every cycle | 1.7533 × 10⁹ | 6.0402 × 10¹⁴ | 2.903 × 10⁻⁶ |
+| 0.873 eV | Original rule, every cycle | 1.7794 × 10⁹ | 6.0402 × 10¹⁴ | 2.946 × 10⁻⁶ |
+| 2.30 eV | LSODA | 1.8051 × 10⁹ | 6.0402 × 10¹⁴ | 2.989 × 10⁻⁶ |
+| 0.873 eV | LSODA | 1.8051 × 10⁹ | 6.0402 × 10¹⁴ | 2.989 × 10⁻⁶ |
 
-### 6.3 Defect Lifetimes & Recombination Scaling Collapse (`exp4_scaling_collapse.csv`, `216/216` rows)
-With `k_d² = Z ρ_d + 24/d_gb²`, `ρ_d = 1.5e15 m⁻²`, `d_gb = 50 μm`, `Z_I = 1.15`, `D_0 = 10⁻⁷ m²/s`:
+The two LSODA number ratios agree to the precision shown. At 1000 s the pulsed mixed vacancy inventory for weak binding has grown to 2.706 × 10¹⁵ m⁻³, now exceeding the steady bare inventory of 1.794 × 10¹⁵ m⁻³. This is a comparison of two samples, without a determination of the crossover time.
 
-| `T` [K] | `τ_He` [s] | `τ_I` [s] | `τ_V` [s] |
-|---:|---:|---:|---:|
-| 300 | `1.472e-07` | `1.991e-04` | `8.007e+01` |
-| 373 | `8.032e-08` | `2.578e-05` | `8.527e-01` |
-| 450 | `5.246e-08` | `6.125e-06` | `3.496e-02` |
-| 500 | `4.268e-08` | `3.053e-06` | `7.441e-03` |
-| 573 | `3.369e-08` | `1.374e-06` | `1.262e-03` |
-| 650 | `2.781e-08` | `7.189e-07` | `2.992e-04` |
-| 725 | `2.399e-08` | `4.366e-07` | `9.880e-05` |
-| 773 | `2.216e-08` | `3.338e-07` | `5.442e-05` |
-| 850 | `1.987e-08` | `2.312e-07` | `2.407e-05` |
-| 900 | `1.870e-08` | `1.884e-07` | `1.527e-05` |
+The 200 s loss percentages in §2.2 are specific to that exposure. By 1000 s, for example, 1.564% of vacancy losses in the pulsed 2.30 eV case and 1.365% in its steady reference are from recombination. The corresponding counters and the older controller comparisons are in [history.csv](data/history.csv) and [controller_ratios.csv](data/controller_ratios.csv).
 
-Across `ρ_d ∈ {10¹³, 10¹⁴, 1.5×10¹⁵} m⁻²` (`72` rows each), `T ∈ {373, 573, 773} K`, `τ_p ∈ {10⁻⁸, 10⁻⁶, 10⁻⁴, 10⁻²} s`, and `d_shot ∈ [10⁻⁸, 10⁻³] dpa`:
-- **Impulse sub-regime (`τ_p < 0.2 τ_I, t_off > 5 τ_V, n = 60`):** zero-parameter `ln(1 + Γ_eff)/Γ_eff` achieves **`RMSE = 0.0748`**.
-- **All single-shot runs (`t_off > 5 τ_V, n = 144`):** `RMSE = 0.2235` (max abs `0.7736`; Padé `1/(1+Γ_eff)` gives `0.1872`).
-- **Long-pulse quasi-steady sub-regime (`n = 54`):** `(√(1+4Γ_eff)-1)/(2Γ_eff)` gives `RMSE = 0.3221` (since `D_I ≫ D_V` causes `V₁` to accumulate over `min(τ_p, τ_V)` rather than `τ_I`).
+### 3.3 Changing separation at fixed mean rate
 
-### 6.4 Extreme-Intensity Cascade Overlap, Ballistic Breakup & Thermal Spikes (`exp5_overlap_spikes.csv`, `210/210` rows)
-Overlap sweep (`573 K, K_avg = 10⁻⁵ dpa/s, 20 s, d_shot = 10⁻⁵ dpa`, `2×10⁻⁴ dpa` total; continuous reference `N_Icl = 1.690e22, N_HV = 5.885e16, sw = 7.959e-12`):
+The [frequency comparison](data/spacing.csv) holds the time (200 s), temperature (573 K), dose (8.4 × 10⁻⁶ dpa), He yield (8.8 appm/dpa), binding input (2.30 eV) and width (1 μs) fixed. Thus each shot delivers less damage as frequency increases. We vary intensity and spacing **together**. The rows use the same LSODA tolerances throughout (10⁻⁵ and 10 m⁻³, including the corresponding 1 Hz check from §5.1).
 
-| `K_inst` [dpa/s] | No overlap (`b=0`) `N_Icl / N_HV / sw` | `ov_arc05` (`K_ov=4.44e4, α=0.5`) `N_Icl / N_HV / sw` | `ov_nrt05` (`K_ov=1.50e5, α=0.5`) `N_HV` | `ov_nrt10` (`K_ov=1.50e5, α=1.0`) `N_HV` |
-|---:|---|---|---:|---:|
-| `1` | `3.017e22 / 2.129e19 / 1.047e-09` | `3.017e22 / 2.129e19 / 1.047e-09` | `2.129e19` | `2.129e19` |
-| `1e4` | `3.918e22 / 3.685e19 / 1.695e-09` | `3.524e22 / 3.109e19 / 1.363e-09` | `3.504e19` | `3.332e19` |
-| `3e4` | `3.918e22 / 3.694e19 / 1.700e-09` | `2.857e22 / 2.213e19 / 8.833e-10` | `3.176e19` | `2.728e19` |
-| `1e5` | `3.919e22 / 3.697e19 / 1.701e-09` | `1.419e22 / 6.455e18 / 1.891e-10` | `2.226e19` | `1.328e19` |
-| `3e5` | `3.919e22 / 3.698e19 / 1.701e-09` | `2.309e21 / 1.342e17 / 2.131e-12` | `7.851e18` | `1.522e18` |
-| `1e6` | `3.919e22 / 3.699e19 / 1.702e-09` | `1.061e18 / 2.273e10 / 3.025e-19` | `1.429e17` | `2.113e14` |
+| Frequency (Hz) | Shots | On-rate (dpa/s) | Gap (s) | $R_{\rm Icl}$ | $R_{\rm HV}$ | $f R_{\rm HV}$ (Hz) | $R_S$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.1 | 20 | 0.42 | 9.999999 | 1.0377 | 4047.5 | 404.7 | 74.98 |
+| 0.5 | 100 | 0.084 | 1.999999 | 1.0077 | 828.1 | 414.1 | 15.33 |
+| 1 | 200 | 0.042 | 0.999999 | 1.0038 | 415.25 | 415.25 | 7.684 |
+| 2 | 400 | 0.021 | 0.499999 | 1.0019 | 207.93 | 415.9 | 3.847 |
+| 5 | 1000 | 0.0084 | 0.199999 | 1.0007 | 83.24 | 416.2 | 1.540 |
 
-Ballistic breakup (`b_bal = 30 dpa⁻¹`) shifts `N_Icl`, `N_HV`, and `swelling` by `<0.3%` at `2×10⁻⁴ dpa` (continuous and pulsed).
+All samples are taken after the final gap. The mixed cluster count ratio varies approximately as $1/f$ across these five points. Its product with frequency varies from 404.7 to 416.2 Hz. The mean vacancy count per pulsed mixed cluster changes little (1.277 to 1.276), while their concentration decreases from 1.081 × 10¹⁷ to 2.224 × 10¹⁵ m⁻³. The interstitial cluster count stays much closer to its steady reference. This small sweep does not isolate an effect of pulse width or establish a scaling law at higher doses.
 
-**Post-pulse thermal spike (`τ_T = 10⁻⁴ s`, `ΔT = 0 → 400 K`, `50 s, 1 Hz`):**
-- `373 K`, DFT `2.30 eV`: `N_Icl` `3.488e21 → 8.037e20` (`-4.3×`), `N_Vcl` `2.360e17 → 4.012e14` (`-588×`), `sw` `1.517e-11 → 7.218e-14` (`-210×`), `N_HV` `5.820e15 → 4.830e15` (`-17%`).
-- `573 K`, DFT `2.30 eV`: `N_HV` `3.085e15 → 3.192e15` (`+3.5%`), `sw` `4.183e-14 → 3.841e-14`.
-- `573 K`, Xolotl `0.873 eV`: `N_HV` **`1.711e14 → 3.403e11` (`-503×`)**, `sw` `5.131e-15 → 9.187e-18`.
+## 4. Comparison with He et al. (2024)
 
-### 6.5 Physics Ablation Matrix (`exp7_convergence_ablations.csv`, `573 K, 200 s, 8.4e-6 dpa, 1 Hz`)
+[He et al., Sec. 3.1.1, Fig. 8 and Table 3](https://www.osti.gov/servlets/purl/2901375) report **no net V–He accumulation at 573 or 773 K under pulsing at any of 1, 2, 5 or 10 Hz, but accumulation under steady irradiation**. Their Scenario 1 holds dose per pulse fixed, so the steady rate changes with frequency. Their Scenario 2 fixes the mean rate (Sec. 3.1.2, Fig. 11 and Table 4) and likewise gives no net pulsed accumulation at those two temperatures. At 1 Hz the nominal loadings coincide. Our 2.30 eV calculation retains more mixed clusters after pulsing than under steady irradiation. It therefore **disagrees** with the earlier work.
 
-| Ablation | `N_Icl` cont | `I_cl p/c` | `N_HV` cont | `HV p/c` | `sw` cont | `sw p/c` |
-|---|---:|---:|---:|---:|---:|---:|
-| `baseline` | `2.532e+21` | `1.004` | `2.672e+13` | `405.6` | `2.177e-14` | `7.510` |
-| `xolotl_log_sink` | `2.825e+21` | `1.002` | `7.465e+12` | **`749.2`** | `1.445e-14` | `5.403` |
-| `loop_2d_radius` | `2.500e+21` | `1.004` | `2.671e+13` | `405.7` | `2.177e-14` | `7.511` |
-| `no_I_diss` | `2.373e+22` | `1.003` | `2.722e+13` | `417.5` | `2.103e-14` | `8.126` |
-| `immobile_V24` | `2.516e+21` | `1.004` | `2.796e+13` | `387.9` | `6.117e-14` | `2.673` |
-| `immobile_He23` | `2.532e+21` | `1.004` | `2.672e+13` | `405.6` | `2.177e-14` | `7.510` |
-| `mobile_I2` | `2.526e+21` | `1.004` | `2.695e+13` | `405.2` | `2.178e-14` | `7.571` |
-| `He_diss_2p5eV` | `2.532e+21` | `1.004` | `2.672e+13` | `405.6` | `2.177e-14` | `7.510` |
-| `pure_Fe_Fu2005` | `2.622e+21` | `1.004` | `1.087e+14` | **`96.56`** | `3.171e-14` | `5.309` |
-| **`no_He_control`** | `2.532e+21` | `1.004` | `0` | `—` | `2.139e-14` | **`5.766e-10`** |
-| `DEMO_10appm_He` | `2.532e+21` | `1.004` | `3.036e+13` | `405.6` | `2.183e-14` | `8.513` |
-| `no_clustering` | `3.007e+08` | `8.888e+05` | `2.778e+13` | `410.9` | `3.975e-16` | `411.1` |
-| `bias_5pct` | `2.544e+21` | `1.004` | `2.626e+13` | `406.0` | `2.177e-14` | `7.380` |
-| `no_trap_mut` | `2.532e+21` | `1.004` | `2.672e+13` | `405.6` | `2.177e-14` | `7.510` |
+The disagreement concerns **accumulation across cycles**, even when no sample is taken during a pulse. The following [checkpoint densities](data/history.csv) are for 1 Hz, 2.30 eV. The pulsed samples follow a full gap. The 773 K runs use relative tolerance 10⁻⁶ and absolute tolerance 1 m⁻³.
 
-Note: the baseline `I_n` loop density stays insensitive to pulsing at `573 K` only because `f_I_cl = 0.30` injects `I₂..I₄` directly; turning off in-cascade clustering (`no_clustering`) raises `N_Icl p/c` to `8.888e+05×` and `sw p/c` to `411.1×`.
+| Temperature | Source | $N_{\rm HV}$ at 1 s (m⁻³) | At 100 s | At 200 s |
+|---|---|---:|---:|---:|
+| 573 K | Pulsed | 6.64 × 10¹³ | 6.03 × 10¹⁵ | 1.11 × 10¹⁶ |
+| 573 K | Steady | 1.62 × 10¹¹ | 1.46 × 10¹³ | 2.67 × 10¹³ |
+| 773 K | Pulsed | 6.73 × 10¹³ | 3.31 × 10¹⁵ | 3.93 × 10¹⁵ |
+| 773 K | Steady | 7.24 × 10⁹ | 3.55 × 10¹¹ | 4.22 × 10¹¹ |
 
----
+### 4.1 Source and rates
 
-## 7. Honest Limitations & Open Parts
+* **Source.** The paper uses a LIFE first-wall recoil spectrum from SPECTRA-PKA and TENDL-19, cascade defect distributions and a stochastic network including H and SIA–He species (Secs. 2.1–2.2, Tables 1–2). Here the source is the fixed split in §1.2. It injects 1.162 × 10²¹ surviving I and the same number of V per m³ per 1 Hz shot, plus 3.127 × 10¹⁶ He atoms per m³ with He enabled. The He yield agrees with the nominal 8.8 appm/dpa. The 33 appm H/dpa in their Table 1 is omitted. Our 0.327 efficiency is illustrative. The Fe arc-dpa fit of [Nordlund et al. (2018), Eq. 7 and Table 1](https://www.osti.gov/servlets/purl/1427709) gives 0.3267 for an assumed damage energy of 15.5 keV. This single-energy estimate does not average over their recoil distribution.
+* **Competition during a shot.** The paper relates the high-temperature result to vacancy mobility and the scarcity of free He away from sinks (§3.2). Here too, isolated He reaches sinks quickly (33.7 ns sink time at 573 K). But the He₁ + V₁ capture rate is proportional to the product of simultaneous monomer densities. During the burst there are many traps while He is being supplied. At 573 K with 2.30 eV binding the inclusive mixed density rises from 1.1048 × 10¹⁶ just before burst 200 to 1.1106 × 10¹⁶ at its trailing edge and remains at 1.1095 × 10¹⁶ m⁻³ at the next cycle boundary. The cumulative He loss to sinks is still about 99.82% of injection.
+* **Retention.** For the isolated reverse channel the rate is
+  $$
+  k_d=\frac{4\pi(r_{\rm He}+r_{\rm V})(D_{\rm He}+D_{\rm V})}{\Omega_a}
+  \exp[-E_b/(k_BT)] .
+  $$
+  [rates.csv](data/rates.csv) gives lifetimes of 1.83 × 10⁷ s (2.30 eV) and 5.12 μs (0.873 eV) at 573 K, and 70.1 s and 34.8 ns respectively at 773 K. Capture, growth and recombination can also change the pair density. At 573 K the weak-binding He₁V₁ population falls from 5.536 × 10¹³ at the trailing edge to 4.569 × 10⁶ m⁻³ at the end of the gap. Other complexes survive, including 3.153 × 10¹⁴ He₁V₂ per m³. Merely changing this binding energy does not reproduce the reported absence of pulsed V–He accumulation.
+Table 2 of [He et al.](https://www.osti.gov/servlets/purl/2901375#page=4) gives monomer **migration** energies, including 0.08 eV for He and 0.60 eV for V, which are used here. Section 2.2 points to reference 45 for the Fe–Cr–He–H parameters. That entry, [Marian and Hoang (2012)](https://www.sciencedirect.com/science/article/abs/pii/S002231151200308X), concerns irradiation of tungsten. We therefore leave their specific He₁V₁ **binding** and reverse rate unassigned. Assigning either of our two values to their network would require additional evidence.
 
-1. **Incomplete high-dose & UQ sweeps:** `exp2` (duration/spacing from `0.01 → 1.0 dpa`) and `exp6` (Latin-hypercube global UQ) were terminated to respect the deadline; no claims are made for `0.1–1.0 dpa` swelling trajectories or global Sobol/LHS confidence intervals.
-2. **Model fidelity:** Homogenized 0D mean-field cluster dynamics (plus 6 short Gillespie SSA checks) rather than spatially correlated MD–OKMC cascades with elastic dipole interactions, 1D SIA glide, or dynamic dislocation-loop sink evolution (`ρ_d` is fixed).
-3. **Timeout gaps:** `13/90` rows in `exp1` and `13/108` rows in `exp3` (mostly `f = 5, 10, 20 Hz` at `T ≥ 450 K`) exceeded per-run wall caps and are omitted.
-4. **Tail truncation at higher dose:** At `0.01 dpa`, `24×24×8×12` overpredicts `60×60×12×20` `N_Icl` by `1.71×` and `swelling` by `1.50×` (`f_tail_HV = 0.985–0.995` remains high even at `60×60×12×20`). All low-dose (`≤ 4.2e-5 dpa`) comparisons are unaffected.
-5. **Secondary parameter sources:** Fu et al. (2005) and Fu & Willaime (2005) were consulted via search summaries, not full PDFs; sensitivity is bounded via the directly opened Xolotl parameters (`0.873 eV`) and the 14 ablations above.
+### 4.2 What counts as a cluster and what fits in a volume?
 
----
+The discussion of the paper's single-shot Fig. 4(c) specifies more than one vacancy **and** more than one He atom. We test that restriction here without assuming it is the exact reporting convention in Fig. 8. In our 573 K, 2.30 eV pulsed case, He₁V₁ alone makes up 77.9% of the inclusive count at 200 s.
 
-## 8. Reproduction Commands
+| 573 K, 2.30 eV, 200 s | Pulsed | Continuous |
+|---|---:|---:|
+| All mixed clusters (m⁻³) | 1.110 × 10¹⁶ | 2.672 × 10¹³ |
+| Explicit bins with both sizes ≥ 2 (m⁻³) | 3.868 × 10¹⁰ | 8.053 × 10⁷ |
+| Same count plus the entire mixed tail (m⁻³) | 3.869 × 10¹⁰ | 8.054 × 10⁷ |
+| Inclusive density × 10⁻¹⁴ m³ | 111 | 0.267 |
+| Inclusive density × 10⁻⁸ m³ | 1.110 × 10⁸ | 2.672 × 10⁵ |
 
-```bash
-cd submission/PC-012748
-g++ -O3 -march=native -std=c++17 -include cstdint -Wall -Wextra -o cd_sim cd_sim.cpp
-g++ -O3 -march=native -std=c++17 -Wall -Wextra -o scd_verify scd_verify.cpp
-python3 verify_ref.py
-python3 analyze_results.py
-```
+The tail count bounds the ambiguity in **classifying** the unresolved sizes. Even adding the whole tail just to the steady strict count leaves it smaller than the explicit pulsed count. At 773 K nearly all of the pulsed mixed clusters in our inclusive count are He₁V₁. At 200 s the stricter explicit counts are 1.53 × 10⁸ pulsed and 4.56 × 10³ steady per m³. This test alone does not reconcile the models.
 
-(The data-generation drivers [run_suite.py](file://run_suite.py) and [run_fast_remaining.py](file://run_fast_remaining.py) reproduce the saved CSVs in [data/](file://data/); `exp2` and `exp6` remain unrun. Note: run `python3 verify_ref.py` from inside `submission/PC-012748/` so it invokes `./cd_sim`.)
+The paper's Table 2 lists 10⁻⁸ cm³ (= 10⁻¹⁴ m³). Its Appendix B and Fig. B.13 describe an example at 773 K starting at 10⁻⁸ m³ and rescaling the volume. The [volume products](data/cluster_counts.csv) above illustrate two scales. We do not infer the volume history of Fig. 8 from either one. Integer sampling and volume changes can matter for rare groups. A density times a volume is neither an observed stochastic count nor a detection threshold. For example, the reduced one-shot [Gillespie test](data/scd_checks.txt) at 10⁻¹⁸ m³ has just 0.0313 expected He insertions. Its zeros give little information about the long-exposure comparison.
+
+**The discrepancy remains unresolved.** Establishing a cause would require matched recoil and gas sources, species, capture and dissociation rates, sink treatment, sampling phase and cluster definitions, with independent stochastic realizations across volumes.
+
+## 5. Numerical checks and limits
+
+### 5.1 Time tolerance and bin boundaries
+
+The table compares **200 s** end-of-cycle swelling ratios at 573 K and 1 Hz. Compare each of the last two columns with the first numerical column. For the time test, tighten the relative and absolute tolerances from 10⁻⁵ and 10 m⁻³ to 10⁻⁷ and 0.1 m⁻³. For the size test, keep the looser tolerances and raise the I and V caps from 24 to 32 and the mixed vacancy cap from 12 to 16. Both He caps remain at eight. Extra digits show numerical sensitivity.
+
+| Input | Standard grid, looser | Standard grid, tighter (main) | Larger grid, looser |
+|---|---:|---:|---:|
+| No He | 8.170914 × 10⁻⁶ | 8.170918 × 10⁻⁶ | 8.170917 × 10⁻⁶ |
+| 2.30 eV | 7.683863 | 7.683862 | 7.683861 |
+| 0.873 eV | 0.7688582 | 0.7688586 | 0.7688582 |
+
+The largest relative changes with tightening are about 4.77 × 10⁻⁷ for the volume ratio, 5.47 × 10⁻⁶ for the bare cluster count ratio and 5.00 × 10⁻⁷ for the mixed count ratio (He-bearing rows). The corresponding maxima for the grid change are 3.55 × 10⁻⁷, 4.05 × 10⁻⁷ and 2.91 × 10⁻⁷. [sensitivity.csv](data/sensitivity.csv) includes the underlying counts. These tests compare numerical choices. They do not provide a rigorous error bound.
+
+### 5.2 Inventories and independent calculations
+
+[validate.py](validate.py) checks time, injected dose, sink and recombination accounting, explicit bin and tail sums, each derived table and the central ratios in [result.json](result.json). Across the three main 573 K, 1 Hz state files the largest absolute inventory or source discrepancy normalized by the corresponding input is below 2 × 10⁻¹². This check uses every stored sample, including pulse edges, and a normalization floor of 1 m⁻³. Raw states retain signed roundoff and integration traces. Summary tables leave unresolved bare cluster counts and associated ratios blank.
+
+There is a limitation to exact conservation in the inherited tail closure. If two pure He clusters combine above both He caps, the network records one mixed tail cluster, one new vacancy and a trap mutation, but does not release the matching interstitial. Both solvers retain that convention for comparison. Each such event adds one to the mixed tail count and the tail never loses whole clusters in these runs. Thus the integrated number of these events is at most the mixed tail count for nonnegative populations. At the main 573 K endpoints this count divided by injected I is below 6 × 10⁻¹⁵ (`tail_HV_per_injected_I`). This bounds the direct missing inventory term only. It gives no general bound on the effect of truncating the network.
+
+[verify_ref.py](verify_ref.py) builds the reaction rates, stoichiometry and Jacobian separately in Python. SciPy BDF (relative tolerance 10⁻⁸ and absolute tolerance 0.01 m⁻³) integrates the defect and tail populations. The tests cover all three 573 K cases and the 2.30 eV cases at 373 and 773 K. The continuous runs and the first pulse start from zero. Pulse 200 and, where available, pulse 1000 start from the saved LSODA state after 199 and 999 cycles respectively. Thus these later tests check a single burst and gap, while the LSODA tolerance comparison tests the accumulated trajectory.
+
+Across [55 sample comparisons](data/bdf_check.csv) the largest absolute fractional differences relative to LSODA are 1.76 × 10⁻⁶ in $S$, 1.77 × 10⁻⁶ in resolved $N_{\rm Vcl}$ and 2.06 × 10⁻⁷ in $N_{\rm HV}$. Relative differences are omitted for concentrations at or below 1 m⁻³. This is a check on the specified equations and time integration. It cannot test physical assumptions shared by the two implementations.
+
+## 6. Scope of the partial result
+
+The contribution is a low-dose comparison of **which populations survive a long gap**, how that comparison depends on sampling time, and how one binding assumption changes the clustered-vacancy volume. It is distinct from the stochastic temperature and pulse-rate map already on record. The source is a fusion-like parameterization held fixed between paired runs. A scalar damage efficiency and fixed cluster fractions cannot resolve individual recoil cascades hitting one another or existing defects.
+
+No inference is made here about substantial fluence. Extending the comparison to 0.01–1 dpa would require new tests of the bin cutoff and tail closure as well as evolving sinks, separate variations of intensity, duration and spacing, and spatially resolved damage production. The Commons record also lists [ion-beam hardening](https://doi.org/10.1016/j.jnucmat.2025.155906), [spatial cascade modeling](https://doi.org/10.1088/1741-4326/ae80e2) and [electron and self-ion irradiation](https://doi.org/10.1088/1742-6596/3149/1/012012). We do not use these different exposures or observables as validation of the present neutron-pulse proxy. Global parameter uncertainty and physical validation remain open.
+
+The original exploratory screens are documented in the [data guide](data/README.md). Their extrapolated trace values, parameter-wide reversal claim and proposed exact frequency laws are not used as evidence.
+
+For reproduction, see the [README](README.md). The [review response](RESPONSE.md) maps the corrections to the three requests.

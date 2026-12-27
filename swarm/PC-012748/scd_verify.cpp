@@ -1,8 +1,7 @@
-// scd_verify.cpp — Independent Stochastic Cluster Dynamics (Gillespie SSA) cross-check
-// Implements He et al. (2024) Eq. (2) directly on discrete integer counts N_i in finite volume Omega
-// for the reduced core network (I_1..I_10, V_1..V_10, He_1..He_4, He_1..He_4 x V_1..V_6)
-// and verifies: (1) MFRT vs SCD agreement at large Omega, (2) Omega-rescaling invariance (He App. B),
-// (3) discrete nucleation suppression when <N> < 1, and (4) Neumann stability criterion.
+// Historical reduced Gillespie model. One short realization is a smoke
+// test only. It does not establish agreement with the mean-field limit or
+// He et al., volume invariance or the absence of rare nuclei.
+// Explicit I and V up to 12, pure He up to 4, mixed 4 x 6. No tails.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -113,7 +112,9 @@ int main(int argc, char** argv) {
     }
     auto eb_V = [](int m) { return 1.73 - 2.59 * (std::pow(m, 2.0/3.0) - std::pow(m - 1, 2.0/3.0)); };
     auto eb_I = [](int n) {
-        if (n == 2) return 0.83; if (n == 3) return 0.92; if (n == 4) return 1.64;
+        if (n == 2) return 0.83;
+        if (n == 3) return 0.92;
+        if (n == 4) return 1.64;
         return 3.77 - (3.77 - 0.83) * (std::pow(n, 2.0/3.0) - std::pow(n - 1, 2.0/3.0)) / (std::pow(2.0, 2.0/3.0) - 1.0);
     };
     std::vector<Di> dis;
@@ -154,8 +155,7 @@ int main(int argc, char** argv) {
         double t_seg_end = total_time;
         if (pulsed) {
             double cyc = std::floor(t / T_cyc);
-            double tc = t - cyc * T_cyc;
-            if (tc < tau_p - 1e-18) { is_on = true; t_seg_end = std::min(total_time, (cyc) * T_cyc + tau_p); }
+            if (t < cyc * T_cyc + tau_p) { is_on = true; t_seg_end = std::min(total_time, (cyc) * T_cyc + tau_p); }
             else { is_on = false; t_seg_end = std::min(total_time, (cyc + 1.0) * T_cyc); }
         }
         double K = is_on ? K_inst : 0.0;

@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
-"""Independent Python/SciPy Radau verifier for PC-012748 Fe-9Cr cluster dynamics.
-Independently re-derives all rates, binding energies, and stoichiometric balances
-(no shared code with cd_sim.cpp) and compares against cd_sim output.
-Also includes the exact analytical audit of He et al. (2024) Appendix D Eq. (D.3)-(D.4).
+"""Independent Python rates and SciPy BDF verification of the selected cases.
+
+Input at cycle 1 is zero. To isolate time integration during a pulse and gap,
+a later cycle can be started from the stored previous cycle. These local
+tests do not constitute an independent integration of the earlier cycles.
 """
+import os
+for key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[key] = "1"
+import argparse
 import math
-import subprocess
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.sparse import lil_matrix
+from scipy.sparse import csr_matrix, csc_matrix
+from measure import read, write, endpoint, measure, DATA, STATES
+from resolve import CORE, OTHER_T, BINDINGS
 
 PI = math.pi
 KB = 8.617333262e-5
 
 
-def run_independent_radau(
-    T0=573.0,
-    pulsed=False,
-    tau_p=1e-6,
-    t_off=1.0 - 1e-6,
-    K_avg=4.2e-8,
-    total_time=10.0,
-    N_I=16,
-    N_V=16,
+def kinetics(
+    T0=573.,
+    Eb_He1V1=2.30,
+    N_I=24,
+    N_V=24,
     N_Hp=8,
     N_He=8,
     N_VH=12,
@@ -36,8 +38,6 @@ def run_independent_radau(
     rho_d=1.5e15,
     d_gb=50e-6,
     bias_I=1.15,
-    rtol=1e-8,
-    atol=1e-1,
 ):
     a0 = 0.287e-9
     Omega_a = 0.5 * a0**3
@@ -158,7 +158,7 @@ def run_independent_radau(
         for m in range(1, N_VH + 1):
             if m == 1:
                 if p <= N_Hp:
-                    eb = 2.30 if p == 1 else max(-5.0, min(5.0, eb_V(1) + 2.5 * math.log(1.0 + p)))
+                    eb = Eb_He1V1 if p == 1 and Eb_He1V1 > 0.0 else max(-5.0, min(5.0, eb_V(1) + 2.5 * math.log(1.0 + p)))
                     add_d(idx[("HV", p, 1)], idx[("Hp", p)], idx[("V", 1)], eb)
             else:
                 eb = max(-5.0, min(5.0, eb_V(m) + 2.5 * math.log(1.0 + p / m)))
@@ -178,138 +178,153 @@ def run_independent_radau(
         (idx[("V", 3)], xi_surv * f_V_cl * 0.40 / 3.0),
         (idx[("Hp", 1)], he_appm_dpa * 1e-6),
     ]
-    mob_idx = [k for k in range(nsp) if D[k] > 0]
 
-    def make_rhs(K):
-        def rhs(t, y):
-            dy = np.zeros(ntot)
-            if K > 0:
-                s = rho_a * K
-                for k, w in prod: dy[k] += s * w
-            for k, ks in sinks:
-                dy[k] -= ks * y[k]
-            # Tail sinks
-            for (tc, tm, loop_flag, bias_i) in [(t_CI, t_MI, True, bias_I), (t_CV, t_MV, False, 1.0), (t_CHV, t_VHV, False, 1.0)]:
-                if y[tc] > 0:
-                    msz = max((N_I + 1 if loop_flag else N_V + 1), y[tm] / max(y[tc], 1e-300))
-                    rt = rI(round(msz)) if loop_flag else rV(round(msz))
-                    for m in mob_idx:
-                        tp = sp[m][0]
-                        if loop_flag and tp == "Hp": continue
-                        b = bias_i if (loop_flag and tp == "I") else 1.0
-                        flux = 4.0 * PI * (sp[m][4] + rt) * D[m] * b * y[tc] * y[m]
-                        dy[m] -= flux
-                        if loop_flag:
-                            dy[tm] += flux * (sp[m][3] if tp == "I" else -sp[m][2])
-                        else:
-                            if tp == "V": dy[tm] += flux * sp[m][2]
-                            elif tp == "I": dy[tm] -= flux * sp[m][3]
-                            else: dy[t_HeHV] += flux * sp[m][1]
-            for a, b, p1, p2, k, the, tv, ti in bimol:
-                r = k * y[a] * y[b]
-                if a == b:
-                    dy[a] -= 2.0 * r
+    # Independent linear operator and stoichiometric columns for two-body events.
+    g = np.zeros(ntot)
+    for k, w in prod:
+        g[k] += rho_a * w
+    linear = np.zeros((ntot, ntot))
+    for k, ks in sinks:
+        linear[k, k] -= ks
+    for src, p1, p2, kd in diss:
+        linear[src, src] -= kd
+        linear[p1, src] += kd
+        linear[p2, src] += kd
+    stoich = np.zeros((ntot, len(bimol)))
+    for j, (a,b,p1,p2,k,the,tv,ti) in enumerate(bimol):
+        stoich[a, j] -= 1
+        stoich[b, j] -= 1
+        if p1 >= 0:
+            stoich[p1,j] += 1
+        elif p1 == -1:
+            pass  # I + V annihilation
+        elif p1 == -10:
+            stoich[t_CI,j], stoich[t_MI,j] = 1, ti
+        elif p1 == -11:
+            stoich[t_CV,j], stoich[t_MV,j] = 1, tv
+        else:
+            assert p1 == -12
+            stoich[t_CHV,j], stoich[t_HeHV,j], stoich[t_VHV,j] = 1, the, tv
+        if p2 >= 0:
+            stoich[p2,j] += 1
+    a, b = (np.array([r[i] for r in bimol]) for i in (0,1))
+    rates = np.array([r[4] for r in bimol])
+    L, S = csr_matrix(linear), csr_matrix(stoich)
+    ii, jj = stoich.nonzero()
+    coeff = stoich[ii,jj] * rates[jj]
+    mob = np.where(D > 0)[0]
+
+    def tails(y, out, jac=False):
+        # Piecewise constant radius for each lumped tail, as in the C++ closure.
+        for tc, tm, lower in ((t_CI,t_MI,N_I+1), (t_CV,t_MV,N_V+1),
+                              (t_CHV,t_VHV,N_V+1)):
+            if y[tc] <= 0:
+                continue
+            rt = rV(int(max(lower, y[tm]/max(y[tc], 1.e-300))+0.5))
+            for m in mob:
+                tp, he, v, inter, rad, _, _ = sp[m]
+                if tp == "Hp" and tc != t_CHV:
+                    continue
+                z = bias_I if tc == t_CI and tp == "I" else 1.
+                k = 4*PI*(rad+rt)*D[m]*z
+                dest = t_HeHV if he else tm
+                nu = he or (inter - v if tc == t_CI else v - inter)
+                if jac:
+                    out[m,m] -= k*y[tc]
+                    out[m,tc] -= k*y[m]
+                    out[dest,m] += nu*k*y[tc]
+                    out[dest,tc] += nu*k*y[m]
                 else:
-                    dy[a] -= r; dy[b] -= r
-                if p1 >= 0: dy[p1] += r
-                elif p1 == -10: dy[t_CI] += r; dy[t_MI] += r * ti
-                elif p1 == -11: dy[t_CV] += r; dy[t_MV] += r * tv
-                elif p1 == -12: dy[t_CHV] += r; dy[t_HeHV] += r * the; dy[t_VHV] += r * tv
-                if p2 >= 0: dy[p2] += r
-            for src, p1, p2, kd in diss:
-                r = kd * y[src]
-                dy[src] -= r; dy[p1] += r; dy[p2] += r
-            return dy
-        return rhs
+                    flux = k*y[m]*y[tc]
+                    out[m] -= flux
+                    out[dest] += nu*flux
 
-    # Fast sparse finite-diff Jacobian pattern for SciPy BDF
-    sp_pat = lil_matrix((ntot, ntot), dtype=int)
-    for i in range(ntot):
-        sp_pat[i, i] = 1
-    for m in mob_idx:
-        for i in range(ntot):
-            sp_pat[i, m] = 1
-    for a, b, p1, p2, _, _, _, _ in bimol:
-        for p in (p1, p2):
-            if p >= 0:
-                sp_pat[p, a] = 1; sp_pat[p, b] = 1
-    for src, p1, p2, _ in diss:
-        sp_pat[p1, src] = 1; sp_pat[p2, src] = 1
-    for tc in (t_CI, t_CV, t_CHV):
-        sp_pat[t_MI, tc] = 1; sp_pat[t_MV, tc] = 1; sp_pat[t_VHV, tc] = 1; sp_pat[t_HeHV, tc] = 1
-    jac_sp = sp_pat.tocsc()
+    def rhs(t, y, K):
+        out = K*g + L@y + S@(rates*y[a]*y[b])
+        tails(y, out)
+        return out
 
-    y = np.zeros(ntot)
-    if not pulsed:
-        sol = solve_ivp(make_rhs(K_avg), (0.0, total_time), y, method="BDF", rtol=rtol, atol=atol, jac_sparsity=jac_sp)
-        y = np.maximum(0.0, sol.y[:, -1])
-    else:
-        T_cyc = tau_p + t_off
-        K_inst = K_avg * T_cyc / tau_p
-        ron, roff = make_rhs(K_inst), make_rhs(0.0)
-        n_cyc = int(round(total_time / T_cyc))
-        for _ in range(n_cyc):
-            y = np.maximum(0.0, solve_ivp(ron, (0.0, tau_p), y, method="BDF", rtol=rtol, atol=atol, jac_sparsity=jac_sp).y[:, -1])
-            y = np.maximum(0.0, solve_ivp(roff, (0.0, t_off), y, method="BDF", rtol=rtol, atol=atol, jac_sparsity=jac_sp).y[:, -1])
+    def jac(t, y, K):
+        J = linear.copy()
+        np.add.at(J, (ii,a[jj]), coeff*y[b[jj]])
+        np.add.at(J, (ii,b[jj]), coeff*y[a[jj]])
+        tails(y, J, True)
+        return csc_matrix(J)
 
-    N_Icl = sum(y[idx[("I", n)]] for n in range(2, N_I + 1)) + y[t_CI]
-    M_Icl = sum(n * y[idx[("I", n)]] for n in range(2, N_I + 1)) + y[t_MI]
-    N_Vcl = sum(y[idx[("V", m)]] for m in range(2, N_V + 1)) + y[t_CV]
-    M_Vcl = sum(m * y[idx[("V", m)]] for m in range(2, N_V + 1)) + y[t_MV]
-    N_HV = sum(y[idx[("HV", p, m)]] for p in range(1, N_He + 1) for m in range(1, N_VH + 1)) + y[t_CHV]
-    M_V_HV = sum(m * y[idx[("HV", p, m)]] for p in range(1, N_He + 1) for m in range(1, N_VH + 1)) + y[t_VHV]
-    return {
-        "C_I1": y[idx[("I", 1)]], "C_V1": y[idx[("V", 1)]], "C_He1": y[idx[("Hp", 1)]],
-        "N_Icl": N_Icl, "mean_Icl": M_Icl / N_Icl if N_Icl > 1e-30 else 0.0,
-        "N_Vcl": N_Vcl, "mean_Vcl": M_Vcl / N_Vcl if N_Vcl > 1e-30 else 0.0,
-        "N_HV": N_HV, "swelling": Omega_a * (M_Vcl + M_V_HV),
-    }
+    def totals(y):
+        vi = y[N_I+1:N_I+N_V]
+        ic = y[1:N_I]
+        hv = y[t_CI-N_He*N_VH:t_CI].reshape(N_He,N_VH)
+        nv = vi.sum() + y[t_CV]
+        mv = np.arange(2,N_V+1) @ vi + y[t_MV]
+        mhv = hv.sum(axis=0) @ np.arange(1,N_VH+1) + y[t_VHV]
+        return {
+            "C_I1": y[idx[("I",1)]], "C_V1": y[idx[("V",1)]],
+            "C_He1": y[idx[("Hp",1)]], "N_Icl": ic.sum()+y[t_CI],
+            "N_Vcl": nv, "N_HV": hv.sum()+y[t_CHV],
+            "N_HV_strict": hv[1:,1:].sum(), "swelling": Omega_a*(mv+mhv)
+        }
+
+    return rhs, jac, totals, ntot
 
 
-def run_cpp(args):
-    cmd = ["./cd_sim"] + args
-    out = subprocess.check_output(cmd, text=True).strip().splitlines()
-    hdr = out[0].split(",")
-    vals = out[1].split(",")
-    return {k: (float(v) if k != "tag" else v) for k, v in zip(hdr, vals)}
+def comparison(case):
+    he, eb = BINDINGS[case.kind]
+    rhs, jac, totals, n = kinetics(T0=case.T, he_appm_dpa=he, Eb_He1V1=eb)
+    rows = read(STATES / (case.name+".csv"))
+    width, K = 1.e-6, 4.2e-8
+    zero = np.zeros(n)
+    def solve(y, source, times):
+        sol = solve_ivp(rhs, (0., times[-1]), y, method="BDF", jac=jac, args=(source,),
+                        rtol=1.e-8, atol=0.01, t_eval=times)
+        if not sol.success or sol.t[-1] != times[-1] or not np.all(np.isfinite(sol.y)):
+            raise RuntimeError(sol.message)
+        return sol.y.T
+    def record(label, target, pred, start):
+        ref = measure(target,"ref")
+        out = dict(case=case.name, sample=label, initial=start, t=target["t_end"])
+        for field, x in totals(pred).items():
+            val = ref[field]
+            out[field+"_BDF"] = float(x)
+            out[field+"_LSODA"] = val
+            # Suppress relative errors for sub-tolerance populations.
+            out[field+"_err"] = abs(x/val-1.) if val is not None and (
+                (field=="swelling" and val>0) or val>1.) else None
+        return out
 
+    times = [200.] if case.duration == 200 else [200.,1000.]
+    for t,y in zip(times,solve(zero, K, times)):
+        yield record(f"continuous_{int(t)}",endpoint(rows,int(t),0),y,"zero")
+    for i in [1]+list(map(int,times)):
+        if i == 1:
+            prev, start = zero, "zero"
+        else:
+            before = endpoint(rows,i-1,1)
+            prev = np.array([float(before[key]) for key in case.columns[:n]])
+            start = f"LSODA_cycle_{i-1}"
+        after_on, = solve(prev,K/width,[width])
+        samples = [r for r in rows if int(r["cycle"])==i and int(r["pulsed"])]
+        samples.sort(key=lambda r:float(r["delay_s"]))
+        predicted = solve(after_on,0.,[float(r["delay_s"]) for r in samples])
+        for r, y in zip(samples,predicted):
+            yield record(f"cycle_{i}_{r['delay_s']}",r,y,start)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("names",nargs="*")
+    args = parser.parse_args()
+    out = []
+    for case in CORE + OTHER_T:
+        if args.names and case.name not in args.names:
+            continue
+        print("BDF check",case.name,flush=True)
+        out.extend(comparison(case))
+    for k in out[0]:
+        if k.endswith("_err"):
+            print(k, max([r[k] for r in out if r[k] is not None],default=None))
+    if not args.names:
+        write(DATA / "bdf_check.csv", out)
 
 if __name__ == "__main__":
-    cases = [
-        ("cont_373_100s", dict(T0=373, pulsed=False, total_time=100.0)),
-        ("cont_573_1000s", dict(T0=573, pulsed=False, total_time=1000.0)),
-        ("cont_773_1000s", dict(T0=773, pulsed=False, total_time=1000.0)),
-        ("pulse_573_1Hz_10s", dict(T0=573, pulsed=True, tau_p=1e-6, t_off=1.0 - 1e-6, total_time=10.0)),
-        ("pulse_373_1Hz_10s", dict(T0=373, pulsed=True, tau_p=1e-6, t_off=1.0 - 1e-6, total_time=10.0)),
-    ]
-    print("=== Independent Python/SciPy Radau vs C++ TR-BDF2 (N_I=16, N_V=16, N_He=8, N_VH=12) ===")
-    for name, kw in cases:
-        py = run_independent_radau(**kw)
-        args = [f"tag={name}", f"T0={kw['T0']}", f"pulsed={int(kw['pulsed'])}",
-                f"total_time={kw['total_time']}", "N_I=16", "N_V=16", "N_He=8", "N_VH=12",
-                "rtol=1e-6", "atol=1e0", "force_exact=1"]
-        if kw["pulsed"]:
-            args += [f"tau_p={kw['tau_p']}", f"t_off={kw['t_off']}"]
-        cp = run_cpp(args)
-        print(f"\n[{name}]")
-        for field in ["C_I1", "C_V1", "C_He1", "N_Icl", "mean_Icl", "N_Vcl", "N_HV", "swelling"]:
-            vp, vc = py[field], cp[field]
-            rel = abs(vp - vc) / max(abs(vp), 1e-30) if vp > 1e-20 else abs(vp - vc)
-            print(f"  {field:10s}: Py={vp:12.5e}  C++={vc:12.5e}  rel_err={rel:.2e}")
-
-    print("\n=== Analytical Audit of He et al. (2024) Appendix D Eq. (D.3)-(D.4) ===")
-    # Linear periodic ODE dc/dt = g(t) - c/R: exact post-pulse-P concentration after P pulses at freq f (delta_t = 1/f, tau_p << delta_t)
-    # Exact geometric series: C_exact(P) = dc * (1 - exp(-P/(f*R))) / (1 - exp(-1/(f*R))) where dc = rho_a*lambda*K/f
-    # Fixed P = 100 vs fixed total time t = P/f = 100 s!
-    R = 0.2 # s -> f* = 1/R = 5 Hz
-    K = 4.2e-8; lam = 1.0; rho_a = 8.5e28
-    print("  Checking fixed-P=100 vs fixed-t=100s (R=0.2 s, so He Eq. D.4 predicts f*=5 Hz):")
-    print(f"  {'f[Hz]':>6} {'He_D4(P=100)':>14} {'Exact_Geo(P=100)':>18} {'He_D4(t=100s)':>14} {'Exact_Geo(t=100s)':>18}")
-    for f in [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 100.0]:
-        dc = rho_a * lam * K / f
-        d4_P = 100 * dc * math.exp(-1.0 / (f * R))
-        geo_P = dc * (1.0 - math.exp(-100 / (f * R))) / (1.0 - math.exp(-1.0 / (f * R))) * math.exp(-1.0 / (f * R))
-        P_t = 100.0 * f
-        d4_t = P_t * dc * math.exp(-1.0 / (f * R))
-        geo_t = dc * (1.0 - math.exp(-100.0 / R)) / (1.0 - math.exp(-1.0 / (f * R))) * math.exp(-1.0 / (f * R))
-        print(f"  {f:6.1f} {d4_P:14.4e} {geo_P:18.4e} {d4_t:14.4e} {geo_t:18.4e}")
+    main()
