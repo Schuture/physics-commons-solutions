@@ -6,7 +6,9 @@ Standardized spherical coordinate convention used throughout this codebase:
 - All 2D arrays on the standard analysis grid have shape (N_theta, N_phi) with axis 0 = theta (N->S), axis 1 = phi (0->2*pi).
 """
 
+import csv
 import gzip
+import re
 import struct
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
@@ -248,12 +250,64 @@ def balance_monopole(br, weights, method="additive"):
     return br_bal, ratio
 
 
-def compute_omni_omf(omni_paths, cr_meta, transit_lag_days=4.0):
+def parse_richardson_cane_icmes(icme_path, ref_epoch=datetime(2014, 1, 1, 0, 0, 0)):
+    """Parse Richardson & Cane Near-Earth ICME catalog HTML (icmetable2.htm).
+
+    Returns list of dicts with times in continuous days relative to ref_epoch:
+      - t_dist: disturbance / shock arrival time (start of CME sheath, col (a))
+      - t_start, t_end: ICME Plasma/Field Start and End (magnetic flux-rope / ejecta interval, col (b))
+    """
+    with open(icme_path, "r", encoding="utf-8", errors="replace") as f:
+        html = f.read()
+
+    def _parse_t(s):
+        m = re.search(r"(\d{4}/\d{2}/\d{2})\s+(\d{2})(\d{2})", s)
+        if not m:
+            return None
+        dt = datetime.strptime(f"{m.group(1)} {m.group(2)}:{m.group(3)}", "%Y/%m/%d %H:%M")
+        return (dt - ref_epoch).total_seconds() / 86400.0
+
+    icmes = []
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I):
+        cols = [
+            re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c)).strip()
+            for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, re.S | re.I)
+        ]
+        if len(cols) < 15:
+            continue
+        t_dist = _parse_t(cols[0])
+        t_st = _parse_t(cols[1])
+        t_en = _parse_t(cols[2])
+        if t_st is None or t_en is None:
+            continue
+        icmes.append({
+            "t_dist": t_dist if t_dist is not None else t_st,
+            "t_start": t_st,
+            "t_end": t_en,
+            "dist_str": cols[0],
+            "start_str": cols[1],
+            "end_str": cols[2],
+            "mc_flag": cols[14],
+        })
+    return icmes
+
+
+def compute_omni_omf(omni_paths, cr_meta, transit_lag_days=4.0, icme_path=None, min_valid_hours=10):
     """Compute 1 AU in-situ heliospheric OMF (in 10^14 Wb) per Carrington rotation from OMNI2 hourly ASCII files.
 
-    Uses both 20-hour signed block averages (Owens et al. 2017 / Heinemann et al. 2024 Eq. 2, removing
-    kinematic foldbacks/switchbacks) and raw 1-hour |Bx_GSE| for reference.
+    Uses 20-hour signed block averaging of Bx_GSE (Owens et al. 2017 foldback-removal proxy) with a 4-day
+    Sun-to-1 AU transit lag. When icme_path (Richardson & Cane icmetable2.htm) is supplied, ICME magnetic
+    flux-rope / ejecta intervals [ICME Plasma/Field Start, End] are masked as NaN prior to 20-hour block
+    averaging (keeping CME sheaths as piled-up solar wind, following Heinemann et al. 2024) and blocks with
+    at least min_valid_hours non-ICME hours are retained (equivalent to replacing removed ICME intervals with
+    the rotation's ambient 20-hour mean). Both ICME-removed (primary) and unfiltered (including ICME) values,
+    plus a sheath-also-removed sensitivity check, are returned.
+
+    Methodological note: Unlike Heinemann et al. (2024), who use Frost et al. (2022) ACE/Wind 292 eV
+    suprathermal electron-strahl pitch angles to exclude locally inverted flux, this routine uses the
+    Owens et al. (2017) 20-hour signed block averaging proxy on OMNI2 Bx_GSE.
     """
+    ref_epoch = datetime(2014, 1, 1, 0, 0, 0)
     rows = []
     for p in omni_paths:
         with open(p, "r") as f:
@@ -273,27 +327,158 @@ def compute_omni_omf(omni_paths, cr_meta, transit_lag_days=4.0):
     arr = np.array(rows, dtype=np.float64)
     t_hr = arr[:, 0]
     bx_hr = arr[:, 1]
+
+    in_ejecta = np.zeros(len(t_hr), dtype=bool)
+    in_sheath = np.zeros(len(t_hr), dtype=bool)
+    icme_removed = False
+    if icme_path is not None:
+        icmes = parse_richardson_cane_icmes(icme_path, ref_epoch=ref_epoch)
+        for ev in icmes:
+            if ev["t_end"] < t_hr[0] - 5.0 or ev["t_dist"] > t_hr[-1] + 5.0:
+                continue
+            in_ejecta |= (t_hr >= ev["t_start"]) & (t_hr <= ev["t_end"])
+            in_sheath |= (t_hr >= ev["t_dist"]) & (t_hr < ev["t_start"])
+        icme_removed = True
+    in_full_icme = in_ejecta | in_sheath
+
     n_blk = len(bx_hr) // 20
-    bx_20h = np.nanmean(bx_hr[: n_blk * 20].reshape(n_blk, 20), axis=1)
     t_20h = np.mean(t_hr[: n_blk * 20].reshape(n_blk, 20), axis=1)
+
+    def _block20(bx_masked, min_h):
+        b = bx_masked[: n_blk * 20].reshape(n_blk, 20)
+        valid = np.isfinite(b)
+        cnt = np.sum(valid, axis=1)
+        s = np.sum(np.where(valid, b, 0.0), axis=1)
+        return np.where(cnt >= min_h, s / np.maximum(cnt, 1), np.nan)
+
+    bx_20h_all = _block20(bx_hr, 1)
+    bx_20h_no_ej = _block20(np.where(in_ejecta, np.nan, bx_hr), min_valid_hours) if icme_removed else bx_20h_all
+    bx_20h_no_full = _block20(np.where(in_full_icme, np.nan, bx_hr), min_valid_hours) if icme_removed else bx_20h_all
+
     # 4 * pi * (1 AU)^2 * 1 nT in 10^14 Wb
     wb14_per_nT = 4.0 * np.pi * (AU_M ** 2) * 1e-9 / 1e14
 
     out = {}
-    ref_epoch = datetime(2014, 1, 1, 0, 0, 0)
     for cr_str, info in cr_meta.items():
         cr = int(cr_str)
         d0 = datetime.strptime(info["t_start"][:19], "%Y.%m.%d_%H:%M:%S")
         d1 = datetime.strptime(info["t_stop"][:19], "%Y.%m.%d_%H:%M:%S")
         s0 = (d0 - ref_epoch).total_seconds() / 86400.0 + transit_lag_days
         s1 = (d1 - ref_epoch).total_seconds() / 86400.0 + transit_lag_days
-        m20 = (t_20h >= s0) & (t_20h <= s1) & np.isfinite(bx_20h)
-        m1 = (t_hr >= s0) & (t_hr <= s1) & np.isfinite(bx_hr)
-        vals20 = np.abs(bx_20h[m20]) * wb14_per_nT
+
+        m_all = (t_20h >= s0) & (t_20h <= s1) & np.isfinite(bx_20h_all)
+        m_no_ej = (t_20h >= s0) & (t_20h <= s1) & np.isfinite(bx_20h_no_ej)
+        m_no_full = (t_20h >= s0) & (t_20h <= s1) & np.isfinite(bx_20h_no_full)
+        m1 = (t_hr >= s0) & (t_hr <= s1)
+        m1_valid = m1 & np.isfinite(bx_hr)
+
+        vals_all = np.abs(bx_20h_all[m_all]) * wb14_per_nT
+        vals_no_ej = np.abs(bx_20h_no_ej[m_no_ej]) * wb14_per_nT
+        vals_no_full = np.abs(bx_20h_no_full[m_no_full]) * wb14_per_nT
+
         out[cr] = {
-            "omf_20h_1e14Wb": float(np.mean(vals20)) if len(vals20) else np.nan,
-            "omf_20h_se_1e14Wb": float(np.std(vals20, ddof=1) / np.sqrt(len(vals20))) if len(vals20) > 1 else np.nan,
-            "omf_1h_1e14Wb": float(np.mean(np.abs(bx_hr[m1])) * wb14_per_nT) if np.any(m1) else np.nan,
-            "n_20h_blocks": int(len(vals20)),
+            "omf_20h_1e14Wb": float(np.mean(vals_no_ej)) if len(vals_no_ej) else np.nan,
+            "omf_20h_se_1e14Wb": float(np.std(vals_no_ej, ddof=1) / np.sqrt(len(vals_no_ej))) if len(vals_no_ej) > 1 else np.nan,
+            "n_20h_blocks": int(len(vals_no_ej)),
+            "omf_20h_with_icme_1e14Wb": float(np.mean(vals_all)) if len(vals_all) else np.nan,
+            "omf_20h_with_icme_se_1e14Wb": float(np.std(vals_all, ddof=1) / np.sqrt(len(vals_all))) if len(vals_all) > 1 else np.nan,
+            "n_20h_blocks_with_icme": int(len(vals_all)),
+            "omf_20h_no_icme_sheath_1e14Wb": float(np.mean(vals_no_full)) if len(vals_no_full) else np.nan,
+            "omf_1h_1e14Wb": float(np.mean(np.abs(bx_hr[m1_valid])) * wb14_per_nT) if np.any(m1_valid) else np.nan,
+            "icme_ejecta_hour_frac": float(np.mean(in_ejecta[m1])) if np.any(m1) else 0.0,
+            "icme_sheath_hour_frac": float(np.mean(in_sheath[m1])) if np.any(m1) else 0.0,
+            "icme_removed": icme_removed,
         }
+    return out
+
+
+def compute_omni_sensitivity(omni_paths, cr_meta, rc_icme_path, helio4cast_csv_path=None):
+    """Cross-check 1 AU OMNI2 OMF sensitivity across:
+    (1) ICME catalog: Richardson & Cane (2010) vs independent HELIO4CAST ICMECAT v23 (Wind MO / full ICME),
+    (2) Sun-to-1 AU transit lag: fixed 4.0 days vs per-CR dynamic 1 AU / <V_sw>,
+    (3) Foldback-filtering averaging window: 1h, 6h, 12h, 20h, 24h, 36h.
+    """
+    ref_epoch = datetime(2014, 1, 1, 0, 0, 0)
+    rows = []
+    for p in omni_paths:
+        with open(p, "r") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) < 26:
+                    continue
+                yr, doy, hr = int(parts[0]), int(parts[1]), int(parts[2])
+                bx = float(parts[12])
+                vsw = float(parts[24])
+                if bx > 900.0:
+                    bx = np.nan
+                if vsw > 9000.0:
+                    vsw = np.nan
+                t_day = (yr - 2014) * 365.0 + (doy - 1) + hr / 24.0
+                rows.append((t_day, bx, vsw))
+    arr = np.array(rows, dtype=np.float64)
+    t_hr, bx_hr, vsw_hr = arr[:, 0], arr[:, 1], arr[:, 2]
+    wb14_per_nT = 4.0 * np.pi * (AU_M ** 2) * 1e-9 / 1e14
+
+    in_rc = np.zeros(len(t_hr), dtype=bool)
+    for ev in parse_richardson_cane_icmes(rc_icme_path, ref_epoch=ref_epoch):
+        if ev["t_end"] < t_hr[0] - 5.0 or ev["t_dist"] > t_hr[-1] + 5.0:
+            continue
+        in_rc |= (t_hr >= ev["t_start"]) & (t_hr <= ev["t_end"])
+
+    in_h4_mo = np.zeros(len(t_hr), dtype=bool)
+    in_h4_full = np.zeros(len(t_hr), dtype=bool)
+    has_h4 = False
+    if helio4cast_csv_path is not None:
+        with open(helio4cast_csv_path, "r", encoding="utf-8", errors="replace") as f:
+            for row in csv.DictReader(f):
+                if row.get("sc_insitu") != "Wind":
+                    continue
+                s_ic, s_mo, e_mo = row.get("icme_start_time", ""), row.get("mo_start_time", ""), row.get("mo_end_time", "")
+                if not (s_mo.startswith("2014-") or s_mo.startswith("2015-01")):
+                    continue
+                t_ic = (datetime.strptime(s_ic[:16], "%Y-%m-%dT%H:%M") - ref_epoch).total_seconds() / 86400.0
+                t_s = (datetime.strptime(s_mo[:16], "%Y-%m-%dT%H:%M") - ref_epoch).total_seconds() / 86400.0
+                t_e = (datetime.strptime(e_mo[:16], "%Y-%m-%dT%H:%M") - ref_epoch).total_seconds() / 86400.0
+                in_h4_mo |= (t_hr >= t_s) & (t_hr <= t_e)
+                in_h4_full |= (t_hr >= t_ic) & (t_hr <= t_e)
+        has_h4 = True
+
+    def _eval(mask_hr, block_h=20, min_frac=0.5, dynamic_lag=False):
+        nb = len(bx_hr) // block_h
+        t_b = np.mean(t_hr[: nb * block_h].reshape(nb, block_h), axis=1)
+        b_m = np.where(mask_hr, np.nan, bx_hr)[: nb * block_h].reshape(nb, block_h)
+        valid = np.isfinite(b_m)
+        cnt = np.sum(valid, axis=1)
+        s = np.sum(np.where(valid, b_m, 0.0), axis=1)
+        min_h = max(1, int(np.ceil(block_h * min_frac)))
+        b_avg = np.where(cnt >= min_h, s / np.maximum(cnt, 1), np.nan)
+        by_cr = {}
+        for cr in sorted(int(k) for k in cr_meta.keys()):
+            info = cr_meta[str(cr)]
+            d0 = datetime.strptime(info["t_start"][:19], "%Y.%m.%d_%H:%M:%S")
+            d1 = datetime.strptime(info["t_stop"][:19], "%Y.%m.%d_%H:%M:%S")
+            s0_raw = (d0 - ref_epoch).total_seconds() / 86400.0
+            s1_raw = (d1 - ref_epoch).total_seconds() / 86400.0
+            if dynamic_lag:
+                m_v = (t_hr >= s0_raw + 3.0) & (t_hr <= s1_raw + 5.0) & np.isfinite(vsw_hr)
+                v_mean = float(np.nanmean(vsw_hr[m_v]))
+                lag = (AU_M / (v_mean * 1000.0)) / 86400.0
+            else:
+                lag = 4.0
+            m = (t_b >= s0_raw + lag) & (t_b <= s1_raw + lag) & np.isfinite(b_avg)
+            by_cr[str(cr)] = float(np.mean(np.abs(b_avg[m]) * wb14_per_nT))
+        vals = list(by_cr.values())
+        return {"mean_1e14Wb": float(np.mean(vals)), "by_cr": by_cr}
+
+    out = {
+        "unfiltered_20h_4d": _eval(np.zeros_like(in_rc), 20, 0.01, False),
+        "rc_no_ejecta_20h_4d": _eval(in_rc, 20, 0.5, False),
+        "rc_no_ejecta_20h_dyn_vsw": _eval(in_rc, 20, 0.5, True),
+        "rc_window_sweep": {
+            f"{h}h": _eval(in_rc, h, 0.5, False) for h in [1, 6, 12, 20, 24, 36]
+        },
+    }
+    if has_h4:
+        out["helio4cast_wind_mo_20h_4d"] = _eval(in_h4_mo, 20, 0.5, False)
+        out["helio4cast_wind_full_20h_4d"] = _eval(in_h4_full, 20, 0.5, False)
     return out

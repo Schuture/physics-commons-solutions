@@ -168,6 +168,34 @@
       "phi_pfss_avg6": 3.3109692179159236,
       "ratio_euv_to_pfss25": 0.37228878032974966,
       "ratio_euv_to_pfss_avg6": 0.28912149971142886
+    },
+    "cross_mag_footpoint_rss25": {
+      "HMI_LOS_Mr_720s": {
+        "phi_pfss_ss": 2.166314432548072,
+        "phi_pfss_foot": 2.30752095958252,
+        "gauss_rel_err": 0.06518283999444968,
+        "ratio_euv_to_pfss25": 0.4384915544097126,
+        "share_est_within_mask": -0.43595028005301545,
+        "share_missed_total": 1.4359502800530157,
+        "share_missed_polar": 0.018077452333848405,
+        "share_missed_above_I45_or_B25": 1.2762600214028137,
+        "share_missed_I_gt_1p5_or_B25": 1.188270522123111,
+        "share_missed_I_gt_1p5_only": 0.8704187921022344,
+        "share_missed_AR_plage_5deg": 0.8539217533713592
+      },
+      "ADAPT_GONG_unscaled": {
+        "phi_pfss_ss": 2.5713167743984595,
+        "phi_pfss_foot": 2.5658332657696112,
+        "gauss_rel_err": 0.002132568294752833,
+        "ratio_euv_to_pfss25": 0.37228878032974966,
+        "share_est_within_mask": -0.3355103219814895,
+        "share_missed_total": 1.3355103219814894,
+        "share_missed_polar": 0.03322572573726919,
+        "share_missed_above_I45_or_B25": 1.0975729762870519,
+        "share_missed_I_gt_1p5_or_B25": 0.9847245409396992,
+        "share_missed_I_gt_1p5_only": 0.8957712885430398,
+        "share_missed_AR_plage_5deg": 0.826466042448552
+      }
     }
   },
   "2154": {
@@ -290,6 +318,34 @@
       "phi_pfss25_std": 0.04549631759733354,
       "ratio_mean": 0.2991900115774792,
       "ratio_std": 0.006421250840328204
+    },
+    "cross_mag_footpoint_rss25": {
+      "HMI_LOS_Mr_720s": {
+        "phi_pfss_ss": 3.563148027580031,
+        "phi_pfss_foot": 3.653679915814367,
+        "gauss_rel_err": 0.025407838106524572,
+        "ratio_euv_to_pfss25": 0.3562659160040606,
+        "share_est_within_mask": -0.06312204997933263,
+        "share_missed_total": 1.0631220499793324,
+        "share_missed_polar": 0.08127028091779058,
+        "share_missed_above_I45_or_B25": 0.8463833001459323,
+        "share_missed_I_gt_1p5_or_B25": 0.7719376921590372,
+        "share_missed_I_gt_1p5_only": 0.5058080748731102,
+        "share_missed_AR_plage_5deg": 0.5086950162015602
+      },
+      "ADAPT_GONG_unscaled": {
+        "phi_pfss_ss": 3.1783485536670057,
+        "phi_pfss_foot": 3.222884837472869,
+        "gauss_rel_err": 0.014012397650496708,
+        "ratio_euv_to_pfss25": 0.29921554400785655,
+        "share_est_within_mask": -0.28275759178772,
+        "share_missed_total": 1.2827575917877192,
+        "share_missed_polar": 0.0076181049572939955,
+        "share_missed_above_I45_or_B25": 1.084402841576964,
+        "share_missed_I_gt_1p5_or_B25": 0.8938147411867902,
+        "share_missed_I_gt_1p5_only": 0.8445187199188476,
+        "share_missed_AR_plage_5deg": 0.7111850523708348
+      }
     }
   },
   "2156": {
@@ -355,6 +411,34 @@
       "phi_pfss25_std": 0.07302889381507852,
       "ratio_mean": 0.31213928068951485,
       "ratio_std": 0.0054155608443619005
+    },
+    "cross_mag_footpoint_rss25": {
+      "HMI_LOS_Mr_720s": {
+        "phi_pfss_ss": 4.173430530070327,
+        "phi_pfss_foot": 4.582869650754527,
+        "gauss_rel_err": 0.09810613061224259,
+        "ratio_euv_to_pfss25": 0.4047508705031971,
+        "share_est_within_mask": -0.19031535040361328,
+        "share_missed_total": 1.1903153504036126,
+        "share_missed_polar": 0.00478667615365253,
+        "share_missed_above_I45_or_B25": 1.071681717462794,
+        "share_missed_I_gt_1p5_or_B25": 1.0133485235491733,
+        "share_missed_I_gt_1p5_only": 0.6974284989780815,
+        "share_missed_AR_plage_5deg": 0.6965683497645572
+      },
+      "ADAPT_GONG_unscaled": {
+        "phi_pfss_ss": 4.104349787227038,
+        "phi_pfss_foot": 4.114266930636365,
+        "gauss_rel_err": 0.0024162520066368385,
+        "ratio_euv_to_pfss25": 0.3121795117081599,
+        "share_est_within_mask": -0.21226420047768005,
+        "share_missed_total": 1.2122642004776802,
+        "share_missed_polar": 0.02744047703714816,
+        "share_missed_above_I45_or_B25": 1.0411616384348272,
+        "share_missed_I_gt_1p5_or_B25": 0.9606803735592339,
+        "share_missed_I_gt_1p5_only": 0.933320840636515,
+        "share_missed_AR_plage_5deg": 0.6872640883390995
+      }
     }
   },
   "2157": {

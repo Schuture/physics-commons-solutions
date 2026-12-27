@@ -16,8 +16,9 @@ def correct_limb_brightening(aia, th, b0_deg=0.0, beta=0.85, mu_floor=0.22):
     verified empirically against PSI's official deconvolved CHMAP EUV map (CHD 5950, CR 2153) where
     beta ~ 0.85 reproduces the measured latitudinal ratio from equator to +/-75 deg.
 
-    Returns (aia_corr, i_qs, lb_factor_1d) where i_qs is the quiet-Sun 45th-percentile reference
-    intensity over |lat| <= 60 deg (robust against solar-maximum equatorial active regions).
+    Returns (aia_corr, i_qs, lb_factor_1d) where i_qs (denoted I_45 in the text) is the unweighted
+    45th-percentile reference intensity over |lat| <= 60 deg (above which ~60.3% of the solid-angle
+    area of that latitude band lies).
     """
     lat = 0.5 * np.pi - th
     b0 = np.deg2rad(b0_deg)
