@@ -131,21 +131,27 @@ def fig2_fss_predictability():
     ax.legend(frameon=False, loc="upper left", fontsize=7.6)
     ax.grid(alpha=0.25)
 
-    # Panel (b): Spatial shuffle-control excess R2(unshuf) - R2(shuf)
+    # Panel (b): Paired incremental gain beyond COUNT and coordinate-shuffle control
     ax = axes[1]
     for key, label, fmt, col in [
-        ("SPACE_ONLY", "SPACE_ONLY − shuffled", "o-", "#4e79a7"),
-        ("COUNT+SPACE_NORM", "COUNT+SPACE_NORM − shuf.", "s--", "#e15759"),
-        ("SPACE_NORM", "SPACE_NORM − shuffled", "^:", "#59a14f"),
+        ("HIST_NO_V", "HIST_NO_V − COUNT", "s-", "#e15759"),
+        ("AVAL", "AVAL − COUNT", "^-", "#f28e2b"),
+        ("SPACE_ONLY", "SPACE_ONLY − COUNT", "D-", "#4e79a7"),
+        ("COUNT+SPACE_NORM", "COUNT+SPACE_NORM − COUNT", "v--", "#59a14f"),
     ]:
-        diff = [ds[L]["all_events"][key]["r2_log"] - ds[L]["shuffle"][key]["r2_log"] for L in Ls]
-        ax.plot(Ls, diff, fmt, color=col, lw=1.7, ms=5.5, label=label)
+        y = [ds[L]["all_events"][key]["dR2_C"] for L in Ls]
+        se = [ds[L]["all_events"][key]["dR2_C_se"] for L in Ls]
+        ax.errorbar(Ls, y, yerr=se, fmt=fmt, color=col, lw=1.6, ms=5, capsize=2.5, label=label)
+    y_sh = [ds[L]["shuffle"]["SPACE_ONLY"].get("unshuf_minus_shuf",
+            ds[L]["all_events"]["SPACE_ONLY"]["r2_log"] - ds[L]["shuffle"]["SPACE_ONLY"]["r2_log"]) for L in Ls]
+    se_sh = [ds[L]["shuffle"]["SPACE_ONLY"].get("unshuf_minus_shuf_se", 0.0) for L in Ls]
+    ax.errorbar(Ls, y_sh, yerr=se_sh, fmt="o:", color="#79706e", lw=1.4, ms=4.5, capsize=2.5, label="SPACE_ONLY − shuffled")
     ax.axhline(0.0, color="gray", lw=0.9, ls="--")
     ax.set_xlabel("System size $L$")
-    ax.set_ylabel(r"Shuffle excess $R^2_{\log}(\mathrm{true}) - R^2_{\log}(\mathrm{shuf})$")
-    ax.set_title("(b) True spatial localization beyond count")
+    ax.set_ylabel(r"Paired $\Delta R^2_{\log}$")
+    ax.set_title("(b) Gain beyond COUNT & shuffle control")
     ax.set_xticks(Ls)
-    ax.legend(frameon=False, loc="upper left")
+    ax.legend(frameon=False, loc="upper left", fontsize=7.4)
     ax.grid(alpha=0.25)
 
     # Panel (c): Single-feature scaling + Oracle ceiling at L=32,48,64

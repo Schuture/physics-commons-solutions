@@ -2,8 +2,8 @@
 set -euo pipefail
 # End-to-end 1-core reproduction script for PC-003918.
 # Usage:
-#   bash submission/PC-003918/run_all.sh --fast   # compile, selftest, and regenerate figures from saved JSONs (~10 s)
-#   bash submission/PC-003918/run_all.sh          # full end-to-end simulation + analysis + figures (~45 min on 1 core)
+#   bash run_all.sh --fast   # compile, selftest, and regenerate figures from saved JSONs (~10 s)
+#   bash run_all.sh          # full end-to-end simulation + analysis + figures (~45-55 min on 1 core)
 
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
@@ -11,7 +11,7 @@ export MKL_NUM_THREADS=1
 export NUMBA_NUM_THREADS=1
 
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WORK_DIR="${WORK_DIR:-<path>}"
+WORK_DIR="${WORK_DIR:-$SRC_DIR/work_repro}"
 mkdir -p "$WORK_DIR/prod" "$WORK_DIR/results" "$WORK_DIR/figures"
 
 echo "[1/5] Compiling C++ simulators..."
@@ -37,6 +37,7 @@ echo "[3/5] Running FSS 2D diamond RFN (L=16,24,32,48,64), sweeps, controls, DFB
 "$WORK_DIR/rfm_sim" --mode dump --L 32 --dist weibull --k 1.0 --T 0.05 --ifrac 0.85 --n 1200 --seed 10000 --out "$WORK_DIR/prod/fss_L32_w1_T0.05_f0.85"
 "$WORK_DIR/rfm_fast" --mode dump --L 48 --dist weibull --k 1.0 --T 0.05 --ifrac 0.85 --n 600 --seed 10000 --out "$WORK_DIR/prod/fss_L48_w1_T0.05_f0.85"
 "$WORK_DIR/rfm_fast" --mode dump --L 64 --dist weibull --k 1.0 --T 0.05 --ifrac 0.85 --iload 11.1941 --n 250 --seed 10000 --out "$WORK_DIR/prod/fss_L64_w1_T0.05_f0.85"
+"$WORK_DIR/rfm_fast" --mode dump --L 64 --dist weibull --k 1.0 --T 0.05 --ifrac 0.85 --iload 11.1941 --n 250 --seed 20000 --out "$WORK_DIR/prod/fss_L64_w1_T0.05_f0.85_ext"
 
 for f in 0.60 0.70 0.80; do
   "$WORK_DIR/rfm_sim" --mode dump --L 32 --dist weibull --k 1.0 --T 0.05 --ifrac "$f" --n 400 --seed 20000 --out "$WORK_DIR/prod/load_f${f}"
@@ -63,8 +64,14 @@ for L in 16 24 32 48 64; do
   PYTHONPATH="$SRC_DIR" python3 "$SRC_DIR/analyze_v2.py" "prod/fss_L${L}_w1_T0.05_f0.85" "results/fss_L${L}_hgb.json" hgb
 done
 PYTHONPATH="$SRC_DIR" python3 "$SRC_DIR/deep_diag.py"
+PYTHONPATH="$SRC_DIR" python3 "$SRC_DIR/count_decomp.py" "prod" "results/count_decomp_fss.json"
+PYTHONPATH="$SRC_DIR" python3 "$SRC_DIR/l64_ext_check.py" "prod" "results/fss_L64_n500_check.json"
+PYTHONPATH="$SRC_DIR" python3 "$SRC_DIR/model_crosscheck.py" "prod/fss_L16_w1_T0.05_f0.85" "results/model_crosscheck_L16.json"
 PYTHONPATH="$SRC_DIR" python3 -c "
 import json, numpy as np, analyze_v2 as av, deep_diag as dd, fit_powerlaw as fp
+sw = json.load(open('results/sweeps_controls.json'))
+ckeys = ['dis_wk100.0', 'ln1.5_L32', 'ln1.5_L48', 'ctrl_sampleIp', 'ctrl_eta0.05', 'dfbm_eta0', 'dfbm_eta0.05']
+json.dump({k: sw[k] for k in ckeys if k in sw}, open('results/controls_ln15.json', 'w'), indent=2)
 pl_out, ccdf_out = {}, {}
 for L in [16, 24, 32, 48, 64]:
     meta, evs, _, _, _, _ = av.load_dataset(f'prod/fss_L{L}_w1_T0.05_f0.85', has_bonds=False)
@@ -89,13 +96,16 @@ for L in [16, 24, 32]:
     pl = dd.eval_avalanche_pl(pref)
     d = av.build_event_table(pref, has_space=True)
     ok = d['meta'][(d['meta'].imm_fail==0)&(d['meta'].ev_count>1)]
-    fsets = {k: av.FEATURE_SETS[k] for k in ['BASE_LT','COUNT','TIMING','AVAL_ONLY','AVAL','SPACE_ONLY','SPACE_NORM','HIST_NO_V','MACRO_V_STAT','MACRO_V','FULL']}
-    rs, _ = dd.eval_fast_hgb(d['X'], d['y_log'], d['sid'], fsets)
+    fsets = {k: av.FEATURE_SETS[k] for k in ['BASE_LT','COUNT','TIMING','AVAL_ONLY','AVAL','SPACE_ONLY','SPACE_NORM','COUNT+SPACE_NORM','HIST_NO_V','MACRO_V_STAT','MACRO_V','FULL']}
+    rs, oofs = dd.eval_fast_hgb(d['X'], d['y_log'], d['sid'], fsets)
     ds = av.build_event_table(pref, shuffle_space=True, has_space=True)
-    rsh, _ = dd.eval_fast_hgb(ds['X'], ds['y_log'], ds['sid'], {'BASE_LT':[0,1,2], 'SPACE_ONLY':av.FEATURE_SETS['SPACE_ONLY']})
+    rsh, oofs_sh = dd.eval_fast_hgb(ds['X'], ds['y_log'], ds['sid'], {'BASE_LT':[0,1,2], 'SPACE_ONLY':av.FEATURE_SETS['SPACE_ONLY'], 'HIST_NO_V':av.FEATURE_SETS['HIST_NO_V']})
+    sh_d, sh_se = av.paired_r2_diff_se(d['y_log'], d['sid'], oofs['SPACE_ONLY'], oofs_sh['SPACE_ONLY'], seed=42, n_boot=800)
+    sh_hd, sh_hse = av.paired_r2_diff_se(d['y_log'], d['sid'], oofs['HIST_NO_V'], oofs_sh['HIST_NO_V'], seed=42, n_boot=800)
     sp_out[f'L={L}'] = dict(L=L, n_ok=int(len(ok)), n_total=int(len(d['meta'])), nth_mean=float(ok.n_thermal.mean()),
                             nbrok_mean=float(ok.n_total.mean()), avalanche=pl, results=rs,
-                            shuf_diff_space_only=float(rs['SPACE_ONLY']['r2_log']-rsh['SPACE_ONLY']['r2_log']),
+                            shuf_diff_space_only=float(sh_d), shuf_diff_space_only_se=float(sh_se),
+                            shuf_diff_hist_no_v=float(sh_hd), shuf_diff_hist_no_v_se=float(sh_hse),
                             rank_persistence=av.rank_persistence(d, js=(1,5,10)))
 json.dump(sp_out, open('results/spring_summary.json', 'w'), indent=2)
 "

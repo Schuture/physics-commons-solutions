@@ -152,12 +152,14 @@ def analyze_avalanches(data, xmin_candidates=(1, 2, 3, 4, 5)):
     tp = fit_discrete_trunc_pl(tail, xm)
     R_exp, z_exp, p_exp = vuong_llr(pl_lli, ex["ll_i"])
     R_ln, z_ln, p_ln = vuong_llr(pl_lli, ln["ll_i"])
+    R_tpl_ln, z_tpl_ln, p_tpl_ln = vuong_llr(tp["ll_i"], ln["ll_i"])
     # Nested test: PL vs truncated PL (2*(ll_tp - ll_pl) ~ chi2_1 or half chi2)
     lr_tp = 2.0 * (tp["ll"] - best["ll"])
     p_tp = float(stats.chi2.sf(max(0.0, lr_tp), 1))
     best.update(dict(
         R_vs_exp=R_exp, z_vs_exp=z_exp, p_vs_exp=p_exp,
         R_vs_ln=R_ln, z_vs_ln=z_ln, p_vs_ln=p_ln,
+        R_tpl_vs_ln=R_tpl_ln, z_tpl_vs_ln=z_tpl_ln, p_tpl_vs_ln=p_tpl_ln,
         tpl_tau=tp["tau"], tpl_cutoff=tp["cutoff"], lr_tpl_vs_pl=lr_tp, p_tpl_vs_pl=p_tp,
     ))
     return best

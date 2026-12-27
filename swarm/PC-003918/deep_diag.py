@@ -57,10 +57,13 @@ def eval_fast_hgb(X, y_log, sid, fsets, seed=42, sample_equal=True):
         np.add.at(st, inv, sw * (y_log - ybar) ** 2)
         return se, ae, st
     se_b, ae_b, st_a = agg(oofs["BASE_LT"])
+    has_c = "COUNT" in oofs
+    se_c, ae_c, _ = agg(oofs["COUNT"]) if has_c else (se_b, ae_b, st_a)
     has_v = "MACRO_V" in oofs
     se_v, ae_v, _ = agg(oofs["MACRO_V"]) if has_v else (se_b, ae_b, st_a)
     st_b = st_a[bidx].sum(1)
     r2_bb = 1.0 - se_b[bidx].sum(1) / st_b
+    r2_cb = 1.0 - se_c[bidx].sum(1) / st_b
     r2_vb = 1.0 - se_v[bidx].sum(1) / st_b
     for nm in fsets:
         se_m, ae_m, _ = agg(oofs[nm])
@@ -68,6 +71,10 @@ def eval_fast_hgb(X, y_log, sid, fsets, seed=42, sample_equal=True):
         res[nm]["dR2_B"] = float(res[nm]["r2_log"] - res["BASE_LT"]["r2_log"])
         res[nm]["dR2_B_se"] = float(np.std(r2_mb - r2_bb))
         res[nm]["sMAE_B"] = float(1.0 - res[nm]["mae_log"] / res["BASE_LT"]["mae_log"])
+        if has_c:
+            res[nm]["dR2_C"] = float(res[nm]["r2_log"] - res["COUNT"]["r2_log"])
+            res[nm]["dR2_C_se"] = float(np.std(r2_mb - r2_cb))
+            res[nm]["sMAE_C"] = float(1.0 - res[nm]["mae_log"] / res["COUNT"]["mae_log"])
         if has_v:
             res[nm]["dR2_V"] = float(res[nm]["r2_log"] - res["MACRO_V"]["r2_log"])
             res[nm]["dR2_V_se"] = float(np.std(r2_mb - r2_vb))
@@ -298,12 +305,13 @@ def run_all():
                 MACRO_V=list(range(0, 13)),
                 FULL=list(range(0, 44)),
             )
-        rs, _ = eval_fast_hgb(d["X"], d["y_log"], d["sid"], fsets_s)
+        rs, oofs_s = eval_fast_hgb(d["X"], d["y_log"], d["sid"], fsets_s)
         sh_diff = np.nan
+        sh_diff_se = np.nan
         if hs:
             ds = av.build_event_table(pref, shuffle_space=True, has_space=True)
-            rsh, _ = eval_fast_hgb(ds["X"], ds["y_log"], ds["sid"], {"BASE_LT": [0, 1, 2], "SPACE_ONLY": av.FEATURE_SETS["SPACE_ONLY"]})
-            sh_diff = rs["SPACE_ONLY"]["r2_log"] - rsh["SPACE_ONLY"]["r2_log"]
+            rsh, oofs_sh = eval_fast_hgb(ds["X"], ds["y_log"], ds["sid"], {"BASE_LT": [0, 1, 2], "SPACE_ONLY": av.FEATURE_SETS["SPACE_ONLY"]})
+            sh_diff, sh_diff_se = av.paired_r2_diff_se(d["y_log"], d["sid"], oofs_s["SPACE_ONLY"], oofs_sh["SPACE_ONLY"], seed=42, n_boot=800)
         rp = av.rank_persistence(d, js=(1, 5, 10))
         rp1 = rp.get("1", {}).get("spearman_tf", np.nan)
         rp5 = rp.get("5", {}).get("spearman_tf", np.nan)
@@ -319,7 +327,9 @@ def run_all():
         sw_out[name] = dict(
             n_ok=int(len(ok)), n_total=int(len(meta)), nth_mean=float(ok["n_thermal"].mean()),
             nbrok_mean=float(ok["n_total"].mean()), logtf_mean=float(ltf.mean()), logtf_std=float(ltf.std()),
-            avalanche=pl, results=rs, shuf_diff_space_only=float(sh_diff) if np.isfinite(sh_diff) else None,
+            avalanche=pl, results=rs,
+            shuf_diff_space_only=float(sh_diff) if np.isfinite(sh_diff) else None,
+            shuf_diff_space_only_se=float(sh_diff_se) if np.isfinite(sh_diff_se) else None,
             rank_persistence=rp, spearman_Ip_tf=float(rip) if np.isfinite(rip) else None,
         )
     with open("results/sweeps_controls.json", "w") as f:

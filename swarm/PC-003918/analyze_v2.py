@@ -701,6 +701,8 @@ def eval_cv(X, y_log, sid, feature_sets, model_type="hgb", n_splits=5, seed=42, 
         return se, ae, st
 
     se_b, ae_b, st_a = sample_agg(oofs["BASE_LT"])
+    has_c = "COUNT" in oofs
+    se_c, ae_c, _ = sample_agg(oofs["COUNT"]) if has_c else (se_b, ae_b, st_a)
     has_v = "MACRO_V" in oofs
     se_v, ae_v, _ = sample_agg(oofs["MACRO_V"]) if has_v else (se_b, ae_b, st_a)
     ns = len(uniq)
@@ -708,6 +710,8 @@ def eval_cv(X, y_log, sid, feature_sets, model_type="hgb", n_splits=5, seed=42, 
     st_b = st_a[bidx].sum(axis=1)
     r2_bb = 1.0 - se_b[bidx].sum(axis=1) / st_b
     mae_bb = ae_b[bidx].sum(axis=1) / ns
+    r2_cb = 1.0 - se_c[bidx].sum(axis=1) / st_b
+    mae_cb = ae_c[bidx].sum(axis=1) / ns
     r2_vb = 1.0 - se_v[bidx].sum(axis=1) / st_b
     mae_vb = ae_v[bidx].sum(axis=1) / ns
     for name in feature_sets:
@@ -718,6 +722,11 @@ def eval_cv(X, y_log, sid, feature_sets, model_type="hgb", n_splits=5, seed=42, 
         results[name]["dR2_B_se"] = float(np.std(r2_mb - r2_bb))
         results[name]["sMAE_B"] = float(1.0 - results[name]["mae_log"] / results["BASE_LT"]["mae_log"])
         results[name]["sMAE_B_se"] = float(np.std(1.0 - mae_mb / mae_bb))
+        if has_c:
+            results[name]["dR2_C"] = float(results[name]["r2_log"] - results["COUNT"]["r2_log"])
+            results[name]["dR2_C_se"] = float(np.std(r2_mb - r2_cb))
+            results[name]["sMAE_C"] = float(1.0 - results[name]["mae_log"] / results["COUNT"]["mae_log"])
+            results[name]["sMAE_C_se"] = float(np.std(1.0 - mae_mb / mae_cb))
         if has_v:
             results[name]["dR2_V"] = float(results[name]["r2_log"] - results["MACRO_V"]["r2_log"])
             results[name]["dR2_V_se"] = float(np.std(r2_mb - r2_vb))
@@ -749,6 +758,29 @@ def rank_persistence(data, js=(1, 2, 5, 10, 20, 50)):
     return out
 
 
+def paired_r2_diff_se(y_log, sid, pred_a, pred_b, seed=42, n_boot=1000, sample_equal=True):
+    """Paired sample-level bootstrap SE for R2(pred_a) - R2(pred_b) on identical samples."""
+    uniq, inv, cnts = np.unique(sid, return_inverse=True, return_counts=True)
+    if sample_equal:
+        sw = 1.0 / cnts[inv]
+        sw *= len(uniq) / np.sum(sw)
+    else:
+        sw = np.ones(len(y_log), dtype=np.float64)
+    ybar = np.sum(sw * y_log) / np.sum(sw)
+    ns = len(uniq)
+    se_a = np.zeros(ns); se_b = np.zeros(ns); st_a = np.zeros(ns)
+    np.add.at(se_a, inv, sw * (y_log - pred_a) ** 2)
+    np.add.at(se_b, inv, sw * (y_log - pred_b) ** 2)
+    np.add.at(st_a, inv, sw * (y_log - ybar) ** 2)
+    rng = np.random.default_rng(seed)
+    bidx = rng.integers(0, ns, size=(n_boot, ns))
+    st_b = st_a[bidx].sum(axis=1)
+    r2_a = 1.0 - se_a[bidx].sum(axis=1) / st_b
+    r2_b = 1.0 - se_b[bidx].sum(axis=1) / st_b
+    diff = float((1.0 - se_a.sum() / st_a.sum()) - (1.0 - se_b.sum() / st_a.sum()))
+    return diff, float(np.std(r2_a - r2_b))
+
+
 def analyze_prefix(prefix, out_json, model_type="hgb", has_space=True, do_shuffle=True, do_ckpt=True):
     d = build_event_table(prefix, shuffle_space=False, has_space=has_space)
     meta = d["meta"]
@@ -761,24 +793,30 @@ def analyze_prefix(prefix, out_json, model_type="hgb", has_space=True, do_shuffl
         fsets["HIST_NO_V"] = list(range(0, 3)) + list(range(13, 44))
         fsets["FULL"] = list(range(0, 44))
 
-    res, _ = eval_cv(d["X"], d["y_log"], d["sid"], fsets, model_type=model_type)
+    res, oofs = eval_cv(d["X"], d["y_log"], d["sid"], fsets, model_type=model_type)
     print(f"\n=== [{os.path.basename(prefix)}] ok={len(ok)}/{len(meta)} rows={len(d['y_log'])} model={model_type} ===")
-    print(f"{'FeatureSet':18s} {'R2_log':>7s} {'dR2_B':>7s} {'SE_B':>6s} {'sMAE_B':>7s} {'dR2_V':>7s} {'SE_V':>6s} {'sMAE_V':>7s}")
+    print(f"{'FeatureSet':18s} {'R2_log':>7s} {'dR2_B':>7s} {'SE_B':>6s} {'dR2_C':>7s} {'SE_C':>6s} {'dR2_V':>7s} {'SE_V':>6s}")
     for nm in fsets:
         r = res[nm]
-        print(f"{nm:18s} {r['r2_log']:7.4f} {r['dR2_B']:+7.4f} {r['dR2_B_se']:6.4f} {r['sMAE_B']:+7.4f} "
-              f"{r.get('dR2_V',0):+7.4f} {r.get('dR2_V_se',0):6.4f} {r.get('sMAE_V',0):+7.4f}")
+        print(f"{nm:18s} {r['r2_log']:7.4f} {r['dR2_B']:+7.4f} {r['dR2_B_se']:6.4f} "
+              f"{r.get('dR2_C',0):+7.4f} {r.get('dR2_C_se',0):6.4f} "
+              f"{r.get('dR2_V',0):+7.4f} {r.get('dR2_V_se',0):6.4f}")
 
     shuf_res = None
     if has_space and do_shuffle:
         ds = build_event_table(prefix, shuffle_space=True, has_space=True)
         sh_keys = ["BASE_LT", "COUNT", "SPACE_ONLY", "SPACE_NORM", "COUNT+SPACE_NORM", "SPACE_FRAC", "HIST_NO_V", "MACRO_V", "MACRO_VS+SPACE", "MACRO_V+SPACE_NORM"]
         sh_sets = {k: fsets[k] for k in sh_keys if k in fsets}
-        shuf_res, _ = eval_cv(ds["X"], ds["y_log"], ds["sid"], sh_sets, model_type=model_type)
+        shuf_res, shuf_oofs = eval_cv(ds["X"], ds["y_log"], ds["sid"], sh_sets, model_type=model_type)
+        for nm in sh_sets:
+            diff_u, se_u = paired_r2_diff_se(d["y_log"], d["sid"], oofs[nm], shuf_oofs[nm], seed=42, n_boot=1000)
+            shuf_res[nm]["unshuf_minus_shuf"] = diff_u
+            shuf_res[nm]["unshuf_minus_shuf_se"] = se_u
         print("  -- Shuffle-space control --")
-        for nm in ["SPACE_ONLY", "SPACE_NORM", "COUNT+SPACE_NORM", "SPACE_FRAC", "MACRO_V+SPACE_NORM"]:
+        for nm in ["SPACE_ONLY", "SPACE_NORM", "COUNT+SPACE_NORM", "SPACE_FRAC", "HIST_NO_V", "MACRO_V+SPACE_NORM"]:
             if nm in shuf_res:
-                print(f"  SHUF {nm:16s} R2={shuf_res[nm]['r2_log']:.4f} (unshuf={res[nm]['r2_log']:.4f}, diff={res[nm]['r2_log']-shuf_res[nm]['r2_log']:+.4f})")
+                print(f"  SHUF {nm:16s} R2={shuf_res[nm]['r2_log']:.4f} (unshuf={res[nm]['r2_log']:.4f}, "
+                      f"diff={shuf_res[nm]['unshuf_minus_shuf']:+.4f}±{shuf_res[nm]['unshuf_minus_shuf_se']:.4f})")
 
     ck_out = {}
     if do_ckpt:
