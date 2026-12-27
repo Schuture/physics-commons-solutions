@@ -27,7 +27,10 @@ Extracts for EACH Skyrme force & Ban configuration:
 
 import json
 import math
+import os
 import numpy as np
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 from scipy.linalg import eigh
 
 from schiff_operator_1p1h import cg, red_C_spin_indep, HBARC
@@ -322,7 +325,7 @@ def main():
     nu_12_c = solve_neutron_system(nu_sp_c, 0.18, 0.004, 0.010, J_target=0.5, verbose=False)
 
     # Also load schiff_1p1h_ops.json to compute exact Schiff moments of the projected states!
-    with open("submission/PC-007178/schiff_1p1h_ops.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "schiff_1p1h_ops.json")) as f:
         ops = json.load(f)
     orbs_op = ops["orbs"]
     mat_A0 = np.array(ops["mat_A0"])
@@ -419,9 +422,10 @@ def main():
         pj_c = compute_exact_projected_norm_and_overlaps(emb_sl, nu_sp_c, nu_12_c["evecs"], n_beta=nb, n_phi=np_)
         print(f"  N_beta={nb:2d} N_phi={np_:2d}: P(N=7)={pj_c['P_N7']:.7f}, P(1/2)={pj_c['J_dist']['1/2']:.6f}, sum_J={pj_c['sum_J']:.7f}, p1={pj_c['probs'][0]:.6f}, p2={pj_c['probs'][1]:.6f}")
 
-    with open("submission/PC-007178/skyrme_axial_projections.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "skyrme_axial_projections.json")
+    with open(out_path, "w") as f:
         json.dump(results, f, indent=2)
-    print("\nSaved submission/PC-007178/skyrme_axial_projections.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

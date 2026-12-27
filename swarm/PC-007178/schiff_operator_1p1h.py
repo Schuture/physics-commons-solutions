@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """
-Exact spherical 1p1h nuclear Schiff moment operator A_T (T=0,1,2) and
-second-order nucleon-EDM operator S_2 in the (5pi + 6nu) valence space of 199Hg
-(and benchmarked on 129Xe too!).
+Exact spherical direct proton-core 1p1h nuclear Schiff moment operator
+(baseline with A_1 = A_0 and A_2 = 2 A_0 identically by time-reversal symmetry
+on a closed proton core) and second-order nucleon-EDM operator S_2 in the
+6nu valence space of 199Hg (and benchmarked on 129Xe).
+For the complete antisymmetrized 1p1h operator including exchange terms,
+valence-proton 1-body terms, and exact 2-body (pi-nu and pi-pi) terms that
+separate A_0, A_1, and A_2, see exact_isovector_1p1h.py.
 
 Follows:
 - Yanase & Shimizu, PRC 102, 065502 (2020) Eqs. (2)-(4), (9), App. A & C
@@ -35,7 +39,10 @@ Computes:
 
 import json
 import math
+import os
 import numpy as np
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 from scipy.special import eval_genlaguerre, gammaln
 from sympy.physics.wigner import clebsch_gordan, wigner_6j, wigner_9j
 
@@ -1039,9 +1046,10 @@ def main():
         "r2_ch": op["r2_ch"],
         "b_ho": op["b_ho"],
     }
-    with open("submission/PC-007178/schiff_1p1h_ops.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "schiff_1p1h_ops.json")
+    with open(out_path, "w") as f:
         json.dump(save, f, indent=2)
-    print("\nSaved submission/PC-007178/schiff_1p1h_ops.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

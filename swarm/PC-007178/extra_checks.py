@@ -13,7 +13,10 @@ Targeted extra checks for PC-007178 before writing solution.md:
 
 import json
 import math
+import os
 import numpy as np
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 from schiff_operator_1p1h import cg
 from skyrme_spherical import spherical_skyrme_hfbcs, deriv1
@@ -32,7 +35,7 @@ from skyrme_axial_sp import deformed_skyrme_sp, embed_deformed_skyrme_into_hole_
 
 
 def main():
-    with open("submission/PC-007178/schiff_1p1h_ops.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "schiff_1p1h_ops.json")) as f:
         ops = json.load(f)
     orbs_op = ops["orbs"]
     mat_A0 = np.array(ops["mat_A0"])
@@ -153,9 +156,10 @@ def main():
         rpa_mesh[f"R{int(R)}_dr{dr}"] = dict(E_tot=rf["E_tot"], rpa=rp["rpa"], diagB=rp["diagB"], total=rp["total"])
     out["rpa_mesh_convergence"] = rpa_mesh
 
-    with open("submission/PC-007178/extra_checks.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "extra_checks.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-007178/extra_checks.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

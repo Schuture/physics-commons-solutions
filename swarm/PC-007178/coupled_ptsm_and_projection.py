@@ -34,7 +34,10 @@ Computes:
 
 import json
 import math
+import os
 import numpy as np
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 from scipy.linalg import eigh, expm
 from scipy.special import gammaln
 
@@ -697,7 +700,7 @@ def compute_exact_projected_norm_and_overlaps(sky, nu_space, nu_evecs, n_beta=24
 
 
 def main():
-    with open("submission/PC-007178/schiff_1p1h_ops.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "schiff_1p1h_ops.json")) as f:
         ops = json.load(f)
     orbs_op = ops["orbs"]
     mat_A0 = np.array(ops["mat_A0"])
@@ -879,9 +882,10 @@ def main():
         cal_coupled_S2=b_S2c.tolist(),
         projections=proj_results,
     )
-    with open("submission/PC-007178/coupled_ptsm_projection.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "coupled_ptsm_projection.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-007178/coupled_ptsm_projection.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

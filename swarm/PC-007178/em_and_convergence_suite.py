@@ -17,7 +17,10 @@ Complete verification & convergence suite for PC-007178:
 
 import json
 import math
+import os
 import numpy as np
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 from scipy.linalg import eigh
 
 from schiff_operator_1p1h import cg, HBARC, MN
@@ -104,7 +107,7 @@ def compute_spectroscopic_factor_p12(space_6h, vec_200, space_7h, vecs_199):
 
 
 def main():
-    with open("submission/PC-007178/schiff_1p1h_ops.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "schiff_1p1h_ops.json")) as f:
         ops = json.load(f)
     orbs_op = ops["orbs"]
     mat_A0 = np.array(ops["mat_A0"])
@@ -206,11 +209,11 @@ def main():
     print(f"  Cal-LSSM  nu: A0=[[ {A0_cal[0,0]:.3f}, {A0_cal[0,1]:.3f} ], [ {A0_cal[1,0]:.3f}, {A0_cal[1,1]:.3f} ]]")
     print(f"  Cal-LSSM  nu: S2=[[ {S2_cal[0,0]:.3f}, {S2_cal[0,1]:.3f} ], [ {S2_cal[1,0]:.3f}, {S2_cal[1,1]:.3f} ]]")
 
-    # 4. Exact 2-state achievable minimum a_1 across ALL computed |A_{T,12}| values!
-    print("\n=== EXACT 2-STATE INTERFERENCE RANGE WITH COMPUTED OFF-DIAGONAL A_{1,12} ===")
+    # 4. Exact 2-state achievable minimum a_1 with direct proton-core baseline (A1=A0; see exact_isovector_1p1h.py for full exchange + proton-valence A1)
+    print("\n=== EXACT 2-STATE INTERFERENCE RANGE (direct proton-core baseline, A1=A0) ===")
     ps = np.linspace(0.0, 1.0, 100001)
     # Use LSSM diagonal values (a1_1=7.8, a1_2=0.4) and our computed off-diagonal values!
-    with open("submission/PC-007178/coupled_ptsm_projection.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "coupled_ptsm_projection.json")) as f:
         coup_data = json.load(f)
     cal_coup_a12 = abs(float(coup_data["cal_coupled_A0"][0][1]))
     for label, a12 in [("JPCS coupled (n_keep=20)", float(abs(json.loads(json.dumps(nk_out['20']))['A0'][0][1]))),
@@ -257,9 +260,10 @@ def main():
                 sf_jpcs=sf_jpcs, sf_cal=sf_cal, mu_cal=mu_cal.tolist(),
                 A0_cal=A0_cal.tolist(), S2_cal=S2_cal.tolist(),
                 proj_identity_diff=float(np.max(np.abs(ov_direct - ov_quad))))
-    with open("submission/PC-007178/em_convergence.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "em_convergence.json")
+    with open(out_path, "w") as f:
         json.dump(save, f, indent=2)
-    print("\nSaved submission/PC-007178/em_convergence.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

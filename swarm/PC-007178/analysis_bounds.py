@@ -4,7 +4,7 @@ Pillar 1 & 2: Exact literature compilation, convention checks, and
 model-independent algebraic / Cauchy-Schwarz / interference bounds on
 the Yanase-Shimizu two-state admixture hypothesis for 199Hg.
 
-All numbers are quoted strictly from opened papers cached in .tmp/PC-007178/:
+All numbers are quoted strictly from the primary literature:
 - Ban, Dobaczewski, Engel, Shukla, PRC 82, 015501 (2010), arXiv:1003.2598
 - de Jesus & Engel, PRC 72, 045503 (2005), arXiv:nucl-th/0507031
 - Dmitriev & Sen'kov, Phys. Atom. Nucl. 66, 1940 (2003), arXiv:nucl-th/0304048
@@ -16,8 +16,11 @@ All numbers are quoted strictly from opened papers cached in .tmp/PC-007178/:
 
 import json
 import math
+import os
 import numpy as np
 from scipy.optimize import minimize_scalar
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Units:
 #   a0, a1, a2 in 10^{-2} e fm^3 (Engel / Ban / Yanase-Shimizu sign convention:
@@ -148,18 +151,43 @@ def analyze_incoherent(target):
         v1, v2 = LSSM_1[k], LSSM_2[k]
         p1 = (val - v2) / (v1 - v2)
         res[k] = {"target": val, "p1_inferred": p1, "p2_inferred": 1.0 - p1, "in_01": 0.0 <= p1 <= 1.0}
-    # Best p1 minimizing max relative deviation (normalized by LSSM_1 value)
+    # Best p1 minimizing max residual normalized by LSSM_1 (ground-state) scale
     keys = list(res.keys())
-    def max_abs_resid(p1):
+    def max_abs_resid_lssm1(p1):
         return max(abs(p1 * LSSM_1[k] + (1.0 - p1) * LSSM_2[k] - res[k]["target"]) / max(abs(LSSM_1[k]), 1.0) for k in keys)
-    def rmse_norm(p1):
+    def rmse_norm_lssm1(p1):
         return math.sqrt(sum(((p1 * LSSM_1[k] + (1.0 - p1) * LSSM_2[k] - res[k]["target"]) / abs(LSSM_1[k]))**2 for k in keys) / len(keys))
-    opt_max = minimize_scalar(max_abs_resid, bounds=(0.0, 1.0), method="bounded")
-    opt_l2 = minimize_scalar(rmse_norm, bounds=(0.0, 1.0), method="bounded")
-    res["best_p1_minmax"] = float(opt_max.x)
-    res["minmax_rel_err"] = float(opt_max.fun)
+    # Best p1 minimizing max relative deviation relative to the FITTED TARGET values
+    def max_rel_err_target(p1):
+        return max(abs(p1 * LSSM_1[k] + (1.0 - p1) * LSSM_2[k] - res[k]["target"]) / max(abs(res[k]["target"]), 1e-12) for k in keys)
+    opt_max_lssm1 = minimize_scalar(max_abs_resid_lssm1, bounds=(0.0, 1.0), method="bounded")
+    opt_l2 = minimize_scalar(rmse_norm_lssm1, bounds=(0.0, 1.0), method="bounded")
+    opt_max_tgt = minimize_scalar(max_rel_err_target, bounds=(0.0, 1.0), method="bounded")
+    # Refine opt_max_tgt over a dense grid + local bounded bracket (piecewise-linear max can have sharp kink!)
+    p_grid = np.linspace(0.0, 1.0, 10001)
+    g_vals = [max_rel_err_target(float(p)) for p in p_grid]
+    ig = int(np.argmin(g_vals))
+    lo_b = float(p_grid[max(0, ig - 2)])
+    hi_b = float(p_grid[min(len(p_grid) - 1, ig + 2)])
+    opt_max_tgt2 = minimize_scalar(max_rel_err_target, bounds=(lo_b, hi_b), method="bounded", options={"xatol": 1e-12})
+    if opt_max_tgt2.fun < opt_max_tgt.fun:
+        opt_max_tgt = opt_max_tgt2
+    p1_lssm1 = float(opt_max_lssm1.x)
+    p1_tgt = float(opt_max_tgt.x)
+    res["best_p1_minmax"] = p1_lssm1
+    res["minmax_rel_err_vs_lssm1"] = float(opt_max_lssm1.fun)
+    res["best_p1_target_rel"] = p1_tgt
+    res["minmax_rel_err_vs_target"] = float(opt_max_tgt.fun)
+    res["target_rel_devs_at_p1_lssm1"] = {
+        k: (p1_lssm1 * LSSM_1[k] + (1.0 - p1_lssm1) * LSSM_2[k] - res[k]["target"]) / res[k]["target"]
+        for k in keys if abs(res[k]["target"]) > 1e-12
+    }
+    res["target_rel_devs_at_p1_target"] = {
+        k: (p1_tgt * LSSM_1[k] + (1.0 - p1_tgt) * LSSM_2[k] - res[k]["target"]) / res[k]["target"]
+        for k in keys if abs(res[k]["target"]) > 1e-12
+    }
     res["best_p1_l2"] = float(opt_l2.x)
-    res["l2_rel_err"] = float(opt_l2.fun)
+    res["l2_rel_err_vs_lssm1"] = float(opt_l2.fun)
     # Check a1 prediction at p1 inferred from (a0 + a2)/2
     p1_a0a2 = 0.5 * (res["a0"]["p1_inferred"] + res["a2"]["p1_inferred"])
     res["p1_from_a0a2"] = p1_a0a2
@@ -252,7 +280,7 @@ def main():
     print(f"  Corresponding b^IPM = {2.84 * CONV_B_TO_S * 100:.3f} x 10^-2 e fm^3 (compare Ban 211Rn b = 1.5-1.6, 199Hg SkM* b = 1.3!)")
 
     print("\n=== Incoherent 2-state admixture: p1 = |alpha|^2 inferred from each observable ===")
-    print(f"{'Model':<16} {'p1(a0)':>8} {'p1(a1)':>8} {'p1(a2)':>8} {'p1(s)':>8} {'p1_opt':>7} {'maxErr':>7} {'a1_pred':>8} {'a1_tgt':>8} {'deficit':>8}")
+    print(f"{'Model':<16} {'p1(a0)':>8} {'p1(a1)':>8} {'p1(a2)':>8} {'p1(s)':>8} {'p1_opt':>7} {'err/v1':>7} {'err/tgt':>8} {'a1_pred':>8} {'a1_tgt':>8} {'deficit':>8}")
     incoh_all = {}
     coh_all = {}
     for name, tgt in TARGETS.items():
@@ -261,9 +289,18 @@ def main():
         incoh_all[name] = inc
         coh_all[name] = coh
         p1_s = f"{inc['s']['p1_inferred']:8.3f}" if "s" in inc else "     ---"
+        err_t = inc["minmax_rel_err_vs_target"]
+        err_t_s = f"{err_t:8.3f}" if err_t < 100.0 else f"{err_t:8.1e}"
         print(f"{name:<16} {inc['a0']['p1_inferred']:8.3f} {inc['a1']['p1_inferred']:8.3f} "
               f"{inc['a2']['p1_inferred']:8.3f} {p1_s} {inc['best_p1_minmax']:7.3f} "
-              f"{inc['minmax_rel_err']:7.3f} {inc['a1_pred_at_p1_a0a2']:8.2f} {tgt['a1']:8.2f} {inc['a1_deficit_vs_incoherent']:8.2f}")
+              f"{inc['minmax_rel_err_vs_lssm1']:7.3f} {err_t_s} {inc['a1_pred_at_p1_a0a2']:8.2f} {tgt['a1']:8.2f} {inc['a1_deficit_vs_incoherent']:8.2f}")
+
+    ptsm18 = incoh_all["PTSM_2018_E25"]
+    print("\n=== Detailed PTSM_2018_E25 (1.1, 1.4, 3.3) incoherent fit check ===")
+    print(f"  At p1={ptsm18['best_p1_minmax']:.6f} (min max |resid|/v1 = {ptsm18['minmax_rel_err_vs_lssm1']*100:.3f}%):")
+    print("    target-relative deviations:", {k: f"{v*100:+.3f}%" for k, v in ptsm18["target_rel_devs_at_p1_lssm1"].items()})
+    print(f"  At p1={ptsm18['best_p1_target_rel']:.6f} (min max |resid|/|target| = {ptsm18['minmax_rel_err_vs_target']*100:.3f}%):")
+    print("    target-relative deviations:", {k: f"{v*100:+.3f}%" for k, v in ptsm18["target_rel_devs_at_p1_target"].items()})
 
     print("\n=== Coherent 2-state admixture: exact minimum |O_12| required ===")
     print(f"{'Model':<16} {'|A1_12|min':>10} {'p1@min':>7} {'A1_12@a0a2':>11} {'|A1_12|/a1_1':>12} {'|s_12|min':>10} {'|A0_12|min':>10} {'|A2_12|min':>10}")
@@ -336,9 +373,10 @@ def main():
         "energy_denominator_bound": ed,
         "rn211_control": RN211_BAN,
     }
-    with open("submission/PC-007178/bounds_summary.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "bounds_summary.json")
+    with open(out_path, "w") as f:
         json.dump(summary, f, indent=2)
-    print("\nSaved submission/PC-007178/bounds_summary.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

@@ -34,7 +34,10 @@ In 199Hg (Z=80, N=119):
 
 import json
 import math
+import os
 import numpy as np
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 from itertools import combinations
 from scipy.linalg import eigh
 from scipy.sparse.linalg import eigsh
@@ -943,7 +946,7 @@ def eval_neutron_1b_op(space, vecs, M_orb_6x6, orb_order_in_M):
 
 def main():
     # Load our exact 6x6 1p1h Schiff operator matrices!
-    with open("submission/PC-007178/schiff_1p1h_ops.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "schiff_1p1h_ops.json")) as f:
         ops = json.load(f)
     orbs_op = ops["orbs"]
     mat_A0 = np.array(ops["mat_A0"])

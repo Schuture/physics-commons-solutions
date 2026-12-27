@@ -43,7 +43,10 @@ basis truncation in L, works up to continuum E_max = 100 MeV in 2 seconds on 1 c
 
 import json
 import math
+import os
 import numpy as np
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 from scipy.special import spherical_in, spherical_kn
 
 from skyrme_spherical import (
@@ -665,9 +668,10 @@ def main():
 
     save = dict(rn211=rn_out, hg199_skm_ecut=hg_out, hg199_skm_contact=hg_con,
                 hg199_skm_no_vn=hg_non, hg199_forces=hg_forces)
-    with open("submission/PC-007178/skyrme_rpa_results.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "skyrme_rpa_results.json")
+    with open(out_path, "w") as f:
         json.dump(save, f, indent=2)
-    print("\nSaved submission/PC-007178/skyrme_rpa_results.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":
