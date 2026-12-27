@@ -1,18 +1,18 @@
-// PC-011566: 3D Euclidean swap-equilibrated glass TLS explorer (C++17)
+// PC-011566: 3D Euclidean swap-prepared glass TLS explorer (C++17)
 // Supports 3 matched-polydispersity 3D interaction laws (P(sigma) ~ sigma^-3 on [1.0, 2.22], eps_na = 0.2):
 //   model=0: IPL12  u(x) = x^-12 + c0 + c2*x^2 + c4*x^4,  x_c = 1.25, rho = 0.58 (stiff repulsive)
 //   model=1: IPL6   u(x) = x^-6  + c0 + c2*x^2 + c4*x^4,  x_c = 1.25, rho = 0.58 (soft repulsive)
 //   model=2: TLJ    u(x) = 4*(x^-12 - x^-6) + c0 + c2*x^2 + c4*x^4, x_c = 1.75, rho = 0.58 (attractive)
 //
 // For each independent glass sample:
-//   1. Swap-MC equilibrate at parent temperature Tp, quench (FIRE, grms < 1e-11) to reference IS.
+//   1. Run finite swap MC at parent temperature Tp, quench (FIRE, grms < 1e-11) to reference IS.
 //   2. Save reference IS binary (for exact Hessian, D_L(omega)=A4*omega^4, and nonlinear QLM anharmonicity -> Ji's omega_0, f(omega_0), C_0).
 //   3. Run thermal Langevin MD metabasin exploration at T_exp for t_exp (dt=0.005), quenching snapshots every quench_every steps.
-//   4. Collect unique reversible IS pairs (deduplicated by unordered top-2 movers + displacement hash) and run climbing-image NEB.
-//   5. Write compact CSV of all converged double-well MEPs (metrics + 15-point energy profile V(s)).
+//   4. Run climbing-image NEB once per unordered top-two mover pair in each cfg. Flag observed returns.
+//   5. Write compact CSV of all attempts including a quality flag (13 images in the pilot).
 //
 // Compile: g++ -O3 -std=c++17 -fopenmp tls_explorer.cpp -o tls_explorer
-// Usage:   ./tls_explorer <model> <N> <Tp> <n_cfg> <sw_eq> <T_exp> <md_steps> <quench_every> <out_dir> [seed] [neb_images] [rho_override]
+// Usage:   ./tls_explorer <model> <N> <Tp> <n_cfg> <sw_eq> <T_exp> <md_steps> <quench_every> <out_dir> [seed] [neb_images] [rho_override] [n_rep]
 
 #include <algorithm>
 #include <array>
@@ -254,6 +254,24 @@ struct Glass3D {
     }
 
     double particle_energy(int i, const Vec3 &ri, double si) const {
+        // At nc=3 the cell traversal visits every particle. Precompute
+        // independent squared separations on this small fixed-size case,
+        // but keep the original order of accumulation and all MC decisions.
+        alignas(64) double dist2[500];
+        const bool batch = (N == 500 && nc == 3);
+        if (batch) {
+            #pragma omp simd
+            for (int j=0; j<500; ++j) {
+                const double sij = sigma_ij(si, sig[j]);
+                const double x = std::abs(ri.x - pos[j].x);
+                const double y = std::abs(ri.y - pos[j].y);
+                const double z = std::abs(ri.z - pos[j].z);
+                const double rx = std::min(x, L-x);
+                const double ry = std::min(y, L-y);
+                const double rz = std::min(z, L-z);
+                dist2[j] = (rx*rx + ry*ry + rz*rz) / (sij*sij);
+            }
+        }
         double e = 0.0;
         int cx = (int)std::floor(ri.x * inv_cw) % nc; if (cx < 0) cx += nc;
         int cy = (int)std::floor(ri.y * inv_cw) % nc; if (cy < 0) cy += nc;
@@ -266,11 +284,15 @@ struct Glass3D {
                     int zz = (cz + dz + nc) % nc;
                     for (int j = head[(xx * nc + yy) * nc + zz]; j != -1; j = next[j]) {
                         if (j == i) continue;
-                        double sij = sigma_ij(si, sig[j]);
-                        double rx = mic(ri.x - pos[j].x);
-                        double ry = mic(ri.y - pos[j].y);
-                        double rz = mic(ri.z - pos[j].z);
-                        double x2 = (rx * rx + ry * ry + rz * rz) / (sij * sij);
+                        double x2;
+                        if (batch) x2 = dist2[j];
+                        else {
+                            const double sij = sigma_ij(si, sig[j]);
+                            const double rx = mic(ri.x - pos[j].x);
+                            const double ry = mic(ri.y - pos[j].y);
+                            const double rz = mic(ri.z - pos[j].z);
+                            x2 = (rx * rx + ry * ry + rz * rz) / (sij * sij);
+                        }
                         if (x2 < pot.xc2) {
                             if (x2 < 1e-6) return 1e30;
                             e += pot.u(x2);
@@ -522,7 +544,18 @@ struct Glass3D {
         std::vector<Vec3> tau(N), dp(N), dm(N);
         std::vector<double> fdot(n_img, 0.0);
         double P = 0;
-        for (int m = 0; m < n_img; ++m) E[m] = compute_ef(R[m], F[m], P);
+        // A separate Verlet list per image avoids repeated rebuilds when
+        // successive images differ by more than half the skin. All images
+        // use the same potential, box and diameters. Active pairs are still
+        // accumulated in increasing (i,j) order. Set -DSHARED_VERLET for
+        // the original single-list implementation.
+#ifdef SHARED_VERLET
+        auto eval_image = [&](int m) { return compute_ef(R[m], F[m], P); };
+#else
+        std::vector<Glass3D> images(n_img, *this);
+        auto eval_image = [&](int m) { return images[m].compute_ef(R[m], F[m], P); };
+#endif
+        for (int m = 0; m < n_img; ++m) E[m] = eval_image(m);
 
         double dt = 0.008, alpha = 0.1; int np = 0;
         double fperp_max = 1e9;
@@ -610,7 +643,7 @@ struct Glass3D {
                     R[m][i].y = wrap(R[m][i].y + cl * dt * Vel[m][i].y);
                     R[m][i].z = wrap(R[m][i].z + cl * dt * Vel[m][i].z);
                 }
-                E[m] = compute_ef(R[m], F[m], P);
+                E[m] = eval_image(m);
             }
         }
         // Final tangential slopes dV/ds = -F . tau using final improved tangent

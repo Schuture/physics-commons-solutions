@@ -1,170 +1,182 @@
-"""Aggregate PC-011566 ensemble JSONs, test Ji (2021) relation, run residual regression, and plot figures."""
+#!/usr/bin/env python3
+"""Rebuild all reported tables and plots from raw configurations and NEB paths."""
 from __future__ import annotations
 
+import argparse
 import csv
-import glob
 import json
-import math
 import os
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from pathlib import Path
+import zipfile
+
+# Set before importing numerical libraries so a replay uses one CPU thread.
+os.environ.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
+                  MKL_NUM_THREADS="1", BLIS_NUM_THREADS="1")
+
 import numpy as np
+
+import analyze_tls_v2 as spec
+import dw_micro_analysis as paths
+from audit_steps import write_audit
+
+BASE = Path(__file__).resolve().parent
+# Label, interaction index and number of configurations in the posted design.
+DESIGN = [
+    ("ipl12_Tp0.70", 0, 6), ("ipl12_Tp0.35", 0, 4), ("ipl12_Tp0.18", 0, 4),
+    ("ipl6_Tp0.35", 1, 4), ("ipl6_Tp0.09", 1, 4),
+    ("tlj_Tp0.70", 2, 4), ("tlj_Tp0.18", 2, 4),
+]
+
+
+def write_json(dest, obj):
+    dest.write_text(json.dumps(obj, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def write_rows(dest, rows):
+    with dest.open("w", newline="", encoding="utf-8") as f:
+        out = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+        out.writeheader()
+        out.writerows(rows)
+
+
+def pack(source, dest):
+    """Pack just the deterministic input files, excluding executables and logs."""
+    with zipfile.ZipFile(dest, "w") as z:
+        for label, _, count in DESIGN:
+            for name in [f"cfg_{i:03d}.bin" for i in range(count)] + ["double_wells.csv"]:
+                rel = f"{label}/{name}"
+                raw = (source / rel).read_bytes()
+                if not raw:
+                    raise ValueError(f"Empty input {rel}")
+                z.writestr(zipfile.ZipInfo(rel), raw, compress_type=zipfile.ZIP_DEFLATED)
+
+
+def run_one(read, design):
+    label, model, ncfg = design
+    raw = [read(f"{label}/cfg_{i:03d}.bin") for i in range(ncfg)]
+    configs, modes, vecs, old_vecs = spec.refine_ensemble(label, model, raw)
+    ens = spec.spectral_summary(label, model, configs, modes, vecs, old_vecs)
+    sweep = {f"{lam:.4f}": spec.energy_record(ens, lam) for lam in spec.LAMS}
+    sm = sweep[f"{spec.MATCH_LAM:.4f}"]
+    eth = sm["E_thr"]
+    band_bin = spec.prediction_bin(ens, sm, spec.BIN_LO*eth, spec.BIN_HI*eth)
+
+    # Only after determining the spectral scales and bin, read the path data.
+    candidates = paths.read_paths(label, read(f"{label}/double_wells.csv").decode("ascii"))
+    accepted = [r for r in candidates if r["accepted"]]
+    ens.update(n_dw_raw=len(candidates), n_dw_ok=len(accepted),
+               n_dw_multi=sum(r["n_min"] > 0 for r in accepted))
+    all_levels = []
+    for s in sweep.values():
+        recs = [paths.levels(row, s) for row in accepted]
+        s["path_labels"] = paths.broad_counts(recs)
+        # Any admissible upper edge would have to exceed both the gap and
+        # (up to equality) the asymmetry. This is a necessary condition only.
+        need = [max(r["gap500"], r["dE"]) / s["W"] for r in recs]
+        s["min_required_over_W"] = min(need) if need else None
+        s["both_below_W"] = sum(t < 1 for t in need)
+        if s is sm:
+            band_bin.update(paths.match_counts(ens, sm, band_bin, recs))
+            s["matched_bin"] = band_bin
+        all_levels.extend(recs)
+    ens["lambda_sweep"] = sweep
+    print(f"{label:15s} seeds={len(modes):2d} distinct={ens['n_unique']:2d} "
+          f"band={ens['n_band_in_I']}/{ens['n_in_I']} "
+          f"chi={ens['chi_c_med']:.4f} paths={len(accepted)}/{len(candidates)} "
+          f"matched={band_bin['after_cutoff']}", flush=True)
+    return configs, modes, vecs, old_vecs, ens, all_levels, paths.boundary_audit(accepted, sweep)
+
+
+def summarize(ensembles, modes, records):
+    def total(key):
+        return sum(r[key] for r in ensembles)
+
+    def span(xs):
+        vals = list(xs)
+        return [min(vals), max(vals)]
+
+    all_s = [s for e in ensembles for s in e["lambda_sweep"].values()]
+    matched = [s["matched_bin"] for s in all_s if "matched_bin" in s]
+    ranges = {}
+    for tag in ("submitted_W_over_E_thr", "W_over_E_thr"):
+        ranges[tag] = {}
+        for lam in spec.LAMS:
+            vals = [s[tag] for s in all_s if s["Lambda"] == lam]
+            ranges[tag][f"{lam:.4f}"] = dict(span=span(vals),
+                                           valid_edges={str(k): sum(v > k for v in vals)
+                                                        for k in (1, 3, 10)})
+    micro = paths.microscopic([r for r in records if r["Lambda"] == 0.060])
+    return dict(
+        n_cfg=total("n_cfg"), n_loc=total("n_loc"), n_unique=total("n_unique"),
+        n_in_I=total("n_in_I"), n_band=total("n_band"), n_band_in_I=total("n_band_in_I"),
+        n_below_T1=total("n_below_T1"), n_band_fd=total("n_band_fd"),
+        n_old_success=sum(r["old_success"] for r in modes),
+        n_new_success=sum(r["success"] for r in modes),
+        max_grad_inf=max(r["grad_inf"] for r in modes),
+        n_paths_raw=total("n_dw_raw"), n_paths=total("n_dw_ok"), n_multi=total("n_dw_multi"),
+        energy=ranges, both_below_W=sum(s["both_below_W"] for s in all_s),
+        match=dict(Lambda=spec.MATCH_LAM, E_lo=matched[0]["E_lo"], E_hi=matched[0]["E_hi"],
+                   u0_span=span(b[e]["u0"] for b in matched for e in ("at_lo", "at_hi")),
+                   gap_only=sum(b["gap_only"] for b in matched),
+                   screened=sum(b["screened"] for b in matched),
+                   after_cutoff=sum(b["after_cutoff"] for b in matched),
+                   n_band_evaluable=sum(b["n0_band"] is not None for b in matched)),
+        grid=paths.convergence(records), micro=micro,
+    )
+
+
+def analyze(archive, out):
+    data = out / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    ensembles, modes, records, vectors, old_vectors, energy = [], [], [], [], [], []
+    boundary = []
+    with zipfile.ZipFile(archive) as z:
+        for design in DESIGN:
+            cs, ms, zs, zos, ens, recs, edges = run_one(z.read, design)
+            label = ens["label"]
+            write_json(data / f"ens_{label}.json", dict(label=label, configurations=cs))
+            write_json(data / f"ens_v2_{label}.json", ens)
+            ensembles.append(ens)
+            modes.extend(ms)
+            vectors.extend(zs)
+            old_vectors.extend(zos)
+            records.extend(recs)
+            boundary.extend(edges)
+            for s in ens["lambda_sweep"].values():
+                params = {key: x for key, x in s.items() if not isinstance(x, dict)}
+                energy.append(dict(label=label, **params, **s["path_labels"]))
+    write_rows(data / "modes.csv", modes)
+    np.savez_compressed(data / "directions.npz", refined=vectors, replay=old_vectors)
+    write_rows(data / "splittings.csv", records)
+    write_rows(data / "windows.csv", energy)
+    write_rows(data / "boundary.csv", boundary)
+    summary = summarize(ensembles, modes, records)
+    write_json(data / "summary_v2.json", summary)
+    return summary
 
 
 def main():
-    base = os.path.dirname(os.path.abspath(__file__))
-    ddir = os.path.join(base, "data")
-    fdir = os.path.join(base, "figures")
-    os.makedirs(fdir, exist_ok=True)
-
-    files = sorted(glob.glob(os.path.join(ddir, "ens_*.json")))
-    if not files:
-        print("No ens_*.json files found in", ddir)
-        return
-    rows = [json.load(open(p)) for p in files]
-    rows.sort(key=lambda r: (r["model"], -r["e_IS"]))
-
-    mnames = {0: "IPL12", 1: "IPL6", 2: "TLJ"}
-    lam_key = "0.0250" if any(r["lambda_sweep"].get("0.0250", {}).get("tls_harm", 0) >= 2 for r in rows) else "0.0400"
-    print(f"=== PC-011566 END-TO-END JI (2021) TEST (Lambda={lam_key}, ZERO FREE PARAMS) ===")
-    print(f"{'label':18s} {'mod':5s} {'N':>4s} {'nc':>2s} {'e_IS':>6s} {'wD':>5s} {'A4wD5':>6s} {'chi':>6s} {'f_kde':>5s} {'dw':>4s} {'tlsH/C':>7s} {'n0_dir':>9s} {'n0_ji':>9s} {'R_h':>6s} {'R_c':>6s}")
-    table = []
-    for r in rows:
-        l = r["lambda_sweep"].get(lam_key) or list(r["lambda_sweep"].values())[0]
-        print(f"{r['label']:18s} {mnames[r['model']]:5s} {r['N']:4d} {r['n_cfg']:2d} {r['e_IS']:6.3f} {r['w_D']:5.2f} "
-              f"{r['A4_dof_wD5']:6.2f} {r['chi_med']:6.1f} {r['f_w0_kde']:5.3f} {r['n_dw_ok']:4d} "
-              f"{l['tls_harm']:3d}/{l['tls_chord']:<3d} {l['n0_dir_harm']:9.2e} {l['n0_ji_kde']:9.2e} "
-              f"{l['R_harm_kde']:6.2f} {l['R_chord_kde']:6.2f}")
-        table.append({
-            "label": r["label"], "model": mnames[r["model"]], "N": r["N"], "n_cfg": r["n_cfg"],
-            "e_IS": r["e_IS"], "cs": r["cs"], "M_over_rho": r["M_over_rho"], "w_D": r["w_D"],
-            "A4_dof": r["A4_dof"], "A4_dof_wD5": r["A4_dof_wD5"], "mle_alpha": r["mle_alpha"],
-            "chi_med": r["chi_med"], "f_w0_kde": r["f_w0_kde"], "f_w0_band": r["f_w0_band"],
-            "n_dw_ok": r["n_dw_ok"], "n_dw_raw": r["n_dw_raw"],
-            "med_Vb": r["med_Vb"], "med_dE": r["med_dE"], "med_delta": r["med_delta"],
-            "med_s_max": r["med_s_max"], "med_S": r["med_S"], "med_pr_hop": r["med_pr_hop"],
-            "L_ref": l, "lambda_sweep": r["lambda_sweep"],
-        })
-
-    # Also print compact Lambda=0.0156 & 0.0400 summary
-    for lk in ("0.0156", "0.0400", "0.0600"):
-        if lk not in rows[0]["lambda_sweep"]:
-            continue
-        print(f"\n--- Lambda={lk} check ---")
-        for r in rows:
-            l = r["lambda_sweep"][lk]
-            print(f"  {r['label']:16s}: w0/wD={l['w0_over_wD']:.3f} tls(h/c/1b/dm)={l['tls_harm']:2d}/{l['tls_chord']:2d}/{l['tls_harm_1b']:2d}/{l['tls_dmin_ok']:2d} "
-                  f"n0_dir={l['n0_dir_harm']:.2e} n0_ji={l['n0_ji_kde']:.2e} R_h={l['R_harm_kde']:.2f} R_c={l['R_chord_kde']:.2f} R_dm={l['R_dmin_kde']:.2f}")
-
-    # Residual correlations across ensembles with n0_dir > 0 and n0_ji > 0
-    valid = [t for t in table if t["L_ref"]["n0_dir_harm"] > 0 and t["L_ref"]["n0_ji_kde"] > 0]
-    corr_out = {}
-    if len(valid) >= 4:
-        logR = np.log10([t["L_ref"]["R_harm_kde"] for t in valid])
-        log_dir = np.log10([t["L_ref"]["n0_dir_harm"] for t in valid])
-        log_ji = np.log10([t["L_ref"]["n0_ji_kde"] for t in valid])
-        print(f"\n=== RESIDUAL CORRELATIONS WITH log10(R = n0_dir / n0_ji) across {len(valid)} ensembles (Lambda={lam_key}) ===")
-        print(f"  log10(R) span: {logR.min():+.2f} to {logR.max():+.2f} (spread = {10**(logR.max()-logR.min()):.1f}x)")
-        print(f"  Pearson r(log n0_dir, log n0_ji) = {np.corrcoef(log_dir, log_ji)[0,1]:+.3f}")
-        for feat_name, fn in [
-            ("log_med_Vb", lambda t: math.log10(max(t["med_Vb"], 1e-9))),
-            ("log_med_dE", lambda t: math.log10(max(t["med_dE"], 1e-9))),
-            ("log_med_delta", lambda t: math.log10(max(t["med_delta"], 1e-9))),
-            ("log_med_s_max", lambda t: math.log10(max(t["med_s_max"], 1e-9))),
-            ("log_med_S", lambda t: math.log10(max(t["med_S"], 1e-9))),
-            ("med_S_over_lam", lambda t: t["L_ref"]["median_S_over_lam"]),
-            ("frac_fast_S_lt_3", lambda t: t["L_ref"]["frac_fast_S_lt_3"]),
-            ("log_med_pr_hop", lambda t: math.log10(max(t["med_pr_hop"], 1e-9))),
-            ("log_chi_med", lambda t: math.log10(max(t["chi_med"], 1e-9))),
-            ("log_M_over_rho", lambda t: math.log10(max(t["M_over_rho"], 1e-9))),
-        ]:
-            xs = np.array([fn(t) for t in valid])
-            if np.std(xs) < 1e-12:
-                continue
-            r_val = float(np.corrcoef(xs, logR)[0, 1])
-            A = np.column_stack([xs, np.ones_like(xs)])
-            coef, *_ = np.linalg.lstsq(A, logR, rcond=None)
-            res_std = float(np.std(logR - A @ coef))
-            corr_out[feat_name] = {"r": r_val, "slope": float(coef[0]), "resid_std_dex": res_std}
-            print(f"  {feat_name:18s}: r={r_val:+.3f}, slope={coef[0]:+.3f}, resid={res_std:.3f} dex")
-
-    with open(os.path.join(ddir, "summary_table.json"), "w") as f:
-        json.dump({"lam_ref": lam_key, "table": table, "residual_corr": corr_out}, f, indent=2)
-
-    colors = {"IPL12": "C0", "IPL6": "C1", "TLJ": "C2"}
-    markers = {"IPL12": "o", "IPL6": "s", "TLJ": "^"}
-    fig, axes = plt.subplots(1, 3, figsize=(15.2, 4.4))
-
-    ax = axes[0]
-    for t in valid:
-        m = t["model"]
-        ax.scatter(t["L_ref"]["n0_ji_kde"], t["L_ref"]["n0_dir_harm"], c=colors[m], marker=markers[m], s=75, label=m)
-        ax.annotate(t["label"].replace("ens_", ""), (t["L_ref"]["n0_ji_kde"], t["L_ref"]["n0_dir_harm"]),
-                    fontsize=6.5, xytext=(4, 3), textcoords="offset points")
-    if valid:
-        vals = [t["L_ref"]["n0_ji_kde"] for t in valid] + [t["L_ref"]["n0_dir_harm"] for t in valid]
-        lo, hi = min(vals) * 0.4, max(vals) * 2.5
-        ax.plot([lo, hi], [lo, hi], "k--", lw=1.2, label=r"$n_0^{\rm dir} = n_0^{\rm Ji}$")
-        ax.fill_between([lo, hi], [lo * 0.3, hi * 0.3], [lo * 3.0, hi * 3.0], color="gray", alpha=0.12)
-        ax.set_xlim(lo, hi)
-        ax.set_ylim(lo, hi)
-    ax.set_xscale("log")
-    ax.set_yscale("log")
-    ax.set_xlabel(r"Ji prediction $n_0^{\rm Ji}$ (per particle / energy)")
-    ax.set_ylabel(r"Direct 1D Schrödinger $n_0^{\rm dir}$")
-    ax.set_title(rf"Parameter-free test ($\Lambda={lam_key}$, harmonic)")
-    hnd, lbl = ax.get_legend_handles_labels()
-    uniq = dict(zip(lbl, hnd))
-    ax.legend(uniq.values(), uniq.keys(), fontsize=7.5, frameon=False)
-
-    ax = axes[1]
-    for r in rows:
-        m = mnames[r["model"]]
-        lams = sorted(float(k) for k in r["lambda_sweep"].keys())
-        Rs = [r["lambda_sweep"][f"{lm:.4f}"]["R_harm_kde"] for lm in lams]
-        ok = [np.isfinite(v) and v > 0 for v in Rs]
-        if any(ok):
-            ax.plot([lams[i] for i in range(len(lams)) if ok[i]],
-                    [Rs[i] for i in range(len(lams)) if ok[i]],
-                    marker=markers[m], color=colors[m], lw=1.5, ms=5, label=r["label"])
-    ax.axhline(1.0, color="k", ls="--", lw=1.2)
-    ax.set_yscale("log")
-    ax.set_xlabel(r"Quantum parameter $\Lambda = \hbar/(\sigma\sqrt{m\epsilon})$")
-    ax.set_ylabel(r"Ratio $R = n_0^{\rm dir} / n_0^{\rm Ji}$")
-    ax.set_title(r"$\Lambda$-dependence of ratio $R$")
-    ax.legend(fontsize=6.5, frameon=False)
-
-    ax = axes[2]
-    if valid and corr_out:
-        best_feat = max(corr_out.items(), key=lambda kv: abs(kv[1]["r"]))[0]
-        feat_fns = {
-            "log_med_Vb": lambda t: math.log10(max(t["med_Vb"], 1e-9)),
-            "log_med_dE": lambda t: math.log10(max(t["med_dE"], 1e-9)),
-            "log_med_delta": lambda t: math.log10(max(t["med_delta"], 1e-9)),
-            "log_med_s_max": lambda t: math.log10(max(t["med_s_max"], 1e-9)),
-            "log_med_S": lambda t: math.log10(max(t["med_S"], 1e-9)),
-            "med_S_over_lam": lambda t: t["L_ref"]["median_S_over_lam"],
-            "frac_fast_S_lt_3": lambda t: t["L_ref"]["frac_fast_S_lt_3"],
-            "log_med_pr_hop": lambda t: math.log10(max(t["med_pr_hop"], 1e-9)),
-            "log_chi_med": lambda t: math.log10(max(t["chi_med"], 1e-9)),
-            "log_M_over_rho": lambda t: math.log10(max(t["M_over_rho"], 1e-9)),
-        }
-        for t in valid:
-            m = t["model"]
-            ax.scatter(feat_fns[best_feat](t), math.log10(t["L_ref"]["R_harm_kde"]),
-                       c=colors[m], marker=markers[m], s=75)
-            ax.annotate(t["label"].replace("ens_", ""), (feat_fns[best_feat](t), math.log10(t["L_ref"]["R_harm_kde"])),
-                        fontsize=6.5, xytext=(4, 3), textcoords="offset points")
-        ax.axhline(0.0, color="k", ls="--", lw=1.2)
-        ax.set_xlabel(best_feat)
-        ax.set_ylabel(r"$\log_{10}(n_0^{\rm dir} / n_0^{\rm Ji})$")
-        ax.set_title(f"Strongest residual predictor ($r={corr_out[best_feat]['r']:+.2f}$)")
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(fdir, "fig1_ji_relation_test.png"), dpi=160)
-    plt.close()
-    print("Saved summary_table.json and fig1_ji_relation_test.png")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=BASE,
+                        help="destination for data/ and figures/ (default: next to this script)")
+    parser.add_argument("--from-explorer", type=Path, metavar="DIR",
+                        help="pack inputs from a fresh explore.sh run in DIR instead of reading raw.zip")
+    args = parser.parse_args()
+    data = args.out / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    archive = data / "raw.zip"
+    ref = BASE / "data" / "posted_reference.csv"
+    if data.resolve() != ref.parent.resolve():
+        (data / ref.name).write_bytes(ref.read_bytes())
+    if args.from_explorer:
+        pack(args.from_explorer, archive)
+    elif archive.resolve() != (BASE / "data" / "raw.zip").resolve():
+        archive.write_bytes((BASE / "data" / "raw.zip").read_bytes())
+    summary = analyze(archive, args.out)
+    print("Matched bin", summary["match"])
+    write_audit(data)
+    from plot_v2_and_micro import make_plots
+    make_plots(args.out)
 
 
 if __name__ == "__main__":

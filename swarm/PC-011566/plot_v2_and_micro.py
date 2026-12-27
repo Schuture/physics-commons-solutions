@@ -1,245 +1,166 @@
-"""Generate final PC-011566 v2 summary JSON, per-DW bistable predictor analysis, and figures."""
+"""Plot coverage and candidate selection. No direct/prediction ratios."""
 from __future__ import annotations
 
 import csv
-import glob
 import json
 import math
-import os
-import sys
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+from matplotlib.ticker import NullLocator
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import analyze_tls_v2 as av2
+INK, BLUE, TEAL, RUST = "#192D42", "#256396", "#00766D", "#AD4820"
+MUTED, LIGHT, BAND = "#5C6E7E", "#DCE4E9", "#F8DA93"
+plt.rcParams.update({
+    "font.family": "DejaVu Sans", "font.size": 10,
+    "axes.labelcolor": INK, "axes.edgecolor": LIGHT, "text.color": INK,
+    "xtick.color": MUTED, "ytick.color": INK, "axes.titlecolor": INK,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "axes.titleweight": "bold", "axes.titlepad": 12,
+    "legend.frameon": False,
+})
 
 
-def auc_score(y_true: np.ndarray, scores: np.ndarray) -> float:
-    pos = scores[y_true == 1]
-    neg = scores[y_true == 0]
-    if len(pos) == 0 or len(neg) == 0:
-        return float("nan")
-    diff = pos[:, None] - neg[None, :]
-    return float(np.mean((diff > 0) + 0.5 * (diff == 0)))
+def rows(file):
+    with file.open(newline="") as f:
+        return list(csv.DictReader(f))
 
 
-def main():
-    base = os.path.dirname(os.path.abspath(__file__))
-    ddir = os.path.join(base, "data")
-    fdir = os.path.join(base, "figures")
-    prod_root = os.path.join(base, "..", "..", ".tmp", "tls-qlm", "prod")
-    os.makedirs(fdir, exist_ok=True)
+def legend(ax, **kwargs):
+    return ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.19),
+                     handletextpad=0.5, columnspacing=1.15, fontsize=9, **kwargs)
 
-    ens_files = sorted(glob.glob(os.path.join(ddir, "ens_v2_*.json")))
-    rows = [json.load(open(p)) for p in ens_files]
-    rows.sort(key=lambda r: (r["model"], -r["e_IS"]))
-    mnames = {0: "IPL12", 1: "IPL6", 2: "TLJ"}
 
-    # Collect all converged DWs and evaluate bistable TLS at Lambda=0.060 (richest statistics) and 0.025
-    lam_micro = 0.060
-    E_thr = 2.0 * math.pi * lam_micro ** 2
-    E_win_k3 = 3.0 * E_thr
-    E_win_k10 = 10.0 * E_thr
-    recs = []
-    for r in rows:
-        dw_csv = os.path.join(prod_root, r["label"], "double_wells.csv")
-        with open(dw_csv) as f:
-            for row in csv.DictReader(f):
-                ok = int(row["ok"]) == 1
-                fperp = float(row["fperp_max"])
-                Vb = float(row["Vb"])
-                if not ok or fperp >= 0.05 or Vb >= 50.0:
-                    continue
-                neb_img = len([k for k in row.keys() if k.startswith("s") and k[1:].isdigit()])
-                s_arr = np.array([float(row[f"s{k}"]) for k in range(neb_img)])
-                V_arr = np.array([float(row[f"V{k}"]) for k in range(neb_img)])
-                dV_arr = np.array([float(row[f"dV{k}"]) for k in range(neb_img)]) if "dV0" in row else None
-                dE = float(row["dE"])
-                s_max = float(row["s_max"])
-                oh = av2.solve_1d_bistable(s_arr, V_arr, lam_micro, dV_arr, 250, "harmonic")
-                oc = av2.solve_1d_bistable(s_arr, V_arr, lam_micro, dV_arr, 250, "chord")
-                if oh is None:
-                    continue
-                S_p = s_max * math.sqrt(2.0 * max(0.0, Vb))
-                recs.append({
-                    "label": r["label"], "model": r["model"], "N": r["N"], "M_over_rho": r["M_over_rho"],
-                    "Vb": Vb, "Vb_over_Mr": Vb / r["M_over_rho"], "dE": dE, "dE_over_Vb": dE / max(Vb, 1e-9),
-                    "s_max": s_max, "delta": float(row["delta"]), "pr_hop": float(row["pr_hop"]),
-                    "dmax": float(row["dmax"]), "S_over_lam": S_p / lam_micro,
-                    "n_min": int(row["n_min"]), "is_rev": int(row["is_rev"]),
-                    "eqs_h": oh[0], "pbi_h": oh[3], "eqs_c": oc[0] if oc else oh[0], "pbi_c": oc[3] if oc else oh[3],
-                    "is_raw": 1 if oh[0] < E_win_k3 else 0,
-                    "is_bi_k3": 1 if (oh[0] < E_win_k3 and oh[3] > 0.05 and dE <= E_win_k3) else 0,
-                    "is_bi_k10": 1 if (oh[0] < E_win_k10 and oh[3] > 0.05 and dE <= E_win_k10) else 0,
-                })
+def scatter_offsets(xs, min_dx):
+    """Vertical jitter only, deterministically separating close x values."""
+    offsets = []
+    for i, x in enumerate(xs):
+        for dy in (0, -0.16, 0.16, -0.32, 0.32, -0.45, 0.45):
+            if all(abs(dy - old) >= 0.15 or abs(x - xs[j]) >= min_dx
+                   for j, old in enumerate(offsets)):
+                break
+        offsets.append(dy)
+    return offsets
 
-    y_k3 = np.array([d["is_bi_k3"] for d in recs])
-    y_k10 = np.array([d["is_bi_k10"] for d in recs])
-    y_raw = np.array([d["is_raw"] for d in recs])
-    print(f"=== PER-DW MICROSCOPIC PREDICTORS (n={len(recs)} converged DWs, Lam={lam_micro}) ===")
-    print(f"  raw={int(y_raw.sum())}, bistable(3*Ethr)={int(y_k3.sum())}, bistable(10*Ethr)={int(y_k10.sum())}")
-    aucs = {}
-    feats = [
-        ("-log_dE", lambda d: -math.log10(max(d["dE"], 1e-9))),
-        ("-dE/Vb", lambda d: -d["dE_over_Vb"]),
-        ("-log_Vb", lambda d: -math.log10(max(d["Vb"], 1e-9))),
-        ("-Vb/(M/rho)", lambda d: -d["Vb_over_Mr"]),
-        ("-S/Lam", lambda d: -d["S_over_lam"]),
-        ("-s_max", lambda d: -d["s_max"]),
-        ("-delta", lambda d: -d["delta"]),
-        ("-log_pr_hop", lambda d: -math.log10(max(d["pr_hop"], 1e-9))),
-        ("-dmax", lambda d: -d["dmax"]),
-        ("is_1b", lambda d: 1.0 if d["n_min"] == 0 else 0.0),
-        ("is_rev", lambda d: float(d["is_rev"])),
-    ]
-    for name, fn in feats:
-        sc = np.array([fn(d) for d in recs])
-        a3 = auc_score(y_k3, sc)
-        a10 = auc_score(y_k10, sc)
-        ar = auc_score(y_raw, sc)
-        aucs[name] = {"auc_bi_k3": a3, "auc_bi_k10": a10, "auc_raw_k3": ar}
-        print(f"  {name:14s}: AUC_bi(k3)={a3:.3f} | AUC_bi(k10)={a10:.3f} | AUC_raw(k3)={ar:.3f}")
 
-    # Residual check across ensembles with non-zero k10 bistable hits at Lam=0.060
-    print("\n=== ENSEMBLE RATIO SUMMARY (Lam=0.060, cubic-mode Ji, ZERO free params) ===")
-    pts = []
-    for r in rows:
-        l = r["lambda_sweep"]["0.0600"]
-        pts.append((r, l))
-        print(f"  {r['label']:14s} ({mnames[r['model']]:5s}, M/r={r['M_over_rho']:5.1f}): "
-              f"A4_1wD5={r['A4_dof_wD5']:4.1f} f_h={r['f_h_kde']:.3f}->f_c={r['f_c_kde']:.3f} w0c/wD={l['w0_c_over_wD']:.3f} | "
-              f"bi3={l['bi_h']}/{l['bi_c']} (raw={l['raw_h']}/{l['raw_c']}) bi10={l['bi_k10']} | "
-              f"R3={l['R_bi_vs_cub_kde']:.2f} R10={l['R_bi_k10_vs_cub_kde']:.2f}")
+def coverage(data, figures):
+    modes = [r for r in rows(data/"modes.csv") if r["keep"] == "True"]
+    windows = rows(data/"windows.csv")
+    names = list(dict.fromkeys(r["label"] for r in windows))
+    titles = [n.replace("_Tp", "   ").upper() for n in names]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 5.4), sharey=True)
+    fig.subplots_adjust(top=0.865, bottom=0.245, left=0.145, right=0.973, wspace=0.12)
+    for ax in (a, b):
+        ax.set_ylim(len(names)-0.4, -0.6)
+        ax.set_yticks(range(len(names)), titles)
+        ax.tick_params(axis="y", length=0, pad=9)
+        ax.tick_params(axis="x", length=3)
+        for i in range(len(names)):
+            ax.axhline(i, color=LIGHT, lw=0.7, zorder=-1)
+        ax.spines["left"].set_visible(False)
+    a.set_title("A   Distinct nonlinear modes", loc="left")
+    lo, hi = math.sqrt(8/3), math.sqrt(3)
+    a.axvspan(lo, hi, color=BAND, zorder=0)
+    a.axvline(lo, lw=0.85, color=RUST)
+    a.axvline(hi, lw=0.85, color=RUST)
+    x_max = max(3.5, math.ceil(max(float(r["x"]) for r in modes)*2+0.2)/2)
+    x_min = min(0.5, math.floor(min(float(r["x"]) for r in modes)*2-0.2)/2)
+    a.set_xlim(x_min-0.05, x_max)
+    for i, name in enumerate(names):
+        sub = sorted([r for r in modes if r["label"] == name], key=lambda r: float(r["x"]))
+        xs = [float(r["x"]) for r in sub]
+        offsets = scatter_offsets(xs, (x_max-x_min)*0.027)
+        colors = [BLUE if r["in_I"] == "True" else "white" for r in sub]
+        a.scatter(xs, np.array(offsets)+i, s=23, facecolors=colors, edgecolors=BLUE,
+                  linewidths=0.9, zorder=3)
+    # The closest marker is less than a symbol radius from the band.
+    nearest = max(float(r["x"]) for r in modes if float(r["x"]) < lo)
+    idx = names.index(next(r["label"] for r in modes if float(r["x"]) == nearest))
+    a.annotate(f"{nearest:.4f}", xy=(nearest, idx), xytext=(2.00, idx-0.20),
+               fontsize=9, color=BLUE, va="center",
+               arrowprops=dict(arrowstyle="-", color=BLUE, lw=0.85, shrinkB=2))
+    a.set_xlabel(r"$x=|\kappa|/(\omega\sqrt{\chi})$", labelpad=5)
+    legend(a, ncol=3, handles=[
+        Line2D([], [], marker="o", color=BLUE, lw=0, label=r"In $I$"),
+        Line2D([], [], marker="o", color=BLUE, mfc="white", lw=0, label=r"Outside $I$"),
+        Patch(fc=BAND, ec=RUST, lw=0.85, label=r"$\sqrt{8/3}\leq x\leq\sqrt{3}$"),
+    ])
+    b.set_title("B   Energy limit for the prediction", loc="left")
+    b.set_xscale("log")
+    b.set_xlim(0.44, 11.8)
+    b.set_xticks([0.5, 1, 2, 3, 5, 10], ["0.5", "1", "2", "3", "5", "10"])
+    b.xaxis.set_minor_locator(NullLocator())
+    for k in (1, 3, 10):
+        b.axvline(k, color=MUTED, ls=(0, (3, 3)), lw=1, zorder=0)
+    lambdas = sorted({float(r["Lambda"]) for r in windows})
+    for lam, marker, color in zip(lambdas, ("o", "s", "^", "D"), (BLUE, TEAL, "#774882", RUST)):
+        sub = [r for r in windows if float(r["Lambda"]) == lam]
+        b.scatter([float(r["W_over_E_thr"]) for r in sub], [names.index(r["label"]) for r in sub],
+                  s=48, marker=marker, c=color, edgecolors="white", lw=0.75, label=f"{lam:.4f}")
+    b.set_xlabel(r"$W/E_{\rm thr}$    (a valid edge lies to the left of its marker)", labelpad=6)
+    legend(b, ncol=4, title=r"Quantum parameter $\Lambda$", title_fontsize=9)
+    fig.savefig(figures/"fig1_ji_relation_test.png", dpi=180, facecolor="white")
+    plt.close(fig)
 
-    # Summary JSON
-    summary = {
-        "lam_micro": lam_micro, "n_dw_ok": len(recs),
-        "n_raw_k3": int(y_raw.sum()), "n_bi_k3": int(y_k3.sum()), "n_bi_k10": int(y_k10.sum()),
-        "aucs": aucs,
-        "model_dw_medians": {
-            mnames[m]: {
-                "n_dw": sum(1 for d in recs if d["model"] == m),
-                "med_Vb": float(np.median([d["Vb"] for d in recs if d["model"] == m])),
-                "med_Vb_over_Mr": float(np.median([d["Vb_over_Mr"] for d in recs if d["model"] == m])),
-                "med_dE": float(np.median([d["dE"] for d in recs if d["model"] == m])),
-                "med_s_max": float(np.median([d["s_max"] for d in recs if d["model"] == m])),
-                "med_n_eff": float(np.median([1.0 / (d["N"] * d["pr_hop"]) for d in recs if d["model"] == m])),
-            } for m in (0, 1, 2)
-        },
-    }
-    with open(os.path.join(ddir, "summary_v2.json"), "w") as f:
-        json.dump(summary, f, indent=2)
 
-    # --- Figure 1: Parity plot (cubic Ji vs harmonic Ji vs bistable direct), Lambda sweep, f_h vs f_c ---
-    colors = {0: "C0", 1: "C1", 2: "C2"}
-    markers = {0: "o", 1: "s", 2: "^"}
-    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.4))
+def micro(data, figures):
+    info = json.loads((data/"summary_v2.json").read_text())["micro"]
+    lam = info["Lambda"]
+    recs = [r for r in rows(data/"splittings.csv") if float(r["Lambda"]) == lam]
+    eth = 2*math.pi*lam**2
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11.6, 5.6), gridspec_kw={"width_ratios": [1.08, 1]})
+    fig.subplots_adjust(top=0.86, bottom=0.245, left=0.084, right=0.96, wspace=0.48)
+    a.set_title(r"A   Candidate screen at $\Lambda=0.060$", loc="left")
+    for color, marker, name, test in [
+            (MUTED, "o", "Above gap cut", lambda r: r["raw3"] == "False"),
+            (RUST, "x", "Other low gaps", lambda r: r["raw3"] == "True" and r["screen3"] == "False"),
+            (TEAL, "D", "Pass", lambda r: r["screen3"] == "True")]:
+        sub = [r for r in recs if test(r)]
+        a.scatter([float(r["dE"])/eth for r in sub], [float(r["gap250"])/eth for r in sub],
+                  marker=marker, color=color, s={"o": 21, "x": 29, "D": 39}[marker],
+                  alpha=0.65 if marker == "o" else 0.95, linewidth=1,
+                  label=f"{name} ({len(sub)})")
+    a.axhline(3, color=INK, lw=1, ls=(0, (3, 3)))
+    a.axvline(3, color=INK, lw=1, ls=(0, (3, 3)))
+    a.set_xscale("log")
+    a.set_yscale("log")
+    a.set_xlabel(r"Asymmetry $|\Delta E|/E_{\rm thr}$", labelpad=6)
+    a.set_ylabel(r"Gap $(\epsilon_1-\epsilon_0)/E_{\rm thr}$", labelpad=6)
+    legend(a, ncol=3, handlelength=1.0)
+    b.set_title("B   How the label affects ranks", loc="left")
+    keys = ["action", "barrier", "asymmetry", "separation", "length", "participation"]
+    labels = ["Action proxy", "Barrier", "Asymmetry", "Separation", "Path length", "Participation"]
+    y = np.arange(len(keys))
+    b.set_yticks(y, labels)
+    b.tick_params(axis="y", length=0, pad=6)
+    b.spines["left"].set_visible(False)
+    b.set_xlim(-0.02, 1.03)
+    b.set_ylim(len(keys)-0.45, -0.55)
+    b.axvline(0.5, color=MUTED, lw=1, ls=(0, (3, 3)))
+    for i in y:
+        b.axhline(i, color=LIGHT, lw=0.8, zorder=-1)
+    for record, name, color, marker, dy in [
+            (info["screen3"]["pooled"], "All paths", TEAL, "D", -0.11),
+            (info["screen3"]["after_asymmetry_cut"], "After asymmetry cut", RUST, "o", 0.11)]:
+        b.scatter([record["auc"][k] for k in keys], y+dy, s=44, marker=marker, c=color,
+                  label=f"{name} ({record['positive']}+ / {record['negative']}−)")
+    b.set_xlabel(r"Pairwise AUC for the $3E_{\rm thr}$ screen", labelpad=6)
+    legend(b, ncol=2, handlelength=1.0)
+    fig.savefig(figures/"fig2_dw_micro_predictors.png", dpi=180, facecolor="white")
+    plt.close(fig)
 
-    ax = axes[0]
-    for r, l in pts:
-        m = r["model"]
-        if l["bi_k10"] > 0 and l["n0_ji_cub_kde"] > 0:
-            ax.scatter(l["n0_ji_cub_kde"], l["n0_bi_k10"], c=colors[m], marker=markers[m], s=85, label=f"{mnames[m]} (k=10)")
-            ax.annotate(r["label"].replace("Tp", ""), (l["n0_ji_cub_kde"], l["n0_bi_k10"]), fontsize=6.5, xytext=(4, 3), textcoords="offset points")
-        if l["bi_h"] > 0 and l["n0_ji_cub_kde"] > 0:
-            ax.scatter(l["n0_ji_cub_kde"], l["n0_bi_h"], facecolors="none", edgecolors=colors[m], marker=markers[m], s=95, lw=1.6, label=f"{mnames[m]} (k=3)")
-    lo, hi = 4e-4, 6e-2
-    ax.plot([lo, hi], [lo, hi], "k--", lw=1.3, label=r"$n_0^{\rm dir}=n_0^{\rm Ji}$")
-    ax.fill_between([lo, hi], [lo * 0.25, hi * 0.25], [lo * 4.0, hi * 4.0], color="gray", alpha=0.12)
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(lo, hi); ax.set_ylim(lo, hi)
-    ax.set_xlabel(r"Cubic-mode Ji $n_0^{\rm Ji}$ (zero free params)")
-    ax.set_ylabel(r"Bistable 1D Schrödinger $n_0^{\rm dir}$")
-    ax.set_title(r"Parameter-free test ($\Lambda=0.060$)")
-    hnd, lbl = ax.get_legend_handles_labels(); uniq = dict(zip(lbl, hnd))
-    ax.legend(uniq.values(), uniq.keys(), fontsize=6.7, frameon=False, loc="lower right")
 
-    ax = axes[1]
-    for r in rows:
-        lams = sorted(float(k) for k in r["lambda_sweep"].keys())
-        Rs = [r["lambda_sweep"][f"{lm:.4f}"]["R_bi_k10_vs_cub_kde"] for lm in lams]
-        ok = [v > 0 and np.isfinite(v) for v in Rs]
-        if any(ok):
-            ax.plot([lams[i] for i in range(len(lams)) if ok[i]],
-                    [Rs[i] for i in range(len(lams)) if ok[i]],
-                    marker=markers[r["model"]], color=colors[r["model"]], lw=1.5, ms=6, label=r["label"])
-    ax.axhline(1.0, color="k", ls="--", lw=1.2)
-    ax.set_yscale("log")
-    ax.set_xlabel(r"Quantum parameter $\Lambda$")
-    ax.set_ylabel(r"$R_{k=10} = n_0^{\rm dir}(10E_{\rm thr}) / n_0^{\rm Ji}$")
-    ax.set_title(r"$\Lambda$-sweep across IPL12, IPL6, TLJ")
-    ax.legend(fontsize=6.5, frameon=False)
-
-    ax = axes[2]
-    x = np.arange(len(rows))
-    ax.bar(x - 0.18, [r["x_h_med"] for r in rows], width=0.36, color="C7", label="Harmonic QLM")
-    ax.bar(x + 0.18, [r["x_c_med"] for r in rows], width=0.36, color="C0", label="Cubic mode $z_f$")
-    ax.axhline(math.sqrt(3.0), color="C2", ls="--", lw=1.3, label=r"Symmetric $\sqrt{3}$")
-    ax.axhline(math.sqrt(8.0 / 3.0), color="C3", ls=":", lw=1.3, label=r"Spinodal $\sqrt{8/3}$")
-    ax.set_xticks(x)
-    ax.set_xticklabels([r["label"].replace("Tp", "\n") for r in rows], fontsize=7.0)
-    ax.set_ylabel(r"Median $|\kappa|/(\sqrt{\chi}\,\omega)$")
-    ax.set_title("Harmonic vs. cubic-mode anharmonicity")
-    ax.legend(fontsize=7.2, frameon=False)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(fdir, "fig1_ji_relation_test.png"), dpi=160)
-    plt.close()
-
-    # --- Figure 2: Bistability artifact + E_qs vs (S/Lam, dE/Vb) + AUC bar chart ---
-    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.4))
-
-    ax = axes[0]
-    for m in (0, 1, 2):
-        sub = [d for d in recs if d["model"] == m]
-        bi = [d for d in sub if d["is_bi_k3"] == 1]
-        nw = [d for d in sub if d["is_raw"] == 1 and d["is_bi_k3"] == 0]
-        ot = [d for d in sub if d["is_raw"] == 0]
-        ax.scatter([d["dE"] for d in ot], [d["eqs_h"] / E_thr for d in ot], c=colors[m], marker=markers[m], alpha=0.25, s=22)
-        if nw:
-            ax.scatter([d["dE"] for d in nw], [d["eqs_h"] / E_thr for d in nw], color="C3", marker="x", s=40, lw=1.2, label="Fake single-well")
-        if bi:
-            ax.scatter([d["dE"] for d in bi], [d["eqs_h"] / E_thr for d in bi], c=colors[m], marker=markers[m], s=65, edgecolors="k", lw=0.7, label=f"{mnames[m]} bistable")
-    ax.axhline(3.0, color="k", ls="--", lw=1.2, label=r"$E_{\rm qs}=3E_{\rm thr}$")
-    ax.axvline(E_win_k3, color="C3", ls=":", lw=1.2, label=r"$\Delta E=3E_{\rm thr}$")
-    ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlabel(r"Classical asymmetry $|\Delta E|$")
-    ax.set_ylabel(r"$E_{\rm qs} / E_{\rm thr}$ ($\Lambda=0.060$)")
-    ax.set_title("Single-well artifact vs. bistable TLS")
-    hnd, lbl = ax.get_legend_handles_labels(); uniq = dict(zip(lbl, hnd))
-    ax.legend(uniq.values(), uniq.keys(), fontsize=6.8, frameon=False, loc="lower right")
-
-    ax = axes[1]
-    for m in (0, 1, 2):
-        sub = [d for d in recs if d["model"] == m]
-        ax.scatter([d["S_over_lam"] for d in sub], [d["eqs_h"] / E_thr for d in sub],
-                   c=colors[m], marker=markers[m], alpha=0.65, s=26, label=mnames[m])
-    ax.axhline(3.0, color="k", ls="--", lw=1.2)
-    ax.axvline(3.0, color="gray", ls=":", lw=1.2, label=r"$S/\Lambda=3$")
-    ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlabel(r"WKB action proxy $S/\Lambda = s_{\max}\sqrt{2V_b}/\Lambda$")
-    ax.set_ylabel(r"$E_{\rm qs} / E_{\rm thr}$ ($\Lambda=0.060$)")
-    ax.set_title("Splitting vs. WKB action across 3 models")
-    ax.legend(fontsize=7.2, frameon=False)
-
-    ax = axes[2]
-    show = ["-log_dE", "-dE/Vb", "-log_Vb", "-Vb/(M/rho)", "-S/Lam", "-s_max", "-delta", "-log_pr_hop", "is_1b"]
-    yy = np.arange(len(show))
-    ax.barh(yy + 0.18, [aucs[k]["auc_bi_k3"] for k in show], height=0.35, color="C0", label=r"Bistable $3E_{\rm thr}$")
-    ax.barh(yy - 0.18, [aucs[k]["auc_bi_k10"] for k in show], height=0.35, color="C2", label=r"Bistable $10E_{\rm thr}$")
-    ax.axvline(0.5, color="k", ls="--", lw=1.0)
-    ax.set_yticks(yy); ax.set_yticklabels(show, fontsize=8)
-    ax.set_xlim(0, 1.05)
-    ax.set_xlabel("ROC-AUC predicting bistable TLS")
-    ax.set_title(f"Microscopic predictors ($n={len(recs)}$, TLS$_3$={int(y_k3.sum())}, TLS$_{{10}}$={int(y_k10.sum())})")
-    ax.legend(fontsize=7.0, frameon=False)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(fdir, "fig2_dw_micro_predictors.png"), dpi=160)
-    plt.close()
-    print("Saved summary_v2.json, fig1_ji_relation_test.png, fig2_dw_micro_predictors.png")
+def make_plots(root):
+    data, figures = root / "data", root / "figures"
+    figures.mkdir(exist_ok=True)
+    coverage(data, figures)
+    micro(data, figures)
 
 
 if __name__ == "__main__":
-    main()
+    make_plots(Path(__file__).resolve().parent)
