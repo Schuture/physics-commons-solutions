@@ -1,5 +1,6 @@
 """Analytical & conservation verification tests for libmhd_core.so + recomb.py."""
 import math
+import os
 import time
 import numpy as np
 from mhd_solver import MhdSolver, kgrid_r2c, make_helical_field, peaked_narrow_spectrum
@@ -165,9 +166,10 @@ def test_ideal_conservation_and_energy_ledger():
 
 def test_tva_3d_scaling_and_bench():
     """Quick 64^3 check: verify non-helical (h=0) vs helical (h=1) differ in the right direction
-    at constant drag gamma=50 (TVA regime), AND benchmark 128^3 step time on 5 threads."""
+    at constant drag gamma=50 (TVA regime), AND benchmark 128^3 step time."""
+    nt = int(os.environ.get("OMP_NUM_THREADS", "2"))
     N = 64
-    s = MhdSolver(N, nthreads=5)
+    s = MhdSolver(N, nthreads=nt)
     spec = peaked_narrow_spectrum(kp=10.0, alpha=4.0)
     for h in [0.0, 1.0]:
         bx, by, bz = make_helical_field(N, spec, b_rms=1.0, helicity_frac=h, seed=11)
@@ -183,10 +185,10 @@ def test_tva_3d_scaling_and_bench():
         print(f"[64^3 TVA h={h:.1f}] {el:.2f}s | EB1/EB0={sc1[1]/sc0[1]:.3f} | k_eff: {xi0:.2f}->{xi1:.2f} | HM1/HM0={sc1[4]/(sc0[4]+1e-30):.3f}")
     s.close()
 
-    # Benchmark 128^3 on 5 cores
+    # Benchmark 128^3
     N = 128
     t0 = time.perf_counter()
-    s = MhdSolver(N, nthreads=5, measure=True)
+    s = MhdSolver(N, nthreads=nt, measure=True)
     tp = time.perf_counter() - t0
     spec = peaked_narrow_spectrum(kp=16.0, alpha=4.0)
     bx, by, bz = make_helical_field(N, spec, b_rms=0.5, helicity_frac=1.0, seed=1)
@@ -196,7 +198,59 @@ def test_tva_3d_scaling_and_bench():
     for _ in range(20):
         s.step(ux, uy, uz, bx, by, bz, 0.005, 1.0, 1e-3, 1e-3)
     dt_step = (time.perf_counter() - t0) / 20.0
-    print(f"[Bench 128^3, 5 threads] plan={tp:.2f}s | {dt_step*1000:.1f} ms/step => 1000 steps in {dt_step*1000/60:.2f} min")
+    print(f"[Bench 128^3, {nt} threads] plan={tp:.2f}s | {dt_step*1000:.1f} ms/step => 1000 steps in {dt_step*1000/60:.2f} min")
+    s.close()
+
+
+def test_hyperdiffusion_beltrami_and_ledger():
+    """Verify 6th-order hyperdiffusion (hyper_order=3): exact Beltrami decay at k0=2
+    and exact turbulent energy & helicity ledger closure."""
+    N = 32
+    s = MhdSolver(N, nthreads=2)
+    x = np.linspace(0, 2*np.pi, N, endpoint=False)
+    X, Y, Z = np.meshgrid(x, x, x, indexing="ij")
+    k0 = 2.0
+    bx_r = np.sin(k0*Z) + np.cos(k0*Y)
+    by_r = np.sin(k0*X) + np.cos(k0*Z)
+    bz_r = np.sin(k0*Y) + np.cos(k0*X)
+    bx = np.ascontiguousarray(np.fft.rfftn(bx_r) / N**3)
+    by = np.ascontiguousarray(np.fft.rfftn(by_r) / N**3)
+    bz = np.ascontiguousarray(np.fft.rfftn(bz_r) / N**3)
+    ux = np.zeros_like(bx); uy = np.zeros_like(bx); uz = np.zeros_like(bx)
+    sc0, _ = s.diagnostics(ux, uy, uz, bx, by, bz, with_spectra=False, hyper_order=3)
+    eta3 = 1e-3; nu3 = 1e-3; gamma = 2.0; dt = 0.01; nsteps = 100
+    t = nsteps * dt
+    for _ in range(nsteps):
+        s.step(ux, uy, uz, bx, by, bz, dt, gamma, nu3, eta3, hyper_order=3)
+    sc1, _ = s.diagnostics(ux, uy, uz, bx, by, bz, with_spectra=False, hyper_order=3)
+    eb_exact = sc0[1] * math.exp(-2.0 * eta3 * (k0**6) * t)
+    hm_exact = sc0[4] * math.exp(-2.0 * eta3 * (k0**6) * t)
+    rel_eb = abs(sc1[1] - eb_exact) / sc0[1]
+    rel_hm = abs(sc1[4] - hm_exact) / abs(sc0[4])
+    print(f"[Hyper3 Beltrami k0=2] E_K={sc1[0]:.2e}, rel_err_EB={rel_eb:.2e}, rel_err_HM={rel_hm:.2e}")
+    assert sc1[0] < 1e-26 and rel_eb < 1e-12 and rel_hm < 1e-12
+
+    # Turbulent ledger test with hyper_order=3
+    spec = peaked_narrow_spectrum(kp=4.0, alpha=4.0)
+    bxd, byd, bzd = make_helical_field(N, spec, b_rms=0.5, helicity_frac=0.8, seed=7)
+    uxd = np.zeros_like(bxd); uyd = np.zeros_like(bxd); uzd = np.zeros_like(bxd)
+    nu3 = 1e-6; eta3 = 1e-6; gamma = 1.0; dt = 0.002; nsteps = 300
+    sc_init, _ = s.diagnostics(uxd, uyd, uzd, bxd, byd, bzd, with_spectra=False, hyper_order=3)
+    sc_prev = sc_init.copy()
+    Q_drag = Q_nu = Q_eta = Q_hm = 0.0
+    for _ in range(nsteps):
+        s.step(uxd, uyd, uzd, bxd, byd, bzd, dt, gamma, nu3, eta3, hyper_order=3)
+        sc_cur, _ = s.diagnostics(uxd, uyd, uzd, bxd, byd, bzd, with_spectra=False, hyper_order=3)
+        Q_drag += 0.5 * dt * (2.0 * gamma * sc_prev[0] + 2.0 * gamma * sc_cur[0])
+        Q_nu += 0.5 * dt * (nu3 * sc_prev[2] + nu3 * sc_cur[2])
+        Q_eta += 0.5 * dt * (eta3 * sc_prev[3] + eta3 * sc_cur[3])
+        Q_hm += 0.5 * dt * (2.0 * eta3 * sc_prev[5] + 2.0 * eta3 * sc_cur[5])
+        sc_prev = sc_cur
+    dE = (sc_prev[0] + sc_prev[1]) - (sc_init[0] + sc_init[1])
+    res_E = abs(dE + Q_drag + Q_nu + Q_eta) / sc_init[1]
+    res_H = abs((sc_prev[4] - sc_init[4]) + Q_hm) / abs(sc_init[4])
+    print(f"[Hyper3 Ledger] dE/E0={dE/sc_init[1]:.4f}, res_E={res_E:.2e}, res_H={res_H:.2e}")
+    assert res_E < 1e-4 and res_H < 1e-4
     s.close()
 
 
@@ -204,5 +258,6 @@ if __name__ == "__main__":
     test_beltrami_decay()
     test_alfven_wave_zero_mean()
     test_ideal_conservation_and_energy_ledger()
+    test_hyperdiffusion_beltrami_and_ledger()
     test_tva_3d_scaling_and_bench()
     print("ALL TESTS PASSED!")

@@ -61,6 +61,19 @@ def get_stage_runs(stage):
         for h in [0.0, 1.0]:
             runs.append((f"tva2_h{int(round(h*100)):03d}", "tva",
                          dict(N=128, kp=10.0, b_rms0=2.0, gamma=60.0, nu=5.0e-5, eta=5.0e-5, t_end=6.0, h=h, seed=42)))
+    elif stage == 3:
+        # Revision diffusivity-convergence & low-pre-recombination-loss checks:
+        # 1. Ordinary Laplacian nu=eta=5e-4 at N=192^3 (extends 4x -> 8x Laplacian sweep)
+        for h in [0.0, 1.0]:
+            runs.append((f"nu5e4_N192_h{int(round(h*100)):03d}", "cosmo",
+                         {**MAIN, "N": 192, "nu": 5.0e-4, "eta": 5.0e-4, "helicity_frac": h}))
+        # 2. 6th-order hyperdiffusion (k^6, Pm=1) eliminating z>=1500 Ohmic loss (2-point check)
+        for h in [0.0, 1.0]:
+            runs.append((f"hyp3_res_h{int(round(h*100)):03d}", "cosmo",
+                         {**MAIN, "N": 128, "nu": 1.0e-8, "eta": 1.0e-8, "hyper_order": 3, "helicity_frac": h}))
+        for h in [0.0, 1.0]:
+            runs.append((f"hyp3_h{int(round(h*100)):03d}", "cosmo",
+                         {**MAIN, "N": 128, "nu": 2.0e-9, "eta": 2.0e-9, "hyper_order": 3, "helicity_frac": h}))
     return runs
 
 

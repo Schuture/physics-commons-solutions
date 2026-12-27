@@ -23,6 +23,15 @@ _LIB.mhd_step_etdrk2.argtypes = [
 ]
 _LIB.mhd_step_etdrk2.restype = ctypes.c_int
 
+_LIB.mhd_step_etdrk2_hyper.argtypes = [
+    ctypes.c_void_p,
+    _cptr, _cptr, _cptr,
+    _cptr, _cptr, _cptr,
+    ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int,
+    _dptr, _dptr, _dptr,
+]
+_LIB.mhd_step_etdrk2_hyper.restype = ctypes.c_int
+
 _LIB.mhd_diagnostics.argtypes = [
     ctypes.c_void_p,
     _cptr, _cptr, _cptr,
@@ -31,6 +40,16 @@ _LIB.mhd_diagnostics.argtypes = [
     _dptr, _dptr, _dptr, _dptr,
 ]
 _LIB.mhd_diagnostics.restype = None
+
+_LIB.mhd_diagnostics_hyper.argtypes = [
+    ctypes.c_void_p,
+    _cptr, _cptr, _cptr,
+    _cptr, _cptr, _cptr,
+    ctypes.c_int,
+    _dptr,
+    _dptr, _dptr, _dptr, _dptr,
+]
+_LIB.mhd_diagnostics_hyper.restype = None
 
 _LIB.mhd_hosking_spectrum.argtypes = [
     ctypes.c_void_p,
@@ -209,32 +228,34 @@ class MhdSolver:
     def __del__(self):
         self.close()
 
-    def step(self, ux, uy, uz, bx, by, bz, dt, gamma_avg, nu, eta):
-        _LIB.mhd_step_etdrk2(
+    def step(self, ux, uy, uz, bx, by, bz, dt, gamma_avg, nu, eta, hyper_order=1):
+        _LIB.mhd_step_etdrk2_hyper(
             self.ctx,
             ux.ctypes.data, uy.ctypes.data, uz.ctypes.data,
             bx.ctypes.data, by.ctypes.data, bz.ctypes.data,
-            float(dt), float(gamma_avg), float(nu), float(eta),
+            float(dt), float(gamma_avg), float(nu), float(eta), int(hyper_order),
             ctypes.byref(self._vmax), ctypes.byref(self._umax), ctypes.byref(self._bmax),
         )
         return self._vmax.value, self._umax.value, self._bmax.value
 
-    def diagnostics(self, ux, uy, uz, bx, by, bz, with_spectra=True):
+    def diagnostics(self, ux, uy, uz, bx, by, bz, with_spectra=True, hyper_order=1):
         if with_spectra:
-            _LIB.mhd_diagnostics(
+            _LIB.mhd_diagnostics_hyper(
                 self.ctx,
                 ux.ctypes.data, uy.ctypes.data, uz.ctypes.data,
                 bx.ctypes.data, by.ctypes.data, bz.ctypes.data,
+                int(hyper_order),
                 self._scal.ctypes.data,
                 self._sEK.ctypes.data, self._sEB.ctypes.data,
                 self._sHM.ctypes.data, self._sJB.ctypes.data,
             )
             return self._scal.copy(), (self._sEK.copy(), self._sEB.copy(), self._sHM.copy(), self._sJB.copy())
         else:
-            _LIB.mhd_diagnostics(
+            _LIB.mhd_diagnostics_hyper(
                 self.ctx,
                 ux.ctypes.data, uy.ctypes.data, uz.ctypes.data,
                 bx.ctypes.data, by.ctypes.data, bz.ctypes.data,
+                int(hyper_order),
                 self._scal.ctypes.data,
                 None, None, None, None,
             )

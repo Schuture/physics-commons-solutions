@@ -1,9 +1,9 @@
-"""Dedicated constant-drag 3D FSR TVA benchmark comparing non-helical (h=0)
-and maximally helical (h=1) decay laws against Schiff & Brandenburg (2026, 2612.39678 App. A.2).
-
-Analytical predictions (constant drag gamma >> k * v_A, Re_alpha << 1):
-  h = 0 (Hosking I_H = const): v_A ~ (t0 + t)^(-5/18), xi_M ~ (t0 + t)^(2/9), E_B ~ (t0 + t)^(-5/9)
-  h = 1 (Helicity I_M = const): v_A ~ (t0 + t)^(-1/6),  xi_M ~ (t0 + t)^(1/3), E_B ~ (t0 + t)^(-1/3)
+"""Dedicated constant-drag 3D FSR TVA benchmark checking non-helical (h=0) and
+maximally helical (h=1) drag-regime decay laws against known analytical/numerical results:
+  - h = 1 (Helicity I_M = const): Banerjee & Jedamzik (2004, arXiv:astro-ph/0410032,
+    Sec. III.2, Eqs. 18-19; Figs. 10-11): v_A ~ (t0 + t)^(-1/6), xi_M ~ (t0 + t)^(1/3), E_B ~ (t0 + t)^(-1/3).
+  - h = 0 (Hosking I_H = const): Schiff & Brandenburg (2026, arXiv:2612.39678,
+    Eq. 23 & App. A.2): v_A ~ (t0 + t)^(-5/18), xi_M ~ (t0 + t)^(2/9), E_B ~ (t0 + t)^(-5/9).
   Both share self-similar turnover ratio: v_A / xi_M ~ (t0 + t)^(-1/2) => tau_alpha ~ (t0 + t).
 """
 import argparse

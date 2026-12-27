@@ -1,9 +1,10 @@
 """Analysis & plotting script for PC-002776 simulation suite.
-Reads submission/PC-002776/data/*_{summary.json,hist.npz} and writes:
+Reads data/*_{summary.json,hist.npz} and writes:
   - analysis_summary.json
   - fig1_helicity_sweep.png
   - fig2_spectra_and_dissipation.png
   - fig3_convergence_and_tva.png
+  - fig4_diffusivity_convergence.png
 """
 import glob
 import json
@@ -39,6 +40,21 @@ def load_run(prefix):
     return j["summary"], h, j.get("spectra", {})
 
 
+def find_h1_overtakes_h0(h0, h1, z_max=800.0):
+    """Linearly interpolated redshift (< z_max) where h=1 heating rate overtakes h=0."""
+    z0 = h0["z"]
+    y0 = h0["dQheat_rho_g_dlnz"]
+    y1 = np.interp(z0[::-1], h1["z"][::-1], h1["dQheat_rho_g_dlnz"][::-1])[::-1]
+    diff = y1 - y0
+    for i in range(len(z0) - 1):
+        if z0[i] > z_max:
+            continue
+        if diff[i] <= 0.0 and diff[i + 1] > 0.0:
+            frac = -diff[i] / (diff[i + 1] - diff[i])
+            return float(z0[i] + frac * (z0[i + 1] - z0[i])), [float(z0[i + 1]), float(z0[i])]
+    return None, None
+
+
 def analyze_all(data_dir="data", out_dir="."):
     bg = CosmoBg()
     files = sorted(glob.glob(os.path.join(data_dir, "*_summary.json")))
@@ -61,22 +77,33 @@ def analyze_all(data_dir="data", out_dir="."):
         zs = h["z"]
         eb = h["EB"]; ek = h["EK"]
         nu = s["params"]["nu"]; eta = s["params"]["eta"]
+        hyper_order = int(s["params"].get("hyper_order", 1))
         kI = h["kI_B"]; ad = h["alpha_dim"]
         ur = np.sqrt(2.0 * ek); br = np.sqrt(2.0 * eb)
-        Re_int = np.where(kI > 0, 2.0 * math.pi * ur / (nu * kI), 0.0)
-        Lu_int = np.where(kI > 0, 2.0 * math.pi * br / (eta * kI), 0.0)
+        if hyper_order == 1:
+            Re_int = np.where(kI > 0, 2.0 * math.pi * ur / (nu * kI), 0.0)
+            Lu_int = np.where(kI > 0, 2.0 * math.pi * br / (eta * kI), 0.0)
+        else:
+            # Effective scale-dependent hyper-Reynolds / Lundquist at integral scale kI
+            Re_int = np.where(kI > 0, ur / (nu * (kI ** (2 * hyper_order - 1))), 0.0)
+            Lu_int = np.where(kI > 0, br / (eta * (kI ** (2 * hyper_order - 1))), 0.0)
         Re_alpha = np.where(ad > 0, ur * kI / (2.0 * math.pi * ad), 0.0)
         eh = h["eps_nu"] + h["eps_eta"]
         ed = h["eps_drag"]
         dq = h["dQheat_rho_g_dlnz"]
-        # Cumulative heat in z < 1000 vs z >= 1000
+        # Split dQ into viscous and resistive components
+        dq_fac = np.where(eh > 0, dq / eh, 0.0)
+        dq_nu = h["eps_nu"] * dq_fac
+        dq_eta = h["eps_eta"] * dq_fac
+
+        # Cumulative heat in z < 1000 vs z >= 1000 and z >= 1500
         tau = h["tau"]
         m_post = zs <= 1000.0
         Q_post = float(np.trapezoid(eh[m_post], tau[m_post])) if np.sum(m_post) > 1 else 0.0
         Q_pre = float(np.trapezoid(eh[~m_post], tau[~m_post])) if np.sum(~m_post) > 1 else 0.0
-        # Late-time heating rate at z=150, z=400, z=600, z=1000
         def at_z(arr, zq):
             return float(arr[int(np.argmin(np.abs(zs - zq)))])
+
         # Compute peak turbulent heating (restrict z <= 1200 to exclude initial Ohmic transient)
         m_turb = zs <= 1200.0
         if np.any(m_turb):
@@ -87,18 +114,33 @@ def analyze_all(data_dir="data", out_dir="."):
         else:
             z_pk_turb = s["z_peak_heat"]; dq_pk_turb = s["dq_peak"]
 
-        # Peak dissipation wavenumber at z=600 and z=400
+        # Also detect local post-recombination heating bump (trough in [750, 1300] followed by lower-z peak)
+        m_tr = (zs >= 750.0) & (zs <= 1300.0)
+        has_bump = False
+        z_trough = None; dq_trough = None; z_bump_pk = None; dq_bump_pk = None
+        if np.any(m_tr):
+            idx_tr_all = np.where(m_tr)[0]
+            i_tr = idx_tr_all[int(np.argmin(dq[idx_tr_all]))]
+            m_below = np.arange(len(zs)) > i_tr
+            if np.any(m_below):
+                idx_b = np.where(m_below)[0]
+                i_bpk = idx_b[int(np.argmax(dq[idx_b]))]
+                if dq[i_bpk] > dq[i_tr] * 1.005:
+                    has_bump = True
+                    z_trough = float(zs[i_tr]); dq_trough = float(dq[i_tr])
+                    z_bump_pk = float(zs[i_bpk]); dq_bump_pk = float(dq[i_bpk])
+
+        # Peak dissipation wavenumber at key redshifts using k^(2p) E_B(k)
         dk_info = {}
         for zk in ["z1000", "z800", "z600", "z400", "z200", "z100"]:
             if zk in sp:
                 eb_s = np.array(sp[zk]["EB"])
-                ks = np.arange(len(eb_s))
-                k2e = ks * ks * eb_s
-                pk = int(np.argmax(k2e))
-                # Ratio of cutoff k2e at kmax-1 to peak
+                ks = np.arange(len(eb_s), dtype=np.float64)
+                k2pe = (ks ** (2 * hyper_order)) * eb_s
+                pk = int(np.argmax(k2pe))
                 km = int(s["kmax_dealias"]) - 1
                 dk_info[zk] = {"k_peak": pk, "k_ratio": pk / s["kmax_dealias"],
-                               "tail_over_peak": float(k2e[min(km, len(k2e)-1)] / max(k2e[pk], 1e-30))}
+                               "tail_over_peak": float(k2pe[min(km, len(k2pe)-1)] / max(k2pe[pk], 1e-30))}
 
         # Cosmic time of transitions
         entry = dict(s)
@@ -106,8 +148,14 @@ def analyze_all(data_dir="data", out_dir="."):
             "z_peak_turb": z_pk_turb,
             "t_peak_turb_Myr": t_Myr(z_pk_turb),
             "dq_peak_turb": dq_pk_turb,
+            "has_post_recomb_bump": has_bump,
+            "z_trough": z_trough, "dq_trough": dq_trough,
+            "z_bump_peak": z_bump_pk, "dq_bump_peak": dq_bump_pk,
             "t_peak_EK_Myr": t_Myr(s["z_peak_EK"]),
             "t_heat_gt_drag_Myr": t_Myr(s["z_heat_gt_drag"]) if np.isfinite(s["z_heat_gt_drag"]) else None,
+            "f_heat_pre1500": (at_z(h["Q_nu"], 1500.0) + at_z(h["Q_eta"], 1500.0)) / s["EB0"],
+            "f_eta_pre1500": at_z(h["Q_eta"], 1500.0) / s["EB0"],
+            "EB_z1500": at_z(eb, 1500.0) / s["EB0"],
             "f_heat_pre1000": Q_pre / s["EB0"],
             "f_heat_post1000": Q_post / s["EB0"],
             "Re_int_max": float(np.max(Re_int)),
@@ -115,11 +163,16 @@ def analyze_all(data_dir="data", out_dir="."):
             "Lu_int_z100": at_z(Lu_int, 100.0),
             "Re_alpha_z1000": at_z(Re_alpha, 1000.0),
             "Re_alpha_z600": at_z(Re_alpha, 600.0),
+            "dQ_z1500": at_z(dq, 1500.0),
             "dQ_z1000": at_z(dq, 1000.0),
             "dQ_z600": at_z(dq, 600.0),
+            "dQ_nu_z600": at_z(dq_nu, 600.0),
+            "dQ_eta_z600": at_z(dq_eta, 600.0),
             "dQ_z400": at_z(dq, 400.0),
             "dQ_z200": at_z(dq, 200.0),
             "dQ_z100": at_z(dq, 100.0),
+            "dQ_nu_z100": at_z(dq_nu, 100.0),
+            "dQ_eta_z100": at_z(dq_eta, 100.0),
             "EB_z1000": at_z(eb, 1000.0) / s["EB0"],
             "EB_z600": at_z(eb, 600.0) / s["EB0"],
             "EK_z1000": at_z(ek, 1000.0) / s["EB0"],
@@ -162,8 +215,9 @@ def analyze_all(data_dir="data", out_dir="."):
         axs[1, 0].set_xlabel("Redshift $z$")
         axs[1, 1].set_xlabel("Redshift $z$")
         axs[0, 0].legend(fontsize=8, ncol=2)
-        axs[1, 1].text(0.03, 0.90, "solid: baryon heat\ndashed: Compton drag", transform=axs[1, 1].transAxes, fontsize=8)
-        fig.suptitle(f"Helicity sweep across recombination (3D pseudospectral MHD, N={runs[sw_avail[0]][0]['params']['N']}^3)")
+        axs[1, 1].text(0.03, 0.88, "solid: baryon heat (incl. Ohmic)\ndashed: Compton drag",
+                       transform=axs[1, 1].transAxes, fontsize=8)
+        fig.suptitle(f"Helicity sweep across recombination (fiducial $\\nu=\\eta=2\\times 10^{{-3}}$, N={runs[sw_avail[0]][0]['params']['N']}^3)")
         fig.tight_layout()
         fig.savefig(os.path.join(out_dir, "fig1_helicity_sweep.png"), dpi=160)
         plt.close(fig)
@@ -186,8 +240,7 @@ def analyze_all(data_dir="data", out_dir="."):
             ax.set_ylim(1e-7, None)
             ax.grid(alpha=0.3, which="both")
             ax.legend(fontsize=7)
-        # Panel 3: dissipation spectra k^2 E_B(k) at z=600 comparing h=0, h=1, and higher N if available
-        cand = [k for k in ["conv_N64_h000", "main_h000", "conv_N192_h000", "conv_N256_h000", "main_h100"] if k in runs]
+        cand = [k for k in ["conv_N64_h000", "main_h000", "conv_N192_h000", "main_h100"] if k in runs]
         for n in cand:
             s, h, sp = runs[n]
             if "z600" in sp:
@@ -204,10 +257,10 @@ def analyze_all(data_dir="data", out_dir="."):
         fig.savefig(os.path.join(out_dir, "fig2_spectra_and_dissipation.png"), dpi=160)
         plt.close(fig)
 
-    # --- Plot 3: Convergence + TVA constant-drag test ---
-    fig, axs = plt.subplots(1, 2, figsize=(11, 4.3))
-    cv_names = [n for n in ["conv_N64_h000", "main_h000", "conv_N192_h000", "conv_N256_h000",
-                            "conv_N64_h100", "main_h100", "conv_N192_h100", "conv_N256_h100"] if n in runs]
+    # --- Plot 3: Grid convergence + TVA constant-drag benchmark ---
+    fig, axs = plt.subplots(1, 2, figsize=(11.2, 4.4))
+    cv_names = [n for n in ["conv_N64_h000", "main_h000", "conv_N192_h000",
+                            "conv_N64_h100", "main_h100", "conv_N192_h100"] if n in runs]
     for n in cv_names:
         s, h, _ = runs[n]
         ls = "-" if s["params"]["helicity_frac"] > 0.5 else "--"
@@ -215,27 +268,93 @@ def analyze_all(data_dir="data", out_dir="."):
     axs[0].set_xscale("log"); axs[0].invert_xaxis()
     axs[0].set_xlabel("Redshift $z$")
     axs[0].set_ylabel(r"$10^{11}\, d(Q_{\rm heat}/\rho_\gamma)/d(-\ln(1+z))$")
-    axs[0].set_title("Grid convergence (fixed $\\nu=\\eta$)")
+    axs[0].set_title(r"Grid convergence (fixed $\nu=\eta=2\times 10^{-3}$)")
     axs[0].grid(alpha=0.3); axs[0].legend(fontsize=7)
 
-    for n, pred_p, lbl in [("tva2_h000", 5.0/9.0, "h=0 (Hosking $t^{-5/9}$)"),
-                           ("tva2_h100", 1.0/3.0, "h=1 (Helical $t^{-1/3}$)")]:
+    for n, pred_p, lbl in [("tva2_h000", 5.0/9.0, "h=0 (SB26 $t^{-5/9}$)"),
+                           ("tva2_h100", 1.0/3.0, "h=1 (BJ04 $t^{-1/3}$)")]:
         if n in runs:
             s, h, _ = runs[n]
             t = h["t"]; eb = h["EB"] / h["EB"][0]
             t0 = max(s.get("t0_from_tau_alpha", 0.0), 0.1 * s["tau_a0"])
-            axs[1].loglog(t + t0, eb, lw=2, label=f"{lbl}: fit $p_E(t_{{0,\\tau_\\alpha}})={s['pE_tau_alpha_off']:.3f}$")
+            axs[1].loglog(t + t0, eb, lw=2, label=f"{lbl}: $p_E(t_{{0,\\tau_\\alpha}})={s['pE_tau_alpha_off']:.3f}$")
             m = t >= 0.3 * t[-1]
             xref = t[m] + t0
             yref = eb[m][0] * (xref / xref[0])**(-pred_p)
             axs[1].loglog(xref, yref, ls=":", color="k", lw=1.2)
     axs[1].set_xlabel("$t + t_0$ (code)")
     axs[1].set_ylabel("$E_B(t) / E_B(0)$")
-    axs[1].set_title("3D FSR constant-drag TVA scaling (vs 2612.39678 App. A)")
+    axs[1].set_title("3D FSR drag-regime check (BJ04 Eqs. 18–19; SB26 App. A)")
     axs[1].grid(alpha=0.3, which="both"); axs[1].legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(out_dir, "fig3_convergence_and_tva.png"), dpi=160)
     plt.close(fig)
+
+    # --- Plot 4: Diffusivity convergence (Laplacian sweep + 6th-order hyperdiffusion) ---
+    diff_series = [
+        ("nu4e3", r"$\nu=\eta=4\times 10^{-3}$ ($128^3$)", "#1f77b4"),
+        ("main", r"$\nu=\eta=2\times 10^{-3}$ ($128^3$)", "#ff7f0e"),
+        ("nu1e3", r"$\nu=\eta=1\times 10^{-3}$ ($128^3$)", "#2ca02c"),
+        ("nu1e3_N192", r"$\nu=\eta=1\times 10^{-3}$ ($192^3$)", "#17becf"),
+        ("nu5e4_N192", r"$\nu=\eta=5\times 10^{-4}$ ($192^3$)", "#d62728"),
+        ("hyp3_res", r"$\nu_3=\eta_3=10^{-8}\,k^6$ ($128^3$, res.)", "#8c564b"),
+        ("hyp3", r"$\nu_3=\eta_3=2\times 10^{-9}\,k^6$ ($128^3$)", "#9467bd"),
+    ]
+    avail_diff = [(p, lbl, col) for (p, lbl, col) in diff_series
+                  if f"{p}_h000" in runs and f"{p}_h100" in runs]
+    if len(avail_diff) >= 2:
+        fig, axs = plt.subplots(1, 2, figsize=(12.2, 4.6))
+        for pfx, lbl, col in avail_diff:
+            _, h0, _ = runs[f"{pfx}_h000"]
+            _, h1, _ = runs[f"{pfx}_h100"]
+            axs[0].plot(h0["z"], h0["dQheat_rho_g_dlnz"] * 1e11, ls="--", lw=1.6, color=col)
+            axs[0].plot(h1["z"], h1["dQheat_rho_g_dlnz"] * 1e11, ls="-", lw=1.9, color=col, label=lbl)
+        axs[0].set_xscale("log"); axs[0].invert_xaxis()
+        axs[0].axvline(1500, color="gray", ls=":", lw=1, alpha=0.7)
+        axs[0].axvline(1090, color="gray", ls=":", lw=1, alpha=0.7)
+        axs[0].set_xlabel("Redshift $z$")
+        axs[0].set_ylabel(r"$10^{11}\, d(Q_{\rm heat}/\rho_\gamma)/d(-\ln(1+z))$")
+        axs[0].set_title(r"Heating history vs diffusivity (dashed $h=0$, solid $h=1$)")
+        axs[0].grid(alpha=0.3)
+        axs[0].legend(fontsize=7.5, loc="upper right")
+
+        # Right panel: summarize fractional changes and invariant ratios vs run index / nu
+        xlabels = []
+        pct600, pct100, dTb_diff, fdrag_rat = [], [], [], []
+        for pfx, lbl, col in avail_diff:
+            e0 = table[f"{pfx}_h000"]; e1 = table[f"{pfx}_h100"]
+            short = {
+                "nu4e3": "4e-3\n(128)", "main": "2e-3\n(128)",
+                "nu1e3": "1e-3\n(128)", "nu1e3_N192": "1e-3\n(192)",
+                "nu5e4_N192": "5e-4\n(192)", "hyp3_res": "k^6 1e-8\n(128)", "hyp3": "k^6 2e-9\n(128)"
+            }.get(pfx, pfx)
+            xlabels.append(short)
+            pct600.append(100.0 * (e1["dQ_z600"] / e0["dQ_z600"] - 1.0))
+            pct100.append(100.0 * (e1["dQ_z100"] / e0["dQ_z100"] - 1.0))
+            dTb_diff.append(e1["Tb_fin"] - e0["Tb_fin"])
+            fdrag_rat.append(100.0 * (e1["f_drag"] / e0["f_drag"] - 1.0))
+        xs = np.arange(len(xlabels))
+        axs[1].axhline(0.0, color="k", lw=0.8, alpha=0.6)
+        axs[1].plot(xs, pct600, "o-", lw=2, color="#d62728", label=r"$\Delta dQ_{\rm heat}(z=600)$ (%)")
+        axs[1].plot(xs, pct100, "s-", lw=2, color="#1f77b4", label=r"$\Delta dQ_{\rm heat}(z=100)$ (%)")
+        axs[1].plot(xs, fdrag_rat, "^--", lw=1.6, color="#2ca02c", label=r"$\Delta f_{\rm drag}$ (%) [invariant]")
+        axs[1].set_xticks(xs); axs[1].set_xticklabels(xlabels, fontsize=8)
+        axs[1].set_ylim(-92, 48)
+        axs[1].set_ylabel(r"Helical ($h=1$) vs non-helical ($h=0$) shift (%)")
+        axs[1].set_title(r"Sensitivity to $\nu=\eta$ vs invariant drag suppression")
+        axs[1].grid(alpha=0.3)
+        ax2 = axs[1].twinx()
+        ax2.plot(xs, dTb_diff, "D:", lw=1.8, color="#9467bd", label=r"$T_b(h=1)-T_b(h=0)$ at $z=100$ (K)")
+        ax2.set_ylabel(r"$\Delta T_b(h=1) - \Delta T_b(h=0)$ at $z=100$ (K)", color="#9467bd")
+        ax2.tick_params(axis="y", labelcolor="#9467bd")
+        # Combined legend placed cleanly above the flat drag curve
+        h_a, l_a = axs[1].get_legend_handles_labels()
+        h_b, l_b = ax2.get_legend_handles_labels()
+        axs[1].legend(h_a + h_b, l_a + l_b, fontsize=7.2, loc="lower left", bbox_to_anchor=(0.01, 0.14), framealpha=0.92)
+
+        fig.tight_layout()
+        fig.savefig(os.path.join(out_dir, "fig4_diffusivity_convergence.png"), dpi=160)
+        plt.close(fig)
 
     print("Wrote analysis_summary.json and plots.")
 

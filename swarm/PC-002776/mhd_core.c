@@ -349,14 +349,21 @@ static double compute_rhs(MhdCtx *ctx,
     return vmax;
 }
 
-/* One ETD-RK2 step on u_hat[3], b_hat[3] (interleaved complex double arrays of size nc).
- * gamma_avg = average linear drag (alpha_tilde + H_tilde/2)/H_m over [tau, tau+dt].
- * For exact linear drag decay check, pass gamma_mid if desired. */
-int mhd_step_etdrk2(void *ptr,
-                    fftw_complex_d *ux, fftw_complex_d *uy, fftw_complex_d *uz,
-                    fftw_complex_d *bx, fftw_complex_d *by, fftw_complex_d *bz,
-                    double dt, double gamma_avg, double nu, double eta,
-                    double *vmax_out, double *umax_out, double *bmax_out) {
+static inline double k2_pow(double k2, int hyper_order) {
+    if (hyper_order <= 1) return k2;
+    if (hyper_order == 2) return k2 * k2;
+    if (hyper_order == 3) return k2 * k2 * k2;
+    return pow(k2, (double)hyper_order);
+}
+
+/* One ETD-RK2 step on u_hat[3], b_hat[3] with general hyperdiffusion order p >= 1:
+ *   du/dtau + (gamma_avg + nu k^(2p)) u = P[u x w + j x b]
+ *   db/dtau + eta k^(2p) b              = i k x (u x b). */
+int mhd_step_etdrk2_hyper(void *ptr,
+                          fftw_complex_d *ux, fftw_complex_d *uy, fftw_complex_d *uz,
+                          fftw_complex_d *bx, fftw_complex_d *by, fftw_complex_d *bz,
+                          double dt, double gamma_avg, double nu, double eta, int hyper_order,
+                          double *vmax_out, double *umax_out, double *bmax_out) {
     MhdCtx *ctx = (MhdCtx *)ptr;
     size_t nc = ctx->nc;
     double vmax = compute_rhs(ctx, ux, uy, uz, bx, by, bz, ctx->cnu1, ctx->cnb1, umax_out, bmax_out);
@@ -374,9 +381,9 @@ int mhd_step_etdrk2(void *ptr,
             }
             continue;
         }
-        double k2 = ctx->k2[p];
-        double lu = -(gamma_avg + nu * k2) * dt;
-        double lb = -(eta * k2) * dt;
+        double kp = k2_pow(ctx->k2[p], hyper_order);
+        double lu = -(gamma_avg + nu * kp) * dt;
+        double lb = -(eta * kp) * dt;
         double eu = exp(lu), p1u = dt * phi1(lu);
         double eb = exp(lb), p1b = dt * phi1(lb);
         for (int d = 0; d < 3; d++) {
@@ -400,9 +407,9 @@ int mhd_step_etdrk2(void *ptr,
             }
             continue;
         }
-        double k2 = ctx->k2[p];
-        double lu = -(gamma_avg + nu * k2) * dt;
-        double lb = -(eta * k2) * dt;
+        double kp = k2_pow(ctx->k2[p], hyper_order);
+        double lu = -(gamma_avg + nu * kp) * dt;
+        double lb = -(eta * kp) * dt;
         double p2u = dt * phi2(lu);
         double p2b = dt * phi2(lb);
         for (int d = 0; d < 3; d++) {
@@ -415,19 +422,28 @@ int mhd_step_etdrk2(void *ptr,
     return 0;
 }
 
-/* Diagnostics: returns scalars and shell-binned spectra (bins k=0..N//2).
- * out_scal[0..9]: E_K, E_B, eps_nu_over_nu (<|w|^2>), eps_eta_over_eta (<|j|^2>),
- *                 H_M (<a.b>), J_dot_B (<j.b>), k_I_B (sum E_B(k)/k), k_I_K (sum E_K(k)/k),
- *                 div_u_max, div_b_max.
- * Note: <a.b> in Coulomb gauge: a_hat = i k x b_hat / k^2, so a_hat . b_hat* = b_hat* . (i k x b_hat) / k^2.
- * Notice <|b|^2> = sum_k wmode |b_hat|^2, so E_B = 0.5 * sum_k wmode |b_hat|^2.
- * Exact identity: d H_M / d tau = -2 eta <j.b>.
- */
-void mhd_diagnostics(void *ptr,
-                     const fftw_complex_d *ux, const fftw_complex_d *uy, const fftw_complex_d *uz,
-                     const fftw_complex_d *bx, const fftw_complex_d *by, const fftw_complex_d *bz,
-                     double *out_scal,
-                     double *spec_EK, double *spec_EB, double *spec_HM, double *spec_JB) {
+/* One ETD-RK2 step on u_hat[3], b_hat[3] (interleaved complex double arrays of size nc).
+ * gamma_avg = average linear drag (alpha_tilde + H_tilde/2)/H_m over [tau, tau+dt].
+ * For exact linear drag decay check, pass gamma_mid if desired. */
+int mhd_step_etdrk2(void *ptr,
+                    fftw_complex_d *ux, fftw_complex_d *uy, fftw_complex_d *uz,
+                    fftw_complex_d *bx, fftw_complex_d *by, fftw_complex_d *bz,
+                    double dt, double gamma_avg, double nu, double eta,
+                    double *vmax_out, double *umax_out, double *bmax_out) {
+    return mhd_step_etdrk2_hyper(ptr, ux, uy, uz, bx, by, bz, dt, gamma_avg, nu, eta, 1,
+                                 vmax_out, umax_out, bmax_out);
+}
+
+/* Diagnostics with general hyperdiffusion order p >= 1:
+ * out_scal[2] = sum w k^(2p) |u_hat|^2 (so eps_nu = nu * out_scal[2])
+ * out_scal[3] = sum w k^(2p) |b_hat|^2 (so eps_eta = eta * out_scal[3])
+ * out_scal[5] = sum w k^(2p-2) Re(j_hat . b_hat*) (so dH_M/dtau = -2 eta * out_scal[5]). */
+void mhd_diagnostics_hyper(void *ptr,
+                           const fftw_complex_d *ux, const fftw_complex_d *uy, const fftw_complex_d *uz,
+                           const fftw_complex_d *bx, const fftw_complex_d *by, const fftw_complex_d *bz,
+                           int hyper_order,
+                           double *out_scal,
+                           double *spec_EK, double *spec_EB, double *spec_HM, double *spec_JB) {
     MhdCtx *ctx = (MhdCtx *)ptr;
     int N = ctx->N, Nz = ctx->Nz;
     int nbins = N / 2 + 1;
@@ -468,19 +484,28 @@ void mhd_diagnostics(void *ptr,
                 double j0r = -(ky*b2i - iz*b1i), j0i = (ky*b2r - iz*b1r);
                 double j1r = -(iz*b0i - kx*b2i), j1i = (iz*b0r - kx*b2r);
                 double j2r = -(kx*b1i - ky*b0i), j2i = (kx*b1r - ky*b0r);
-                double j2 = j0r*j0r + j0i*j0i + j1r*j1r + j1i*j1i + j2r*j2r + j2i*j2i;
                 double jdotb = (j0r*b0r + j0i*b0i + j1r*b1r + j1i*b1i + j2r*b2r + j2i*b2i);
                 double adotb = jdotb / k2; /* exact since a_hat = j_hat / k^2! */
-                double w0r = -(ky*u2i - iz*u1i), w0i = (ky*u2r - iz*u1r);
-                double w1r = -(iz*u0i - kx*u2i), w1i = (iz*u0r - kx*u2r);
-                double w2r = -(kx*u1i - ky*u0i), w2i = (kx*u1r - ky*u0r);
-                double om2 = w0r*w0r + w0i*w0i + w1r*w1r + w1i*w1i + w2r*w2r + w2i*w2i;
 
                 double dEK = 0.5 * w * u2;
                 double dEB = 0.5 * w * b2;
                 EK += dEK; EB += dEB;
-                W2 += w * om2; J2 += w * j2;
-                HM += w * adotb; JB += w * jdotb;
+                if (hyper_order <= 1) {
+                    double j2 = j0r*j0r + j0i*j0i + j1r*j1r + j1i*j1i + j2r*j2r + j2i*j2i;
+                    double w0r = -(ky*u2i - iz*u1i), w0i = (ky*u2r - iz*u1r);
+                    double w1r = -(iz*u0i - kx*u2i), w1i = (iz*u0r - kx*u2r);
+                    double w2r = -(kx*u1i - ky*u0i), w2i = (kx*u1r - ky*u0r);
+                    double om2 = w0r*w0r + w0i*w0i + w1r*w1r + w1i*w1i + w2r*w2r + w2i*w2i;
+                    W2 += w * om2; J2 += w * j2;
+                    JB += w * jdotb;
+                } else {
+                    double kfac = k2_pow(k2, hyper_order - 1); /* k^(2p-2) */
+                    double kp = kfac * k2;                      /* k^(2p) */
+                    W2 += w * kp * u2;
+                    J2 += w * kp * b2;
+                    JB += w * kfac * jdotb;
+                }
+                HM += w * adotb;
                 inv_kB += dEB / k;
                 inv_kK += dEK / k;
             }
@@ -530,6 +555,16 @@ void mhd_diagnostics(void *ptr,
     out_scal[7] = inv_kK;
     out_scal[8] = divu;
     out_scal[9] = divb;
+}
+
+/* Diagnostics: returns scalars and shell-binned spectra (bins k=0..N//2). */
+void mhd_diagnostics(void *ptr,
+                     const fftw_complex_d *ux, const fftw_complex_d *uy, const fftw_complex_d *uz,
+                     const fftw_complex_d *bx, const fftw_complex_d *by, const fftw_complex_d *bz,
+                     double *out_scal,
+                     double *spec_EK, double *spec_EB, double *spec_HM, double *spec_JB) {
+    mhd_diagnostics_hyper(ptr, ux, uy, uz, bx, by, bz, 1, out_scal,
+                          spec_EK, spec_EB, spec_HM, spec_JB);
 }
 
 /* Compute Hosking integral proxy via shell/correlation integral in Coulomb gauge:

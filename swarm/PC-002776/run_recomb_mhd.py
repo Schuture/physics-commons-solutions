@@ -28,6 +28,7 @@ def run_cosmo_sim(
     seed=42,
     nu=2.0e-3,
     eta=2.0e-3,
+    hyper_order=1,
     z_start=3000.0,
     z_end=100.0,
     cfl=0.25,
@@ -75,7 +76,7 @@ def run_cosmo_sim(
     tau = 0.0
 
     # Diagnostics & ledger accumulators (dimensionless super-comoving units)
-    sc_prev, specs0 = solver.diagnostics(ux, uy, uz, bx, by, bz, with_spectra=True)
+    sc_prev, specs0 = solver.diagnostics(ux, uy, uz, bx, by, bz, with_spectra=True, hyper_order=hyper_order)
     EB0 = sc_prev[1]
     HM0 = sc_prev[4]
     kI0 = sc_prev[1] / sc_prev[6] if sc_prev[6] > 0 else kp
@@ -190,7 +191,7 @@ def run_cosmo_sim(
             xe_m = float(np.interp(z_m, zs_std[::-1], xe_std[::-1]))
             gamma_avg = bg.gamma_dim(z_m, xe_m)
 
-        vmax_s, umax_s, bmax_s = solver.step(ux, uy, uz, bx, by, bz, dt, gamma_avg, nu, eta)
+        vmax_s, umax_s, bmax_s = solver.step(ux, uy, uz, bx, by, bz, dt, gamma_avg, nu, eta, hyper_order=hyper_order)
         tau += dt
         z_new = tau_to_z(tau)
         umax_cur, bmax_cur = umax_s, bmax_s
@@ -202,7 +203,7 @@ def run_cosmo_sim(
             want_spec = True
             save_z_rem.pop(0)
 
-        sc_cur, spec_pack = solver.diagnostics(ux, uy, uz, bx, by, bz, with_spectra=want_spec)
+        sc_cur, spec_pack = solver.diagnostics(ux, uy, uz, bx, by, bz, with_spectra=want_spec, hyper_order=hyper_order)
 
         # Accumulate exact trapezoidal energy & helicity ledger
         xHe_old = bg.x_He_saha(z); xHe_new = bg.x_He_saha(z_new)
@@ -266,8 +267,8 @@ def run_cosmo_sim(
     diss_k_peak = {}
     for kname, sp in saved_spectra.items():
         eb_s = np.array(sp["EB"])
-        ks = np.arange(len(eb_s))
-        dk = ks * ks * eb_s
+        ks = np.arange(len(eb_s), dtype=np.float64)
+        dk = (ks ** (2 * hyper_order)) * eb_s
         diss_k_peak[kname] = int(np.argmax(dk))
 
     summary = {
@@ -275,6 +276,7 @@ def run_cosmo_sim(
             "N": N, "L_kpc": L_kpc, "B0_nG": B0_nG, "b_rms0": b_rms0,
             "u0_cm_s": u0, "kp": kp, "alpha_spec": alpha_spec, "spec_type": spec_type,
             "helicity_frac": helicity_frac, "seed": seed, "nu": nu, "eta": eta,
+            "hyper_order": hyper_order,
             "z_start": z_start, "z_end": z_end, "cfl": cfl, "dtau_max": dtau_max,
             "couple_heating": couple_heating,
         },
@@ -330,6 +332,7 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--nu", type=float, default=2e-3)
     ap.add_argument("--eta", type=float, default=2e-3)
+    ap.add_argument("--hyper_order", type=int, default=1)
     ap.add_argument("--z_start", type=float, default=3000.0)
     ap.add_argument("--z_end", type=float, default=100.0)
     ap.add_argument("--cfl", type=float, default=0.25)
@@ -341,6 +344,7 @@ if __name__ == "__main__":
         N=args.N, nthreads=args.threads, L_kpc=args.L_kpc, B0_nG=args.B0_nG,
         kp=args.kp, alpha_spec=args.alpha_spec, spec_type=args.spec_type,
         helicity_frac=args.h, seed=args.seed, nu=args.nu, eta=args.eta,
+        hyper_order=args.hyper_order,
         z_start=args.z_start, z_end=args.z_end, cfl=args.cfl, dtau_max=args.dtau_max,
         couple_heating=(not args.no_couple), out_prefix=args.out,
     )
