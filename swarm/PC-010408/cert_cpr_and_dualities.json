@@ -41,6 +41,10 @@
     "escape_limit_to_N": true
   },
   "nilpotents_and_dualities": {
+    "N12_curve_fourth_to_second_squared_n2": [
+      "1/4",
+      "1/2"
+    ],
     "N12_nilpotent_and_KN_balanced": true,
     "N12_Tr_Tr1_sq": 2,
     "N12_3_P_invariant": 8,
@@ -56,7 +60,8 @@
       "-1/3",
       "2/3",
       "2/3"
-    ]
+    ],
+    "L2_laplacian_all_angles": true
   },
   "theorem1_identities": {
     "even_and_odd_variance_identities_exact": true,
@@ -66,19 +71,29 @@
     "C_tot": 18784,
     "K_5": 196,
     "C_2": 165649792,
-    "C_0_prime": 209159,
-    "C_0_dp": 418318,
-    "R": 836636,
-    "K_V": 99904701,
-    "K_6": 3855,
-    "n_0_V": 99619348567848168490370284158801,
-    "n_0_AB": 19667769152586878019499484774400,
-    "n_0_C": 81543253623723888189046716461210896107110400,
+    "C_1": 9802,
+    "R": 20000,
+    "K_V_squared": 1656497920000,
+    "n_0_V": 2743985358964326400000000,
+    "n_0_AB": 11239645016174789511160528896,
+    "n_0_C": 1003622400000000,
     "n_0": 81543253623723888189046716461210896107110400,
     "n_0_scientific": "8.154e+43"
   },
+  "stationary_cubic": {
+    "n": 4,
+    "independent_coefficients": 58,
+    "cubic_trace_identity": true
+  },
   "involution_4site": {
-    "exact_4site_hermitian_2loc_involution_verified": true
+    "exact_4site_hermitian_2loc_involution_verified": true,
+    "matching_triple_identities": true,
+    "nonstar_example_ZZ": {
+      "01": "1/2",
+      "03": "1/2",
+      "12": "1/2",
+      "23": "-1/2"
+    }
   },
   "commutant_check": {
     "n6_recover_S5_null_dim": 17,

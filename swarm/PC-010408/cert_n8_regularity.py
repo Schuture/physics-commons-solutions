@@ -6,11 +6,11 @@ Exact arithmetic certificates for All-n Regularity (d=2, K=2, n >= 8) of PC-0104
        - rank_{F_q}(K) = 252 = s(8) - 3*8, where K_{k,j} = Tr(H_8^k B_j)
        - gcd(chi_{H_8}, chi'_{H_8}) = 1 in F_q[t] (proves simple spectrum over C)
        - rank_{F_q}(g -> [g, H_8]) = 24 = 3*8 (proves trivial 1-local commutant over C)
-       - rank_{F_q}(M_Z^{(7)}) = 22 = 3*7 + 1 for 7-qubit truncation H_7
-     Bit-exactness of float64 BLAS matmul mod q is proved by N*(q-1)^2 < 2^53
-     and cross-checked against pure arbitrary-precision Python ints.
-  2. Exact mpmath.iv interval-arithmetic certificate (80-digit precision) for the
-     3-qubit base case H_3 verifying all conditions of the inductive invariant P^-(3):
+       - rank_{F_q}(K_Z) = 25 = 3*8 + 1 and, for H_7, 22 = 3*7 + 1
+     All modular matrix products use signed int64 with a proved size bound.
+     Selected entries are also checked with Python arbitrary precision integers.
+  2. Ancillary mpmath.iv computations (80 digits) for H_3, not used in
+     the proof. Bounds below use some nearest-rounded endpoints and are diagnostics:
        - simple spectrum & distinct |E_a - E_b| for all unordered pairs {a, b}
        - <a|A_-|b> != 0 for all a != b (A_- = sum_i (X_i - i Y_i))
        - {1, Re<a|A_-|a>, Im<a|A_-|a>} spans R^3 on every 6-subset of the 8 eigenstates
@@ -20,10 +20,11 @@ Exact arithmetic certificates for All-n Regularity (d=2, K=2, n >= 8) of PC-0104
   3. Floating-point sanity checks (NOT proofs): H_8 SVD gap and inductive H_9 rank 324/324.
 """
 import json
-import time
+from pathlib import Path
 from itertools import combinations
 import numpy as np
 import mpmath as mp
+from scipy.sparse import csr_matrix
 
 
 def is_prime(q: int) -> bool:
@@ -158,16 +159,18 @@ def charpoly_from_power_sums_mod(p_sums, N: int, q: int):
 
 
 def certify_fq(n: int, q: int):
-    t0 = time.time()
     assert is_prime(q) and q % 4 == 1
     N = 1 << n
-    max_sum = N * (q - 1) * (q - 1)
-    assert max_sum < (1 << 53), f"float64 matmul not guaranteed exact: {max_sum}"
+    # Dot products in the power recursion, trace pairings and the
+    # tangent kernel check use at most max(N,s) nonnegative products.
+    s = 3*n + 9*n*(n-1)//2
+    max_sum = max(N, s) * (q - 1)**2
+    assert max_sum < (1 << 63), f"possible signed int64 overflow: {max_sum}"
     imq = sqrt_minus_one_mod(q)
     H = build_H_tiny_mod(n, q, imq)
-    # Check Hermiticity mod q: H[b, a] == conj_mod(H[a, b])
-    # Better: check H_tiny is Hermitian over Z[i] by construction of Pauli basis (each term is real coeff * Hermitian Pauli)!
-    H_f = H.astype(np.float64)
+    # Check the two reductions related by complex conjugation in Z[i].
+    assert np.array_equal(build_H_tiny_mod(n, q, q - imq), H.T)
+    H_sparse = csr_matrix(H)
     idx = np.arange(N, dtype=np.int64)
 
     # Build all s = 3n + 9*C(n,2) 2-local Paulis
@@ -179,28 +182,27 @@ def certify_fq(n: int, q: int):
         for pa in (1, 2, 3):
             for pb in (1, 2, 3):
                 basis.append(pauli_pp_mod(n, {i: pa, j: pb}, q, imq))
-    s = len(basis)
+    assert s == len(basis)
     PR = np.array([pr for pr, _ in basis], dtype=np.int64)
     PH = np.array([ph for _, ph in basis], dtype=np.int64)
     rows_idx = np.broadcast_to(idx[None, :], PR.shape)
 
     # Compute P_k = H^k mod q, power sums Tr(H^k) mod q, and K[k, j] = Tr(H^k B_j) mod q
-    P_k = np.eye(N, dtype=np.float64)
+    P_k = np.eye(N, dtype=np.int64)
     K = np.zeros((N, s), dtype=np.int64)
     p_sums = [N % q]
     P_check = {}
     for k in range(N):
-        vals = P_k[rows_idx, PR].astype(np.int64)
+        vals = P_k[rows_idx, PR]
         K[k] = np.sum((vals * PH) % q, axis=1) % q
-        if k in (1, 2, 3, N - 1):
-            P_check[k] = P_k.astype(np.int64).copy()
-        P_next = P_k @ H_f
-        assert float(np.max(P_next)) < float(1 << 53)
-        P_k = np.mod(P_next, q)
-        if k + 1 <= N:
-            p_sums.append(int(np.sum(np.diag(P_k).astype(np.int64)) % q))
+        if k in (1, 2, 3):
+            P_check[k] = P_k.copy()
+        P_next = H_sparse @ P_k
+        assert P_next.dtype == np.int64 and 0 <= P_next.min() and P_next.max() <= max_sum
+        P_k = P_next % q
+        p_sums.append(int(np.trace(P_k) % q))
 
-    # Pure Python arbitrary-precision int spot check of P_next = P_k @ H mod q for k=1,2,3
+    # Multiply on the right with Python ints for a cross-check of two rows.
     H_py = [[int(H[r, c]) for c in range(N)] for r in range(N)]
     P_py = [[1 if r == c else 0 for c in range(N)] for r in range(N)]
     for step in range(1, 4):
@@ -219,18 +221,12 @@ def certify_fq(n: int, q: int):
     simple_spec = (g == [1])
 
     # Check trivial 1-local commutant: rank_{F_q}(g -> [g, H]) == 3*n
-    # Note: K_comm is (N*N, 3n) — use only the 2-local Pauli projections (since [1-loc, 2-loc] is purely 2-local!)
-    # Even simpler: project [P_a(i), H] onto 2-local basis B_j via Tr(B_j [P_a(i), H]) / N mod q!
-    # Check: Tr(B_j [P_a(i), H]) = Tr((H B_j - B_j H) P_a(i))!
-    # Compute C_mat (s, 3n) where C_mat[j, idx_g] = Tr(B_j [g, H]) mod q;
-    # exact equality holds because [1-loc, 2-loc] lies strictly in span{1-loc, 2-loc} and B_j are orthogonal (Tr(B_j B_l) = N delta_{jl})!
+    # All commutators lie in the span of the traceless 1- and 2-site Paulis.
+    # Their trace pairings with this basis give their coordinates times N.
     g_ops = [pauli_pp_mod(n, {i: pa}, q, imq) for i in range(n) for pa in (1, 2, 3)]
     C_mat = np.zeros((s, 3 * n), dtype=np.int64)
     for col, (gpr, gph) in enumerate(g_ops):
-        # comm = g H - H g mod q
-        # (g H)[a, b] = gph[a] * H[gpr[a], b]  (Wait: B|a>=ph[a]|pr[a]> => B[pr[a], a]=ph[a], and since B is Hermitian Pauli with B^2=I:
-        #  B[a, pr[a]] = conj(ph[a])! Check: Y|0>=i|1> => Y[1,0]=i, Y[0,1]=-i! Here gph[0]=i, so conj(gph[0])=-i, wait:
-        #  (g H)[a, b] = sum_c g[a, c] H[c, b]; since g[pr[c], c] = gph[c] and pr is an involution (pr[pr[a]]=a), c = pr[a], and g[a, pr[a]] = gph[pr[a]]!)
+        # g[pr[c], c] = ph[c] and pr is its own inverse.
         gH = (gph[gpr][:, None] * H[gpr, :]) % q
         Hg = (H[:, gpr] * gph[None, :]) % q
         comm = (gH - Hg) % q
@@ -238,32 +234,26 @@ def certify_fq(n: int, q: int):
         C_mat[:, col] = np.sum((vals * PH) % q, axis=1) % q
     rk_comm = rank_mod_q(C_mat, q)
 
-    # Also verify exact rank of M_Z = {I, 1-local on [n]} for H_tiny (Wait: check n=7 too)
-    # K_Z[k, j] for j in {I} U {1-local} (count 3n+1)
-    pr_I, ph_I = pauli_pp_mod(n, {}, q, imq)
+    # The first column of K_Z is the sequence of power sums.
     vals_I = np.array(p_sums[:N], dtype=np.int64).reshape(N, 1)
     K_Z = np.concatenate([vals_I, K[:, :3 * n]], axis=1)
     rk_Z = rank_mod_q(K_Z, q)
 
-    # Also verify K_C for H_tiny: dim C(H_tiny) == 1 (using exact power sums Tr(H^p A_- H^q [H, C_+]) mod q)?
-    # Note: Re(...) requires complex conjugation over C, whereas over F_q we check full C-linear independence of
-    # (Re part via B_j and B_j^*): specifically, C_+ = C_1 + i C_2 with C_1, C_2 real.
-    # For our proof, we use the mpmath.iv certificate on H_3 for P^-(3) and Zariski-openness for H_8!
-    # Still check Tr(H^p B_j) mod q gives exact 252/252, simple spectrum, trivial 1-local commutant.
-    dt = time.time() - t0
+    assert rk_K == min(N - 1, s - 3 * n)
+    assert rk_comm == 3 * n and rk_Z == 3 * n + 1 and simple_spec
+    assert not np.any((K @ C_mat) % q)  # infinitesimal invariance
     return {
         "n": n, "N": N, "s": s, "q": q, "sqrt_minus_1_mod_q": imq,
-        "rank_K": rk_K, "expected_rank": s - 3 * n,
+        "int64_dot_product_bound": max_sum,
+        "rank_K": rk_K, "expected_rank": min(N - 1, s - 3 * n),
         "simple_spectrum_gcd_eq_1": simple_spec,
         "rank_1loc_commutant_image": rk_comm, "expected_comm_rank": 3 * n,
         "rank_K_Z": rk_Z, "expected_K_Z_rank": 3 * n + 1,
-        "elapsed_s": round(dt, 2),
     }
 
 
 def certify_H3_interval():
-    """Exact mpmath.iv (80-digit interval arithmetic) certificate for P^-(3) on H_3."""
-    t0 = time.time()
+    """Ancillary 80-digit interval diagnostics on H_3, independent of the proof."""
     mp.mp.dps = 80
     mp.iv.dps = 80
     n = 3
@@ -294,23 +284,19 @@ def certify_H3_interval():
             + sum(op2(i, 1, j, 2) for i, j in combinations(range(n), 2))
             + sum(op2(i, 1, j, 1) for i, j in combinations(range(n), 2)))
 
-    # Check Hermiticity in mpmath.iv
+    # Check Hermiticity before conversion.
     for r in range(N):
         for c in range(N):
             assert H_np[r, c] == H_np[c, r].conjugate()
-    # Convert to exact mpmath.mp matrix at 80 digits and diagonalize
+    # Convert integer entries to 80-digit mpmath matrices and diagonalize.
     H_mp = mp.matrix([[mp.mpc(int(round(H_np[r, c].real)), int(round(H_np[r, c].imag)))
                        for c in range(N)] for r in range(N)])
     H_iv = mp.iv.matrix([[mp.iv.mpc(int(round(H_np[r, c].real)), int(round(H_np[r, c].imag)))
                           for c in range(N)] for r in range(N)])
     evals_mp, U_mp = mp.eigh(H_mp)
 
-    # Rigorous Bauer-Fike / residual certification of each eigenpair (lam_a, u_a) in interval arithmetic!
-    # First orthonormalize U_mp tightly in mpmath.mp, then compute residual eps_a = ||H u_a - lam_a u_a||_2
-    # and orthogonality defect delta_U = ||U^H U - I||_F in mpmath.iv!
-    # By exact Weyl/Davis-Kahan: if all gaps between lam_a exceed 2*eps_max and ||U^H U - I||_2 < 1/4,
-    # then true eigenpair (lam_a*, u_a*) satisfies |lam_a* - lam_a| <= eps_a / (1 - d_U)
-    # and ||u_a* - u_a||_2 <= 2 * eps_a / gap_a!
+    # Ancillary residual and orthogonality computation. No result for H_3
+    # is used to certify any of the finite-field or analytic claims.
     U_iv = mp.iv.matrix([[mp.iv.mpc(mp.iv.mpf(U_mp[r, c].real), mp.iv.mpf(U_mp[r, c].imag))
                           for c in range(N)] for r in range(N)])
     lam_iv = [mp.iv.mpf(evals_mp[a].real) for a in range(N)]
@@ -345,7 +331,7 @@ def certify_H3_interval():
     min_ev_gap = min(abs(lam_hi[a] - lam_hi[b]) for a in range(N) for b in range(a + 1, N))
     assert min_ev_gap > mp.mpf("0.1")
 
-    # Exact 4-line spectral-theorem certification:
+    # Spectral-theorem estimate motivating the error scale:
     # ||U^H U - I||_2 <= ||U^H U - I||_F <= od < 1/4 => ||u_a|| in [1 - od, 1 + od], so u_hat_a = u_a/||u_a||
     # satisfies ||(H - lam_a I) u_hat_a||_2 <= eps_max / (1 - od) =: eps_tilde.
     # Therefore dist(lam_a, spec(H_3)) <= eps_tilde for each a. Pairwise disjointness of
@@ -472,8 +458,7 @@ def certify_H3_interval():
     assert w_cert is not None, "No nonzero w_{ab}^{(c)} certified"
 
     # Condition 6: P^-(3) — for every a in {0..7}, restricted L_{A_-} (excluding row/col a) has rank 17 = 6*3 - 1
-    # Note: 17 x 17 matrix determinant certified nonzero in mpmath.iv!
-    # Pick pivot rows using fast float64 QR, then certify exact 17 x 17 determinant in mpmath.iv!
+    # Select rows by QR and check the 17 x 17 approximate inverse with intervals.
     ops_np = [op1(i, p) for i in range(n) for p in (1, 2, 3)]
     Cm_iv = [mat_in_eig(O) for O in ops_np]
     Cm_iv = Cm_iv + [[None] * N for _ in range(len(ops_np))]  # store i*O
@@ -536,7 +521,6 @@ def certify_H3_interval():
         "min_phase_det_lower": float(min_ph_det),
         "w_cert_triple_and_interval": w_cert,
         "P_minus_3_max_neumann_frob_err": float(max_neumann_err),
-        "elapsed_s": round(time.time() - t0, 2),
     }
 
 
@@ -575,14 +559,30 @@ def sanity_checks():
 
     def svd_rank(n, H):
         N = 1 << n
-        basis = [op1(n, i, p) for i in range(n) for p in (1, 2, 3)]
-        basis += [op2(n, i, p, j, q) for i, j in combinations(range(n), 2) for p in (1, 2, 3) for q in (1, 2, 3)]
+        # Each Pauli string is a signed permutation. Apply it to the
+        # eigenvectors by row selection, without storing the dense basis.
+        basis = [((i, p),) for i in range(n) for p in (1, 2, 3)]
+        basis += [((i, p), (j, q)) for i, j in combinations(range(n), 2)
+                  for p in (1, 2, 3) for q in (1, 2, 3)]
         s = len(basis)
         ev, V = np.linalg.eigh(H)
         Vc = V.conj()
         M = np.empty((N, s))
-        for j, B in enumerate(basis):
-            M[:, j] = np.sum(Vc * (B @ V), axis=0).real
+        idx = np.arange(N, dtype=np.int64)
+        for col, ops in enumerate(basis):
+            perm = idx.copy()
+            phase = np.ones(N, dtype=complex)
+            for i, axis in ops:
+                bit = 1 << (n-1-i)
+                if axis in (1, 2):
+                    perm ^= bit
+                if axis in (2, 3):
+                    phase *= np.where(idx & bit, -1, 1)
+                if axis == 2:
+                    phase *= 1j
+            # (B V)[perm[z],:] = phase[z] V[z,:].
+            BV = phase[perm, None]*V[perm, :]
+            M[:, col] = np.sum(Vc * BV, axis=0).real
         sv = np.linalg.svd(M, compute_uv=False)
         exp = s - 3 * n
         return {
@@ -605,6 +605,8 @@ def sanity_checks():
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError("Run without -O to execute all checks")
     out = {}
     out["fq_n8_q1"] = certify_fq(8, 1000033)
     print("F_q n=8 q=1000033:", out["fq_n8_q1"])
@@ -616,8 +618,6 @@ def main():
     print("mpmath.iv H_3 P^-(3):", out["iv_H3"])
     out["float_sanity"] = sanity_checks()
     print("float sanity:", out["float_sanity"])
-    with open("submission/PC-010408/cert_n8_regularity.json", "w") as f:
-        json.dump(out, f, indent=2)
     # Hard assertions
     assert out["fq_n8_q1"]["rank_K"] == 252
     assert out["fq_n8_q1"]["simple_spectrum_gcd_eq_1"] is True
@@ -626,7 +626,8 @@ def main():
     assert out["fq_n8_q2"]["simple_spectrum_gcd_eq_1"] is True
     assert out["fq_n8_q2"]["rank_1loc_commutant_image"] == 24
     assert out["fq_n7_q1"]["rank_K_Z"] == 22
-    print("ALL EXACT REGULARITY CERTIFICATES PASSED.")
+    Path(__file__).with_suffix(".json").write_text(json.dumps(out, indent=2) + "\n")
+    print("Exact finite-field checks passed.")
 
 
 if __name__ == "__main__":

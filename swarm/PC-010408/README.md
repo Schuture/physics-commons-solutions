@@ -1,7 +1,31 @@
-# PC-10408: Qubit 2-local Hamiltonians: generic regularity and finitely many isospectral orbits for n ≥ 8, plus one unique instance at large n
+# PC-010408 · Qubit 2-local Hamiltonians
 
-For d=2, K=2 and every n ≥ 8, on a full-Lebesgue-measure set of traceless 2-local Hermitian H, H is a regular point of the spectral map with simple spectrum, and its Hermitian 2-local isospectral set consists of at most C_n orbits of SU(2)^n (C_n finite, not computed); the n=8 base case uses exact finite-field computer certificates. For every n ≥ n_0 ≈ 8.154×10^43 and suitably hierarchical parameters M ≫ α ≫ β_{n−1} ≫ … ≫ β_3 > 0, β_0 > 0, H = M(S_z²−nI) + α(S_n²−3nI) + β_0 S_z + Σ_{k=3}^{n−1} β_k(S_k²−3kI), with S_k the total Pauli vector of the first k sites, has no Hermitian 2-local isospectral partner outside its orbit under local unitaries, site permutations and transpose.
+**Partial result.** For every $n\ge8$ the spectral map is generically regular and the Hermitian isospectral fiber has finitely many local-unitary orbits for almost every input. The bound $C_n$ is not computed. For $n\ge n_0=81543253623723888189046716461210896107110400$, Theorem 1 also gives a special instance with one Hermitian equivalence class at finite hierarchical parameters. Generic uniqueness is still open.
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10408
+With Pauli spin sums $S_k=\sum_{i=1}^k\sigma_i$, $S_z=\sum_{i=1}^n Z_i$, take
+$$
+H_{\rm GT}=M(S_z^2-nI)+\alpha(S_n^2-3nI)+\beta_0 S_z+
+\sum_{k=3}^{n-1}\beta_k(S_k^2-3kI).
+$$
+Fix $\beta_0,\beta_3>0$. Choose $\beta_4,\ldots,\beta_{n-1},\alpha,M$ successively, each sufficiently large given the preceding choices. The proof supplies existence of finite thresholds, without a numerical recipe for them. Equivalence allows local unitaries, site permutations and product-basis transposition. This instance has a continuous stabilizer and repeated eigenvalues. It does not establish uniqueness against complex partners or on a set of positive measure.
 
-Limits: The uniquely determined H is not a regular point with trivial stabilizer (it has a U(1) × S_3 × transpose stabilizer and degeneracies), so it gives no open neighbourhood of uniqueness and does not imply generic uniqueness; n_0 is unoptimized. The text also reports a gap in the published proof of Cotler-Penington-Ranard Theorem 2 (the map used is only rational because semistable nilpotents exist), with an explicit 3×3 counterexample to the associated one-unique-point inference, and gives further all-d star-structure and exact duality results.
+## Guide
+
+- [solution.md](solution.md) contains the proofs. For the finite-parameter argument, see the cluster trace estimate (1), Step 2, Step 4 including (11)–(14), and Steps 5b–5c including (15)–(16).
+- [result.json](result.json) records the claim and limitations. [issue.md](issue.md) gives the revised issue text, and [RESPONSE.md](RESPONSE.md) addresses review item 1.
+- [cert_finite_scales.py](cert_finite_scales.py) checks the rational identities symbolically and tests their coefficients using exact matrices at small sizes. The small-size checks do not establish the uniqueness theorem on their own.
+- [cert_n8_regularity.py](cert_n8_regularity.py) verifies the two finite-field certificates used by Theorem 2. Its extra interval and floating-point diagnostics are supplementary.
+- [cert_cpr_and_dualities.py](cert_cpr_and_dualities.py) verifies the size inequalities and algebraic examples and includes separate numerical checks.
+
+## Reproduction
+
+From this folder use Python 3 with NumPy, SciPy, SymPy and mpmath. The tested versions are in [requirements.txt](requirements.txt). With these dependencies installed, run
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python3 cert_finite_scales.py
+python3 cert_n8_regularity.py
+python3 cert_cpr_and_dualities.py
+```
+
+Run without optimization so that assertions execute. Each script writes the corresponding JSON beside the script. Exact rational outputs are strings where needed. The final digits of floating-point diagnostics may depend on the numerical libraries.

@@ -1,0 +1,138 @@
+{
+  "identities": {
+    "trace_tail_bound": 14,
+    "step2_three_weights": [
+      "(m**2 + n)/(4*n*(m - 1)*(m + 1))",
+      "-(m - n)*(m + n)*(m**2 + n - 2)/(4*n*(m - 1)*(m + 1)*(n - 2)*(n - 1))",
+      "(m**2 + n - 2)/(4*(m - 2)*(m + 2)*(n - 1))"
+    ],
+    "step2_pole_tests": [
+      "(n + 1)/(4*n)",
+      "(n - 1)*(n + 1)/(4*n*(n - 2))",
+      "3*(n + 2)/(4*(n - 1))"
+    ],
+    "step4_casimir_recurrence": true,
+    "step4_two_down_h_w": [
+      "8/((n - 2)*(n - 1))",
+      "64/(n*(n - 2)**2)"
+    ],
+    "step4_positive_h_w": [
+      "8/(n**2*(n - 2)**2)",
+      "16/(n*(n - 2)**3)"
+    ],
+    "step5b_top_minus_mid": "2*(k - 3)/(k*(k - 2)**2*(k - 1))"
+  },
+  "step2": {
+    "n8_standard_slice_sizes": {
+      "0": 70,
+      "4": 56,
+      "6": 16,
+      "8": 2
+    },
+    "n8_dual_slice_sizes": {
+      "0": 70,
+      "4": 56,
+      "6": 16,
+      "8": 2
+    },
+    "n9_standard_slice_sizes": {
+      "3": 168,
+      "5": 72,
+      "7": 18,
+      "9": 2
+    },
+    "n9_dual_slice_sizes": {
+      "3": 168,
+      "5": 72,
+      "7": 18,
+      "9": 2
+    },
+    "n11_standard_slice_sizes": {
+      "3": 660,
+      "5": 330,
+      "7": 110,
+      "9": 22
+    },
+    "n11_dual_slice_sizes": {
+      "3": 660,
+      "5": 330,
+      "7": 110,
+      "9": 22
+    }
+  },
+  "step4": {
+    "8": {
+      "signed_weights": [
+        6,
+        4,
+        2
+      ],
+      "h_w_d_dimensions": [
+        7,
+        21,
+        27
+      ],
+      "hollow_rank": 27,
+      "step4_positive_h_w": [
+        "1/288",
+        "1/108"
+      ]
+    },
+    "9": {
+      "signed_weights": [
+        7,
+        5,
+        3
+      ],
+      "h_w_d_dimensions": [
+        8,
+        28,
+        35
+      ],
+      "hollow_rank": 35,
+      "step4_positive_h_w": [
+        "8/3969",
+        "16/3087"
+      ]
+    },
+    "11": {
+      "signed_weights": [
+        9,
+        7,
+        5
+      ],
+      "h_w_d_dimensions": [
+        10,
+        45,
+        54
+      ],
+      "hollow_rank": 54,
+      "step4_positive_h_w": [
+        "8/9801",
+        "16/8019"
+      ]
+    }
+  },
+  "step5b": {
+    "4": {
+      "top": "-1/32",
+      "next": "-7/96",
+      "difference": "1/24"
+    },
+    "5": {
+      "top": "-1/50",
+      "next": "-19/450",
+      "difference": "1/45"
+    },
+    "6": {
+      "top": "-1/72",
+      "next": "-19/720",
+      "difference": "1/80"
+    },
+    "7": {
+      "top": "-1/98",
+      "next": "-131/7350",
+      "difference": "4/525"
+    }
+  }
+}

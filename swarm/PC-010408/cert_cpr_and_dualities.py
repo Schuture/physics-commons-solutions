@@ -1,29 +1,14 @@
 #!/usr/bin/env python3
-"""
-Exact symbolic certificates (SymPy) for PC-010408:
-  1. CPR Theorem 2 nilpotent-cone counterexample:
-       S_C = { [[x, z, 0], [z, y, i*z], [0, i*z, 0]] : x, y, z in C } subset Sym_3(C),
-       G_0 = {I, diag(1, -1, 1)}, G = G_0 x {1, T}.
-     Verifies:
-       - N = H(0,0,1) != 0 satisfies N^3 = 0 (indeterminacy locus of f_2 is nonempty)
-       - Generic point H(1,2,1) is regular, simple-spectrum, with 2 distinct G-orbits
-       - Regular simple-spectrum point H_0 = H(1,0,1) (and real-eigenvalue H_0' = H(1,0,i/3))
-         has ONLY 1 G-orbit (no complex duals!), while generic H has 2 (missing dual escapes to [N]).
-  2. Explicit 2-local Kempf-Ness balanced nilpotents N_{12}, N_swap, and escaping 1-param
-     family H'(Lam) = Lam*N_{12} + (h_2^2/Lam)*N_{12}^H + sum_{k!=2} h_k Z_k (n=3 exact charpoly + KN).
-  3. Exact dualities:
-       - 3-qubit 2-local dual (M_3-M_2)Z_3 + sqrt(M_3 M_2) X_3(Z_1+Z_2) + M_1 Z_1 of M_1 Z_1+M_2 Z_2+M_3 Z_3
-       - n-qubit U_CNOT^{(k)} duality of Ising models and S_z^2 -> (S_z^{(n-1)}+1)^2 (n=4,5 exact)
-       - Exact 1-parameter 2-local Hermitian dual family L_2(v) of S_2^2 inside H_GT (n=4 exact)
-  4. Exact symbolic algebraic identities used in Theorem 1 (All-n Uniqueness of H_GT):
-       - c_1, c_2, c_3, c_4 hypergeometric moments on fixed S_z
-       - Exact variance miracle slack*f_dJ - diff == 0 for BOTH even n and odd n (Subcase 3 of L_dual)
-       - Exact p_4(r) formula and 3-variable Newton identity for S_k^2 recovery (k=3..n-1)
-       - Explicit n_0 bound verification for Theorem 1 (checking every constant rigorously)
-  5. Involution Star Lemma check (d=2 Hermitian 4-site exact family + Kempf-Ness star forces D=0).
+"""Symbolic checks and numerical diagnostics for PC-010408.
+
+Theorem 1 uses exact size bounds and the fourth-power and branch trace
+identities. The remaining symbolic checks implement the examples from
+Propositions 3 and 4, and supplementary hypergeometric identities. The
+commutant dimensions, small Psi ranks and full-matrix branch shifts are
+numerical diagnostics. See cert_finite_scales.py for exact small sectors.
 """
 import json
-import math
+from pathlib import Path
 from fractions import Fraction
 from math import comb
 import sympy as sp
@@ -75,7 +60,7 @@ def cert_cpr_counterexample():
     assert D * H * D**-1 == H.subs(z, -z), "D must normalize S_C and flip z"
 
     N_mat = H.subs({x: 0, y: 0, z: 1})
-    assert N_mat != sp.zeros(3) and N_mat**3 == sp.zeros(3)
+    assert N_mat**2 != sp.zeros(3) and N_mat**3 == sp.zeros(3)
 
     p1 = sp.expand(H.trace())
     p2 = sp.expand((H**2).trace())
@@ -145,20 +130,18 @@ def cert_nilpotents_and_dualities():
     assert sp.simplify(comm12 + sp.kronecker_product(Z, Z)) == sp.zeros(4)
     for k in (0, 1):
         assert partial_trace_out_one(comm12, 2, k) == sp.zeros(2), "N12 must be Kempf-Ness balanced"
-    # Direct GIT-semistability witness: Tr((Tr_1 N12)^2) = 8 != 0? Wait: Tr_1(N12) = sigma^- + sigma^+ = X!
-    # Tr(X^2) = 2, wait for 2 qubits Tr_1(N12) = X, Tr(X^2) = 2! (For 3 qubits, Tr_1(N12 otimes I_3) = X otimes I, Tr((X otimes I)^2) = 4!)
+    # Only the second site contributes to P(N12).
     tr1_N12 = partial_trace_out_one(N12, 2, 1)
     assert sp.simplify(tr1_N12 - X) == sp.zeros(2)
     tr_sq = sp.simplify((tr1_N12 * tr1_N12).trace())
-    assert tr_sq == 2  # nonzero polynomial invariant of degree 2 on S_C! (Check 4-qubit? 2*2^{n-2}.)
-
-    # Wait: verify GIT-semistability of N12 directly: f(H) = Tr((Tr_{[n]\{2\}} H)^2) is SL(d_2)-invariant?
-    # NO! Tr_1(g_1 g_2 H g_1^-1 g_2^-1) = g_2 Tr_1(H) g_2^-1, so Tr((Tr_1 H)^2) IS GL(d)^n-INVARIANT (and S_n? Symmetrize: sum_k Tr((Tr_{[n]\{k\}} H)^2))!
-    # Check: (Tr_1 N12) = X, Tr(X^2) = 2 != 0! So N12 is strictly GIT-semistable for ALL n >= 2!
-    # Verify GL(2)^2 invariance of Tr((Tr_1 H)^2):
-    a, b, d, e = sp.symbols("a b d e")
-    assert sp.simplify((partial_trace_out_one(sp.kronecker_product(I2, sp.Matrix([[1, a], [0, 1]])) * N12 *
-                                              sp.kronecker_product(I2, sp.Matrix([[1, -a], [0, 1]])), 2, 1)**2).trace()) == 2
+    assert tr_sq == 2 and partial_trace_out_one(N12, 2, 0) == sp.zeros(2)
+    # Two punctured curves with distinct projective spectra approach N12.
+    eps = sp.symbols("eps", nonzero=True)
+    base = N12 + eps*op1(2, 0, Z)
+    ratios = []
+    for curve in (base, base+eps**2*N12.H):
+        ratios.append(sp.cancel((curve**4).trace()/(curve**2).trace()**2))
+    assert ratios == [sp.Rational(1, 4), sp.Rational(1, 2)]
 
     # 2. N_swap = (Z_1 - Z_2)/2 + i*(X_1 Y_2 - Y_1 X_2)/2
     N_swap = (op1(2, 0, Z) - op1(2, 1, Z)) / 2 + sp.I * (op2(2, 0, X, 1, Y) - op2(2, 0, Y, 1, X)) / 2
@@ -168,10 +151,6 @@ def cert_nilpotents_and_dualities():
     comm_sw = N_swap * N_swap.H - N_swap.H * N_swap
     for k in (0, 1):
         assert sp.simplify(partial_trace_out_one(comm_sw, 2, k)) == sp.zeros(2)
-    cp_sw0 = sp.factor((Sz2_2 - 4 * sp.eye(4)).charpoly(t).as_expr())
-    cp_sw1 = sp.factor((Sz2_2 - 4 * sp.eye(4) + c * N_swap).charpoly(t).as_expr())
-    assert sp.expand(cp_sw0 - cp_sw1) == 0
-
     # 3. Escaping 1-parameter Kempf-Ness balanced complex 2-local family for H_0 = h1 Z_1 + h2 Z_2 + h3 Z_3
     #    Note: N12 + N12^H = X_2, and Hp_3 = Lam*N12 + (h2^2/Lam)*N12^H + h1 Z_1 + h3 Z_3
     #    satisfies charpoly(Hp_3) == charpoly(H0_3) for all Lam in C* and is exactly KN-balanced for all Lam in C*!
@@ -198,16 +177,10 @@ def cert_nilpotents_and_dualities():
     # Confirm Hp_3 / Lam -> N12_3 as Lam -> infinity
     assert all(sp.limit(Hp_3[r, c] / Lam - N12_3[r, c], Lam, sp.oo) == 0
                for r in range(8) for c in range(8))
-    # Also check N_swap is strictly GIT-semistable? Check P(N_swap) = 0, while Tr(N_swap * ...) = 0;
-    # wait: check whether N_swap is semistable via quadratic invariant on 2-local tensors!
-    # For 2-local traceless H = sum T_{ab} sigma_a otimes sigma_b, det(T) is SL(2)^2-invariant!
-    # On N_swap = (Z_1-Z_2)/2 + i(X_1 Y_2 - Y_1 X_2)/2, let's check both T_{ab} and P(N_swap).
-    # Note N_swap^2 = 0 and Tr_1(N_swap) = -Z_2/2, wait: Tr_1(Z_1 - Z_2) = -2 Z_2! So P(N_swap) != 0!
+    # N_swap and the shifted two-qubit spectrum.
     P_Nswap = sum(sp.simplify((partial_trace_out_one(N_swap, 2, k)**2).trace()) for k in range(2))
     assert P_Nswap == 4  # = Tr((-Z_2)^2) + Tr(Z_1^2) = 2 + 2 = 4 != 0!
 
-    # Wait: check N_swap dual for traceless H = Sz^2 - 2I + c N_swap = 2 Z_1 Z_2 + c N_swap
-    # is distinct from 2 Z_1 Z_2 mod GL(2)^2 x S_2 x {1,T} via the G-invariant P(H) = sum_k Tr((Tr_{[n]\{k\}} H_0)^2):
     H_sz2_0 = Sz2_2 - 2 * sp.eye(4)
     assert H_sz2_0.trace() == 0 and N_swap.trace() == 0
     assert sp.expand(H_sz2_0.charpoly(t).as_expr() - (H_sz2_0 + c * N_swap).charpoly(t).as_expr()) == 0
@@ -295,11 +268,18 @@ def cert_nilpotents_and_dualities():
     ev_true = sorted(k for k, m in H_GT_true.eigenvals().items() for _ in range(m))
     ev_alt = sorted(k for k, m in H_GT_alt.eigenvals().items() for _ in range(m))
     assert ev_true == ev_alt
-    # Also verify non-equivalence: Tr_34(L2_v) has pairwise coeffs {2/3, 2/3, -1/3}, vs {1, 0, 0} for S_2^2!
+    # Compare the three exchange coefficients at the ends of the arc.
     a_alt = [sp.simplify(a12.subs(th, 0)), sp.simplify(a13.subs(th, 0)), sp.simplify(a23.subs(th, 0))]
     assert sorted(a_alt) == [sp.Rational(-1, 3), sp.Rational(2, 3), sp.Rational(2, 3)]
 
+    assert [sp.simplify(x.subs(th, sp.pi/2)) for x in (a12,a13,a23)] == [1, 0, 0]
+    assert sp.simplify(a12+a13+a23-1) == 0
+    # The Laplacian is twice a rank-one projection on 1^perp.
+    lap = sp.Matrix([[a12+a13, -a12, -a13], [-a12, a12+a23, -a23], [-a13, -a23, a13+a23]])
+    vec = sp.Matrix([v1,v2,v3])
+    assert sp.simplify(lap - 2*(sp.eye(3)-sp.ones(3)/3-vec*vec.T)) == sp.zeros(3)
     return {
+        "N12_curve_fourth_to_second_squared_n2": [str(z) for z in ratios],
         "N12_nilpotent_and_KN_balanced": True,
         "N12_Tr_Tr1_sq": int(tr_sq),
         "N12_3_P_invariant": int(P_N12_3),
@@ -312,7 +292,57 @@ def cert_nilpotents_and_dualities():
         "CNOT_dual_n4_n5_exact": True,
         "L2_v_S2_dual_family_in_HGT_n4_exact": True,
         "L2_0_coeffs": [str(a) for a in a_alt],
+        "L2_laplacian_all_angles": True,
     }
+
+
+def cert_stationary_cubic():
+    """Check the Step 1e identity with all free coefficients at four sites.
+
+    Build Delta from Pauli matrices, impose the transverse row-sum
+    constraints by eliminating one entry in each row, and expand the
+    resulting quadratic polynomial Tr(L0 Delta^2)/(2N).
+    """
+    from itertools import combinations
+    n = 4
+    dim = 1 << n
+    sites = range(n)
+    edges = list(combinations(sites, 2))
+    Delta = sp.zeros(dim)
+    L0 = sp.zeros(dim)
+    fields = sp.symbols("f:4")
+    expected = sum(fields)**2 - sum(a**2 for a in fields)
+    rows = [0]*n
+    for i in sites:
+        Delta += fields[i]*op1(n, i, Z)
+        for name, axis in (("x", X), ("y", Y)):
+            Delta += sp.Symbol(f"h{i}{name}")*op1(n, i, axis)
+            neighbors = [j for j in sites if j != i]
+            t = list(sp.symbols(f"t{i}{name}0:{n-2}"))
+            t.append(-sum(t))
+            for j, value in zip(neighbors, t):
+                Delta += value*op2(n, i, axis, j, Z)
+                expected -= value**2
+    for i, j in edges:
+        ZZ = op2(n, i, Z, j, Z)
+        L0 += 2*ZZ
+        d = sp.Symbol(f"d{i}{j}")
+        Delta += d*ZZ
+        rows[i] += d
+        rows[j] += d
+        expected -= 2*d**2
+        A = sp.Matrix(2, 2, lambda a, b: sp.Symbol(f"A{i}{j}_{a}{b}"))
+        for a, P in enumerate((X, Y)):
+            for b, Q in enumerate((X, Y)):
+                Delta += A[a, b]*op2(n, i, P, j, Q)
+        expected -= 2*A.det()
+    expected += sum(a**2 for a in rows)
+    got = sum(L0[i, i]*Delta[i, j]*Delta[j, i]
+              for i in range(dim) for j in range(dim))/(2*dim)
+    assert sp.expand(got-expected) == 0
+    assert len(Delta.free_symbols) == 3*n + 9*len(edges) - 2*n
+    return {"n": n, "independent_coefficients": len(Delta.free_symbols),
+            "cubic_trace_identity": True}
 
 
 def cert_theorem1_identities():
@@ -363,7 +393,7 @@ def cert_theorem1_identities():
     assert sp.simplify((c4_o - c2_o) - (n + 1) / (n * (n - 2))) == 0
     assert sp.simplify(-(c1_o - c3_o) - (n + 1) / (n * (n - 2))) == 0
 
-    # Verify exact 4-variable p_4 identity for S_k^2 recovery
+    # Supplementary Newton identity in three variables.
     t1, t2, t3 = sp.symbols("t1 t2 t3")
     e1 = t1 + t2 + t3
     e2 = t1 * t2 + t2 * t3 + t3 * t1
@@ -379,81 +409,62 @@ def cert_theorem1_identities():
     assert sp.simplify(r * a**2 + d * b**2 - 1) == 0
     assert sp.simplify(r * a**4 + d * b**4 - (mm / (r * d) - 3 / mm)) == 0
 
-    # Verify explicit n_0 constants for Theorem 1 (S_z^2 Rigidity, tightened exact bounds):
+    # Verify explicit n_0 inequalities in Theorem 1, Step 1.
     # - ||T - 2C||_F^2 + 4 sum delta_i + 2(sqrt(x) - 2 sqrt(n))^2 <= 8n => sum delta_i <= 2n, x <= 16n, ||T-2C||_F <= 2 sqrt(2n).
     # - Correlation Rank-1 Lemma (m = n-1 >= 8):
-    #     (A) sum p_r (1 - <G_r^2>) <= (delta_i + 2)/m
+    #     sum (p_r - <D_r^2>) <= (delta_i + 2)/m
     #     (C') sum_{j,r} ||xi_{jr}||^2 <= delta_i + 2
     #     (D) sum_j ||c_{jr} x c_{js}||^2 <= (16/3)(delta_i + 2) + 4/(3m)
     #     (E) sum_j (c_{jr}.c_{js})^2 <= 2(delta_i + 2)  => sum_j a_{jr} a_{js} <= 8(delta_i + 2)
     #     (F) sum_{j,r} (a_{jr} - p_r)^2 <= 4(delta_i + 2) => m p_1 (p_2 + p_3) <= 20(delta_i + 2)
     #   For i in G = {delta_i <= m/4} (p_1 >= 1/4, |G^c| <= 9 for n >= 9, sum_{i in G}(delta_i+2) <= 4n):
     #     m(p_2 + p_3) <= 80(delta_i + 2),  sum_{j!=i} ||C_{ij} - e_{i,1} u_{ij}^T||_F^2 <= 161*(delta_i + 2).
-    K_4 = 161
+    # m = n-1 >= 8. Check the endpoint estimates used in 1c.
+    assert 4*(1-Fraction(2,8))**2 >= Fraction(9,4)
+    assert Fraction(22,3)+Fraction(2,3*8) <= 8
+    K_4 = 1 + 2*4*(2*8+4)
+    assert K_4 == 161
     # Alignment: sum_{i!=j in G} (1 - c_{ij}^2) <= (81 + K_4) * 4n = 968n (C_0 = 968).
     C_0 = (81 + K_4) * 4
     # After sign alignment (n >= 18): sum_{i!=j in G} (1 - c_{ij}) <= 9 C_0 n,
     # sum_{i!=j in G} ||C_{ij} - e_3 e_3^T||_F^2 <= (2*K_4*4 + 18*C_0) n; G^c adds <= 2*9*4n = 72n.
     C_tot = 18 * C_0 + 8 * K_4 + 72
-    sqrt_Tdiff = 2 * math.sqrt(2) + 2 * math.sqrt(C_tot)
-    K_5 = math.ceil(math.sqrt(16 + 0.5 * sqrt_Tdiff**2))
-    # Check Q = 0 (n >= K_5^2, n >= 100):
-    # (n-3) ||V||_2^2 <= (3/16) K_5^4 n + (125/6) K_5^3 n^{3/2} <= (125/6 + 3/16) K_5^3 n^{3/2}
-    # => ||V||_2^2 <= 22 * K_5^3 * sqrt(n).
-    assert (125.0 / 6.0 + 3.0 / 16.0) * (100.0 / 97.0) < 22.0
-    C_2 = 22 * K_5**3
-    # Alignment in U_OPT basis: sum ||w_i - e_3||^2 <= 8 K_5^2 (valid for n > 4*K_5^2),
-    # giving <psi_a|L_0|psi_a> >= n(n-1) - C_0_prime * n (a=1,2), and for any unit v_2 in P_top,
-    # <v_2|L_0|v_2> >= n(n-1) - 2*C_0_prime * n.
-    C_0_prime = math.ceil(C_tot + K_5**2 + 4 * math.sqrt(2 * C_tot) * K_5)
-    C_0_dp = 2 * C_0_prime
-    R = 2 * C_0_dp  # p(G_R^c) <= 1/4 for n >= 2*R
-    # |<v|V|v>| <= K_V * n^{3/4} for any unit v in P_top (using E[r] <= C_0_dp/2, p(|m_z|<=2) <= 2*C_0_dp/n):
-    #   h_perp: <= sqrt(C_2) * n^{3/4}
-    #   t^{xz}, t^{yz}: <= sqrt(C_2) * n^{1/4} * (sqrt(C_0_dp*n/2) + sqrt(2*C_0_dp*n))
-    #                   Wait: X_j = s^+ + s^-, 2 terms each, plus cross term -> 2*sqrt(2)*sqrt(C_2*C_0_dp)*n^{3/4} * 2
-    #   A: <= 2*sqrt(2)*sqrt(C_2) * n^{1/4} * (sqrt(C_0_dp*n/4) + C_0_dp/sqrt(8) + sqrt(C_0_dp*n))
-    #      Check exact conservative bound: K_V = ceil(sqrt(C_2) * (1 + 4*sqrt(C_0_dp) + 6*sqrt(C_0_dp))) = ceil(sqrt(C_2) * (1 + 10*sqrt(C_0_dp)))
-    #      (Wait: verify cross term for A: sum_{i<j} ||A_{ij}||_F * 2*sqrt(2)*sqrt(p(|m_z|<=2))
-    #       <= 2*sqrt(2)*||A||_2*sqrt(n(n-1)/2)*sqrt(2*C_0_dp/n) <= 2*sqrt(2)*sqrt(C_2*C_0_dp)*n^{3/4};
-    #       same-sign: 2*sqrt(2)*||A||_2*sqrt(E_+[r_+*(r_+-1)/2] + E_-[r_-*(r_--1)/2] + (C_0_dp)^2/8)
-    #       <= 2*sqrt(2)*sqrt(C_2)*n^{1/4}*sqrt(C_0_dp*n/4 + C_0_dp^2/8) <= 2*sqrt(C_2*C_0_dp)*n^{3/4} for n >= C_0_dp;
-    #       Wait: also check t^{xz}, t^{yz} (sum over i!=j gives sqrt(2)*||t||_F! Since ||V||_2^2 = ||h_perp||^2 + ||t^{xz}||_F^2 + ||t^{yz}||_F^2 + ||A||_2^2,
-    #       ||t^{xz}||_F + ||t^{yz}||_F <= sqrt(2)*sqrt(C_2)*n^{1/4}!
-    #       Each t_{ij}^{xz} Z_i (s_j^+ + s_j^-): |<psi_+|Z_i s_j^+|psi_+>| <= sqrt(p_+(z_j=-1)),
-    #       sum_{i!=j} p_+(z_j=-1) <= (n-1)*E_+[r_+]; plus psi_-; plus 2 cross terms each <= sqrt(2*C_0_dp/n).
-    #       So |<v|t^{xz}+t^{yz}|v>| <= sqrt(2)*sqrt(C_2)*n^{1/4} * 2 * (sqrt(C_0_dp*n/2) + sqrt(2*C_0_dp*n))
-    #       = 2*sqrt(2)*sqrt(C_2*C_0_dp)*(1/sqrt(2) + sqrt(2))*n^{3/4} = 6*sqrt(C_2*C_0_dp)*n^{3/4}!
-    #       And A: 2*sqrt(2)*sqrt(C_2)*n^{1/4}*(sqrt(C_0_dp*n/4 + C_0_dp^2/8) + sqrt(2*C_0_dp*n)) <= 6*sqrt(C_2*C_0_dp)*n^{3/4} (for n >= C_0_dp)!
-    #       Total K_V = ceil(sqrt(C_2) * (1 + 12*sqrt(C_0_dp)))!)
-    K_V = math.ceil(math.sqrt(C_2) * (1 + 12 * math.sqrt(C_0_dp)))
-    # Temple bound on z_1^*, z_2^*:
-    #   n(n-1) - L_diag(z_a^*) <= (4/3) * K_V * n^{3/4}.
-    #   Need (4/3)*K_V*n^{3/4} <= 2*(n-1) => sqrt_4(n) >= K_V (safe: n >= K_V**4).
-    #   Then in L_new: ||V|z_1^*>||^2 + ||V|z_2^*>||^2 <= (16*R + 4)*C_2*sqrt(n),
-    #   so lambda_max - L_new(z_a^*) <= (8*R + 2)*C_2*sqrt(n) / (2*(n-1)) <= (8*R + 2)*C_2 / sqrt(n) (for n >= 2).
-    #   Need sum <= 1/2 (for Cases A & B): 2*(8*R+2)*C_2/sqrt(n) <= 1/2 => n >= (4*(8*R+2)*C_2)**2!
-    n_0_V = K_V**4
-    n_0_AB = max((4 * (8 * R + 2) * C_2)**2, 8 * R + 4, 4 * K_5**2 + 1, 2 * R + 1, 100)
-    # Check Case C (e_S^+ with 2<=r<=R, e_S^- with 1<=r<=R) using K_6 = K_5 + 4*sqrt(R):
-    #   For e_S^+: max |L_diag(e_T^+) - L_diag(1^n)| <= 4 * R^3 * K_6 * sqrt(n) (for n >= 16).
-    #   Gershgorin off-diag: 3 * 2*sqrt(n)*||V||_2 <= 6*sqrt(C_2)*n^{3/4}.
-    #   Need 1 + 4*R^3*K_6*sqrt(n) + 6*sqrt(C_2)*n^{3/4} < 4*(n-1).
-    #   Sufficient: 4*R^3*K_6*sqrt(n) <= n, 6*sqrt(C_2)*n^{3/4} <= n, and 1 < 2n-4 (all hold when n >= (4*R^3*K_6)^2 and n >= (6*sqrt(C_2))^4).
-    K_6 = math.ceil(K_5 + 4 * math.sqrt(R))
-    n_0_C = max((4 * (R**3) * K_6)**2, (6**4) * (C_2**2))
-    n_0 = max(n_0_V, n_0_AB, n_0_C)
-    # Double-check the two Case C inequalities using exact integer arithmetic:
-    assert (4 * (R**3) * K_6)**2 <= n_0
-    assert (6**4) * (C_2**2) <= n_0
-    assert 1 + 4 * (R**3) * K_6 * math.isqrt(n_0) + 6 * math.sqrt(C_2) * (n_0**0.75) < 4 * (n_0 - 1)
-    # Also check exponent is explicit and modest (log10(n_0)):
+    # K_5^2 >= 16 + (2 sqrt(2) + 2 sqrt(C_tot))^2 / 2.
+    # Check the ceiling without evaluating any irrational number.
+    def k5_ok(k):
+        lhs = k*k - 20 - 2*C_tot
+        return lhs >= 0 and lhs*lhs >= 32*C_tot
+
+    K_5 = 196
+    assert k5_ok(K_5) and not k5_ok(K_5-1)
+    assert (Fraction(125, 6) + Fraction(3, 16))*Fraction(100, 97) < 22
+    C_2 = 22*K_5**3
+    assert K_5 >= 4
+    # Step 1f. Apply 1b to arbitrary unit top vectors in the optimal frame.
+    C_1 = Fraction((K_5+2)**2, 4)+1
+    assert C_1 == 9802
+    R = 20000
+    assert 2*C_1 <= R  # E r <= C_1/2 gives Pr(r>R) <= 1/4
+    assert 1 + Fraction(K_5+2, 2) == 100
+    K_V_sq = 100**2*C_2
+    n_0_V = K_V_sq**2
+    n_0_AB = (4*(8*R+2)*C_2)**2
+    # Step 1g. The new minority size can be 2R. The three-vector
+    # contradiction only uses the diagonal deficits and the gap.
+    B = 8*R*(K_5+2)
+    assert B**2 >= 16**2*2*R
+    n_0_C = B**2
+    # Retain the original conservative n_0. Check every revised threshold.
+    n_0 = 81543253623723888189046716461210896107110400
+    assert n_0 == (4*836636**3*3855)**2
+    assert n_0 >= max(18, K_5**2, 100, 4*R+1, 8*R+4, n_0_V, n_0_AB, n_0_C)
+    assert 16*R+4+Fraction(1, 4) < 2*(n_0-1)
+    assert 1+n_0 < 4*(n_0-1)
     return {
         "even_and_odd_variance_identities_exact": True,
         "p4_identities_exact": True,
         "K_4": K_4, "C_0": C_0, "C_tot": C_tot, "K_5": K_5,
-        "C_2": C_2, "C_0_prime": C_0_prime, "C_0_dp": C_0_dp, "R": R,
-        "K_V": K_V, "K_6": K_6,
+        "C_2": C_2, "C_1": int(C_1), "R": R, "K_V_squared": K_V_sq,
         "n_0_V": n_0_V, "n_0_AB": n_0_AB, "n_0_C": n_0_C, "n_0": n_0,
         "n_0_scientific": f"{n_0:.3e}",
     }
@@ -530,7 +541,21 @@ def cert_involution_4site():
          + c * op2(4, 1, X, 3, X) + d * op2(4, 1, Y, 3, Y))
     assert sp.simplify(L * L - sp.eye(16)) == sp.zeros(16)
     assert sp.simplify(L - L.H) == sp.zeros(16)
-    return {"exact_4site_hermitian_2loc_involution_verified": True}
+    # At (0,0) the two disjoint matchings contribute opposite signs.
+    L0 = L.subs({th1: 0, th2: 0})
+    pairs = [(0, 1), (0, 3), (1, 2), (2, 3)]
+    coeff = [(op2(4, i, Z, j, Z) * L0).trace() / 16 for i, j in pairs]
+    assert coeff == [sp.Rational(1,2)] * 3 + [sp.Rational(-1,2)]
+    assert coeff[0] * coeff[3] + coeff[1] * coeff[2] == 0
+    assert L0**2 == sp.eye(16)
+    # Equation (18) with an edge normalized to 1 gives the two triple identities.
+    x, y, z, u, v, w = sp.symbols("x y z u v w")
+    a23, a24, a34 = -(x*v+y*u), -(x*w+z*u), -(y*w+z*v)
+    assert sp.expand(x*a34+y*a24+z*a23+2*(x*y*w+x*z*v+y*z*u)) == 0
+    assert sp.expand(u*a34+v*a24+w*a23+2*(u*v*z+u*w*y+v*w*x)) == 0
+    return {"exact_4site_hermitian_2loc_involution_verified": True,
+            "matching_triple_identities": True,
+            "nonstar_example_ZZ": {f"{i}{j}": str(x) for (i, j), x in zip(pairs, coeff)}}
 
 
 def cert_psi_Hstar():
@@ -677,19 +702,26 @@ def cert_step5b_sw2():
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError("Run without -O to execute all checks")
     out = {
         "cpr_counterexample": cert_cpr_counterexample(),
         "nilpotents_and_dualities": cert_nilpotents_and_dualities(),
         "theorem1_identities": cert_theorem1_identities(),
+        "stationary_cubic": cert_stationary_cubic(),
         "involution_4site": cert_involution_4site(),
         "commutant_check": cert_commutant_check(),
         "psi_Hstar_check": cert_psi_Hstar(),
         "step5b_sw2_check": cert_step5b_sw2(),
     }
+    for name, disc, points in [("generic_pt", "-23", 4), ("regular_drop_pt", "-31", 2),
+                               ("regular_drop_real_evals_pt", "1/9", 2)]:
+        witness = out["cpr_counterexample"][name]
+        assert witness["num_solutions"] == points and witness["num_G_orbits"] == points//2
+        assert witness["charpoly_disc"] == disc
     print(json.dumps(out, indent=2))
-    with open("submission/PC-010408/cert_cpr_and_dualities.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print("ALL SYMBOLIC CERTIFICATES PASSED.")
+    Path(__file__).with_suffix(".json").write_text(json.dumps(out, indent=2) + "\n")
+    print("Symbolic checks and numerical diagnostics passed.")
 
 
 if __name__ == "__main__":

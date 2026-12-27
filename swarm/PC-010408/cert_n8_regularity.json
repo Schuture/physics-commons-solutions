@@ -5,14 +5,14 @@
     "s": 276,
     "q": 1000033,
     "sqrt_minus_1_mod_q": 649529,
+    "int64_dot_product_bound": 276017664282624,
     "rank_K": 252,
     "expected_rank": 252,
     "simple_spectrum_gcd_eq_1": true,
     "rank_1loc_commutant_image": 24,
     "expected_comm_rank": 24,
     "rank_K_Z": 25,
-    "expected_K_Z_rank": 25,
-    "elapsed_s": 2.38
+    "expected_K_Z_rank": 25
   },
   "fq_n8_q2": {
     "n": 8,
@@ -20,14 +20,14 @@
     "s": 276,
     "q": 1000037,
     "sqrt_minus_1_mod_q": 320900,
+    "int64_dot_product_bound": 276019872357696,
     "rank_K": 252,
     "expected_rank": 252,
     "simple_spectrum_gcd_eq_1": true,
     "rank_1loc_commutant_image": 24,
     "expected_comm_rank": 24,
     "rank_K_Z": 25,
-    "expected_K_Z_rank": 25,
-    "elapsed_s": 2.38
+    "expected_K_Z_rank": 25
   },
   "fq_n7_q1": {
     "n": 7,
@@ -35,14 +35,14 @@
     "s": 210,
     "q": 1000033,
     "sqrt_minus_1_mod_q": 649529,
+    "int64_dot_product_bound": 210013440215040,
     "rank_K": 127,
-    "expected_rank": 189,
+    "expected_rank": 127,
     "simple_spectrum_gcd_eq_1": true,
     "rank_1loc_commutant_image": 21,
     "expected_comm_rank": 21,
     "rank_K_Z": 22,
-    "expected_K_Z_rank": 22,
-    "elapsed_s": 0.33
+    "expected_K_Z_rank": 22
   },
   "iv_H3": {
     "n": 3,
@@ -62,8 +62,7 @@
       0.43691566645045077,
       0.43691566645045077
     ],
-    "P_minus_3_max_neumann_frob_err": 3.67290968007919e-76,
-    "elapsed_s": 1.55
+    "P_minus_3_max_neumann_frob_err": 3.67290968007919e-76
   },
   "float_sanity": {
     "H8_svd": {
