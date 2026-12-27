@@ -1,0 +1,122 @@
+{
+  "theorem_1_ebm_causality_and_reflection": {
+    "dEc_dt_symbolic": "0",
+    "dEp_plus_gEr_symbolic": "0",
+    "dEm_plus_gEr_symbolic": "0",
+    "kz0_ode_p_err": "0",
+    "kz0_ode_m_err": "0",
+    "kz0_sigma_r_equipartition": "(1 - a**2)/(a**2 + 1)",
+    "linear_Ec_conservation_err": 2.0797252808790745e-13,
+    "exact_closed_form_linear_reflection_max_err": 4.1655567883935873e-13,
+    "non_wkb_evanescent_threshold_Delta": 0.5,
+    "sigma_r_2d_at_a2_a4_a6": [
+      -0.6,
+      -0.8823529411764706,
+      -0.9459459459459459
+    ]
+  },
+  "theorem_2_3_asymmetric_cb_and_breakdown": {
+    "chi_p_bare_over_chi_m_symbolic": "dz_m*ell_par_p/(dz_p*ell_par_m)",
+    "imbalance_factor_check": "0",
+    "refl_eq_tau_nl_p": "2*tau_exp",
+    "refl_eq_chi_exp_p": "1/2",
+    "refl_eq_chi_p_bare_over_chi_m": "ell_perp/(2*dz_p*sin_theta*tau_exp)",
+    "chi_exp_m_of_a": "sin_theta*z_tilde_p/(sqrt(a)*a_dot*ell_tilde)",
+    "k_tilde_exp_of_a": "sqrt(a)*a_dot/(sin_theta*z_tilde_p)",
+    "asymmetry_table": [
+      {
+        "sigma_c": 0.0,
+        "dzm_over_dzp": 1.0,
+        "chi_p_bare_over_chi_m": 1.0,
+        "implied_chi_exp_m_at_refl_eq": 0.5
+      },
+      {
+        "sigma_c": 0.5,
+        "dzm_over_dzp": 0.5774,
+        "chi_p_bare_over_chi_m": 0.5774,
+        "implied_chi_exp_m_at_refl_eq": 0.866
+      },
+      {
+        "sigma_c": 0.7,
+        "dzm_over_dzp": 0.4201,
+        "chi_p_bare_over_chi_m": 0.4201,
+        "implied_chi_exp_m_at_refl_eq": 1.19
+      },
+      {
+        "sigma_c": 0.85,
+        "dzm_over_dzp": 0.2847,
+        "chi_p_bare_over_chi_m": 0.2847,
+        "implied_chi_exp_m_at_refl_eq": 1.756
+      },
+      {
+        "sigma_c": 0.9,
+        "dzm_over_dzp": 0.2294,
+        "chi_p_bare_over_chi_m": 0.2294,
+        "implied_chi_exp_m_at_refl_eq": 2.179
+      },
+      {
+        "sigma_c": 0.95,
+        "dzm_over_dzp": 0.1601,
+        "chi_p_bare_over_chi_m": 0.1601,
+        "implied_chi_exp_m_at_refl_eq": 3.122
+      },
+      {
+        "sigma_c": 0.98,
+        "dzm_over_dzp": 0.1005,
+        "chi_p_bare_over_chi_m": 0.1005,
+        "implied_chi_exp_m_at_refl_eq": 4.975
+      }
+    ]
+  },
+  "theorem_4_directional_stability_bias": {
+    "leakage_crossover_formula": "sin(Delta_theta_crit / 2) = (C_par / C_perp)^(1/(2*zeta_perp)) * ell^((zeta_par - zeta_perp)/zeta_perp)",
+    "gs95_crossover_scaling": "Delta_theta_crit(ell) ~ 2 * (ell / L_0)^(1/2) (strictly shrinks at smaller scales!)",
+    "two_sided_bias_demo": {
+      "cut_5deg": {
+        "theta_tol_deg": 5.0,
+        "apparent_S2_slope": 0.389,
+        "apparent_E_kpar_index": -1.389,
+        "true_S2_slope_after_selection": 0.4741,
+        "true_E_kpar_index_after_selection": -1.4741,
+        "keep_frac_small_lag": 0.0881,
+        "keep_frac_large_lag": 0.0027
+      },
+      "cut_10deg": {
+        "theta_tol_deg": 10.0,
+        "apparent_S2_slope": 0.4929,
+        "apparent_E_kpar_index": -1.4929,
+        "true_S2_slope_after_selection": 0.6001,
+        "true_E_kpar_index_after_selection": -1.6001,
+        "keep_frac_small_lag": 0.3208,
+        "keep_frac_large_lag": 0.0668
+      },
+      "cut_20deg": {
+        "theta_tol_deg": 20.0,
+        "apparent_S2_slope": 0.6774,
+        "apparent_E_kpar_index": -1.6774,
+        "true_S2_slope_after_selection": 0.8002,
+        "true_E_kpar_index_after_selection": -1.8002,
+        "keep_frac_small_lag": 0.6625,
+        "keep_frac_large_lag": 0.4284
+      },
+      "cut_45deg": {
+        "theta_tol_deg": 45.0,
+        "apparent_S2_slope": 0.8446,
+        "apparent_E_kpar_index": -1.8446,
+        "true_S2_slope_after_selection": 0.9721,
+        "true_E_kpar_index_after_selection": -1.9721,
+        "keep_frac_small_lag": 0.9741,
+        "keep_frac_large_lag": 0.95
+      },
+      "cut_180deg": {
+        "theta_tol_deg": 180.0,
+        "apparent_S2_slope": 0.877,
+        "apparent_E_kpar_index": -1.877,
+        "true_S2_slope_after_selection": 1.0,
+        "true_E_kpar_index_after_selection": -2.0,
+        "keep_frac_small_lag": 1.0,
+        "keep_frac_large_lag": 1.0
+      }
+    }
+  }
+}

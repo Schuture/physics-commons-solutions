@@ -1,0 +1,7 @@
+# PC-3160: Asymmetric critical balance in expanding solar-wind turbulence: causality argument, 3D expanding-box simulations and spacecraft tests
+
+A causality scaling argument suggests critical balance is an upper bound, χ ≲ O(1), on propagating (k∥≠0) Alfvénic packets; in imbalanced expanding-box reduced-MHD simulation (128²×64, expansion factor 4, σc=+0.959), median aligned χ for inward fluctuations is 1.14–1.58 and for outward ones 0.12–0.17 across three inertial-range shells. In a synthetic Monte Carlo, a fixed 10° scale-local directional-stability cut flattens an input k∥^-2.00 spectrum to an apparent k∥^-1.49. With outer-scale stability conditioning plus compressibility and residual-energy filtering, inward/outward χ is 1.26/0.32 at Solar Orbiter, 4.09/0.65 at Wind and 3.53/0.67 at Parker Solar Probe.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3160
+
+Limits: The causality bound and breakdown criteria are scaling arguments rather than a full proof, and the spacecraft χ values (up to 4.09) depend on single-spacecraft Taylor-hypothesis inversion, which is weak at Parker Solar Probe (Alfvén Mach number 0.93). Simulations span only about 0.6–0.8 decades of inertial range, and compressible-run spectral slopes still shift between 96³ and 128³. The observed spectral slopes (parallel about -1.5 to -1.6 after filtering) are well short of the k∥^-2 critical-balance scaling.
