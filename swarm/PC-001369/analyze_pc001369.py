@@ -361,8 +361,8 @@ def analyze(data_dir, out_json):
             "dw_med_smin_rank_rA": float(sub_dw_tf["a1_smin_rank"].median()) if len(sub_dw_tf) else np.nan,
             "s1_med_smin_rank": float(sub.loc[sub["is_s1_tls"] == 1, "s_min_rank"].median()) if sub["is_s1_tls"].sum() else np.nan,
         }
-    print(f"\n  N=1000 median s_min rank: on r_0 (247 atoms)={100*task1a_res['r0_pooled_dw_med_smin_rank']:.2f}% | "
-          f"on r_A (253 DWs spanning {task1a_res['n_unique_rA_atoms_in_d1000']} unique atoms)={100*task1a_res['rA_pooled_dw_med_smin_rank']:.2f}%")
+    print(f"\n  N=1000 median s_min rank: on r_0 ({int(a1000_fe['is_dw'].sum())} atoms)={100*task1a_res['r0_pooled_dw_med_smin_rank']:.2f}% | "
+          f"on r_A ({len(d1000)} DWs spanning {task1a_res['n_unique_rA_atoms_in_d1000']} unique atoms)={100*task1a_res['rA_pooled_dw_med_smin_rank']:.2f}%")
     results["task1a_localization"] = task1a_res
 
     # ------------------------------------------------------------------
@@ -752,6 +752,7 @@ def analyze(data_dir, out_json):
     print("\nSaved complete analysis to", out_json)
 
 if __name__ == "__main__":
-    data_dir = sys.argv[1] if len(sys.argv) > 1 else "work/PC-001369/data"
-    out_json = sys.argv[2] if len(sys.argv) > 2 else "work/PC-001369/analysis_summary.json"
+    _here = os.path.dirname(os.path.abspath(__file__))
+    data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(_here, "data")
+    out_json = sys.argv[2] if len(sys.argv) > 2 else os.path.join(_here, "results_summary.json")
     analyze(data_dir, out_json)

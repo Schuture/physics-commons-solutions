@@ -176,5 +176,6 @@ def make_figs(data_dir, out_dir):
     print("Saved figures to", out_dir)
 
 if __name__ == "__main__":
-    make_figs(sys.argv[1] if len(sys.argv) > 1 else "work/PC-001369/data",
-              sys.argv[2] if len(sys.argv) > 2 else "submission/PC-001369")
+    _here = os.path.dirname(os.path.abspath(__file__))
+    make_figs(sys.argv[1] if len(sys.argv) > 1 else os.path.join(_here, "data"),
+              sys.argv[2] if len(sys.argv) > 2 else _here)

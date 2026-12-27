@@ -18,10 +18,10 @@ What it verifies (single CPU core, ~90-120s total):
   4. Runs a fresh-simulation smoke test (1 newly equilibrated N=500 glass at Tf=0.092 with
      independent MD exploration, FIRE quenches, CI-NEB, 1D Schrodinger, Schur-complement cages,
      and blind cubic/quartic nonlinear QLMs) to verify end-to-end simulation reproducibility.
-  5. Re-runs analyze_pc001369.py on the full bundled 98-glass dataset (submission/PC-001369/data/)
-     and asserts numerical consistency against submission/PC-001369/results_summary.json.
+  5. Re-runs analyze_pc001369.py on the full bundled 69-glass dataset (data/)
+     and asserts numerical consistency against results_summary.json.
 
-To regenerate the entire 98-glass dataset from scratch (3 CPU cores, ~70 min):
+To regenerate the entire 69-glass dataset from scratch:
   See FULL_REGEN_COMMANDS below or run with --print-full-regen.
 """
 import argparse
@@ -36,30 +36,30 @@ from scipy.linalg import eigh_tridiagonal
 FULL_REGEN_COMMANDS = r"""
 # Compile once:
 g++ -O3 -march=native -fno-math-errno -std=c++17 \
-    submission/PC-001369/glass_tls_engine.cpp -o ./.tmp/pc1369_repro/glass_tls_engine \
+    glass_tls_engine.cpp -o ./glass_tls_engine \
     -llapack -lopenblas -lm
 
-# Run the 3 Tf streams in parallel (1 thread each, 3 cores total, ~70 min):
+# Run the 3 Tf streams in parallel (1 thread each, 3 cores total):
 # Stream 1 (Tf = 0.092, T_exp = 0.028):
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 bash -c '
-  E=./.tmp/pc1369_repro/glass_tls_engine; D=out_data; mkdir -p $D
+  E=./glass_tls_engine; D=data; mkdir -p $D
   $E batch 500  0.092 12 10001 3000 1200 3 220 0.028 16 45 $D/N500_Tf0092  0 &&
-  $E batch 1000 0.092 16 11001 3000 1200 3 220 0.028 16 45 $D/N1000_Tf0092 10 &&
-  $E batch 1500 0.092  5 12001 3000 1200 3 220 0.028 16 45 $D/N1500_Tf0092 0
+  $E batch 1000 0.092  6 11001 3000 1200 3 220 0.028 16 45 $D/N1000_Tf0092 10 &&
+  $E batch 1500 0.092  2 12001 3000 1200 3 220 0.028 16 45 $D/N1500_Tf0092 0
 '
 # Stream 2 (Tf = 0.070, T_exp = 0.036):
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 bash -c '
-  E=./.tmp/pc1369_repro/glass_tls_engine; D=out_data; mkdir -p $D
+  E=./glass_tls_engine; D=data; mkdir -p $D
   $E batch 500  0.070 12 20001 6000 3000 3 220 0.036 16 45 $D/N500_Tf0070  0 &&
-  $E batch 1000 0.070 16 21001 6000 3000 3 220 0.036 16 45 $D/N1000_Tf0070 12 &&
-  $E batch 1500 0.070  5 22001 6000 3000 3 220 0.036 16 45 $D/N1500_Tf0070 0
+  $E batch 1000 0.070  7 21001 6000 3000 3 220 0.036 16 45 $D/N1000_Tf0070 12 &&
+  $E batch 1500 0.070  1 22001 6000 3000 3 220 0.036 16 45 $D/N1500_Tf0070 0
 '
 # Stream 3 (Tf = 0.062, T_exp = 0.046):
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 bash -c '
-  E=./.tmp/pc1369_repro/glass_tls_engine; D=out_data; mkdir -p $D
+  E=./glass_tls_engine; D=data; mkdir -p $D
   $E batch 500  0.062 12 30001 10000 5000 3 220 0.046 16 45 $D/N500_Tf0062  0 &&
   $E batch 1000 0.062 16 31001 10000 5000 3 220 0.046 16 45 $D/N1000_Tf0062 12 &&
-  $E batch 1500 0.062  4 32001 10000 5000 3 220 0.046 16 45 $D/N1500_Tf0062 0
+  $E batch 1500 0.062  1 32001 10000 5000 3 220 0.046 16 45 $D/N1500_Tf0062 0
 '
 """
 
@@ -104,8 +104,11 @@ def main():
         return
 
     here = os.path.dirname(os.path.abspath(__file__))
-    root = os.path.abspath(os.path.join(here, "..", ".."))
-    tmp_dir = os.path.join(root, ".tmp", "pc1369_repro")
+    tmp_base = os.environ.get("TMPDIR")
+    if tmp_base and os.path.isdir(tmp_base):
+        tmp_dir = os.path.join(tmp_base, "pc1369_repro")
+    else:
+        tmp_dir = os.path.join(here, ".tmp_pc1369_repro")
     os.makedirs(tmp_dir, exist_ok=True)
 
     env = os.environ.copy()
@@ -140,7 +143,7 @@ def main():
               f"median c_blind_c3_at_a1={dw_smoke['c_blind_c3_at_a1'].median():.3f}, "
               f"median c_lin_best_all={dw_smoke['c_lin_best_all'].median():.3f}.")
 
-    print("\n=== Step 5: Re-running full 98-glass statistical analysis ===")
+    print("\n=== Step 5: Re-running full 69-glass statistical analysis ===")
     repro_json = os.path.join(tmp_dir, "results_summary_repro.json")
     data_dir = os.path.join(here, "data")
     run_cmd([sys.executable, os.path.join(here, "analyze_pc001369.py"), data_dir, repro_json], env)
