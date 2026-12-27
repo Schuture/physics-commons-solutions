@@ -42,7 +42,10 @@ def eval_betas_deg_homotopy(jf, g, eta, deg_cut, xi_high):
 def audit_fp7():
     print("\n================ 1. AUDIT OF Nf=3 LPA'(min) FP#7 (eta=0.429, RD=1) ================")
     mdata = json.loads((OUT / "master_beyond_lpa_v2.json").read_text())
-    fp7 = mdata["part5_search"]["Nf3_min"]["fps"][7]
+    fp7 = next(
+        d for d in mdata["part5_search"]["Nf3_min"]["fps"]
+        if d["rd_full"] == 1 and d["eta"] > 0.2
+    )
     jf6 = JetFRG(3, 6)
     ef6 = build_eta_evaluator(jf6)
     g7 = np.array(fp7["g_vec"], dtype=float)

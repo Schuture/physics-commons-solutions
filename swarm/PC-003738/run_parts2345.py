@@ -63,21 +63,18 @@ def build_eta_evaluator(jf):
     def get_sub(g):
         return [float(g[i]) for i in idx_map]
 
+    ss_pos = np.linspace(0.05, 4.0, 80)
+    ss_neg = np.concatenate([np.linspace(1e-4, 0.5, 40), np.linspace(0.5, 6.0, 110)])
+
     def find_sigma0(g):
         args = get_sub(g)
-        if g[jf.m2_idx] >= 0:
-            ss = np.linspace(0.05, 4.0, 80)
-            vals = np.array([float(f_dV(s, *args)) for s in ss])
-            for i in range(len(ss) - 1):
-                if vals[i] < 0 and vals[i + 1] > 0:
-                    return float(brentq(lambda s: float(f_dV(s, *args)), ss[i], ss[i + 1], xtol=1e-13))
+        ss = ss_pos if g[jf.m2_idx] >= 0 else ss_neg
+        vals = np.asarray(f_dV(ss, *args), dtype=float)
+        cond = (vals[:-1] < 0.0) & (vals[1:] > 0.0)
+        if not np.any(cond):
             return 0.0
-        ss = np.concatenate([np.linspace(1e-4, 0.5, 40), np.linspace(0.5, 6.0, 110)])
-        vals = np.array([float(f_dV(s, *args)) for s in ss])
-        for i in range(len(ss) - 1):
-            if vals[i] < 0 and vals[i + 1] > 0:
-                return float(brentq(lambda s: float(f_dV(s, *args)), ss[i], ss[i + 1], xtol=1e-13))
-        return 0.0
+        i = int(np.argmax(cond))
+        return float(brentq(lambda s: float(f_dV(s, *args)), ss[i], ss[i + 1], xtol=1e-13))
 
     def eval_eta_blend(g, mode="min", zeta=0.0, eta_guess=0.0, irrep="p"):
         """zeta=0 -> pure Litim; zeta=1 -> pure smooth exp; 0<zeta<1 -> linear homotopy."""
@@ -261,12 +258,9 @@ def solve_fp_homotopy(jf, eta_fn, g0, mode="lpa", zeta_target=0.0, irrep="p",
     rd_af = rd_an = None
     af_eigs = []; an_eigs = []
     if is_rest and jf.anom_idx:
-        # Use J_fix for exact Z_2 block split (note at Phi_0 = sigma_0 T_0, Idet(Phi_0)!=0 breaks Z_2
-        # inside d(eta)/d(a), whereas the exact U(1)_A-symmetric flow respects Z_2 parity!)
-        cross = max(
-            np.max(np.abs(J_fix[np.ix_(jf.af_idx, jf.anom_idx)])),
-            np.max(np.abs(J_fix[np.ix_(jf.anom_idx, jf.af_idx)])),
-        )
+        # Use J_fix for exact block-triangular split: at U(1)_A-restored FPs, J_fix[anom, af] == 0
+        # (even when I_det^2 induces a nonzero upper-right block J_fix[af, anom]).
+        cross = float(np.max(np.abs(J_fix[np.ix_(jf.anom_idx, jf.af_idx)])))
         if cross < 1e-5:
             ea = np.linalg.eigvals(J_fix[np.ix_(jf.af_idx, jf.af_idx)]); ea = ea[np.argsort(ea.real)]
             en = np.linalg.eigvals(J_fix[np.ix_(jf.anom_idx, jf.anom_idx)]); en = en[np.argsort(en.real)]
@@ -399,8 +393,23 @@ def main():
                     g8_0 = np.zeros(jf8.n_coup)
                     for nm, val in seeds6[lbl]["couplings"].items():
                         g8_0[jf8.names.index(nm)] = val
-                r = solve_fp_homotopy(jf8, eta8, g8_0, mode=mode, zeta_target=0.0,
-                                      xi_steps=(None if mode == "lpa" else np.linspace(0, 1, 6)))
+                if lbl.startswith("O(") and mode == "min":
+                    idx_on = [jf8.names.index(x) for x in ("M2", "G1", "LAMBDA1", "I1p4")]
+                    u = np.array([g8_0[i] for i in idx_on])
+                    for xi in np.linspace(0, 1, 11):
+                        def rxi(uu):
+                            g = np.zeros(jf8.n_coup)
+                            for ii, val in zip(idx_on, uu): g[ii] = val
+                            ev, _, _, _ = eta8(g, mode="min", zeta=0.0, irrep="p")
+                            return jf8.eval_betas(g, eta=xi * ev, regulator="litim")[idx_on]
+                        sol = root(rxi, u, method="hybr", tol=1e-13)
+                        if sol.success: u = sol.x
+                    g_sol = np.zeros(jf8.n_coup)
+                    for ii, val in zip(idx_on, u): g_sol[ii] = val
+                    r = solve_fp_homotopy(jf8, eta8, g_sol, mode="min", zeta_target=0.0, xi_steps=[1.0])
+                else:
+                    r = solve_fp_homotopy(jf8, eta8, g8_0, mode=mode, zeta_target=0.0,
+                                          xi_steps=(None if mode == "lpa" else np.linspace(0, 1, 6)))
                 out["part3_deg8"][f"Nf{nf}"][mode][lbl] = r
                 if r["ok"]:
                     print(f"  {lbl:8s}: M2={r['couplings']['M2']:+.5f} G1={r['couplings']['G1']:+.5f} G2={r['couplings']['G2']:+.5f} | eta={r['eta']:+.5f} | RD={r['rd_full']}(fix={r['rd_fixed_eta']},af={r['rd_af']},an={r['rd_an']}) cx={r['cx_full']} | V8min={r['v_top_min']:+.4e} | ev={fmt_ev(r['eigs_full'], 5)}")
@@ -430,44 +439,61 @@ def main():
                 print(f"  {lbl:8s}: FAIL ({r.get('stage')}, res={r.get('res'):.2e})")
 
     # --- PART 5: Systematic Sobol multi-start global FP search in Nf=3,4 LPA'(min) O(phi^6) ---
+    # Note: at fixed +sigma0 T0, Idet(+sigma0 T0) != 0 breaks Z2 reflection (a -> -a), so we do NOT
+    # flip odd-Idet signs before polishing (which previously dropped A3_1* and AII_3*!), and we run
+    # both the moderate box (512 starts) and a wide box (512 starts) so large-coupling roots (A4_2)
+    # are also inside the searched domain.
     print("\n================ PART 5: Sobol Multi-Start Search (Nf=3,4 LPA' O(phi^6)) ================")
+    import frg_2404 as f24
     for nf in [3, 4]:
         jf = jf6[nf]
         ef = eta6[nf]
-        n_starts = 512
-        sampler = qmc.Sobol(d=jf.n_coup, scramble=True, seed=20260 + nf)
-        X = sampler.random(n_starts)
-        lo = np.full(jf.n_coup, -2.5); hi = np.full(jf.n_coup, 2.5)
-        lo[jf.names.index("M2")], hi[jf.names.index("M2")] = -0.85, 0.5
-        lo[jf.names.index("G1")], hi[jf.names.index("G1")] = -0.5, 2.0
-        lo[jf.names.index("G2")], hi[jf.names.index("G2")] = -2.5, 2.0
-        if "A" in jf.names: lo[jf.names.index("A")], hi[jf.names.index("A")] = -3.0, 2.0
-        if "B" in jf.names: lo[jf.names.index("B")], hi[jf.names.index("B")] = -4.0, 4.0
-        pts = qmc.scale(X, lo, hi)
+        b_lpa = f24.load_nf_betas(nf)
+        eta_sym = sp.Symbol("eta", real=True)
+        b_lpap = f24.apply_single_z_lpap(nf, b_lpa, eta_expr=eta_sym)
+        syms = [sp.Symbol(nm, real=True) for nm in jf.names]
+        fb_lpap = sp.lambdify(syms + [eta_sym], [b_lpap[nm] for nm in jf.names], "numpy")
+
+        # Batch 1: original moderate box (512 starts); Batch 2: wide box covering A3_1*, AII_3*, A4_2 (512 starts)
+        lo1 = np.full(jf.n_coup, -2.5); hi1 = np.full(jf.n_coup, 2.5)
+        lo1[jf.names.index("M2")], hi1[jf.names.index("M2")] = -0.85, 0.5
+        lo1[jf.names.index("G1")], hi1[jf.names.index("G1")] = -0.5, 2.0
+        lo1[jf.names.index("G2")], hi1[jf.names.index("G2")] = -2.5, 2.0
+        if "A" in jf.names: lo1[jf.names.index("A")], hi1[jf.names.index("A")] = -3.0, 2.0
+        if "B" in jf.names: lo1[jf.names.index("B")], hi1[jf.names.index("B")] = -4.0, 4.0
+
+        lo2 = np.full(jf.n_coup, -16.0); hi2 = np.full(jf.n_coup, 16.0)
+        lo2[jf.names.index("M2")], hi2[jf.names.index("M2")] = -0.85, 0.6
+        lo2[jf.names.index("G1")], hi2[jf.names.index("G1")] = -1.0, 3.0
+        lo2[jf.names.index("G2")], hi2[jf.names.index("G2")] = -8.0, 4.0
+        if "A" in jf.names: lo2[jf.names.index("A")], hi2[jf.names.index("A")] = -6.0, 6.0
+        if "B" in jf.names: lo2[jf.names.index("B")], hi2[jf.names.index("B")] = -22.0, 22.0
+
+        batches = [("moderate", 512, 20260 + nf, lo1, hi1), ("wide", 512, 20360 + nf, lo2, hi2)]
         found = []
         n_conv = 0
-        for s_i in range(n_starts):
-            g0 = pts[s_i]
-            def res_fn(z):
-                if z[jf.m2_idx] <= -0.99 or np.max(np.abs(z)) > 50.0:
-                    return np.full(jf.n_coup, 1e3)
-                ev, _, _, _ = ef(z, mode="min", zeta=0.0, irrep="p")
-                if not np.isfinite(ev) or abs(ev) > 1.0:
-                    return np.full(jf.n_coup, 1e3)
-                return jf.eval_betas(z, eta=ev, regulator="litim")
-            sol = root(res_fn, g0, method="hybr", tol=1e-10, options={"maxfev": 350})
-            if not sol.success: continue
-            z = sol.x
-            if z[jf.m2_idx] <= -0.99 or np.max(np.abs(z)) > 30.0: continue
-            if np.max(np.abs(res_fn(z))) > 1e-7: continue
-            n_conv += 1
-            zc = z.copy()
-            if "A" in jf.names and zc[jf.names.index("A")] < -1e-7:
-                for ai in jf.anom_idx:
-                    if jf.q_idet[ai] % 2 == 1: zc[ai] = -zc[ai]
-            if any(np.linalg.norm(zc - u) < 1e-4 for u in found): continue
-            found.append(zc)
-        print(f"\n--- Nf={nf} LPA'(min) O(phi^6): {n_starts} Sobol starts, {n_conv} converged, {len(found)} unique FPs ---")
+        n_starts = 0
+        for bname, ns, sd, blo, bhi in batches:
+            sampler = qmc.Sobol(d=jf.n_coup, scramble=True, seed=sd)
+            pts = qmc.scale(sampler.random(ns), blo, bhi)
+            n_starts += ns
+            for g0 in pts:
+                def res_fn(z):
+                    if z[jf.m2_idx] <= -0.99 or np.max(np.abs(z)) > 120.0:
+                        return np.full(jf.n_coup, 1e3)
+                    ev, _, _, _ = ef(z, mode="min", zeta=0.0, irrep="p")
+                    if not np.isfinite(ev) or abs(ev) > 1.5:
+                        return np.full(jf.n_coup, 1e3)
+                    return np.asarray(fb_lpap(*z, ev), dtype=float)
+                sol = root(res_fn, g0, method="hybr", tol=1e-10, options={"maxfev": 600})
+                if not sol.success: continue
+                z = sol.x
+                if z[jf.m2_idx] <= -0.99 or np.max(np.abs(z)) > 80.0: continue
+                if np.max(np.abs(res_fn(z))) > 1e-7: continue
+                n_conv += 1
+                if any(np.linalg.norm(z - u) < 1e-4 for u in found): continue
+                found.append(z.copy())
+        print(f"\n--- Nf={nf} LPA'(min) O(phi^6): {n_starts} Sobol starts (512 mod + 512 wide), {n_conv} converged, {len(found)} unique FPs ---")
         res_list = []
         for fi, z in enumerate(found):
             r = solve_fp_homotopy(jf, ef, z, mode="min", zeta_target=0.0, xi_steps=[1.0])
@@ -476,7 +502,10 @@ def main():
                 tag = " ***1-RD!***" if r["rd_full"] == 1 else (" **1-RD-AF!**" if r["rd_af"] == 1 else "")
                 print(f"  FP#{fi}: M2={r['couplings']['M2']:+.5f} G1={r['couplings']['G1']:+.5f} G2={r['couplings']['G2']:+.5f} A={r['couplings'].get('A',0):+.5f} | eta={r['eta']:+.5f} | RD={r['rd_full']}(af={r['rd_af']},an={r['rd_an']}) V6min={r['v_top_min']:+.4f}{tag} | ev={fmt_ev(r['eigs_full'], 4)}")
         out["part5_search"][f"Nf{nf}_min"] = {
-            "n_starts": n_starts, "n_converged": n_conv, "lo": lo.tolist(), "hi": hi.tolist(), "fps": res_list,
+            "n_starts": n_starts, "n_converged": n_conv,
+            "lo": lo1.tolist(), "hi": hi1.tolist(),
+            "wide_lo": lo2.tolist(), "wide_hi": hi2.tolist(),
+            "fps": res_list,
         }
 
     with open(OUT / "master_beyond_lpa_v2.json", "w") as f:
