@@ -243,7 +243,7 @@ Here $T_1,\ldots,T_4$ are the terms in `Rf2[12]` of [`ggggggmppmppNf2.m`](ref_da
 
 ### 2.4 Checks of the signs, coefficients and limits
 
-**Single boxes.** [`verify_box_sign.py`](verify_box_sign.py) expands the formula of Section 2.1 by multilinearity. For example the left factor of $B_9$ is
+**Single boxes.** [`verify_box_sign.py`](verify_box_sign.py) reads the relative sign in Section 2.1, the `F1m_std` docstring and [`result.json`](result.json). It expands the symbol by multilinearity and checks the signed rows `W9_left` and `W9_right` in that file. For example, the left factor of $B_9$ is
 
 $$
 \frac{W_6}{W_9}\otimes\frac{W_{21}}{W_1}
@@ -317,7 +317,7 @@ At the same point the two groupings $(12\,|\,34\,|\,56)$ and $(23\,|\,45\,|\,61)
 
 The script applies PSLQ to the real parts of $c_3$ and $(b_1-b_2)r_i$ with tolerance $10^{-65}$ and coefficient bound $10^{45}$. For each of the nine nonzero entries it finds a rational candidate without rescaling by $\lambda$. The largest prime factors of $73744=2^4\cdot11\cdot419$ and $29169=3^2\cdot7\cdot463$ are $419$ and $463$. In all nine cases the exponent of that prime in the candidate denominator is 3 for $c_3$ and 0 for $(b_1-b_2)r_i$. The largest residual in the supersymmetric combination is about $2.8\times10^{-142}$.
 
-As a check on the estimates, [`verify_triangle_point.py`](verify_triangle_point.py) works at this same point in $\mathbb Q(\sqrt{\lambda})$. With $v=1/t$ each internal angle spinor is linear in $v$ and the product of the three tree denominators is $v^3 D(v)$ with $D(0)\ne0$. For a numerator $N(v)$ the branch constant is therefore $[v^3]\,N(v)/D(v)$. Exact series division on both branches reproduces the tabulated magnitudes to the stored precision and the denominator exponents.
+As a check on the estimates, [`verify_triangle_point.py`](verify_triangle_point.py) works at this same point in $\mathbb Q(\sqrt{\lambda})$. With $v=1/t$ each internal angle spinor is linear in $v$ and the product of the three tree denominators is $v^3 D(v)$ with $D(0)\ne0$. For a numerator $N(v)$ the branch constant is therefore $[v^3]\,N(v)/D(v)$. For all nine nonzero coefficients, exact series division on both branches gives magnitudes that round to the stored values and confirms the denominator exponents. The tiny gluon entries for `---+++` and for `--+-++` at $r_1$ correspond to exact zeros at this point.
 
 At a single rational point, $\lambda^{-3}\mathbb Q=\mathbb Q$ for $\lambda\ne0$. The valuations do not establish a generic pole order. In the normalization $\Phi^{(1)}=r_i I_3^{3m}$ the coefficient of $\Phi^{(1)}$ is $c_3/r_i$. A further $\lambda^{-3}$ pole in $c_3$ would give a factor $r_i^{-7}$, which remains conditional.
 
