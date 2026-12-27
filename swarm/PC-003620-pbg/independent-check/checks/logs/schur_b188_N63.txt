@@ -1,0 +1,1 @@
+b188 N=63 k=[0.5 0.5 0.5]: n_-(S(a))=9 n_+(S(b))=12  => bands below a: 2, bands <=b: 2 | min eig[-aS-Ba]=1.923e-03  min eig[bS-Bb]=1.495e-04 (both must be >=0) | eig9(S_a)=-7.189e-01 eig10(S_b)=8.214e-04 | it 18/18 res 8.9e-10/8.9e-10 1084s

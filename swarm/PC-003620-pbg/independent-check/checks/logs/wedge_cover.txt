@@ -1,0 +1,1 @@
+rational points of the wedge tested: 20000  not covered: 0  in two interiors: 0

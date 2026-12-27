@@ -1,0 +1,7 @@
+original tree                                        exit 0 ACCEPTED
+last byte dropped                                    exit -6 rejected
+extra byte                                           exit -6 rejected
+first leaf basis zeroed                              exit -6 rejected
+first split removed                                  exit -6 rejected
+one basis column of first leaf zeroed                exit -6 rejected
+duplicate basis column in first leaf (rank 8)        exit -6 rejected

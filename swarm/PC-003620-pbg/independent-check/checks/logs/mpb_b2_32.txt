@@ -1,0 +1,5 @@
+MPB b2 res 32 mesh 3 k= W lam=w^2: 0.479415 0.479717 0.688904 0.688957 0.762453 | a=0.487400 b=0.511200 lam2<a: True lam3>b: True
+MPB b2 res 32 mesh 3 k= 1,0.4,0.1 lam=w^2: 0.458953 0.482110 0.666559 0.683453 0.717326 | a=0.487400 b=0.511200 lam2<a: True lam3>b: True
+MPB b2 res 32 mesh 3 k= L lam=w^2: 0.331130 0.331130 0.513460 0.513460 1.086592 | a=0.487400 b=0.511200 lam2<a: True lam3>b: True
+MPB b2 res 32 mesh 3 k= X lam=w^2: 0.444775 0.445063 0.619017 0.619247 0.963122 | a=0.487400 b=0.511200 lam2<a: True lam3>b: True
+time 8

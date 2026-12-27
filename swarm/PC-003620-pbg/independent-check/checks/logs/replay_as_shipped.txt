@@ -1,0 +1,18 @@
+case b2 n = 2   gap (8177215,8576513)/2^24
+  high voxels 5635800/16777216, exact threshold and symmetry checks OK
+  enclosed 488375 moments through cutoff 62, error < 2^-31 each OK
+  magnetic upper trial and exact Gram matrices OK
+  electric lower trial, residuals and tail bound OK
+zone: ../zone.cpp:240: int main(int, char**): Assertion `input' failed.
+Traceback (most recent call last):
+  File "<review-run>/.tmp/shipped/submission/voxel/verify.py", line 56, in <module>
+    run(case, tmp, len(sys.argv) == 4 and sys.argv[3] == "generate")
+  File "<review-run>/.tmp/shipped/submission/voxel/verify.py", line 34, in run
+    subprocess.run(
+  File "<python-env>/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '[PosixPath('<review-run>/.tmp/shipped/.tmp/replay.Cy8BHxkF/zone'), PosixPath('<review-run>/.tmp/shipped/.tmp/replay.Cy8BHxkF/matrix.txt'), PosixPath('<review-run>/.tmp/shipped/submission/voxel/b2/tree.bin'), '8', '4', '0', '4', '4', '4']' died with <Signals.SIGABRT: 6>.
+
+real	0m35.428s
+user	1m21.488s
+sys	0m3.868s

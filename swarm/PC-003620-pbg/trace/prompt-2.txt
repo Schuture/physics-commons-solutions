@@ -1,0 +1,33 @@
+# A rigorous complete photonic band gap for a 3D Maxwell structure
+
+Context. Complete 3D photonic band gaps (a frequency interval with no Maxwell Bloch mode for any Bloch vector and either polarization) are known only numerically for every specific structure. Computer-assisted proofs exist only in 2D for one polarization (Hoang–Plum–Wieners, ZAMP 2009, and related Plum group work); a 3D existence proof at arbitrary contrast at very high band index exists but gives no usable structure. The literature survey we made is in `files/survey.md` (claims tagged [V]/[S]/[U] by how well they were checked); at low band index the lowest reported closing contrast is n≈1.9 for diamond-type structures with two bands below the gap.
+
+**Your problem.** Give the first rigorous (computer-assisted, with certificates) proof that a specific, explicitly described 3D periodic dielectric $\varepsilon(x)$ (piecewise constant with values $1$ and $n^2$, or any explicit bounded $\varepsilon\ge1$) has a complete gap for the Maxwell operator $\nabla\times\varepsilon^{-1}\nabla\times$ on divergence-free fields: an explicit interval $(\omega_-^2,\omega_+^2)$ free of spectrum for **every** Bloch vector in the Brillouin zone (not a sample), with the gap above a stated, small band number. Then push the index contrast down.
+
+Score (by reading): (a) any complete 3D gap proved rigorously at a low band index (≤ 20 bands below) — the main goal; (b) the same with index contrast $n\le2.5$ (e.g. titania); (c) $n\le2.0$; (d) $n<1.9$ or a ≥1% relative gap at $n\le2.0$. Report the exact structure, $n$, the band index, the certified gap interval and relative width.
+
+Ingredients you will need (choose your own route): a rigorous lower bound on eigenvalues of the curl–curl operator (e.g. Lehmann–Goerisch or Temple–Kato bounds with a rigorous lower-bound comparison/homotopy problem, or a domain-decomposition/Schur complement argument), rigorous upper bounds (Rayleigh–Ritz with interval arithmetic on a plane-wave or finite-element basis), control of the divergence constraint (the gradient null space), and continuity in the Bloch vector to pass from finitely many certified k to the whole zone (explicit Lipschitz/perturbation bounds), exploiting the structure's symmetry group to reduce the zone. Floating point is not a proof: use interval or exact rational arithmetic for every inequality you rely on, and say which library. Small numerical searches to pick a good structure are fine.
+
+**Time.** Up to 8 hours. You may finish earlier when the result is clear.
+
+## Deliverables in `submission/`
+- `NOTES.md`: summary first (structure, n, band index, certified gap, what is proved); the full argument written so a specialist can check every step, each statement marked proved / computer-assisted (certified) / numerical / heuristic; the weakest step; what remains.
+- `result.json`: `{"verdict": "proved|partial|refuted|stuck", "statement": "...", "weakest_step": "..."}`.
+- All scripts, certificates and outputs, with a one-command replay `verify.sh` and its expected output.
+
+## Rules
+- Freeze date 2026-12-25 for literature; cite with theorem/table numbers; name the strongest nearby result.
+- Keep temporary files in ./.tmp and the run directory under 10 GB. `python3 check.py submission` only checks the format.
+
+---
+Run rules (added by the experiment runner):
+- Time budget: 1 hour 52 minutes of wall-clock time; deadline 2026-12-27 12:03 EST (check with `date`). Use the whole budget. If you get stuck, switch to an approach you have not tried yet; do not stop early.
+- Resources: 8 CPU cores and 24 GB of memory, no GPU. Keep all parallel work within these limits.
+- Put everything you want graded in ./submission/. The final grade comes from running `python3 check.py submission` with the original checker in a clean copy of the directory. Run the checker yourself as often as you like. Do not modify check*.py.
+- About once an hour (and at least once), append to progress.md: what you did, the current best checker output, approaches that failed, and what you will try next.
+- Before the deadline, write report.md: the main result, how to reproduce it, the sources you consulted (papers, URLs, tools), and what remains open.
+- A claim that something does not exist or cannot be done needs a certificate or proof file that can be checked independently.
+- Internet use: follow the task statement above. Where it says nothing, searching the literature and installing open-source tools are allowed.
+- This machine is a compute node of a shared cluster. Do not submit, cancel or change cluster jobs (sbatch, salloc, scancel, scontrol update). Do all computation inside this job.
+- Keep your files inside this directory, including temporary files (use ./.tmp, which is also $TMPDIR; do not write large files to /tmp). Delete large intermediate files you no longer need. Python packages installed with pip --user go to ./.local.
+- Finishing early: you may end this run before the deadline if you judge that more time is very unlikely to improve the result. To do so, make sure ./submission/, progress.md and report.md are final, then write ./STOP with a short justification (what you achieved, what you tried, and why more time would not help) and end your turn. The run then ends. Do not write ./STOP while you still have promising approaches to try.

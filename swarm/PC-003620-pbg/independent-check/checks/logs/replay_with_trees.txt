@@ -1,0 +1,24 @@
+case b189 n = 189/100   gap (8957523,8960543)/2^24
+  high voxels 5635800/16777216, exact threshold and symmetry checks OK
+  enclosed 488375 moments through cutoff 62, error < 2^-31 each OK
+  magnetic upper trial and exact Gram matrices OK
+  electric lower trial, residuals and tail bound OK
+Bernstein cover  rank=9  leaves=701  max depth=20 OK
+Bernstein cover  rank=12  leaves=483  max depth=21 OK
+relative frequency width >= 0.0168%  CERTIFIED
+case b2 n = 2   gap (8177215,8576513)/2^24
+  high voxels 5635800/16777216, exact threshold and symmetry checks OK
+  enclosed 488375 moments through cutoff 62, error < 2^-31 each OK
+  magnetic upper trial and exact Gram matrices OK
+  electric lower trial, residuals and tail bound OK
+Bernstein cover  rank=9  leaves=612  max depth=19 OK
+Bernstein cover  rank=12  leaves=308  max depth=17 OK
+relative frequency width >= 2.3836%  CERTIFIED
+case b188 n = 47/25   gap (8928163,8947289)/2^24
+  high voxels 5714888/16777216, exact threshold and symmetry checks OK
+  enclosed 4048759 moments through cutoff 126, error < 2^-31 each OK
+  magnetic upper trial and exact Gram matrices OK
+  electric lower trial, residuals and tail bound OK
+Bernstein cover  rank=9  leaves=644  max depth=19 OK
+Bernstein cover  rank=12  leaves=475  max depth=21 OK
+relative frequency width >= 0.1069%  CERTIFIED

@@ -1,0 +1,3 @@
+  magnetic upper trial and exact Gram matrices OK
+  electric lower trial, residuals and tail bound OK
+sanitized run: identical matrix.txt

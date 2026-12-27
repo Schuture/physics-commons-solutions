@@ -1,0 +1,4 @@
+interpolation inverse norm 35.0
+b189 side 0 rank 9 leaves 701 max depth 20 smallest eigenvalue over all leaves and all 35 coefficients: 2.214e-06 at centroid [0.9141 0.4453 0.0234] depth 10  | max a-priori error bound 5.15e-10  leaves certified positive beyond the error bound: 701/701
+b189 side 1 rank 12 leaves 483 max depth 21 smallest eigenvalue over all leaves and all 35 coefficients: 3.816e-06 at centroid [0.5098 0.4941 0.4814] depth 19  | max a-priori error bound 7.39e-10  leaves certified positive beyond the error bound: 483/483
+tree fully consumed, leaf volumes exact, total leaves 1184

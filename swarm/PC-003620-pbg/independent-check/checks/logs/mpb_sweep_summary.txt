@@ -1,0 +1,3 @@
+mpb_sweep_b188.txt points 88 | max lam2 0.527007 at 0.875,0.625,0 (a=0.532160, margin 0.00515) | min lam3 0.533614 at 0.5,0.5,0.5 (b=0.533300, margin 0.00031)
+mpb_sweep_b189.txt points 88 | max lam2 0.526695 at 0.875,0.625,0 (a=0.533910, margin 0.00721) | min lam3 0.534471 at 0.5,0.5,0.5 (b=0.534090, margin 0.00038)
+mpb_sweep_b2.txt points 88 | max lam2 0.480728 at 0.875,0.625,0 (a=0.487400, margin 0.00667) | min lam3 0.512507 at 0.5,0.5,0.5 (b=0.511200, margin 0.00131)

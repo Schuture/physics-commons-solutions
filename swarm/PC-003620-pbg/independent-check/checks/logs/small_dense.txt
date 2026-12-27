@@ -1,0 +1,1 @@
+random dense trials: 237 | counting (5) ok: 237 | inertia/inverse bound ok: 237 | (9) ok: 237 tightest rel. slack 7.89e-05 | (11) ok: 237 tightest rel. slack 2.45e-05

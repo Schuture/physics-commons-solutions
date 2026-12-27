@@ -1,0 +1,9 @@
+b189 min |f-t| over voxel centres: 3.371411219210696e-05 high voxels 5635800
+max imag DFT 1.7865553004948313e-17
+moments: max |table - mine| * 2^31 = 0.500113233923912 (claimed <1);  outside fcc reciprocal lattice max |mine| = 0.0  111: -0.3499544600677273
+mean eps 1.8640194642543793 expected 1.8640194642543793
+k=[1.  0.5 0. ]  max|Ba mine-exact|=6.77e-15  max|Bb mine-exact|=3.11e-15   #pos Ba=9 (need>=9)  #pos Bb=12 (need>=12)   9th/12th largest eig: 1.1171e-02 2.5746e-01
+k=[0.5 0.5 0.5]  max|Ba mine-exact|=5.33e-15  max|Bb mine-exact|=2.83e-15   #pos Ba=9 (need>=9)  #pos Bb=12 (need>=12)   9th/12th largest eig: 3.7023e-01 2.0435e-04
+k=[0.8251 0.4632 0.0165]  max|Ba mine-exact|=1.35e-14  max|Bb mine-exact|=3.11e-15   #pos Ba=9 (need>=9)  #pos Bb=12 (need>=12)   9th/12th largest eig: 1.0293e-01 2.6346e-01
+k=[0.6543 0.2887 0.2284]  max|Ba mine-exact|=1.02e-14  max|Bb mine-exact|=2.72e-15   #pos Ba=9 (need>=9)  #pos Bb=12 (need>=12)   9th/12th largest eig: 3.9345e-01 2.8788e-01
+time 100.7128267288208
