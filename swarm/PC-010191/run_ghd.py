@@ -46,7 +46,8 @@ def original_cases():
         cases[f"LL_c{c}_ell10"] = replace(ref, c=c)
     for V in (0.1, 0.3, 1., 2.):
         cases[f"LL_c0.2_V{V}_ell20"] = replace(
-            ref, c=0.2, V=V, ell=20, lmax=2.8 if V < 2. else 3.1664319132398466)
+            ref, c=0.2, V=V, ell=20, dt=0.01 if V < 2. else 0.005,
+            lmax=2.8 if V < 2. else 3.1664319132398466)
     cases["LL_c0.5_ell80_192x384"] = replace(ref, ell=80, ny=192, nl=384)
     cases["LL_c0.2_ell80_128x256"] = replace(ref, c=0.2, ell=80)
     cases["LL_c0.5_sig0.05_ell10"] = replace(ref, sigma=0.05)
@@ -142,8 +143,8 @@ def simulate(p, name="", verbose=False, checkpoint_file=None):
 
     res = sp.evolve_spectral(r, y, dy, lam, dl, U, Up, p.ell, 1., model, p.c,
                              tau_max=p.end, dt=p.dt, diffusive=True, snap_taus=taus,
-                             use_parity=True, kdr_refresh=p.refresh, diff_mode=p.mode,
-                             verbose=verbose, label=name, resume=resume,
+                             use_parity=(p.profile != "harmonic"), kdr_refresh=p.refresh,
+                             diff_mode=p.mode, verbose=verbose, label=name, resume=resume,
                              checkpoint=save_checkpoint if checkpoint_file else None)
     data.update(y=y, lam=lam, **asdict(p), N0=res["N0"], E0=res["E0"],
                 fields=np.asarray(META))
