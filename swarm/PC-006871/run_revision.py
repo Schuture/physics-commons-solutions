@@ -9,8 +9,12 @@ Revision suite for PC-006871:
      plus 2D angular/Q convergence at T = 0.16 K and bare-G0 thermal Pauli-blocking check.
   3. Pole-subtracted direct-Lorentzian low-T Nambu-Gor'kov and Ward-consistent
      phase stiffness down to T = 0.15 K at n = 1e16 cm^-3 (both frozen-SigN and
-     full self-consistent Nambu-Gor'kov) and n = 3e16, 3e15, 1e15 cm^-3, with
-     nk and n_ex convergence checks.
+     full self-consistent Nambu-Gor'kov) and n = 3e16, 3e15, 1e15 cm^-3.
+  4. Optional `--part checks` suite reproducing the direct-Lorentzian normal-state
+     Ward check (n_ex = 45, 75, 110), low-T stiffness convergence (n_ex = 45, 75, 110
+     at T = 0.15 K full Nambu with tau_1 vertex check; nk = 240, 340, 440 at T = 0.20 K),
+     and (when sparse_ir is installed) analytic pole-subtraction and fixed-grid IR
+     bipolaron cross-checks.
 
 Runs on 1 CPU core by default (OMP_NUM_THREADS=1) and writes clean CSV + JSON
 files directly into the directory containing this script.
@@ -45,6 +49,24 @@ from nambu_stiffness import solve_nambu_stiffness_direct
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 ZETA_32 = 2.612375348685488
 EPS0 = EPS_INF * float(np.prod((np.array([21.80, 55.72, 102.14]) / np.array([1.24, 22.39, 73.24])) ** 2))
+
+
+def sanitize_json(obj):
+    """Recursively replace non-finite floats (NaN/Inf) with None for strict RFC 8259 JSON."""
+    if isinstance(obj, float):
+        return obj if np.isfinite(obj) else None
+    if isinstance(obj, (np.floating,)):
+        v = float(obj)
+        return v if np.isfinite(v) else None
+    if isinstance(obj, (np.integer,)):
+        return int(obj)
+    if isinstance(obj, (np.bool_,)):
+        return bool(obj)
+    if isinstance(obj, dict):
+        return {k: sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [sanitize_json(v) for v in obj]
+    return obj
 
 
 def write_csv(path, rows):
@@ -91,10 +113,17 @@ def run_bare_g0_thermal_check(nk=340, n_ex=45, mu_K=-0.65):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--part", choices=["all", "bipolaron", "stiffness"], default="all")
+    parser.add_argument("--part", choices=["all", "bipolaron", "stiffness", "checks"], default="all")
     args = parser.parse_args()
     t0 = time.time()
+    suite_path = os.path.join(OUT_DIR, "revision_suite.json")
     out = {}
+    if args.part in ("bipolaron", "stiffness") and os.path.isfile(suite_path):
+        try:
+            with open(suite_path) as f:
+                out = json.load(f)
+        except Exception:
+            out = {}
 
     if args.part in ("all", "bipolaron"):
         print("=== 1. Fixed-grid Pole-Subtracted Vacuum Bipolaron T-scan (0.50 K -> 0.00 K, nk=340) ===", flush=True)
@@ -155,6 +184,25 @@ def main():
                     conv_2d.append(rec)
                     print(f"  2D T=0.16K n_th={n_th:2d} Q={Q_v:.4f}: ratio={rec['ratio']:.5f}", flush=True)
         out["bipolaron_2d_conv_T0p16"] = conv_2d
+        # Combine with T=0.50 K 2D rows from finish_suite.json (if present) when writing bipolaron_2d_conv.csv
+        rows_2d_csv = []
+        fin_path = os.path.join(OUT_DIR, "finish_suite.json")
+        if os.path.isfile(fin_path):
+            try:
+                fin_data = json.load(open(fin_path))
+                for r0 in fin_data.get("bipolaron_2d_conv", []):
+                    rows_2d_csv.append({
+                        "T_K": 0.5,
+                        "n_theta": r0["n_theta"],
+                        "Q_val": r0["Q_val"],
+                        "dlam_Q2_2d": r0["dlam_Q2_2d"],
+                        "dlam_Q2_pert": r0["dlam_Q2_pert"],
+                        "ratio": r0["ratio"],
+                    })
+            except Exception:
+                pass
+        rows_2d_csv.extend(conv_2d)
+        write_csv(os.path.join(OUT_DIR, "bipolaron_2d_conv.csv"), rows_2d_csv)
 
         print("\n=== 4. Bare-G0 Thermal Pauli-Blocking Diagnostic ===", flush=True)
         bare_rows = run_bare_g0_thermal_check()
@@ -191,8 +239,81 @@ def main():
         out["lowT_stiffness"] = stiff_rows
         write_csv(os.path.join(OUT_DIR, "lowT_stiffness.csv"), stiff_rows)
 
-    with open(os.path.join(OUT_DIR, "revision_suite.json"), "w") as f:
-        json.dump(out, f, indent=2)
+    if args.part == "checks":
+        chk = {}
+        print("=== C1. Direct-Lorentzian Normal-State Ward Check (n=1e16, T=1.0 K) ===", flush=True)
+        ward_rows = []
+        for n_ex in [45, 75, 110]:
+            r = solve_nambu_stiffness_direct(1e16, 1.0, nk=240, n_ex=n_ex, update_SigN=False, phi_init="NORMAL")
+            r.pop("_w"); r.pop("_k"); r.pop("_Phi")
+            ward_rows.append({"n_ex": n_ex, "Nw": r["Nw"], "rho_bub_ratio": r["rho_bub_ratio"], "rho_lad_ratio": r["rho_lad_ratio"], "res_ladder": r["res_ladder"]})
+            print(f"  n_ex={n_ex:3d} (Nw={r['Nw']:4d}): bub={r['rho_bub_ratio']:+.5f} lad={r['rho_lad_ratio']:+.4e}", flush=True)
+        chk["normal_ward_direct"] = ward_rows
+
+        print("\n=== C2. Low-T Stiffness n_ex Convergence & tau_1 Vertex Check (n=1e16, T=0.15 K, full) ===", flush=True)
+        nex_rows = []
+        for n_ex in [45, 75, 110]:
+            r = solve_nambu_stiffness_direct(1e16, 0.15, nk=240, n_ex=n_ex, update_SigN=True, compute_v03=(n_ex == 75))
+            r.pop("_w"); r.pop("_k"); r.pop("_Phi")
+            nex_rows.append(r)
+            extra = f" v03={r['rho_v03_ratio']:.5f} (tau1_diff={100*r['tau1_rel_diff']:.4f}%)" if "rho_v03_ratio" in r else ""
+            print(f"  n_ex={n_ex:3d} (Nw={r['Nw']:4d}): lad={r['rho_lad_ratio']:.5f} (1/lad={r['inv_rho_lad_ratio']:.4f}) Txy(dB)={r['Txy_dB_K']:.5f}K{extra}", flush=True)
+        chk["stiff_nex_T0p15_full"] = nex_rows
+
+        print("\n=== C3. Low-T Stiffness nk Convergence (n=1e16, T=0.20 K, frozen, n_ex=45) ===", flush=True)
+        nk_rows = []
+        for nk in [240, 340, 440]:
+            r = solve_nambu_stiffness_direct(1e16, 0.20, nk=nk, n_ex=45, update_SigN=False)
+            r.pop("_w"); r.pop("_k"); r.pop("_Phi")
+            nk_rows.append(r)
+            print(f"  nk={nk:3d}: D0={r['Delta_0_K']:.4f}K xi={r['xi_pair_nm']:.3f}nm lad={r['rho_lad_ratio']:.5f}", flush=True)
+        chk["stiff_nk_T0p20_frozen"] = nk_rows
+
+        from solver_core import sparse_ir as _sir
+        if _sir is not None:
+            from solver_core import PolarGWModel, sig_dyn_pole_exact, fermi_tau_ref
+            from nambu_stiffness import sig_dyn_G1ref_exact_03, _G1_0_tauF
+            from run_suite_2 import run_bipolaron_at_T
+
+            print("\n=== C4. Analytic Pole Subtraction vs Sparse-IR (G0V & G1_ref) ===", flush=True)
+            m = PolarGWModel(n_cm3=1e16, T_K=1.0, nk=240, lam=1e9, eps_ir=1e-12)
+            xi = m.eps_k - m.EF
+            w = m.ir.wF
+            G0_tF = fermi_tau_ref(xi, m.ir.tauF, m.beta)
+            fac_tF = (4.0 * np.pi / m.eps_inf) * m.dF3_tauF[:, None]
+            Sig_IR = m.ir.tauF_to_wF(-fac_tF * (G0_tF @ m.M_coul_0.T))
+            VC0 = (4.0 * np.pi / m.eps_inf) * m.M_coul_0
+            Sig_ex = sig_dyn_pole_exact(w, xi, m.beta) @ VC0.T
+            g0v_abs = float(np.max(np.abs(Sig_ex - Sig_IR)))
+            g0v_rel = float(g0v_abs / np.max(np.abs(Sig_IR)))
+            phi_r = np.full_like(xi, 1.0 / EH_K)
+            E_r = np.sqrt(xi**2 + phi_r**2)
+            v_b = m.k / m.mstar
+            G1_unit_ref = (E_r[None, :]**2 - w[:, None]**2) / ((w[:, None]**2 + E_r[None, :]**2)**2)
+            G1_0_tF = _G1_0_tauF(m, v_b[None, :] * G1_unit_ref, {"xi_tilde": xi[None, :], "Phi_w": phi_r[None, :]}) / v_b[None, :]
+            S0_IR = m.ir.tauF_to_wF(-fac_tF * (G1_0_tF @ m.M_coul_1.T)).real
+            S0_ex, _ = sig_dyn_G1ref_exact_03(w, xi, E_r, m.beta)
+            VC1 = (4.0 * np.pi / m.eps_inf) * m.M_coul_1
+            g1_abs = float(np.max(np.abs(S0_ex @ VC1.T - S0_IR)))
+            g1_rel = float(g1_abs / np.max(np.abs(S0_IR)))
+            chk["pole_sub_vs_IR"] = {"G0V_abs_Ha": g0v_abs, "G0V_rel": g0v_rel, "G1ref_S0_abs": g1_abs, "G1ref_S0_rel": g1_rel}
+            print(f"  G0V rel={g0v_rel:.3e}, G1_ref S0 rel={g1_rel:.3e}", flush=True)
+
+            print("\n=== C5. Fixed-grid IR vs Direct-Lorentzian Bipolaron (T=0.38 K, nk=340) ===", flush=True)
+            rec_ir = run_bipolaron_at_T(T_K=0.38, lam=1e8, nk=340, include_fock=True, tol=1e-10, h=0.02)
+            rec_ir.pop("_ps", None)
+            rec_dir, _, _ = run_bipolaron_direct_at_T(0.38, nk=340, n_ex=45, h_K=0.02, do_2d=False)
+            chk["bipolaron_ir_vs_direct_T0p38"] = {"IR": rec_ir, "Direct": rec_dir}
+            print(f"  IR: mB_Zw={rec_ir['mB_over_2mstar_Zw_pert']:.5f}, mB_fd={rec_ir['mB_over_2mstar_fd_pert']:.5f} | "
+                  f"Direct: mB_Zw={rec_dir['mB_over_2mstar_Zw_pert']:.5f}, mB_fd={rec_dir['mB_over_2mstar_fd_pert']:.5f}", flush=True)
+
+        with open(os.path.join(OUT_DIR, "revision_checks.json"), "w") as f:
+            json.dump(sanitize_json(chk), f, indent=2, allow_nan=False)
+        print(f"\nCHECKS DONE! Elapsed: {time.time() - t0:.1f}s", flush=True)
+        return
+
+    with open(suite_path, "w") as f:
+        json.dump(sanitize_json(out), f, indent=2, allow_nan=False)
     print(f"\nDONE! Elapsed: {time.time() - t0:.1f}s", flush=True)
 
 

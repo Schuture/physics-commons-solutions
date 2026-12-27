@@ -77,9 +77,9 @@ $$k_B T_{\mathrm{BEC}} = \frac{2\pi}{m_B}\left(\frac{n_B}{\zeta(3/2)}\right)^{2/
 
 | Check | Observable | Result | Reference / Exact |
 |---|---|---|---|
-| Empty-band 3-pole analytic $\Sigma$ | $\max|\Sigma_{\mathrm{num}}-\Sigma_{\mathrm{exact}}|$ | $6.07\times 10^{-15}\ \mathrm{Ha}$ (rel $1.35\times 10^{-12}$) | $0$ |
-| Pole-subtracted `G0V` vs IR | $\max|\Sigma_{\mathrm{ex}}-\Sigma_{\mathrm{IR}}|$ | $5.55\times 10^{-15}\ \mathrm{Ha}$ (rel $6.06\times 10^{-13}$) | $0$ |
-| Pole-subtracted `G1_ref` vs IR | $\max|S_{0,\mathrm{ex}}-S_{0,\mathrm{IR}}|$ | $1.89\times 10^{-13}$ (rel $5.20\times 10^{-12}$) | $0$ |
+| Empty-band 3-pole analytic $\Sigma$ | $\max\lvert\Sigma_{\mathrm{num}}-\Sigma_{\mathrm{exact}}\rvert$ | $6.07\times 10^{-15}\ \mathrm{Ha}$ (rel $1.35\times 10^{-12}$) | $0$ |
+| Pole-subtracted `G0V` vs IR | $\max\lvert\Sigma_{\mathrm{ex}}-\Sigma_{\mathrm{IR}}\rvert$ | $5.55\times 10^{-15}\ \mathrm{Ha}$ (rel $6.06\times 10^{-13}$) | $0$ |
+| Pole-subtracted `G1_ref` vs IR | $\max\lvert S_{0,\mathrm{ex}}-S_{0,\mathrm{IR}}\rvert$ | $1.89\times 10^{-13}$ (rel $5.20\times 10^{-12}$) | $0$ |
 | One-shot $G_0V$ mass factor | $Z_\omega(k=0)$ | $2.51138$ | $1+\sum\alpha_j/2 = 2.51147$ |
 | Bare-$G_0$ bipolaron mass ($T\to 0$) | $m_B/(2m^*)$ | $1.0011$ (direct $T=0$) / $1.0062$ (IR) | $1.0000$ |
 | Contact BCS ($T=0.5\ \mathrm{K}, \Delta=1.5\ \mathrm{K}$) | $\rho_{\mathrm{lad}}/\rho_{\mathrm{dia}}$ | $0.8013920054$ (diff $3.57\times 10^{-10}$) | $0.8013920050$ (exact Yosida) |
@@ -140,7 +140,7 @@ Using the pole-subtracted direct-Lorentzian engine ($n_{\mathrm{ex}} = 75, n_k =
 | $10^{16}$ | 0.9353 | 1.9305 | 0.4845 | 0.7870 | 1.624 | 58.48 | 0.19 (0.150 K, full) | $-0.194$ | 1.304 | 13.29 | 0.403 | 0.8093 | 0.1097 | 0.1655 | 0.619 / 1.069 |
 | $3\times 10^{16}$ | 1.9455 | 1.9305 | 1.0078 | 1.1605 | 1.152 | 40.55 | 0.22 (0.250 K) | $+1.951$ | 2.076 | 11.64 | 0.509 | 0.8092 | 0.2282 | 0.3443 | 0.429 / 0.890 |
 | $10^{17}$ | 4.3412 | 1.9305 | 2.2487 | 1.7973 | 0.799 | 27.14 | 0.52 (0.935 K) | $+6.476$ | 3.271 | 9.61 | 0.628 | 0.6992 | 0.4399 | 0.7683 | 0.287 / 0.728 |
-| $10^{18}$ | 20.149 | 1.9315 | 10.43 | 3.9277 | 0.376 | 12.60 | 0.52 (2.042 K) | $+39.02$ | 7.450 | 8.45 | 1.189 | 0.6921 | 2.0211 | 3.5657 | 0.133 / 0.496 |
+| $10^{18}$ | 20.150 | 1.9315 | 10.43 | 3.9277 | 0.376 | 12.60 | 0.52 (2.042 K) | $+39.02$ | 7.450 | 8.45 | 1.189 | 0.6921 | 2.0211 | 3.5657 | 0.133 / 0.496 |
 
 Across $n = 10^{15}\text{–}3\times 10^{16}\ \mathrm{cm}^{-3}$, $\rho_s^{\mathrm{MF}}(T\to 0)/\rho_{\mathrm{dia}}$ stays flat at $0.79\text{–}0.81$ (at $10^{15}\ \mathrm{cm}^{-3}, 0.15\ \mathrm{K}$ residual Yosida is $0.990$, giving $0.785/0.990 = 0.793$; at $3\times 10^{15}\text{–}3\times 10^{16}\ \mathrm{cm}^{-3}$ it is directly $0.803\text{–}0.809$), and $\xi_{\mathrm{pair}}$ grows smoothly toward the vacuum two-body bipolaron radius $17.13\ \mathrm{nm}$ as $n \to 0$.
 
@@ -254,5 +254,6 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python3 -u run_suite_1.py
 python3 -u run_finish.py
 python3 -u run_revision.py
+python3 -u run_revision.py --part checks
 ```
-Key data files in this folder: `n1e16_T_scan.csv`, `lowT_stiffness.csv`, `density_summary.csv`, `extra_density_rows.csv`, `bipolaron_runs.csv`, `bipolaron_nk_conv.csv`, `bipolaron_2d_conv.csv`, `conv_nk.csv`, `conv_lam.csv`, `conv_tol.csv`, `checks_and_ref.json`, `finish_suite.json`, `revision_suite.json`.
+Key data files in this folder: `n1e16_T_scan.csv`, `lowT_stiffness.csv`, `density_summary.csv`, `extra_density_rows.csv`, `bipolaron_runs.csv`, `bipolaron_nk_conv.csv`, `bipolaron_2d_conv.csv`, `conv_nk.csv`, `conv_lam.csv`, `conv_tol.csv`, `checks_and_ref.json`, `finish_suite.json`, `revision_suite.json`, `revision_checks.json`.

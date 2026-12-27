@@ -639,6 +639,7 @@ def solve_nambu_stiffness_direct(
     w_prev=None,
     k_prev=None,
     tol=1e-7,
+    compute_v03=False,
 ):
     """
     Pole-subtracted direct-Lorentzian Nambu-Gor'kov and Ward-consistent phase-stiffness
@@ -881,6 +882,21 @@ def solve_nambu_stiffness_direct(
     G1_0_l, _, _ = _apply_nambu_vertex_prod(G_w, F_w, V0_bare + S1_0, S1_3, S1_1)
     rho_lad, _ = rho_from_G1_0(G1_0_l, v_bare + S1_0[-1, :])
 
+    rho_v03 = float("nan")
+    if compute_v03:
+        b2_vec = np.concatenate([b0.ravel(), b3.ravel()])
+        def mv2(v):
+            S0_i = v[:sz].reshape(G_w.shape)
+            S3_i = 1j * v[sz:].reshape(G_w.shape)
+            K0, K3, _ = apply_K(S0_i, S3_i, zc)
+            return np.concatenate([(S0_i - K0).ravel(), (S3_i.imag - K3).ravel()])
+        op2 = LinearOperator((2 * sz, 2 * sz), matvec=mv2, dtype=np.float64)
+        sol2, _ = gmres(op2, b2_vec, rtol=1e-9, atol=0.0, restart=40, maxiter=40)
+        S1_0_2 = sol2[:sz].reshape(G_w.shape)
+        S1_3_2 = 1j * sol2[sz:].reshape(G_w.shape)
+        G1_0_2, _, _ = _apply_nambu_vertex_prod(G_w, F_w, V0_bare + S1_0_2, S1_3_2, zc)
+        rho_v03, _ = rho_from_G1_0(G1_0_2, v_bare + S1_0_2[-1, :])
+
     Z_0 = float(1.0 - SigN_rel[0, 0].imag / w[0])
     Delta_0 = float(Phi_w[0, 0] / Z_0) * EH_K
     psi_k = W_mats @ (-F_w)
@@ -899,7 +915,7 @@ def solve_nambu_stiffness_direct(
     dB_nm = ((0.5 * n_cm3) ** (-1.0 / 3.0)) * 1e7
     rho_dia_Knm = 0.25 * (n / MSTAR) * EH_K / A0_NM
     rho_lad_Knm = (rho_lad / rho_dia) * rho_dia_Knm
-    return {
+    out_dict = {
         "n_cm3": float(n_cm3), "T_K": float(T_K), "nk": int(nk), "n_ex": int(n_ex), "Nw": int(Nw),
         "mode": "full_Nambu_GV" if update_SigN else "frozen_SigN",
         "Z_kF": Z_kF, "mu_eff_K": float(mu_eff * EH_K), "Delta_0_K": float(Delta_0), "xi_pair_nm": xi_nm,
@@ -912,3 +928,7 @@ def solve_nambu_stiffness_direct(
         "conv_ladder": bool(info == 0), "res_ladder": res_lad, "sc_conv": bool(sc_conv),
         "_w": w, "_k": k, "_Phi": Phi_w,
     }
+    if compute_v03:
+        out_dict["rho_v03_ratio"] = float(rho_v03 / rho_dia)
+        out_dict["tau1_rel_diff"] = float(abs(rho_lad - rho_v03) / abs(rho_lad)) if abs(rho_lad) > 1e-30 else float("nan")
+    return out_dict

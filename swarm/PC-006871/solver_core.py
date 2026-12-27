@@ -20,7 +20,10 @@ _LOCAL_SP = os.path.join(
 if os.path.isdir(_LOCAL_SP) and _LOCAL_SP not in sys.path:
     sys.path.insert(0, _LOCAL_SP)
 
-import sparse_ir
+try:
+    import sparse_ir
+except ImportError:
+    sparse_ir = None
 
 # CODATA 2018 atomic-unit conversions
 EH_EV = 27.211386245988
@@ -115,6 +118,11 @@ _SVE_CACHE = {}
 
 def get_ir_basis(beta, lam=1e9, eps=1e-12, cache_dir=None):
     """Load or build cached SVE-based sparse-IR basis sets scaled to beta."""
+    if sparse_ir is None:
+        raise ImportError(
+            "sparse_ir is required for sparse-IR basis routines (install via `pip install sparse-ir`). "
+            "The pole-subtracted direct-Lorentzian solvers do not require sparse_ir."
+        )
     key = (float(lam), float(eps))
     if key in _SVE_CACHE:
         sve = _SVE_CACHE[key]

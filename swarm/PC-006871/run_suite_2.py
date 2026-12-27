@@ -128,11 +128,11 @@ def build_polaron_tuned(T_K=0.25, mu_eff_K=-2.0, nk=240, lam=1e8, eps_ir=1e-12, 
     }
 
 
-def run_bipolaron_at_T(T_K, lam=1e8, nk=240, include_fock=True):
+def run_bipolaron_at_T(T_K, lam=1e8, nk=240, include_fock=True, tol=1e-10, h=0.02):
     """Find lam=1 bound state at temperature T_K and compute E_b, xi_pair, m_B."""
-    p0 = build_polaron_tuned(T_K=T_K, mu_eff_K=0.0, nk=nk, lam=lam, include_fock=include_fock)
+    p0 = build_polaron_tuned(T_K=T_K, mu_eff_K=0.0, nk=nk, lam=lam, tol=tol, include_fock=include_fock)
     def f_lam(me_K):
-        p = build_polaron_tuned(T_K=T_K, mu_eff_K=me_K, nk=nk, lam=lam, include_fock=include_fock)
+        p = build_polaron_tuned(T_K=T_K, mu_eff_K=me_K, nk=nk, lam=lam, tol=tol, include_fock=include_fock)
         return solve_vacuum_gap_and_mass(p, compute_mass=False)["lam"] - 1.0
     # Bracket carefully
     me_hi = -0.05
@@ -144,13 +144,12 @@ def run_bipolaron_at_T(T_K, lam=1e8, nk=240, include_fock=True):
         flo = f_lam(me_lo)
     if not (fhi > 0 > flo):
         return {"T_K": T_K, "lam_ir": lam, "found": False, "f_hi": float(fhi), "f_lo": float(flo), "p0_conv": p0["converged"]}
-    me_star = float(brentq(f_lam, me_lo, me_hi, xtol=1e-3, maxiter=25))
-    ps = build_polaron_tuned(T_K=T_K, mu_eff_K=me_star, nk=nk, lam=lam, include_fock=include_fock)
+    me_star = float(brentq(f_lam, me_lo, me_hi, xtol=1e-5, maxiter=25))
+    ps = build_polaron_tuned(T_K=T_K, mu_eff_K=me_star, nk=nk, lam=lam, tol=tol, include_fock=include_fock)
     rs = solve_vacuum_gap_and_mass(ps, compute_mass=True)
     # Full finite-difference dlam/dmu_phys (includes dSig_rel/dmu and dE_pol/dmu)
-    h = 0.04
-    pp = build_polaron_tuned(T_K=T_K, mu_eff_K=me_star + h, nk=nk, lam=lam, include_fock=include_fock)
-    pm = build_polaron_tuned(T_K=T_K, mu_eff_K=me_star - h, nk=nk, lam=lam, include_fock=include_fock)
+    pp = build_polaron_tuned(T_K=T_K, mu_eff_K=me_star + h, nk=nk, lam=lam, tol=tol, include_fock=include_fock)
+    pm = build_polaron_tuned(T_K=T_K, mu_eff_K=me_star - h, nk=nk, lam=lam, tol=tol, include_fock=include_fock)
     lp = solve_vacuum_gap_and_mass(pp, compute_mass=False)["lam"]
     lm = solve_vacuum_gap_and_mass(pm, compute_mass=False)["lam"]
     dlam_dmu_phys_fd = (lp - lm) / (pp["mu_phys"] - pm["mu_phys"])
@@ -283,29 +282,29 @@ def main():
                 out["bipolaron_2d_conv"].append(rec)
                 print(f"  n_theta={n_th:2d} Q={Q_v:.3f}: dlam_Q2_2d={d2:+.4e} (pert={rs_c['dlam_Q2_tot']:+.4e}, ratio={rec['ratio_2d_pert']:.4f})", flush=True)
 
-    print("\n=== 4. Reference Comparison vs arXiv:2607.18757 (ref/efstar_line.csv & z_scan.csv) ===", flush=True)
-    ef_rows = list(csv.DictReader(open(os.path.join(REF_DIR, "efstar_line.csv"))))
-    z_rows = list(csv.DictReader(open(os.path.join(REF_DIR, "z_scan.csv"))))
-    for target_n in [1.58489319246e13, 7.94328234724e13, 3.98107170553e14, 1.99526231497e15, 1e16, 5.01187233627e16, 2.51188643151e17, 1.25892541179e18]:
-        ef_m = min(ef_rows, key=lambda r: abs(np.log10(float(r["n_cm3"]) / target_n)))
-        z_gw0 = min([r for r in z_rows if r["method"] == "GW0"], key=lambda r: abs(np.log10(float(r["n_cm3"]) / target_n)))
-        z_sc = min([r for r in z_rows if r["method"] == "scGW"], key=lambda r: abs(np.log10(float(r["n_cm3"]) / target_n)))
-        # Compute our GV at same T_pair from efstar_line
-        t_ref = float(ef_m["tc_K"])
-        m_r = PolarGWModel(n_cm3=float(ef_m["n_cm3"]), T_K=t_ref, nk=240, lam=1e9 if t_ref >= 0.3 else 1e8, eps_ir=1e-12)
-        ns_r = m_r.solve_normal_state(method="GV", tol=1e-7, damping=0.5)
-        lam_r = solve_linearized_gap_direct(m_r, ns_r, tol=1e-5)
-        rec = {
-            "n_cm3": float(ef_m["n_cm3"]), "T_pair_ref_scGW_K": t_ref,
-            "E_F_ref_K": float(ef_m["E_F_K"]), "E_F_star_ref_K": float(ef_m["E_F_star_K"]),
-            "Z_kF_ref_scGW_at_Tpair": float(ef_m["Z_kF_i0"]),
-            "Z_kF_our_GV_at_Tpair": float(ns_r["Z_kF"]),
-            "Z_pct_diff": float(100.0 * (ns_r["Z_kF"] - float(ef_m["Z_kF_i0"])) / float(ef_m["Z_kF_i0"])),
-            "lam_our_GV_at_Tpair_ref": float(lam_r),
-            "Z_kF_ref_GW0_T1K": float(z_gw0["Z_kF"]) if abs(np.log10(target_n / 1e16)) < 0.01 else float("nan"),
-        }
-        out["ref_comparison"].append(rec)
-        print(f"  n={rec['n_cm3']:.2e} T_ref={t_ref:.4f}K: Z_ref={rec['Z_kF_ref_scGW_at_Tpair']:.4f} Z_GV={rec['Z_kF_our_GV_at_Tpair']:.4f} ({rec['Z_pct_diff']:+.2f}%) lam_GV={rec['lam_our_GV_at_Tpair_ref']:.4f}", flush=True)
+    if os.path.isdir(REF_DIR) and os.path.isfile(os.path.join(REF_DIR, "efstar_line.csv")):
+        print("\n=== 4. Reference Comparison vs arXiv:2607.18757 (ref/efstar_line.csv & z_scan.csv) ===", flush=True)
+        ef_rows = list(csv.DictReader(open(os.path.join(REF_DIR, "efstar_line.csv"))))
+        z_rows = list(csv.DictReader(open(os.path.join(REF_DIR, "z_scan.csv"))))
+        for target_n in [1.58489319246e13, 7.94328234724e13, 3.98107170553e14, 1.99526231497e15, 1e16, 5.01187233627e16, 2.51188643151e17, 1.25892541179e18]:
+            ef_m = min(ef_rows, key=lambda r: abs(np.log10(float(r["n_cm3"]) / target_n)))
+            z_gw0 = min([r for r in z_rows if r["method"] == "GW0"], key=lambda r: abs(np.log10(float(r["n_cm3"]) / target_n)))
+            z_sc = min([r for r in z_rows if r["method"] == "scGW"], key=lambda r: abs(np.log10(float(r["n_cm3"]) / target_n)))
+            t_ref = float(ef_m["tc_K"])
+            m_r = PolarGWModel(n_cm3=float(ef_m["n_cm3"]), T_K=t_ref, nk=240, lam=1e9 if t_ref >= 0.3 else 1e8, eps_ir=1e-12)
+            ns_r = m_r.solve_normal_state(method="GV", tol=1e-7, damping=0.5)
+            lam_r = solve_linearized_gap_direct(m_r, ns_r, tol=1e-5)
+            rec = {
+                "n_cm3": float(ef_m["n_cm3"]), "T_pair_ref_scGW_K": t_ref,
+                "E_F_ref_K": float(ef_m["E_F_K"]), "E_F_star_ref_K": float(ef_m["E_F_star_K"]),
+                "Z_kF_ref_scGW_at_Tpair": float(ef_m["Z_kF_i0"]),
+                "Z_kF_our_GV_at_Tpair": float(ns_r["Z_kF"]),
+                "Z_pct_diff": float(100.0 * (ns_r["Z_kF"] - float(ef_m["Z_kF_i0"])) / float(ef_m["Z_kF_i0"])),
+                "lam_our_GV_at_Tpair_ref": float(lam_r),
+                "Z_kF_ref_GW0_T1K": float(z_gw0["Z_kF"]) if abs(np.log10(target_n / 1e16)) < 0.01 else float("nan"),
+            }
+            out["ref_comparison"].append(rec)
+            print(f"  n={rec['n_cm3']:.2e} T_ref={t_ref:.4f}K: Z_ref={rec['Z_kF_ref_scGW_at_Tpair']:.4f} Z_GV={rec['Z_kF_our_GV_at_Tpair']:.4f} ({rec['Z_pct_diff']:+.2f}%) lam_GV={rec['lam_our_GV_at_Tpair_ref']:.4f}", flush=True)
 
     with open(os.path.join(OUT_DIR, "suite_2.json"), "w") as f:
         json.dump(out, f, indent=2)
@@ -313,8 +312,8 @@ def main():
         ("conv_nk.csv", out["conv_nk"]),
         ("conv_lam.csv", out["conv_lam"]),
         ("conv_tol.csv", out["conv_tol"]),
-        ("bipolaron_runs.csv", out["bipolaron_runs"]),
-        ("bipolaron_2d_conv.csv", out["bipolaron_2d_conv"]),
+        ("bipolaron_runs_ir.csv", out["bipolaron_runs"]),
+        ("bipolaron_2d_conv_ir.csv", out["bipolaron_2d_conv"]),
         ("ref_comparison.csv", out["ref_comparison"]),
     ]:
         if rows:

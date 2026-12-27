@@ -2,7 +2,7 @@
 Fast finishing script for PC-006871: fills in n=3e15 (seeded), n=1e17, n=1e18,
 convergence tables (nk=180,240,320,420; lam=1e8,1e9,1e10; tol=1e-5..1e-8),
 bipolaron (T=0.50 fock=1/0 + T=0.38 fock=1 + 2D finite-Q check), and saves
-clean JSON + CSV artifacts into submission/PC-006871/.
+clean JSON + CSV artifacts into the directory containing this script.
 """
 import csv, json, os, sys, time
 import numpy as np
@@ -152,8 +152,8 @@ def main():
         ("conv_nk.csv", conv_nk),
         ("conv_lam.csv", conv_lam),
         ("conv_tol.csv", conv_tol),
-        ("bipolaron_runs.csv", bip),
-        ("bipolaron_2d_conv.csv", conv_2d),
+        ("bipolaron_runs_ir.csv", bip),
+        ("bipolaron_2d_conv_ir.csv", conv_2d),
     ]:
         if rows:
             with open(os.path.join(OUT_DIR, name), "w", newline="") as f:

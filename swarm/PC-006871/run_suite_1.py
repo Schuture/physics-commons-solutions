@@ -1,7 +1,7 @@
 """
 Main validation, temperature-scan, and density-scan suite for PC-006871.
-Runs strictly on 1 CPU core and saves clean JSON + CSV outputs directly to
-submission/PC-006871/.
+Runs strictly on 1 CPU core and saves clean JSON + CSV outputs directly into
+the directory containing this script.
 """
 import csv
 import json
@@ -442,7 +442,7 @@ def main():
         ("n1e16_T_scan_frozen.csv", out["n1e16_T_scan_frozen"]),
         ("n1e16_T_scan_full.csv", out["n1e16_T_scan_full"]),
         ("density_scan.csv", out["density_scan"]),
-        ("density_summary.csv", out["density_summary"]),
+        ("density_summary_ir.csv", out["density_summary"]),
     ]:
         if rows:
             with open(os.path.join(OUT_DIR, name), "w", newline="") as f:
