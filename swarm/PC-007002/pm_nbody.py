@@ -545,9 +545,43 @@ def run_ablation_and_ols():
     return ab
 
 
+def _shrink_decomp_unw(rat):
+    """Exact decomposition of 1 - E[rat] into x=0, 0<x<0.6, 0.6<=x<1, and x>=1."""
+    return dict(
+        zero=float(np.mean(rat == 0.0)),
+        r0_06=float(np.mean(np.where((rat > 0.0) & (rat < 0.6), 1.0 - rat, 0.0))),
+        r06_1=float(np.mean(np.where((rat >= 0.6) & (rat < 1.0), 1.0 - rat, 0.0))),
+        gt1=float(np.mean(np.where(rat >= 1.0, 1.0 - rat, 0.0))),
+    )
+
+
+def _emp_cdf_on_grid(rat, grid):
+    xs = np.sort(rat)
+    pos = np.searchsorted(xs, grid, side="right")
+    return (pos / float(len(xs))).tolist()
+
+
+def _summarize_ratio_sample(rat, cdf_grid=None):
+    out = dict(
+        N=int(len(rat)),
+        mean=float(rat.mean()),
+        mean_pos=float(rat[rat > 0.0].mean()) if np.any(rat > 0.0) else 0.0,
+        med=float(np.median(rat)),
+        p10=float(np.percentile(rat, 10)),
+        p90=float(np.percentile(rat, 90)),
+        f0=float((rat == 0.0).mean()),
+        f_lt06=float((rat < 0.6).mean()),
+        f_gt1=float((rat > 1.0).mean()),
+        shrink=_shrink_decomp_unw(rat),
+    )
+    if cdf_grid is not None:
+        out["cdf"] = _emp_cdf_on_grid(rat, cdf_grid)
+    return out
+
+
 def run_highres_trace_192():
     """N=192, L=500, 40 steps, seed=42: forward & backward tracing, directional profiles,
-    core-density correlations, and REc/REs distribution for direct theory comparison.
+    core-density correlations, REc/REs distribution & sensitivity checks (r_min, exact R_L, seed=101).
     """
     N = 192; L = 500.0; dx = L / N; d_vL = -0.623; d_vE = -0.409
     eta_sph = (1.0 + d_vE)**(-1.0 / 3.0)
@@ -574,6 +608,7 @@ def run_highres_trace_192():
     REs = vLR * eta_sph
     dL_core = np.zeros(len(vLR))
     q_RL = np.zeros(len(vLR))
+    x_bulks = np.zeros((len(vLR), 3))
     # Compute mean bulk displacement position and exact centered R_E
     r_grid = np.linspace(3.0, 62.0, 119)
     dk_L = rfftn(dL, workers=1)
@@ -597,6 +632,7 @@ def run_highres_trace_192():
         # Periodic unwrap relative to c0
         disp = (sp - c0 + 0.5 * L) % L - 0.5 * L
         x_bulk = (c0 + disp.mean(axis=0)) % L
+        x_bulks[idx_v] = x_bulk
         REc[idx_v] = _find_RE_centered(dE, x_bulk, L, d_vE, r_grid[:int(min(len(r_grid), round(2.0 * R / 0.5)))])
     # Tidal tensor q at R_L
     for R in np.unique(vLR):
@@ -605,21 +641,21 @@ def run_highres_trace_192():
         s1 = T1 - (np.trace(T1, axis1=1, axis2=2)[:, None, None] / 3.0) * np.eye(3)[None, :, :]
         q_RL[m] = np.sqrt(1.5 * np.sum(s1**2, axis=(1, 2)))
 
-    # Bin REc/REs vs RL
+    # Bin REc/REs vs RL (with like-for-like quantiles, shrinkage decomposition, and fine CDF)
+    cdf_grid = np.linspace(0.0, 1.5, 301)
     rl_edges = [11.0, 14.0, 17.0, 20.0, 24.0, 29.0, 35.0, 42.0, 52.0]
     fwd_bins = []
     for r1, r2 in zip(rl_edges[:-1], rl_edges[1:]):
         m = (vLR >= r1) & (vLR < r2)
         if m.sum() >= 5:
             rat = REc[m] / REs[m]
-            fwd_bins.append(dict(
-                RL_bin=[r1, r2], N=int(m.sum()), RL_mean=float(vLR[m].mean()),
-                mean=float(rat.mean()), med=float(np.median(rat)),
-                p10=float(np.percentile(rat, 10)), p90=float(np.percentile(rat, 90)),
-                f0=float((REc[m] == 0.0).mean()), f_lt06=float((rat < 0.6).mean()),
+            b = dict(
+                RL_bin=[r1, r2], RL_mean=float(vLR[m].mean()), dL_mean=float(vLd[m].mean()),
                 f_core_gt_dL=float((dL_core[m] > vLd[m]).mean()),
                 rms_q_over_sig=float(np.sqrt(np.mean(q_RL[m]**2) / cosmo.sigma2(float(vLR[m].mean())))),
-            ))
+            )
+            b.update(_summarize_ratio_sample(rat, cdf_grid=cdf_grid))
+            fwd_bins.append(b)
     m_sm = (vLR >= 12.0) & (vLR < 19.0)
     core_corr = float(np.corrcoef(REc[m_sm] / REs[m_sm], dL_core[m_sm])[0, 1])
 
@@ -654,15 +690,240 @@ def run_highres_trace_192():
                 prof_E[ax, iu] += 0.5 * (valsE[0] + valsE[1])
     prof_L /= n_stack; prof_E /= n_stack
 
-    # Histogram of REc/REs at RL in [13, 16) for Fig. 2
-    mh = (vLR >= 13.0) & (vLR < 16.0)
-    h_bins = np.linspace(0.0, 1.15, 24)
-    h_pdf, _ = np.histogram(REc[mh] / REs[mh], bins=h_bins, density=True)
+    # Histograms of REc/REs at RL in [13, 16) and [14, 17) for Fig. 2
+    h_bins = np.linspace(0.0, 1.25, 26)
+    def _make_hist(mask):
+        rat = REc[mask] / REs[mask]
+        h_pdf, _ = np.histogram(rat, bins=h_bins, density=True)
+        out_h = dict(RL_mean=float(vLR[mask].mean()), edges=h_bins.tolist(), pdf=h_pdf.tolist())
+        out_h.update(_summarize_ratio_sample(rat))
+        out_h["moments_1_5"] = {str(p): float(np.mean(rat**p)) for p in [1, 2, 3, 4, 5]}
+        return out_h
+    hist_13_16 = _make_hist((vLR >= 13.0) & (vLR < 16.0))
+    hist_14_17 = _make_hist((vLR >= 14.0) & (vLR < 17.0))
+
+    # Sensitivity checks in [14, 17): lower scan cutoff r_min=1.5 & exact continuous R_L crossing
+    m14 = np.where((vLR >= 14.0) & (vLR < 17.0))[0]
+    r_grid_lo = np.linspace(1.5, 62.0, 243)
+    r_grid_L = np.linspace(3.0, 60.0, 229)
+    REc_lo = np.zeros(len(m14))
+    RL_ex = np.zeros(len(m14))
+    for k_i, idx_v in enumerate(m14):
+        R = vLR[idx_v]
+        c0 = vLp[idx_v] + 0.5 * dx
+        REc_lo[k_i] = _find_RE_centered(dE, x_bulks[idx_v], L, d_vE, r_grid_lo[:int(min(len(r_grid_lo), round(2.0 * R / 0.25)))])
+        RL_ex[k_i] = _find_RE_centered(dL, c0, L, d_vL, r_grid_L[:int(min(len(r_grid_L), round(1.5 * R / 0.25)))])
+    sens_rmin = _summarize_ratio_sample(REc_lo / REs[m14], cdf_grid=cdf_grid)
+    ok_ex = RL_ex > 0.0
+    sens_exRL = _summarize_ratio_sample(REc[m14[ok_ex]] / (RL_ex[ok_ex] * eta_sph), cdf_grid=cdf_grid)
+    sens_exRL["RL_ex_mean"] = float(RL_ex[ok_ex].mean())
+
+    # Causal factorization in [14, 17):
+    # (a) Unbiased Eulerian minimum re-centering (<= 2 cells = 5.2 h^-1 Mpc) & 1-to-1 E-catalog matching
+    # (b) Applying T1, T2, T3 directly void-by-void to the 507 real 3D PM profiles & tidal tensors
+    import tidal_mapping as tm_mod
+    n_p = len(m14)
+    dE_sm_map = {R: smooth_field(dkE, kmag, R * eta_sph, N) for R in np.unique(vLR[m14])}
+    RE_dmin = np.zeros(n_p)
+    shift_dmin = np.zeros(n_p)
+    for k_i, idx_v in enumerate(m14):
+        R = vLR[idx_v]
+        xb = x_bulks[idx_v]
+        dE_s = dE_sm_map[R]
+        ic = int(np.round(xb[0] / dx - 0.5)) % N
+        jc = int(np.round(xb[1] / dx - 0.5)) % N
+        kc = int(np.round(xb[2] / dx - 0.5)) % N
+        best_d = 1e9; best_c = xb; best_sh = 0.0
+        for di in range(-2, 3):
+            for dj in range(-2, 3):
+                for dk_ in range(-2, 3):
+                    if di * di + dj * dj + dk_ * dk_ > 4:
+                        continue
+                    val = dE_s[(ic + di) % N, (jc + dj) % N, (kc + dk_) % N]
+                    if val < best_d:
+                        best_d = val
+                        best_c = (np.array([(ic + di) % N, (jc + dj) % N, (kc + dk_) % N]) + 0.5) * dx
+                        best_sh = float(np.sqrt(di * di + dj * dj + dk_ * dk_) * dx)
+        RE_dmin[k_i] = _find_RE_centered(dE, best_c, L, d_vE, r_grid[:int(min(len(r_grid), round(2.0 * R / 0.5)))])
+        shift_dmin[k_i] = best_sh
+    del dE_sm_map
+
+    vEp, vER, _, _ = find_voids_pylians(dE, L, d_vE, radii)
+    vEc = vEp + 0.5 * dx
+    used_E = np.zeros(len(vER), dtype=bool)
+    RE_1to1 = np.zeros(n_p)
+    for k_i in np.argsort(-vLR[m14]):
+        Rs = vLR[m14[k_i]] * eta_sph
+        dd = (vEc - x_bulks[m14[k_i]] + 0.5 * L) % L - 0.5 * L
+        dist = np.sqrt(np.sum(dd**2, axis=1))
+        cand = np.where((dist <= 0.75 * Rs) & (~used_E))[0]
+        if len(cand) > 0:
+            best = cand[np.argmax(vER[cand])]
+            used_E[best] = True
+            RE_1to1[k_i] = vER[best]
+    del vEp, vER, vEc
+
+    # Extract 40-point spherical profiles dL(r), q(r), and orthogonal external tide at 2 R_L
+    r_prof = np.geomspace(3.0, 48.0, 40)
+    dL_pm = np.zeros((n_p, len(r_prof)))
+    q_pm = np.zeros((n_p, len(r_prof)))
+    pts14 = vLi[m14]
+    for ir, rv in enumerate(r_prof):
+        dL_pm[:, ir] = smooth_field(dk_L, kmag, rv, N)[pts14[:, 0], pts14[:, 1], pts14[:, 2]]
+        T_r = compute_tidal_tensor_at_points(dk_L, kf, kr, kmag, rv, pts14, N)
+        s_r = T_r - (np.trace(T_r, axis1=1, axis2=2)[:, None, None] / 3.0) * np.eye(3)[None, :, :]
+        q_pm[:, ir] = np.sqrt(1.5 * np.sum(s_r**2, axis=(1, 2)))
+    t_orth_pm = np.zeros((n_p, 3))
+    for R in np.unique(vLR[m14]):
+        mr = (vLR[m14] == R)
+        T1 = compute_tidal_tensor_at_points(dk_L, kf, kr, kmag, R, pts14[mr], N)
+        T2 = compute_tidal_tensor_at_points(dk_L, kf, kr, kmag, 2.0 * R, pts14[mr], N)
+        c12 = cosmo.C_cov(R, 2.0 * R) / cosmo.sigma2(R)
+        To = T2 - c12 * T1
+        so = To - (np.trace(To, axis1=1, axis2=2)[:, None, None] / 3.0) * np.eye(3)[None, :, :]
+        t_orth_pm[mr] = np.linalg.eigvalsh(so)[:, ::-1]
+
+    a0 = 0.01; D0 = cosmo.growth_D(a0); f0_g = cosmo.growth_f(a0); C_sph = cosmo.C_SPH_DEFAULT
+    dL_g, q_g, _, ddE_tab = tm_mod.build_bm96_ddE_table(a0, D0, f0_g, a_end=1.0, nstep=160)
+    n_ang = 14
+    mu_n, mu_w = np.polynomial.legendre.leggauss(n_ang); mu_n = 0.5 * (mu_n + 1.0); mu_w = 0.5 * mu_w
+    ph_n, ph_w = np.polynomial.legendre.leggauss(n_ang); ph_n = 0.25 * np.pi * (ph_n + 1.0); ph_w = 0.25 * np.pi * ph_w
+    ct2 = mu_n[:, None]**2; st2 = 1.0 - ct2; cp = np.cos(ph_n)[None, :]; sp_a = np.sin(ph_n)[None, :]
+    nx2 = np.ascontiguousarray((st2 * cp * cp).ravel())
+    ny2 = np.ascontiguousarray((st2 * sp_a * sp_a).ravel())
+    nz2 = np.ascontiguousarray(np.broadcast_to(ct2, (n_ang, n_ang)).ravel())
+    wang = np.ascontiguousarray(((mu_w[:, None] * ph_w[None, :]) / (0.5 * np.pi)).ravel())
+    tab_f = np.empty(24)
+
+    RE_T1_pm = np.zeros(n_p); RE_T2_pm = np.zeros(n_p); RE_T3_pm = np.zeros(n_p)
+    for k_i in range(n_p):
+        R = vLR[m14[k_i]]
+        R_scan = np.linspace(0.10 * R, 1.80 * R, 61)
+        rE_m = np.empty(len(r_prof)); dE_m = np.empty(len(r_prof)); rE_t2 = np.empty(len(r_prof))
+        for ir in range(len(r_prof)):
+            arg = max(1.0 - dL_pm[k_i, ir] / C_sph, 0.02)
+            rE_m[ir] = r_prof[ir] * (arg**(C_sph / 3.0))
+            dE_m[ir] = arg**(-C_sph) - 1.0
+            dd_v = tm_mod.interp_bm96_ddE(dL_pm[k_i, ir], q_pm[k_i, ir], dL_g, q_g, ddE_tab)
+            rE_t2[ir] = rE_m[ir] * ((1.0 + dd_v / max(1.0 + dE_m[ir], 0.05))**(-1.0 / 3.0))
+        RE_T1_pm[k_i] = tm_mod.solve_RE_sph(r_prof, rE_m, d_vE, R_scan)
+        RE_T2_pm[k_i] = tm_mod.solve_RE_sph(r_prof, rE_t2, d_vE, R_scan)
+        to = t_orth_pm[k_i]
+        r1, r2, r3, _ = cosmo.bm96_evolve(d_vL / 3 + to[0], d_vL / 3 + to[1], d_vL / 3 + to[2], a0, D0, f0_g, cosmo.OM, cosmo.OL, 80, 1, 1.0)
+        RE_T3_pm[k_i] = tm_mod.solve_RE_ell_scaled(r_prof, rE_t2, r1 / eta_sph, r2 / eta_sph, r3 / eta_sph, d_vE, R_scan, nx2, ny2, nz2, wang, tab_f)
+
+    # Control comparison on the SAME 40-point grid: (i) real PM profs + independent shear, (ii) 1D MS walks + independent shear
+    rng_fac = np.random.default_rng(2026)
+    Cov_p = cosmo.C_cov_matrix(r_prof)
+    L_s5 = np.linalg.cholesky(Cov_p + 1e-11 * np.eye(len(r_prof))) / np.sqrt(5.0)
+    s5_p = (L_s5 @ rng_fac.standard_normal((len(r_prof), 5 * n_p))).T.reshape(n_p, 5, len(r_prof))
+    q_ind = np.sqrt(np.sum(s5_p**2, axis=1))
+    t_ind = cosmo.sample_doroshkevich_traceless(n_p, rng_fac)
+    Rm14 = float(vLR[m14].mean())
+    sig_m14 = np.sqrt(cosmo.sigma2(Rm14))
+    c_e14 = cosmo.C_cov(Rm14, 2.0 * Rm14) / sig_m14**2
+    sig_o14 = np.sqrt(max(cosmo.sigma2(2.0 * Rm14) - c_e14**2 * sig_m14**2, 1e-10))
+    RE_T3_ind = np.zeros(n_p)
+    for k_i in range(n_p):
+        R = vLR[m14[k_i]]
+        R_scan = np.linspace(0.10 * R, 1.80 * R, 61)
+        rE_t2 = np.empty(len(r_prof))
+        for ir in range(len(r_prof)):
+            arg = max(1.0 - dL_pm[k_i, ir] / C_sph, 0.02)
+            rE_m = r_prof[ir] * (arg**(C_sph / 3.0))
+            dE_m = arg**(-C_sph) - 1.0
+            dd_v = tm_mod.interp_bm96_ddE(dL_pm[k_i, ir], q_ind[k_i, ir], dL_g, q_g, ddE_tab)
+            rE_t2[ir] = rE_m * ((1.0 + dd_v / max(1.0 + dE_m, 0.05))**(-1.0 / 3.0))
+        to = sig_o14 * t_ind[k_i]
+        r1, r2, r3, _ = cosmo.bm96_evolve(d_vL / 3 + to[0], d_vL / 3 + to[1], d_vL / 3 + to[2], a0, D0, f0_g, cosmo.OM, cosmo.OL, 80, 1, 1.0)
+        RE_T3_ind[k_i] = tm_mod.solve_RE_ell_scaled(r_prof, rE_t2, r1 / eta_sph, r2 / eta_sph, r3 / eta_sph, d_vE, R_scan, nx2, ny2, nz2, wang, tab_f)
+
+    al = 0.517 * 0.623 - 0.089; be = 0.098 * 0.623 + 0.103; ga = 0.87
+    R_desc = r_prof[::-1].copy()
+    Cov_d = cosmo.C_cov_matrix(R_desc)
+    B_d = al * (1.0 + (be / np.sqrt(np.diag(Cov_d)))**ga)
+    walks_ms40, w_ms40, _, _ = tm_mod.sample_conditional_fc_walks(Rm14, R_desc, Cov_d, B_d, d_vL, 2500, rng_fac)
+    s5_ms40 = (L_s5 @ rng_fac.standard_normal((len(r_prof), 5 * 2500))).T.reshape(2500, 5, len(r_prof))
+    q_ms40 = np.sqrt(np.sum(s5_ms40**2, axis=1))
+    t_ms40 = cosmo.sample_doroshkevich_traceless(2500, rng_fac)
+    RE_ms40 = np.zeros(2500)
+    R_scan14 = np.linspace(0.10 * Rm14, 1.80 * Rm14, 61)
+    for j in range(2500):
+        rE_t2 = np.empty(len(r_prof))
+        for ir in range(len(r_prof)):
+            arg = max(1.0 - walks_ms40[j, ir] / C_sph, 0.02)
+            rE_m = r_prof[ir] * (arg**(C_sph / 3.0))
+            dE_m = arg**(-C_sph) - 1.0
+            dd_v = tm_mod.interp_bm96_ddE(walks_ms40[j, ir], q_ms40[j, ir], dL_g, q_g, ddE_tab)
+            rE_t2[ir] = rE_m * ((1.0 + dd_v / max(1.0 + dE_m, 0.05))**(-1.0 / 3.0))
+        to = sig_o14 * t_ms40[j]
+        r1, r2, r3, _ = cosmo.bm96_evolve(d_vL / 3 + to[0], d_vL / 3 + to[1], d_vL / 3 + to[2], a0, D0, f0_g, cosmo.OM, cosmo.OL, 80, 1, 1.0)
+        RE_ms40[j] = tm_mod.solve_RE_ell_scaled(r_prof, rE_t2, r1 / eta_sph, r2 / eta_sph, r3 / eta_sph, d_vE, R_scan14, nx2, ny2, nz2, wang, tab_f)
+
+    x_pm_ex = REc[m14[ok_ex]] / (RL_ex[ok_ex] * eta_sph)
+    x_ms40 = RE_ms40 / (Rm14 * eta_sph)
+    w40 = w_ms40 / np.sum(w_ms40)
+    def _fac_entry(arr, ref):
+        d_ = _summarize_ratio_sample(arr)
+        d_["corr_vs_PM"] = float(np.corrcoef(arr, ref)[0, 1])
+        return d_
+    factorization_14_17 = dict(
+        dE_min_recenter_int=_summarize_ratio_sample(RE_dmin / REs[m14]),
+        dE_min_recenter_exRL=_summarize_ratio_sample(RE_dmin[ok_ex] / (RL_ex[ok_ex] * eta_sph)),
+        dE_min_mean_shift_Mpc=float(shift_dmin.mean()),
+        ecat_1to1_int=_summarize_ratio_sample(RE_1to1 / REs[m14]),
+        ecat_1to1_exRL=_summarize_ratio_sample(RE_1to1[ok_ex] / (RL_ex[ok_ex] * eta_sph)),
+        T1_real_PM_exRL=_fac_entry(RE_T1_pm[ok_ex] / (RL_ex[ok_ex] * eta_sph), x_pm_ex),
+        T2_real_PM_exRL=_fac_entry(RE_T2_pm[ok_ex] / (RL_ex[ok_ex] * eta_sph), x_pm_ex),
+        T3_real_PM_exRL=_fac_entry(RE_T3_pm[ok_ex] / (RL_ex[ok_ex] * eta_sph), x_pm_ex),
+        T3_real_PM_indep_shear_exRL=_fac_entry(RE_T3_ind[ok_ex] / (RL_ex[ok_ex] * eta_sph), x_pm_ex),
+        T3_1D_MS_40pt=dict(
+            N=2500, RL=Rm14,
+            mean=float(np.sum(w40 * x_ms40)),
+            med=tm_mod.weighted_quantile(x_ms40, w40, 0.5),
+            p10=tm_mod.weighted_quantile(x_ms40, w40, 0.1),
+            p90=tm_mod.weighted_quantile(x_ms40, w40, 0.9),
+            f0=float(np.sum(w40 * (x_ms40 == 0.0))),
+            f_lt06=float(np.sum(w40 * (x_ms40 < 0.6))),
+        ),
+    )
+
+    # Independent realization check (N=192, L=500, 40 steps, seed=101) for [14, 17)
+    std_dE = float(np.std(dE))
+    del dL, dk_lin, dE, pos, pos3, dkE, dk_L, dL_core_grid
+    dL2, dk2, _, _ = make_ic(N, L, seed=101)
+    dE2, pos2 = run_pm_from_dk(dk2, N, L, z_init=49.0, n_steps=40, use_2lpt=True, return_pos=True)
+    pos3_2 = pos2.reshape(N, N, N, 3)
+    vLp2, vLR2, vLd2, vLi2 = find_voids_pylians(dL2, L, d_vL, np.arange(11.0, 56.0, 1.0))
+    m14_2 = np.where((vLR2 >= 14.0) & (vLR2 < 17.0))[0]
+    REc2 = np.zeros(len(m14_2))
+    for k_i, idx_v in enumerate(m14_2):
+        R = vLR2[idx_v]
+        i0, j0, k0 = vLi2[idx_v]
+        nc = int(np.floor(R / dx))
+        ii = (i0 + np.arange(-nc, nc + 1)) % N
+        jj = (j0 + np.arange(-nc, nc + 1)) % N
+        kk = (k0 + np.arange(-nc, nc + 1)) % N
+        sub_p = pos3_2[np.ix_(ii, jj, kk)].reshape(-1, 3)
+        c0 = vLp2[idx_v] + 0.5 * dx
+        ox = (np.arange(-nc, nc + 1) * dx)
+        rr2 = (ox[:, None, None]**2 + ox[None, :, None]**2 + ox[None, None, :]**2).ravel()
+        sp = sub_p[rr2 <= R * R]
+        disp = (sp - c0 + 0.5 * L) % L - 0.5 * L
+        x_bulk = (c0 + disp.mean(axis=0)) % L
+        REc2[k_i] = _find_RE_centered(dE2, x_bulk, L, d_vE, r_grid[:int(min(len(r_grid), round(2.0 * R / 0.5)))])
+    sens_s101 = _summarize_ratio_sample(REc2 / (vLR2[m14_2] * eta_sph), cdf_grid=cdf_grid)
+    sens_s101["RL_mean"] = float(vLR2[m14_2].mean())
 
     return dict(
-        N=N, L=L, std_dE=float(np.std(dE)), pk_ratio=pk_rat, vsf_bins=vsf_bins,
+        N=N, L=L, std_dE=std_dE,
+        pk_ratio=pk_rat, vsf_bins=vsf_bins,
+        cdf_grid=cdf_grid.tolist(),
         fwd_bins=fwd_bins, core_corr_RL12_19=core_corr,
-        hist_RL13_16=dict(N=int(mh.sum()), edges=h_bins.tolist(), pdf=h_pdf.tolist(), f0=float((REc[mh] == 0.0).mean())),
+        hist_RL13_16=hist_13_16,
+        hist_RL14_17=hist_14_17,
+        dist_sensitivity_14_17=dict(rmin_1p5=sens_rmin, exact_RL=sens_exRL, seed101=sens_s101),
+        factorization_14_17=factorization_14_17,
         dir_profiles=dict(u=u_prof.tolist(), n_stack=int(n_stack), dL_e123=prof_L.tolist(), dE_e123=prof_E.tolist()),
     )
 
@@ -748,9 +1009,18 @@ def main():
         with open(os.path.join(OUT_DIR, "pm_tests.json"), "w") as f:
             json.dump(dict(lin_check=lc, det_tide=dt, ablations=ab), f, indent=2)
     if args.mode in ("all", "trace"):
-        print("=== HIGH-RES PM TRACE (N=192, L=500, 40 steps, seed=42) ===")
+        print("=== HIGH-RES PM TRACE (N=192, L=500, 40 steps, seed=42 + seed=101 check) ===")
         tr = run_highres_trace_192()
-        print("  fwd_bins:", [(r["RL_mean"], round(r["mean"], 3), round(r["f0"], 3), round(r["f_lt06"], 3)) for r in tr["fwd_bins"]])
+        print("  fwd_bins:", [(round(r["RL_mean"], 2), round(r["mean"], 3), round(r["med"], 3), round(r["f0"], 3), round(r["f_lt06"], 3)) for r in tr["fwd_bins"]])
+        ds = tr["dist_sensitivity_14_17"]
+        for k_s in ["rmin_1p5", "exact_RL", "seed101"]:
+            r_s = ds[k_s]
+            print(f"  [14,17) {k_s:8s}: N={r_s['N']} mean={r_s['mean']:.3f} med={r_s['med']:.3f} p10={r_s['p10']:.3f} p90={r_s['p90']:.3f} f0={r_s['f0']:.3f} f<0.6={r_s['f_lt06']:.3f} f>1={r_s['f_gt1']:.3f}")
+        fc = tr["factorization_14_17"]
+        for k_f in ["dE_min_recenter_exRL", "ecat_1to1_int", "T1_real_PM_exRL", "T2_real_PM_exRL", "T3_real_PM_exRL", "T3_real_PM_indep_shear_exRL", "T3_1D_MS_40pt"]:
+            r_f = fc[k_f]
+            c_s = f" corr={r_f['corr_vs_PM']:+.3f}" if "corr_vs_PM" in r_f else ""
+            print(f"  fac {k_f:28s}: mean={r_f['mean']:.3f} med={r_f['med']:.3f} f0={r_f['f0']:.3f} f<0.6={r_f['f_lt06']:.3f}{c_s}")
         print("  dir dL e123 @ u=1.0:", [round(tr["dir_profiles"]["dL_e123"][ax][2], 3) for ax in range(3)])
         print("  dir dE e123 @ u=1.0:", [round(tr["dir_profiles"]["dE_e123"][ax][2], 3) for ax in range(3)])
         with open(os.path.join(OUT_DIR, "pm_trace_192.json"), "w") as f:

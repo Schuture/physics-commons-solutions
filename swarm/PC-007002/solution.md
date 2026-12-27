@@ -1,6 +1,6 @@
 # PC-007002 — A Tidal Correction to the Excursion-Peak Prediction of Small-Void Abundances
 
-**Proposed verdict:** `partial` (zero-free-parameter two-scale tidal/aspherical Lagrangian-to-Eulerian mapping removes the ~40–50% small-void excess at $R_{\rm E} \lesssim 40\,h^{-1}\mathrm{Mpc}$ in Verza et al. 2024 Fig. 4 — reducing total $\chi^2$ across 18 bins from $1104.5$ to $73.8$ [$15.0\times$], HR-DEMNUni $\chi^2$ from $228.8$ to $14.6$ [dof $= 8$], and DEMNUni $[28,40)\,h^{-1}\mathrm{Mpc}$ residuals from $+0.383,+0.354,+0.214,+0.207$ to $+0.052,+0.040,-0.046,-0.051$ — and quantitatively reproduces forward-traced $192^3$ PM shrinkage; classified as `partial` because DEMNUni intermediate/large bins $[40,64)\,h^{-1}\mathrm{Mpc}$ exhibit a $-11.8\%$ to $-24.8\%$ residual undershoot [$\chi^2_{\rm STD} = 59.2$, dof $= 10$], 1D walks omit 3D local-minimum curvature conditioning and non-overlapping center optimization, the $T_3$ external-tide shell uses a fixed $R_{\rm env} = 2 R_{\rm L}$ [though $T_2$ has zero $R_{\rm env}$ and reaches $\chi^2 = 104.4$], and only a single published threshold/redshift [$\delta_{\rm v}^{\rm E}=-0.409, z=0$] is available for direct comparison to DEMNUni).
+**Proposed verdict:** `partial` (zero-free-parameter two-scale tidal/aspherical Lagrangian-to-Eulerian mapping removes the ~40–50% small-void excess at $R_{\rm E} \lesssim 40\,h^{-1}\mathrm{Mpc}$ in Verza et al. 2024 Fig. 4 — reducing total $\chi^2$ across 18 bins from $1104.5$ to $73.8$ [$15.0\times$], HR-DEMNUni $\chi^2$ from $228.8$ to $14.6$ [dof $= 8$], and DEMNUni $[28,40)\,h^{-1}\mathrm{Mpc}$ residuals from $+0.383,+0.354,+0.214,+0.207$ to $+0.052,+0.040,-0.046,-0.051$ — and matches the mean forward-traced $192^3$ PM radius ratio $R_{\rm E}/(\eta_{\rm sph} R_{\rm L})$ to $\le 0.030$ across $R_{\rm L}=11.8\text{--}36.9\,h^{-1}\mathrm{Mpc}$; classified as `partial` because the conditional $R_{\rm E}/(\eta_{\rm sph} R_{\rm L})$ distribution differs substantially from $192^3$ PM [near $R_{\rm L}=14.5\,h^{-1}\mathrm{Mpc}$: model vs. PM zero-radius fraction $f_0 = 0.097$ vs. $0.034$, $f_{<0.6} = 0.143$ vs. $0.099$, median $0.918$ vs. $0.870$, $D_{\rm KS} = 0.253$, so the PM comparison supports mean-radius agreement rather than reproducing the full PM shrinkage distribution or confirming the grazing-void mechanism], DEMNUni intermediate/large bins $[40,64)\,h^{-1}\mathrm{Mpc}$ exhibit a $-11.8\%$ to $-24.8\%$ residual undershoot [$\chi^2_{\rm STD} = 59.2$, dof $= 10$], 1D walks omit 3D local-minimum curvature conditioning and non-overlapping center optimization, the $T_3$ external-tide shell uses a fixed $R_{\rm env} = 2 R_{\rm L}$ [though $T_2$ has zero $R_{\rm env}$ and reaches $\chi^2 = 104.4$], and only a single published threshold/redshift [$\delta_{\rm v}^{\rm E}=-0.409, z=0$] is available for direct comparison to DEMNUni).
 
 ---
 
@@ -14,17 +14,17 @@ We construct a **zero-free-parameter, two-scale tidal/aspherical Lagrangian-to-E
 3. **Orthogonal external tidal shear** $\bar{s}_{ij}^{\rm orth}(2R_{\rm L})$ (independent of the void-scale $\ell=2$ quadrupole) evolved via BM96 and intersected with the Eulerian spherical top-hat $B_{R_{\rm E}}$ via Gauss–Legendre quadrature (**$T_{3,\mathrm{full5}+\mathrm{ext}}$** and pure-geometry **$T_{3,\mathrm{full5,geom}}$**).
 
 **Key findings:**
-- **Physical mechanism — "grazing / shallow-core shattering" rather than simple bulk ellipsoid volume contraction or isolated spheroid eccentricity:**
+- **Model mechanism and limits of PM confirmation:**
   - *Isolated homogeneous spheroid* (`arXiv:2607.08414`, zero external tide) changes final underdensity $\mu(z=0)$ by $<0.7\%$ even up to $e_0 = 0.90$ ($\mu = 0.5278 \to 0.5314$; $e: 0.866 \to 0.8088$ oblate, matching Fig. 2's $0.808$).
-  - *Single-ellipsoid BM96 volume-only* ($M_{2,\mathrm{vol}}$) and *bulk 2LPT shift without grazing walks* ($T_{2,\mathrm{bulk}}$) shift $\bar{R}_{\rm E}/R_{\rm sph}$ by $<1.6\%$ and leave $\chi^2 = 899.3$ / $898.5$ (vs. $1104.5$).
+  - *Single-ellipsoid BM96 volume-only* ($M_{2,\mathrm{vol}}$) and *bulk 2LPT shift without profile walks* ($T_{2,\mathrm{bulk}}$) shift $\bar{R}_{\rm E}/R_{\rm sph}$ by $<1.6\%$ and leave $\chi^2 = 899.3$ / $898.5$ (vs. $1104.5$).
   - *Same-scale internal tidal shear* $s_{ij}(R_{\rm L})$ does **not** geometrically crush a void along its shortest axis because the Gaussian conditional mean carries a compensating $\ell=2$ quadrupole $\delta_2(\mathbf{q}) = -\frac{15}{2}[\xi_2(q;R_{\rm L})/S(R_{\rm L})]\sum_i t_i \hat{q}_i^2$. In deterministic $64^3$ PM (`TEST 1`), $R_{\rm E}$ *grows* monotonically ($26.53 \to 28.90 \to 32.94 \to 36.77$ as $t = 0 \to 0.65$), confirmed by stacked $192^3$ PM directional profiles ($\delta_{\rm L}(\hat{\mathbf{e}}_1, \hat{\mathbf{e}}_2, \hat{\mathbf{e}}_3)|_{r=R_{\rm L}} = -0.505, -0.205, +0.121$). In contrast, *uncorrelated external shear* (`TEST 2`) crushes $R_{\rm E}$ onto the BM96 shortest axis $a_1$ ($14.20$ vs $14.17$, $12.03$ vs $11.51$, $9.15$ vs $9.09\,h^{-1}\mathrm{Mpc}$ at $t = 0.25, 0.45, 0.65$).
-  - *What actually removes the ~50% excess:* Shallow-core / non-monotonic excursion-peak walks (confirmed in $192^3$ PM: $29.9\text{--}46.7\%$ have $\delta_{\rm L}(r=4\,h^{-1}\mathrm{Mpc}) > \delta_{\rm L}(R_{\rm L})$, and $r(R_{\rm E,c}/R_{\rm E,s}, \delta_{\rm L,core}) = -0.264$) barely cross $\delta_{\rm v}^{\rm E}=-0.409$ near $R_{\rm L}$. Adding the exact 2LPT/BM96 tidal shift ($\Delta\delta_{\rm E} \approx +\frac{4}{21}q^2(1+\delta_{\rm E})^{1.6}$) plus orthogonal external tidal distortion pushes these grazing voids above $-0.409$, shattering them to much smaller radii or $R_{\rm E}=0$ ($T_3$ mean $R_{\rm E}/R_{\rm sph} = 0.766 \to 0.958$, $f_0 = 0.115 \to 0.014$ for $R_{\rm L} = 12.5 \to 45.5\,h^{-1}\mathrm{Mpc}$).
+  - *Grazing / shallow-core shattering inside the model — and why PM does not confirm it:* Within $T_2$ and $T_3$, the ~40–50% VSF reduction comes from shallow-core / non-monotonic excursion-peak walks that barely cross $\delta_{\rm v}^{\rm E}=-0.409$ near $R_{\rm L}$; adding the 2LPT/BM96 tidal shift ($\Delta\delta_{\rm E} \approx +\frac{4}{21}q^2(1+\delta_{\rm E})^{1.6}$) plus orthogonal external tidal distortion pushes these grazing walks above $-0.409$, reducing their radii sharply or to $R_{\rm E}=0$ ($T_3$ mean $R_{\rm E}/R_{\rm sph} = 0.766 \to 0.958$, $f_0 = 0.115 \to 0.014$, $f_{<0.6} = 0.167 \to 0.026$ for $R_{\rm L} = 12.5 \to 45.5\,h^{-1}\mathrm{Mpc}$). Although $192^3$ PM voids also contain shallow cores ($29.9\text{--}46.7\%$ have $\delta_{\rm L}(r=4\,h^{-1}\mathrm{Mpc}) > \delta_{\rm L}(R_{\rm L})$, with correlation $r(R_{\rm E,c}/R_{\rm E,s}, \delta_{\rm L,core}) = -0.264$), the forward-traced PM radius distribution differs substantially from $T_3$ (Sec. 5.3): near $R_{\rm L}=14.5\,h^{-1}\mathrm{Mpc}$, $T_3$ overpredicts both $f_0$ ($0.097$ vs. $0.034$) and $f_{<0.6}$ ($0.143$ vs. $0.099$) while keeping the median higher ($0.918$ vs. $0.870$). Thus, the PM data support agreement of the mean radius ratio, not quantitative reproduction of the PM shrinkage distribution or confirmation of grazing-void shattering as the true 3D mechanism.
 - **Zero-free-parameter accuracy vs. Verza et al. (2024) Fig. 4 (18 bins, de-aliased 10-point sub-bin integration):**
   - $M_0$ (spherical published): HR $228.8$, STD $875.7$, **total $1104.5$**
   - $T_{2,\mathrm{full5}}$ (no $R_{\rm env}$): HR $15.8$, STD $88.6$, **total $104.4$** ($10.6\times$ reduction)
   - $T_{3,\mathrm{full5,geom}}$ (pure geometry, no volume double-count): HR $12.6$, STD $60.3$, **total $72.9$** ($15.2\times$ reduction)
   - $T_{3,\mathrm{full5}+\mathrm{ext}}$ ($R_{\rm env} = 2 R_{\rm L}$): HR **$14.6$** (dof $=8$), STD **$59.2$** (dof $=10$), **total $73.8$** ($15.0\times$ reduction)
-- **Independent PM N-body validation:** Single-core 3D PM simulations ($128^3\text{--}256^3$ at $L=500$ and $192^3$ at $L=1000\,h^{-1}\mathrm{Mpc}$) with the exact Banerjee & Dalal (2016) / Pylians3 `mode=1` void finder reproduce the small-void excess, prove 1LPT/2LPT already capture the full effect (eliminating virialization/late shell-crossing as the main cause), rule out constant barrier shifts, and match $T_{3,\mathrm{full5}+\mathrm{ext}}$ mean $R_{\rm E}/(\eta_{\rm sph}R_{\rm L})$ directly across $R_{\rm L} = 11.8\text{--}36.9\,h^{-1}\mathrm{Mpc}$ (Fig. 2).
+- **Independent PM N-body tests:** Single-core 3D PM simulations ($128^3\text{--}256^3$ at $L=500$ and $192^3$ at $L=1000\,h^{-1}\mathrm{Mpc}$) with the exact Banerjee & Dalal (2016) / Pylians3 `mode=1` void finder reproduce the small-void excess, show that 1LPT/2LPT already capture the excess at $\delta_{\rm v}^{\rm E}=-0.409$ (arguing against virialization/late shell-crossing as the main cause), rule out constant barrier shifts, and match the $T_{3,\mathrm{full5}+\mathrm{ext}}$ mean $R_{\rm E}/(\eta_{\rm sph}R_{\rm L})$ to $\le 0.030$ across $R_{\rm L} = 11.8\text{--}36.9\,h^{-1}\mathrm{Mpc}$ (Fig. 2). However, like-for-like comparison of the conditional distributions (median, $p_{10}$, $p_{90}$, $f_0$, $f_{<0.6}$, and CDFs; Sec. 5.3) shows clear shape disagreement: mean-radius agreement arises from partial cancellation between a narrower, higher-median bulk peak and a heavier zero-radius/small-radius tail in $T_3$, so the PM test does not confirm the grazing-void mechanism.
 
 ---
 
@@ -149,9 +149,9 @@ Vector PDF extraction of `VSFtheo_mn0.008_z99_Eu_spherical_map_vs_z0_doublebox.p
 | $M_0$ published spherical (Verza+24) | 228.8 | 875.7 | **1104.5** | Baseline ~40–50% excess |
 | $T_{1,\mathrm{prof}}$ (FC profile, no shear) | 188.3 | 722.1 | 910.4 | Profile alone insufficient |
 | $M_{2,\mathrm{vol}}$ (BM96 single-ellipsoid vol.) | 170.5 | 728.8 | 899.3 | $O(q^2)$ volume too small |
-| $T_{2,\mathrm{bulk}}$ (2LPT at $R_{\rm L}$, no grazing) | 170.0 | 728.6 | 898.5 | Matches $M_{2,\mathrm{vol}}$ to $0.08\%$ |
+| $T_{2,\mathrm{bulk}}$ (2LPT at $R_{\rm L}$, bulk only) | 170.0 | 728.6 | 898.5 | Matches $M_{2,\mathrm{vol}}$ to $0.08\%$ |
 | $T_{3,\mathrm{noT2}}$ (ext. $2R_{\rm L}$ only, no $T_2$) | 65.3 | 346.7 | 411.9 | External tide alone gets ~63% |
-| $T_{2,\mathrm{int2LPT}}$ (scalar $c_r q(R_{\rm L})$) | 17.1 | 104.2 | 121.2 | Grazing + 2LPT removes bulk |
+| $T_{2,\mathrm{int2LPT}}$ (scalar $c_r q(R_{\rm L})$) | 17.1 | 104.2 | 121.2 | Profile walk + 2LPT removes most excess |
 | **$T_{2,\mathrm{full5}}$ (5-comp. $q(r)$, no $R_{\rm env}$)** | **15.8** | **88.6** | **104.4** | **$10.6\times$ drop, zero $R_{\rm env}$** |
 | $T_{3,\mathrm{int}+\mathrm{ext}}$ (scalar + ext. $2R_{\rm L}$) | 13.0 | 62.9 | 75.8 | — |
 | **$T_{3,\mathrm{full5,geom}}$ (pure geom., $\prod g_i=1$)** | **12.6** | **60.3** | **72.9** | **$15.2\times$ drop, zero vol. dbl-count** |
@@ -170,28 +170,59 @@ Vector PDF extraction of `VSFtheo_mn0.008_z99_Eu_spherical_map_vs_z0_doublebox.p
   - $T_{2,\mathrm{full5}}$: `+0.115, +0.110, +0.006, +0.012, -0.076, -0.091, -0.143, -0.194, -0.466, -0.698`
   - $T_{3,\mathrm{full5}+\mathrm{ext}}$: **`+0.052, +0.040, -0.046, -0.051, -0.118, -0.142, -0.192, -0.248, -0.488, -0.714`**
 
-Why does DEMNUni $[40, 64)$ ($R_{\rm L} \approx 34\text{--}54$) undershoot by $-11.8\%$ to $-24.8\%$? Because the VSF tail is exponentially steep ($d\ln n/d\ln R \sim -10$), a $\sim 1.4\%$ crushed-void tail in $T_{3,\mathrm{full5}+\mathrm{ext}}$ at $R_{\rm L}=45.5$ (vs. $0.000$ measured in $192^3$ PM at $R_{\rm L}=36.9$) shifts $dn/dR_{\rm E}$ down by $\sim 15\%$. Unconstrained 1D Cholesky walks lack the 3D local-minimum curvature constraint (Sec. 4 BBKS check shows $\mathbb{E}[q^2]/S = 0.80\text{--}0.89$) and non-overlapping center optimization, slightly over-producing high-$\nu$ grazing walks.
+Why does DEMNUni $[40, 64)$ ($R_{\rm L} \approx 34\text{--}54$) undershoot by $-11.8\%$ to $-24.8\%$? Because the VSF tail is exponentially steep ($d\ln n/d\ln R \sim -10$), even the small $\sim 1.4\%$ median radius contraction ($\mathrm{med}=0.986$) together with the $\sim 1.4\%$ crushed-void tail ($f_0 = 0.014$, $\mathrm{mean}=0.958$, vs. $f_0 = 0.000$ in $192^3$ PM at $R_{\rm L}=36.9$) shifts $dn/dR_{\rm E}$ down by $\sim 15\%$. Unconstrained 1D Cholesky walks lack the 3D local-minimum curvature constraint (Sec. 4 BBKS check shows $\mathbb{E}[q^2]/S = 0.80\text{--}0.89$) and non-overlapping center optimization, slightly over-producing high-$\nu$ shrinkage and crushed walks.
 
 ### 5.3 Forward-Traced Mapping vs. $192^3$ PM (`theory_main.json` & `pm_trace_192.json`)
 
-| $R_{\rm L}$ [$h^{-1}\mathrm{Mpc}$] | $T_1$ mean | $T_{2,\mathrm{bulk}}$ | $T_{2,\mathrm{full5}}$ ($f_0$) | $T_{3,\mathrm{full5,geom}}$ | $T_{3,\mathrm{full5}+\mathrm{ext}}$ mean (med, $f_0$) | $192^3$ PM $R_{\rm E,c}/R_{\rm E,s}$ mean (med, $f_0$, $f_{<0.6}$) |
-|---:|---:|---:|---:|---:|---:|---:|
-| 12.5 | 0.989 | 0.984 | 0.817 (0.092) | 0.782 | 0.766 (0.897, 0.115) | *11.78:* **0.757** (0.812, 0.058, 0.187) |
-| 14.5 | 0.990 | 0.987 | 0.839 (0.079) | 0.811 | 0.798 (0.918, 0.097) | *14.82:* **0.823** (0.870, 0.034, 0.099) |
-| 17.5 | 0.990 | 0.991 | 0.870 (0.059) | 0.849 | 0.835 (0.936, 0.074) | *17.90:* **0.845** (0.902, 0.044, 0.071) |
-| 20.5 | 0.991 | 0.993 | 0.889 (0.051) | 0.871 | 0.858 (0.949, 0.065) | *21.26:* **0.877** (0.929, 0.023, 0.081) |
-| 25.5 | 0.995 | 0.995 | 0.908 (0.039) | 0.894 | 0.888 (0.963, 0.046) | *25.53:* **0.897** (0.949, 0.009, 0.075) |
-| 30.5 | 0.992 | 0.997 | 0.932 (0.029) | 0.921 | 0.914 (0.973, 0.035) | *31.00:* **0.914** (0.963, 0.036, 0.036) |
-| 35.5 | 0.990 | 0.998 | 0.942 (0.019) | 0.933 | 0.929 (0.978, 0.023) | *36.88:* **0.959** (0.987, 0.000, 0.042) |
-| 40.5 | 0.989 | 0.998 | 0.954 (0.016) | 0.949 | 0.946 (0.982, 0.018) | — |
-| 45.5 | 0.994 | 0.999 | 0.967 (0.011) | 0.961 | 0.958 (0.986, 0.014) | — |
-| 50.5 | 0.993 | 0.999 | 0.975 (0.007) | 0.971 | 0.970 (0.989, 0.008) | — |
-| 55.5 | 0.994 | 0.999 | 0.980 (0.005) | 0.977 | 0.977 (0.990, 0.005) | — |
+Table 5.3a compares like quantities — mean, median, zero-radius fraction $f_0 = P(R_{\rm E}=0)$, and small-radius fraction $f_{<0.6} = P(R_{\rm E}/R_{\rm sph} < 0.6)$ — between the excursion-peak models and forward-traced $192^3$ PM voids ($L = 500\,h^{-1}\mathrm{Mpc}$, `seed=42`):
 
-The $T_{3,\mathrm{full5}+\mathrm{ext}}$ mean agrees with $192^3$ PM across all 7 radial bins to $\le 0.030$ (and $\le 0.025$ for $R_{\rm L} \le 31$). Note that in $T_3$, crushed voids accumulate at $R_{\rm E} = 0$ ($f_0 = 0.097$ at $R_{\rm L}=14.5$), whereas in PM they sit slightly spread over $R_{\rm E}/R_{\rm sph} \in [0, 0.6)$ ($f_0 = 0.034$, $f_{<0.6} = 0.099$ — matching $T_3$ $f_0$ closely!).
+| $R_{\rm L}$ [$h^{-1}\mathrm{Mpc}$] | $T_1$ mean | $T_{2,\mathrm{bulk}}$ | $T_{2,\mathrm{full5}}$ mean ($f_0, f_{<0.6}$) | $T_{3,\mathrm{full5,geom}}$ | $T_{3,\mathrm{full5}+\mathrm{ext}}$ mean (med, $f_0$, $f_{<0.6}$) | $192^3$ PM $R_{\rm E,c}/R_{\rm E,s}$ mean (med, $f_0$, $f_{<0.6}$) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 12.5 | 0.989 | 0.984 | 0.817 (0.092, 0.136) | 0.782 | 0.766 (0.897, 0.115, 0.167) | *11.78:* **0.757** (0.812, 0.058, 0.187) |
+| 14.5 | 0.990 | 0.987 | 0.839 (0.079, 0.120) | 0.811 | 0.798 (0.918, 0.097, 0.143) | *14.82:* **0.823** (0.870, 0.034, 0.099) |
+| 17.5 | 0.990 | 0.991 | 0.870 (0.059, 0.096) | 0.849 | 0.835 (0.936, 0.074, 0.119) | *17.90:* **0.845** (0.902, 0.044, 0.071) |
+| 20.5 | 0.991 | 0.993 | 0.889 (0.051, 0.080) | 0.871 | 0.858 (0.949, 0.065, 0.099) | *21.26:* **0.877** (0.929, 0.023, 0.081) |
+| 25.5 | 0.995 | 0.995 | 0.908 (0.039, 0.068) | 0.894 | 0.888 (0.963, 0.046, 0.080) | *25.53:* **0.897** (0.949, 0.009, 0.075) |
+| 30.5 | 0.992 | 0.997 | 0.932 (0.029, 0.048) | 0.921 | 0.914 (0.973, 0.035, 0.060) | *31.00:* **0.914** (0.963, 0.036, 0.036) |
+| 35.5 | 0.990 | 0.998 | 0.942 (0.019, 0.043) | 0.933 | 0.929 (0.978, 0.023, 0.051) | *36.88:* **0.959** (0.987, 0.000, 0.042) |
+| 40.5 | 0.989 | 0.998 | 0.954 (0.016, 0.031) | 0.949 | 0.946 (0.982, 0.018, 0.035) | — |
+| 45.5 | 0.994 | 0.999 | 0.967 (0.011, 0.023) | 0.961 | 0.958 (0.986, 0.014, 0.026) | — |
+| 50.5 | 0.993 | 0.999 | 0.975 (0.007, 0.014) | 0.971 | 0.970 (0.989, 0.008, 0.017) | — |
+| 55.5 | 0.994 | 0.999 | 0.980 (0.005, 0.011) | 0.977 | 0.977 (0.990, 0.005, 0.012) | — |
+
+Table 5.3b compares additional shape diagnostics across the 7 PM radial bins — 10th and 90th percentiles ($p_{10}, p_{90}$), surviving-void mean $\mathbb{E}[x \mid x>0]$ where $x \equiv R_{\rm E}/(\eta_{\rm sph} R_{\rm L})$, fraction $f_{>1} = P(x>1)$, and the Kolmogorov–Smirnov ($D_{\rm KS}$) and Wasserstein-1 ($W_1$) distances between the $T_{3,\mathrm{full5}+\mathrm{ext}}$ and PM CDFs (`cdf_grid` step $0.005$):
+
+| $R_{\rm L}$ ($T_3$ / PM $\bar{R}_{\rm L}$, $N_{\rm PM}$) | $p_{10}$ ($T_3$ / PM) | $p_{90}$ ($T_3$ / PM) | $\mathbb{E}[x\mid x>0]$ ($T_3$ / PM) | $f_{>1}$ ($T_3$ / PM) | $D_{\rm KS}$ ($W_1$) |
+|---|---:|---:|---:|---:|---:|
+| 12.5 / 11.78 (927) | 0.000 / 0.400 | 0.951 / 1.006 | 0.866 / 0.804 | 0.000 / 0.107 | 0.278 (0.095) |
+| **14.5 / 14.82 (507)** | **0.231 / 0.608** | **0.957 / 1.008** | **0.884 / 0.852** | **0.000 / 0.120** | **0.253 (0.085)** |
+| 17.5 / 17.90 (225) | 0.455 / 0.681 | 0.968 / 1.002 | 0.901 / 0.884 | 0.000 / 0.124 | 0.232 (0.054) |
+| 20.5 / 21.26 (172) | 0.603 / 0.715 | 0.974 / 1.011 | 0.918 / 0.898 | 0.000 / 0.157 | 0.204 (0.050) |
+| 25.5 / 25.53 (107) | 0.745 / 0.809 | 0.981 / 1.007 | 0.930 / 0.906 | 0.000 / 0.159 | 0.246 (0.035) |
+| 30.5 / 31.00 (56)  | 0.895 / 0.828 | 0.986 / 1.016 | 0.947 / 0.948 | 0.000 / 0.268 | 0.285 (0.038) |
+| 35.5 / 36.88 (24)  | 0.928 / 0.911 | 0.988 / 1.011 | 0.951 / 0.959 | 0.000 / 0.167 | 0.455 (0.041) |
+
+**Mean agreement vs. distributional mismatch:**
+- The $T_{3,\mathrm{full5}+\mathrm{ext}}$ **mean** agrees with $192^3$ PM across all 7 radial bins to $\le 0.030$ ($\le 0.025$ for $R_{\rm L} \le 31$; linearly interpolating $T_3$ to each PM bin's $\bar{R}_{\rm L}$ gives $\le 0.027$).
+- However, comparing **like quantities** shows that the conditional distributions differ systematically across the small-void regime ($D_{\rm KS} = 0.204\text{--}0.455$, $W_1 = 0.035\text{--}0.095$; Fig. 2). Near $R_{\rm L} = 14.5\,h^{-1}\mathrm{Mpc}$ ($T_3$ at $R_{\rm L}=14.5$ vs. PM $[14,17)$ at $\bar{R}_{\rm L}=14.82$, $N=507$):
+  - zero-radius fraction $f_0 = 0.097$ for $T_3$ vs. $0.034$ for PM (nearly $3\times$ higher in the model),
+  - fraction below $0.6 R_{\rm sph}$: $f_{<0.6} = 0.143$ for $T_3$ vs. $0.099$ for PM,
+  - median ratio: $0.918$ for $T_3$ vs. $0.870$ for PM,
+  - quantiles: $p_{10} = 0.231$ vs. $0.608$ and $p_{90} = 0.957$ vs. $1.008$,
+  - surviving-void mean $\mathbb{E}[x \mid x>0] = 0.884$ vs. $0.852$.
+  Linearly interpolating $T_3$ to the exact PM bin mean $\bar{R}_{\rm L} = 14.82$ gives nearly identical values (mean $0.802$, median $0.920$, $p_{10}=0.249$, $p_{90}=0.959$, $f_0=0.094$, $f_{<0.6}=0.142$), confirming that the mismatch is not a bin-centering effect.
+- **Why the means agree despite different shapes:** Decomposing $1 - \mathbb{E}[x]$ into four disjoint regions ($x=0$, $0<x<0.6$, $0.6\le x<1$, and $x\ge 1$) near $R_{\rm L}=14.5$ gives:
+  - $T_{3,\mathrm{full5}+\mathrm{ext}}$: $1 - \mathbb{E}[x] = 0.202 = (+0.097)_{x=0} + (+0.027)_{0<x<0.6} + (+0.078)_{0.6\le x<1} + (0.000)_{x\ge 1}$ ($48\%$ from complete shattering $x=0$);
+  - $192^3$ PM $[14,17)$: $1 - \mathbb{E}[x] = 0.177 = (+0.034)_{x=0} + (+0.034)_{0<x<0.6} + (+0.116)_{0.6\le x<1} + (-0.007)_{x\ge 1}$ ($19\%$ from $x=0$, $66\%$ from moderate bulk shrinkage in $0.6\le x<1$).
+  Thus the mean agreement reflects partial cancellation between opposing distributional biases: $T_3$ retains a narrower, higher-median bulk peak close to $R_{\rm sph}$ while placing substantially more weight in complete/severe shattering ($f_0, f_{<0.6}$), whereas PM shifts the surviving bulk more broadly toward smaller radii with far fewer $R_{\rm E}=0$ voids.
+- **PM sensitivity checks in $[14,17)$ (`pm_trace_192.json`):** (i) Lowering the minimum scan radius in `_find_RE_centered` from $3.0$ to $1.5\,h^{-1}\mathrm{Mpc}$ reduces PM $f_0$ further ($0.034 \to 0.018$) while leaving mean ($0.827$), median ($0.871$), and $f_{<0.6}$ ($0.097$) essentially unchanged. (ii) Normalizing PM voids by each void's continuous Lagrangian crossing radius $R_{\rm L,\mathrm{exact}}$ (mean $15.51\,h^{-1}\mathrm{Mpc}$, removing the $1\,h^{-1}\mathrm{Mpc}$ discrete finder-step bias where mean $\delta_{\rm L} = -0.693 < -0.623$) eliminates most of the PM $x>1$ tail ($f_{>1}: 0.120 \to 0.036$, $p_{90}: 1.008 \to 0.958$), **but** lowers the PM median further to $0.835$ and widens the CDF gap ($D_{\rm KS}=0.392$, $W_1=0.095$; $f_0=0.034$, $f_{<0.6}=0.108$; Fig. 2, right panel). (iii) An independent $192^3$ realization (`seed=101`, $N=456$, $\bar{R}_{\rm L}=14.81$) yields very similar statistics (mean $0.825$, median $0.863$, $p_{10}=0.628$, $p_{90}=1.021$, $f_0=0.026$, $f_{<0.6}=0.086$).
+- **Diagnosing the origin of the distributional mismatch (`factorization_14_17`):** Applying the $T_1, T_2, T_3$ operators void-by-void directly to the 40-point spherical Lagrangian profiles $\delta_{\rm L}(r)$ and tidal tensors of the 507 real PM voids in $[14,17)$ (normalized by $R_{\rm L,\mathrm{exact}}$ so $T_1$ yields the spherical baseline `mean 0.996, med 0.998, f_0 0.002`, void-by-void correlation $r=+0.065$ vs. PM) separates two distinct sources of error:
+  1. *1D walk ensemble vs. real 3D PM profiles:* On the real PM profiles and tides, $T_3$ predicts `mean 0.886, med 0.953, f_0 0.055, f_{<0.6} 0.073` ($r=+0.307$ vs. PM; replacing each void's actual shear with independent unconditioned shear gives `mean 0.873, med 0.949, f_0 0.063, f_{<0.6} 0.081, r=+0.332`, showing that the modest void-by-void correlation comes mainly from radial profile shallowness rather than individual shear realizations). On the identical 40-point radial grid, unconstrained 1D Musso–Sheth walks nearly double the shattered tail (`mean 0.791, med 0.918, f_0 0.106, f_{<0.6} 0.152`), demonstrating that 1D walks over-produce grazing/crushed profiles relative to 3D Pylians3 Lagrangian minima.
+  2. *Fixed-center tracing, Eulerian center drift, and non-overlap:* On identical profiles and tides, the concentric-shell $T_3$ operator predicts less bulk shrinkage than fixed-`x_bulk` 3D PM (`med 0.953` vs. `0.835`, `mean 0.886` vs. `0.786`). Simultaneously, fixed-center PM tracing is sensitive to 3D void-center drift: re-centering each void on the local minimum of $\delta_{\rm E}$ smoothed at $R_{\rm sph}$ within $5.2\,h^{-1}\mathrm{Mpc}$ (mean shift $4.36\,h^{-1}\mathrm{Mpc}$) raises the PM `exRL` distribution to `mean 0.903, med 0.945, f_0 0.024, f_{<0.6} 0.053` ($p_{90}=1.050$), whereas 1-to-1 matching to the non-overlapping Eulerian Pylians3 catalog within $0.75 R_{\rm sph}$ lowers it to `mean 0.728, med 0.839, f_0 0.095, f_{<0.6} 0.243` (integer $R_{\rm L}$; `0.698, 0.787, 0.095, 0.258` in `exRL`) due to neighbor exclusion. Finally, although the $T_3$ ($R_{\rm L}=14.5$) and PM $[14,17)$ distributions differ sharply, their low-to-moderate power-law moments $\mathbb{E}[x^p]$ relevant to a steep VSF ($p=1,2,3,4,5$) happen to stay within $3.1\%$ ($T_3$: $0.798, 0.720, 0.656, 0.602, 0.554$ vs. PM: $0.823, 0.724, 0.651, 0.598, 0.559$).
+- **Conclusion:** The forward-traced PM data support agreement of the **mean** radius ratio $R_{\rm E}/(\eta_{\rm sph} R_{\rm L})$, but the conditional distributions differ significantly (and arise from cancelling walk-ensemble and 3D-evolution/centering discrepancies); accordingly, this comparison does **not** show that the model quantitatively reproduces the PM shrinkage distribution or confirm the grazing-void shattering mechanism.
 
 ![VSF comparison vs Verza et al. 2024 Fig. 4](figures/fig1_vsf_verza2024.png)
-![Mean mapping shift and grazing-shattering PDF vs 192^3 PM](figures/fig2_mapping_and_grazing.png)
+![Mean and median mapping shift and conditional radius PDF/CDF near R_L=14.5 vs 192^3 PM](figures/fig2_mapping_and_grazing.png)
 
 ---
 
@@ -255,28 +286,29 @@ Note transparently that $T_{2,\mathrm{full5}}\ \chi^2$ drifts upward from $83.6 
 
 ## 7. Weakest Step, Scope & Open Questions
 
-- **Weakest step:** Unconstrained 1D Cholesky first-crossing walks (with Verza+24 Eqs. 21–22 rescaling and independent Doroshkevich shear) omit the 3D local-minimum curvature conditioning ($\mathbb{E}[q^2]/S \approx 0.80\text{--}0.89$ at BBKS minima vs. $1.00$ used here) and Banerjee–Dalal non-overlapping center optimization. Together with the simplified shell-by-shell BM96 $\Delta\delta_{\rm E}(d_{\rm L}, q)$ lookup ($p=0$ slice) and fixed $R_{\rm env} = 2 R_{\rm L}$ in $T_3$, this likely drives both the $+0.211$ residual at HR `[29,36)` (Poisson $1\sigma = 0.120$) and the $-11.8\%$ to $-24.8\%$ undershoot at DEMNUni `[40,64)` ($\chi^2_{\rm STD} = 59.2$).
+- **Weakest step:** First, the conditional $R_{\rm E}/(\eta_{\rm sph} R_{\rm L})$ distribution predicted by $T_{3,\mathrm{full5}+\mathrm{ext}}$ differs markedly from forward-traced $192^3$ PM voids (Sec. 5.3: near $R_{\rm L}=14.5\,h^{-1}\mathrm{Mpc}$, $f_0 = 0.097$ vs. $0.034$, $f_{<0.6} = 0.143$ vs. $0.099$, median $0.918$ vs. $0.870$, $D_{\rm KS}=0.253$), so the close agreement in the mean radius ratio reflects partial cancellation between a heavier zero-radius/small-radius tail and a narrower, higher-median bulk peak rather than confirmation of grazing-void shattering. Second, unconstrained 1D Cholesky first-crossing walks (with Verza+24 Eqs. 21–22 rescaling and independent Doroshkevich shear) omit the 3D local-minimum curvature conditioning ($\mathbb{E}[q^2]/S \approx 0.80\text{--}0.89$ at BBKS minima vs. $1.00$ used here) and Banerjee–Dalal non-overlapping center optimization; together with the simplified shell-by-shell BM96 $\Delta\delta_{\rm E}(d_{\rm L}, q)$ lookup ($p=0$ slice) and fixed $R_{\rm env} = 2 R_{\rm L}$ in $T_3$, this likely drives both the $+0.211$ residual at HR `[29,36)` (Poisson $1\sigma = 0.120$) and the $-11.8\%$ to $-24.8\%$ undershoot at DEMNUni `[40,64)` ($\chi^2_{\rm STD} = 59.2$).
 - **Scope:** Dark-matter density field only, non-overlapping spherical-underdensity (Banerjee & Dalal 2016 / Pylians3 `mode=1`) voids, massless-$\nu$ flat $\Lambda$CDM, compared directly to the single published Verza+24 Fig. 4 ($\delta_{\rm v}^{\rm E}=-0.409, z=0$) plus our $128^3\text{--}256^3$ PM simulations.
 - **Still open (`still_open`):**
-  1. Conditioning the 5-component shear walks on the full 3D local-minimum Hessian ($H_{kl} \succ 0$) and explicit non-overlapping void-in-void/exclusion geometry to eliminate the $-12\%$ to $-25\%$ undershoot at $R_{\rm E} \in [40, 64)\,h^{-1}\mathrm{Mpc}$.
-  2. Replacing the single external shell $R_{\rm env} = 2 R_{\rm L}$ with a continuous radial tidal profile $\bar{s}_{ij}^{\rm orth}(r)$ (eliminating the mild $R_{\rm env}$ choice altogether).
-  3. Validation against full TreePM/DEMNUni catalogs across multiple thresholds ($\delta_{\rm v}^{\rm E}=-0.3$ to $-0.8$), higher redshifts ($z=0.5\text{--}2$), massive-neutrino cosmologies, and biased galaxy/halo tracers in redshift space.
+  1. Reproducing the full conditional $P(R_{\rm E}/R_{\rm sph} \mid R_{\rm L})$ distribution measured in 3D simulations (lowering the excess $f_0$ and $f_{<0.6}$ tail while capturing the lower bulk median and broader surviving-void shrinkage), and establishing the true 3D physical mechanism behind the bulk shift.
+  2. Conditioning the 5-component shear walks on the full 3D local-minimum Hessian ($H_{kl} \succ 0$) and explicit non-overlapping void-in-void/exclusion geometry to eliminate the $-12\%$ to $-25\%$ undershoot at $R_{\rm E} \in [40, 64)\,h^{-1}\mathrm{Mpc}$.
+  3. Replacing the single external shell $R_{\rm env} = 2 R_{\rm L}$ with a continuous radial tidal profile $\bar{s}_{ij}^{\rm orth}(r)$ (eliminating the mild $R_{\rm env}$ choice altogether).
+  4. Validation against full TreePM/DEMNUni catalogs across multiple thresholds ($\delta_{\rm v}^{\rm E}=-0.3$ to $-0.8$), higher redshifts ($z=0.5\text{--}2$), massive-neutrino cosmologies, and biased galaxy/halo tracers in redshift space.
 
 ---
 
 ## 8. Exact Reproduction Command
 
-Strictly single-core (`< 1.5 GB` RAM, zero `.tmp` dependencies, zero warnings expected):
+Strictly single-core (`< 1.5 GB` RAM, zero external dependencies beyond `requirements.txt`, run from the submission directory):
 
 ```bash
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TMPDIR=$PWD/.tmp/PC-007002
-python3 -u submission/PC-007002/tidal_mapping.py --mode limits   # ~10 s
-python3 -u submission/PC-007002/tidal_mapping.py --mode main     # ~1.9 min
-python3 -u submission/PC-007002/tidal_mapping.py --mode conv     # ~15 min
-python3 -u submission/PC-007002/pm_nbody.py --mode tests         # ~4.3 min
-python3 -u submission/PC-007002/pm_nbody.py --mode trace         # ~2 min
-python3 -u submission/PC-007002/pm_nbody.py --mode conv          # ~8.6 min
-python3 -u submission/PC-007002/make_figures.py                  # ~5 s
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python3 -u tidal_mapping.py --mode limits   # ~10 s
+python3 -u tidal_mapping.py --mode main     # ~2.5 min
+python3 -u tidal_mapping.py --mode conv     # ~15 min
+python3 -u pm_nbody.py --mode tests         # ~4.3 min
+python3 -u pm_nbody.py --mode trace         # ~5.0 min (seed=42 trace + [14,17) sensitivity, factorization & seed=101 check)
+python3 -u pm_nbody.py --mode conv          # ~8.6 min
+python3 -u make_figures.py                  # ~5 s
 ```
 
-Files in `submission/PC-007002/`: `cosmology.py`, `verza_data.py`, `tidal_mapping.py`, `pm_nbody.py`, `make_figures.py`, `requirements.txt`, `solution.md`, `data/{verza2024_fig4.json, theory_limits.json, theory_main.json, theory_conv.json, pm_tests.json, pm_trace_192.json, pm_conv.json}`, `figures/{fig1_vsf_verza2024.png, fig2_mapping_and_grazing.png, fig3_tide_physics_and_pm.png, fig4_convergence_and_scaling.png}`.
+Files in the submission folder: `cosmology.py`, `verza_data.py`, `tidal_mapping.py`, `pm_nbody.py`, `make_figures.py`, `requirements.txt`, `solution.md`, `result.json`, `ISSUE.md`, `RESPONSE.md`, `data/{verza2024_fig4.json, theory_limits.json, theory_main.json, theory_conv.json, pm_tests.json, pm_trace_192.json, pm_conv.json}`, `figures/{fig1_vsf_verza2024.png, fig2_mapping_and_grazing.png, fig3_tide_physics_and_pm.png, fig4_convergence_and_scaling.png}`.

@@ -326,6 +326,29 @@ def weighted_quantile(x, w, q):
     return float(np.interp(q, cdf, xs))
 
 
+def weighted_shrink_decomp(x, w):
+    """Exact decomposition of 1 - E[x] into x=0, 0<x<0.6, 0.6<=x<1, and x>=1."""
+    wn = w / np.sum(w)
+    return dict(
+        zero=float(np.sum(wn * (x == 0.0))),
+        r0_06=float(np.sum(wn * np.where((x > 0.0) & (x < 0.6), 1.0 - x, 0.0))),
+        r06_1=float(np.sum(wn * np.where((x >= 0.6) & (x < 1.0), 1.0 - x, 0.0))),
+        gt1=float(np.sum(wn * np.where(x >= 1.0, 1.0 - x, 0.0))),
+    )
+
+
+def weighted_cdf_on_grid(x, w, grid):
+    """Right-continuous weighted empirical CDF evaluated on grid."""
+    idx = np.argsort(x)
+    xs = x[idx]
+    cw = np.cumsum(w[idx]) / np.sum(w)
+    pos = np.searchsorted(xs, grid, side="right") - 1
+    out = np.zeros(len(grid), dtype=np.float64)
+    m = pos >= 0
+    out[m] = cw[pos[m]]
+    return out.tolist()
+
+
 def run_model_grid(n_Rgrid=128, n_keep=2000, n_Rscan=61, n_ang=14, R_env_mult=2.0,
                    R_scan_lo=0.10, R_scan_hi=1.80, z=0.0, d_v=-0.623, d_E_th=-0.409,
                    seed=2026, do_T3=1, pk_scale=1.0, RL_min=10.5, RL_max=67.5,
@@ -730,41 +753,70 @@ def main():
             print(f"    HR  res: " + " ".join(f"{v:+6.3f}" for v in ev["hr"]["res"]))
             print(f"    STD res: " + " ".join(f"{v:+6.3f}" for v in ev["standard"]["res"]))
 
-        # Radial mapping table (mean, median, f0, f<0.6)
+        # Radial mapping table (mean, median, quantiles, f0, f<0.6, f>1, shrinkage decomposition)
         tbl = []
         for i, Rm in enumerate(RL_m):
             Rs = Rm * eta
             w = w_l[i]
             sw = np.sum(w)
+            x2f = RE_d["T2_full5"][i] / Rs
+            x3f = RE_d["T3_full5+ext"][i] / Rs
+            m_pos = x3f > 0.0
             row = dict(
                 RL=float(Rm),
                 T1_mean=weighted_mean(RE_d["T1_prof"][i] / Rs, w),
                 T2b_mean=weighted_mean(RE_d["T2_bulk"][i] / Rs, w),
-                T2f_mean=weighted_mean(RE_d["T2_full5"][i] / Rs, w),
-                T2f_med=weighted_quantile(RE_d["T2_full5"][i] / Rs, w, 0.5),
-                T2f_f0=float(np.sum(w * (RE_d["T2_full5"][i] == 0.0)) / sw),
+                T2f_mean=weighted_mean(x2f, w),
+                T2f_med=weighted_quantile(x2f, w, 0.5),
+                T2f_f0=float(np.sum(w * (x2f == 0.0)) / sw),
+                T2f_flt06=float(np.sum(w * (x2f < 0.6)) / sw),
                 T3g_mean=weighted_mean(RE_d["T3_full5_geom"][i] / Rs, w),
-                T3f_mean=weighted_mean(RE_d["T3_full5+ext"][i] / Rs, w),
-                T3f_med=weighted_quantile(RE_d["T3_full5+ext"][i] / Rs, w, 0.5),
-                T3f_p10=weighted_quantile(RE_d["T3_full5+ext"][i] / Rs, w, 0.1),
-                T3f_p90=weighted_quantile(RE_d["T3_full5+ext"][i] / Rs, w, 0.9),
-                T3f_f0=float(np.sum(w * (RE_d["T3_full5+ext"][i] == 0.0)) / sw),
-                T3f_flt06=float(np.sum(w * (RE_d["T3_full5+ext"][i] / Rs < 0.6)) / sw),
+                T3f_mean=weighted_mean(x3f, w),
+                T3f_mean_pos=weighted_mean(x3f[m_pos], w[m_pos]) if np.any(m_pos) else 0.0,
+                T3f_med=weighted_quantile(x3f, w, 0.5),
+                T3f_p10=weighted_quantile(x3f, w, 0.1),
+                T3f_p90=weighted_quantile(x3f, w, 0.9),
+                T3f_f0=float(np.sum(w * (x3f == 0.0)) / sw),
+                T3f_flt06=float(np.sum(w * (x3f < 0.6)) / sw),
+                T3f_fgt1=float(np.sum(w * (x3f > 1.0)) / sw),
+                T3f_shrink=weighted_shrink_decomp(x3f, w),
             )
             tbl.append(row)
         summary["rl_table"] = tbl
 
-        # Save conditional histograms at RL = 14.5, 25.5, 35.5 for Fig. 2
+        # Save conditional histograms & fine CDFs for Fig. 2 and distribution comparison vs 192^3 PM
         hists = {}
-        bins = np.linspace(0.0, 1.15, 24)
+        bins = np.linspace(0.0, 1.25, 26)
         for RL_t in [14.5, 25.5, 35.5]:
             ii = int(np.argmin(np.abs(RL_m - RL_t)))
             Rs = RL_m[ii] * eta
             w = w_l[ii]
-            h, _ = np.histogram(RE_d["T3_full5+ext"][ii] / Rs, bins=bins, weights=w, density=True)
-            h_f0 = float(np.sum(w * (RE_d["T3_full5+ext"][ii] == 0.0)) / np.sum(w))
-            hists[f"{RL_t:.1f}"] = {"edges": bins.tolist(), "pdf": h.tolist(), "f0": h_f0}
+            sw = float(np.sum(w))
+            x3f = RE_d["T3_full5+ext"][ii] / Rs
+            h, _ = np.histogram(x3f, bins=bins, weights=w, density=True)
+            hists[f"{RL_t:.1f}"] = {
+                "edges": bins.tolist(),
+                "pdf": h.tolist(),
+                "mean": weighted_mean(x3f, w),
+                "med": weighted_quantile(x3f, w, 0.5),
+                "p10": weighted_quantile(x3f, w, 0.1),
+                "p90": weighted_quantile(x3f, w, 0.9),
+                "f0": float(np.sum(w * (x3f == 0.0)) / sw),
+                "f_lt06": float(np.sum(w * (x3f < 0.6)) / sw),
+                "f_gt1": float(np.sum(w * (x3f > 1.0)) / sw),
+                "moments_1_5": {str(p): float(np.sum(w * (x3f**p)) / sw) for p in [1, 2, 3, 4, 5]},
+            }
         summary["cond_hists"] = hists
+
+        cdf_grid = np.linspace(0.0, 1.5, 301)
+        cdfs = {}
+        for RL_t in [12.5, 14.5, 17.5, 20.5, 25.5, 30.5, 35.5]:
+            ii = int(np.argmin(np.abs(RL_m - RL_t)))
+            Rs = RL_m[ii] * eta
+            x3f = RE_d["T3_full5+ext"][ii] / Rs
+            cdfs[f"{RL_t:.1f}"] = weighted_cdf_on_grid(x3f, w_l[ii], cdf_grid)
+        summary["cdf_grid"] = cdf_grid.tolist()
+        summary["cond_cdfs"] = cdfs
 
         # Robustness checks: Eq. (16) Lagrangian VSF & sigma_8=0.830 (Planck 2013)
         ev_eq16 = eval_chi2(RL_m, RE_d["T3_full5+ext"], w_l, eta, v24, spl, rmin_spl, rmax_spl, use_eq16=True)
@@ -777,8 +829,8 @@ def main():
             if r["RL"] in (12.5, 14.5, 17.5, 20.5, 25.5, 30.5, 35.5, 40.5, 45.5, 50.5, 55.5):
                 print(
                     f"    RL={r['RL']:4.1f}: T1={r['T1_mean']:.3f} T2b={r['T2b_mean']:.3f} "
-                    f"T2f={r['T2f_mean']:.3f}(f0={r['T2f_f0']:.3f}) T3g={r['T3g_mean']:.3f} "
-                    f"T3f={r['T3f_mean']:.3f}(med={r['T3f_med']:.3f},f0={r['T3f_f0']:.3f})"
+                    f"T2f={r['T2f_mean']:.3f}(f0={r['T2f_f0']:.3f},f<0.6={r['T2f_flt06']:.3f}) T3g={r['T3g_mean']:.3f} "
+                    f"T3f={r['T3f_mean']:.3f}(med={r['T3f_med']:.3f},f0={r['T3f_f0']:.3f},f<0.6={r['T3f_flt06']:.3f})"
                 )
 
         # Save main summary immediately

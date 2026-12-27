@@ -92,43 +92,88 @@ def fig1_vsf():
 def fig2_mapping_and_grazing():
     tm = json.load(open(os.path.join(DATA, "theory_main.json")))
     tr = json.load(open(os.path.join(DATA, "pm_trace_192.json")))
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 4.1), gridspec_kw={"wspace": 0.24})
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.6, 4.1), gridspec_kw={"wspace": 0.27})
 
     tbl = tm["rl_table"]
     rl = np.array([r["RL"] for r in tbl])
     ax1.axhline(1.0, color="#2980b9", lw=1.2, ls="-", label=r"$M_0$ spherical ($=1$)")
-    ax1.plot(rl, [r["T1_mean"] for r in tbl], color="#7f8c8d", ls=":", lw=1.7, label=r"$T_1$ FC profile only")
-    ax1.plot(rl, [r["T2b_mean"] for r in tbl], color="#8e44ad", ls="-.", lw=1.6, label=r"$T_{2,\rm bulk}$ (no grazing)")
-    ax1.plot(rl, [r["T2f_mean"] for r in tbl], color="#e67e22", ls="--", lw=1.8, label=r"$T_2$ full-5 mean")
+    ax1.plot(rl, [r["T1_mean"] for r in tbl], color="#7f8c8d", ls=":", lw=1.6, label=r"$T_1$ FC profile only")
+    ax1.plot(rl, [r["T2b_mean"] for r in tbl], color="#8e44ad", ls="-.", lw=1.5, label=r"$T_{2,\rm bulk}$ (no grazing)")
+    ax1.plot(rl, [r["T2f_mean"] for r in tbl], color="#e67e22", ls="--", lw=1.7, label=r"$T_2$ full-5 mean")
     ax1.plot(rl, [r["T3f_mean"] for r in tbl], color="#16a085", ls="-", lw=2.0, label=r"$T_3$ full-5+$2R_{\rm L}$ mean")
-    ax1.plot(rl, [r["T3f_med"] for r in tbl], color="#16a085", ls="--", lw=1.2, alpha=0.8, label=r"$T_3$ median")
+    ax1.plot(rl, [r["T3f_med"] for r in tbl], color="#16a085", ls="--", lw=1.2, alpha=0.85, label=r"$T_3$ median")
     # Overlay 192^3 PM forward-traced voids
     fb = tr["fwd_bins"]
-    ax1.plot([b["RL_mean"] for b in fb], [b["mean"] for b in fb], "ko", ms=5.0, label=r"$192^3$ PM mean $R_{\rm E,c}/R_{\rm E,s}$")
+    ax1.plot([b["RL_mean"] for b in fb], [b["mean"] for b in fb], "ko", ms=4.8, label=r"$192^3$ PM mean $R_{\rm E,c}/R_{\rm E,s}$")
     ax1.plot([b["RL_mean"] for b in fb], [b["med"] for b in fb], "ks", ms=4.2, mfc="none", label=r"$192^3$ PM median")
     ax1.set_xlim(10.0, 56.0)
     ax1.set_ylim(0.68, 1.04)
     ax1.set_xlabel(r"$R_{\rm L}\;[h^{-1}{\rm Mpc}]$")
     ax1.set_ylabel(r"$R_{\rm E} / (\eta_{\rm sph} R_{\rm L})$")
     ax1.set_title(r"Mean & median mapping shift vs. $192^3$ PM")
-    ax1.legend(loc="lower right", frameon=True, framealpha=0.92, fontsize=7.4)
+    ax1.legend(loc="lower right", frameon=True, framealpha=0.92, fontsize=6.9)
 
-    # Right panel: conditional PDF of R_E / R_sph at R_L = 14.5 (theory vs PM [13,16))
+    # Middle panel: conditional PDF of R_E / R_sph near R_L = 14.5 (T3 at 14.5 vs 192^3 PM [14,17))
     h_th = tm["cond_hists"]["14.5"]
     eb = np.array(h_th["edges"]); ec = 0.5 * (eb[:-1] + eb[1:])
-    ax2.step(ec, h_th["pdf"], where="mid", color="#16a085", lw=2.0,
-             label=r"$T_3$ ($R_{\rm L}=14.5$, $f_0=%.3f$)" % h_th["f0"])
-    h_pm = tr["hist_RL13_16"]
-    ax2.bar(ec, h_pm["pdf"], width=(eb[1] - eb[0]) * 0.85, color="#34495e", alpha=0.35, edgecolor="#2c3e50",
-            label=r"$192^3$ PM ($R_{\rm L}\in[13,16)$, $N=%d$, $f_0=%.3f$)" % (h_pm["N"], h_pm["f0"]))
-    h35 = tm["cond_hists"]["35.5"]
-    ax2.step(ec, h35["pdf"], where="mid", color="#e67e22", lw=1.6, ls="--",
-             label=r"$T_3$ ($R_{\rm L}=35.5$, $f_0=%.3f$)" % h35["f0"])
-    ax2.set_xlim(0.0, 1.15)
+    ax2.step(
+        ec, h_th["pdf"], where="mid", color="#16a085", lw=2.0,
+        label=(r"$T_3$ ($R_{\rm L}=14.5$)" + "\n"
+               + r"med $%.3f$, $f_0=%.3f$, $f_{<0.6}=%.3f$"
+               % (h_th["med"], h_th["f0"], h_th["f_lt06"])),
+    )
+    h_pm = tr["hist_RL14_17"]
+    ax2.bar(
+        ec, h_pm["pdf"], width=(eb[1] - eb[0]) * 0.85, color="#34495e", alpha=0.35, edgecolor="#2c3e50",
+        label=(r"$192^3$ PM ($[14,17)$, $N=%d$)" % h_pm["N"] + "\n"
+               + r"med $%.3f$, $f_0=%.3f$, $f_{<0.6}=%.3f$"
+               % (h_pm["med"], h_pm["f0"], h_pm["f_lt06"])),
+    )
+    ax2.axvline(0.6, color="0.45", ls=":", lw=0.9)
+    ax2.axvline(1.0, color="0.45", ls="--", lw=0.8, alpha=0.7)
+    ax2.set_xlim(0.0, 1.25)
+    ax2.set_ylim(0.0, 10.6)
     ax2.set_xlabel(r"$R_{\rm E} / (\eta_{\rm sph} R_{\rm L})$")
     ax2.set_ylabel("Probability density")
-    ax2.set_title("Grazing-shattering tail at small voids")
-    ax2.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=7.4)
+    ax2.set_title(r"Conditional PDF near $R_{\rm L}\approx 14.5$: model vs. PM")
+    ax2.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=6.9)
+
+    # Right panel: conditional CDF comparison near R_L = 14.5 + exact KS / W1 table printout
+    x_cdf = np.array(tm["cdf_grid"])
+    dx_c = x_cdf[1] - x_cdf[0]
+    F_th14 = np.array(tm["cond_cdfs"]["14.5"])
+    F_pm14 = np.array(tr["fwd_bins"][1]["cdf"])
+    F_ex14 = np.array(tr["dist_sensitivity_14_17"]["exact_RL"]["cdf"])
+    ks14 = float(np.max(np.abs(F_th14 - F_pm14)))
+    w1_14 = float(np.sum(np.abs(F_th14 - F_pm14)[:-1]) * dx_c)
+    ks_ex = float(np.max(np.abs(F_th14 - F_ex14)))
+    w1_ex = float(np.sum(np.abs(F_th14 - F_ex14)[:-1]) * dx_c)
+
+    ax3.plot(x_cdf, F_th14, color="#16a085", lw=2.0, label=r"$T_3$ ($R_{\rm L}=14.5$)")
+    ax3.plot(x_cdf, F_pm14, color="#1f1f1f", lw=1.8, label=r"$192^3$ PM ($[14,17)$, int. $R_{\rm L}$)")
+    ax3.plot(x_cdf, F_ex14, color="#2980b9", lw=1.4, ls="--", label=r"$192^3$ PM ($[14,17)$, cont. $R_{\rm L,\rm ex}$)")
+    ax3.axhline(0.5, color="0.5", ls=":", lw=0.9)
+    ax3.axvline(0.6, color="0.5", ls=":", lw=0.9)
+    ax3.set_xlim(0.0, 1.25)
+    ax3.set_ylim(0.0, 1.03)
+    ax3.set_xlabel(r"$R_{\rm E} / (\eta_{\rm sph} R_{\rm L})$")
+    ax3.set_ylabel("Cumulative probability (CDF)")
+    ax3.set_title(r"CDF near $R_{\rm L}\approx 14.5$ ($D_{\rm KS}=%.3f,\ W_1=%.3f$)" % (ks14, w1_14))
+    ax3.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=7.0)
+
+    # Print reproducible 7-bin CDF distance table
+    pairs = [("12.5", 0), ("14.5", 1), ("17.5", 2), ("20.5", 3), ("25.5", 4), ("30.5", 5), ("35.5", 6)]
+    print("  CDF distances (T3 vs 192^3 PM):")
+    for k_rl, idx_b in pairs:
+        Ft = np.array(tm["cond_cdfs"][k_rl])
+        Fp = np.array(tr["fwd_bins"][idx_b]["cdf"])
+        diff = np.abs(Ft - Fp)
+        ks_i = float(np.max(diff))
+        x_ks = float(x_cdf[np.argmax(diff)])
+        w1_i = float(np.sum(diff[:-1]) * dx_c)
+        print(f"    RL={k_rl} vs PM RL_mean={tr['fwd_bins'][idx_b]['RL_mean']:5.2f}: D_KS={ks_i:.3f} (at x={x_ks:.2f}), W1={w1_i:.3f}")
+    print(f"    RL=14.5 vs PM [14,17) exact_RL: D_KS={ks_ex:.3f}, W1={w1_ex:.3f}")
+
     fig.savefig(os.path.join(FIGS, "fig2_mapping_and_grazing.png"), bbox_inches="tight")
     plt.close(fig)
 
