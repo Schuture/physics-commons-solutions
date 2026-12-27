@@ -1,0 +1,7 @@
+# PC-5786: Jet collimation: ballistic-cone test, current-closure pressure requirement, and MHD/hydro twin models
+
+For convex (R''≥0) boundaries, the best straight-cone fit to the published power-law width profiles, using core-shift-corrected spans, leaves maximum relative residuals of 48.10% (M87), 25.05% (3C 273) and 14.45% (3C 111), but under 5% for 7 of 10 Kovalev et al. (2020) inner fits. For steady axisymmetric ideal relativistic MHD in flat space, a radial virial balance shows that a current-closed jet with a non-rotating outer edge and R''≤0 (paraxial) needs nonzero external thermal plus poloidal-magnetic pressure there. 1D paraxial models (open MHD, current-closed MHD, hot and cold hydro) with the same prescribed width profile and jet power show that width and acceleration alone need not separate MHD from hot hydro, while the required ambient pressure, causal parameter and enclosed current differ among them.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5786
+
+Limits: The models are 1D paraxial slices with an asymptotic closure and prescribed curvature, so the MHD/hydro separation holds for these examples and is not a general uniqueness result. The cone residuals compare straight lines with fitted power laws, not with raw width data and their errors. The HH 212 force budget is a parameter-based estimate, not an equilibrium solution.
