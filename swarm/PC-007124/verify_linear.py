@@ -54,8 +54,8 @@ for nx, ny, nz, rho_i, br, M, nuc, tend, dt in cases:
     g_ex = -z_ex.imag * kpar_vthe
     # Skip initial transient (after decay of opposing wave / initial mismatch)
     mask = t >= (0.35 * tend)
-    tt = t[mask]
-    yy = y0[mask]
+    tt = t[mask] - t[mask][0]
+    yy = y0[mask] / np.max(np.abs(y0[mask]))
     # Complex least squares for two counter-propagating waves: A*exp((-g - i*w)*t) + B*exp((-g + i*w)*t)
     def resid(p):
         g, w = p
@@ -63,9 +63,8 @@ for nx, ny, nz, rho_i, br, M, nuc, tend, dt in cases:
         c, *_ = np.linalg.lstsq(Phi, yy, rcond=None)
         r = Phi @ c - yy
         return np.concatenate([r.real, r.imag])
-    sol = root(lambda p: [0,0], [0,0])
     from scipy.optimize import least_squares
-    res = least_squares(resid, [g_ex * 0.95, w_ex * 1.01], xtol=1e-13, ftol=1e-13)
+    res = least_squares(resid, [g_ex * 0.95, w_ex * 1.01], xtol=1e-13, ftol=1e-13, gtol=1e-13)
     g_num, w_num = res.x
     rw = abs(w_num - w_ex) / w_ex
     rg = abs(g_num - g_ex) / g_ex

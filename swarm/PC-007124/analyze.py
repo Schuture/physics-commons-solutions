@@ -30,13 +30,16 @@ def block_se(x, n_blocks=6):
         se_blk = se_acf
     return float(max(se_acf, se_blk)), float(2.0 * tau_int)
 
-def summarize_run(prefix, t_avg_start=None):
+def summarize_run(prefix, t_avg_start=None, t_avg_end=None):
     ts = pd.read_csv(prefix + "_ts.csv")
     hm = pd.read_csv(prefix + "_hermite.csv")
     kp = pd.read_csv(prefix + "_kperp.csv")
     if t_avg_start is None:
         t_avg_start = 0.4 * ts["t"].iloc[-1]
-    sub = ts[ts["t"] >= t_avg_start].copy()
+    if t_avg_end is None:
+        sub = ts[ts["t"] >= t_avg_start - 1e-9].copy()
+    else:
+        sub = ts[(ts["t"] >= t_avg_start - 1e-9) & (ts["t"] <= t_avg_end + 1e-9)].copy()
     if len(sub) < 5:
         sub = ts.iloc[len(ts)//2:].copy()
     eps = sub["epsW"].values
@@ -134,11 +137,22 @@ def summarize_run(prefix, t_avg_start=None):
     }
 
 if __name__ == "__main__":
-    prefixes = sys.argv[1:]
+    args = sys.argv[1:]
+    t_start_arg = None
+    t_end_arg = None
+    prefixes = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--t_avg_start" and i + 1 < len(args):
+            t_start_arg = float(args[i + 1]); i += 2
+        elif args[i] == "--t_avg_end" and i + 1 < len(args):
+            t_end_arg = float(args[i + 1]); i += 2
+        else:
+            prefixes.append(args[i]); i += 1
     rows = []
     for p in prefixes:
         if os.path.exists(p + "_ts.csv"):
-            rows.append(summarize_run(p))
+            rows.append(summarize_run(p, t_avg_start=t_start_arg, t_avg_end=t_end_arg))
     df = pd.DataFrame(rows)
     pd.set_option("display.max_columns", 30)
     pd.set_option("display.width", 220)
