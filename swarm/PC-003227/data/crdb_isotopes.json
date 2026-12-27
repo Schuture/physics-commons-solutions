@@ -1,0 +1,179 @@
+{
+  "source": "CRDB v4 (Maurin et al. 2014, 2020, 2023) live query 2026-12-26; Lodders et al. (2009) solar isotopic ratios",
+  "solar_ratios": {
+    "22Ne/20Ne": 0.0735,
+    "21Ne/20Ne": 0.0024,
+    "25Mg/24Mg": 0.12663,
+    "26Mg/24Mg": 0.13932,
+    "29Si/28Si": 0.05078,
+    "30Si/28Si": 0.03347,
+    "34S/32S": 0.04519,
+    "54Fe/56Fe": 0.0637,
+    "57Fe/56Fe": 0.02309,
+    "58Fe/56Fe": 0.003072,
+    "60Ni/58Ni": 0.3852,
+    "61Ni/58Ni": 0.01674,
+    "62Ni/58Ni": 0.05339,
+    "64Ni/58Ni": 0.0136
+  },
+  "observed_1AU": {
+    "22Ne/20Ne_ACE": {
+      "val": 0.5839,
+      "stat": 0.006,
+      "sys": 0.012,
+      "E_GeVn": 0.151,
+      "phi_MV": 400.0,
+      "bib": "2005ApJ...634..351B"
+    },
+    "21Ne/20Ne_ACE": {
+      "val": 0.2137,
+      "stat": 0.0033,
+      "sys": 0.0043,
+      "E_GeVn": 0.151,
+      "phi_MV": 400.0,
+      "bib": "2005ApJ...634..351B"
+    },
+    "25Mg/24Mg_Uly": {
+      "val": 0.2085,
+      "stat": 0.0052,
+      "sys": 0.004,
+      "E_GeVn": 0.19,
+      "phi_MV": 713.4,
+      "bib": "2001ICRC....5.1751C"
+    },
+    "26Mg/24Mg_Uly": {
+      "val": 0.2278,
+      "stat": 0.0056,
+      "sys": 0.004,
+      "E_GeVn": 0.19,
+      "phi_MV": 713.4,
+      "bib": "2001ICRC....5.1751C"
+    },
+    "29Si/28Si_Uly": {
+      "val": 0.0822,
+      "stat": 0.0031,
+      "sys": 0.002,
+      "E_GeVn": 0.209,
+      "phi_MV": 713.4,
+      "bib": "2001ICRC....5.1751C"
+    },
+    "30Si/28Si_Uly": {
+      "val": 0.0631,
+      "stat": 0.0027,
+      "sys": 0.002,
+      "E_GeVn": 0.209,
+      "phi_MV": 713.4,
+      "bib": "2001ICRC....5.1751C"
+    },
+    "54Fe/56Fe_ACE": {
+      "val": 0.102,
+      "stat": 0.01,
+      "sys": 0.003,
+      "E_GeVn": 0.274,
+      "phi_MV": 400.0,
+      "bib": "2001AdSpR..27..773W"
+    },
+    "57Fe/56Fe_ACE": {
+      "val": 0.033,
+      "stat": 0.0031,
+      "sys": 0.001,
+      "E_GeVn": 0.274,
+      "phi_MV": 400.0,
+      "bib": "2001AdSpR..27..773W"
+    },
+    "58Fe/56Fe_ACE": {
+      "val": 0.00646,
+      "stat": 0.0007,
+      "sys": 0.0002,
+      "E_GeVn": 0.274,
+      "phi_MV": 400.0,
+      "bib": "2001AdSpR..27..773W"
+    },
+    "58Fe/56Fe_Uly": {
+      "val": 0.0044,
+      "stat": 0.00115,
+      "sys": 0.0002,
+      "E_GeVn": 0.29,
+      "phi_MV": 713.4,
+      "bib": "2001ICRC....5.1751C"
+    },
+    "60Ni/58Ni_ACE": {
+      "val": 0.451,
+      "stat": 0.046,
+      "sys": 0.015,
+      "E_GeVn": 0.274,
+      "phi_MV": 400.0,
+      "bib": "2001AdSpR..27..773W"
+    },
+    "61Ni/58Ni_ACE": {
+      "val": 0.033,
+      "stat": 0.0085,
+      "sys": 0.002,
+      "E_GeVn": 0.274,
+      "phi_MV": 400.0,
+      "bib": "2001AdSpR..27..773W"
+    },
+    "62Ni/58Ni_ACE": {
+      "val": 0.052,
+      "stat": 0.01,
+      "sys": 0.002,
+      "E_GeVn": 0.274,
+      "phi_MV": 400.0,
+      "bib": "2001AdSpR..27..773W"
+    },
+    "64Ni/58Ni_ACE": {
+      "val": 0.012,
+      "stat": 0.0023,
+      "sys": 0.0005,
+      "E_GeVn": 0.274,
+      "phi_MV": 400.0,
+      "bib": "2001AdSpR..27..773W"
+    },
+    "60Fe/56Fe_ACE": {
+      "val": 7.5e-05,
+      "stat": 2.9e-05,
+      "sys": 0.0,
+      "E_GeVn": 0.292,
+      "phi_MV": 450.0,
+      "bib": "2016Sci...352..677B"
+    },
+    "59Co/60Ni_ACE": {
+      "val": 0.221,
+      "stat": 0.021,
+      "sys": 0.0,
+      "E_GeVn": 0.292,
+      "phi_MV": 400.0,
+      "bib": "1999ApJ...523L..61W"
+    },
+    "59Ni/60Ni_ACE_UL": {
+      "val": 0.055,
+      "note": "upper limit consistent with 0.049+-0.012 secondary (Wiedenbeck+1999; Lingenfelter 2019)",
+      "bib": "1999ApJ...523L..61W"
+    }
+  },
+  "published_source_benchmarks": {
+    "22Ne/20Ne_Binns05": {
+      "ratio": 0.387,
+      "stat": 0.007,
+      "sys": 0.022,
+      "rel_SW": 5.3,
+      "rel_SW_err": 0.3,
+      "bib": "Binns et al. (2005, ApJ 634, 351)"
+    },
+    "22Ne/20Ne_Boschini20": {
+      "ratio": 0.317,
+      "rel_SC": 4.31,
+      "bib": "Boschini et al. (2020, ApJS 250, 27)"
+    },
+    "58Fe/56Fe_Binns08": {
+      "rel_SS": 1.69,
+      "err": 0.27,
+      "bib": "Binns et al. (2008, NewAR 52, 427; cited in Tatischeff+2021 Sec. 3.3)"
+    },
+    "60Fe/56Fe_Binns16": {
+      "ratio": 7.5e-05,
+      "err": 2.9e-05,
+      "bib": "Binns et al. (2016, Science 352, 677)"
+    }
+  }
+}

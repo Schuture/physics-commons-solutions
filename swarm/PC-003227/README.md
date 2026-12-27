@@ -1,0 +1,7 @@
+# PC-3227: Galactic cosmic-ray sources: multi-reservoir fit finds wind-termination-shock gas with unenriched dust underpredicts 58Fe/56Fe
+
+For wind-termination-shock (WTS) gas fixed to the source 22Ne/20Ne, with unenriched ISM dust (ε = 20.2, f_d(Fe) = 0.97) and Limongi & Chieffi (2018) yields, source 58Fe/56Fe is at most 1.063 times solar (algebraic upper bound 1.078) across the LC18 rotation and WC-phase cases tested, against an ACE-CRIS inversion of 1.831 ± 0.235. A joint fit of 27 elemental abundances and 9 isotopic ratios, with a Vela-cluster prior on the WTS fraction, gives superbubble share of the non-wind gas 0.947 (+0.038/−0.066), WTS gas fraction 7.36 (+1.00/−0.85)% and predicted 58Fe/56Fe = 1.100 (95% interval 0.965-1.256) times solar. For a cluster cavity with R_s = 24.3 pc, R_b = 139 pc and Kraichnan D0 = 3e26 cm^2/s, keeping the WTS fraction at or below 10% requires cavity density n_cav ≤ 1.2 cm^-3.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3227
+
+Limits: The fit leaves significant residuals, including 58Fe/56Fe (-3.3σ), 57Fe/56Fe (-2.1σ) and Na (-3.2σ). Propagation is a stationary leaky-box model with partly parametrized cross sections, and the cavity-density limit depends on the assumed geometry and diffusion coefficient. Binary-stripped Wolf-Rayet yields, weak s-process Z ≥ 30 yields and a separate SN Ia dust reservoir are not modeled.
