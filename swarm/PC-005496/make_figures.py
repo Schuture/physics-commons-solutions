@@ -1,4 +1,4 @@
-"""Generate clean publication-grade summary figures for submission/PC-005496/."""
+"""Generate clean publication-grade summary figures for PC-005496."""
 import csv
 import json
 import os
@@ -77,6 +77,7 @@ def main():
     ax.errorbar(g_p[mp], psi[mp], yerr=pe[mp], fmt="ko", ms=4, capsize=2, label=r"Exp. $\Psi_1$")
     ax.axhline(2 * f1["eta_p"] * f1["lam_z"], color="gray", ls=":", label=r"Oldroyd-B($\lambda_z$)=0.365")
     ax.semilogx(gg, fene_cr_shear(gg, f1["eta_p"], f1["lam_z"], f1["L"])[2], "C0-", label=r"mFENE-CR($\lambda_z$)")
+    ax.semilogx(gg, fene_cr_shear(gg, f1["eta_p"], f1["chi"] * f1["lam_z"], f1["L"])[2], "C5:", label=r"mFENE-CR($0.33\lambda_z$)")
     ax.semilogx(gg, fene_cr_shear(gg, f1["eta_p"], f1["lam_N1"], f1["L"])[2], "C1--", label=r"mFENE-CR($\lambda_{N_1}$)")
     ep_p3, lk_p3 = p3_1["ep"], p3_1["lam"]
     ax.semilogx(gg, sum(fene_cr_shear(gg, e, l, f1["L"])[2] for e, l in zip(ep_p3, lk_p3)), "C3-", label="Prony-3 mFENE-CR")
@@ -84,20 +85,21 @@ def main():
     ax.semilogx(gg, sum(fene_cr_shear(gg, e, l, f1["L"])[2] for e, l in zip(ep_z8, lk_z8)), "C2-.", label=r"$\theta$-Zimm $M=8$ mFENE-CR")
     ax.semilogx(gg, sum(fene_cr_shear(gg, e, l, f1["L"])[2] for e, l in zip(f1["ep_2m"], f1["lam_2m"])), "C4:", label="Hu 2-mode FENE-CR")
     ax.set_xlabel(r"$\dot\gamma$ [s$^{-1}$]"); ax.set_ylabel(r"$\Psi_1$ [Pa s$^2$]")
-    ax.set_ylim(0, 0.42); ax.set_title(r"(B) Fluid 1 $\Psi_1(\dot\gamma)$"); ax.legend(loc="upper right", frameon=False); ax.grid(alpha=0.25)
+    ax.set_ylim(0, 0.42); ax.set_title(r"(B) Fluid 1 $\Psi_1(\dot\gamma)$"); ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.85, edgecolor="none", fontsize=6.8); ax.grid(alpha=0.25)
 
     ax = axes[2]
     edx, etx, _ = load_err("f1_eta_ext_exp.csv")
     edg = np.geomspace(0.3, 40, 220)
     ax.loglog(edx, etx, "ko", ms=3.5, label="CaBER exp.")
     ax.loglog(edg, 3 * f1["eta_s"] + fene_cr_uniaxial_ext(edg, f1["eta_p"], f1["lam_z"], f1["L"]), "C0-", label=r"mFENE-CR($\lambda_z$)")
+    ax.loglog(edg, 3 * f1["eta_s"] + fene_cr_uniaxial_ext(edg, f1["eta_p"], f1["chi"] * f1["lam_z"], f1["L"]), "C5:", label=r"mFENE-CR($0.33\lambda_z$)")
     ax.loglog(edg, 3 * f1["eta_s"] + fene_cr_uniaxial_ext(edg, f1["eta_p"], f1["lam_N1"], f1["L"]), "C1--", label=r"mFENE-CR($\lambda_{N_1}$)")
     ax.loglog(edg, 3 * f1["eta_s"] + sum(fene_cr_uniaxial_ext(edg, e, l, f1["L"]) for e, l in zip(ep_p3, lk_p3)), "C3-", label="Prony-3 mFENE-CR")
     ax.loglog(edg, 3 * f1["eta_s"] + sum(fene_cr_uniaxial_ext(edg, e, l, f1["L"]) for e, l in zip(ep_z8, lk_z8)), "C2-.", label=r"$\theta$-Zimm $M=8$ mFENE-CR")
     ax.loglog(edg, 3 * f1["eta_s"] + sum(fene_cr_uniaxial_ext(edg, e, l, f1["L"]) for e, l in zip(f1["ep_2m"], f1["lam_2m"])), "C4:", label="Hu 2-mode FENE-CR")
     ax.axvline(2.80, color="gray", ls=":", lw=0.9)
     ax.set_xlabel(r"$\dot\epsilon$ [s$^{-1}$]"); ax.set_ylabel(r"$\eta_{\rm ext}$ [Pa s]")
-    ax.set_ylim(3, 5000); ax.set_title(r"(C) Fluid 1 CaBER $\eta_{\rm ext}(\dot\epsilon)$"); ax.legend(loc="lower right", frameon=False); ax.grid(alpha=0.25)
+    ax.set_ylim(3, 5000); ax.set_title(r"(C) Fluid 1 CaBER $\eta_{\rm ext}(\dot\epsilon)$"); ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.88, edgecolor="none", fontsize=6.6); ax.grid(alpha=0.25)
 
     fig.tight_layout()
     fig.savefig(os.path.join(DIR, "fig1_rheology.png"), dpi=160)
@@ -214,35 +216,113 @@ def main():
     ax.set_title("(A) Smooth 4:1 C Stress Decomposition")
     ax.legend(loc="upper left", ncol=2, frameon=False, fontsize=7); ax.grid(axis="y", alpha=0.25)
 
-    # Heatmap of RMSE across datasets (exclude legend artifact on F1_aCE!)
+    # Heatmap of reduced chi^2 on identical 59 shared converged points (9 datasets) + pooled summaries
     ax = axes[1]
-    ds_keys = ["F1_sC", "F1_sE", "F1_sCE", "F1_aC", "F1_aCE", "F1_ax", "F2_sC", "F2_aC", "F2_aCE", "F2_ax"]
-    row_keys = ["mFENECR_lam_z", "mFENECR_lam_bar1", "mFENECR_lam_N1", "Prony3_mFENECR", "Zimm4_mFENECR", "FENEP_lam_z"]
-    row_lbls = [r"mFENE-CR($\lambda_z$)", r"mFENE-CR($\chi\lambda_z$)", r"mFENE-CR($\lambda_{N_1}$)", "Prony-3 mFENE-CR", r"$\theta$-Zimm 4 mFENE-CR", r"FENE-P($\lambda_z$)"]
-    mat = np.full((len(row_keys), len(ds_keys)), np.nan)
+    sh59 = un["shared_4model_59pts"]["models"]
+    sh57 = un["shared_4model_57pts_no_F2ax"]["models"]
+    ds_keys = ["F1_sC", "F1_sE", "F1_sCE", "F1_aC", "F1_aCE", "F2_sC", "F2_aC", "F2_aCE", "F2_ax"]
+    col_lbls = ds_keys + ["Pool(59)", "NoF2ax(57)"]
+    row_keys = ["mFENECR_lam_z", "mFENECR_lam_bar1", "mFENECR_lam_N1", "Prony3_mFENECR", "Zimm4_mFENECR"]
+    row_lbls = [r"mFENE-CR($\lambda_z$)", r"mFENE-CR($0.33\lambda_z$)", r"mFENE-CR($\lambda_{N_1}$)", "Prony-3 mFENE-CR", r"$\theta$-Zimm 4 mFENE-CR"]
+    mat = np.zeros((len(row_keys), len(col_lbls)))
     for i, rk in enumerate(row_keys):
         for j, dk in enumerate(ds_keys):
-            if dk in un["grand_10dataset"][rk]["datasets"]:
-                mat[i, j] = un["grand_10dataset"][rk]["datasets"][dk]["rmse"]
-    cmap = plt.get_cmap("YlOrRd").copy()
-    cmap.set_bad(color="#dddddd")
-    im = ax.imshow(np.minimum(mat, 0.40), aspect="auto", cmap=cmap)
-    ax.set_xticks(np.arange(len(ds_keys))); ax.set_xticklabels(ds_keys, rotation=30, ha="right", fontsize=8)
+            mat[i, j] = sh59[rk]["datasets"][dk]["chi2_red"]
+        mat[i, -2] = sh59[rk]["pooled_chi2_red"]
+        mat[i, -1] = sh57[rk]["pooled_chi2_red"]
+    cmap = plt.get_cmap("YlOrRd")
+    im = ax.imshow(np.log10(np.clip(mat, 0.2, 100.0)), aspect="auto", cmap=cmap, vmin=np.log10(0.2), vmax=np.log10(100.0))
+    ax.axvline(len(ds_keys) - 0.5, color="k", lw=1.4)
+    ax.set_xticks(np.arange(len(col_lbls))); ax.set_xticklabels(col_lbls, rotation=32, ha="right", fontsize=7.5)
     ax.set_yticks(np.arange(len(row_keys))); ax.set_yticklabels(row_lbls, fontsize=8)
     for i in range(len(row_keys)):
-        for j in range(len(ds_keys)):
+        for j in range(len(col_lbls)):
             v = mat[i, j]
-            if np.isnan(v):
-                ax.text(j, i, "n/a", ha="center", va="center", fontsize=6.5, color="#555555")
-            else:
-                ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=6.8, color="white" if v > 0.22 else "black")
-    fig.colorbar(im, ax=ax, label="RMSE (capped at 0.40)")
-    ax.set_title("(B) 10-Dataset Flow RMSE (Zero $\\Delta P$ Tuning)")
+            txt = f"{v:.0f}" if v >= 100.0 else (f"{v:.1f}" if v >= 10.0 else f"{v:.2f}")
+            is_pool = j >= len(ds_keys)
+            ax.text(j, i, txt, ha="center", va="center", fontsize=6.6,
+                    fontweight="bold" if is_pool else "normal",
+                    color="white" if v > 15.0 else "black")
+    cbar = fig.colorbar(im, ax=ax)
+    cbar.set_ticks([np.log10(x) for x in [0.2, 0.5, 1, 2, 5, 10, 30, 100]])
+    cbar.set_ticklabels(["0.2", "0.5", "1", "2", "5", "10", "30", "100"])
+    cbar.set_label(r"Reduced $\chi^2$ (log scale)")
+    ax.set_title(r"(B) Shared Converged $\chi^2_{\rm red}$ (59 pts, 9 Datasets)")
 
     fig.tight_layout()
     fig.savefig(os.path.join(DIR, "fig3_decomp_scorecard.png"), dpi=160)
     plt.close(fig)
-    print("Saved fig1_rheology.png, fig2_cross_geometry.png, fig3_decomp_scorecard.png")
+
+    # ------------------------------------------------------------------
+    # Figure 4: Continuum single-lambda diagnostics (rheology minimax & smooth chi^2)
+    # ------------------------------------------------------------------
+    diag_path = os.path.join(DATA, "revision_diagnostics.json")
+    if os.path.isfile(diag_path):
+        dg = json.load(open(diag_path))
+        fig, axes = plt.subplots(1, 2, figsize=(11.6, 3.8))
+
+        # (A) Continuum single-mode rheology log10 errors vs lambda (Fluid 1, eta_p=0.804, L=36)
+        ax = axes[0]
+        lams = np.geomspace(0.006, 0.5, 250)
+        wi100 = dg["rheology_minimax_continuum"]["f1_wi100"]
+        ed_exp = 2.803
+        g1h = g_p[mp & (g_p >= 80.0)]; p1h = psi[mp & (g_p >= 80.0)]
+        s_arr, p_arr = [], []
+        for lk in lams:
+            gp_k, _ = maxwell_saos(w_gp[mg], [f1["eta_p"]], [lk])
+            _, gppp_k = maxwell_saos(w_gpp[mgb], [f1["eta_p"]], [lk])
+            s_arr.append(np.sqrt(np.mean(np.concatenate([np.log10(gp_k / gp1[mg]), np.log10(gppp_k / gppp1[mgb])]) ** 2)))
+            ps_k = fene_cr_shear(g1h, f1["eta_p"], lk, f1["L"])[2]
+            p_arr.append(np.sqrt(np.mean(np.log10(ps_k / p1h) ** 2)))
+        s_arr = np.array(s_arr); p_arr = np.array(p_arr)
+        c_arr = np.abs(np.log10((wi100 / lams) / ed_exp))
+        mm_arr = np.maximum.reduce([s_arr, p_arr, c_arr])
+
+        ax.semilogx(lams, s_arr, "C0--", lw=1.3, label=r"SAOS $\log_{10}$-RMSE")
+        ax.semilogx(lams, p_arr, "C2-.", lw=1.3, label=r"High-$\dot\gamma$ $\Psi_1$ $\log_{10}$-RMSE")
+        ax.semilogx(lams, c_arr, "C1:", lw=1.5, label=r"CaBER $|\log_{10}(\dot\epsilon_{100}/2.80)|$")
+        ax.semilogx(lams, mm_arr, "k-", lw=2.0, label="Single-mode minimax (max of 3)")
+        ax.axhline(0.149, color="C3", ls="-", lw=1.5, label=r"Prony-3 mFENE-CR minimax (0.149)")
+        for xv, tag in [(f1["lam_N1"], r"$\lambda_{N_1}$"), (0.043, "P1"), (0.0749, r"$0.33\lambda_z$"), (f1["lam_z"], r"$\lambda_z$")]:
+            ax.axvline(xv, color="gray", ls=":", lw=0.8, alpha=0.7)
+            ax.text(xv, 1.21, tag, ha="center", va="bottom", fontsize=7, color="#444444")
+        ax.plot([0.0802], [0.359], "ko", ms=4.5)
+        ax.annotate("min = 0.359", xy=(0.0802, 0.359), xytext=(0.115, 0.46),
+                    arrowprops=dict(arrowstyle="->", lw=0.8), fontsize=7.5)
+        ax.set_xlim(0.006, 0.5); ax.set_ylim(0.0, 1.30)
+        ax.set_xlabel(r"Single constant relaxation time $\lambda$ [s] (Fluid 1, $\eta_p=0.804$ Pa s)")
+        ax.set_ylabel(r"$\log_{10}$ rheological error")
+        ax.set_title("(A) Single-Mode Rheology Minimax vs Prony-3")
+        ax.legend(loc="upper center", bbox_to_anchor=(0.48, 0.92), frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=6.4)
+        ax.grid(alpha=0.25)
+
+        # (B) Smooth-channel chi^2_red vs lambda/lambda_z (opposing C vs E pull)
+        ax = axes[1]
+        sw1 = dg["smooth_f1_single_lambda_sweep"]
+        sw2 = dg["smooth_f2_single_lambda_sweep"]
+        x1 = np.array([r["lam"] / f1["lam_z"] for r in sw1])
+        x2 = np.array([r["lam"] / f2["lam_z"] for r in sw2])
+        ax.loglog(x1, [r["F1_sC_chi2"] for r in sw1], "C0-o", ms=3.5, label="F1 Smooth 4:1 C (9 pts)")
+        ax.loglog(x1, [r["F1_sE_chi2"] for r in sw1], "C3-s", ms=3.5, label="F1 Smooth 1:4 E (8 pts)")
+        ax.loglog(x1, [r["F1_sCE_chi2"] for r in sw1], "C2-^", ms=3.5, label="F1 Smooth 4:1:4 C-E (10 pts)")
+        ax.loglog(x1, [r["pooled_27"] for r in sw1], "k-D", ms=4.0, lw=2.0, label="F1 Smooth Pooled (27 pts)")
+        ax.loglog(x2, [r["F2_sC_chi2"] for r in sw2], "C1--v", ms=3.5, label="F2 Smooth 4:1 C (8 pts)")
+        ax.axhline(2.39, color="k", ls=":", lw=1.2, alpha=0.8, label=r"Prony-3 F1 Smooth Pool (2.39)")
+        ax.axvline(f1["lam_N1"] / f1["lam_z"], color="gray", ls=":", lw=0.8)
+        ax.text(f1["lam_N1"] / f1["lam_z"], 0.115, r"$\lambda_{N_1}/\lambda_z$", ha="center", va="bottom", fontsize=7, color="#444444")
+        ax.set_xlim(0.04, 1.15); ax.set_ylim(0.1, 65.0)
+        ax.set_xlabel(r"Normalized single relaxation time $\lambda / \lambda_z$")
+        ax.set_ylabel(r"Reduced $\chi^2_{\rm red}$")
+        ax.set_title(r"(B) Smooth-Channel $\chi^2_{\rm red}$: Contraction vs Expansion Pull")
+        ax.legend(loc="upper left", ncol=2, frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=6.4)
+        ax.grid(alpha=0.25, which="both")
+
+        fig.tight_layout()
+        fig.savefig(os.path.join(DIR, "fig4_continuum_diagnostics.png"), dpi=160)
+        plt.close(fig)
+        print("Saved fig1_rheology.png, fig2_cross_geometry.png, fig3_decomp_scorecard.png, fig4_continuum_diagnostics.png")
+    else:
+        print("Saved fig1_rheology.png, fig2_cross_geometry.png, fig3_decomp_scorecard.png")
 
 
 if __name__ == "__main__":

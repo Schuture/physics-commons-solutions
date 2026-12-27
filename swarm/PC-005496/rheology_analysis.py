@@ -2,7 +2,10 @@
 and Fluid 2 (1.27 MDa PIB) digitized from arXiv:2607.10973v3.
 
 Tests:
-1. Exact analytical zero-shear first-moment theorem for Zimm Eq. (D1) & discrete Zimm spectra.
+1. Exact analytical zero-shear first-moment ratios for continuous Zimm Eq. (D1),
+   discrete theta-Zimm, and discrete Rouse spectra, alongside an explicit unconstrained
+   2-mode linear counterexample showing that general linear superposition can yield
+   lambda_z / lambda_{N1,0} ~ 10.
 2. Hu et al. (2026) 2-mode fit vs M-mode Prony/Zimm spectra on G', G'' (SAOS).
 3. Steady simple shear: Oldroyd-B, FENE-CR, mFENE-CR, FENE-P, Giesekus, and 2-mode / M-mode
    mFENE-CR / FENE-P / Giesekus on eta(gdot) and Psi_1(gdot).
@@ -14,6 +17,7 @@ import math
 import os
 import numpy as np
 from scipy.optimize import least_squares, brentq
+from scipy.special import zeta
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -306,7 +310,8 @@ def main():
     print(f"Note eta0 - eta_s = {f1['eta0'] - f1['eta_s']:.3f} Pa s vs text eta_p = {f1['eta_p']:.3f} Pa s")
     print(f"Clean SAOS pts: G'={len(w_gp_clean)}, G''_p={len(w_gpp_clean)}; Psi1 pts={len(g_psi)}")
 
-    # 1. Exact zero-shear first moment theorem for Zimm Eq. (D1) & discrete Zimm
+    # 1. Exact zero-shear first-moment ratios for Zimm Eq. (D1), discrete theta-Zimm & Rouse
+    #    (plus explicit unconstrained 2-mode linear counterexample)
     print("\n--- Exact Zero-Shear Moment Ratios lambda_{N1,0} / lambda_z ---")
     lam_N1_zimm_D1 = f1["chi"] * f1["lam_z"]
     print(f"  Continuous Zimm Eq.(D1) (chi=0.33): lambda_N1,0 = chi*lam_z = {lam_N1_zimm_D1:.4f} s (ratio={f1['chi']:.3f})")
@@ -318,12 +323,42 @@ def main():
         bar1 = float(np.sum(w_k * lk))
         zimm_modes[M] = bar1
         print(f"  Discrete theta-Zimm (M={M:2d}, lam_k ~ k^-3/2): lam_N1,0 = {bar1:.4f} s (ratio={bar1/f1['lam_z']:.4f})")
+    zimm_inf_ratio = float(zeta(3.0) / zeta(1.5))
+    print(f"  Discrete theta-Zimm (M->inf)                 : ratio = zeta(3)/zeta(3/2) = {zimm_inf_ratio:.6f}")
+    rouse_modes = {}
     for M in [1, 2, 4, 8, 16, 64]:
         k = np.arange(1, M + 1, dtype=float)
         lk = f1["lam_z"] * k ** (-2.0)  # Rouse (alpha=2)
         w_k = lk / np.sum(lk)
         bar1 = float(np.sum(w_k * lk))
+        rouse_modes[M] = bar1
         print(f"  Discrete Rouse      (M={M:2d}, lam_k ~ k^-2  ): lam_N1,0 = {bar1:.4f} s (ratio={bar1/f1['lam_z']:.4f})")
+    rouse_inf_ratio = float(zeta(4.0) / zeta(2.0))
+    print(f"  Discrete Rouse      (M->inf)                 : ratio = pi^2/15           = {rouse_inf_ratio:.6f}")
+
+    # Explicit unconstrained 2-mode linear counterexample: 10% of eta_p at 0.227 s, 90% at 0.0001 s
+    ce_w = [0.10, 0.90]
+    ce_lam = [f1["lam_z"], 1e-4]
+    ce_ep = [w * f1["eta_p"] for w in ce_w]
+    ce_bar1 = float(sum(e * l for e, l in zip(ce_ep, ce_lam)) / sum(ce_ep))
+    gp_ce, _ = maxwell_saos(w_gp_clean, ce_ep, ce_lam)
+    _, gppp_ce = maxwell_saos(w_gpp_clean, ce_ep, ce_lam)
+    ce_saos_logrmse = float(np.sqrt(np.mean(np.concatenate([
+        np.log10(gp_ce) - np.log10(gp1_clean),
+        np.log10(gppp_ce) - np.log10(gpp_p_1_clean),
+    ]) ** 2)))
+    print(f"  Unconstrained 2-mode linear example (10% @ 0.227 s, 90% @ 1e-4 s): "
+          f"lam_N1,0 = {ce_bar1:.5f} s (lam_z/lam_N1,0 = {f1['lam_z']/ce_bar1:.2f}, F1 SAOS logRMSE = {ce_saos_logrmse:.4f})")
+    # Model-free linear viscoelastic lower bound from measured low-frequency G'(w):
+    # For ANY nonnegative linear relaxation spectrum, G'(w) = sum_k eta_k lam_k w^2 / (1 + w^2 lam_k^2)
+    # <= w^2 * eta_{p,0} * lam_{N1,0} => lam_{N1,0} >= max_w G'(w) / (eta_{p,0} * w^2).
+    f1_lb_stated = float(np.max(gp1_clean / (f1["eta_p"] * w_gp_clean ** 2)))
+    f1_lb_w = float(w_gp_clean[int(np.argmax(gp1_clean / (f1["eta_p"] * w_gp_clean ** 2)))])
+    f1_lb_maxep = float(np.max(gp1_clean / ((f1["eta0"] - eta_s_meas) * w_gp_clean ** 2)))
+    ce_gp_at_w0 = float(maxwell_saos(np.array([f1_lb_w]), ce_ep, ce_lam)[0][0])
+    print(f"  Model-free SAOS bound lam_N1,0 >= G'(w)/(eta_p*w^2) at w={f1_lb_w:.3f} rad/s: "
+          f">={f1_lb_stated:.4f} s (eta_p=0.804) or >={f1_lb_maxep:.4f} s (eta0-eta_s_meas=0.873); "
+          f"10%/90% example gives G'({f1_lb_w:.3f})={ce_gp_at_w0:.4f} Pa vs exp {float(gp1_clean[0]):.4f} Pa")
 
     # 2. Check Hu et al. 2-mode & fit M=1,2,3,4,5 Prony spectra to SAOS (G', G''_p)
     print("\n--- SAOS Prony Fits (Fluid 1, log10 RMSE on G' and G''_p) ---")
@@ -477,6 +512,10 @@ def main():
           f"high-gdot={lam_N1_2_hi:.4f} s ({lam_N1_2_hi/f2['lam_z']:.3f} lam_z), "
           f"N1-LSQ={lam_N1_2_ls:.4f} s ({lam_N1_2_ls/f2['lam_z']:.3f} lam_z)")
 
+    f2_lb_stated = float(np.max(gp2_c / (f2["eta_p"] * w2_gp_c ** 2)))
+    f2_lb_w = float(w2_gp_c[int(np.argmax(gp2_c / (f2["eta_p"] * w2_gp_c ** 2)))])
+    print(f"  Fluid 2 model-free SAOS bound lam_N1,0 >= G'(w)/(eta_p*w^2) = {f2_lb_stated:.4f} s at w={f2_lb_w:.3f} rad/s")
+
     # Fit Prony-2 and Prony-3 to Fluid 2 SAOS
     f2_models = {}
     for M in [1, 2, 3]:
@@ -486,6 +525,11 @@ def main():
                                        bar1=bar1_m, rmse_log=rmse_m)
         print(f"  F2 Prony M={M}: sum(ep)={np.sum(ep_m):.3f}, lam={np.round(lk_m,4).tolist()}, "
               f"ep={np.round(ep_m,3).tolist()}, lam_bar1={bar1_m:.4f} s, logRMSE={rmse_m:.4f}")
+
+    # Check Fluid 2 Prony-3 lower-bound sensitivity (lam_min=1e-6 vs 5e-4)
+    ep_u, lk_u, rmse_u = fit_prony_saos(w2_gp_c, gp2_c, w2_gpp_c, gpp_p_2_c, 3, lam_bounds=(1e-6, 1.0))
+    f2_p3_unconstrained = {"ep": ep_u.tolist(), "lam": lk_u.tolist(), "rmse_log": rmse_u}
+    print(f"  F2 Prony M=3 (lam_min=1e-6): lam={np.round(lk_u, 6).tolist()}, ep={np.round(ep_u, 4).tolist()}, logRMSE={rmse_u:.6f}")
 
     # Fit Giesekus alpha to Fluid 2 Psi1 (gdot >= 150 s^-1)
     mask2h = g2_psi >= 150.0
@@ -512,6 +556,23 @@ def main():
             "params": f1, "eta_s_meas": eta_s_meas,
             "zimm_D1_lam_N1_0": lam_N1_zimm_D1,
             "discrete_theta_zimm_bar1": zimm_modes,
+            "discrete_rouse_bar1": rouse_modes,
+            "exact_asymptotic_limits": {
+                "zimm_D1_ratio": f1["chi"],
+                "theta_zimm_ratio": zimm_inf_ratio,
+                "rouse_ratio": rouse_inf_ratio,
+            },
+            "linear_2mode_counterexample": {
+                "weights": ce_w, "lam": ce_lam, "ep": ce_ep,
+                "lam_N1_0": ce_bar1, "lam_z_over_lam_N1_0": float(f1["lam_z"] / ce_bar1),
+                "f1_saos_logrmse": ce_saos_logrmse,
+                "gp_at_lowest_w": ce_gp_at_w0,
+            },
+            "model_free_saos_lower_bound": {
+                "omega_rad_s": f1_lb_w, "Gp_Pa": float(gp1_clean[0]),
+                "lam_N1_0_lb_stated_ep": f1_lb_stated,
+                "lam_N1_0_lb_max_ep": f1_lb_maxep,
+            },
             "saos_models": saos_models,
             "giesekus_alpha_fit": alpha_fit,
             "prony3_giesekus_alpha_fit": alpha_p3,
@@ -523,7 +584,12 @@ def main():
             "lam_N1_peak": lam_N1_2_peak,
             "lam_N1_high": lam_N1_2_hi,
             "lam_N1_lsq": lam_N1_2_ls,
+            "model_free_saos_lower_bound": {
+                "omega_rad_s": f2_lb_w, "Gp_Pa": float(gp2_c[0]),
+                "lam_N1_0_lb_stated_ep": f2_lb_stated,
+            },
             "saos_models": f2_models,
+            "prony3_unconstrained_check": f2_p3_unconstrained,
             "giesekus_alpha_fit": alpha2_fit,
             "fenep_L_fit": L_eff_fp2,
         },
