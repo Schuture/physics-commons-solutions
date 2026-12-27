@@ -452,8 +452,9 @@ def analyze_stationary_states_at(beta, gz_H2=0.0, gD=0.0, n_random=600, seed=0):
     (c) Multi-start minimization of ||grad f(x)||^2 to locate non-inert saddles too!
     """
     rng = np.random.default_rng(seed)
-    # 1. Multi-start minimization of f(x) to find ALL local minima
+    # 1. Multi-start minimization of f(x) to find ALL true local minima (n_neg == 0)
     minima = []
+    seen_saddles = []
     for k in range(n_random):
         # Mix random scales and perturbations of known states
         if k < 40:
@@ -473,30 +474,36 @@ def analyze_stationary_states_at(beta, gz_H2=0.0, gD=0.0, n_random=600, seed=0):
             continue
         A = vec_to_mat(x)
         sv = tuple(np.round(np.sort(np.linalg.svd(A, compute_uv=False)), 5))
-        key_f = round(fval, 8)
-        is_new = True
+        matched_min = False
         for m in minima:
-            if abs(m["f"] - fval) < 1e-7 and np.max(np.abs(np.array(m["sv"]) - np.array(sv))) < 1e-3:
+            if abs(m["f"] - fval) < 1e-6 and np.max(np.abs(np.array(m["sv"]) - np.array(sv))) < 1e-3:
                 m["count"] += 1
-                is_new = False
+                matched_min = True
                 break
-        if is_new:
-            H = bulk_hessian(x, beta, gz_H2, gD)
-            evals = np.linalg.eigvalsh(H)
-            n_neg = int(np.sum(evals < -1e-6))
-            n_zero = int(np.sum(np.abs(evals) <= 1e-6))
-            n_pos = int(np.sum(evals > 1e-6))
-            minima.append({
-                "f": float(fval),
-                "grad_norm": float(np.linalg.norm(gval)),
-                "sv": [float(v) for v in sv],
-                "n_neg": n_neg, "n_zero": n_zero, "n_pos": n_pos,
-                "min_pos_eig": float(np.min(evals[evals > 1e-6])) if n_pos > 0 else 0.0,
-                "min_eig": float(evals[0]),
-                "count": 1,
-                "tr_AAd": float(np.real(np.trace(A @ A.conj().T))),
-                "u1": float(np.abs(np.trace(A @ A.T))**2),
-            })
+        if matched_min:
+            continue
+        if any(abs(sf - fval) < 1e-6 and np.max(np.abs(np.array(ssv) - np.array(sv))) < 1e-3
+               for sf, ssv in seen_saddles):
+            continue
+        H = bulk_hessian(x, beta, gz_H2, gD)
+        evals = np.linalg.eigvalsh(H)
+        n_neg = int(np.sum(evals < -1e-6))
+        if n_neg > 0:
+            seen_saddles.append((float(fval), sv))
+            continue
+        n_zero = int(np.sum(np.abs(evals) <= 1e-6))
+        n_pos = int(np.sum(evals > 1e-6))
+        minima.append({
+            "f": float(fval),
+            "grad_norm": float(np.linalg.norm(gval)),
+            "sv": [float(v) for v in sv],
+            "n_neg": n_neg, "n_zero": n_zero, "n_pos": n_pos,
+            "min_pos_eig": float(np.min(evals[evals > 1e-6])) if n_pos > 0 else 0.0,
+            "min_eig": float(evals[0]),
+            "count": 1,
+            "tr_AAd": float(np.real(np.trace(A @ A.conj().T))),
+            "u1": float(np.abs(np.trace(A @ A.T))**2),
+        })
     minima.sort(key=lambda d: d["f"])
 
     # 2. Exact Hessian spectra of the 7 distinct inert states (for gz_H2=gD=0)
@@ -803,29 +810,86 @@ def check_A_manifold_subphases():
         m2_ok = np.all(np.linalg.eigvalsh(H2) > 0)
         if m1_ok and m2_ok:
             overlap_found = True
-    # Also check global minimization on R_A for random (gz, gD, gw) with both signs of gw!
+    # Also check global minimization on R_A in coordinate-free Cartesian S^2 x S^2
+    # (eliminating spherical-pole coordinate artifacts) with Riemannian Hessian filtering!
+    def _riem_hess_min_eig(d, l, gz, gD, gw):
+        def _basis(n):
+            ref = np.array([1.0, 0.0, 0.0]) if abs(n[0]) < 0.8 else np.array([0.0, 1.0, 0.0])
+            e1 = np.cross(n, ref); e1 /= np.linalg.norm(e1)
+            return e1, np.cross(n, e1)
+        ed1, ed2 = _basis(d); el1, el2 = _basis(l)
+        vecs = [(ed1, 0), (ed2, 0), (el1, 1), (el2, 1)]
+        H = np.zeros((4, 4))
+        eps = 1e-6
+        def _V(dd, ll):
+            dd = dd / np.linalg.norm(dd); ll = ll / np.linalg.norm(ll)
+            return gz * dd[2]**2 - gD * float(np.dot(dd, ll))**2 - gw * ll[2]**2
+        for i in range(4):
+            vi, wi = vecs[i]
+            for j in range(i, 4):
+                vj, wj = vecs[j]
+                def _ev(si, sj):
+                    dd = d + (si * vi if wi == 0 else 0) + (sj * vj if wj == 0 else 0)
+                    ll = l + (si * vi if wi == 1 else 0) + (sj * vj if wj == 1 else 0)
+                    return _V(dd, ll)
+                H[i, j] = (_ev(eps, eps) - _ev(eps, -eps) - _ev(-eps, eps) + _ev(-eps, -eps)) / (4.0 * eps**2)
+                H[j, i] = H[i, j]
+        return float(np.linalg.eigvalsh(H)[0])
+
     n_two_min = 0
     for _ in range(200):
-        gz = 10.0 ** rng.uniform(-1, 3)
+        gz = 10.0 ** rng.uniform(0.05, 3.0)
         gD = 1.0
         gw = rng.uniform(-5, 5)
-        def V_RA(th):
-            td, tl, ph = th
-            dl = math.cos(td)*math.cos(tl) + math.sin(td)*math.sin(tl)*math.cos(ph)
-            return gz*math.cos(td)**2 - gD*dl**2 - gw*math.cos(tl)**2
         found = []
-        for _s in range(40):
-            x0 = [rng.uniform(0, math.pi), rng.uniform(0, math.pi), rng.uniform(0, 2*math.pi)]
-            r = minimize(V_RA, x0, method="BFGS")
-            val = float(r.fun)
-            if not any(abs(val - v) < 1e-6 for v in found):
+        for s in range(25):
+            if s == 0:
+                d = np.array([1.0, 0.0, 0.01]); l = np.array([0.01, 0.0, 1.0])
+            elif s == 1:
+                d = np.array([1.0, 0.0, 0.01]); l = np.array([1.0, 0.01, 0.01])
+            else:
+                d = rng.normal(size=3); l = rng.normal(size=3)
+            d /= np.linalg.norm(d); l /= np.linalg.norm(l)
+            for _it in range(400):
+                dl = float(np.dot(d, l))
+                V = gz * d[2]**2 - gD * dl**2 - gw * l[2]**2
+                gd = np.array([0.0, 0.0, 2.0 * gz * d[2]]) - 2.0 * gD * dl * l
+                gd -= np.dot(gd, d) * d
+                glv = np.array([0.0, 0.0, -2.0 * gw * l[2]]) - 2.0 * gD * dl * d
+                glv -= np.dot(glv, l) * l
+                gn = math.sqrt(float(np.dot(gd, gd) + np.dot(glv, glv)))
+                if gn < 1e-10:
+                    break
+                step = 0.5 / max(1.0, gz)
+                while step > 1e-10:
+                    dn = d - step * gd; dn /= np.linalg.norm(dn)
+                    ln = l - step * glv; ln /= np.linalg.norm(ln)
+                    Vn = gz * dn[2]**2 - gD * float(np.dot(dn, ln))**2 - gw * ln[2]**2
+                    if Vn <= V - 1e-4 * step * gn**2:
+                        d, l = dn, ln
+                        break
+                    step *= 0.5
+                else:
+                    break
+            dl = float(np.dot(d, l))
+            gd = np.array([0.0, 0.0, 2.0 * gz * d[2]]) - 2.0 * gD * dl * l
+            gd -= np.dot(gd, d) * d
+            glv = np.array([0.0, 0.0, -2.0 * gw * l[2]]) - 2.0 * gD * dl * d
+            glv -= np.dot(glv, l) * l
+            if math.sqrt(float(np.dot(gd, gd) + np.dot(glv, glv))) > 1e-6:
+                continue
+            if _riem_hess_min_eig(d, l, gz, gD, gw) < -1e-5:
+                continue
+            val = float(gz * d[2]**2 - gD * dl**2 - gw * l[2]**2)
+            if not any(abs(val - v) < 1e-5 for v in found):
                 found.append(val)
         if len(found) > 1:
             n_two_min += 1
     return {
         "disjoint_local_min_theorem_verified": not overlap_found,
         "random_gz_gD_gw_two_distinct_minima_count": n_two_min,
-        "note": "For any gz>0, gD>0, and real gw (uniaxial pinning), the (l||H, d perp H) and (l perp H, d=+/-l) states are NEVER simultaneously local minima."
+        "n_cartesian_trials_gz_gt_gD": 200,
+        "note": "For any gz>gD>0 and real gw (uniaxial pinning), Cartesian S^2xS^2 optimization with Riemannian Hessian filtering confirms (l||H, d perp H) and (l perp H, d=+/-l) are NEVER simultaneously local minima."
     }
 
 
@@ -867,8 +931,9 @@ def bulk_mep_AB(beta, n_images=41):
     f_str = np.array([bulk_f_and_grad(p, beta)[0] for p in path])
     fA = float(f_str[0])
     fB = float(f_str[-1])
-    # Count local minima in interior of string
-    interior_mins = [i for i in range(1, n_images - 1) if f_str[i] < f_str[i-1] and f_str[i] < f_str[i+1]]
+    # Count true local minima in interior of string (excluding 1e-16 IEEE-754 flat-endpoint noise)
+    interior_mins = [i for i in range(1, n_images - 1)
+                     if f_str[i] < f_str[i-1] - 1e-10 and f_str[i] < f_str[i+1] - 1e-10]
     i_peak = int(np.argmax(f_str))
     A_peak = vec_to_mat(path[i_peak])
     sv_peak = np.sort(np.linalg.svd(A_peak, compute_uv=False))

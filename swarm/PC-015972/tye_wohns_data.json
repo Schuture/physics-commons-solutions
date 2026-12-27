@@ -220,96 +220,111 @@
     },
     "growing_B_matching_wedge": [
       {
-        "sigma2_over_sigma1": 2.3,
+        "sigma2_over_sigma1": 2.25,
         "growing_B_matching_exists": false,
         "eps2_over_eps1_min": null,
         "eps2_over_eps1_max": null,
         "SE_AAp_over_SE_ApB_min": null,
         "SE_AAp_over_SE_ApB_max": null,
+        "thm4_upper_bound_eps2_over_eps1_C1_1.108": 3.9894176742172025,
+        "thm4_upper_bound_eps2_over_eps1_C1_0.918": 3.848468969180695
+      },
+      {
+        "sigma2_over_sigma1": 2.3,
+        "growing_B_matching_exists": true,
+        "eps2_over_eps1_min": 2.0780713553591674,
+        "eps2_over_eps1_max": 2.0916622050021076,
+        "SE_AAp_over_SE_ApB_min": 0.3206786331897587,
+        "SE_AAp_over_SE_ApB_max": 0.3270117088326715,
         "thm4_upper_bound_eps2_over_eps1_C1_1.108": 4.099113782202722,
         "thm4_upper_bound_eps2_over_eps1_C1_0.918": 3.954956265644853
       },
       {
         "sigma2_over_sigma1": 2.4,
         "growing_B_matching_exists": true,
-        "eps2_over_eps1_min": 2.175165381718668,
-        "eps2_over_eps1_max": 2.268250880363985,
-        "SE_AAp_over_SE_ApB_min": 0.3101929202277789,
-        "SE_AAp_over_SE_ApB_max": 0.35174529542758504,
+        "eps2_over_eps1_min": 2.175165381697583,
+        "eps2_over_eps1_max": 2.268250879180648,
+        "SE_AAp_over_SE_ApB_min": 0.3101929202187584,
+        "SE_AAp_over_SE_ApB_max": 0.3517452948770729,
         "thm4_upper_bound_eps2_over_eps1_C1_1.108": 4.320295798025681,
         "thm4_upper_bound_eps2_over_eps1_C1_0.918": 4.169724065409112
       },
       {
         "sigma2_over_sigma1": 2.5,
         "growing_B_matching_exists": true,
-        "eps2_over_eps1_min": 2.2723083779223536,
-        "eps2_over_eps1_max": 2.4472651934426417,
-        "SE_AAp_over_SE_ApB_min": 0.30035977784098605,
-        "SE_AAp_over_SE_ApB_max": 0.375217482811931,
+        "eps2_over_eps1_min": 2.2723083779029727,
+        "eps2_over_eps1_max": 2.4472651958230616,
+        "SE_AAp_over_SE_ApB_min": 0.3003597778333006,
+        "SE_AAp_over_SE_ApB_max": 0.37521748390683707,
         "thm4_upper_bound_eps2_over_eps1_C1_1.108": 4.543809028927285,
         "thm4_upper_bound_eps2_over_eps1_C1_0.918": 4.386827887384014
       },
       {
         "sigma2_over_sigma1": 3.0,
         "growing_B_matching_exists": true,
-        "eps2_over_eps1_min": 2.758359002794655,
-        "eps2_over_eps1_max": 3.3767210849022953,
-        "SE_AAp_over_SE_ApB_min": 0.25909996187191897,
-        "SE_AAp_over_SE_ApB_max": 0.4753358280227502,
+        "eps2_over_eps1_min": 2.758359002774742,
+        "eps2_over_eps1_max": 3.3767210848682856,
+        "SE_AAp_over_SE_ApB_min": 0.2590999618663075,
+        "SE_AAp_over_SE_ApB_max": 0.47533582800838775,
         "thm4_upper_bound_eps2_over_eps1_C1_1.108": 5.694296823443073,
         "thm4_upper_bound_eps2_over_eps1_C1_0.918": 5.505349106126658
       },
       {
         "sigma2_over_sigma1": 3.3333333333333335,
         "growing_B_matching_exists": true,
-        "eps2_over_eps1_min": 3.0823176429353176,
-        "eps2_over_eps1_max": 4.026051701119722,
-        "SE_AAp_over_SE_ApB_min": 0.2372013712600279,
-        "SE_AAp_over_SE_ApB_max": 0.5285950133898775,
+        "eps2_over_eps1_min": 3.082317641770731,
+        "eps2_over_eps1_max": 4.02605170116778,
+        "SE_AAp_over_SE_ApB_min": 0.23720137099116376,
+        "SE_AAp_over_SE_ApB_max": 0.5285950134088063,
         "thm4_upper_bound_eps2_over_eps1_C1_1.108": 6.489616280477719,
         "thm4_upper_bound_eps2_over_eps1_C1_0.918": 6.279438933679761
       },
       {
         "sigma2_over_sigma1": 3.5,
         "growing_B_matching_exists": true,
-        "eps2_over_eps1_min": 3.2441790434679367,
-        "eps2_over_eps1_max": 4.35902795512274,
-        "SE_AAp_over_SE_ApB_min": 0.22753188576174196,
-        "SE_AAp_over_SE_ApB_max": 0.5519462477641058,
+        "eps2_over_eps1_min": 3.2441790444688796,
+        "eps2_over_eps1_max": 4.359027957080151,
+        "SE_AAp_over_SE_ApB_min": 0.22753188597234664,
+        "SE_AAp_over_SE_ApB_max": 0.5519462485076563,
         "thm4_upper_bound_eps2_over_eps1_C1_1.108": 6.895182635112008,
         "thm4_upper_bound_eps2_over_eps1_C1_0.918": 6.674416292783445
       },
       {
         "sigma2_over_sigma1": 4.0,
         "growing_B_matching_exists": true,
-        "eps2_over_eps1_min": 3.72902411497394,
-        "eps2_over_eps1_max": 5.389206600258676,
-        "SE_AAp_over_SE_ApB_min": 0.20255623235760795,
-        "SE_AAp_over_SE_ApB_max": 0.6114128101264389,
+        "eps2_over_eps1_min": 3.7290241352591584,
+        "eps2_over_eps1_max": 5.389206599374653,
+        "SE_AAp_over_SE_ApB_min": 0.20255623566321604,
+        "SE_AAp_over_SE_ApB_max": 0.6114128098255579,
         "thm4_upper_bound_eps2_over_eps1_C1_1.108": 8.141560194778581,
         "thm4_upper_bound_eps2_over_eps1_C1_0.918": 7.88913277417922
       },
       {
         "sigma2_over_sigma1": 4.5,
         "growing_B_matching_exists": true,
-        "eps2_over_eps1_min": 4.212428369323332,
-        "eps2_over_eps1_max": 6.4632903895903615,
-        "SE_AAp_over_SE_ApB_min": 0.18228357256593267,
-        "SE_AAp_over_SE_ApB_max": 0.6584320329780289,
+        "eps2_over_eps1_min": 4.21242836458458,
+        "eps2_over_eps1_max": 6.463290391913927,
+        "SE_AAp_over_SE_ApB_min": 0.1822835719507555,
+        "SE_AAp_over_SE_ApB_max": 0.6584320336881517,
         "thm4_upper_bound_eps2_over_eps1_C1_1.108": 9.429581785798858,
         "thm4_upper_bound_eps2_over_eps1_C1_0.918": 9.145653692257463
       },
       {
         "sigma2_over_sigma1": 5.0,
         "growing_B_matching_exists": true,
-        "eps2_over_eps1_min": 4.694099470663938,
-        "eps2_over_eps1_max": 7.578035776156926,
-        "SE_AAp_over_SE_ApB_min": 0.1654919401992636,
-        "SE_AAp_over_SE_ApB_max": 0.6962896448558026,
+        "eps2_over_eps1_min": 4.6940994706639385,
+        "eps2_over_eps1_max": 7.578035776988468,
+        "SE_AAp_over_SE_ApB_min": 0.1654919401992637,
+        "SE_AAp_over_SE_ApB_max": 0.6962896450850152,
         "thm4_upper_bound_eps2_over_eps1_C1_1.108": 10.756132994400058,
         "thm4_upper_bound_eps2_over_eps1_C1_0.918": 10.440863925158999
       }
     ],
+    "growing_B_matching_wedge_onset_tip": {
+      "sigma2_over_sigma1_min": 2.2825944064132684,
+      "eps2_over_eps1_at_tip": 2.0611755063336856,
+      "SE_AAp_over_SE_ApB_at_tip": 0.3225744193080671
+    },
     "exact_P1_resonance_near_ratio_0p3": {
       "sigma2_over_sigma1": 3.3333333333333335,
       "eps2_over_eps1": 3.331666168207295,
@@ -378,6 +393,7 @@
       "implied_sigma2_J_m2": 8.333333333333334e-11,
       "implied_eps2_J_m3": 0.0003333333333333334,
       "SE_ApB_hbar": 29911.172920215173,
+      "SE_AB_direct_e1_plus_e2_hbar": 13614.55299053945,
       "growing_B_r2_over_l2c_window": [
         0.6666666666666666,
         0.7661527774378506
@@ -428,11 +444,23 @@
   "tw_fig6_sec2_hybrid_out_of_range": {
     "SE_AAp_hbar": 8973.351876064553,
     "SE_AB_hbar": 78216143.84505256,
+    "SE_ApB_hbar": 78216143.84505256,
+    "SE_AB_direct_e1_plus_e2_hbar": 76438573.0059773,
     "s1_s2": 0.0026881720430107525,
     "e1_e2": 0.007692307692307693,
     "sigma2_over_sigma1": 372.0,
     "eps2_over_eps1": 130.0,
     "inside_fig6_plotted_range": false,
+    "min_neg_ln_P_max_hbar": 491569.1968700559,
+    "SE_ApB_over_min_Sres": 159.11522598054214,
+    "SE_AB_direct_over_min_Sres": 155.4991107918902,
+    "nearest_discrete_BS_mode": {
+      "mode_n": 4539998,
+      "r2_over_l2c": 0.6666667370191744,
+      "W_phys": 14262825.934908686,
+      "neg_ln_P_hbar": 491571.633469499,
+      "SE_ApB_over_neg_ln_P": 159.11443728557967
+    },
     "resonant_A_to_B": {
       "s1_s2": 0.0026881720430107525,
       "e1_e2": 0.007692307692307693,
@@ -2549,5 +2577,5 @@
     "outer_wall_can_stop_at_lam_Lam": false,
     "note": "Along the TW ansatz, at lam=lam_Lam the outer wall satisfies lam_Lam > l1c = 3 s1/e1 > 2 s1/e1, so in the true Lorentzian PDE it experiences strictly positive outward acceleration a = e1/s1 - 2/lam_Lam > e1/(3 s1) > 0 (for a thin-wall bubble with gamma=1, d^2R/dt^2 = (1-Rdot^2)(e1/s1 - 2/R) > 0). Wait: at a turning point Rdot=0, U'(R) = 4 pi R (2 s1 - e1 R) < 0 strictly! The ONLY reason U(lam) turns back up for lam in (Lam, lam_Lam) is a non-local instantaneous subtraction of outer-wall kinetic energy to nucleate the spatially separated inner bubble at x=0 (at infinite speed d lp/d lam = lam/lp -> +inf at lam=Lam^+)."
   },
-  "runtime_s": 69.71
+  "runtime_s": 146.03
 }

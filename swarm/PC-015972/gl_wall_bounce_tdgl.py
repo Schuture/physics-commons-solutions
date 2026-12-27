@@ -322,7 +322,7 @@ def run_part_A():
 # ---- Part B: Exact 18-component O(3) & O(4) Bounce (Lower Bound via K2=K3=0) ----
 
 def solve_bounce_OD(beta, D=3, Rmax=None, N=201, K1=1.0, ansatz="18d",
-                    init_R=None, init_w=2.5, seed=0, noise_amp=0.03):
+                    init_R=None, init_w=2.5, seed=0, noise_amp=0.03, maxiter=4000):
     """
     Find the exact O(D)-symmetric (D=3 thermal, D=4 quantum) bounce of the isotropic-gradient
     18-component GL functional (K1=1, K2=K3=0 -> rigorous LOWER bound on the full K1=K2=K3=1
@@ -434,7 +434,7 @@ def solve_bounce_OD(beta, D=3, Rmax=None, N=201, K1=1.0, ansatz="18d",
             return Shat, (dS_dT * gT + dS_dV * gV).ravel()
 
         res = minimize(obj_18d, X0[:-1].ravel(), jac=True, method="L-BFGS-B",
-                       options={"ftol": 1e-15, "gtol": 1e-8, "maxiter": 4000, "maxcor": 30})
+                       options={"ftol": 1e-15, "gtol": 1e-8, "maxiter": maxiter, "maxcor": 30})
         X = np.empty((N, 18), dtype=float)
         X[:-1] = res.x.reshape(N - 1, 18)
         X[-1] = xA
@@ -463,9 +463,11 @@ def solve_bounce_OD(beta, D=3, Rmax=None, N=201, K1=1.0, ansatz="18d",
     # Compute |X(0) - xB| / |xA - xB| and |X(Rmax-dr) - xA| to monitor box-size adequacy!
     d_center_B = float(np.linalg.norm(X[0] - xB) / np.linalg.norm(xA - xB))
     d_edge_A = float(np.linalg.norm(X[-2] - xA) / np.linalg.norm(xA - xB))
-    # Wall midpoint SV diagnostics
+    # Wall midpoint & core SV diagnostics
     sv_wall = np.sort(np.linalg.svd(gl.vec_to_mat(X[idx_h]), compute_uv=False))
     sv_wall_norm = (sv_wall / np.linalg.norm(sv_wall)).tolist()
+    sv_center = np.sort(np.linalg.svd(gl.vec_to_mat(X[0]), compute_uv=False)).tolist()
+    f_center = float(fb[0])
     return {
         "D": D, "ansatz": ansatz, "Rmax": Rmax, "N": N, "dr_init": dr,
         "S_dimless": float(Shat),
@@ -473,6 +475,8 @@ def solve_bounce_OD(beta, D=3, Rmax=None, N=201, K1=1.0, ansatz="18d",
         "Rmax_phys": float(Rmax / lam_star),
         "R_eff_phys": R_eff_phys,
         "center_dist_to_B_rel": d_center_B,
+        "center_f_minus_fB": float(f_center - fB),
+        "center_sv": sv_center,
         "edge_dist_to_A_rel": d_edge_A,
         "wall_mid_sv_norm": sv_wall_norm,
         "n_iter": res_nit,
@@ -490,7 +494,7 @@ def run_part_B():
         ("29.3bar_0.75Tc", 29.3, 0.75),
         ("29.3bar_0.50Tc", 29.3, 0.50),
     ]
-    results = {"benchmarks": [], "convergence_29.3_0.67": [], "sc_sensitivity_29.3_0.67": [], "multistart_29.3_0.67": []}
+    results = {"benchmarks": [], "convergence_29.3_0.67": [], "post4000_check_29.3_0.67": [], "sc_sensitivity_29.3_0.67": [], "multistart_29.3_0.67": []}
 
     for label, p, t in points:
         beta = gl.get_betas(p, t)
@@ -617,6 +621,22 @@ def run_part_B():
             "wall_sv": b3["wall_mid_sv_norm"], "n_iter": b3["n_iter"],
         })
         print(f"  [multistart s={seed}] S3={b3['S_dimless']:.3f}, R_eff={b3['R_eff_phys']:.3f}, nit={b3['n_iter']}")
+
+    # Post-4000 continuation check (maxiter=15000) verifying <1% discrete lambda_* shrinkage
+    for D_p, N_p, fac_p, pad_p in [(3, 121, 1.35, 15.0), (3, 241, 1.45, 20.0), (4, 241, 1.45, 20.0)]:
+        R_est_p = (D_p - 1) * 0.88 * fB0 / eps0
+        Rmax_p = fac_p * R_est_p + pad_p
+        bp = solve_bounce_OD(beta0, D=D_p, Rmax=Rmax_p, N=N_p, K1=1.0, ansatz="18d", maxiter=15000)
+        results["post4000_check_29.3_0.67"].append({
+            "D": D_p, "N": N_p, "Rmax": Rmax_p, "maxiter": 15000,
+            "S_dimless": bp["S_dimless"], "lam_star": bp["lam_star"],
+            "R_eff_phys": bp["R_eff_phys"], "n_iter": bp["n_iter"],
+            "grad_inf_norm": bp["grad_inf_norm"],
+            "center_f_minus_fB": bp["center_f_minus_fB"],
+            "center_sv": bp["center_sv"],
+        })
+        print(f"  [post4000 D={D_p} N={N_p}] S={bp['S_dimless']:.3f}, nit={bp['n_iter']}, "
+              f"ginf={bp['grad_inf_norm']:.2e}, f(0)-fB={bp['center_f_minus_fB']:.2e}")
     return results
 
 
@@ -802,38 +822,57 @@ def check_kgamma_toy():
         x = A0 * np.exp(-(xs / 3.0)**2)
         y = np.zeros(N)
         vx = np.zeros(N); vy = np.zeros(N)
-        dt = 0.03
-        def rhs(x, y, vx, vy):
+        dt = 0.005
+        n_steps = 2400  # T = 12.0, same duration as original dt=0.03 * 400
+        cos_g = math.cos(Gamma * dt)
+        sin_g = math.sin(Gamma * dt)
+        def force(xv, yv):
             lx = np.zeros(N); ly = np.zeros(N)
-            lx[1:-1] = (x[:-2] - 2*x[1:-1] + x[2:]) / dx**2
-            ly[1:-1] = (y[:-2] - 2*y[1:-1] + y[2:]) / dx**2
-            vp = Vp(x**2 + y**2)
-            ax = lx - Gamma * vy - x * vp
-            ay = ly + Gamma * vx - y * vp
-            ax[0]=ax[-1]=ay[0]=ay[-1]=0.0
-            return vx, vy, ax, ay
-        # RK4
+            lx[1:-1] = (xv[:-2] - 2.0 * xv[1:-1] + xv[2:]) / dx**2
+            ly[1:-1] = (yv[:-2] - 2.0 * yv[1:-1] + yv[2:]) / dx**2
+            vp = Vp(xv**2 + yv**2)
+            fx = lx - xv * vp
+            fy = ly - yv * vp
+            fx[0] = fx[-1] = fy[0] = fy[-1] = 0.0
+            return fx, fy
+        def energy(xv, yv, vxv, vyv):
+            return float(
+                np.sum(((xv[1:] - xv[:-1]) / dx)**2 + ((yv[1:] - yv[:-1]) / dx)**2) * dx
+                + np.trapezoid(vxv**2 + vyv**2 + Vfun(xv**2 + yv**2), dx=dx)
+            )
+        # Time-reversible symplectic Boris-Verlet integrator (preserves E cleanly!)
+        E0 = energy(x, y, vx, vy)
+        max_E_drift = 0.0
         min_vmax = float("inf")
-        E0 = None
-        E_end = None
-        for step in range(400):
-            if step == 0:
-                E0 = float(np.sum(((x[1:]-x[:-1])/dx)**2)*dx + np.trapezoid(Vfun(x**2+y**2), dx=dx))
-            k1 = rhs(x, y, vx, vy)
-            k2 = rhs(x+0.5*dt*k1[0], y+0.5*dt*k1[1], vx+0.5*dt*k1[2], vy+0.5*dt*k1[3])
-            k3 = rhs(x+0.5*dt*k2[0], y+0.5*dt*k2[1], vx+0.5*dt*k2[2], vy+0.5*dt*k2[3])
-            k4 = rhs(x+dt*k3[0], y+dt*k3[1], vx+dt*k3[2], vy+dt*k3[3])
-            x  += (dt/6)*(k1[0]+2*k2[0]+2*k3[0]+k4[0])
-            y  += (dt/6)*(k1[1]+2*k2[1]+2*k3[1]+k4[1])
-            vx += (dt/6)*(k1[2]+2*k2[2]+2*k3[2]+k4[2])
-            vy += (dt/6)*(k1[3]+2*k2[3]+2*k3[3]+k4[3])
-            if step > 20:
+        for step in range(1, n_steps + 1):
+            # Drift half-step
+            x += 0.5 * dt * vx
+            y += 0.5 * dt * vy
+            x[0] = x[-1] = y[0] = y[-1] = 0.0
+            # Conservative half-kick + exact gyroscopic rotation R(Gamma*dt) + conservative half-kick
+            fx, fy = force(x, y)
+            vxm = vx + 0.5 * dt * fx
+            vym = vy + 0.5 * dt * fy
+            vxp = cos_g * vxm - sin_g * vym
+            vyp = sin_g * vxm + cos_g * vym
+            vx = vxp + 0.5 * dt * fx
+            vy = vyp + 0.5 * dt * fy
+            vx[0] = vx[-1] = vy[0] = vy[-1] = 0.0
+            # Drift half-step
+            x += 0.5 * dt * vx
+            y += 0.5 * dt * vy
+            x[0] = x[-1] = y[0] = y[-1] = 0.0
+            if step % 20 == 0:
+                max_E_drift = max(max_E_drift, abs(energy(x, y, vx, vy) - E0))
+            if step * dt > 0.6:
                 vm = float(np.max(np.hypot(vx, vy)))
                 if vm < min_vmax:
                     min_vmax = vm
-        E_end = float(np.sum(((x[1:]-x[:-1])/dx)**2)*dx + np.trapezoid(vx**2+vy**2+Vfun(x**2+y**2), dx=dx))
+        E_end = energy(x, y, vx, vy)
+        max_E_drift = max(max_E_drift, abs(E_end - E0))
         res[str(Gamma)] = {
-            "A0": float(A0), "E0": E0, "E_end": E_end,
+            "A0": float(A0), "dt": dt, "T": n_steps * dt,
+            "E0": E0, "E_end": E_end, "max_E_drift": float(max_E_drift),
             "min_vmax_after_t0.6": min_vmax,
             "max_amp_end": float(np.max(np.hypot(x, y))),
         }

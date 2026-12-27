@@ -358,23 +358,49 @@ def analyze_tye_wohns_fig6_domain():
         res = analyze_r2(r2m - 1e-7 * (r2m - 2.0), sr, 1.0, er, 1.0)
         return res["log_Theta_over_Phi"] if res is not None else None
 
-    # (a) Exact growing-B matching wedge boundaries
+    # (a) Exact growing-B matching wedge boundaries + closed-form window-edge onset tip
+    # On the lower edge r2_max = (2/3) l2c = 2 (in units s2=e2=1), exact algebra gives
+    #   e1/e2 = (1/2) * (1 + 1.5 s1/s2) * sqrt(1 - 1.5 s1/s2)   for s2/s1 > 3/2.
+    def _e21_window_edge(s21):
+        sr = 1.0 / s21
+        return 2.0 / ((1.0 + 1.5 * sr) * math.sqrt(1.0 - 1.5 * sr))
+
+    def _diff_on_edge(s21):
+        e21 = _e21_window_edge(s21)
+        sr = 1.0 / s21
+        er = 1.0 / (e21 * (1.0 + 1e-6))
+        r = analyze_r2(2.0 + 1e-7, sr, 1.0, er, 1.0)
+        return r["log_Theta_over_Phi"]
+
+    s21_tip = float(brentq(_diff_on_edge, 2.20, 2.35, xtol=1e-10))
+    e21_tip = float(_e21_window_edge(s21_tip))
+    wedge_onset_tip = {
+        "sigma2_over_sigma1_min": s21_tip,
+        "eps2_over_eps1_at_tip": e21_tip,
+        "SE_AAp_over_SE_ApB_at_tip": float((e21_tip**3) / (s21_tip**4)),
+    }
+
     C1_grow = (8.0 / math.pi) * quad(lambda x: x**1.5 * math.sqrt(1.0 + x**2 / 3.0), 0.0, 1.0)[0]
     C1_tight = (8.0 / math.pi) * quad(lambda x: x**1.5 * math.sqrt(1.0 - x**2 / 3.0), 0.0, 1.0)[0]
     wedge_slices = []
-    for s21 in [2.3, 2.4, 2.5, 3.0, 10.0 / 3.0, 3.5, 4.0, 4.5, 5.0]:
-        e_grid = np.linspace(1.0, 9.0, 81)
+    for s21 in [2.25, 2.3, 2.4, 2.5, 3.0, 10.0 / 3.0, 3.5, 4.0, 4.5, 5.0]:
+        e_edge = _e21_window_edge(s21)
+        # Fine grid starting just above exact window edge e_edge so narrow intervals near tip are never missed
+        e_grid = np.unique(np.concatenate([
+            e_edge * (1.0 + np.geomspace(1e-5, 0.25, 60)),
+            np.linspace(max(1.0, e_edge), 9.0, 161),
+        ]))
         lo_vals = [(float(e), diff_at_r2_lo(s21, float(e))) for e in e_grid]
         hi_vals = [(float(e), diff_at_r2_max(s21, float(e))) for e in e_grid]
         e_lo = None
         for (e1g, v1), (e2g, v2) in zip(lo_vals[:-1], lo_vals[1:]):
             if v1 is not None and v2 is not None and v1 <= 0.0 <= v2:
-                e_lo = float(brentq(lambda e: diff_at_r2_lo(s21, e), e1g, e2g, xtol=1e-7))
+                e_lo = float(brentq(lambda e: diff_at_r2_lo(s21, e), e1g, e2g, xtol=1e-8))
                 break
         e_hi = None
         for (e1g, v1), (e2g, v2) in zip(hi_vals[:-1], hi_vals[1:]):
             if v1 is not None and v2 is not None and v1 <= 0.0 <= v2:
-                e_hi = float(brentq(lambda e: diff_at_r2_max(s21, e), e1g, e2g, xtol=1e-7))
+                e_hi = float(brentq(lambda e: diff_at_r2_max(s21, e), e1g, e2g, xtol=1e-8))
                 break
         sr = 1.0 / s21
         e21_thm4_grow = float(((1.0 + 2.0 * C1_grow * math.sqrt(sr)) * s21**4) ** (1.0 / 3.0))
@@ -516,6 +542,7 @@ def analyze_tye_wohns_fig6_domain():
             "n_Theta_lt_Phi_on_growing_B_catalyzed": n_theta_lt_phi,
         },
         "growing_B_matching_wedge": wedge_slices,
+        "growing_B_matching_wedge_onset_tip": wedge_onset_tip,
         "exact_P1_resonance_near_ratio_0p3": {
             "sigma2_over_sigma1": 10.0 / 3.0,
             "eps2_over_eps1": e21_exact_res,
@@ -531,6 +558,7 @@ def analyze_tye_wohns_fig6_domain():
             "implied_sigma2_J_m2": float(s1_fig6 / 0.3),
             "implied_eps2_J_m3": float(e1_fig6 / 0.3),
             "SE_ApB_hbar": SE_ApB_phys,
+            "SE_AB_direct_e1_plus_e2_hbar": float(SE_ApB_phys / (1.3**3)),
             "growing_B_r2_over_l2c_window": [2.0 / 3.0, float(r2_max_b / l2c)],
             "r2_star_over_l2c": float(r2_star_b / l2c),
             "ln_Theta_eq_ln_Phi_over_SE_ApB": float(res_star["ln_Theta"] / res_star["SE_AB"]),
@@ -564,17 +592,48 @@ def verify_hybrid_fig6_sec2_point():
     s2, e2 = 9.3e-9, 0.013
     vF = 55.0
     SE_AAp = (27.0 * math.pi**2 / 2.0) * s1**4 / (e1**3 * vF * hbar)
-    SE_AB = (27.0 * math.pi**2 / 2.0) * s2**4 / (e2**3 * vF * hbar)
+    SE_ApB = (27.0 * math.pi**2 / 2.0) * s2**4 / (e2**3 * vF * hbar)
+    SE_AB_direct = (27.0 * math.pi**2 / 2.0) * s2**4 / ((e1 + e2)**3 * vF * hbar)
     scan_res = scan_single_ratio(s1 / s2, e1 / e2, n_pts=100, resonant_only=True)
     scan_cat = scan_single_ratio(s1 / s2, e1 / e2, n_pts=100, resonant_only=False)
+    min_Sres_hbar = float(scan_res["min_Sres_over_SE_AAp"] * SE_AAp)
+    # Check nearest discrete Bohr-Sommerfeld mode just above r2 = (2/3) l2c
+    sr, er = s1 / s2, e1 / e2
+    res_lo = analyze_r2(2.0 + 1e-7, sr, 1.0, er, 1.0)
+    scale = SE_ApB / res_lo["SE_AB"]
+    W_lo_phys = res_lo["W"] * scale
+    # W(r2) increases with r2 near r2=2 or decreases? Check r2 = 2.001
+    res_step = analyze_r2(2.001, sr, 1.0, er, 1.0)
+    W_step_phys = res_step["W"] * scale
+    if W_step_phys >= W_lo_phys:
+        n_bs = math.ceil(W_lo_phys / math.pi - 0.5)
+    else:
+        n_bs = math.floor(W_lo_phys / math.pi - 0.5)
+    target_W = (n_bs + 0.5) * math.pi / scale
+    r2_bs = float(brentq(lambda r2: analyze_r2(r2, sr, 1.0, er, 1.0)["W"] - target_W,
+                         2.0 + 1e-7, 2.001, xtol=1e-13))
+    r_bs = analyze_r2(r2_bs, sr, 1.0, er, 1.0)
+    neg_ln_P_bs = float(2.0 * abs(r_bs["log_Theta_over_Phi"]) * scale - math.log(4.0))
     return {
         "SE_AAp_hbar": float(SE_AAp),
-        "SE_AB_hbar": float(SE_AB),
-        "s1_s2": float(s1 / s2),
-        "e1_e2": float(e1 / e2),
+        "SE_AB_hbar": float(SE_ApB),
+        "SE_ApB_hbar": float(SE_ApB),
+        "SE_AB_direct_e1_plus_e2_hbar": float(SE_AB_direct),
+        "s1_s2": float(sr),
+        "e1_e2": float(er),
         "sigma2_over_sigma1": float(s2 / s1),
         "eps2_over_eps1": float(e2 / e1),
         "inside_fig6_plotted_range": False,
+        "min_neg_ln_P_max_hbar": min_Sres_hbar,
+        "SE_ApB_over_min_Sres": float(SE_ApB / min_Sres_hbar),
+        "SE_AB_direct_over_min_Sres": float(SE_AB_direct / min_Sres_hbar),
+        "nearest_discrete_BS_mode": {
+            "mode_n": int(n_bs),
+            "r2_over_l2c": float(r2_bs / 3.0),
+            "W_phys": float(r_bs["W"] * scale),
+            "neg_ln_P_hbar": neg_ln_P_bs,
+            "SE_ApB_over_neg_ln_P": float(SE_ApB / neg_ln_P_bs),
+        },
         "resonant_A_to_B": scan_res,
         "including_catalyzed": scan_cat,
     }

@@ -254,6 +254,12 @@ def check_tw_phi_upper_bound():
     g_max = float(np.max(gs))
     g1 = math.pi / 16.0
     strictly_inc = bool(np.all(np.diff(gs) > 0))
+    # Analytic monotonicity proof check: g'(1) = 0 and d/ds[(6+(7s-1)x^2)/sqrt(1+sx^2)] >= x^2/(1+sx^2)^(3/2) > 0
+    g_prime_at_1, _ = quad(lambda x: x**2 * (3.0 - 4.0 * x**2) / math.sqrt(max(1e-15, 1.0 - x**2)), 0.0, 1.0)
+    assert abs(g_prime_at_1) < 1e-10
+    min_ds_num = min(4.0 + 0.5 * (7.0 * s + 1.0) * x**2
+                     for s in np.linspace(-1.0, 1.0, 41) for x in np.linspace(0.0, 1.0, 41))
+    assert min_ds_num >= 1.0 - 1e-12
     I_all, _ = quad(lambda x: x**1.5 * math.sqrt(1.0 + x**2), 0.0, 1.0)
     I_grow, _ = quad(lambda x: x**1.5 * math.sqrt(1.0 + x**2 / 3.0), 0.0, 1.0)
     I_grow_tight, _ = quad(lambda x: x**1.5 * math.sqrt(1.0 - x**2 / 3.0), 0.0, 1.0)
@@ -279,6 +285,8 @@ def check_tw_phi_upper_bound():
             violations_tight += 1
     return {
         "g_strictly_increasing_on_0_1": strictly_inc,
+        "g_prime_at_1": float(g_prime_at_1),
+        "analytic_ds_numerator_min": float(min_ds_num),
         "g_at_1": g1, "g_max": g_max,
         "C1_all_u": C1_all,
         "C1_growing_B_u_ge_2_3": C1_grow,
@@ -421,6 +429,58 @@ def check_theorem1_k123_and_goldstone():
     expected = -float(np.dot(x, n)) * G_val
     assert abs(G_val - G_bdry) < 1e-13 and abs(n_x_T - expected) < 1e-12
 
+    # Full 3+1D anisotropic K1!=K2!=K3 Euler-Lagrange momentum balance check:
+    #   d_t T^0_j + d_i T^i_j = 2 Re( EL^*_{a m} d_j A_{a m} )
+    # on a generic non-symmetric 18-component complex 3x3 field with beta_1..beta_5, gz, gD.
+    rng3 = np.random.default_rng(12345)
+    beta_t = gl.get_betas(29.3, 0.67)
+    gzH2_t, gD_t, tau0_t = 0.05, 0.02, 1.7
+    M_modes = 6
+    C_m = (rng3.normal(size=(M_modes, 3, 3)) + 1j * rng3.normal(size=(M_modes, 3, 3))) * 0.15
+    K_m = rng3.normal(size=(M_modes, 3)) * 0.8
+    W_m = rng3.normal(size=(M_modes,)) * 0.8
+
+    def _stress_3d(pos, tv):
+        ph = np.exp(1j * (K_m @ pos + W_m * tv))
+        Am = np.tensordot(ph, C_m, axes=([0], [0]))
+        Atm = np.tensordot(1j * W_m * ph, C_m, axes=([0], [0]))
+        dAm = np.einsum("m,mk,maj->ajk", ph, 1j * K_m, C_m)
+        K_d = tau0_t * float(np.sum(np.abs(Atm)**2))
+        divAm = np.einsum("ajj->a", dAm)
+        G_d = float(K1 * np.sum(np.abs(dAm)**2) + K2 * np.sum(np.abs(divAm)**2)
+                    + K3 * np.einsum("ajk,akj->", np.conj(dAm), dAm).real)
+        V_d, _ = gl.bulk_f_and_grad(gl.mat_to_vec(Am), beta_t, gzH2_t, gD_t)
+        T0v = np.array([2.0 * tau0_t * float(np.sum(np.conj(Atm) * dAm[:, :, j]).real) for j in range(3)])
+        Pm = np.zeros((3, 3, 3), dtype=complex)
+        for ii in range(3):
+            for mm in range(3):
+                Pm[:, mm, ii] = K1 * dAm[:, mm, ii] + (K2 * divAm if ii == mm else 0.0) + K3 * dAm[:, ii, mm]
+        Tm = np.zeros((3, 3))
+        for ii in range(3):
+            for jj in range(3):
+                Tm[ii, jj] = -2.0 * float(np.sum(Pm[:, :, ii] * np.conj(dAm[:, :, jj])).real)
+                if ii == jj:
+                    Tm[ii, jj] -= (K_d - G_d - V_d)
+        return T0v, Tm
+
+    pos0 = np.array([0.37, -0.52, 0.81])
+    t0_s, hs = 0.43, 1e-6
+    dt_T0 = (_stress_3d(pos0, t0_s + hs)[0] - _stress_3d(pos0, t0_s - hs)[0]) / (2.0 * hs)
+    di_T = np.zeros(3)
+    for ii in range(3):
+        dp = np.zeros(3); dp[ii] = hs
+        di_T += (_stress_3d(pos0 + dp, t0_s)[1][ii, :] - _stress_3d(pos0 - dp, t0_s)[1][ii, :]) / (2.0 * hs)
+    ph0 = np.exp(1j * (K_m @ pos0 + W_m * t0_s))
+    A0s = np.tensordot(ph0, C_m, axes=([0], [0]))
+    Att0s = np.tensordot(-(W_m**2) * ph0, C_m, axes=([0], [0]))
+    dA0s = np.einsum("m,mk,maj->ajk", ph0, 1j * K_m, C_m)
+    H0s = np.einsum("m,mk,ml,maj->ajkl", ph0, 1j * K_m, 1j * K_m, C_m)
+    _, gv0 = gl.bulk_f_and_grad(gl.mat_to_vec(A0s), beta_t, gzH2_t, gD_t)
+    EL0 = tau0_t * Att0s - (K1 * np.einsum("ajkk->aj", H0s) + (K2 + K3) * np.einsum("akkm->am", H0s)) + 0.5 * gl.vec_to_mat(gv0)
+    rhs_3d = np.array([2.0 * float(np.sum(np.conj(EL0) * dA0s[:, :, j]).real) for j in range(3)])
+    stress_balance_3d_err = float(np.max(np.abs((dt_T0 + di_T) - rhs_3d)))
+    assert stress_balance_3d_err < 1e-8
+
     return {
         "max_sym_skew_decomp_err": max_decomp_err,
         "purely_skew_norm2": skew_norm2,
@@ -432,6 +492,7 @@ def check_theorem1_k123_and_goldstone():
         "chi_R_virial_cutoff_radii": cutoff_rows,
         "dirichlet_bdry_G_err": float(abs(G_val - G_bdry)),
         "dirichlet_bdry_stress_err": float(abs(n_x_T - expected)),
+        "anisotropic_3d_momentum_balance_err": stress_balance_3d_err,
     }
 
 
