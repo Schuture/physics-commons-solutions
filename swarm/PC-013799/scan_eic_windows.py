@@ -1,16 +1,10 @@
-"""Systematic EIC vs future-collider kinematic-window scan for PC-013799.
+"""Equal-parton-pT slices for PC-013799. The hard scale stays fixed.
 
-Compares matched e+Au (A=197) vs e+p back-to-back azimuthal widths across:
-- Dijets (R=0.4, R=0.8; NLO+Sudakov arXiv:2308.00022 + NP + jet resolution)
-- Dihadrons (NLO TMD-FF CSS Sudakov arXiv:2405.19404 + pT_frag smearing)
-- Fiducial hadronic recoil (Delta eta = 3.0; arXiv:2609.02280 out-of-interval Sudakov)
-- LO partonic baseline (for exact dilution factor D_dil)
-
-Separates:
-- Correlated radiative/NP/detector systematics (varied identically on e+p and e+Au)
-- Nuclear density/geometry/evolution variations (c_nuc in [2.5, 5.82], Woods-Saxon MB & central b<=3fm, ciBK vs kc-rcBK vs MV)
-Reports discovery significance at conservative c_nuc=2.5 (Delta_sigma_cons / delta_corr)
-AND full uncertainty envelope, plus direct comparison to non-width observables (R_area, R_peak_norm).
+For each grid point or benchmark both parton magnitudes equal P_T. The
+asym_bin_check also uses a *single* unequal pair (4.5, 3.5), not a bin.
+No rows are integrated over imbalance. See integrate_imbalance.py for
+that projection. SNR fields are ratios to selected model variations,
+not experimental significances or confidence intervals.
 """
 from __future__ import annotations
 
@@ -155,6 +149,7 @@ def make_grid_scan(dip: CiBKDipole, knots0, w0, knots2, w2) -> tuple[list[dict],
                 regime = "strict_small_x" if xg <= 0.01 else "marginal_small_x"
                 common = {
                     "sqrt_s": sqrt_s, "Q2": Q2, "P_T": P_T, "y": y,
+                    "selection": "equal_parton_pT_slice", "p1T": P_T, "p2T": P_T,
                     "xB": xB, "xg": xg, "chi": chi, "Qsp2": Qsp2, "QsA2": QsA2,
                     "QsA2_over_PT2": pow_ratio, "regime": regime,
                 }
@@ -374,7 +369,7 @@ def systematic_budget_benchmarks(dip: CiBKDipole, knots0, w0, knots2, w2) -> lis
 
 
 def radius_and_deta_sweeps(dip: CiBKDipole, knots0, w0, knots2, w2) -> dict:
-    """Detailed jet-radius R sweep, fiducial Delta eta sweep, and finite pT-bin asymmetry check."""
+    """Jet-radius and rapidity sweeps, and two fixed momentum configurations."""
     dphi = np.linspace(0.5 * math.pi, 1.5 * math.pi, 241)
     Q2, y, P_T = 4.0, 0.85, 4.0
     chi = math.sqrt(Q2 / (4.0 * P_T * P_T))
@@ -437,7 +432,7 @@ def radius_and_deta_sweeps(dip: CiBKDipole, knots0, w0, knots2, w2) -> dict:
             })
         out["fiducial_clamp_diag"][label] = pt_diag_rows
 
-        # Asymmetric pT-bin check (symmetric 4.0/4.0 vs asymmetric 4.5/3.5 vs finite-bin avg)
+        # Two individual pT slices. The historical key asym_bin_check is retained.
         sd4 = build_sudakov_interp(P_T, chi, mode="dijet", R_jet=0.4, b_max=1.5, g_Lambda=0.10, g2_np=0.84)
         sym = eval_pair_point(ww_p, ww_A, sd4, knots0, w0, knots2, w2, q_tab, dphi, sqrt_s, Q2, xB, P_T, mode="dijet", R_jet=0.4, P1_ratio=1.0, P2_ratio=1.0, sigma_phi_det=0.04)
         asym = eval_pair_point(ww_p, ww_A, sd4, knots0, w0, knots2, w2, q_tab, dphi, sqrt_s, Q2, xB, P_T, mode="dijet", R_jet=0.4, P1_ratio=1.125, P2_ratio=0.875, sigma_phi_det=0.04)
@@ -462,7 +457,7 @@ def main():
     knots0, w0 = precompute_ogata(0, N=600, h=0.015)
     knots2, w2 = precompute_ogata(2, N=600, h=0.015)
 
-    out_dir = Path("submission/PC-013799")
+    out_dir = Path(__file__).resolve().parent
     dijet_rows, dihad_rows, fid_rows = make_grid_scan(dip, knots0, w0, knots2, w2)
     save_csv(out_dir / "dijet_scan.csv", dijet_rows)
     save_csv(out_dir / "dihadron_scan.csv", dihad_rows)
@@ -510,13 +505,25 @@ def main():
         }
 
     out = {
+        "selection": "Equal-parton-pT slices p1T=p2T=P_T (except the fixed 4.5/3.5 point in sweeps.asym_bin_check). No integration over magnitudes. See imbalance_results.json for the separate finite-cut calculation.",
+        "SNR_note": "Sensitivity ratios only, not experimental significance. Undefined half-maximum crossings are null in JSON and nan in CSV.",
         "benchmarks": bms,
         "sweeps": sweeps,
         "transition_summary": summary,
         "elapsed_s": round(time.time() - t0, 2),
     }
-    (out_dir / "scan_results.json").write_text(json.dumps(out, indent=2))
-    print(f"\nSaved submission/PC-013799/scan_results.json ({out['elapsed_s']}s)")
+    # Half-maximum crossings can lie outside the fit window.
+    def finite_or_null(obj):
+        if isinstance(obj, dict):
+            return {k: finite_or_null(v) for k, v in obj.items()}
+        if isinstance(obj, (list, tuple)):
+            return [finite_or_null(v) for v in obj]
+        if isinstance(obj, float) and not math.isfinite(obj):
+            return None
+        return obj
+
+    (out_dir / "scan_results.json").write_text(json.dumps(finite_or_null(out), indent=2, allow_nan=False) + "\n")
+    print(f"\nSaved scan_results.json ({out['elapsed_s']}s)")
 
 
 if __name__ == "__main__":

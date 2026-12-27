@@ -1,173 +1,283 @@
-# PC-013799: Nuclear Broadening of the Back-to-Back Peak in Small-$x$ DIS — Quantitative EIC Window Scan, NLO CSS Resummation, and Exclusive Pythia 8.319 + FastJet 3.5.2 Study
+# PC-013799 · Nuclear broadening of reconstructed dijets and jet-tagged recoil in small-$x$ DIS
 
-## 1. Verdict and Headline Answer
+## 1. Answer at a matched EIC benchmark
 
-**Status: Partial rigorous resolution (complete dual-method NLO CGC+CSS kinematic scan and exclusive Pythia 8.319 + FastJet 3.5.2 hadron/jet/fiducial-recoil study; full non-back-to-back inelastic quadrupole, beam-remnant hadronization, CNM energy loss, and experimental detector/luminosity projections remain open).**
+**Partial model result.** The simulated away-side RMS width increases by **0.00617 ± 0.00176 rad (1.82%)** for reconstructed anti-$k_T$ $R=0.4$ dijets in $e+\mathrm{Au}$ relative to $e+p$. For a tagged jet measured against the rest of the visible momentum in a pseudorapidity interval of width 3, the corresponding shift is **0.00978 ± 0.00131 rad (2.78%)**. The two leading visible hadrons give **0.00597 ± 0.00225 rad (1.67%)**. Errors are Monte Carlo statistics only. Jet-tagged recoil is a candidate for further study. Whether any EIC window is experimentally distinguishable remains open.
 
-Comparing matched $e+\mathrm{Au}$ ($A=197$) and $e+p$ small-$x$ DIS across $\sqrt{s_{eN}} = 45\text{–}3500\text{ GeV}$ (with real matched EIC $e+\mathrm{Au}$ ceiling $\sqrt{s_{eN}} \approx 89\text{–}90\text{ GeV}$ from $18\times 110\text{ GeV/u}$), using the public CCNU PINN collinear-improved BK proton dipole (`model_ciBK_best.pt`, `arXiv:2609.03434`) cross-checked against an independent target-rapidity kinematically constrained running-coupling BK solver (`kc-rcBK`), Woods-Saxon Au geometry, exact NLO CGC+CSS equations (`arXiv:2308.00022`, `2405.19404`), fiducial hadronic recoil (`arXiv:2609.02280`) with the full nonperturbative `g_2 = 0.84` (`g_2/2 = 0.42`) parameter of `2512.21466`/`2609.02280`, and **exclusive Pythia 8.319 FSR + Lund string fragmentation + FastJet 3.5.2 anti-$k_T$ jet clustering**:
+Both targets use the same energy per nucleon pair $\sqrt{s_{eN}}=90$ GeV, virtuality $Q^2=4$ GeV$^2$, inelasticity $y=0.85$, hard transverse scale $P=4$ GeV, momentum sharing $z_1=z_2=1/2$, and cuts within each channel. The leading-power fractions are
 
-1. **No robust broadening window for *standard* minimum-bias dijets or dihadrons at matched EIC ($\sqrt{s_{eN}} \le 90\text{ GeV}$):**
-   At the benchmark EIC point ($\sqrt{s}=90\text{ GeV}$, $Q^2=4\text{ GeV}^2$, $y=0.85$, $P_\perp=4.0\text{ GeV}$, $x_B=5.81\times 10^{-4}$, $x_g=9.88\times 10^{-3}$, $c_{\rm nuc} = Q_{sA}^2/Q_{sp}^2 = 2.67$):
-   - **Analytic NLO CGC + CSS** (`scan_results.json`): LO partonic broadening is $\Delta\sigma_{\rm RMS} = +0.027\text{ rad}$ ($0.104 \to 0.132\text{ rad}$, $+26.3\%$). Full NLO+Sudakov+NP (`g_2=0.84`, matching `2512.21466`/`2609.02280` Eq. (S13)) + jet resolution reduces **anti-$k_T$ $R=0.4$ dijets** to $\Delta\sigma_{\rm RMS} = +0.0078 \pm 0.0055\text{ (corr)} \pm 0.0096\text{ (dip)}\text{ rad}$ ($0.351 \to 0.359\text{ rad}$, $+2.2\%$; $\mathrm{SNR}_{\rm corr}=1.42$, conservative $\mathrm{SNR}_{\rm cons}=0.64$), and **dihadrons** to $+0.0080 \pm 0.0030\text{ (corr)} \pm 0.0102\text{ (dip)}\text{ rad}$ ($0.330 \to 0.339\text{ rad}$, $+2.4\%$; $\mathrm{SNR}_{\rm corr}=2.72$, $\mathrm{SNR}_{\rm cons}=0.68$). At $C_{\rm NP}=2.3$ (STAR-calibrated `arXiv:2512.21466`), dihadron broadening drops further to $+0.0023\text{ rad}$; adding `2609.02280` Eq. (S13)'s initial-state $g_1=0.212$ term on top of $2g_\Lambda b^2$ lowers `dijet_R04` to $+0.0055\text{ rad}$.
-   - **Exclusive Pythia 8.319 + FastJet 3.5.2** (`pythia_fastjet_results.json`, 40k paired events/target, independent companion strings per `arXiv:2609.03434` Sec. 3.2): $\Delta\sigma_{\rm RMS}$ drops from $+0.0192 \pm 0.0016\text{ rad}$ ($+12.6\%$, LO $q\bar q$ with $q_\perp \le 0.85 P_\perp$) to **$+0.0062 \pm 0.0021\text{ rad}$ ($+1.8\%$)** for anti-$k_T$ $R=0.4$ hadron dijets, and **$+0.0076 \pm 0.0021\text{ rad}$ ($+2.2\%$)** for scaled dihadrons ($-0.0006 \pm 0.0035\text{ rad}$ in a color-connected $q\bar q$ dipole string!). Even at the lowest EIC perturbative point ($Q^2=1\text{ GeV}^2, P_\perp=2.5\text{ GeV}, x_g=0.0038$), analytic broadening reaches only $+0.0131\text{ rad}$ (`dijet_R04`), $+0.0124\text{ rad}$ (`dihadron`), and $+0.0175\text{ rad}$ (`fiducial_deta3`).
-   - **Jet-radius dependence (`R=0.2..1.0`):** In Pythia 8+FastJet, broadening is flat within statistics for $R \ge 0.4$ (`+0.0062` to `+0.0081 rad`, $+1.8\text{–}2.5\%$; `R=0.2` gives `+0.0114 ± 0.0030 rad` with only `11.4k` passing pairs, statistically consistent within $\sim 1.4\sigma$). Analytically, $R=0.2\text{–}1.0$ stays flat at `+0.0070–0.0078 rad` without soft-cone sweep, and only $R=0.2$ drops noticeably (`+0.0037 rad`) when a $1/R$ soft-sweep term (`r_cone_had = 0.20 GeV`) is included.
+$$
+x_B=\frac{Q^2}{ys}=5.81\times10^{-4},\qquad
+x_g=\frac{Q^2+4P^2}{ys}=9.88\times10^{-3}.
+$$
 
-2. **Root cause — initial-state WW Sudakov radiation (not FSR or Lund) dominates the dilution:**
-   Our paired-seed Pythia 8.319 + FastJet 3.5.2 dilution ladder proves directly that turning on **only the initial-state WW gluon Sudakov** (including $g_2=0.84$) collapses broadening from $+0.0192\text{ rad}$ ($+12.6\%$) to $+0.0071\text{ rad}$ ($+2.5\%$) *before* any FSR or hadronization runs. Subsequent Pythia 8 FSR moves anti-$k_T$ $R=0.4$ jets to $+0.0059\text{ rad}$ ($+1.9\%$), and Lund fragmentation to $+0.0062\text{ rad}$ ($+1.8\%$). Analytically, the dominant correlated systematic uncertainty on dijet $\Delta\sigma_{\rm RMS}$ is the nonperturbative $b^2$ Gaussian ($g_\Lambda = 0 \to 0.25\text{ GeV}^2$ shifts `dijet_R04` from $+0.0145$ to $+0.0051\text{ rad}$).
+The original 90 GeV benchmark rounds the [EIC electron–gold design endpoint of 89 GeV](https://eic.jlab.org/Requirements/GLOBAL.html). The higher-energy examples in the files, including 140 GeV, are extrapolations for gold. The nominal minimum-bias model uses $S_{\rm Au}=S_p^{2.67}$. This exponent multiplies the dipole opacity. A saturation-scale ratio would need to be extracted separately.
 
-3. **Two concrete levers enhance broadening, plus an important caveat on analytic `fiducial_deta3` at $P_\perp=4\text{ GeV}$ and the true collider transition:**
-   - **Lever A — Fiducial hadronic recoil (`arXiv:2609.02280`, $\Delta\eta = 3.0\text{–}4.0$):** Summing $\mathbf{l} = \sum_{|\eta_h-\eta_{J1}|\le \Delta\eta/2} \mathbf{p}_{h\perp}$ around a single tagged anti-$k_T$ $R=0.4$ jet eliminates FSR and hadronization cone dilution almost completely! In Pythia 8+FastJet **without** ISR Sudakov, `Fid3` retains $+12.3\%$ RMS($l_\perp$) broadening ($0.887 \to 0.996\text{ GeV}$) and $+13.1\%$ $\Delta\phi$ broadening ($0.192 \to 0.217\text{ rad}$) — matching the raw LO input ($+12.6\text{–}12.8\%$). **With** full WW ISR Sudakov, `Fid3` recovers **100%** of the pre-FSR/Lund input `q_T` RMS broadening (`l_T` RMS $+2.70\%$ vs input `q_T` RMS $+2.53\%$) and raises $\Delta\sigma_{\rm RMS}$ from $+0.0062\text{ rad}$ ($R=0.4$ dijet) to $+0.0098\text{ rad}$ ($+2.8\%$). In the analytic CSS model at $Q^2=4, P_\perp=4, \Delta\eta=3$, relative broadening doubles from $+2.2\%$ to **$+4.9\%$** ($\Delta\sigma_{\rm RMS}=+0.0126\pm 0.0149\text{ [corr]}\pm 0.0139\text{ [dip]}\text{ rad}$); **however**, as disclosed in §4.2, `2609.02280`'s kernel clamping zeroes out $S_{\rm pert}$ at $P_\perp=4\text{ GeV}$, leaving the analytic `fiducial_deta3` width 100% controlled by $S_{\rm NP}$ (so its correlated band rises to `±0.0149 rad` once all NP terms are toggled off, giving $\mathrm{SNR}_{\rm corr}=0.84$ at `EIC_90`).
-   - **Lever B — Centrality tagging ($b \le 3\text{ fm}$, Woods-Saxon $\langle c\rangle = 3.649$ vs MB $2.670$):** Raises $\Delta\sigma_{\rm RMS}$ by $\sim 1.5\text{–}1.6\times$ (`EIC90_WS_central`: Pythia 8+FastJet `Fid3` $+0.0155 \pm 0.0023\text{ rad}$, $+4.4\%$; analytic $\mathrm{SNR}_{b\le 3}$ rises to $2.18$ [`dijet_R04`], $4.20$ [`dihadron`], and $1.30$ [`fiducial_deta3`] against correlated systematics — still limited by the $x_g\sim 0.01$ dipole spread).
-   - **Energy transition curve:** At EIC ($\sqrt{s}=90\text{ GeV}$, $x_g=9.9\times 10^{-3}$), the dipole gap (`ciBK` $Q_{sp}^2=0.085\text{ GeV}^2$ vs `kc-rcBK` $Q_{sp}^2=0.225\text{ GeV}^2$) caps $\mathrm{SNR}_{\rm cons}$ at $0.56\text{–}0.68$ (`1.08` for `dihadron` at $P_\perp=3.0\text{ GeV}$). At **$\sqrt{s} \ge 318\text{ GeV}$** (`HERA_318_eA`, $x_g=7.9\times 10^{-4}$), **LHeC** ($1300\text{ GeV}$, $x_g=4.7\times 10^{-5}$), and **FCC-eh** ($3500\text{ GeV}$, $x_g=6.5\times 10^{-6}$), **`dip` narrows to `0.003–0.004 rad` at HERA and `0.003–0.007 rad` at LHeC** (rising to `0.006–0.010 rad` at FCC-eh; note $Q_{sp}^2$ itself still differs by $2.26\text{–}3.15\times$ between `ciBK` and `kc-rcBK` at HERA/LHeC, and only $\Delta\sigma_{\rm RMS}$ converges!). Correspondingly, $\mathrm{SNR}_{\rm cons}$ reaches: **`dihadron` `2.00 / 2.62 / 2.17`** (`HERA / LHeC / FCC-eh`), **`dijet_R04` `1.43 / 1.33 / 1.17`**, and **`fiducial_deta3` `0.84 / 0.91 / 0.94`** (suppressed by its `±0.020–0.025 rad` NP-on/off band at $P_\perp=4\text{ GeV}$).
-   - **Non-width observables stay much stronger at EIC:** Shape-normalized peak suppression $R_{\rm peak}^{\rm norm}$ reaches **`0.839–0.856` ($-14\text{–}16\%$)** for `dihadron`/`fiducial` at `EIC_90_midPT` (`0.956` for `dijet_R04`), deepening to **`0.639–0.656`** at `LHeC_1300` and **`0.586–0.601`** at `FCCeh_3500`.
+With $a=|\Delta\phi-\pi|$ on the away side and $w=0.3\pi$, all quoted angular widths use
 
----
+$$
+\sigma_T=\sqrt{\frac{\int_{a\le w}a^2\,dN_T}{\int_{a\le w}dN_T}},
+\qquad \Delta\sigma=\sigma_{\rm Au}-\sigma_p,\qquad
+B=100\frac{\Delta\sigma}{\sigma_p}\ \%.
+$$
 
-## 2. Prior Literature and What Is New Here
+Here $T$ denotes the target. For folded event angles $0\le\Delta\phi\le\pi$, $a=\pi-\Delta\phi$. Mirroring gives the same RMS on $[0.7\pi,1.3\pi]$. There is no fitted pedestal subtraction. An overall nuclear area or yield factor cancels separately for each target.
 
-Opened sources used directly (note: `arXiv:2503.08447` and `arXiv:2609.02356` inspected via INSPIRE metadata/abstract only; `1902.06637`, `2603.08008`, `2607.27603` referenced from inside opened TeX/README files):
-- **Caucal, Salazar, Schenke, Stebel & Venugopalan** (`arXiv:2308.00022`, PRL 2024; full TeX + Figs. 2 & 3 opened): derives complete NLO back-to-back inclusive dijet TMD factorization ($f_1^{L,T}, f_2^{L,T}, f_{B,1}^T, f_{B,2}^T$, $\mathcal{I}_{\rm kc}$, Sudakov Eq. (14), $v_2$) and $R_{eA}(q_\perp)$ at $\sqrt{s}=90\text{ GeV}$, $A^{1/3}=6$. Does **not** scan EIC $(Q^2, P_\perp, \sqrt{s})$ away-side $\Delta\phi$ widths, jet-reconstruction smearing, or hadron-level Pythia 8 + FastJet clustering.
-- **Caucal, Salazar, Schenke, Stebel & Venugopalan** (`arXiv:2405.19404`; full TeX opened): derives NLO back-to-back dihadron factorization with TMD FFs (double-log coeff $C_F + N_c/2$, $\mathcal{C}_{\overline{\rm MS}}^{L,T}$, noting $\mathcal{C}_{\overline{\rm MS}}^\lambda - \mathcal{C}_{\rm jet}^\lambda = C_F(-6 + \frac{2\pi^2}{3} + \frac{3}{2}\ln R^2)$). *Convention note:* `2405.19404` consistently defines the rescaled $\beta_0^{\rm rescaled} = \frac{11N_c - 2n_f}{12N_c}$ across lines 718, 728, 865, and 906 (matching `2609.02280` and `2610.26004`), whereas `2308.00022` defines $\beta_0 = \frac{11N_c - 2n_f}{12} = N_c \beta_0^{\rm rescaled}$; this is a convention difference, not a typo, and `cgc_core.py` uses the `2308.00022` normalization consistently.
-- **Caucal, Kang, Korcyl, Salazar, Schenke, Stebel, Venugopalan & Zhao** (`arXiv:2512.21466`; full TeX + `ratio_com.pdf` opened): compares forward $p+\mathrm{Au}/p+p$ (STAR, width ratio $\sim 1.01$, area ratio $\sim 0.68$) and $p+\mathrm{Pb}/p+p$ (FoCal, width ratio $\sim 1.03\text{–}1.05$, area ratio $\sim 0.85$), establishing $Q_{s0,\mathrm{Au}}^2 = 2.67\,Q_{s0,p}^2$, $g_1=0.212, g_2=0.84, Q_0^2=2.4\text{ GeV}^2$ (with $g_2/2=0.42$), and $C_{\rm NP}=2.3$.
-- **Duan, Yi, Dai, Wei, Zhao & Zheng** (`arXiv:2609.03434`, `CGC-py`; full TeX + `CP-eA.pdf` + `model_ciBK_best.pt` opened): reports matched $e\mathrm{Au}$ vs $ep$ away-side RMS widths ($E_e=20\text{ GeV}$, $E_{p/A}=250, 1000, 25000\text{ GeV}$, $4<Q^2<8\text{ GeV}^2$, $0.6<y<0.8$, $0.1<z_h<0.5$, $p_T^{\rm trig}>2\text{ GeV}$, $1<p_T^{\rm assoc}<2\text{ GeV}$): $0.430\to 0.463$ ($+7.7\%$), $0.467\to 0.488$ ($+4.5\%$), $0.518\to 0.534\text{ rad}$ ($+3.1\%$), with geometric factor $S_\perp^{\mathrm{Au}}/(A S_\perp^p) = 1/2.57$.
-- **`arXiv:2609.04964`** (`eHIJING`, TeX + `dihadron_breit_delta_phi.pdf` opened): shows Breit-frame hard $q\bar q$ ($p_{T,1}>3, p_{T,2}>2\text{ GeV}$) separation is strong ($ep$ peak $\sim 3.4$ vs $e\mathrm{Au}\sim 1.45$) while leading hadrons ($p_{T,1}>1, p_{T,2}>0.6\text{ GeV}$) nearly collapse together ($ep\approx e\mathrm{Au}\sim 1.15$).
-- **Lin & Zhou** (`arXiv:2609.02280`; full TeX + Supplemental opened): proposes fiducial hadronic recoil (`c_fid(Δη)`) to enhance $h_1^{\perp g}$ on a proton at $Q=10, P_T=15\text{ GeV}, x_g=0.1$, using $S_{\rm NP}(b)=(C_A/C_F)[0.106\,b^2 + 0.42\ln(P_T/Q_0)\ln(b/b_*)]$ (Eq. S6), kernel clamping (Supp. lines 603–606), and $S_{\rm dijet}(b) = S_{\rm NP}(b) + 2g_\Lambda b^2$ (Eq. S13). Does **not** test small-$x$ $e+\mathrm{Au}$ vs $e+p$ nuclear broadening or Pythia 8 + FastJet validation.
-- **Li, Shao, Wei & Zhou** (`arXiv:2609.02356`, Sep 2026; INSPIRE metadata/abstract only, *"Recoil Geometry Unmasks Gluon Saturation in Forward $Z^0$ Production"*): companion recoil-geometry paper in forward **$pA$ $Z^0$ production** (not DIS $eA$).
+**Selection matters.** In the analytic model, integrating over imbalance with both effective parton magnitudes in $[3,5]$ GeV gives **+0.00460 rad** for the $R=0.4$ dijet model and **+0.00538 rad** for the fixed-fragmentation dihadron model. The previously quoted **+0.0078 and +0.0080 rad** and the original scan tables are **equal-parton-$p_T$ slices**, $p_{1T}=p_{2T}=P$. Neither analytic projection implements the event study's final-state cuts. Their numbers are not directly comparable with the Pythia and FastJet results.
 
-**What is new here:** (i) systematic matched-$e+\mathrm{Au}/e+p$ EIC-to-FCC-eh window scan separating correlated radiative/NP/detector systematics from nuclear/dipole uncertainties (and flagging the actual EIC $e+\mathrm{Au}$ energy ceiling $\sqrt{s_{eN}}\le 90\text{ GeV}$ vs $ep$ $140\text{ GeV}$); (ii) exact test of `2609.02280` fiducial hadronic recoil for small-$x$ nuclear broadening (including explicit diagnosis of kernel clamping at $P_\perp=4\text{ GeV}$ vs $8\text{–}12\text{ GeV}$); (iii) genuine exclusive Pythia 8.319 + FastJet 3.5.2 (anti-$k_T$ $R=0.2\text{–}1.0$) dilution ladder, color-topology test (`indep_comp` vs `qqbar_dipole`), and hadron-level fiducial recoil test coupled to the real `ciBK` + WW ISR Sudakov; (iv) explicit comparison of $\sigma_{\rm RMS}$ vs normalized Gaussian+pedestal $\sigma_G$ vs FWHM vs $R_{\rm peak}^{\rm norm}$ vs $R_{\rm area}$ and symmetric vs asymmetric $p_T$ bins.
+## 2. Closest earlier results and contribution
 
----
+- [Ke et al., arXiv:2609.04964, Eq. (3) and Figs. 3–6](https://arxiv.org/pdf/2609.04964) already showed in eHIJING that nuclear broadening remains accessible in **global hadronic recoil** after hadronization at an EIC, even as the leading-dihadron separation is strongly diluted. They sum hadron momenta over Breit-frame $|y_h|<2$ and study recoil moments and unfolding. [Lin and Zhou, arXiv:2609.02280](https://arxiv.org/pdf/2609.02280) proposed using a tagged jet and an interval of hadronic recoil for gluon tomography. Section 4 uses an interval centered on the jet and reports a specific **angular** width against the vector remainder.
+- [Zheng et al., arXiv:1403.2413, Table II](https://arxiv.org/pdf/1403.2413#page=9) already identified initial-state showers as the largest contributor to the away-side dihadron width in $e+p$ at an EIC. Their RMS relative to the full result is 0.25 with intrinsic $k_T$, 0.72 after initial showers, 0.81 after final showers and 1.00 including fragmentation transverse momentum. Those are ratios for one target. Here we track the difference between two targets. [Cassar et al., arXiv:2503.08447, Figs. 1–2](https://arxiv.org/pdf/2503.08447) found large smearing from both initial showers and fragmentation in forward di-$\pi^0$ correlations in 200 GeV $p+p$ collisions at RHIC. The away-side peak in their study changed little upon adding the final-state shower alone to the initial-state shower.
+- [Duan et al., arXiv:2609.03434, §5.3 and Fig. 8](https://arxiv.org/pdf/2609.03434) already gave matched $e+p$ and $e+\mathrm{Au}$ dihadron RMS widths. For example, at $20\times250$ GeV they found $0.430\to0.463$ rad. Their full pair kinematics, shower, cuts and energy differ from this benchmark. [Caucal et al., arXiv:2512.21466](https://arxiv.org/pdf/2512.21466) studied forward proton–nucleus versus proton–proton widths and areas with Sudakov recoil in the context of STAR and FoCal.
 
-## 3. Formalism and Numerical Validation (`validation_results.json`)
+The contribution here is the **numerical Au-minus-proton shift for reconstructed jets and for the jet-tagged fiducial-recoil angle under specified selections**. Recoil sensitivity, initial-shower smearing and matched dihadron broadening have precedents. The analytic projections and changes of physics settings below help interpret the numerical estimates.
 
-### 3.1 Theoretical Components (`cgc_core.py`)
-- **Proton & nuclear dipoles:** Primary proton dipole from CCNU PINN `ciBK` (`model_ciBK_best.pt`, `torch.float64` autograd for $\Gamma = -\ln(1-N_F)$, $\Gamma'$, $\Gamma''$; $x_0=0.03$; $Q_{sp}^2(x) = 0.0852, 0.1491, 0.2530, 0.4204\text{ GeV}^2$ at $x=10^{-2}, 10^{-3}, 10^{-4}, 10^{-5}$). Independent cross-checks: target-rapidity `kc-rcBK` (minimal-dipole 1-loop running coupling, $\alpha_{s,\max}/\pi=0.24$, $Q_{s0,p}^2=0.10\text{ GeV}^2$ at $x_0=0.025$) and analytic MV. `qs2_from_N` inverts $N(r_s)=1-e^{-1/2}$ by linear interpolation in $\ln r$. Nuclear scaling $S_A(r) = [S_p(r)]^{c_{\rm nuc}}$ with central $c_{\rm nuc}=2.67$ (band $[2.50, 5.82]$) and Woods-Saxon Au ($A=197, R_A=6.38\text{ fm}, a=0.535\text{ fm}$): $\int d^2b\,T_A=0.99999$, $A\rho_0=0.1693\text{ fm}^{-3}$, min-bias $\langle c\rangle=2.670$, central $b\le 3\text{ fm}$ $\langle c\rangle=3.649$.
-- **Exact Gaussian-approximation WW TMDs:** $\alpha_s \hat G^0(r) = 2C_F \frac{1-e^{-(N_c/C_F)\Gamma_A}}{\Gamma_A}\nabla_\perp^2\Gamma_A$, $\alpha_s \hat h^0(r) = 2C_F \frac{1-e^{-(N_c/C_F)\Gamma_A}}{\Gamma_A}(\Gamma_A'' - \Gamma_A'/r)$, transformed via Ogata double-exponential $J_0/J_2$ Hankel quadrature ($N=600, h=0.015$).
-- **Resummed cross sections & NP parameters:**
-  - **Dijets:** Exact `2308.00022` `result_xsect_L/T` ($\mathrm{d}N^{(0)}$) and `result_xsect_2_L/T` ($\mathrm{d}N^{(2)}$, **including** $f_1^L, f_2^L$ and $f_{B,1}^T, f_{B,2}^T$ with $-\frac{5}{4}-\ln R$ and $+\frac{1}{2}\ln(z_1 z_2 R^2)$ on $\hat h^0$, plus $\log \mu_R$ and $c_h^{\rm NLO}$ on $\hat G^0$). NP exponent uses **`g_2 = 0.84`** (multiplied by $\frac{1}{2}(C_A/C_F) = 0.42(C_A/C_F)$) + $2g_\Lambda b^2$ ($g_\Lambda = 0.10\text{ GeV}^2$, varied $[0, 0.25]$, whose upper edge $2g_\Lambda = 0.50\text{ GeV}^2$ brackets `2609.02280` Eq. (S13)'s $(C_A/C_F)\cdot 0.106 + 2\cdot 0.10 = 0.4385\text{ GeV}^2$; we also report the explicit `S13_with_g1_0212` variant).
-  - **Dihadrons:** `2405.19404` Eqs. `eq:CSS-TMD`/`eq:Sudakov-WW` (using `2308.00022`'s $\beta_0 = N_c \beta_0^{\rm rescaled}$ convention), `g_2 = 0.84`, and Gaussian TMD-FF factor $\exp[-\frac{b^2}{4}\langle p_{T,\rm frag}^2\rangle(\zeta_1^{-2}+\zeta_2^{-2})]$.
-  - **Fiducial hadronic recoil:** `2609.02280` Eqs. (S6), (S11)–(S12) (`c_fid(Δη)`, $g_1=0.212, g_2=0.84$, `clamp_kernel=True` per Supp. lines 603–606, with `unclamped` and higher-$P_\perp$ diagnostics explicitly tabulated in §4.2).
-  - Note: `scipy.integrate.quad` emits one harmless `IntegrationWarning` at the 1-loop $\alpha_s$ IR freeze kink; convergence is unaffected.
-- **Kinematics & width metrics:** Exact mapping $q_\perp^2 = P_1^2 + P_2^2 + 2P_1 P_2\cos\Delta\phi$ on $[0.5\pi, 1.5\pi]$ ($N_\phi=241$). Away-side metrics evaluated on $[0.7\pi, 1.3\pi]$: $\sigma_{\rm RMS}$ (matching `2609.03434`), Gaussian+const $\sigma_{\rm G}$ and pure Gaussian $\sigma_{\rm G0}$ (fitted to peak-normalized $y/\max(y)$ with `ftol=xtol=gtol=1e-12` so LM never stalls at small cross-section scale $\sim 10^{-9}$; verified **0/1448 curves** stuck at $p_0=0.8\sigma_{\rm RMS}$), $\sigma_{\rm FWHM}=\mathrm{FWHM}/(2\sqrt{2\ln 2})$, area ratio $R_{\rm area}$ (with $S_\perp^{\mathrm{Au}}/(AS_\perp^p)=1/2.57$), and shape-normalized peak ratio $R_{\rm peak}^{\rm norm} = [P_A(\pi)/\mathrm{Area}_A]/[P_p(\pi)/\mathrm{Area}_p]$.
+## 3. Analytic model and the pair-imbalance correction
 
-### 3.2 Exact Identities, Positivity, and Convergence
-- `I_kc(1) - 2π²/27`: **`0.00e+00`**; photoproduction limit `f1^T(χ=10^{-4})` vs `2308.00022` Eq. (S26): err **`2.81e-05`**; `C_MS^L - C_jet^L(R=0.4)` vs $C_F(-6+\frac{2\pi^2}{3}+\frac{3}{2}\ln R^2)$: err **`3.55e-15`**.
-- Non-tautological $A^{1/3}=1$ identity (fresh `solve_kc_rcbk` at $Q_{s0}^2=0.10$ vs proton across all 7 $q_\perp$ values): **`1.0` to machine precision** for both `A1_identity_check` (NLO) and `A1_LO_identity_check` (LO).
-- `c_fid(Δη = 1, 2, 3)`: **`1.2736, -0.4313, -1.7254`** vs `2609.02280` (`1.27, -0.431, -1.73`).
-- WW positivity $|h^0(q_\perp)| \le G^0(q_\perp)$ and large-$q_\perp$ tail $h^0/G^0 \to +1$: `ciBK(x=10^{-3})` gives `[0.300, 0.478, 0.676, 0.851, 0.977, 0.982]` at $q_\perp=[0.2, 0.5, 1, 2, 4, 6]\text{ GeV}$; `MV(Q_s^2=0.2)` gives `[0.018, 0.085, 0.358, 0.812, 0.943, 0.971]`.
+### 3.1 Spectrum and smearing
 
-| Test | Grid (coarse → quoted → **one size beyond**) | Result |
-|---|---|---|
-| Ogata $J_0, J_2$ (`G0(1.0)`, `G0(5.0)`, `h0(1.0)`) | `(150,0.040)` → `(300,0.025)` → `(600,0.015)` → **`(900,0.010)`** | `G0(1)`: `7.183, 7.289, 7.242, 7.252e-2`; `G0(5)`: `5.157, 4.973, 4.990, 4.993e-3`; `h0(1)`: `1.294, 1.300, 1.306, 1.288e-2` |
-| `kc-rcBK` ($x=1.5\times 10^{-3}$) | `(80×12, 0.10)` → `(120×16, 0.05)` → **`(160×20, 0.025)`** | $Q_s^2$: `0.44362, 0.44179, 0.44028`; $N(1)$: `0.15281, 0.15287, 0.15280`; $N(3)$: `0.55601, 0.55501, 0.55442` |
-| $\Delta\phi$ grid ($\sigma_{\rm RMS}$, $\sigma_{\rm G}$, sym. err) | `61` → `121` → `241` → **`481`** | $\sigma_{\rm RMS}$: `0.315490, 0.315629, 0.315483, 0.315428`; $\sigma_{\rm G}$: `0.124399, 0.124987, 0.124031, 0.123721` (sym. err $\le 8.1\times 10^{-15}$) |
-| Pythia 8+FastJet MC (`EIC90`, `J0.4` / `Fid3` $\Delta\sigma_{\rm RMS}$) | `5k` → `15k` → `30k` → **`60k`** | `J0.4`: `+0.010±0.006, +0.007±0.003, +0.009±0.002, +0.006±0.002`; `Fid3`: `+0.009±0.006, +0.010±0.003, +0.010±0.002, +0.010±0.002` |
+The calculation in `cgc_core.py` is a back-to-back color glass condensate (CGC) model using NLO ingredients and Collins–Soper–Sterman (CSS) resummation from [Caucal et al., arXiv:2308.00022](https://arxiv.org/pdf/2308.00022) for dijets and [Caucal and Salazar, arXiv:2405.19404](https://arxiv.org/pdf/2405.19404) for dihadrons. It uses fixed kinematics and phenomenological smearing. It is not a full NLO event calculation.
 
-### 3.3 Calibration Against Published Benchmarks
-- **Calibration 1 — `arXiv:2308.00022` Figs. 2 & 3** ($\sqrt{s}=90, Q^2=4, x_B=5.5\times 10^{-4}, y=0.898, x_g=0.00935, P_\perp=4, z=0.5, R=0.4, A^{1/3}=6$):
-  - `q_perp = [0.25, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0] GeV`
-  - Our **`R_eA LO`**: `[0.401, 0.823, 2.010, 1.850, 1.500, 1.292, 1.188]` vs `2308` Fig. 3 `[0.41, 0.82, 2.0, 1.85, 1.5, 1.3, 1.19]` (1–2% exact match across all 7 points).
-  - Our **`R_eA Sud`**: `[0.794, 0.812, 0.862, 0.920, 0.974, 1.018, 1.048]` vs `2308` `[0.86..0.90..1.00]`.
-  - Our **`R_eA NLO`**: `[0.567, 0.579, 0.606, 0.653, 0.702, 0.747, 0.788]` vs `2308` band `[0.61–0.73 .. 0.78–0.91]`.
-  - Our `dN^(0)_NLO_A(q=1.0) = 7.635×10^{-9} GeV^{-6}` vs `2308` Fig. 2 `~6.9×10^{-9}` (within the scale-variation band).
-  - Our `v2_LO(%) = [-0.061, -0.161, -0.484, -0.989, -1.600, -2.137, -2.511]` matches `2308` Fig. 2 inset (`0..-0.5..-2.2%`); **with exact $f_1^L, f_2^L, f_{B,1}^T, f_{B,2}^T$ on $\hat h^0$**, `v2_NLO(%) = [0.032, 0.115, 0.451, 0.964, 1.579, 2.320, 3.125]` (`+0.96%` at $q=1.5$, `+2.32%` at $q=2.5$, moving closer to `2308` Fig. 2's `+0.5%, +1.2%`!).
-- **Calibration 2 — `arXiv:2609.03434` Fig. 8 (`CP-eA.pdf`):** At $E_e=20, E_p=250\text{ GeV}$ ($\sqrt{s}=141.4, Q^2=5.5, y=0.70, P_\perp=3.6, c_{\rm nuc}=2.57$, `pT_trig>2, 1<pT_assoc<2`): our analytic TMD model ($\langle p_{T,\rm frag}^2\rangle=0.20\text{ GeV}^2, g_2=0$) gives `0.364 → 0.372 rad (+2.28%)`, and our Pythia 8.319+FastJet `indep_comp` run (with `g_2=0.84` ISR Sudakov) gives `0.398 → 0.405 rad (+0.0068 ± 0.0031, +1.71%)`, compared to `2609.03434`'s full non-back-to-back `0.430 → 0.463 (+0.033, +7.67%)`. The narrower `ep` width reflects the absence of wide-angle non-back-to-back inelastic quadrupole tails ($q_\perp > 0.85 P_\perp$) and fixed $(Q^2, y, P_\perp)$; the larger `2609.03434` $eA$ shift reflects its separate PINN `eAu` dipole fit. At $E_p=1000, 25000\text{ GeV}$, `2609.03434`'s broadening shrinks (`+4.50% → +3.09%`), consistent with its `indep_comp` $W$-growing companion shower (`mean_n_part_pre_had` grows `5.71 → 6.30 → 10.52` from `EIC_90 → EIC_140 → LHeC_1300`, vs `4.30` for a `qqbar_dipole` string!).
+We use $N_c=C_A=3$ and $C_F=4/3$. With the [CCNU ciBK proton dipole](README.md#dipole-input), $x_0=0.03$, write $\Gamma_T=-\ln S_T$ and use $\Gamma_{\rm Au}=c\Gamma_p$ with $c=2.67$ after proton evolution. In the Gaussian approximation the coordinate-space unpolarized and linearly polarized Weizsäcker–Williams (WW) inputs are proportional to
 
----
+$$
+\frac{1-e^{-(N_c/C_F)\Gamma_T}}{\Gamma_T}
+\left(\Gamma_T''+\frac{\Gamma_T'}{b},\quad
+      \Gamma_T''-\frac{\Gamma_T'}{b}\right).
+$$
 
-## 4. Analytic NLO CGC + CSS Window Scan (`scan_results.json`, `*_scan.csv`)
+Here $b$ is the transverse Fourier distance in GeV$^{-1}$. The separate Woods–Saxon impact parameter in fm is denoted $b_{\rm imp}$. The code takes derivatives by automatic differentiation, combines the longitudinal and transverse photon contributions and transforms with $J_0$ and $J_2$. In `compute_qt_spectrum` the hard correction factors are floored at 0.05. The transverse dihadron coefficient uses the $R=1$ dijet expression with a finite scheme shift. Define the model density at fixed hard scale by
 
-### 4.1 Energy & Kinematic Transition Table ($Q^2=4\text{ GeV}^2, P_\perp=4.0\text{ GeV}, y=0.85, c_{\rm nuc}=2.67, g_2=0.84$)
+$$
+F_T(q,\theta)=F_{0,T}(q)+2 F_{2,T}(q)\cos(2\theta),
+\quad F_{n,T}\equiv dN_T^{(n)} .
+$$
 
-| Benchmark | $\sqrt{s}$ [GeV] | $x_B$ | $x_g$ | $Q_{sp}^2$ (`rcBK`/$Q_{sp}^2$) | LO $\Delta\sigma$ [rad] | Dijet $R=0.4$ $\Delta\sigma\pm\delta_{\rm c}$ (dip) | Dihadron $\Delta\sigma\pm\delta_{\rm c}$ (dip) | Fid. $\Delta\eta=3$* $\Delta\sigma\pm\delta_{\rm c}$ (dip) | `SNR_cons` (J0.4/HH/Fid3) | `SNR_b≤3` (J0.4/HH/Fid3) | $R_{\rm pk}^{\rm norm}$ (J0.4/HH/Fid3) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `EIC_90_lowPT`† | 90 | $2.9\times 10^{-4}$ | $5.5\times 10^{-3}$ | 0.099 (`3.04×`) | `+0.039` (+25.6%) | `+0.0112±0.0094` (0.0077) | `+0.0112±0.0052` (0.0078) | `+0.0165±0.0227` (0.0100) | 0.83 / 1.08 / 0.60 | 1.80 / 3.21 / 1.10 | 0.946 / 0.825 / 0.838 |
-| `EIC_90_midPT` | 90 | $5.8\times 10^{-4}$ | $9.9\times 10^{-3}$ | 0.085 (`2.64×`) | `+0.027` (+26.3%) | `+0.0078±0.0055` (0.0096) | `+0.0080±0.0030` (0.0102) | `+0.0126±0.0149` (0.0139) | 0.64 / 0.68 / 0.56 | 2.18 / 4.20 / 1.30 | 0.956 / 0.839 / 0.856 |
-| `EIC_90_midQ2`‡ | 90 | $1.5\times 10^{-3}$ | $1.1\times 10^{-2}$ | 0.083 (`2.60×`) | `+0.027` (+26.6%) | `+0.0074±0.0053` (0.0092) | `+0.0076±0.0029` (0.0097) | `+0.0123±0.0146` (0.0137) | 0.63 / 0.68 / 0.56 | 2.15 / 4.10 / 1.30 | 0.958 / 0.842 / 0.859 |
-| `EIC_90_y06`§ | 90 | $8.2\times 10^{-4}$ | $1.1\times 10^{-2}$ | 0.083 (`2.58×`) | `+0.031` (+27.3%) | `+0.0088±0.0068` (0.0083) | `+0.0088±0.0036` (0.0089) | `+0.0136±0.0172` (0.0113) | 0.74 / 0.83 / 0.60 | 1.98 / 3.73 / 1.21 | 0.955 / 0.847 / 0.862 |
-| `EIC_140_upg` | 140 | $2.4\times 10^{-4}$ | $4.1\times 10^{-3}$ | 0.108 (`3.15×`) | `+0.032` (+23.8%) | `+0.0091±0.0058` (0.0091) | `+0.0096±0.0034` (0.0097) | `+0.0149±0.0168` (0.0126) | 0.76 / 0.84 / 0.64 | 2.39 / 4.28 / 1.36 | 0.950 / 0.802 / 0.819 |
-| `HERA_318_eA` | 318 | $4.7\times 10^{-5}$ | $7.9\times 10^{-4}$ | 0.157 (`3.12×`) | `+0.039` (+21.5%) | `+0.0112±0.0063` (0.0033) | `+0.0122±0.0041` (0.0037) | `+0.0189±0.0202` (0.0033) | 1.43 / 2.00 / 0.84 | 2.68 / 4.44 / 1.41 | 0.940 / 0.736 / 0.754 |
-| `LHeC_1300` | 1300 | $2.8\times 10^{-6}$ | $4.7\times 10^{-5}$ | 0.300 (`2.26×`) | `+0.048` (+19.5%) | `+0.0141±0.0068` (0.0069) | `+0.0161±0.0050` (0.0026) | `+0.0245±0.0240` (0.0057) | 1.33 / 2.62 / 0.91 | 3.04 / 4.74 / 1.48 | 0.924 / 0.639 / 0.656 |
-| `FCCeh_3500` | 3500 | $3.8\times 10^{-7}$ | $6.5\times 10^{-6}$ | 0.461 (`1.78×`) | `+0.051` (+18.4%) | `+0.0157±0.0069` (0.0101) | `+0.0185±0.0053` (0.0057) | `+0.0275±0.0250` (0.0100) | 1.17 / 2.17 / 0.94 | 3.23 / 4.95 / 1.56 | 0.913 / 0.586 / 0.601 |
+The dijet projection retains the two harmonics. Omitting the second harmonic changes the $R=0.4$ finite-cut shift in §3.3 from +0.00460 to +0.00401 rad (`variations` → `dijet_R04` → `common` → `no_cos2`). The dihadron and fiducial proxies use the azimuthally averaged component only. No higher harmonics are included.
 
-†$Q^2=2, P_\perp=3.0$. ‡$Q^2=10, P_\perp=4.0$. §$y=0.60, P_\perp=3.5$. \*At $P_\perp=4\text{ GeV}$, clamped `fiducial_deta3` has $S_{\rm pert}\approx 1$ (see §4.2), so `np_all_0_on` dominates $\delta_{\rm c}$. Two-sided variations contribute $0.5|{\rm hi}-{\rm lo}|$ and one-sided variations (`cone_sweep_0_025`, `np_all_0_on`, `clamp_vs_unclamp`) contribute $|{\rm hi}-{\rm lo}|$ in quadrature; `dijet_R08` uses the identical 8 variations as `dijet_R04` (`EIC_90_midPT`: `+0.0076±0.0066`, `dip=0.0084`, `SNR_cons=0.64`, `SNR_b≤3=1.76`). Notice that even at `HERA_318` and `LHeC_1300`, `kc-rcBK` $Q_{sp}^2$ remains $2.26\text{–}3.15\times$ larger than `ciBK` (`1.78×` at `FCCeh_3500`); only $\Delta\sigma_{\rm RMS}$ converges (`dip = 0.0026–0.0069 rad`). (Area ratio $R_{\rm area}$ runs from `0.984–1.007` at `EIC_90_midPT` to `0.892–0.933` at `FCCeh_3500` because `ciBK` post-evolution scaling omits nonlinear $e\mathrm{Au}$ evolution suppression; compare `2308.00022`'s `kc-rcBK` $R_{eA}=0.57\text{–}0.79$.)
+For clarity, with $\chi^2=Q^2/(4P^2)$, $b_*=b/\sqrt{1+(b/b_{\max})^2}$, $b_{\max}=1.5$ GeV$^{-1}$ and $\mu_b=2e^{-\gamma_E}/b_*$, the perturbative factor is
 
-### 4.2 Systematic Breakdown at `EIC_90_midPT`, Fiducial Clamping Diagnosis, & Grid Findings
-- **Correlated shifts on $\Delta\sigma_{\rm RMS}$ [rad] at `EIC_90_midPT`:**
-  - `dijet_R04` (`+0.0078` central, $\delta_{\rm c}=0.0055$): `g_Lambda ∈ [0, 0.25]` → `(0.0145, 0.0051)`, cone sweep `0→0.25 GeV` (one-sided) → `(0.0078, 0.0058)`, `c_scale ∈ [0.5, 2]` → `(0.0058, 0.0091)`, `b_max ∈ [1, 2]` → `(0.0088, 0.0071)`, `g_2 ∈ [0.42, 1.26]` → `(0.0086, 0.0071)`, `σ_det ∈ [0, 0.08]` → `(0.0079, 0.0076)`, `x_f/x_g ∈ [0.67, 1.5]` → `(0.0078, 0.0077)`, `α_{s,max}/π ∈ [0.16, 0.32]` → `(0.0078, 0.0078)`.
-  - `dihadron` (`+0.0080` central, $\delta_{\rm c}=0.0030$): `pT_frag^2 ∈ [0.10, 0.30]` → `(0.0099, 0.0062)`, `ζ` soft/hard → `(0.0062, 0.0096)`, `c_scale` → `(0.0064, 0.0089)`, `g_2 ∈ [0.42, 1.26]` → `(0.0088, 0.0074)`, `b_max` → `(0.0087, 0.0075)`. *(With `STAR C_NP=2.3`, `dihadron` drops to **`+0.0023 rad`**.)*
-  - `fiducial_deta3` (`+0.0126` central, $\delta_{\rm c}=0.0149$): **all NP `0 → on` (one-sided)** → `(0.0273, 0.0126)` (`g_Lambda=0` alone gives `0.0224`; `g_2=0` alone gives `0.0146`), `b_max` → `(0.0114, 0.0132)`, `g_2 ∈ [0.42, 1.26]` → `(0.0136, 0.0116)`, clamp vs unclamp (one-sided) → `(0.0126, 0.0114)`, `c_scale` → **`(0.0125, 0.0126)`**.
-- **Nuclear/dipole variants at `EIC_90_midPT` [rad]:** `c_nuc=2.50 / 5.82 / WS_MB / WS_central / kc-rcBK / MV` (plus `S13_with_g1_0212` and `g2_0_ref`):
-  - `dijet_R04`: `0.0070 / 0.0203 / 0.0093 / 0.0120 / 0.0174 / 0.0086` (`S13_with_g1_0212 = 0.0055`, `g2_0_ref = 0.0095`).
-  - `fiducial_deta3`: `0.0113 / 0.0330 / 0.0150 / 0.0194 / 0.0265` (`g2_0_ref = 0.0146`).
-- **Disclosure — `clamp_kernel=True` zeroes out $S_{\rm pert}$ in analytic `fiducial_deta3` at $P_\perp=4\text{ GeV}$:**
-  Following `2609.02280` Supp. lines 603–606, clamping sets negative regions of the perturbative Sudakov integrand to zero. At $Q^2=4, P_\perp=4, \Delta\eta=3$, $B_{\rm coeff} = C_F(-1.7254) + N_c\ln(1.0625) - \beta_0 = -4.369 < 0$, which zeros the integrand for $\mu \ge 0.93\text{ GeV}$. Consequently, analytic `fiducial_deta3` at $P_\perp=4\text{ GeV}$ is **100% controlled by $S_{\rm NP}$**, producing an artificially near-zero `c_scale` shift (`[0.0125, 0.0126]` at `EIC_90`, `[0.0245, 0.0245]` at `LHeC_1300`). Perturbative suppression only turns on at $P_\perp \ge 8\text{–}12\text{ GeV}$:
+$$
+S_{\rm pert}=\exp\left[-\int_{\mu_b^2}^{P^2}\frac{d\mu^2}{\mu^2}
+\frac{\alpha_s(\mu)}{\pi}\left(\frac{A}{2}\ln\frac{P^2}{\mu^2}+B_s\right)\right].
+$$
 
-  | Collider | $P_\perp$ [GeV] | $S_{\rm pert}^{\rm clamped}(r=[0.5,1,2,5])$ | $S_{\rm pert}^{\rm unclamped}(r=[0.5,1,2,5])$ | $\Delta\sigma_{\rm RMS}$ clamped (`c=0.5, 2.0`) | $\Delta\sigma_{\rm RMS}$ unclamped |
-  |---|---:|---|---|---:|---:|
-  | `EIC_90` | 4.0 | `[1.000, 1.000, 1.000, 0.983]` | `[1.385, 1.760, 1.864, 1.833]` | `+0.0126` (`0.0125, 0.0126`) | `+0.0114` |
-  | `EIC_90` | 6.0 | `[1.000, 1.000, 0.941, 0.862]` | `[1.574, 1.739, 1.636, 1.499]` | `+0.0070` (`0.0069, 0.0070`) | `+0.0059` |
-  | `LHeC_1300` | 4.0 | `[1.000, 1.000, 1.000, 0.983]` | `[1.385, 1.760, 1.864, 1.833]` | `+0.0245` (`0.0245, 0.0245`) | `+0.0307` |
-  | `LHeC_1300` | 8.0 | `[1.000, 0.972, 0.838, 0.729]` | `[1.621, 1.615, 1.391, 1.210]` | `+0.0147` (`0.0144, 0.0148`) | `+0.0156` |
-  | `LHeC_1300` | 12.0 | `[0.996, 0.855, 0.649, 0.524]` | `[1.564, 1.342, 1.020, 0.823]` | `+0.0089` (`0.0084, 0.0091`) | `+0.0084` |
+The perturbative factor is unity for $\mu_b\ge P$. The default coupling is one loop with three light flavors, $\Lambda=0.24$ GeV and $\alpha_s/\pi\le0.24$. Let $D=N_c\ln(1+\chi^2)-(11N_c-2n_f)/12$. All three choices include the nonperturbative exponent $(C_A/C_F)(g_2/2)\ln(P/\sqrt{2.4\,{\rm GeV}^2})\ln(b/b_*)$ with $g_2=0.84$.
 
-- **Full 724-row grid extrema** (`362 dijet + 181 dihadron + 181 fiducial`, $Q^2\in\{1,2,4,10,25\}, P_\perp\in\{2.5,3,4,5,6,8,12\}, x_g\le 0.025, y=0.85$): best matched EIC ($\sqrt{s}\le 90$) occurs at $(Q^2=1, P_\perp=2.5\text{ GeV}, x_g=0.0038, Q_{sA}^2/P_\perp^2=0.047)$: `dijet_R04` `+0.0131 rad`, `dijet_R08` `+0.0109 rad`, `dihadron` `+0.0124 rad`, `fiducial_deta3` `+0.0175 rad`. At $\sqrt{s}=3500\text{ GeV}$, maxima reach `+0.0171` (`dijet_R04`, $P_\perp=3$), `+0.0162` (`dijet_R08`, $P_\perp=4$), `+0.0195` (`dihadron`, $P_\perp=3$), and `+0.0276 rad` (`fiducial_deta3`, $P_\perp=4$).
-- **Asymmetric $p_T$-bin dilution:** Shifting `4.0/4.0 GeV` to `4.5/3.5 GeV` cuts `EIC_90` `dijet_R04` broadening by `38%` (`+0.0078 → +0.0048 rad`; `LHeC_1300`: `+0.0141 → +0.0106 rad`).
-- **Width-metric caveat:** Normalized Gaussian+const fits ($\sigma_{\rm G}$) now converge cleanly without stalling, but pedestal subtraction systematically amplifies the shift relative to $\sigma_{\rm RMS}$ (e.g. `EIC_90_midPT` `dijet_R04`: `d_G=+0.0141` vs `d_RMS=+0.0078`; `LHeC_1300` `dihadron`: `d_G=+0.0267` vs `d_RMS=+0.0161`) and becomes noisy on finite-statistics histograms (Pythia 8 `LHeC1300_PT4`: `dijet_R0.4` `d_G=+0.0824` vs `d_RMS=+0.0132`, `dihadron_scaled` `d_G=-0.0211` vs `d_RMS=+0.0099`). We use $\sigma_{\rm RMS}$ and `RMS(l_T)` as primary robust metrics.
-- **Analytic `Δη` sweep ($Q^2=4, P_\perp=4$):** `EIC_90` `Δη=1,2,3,4` gives `+0.0095, +0.0120, +0.0126, +0.0126` clamped (`+0.0095, +0.0122, +0.0114, +0.0101` unclamped); `LHeC_1300` gives `+0.0183, +0.0234, +0.0245, +0.0245` clamped (`+0.0184, +0.0247, +0.0307, +0.0360` unclamped).
+| Model | $A$ | $B_s$ | Additional smearing |
+|---|---:|---|---|
+| Dijet | $N_c$ | $D-C_F\ln(z_1z_2R^2)$ | $2g_\Lambda b^2$ in the exponent, $g_\Lambda=0.10$ GeV$^2$, and a Gaussian of width 0.04 rad on the pair angle |
+| Dihadron | $N_c+2C_F$ | $D-C_F\ln(z_1z_2)-3C_F/2$ | $b^2\langle j_T^2\rangle(\zeta_1^{-2}+\zeta_2^{-2})/4$, with $\langle j_T^2\rangle=0.18$ GeV$^2$ and $\zeta=(0.60,0.50)$ |
+| Fiducial proxy | $N_c$ | $D+C_F c_{\rm fid}(3)$ | $(C_A/C_F)\,0.106\,{\rm GeV}^2\,b^2$ and the clamped perturbative integrand of §3.4 |
 
----
+The Gaussian factors enter with a minus sign in the logarithm of the spectrum in coordinate space. The dijet angular Gaussian approximates finite resolution. The dihadron model uses two fixed fragmentation fractions and transverse smearing, without an integral over fragmentation fractions or an ordering of final hadrons. The fiducial proxy changes the recoil kernel and uses the leading hard factor. It does not construct a tagged jet from particles.
 
-## 5. Exclusive Pythia 8.319 + FastJet 3.5.2 Results (`pythia_fastjet_results.json`)
+### 3.2 What the old slices measure
 
-Back-to-back $q\bar q$ ($u,d,s$ weighted $4:1:1$, $q_\perp \le 0.85 P_\perp$, paired RNG seeds, `max_pT_cons_err = 1.25×10^{-12} GeV` at `EIC_90` and `2.32×10^{-11} GeV` at `LHeC_1300`) evolved with WW ISR Sudakov **only** (using `g_2 = 0.84` and retaining $-C_F\ln(z_1 z_2)$ as the wide-angle soft term when $q, \bar q$ do not share a color dipole in `indep_comp`), Pythia 8.319 time-like FSR (`forceTimeShower` radiation fractions recorded in JSON: `fsr_rad_frac = 86.2%` at `EIC_90`, `93.2%` at `EIC_140`, `99.9%` at `LHeC_1300` in `indep_comp`), Lund string fragmentation (`Monash 2013`), exact pseudorapidity $\eta = \frac{1}{2}\ln\frac{|\mathbf{p}|+p_z}{|\mathbf{p}|-p_z}$, and FastJet 3.5.2 anti-$k_T$ (`pT_j1 > 0.65 P_T, pT_j2 > 0.45 P_T, η_J > 0.2`).
+In `scan_results.json` and `dijet_scan.csv`, `dihadron_scan.csv` and `fiducial_scan.csv` the two **parton magnitudes are fixed and equal** while the angle varies. Then $q=2P\sin(a/2)$ and $\mathbf P\cdot\mathbf q=0$ at symmetric sharing. The code keeps the hard scale at the common magnitude, even though the true half-difference magnitude would be $P\cos(a/2)$. This samples a restricted set of directions with $\cos(2\theta)=-1$ and $F_{0}-2F_{2}$ for jets. It also has **no** event-generator input cutoff at $0.85P$.
 
-### 5.1 Dilution Ladder & Systematics at `EIC_90_midPT` ($\sqrt{s}=90, Q^2=4, y=0.85, P_\perp=4.0, c_{\rm nuc}=2.67$)
+| Equal-parton-$p_T$ slice, 4/4 GeV | $\sigma_p$ | $\sigma_{\rm Au}$ | $\Delta\sigma$ | Shared variation | Dipole variation |
+|---|---:|---:|---:|---:|---:|
+| Unsmeared, azimuthally averaged partons | 0.10432 | 0.13174 | +0.02741 | — | — |
+| Dijet $R=0.4$ | 0.35150 | 0.35929 | +0.00779 | 0.00549 | 0.00960 |
+| Fixed-fragmentation dihadron | 0.33048 | 0.33852 | +0.00804 | 0.00295 | 0.01024 |
+| Fiducial proxy, $\Delta\eta=3$ | 0.25560 | 0.26815 | +0.01255 | 0.01486 | 0.01395 |
 
-| Scenario (events/target) | Parton / $q\bar q$ | Anti-$k_T$ `J0.4` | Dihadron (scaled) | Fiducial `Δη=3` $\Delta\phi$ (`l_T` RMS) |
-|---|---|---|---|---|
-| `S0: LO parton` (30k) | `0.152→0.171 (+0.0192±0.0016, +12.6%)` | — | — | — |
-| `S1: + WW ISR Sudakov` (30k) | `0.279→0.286 (+0.0071±0.0017, +2.5%)` | — | — | — |
-| `S2: + Pythia8 FSR` (no Lund, 30k) | `0.278→0.285 (+0.0070±0.0017, +2.5%)` | `0.310→0.316 (+0.0059±0.0019, +1.9%)` | — | — |
-| **`S3: FULL indep_comp` (40k)** | `0.278→0.285 (+0.0070±0.0014, +2.5%)` | **`0.339→0.345 (+0.0062±0.0021, +1.8%)`** | **`0.351→0.358 (+0.0076±0.0021, +2.2%)`** | **`0.352→0.362 (+0.0098±0.0020, +2.8% | lT:+2.7%)`** |
-| `noISR + FSR + Lund` (30k) | `0.150→0.169 (+0.0191±0.0016, +12.8%)` | `0.247→0.261 (+0.0133±0.0021, +5.4%)` | `0.275→0.286 (+0.0111±0.0022, +4.0%)` | **`0.192→0.217 (+0.0252±0.0022, +13.1% | lT:+12.3%)`** |
-| `qqbar_dipole` string (30k) | `0.278→0.285 (+0.0070±0.0017, +2.5%)` | `0.372→0.378 (+0.0062±0.0045, +1.7%)` | `0.389→0.388 (-0.0006±0.0035, -0.2%)` | `0.396→0.404 (+0.0082±0.0036, +2.1% | lT:+2.5%)` |
-| `StringPT:sigma = 0.25` (25k) | `0.278→0.285 (+0.0071±0.0018, +2.6%)` | `0.331→0.334 (+0.0025±0.0025, +0.8%)` | `0.341→0.349 (+0.0080±0.0026, +2.4%)` | `0.352→0.362 (+0.0103±0.0025, +2.9% | lT:+2.4%)` |
-| `StringPT:sigma = 0.42` (25k) | `0.278→0.285 (+0.0071±0.0018, +2.6%)` | `0.346→0.354 (+0.0072±0.0028, +2.1%)` | `0.360→0.369 (+0.0085±0.0026, +2.4%)` | `0.358→0.369 (+0.0103±0.0026, +2.9% | lT:+2.6%)` |
-| `Det smear` ($\sigma_E/E, \sigma_\phi$, 30k) | `0.280→0.287 (+0.0070±0.0017, +2.5%)` | `0.346→0.349 (+0.0023±0.0025, +0.7%)` | `0.352→0.355 (+0.0038±0.0024, +1.1%)` | `0.350→0.358 (+0.0085±0.0024, +2.4% | lT:+2.0%)` |
-| `c_nuc = 5.82` ($A^{1/3}$, 30k) | `0.278→0.297 (+0.0191±0.0016, +6.9%)` | `0.338→0.354 (+0.0165±0.0024, +4.9%)` | `0.351→0.368 (+0.0170±0.0024, +4.8%)` | `0.354→0.379 (+0.0253±0.0023, +7.2% | lT:+6.3%)` |
-| `WS_central` ($b\le 3\text{ fm}$, 30k) | `0.278→0.289 (+0.0110±0.0017, +4.0%)` | `0.338→0.346 (+0.0083±0.0024, +2.5%)` | `0.351→0.358 (+0.0070±0.0024, +2.0%)` | `0.354→0.370 (+0.0155±0.0023, +4.4% | lT:+3.7%)` |
-| `kc-rcBK` evolved (30k) | `0.326→0.336 (+0.0098±0.0017, +3.0%)` | `0.379→0.385 (+0.0066±0.0025, +1.7%)` | `0.386→0.392 (+0.0056±0.0025, +1.5%)` | `0.409→0.423 (+0.0142±0.0024, +3.5% | lT:+2.7%)` |
+All entries are in radians, from `benchmarks` → `EIC_90_midPT`. In the slice study, shared variations are applied to both targets and combined in quadrature using half the endpoint difference, or the full difference for one-sided changes. Dipole variation is the largest absolute change from the alternate evolution and minimum-bias geometry, also including the MV model for jets. These are model sensitivity measures. The `SNR` fields in the slice output are ratios to selected variations, with no experimental significance interpretation. These spreads cannot be attached to the integrated results. The `asym_bin_check` comparison at 4.5/3.5 GeV (+0.00480 rad for dijets) is another single configuration.
 
-Key Pythia 8 + FastJet checks:
-- **Jet radius sweep (`EIC90_S3_FULL_indep`):** `R=0.2` (`n=11.4k`): `+0.0114±0.0030 (+3.41%)`; `R=0.4` (`24.0k`): `+0.0062±0.0021 (+1.82%)`; `R=0.6` (`34.5k`): `+0.0073±0.0017 (+2.19%)`; `R=0.8` (`38.4k`): `+0.0081±0.0016 (+2.50%)`; `R=1.0` (`39.4k`): `+0.0073±0.0016 (+2.29%)`. Symmetric `pT1,pT2 > 0.7 P_T` (`R=0.4`, `6.2k`): `+0.0150±0.0041 (+4.61%)`.
-- **Fiducial recoil $\Delta\eta$ sweep vs input `q_T_rms` (`1.5723 → 1.6120, +2.53%`):** `l_T` RMS gives `1.969→2.016 (+2.41%)` at `Δη=1`, `1.645→1.685 (+2.45%)` at `Δη=2`, **`1.613→1.656 (+2.70%)` at `Δη=3`**, **`1.611→1.653 (+2.63%)` at `Δη=4`**, and `1.611→1.656 (+2.75%)` with detector cuts (`pT_h>0.15 GeV, η_h>0.2`).
-- **Charged-only vs all visible dihadrons (`2609` cut):** `EIC90_S3`: `+0.0058±0.0019 (+1.55%)` all vs `+0.0060±0.0027 (+1.58%)` charged-only.
-- **Pre-hadronization multiplicity (`mean_n_part_pre_had`) & `fsr_rad_frac`:** `EIC90_S3` (`5.71, 86.2%`, `<N_final>=15.01`), `EIC90_qqbar_dipole` (`4.30, 92.5%`, `<N_final>=12.71`), `EIC140_PT4` (`6.30, 93.2%`, `<N_final>=17.53`), `LHeC1300_PT4` (`10.52, 99.9%`, `<N_final>=33.45`).
-- **Other energies (FULL `indep_comp`):** `EIC90_lowPT3` ($P_\perp=3, Q^2=2$): `J0.4=+0.0079±0.0028 (+2.1%)`, `J0.8=+0.0089±0.0021 (+2.4%)`, `HH=+0.0068±0.0027 (+1.7%)`, `Fid3=+0.0167±0.0025 (+4.5%, lT:+3.7%)`. `EIC140_PT4`: `J0.4=+0.0044±0.0027 (+1.2%)`, `J0.8=+0.0056±0.0020 (+1.6%)`, `HH=+0.0076±0.0026 (+2.1%)`, `Fid3=+0.0101±0.0025 (+2.6%, lT:+2.8%)`. `LHeC1300_PT4` (input `q_T_rms`: `+3.51%`): `J0.4=+0.0132±0.0039 (+3.1%)`, `J0.8=+0.0075±0.0023 (+1.8%)`, `HH=+0.0099±0.0034 (+2.3%)`, `Fid3=+0.0114±0.0031 (+2.5%, lT:+2.0%)` (`LHeC1300_noISR`: `Fid3=+0.0209±0.0034, +5.1%, lT:+5.7%`).
+### 3.3 Integrating over pair imbalance at fixed vector $P$
 
----
+The new calculation in `integrate_imbalance.py` fixes the vector half-difference magnitude, as in the event generator. For $\theta=\angle(\mathbf P,\mathbf q)$ take
 
-## 6. Weakest Steps and Explicit Limitations
+$$
+\mathbf k_1=\mathbf P+\mathbf q/2,\quad
+\mathbf k_2=-\mathbf P+\mathbf q/2,\quad
+p_{1,2}^2=P^2+q^2/4\pm Pq\cos\theta .
+$$
 
-1. **Analytic `fiducial_deta3` at $P_\perp=4\text{ GeV}$ is NP-dominated under kernel clamping:** Per `2609.02280` Supp. lines 603–606, `clamp_kernel=True` zeroes out $S_{\rm pert}$ for $\mu\ge 0.93\text{ GeV}$ at $Q^2=4, P_\perp=4, \Delta\eta=3$, so our `fiducial_deta3` benchmark table reflects $S_{\rm NP}$ rather than perturbative Sudakov resummation (which activates at $P_\perp\ge 8\text{–}12\text{ GeV}$; see §4.2). The independent Pythia 8+FastJet `Fid3` study avoids this truncation entirely and independently confirms `Fid3`'s superior recovery of input `q_T` broadening.
-2. **No full non-back-to-back inelastic quadrupole / target-remnant hadronization:** Both frameworks operate in the back-to-back TMD regime ($q_\perp \le 0.85 P_\perp$ in Pythia 8) and omit emitted target-side gluons, explicit beam remnants, and nuclear breakup / cold-nuclear-matter energy loss. Our `indep_comp` vs `qqbar_dipole` check bounds string-topology sensitivity (`J0.4`: `+0.0062` vs `+0.0062`; `HH`: `+0.0076` vs `-0.0006`; `Fid3`: `+0.0098` vs `+0.0082`), while `mean_n_part_pre_had` shows `indep_comp`'s $W$-growing companion shower (`5.71 → 10.52`) contributes extra radiation at high $W$.
-3. **Large dipole-model spread in $Q_{sp}^2$ (and $\Delta\sigma_{\rm RMS}$ at $x_g \sim 0.01$):** `ciBK` and `kc-rcBK` differ in $Q_{sp}^2$ by $2.6\text{–}3.0\times$ at `EIC_90`, $2.26\text{–}3.15\times$ at `HERA/LHeC`, and $1.78\times$ at `FCC-eh`. Post-evolution scaling $S_A = S_p^{c_{\rm nuc}}$ on `ciBK` omits nonlinear $e\mathrm{Au}$ evolution suppression of $Q_{sA}^2/Q_{sp}^2$ (captured in our `kc-rcBK` cross-check and `2308.00022` calibration).
-4. **No full EIC detector simulation or luminosity/statistical projection** (nor photon-quark/QCD-Compton $2\to 2$ backgrounds, nor NLO $\alpha_s^2$/power-correction $Q_s^2/P_\perp^2, q_\perp^2/P_\perp^2$ terms beyond $\mu_R$ and $x_f$ variation).
+The transverse change of variables has unit Jacobian. Integrating over the common azimuth and conditioning on $P=|\mathbf P|$ leaves $q\,dq\,d\theta$. The angular deviation follows from the cross and dot products,
 
----
+$$
+a(q,\theta)=\operatorname{atan2}\big(Pq|\sin\theta|,P^2-q^2/4\big).
+$$
 
-## 7. Files and Reproduction
+For cuts $L\le p_1,p_2\le U$, at a given $q$ one needs
+$Pq|\cos\theta|\le\min\{U^2-P^2-q^2/4,\ P^2+q^2/4-L^2\}$.
+This restricts the angle at large $q$ even if the input $q$ distribution is isotropic. Let $M_j(a)=\mathbb{E}[(a+\epsilon)^j\,\mathbf{1}_{|a+\epsilon|\le w}]$, where $\epsilon$ is the 0.04 rad Gaussian for dijets and zero for the other channels. For each target we compute
 
-All deliverables reside in `submission/PC-013799/`:
-- `run_all.sh` — runs all three stages offline on 1 CPU core (`OMP/OPENBLAS/MKL_NUM_THREADS=1`, uses `PYTHONUSERBASE="$ROOT_DIR/.local"` for `pythia8mc 8.319.0` and `fastjet 3.5.2.0`; total runtime ~12 min: 8.5s + 261s + 452s).
-- `model_ciBK_best.pt` (80 KB) + `nn_model.py` — CCNU PINN `ciBK` dipole checkpoint and architecture (`CCNU-CGC-py/CGC-Py-DIS-LO`, `arXiv:2609.03434`, `2603.08008`, `2607.27603`).
-- `cgc_core.py` — dipole models (`ciBK`, `MV`, `kc-rcBK`), `log r`-interpolated $Q_s^2$, WW TMDs, Woods-Saxon Au geometry, Ogata $J_0/J_2$ transforms, exact NLO coefficient functions (incl. $f_{B,1}^T, f_{B,2}^T$ on $\mathrm{d}N^{(2)}$), Sudakov builders, $\Delta\phi$ mapping, and peak-normalized width extractors.
-- `validate_and_calibrate.py` → `validation_results.json`.
-- `scan_eic_windows.py` → `scan_results.json`, `dijet_scan.csv`, `dihadron_scan.csv`, `fiducial_scan.csv`.
-- `pythia_fastjet_study.py` → `pythia_fastjet_results.json`.
+$$
+I_{j,T}=\int_{0.02\,{\rm GeV}}^{0.85P} q\,dq
+\int_0^{2\pi}d\theta\,
+\mathbf{1}_{L\le p_1,p_2\le U}\,F_T(q,\theta)M_j(a),
+\qquad \sigma_T=\sqrt{I_{2,T}/I_{0,T}}.
+$$
 
-Reproduce from repository root:
-```bash
-bash submission/PC-013799/run_all.sh
-```
+Thus the **unnormalized** spectra contribute according to their yields before forming the two widths. An average of widths or a uniform average of normalized angular curves would change the weighting.
+
+| Finite cuts at $P=4$ GeV, $L=3$, $U=5$ GeV | $\sigma_p$ (rad) | $\sigma_{\rm Au}$ (rad) | $\Delta\sigma$ (rad) | $B$ |
+|---|---:|---:|---:|---:|
+| Dijet $R=0.4$ | 0.32880 | 0.33339 | +0.00460 | 1.40% |
+| Dijet $R=0.8$ | 0.34398 | 0.34780 | +0.00383 | 1.11% |
+| Fixed-fragmentation dihadron | 0.31069 | 0.31607 | +0.00538 | 1.73% |
+| Fiducial proxy, $\Delta\eta=3$ | 0.25299 | 0.26271 | +0.00972 | 3.84% |
+
+Differences and percentages use unrounded widths. These are **parton** cuts. For example, when $q\le3.4$ GeV the triangle inequality puts both magnitudes in $[2.3,5.7]$ GeV, so the wide interval below accepts all input orientations. The fixed-fragmentation channel retains the same partonic cuts and the same $\zeta_i$ as the slice.
+
+| Selection at the benchmark | $q_{\max}$ (GeV) | Dijet $R=0.4$ shift (rad) | Dihadron model shift (rad) |
+|---|---:|---:|---:|
+| Equal 4/4 GeV slice **with** the generator $q$ interval | 3.4 | +0.00727 | +0.00742 |
+| Both in [3.5, 4.5] GeV | 3.4 | +0.00533 | +0.00544 |
+| Both in [3, 5] GeV | 3.4 | +0.00460 | +0.00538 |
+| Both in [2, 6] GeV | 3.4 | +0.00385 | +0.00492 |
+| Both in [3, 5] GeV, tighter recoil cut | 2.4 | +0.00303 | +0.00304 |
+
+The first row retains the old nominal scale and uses $da=dq/[P\sqrt{1-q^2/(4P^2)}]$. Restricting $q$ alone leaves a larger slice shift than the integral. Allowing the recoil to point partly along $\mathbf P$ lets it change the momentum magnitudes while generating little angular deflection. The phase-space weight and the definition of the hard scale also change. See `equal_slice_with_q_cut` and `selections` in `imbalance_results.json`.
+
+### 3.4 Model dependence and EIC coverage
+
+The following are **recomputed shifts**, in radians, with the [3,5] GeV cuts. Shared settings are varied identically for both targets. Target alternatives change the nuclear prescription or the pair of dipole inputs.
+
+| Source of variation | Dijet $R=0.4$ | Fixed-fragmentation dihadron |
+|---|---:|---:|
+| Nominal | +0.00460 | +0.00538 |
+| Shared scale factor 0.5, 2 | +0.00344, +0.00545 | +0.00411, +0.00611 |
+| $g_2=0.42$, 1.26 | +0.00501, +0.00422 | +0.00592, +0.00490 |
+| Jet $g_\Lambda=0$, 0.25 GeV$^2$ | +0.00550, +0.00329 | — |
+| Angular resolution 0, 0.08 rad | +0.00463, +0.00449 | — |
+| $\langle j_T^2\rangle=0.10$, 0.30 GeV$^2$ | — | +0.00627, +0.00420 |
+| Nuclear exponent $c=2.50$, 5.82 | +0.00414, +0.01233 | +0.00486, +0.01430 |
+| Woods–Saxon minimum bias, $b_{\rm imp}\le3$ fm | +0.00552, +0.00714 | +0.00645, +0.00833 |
+| Separate proton and nuclear kc-rcBK evolution | +0.01048 | +0.01178 |
+
+The scale change replaces $\alpha_s(\mu)$ by $\alpha_s(c_{\rm scale}\mu)$ in the integral and varies the hard renormalization scale with its explicit logarithm. These variations (`imbalance_results.json` → `variations`) are neither a probability distribution nor a total theory error. The alternate evolution starts at $x_0=0.025$ with initial parameters $Q_{s0}^2=0.10$ and 0.267 GeV$^2$ and evolves the targets separately. Its shift differs from the nominal one by an amount comparable to the nominal signal itself. Changing $c$ to $197^{1/3}\simeq5.82$ is a stress test. In the Woods–Saxon option, $R_{\rm Au}=6.38$ fm, diffuseness 0.535 fm and weights proportional to $b_{\rm imp}T_A(b_{\rm imp})\,db_{\rm imp}$ give mean exponents of about 2.670 and 3.649. The WW inputs are averaged over this geometry before calculating the widths. The resulting minimum bias differs from using a single mean exponent.
+
+The **fiducial analytic proxy is particularly sensitive to modeling**. Following the clamping prescription of [Lin and Zhou, Supplemental Material](https://arxiv.org/pdf/2609.02280), it sets negative perturbative integrands to zero. At $P=4$ GeV and $Q^2=4$ GeV$^2$, $c_{\rm fid}(3)=-1.7254$ and $S_{\rm pert}$ at $b=(0.5,1,2,5)$ GeV$^{-1}$ is approximately $(1,1,1,0.983)$. The perturbative suppression is weak. Varying the common scale thus misses much of the sensitivity to nonperturbative smearing. For the unclamped variant the minimum sampled density with the [3,5] GeV cuts is $-0.0188$ times the unpolarized peak. We withhold its width.
+
+The grid in `imbalance_scan.csv` uses $[0.75P,1.25P]$, $q\in[0.02\,{\rm GeV},0.85P]$, $y=0.85$, $Q^2\in\{1,2,4,10,25\}$ GeV$^2$, $P\in\{2.5,3,4,5,6,8,12\}$ GeV and $x_g\le0.025$. The original 181 points per channel include 46 at 45, 63 or 90 GeV. Across those 46 the largest $R=0.4$ and dihadron model shifts are +0.00831 and +0.00801 rad at 90 GeV, $Q^2=1$ GeV$^2$, $P=2.5$ GeV. Perturbative control is questionable at these low scales. The remaining energies are 140, 318, 1300 and 3500 GeV.
+
+As a check at **89 GeV**, the $Q^2=4$, $P=4$ setting gives $x_g=0.01010$ and integrated shifts of +0.00458 (dijet) and +0.00536 rad (dihadron model). To stay below $10^{-2}$ in the leading-power estimate one can use $Q^2=2$ GeV$^2$, $P=3$ GeV, for which $x_g=0.00564$ and the shifts are +0.00702 and +0.00741 rad (`energy_check`). These are possible points for testing the model. The computed $x_g$ neglects terms of order $q^2/(ys)$, which matter near an $x_g$ threshold. At the 90 GeV benchmark the accepted dijet $\langle q^2\rangle_{\rm Au}/P^2=0.172$ and the input reaches $q/P=0.85$. The cutoff check above illustrates the uncertainty from using a leading-power description so far from the correlation limit.
+
+## 4. Reconstructed final states
+
+### 4.1 Event generation and matched selections
+
+In `pythia_fastjet_study.py`, $\mathbf k_{1,2}$ are generated by the vector construction in §3.3 with **no equality constraint on their magnitudes**. The azimuth of $\mathbf q$ relative to $\mathbf P$ is uniform. The sampler uses $q\,dq$ times the unpolarized WW transform on $[0.02\,{\rm GeV},0.85P]$, with a 200-point cumulative distribution. The sole recoil input before final-state evolution is either the bare distribution or one modified by a WW Sudakov factor. The latter uses $A=N_c$, $B_s=D-C_F\ln(z_1z_2)$, a nonnegative integrated perturbative exponent and the $g_2$ term, without the analytic jet-cone and fragmentation smearing. We label it “WW” below. It includes a wide-angle soft term and nonperturbative recoil. Pythia's own initial-state shower is off.
+
+The input is an idealized $q\bar q$ pair of flavor $u,d,s$ with weights $4:1:1$ in the photon–target center-of-mass frame, positive axis along the photon. The nominal color treatment pairs each outgoing parton with an opposite-color companion of mass 0.3 GeV, $p_z=-0.001$ GeV and zero transverse momentum to form two strings. [Pythia 8.319](https://arxiv.org/abs/2203.11601) applies time-like showers starting at $P$ and Lund fragmentation with `StringPT:sigma = 0.335` GeV. [FastJet 3.5.2](https://arxiv.org/abs/1111.6097) clusters the final visible particles. The following cuts are identical for gold and proton.
+
+- **Dijets.** Take the two highest-$p_T$ anti-$k_T$ jets with $\eta_J>0.2$. Require $p_{T,1}>0.65P$ and $p_{T,2}>0.45P$, i.e. 2.6 and 1.8 GeV at the benchmark. Use $R=0.4$ unless indicated.
+- **Leading hadrons.** Select the two highest-$p_T$ final visible hadrons (`isHadron()`) with $\eta>0.5$, requiring $p_{T,1}>0.45P$ and $p_{T,2}>0.25P$. These are 1.8 and 1.0 GeV. The original `dihadron_scaled` selection admitted all visible particles, including photons. We retain it as a separate proxy. Its candidate list also has a 1 GeV floor, relevant below $P=4$ GeV.
+- **Fiducial recoil angle.** Require a leading $R=0.4$ jet with $\eta_J>0.2$, $p_{T,J}>0.65P$. Sum the transverse momenta of all visible final particles with $p_T>10^{-4}$ GeV and $|\eta_i-\eta_J|\le1.5$ to form $\boldsymbol\ell$. The tagged jet is included in the sense that its particles are subject to the same interval cut. Set $\mathbf r=\boldsymbol\ell-\mathbf p_{T,J}$, require $|\mathbf r|>0.30P$ and measure $\Delta\phi(\mathbf p_{T,J},\mathbf r)$. This observable has no second-jet requirement.
+
+### 4.2 Widths and simulation statistics
+
+For 40,000 generated events per target (`EIC90_S3_FULL_indep`), the table gives accepted counts inside the angular window, widths in radians and **paired Monte Carlo standard errors only**. The same events can enter several rows. The nominal seed is 230 for both targets, with 100000 added for Pythia.
+
+| Observable | $n_p$ / $n_{\rm Au}$ | $\sigma_p$ | $\sigma_{\rm Au}$ | $\Delta\sigma\ \pm$ MC error | $B$ |
+|---|---:|---:|---:|---:|---:|
+| Reconstructed $R=0.4$ dijets | 24,022 / 23,637 | 0.33917 | 0.34533 | +0.00617 ± 0.00176 | 1.82% |
+| Leading visible hadrons | 18,377 / 18,477 | 0.35764 | 0.36361 | +0.00597 ± 0.00225 | 1.67% |
+| Original all-visible leading pair | 24,823 / 24,754 | 0.35053 | 0.35809 | +0.00755 ± 0.00186 | 2.16% |
+| Jet against fiducial remainder | 30,574 / 30,322 | 0.35248 | 0.36226 | +0.00978 ± 0.00131 | 2.78% |
+
+For the distinct momentum observable $\sqrt{\langle|\boldsymbol\ell|^2\rangle}$ the change is $1.613\to1.656$ GeV (+2.70%) among tagged events, before the remainder and angular cuts. The input $\sqrt{\langle q^2\rangle}$ goes from 1.572 to 1.612 GeV (+2.53%) over all generated events. Similar percentages on different selections cannot establish perfect recovery. The fiducial and dijet angular estimates also differ in acceptance. Their difference alone does not isolate a radiation mechanism.
+
+The original statistical errors combined separate single-target errors in quadrature. The two targets share recoil quantiles, azimuths, flavors and starting seeds. Their subsequent shower histories can diverge. In the revision we retain the original estimate as `stat_err_quadrature` for comparison (+0.00617 ± 0.00210 rad for dijets) and calculate `stat_err` for the difference by generated event index. Let $m_{iT}$ count accepted pairs in event $i$, $s_{iT}$ sum their $a^2$, and $\bar m_T=N^{-1}\sum_i m_{iT}$. For each target the first-order influence of an event on the RMS is
+
+$$
+u_{iT}=\frac{s_{iT}-\sigma_T^2m_{iT}}{2\sigma_T\bar m_T},
+\qquad
+{\rm SE}(\Delta\sigma)=\frac{\operatorname{sd}_i(u_{i{\rm Au}}-u_{ip})}{\sqrt N}.
+$$
+
+Rejected events have $m=s=0$. This accounts for common input draws and for multiple associated particles in the ancillary per-trigger samples. Errors on the pre-shower **difference** can be very small because the draws are highly correlated. No such pairing is assumed for experimental data. Neither these errors nor the event counts quantify EIC reach.
+
+### 4.3 What changes the width difference?
+
+The first two rows below use the input partons with only the common recoil and angle ranges. The last two use the jet cuts of §4.1. The first three samples contain 30,000 generated events per target and the last has 40,000. Labels S0–S3 refer to `pythia_fastjet_results.json`.
+
+| Objects and physics included | $\sigma_p$ | $\sigma_{\rm Au}$ | $\Delta\sigma\ \pm$ MC error (rad) |
+|---|---:|---:|---:|
+| S0, bare WW partons | 0.15166 | 0.17084 | +0.01917 ± 0.00015 |
+| S1, partons with WW Sudakov | 0.27927 | 0.28635 | +0.00708 ± 0.00003 |
+| S2, $R=0.4$ jets after time-like showers | 0.30987 | 0.31572 | +0.00585 ± 0.00124 |
+| S3, $R=0.4$ jets after showers and Lund fragmentation | 0.33917 | 0.34533 | +0.00617 ± 0.00176 |
+
+The WW Sudakov input broadens both distributions and reduces the *difference* before either jet reconstruction or fragmentation. This is the largest change in the sequence. Subsequent steps change the objects and acceptance as well as the dynamics. The S2 and S3 shifts are close on the scale of their errors. These runs do not separate a unique initial-shower contribution or show that fragmentation effects cancel.
+
+The next table varies the event model relative to S3. Each alternative uses 30,000 generated events per target. Entries are Au-minus-proton angular RMS differences in radians with simulation errors. The hadron column always requires visible hadrons.
+
+| Alternative | $R=0.4$ dijet | Leading hadrons | Fiducial angle |
+|---|---:|---:|---:|
+| Omit WW Sudakov, retain showers and Lund | +0.01330 ± 0.00185 | +0.01091 ± 0.00244 | +0.02516 ± 0.00141 |
+| Connect $q\bar q$ by a single string | +0.00620 ± 0.00415 | +0.00223 ± 0.00388 | +0.00824 ± 0.00310 |
+| $c=5.82$ stress test | +0.01648 ± 0.00204 | +0.01572 ± 0.00262 | +0.02531 ± 0.00154 |
+| Separate kc-rcBK evolution | +0.00659 ± 0.00207 | +0.00474 ± 0.00266 | +0.01424 ± 0.00160 |
+| Woods–Saxon, $b_{\rm imp}\le3$ fm | +0.00834 ± 0.00201 | +0.00647 ± 0.00260 | +0.01554 ± 0.00151 |
+
+For the single string, the original all-visible pair gives $-0.00064\pm0.00329$ rad. Both pair estimates in that model are compatible with zero within simulation statistics. With the central geometry, the fiducial width changes from 0.35403 to 0.36957 rad (4.39%). This is an ideal impact-parameter restriction on the nuclear model. A centrality tag in data would require a response model and checks of selection bias.
+
+The cuts themselves matter. In the S3 sample, requiring *both* jets to exceed $0.70P$ gives $+0.01496\pm0.00380$ rad. Increasing the radius to 0.8 with the original thresholds gives $+0.00815\pm0.00119$ rad. For the fiducial angle the shifts at $\Delta\eta=1$ and 4 are $+0.00873\pm0.00158$ and $+0.00998\pm0.00130$ rad. Requiring $p_{T,i}\ge0.15$ GeV and $\eta_i>0.2$ in the width-3 sum gives $+0.01041\pm0.00133$ rad. These overlapping selections do not provide independent determinations.
+
+A separate jet-smearing test (`EIC90_det_smear`) uses 0.03 rad Gaussian azimuthal resolution and relative transverse-momentum resolution $0.50/\sqrt{E_J/{\rm GeV}}\oplus0.03$ on preselected jets. It gives $+0.00227\pm0.00213$ rad for dijets and $+0.00849\pm0.00160$ rad for the fiducial angle. The recoil sum itself remains unsmeared. This test has limited statistical precision and omits particle response and acceptance losses.
+
+At the **lower hard scale** $P=3$ GeV and $Q^2=2$ GeV$^2$ with the same $y$ and energy ($x_g=0.00552$), `EIC90_lowPT3` gives $+0.00790\pm0.00254$ rad for dijets, $+0.00692\pm0.00273$ rad for leading hadrons and $+0.01673\pm0.00184$ rad for the fiducial angle. This 30,000-event-per-target example also lowers all scaled momentum thresholds. Both the perturbative uncertainty and the challenge of reconstructing low-energy jets limit its interpretation.
+
+## 5. Numerical checks and comparisons
+
+### 5.1 Finite-cut analytic projection
+
+The standard integration uses Gauss–Legendre quadrature. For $[L,U]=[(1-h)P,(1+h)P]$ the cut begins to restrict the angle at $q=2hP$. We split the integral there and use $q-2hP\propto u^2$ in the upper panel to resolve the endpoint. The direct Hankel transform integrates in $b$ out to the WW interpolation cutoff of 80 GeV$^{-1}$, with panels at the Sudakov knots. The table gives shifts in radians for [3,5] GeV. Extra digits show numerical changes only.
+
+| Calculation | Dijet $R=0.4$ | Fixed-fragmentation dihadron |
+|---|---:|---:|
+| 32 $q$ nodes per panel, 20 azimuth, 4 radial per panel | +0.00459669 | +0.00538228 |
+| 64, 40, 6 (standard) | +0.00459669 | +0.00538228 |
+| 128, 80, 10 | +0.00459669 | +0.00538228 |
+| 128, 80, 10 with WW and Sudakov tables doubled to 1000 and 440 | +0.00459406 | +0.00537949 |
+| Original Ogata transform, $N=600$, step 0.015, 150 $q$ table points | +0.00459399 | +0.00537703 |
+| Ogata, $N=900$, step 0.010, 300 points | +0.00459540 | +0.00537909 |
+
+The changes from the transform and interpolation tables exceed those from refining the angular and radial quadrature alone. Rebuilding both targets with $c=1$ gives zero difference in all four channels (`imbalance_results.json` → `convergence`).
+
+**Independent projection check.** `cartesian_check.py` uses the original 150-point spectrum, places $\mathbf P$ along the horizontal axis, intersects the annulus in $(q_x,q_y)$ with the two momentum cuts, and subtracts the two azimuths directly. It integrates the Gaussian numerically. At order 192 it gives +0.00459393 and +0.00537704 rad. The absolute differences from the polar calculation with that same spectrum are $6.41\times10^{-8}$ and $1.44\times10^{-8}$ rad (`cartesian_results.json`). This checks the measure, cuts and angular smearing. The two projections share the underlying spectrum.
+
+**Positivity.** At each quadrature $q$ we check both endpoints of the accepted $\cos(2\theta)$ range, since the density is linear in that variable. Of 724 finite-cut grid rows, 721 give width differences. In 46 of those, the $R=0.8$ density is negative at some orientations *outside* the cuts. Three fiducial rows have negative density *within* the cuts. We leave their shifts blank. They occur at $(\sqrt{s},Q^2,P)=(90,25,6),(140,10,8),(140,25,8)$ in GeV units. With the doubled tables and fine quadrature the lowest density relative to the unpolarized peak remains $-6.03\times10^{-4}$, $-8.37\times10^{-5}$ and $-5.27\times10^{-4}$ respectively (`positivity_check`). This test samples the radial range. It gives no guarantee between nodes. The legacy slice procedure clips negative values to zero and holds the lowest tabulated spectrum value below 0.02 GeV. We keep those outputs for comparison only.
+
+### 5.2 Checks against other calculations
+
+In `validation_results.json`, a separate evolution with identical target inputs gives a nuclear ratio of unity at each of seven recoil points at both leading order and with the NLO ingredients. The computed $c_{\rm fid}$ values for interval widths 1, 2 and 3 are 1.274, $-0.431$ and $-1.725$. These checks exercise normalization and the recoil kernel.
+
+The comparison to [Caucal et al., Figs. 2–3](https://arxiv.org/pdf/2308.00022#page=4) uses a separate evolution at $x_B=0.00055$, $A^{1/3}=6$. At $q=1$ GeV the nuclear zeroth harmonic is $7.64\times10^{-9}$ in the figure convention, versus roughly $6.9\times10^{-9}$ read from the figure. The second harmonic ratio at $q=1.5,2.5$ GeV is 0.96% and 2.32%, versus about 0.5% and 1.2%. The harmonic differs appreciably.
+
+For the $20\times250$ GeV comparison with [Duan et al., Fig. 8](https://arxiv.org/pdf/2609.03434), `cal_2609_Ep250` uses $Q^2=5.5$ GeV$^2$, $y=0.70$, $P=3.6$ GeV and $c=2.57$. The leading visible trigger above 2 GeV is paired with all visible associates in [1,2] GeV, with $\eta>0.5$. We get $0.3980\to0.4048$ rad or $+0.00681\pm0.00311$ rad, well below the published shift of +0.033 rad. The code label `2609` refers to the momentum thresholds only. Their figure averages over $4<Q^2<8$ GeV$^2$ and $0.6<y<0.8$ with $0.1<z_h<0.5$. Our fixed-point comparison applies no $z_h$ cut. The particle selection and radiation model also differ. The ancillary analytic `cal_2609_03434` uses fixed unequal parton magnitudes. Neither comparison calibrates a nuclear uncertainty for the benchmark.
+
+### 5.3 Event inputs and precision
+
+`verify_event_inputs.py` integrates the actual input sampler. Linear interpolation of the inverse cumulative distribution makes $q$ uniform within each tabulation interval with probability equal to its CDF increment. Integrating over these intervals and uniform orientation, with no cut on the individual parton momenta, gives shifts of +0.019287 rad (S0) and +0.007034 rad (S1). The corresponding samples give +0.019174 and +0.007079 rad. Replaying the draws with a dot-product angle and deleting one matched event at a time gives jackknife errors 0.00014739 and 0.00003119 rad, compared with the linearized 0.00014735 and 0.00003119 rad. This check isolates the sampling of imbalance before showering. Section 3.3 uses different recoil kernels and parton cuts.
+
+In S3 all 40,000 events per target completed. Among the first 200 events for each target, the maximum norm of the transverse momentum mismatch, summing *all* final particles before visibility cuts relative to the input system, was below $1.3\times10^{-12}$ GeV. This checks the injected parton systems only.
+
+The statistics check in `pythia_fastjet_results.json` → `convergence` repeats the same two S3 selections at another seed (700), with only the relevant radius and interval evaluated. The rows reuse that seed and should not be combined as independent measurements. The 60,000-event shifts are consistent with the separate 40,000-event results in §4.2.
+
+| Generated per target | Dijet $R=0.4$ shift (rad) | Fiducial angle shift (rad) |
+|---:|---:|---:|
+| 5,000 | +0.00985 ± 0.00486 | +0.00905 ± 0.00380 |
+| 15,000 | +0.00689 ± 0.00291 | +0.00950 ± 0.00218 |
+| 30,000 | +0.00932 ± 0.00204 | +0.00960 ± 0.00153 |
+| 60,000 | +0.00623 ± 0.00146 | +0.00954 ± 0.00109 |
+
+## 6. What can be concluded about an EIC window?
+
+The matched simulations resolve a positive difference within their nominal settings. The fiducial angle and tighter dijet selections merit comparison with the usual two-jet selection. Even at fixed energy the shift varies with the recoil cut, choice of objects and nuclear model. A change in the absolute width, the peak height or the number of pairs per trigger need not track the Au-minus-proton RMS difference. The low-$P$ region can yield larger shifts while bringing the perturbative and nonperturbative scales closer together.
+
+There are three main limitations.
+
+1. **Hard scattering and nuclear input.** The calculation is conditional on a single $P,z,y,Q^2$ at each point. It uses the back-to-back approximation with a Gaussian WW construction and neglects full non-back-to-back quadrupole dynamics, power corrections in $q^2/P^2$ and $Q_s^2/P^2$, other hard channels such as photon–quark scattering and higher orders. The nominal dipole prescription evolves the proton first. The alternate evolution and geometry are sensitivity tests.
+2. **Radiation and fragmentation.** The analytic kernels and the WW input followed by a time-like shower are two modeling choices. The two give no statistical estimate of theory uncertainty. A fixed pair of fragmentation fractions cannot represent the full leading-hadron selection. The event generator here starts from the outgoing pair and model color partners. Target remnants, nuclear breakup and cold-nuclear-matter energy loss could change both jet and recoil observables.
+3. **Distinguishability.** The event counts in §4 were chosen for numerical sampling. Establishing a measurable window requires matched rates and luminosities, background and detector response, control of angular and momentum migrations, an experimentally realizable centrality estimator and correlated uncertainties for the two targets. Those ingredients are outside this calculation. A positive simulated difference alone neither selects nor rules out an experimental window.
+
+## 7. Reproduction
+
+The [README](README.md) gives the pinned checkpoint, dependencies and commands. Run `bash run_all.sh` from this folder to regenerate the calculations and `result.json`. The optional `python3 verify_event_inputs.py` performs the input replay in §5.3. To check the supplied data without generating events, run `python3 verify_results.py`. It checks the checkpoint digest, the match between slice and integrated grid coordinates, the withheld entries, the width arithmetic, convergence and equal-target checks, the event summaries and agreement with `result.json`.

@@ -1,20 +1,20 @@
 """Exclusive Pythia 8.319 + FastJet 3.5.2 (anti-k_T) hadron- and jet-level study for PC-013799.
 
-Samples back-to-back q qbar pairs from our real CCNU PINN ciBK dipole (and kc-rcBK cross-check)
+Samples back-to-back q qbar pairs from the CCNU PINN ciBK dipole (and kc-rcBK cross-check)
 coupled to the initial-state WW gluon Sudakov factor ONLY (NO final-state jet-cone or TMD-FF
-Sudakov double counting — all final-state radiation and Lund string hadronization are generated
-exclusively by Pythia 8.319).
+Sudakov terms). Final-state radiation and Lund string hadronization are generated
+by Pythia 8.319. The WW reweighting is an input model, not a Pythia ISR shower.
 
 Measures on the SAME event sample:
   1. Reconstructed anti-k_T hadron dijets (R = 0.4, 0.8; plus R = 0.2..1.0 sweep).
-  2. Leading dihadron pairs (charged+neutral & charged-only; CGC-py arXiv:2609.03434 cuts & scaled cuts).
-  3. Real hadron-level fiducial hadronic recoil (arXiv:2609.02280): vector sum l = sum p_hT inside
+  2. Leading visible pairs and leading visible hadrons. The 2609 tag denotes pT cuts only.
+  3. Visible final-state fiducial recoil inspired by (arXiv:2609.02280): vector sum l = sum p_hT inside
      |eta_h - eta_J1| <= Delta_eta / 2 around a tagged anti-k_T R=0.4 jet (Delta_eta = 1, 2, 3, 4),
      measuring BOTH RMS(l_T) and sigma_RMS(Delta_phi(p_J1, l - p_J1)).
 
-Uses paired RNG streams for e+p and e+Au to minimize statistical variance on Delta_sigma.
+Pairs e+p and e+Au by generated event index. Propagates the common draws in the errors.
 Follows CGC-py (arXiv:2609.03434 Sec. 3.2) independent companion string setup as central model,
-and bounds color-flow uncertainty against a color-connected q-qbar dipole string.
+and tests sensitivity to a color-connected q-qbar dipole string.
 """
 from __future__ import annotations
 
@@ -114,8 +114,10 @@ def make_pythia(seed: int, hadron_level: bool = True, string_pt_sigma: float = 0
         "Random:setSeed = on",
         f"Random:seed = {seed}",
     ]:
-        py.readString(s)
-    py.init()
+        if not py.readString(s):
+            raise ValueError(f"Pythia rejected {s}")
+    if not py.init():
+        raise RuntimeError("Pythia initialization failed. Check the Pythia data files.")
     return py
 
 
@@ -140,18 +142,14 @@ def _sym_rms_and_gauss(vals_0_pi: np.ndarray, lo: float = 0.7 * math.pi, hi: flo
     # Since folded symmetrically around pi, mean = pi and Var = <dev^2>
     var = float(np.mean(dev * dev))
     sig = math.sqrt(var)
-    # Exact standard error of sqrt(<X^2>): std(X^2) / (2 * sig * sqrt(n))
+    # Delta-method error with individual entries treated as independent.
     se = float(np.std(dev * dev, ddof=1) / (2.0 * max(sig, 1e-12) * math.sqrt(n)))
     # Histogram Gaussian+const fit on [0.7pi, 1.3pi] using mirrored counts
     nb = 24
     edges = np.linspace(0.7 * math.pi, math.pi, nb // 2 + 1)
     h, _ = np.histogram(arr, bins=edges)
     centers_r = 0.5 * (edges[:-1] + edges[1:])
-    centers = np.concatenate([2.0 * math.pi - centers_r[::-1], centers_r])
-    counts = np.concatenate([h[::-1], h]).astype(np.float64)
-    centers_mir = np.concatenate([centers_r, 2.0 * math.pi - centers_r[::-1]])
-    counts_mir = np.concatenate([h, h[::-1]]).astype(np.float64)
-    # Use proper ascending order
+    # Mirrored histogram for the ancillary Gaussian fit.
     xs = 2.0 * math.pi - centers_r[::-1]
     xs = np.concatenate([xs, centers_r])
     ys = np.concatenate([h[::-1], h]).astype(np.float64)
@@ -167,6 +165,45 @@ def _sym_rms_and_gauss(vals_0_pi: np.ndarray, lo: float = 0.7 * math.pi, hi: flo
     except Exception:
         sig_g = float("nan")
     return {"n": n, "sigma_rms": sig, "stat_err": se, "sigma_g": sig_g, "peak_frac": peak_frac}
+
+
+def event_summary(angles, indices, n_events):
+    """RMS with event-level influence values, including zero entries for failures.
+
+    One generated event can give several trigger-associated pairs, or none.
+    For sigma = sqrt(sum_i S_i / sum_i M_i), S_i sums squared deviations
+    and M_i counts entries inside the same angular window, both in event i.
+    """
+    values = np.asarray(angles, dtype=float)
+    out = _sym_rms_and_gauss(values)
+    sig, count = out["sigma_rms"], out["n"]
+    out["stat_err_individual"] = out["stat_err"]
+    if not math.isfinite(sig) or sig <= 0:
+        return out
+    keep = (values >= 0.7*math.pi) & (values <= math.pi)
+    terms = (math.pi-values[keep])**2 - sig**2
+    centered = np.bincount(np.asarray(indices, dtype=int)[keep],
+                           weights=terms, minlength=n_events)
+    influence = centered / (2*sig*(count/n_events))
+    out["stat_err"] = float(np.std(influence, ddof=1)/math.sqrt(n_events))
+    out["_influence"] = influence  # consumed in compare_ep_eA before serialization
+    return out
+
+
+class EventAngles:
+    def __init__(self):
+        self.values = []
+        self.indices = []
+
+    def add(self, i, angle):
+        self.indices.append(i)
+        self.values.append(angle)
+
+    def __len__(self):
+        return len(self.values)
+
+    def summary(self, n_events):
+        return event_summary(self.values, self.indices, n_events)
 
 
 def run_sample(
@@ -215,16 +252,17 @@ def run_sample(
     jdefs = {R: fastjet.JetDefinition(fastjet.antikt_algorithm, R) for R in radii}
 
     dphi_part = np.zeros(n_events)
-    dphi_jets = {R: [] for R in radii}
-    dphi_jets_sym = []  # symmetric tighter cut pT1, pT2 > 0.7 P_T for R=0.4
-    dphi_hh = []
-    dphi_hh_ch = []
-    dphi_hh_scaled = []  # pT1 > 0.45 PT, pT2 > 0.25 PT
+    dphi_jets = {R: EventAngles() for R in radii}
+    dphi_jets_sym = EventAngles()  # symmetric tighter cut pT1, pT2 > 0.7 P_T for R=0.4
+    dphi_hh = EventAngles()
+    dphi_hh_ch = EventAngles()
+    dphi_hh_scaled = EventAngles()  # legacy all-visible leading pair
+    hadron_pair = EventAngles()  # require isHadron() as well as isVisible()
     n_trig_hh = 0
-    dphi_fid = {de: [] for de in deta_list}
+    dphi_fid = {de: EventAngles() for de in deta_list}
     lT_fid = {de: [] for de in deta_list}
     lT_fid_det = []  # de=3.0 with pT_h > 0.15 GeV
-    dphi_fid_det = []
+    dphi_fid_det = EventAngles()
     n_ok = 0
     n_pre_cnt = 0
     n_fsr_rad = 0
@@ -298,6 +336,7 @@ def run_sample(
         h_pxs = []
         h_pys = []
         h_chg = []
+        hadron_candidates = []
         spx = spy = 0.0
         for p in py.event:
             if not p.isFinal():
@@ -318,6 +357,9 @@ def run_sample(
                 h_pxs.append(px)
                 h_pys.append(py_)
                 h_chg.append(p.isCharged())
+                if (hadron_level and eta > hh_eta_min and pt > 0.25*P_T
+                        and p.isHadron()):
+                    hadron_candidates.append((pt, math.atan2(py_, px)))
         n_final_sum += len(pjs)
         if i < 200:
             max_mom_err = max(max_mom_err, math.hypot(spx - init_px, spy - init_py))
@@ -344,20 +386,20 @@ def run_sample(
                 if R == 0.4 and smeared[0][0] > 0.65 * P_T:
                     j1_ref = (smeared[0][0], smeared[0][1], smeared[0][2])
                 if len(smeared) >= 2 and smeared[0][0] > 0.65 * P_T and smeared[1][0] > 0.45 * P_T:
-                    dphi_jets[R].append(_wrap_dphi(smeared[0][1], smeared[1][1]))
+                    dphi_jets[R].add(i, _wrap_dphi(smeared[0][1], smeared[1][1]))
                     if R == 0.4 and smeared[1][0] > 0.70 * P_T:
-                        dphi_jets_sym.append(_wrap_dphi(smeared[0][1], smeared[1][1]))
+                        dphi_jets_sym.add(i, _wrap_dphi(smeared[0][1], smeared[1][1]))
             else:
                 if R == 0.4 and cjets and cjets[0].pt() > 0.65 * P_T:
                     j1_ref = (cjets[0].pt(), cjets[0].phi_std(), cjets[0].eta())
                 if len(cjets) >= 2 and cjets[0].pt() > 0.65 * P_T and cjets[1].pt() > 0.45 * P_T:
-                    dphi_jets[R].append(_wrap_dphi(cjets[0].phi_std(), cjets[1].phi_std()))
+                    dphi_jets[R].add(i, _wrap_dphi(cjets[0].phi_std(), cjets[1].phi_std()))
                     if R == 0.4:
                         pT_j1_sum += cjets[0].pt()
                         pT_j2_sum += cjets[1].pt()
                         n_j_cnt += 1
                         if cjets[1].pt() > 0.70 * P_T:
-                            dphi_jets_sym.append(_wrap_dphi(cjets[0].phi_std(), cjets[1].phi_std()))
+                            dphi_jets_sym.add(i, _wrap_dphi(cjets[0].phi_std(), cjets[1].phi_std()))
 
         # Fiducial hadronic recoil around leading R=0.4 jet (2609.02280)
         if hadron_level and j1_ref is not None and h_pts:
@@ -375,7 +417,7 @@ def run_sample(
                 # Untagger recoil-reconstructed partner momentum: p_rest = l - p_J1
                 rx, ry = lx - j1x, ly - j1y
                 if math.hypot(rx, ry) > 0.3 * P_T:
-                    dphi_fid[de].append(_wrap_dphi(phi_j1, math.atan2(ry, rx)))
+                    dphi_fid[de].add(i, _wrap_dphi(phi_j1, math.atan2(ry, rx)))
             # Detector-threshold check at de=3.0 (pT_h > 0.15 GeV, eta_h > 0.2)
             lx = ly = 0.0
             for pt_h, eta_h, px_h, py_h in zip(h_pts, h_etas, h_pxs, h_pys):
@@ -385,9 +427,16 @@ def run_sample(
             lT_fid_det.append(math.hypot(lx, ly))
             rx, ry = lx - j1x, ly - j1y
             if math.hypot(rx, ry) > 0.3 * P_T:
-                dphi_fid_det.append(_wrap_dphi(phi_j1, math.atan2(ry, rx)))
+                dphi_fid_det.add(i, _wrap_dphi(phi_j1, math.atan2(ry, rx)))
 
-        # Leading dihadrons (current region eta > hh_eta_min)
+        # Leading pair of visible final-state hadrons, with the scaled cuts.
+        if len(hadron_candidates) >= 2:
+            hadron_candidates.sort(key=lambda t: t[0], reverse=True)
+            if hadron_candidates[0][0] > 0.45*P_T:
+                hadron_pair.add(i, _wrap_dphi(hadron_candidates[0][1], hadron_candidates[1][1]))
+
+        # Original selection on all visible particles, including photons.
+        # At P_T=4 the preselection assoc_min=1 coincides with 0.25*P_T.
         if hadron_level and h_pts:
             trig_min, assoc_min, assoc_max = hh_cuts
             cands = [(pt_h, math.atan2(py_h, px_h), ch) for pt_h, eta_h, px_h, py_h, ch in zip(h_pts, h_etas, h_pxs, h_pys, h_chg) if eta_h > hh_eta_min and pt_h >= assoc_min]
@@ -398,23 +447,23 @@ def run_sample(
                     n_trig_hh += 1
                     for pt_a, phi_a, _ in cands[1:]:
                         if assoc_min <= pt_a <= assoc_max:
-                            dphi_hh.append(_wrap_dphi(phi_tr, phi_a))
+                            dphi_hh.add(i, _wrap_dphi(phi_tr, phi_a))
                 # Scaled pT cut (0.45 PT, 0.25 PT) leading pair
                 if pt_tr > 0.45 * P_T and len(cands) >= 2 and cands[1][0] > 0.25 * P_T:
-                    dphi_hh_scaled.append(_wrap_dphi(phi_tr, cands[1][1]))
+                    dphi_hh_scaled.add(i, _wrap_dphi(phi_tr, cands[1][1]))
                 # Charged-only check
                 ccands = [c for c in cands if c[2]]
                 if len(ccands) >= 2 and ccands[0][0] > trig_min:
                     for pt_a, phi_a, _ in ccands[1:]:
                         if assoc_min <= pt_a <= assoc_max:
-                            dphi_hh_ch.append(_wrap_dphi(ccands[0][1], phi_a))
+                            dphi_hh_ch.add(i, _wrap_dphi(ccands[0][1], phi_a))
 
     out = {
         "n_events": n_events,
         "n_ok": n_ok,
         "mean_n_final": n_final_sum / max(n_ok, 1),
         "max_pT_cons_err": max_mom_err,
-        "parton_dphi": _sym_rms_and_gauss(dphi_part),
+        "parton_dphi": event_summary(dphi_part, np.arange(n_events), n_events),
         "q_T_rms": float(math.sqrt(np.mean(q_samp * q_samp))),
         "q_T_median": float(np.median(q_samp)),
     }
@@ -423,22 +472,23 @@ def run_sample(
         out["mean_n_part_pre_had"] = n_part_pre_sum / max(n_pre_cnt, 1)
         out["mean_pT_j1_R04"] = pT_j1_sum / max(n_j_cnt, 1)
         out["mean_pT_j2_R04"] = pT_j2_sum / max(n_j_cnt, 1)
-        out["dijets"] = {str(R): _sym_rms_and_gauss(np.array(dphi_jets[R])) for R in radii}
-        out["dijet_R04_sym"] = _sym_rms_and_gauss(np.array(dphi_jets_sym))
+        out["dijets"] = {str(R): dphi_jets[R].summary(n_events) for R in radii}
+        out["dijet_R04_sym"] = dphi_jets_sym.summary(n_events)
     if hadron_level:
-        out["dihadron_2609cut"] = _sym_rms_and_gauss(np.array(dphi_hh))
+        out["dihadron_2609cut"] = dphi_hh.summary(n_events)
         out["dihadron_2609cut"]["pairs_per_trig"] = len(dphi_hh) / max(n_trig_hh, 1)
-        out["dihadron_2609cut_charged"] = _sym_rms_and_gauss(np.array(dphi_hh_ch))
-        out["dihadron_scaled"] = _sym_rms_and_gauss(np.array(dphi_hh_scaled))
+        out["dihadron_2609cut_charged"] = dphi_hh_ch.summary(n_events)
+        out["dihadron_scaled"] = dphi_hh_scaled.summary(n_events)
+        out["leading_hadrons"] = hadron_pair.summary(n_events)
         out["fiducial"] = {}
         for de in deta_list:
             lt_arr = np.array(lT_fid[de])
-            d_m = _sym_rms_and_gauss(np.array(dphi_fid[de]))
+            d_m = dphi_fid[de].summary(n_events)
             d_m["lT_rms"] = float(math.sqrt(np.mean(lt_arr * lt_arr))) if len(lt_arr) > 0 else float("nan")
             d_m["lT_median"] = float(np.median(lt_arr)) if len(lt_arr) > 0 else float("nan")
             out["fiducial"][str(de)] = d_m
         lt_det = np.array(lT_fid_det)
-        md = _sym_rms_and_gauss(np.array(dphi_fid_det))
+        md = dphi_fid_det.summary(n_events)
         md["lT_rms"] = float(math.sqrt(np.mean(lt_det * lt_det))) if len(lt_det) > 0 else float("nan")
         out["fiducial_det_3p0"] = md
     return out
@@ -448,13 +498,17 @@ def compare_ep_eA(name: str, q_ep, c_ep, q_eA, c_eA, **kwargs) -> dict:
     seed = kwargs.pop("seed", 202601)
     r_p = run_sample(q_ep, c_ep, seed=seed, **kwargs)
     r_A = run_sample(q_eA, c_eA, seed=seed, **kwargs)
-    diff = {"name": name, "ep": r_p, "eA": r_A, "delta": {}}
+    diff = {"name": name, "seed": seed, "parameters": kwargs,
+            "ep": r_p, "eA": r_A, "delta": {}}
 
     def add_d(key, mp, mA):
+        ip = mp.pop("_influence", None)
+        iA = mA.pop("_influence", None)
         if math.isfinite(mp["sigma_rms"]) and math.isfinite(mA["sigma_rms"]):
             diff["delta"][key] = {
                 "d_rms": mA["sigma_rms"] - mp["sigma_rms"],
-                "stat_err": math.hypot(mp["stat_err"], mA["stat_err"]),
+                "stat_err": float(np.std(iA-ip, ddof=1)/math.sqrt(len(ip))),
+                "stat_err_quadrature": math.hypot(mp["stat_err_individual"], mA["stat_err_individual"]),
                 "rel_pct": 100.0 * (mA["sigma_rms"] / mp["sigma_rms"] - 1.0),
                 "d_g": (mA["sigma_g"] - mp["sigma_g"]) if (math.isfinite(mp["sigma_g"]) and math.isfinite(mA["sigma_g"])) else float("nan"),
             }
@@ -471,6 +525,7 @@ def compare_ep_eA(name: str, q_ep, c_ep, q_eA, c_eA, **kwargs) -> dict:
         add_d("dihadron_2609", r_p["dihadron_2609cut"], r_A["dihadron_2609cut"])
         add_d("dihadron_2609_ch", r_p["dihadron_2609cut_charged"], r_A["dihadron_2609cut_charged"])
         add_d("dihadron_scaled", r_p["dihadron_scaled"], r_A["dihadron_scaled"])
+        add_d("leading_hadrons", r_p["leading_hadrons"], r_A["leading_hadrons"])
         for de in r_p["fiducial"]:
             add_d(f"fid_de{de}", r_p["fiducial"][de], r_A["fiducial"][de])
         add_d("fid_det_3.0", r_p["fiducial_det_3p0"], r_A["fiducial_det_3p0"])
@@ -495,9 +550,9 @@ def _fmt(item: dict, key: str) -> str:
     elif key == "dihadron_2609":
         s_p = ep["dihadron_2609cut"]["sigma_rms"]
         s_A = item["eA"]["dihadron_2609cut"]["sigma_rms"]
-    elif key == "dihadron_scaled":
-        s_p = ep["dihadron_scaled"]["sigma_rms"]
-        s_A = item["eA"]["dihadron_scaled"]["sigma_rms"]
+    elif key in ("dihadron_scaled", "leading_hadrons"):
+        s_p = ep[key]["sigma_rms"]
+        s_A = item["eA"][key]["sigma_rms"]
     elif key.startswith("fid_de"):
         dk = key[len("fid_de"):]
         s_p = ep["fiducial"][dk]["sigma_rms"]
@@ -516,7 +571,17 @@ def main():
     c_cen, w_cen, info_cen = woods_saxon_au_profiles(b_min_cut=0.0, b_max_cut=3.0, n_b=20)
     r_bk = np.geomspace(1e-3, 80.0, 110)
 
-    out = {"scenarios": [], "convergence": []}
+    out = {
+        "selection": "Sample q from 0.02 GeV to 0.85 P with random orientation before shower and final cuts. P is the fixed vector half-difference magnitude.",
+        "statistical_errors": "delta.stat_err uses paired event influence values with rejected events and multiple entries. stat_err_quadrature is the legacy independent-entry estimate.",
+        "pair_note": "leading_hadrons requires final visible isHadron(). dihadron_scaled is the original all-visible proxy. 2609 denotes pT thresholds only.",
+        "scenarios": [], "convergence": []
+    }
+    # Persist each scenario during a long run. Publish the final JSON atomically.
+    target = Path(__file__).resolve().with_name("pythia_fastjet_results.json")
+    pending = target.with_suffix(".partial.json")
+    def save_progress():
+        pending.write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")
     sud_none = lambda r: np.ones_like(np.asarray(r, dtype=np.float64))
 
     def prep_pair(sqrt_s, Q2, y, P_T, c_nuc=2.67, use_isr=True, b_profiles=None, use_rcbk=False):
@@ -537,11 +602,12 @@ def main():
         qA, cA = build_q_cdf(wA, sud, knots0, w0, q_max=q_max)
         return xg, qp, cp, qA, cA
 
-    # 1. Direct calibration vs CGC-py arXiv:2609.03434 Fig. 8 (Ee=20, Ep=250 GeV, sqrt_s=141.4)
+    # 1. Scale comparison to CGC-py arXiv:2609.03434 Fig. 8 (Ee=20, Ep=250 GeV, sqrt_s=141.4)
     print("=== 1. Calibration vs CGC-py (2609.03434 Fig. 8): Ee=20, Ep=250 ===")
     xg, qp, cp, qA, cA = prep_pair(141.42, 5.5, 0.70, 3.6, c_nuc=2.57, use_isr=True)
     cal = compare_ep_eA("cal_2609_Ep250", qp, cp, qA, cA, sqrt_s=141.42, Q2=5.5, y=0.70, P_T=3.6, n_events=25000, seed=101, radii=(0.4,), deta_list=(3.0,), hh_cuts=(2.0, 1.0, 2.0), hh_eta_min=0.5)
     out["scenarios"].append(cal)
+    save_progress()
     print(f"  dihadron(2609 cut): {_fmt(cal, 'dihadron_2609')}  [2609 ref: 0.430->0.463 (+0.033, +7.7%)]")
     print(f"  max pT cons err: {cal['ep']['max_pT_cons_err']:.2e}")
 
@@ -564,11 +630,14 @@ def main():
     for idx, (nm, a, b, c, d, kw) in enumerate(ladder):
         res = compare_ep_eA(nm, a, b, c, d, sqrt_s=90.0, Q2=4.0, y=0.85, P_T=4.0, seed=200 + idx * 10, **kw)
         out["scenarios"].append(res)
+        save_progress()
         line = f"  {nm:24s}: part={_fmt(res,'parton')}"
         if "dijet_R0.4" in res["delta"]:
             line += f" | J0.4={_fmt(res,'dijet_R0.4')}"
         if "dihadron_scaled" in res["delta"]:
             line += f" | HH={_fmt(res,'dihadron_scaled')}"
+        if "leading_hadrons" in res["delta"]:
+            line += f" | hadrons={_fmt(res,'leading_hadrons')}"
         if "fid_de3.0" in res["delta"]:
             line += f" | Fid3={_fmt(res,'fid_de3.0')}"
         print(line)
@@ -578,6 +647,7 @@ def main():
         _, qpt, cpt, qAt, cAt = prep_pair(90.0, 4.0, 0.85, 4.0, c_nuc=cn, use_isr=True, b_profiles=bp, use_rcbk=urc)
         res = compare_ep_eA(tag, qpt, cpt, qAt, cAt, sqrt_s=90.0, Q2=4.0, y=0.85, P_T=4.0, n_events=30000, seed=300, radii=(0.4, 0.8))
         out["scenarios"].append(res)
+        save_progress()
         print(f"  {tag:24s}: J0.4={_fmt(res,'dijet_R0.4')} | HH={_fmt(res,'dihadron_scaled')} | Fid3={_fmt(res,'fid_de3.0')}")
 
     # 3. Other matched energies: EIC_90_lowPT (PT=3, Q2=2), EIC_140_upg, LHeC_1300
@@ -592,6 +662,7 @@ def main():
         xg, qpt, cpt, qAt, cAt = prep_pair(sqs, Q2, y, PT, c_nuc=cn, use_isr=uisr)
         res = compare_ep_eA(nm, qpt, cpt, qAt, cAt, sqrt_s=sqs, Q2=Q2, y=y, P_T=PT, n_events=nev, seed=400 + idx * 10, radii=(0.4, 0.8))
         out["scenarios"].append(res)
+        save_progress()
         print(f"  {nm:16s} (xg={xg:.2e}): J0.4={_fmt(res,'dijet_R0.4')} | J0.8={_fmt(res,'dijet_R0.8')} | HH={_fmt(res,'dihadron_scaled')} | Fid3={_fmt(res,'fid_de3.0')}")
 
     # 4. MC statistics convergence check on EIC_90_midPT (5k, 15k, 30k, 60k)
@@ -599,11 +670,13 @@ def main():
     for nev in [5000, 15000, 30000, 60000]:
         res = compare_ep_eA(f"conv_N{nev}", qp_i, cp_i, qA_i, cA_i, sqrt_s=90.0, Q2=4.0, y=0.85, P_T=4.0, n_events=nev, seed=700, radii=(0.4,), deta_list=(3.0,))
         out["convergence"].append({"n_events": nev, "dijet_R04": res["delta"]["dijet_R0.4"], "fid_de3": res["delta"]["fid_de3.0"], "ep_J04": res["ep"]["dijets"]["0.4"]["sigma_rms"], "eA_J04": res["eA"]["dijets"]["0.4"]["sigma_rms"]})
+        save_progress()
         print(f"  N={nev:5d}: J0.4={_fmt(res,'dijet_R0.4')} | Fid3={_fmt(res,'fid_de3.0')}")
 
     out["elapsed_s"] = round(time.time() - t0, 2)
-    Path("submission/PC-013799/pythia_fastjet_results.json").write_text(json.dumps(out, indent=2))
-    print(f"\nSaved submission/PC-013799/pythia_fastjet_results.json ({out['elapsed_s']}s)")
+    save_progress()
+    pending.replace(target)
+    print(f"\nSaved pythia_fastjet_results.json ({out['elapsed_s']}s)")
 
 
 if __name__ == "__main__":

@@ -1,21 +1,39 @@
 #!/usr/bin/env bash
+# Paths are relative to this file, including when called from another directory.
 set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+export PYTHONDONTWRITEBYTECODE=1
 
-export OMP_NUM_THREADS=1
-export OPENBLAS_NUM_THREADS=1
-export MKL_NUM_THREADS=1
+case "${1:-}" in
+  ""|--analytic-only|--mc-only) ;;
+  *) echo "Usage: bash run_all.sh [--analytic-only|--mc-only]" >&2; exit 2 ;;
+esac
+# Fail early on missing inputs or packages. No network access is required.
+python3 - "${1:-}" <<'PY'
+import sys
+from cgc_core import CiBKDipole
+CiBKDipole()
+if sys.argv[1] != '--analytic-only':
+    import fastjet, pythia8mc
+print('Loaded the bundled ciBK checkpoint and required libraries.')
+PY
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-export PYTHONUSERBASE="${PYTHONUSERBASE:-$ROOT_DIR/.local}"
-cd "$ROOT_DIR"
-
-echo "[1/3] Running validation & published-benchmark calibration (arXiv:2308.00022, 2609.03434, 2609.02280)..."
-python3 submission/PC-013799/validate_and_calibrate.py
-
-echo "[2/3] Running systematic EIC / HERA / LHeC / FCC-eh kinematic-window scan..."
-python3 submission/PC-013799/scan_eic_windows.py
-
-echo "[3/3] Running exclusive Pythia 8.319 + FastJet 3.5.2 (anti-k_T) hadron/jet/fiducial-recoil study..."
-python3 submission/PC-013799/pythia_fastjet_study.py
-
-echo "All PC-013799 computations complete."
+if [[ "${1:-}" != --mc-only ]]; then
+  echo 'Validation and literature comparisons'
+  python3 -u validate_and_calibrate.py
+  echo 'Finite parton pT cuts at fixed vector |P|'
+  python3 -u integrate_imbalance.py
+  python3 -u cartesian_check.py
+  echo 'Equal-parton-pT slices and separate fixed-asymmetry check'
+  python3 -u scan_eic_windows.py
+fi
+if [[ "${1:-}" != --analytic-only ]]; then
+  echo 'WW recoil, Pythia final states and FastJet'
+  python3 -u pythia_fastjet_study.py
+fi
+if [[ -z "${1:-}" ]]; then
+  echo 'Verify the results and refresh the machine-readable summary'
+  python3 verify_results.py --write
+fi

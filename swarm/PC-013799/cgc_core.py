@@ -6,17 +6,19 @@ Implements:
   1. CCNU PINN ciBK global fit (model_ciBK_best.pt, x0=0.03; arXiv:2609.03434, 2603.08008, 2607.27603).
   2. Analytic MV / MV^gamma dipole (arXiv:2308.00022, 2512.21466).
   3. Target-rapidity kinematically constrained 1D rcBK solver (kc-rcBK; cf. arXiv:1902.06637, 2308.00022).
-- Gaussian-approximation coordinate-space WW gluon TMDs (G^0, h^0) with exact normalization.
+- Gaussian-approximation coordinate-space WW gluon TMDs (G^0, h^0) in the normalization used below.
 - Woods-Saxon Au (A=197) thickness profile T_A(b) and impact-parameter averaging.
 - Ogata double-exponential Hankel transforms (J_0, J_2).
-- Exact NLO coefficient functions for back-to-back dijets (arXiv:2308.00022) and
+- Model with NLO coefficient functions for back-to-back dijets (arXiv:2308.00022) and
   dihadrons (arXiv:2405.19404), plus fiducial hadronic recoil c_fid(Delta eta) (arXiv:2609.02280).
 - Sudakov resummation (dijet, fiducial recoil, dihadron) with b_* & NP prescriptions.
-- Exact kinematic mapping (P_1T, P_2T, Delta phi) -> (P_T, q_T, phi) and away-side width extractors.
+- Fixed-scale mapping (P_1T, P_2T, Delta phi) -> (q_T, phi) and away-side width extractors.
 """
 from __future__ import annotations
 
+import hashlib
 import math
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Tuple
 
@@ -95,6 +97,9 @@ class CiBKDipole:
     def __init__(self, ckpt_path: str | Path | None = None, x0: float = 0.03):
         if ckpt_path is None:
             ckpt_path = Path(__file__).resolve().parent / "model_ciBK_best.pt"
+            digest = hashlib.sha256(ckpt_path.read_bytes()).hexdigest()
+            if digest != "b634d93b1bc2f971bf00cd60bde4d1e20ea75d37b5ef3dc34bbcfcef7f2569e5":
+                raise ValueError("Unexpected model_ciBK_best.pt checksum. See README.md for the pinned checkpoint.")
         self.x0 = x0
         sd = torch.load(str(ckpt_path), map_location="cpu", weights_only=True)
         self.net = Net(2, 2)
@@ -194,6 +199,7 @@ class CiBKDipole:
             h_out = np.where(in_range, cs_h(lrc), np.where(lrs < lr_lo, h0_vals[0] * x_scale, 0.0))
             return g_out, h_out
 
+        eval_fn.support_max = r_max
         return eval_fn
 
 
@@ -343,6 +349,7 @@ def ww_interpolator_from_N(r_grid: np.ndarray, N_grid: np.ndarray, use_large_nc:
         h_out = np.where(lo, 0.0, 2.0 * CF * fac * tr)
         return g_out, h_out
 
+    eval_fn.support_max = float(r_grid[-1])
     return eval_fn
 
 
@@ -397,7 +404,7 @@ def woods_saxon_au_profiles(
     norm_TA = 2.0 * math.pi * np.trapezoid(b_dense * T_dense, b_dense)
     mean_ATA_mb = 2.0 * math.pi * np.trapezoid(b_dense * (A * T_dense) ** 2, b_dense) / (A * norm_TA)
     if tp_eff is None:
-        # Match minimum-bias <A T_A> / T_p = 2.67 (Deganutti et al. / arXiv:2512.21466)
+        # Match minimum-bias <A T_A> / T_p = 2.67 (nominal model inspired by arXiv:2512.21466)
         tp_eff = mean_ATA_mb / 2.67
 
     b_edges = np.linspace(b_min_cut, b_max_cut, n_b + 1)
@@ -457,7 +464,7 @@ def ogata_hankel(func_r: Callable[[np.ndarray], np.ndarray], q_arr, knots: np.nd
 
 
 # ---------------------------------------------------------------------------
-# Exact NLO coefficient functions (2308.00022, 2405.19404) & fiducial c_fid (2609.02280)
+# Model with NLO coefficient functions (2308.00022, 2405.19404) & fiducial c_fid (2609.02280)
 # ---------------------------------------------------------------------------
 def li2(x: float) -> float:
     return float(spence(1.0 - x))
@@ -620,6 +627,7 @@ def c_fid_2609(delta_eta: float) -> float:
 # ---------------------------------------------------------------------------
 # Sudakov factors (coordinate space r = |b|)
 # ---------------------------------------------------------------------------
+@lru_cache(maxsize=1024)
 def build_sudakov_interp(
     P_T: float,
     chi: float,
@@ -640,6 +648,7 @@ def build_sudakov_interp(
     pT_frag_sq: float = 0.0,
     c_np_2512: float = 0.0,
     g1_np_2609: float = 0.0,
+    n_b: int = 220,
 ) -> Callable[[np.ndarray], np.ndarray]:
     """Build fast log-r interpolator for total Sudakov suppression S(r) in b-space.
 
@@ -676,7 +685,7 @@ def build_sudakov_interp(
     else:
         raise ValueError(f"Unknown Sudakov mode: {mode}")
 
-    r_tab = np.geomspace(1e-4, 120.0, 220)
+    r_tab = np.geomspace(1e-4, 120.0, n_b)
     ln_P2 = math.log(P_T * P_T)
     S_pert = np.ones_like(r_tab)
     for i, rv in enumerate(r_tab):
@@ -694,7 +703,17 @@ def build_sudakov_interp(
                 return 0.0
             return (a_s / math.pi) * ker
 
-        val, _ = quad(ig, math.log(mu0 * mu0), ln_P2, limit=80, epsabs=1e-6, epsrel=1e-5)
+        # Split the log(mu^2) integral at the clamp boundary and at the
+        # one-loop coupling freeze. A narrow positive interval next to the
+        # first endpoint can otherwise be missed by adaptive quadrature.
+        lower = math.log(mu0 * mu0)
+        edges = [ln_P2 + 2.0 * B_coeff / A_coeff] if clamp_kernel else []
+        if alpha_mode in ("1loop_nf3", "1loop_nf4") and alpha_max_over_pi:
+            lam = 0.24 if alpha_mode == "1loop_nf3" else 0.20
+            edges.append(2.0 * math.log(lam / c_scale) + 1.0 / (b0 * alpha_max_over_pi))
+        edges = [x for x in edges if lower < x < ln_P2]
+        val, _ = quad(ig, lower, ln_P2, points=edges or None, limit=80,
+                      epsabs=1e-8, epsrel=1e-7)
         S_pert[i] = math.exp(-max(val, 0.0)) if clamp_kernel else math.exp(-val)
 
     # Non-perturbative factors in b-space
@@ -752,8 +771,14 @@ def compute_qt_spectrum(
     alpha_max_over_pi: float = 0.24,
     include_nlo_coeff: bool = True,
     include_h0: bool = True,
+    radial_transform: Callable | None = None,
+    clip_dN0: bool = True,
 ) -> dict:
-    """Compute dN^(0)(q_T) and dN^(2)(q_T) per unit S_perp [GeV^-6]."""
+    """Compute dN^(0)(q_T) and dN^(2)(q_T) per unit S_perp [GeV^-6].
+
+    The default Hankel rule uses Ogata nodes. A supplied radial_transform(f, nu)
+    evaluates int r dr J_nu(q r) f(r)/(2 pi) at the given q_grid instead.
+    """
     z2 = 1.0 - z1
     s = sqrt_s * sqrt_s
     y = Q2 / (xB * s)
@@ -797,12 +822,36 @@ def compute_qt_spectrum(
     H_LO_sum = (phi_L * H0_L + phi_T * H0_T) / alpha_s_P
     h_LO_sum = (phi_L * H0_L + phi_T * H0_T * (-2.0 * chi ** 2 / (1.0 + chi ** 4))) / alpha_s_P
 
-    G_q = ogata_hankel(lambda r: ww_fn(r)[0] * sud_fn(r), q_grid, knots0, w0) / ((2.0 * math.pi) ** 2)
+    # Evaluate both WW components together on the nonzero Ogata nodes.
+    # This avoids many repeated spline calls in the slice scan. The direct
+    # Bessel cross-check supplies a different quadrature via radial_transform.
+    cache = {}
+    def transform(index, nu):
+        def integrand(r):
+            return ww_fn(r)[index] * sud_fn(r)
+        knots, weights = (knots0, w0) if nu == 0 else (knots2, w2)
+        if radial_transform is not None:
+            value = radial_transform(integrand, nu)
+        elif hasattr(ww_fn, "support_max") and np.all(q_grid > 0):
+            if nu not in cache:
+                r = knots[None, :]/q_grid[:, None]
+                keep = r <= ww_fn.support_max*(1.0+1e-14)
+                rows, cols = np.nonzero(keep)
+                r = r[keep]
+                factors = weights[cols] * sud_fn(r)
+                cache[nu] = tuple(np.bincount(rows, weights=factors*x, minlength=len(q_grid))
+                                  / (2*math.pi*q_grid**2) for x in ww_fn(r))
+            value = cache[nu][index]
+        else:
+            value = ogata_hankel(integrand, q_grid, knots, weights)
+        return value / ((2.0 * math.pi) ** 2)
+
+    G_q = transform(0, 0)
     dN0 = H_sum * G_q
     if include_h0:
-        h_q = -ogata_hankel(lambda r: ww_fn(r)[1] * sud_fn(r), q_grid, knots2, w2) / ((2.0 * math.pi) ** 2)
+        h_q = -transform(1, 2)
         if include_nlo_coeff and mode in ("dijet", "dihadron"):
-            G_q2 = -ogata_hankel(lambda r: ww_fn(r)[0] * sud_fn(r), q_grid, knots2, w2) / ((2.0 * math.pi) ** 2)
+            G_q2 = -transform(0, 2)
             if mode == "dijet":
                 # 2308.00022 result_xsect_L/T (dN0) and result_xsect_2_L/result_xsect_2_T (dN2, with 1/2 from cos(2theta)/2)
                 K2_L = max(1.0 + (alpha_s_P * NC / (2.0 * math.pi)) * (f1L - 1.25 - math.log(R_jet))
@@ -813,19 +862,20 @@ def compute_qt_spectrum(
                            + log_muR, 0.05)
                 h_NLO_sum = (phi_L * H0_L * K2_L + phi_T * H0_T * (-2.0 * chi ** 2 / (1.0 + chi ** 4)) * K2_T) / alpha_s_P
                 c_h_NLO = (alpha_s_P * NC / (2.0 * math.pi)) * (1.0 + math.log(R_jet ** 2)) - (alpha_s_P / (2.0 * math.pi * NC)) * math.log(z1 * z2 * R_jet ** 2)
-                dN0 = dN0 + h_LO_sum * c_h_NLO * ogata_hankel(lambda r: ww_fn(r)[1] * sud_fn(r), q_grid, knots0, w0) / ((2.0 * math.pi) ** 2)
+                dN0 = dN0 + h_LO_sum * c_h_NLO * transform(1, 0)
                 dN2 = 0.5 * h_NLO_sum * h_q + H_LO_sum * c_h_NLO * G_q2
             else:
                 c_h_NLO = (alpha_s_P / (2.0 * math.pi * NC)) * (1.0 - math.log(z1 * z2))
-                dN0 = dN0 + h_LO_sum * c_h_NLO * ogata_hankel(lambda r: ww_fn(r)[1] * sud_fn(r), q_grid, knots0, w0) / ((2.0 * math.pi) ** 2)
+                dN0 = dN0 + h_LO_sum * c_h_NLO * transform(1, 0)
                 dN2 = 0.5 * h_LO_sum * h_q + H_LO_sum * c_h_NLO * G_q2
         else:
             dN2 = 0.5 * h_LO_sum * h_q
     else:
         dN2 = np.zeros_like(dN0)
 
-    # Clip tiny numerical ringing in extreme tail only if < 0
-    return {"q": q_grid, "dN0": np.maximum(dN0, 0.0), "dN2": dN2, "K_L": K_L, "K_T": K_T, "alpha_s_P": alpha_s_P, "y": y, "chi": chi}
+    # Preserve the original slice convention. The integrated scan checks
+    # positivity of the unmodified spectrum over its accepted angles.
+    return {"q": q_grid, "dN0": np.maximum(dN0, 0.0) if clip_dN0 else dN0, "dN2": dN2, "K_L": K_L, "K_T": K_T, "alpha_s_P": alpha_s_P, "y": y, "chi": chi}
 
 
 def dphi_from_qt_spectrum(
@@ -839,11 +889,14 @@ def dphi_from_qt_spectrum(
     sigma_phi_det: float = 0.0,
     use_harmonic: bool = True,
 ) -> np.ndarray:
-    """Map (dN^(0)(q_T), dN^(2)(q_T)) to dN/d(Delta phi) via exact transverse kinematics.
+    """Map (dN^(0)(q_T), dN^(2)(q_T)) to dN/d(Delta phi) at fixed parton magnitudes and fixed hard scale.
 
     For parton transverse momenta P_1 = P1_ratio * P_T, P_2 = P2_ratio * P_T:
       q_T(dphi) = sqrt(P_1^2 + P_2^2 + 2 P_1 P_2 cos(dphi))
-      cos(phi)  = (P_1^2 - P_2^2) / (2 P_T q_T)  (at z1=z2=1/2)
+      cos(phi)  = (P_1^2 - P_2^2) / (2 P_T q_T)  (at z1=z2=1/2).
+    Here the denominator uses the nominal hard scale, an approximation for
+    unequal magnitudes. At equal magnitudes P.q = 0 regardless of scale.
+    This is a slice in pT, not the integral at fixed vector |P|.
     Applies optional Gaussian detector angular smearing sigma_phi_det [rad].
     """
     P1 = P1_ratio * P_T

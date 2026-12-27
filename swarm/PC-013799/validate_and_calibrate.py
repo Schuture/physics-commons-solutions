@@ -1,8 +1,8 @@
-"""Validation & published-benchmark calibration suite for PC-013799.
+"""Numerical checks and literature comparisons for PC-013799.
 
 Checks:
 1. Analytic & symmetry identities (I_kc(1), photoproduction limit, C_MS - C_jet,
-   c_fid(1,2,3) vs 2609.02280, A=1 => R_eA=1 & Delta_sigma=0, Delta_phi -> 2pi-Delta_phi,
+   c_fid(1,2,3) vs 2609.02280, A=1 => R_eA=1, Delta_phi -> 2pi-Delta_phi,
    positivity |h^0(q)| <= G^0(q) and h^0/G^0 -> +1, Woods-Saxon normalization).
 2. Numerical convergence tables (running one size beyond quoted values!):
    - Ogata DE Hankel quadrature (N, h)
@@ -12,7 +12,6 @@ Checks:
    Sudakov-only, and NLO-full at A^{1/3}=6 and A^{1/3}=1..6).
 4. Benchmark calibration 2: arXiv:2609.03434 Fig. 8 (CP-eA.pdf) away-side RMS widths
    for ep and eAu at E_e=20, E_{p/A} = 250, 1000, 25000 GeV.
-5. Benchmark calibration 3: arXiv:2512.21466 / 2609.04964 width vs area suppression contrast.
 """
 from __future__ import annotations
 
@@ -163,7 +162,7 @@ def check_convergence(dip: CiBKDipole) -> dict:
 
 
 def calibrate_2308() -> dict:
-    """Reproduce arXiv:2308.00022 Figs. 2 & 3 (sqrt_s=90, Q^2=4, xB=5.5e-4, P_T=4, z=0.5, R=0.4)."""
+    """Compare with arXiv:2308.00022 Figs. 2 & 3 (sqrt_s=90, Q^2=4, xB=5.5e-4, P_T=4, z=0.5, R=0.4)."""
     knots0, w0 = precompute_ogata(0, N=600, h=0.015)
     knots2, w2 = precompute_ogata(2, N=600, h=0.015)
     sqrt_s, Q2, xB, P_T, z1, R_jet = 90.0, 4.0, 5.5e-4, 4.0, 0.5, 0.4
@@ -263,9 +262,8 @@ def calibrate_2609_03434(dip: CiBKDipole) -> dict:
     P_T = 0.5 * (P1_part + P2_part)  # ~ 3.60 GeV
     chi = math.sqrt(Q2 / (4.0 * P_T * P_T))
 
-    # Calibrate single pT_frag^2 parameter (expect physical range 0.12 - 0.25 GeV^2) on E_p = 250 GeV
+    # Fixed unequal parton magnitudes, g2=0, and two fragmentation choices.
     rows = []
-    # Also scan pT_frag^2 in [0.10, 0.16, 0.22] and c_nuc in [2.57, 2.67, 4.0]
     for pT_frag_sq in [0.15, 0.20]:
         sub = []
         for rf in refs:
@@ -296,7 +294,11 @@ def calibrate_2609_03434(dip: CiBKDipole) -> dict:
                 "ratio_area_A_over_257p": mA["area"] / (2.57 * max(mp["area"], 1e-30)),
             })
         rows.append({"pT_frag_sq": pT_frag_sq, "points": sub})
-    return {"parton_params": {"Q2": Q2, "y": y_avg, "zeta1": zeta1, "zeta2": zeta2, "P_T_eff": P_T}, "fits": rows}
+    return {
+        "selection": "Fixed unequal parton magnitudes, not integrated over the experimental cuts. The fits key contains two illustrative parameter choices.",
+        "parton_params": {"Q2": Q2, "y": y_avg, "zeta1": zeta1, "zeta2": zeta2,
+                          "P_T_eff": P_T, "p1T": P1_part, "p2T": P2_part, "g2": 0., "c_nuc": 2.57},
+        "fits": rows}
 
 
 def main():
@@ -346,8 +348,8 @@ def main():
                   f"broad={p['rel_broad_model_pct']:+.2f}% ({p['rel_broad_2609_pct']:+.2f}%), R_area={p['ratio_area_A_over_257p']:.3f}")
 
     out["elapsed_s"] = round(time.time() - t0, 2)
-    Path("submission/PC-013799/validation_results.json").write_text(json.dumps(out, indent=2))
-    print(f"\nSaved submission/PC-013799/validation_results.json ({out['elapsed_s']}s)")
+    Path(__file__).resolve().with_name("validation_results.json").write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")
+    print(f"\nSaved validation_results.json ({out['elapsed_s']}s)")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+# Tested with Python 3.10 on Linux. A CPU build of PyTorch is sufficient.
+numpy==2.2.6
+scipy==1.15.3
+torch==2.8.0
+pythia8mc==8.319.0
+fastjet==3.5.2.0

@@ -1,0 +1,65 @@
+{
+  "projection": "Cartesian qx,qy, direct Gaussian quadrature, RMS in radians",
+  "spectrum": "Original 150-point Ogata benchmark table, N=600, h=0.015",
+  "cuts_GeV": {
+    "P": 4.0,
+    "p1_and_p2": [
+      3.0,
+      5.0
+    ],
+    "q": [
+      0.02,
+      3.4
+    ]
+  },
+  "results": [
+    {
+      "order": 48,
+      "channel": "dijet_R04",
+      "ep_rms": 0.3286714946583637,
+      "eA_rms": 0.33326552674711685,
+      "d_rms": 0.004594032088753142,
+      "abs_shift_difference_from_polar": 4.150662702429031e-08
+    },
+    {
+      "order": 48,
+      "channel": "dihadron",
+      "ep_rms": 0.31080446528333533,
+      "eA_rms": 0.31618172731682986,
+      "d_rms": 0.005377262033494534,
+      "abs_shift_difference_from_polar": 2.338410001190283e-07
+    },
+    {
+      "order": 96,
+      "channel": "dijet_R04",
+      "ep_rms": 0.3286731244743548,
+      "eA_rms": 0.33326704802658125,
+      "d_rms": 0.004593923552226431,
+      "abs_shift_difference_from_polar": 6.702989968632167e-08
+    },
+    {
+      "order": 96,
+      "channel": "dihadron",
+      "ep_rms": 0.31080673971408895,
+      "eA_rms": 0.31618377098967765,
+      "d_rms": 0.005377031275588695,
+      "abs_shift_difference_from_polar": 3.0830942798765193e-09
+    },
+    {
+      "order": 192,
+      "channel": "dijet_R04",
+      "ep_rms": 0.32867286793411493,
+      "eA_rms": 0.3332667944659342,
+      "d_rms": 0.004593926531819281,
+      "abs_shift_difference_from_polar": 6.405030683609425e-08
+    },
+    {
+      "order": 192,
+      "channel": "dihadron",
+      "ep_rms": 0.3108064252391084,
+      "eA_rms": 0.31618346781673967,
+      "d_rms": 0.005377042577631275,
+      "abs_shift_difference_from_polar": 1.4385136859473846e-08
+    }
+  ]
+}
