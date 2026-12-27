@@ -1,0 +1,41 @@
+=== Verifying exact rational LHV certificates ===
+  [PASS] P1: bytes=35537, m=49, faces=192, used_verts=98, atoms=2568, w_sum=999998718, W_denom=1000000000, dist=0.001011652, C=0.044179527, nu=0.99521, certified=(0.7384664009428, 0.5593055717834)
+  [PASS] P2: bytes=33650, m=49, faces=192, used_verts=98, atoms=2382, w_sum=999998825, W_denom=1000000000, dist=0.001009783, C=0.239293460, nu=0.99794, certified=(0.8162799921000, 0.4770481222878)
+  [PASS] P3: bytes=35838, m=49, faces=192, used_verts=98, atoms=2564, w_sum=999998729, W_denom=1000000000, dist=0.001011153, C=0.107816778, nu=0.99693, certified=(0.8932582623393, 0.3638541279780)
+  [PASS] P4: bytes=59130, m=61, faces=240, used_verts=122, atoms=3810, w_sum=999998075, W_denom=1000000000, dist=0.001017228, C=0.031709703, nu=0.99432, certified=(0.9446177713320, 0.2565212559984)
+  [PASS] P5: bytes=64480, m=73, faces=288, used_verts=146, atoms=3524, w_sum=999998235, W_denom=1000000000, dist=0.001016859, C=0.077473101, nu=0.99636, certified=(0.9644505746400, 0.1972435106760)
+  [PASS] P6: bytes=63816, m=73, faces=288, used_verts=146, atoms=3516, w_sum=999998214, W_denom=1000000000, dist=0.001017429, C=0.082487369, nu=0.99647, certified=(0.9785611521837, 0.1474401923750)
+  [PASS] All 6 box endpoints verified, 292451 bytes.
+  [PASS] 3.1415926 < pi < 3.1416 (Machin bounds).
+  [PASS] Exact Fraction bound: v_1 = (999*689/10^6)*cos^4(pi/50) >= 0.682892359 > 0.6828.
+
+=== Exact rational XY-envelope check (Hirsch et al. v_1 > 0.6828, v0=0.6828) ===
+  [PASS] s2 <= 2/pi < 0.636620 < v0 = 0.682800
+  [PASS] Q->P1: N=300, upper=0.074541895633, b=0.075955324171, margin=+0.001413428537
+  [PASS] P1->P2: N=300, upper=0.102339369633, b=0.104265937774, margin=+0.001926568141
+  [PASS] P2->P3: N=300, upper=0.126970357733, b=0.129120332056, margin=+0.002149974322
+  [PASS] P3->P4: N=300, upper=0.113741509667, b=0.114563344074, margin=+0.000821834408
+  [PASS] P4->P5: N=300, upper=0.061014691567, b=0.061082347291, margin=+0.000067655724
+  [PASS] P5->P6: N=2400, upper=0.050813794842, b=0.050816058807, margin=+0.000002263965
+  [PASS] Chords cover the XY region through s1 = 9785611521837/10000000000000.
+
+=== Exact rational XY-envelope check (alternative starting coordinate, v0=0.6874) ===
+  [PASS] s2 <= 2/pi < 0.636620 < v0 = 0.687400
+  [PASS] Q->P1: N=300, upper=0.072202703467, b=0.073382518541, margin=+0.001179815074
+  [PASS] P1->P2: N=300, upper=0.102339369633, b=0.104265937774, margin=+0.001926568141
+  [PASS] P2->P3: N=300, upper=0.126970357733, b=0.129120332056, margin=+0.002149974322
+  [PASS] P3->P4: N=300, upper=0.113741509667, b=0.114563344074, margin=+0.000821834408
+  [PASS] P4->P5: N=300, upper=0.061014691567, b=0.061082347291, margin=+0.000067655724
+  [PASS] P5->P6: N=2400, upper=0.050813794842, b=0.050816058807, margin=+0.000002263965
+  [PASS] Chords cover the XY region through s1 = 9785611521837/10000000000000.
+
+=== Exact rational 2-extendible I_{3322} violation check ===
+  [PASS] Exact enumeration of all 64 deterministic strategies confirms I_{3322} <= 0.
+  [PASS] 2-ext state: I_{3322} ~= +0.0161082691 (> 0.016), ||rA||=0.58582, ||rB||=0.78822, exact CHSH <= 2.
+
+=== Numerical diagonalization spot-checks only (tolerance 1e-10) ===
+  [PASS] Open-chain XY E_0(L) agrees with -2 sum_{k=1}^L |cos(pi k/(L+1))| for L=2..7.
+  [PASS] Anisotropic periodic-ring XY parity-sector formula for L=4,6,8.
+  [PASS] 3-site open Heisenberg chain: eigvals in [-4, +2] (per-bond >= -2, so v <= 2/3 < 0.6828 < 0.6874).
+
+ALL EXACT CHECKS PASSED!

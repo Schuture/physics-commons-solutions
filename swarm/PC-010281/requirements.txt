@@ -1,0 +1,2 @@
+# Used for the numerical spin-chain diagnostics in verify_all.py and examples.py.
+numpy
