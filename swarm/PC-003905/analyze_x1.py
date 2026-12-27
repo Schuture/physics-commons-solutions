@@ -130,7 +130,7 @@ def joint_evt_mle(Ns, xs_list, theta_fixed=None):
 def joint_scale_free_mle(Ns, xs_list, theta_shape_fixed=None):
     """
     Allow free scale lam_N at each N, sharing a single Weibull shape k = 1+theta.
-    Tests shape universality independently of FSS power law!
+    Tests Weibull shape independently of the FSS power law.
     """
     ntot = sum(len(x) for x in xs_list)
     def neg_ll(theta):
@@ -150,6 +150,370 @@ def joint_scale_free_mle(Ns, xs_list, theta_shape_fixed=None):
     d2 = (neg_ll(res.x + eps) - 2.0 * neg_ll(res.x) + neg_ll(res.x - eps)) / (eps * eps)
     se = float(1.0 / np.sqrt(max(d2, 1e-12)))
     return float(res.x), float(-res.fun), se
+
+
+def _profile_ci95(neg_ll, th_hat, ll_max, lo_bound=-0.90, hi_bound=5.0):
+    """Exact 95% profile-likelihood CI where 2*(ll_max - ll(th)) <= chi2_{1,0.95}."""
+    target = ll_max - 0.5 * float(stats.chi2.ppf(0.95, 1))
+    def f(t):
+        return -neg_ll(t) - target
+    lo = float(lo_bound)
+    if f(lo) < 0.0 and lo < th_hat:
+        lo = float(optimize.brentq(f, lo, th_hat, xtol=1e-8))
+    hi = float(hi_bound)
+    if f(hi) < 0.0 and hi > th_hat:
+        hi = float(optimize.brentq(f, th_hat, hi, xtol=1e-8))
+    return [lo, hi]
+
+
+def rc_weibull_shape_quantile(xs_list, q, rmode="ceil", compute_ci=True, marginal=False):
+    """
+    Type-II right-censored pooled Weibull MLE keeping the lowest fraction q of
+    thresholds at each N (with free scale lam_N per N and shared shape k = 1+theta).
+    At each N, the r_N smallest observations x_(1) <= ... <= x_(r_N) are observed
+    and the remaining M_N - r_N observations are right-censored at x_c = x_(r_N).
+    For q >= 1.0 and marginal=False, reduces identically to joint_scale_free_mle.
+    When marginal=True, maximizes the exact scale-invariant marginal (REML) log-likelihood
+      ell_marg(k) = sum_g ell_{p,g}(k) - G * ln(k)
+    obtained by integrating out the G nuisance scales lam_g under the Haar measure dlam_g/lam_g,
+    which removes the O(G/R) Neyman-Scott incidental-parameter bias.
+    """
+    cuts = []
+    for x in xs_list:
+        xs = np.sort(x)
+        n = len(xs)
+        if q >= 1.0:
+            r = n
+        elif rmode == "ceil":
+            r = max(1, int(np.ceil(q * n)))
+        elif rmode == "floor":
+            r = max(1, int(np.floor(q * n)))
+        elif rmode == "round":
+            r = max(1, int(round(q * n)))
+        else:
+            raise ValueError(f"Unknown rmode: {rmode}")
+        cuts.append((xs[:r], float(xs[r - 1]), r, n - r))
+    G = len(cuts)
+
+    def neg_ll(theta):
+        k = 1.0 + theta
+        if k <= 0.05 or k > 15.0:
+            return 1e30
+        ll = 0.0
+        for xin, xc, nin, nout in cuts:
+            S = np.sum(xin ** k) + nout * (xc ** k)
+            lamk = S / nin
+            ll += nin * np.log(k) - nin * np.log(lamk) + (k - 1.0) * np.sum(np.log(xin)) - nin
+        if marginal:
+            ll -= G * np.log(k)
+        return -ll
+
+    res = optimize.minimize_scalar(neg_ll, bounds=(-0.6, 5.0), method="bounded", options={"xatol": 1e-10})
+    eps = 1e-4
+    d2 = (neg_ll(res.x + eps) - 2.0 * neg_ll(res.x) + neg_ll(res.x - eps)) / (eps * eps)
+    se = float(1.0 / np.sqrt(max(d2, 1e-12)))
+    ll_f = float(-res.fun)
+    ll_23 = float(-neg_ll(2.0 / 3.0))
+    ll_12 = float(-neg_ll(0.5))
+    lrt_23 = max(2.0 * (ll_f - ll_23), 0.0)
+    lrt_12 = max(2.0 * (ll_f - ll_12), 0.0)
+    out = {
+        "q": float(q),
+        "rmode": rmode,
+        "marginal": bool(marginal),
+        "n_in": int(sum(c[2] for c in cuts)),
+        "n_tot": int(sum(c[2] + c[3] for c in cuts)),
+        "theta": float(res.x),
+        "se": se,
+        "ll_free": ll_f,
+        "lrt_23": float(lrt_23),
+        "p_23": float(stats.chi2.sf(lrt_23, 1)),
+        "lrt_12": float(lrt_12),
+        "p_12": float(stats.chi2.sf(lrt_12, 1)),
+    }
+    if compute_ci:
+        out["pl_ci95"] = _profile_ci95(neg_ll, float(res.x), ll_f)
+    return out
+
+
+def rc_weibull_joint_quantile(Ns, xs_list, q, rmode="ceil", compute_ci=True):
+    """
+    Type-II right-censored joint EVT-Weibull MLE (lam_N = A * N^{-1/(1+theta)})
+    keeping the lowest fraction q of thresholds at each N.
+    """
+    cuts = []
+    for N, x in zip(Ns, xs_list):
+        xs = np.sort(x)
+        n = len(xs)
+        if q >= 1.0:
+            r = n
+        elif rmode == "ceil":
+            r = max(1, int(np.ceil(q * n)))
+        elif rmode == "floor":
+            r = max(1, int(np.floor(q * n)))
+        else:
+            r = max(1, int(round(q * n)))
+        cuts.append((float(N), xs[:r], float(xs[r - 1]), r, n - r))
+    nin_tot = int(sum(c[3] for c in cuts))
+    ntot = int(sum(c[3] + c[4] for c in cuts))
+
+    def neg_ll(theta):
+        k = 1.0 + theta
+        if k <= 0.05 or k > 15.0:
+            return 1e30
+        denom = sum(N * (np.sum(xin ** k) + nout * (xc ** k)) for N, xin, xc, nin, nout in cuts)
+        a_opt = nin_tot / denom
+        ll = (
+            nin_tot * np.log(a_opt * k)
+            + sum(nin * np.log(N) + (k - 1.0) * np.sum(np.log(xin)) for N, xin, xc, nin, nout in cuts)
+            - nin_tot
+        )
+        return -ll
+
+    res = optimize.minimize_scalar(neg_ll, bounds=(-0.6, 5.0), method="bounded", options={"xatol": 1e-10})
+    eps = 1e-4
+    d2 = (neg_ll(res.x + eps) - 2.0 * neg_ll(res.x) + neg_ll(res.x - eps)) / (eps * eps)
+    se = float(1.0 / np.sqrt(max(d2, 1e-12)))
+    ll_f = float(-res.fun)
+    lrt_23 = max(2.0 * (ll_f - (-neg_ll(2.0 / 3.0))), 0.0)
+    lrt_12 = max(2.0 * (ll_f - (-neg_ll(0.5))), 0.0)
+    out = {
+        "q": float(q),
+        "rmode": rmode,
+        "n_in": nin_tot,
+        "n_tot": ntot,
+        "theta": float(res.x),
+        "se": se,
+        "lrt_23": float(lrt_23),
+        "p_23": float(stats.chi2.sf(lrt_23, 1)),
+        "lrt_12": float(lrt_12),
+        "p_12": float(stats.chi2.sf(lrt_12, 1)),
+    }
+    if compute_ci:
+        out["pl_ci95"] = _profile_ci95(neg_ll, float(res.x), ll_f)
+    return out
+
+
+def rc_weibull_fixed_x(Ns, xs_list, xc, free_scale=False, compute_ci=True):
+    """
+    Type-I right-censored Weibull MLE on x <= xc across sizes Ns.
+    If free_scale=False, fits joint EVT hazard F(x) = a * x^(1+theta).
+    If free_scale=True, allows a separate scale lam_N at each N with n_in(N) > 0.
+    """
+    if not free_scale:
+        all_N = np.concatenate([np.full(len(x), float(N)) for N, x in zip(Ns, xs_list)])
+        all_x = np.concatenate(xs_list)
+        m = all_x <= xc
+        n_in = int(np.sum(m))
+        if n_in < 10:
+            return None
+        xin = all_x[m]; Nin = all_N[m]; Nout = all_N[~m]
+        lxin = np.log(xin)
+        def neg_ll(theta):
+            k = 1.0 + theta
+            if k <= 0.05 or k > 15.0:
+                return 1e30
+            denom = np.sum(Nin * (xin ** k)) + np.sum(Nout) * (xc ** k)
+            a_opt = n_in / denom
+            return -(n_in * np.log(a_opt * k) + np.sum(np.log(Nin)) + (k - 1.0) * np.sum(lxin) - n_in)
+        n_tot = int(len(all_x))
+    else:
+        cuts = []
+        for x in xs_list:
+            m = x <= xc
+            nin = int(np.sum(m))
+            if nin > 0:
+                cuts.append((x[m], nin, len(x) - nin))
+        n_in = int(sum(c[1] for c in cuts))
+        n_tot = int(sum(len(x) for x in xs_list))
+        if n_in < 10:
+            return None
+        def neg_ll(theta):
+            k = 1.0 + theta
+            if k <= 0.05 or k > 15.0:
+                return 1e30
+            ll = 0.0
+            for xin, nin, nout in cuts:
+                S = np.sum(xin ** k) + nout * (xc ** k)
+                lamk = S / nin
+                ll += nin * np.log(k) - nin * np.log(lamk) + (k - 1.0) * np.sum(np.log(xin)) - nin
+            return -ll
+
+    res = optimize.minimize_scalar(neg_ll, bounds=(-0.6, 5.0), method="bounded", options={"xatol": 1e-10})
+    eps = 1e-4
+    d2 = (neg_ll(res.x + eps) - 2.0 * neg_ll(res.x) + neg_ll(res.x - eps)) / (eps * eps)
+    se = float(1.0 / np.sqrt(max(d2, 1e-12)))
+    ll_f = float(-res.fun)
+    lrt_13 = max(2.0 * (ll_f - (-neg_ll(1.0 / 3.0))), 0.0)
+    lrt_12 = max(2.0 * (ll_f - (-neg_ll(0.5))), 0.0)
+    lrt_23 = max(2.0 * (ll_f - (-neg_ll(2.0 / 3.0))), 0.0)
+    out = {
+        "xc": float(xc),
+        "n_in": n_in,
+        "n_tot": n_tot,
+        "theta": float(res.x),
+        "se": se,
+        "two_dLL_13": float(lrt_13),
+        "two_dLL_12": float(lrt_12),
+        "two_dLL_23": float(lrt_23),
+        "p_13": float(stats.chi2.sf(lrt_13, 1)),
+        "p_12": float(stats.chi2.sf(lrt_12, 1)),
+        "p_23": float(stats.chi2.sf(lrt_23, 1)),
+    }
+    if compute_ci:
+        out["pl_ci95"] = _profile_ci95(neg_ll, float(res.x), ll_f)
+    return out
+
+
+def burr_xii_shape_mle(xs_list):
+    """
+    Gamma-mixed Weibull (Burr-XII) pooled MLE with shared small-x shape k=1+theta,
+    shared overdispersion parameter nu>0 (sample-to-sample rate CV = 1/sqrt(nu)),
+    and free scale lam_N per N:
+      S_N(x) = [1 + (x / lam_N)^k / nu]^{-nu}.
+    Reduces identically to pure Weibull(k, lam_N) as nu -> infinity.
+    """
+    weib = rc_weibull_shape_quantile(xs_list, 1.0, compute_ci=False)
+    ll_weib = weib["ll_free"]
+    ntot = int(sum(len(x) for x in xs_list))
+
+    def profile_nll(params):
+        th, lnu = params
+        k = 1.0 + th
+        if k <= 0.1 or k > 6.0 or lnu < -2.0 or lnu > 10.0:
+            return 1e30
+        nu = float(np.exp(lnu))
+        ll = 0.0
+        for x in xs_list:
+            n = len(x)
+            xk = x ** k
+            lx = np.log(x)
+            c0 = 1.0 / (nu * float(np.mean(xk)))
+            def score_lc(lc):
+                c = float(np.exp(lc))
+                z = c * xk
+                return float(np.sum(z / (1.0 + z))) - n / (nu + 1.0)
+            lo = float(np.log(c0)) - 10.0
+            hi = float(np.log(c0)) + 10.0
+            while score_lc(lo) > 0.0 and lo > -60.0:
+                lo -= 10.0
+            while score_lc(hi) < 0.0 and hi < 60.0:
+                hi += 10.0
+            if score_lc(lo) * score_lc(hi) > 0.0:
+                return 1e30
+            lc_opt = optimize.brentq(score_lc, lo, hi, xtol=1e-10)
+            c_opt = float(np.exp(lc_opt))
+            ll += (
+                n * np.log(nu * k) + n * lc_opt
+                + (k - 1.0) * float(np.sum(lx))
+                - (nu + 1.0) * float(np.sum(np.log1p(c_opt * xk)))
+            )
+        return -ll
+
+    best = None
+    for th0 in [0.3, 0.5, 0.7]:
+        for lnu0 in [0.5, 1.5, 3.0, 5.0]:
+            res = optimize.minimize(
+                profile_nll, [th0, lnu0], method="Nelder-Mead",
+                options={"maxiter": 2000, "xatol": 1e-6, "fatol": 1e-6},
+            )
+            if best is None or res.fun < best.fun:
+                best = res
+    th_b, lnu_b = float(best.x[0]), float(best.x[1])
+    ll_b = float(-best.fun)
+    nu_b = float(np.exp(lnu_b))
+    two_dll = max(2.0 * (ll_b - ll_weib), 0.0)
+    dbic = float(np.log(ntot)) - two_dll
+    r23 = optimize.minimize_scalar(lambda lnu: profile_nll([2.0 / 3.0, lnu]), bounds=(-1.0, 9.0), method="bounded")
+    r12 = optimize.minimize_scalar(lambda lnu: profile_nll([0.5, lnu]), bounds=(-1.0, 9.0), method="bounded")
+    ll_23 = float(-r23.fun)
+    ll_12 = float(-r12.fun)
+    return {
+        "ntot": ntot,
+        "weib_theta": float(weib["theta"]),
+        "weib_ll": float(ll_weib),
+        "burr_theta": th_b,
+        "burr_nu": nu_b,
+        "burr_cv": float(1.0 / np.sqrt(nu_b)),
+        "burr_ll": ll_b,
+        "two_dLL_vs_weib": float(two_dll),
+        "p_vs_weib": float(stats.chi2.sf(two_dll, 1)),
+        "dBIC_vs_weib": float(dbic),
+        "p_23": float(stats.chi2.sf(max(2.0 * (ll_b - ll_23), 0.0), 1)),
+        "p_12": float(stats.chi2.sf(max(2.0 * (ll_b - ll_12), 0.0), 1)),
+    }
+
+
+def left_trunc_shape_mle(xs_list, x0_list):
+    """
+    Left-truncated pooled Weibull shape MLE on x > x0_N with free scale lam_N per N.
+    Used to verify absence of bottom-edge step-size resolution bias near h_min.
+    """
+    n_drop = 0
+    kept = []
+    for x, x0 in zip(xs_list, x0_list):
+        xt = x[x > x0]
+        n_drop += int(len(x) - len(xt))
+        if len(xt) > 0:
+            kept.append((xt, float(x0)))
+
+    def neg_ll(theta):
+        k = 1.0 + theta
+        if k <= 0.05 or k > 15.0:
+            return 1e30
+        ll = 0.0
+        for xt, x0 in kept:
+            m = len(xt)
+            S = np.sum(xt ** k - x0 ** k)
+            if S <= 0:
+                return 1e30
+            lamk = S / m
+            ll += m * np.log(k) - m * np.log(lamk) + (k - 1.0) * np.sum(np.log(xt)) - m
+        return -ll
+
+    res = optimize.minimize_scalar(neg_ll, bounds=(-0.5, 4.0), method="bounded", options={"xatol": 1e-10})
+    return float(res.x), int(n_drop)
+
+
+def pooled_hill_tail(xs_list, q):
+    """Model-free, scale-invariant pooled Hill / truncated-Pareto lower-tail estimator.
+    Under pure power law p(x) ~ x^theta for x <= u_g = x_{g,(r_g+1)},
+    Z_{g,i} = -ln(x_{g,(i)} / u_g) ~ i.i.d. Exp(rate k=1+theta), so 2*k*S ~ chi2(2*R).
+    Also returns the exact Weibull-truncation-adjusted estimate at quantile q.
+    """
+    from scipy import integrate
+    S = 0.0
+    R = 0
+    for x in xs_list:
+        xs = np.sort(np.asarray(x, dtype=np.float64))
+        M = len(xs)
+        r = max(1, min(int(np.ceil(q * M)), M - 1))
+        u = xs[r]
+        S += float(np.sum(np.log(u / xs[:r])))
+        R += r
+    k_mle = R / S
+    k_unb = (R - 1) / S
+    se_k = k_unb / np.sqrt(max(R - 2, 1))
+    lo_k = float(stats.chi2.ppf(0.025, 2 * R) / (2.0 * S))
+    hi_k = float(stats.chi2.ppf(0.975, 2 * R) / (2.0 * S))
+
+    def _exact_p(k0):
+        cdf = float(stats.chi2.cdf(2.0 * k0 * S, 2 * R))
+        return 2.0 * min(cdf, 1.0 - cdf)
+
+    a = -np.log(max(1.0 - q, 1e-12))
+    num, _ = integrate.quad(lambda t: (-np.log(t)) * np.exp(-a * t), 0.0, 1.0)
+    c_weib = float(num / ((1.0 - np.exp(-a)) / a))
+    return {
+        "q": float(q), "R": int(R),
+        "theta_mle": float(k_mle - 1.0), "theta_unb": float(k_unb - 1.0), "se": float(se_k),
+        "ci95": [float(lo_k - 1.0), float(hi_k - 1.0)],
+        "p_23_pareto": _exact_p(5.0 / 3.0), "p_12_pareto": _exact_p(1.5),
+        "c_weib": c_weib,
+        "theta_weib_corr": float(k_unb * c_weib - 1.0),
+        "ci95_weib_corr": [float(lo_k * c_weib - 1.0), float(hi_k * c_weib - 1.0)],
+        "p_23_weib_corr": _exact_p((5.0 / 3.0) / c_weib),
+    }
 
 
 def crossover_evt_mle(Ns, xs_list, theta_fixed=None, theta2_fixed=None):
