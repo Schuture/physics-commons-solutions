@@ -22,9 +22,9 @@ IMPORTANT HONESTY NOTE:
        post-recon correlation (comparing directly to DESI1.5 empirical LRG2 values!).
   Includes convergence tables over N_k (Fourier grid) and N_mocks (200, 400, 800).
 
-Single-core execution:
+Single-core execution (from the submission directory):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-  python3 submission/PC-015572/synthetic_bao_mocks.py
+  python3 synthetic_bao_mocks.py
 """
 import json
 import math

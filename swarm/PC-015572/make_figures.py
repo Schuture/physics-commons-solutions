@@ -25,7 +25,7 @@ def main():
     stat_defs = [
         ("eq", "Equal avg (M1+M2)/2", "#1f77b4", "o"),
         ("M2", "DR2 alone", "#333333", "s"),
-        ("nest", "Exact nested Σ12=C2M", "#2ca02c", "D"),
+        ("nest", "Matrix nested Σ12=C2M", "#2ca02c", "D"),
         ("desi", "DESI check (reg.)", "#9467bd", "^"),
         ("pb_gam", "Per-bin γb C2M,b min", "#ff7f0e", "v"),
         ("1f_min", "1-frac min (α1 C1M)", "#d62728", "P"),
@@ -89,22 +89,31 @@ def main():
     ax = axes[1]
     b_keys = ["a_mixed", "b_lens", "d_cmb"]
     x = np.arange(len(b_keys))
-    w = 0.22
+    w = 0.20
     for j, (ok, ol, col) in enumerate([
         ("joint_1_3_coherent_11", "1-frac (1/3) DR2-off", "#d62728"),
         ("joint_1_3_common_mode_11", "1-frac (1/3) common", "#ff7f0e"),
         ("joint_nested_C2M_coherent_11", "Nested C2M DR2-off", "#2ca02c"),
         ("joint_desi_reg_coherent_11", "DESI check DR2-off", "#9467bd"),
     ]):
-        vals = [ev["released_cov_30x30"][bk]["offsets"][ok]["b_star"] for bk in b_keys]
-        ax.bar(x + (j - 1.5) * w, vals, width=w, color=col, label=ol)
+        offs = [ev["released_cov_30x30"][bk]["offsets"][ok] for bk in b_keys]
+        vals = [o["b_star"] for o in offs]
+        bdirs = [o["b_direct_to_20"] for o in offs]
+        xpos = x + (j - 1.5) * w
+        ax.bar(xpos, vals, width=w * 0.88, color=col, alpha=0.85, label=ol)
+        for xp, v0, vd in zip(xpos, vals, bdirs):
+            ax.plot([xp, xp], [v0, vd], color=col, ls=":", lw=1.0, alpha=0.75)
+        ax.plot(xpos, bdirs, linestyle="", marker="o", mfc="white", mec=col, mew=1.6, markersize=5.8)
+    ax.plot([], [], linestyle="", marker="o", mfc="white", mec="#333333", mew=1.6, markersize=5.8,
+            label="Direct shift b_dir (M_obs=20)")
+    ax.set_yscale("log")
     ax.set_xticks(x)
     ax.set_xticklabels(["(a) Mixed", "(b) +lens", "(d) CMB-only"])
-    ax.set_ylim(0.0, 0.046)
-    ax.set_ylabel("Coherent offset tolerance b* (σ_DR2)")
-    ax.set_title("Pipeline-Offset Tolerance b* (<0.04σ)")
-    ax.grid(axis="y", alpha=0.3)
-    ax.legend(fontsize=7.3, loc="upper left", ncol=1)
+    ax.set_ylim(0.005, 1.8)
+    ax.set_ylabel("Offset size (σ_DR2, log scale)")
+    ax.set_title("Calib. Tolerance b* (bars) vs\nDirect Shift b_dir to M=20 (circles)")
+    ax.grid(axis="y", alpha=0.3, which="both")
+    ax.legend(fontsize=6.5, loc="upper left", ncol=2, frameon=True, columnspacing=0.8, handletextpad=0.4)
 
     ax = axes[2]
     lin = [r for r in ev["convergence"] if r["kind"] == "linspace"]

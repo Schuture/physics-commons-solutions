@@ -1,6 +1,6 @@
 {
   "meta": {
-    "runtime_s": 411.37
+    "runtime_s": 375.68
   },
   "scenarios": [
     {
@@ -27,7 +27,7 @@
         "n_mocks": 400
       },
       "n_ok": 400,
-      "runtime_s": 34.91,
+      "runtime_s": 28.86,
       "noiseless_fit": {
         "dr1": [
           1.0,
@@ -165,7 +165,7 @@
         "n_mocks": 400
       },
       "n_ok": 399,
-      "runtime_s": 44.08,
+      "runtime_s": 28.72,
       "noiseless_fit": {
         "dr1": [
           1.0,
@@ -303,7 +303,7 @@
         "n_mocks": 400
       },
       "n_ok": 400,
-      "runtime_s": 45.24,
+      "runtime_s": 29.59,
       "noiseless_fit": {
         "dr1": [
           1.0000153239885454,
@@ -441,7 +441,7 @@
         "n_mocks": 400
       },
       "n_ok": 400,
-      "runtime_s": 29.33,
+      "runtime_s": 28.41,
       "noiseless_fit": {
         "dr1": [
           1.0,
@@ -579,7 +579,7 @@
         "n_mocks": 400
       },
       "n_ok": 396,
-      "runtime_s": 29.81,
+      "runtime_s": 30.55,
       "noiseless_fit": {
         "dr1": [
           1.0000269429043116,
@@ -717,7 +717,7 @@
         "n_mocks": 400
       },
       "n_ok": 400,
-      "runtime_s": 29.29,
+      "runtime_s": 30.45,
       "noiseless_fit": {
         "dr1": [
           1.0,
@@ -855,7 +855,7 @@
         "n_mocks": 400
       },
       "n_ok": 400,
-      "runtime_s": 29.4,
+      "runtime_s": 30.81,
       "noiseless_fit": {
         "dr1": [
           1.0000168995869898,
@@ -995,7 +995,7 @@
         "n_mocks": 200
       },
       "n_ok": 200,
-      "runtime_s": 15.81,
+      "runtime_s": 15.43,
       "noiseless_fit": {
         "dr1": [
           1.0000153239885454,
@@ -1133,7 +1133,7 @@
         "n_mocks": 300
       },
       "n_ok": 299,
-      "runtime_s": 22.44,
+      "runtime_s": 22.88,
       "noiseless_fit": {
         "dr1": [
           1.0000153239885454,
@@ -1271,7 +1271,7 @@
         "n_mocks": 500
       },
       "n_ok": 499,
-      "runtime_s": 35.82,
+      "runtime_s": 36.69,
       "noiseless_fit": {
         "dr1": [
           1.0000153239885454,
@@ -1409,7 +1409,7 @@
         "n_mocks": 500
       },
       "n_ok": 500,
-      "runtime_s": 36.05,
+      "runtime_s": 35.72,
       "noiseless_fit": {
         "dr1": [
           1.0000153239885454,
@@ -1547,7 +1547,7 @@
         "n_mocks": 800
       },
       "n_ok": 800,
-      "runtime_s": 59.17,
+      "runtime_s": 57.56,
       "noiseless_fit": {
         "dr1": [
           1.0000153239885454,

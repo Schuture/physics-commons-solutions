@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Independent exact analysis of DR1+DR2 combined e-values for DESI BAO.
 
-Reproduces arXiv:2607.28918v3 as a sanity check, then extends it across:
-  1. Grid/quadrature convergence (15x15 to 240x240 + Gauss-Legendre continuous flat prior).
+Reproduces arXiv:2607.28918v3 and its public v3 code release
+(jinyoungkim927/desi-evalue-paper, including the per-quantity nested rule 25.95 / 26.0
+in Appendix B.2 / structured_families.py and the matrix nested rule Sigma_12 = C_2M
+giving 31.91 in cross_release/unrestricted_class.py and numbers.json entry
+matrix_nested_rule) as a sanity check, then extends the analysis across:
+  1. Default-box grid/quadrature convergence (15x15 to 240x240 + Gauss-Legendre continuous flat prior).
   2. All four Planck 2018 backgrounds of App. B.3:
        (a) baseline mixed triple (0.6766, 0.3111, 147.05)
        (b) TT,TE,EE+lowE+lensing (0.6736, 0.3153, 147.09)
@@ -11,24 +15,26 @@ Reproduces arXiv:2607.28918v3 as a sanity check, then extends it across:
      AND both covariance products: released CobayaSampler likelihood vs DR2 Table IV.
   3. Exact PSD feasibility & canonical-correlation checks for:
        - One-fraction family Sigma_12 = alpha_1 C_1M
-       - Exact multivariate strictly-nested Sigma_12 = C_2M (verifying C_1M - C_2M > 0)
-       - Scaled nested family Sigma_12 = gamma C_2M, gamma in [0, 1]
+       - Matrix nested rule Sigma_12 = C_2M (C_1M - C_2M > 0) across all columns/covariances
+       - Scaled nested family Sigma_12 = gamma C_2M, gamma in [0, 1] and per-bin gamma_b C_2M,b
        - Per-quantity nested rule alpha_i = C_2M,ii / C_1M,ii
        - DESI consistency-check correlation completions (4 completions, checking PSD!)
        - Per-bin noise-fraction worst case (multiple ranges, multi-start global search)
        - Per-quantity noise-fraction worst case
        - Canonical-correlation-capped PSD-feasible class ||C_1M^{-1/2} Sigma_12 C_2M^{-1/2}||_2 <= rho
          (both block-diagonal-by-bin exact SVD parameterization and full 11x11)
-  4. Exact pipeline-offset tolerances b*:
+  4. Sufficient worst-case calibration tolerances b* (offset at which the observed
+     e-value divided by its largest null expectation under LCDM + offset falls to 20),
+     alongside direct data-shifted values M(X +- b*) and direct shift b_direct to M=20:
        - Coherent same-sign +-b sigma_DR2 on 11 matched quantities
        - Coherent +-b sigma_DR2 on all 13 DR2, galaxies-only (9), and Lya-only (2)
        - General arbitrary-direction Mahalanobis offset ||C_2M^{-1/2} delta_2||_2 <= b
        - DR1-side coherent offset +-b sigma_DR1 and common-mode offset delta_1 = delta_2
   5. Sensitivity to radiation density omega_r and Proposition 4 composite-null bounds.
 
-Single-core execution:
+Single-core execution (from the submission directory):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-  python3 submission/PC-015572/analyze_evalues.py
+  python3 analyze_evalues.py
 """
 import json
 import math
@@ -363,10 +369,21 @@ class JointEvaluator:
         return log_mix(L, self.lw)
 
     def offset_tolerance_coherent(self, L, A_delta_vec):
-        """Largest b >= 0 such that M / max_{+-} E_{H0, +-b}[M] >= 20."""
+        """Sufficient worst-case calibration tolerance b* >= 0 at which the
+        calibration-adjusted e-value M_obs / max_{+-} E_{H0, +-b}[M] falls to 20,
+        together with the unadjusted e-value after directly shifting the data by
+        +-b* and the direct coherent shift b_direct_to_20 needed to move M_obs to 20."""
         lm = log_mix(L, self.lw)
         if lm < LTHR:
-            return dict(M=math.exp(lm), b_star=None, deflated_at_0p016=None)
+            return dict(
+                M=math.exp(lm),
+                b_star=None,
+                max_null_E_at_b_star=None,
+                M_shifted_plus_b_star=None,
+                M_shifted_minus_b_star=None,
+                b_direct_to_20=None,
+                deflated_at_0p016=None,
+            )
 
         def log_defl(b):
             return lm - max(log_mix(b * A_delta_vec, self.lw), log_mix(-b * A_delta_vec, self.lw))
@@ -378,9 +395,59 @@ class JointEvaluator:
         else:
             hi = 1.0
         b_star = optimize.brentq(lambda b: log_defl(b) - LTHR, 0.0, hi, xtol=1e-11)
+        M_plus = float(math.exp(log_mix(L + b_star * A_delta_vec, self.lw)))
+        M_minus = float(math.exp(log_mix(L - b_star * A_delta_vec, self.lw)))
+        max_null_E = float(math.exp(max(log_mix(b_star * A_delta_vec, self.lw),
+                                        log_mix(-b_star * A_delta_vec, self.lw))))
+
+        # Direct coherent shift x at which unadjusted M_obs(X + x * v) == 20:
+        # Since f(x) = log_mix(L + x * A_delta_vec) is convex, bracket its minimum.
+        def f_shift(x):
+            return log_mix(L + x * A_delta_vec, self.lw)
+
+        def df_shift(x):
+            z = L + x * A_delta_vec + self.lw
+            w = np.exp(z - logsumexp(z))
+            return float(w @ A_delta_vec)
+
+        d0 = df_shift(0.0)
+        b_direct = None
+        if abs(d0) > 1e-15:
+            sgn = -1.0 if d0 > 0 else 1.0  # direction in which M decreases
+            step = max(b_star, 1e-3)
+            x_prev = 0.0
+            while step < 1e5:
+                x_cur = sgn * step
+                if f_shift(x_cur) <= LTHR:
+                    lo, hi_d = (x_prev, x_cur) if x_prev < x_cur else (x_cur, x_prev)
+                    b_direct = float(optimize.brentq(lambda x: f_shift(x) - LTHR, lo, hi_d, xtol=1e-11))
+                    break
+                if sgn * df_shift(x_cur) >= 0.0:
+                    lo_m, hi_m = (0.0, x_cur) if x_cur > 0 else (x_cur, 0.0)
+                    res_m = optimize.minimize_scalar(f_shift, bounds=(lo_m, hi_m), method="bounded")
+                    if res_m.fun <= LTHR:
+                        lo, hi_d = (0.0, float(res_m.x)) if res_m.x > 0 else (float(res_m.x), 0.0)
+                        b_direct = float(optimize.brentq(lambda x: f_shift(x) - LTHR, lo, hi_d, xtol=1e-11))
+                    break
+                x_prev = x_cur
+                step *= 2.0
+
+        # Local posterior-weighted slope vs extreme prior-box corner projection
+        z0 = L + self.lw
+        w_post = np.exp(z0 - logsumexp(z0))
+        post_slope = float(w_post @ A_delta_vec)
+        kmax = int(np.argmax(np.abs(A_delta_vec)))
+
         return dict(
             M=math.exp(lm),
             b_star=float(b_star),
+            max_null_E_at_b_star=max_null_E,
+            M_shifted_plus_b_star=M_plus,
+            M_shifted_minus_b_star=M_minus,
+            b_direct_to_20=b_direct,
+            post_slope=post_slope,
+            max_abs_proj=float(abs(A_delta_vec[kmax])),
+            argmax_w0_wa=[float(self.w0[kmax]), float(self.wa[kmax])],
             deflated_at_0p01=float(math.exp(log_defl(0.01))),
             deflated_at_0p016=float(math.exp(log_defl(0.016))),
             deflated_at_0p02=float(math.exp(log_defl(0.02))),
@@ -388,16 +455,23 @@ class JointEvaluator:
         )
 
     def offset_tolerance_mahalanobis(self, L, A_mat, C_cov):
-        """Exact tolerance b* for arbitrary offset ||C_cov^{-1/2} delta||_2 <= b.
+        """Sufficient worst-case calibration tolerance b* for arbitrary offset
+        ||C_cov^{-1/2} delta||_2 <= b (M_obs / max_{||u||<=b} E_{H0, C^{1/2} u}[M] = 20),
+        plus the certified convex global minimum min_{||u||<=b*} M_obs(X + C^{1/2} u)
+        and the worst-direction direct-shift breakdown radius b_direct_to_20.
 
         By convexity of phi(u) = log sum_g w_g exp(v_g . u), the supremum over
-        ||u||_2 <= b is attained on the sphere ||u||_2 = b, bounded above by
-        max_g ||v_g||_2 * b and lower-bounded by testing all directions v_g/||v_g||
-        plus gradient ascent on the sphere (exact KKT condition: u || grad phi(u)).
+        ||u||_2 <= b is attained on the sphere ||u||_2 = b and solved by fixed-point
+        KKT iteration (u || grad phi(u)) from extremal grid directions.
         """
         lm = log_mix(L, self.lw)
         if lm < LTHR:
-            return dict(M=math.exp(lm), b_star=None)
+            return dict(
+                M=math.exp(lm),
+                b_star=None,
+                min_M_at_b_star=None,
+                b_direct_to_20=None,
+            )
         C_sqrt = linalg.sqrtm(C_cov).real
         V = A_mat @ C_sqrt  # (G, d)
         v_norms = linalg.norm(V, axis=1)
@@ -444,10 +518,49 @@ class JointEvaluator:
         b_star = optimize.brentq(lambda b: log_defl(b) - LTHR, 0.0, hi, xtol=1e-11)
         # Also note closed-form lower bound b_lower = (lm - log(20)) / max_g ||v_g||_2
         b_cs_bound = (lm - LTHR) / float(v_norms[kmax])
+
+        # Certified global minimum of convex log M_obs(X + C_sqrt u) over ||u||_2 <= r
+        z0 = L + self.lw
+        w_post = np.exp(z0 - logsumexp(z0))
+        g0 = V.T @ w_post
+        post_slope_norm = float(linalg.norm(g0))
+
+        def min_logM_at_r(r):
+            def f(u):
+                return float(logsumexp(L + V @ u + self.lw))
+            def gr(u):
+                z = L + V @ u + self.lw
+                return V.T @ np.exp(z - logsumexp(z))
+            con = [{"type": "ineq", "fun": lambda u: r * r - float(u @ u), "jac": lambda u: -2.0 * u}]
+            u0 = -r * g0 / max(post_slope_norm, 1e-15)
+            res = optimize.minimize(f, u0, jac=gr, constraints=con, method="SLSQP",
+                                    options=dict(maxiter=400, ftol=1e-13))
+            u = res.x
+            gu = gr(u)
+            un = float(linalg.norm(u))
+            gn = float(linalg.norm(gu))
+            kkt = float(linalg.norm(gu / max(gn, 1e-15) + u / max(un, 1e-15))) if un > 1e-12 and gn > 1e-12 else gn
+            return float(res.fun), kkt
+
+        lm_at_bstar, kkt_bstar = min_logM_at_r(b_star)
+        hi_d = max(b_star, 0.05)
+        while min_logM_at_r(hi_d)[0] > LTHR and hi_d < 100.0:
+            hi_d *= 2.0
+        if min_logM_at_r(hi_d)[0] <= LTHR:
+            b_direct = float(optimize.brentq(lambda r: min_logM_at_r(r)[0] - LTHR, 0.0, hi_d, xtol=1e-8))
+            _, kkt_bdir = min_logM_at_r(b_direct)
+        else:
+            b_direct, kkt_bdir = None, None
+
         return dict(
             M=math.exp(lm),
             b_star=float(b_star),
             b_cs_conservative_lb=float(b_cs_bound),
+            min_M_at_b_star=float(math.exp(lm_at_bstar)),
+            b_direct_to_20=b_direct,
+            kkt_resid_at_b_star=float(kkt_bstar),
+            kkt_resid_at_b_direct=float(kkt_bdir) if kkt_bdir is not None else None,
+            post_slope_norm=post_slope_norm,
             max_grid_v_norm=float(v_norms[kmax]),
             argmax_w0_wa=[float(self.w0[kmax]), float(self.wa[kmax])],
         )

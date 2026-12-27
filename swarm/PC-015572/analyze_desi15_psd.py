@@ -22,9 +22,9 @@ We perform three checks:
      arXiv:2411.12021 App. A and the actual DESI1.5 100-mock cross-correlation) and exact
      QSO cross-covariance sensitivity of M_joint(1/3) and M_joint(C_2M).
 
-Single-core execution:
+Single-core execution (from the submission directory):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-  python3 submission/PC-015572/analyze_desi15_psd.py
+  python3 analyze_desi15_psd.py
 """
 import json
 import math

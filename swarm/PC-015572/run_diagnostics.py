@@ -3,10 +3,13 @@
   1. Multi-start convergence check of canonical-correlation-capped bounds (results_cap_convergence.json).
   2. Fixed-amplitude (B0=B2=1) S3 synthetic mock check vs Fisher-sandwich (results_diagnostics.json).
   3. 2000-draw mock-sampling PSD violation probability for ELG2 in DESI1.5 bridge (results_diagnostics.json).
+  4. Exact factorization of M_joint(C_2M) / M_DR2 into unmatched DR1 QSO D_V vs Delta z_eff (results_diagnostics.json).
+  5. 40,000-draw Monte Carlo null FPR under coherent DR2-only and common-mode offsets for C_2M and alpha_1=1/3
+     across Planck columns (a), (b), (d), including the 5%-FPR crossing offset b_FPR=0.05 (results_diagnostics.json).
 
-Single-core execution:
+Single-core execution (from the submission directory):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-  python3 submission/PC-015572/run_diagnostics.py
+  python3 run_diagnostics.py
 """
 import json
 import math
@@ -15,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy import linalg, optimize
+from scipy.special import logsumexp
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -171,6 +175,95 @@ def main():
         )
     print("ELG2 PSD violation MC:", elg_mc)
 
+    # 4. Exact factorization of M_joint(C_2M) / M_DR2 into DR1-QSO vs Delta-z_eff
+    m1, m2, _ = AE.match_dr1_dr2(z1, q1, z2, q2)
+    C1M = C1[np.ix_(m1, m1)]
+    C2M = C2[np.ix_(m2, m2)]
+    s2_m = np.sqrt(np.diag(C2M))
+    c2m_decomp = {}
+    for bkey, _, h, om, rd in AE.BACKGROUNDS:
+        evb = AE.JointEvaluator(z1, d1, q1, C1, z2, d2, q2, C2, h, om, rd, n_grid=30)
+        M2 = float(math.exp(AE.log_mix(evb.L2, evb.lw)))
+        tn, _ = evb.joint_terms(evb.C2M)
+        Mn = float(math.exp(AE.log_mix(tn["L"], evb.lw)))
+        C1M_inv = linalg.inv(evb.C1M)
+        A1m = evb.D1[:, evb.m1] @ C1M_inv
+        L1m = A1m @ evb.e1[evb.m1] - 0.5 * np.einsum("gi,gi->g", A1m, evb.D1[:, evb.m1])
+        Bm = evb.C2M @ C1M_inv
+        Scm = 0.5 * ((evb.C2M - Bm @ evb.C2M) + (evb.C2M - Bm @ evb.C2M).T)
+        Qcm = linalg.inv(Scm)
+        rm = evb.e2[evb.m2] - Bm @ evb.e1[evb.m1]
+        Dcm = evb.D2[:, evb.m2] - evb.D1[:, evb.m1] @ Bm.T
+        Acm = Dcm @ Qcm
+        L_no_q1 = L1m + Acm @ rm - 0.5 * np.einsum("gi,gi->g", Acm, Dcm) + evb.Lu
+        M_no_q1 = float(math.exp(AE.log_mix(L_no_q1, evb.lw)))
+        iq1 = 9
+        L_q1 = (evb.D1[:, iq1] * evb.e1[iq1] - 0.5 * evb.D1[:, iq1] ** 2) / C1[iq1, iq1]
+        M_dr2_q1 = float(math.exp(AE.log_mix(evb.L2 + L_q1, evb.lw)))
+        c2m_decomp[bkey] = dict(
+            M_DR2=M2,
+            M_nested_C2M=Mn,
+            ratio_full=Mn / M2,
+            M_nested_no_DR1_QSO=M_no_q1,
+            ratio_no_DR1_QSO=M_no_q1 / M2,
+            M_DR2_plus_DR1_QSO_dz0=M_dr2_q1,
+            ratio_DR2_plus_DR1_QSO=M_dr2_q1 / M2,
+        )
+    print("C_2M factorization:", {k: (round(v["ratio_full"], 4), round(v["ratio_no_DR1_QSO"], 4), round(v["ratio_DR2_plus_DR1_QSO"], 4)) for k, v in c2m_decomp.items()})
+
+    # 5. 40,000-draw Monte Carlo null FPR under coherent DR2-only & common-mode offsets
+    N_mc = 40000
+    chunk = 4000
+    b_grid = np.array([0.0, 0.05, 0.20, 0.45, 0.50, 0.55, 0.60])
+    fpr_out = {}
+    for bkey, _, h, om, rd in AE.BACKGROUNDS:
+        if bkey == "c_bao":
+            continue
+        evb = AE.JointEvaluator(z1, d1, q1, C1, z2, d2, q2, C2, h, om, rd, n_grid=30)
+        D_all = np.hstack([evb.D1, evb.D2])
+        fpr_out[bkey] = {}
+        for mname, S_m in [("nested_C2M", C2M), ("alpha_1_3", C1M / 3.0)]:
+            S12 = np.zeros((len(d1), len(d2)))
+            S12[np.ix_(m1, m2)] = S_m
+            Cf = np.block([[C1, S12], [S12.T, C2]])
+            Cf = 0.5 * (Cf + Cf.T)
+            A = D_all @ linalg.inv(Cf)
+            c_v = np.einsum("gi,gi->g", A, D_all)
+            L_ch = linalg.cholesky(Cf, lower=True)
+            d_dr2 = np.zeros(len(d1) + len(d2)); d_dr2[len(d1) + m2] = s2_m
+            d_cm = np.zeros(len(d1) + len(d2)); d_cm[m1] = s2_m; d_cm[len(d1) + m2] = s2_m
+            p_dr2 = A @ d_dr2
+            p_cm = A @ d_cm
+            rng_f = np.random.default_rng(20261227)
+            c_dp = np.zeros(len(b_grid), dtype=int)
+            c_dm = np.zeros(len(b_grid), dtype=int)
+            c_cp = np.zeros(len(b_grid), dtype=int)
+            c_cm = np.zeros(len(b_grid), dtype=int)
+            for _ in range(N_mc // chunk):
+                E_d = L_ch @ rng_f.standard_normal((len(d1) + len(d2), chunk))
+                base = A @ E_d - 0.5 * c_v[:, None] + evb.lw[:, None]
+                for bi, bv in enumerate(b_grid):
+                    c_dp[bi] += int(np.sum(logsumexp(base + bv * p_dr2[:, None], axis=0) >= AE.LTHR))
+                    c_dm[bi] += int(np.sum(logsumexp(base - bv * p_dr2[:, None], axis=0) >= AE.LTHR))
+                    c_cp[bi] += int(np.sum(logsumexp(base + bv * p_cm[:, None], axis=0) >= AE.LTHR))
+                    c_cm[bi] += int(np.sum(logsumexp(base - bv * p_cm[:, None], axis=0) >= AE.LTHR))
+            f_dr2 = np.maximum(c_dp, c_dm) / N_mc
+            f_cm = np.maximum(c_cp, c_cm) / N_mc
+            def _x05(fv):
+                idx = int(np.argmax(fv >= 0.05))
+                if fv[idx] < 0.05 or idx == 0:
+                    return None
+                return float(b_grid[idx - 1] + (0.05 - fv[idx - 1]) * (b_grid[idx] - b_grid[idx - 1]) / (fv[idx] - fv[idx - 1]))
+            fpr_out[bkey][mname] = dict(
+                N_mc=N_mc,
+                b_grid=b_grid.tolist(),
+                fpr_dr2_max_sign=f_dr2.tolist(),
+                fpr_common_max_sign=f_cm.tolist(),
+                b_fpr_0p05_dr2=_x05(f_dr2),
+                b_fpr_0p05_common=_x05(f_cm),
+            )
+            print(f"FPR {bkey} {mname}: FPR(0)={f_dr2[0]:.5f} FPR(0.05)={f_dr2[1]:.5f} FPR(0.20)={f_dr2[2]:.5f} | b_5%(DR2)={_x05(f_dr2):.3f} b_5%(CM)={_x05(f_cm):.3f}")
+
     (HERE / "results_diagnostics.json").write_text(json.dumps(dict(
         fixed_B_S3=dict(
             n_mocks=300, Cj_min_eig=float(ew.min()),
@@ -179,6 +272,8 @@ def main():
         ),
         elg2_psd_violation_mc=elg_mc,
         wiggle_sn_S3_DR2=wiggle_sn,
+        nested_C2M_decomposition=c2m_decomp,
+        null_fpr_under_offset=fpr_out,
     ), indent=2))
 
 
