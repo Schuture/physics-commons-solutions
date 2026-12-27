@@ -38,9 +38,13 @@ os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "submission" / "PC-014142"))
-sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+if not (ROOT / ".tmp").is_dir():
+    ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+if (ROOT / "submission" / "PC-003797").is_dir():
+    sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
 
 from classy import Class
 from kids_legacy_xipm import KiDSLegacyXiPM
@@ -286,7 +290,7 @@ def main():
         rows.append(eval_point(suite, kl, k_b, z_b, boosts, ede_base, extra, f"EDE+dcdm G={g_dcdm}"))
 
     rows = [r for r in rows if r is not None]
-    out_dir = ROOT / "submission" / "PC-014142"
+    out_dir = HERE
     with open(out_dir / "stageA_scan.json", "w") as f:
         json.dump(dict(runtime_s=round(time.time() - t_all, 1), boost_check=dict(native=c_nat, boosted=c_bst), rows=rows), f, indent=2)
     print(f"Stage A DONE in {time.time()-t_all:.1f}s -> stageA_scan.json")

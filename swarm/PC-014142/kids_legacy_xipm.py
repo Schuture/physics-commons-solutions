@@ -36,8 +36,13 @@ ARCMIN_TO_RAD = np.pi / (180.0 * 60.0)
 
 
 def _default_data_dir() -> Path:
-    root = Path(__file__).resolve().parents[2]
-    return root / ".tmp" / "data" / "kids_legacy" / "KiDS_Legacy_cosmic_shear_data_release" / "data"
+    rel = Path(".tmp") / "data" / "kids_legacy" / "KiDS_Legacy_cosmic_shear_data_release" / "data"
+    here = Path(__file__).resolve()
+    for base in (here.parent, here.parents[1], here.parents[2] if len(here.parents) > 2 else here.parent, Path.cwd()):
+        cand = base / rel
+        if cand.is_dir():
+            return cand
+    return here.parents[1] / rel
 
 
 class KiDSLegacyXiPM:

@@ -12,9 +12,13 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "submission" / "PC-014142"))
-sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+if not (ROOT / ".tmp").is_dir():
+    ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+if (ROOT / "submission" / "PC-003797").is_dir():
+    sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
 
 from classy import Class
 from ede_stageB_opt import SPECS, build_pars
@@ -164,7 +168,7 @@ def main():
     boosts = {float(lt): b_res[lt] / np.maximum(pk0, 1e-40) for lt in LOGT_GRID}
     print(f"  Boost grid ready in {time.time()-t0:.1f}s", flush=True)
 
-    stageb_dir = ROOT / "submission" / "PC-014142" / "stageB"
+    stageb_dir = HERE / "stageB"
     entries = []
     for stem in ("LCDM_BASE", "EDE_PPS_KIDS", "EDE_IDM_PPS_KIDS", "EDE_IDM_PPS_DESY6"):
         d = json.loads((stageb_dir / f"{stem}.json").read_text())
@@ -201,7 +205,7 @@ def main():
             )
 
     out = {"elapsed_s": round(time.time() - t0, 1), "models": results}
-    out_path = ROOT / "submission" / "PC-014142" / "final_verified.json"
+    out_path = HERE / "final_verified.json"
     out_path.write_text(json.dumps(out, indent=2))
     print(f"DONE: Wrote {out_path} in {out['elapsed_s']:.1f}s", flush=True)
 

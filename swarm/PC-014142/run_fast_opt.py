@@ -18,9 +18,13 @@ from typing import Any, Dict
 import numpy as np
 import pybobyqa
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "submission" / "PC-014142"))
-sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+if not (ROOT / ".tmp").is_dir():
+    ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+if (ROOT / "submission" / "PC-003797").is_dir():
+    sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
 
 from classy import Class
 from ede_stageA_scan import compute_baryon_boost_grid, kids_chi2_with_boost
@@ -167,13 +171,13 @@ def main():
         else:
             x0_phys = np.array(d[args.tag], dtype=float)
     else:
-        sfile = ROOT / "submission" / "PC-014142" / "stageB_seeds.json"
+        sfile = HERE / "stageB_seeds.json"
         seeds = json.loads(sfile.read_text())
         x0_phys = np.array(seeds.get(args.tag, ref.tolist()), dtype=float)
     if args.override_log10G0 is not None and "log10_G0" in names:
         x0_phys[names.index("log10_G0")] = args.override_log10G0
 
-    out_path = ROOT / "submission" / "PC-014142" / "stageB" / f"{args.tag}.json"
+    out_path = HERE / "stageB" / f"{args.tag}.json"
     x0 = np.clip((x0_phys - ref) / scale, (lo - ref) / scale + 1e-4, (hi - ref) / scale - 1e-4)
     lb = (lo - ref) / scale
     ub = (hi - ref) / scale

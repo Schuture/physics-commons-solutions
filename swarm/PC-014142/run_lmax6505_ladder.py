@@ -16,9 +16,15 @@ os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "submission" / "PC-014142"))
-sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
+ROOT = Path(__file__).resolve().parents[1]
+if not (ROOT / ".tmp").is_dir():
+    ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+if (ROOT / ".tmp" / "pc003797").is_dir():
+    sys.path.insert(0, str(ROOT / ".tmp" / "pc003797"))
+if (ROOT / "submission" / "PC-003797").is_dir():
+    sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
 
 from classy import Class
 from ede_stageA_scan import compute_baryon_boost_grid, kids_chi2_with_boost
@@ -32,7 +38,7 @@ def main():
     kl = KiDSLegacyXiPM(n_ell=120, n_ell_fine=6000)
     kl12 = KiDSLegacyXiPM(n_ell=160, n_ell_fine=12000)
 
-    lcdm_best = json.loads((ROOT / "submission" / "PC-014142" / "stageB" / "LCDM_BASE.json").read_text())["params"]
+    lcdm_best = json.loads((HERE / "stageB" / "LCDM_BASE.json").read_text())["params"]
     ede_base = {
         "omega_b": 0.02265, "h": 0.718, "A_s": float(np.exp(3.076) * 1e-10), "n_s": 0.988, "tau_reio": 0.060,
         "N_ur": 2.0328, "N_ncdm": 1, "m_ncdm": 0.06, "T_ncdm": 0.71611,
@@ -55,10 +61,11 @@ def main():
     pk_ede_lin = {z: np.array([cer.pk_lin(float(k), z) for k in k_pk]) for z in z_pk}
     cer.struct_cleanup(); cer.empty()
 
-    # Exact models at l_max_scalars=6505
+    # Exact models at l_max_scalars=6505 (including N_idr-only Gamma_0=0 control)
     configs = [
         ("LCDM_opt", {**lcdm_best, "A_s": float(np.exp(lcdm_best["ln10As"]) * 1e-10), "N_ur": 2.0328, "N_ncdm": 1, "m_ncdm": 0.06, "T_ncdm": 0.71611}),
         ("EDE_base", {**ede_base, "omega_cdm": 0.131}),
+        ("EDE+DR_N0.05_G0", {**ede_base, "omega_cdm": 0.0, "omega_idm": 0.131, "N_idr": 0.05, "Gamma_0_nadm": 0.0, "idr_nature": "fluid"}),
         ("EDE+NADM_N0.05_G1e-8", {**ede_base, "omega_cdm": 0.0, "omega_idm": 0.131, "N_idr": 0.05, "Gamma_0_nadm": 1e-8, "idr_nature": "fluid"}),
         ("EDE+NADM_N0.05_G3e-8", {**ede_base, "omega_cdm": 0.0, "omega_idm": 0.131, "N_idr": 0.05, "Gamma_0_nadm": 3e-8, "idr_nature": "fluid"}),
         ("EDE+NADM_N0.05_G6e-8", {**ede_base, "omega_cdm": 0.0, "omega_idm": 0.131, "N_idr": 0.05, "Gamma_0_nadm": 6e-8, "idr_nature": "fluid"}),
@@ -98,9 +105,9 @@ def main():
             mm = (kl.bin1_m[kl.mask_m] == b) & (kl.bin2_m[kl.mask_m] == b)
             auto_pulls[f"bin{b}_p"] = round(float(np.mean(pull[kl._is_plus][mp])), 3)
             auto_pulls[f"bin{b}_m"] = round(float(np.mean(pull[~kl._is_plus][mm])), 3)
-        # Check n_ell_fine=12000 on first two & key N=0.05 G=6e-8
+        # Check n_ell_fine=12000 on first three & key N=0.05 G=6e-8
         c2_dmo_12k = None
-        if name in ("LCDM_opt", "EDE_base", "EDE+NADM_N0.05_G6e-8"):
+        if name in ("LCDM_opt", "EDE_base", "EDE+DR_N0.05_G0", "EDE+NADM_N0.05_G6e-8"):
             c2_dmo_12k, _, _ = kl12.chi2_profile_aia(c, pk_mode="nonlinear")
         pk_sup = {f"z={z}": [round(float(c.pk_lin(float(k), z) / pk_ede_lin[z][ik]), 4) for ik, k in enumerate(k_pk)] for z in z_pk}
         s8 = float(c.sigma8()); Om = float(c.Omega_m()); S8 = float(s8 * (Om / 0.3) ** 0.5)
@@ -118,7 +125,7 @@ def main():
         )
         rows.append(row)
         print(f"  [{name:22s}] ({row['dt_s']:4.1f}s) S8={S8:.4f} | PACL={c2_pactl:6.2f}(ACT={comp['act_dr6']:5.1f}) SPT={c2_spt:5.1f} DESI={c2_desi:4.1f} PPS={c2_pps:6.1f} | dmo={c2_dmo:5.1f} bf={best_bf[0]:5.1f}(T={best_bf[1]}) rat={c2_rat:5.1f} | DESg={row['c2_des_g']:4.1f} | p1/p6={auto_pulls['bin1_p']:+.2f}/{auto_pulls['bin6_p']:+.2f}", flush=True)
-    out = ROOT / "submission" / "PC-014142" / "ladder_lmax6505.json"
+    out = HERE / "ladder_lmax6505.json"
     out.write_text(json.dumps(dict(runtime_s=round(time.time() - t0, 1), rows=rows), indent=2))
     print(f"Saved {out} in {time.time()-t0:.1f}s")
 

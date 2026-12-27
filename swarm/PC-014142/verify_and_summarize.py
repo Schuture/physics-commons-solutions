@@ -19,9 +19,13 @@ import numpy as np
 from scipy.linalg import cho_solve
 from scipy.optimize import minimize
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "submission" / "PC-014142"))
-sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+if not (ROOT / ".tmp").is_dir():
+    ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+if (ROOT / "submission" / "PC-003797").is_dir():
+    sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
 
 from classy import Class
 from ede_stageA_scan import compute_baryon_boost_grid, kids_chi2_with_boost
@@ -111,13 +115,14 @@ def kids_bin_pulls(kl: KiDSLegacyXiPM, cosmo, k_arr: np.ndarray, boost_mat: np.n
     pull = (kl.data_vec - xi_tot) / sigma
     auto_pulls = {}
     for b in range(1, 7):
-        idx = [k for k, (t, i, j, th) in enumerate(kl.meta) if i == b and j == b]
-        idx_p = [k for k, (t, i, j, th) in enumerate(kl.meta) if t == "xiP" and i == b and j == b]
-        idx_m = [k for k, (t, i, j, th) in enumerate(kl.meta) if t == "xiM" and i == b and j == b]
+        mp = (kl.bin1_p[kl.mask_p] == b) & (kl.bin2_p[kl.mask_p] == b)
+        mm = (kl.bin1_m[kl.mask_m] == b) & (kl.bin2_m[kl.mask_m] == b)
+        pp = pull[kl._is_plus][mp]
+        pm = pull[~kl._is_plus][mm]
         auto_pulls[str(b)] = {
-            "all": round(float(np.mean(pull[idx])), 3),
-            "xiP": round(float(np.mean(pull[idx_p])), 3),
-            "xiM": round(float(np.mean(pull[idx_m])), 3),
+            "all": round(float(np.mean(np.concatenate([pp, pm]))), 3),
+            "xiP": round(float(np.mean(pp)), 3),
+            "xiM": round(float(np.mean(pm)), 3),
         }
     return float(best_c), float(best_a), auto_pulls
 
@@ -175,13 +180,14 @@ def fast_kids_eval(kl: KiDSLegacyXiPM, chi, H_z, dchi, H0_Mpc, Om0, D_z, k_arr, 
     pull = (kl.data_vec - xi_tot) / sigma
     auto_pulls = {}
     for b in range(1, 7):
-        idx = [k for k, (t, i, j, th) in enumerate(kl.meta) if i == b and j == b]
-        idx_p = [k for k, (t, i, j, th) in enumerate(kl.meta) if t == "xiP" and i == b and j == b]
-        idx_m = [k for k, (t, i, j, th) in enumerate(kl.meta) if t == "xiM" and i == b and j == b]
+        mp = (kl.bin1_p[kl.mask_p] == b) & (kl.bin2_p[kl.mask_p] == b)
+        mm = (kl.bin1_m[kl.mask_m] == b) & (kl.bin2_m[kl.mask_m] == b)
+        pp = pull[kl._is_plus][mp]
+        pm = pull[~kl._is_plus][mm]
         auto_pulls[str(b)] = {
-            "all": round(float(np.mean(pull[idx])), 3),
-            "xiP": round(float(np.mean(pull[idx_p])), 3),
-            "xiM": round(float(np.mean(pull[idx_m])), 3),
+            "all": round(float(np.mean(np.concatenate([pp, pm]))), 3),
+            "xiP": round(float(np.mean(pp)), 3),
+            "xiM": round(float(np.mean(pm)), 3),
         }
     return float(best_c), float(best_a), auto_pulls
 
@@ -368,7 +374,7 @@ def main():
     args = ap.parse_args()
 
     t0 = time.time()
-    stageb_dir = ROOT / "submission" / "PC-014142" / "stageB"
+    stageb_dir = HERE / "stageB"
     entries: List[Dict[str, Any]] = []
     for stem in ("LCDM_BASE", "EDE_PPS_KIDS", "EDE_IDM_PPS_KIDS", "EDE_IDM_PPS_DESY6"):
         jf = stageb_dir / f"{stem}.json"
@@ -428,7 +434,7 @@ def main():
             )
 
     out = {"elapsed_s": round(time.time() - t0, 1), "models": results}
-    out_path = ROOT / "submission" / "PC-014142" / "final_verified.json"
+    out_path = HERE / "final_verified.json"
     out_path.write_text(json.dumps(out, indent=2))
     print(f"Wrote {out_path} in {out['elapsed_s']:.1f}s")
 

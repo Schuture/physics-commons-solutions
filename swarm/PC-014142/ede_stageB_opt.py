@@ -29,9 +29,13 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pybobyqa
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "submission" / "PC-014142"))
-sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+if not (ROOT / ".tmp").is_dir():
+    ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+if (ROOT / "submission" / "PC-003797").is_dir():
+    sys.path.insert(0, str(ROOT / "submission" / "PC-003797"))
 
 from classy import Class
 from ede_stageA_scan import compute_baryon_boost_grid, kids_chi2_with_boost
@@ -401,7 +405,7 @@ def main():
     ap.add_argument("--only", type=str, default="")
     args = ap.parse_args()
 
-    out_dir = ROOT / "submission" / "PC-014142" / "stageB"
+    out_dir = HERE / "stageB"
     out_dir.mkdir(parents=True, exist_ok=True)
     sc = args.maxfun_scale
 
@@ -423,7 +427,7 @@ def main():
         {"tag": "LCDM_IDM_PPS_KIDS",    "model": "LCDM_IDM", "dataset": "BASE_PPS_KIDS",   "maxfun": int(95 * sc)},
     ]
     # Load optional Stage A seed override
-    seed_file = ROOT / "submission" / "PC-014142" / "stageB_seeds.json"
+    seed_file = HERE / "stageB_seeds.json"
     if seed_file.exists():
         seeds = json.loads(seed_file.read_text())
         for t in tasks:
@@ -445,7 +449,7 @@ def main():
             futs = [ex.submit(run_one_task, t) for t in tasks]
             results = [f.result() for f in as_completed(futs)]
 
-    summary_path = ROOT / "submission" / "PC-014142" / "stageB_summary.json"
+    summary_path = HERE / "stageB_summary.json"
     merged = {}
     if summary_path.exists():
         merged = json.loads(summary_path.read_text())
