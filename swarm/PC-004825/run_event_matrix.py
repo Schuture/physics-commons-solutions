@@ -154,8 +154,13 @@ def analyze_window(snaps_dir, name, tmin, tmax, ymin, ymax, z_func, z_half,
             "y_span_RE": round(rf["y_span_RE"], 2),
             "bx_min_nT": round(rf["bx_min_nT"], 2),
             "bx_max_nT": round(rf["bx_max_nT"], 2),
+            "V_O_kV": round(rf["V_O_kV"], 2),
             "V_xn_kV": round(rf["V_xn_kV"], 2),
             "V_xs_kV": round(rf["V_xs_kV"], 2),
+            "V_XN_minus_O_kV": round(rf["V_XN_minus_O_kV"], 2),
+            "V_XS_minus_O_kV": round(rf["V_XS_minus_O_kV"], 2),
+            "V_Xlim_minus_O_kV": round(rf["V_Xlim_minus_O_kV"], 2),
+            "frac_S_lim_wt": round(rf["frac_S_lim_wt"], 3) if np.isfinite(rf["frac_S_lim_wt"]) else None,
             "vfr05": round(vfr05, 3), "vfr2": round(vfr2, 3), "vfr5": round(vfr5, 3),
             "fr_mp_n": fr_mp_n, "minB_mp_nT": round(minB_mp, 3),
             "vz_bip_km_s": round(vz_bip, 1) if vz_bip is not None else None,
@@ -191,8 +196,12 @@ def analyze_window(snaps_dir, name, tmin, tmax, ymin, ymax, z_func, z_half,
 
 
 def main():
-    snaps = Path(".tmp/pc004825/snaps")
-    out = Path(".tmp/pc004825/results")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--snaps", type=Path, default=Path("snaps"))
+    ap.add_argument("--out", type=Path, default=Path(__file__).parent / "results")
+    args = ap.parse_args()
+    snaps = args.snaps
+    out = args.out
     out.mkdir(parents=True, exist_ok=True)
 
     # Event A: ISOLATED virgin northward-moving FTE (exclude equatorial remnant below z=+0.5!)

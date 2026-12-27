@@ -64,20 +64,25 @@ def mp_profile_2d(g, y_range, z_range):
     return {"ys": ys[j_idx], "zs": zs[k_idx], "xmp": xmp, "bx": bx, "by": by, "fr": fr, "ey": ey, "vz": vz}
 
 
-def isolated_rope_flux(mp, h_m, z_center_target, z_half_search=1.5):
+def isolated_rope_flux(mp, h_m, z_center_target, z_half_search=1.5, z_o_bounds=None):
     """For each y slice, compute psi(z) = int Bx dz along Bz=0 and find the single local
     minimum (O-line, where Bx goes - -> + going +z) closest to z_center_target.
-    Returns Phi_pol (MWb), peak dpsi (mWb/m), weighted O-line z_O, bounding X_north/X_south z,
-    and integrated E_y along the north/south X-lines (kV).
-    Also checks opposite-sign (local max) islands as control.
+    Returns Phi_pol (MWb), Phi_N, Phi_S, southern-limiting fraction, peak dpsi (mWb/m),
+    weighted z_O, z_XN, z_XS, and two-sided voltages V_O, V_xn, V_xs, V_xn-V_O, V_xs-V_O,
+    and V_xlim-V_O (kV).
     """
     ys, zs, bx, ey, fr = mp["ys"], mp["zs"], mp["bx"], mp["ey"], mp["fr"]
     dpsis = np.zeros(len(ys))
+    dpsi_n = np.zeros(len(ys))
+    dpsi_s = np.zeros(len(ys))
     z_os = np.full(len(ys), np.nan)
     z_xns = np.full(len(ys), np.nan)
     z_xss = np.full(len(ys), np.nan)
+    ey_os = np.full(len(ys), np.nan)
     ey_xns = np.full(len(ys), np.nan)
     ey_xss = np.full(len(ys), np.nan)
+    ey_xlims = np.full(len(ys), np.nan)
+    s_lim = np.zeros(len(ys), dtype=bool)
     bx_neg = np.zeros(len(ys))
     bx_pos = np.zeros(len(ys))
     dz_m = np.diff(zs) * RE
@@ -98,16 +103,11 @@ def isolated_rope_flux(mp, h_m, z_center_target, z_half_search=1.5):
         for c in range(1, len(zs) - 1):
             if abs(zs[c] - z_center_target) > z_half_search:
                 continue
+            if z_o_bounds is not None and not (z_o_bounds[0] <= zs[c] <= z_o_bounds[1]):
+                continue
             if not (ok[c - 1] and ok[c] and ok[c + 1]):
                 continue
             if psi[c] <= psi[c - 1] and psi[c] <= psi[c + 1]:
-                # Nearest local maxima on south (<c) and north (>c)
-                c_s = c - 1
-                while c_s > 0 and psi[c_s - 1] >= psi[c_s]:
-                    c_s -= 1
-                c_n = c + 1
-                while c_n < len(zs) - 1 and psi[c_n + 1] >= psi[c_n]:
-                    c_n += 1
                 # Walk up to full bounding crest within 3 R_E of O-point
                 s_lo = max(0, c - int(round(3.0 * RE / h_m)))
                 n_hi = min(len(zs) - 1, c + int(round(3.0 * RE / h_m)))
@@ -118,40 +118,70 @@ def isolated_rope_flux(mp, h_m, z_center_target, z_half_search=1.5):
                     best_prom = prom
                     best_io, best_ln, best_rn = c, in_max, is_max
         if best_io >= 0 and best_prom > 0:
+            pn = psi[best_ln] - psi[best_io]
+            ps = psi[best_rn] - psi[best_io]
+            dpsi_n[r] = pn
+            dpsi_s[r] = ps
             dpsis[r] = best_prom
             z_os[r] = zs[best_io]
             z_xns[r] = zs[best_ln]
             z_xss[r] = zs[best_rn]
+            s_lim[r] = (ps <= pn)
+            if np.isfinite(ey[r, best_io]):
+                ey_os[r] = ey[r, best_io]
             if np.isfinite(ey[r, best_ln]):
                 ey_xns[r] = ey[r, best_ln]
             if np.isfinite(ey[r, best_rn]):
                 ey_xss[r] = ey[r, best_rn]
+            ey_xlims[r] = ey_xss[r] if s_lim[r] else ey_xns[r]
             seg = bf[best_rn:best_ln + 1]
             bx_neg[r] = float(np.min(seg))
             bx_pos[r] = float(np.max(seg))
 
+    act = dpsis > 0
     phi_pol_MWb = float(np.sum(dpsis) * h_m * 1e-6)
+    phi_N_MWb = float(np.sum(dpsi_n) * h_m * 1e-6)
+    phi_S_MWb = float(np.sum(dpsi_s) * h_m * 1e-6)
     max_dpsi_mWb_m = float(np.max(dpsis) * 1e3) if len(dpsis) else 0.0
     if np.sum(dpsis) > 0:
         w = dpsis / np.sum(dpsis)
-        ok_o = np.isfinite(z_os)
-        z_o_wt = float(np.sum(w[ok_o] * z_os[ok_o]) / np.sum(w[ok_o]))
+        def _wmean(arr, default):
+            ok_a = act & np.isfinite(arr)
+            return float(np.sum(w[ok_a] * arr[ok_a]) / np.sum(w[ok_a])) if np.any(ok_a) else default
+        z_o_wt = _wmean(z_os, float(z_center_target))
+        z_xn_wt = _wmean(z_xns, float("nan"))
+        z_xs_wt = _wmean(z_xss, float("nan"))
+        frac_s_lim = float(np.sum(w[act & s_lim]))
         y_span_RE = float(np.sum(dpsis > 0.1 * np.max(dpsis)) * h_m / RE)
     else:
         z_o_wt = float(z_center_target)
+        z_xn_wt = z_xs_wt = frac_s_lim = float("nan")
         y_span_RE = 0.0
     # E_y [mV/m] * h_m [m] * 1e-6 -> kV
-    V_xn_kV = float(np.nansum(ey_xns[dpsis > 0]) * h_m * 1e-6) if np.any(dpsis > 0) else 0.0
-    V_xs_kV = float(np.nansum(ey_xss[dpsis > 0]) * h_m * 1e-6) if np.any(dpsis > 0) else 0.0
+    V_o_kV = float(np.nansum(ey_os[act]) * h_m * 1e-6) if np.any(act) else 0.0
+    V_xn_kV = float(np.nansum(ey_xns[act]) * h_m * 1e-6) if np.any(act) else 0.0
+    V_xs_kV = float(np.nansum(ey_xss[act]) * h_m * 1e-6) if np.any(act) else 0.0
+    V_xn_m_o = float(np.nansum((ey_xns - ey_os)[act]) * h_m * 1e-6) if np.any(act) else 0.0
+    V_xs_m_o = float(np.nansum((ey_xss - ey_os)[act]) * h_m * 1e-6) if np.any(act) else 0.0
+    V_xlim_m_o = float(np.nansum((ey_xlims - ey_os)[act]) * h_m * 1e-6) if np.any(act) else 0.0
     return {
         "phi_pol_MWb": phi_pol_MWb,
+        "phi_N_MWb": phi_N_MWb,
+        "phi_S_MWb": phi_S_MWb,
+        "frac_S_lim_wt": frac_s_lim,
         "max_dpsi_mWb_m": max_dpsi_mWb_m,
         "z_O_wt": z_o_wt,
+        "z_XN_wt": z_xn_wt,
+        "z_XS_wt": z_xs_wt,
         "y_span_RE": y_span_RE,
         "bx_min_nT": float(np.min(bx_neg)) if len(bx_neg) else 0.0,
         "bx_max_nT": float(np.max(bx_pos)) if len(bx_pos) else 0.0,
+        "V_O_kV": V_o_kV,
         "V_xn_kV": V_xn_kV,
         "V_xs_kV": V_xs_kV,
+        "V_XN_minus_O_kV": V_xn_m_o,
+        "V_XS_minus_O_kV": V_xs_m_o,
+        "V_Xlim_minus_O_kV": V_xlim_m_o,
     }
 
 
