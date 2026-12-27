@@ -1,231 +1,310 @@
-# PC-012756: Non-Isothermal Deuterium Permeation Enhancement in 316L Stainless Steel — Exact Soret–Robin Solution, Analytical Theorems, Bias Bounds, and HTM Parameter-Space Map
+# PC-012756 · What heat of transport would give 2.5-fold deuterium permeation through 316L?
 
-> **Honest Scope & Verdict Classification (`partial` vs. Empirical Data Fitting):**
-> An exhaustive open-access search across arXiv, CIEMAT Docu-menta, UAM Biblos, OSTI, UKAEA, EUROfusion, and PSI 2026 confirmed that **no open-access raw experimental flux/pressure/temperature tables exist** for Malo et al. (2017, *Fusion Eng. Des.* **124**, 924–927, `10.1016/j.fusengdes.2017.01.012`) or Malo et al. (2025, *J. Nucl. Mater.* **606**, 155629, `10.1016/j.jnucmat.2025.155629`). The posing open-access review, T. Tijssen (*Fusion Eng. Des.* **220**, 115351, 2025; `UKAEA-CCFE-CP2516.PDF`, p. 8), quotes only that *"permeation was increased by a factor ∼2.5 under a temperature gradient of ∼60 °C/mm, with the sample being heated to temperatures between 270 °C and 400 °C on one side."*
->
-> Because paywalled raw tables were not accessed (and are never fabricated or guessed), this submission makes **no empirical fit claim** to individual Malo data points. Relative to the full `still_open` sentence (*"What sign and size of the heat of transport reproduce the combined-gradient data, and do they agree with the value obtained when temperature alone drives the flux?"*), this constitutes a **strong `partial`**: it **completely and exactly solves** the underlying 1D coupled Fick + Soret + nonlinear Sieverts/recombination Robin boundary-value problem, proves exact analytical theorems (hot/cold asymmetry, isolated-$\nabla T$ zero-flux crossover, exact DLR ceiling, exact non-monotone SLR$\to$DLR bias bounds, and $O(\varepsilon^2)$ asymptotics including nonlinear $k(T)$), verifies them against an independent 1D transient finite-volume PDE solver to $O(\Delta x^2)$ convergence and machine-precision identities, and maps the entire $(Q^*, W, T_c, \Delta T, p_1, p_2)$ space across four independently measured 316L bulk datasets and two surface states from the open `h-transport-materials` (HTM) database.
+## 1. Conditional result
 
----
+**A 2.5-fold ratio can require either sign of the heat of transport.** The sign depends on the reference temperature, face temperatures and material parameters. For example, consider a 1 mm wall at **270/330 °C** (cold/hot), with the hot face loaded at 10⁴ Pa, zero downstream pressure and the Forcey bulk parameters. Relative to an isothermal wall at 270 °C, the diffusion-limited calculation needs $Q^{\ast}=+2.22$ kJ/mol. With matched oxidised surfaces the ratio is already 3.0515 at $Q^{\ast}=0$, and the root is **−6.53 kJ/mol**. Changing just the isothermal reference to 300 °C gives **+28.46 kJ/mol** for the same oxidised case.
 
-## 1. Executive Summary of Main Findings
+Throughout, positive $Q^{\ast}$ drives the **thermal contribution** from hot to cold. I use 2.5 as an exact numerical target for an approximate reported enhancement. For a given loading direction I calculate
+$$
+\mathcal E_r(Q^{\ast}) =
+\frac{J(T_0,T_d,p_1,p_2;Q^{\ast})}{J(T_r,T_r,p_1,p_2;Q^{\ast})},
+\qquad T_r\in\{T_c,\bar T,T_h\},\quad \bar T=(T_c+T_h)/2 .
+$$
+Each denominator uses the same wall, gas pressures and material laws, with **both** faces at $T_r$. The isothermal flux is independent of $Q^{\ast}$. The mean is the arithmetic mean of the face temperatures. Temperature pairs are always written **cold/hot**, irrespective of loading.
 
-For a $d = 1\ \mathrm{mm}$ AISI 316L wall under $\Delta T = 60\ ^\circ\mathrm{C}$ with one face at $T_c \in [270, 400]\ ^\circ\mathrm{C}$ ($T_h = T_c + 60\ ^\circ\mathrm{C}$), using the exact flux law $J = -D(T)\!\left[\partial_x C + \frac{Q^* C}{R T^2}\partial_x T\right]$ (sign convention of Long et al. 2025/2026 and FESTIM: **$Q^* > 0$ drives H from hot to cold**, matching heat flux) and nonlinear surface BCs $J = k_{d,0}p_0 - k_{r,0}C_0^2 = k_{r,d}C_d^2 - k_{d,d}p_d$:
+For hot loading the table gives the constant $Q^{\ast}$ in **kJ/mol** for $\mathcal E_r=2.5$ at $p_2=0$ and a 60 K drop. DLR denotes the diffusion-limited regime with surface equilibrium. Ox denotes finite oxidised surface rates matched separately to each bulk (§4.1).
 
-1. **Reference-temperature degeneracy dominates the reported `~2.5×` factor (exact DLR ensemble, $p_2 = 0$, hot-face loaded, nonlinear `ANL-75-55` $k(T)$):**
-   - At **$Q^* = 0$** (pure Arrhenius $D(T), S(T)$ with zero Soret effect!), for $T_c = 270\ ^\circ\mathrm{C}, T_h = 330\ ^\circ\mathrm{C}$:
-     - $J_{\text{H}\to\text{C}} / J_{\text{iso}}(T_c) = \mathbf{1.99\text{–}2.43\times}$ across `{houben_2019, reiter_1996, forcey_1988, xiukui_1989}` — *almost the entire `~2.5×` factor arises without any thermomigration!*
-     - $J_{\text{H}\to\text{C}} / J_{\text{iso}}(T_{\text{mean}}) = \mathbf{1.02\text{–}1.16\times}$.
-     - $J_{\text{H}\to\text{C}} / J_{\text{iso}}(T_h) = \mathbf{0.55\text{–}0.59\times}$.
-   - **$Q^*$ required to reproduce exactly `2.5×` (H$\to$C, DLR, $T_c = 270\ ^\circ\mathrm{C}$ / $330\ ^\circ\mathrm{C}$ / $400\ ^\circ\mathrm{C}$):**
-     - Relative to **$T_c$**: **$+2.2$ to $+18.7\ \mathrm{kJ/mol}$** ($270\ ^\circ\mathrm{C}$), $+19.1$ to $+36.3$ ($330\ ^\circ\mathrm{C}$), $+42.7$ to $+60.8$ ($400\ ^\circ\mathrm{C}$).
-     - Relative to **$T_{\text{mean}}$**: **$+70.2$ to $+82.4\ \mathrm{kJ/mol}$** ($270\ ^\circ\mathrm{C}$), $+91.0$ to $+103.5$ ($330\ ^\circ\mathrm{C}$), $+118.6$ to $+131.4$ ($400\ ^\circ\mathrm{C}$).
-     - Relative to **$T_h$**: **$+153.4$ to $+159.8\ \mathrm{kJ/mol}$** ($270\ ^\circ\mathrm{C}$), $+176.5$ to $+182.9$ ($330\ ^\circ\mathrm{C}$), $+206.3$ to $+212.7$ ($400\ ^\circ\mathrm{C}$).
-   - **Cold-face loaded (C$\to$H) at `270/330 °C`:** reaching `2.5×` vs. $T_c$ requires **negative** $Q^* = -43.5$ to $-49.9\ \mathrm{kJ/mol}$ (and $-152.6$ to $-172.8\ \mathrm{kJ/mol}$ vs. $T_{\text{mean}}$; infeasible vs. $T_h$).
-   - **Note on elemental Fe/Ni benchmarks** (Long et al. 2025 `arXiv:2508.05327`, Fig. 2, reading González & Oriani 1965): Fe has $Q^*_{\text{exp}} \approx -33$ to $-23\ \mathrm{kJ/mol}$ (680–870 K) and Ni has $-5$ to $-1\ \mathrm{kJ/mol}$ (~820–900 K). If 316L had Fe-like $Q^* = -30\ \mathrm{kJ/mol}$, H$\to$C enhancement would be only $1.34\times$ vs $T_c$ ($0.68\times$ vs $T_{\text{mean}}$, $0.37\times$ vs $T_h$ for `houben_2019`), and isolated-$\nabla T$ flux would run **cold$\to$hot** across all 4 HTM datasets. By contrast, a *positive* $Q^* > 0$ (opposite in sign to Fe and Ni) is strictly required to reach $2.5\times$ in H$\to$C across every reference temperature and surface state — and required to exceed $J_{\text{iso}}(T_h)$ only if $Q^* > E_D \approx 45.5\text{–}51.9\ \mathrm{kJ/mol}$ (exact DLR ceiling theorem).
+| Cold/hot (°C) | Cases | Cold reference | Mean reference | Hot reference |
+|---|---|---:|---:|---:|
+| 210/270 | DLR | **−11.3 to +4.4** | +52.3 to +64.0 | +132.5 to +138.9 |
+| 210/270 | Ox | −11.54 to +4.49 | +17.47 to +39.78 | +100.15 to +117.58 (6 of 12) |
+| 270/330 | DLR | +2.2 to +18.7 | +70.2 to +82.4 | **+153.4 to +159.8** |
+| 270/330 | Ox | **−7.58 to +11.37** | +25.73 to +52.17 | +114.49 to +127.93 (6 of 12) |
+| 340/400 | DLR | **+22.2 to +39.6** | +94.7 to +107.3 | +180.6 to +187.0 |
+| 340/400 | Ox | −0.87 to +21.83 | +38.92 to +69.32 | +133.34 to +155.32 (6 of 12) |
 
-2. **Surface oxidation moves 1 mm 316L directly into the SLR/intermediate regime — cutting the required $Q^*$ nearly in half:**
-   - Combining `perujo_low_1996` surface rates (D-scaled via $\sqrt{m_T/m_D}$, matched to bulk solubility $k_d/k_r = S^2$) with the HTM bulk ensemble yields transition pressure $p^*$ ($W_{\text{iso}} = 1$, $d = 1\ \mathrm{mm}$):
-     - **Clean 316L:** $p^* = 4.2\times 10^{-7}$ to $2.3\times 10^{-4}\ \mathrm{Pa}$ (270–460 °C) $\implies$ deep **DLR** ($W \ll 1$) at all typical GDP pressures ($10^2\text{–}10^5\ \mathrm{Pa}$).
-     - **Oxidised 316L:** $p^* = 4.9\times 10^3$ to $3.9\times 10^5\ \mathrm{Pa}$ (270–460 °C) $\implies$ **SLR-to-intermediate** ($W_{0,\text{HC}} \approx 0.89\text{–}38.4$ for `houben_2019` across $T_c = 270\text{–}400\ ^\circ\mathrm{C}$ and $p_1 = 10^2\text{–}10^5\ \mathrm{Pa}$; isothermal $W_{\text{iso}}(300\ ^\circ\mathrm{C}) = 1.57\text{–}49.5$)!
-   - In the oxidised regime (`houben_2019 + perujo_oxidised`, $p_1 = 10^2\text{–}10^5\ \mathrm{Pa}$, 270/330 °C), reproducing `2.5×` H$\to$C requires **$Q^* = +8.7$ to $+11.4\ \mathrm{kJ/mol}$** vs. $T_c$ and **$+40.3$ to $+45.9\ \mathrm{kJ/mol}$** vs. $T_{\text{mean}}$ (vs. $+18.7$ and $+82.4\ \mathrm{kJ/mol}$ in DLR!) — because the SLR leading-order sensitivity to $Q^*$ is **exactly twice** the DLR sensitivity. Unscaled T surface rates shift these by only $-0.4\ \mathrm{kJ/mol}$, and a $2\times$ molecular-vs-atomic rate convention shift moves them by $+1.9\ \mathrm{kJ/mol}$.
+The table shows the smallest and largest roots in $[-300,+400]$ kJ/mol across four bulk parameter sets. Ox uses three discrete upstream pressures, 10², 10⁴ and 10⁵ Pa. Each Ox hot-reference interval covers only the six cases that attain the target. The ranges describe this grid only. The DLR ratios at $p_2=0$ are independent of $p_1>0$. At 270/330 °C all four DLR roots for each reference are positive. On the Ox grid at that pair, only Forcey has negative cold-reference roots, at all three pressures. All mean-reference roots and all attained hot-reference roots there are positive (§5.1). Loading the cold face reverses the dependence on $Q^{\ast}$ (§§3.4, 5.2).
 
-3. **Exact mechanism creating an *apparent* discrepancy between isolated-$\nabla T$ and combined-gradient $Q^*$:**
-   - **Zero-flux crossover theorem ($p_1 = p_2$):** For *any* surface regime $W \in [0, \infty)$ (including asymmetric clean/oxidised faces obeying $k_{d,i}/k_{r,i} = K_{S,i}^2$), the isolated-$\nabla T$ flux vanishes identically at **$Q^* = -E_S$** ($-7.0$ to $-18.5\ \mathrm{kJ/mol}$ across the HTM ensemble), running **hot$\to$cold for $Q^* > -E_S$** (even when $-E_S < Q^* < 0$!). Extracting $Q^*$ from the zero-flux pressure ratio $p_c/p_h$ has **zero SLR bias**.
-   - **Opposite-sign bias theorem when oxidised data are misanalyzed as DLR:** For any $Q^* \ne -E_S$ and $p_2 = 0$, misapplying DLR formulas in the SLR ($W \to \infty$) drives the two estimators strictly to opposite sides of $Q^*$:
-     - Hot/cold asymmetry inversion $\to Q^*_{\text{app,asym}} = \mathbf{2Q^* + E_S}$ (bias $= +(Q^* + E_S)$, e.g. $+27.0\ \mathrm{kJ/mol}$ at $Q^*=+20, E_S=7\ \mathrm{kJ/mol}$, and $-23.0\ \mathrm{kJ/mol}$ at $Q^*=-30, E_S=7\ \mathrm{kJ/mol}$).
-     - Isolated-$\nabla T$ flux-magnitude inversion $\to Q^*_{\text{app,iso-mag}} \to \mathbf{-E_S}$ (bias $= -(Q^* + E_S)$, opposite in sign to the asymmetry bias: $-27.0\ \mathrm{kJ/mol}$ at $Q^*=+20$, $+23.0\ \mathrm{kJ/mol}$ at $Q^*=-30$).
-     - **Intermediate-$W$ non-monotonicity theorem:** At $Q^* = -E_S$, although $J_{\text{H}\to\text{C}}/J_{\text{C}\to\text{H}} = 1$ in *both* DLR ($W=0$) and SLR ($W=\infty$), we prove **$J_{\text{H}\to\text{C}} < J_{\text{C}\to\text{H}}$ strictly for every finite $W \in (0, \infty)$** (reaching $0.849$ at $p_1 = 1\ \mathrm{MPa}$ for oxidised 316L, producing a $-7.5\ \mathrm{kJ/mol}$ apparent negative bias in `houben_2019`!).
+![Cold-reference heats for each bulk. The negative cases include all three oxidised Forcey pressures at 270/330 °C and three diffusion-limited bulks at 210/270 °C.](results/cold_reference_sign.png)
 
-4. **Nonlinear thermal conductivity $k(T)$ (`ANL-75-55` Eq. 30) and experimental equilibration time:**
-   - Using Kim (1975) `ANL-75-55` Eq. (30), $k_{316L}(T) = 9.248 + 0.01571\,T\ \mathrm{W\,m^{-1}\,K^{-1}}$, the midpoint temperature shifts upward by $+0.387\ \mathrm{K}$ at $270/330\ ^\circ\mathrm{C}$ ($+1.509\ \mathrm{K}$ for $\Delta T = 120\ ^\circ\mathrm{C}$, $+4.052\ \mathrm{K}$ for $\Delta T = 200\ ^\circ\mathrm{C}$). This changes steady-state flux by only **$+0.48\%$** (DLR, $Q^*=0$) and **$+0.07\%$** (oxidised 10 kPa, $Q^*=0$) at $\Delta T = 60\ ^\circ\mathrm{C}$, rising to $+3.89\%$ (DLR, $Q^*=0$) and $+5.43\%$ (DLR, $Q^*=-30\ \mathrm{kJ/mol}$) at $\Delta T = 200\ ^\circ\mathrm{C}$.
-   - **Experimental caution:** For $d = 1\ \mathrm{mm}$ `houben_2019` at $300\ ^\circ\mathrm{C}$, $\tau_D = d^2/D(\bar{T}) = 7.41\times 10^4\ \mathrm{s}$ ($\mathbf{20.6\ \mathrm{h}}$; DLR time lag $t_{\text{lag}} = \tau_D/6 = 3.43\ \mathrm{h}$). For an oxidised surface at $10\ \mathrm{kPa}$ ($W \approx 2.6$) with $Q^* = +30\ \mathrm{kJ/mol}$, transient simulations show equilibration takes (H$\to$C) $8.5\,\tau_D$ (`7.3 d`) to 99%, $11.9\,\tau_D$ (`10.2 d`) to 99.9%, and $15.0\,\tau_D$ (`12.8 d`) to 99.99%; and (C$\to$H) $15.4\,\tau_D$ (`13.2 d`) to 99%, $21.0\,\tau_D$ (`18.0 d`) to 99.9%, and $27.1\,\tau_D$ (`23.3 d`) to 99.99% (vs. H$\to$C 95% at `5.3 d`), because Soret drives uphill accumulation at the cold downstream face!
+The shaded region marks negative heats. The diamonds show the same 270/330 °C DLR values in both panels. The left panel changes the surface regime and pressure at fixed face temperatures. The right panel changes the face temperatures at fixed 60 K separation in DLR.
 
----
+**Scope.** This is a partial answer concerning model sensitivity. The calculations do not fit individual combined-gradient or isolated-gradient measurements. In the matched model at equal positive pressures the sign of the net flux in the thermal-gradient experiment is set by $Q^{\ast}+E_S$, where $E_S$ is the solution enthalpy. Thus even a negative $Q^{\ast}$ can give net hot-to-cold flux in that test. The measured $Q^{\ast}$ of the specimens, the accuracy of the predicted fluxes and agreement between the two experiments remain open.
 
-## 2. Literature Audit & Verification of Opened Sources
+## 2. What the reported enhancement compares
 
-Only files actually opened and inspected locally are quoted numerical values from:
+[Tijssen, *Fusion Engineering and Design* 220, 115351 (2025), §4.2, p. 8](https://scientific-publications.ukaea.uk/wp-content/uploads/UKAEA-CCFE-CP2516.PDF#page=12) (page 12 of the combined PDF, reference 58) describes roughly 2.5-fold permeation at about 60 °C/mm with the **heated side** at 270–400 °C. The discussion continues that “cooling seems to enhance the permeation, contrary to what may be expected from the theoretical dependency of permeation on temperature”.
 
-| Source (local copy) | Content Used | Verified Errata / Caveats |
-|---|---|---|
-| **T. Tijssen**, *Fusion Eng. Des.* **220**, 115351 (2025), [`UKAEA-CCFE-CP2516.PDF`](https://scientific-publications.ukaea.uk/wp-content/uploads/UKAEA-CCFE-CP2516.PDF) | Posing source; Malo 2017 summary (~2.5×, ~60 °C/mm, 270–400 °C, p. 8); theory Eqs. (1)–(20); isotope caveats Sec. 2.3. | Merged PDF (pp. 1–4 are Emmerson et al. SOFT 2024; pp. 5–20 are Tijssen 2025). **Eq. (4):** states $k_r$ units `mol-2 m4 s-1` instead of `mol^-1 m^4 s^-1`. **Eq. (9):** omits $C$ in Soret term, writing $-DQ^*\nabla T/(RT^2)$ instead of $-DQ^* C \nabla T/(RT^2)$. **Sec. 2.1:** wording defines `mol` as `Q2` molecules while using atomic $C_Q = K_S\sqrt{p}$; we work consistently in atomic moles and test $2\times$ rate scaling. |
-| **D. J. Long et al.**, `arXiv:2508.05327v2` (Nov 2025; *PRL* 2026 `10.1103/196y-5h6h`) | Exact Soret flux Eq. (6); sign convention; $Q^* = Q^*_{\text{int}} + Q^*_{\text{es}} + Q^*_{\text{ele}}$; Fig. 2 `Q*_exp` read visually (Fe: $-33$ to $-23\ \mathrm{kJ/mol}$ at 680–870 K; Ni: $-5$ to $-1\ \mathrm{kJ/mol}$ at ~820–900 K). | **p. 7:** visual rendering confirms Long prints $Q^*_{\text{exp}} + \Delta H = -\frac{R T_{\text{ave}}^2 \ln(p_c/p_h)}{2(T_c - T_h)}$ (exact with $T_{\text{ave}}^2 \approx T_c T_h$; `pdftotext` merely scrambles the exponent `2`). **Table I:** Fe $\alpha_S(T)$ polynomial (`3.58e-5 T^2 - 0.07 T + 32.2`) crosses 0 at `740.2 K`, inconsistent with Fe $Q^*_{\text{ele}}$ plotted in Fig. 2a (~600 K); hence we quote Fig. 2 directly and do not extrapolate Table I to 316L. |
-| **D. J. Long et al.**, `arXiv:2603.20049v1` (*IJMS* 2026 `10.1016/j.ijmecsci.2026.112085`) | Confirms sign convention ($Q^* > 0 \Rightarrow$ flux down $\nabla T$) and states (p. 16) that surface-mediated uptake BCs remain future work. | Covers Fe, Ni, Zircaloy only; no 316L validation. |
-| **C. S. Kim**, *Thermophysical Properties of Stainless Steels*, **ANL-75-55** (1975), [OSTI 4152287](https://www.osti.gov/servlets/purl/4152287) | Visually verified Eq. (30), p. 18: $k_{316L}(T) = 9.248\times 10^{-2} + 1.571\times 10^{-4} T\ \mathrm{W\,cm^{-1}\,K^{-1}} = 9.248 + 0.01571\,T\ \mathrm{W\,m^{-1}\,K^{-1}}$ (solid region, $T$ in K). | Solid region (melting 1670–1730 K; p. 18 does not print a 300 K lower bound). |
-| **HTM `steel_316L.py`** (`RemDelaporteMathurin/h-transport-materials`, `main`) | Bulk: `houben_2019` (D), `reiter_1996` (H), `forcey_1988` (H), `xiukui_1989` (H). Surface: `perujo_low_1996` (`esteban_*`, clean & oxidised, T). | See Section 4 for dataset-specific caveats (`forcey_1988` $D_0 S_0 / P_0 = 3.183$; `houben_2019` $0.75$; `reiter_1985` excluded due to unit error warning; `lee_2011` CSV excluded due to $E_D+E_S = 31.55$ vs $E_P = 76.33\ \mathrm{kJ/mol}$; `serra_2005` CSV has 4.8 kJ/mol $E_D+E_S$ vs $E_P$ offset). |
+Cooling one face while maintaining the heated face would naturally invite comparison with a wall initially isothermal at the **heated-side temperature**. Under this reading with the hot face loaded at 330 °C and the other at 270 °C, the DLR ratio at zero Soret coupling is only 0.548–0.594 against 330 °C. Raising this ratio to 2.5 needs about **+153 to +160 kJ/mol**. Against 270 °C the corresponding zero-coupling ratios are already 1.990–2.432. The cooling remark suggests the first comparison but leaves the denominator and gas-loading direction unspecified. I retain all three references and both directions.
 
-**Not opened (paywalled; not quoted beyond metadata/Tijssen summary):** Malo et al. (2017, *FED* **124**, 924–927), Malo et al. (2025, *JNM* **606**, 155629), Peñalva et al. (2024, *NME* **38**, 101618 — Eurofer97 surface rates). **OA search queries run** included `site:ciemat.es`, `site:documenta.ciemat.es`, `site:biblos.uam.es`, `site:zenodo.org`, `site:osti.gov`, `site:iaea.org`, `site:ukaea.uk`, `"THERMO-PERM"`, `"155629"`, `"S0920379617300224"`, `"Wauters" "FESTIM" "1.053" "PSI" 2026`, and `"ANL-75-55"`.
+For the 1 mm wall I take $T_c=T_h-60$ K, so the heated-side endpoints give **210/270** and **340/400 °C**. These are model scenarios. The earlier 270/330 and 330/390 °C pairs are interior examples. The retained 400/460 °C pair is a sensitivity check **outside** the review's heated-side range.
 
----
+The [Malo et al. 2017 publication summary and excerpts](https://www.sciencedirect.com/science/article/abs/pii/S0920379617300224) describe annealed, polished 1 mm 316L, a broad test range of 300–500 °C and about 1 bar of D₂, and report a permeability increase of roughly 150%. That broad range and Tijssen's heated-side interval are distinct descriptions. I do not assign each trial the same ratio, or infer in-service surface rates from initial polishing. At equal thickness and pressure drop, a permeability based on the usual common pressure factor has the same ratio as the flux. The calculations explicitly target a **flux ratio**. The 10⁵ Pa cases correspond to the approximate 1 bar scale. Lower pressures probe surface limitation.
 
-## 3. Exact Mathematical Formulation & Analytical Theorems
+The [Malo et al. 2025 abstract and data statement](https://www.sciencedirect.com/science/article/pii/S0022311525000248) describe isolated thermal driving in 316L and Eurofer97-3 over 0.1–1000 mbar (10–10⁵ Pa), 300–500 °C and gradients up to 100 °C/mm, with data available on request. I use the summaries for context. No run-by-run measurements from either paper enter the inversions. In particular, equal pressure below is a specified model test, without assuming it reproduces every step of the isolation protocol.
 
-Orient $x \in [0, d]$ from upstream face $0$ at $(T_0, p_0)$ to downstream face $d$ at $(T_d, p_d)$ with $p_0 = p_1 \ge p_2 = p_d$. Hot-face loading (**H$\to$C**) sets $(T_0, T_d) = (T_h, T_c)$; cold-face loading (**C$\to$H**) sets $(T_0, T_d) = (T_c, T_h)$.
+## 3. Flux model and inversion
 
-### 3.1 Steady-State Heat Profile with Nonlinear $k(T)$
-For constant heat flux $q = -k(T)\,dT/dx$ and $k(T) = k_0 + k_1 T$ (`ANL-75-55` Eq. 30):
-$$T(\xi) = \frac{-k_0 + \sqrt{k_0^2 + 2 k_1 \left[(1-\xi)Q_0 + \xi Q_d\right]}}{k_1}, \qquad Q_i = k_0 T_i + \frac{1}{2}k_1 T_i^2, \quad \xi = \frac{x}{d}.$$
-Moreover, for any monotonic $T(x)$, $d\xi = \frac{k(T)}{\bar{k}(T_d - T_0)}\,dT$ with $\bar{k} = k_0 + \frac{1}{2}k_1(T_0 + T_d)$.
+### 3.1 Wall and boundary conditions
 
-### 3.2 Exact Integrating-Factor Flux Formula & Reduction to One Monotonic Scalar Equation
-Let $\psi(T) \equiv \int_{T_{\text{ref}}}^{T} \frac{Q^*(T')}{RT'^2}\,dT'$ (so for constant $Q^*$, $\psi(T) = -Q^*/(RT)$). Since $\frac{d}{dx}(C e^{\psi(T)}) = -\frac{J}{D(T)}e^{\psi(T)}$, steady-state flux conservation ($dJ/dx = 0$) yields the **exact** bulk transport relation:
-$$J = \frac{C_0 e^{\psi_0} - C_d e^{\psi_d}}{\mathcal{R}_{\text{bulk}}}, \qquad \mathcal{R}_{\text{bulk}} = \int_0^d \frac{e^{\psi(T(x))}}{D(T(x))}\,dx = \frac{d}{D_0}\int_{T_0}^{T_d} e^{E_D/(RT) + \psi(T)} \frac{k(T)}{\bar{k}(T_d - T_0)}\,dT,$$
-and exact concentration profile $C(x) = e^{-\psi(T(x))}\!\left[C_0 e^{\psi_0} - J\int_0^x D^{-1} e^{\psi}\,dx'\right]$. For linear $T(x)$ and constant $Q^*$, with $A = (E_D - Q^*)/R$:
-$$\mathcal{R}_{\text{bulk}}^{\text{lin}} = \frac{d}{D_0 (T_d - T_0)}\left[T e^{A/T} - A\,\mathrm{Ei}\!\left(\frac{A}{T}\right)\right]_{T_0}^{T_d}$$
-(verified by SymPy differentiation and numerically against 64-point Gauss–Legendre quadrature to `1.53e-14`).
+The coordinate $x$ runs from the gas-loaded face $0$ to face $d$ with $d=10^{-3}$ m. The D₂ partial pressures are $p_0=p_1$ and $p_d=p_2$. HC means $(T_0,T_d)=(T_h,T_c)$, CH means $(T_c,T_h)$. Positive $J$ points from $0$ to $d$. The labels specify loading even if flux reverses. Temperatures in equations are in kelvin, energies in J/mol unless labelled otherwise, and $C$ and $J$ count moles of D atoms per m³ and per m² per second, respectively.
 
-Imposing nonlinear Sieverts/recombination Robin BCs at both faces,
-$$J = k_{d,0} p_0 - k_{r,0} C_0^2, \qquad J = k_{r,d} C_d^2 - k_{d,d} p_d,$$
-with $K_{S,i} = \sqrt{k_{d,i}/k_{r,i}} = S_0 e^{-E_S/(RT_i)}$, eliminates $(C_0, C_d)$ explicitly via $C_0(J) = K_{S,0}\sqrt{p_0 - J/k_{d,0}}$ and $C_d(J) = K_{S,d}\sqrt{p_d + J/k_{d,d}}$, reducing the full nonlinear BVP to a **single scalar equation** on $J \in [-k_{d,d}p_d,\ +k_{d,0}p_0]$:
-$$g(J) \equiv J\mathcal{R}_{\text{bulk}} - e^{\psi_0} K_{S,0}\sqrt{p_0 - \frac{J}{k_{d,0}}} + e^{\psi_d} K_{S,d}\sqrt{p_d + \frac{J}{k_{d,d}}} = 0.$$
-Because $g'(J) > 0$ strictly everywhere on $(-k_{d,d}p_d, k_{d,0}p_0)$ with $g(-k_{d,d}p_d) \le 0 \le g(k_{d,0}p_0)$, the steady-state flux $J^*$ **exists and is globally unique** for all $T(x) > 0$, $Q^*(T)$, $p_0, p_d \ge 0$, and arbitrary (even asymmetric) surface constants.
+Following the dilute, stress-free flux convention in [Long et al., comparison following Eq. (6)](https://arxiv.org/pdf/2508.05327v2), the steady model is
+$$
+J=-D(T)\left(\frac{dC}{dx}+\frac{Q^{\ast} C}{RT^2}\frac{dT}{dx}\right),
+\qquad \frac{dJ}{dx}=0,\qquad
+J=k_{d,0}p_0-k_{r,0}C_0^2=k_{r,d}C_d^2-k_{d,d}p_d .
+$$
+Here $R=8.31446261815324$ J mol⁻¹ K⁻¹. The parameters obey $D=D_0 e^{-E_D/(RT)}$, $S=K_S=S_0 e^{-E_S/(RT)}$, $P=DS$. The finite surface model uses local dissociation/uptake rates $k_d$ and recombination rates $k_r$ with $k_d/k_r=S^2$. The thermal term includes $C$ so both terms inside the parentheses have concentration-gradient units.
 
-Define the face-specific generalized permeation number (with $W_{\text{iso}} = P/(d k_d \sqrt{p})$; $W \ll 1$ is DLR, $W \gg 1$ is SLR):
-$$W_i = \frac{e^{\psi_i} K_{S,i}}{\mathcal{R}_{\text{bulk}}\, k_{d,i} \sqrt{p_{\text{ref}}}}, \qquad p^* = \left(\frac{P(T)}{d\,k_d(T)}\right)^2.$$
+The main calculations use steady conduction without internal sources. For solid 316L take $k(T)=k_0+k_1T=9.248+0.01571T$ in W m⁻¹ K⁻¹ ([Kim, ANL-75-55, Eq. (30), p. 18](https://www.osti.gov/servlets/purl/4152287)). With $\xi=x/d$, $K(T)=k_0T+k_1T^2/2$, and $\bar k=k(\bar T)$, constant heat flux gives
+$$
+K(T(\xi))=(1-\xi)K(T_0)+\xi K(T_d),\qquad
+d\xi=\frac{k(T)\,dT}{\bar k(T_d-T_0)}
+$$
+for unequal face temperatures. A constant conductivity gives a linear profile. The isothermal case uses $T(x)=T_r$ directly.
 
-### 3.3 Exact Limiting Forms & Theorems
+### 3.2 Steady solution
 
-1. **Exact DLR Limit ($W \to 0$):**
-   $$J^{\text{DLR}} = \frac{S_0}{\mathcal{R}_{\text{bulk}}}\left[e^{-(E_S+Q^*)/(RT_0)}\sqrt{p_0} - e^{-(E_S+Q^*)/(RT_d)}\sqrt{p_d}\right].$$
-2. **Exact Non-Isothermal SLR Limit ($D \to \infty$, $\mathcal{R}_{\text{bulk}} \to 0$):**
-   Setting $g(J) = 0$ with $\mathcal{R}_{\text{bulk}} = 0$ and squaring yields the closed-form SLR flux (still **$Q^*$-dependent even at $p_d = 0$!**):
-   $$J^{\text{SLR}} = \frac{k_{d,0} p_0 - \alpha\, k_{d,d} p_d}{1 + \alpha}, \qquad \alpha \equiv \frac{k_{r,0}}{k_{r,d}} e^{2(\psi_d - \psi_0)} = \exp\!\left[\frac{E_{k_r} - 2Q^*}{R}\left(\frac{1}{T_d} - \frac{1}{T_0}\right)\right]$$
-   (last equality for symmetric Arrhenius surfaces and constant $Q^*$). At $p_d = 0$, $J^{\text{SLR}} \to k_{d,0}p_0 = 2\,J^{\text{SLR}}_{\text{iso}}(T_0)$ as $Q^* \to +\infty$ (H$\to$C), giving a hard $2\times$ ceiling relative to $T_h$.
-3. **Exact Isolated-$\nabla T$ Zero-Flux Crossover Theorem ($p_0 = p_d = p$, all $W$):**
-   Setting $g(0) = 0$ cancels $k_{d,i}, k_{r,i}$ identically whenever $k_{d,i}/k_{r,i} = K_{S,i}^2$ (including clean/oxidised asymmetric membranes!):
-   $$J = 0 \iff \int_{T_c}^{T_h} \frac{Q^*(T) + \Delta H_S(T)}{R T^2}\,dT = 0 \xrightarrow{\text{const } Q^*, E_S} Q^* = -E_S.$$
-   For H$\to$C orientation ($T_0 = T_h, T_d = T_c$), $J > 0$ (net hot$\to$cold flux) iff $Q^* > -E_S$, and $J < 0$ (cold$\to$hot) iff $Q^* < -E_S$.
-4. **Exact Hot/Cold-Face Asymmetry Theorems ($p_2 = 0$, symmetric surfaces, any monotonic $T(x)$ including nonlinear $k(T)$):**
-   Since $\mathcal{R}_{\text{bulk}}$ is invariant under $T(x) \mapsto T(d-x)$, defining $\beta \equiv \exp\!\left[\frac{E_S + Q^*}{R}(T_c^{-1} - T_h^{-1})\right]$:
-   $$\frac{J^{\text{DLR}}_{\text{H}\to\text{C}}}{J^{\text{DLR}}_{\text{C}\to\text{H}}} = \beta, \qquad \frac{J^{\text{SLR}}_{\text{H}\to\text{C}}}{J^{\text{SLR}}_{\text{C}\to\text{H}}} = \beta^2.$$
-   Both identities are completely independent of $D_0, E_D, S_0, d$, and $k(T)$.
-5. **Exact Strict Intermediate-$W$ Asymmetry Dip at $Q^* = -E_S$ ($p_2 = 0$, $k_d(T_h) > k_d(T_c)$):**
-   At $Q^* = -E_S$, $\beta = 1$, so $J_{\text{H}\to\text{C}} = J_{\text{C}\to\text{H}}$ in both DLR and SLR. Define $k_c \equiv k_d(T_c) p_0$ and $k_h \equiv k_d(T_h) p_0$ (with $k_h > k_c$). For *any* finite $W \in (0, \infty)$, let $y = J/k_c$ and $z = J/k_h < y$. Since $J < J_{\text{SLR}} = \frac{k_c k_h}{k_c + k_h}$, we have $y + z < 1$. The strictly concave function $h(u) = \sqrt{1-u} + \sqrt{u}$ is symmetric around $u = 1/2$ and strictly increasing on $[0, 1/2]$, so $h(z) < h(y)$, giving $\sqrt{1-z} - \sqrt{y} < \sqrt{1-y} - \sqrt{z}$. Therefore **$J_{\text{H}\to\text{C}} < J_{\text{C}\to\text{H}}$ strictly for all $W \in (0, \infty)$**. This also causes the effective exponent $\gamma_{\text{eff}}(W) = \ln(J_{\text{HC}}/J_{\text{CH}})/\ln\beta$ to overshoot $2$ for $Q^* < -E_S$ and undershoot $1$ for $Q^* > -E_S$.
-6. **Exact DLR Hot-Face Ceiling Theorem ($p_2 = 0$, H$\to$C):**
-   Because $T(x) \le T_h$ on $(0, d)$, $J_{\text{H}\to\text{C}}^{\text{DLR}} / J_{\text{iso}}^{\text{DLR}}(T_h) = d / \int_0^d \exp\!\left[\frac{E_D - Q^*}{R}(T(x)^{-1} - T_h^{-1})\right]dx$, which is **$< 1$ iff $Q^* < E_D$**, **$= 1$ iff $Q^* = E_D$**, and **$> 1$ iff $Q^* > E_D$**.
-7. **Exact SLR$\to$DLR Misanalysis Bias Limits ($W \to \infty$, $p_2 = 0$):**
-   - From hot/cold asymmetry: $Q^*_{\text{app,asym}} \to 2Q^* + E_S$ (exact bias $= +(Q^* + E_S)$).
-   - From isolated-$\nabla T$ flux magnitude: since $J_{\text{iso-grad}}$ vanishes as $O(1/W)$, naive DLR inversion yields $Q^*_{\text{app,iso-mag}} \to -E_S$ (exact bias $= -(Q^* + E_S)$).
-   - From isolated-$\nabla T$ zero-flux ratio ($p_c/p_h$): **zero bias** identically for all $W$.
-8. **Exact Asymptotic Expansions in $\varepsilon = \Delta T / \bar{T}$ (SymPy-verified, $p_2 = 0$):**
-   With $\bar{T} = (T_h + T_c)/2$, $e_D = E_D/(R\bar{T})$, $e_S = E_S/(R\bar{T})$, $e_P = e_D + e_S$, $q = Q^*/(R\bar{T})$, $a = e_D - q$, $\kappa = k_1\bar{T}/k(\bar{T})$, $s = +1$ (H$\to$C) or $-1$ (C$\to$H), and $r \in \{+1, 0, -1\}$ ($T_h, T_{\text{mean}}, T_c$):
-   $$\ln\!\frac{J_{\text{non-iso}}^{\text{DLR}}}{J_{\text{iso}}^{\text{DLR}}(T_{\text{ref}})} = \frac{s(e_S + q) - r e_P}{2}\,\varepsilon + \left[-\frac{a^2}{24} + \frac{a(\kappa - 1)}{12} - \frac{e_S + q}{4} + \frac{r^2 e_P}{4}\right]\varepsilon^2 + O(\varepsilon^3).$$
-   In SLR (using $e_{k_d} - e_{k_r} = 2e_S$), against $T_{\text{mean}}$ ($r=0$):
-   $$\ln\!\frac{J_{\text{non-iso}}^{\text{SLR}}}{J_{\text{iso}}^{\text{SLR}}(\bar{T})} = s(e_S + q)\,\varepsilon - \left[\frac{e_{k_d}}{4} + \frac{(e_{k_r} - 2q)^2}{8}\right]\varepsilon^2 + O(\varepsilon^3),$$
-   showing the leading $O(\varepsilon)$ sensitivity to $Q^*$ is **exactly $2\times$ larger** in SLR than in DLR! (Against `exact` at $\varepsilon = 0.1047$, `270/330 °C`, the $O(\varepsilon^2)$ DLR formula agrees to $\le 0.49\%$ across $Q^* \in [-40, +60]\ \mathrm{kJ/mol}$; see `results/asymptotic_verification.csv`.)
+Let $\psi$ be any primitive of $Q^{\ast}(T)/(RT^2)$. For constant $Q^{\ast}$ choose $\psi=-Q^{\ast}/(RT)$. Since $(C e^\psi)'=-Je^\psi/D$ with the derivative taken along $x$,
+$$
+\mathcal R_b=\int_0^d\frac{e^{\psi(T(x))}}{D(T(x))}\,dx,\qquad
+J\mathcal R_b=C_0 e^{\psi_0}-C_d e^{\psi_d},
+\qquad C(x)=e^{-\psi(T(x))}\left(C_0 e^{\psi_0}-J\int_0^x\frac{e^\psi}{D}\,dx'\right).
+$$
+For linear $T$ and constant $Q^{\ast}$ put $A=(E_D-Q^{\ast})/R$. An alternative expression for the resistance is
+$$
+\mathcal R_b=\frac{d}{D_0(T_d-T_0)}
+\left[ T e^{A/T}-A\,\mathrm{Ei}(A/T)\right]_{T_0}^{T_d}.
+$$
+The $A=0$ limit is $d/D_0$. The computation uses 64-point Gauss–Legendre quadrature with the conduction weight in §3.1.
 
----
+Eliminating the nonnegative face concentrations gives a single equation
+$$
+g(J)=J\mathcal R_b-e^{\psi_0}S(T_0)\sqrt{p_0-J/k_{d,0}}
+                  +e^{\psi_d}S(T_d)\sqrt{p_d+J/k_{d,d}}=0 .
+$$
+For positive finite rates, positive finite bulk resistance and nonnegative pressures the admissible interval is $[-k_{d,d}p_d,k_{d,0}p_0]$. The function is continuous and strictly increasing there, nonpositive at the lower end and nonnegative at the upper end. This gives a unique steady flux, including zero for two evacuated faces. For a face held in equilibrium use $C_i=S(T_i)\sqrt{p_i}$ directly.
 
-## 4. Verification, Convergence & HTM Dataset Audit
+Write $W_i=e^{\psi_i}S(T_i)/(\mathcal R_b k_{d,i}\sqrt{p_1})$ for $p_1>0$. Isothermally, $W_{\rm iso}(T)=P(T)/(d k_d(T)\sqrt{p_1})=\sqrt{p^\star(T)/p_1}$, with $p^\star(T)=[P(T)/(d k_d(T))]^2$. Small $W$ corresponds to fast surfaces and large $W$ to appreciable surface limitation.
 
-### 4.1 Exact Analytical Identity Checks (`results/summary.json`)
-| Test | Max Relative Error |
-|---|---|
-| 64-pt Gauss–Legendre $\mathcal{R}_{\text{bulk}}$ vs. exact $\mathrm{Ei}$ closed form ($Q^* \in [-60, 150]\ \mathrm{kJ/mol}$, incl. $A=0$) | `1.53e-14` |
-| Isothermal DLR limit vs. $P\sqrt{p_1}/d$ | `1.28e-15` |
-| Isothermal SLR limit vs. $\frac{1}{2}k_d p_1$ | `6.44e-16` |
-| Non-isothermal SLR solver ($D_0=10^6$) vs. exact closed form (rel. to $k_d p$) | `7.24e-16` |
-| Exact DLR asymmetry $J_{\text{HC}}/J_{\text{CH}} = \beta$ (linear & `ANL-75-55` $k(T)$) | `2.45e-16` |
-| Exact SLR asymmetry $J_{\text{HC}}/J_{\text{CH}} = \beta^2$ | `4.44e-16` |
-| Exact crossover $J(Q^*=-E_S)=0$ (DLR, Clean, Ox, Asym Clean/Ox; $p \in [1, 10^5]\ \mathrm{Pa}$) | `1.29e-10` (rel. to $|J(Q^*=-E_S+100\ \mathrm{J/mol})|$) |
-| Exact DLR ceiling $J_{\text{HC}}/J_{\text{iso}}(T_h) = 1$ at $Q^* = E_D$ | `0.0` |
-| Strict dip $J_{\text{HC}} < J_{\text{CH}}$ at $Q^*=-E_S$ (Ox 316L, $10^2\text{–}10^6\ \mathrm{Pa}$) | `0.993, 0.945, 0.887, 0.849` (all $<1$) |
-| Isothermal transient time-lag $t_{\text{lag}}$ vs. exact $d^2/(6D) = 12{,}346.57\ \mathrm{s}$ | `3.25e-05` (`12,346.97 s`) |
+### 3.3 Limiting regimes and isolated thermal driving
 
-### 4.2 Independent 1D Transient PDE Convergence (`results/pde_convergence.csv`, `fig1_verification_convergence.png`)
-A genuinely independent **cell-centered 2nd-order finite-volume** method-of-lines (`BDF`) solver (no integrating factor; nonlinear boundary quadratics solved at every face) was run to steady state across four distinct test cases, plus a Scharfetter–Gummel FVM cross-check. We rely on $N = 400$ and run one full refinement beyond to $N = 800$:
+In DLR,
+$$
+J_{\rm DLR}=\frac{e^{\psi_0}S(T_0)\sqrt{p_0}-e^{\psi_d}S(T_d)\sqrt{p_d}}{\mathcal R_b},
+\qquad
+J_{\rm iso,DLR}(T_r)=\frac{P(T_r)}{d}(\sqrt{p_1}-\sqrt{p_2}).
+$$
+In the surface-limited regime (SLR limit), dropping the resistance term in $g$ and squaring the equality of nonnegative terms gives
+$$
+J_{\rm SLR}=\frac{k_{d,0}p_0-\alpha k_{d,d}p_d}{1+\alpha},
+\qquad \alpha=\frac{k_{r,0}}{k_{r,d}}e^{2(\psi_d-\psi_0)}.
+$$
+For identical surface laws, isothermal SLR gives $k_d(T_r)(p_1-p_2)/2$. At $p_2=0$, HC has a limiting enhancement of 2 against $T_h$ as $Q^{\ast}\to+\infty$ **in pure SLR**. Finite bulk resistance also changes the isothermal denominator, so that ceiling need not apply at intermediate $W$.
 
-| Case ($d = 1\ \mathrm{mm}$, `houben_2019`, 270/330 °C) | $N = 50$ rel. err. | $N = 200$ rel. err. | $N = 400$ rel. err. | $N = 800$ rel. err. | Obs. order ($400\!\to\!800$) | `J_spread_rel` ($N=800$) |
-|---|---|---|---|---|---|---|
-| DLR, H$\to$C, $Q^*=+30$, linear $T$ ($t_{\text{end}}=3\tau_D$) | `4.98e-5` | `3.12e-6` | `7.80e-7` | **`1.95e-7`** | **2.00** | `8.84e-13` |
-| Ox ($10\ \mathrm{kPa}$), H$\to$C, $Q^*=+30$, linear $T$ ($120\tau_D$) | `1.98e-7` | `1.63e-8` | `4.23e-9` | **`1.08e-9`** | **1.97** | `2.40e-12` |
-| Ox ($10\ \mathrm{kPa}$), C$\to$H, $Q^*=-20$, `ANL` $k(T)$ ($120\tau_D$) | `3.34e-6` | `2.08e-7` | `5.21e-8` | **`1.30e-8`** | **2.00** | `3.84e-12` |
-| Iso-$\nabla T$ Ox ($10\ \mathrm{kPa}$), $Q^*=+20$, `ANL` $k(T)$ ($120\tau_D$) | `1.38e-6` | `8.32e-8` | `2.07e-8` | **`5.15e-9`** | **2.00** | `8.64e-12` |
+For a temperature pair with $T_h>T_c$, define
+$$
+\Delta_u=T_c^{-1}-T_h^{-1}>0,\qquad
+\beta=\exp[(E_S+Q^{\ast})\Delta_u/R].
+$$
+At $p_1=p_2=p>0$, the sign of $J$ with the hot face at $x=0$ is the sign of $\beta-1$ by $g(0)$. Thus the crossover is **$Q^{\ast}=-E_S$**, including unequal surface speeds if both faces obey the same equilibrium law. Equal gas pressures allow different equilibrium dissolved concentrations. This is why zero $Q^{\ast}$ need not mean zero net flux. More generally, for a zero-flux pair of positive pressures,
+$$
+\frac{p_c}{p_h}=\beta^2,\qquad
+Q^{\ast}=\frac{R}{2\Delta_u}\ln(p_c/p_h)-E_S .
+$$
+Here $p_c,p_h$ are indexed by temperature. For variable $Q^{\ast}(T)$ replace $(E_S+Q^{\ast})\Delta_u/R$ in $\ln\beta$ by $\ln[S(T_h)/S(T_c)]+\int_{T_c}^{T_h}Q^{\ast}(T)/(RT^2)\,dT$.
 
-Time-tolerance convergence (`Ox_HC_Q+30_p1e4_linear`, $N=400$, `results/pde_time_convergence.csv`): `rel_err_J_R` stabilizes at `4.226e-9` from `rtol = 1e-8` through `1e-12`, and `t_end/tau_D` converges from `3.77e-1` (`3.0`) to `3.30e-3` (`10.0`), `3.21e-6` (`20.0`), and the `SG N=200` spatial floor `3.39e-7` (`40.0`–`120.0`, `J_spread_rel = 6.0e-13`).
+### 3.4 Why an inversion can be negative or have no root in the search interval
 
-![PDE verification and breakthrough](results/fig1_verification_convergence.png)
+For $p_1=p>0$, $p_2=0$ define $B_i=k_d(T_i)p$, $L=P(T_0)\sqrt p/d$, $u(\xi)=1/T(\xi)-1/T_0$ and $u_d=u(1)$. Dividing the flux equation by $e^{\psi_0}S(T_0)\sqrt p$ gives
+$$
+F(J,Q^{\ast})=
+\frac{J}{L}\int_0^1 e^{(E_D-Q^{\ast})u(\xi)/R}\,d\xi
++e^{-(E_S+Q^{\ast})u_d/R}\sqrt{J/B_d}
+-\sqrt{1-J/B_0}=0 .
+$$
+In DLR use $1/B_i=0$. In pure SLR omit the integral term. For HC, $u(\xi)>0$ away from the inlet. At fixed $J>0$, $F$ decreases strictly with $Q^{\ast}$, and at fixed $Q^{\ast}$ it increases strictly with $J$. Thus the root $J$ and the ratio $\mathcal E_r$ increase strictly with $Q^{\ast}$. For CH the signs of $u$ and the dependence of the ratio on $Q^{\ast}$ reverse. In particular, **for HC a root is negative exactly when the zero-Soret ratio exceeds 2.5**, provided the root is in the interval.
 
-### 4.3 HTM 316L Parameter Ensemble (`results/htm_parameters.csv`)
-| Dataset (HTM `steel_316L.py`) | Src Iso. | $D_0$ [$\mathrm{m^2/s}$] | $E_D$ [kJ/mol] | $S_0$ [$\mathrm{mol\,m^{-3}\,Pa^{-1/2}}$] | $E_S$ [kJ/mol] | $D_0 S_0 / P_{0,\text{rep}}$ | Range & Caveat |
-|---|---|---|---|---|---|---|---|
-| `houben_2019` | D | `6.00e-7` | `51.00` | `0.1000` | `7.00` | `0.750` | $P$: 300–550 °C; $D,S$: 400–500 °C |
-| `reiter_1996` | H | `3.70e-7` | `51.90` | `0.8209` | `13.10` | n/a | 500–1200 K compilation avg |
-| `forcey_1988` | H | `3.82e-7` | `45.50` | `1.5000` | `18.51` | **`3.183`** | 250–600 °C; HTM warns TODO refit |
-| `xiukui_1989` | H | `4.79e-7` | `51.59` | `0.8142` | `12.47` | `1.000` | 200–430 °C; $S$ derived as $P/D$ |
-| `perujo_clean` | T | $k_{d,0}=1.6\times 10^{-3}$ | $E_{k_d}=48.2$ | $k_{r,0}=6.8\times 10^{-3}$ ($S_0=0.485$) | $E_{k_r}=20.4$ ($E_S=13.90$) | consistent | 450–620 K, clean stationary |
-| `perujo_oxidised` | T | $k_{d,0}=1.3\times 10^{-6}$ | $E_{k_d}=68.9$ | $k_{r,0}=5.5\times 10^{-6}$ ($S_0=0.486$) | $E_{k_r}=41.2$ ($E_S=13.85$) | consistent | 450–620 K, oxidised stationary |
+For HC in DLR against $T_h$, $\mathcal E_h$ is the reciprocal of the integral in $F$. It equals 1 at $Q^{\ast}=E_D$ and exceeds 1 only for $Q^{\ast}>E_D$. This condition is specific to that reference, regime and loading.
 
-Classical isotope scaling multiplies $D_0$ (for H) and $(k_{d,0}, k_{r,0})$ (for T) by $\sqrt{m_{\text{src}}/m_D}$, leaving $S$ unchanged (note Tijssen Sec. 2.3 quantum-harmonic caveat: FCC metals can show inverted/temperature-dependent isotope effects; unscaled sensitivity is explicitly tabulated in `qstar_2p5x_inversion.csv`). Note that in DLR with $p_2=0$, $D_0$ and $S_0$ cancel identically in enhancement ratios, so H$\to$D scaling affects only the surface-coupled parameter $W$.
+The code tests **[−300, +400] kJ/mol** for each inversion. For finite kinetics Brent's method solves $g(J)=0$ on the physical flux interval. When the endpoint ratios bracket 2.5, a second Brent solve in $Q^{\ast}$ uses absolute tolerance $10^{-10}$ kJ/mol and relative tolerance $10^{-13}$. The maximum in the bracket is at +400 for HC and −300 for CH. A dash in the tables or `no_root_in_range` in the CSV means the endpoint ratios exclude 2.5. It makes no extrapolation in $Q^{\ast}$. For finite rates $J\le B_0$ also gives $\mathcal E_r\le B_0/J_{\rm iso}(T_r)$. [The audit table](results/inversion_checks.csv) records both endpoints, the rate bound, absolute fluxes and errors after reinserting the printed roots. An out-of-bracket target and a failed numerical solve are handled separately. A solver failure raises an error.
 
----
+[An independent check](CERTIFICATE.md) recomputes all 600 inversions using the normalized equation, Simpson quadrature in position and bisection. For the 351 reported roots the largest absolute error in the ratio is $5.01\times10^{-10}$. For the other 249 entries, outward-rounded bounds certify the exclusions. The inlet bound suffices in 220 cases and a lower sum for the resistance integral in the other 29.
 
-## 5. Key Results & Figures
+## 4. Inputs and numerical checks
 
-### 5.1 Reference-Temperature Degeneracy & `~2.5×` Inversion (`results/qstar_2p5x_inversion.csv`)
-At $T_c = 270\ ^\circ\mathrm{C}, T_h = 330\ ^\circ\mathrm{C}$ ($\Delta T = 60\ ^\circ\mathrm{C}$, $p_2 = 0$, `ANL-75-55` $k(T)$):
+### 4.1 Material parameters and extrapolation
 
-| Model / Regime | $W_0$ ($Q^*=0$) | H$\to$C ($Q^*=0$) vs $T_c / T_{\text{mean}} / T_h$ | $Q^*_{2.5\times}$ (H$\to$C) vs $T_c$ [kJ/mol] | vs $T_{\text{mean}}$ [kJ/mol] | vs $T_h$ [kJ/mol] | $Q^*_{2.5\times}$ (C$\to$H) vs $T_c$ [kJ/mol] |
-|---|---|---|---|---|---|---|
-| `houben_2019` (DLR) | `0` | `1.990 / 1.016 / 0.554` | **`+18.70`** | **`+82.38`** | **`+158.91`** | `-44.42` |
-| `reiter_1996` (DLR) | `0` | `2.295 / 1.080 / 0.548` | **`+6.85`** | **`+75.54`** | **`+159.81`** | `-43.52` |
-| `forcey_1988` (DLR) | `0` | `2.432 / 1.158 / 0.594` | **`+2.22`** | **`+70.22`** | **`+153.41`** | `-49.92` |
-| `xiukui_1989` (DLR) | `0` | `2.257 / 1.074 / 0.550` | **`+8.22`** | **`+76.26`** | **`+159.50`** | `-43.83` |
-| `houben + perujo_clean` ($10^2\ \mathrm{Pa}$) | `3.6e-4` | `1.981 / 1.015 / 0.556` | `+18.54` | `+80.65` | `+155.41` | `-43.17` |
-| `houben + perujo_ox` ($10^5\ \mathrm{Pa}$) | `0.894` | `1.876 / 0.980 / 0.546` | **`+11.37`** | **`+45.93`** | `+127.93` | `-55.70` |
-| `houben + perujo_ox` ($10^4\ \mathrm{Pa}$) | `2.828` | `1.906 / 1.001 / 0.561` | **`+9.76`** | **`+42.14`** | infeasible | infeasible |
-| `houben + perujo_ox` ($10^2\ \mathrm{Pa}$) | `28.28` | `1.935 / 1.020 / 0.573` | **`+8.71`** | **`+40.31`** | infeasible | infeasible |
-| `SLR limit` (matched Ox) | $\infty$ | `1.940 / 1.023 / 0.575` | `+8.57` | `+40.11` | infeasible | infeasible |
-| `houben + perujo_ox` T-unscaled ($10^4\ \mathrm{Pa}$) | `3.461` | `1.910 / 1.004 / 0.563` | `+9.57` | `+41.77` | infeasible | infeasible |
-| `houben + perujo_ox` $2\times$ rate ($10^4\ \mathrm{Pa}$) | `1.414` | `1.887 / 0.988 / 0.552` | `+10.62` | `+44.02` | `+197.29` | `-98.42` |
+The calculations retain the four submitted parameter sets. These inputs are from [the archived 316L file of h-transport-materials (HTM)](https://github.com/IAEA-NDS/h-transport-materials/blob/6cc3b71451bcb5f2872faa84b3b36459e0eb83c8/h_transport_materials/property_database/steel_316L/steel_316L.py), before isotope scaling. Energies are in kJ/mol, $D_0$ in m²/s and $S_0$ in $\mathrm{mol\,m^{-3}\,Pa^{-1/2}}$. The names below label these specific parameter choices.
 
-(Full $T_c = 270, 330, 400\ ^\circ\mathrm{C}$ results are in `results/qstar_2p5x_inversion.csv` and `results/summary.json`. Note that for C$\to$H vs $T_h$, `2.5×` is infeasible across all models for $Q^* \in [-300, +400]\ \mathrm{kJ/mol}$.)
+| Bulk set | Isotope | $D_0$ | $E_D$ | $S_0$ | $E_S$ | Range and origin |
+|---|---|---:|---:|---:|---:|---|
+| `houben_2019` | D | 6.00×10⁻⁷ | 51.00 | 0.1000 | 7.00 | 400–500 °C for $D,S$ |
+| `reiter_1996` | H | 3.70×10⁻⁷ | 51.90 | 0.8209 | 13.10 | 500–1200 K, compilation |
+| `forcey_1988` | H | 3.82×10⁻⁷ | 45.50 | 1.5000 | 18.51 | 250–600 °C, printed law |
+| `xiukui_1989` | H | 4.79×10⁻⁷ | 51.59 | 0.8142 | 12.47 | 200–430 °C, $S=P/D$ |
 
-![Enhancement vs Q* for Tc, Tmean, Th](results/fig2_enhancement_vs_qstar_refs.png)
+The solver retains the unrounded $S_0$ values $46.4/56.52$ (Reiter, converted from an atomic fraction using the metal molar density) and $3.90/4.79$ (Xiukui). It uses $D_0 S_0$ for the permeability prefactor. Its ratio to the separately tabulated prefactor is 0.750 for Houben and **3.183 for Forcey**. A [subsequent HTM revision](https://github.com/IAEA-NDS/h-transport-materials/commit/f54e65ae69ba7f39b94d93a91598438823b0b9f0) flags the discrepancy between the printed Forcey solubility and the plotted data. I use the printed parameters throughout the four-set comparison. The Forcey result is a counterexample within that model. It is sensitive to the choice of solubility through both the equilibrium concentrations and the surface kinetics.
 
-### 5.2 $(Q^*, W)$ Phase Map & Non-Monotone SLR$\to$DLR Bias (`results/slr_dlr_qstar_bias.csv`)
-![Q*-W map and SLR->DLR asymmetry bias](results/fig3_qstar_W_map_and_bias.png)
+For the Perujo tritium data (`perujo_low_1996`, 450–620 K), $k_r=k_{r0}e^{-E_{k_r}/(RT)}$. Before scaling, $(k_{r0},E_{k_r})$ is $(5.5\times10^{-6},41.2)$ for oxidised surfaces and $(6.8\times10^{-3},20.4)$ for clean surfaces, with $k_{r0}$ in m⁴ mol⁻¹ s⁻¹ and energies in kJ/mol. The standard calculations multiply the H diffusivity prefactors by $\sqrt{m_H/m_D}$ and tritium recombination prefactors by $\sqrt{m_T/m_D}$, leaving $S$ fixed. The solver uses isotope masses 1.007825, 2.014102 and 3.016049 in atomic mass units. This classical scaling is an assumption (see Tijssen §2.3).
 
-At $T_c = 270\ ^\circ\mathrm{C}, T_h = 330\ ^\circ\mathrm{C}$, `houben_2019` ($E_S = 7.0\ \mathrm{kJ/mol}$), $p_2 = 0$:
-- At $Q^* = +20\ \mathrm{kJ/mol}$: misanalyzing SLR ($W=10^3$) as DLR produces **`+26.98 kJ/mol` bias** from hot/cold asymmetry (exact limit $+27.00$), **`+27.01 kJ/mol`** from H$\to$C enhancement vs. $T_{\text{mean}}$, and **`-26.97 kJ/mol`** from isolated-$\nabla T$ flux magnitude (exact limit $-27.00$; flux suppressed to `0.11%` of DLR!).
-- At $Q^* = -7\ \mathrm{kJ/mol} = -E_S$: bias vanishes in both DLR and SLR limits (`-0.02 kJ/mol` at $W=10^3$), yet dips to **`-7.51 kJ/mol`** near $W \approx 0.4$ (exact strict dip theorem!).
-- At $Q^* = -30\ \mathrm{kJ/mol}$ (Fe-like): bias **overshoots** the SLR limit (`-23.00 kJ/mol`) to **`-25.96 kJ/mol`** at intermediate $W \sim 1$!
+On **each** face, keep the scaled $k_r(T)$ and set
+$$
+k_d(T)=k_r(T)\,S(T)^2
+\quad\Longrightarrow\quad
+k_{d0}=k_{r0} S_0^2,\qquad E_{k_d}=E_{k_r}+2E_S .
+$$
+Thus each bulk has its own absorption law. [The parameter table](results/htm_parameters.csv) also records the original dissociation coefficients for comparison. The paired rates are not independent measurements on the Malo samples. Extrapolation is especially relevant at **210 °C** (483.15 K), below the Houben, Reiter and Forcey bulk ranges. At **400 °C** (673.15 K) the surface fit is extrapolated. Even the 270/330 °C example extrapolates Houben $D,S$.
 
-### 5.3 Isolated-$\nabla T$ Crossover, Uphill Profiles & Finite Back-Pressure
-![Crossover theorem and exact concentration profiles](results/fig4_crossover_and_profiles.png)
+### 4.2 Numerical accuracy
 
-- **Uphill concentration profiles (`fig4b`):** For oxidised 316L at $10\ \mathrm{kPa}$ with $Q^* = +30$ or $+60\ \mathrm{kJ/mol}$, $C(d) > C(0)$ even though net flux flows left-to-right ($x=0 \to d$), because thermodiffusion piles deuterium against the cold downstream recombination barrier.
-- **Finite downstream pressure (`results/finite_downstream_pressure.csv`):** At $p_2/p_1 = 0.5$ (`houben_2019`, DLR, $270/330\ ^\circ\mathrm{C}$), $Q^* = +20\ \mathrm{kJ/mol}$ yields $J_{\text{H}\to\text{C}}/J_{\text{C}\to\text{H}} = -3.92$ (flux reversal on cold-loaded wall!) and $J_{\text{H}\to\text{C}}/J_{\text{iso}}(T_{\text{mean}}) = 2.70\times$; $Q^* = -30\ \mathrm{kJ/mol}$ reverses the hot-loaded wall ($-0.41\times$ vs $T_{\text{mean}}$).
+The steady calculation and the transient check solve the same physical model by different numerical methods. A centered, cell-based finite-volume scheme discretizes the original flux, solves the two surface quadratics at each step and advances $\partial_t C=-\partial_x J$ with BDF from an initially empty wall. The following [grid study](results/pde_convergence.csv) gives relative exit-flux errors against the steady solution for Houben at 270/330 °C. The upstream pressure is 10⁴ Pa and $p_2=0$ except in the equal-pressure row. The thermal profile is linear or uses Kim's conductivity. The order is $\log_2(e_{400}/e_{800})$.
 
-![Pressure regime sweep](results/fig5_pressure_regime_sweep.png)
+| Loading and $Q^{\ast}$ (kJ/mol) | Profile | 50 cells | 200 | 400 | 800 | Order |
+|---|---|---:|---:|---:|---:|---:|
+| HC, DLR, +30 | Linear | 4.98×10⁻⁵ | 3.12×10⁻⁶ | 7.80×10⁻⁷ | 1.95×10⁻⁷ | 2.00 |
+| HC, Ox, +30 | Linear | 1.98×10⁻⁷ | 1.63×10⁻⁸ | 4.23×10⁻⁹ | 1.08×10⁻⁹ | 1.97 |
+| CH, Ox, −20 | Kim | 3.34×10⁻⁶ | 2.08×10⁻⁷ | 5.21×10⁻⁸ | 1.30×10⁻⁸ | 2.00 |
+| Equal pressures, hot at $x=0$, Ox, +20 | Kim | 1.38×10⁻⁶ | 8.32×10⁻⁸ | 2.07×10⁻⁸ | 5.15×10⁻⁹ | 2.00 |
 
-### 5.4 Nonlinear $k(T)$ vs. Linear $T(x)$ (`results/nonlinear_kT_comparison.csv`)
-| $T_c$ [°C] | $\Delta T$ [°C] | Midpoint shift $\Delta T_{\text{mid}}$ [K] | DLR diff ($Q^*=-30 / 0 / +30 / +60$) | Ox 10 kPa diff ($Q^*=-30 / 0 / +30 / +60$) |
-|---|---|---|---|---|
-| `270` | `60` | `+0.387` | `+0.74% / +0.48% / +0.20% / -0.09%` | `+0.06% / +0.07% / +0.03% / -0.01%` |
-| `270` | `120` | `+1.509` | `+2.47% / +1.67% / +0.71% / -0.30%` | `+0.10% / +0.23% / +0.13% / -0.03%` |
-| `270` | `200` | `+4.052` | `+5.43% / +3.89% / +1.71% / -0.70%` | `+0.09% / +0.47% / +0.37% / -0.04%` |
+With $\tau_D=d^2/D(\bar T)$, the final times are $3\tau_D$ for DLR and $120\tau_D$ for Ox. The [time study](results/pde_time_convergence.csv) separates time integration tolerance (centered, 400 cells) from run duration (Scharfetter–Gummel, 200 cells). For HC, Ox, +30, the latter error drops from about 0.377 at $3\tau_D$ to $3.21\times10^{-6}$ at $20\tau_D$ and about $3.39\times10^{-7}$ by $40\tau_D$. An isothermal DLR time-lag check at 300 °C gives 12,347 s to the nearest second, compared with $d^2/(6D)=12{,}346.57$ s. The [summary](results/summary.json) also checks the linear-profile integral, limiting fluxes, loading asymmetries and equal-pressure crossover. **Numerical agreement does not quantify experimental error.**
 
-Sign flips at $Q^* = E_D = 51\ \mathrm{kJ/mol}$ (when $E_D - Q^*$ changes sign, a warmer interior switches from lowering to raising $\mathcal{R}_{\text{bulk}}$).
+![Exit-flux convergence and the approach to steady flux for the two loading directions](results/fig1_verification_convergence.png)
 
----
+## 5. Inversion results and interpretation
 
-## 6. Limitations & What Remains Open
+### 5.1 All four bulk sets with oxidised surfaces
 
-1. **Missing raw experimental data (paywall):** Without authorized access to raw $(J, p_1, p_2, T_h, T_c, \text{surface state}, \text{time-to-steady-state})$ tables from Malo et al. (2017, 2025), the true value of $Q^*(T)$ for 316L (and whether it is positive, near zero, or negative) cannot be empirically identified from the single `~2.5×` summary phrase alone.
-2. **Temperature-dependent $Q^*(T)$ and 316L electron-wind:** Long et al. (2025) showed $Q^*(T)$ varies strongly with $T$ in Fe and Ni via electron-wind scattering ($\alpha_S(T), \rho_{\text{th}}(T)$); extending their model quantitatively to multicomponent fcc 316L (requiring consistent alloy $\alpha_S, \rho_{\text{th}}, d\rho/dN_H, \gamma, \delta, \bar{\omega}$) remains open. Our solver already accepts arbitrary callable $Q^*(T)$.
-3. **Unmodeled physical effects:** Lattice trapping (important below ~250 °C per Tijssen Sec. 2.5), thermal-stress gradients ($\sigma_H$ coupling as in Long et al. 2026), oxide thickness/evolution under gas exposure, and non-equilibrium surface contamination violating $k_d/k_r = K_S^2$ (for H$\to$C with equal $E_S$, unequal $K_{S,0,0} \ne K_{S,0,d}$ shifts the isolated-$\nabla T$ crossover away from $Q^* = -E_S$ by $+\frac{RT_c T_h}{T_h - T_c}\ln(K_{S,0,d}/K_{S,0,0})$).
-4. **Experimental design prescription to break the degeneracy:** Directly measuring (i) the **isolated-$\nabla T$ zero-flux pressure ratio** $p_c/p_h$ (immune to surface oxidation bias!), (ii) **both** H$\to$C and C$\to$H fluxes at known $p_1, p_2$ with isothermal checks at $T_c, T_{\text{mean}}, T_h$, and (iii) pressure-exponent $n$ ($J \propto p_1^n$, checking $n=0.5$ DLR vs $n=1$ SLR) while verifying equilibration over $t \gg (1 + 2W)\tau_D$ uniquely determines $Q^*$ and tests isolated vs. combined-gradient consistency.
+The table is for **hot loading at 330 °C**, a 270 °C downstream face and $p_2=0$. All $Q^{\ast}$ entries are in **kJ/mol**. $\mathcal E_c(0)$ is the ratio with the Soret term switched off. The last column gives the maximum hot-reference ratio in the search interval, evaluated at $Q^{\ast}=+400$ kJ/mol. The [inversions](results/qstar_2p5x_inversion.csv) include the zero-coupling ratios for every reference and the CH results too.
 
----
+| Bulk | $p_1$ (Pa) | $\mathcal E_c(0)$ | $Q^{\ast}$ vs cold | vs mean | vs hot | $\mathcal E_h(+400)$ |
+|---|---:|---:|---:|---:|---:|---:|
+| Houben | 10² | 1.9352 | +8.71 | +40.31 | — | 2.028 |
+| Houben | 10⁴ | 1.9057 | +9.76 | +42.14 | — | 2.275 |
+| Houben | 10⁵ | 1.8758 | +11.37 | +45.93 | +127.93 | 2.844 |
+| Reiter | 10² | 2.4779 | +0.30 | +33.50 | — | 2.184 |
+| Reiter | 10⁴ | 2.3031 | +3.42 | +43.51 | +114.49 | 3.669 |
+| Reiter | 10⁵ | 2.2523 | +5.22 | +52.17 | +120.30 | 5.775 |
+| Forcey | 10² | **3.2001** | **−7.58** | +25.73 | — | 2.031 |
+| Forcey | 10⁴ | **3.0515** | **−6.53** | +28.46 | — | 2.308 |
+| Forcey | 10⁵ | **2.8500** | **−4.79** | +33.22 | +120.58 | 2.941 |
+| Xiukui | 10² | 2.4213 | +1.06 | +33.92 | — | 2.150 |
+| Xiukui | 10⁴ | 2.2647 | +4.02 | +42.78 | +115.50 | 3.397 |
+| Xiukui | 10⁵ | 2.2109 | +5.98 | +51.26 | +118.21 | 5.381 |
 
-## 7. Files & Exact Reproduction Command
+The next table groups the same results first by bulk across three pressures, then by pressure across four bulk sets. Each range in kJ/mol includes only attained roots.
 
-- `submission/PC-012756/soret_robin_solver.py` — Core exact integrating-factor + Robin solver, `ANL-75-55` $k(T)$, asymptotics, HTM ensemble definitions, and independent transient centered/SG FVM PDE solver.
-- `submission/PC-012756/run_experiments.py` — Runs all checks, convergence tables, sweeps, and figures.
-- `submission/PC-012756/results/` — `summary.json`, `htm_parameters.csv`, `pde_convergence.csv`, `pde_time_convergence.csv`, `nonlinear_kT_comparison.csv`, `asymptotic_verification.csv`, `qstar_2p5x_inversion.csv`, `isolated_gradT_flux.csv`, `slr_dlr_qstar_bias.csv`, `finite_downstream_pressure.csv`, `transition_pressures.csv`, and `fig1`–`fig5` PNGs.
+| Group | Cold reference | Mean reference | Hot reference | Hot roots |
+|---|---:|---:|---:|---:|
+| Houben | +8.71 to +11.37 | +40.31 to +45.93 | +127.93 | 1/3 |
+| Reiter | +0.30 to +5.22 | +33.50 to +52.17 | +114.49 to +120.30 | 2/3 |
+| Forcey | −7.58 to −4.79 | +25.73 to +33.22 | +120.58 | 1/3 |
+| Xiukui | +1.06 to +5.98 | +33.92 to +51.26 | +115.50 to +118.21 | 2/3 |
+| 10² Pa | −7.58 to +8.71 | +25.73 to +40.31 | — | 0/4 |
+| 10⁴ Pa | −6.53 to +9.76 | +28.46 to +43.51 | +114.49 to +115.50 | 2/4 |
+| 10⁵ Pa | −4.79 to +11.37 | +33.22 to +52.17 | +118.21 to +127.93 | 4/4 |
 
-Reproduce everything on 1 CPU core (~3 min wall time under load, <1 min idle):
+The six missing HC roots against $T_h$ have a simple physical check. At 10² Pa the four bounds $k_d(T_h)p_1/J_{\rm iso}(T_h)$ are about 2.028, 2.185, 2.031 and 2.151 in table order. At 10⁴ Pa they are 2.277 for Houben and 2.310 for Forcey. All six bounds are below 2.5. These inlet rates are too low even before accounting for recombination on the loaded side. In general the dashes concern only the specified search interval (§3.4).
+
+**Why the sign changes for Forcey.** At 10⁴ Pa and $Q^{\ast}=0$, the DLR calculation gives $J_{\rm HC}=68.89$ and $J_{\rm iso}(T_c)=28.32$ nmol m⁻² s⁻¹. With oxidised kinetics the same fluxes fall to 6.234 and 2.043 nmol m⁻² s⁻¹. The isothermal flux falls by a larger factor, so the ratio rises from 2.4325 to 3.0515 and crosses the target. By §3.4 the heat needed to bring this higher ratio back to 2.5 is negative.
+
+**Houben controls.** At 10⁴ Pa, retaining unscaled tritium rates before matching gives +9.57 and +41.77 kJ/mol against cold and mean. Doubling both matched rates gives +10.62 and +44.02. For the clean Houben case at 10² Pa the cold, mean and hot roots are +18.54, +80.65 and +155.41. The pure Houben SLR limit gives +8.57 and +40.11 against cold and mean, with the hot-reference ceiling of 2.
+
+### 5.2 Temperature endpoints and reversing the loading
+
+For hot loading in DLR, the cold-reference heat changes sign for three of the four bulk sets between the two heated-side endpoints. The two columns in each pair give the HC enhancement at $Q^{\ast}=0$ and the HC heat in kJ/mol giving 2.5. The Forcey DLR baseline at 210/270 °C already exceeds 3. At 340/400 °C even the largest DLR cold-reference baseline is only about 2.04. The positive DLR roots at this upper endpoint do not extend to the full Ox grid. For example, Forcey with Ox at 10² Pa gives a baseline of 2.551 and a root of −0.87 kJ/mol.
+
+| Bulk | 210/270 ratio | $Q^{\ast}$ | 270/330 ratio | $Q^{\ast}$ | 340/400 ratio | $Q^{\ast}$ |
+|---|---:|---:|---:|---:|---:|---:|
+| Houben | 2.330 | +4.36 | 1.990 | +18.70 | 1.738 | +39.56 |
+| Reiter | 2.784 | −6.51 | 2.295 | +6.85 | 1.947 | +26.65 |
+| Forcey | 3.003 | −11.28 | 2.432 | +2.22 | 2.035 | +22.17 |
+| Xiukui | 2.726 | −5.27 | 2.257 | +8.22 | 1.921 | +28.17 |
+
+For **cold loading** the thermal term for positive $Q^{\ast}$ opposes the concentration-driven flux when $p_2=0$. The table gives the CH roots for the same DLR ensemble. Dashes indicate exclusions in the search interval.
+
+| Cold/hot (°C) | CH vs cold (kJ/mol) | CH vs mean (kJ/mol) | CH vs hot |
+|---|---:|---:|---:|
+| 210/270 | −30.5 to −24.1 | −163.4 to −140.8 | — |
+| 270/330 | −49.9 to −43.5 | −172.8 to −152.6 | — |
+| 340/400 | −75.4 to −69.0 | −191.2 to −172.7 | — |
+
+At 270/330 °C with Ox and CH loading, none of the 10² Pa cases reaches 2.5 in the bracket. At 10⁴ Pa the cold-reference roots are −38.72 for Reiter and −42.35 for Xiukui. At 10⁵ Pa all four have cold-reference roots (−73.08 to −30.51 kJ/mol) and two have mean-reference roots (Reiter −198.95, Xiukui −240.77). There is no CH hot-reference root in that grid and search interval. All cases, including the additional 330/390 and 400/460 °C pairs, are in [the comparison table](results/qstar_2p5x_inversion.csv).
+
+![DLR enhancement for hot and cold loading at 270/330 °C, with Houben lines and four-set envelopes](results/fig2_enhancement_vs_qstar_refs.png)
+
+### 5.3 Surface exchange and comparison with a thermal-only test
+
+At the same temperature pair the gas pressure can change the surface contribution substantially. At 300 °C the [transition pressures](results/transition_pressures.csv) for Houben are about $2.60\times10^{-5}$ Pa (clean) and $2.45\times10^5$ Pa (oxidised). For the latter, $W_{\rm iso}$ decreases from about 49.5 to 1.57 between 10² and 10⁵ Pa. The oxidised Reiter value of $p^\star$ is only $6.14\times10^3$ Pa at 300 °C. The choice of bulk therefore matters even with the same recombination law.
+
+![Pressure dependence of the isothermal permeation number and the hot-loaded ratio for the Houben example](results/fig5_pressure_regime_sweep.png)
+
+For $p_2=0$, identical face laws and temperature profiles related by spatial reflection, the bulk resistance is unchanged on reversing the loading. Section 3.3 gives
+$$
+J_{\rm HC}/J_{\rm CH}=\beta\ \text{in DLR},\qquad
+J_{\rm HC}/J_{\rm CH}=\beta^2\ \text{in SLR}.
+$$
+Inverting a surface-limited asymmetry as if the wall were diffusion-limited thus gives $Q_{\rm app}^{\ast}=2Q^{\ast}+E_S$. Conversely, if both matched rates are taken to zero together at fixed bulk properties, the *signed* equal-pressure flux tends to zero. A DLR inversion of this flux tends to $-E_S$, the simple zero of the signed DLR flux in §3.3. The limiting biases are $+(Q^{\ast}+E_S)$ and $-(Q^{\ast}+E_S)$ respectively. A zero-flux pressure-ratio inversion under the matching assumption avoids this dependence on the absolute rate scale.
+
+These limiting expressions need not bound the intermediate case. For example, take $Q^{\ast}=-E_S$ so both limiting asymmetries are 1 and let $B_h>B_c$, with $B_i=k_d(T_i)p_1$. For either finite-resistance solution $0<J<B_c B_h/(B_c+B_h)$ by §3.2. For a trial flux in this interval put $z=J/B_h<y=J/B_c$, so $z+y<1$. The function $h(v)=\sqrt{1-v}+\sqrt v$ increases up to $1/2$ and is symmetric about it, giving $h(z)<h(y)$. Hence $\sqrt{1-z}-\sqrt y<\sqrt{1-y}-\sqrt z$. Since the two weights $S(T_i)e^{\psi_i}$ coincide here, the HC driving term at that flux is smaller than the CH term. Monotonicity in $J$ gives $J_{\rm HC}<J_{\rm CH}$.
+
+In the [linear-temperature bias sweep](results/slr_dlr_qstar_bias.csv) at 270/330 °C with Houben and $Q^{\ast}=+20$ kJ/mol, changing the rate prefactors together to give $W_{\rm iso}(\bar T)=10^3$ gives asymmetry and equal-pressure biases of +26.98 and −26.97 kJ/mol. At $Q^{\ast}=-7$ kJ/mol the sampled asymmetry bias dips to about −7.51 kJ/mol near $W_{\rm iso}=0.4$. The column `bias_isograd_mag_kJmol` uses the signed flux, preserving the flow direction. These are model-based errors from using the wrong boundary regime.
+
+![Dependence of hot-loaded enhancement and inferred asymmetry bias on the rate scale for Houben](results/fig3_qstar_W_map_and_bias.png)
+
+For the **Forcey counterexample** at 10⁴ Pa, the cold-reference root $Q^{\ast}=-6.52774026$ kJ/mol is above $-E_S=-18.51$ kJ/mol. Keeping that heat fixed gives the following steady model predictions at 270/330 °C. With $p_2=0$, the flux in the loading direction is 5.1075 nmol m⁻² s⁻¹ for HC and 3.2595 for CH. The cold isothermal value is 2.0430 in the same units. At 10⁴ Pa **on both sides**, the net flux is 2.0655 nmol m⁻² s⁻¹ from hot to cold, even though the thermal term points toward the hot side. The zero-flux pressure ratio is $p_c/p_h\simeq1.69535$ (§3.3).
+
+As a [finite-volume check](results/forcey_flux_check.csv), I reinserted each of the three negative Forcey roots into the transient flux law and computed all four fluxes above at its own pressure. The largest absolute error in the HC/cold ratio relative to 2.5 was $2.35\times10^{-6}$ with 200 cells and $5.88\times10^{-7}$ with 400 cells. The largest relative flux error across the 12 comparisons at 400 cells was $2.79\times10^{-7}$. The numerical runs used a horizon of $40[1+W_{\rm iso}(\bar T)]\tau_D$ at each run's own mean temperature. This is a check on numerical equilibration only.
+
+The [equal-pressure calculations](results/isolated_gradT_flux.csv) illustrate the sign criterion for all four sets. To test agreement with experiment, the candidate $Q^{\ast}$ inferred under known combined-gradient conditions would have to predict the signed isolated flux or zero-flux pressure ratio under its own measured conditions, with the same independently constrained parameters.
+
+![Equal-pressure crossover for the four DLR cases and concentration profiles at 270/330 °C](results/fig4_crossover_and_profiles.png)
+
+At finite back-pressure, even the net direction can change. For Houben in DLR at 270/330 °C, $p_1=10^4$ Pa and $p_2/p_1=0.5$, $Q^{\ast}=+20$ kJ/mol gives HC enhancement 2.70 against the mean and $J_{\rm HC}/J_{\rm CH}=-3.92$. At $Q^{\ast}=-30$ kJ/mol the HC ratio against the mean is −0.41. [The pressure table](results/finite_downstream_pressure.csv) gives both signed fluxes. At equal pressures the isothermal denominator vanishes, so these enhancement ratios are undefined.
+
+### 5.4 Temperature profile and small-gradient check
+
+For Houben at 270/330 °C, Kim's conductivity raises the midpoint temperature by 0.387 K relative to a linear profile. At $Q^{\ast}=0$ this changes HC flux by +0.48% in DLR and +0.07% for Ox at 10⁴ Pa. The [conductivity comparison](results/nonlinear_kT_comparison.csv) also contains wider drops as sensitivity tests.
+
+For a check on how the surface regime affects sensitivity, put $\varepsilon=(T_h-T_c)/\bar T$, $e_i=E_i/(R\bar T)$, $q=Q^{\ast}/(R\bar T)$, $a=e_D-q$, $e_P=e_D+e_S$, and $\kappa=k_1\bar T/k(\bar T)$. Write $s=+1$ for HC and $-1$ for CH, with $r=-1,0,+1$ selecting cold, mean or hot reference. Expanding the §3.3 ratios at $p_2=0$ and fixed dimensionless energies gives
+$$
+\ln\mathcal E_{r}^{\rm DLR} =
+\frac{s(e_S+q)-r e_P}{2}\varepsilon+
+\left[-\frac{a^2}{24}+\frac{a(\kappa-1)}{12}-\frac{e_S+q}{4}+\frac{r^2e_P}{4}\right]\varepsilon^2
++O(\varepsilon^3).
+$$
+Indeed, setting $v=(T-\bar T)/\bar T$ weights the resistance integrand $e^{a/(1+v)}$ by $1+\kappa v$ on $[-\varepsilon/2,\varepsilon/2]$. The odd term integrates to zero and the mean of $v^2$ is $\varepsilon^2/12$. In SLR, expanding $\ln(1+\alpha)$ for matched Arrhenius rates gives
+$$
+\ln\mathcal E_{0}^{\rm SLR} =
+s(e_S+q)\varepsilon-
+\left[\frac{e_{k_d}}4+\frac{(e_{k_r}-2q)^2}8\right]\varepsilon^2
++O(\varepsilon^3).
+$$
+The leading sensitivity to $q$ doubles in the surface limit. This local derivative is insufficient to predict the ratio of the finite 2.5-fold roots. See the [DLR expansion check](results/asymptotic_verification.csv). All reported inversions use the unexpanded flux.
+
+## 6. Remaining experimental question
+
+The calculations isolate a dependence on the denominator, face assignment, solubility and kinetic regime. They provide no empirical confidence interval for $Q^{\ast}$ or estimate of the error in net flux on an experimental specimen. In particular, rounding an enhancement can affect the inferred sign. At 270/330 °C with the Reiter bulk and Ox at 10² Pa, the cold-reference ratio at $Q^{\ast}=0$ is 2.4779. It already rounds to 2.5 at one decimal place, although the exact target gives a positive root of +0.30 kJ/mol. One also needs actual face temperatures and pressures, the isothermal controls, the in-service surface state, uncertainties and evidence of a steady signal. Matched surface equilibrium, simple isotope scaling and constant $Q^{\ast}$ are assumptions. Trapping, stress gradients, oxide evolution and changes to the equilibrium solubility at a surface could alter the inference.
+
+For a quantitative comparison, one could use an independently measured zero-flux pressure ratio and solubility in §3.3, then predict both loading directions with separately constrained diffusivity and rates. The pressure dependence helps check the regime since isothermal $p_2=0$ flux scales as $\sqrt{p_1}$ in DLR and $p_1$ in SLR. A test of agreement between isolated and combined measurements requires individual fluxes and their uncertainties.
+
+## 7. Reproduction
+
+The commands run from the directory containing this document. To check the supplied inversion tables with Python 3.10 or later and its standard library, run
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-012756/run_experiments.py
+python3 verify_inversions.py
 ```
+
+To regenerate the results, install NumPy, SciPy and Matplotlib. The tested versions were 2.2.6, 1.15.3 and 3.10.8 respectively with Python 3.10.19. No data download is required. For a quick recalculation of just the two inversion tables, add `--inversions-only` to the first command below.
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_experiments.py
+python3 verify_inversions.py
+```
+
+- [`soret_robin_solver.py`](soret_robin_solver.py) contains the material inputs, steady and transient methods, and profile and expansion calculations.
+- [`inversion.py`](inversion.py) defines the temperature pairs, matched kinetics, reference fluxes, bracket and root calculations. [`run_experiments.py`](run_experiments.py) writes the CSVs, summary and figures to `results/`.
+- The primary table is [`qstar_2p5x_inversion.csv`](results/qstar_2p5x_inversion.csv). Filter `regime_tag` to `DLR` or `Ox` for the main comparisons. `Clean`, `Ox_unsc`, `Ox_2x` and `SLR` are separate Houben checks. The `Q25_` columns are in kJ/mol. Extra digits allow numerical checks and do not indicate measurement precision.
+- [`inversion_checks.csv`](results/inversion_checks.csv) has one row per loading and reference. `ratio_lo` and `ratio_hi` refer to the lower and upper **heat values** in the search, so the larger ratio for CH is `ratio_lo`. The ranges and counts in [`summary.json`](results/summary.json) use the same cases.

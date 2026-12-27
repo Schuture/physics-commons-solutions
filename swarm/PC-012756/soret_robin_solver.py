@@ -11,10 +11,10 @@ All SI molar units are in moles of atomic species (H, D, or T):
   - k_d: mol (atoms) m^-2 s^-1 Pa^-1
   - k_r: mol^-1 m^4 s^-1
   - Q*: J mol^-1  (sign convention of Long et al. 2025/2026 & FESTIM:
-                   Q* > 0 drives H from hot to cold, matching heat flux)
+                   Q* > 0 gives a hot-to-cold thermal contribution)
 
-References (all verified locally):
-  - HTM steel_316L.py (RemDelaporteMathurin/h-transport-materials, main)
+References and scope of the numerical inputs are given in solution.md:
+  - HTM steel_316L.py (IAEA-NDS/h-transport-materials, 6cc3b71)
   - C. S. Kim, ANL-75-55 (1975), Eq. (30), p. 18 (solid 316L k(T))
   - T. Tijssen, Fusion Eng. Des. 220, 115351 (2025) [UKAEA-CCFE-CP2516]
   - D. J. Long et al., arXiv:2508.05327 (2025) / PRL 2026 & arXiv:2603.20049
@@ -23,6 +23,7 @@ References (all verified locally):
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Callable, Optional
 
 import numpy as np
@@ -39,6 +40,16 @@ K316L_B = 1.571e-2  # W m^-1 K^-2
 
 # Steel 316L density and molar mass from HTM steel_316L.py
 STEEL_316L_MOLAR_VOL_DENS = (8.0 / 56.52) * 1.0e6  # mol metal m^-3 (~1.4154e5)
+
+
+@lru_cache(maxsize=8)
+def _unit_rule(n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Reuse the same Gauss-Legendre rule for all evaluations in an inversion."""
+    nodes, weights = np.polynomial.legendre.leggauss(n)
+    s, w = (nodes + 1.0) / 2.0, weights / 2.0
+    s.setflags(write=False)
+    w.setflags(write=False)
+    return s, w
 
 
 @dataclass(frozen=True)
@@ -178,7 +189,7 @@ class SurfaceParams:
 
 
 def get_htm_bulk_ensemble() -> dict[str, BulkParams]:
-    """Return independently measured 316L bulk transport sets from HTM steel_316L.py."""
+    """Return 316L parameter sets from HTM, including compiled and derived inputs."""
     return {
         "houben_2019": BulkParams(
             name="houben_2019",
@@ -215,7 +226,7 @@ def get_htm_bulk_ensemble() -> dict[str, BulkParams]:
             T_range_K=(523.15, 873.15),  # 250-600 C
             P0_reported=1.80e-7,
             EP_reported=64.03e3,
-            note="HTM flags 'TODO fit Forcey data ourselves': D0*S0=5.73e-7 = 3.18*P0_reported!",
+            note="Historical printed S. D0*S0=5.73e-7, about 3.18 times the separately reported permeability prefactor.",
         ),
         "xiukui_1989": BulkParams(
             name="xiukui_1989",
@@ -289,17 +300,13 @@ def bulk_resistance(
     thermal_model: str = "linear",
     n_quad: int = 64,
 ) -> tuple[float, float, float]:
-    """Compute exact (R_bulk, psi_0, psi_d) using Gauss-Legendre quadrature.
+    """Compute (R_bulk, psi_0, psi_d) using Gauss-Legendre quadrature.
 
     For constant Q*, psi(T) = -Q* / (R T).
     For callable Q*(T), psi(T) = int_{T_ref}^{T} Q*(T') / (R T'^2) dT' with T_ref = T0.
-    Uses exact change of variable dxi = k(T) / (k_bar * (Td - T0)) dT for monotonic T(x),
-    yielding machine-precision integrals with small n_quad.
+    Uses dxi = k(T) / (k_bar * (Td - T0)) dT for steady conduction without sources.
     """
-    nodes, weights = np.polynomial.legendre.leggauss(n_quad)
-    # Map [-1, 1] -> [0, 1]
-    s = 0.5 * (nodes + 1.0)
-    w = 0.5 * weights
+    s, w = _unit_rule(n_quad)
 
     if callable(Qstar):
         if T0 == Td:
@@ -346,9 +353,8 @@ def bulk_resistance(
     else:
         raise ValueError(f"Unknown thermal_model={thermal_model!r}")
 
-    # Shift exponent for overflow safety at huge |Q*|
+    # The unshifted integral is representable in the tabulated Q* and T ranges.
     A = (bulk.ED - q_val) / R_GAS
-    # Keep psi_ref = max(psi0, psid) shifted inside solver if needed; here for |Q*| <= 300 kJ/mol, |A/T| < 70
     R_bulk = float(d / bulk.D0 * np.sum(w * np.exp(A / Ts) * dxi_ds))
     return R_bulk, psi0, psid
 
@@ -385,17 +391,15 @@ def solve_steady_state(
 
     If surf0 is None and surfd is None, returns the exact DLR solution.
     If only one is None, treats that face as Sieverts equilibrium (DLR face).
-    Uses overflow-safe exponential shifting by psi_shift = max(psi0, psid).
+    Scales the flux equation by exp(-max(psi0, psid)).
     """
     R_bulk, psi0, psid = bulk_resistance(d, T0, Td, bulk, Qstar, thermal_model, n_quad)
-    # Shift exp(psi) by exp(-psi_shift) so overflow never happens even at huge |Q*|
+    # Use the same normalization on all terms in the flux equation.
     psi_shift = max(psi0, psid)
     # Also note for constant Q*, exp(A/Ts - psi_shift) = exp(ED/(R Ts) + psi(Ts) - psi_shift)
     if not callable(Qstar):
         q_val = float(Qstar)
-        nodes, weights = np.polynomial.legendre.leggauss(n_quad)
-        s = 0.5 * (nodes + 1.0)
-        w = 0.5 * weights
+        s, w = _unit_rule(n_quad)
         Ts = T0 + (Td - T0) * s if T0 != Td else np.full_like(s, T0)
         if thermal_model == "linear" or T0 == Td:
             dxi_ds = np.ones_like(s)
@@ -465,7 +469,9 @@ def solve_steady_state(
         J = J_lo
     else:
         scale_J = max(abs(J_lo), abs(J_hi), 1e-300)
-        J = float(brentq(g, J_lo, J_hi, xtol=1e-16 * scale_J, rtol=rtol, maxiter=200))
+        # The flux can be very small relative to the entry rate for a strong
+        # opposing drift. Let the relative tolerance dominate away from zero.
+        J = float(brentq(g, J_lo, J_hi, xtol=1e-30 * scale_J, rtol=rtol, maxiter=200))
 
     C0 = C0_of_J(J)
     Cd = Cd_of_J(J)
@@ -529,9 +535,7 @@ def solve_dlr_profile(
     """Exact steady-state concentration profile C(x) from integrating-factor integral."""
     xis = np.asarray(xs, dtype=float) / d
     Ts = temp_profile(xis, T0, Td, thermal_model)
-    nodes, weights = np.polynomial.legendre.leggauss(n_quad)
-    s = 0.5 * (nodes + 1.0)
-    w = 0.5 * weights
+    s, w = _unit_rule(n_quad)
     # Vectorized integral from 0 to xi_i
     sub_xi = xis[:, None] * s[None, :]
     sub_T = temp_profile(sub_xi, T0, Td, thermal_model)
@@ -602,7 +606,7 @@ def solve_transient_fvm(
       - scheme='centered': plain 2nd-order cell-centered FV discretization of
         J = -D(T) [dC/dx + (Q*/(R T^2)) C dT/dx] (genuinely independent of the
         integrating factor; exhibits O(dx^2) convergence).
-      - scheme='sg': Scharfetter-Gummel exponential-fitted FV flux (exact in steady state).
+      - scheme='sg': Scharfetter-Gummel flux with locally constant D and linear psi.
 
     Boundary faces use exact cell-face flux matching J = k_d p - k_r C_face^2
     with linear extrapolation from cell center (2nd order) via half-cell resistance.
@@ -665,6 +669,8 @@ def solve_transient_fvm(
     C0_dir = float(bulk.S(T0) * np.sqrt(p0))
     Cd_dir = float(bulk.S(Td) * np.sqrt(pd))
 
+    # For finite rates use the kinetic form of the matched flux. It avoids
+    # subtracting large, nearly equal half-cell transport terms in Ox runs.
     def boundary_flux_left(C_cell0: float) -> tuple[float, float]:
         if surf0 is None:
             Cf = C0_dir
@@ -672,7 +678,9 @@ def solve_transient_fvm(
         # kr0 Cf^2 + A0 Cf - (kd0 p0 + B0 C_cell0) = 0
         rhs = max(kd0_v * p0 + B0 * C_cell0, 0.0)
         Cf = (2.0 * rhs) / (A0 + np.sqrt(A0**2 + 4.0 * kr0_v * rhs))
-        return A0 * Cf - B0 * C_cell0, Cf
+        if rhs <= 0.0:
+            return -B0 * C_cell0, Cf
+        return kd0_v * p0 - kr0_v * Cf**2, Cf
 
     def boundary_flux_right(C_cellN: float) -> tuple[float, float]:
         if surfd is None:
@@ -681,7 +689,9 @@ def solve_transient_fvm(
         # kr_d Cf^2 + Bd Cf - (kd_d p_d + Ad C_cellN) = 0
         rhs = max(kdd_v * pd + Ad * C_cellN, 0.0)
         Cf = (2.0 * rhs) / (Bd + np.sqrt(Bd**2 + 4.0 * krd_v * rhs))
-        return Ad * C_cellN - Bd * Cf, Cf
+        if rhs <= 0.0:
+            return Ad * C_cellN, Cf
+        return krd_v * Cf**2 - kdd_v * pd, Cf
 
     def rhs_ode(_t: float, C: np.ndarray) -> np.ndarray:
         J_int = a_int * C[:-1] - b_int * C[1:]

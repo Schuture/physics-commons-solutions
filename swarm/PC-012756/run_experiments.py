@@ -1,16 +1,17 @@
 """Reproducible computational suite for PC-012756.
 
-Generates all verification tables, convergence studies, analytical theorem checks,
+Generates all verification tables, convergence studies, analytical limit checks,
 nonlinear k(T) checks, HTM 316L ensemble parameter-space maps, ~2.5x inversion tables,
 SLR->DLR bias maps, isolated-grad-T vs combined-gradient comparisons, and figures
-under submission/PC-012756/results/.
+in results/ next to this script.
 
 Run with:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-012756/run_experiments.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 run_experiments.py
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import os
@@ -31,6 +32,10 @@ from scipy.optimize import brentq
 THIS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(THIS_DIR))
 
+from inversion import (
+    THICKNESS_M, THERMAL_MODEL, PAIRS_C, PRESSURES_PA, Q_LO, Q_HI, TARGET,
+    find_heat, make_cases, make_inversions, summarize_inversions,
+)
 from soret_robin_solver import (
     R_GAS,
     K316L_A,
@@ -62,11 +67,135 @@ def write_csv(path: Path, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
+def write_inversions() -> tuple[dict, list[dict]]:
+    """Write the steady inversion tables without running the transient study."""
+    inv_rows, audit_rows = make_inversions()
+    write_csv(OUT / "qstar_2p5x_inversion.csv", inv_rows)
+    write_csv(OUT / "inversion_checks.csv", audit_rows)
+    return summarize_inversions(inv_rows, audit_rows), inv_rows
+
+
+def check_forcey_fluxes(inversions: list[dict]) -> dict:
+    """Reinsert the three negative heats into the original differential law.
+
+    Use the same Q for four fluxes at each pressure. The fitted target is only
+    HC divided by the cold isothermal flux. CH and equal pressure are forward
+    predictions, with no additional parameter adjustment.
+    """
+    rows = []
+    d = THICKNESS_M
+    cold, hot = 270 + 273.15, 330 + 273.15
+    for case in make_cases():
+        if case.bulk_id != "forcey_1988" or case.tag != "Ox":
+            continue
+        b, s, p = case.bulk, case.surface, case.p
+        entry = next(r for r in inversions if r["Tc_C"] == 270 and r["model"] == case.label)
+        q = float(entry["Q25_HC_Tc_kJ"]) * 1000
+        cancel = np.exp(2*(b.ES + q)*(1/cold - 1/hot)/R_GAS)
+        zero = solve_steady_state(d, hot, cold, p, p*cancel, b, q, s, s, THERMAL_MODEL)
+        for n in (200, 400):
+            row = {"Tc_C": 270, "Th_C": 330, "p1_Pa": p, "N": n,
+                   "Q25_HC_Tc_kJmol": entry["Q25_HC_Tc_kJ"],
+                   "zero_flux_pc_over_ph": f"{cancel:.10f}"}
+            fv, steady, errors, spreads = {}, {}, [], []
+            for label, a, z, pd in (("iso_c", cold, cold, 0.), ("HC", hot, cold, 0.),
+                                    ("CH", cold, hot, 0.), ("equal_p_HC", hot, cold, p)):
+                tm = (a + z)/2
+                tau = d*d / b.D(tm)
+                W = b.P(tm)/(d * s.kd(tm) * np.sqrt(p))
+                # Long numerical horizon, not an estimate of experimental dwell time.
+                end = 40*(1 + W)*tau
+                steady[label] = solve_steady_state(d, a, z, p, pd, b, q, s, s, THERMAL_MODEL)["J"]
+                res = solve_transient_fvm(d, a, z, p, pd, b, q, s, s, n, end,
+                                          THERMAL_MODEL, "centered", rtol=1e-9, atol_scale=1e-11)
+                fv[label] = res["J_R"]
+                errors.append(abs(fv[label]/steady[label] - 1))
+                spreads.append(res["J_spread_rel"])
+                row[f"J_{label}_mol_m2_s"] = f"{steady[label]:.12e}"
+                row[f"J_{label}_FVM_mol_m2_s"] = f"{fv[label]:.12e}"
+            ratio = fv["HC"]/fv["iso_c"]
+            if max(errors) > 2e-6 or max(spreads) > 1e-8 or abs(ratio-TARGET) > 3e-6:
+                raise ArithmeticError(f"Forcey transient check failed at {p} Pa, N={n}")
+            if abs(zero["J"]/steady["equal_p_HC"]) > 1e-10:
+                raise ArithmeticError(f"Flux did not cancel at pressure ratio {cancel}")
+            row.update({
+                "E_HC_Tc_FVM": f"{ratio:.11f}",
+                "abs_ratio_error": f"{abs(ratio-TARGET):.6e}",
+                "max_rel_flux_error": f"{max(errors):.6e}",
+                "max_rel_flux_spread": f"{max(spreads):.6e}",
+            })
+            rows.append(row)
+    write_csv(OUT / "forcey_flux_check.csv", rows)
+    return {f"N{n}": {field: max(float(r[field]) for r in rows if r["N"] == n)
+                       for field in ("abs_ratio_error", "max_rel_flux_error", "max_rel_flux_spread")}
+            for n in (200, 400)}
+
+
+def plot_cold_reference(rows: list[dict]) -> None:
+    """Show how both changes in the review can change the sign of the root."""
+    names = list(get_htm_bulk_ensemble())
+    roots = {(r["bulk"], int(r["Tc_C"]), r["regime_tag"], int(float(r["p1_Pa"]))):
+             float(r["Q25_HC_Tc_kJ"]) for r in rows if r["regime_tag"] in ("Ox", "DLR")}
+    fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.8))
+    y = np.arange(len(names))[::-1]
+    panels = [
+        ("(a) Surface exchange at 270/330 °C", (-10, 21), 5, [
+            ("Ox, 10² Pa", 270, "Ox", 100, "o", "#175F96"),
+            ("Ox, 10⁴ Pa", 270, "Ox", 10000, "s", "#008677"),
+            ("Ox, 10⁵ Pa", 270, "Ox", 100000, "^", "#B95800"),
+            ("DLR", 270, "DLR", 10000, "D", "#393152")]),
+        ("(b) Face temperatures in the diffusion limit", (-15, 45), 10, [
+            ("210/270 °C", 210, "DLR", 10000, "o", "#175F96"),
+            ("270/330 °C", 270, "DLR", 10000, "D", "#393152"),
+            ("340/400 °C", 340, "DLR", 10000, "^", "#B95800")]),
+    ]
+    for ax, (title, bounds, step, series) in zip(axes, panels):
+        ax.set_title(title, fontsize=11, loc="left", pad=28)
+        ax.grid(False)
+        ax.axvspan(bounds[0], 0, color="#eef3f9")
+        ax.axvline(0, color="#243B51", lw=1.2)
+        for j in range(len(names)-1):
+            ax.axhline(j+.5, color="#d2d9df", lw=.7)
+        for offset, (label, tc, regime, p, marker, color) in zip(
+                np.linspace(.26, -.26, len(series)), series):
+            q = [roots[(name, tc, regime, p)] for name in names]
+            ax.scatter(q, y + offset, s=42, marker=marker, label=label,
+                       color=color, edgecolors="white", linewidths=.55, zorder=3)
+        ax.set_xlim(*bounds)
+        ax.set_xticks(np.arange(np.ceil(bounds[0]/step)*step, bounds[1]+1, step))
+        ax.xaxis.grid(True, alpha=.18)
+        ax.set_yticks(y, [name.split("_")[0].title() for name in names])
+        ax.set_ylim(-.5, len(names)-.5)
+        ax.tick_params(axis="y", length=0, pad=6)
+        ax.set_xlabel(r"Required $Q^*$ [kJ/mol]")
+        ax.spines[["left", "right", "top"]].set_visible(False)
+        ax.legend(loc="lower left", bbox_to_anchor=(0., 1.01, 1., .1), mode="expand",
+                  fontsize=8.6, ncol=len(series), frameon=False, borderaxespad=0,
+                  handletextpad=.3, handlelength=1)
+    fig.suptitle("Hot loading at 2.5 times the cold isothermal flux", fontsize=14, y=.98)
+    fig.tight_layout(rect=(0, 0, 1, .95), w_pad=2.5)
+    fig.savefig(OUT / "cold_reference_sign.png", dpi=180)
+    plt.close(fig)
+
+
 def run_all() -> None:
     t_start = time.time()
     summary: dict = {"parameters": {}, "checks": {}, "key_results": {}}
 
-    d = 1.0e-3  # 1 mm 316L membrane
+    d = THICKNESS_M
+    summary["parameters"] = {
+        "wall_thickness_m": d,
+        "inversions": {
+            "target_ratio": TARGET, "p2_Pa": 0, "thermal_model": THERMAL_MODEL,
+            "Q_search_kJmol": [Q_LO, Q_HI], "Tc_Th_pairs_C": PAIRS_C,
+            "range_heated_side_C": [270, 400],
+            "outside_heated_side_range_C": [[400, 460]],
+            "references": ["cold", "arithmetic mean", "hot"],
+            "p1_oxidised_grid_Pa": PRESSURES_PA,
+            "matching": "keep D-scaled k_r, set k_d = k_r S_bulk^2 on each face",
+            "range_convention": "min and max over discrete cases with roots in search interval",
+        },
+    }
     bulks_raw = get_htm_bulk_ensemble()
     surfs_raw = get_htm_surface_ensemble()
 
@@ -79,6 +208,9 @@ def run_all() -> None:
     h_bulk = bulks_D["houben_2019"]
     surf_clean_h = surfs_D["perujo_clean"].matched_to_bulk(h_bulk, keep="kr")
     surf_ox_h = surfs_D["perujo_oxidised"].matched_to_bulk(h_bulk, keep="kr")
+    variants = {c.tag: c.surface for c in make_cases() if c.bulk_id == "houben_2019"}
+    surf_ox_2x = variants["Ox_2x"]
+    surf_ox_unsc = variants["Ox_unsc"]
 
     # Also log thermodynamic consistency checks of HTM datasets
     param_rows = []
@@ -95,7 +227,7 @@ def run_all() -> None:
             "ES_kJmol": f"{b.ES/1e3:.2f}",
             "P0_DS_ratio_to_rep": f"{ratio:.3f}" if ratio is not None else "n/a",
             "EP_minus_rep_kJmol": f"{dE:.2f}" if dE is not None else "n/a",
-            "T_range_K": f"{b.T_range_K[0]:.1f}-{b.T_range_K[1]:.1f}",
+            "T_range_K": f"{b.T_range_K[0]:.2f}-{b.T_range_K[1]:.2f}",
             "note": b.note,
         })
     for name, s in surfs_raw.items():
@@ -167,7 +299,7 @@ def run_all() -> None:
         Jch_s = solve_slr_exact(Tc0, Th0, 1.0, 0.0, Q, surf_ox_h, surf_ox_h)
         asym_slr_errs.append(abs(Jhc_s / Jch_s - beta**2) / beta**2)
 
-    # (e) Exact isolated-grad-T zero-flux crossover Q* = -ES across ALL W (and asymmetric clean/ox faces!)
+    # (e) Test equal-pressure crossover for fast, finite and asymmetric faces.
     cross_res = []
     for label, s0, sd in [
         ("DLR", None, None),
@@ -188,7 +320,7 @@ def run_all() -> None:
     J_iso_Th = solve_steady_state(d, Th0, Th0, 1.0e4, 0.0, h_bulk, h_bulk.ED)["J"]
     err_ceiling = abs(J_hc_at_ED / J_iso_Th - 1.0)
 
-    # (g) Exact strict inequality J_HC < J_CH at Q* = -ES for finite W in (0, inf)
+    # (g) Check J_HC < J_CH at Q* = -ES for finite rates with kd(Th) > kd(Tc).
     mid_dip = []
     for p in [1.0e2, 1.0e4, 1.0e5, 1.0e6]:
         jhc = solve_steady_state(d, Th0, Tc0, p, 0.0, h_bulk, -h_bulk.ES, surf_ox_h, surf_ox_h)
@@ -196,7 +328,7 @@ def run_all() -> None:
         assert jhc["J"] < jch["J"]
         mid_dip.append({"p_Pa": p, "W0_HC": jhc["W0"], "J_HC_over_J_CH": jhc["J"] / jch["J"]})
 
-    # (h) Exact non-isothermal profile invariance under Q* = const with linear k vs ANL k(T)
+    # Collect the checks before the independent time integration.
     summary["checks"] = {
         "max_rel_err_GL64_vs_exact_Ei": float(max(ei_errs)),
         "rel_err_iso_DLR": float(err_iso_dlr),
@@ -217,7 +349,6 @@ def run_all() -> None:
     # Also test (4) isothermal time-lag benchmark t_lag = d^2 / (6 D).
     D_mean = h_bulk.D(Tbar0)
     tau_D = d**2 / D_mean
-    t_end_ss = 3.0 * tau_D  # > 18 * tau_1 (first Fourier mode exp(-pi^2 * 3) ~ 1e-13!)
 
     conv_cases = [
         ("DLR_HC_Q+30_linear", Th0, Tc0, 1.0e4, 0.0, 30.0e3, None, None, "linear", 3.0 * tau_D),
@@ -231,13 +362,11 @@ def run_all() -> None:
         exact = solve_steady_state(d, Ta, Tb, pa, pb, h_bulk, Qv, s0, sd, thermal_model=tmod)
         prev_err = None
         for N in grids:
-            t0_w = time.time()
             res = solve_transient_fvm(
                 d, Ta, Tb, pa, pb, h_bulk, Qv, s0, sd,
                 N=N, t_end=t_end_case, thermal_model=tmod, scheme="centered",
                 rtol=1e-10, atol_scale=1e-12,
             )
-            dt_w = time.time() - t0_w
             err_R = abs(res["J_R"] - exact["J"]) / abs(exact["J"])
             err_L = abs(res["J_L"] - exact["J"]) / abs(exact["J"])
             # Also check profile error vs exact integrating-factor profile
@@ -257,7 +386,6 @@ def run_all() -> None:
                 "rel_L2_err_C": f"{err_C_l2:.3e}",
                 "J_spread_rel": f"{res['J_spread_rel']:.2e}",
                 "nfev": res["nfev"],
-                "wall_s": f"{dt_w:.2f}",
             })
             prev_err = err_R
 
@@ -281,7 +409,6 @@ def run_all() -> None:
             "rel_L2_err_C": f"{np.linalg.norm(res_sg['C_final'] - C_ex_sg)/max(np.linalg.norm(C_ex_sg), 1e-300):.3e}",
             "J_spread_rel": f"{res_sg['J_spread_rel']:.2e}",
             "nfev": res_sg["nfev"],
-            "wall_s": "-",
         })
     write_csv(OUT / "pde_convergence.csv", conv_rows)
 
@@ -391,96 +518,16 @@ def run_all() -> None:
     # 5. HTM 316L Ensemble: Q* needed to reproduce 2.5x enhancement
     #    under T_c, T_mean, and T_h references, and W=0 (DLR) / clean / oxidised
     # ------------------------------------------------------------------
-    def solve_Qstar_for_ratio(
-        target: float, Tc: float, Th: float, p1: float, p2: float,
-        bulk: BulkParams, s0: SurfaceParams | None, sd: SurfaceParams | None,
-        loading: str, ref: str, thermal_model: str = "anl75_55",
-    ) -> float | None:
-        Ta, Tb = (Th, Tc) if loading == "HC" else (Tc, Th)
-        Tr = {"Th": Th, "Tmean": 0.5 * (Tc + Th), "Tc": Tc}[ref]
-        J_iso = solve_steady_state(d, Tr, Tr, p1, p2, bulk, 0.0, s0, sd)["J"]
-        f = lambda Q: solve_steady_state(d, Ta, Tb, p1, p2, bulk, Q, s0, sd, thermal_model)["J"] / J_iso - target
-        flo, fhi = f(-300e3), f(400e3)
-        if flo * fhi > 0:
-            return None
-        return float(brentq(f, -300e3, 400e3, xtol=1.0, rtol=1e-10))
+    inv_summary, inv_rows = write_inversions()
+    summary["key_results"].update(inv_summary)
+    summary["checks"]["forcey_cold_reference_inversion"] = check_forcey_fluxes(inv_rows)
 
-    inv_rows = []
-    # Full ensemble in DLR across Tc = 270, 330, 400 C (dT = 60 C)
-    ensemble_cases = []
-    for bname, b_obj in bulks_D.items():
-        ensemble_cases.append((bname + (" [D-scaled]" if bulks_raw[bname].isotope_source != "D" else ""), b_obj, None, None, "DLR", 1.0e4))
-    # Also include unscaled reiter/forcey/xiukui note (in DLR with p2=0, D0 cancels in ratio!)
-    # Surface-coupled cases with houben_2019 (D) + matched perujo clean/ox at p1 = 1e2, 1e4, 1e5 Pa
-    for p1 in [1.0e2, 1.0e4, 1.0e5]:
-        ensemble_cases.append((f"houben+perujo_ox@{p1:.0e}Pa", h_bulk, surf_ox_h, surf_ox_h, "Ox", p1))
-    ensemble_cases.append(("houben+perujo_clean@1e2Pa", h_bulk, surf_clean_h, surf_clean_h, "Clean", 1.0e2))
-    # Also unscaled perujo_ox (T rates) sensitivity check at 1e4 Pa
-    surf_ox_unsc = surfs_raw["perujo_oxidised"].matched_to_bulk(h_bulk, keep="kr")
-    ensemble_cases.append(("houben+perujo_ox_T_unsc@1e4Pa", h_bulk, surf_ox_unsc, surf_ox_unsc, "Ox_unsc", 1.0e4))
-    # Also factor-of-2 molecular-vs-atomic convention sensitivity check on kd, kr
-    surf_ox_2x = SurfaceParams("ox_2x", "D", 2*surf_ox_h.kd0, surf_ox_h.Ekd, 2*surf_ox_h.kr0, surf_ox_h.Ekr, surf_ox_h.T_range_K)
-    ensemble_cases.append(("houben+perujo_ox_2xrate@1e4Pa", h_bulk, surf_ox_2x, surf_ox_2x, "Ox_2x", 1.0e4))
-    # Also pure SLR limit (using houben-matched perujo_ox and raw perujo_ox)
-    ensemble_cases.append(("SLR_limit(perujo_ox_matched)", huge_bulk, surf_ox_h, surf_ox_h, "SLR", 1.0))
-
-    for Tc_C in [270.0, 330.0, 400.0]:
-        Tc, Th = Tc_C + 273.15, Tc_C + 60.0 + 273.15
-        Tbar = 0.5 * (Tc + Th)
-        for label, b_obj, s0, sd, tag, p1 in ensemble_cases:
-            # Ratios at Q* = 0, -25 kJ/mol (Fe-like), +20 kJ/mol
-            r_hc_0 = {}
-            r_ch_0 = {}
-            s_hc_0 = solve_steady_state(d, Th, Tc, p1, 0.0, b_obj, 0.0, s0, sd, "anl75_55")
-            s_ch_0 = solve_steady_state(d, Tc, Th, p1, 0.0, b_obj, 0.0, s0, sd, "anl75_55")
-            for ref, Tr in [("Tc", Tc), ("Tmean", Tbar), ("Th", Th)]:
-                j_iso = solve_steady_state(d, Tr, Tr, p1, 0.0, b_obj, 0.0, s0, sd)["J"]
-                r_hc_0[ref] = s_hc_0["J"] / j_iso
-                r_ch_0[ref] = s_ch_0["J"] / j_iso
-            q_hc = {ref: solve_Qstar_for_ratio(2.5, Tc, Th, p1, 0.0, b_obj, s0, sd, "HC", ref) for ref in ["Tc", "Tmean", "Th"]}
-            q_ch = {ref: solve_Qstar_for_ratio(2.5, Tc, Th, p1, 0.0, b_obj, s0, sd, "CH", ref) for ref in ["Tc", "Tmean", "Th"]}
-            inv_rows.append({
-                "Tc_C": Tc_C,
-                "Th_C": Tc_C + 60.0,
-                "model": label,
-                "regime_tag": tag,
-                "p1_Pa": f"{p1:.0e}",
-                "W0_HC_Q0": f"{s_hc_0['W0']:.3e}",
-                "HC_Q0_vs_Tc": f"{r_hc_0['Tc']:.3f}",
-                "HC_Q0_vs_Tmean": f"{r_hc_0['Tmean']:.3f}",
-                "HC_Q0_vs_Th": f"{r_hc_0['Th']:.3f}",
-                "CH_Q0_vs_Tc": f"{r_ch_0['Tc']:.3f}",
-                "CH_Q0_vs_Tmean": f"{r_ch_0['Tmean']:.3f}",
-                "CH_Q0_vs_Th": f"{r_ch_0['Th']:.3f}",
-                "Q25_HC_Tc_kJ": f"{q_hc['Tc']/1e3:.2f}" if q_hc["Tc"] is not None else "infeasible",
-                "Q25_HC_Tmean_kJ": f"{q_hc['Tmean']/1e3:.2f}" if q_hc["Tmean"] is not None else "infeasible",
-                "Q25_HC_Th_kJ": f"{q_hc['Th']/1e3:.2f}" if q_hc["Th"] is not None else "infeasible",
-                "Q25_CH_Tc_kJ": f"{q_ch['Tc']/1e3:.2f}" if q_ch["Tc"] is not None else "infeasible",
-                "Q25_CH_Tmean_kJ": f"{q_ch['Tmean']/1e3:.2f}" if q_ch["Tmean"] is not None else "infeasible",
-                "Q25_CH_Th_kJ": f"{q_ch['Th']/1e3:.2f}" if q_ch["Th"] is not None else "infeasible",
-            })
-    write_csv(OUT / "qstar_2p5x_inversion.csv", inv_rows)
-
-    # Also compute exact DLR 2.5x Q* summary across the 4 HTM datasets for Tc=270..400 C
-    # Check what happens with Q* = -30 kJ/mol (Fe-like) and Q* = 0 across all datasets
-    dlr_ens_summary = {}
-    for Tc_C in [270.0, 330.0, 400.0]:
-        sub = [r for r in inv_rows if float(r["Tc_C"]) == Tc_C and r["regime_tag"] == "DLR"]
-        dlr_ens_summary[f"Tc_{int(Tc_C)}C"] = {
-            "HC_Q0_vs_Tc_range": [min(float(r["HC_Q0_vs_Tc"]) for r in sub), max(float(r["HC_Q0_vs_Tc"]) for r in sub)],
-            "HC_Q0_vs_Tmean_range": [min(float(r["HC_Q0_vs_Tmean"]) for r in sub), max(float(r["HC_Q0_vs_Tmean"]) for r in sub)],
-            "HC_Q0_vs_Th_range": [min(float(r["HC_Q0_vs_Th"]) for r in sub), max(float(r["HC_Q0_vs_Th"]) for r in sub)],
-            "Q25_HC_Tc_kJ_range": [min(float(r["Q25_HC_Tc_kJ"]) for r in sub), max(float(r["Q25_HC_Tc_kJ"]) for r in sub)],
-            "Q25_HC_Tmean_kJ_range": [min(float(r["Q25_HC_Tmean_kJ"]) for r in sub), max(float(r["Q25_HC_Tmean_kJ"]) for r in sub)],
-            "Q25_HC_Th_kJ_range": [min(float(r["Q25_HC_Th_kJ"]) for r in sub), max(float(r["Q25_HC_Th_kJ"]) for r in sub)],
-        }
-    summary["key_results"]["dlr_ensemble_2p5x"] = dlr_ens_summary
-
-    # Also evaluate exact enhancement with Long-like Q* (Fe: -33 to -23 kJ/mol, Ni: -5 to -1 kJ/mol)
-    # and check sign of isolated-grad-T flux for each HTM dataset!
+    # Check the sign of equal-pressure flux including each exact crossover.
+    # Use zero when Q* = -E_S, after checking the raw numerical residual.
     iso_sign_rows = []
     for bname, b_obj in bulks_D.items():
-        for Qk in [-33.0, -23.0, -18.5, -13.1, -7.0, -5.0, -1.0, 0.0, 10.0, 20.0]:
+        values = {-33.0, -30.0, -23.0, -18.51, -18.5, -13.1, -12.47, -7.0, -5.0, -1.0, 0.0, 10.0, 20.0}
+        for Qk in sorted(values):
             # At Tc=270, Th=330, p1=p2=1e4 Pa
             j_dlr = solve_steady_state(d, Th0, Tc0, 1e4, 1e4, b_obj, Qk * 1e3, thermal_model="anl75_55")["J"]
             j_ox = solve_steady_state(
@@ -489,6 +536,11 @@ def run_all() -> None:
                 surfs_D["perujo_oxidised"].matched_to_bulk(b_obj, "kr"),
                 thermal_model="anl75_55",
             )["J"]
+            if abs(Qk * 1e3 + b_obj.ES) < 1e-8:
+                assert max(abs(j_dlr), abs(j_ox)) < 1e-18
+                j_dlr = j_ox = 0.0
+            else:
+                assert j_dlr * (Qk + b_obj.ES/1e3) > 0 and j_dlr * j_ox > 0
             iso_sign_rows.append({
                 "bulk": bname,
                 "ES_kJmol": f"{b_obj.ES/1e3:.2f}",
@@ -505,13 +557,14 @@ def run_all() -> None:
     # 6. Apparent-Q* bias when SLR / intermediate W is misanalyzed as DLR
     # ------------------------------------------------------------------
     # Method A: Hot/cold asymmetry ratio J_HC / J_CH (p2=0)
-    # Method B: Isolated-grad-T flux magnitude at p1=p2 (vs zero-flux crossover p_c/p_h!)
+    # Method B: Signed equal-pressure flux and zero-flux pressure ratio
     # Method C: Single-direction enhancement ratio J_HC / J_iso(T_ref) (p2=0)
     bias_rows = []
     W_grid = np.logspace(-3, 3, 61)
     Q_true_list = [-30.0, -15.0, -7.0, 0.0, 10.0, 20.0, 40.0, 80.0]
     inv_dT = 1.0 / Tc0 - 1.0 / Th0
     max_asym_bias_map = {}
+    bias_by_heat = {}
 
     for Qk in Q_true_list:
         Q = Qk * 1e3
@@ -533,19 +586,22 @@ def run_all() -> None:
             # Method C: Enhancement vs T_mean inverted via DLR formula
             j_iso_m = solve_steady_state(d, Tbar0, Tbar0, p_ref, 0.0, h_bulk, Q, s_tmp, s_tmp)["J"]
             ratio_m = jhc / j_iso_m
-            Q_app_C = solve_Qstar_for_ratio(ratio_m, Tc0, Th0, p_ref, 0.0, h_bulk, None, None, "HC", "Tmean", "linear")
-            bias_C = (Q_app_C - Q) / 1e3 if Q_app_C is not None else np.nan
+            def dlr_ratio(q_kJ):
+                return solve_steady_state(d, Th0, Tc0, p_ref, 0.0, h_bulk,
+                                          q_kJ * 1e3, thermal_model="linear")["J"] / J_ss_iso
+            Q_app_C = find_heat(dlr_ratio, ratio_m)  # kJ/mol
+            bias_C = Q_app_C - Qk if Q_app_C is not None else np.nan
             biases_C_mean.append(bias_C)
 
             # Method B: Isolated-grad-T zero-flux pressure ratio (always exact -> 0 bias!)
             # and flux-magnitude suppression factor J_iso_grad(W) / J_iso_grad(DLR)
-            if W_tgt in [1e-3, 1e-1, 1.0, 10.0, 1e3] or abs(np.log10(W_tgt)) < 1e-6 or abs(np.log10(W_tgt) - round(np.log10(W_tgt))) < 1e-6:
+            if abs(np.log10(W_tgt) - round(np.log10(W_tgt))) < 1e-6:
                 j_ig_w = solve_steady_state(d, Th0, Tc0, p_ref, p_ref, h_bulk, Q, s_tmp, s_tmp)["J"]
                 j_ig_d = solve_steady_state(d, Th0, Tc0, p_ref, p_ref, h_bulk, Q, None, None)["J"]
                 # Naive DLR inversion from flux magnitude J_ig_w (since J_ig_d ~ monotonic in Q*)
                 if abs(Q + h_bulk.ES) > 100.0:
                     f_ig = lambda Qv: solve_steady_state(d, Th0, Tc0, p_ref, p_ref, h_bulk, Qv, None, None)["J"] - j_ig_w
-                    Q_app_B = brentq(f_ig, -150e3, 150e3, xtol=1.0)
+                    Q_app_B = brentq(f_ig, -150e3, 150e3, xtol=1e-6)
                     bias_B = (Q_app_B - Q) / 1e3
                 else:
                     bias_B = 0.0
@@ -555,18 +611,20 @@ def run_all() -> None:
                     "Q_app_asym_kJmol": f"{Q_app_A/1e3:.2f}",
                     "bias_asym_kJmol": f"{bias_A:+.2f}",
                     "bias_asym_SLR_exact": f"{(Q + h_bulk.ES)/1e3:+.2f}",
-                    "Q_app_enh_Tmean_kJmol": f"{Q_app_C/1e3:.2f}" if Q_app_C is not None else "n/a",
+                    "Q_app_enh_Tmean_kJmol": f"{Q_app_C:.2f}" if Q_app_C is not None else "n/a",
                     "bias_enh_Tmean_kJmol": f"{bias_C:+.2f}" if np.isfinite(bias_C) else "n/a",
                     "bias_isograd_mag_kJmol": f"{bias_B:+.2f}",
-                    "isograd_suppression": f"{j_ig_w/j_ig_d:.4f}" if abs(j_ig_d) > 1e-30 else "1.0000",
+                    "isograd_suppression": f"{j_ig_w/j_ig_d:.4f}" if Q != -h_bulk.ES else "n/a",
                 })
+        bias_by_heat[Qk] = biases_A
         max_asym_bias_map[f"Q_{Qk:+.0f}"] = {
             "min_bias_kJmol": float(np.min(biases_A)),
+            "W_at_sampled_min": float(W_grid[np.argmin(biases_A)]),
             "max_bias_kJmol": float(np.max(biases_A)),
             "SLR_exact_bias_kJmol": float((Q + h_bulk.ES) / 1e3),
         }
     write_csv(OUT / "slr_dlr_qstar_bias.csv", bias_rows)
-    summary["key_results"]["asymmetry_bias_bounds_houben_Tc270"] = max_asym_bias_map
+    summary["key_results"]["sampled_asymmetry_bias_houben_Tc270_linear"] = max_asym_bias_map
 
     # Also test finite downstream back-pressure p2/p1 in {0, 0.01, 0.1, 0.5, 1.0}
     p2_rows = []
@@ -580,20 +638,32 @@ def run_all() -> None:
                 j_m = solve_steady_state(d, Tbar0, Tbar0, p1, p2, h_bulk, Qk * 1e3, s0, sd)["J"]
                 j_c = solve_steady_state(d, Tc0, Tc0, p1, p2, h_bulk, Qk * 1e3, s0, sd)["J"]
                 j_h = solve_steady_state(d, Th0, Th0, p1, p2, h_bulk, Qk * 1e3, s0, sd)["J"]
+                if p2 == p1:
+                    # Isothermal equal-pressure denominators vanish identically.
+                    assert max(abs(j_c), abs(j_m), abs(j_h)) < 1e-18
+                    j_c = j_m = j_h = 0.0
+                    if Qk * 1e3 == -h_bulk.ES:
+                        assert max(abs(jhc), abs(jch)) < 1e-18
+                        jhc = jch = 0.0
                 p2_rows.append({
                     "p2_over_p1": p2_frac,
                     "Qstar_kJmol": Qk,
                     "regime": tag,
-                    "J_HC_over_J_CH": f"{jhc/jch:.4f}" if abs(jch) > 1e-30 else "inf",
-                    "HC_vs_Tc": f"{jhc/j_c:.4f}" if abs(j_c) > 1e-30 else "inf",
-                    "HC_vs_Tmean": f"{jhc/j_m:.4f}" if abs(j_m) > 1e-30 else "inf",
-                    "HC_vs_Th": f"{jhc/j_h:.4f}" if abs(j_h) > 1e-30 else "inf",
+                    "J_HC_mol_m2_s": f"{jhc:.8e}",
+                    "J_CH_mol_m2_s": f"{jch:.8e}",
+                    "J_HC_over_J_CH": f"{jhc/jch:.4f}" if abs(jch) > 1e-30 else "n/a",
+                    "HC_vs_Tc": f"{jhc/j_c:.4f}" if abs(j_c) > 1e-30 else "n/a",
+                    "HC_vs_Tmean": f"{jhc/j_m:.4f}" if abs(j_m) > 1e-30 else "n/a",
+                    "HC_vs_Th": f"{jhc/j_h:.4f}" if abs(j_h) > 1e-30 else "n/a",
+                    "CH_vs_Tc": f"{jch/j_c:.4f}" if abs(j_c) > 1e-30 else "n/a",
+                    "CH_vs_Tmean": f"{jch/j_m:.4f}" if abs(j_m) > 1e-30 else "n/a",
+                    "CH_vs_Th": f"{jch/j_h:.4f}" if abs(j_h) > 1e-30 else "n/a",
                 })
     write_csv(OUT / "finite_downstream_pressure.csv", p2_rows)
 
-    # Also compute transition pressures p* (W_iso = 1) across T = 270..460 C
+    # Transition pressures p* (W_iso = 1) at the face and mean temperatures
     pstar_rows = []
-    for T_C in [270.0, 300.0, 330.0, 400.0, 460.0]:
+    for T_C in sorted({t for a, b in PAIRS_C for t in (a, (a+b)/2, b)}):
         T = T_C + 273.15
         for bname in ["houben_2019", "reiter_1996", "forcey_1988", "xiukui_1989"]:
             bo = bulks_D[bname]
@@ -612,14 +682,17 @@ def run_all() -> None:
     write_csv(OUT / "transition_pressures.csv", pstar_rows)
 
     # ------------------------------------------------------------------
-    # 7. Generate 5 clean, high-clarity figures
+    # 7. Figures from the inversion table and forward calculations
     # ------------------------------------------------------------------
     plt.rcParams.update({
         "font.size": 10,
         "axes.grid": True,
+        "axes.axisbelow": True,
         "grid.alpha": 0.28,
         "lines.linewidth": 1.8,
     })
+
+    plot_cold_reference(inv_rows)
 
     # Fig 1: PDE verification — grid convergence + transient breakthrough
     fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.4))
@@ -628,7 +701,7 @@ def run_all() -> None:
         ("DLR_HC_Q+30_linear", "DLR, H→C, Q*=+30, linear T", "o"),
         ("Ox_HC_Q+30_p1e4_linear", "Ox (10 kPa), H→C, Q*=+30, linear T", "s"),
         ("Ox_CH_Q-20_p1e4_anl", "Ox (10 kPa), C→H, Q*=-20, ANL k(T)", "^"),
-        ("Iso_grad_Ox_Q+20_p1e4", "Iso-∇T Ox (10 kPa), Q*=+20, ANL k(T)", "d"),
+        ("Iso_grad_Ox_Q+20_p1e4", "Equal p, Ox (10 kPa), Q*=+20, ANL k(T)", "d"),
     ]:
         sub = [r for r in conv_rows if r["case"] == cname and r["scheme"] == "centered_FVM"]
         Ns = np.array([int(r["N"]) for r in sub], dtype=float)
@@ -639,6 +712,7 @@ def run_all() -> None:
     ax.set_xlabel("Grid cells $N$ ($d = 1$ mm)")
     ax.set_ylabel("Relative flux error $|J_{\\rm FVM} - J_{\\rm exact}| / |J_{\\rm exact}|$")
     ax.set_title("(a) Centered FVM Steady-State Convergence")
+    ax.set_ylim(7e-11, 1e-2)
     ax.legend(fontsize=7.8, loc="lower left")
 
     ax = axes[1]
@@ -646,9 +720,9 @@ def run_all() -> None:
     ex_ch = solve_steady_state(d, Tc0, Th0, 1e4, 0.0, h_bulk, 30e3, surf_ox_h, surf_ox_h)["J"]
     j_iso_m_ox = solve_steady_state(d, Tbar0, Tbar0, 1e4, 0.0, h_bulk, 0.0, surf_ox_h, surf_ox_h)["J"]
     ax.plot(res_hc_tr["t"] / tau_D, res_hc_tr["J_R_t"] / j_iso_m_ox, label="H→C transient ($Q^*=+30$)")
-    ax.axhline(ex_hc / j_iso_m_ox, ls="--", lw=1.1, color="C0", label="H→C exact SS")
+    ax.axhline(ex_hc / j_iso_m_ox, ls="--", lw=1.1, color="C0", label="H→C steady")
     ax.plot(res_ch_tr["t"] / tau_D, res_ch_tr["J_R_t"] / j_iso_m_ox, label="C→H transient ($Q^*=+30$)")
-    ax.axhline(ex_ch / j_iso_m_ox, ls="--", lw=1.1, color="C1", label="C→H exact SS")
+    ax.axhline(ex_ch / j_iso_m_ox, ls="--", lw=1.1, color="C1", label="C→H steady")
     ax.set_xlabel(r"Dimensionless time $t / \tau_D$ ($\tau_D = d^2 / D(\bar{T})$)")
     ax.set_ylabel(r"Normalized exit flux $J(d,t) / J_{\rm iso}(\bar{T})$")
     ax.set_title("(b) Transient Breakthrough (Ox 316L, $p_1=10$ kPa)")
@@ -658,15 +732,14 @@ def run_all() -> None:
     plt.close(fig)
 
     # Fig 2: Reference-temperature degeneracy — Enhancement vs Q* for Tc, Tmean, Th (H->C & C->H)
-    Qs = np.linspace(-60.0, 200.0, 131)
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.5), sharey=True)
-    styles = {"houben_2019": "-", "reiter_1996": "--", "forcey_1988": ":", "xiukui_1989": "-."}
     ref_colors = {"Tc": "C3", "Tmean": "C0", "Th": "C2"}
     for ax, loading, title in [
         (axes[0], "HC", r"(a) Hot-face loaded (H$\to$C), DLR, 270/330 $^\circ$C"),
         (axes[1], "CH", r"(b) Cold-face loaded (C$\to$H), DLR, 270/330 $^\circ$C"),
     ]:
         Ta, Tb = (Th0, Tc0) if loading == "HC" else (Tc0, Th0)
+        Qs = np.linspace(-60, 200, 131) if loading == "HC" else np.linspace(-220, 40, 131)
         for ref, rlab in [("Tc", r"$T_{\rm ref} = T_c$"), ("Tmean", r"$T_{\rm ref} = T_{\rm mean}$"), ("Th", r"$T_{\rm ref} = T_h$")]:
             Tr = {"Tc": Tc0, "Tmean": Tbar0, "Th": Th0}[ref]
             arrs = []
@@ -679,28 +752,27 @@ def run_all() -> None:
                     ax.plot(Qs, vals, color=ref_colors[ref], label=f"{rlab} (houben_2019)")
             arrs = np.array(arrs)
             ax.fill_between(Qs, arrs.min(axis=0), arrs.max(axis=0), color=ref_colors[ref], alpha=0.18)
-        ax.axhline(2.5, color="k", ls="--", lw=1.1, label="Reported ~2.5×")
+        ax.axhline(2.5, color="k", ls="--", lw=1.1, label="Target 2.5×")
         ax.axhline(1.0, color="gray", ls=":", lw=1.0)
-        ax.axvspan(-33, -23, color="purple", alpha=0.09, label=r"Fe $Q^*_{\rm exp}$ (Long 2025 Fig. 2)")
+        ax.axvline(0, color="0.5", ls=":", lw=0.9)
         ax.set_xlabel(r"Heat of transport $Q^*$ [kJ/mol] ($Q^*>0$: H$\to$C)")
         ax.set_title(title)
         ax.set_yscale("log")
-        ax.set_ylim(0.15, 12.0)
-        ax.set_xlim(-60, 200)
+        ax.set_ylim(0.19, 20)
+        ax.set_yticks([0.25, 0.5, 1, 2.5, 5, 10, 20], ["0.25", "0.5", "1", "2.5", "5", "10", "20"])
+        ax.set_xlim(Qs[0], Qs[-1])
     axes[0].set_ylabel(r"Enhancement ratio $J_{\rm non\text{-}iso} / J_{\rm iso}(T_{\rm ref})$")
     axes[0].legend(fontsize=7.2, loc="upper left")
     fig.tight_layout()
     fig.savefig(OUT / "fig2_enhancement_vs_qstar_refs.png", dpi=180)
     plt.close(fig)
 
-    # Fig 3: Exact phase map in (Q*, W) showing 2.5x contours for Tc, Tmean, Th + asymmetry bias
+    # Fig 3: Kim profile for HC contours, linear profile for the bias sweep
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.6))
     logW_g = np.linspace(-3, 3, 61)
     Q_g = np.linspace(-50.0, 120.0, 69)
     Z_tc = np.zeros((len(Q_g), len(logW_g)))
     Z_tm = np.zeros((len(Q_g), len(logW_g)))
-    Z_th = np.zeros((len(Q_g), len(logW_g)))
-    Z_bias = np.zeros((len(Q_g), len(logW_g)))
     p_ref = 1.0e4
     for j, lW in enumerate(logW_g):
         Wt = 10.0 ** lW
@@ -709,15 +781,11 @@ def run_all() -> None:
         st = SurfaceParams("t", "D", kd0, surf_ox_h.Ekr + 2.0 * h_bulk.ES, kd0 / h_bulk.S0**2, surf_ox_h.Ekr, (400, 1000))
         jc = solve_steady_state(d, Tc0, Tc0, p_ref, 0.0, h_bulk, 0.0, st, st)["J"]
         jm = solve_steady_state(d, Tbar0, Tbar0, p_ref, 0.0, h_bulk, 0.0, st, st)["J"]
-        jh = solve_steady_state(d, Th0, Th0, p_ref, 0.0, h_bulk, 0.0, st, st)["J"]
         for i, qk in enumerate(Q_g):
             jhc = solve_steady_state(d, Th0, Tc0, p_ref, 0.0, h_bulk, qk * 1e3, st, st, "anl75_55")["J"]
-            jch = solve_steady_state(d, Tc0, Th0, p_ref, 0.0, h_bulk, qk * 1e3, st, st, "anl75_55")["J"]
             Z_tc[i, j] = jhc / jc
             Z_tm[i, j] = jhc / jm
-            Z_th[i, j] = jhc / jh
-            q_app = np.log(jhc / jch) * R_GAS / inv_dT - h_bulk.ES
-            Z_bias[i, j] = (q_app - qk * 1e3) / 1e3
+
 
     ax = axes[0]
     im = ax.pcolormesh(logW_g, Q_g, np.log10(Z_tm), shading="auto", cmap="RdBu_r", vmin=-0.8, vmax=0.8)
@@ -727,18 +795,17 @@ def run_all() -> None:
     ax.clabel(cs2, fmt="2.5× (vs Tmean)", fontsize=8)
     ax.set_xlabel(r"$\log_{10} W_{\rm iso}(\bar{T})$  [DLR $\leftarrow$ | $\to$ SLR]")
     ax.set_ylabel(r"$Q^*$ [kJ/mol]")
-    ax.set_title(r"(a) H$\to$C Enhancement vs $T_{\rm mean}$ & 2.5× Contours")
+    ax.set_title(r"(a) Hot loading, Kim $k(T)$, 270/330 °C")
     fig.colorbar(im, ax=ax, label=r"$\log_{10}(J_{\rm H\to C} / J_{\rm iso}(\bar{T}))$")
 
     ax = axes[1]
     for qk, col in [(-30, "C4"), (-15, "C5"), (-7, "k"), (0, "C0"), (20, "C2"), (40, "C3"), (80, "C1")]:
-        idx = int(np.argmin(np.abs(Q_g - qk)))
-        ax.plot(logW_g, Z_bias[idx, :], color=col, label=f"$Q^*={qk:+.0f}$ kJ/mol")
+        ax.plot(np.log10(W_grid), bias_by_heat[qk], color=col, label=f"$Q^*={qk:+.0f}$ kJ/mol")
     ax.axhline(0.0, color="gray", ls=":", lw=1.0)
     ax.set_xlabel(r"$\log_{10} W_{\rm iso}(\bar{T})$  [DLR $\leftarrow$ | $\to$ SLR]")
     ax.set_ylabel(r"Asymmetry bias $Q^*_{\rm app,DLR} - Q^*$ [kJ/mol]")
-    ax.set_title(r"(b) SLR$\to$DLR Bias from $J_{\rm H\to C}/J_{\rm C\to H}$ ($E_S=7$ kJ/mol)")
-    ax.legend(fontsize=7.6, loc="upper left", ncol=2)
+    ax.set_title(r"(b) Bias from the flux ratio, linear $T(x)$")
+    ax.legend(fontsize=7.5, loc="upper left", ncol=1)
     fig.tight_layout()
     fig.savefig(OUT / "fig3_qstar_W_map_and_bias.png", dpi=180)
     plt.close(fig)
@@ -753,8 +820,7 @@ def run_all() -> None:
         ax.plot(Q_iso, jvals * 1e9, color=col, label=f"{bname} ($E_S={bo.ES/1e3:.1f}$)")
         ax.axvline(-bo.ES / 1e3, color=col, ls=":", lw=1.0, alpha=0.8)
     ax.axhline(0.0, color="k", lw=1.0)
-    ax.axvspan(-33, -23, color="purple", alpha=0.09, label=r"Fe $Q^*_{\rm exp}$")
-    ax.axvspan(-5, -1, color="teal", alpha=0.12, label=r"Ni $Q^*_{\rm exp}$")
+    ax.axvline(0, color="0.4", lw=0.8)
     ax.set_xlabel(r"$Q^*$ [kJ/mol]")
     ax.set_ylabel(r"Isolated-$\nabla T$ flux $J$ [nmol m$^{-2}$ s$^{-1}$]")
     ax.set_title(r"(a) Exact Crossover $Q^* = -E_S$ ($p_1=p_2=10$ kPa, DLR)")
@@ -771,7 +837,8 @@ def run_all() -> None:
         ax.plot(xs_p * 1e3, c_o, color=col, ls="--", label=f"Ox $Q^*={qk:+.0f}$")
     ax.set_xlabel("Position $x$ [mm] ($x=0$: 330 °C, $x=1$: 270 °C)")
     ax.set_ylabel(r"Concentration $C(x)$ [mol m$^{-3}$]")
-    ax.set_title(r"(b) Exact Profiles: DLR (solid) vs Ox 10 kPa (dashed)")
+    ax.set_title(r"(b) Houben profiles, DLR and Ox at 10 kPa")
+    ax.set_ylim(-0.1, 4.25)
     ax.legend(fontsize=7.0, ncol=2, loc="upper right")
     fig.tight_layout()
     fig.savefig(OUT / "fig4_crossover_and_profiles.png", dpi=180)
@@ -784,14 +851,14 @@ def run_all() -> None:
     for label, s0, sd, col, ls in [
         ("Clean (matched D-scaled)", surf_clean_h, surf_clean_h, "C2", "-"),
         ("Oxidised (matched D-scaled)", surf_ox_h, surf_ox_h, "C0", "-"),
-        ("Oxidised (2× rate conv.)", surf_ox_2x, surf_ox_2x, "C1", "--"),
+        ("Oxidised (2× rates)", surf_ox_2x, surf_ox_2x, "C1", "--"),
         ("Oxidised (unscaled T rates)", surf_ox_unsc, surf_ox_unsc, "C3", ":"),
     ]:
         # Plot effective W_iso(Tmean)
         Ws = [h_bulk.P(Tbar0) / (d * s0.kd(Tbar0) * np.sqrt(p)) for p in ps]
         ax.loglog(ps, Ws, color=col, ls=ls, label=label)
     ax.axhline(1.0, color="k", ls="--", lw=1.0, label="Transition $W=1$")
-    ax.axvspan(1e2, 1e5, color="gray", alpha=0.12, label="Typical GDP range")
+    ax.axvspan(1e2, 1e5, color="gray", alpha=0.12, label="Ox pressure span")
     ax.set_xlabel("Upstream pressure $p_1$ [Pa]")
     ax.set_ylabel(r"Permeation number $W_{\rm iso}(\bar{T})$")
     ax.set_title(r"(a) Surface Regime vs Pressure ($d=1$ mm, 300 $^\circ$C)")
@@ -814,22 +881,30 @@ def run_all() -> None:
     ax.set_xlabel("Upstream pressure $p_1$ [Pa]")
     ax.set_ylabel(r"Enhancement $J_{\rm H\to C} / J_{\rm iso}(T_{\rm ref})$")
     ax.set_title(r"(b) Oxidised 316L Enhancement vs Pressure (270/330 $^\circ$C)")
-    ax.set_ylim(0.0, 7.6)
+    ax.set_ylim(0.0, 8.0)
     ax.legend(fontsize=6.8, ncol=2, loc="upper left", framealpha=0.92)
     fig.tight_layout()
     fig.savefig(OUT / "fig5_pressure_regime_sweep.png", dpi=180)
     plt.close(fig)
 
-    summary["wall_time_s"] = round(time.time() - t_start, 2)
-    summary["files_written"] = sorted(p.name for p in OUT.iterdir())
+    summary["files_written"] = sorted({"summary.json"} | {p.name for p in OUT.iterdir() if p.suffix in (".csv", ".png")})
     with (OUT / "summary.json").open("w") as f:
-        json.dump(summary, f, indent=2)
+        json.dump(summary, f, indent=2, allow_nan=False)
+        f.write("\n")
 
-    print(f"Completed in {summary['wall_time_s']:.2f} s")
+    print(f"Completed in {time.time() - t_start:.2f} s")
     print(json.dumps(summary["checks"], indent=2))
+    print(json.dumps(summary["key_results"]["inversion_checks"], indent=2))
     print("DLR ensemble 2.5x summary (Tc=270 C):")
     print(json.dumps(summary["key_results"]["dlr_ensemble_2p5x"]["Tc_270C"], indent=2))
 
 
 if __name__ == "__main__":
-    run_all()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inversions-only", action="store_true",
+                        help="regenerate only the two main inversion CSVs and print the ranges")
+    args = parser.parse_args()
+    if args.inversions_only:
+        print(json.dumps(write_inversions()[0], indent=2, allow_nan=False))
+    else:
+        run_all()
