@@ -1,33 +1,18 @@
 #!/usr/bin/env python3
-"""
-Exact Born-Huang verification for one-electron diatomic Coulomb molecules
-(H2+ and HeH2+) in prolate spheroidal coordinates.
+"""Numerical checks for the one-electron diatomic equations in Section 7.
 
-Verifies numerically (with convergence tables running one resolution beyond
-the relied-on value):
-1. Bound-state energies of H2+ (Z1=Z2=1, mu_e=1, R=2.0 a.u.) and HeH2+
-   (Z1=2, Z2=1, mu_e=1, R=2.0 a.u.) via Chebyshev-Lobatto collocation in
-   t = arcosh(xi) and orthonormal associated Legendre expansion in eta.
-2. Exact analytic crossing of prolate spheroidal branches 3d sigma_g (0,0,2)
-   and 2p pi_u (1,0,0) (and checking L^2 orthogonality of distinct branches).
-3. Exact Hellmann-Feynman bound-bound derivative coupling
-   <psi_{1s sigma_g} | d_R psi_{2s sigma_g}> vs direct scaling derivative.
-4. Exact continuum scattering waves psi_{m,l}(R, eps; xi, eta) and phase
-   shifts sigma_{m,l}(R, eps) matched to mpmath Coulomb functions F_l, G_l,
-   including convergence in xi_max and regularity down to eps -> 0+.
-5. Exact continuum-continuum Wigner-Smith / Hellmann-Feynman identity:
-   <psi_{m,l}(eps) | (d_R V) psi_{m,l}(eps)> = -(1/pi) d_R sigma_{m,l}(eps)
-   and the off-diagonal (l != l') continuum-continuum identity:
-   <psi_{m,l}(eps) | (d_R V) psi_{m,l'}(eps)>
-     = (1/pi) sin(delta_l - delta_{l'}) <H_{m,l} | d_R H_{m,l'}>.
-6. Exact bound-continuum Hellmann-Feynman identity and exact radial DBOC
-   Parseval sum rule for H2+ 1s sigma_g at R = 2.0 a.u.:
-   ||d_R psi_{1s sigma_g}||^2 = sum_nu |<psi_nu | d_R psi_0>|^2
-                             + sum_l int_0^inf |d_{0,l}(eps)|^2 d(eps).
+Run python3 verify_h2plus_born_huang.py from the folder containing the
+script. It writes h2plus_data.json next to the script. All potential and
+wavefunction derivatives in this calculation use the fixed midpoint.
+The tables use the clamped electronic mass mu_e=1.
 
-Reproduction command:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \\
-  TMPDIR=./.tmp/PC-011033 python3 submission/PC-011033/verify_h2plus_born_huang.py
+* Bound energies and the 2s sigma_g / 3d sigma_g crossing use Chebyshev
+  collocation in arcosh(xi) and a normalized associated Legendre basis.
+* Continuum solutions are matched to a two-center asymptotic expansion
+  or to finite-radius Coulomb waves. Finite differences and quadrature
+  test bound-bound, bound-continuum and continuum-continuum identities.
+* The radial Parseval sum is truncated. The separate Rydberg correction
+  is an extrapolation based on the last state of each retained series.
 """
 import json
 import math
@@ -55,6 +40,7 @@ def angular_matrix(R, eps, Z1=1.0, Z2=1.0, mu_e=1.0, m=0, N=32):
     a_off = np.sqrt(((ells[:-1] + 1.0) ** 2 - m ** 2)
                     / ((2.0 * ells[:-1] + 1.0) * (2.0 * ells[:-1] + 3.0)))
     E1 = np.diag(a_off, 1) + np.diag(a_off, -1)
+    # Approximate eta^2 by squaring the truncated eta matrix.
     E2 = E1 @ E1
     H = np.diag(ells * (ells + 1.0)) + c2 * E2 - b * E1
     return H, E1, E2
@@ -72,7 +58,7 @@ def angular_eigs(R, eps, Z1=1.0, Z2=1.0, mu_e=1.0, m=0, N=32):
 
 
 def eval_H_from_coeffs(coeffs, eta, m=0):
-    """Evaluate sum_j coeffs[j] * Ptilde_{m+j}^m(eta) and its eta-derivative."""
+    """Evaluate sum_j coeffs[j] * Ptilde_{m+j}^m(eta) on an array of eta values."""
     m = abs(m)
     N = len(coeffs)
     eta = np.asarray(eta, dtype=float)
@@ -135,11 +121,7 @@ def eval_H_and_dH_theta(coeffs, th, m=0):
 #    in t = arcosh(xi) on [0, T].
 #    For m=0: Xi(t) is even in t, expand in T_{2k}(t/T), solve radial ODE:
 #      -(d_t^2 + coth(t) d_t) Xi + (Lam - a cosh(t) - c^2 cosh^2(t)) Xi = mu Xi
-#    For m>=1: Xi(t) ~ t^m near t=0; write Xi(t) = sinh^m(t) * g(t) where g even,
-#      or use full Chebyshev on [0, T] with Dirichlet Xi(0) = Xi(T) = 0.
-#    Even better: use Gauss-Lobatto nodes on [-1, 1] mapped to [0, T] via
-#    rational/algebraic map t = L * (1 + s)/(1 - s) or linear t = T*(s+1)/2
-#    with exact variational (Legendre-Gauss-Lobatto spectral element) weak form!
+#    For general m, factor out tanh(t)^|m| and collocate the even remainder.
 # ---------------------------------------------------------------------------
 def cheb_diff(M):
     """Chebyshev-Gauss-Lobatto nodes x in [-1, 1] (descending) and D matrix."""
@@ -156,33 +138,12 @@ def cheb_diff(M):
 
 def build_radial_bound_operator(R, eps, Lam, Z1=1.0, Z2=1.0, mu_e=1.0, m=0,
                                 M=60, T=10.0):
-    """
-    Spectral collocation using even Chebyshev polynomials on [-T, T] for m=0,
-    and Xi = tanh^m(t) * g(t) (even g) for m >= 1!
-    Better yet: Xi(t) = (sinh t)^|m| * (cosh t)^(-|m|) * g(t) = tanh^|m|(t) * g(t)
-    satisfies the exact Frobenius exponent t^|m| at t=0 and decays like g(t) at inf,
-    AND g(t) is smooth and even in t!
-    Let's verify: using variable t in [0, T] with x = t/T in [0, 1] and full
-    Chebyshev-Lobatto on [-1, 1] restricted to even functions (2M nodes => M+1 even dof):
-      g(x) = g(-x) => u_even = [g(x_0), ..., g(x_M)], D1_even, D2_even!
-    Wait: for m >= 1, g(t) = (sinh t)^(-m) * (cosh t)^m * Xi(t) satisfies:
-      -d_t(sinh t dXi/dt) + (m^2/sinh^2 t + q(t)) sinh t Xi = mu sinh t Xi.
-    Substitute Xi = tanh^m(t) * g(t) (so Xi' = tanh^m g' + m tanh^(m-1) sech^2 g):
-    Divide by tanh^m(t) * sinh t:
-      -(g'' + (coth t + 2m/(sinh t cosh t)) g')
-      + (m^2/sinh^2 t - m sech^2 t coth t - (tanh^m)''/(tanh^m) + q(t)) g = mu g.
-    Check: for m=1, d_t(tanh t) = sech^2 t, d_t^2(tanh t) = -2 tanh t sech^2 t.
-    Compute -(tanh^m)''/tanh^m - m coth t * (tanh^m)'/tanh^m + m^2/sinh^2 t:
-      (tanh^m)'/tanh^m = m / (sinh t cosh t)
-      ((tanh^m)'/tanh^m)' = -m (cosh^2 t + sinh^2 t)/(sinh^2 t cosh^2 t)
-      (tanh^m)''/tanh^m = m^2/(sinh^2 t cosh^2 t) - m(cosh^2 t + sinh^2 t)/(sinh^2 t cosh^2 t)
-      coth t * (tanh^m)'/tanh^m = m / sinh^2 t
-    Combine -((tanh^m)''/tanh^m) - m/sinh^2 t + m^2/sinh^2 t:
-      = m^2 (1 - 1/cosh^2 t)/sinh^2 t + m(cosh^2 t + sinh^2 t - cosh^2 t)/(sinh^2 t cosh^2 t)
-      = m^2 / cosh^2 t + m / cosh^2 t = m(m + 1) / cosh^2 t !
-    OH WHAT A CLEAN EXACT IDENTITY: EVERY 1/sinh^2 t SINGULARITY CANCELS!
-    Check m=0: 0. Check m=1: 2 sech^2 t.
-    And near t=0, (coth t + 2m/(sinh t cosh t)) g'(t) -> (1 + 2m) g''(0) since g is even!
+    """Even Chebyshev collocation on [-T,T] with Xi=tanh(t)^|m| g.
+
+    Factoring out the regular power produces the potential term
+    |m|(|m|+1)/cosh(t)^2 and derivative coefficient
+    coth(t)+2|m|/(sinh(t) cosh(t)). At zero this coefficient times
+    g'(t) has limit (1+2|m|)g''(0) because g is even.
     """
     m = abs(m)
     a = mu_e * R * (Z1 + Z2)
@@ -225,7 +186,7 @@ def radial_bound_eigs(R, eps, Lam, Z1=1.0, Z2=1.0, mu_e=1.0, m=0,
                       M=60, T=10.0, n_xi=0):
     L, t = build_radial_bound_operator(R, eps, Lam, Z1, Z2, mu_e, m, M, T)
     evals, evecs = np.linalg.eig(L)
-    # Keep real eigenvalues (the physical Sturm-Liouville spectrum is real)
+    # Sort the eigenvalues by real part.
     order = np.argsort(evals.real)
     evals = evals[order].real
     evecs = evecs[:, order].real
@@ -257,8 +218,8 @@ def find_bound_state(R, Z1=1.0, Z2=1.0, mu_e=1.0, m=0, n_eta=0, n_xi=0,
     t_asc = t_full[::-1]
     Xi_asc = (np.tanh(t_asc) ** abs(m)) * g_full[::-1]
     # Normalize in L^2_m: (R^3/8) int_0^T int_{-1}^1 (cosh^2 t - eta^2) sinh t |Xi|^2 |H|^2 d(eta) dt = 1
-    # Note: int_{-1}^1 |H|^2 d(eta) = 1, and int_{-1}^1 eta^2 |H|^2 d(eta) = H_coeffs^T E2 H_coeffs!
-    # Normalize in L^2_m using exact composite Gauss-Legendre on [0, T_rad]
+    # E2 is the square of the finite coordinate matrix, used consistently here.
+    # Normalize in L^2_m using composite Gauss-Legendre on [0, T_rad]
     # (note: sinh(t) is ODD in t, so we integrate on [0, T_rad] directly without even extension!)
     _, _, E2 = angular_matrix(R, eps0, Z1, Z2, mu_e, m, N_ang)
     theta = float(H_coeffs @ E2 @ H_coeffs)
@@ -351,8 +312,7 @@ def eval_Xi_and_dXi(t_eval, state, m=0):
     x = np.clip(t_eval / T, 0.0, 1.0)
     th = np.arccos(x)
     g_val = np.cos(np.outer(th, ks)) @ ck
-    # Derivative dg/dx: U_{k-1}(x) = sin(k th)/sin(th); limit at x=0 is (-1)^(k/2-1)... no, at th=pi/2 (x=0), sin(pi/2)=1!
-    # At x=1 (t=T), use k^2 limit; here we only evaluate for t < T.
+    # dT_k/dx = k sin(k th)/sin(th), with limiting value k^2 at x=1.
     sin_th = np.sin(th)
     dg_dx = np.where(
         sin_th > 1e-12,
@@ -374,16 +334,11 @@ def eval_Xi_and_dXi(t_eval, state, m=0):
 #    normalized to delta(eps - eps'):
 #    Xi(xi) ~ (2/R) sqrt(2 mu_e / (pi k)) (1/xi) sin(c xi - gamma ln(2 c xi) - l pi/2 + sigma)
 #    where c = (R/2) k, k = sqrt(2 mu_e eps), gamma = -a/(2c) = -mu_e(Z1+Z2)/k.
-#    Integrate in t = arcosh(xi) with u(t) = sqrt(sinh t) Xi(cosh t) OR directly
-#    integrate the first-order system (Xi, p = sinh(t) dXi/dt) from t_0 = 1e-6 to t_max!
+#    Integrate the first-order system for Xi and p=(xi^2-1)dXi/dxi.
 # ---------------------------------------------------------------------------
 def solve_continuum_radial(R, eps, Lam, l_idx, Z1=1.0, Z2=1.0, mu_e=1.0, m=0,
                            xi_max=60.0):
-    """
-    Solve -d_t(sinh(t) dXi/dt) + (m^2/sinh t + (Lam - a cosh t - c^2 cosh^2 t) sinh t) Xi = 0
-    from t0 near 0 to t_max = arcosh(xi_max), match to mpmath Coulomb F_l, G_l
-    at xi_max (or two points) to get energy normalization and phase shift sigma.
-    """
+    """Use a regular Frobenius start and match the wave and flux at xi_max."""
     m = abs(m)
     a = mu_e * R * (Z1 + Z2)
     k = math.sqrt(2.0 * mu_e * eps)
@@ -397,54 +352,14 @@ def solve_continuum_radial(R, eps, Lam, l_idx, Z1=1.0, Z2=1.0, mu_e=1.0, m=0,
     # Frobenius: Xi = x^(m/2) (1 + c1 x + c2 x^2 + ...)
     # Substitute into x(x+2) Xi'' + 2(x+1) Xi' - (m^2/(x(x+2)) + q(x)) Xi = 0
     # Let q0 = Lam - a - c^2, q1 = -a - 2 c^2, q2 = -c^2.
-    # For Xi = x^(m/2) sum a_k x^k, expand (x+2)[x Xi'' + 2 Xi'] - m^2/(x+2) Xi = ...
-    # Simpler: multiply by (x+2): x(x+2)^2 Xi'' + 2(x+1)(x+2) Xi' - [m^2 + (x+2)(q0+q1 x+q2 x^2)] Xi = 0.
+    # Multiply the equation by x+2. The singular term is -m^2 Xi/x.
+    # At order x^(m/2+k-1) the multiplier of a_k is 4k(m+k).
     q0 = Lam - a - c2
     q1 = -a - 2.0 * c2
     q2 = -c2
-    # Compute power series coefficients a_0..a_4 in x = xi - 1
-    A_pow = [1.0]
-    # Coefficient of x^(m/2 + k - 1) in [x(4+4x+x^2)Xi'' + (4+6x+2x^2)Xi' - (m^2 + 2q0 + (q0+2q1)x + (q1+2q2)x^2 + q2 x^3)Xi] = 0
-    P_coeff = [m * m + 2.0 * q0, q0 + 2.0 * q1, q1 + 2.0 * q2, q2]
-    # For term a_j x^(m/2 + j):
-    #   alpha = m/2 + j
-    #   x(4+4x+x^2) Xi'' + (4+6x+2x^2) Xi':
-    #     x^(alpha-1): 4 alpha^2
-    #     x^(alpha):   4 alpha(alpha-1) + 6 alpha = 4 alpha^2 + 2 alpha
-    #     x^(alpha+1): alpha(alpha-1) + 2 alpha = alpha^2 + alpha
-    # Note: for x^(m/2 + k - 1) with k >= 1, j=k gives 4(m/2+k)^2 - m^2 = 4k(m+k)!
-    for k_ord in range(1, 5):
-        rhs = 0.0
-        for j in range(max(0, k_ord - 4), k_ord):
-            al = 0.5 * m + j
-            d = k_ord - 1 - j  # shift in power: j + d = k_ord - 1
-            if d == 0:
-                rhs += (4.0 * al * al + 2.0 * al) * A_pow[j]
-            elif d == 1:
-                rhs += (al * al + al) * A_pow[j]
-            if 0 <= d <= 3:
-                rhs -= P_coeff[d] * A_pow[j]
-        #Wait: check sign of P_coeff! Equation is +L_deriv - P_coeff * Xi = 0, so for j=k_ord-1:
-        #4(m/2+k)^2 a_k + ... - (m^2+2q0) a_k ... => 4k(m+k) a_k + (4al^2+2al)a_{k-1} + ... = 0
-        #Oops, for j=k_ord, d=-1, P_coeff[0] multiplies a_k!
-        #For j=k_ord-1, d=0, P_coeff[1] multiplies a_{k-1}! Let's re-index cleanly!
-        A_pow.append(0.0)
-    # Recompute series cleanly
+    # Compute the first four corrections by matching this power of x.
     A_pow = [1.0]
     for k_ord in range(1, 5):
-        # Collect coeff of x^(m/2 + k_ord - 1):
-        # From a_j: (4 al^2 + 2 al) if j == k_ord-1; (al^2 + al) if j == k_ord-2;
-        #           -P_coeff[p] if j + p == k_ord - 1 (p = 0,1,2,3)
-        # Note p=0 has j = k_ord - 1! Wait: P_coeff[0] is coeff of x^0, which multiplies x^(m/2+j) => x^(m/2+j),
-        # so to match x^(m/2 + k_ord - 1), j + p = k_ord - 1!
-        # And m^2 is in x^0, so m^2 * a_k would NOT match x^(m/2 + k_ord - 1) - WAIT:
-        # Check: in m^2/(x(x+2)), multiplying by x(x+2)^2 leaves m^2(x+2) -> NO, m^2/(x(x+2)) * (x(x+2)^2) = m^2(x+2) -> divided by x!
-        # Right! The equation is: x(x+2) Xi'' + 2(x+1) Xi' - (m^2/(x(x+2)) + q(x)) Xi = 0.
-        # Multiply by (x+2): x(x+2)^2 Xi'' + 2(x+1)(x+2) Xi' - m^2/x Xi - (x+2)q(x) Xi = 0.
-        # Now x^(alpha-1) coeff of a_j is (4 al^2 - m^2) = 4 j(m+j)!
-        # And x^alpha is (4 al^2 + 2 al - P0) a_j where P0 = 2q0;
-        # x^(alpha+1) is (al^2 + al - P1) a_j where P1 = q0 + 2q1;
-        # x^(alpha+2) is -P2 a_j; x^(alpha+3) is -P3 a_j.
         rhs = 0.0
         P_list = [2.0 * q0, q0 + 2.0 * q1, q1 + 2.0 * q2, q2]
         for s_off in range(4):
@@ -468,14 +383,14 @@ def solve_continuum_radial(R, eps, Lam, l_idx, Z1=1.0, Z2=1.0, mu_e=1.0, m=0,
 
     # Integrate in xi from 1 + x0 to xi_max:
     # dXi/dxi = p / (xi^2 - 1), dp/dxi = (m^2/(xi^2-1) + Lam - a xi - c^2 xi^2) Xi
-    # To avoid overflow/cancellation for large l_idx, rescale dynamically if |Xi| or |p| huge
     def rhs(xi, y):
         x2m1 = xi * xi - 1.0
         return [y[1] / x2m1, (m * m / x2m1 + Lam - a * xi - c2 * xi * xi) * y[0]]
 
-    # Use rescaled steps only if needed (for modest l_idx <= 6 and xi_max <= 100 it's fine)
     sol = solve_ivp(rhs, (1.0 + x0, xi_max), [Xi0, p0], method="DOP853",
                     rtol=1e-12, atol=1e-14, dense_output=True)
+    if not sol.success:
+        raise RuntimeError(sol.message)
     xi_end = xi_max
     Xi_end, p_end = sol.y[0, -1], sol.y[1, -1]
     dXi_end = p_end / (xi_end * xi_end - 1.0)
@@ -485,7 +400,7 @@ def solve_continuum_radial(R, eps, Lam, l_idx, Z1=1.0, Z2=1.0, mu_e=1.0, m=0,
     du_end = sq * dXi_end + (xi_end / sq) * Xi_end
 
     # Match to outgoing two-center asymptotic series u_+ = exp(i(rho - gamma ln(2 rho))) sum_k e_k rho^-k
-    # when rho = c * xi_max >= 20 and |gamma|/rho < 0.25 (gives O(xi_max^-6) accuracy and fast speed!),
+    # when rho = c * xi_max >= 20 and |gamma|/rho < 0.25,
     # otherwise fall back to mpmath Coulomb F_l, G_l.
     rho_f = c * xi_end
     if rho_f >= 20.0 and abs(gamma) / rho_f < 0.25:
@@ -577,9 +492,9 @@ def eval_cont_Xi(xi_arr, cinfo, m=0):
 
 
 # ---------------------------------------------------------------------------
-# 4. Smooth 2D quadrature of <psi1 | d_R V | psi2> in (t, theta_eta) coords
+# 4. Two-dimensional quadrature of <psi1 | d_R V | psi2> in (t, theta_eta) coords
 #    where xi = cosh(t), eta = -cos(theta_eta), theta_eta in [0, pi].
-#    As derived, the Coulomb |y +- R/2|^-2 singularities cancel identically!
+#    The Jacobian mitigates the singularities at the two foci.
 #    Volume element: (R^3/8) (cosh^2 t - cos^2 th) sinh t sin th dt dth.
 #    d_R V = (2/R^2) [ Z1 (xi eta + 1)/(xi+eta)^3 - Z2 (xi eta - 1)/(xi-eta)^3 ].
 # ---------------------------------------------------------------------------
@@ -589,7 +504,7 @@ def dRV_times_jac_factor(t, th, R, Z1=1.0, Z2=1.0):
     eta = -np.cos(th)
     sh = np.sinh(t)
     s = np.sin(th)
-    r1h = xi + eta  # = 2 sinh^2(t/2) + 2 sin^2(th/2) >= 0 (exact cancellation!)
+    # Use half angles to evaluate xi +/- eta near the foci.
     r1h = 2.0 * np.sinh(0.5 * t) ** 2 + 2.0 * np.sin(0.5 * th) ** 2
     r2h = 2.0 * np.sinh(0.5 * t) ** 2 + 2.0 * np.cos(0.5 * th) ** 2
     # (xi^2 - eta^2) = r1h * r2h
@@ -651,6 +566,8 @@ def compute_dR_bound_on_grid(R, h=1e-4, Z1=1.0, Z2=1.0, mu_e=1.0, m=0,
     s0 = find_bound_state(R, Z1, Z2, mu_e, m, n_eta, n_xi, N_ang, M_rad, T_rad, bracket)
     sp = find_bound_state(R + h, Z1, Z2, mu_e, m, n_eta, n_xi, N_ang, M_rad, T_rad, bracket)
     sm = find_bound_state(R - h, Z1, Z2, mu_e, m, n_eta, n_xi, N_ang, M_rad, T_rad, bracket)
+    if m != 0:
+        raise ValueError("The direct derivative check uses m=0.")
     # Build rescaled psi_tilde(R; t, eta) = (R/2)^(3/2) psi(R; t, eta)
     def dR_psi_func(t_nodes, th_nodes):
         xi = np.cosh(t_nodes)
@@ -673,7 +590,7 @@ def compute_dR_bound_on_grid(R, h=1e-4, Z1=1.0, Z2=1.0, mu_e=1.0, m=0,
         # Avoid exact 0/0 at (t=0, th=0 or pi)
         num_t = (xi * sh)[:, None] * np.outer(dXi0_dt, H0)
         num_e = (eta * (1.0 - eta * eta))[None, :] * np.outer(Xi0, dH0_deta)
-        ug = (num_t + num_e) / denom
+        ug = f0 * (num_t + num_e) / denom
         # Divide back by (R/2)^(3/2) * R
         return (R * dR_psi_t - ug - 1.5 * psi0_t) / (R * f0)
 
@@ -711,7 +628,7 @@ def main():
 
     # 2. Test exact Hellmann-Feynman bound-bound identity & crossing
     print("\n" + "=" * 72)
-    print("2. Exact Hellmann-Feynman bound-bound coupling (1s sigma_g <-> 2s sigma_g, R=2.0)")
+    print("2. Hellmann-Feynman bound-bound comparison (1s sigma_g <-> 2s sigma_g, R=2.0)")
     print("=" * 72)
     R = 2.0
     s_1s, dR_1s = compute_dR_bound_on_grid(R, h=1e-4, m=0, n_eta=0, n_xi=0,
@@ -772,11 +689,10 @@ def main():
         "bb_3d_direct": bb_3d_dir, "bb_3d_hf": bb_3d_hf, "bb_3d_diff": abs(bb_3d_dir - bb_3d_hf),
     }
 
-    # Check exact crossing of 3d sigma_g (m=0, ne=2, nx=0) and 2p pi_u (m=1, ne=0, nx=0)
-    # and check orthogonality of same-m crossing 3s sigma_g (0,0,2) vs 3d sigma_g (0,2,0) (actually find crossing of 2s (0,0,1) and 3d (0,2,0)?)
-    # Check H2+ exact crossing between 2s sigma_g (0,0,1) and 3d sigma_g (0,2,0) at R ~ 4-8 a.u.:
+    # Crossing of 2s sigma_g and 3d sigma_g. The order in the output
+    # strings and data keys is (m, n_eta, n_xi).
     print("\n" + "=" * 72)
-    print("2b. Real-analytic bound branches through exact energy crossing (2s sigma_g vs 3d sigma_g)")
+    print("2b. Bound branches near a crossing (2s sigma_g vs 3d sigma_g)")
     print("=" * 72)
     cross_rows = []
     for R_c in [2.0, 4.0, 5.0, 6.0, 7.0, 8.0]:
@@ -785,7 +701,7 @@ def main():
         cross_rows.append({"R": R_c, "eps_2s_001": s_a["eps"], "eps_3d_020": s_b["eps"],
                            "gap": s_a["eps"] - s_b["eps"]})
         print(f"R={R_c:3.1f}: 2s(0,0,1)={s_a['eps']:.8f}  3d(0,2,0)={s_b['eps']:.8f}  diff={s_a['eps']-s_b['eps']:+.8f}")
-    # Also compute exact crossing R* and verify L^2 orthogonality right at R*!
+    # Estimate the crossing R* and the overlap at this separation.
     R_star = brentq(
         lambda rr: find_bound_state(rr, 1.0, 1.0, 1.0, 0, 0, 1, 24, 48, 6.0, (-0.4, -0.08))["eps"]
         - find_bound_state(rr, 1.0, 1.0, 1.0, 0, 2, 0, 24, 48, 6.0, (-0.4, -0.08))["eps"],
@@ -801,7 +717,7 @@ def main():
         TT, TH = np.meshgrid(tn, th_nodes, indexing="ij")
         jac = (R_star ** 3 / 8.0) * (np.cosh(TT) ** 2 - np.cos(TH) ** 2) * np.sinh(TT) * np.sin(TH)
         ov_star += np.sum(np.outer(tw, th_weights) * jac * bound_psi_eval(sa_s)(tn, th_nodes) * bound_psi_eval(sb_s)(tn, th_nodes))
-    print(f"Exact same-(m=0, g) crossing R* = {R_star:.10f}, eps* = {sa_s['eps']:.10f}, "
+    print(f"Estimated same-(m=0, g) crossing R* = {R_star:.10f}, eps* = {sa_s['eps']:.10f}, "
           f"Lambda_a = {sa_s['Lam']:.6f}, Lambda_b = {sb_s['Lam']:.6f}, <psi_a|psi_b> = {ov_star:.3e}")
     results["crossing_check"] = {
         "rows": cross_rows, "R_star": R_star, "eps_star": sa_s["eps"],
@@ -810,7 +726,7 @@ def main():
 
     # 3. Continuum convergence in xi_max and Wigner-Smith / HF phase-shift derivative
     print("\n" + "=" * 72)
-    print("3. Continuum phase-shift convergence & exact Wigner-Smith / HF identities (R=2.0)")
+    print("3. Continuum phase-shift convergence and Wigner-Smith / HF comparisons (R=2.0)")
     print("=" * 72)
     eps_test = 0.5
     cont_conv = []
@@ -825,7 +741,7 @@ def main():
     # Cross-check H+ asymptotic matcher vs mpmath coulombf/g at R=2.0, eps=0.5, xi_max=50.0
     ev_chk, _ = angular_eigs(R, 0.5, 1.0, 1.0, 1.0, m=0, N=36)
     c_asy = solve_continuum_radial(R, 0.5, ev_chk[0], 0, 1.0, 1.0, 1.0, m=0, xi_max=50.0)
-    # Force mpmath branch by setting xi_max=19.9? Better: test directly with rho=50:
+    # Compare the two matching conventions at the same radius.
     rho_c = mp.mpf(c_asy["c"] * 50.0); gm_c = mp.mpf(c_asy["gamma"])
     Xi_e, p_e = c_asy["sol"].sol(50.0)
     sq_c = math.sqrt(50.0**2 - 1.0)
@@ -839,7 +755,9 @@ def main():
                             (mp.mpf(u_c) * dG_c - mp.mpf(du_c) * G_c) / det_c))
     sig_mp = c_asy["sigma_C"] + tau_mp
     diff_mp = (c_asy["sigma"] - sig_mp) - math.pi * round((c_asy["sigma"] - sig_mp) / math.pi)
-    print(f"H+ vs mpmath Coulomb (xi_max=50, eps=0.5, l=0): diff={diff_mp:+.3e} (expected O(1/xi_max)={0.34/50:.3e})")
+    leading_shift = (c_asy["c"]**2 - ev_chk[0]) / (2 * c_asy["c"] * 50.0)
+    print(f"Two-center vs mpmath Coulomb (xi_max=50, eps=0.5, l=0): diff={diff_mp:+.3e} "
+          f"(leading correction={leading_shift:+.3e})")
     results["asymptotic_vs_mpmath"] = {"xi_max": 50.0, "sigma_asy": c_asy["sigma"], "sigma_mp_coulomb": sig_mp, "diff_mod_pi": diff_mp}
 
     # Check exact Wigner-Smith identity <psi_l | d_R V | psi_l> = -(1/pi) d_R sigma_l
@@ -922,8 +840,8 @@ def main():
         print(f"<eps=0.5, l={l_idx} | d_R 1s>: direct={d_dir:+.10f},  HF={d_hf:+.10f},  diff={abs(d_dir-d_hf):.3e}")
     results["bound_cont_hf"] = bc_checks
 
-    # Check threshold regularity eps -> 0+:
-    print("\n--- Threshold limit eps -> 0+ of |d_{0,0}(R=2; eps)| ---")
+    # Sample the signed real overlap at positive energies close to zero.
+    print("\n--- Signed overlaps near threshold (R=2, m=0, l=0) ---")
     thresh_rows = []
     for eps_t in [0.1, 0.03, 0.01, 0.003, 0.001]:
         ev_t, ec_t = angular_eigs(R, eps_t, 1.0, 1.0, 1.0, m=0, N=36)
@@ -937,9 +855,7 @@ def main():
     # DBOC Parseval sum rule:
     # By g-parity symmetry, 1s sigma_g couples ONLY to even n_eta (0, 2, 4, ...) and even l (0, 2, 4, ...)!
     print("\n--- DBOC Parseval sum rule: ||d_R 1s||^2 = bound sum + continuum integral ---")
-    # Compute all bound states (ne in {0, 2, 4}, nx = 0..8) robustly by finding
-    # root of mu_{n_xi}(eps) = 0 with a smart T_rad = min(7.0, 4.0 + 0.35*n_est)
-    # Bound contribution convergence: compare (ne in {0,2}, nx<=8) vs (ne in {0,2,4}, nx<=10)
+    # Retain n_eta=0,2,4 and n_xi through 10, excluding the input state.
     bound_sum = 0.0
     bound_terms = []
     bound_sub = {}
@@ -961,7 +877,7 @@ def main():
                     lo = -2.6 / (max(1.0, n_est - 0.8) ** 2)
                     hi = -0.005
                 if F_(lo) * F_(hi) > 0:
-                    continue
+                    raise ValueError("No sign change in the fallback bracket")
                 s_nu = find_bound_state(R, 1.0, 1.0, 1.0, 0, n_eta, n_xi,
                                         N_ang=28, M_rad=M_loc, T_rad=T_loc,
                                         bracket=(lo, hi))
@@ -972,7 +888,7 @@ def main():
                 if d_nu * d_nu > 1e-6:
                     print(f"  bound (ne={n_eta}, nx={n_xi}): eps={s_nu['eps']:+.7f}, |d|^2={d_nu*d_nu:.8e}")
             except Exception as ex:
-                print(f"  skip (ne={n_eta}, nx={n_xi}): {ex}")
+                raise RuntimeError(f"Bound term failed for ne={n_eta}, nx={n_xi}") from ex
     bound_sub["nx_le_6"] = sum(t["d_sq"] for t in bound_terms if t["n_xi"] <= 6)
     bound_sub["nx_le_8"] = sum(t["d_sq"] for t in bound_terms if t["n_xi"] <= 8)
     bound_sub["nx_le_10"] = bound_sum
@@ -1009,7 +925,7 @@ def main():
     print(f"Residual (direct - RHS):                  {norm_dR1s_sq - total_rhs:.6e}  "
           f"(continuum fraction = {total_cont / norm_dR1s_sq:.4f})")
 
-    # Analytic Rydberg tail estimate (for ne=0,2: |d|^2 ~ C_ne / n*^3, sum_{n>n_max} ~ C_ne/(2*(n_max+0.5)^2))
+    # Rydberg tail estimate (for ne=0,2,4: |d|^2 ~ C_ne / n*^3, sum_{n>n_max} ~ C_ne/(2*(n_max+0.5)^2))
     ryd_tail = 0.0
     bound_by_ne = {}
     for ne_k in [0, 2, 4]:
@@ -1020,8 +936,8 @@ def main():
             n_star = math.sqrt(2.0 / (-last["eps"]))
             C_est = last["d_sq"] * (n_star ** 3)
             ryd_tail += C_est / (2.0 * (n_star + 0.5) ** 2)
-    print(f"Bound by n_eta: {bound_by_ne}, analytic Rydberg tail (nx>=11): {ryd_tail:.6e}")
-    print(f"Bound + Rydberg tail + cont (l=0..8; eps<=160): {total_rhs + ryd_tail:.10f}  (residual = {norm_dR1s_sq - total_rhs - ryd_tail:+.3e})")
+    print(f"Bound by n_eta: {bound_by_ne}, Rydberg tail estimate (nx>=11): {ryd_tail:.6e}")
+    print(f"Bound + Rydberg estimate + cont (l=0..8; eps<=160): {total_rhs + ryd_tail:.10f}  (residual = {norm_dR1s_sq - total_rhs - ryd_tail:+.3e})")
 
     results["dboc_parseval"] = {
         "direct_norm_dR1s_sq": norm_dR1s_sq,
@@ -1039,12 +955,12 @@ def main():
         "residual_with_rydberg_tail": norm_dR1s_sq - total_rhs - ryd_tail,
         "continuum_fraction": total_cont / norm_dR1s_sq,
     }
-    results["runtime_sec"] = time.time() - t_start
 
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "h2plus_data.json")
     with open(out_path, "w") as fp:
-        json.dump(results, fp, indent=2)
-    print(f"\nSaved {out_path} in {results['runtime_sec']:.2f}s")
+        json.dump(results, fp, indent=2, allow_nan=False)
+        fp.write("\n")
+    print(f"\nSaved {out_path} in {time.time()-t_start:.2f}s")
 
 
 if __name__ == "__main__":

@@ -1,23 +1,10 @@
 #!/usr/bin/env python3
-"""
-Exact symbolic/numerical algebraic verification of the geometric and
-kinematic identities used in the Born-Huang construction for a general
-one-electron diatomic Coulomb molecule (Z1, Z2, m1, m2, m_e=1, hbar=e=1):
+"""Algebraic and finite-dimensional checks for the Born-Huang equations.
 
-1. Unit-Jacobian total-COM removal (R, x, y) with zero cross-terms.
-2. Center-of-nuclear-charge shift y = w + gamma_cc * x canceling the
-   asymptotic monopole motion and dipole term of V(x; w).
-3. Wu-Yang two-patch monopole bundle (R_+, R_-) on S^2, transition function
-   g_{+-}(phi) = exp(2 i m phi), Berry connection A_phi^+- = m(+-1 - cos th),
-   and first Chern number c_1 = 2m.
-4. Body-fixed total angular momentum decomposition W L_x^2 W^-1 =
-   J(J+1) - 2m^2 + L'^2 - (C_+(J,m) L_+' + C_-(J,m) L_-') checked on ALL
-   coupled eigenstates |L_x, l'; J, M> for J = 0, 1, 2 and l' = 0, 1, 2, 3
-   via exact Clebsch-Gordan / matrix diagonalization.
-
-Reproduction command:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \\
-  TMPDIR=./.tmp/PC-011033 python3 submission/PC-011033/verify_algebra.py
+The center of mass, the rotation charts, the body-frame Coriolis matrix
+and the J=m=0 angular example are checked symbolically. A separate
+finite-difference test checks the midpoint potential and dilation.
+Run with python3 verify_algebra.py from the folder containing this file.
 """
 import numpy as np
 import sympy as sp
@@ -82,55 +69,74 @@ def check_wu_yang_monopole():
     assert sp.simplify(sp.diff(Rm.subs(th, sp.pi), phi)) == sp.zeros(3, 3)
     assert sp.simplify(Rp.T * Rm - Rz(2 * phi)) == sp.zeros(3, 3)
 
-    # Check angular velocity z-component (R^T d_phi R)_{1,0} numerically across random (phi, th)
-    rng = np.random.default_rng(0)
-    wp_f = sp.lambdify((phi, th), (Rp.T * sp.diff(Rp, phi))[1, 0], "numpy")
-    wm_f = sp.lambdify((phi, th), (Rm.T * sp.diff(Rm, phi))[1, 0], "numpy")
-    tp_f = sp.lambdify((phi, th), (Rp.T * sp.diff(Rp, th))[1, 0], "numpy")
-    tm_f = sp.lambdify((phi, th), (Rm.T * sp.diff(Rm, th))[1, 0], "numpy")
-    for _ in range(20):
-        pv, tv = rng.uniform(0, 2 * np.pi), rng.uniform(0.1, np.pi - 0.1)
-        assert abs((-wp_f(pv, tv)) - (1.0 - np.cos(tv))) < 1e-13
-        assert abs((-wm_f(pv, tv)) - (-1.0 - np.cos(tv))) < 1e-13
-        assert abs(tp_f(pv, tv)) < 1e-13
-        assert abs(tm_f(pv, tv)) < 1e-13
+    # The connection has the opposite sign from the axial angular velocity.
+    for rotation, pole in ((Rp, 1), (Rm, -1)):
+        vel_phi = (rotation.T * sp.diff(rotation, phi))[1, 0]
+        vel_theta = (rotation.T * sp.diff(rotation, th))[1, 0]
+        assert sp.trigsimp(vel_phi - sp.cos(th) + pole) == 0
+        assert sp.trigsimp(vel_theta) == 0
     print("[PASS] Wu-Yang two-patch bundle R_+, R_-, transition Rz(2 phi), Berry connection A_phi^+- = m(+-1 - cos th)")
 
 
 def check_coriolis_spectrum():
-    """
-    For any fixed J >= 0 and fixed electronic orbital angular momentum l' >= 0,
-    the operator M_J = J(J+1) - 2m^2 + l'(l'+1) - (C_+(J,m) L_+' + C_-(J,m) L_-')
-    acting on the space spanned by |m> (|m| <= min(J, l')) MUST have exact
-    eigenvalues L_x (L_x + 1) for L_x = |J - l'|, |J - l'| + 1, ..., J + l'
-    (each with multiplicity 1!).
-    Wait: check carefully! For fixed (J, l'), the tensor product L_x x l' has
-    coupled states of total J for every L_x in {|J - l'|, ..., J + l'}, count = 2*min(J, l') + 1!
-    And in the body-fixed basis |J, M, m> |l', m'> with m' = m, the count is ALSO 2*min(J, l') + 1!
-    """
-    for J in range(0, 4):
-        for lp in range(0, 4):
+    """Check the actual change of basis, including the signs of the ladders."""
+    from sympy.physics.wigner import clebsch_gordan
+
+    for J in range(4):
+        for lp in range(4):
+            jsq = J * (J + 1)
+            lsq = lp * (lp + 1)
             m_max = min(J, lp)
-            ms = np.arange(-m_max, m_max + 1, dtype=int)
-            dim = len(ms)
-            Mat = np.zeros((dim, dim))
+            ms = range(-m_max, m_max + 1)
+            degrees = range(abs(J - lp), J + lp + 1)
+            mat = sp.zeros(len(ms))
             for i, mv in enumerate(ms):
-                Mat[i, i] = J * (J + 1) - 2 * mv * mv + lp * (lp + 1)
-                if mv + 1 <= m_max:
-                    cp = np.sqrt((J * (J + 1) - mv * (mv + 1)) * (lp * (lp + 1) - mv * (mv + 1)))
-                    Mat[i + 1, i] -= cp
-                    Mat[i, i + 1] -= cp
-            eigs = np.sort(np.linalg.eigvalsh(Mat))
-            expected = np.array([lx * (lx + 1) for lx in range(abs(J - lp), J + lp + 1)], dtype=float)
-            err = np.max(np.abs(eigs - expected))
-            assert err < 1e-12, f"J={J}, l'={lp}: {eigs} vs {expected}"
-    print("[PASS] Body-fixed L_x^2 Coriolis operator exact eigenvalues L_x(L_x+1) for all J, l' in {0,1,2,3}")
+                mat[i, i] = jsq - 2 * mv**2 + lsq
+                if mv < m_max:
+                    q = mv * (mv + 1)
+                    mat[i + 1, i] = mat[i, i + 1] = -sp.sqrt((jsq - q) * (lsq - q))
+            # At the north pole only the lab nuclear component with m_x=0
+            # contributes. Its normalization relative to the Wigner factor
+            # is sqrt((2*l_x+1)/(2*J+1)).
+            basis = sp.Matrix([
+                [sp.sqrt(sp.Rational(2 * lx + 1, 2 * J + 1))
+                 * clebsch_gordan(lx, lp, J, 0, mv, mv) for lx in degrees]
+                for mv in ms
+            ])
+            diagonal = sp.diag(*(lx * (lx + 1) for lx in degrees))
+            assert sp.simplify(basis.T * basis) == sp.eye(len(ms))
+            assert sp.simplify(mat * basis - basis * diagonal) == sp.zeros(len(ms))
+    print("[PASS] Body-fixed Coriolis matrix in the coupled basis for J, l' in {0,1,2,3}")
+
+
+def check_radial_cutoff():
+    """Integrate the angular profile in §6.1, independent of a spectral sum."""
+    u = sp.Symbol("u", real=True)
+
+    def half_integral(poly):
+        # Average over u = omega_x . omega once azimuth is integrated out.
+        return sum(coef / (p + 1) for (p,), coef in sp.Poly(poly, u).terms()
+                   if p % 2 == 0)
+
+    for cutoff in (1, 2, 4, 8):
+        profile = sum(sp.sqrt(2 * ell + 1) * sp.legendre(ell, u) / ell
+                      for ell in range(1, cutoff + 1))
+        deriv = sp.diff(profile, u)
+        angular_laplacian = sp.diff((1 - u**2) * deriv, u)
+        mass = sp.simplify(half_integral(profile**2))
+        form = sp.simplify(half_integral((1 - u**2) * deriv**2))
+        square = sp.simplify(half_integral(angular_laplacian**2))
+        assert mass == sp.harmonic(cutoff, 2)
+        assert form == cutoff + sp.harmonic(cutoff)
+        assert square == sum((ell + 1)**2 for ell in range(1, cutoff + 1))
+        print(f"  L={cutoff}: norm^2={mass}, angular form={form}, "
+              f"squared angular Laplacian norm={square}")
+    print("[PASS] Truncated 1/ell angular profiles for J=m=0")
 
 
 def check_scaling_and_dRV():
     """Verify exact scaling identity R d_R|_y V = -(V + u . grad_u V) and smooth (t, th) Jacobian."""
-    R, xi, eta, Z1, Z2 = sp.symbols("R xi eta Z1 Z2", positive=True)
-    # Test at numeric point (xi, eta) = (1.7, -0.3), R = 2.3, Z1 = 2, Z2 = 1
+    # Test in midpoint coordinates, with xi=cosh(t) and eta=-cos(theta).
     Rv, t_v, th_v, Z1v, Z2v = 2.3, 0.9, 1.2, 2.0, 1.0
     xi_v, eta_v = np.cosh(t_v), -np.cos(th_v)
     y3_v = 0.5 * Rv * xi_v * eta_v
@@ -167,5 +173,6 @@ if __name__ == "__main__":
     check_com_and_shift()
     check_wu_yang_monopole()
     check_coriolis_spectrum()
+    check_radial_cutoff()
     check_scaling_and_dRV()
     print("ALL ALGEBRAIC CHECKS PASSED.")

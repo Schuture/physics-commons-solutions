@@ -517,6 +517,5 @@
     "residual": 0.0009667585746442747,
     "residual_with_rydberg_tail": 0.00011015561999030217,
     "continuum_fraction": 0.5513324231012191
-  },
-  "runtime_sec": 61.415266275405884
+  }
 }

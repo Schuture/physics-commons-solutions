@@ -1,27 +1,20 @@
 # Exact Born–Huang Equations with Electronic Continuum Channels for One-Electron Diatomic Coulomb Molecules
 
-**Problem:** PC-011033 (Exact Born–Huang equations with electronic continuum channels)  
-**Scope:** Exact, rigorous construction for any nonrelativistic one-electron diatomic Coulomb molecule $(Z_1, Z_2, e^-)$ with nuclear charges $Z_1, Z_2 > 0$, nuclear masses $m_1, m_2 > 0$, and electron mass $m_e = 1$ (units $\hbar = e = m_e = 1$), including $\mathrm{H}_2^+$, $\mathrm{D}_2^+$, $\mathrm{HD}^+$, and heteronuclear $\mathrm{HeH}^{2+}$.  
-**Status:** Complete rigorous construction on the explicit energy-localized / finite-energy domains specified below (and in every total angular momentum sector $(J, M_J)$), with exact explicit formulas for the action and domains of all bound–bound, bound–continuum, continuum–bound, and continuum–continuum nuclear kinetic couplings. Two global uniform operator-norm bounds (high-energy near-diagonal $\varepsilon \to \infty$ and simultaneous Rydberg-to-threshold $\lambda_n \to 0^-,\, \varepsilon \to 0^+$), the coalescence asymptotics $r \to 0^+$, and the general $M \ge 3,\, N \ge 2$ molecular case with multi-cluster thresholds remain open (Section 7).
+**PC-011033 · Partial result.** We treat a nonrelativistic molecule with two nuclei of charges $Z_1,Z_2>0$ and masses $m_1,m_2>0$ and one electron, in units $\hbar=e=m_e=1$. Examples include $\mathrm H_2^+$, $\mathrm D_2^+$, $\mathrm{HD}^+$ and $\mathrm{HeH}^{2+}$. After removing the total center of mass we use the bound labels and the energy and multiplicity of the electronic continuum. The full stationary equation is transported on the image of $H^2$. Section 5 gives the first derivatives, and §6 specifies how to evaluate the second-order terms.
+
+In **Theorem 4(3)** the radial test space $\mathcal D_0^J$ has finitely many bound and continuum angular labels per input, with smooth radial dependence supported away from coalescence and continuum energies in a compact subset of $(0,\infty)$. Section 6.1 proves Hilbert space density and inclusion in the radial operator domain. The equations retain the full output space. The global bounds, asymptotic questions and larger molecules outside this result are listed in §8.
 
 ---
 
-## 1. Relation to Prior Literature and Literature Searches
+## 1. Relation to previous results
 
-Prior results opened and checked directly:
+[Jecko, §5, (5.2)–(5.3)](https://arxiv.org/abs/1303.5833) describes the spectral superposition at each nuclear configuration and the direct integral over configurations. [Skibsted, §1.1 and §10](https://arxiv.org/abs/2111.13077) gives long-range channel wave matrices and Parseval identities away from thresholds and discusses static nuclei. [Skibsted and Wang](https://doi.org/10.1007/978-981-97-2624-0) treat two-cluster thresholds. Such fixed-geometry results leave the action of the nuclear derivatives on the amplitudes to be determined.
 
-- **T. Jecko**, *On the mathematical treatment of the Born-Oppenheimer approximation*, J. Math. Phys. **55**, 053504 (2014), [arXiv:1303.5833](https://arxiv.org/abs/1303.5833) (read `bo-hal-v7.tex`, §§2–6 and Appendix): In §5, Eqs. (5.2)–(5.3) (labels `eq:decomp-phi-bis` and `eq:direct-int-phi`), Jecko establishes the rigorous spectral superposition $\varphi = \int^\oplus \varphi(x; \cdot)\,dx$ using the spectral resolution $S_x$ of $Q(x)$ and points out that differentiating $S_x^d(\lambda)$ with respect to $x$ to obtain exact coupled Born–Huang equations is difficult and open even for one-electron Hamiltonians (where $\mathcal{T}_x = \{0\}$). Note also a minor notational discrepancy in Jecko §3, Eqs. (3.4)–(3.7): using the nuclear center of mass $R = \frac{1}{m}\sum_{k=1}^M m_k z_k$ does not strictly eliminate nuclear–electronic center-of-mass cross-terms, and Eq. (3.7) omits the factor $\frac{1}{2}$ in front of $\Delta_{y_k}$; below we use the exact unit-Jacobian total-center-of-mass coordinates.
-- **E. Skibsted**, *Stationary scattering theory, the $N$-body long-range case*, [arXiv:2111.13077](https://arxiv.org/abs/2111.13077) (read `scat21.tex`, §§1–1.1, §2.1, §10): Constructs channel wave matrices $\Gamma^\pm(\lambda)^* \in \mathcal{L}(\mathcal{G}, L^2_{-s}(\mathbf{X}))$ ($s > 1/2$; Theorem 1.2 `thm:chann-wave-matrD`, Theorem 10.1 `thm:chann-wave-matr`), the Parseval identity (§10.2, `\eqref{eq:parseval3}`), unitarity/continuity of the scattering matrix at stationary scattering energies (Theorem 10.4 `thm:mainTHM`), and Besov-space Sommerfeld asymptotics (Theorem 10.8 `Cor:besov-space-setting`) on the continuous spectrum of $N$-body long-range Hamiltonians away from thresholds (with a remark in §1.1 that the result extends to static nuclei). Does not differentiate $\Gamma^\pm_x(\lambda)^*$ in nuclear coordinates $x$ or derive coupled Born–Huang equations or derivative-coupling domains.
-- **E. Skibsted**, *Sommerfeld radiation condition at threshold*, [arXiv:1106.4654](https://arxiv.org/abs/1106.4654) (read `som.tex`, §1, Condition 1.1 `cond:lap`, Theorems 1.2–1.3 `thm:lap`, `prop:resolvent-bounds`): Proves weighted resolvent bounds right down to zero energy for $H = -\Delta + V_1 + V_2$ on $L^2(\mathbb{R}^d)$ with $V_1$ attractive long-range ($\mu \in (0,2)$, $s_0 = \frac{1}{2} + \frac{\mu}{4}$) obeying a virial condition and $V_2 \in L^2_{\mathrm{loc}}(\mathbb{R}^3)$ decaying as $O(|x|^{-2s_0-\delta})$. In particular, Theorem 1.2, Eq. (1.3) (`eq:limitbound`) gives $\sup_{z \in \Gamma_\theta} \|\langle x\rangle^{-s} f_{|z|}^{1/2} R(z) f_{|z|}^{1/2} \langle x\rangle^{-s}\| \le C$ for all $s > 1/2$ and any fixed $\lambda_0 > 0$ (in Eq. (1.1), `eq:def_Gamma_theta`), where $f_\lambda(x) = (\lambda + K\langle x\rangle^{-\mu})^{1/2}$ (Eq. (1.2), `eq:fsublambda`). We apply this verbatim to $\widetilde{Q}_{\mathrm{cc}}(x)$ ($\mu = 1$, $s_0 = 3/4$) to control the continuum–continuum coupling right down to the ionization threshold $\varepsilon = 0$.
-- **E. Skibsted**, *Renormalized two-body low-energy scattering*, [arXiv:1203.6197](https://arxiv.org/abs/1203.6197) (read `ren.tex`, Abstract and §1–1.1): Reviews arXiv:1106.4654 and develops zero-energy stationary scattering for a smaller class of potentials than Condition 1.1 (not needed for our proofs, cited for context).
-- **E. Skibsted and X. P. Wang**, *Spectral Analysis of $N$-Body Schrödinger Operators at Two-Cluster Thresholds*, Springer (2024), ISBN `978-981-97-2624-0` (bibliographic/abstract metadata checked via search; not quoted for internal proofs).
-- **P. Schürger, Y. Lassmann, F. Agostini, and B. F. E. Curchod**, *On the connection between the exact factorization and the Born–Huang representation of the molecular wavefunction*, J. Chem. Phys. **162**, 196101 (2025), DOI `10.1063/5.0254090` (read `JCP24-NT-05658.pdf`, pp. 1–10): Explicitly restricts from the outset to a discrete, finite number $N$ of adiabatic electronic states (group Born–Oppenheimer approximation); does not treat electronic continuum channels or operator domains.
-
-No paper found in searches through December 2026 carries out the rigorous exact Born–Huang construction with electronic continuum channels and explicit derivative-coupling actions and domains even for the one-electron diatomic Coulomb model.
+Here there is a single electronic ionization threshold after subtracting the nuclear repulsion. We use the weighted resolvent estimate in [Skibsted, Condition 1.1 and Theorem 1.2](https://arxiv.org/abs/1106.4654), with its assumptions checked in §3. We specify the angular frames because smoothness in the nuclear direction depends on how the continuum multiplicity is represented. The energy-limited first-order estimate extending to zero in §5 is separate from the positive-energy test spaces for the second derivatives in §6.
 
 ---
 
-## 2. Exact Center-of-Mass Removal, Charge-Center Shift, and Coalescence Form Core
+## 2. Removing the center of mass and treating coalescence
 
 Let nuclei $1, 2$ have positions $z_1, z_2 \in \mathbb{R}^3$, masses $m_1, m_2 > 0$, charges $Z_1, Z_2 > 0$, and let the electron have position $z_3 \in \mathbb{R}^3$, mass $1$, charge $-1$. Set
 $$m := m_1 + m_2, \quad M := m + 1, \quad \mu := \frac{m_1 m_2}{m}, \quad \mu_e := \frac{m}{m+1}, \quad \alpha_1 := \frac{m_2}{m}, \quad \alpha_2 := \frac{m_1}{m},$$
@@ -30,292 +23,740 @@ $$Z := Z_1 + Z_2, \quad a_1 := \frac{Z_2}{Z}, \quad a_2 := \frac{Z_1}{Z}, \quad 
 
 Define the linear coordinate transformation $\mathcal{C} : (z_1, z_2, z_3) \mapsto (R, x, y)$ by
 $$R := \frac{m_1 z_1 + m_2 z_2 + z_3}{M}, \qquad x := z_2 - z_1, \qquad y := z_3 - \frac{m_1 z_1 + m_2 z_2}{m}.$$
-Direct calculation (verified symbolically in `verify_algebra.py`) gives $\det D\mathcal{C} = 1$, $z_3 - z_1 = y + \alpha_1 x$, $z_3 - z_2 = y - \alpha_2 x$, and exact kinetic decoupling with zero cross-terms:
+Direct calculation (verified symbolically in `verify_algebra.py`) gives $\det D\mathcal{C} = 1$, $z_3 - z_1 = y + \alpha_1 x$, $z_3 - z_2 = y - \alpha_2 x$, and the decoupled kinetic energy in
 $$\mathcal{U} H_{\mathrm{mol}} \mathcal{U}^{-1} = -\frac{1}{2M}\Delta_R + H, \qquad H = -\frac{1}{2\mu}\Delta_x + Q(x) \quad \text{on } \mathcal{H} := L^2(\mathbb{R}^3_x \times \mathbb{R}^3_y),$$
 where $(\mathcal{U} f)(R, x, y) = f(\mathcal{C}^{-1}(R, x, y))$ is unitary, and for each $x \in \mathbb{R}^3 \setminus \{0\}$,
 $$Q(x) = \widetilde{Q}(x) + \frac{Z_1 Z_2}{|x|}, \qquad \widetilde{Q}(x) = -\frac{1}{2\mu_e}\Delta_y - \frac{Z_1}{|y + \alpha_1 x|} - \frac{Z_2}{|y - \alpha_2 x|}.$$
-There is no Hughes–Eckart cross-term for $N = 1$ electron; the nuclear recoil merely replaces $m_e = 1$ by $\mu_e = m/(m+1)$.
+In these Jacobi coordinates the one-electron recoil enters through $\mu_e=m/(m+1)$.
 
-### 2.1. Center-of-nuclear-charge shift (eliminating asymptotic monopole motion and dipole tail)
+### 2.1. Shifting to the center of nuclear charge
 
 Define the unitary shear $(T_{\mathrm{cc}} \Psi)(x, w) := \Psi(x, w + \gamma_{\mathrm{cc}} x)$ on $L^2(\mathbb{R}^6_{x,w})$ (for homonuclear $\mathrm{H}_2^+$, $T_{\mathrm{cc}} = I$). Since $T_{\mathrm{cc}}$ is an invertible linear diffeomorphism of $\mathbb{R}^6$, it preserves $H^1(\mathbb{R}^6)$ and $H^2(\mathbb{R}^6)$, satisfies $T_{\mathrm{cc}} \nabla_y T_{\mathrm{cc}}^* = \nabla_w$ and $T_{\mathrm{cc}}(-i\nabla_x) T_{\mathrm{cc}}^* = -i\nabla_x + i\gamma_{\mathrm{cc}}\nabla_w$, and transforms $H$ into
 $$H_{\mathrm{cc}} := T_{\mathrm{cc}} H T_{\mathrm{cc}}^* = \frac{1}{2\mu}\big(-i\nabla_x + i\gamma_{\mathrm{cc}}\nabla_w\big)^2 + \widetilde{Q}_{\mathrm{cc}}(x) + \frac{Z_1 Z_2}{|x|},$$
 where
-$$\widetilde{Q}_{\mathrm{cc}}(x) := Q_0 + W_{\mathrm{sr}}(x; w), \qquad Q_0 := -\frac{1}{2\mu_e}\Delta_w - \frac{Z}{|w|}, \qquad W_{\mathrm{sr}}(x; w) := -\frac{Z_1}{|w + a_1 x|} - \frac{Z_2}{|w - a_2 x|} + \frac{Z}{|w|}.$$
-Because $a_1 + a_2 = 1$ and $Z_1 a_1 = Z_2 a_2 = Z_1 Z_2 / Z$, Taylor's theorem applied to $g(t) = |w + tx|^{-1}$ cancels both the $O(|w|^{-1})$ monopole and the $O(|w|^{-2})$ dipole terms for $|w| \ge 2|x|$:
+$$
+\begin{aligned}
+ \widetilde Q_{\mathrm{cc}}(x)&=Q_0+W_{\mathrm{sr}}(x;w),\qquad
+ Q_0=-\frac{1}{2\mu_e}\Delta_w-\frac Z{|w|},\\
+ W_{\mathrm{sr}}(x;w)&=-\frac{Z_1}{|w+a_1x|}-\frac{Z_2}{|w-a_2x|}+\frac Z{|w|}.
+\end{aligned}
+$$
+Denote the full potential of $\widetilde Q_{\mathrm{cc}}$ by $\widetilde V_{\mathrm{cc}}$ and set $Q_{\mathrm{cc}}=\widetilde Q_{\mathrm{cc}}+Z_1Z_2/|x|$. Because $a_1 + a_2 = 1$ and $Z_1 a_1 = Z_2 a_2 = Z_1 Z_2 / Z$, Taylor's theorem applied to $g(t) = |w + tx|^{-1}$ cancels both the $O(|w|^{-1})$ monopole and the $O(|w|^{-2})$ dipole terms for $|w| \ge 2|x|$. In fact
 $$W_{\mathrm{sr}}(x; w) = -Z_1 \int_0^{a_1} (a_1 - t) g''(t)\,dt - Z_2 \int_0^{-a_2} (-a_2 - t) g''(t)\,dt.$$
 Since $|w + tx| \ge \frac{1}{2}|w|$ for $|t| \le 1$ and $|w| \ge 2|x|$, we have $|g''(t)| \le 4|x|^2 |w+tx|^{-3} \le 32|x|^2 |w|^{-3}$, hence
-$$|W_{\mathrm{sr}}(x; w)| \le \frac{16 Z_1 Z_2}{Z}\, \frac{|x|^2}{|w|^3}, \qquad |\partial_x^\alpha W_{\mathrm{sr}}(x; w)| \le C_\alpha |x|^{\max(0, 2-|\alpha|)} |w|^{-3} \quad (|w| \ge 2|x|,\; |\alpha| \le 2).$$
-(For $|\alpha| = 1$, $\partial_{x_j} W_{\mathrm{sr}} = \frac{Z_1 Z_2}{Z}[h_j(a_1) - h_j(-a_2)]$ with $h_j(t) = (w_j + tx_j)|w+tx|^{-3}$, giving $|h_j'(t)| \le C|x||w|^{-3}$; for $|\alpha| = 2$ one gets $O(|w|^{-3})$; for $|\alpha| \ge 3$, $O(|w|^{-1-|\alpha|})$.)
+$$
+\begin{aligned}
+ |W_{\mathrm{sr}}(x;w)|&\le \frac{16 Z_1 Z_2}Z |x|^2 |w|^{-3},\\
+ |\partial_x^\alpha W_{\mathrm{sr}}(x;w)|&\le C_\alpha |x|^{2-|\alpha|}|w|^{-3}
+   \quad (|w|\ge2|x|,\ |\alpha|\le2).
+\end{aligned}
+$$
+For the first derivative use $\partial_{x_j}W_{\mathrm{sr}}=\tfrac{Z_1 Z_2}Z[h_j(a_1)-h_j(-a_2)]$ with $h_j(t)=(w_j+tx_j)|w+tx|^{-3}$, so $|h_j'(t)|\le C|x||w|^{-3}$. Each second derivative is already $O(|w|^{-3})$.
 
 ### 2.2. Self-adjointness and exact form-domain equivalence across $x = 0$
 
-By 3D Hardy's inequality $\||w - c|^{-1}\phi\|_{L^2_w} \le 2\|\nabla_w \phi\|_{L^2_w}$ (uniform in $c \in \mathbb{R}^3$) and Kato–Rellich:
-1. $H_{\mathrm{cc}}$ is self-adjoint on $D(H_{\mathrm{cc}}) = H^2(\mathbb{R}^6_{x,w})$ with form domain $\mathcal{Q}(H_{\mathrm{cc}}) = H^1(\mathbb{R}^6_{x,w})$, and is bounded below.
-2. For every $x \in \mathbb{R}^3 \setminus \{0\}$, $Q_{\mathrm{cc}}(x)$ and $\widetilde{Q}_{\mathrm{cc}}(x)$ are self-adjoint on $L^2(\mathbb{R}^3_w)$ with domain $H^2(\mathbb{R}^3_w)$ and form domain $H^1(\mathbb{R}^3_w)$. Moreover, since $\widetilde{V}_{\mathrm{cc}}(x; w) < 0$ everywhere,
-   $$0 \le \langle \phi, (-\widetilde{V}_{\mathrm{cc}}(x))\phi\rangle_w \le 2Z\|\nabla_w\phi\|_w \|\phi\|_w,$$
-   so completing the square gives $\langle \phi, \widetilde{Q}_{\mathrm{cc}}(x)\phi\rangle_w \ge \frac{1}{2\mu_e}(\|\nabla_w\phi\|_w - 2\mu_e Z\|\phi\|_w)^2 - 2\mu_e Z^2\|\phi\|_w^2 \ge -2\mu_e Z^2\|\phi\|_w^2$ (the **uniform-in-$x$** lower bound $\widetilde{Q}_{\mathrm{cc}}(x) \ge -2\mu_e Z^2$), while $2Z\|\nabla_w\phi\|_w\|\phi\|_w \le \frac{1}{4\mu_e}\|\nabla_w\phi\|_w^2 + 4\mu_e Z^2\|\phi\|_w^2$ yields the uniform norm equivalences
-   $$\|\phi\|_{H^1(\mathbb{R}^3_w)}^2 \asymp \langle \phi, (\widetilde{Q}_{\mathrm{cc}}(x) + 4\mu_e Z^2 + 1)\phi\rangle_w, \qquad \|\phi\|_{H^2(\mathbb{R}^3_w)}^2 \asymp \|(\widetilde{Q}_{\mathrm{cc}}(x) + 4\mu_e Z^2 + 1)\phi\|_{L^2(\mathbb{R}^3_w)}^2$$
-   (and equivalently with $M := 2\mu_e Z^2 + 1$, since $\frac{1}{2\mu_e}(t - 2\mu_e Z)^2 + 1 \ge c_0(t^2 + 1)$ for all $t \ge 0$), with constants depending only on $(\mu_e, Z)$, independent of $x \in \mathbb{R}^3 \setminus \{0\}$.
+Hardy's inequality $\||w-c|^{-1}\phi\|_2\le 2\|\nabla_w\phi\|_2$ holds uniformly in $c\in\mathbb R^3$. Apply it fiberwise and also in $x$ for the nuclear repulsion. The potential terms are infinitesimally operator bounded relative to the positive elliptic kinetic energy by interpolation. Kato–Rellich gives self-adjointness of $H_{\mathrm{cc}}$ on $H^2(\mathbb R^6_{x,w})$, with form domain $H^1$ and a lower bound. Each electronic Hamiltonian $Q_{\mathrm{cc}}(x)$ or $\widetilde Q_{\mathrm{cc}}(x)$ for $x\ne0$ has operator domain $H^2_w$ and form domain $H^1_w$.
 
-**Proposition 1 (Nuclear coalescence $x = 0$).** *Let $\mathcal{C}_0 := C_c^\infty((\mathbb{R}^3_x \setminus \{0\}) \times \mathbb{R}^3_w)$. Then:*
-1. *$\mathcal{C}_0$ is dense in $H^1(\mathbb{R}^6_{x,w})$ (hence a **form core** of $H_{\mathrm{cc}}$) and dense in $H^1_{\mathrm{loc}}(\mathbb{R}^6_{x,w})$.*
-2. *$\mathcal{C}_0$ is **not** an operator core of $H_{\mathrm{cc}}$ (the trace $w \mapsto \Psi(0, w) \in H^{1/2}(\mathbb{R}^3_w)$ does not vanish for general $\Psi \in H^2(\mathbb{R}^6_{x,w})$, and $-\Delta_x \upharpoonright C_c^\infty(\mathbb{R}^3\setminus\{0\})$ has deficiency indices $(1,1)$ allowing singular $|x|^{-1}$ modes).*
-3. *For $E \in \mathbb{R}$, a function $\Psi \in H^1(\mathbb{R}^6_{x,w})$ satisfies the weak equation $\mathfrak{h}_{\mathrm{cc}}[v, \Psi] = E\langle v, \Psi\rangle$ for all $v \in \mathcal{C}_0$ if and only if $\Psi \in D(H_{\mathrm{cc}}) = H^2(\mathbb{R}^6_{x,w})$ and $H_{\mathrm{cc}}\Psi = E\Psi$. Likewise, $\Psi \in H^1_{\mathrm{loc}}(\mathbb{R}^6_{x,w})$ satisfies $\mathfrak{h}_{\mathrm{cc}}[v, \Psi] = E\langle v, \Psi\rangle$ for all $v \in \mathcal{C}_0$ if and only if $\Psi \in H^2_{\mathrm{loc}}(\mathbb{R}^6_{x,w})$ and $(H_{\mathrm{cc}} - E)\Psi = 0$ in $\mathcal{D}'(\mathbb{R}^6_{x,w})$.*
+In the electronic fiber,
+$$
+ \langle \phi,\widetilde Q_{\mathrm{cc}}(x)\phi\rangle
+ \ge \frac{(\|\nabla_w\phi\|-2\mu_e Z\|\phi\|)^2}{2\mu_e}-2\mu_e Z^2\|\phi\|^2
+$$
+by $\|\widetilde V_{\mathrm{cc}}\phi\|\le 2Z\|\nabla_w\phi\|$. Thus with $M_*=2\mu_e Z^2+1$ the shifted operator is at least one. Completing the square for the form and using the same relative bound for the graph norm gives
+$$
+ \|\phi\|_{H^1_w}^2\asymp\langle\phi,(\widetilde Q_{\mathrm{cc}}(x)+M_*)\phi\rangle,
+ \qquad \|\phi\|_{H^2_w}\asymp\|(\widetilde Q_{\mathrm{cc}}(x)+M_*)\phi\| .
+$$
+The constants depend only on $(\mu_e,Z)$.
 
-*Proof.* (1) Choose $\eta \in C^\infty(\mathbb{R}^3; [0,1])$ with $\eta(x) = 0$ for $|x| \le 1$ and $\eta(x) = 1$ for $|x| \ge 2$, and set $\eta_\delta(x) := \eta(x/\delta)$. For any $u \in C_c^\infty(\mathbb{R}^6)$, $\eta_\delta u \in \mathcal{C}_0$, $\|(1-\eta_\delta)u\|_{L^2} \to 0$, $\|(1-\eta_\delta)\nabla u\|_{L^2} \to 0$, and $\|(\nabla_x \eta_\delta) u\|_{L^2}^2 \le \|u\|_\infty^2 \int_{|x|\le 2\delta} C \delta^{-2}\,dx \cdot \operatorname{vol}(\operatorname{supp}_w u) = O(\delta) \to 0$. Since $C_c^\infty(\mathbb{R}^6)$ is dense in $H^1(\mathbb{R}^6)$ (and in $H^1_{\mathrm{loc}}(\mathbb{R}^6)$), so is $\mathcal{C}_0$. (2) Take $\Psi(x,w) = \chi_1(x)\chi_2(w) \in C_c^\infty(\mathbb{R}^6) \subset D(H_{\mathrm{cc}})$ with $\chi_1(0) = 1, \chi_2 \not\equiv 0$; by Sobolev embedding $H^2(\mathbb{R}^3_x) \hookrightarrow C^0(\mathbb{R}^3_x)$ and trace theory, the linear map $\Psi \mapsto \Psi(0, \cdot) \in H^{1/2}(\mathbb{R}^3_w)$ is continuous on $H^2(\mathbb{R}^6)$ and vanishes on $\mathcal{C}_0$, so $\overline{\mathcal{C}_0}^{H^2} \subsetneq H^2(\mathbb{R}^6)$. (3) For $\Psi \in H^1(\mathbb{R}^6)$, density gives $\mathfrak{h}_{\mathrm{cc}}[v, \Psi] = E\langle v, \Psi\rangle$ for all $v \in H^1(\mathbb{R}^6)$, so the Kato representation theorem yields $\Psi \in D(H_{\mathrm{cc}}) = H^2(\mathbb{R}^6)$ and $H_{\mathrm{cc}}\Psi = E\Psi$. For $\Psi \in H^1_{\mathrm{loc}}(\mathbb{R}^6)$, density extends the weak equation to all $v \in C_c^\infty(\mathbb{R}^6)$; by 3D Hardy's inequality in $x$ and (via Fubini) in $w$, $V\Psi \in L^2_{\mathrm{loc}}(\mathbb{R}^6)$, so $(-\frac{1}{2\mu}\Delta_x - \frac{1}{2\mu_e}\Delta_w)\Psi = (E - V)\Psi \in L^2_{\mathrm{loc}}(\mathbb{R}^6)$ (since the cross-term $\nabla_x\cdot\nabla_w\Psi$ is controlled by the constant-coefficient elliptic quadratic form $T_{\mathrm{cc}}(-\frac{1}{2\mu}\Delta_x - \frac{1}{2\mu_e}\Delta_y)T_{\mathrm{cc}}^*$, strictly elliptic on $\mathbb{R}^6$!), whence $\Psi \in H^2_{\mathrm{loc}}(\mathbb{R}^6)$ by interior elliptic regularity. $\square$
+**Proposition 1 (Nuclear coalescence).** The space $\mathcal C_0=C_c^\infty((\mathbb R^3_x\setminus\{0\})\times\mathbb R^3_w)$ is a form core for $H_{\mathrm{cc}}$. Its closure in the operator graph norm is a proper subspace of $D(H_{\mathrm{cc}})$. For $\Psi\in H^1(\mathbb R^6)$ the identity
+$$
+ \mathfrak h_{\mathrm{cc}}[v,\Psi]=E\langle v,\Psi\rangle,\qquad v\in\mathcal C_0,
+$$
+is equivalent to $\Psi\in H^2$ and $H_{\mathrm{cc}}\Psi=E\Psi$. For $\Psi\in H^1_{\mathrm{loc}}$ the same tests characterize distributional solutions in physical coordinates, which then belong to $H^2_{\mathrm{loc}}$.
+
+*Proof.* Choose a smooth cutoff $\eta_\delta(x)=\eta(x/\delta)$ equal to zero for $|x|\le\delta$ and to one for $|x|\ge2\delta$. For $u\in C_c^\infty(\mathbb R^6)$, $\|(\nabla\eta_\delta)u\|_2^2=O(\delta^{-2}\delta^3)=O(\delta)$, and all remaining terms in $(1-\eta_\delta)u$ and its first derivatives tend to zero in $L^2$ by dominated convergence. This proves the form-core assertion by smooth approximation. For the graph norm, equivalent to $H^2$, the trace $\Psi\mapsto\Psi(0,\cdot)$ is continuous into $L^2_w$ by the vector-valued Sobolev embedding in $x$. It vanishes on $\mathcal C_0$ but takes the value $\chi_2$ on $\chi_1(x)\chi_2(w)$ with smooth compactly supported factors, $\chi_1(0)=1$, $\chi_2\ne0$.
+
+Density and the representation theorem for closed forms give the global equivalence. Locally the same cutoff argument extends the identity to all compactly supported smooth tests. Hardy applied after localization gives $V\Psi\in L^2_{\mathrm{loc}}$ for the full Coulomb potential $V$. The kinetic operator in §2.1, including the shear, is strictly elliptic with constant coefficients and sends $\Psi$ to $(E-V)\Psi$. Interior elliptic regularity gives the assertion, and the converse follows by integration by parts. $\square$
 
 ---
 
-## 3. Exact Fixed-Nuclei Spectral Decomposition and Parseval Representations
+## 3. Fixed-nuclei spectral decomposition
 
-Fix $x = r\hat{e}_3$ with $r = |x| > 0$. Shift to the midpoint of the foci $\tilde{y} := w - \frac{Z_1 - Z_2}{2Z} r\hat{e}_3$ (so $\tilde{y} = w = y$ when $Z_1 = Z_2$), placing nucleus $1$ at $-\frac{r}{2}\hat{e}_3$ and nucleus $2$ at $+\frac{r}{2}\hat{e}_3$. Introduce prolate spheroidal coordinates $(\xi, \eta, \phi) \in (1,\infty) \times (-1,1) \times [0, 2\pi)$:
+Fix $x = r\hat{e}_3$ with $r = |x| > 0$. Shift to the midpoint of the foci $\tilde{y} := w - \frac{Z_1 - Z_2}{2Z} r\hat{e}_3$ (so $\tilde{y} = w$ when $Z_1 = Z_2$, and $w=y$ when $\gamma_{\mathrm{cc}}=0$), placing nucleus $1$ at $-\frac{r}{2}\hat{e}_3$ and nucleus $2$ at $+\frac{r}{2}\hat{e}_3$. Use prolate spheroidal coordinates $(\xi, \eta, \phi) \in (1,\infty) \times (-1,1) \times [0, 2\pi)$ given by
 $$\tilde{y}_1 = \frac{r}{2}\sqrt{(\xi^2-1)(1-\eta^2)}\cos\phi, \quad \tilde{y}_2 = \frac{r}{2}\sqrt{(\xi^2-1)(1-\eta^2)}\sin\phi, \quad \tilde{y}_3 = \frac{r}{2}\xi\eta,$$
 $$r_1 = \frac{r}{2}(\xi + \eta), \qquad r_2 = \frac{r}{2}(\xi - \eta), \qquad d^3\tilde{y} = \frac{r^3}{8}(\xi^2 - \eta^2)\,d\xi\,d\eta\,d\phi.$$
-Since $\widetilde{Q}_{\mathrm{cc}}(r\hat{e}_3)$ commutes with $L_z = -i\partial_\phi$, we decompose $L^2(\mathbb{R}^3_{\tilde{y}}) = \bigoplus_{m\in\mathbb{Z}} L^2_m(r) \otimes \mathbb{C}\frac{e^{im\phi}}{\sqrt{2\pi}}$, where $L^2_m(r) := L^2\big((1,\infty)\times(-1,1),\, \frac{r^3}{8}(\xi^2-\eta^2)\,d\xi\,d\eta\big)$. Setting
+From here on $m$ denotes the axial quantum number. Since $\widetilde{Q}_{\mathrm{cc}}(r\hat{e}_3)$ commutes with $L_z = -i\partial_\phi$, we decompose $L^2(\mathbb{R}^3_{\tilde{y}}) = \bigoplus_{m\in\mathbb{Z}} L^2_m(r) \otimes \mathbb{C}\frac{e^{im\phi}}{\sqrt{2\pi}}$, where $L^2_m(r) := L^2\big((1,\infty)\times(-1,1),\, \frac{r^3}{8}(\xi^2-\eta^2)\,d\xi\,d\eta\big)$. Setting
 $$a := \mu_e r Z > 0, \qquad b := \mu_e r (Z_2 - Z_1) \in \mathbb{R}, \qquad c^2(\varepsilon) := \frac{\mu_e r^2 \varepsilon}{2},$$
 the equation $(\widetilde{Q}_m(r) - \varepsilon)\psi = 0$ separates after multiplying by $\frac{\mu_e r^2}{2}(\xi^2 - \eta^2)$ into $(\mathcal{R}_\xi(\varepsilon) + \mathcal{L}_\eta(\varepsilon))\psi = 0$, where
 $$\mathcal{L}_\eta(r,\varepsilon) := -\partial_\eta\big((1-\eta^2)\partial_\eta\big) + \frac{m^2}{1-\eta^2} + c^2(\varepsilon)\eta^2 - b\eta \quad \text{on } (-1,1),$$
 $$\mathcal{R}_\xi(r,\varepsilon) := -\partial_\xi\big((\xi^2-1)\partial_\xi\big) + \frac{m^2}{\xi^2-1} - c^2(\varepsilon)\xi^2 - a\xi \quad \text{on } (1,\infty).$$
 
-### Theorem 1 (Complete spectral structure and globally real-analytic bound-state labeling)
-*For every $r > 0$ and $m \in \mathbb{Z}$:*
-1. *$\sigma_{\mathrm{ess}}(\widetilde{Q}_m(r)) = [0, \infty)$, $\sigma_p(\widetilde{Q}_m(r)) \cap [0, \infty) = \emptyset$ (no positive or zero eigenvalues), and $\sigma_{sc}(\widetilde{Q}_m(r)) = \emptyset$.*
-2. *For each $\varepsilon \in \mathbb{R}$, $\mathcal{L}_\eta(r,\varepsilon)$ is self-adjoint on $L^2((-1,1), d\eta)$ with purely discrete, **simple** eigenvalues $\Lambda_{m,0}(r,\varepsilon) < \Lambda_{m,1}(r,\varepsilon) < \cdots \to +\infty$, real-analytic in $(r,\varepsilon) \in (0,\infty) \times \mathbb{R}$, with real orthonormal eigenfunctions $H_{m,n_\eta}(r,\varepsilon;\eta)$ indexed by the number of zeros $n_\eta \in \mathbb{Z}_{\ge 0}$ in $(-1,1)$.*
-3. *For every $(n_\xi, n_\eta) \in \mathbb{Z}_{\ge 0}^2$, the $n_\xi$-th discrete eigenvalue $\mu_{n_\xi}(r,\varepsilon)$ of $\mathcal{R}_\xi(r,\varepsilon) + \Lambda_{m,n_\eta}(r,\varepsilon)$ on $L^2((1,\infty), d\xi)$ vanishes at a **unique** energy $\widetilde{\lambda}_{m, n_\xi, n_\eta}(r) \in [-2\mu_e Z^2, 0)$. The map $r \mapsto \widetilde{\lambda}_{m, n_\xi, n_\eta}(r)$ and the unique real normalized eigenfunction $\psi_{m, n_\xi, n_\eta}(r; \xi, \eta) = \Xi_{m, n_\xi, n_\eta}(r; \xi) H_{m, n_\eta}(r, \widetilde{\lambda}_{m,n_\xi,n_\eta}(r); \eta)$ (with fixed sign near $\xi = 1$) are **globally real-analytic on $(0, \infty)$**, including across exact energy crossings $\widetilde{\lambda}_{m, n_\xi, n_\eta}(r_*) = \widetilde{\lambda}_{m, n_\xi', n_\eta'}(r_*)$. The family $\{\psi_{m, n_\xi, n_\eta}(r)\}_{(n_\xi, n_\eta) \in \mathbb{Z}_{\ge 0}^2}$ is a complete orthonormal basis of $P_{b,m}(r) L^2_m(r)$, where $P_{b,m}(r) = \mathbf{1}_{(-\infty,0)}(\widetilde{Q}_m(r))$.*
-4. *For each $r > 0$, $\widetilde{Q}_{\mathrm{cc}}(r\hat{e}_3)$ obeys Condition 1.1 of Skibsted ([arXiv:1106.4654](https://arxiv.org/abs/1106.4654)) with $\mu = 1$, $s_0 = \frac{3}{4}$, $V_1(w) = -Z\langle w\rangle^{-1}$ (after rescaling by $2\mu_e$), and $V_2(w) = W_{\mathrm{sr}}(r\hat{e}_3; w) + Z(\langle w\rangle^{-1} - |w|^{-1}) \in L^2_{\mathrm{loc}}(\mathbb{R}^3)$ with $V_2(w) = O(|w|^{-3})$. Consequently, for every finite $\Lambda > 0$,*
-   $$\sup_{\lambda \in [0, \Lambda],\, 0 < \delta \le \Lambda} \big\|\langle w\rangle^{-s} \big(\widetilde{Q}_{\mathrm{cc}}(r\hat{e}_3) - (\lambda + i\delta)\big)^{-1} \langle w\rangle^{-s}\big\|_{\mathcal{L}(L^2_w)} \le C_s(r, \Lambda) < \infty \qquad \forall s > \tfrac{3}{4},$$
-   *and for every compact $I \Subset (0, \infty)$ and $s > \frac{1}{2}$, $\sup_{\lambda \in I,\, \delta > 0} \|\langle w\rangle^{-s} R_x(\lambda + i\delta)\langle w\rangle^{-s}\| \le C_s(x, I) < \infty$.*
+### Theorem 1 (Spectrum and bound-state labels)
 
-*Proof sketch (all key steps rigorous).*
-(1) Essential spectrum follows from Weyl's theorem since $W_{\mathrm{sr}}(r\hat{e}_3)(-\Delta_w + 1)^{-1}$ is compact. For $\sigma_p(\widetilde{Q}_m(r)) \cap [0,\infty) = \emptyset$: suppose $\phi \in D(\widetilde{Q}_m(r))$ solves $(\widetilde{Q}_m(r) - \varepsilon)\phi = 0$ with $\varepsilon \ge 0$. For any $\alpha \in C_c^\infty(1,\infty)$, the test function $\alpha(\xi) H_{m,\ell}(r,\varepsilon;\eta) e^{im\phi}/\sqrt{2\pi}$ is smooth and compactly supported away from the focal segment $[-r/2, r/2]\hat{e}_3$ (since $H_{m,\ell}$ carries the factor $(1-\eta^2)^{|m|/2}$ and $(1-\eta^2)^{|m|/2} e^{\pm i|m|\phi} \propto (\tilde{y}_1 \pm i\tilde{y}_2)^{|m|}$ is smooth). Thus $\Xi_\ell(\xi) := \int_{-1}^1 H_{m,\ell}(r,\varepsilon;\eta)\phi(\xi,\eta)\,d\eta$ solves $(\mathcal{R}_\xi(\varepsilon) + \Lambda_{m,\ell}(\varepsilon))\Xi_\ell = 0$ on $(1,\infty)$, and $u_\ell(\xi) := \sqrt{\xi^2-1}\,\Xi_\ell(\xi)$ satisfies
-$$u_\ell'' + \left(c^2 + \frac{a}{\xi} + \frac{c^2 - \Lambda_{m,\ell} + a/\xi}{\xi^2-1} + \frac{1 - m^2}{(\xi^2-1)^2}\right) u_\ell = 0,$$
-with $\int_2^\infty |u_\ell(\xi)|^2\,d\xi \le \int_2^\infty \int_{-1}^1 (\xi^2-\eta^2)|\phi|^2\,d\eta\,d\xi < \infty$ (since $\xi^2-1 \le \xi^2-\eta^2$).
-- If $\varepsilon > 0$ ($c > 0$), every nonzero solution has asymptotic form $A\sin(c\xi + \frac{a}{2c}\ln(2c\xi) + \delta) + o(1)$ (by the Whittaker–Volterra Jost basis constructed in Theorem 2 below), so $u_\ell \notin L^2(2,\infty)$.
-- If $\varepsilon = 0$ ($c = 0$), the Liouville–Green change $t = 2\sqrt{a\xi}$, $v(t) = a^{1/4}\xi^{-1/4} u_\ell(\xi)$ gives $v''(t) + (1 + O(t^{-2}))v(t) = 0$; since $t^{-2} \in L^1(t_0, \infty)$, every nonzero solution satisfies $v(t) = A\sin(t + \delta) + o(1)$, so $u_\ell(\xi) = a^{-1/4}\xi^{1/4}(A\sin(2\sqrt{a\xi}+\delta)+o(1)) \notin L^2(2,\infty)$.
+For every $r>0$ and $m\in\mathbb Z$ the following hold.
 
-Hence $\Xi_\ell \equiv 0$ for all $\ell = n_\eta + |m| \ge |m|$ (i.e. all $n_\eta \ge 0$), so $\phi = 0$ by completeness of $\{H_{m,\ell}\}$. Absence of $\sigma_{sc}$ follows from the limiting absorption principle in (4).
+1. $\widetilde Q_m(r)$ has essential spectrum $[0,\infty)$, purely absolutely continuous there, and only discrete spectrum below zero.
 
-(2) $\mathcal{L}_\eta(r,\varepsilon)$ is a bounded real-analytic self-adjoint perturbation (by $c^2\eta^2 - b\eta$) of the associated Legendre operator $-\partial_\eta((1-\eta^2)\partial_\eta) + \frac{m^2}{1-\eta^2}$, which has compact resolvent. At $\eta = \pm 1$, the Frobenius exponents are $\pm |m|/2$, selecting a unique 1D subspace at each endpoint: for $|m| \ge 1$ the endpoints are limit-point, while for $m = 0$ they are limit-circle and the Friedrichs form domain $\int_{-1}^1 (1-\eta^2)|H'(\eta)|^2\,d\eta < \infty$ (inherited from $H^1(\mathbb{R}^3)$) excludes $\ln(1\pm\eta)$ since $\int_0^1 t\cdot t^{-2}\,dt = \infty$. Thus every eigenvalue is simple, and Kato analytic perturbation theory yields real-analyticity in $(r, \varepsilon)$.
+2. The regular angular problem for $\mathcal L_\eta(r,\varepsilon)$ has simple eigenvalues $\Lambda_{m,n_\eta}$ in increasing order, with real normalized eigenfunctions $H_{m,n_\eta}$ indexed from $n_\eta=0$ by the number of interior zeros. They depend real analytically on $(r,\varepsilon)\in(0,\infty)\times\mathbb R$ with consistent signs.
 
-(3) Write $\kappa := \frac{r}{2}\sqrt{2\mu_e |\varepsilon|} > 0$ for $\varepsilon < 0$. By Hellmann–Feynman,
-$$\frac{\partial \mu_{n_\xi}}{\partial \varepsilon} = -\frac{\mu_e r^2}{2}\int_1^\infty \big(\xi^2 - \theta_{m,n_\eta}(r,\varepsilon)\big) |\Xi(\xi)|^2\,d\xi < 0, \qquad \theta_{m,n_\eta} := \int_{-1}^1 \eta^2 |H_{m,n_\eta}|^2\,d\eta \in (0,1),$$
-since $\xi > 1 > |\eta|$. As $\varepsilon \to -\infty$, $\mathcal{R}_\xi + \Lambda_{m,n_\eta} \ge \kappa^2(\xi^2 - 1) - a\xi \to +\infty$ (bounded below by $c_0 \kappa^2 - C_a$), so $\mu_{n_\xi} \to +\infty$. As $\varepsilon \to 0^-$, the limiting operator $\mathcal{R}_\xi(r,0) + \Lambda_{m,n_\eta}(r,0)$ has infinitely many negative eigenvalues (by min-max on the disjointly supported trial functions $\Xi_k(\xi) = (\xi^2 - 1)^{-1/2} u_k(\xi)$ with $u_k(\xi) = 2^{-k/2}\chi(2^{-k}\xi)$, $\chi \in C_c^\infty(1,2)$, where in the transformed equation for $u$ both the kinetic term and $\Lambda/(\xi^2 - 1)$ scale as $2^{-2k}$ while $-a/\xi \sim -a 2^{-k}$ dominates for large $k$), so for each $n_\xi \ge 0$ a finite-dimensional negative subspace trial shows $\mu_{n_\xi}(r,\varepsilon) < 0$ for $\varepsilon < 0$ sufficiently close to $0$. By strict monotonicity and the real-analytic implicit function theorem, there is a unique root $\widetilde{\lambda}_{m,n_\xi,n_\eta}(r) < 0$, real-analytic on $(0,\infty)$, together with its normalized eigenfunction. Distinct states at the same energy $\varepsilon$ necessarily have distinct $n_\eta$ (since $\mu_{n_\xi}$ is strictly increasing in $n_\xi$), hence distinct $\Lambda_{m,n_\eta}(r,\varepsilon)$, and Green's identity gives $(\Lambda_{n_\eta} - \Lambda_{n_\eta'})\int_1^\infty\int_{-1}^1(\xi^2-\eta^2)\Xi_1 H_1 \Xi_2 H_2\,d\eta\,d\xi = 0$ (exponential decay eliminates the boundary term at $\xi = \infty$), proving exact $L^2_m$-orthogonality. Completeness follows by expanding any $\phi \in \ker(\widetilde{Q}_m(r) - \varepsilon)$ ($\varepsilon < 0$) in the complete orthonormal basis $\{H_{m,n_\eta}(r,\varepsilon)\}$.
+3. For each pair $(n_\xi,n_\eta)\in\mathbb Z_{\ge0}^2$ there is a unique $\widetilde\lambda_{m,n_\xi,n_\eta}(r)\in[-2\mu_e Z^2,0)$ at which the $n_\xi$-th eigenvalue of $\mathcal R_\xi+\Lambda_{m,n_\eta}$ in $L^2(d\xi)$ vanishes. These energies and the corresponding normalized regular products $\psi_{m,\nu}=\Xi_{m,\nu}H_{m,n_\eta}$, $\nu=(n_\xi,n_\eta)$, are real analytic in $r$ through crossings in **fixed scaled coordinates**. The products form an orthonormal basis of $P_{b,m}(r)L^2_m(r)$, where $P_{b,m}=\mathbf1_{(-\infty,0)}(\widetilde Q_m)$. We omit the common normalized azimuthal factor in a fixed $m$ sector. Section 5.3 gives regularity at fixed physical electronic position.
 
-(4) Rescaling $2\mu_e \widetilde{Q}_{\mathrm{cc}}(r\hat{e}_3) = -\Delta_w + V_1(w) + V_2(w)$ with $V_1(w) = -2\mu_e Z\langle w\rangle^{-1}$: conditions (1) and (2) of Condition 1.1 of [arXiv:1106.4654](https://arxiv.org/abs/1106.4654) hold with $\mu = 1$; (3) holds with $\tilde{\epsilon}_1 = 1$ since $-|w|^{-2} w\cdot\nabla(|w|^2 V_1) = -V_1 \frac{|w|^2+2}{|w|^2+1} \ge -V_1$; (4) holds with $2s_0 = \frac{3}{2}$ and $\delta = \frac{3}{2}$ since $V_2(w) = O(|w|^{-3})$; (5) holds since $|w-c|^{-1} \in L^2_{\mathrm{loc}}(\mathbb{R}^3)$. Since $\lambda_0$ in [arXiv:1106.4654] Eq. (1.1) (`eq:def_Gamma_theta`) is arbitrary, taking $\theta = \frac{3\pi}{4}$ and $\lambda_0 = 2\sqrt{2}\mu_e \Lambda$ (so $2\mu_e(\lambda + i\delta) \in \Gamma_\theta$ for all $\lambda \in [0,\Lambda]$ and $0 < \delta \le \Lambda$, including $\lambda = 0$ where $\arg(i\delta) = \frac{\pi}{2} \in (0, \frac{3\pi}{4})$) and using $f_{|z|}(w)^{1/2} = (|z| + \langle w\rangle^{-1})^{1/4} \ge \langle w\rangle^{-1/4}$ in Theorem 1.2 Eq. (1.3) (`eq:limitbound`, with $K = 1$) gives the stated uniform bound for all $s = \tilde{s} + \frac{1}{4} > \frac{3}{4}$. For any compact $I \Subset (0,\infty)$, $f_{|z|}^{1/2} \ge (\min I)^{1/4}$ upgrades the bound to all $s > \frac{1}{2}$. $\square$
+4. Let $R_x(z)=(\widetilde Q_{\mathrm{cc}}(x)-z)^{-1}$. For finite $\Lambda>0$ and $s>3/4$,
+   $$
+   \sup_{0\le\lambda\le\Lambda,\ \delta>0}
+   \|\langle w\rangle^{-s}R_x(\lambda+i\delta)\langle w\rangle^{-s}\|<\infty .
+   $$
+   The weighted resolvents have norm limits from each half-plane down to zero. On compact intervals strictly inside $(0,\infty)$ the bound also holds for $s>1/2$.
 
-*(Exact numerical verification in `verify_h2plus_born_huang.py`: at $R = 2.0$, $\mu_e = 1$, $\mathrm{H}_2^+$ bound energies converge to 12 digits; and the exact same-$(m=0, g)$ crossing of $2s\sigma_g(0,0,1)$ and $3d\sigma_g(0,2,0)$ occurs at $R_* = 4.0535163656$, $\varepsilon_* = -0.2871233338$, with $\Lambda_a = -0.874290 \neq \Lambda_b = +4.826512$ and exact orthogonality $\langle\psi_a|\psi_b\rangle = 5.601 \times 10^{-14}$.)*
+*Proof of parts 4 and 1.* Write $2\mu_e\widetilde Q_{\mathrm{cc}}(x)=-\Delta+V_1+V_2$ with
+$$
+ V_1=-2\mu_e Z\langle w\rangle^{-1},\qquad
+ V_2=2\mu_e\left[W_{\mathrm{sr}}(x;w)+Z(\langle w\rangle^{-1}-|w|^{-1})\right].
+$$
+In [Skibsted, Condition 1.1](https://arxiv.org/abs/1106.4654) the decay exponent here is one and $s_0=3/4$. The derivative bounds for $V_1$ follow by differentiation and
+$-|w|^{-2} w\cdot\nabla(|w|^2 V_1)=-V_1(|w|^2+2)/(|w|^2+1)\ge -V_1$.
+Also $V_2\in L^2_{\rm loc}$ and $V_2=O(|w|^{-3})$ by §2.1. Thus Theorem 1.2 there applies with sector angle $3\pi/4$ and radius $2\mu_e\sqrt{\Lambda^2+1}$ for $z=2\mu_e(\lambda+i\delta)$, $0<\delta\le1$. Its Hölder estimate gives the boundary limits. In the estimate (1.3) the factors $(|z|+\langle w\rangle^{-1})^{1/4}$ are bounded below on a positive energy interval. For $\delta>1$ use the ordinary resolvent bound. The same argument works for $Q_0$.
 
-### Theorem 2 (Exact Parseval representations for the electronic continuum: prolate spheroidal and wave-matrix bases)
+The potential is relatively compact with respect to the free kinetic operator by local $L^2$ approximation, $H^2\hookrightarrow L^\infty$ in three dimensions, local compactness and decay at infinity. The free essential spectrum is $[0,\infty)$ also in each $m$ sector, as seen from outgoing radial waves multiplied by a spherical harmonic $Y_{|m|m}$ and smooth cutoffs on expanding annuli. The weighted bound excludes an atom at any $\lambda\ge0$, since an atom would contribute its mass divided by $\delta$ to the imaginary part of the resolvent pairing. Stone's formula gives absolutely continuous measures on positive compact intervals for a dense set of weighted vectors, proving part 1.
+
+*Proof of part 2.* In a fixed $m$ sector the angular operator is the spherical Laplacian with sign reversed plus the bounded perturbation $c^2\eta^2-b\eta$. Use its Friedrichs realization. At $\eta=\pm1$ the regular solution carries the factor $(1-\eta^2)^{|m|/2}$. The other branch fails square integrability when $|m|\ge1$, and for $m=0$ its logarithm has infinite form energy. The regular endpoint conditions give simplicity, and Sturm oscillation gives the labels. Compact resolvent and analytic perturbation theory give analytic dependence, fixing the sign of the leading regular coefficient at one endpoint.
+
+*Proof of part 3.* For $\varepsilon<0$ the radial Friedrichs forms have a common domain with finite
+$$
+ \int_1^\infty\left[(\xi^2-1)|X'|^2+
+ \left(\frac{m^2}{\xi^2-1}+1+\xi^2\right)|X|^2\right]d\xi .
+$$
+They are locally analytic with equivalent shifted form norms because $-c^2>0$. The $\xi^2$ weight controls the tail. Near $\xi=1$ the substitution $\xi=\cosh t$ gives a form equivalent to the $H^1$ norm on a disk in angular mode $m$ (the radial measure is $\sinh t\,dt$). This proves compactness of the embedding into $L^2(d\xi)$. Regularity at $1$ excludes the logarithm for $m=0$. The simple eigenvalues and normalized eigenvectors are locally analytic, the latter also in the form norm by resolvent projection on the common form domain.
+
+Put $H=H_{m,n_\eta}$, $\theta=\int_{-1}^1\eta^2|H|^2d\eta<1$, and let $X$ be a unit $L^2(d\xi)$ eigenvector of $\mathcal R_\xi+\Lambda_{m,n_\eta}$ for eigenvalue $\mu_{n_\xi}$. Hellmann–Feynman gives
+$$
+ \partial_\varepsilon\mu_{n_\xi}
+ =-\frac{\mu_e r^2}{2}\int_1^\infty(\xi^2-\theta)|X|^2d\xi<0 .
+$$
+For $\varepsilon<-2\mu_e Z^2$, the separated form is positive by the **electronic** lower bound in §2.2. In fact
+$$
+ \langle X,(\mathcal R_\xi+\Lambda_{m,n_\eta})X\rangle
+ =\frac{4\mu_e}{r}\langle XH,(\widetilde Q_m-\varepsilon)XH\rangle_{L^2_m}
+ \ge \tfrac{\mu_e r^2}2(-2\mu_e Z^2-\varepsilon)(1-\theta) .
+$$
+For the other sign, use disjoint normalized trials $X_B(\xi)=B^{-1/2}\chi(\xi/B)$, $\chi\in C_c^\infty(1,2)$. At $\varepsilon=0$ the positive derivative term is $O(1)$, the angular terms are bounded and $-a\xi\le-aB$. Choose $n_\xi+1$ disjoint large intervals. Their span stays negative for all sufficiently small $|\varepsilon|$ by continuity on that fixed finite-dimensional space. Min–max and strict monotonicity now give exactly one root, analytic by the implicit function theorem.
+
+The regular products solve the electronic equation also at the coordinate singularities. After the regular factors and azimuthal dependence combine to give a polynomial in the transverse coordinates, the remaining factors are smooth in the distances to the foci. Their second derivatives in physical space are at worst inverse distance locally. Equivalently the eigenvalue equation holds by the separated form with vanishing endpoint flux. The normalization in $L^2_m(r)$ and the dilation $w=ru$ preserve analytic dependence since the form norm controls $\xi X$ and the scaled coordinates are fixed. At a crossing in the same $m$ sector the angular eigenvalues must be distinct by radial simplicity. Both $\int H_1 H_2\,d\eta$ and $\int X_1 X_2\,d\xi$ vanish, the latter by orthogonality for the common radial operator with eigenvalues $-\Lambda_1,-\Lambda_2$. This gives orthogonality also with the weight $\xi^2-\eta^2$. Conversely expanding a negative-energy eigenfunction in the angular basis at that energy gives regular radial eigenfunctions by projection of the equation. The physical $H^1$ condition gives the regular endpoint, and the physical norm controls the radial $\xi^2$ moment at infinity. This gives all bound channels. $\square$
+
+### Theorem 2 (Two Parseval representations of the electronic continuum)
 
 *Fix $r > 0$ and $x = r\hat{e}_3$. Set $k(\varepsilon) := \sqrt{2\mu_e\varepsilon}$, $c(\varepsilon) := \frac{r}{2}k(\varepsilon)$, $\gamma(\varepsilon) := -\frac{\mu_e Z}{k(\varepsilon)} = -\frac{a}{2c(\varepsilon)}$.*
 
-**(a) Prolate spheroidal standing-wave basis.** *For each $m \in \mathbb{Z}$, $\ell \in \mathbb{Z}_{\ge |m|}$, and $\varepsilon > 0$, let $\Xi_{m,\ell}(r,\varepsilon;\xi)$ be the unique real regular solution of $(\mathcal{R}_\xi(r,\varepsilon) + \Lambda_{m,\ell-|m|}(r,\varepsilon))\Xi = 0$ at $\xi = 1$ normalized to asymptotic form*
+**(a) Prolate spheroidal standing-wave basis.** *For each $m \in \mathbb{Z}$, $\ell \in \mathbb{Z}_{\ge |m|}$, and $\varepsilon > 0$, let $\Xi_{m,\ell}(r,\varepsilon;\xi)$ be the unique real regular solution of $(\mathcal{R}_\xi(r,\varepsilon) + \Lambda_{m,\ell-|m|}(r,\varepsilon))\Xi = 0$ at $\xi = 1$ with positive leading Frobenius coefficient and normalized to the asymptotic form*
 $$\Xi_{m,\ell}(r,\varepsilon;\xi) = \frac{C(r,\varepsilon)}{\xi}\sin\!\Big(c\xi - \gamma\ln(2c\xi) - \frac{\ell\pi}{2} + \sigma_{m,\ell}(r,\varepsilon)\Big) + O(\xi^{-2}) \qquad (\xi \to \infty),$$
-*where $C(r,\varepsilon) := \frac{2}{r}\sqrt{\frac{2\mu_e}{\pi k(\varepsilon)}} = \sqrt{\frac{4\mu_e}{\pi r c(\varepsilon)}}$ and $\sigma_{m,\ell}(r,\varepsilon) \in \mathbb{R}$ is the total two-center Coulomb phase shift (converging to the point-Coulomb phase $\sigma_\ell^C(\varepsilon) = \arg\Gamma(\ell+1+i\gamma)$ as $r \to 0^+$). Put $\delta_{m,\ell}(r,\varepsilon) := \sigma_{m,\ell}(r,\varepsilon) - \frac{\ell\pi}{2}$ and $\psi_{m,\ell}(r,\varepsilon;\xi,\eta) := \Xi_{m,\ell}(r,\varepsilon;\xi) H_{m,\ell-|m|}(r,\varepsilon;\eta)$. Then:*
+*where $C(r,\varepsilon) := \frac{2}{r}\sqrt{\frac{2\mu_e}{\pi k(\varepsilon)}} = \sqrt{\frac{4\mu_e}{\pi r c(\varepsilon)}}$ and $\sigma_{m,\ell}(r,\varepsilon) \in \mathbb{R}$ is the total two-center Coulomb phase shift (defined modulo $2\pi$ with the specified sign). Put $\delta_{m,\ell}(r,\varepsilon) := \sigma_{m,\ell}(r,\varepsilon) - \frac{\ell\pi}{2}$ and $\psi_{m,\ell}(r,\varepsilon;\xi,\eta) := \Xi_{m,\ell}(r,\varepsilon;\xi) H_{m,\ell-|m|}(r,\varepsilon;\eta)$.*
 1. *For every $f \in L^2_m(r)$, setting $(U_{c,m}^{\mathrm{sph}}(r) f)(\varepsilon, \ell) := \langle \psi_{m,\ell}(r,\varepsilon), f\rangle_{L^2_m(r)}$ (defined first on $C_c^\infty((1,\infty)\times(-1,1))$ and extended by continuity) yields a **unitary** operator*
    $$U_{c,m}^{\mathrm{sph}}(r) : P_{c,m}(r) L^2_m(r) \xrightarrow{\;\sim\;} \mathcal{K}_{c,m} := L^2\big((0,\infty), d\varepsilon;\, \ell^2(\{\ell \ge |m|\})\big),$$
    *diagonalizing $P_{c,m}(r)\widetilde{Q}_m(r)$ as multiplication by $\varepsilon$, where $P_{c,m}(r) := \mathbf{1}_{[0,\infty)}(\widetilde{Q}_m(r))$.*
-2. *The exact two-center Coulomb scattering matrix $S_m(r,\varepsilon)$ on $L^2(\mathbb{S}^2)$ (at azimuthal number $m$) is diagonalized by the orthonormal basis $\{H_{m,\ell-|m|}(r,\varepsilon;\cos\theta)\frac{e^{im\phi}}{\sqrt{2\pi}}\}_{\ell \ge |m|}$ with eigenvalues $e^{2i\delta_{m,\ell}(r,\varepsilon)} = (-1)^\ell e^{2i\sigma_{m,\ell}(r,\varepsilon)}$ in the incoming/outgoing convention $e^{-i\theta} - e^{+i\theta} S_x$ of part (b) below (equivalently $e^{2i\sigma_{m,\ell}(r,\varepsilon)}$ when measured relative to $e^{\pm i(\theta - \ell\pi/2)}$).*
+2. With incoming and outgoing directions measured **from the midpoint**, the angular basis $H_{m,\ell-|m|}(r,\varepsilon;\cos\theta)e^{im\phi}/\sqrt{2\pi}$ diagonalizes the profile map with eigenvalues $e^{2i\delta_{m,\ell}}$. Part (b) gives the conversion to the charge-center convention, required when $Z_1\ne Z_2$.
 
-*Proof of (a).* Fix a compact interval $I = [\varepsilon_1, \varepsilon_2] \Subset (0,\infty)$. Write $z = \varepsilon + i\delta$ with $\varepsilon \in I$ and $0 \le \delta \le \delta_0$.
+*Proof of (a).* Fix $I=[\varepsilon_1,\varepsilon_2]\Subset(0,\infty)$, $z=\varepsilon+i\delta$ with $\varepsilon\in I$, and $f\in C_c^\infty((1,R)\times(-1,1))$. Use $H_\ell=H_{m,\ell-|m|}$ and $\Lambda_\ell=\Lambda_{m,\ell-|m|}$ in this proof.
 
-- *Step 1 (Uniform complex-symmetric Riesz basis for $\mathcal{L}_\eta(z)$).* The operator $\mathcal{L}_\eta(z) = \mathcal{L}_\eta(\varepsilon) + i\frac{\mu_e r^2\delta}{2}\eta^2$ is a bounded perturbation of norm $\le \frac{\mu_e r^2\delta}{2}$ of the self-adjoint operator $\mathcal{L}_\eta(\varepsilon)$. By min-max comparison with the Legendre operator, $\Lambda_{m,\ell+1}(\varepsilon) - \Lambda_{m,\ell}(\varepsilon) \ge 2(\ell+1) - 2c^2(\varepsilon_2) - 2|b|$ for all large $\ell$, while the finitely many remaining gaps are strictly positive on compact $I$ by simplicity (Theorem 1(2)). Setting $\rho_\ell := \frac{1}{2}\min(\Lambda_{m,\ell}-\Lambda_{m,\ell-1}, \Lambda_{m,\ell+1}-\Lambda_{m,\ell})$, we have $\rho_\ell \ge c_1(\ell + 1)$ and $\inf_{\varepsilon \in I, \ell \ge |m|} \rho_\ell > 0$. Choosing $\delta_0$ so small that $\sup \frac{\mu_e r^2\delta_0}{2\rho_\ell} \le \frac{1}{4}$, the rank-1 Riesz projections $P_\ell(z)$ on circles of radius $\rho_\ell$ satisfy $\|P_\ell(z) - P_\ell(\varepsilon)\| \le \frac{2\mu_e r^2\delta}{3\rho_\ell}$. Shrinking $\delta_0$ further so $\sum_\ell \|P_\ell(z) - P_\ell(\varepsilon)\|^2 \le \frac{1}{16}$, the Kato–Nagy intertwiner $W(z) := \sum_\ell P_\ell(z) P_\ell(\varepsilon)$ obeys $\|W(z) - I\| \le \frac{1}{4}$ and $W(z) P_\ell(\varepsilon) = P_\ell(z) W(z)$. Since $\mathcal{L}_\eta(z)$ is complex symmetric ($\mathcal{L}_\eta(z)^t = \mathcal{L}_\eta(z)$), normalizing $H_\ell(z) := c_\ell(z) W(z) H_\ell(\varepsilon)$ by $\int_{-1}^1 H_\ell(z;\eta)^2\,d\eta = 1$ (well-defined because $|\int (WH_\ell(\varepsilon))^2 - 1| \le \frac{1}{16} + \frac{1}{2} < 1$) yields a holomorphic uniform Riesz basis with $P_\ell(z)h = H_\ell(z)\int_{-1}^1 H_\ell(z;\eta') h(\eta')\,d\eta'$, $\sum_\ell P_\ell(z) = I$ strongly, and $\frac{1}{16}\sum_\ell |h_\ell|^2 \le \|h\|_{L^2(-1,1)}^2 \le 16\sum_\ell |h_\ell|^2$.
+**Step 1. Angular projection.** For $\delta>0$ let $u(z)=(\widetilde Q_m(r)-z)^{-1} f$. Theorem 1(4) gives a limit $u(\varepsilon+i0)$ in $L^2_{-1}$, in particular in $L^2$ on each compact interior $\xi$ interval with all $\eta\in(-1,1)$. For each fixed $\ell$, simplicity gives an analytic continuation of $H_\ell(z),\Lambda_\ell(z)$ near the given real energy, with $\int H_\ell(z)^2d\eta=1$. Define
+$$
+ u_\ell(z;\xi)=\int_{-1}^1 H_\ell(z;\eta)u(z;\xi,\eta)\,d\eta,\qquad
+ g_\ell(z;\xi)=\frac{\mu_e r^2}{2}\int_{-1}^1 H_\ell(z;\eta)(\xi^2-\eta^2)f(\xi,\eta)\,d\eta .
+$$
+Use the bilinear angular pairing for the complex symmetric differential expression. Integration by parts gives $(\mathcal R_\xi(z)+\Lambda_\ell(z))u_\ell=g_\ell$. The regular endpoint condition follows from the finite local form energy (in particular it excludes $\ln(\xi-1)$ for $m=0$). At infinity $\sqrt{\xi^2-1}\,u_\ell\in L^2(d\xi)$ since $\xi^2-1\le\xi^2-\eta^2$. We take the boundary limit for each fixed label before using the real orthonormal basis.
 
-- *Step 2 (Exact 1D Green's function and Whittaker–Volterra Jost limit).* Take $f \in C_c^\infty((1, R)\times(-1,1))$ ($R \ge 2$) and $u(z) := (\widetilde{Q}_m(r) - z)^{-1} f$. Put $u_\ell(z;\xi) := \int_{-1}^1 H_\ell(z;\eta) u(z;\xi,\eta)\,d\eta$ and $g_\ell(z;\xi) := \frac{\mu_e r^2}{2}\int_{-1}^1 H_\ell(z;\eta)(\xi^2-\eta^2) f(\xi,\eta)\,d\eta$. Then $(\mathcal{R}_\xi(z) + \Lambda_\ell(z)) u_\ell(z;\xi) = g_\ell(z;\xi)$, $u_\ell(z;\cdot) \in L^2((1,\infty), (\xi^2-1)d\xi)$, and $u_\ell$ satisfies the regular limit-point condition at $\xi = 1$ (for $m=0$, $\ln(\xi-1)$ is excluded by $u(z) \in H^1_{\mathrm{loc}}$). For $\delta > 0$, $\operatorname{Im} c(z) > 0$, and the Coulomb–Whittaker function $u_\ell^{C,+}(z;\xi) := e^{\pi\gamma(z)/2} W_{-i\gamma(z),\,\ell+1/2}(-2ic(z)\xi)$ (principal branch $\arg(-2ic(z)) \in (-\pi/2, 0]$) obeys $u_\ell^{C,+}(z;\xi) \sim e^{i(c(z)\xi - \gamma(z)\ln(2c(z)\xi))}$ and lies in $L^2(2,\infty)$. Writing $q_\ell(z;\xi) := \frac{c^2(z)-\Lambda_\ell(z)+a/\xi}{\xi^2-1} + \frac{1-m^2}{(\xi^2-1)^2} + \frac{\ell(\ell+1)}{\xi^2} = O(\xi^{-2})$, the Volterra equation for the outgoing solution $\chi_\ell^+(z;\xi)$ on $[\xi_0, \infty)$ is
-  $$\chi_\ell^+(z;\xi) = u_\ell^{C,+}(z;\xi) + \frac{1}{2ic(z)}\int_\xi^\infty \big(u_\ell^{C,+}(z;\xi)u_\ell^{C,-}(z;\xi') - u_\ell^{C,-}(z;\xi)u_\ell^{C,+}(z;\xi')\big) q_\ell(z;\xi')\chi_\ell^+(z;\xi')\,d\xi',$$
-  where $u_\ell^{C,-}(z;\xi) := e^{+\pi\gamma(z)/2} W_{i\gamma(z),\,\ell+1/2}(2ic(z)\xi)$ (principal branch $\arg(2ic(z)) \in [\pi/2, \pi)$, so $(e^{i\pi/2})^{i\gamma(z)} = e^{-\pi\gamma(z)/2}$ cancels $e^{+\pi\gamma(z)/2}$ and $u_\ell^{C,-}(z;\xi) \sim e^{-i\theta(z;\xi)}$ with $\theta(z;\xi) := c(z)\xi - \gamma(z)\ln(2c(z)\xi)$). After factoring out $e^{i\theta(z;\xi)}$ from $\chi_\ell^+(z;\xi)$, the non-trivial oscillatory factor in front of $q_\ell(z;\xi')$ is $e^{2i(\theta(z;\xi') - \theta(z;\xi))} = e^{2ic(z)(\xi'-\xi)}(\xi'/\xi)^{-2i\gamma(z)}$. Since $\operatorname{Im} c(z) \ge 0$ and $\gamma(z) = -\frac{a}{2c(z)}$ gives $\operatorname{Im}\gamma(z) = \frac{a\operatorname{Im} c(z)}{2|c(z)|^2} \ge 0$, we have
-  $$\partial_{\xi'}\operatorname{Im}\theta(z;\xi') = \operatorname{Im} c(z)\!\left(1 - \frac{a}{2|c(z)|^2 \xi'}\right) \ge 0 \qquad \forall \xi' \ge \xi_0 := \max\!\left(2,\, \frac{a}{2\min_{z \in I + i[0,\delta_0]} |c(z)|^2}\right),$$
-  so the **combined** product obeys $|e^{2ic(z)(\xi'-\xi)}(\xi'/\xi)^{-2i\gamma(z)}| = e^{-2\operatorname{Im}(\theta(z;\xi')-\theta(z;\xi))} \le 1$ for all $\xi' \ge \xi \ge \xi_0$ and all $z \in I + i[0,\delta_0]$. As $q_\ell \in L^1(\xi_0, \infty)$ uniformly on $I + i[0,\delta_0]$, enlarging $\xi_0$ if necessary gives uniform convergence of the Volterra series on $[\xi_0,\infty) \times (I + i[0,\delta_0])$, hence continuity down to $z = \varepsilon + i0$ on $(1, R] \times I$. Multiplying $(\xi^2-1)^{-1/2}\chi_\ell^+$ by the unit-modulus phase $e^{i(\sigma_{m,\ell}-\ell\pi/2)}$ (so the rescaled radial solution, still denoted $\chi_\ell^+$, obeys $\chi_\ell^+(\varepsilon;\xi) \sim \xi^{-1} e^{i\theta_\ell}$ with $\theta_\ell = c\xi - \gamma\ln(2c\xi) - \ell\pi/2 + \sigma_{m,\ell}$, matching the scaling of $\phi_\ell := \Xi_\ell$) gives $\operatorname{Im}\chi_\ell^+(\varepsilon;\xi) = C^{-1}\phi_\ell(\varepsilon;\xi)$ and Wronskian $-(\xi^2-1)(\phi_\ell\chi_\ell^{+\prime} - \phi_\ell'\chi_\ell^+) = c C > 0$, so the Green's function $g_\ell(\xi,\xi';z)$ converges uniformly on $[1,R]^2 \times I$ to $g_\ell(\xi,\xi';\varepsilon+i0) = \frac{\phi_\ell(\varepsilon;\xi_<)\chi_\ell^+(\varepsilon;\xi_>)}{cC}$ (complex symmetric!), with $\frac{1}{\pi}\operatorname{Im} g_\ell(\xi,\xi';\varepsilon+i0) = \frac{1}{\pi c C^2}\phi_\ell(\varepsilon;\xi)\phi_\ell(\varepsilon;\xi')$.
+**Step 2. Radial Green function.** For a homogeneous solution $X$, $v=\sqrt{\xi^2-1}\,X$ satisfies
+$$
+ v''+\left(c^2+\frac a\xi-\frac{\ell(\ell+1)}{\xi^2}+q_\ell\right)v=0,\qquad
+ q_\ell=\frac{c^2-\Lambda_\ell+a/\xi}{\xi^2-1}
+       +\frac{1-m^2}{(\xi^2-1)^2}+\frac{\ell(\ell+1)}{\xi^2}.
+$$
+Use $c=c(z)$ with $\operatorname{Re}c>0$, $\gamma=-a/(2c)$ and $\theta(z;\xi)=c\xi-\gamma\ln(2c\xi)$. For $q_\ell=0$ the solutions
+$$
+ v_\pm(\xi)=e^{\pi\gamma/2}W_{\mp i\gamma,\ell+1/2}(\mp 2ic\xi)
+   =e^{\pm i\theta(z;\xi)}(1+O(\xi^{-1}))
+$$
+use the principal branches ([DLMF §13.14](https://dlmf.nist.gov/13.14) and [§13.19](https://dlmf.nist.gov/13.19)). Their Wronskian $v_+'v_--v_-'v_+$ equals $2ic$. The outgoing solution of the full equation satisfies
+$$
+ v(\xi)=v_+(\xi)+\frac1{2ic}\int_\xi^\infty
+ [v_+(\xi)v_-(t)-v_-(\xi)v_+(t)]q_\ell(t)v(t)\,dt .
+$$
+For large $t$,
+$\partial_t\operatorname{Im}\theta(z;t)=\operatorname{Im}c\,(1-a/(2|c|^2t))\ge0$
+uniformly for small $\delta\ge0$. Thus after removing $e^{i\theta}$ the oscillatory factor $e^{2i(\theta(z;t)-\theta(z;\xi))}$ has modulus at most one for $t\ge\xi$ sufficiently large. The kernel is bounded by $C_\ell t^{-2}$ there. A convergent Volterra series, and differentiation with respect to its lower spatial argument, give continuous boundary data and relative corrections $O(\xi^{-1})$ to the leading waves and their first derivatives. Ordinary ODE propagation gives continuity on compact subintervals of $(1,\infty)$. For $\delta>0$ this is the square-integrable solution at infinity up to normalization.
 
-- *Step 3 (Uniform IMS tail bound and Stone's formula).* Choose $\zeta \in C_c^\infty([1, 2R); [0,1])$ with $\zeta \equiv 1$ on $[1, R]$. For $\ell$ sufficiently large that $\operatorname{Re}(\Lambda_\ell(z) - c^2(z)\xi^2 - a\xi) \ge \frac{1}{2}\Lambda_\ell(\varepsilon)$ on $[1, 2R]$, testing $(\mathcal{R}_\xi(z) + \Lambda_\ell(z))u_\ell = g_\ell$ against $\zeta^2\overline{u_\ell}$ and taking the real part (the boundary term at $\xi=1$ vanishes since $u(z) \in H^2_{\mathrm{loc}}$) yields
-  $$\int_1^{2R} (\xi^2-1)|(\zeta u_\ell)'|^2\,d\xi + \frac{1}{2}\Lambda_\ell(\varepsilon)\|\zeta u_\ell\|_{L^2(1,2R)}^2 \le \|g_\ell(z)\|_{L^2(1,R)}\|\zeta u_\ell\|_{L^2(1,2R)} + C_R \|u_\ell(z)\|_{L^2(R,2R)}^2,$$
-  so $\|u_\ell(z)\|_{L^2(1,R)}^2 \le \frac{4}{\Lambda_\ell(\varepsilon)^2}\|g_\ell(z)\|_{L^2(1,R)}^2 + \frac{4C_R}{\Lambda_\ell(\varepsilon)}\|u_\ell(z)\|_{L^2(R,2R)}^2$. Summing over $\ell > L$ and invoking the uniform Riesz basis bound together with the limiting absorption bound $\sup_{z\in I+i(0,\delta_0]} \|u(z)\|_{L^2_{-s}} \le C\|f\|_{L^2_s}$ (Theorem 1(4)) gives $\sum_{\ell>L}\|u_\ell(z)\|_{L^2(1,R)}^2 \le C'\Lambda_L(\varepsilon_1)^{-1}\|f\|_{L^2_s}^2 \to 0$ uniformly in $z \in I + i(0,\delta_0]$. Passing $\delta \to 0^+$ term-by-term on $\ell \le L$ and using $\frac{r}{4\mu_e} \cdot \frac{1}{\pi c C^2}\cdot (\frac{\mu_e r^2}{2})^2 = (\frac{r^3}{8})^2$, we obtain uniformly on $I$:
-  $$\lim_{\delta \to 0^+} \frac{1}{\pi}\operatorname{Im}\langle f, (\widetilde{Q}_m(r) - \varepsilon - i\delta)^{-1} f\rangle_{L^2_m} = \sum_{\ell \ge |m|} |\langle \psi_{m,\ell}(r,\varepsilon), f\rangle_{L^2_m}|^2.$$
-  Integrating over $I$ via Stone's formula (using $\sigma_p \cap [0,\infty) = \emptyset$) and letting $\varepsilon_1 \to 0^+, \varepsilon_2 \to \infty$ gives $\|P_{c,m}(r) f\|^2 = \sum_{\ell\ge |m|}\int_0^\infty |\langle\psi_{m,\ell}(r,\varepsilon), f\rangle|^2\,d\varepsilon$. Thus $U_{c,m}^{\mathrm{sph}}(r)$ extends to an isometry $P_{c,m}(r)L^2_m(r) \to \mathcal{K}_{c,m}$.
+At real energy the two conjugate waves are independent. Normalize the real regular solution $\phi_\ell=\Xi_{m,\ell}$ as in (a) and set $\chi_\ell^+=e^{i\delta_{m,\ell}}v/\sqrt{\xi^2-1}$. Their asymptotics give
+$$
+ \operatorname{Im}\chi_\ell^+=\phi_\ell/C,\qquad
+ -(\xi^2-1)(\phi_\ell\chi_\ell^{+\prime}-\phi_\ell'\chi_\ell^+)=c C.
+$$
+The first identity holds everywhere because the difference has zero coefficients in both waves. The regular solution with fixed leading Frobenius coefficient is continuous in $z$. The nonzero Wronskian therefore gives convergence of the radial Green kernel on compact interior rectangles to
+$$
+ G_\ell^+(\xi,\xi')=\frac{\phi_\ell(\xi_<)\chi_\ell^+(\xi_>)}{c C},\qquad
+ \frac1\pi\operatorname{Im}G_\ell^+(\xi,\xi')=\frac{\phi_\ell(\xi)\phi_\ell(\xi')}{\pi c C^2}.
+$$
 
-- *Step 4 (Surjectivity / unitarity).* For any $h \in C_c^\infty((0,\infty))$ and $\ell_0 \ge |m|$, set $\psi_h := \int_0^\infty h(\varepsilon)\psi_{m,\ell_0}(r,\varepsilon)\,d\varepsilon$. Integrating by parts twice in $\varepsilon$ (using $\partial_\varepsilon \theta_{\ell_0} = \frac{\mu_e r^2}{4c}\xi + O(\ln\xi)$) yields $|\psi_h| = O(\xi^{-3})$, so $\psi_h \in L^2_m(r)$, $\psi_h = U_{c,m}^{\mathrm{sph}}(r)^*(h \otimes e_{\ell_0})$, and $\psi_h \perp P_{b,m}(r)L^2_m(r)$ by Green's identity. For any $h_1, h_2 \in C_c^\infty((0,\infty))$ and $\ell_1, \ell_2 \ge |m|$, exact Green's identity on $[1, R]\times(-1,1)$ gives
-  $$\int_1^R \int_{-1}^1 \frac{r^3}{8}(\xi^2-\eta^2)\psi_{m,\ell_1}(\varepsilon_1)\psi_{m,\ell_2}(\varepsilon_2)\,d\eta\,d\xi = \frac{r}{4\mu_e}\frac{\big[(\xi^2-1)(\Xi_1'\Xi_2 - \Xi_1\Xi_2')\big]_{\xi=R}}{\varepsilon_2 - \varepsilon_1}\int_{-1}^1 H_{m,\ell_1}(\varepsilon_1) H_{m,\ell_2}(\varepsilon_2)\,d\eta.$$
-  (Note $\Xi_1'\Xi_2 - \Xi_1\Xi_2' \sim -\frac{c C^2}{R^2}\sin((c_1 - c_2)R + \cdots)$ and $\frac{\sin((c_1-c_2)R)}{\varepsilon_2-\varepsilon_1} = -\frac{c_1-c_2}{\varepsilon_1-\varepsilon_2}\pi\frac{\sin((c_1-c_2)R)}{\pi(c_1-c_2)} \to -\pi\delta(\varepsilon_1-\varepsilon_2)$ since $\frac{dc}{d\varepsilon} = \frac{\mu_e r^2}{4c}$ cancels $\delta(c_1-c_2) = \frac{d\varepsilon}{dc}\delta(\varepsilon_1-\varepsilon_2)$.) Using $\frac{r}{4\mu_e}\cdot c C^2 \cdot \pi = 1$, Dirichlet's limit and Riemann–Lebesgue give $\langle \psi_{h_1,\ell_1}, \psi_{h_2,\ell_2}\rangle_{L^2_m} = \delta_{\ell_1\ell_2}\langle h_1, h_2\rangle_{L^2(0,\infty)}$ as $R \to \infty$ (the $O(R^{-1})$ remainder vanishes uniformly since $\Xi_1'\Xi_2 - \Xi_1\Xi_2' = 0$ at $\varepsilon_1 = \varepsilon_2$, and for $\ell_1 \neq \ell_2$, $\int_{-1}^1 H_1 H_2\,d\eta$ vanishes at $\varepsilon_1 = \varepsilon_2$, canceling the denominator). Thus $U_{c,m}^{\mathrm{sph}}(r)^*$ is also an isometry on a dense subspace of $\mathcal{K}_{c,m}$, so $U_{c,m}^{\mathrm{sph}}(r)$ is unitary. $\square$
+**Step 3. Spectral density.** At the real boundary value Step 1 yields $u_\ell(\varepsilon+i0)=G_\ell^+ g_\ell(\varepsilon)$ on the $\xi$ support of $f$. Expand the pairing there using the orthonormal angular basis at $\varepsilon$,
+$$
+ \langle f,u(\varepsilon+i0)\rangle_{L^2_m}
+ =\frac r{4\mu_e}\sum_\ell\langle g_\ell(\varepsilon),u_\ell(\varepsilon+i0)\rangle_{L^2(d\xi)} .
+$$
+This sum is absolutely convergent by Cauchy–Schwarz on that compact interval and angular Parseval for both factors. No interchange of an infinite complex-energy mode expansion with the boundary limit is needed. The kernel is symmetric, and
+$\frac{r}{4\mu_e}(\pi c C^2)^{-1}(\frac{\mu_e r^2}{2})^2=(\frac{r^3}{8})^2$.
+Consequently
+$$
+ \frac1\pi\operatorname{Im}\langle f,u(\varepsilon+i0)\rangle_{L^2_m}
+  =\sum_{\ell\ge |m|}|\langle\psi_{m,\ell}(r,\varepsilon),f\rangle_{L^2_m}|^2 .
+$$
+Stone's formula on $I$ and exhaustion of positive energies give the isometry on the continuous subspace, extended by zero on the bound subspace. Theorem 1 excludes any atom at zero.
 
-**(b) Globally single-valued, $SO(3)$-covariant wave-matrix basis.** *Let $R^C_{\varepsilon,\ell}(\rho) := \sqrt{\frac{2\mu_e}{\pi k}}\frac{F_\ell(\gamma, k\rho)}{\rho}$ be the real radial Coulomb eigenfunction of the $x$-independent united-atom operator $Q_0 = -\frac{1}{2\mu_e}\Delta_w - \frac{Z}{|w|}$ (with $\sigma_\ell^C(\varepsilon) := \arg\Gamma(\ell+1+i\gamma)$ and $\delta_\ell^C(\varepsilon) := \sigma_\ell^C(\varepsilon) - \frac{\ell\pi}{2}$), and define the $x$-independent incoming and outgoing Coulomb spectral transforms $F_0^{\mathrm{in}}, F_0^{\mathrm{out}} : P_c(Q_0) L^2(\mathbb{R}^3_w) \xrightarrow{\sim} \mathcal{K}_c := L^2((0,\infty), d\varepsilon; L^2(\mathbb{S}^2))$ by*
-$$\big(F_0^{\mathrm{in}}(\varepsilon)^* Y_{\ell m}\big)(w) := -i e^{+i\delta_\ell^C(\varepsilon)} R^C_{\varepsilon,\ell}(|w|) Y_{\ell m}(\hat{w}), \qquad \big(F_0^{\mathrm{out}}(\varepsilon)^* Y_{\ell m}\big)(w) := -i e^{-i\delta_\ell^C(\varepsilon)} R^C_{\varepsilon,\ell}(|w|) Y_{\ell m}(\hat{w}),$$
-*so that $F_0^{\mathrm{in}}(\varepsilon)^* = F_0^{\mathrm{out}}(\varepsilon)^* S_0(\varepsilon)$ with $S_0(\varepsilon) Y_{\ell m} = e^{2i\delta_\ell^C(\varepsilon)} Y_{\ell m}$. For every $x \in \mathbb{R}^3 \setminus \{0\}$:*
-1. *The ordinary (unmodified) Møller wave operators*
-   $$\Omega^\pm(x) := \operatorname*{s\text{-}lim}_{t\to\pm\infty} e^{it\widetilde{Q}_{\mathrm{cc}}(x)} e^{-it Q_0} P_c(Q_0) : P_c(Q_0) L^2(\mathbb{R}^3_w) \xrightarrow{\;\sim\;} P_c(\widetilde{Q}_{\mathrm{cc}}(x)) L^2(\mathbb{R}^3_w)$$
-   *exist and are unitary (asymptotically complete), intertwine $\widetilde{Q}_{\mathrm{cc}}(x)\Omega^\pm(x) = \Omega^\pm(x) Q_0$, and are $SO(3)$-covariant: $\Omega^\pm(\mathcal{R}x) = D_{\mathcal{R}} \Omega^\pm(x) D_{\mathcal{R}}^{-1}$ for all $\mathcal{R} \in SO(3)$.*
-2. *The continuum spectral transforms $U_c^-(x) := F_0^{\mathrm{in}} \Omega^-(x)^*$ and $U_c^+(x) := F_0^{\mathrm{out}} \Omega^+(x)^*$ from $P_c(\widetilde{Q}_{\mathrm{cc}}(x)) L^2(\mathbb{R}^3_w)$ onto $\mathcal{K}_c$ are globally defined, single-valued, unitary, and satisfy $(U_c^\pm(x)\phi)(\varepsilon) = \Gamma^\pm_x(\varepsilon)\phi$ for $\phi \in L^2_s(\mathbb{R}^3_w)$ ($s > 1/2$, $\varepsilon > 0$), where the channel wave matrices $\Gamma^\pm_x(\varepsilon)^* \in \mathcal{L}(L^2(\mathbb{S}^2), L^2_{-s}(\mathbb{R}^3_w))$ obey the Sommerfeld asymptotics (with $\theta := k|w| - \gamma\ln(2k|w|)$)*
-   $$\big(\Gamma^-_x(\varepsilon)^* g\big)(w) \equiv \sqrt{\frac{\mu_e}{2\pi k}}\,\frac{1}{|w|}\Big[e^{-i\theta} g(\hat{w}) - e^{+i\theta}\big(S_x(\varepsilon) g\big)(\hat{w})\Big] \pmod{\mathcal{B}_0^*},$$
-   *where the long-range Coulomb phase $\theta$ is **independent of $x$**, and $S_x(\varepsilon) := \Gamma^+_x(\varepsilon)\Gamma^-_x(\varepsilon)^* = F_0^{\mathrm{out}}(\varepsilon)\Omega^+(x)^*\Omega^-(x) F_0^{\mathrm{in}}(\varepsilon)^* \in \mathcal{U}(L^2(\mathbb{S}^2))$ is the full two-center scattering matrix (reducing to $S_0(\varepsilon)$ when $W_{\mathrm{sr}} = 0$, and obeying $\Gamma^-_x(\varepsilon)^* = \Gamma^+_x(\varepsilon)^* S_x(\varepsilon)$).*
-3. *(Exact relation to the prolate spheroidal basis.)* *At $x = r\hat{e}_3$, in each azimuthal sector $m \in \mathbb{Z}$, $U_{c,m}^\pm(r) = M_m^\pm(r) U_{c,m}^{\mathrm{sph}}(r)$ where $M_m^\pm(r)$ acts fiberwise in $\varepsilon$ by multiplying the $\ell$-th component by $+i e^{\pm i\delta_{m,\ell}(r,\varepsilon)}$ and mapping $e_\ell \mapsto H_{m,\ell-|m|}(r,\varepsilon;\cos\theta)\frac{e^{im\phi}}{\sqrt{2\pi}}$ (equivalently, $\Gamma_x^\pm(\varepsilon)^*(H_{m,\ell-|m|}\frac{e^{im\phi}}{\sqrt{2\pi}}) = -i e^{\mp i\delta_{m,\ell}(r,\varepsilon)}\psi_{m,\ell}(r,\varepsilon)$ and $S_x(\varepsilon)(H_{m,\ell-|m|}\frac{e^{im\phi}}{\sqrt{2\pi}}) = e^{2i\delta_{m,\ell}(r,\varepsilon)} H_{m,\ell-|m|}\frac{e^{im\phi}}{\sqrt{2\pi}}$).*
+**Step 4. Range.** The interval identity of Step 3 and polarization give $U^*\mathbf1_I U=\mathbf1_I(\widetilde Q_m)$ for $U=U_{c,m}^{\mathrm{sph}}$. Taking the norm squared of $\mathbf1_I Uf-U\mathbf1_I(\widetilde Q_m)f$ shows it vanishes. The closed range therefore reduces every energy multiplier, so its projection is fiberwise. To see that every fiber direction is obtained a.e., use the bound
+  $$
+  \|(Uf)(\varepsilon)\|_{\ell^2}^2
+  \le C_I\|\langle w\rangle f\|^2,
+  $$
+  from Step 3 and Theorem 1(4), first on test functions. A countable dense family in this weighted space gives one full-measure set where the bounded evaluation maps have image in the range fibers. At such an energy take $f(\xi,\eta)=\alpha(\xi)H_{m,\ell-|m|}(r,\varepsilon;\eta)/(\xi^2-\eta^2)$ with $\alpha\in C_c^\infty(1,\infty)$. Compactly supported approximation in the weighted space justifies the coefficient formula. Angular orthogonality gives only the $\ell$ component, which is nonzero for a suitable $\alpha$ since $\Xi_{m,\ell}$ is nontrivial. The fibers thus contain every basis vector. Exhausting $(0,\infty)$ proves surjectivity. $\square$
 
-*Proof of (b).* By Theorem 1(4), for every $g \in C_c^\infty((0,\infty))$ and any $s > 1/2$, the spectral densities $S_0^d(\lambda)$ and $S_x^d(\lambda)$ satisfy $\sup_{\lambda \in \operatorname{supp} g} \|\langle w\rangle^{-s} S_\bullet^d(\lambda)\langle w\rangle^{-s}\| < \infty$, so $\langle w\rangle^{-s} g(Q_0)$ is $Q_0$-smooth and $\langle w\rangle^{-s} g(\widetilde{Q}_{\mathrm{cc}}(x))$ is $\widetilde{Q}_{\mathrm{cc}}(x)$-smooth. Factor $W_{\mathrm{sr}}(x; w) = \langle w\rangle^{-3/2} h_x(w) \langle w\rangle^{-3/2}$ and $h_x = |h_x|^{1/2} \operatorname{sgn}(h_x)|h_x|^{1/2}$. Split $|h_x|^{1/2} = f_{\mathrm{loc}} + f_{\mathrm{ext}}$ with $f_{\mathrm{ext}} \in L^\infty(\mathbb{R}^3)$ and $f_{\mathrm{loc}} \in L^3(\mathbb{R}^3)$ compactly supported in $B = \{|w| < 2|x|\}$. For any weak solution $u$ of $(H_1 - \lambda)u = 0$ ($\lambda \in \operatorname{supp} g$, $H_1 = Q_0$ or $\widetilde{Q}_{\mathrm{cc}}(x)$), the Caccioppoli inequality (via Hardy's inequality with coefficient $\frac{1}{8\mu_e}$) gives $\|\tilde{\chi}_B \nabla_w u\|_{L^2}^2 \le C(\lambda + 1)\|\hat{\chi}_B u\|_{L^2}^2$, and Sobolev + Hölder give $\|f_{\mathrm{loc}} \tilde{\chi}_B u\|_{L^2} \le C \|f_{\mathrm{loc}}\|_{L^3}\|\nabla_w(\tilde{\chi}_B u)\|_{L^2}$. Hence $A_x := |h_x|^{1/2}\langle w\rangle^{-3/2}$ satisfies $\sup_{\lambda\in\operatorname{supp} g} \|A_x S_\bullet^d(\lambda) A_x^*\| < \infty$, so $A_x g(Q_0)$ is $Q_0$-smooth and $A_x g(\widetilde{Q}_{\mathrm{cc}}(x))$ is $\widetilde{Q}_{\mathrm{cc}}(x)$-smooth. By the fundamental theorem of calculus and Cauchy–Schwarz,
-$$\int_{t_1}^{t_2} \big|\langle f, e^{it\widetilde{Q}} g(\widetilde{Q}) W_{\mathrm{sr}} g(Q_0) e^{-itQ_0} h\rangle\big|\,dt \le \|A_x g(\widetilde{Q}) e^{-it\widetilde{Q}} f\|_{L^2(t_1,t_2)} \|A_x g(Q_0) e^{-itQ_0} h\|_{L^2(t_1,t_2)} \xrightarrow{t_1,t_2\to\pm\infty} 0,$$
-so $\operatorname{s-lim}_{t\to\pm\infty} e^{it\widetilde{Q}} g(\widetilde{Q}) g(Q_0) e^{-itQ_0} h$ exists. Because $W_{\mathrm{sr}}(Q_0 + i)^{-1}$ is compact, Helffer–Sjöstrand implies $g(\widetilde{Q}) - g(Q_0)$ is compact, and since $e^{-itQ_0} P_c(Q_0) h \xrightarrow{w} 0$, $\|(g(\widetilde{Q}) - g(Q_0)) e^{-itQ_0} P_c(Q_0) h\| \to 0$. Hence $\Omega^\pm(x) g(Q_0)^2 h$ exists for all $g \in C_c^\infty((0,\infty))$ and $h \in L^2$. Density of $\bigcup_g \operatorname{Ran} g(Q_0)^2$ in $P_c(Q_0)L^2$ gives existence of $\Omega^\pm(x)$; swapping $Q_0 \leftrightarrow \widetilde{Q}_{\mathrm{cc}}(x)$ (using $\sigma_p(\widetilde{Q}_{\mathrm{cc}}(x)) \cap [0,\infty) = \emptyset$ and $\sigma_{sc} = \emptyset$) gives $\Omega^\pm(Q_0, \widetilde{Q}_{\mathrm{cc}}(x)) = \Omega^\pm(x)^*$, proving unitarity. $SO(3)$-covariance follows from $D_{\mathcal{R}} Q_0 D_{\mathcal{R}}^{-1} = Q_0$ and $D_{\mathcal{R}}\widetilde{Q}_{\mathrm{cc}}(x) D_{\mathcal{R}}^{-1} = \widetilde{Q}_{\mathrm{cc}}(\mathcal{R}x)$. Part (2) follows directly from [arXiv:2111.13077](https://arxiv.org/abs/2111.13077) Theorem 1.2 (`thm:chann-wave-matrD`), Theorem 10.1 (`thm:chann-wave-matr`), Theorem 10.4 (`thm:mainTHM`), and Theorem 10.8 (`Cor:besov-space-setting`) (in the one-body case with no intermediate thresholds and continuous spectral density, every $\varepsilon > 0$ is a stationary scattering energy), together with the identity
-$$-i e^{i\delta_\ell^C}\sin\big(\theta + \delta_\ell^C\big) = \tfrac{1}{2}\big[e^{-i\theta} - e^{2i\delta_\ell^C} e^{+i\theta}\big]$$
-and the fact that $W_{\mathrm{sr}}(x;w) = O(|w|^{-3})$ preserves the $x$-independent point-Coulomb eikonal phase $\theta = k|w| - \gamma\ln(2k|w|)$ of $Q_0$. Part (3) follows by applying the exact same identity to $\psi_{m,\ell}(r,\varepsilon)$: since $-i e^{i\delta_{m,\ell}}\psi_{m,\ell} \sim \sqrt{\frac{\mu_e}{2\pi k}}\rho^{-1}[e^{-i\theta} - e^{2i\delta_{m,\ell}} e^{+i\theta}] H_{m,\ell-|m|}\frac{e^{im\phi}}{\sqrt{2\pi}}$, uniqueness of the Sommerfeld representation (Theorem 10.8 `Cor:besov-space-setting` of [arXiv:2111.13077](https://arxiv.org/abs/2111.13077)) identifies $\Gamma_x^-(\varepsilon)^*(H_{m,\ell-|m|}\frac{e^{im\phi}}{\sqrt{2\pi}}) = -i e^{i\delta_{m,\ell}}\psi_{m,\ell}$, $S_x(\varepsilon)(H_{m,\ell-|m|}\frac{e^{im\phi}}{\sqrt{2\pi}}) = e^{2i\delta_{m,\ell}} H_{m,\ell-|m|}\frac{e^{im\phi}}{\sqrt{2\pi}}$, and $\Gamma_x^+(\varepsilon)^*(H_{m,\ell-|m|}\frac{e^{im\phi}}{\sqrt{2\pi}}) = -i e^{-i\delta_{m,\ell}}\psi_{m,\ell}$; taking adjoints yields $U_{c,m}^\pm(r) = M_m^\pm(r) U_{c,m}^{\mathrm{sph}}(r)$ with phase factor $+i e^{\pm i\delta_{m,\ell}(r,\varepsilon)}$. (Note that $F_0^{\mathrm{in}}, F_0^{\mathrm{out}}$ are $x$-independent, so using them in place of the real standing-wave Coulomb transform leaves all $x$-derivatives and coupling operators $\mathcal{A}_j^\pm(x)$ unchanged.) $\square$
+**(b) Rotation-covariant wave-matrix basis.** Let
+$$
+ R^C_{\varepsilon,\ell}(\rho)=\sqrt{\frac{2\mu_e}{\pi k}}\,\frac{F_\ell(\gamma,k\rho)}{\rho},
+ \qquad \delta^C_\ell=\arg\Gamma(\ell+1+i\gamma)-\ell\pi/2
+$$
+be the radial wave and phase for the united-atom operator $Q_0$. Define the fixed transforms $F_0^{\mathrm{in}},F_0^{\mathrm{out}}$ from $P_c(Q_0)L^2_w$ onto $\mathcal K_c=L^2((0,\infty),d\varepsilon;L^2(\mathbb S^2))$ by
+$$
+\begin{aligned}
+ F_0^{\mathrm{in}}(\varepsilon)^*Y_{\ell m}&=-i e^{+i\delta^C_\ell}R^C_{\varepsilon,\ell}(|w|)Y_{\ell m}(\hat w),\\
+ F_0^{\mathrm{out}}(\varepsilon)^*Y_{\ell m}&=-i e^{-i\delta^C_\ell}R^C_{\varepsilon,\ell}(|w|)Y_{\ell m}(\hat w).
+\end{aligned}
+$$
+Thus $F_0^{\mathrm{in}*}=F_0^{\mathrm{out}*}S_0$ with $S_0(\varepsilon)Y_{\ell m}=e^{2i\delta_\ell^C}Y_{\ell m}$.
 
-*(Exact numerical verification of the continuum phase shift $\sigma_{m,\ell}$ and asymptotic series in `verify_h2plus_born_huang.py`: for $\mathrm{H}_2^+$ at $R = 2.0, \varepsilon = 0.5$, $\sigma_{0,0}$ converges to $-1.24134369551$ and $\sigma_{0,2}$ to $4.59445788123$ across $\xi_{\max} = 30, 50, 80, 120$.)*
+1. At $x\ne0$ the wave operators
+   $$
+   \Omega^\pm(x)=\operatorname*{s-lim}_{t\to\pm\infty}
+       e^{it\widetilde Q_{\mathrm{cc}}(x)}e^{-itQ_0}P_c(Q_0)
+   $$
+   exist, map $P_c(Q_0)L^2_w$ unitarily onto $P_c(\widetilde Q_{\mathrm{cc}}(x))L^2_w$ and intertwine the two electronic operators. For every $R\in SO(3)$ they obey $\Omega^\pm(Rx)=D(R)\Omega^\pm(x)D(R)^{-1}$.
 
----
+2. The unitary continuum transforms $U_c^-(x)=F_0^{\mathrm{in}}\Omega^-(x)^*$ and $U_c^+(x)=F_0^{\mathrm{out}}\Omega^+(x)^*$ are single-valued and covariant. Write $\Gamma_x^\pm(\varepsilon)f=(U_c^\pm(x)f)(\varepsilon)$ for their wave matrices on weighted data. $S_x=U_c^+(x)U_c^-(x)^*$ is a decomposable unitary with $\Gamma_x^-=S_x^*\Gamma_x^+$ almost everywhere. All fixed-energy identities below can be used in this a.e. sense. We use the convention
+   $$
+   \sqrt{\frac{\mu_e}{2\pi k}}\,\rho^{-1}
+   \big[e^{-i\theta}g(\hat w)-e^{i\theta}(S_x(\varepsilon)g)(\hat w)\big],
+   \qquad \rho=|w|,\quad \theta=k\rho-\gamma\ln(2k\rho)
+   $$
+   for the leading waves of $\Gamma_x^-(\varepsilon)^*g$, first on finite separated modes and then for energy packets as below.
 
-## 4. Global Geometry: Wu–Yang Monopole Bundle (3D) and Exact $(J, M_J)$ Radial Decomposition
+3. **Change of frame at $x=r\hat e_3$.** Set $d=(Z_1-Z_2)r/(2Z)$ and $Y^{r,\varepsilon}_{m\ell}(\omega)=H_{m,\ell-|m|}(r,\varepsilon;\omega_3)e^{im\phi}/\sqrt{2\pi}$. Then
+   $$
+   U_{c,m}^\pm=M_m^\pm U_{c,m}^{\mathrm{sph}},\qquad
+   M_m^\pm e_\ell=i e^{\pm i\delta_{m,\ell}}e^{\mp ikd\omega_3}Y^{r,\varepsilon}_{m\ell},
+   \qquad S_{x,m}=M_m^+(M_m^-)^* .
+   $$
+   Both $M_m^\pm$ act at fixed energy. The opposite translation phases occur because the prolate coordinates use the midpoint and the Coulomb reference uses the center of charge. For each finite set of labels the columns are $C^2$ in $r$ with values in $H^2(\mathbb S^2)$, with bounds on compact positive $r$ and energy intervals.
 
-Let $x = r\omega_x \in \mathbb{R}^3 \setminus \{0\}$ with spherical angles $(\theta_x, \phi_x)$. By rotational covariance, $\widetilde{Q}_{\mathrm{cc}}(r\omega_x) = D(\mathcal{R})\widetilde{Q}_{\mathrm{cc}}(r\hat{e}_3)D(\mathcal{R})^{-1}$ for any $\mathcal{R} \in SO(3)$ taking $\hat{e}_3$ to $\omega_x$, where $(D(\mathcal{R})\phi)(w) = \phi(\mathcal{R}^{-1} w)$.
+*Proof of (b).* The radial normalization for $Q_0$ follows by the same Green function and Stone argument as in (a) on each spherical harmonic. For the reduced radial equation in $d\rho$ the sine amplitude is $\sqrt{2\mu_e/(\pi k)}$ by the Wronskian with the outgoing solution, with phases as in [DLMF §33.2](https://dlmf.nist.gov/33.2), [§33.10](https://dlmf.nist.gov/33.10) and [§33.11](https://dlmf.nist.gov/33.11).
 
-### 4.1. Exact 3D Born–Huang representation and Wu–Yang monopole bundle for $m \neq 0$
+**Comparison of packets.** Work first on an energy interval $I\Subset(0,\infty)$ and a finite set of separated modes. At infinity
+$$
+ \tfrac r2\xi=\rho-d\hat w_3+O(\rho^{-1}),\qquad
+ \eta=\hat w_3+O(\rho^{-1}).
+$$
+The corresponding angular directions differ by $O(\rho^{-1})$ on the sphere. Resolving the sine of (a) into exponentials thus gives the incoming and outgoing profiles $M^-h$ and $M^+h$ of a standing-wave packet $h$ (the outgoing profile has a minus sign in the convention above). The error per mode is $O(\rho^{-2})$, uniform on $I$, by the Jost estimates and smooth angular functions. This exterior error defines a Hilbert–Schmidt map from $L^2(I)$ to $L^2_w$ for each mode. Applied to $e^{-it\varepsilon}h$ it tends to zero in norm by weak convergence. So does the interior contribution by local compactness of the energy projection (§2.2 and Rellich compactness). The same reasoning applies to the spherical Coulomb waves.
 
-On the **continuum** subspace, $U_c^\pm(x) = F_0 \Omega^\pm(x)^* : P_c(\widetilde{Q}_{\mathrm{cc}}(x)) L^2(\mathbb{R}^3_w) \xrightarrow{\sim} \mathcal{K}_c$ is globally single-valued on $\mathbb{R}^3 \setminus \{0\}$.
+On $\rho>R$ sufficiently large the leading packet operators, after removing $1/\rho$, are
+$$
+ P_{\pm,t}a=\int_I e^{-it\varepsilon\pm i\theta}
+ \sqrt{\frac{\mu_e}{2\pi k}}\,a(\varepsilon,\omega)\,d\varepsilon .
+$$
+They are uniformly bounded from $L^2(I\times\mathbb S^2)$ to $L^2(d\rho\,d\omega)$. Insert a smooth positive-energy cutoff equal to one on $I$ and use $PP^*$ in $k$. The phase difference is $k(\rho-\rho')-\gamma(k)\ln(\rho/\rho')$ up to sign. Since $|\ln(\rho/\rho')|\le |\rho-\rho'|/R$, two integrations by parts give a kernel bounded by $C(1+|\rho-\rho'|)^{-2}$. Also $P_{+,t}\to0$ strongly as $t\to-\infty$ and $P_{-,t}\to0$ as $t\to+\infty$. For smooth compactly supported energy data the nonstationary phase derivative in $k$ has magnitude $\gtrsim \rho+|t|$ in these limits, so integration by parts gives the assertion, then density suffices.
 
-On the **bound** subspace, for $m \neq 0$ no globally smooth single-valued eigenfunction $x \mapsto \psi_{m, n_\xi, n_\eta}(x;\cdot)$ exists on $\mathbb{R}^3 \setminus \{0\}$ (hairy ball obstruction). We trivialize it explicitly on the two-patch Wu–Yang atlas $O_+ := \mathbb{S}^2 \setminus \{-\hat{e}_3\}$, $O_- := \mathbb{S}^2 \setminus \{+\hat{e}_3\}$ via the smooth sections $\mathcal{R}_+(\phi_x, \theta_x) := R_z(\phi_x) R_y(\theta_x) R_z(-\phi_x)$ and $\mathcal{R}_-(\phi_x, \theta_x) := R_z(\phi_x) R_y(\theta_x) R_z(\phi_x)$ (verified symbolically and numerically in `verify_algebra.py`):
-- $\mathcal{R}_\pm \hat{e}_3 = \omega_x$, $\mathcal{R}_+(\phi_x, 0) = I$, $\mathcal{R}_-(\phi_x, \pi) = R_y(\pi)$ (independent of $\phi_x$), and $\mathcal{R}_+^{-1}\mathcal{R}_- = R_z(2\phi_x)$ on $O_+ \cap O_-$.
-- Setting $\psi_{m,\nu}^\pm(r\omega_x; w) := \psi_{m,\nu}(r; \mathcal{R}_\pm(\omega_x)^{-1} w)$ gives $\psi_{m,\nu}^-(x; w) = e^{-2im\phi_x}\psi_{m,\nu}^+(x; w)$, so the bound-state amplitudes $\Phi_{b,m,\nu}^\pm(x) := \langle \psi_{m,\nu}^\pm(x), \Psi_{\mathrm{cc}}(x)\rangle_w$ transform as
-  $$\Phi_{b,m,\nu}^-(x) = e^{+2im\phi_x} \Phi_{b,m,\nu}^+(x) \qquad \text{on } \mathbb{R}_+ \times (O_+ \cap O_-),$$
-  defining sections of the complex line bundle $\mathcal{L}_m \to \mathbb{R}^3 \setminus \{0\}$ of first Chern number $c_1(\mathcal{L}_m) = 2m$ (trivial for $\sigma$ states $m = 0$, nontrivial for $\pi, \delta, \dots$ states $|m| \ge 1$).
-- Its exact diagonal Berry connection is the Dirac monopole potential $A_{m,\nu}^\pm(x) = \langle \psi_{m,\nu}^\pm, -i\nabla_x \psi_{m,\nu}^\pm\rangle_w = \frac{m(\pm 1 - \cos\theta_x)}{r\sin\theta_x}\hat{e}_\phi$, with curvature $\nabla_x \times A_{m,\nu} = m x / |x|^3$ (checked via $(\mathcal{R}_\pm^{-1}\partial_{\phi_x}\mathcal{R}_\pm)_{1,0} = \mp 1 - \cos\theta_x$ and parity $\phi' \mapsto -\phi'$ killing the $\theta_x$-component for real $f_{m,\nu}$).
+Consequently the packet comparisons extend by isometry and the uniform bounds to arbitrary $L^2$ data on $I$. For $t\to-\infty$, the evolutions of $U_c^{\mathrm{sph}*}h$ under $\widetilde Q_{\mathrm{cc}}(x)$ and $F_0^{\mathrm{in}*}M^- h$ under $Q_0$ differ by $o(1)$ in $L^2_w$, since their incoming profiles agree. For $t\to+\infty$ use $F_0^{\mathrm{out}*}M^+ h$ instead. The column formulas are unitary since the angular functions are orthonormal and complete and the multipliers have modulus one. Exhausting positive energies gives the two wave operators onto $P_c(\widetilde Q_{\mathrm{cc}}(x))L^2_w$, intertwining and the change of frame. Rotation covariance follows from the defining limits and rotation invariance of $Q_0$.
 
-### 4.2. Globally smooth, monopole-free total angular momentum $(J, M_J)$ radial representation
-
-To eliminate the angular bundle entirely, define the unitary Wigner map (with $u = r f$ from $L^2((0,\infty), r^2 dr)$ to $L^2((0,\infty), dr)$):
-$$(\mathcal{W}^{-1} f)(r\omega_x, w) = \frac{1}{r}\sum_{J=0}^\infty \sum_{M_J=-J}^J \sum_{m=-J}^J \sqrt{\frac{2J+1}{4\pi}} D^J_{M_J, m}(\phi_x, \theta_x, 0)^* \, \frac{e^{im\phi'}}{\sqrt{2\pi}} \, f^{J,M_J}_m(r; \xi', \eta'),$$
-where $(\xi', \eta', \phi')$ are prolate spheroidal coordinates of $\tilde{y}' = \mathcal{R}(\phi_x,\theta_x,0)^{-1} w - \frac{Z_1-Z_2}{2Z} r\hat{e}_3$. Since the spin-weighted spherical harmonics ${}_{-m}Y_{J,M_J}(\theta_x,\phi_x) = (-1)^m \sqrt{\frac{2J+1}{4\pi}} D^J_{M_J,m}(\phi_x,\theta_x,0)^*$ ($J \ge |m|, |M_J| \le J$) form a complete orthonormal basis for each $m$, $\mathcal{W}$ is unitary and reduces $H_{\mathrm{cc}}$ into independent $(J, M_J)$ sectors on the **fixed, $r$-independent** Hilbert space
-$$\mathcal{H}^J_{\mathrm{amp}} := \bigoplus_{m=-J}^J L^2\!\left((0,\infty), dr;\; \mathcal{K}_{b,m} \oplus \mathcal{K}_{c,m}\right), \qquad \mathcal{K}_{b,m} := \ell^2(\mathbb{Z}_{\ge 0}^2), \quad \mathcal{K}_{c,m} := L^2((0,\infty), d\varepsilon; \ell^2(\{\ell \ge |m|\})),$$
-via $\mathcal{U}^J := \big(\bigoplus_{m=-J}^J U_m(r)\big) \circ \mathcal{W}$, where $U_m(r) = U_{b,m}(r) \oplus U_{c,m}^{\mathrm{sph}}(r)$ (or $U_{c,m}^\pm(r)$). The exact angular kinetic operator in sector $(J, M_J)$ is (verified for all $J, \ell' \in \{0,1,2,3\}$ in `verify_algebra.py`):
-$$\mathcal{W}\mathbf{L}_x^2\mathcal{W}^{-1} = J(J+1) - 2m^2 + \mathbf{L}_{w'}^2 - \big(C_+(J,m) L_+' + C_-(J,m) L_-'\big), \qquad C_\pm(J,m) := \sqrt{J(J+1) - m(m\pm 1)},$$
-where $L_\pm'$ acts on the body-fixed electronic coordinate $w'$ and raises/lowers $m \mapsto m \pm 1$ simultaneously on the Wigner factor and on $e^{im\phi'}$.
-
-**Domain warning at $r = 0$:** Splitting $\mathbf{L}_x^2 / (2\mu r^2)$ into the diagonal term $[J(J+1) - 2m^2 + \mathbf{L}_{w'}^2]/(2\mu r^2)$ and the Coriolis term $-(C_+ L_+' + C_- L_-')/(2\mu r^2)$ is **only valid on $r > 0$** (e.g. on $C_c^\infty((0,\infty)_r)$). For a smooth function $\Psi(x,w) = \chi(x)\phi(w) \in C_c^\infty(\mathbb{R}^6) \subset D(H_{\mathrm{cc}})$ with $\chi(0) \neq 0$ and $\mathbf{L}_w^2\phi \neq 0$, we have $\frac{1}{r^2}\mathbf{L}_{w'}^2\Psi \notin L^2(\mathbb{R}^6)$ because $\int |x|^{-4}|\chi(x)|^2 dx = \infty$; the individual terms cancel at $r = 0$ when kept together as $\mathbf{L}_x^2/(2\mu r^2)$.
-
----
-
-## 5. Exact Derivative Coupling Operators: Regularity, Action, and Domains
-
-To differentiate $U^\pm(x) = U_b(x) \oplus U_c^\pm(x)$ with respect to $x$ across the moving Coulomb singularities at $w = -a_1 x$ and $w = +a_2 x$, fix a cutoff $f \in C_c^\infty(\mathbb{R}^3; [0,1])$ with $f \equiv 1$ on $B_{1/6}(0)$ and $\operatorname{supp} f \subset B_{1/3}(0)$, and define the compactly supported **Hunziker vector field** ($j \in \{1,2,3\}$):
-$$\mathbf{v}_j(x; w) := \left[-a_1 f\!\left(\frac{w + a_1 x}{|x|}\right) + a_2 f\!\left(\frac{w - a_2 x}{|x|}\right)\right]\hat{e}_j, \qquad G_j(x) := \mathbf{v}_j(x; w)\cdot\nabla_w + \frac{1}{2}(\nabla_w\cdot\mathbf{v}_j)(x; w).$$
-Note that $\operatorname{supp}_w \mathbf{v}_j(x;\cdot) \subset \{|w| < \frac{4}{3}|x|\}$, $|\mathbf{v}_j| \le 1$, and $|\nabla_w\cdot\mathbf{v}_j| \le C|x|^{-1}$. For any $x_0 \in \mathbb{R}^3 \setminus \{0\}$ and $|x - x_0| < \delta|x_0|$ ($\delta$ small), the diffeomorphism $\theta_{x,x_0}(w) := w + \sum_{j=1}^3 (x-x_0)_j \mathbf{v}_j(x_0; w)$ freezes the two nuclei at $-a_1 x_0$ and $+a_2 x_0$ and equals the identity for $|w| \ge 2|x_0|$. Let $(W_{x,x_0}\phi)(w) := |\det D\theta_{x,x_0}(w)|^{1/2} \phi(\theta_{x,x_0}(w))$ (unitary on $L^2(\mathbb{R}^3_w)$). Then:
-1. $\widetilde{Q}_{x_0}(x) := W_{x,x_0}\widetilde{Q}_{\mathrm{cc}}(x) W_{x,x_0}^*$ is a Kato type-(A) real-analytic family on $B_{\delta|x_0|}(x_0)$ with constant domain $H^2(\mathbb{R}^3_w)$, and $\left.\partial_{x_j} W_{x,x_0}^*\right|_{x=x_0} = -G_j(x_0)$ on $H^1(\mathbb{R}^3_w)$.
-2. The derivative operator
-   $$B_j(x_0) := \left.\partial_{x_j}\widetilde{Q}_{x_0}(x)\right|_{x=x_0} = \big[G_j(x_0), \widetilde{Q}_{\mathrm{cc}}(x_0)\big] + \partial_{x_j} W_{\mathrm{sr}}(x_0; w)$$
-   has **exact cancellation** of both $|w + a_1 x_0|^{-2}$ and $|w - a_2 x_0|^{-2}$ Coulomb singularities. Thus $B_j(x_0) \in \mathcal{L}(H^2(\mathbb{R}^3_w), L^2(\mathbb{R}^3_w))$ is symmetric, and for $|w| \ge 2|x_0|$ it reduces to the smooth multiplication operator $\partial_{x_j} W_{\mathrm{sr}}(x_0; w) = O(|x_0||w|^{-3})$. In particular, $\langle w\rangle B_j(x_0)\langle w\rangle (Q_0 + M)^{-1} \in \mathcal{L}(L^2(\mathbb{R}^3_w))$ (with $M := 2\mu_e Z^2 + 1$), and $x \mapsto \widetilde{Q}_{x_0}(x)$ is real-analytic into $\mathcal{L}(H^2_{-1}, L^2_1)$ (where $H^2_{-1} = \langle w\rangle H^2$ and $L^2_1 = \langle w\rangle^{-1} L^2$).
-3. Because $W_{x,x_0} = I$ for $|w| \ge 2|x_0|$, the wave operator factorizes as $\Omega^\pm(x) = W_{x,x_0}^* \widetilde{\Omega}^\pm_{x_0}(x)$, where $\widetilde{\Omega}^\pm_{x_0}(x) := \operatorname{s-lim}_{t\to\pm\infty} e^{it\widetilde{Q}_{x_0}(x)} e^{-itQ_0} P_c(Q_0)$.
-
-### Theorem 3 (Regularity of $\Omega^\pm(x) g(Q_0)$ and explicit action/domains of the derivative couplings)
-
-*Define the weighted amplitude spaces*
-$$\mathcal{K}^{1/2} := \mathcal{K}_b \oplus L^2\big((0,\infty), (1+\varepsilon)\,d\varepsilon; L^2(\mathbb{S}^2)\big), \qquad \mathcal{K}^{1} := \mathcal{K}_b \oplus L^2\big((0,\infty), (1+\varepsilon)^2\,d\varepsilon; L^2(\mathbb{S}^2)\big),$$
-*and the finite-energy continuum subspaces $\mathcal{K}_{c,\le\Lambda} := L^2([0,\Lambda], d\varepsilon; L^2(\mathbb{S}^2))$ ($\Lambda > 0$) and $\mathcal{K}_c^{\mathrm{loc}} := \bigcup_{0<\varepsilon_1<\varepsilon_2<\infty} L^2([\varepsilon_1,\varepsilon_2], d\varepsilon; L^2(\mathbb{S}^2))$.*
-
-1. **(Uniform domain identification.)** *For every $x \in \mathbb{R}^3 \setminus \{0\}$, $U^\pm(x) : H^1(\mathbb{R}^3_w) \xrightarrow{\sim} \mathcal{K}^{1/2}$ and $U^\pm(x) : H^2(\mathbb{R}^3_w) \xrightarrow{\sim} \mathcal{K}^1$ are topological isomorphisms with equivalence constants independent of $x$.*
-
-2. **(Norm-$C^2$ smoothness of $\widetilde{\Omega}^\pm_{x_0}(x) g(Q_0)$ away from $0$ and $\infty$.)** *For every $g \in C_c^\infty((0,\infty))$, the map $x \mapsto \widetilde{\Omega}^-_{x_0}(x) g(Q_0)$ is locally $C^2$ in operator norm $\mathcal{L}(L^2(\mathbb{R}^3_w), H^2(\mathbb{R}^3_w))$. Consequently, $\Omega^\pm(x) g(Q_0) = W_{x,x_0}^*\widetilde{\Omega}^\pm_{x_0}(x) g(Q_0)$ is locally **strongly** $C^2$ from $L^2(\mathbb{R}^3_w)$ to $L^2(\mathbb{R}^3_w)$, strongly $C^1$ to $H^1(\mathbb{R}^3_w)$, and strongly $C^0$ to $H^2(\mathbb{R}^3_w)$ (so every fixed $h \in L^2(\mathbb{R}^3_w)$ yields a $C^2(L^2_w) \cap C^1(H^1_w) \cap C^0(H^2_w)$ map; $W_{x,x_0}^*$ is strongly continuous rather than norm-continuous on $H^k_w$), with first derivative at $x = x_0$:*
-   $$\big(\partial_{x_j}\Omega^-(x)\big)\big|_{x=x_0} g(Q_0) = -G_j(x_0)\Omega^-(x_0) g(Q_0) - i\int_{-\infty}^0 e^{iu\widetilde{Q}_{\mathrm{cc}}(x_0)} B_j(x_0) e^{-iu\widetilde{Q}_{\mathrm{cc}}(x_0)}\Omega^-(x_0) g(Q_0)\,du$$
-   *(with $-\int_{-\infty}^0$ replaced by $+\int_0^\infty$ for $\Omega^+$), where the integral converges strongly in $L^2(\mathbb{R}^3_w)$ (and is norm-bounded).*
-
-3. **(Exact explicit formulas for the derivative coupling $\mathcal{A}_j^-(x) := U^-(x)(-i\partial_{x_j} U^-(x)^*) + U^-(x)(i\gamma_{\mathrm{cc}}\partial_{w_j})U^-(x)^*$.)** *Set $\mathcal{A}_j^{0,-}(x) := U^-(x)(i\gamma_{\mathrm{cc}}\partial_{w_j})U^-(x)^*$ (identically $0$ for homonuclear $\mathrm{H}_2^+$; bounded $\mathcal{K}^{1/2} \to \mathcal{K}$ uniformly in $x$ for all $(Z_1, Z_2)$!), and write $\mathcal{A}_j^- = \mathcal{A}_j^{0,-} + \mathcal{A}_j^{\mathrm{int},-}$. Partition $\mathcal{A}_j^{\mathrm{int},-}$ into $(bb, bc, cb, cc)$ blocks:*
-   - **Bound–bound (each $(m,\nu), (m',\nu')$ in the $(J,M_J)$ radial representation, or on Wu–Yang patches $O_\pm$ in 3D):** *For every fixed $\nu = (n_\xi, n_\eta)$, $\psi_{m,\nu}(r) \in H^2(\mathbb{R}^3_w)$, $\partial_r\psi_{m,\nu}(r) \in H^1(\mathbb{R}^3_w)$ (and $\notin H^2(\mathbb{R}^3_w)$ whenever $\psi_{m,\nu}$ does not vanish at a nucleus, due to the moving Kato cusp $e^{-\mu_e Z_i r_i}$), and $\partial_r^2\psi_{m,\nu}(r) \in L^2(\mathbb{R}^3_w)$ (and $\notin H^1(\mathbb{R}^3_w)$). The matrix elements*
-     $$a^{(1)}_{m;\nu\nu'}(r) = \langle \psi_{m,\nu}(r), -i\partial_r\psi_{m,\nu'}(r)\rangle_w = \frac{i\langle \psi_{m,\nu}(r), (\partial_r \widetilde{V}_{\mathrm{cc}}(r))\psi_{m,\nu'}(r)\rangle_w}{\widetilde{\lambda}_{m,\nu}(r) - \widetilde{\lambda}_{m,\nu'}(r)} \quad (\widetilde{\lambda}_{m,\nu} \neq \widetilde{\lambda}_{m,\nu'})$$
-     *are real-analytic in $r \in (0,\infty)$ (with removable singularities at exact crossings, where $a^{(1)}_{m;\nu\nu}(r) = 0$ for real $\psi_{m,\nu}$), and the radial DBOC $a^{(2)}_{m;\nu\nu}(r) = \|\partial_r\psi_{m,\nu}(r)\|_{L^2_w}^2 < \infty$ satisfies the exact Parseval sum rule:*
-     $$\|\partial_r\psi_{m,\nu}(r)\|_{L^2_w}^2 = \sum_{\nu' \in \mathbb{Z}_{\ge 0}^2} |a^{(1)}_{m;\nu\nu'}(r)|^2 + \sum_{\ell \ge |m|} \int_0^\infty |d_{m,\nu}(r;\varepsilon,\ell)|^2\,d\varepsilon < \infty.$$
-   - **Continuum–bound and bound–continuum:** *For every fixed bound state $\nu = (n_\xi, n_\eta)$ and $r > 0$, the continuum–bound vector*
-     $$d^-_{\nu, j}(x; \varepsilon) := \frac{i\,\Gamma^-_x(\varepsilon)\big(\partial_{x_j} W_{\mathrm{sr}}(x)\big)\psi_\nu(x)}{\varepsilon - \widetilde{\lambda}_\nu(x)} \qquad \big(\text{and } d_{m,\nu}(r;\varepsilon,\ell) = \frac{i\langle\psi_{m,\ell}(r,\varepsilon), (\partial_r \widetilde{V}_{\mathrm{cc}}(r))\psi_{m,\nu}(r)\rangle_w}{\varepsilon - \widetilde{\lambda}_{m,\nu}(r)}\big)$$
-     *belongs to $\mathcal{K}_c^{1/2}$ (since $\partial_{x_j}\psi_\nu \in H^1(\mathbb{R}^3_w)$ and $U_c^-(x): H^1 \to \mathcal{K}_c^{1/2}$!), with $\varepsilon - \widetilde{\lambda}_\nu(x) \ge |\widetilde{\lambda}_\nu(x)| > 0$ strictly away from zero. Dually, for every $\Phi_c \in \mathcal{K}_c$, the bound–continuum coupling into any bound channel $\nu$ is the absolutely convergent pairing*
-     $$\big(\mathcal{A}_{bc, j}^{\mathrm{int},-}(x)\Phi_c\big)_\nu = \langle d^-_{\nu, j}(x), \Phi_c\rangle_{\mathcal{K}_c} = -i \int_0^\infty \frac{\langle\psi_\nu(x), (\partial_{x_j} W_{\mathrm{sr}}(x))\Gamma^-_x(\varepsilon)^*\Phi_c(\varepsilon)\rangle_w}{\varepsilon - \widetilde{\lambda}_\nu(x)}\,d\varepsilon.$$
-     *Moreover, on the **entire** bound subspace $\mathcal{K}_b$ simultaneously (all infinitely many Rydberg states), $\mathcal{A}_{bc, j}^{\mathrm{int},-}(x) : \mathcal{K}_c^{\mathrm{loc}} \to \mathcal{K}_b$ is bounded uniformly on compact subsets of $\mathbb{R}^3\setminus\{0\}$, and for high energy $\varepsilon \ge 1$, $\mathcal{A}_{bc,j}^{\mathrm{int},-}(x)\mathbf{1}_{[1,\infty)}(\varepsilon) : \mathcal{K}_c \to \mathcal{K}_b$ is bounded (even without the $\mathcal{K}_c^{1/2}$ weight, and dually $\mathbf{1}_{[1,\infty)}(\varepsilon)\mathcal{A}_{cb,j}^{\mathrm{int},-}(x) : \mathcal{K}_b \to \mathcal{K}_c$ is bounded).*
-   - **Continuum–continuum (wave-matrix basis $U_c^-(x)$):** *Define the operator-valued kernel $K_j^-(x; \varepsilon, \varepsilon') := \Gamma^-_x(\varepsilon)\big(\partial_{x_j} W_{\mathrm{sr}}(x)\big)\Gamma^-_x(\varepsilon')^* \in \mathcal{L}(L^2(\mathbb{S}^2))$ (well-defined because $\partial_{x_j} W_{\mathrm{sr}}(x) = O(|w|^{-3})$ at infinity and $|w-c_i|^{-2} \in L^1_{\mathrm{loc}}(\mathbb{R}^3)$ is controlled by $\Gamma^-_x(\varepsilon)^* \in \mathcal{B}^* \cap H^2_{\mathrm{loc}}$ via Hardy/Sobolev). For every $\Phi_c \in \mathcal{K}_c^{\mathrm{loc}}$,*
-     $$\big(\mathcal{A}_{cc, j}^{\mathrm{int},-}(x)\Phi_c\big)(\varepsilon) = i\int_0^\infty \frac{K_j^-(x;\varepsilon,\varepsilon')}{\varepsilon - \varepsilon' - i0}\,\Phi_c(\varepsilon')\,d\varepsilon' = -\pi K_j^-(x;\varepsilon,\varepsilon)\Phi_c(\varepsilon) + i\,\mathrm{p.v.}\!\int_0^\infty \frac{K_j^-(x;\varepsilon,\varepsilon')}{\varepsilon - \varepsilon'}\,\Phi_c(\varepsilon')\,d\varepsilon',$$
-     *where the diagonal term equals the $S$-matrix Berry connection $-\pi K_j^-(x;\varepsilon,\varepsilon) = -\frac{i}{2} S_x(\varepsilon)^* \partial_{x_j} S_x(\varepsilon)$ (and for $\mathcal{A}_{cc,j}^{\mathrm{int},+}$, $-i0 \mapsto +i0$ and $-\pi K_j^- \mapsto +\pi K_j^+ = +\frac{i}{2}(\partial_{x_j} S_x(\varepsilon)) S_x(\varepsilon)^*$). **Boundedness right down to $\varepsilon = 0$:** for every finite $\Lambda > 0$ and every $x \in \mathbb{R}^3 \setminus \{0\}$, $\mathcal{A}_{cc, j}^{\mathrm{int},\pm}(x)$ extends to a **bounded** operator $\mathcal{K}_{c,\le\Lambda} \to \mathcal{K}_c$ (with norm bounded uniformly on compact sets in $\mathbb{R}^3\setminus\{0\}$). Furthermore, for the dyadic energy projections $P_k := \mathbf{1}_{[2^k, 2^{k+1})}(\varepsilon)$ ($k \ge 0$), all off-diagonal blocks satisfy the geometric decay*
-     $$\big\|P_k \big(\mathcal{A}_{cc,j}^{\mathrm{int},-}(x) - U_c^-(x)(i G_j(x))U_c^-(x)^*\big) P_{k'}\big\|_{\mathcal{L}(\mathcal{K}_c)} \le C'(x)\, 2^{-|k - k'|} \qquad (|k - k'| \ge 2),$$
-     *with $C'(x) := 4(1+M)\|B_j(x)(\widetilde{Q}_{\mathrm{cc}}(x)+M)^{-1}\|_{\mathcal{L}(L^2_w)}$, so their entire off-diagonal sum $\sum_{|k-k'|\ge 2} P_k (\cdots) P_{k'}$ is bounded on $\mathcal{K}_c$ with norm $\le C'(x)$.*
-   - **Continuum–continuum (prolate spheroidal basis $U_{c,m}^{\mathrm{sph}}(r)$, $Z_1 = Z_2$):** *For $\Phi_{c,m} \in \mathcal{K}_{c,m}^{\mathrm{loc}}$ (recall $\delta_{m,\ell}(r,\varepsilon) = \sigma_{m,\ell}(r,\varepsilon) - \frac{\ell\pi}{2}$),*
-     $$\big(\mathcal{A}_{r,cc,m}^{\mathrm{sph}}(r)\Phi_{c,m}\big)_\ell(\varepsilon) = -i\sum_{\ell'\neq \ell} \cos(\delta_\ell - \delta_{\ell'})\langle H_{m,\ell-|m|}(r,\varepsilon), \partial_r H_{m,\ell'-|m|}(r,\varepsilon)\rangle\,\Phi_{c,m,\ell'}(\varepsilon) + i\sum_{\ell'\ge |m|} \mathrm{p.v.}\!\int_0^\infty \frac{K_{m;\ell\ell'}^{\mathrm{sph}}(r;\varepsilon,\varepsilon')}{\varepsilon - \varepsilon'}\,\Phi_{c,m,\ell'}(\varepsilon')\,d\varepsilon',$$
-     *where $K_{m;\ell\ell'}^{\mathrm{sph}}(r;\varepsilon,\varepsilon') := \langle \psi_{m,\ell}(r,\varepsilon), (\partial_r \widetilde{V}_{\mathrm{cc}}(r))\psi_{m,\ell'}(r,\varepsilon')\rangle_w$ is continuous across $\varepsilon = \varepsilon'$ and obeys the exact Wigner–Smith / Hellmann–Feynman identities*
-     $$K_{m;\ell\ell}^{\mathrm{sph}}(r;\varepsilon,\varepsilon) = -\frac{1}{\pi}\partial_r\sigma_{m,\ell}(r,\varepsilon), \qquad K_{m;\ell\ell'}^{\mathrm{sph}}(r;\varepsilon,\varepsilon) = \frac{1}{\pi}\sin(\delta_\ell - \delta_{\ell'})\langle H_{m,\ell-|m|}(r,\varepsilon), \partial_r H_{m,\ell'-|m|}(r,\varepsilon)\rangle \;\; (\ell \neq \ell').$$
-     *(For $Z_1 \neq Z_2$, add the bounded $\mathcal{K}_{c,m}^{1/2} \to \mathcal{K}_{c,m}$ midpoint-to-charge-center shift term $-\frac{Z_1 - Z_2}{2Z} U_{c,m}^{\mathrm{sph}}(-i\partial_{\tilde{y}_3}) U_{c,m}^{\mathrm{sph}*}$.)*
-
-*Proof of Theorem 3.*
-(1) Immediate from §2.2 and the Parseval identity.
-
-(2) Take $g, g_1 \in C_c^\infty((0,\infty))$ with $g_1 \equiv 1$ on a neighborhood of $\operatorname{supp} g$, and let $I_1 := \operatorname{supp} g_1 \Subset (0,\infty)$. For $x \in B_{\delta|x_0|}(x_0)$, intertwining gives $(I - g_1(\widetilde{Q}_{x_0}(x)))\widetilde{\Omega}^-_{x_0}(x) g(Q_0) = 0$, hence
-$$\big(\widetilde{\Omega}^-_{x_0}(x) - \widetilde{\Omega}^-_{x_0}(x_0)\big) g(Q_0) = \big(g_1(\widetilde{Q}_{x_0}(x)) - g_1(\widetilde{Q}_{x_0}(x_0))\big)\phi_0 + g_1(\widetilde{Q}_{x_0}(x))\big(\widetilde{\Omega}^-_{x_0}(x) - \widetilde{\Omega}^-_{x_0}(x_0)\big)g(Q_0),$$
-where $\phi_0 := \widetilde{\Omega}^-_{x_0}(x_0) g(Q_0)$. The first term is $C^\infty$ in $\mathcal{L}(L^2_w)$ by the Helffer–Sjöstrand formula (since $\widetilde{Q}_{x_0}(x)$ is a real-analytic type-(A) family). For the second term, the chain rule gives $\widetilde{\Omega}^-_{x_0}(x) - \widetilde{\Omega}^-_{x_0}(x_0) = \operatorname{s-lim}_{t\to-\infty}(e^{it\widetilde{Q}_{x_0}(x)} e^{-it\widetilde{Q}_{x_0}(x_0)} - I)\widetilde{\Omega}^-_{x_0}(x_0)$, so Duhamel yields
-$$g_1(\widetilde{Q}_{x_0}(x))\big(\widetilde{\Omega}^-_{x_0}(x) - \widetilde{\Omega}^-_{x_0}(x_0)\big) g(Q_0) = -i\operatorname*{s\text{-}lim}_{t\to-\infty}\int_t^0 e^{iu\widetilde{Q}_{x_0}(x)} g_1(\widetilde{Q}_{x_0}(x)) \Delta\widetilde{Q}(x) e^{-iu\widetilde{Q}_{x_0}(x_0)}\phi_0\,du,$$
-where $\Delta\widetilde{Q}(x) := \widetilde{Q}_{x_0}(x) - \widetilde{Q}_{x_0}(x_0)$. Put $A_0 := \langle w\rangle^{-1}$ and $M := 2\mu_e Z^2 + 1$. By Theorem 1(4) and the second resolvent identity, $\langle w\rangle^{-1}(\widetilde{Q}_{x_0}(x) - \lambda - i0)^{-1}\langle w\rangle^{-1}$ is uniformly bounded and Lipschitz in $x \in B_{\delta|x_0|}(x_0)$ uniformly for $\lambda \in I_1$. Thus $A_0 g_1(\widetilde{Q}_{x_0}(x))$ and $A_0 g(\widetilde{Q}_{x_0}(x_0))$ are uniformly smooth for $\widetilde{Q}_{x_0}(x)$ and $\widetilde{Q}_{x_0}(x_0)$ respectively. Writing $\Delta\widetilde{Q}(x) = A_0 K(x)(\widetilde{Q}_{x_0}(x_0)+M) A_0$ with $K(x) := \langle w\rangle \Delta\widetilde{Q}(x)\langle w\rangle (\widetilde{Q}_{x_0}(x_0)+M)^{-1} \in \mathcal{L}(L^2_w)$ satisfying $K(x)/h \to K_j(x_0) := \langle w\rangle B_j(x_0)\langle w\rangle (\widetilde{Q}_{x_0}(x_0)+M)^{-1}$ in $\mathcal{L}(L^2_w)$, note that $(\widetilde{Q}_{x_0}(x_0)+M) A_0 g(\widetilde{Q}_{x_0}(x_0)) = A_0(\widetilde{Q}_{x_0}(x_0)+M) g(\widetilde{Q}_{x_0}(x_0)) + [-\frac{1}{2\mu_e}\Delta_w, A_0] g(\widetilde{Q}_{x_0}(x_0))$ is also $\widetilde{Q}_{x_0}(x_0)$-smooth: indeed, the global IMS identity for $\chi = A_0 = \langle w\rangle^{-1}$ applied to any solution of $(\widetilde{Q}_x - \lambda)u = 0$ ($\lambda \in I_1$) yields $\|\nabla_w(A_0 u)\|_{L^2_w}^2 - \|(\nabla_w A_0) u\|_{L^2_w}^2 = 2\mu_e\langle A_0 u, (\lambda - \widetilde{V}_{\mathrm{cc}})A_0 u\rangle$, and Hardy's inequality gives $\|\langle w\rangle^{-2}\nabla_w u\|_{L^2_w} \le C(\lambda + 1)^{1/2}\|A_0 u\|_{L^2_w}$. Therefore the Cauchy–Schwarz tail bound gives strong convergence of $\int_t^0 \to \int_{-\infty}^0$ uniformly in $h$, and passing $h \to 0$ yields the Fréchet/strong derivative
-$$\left.\partial_{x_j}\widetilde{\Omega}^-_{x_0}(x)\right|_{x=x_0} g(Q_0) = -\frac{1}{\pi}\int_{\mathbb{C}} \bar{\partial}\tilde{g}_1(z) R_{x_0}(z) B_j(x_0) R_{x_0}(z) \phi_0\,d^2 z - i g_1(\widetilde{Q}_{\mathrm{cc}}(x_0))\int_{-\infty}^0 e^{iu\widetilde{Q}_{\mathrm{cc}}(x_0)} B_j(x_0) e^{-iu\widetilde{Q}_{\mathrm{cc}}(x_0)} \phi_0\,du.$$
-In spectral representation, the first term acts as $-(1 - g_1(\lambda))(\lambda - \lambda')^{-1} \widehat{B}_j(\lambda,\lambda') g(\lambda')$ (since $g_1(\lambda') g(\lambda') = g(\lambda')$), and the second term (multiplied by $-i$) acts as $+i g_1(\lambda)(\lambda - \lambda' - i0)^{-1}\widehat{B}_j(\lambda,\lambda') g(\lambda')$ (since $\int_{-\infty}^0 e^{iu(\lambda - \lambda' - i0)}\,du = \frac{-i}{\lambda - \lambda' - i0}$). Adding them eliminates $g_1$ identically. Continuity of $x \mapsto A_0 g_1(\widetilde{Q}_{x_0}(x))(e^{-iu\widetilde{Q}_{x_0}(x)} - e^{-iu\widetilde{Q}_{x_0}(x_0)}) g(\widetilde{Q}_{x_0}(x_0))$ in $\mathcal{L}(L^2_w, L^2((-\infty,0); L^2_w))$ follows by splitting the Duhamel integral $\int_0^u = \int_{-\infty}^u - \int_{-\infty}^0$, applying Plancherel in $u$ to the causal convolution $\int_{-\infty}^u$ (producing $A_0 (\widetilde{Q}_{x_0}(x) - \lambda - i0)^{-1} A_0$, uniformly bounded and Lipschitz in $x$ on $\lambda \in I_1$), and Kato smoothness to $\int_{-\infty}^0$; this yields $C^{1,1}$ norm regularity of $x \mapsto \widetilde{\Omega}^-_{x_0}(x) g(Q_0)$ in $\mathcal{L}(L^2_w)$.
-
-For $C^2$ norm regularity, first record two elementary commutator/compactness facts for any $h \in C_c^\infty(\mathbb{R})$ and $\widetilde{Q}_x := \widetilde{Q}_{x_0}(x)$:
-- *Compactness of $B_j(x) h(\widetilde{Q}_x)$:* Split $B_j(x) = B_j^{\mathrm{int}}(x) + B_j^{\mathrm{ext}}(x)$ using $\chi_B \in C_c^\infty(\mathbb{R}^3_w)$ with $\chi_B \equiv 1$ on $\{|w| \le 2|x_0|\}$ ($\operatorname{supp}\chi_B \subset \{|w| < 3|x_0|\}$) and $\tilde{\chi}_B \in C_c^\infty(\mathbb{R}^3_w)$ with $\tilde{\chi}_B \equiv 1$ on $\operatorname{supp}\chi_B$, so $B_j^{\mathrm{int}} = \chi_B B_j \tilde{\chi}_B \in \mathcal{L}(H^2_w, L^2_w)$ and $B_j^{\mathrm{ext}} = (1-\chi_B)\partial_{x_j} W_{\mathrm{sr}} = O(|x_0|\langle w\rangle^{-3})$. Note that $B_j(x)(\widetilde{Q}_x+M)^{-1}$ is *not* compact (since $[G_j, -\frac{1}{2\mu_e}\Delta_w]$ is a compactly supported 2nd-order operator), whereas $B_j^{\mathrm{ext}}(\widetilde{Q}_x+M)^{-1}$ *is* compact (vanishing at infinity) and $B_j^{\mathrm{int}} h(\widetilde{Q}_x) = B_j^{\mathrm{int}}(\tilde{\chi}_B h(\widetilde{Q}_x))$ *is* compact: indeed, $(\widetilde{Q}_x+M)\tilde{\chi}_B h(\widetilde{Q}_x) = \tilde{\chi}_B (\widetilde{Q}_x+M) h(\widetilde{Q}_x) + [-\frac{1}{2\mu_e}\Delta_w, \tilde{\chi}_B] h(\widetilde{Q}_x)$ maps $L^2_w \to L^2_w$ compactly by Rellich–Kondrachov (as $h(\widetilde{Q}_x) : L^2_w \to H^2_w$ and $\tilde{\chi}_B, \nabla_w\tilde{\chi}_B, \Delta_w\tilde{\chi}_B$ are compactly supported), so $\tilde{\chi}_B h(\widetilde{Q}_x) : L^2_w \to H^2_w$ is compact. Likewise, $G_j(\widetilde{Q}_x+M)^{-1}$ is compact (order $1 - 2 = -1$ and compactly supported).
-- *Weight commutation:* Since $\widetilde{Q}_x = W_{x,x_0}(-\frac{1}{2\mu_e}\Delta_w + \widetilde{V}_{\mathrm{cc}}(x))W_{x,x_0}^*$ agrees with $-\frac{1}{2\mu_e}\Delta_w + \widetilde{V}_{\mathrm{cc}}(x)$ for $|w| \ge 2|x_0|$, the commutator $[\langle w\rangle, \widetilde{Q}_x] = \frac{1}{2\mu_e}(\Delta_w\langle w\rangle) + \frac{1}{\mu_e}(\nabla_w\langle w\rangle)\cdot\nabla_w + R_{1,x}$ (where $R_{1,x}$ is a compactly supported 1st-order operator with smooth coefficients real-analytic in $x$, arising from $W_{x,x_0}$) belongs to $\mathcal{L}(H^1_w, L^2_w)$ and is real-analytic in $x$. Helffer–Sjöstrand therefore yields norm-real-analyticity in $x$ of $[g_2(\widetilde{Q}_x), \langle w\rangle] \in \mathcal{L}(L^2_w)$ for any $g_2 \in C_c^\infty((0,\infty))$, and likewise of $[(1-g_2(\widetilde{Q}_x))R_x(\zeta), \langle w\rangle] \in \mathcal{L}(L^2_w)$ uniformly on any compact contour $\Gamma$ disjoint from $\operatorname{supp}(1-g_2)$ (writing $h_\zeta(\lambda) = \frac{1-g_2(\lambda)}{\lambda-\zeta} = (\lambda+M)^{-1} + \tilde{r}_\zeta(\lambda)$ with $\tilde{r}_\zeta$ a symbol of order $-2$, and using $[R_x(-M), \langle w\rangle] = R_x(-M)[\widetilde{Q}_x, \langle w\rangle] R_x(-M) \in \mathcal{L}(L^2_w)$). In particular, $A_0 g_2(\widetilde{Q}_x) = B_{\mathrm{bdd}}(x) A_0$ with $B_{\mathrm{bdd}}(x) := g_2(\widetilde{Q}_x) + A_0[g_2(\widetilde{Q}_x), \langle w\rangle] \in \mathcal{L}(L^2_w)$ norm-real-analytic in $x$, and similarly $A_0(1-g_2(\widetilde{Q}_x))R_x(\zeta) = B_\zeta(x) A_0$ and (by adjoint) $\langle w\rangle (1-g_2(\widetilde{Q}_x)) R_x(\zeta) A_0 = B_{\bar{\zeta}}(x)^* \in \mathcal{L}(L^2_w)$ norm-real-analytic in $x$ uniformly in $\zeta \in \Gamma$.
-
-Now fix $g_2 \in C_c^\infty((0,\infty))$ with $g_2 \equiv 1$ on a neighborhood of $\operatorname{supp} g_1$, choose a smooth positively oriented compact contour $\Gamma$ enclosing $\operatorname{supp} g_1$ strictly inside $\{g_2 = 1\}$, and for $\eta \in (0, \eta_0]$ ($\eta_0 := \frac{1}{2}\operatorname{dist}(\Gamma, \operatorname{supp} g_1 \cup \operatorname{supp}(1-g_2))$) define the **Abel-regularized** first-derivative operator (using the already-established $C^{1,1}$ identity $\phi_x := \widetilde{\Omega}^-_{x_0}(x) g(Q_0) = g(\widetilde{Q}_x)\phi_x$):
-$$D_j^{(\eta)}(x) := -\frac{1}{\pi}\int_{\mathbb{C}} \bar{\partial}\tilde{g}_1(z) R_x(z) B_j(x) R_x(z)\phi_x\,d^2 z - i g_1(\widetilde{Q}_x)\int_{-\infty}^0 e^{\eta u} e^{iu\widetilde{Q}_x} B_j(x) e^{-iu\widetilde{Q}_x}\phi_x\,du.$$
-By Kato smoothness and dominated convergence, $D_j^{(\eta)}(x) \to \partial_{x_j}\phi_x$ strongly in $L^2_w$ as $\eta \to 0^+$. For each fixed $\eta > 0$, $D_j^{(\eta)}$ is $C^1$ in $\mathcal{L}(L^2_w)$ (since $g_1(\widetilde{Q}_x) e^{iu\widetilde{Q}_x} B_j(x) = (B_j(x) e^{-iu\widetilde{Q}_x} g_1(\widetilde{Q}_x))^*$ and $B_j(x) e^{-iu\widetilde{Q}_x}\phi_x = B_j(x) g(\widetilde{Q}_x) e^{-iu\widetilde{Q}_x}\phi_x$ are uniformly bounded in $\mathcal{L}(L^2_w)$, and $|u| e^{\eta u} \in L^1(-\infty, 0)$). Differentiating $D_j^{(\eta)}$ in $x_k$ (using $\partial_{x_k} e^{iu\widetilde{Q}_x} = -i\int_u^0 e^{iv\widetilde{Q}_x} B_k e^{i(u-v)\widetilde{Q}_x}\,dv$ and $\partial_{x_k} e^{-iu\widetilde{Q}_x} = +i\int_u^0 e^{i(v-u)\widetilde{Q}_x} B_k e^{-iv\widetilde{Q}_x}\,dv$ for $u \le v \le 0$, setting $s = u - v \le 0$ so $e^{\eta u} = e^{\eta s} e^{\eta v}$ factors identically!) yields five terms, each bounded in $\mathcal{L}(L^2_w)$ **uniformly in $\eta \in (0,\eta_0]$ and $x \in B_{\delta|x_0|}(x_0)$**:
-1. The Helffer–Sjöstrand derivative term (independent of $\eta$, norm-continuous in $\mathcal{L}(L^2_w)$ since $\phi_x$ is norm-$C^1$).
-2. $-i(\partial_{x_k} g_1(\widetilde{Q}_x))\int_{-\infty}^0 e^{\eta u} e^{iu\widetilde{Q}_x} B_j e^{-iu\widetilde{Q}_x}\phi_x\,du$: split $I = g_2(\widetilde{Q}_x) + (1-g_2(\widetilde{Q}_x))$ in front of $\int_{-\infty}^0$. The $g_2$ part converges strongly as $\eta \to 0^+$ (by Kato smoothness) to a norm-continuous $\mathcal{L}(L^2_w)$ operator (by the $C^{1,1}$ estimate); the $(1-g_2)$ part integrates explicitly to $+Y_j^{(\eta)}(x)\phi_x$, where $Y_j^{(\eta)}(x) := \frac{1}{2\pi i}\oint_\Gamma (1-g_2(\widetilde{Q}_x)) R_x(\zeta) B_j(x) R_x(\zeta - i\eta) g(\widetilde{Q}_x)\,d\zeta$ is compact (by item 1 above) and converges in operator norm as $\eta \to 0^+$ to the norm-real-analytic compact operator $Y_j(x) := Y_j^{(0)}(x)$.
-3. $-\int_{-\infty}^0 e^{\eta v} g_1(\widetilde{Q}_x) e^{iv\widetilde{Q}_x} B_k(x)\big[\int_{-\infty}^0 e^{\eta s} e^{is\widetilde{Q}_x} B_j(x) e^{-i(s+v)\widetilde{Q}_x}\phi_x\,ds\big]dv$ (plus the $B_{jk}(x) := \partial_{x_k}\partial_{x_j}\widetilde{Q}_x$ term, handled identically to the $C^{1,1}$ single integral). Insert $I = g_2(\widetilde{Q}_x) + (1-g_2(\widetilde{Q}_x))$ between $B_k$ and $B_j$. The $(1-g_2)$ part becomes $-i\int_{-\infty}^0 e^{\eta v} g_1(\widetilde{Q}_x) e^{iv\widetilde{Q}_x} B_k(x) Y_j^{(\eta)}(x) e^{-iv\widetilde{Q}_x}\phi_x\,dv$; using $A_0 Y_j^{(\eta)}(x)\langle w\rangle \in \mathcal{L}(L^2_w)$ (uniformly bounded in $\eta$ and norm-real-analytic in $x$ from the weight-commutation pullback above) together with Kato smoothness of $(\widetilde{Q}_x+M)A_0 g_1(\widetilde{Q}_x)$ and $A_0 g(\widetilde{Q}_x)$, it converges strongly as $\eta \to 0^+$ to a norm-continuous $\mathcal{L}(L^2_w)$ limit. For the $g_2$ part, using intertwining $e^{-i(s+v)\widetilde{Q}_x}\phi_x = \widetilde{\Omega}^-_{x_0}(x) e^{-i(s+v)Q_0} g(Q_0)$ and $\int_{-\infty}^0 e^{s(\eta + i(\widetilde{Q}_x - \lambda))}\,ds = -i R_x(\lambda + i\eta)$, the inner integral is $F_\eta^{(x)}(v) := -i\int_{\operatorname{supp} g} e^{-iv\lambda} g_2(\widetilde{Q}_x) R_x(\lambda+i\eta) B_j(x) \widetilde{\Omega}^-_{x_0}(x) dE_0(\lambda) g(Q_0)$. Factoring $A_0 g_2(\widetilde{Q}_x) R_x(\lambda+i\eta) B_j = B_{\mathrm{bdd}}(x)(A_0 R_x(\lambda+i\eta) A_0) K_j(x)(\widetilde{Q}_x+M)A_0$ and applying Plancherel in $v \in \mathbb{R}$, Theorem 1(4) ($s = 1 > \frac{1}{2}$, uniform Hölder continuity in $\eta$ and Lipschitz continuity in $x$), and Kato smoothness of $(\widetilde{Q}_x+M)A_0 g(\widetilde{Q}_x)$ shows $A_0 F_\eta^{(x)} \to A_0 F_0^{(x)}$ strongly in $L^2((-\infty,0); L^2_w)$ on each fixed input vector (by dominated convergence in $\lambda$), with $\|A_0(F_0^{(x)} - F_0^{(x')})\|_{\mathcal{L}(L^2_w, L^2((-\infty,0); L^2_w))} \to 0$ as $x' \to x$ (using intertwining $(\widetilde{Q}_x+M)\widetilde{\Omega}^-_{x_0}(x) = \widetilde{\Omega}^-_{x_0}(x)(Q_0+M)$, $[\widetilde{Q}_x, A_0]$, and the weighted IMS identity for the difference $(\widetilde{\Omega}^-_{x_0}(x) - \widetilde{\Omega}^-_{x_0}(x')) dE_0(\lambda) g(Q_0)$ to bound $\|(\widetilde{Q}_x+M)A_0(\widetilde{\Omega}^-_{x_0}(x) - \widetilde{\Omega}^-_{x_0}(x')) e^{-iuQ_0} g(Q_0)\|_{L^2_u L^2_w} = O(|x'-x|)$). Pairing $e^{\eta v} A_0 F_\eta^{(x)}(v)$ against $K_k(x)[(\widetilde{Q}_x+M)A_0 g_1(\widetilde{Q}_x) e^{-iv\widetilde{Q}_x} f]$ (since $B_k = A_0(\widetilde{Q}_x+M) K_k^* A_0$) yields strong convergence as $\eta \to 0^+$ (by dominated convergence in $v$, $|e^{\eta v}| \le 1$) to a norm-continuous $\mathcal{L}(L^2_w)$ limit: for the shift $g_1(\widetilde{Q}_{x'}) e^{iv\widetilde{Q}_{x'}} - g_1(\widetilde{Q}_x) e^{iv\widetilde{Q}_x}$ paired against $F_0^{(x)}(v)$, write $(g_1(\widetilde{Q}_{x'}) - g_1(\widetilde{Q}_x)) e^{iv\widetilde{Q}_{x'}} = (g_1(\widetilde{Q}_{x'}) - g_1(\widetilde{Q}_x)) g_2(\widetilde{Q}_{x'}) e^{iv\widetilde{Q}_{x'}} - g_1(\widetilde{Q}_x)(1-g_2(\widetilde{Q}_{x'})) e^{iv\widetilde{Q}_{x'}}$ (and similarly split $g_1(\widetilde{Q}_x)(e^{iv\widetilde{Q}_{x'}} - e^{iv\widetilde{Q}_x})$ on the right by $g_2(\widetilde{Q}_x) + (1-g_2(\widetilde{Q}_x))$, further inserting $g_2(\widetilde{Q}_{x'}) + (1-g_2(\widetilde{Q}_{x'}))$ on the left of $e^{iv\widetilde{Q}_{x'}}(1-g_2(\widetilde{Q}_x))$). Each $g_2$-localized piece is $O(|x'-x|)$ in $L^2_v L^2_w$ by Kato smoothness and the $C^{1,1}$ Plancherel estimate, while on each $(1-g_2(\widetilde{Q}_{x'})) e^{iv\widetilde{Q}_{x'}}$ piece the $v$-integral evaluates directly (via Abel limit $\eta \to 0^+$) to $-i(1-g_2(\widetilde{Q}_{x'})) R_{x'}(\lambda)$, which is nonsingular on $\operatorname{supp} g$ (as $g_2 \equiv 1$ near $\operatorname{supp} g$) and yields an $O(|x'-x|)$ bound in $\mathcal{L}(L^2_w)$ by Cauchy–Schwarz in $\lambda$ using $\|g_1(\widetilde{Q}_x)(1-g_2(\widetilde{Q}_{x'}))\| = O(|x'-x|)$, $\|(1-g_2(\widetilde{Q}_{x'})) R_{x'}(\lambda)(\widetilde{Q}_{x'}+M)\| \le C$, $\|(\widetilde{Q}_{x'}+M)^{-1}(\widetilde{Q}_x+M)\| \le C$, $\|(\widetilde{Q}_x+M)^{-1} A_0(\widetilde{Q}_x+M)\| = \|A_0 + [\widetilde{Q}_x, A_0](\widetilde{Q}_x+M)^{-1}\| \le C$, Theorem 1(4) on $A_0 g_2(\widetilde{Q}_x) R_x(\lambda+i0) A_0$, and Kato smoothness of $(\widetilde{Q}_x+M)A_0\widetilde{\Omega}^-_{x_0}(x) g(Q_0)$.
-4. The right-$e^{-iu}$ derivative $+\int_{-\infty}^0 e^{\eta v}\big[\int_{-\infty}^0 e^{\eta s} g_1(\widetilde{Q}_x) e^{i(s+v)\widetilde{Q}_x} B_j e^{-is\widetilde{Q}_x}\,ds\big] B_k e^{-iv\widetilde{Q}_x}\phi_x\,dv$, which is the exact adjoint structure of Term 3 (taking the adjoint onto $g_1(\widetilde{Q}_x) f$, with $j \leftrightarrow k$ and $g_1(\widetilde{Q}_{x'}) f = g_1(\widetilde{Q}_x) f + (g_1(\widetilde{Q}_{x'}) - g_1(\widetilde{Q}_x)) f$ for norm continuity in $x$), hence converges strongly as $\eta \to 0^+$ to a norm-continuous $\mathcal{L}(L^2_w)$ limit.
-5. The $\partial_{x_k}\phi_x$ term $-i g_1(\widetilde{Q}_x)\int_{-\infty}^0 e^{\eta u} e^{iu\widetilde{Q}_x} B_j e^{-iu\widetilde{Q}_x}\partial_{x_k}\phi_x\,du$. Split $\partial_{x_k}\phi_x = g_2(\widetilde{Q}_x)\partial_{x_k}\phi_x + (1-g_2(\widetilde{Q}_x))\partial_{x_k}\phi_x$. The $g_2$ part converges strongly as $\eta \to 0^+$ by Kato smoothness to a norm-continuous $\mathcal{L}(L^2_w)$ limit (since $\partial_{x_k}\phi_x$ is norm-continuous in $\mathcal{L}(L^2_w)$). For the $(1-g_2)$ part, differentiating $(1-g_2(\widetilde{Q}_x))\phi_x \equiv 0$ gives $v_k(x) := (1-g_2(\widetilde{Q}_x))\partial_{x_k}\phi_x = (\partial_{x_k} g_2(\widetilde{Q}_x))\phi_x$ (norm-$C^1$ in $\mathcal{L}(L^2_w)$), and the $u$-integral evaluates explicitly to $-\frac{1}{2\pi i}\oint_\Gamma g_1(\widetilde{Q}_x) R_x(\zeta+i\eta) B_j(x) R_x(\zeta)(1-g_2(\widetilde{Q}_x)) v_k(x)\,d\zeta$, which converges in operator norm as $\eta \to 0^+$ to a norm-continuous $\mathcal{L}(L^2_w)$ operator (since $\operatorname{dist}(\Gamma, \operatorname{supp} g_1 \cup \operatorname{supp}(1-g_2)) > 0$).
-
-Hence $\partial_{x_k} D_j^{(\eta)}(x)$ is uniformly bounded in $\mathcal{L}(L^2_w)$ and converges strongly as $\eta \to 0^+$ to a norm-continuous operator $L_{jk}(x) \in \mathcal{L}(L^2_w)$. Passing $\eta \to 0^+$ by dominated convergence in $D_j^{(\eta)}(x + s\hat{e}_k) h - D_j^{(\eta)}(x) h = \int_0^s \partial_{x_k} D_j^{(\eta)}(x + \tau\hat{e}_k) h\,d\tau$ gives $(\partial_{x_j}\phi_{x+s\hat{e}_k} - \partial_{x_j}\phi_x) h = \int_0^s L_{jk}(x + \tau\hat{e}_k) h\,d\tau$ for all $h \in L^2_w$; by norm continuity of $L_{jk}$, this is a Bochner integral in $\mathcal{L}(L^2_w)$, proving that $\partial_{x_k}\partial_{x_j}\phi_x = L_{jk}(x)$ exists in operator norm and is norm-continuous in $\mathcal{L}(L^2_w)$. Finally, exact intertwining $(\widetilde{Q}_x+M)\partial_{x_j}\widetilde{\Omega}^-_{x_0}(x) g(Q_0) = (\partial_{x_j}\widetilde{\Omega}^-_{x_0}(x))(Q_0+M)g(Q_0) - B_j(x)\widetilde{\Omega}^-_{x_0}(x) g(Q_0)$ (and its $x_k$-derivative) upgrades $\widetilde{\Omega}^-_{x_0}(x) g(Q_0)$ to local norm-$C^2$ into $\mathcal{L}(L^2_w, H^2_w)$ via the uniform norm equivalence $\|(\widetilde{Q}_x+M)\cdot\|_{L^2_w} \asymp \|\cdot\|_{H^2_w}$. Multiplying by $W_{x,x_0}^*$ (which is strongly continuous on $H^2_w$, with $\partial_{x_j}W_{x,x_0}^* = -G_j W_{x,x_0}^*$ strongly continuous $H^2_w \to H^1_w$ and $\partial_{x_j}\partial_{x_k}W_{x,x_0}^*$ strongly continuous $H^2_w \to L^2_w$) gives all stated mapping properties of $\Omega^-(x) g(Q_0)$ (and identically for $\Omega^+$).
-
-(3) *Cancellation of $G_j$:* Multiplying $\partial_{x_j}\Omega^-(x_0) g(Q_0)$ on the left by $-i U^-(x_0)$ gives $U^-(x_0)(i G_j(x_0))U^-(x_0)^* + i(\lambda - \lambda' - i0)^{-1} \widehat{B}_j(\lambda,\lambda')$. Since $B_j = [G_j, \widetilde{Q}_{\mathrm{cc}}] + \partial_{x_j} W_{\mathrm{sr}}$, the matrix element of $[G_j, \widetilde{Q}_{\mathrm{cc}}]$ is $(\lambda' - \lambda)\widehat{G}_j(\lambda,\lambda')$, and $\frac{i(\lambda' - \lambda)}{\lambda - \lambda' - i0} = -i$, canceling $+i\widehat{G}_j$ identically for every $\lambda \in \sigma(\widetilde{Q}_{\mathrm{cc}}(x_0))$ (bound states, threshold, and continuum alike)! Note the rigorous cancellation identity: for $\phi_1, \phi_2 \in \operatorname{Ran} g(\widetilde{Q}_{\mathrm{cc}})$ localized strictly inside $(0,\infty)$, $\int_{-\infty}^0 e^{iu\widetilde{Q}}[G_j,\widetilde{Q}]e^{-iu\widetilde{Q}}P_c\phi_2\,du = i G_j P_c\phi_2$ because $G_j$ is compactly supported and $\|G_j e^{-iu\widetilde{Q}} P_c\phi_2\|_{L^2_w} \to 0$ as $u \to -\infty$ (since $G_j(\widetilde{Q}+M)^{-1}$ is compact).
-- *Bound–bound & bound–continuum:* For any fixed $\nu$, $\psi_\nu(x) = W_{x,x_0}^*\tilde{\psi}_\nu(x)$ with $\tilde{\psi}_\nu$ real-analytic into $H^2_w$, so $\partial_{x_j}\psi_\nu = -G_j\psi_\nu + \tilde{\psi}_\nu' \in H^1_w$ and $\partial_{x_j}\partial_{x_k}\psi_\nu = G_j G_k\psi_\nu - (\partial_{x_j}G_k)\psi_\nu - G_j\tilde{\psi}_k' - G_k\tilde{\psi}_j' + \tilde{\psi}_{jk}'' \in L^2_w$. Applying $U^-(x)$ gives $d_{\nu,j}^-(x) \in \mathcal{K}_c^{1/2}$ and the DBOC Parseval sum rule immediately. Note that $P_b(x)(-i\partial_{x_j})\Omega^-(x) g(Q_0) \in \mathcal{L}(L^2_w)$ directly from part (2), proving boundedness of $\mathcal{A}_{bc,j}^{\mathrm{int},-} : \mathcal{K}_c^{\mathrm{loc}} \to \mathcal{K}_b$.
-- *Continuum–continuum diagonal ($S$-matrix connection):* Since $\Gamma^-_x(\varepsilon)^* = \Omega^-(x) F_0^{\mathrm{in}}(\varepsilon)^*$ has $x$-independent incoming wave $e^{-i\theta} g(\hat{w})$, differentiating gives $\partial_{x_j}\Gamma^-_x(\varepsilon)^* = -R_x(\varepsilon + i0)(\partial_{x_j} W_{\mathrm{sr}})\Gamma^-_x(\varepsilon)^*$ (purely outgoing), whence $\partial_{x_j} S_x(\varepsilon) = -2\pi i \Gamma^+_x(\varepsilon)(\partial_{x_j} W_{\mathrm{sr}})\Gamma^-_x(\varepsilon)^*$. Multiplying on the left by $S_x(\varepsilon)^*$ and using $S_x^*\Gamma^+_x = \Gamma^-_x$ gives $S_x^*\partial_{x_j} S_x = -2\pi i \Gamma^-_x(\varepsilon)(\partial_{x_j} W_{\mathrm{sr}})\Gamma^-_x(\varepsilon)^* = -2\pi i K_j^-(x;\varepsilon,\varepsilon)$. Applying Sokhotski–Plemelj $\frac{i}{\varepsilon - \varepsilon' - i0} = -\pi\delta(\varepsilon - \varepsilon') + i\,\mathrm{p.v.}\frac{1}{\varepsilon - \varepsilon'}$ yields $-\pi K_j^-(x;\varepsilon,\varepsilon) = -\frac{i}{2} S_x(\varepsilon)^*\partial_{x_j} S_x(\varepsilon)$, which is self-adjoint (since $S_x^* S_x = I$ implies $S_x^*\partial_{x_j} S_x$ is skew-adjoint), and the $\mathrm{p.v.}$ term is formally self-adjoint since $K_j^-(x;\varepsilon,\varepsilon')^* = K_j^-(x;\varepsilon',\varepsilon)$. (In the prolate spheroidal basis at $x = r\hat{e}_3$, where $S_x$ has eigenvalues $e^{2i\delta_{m,\ell}}$, the diagonal entry reduces to $-\frac{i}{2} e^{-2i\delta_{m,\ell}}\partial_r(e^{2i\delta_{m,\ell}}) = +\partial_r\sigma_{m,\ell} = -\pi K_{m;\ell\ell}^{\mathrm{sph}}$, and for $\ell \neq \ell'$ in the $\{H_{m,\ell-|m|}\}$ basis, $-\frac{i}{2}(S_x^*\partial_r S_x)_{\ell\ell'} = -e^{-i(\delta_{m,\ell}-\delta_{m,\ell'})}\sin(\delta_{m,\ell}-\delta_{m,\ell'})\langle H_\ell, \partial_r H_{\ell'}\rangle = -\pi e^{-i(\delta_{m,\ell}-\delta_{m,\ell'})} K_{m;\ell\ell'}^{\mathrm{sph}}$, matching the $\delta$-part of $\mathcal{A}_{cc}^{\mathrm{sph}}$ transformed by $M_m^-$.) For $\Omega^+$, $\frac{i}{\varepsilon - \varepsilon' + i0} = +\pi\delta(\varepsilon - \varepsilon') + i\,\mathrm{p.v.}\frac{1}{\varepsilon - \varepsilon'}$ gives $+\pi K_j^+(x;\varepsilon,\varepsilon) = +\pi S_x K_j^- S_x^* = +\frac{i}{2}(\partial_{x_j} S_x) S_x^*$.
-- *Global boundedness of $\mathcal{A}_{cc,j}^{\mathrm{int},\pm}(x) : \mathcal{K}_{c,\le\Lambda} \to \mathcal{K}_c$ (including $\varepsilon = 0$):* For any fixed $\Lambda > 0$, decompose the target projection $P_c = E_x([0, 4\Lambda]) + \sum_{k : 2^k \ge 4\Lambda} P_k$ (with $P_k = E_x([2^k, 2^{k+1}))$). Recall $\mathcal{A}_{cc,j}^{\mathrm{int},-} = U_c^-(i G_j) U_c^{-*} - i P_c T_j P_c$ where $T_j = -i\int_{-\infty}^0 e^{iu\widetilde{Q}} B_j e^{-iu\widetilde{Q}}\,du$ (so $-i T_j$ has spectral kernel $+i(\lambda - \lambda' - i0)^{-1}\widehat{B}_j(\lambda,\lambda')$). Clearly $\|U_c^-(iG_j) U_c^{-*} \Phi_c\| \le C(1+|x|^{-1})\|\Phi_c\|_{\mathcal{K}_c^{1/2}} \le C'(1+|x|^{-1})(1+\Lambda)^{1/2}\|\Phi_c\|_{\mathcal{K}_{c,\le\Lambda}}$. For $E_x([0,4\Lambda]) T_j E_x([0,\Lambda])$, split $B_j = B_j^{\mathrm{int}} + B_j^{\mathrm{ext}}$ with $B_j^{\mathrm{ext}} = (1-\chi_B)\partial_{x_j} W_{\mathrm{sr}} = O(|x|\langle w\rangle^{-3})$ ($\chi_B \equiv 1$ on $|w|\le 2|x|$) and $B_j^{\mathrm{int}} = \chi_B B_j \tilde{\chi}_B$ compactly supported in $|w| \le 3|x|$ mapping $H^2_w \to L^2_w$. By Theorem 1(4) with $s = \frac{3}{2} > \frac{3}{4}$, $A := \langle w\rangle^{-3/2}$ satisfies $\sup_{\lambda \in [0, 4\Lambda]} \|A S_x^d(\lambda) A\| \le C(x,\Lambda) < \infty$, so $A E_x([0,4\Lambda])$ is $\widetilde{Q}_{\mathrm{cc}}(x)$-smooth. For any weak solution $u$ of $(\widetilde{Q}_x - \lambda)u = 0$ with $\lambda \in [0, 4\Lambda]$, uniform $H^2_w$-equivalence and Caccioppoli (with Hardy's inequality down to $\lambda = 0$) give $\|B_j^{\mathrm{int}} u\|_{L^2_w} \le C(\|A u\|_{L^2_w} + \|A\widetilde{Q}_x u\|_{L^2_w}) = C(1+\lambda)\|A u\|_{L^2_w} \le C(1+4\Lambda)\|A u\|_{L^2_w}$ (since $\|(\widetilde{Q}_x+M)(\tilde{\chi}_B u)\| \le (\lambda+M)\|\tilde{\chi}_B u\| + \|[\widetilde{Q}_x,\tilde{\chi}_B]u\|$). Thus $B_j^{\mathrm{int}} E_x([0,4\Lambda])$ is also $\widetilde{Q}_{\mathrm{cc}}(x)$-smooth, and Cauchy–Schwarz yields $\|E_x([0,4\Lambda]) T_j E_x([0,\Lambda])\|_{\mathcal{L}(L^2_w)} \le C'(x,\Lambda) < \infty$. For the remaining tail $\sum_{2^k \ge 4\Lambda} P_k T_j E_x([0,\Lambda])$, since $2^k - \Lambda \ge \frac{3}{4} 2^k$, the Sylvester bound below gives $\|P_k T_j E_x([0,\Lambda])\| \le \frac{4}{3} C_0(x)(\Lambda+M) 2^{-k}$, which sums to $\le \frac{2}{3} C_0(x)\frac{\Lambda+M}{\Lambda} < \infty$.
-- *Off-diagonal Sylvester decay ($|k - k'| \ge 2$) and high-energy $\mathcal{A}_{bc,j}^{\mathrm{int},-}\mathbf{1}_{[1,\infty)}$ bound:* Let $C_0(x) := \|B_j(x)(\widetilde{Q}_x+M)^{-1}\|_{\mathcal{L}(L^2_w)}$ and $C'(x) := 4(1+M)C_0(x)$. For $k \ge k' + 2$ ($k, k' \ge 0$, so $2^k - 2^{k'+1} \ge \frac{1}{2}2^k$), the spectral kernel of $T_j$ is $-(\lambda - \lambda' - i0)^{-1}\widehat{B}_j(\lambda,\lambda')$, and $\frac{1}{\lambda - \lambda'} = \int_0^\infty e^{-t(\lambda - \lambda')}\,dt$ yields $P_k T_j P_{k'} = -\int_0^\infty (e^{-t\widetilde{Q}} P_k) B_j (e^{t\widetilde{Q}} P_{k'})\,dt$, so
-  $$\|P_k T_j P_{k'}\| \le C_0(x) \int_0^\infty e^{-t 2^k} (2^{k'+1} + M) e^{t 2^{k'+1}}\,dt = C_0(x) \frac{2^{k'+1} + M}{2^k - 2^{k'+1}} \le C'(x)\, 2^{-(k - k')}$$
-  (using $2^{k'+1} + M \le (1+M)2^{k'+1}$ for all $k' \ge 0$, and analogously $\le \frac{4}{3}C_0(x)(\Lambda+M) 2^{-k}$ against $E_x([0,\Lambda])$ when $2^k \ge 4\Lambda$). Taking adjoints gives the same bound for $k' \ge k + 2$, and Schur's test gives norm $\le 2C'(x)\sum_{d=2}^\infty 2^{-d} = C'(x)$. Likewise, for $\mathcal{A}_{bc,j}^{\mathrm{int},-}(x)\mathbf{1}_{[1,\infty)}(\varepsilon) = U_b(iG_j)U_c^{-*}\mathbf{1}_{[1,\infty)} - i U_b T_j U_c^{-*}\mathbf{1}_{[1,\infty)}$, since $\sigma(P_b\widetilde{Q}_x) \subset [-2\mu_e Z^2, 0)$ satisfies $0 < \widetilde{Q}_x + M \le M$ and $\|e^{t\widetilde{Q}_x} P_b\| \le 1$ ($t \ge 0$), writing $-i P_b T_j \mathbf{1}_{[1,\infty)}(\widetilde{Q}_x) = -i\int_0^\infty (P_b e^{t\widetilde{Q}_x} B_j)(e^{-t\widetilde{Q}_x}\mathbf{1}_{[1,\infty)}(\widetilde{Q}_x))\,dt$ gives $\|-i P_b T_j \mathbf{1}_{[1,\infty)}(\widetilde{Q}_x)\| \le M C_0(x)\int_0^\infty e^{-t}\,dt = M C_0(x)$, and $\|P_b(iG_j)\| = \|G_j P_b\| \le M\|G_j(\widetilde{Q}_x+M)^{-1}\| < \infty$; hence $\mathcal{A}_{bc,j}^{\mathrm{int},-}(x)\mathbf{1}_{[1,\infty)}(\varepsilon) : \mathcal{K}_c \to \mathcal{K}_b$ is bounded!
-- *Prolate spheroidal formula:* For $Z_1 = Z_2$ ($\tilde{y} = w$), differentiating $\psi_{m,\ell}(r,\varepsilon;\rho,\theta,\phi) \sim \sqrt{\frac{2\mu_e}{\pi k}}\rho^{-1}\sin(\theta_\ell) Y_{m,\ell}^{r,\varepsilon}(\theta,\phi)$ ($\theta_\ell = k\rho - \gamma\ln(2k\rho) + \delta_\ell$) in $r$ at fixed $(\rho,\theta,\phi,\varepsilon)$ and using $\int_0^R \sin\theta_\ell \cos\theta_{\ell'}\,d\rho \to \frac{\pi}{2}\sin(\delta_\ell - \delta_{\ell'})\delta(k-k') + \frac{1}{2}\cos(\delta_\ell - \delta_{\ell'})\mathrm{p.v.}\frac{1}{k-k'}$ and $\int_0^R \sin\theta_\ell \sin\theta_{\ell'}\,d\rho \to \frac{\pi}{2}\cos(\delta_\ell - \delta_{\ell'})\delta(k-k') - \frac{1}{2}\sin(\delta_\ell - \delta_{\ell'})\mathrm{p.v.}\frac{1}{k-k'}$ (together with $\langle Y_{m,\ell}^{r,\varepsilon}, Y_{m,\ell'}^{r,\varepsilon}\rangle_{\mathbb{S}^2} = \delta_{\ell\ell'}$ and $\langle Y_{m,\ell}^{r,\varepsilon}, \partial_r Y_{m,\ell}^{r,\varepsilon}\rangle_{\mathbb{S}^2} = 0$ for real $Y$) produces the stated $\delta(\varepsilon-\varepsilon')$ and $\mathrm{p.v.}\frac{1}{\varepsilon-\varepsilon'}$ terms; integrating $(\widetilde{Q}-\varepsilon)\partial_r\psi_{\ell'} = -(\partial_r\widetilde{V})\psi_{\ell'}$ against $\psi_\ell$ over $\{|\tilde{y}| \le R\}$ and taking $R \to \infty$ gives the exact Wigner–Smith / Hellmann–Feynman identities (the $O(|\tilde{y}|^{-3})$ decay guarantees absolute convergence of $K_{m;\ell\ell'}^{\mathrm{sph}}$). Note that when transforming from $U_{c,m}^{\mathrm{sph}}$ to the fixed-$L^2(\mathbb{S}^2)$ frame of $U_c^-$ via $M_m^-$, differentiating the $r$-dependent basis $\{H_{m,\ell-|m|}\}$ adds $+i\langle H_\ell, \partial_r H_{\ell'}\rangle\,\delta(\varepsilon-\varepsilon')$, which combines with the transformed $\delta$-part $-i e^{-i\alpha}\cos\alpha\langle H_\ell, \partial_r H_{\ell'}\rangle$ ($\alpha := \delta_{m,\ell} - \delta_{m,\ell'}$) to give $i(1 - e^{-i\alpha}\cos\alpha)\langle H_\ell, \partial_r H_{\ell'}\rangle = -e^{-i\alpha}\sin\alpha\langle H_\ell, \partial_r H_{\ell'}\rangle = -\frac{i}{2}(S_x^*\partial_r S_x)_{\ell\ell'}$. $\square$
+**Regularity of a finite set of columns.** In the $m$ sector on the sphere the angular operator is $-\Delta_{\mathbb S^2}+c^2\omega_3^2-b\omega_3$. Simplicity and bounded smooth perturbation on the common $H^2$ domain give the stated $r$ regularity of its normalized eigenfunctions with locally consistent real signs. For the radial phase, use $p=r/2$, $s=p\xi$ and $u(s)=\sqrt{s^2-p^2}\,\Xi(s/p)$. The coefficient of $u$ in $u''+V u=0$ is
+$$
+ V=k^2+\frac{2\mu_e Z}{s}
+   +\frac{c^2-\Lambda_{m,\ell-|m|}+ap/s}{s^2-p^2}
+   +\frac{(1-m^2)p^2}{(s^2-p^2)^2}.
+$$
+At fixed $s$ the first two terms are independent of $r$. Relative to the Coulomb equation of degree $\ell$, the remainder and its first two $r$ derivatives are $O(s^{-2})$ uniformly on the compact parameter sets. The real-energy Coulomb fundamental solutions and their first $s$ derivatives are uniformly bounded for large $s$. Thus the tail Volterra operator of (a) and its two $r$ derivatives have norm $O(1/s_0)$ on bounded functions on $[s_0,\infty)$. Taking $s_0$ large and differentiating the convergent inverse gives $C^2$ Jost data at $s_0$ (also for the first $s$ derivative). The regular solution there has $C^2$ data by its Frobenius series with fixed leading coefficient at $\xi=1$ and ordinary ODE dependence. Its real sine and cosine coefficients, obtained by Wronskians, never vanish simultaneously by uniqueness. Their length has a positive minimum on a compact parameter set by continuity. Dividing by this length gives $C^2$ phase factors, independently of any branch cut in the angle. Together with the smooth translation factor this proves the column assertion used in §6.1. $\square$
 
 ---
 
-## 6. The Exact Coupled Born–Huang Stationary Equations
+## 4. Angular frames and the radial reduction
 
-Set $\mathcal{D}_x^- := U^-(-i\nabla_x + i\gamma_{\mathrm{cc}}\nabla_w)U^{-*} = -i\nabla_x + \mathcal{A}^-(x)$ and $\widehat{Q}(x) := \widehat{Q}_b(x) \oplus \widehat{Q}_c(x)$, where $(\widehat{Q}_b(x)\Phi_b)_\nu = \lambda_\nu(x)\Phi_{b,\nu}(x)$ ($\lambda_\nu(x) = \widetilde{\lambda}_\nu(x) + \frac{Z_1 Z_2}{|x|}$) and $(\widehat{Q}_c(x)\Phi_c)(\varepsilon) = (\varepsilon + \frac{Z_1 Z_2}{|x|})\Phi_c(\varepsilon)$.
+Let $x=r\omega_x$ and $(D(R)\phi)(w)=\phi(R^{-1}w)$ for $R\in SO(3)$. For $R\hat e_3=\omega_x$,
+$\widetilde Q_{\mathrm{cc}}(x)=D(R)\widetilde Q_{\mathrm{cc}}(r\hat e_3)D(R)^{-1}$.
+With $D_S(R)$ the same rotation on the sphere of continuum directions, Theorem 2(b) gives
+$$
+ U_c^\pm(r\omega_x)D(R)=D_S(R) U_c^\pm(r\hat e_3).
+$$
+This is the covariance used in §6.1. The two occurrences of a sphere, the direction of the nuclear axis and the continuum multiplicity, have different roles.
 
-### Theorem 4 (Exact Born–Huang coupled equations)
-*Under $\Phi = (\Phi_b, \Phi_c) := U^- T_{\mathrm{cc}}\Psi \in L^2(\mathbb{R}^3_x; \mathcal{K}_b \oplus \mathcal{K}_c)$:*
-1. *(Operator equivalence.)* *The full stationary molecular equation $H\Psi = E\Psi$ with $\Psi \in D(H) = H^2(\mathbb{R}^6_{x,y})$ is unitarily equivalent to $\widehat{H}^-\Phi = E\Phi$ with $\Phi \in D(\widehat{H}^-) = U^-(H^2(\mathbb{R}^6_{x,w})) \subset L^2(\mathbb{R}^3_x; \mathcal{K}^1)$, where $\widehat{H}^- = \frac{1}{2\mu}(\mathcal{D}_x^-)^2 + \widehat{Q}$ has form domain $U^-(H^1(\mathbb{R}^6_{x,w})) \subset L^2(\mathbb{R}^3_x; \mathcal{K}^{1/2})$.*
-2. *(Explicit $2\times 2$ block form on the dense domain $\mathcal{D}_0 \subset D(\widehat{H}^-)$.)* *Let $\mathcal{D}_0$ consist of pairs $(\Phi_b, \Phi_c)$ compactly supported in $\mathbb{R}^3_x \setminus \{0\}$ such that $\Phi_b$ has only finitely many nonzero components (each a smooth section of the corresponding Wu–Yang bundle $\mathcal{L}_m$) and $\Phi_c \in C_c^\infty(\mathbb{R}^3_x \setminus \{0\}; L^2([\varepsilon_1,\varepsilon_2]; L^2(\mathbb{S}^2)))$ for some $0 < \varepsilon_1 < \varepsilon_2 < \infty$. Then $\mathcal{D}_0 \subset D(\widehat{H}^-)$, and on $\mathcal{D}_0$ the exact coupled Born–Huang system holds (in the precise sense detailed after the theorem):*
-   $$\begin{aligned}
-   \frac{1}{2\mu}\Big[(-i\nabla_x + \mathcal{A}_{bb}^-)^2 + \mathcal{A}_{bc}^-\cdot\mathcal{A}_{cb}^-\Big]\Phi_b + \widehat{Q}_b\Phi_b + \frac{1}{2\mu}\Big[(-i\nabla_x + \mathcal{A}_{bb}^-)\cdot\mathcal{A}_{bc}^- + \mathcal{A}_{bc}^-\cdot(-i\nabla_x + \mathcal{A}_{cc}^-)\Big]\Phi_c &= E\Phi_b, \\
-   \frac{1}{2\mu}\Big[(-i\nabla_x + \mathcal{A}_{cc}^-)^2 + \mathcal{A}_{cb}^-\cdot\mathcal{A}_{bc}^-\Big]\Phi_c + \widehat{Q}_c\Phi_c + \frac{1}{2\mu}\Big[\mathcal{A}_{cb}^-\cdot(-i\nabla_x + \mathcal{A}_{bb}^-) + (-i\nabla_x + \mathcal{A}_{cc}^-)\cdot\mathcal{A}_{cb}^-\Big]\Phi_b &= E\Phi_c.
-   \end{aligned}$$
-   *(The second equation holds for a.e. $\varepsilon \in (0,\infty)$ as an identity in $L^2(\mathbb{R}^3_x; L^2(\mathbb{S}^2))$ — with the split-term domains specified after the theorem — and the first holds componentwise for every bound label $\nu$.)*
-3. *(Monopole-free $(J, M_J)$ radial Born–Huang equations.)* *For $\gamma_{\mathrm{cc}} = 0$ (all homonuclear diatomics $\mathrm{H}_2^+, \mathrm{D}_2^+, \dots$ and any molecule with $Z_1/Z_2 = m_1/m_2$), in each total angular momentum sector $(J, M_J)$ ($|m| \le J$), writing $\Phi^J = (\Phi_{b,m,\nu}(r),\, \Phi_{c,m,\ell}(r,\varepsilon))$ in $\mathcal{D}_0^J := \bigoplus_{|m|\le J} C_c^\infty((0,\infty)_r; c_{00}(\mathbb{Z}_{\ge 0}^2) \oplus \mathcal{K}_{c,m}^{\mathrm{loc}})$, we have $\mathcal{D}_0^J \subset D(\widehat{H}^J)$ and the exact coupled radial system reads:*
-   $$\left[\frac{1}{2\mu}\big(-i\partial_r + \mathcal{A}_r(r)\big)^2 + \frac{1}{2\mu r^2}\Big(J(J+1) - 2m^2 + \mathcal{M}_{\mathrm{rot}}(r) - \mathcal{M}_{\mathrm{cor}}^J(r)\Big) + \widehat{Q}(r) - E\right]\Phi^J = 0,$$
-   *where $\mathcal{A}_r(r)$ is block-diagonal in $m$ and given by Theorem 3(3), $\mathcal{M}_{\mathrm{rot}}(r) = U(r)\mathbf{L}_{w'}^2 U(r)^*$, and $\mathcal{M}_{\mathrm{cor}}^J(r) = U(r)(C_+(J,m)L_+' + C_-(J,m)L_-')U(r)^*$ couples $m \leftrightarrow m \pm 1$. (When $\gamma_{\mathrm{cc}} \neq 0$, e.g. $\mathrm{HD}^+$ or $\mathrm{HeH}^{2+}$, the exact same equation holds if one omits $T_{\mathrm{cc}}$ and works directly in the Jacobi coordinate $y$ with $Q(x)$ in place of $\widetilde{Q}_{\mathrm{cc}}(x)$; in the shifted $w$-coordinate, $(-i\nabla_x + i\gamma_{\mathrm{cc}}\nabla_w)^2$ adds the electronic-recoil cross-term $\frac{i\gamma_{\mathrm{cc}}}{2\mu}(-i\nabla_x\cdot\nabla_{w'} + \nabla_{w'}\cdot(-i\nabla_x)) - \frac{\gamma_{\mathrm{cc}}^2}{2\mu}\Delta_{w'}$, contributing $i\gamma_{\mathrm{cc}}\partial_{w_3'}$ inside $\mathcal{A}_r$ and angular $m \leftrightarrow m\pm 1$ coupling $\frac{\gamma_{\mathrm{cc}}}{\mu r}\nabla_{\mathbb{S}^2}\cdot\nabla_{w'}$ beyond $\mathcal{W}\mathbf{L}_x^2\mathcal{W}^{-1}$.)*
-4. *(Exact weak formulation including nuclear coalescence $x = 0$.)* *By Proposition 1, a pair $\Phi \in L^2(\mathbb{R}^3_x; \mathcal{K}^{1/2})$ with $\mathcal{D}_x^-\Phi \in L^2(\mathbb{R}^3_x; \mathcal{K})^3$ solves $H\Psi = E\Psi$ with $\Psi \in H^2(\mathbb{R}^6)$ if and only if for all $\widetilde{\Phi} \in U^-(\mathcal{C}_0)$,*
-   $$\frac{1}{2\mu}\langle \mathcal{D}_x^-\widetilde{\Phi}, \mathcal{D}_x^-\Phi\rangle_{L^2(\mathcal{K})^3} + \langle \widetilde{\Phi}, \widehat{Q}\Phi\rangle_{L^2(\mathcal{K})} = E\langle \widetilde{\Phi}, \Phi\rangle_{L^2(\mathcal{K})},$$
-   *and analogously for stationary scattering states $\Psi \in H^2_{\mathrm{loc}}(\mathbb{R}^6)$ by replacing $L^2$ with $L^2_{\mathrm{loc}}$ in $x$.*
+### 4.1. Bound-state patches
 
-*Verification of $\mathcal{D}_0 \subset D(\widehat{H}^-)$ and exact sense of each block term.* If $\Phi = (\Phi_b, \Phi_c) \in \mathcal{D}_0$ with $\operatorname{supp}_x \Phi \subset K \Subset \mathbb{R}^3\setminus\{0\}$ and $\operatorname{supp}_\varepsilon \Phi_c \subset [\varepsilon_1, \varepsilon_2] \Subset (0,\infty)$, then $\Psi_{\mathrm{cc}} = \Psi_b + \Psi_c := U^{-*}\Phi$ is a finite sum of $C_c^2(K; L^2_w) \cap C_c^1(K; H^1_w) \cap C_c^0(K; H^2_w)$ terms (by Theorem 3(2) and the bound-state regularity $\partial_x\psi_\nu \in H^1_w, \partial_x^2\psi_\nu \in L^2_w$). Hence $\Psi_{\mathrm{cc}} \in H^2(\mathbb{R}^6_{x,w}) = D(H_{\mathrm{cc}})$ and $\Phi \in D(\widehat{H}^-)$. Specifically:
-- Every individual first-order term ($\mathcal{A}_{bb}^-\Phi_b$, $\mathcal{A}_{cb}^-\Phi_b$, $\mathcal{A}_{bc}^-\Phi_c$, $\mathcal{A}_{cc}^-\Phi_c$) lies in $L^2(\mathbb{R}^3_x; \mathcal{K})$ unconditionally (with $\mathcal{A}_{cb}^-\Phi_b \in L^2(\mathbb{R}^3_x; \mathcal{K}_c^{1/2})$, $\mathcal{A}_{bc}^-\Phi_c \in L^2(\mathbb{R}^3_x; \mathcal{K}_b)$ since $\mathcal{A}_{bc}^- : \mathcal{K}_c^{\mathrm{loc}} \to \mathcal{K}_b$ is bounded, and $\mathcal{A}_{cc}^-\Phi_c \in L^2(\mathbb{R}^3_x; \mathcal{K}_c)$ since $\mathcal{A}_{cc}^- : \mathcal{K}_{c,\le\Lambda} \to \mathcal{K}_c$ is bounded).
-- In the $\Phi_b$-equation, $\widehat{Q}_b\Phi_b$, $(-i\nabla_x + \mathcal{A}_{bb}^-)^2\Phi_b$, $\mathcal{A}_{bc}^-\cdot(-i\nabla_x\Phi_c)$, and $(-i\nabla_x)\cdot\mathcal{A}_{bc}^-\Phi_c$ lie in $L^2(\mathbb{R}^3_x; \mathcal{K}_b)$ unconditionally; $\mathcal{A}_{bc}^-\cdot\mathcal{A}_{cb}^-\Phi_b$, $\mathcal{A}_{bb}^-\cdot\mathcal{A}_{bc}^-\Phi_c$, and $\mathcal{A}_{bc}^-\cdot\mathcal{A}_{cc}^-\Phi_c$ converge **absolutely componentwise** in every bound channel $\nu$ (since $d^-_{\nu,j} \in \mathcal{K}_c^{1/2}$ and $a^{(1)}_{\nu\nu'} \in \ell^2_{\nu'}$ by the DBOC sum rule, while $\mathcal{A}_{cb}^-\Phi_b \in \mathcal{K}_c^{1/2}$ and $\mathcal{A}_{cc}^-\Phi_c \in \mathcal{K}_c$); and the unsplit cross-term $P_b U^-(\frac{1}{2\mu}(-i\nabla_x + i\gamma_{\mathrm{cc}}\nabla_w)^2 \Psi_c) = \frac{1}{2\mu} U_b(-i\nabla_x + i\gamma_{\mathrm{cc}}\nabla_w)^2 \Psi_c$ lies in $L^2(\mathbb{R}^3_x; \mathcal{K}_b)$ unconditionally because $\Psi_c \in H^2(\mathbb{R}^6_{x,w})$.
-- In the $\Phi_c$-equation, $\widehat{Q}_c\Phi_c$, $(-i\nabla_x)\cdot\mathcal{A}_{cb}^-\Phi_b$, and $\mathcal{A}_{cb}^-\cdot(-i\nabla_x\Phi_b)$ lie in $L^2(\mathbb{R}^3_x; \mathcal{K}_c)$ unconditionally (since $\Phi_b$ has finitely many components and $\mathcal{A}_{cb}^-\Phi_b \in L^2(\mathbb{R}^3_x; \mathcal{K}_c^{1/2})$). For $\mathcal{A}_{cb}^-\cdot\mathcal{A}_{bc}^-\Phi_c$, duality of $\mathcal{A}_{bc}^- : \mathcal{K}_c^{\mathrm{loc}} \to \mathcal{K}_b$ and $\mathcal{A}_{bc}^-\mathbf{1}_{[1,\infty)} : \mathcal{K}_c \to \mathcal{K}_b$ gives unconditional membership in $L^2(\mathbb{R}^3_x; L^2([\varepsilon_1',\varepsilon_2']; L^2(\mathbb{S}^2)))$ for every $0 < \varepsilon_1' < \varepsilon_2' < \infty$ and in $L^2(\mathbb{R}^3_x; \mathbf{1}_{[1,\infty)}(\varepsilon)\mathcal{K}_c)$ (not yet on $[0,\varepsilon_1')$ without the open Rydberg–threshold bound in Section 8). Similarly, $\mathcal{A}_{cb}^-\cdot\mathcal{A}_{bb}^-\Phi_b$ and $\mathcal{A}_{cc}^-\cdot\mathcal{A}_{cb}^-\Phi_b$ lie globally in $L^2(\mathbb{R}^3_x; \mathcal{K}_c)$ when combined inside the unsplit operator $P_c U^-(\frac{1}{2\mu}(-i\nabla_x + i\gamma_{\mathrm{cc}}\nabla_w)^2 \Psi_b) \in L^2(\mathbb{R}^3_x; \mathcal{K}_c)$ (proving that these individual split products lie separately in $L^2(\mathbb{R}^3_x; \mathcal{K}_c)$ requires the open high-energy/threshold bounds in Section 8).
-- Notice that for $\mathcal{A}_{cc}^-(-i\nabla_x\Phi_c)$ and $(-i\nabla_x)\cdot\mathcal{A}_{cc}^-\Phi_c$, both lie in $L^2(\mathbb{R}^3_x; \mathcal{K}_c)$ unconditionally since $\Phi_c \in \mathcal{D}_0$ stays in $\mathcal{K}_{c,\le\Lambda}$ and $\mathcal{A}_{cc}^-(x) : \mathcal{K}_{c,\le\Lambda} \to \mathcal{K}_c$ is bounded uniformly on $K$; the unsplit kinetic term $P_c U^-(\frac{1}{2\mu}(-i\nabla_x + i\gamma_{\mathrm{cc}}\nabla_w)^2 \Psi_c) \in L^2(\mathbb{R}^3_x; \mathcal{K}_c)$ likewise holds unconditionally because $\Psi_c \in H^2(\mathbb{R}^6_{x,w})$.
+For spherical angles $(\theta_x,\phi_x)$ use the rotations
+$$
+ \mathcal R_\pm=R_z(\phi_x)R_y(\theta_x)R_z(\mp\phi_x)
+ \quad\text{on}\quad O_\pm=\mathbb S^2\setminus\{\mp\hat e_3\}.
+$$
+They are smooth on their patches, take $\hat e_3$ to $\omega_x$ and satisfy $\mathcal R_+^{-1}\mathcal R_-=R_z(2\phi_x)$. For the local bound vectors $\psi^\pm_{m,\nu}(x)=D(\mathcal R_\pm)\psi_{m,\nu}(r)$ and their coefficients,
+$$
+ \psi^-_{m,\nu}=e^{-2im\phi_x}\psi^+_{m,\nu},\qquad
+ \Phi^-_{b,m,\nu}=e^{2im\phi_x}\Phi^+_{b,m,\nu}.
+$$
+Here the signs refer to patches, independently of the choice of wave operator. The coefficient transition has winding $2m$. For $m\ne0$ it cannot be removed by smooth phases on the two patches, since each such phase extends over a hemisphere and has zero boundary winding. We denote the corresponding line bundle by $\mathcal L_m$.
 
-(Proving that every individual split product $\mathcal{A}_{bc}^-\cdot\mathcal{A}_{cc}^-\Phi_c \in \mathcal{K}_b$ and $\mathcal{A}_{cb}^-\cdot\mathcal{A}_{bc}^-\Phi_c, \mathcal{A}_{cc}^-\cdot\mathcal{A}_{cb}^-\Phi_b, \mathcal{A}_{cb}^-\cdot\mathcal{A}_{bb}^-\Phi_b, (\mathcal{A}_{cc}^-)^2\Phi_c \in \mathcal{K}_c$ holds separately in the full $L^2$-norm down to $\varepsilon = 0$ relies on the two global bounds listed in Section 8.)
+For the $-i\nabla_x$ convention the diagonal connection is
+$$
+ A_{m,\nu}^\pm=\langle\psi_{m,\nu}^\pm,-i\nabla_x\psi_{m,\nu}^\pm\rangle_w
+ =\frac{m(\pm1-\cos\theta_x)}{r\sin\theta_x}\hat e_\phi ,
+ \qquad \nabla_x\times A_{m,\nu}=m x/|x|^3 .
+$$
+Indeed the axial components of $\mathcal R_\pm^{-1}\partial_{\phi_x}\mathcal R_\pm$ and $\mathcal R_\pm^{-1}\partial_{\theta_x}\mathcal R_\pm$ are $\cos\theta_x\mp1$ and zero. The transverse angular momenta change $m$ and have zero expectation in that mode. The normalized real axial radial factors have zero radial diagonal coupling.
+
+### 4.2. Wigner map and angular operator
+
+Write $q=w$ or $y$, $q'=R^{-1}q$. Use the Wigner matrix convention $D^J_{Mm}(R_z(\alpha))=\delta_{Mm}e^{-im\alpha}$. With the radial rescaling $u=r f$ from $r^2dr$ to $dr$, the inverse Wigner map is
+$$
+ (\mathcal W^{-1}u)(r\omega_x,q)=\frac1r\sum_{J,M_J}\sqrt{\frac{2J+1}{4\pi}}
+ \sum_{m=-J}^J\overline{D^J_{M_J,m}(R)}\, u^{J,M_J}_m(r;q').
+$$
+Here $J=0,1,\ldots$, $|M_J|\le J$, and $u_m$ includes the axial factor $e^{im\phi'}/\sqrt{2\pi}$, so $L_{q',3}u_m=mu_m$. The change $R\mapsto R R_z(\alpha)$ leaves each product invariant. To check unitarity, lift a function to $r\Psi(rR\hat e_3,Rq')$ on $SO(3)$. Its squared norm with normalized Haar measure and $dr\,dq'$ is $1/(4\pi)$ times the physical squared norm. Under right axial rotations the lifted function at $R R_z(\alpha),q'$ is the function at $R,R_z(\alpha)q'$. Wigner orthogonality and completeness on $SO(3)$ now give the displayed expansion with precisely the indicated axial modes. Simultaneous rotations act by left translation, so the rotationally invariant molecular operator reduces in each $(J,M_J)$ sector.
+
+After the body-frame electronic transform $U(r)=\bigoplus_{m=-J}^J U_m(r)$ the sector amplitude space is
+$$
+ \mathcal H_{\mathrm{amp}}^J=\bigoplus_{m=-J}^J
+ L^2((0,\infty),dr;\mathcal K_{b,m}\oplus\mathcal K_{c,m}),\qquad
+ \mathcal K_{b,m}=\ell^2(\mathbb Z_{\ge0}^2),\quad
+ \mathcal K_{c,m}=L^2((0,\infty),d\varepsilon;\ell^2(\{\ell\ge|m|\})) .
+$$
+In $w'$ the bound part of $U_m$ is projection onto the basis of Theorem 1. The continuum part can use $U_{c,m}^{\mathrm{sph}}$ or $U_{c,m}^-$ with spherical harmonic coefficients in the multiplicity space. The change to $y'$ is given in Theorem 4(3). These choices use the same sequence spaces with different bases.
+
+For the angular operator put $L'_{q,\pm}=L_{q',1}\pm i L_{q',2}$, $C_\pm(J,m)=\sqrt{J(J+1)-m(m\pm1)}$. On an input of axial number $m$ the diagonal and neighboring outputs of $\mathcal W\mathbf L_x^2\mathcal W^{-1}$ are
+$$
+ \begin{array}{ll}
+ m       & \big(J(J+1)-2m^2+\mathbf L_{q'}^2\big)u_m,\\
+ m\pm1   & -C_\pm(J,m)L'_{q,\pm}u_m .
+ \end{array}
+$$
+Terms with zero ladder coefficient are omitted. Indeed $\mathbf L_x^2=\mathbf J^2+\mathbf L_q^2-2\mathbf L_q\cdot\mathbf J$ for $\mathbf J=\mathbf L_x+\mathbf L_q$. The body components of $\mathbf J$ act as $X_a=-i\frac{d}{dt}|_{t=0}$ along $R\mapsto R R_a(t)$ at fixed $q'$. On $\overline{D^J_{M_J,m}}$, $X_3$ gives $m$ and $X_1\mp iX_2$ shifts $m$ to $m\pm1$ with coefficient $C_\pm(J,m)$. In $2\mathbf L_q\cdot\mathbf J$ these shifts multiply $L'_{q,\pm}$, while $2L_{q',3}X_3$ gives $2m^2$. This calculation on finite physical spherical harmonics extends whenever the displayed terms converge in $L^2$, by truncation in the electronic spherical degree. Section 6.1 justifies this for the radial test space.
+
+**Behavior at the origin.** For a smooth compactly supported product $\Psi(x,q)=\chi(x)\varphi(q)$ with $\chi(0)\ne0$ and $\mathbf L_q^2\varphi\ne0$, the term $r^{-2}\mathbf L_q^2\Psi$ fails to be in $L^2$ because $\int_0^1 r^{-2}\,dr=\infty$. For radial $\chi$ the combined nuclear angular operator even vanishes. The full domain comes from the original Hamiltonian. We split the rotational and Coriolis terms on the annuli in Theorem 4(3).
 
 ---
 
-## 7. Numerical Verification Tables and Reproduction
+## 5. Nuclear derivatives of the electronic transform
 
-Both scripts run single-threaded (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TMPDIR=./.tmp/PC-011033`) in ~62 seconds total and save all data to `submission/PC-011033/h2plus_data.json`.
+The electronic inner product is conjugate linear in the first argument. We write $U^{-*}=(U^-)^*$ and use the same convention for other frame superscripts. We work on a smooth bound-state patch, using $U^\pm=U_b\oplus U_c^\pm$ and $\mathcal K=\mathcal K_b\oplus\mathcal K_c$. For $s=1/2,1$ write
+$$
+ \mathcal K^s=\mathcal K_b\oplus\mathcal K_c^s,\qquad
+ \mathcal K_c^s=L^2((0,\infty),(1+\varepsilon)^{2s}d\varepsilon;L^2(\mathbb S^2)).
+$$
+Use $\mathcal K_{c,I}=\mathbf1_I\mathcal K_c$, $\mathcal K_{c,\le\Lambda}=\mathcal K_{c,[0,\Lambda]}$ and $\mathcal K_c^{\mathrm{loc}}=\bigcup_{I\Subset(0,\infty)}\mathcal K_{c,I}$ for compact positive intervals $I$. A bound on each $I$ may depend on both endpoints. These energy spaces by themselves impose no angular derivative condition.
 
-Reproduction commands:
+### 5.1. Freezing the singularities
+
+Choose $f\in C_c^\infty(B_{1/3}(0))$, equal to one on $B_{1/6}(0)$ and valued in $[0,1]$. For $x_0\ne0$ put
+$$
+ v_j(w)=\left[-a_1 f\!\left(\frac{w+a_1x_0}{|x_0|}\right)+
+ a_2 f\!\left(\frac{w-a_2x_0}{|x_0|}\right)\right]\hat e_j,\qquad
+ G_j=v_j\cdot\nabla_w+\tfrac12\operatorname{div}_w v_j .
+$$
+The two supports are disjoint. For $x$ sufficiently close to $x_0$,
+$\theta_x(w)=w+\sum_j (x-x_0)_jv_j(w)$
+is a diffeomorphism (the perturbation has Lipschitz constant below one). It translates neighborhoods of the nuclei to their new positions and is the identity for $|w|\ge 2|x_0|$. Write
+$$
+ W_x u=|\det D\theta_x|^{1/2}u\circ\theta_x,\quad
+ A=\widetilde Q_{\mathrm{cc}}(x_0),\quad
+ A(x)=W_x\widetilde Q_{\mathrm{cc}}(x)W_x^*,\quad V(x)=A(x)-A.
+$$
+Here $W_x$ is unitary on $L^2$, $W_{x_0}=1$ and $\partial_{x_j}W_x^*|_{x_0}=-G_j$ strongly from $H^1$ to $L^2$.
+
+Use the weighted spaces $Y=L^2_1=\langle w\rangle^{-1}L^2$ and $X=H^2_{-1}=\langle w\rangle H^2$. The difference $V(x)$ is locally $C^2$ as a map into $\mathcal L(X,Y)$, with $V(x_0)=0$. Indeed the kinetic coefficients change only on a compact set, the singular potentials are fixed near the nuclei, the remaining local coefficients are smooth, and the potential difference and its first two derivatives at infinity are $O(\langle w\rangle^{-3})$ by §2.1. These statements follow by substitution into the differential expression with the common domain $H^2$. In particular,
+$$
+ B_j=\partial_{x_j}A(x)|_{x_0}=[G_j,A]+V'_j,\qquad
+ V'_j=\partial_{x_j}W_{\mathrm{sr}}(x_0;w).
+$$
+This identity holds in distributions. The inverse-square singularities cancel in $B_j$, which is symmetric on $H^2$ and bounded $X\to Y$. The two terms on the right can be paired separately as forms.
+
+### Theorem 3 (Regularity and the four coupling blocks)
+
+1. $U^\pm(x)$ maps $H^1_w$ and $H^2_w$ isomorphically to $\mathcal K^{1/2}$ and $\mathcal K^1$ respectively, with constants independent of $x\ne0$.
+
+2. For $g\in C_c^\infty((0,\infty))$, $x\mapsto W_x\Omega^\pm(x)g(Q_0)$ is locally norm-$C^2$ into $\mathcal L(L^2_w,H^2_w)$ near $x_0$. Consequently $\Omega^\pm(x)g(Q_0)$ is strongly $C^2$ into $L^2_w$, $C^1$ into $H^1_w$ and continuous into $H^2_w$ on every input. The incoming derivative at $x_0$ is
+   $$
+   \partial_j\Omega^-(x_0)g(Q_0)=
+   \left(-G_j-i\int_{-\infty}^0 e^{iuA}B_j e^{-iuA}\,du\right)\Omega^-(x_0)g(Q_0).
+   $$
+   Use $+i\int_0^\infty$ for the outgoing derivative. The integrals are strong on the indicated bands, equivalently given by the Abel limits below.
+
+3. Each fixed bound column in a smooth patch has the same $C^2(L^2)\cap C^1(H^1)\cap C^0(H^2)$ regularity. On finite bound data and $\mathcal K_c^{\mathrm{loc}}$ the connection is
+   $$
+   \mathcal A_j^\pm=\mathcal A_j^{\mathrm{int},\pm}+\mathcal A_j^{0,\pm},
+   \qquad
+   \mathcal A_j^{\mathrm{int},\pm}=-i U^\pm(\partial_j U^{\pm *}),\qquad
+   \mathcal A_j^{0,\pm}=U^\pm i\gamma_{\mathrm{cc}}\partial_{w_j} U^{\pm *}.
+   $$
+   The recoil term is bounded $\mathcal K^{1/2}\to\mathcal K$ uniformly by part 1. The formulas and bounds in §§5.3–5.5 specify the four intrinsic blocks. In particular the continuum–continuum block in the wave-matrix frame extends from each $\mathcal K_{c,\le\Lambda}$ into $\mathcal K_c$ for $\Lambda<\infty$, with constants locally uniform for $x\ne0$. This extension concerns a first derivative only.
+
+### 5.2. Proof of Theorem 3(1)–(2)
+
+Part 1 follows from §2.2 and Parseval. We prove part 2 using a single reference spectral representation, so that parameter derivatives will act only on $V(x)$ and a bounded inverse.
+
+**Weighted estimates.** Let $R(z)=(A-z)^{-1}$. By Theorem 1(4) and [Skibsted, Theorem 1.2](https://arxiv.org/abs/1106.4654), $R(z)$ has norm-continuous boundary values $Y\to L^2_{-1}$ from each half-plane for $0\le\operatorname{Re} z\le\Lambda$, $|\operatorname{Im} z|\le1$. The same holds into $X$. In fact for bounded $z$ we have
+$$
+ \|u\|_X\le C\big(\|(A-z)u\|_{L^2_{-1}}+\|u\|_{L^2_{-1}}\big).
+$$
+To see this, set $v=\langle w\rangle^{-1}u$. Its equation has additional first-order terms with bounded smooth coefficients from the weight. For $v\in L^2$ these terms and the Coulomb potential times $v$ are in $H^{-1}$ by integration by parts and the dual Hardy inequality. Thus $v\in H^1$ by the Fourier estimate for $1-\Delta$. The terms are now in $L^2$ by Hardy, giving $v\in H^2$ with the displayed bound. Apply it also to differences of resolvents. Since $V(x)$ is small $X\to Y$ one has, for $x$ near $x_0$,
+$$
+ (A(x)-z)^{-1}=R(z)(1+V(x)R(z))^{-1}:Y\to X
+$$
+by a uniformly convergent Neumann series, first for nonreal $z$, then by limits. Undoing $W_x$ (bounded with its inverse on these weighted spaces) gives local uniformity for the physical operator, including at the lower endpoint.
+
+Put $\mathfrak h=L^2(\mathbb S^2)$ and $\Gamma=\Gamma_{x_0}^-$ for now. For a.e. $0<\lambda\le\Lambda$,
+$$
+ \|\Gamma(\lambda)f\|_{\mathfrak h}^2
+   =\pi^{-1}\operatorname{Im}\langle f,R(\lambda+i0)f\rangle,\qquad
+ \|\Gamma(\lambda)^*\|_{\mathcal L(\mathfrak h,X)}\le C_\Lambda .
+$$
+The first equality follows from Stone's formula and Theorem 2 on a countable dense set in $Y$, then by continuity. The adjoint initially takes values in $L^2_{-1}$, solves $(A-\lambda)u=0$ distributionally by intertwining, and hence satisfies the weighted estimate. The same argument applies to $\Gamma^+$ and locally uniformly to nearby geometries. These estimates are essential bounds in energy and do not assign a separate channel at $\lambda=0$.
+
+**Superposition of resolvents.** Fix $I\Subset\operatorname{int} I'\subset I'\Subset(0,\infty)$, with $\operatorname{supp}g\subset I$. For $b\in L^2(I;Y)$ define
+$$
+ T_\eta b=\int_I R(\lambda+i\eta)b(\lambda)\,d\lambda\qquad (0<\eta\le1).
+$$
+These operators are uniformly bounded into $H^2_w$ and have a strong limit $T_0$. On the spectral complement of $I'$ this follows from the gap, since $(s+M_*)/(s-\lambda-i\eta)$ is uniformly bounded there for $M_*=2\mu_e Z^2+1$ and $s\in\sigma(A)\setminus I'$. On $I'$ the transform of $T_\eta b$ at $s$ is
+$$
+ \Gamma(s)\int_I\frac{b(\lambda)}{s-\lambda-i\eta}\,d\lambda .
+$$
+Extend $b$ by zero. The convolution with $(t-i\eta)^{-1}$ is uniformly bounded on $L^2(\mathbb R;Y)$ and tends strongly to the principal value plus $i\pi$ times the identity. This follows by Fourier transformation, since the multipliers are bounded by $2\pi$ and converge pointwise a.e. The bound on $\Gamma(s)$ gives $L^2$ convergence on $I'$, which implies $H^2_w$ convergence there by part 1.
+
+**Differentiation.** Write $F=\Omega^-(x_0)g(Q_0)$, $f=Fh$, $u_\lambda=\Gamma(\lambda)^*(U_c^-(x_0)f)(\lambda)$. Then $h\mapsto u_\bullet$ is bounded into $L^2(I;X)$ and $e^{-itA}f=\int_I e^{-it\lambda}u_\lambda\,d\lambda$ in $X$. The strong limit of $e^{itA(x)}e^{-itA}f$ as $t\to-\infty$ is $W_x\Omega^-(x)g(Q_0)h$ by Theorem 2 and the wave operator chain rule. Indeed $(W_x^*-1)\mathbf1_I(A)$ is compact by local compactness and $e^{-itA}f\rightharpoonup0$. Duhamel's identity and the Abel average give
+$$
+\begin{aligned}
+ \eta\int_{-\infty}^0 e^{\eta t}e^{itA(x)}e^{-itA}f\,dt
+ &= f-i\int_{-\infty}^0 e^{\eta t}e^{itA(x)}V(x)e^{-itA}f\,dt\\
+ &= f-T_\eta\left[(1+V(x)R(\lambda+i\eta))^{-1}V(x)u_\lambda\right].
+\end{aligned}
+$$
+The exchanges at $\eta>0$ follow from the exponential damping and $V(x)u_\bullet\in L^1(I;Y)$. The bracket converges in $L^2(I;Y)$ using the uniform boundary values. Therefore
+$$
+ W_x\Omega^-(x)g(Q_0)h
+ = f-T_0\left[(1+V(x)R(\lambda+i0))^{-1}V(x)u_\lambda\right].
+$$
+The bracket depends $C^2$ in operator norm on $x$ as a map of $h$ into $L^2(I;Y)$, by the uniform inverse bound and §5.1. This proves the norm assertion without differentiating a limit of time integrals. At $x_0$ the derivative of the bracket is just $B_j u_\lambda$. The strong improper integral version follows too. On $I'$ replacing Abel damping by integration over $[-T,0]$ gives Fourier projections onto increasing intervals and the same strong limit. Off $I'$ the extra endpoint term is a unitary times the Fourier integral of $\mathbf1_{\mathbb R\setminus I'}(A)R(\lambda)B_j u_\lambda$ with the resolvent restricted to that complement. It tends to zero by the vector-valued Riemann–Lebesgue lemma. The outgoing case uses positive times and $R(\lambda-i0)$. Finally, differentiating the inverse diffeomorphism loses at most one electronic derivative per derivative in $x$, by the chain rule first on smooth functions and then by density in $H^2$. This gives exactly the strong regularity of part 2.
+
+### 5.3. Proof of Theorem 3(3) for bound inputs and outputs
+
+**Bound regularity.** In the axial geometry put $v_r(u)=r^{3/2}\psi_{m,\nu}(r;ru)$ using the physical charge-center electronic coordinate. Theorem 1(3) gives analytic $L^2$ dependence in these fixed scaled coordinates. Write $T=-\Delta_u/(2\mu_e)$, $V_*=\widetilde V_{\mathrm{cc}}(\hat e_3;u)$ and $e_r=r^2\widetilde\lambda_{m,\nu}(r)<0$. The equation is $(T+rV_*)v_r=e_r v_r$. Applying $(T+rV_*+C)^{-1}$ to $(e_r+C)v_r$ with $C$ sufficiently large on a compact radial interval gives analytic $H^2$ dependence by the common domain and the resolvent identity. The same holds in $\langle u\rangle^{-2}H^2$. Indeed $V_*$ maps $\langle u\rangle^{-j}H^2$ into $\langle u\rangle^{-j-1}L^2$ for $j=0,1$ by Hardy and its decay. The free resolvent $(T-e_r)^{-1}$ maps the latter into $\langle u\rangle^{-j-1}H^2$ locally analytically, by differentiating the Fourier multiplier up to twice in momentum, since $e_r$ stays strictly negative. Apply $v_r=-(T-e_r)^{-1}rV_*v_r$ twice. Undoing the dilation and applying $D(\mathcal R_\pm)$ now permits two nuclear derivatives into $L^2$ and one into $H^1$. Each derivative costs at most one spatial derivative and one power of $\langle u\rangle$. Smooth compactly supported approximation in the weighted norm justifies the chain rule.
+
+**Bound–bound.** Suppress the angular label in $\nu$ in three dimensions. In a local frame
+$$
+ (\mathcal A^{\mathrm{int},-}_{bb,j})_{\nu\nu'}
+ =\langle\psi_\nu,-i\partial_j\psi_{\nu'}\rangle
+ =\frac{i\langle\psi_\nu,V'_j\psi_{\nu'}\rangle}
+ {\widetilde\lambda_\nu-\widetilde\lambda_{\nu'}}
+ \quad (\widetilde\lambda_\nu\ne\widetilde\lambda_{\nu'}).
+$$
+Use the first expression at degeneracy. The quotient follows by differentiating the eigenvalue equation in forms, as $|w-c|^{-2}$ is controlled in pairings by Hardy on each factor. In particular translation of the potential can be differentiated on fixed $H^1$ test pairs by smooth approximation using this uniform bound. In the axial frame the real radial choice gives zero diagonal for $-i\partial_r$ and analytic radial matrix elements $a^{(1)}_{m;\nu\nu'}=\langle\psi_{m,\nu},-i\partial_r\psi_{m,\nu'}\rangle$ at fixed $w'$ by the dilation argument. Each column and row is square summable by Parseval and differentiated orthogonality.
+
+**Continuum–bound and bound–continuum.** The column and its adjoint row are
+$$
+\begin{aligned}
+ d^-_{\nu,j}(x;\varepsilon)
+  &=(U_c^-(-i\partial_j\psi_\nu))(\varepsilon)
+  =\frac{i\,\Gamma_x^-(\varepsilon)V'_j\psi_\nu}{\varepsilon-\widetilde\lambda_\nu}
+   \in\mathcal K_c^{1/2}\quad\text{as a function of energy},\\
+ (\mathcal A^{\mathrm{int},-}_{bc,j}\Phi_c)_\nu
+  &=\langle d^-_{\nu,j},\Phi_c\rangle_{\mathcal K_c}.
+\end{aligned}
+$$
+Here and below $V'_j$ in a wave matrix denotes the form pairing. To obtain the quotient test the differentiated bound equation against inverse continuum packets on a positive band and use §5.2 there. Membership follows from part 1 and bound regularity. The row formula follows by differentiating orthogonality and is absolutely convergent by Cauchy–Schwarz for every $\Phi_c\in\mathcal K_c$. For all bound outputs together, $\mathcal A^{\mathrm{int},-}_{bc,j}$ is bounded on each $\mathcal K_{c,I}$ by part 2. Section 5.4 treats the unbounded energy tail.
+
+At $r\hat e_3$, with the standing-wave transform, the corresponding radial column is
+$$
+ d_{m,\nu}(r;\varepsilon,\ell)=
+ \frac{i\langle\psi_{m,\ell}(r,\varepsilon),(\partial_r\widetilde V_{\mathrm{cc}})\psi_{m,\nu}(r)\rangle}
+      {\varepsilon-\widetilde\lambda_{m,\nu}(r)}.
+$$
+Here $\partial_r$ holds $w'$ fixed throughout. By Parseval the intrinsic radial diagonal Born–Oppenheimer correction (DBOC), before the factor $1/(2\mu)$, satisfies
+$$
+ \|\partial_r\psi_{m,\nu}\|^2
+ =\sum_{\nu'} |a^{(1)}_{m;\nu'\nu}|^2+
+   \sum_{\ell\ge |m|}\int_0^\infty |d_{m,\nu}(r;\varepsilon,\ell)|^2\,d\varepsilon .
+$$
+
+### 5.4. Continuum–continuum action and bounds
+
+At $x=x_0$ write
+$$
+ K_j^\pm(s,\lambda)=\Gamma_x^\pm(s)V'_j\Gamma_x^\pm(\lambda)^*.
+$$
+With the energy variables $(s,\lambda)$ denoting output and input, respectively, the incoming action is
+$$
+ (\mathcal A^{\mathrm{int},-}_{cc,j}\Phi_c)(s)=
+ -\pi K_j^-(s,s)\Phi_c(s)
+ +i\,\mathrm{p.v.}\!\int_0^\infty\frac{K_j^-(s,\lambda)\Phi_c(\lambda)}{s-\lambda}\,d\lambda .
+$$
+Equivalently the kernel is $i K_j^-/(s-\lambda-i0)$. For the outgoing frame use $i K_j^+/(s-\lambda+i0)$ with diagonal $+\pi K_j^+$. The principal value is an $L^2$ limit.
+
+To verify the formula, multiply the derivative of §5.2 on the left by $-iU^-$, initially for input in $\mathcal K_{c,I}$. This gives the transformed $iG_j$ and the kernel $i\widehat B_j(s,\lambda)/(s-\lambda-i0)$, with the hat denoting spectral matrix elements. In those elements
+$$
+ \widehat B_j(s,\lambda)=(\lambda-s)\widehat G_j(s,\lambda)+K_j^-(s,\lambda)
+$$
+by §5.1 and integration by parts on the compact support of $G_j$. The generalized solutions are locally $H^2$ by §5.2. The term in $\widehat G_j$ cancels $iG_j$ because $(s-\lambda)/(s-\lambda-i0)=1$. For instance on finite bands the residual factor $i\eta/(s-\lambda-i\eta)$ tends to zero a.e., is bounded by one and multiplies a bounded kernel, so convergence follows by dominated convergence. The outgoing calculation uses the opposite half-plane.
+
+**Finite input energies, including the threshold.** Factor
+$$
+ C_j(s)=|V'_j|^{1/2}\Gamma_x^-(s)^*,\qquad
+ K_j^-(s,\lambda)=C_j(s)^*\operatorname{sgn}(V'_j)C_j(\lambda).
+$$
+Here $|V'_j|^{1/2}:X\to L^2$ is bounded by local Hardy at the nuclei and the $O(\langle w\rangle^{-3/2})$ decay outside. Section 5.2 bounds $C_j(s)$ uniformly a.e. on $[0,4\Lambda]$, locally uniformly in $x$. On this output band the principal value is therefore the ordinary Hilbert transform of a zero-extended $L^2_w$-valued function between bounded multiplication operators. This proves the bound for input $[0,\Lambda]$, including the diagonal term, on that output band. The same proof applies in the outgoing frame.
+
+For higher outputs return to the expression before cancellation. The $G_j$ term maps $H^1_w\to L^2_w$ and part 1 controls it. Let $P_D=\mathbf1_D(A)$ and $C_0=\|B_j(A+M_*)^{-1}\|$. For spectral sets $D,F$ with $\inf D>\sup F$ and $F$ bounded, the off-diagonal kernel $\widehat B_j(s,\lambda)/(s-\lambda)$ is represented by
+$$
+ \int_0^\infty P_D e^{-tA} B_j e^{tA}P_F\,dt,\qquad
+ \left\|\int_0^\infty\cdots\,dt\right\|
+ \le C_0\frac{\sup F+M_*}{\inf D-\sup F}.
+$$
+This follows by the scalar Laplace integral and the spectral theorem, or directly by the separated resolvent integral in §5.2. With $D=(4\Lambda,\infty)$ and $F=[0,\Lambda]$ the bound is $C_0(\Lambda+M_*)/(3\Lambda)$. Density of positive compact bands now gives the asserted $\mathcal K_{c,\le\Lambda}\to\mathcal K_c$ extension, with no uniform assertion as $\Lambda\to\infty$.
+
+The same argument for dyadic $P_k=P_{[2^k,2^{k+1})}$ gives
+$$
+ \|P_k(\mathcal A^{\mathrm{int},-}_{cc,j}-U_c^-iG_j U_c^{-*})P_{k'}\|
+ \le 4(1+M_*)C_0\,2^{-|k-k'|},
+ \qquad k,k'\ge0,\quad |k-k'|\ge2 ,
+$$
+identifying the projections with their spectral images. Use adjoints for the reverse ordering. For $D=[1,\infty)$ and $F=\sigma(A)\cap(-\infty,0)$, the bound is at most $M_* C_0$. By adjunction this controls the high-energy input to the bound subspace, and $P_b iG_j$ is bounded by adjunction from $G_jP_b$. Hence $\mathcal A^{\mathrm{int},-}_{bc,j}\mathbf1_{[1,\infty)}$ and its adjoint are bounded without an energy weight. This does not bound the simultaneous Rydberg and low-continuum limit.
+
+**Diagonal scattering term.** On compact positive bands differentiate $S_x=U_c^+ U_c^{-*}$ in matrix elements, using part 2 on the two inverse transforms. Suppressing $j$ and the intrinsic label gives
+$$
+ \partial_j S_x=i(S_x\mathcal A^-_{cc}-\mathcal A^+_{cc}S_x).
+$$
+Since $K^+(s,\lambda)=S_x(s)K^-(s,\lambda)S_x(\lambda)^*$, the two principal values cancel, also for symmetric truncations. Thus in the sense of multiplication operators on these bands
+$$
+ -\pi K_j^-(s,s)=-\tfrac i2 S_x(s)^*\partial_j S_x(s),\qquad
+ +\pi K_j^+(s,s)=+\tfrac i2(\partial_j S_x(s))S_x(s)^*.
+$$
+
+### 5.5. The radial connection in the standing-wave frame
+
+Let $M=1_b\oplus M_m^-$ at $x=r\hat e_3$. On finite labels and positive compact bands the radial change of frame is
+$$
+ \mathcal A_r^{\mathrm{sph}}=M^*\mathcal A_r^-M-iM^*\partial_r M .
+$$
+Both terms act on the specified inputs by Theorem 2(b) and part 2. This formula includes unequal charges. Use the intrinsic connection for fixed $w'$ or add the recoil term for fixed $y'$ as in Theorem 4(3).
+
+For $Z_1=Z_2$ at fixed $w'=\tilde y'$, put $H_\ell=H_{m,\ell-|m|}$, $\delta_\ell=\delta_{m,\ell}$ and
+$$
+ K^{\mathrm{sph}}_{\ell\ell'}(s,\lambda)
+ =\langle\psi_{m,\ell}(r,s),(\partial_r\widetilde V_{\mathrm{cc}})\psi_{m,\ell'}(r,\lambda)\rangle .
+$$
+If the nuclear masses differ, the Jacobi equation at fixed $y'$ also includes the recoil term of Theorem 4(3). The **intrinsic** continuum block at fixed $w'$ is
+$$
+\begin{aligned}
+ (\mathcal A^{\mathrm{sph}}_{r,cc}\Phi)_\ell(s)
+ ={}&-i\sum_{\ell'\ne\ell}\cos(\delta_\ell-\delta_{\ell'})
+   \langle H_\ell,\partial_r H_{\ell'}\rangle\Phi_{\ell'}(s)\\
+ &+i\sum_{\ell'}\mathrm{p.v.}\!\int_0^\infty
+       \frac{K^{\mathrm{sph}}_{\ell\ell'}(s,\lambda)}{s-\lambda}\Phi_{\ell'}(\lambda)\,d\lambda .
+\end{aligned}
+$$
+Indeed $M_m^- e_\ell=i e^{-i\delta_\ell}Y^{r,s}_{m\ell}$ and the term $-iM^*\partial_r M$ adds $-\partial_r\delta_\ell$ on the diagonal and $-i e^{i(\delta_\ell-\delta_{\ell'})}\langle H_\ell,\partial_r H_{\ell'}\rangle$ off it. Combine these with $-\pi K^{\mathrm{sph}}(s,s)$ using
+$$
+ K^{\mathrm{sph}}_{\ell\ell}(s,s)=-\pi^{-1}\partial_r\sigma_{m,\ell},\qquad
+ K^{\mathrm{sph}}_{\ell\ell'}(s,s)=\pi^{-1}\sin(\delta_\ell-\delta_{\ell'})
+     \langle H_\ell,\partial_r H_{\ell'}\rangle\quad(\ell\ne\ell').
+$$
+These last two identities also hold for unequal charges **when the potential derivative is taken at fixed midpoint coordinate**. To see this, differentiate the equation for $\psi_{\ell'}$ at fixed energy, and apply Green's identity with $\psi_\ell$ on the ball of midpoint radius $P$. The potential matrix element on this ball equals
+$$
+ \frac{1}{2\mu_e}\int_{|\tilde y|=P}
+ \big[\bar\psi_\ell\partial_P\partial_r\psi_{\ell'}
+       -(\partial_P\bar\psi_\ell)\partial_r\psi_{\ell'}\big]dS .
+$$
+The singularities give no surface terms. Locally the regular separated factors after removing $(\xi^2-1)^{|m|/2}(1-\eta^2)^{|m|/2}e^{im\phi}$ are smooth in the two distances, and the removed factor is a coordinate polynomial times an $r$-dependent constant. Thus first derivatives are bounded and mixed second derivatives are at worst inverse distance. At infinity the midpoint derivative of the potential is $O(P^{-2})$ or better, so the integral converges absolutely. Inserting the sine asymptotics with amplitude $\sqrt{2\mu_e/(\pi k)}/P$ gives the two identities as $P\to\infty$. The differentiated remainder is $O(P^{-2})$ for the derivatives used here by the fixed-$s=p\xi$ Volterra estimates in Theorem 2(b) and the radial ODE, since $p\xi=P+O(P^{-1})$ in midpoint coordinates. For unequal charges the translation in Theorem 2(b) must be retained when returning to the charge-center frame. $\square$
+
+---
+
+## 6. The coupled stationary equations
+
+Write $\Psi_{\mathrm{cc}}=T_{\mathrm{cc}}\Psi$, $\Phi=U^-\Psi_{\mathrm{cc}}$. In a bound-state patch and for almost every $x$ the amplitudes are
+$$
+ \Phi_{b,\nu}(x)=\langle\psi_\nu(x),\Psi_{\mathrm{cc}}(x)\rangle_w,\qquad
+ \Phi_c(x,\varepsilon)=\big(U_c^-(x)\Psi_{\mathrm{cc}}(x)\big)(\varepsilon)\in L^2(\mathbb S^2).
+$$
+The inverse reads
+$$
+ \Psi_{\mathrm{cc}}(x)=\sum_\nu\psi_\nu(x)\Phi_{b,\nu}(x)
+   +\int_0^\infty \Gamma_x^-(\varepsilon)^*\Phi_c(x,\varepsilon)\,d\varepsilon
+$$
+in the spectral $L^2$ sense (limits of finite sums and packets). Theorem 3 gives measurability by approximation on this dense class. We write $L^2_x(\mathcal K)$ for the amplitude space, with the bound components understood as sections as in §4.1. The value of a fiber at $x=0$ is immaterial. With $V_{nn}=Z_1Z_2/|x|$,
+$$
+ (\widehat Q_b\Phi_b)_\nu=(\widetilde\lambda_\nu+V_{nn})\Phi_{b,\nu},
+ \qquad (\widehat Q_c\Phi_c)(\varepsilon)=(\varepsilon+V_{nn})\Phi_c(\varepsilon).
+$$
+Set $\widehat Q=\widehat Q_b\oplus\widehat Q_c$, $\Pi=-i\nabla_x+i\gamma_{\mathrm{cc}}\nabla_w$ and $\mathcal D_x^-=U^-\Pi U^{-*}$. To define a transported derivative, take the distributional derivative of the reconstructed wavefunction and require the result to be in $L^2$ before applying $U^-$. Use the same convention for $(\mathcal D_x^-)^2=U^-\Pi^2 U^{-*}$.
+
+### Theorem 4 (Born–Huang equations and their domains)
+
+1. **Full operator.** $H\Psi=E\Psi$ in $D(H)$ is unitarily equivalent to
+   $$
+   \widehat H^-\Phi=E\Phi,\qquad
+   \widehat H^-=\tfrac1{2\mu}(\mathcal D_x^-)^2+\widehat Q,\qquad
+   D(\widehat H^-)=U^-H^2(\mathbb R^6_{x,w}).
+   $$
+   Equivalently $\Phi\in L^2_x(\mathcal K^1)$ and $(\mathcal D_x^-)^2\Phi\in L^2_x(\mathcal K)$. The form domain $U^- H^1$ is characterized by $\Phi\in L^2_x(\mathcal K^{1/2})$ and $\mathcal D_x^-\Phi\in L^2_x(\mathcal K)^3$. Indeed Theorem 3(1) supplies the electronic Sobolev norms and in Fourier variables $|p_x|^2\le 2|p_x-\gamma_{\mathrm{cc}}p_w|^2+2\gamma_{\mathrm{cc}}^2|p_w|^2$. Hardy in $x$ controls $V_{nn}$.
+
+2. **Three-dimensional block equations.** Let $\mathcal D_0$ consist of finitely many smooth compactly supported bound sections and $\Phi_c\in C_c^\infty(\mathbb R^3\setminus\{0\};\mathcal K_{c,I})$ for some $I\Subset(0,\infty)$, all supported away from $x=0$. This space is dense in $L^2_x(\mathcal K)$ and lies in $D(\widehat H^-)$. With
+   $$
+   D_{\alpha\beta}=\delta_{\alpha\beta}(-i\nabla_x)+\mathcal A^-_{\alpha\beta},
+   \qquad \alpha,\beta\in\{b,c\},
+   $$
+   the stationary equation on these inputs takes the form
+   $$
+   \begin{aligned}
+   (T_{bb}/(2\mu)+\widehat Q_b)\Phi_b+T_{bc}\Phi_c/(2\mu)&=E\Phi_b,\\
+   T_{cb}\Phi_b/(2\mu)+(T_{cc}/(2\mu)+\widehat Q_c)\Phi_c&=E\Phi_c,\\
+   T_{\alpha\beta}&=D_{\alpha b}\!\cdot D_{b\beta}+D_{\alpha c}\!\cdot D_{c\beta}.
+   \end{aligned}
+   $$
+   Each $T_{\alpha\beta}$ denotes a **grouped** second derivative, with the precise action and the pairing of its summands in §6.2. For example $T_{bc}=D_{bb}\cdot\mathcal A_{bc}^-+\mathcal A_{bc}^-\cdot D_{cc}$. The output equation for the continuum is in $L^2$, hence holds for a.e. $\varepsilon$ with values in $L^2_x(L^2(\mathbb S^2))$. Parts 2 and 3 specify the action on test vectors. A solution on the full domain in part 1 need not belong to either test space.
+
+3. **Radial equations in a fixed $(J,M_J)$ sector.** Use the Jacobi electronic coordinate $q=y$, which equals $w$ when $\gamma_{\mathrm{cc}}=0$. Write $U(r)=\bigoplus_{|m|\le J}U_m(r)$ for the electronic transform in the body frame of §4.2. For $\gamma_{\mathrm{cc}}\ne0$ use the translated transform $U_m^y(r)=U_m^w(r)T_r$, where $(T_r f)(w')=f(w'+\gamma_{\mathrm{cc}}r\hat e_3)$. Take either the incoming frame (index $\ell$ in the fixed spherical harmonics $Y_{\ell m}$) or the standing-wave frame (index $\ell$ of Theorem 2(a)). In each case write $\mathcal W_{J,M_J}^{-1}$ for the corresponding summand of the inverse Wigner map with $q=y$. The operator domain in this frame is
+   $$
+   D(\widehat H^J)=\{\Phi^J\in\mathcal H_{\mathrm{amp}}^J:\,
+   \mathcal W_{J,M_J}^{-1} U^*\Phi^J\in H^2(\mathbb R^6_{x,y})\}.
+   $$
+   The test domain below uses the labels of the chosen frame. The two finite-label restrictions need not select the same vectors.
+
+   **Definition of $\mathcal D_0^J$.** Choose finite sets $F_m\subset\mathbb Z_{\ge0}^2$, an integer $L\ge J$ and an interval $I=[\varepsilon_1,\varepsilon_2]$ with $0<\varepsilon_1<\varepsilon_2<\infty$. Define $\mathcal D_0^J$ as the union over these choices of
+   $$
+   \bigoplus_{m=-J}^J C_c^\infty\!\left((0,\infty)_r\,;\,
+       \mathbb C^{F_m}\oplus
+       L^2\!\left(I,d\varepsilon\,;\,\mathbb C^{\{ |m|,\ldots,L\}}\right)\right).
+   $$
+   Extend by zero in the omitted labels and energies. For each vector the cutoffs are common to its entire support in $r$ and $\varepsilon$. The cutoff $L$ may grow along an approximating sequence. The cutoff restricts only the test input. The Hamiltonian still acts into the full sector.
+
+   Then $\mathcal D_0^J$ is dense in $\mathcal H_{\mathrm{amp}}^J$ and $\mathcal D_0^J\subset D(\widehat H^J)$, where $\widehat H^J$ is the unitary image of $H$ restricted to this sector. Section 6.1 proves both statements. On this test domain the action in the stationary equation is
+   $$
+   \left[\frac{1}{2\mu}(-i\partial_r+\mathcal A_r)^2+
+   \frac{J(J+1)-2m^2+\mathcal M_{\mathrm{rot}}-\mathcal M_{\mathrm{cor}}^J}{2\mu r^2}
+   +\widehat Q(r)-E\right]\Phi^J=0.
+   $$
+   Here $m$ in the diagonal part acts by multiplication. The angular terms are $\mathcal M_{\mathrm{rot}}=U\mathbf L_{q'}^2 U^*$ and $\mathcal M_{\mathrm{cor}}^J=U(C_+(J,m)L'_{q,+}+C_-(J,m)L'_{q,-})U^*$ with $m$ the input index in each ladder coefficient. The radial connection $\mathcal A_r=-iU(\partial_r U^*)$ at fixed $q'$ is block diagonal in $m$. In the incoming frame it is the axial component of Theorem 3(3), including $U^w i\gamma_{\mathrm{cc}}\partial_{w'_3} U^{w*}$ from $T_r$. For the standing-wave frame use the change of basis in Theorem 2(b), differentiating the basis as well. The square means $U(-\partial_r^2)U^*$ on radially rescaled functions in $L^2(dr)$. For $\gamma_{\mathrm{cc}}\ne0$ the angular expression uses $\mathbf L_{y'}$. In particular
+   $$
+   T_r\mathbf L_{y'} T_r^*=(w'+\gamma_{\mathrm{cc}}r\hat e_3)\times(-i\nabla_{w'}).
+   $$
+   This and the radial recoil account for the shear in §2.1.
+
+4. **Weak equation through coalescence.** A vector in the form domain of part 1 solves the full operator equation if and only if for all $\widetilde\Phi\in U^-(\mathcal C_0)$,
+   $$
+   \tfrac1{2\mu}\langle\mathcal D_x^-\widetilde\Phi,\mathcal D_x^-\Phi\rangle+
+   \widehat{\mathfrak q}[\widetilde\Phi,\Phi]
+   =E\langle\widetilde\Phi,\Phi\rangle ,
+   $$
+   where $\widehat{\mathfrak q}$ is the form pairing with the two diagonal multipliers $\widehat Q_b,\widehat Q_c$. This follows from Proposition 1 by unitarity. The local version of Proposition 1 is a statement in physical coordinates. For a local amplitude version one needs electronic square integrability and electronic form regularity locally in $x$. Mere $H^2_{\mathrm{loc}}$ in all six coordinates does not supply these conditions.
+
+### 6.1. Proof of Theorem 4(3) on the radial test domain
+
+**Density.** The union is a vector space since two sets of cutoffs admit a common enlargement. In the $dr$ norm of §4.2 take $F_m=\{0,\ldots,n\}^2$, $L=J+n$ and $I=[1/n,n]$ for $n\ge2$. The discarded norm tends to zero by square summability and dominated convergence. In the remaining spaces, finite sums of smooth compactly supported radial functions times fixed fiber vectors are dense by tensor product density. These approximants belong to $\mathcal D_0^J$. This is Hilbert space density. No form or operator core assertion is made for this domain.
+
+**Inclusion.** Reconstruct first in $w$ on an annulus $0<a\le r\le b<\infty$ containing the radial support. On a smooth rotation patch choose $R\hat e_3=\omega_x$, write $D_{\!S}(R)g(\omega)=g(R^{-1}\omega)$, and put
+$$
+b_m(x)=\frac{1}{r}\sqrt{\frac{2J+1}{4\pi}}\,\overline{D^J_{M_J,m}(R)}.
+$$
+By §4.2 and covariance in Theorem 2(b), the laboratory incoming amplitude of a continuum component is
+$$
+ b_m(x)\,\Phi^J_{c,m,\ell}(r,\varepsilon)\,
+ D_{\!S}(R)B_{m\ell}(r,\varepsilon),\qquad
+ B_{m\ell}=Y_{\ell m}\quad\text{or}\quad M_m^-(r,\varepsilon)e_\ell
+$$
+for incoming or standing-wave data, respectively. Under $R\mapsto R R_z(\alpha)$ the two angular factors acquire opposite phases $e^{im\alpha}$ and $e^{-im\alpha}$. Thus this lift is independent of the section, including at the poles. In the incoming case the rotations stay in a finite spherical harmonic space. In the standing-wave case Theorem 2(b) bounds $B_{m\ell}$ and its first two $r$ derivatives in $H^2(\mathbb S^2)$ on $[a,b]\times I$. Each rotation derivative applies a smooth first-order tangential vector field, so all mixed derivatives of total order at most two are bounded in $L^2(\mathbb S^2)$. This step uses the angular profiles because the prolate index generally does not diagonalize $\mathbf L_{w'}^2$.
+
+More explicitly, for the displayed lifted summand $a_{m\ell}$ on a compact subpatch, the chain rule gives
+$$
+ \|\partial_x^\alpha a_{m\ell}(x)\|_{L^2(I;L^2(\mathbb S^2))}
+ \le C\sum_{j=0}^{|\alpha|}\|\partial_r^j\Phi^J_{c,m,\ell}(r,\cdot)\|_{L^2(I)},
+ \qquad |\alpha|\le2 .
+$$
+The constant may depend on $L$ and on the annulus. The finite sum is $C_c^2$ in $x$ by the product rule and dominated convergence on a finite patch cover. No energy derivative of the amplitudes is required. Choose $g\in C_c^\infty((0,\infty))$ equal to one on $I$. On this band $U_c^-(x)^*=\Omega^-(x)g(Q_0)F_0^{\mathrm{in}*}$. Applying it gives a continuum reconstruction in
+$$
+ C_c^2(x;L^2_w)\ \cap\ C_c^1(x;H^1_w)\ \cap\ C_c^0(x;H^2_w)
+$$
+by Theorem 3(2) and the product rule (the strong derivatives are locally uniformly bounded). The finitely many bound terms $b_m\Phi^J_{b,m,\nu}D(R)\psi_{m,\nu}(r)$ have the same regularity by Theorem 3(3) on the patches of §4.1. The three spaces control the $xx$, $xw$ and $ww$ derivatives, respectively. Integrating the bounds on the annulus gives
+$$
+ \|\Psi_{\mathrm{cc}}\|_{H^2(\mathbb R^6_{x,w})}
+ \le C\sum_{j=0}^2\|\partial_r^j\Phi^J\|_{\mathcal H_{\mathrm{amp}}^J}
+$$
+for the fixed supports and labels. The inverse shear to $y$ preserves $H^2$ and intertwines simultaneous rotations because $R(y-\gamma_{\mathrm{cc}}x)=Ry-\gamma_{\mathrm{cc}}Rx$. In body coordinates it replaces $w'$ by $y'-\gamma_{\mathrm{cc}}r\hat e_3$, exactly the action of $T_r^*$. Thus $T_{\mathrm{cc}}^*\Psi_{\mathrm{cc}}=\mathcal W_{J,M_J}^{-1}U^*\Phi^J$ lies in $H^2$ in the specified sector. This gives $\mathcal D_0^J\subset D(\widehat H^J)$.
+
+**Action.** On the annulus $\mathbf L_x^2\Psi\in L^2$ by $H^2$ regularity. In the coupled spherical harmonic expansion with nuclear and electronic degrees $l_x,l_q$, the triangle rule gives $l_q\le l_x+J$. Thus $l_q(l_q+1)\le 2l_x(l_x+1)+2J(J+1)$, which after squaring and summing controls $\mathbf L_q^2\Psi$ in $L^2$ and hence also the body-frame ladder terms. Multiplication by $r^{-2}$ is bounded on the support. The rescaling $u=r f$ turns the radial Laplacian into $\partial_r^2$ at fixed body electronic coordinate. In particular $U^*\Phi^J$ has two $L^2$ radial derivatives, since the rotations in $\mathcal W$ are independent of $r$ and the support avoids $r=0$. Applying §4.2 now gives the stated action, with the radial square kept together. $\square$
+
+**Why the angular cutoff matters.** For $J=m=0$ take nonzero smooth compactly supported $\chi(r),h(\varepsilon)$ away from zero and incoming coefficients $\chi h/\ell$ for $\ell\ge1$. Choose $I$ containing the support of $h$. After removing the common radial and energy factors, the squared norm through $L$ is $\sum_{\ell=1}^L\ell^{-2}$, whereas the angular form is
+$$
+ \sum_{\ell=1}^L\frac{\ell(\ell+1)}{\ell^2}
+ = L+\sum_{\ell=1}^L\frac1\ell\ \longrightarrow\ \infty.
+$$
+Indeed $D_{\!S}(R)Y_{\ell 0}$ has degree $\ell$ in $\omega_x$ by the addition theorem. Including the other factors multiplies the angular form by $\|\chi/r\|_{L^2(dr)}^2\|h\|_{L^2(d\varepsilon)}^2>0$ in the nuclear gradient norm. If the reconstruction were in $H^1$, its laboratory amplitude on $I$ would belong to $H_x^1$. To see this, Theorem 3(2) bounds the first derivative of $U_c^-(x)^*\mathbf1_I$ locally uniformly on unit vectors. Integration along short line segments and adjunction give a local operator-norm Lipschitz bound for $\mathbf1_I U_c^-(x)$. The difference quotient product rule then gives the stated $H_x^1$ implication, contradicting the divergence.
+
+For the standing-wave frame, expand the zonal profile at each $(r,\varepsilon)$ into ordinary $Y_{j0}$. The same addition theorem equates finiteness of the angular form to membership of that profile in $H^1(\mathbb S^2)$. The spheroidal angular operator differs from the spherical one by bounded multiplication, with eigenvalues $\ell(\ell+1)+O(1)$ on the band. Its form domain is the same angular $H^1$, preserved by the smooth translation phase in $M_0^-$, and the channel phases do not change coefficient moduli. Thus the $1/\ell$ sequence fails the angular form test in this frame as well wherever $\chi h\ne0$.
+
+### 6.2. Three-dimensional test domain and block interpretation
+
+For $\Phi\in\mathcal D_0$, each of $\Psi_b=U_b^*\Phi_b$ and $\Psi_c=U_c^{-*}\Phi_c$ belongs to
+$C_c^2(x;L^2_w)\cap C_c^1(x;H^1_w)\cap C_c^0(x;H^2_w)$
+by Theorem 3 on the compact support. Thus both are in $H^2(\mathbb R^6)$ and $\mathcal D_0\subset D(\widehat H^-)$. Density follows by truncating labels and energies, partitioning into patches and using smooth compactly supported approximation in $x$. Here the laboratory continuum amplitude already depends smoothly on the direction of $x$ at fixed laboratory channel. In part 3, §6.1 obtains that smoothness from the angular restriction.
+
+With $U_c=U_c^-$ and $U_b$ as above, each $D_{\alpha\beta}\Phi_\beta=U_\alpha\Pi\Psi_\beta$ lies in $L^2_x(\mathcal K_\alpha)^3$ by the product rule, including the recoil. The strong action of the grouped block is
+$$
+ T_{\alpha\beta}\Phi_\beta=U_\alpha\Pi^2\Psi_\beta\in L^2_x(\mathcal K_\alpha).
+$$
+For each test component $f_\alpha$ from $\mathcal D_0$, define the two individual terms by the pairings in
+$$
+ \langle f_\alpha,T_{\alpha\beta}\Phi_\beta\rangle
+ =\sum_{\rho\in\{b,c\}}\langle D_{\rho\alpha} f_\alpha,D_{\rho\beta}\Phi_\beta\rangle_{L^2_x(\mathcal K_\rho)^3}.
+$$
+This follows by integration by parts for $\Pi$ and insertion of the electronic Parseval identity. In particular every displayed summand is absolutely convergent as a pairing. This also gives the action of the $2\times2$ system entirely in terms of the first-order formulas when tested on this domain. The strong block values are uniquely determined by these pairings since the tests are dense in $L^2$.
+
+For an individual bound output the rows of §5.3 act by Cauchy–Schwarz on the corresponding first-order vectors. For $\mathcal A_{cb}^-\cdot\mathcal A_{bc}^-\Phi_c$ one can test on every positive compact energy interval or on $[1,\infty)$ by the adjoint bounds of §5.4 (the recoil to or from bound states is also bounded by part 1 of Theorem 3 and adjunction). A first derivative need not preserve the input cutoffs. We make no assertion here that derivatives of the individual connection blocks or all products such as $(\mathcal A_{cc}^-)^2\Phi_c$ separately belong to the full output $L^2$. The form core used in part 4 is $U^-(\mathcal C_0)$.
+
+---
+
+## 7. Checks and reproduction
+
+From the directory containing this file, run
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  TMPDIR=./.tmp/PC-011033 python3 submission/PC-011033/verify_algebra.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  TMPDIR=./.tmp/PC-011033 python3 submission/PC-011033/verify_h2plus_born_huang.py
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python3 verify_algebra.py
+python3 verify_h2plus_born_huang.py
 ```
 
-`verify_algebra.py` passes all four exact checks: unit-Jacobian COM removal with zero cross-terms, center-of-nuclear-charge dipole cancellation, Wu–Yang rotations $\mathcal{R}_\pm$ with transition $R_z(2\phi)$ and Berry connection $A_\phi^\pm = m(\pm 1 - \cos\theta)$, body-fixed Coriolis operator $\mathcal{W}\mathbf{L}_x^2\mathcal{W}^{-1}$ exact eigenvalues $L_x(L_x+1)$ for all $J, \ell' \in \{0,1,2,3\}$, and prolate spheroidal $\partial_R\widetilde{V}$ and dilation generator $\mathbf{u}\cdot\nabla_{\mathbf{u}}$ identities.
+The calculations used Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3, SymPy 1.14.0 and mpmath 1.3.0. The first script prints the algebraic checks. The second regenerates `h2plus_data.json` alongside the script. Rounding of the last digits can depend on the numerical libraries.
 
-All numerical results below use the standard clamped-nuclei electronic reduced mass $\mu_e = 1$ (finite nuclear mass rescales exactly via $\widetilde{Q}(R;\mu_e) = \mu_e \widetilde{Q}(\mu_e R; 1)$) at $R = 2.0$ a.u.
+### 7.1. Angular domain check
 
-### Table 1: Bound-state convergence ($\mathrm{H}_2^+$ and $\mathrm{HeH}^{2+}$, $R = 2.0$ a.u., $\mu_e = 1$)
+For the $J=m=0$ example of §6.1, `verify_algebra.py` integrates the truncated angular profile directly. With $u=\omega_x\cdot\omega$ let
+$$
+ F_L(u)=\sum_{\ell=1}^L\frac{\sqrt{2\ell+1}}{\ell}P_\ell(u),\qquad
+ B F=-\partial_u((1-u^2)\partial_u F).
+$$
+The measure is $du/2$ after the normalized angular integrations. SymPy polynomial integration gives
+
+| $L$ | Squared norm of $F_L$ | Angular form $\langle F_L,BF_L\rangle$ | Squared norm of $BF_L$ |
+| ---: | ---: | ---: | ---: |
+| 1 | $1$ | $2$ | $4$ |
+| 2 | $5/4$ | $7/2$ | $13$ |
+| 4 | $205/144$ | $73/12$ | $54$ |
+| 8 | $1077749/705600$ | $3001/280$ | $284$ |
+
+These are checks of the angular factor of the **lifted incoming data**. The divergence and the implication for the reconstructed wavefunction are shown in §6.1. The same script checks the Coriolis matrix of §4.2 against the Clebsch–Gordan change of basis for $J,l_q\in\{0,1,2,3\}$, the coordinate transformation, dipole cancellation and rotation charts symbolically. A finite-difference check covers the midpoint potential derivative and dilation generator.
+
+### 7.2. Electronic calculations
+
+The following tables use $R=r=2.0$ a.u. unless a scan in $R$ is specified, and the clamped electronic mass $\mu_e=1$. They check fixed-geometry identities and truncations. They do not test operator domains. The tabulated energies exclude $Z_1Z_2/R$. The derivative calculations hold the midpoint electronic coordinate fixed. In the associated Legendre basis the code represents $\eta$ by a truncated tridiagonal matrix and $\eta^2$ by its square. The first table varies the angular basis size $N_{\rm ang}$ and the radial Chebyshev parameters $M_{\rm rad},T_{\rm rad}$ for $t=\operatorname{arcosh}\xi\in[0,T_{\rm rad}]$.
+
+#### Table 1. Bound-state convergence ($\mathrm{H}_2^+$ and $\mathrm{HeH}^{2+}$, $R = 2.0$ a.u., $\mu_e = 1$)
 
 | $(N_{\mathrm{ang}}, M_{\mathrm{rad}}, T_{\mathrm{rad}})$ | $\mathrm{H}_2^+\,1s\sigma_g$ | $\mathrm{H}_2^+\,2p\sigma_u$ | $\mathrm{H}_2^+\,2s\sigma_g$ | $\mathrm{H}_2^+\,3d\sigma_g$ | $\mathrm{H}_2^+\,2p\pi_u$ | $\mathrm{HeH}^{2+}\,1\sigma$ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -324,9 +765,9 @@ All numerical results below use the standard clamped-nuclei electronic reduced m
 | $(24, 48, 6.0)$ | $-1.102634214495$ | $-0.667534392202$ | $-0.360864875339$ | $-0.235777628826$ | $-0.428771819896$ | $-2.512193016590$ |
 | $(32, 64, 6.5)$ | $-1.102634214495$ | $-0.667534392202$ | $-0.360864875339$ | $-0.235777628826$ | $-0.428771819896$ | $-2.512193016590$ |
 
-Also checked: exact same-$(m=0, g)$ energy crossing of $2s\sigma_g(0,0,1)$ and $3d\sigma_g(0,2,0)$ at $R_* = 4.0535163656$ a.u., $\varepsilon_* = -0.2871233338$ a.u., with distinct separation constants $\Lambda_a = -0.874290$, $\Lambda_b = +4.826512$ and exact orthogonality $\langle\psi_a|\psi_b\rangle = 5.601 \times 10^{-14}$. Normalization check at $R = 2.0$: $\|\psi_{1s\sigma_g}\|^2 = 1.000000000000$, $\langle\psi_{1s\sigma_g}|\partial_R\psi_{1s\sigma_g}\rangle = 2.194 \times 10^{-10}$.
+The computed crossing of $2s\sigma_g$ and $3d\sigma_g$, both $m=0$ and even, occurs near $R_*=4.0535163656$ a.u., $\varepsilon_*=-0.2871233338$ a.u. Their labels in the code's order $(m,n_\eta,n_\xi)$ are $(0,0,1)$ and $(0,2,0)$. The computed separation constants are $-0.874290$ and $+4.826512$ and the overlap is $5.601\times10^{-14}$. At $R=2.0$ the ground-state norm squared is $1.000000000000$ and $\langle\psi_{1s\sigma_g},\partial_R\psi_{1s\sigma_g}\rangle=2.194\times10^{-10}$.
 
-### Table 2: Continuum phase-shift convergence ($\mathrm{H}_2^+$, $R = 2.0$, $\varepsilon = 0.5$, $m = 0$)
+#### Table 2. Continuum phase-shift convergence ($\mathrm{H}_2^+$, $R = 2.0$, $\varepsilon = 0.5$, $m = 0$)
 
 | $\xi_{\max}$ | $\sigma_{0,0}$ | $\sigma_{0,2}$ |
 | :---: | :---: | :---: |
@@ -335,41 +776,41 @@ Also checked: exact same-$(m=0, g)$ energy crossing of $2s\sigma_g(0,0,1)$ and $
 | $80$ | $-1.241343695505$ | $4.594457881232$ |
 | $120$ | $-1.241343695509$ | $4.594457881229$ |
 
-Cross-check against `mpmath` pure Coulomb $F_0, G_0$ at $\xi_{\max} = 50$: difference is $+7.089 \times 10^{-3}$, matching the expected $O(\xi_{\max}^{-1})$ quadrupole correction $\frac{c^2 - \Lambda_{0,0}}{2c\xi_{\max}} \approx 6.8 \times 10^{-3}$.
+For $\ell=0$ at $\xi_{\max}=50$, matching only to the point-Coulomb $F_0,G_0$ from mpmath shifts the result. The difference (two-center minus point-Coulomb matching, modulo $\pi$) is $+7.089\times10^{-3}$. The leading correction $(c^2-\Lambda_{0,0})/(2c\xi_{\max})$ is about $6.8\times10^{-3}$.
 
-### Table 3: Exact Hellmann–Feynman and Wigner–Smith derivative-coupling identities ($\mathrm{H}_2^+$, $R = 2.0$)
+#### Table 3. Hellmann–Feynman and Wigner–Smith comparisons ($\mathrm{H}_2^+$, $R = 2.0$)
 
-| Identity | Direct | Formula (HF / WS) | $\|\text{diff}\|$ |
+| Identity | Direct | Formula (HF / WS) | Absolute difference |
 | :--- | :---: | :---: | :---: |
-| Bound–bound $\langle 2s\sigma_g|\partial_R 1s\sigma_g\rangle$ | $-0.1578556288$ | $-0.1578559834$ | $3.55 \times 10^{-7}$ |
-| Bound–bound $\langle 3d\sigma_g|\partial_R 1s\sigma_g\rangle$ | $+0.0711542397$ | $+0.0711541499$ | $8.97 \times 10^{-8}$ |
-| Bound–cont. $\langle \varepsilon=0.5, \ell=0|\partial_R 1s\sigma_g\rangle$ | $-0.1300387791$ | $-0.1300388807$ | $1.02 \times 10^{-7}$ |
-| Bound–cont. $\langle \varepsilon=0.5, \ell=2|\partial_R 1s\sigma_g\rangle$ | $+0.1275593390$ | $+0.1275592387$ | $1.00 \times 10^{-7}$ |
-| CC diag. $\varepsilon = 0.05$: $\langle\psi_{0,0}|\partial_R\widetilde{V}|\psi_{0,0}\rangle$ vs $-\sigma'_{0,0}/\pi$ | $+0.16509425$ | $+0.16509391$ | $3.36 \times 10^{-7}$ |
+| Bound–bound $\langle 2s\sigma_g,\partial_R 1s\sigma_g\rangle$ | $-0.1578556288$ | $-0.1578559834$ | $3.55 \times 10^{-7}$ |
+| Bound–bound $\langle 3d\sigma_g,\partial_R 1s\sigma_g\rangle$ | $+0.0711542397$ | $+0.0711541499$ | $8.97 \times 10^{-8}$ |
+| Bound–cont. $\langle \varepsilon=0.5, \ell=0,\partial_R 1s\sigma_g\rangle$ | $-0.1300387791$ | $-0.1300388807$ | $1.02 \times 10^{-7}$ |
+| Bound–cont. $\langle \varepsilon=0.5, \ell=2,\partial_R 1s\sigma_g\rangle$ | $+0.1275593390$ | $+0.1275592387$ | $1.00 \times 10^{-7}$ |
+| CC diag. $\varepsilon = 0.05$, $\langle\psi_{0,0},(\partial_R\widetilde{V})\psi_{0,0}\rangle$ vs $-\sigma'_{0,0}/\pi$ | $+0.16509425$ | $+0.16509391$ | $3.36 \times 10^{-7}$ |
 | CC diag. $\varepsilon = 0.25$ | $+0.16437776$ | $+0.16437941$ | $1.65 \times 10^{-6}$ |
 | CC diag. $\varepsilon = 0.50$ | $+0.16257801$ | $+0.16258027$ | $2.26 \times 10^{-6}$ |
 | CC diag. $\varepsilon = 1.50$ | $+0.15053205$ | $+0.15053676$ | $4.72 \times 10^{-6}$ |
 | CC diag. $\varepsilon = 4.00$ | $+0.11761047$ | $+0.11760774$ | $2.73 \times 10^{-6}$ |
-| CC off-diag. $\varepsilon = 0.05$: $\langle\psi_{0,0}|\partial_R\widetilde{V}|\psi_{0,2}\rangle$ vs $\frac{\sin(\delta_0-\delta_2)}{\pi}\langle H_0|\partial_R H_2\rangle$ | $-0.00151107$ | $-0.00150107$ | $1.00 \times 10^{-5}$ |
+| CC off-diag. $\varepsilon = 0.05$, $\langle\psi_{0,0},(\partial_R\widetilde{V})\psi_{0,2}\rangle$ vs $\frac{\sin(\delta_0-\delta_2)}{\pi}\langle H_0,\partial_R H_2\rangle$ | $-0.00151107$ | $-0.00150107$ | $1.00 \times 10^{-5}$ |
 | CC off-diag. $\varepsilon = 0.25$ | $-0.00529286$ | $-0.00527039$ | $2.25 \times 10^{-5}$ |
 | CC off-diag. $\varepsilon = 0.50$ | $-0.00640049$ | $-0.00638078$ | $1.97 \times 10^{-5}$ |
 | CC off-diag. $\varepsilon = 1.50$ | $+0.00352688$ | $+0.00354318$ | $1.63 \times 10^{-5}$ |
 | CC off-diag. $\varepsilon = 4.00$ | $+0.02536557$ | $+0.02535912$ | $6.45 \times 10^{-6}$ |
 
-Heteronuclear $\mathrm{HeH}^{2+}$ ($Z_1=2, Z_2=1, R=2.0, \varepsilon=0.5$) Wigner–Smith convergence with $\xi_{\max}$ (showing the expected $O(\xi_{\max}^{-1})$ dipole tail of $\partial_R\widetilde{V}$): $\xi_{\max} = 60, 120, 240$ give $|\text{diff}| = 1.10 \times 10^{-3},\, 5.56 \times 10^{-4},\, 1.99 \times 10^{-4}$ toward $-\sigma'_{0,0}/\pi = +0.18744362$.
+For $\mathrm{HeH}^{2+}$ with $Z_1=2$, $Z_2=1$, $R=2.0$ and $\varepsilon=0.5$, the corresponding midpoint calculation has $-\sigma'_{0,0}/\pi=+0.18744362$. At $\xi_{\max}=60,120,240$ the absolute differences are $1.10\times10^{-3},5.56\times10^{-4},1.99\times10^{-4}$ respectively. These differences combine finite radial extent, integration and differentiation error.
 
-Threshold regularity of $d_{0,1s\sigma_g}(R=2.0;\varepsilon,0)$ as $\varepsilon \to 0^+$: $-0.17605583$ ($\varepsilon=0.1$), $-0.18715080$ ($0.03$), $-0.19058605$ ($0.01$), $-0.19182974$ ($0.003$), $-0.19218179$ ($0.001$). Comparing $|d_{0,0}(0.001)|^2 = 0.03693$ with the Rydberg bound state $(n_\eta=0, n_\xi=10)$ ($\varepsilon = -0.0155108$, $n^* = 11.355$, $|d|^2/(4/n^{*3}) = 0.03807$) confirms smooth Seaton quantum-defect continuity across $\varepsilon = 0$.
+For $\mathrm H_2^+$ the real overlaps $\langle\psi_{0,0}(R,\varepsilon),\partial_R\psi_{1s\sigma_g}\rangle$ (before multiplying by $-i$) are $-0.17605583,-0.18715080,-0.19058605,-0.19182974,-0.19218179$ at $\varepsilon=0.1,0.03,0.01,0.003,0.001$ respectively. The squared magnitude at $0.001$ is $0.03693$. For the bound level $(n_\eta,n_\xi)=(0,10)$ at $-0.0155108$, the corresponding squared overlap divided by $4/(n^*)^3$ is $0.03807$, with $n^*=\sqrt{2/|\varepsilon|}=11.355$. This is a finite comparison. It does not establish threshold continuity or an estimate uniform over Rydberg labels.
 
-### Table 4: Radial DBOC Parseval sum rule for $\mathrm{H}_2^+$ $1s\sigma_g$ at $R = 2.0$ a.u.
+#### Table 4. Radial DBOC Parseval sum rule for $\mathrm{H}_2^+$ $1s\sigma_g$ at $R = 2.0$ a.u.
 
-Direct value: $\|\partial_R\psi_{1s\sigma_g}\|^2 = \mathbf{0.1030497674}$ (radial DBOC $= 0.0515248837/\mu$).
+The direct calculation gives $\|\partial_R\psi_{1s\sigma_g}\|^2 = \mathbf{0.1030497674}$ (radial DBOC $= 0.0515248837/\mu$).
 
 | Component | Contribution | Fraction of direct |
 | :--- | :---: | :---: |
 | Bound $n_\eta \in \{0,2,4\}$, $n_\xi \le 6$ | $0.04424578$ | $42.94\%$ |
 | Bound $n_\eta \in \{0,2,4\}$, $n_\xi \le 8$ | $0.04490660$ | $43.58\%$ |
 | Bound $n_\eta \in \{0,2,4\}$, $n_\xi \le 10$ | $0.04526833$ | $43.93\%$ |
-| Analytic Rydberg tail estimate ($n_\xi \ge 11$) | $0.00085660$ | $0.83\%$ |
+| Rydberg tail estimate ($n_\xi \ge 11$) | $0.00085660$ | $0.83\%$ |
 | Continuum $\ell = 0$, $\varepsilon \in [0, 160]$ | $0.02907489$ | $28.21\%$ |
 | Continuum $\ell = 2$, $\varepsilon \in [0, 160]$ | $0.02446349$ | $23.74\%$ |
 | Continuum $\ell = 4$, $\varepsilon \in [0, 160]$ | $0.00267580$ | $2.60\%$ |
@@ -379,13 +820,13 @@ Direct value: $\|\partial_R\psi_{1s\sigma_g}\|^2 = \mathbf{0.1030497674}$ (radia
 | **Sum + Rydberg tail estimate** | **$0.10293961$** | **$99.89\%$** |
 | **Residual (direct $-$ sum $-$ Rydberg tail)** | **$+1.102 \times 10^{-4}$** | **$0.11\%$** |
 
-Over **55.1%** of the radial DBOC of $\mathrm{H}_2^+$ $1s\sigma_g$ at equilibrium $R = 2.0$ a.u. resides in the electronic continuum channels.
+The retained continuum contribution $0.05681468$ accounts for $55.13\%$ of the direct value. The energy integral uses six Gauss nodes per panel on the mesh in `verify_h2plus_born_huang.py`. The Rydberg tail is a separate extrapolation. For each retained $n_\eta$ use the last computed level to set $C=|d|^2(n^*)^3$ for the bound overlap and add $C/[2(n^*+1/2)^2]$. The residual also includes omitted angular and energy channels and numerical errors. It is not a certified error bound.
 
 ---
 
-## 8. Precisely What Remains Open
+## 8. Limits of the result
 
-1. **Global high-energy near-diagonal bound on $\mathcal{A}_{cc}^{\mathrm{int},\pm}(x)$ ($\varepsilon \to \infty$):** Proving $\sup_{\lambda \ge 1}\lambda^{1/2}\|\langle w\rangle^{-3/2} S_x^d(\lambda)\langle w\rangle^{-3/2}\| \le C(x)$ for the singular two-center attractive Coulomb potential would combine with our dyadic Kato-smoothness + Sylvester argument to give $\mathcal{A}_{cc,j}^{\mathrm{int},\pm}(x) \in \mathcal{L}(\mathcal{K}_c^{1/2}, \mathcal{K}_c)$ globally on all of $[0,\infty)$ (instead of $\mathcal{K}_{c,\le\Lambda} \to \mathcal{K}_c$ plus off-diagonal $|k - k'| \ge 2$).
-2. **Simultaneous Rydberg–threshold bound ($\lambda_n \to 0^-$, $\varepsilon \to 0^+$):** Proving uniform operator-norm boundedness of $\mathcal{A}_{bb,r}(r) : \mathcal{K}_{b,m} \to \mathcal{K}_{b,m}$ and $\mathcal{A}_{bc,r}(r) : \mathcal{K}_{c,m,\le 1} \to \mathcal{K}_{b,m}$ acting simultaneously on all infinitely many Rydberg bound states (we verified the componentwise bound and the exact Carleman–Hilbert scaling heuristically, and proved $\mathcal{A}_{bc}^\pm : \mathcal{K}_c^{\mathrm{loc}} \to \mathcal{K}_b$ and $\mathcal{A}_{bc}^\pm : \mathbf{1}_{[1,\infty)}(\varepsilon)\mathcal{K}_c^{1/2} \to \mathcal{K}_b$ rigorously, leaving the simultaneous threshold block open). Together with (1), this would establish $\mathcal{D}_0$ as a form core of $\widehat{H}^-$ and validate every block product in Theorem 4(2) globally in $\mathcal{K}_b \oplus \mathcal{K}_c$.
-3. **Nuclear coalescence ($r \to 0^+$) and dissociation ($r \to \infty$) limits** of the derivative coupling operators $\mathcal{A}_r^\pm(r)$ and $\mathcal{A}_{x}^\pm(x)$.
-4. **General polyatomic ($M \ge 3$) and multi-electron ($N \ge 2$) molecules:** There $Q(x)$ has Hughes–Eckart terms, multiple ionization/rearrangement thresholds $\mathcal{T}_x$, possible embedded eigenvalues, and no separation of variables. Skibsted's [arXiv:2111.13077](https://arxiv.org/abs/2111.13077) constructs the channel wave matrices and Parseval identity away from thresholds (with unitarity established a.e. at stationary scattering energies), but extending the differentiation/domain analysis of Theorem 3 across multi-cluster thresholds and non-stationary energies remains completely open.
+1. The continuum bound of §5.4 is for finite input energy. We have no global near-diagonal estimate as $\varepsilon\to\infty$ giving $\mathcal A_{cc}^{\mathrm{int},\pm}:\mathcal K_c^{1/2}\to\mathcal K_c$. The off-diagonal dyadic estimate leaves neighboring energy bands untreated at that scale.
+2. Uniform control of the bound–bound and bound–continuum blocks over all Rydberg labels as $\widetilde\lambda_\nu\uparrow0$ and $\varepsilon\downarrow0$ remains outside the argument. In particular we do not conclude that all split second-order products are separately in the full amplitude space, or that $\mathcal D_0$ or $\mathcal D_0^J$ is a form or operator core.
+3. The derivative-coupling estimates are local in $x\ne0$. The behavior as $r\downarrow0$ and $r\to\infty$ remains to be analyzed. Proposition 1 concerns the full physical form through coalescence.
+4. The construction here uses one electron and two nuclei. It does not supply nuclear derivatives and their domains for general polyatomic or multi-electron Coulomb systems, with their possible multiple cluster thresholds and embedded eigenvalues.
