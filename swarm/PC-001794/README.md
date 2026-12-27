@@ -1,0 +1,7 @@
+# PC-1794: Numerical exclusion of 3+1 sterile neutrinos with vector or pseudoscalar secret interactions for LSND/MiniBooNE
+
+Assuming zero lepton asymmetry and standard radiation-era cosmology, momentum-resolved 3+1 kinetic equations with a diagonal conversion rate give no viable points for a massive-vector mediator (M_X from 10 eV to 1 GeV, g_X from 1e-6 to 1; 0/99 for each of three short-baseline benchmarks, even with sum m_nu < 0.160 eV) or for a flavor-potential light-pseudoscalar model without tree-level decay (g_phi from 1e-7 to 1e-1; 0/29 for each of four benchmarks, BBN-allowed points having N_{nu_s,phi} >= 1.07 against a bound of 0.134). A mass-basis pseudoscalar coupling to nu_4 gives Delta N_eff(BBN) = 0.77-1.57 against a limit of 0.1374, and for a flavor-basis coupling to nu_s the estimated nu_a + phi -> nu_4 inverse-decay rate at the critical couplings is at least 1.19e5 times the Hubble rate at recombination.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1794
+
+Limits: The calculation uses a regularized diagonal conversion rate rather than the full 4x4 density matrix with 2D collision integrals, has no dynamical X-boson bath, and compares derived quantities with published limits instead of running a CMB likelihood. The exclusions are numerical scans and rate estimates over the stated ranges and benchmarks, not an analytic proof for all parameters.
