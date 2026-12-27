@@ -531,17 +531,6 @@ def test_theorem_1_adversarial():
         U_feed_1 = random_unitary(rng, 2)
         V0 = random_unitary(rng, 2)
         V1 = random_unitary(rng, 2)
-        # Branch-by-branch exact computation (exit on outcome 0 at pass 1, continue on outcome 1 to pass 2!)
-        def branch_probs(Tv, phiv):
-            t = math.sqrt(Tv) * np.exp(1j * phiv)
-            psi = U0 @ np.array([1.0, 0.0], dtype=np.complex128)
-            psi[0] *= t
-            psi_m = U_meas @ psi
-            # Outcome 0: exit immediately and measure in V0
-            p_exit0 = [float(np.abs(np.vdot(V0[:, j], np.array([psi_m[0], 0.0]))) ** 2) for j in range(2)]
-            # Wait: more generally, measure U_meas -> outcome 0 has state |0> (or general Kraus K0, K1 with K0^dag K0 + K1^dag K1 = I)
-            # Let's use general rank-2 Kraus operators K0, K1 via random 4x2 isometry!
-            return None
         # General Kraus K0, K1 via 4x2 isometry Q (Q^dag Q = I_2)
         Q = random_unitary(rng, 4)[:, :2]
         K0, K1 = Q[:2, :], Q[2:, :]
@@ -580,6 +569,423 @@ def test_theorem_1_adversarial():
         "max_trace_Gtilde_multipass": max_tr,
         "max_trace_Gtilde_cond_exit": max_tr_cond_exit,
         "max_analytic_vs_fd_rel_err": max_fd_err,
+    }
+
+
+def verify_theorem_1_measurement_scope():
+    """Exact symbolic & adversarial verification of Theorem 1's measurement scope:
+    (1) Symbolic check of the conformal dilation B_k(tau, phi) and its gauge relation
+        |Psi_pur> = (P_surv + exp(i*gamma*phi)*Pi_env)|Psi_phys>.
+    (2) Explicit m=1 weakly coupled coherent joint-readout counterexample for
+        K_1 = sqrt(1-T)|e><s|, achieving Gtilde -> diag(1, T(1-T)) and
+        Tr(Gtilde) -> 1 + T(1-T) > 1 (vs Tr(Gtilde^pur) -> 1 for the gauge-transformed
+        state |Psi_pur>), plus finite-p convergence and the optimal coherent qutrit basis.
+    (3) Exact analytic-derivative tests on 100 random multi-pass, multi-internal-mode
+        protocols comparing:
+        - Class A: merged loss (holds, <= 1)
+        - Class B: pass-number-resolved (and per-pass internal-mode-resolved) loss
+          (holds, <= 1, even with arbitrary pass-dependent phases chi_k(T, phi))
+        - Class C: block-diagonal [E_x, Pi_env] = 0 for fixed-phase K_1^(k) (holds, <= 1;
+          fails under pass-dependent phases chi_k(T, phi))
+        - Class D: coherent survival-loss joint POVMs [E_x, Pi_env] != 0 (fails, > 1)
+        - Adaptive intermediate-measurement protocols recording (y, loss) (holds, <= 1).
+    """
+    # --- (1) Symbolic verification of conformal dilation B_k(tau, phi) ---
+    tau, phi, tau0, phi0, a0, b0 = sp.symbols("tau phi tau0 phi0 a0 b0", real=True)
+    a0, b0 = sp.symbols("a0 b0", positive=True, real=True)  # a0 = sqrt(T0), b0 = sqrt(1-T0)
+    T0 = sp.symbols("T0", positive=True, real=True)
+    gamma_sym = -a0**2 / b0**2
+    e_tau = sp.exp(tau)
+    s_loss_tau = sp.sqrt(1 - sp.exp(2 * tau))
+    Bk = sp.Matrix([
+        [e_tau * sp.exp(sp.I * phi), s_loss_tau * sp.exp(-sp.I * gamma_sym * phi)],
+        [s_loss_tau * sp.exp(sp.I * gamma_sym * phi), -e_tau * sp.exp(-sp.I * phi)],
+    ])
+    # Unitarity check: Bk^H Bk = I (for tau < 0, where s_loss_tau is positive real)
+    s_pos = sp.symbols("s_pos", positive=True, real=True)
+    Bk_u = Bk.subs(s_loss_tau, s_pos)
+    unit_err = sp.simplify((Bk_u.H * Bk_u - sp.eye(2)).subs(s_pos**2, 1 - sp.exp(2 * tau)))
+    assert unit_err == sp.zeros(2), f"B_k not unitary: {unit_err}"
+    # Cauchy-Riemann, orthogonality, and norm at working point (exp(tau)=a0, sqrt(1-exp(2*tau))=b0)
+    col_s = Bk[:, 0]
+    subs_wp = [(sp.sqrt(1 - sp.exp(2 * tau)), b0), (sp.exp(2 * tau), a0**2), (sp.exp(tau), a0), (phi, phi0)]
+    cs0 = sp.simplify(col_s.subs(subs_wp))
+    d_tau_cs = sp.simplify(sp.diff(col_s, tau).subs(subs_wp))
+    d_phi_cs = sp.simplify(sp.diff(col_s, phi).subs(subs_wp))
+    assert sp.simplify(d_phi_cs - sp.I * d_tau_cs) == sp.zeros(2, 1), "Cauchy-Riemann failed"
+    assert sp.simplify((cs0.H * d_tau_cs)[0]) == 0, "Orthogonality failed"
+    norm_sq = sp.simplify((d_tau_cs.H * d_tau_cs)[0].subs(b0**2, 1 - a0**2).subs(a0**2, T0))
+    assert sp.simplify(norm_sq - T0 / (1 - T0)) == 0, f"Norm identity failed: {norm_sq}"
+
+    # --- (2) Symbolic m=1 coherent joint-readout counterexample ---
+    T_s, eps_s, r0_s, dphi_s = sp.symbols("T_s eps_s r0_s dphi_s", positive=True, real=True)
+    psi_phys = sp.Matrix([
+        r0_s,
+        eps_s * sp.sqrt(T_s) * (sp.cos(dphi_s) + sp.I * sp.sin(dphi_s)),
+        eps_s * sp.sqrt(1 - T_s),
+    ])
+    # Same state with the proof's gauge phase exp(i * gamma * dphi) on |e>:
+    psi_pur = sp.Matrix([
+        r0_s,
+        eps_s * sp.sqrt(T_s) * (sp.cos(dphi_s) + sp.I * sp.sin(dphi_s)),
+        eps_s * sp.sqrt(1 - T_s) * (sp.cos(gamma_sym * dphi_s) + sp.I * sp.sin(gamma_sym * dphi_s)),
+    ])
+    v1 = sp.Matrix([0, b0, -a0])
+    v1p = sp.Matrix([0, a0, b0])
+    r_vec = sp.Matrix([1, 0, 0])
+    w1 = (r_vec + v1) / sp.sqrt(2)
+    w2 = r_vec / 2 - v1 / 2 + sp.I * v1p / sp.sqrt(2)
+    w3 = r_vec / 2 - v1 / 2 - sp.I * v1p / sp.sqrt(2)
+    W3 = sp.Matrix.hstack(w1, w2, w3)
+    assert sp.simplify((W3.H * W3 - sp.eye(3)).subs(b0**2, 1 - a0**2)) == sp.zeros(3)
+
+    u1p = r_vec / 2 + v1 / sp.sqrt(2)
+    u1m = r_vec / 2 - v1 / sp.sqrt(2)
+    u2p = r_vec / 2 + sp.I * v1p / sp.sqrt(2)
+    u2m = r_vec / 2 - sp.I * v1p / sp.sqrt(2)
+    U4 = sp.Matrix.hstack(u1p, u1m, u2p, u2m)
+    assert sp.simplify((U4 * U4.H - sp.eye(3)).subs(b0**2, 1 - a0**2)) == sp.zeros(3)
+
+    DQL_s = sp.diag(a0 * b0**2, b0**2 / (2 * a0))
+
+    def eval_Gt_p0(state_vec, meas_vecs):
+        F_p0 = sp.zeros(2, 2)
+        F_exact = sp.zeros(2, 2)
+        subs_step = [(dphi_s, 0), (sp.sqrt(1 - T_s), b0), (sp.sqrt(T_s), a0), (T_s, a0**2)]
+        for w in meas_vecs:
+            z = (w.H * state_vec)[0]
+            dzT_raw = sp.diff(z, T_s)
+            dzp_raw = sp.diff(z, dphi_s)
+            z0 = sp.expand(z.subs(subs_step))
+            dzT = sp.expand(dzT_raw.subs(subs_step))
+            dzp = sp.expand(dzp_raw.subs(subs_step))
+            zr, zi = z0.as_real_imag()
+            dTr, dTi = dzT.as_real_imag()
+            dpr, dpi = dzp.as_real_imag()
+            px0 = sp.expand(zr**2 + zi**2)
+            dpT = sp.expand(2 * (zr * dTr + zi * dTi))
+            dpp = sp.expand(2 * (zr * dpr + zi * dpi))
+            F_exact += sp.Matrix([[dpT**2, dpT * dpp], [dpT * dpp, dpp**2]]) / px0
+            px_lim = px0.subs({eps_s: 0, r0_s: 1})
+            dpT_lim = sp.expand(dpT / eps_s).subs({eps_s: 0, r0_s: 1})
+            dpp_lim = sp.expand(dpp / eps_s).subs({eps_s: 0, r0_s: 1})
+            F_p0 += sp.Matrix([[dpT_lim**2, dpT_lim * dpp_lim], [dpT_lim * dpp_lim, dpp_lim**2]]) / px_lim
+        Gt_p0 = sp.Matrix([
+            [sp.simplify((DQL_s * (F_p0 / b0**2) * DQL_s)[i, j].subs(b0**2, 1 - a0**2).subs(a0**2, T0)) for j in range(2)]
+            for i in range(2)
+        ])
+        Gt_exact = DQL_s * (F_exact / (eps_s**2 * b0**2)) * DQL_s
+        return Gt_p0, Gt_exact
+
+    Gt3_phys_p0, Gt3_phys_exact = eval_Gt_p0(psi_phys, [w1, w2, w3])
+    Gt4_phys_p0, _ = eval_Gt_p0(psi_phys, [u1p, u1m, u2p, u2m])
+    Gt3_pur_p0, _ = eval_Gt_p0(psi_pur, [w1, w2, w3])
+    assert Gt3_phys_p0 == sp.Matrix([[1, 0], [0, T0 * (1 - T0)]]), f"Unexpected Gt3_phys: {Gt3_phys_p0}"
+    assert Gt4_phys_p0 == sp.Matrix([[1, 0], [0, T0 * (1 - T0)]]), f"Unexpected Gt4_phys: {Gt4_phys_p0}"
+    assert Gt3_pur_p0 == sp.Matrix([[1, 0], [0, 0]]), f"Unexpected Gt3_pur: {Gt3_pur_p0}"
+
+    # Finite-p table for the 3-outcome coherent joint readout + optimal coherent qutrit readout
+    counterexample_table = []
+    for Tv in [0.2, 0.5, 0.8]:
+        av, bv = math.sqrt(Tv), math.sqrt(1.0 - Tv)
+        row = {
+            "T": Tv,
+            "limit_1_plus_T_1mT": 1.0 + Tv * (1.0 - Tv),
+            "optimal_coherent_limit": 1.0 - 0.5 * Tv + 0.5 * math.sqrt(Tv * (4.0 - 3.0 * Tv)),
+        }
+        for pv in [0.1, 0.01, 1e-4, 1e-6]:
+            val = float(Gt3_phys_exact.trace().subs({a0: av, b0: bv, eps_s: math.sqrt(pv), r0_s: math.sqrt(1.0 - pv)}))
+            row[f"p_{pv}"] = val
+        # Numerical check of optimal 3-outcome coherent basis at p=1e-6
+        lp = (Tv + math.sqrt(Tv * (4.0 - 3.0 * Tv))) / 2.0
+        nu = math.hypot(av * bv, lp)
+        up = np.array([0.0, -av * bv / nu, lp / nu], dtype=np.complex128)
+        um = np.array([0.0, lp / nu, av * bv / nu], dtype=np.complex128)
+        rv = np.array([1.0, 0.0, 0.0], dtype=np.complex128)
+        opt_basis = [(rv + up) / math.sqrt(2.0), rv / 2.0 - up / 2.0 + 1j * um / math.sqrt(2.0), rv / 2.0 - up / 2.0 - 1j * um / math.sqrt(2.0)]
+        pv = 1e-6
+        psi_v = np.array([math.sqrt(1.0 - pv), math.sqrt(pv * Tv), math.sqrt(pv * (1.0 - Tv))], dtype=np.complex128)
+        dpsiT = np.array([0.0, math.sqrt(pv) / (2.0 * av), -math.sqrt(pv) / (2.0 * bv)], dtype=np.complex128)
+        dpsip = np.array([0.0, 1j * math.sqrt(pv * Tv), 0.0], dtype=np.complex128)
+        Fn = np.zeros((2, 2))
+        for wv in opt_basis:
+            zv = np.vdot(wv, psi_v)
+            px = float(abs(zv) ** 2)
+            dpT = 2.0 * float(np.real(np.conj(zv) * np.vdot(wv, dpsiT)))
+            dpp = 2.0 * float(np.real(np.conj(zv) * np.vdot(wv, dpsip)))
+            Fn += np.outer([dpT, dpp], [dpT, dpp]) / px
+        row["optimal_coherent_p_1e-6"] = float(np.trace(D_QL_mat(Tv) @ (Fn / (pv * (1.0 - Tv))) @ D_QL_mat(Tv)))
+        counterexample_table.append(row)
+
+    # --- (3) Exact analytic-derivative multi-pass, multi-internal-mode tests ---
+    def forward_physical_exact(m, d_int, d_ref, unitaries, T, phi, pass_phase_fn=None):
+        """Exact analytic propagation of |Psi_phys> in H_surv (dim d_int + d_ref) + H_loss (dim m * d_int).
+        Modes 0..d_int-1 are |s> tensor H_int; modes d_int..d_int+d_ref-1 are H_ref.
+        Loss at pass k populates slice [d_sys + k*d_int : d_sys + (k+1)*d_int].
+        """
+        d_sys = d_int + d_ref
+        t = math.sqrt(T) * np.exp(1j * phi)
+        dt_T = np.exp(1j * phi) / (2.0 * math.sqrt(T))
+        dt_p = 1j * t
+        sl = math.sqrt(1.0 - T)
+        dsl_T = -1.0 / (2.0 * sl)
+
+        psi_sys = np.zeros(d_sys, dtype=np.complex128)
+        psi_sys[0] = 1.0
+        psi_sys = unitaries[0] @ psi_sys
+        dT_sys = np.zeros(d_sys, dtype=np.complex128)
+        dp_sys = np.zeros(d_sys, dtype=np.complex128)
+
+        psi_env = np.zeros(m * d_int, dtype=np.complex128)
+        dT_env = np.zeros(m * d_int, dtype=np.complex128)
+        dp_env = np.zeros(m * d_int, dtype=np.complex128)
+
+        for k in range(m):
+            a = psi_sys[:d_int].copy()
+            daT = dT_sys[:d_int].copy()
+            dap = dp_sys[:d_int].copy()
+            if pass_phase_fn is None:
+                ph, dph_T, dph_p = 1.0, 0.0, 0.0
+            else:
+                ang, dang_T, dang_p = pass_phase_fn(k, T, phi)
+                ph = np.exp(1j * ang)
+                dph_T = 1j * dang_T * ph
+                dph_p = 1j * dang_p * ph
+            idx0, idx1 = k * d_int, (k + 1) * d_int
+            psi_env[idx0:idx1] = sl * ph * a
+            dT_env[idx0:idx1] = (dsl_T * ph + sl * dph_T) * a + sl * ph * daT
+            dp_env[idx0:idx1] = sl * dph_p * a + sl * ph * dap
+
+            new_psi = psi_sys.copy()
+            new_dT = dT_sys.copy()
+            new_dp = dp_sys.copy()
+            new_psi[:d_int] = t * a
+            new_dT[:d_int] = dt_T * a + t * daT
+            new_dp[:d_int] = dt_p * a + t * dap
+            psi_sys = unitaries[k + 1] @ new_psi
+            dT_sys = unitaries[k + 1] @ new_dT
+            dp_sys = unitaries[k + 1] @ new_dp
+
+        psi_full = np.concatenate([psi_sys, psi_env])
+        dT_full = np.concatenate([dT_sys, dT_env])
+        dp_full = np.concatenate([dp_sys, dp_env])
+        d_loss = float(np.real(np.vdot(psi_env, psi_env)))
+        return psi_full, dT_full, dp_full, d_loss
+
+    def tr_Gtilde_from_projectors(psi0, dT, dp, d_loss, projectors, T):
+        F = np.zeros((2, 2))
+        for E in projectors:
+            px = float(np.real(np.vdot(psi0, E @ psi0)))
+            if px > 1e-15:
+                dpT = 2.0 * float(np.real(np.vdot(psi0, E @ dT)))
+                dpp = 2.0 * float(np.real(np.vdot(psi0, E @ dp)))
+                F += np.outer([dpT, dpp], [dpT, dpp]) / px
+        DQL = D_QL_mat(T)
+        return float(np.trace(DQL @ (F / d_loss) @ DQL))
+
+    rng = np.random.default_rng(202612)
+    max_A = max_B = max_B_int = max_C = max_D = 0.0
+    max_B_varphase = max_C_varphase = 0.0
+    max_fd_err_phys = 0.0
+    n_class_D_violations = 0
+    n_trials_scope = 100
+
+    for trial in range(n_trials_scope):
+        T = float(rng.uniform(0.05, 0.95))
+        phi = float(rng.uniform(0.0, 2.0 * math.pi))
+        m = int(rng.choice([1, 2, 3, 4]))
+        d_int = int(rng.choice([1, 2]))
+        d_ref = int(rng.choice([1, 2]))
+        d_sys = d_int + d_ref
+        d_env = m * d_int
+        dim = d_sys + d_env
+        unitaries = [random_unitary(rng, d_sys) for _ in range(m + 1)]
+
+        psi0, dT, dp, d_loss = forward_physical_exact(m, d_int, d_ref, unitaries, T, phi)
+        if d_loss < 1e-12:
+            continue
+
+        # Cross-check exact analytic derivative vs central finite difference on first 15 trials
+        if trial < 15:
+            hT = 1e-6 * min(T, 1.0 - T)
+            hp = 1e-6
+            psi_Tp, _, _, _ = forward_physical_exact(m, d_int, d_ref, unitaries, T + hT, phi)
+            psi_Tm, _, _, _ = forward_physical_exact(m, d_int, d_ref, unitaries, T - hT, phi)
+            psi_pp, _, _, _ = forward_physical_exact(m, d_int, d_ref, unitaries, T, phi + hp)
+            psi_pm, _, _, _ = forward_physical_exact(m, d_int, d_ref, unitaries, T, phi - hp)
+            dT_fd = (psi_Tp - psi_Tm) / (2.0 * hT)
+            dp_fd = (psi_pp - psi_pm) / (2.0 * hp)
+            err_T = float(np.linalg.norm(dT - dT_fd) / max(1.0, np.linalg.norm(dT)))
+            err_p = float(np.linalg.norm(dp - dp_fd) / max(1.0, np.linalg.norm(dp)))
+            max_fd_err_phys = max(max_fd_err_phys, err_T, err_p)
+
+        # Surviving-electron random orthonormal exit basis
+        V_surv = random_unitary(rng, d_sys)
+        surv_proj = []
+        for j in range(d_sys):
+            v = np.zeros(dim, dtype=np.complex128)
+            v[:d_sys] = V_surv[:, j]
+            surv_proj.append(np.outer(v, v.conj()))
+
+        # Class A: merged loss
+        E_merged = np.zeros((dim, dim), dtype=np.complex128)
+        E_merged[d_sys:, d_sys:] = np.eye(d_env)
+        max_A = max(max_A, tr_Gtilde_from_projectors(psi0, dT, dp, d_loss, surv_proj + [E_merged], T))
+
+        # Class B: pass-number-resolved loss (Pi_{e_k} = I_int tensor |e_k><e_k|)
+        pass_proj = []
+        for k in range(m):
+            E = np.zeros((dim, dim), dtype=np.complex128)
+            E[d_sys + k * d_int : d_sys + (k + 1) * d_int, d_sys + k * d_int : d_sys + (k + 1) * d_int] = np.eye(d_int)
+            pass_proj.append(E)
+        max_B = max(max_B, tr_Gtilde_from_projectors(psi0, dT, dp, d_loss, surv_proj + pass_proj, T))
+
+        # Class B-int: pass-number-resolved + random internal-mode readout within each pass k
+        pass_int_proj = []
+        for k in range(m):
+            Vk = random_unitary(rng, d_int)
+            for j in range(d_int):
+                v = np.zeros(dim, dtype=np.complex128)
+                v[d_sys + k * d_int : d_sys + (k + 1) * d_int] = Vk[:, j]
+                pass_int_proj.append(np.outer(v, v.conj()))
+        max_B_int = max(max_B_int, tr_Gtilde_from_projectors(psi0, dT, dp, d_loss, surv_proj + pass_int_proj, T))
+
+        # Class C: arbitrary block-diagonal POVM [E_x, Pi_env] = 0 (coherent across passes, no surv-loss coherence)
+        V_env = random_unitary(rng, d_env)
+        env_proj = []
+        for j in range(d_env):
+            v = np.zeros(dim, dtype=np.complex128)
+            v[d_sys:] = V_env[:, j]
+            env_proj.append(np.outer(v, v.conj()))
+        max_C = max(max_C, tr_Gtilde_from_projectors(psi0, dT, dp, d_loss, surv_proj + env_proj, T))
+
+        # Class D: coherent joint survival-loss POVM [E_x, Pi_env] != 0
+        V_full = random_unitary(rng, dim)
+        full_proj = [np.outer(V_full[:, j], V_full[:, j].conj()) for j in range(dim)]
+        trD = tr_Gtilde_from_projectors(psi0, dT, dp, d_loss, full_proj, T)
+        max_D = max(max_D, trD)
+        if trD > 1.0 + 1e-6:
+            n_class_D_violations += 1
+
+        # Pass-dependent (T, phi)-phase chi_k(T, phi) = (k+1)*(1.3*T + 0.7*phi) on K_1^(k)
+        if m >= 2:
+            def var_phase(k, Tv, phiv):
+                return (k + 1) * (1.3 * Tv + 0.7 * phiv), (k + 1) * 1.3, (k + 1) * 0.7
+            psi0v, dTv, dpv, d_lossv = forward_physical_exact(m, d_int, d_ref, unitaries, T, phi, pass_phase_fn=var_phase)
+            max_B_varphase = max(max_B_varphase, tr_Gtilde_from_projectors(psi0v, dTv, dpv, d_lossv, surv_proj + pass_proj, T))
+            max_C_varphase = max(max_C_varphase, tr_Gtilde_from_projectors(psi0v, dTv, dpv, d_lossv, surv_proj + env_proj, T))
+
+    # Adaptive 2-pass intermediate-measurement protocols recording (y, loss)
+    max_adaptive_yloss = 0.0
+    for _ in range(40):
+        T = float(rng.uniform(0.05, 0.95))
+        phi = float(rng.uniform(0.0, 2.0 * math.pi))
+        U0 = random_unitary(rng, 2)
+        Q = random_unitary(rng, 4)[:, :2]
+        M0, M1 = Q[:2, :], Q[2:, :]  # intermediate instrument outcomes y in {0, 1}
+        Uf0, Uf1 = random_unitary(rng, 2), random_unitary(rng, 2)
+        V0, V1 = random_unitary(rng, 2), random_unitary(rng, 2)
+
+        def adap_probs(Tv, phiv):
+            t = math.sqrt(Tv) * np.exp(1j * phiv)
+            psi = U0 @ np.array([1.0, 0.0], dtype=np.complex128)
+            p_loss1 = (1.0 - Tv) * float(abs(psi[0]) ** 2)
+            psi[0] *= t
+            # Outcome y=0: feed-forward Uf0, pass 2, exit V0; loss at pass 2 recorded as (y=0, loss2)
+            b0 = Uf0 @ (M0 @ psi)
+            p_y0_loss2 = (1.0 - Tv) * float(abs(b0[0]) ** 2)
+            b0[0] *= t
+            b0 = V0 @ b0
+            # Outcome y=1: feed-forward Uf1, pass 2, exit V1; loss at pass 2 recorded as (y=1, loss2)
+            b1 = Uf1 @ (M1 @ psi)
+            p_y1_loss2 = (1.0 - Tv) * float(abs(b1[0]) ** 2)
+            b1[0] *= t
+            b1 = V1 @ b1
+            probs = np.array([
+                abs(b0[0])**2, abs(b0[1])**2, abs(b1[0])**2, abs(b1[1])**2,
+                p_loss1, p_y0_loss2, p_y1_loss2,
+            ], dtype=np.float64)
+            return probs, p_loss1 + p_y0_loss2 + p_y1_loss2
+
+        hT = 1e-6 * min(T, 1.0 - T)
+        hp = 1e-6
+        p0, d0 = adap_probs(T, phi)
+        if d0 < 1e-12:
+            continue
+        dpT = (adap_probs(T + hT, phi)[0] - adap_probs(T - hT, phi)[0]) / (2.0 * hT)
+        dpp = (adap_probs(T, phi + hp)[0] - adap_probs(T, phi - hp)[0]) / (2.0 * hp)
+        F = np.zeros((2, 2))
+        for pk, gT, gp in zip(p0, dpT, dpp):
+            if pk > 1e-15:
+                F += np.outer([gT, gp], [gT, gp]) / pk
+        DQL = D_QL_mat(T)
+        max_adaptive_yloss = max(max_adaptive_yloss, float(np.trace(DQL @ (F / d0) @ DQL)))
+
+    # Isolated dark-port (null-outcome p_x(theta_0) = 0) directional-limit check (m=3, d_sys=3, 12 dirs)
+    U_dp = [random_unitary(rng, 3) for _ in range(4)]
+    T_dp, phi_dp = 0.5, 0.37
+    def eval_dp(Tv, phiv):
+        t = math.sqrt(Tv) * np.exp(1j * phiv)
+        psi = U_dp[0] @ np.array([1.0, 0.0, 0.0], dtype=np.complex128)
+        lk = []
+        for k in range(3):
+            lk.append((1.0 - Tv) * float(abs(psi[0]) ** 2))
+            psi[0] *= t
+            psi = U_dp[k + 1] @ psi
+        return psi, lk
+    psi_dp0, _ = eval_dp(T_dp, phi_dp)
+    u0_dp = psi_dp0 / np.linalg.norm(psi_dp0)
+    _, ev_dp = np.linalg.eigh(np.eye(3, dtype=np.complex128) - np.outer(u0_dp, u0_dp.conj()))
+    u1_dp, u2_dp = ev_dp[:, 1], ev_dp[:, 2]
+    assert abs(np.vdot(u1_dp, psi_dp0)) < 1e-14 and abs(np.vdot(u2_dp, psi_dp0)) < 1e-14
+    max_dark_port_tr = 0.0
+    for ang in np.linspace(0.0, 2.0 * math.pi, 12, endpoint=False):
+        Te = T_dp + 1e-6 * math.cos(ang)
+        pe = phi_dp + 1e-6 * math.sin(ang)
+        h = 1e-9
+        def dp_probs(Tv, phiv, rank2):
+            ps, lk = eval_dp(Tv, phiv)
+            if rank2:
+                return np.array([abs(np.vdot(u0_dp, ps))**2, abs(np.vdot(u1_dp, ps))**2 + abs(np.vdot(u2_dp, ps))**2] + lk)
+            return np.array([abs(np.vdot(u0_dp, ps))**2, abs(np.vdot(u1_dp, ps))**2, abs(np.vdot(u2_dp, ps))**2] + lk)
+        DQL_e = D_QL_mat(Te)
+        d_loss_e = sum(eval_dp(Te, pe)[1])
+        for rank2 in (False, True):
+            p0 = dp_probs(Te, pe, rank2)
+            dpT = (dp_probs(Te + h, pe, rank2) - dp_probs(Te - h, pe, rank2)) / (2.0 * h)
+            dpp = (dp_probs(Te, pe + h, rank2) - dp_probs(Te, pe - h, rank2)) / (2.0 * h)
+            F_dp = sum(np.outer([gT, gp], [gT, gp]) / pk for pk, gT, gp in zip(p0, dpT, dpp) if pk > 1e-22)
+            max_dark_port_tr = max(max_dark_port_tr, float(np.trace(DQL_e @ (F_dp / d_loss_e) @ DQL_e)))
+
+    assert max_A <= 1.0 + 1e-10, f"Class A violated: {max_A}"
+    assert max_B <= 1.0 + 1e-10, f"Class B violated: {max_B}"
+    assert max_B_int <= 1.0 + 1e-10, f"Class B-int violated: {max_B_int}"
+    assert max_C <= 1.0 + 1e-10, f"Class C violated: {max_C}"
+    assert max_B_varphase <= 1.0 + 1e-10, f"Class B var-phase violated: {max_B_varphase}"
+    assert max_adaptive_yloss <= 1.0 + 1e-8, f"Adaptive (y, loss) violated: {max_adaptive_yloss}"
+    assert max_dark_port_tr <= 1.0 + 1e-5, f"Dark-port directional limit violated: {max_dark_port_tr}"
+    assert max_D > 1.01 and n_class_D_violations > 0, f"Expected Class D coherent sys+env violations, got {max_D}"
+    assert max_C_varphase > 1.1, f"Expected Class C var-phase violations, got {max_C_varphase}"
+    assert max_fd_err_phys < 1e-7, f"Physical analytic vs FD mismatch: {max_fd_err_phys}"
+
+    return {
+        "conformal_dilation_symbolic_passed": True,
+        "counterexample_3out_Gtilde_p0": "diag(1, T*(1-T))",
+        "counterexample_4out_Gtilde_p0": "diag(1, T*(1-T))",
+        "counterexample_gauge_pur_Gtilde_p0": "diag(1, 0)",
+        "counterexample_finite_p_table": counterexample_table,
+        "n_trials_multipass_scope": n_trials_scope,
+        "max_tr_class_A_merged_loss": max_A,
+        "max_tr_class_B_pass_resolved_loss": max_B,
+        "max_tr_class_B_pass_and_internal_resolved": max_B_int,
+        "max_tr_class_C_block_diag_fixed_phase": max_C,
+        "max_tr_class_B_pass_resolved_var_phase": max_B_varphase,
+        "max_tr_class_C_block_diag_var_phase": max_C_varphase,
+        "max_tr_class_D_coherent_joint_sys_env": max_D,
+        "n_class_D_violations_gt_1": n_class_D_violations,
+        "max_tr_adaptive_intermediate_y_loss": max_adaptive_yloss,
+        "max_tr_dark_port_directional_limit": max_dark_port_tr,
+        "max_phys_analytic_vs_fd_rel_err": max_fd_err_phys,
     }
 
 
@@ -877,9 +1283,13 @@ def main():
     dom = check_alpha_m_dominance()
     print(json.dumps(dom, indent=2))
 
-    print("3. Adversarial test of Theorem 1...")
+    print("3. Adversarial test of Theorem 1 (merged loss & conditional exit)...")
     adv = test_theorem_1_adversarial()
     print(json.dumps(adv, indent=2))
+
+    print("3b. Measurement-scope verification & coherent joint-readout counterexample...")
+    scope = verify_theorem_1_measurement_scope()
+    print(json.dumps(scope, indent=2))
 
     print("4. Convergence and comparison tables...")
     tabs = convergence_tables()
@@ -904,6 +1314,7 @@ def main():
         "symbolic_checks": sym,
         "alpha_m_dominance": dom,
         "theorem_1_adversarial": adv,
+        "theorem_1_measurement_scope": scope,
         **tabs,
     }
     json_path = os.path.join(OUT_DIR, "results_data.json")

@@ -34,6 +34,56 @@
     "max_trace_Gtilde_cond_exit": 0.9997109781829949,
     "max_analytic_vs_fd_rel_err": 8.544244062877676e-09
   },
+  "theorem_1_measurement_scope": {
+    "conformal_dilation_symbolic_passed": true,
+    "counterexample_3out_Gtilde_p0": "diag(1, T*(1-T))",
+    "counterexample_4out_Gtilde_p0": "diag(1, T*(1-T))",
+    "counterexample_gauge_pur_Gtilde_p0": "diag(1, 0)",
+    "counterexample_finite_p_table": [
+      {
+        "T": 0.2,
+        "limit_1_plus_T_1mT": 1.1600000000000001,
+        "optimal_coherent_limit": 1.3123105625617661,
+        "p_0.1": 1.2727272727272723,
+        "p_0.01": 1.216316035618637,
+        "p_0.0001": 1.1663310468873107,
+        "p_1e-06": 1.1606393190406805,
+        "optimal_coherent_p_1e-6": 1.3123096348288836
+      },
+      {
+        "T": 0.5,
+        "limit_1_plus_T_1mT": 1.25,
+        "optimal_coherent_limit": 1.3090169943749475,
+        "p_0.1": 1.2727272727272732,
+        "p_0.01": 1.2868805661933975,
+        "p_0.0001": 1.2548742625674936,
+        "p_1e-06": 1.2504987492512512,
+        "optimal_coherent_p_1e-6": 1.309015642032727
+      },
+      {
+        "T": 0.8,
+        "limit_1_plus_T_1mT": 1.16,
+        "optimal_coherent_limit": 1.1656854249492379,
+        "p_0.1": 1.0872727272727272,
+        "p_0.01": 1.1630889098947583,
+        "p_0.0001": 1.1614717728207178,
+        "p_1e-06": 1.1601587197612797,
+        "optimal_coherent_p_1e-6": 1.1656841342292874
+      }
+    ],
+    "n_trials_multipass_scope": 100,
+    "max_tr_class_A_merged_loss": 1.000000000000001,
+    "max_tr_class_B_pass_resolved_loss": 1.000000000000001,
+    "max_tr_class_B_pass_and_internal_resolved": 1.000000000000001,
+    "max_tr_class_C_block_diag_fixed_phase": 1.000000000000001,
+    "max_tr_class_B_pass_resolved_var_phase": 1.0000000000000009,
+    "max_tr_class_C_block_diag_var_phase": 7.115922029885068,
+    "max_tr_class_D_coherent_joint_sys_env": 1.0297343513141886,
+    "n_class_D_violations_gt_1": 3,
+    "max_tr_adaptive_intermediate_y_loss": 1.0000000005256562,
+    "max_tr_dark_port_directional_limit": 1.000000222438592,
+    "max_phys_analytic_vs_fd_rel_err": 7.370694878239601e-10
+  },
   "geom_chain_convergence": [
     {
       "T": 0.3,

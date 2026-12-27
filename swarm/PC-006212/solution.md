@@ -2,7 +2,7 @@
 
 ## Summary of Main Results
 
-We completely solve the open question of PC-006212 at any fixed local working point $(T, \phi) \in (0, 1) \times [0, 2\pi)$ and any positive-definite target covariance matrix
+We characterize when multiple passes strictly lower the expected inelastic dose in the local single-electron model of PC-006212 at any fixed working point $(T, \phi) \in (0, 1) \times [0, 2\pi)$ and any positive-definite target covariance matrix
 $$\Sigma = \begin{pmatrix} \sigma_{TT} & \sigma_{T\phi} \\ \sigma_{T\phi} & \sigma_{\phi\phi} \end{pmatrix} \succ 0, \qquad \rho \equiv \frac{\sigma_{T\phi}}{\sqrt{\sigma_{TT}\sigma_{\phi\phi}}} \in (-1, 1),$$
 for locally unbiased estimators $(\hat{T}, \hat{\phi})$ obeying $\mathrm{Cov}(\hat{T}, \hat{\phi}) \preceq \Sigma$, using independent single-electron inputs, single-electron readout (with all inelastic loss events merged into one recorded `loss` outcome), and arbitrary classical feedback between inputs.
 
@@ -13,23 +13,23 @@ $$\tilde{K} = \frac{\mathrm{Tr}(\tilde{K})}{2}\begin{pmatrix} 1 + \kappa_u & \ka
 
 Our exact results are:
 
-1. **Universal Holomorphic Trace Bound (Theorem 1):** For *every* single-electron protocol with any finite number of passes $m \ge 1$ (and countable-$m$ protocols under standard regularity of $\nabla d$), arbitrary lossless ancilla/delay modes, arbitrary $(T,\phi)$-independent intervening unitaries (including controlled reference phases and, via Stinespring dilation, intermediate measurements with classical feed-forward), and any exit POVM—even if the microscopic inelastic environment $\{|e_k\rangle\}$ were completely accessible—the dose-normalized Fisher matrix satisfies
+1. **Holomorphic Trace Bound (Theorem 1):** For *every* single-electron protocol with any finite number of passes $m \ge 1$ (and countable-$m$ protocols under standard regularity of $\nabla d$), arbitrary lossless ancilla/delay modes, arbitrary $(T,\phi)$-independent intervening unitaries (including controlled reference phases and, via Stinespring dilation, intermediate measurements with classical feed-forward), and any exit POVM on the surviving electron together with merged `loss` or pass-number-resolved loss (more generally, for the stated fixed-phase loss operator $K_1^{(k)} = \sqrt{1-T}|e_k\rangle\langle s|\otimes I_{\mathrm{int}}$, any POVM with no coherent off-diagonal terms between the surviving electron and the inelastic-loss subspace, $[E_x, \Pi_{\mathrm{env}}] = 0$), the dose-normalized Fisher matrix satisfies
    $$\mathrm{Tr}(\tilde{G}) = T(1-T)^2 G_{TT} + \frac{(1-T)^2}{4T} G_{\phi\phi} \le 1.$$
-   Consequently, the expected number of inelastic events satisfies the universal lower bound
+   Consequently, within this measurement class, the expected number of inelastic events satisfies the lower bound
    $$D(\Sigma) \ge D_{\mathrm{LB}}(\Sigma) \equiv \mathrm{Tr}(\tilde{K}) = \frac{(1-T)^2\big(\sigma_{TT} + 4T^2 \sigma_{\phi\phi}\big)}{4T\,\sigma_{TT}\sigma_{\phi\phi}(1-\rho^2)}.$$
-   (For regular models with strictly positive outcome probabilities, the bound is unconditional; isolated null outcomes obey the same trace identity along every directional limit $\theta_0 + \varepsilon u \to \theta_0$.)
+   (For regular models with strictly positive outcome probabilities, the bound is unconditional; isolated null outcomes obey the same trace identity along every directional limit $\theta_0 + \varepsilon u \to \theta_0$. By contrast, a hypothetical coherent joint readout interfering the surviving electron with the inelastic environment state violates this bound—reaching $\mathrm{Tr}(\tilde{G}) \to 1 + T(1-T) > 1$ in a single weakly coupled pass—because the proof's $\phi$-dependent gauge phase on the loss modes does not cancel for such readouts; these measurements are excluded by the problem statement, where the microscopic inelastic state is inaccessible.)
 
 2. **Exact Single-Pass + Classical Feedback / Conditional Reillumination Region (Theorem 2):** Conditional reillumination and classical feedback between independent single-electron inputs at a fixed local working point yield no advantage beyond static mixtures (convex hull of $\{G_j\}$). The exact optimal single-pass dose $D_{\mathrm{1pass}}(\Sigma)$ over all sample weights $p \in (0,1]$, reference phases, ancillas, and POVMs is given in closed form by $D_{\mathrm{1pass}}(\Sigma) = \mu_+(T, \kappa_u, \kappa_v)\, D_{\mathrm{LB}}(\Sigma)$, where $\mu_+ = 1$ if $(\kappa_u - T)^2 + \kappa_v^2 \le (1-T)^2$, and otherwise
    $$\mu_+ = \frac{(2 - T - T\kappa_u) + \sqrt{(2 - T - T\kappa_u)^2 - 4(1-T)(1 - \kappa_u^2 - \kappa_v^2)}}{4(1-T)} > 1.$$
-   In particular, single-pass interferometry (with at most 2 protocols in mixture) **achieves the universal bound** $D_{\mathrm{1pass}}(\Sigma) = D_{\mathrm{LB}}(\Sigma)$ **if and only if**
+   In particular, single-pass interferometry (with at most 2 protocols in mixture) **achieves the bound** $D_{\mathrm{1pass}}(\Sigma) = D_{\mathrm{LB}}(\Sigma)$ **if and only if**
    $$\frac{\sigma_{TT}}{\sigma_{\phi\phi}} \le 4T\big(1 - T - \rho^2\big) \qquad \Longleftrightarrow \qquad \tilde{k}_{12}^2 \le \tilde{k}_{22}\big((1-T)\tilde{k}_{11} - T\tilde{k}_{22}\big).$$
-   No multipass protocol of any kind can strictly lower the dose in this region.
+   No multipass protocol with merged or pass-resolved loss can strictly lower the dose in this region.
 
 3. **Exact Region Where Controlled Coherent Multipassing Strictly Wins (Theorem 3):** For coherent multipassing with controlled reference phases and inter-pass two-mode unitaries (Class M-ctrl: `U_k` arbitrary on $\{|s\rangle, |r\rangle\}$), multiple passes strictly lower the expected inelastic dose below *all* single-pass schemes (including conditional reillumination) **if and only if**
    $$\frac{\sigma_{TT}}{\sigma_{\phi\phi}} > 4T\big(1 - T - \rho^2\big).$$
    - In particular, whenever $\rho^2 \ge 1 - T$, controlled multipassing strictly wins for **every** variance ratio $\sigma_{TT}/\sigma_{\phi\phi} > 0$ (and every $T \in (0,1)$).
    - Remarkably, **$m = 2$ passes alone** already suffice on 100% of this region (for every $T \in (0,1)$), using a weak coherent precursor profile $w = (1, s)$ with sufficiently large $s$ and weak coupling $\epsilon \to 0$.
-   - As $m \to \infty$, Koppell's geometric profile $w_j = T^{(m-j)/2}$ ($j = 1,\dots,m$) with at most **two** exit phase settings (the eigenvectors of $\tilde{K}$) saturates the universal bound $D_{\mathrm{LB}}(\Sigma)$ everywhere with $O(T^m)$ error.
+   - As $m \to \infty$, Koppell's geometric profile $w_j = T^{(m-j)/2}$ ($j = 1,\dots,m$) with at most **two** exit phase settings (the eigenvectors of $\tilde{K}$) saturates the lower bound $D_{\mathrm{LB}}(\Sigma)$ everywhere with $O(T^m)$ error.
    - Furthermore, adding a nontrivial inter-pass phase ($\beta_1 \notin \{0, \pi\}$, complex $w$) makes the inelastic loss probability itself sensitive to $\phi$ ($\partial_\phi d_m \ne 0$), strictly improving the finite-$m$ support function over real $w$ at intermediate dual angles (without changing the iff boundary).
 
 4. **Exact Region Where Fixed Uniform (Uncontrolled) Multipassing Strictly Wins (Theorem 4):** For fixed uniform $m$-pass interferometry with no inter-pass mixing ($U_1 = \dots = U_{m-1} = I$), arbitrary $p \in (0,1]$, controlled reference phase, and arbitrary exit POVM (Class M-fixed):
@@ -76,31 +76,42 @@ Let a sequential strategy choose elementary protocol $J_n \in \mathcal{P}$ for e
 
 ---
 
-## 2. Proof of Theorem 1 (Universal Holomorphic Trace Bound)
+## 2. Proof of Theorem 1 (Holomorphic Trace Bound)
 
-**Theorem 1.** Let a single electron undergo any finite-$m$ sequential protocol with arbitrary lossless ancilla/delay modes, arbitrary $(T,\phi)$-independent unitaries $W_0, \dots, W_m$ (which by Stinespring dilation also encompass all intermediate measurements and classical feed-forward within the electron), and any final POVM $\{E_x\}$ on the system plus the `loss` outcome (or even any joint POVM on system plus environment $\{|e_k\rangle\}$). Fix a working point $(T_0, \phi_0) \in (0, 1) \times [0, 2\pi)$ and assume $d > 0$. Then at $(T_0, \phi_0)$ (for regular protocols with $p_x(\theta_0) > 0$, and in the directional-limit sense for isolated null outcomes),
+**Theorem 1.** Let a single electron undergo any finite-$m$ sequential protocol with arbitrary lossless ancilla/delay modes, arbitrary $(T,\phi)$-independent unitaries $W_0, \dots, W_m$ (which by Stinespring dilation also encompass all intermediate measurements and classical feed-forward within the electron), and any final POVM $\{E_x\}$ on the surviving electron together with merged `loss` or pass-number-resolved loss (including intermediate-measurement records paired with loss; more generally, for the stated fixed-phase loss operator $K_1^{(k)} = \sqrt{1-T}|e_k\rangle\langle s|\otimes I_{\mathrm{int}}$, any POVM commuting with the loss-subspace projector $\Pi_{\mathrm{env}}$, i.e., $[E_x, \Pi_{\mathrm{env}}] = 0$). Fix a working point $(T_0, \phi_0) \in (0, 1) \times [0, 2\pi)$ and assume $d > 0$. Then at $(T_0, \phi_0)$ (for regular protocols with $p_x(\theta_0) > 0$, and in the directional-limit sense for isolated null outcomes),
 $$\mathrm{Tr}(\tilde{G}) = T_0(1-T_0)^2 G_{TT} + \frac{(1-T_0)^2}{4T_0} G_{\phi\phi} \le 1.$$
 
-**Proof.** Change to conformal coordinates $\tau \equiv \frac{1}{2}\ln T$ and $\phi$ (so $t = \sqrt{T} e^{i\phi} = e^{\tau + i\phi}$ and $\partial_\tau = 2T\partial_T$). Dilate each specimen encounter $k \in \{1,\dots,m\}$ to a unitary $B_k(\tau, \phi)$ coupling each sample basis state $|s\rangle|\alpha\rangle$ to a fresh environment state $|e_k\rangle|\alpha\rangle$:
+**Proof.** Write the total Hilbert space as the orthogonal direct sum $\mathcal{H}_{\mathrm{tot}} = \mathcal{H}_{\mathrm{surv}} \oplus \mathcal{H}_{\mathrm{loss}}$, where $\mathcal{H}_{\mathrm{surv}} = \mathcal{H}_{\mathrm{sys}}$ (projector $P_{\mathrm{surv}}$) is the zero-loss surviving-electron subspace (including any lossless reference, delay, and ancilla/classical-record modes) and $\mathcal{H}_{\mathrm{loss}} = \bigoplus_{k=1}^m (\mathcal{H}_{\mathrm{int}} \otimes |e_k\rangle)$ (projector $\Pi_{\mathrm{env}} = \sum_{k=1}^m \Pi_{e_k}$, with $\Pi_{e_k} = |e_k\rangle\langle e_k| \otimes I_{\mathrm{int}}$) is the one-loss inelastic environment subspace. Let $|\Psi_{\mathrm{phys}}(\tau,\phi)\rangle \in \mathcal{H}_{\mathrm{tot}}$ denote the exact physical purified state generated by $W_0, \dots, W_m$ interleaved with the physical Kraus operators $K_0 = \sqrt{T}e^{i\phi}\Pi_s + (I-\Pi_s)$ and $K_1^{(k)} = \sqrt{1-T}|e_k\rangle\langle s|\otimes I_{\mathrm{int}}$.
+
+Change to conformal coordinates $\tau \equiv \frac{1}{2}\ln T$ and $\phi$ (so $t = \sqrt{T} e^{i\phi} = e^{\tau + i\phi}$ and $\partial_\tau = 2T\partial_T$). Dilate each specimen encounter $k \in \{1,\dots,m\}$ to a unitary $B_k(\tau, \phi)$ coupling each sample basis state $|s\rangle|\alpha\rangle$ to a fresh environment state $|e_k\rangle|\alpha\rangle$:
 $$B_k(\tau, \phi) = \begin{pmatrix} e^{\tau + i\phi} & \sqrt{1-e^{2\tau}}\, e^{-i\gamma\phi} \\ \sqrt{1-e^{2\tau}}\, e^{i\gamma\phi} & -e^{\tau - i\phi} \end{pmatrix} \otimes I_{\mathrm{int}} \quad \text{on } \mathrm{span}\{|s\rangle, |e_k\rangle\}\otimes\mathcal{H}_{\mathrm{int}},$$
 and $I$ on the orthogonal complement, where the gauge parameter $\gamma \equiv -\frac{T_0}{1-T_0}$ is held **constant** (independent of $(\tau, \phi)$). Direct check confirms $B_k^\dagger B_k = I$ for all $\tau < 0, \phi \in \mathbb{R}$.
 
-Let $|\Psi_k\rangle = W_k B_k |\Psi_{k-1}\rangle$ with $|\Psi_0\rangle = W_0 |\mathrm{in}\rangle$, where $W_k$ acts as the identity on all environment modes $\{|e_1\rangle,\dots,|e_m\rangle\}$. Because $|e_k\rangle$ is fresh, $\langle e_k | \Psi_{k-1}\rangle = 0$ for all $(\tau,\phi)$, hence also $\langle e_k | \partial_\tau \Psi_{k-1}\rangle = \langle e_k | \partial_\phi \Psi_{k-1}\rangle = 0$.
+Let $|\Psi_k\rangle = W_k B_k |\Psi_{k-1}\rangle$ with $|\Psi_0\rangle = W_0 |\mathrm{in}\rangle \in \mathcal{H}_{\mathrm{surv}}$, where $W_k$ acts on $\mathcal{H}_{\mathrm{surv}}$ and as the identity on all environment modes $\{|e_1\rangle,\dots,|e_m\rangle\}$. Because $|e_k\rangle$ is fresh, $\langle e_k | \Psi_{k-1}\rangle = 0$ for all $(\tau,\phi)$, hence also $\langle e_k | \partial_\tau \Psi_{k-1}\rangle = \langle e_k | \partial_\phi \Psi_{k-1}\rangle = 0$.
 
 1. **Exact first-order Cauchy–Riemann identity:** Evaluating derivatives of $B_k|s\rangle|\alpha\rangle$ at $(\tau_0, \phi_0)$ (where $e^{2\tau_0} = T_0$ and $\gamma = -T_0/(1-T_0)$):
    $$\partial_\tau(B_k|s\rangle|\alpha\rangle)\big|_0 = \left(\sqrt{T_0}\,e^{i\phi_0}|s\rangle - \frac{T_0}{\sqrt{1-T_0}}\,e^{i\gamma\phi_0}|e_k\rangle\right)|\alpha\rangle,$$
    $$\partial_\phi(B_k|s\rangle|\alpha\rangle)\big|_0 = \left(i\sqrt{T_0}\,e^{i\phi_0}|s\rangle + i\gamma\sqrt{1-T_0}\,e^{i\gamma\phi_0}|e_k\rangle\right)|\alpha\rangle = i\,\partial_\tau(B_k|s\rangle|\alpha\rangle)\big|_0.$$
    On the complement of $\Pi_s$ (among states with no $|e_k\rangle$ component), $\partial_\tau B_k = \partial_\phi B_k = 0$. By induction on $k$ (base case $\partial_\tau\Psi_0 = \partial_\phi\Psi_0 = 0$),
    $$\partial_\phi |\Psi_k\rangle\big|_0 = W_k(\partial_\phi B_k)\Psi_{k-1}\big|_0 + W_k B_k(\partial_\phi\Psi_{k-1})\big|_0 = i\Big(W_k(\partial_\tau B_k)\Psi_{k-1}\big|_0 + W_k B_k(\partial_\tau\Psi_{k-1})\big|_0\Big) = i\,\partial_\tau|\Psi_k\rangle\big|_0.$$
-   Hence the final purified state $|\Psi_{\mathrm{pur}}\rangle = |\Psi_m\rangle$ satisfies $\partial_\phi |\Psi_{\mathrm{pur}}\rangle|_0 = i\,\partial_\tau|\Psi_{\mathrm{pur}}\rangle|_0$.
+   Hence the final gauge-dilated state $|\Psi_{\mathrm{pur}}\rangle = |\Psi_m\rangle$ satisfies $\partial_\phi |\Psi_{\mathrm{pur}}\rangle|_0 = i\,\partial_\tau|\Psi_{\mathrm{pur}}\rangle|_0$.
 
 2. **Exact norm identity:** At $(\tau_0, \phi_0)$, note $\langle B_k s | \partial_\tau B_k s \rangle|_0 = T_0 - \frac{T_0}{1-T_0}(1-T_0) = 0$ and $\|\partial_\tau B_k s\|_0^2 = T_0 + \frac{T_0^2}{1-T_0} = \frac{T_0}{1-T_0}$. By unitarity of $W_k, B_k$ and freshness of $|e_k\rangle$,
-   $$\|\partial_\tau\Psi_k\|_0^2 = \|(\partial_\tau B_k)\Psi_{k-1}\|_0^2 + \|\partial_\tau\Psi_{k-1}\|_0^2 + 2\,\mathrm{Re}\langle \Psi_{k-1} | B_k^\dagger (\partial_\tau B_k) | \partial_\tau\Psi_{k-1}\rangle_0.$$
-   The cross term vanishes because $B_k^\dagger(\partial_\tau B_k)$ maps $\Pi_s$ to $|e_k\rangle$ (which is orthogonal to $\Psi_{k-1}$ and $\partial_\tau\Psi_{k-1}$) and has zero $\langle s|B_k^\dagger(\partial_\tau B_k)|s\rangle$ matrix element. By induction,
+   $$\|\partial_\tau\Psi_k\|_0^2 = \|(\partial_\tau B_k)\Psi_{k-1}\|_0^2 + \|\partial_\tau\Psi_{k-1}\|_0^2 + 2\,\mathrm{Re}\langle \partial_\tau\Psi_{k-1} | B_k^\dagger (\partial_\tau B_k) | \Psi_{k-1}\rangle_0.$$
+   The cross term vanishes because $\langle s|B_k^\dagger(\partial_\tau B_k)|s\rangle|_0 = \langle B_k s|\partial_\tau B_k s\rangle|_0 = 0$, so $B_k^\dagger(\partial_\tau B_k)|\Psi_{k-1}\rangle|_0$ lies solely in $\mathcal{H}_{\mathrm{int}} \otimes |e_k\rangle$, which is orthogonal to $|\partial_\tau\Psi_{k-1}\rangle$ since $|e_k\rangle$ is fresh. By induction,
    $$4\|\partial_\tau\Psi_{\mathrm{pur}}\|_0^2 = \frac{4T_0}{1-T_0}\sum_{k=1}^m \|\Pi_s\Psi_{k-1}\|_0^2 = \frac{4T_0}{(1-T_0)^2}\,d.$$
    (Also $\langle\Psi_{\mathrm{pur}}|\partial_\tau\Psi_{\mathrm{pur}}\rangle|_0 = 0$.)
 
-3. **Bound for any POVM (including merged loss):** Let $\{E_x\}$ be any POVM on $\mathcal{H}_{\mathrm{sys}}\otimes\mathcal{H}_{\mathrm{env}}$ with $\sum_x E_x = I$ (the physical measurement with merged `loss` corresponds to $E_{\mathrm{loss}} = I_{\mathrm{sys}} \otimes \Pi_{\mathrm{env}}$ and $E_x = E_x^{\mathrm{sys}} \otimes (I - \Pi_{\mathrm{env}})$). Spectral-decompose each $E_x = \sum_r |w_{xr}\rangle\langle w_{xr}|$ and set $z_{xr} = \langle w_{xr} | \Psi_{\mathrm{pur}}\rangle$, $p_{xr} = |z_{xr}|^2$, $p_x = \sum_r p_{xr}$. By Step 1, $\partial_\phi z_{xr}|_0 = i\,\partial_\tau z_{xr}|_0$, so
+3. **Gauge equivalence and trace bound for non-interfering survival/loss POVMs:** At each pass $k$, $B_k$ agrees with $K_0$ on $\mathcal{H}_{\mathrm{surv}} \to \mathcal{H}_{\mathrm{surv}}$, equals $e^{i\gamma\phi} K_1^{(k)}$ on $\mathcal{H}_{\mathrm{surv}} \to \mathcal{H}_{\mathrm{int}} \otimes |e_k\rangle$, and acts as the identity on all prior loss modes $|e_1\rangle, \dots, |e_{k-1}\rangle$, while $W_k$ acts as the identity on $\mathcal{H}_{\mathrm{loss}}$. Hence the surviving branch never picks up $e^{i\gamma\phi}$ and every loss branch $|e_k\rangle$ carries the exact same scalar factor $e^{i\gamma\phi}$, giving the exact relation for all $(\tau, \phi)$:
+   $$|\Psi_{\mathrm{pur}}(\tau,\phi)\rangle = U_{\mathrm{gauge}}(\phi)\,|\Psi_{\mathrm{phys}}(\tau,\phi)\rangle, \qquad U_{\mathrm{gauge}}(\phi) \equiv P_{\mathrm{surv}} + e^{i\gamma\phi}\,\Pi_{\mathrm{env}}.$$
+   Now let $\{E_x\}$ be any POVM on $\mathcal{H}_{\mathrm{tot}}$ with $\sum_x E_x = I$ that has no coherent off-diagonal terms between $\mathcal{H}_{\mathrm{surv}}$ and $\mathcal{H}_{\mathrm{loss}}$, i.e., $[E_x, \Pi_{\mathrm{env}}] = 0$ for all $x$. This covers:
+   - **merged loss:** $E_{\mathrm{loss}} = \Pi_{\mathrm{env}}$ and surviving-electron POVM elements $E_x \le P_{\mathrm{surv}}$ (as well as intermediate-measurement records paired with loss, $E_{(y,\mathrm{loss})} \le \Pi_{\mathrm{env}}$);
+   - **pass-number-resolved loss:** $E_{\mathrm{loss},k} = \Pi_{e_k}$ for $k=1,\dots,m$ (or per-pass internal-mode POVMs $E_{k,y}^{\mathrm{int}} \otimes |e_k\rangle\langle e_k|$), which moreover remain exact even if each $K_1^{(k)}$ carries an arbitrary unknown pass- and $(T,\phi)$-dependent phase $e^{i\chi_k(T,\phi)}$, since every $|e_k\rangle$ phase cancels out of $\langle \Psi_{\mathrm{phys}} | \Pi_{e_k} E_x \Pi_{e_k} | \Psi_{\mathrm{phys}} \rangle$;
+   - and, for the fixed-phase operator $K_1^{(k)} = \sqrt{1-T}|e_k\rangle\langle s|\otimes I_{\mathrm{int}}$, any block-diagonal POVM acting separately on $\mathcal{H}_{\mathrm{surv}}$ and $\mathcal{H}_{\mathrm{loss}}$.
+
+   For every such POVM, $U_{\mathrm{gauge}}(\phi)^\dagger E_x U_{\mathrm{gauge}}(\phi) = E_x$ identically for all $(\tau, \phi)$, so the physical outcome probabilities coincide identically with those of $|\Psi_{\mathrm{pur}}\rangle$:
+   $$p_x(\tau,\phi) = \langle \Psi_{\mathrm{phys}}(\tau,\phi) | E_x | \Psi_{\mathrm{phys}}(\tau,\phi) \rangle = \langle \Psi_{\mathrm{pur}}(\tau,\phi) | E_x | \Psi_{\mathrm{pur}}(\tau,\phi) \rangle \qquad \forall\,(\tau, \phi).$$
+   Spectral-decompose each $E_x = \sum_r |w_{xr}\rangle\langle w_{xr}|$ and set $z_{xr} = \langle w_{xr} | \Psi_{\mathrm{pur}}\rangle$, $p_{xr} = |z_{xr}|^2$, $p_x = \sum_r p_{xr}$. By Step 1, $\partial_\phi z_{xr}|_0 = i\,\partial_\tau z_{xr}|_0$, so
    $$\partial_\tau p_{xr}|_0 = 2\,\mathrm{Re}(z_{xr}^* \partial_\tau z_{xr}), \qquad \partial_\phi p_{xr}|_0 = 2\,\mathrm{Re}(i z_{xr}^* \partial_\tau z_{xr}) = -2\,\mathrm{Im}(z_{xr}^* \partial_\tau z_{xr}).$$
    For every $r$ with $p_{xr} > 0$,
    $$\frac{(\partial_\tau p_{xr})^2 + (\partial_\phi p_{xr})^2}{p_{xr}} = \frac{4|z_{xr}^* \partial_\tau z_{xr}|^2}{|z_{xr}|^2} = 4|\partial_\tau z_{xr}|^2.$$
@@ -111,12 +122,20 @@ Let $|\Psi_k\rangle = W_k B_k |\Psi_{k-1}\rangle$ with $|\Psi_0\rangle = W_0 |\m
    $$F_{\tau\tau} + F_{\phi\phi} \le 4\|\partial_\tau\Psi_{\mathrm{pur}}\|_0^2 = \frac{4T_0}{(1-T_0)^2}\,d.$$
    Since $F_{\tau\tau} = 4T_0^2 F_{TT}$, multiplying by $\frac{(1-T_0)^2}{4T_0 d}$ yields $\mathrm{Tr}(\tilde{G}) = T_0(1-T_0)^2 G_{TT} + \frac{(1-T_0)^2}{4T_0} G_{\phi\phi} \le 1$. $\square$
 
-**Universal dose lower bound.** For any feasible measure $\mu$ with $\int \tilde{G}_j\,d\mu(j) \succeq \tilde{K}$, taking traces gives
+**Dose lower bound.** For any feasible measure $\mu$ over protocols in this measurement class with $\int \tilde{G}_j\,d\mu(j) \succeq \tilde{K}$, taking traces gives
 $$D = \int d\mu(j) \ge \int \mathrm{Tr}(\tilde{G}_j)\,d\mu(j) \ge \mathrm{Tr}(\tilde{K}) = \frac{(1-T)^2(\sigma_{TT} + 4T^2\sigma_{\phi\phi})}{4T\,\sigma_{TT}\sigma_{\phi\phi}(1-\rho^2)} \equiv D_{\mathrm{LB}}(\Sigma).$$
+
+**Remark on failure for coherent electron–environment joint measurements:** The restriction $[E_x, \Pi_{\mathrm{env}}] = 0$ is necessary: when a POVM coherently mixes $\mathcal{H}_{\mathrm{surv}}$ and $\mathcal{H}_{\mathrm{loss}}$, the $\phi$-dependent relative phase $e^{i\gamma\phi}$ in $U_{\mathrm{gauge}}(\phi)$ does not cancel from $\langle\Psi_{\mathrm{pur}}|E_x|\Psi_{\mathrm{pur}}\rangle$, so $|\Psi_{\mathrm{phys}}\rangle$ and $|\Psi_{\mathrm{pur}}\rangle$ have different $\phi$-derivatives. Explicitly, for a single weakly coupled pass ($m=1$, $p \to 0^+$) with physical loss operator $K_1 = \sqrt{1-T}|e\rangle\langle s|$,
+$$|\Psi_{\mathrm{phys}}\rangle = \sqrt{1-p}\,|r\rangle + \sqrt{p}\big(\sqrt{T}\,e^{i\phi}|s\rangle + \sqrt{1-T}\,|e\rangle\big).$$
+At working point $(T_0, \phi_0)$, set $|v_1\rangle = \sqrt{1-T_0}\,e^{i\phi_0}|s\rangle - \sqrt{T_0}\,|e\rangle$ and $|v_1^\perp\rangle = \sqrt{T_0}\,e^{i\phi_0}|s\rangle + \sqrt{1-T_0}\,|e\rangle$, and consider the 3-outcome orthonormal projective readout on $\mathrm{span}\{|r\rangle, |s\rangle, |e\rangle\}$
+$$|w_1\rangle = \frac{|r\rangle + |v_1\rangle}{\sqrt{2}}, \qquad |w_{2,3}\rangle = \frac{|r\rangle - |v_1\rangle}{2} \pm \frac{i}{\sqrt{2}}\,|v_1^\perp\rangle$$
+(or the 4-outcome rank-1 POVM $\frac{1}{2}|r\rangle \pm \frac{1}{\sqrt{2}}|v_1\rangle$, $\frac{1}{2}|r\rangle \pm \frac{i}{\sqrt{2}}|v_1^\perp\rangle$). For $|\Psi_{\mathrm{phys}}\rangle$, $\partial_\phi|\Psi_{\mathrm{phys}}\rangle|_0 \propto i|s\rangle = i\sqrt{1-T_0}|v_1\rangle + i\sqrt{T_0}|v_1^\perp\rangle$ retains a nonzero component along $|v_1^\perp\rangle$, so this coherent joint readout extracts both $T$ (via $|v_1\rangle$) and $\phi$ (via $i|v_1^\perp\rangle$) simultaneously, yielding (verified symbolically in `sympy`)
+$$\tilde{G}_{\mathrm{phys}} \xrightarrow{\;p \to 0^+\;} \begin{pmatrix} 1 & 0 \\ 0 & T_0(1-T_0) \end{pmatrix}, \qquad \mathrm{Tr}(\tilde{G}_{\mathrm{phys}}) \xrightarrow{\;p \to 0^+\;} 1 + T_0(1-T_0) > 1$$
+for every $T_0 \in (0, 1)$ (optimizing the coherent 3-outcome qutrit basis reaches $1 - \frac{T_0}{2} + \frac{1}{2}\sqrt{T_0(4-3T_0)} > 1 + T_0(1-T_0)$). On the gauge-transformed state $|\Psi_{\mathrm{pur}}\rangle$, by contrast, the exact same readout yields $\tilde{G}_{\mathrm{pur}} \to \mathrm{diag}(1, 0)$ with $\mathrm{Tr}(\tilde{G}_{\mathrm{pur}}) \to 1$, because $e^{i\gamma\phi}$ enforces $\partial_\phi|\Psi_{\mathrm{pur}}\rangle|_0 = i\,\partial_\tau|\Psi_{\mathrm{pur}}\rangle|_0 \propto i|v_1\rangle \perp |v_1^\perp\rangle$. Because PC-006212 specifies an inaccessible inelastic environment (merged loss), such coherent survival–loss readouts are excluded, and the lower bound $D_{\mathrm{LB}}(\Sigma)$ and all multipass boundaries in Theorems 2–4 are unaffected.
 
 **Remark on countable-$m$ protocols:** For a protocol with random exit pass $K \in \{1,2,\dots\}$ and finite expected specimen visits $\bar{n} = \sum_{k=1}^\infty \|\Pi_s\Psi_{k-1}\|^2 < \infty$, the bound holds on every finite-$M$ truncation with $d_M \le d$, and passes to $M \to \infty$ by Fatou's lemma whenever $\nabla d_M \to \nabla d$ (e.g., any exponentially decaying cavity/resonator).
 
-**Remark on adversarial verification:** Tested across 200 random protocols ($m \in \{1,2,3,5,8\}$, $d \in \{2,3,4\}$ modes, Haar-random unitaries, random orthonormal and overcomplete POVMs) and 20 random 2-mode conditional-exit Kraus instruments $\{K_0, K_1\}$; the maximum observed $\mathrm{Tr}(\tilde{G})$ was `1.000000000000309` (and `0.99971` for conditional exit), with exact analytic-derivative vs finite-difference relative error $\le 8.54 \times 10^{-9}$.
+**Remark on adversarial verification:** Tested in `analyze_qem.py` across: (i) 200 random merged-loss protocols ($m \in \{1,2,3,5,8\}$, $d \in \{2,3,4\}$ modes, Haar-random unitaries, random orthonormal and overcomplete POVMs; max $\mathrm{Tr}(\tilde{G}) = 1.000000000000309$, analytic vs finite-difference relative error $\le 8.54 \times 10^{-9}$) and 20 random 2-mode conditional-exit Kraus instruments (max `0.99971`); and (ii) 100 random multi-pass, multi-internal-mode physical-state protocols ($m \in \{1,2,3,4\}$, $d_{\mathrm{int}}, d_{\mathrm{ref}} \in \{1,2\}$, exact analytic derivatives cross-checked against finite differences to $7.37 \times 10^{-10}$), 40 adaptive 2-pass intermediate-measurement protocols recording `(y, loss)`, and an isolated dark-port ($p_x(\theta_0) = 0$) directional-limit check across 12 directions for rank-1 and rank-2 dark POVMs (Table 7 below): merged loss, pass-number-resolved loss (including with arbitrary pass-dependent $(T,\phi)$-phases on $K_1^{(k)}$), per-pass internal-mode-resolved loss, block-diagonal $[E_x, \Pi_{\mathrm{env}}] = 0$ POVMs for fixed-phase $K_1^{(k)}$, adaptive `(y, loss)` protocols, and isolated dark-port directional limits all satisfy $\mathrm{Tr}(\tilde{G}) \le 1$ (`1.000000000000001`, `1.000000000525656`, and `1.000000222`), whereas coherent joint survival–loss POVMs violate the bound both on random Haar bases (max `1.02973`, 3/100 trials $> 1$) and on the explicit $m=1$ witness ($\mathrm{Tr}(\tilde{G}) \to 1 + T(1-T)$).
 
 ---
 
@@ -160,7 +179,7 @@ Consider any 2-mode $m$-pass coherent interferometer with weak-coupling sample a
 - Pre-pass sample amplitudes satisfy $w_j(T,\phi) = \sum_{k=1}^j \delta_k (\sqrt{T} e^{i\phi})^{j-k}$, so at $\phi = 0$, $\partial_T w = \frac{1}{2T} L w$ and $\partial_\phi w = i L w$, where $L_{jr} = T^{(j-r)/2}$ for $r < j$ and $0$ otherwise.
 - Expected loss is $d_m = \epsilon^2 (1-T) \|w\|^2$, with negative loss-outcome score vector $g_0(w) = -\nabla_\theta \ln d_m(w) = (g_{0,T}, g_{0,\phi})^T$ (entering only via the outer product $g_0 g_0^T$):
   $$g_{0,T}(w) = \frac{w^\dagger M_0 w}{(1-T)\|w\|^2}, \quad M_0 = I - \frac{1-T}{2T}(L + L^T), \qquad g_{0,\phi}(w) = \frac{2\,\mathrm{Im}(w^\dagger L w)}{\|w\|^2}.$$
-- Post-pass-$m$ sample amplitude is $c_m = \epsilon \sqrt{T}\, v^T w$ with $v = (T^{(m-1)/2}, T^{(m-2)/2}, \dots, \sqrt{T}, 1)^T$, giving derivatives $\partial_T c_m = \frac{\epsilon}{2\sqrt{T}} v^T w$ and $\partial_\phi c_m = i\epsilon\sqrt{T}\, v^T w$ (always in quadrature!).
+- Post-pass-$m$ sample amplitude is $c_m(T,\phi) = \epsilon \sqrt{T}\, e^{i\phi}\, w_m(T,\phi)$ (value $\epsilon\sqrt{T}\, w_m$ at $\phi = 0$), whose derivatives at $\phi = 0$ satisfy $\partial_T c_m = \frac{\epsilon}{2\sqrt{T}}(w_m + (Lw)_m) = \frac{\epsilon}{2\sqrt{T}} v^T w$ and $\partial_\phi c_m = i\epsilon\sqrt{T}(w_m + (Lw)_m) = i\epsilon\sqrt{T}\, v^T w$ with $v = (T^{(m-1)/2}, T^{(m-2)/2}, \dots, \sqrt{T}, 1)^T$ (always in quadrature!).
 - In normalized coordinates $\tilde{G} = D_{\mathrm{QL}} G D_{\mathrm{QL}}$, with buildup factor $B_m(w) \equiv |v^T w|^2 / \|w\|^2 \le \frac{1-T^m}{1-T}$:
   $$\tilde{G}^{(m)}(w, \gamma) = \tilde{g}_0(w)\tilde{g}_0(w)^T + (1-T)B_m(w)\begin{pmatrix}\cos^2\gamma & \cos\gamma\sin\gamma \\ \cos\gamma\sin\gamma & \sin^2\gamma\end{pmatrix},$$
   where $\tilde{g}_0 = D_{\mathrm{QL}} g_0(w)$. For real $w$, $\tilde{g}_{0,\phi} = 0$, so this is a disk centered at $(c, 0) = (\tilde{g}_{0,T}^2, 0)$ of radius $R = (1-T)B_m(w)$, with support function
@@ -177,10 +196,10 @@ Consider any 2-mode $m$-pass coherent interferometer with weak-coupling sample a
    Writing $s = 1/\eta$ ($\eta \to 0^+$), we have $T - c_2(s) = 2\sqrt{T}(1-T)\eta + O(\eta^2)$ and
    $$\alpha(s) \equiv \frac{R_2(s) - (1-T)}{T - c_2(s)} = 1 - \frac{1-T}{2\sqrt{T}}\eta^3 + O(\eta^4) \xrightarrow{\;s \to \infty\;} 1^-.$$
    Whenever $\frac{\sigma_{TT}}{\sigma_{\phi\phi}} > 4T(1-T-\rho^2)$, Theorem 2 ensures $\mu_+ > 1$ and $z_{11}^* < 1$ strictly at the **unique** maximizing dual matrix $Z^*$. Choosing $s$ large enough that $\alpha(s) > z_{11}^*$ gives $h_{m=2,s}(Z^*) - h_{\mathrm{1pass}}(Z^*) = (T - c_2(s))(\alpha(s) - z_{11}^*) > 0$. By compactness of $\{Z \succeq 0 : \mathrm{Tr}(Z)=1\}$ and continuity, $\max_Z \frac{\mathrm{Tr}(Z\tilde{K})}{\max\{h_{\mathrm{1pass}}(Z), h_{m=2,s}(Z)\}} < \mu_+$, so mixing 2-pass with single-pass (and by continuity, even at sufficiently small finite $\epsilon > 0$) strictly lowers the dose below $D_{\mathrm{1pass}}(\Sigma)$. $\square$
-3. **Inter-pass phase control ($\beta_1 \notin \{0, \pi\}$, complex $w$):** When $w = (1, s e^{i\beta_1})$ with $\sin\beta_1 \ne 0$, the loss-outcome sensitivity $\tilde{g}_{0,\phi}(w) = \frac{1-T}{1+s^2} s\sin\beta_1 \ne 0$ tilts the rank-1 loss term toward oblique dual directions $Z$. Exact unitary validation confirms this strictly increases the finite-$m=2$ support function at $\theta_Z = \pi/6$ (e.g., at $T = 0.5$: `0.87500` single-pass, `0.92572` real $m=2$, `0.96651` complex $m=2$ both analytic and exact unitary at $\epsilon = 10^{-3}$). It cannot beat $D_{\mathrm{LB}}$ (by Theorem 1), so the iff boundary is unchanged.
+3. **Inter-pass phase control ($\beta_1 \notin \{0, \pi\}$, complex $w$):** When $w = (1, s e^{i\beta_1})$ with $\sin\beta_1 \ne 0$, the loss-outcome sensitivity $\tilde{g}_{0,\phi}(w) = -\frac{1-T}{1+s^2} s\sin\beta_1 \ne 0$ tilts the rank-1 loss term toward oblique dual directions $Z$. Exact unitary validation confirms this strictly increases the finite-$m=2$ support function at $\theta_Z = \pi/6$ (e.g., at $T = 0.5$: `0.87500` single-pass, `0.92572` real $m=2$, `0.96651` complex $m=2$ both analytic and exact unitary at $\epsilon = 10^{-3}$). It cannot beat $D_{\mathrm{LB}}$ (by Theorem 1), so the iff boundary is unchanged.
 
 ### 4.3 Theorem 4 (Fixed Uniform / Uncontrolled Multipassing, Class M-fixed)
-For fixed uniform $m$-pass interferometry ($U_1 = \dots = U_{m-1} = I$, sample weight $p \in (0, 1]$, controlled exit phase):
+For fixed uniform $m$-pass interferometry under the problem's merged-loss model ($U_1 = \dots = U_{m-1} = I$, sample weight $p \in (0, 1]$, controlled exit phase):
 - Exact finite-$p$ decomposition (replacing $T \mapsto T^m$ in Section 3):
   $$\tilde{G}^{(m)}_{\mathrm{fixed}}(p, X) = \lambda_m(p)\,\mathrm{diag}\!\left(\frac{m^2 T^{m-1}(1-T)^2}{(1-T^m)^2}, 0\right) + \big(1-\lambda_m(p)\big)\,\tilde{G}^{(m)}_{\mathrm{fixed}}(0^+, X),$$
   with $\lambda_m(p) = \frac{pT^m}{1-p(1-T^m)}$. Letting $S_m = \sum_{k=0}^{m-1} T^k = \frac{1-T^m}{1-T}$, by AM-GM $S_m > m T^{(m-1)/2}$ for all $m \ge 2, T \in (0,1)$, so the $\lambda_m(p)$ endpoint is strictly dominated by single-pass $\mathrm{diag}(1,0)$. Thus the optimal set is generated by the $p \to 0^+$ disks $(c_m, R_m)$:
@@ -203,7 +222,7 @@ For fixed uniform $m$-pass interferometry ($U_1 = \dots = U_{m-1} = I$, sample w
 
 ## 5. Numerical Verification, Convergence Tables, and Protocol Comparisons
 
-All numbers below are copied directly from `submission/PC-006212/results_data.json`, produced by `submission/PC-006212/analyze_qem.py`.
+All numbers below are copied directly from `results_data.json`, produced by `analyze_qem.py`.
 
 ### Table 1: Exact Finite-$\epsilon$, Finite-$m$ Unitary Convergence of Koppell's Geometric Chain ($G_{\phi\phi}/G^{\mathrm{QL}}_{\phi\phi}$)
 
@@ -283,14 +302,38 @@ Notice that in this crescent, *neither* fixed uniform multipassing (for any $m \
 
 Matches $x_{\mathrm{opt}} = 1.593624$ and $h(x_{\mathrm{opt}}) = 0.647610$ from Wildfeuer (2026b) and Yu et al. (2026).
 
+### Table 7: Theorem 1 Measurement-Scope Verification and Coherent Joint-Readout Counterexample
+
+**(a) Single weakly coupled pass ($m=1$) coherent joint readout on $\{|r\rangle, |s\rangle, |e\rangle\}$ for $K_1 = \sqrt{1-T}|e\rangle\langle s|$:**
+
+| $T$ | $p = 0.1$ | $p = 0.01$ | $p = 10^{-4}$ | $p = 10^{-6}$ | Limit $1 + T(1-T)$ | Optimal coherent limit ($p = 10^{-6}$) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.2 | 1.272727 | 1.216316 | 1.166331 | 1.160639 | 1.160000 | 1.312311 (1.312310) |
+| 0.5 | 1.272727 | 1.286881 | 1.254874 | 1.250499 | 1.250000 | 1.309017 (1.309016) |
+| 0.8 | 1.087273 | 1.163089 | 1.161472 | 1.160159 | 1.160000 | 1.165685 (1.165684) |
+
+**(b) Multi-pass physical-state adversarial checks (100 random trials, $m \in \{1,2,3,4\}$, $d_{\mathrm{int}}, d_{\mathrm{ref}} \in \{1,2\}$; plus 40 adaptive `(y, loss)` trials):**
+
+| Measurement class | Max observed $\mathrm{Tr}(\tilde{G})$ | Satisfies $\mathrm{Tr}(\tilde{G}) \le 1$? |
+|:---|---:|:---:|
+| Class A: merged loss ($E_{\mathrm{loss}} = \Pi_{\mathrm{env}}$) | `1.000000000000001` | Yes |
+| Class B: pass-number-resolved loss ($E_{\mathrm{loss},k} = \Pi_{e_k}$) | `1.000000000000001` | Yes |
+| Class B (pass + internal-mode resolved) | `1.000000000000001` | Yes |
+| Class B with pass-dependent phases $e^{i\chi_k(T,\phi)}$ on $K_1^{(k)}$ | `1.0000000000000009` | Yes |
+| Class C: block-diagonal $[E_x, \Pi_{\mathrm{env}}] = 0$, fixed-phase $K_1^{(k)}$ | `1.000000000000001` | Yes |
+| Class C with pass-dependent phases $e^{i\chi_k(T,\phi)}$ on $K_1^{(k)}$ | `7.115922` | No |
+| Class D: coherent joint survival–loss readout ($[E_x, \Pi_{\mathrm{env}}] \ne 0$) | `1.029734` (3/100 random $> 1$; witness $\to 1+T(1-T)$) | No |
+| Adaptive 2-pass intermediate measurement recording `(y, loss)` | `1.000000000525656` | Yes |
+| Isolated dark port ($p_x(\theta_0)=0$, $m=3$, 12 directional limits, rank-1 & rank-2) | `1.000000222` | Yes |
+
 ---
 
 ## 6. Assumptions, Scope, and Limitations
 
-- **Memoryless pixel and merged loss:** Each encounter sees fresh vacuum, with no specimen memory or re-emission. Even if the microscopic inelastic pass index were revealed, Theorem 1 still holds.
+- **Memoryless pixel and measurement scope:** Each encounter sees fresh vacuum, with no specimen memory or re-emission. Theorem 1 holds for merged loss, pass-number-resolved loss (even under arbitrary pass- and $(T,\phi)$-dependent phases on $K_1^{(k)}$), and—for the fixed-phase operator $K_1^{(k)} = \sqrt{1-T}|e_k\rangle\langle s|\otimes I_{\mathrm{int}}$—any POVM without coherent survival–loss mixing ($[E_x, \Pi_{\mathrm{env}}] = 0$). It does *not* hold for hypothetical coherent joint measurements interfering the surviving electron with the inelastic environment state (Section 2). Theorems 2–4 characterize the problem's merged-loss model.
 - **Parasitic optical loss:** As stated in PC-006212, the sample arm loses electrons only through inelastic specimen events (no beam-splitter or resonator loss $\epsilon_{\mathrm{par}}$). Finite $\epsilon_{\mathrm{par}} > 0$ caps the maximum multipass gain (cf. Wildfeuer 2026b).
 - **Local estimation & weak-coupling flux:** The exact formulas govern the minimum expected inelastic dose at a fixed local working point $(T, \phi)$. Approaching the $p \to 0^+$ / $\epsilon \to 0$ optimum with finite damage $D$ requires large incident electron count $N = \Theta(\epsilon^{-2})$; practical trade-offs with source brightness, phase-wrapping ambiguity ($2\pi/m$), and finite $N$ are outside this bound.
-- **Single-electron inputs:** Multi-electron entangled probes (e.g., inter-mode fermionic N00N or squeezed states) are excluded by the problem statement. (Note that the conformal dilation in Theorem 1 acts per mode and extends directly to fixed-input bosonic/multi-particle encounters, though we restrict our claims strictly to the single-electron setting of PC-006212.)
+- **Single-electron inputs:** Multi-electron entangled probes (e.g., inter-mode fermionic N00N or squeezed states) are excluded by the problem statement; all bounds and boundaries here apply strictly to the independent single-electron setting of PC-006212.
 - **Global / Bayesian grayscale imaging:** Global priors over pixels (as in Facchi et al. 2002 and Agarwal et al. 2019 for binary $T \in \{0,1\}$) are separate from the fixed-working-point locally unbiased covariance problem solved here.
 
 ---
@@ -316,7 +359,7 @@ Matches $x_{\mathrm{opt}} = 1.593624$ and $h(x_{\mathrm{opt}}) = 0.647610$ from 
 
 ```bash
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  <path> submission/PC-006212/analyze_qem.py
+  python3 analyze_qem.py
 ```
 
-Outputs `submission/PC-006212/results_data.json` (all symbolic checks, dominance checks, 200+20 adversarial tests, convergence tables, and protocol comparisons) and `submission/PC-006212/phase_diagram.png` in ~33 seconds on 1 CPU core.
+Outputs `results_data.json` (all symbolic checks, dominance checks, Theorem 1 measurement-scope and coherent-counterexample checks, 200+20+100+40 adversarial tests, convergence tables, and protocol comparisons) and `phase_diagram.png` in ~32 seconds on 1 CPU core.
