@@ -20,6 +20,7 @@ Also outputs exact surface vs basal/SSC heat-flux partitioning, SSC onset time t
 rms vertical SSC velocity w_ssc, and calibrated effective Biot number Bi_eff(Ra_d)!
 """
 import argparse
+import concurrent.futures
 import csv
 import os
 import time
@@ -192,7 +193,7 @@ def advect_tvd_periodic_x(phi, u, w, dx, dz, dt, phi_top, phi_bot):
     return phi - dt * ((fx[1:, :] - fx[:-1, :]) / dx + (fz[:, 1:] - fz[:, :-1]) / dz)
 
 
-def build_diff_periodic_lu(nx, nz, dx, dz, kappa, dt, bot_bc="neumann"):
+def build_diff_periodic_lu(nx, nz, dx, dz, kappa, dt, bot_bc="neumann", alpha_R=0.0):
     N = nx * nz
     ax = dt * kappa / (dx * dx); az = dt * kappa / (dz * dz)
     ii, jj = np.meshgrid(np.arange(nx), np.arange(nz), indexing="ij")
@@ -209,7 +210,13 @@ def build_diff_periodic_lu(nx, nz, dx, dz, kappa, dt, bot_bc="neumann"):
     diag[m] += az
     R.append(idx[m]); C.append(ii[m] * nz + (jj[m] + 1)); V.append(np.full(m.sum(), -az))
     if bot_bc == "dirichlet":
-        diag[:, -1] += 2.0 * az
+        c_bot = 2.0
+    elif bot_bc == "robin" and alpha_R > 0.0:
+        c_bot = (2.0 * alpha_R * dz) / (2.0 + alpha_R * dz)
+    else:
+        c_bot = 0.0
+    if c_bot > 0.0:
+        diag[:, -1] += c_bot * az
     R.append(idx); C.append(idx); V.append(diag)
     M = sp.csc_matrix((np.concatenate([x.ravel() for x in V]),
                        (np.concatenate([x.ravel() for x in R]),
@@ -275,6 +282,9 @@ def run_patch(cfg, save_field_path=None, verbose=False):
     z_sw = cfg.get("z_sw_km", 220.0) * 1e3
     rho_i = cfg.get("rho_i", RHO_W)
     bot_bc = cfg.get("bot_bc", "neumann")
+    Bi_bot = cfg.get("Bi_bot", 0.0)
+    alpha_R = (Bi_bot / d0) if (bot_bc == "robin" and Bi_bot > 0.0) else 0.0
+    c_bot = 2.0 if bot_bc == "dirichlet" else ((2.0 * alpha_R * dz) / (2.0 + alpha_R * dz) if alpha_R > 0.0 else 0.0)
     # Optional horizontal seed perturbation to trigger SSC cleanly in symmetric cases
     seed_amp = cfg.get("seed_amp", 0.02)
 
@@ -321,7 +331,7 @@ def run_patch(cfg, save_field_path=None, verbose=False):
 
     t = 0.0
     dt = min(dt_max, 0.25 * MYR)
-    lu_d = build_diff_periodic_lu(nx, nz, dx, dz, KAPPA, dt, bot_bc=bot_bc) if mode != "ridge" else \
+    lu_d = build_diff_periodic_lu(nx, nz, dx, dz, KAPPA, dt, bot_bc=bot_bc, alpha_R=alpha_R) if mode != "ridge" else \
            build_diffusion_lu(nx, nz, dx, dz, KAPPA, dt, "neumann", "neumann")
 
     up = wp = pp = ur = wr_ = pr = None
@@ -391,7 +401,7 @@ def run_patch(cfg, save_field_path=None, verbose=False):
         dt_new = min(dt_max, cfl / vmax, t_end - t)
         if abs(dt_new - dt) / max(dt, 1e-30) > 0.03 or dt_new < dt:
             dt = dt_new
-            lu_d = build_diff_periodic_lu(nx, nz, dx, dz, KAPPA, dt, bot_bc=bot_bc) if mode != "ridge" else \
+            lu_d = build_diff_periodic_lu(nx, nz, dx, dz, KAPPA, dt, bot_bc=bot_bc, alpha_R=alpha_R) if mode != "ridge" else \
                    build_diffusion_lu(nx, nz, dx, dz, KAPPA, dt, "neumann", "neumann")
 
         if mode == "ridge":
@@ -410,16 +420,16 @@ def run_patch(cfg, save_field_path=None, verbose=False):
             az = dt * KAPPA / (dz * dz)
             rhsp = Tp.copy(); rhsp[:, 0] += 2.0 * az * T_top
             rhsr = Tr.copy(); rhsr[:, 0] += 2.0 * az * T_top
-            if bot_bc == "dirichlet":
-                rhsp[:, -1] += 2.0 * az * T_bot
-                rhsr[:, -1] += 2.0 * az * T_bot
+            if c_bot > 0.0:
+                rhsp[:, -1] += c_bot * az * T_bot
+                rhsr[:, -1] += c_bot * az * T_bot
             Tp = lu_d.solve(rhsp.ravel()).reshape((nx, nz))
             Tr = lu_d.solve(rhsr.ravel()).reshape((nx, nz))
             if fc > 0:
                 Cp = np.maximum(0.0, advect_tvd_periodic_x(Cp, up, wp, dx, dz, dt, Cz_x, Cz_x))
             lsurf = -RHO_A * ALPHA * float(np.sum(KAPPA * ((T_top - Tp[:, 0]) - (T_top - Tr[:, 0])) / (0.5 * dz)) * dx)
-            if bot_bc == "dirichlet":
-                lbot = -RHO_A * ALPHA * float(np.sum(KAPPA * ((T_bot - Tp[:, -1]) - (T_bot - Tr[:, -1])) / (0.5 * dz)) * dx)
+            if c_bot > 0.0:
+                lbot = RHO_A * ALPHA * float(np.sum(KAPPA * (c_bot / dz) * (Tp[:, -1] - Tr[:, -1])) * dx)
             else:
                 lbot = 0.0
 
@@ -513,10 +523,11 @@ def run_patch(cfg, save_field_path=None, verbose=False):
 
     # Effective Biot number check from exact analytical formula (inverted on tauT_extrap for purely conductive/SSC cases)
     Ra_d = (RHO_A * G * ALPHA * dT0 * d0**3) / (KAPPA * eta_a)
-    f_surf_tot = cum_surf / max(cum_surf + cum_bot, 1e-12)
-    f_bot_tot = cum_bot / max(cum_surf + cum_bot, 1e-12)
+    net_loss = cum_surf + cum_bot
+    f_surf_tot = (cum_surf / net_loss) if net_loss > 1e-6 * B0 else float("nan")
+    f_bot_tot = (cum_bot / net_loss) if net_loss > 1e-6 * B0 else float("nan")
     out = {
-        "name": name, "mode": mode, "nx": nx, "nz": nz, "Lx_km": Lx / 1e3, "H_km": H / 1e3,
+        "name": name, "mode": mode, "bot_bc": bot_bc, "Bi_bot": Bi_bot, "nx": nx, "nz": nz, "Lx_km": Lx / 1e3, "H_km": H / 1e3,
         "eta_a": eta_a, "b_T": b_T, "b_z": b_z, "isoviscous": isoviscous, "composite": composite,
         "U_cmyr": U_cmyr, "hL_km": hL / 1e3, "d0_km": d0 / 1e3, "w0_km": wp_hw / 1e3,
         "dT0": dT0, "fc": fc, "t_end_myr": t_end / MYR, "dt_max_myr": dt_max / MYR,
@@ -529,6 +540,7 @@ def run_patch(cfg, save_field_path=None, verbose=False):
         "t_half": t_half, "t_e": t_e, "t_on_myr": t_on_myr,
         "w_ssc_rms_mean": float(np.mean(w_ssc_avg_list)), "w_ssc_max": w_ssc_max,
         "f_surf": f_surf_tot, "f_bot": f_bot_tot,
+        "loss_surf_B0": cum_surf / B0, "loss_bot_B0": cum_bot / B0,
         "h_max0_m": float(hist_arr[0, 8]), "h_max_end_m": float(hist_arr[-1, 8]),
         "f_dyn_t0": float(hist_arr[0, 5]), "cons_err": float(hist_arr[-1, 9]),
     }
@@ -629,6 +641,39 @@ def get_patch_convergence():
     ]
 
 
+def get_robin_test_suite():
+    """Basal-BC viscosity sweeps testing how SSC acts with Bi_bg = 0, 2, inf at H = 165 km
+    and with isothermal base at H = 400 km (open asthenosphere below plume)."""
+    base = dict(Lx_km=2800.0, nx=84, nz=36, b_T=20.0, b_z=1.5, eta_max_fac=1e4,
+                U_cmyr=4.0, hL_km=95.0, d0_km=70.0, w0_km=400.0, dT0=160.0, fc=0.0,
+                dt_max_myr=0.8)
+    cfgs = []
+    for Bi_lbl, bc, bi_val in [("Bi0", "neumann", 0.0), ("Bi2", "robin", 2.0), ("BiInf", "dirichlet", float("inf"))]:
+        for eta_lbl, eta in [("1e21", 1e21), ("3e19", 3e19), ("1e19", 1e19), ("3e18", 3e18)]:
+            c = dict(base, name=f"H165_{Bi_lbl}_{eta_lbl}", H_km=165.0, bot_bc=bc, Bi_bot=bi_val,
+                     eta_a=eta, t_end_myr=220.0)
+            cfgs.append(c)
+    for eta_lbl, eta, tend in [("1e21", 1e21, 160.0), ("3e19", 3e19, 160.0), ("1e19", 1e19, 160.0), ("3e18", 3e18, 120.0)]:
+        c = dict(base, name=f"H400_Dir_{eta_lbl}", H_km=400.0, bot_bc="dirichlet", Bi_bot=float("inf"),
+                 eta_a=eta, t_end_myr=tend)
+        cfgs.append(c)
+    return cfgs
+
+
+def get_robin_conv_suite():
+    """Finer-grid (112x48) verification of the key H=165 km basal-BC runs plus H=400 km Robin Bi=2."""
+    base = dict(Lx_km=2800.0, b_T=20.0, b_z=1.5, eta_max_fac=1e4,
+                U_cmyr=4.0, hL_km=95.0, d0_km=70.0, w0_km=400.0, dT0=160.0, fc=0.0)
+    return [
+        dict(base, name="H165_Bi0_3e18_112x48", H_km=165.0, nx=112, nz=48, bot_bc="neumann", Bi_bot=0.0,
+             eta_a=3e18, t_end_myr=220.0, dt_max_myr=0.5),
+        dict(base, name="H165_Bi2_3e18_112x48", H_km=165.0, nx=112, nz=48, bot_bc="robin", Bi_bot=2.0,
+             eta_a=3e18, t_end_myr=220.0, dt_max_myr=0.5),
+        dict(base, name="H400_Bi2_1e19", H_km=400.0, nx=84, nz=36, bot_bc="robin", Bi_bot=2.0,
+             eta_a=1e19, t_end_myr=160.0, dt_max_myr=0.8),
+    ]
+
+
 def save_csv(rows, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", newline="") as f:
@@ -636,10 +681,16 @@ def save_csv(rows, path):
         w.writeheader(); w.writerows(rows)
 
 
+def _run_robin_worker(c):
+    return run_patch(c, verbose=True)[0]
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["pilot", "conv", "suite", "all"], default="all")
-    ap.add_argument("--outdir", default="submission/PC-012972/data")
+    default_out = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
+    ap.add_argument("--mode", choices=["pilot", "conv", "conv_extra", "suite", "robin_test", "robin_conv", "all"], default="all")
+    ap.add_argument("--outdir", default=default_out)
+    ap.add_argument("--workers", type=int, default=1)
     args = ap.parse_args()
     os.makedirs(os.path.join(args.outdir, "fields"), exist_ok=True)
 
@@ -666,6 +717,38 @@ def main():
             s, _ = run_patch(c, verbose=True)
             rows.append(s)
             save_csv(rows, os.path.join(args.outdir, "stokes_patch2d_conv.csv"))
+    if args.mode == "conv_extra":
+        conv_path = os.path.join(args.outdir, "stokes_patch2d_conv.csv")
+        existing = list(csv.DictReader(open(conv_path, newline=""))) if os.path.exists(conv_path) else []
+        seen = {r["name"] for r in existing}
+        want = [c for c in get_patch_convergence() if c["name"] in ("pconv_dt_half", "pconv_Lx4000", "pconv_H600") and c["name"] not in seen]
+        new_rows = [run_patch(c, verbose=True)[0] for c in want]
+        # Preserve original column set when appending
+        if existing and new_rows:
+            cols = list(existing[0].keys())
+            for r in new_rows:
+                existing.append({k: r.get(k, "") for k in cols})
+            save_csv(existing, conv_path)
+    if args.mode in ("robin_conv", "all"):
+        cfgs = get_robin_conv_suite()
+        if args.workers > 1:
+            with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as ex:
+                rows = list(ex.map(_run_robin_worker, cfgs))
+        else:
+            rows = [run_patch(c, verbose=True)[0] for c in cfgs]
+        save_csv(rows, os.path.join(args.outdir, "stokes_patch2d_robin_conv.csv"))
+    if args.mode in ("robin_test", "all"):
+        cfgs = get_robin_test_suite()
+        if args.workers > 1:
+            with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as ex:
+                rows = list(ex.map(_run_robin_worker, cfgs))
+            save_csv(rows, os.path.join(args.outdir, "stokes_patch2d_robin_test.csv"))
+        else:
+            rows = []
+            for c in cfgs:
+                s, _ = run_patch(c, verbose=True)
+                rows.append(s)
+                save_csv(rows, os.path.join(args.outdir, "stokes_patch2d_robin_test.csv"))
 
 
 if __name__ == "__main__":

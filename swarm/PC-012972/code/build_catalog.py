@@ -15,6 +15,7 @@ For each swell, we derive:
     * cont_magmatic: Afar, Cameroon, Eifel, Hoggar, Marie Byrd, Raton, Tibesti, Yellowstone
     * cont_amagmatic: Angola, Atlas, Fouta Djallon, Namibia, South Africa
 """
+import argparse
 import csv
 import math
 import os
@@ -208,7 +209,11 @@ def main():
             ui, ut = r["U_impl_hs3_mmyr"], r["U_ka_table4_hs3_mmyr"]
             print(f"  {r['name']:<12s}: implied={ui:6.2f} vs Table4={ut:6.2f} mm/yr (ratio={ui/ut:.3f})")
 
-    outdir = "submission/PC-012972/data"
+    ap = argparse.ArgumentParser()
+    default_out = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
+    ap.add_argument("--outdir", default=default_out)
+    args = ap.parse_args()
+    outdir = args.outdir
     os.makedirs(outdir, exist_ok=True)
     path = os.path.join(outdir, "swells_catalog.csv")
     with open(path, "w", newline="") as f:

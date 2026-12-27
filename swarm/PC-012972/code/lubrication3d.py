@@ -147,10 +147,11 @@ def run_lubrication_case(cfg, verbose=False):
     sigma_p = cfg.get("sigma_p_km", 120.0) * 1e3
     t_end = cfg.get("t_end_myr", 120.0) * MYR
     dt_max = cfg.get("dt_max_myr", 0.25) * MYR
-    # Calibrated basal SSC Biot/Nusselt closure (from Suite 1 2D Stokes!)
+    # Assumed vertical SSC closure using the same ambient-viscosity Ra_h definition as 2D Stokes
     ssc_on = cfg.get("ssc_on", True)
-    Ra_c = cfg.get("Ra_c", 1000.0)
-    c_ssc = cfg.get("c_ssc", 0.22)  # Nu_bot = 1 + c_ssc * max(Ra_h/Ra_c - 1, 0)^(1/3)
+    ssc_mode = cfg.get("ssc_mode", "mult_Bi")  # 'mult_Bi' or 'div_tau'
+    Ra_c = cfg.get("Ra_c", 1688.1)
+    c_ssc = cfg.get("c_ssc", 1.2898)  # E_ssc = 1 + c_ssc * max(Ra_h/Ra_c - 1, 0)^(1/3)
     # Fixed background convective mixing depth beneath plume layer (or Bi_bg)
     Bi_bg = cfg.get("Bi_bg", 1.5)
     t_sub_myr = cfg.get("t_sub_myr", 150.0)  # compositional subduction/mixing cutoff (Myr)
@@ -334,17 +335,24 @@ def run_lubrication_case(cfg, verbose=False):
         theta = np.maximum(0.0, theta + dt * inj_mask * dth_src[:, :, None])
 
         # Vertical implicit backward-Euler diffusion with T(0)=0 and Robin BC at z_bot = min(Z_max, hL + max(h_new, 20km))
-        # Basal SSC Nusselt number: Ra_h = rho_a g alpha dT_loc h^3 / (kappa eta_p_loc)
-        Ra_h = (RHO_A * G * ALPHA * dT_loc * np.maximum(h_new, 0.0)**3) / (KAPPA * eta_p_loc)
+        # Use ONE Rayleigh-number definition across all solvers: ambient viscosity eta_a
+        Ra_h = (RHO_A * G * ALPHA * dT_loc * np.maximum(h_new, 0.0)**3) / (KAPPA * eta_a)
         if ssc_on:
             Nu_ssc = 1.0 + c_ssc * np.maximum(Ra_h / Ra_c - 1.0, 0.0)**(1.0 / 3.0)
         else:
             Nu_ssc = np.ones_like(Ra_h)
-        Bi_loc = Bi_bg * Nu_ssc  # effective basal Biot number = h_bot * h_eff / k
 
-        # Apply convective/SSC basal heat sink DIRECTLY at the base of the active plume layer
-        # with smooth linear weighting between adjacent cells k0, k1 (eliminates dz-step jitter!)
-        az = dt * KAPPA / (dz * dz)
+        # Apply convective/SSC vertical cooling closure directly at each column:
+        #   - 'mult_Bi': Bi_loc = Bi_bg * Nu_ssc, kappa_eff = KAPPA (assumed basal-Biot multiplier)
+        #   - 'div_tau': Bi_loc = Bi_bg, kappa_eff = KAPPA * Nu_ssc (direct cooling-rate / tau/E_ssc scaling)
+        if ssc_mode == "div_tau":
+            kappa_eff = KAPPA * Nu_ssc
+            Bi_loc = np.full_like(Nu_ssc, Bi_bg)
+        else:
+            kappa_eff = np.full_like(Nu_ssc, KAPPA)
+            Bi_loc = Bi_bg * Nu_ssc
+
+        az_vec = (dt * kappa_eff / (dz * dz)).ravel()  # (M,)
         h_ref_r = np.maximum(h_new, 40e3)
         z_bot_pos = (hL_2d + h_ref_r) / dz - 0.5
         k0 = np.clip(np.floor(z_bot_pos).astype(int), 0, nz - 1)
@@ -352,13 +360,13 @@ def run_lubrication_case(cfg, verbose=False):
         w1 = np.clip(z_bot_pos - k0, 0.0, 1.0)
         w0_ = 1.0 - w1
         has_pl = h_new > 100.0
-        sink_rate = np.where(has_pl, dt * KAPPA * Bi_loc / (h_ref_r * dz), 0.0)
+        sink_rate = np.where(has_pl, dt * kappa_eff * Bi_loc / (h_ref_r * dz), 0.0)
         # Vectorized Thomas algorithm across all (nx, ny) columns!
         rhs = theta.reshape((-1, nz)).T.copy()  # (nz, M)
         M = rhs.shape[1]
-        b_diag = np.full((nz, M), 1.0 + 2.0 * az)
-        b_diag[0, :] = 1.0 + 3.0 * az  # Dirichlet T=0 at z=0 (ghost at -dz/2)
-        b_diag[-1, :] = 1.0 + az       # insulating beyond Z_max (all sink acts at z_bot!)
+        b_diag = 1.0 + 2.0 * az_vec[None, :].repeat(nz, axis=0)
+        b_diag[0, :] = 1.0 + 3.0 * az_vec  # Dirichlet T=0 at z=0 (ghost at -dz/2)
+        b_diag[-1, :] = 1.0 + az_vec       # insulating beyond Z_max (all sink acts at z_bot!)
         col_idx = np.arange(M)
         sr = sink_rate.ravel()
         b_diag[k0.ravel(), col_idx] += (w0_ * sink_rate).ravel()
@@ -370,14 +378,14 @@ def run_lubrication_case(cfg, verbose=False):
         c_p = np.zeros((nz, M))
         d_p = np.zeros((nz, M))
         inv = 1.0 / b_diag[0, :]
-        c_p[0, :] = -az * inv
+        c_p[0, :] = -az_vec * inv
         d_p[0, :] = rhs[0, :] * inv
         for k in range(1, nz):
-            denom = b_diag[k, :] + az * c_p[k - 1, :]
+            denom = b_diag[k, :] + az_vec * c_p[k - 1, :]
             inv = 1.0 / denom
             if k < nz - 1:
-                c_p[k, :] = -az * inv
-            d_p[k, :] = (rhs[k, :] + az * d_p[k - 1, :]) * inv
+                c_p[k, :] = -az_vec * inv
+            d_p[k, :] = (rhs[k, :] + az_vec * d_p[k - 1, :]) * inv
         # Back substitution
         sol = np.zeros((nz, M))
         sol[-1, :] = d_p[-1, :]
@@ -440,7 +448,8 @@ def run_lubrication_case(cfg, verbose=False):
         "name": name, "mode": mode, "nx": nx, "ny": ny, "nz": nz,
         "eta_a": eta_a, "U_cmyr": U_cmyr, "age_myr": age_myr,
         "cont_hL_km": cont_hL_km if cont_hL_km is not None else "",
-        "QB_mgs": QB_mgs, "dT_p": dT_p, "fc": fc, "ssc_on": ssc_on,
+        "QB_mgs": QB_mgs, "dT_p": dT_p, "fc": fc, "ssc_on": ssc_on, "ssc_mode": ssc_mode,
+        "Bi_bg": Bi_bg, "Ra_c": Ra_c, "c_ssc": c_ssc,
         "growth_mode": growth_mode, "t_end_myr": t_end / MYR,
         "steps": step, "wall_s": round(time.time() - t0, 2),
         "tau_3d": last[1], "tau_T_3d": last[2], "tau_C_3d": last[3],
@@ -515,7 +524,8 @@ def get_3d_suite():
     def add(name, **kw):
         c = dict(name=name, mode="intraplate", Lx_km=7500.0, Ly_km=2200.0, nx=84, ny=26, nz=24,
                  eta_a=3e19, eta_p_ratio=None, H_c_km=200.0, U_cmyr=8.6, age_myr=85.0,
-                 QB_mgs=3.0, dT_p=160.0, fc=0.0, ssc_on=True, Bi_bg=1.5, c_ssc=0.22,
+                 QB_mgs=3.0, dT_p=160.0, fc=0.0, ssc_on=True, ssc_mode="mult_Bi",
+                 Bi_bg=1.5, Ra_c=1688.1, c_ssc=1.2898,
                  t_end_myr=120.0, dt_max_myr=0.5, xp_km=1200.0, t_sub_myr=150.0)
         c.update(kw)
         cfgs.append(c)
@@ -562,24 +572,76 @@ def get_3d_suite():
     return cfgs
 
 
+def get_3d_long_suite(ssc_mode="mult_Bi"):
+    """11 zero-exit 3D lubrication cases using consistent ambient-viscosity Ra_h(eta_a)
+    and Stokes-fitted (Ra_c=1688.1, c_ssc=1.2898)."""
+    kw = dict(ssc_mode=ssc_mode, Bi_bg=1.5, Ra_c=1688.1, c_ssc=1.2898)
+    return [
+        dict(name="hawaii_3d_noSSC_1e20", mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=1e20, U_cmyr=8.6, age_myr=85, QB_mgs=2.9, dT_p=160, ssc_on=False, t_end_myr=120, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="hawaii_3d_SSC_3e19",   mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=8.6, age_myr=85, QB_mgs=3.0, dT_p=160, ssc_on=True,  t_end_myr=120, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="hawaii_3d_SSC_1e19",   mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=1e19, U_cmyr=8.6, age_myr=85, QB_mgs=4.0, dT_p=160, ssc_on=True,  t_end_myr=110, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="hawaii_3d_fc25",       mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=8.6, age_myr=85, QB_mgs=3.0, dT_p=160, fc=0.25, ssc_on=True, t_end_myr=120, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="hawaii_3d_grow2p5x",   mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=8.6, age_myr=85, QB_mgs=3.0, dT_p=160, ssc_on=True, growth_mode="grow_2p5x", t_end_myr=70, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="iceland_3d_dT120_3e19", mode="ridge",     Lx_km=6400, Ly_km=3000, nx=72, ny=24, nz=20, eta_a=3e19, U_cmyr=0.825, xr_km=3200, xp_km=3200, QB_mgs=4.0, dT_p=120, ssc_on=True, t_end_myr=130, dt_max_myr=0.6, **kw),
+        dict(name="louisville_3d_3e19",   mode="intraplate", Lx_km=7500, Ly_km=2000, nx=72, ny=20, nz=20, eta_a=3e19, U_cmyr=7.0, age_myr=75, QB_mgs=0.8, dT_p=140, ssc_on=True, t_end_myr=120, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="capeverde_3d_3e19",    mode="intraplate", Lx_km=5500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=1.5, age_myr=125, QB_mgs=2.0, dT_p=160, ssc_on=True, t_end_myr=150, dt_max_myr=0.6, xp_km=1800, **kw),
+        dict(name="young_ocean_3d",       mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=7.5, age_myr=10, QB_mgs=2.0, dT_p=150, ssc_on=True, t_end_myr=120, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="cont_150km_3d",        mode="intraplate", Lx_km=5500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=2.0, cont_hL_km=150, rho_i=0.0, QB_mgs=1.5, dT_p=160, ssc_on=True, t_end_myr=160, dt_max_myr=0.6, xp_km=1500, **kw),
+        dict(name="craton_220km_3d",      mode="intraplate", Lx_km=5500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=2.0, cont_hL_km=220, rho_i=0.0, QB_mgs=1.5, dT_p=160, ssc_on=True, t_end_myr=160, dt_max_myr=0.6, xp_km=1500, **kw),
+    ]
+
+
+def get_3d_conv_suite(ssc_mode="mult_Bi"):
+    return [
+        dict(name=nm, mode="intraplate", Lx_km=7500, Ly_km=2200, nx=nx, ny=ny, nz=nz,
+             eta_a=3e19, U_cmyr=8.6, age_myr=85, QB_mgs=3.0, dT_p=160, ssc_on=True,
+             ssc_mode=ssc_mode, Bi_bg=1.5, Ra_c=1688.1, c_ssc=1.2898,
+             t_end_myr=120, dt_max_myr=dt, xp_km=1200)
+        for nm, nx, ny, nz, dt in [
+            ("conv3d_long_54x16x16", 54, 16, 16, 0.9),
+            ("conv3d_long_72x22x20", 72, 22, 20, 0.6),
+            ("conv3d_long_96x28x26", 96, 28, 26, 0.4),
+            ("conv3d_long_120x36x32", 120, 36, 32, 0.28),
+        ]
+    ]
+
+
 def main():
     ap = argparse.ArgumentParser()
+    default_out = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
     ap.add_argument("--benchmark", action="store_true")
     ap.add_argument("--suite", action="store_true")
-    ap.add_argument("--outdir", default="submission/PC-012972/data")
+    ap.add_argument("--long", action="store_true")
+    ap.add_argument("--long-div", action="store_true")
+    ap.add_argument("--conv", action="store_true")
+    ap.add_argument("--outdir", default=default_out)
     args = ap.parse_args()
     if args.benchmark:
         run_benchmarks()
     if args.suite:
         os.makedirs(args.outdir, exist_ok=True)
-        rows = []
-        for c in get_3d_suite():
-            s, _ = run_lubrication_case(c, verbose=True)
-            rows.append(s)
+        rows = [run_lubrication_case(c, verbose=True)[0] for c in get_3d_suite()]
         with open(os.path.join(args.outdir, "lubrication3d_suite.csv"), "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-            w.writeheader()
-            w.writerows(rows)
+            w.writeheader(); w.writerows(rows)
+    if args.long:
+        os.makedirs(args.outdir, exist_ok=True)
+        rows = [run_lubrication_case(c, verbose=True)[0] for c in get_3d_long_suite("mult_Bi")]
+        with open(os.path.join(args.outdir, "lubrication3d_long.csv"), "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            w.writeheader(); w.writerows(rows)
+    if args.long_div:
+        os.makedirs(args.outdir, exist_ok=True)
+        rows = [run_lubrication_case(c, verbose=True)[0] for c in get_3d_long_suite("div_tau")]
+        with open(os.path.join(args.outdir, "lubrication3d_long_divtau.csv"), "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            w.writeheader(); w.writerows(rows)
+    if args.conv:
+        os.makedirs(args.outdir, exist_ok=True)
+        rows = [run_lubrication_case(c, verbose=True)[0] for c in get_3d_conv_suite("mult_Bi")]
+        with open(os.path.join(args.outdir, "lubrication3d_conv.csv"), "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            w.writeheader(); w.writerows(rows)
 
 
 if __name__ == "__main__":

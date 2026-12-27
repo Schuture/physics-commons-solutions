@@ -89,7 +89,25 @@ def verify_symbolic_identities():
     #      tau_mean = zm^2/(8 kappa), ratio tau_mean / tau_1 = pi^2/8 = 1.23370!
     ratio_mid = float(sp.pi**2 / 8)
 
-    # 7. Semi-infinite conductive survival function divergence check
+    # 7. Two-layer conductive-lid (diffusivity kappa on [0, hL]) + convecting-plume
+    #    (enhanced diffusivity E*kappa on [hL, hL+d]) with basal Robin BC at z=hL+d:
+    #    Shows why insulating-base (Bi=0) 3.8x speedup CANNOT come from plume-only mixing or Bi*E!
+    E = sp.symbols('E', positive=True)
+    A2, B2, C2, D2 = sp.symbols('A2 B2 C2 D2')
+    v1 = A2 * z + B2
+    v2 = -z**2 / (2 * E * kap) + C2 * z + D2
+    sol2 = sp.solve([
+        v1.subs(z, 0),
+        v1.subs(z, hL) - v2.subs(z, hL),
+        kap * sp.diff(v1, z).subs(z, hL) - E * kap * sp.diff(v2, z).subs(z, hL),
+        E * kap * sp.diff(v2, z).subs(z, hL + d) + (Bi * kap / d) * v2.subs(z, hL + d),
+    ], [A2, B2, C2, D2])
+    v1s, v2s = sp.simplify(v1.subs(sol2)), sp.simplify(v2.subs(sol2))
+    tau_2L = sp.simplify((sp.integrate(v1s, (z, 0, hL)) + sp.integrate(v2s, (z, hL, hL + d))) / d)
+    tau_2L_neu = sp.simplify(sp.limit(tau_2L, Bi, 0))
+    assert sp.simplify(tau_2L_neu - ((hL**2 / 2 + hL * d) / kap + d**2 / (3 * E * kap))) == 0
+
+    # 8. Semi-infinite conductive survival function divergence check
     #    f_inf(t) = (1/d) int_{hL}^{hL+d} erf(z' / sqrt(4 kappa t)) dz'
     #    Verify asymptotic f_inf(t) ~ (hL + d/2)/sqrt(pi kappa t)
     print("=== SYMBOLIC IDENTITIES VERIFIED ===")
@@ -97,6 +115,7 @@ def verify_symbolic_identities():
     print(f"tau_full (Bi -> inf, Dir) = {tau_full_dir}")
     print(f"tau_sub  (Bi -> inf, Dir) = {tau_sub_dir}")
     print(f"tau_full (Bi -> 0, Neu)   = {tau_full_neu}")
+    print(f"tau_2layer (Bi -> 0, Neu) = {tau_2L_neu}")
     print(f"q_top / d                 = {sp.simplify(q_top / d)}")
     print(f"q_bot / d                 = {sp.simplify(q_bot / d)}")
     print(f"tau_delta_dir(z', zm)     = {tau_delta_dir}")
