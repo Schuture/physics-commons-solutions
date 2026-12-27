@@ -21,8 +21,10 @@ Implements three distinct dynamical screening models anchored to W_stat(e, e', 0
       wp_ib^2 = wp_tot^2 - wp_c^2 and matching eps_inter(0,0) = eps_inf!
   Model B (eff_ueg): single-component Lindhard(n_c, m_b) in static background eps_inf
       (effective r_s* = r_{s,c} * m_b / eps_inf).
-  Model C (two_pole_gpp): two-pole generalized plasmon-pole matching static limit
-      and exact f-sum rule (carrier plasmon w_pc + bulk valence plasmon w_pv = 18.8 eV).
+  Model C (two_pole_gpp): two-pole generalized plasmon-pole matching exact static
+      eps(q, 0) with carrier weight f_c = 1/eps_ib(q,0) - 1/eps(q,0) and valence
+      weight f_v = 1 - 1/eps_ib(q,0) (carrier plasmon w_pc + bulk valence plasmon
+      w_pv = 18.83 eV; approximate f-sum, e.g. 16.86 eV at w_pc = 1.5 eV).
 Also includes a Kukkonen-Overhauser / static local-field factor G(q) sensitivity test!
 """
 import os
@@ -134,8 +136,9 @@ def eps_two_comp_imag(q, nu, m_b=2.0, eps_inf=5.0, e_gap_eV=3.1,
     elif model == "two_pole_gpp":
         # Two-pole model for eps^-1(q, i*nu):
         #   eps^-1(q, i*nu) = 1 - f_c * w_pc^2/(nu^2 + w_pc^2) - f_v * w_pv^2/(nu^2 + w_pv^2)
-        # where f_c + f_v = 1 - eps^-1(q, 0) and f_c * w_pc^2 + f_v * w_pv^2 = wp_tot^2 (exact f-sum!)
-        # Actually use exact two-component Lindhard static eps(q, 0) and pick screened carrier plasmon w_pc
+        # matching exact static two-component Lindhard eps(q, 0) via f_c + f_v = 1 - eps^-1(q, 0)
+        # with carrier share f_c = 1/eps_ib0 - 1/eps0 and valence share f_v = 1 - 1/eps_ib0
+        # (approximate f-sum: ~16.86 eV vs exact 18.83 eV at w_pc = 1.5 eV).
         wg0_2 = wp_ib2 / max(eps_inf - 1.0, 1e-6)
         kf_v = (3.0 * np.pi ** 2 * N_TOT) ** (1.0 / 3.0)
         qtf_v2 = 4.0 * kf_v / np.pi
@@ -233,12 +236,12 @@ def build_mg2irh6_dyn_kernel(e_grid_eV, W_stat_mat_Ha, nu_arr,
         W_dyn = ratio_fs[:, None, None] * W_stat_mat_Ha[None, :, :]
         V_bare = (v_fs / w_fs_0) * W_stat_mat_Ha
     elif q_mode == "energy_dep":
-        e_bot_c = -1.15 / HA_TO_EV
-        e_bot_v = -12.3 / HA_TO_EV
+        e_bot_c = -1.25 / HA_TO_EV
+        e_bot_v = -12.8 / HA_TO_EV
         e_Ha = e_grid_eV / HA_TO_EV
         k_eff = np.where(e_Ha >= -2.5 / HA_TO_EV,
-                         np.sqrt(2.0 * m_b * np.maximum(e_Ha - e_bot_c, 0.01 / HA_TO_EV)),
-                         np.sqrt(2.0 * np.maximum(e_Ha - e_bot_v, 0.01 / HA_TO_EV)))
+                         np.sqrt(2.0 * m_b * np.maximum(e_Ha - e_bot_c, 0.05 / HA_TO_EV)),
+                         np.sqrt(2.0 * np.maximum(e_Ha - e_bot_v, 0.10 / HA_TO_EV)))
         W_dyn = np.empty((Nw, Ne, Ne), dtype=float)
         V_bare = np.empty((Ne, Ne), dtype=float)
         log_q = np.log(qs)
@@ -252,7 +255,8 @@ def build_mg2irh6_dyn_kernel(e_grid_eV, W_stat_mat_Ha, nu_arr,
         kk1 = k_eff[:, None]
         kk2 = k_eff[None, :]
         qp = np.clip(kk1 + kk2, qs[1], qs[-1])
-        qm = np.clip(np.maximum(np.abs(kk1 - kk2), q_min_fs), qs[0], qs[-2])
+        # Smooth C^inf cutoff hypot(|k1-k2|, q_min_fs) avoids derivative kinks at valence-conduction k-matching
+        qm = np.clip(np.hypot(kk1 - kk2, q_min_fs), qs[0], qs[-2])
         qm = np.minimum(qm, qp * 0.99)
         Ip = np.interp(qp, qs, cum0)
         Im = np.interp(qm, qs, cum0)

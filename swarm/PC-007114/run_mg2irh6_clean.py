@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Clean, zero-aliasing piecewise-grid rerun for cubic Fm-3m Mg2IrH6 (0 GPa).
 
-Fixes the valence t2g-spike quadrature aliasing discovered by the task-296 convergence
-test (where build_energy_grid(-12.5, 15.0, n_fine=48, n_coarse=60) integrated to
-occ_tot = 21.71 e- instead of 19.00 e-!). Uses disjoint exact-weight bins partitioning
-each band segment (valence [-12.5, -4.0], conduction [-1.15, 6.0], upper [6.0, 15.0],
-gap empty) so electron count is EXACT (19.000 e-/cell) at every grid resolution.
+Fixes valence t2g-spike quadrature aliasing (where uniform-panel Gauss-Legendre
+integrated to occ_tot = 21.71 e- instead of 19.00 e-). Uses disjoint exact-weight
+bins partitioning each band segment (valence [-12.5, -4.0], conduction [-1.15, 6.0],
+upper [6.0, 15.0], gap empty) so electron count is preserved (~19.00 e-/cell) at
+every grid resolution.
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -58,16 +58,16 @@ def build_exact_binned_grid(segs, dos_func_eV, e_ref_n=27501):
 
 def make_segs(level="std"):
     if level == "std":
-        # 108 pts: 28 val, 80 cond+upper (gap [-4.0, -1.15] empty!)
+        # 120 pts: 40 val, 80 cond+upper (gap [-4.0, -1.15] empty)
         return [
-            (-12.5, -5.8, 12), (-5.8, -4.0, 16),
+            (-12.5, -5.8, 20), (-5.8, -4.0, 20),
             (-1.15, -0.6, 8), (-0.6, 0.0, 24), (0.0, 0.6, 24),
             (0.6, 6.0, 14), (6.0, 15.0, 10),
         ]
     elif level == "fine":
-        # 160 pts: finer in every segment
+        # 180 pts: finer in every segment
         return [
-            (-12.5, -5.8, 18), (-5.8, -4.0, 26),
+            (-12.5, -5.8, 32), (-5.8, -4.0, 32),
             (-1.15, -0.6, 12), (-0.6, 0.0, 36), (0.0, 0.6, 36),
             (0.6, 6.0, 20), (6.0, 15.0, 12),
         ]
@@ -84,13 +84,16 @@ def run_modes(solver, modes, T_lo=10.0, T_hi=300.0):
     return res
 
 
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
+
 def main():
     t0 = time.time()
-    har = np.load("work/PC-007114/data/Mg2IrH6_har_a2f.npz")
-    anh = np.load("work/PC-007114/data/Mg2IrH6_anh_a2f.npz")
-    boz_W = np.load("work/PC-007114/data/bozier_Mg2IrH6_0GPa_W.npz")
-    boz_dos = np.load("work/PC-007114/data/bozier_Mg2IrH6_0GPa_dos_clean.npz")
-    sanna_dos = np.load("work/PC-007114/data/sanna_Mg2IrH6_dos.npz")
+    har = np.load(os.path.join(DATA_DIR, "Mg2IrH6_har_a2f.npz"))
+    anh = np.load(os.path.join(DATA_DIR, "Mg2IrH6_anh_a2f.npz"))
+    boz_W = np.load(os.path.join(DATA_DIR, "bozier_Mg2IrH6_0GPa_W.npz"))
+    boz_dos = np.load(os.path.join(DATA_DIR, "bozier_Mg2IrH6_0GPa_dos_clean.npz"))
+    sanna_dos = np.load(os.path.join(DATA_DIR, "sanna_Mg2IrH6_dos.npz"))
 
     # Precompute full-range spliced Sanna DOS once so sub-panel integration preserves exact t2g bump!
     e_ref_full = np.linspace(-12.5, 15.0, 27501)
@@ -188,7 +191,7 @@ def main():
     }
 
     results["elapsed_total_s"] = round(time.time() - t0, 1)
-    with open("work/PC-007114/data/mg2irh6_clean_results.json", "w") as f:
+    with open(os.path.join(DATA_DIR, "mg2irh6_clean_results.json"), "w") as f:
         json.dump(results, f, indent=2)
     print(f"\nDone clean Mg2IrH6 in {results['elapsed_total_s']} s!", flush=True)
 

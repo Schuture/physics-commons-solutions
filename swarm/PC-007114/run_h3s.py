@@ -30,6 +30,8 @@ from full_bw_eliashberg import (
     HA_TO_K,
 )
 
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
 
 def make_W_spline_callable(nu_grid_Ha, W_src_Ha, e_src_eV, e_dst_eV, scale_factor=1.0, V_override=None):
     W_dst = interp_2d_kernel(e_src_eV, W_src_Ha, e_dst_eV) * scale_factor
@@ -96,18 +98,22 @@ def make_bp_anchored_dyn_callable(nu_grid_Ha, W_ak_Ha, V_ak_Ha, e_ak_eV,
     return W_func, V_dst, W0_anch, scale_ef
 
 
-def build_h3s_kernel_cached(cache_path, model_name="akashi4", nk_q=8, g2_ham=12, g2_eps=4,
+def build_h3s_kernel_cached(cache_path, model_name="akashi4", nk_q=8, g2_ham=18, g2_eps=4,
                             n_bands=12, smear_eV=0.8, include_local_fields=True,
-                            e_min=-26.0, e_max=34.0, n_e_src=61, n_nu=22):
-    if os.path.exists(cache_path):
+                            e_min=-26.0, e_max=34.0, n_e_src=61, n_nu=22,
+                            fold_ws=True, two_step_overlap=False, n_workers=1):
+    if cache_path and os.path.exists(cache_path):
         d = np.load(cache_path, allow_pickle=True)
         return {k: d[k] for k in d.files}
-    m = H3SPlaneWaveModel(model=model_name, g2_ham=g2_ham, g2_eps=g2_eps, n_bands=n_bands)
+    m = H3SPlaneWaveModel(model=model_name, g2_ham=g2_ham, g2_eps=g2_eps, n_bands=n_bands, fold_ws=fold_ws)
     e_src = np.linspace(e_min, e_max, n_e_src)
-    # Up to 20 Ha = 544 eV so W(nu_max) == V_bare to < 0.02 eV!
+    # Up to 20 Ha = 544 eV so W(nu_max) == V_bare to ~0.01-0.2 eV
     nu_Ha = np.concatenate([[0.0], np.geomspace(0.01, 20.0, n_nu - 1)])
-    res = m.compute_W_isoenergy(nu_Ha, e_src, nk_q=nk_q, smear_eV=smear_eV,
-                                include_local_fields=include_local_fields)
+    res = m.compute_W_isoenergy(
+        nu_Ha, e_src, nk_q=nk_q, smear_eV=smear_eV,
+        include_local_fields=include_local_fields,
+        two_step_overlap=two_step_overlap, n_workers=n_workers,
+    )
     e_dos = np.linspace(e_min, e_max, 601)
     dos_dense_Ha = m.compute_dos_grid(e_dos, nk_dos=32, smear_eV=0.06)
     out = {
@@ -118,14 +124,20 @@ def build_h3s_kernel_cached(cache_path, model_name="akashi4", nk_q=8, g2_ham=12,
         "e_dos_eV": e_dos,
         "dos_dense_spin_Ha": dos_dense_Ha,
         "dos_ef_both_eV": np.array(res["dos_ef_both_eV"]),
+        "dos_coarse_ef_both_eV": np.array(res["dos_coarse_ef_both_eV"]),
         "wpD_eV": np.array(res["wpD_eV"]),
         "mu_stat": np.array(res["mu_stat"]),
         "W_ef_eV": np.array(res["W_ef_eV"]),
+        "V_ef_eV": np.array(res["V_ef_eV"]),
         "n_elec_check": np.array(res["n_elec_check"]),
+        "Nq_ibz": np.array(res["Nq_ibz"]),
+        "NG": np.array(res["NG"]),
         "ef_Ha": np.array(res["ef_Ha"]),
         "elapsed_s": np.array(res["elapsed_s"]),
     }
-    np.savez_compressed(cache_path, **out)
+    if cache_path:
+        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+        np.savez_compressed(cache_path, **out)
     return out
 
 
@@ -140,11 +152,11 @@ def run_modes(solver, modes, T_lo=40.0, T_hi=420.0):
 
 def main():
     t_start = time.time()
-    os.makedirs("work/PC-007114/data", exist_ok=True)
-    anh = np.load("work/PC-007114/data/H3S_200GPa_anh_a2f.npz")
-    har = np.load("work/PC-007114/data/H3S_200GPa_har_a2f.npz")
-    boz_W = np.load("work/PC-007114/data/bozier_H3S_200GPa_W.npz")
-    boz_dos = np.load("work/PC-007114/data/bozier_H3S_200GPa_dos_clean.npz")
+    os.makedirs(DATA_DIR, exist_ok=True)
+    anh = np.load(os.path.join(DATA_DIR, "H3S_200GPa_anh_a2f.npz"))
+    har = np.load(os.path.join(DATA_DIR, "H3S_200GPa_har_a2f.npz"))
+    boz_W = np.load(os.path.join(DATA_DIR, "bozier_H3S_200GPa_W.npz"))
+    boz_dos = np.load(os.path.join(DATA_DIR, "bozier_H3S_200GPa_dos_clean.npz"))
 
     modes_core = [
         ("ph_only",     "ph_only", "ph",          None),
@@ -187,7 +199,7 @@ def main():
 
     # 2. Primary crystal dynamical RPA kernel: akashi4, nk_q=8, g2_eps=4, n_bands=12, smear_eV=0.8
     print("\n=== 2. Build/load H3S akashi4 dynamical RPA kernel (nk_q=8, g2_eps=4, n_bands=12, sm=0.8) ===", flush=True)
-    k4 = build_h3s_kernel_cached("work/PC-007114/data/h3s_ak4_q8_g4_b12_sm08.npz",
+    k4 = build_h3s_kernel_cached(os.path.join(DATA_DIR, "h3s_ak4_q8_g4_b12_sm08.npz"),
                                  model_name="akashi4", nk_q=8, g2_ham=12, g2_eps=4, n_bands=12,
                                  smear_eV=0.8, include_local_fields=True, n_e_src=61, n_nu=22)
     ef_i = int(np.argmin(np.abs(k4["e_src_eV"])))
@@ -251,7 +263,7 @@ def main():
 
     # 8. Sensitivity: akashi3 (nonempirical 3-param model)
     print("\n=== 8. Sensitivity: nonempirical 3-parameter model (akashi3, q8, sm0.8, anh) ===", flush=True)
-    k3 = build_h3s_kernel_cached("work/PC-007114/data/h3s_ak3_q8_g4_b12_sm08.npz",
+    k3 = build_h3s_kernel_cached(os.path.join(DATA_DIR, "h3s_ak3_q8_g4_b12_sm08.npz"),
                                  model_name="akashi3", nk_q=8, g2_ham=12, g2_eps=4, n_bands=12,
                                  smear_eV=0.8, include_local_fields=True, n_e_src=61, n_nu=22)
     N3 = np.interp(e_eV, k3["e_dos_eV"], k3["dos_dense_spin_Ha"])
@@ -266,7 +278,7 @@ def main():
 
     # 9. Sensitivity: without local fields (NG=1)
     print("\n=== 9. Sensitivity: akashi4 WITHOUT local fields (NG=1, q8, sm0.8, anh) ===", flush=True)
-    knlf = build_h3s_kernel_cached("work/PC-007114/data/h3s_ak4_q8_nlf_b12_sm08.npz",
+    knlf = build_h3s_kernel_cached(os.path.join(DATA_DIR, "h3s_ak4_q8_nlf_b12_sm08.npz"),
                                    model_name="akashi4", nk_q=8, g2_ham=12, g2_eps=4, n_bands=12,
                                    smear_eV=0.8, include_local_fields=False, n_e_src=61, n_nu=22)
     Wnlf, _ = make_W_spline_callable(knlf["nu_Ha"], knlf["W_ee_Ha"], knlf["e_src_eV"], e_eV)
@@ -279,7 +291,7 @@ def main():
 
     # 10. Convergence table: q6 vs q8 vs (q8, g2_eps=6, n_bands=16, finer energy grid & IR)!
     print("\n=== 10. Convergence: q6_g4_b12 vs q8_g4_b12 vs q8_g6_b16_fine ===", flush=True)
-    k4_q6 = build_h3s_kernel_cached("work/PC-007114/data/h3s_ak4_q6_g4_b12_sm08.npz",
+    k4_q6 = build_h3s_kernel_cached(os.path.join(DATA_DIR, "h3s_ak4_q6_g4_b12_sm08.npz"),
                                     model_name="akashi4", nk_q=6, g2_ham=12, g2_eps=4, n_bands=12,
                                     smear_eV=0.8, include_local_fields=True, n_e_src=61, n_nu=22)
     W6, _ = make_W_spline_callable(k4_q6["nu_Ha"], k4_q6["W_ee_Ha"], k4_q6["e_src_eV"], e_eV)
@@ -289,7 +301,7 @@ def main():
     print(f"  [q6_g4_b12_sm08] mu={float(k4_q6['mu_stat']):.4f} W(0)={float(k4_q6['W_ef_eV']):.4f} eV", flush=True)
     all_results["conv_q6"] = run_modes(s_q6, modes_sub, T_lo=40.0, T_hi=450.0)
 
-    k4_f = build_h3s_kernel_cached("work/PC-007114/data/h3s_ak4_q8_g6_b16_sm08.npz",
+    k4_f = build_h3s_kernel_cached(os.path.join(DATA_DIR, "h3s_ak4_q8_g6_b16_sm08.npz"),
                                    model_name="akashi4", nk_q=8, g2_ham=12, g2_eps=6, n_bands=16,
                                    smear_eV=0.8, include_local_fields=True, n_e_src=61, n_nu=22)
     ef_g, wf_g = build_energy_grid(-26.0, 34.0, n_fine=48, n_coarse=88, ef_win_eV=1.0)
@@ -305,7 +317,7 @@ def main():
     all_results["kernel_diag"]["ak4_q8_g6_b16_sm08"] = {"mu": float(k4_f["mu_stat"]), "W_ef_eV": float(k4_f["W_ef_eV"])}
 
     all_results["elapsed_total_s"] = round(time.time() - t_start, 1)
-    with open("work/PC-007114/data/h3s_results.json", "w") as f:
+    with open(os.path.join(DATA_DIR, "h3s_results.json"), "w") as f:
         json.dump(all_results, f, indent=2)
     print(f"\nDone H3S in {all_results['elapsed_total_s']} s!", flush=True)
 

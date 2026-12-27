@@ -534,7 +534,9 @@ def run_benchmark():
             row["calc"][label] = {"Tc_K": round(tc, 3), **info}
         out.append(row)
     print(f"\nElapsed: {time.time()-t0:.1f} s")
-    with open("work/PC-007114/data/ueg_benchmark.json", "w") as f:
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    os.makedirs(data_dir, exist_ok=True)
+    with open(os.path.join(data_dir, "ueg_benchmark.json"), "w") as f:
         json.dump(out, f, indent=2)
 
 

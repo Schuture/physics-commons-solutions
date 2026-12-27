@@ -18,6 +18,8 @@ import time
 import json
 import numpy as np
 from scipy.interpolate import CubicSpline
+from scipy.ndimage import gaussian_filter1d
+from scipy.optimize import brentq
 
 from mg2irh6_model_rpa import build_mg2irh6_dyn_kernel, HA_TO_EV
 from full_bw_eliashberg import (
@@ -27,10 +29,14 @@ from full_bw_eliashberg import (
     HA_TO_K,
 )
 
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
 
 def make_spliced_dos(e_dst_eV, sanna, boz, restore_t2g=True):
-    """Splice sharp Sanna DOS on [-13, 6] eV with Bozier DOS on [6, 15] eV (both spins).
-    Optionally restore missing clipped t2g spike (~0.65 e-) near -4.5 eV so integral[-13,0] = 19.
+    """Splice sharp Sanna DOS on [-13, 6] eV with Bozier high-energy tail on [6, 15] eV (both spins).
+    Optionally restore missing clipped t2g spike (~0.65 e-) near -4.6 eV so integral[-13,0] = 19.
+    Note: boz is used ONLY above +5.5 eV where Sanna's published DOS plot ends; boz is NOT used
+    near E_F because the digitized figure in arXiv:2610.12563 has ~0.3 eV vertex spacing there.
     """
     dos_s = np.interp(e_dst_eV, sanna["e_eV"], sanna["dos_both"], left=0.0, right=0.0)
     dos_b = np.interp(e_dst_eV, boz["e_eV"], boz["dos"], left=0.0, right=0.0)
@@ -39,7 +45,7 @@ def make_spliced_dos(e_dst_eV, sanna, boz, restore_t2g=True):
     bl = (e_dst_eV > 5.5) & (e_dst_eV < 6.0)
     t = (e_dst_eV[bl] - 5.5) / 0.5
     out[bl] = (1.0 - t) * dos_s[bl] + t * dos_b[bl]
-    # Keep exact gap [-4.0, -1.15] eV zero!
+    # Keep exact gap [-4.05, -1.15] eV zero!
     out[(e_dst_eV > -4.05) & (e_dst_eV < -1.15)] = 0.0
     if restore_t2g:
         # Check exact electron count below EF
@@ -51,6 +57,39 @@ def make_spliced_dos(e_dst_eV, sanna, boz, restore_t2g=True):
             bump /= np.trapezoid(bump, e_dst_eV)
             out += miss * bump
     return 0.5 * out * HA_TO_EV  # states/Ha/spin/cell
+
+
+def make_broadened_19e_dos_eV(e_ref_eV, sanna, boz, sig_eV=0.0, restore_t2g=True):
+    """Peak-resolved 19-electron DOS in states/eV/spin on uniform fine grid e_ref_eV.
+    Applies Gaussian broadening sig_eV to conduction+upper bands (e >= -1.15 eV), keeps the
+    band gap (-4.05, -1.15) eV strictly zero, and shifts E_F so occupied electron count is
+    exactly 19.00000 e-/cell.
+    """
+    de = float(e_ref_eV[1] - e_ref_eV[0])
+    out = 2.0 * make_spliced_dos(e_ref_eV, sanna, boz, restore_t2g=restore_t2g) / HA_TO_EV
+    if sig_eV > 0.0:
+        mc = e_ref_eV >= -1.15
+        out[mc] = gaussian_filter1d(out[mc], sig_eV / de, mode="nearest")
+        out[(e_ref_eV > -4.05) & (e_ref_eV < -1.15)] = 0.0
+        cum = np.concatenate([[0.0], np.cumsum(0.5 * (out[:-1] + out[1:]) * de)])
+        e_fermi = float(np.interp(19.0, cum, e_ref_eV))
+        out = np.interp(e_ref_eV + e_fermi, e_ref_eV, out, left=0.0, right=0.0)
+        out[(e_ref_eV > -4.05 - e_fermi) & (e_ref_eV < -1.15 - e_fermi)] = 0.0
+    return 0.5 * out  # states/eV/spin
+
+
+def make_bozier_nf_dos_eV(e_ref_eV, sanna, boz, target_nf_spin=1.675):
+    """Construct a peak-resolved, 19-electron Mg2IrH6 DOS matching Bozier & Pickard's
+    N_F = 1.675 states/eV/spin (3.35 states/eV/cell, inferred from mu=0.633, W(0,0)=0.378 eV)
+    by tuning mild conduction-band Gaussian broadening sig_eV while maintaining occ = 19.000 e-.
+    Returns (dos_spin_eV, sig_eV_found).
+    """
+    def resid(sig):
+        d = make_broadened_19e_dos_eV(e_ref_eV, sanna, boz, sig_eV=sig, restore_t2g=True)
+        return float(np.interp(0.0, e_ref_eV, d)) - target_nf_spin
+
+    sig_opt = float(brentq(resid, 0.005, 0.20, xtol=1e-6))
+    return make_broadened_19e_dos_eV(e_ref_eV, sanna, boz, sig_eV=sig_opt, restore_t2g=True), sig_opt
 
 
 def make_W_func_mg(e_dst_eV, W_stat_Ha, m_b, eps_inf, model="two_comp_rpa",
@@ -92,11 +131,11 @@ def run_modes(solver, modes, T_lo=15.0, T_hi=280.0):
 
 def main():
     t0 = time.time()
-    har = np.load("work/PC-007114/data/Mg2IrH6_har_a2f.npz")
-    anh = np.load("work/PC-007114/data/Mg2IrH6_anh_a2f.npz")
-    boz_W = np.load("work/PC-007114/data/bozier_Mg2IrH6_0GPa_W.npz")
-    boz_dos = np.load("work/PC-007114/data/bozier_Mg2IrH6_0GPa_dos_clean.npz")
-    sanna_dos = np.load("work/PC-007114/data/sanna_Mg2IrH6_dos.npz")
+    har = np.load(os.path.join(DATA_DIR, "Mg2IrH6_har_a2f.npz"))
+    anh = np.load(os.path.join(DATA_DIR, "Mg2IrH6_anh_a2f.npz"))
+    boz_W = np.load(os.path.join(DATA_DIR, "bozier_Mg2IrH6_0GPa_W.npz"))
+    boz_dos = np.load(os.path.join(DATA_DIR, "bozier_Mg2IrH6_0GPa_dos_clean.npz"))
+    sanna_dos = np.load(os.path.join(DATA_DIR, "sanna_Mg2IrH6_dos.npz"))
 
     # Energy grid resolving sharp E_F peak in [-0.5, +0.5] eV and full [-12.5, +15.0] eV
     e_Ha, w_Ha = build_energy_grid(-12.5, 15.0, n_fine=48, n_coarse=60, ef_win_eV=0.6)
@@ -205,7 +244,7 @@ def main():
     results["convergence_fine"] = run_modes(sf, [m for m in modes_dyn if m[0] in ("stat_no_chi", "stat_w_chi", "dyn_pair", "dyn_pair_Z", "dyn_full", "dyn_chi_sub")], T_lo=10.0, T_hi=300.0)
 
     results["elapsed_total_s"] = round(time.time() - t0, 1)
-    with open("work/PC-007114/data/mg2irh6_results.json", "w") as f:
+    with open(os.path.join(DATA_DIR, "mg2irh6_results.json"), "w") as f:
         json.dump(results, f, indent=2)
     print(f"\nDone Mg2IrH6 in {results['elapsed_total_s']} s!", flush=True)
 
