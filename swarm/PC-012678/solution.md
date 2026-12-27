@@ -6,7 +6,7 @@
 
 1. **Finite cut (Theorem 1).** A deformation of the split on one regular analytic continuation preserves the full action. The induced data $(b_h,\chi_h)$ can vary even with the potential, saddle, contour class and counterterm functional held fixed. Pure de Sitter gives an exact example for the radius. A regular scalar perturbation illustrates the effect on $\chi_h$. An extra rule identifying a particular radial surface with the field theory cutoff can remove this freedom.
 
-2. **Two EAdS legs (Theorem 2 and §3.2).** For the quadratic example $m^2/H^2=20/9$, $|\phi_0|=0.8$, $Hy_f=6$, the regulated leg actions $I_a+I_{\rm ct}$ at $Hy_h=6$ are $-8.996-32.705i$ and $-10.412-41.204i$. **The difference is a finite-cutoff effect.** It decays as $e^{-Hy_h/3}$. In the same scheme on the same sheet both approach $-2.34050-38.09314i$. The leading boundary metrics agree. **Only the rescaled scalar sources remain distinct**, with phases $e^{\pm i\pi\lambda_-/2}$ relative to the same dS coefficient.
+2. **Minus EAdS leg and plus asymptotic ray (Theorem 2 and §3.2).** For the quadratic example $m^2/H^2=20/9$, $|\phi_0|=0.8$, $Hy_f=6$, the minus ray $x_r-\pi/(2H)$ connects smoothly via $\Gamma_-$ to the regular South Pole, whereas the plus ray $x_r+\pi/(2H)$ is **not** shown to be a regular Euclidean AdS filling: following it down to $y=0$ reaches $|a|\approx1.25$ rather than a regular origin, $\Gamma_+$ terminates at a crunch branch point near $H\tau\approx2.85+0.31i$, and reaching the plus asymptotics from the South Pole requires the **upper homotopy class** passing above interior branch points near $H\tau\approx2.29+1.23i$ and $2.85+0.31i$ (a connector above $Hy\approx1.24$). On this common continuation, the plus ray is an asymptotic ray of the continuation rather than a second EAdS leg. The regulated ray actions $I_a+I_{\rm ct}$ at $Hy_h=6$ are $-8.996-32.705i$ (minus leg) and $-10.412-41.204i$ (plus ray). **The difference is a finite-cutoff effect.** It decays as $e^{-Hy_h/3}$. In the same scheme on the same sheet both approach $-2.34050-38.09314i$. The leading boundary metrics agree. **Only the rescaled scalar sources remain distinct**, with phases $e^{\pm i\pi\lambda_-/2}$ relative to the same dS coefficient.
 
 3. **A specified asymptotic leg (Theorem 3).** For a fixed saddle with the indicated non-resonant expansion, approaching $x_r-\pi/(2H)$ with a vanishing offset gives the same leading source for every such split. In $2<m^2/H^2<9/4$, **Hertog and Hartle already derived** the phase $e^{-i\pi\lambda_-/2}$ and its independence of the interior [in §V.3 (PDF §V.C), Eq. (5.14) and the following discussion](https://arxiv.org/pdf/1111.6090#page=21). The special cases $5/4$ and $9/4$ lie outside their interval. The former qualifies their remark about lower masses. The latter is a separate double-root calculation.
 
@@ -25,7 +25,7 @@ $$
  I[C]&=4\pi^2\int_C F\,d\tau,\qquad F=a^3V-3a .
 \end{aligned}
 $$
-Dots denote $d/d\tau$. The regular South Pole (SP) has $(a,\dot a,\phi,\dot\phi)=(0,1,\phi_0,0)$ at $\tau=0$. The endpoint is $\tau_f=x_r+iy_f$ with $(a,\phi)=(b,\chi)$ real, $b>0$. Write $I_{\rm total}=I_a+I_h+I_d$ for the integral to the cut, then to the dS line, then along it to the endpoint. The regulated **leg** action is $R=I_a+I_{\rm ct}$, in the sign convention of the continued no-boundary action. On the usual minus leg in pure gravity, this convention gives the opposite sign to the regulated positive-signature EAdS action.
+Dots denote $d/d\tau$. The regular South Pole (SP) has $(a,\dot a,\phi,\dot\phi)=(0,1,\phi_0,0)$ at $\tau=0$. The endpoint is $\tau_f=x_r+iy_f$ with $(a,\phi)=(b,\chi)$ real, $b>0$. Write $I_{\rm total}=I_a+I_h+I_d$ for the integral to the cut, then to the dS line, then along it to the endpoint. The regulated **ray** (or leg) action is $R=I_a+I_{\rm ct}$, in the sign convention of the continued no-boundary action. On the usual minus EAdS leg in pure gravity, this convention gives the opposite sign to the regulated positive-signature EAdS action.
 
 We set $H=1$ below. Thus $y$ in the equations is $Hy$ in dimensional variables, $b$ denotes $Hb$, $m^2$ denotes $m^2/H^2$ and actions acquire an overall $H^{-2}$ on restoring units. Put
 $$
@@ -97,9 +97,9 @@ The implicit function theorem therefore continues the saddle to real, sufficient
 
 This argument only needs an interval of cuts. Within one leg, prescribing $b_h$ and insisting on $a=+i b_h$ locally fixes the complex endpoint wherever $\dot a\ne0$. Neither a global branch count nor a proof of degeneracy at fixed external cutoff is needed.
 
-### Theorem 2. Two asymptotic legs on one continuation
+### Theorem 2. Two asymptotic rays on one continuation
 
-Assume that both rays $x_a^\pm=x_r\pm\pi/2$ lie in a common regular asymptotic sector of the same saddle. Take the same SP primitive on that sector, as obtained by deforming the final part of a single path there. For $w_\pm=e^{-y_h}e^{\pm i\pi/2}$,
+Assume that both rays $x_a^\pm=x_r\pm\pi/2$ lie in a common regular asymptotic sector of the same analytic continuation, sharing the same SP primitive on that sector (as obtained by deforming the asymptotic portion of a single path from the SP within a fixed homotopy class). For $w_\pm=e^{-y_h}e^{\pm i\pi/2}$,
 $$
  a_\pm\sim\mp i c_r e^{y_h},\qquad
  e^{-2y_h}a_\pm^2\longrightarrow-c_r^2,\qquad
@@ -107,6 +107,8 @@ $$
  =e^{\pm i\pi\lambda/2}\tilde\alpha_{\rm dS}.
 $$
 These formulas follow by direct substitution. The two leading metrics coincide and have negative signature in the asymptotically real frame. For $m^2=20/9$, $\lambda=4/3$, the phases differ by a factor $e^{4\pi i/3}$, giving distinct sources if $\alpha_r\ne0$. They need not be conjugate for a saddle tuned at a finite endpoint.
+
+**Asymptotic ray versus regular EAdS filling.** This statement concerns the common asymptotic sector of one continuation and does **not** imply that the plus ray $x_a^+$ closes off at a regular origin to form a second admissible Euclidean AdS filling. In pure dS ($\phi_0=0$), $a=\sin\tau$ is entire and both $x=0$ and $x=\pi$ cap off regularly at $\tau=0,\pi$. Once a nonzero massive scalar is present, regularity at the South Pole $\tau=0$ generically obstructs regularity at the antipodal pole: already in the linear test-field limit, $\phi(\tau)=\phi_0\,{}_2F_1(\lambda,3-\lambda;2;\sin^2(\tau/2))$ diverges as $(\tau-\pi)^{-2}$ at $\tau=\pi$ by [DLMF 15.4.23](https://dlmf.nist.gov/15.4.E23) (explicitly $2\phi_0/(1+\cos\tau)=4\phi_0/(\tau-\pi)^2+\phi_0/3+\cdots$ at $m^2=2$, and generally $\sim\phi_0[\Gamma(\lambda)\Gamma(3-\lambda)\cos^2(\tau/2)]^{-1}$ for $m^2>0$, checked symbolically in `fg_symbolic_proof.py`). With backreaction in the $20/9$ shot of §3.2, the minus ray connects via $\Gamma_-$ to the regular South Pole, whereas the plus ray is reached only in the **upper homotopy class** passing above interior crunch branch points near $\tau\approx2.29+1.23i$ and $2.85+0.31i$, reaches $|a|\approx1.25$ at $y=0$, and ends at the latter branch point along $\Gamma_+$. Accordingly, we treat $x_a^+$ there as an asymptotic ray of the continuation rather than a second regular EAdS leg.
 
 **The regulated actions have a common limit in the quadratic $20/9$ example.** For the derivation abbreviate $(c_r,\alpha_r,\beta_r)$ by $(C,A,B)$ and set $z=w^{1/3}$. For $f=aw/C$ and $D=w\partial_w$, the scalar equation is
 $(D-\lambda)(D-\mu)\phi=-3(Df/f)D\phi$.
@@ -127,7 +129,7 @@ The only candidate constant in $F$ cancels,
 $$
  [F]_0=C^3\left(9\left[-\tfrac{20}{81}AB\right]+\tfrac{20}{9}AB\right)=0.
 $$
-The constant in the counterterm **is present** and is the same on both legs,
+The constant in the counterterm **is present** and is the same on both rays,
 $$
  [G]_0=C^3(6[-\tfrac{20}{81}AB]+\tfrac43 AB)=-\tfrac4{27}C^3 AB,
  \qquad [I_{\rm ct}]_0=\tfrac{8\pi^2 i}{27} C^3 AB .
@@ -146,13 +148,13 @@ $$
  R(w)=R_\infty+\frac{i\pi^2}{3}C^3 B^2 w^{1/3}+O(w),\qquad
  R_+-R_-=-\frac{\pi^2}{3}C^3 B^2\,e^{-y_h/3}+O(e^{-y_h}).
 $$
-Here $e^{i\pi/6}-e^{-i\pi/6}=i$. The integration constant is common because we used a single primitive. The equality of the finite counterterm parts alone would not identify constants on unrelated branches. The rate in dimensional time is $e^{-Hy_h/3}$ for $B\ne0$. It describes the difference of the **regulated leg** actions. The full contour actions agree already at finite cutoff. For the fixed saddle of §3.1, the values $-8.996-32.705i$ and $-10.412-41.204i$ at $y_h=6$ approach the same $R_\infty\simeq-2.34050-38.09314i$ (§3.2). Thus, of the leading metric, rescaled scalar and regulated action, **only the rescaled scalar sources remain distinct** as $y_h\to\infty$.
+Here $e^{i\pi/6}-e^{-i\pi/6}=i$. The integration constant is common because we used a single primitive on the common asymptotic sector. The equality of the finite counterterm parts alone would not identify constants on unrelated branches. The rate in dimensional time is $e^{-Hy_h/3}$ for $B\ne0$. It describes the difference of the **regulated ray** actions. The full contour actions agree already at finite cutoff within the same homotopy class. For the fixed saddle of §3.1, the values $-8.996-32.705i$ and $-10.412-41.204i$ at $y_h=6$ approach the same $R_\infty\simeq-2.34050-38.09314i$ (§3.2). Thus, of the leading metric, rescaled scalar and regulated action, **only the rescaled scalar sources remain distinct** as $y_h\to\infty$.
 
-**Real-metric cuts.** The same limiting comparison applies if the rays are adjusted to impose $a=\mp i b_h$ exactly at a common large $b_h$. In the regular $20/9$ expansion put $U(z)=z^3a$, $\eta=b_h^{-1/3}$, $z=\eta Z$. The cut equations are
+**Real-metric cuts.** The same limiting comparison applies if the rays are adjusted within the common asymptotic sector to impose $a=\mp i b_h$ exactly at a common large $b_h$. In the regular $20/9$ expansion put $U(z)=z^3a$, $\eta=b_h^{-1/3}$, $z=\eta Z$. The cut equations are
 $$
  U(\eta Z)=\mp i Z^3 .
 $$
-At $\eta=0$ choose $Z_\pm=C^{1/3} e^{\pm i\pi/6}$ on the specified sector. The derivative with respect to $Z$ is nonzero. Since $U=C+O(z^6)$, the nearby solutions have $Z=Z_\pm+O(\eta^6)$. Both induce the same exact metric. Their angles in $w$ tend to $\arg C\pm\pi/2$, with the same relative scalar phase as before. This comparison presupposes that both orientations are allowed. A rule fixing the sign of $a/i$ could select just one of them.
+At $\eta=0$ choose $Z_\pm=C^{1/3} e^{\pm i\pi/6}$ on the specified sector. The derivative with respect to $Z$ is nonzero. Since $U=C+O(z^6)$, the nearby solutions have $Z=Z_\pm+O(\eta^6)$. Both induce the same exact boundary three-metric at large $b_h$. Their angles in $w$ tend to $\arg C\pm\pi/2$, with the same relative scalar phase as before. This is a local asymptotic comparison; it does not establish that the plus locus $\Gamma_+$ provides a regular interior filling (in the $20/9$ shot it does not, §3.2), and a dual prescription may also restrict the allowed orientations.
 
 ### Theorem 3. What is fixed on one ray
 
@@ -277,11 +279,11 @@ $$
  y_h^+&=6.0000108867,&\tilde\chi_h^+&=-1.762691+3.444653i .
  \end{aligned}
 $$
-Both cuts entail a short returning segment (`data_two_legs.json`, `cut_at_b_h_equal_b`). A dual prescription may restrict the allowed orientations.
+Both cuts entail a short returning segment (`data_two_legs.json`, `cut_at_b_h_equal_b`). The plus cut lies on the upper-homotopy asymptotic ray rather than an established regular EAdS filling (§3.2), and a dual prescription may also restrict the allowed orientations.
 
-### 3.2 Regulated actions on both rays
+### 3.2 Regulated actions and homotopy class of the plus ray
 
-Let $Y=Hy_h$ and $\Delta R=R_+-R_-$. Values with $Y>6$ extend the **same** shot into its asymptotic sector. They test a limit of the leg action. To keep the original endpoint, the dS portion of such a contour must return to $Hy_f=6$. None of these rows substitutes a different final cosmology.
+Let $Y=Hy_h$ and $\Delta R=R_+-R_-$. Values with $Y>6$ extend the **same** shot into its asymptotic sector. They test a limit of the regulated ray action, with the plus ray reached from the South Pole via the reference point $x_r+6i$ (upper homotopy class; see below). To keep the original endpoint, the dS portion of such a contour must return to $Hy_f=6$. None of these rows substitutes a different final cosmology.
 
 | $Y$ | $R_-$ | $R_+$ | $\lvert\Delta R\rvert$ | $e^{Y/3}\lvert\Delta R\rvert$ | $\lvert\tilde\chi_h^+-\tilde\chi_h^-\rvert$ |
 |---:|---:|---:|---:|---:|---:|
@@ -299,7 +301,24 @@ $$
  \tilde\alpha_h^-\simeq-1.66475819-3.75752518i,\qquad
  \tilde\alpha_h^+\simeq-2.42173317+3.32048548i .
 $$
-The scalar separation tends to $7.11837$. Both unscaled fields decay to zero. The common regulated leg limit need not equal the *real part* of the action at the finite endpoint.
+The scalar separation tends to $7.11837$. Both unscaled fields decay to zero. The common regulated ray limit need not equal the *real part* of the action at the finite endpoint.
+
+**Homotopy class and interior behavior of the plus ray.** `plus_ray_homotopy.py` (`data_plus_ray_homotopy.json`) maps the interior continuation between the minus ray $x_a^-\simeq0.06479$, the reference line $x_r\simeq1.63559$ and the plus ray $x_a^+\simeq3.20638$ in 42-digit Taylor arithmetic cross-checked against DOP853. The two rays have qualitatively different interior behavior:
+
+- *Minus side (regular EAdS filling).* Following the straight minus ray $x_a^-$ down from $y=6$ to $y=0$ agrees with integrating from the SP along $[0,x_a^-]$ to $1.7\times10^{-27}$ in $a$, $7.7\times10^{-26}$ in $\phi$, and $4.7\times10^{-24}$ absolute ($1.6\times10^{-32}$ relative to $|I(y=6)|$) in $I$; interior grid scans over $[x_a^-,x_r]\times[0,6]$ and $[0,x_a^-]\times[0.05,6]$ find no singularities. Tracing the real-negative-metric locus $\Gamma_-=\{\operatorname{Re}a=0,\ \operatorname{Im}a>0\}$ downward from $y=6$ connects smoothly to the regular South Pole $\tau=0$ ($a\to0$, $\dot a\to1$, $\phi\to\phi_0$, $\dot\phi\to0$, with $x(y)\sim\frac{\operatorname{Im}V(\phi_0)}{18}y^3\simeq0.03688y^3$).
+- *Plus ray downward continuation (not a regular origin).* Following the straight plus ray $x_a^+$ down from $y=6$ on the upper continuation reaches $y=0$ with
+$$
+ a(x_a^+ + 0i)\simeq -0.48201 - 1.15257i,\qquad |a(x_a^+ + 0i)|\simeq 1.24930,\qquad \phi(x_a^+ + 0i)\simeq 0.34670 - 0.16514i,
+$$
+with constraint residual $6.5\times10^{-30}$ (DOP853 agrees to $5.7\times10^{-12}$), rather than a regular origin $a=0$. Continuing to $y<0$ bounces back to exponential growth ($|a|\simeq1.089$ at $y=0.25$, $|a|\simeq9.201$ at $y=-2$). Tracing the real-negative-metric locus $\Gamma_+=\{\operatorname{Re}a=0,\ \operatorname{Im}a<0\}$ downward from $y=6$ curves left into the interior and terminates directly at the crunch branch point $\tau_2$ below (reaching $|a|\simeq1.92\times10^{-4}$ within $10^{-11}$ of $\tau_2$, with $|\dot a|\simeq4.75\times10^7$ and $\operatorname{Re}\phi\simeq-21.48$; 42-digit mpmath polish near $\tau_2$ agrees with DOP853 to $4.7\times10^{-12}$ and matches the local cube-root incoming ray $\tau-\tau_2\sim i b_h^3/(3a^2\dot a|_{\tau_2})$ to $<2\times10^{-10}$ at $b_h\simeq0.005$), not at a regular cap.
+- *Interior branch points and required homotopy class.* In the strip $x_r<\operatorname{Re}\tau<x_a^+$ on the upper continuation sheet, there are two kinetic-dominated crunch branch points where $a\sim c_j(\tau-\tau_j)^{1/3}$ and $\phi\sim\mp\sqrt{2/3}\log(\tau-\tau_j)$ ($a\dot\phi/\dot a\to\mp\sqrt6$ to $>12$ digits, with nontrivial loop monodromy):
+$$
+ \tau_1\simeq 2.28590520 + 1.23451335\,i,\qquad \tau_2\simeq 2.85109205 + 0.30898670\,i,
+$$
+plus a further crunch branch point beyond $x_a^+$ near $\tau_3\simeq3.65632647+0.16401017\,i$. Reaching the plus asymptotic continuation of Theorem 2 from the SP therefore requires a connector in the **upper homotopy class** passing above $\tau_1$ and $\tau_2$ — in particular, above $Hy\approx1.24$ (since $\operatorname{Im}\tau_1\simeq1.23451$). Horizontal connectors at $Hy_c=1.3,2.0,6.0$ and the diagonal route $0\to x_a^++4i\to x_a^++6i$ (which crosses $x=2.286$ at $y\simeq2.85>1.24$) all agree at $x_a^++6i$ to $<3\times10^{-29}$ in $a,\phi,I$ (and $<2\times10^{-23}$ in $R$), and a DOP853 bracket directly pins the sheet jump between $Hy_c=1.234$ (lower sheet, agreeing to $4.2\times10^{-12}$) and $Hy_c=1.235$ (upper sheet, agreeing to $8.2\times10^{-13}$). The upper box $[x_r,x_a^+]\times[1.25,6]$ has closed-loop residual $<1.5\times10^{-29}$ in mpmath and no interior singularities on an $18\times32$ DOP853 grid ($\min|a|\simeq0.672$).
+- *Other homotopy classes.* Going from the SP along the real axis $0\to x_a^+$ and then vertically up (or using horizontal connectors at $0\le Hy_c\le1.20$, passing below $\tau_1$) gives a **different continuation** at $x_a^++6i$: $a\simeq-69.5700+59.1912i$ ($|a|\simeq91.3432$, $\arg a\simeq+0.7756\pi$) and $\phi\simeq0.05315-0.34392i$. Continuing upward to $y=12$ on this lower sheet gives $\arg a\simeq+0.7743\pi\ne\pm\pi/2$, so $x=x_a^+$ is not even asymptotically negative-signature $S^3$ there. Passing above $\tau_1$ and below $\tau_2$ yields a third distinct continuation at $x_a^++6i$ ($a\simeq1.1094+1.1924i$, $\phi\simeq1.6396+6.0933i$).
+
+Accordingly, for this shot $x_a^+$ is an **asymptotic ray of the upper analytic continuation**, not an established second regular EAdS leg.
 
 **Stable evaluation.** At $Y=24$, $\lvert I_a\rvert$ is about $8.48\times10^{31}$. Direct double-precision subtraction would lose the entire finite part. `two_leg_check.py` starts with a 48-digit Taylor integration from the SP through the real endpoint and then across to each ray at $Y=6$. Beyond there it integrates a regular system on each ray and on the reference line. The initial actions are evaluated separately with no common limit imposed.
 
@@ -372,7 +391,7 @@ The table compares Taylor runs to the order-40 reference at the minus-ray cut $y
 | 32 | $10^{-36}$ | $6.09\times10^{-41}$ | $1.48\times10^{-36}$ | $1.58\times10^{-39}$ | $4.20\times10^{-31}$ | $1.62\times10^{-41}$ |
 | 40 | $10^{-44}$ | reference | reference | reference | reference | $2.42\times10^{-49}$ |
 
-The path via the minus cut at height 4 and the direct diagonal give relative differences in $I_{\rm total}$ of $3.16\times10^{-30}$ and $3.09\times10^{-30}$ from the contour via $x_r$ on the real axis. At the plus cut at height 6, two routes from the SP (via the plus cut at 4 or via $x_r+6i$) give relative differences $2.72\times10^{-29}$ in $a$ and $2.21\times10^{-28}$ in $I_a$, and absolute difference $4.38\times10^{-20}$ in $R$. These checks test the selected paths. They do not map all interior singularities or decide whether the integration cycle admits both orientations.
+The path via the minus cut at height 4 and the direct diagonal give relative differences in $I_{\rm total}$ of $3.16\times10^{-30}$ and $3.09\times10^{-30}$ from the contour via $x_r$ on the real axis. At the plus cut at height 6, the two routes tested in `complex_ode_study.py` (the diagonal $0\to x_a^++4i\to x_a^++6i$ and the contour via $x_r+6i$) give relative differences $2.72\times10^{-29}$ in $a$ and $2.21\times10^{-28}$ in $I_a$, and absolute difference $4.38\times10^{-20}$ in $R$. Both routes lie in the upper homotopy class passing above the interior branch points $\tau_1,\tau_2$ identified in §3.2, whereas going from the SP along the real axis to $x_a^+$ and then up passes below them and yields a different continuation. These checks do not decide whether the gravitational integration cycle admits both orientations.
 
 **Varying the final height separately.** To check the finite-endpoint reality condition of Theorem 3, `patch_checks.py` repeats the shooting at $|\phi_0|=0.8$ for $y_f=6,8,10,12,14$. The resulting $\operatorname{Im}\alpha_r$ are $1.140569,0.560455,0.280918,0.142416,0.072640$. Each agrees with $-e^{-y_f/3}\operatorname{Im}\beta_r$ within $1.2\times10^{-6}$. These are **different saddles**. The convergence test in §3.2 keeps $y_f=6$ fixed.
 
@@ -393,7 +412,7 @@ $$
  \varphi_B=\frac{4\sqrt{6c}}{1+c},\qquad
  I_{\rm SUSY}^{\rm reg}(c)=4\pi^2\frac{1-c}{1+c}.
 $$
-At $c=1/4,4$ these yield $\varphi_B=3.91918$ and actions $+23.68705,-23.68705$. At equal radial coordinate $\rho_h=4$, $\operatorname{Im}(2a_E\varphi)$ is 3.83288 and 4.00514, respectively, with the normalization of this example. Equality of a leading profile does not imply a pair of identical real finite endpoints. This branch comparison provides no action difference between the UV legs of Theorem 2.
+At $c=1/4,4$ these yield $\varphi_B=3.91918$ and actions $+23.68705,-23.68705$. At equal radial coordinate $\rho_h=4$, $\operatorname{Im}(2a_E\varphi)$ is 3.83288 and 4.00514, respectively, with the normalization of this example. Equality of a leading profile does not imply a pair of identical real finite endpoints. This branch comparison provides no action difference between the two asymptotic rays of Theorem 2.
 
 For clarity about the continuation in `exact_models.py`, set $v=e^{-\rho}$ and $D_c(v)=(1+v)^2+c(1-v)^2$. We take
 $$

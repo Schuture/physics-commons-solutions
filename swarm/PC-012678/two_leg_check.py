@@ -1,9 +1,12 @@
-"""Fixed-saddle comparison of the two Model 3a rays.
+"""Fixed-saddle comparison of the Model 3a minus EAdS leg and plus asymptotic ray.
 
-Run with Python 3, mpmath, NumPy and SciPy. The large terms in I_a+I_ct
-are combined at high precision at Y=6. A regular system in t=exp(-Y/3)
-then evolves the *sum* all the way to t=0. Independent checks use the
-original, unscaled Taylor equations and a second step size. H=1.
+Run with Python 3, mpmath, NumPy and SciPy. Both rays are reached from the
+South Pole via the reference endpoint x_r + 6i (so the plus ray x_r + pi/2
+lies in the upper homotopy class passing above the interior branch points
+near 2.29 + 1.23i and 2.85 + 0.31i; see plus_ray_homotopy.py). The large
+terms in I_a+I_ct are combined at high precision at Y=6. A regular system in
+t=exp(-Y/3) then evolves the *sum* all the way to t=0. Independent checks use
+the original, unscaled Taylor equations and a second step size. H=1.
 
 The x_r used here is the original real endpoint coordinate at y_f=6.
 The terminal complex sources are defined using abs(a), not a complex
@@ -246,7 +249,7 @@ def main():
     assert all(rows[i]["abs_gap"] > rows[i+1]["abs_gap"] for i in range(len(rows)-1))
     assert abs(source(rays[1]["UV"], 1) - source(rays[-1]["UV"], -1)) > 1
     out = {
-        "description": "Complex numbers use [real, imaginary]. R=I_a+I_ct. Gap=plus-minus. Y=H*y_h.",
+        "description": "Complex numbers use [real, imaginary]. R=I_a+I_ct. Gap=plus-minus. Y=H*y_h. Plus ray is in the upper homotopy class via x_r+6i (above interior branch points near 2.29+1.23i and 2.85+0.31i).",
         "shot": shot,
         "method": "mpmath dps=48, p=28 at Y=6. Compact DOP853 to z=0, 16 and 32 minimum steps. Raw p=36 check through Y=24.",
         "cut_at_b_h_equal_b": matched,

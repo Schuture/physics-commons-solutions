@@ -93,6 +93,46 @@ def check_resonance():
     assert abs(slope-mp.mpf(data["Im_Ia_log_slope_meas_19_20"])) < mp.mpf("1e-15")
 
 
+def check_plus_ray_homotopy():
+    data = read("data_plus_ray_homotopy.json")
+    legs = read("data_two_legs.json")
+    res = read("result.json")["controlled_example"]["plus_ray_homotopy"]
+    bp = data["branch_points_upper_sheet"]
+    for key, rkey in (("tau_1", "branch_point_tau_1"), ("tau_2", "branch_point_tau_2")):
+        t = complex(*bp[key]["tau_float"])
+        tr = complex(*res[rkey])
+        assert abs(t - tr) < 1e-7
+    y0 = next(r for r in data["straight_plus_ray_downward"]["rows"] if r["y"] == 0.0)
+    assert abs(y0["abs_a"] - res["abs_a_at_x_a_plus_y_0"]) < 1e-7
+    assert data["straight_plus_ray_downward"]["dop853_vs_mpmath_rel_diff_at_y0"] < 1e-11
+    hc = data["homotopy_classes_at_xap_plus_6i"]
+    up = hc["upper_above_tau1_and_tau2"]
+    lo = hc["lower_along_real_axis_below_tau1"]
+    mi = hc["middle_above_tau1_below_tau2"]
+    assert abs(complex(*up["R"]) - complex(*legs["rows"][0]["R_plus"])) < 1e-9
+    assert abs(complex(*lo["a"]) - complex(*res["real_axis_lower_continuation_a_at_y_6"])) < 1e-7
+    assert abs(complex(*lo["a"]) - complex(*up["a"])) > 100
+    assert abs(complex(*mi["a"]) - complex(*up["a"])) > 100
+    for chk in up["path_agreement_vs_yc6"].values():
+        assert max(chk["rel_diff_a"], chk["rel_diff_phi"], chk["rel_diff_I"]) < 1e-25
+    for chk in lo["path_agreement_vs_real_axis"].values():
+        assert max(chk["rel_diff_a"], chk["rel_diff_phi"], chk["rel_diff_I"]) < 1e-25
+    assert max(data["upper_box_1p25_to_6_mpmath_loop"].values()) < 1e-26
+    mc = data["gamma_minus_to_sp"]["minus_down_vs_sp_closure"]
+    assert mc["rel_diff_a"] < 1e-26 and mc["rel_diff_phi"] < 1e-25
+    assert mc["rel_diff_I_vs_I_at_y6"] < 1e-28 and mc["abs_diff_I"] < 1e-20
+    assert data["gamma_plus_to_tau2"]["endpoint_dist_to_tau2"] < 1e-6
+    gp_mp = data["gamma_plus_to_tau2"]["mpmath_checks_near_tau2"]
+    assert all(c["abs_tau_mp_minus_dop"] < 1e-10 for c in gp_mp)
+    assert abs(complex(*gp_mp[-1]["s_over_analytic_cube_root_ray"]) - 1.0) < 1e-8
+    brk = {r["y_c"]: r for r in data["connector_height_bracket_dop853"]}
+    assert brk[1.234]["rel_diff_vs_lower_a"] < 1e-10 and brk[1.234]["rel_diff_vs_upper_a"] > 1.0
+    assert brk[1.235]["rel_diff_vs_upper_a"] < 1e-10 and brk[1.235]["rel_diff_vs_lower_a"] > 1.0
+    print("Plus-ray homotopy verified: tau_1 =", bp["tau_1"]["tau_float"],
+          "tau_2 =", bp["tau_2"]["tau_float"], "|a(x_a^+ + 0i)| =", y0["abs_a"])
+
+
 if __name__ == "__main__":
     check_rays()
+    check_plus_ray_homotopy()
     check_resonance()

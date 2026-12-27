@@ -329,12 +329,17 @@ def run_model_3a():
         },
     }
 
-    # Compare two paths to the same point on x_a^+. This tests numerical agreement.
+    # Compare two paths in the upper homotopy class to x_a^+ + 6i. Both
+    # pass above the interior branch points near 2.29+1.23i and 2.85+0.31i
+    # (the diagonal to x_a^+ + 4i crosses x=2.29 at y~2.85). See
+    # plus_ray_homotopy.py for the lower real-axis homotopy class and branch points.
     xa_plus = xr + mp.pi / 2
     st_p_via_dS = cm.integrate_quad_from_sp(phi0, V0, m2, [xr + 6j, xa_plus + 6j],
                                             order=24, tol_exp=-28, max_step=mp.mpf('0.8'))[-1]
     opp_leg = {
-        "y_h": 6, "cutoff_note": "Regulated action at y_h=6 only. Both UV limits are in data_two_legs.json.",
+        "y_h": 6,
+        "cutoff_note": "Regulated action at y_h=6 only. Both UV limits are in data_two_legs.json.",
+        "homotopy_note": "Both routes (via x_r+6i and diagonal 0->x_a^+ + 4i->x_a^+ + 6i) lie in the upper homotopy class passing above the interior branch points near 2.29+1.23i and 2.85+0.31i; see data_plus_ray_homotopy.json.",
         "a_at_xa_plus_y6": mp.nstr(st_p_via_dS[1], 14),
         "chi_at_xa_plus_y6": mp.nstr(st_p_via_dS[3], 14),
         "tilde_chi_h_plus": mp.nstr(abs(st_p_via_dS[1])**lam_m * st_p_via_dS[3], 14),
@@ -342,16 +347,16 @@ def run_model_3a():
         "I_reg_plus": mp.nstr(st_p_via_dS[5] + extract_ct_quad(st_p_via_dS[1], st_p_via_dS[3], lam_m), 14),
     }
     try:
-        st_p_via_SP = cm.integrate_quad_from_sp(phi0, V0, m2, [xa_plus + 4j, xa_plus + 6j],
-                                                order=24, tol_exp=-26, max_step=mp.mpf('0.6'))[-1]
-        opp_leg["reached_directly_from_SP"] = True
-        reg1 = st_p_via_SP[5] + extract_ct_quad(st_p_via_SP[1], st_p_via_SP[3], lam_m)
+        st_p_via_diag = cm.integrate_quad_from_sp(phi0, V0, m2, [xa_plus + 4j, xa_plus + 6j],
+                                                  order=24, tol_exp=-26, max_step=mp.mpf('0.6'))[-1]
+        opp_leg["upper_homotopy_diagonal_agreed"] = True
+        reg1 = st_p_via_diag[5] + extract_ct_quad(st_p_via_diag[1], st_p_via_diag[3], lam_m)
         reg2 = st_p_via_dS[5] + extract_ct_quad(st_p_via_dS[1], st_p_via_dS[3], lam_m)
         opp_leg["diff_R_abs"] = mp.nstr(abs(reg1 - reg2), 8)
-        opp_leg["diff_SP_vs_dS_a_rel"] = mp.nstr(abs(st_p_via_SP[1] - st_p_via_dS[1]) / abs(st_p_via_dS[1]), 8)
-        opp_leg["diff_SP_vs_dS_I_rel"] = mp.nstr(abs(st_p_via_SP[5] - st_p_via_dS[5]) / abs(st_p_via_dS[5]), 8)
+        opp_leg["diff_diag_vs_dS_a_rel"] = mp.nstr(abs(st_p_via_diag[1] - st_p_via_dS[1]) / abs(st_p_via_dS[1]), 8)
+        opp_leg["diff_diag_vs_dS_I_rel"] = mp.nstr(abs(st_p_via_diag[5] - st_p_via_dS[5]) / abs(st_p_via_dS[5]), 8)
     except Exception as e:
-        opp_leg["reached_directly_from_SP"] = False
+        opp_leg["upper_homotopy_diagonal_agreed"] = False
         opp_leg["error"] = str(e)[:120]
 
     # Angle-shift test S5: fixed dx = 0.1 vs decaying dx = 0.5*exp(-yh)

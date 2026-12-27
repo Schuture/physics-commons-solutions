@@ -2,10 +2,10 @@
   "verdict": "result",
   "status": "partial result",
   "problem": "PC-012678",
-  "claim": "In tree-level four-dimensional, homogeneous, isotropic Einstein–scalar gravity with a round S^3, final real (b, chi) and a fixed counterterm functional alone do not select a finite EAdS cut. On a fixed regular saddle and continuation, moving the split can change (b_h, chi_h) while preserving the total on-shell action. For the two rays x_r +/- pi/(2H) of the quadratic m^2/H^2=20/9 example on the same sheet, the regulated leg actions differ at finite cutoff by a term decaying as exp(-H y_h/3) and have one common limit. The leading metrics agree. Only the rescaled scalar sources remain distinct. For the minus ray on a fixed branch with a uniform non-resonant expansion, 0<m^2/H^2<9/4, the limiting source is exp(-i pi lambda_-/2) times the dS coefficient, including for offsets tending to zero. A finite field theory cutoff dictionary may specify a surface separately.",
+  "claim": "In tree-level four-dimensional, homogeneous, isotropic Einstein–scalar gravity with a round S^3, final real (b, chi) and a fixed counterterm functional alone do not select a finite EAdS cut. On a fixed regular saddle and continuation, moving the split can change (b_h, chi_h) while preserving the total on-shell action. For the quadratic m^2/H^2=20/9 example (|phi_0|=0.8, H y_f=6), the minus ray x_r - pi/(2H) connects smoothly via Gamma_- to the regular South Pole, whereas the plus ray x_r + pi/(2H) is not shown to be a regular Euclidean AdS filling (reaching |a| ~ 1.25 at y=0 and ending at a crunch branch point near 2.85+0.31i along Gamma_+); it is an asymptotic ray of the continuation reached in the upper homotopy class passing above interior branch points near H tau ~ 2.29+1.23i and 2.85+0.31i (connector above H y ~ 1.24; going along the real axis and then up gives a different continuation). On this common upper continuation, the regulated ray actions differ at finite cutoff by a term decaying as exp(-H y_h/3) and share one common limit, the leading metrics agree, and only the rescaled scalar sources remain distinct. For the minus leg on a fixed branch with a uniform non-resonant expansion, 0<m^2/H^2<9/4, the limiting source is exp(-i pi lambda_-/2) times the dS coefficient, including for offsets tending to zero. A finite field theory cutoff dictionary may specify a surface separately.",
   "controlled_example": {
     "model": "V=3+(10/9)phi^2, H=1, 8 pi G=1, |phi0|=0.8, y_f=6",
-    "convention": "R = I_a + I_ct with the analytic counterterm in solution.md §1. Pairs give [real, imaginary].",
+    "convention": "R = I_a + I_ct with the analytic counterterm in solution.md §1. Pairs give [real, imaginary]. Plus ray is reached in the upper homotopy class via x_r + 6i (above interior branch points tau_1, tau_2).",
     "at_y_h_6": {
       "R_minus": [
         -8.99575462,
@@ -30,17 +30,34 @@
       -2.42173317,
       3.32048548
     ],
+    "plus_ray_homotopy": {
+      "branch_point_tau_1": [
+        2.2859052,
+        1.23451335
+      ],
+      "branch_point_tau_2": [
+        2.85109205,
+        0.3089867
+      ],
+      "abs_a_at_x_a_plus_y_0": 1.24930304,
+      "real_axis_lower_continuation_a_at_y_6": [
+        -69.5699735,
+        59.19123722
+      ],
+      "data": "data_plus_ray_homotopy.json"
+    },
     "data": "data_two_legs.json"
   },
-  "still_open": "Explicit matching of a fixed finite QFT regulator to a bulk surface and field variables, selection and multiplicity of contributing saddles, inhomogeneous or anisotropic geometries, and loop corrections.",
-  "closest_prior_result": "Hertog and Hartle (arXiv:1111.6090, §V.3, PDF §V.C, Eq. (5.14) and discussion) derive the limiting minus-leg scalar phase exp(-i pi lambda_-/2) and its independence from interior dynamics and regularity. They restrict their asymptotic analysis to 2<m^2/H^2<9/4 and remark on similarity for smaller positive masses. Our horizontal integrand constant alpha_r^2 c_r/8 at 5/4 qualifies that remark. The double-root calculation at 9/4, with constant -alpha_r^2 c_r^3/4 in log-mode notation, lies outside their range. Lehners (arXiv:2303.08802, §5.2) poses the contour-splitting question. Hertog, Pauwels and Venken (arXiv:2411.18396) match a restricted ABJM source family. Their reciprocal solutions have opposite actions and are distinct from the two rays on one saddle here.",
+  "still_open": "Explicit matching of a fixed finite QFT regulator to a bulk surface and field variables, selection and multiplicity of contributing saddles and contours, inhomogeneous or anisotropic geometries, and loop corrections.",
+  "closest_prior_result": "Hertog and Hartle (arXiv:1111.6090, §V.3, PDF §V.C, Eq. (5.14) and discussion) derive the limiting minus-leg scalar phase exp(-i pi lambda_-/2) and its independence from interior dynamics and regularity. They restrict their asymptotic analysis to 2<m^2/H^2<9/4 and remark on similarity for smaller positive masses. Our horizontal integrand constant alpha_r^2 c_r/8 at 5/4 qualifies that remark. The double-root calculation at 9/4, with constant -alpha_r^2 c_r^3/4 in log-mode notation, lies outside their range. Lehners (arXiv:2303.08802, §5.2) poses the contour-splitting question. Hertog, Pauwels and Venken (arXiv:2411.18396) match a restricted ABJM source family. Their reciprocal solutions have opposite actions and are distinct from the two rays on one continuation here.",
   "searches": [
     "https://arxiv.org/pdf/1111.6090",
     "https://arxiv.org/html/2303.08802v3#S5.SS2",
     "https://arxiv.org/pdf/2411.18396",
     "https://arxiv.org/pdf/1509.03291",
-    "https://dlmf.nist.gov/15.8.E2"
+    "https://dlmf.nist.gov/15.8.E2",
+    "https://dlmf.nist.gov/15.4.E23"
   ],
-  "verification": "Theorem 1 gives an explicit counterexample to determination of the intermediate cut from endpoint data alone. fg_symbolic_proof.py checks analytic coefficients and identities. two_leg_check.py compares direct Taylor integration and compact integration of the regulated action and follows both rays and the reference ray to the UV endpoint. The absolute gap falls from 8.61643 at H y_h=6 to 7.15288e-6 at 48. The slope over [21,24] is 0.33333337. Supporting data and commands are in README.md.",
-  "weakest_step": "The UV arguments require a common regular analytic sector with the stated asymptotics. Numerical path agreement tests chosen continuations without characterizing all singularities or selecting which saddle or leg is admitted by a dual theory. The large-height results for the fixed finite shot are analytic continuations past its endpoint. Numerical discrepancies are convergence checks, not rigorous error bounds."
+  "verification": "Theorem 1 gives an explicit counterexample to determination of the intermediate cut from endpoint data alone. fg_symbolic_proof.py checks analytic coefficients, identities, the crunch branch-point Puiseux/log leading balance, the Gamma_- South-Pole cubic shift, and the antipodal double-pole factors. two_leg_check.py compares direct Taylor integration and compact integration of the regulated action and follows both rays and the reference ray to the UV endpoint. The absolute gap falls from 8.61643 at H y_h=6 to 7.15288e-6 at 48, with slope 0.33333337 over [21,24]. plus_ray_homotopy.py verifies the interior crunch branch points tau_1 ~ 2.2859+1.2345i and tau_2 ~ 2.8511+0.3090i, downward continuation of x_a^+ to |a| ~ 1.2493 at y=0, termination of Gamma_+ at tau_2 (with 42-digit mpmath polish matching the local cube-root ray) vs Gamma_- at the regular SP, sharp connector bracketing between H y_c = 1.234 and 1.235, and distinct upper, middle, and real-axis lower homotopy classes. Supporting data and commands are in README.md.",
+  "weakest_step": "The UV arguments require a common regular asymptotic sector with the stated asymptotics. For the Model 3a shot, the plus ray x_r + pi/(2H) is only an asymptotic ray of the upper continuation (connector passing above H y ~ 1.24) and is not shown to be an admissible regular EAdS filling. The large-height results for the fixed finite shot are analytic continuations past its endpoint. Numerical discrepancies are convergence checks, not rigorous error bounds."
 }

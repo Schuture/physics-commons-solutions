@@ -1,5 +1,5 @@
 {
-  "description": "Complex numbers use [real, imaginary]. R=I_a+I_ct. Gap=plus-minus. Y=H*y_h.",
+  "description": "Complex numbers use [real, imaginary]. R=I_a+I_ct. Gap=plus-minus. Y=H*y_h. Plus ray is in the upper homotopy class via x_r+6i (above interior branch points near 2.29+1.23i and 2.85+0.31i).",
   "shot": {
     "mass_squared_over_H2": "20/9",
     "H": 1,

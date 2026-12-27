@@ -153,6 +153,10 @@ def finite_cut_checks():
                        - 4*sp.pi**2*(-1 + sp.I*sp.sinh(Z)**3)) == 0
     ratio = p.subs(tau, sp.I*Y) / p.subs(tau, sp.pi/2 + sp.I*Z)
     assert sp.simplify(ratio - (1 - sp.I*sp.sinh(Z))/(1 + sp.cosh(Y))) == 0
+    # Regularity at tau=0 forces a double pole at the antipodal pole tau=pi for A != 0.
+    eps = sp.Symbol("eps")
+    antipodal = sp.series(p.subs(tau, sp.pi + eps), eps, 0, 1).removeO()
+    assert sp.simplify(antipodal - (4*A/eps**2 + A/3)) == 0
     delta = 4*sp.pi**2*((1+b**2)**sp.Rational(3, 2)-b**3-3*b/2)
     expansion = sp.series(delta, b, sp.oo, 5).removeO()
     assert sp.simplify(expansion - sp.pi**2*(3/(2*b)-1/(4*b**3))) == 0
@@ -211,8 +215,44 @@ def two_ray_checks():
     print("  Regular derivative identity verified.")
 
 
+def interior_and_crunch_checks():
+    """Verify local crunch branch-point balance, Gamma_- SP cubic shift, and antipodal pole factor."""
+    s, c0, sigma, bh, y, Vr, Vi, k = sp.symbols("s c0 sigma bh y Vr Vi k", nonzero=True)
+    # 1. Kinetic-dominated crunch leading balance: a = c0 * s^(1/3), phi' = sigma*sqrt(2/3)/s
+    a = c0 * s**sp.Rational(1, 3)
+    da = sp.diff(a, s)
+    dda = sp.diff(da, s)
+    dp = sigma * sp.sqrt(sp.Rational(2, 3)) / s
+    ddp = sp.diff(dp, s)
+    # Leading singular orders in Hamiltonian constraint, acceleration, and scalar equations
+    assert sp.simplify((da**2 - a**2 * dp**2 / 6).subs(sigma**2, 1)) == 0
+    assert sp.simplify((dda + a * dp**2 / 3).subs(sigma**2, 1)) == 0
+    assert sp.simplify(ddp + 3 * (da / a) * dp) == 0
+    assert sp.simplify(3 * a**2 * da - c0**3) == 0
+    assert sp.simplify(a * dp / da - sigma * sp.sqrt(6)) == 0
+    assert sp.simplify(s * dp - sigma * sp.sqrt(sp.Rational(2, 3))) == 0
+    # Incoming Gamma_+ ray: a = -i*bh => a^3 = i*bh^3 = c0^3 * s
+    assert sp.simplify((-sp.I * bh)**3 - sp.I * bh**3) == 0
+
+    # 2. Small-y SP expansion of Gamma_- = {Re(a(x + i*y)) = 0}: x = k*y^3 + O(y^5)
+    Vr_r, Vi_r, k_r, y_r = sp.symbols("Vr_r Vi_r k_r y_r", real=True)
+    tau_sp = k_r * y_r**3 + sp.I * y_r
+    a_sp = sp.expand(tau_sp - (Vr_r + sp.I * Vi_r) * tau_sp**3 / 18)
+    re_a_y3 = sp.Poly(sp.re(a_sp), y_r).nth(3)
+    assert sp.simplify(re_a_y3 - (k_r - Vi_r / 18)) == 0
+
+    # 3. Antipodal pole coefficient 1 / (Gamma(lam)*Gamma(3-lam)) via DLMF 15.4.23
+    assert sp.simplify(1 / (sp.gamma(sp.Integer(1)) * sp.gamma(sp.Integer(2))) - 1) == 0
+    assert sp.simplify(1 / (sp.gamma(sp.Rational(4, 3)) * sp.gamma(sp.Rational(5, 3)))
+                       - 9 * sp.sqrt(3) / (4 * sp.pi)) == 0
+    assert sp.simplify(1 / (sp.gamma(sp.Rational(3, 2)) * sp.gamma(sp.Rational(3, 2)))
+                       - 4 / sp.pi) == 0
+    print("Interior & crunch checks: Puiseux/log balance, Gamma_- SP cubic, and antipodal pole factors verified.")
+
+
 def main():
     finite_cut_checks()
+    interior_and_crunch_checks()
     two_ray_checks()
     solve_fg_with_logs("m2=2 (even, quadratic)", sp.Integer(2), 1)
     solve_fg_with_logs("m2=2 (even, g4=4/9)", sp.Integer(2), 1, g4=sp.Rational(4, 9))

@@ -182,15 +182,16 @@
     "opposite_leg_xa_plus": {
       "y_h": 6,
       "cutoff_note": "Regulated action at y_h=6 only. Both UV limits are in data_two_legs.json.",
+      "homotopy_note": "Both routes (via x_r+6i and diagonal 0->x_a^+ + 4i->x_a^+ + 6i) lie in the upper homotopy class passing above the interior branch points near 2.29+1.23i and 2.85+0.31i; see data_plus_ray_homotopy.json.",
       "a_at_xa_plus_y6": "(0.00023040716690528 - 196.47802512724j)",
       "chi_at_xa_plus_y6": "(-0.0015432002046177 + 0.0030157393968528j)",
       "tilde_chi_h_plus": "(-1.7626831427349 + 3.4446554515788j)",
       "tilde_alpha_h_plus_estimate": "(-2.4217331678097 + 3.3204854786015j)",
       "I_reg_plus": "(-10.411902476138 - 41.203790695792j)",
-      "reached_directly_from_SP": true,
+      "upper_homotopy_diagonal_agreed": true,
       "diff_R_abs": "4.3832463e-20",
-      "diff_SP_vs_dS_a_rel": "2.7187661e-29",
-      "diff_SP_vs_dS_I_rel": "2.205219e-28"
+      "diff_diag_vs_dS_a_rel": "2.7187661e-29",
+      "diff_diag_vs_dS_I_rel": "2.205219e-28"
     },
     "angle_splits": [
       {
