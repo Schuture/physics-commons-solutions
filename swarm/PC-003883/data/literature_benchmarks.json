@@ -102,18 +102,31 @@
     "notes": "Cited only as search-summary context (~0.3 C RCP8.5 2100 cooling); PDF not opened."
   },
   "muntjewerf_2020_james": {
-    "citation": "Muntjewerf, L. et al. (2020), JAMES 12, e2019MS002031",
-    "url": "https://doi.org/10.1029/2019MS002031",
-    "access_status": "abstract_only_openalex",
+    "citation": "Muntjewerf, L., Sellevold, R., Vizcaino, M., Ernani da Silva, C., Petrini, M., Thayer-Calder, K., Bradley, S. L., Lenaerts, J. T. M., Hu, A., & Lipscomb, W. H. (2020), JAMES 12, e2019MS002031",
+    "url": "https://repository.arizona.edu/bitstreams/0e372d41-2bd8-4159-983f-35eb1fc9b70d/download",
+    "doi": "https://doi.org/10.1029/2019MS002031",
+    "access_status": "opened_full_pdf",
     "cesm2_1pct_slr_y150_mm": 107,
     "cesm2_1pct_slr_y350_mm": 1140,
     "cesm2_1pct_dT_y131_150_K": 5.2,
-    "cesm2_1pct_dT_y331_350_K": 8.5
+    "cesm2_1pct_dT_y331_350_K": 8.5,
+    "table1_pi_smb_Gt_yr": 585,
+    "table1_pi_id_Gt_yr": 574,
+    "table1_y131_150_id_Gt_yr": 378,
+    "notes": "Continuous 350-yr CESM2.1-CISM2.1 1pctCO2to4x run (ESGF yrs 1-160 published as 1pctCO2to4x-withism and yrs 141-350 as 1pctCO2-4xext); dynamic ice discharge declines from 574 to 378 Gt/yr by yrs 131-150; Sec. 3.2.2 notes absence of paired fixed-ice AMOC comparison."
   },
   "muntjewerf_2020_grl": {
-    "citation": "Muntjewerf, L. et al. (2020), GRL 47, e2019GL086836",
-    "url": "https://doi.org/10.1029/2019GL086836",
-    "access_status": "abstract_only_openalex",
-    "cesm2_ssp585_slr_2100_mm": 109
+    "citation": "Muntjewerf, L., Petrini, M., Vizcaino, M., Ernani da Silva, C., Sellevold, R., Scherrenberg, M. D. W., Thayer-Calder, K., Bradley, S. L., Lenaerts, J. T. M., Lipscomb, W. H., & Lofverstrom, M. (2020), GRL 47, e2019GL086836",
+    "url": "https://repository.tudelft.nl/file/File_5be43967-0f1d-41fb-b6cd-ee7021dba425",
+    "doi": "https://doi.org/10.1029/2019GL086836",
+    "access_status": "opened_full_pdf",
+    "cesm2_ssp585_slr_2100_mm": 109,
+    "notes": "Compares CESM2.1-CISM2.1 SSP5-8.5 to non-evolving CESM2.1: finds no discernible difference in 21st-century NAMOC weakening between runs with and without dynamical GrIS."
+  },
+  "smith_2021": {
+    "citation": "Smith, R. S., Mathiot, P., Siahaan, A., Lee, V., Cornford, S. L., Gregory, J. M., Payne, A. J., Jenkins, A., Holland, P. R., Ridley, J. K., & Jones, C. G. (2021), JAMES 13, e2021MS002520",
+    "url": "https://nora.nerc.ac.uk/id/eprint/531154/1/2021MS002520.pdf",
+    "access_status": "opened_full_pdf",
+    "notes": "Section 2.1.2 & 2.2 document that ESGF ISMIP6 UKESM1-ice-LL (UKESM1.ice) has interactive GrIS only (no dynamic AIS, no Antarctic ocean cavities, constant-magnitude NH calving flux balancing 1970s SMB), uses JULES-ISMIP6-1.0 (elevated e-ice/e-rock tiles, 10-layer snowpack, snow-density albedo >550 kg/m^3 over both GrIS and AIS) rather than HadGEM3-GC3.1's 3-layer snow/grain-size albedo, and initializes/forces baseline runs from 1970 conditions."
   }
 }

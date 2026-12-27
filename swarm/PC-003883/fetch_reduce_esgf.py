@@ -304,9 +304,52 @@ def build_specs(batch):
         for v in ["tas", "rtmt", "rlut", "rsdt", "rsut", "rlutcs", "rsutcs", "rsds", "rsus", "rsdscs", "rsuscs", "clt"]:
             specs.append(("UKESM1ice_ssp585_withism", "ISMIP6", "NERC", "UKESM1-ice-LL", "ssp585-withism", "r1i1p1f2", "Amon", v, "v20220316", c_us, cw_us))
             specs.append(("UKESM10_ssp585_r1", "ScenarioMIP", "MOHC", "UKESM1-0-LL", "ssp585", "r1i1p1f2", "Amon", v, "v20190507", ["201501-204912", "205001-210012"], cw_us))
+    if batch == "extra":
+        # 1. CESM2 CMIP piControl (300 yr around branch yr 500 = 182500/365)
+        c_cp = ["040001-049912", "050001-059912", "060001-069912"]
+        for v in ["tas", "rtmt", "rlut", "rsdt", "rsut", "rlutcs", "rsutcs"]:
+            specs.append(("CESM2_piControl_fix", "CMIP", "NCAR", "CESM2", "piControl", "r1i1p1f1", "Amon", v, "v20190320", c_cp, None))
+        # 2. CESM2 1pctCO2-4xext full sftgif (141-350)
+        c_ext_s = ["014101-019012", "019101-024012", "024101-029012", "029101-034012", "034101-035012"]
+        specs.append(("CESM2_1pct_4xext_full", "ISMIP6", "NCAR", "CESM2", "1pctCO2-4xext", "r1i1p1f1", "LImon", "sftgif", "v20191120", c_ext_s, [("y0331_0350", 331, 350)]))
+        # 3. CESM2 ssp585 fixed-ice r4/r10/r11 (v20200528, 2015-2100) for paired comparison
+        c_sfix = ["201501-206412", "206501-210012"]
+        cw_sfix = [("y2015_2034", 2015, 2034), ("y2080_2099", 2080, 2099)]
+        for v in ["tas", "rtmt", "rlut", "rsdt", "rsut", "rsutcs", "rsds", "rsus", "rsdscs", "rsuscs", "clt"]:
+            specs.append(("CESM2_ssp585_fix_r4", "ScenarioMIP", "NCAR", "CESM2", "ssp585", "r4i1p1f1", "Amon", v, "v20200528", c_sfix, cw_sfix))
+        for mem, short in [("r10i1p1f1", "r10"), ("r11i1p1f1", "r11")]:
+            for v in ["tas", "rtmt", "rlut", "rsdt", "rsut"]:
+                specs.append((f"CESM2_ssp585_fix_{short}", "ScenarioMIP", "NCAR", "CESM2", "ssp585", mem, "Amon", v, "v20200528", c_sfix, None))
+        # 4. HadGEM3-GC31-LL 1pctCO2 r1 APRP vars & r2-r4 ensemble members (for UKESM1-ice confounding audit)
+        c_h = ["185001-194912", "195001-199912"]
+        cw_h = [("y1850_1869", 1850, 1869), ("y1910_1929", 1910, 1929), ("y1960_1979", 1960, 1979)]
+        for v in ["rsutcs", "rsds", "rsus", "rsdscs", "rsuscs", "clt", "rlutcs"]:
+            specs.append(("HadGEM3_1pct_r1", "CMIP", "MOHC", "HadGEM3-GC31-LL", "1pctCO2", "r1i1p1f3", "Amon", v, "v20190620", c_h, cw_h if v != "rlutcs" else None))
+        for mem, short, ver in [("r2i1p1f3", "r2", "v20190724"), ("r3i1p1f3", "r3", "v20190821"), ("r4i1p1f3", "r4", "v20190821")]:
+            for v in ["tas", "rtmt"]:
+                specs.append((f"HadGEM3_1pct_{short}", "CMIP", "MOHC", "HadGEM3-GC31-LL", "1pctCO2", mem, "Amon", v, ver, c_h, None))
+        # 5. UKESM1-ice-LL ssp585-withism (2015-2099)
+        c_us = ["201501-204912", "205001-209912"]
+        cw_us = [("y2015_2034", 2015, 2034), ("y2080_2099", 2080, 2099)]
+        for v in ["tas", "rtmt", "rlut", "rsdt", "rsut", "rlutcs", "rsutcs", "rsds", "rsus", "rsdscs", "rsuscs", "clt"]:
+            specs.append(("UKESM1ice_ssp585_withism", "ISMIP6", "NERC", "UKESM1-ice-LL", "ssp585-withism", "r1i1p1f2", "Amon", v, "v20220316", c_us, cw_us))
+        # 6. UKESM1-0-LL ssp585 r1i1p1f2 (2015-2100) for cross-check
+        for v in ["tas", "rtmt", "rlut", "rsdt", "rsut"]:
+            specs.append(("UKESM10_ssp585_r1", "ScenarioMIP", "MOHC", "UKESM1-0-LL", "ssp585", "r1i1p1f2", "Amon", v, "v20190507", ["201501-204912", "205001-210012"], None))
+        # 7. CESM2 1pctCO2 r1i1p1f1 sftgif (confirm strictly fixed 0001-0150)
+        specs.append(("CESM2_1pct_fix", "CMIP", "NCAR", "CESM2", "1pctCO2", "r1i1p1f1", "LImon", "sftgif", "v20190425", ["000101-005012", "005101-010012", "010101-015012"], None))
+        # 8. HadGEM3-GC31-LL historical r1i1p1f3 (1960-1989) for 1970-1979 aerosol/GHG fingerprint audit
+        for v in ["tas", "rtmt", "rsdt", "rsut", "rlut"]:
+            specs.append(("HadGEM3_hist_r1_1960_89", "CMIP", "MOHC", "HadGEM3-GC31-LL", "historical", "r1i1p1f3", "Amon", v, "v20190624", ["195001-201412"], None))
+        # Note: CESM2 AMOC (Omon/msftmz, basin 0 Atlantic+Arctic, z>=500 m, rho0=1026 kg/m^3; versions v20191120/v20190826/v20190320/v20210513/v20200528),
+        # ocean surface heat uptake (Omon/hfds integrated with Ofx/areacello / A_Earth; versions v20191120/v20190425/v20190320),
+        # and sftgif-weighted GrIS surface runoff/SMB (LImon/mrroIs & acabfIs, weighted by area_m2 * sftgif/100 per CMIP6
+        # cell_methods="area: time: mean where ice_sheet"; versions v20191120/v20190425/v20190320/v20210513) are bundled in data/ts/.
     return specs
 
 if __name__ == "__main__":
+    # Note: to build data/aprp_clim2d.npz directly without downloading full time series,
+    # run `python3 build_aprp_clim2d.py`.
     batches = sys.argv[1:] or ["cesm2_1pct"]
     all_specs = []
     for b in batches:
@@ -314,36 +357,3 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(max_workers=4) as pool:
         process_series_parallel(pool, all_specs)
     print(f"=== ALL DONE: {batches} ===", flush=True)
-
-def run_extra():
-    specs = []
-    # 1. CESM2 CMIP piControl (300 yr around branch yr 500 = 182500/365)
-    c_cp = ["040001-049912", "050001-059912", "060001-069912"]
-    for v in ["tas", "rtmt", "rlut", "rsdt", "rsut"]:
-        specs.append(("CESM2_piControl_fix", "CMIP", "NCAR", "CESM2", "piControl", "r1i1p1f1", "Amon", v, "v20190320", c_cp, None))
-    # 2. CESM2 1pctCO2-4xext full sftgif (141-350)
-    c_ext_s = ["014101-019012", "019101-024012", "024101-029012", "029101-034012", "034101-035012"]
-    specs.append(("CESM2_1pct_4xext_full", "ISMIP6", "NCAR", "CESM2", "1pctCO2-4xext", "r1i1p1f1", "LImon", "sftgif", "v20191120", c_ext_s, [("y0331_0350", 331, 350)]))
-    # 3. CESM2 ssp585 fixed-ice r4i1p1f1 (2015-2100) for 2015-2099 paired comparison!
-    c_sfix = ["201501-206412", "206501-210012"]
-    cw_sfix = [("y2015_2034", 2015, 2034), ("y2080_2099", 2080, 2099)]
-    for v in ["tas", "rtmt", "rlut", "rsdt", "rsut", "rsutcs", "rsds", "rsus", "rsdscs", "rsuscs", "clt"]:
-        specs.append(("CESM2_ssp585_fix_r4", "ScenarioMIP", "NCAR", "CESM2", "ssp585", "r4i1p1f1", "Amon", v, "v20200528", c_sfix, cw_sfix))
-    # 4. HadGEM3-GC31-LL 1pctCO2 APRP vars (exact physical twin of UKESM1-ice-LL!)
-    c_h = ["185001-194912", "195001-199912"]
-    cw_h = [("y1850_1869", 1850, 1869), ("y1910_1929", 1910, 1929), ("y1960_1979", 1960, 1979)]
-    for v in ["rsutcs", "rsds", "rsus", "rsdscs", "rsuscs", "clt", "rlutcs"]:
-        specs.append(("HadGEM3_1pct_r1", "CMIP", "MOHC", "HadGEM3-GC31-LL", "1pctCO2", "r1i1p1f3", "Amon", v, "v20190620", c_h, cw_h if v != "rlutcs" else None))
-    # 5. UKESM1-ice-LL ssp585-withism (2015-2099)
-    c_us = ["201501-204912", "205001-209912"]
-    cw_us = [("y2015_2034", 2015, 2034), ("y2080_2099", 2080, 2099)]
-    for v in ["tas", "rtmt", "rlut", "rsdt", "rsut", "rlutcs", "rsutcs", "rsds", "rsus", "rsdscs", "rsuscs", "clt"]:
-        specs.append(("UKESM1ice_ssp585_withism", "ISMIP6", "NERC", "UKESM1-ice-LL", "ssp585-withism", "r1i1p1f2", "Amon", v, "v20220316", c_us, cw_us))
-    # 6. UKESM1-0-LL ssp585 r1i1p1f2 (2015-2100) for cross-check
-    for v in ["tas", "rtmt", "rlut", "rsdt", "rsut"]:
-        specs.append(("UKESM10_ssp585_r1", "ScenarioMIP", "MOHC", "UKESM1-0-LL", "ssp585", "r1i1p1f2", "Amon", v, "v20190507", ["201501-204912", "205001-210012"], None))
-    # 7. CESM2 1pctCO2 r1i1p1f1 sftgif (confirm strictly fixed 0001-0150)
-    specs.append(("CESM2_1pct_fix", "CMIP", "NCAR", "CESM2", "1pctCO2", "r1i1p1f1", "LImon", "sftgif", "v20190425", ["000101-005012","005101-010012","010101-015012"], None))
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        process_series_parallel(pool, specs)
-    print("=== EXTRA DONE ===", flush=True)
