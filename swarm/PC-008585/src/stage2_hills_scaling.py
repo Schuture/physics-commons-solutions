@@ -22,7 +22,7 @@ from constants import (
     G_CGS, C_CGS, M_SUN, PC_CM, AU_CM, YR_SEC, GYR_SEC,
     sigma_gultekin09_cms, r_inf_cm,
 )
-from stage1_rel_losscone import _schw_rp_from_EL, _xs_u, _xs_n
+from stage1_rel_losscone import _schw_rp_from_EL, _xs_u, _xs_n, run_mc_S_curve
 
 
 # ---------------------------------------------------------------------------
@@ -321,6 +321,128 @@ def evolve_captured_bhs_mc(
     return outcomes, e_plunge
 
 
+@nb.njit(parallel=True)
+def evolve_captured_bhs_se_cutoff(
+    a_cap_rg, rp_cap_rg, DP_of_a_cap, P_cap_sec, q_rel, gamma_star, r_inf_rg, t_comb_myr, seed_base=99999
+):
+    """Test Sersante et al. (2026) Eq. (16) slowly-evolving stopping condition
+    t_comb = (1/t_GW + 1/t_rlx)^(-1) >= t_comb_myr (pure Peters 1964, no geo_fac)."""
+    n = a_cap_rg.shape[0]
+    outcomes = np.zeros(n, dtype=np.int8)
+    t_se_sec = t_comb_myr * 1e6 * YR_SEC
+    t_10g_sec = 1e10 * YR_SEC
+    for k in nb.prange(n):
+        state = np.uint64(seed_base) + np.uint64(k) * np.uint64(2654435761)
+        if state == np.uint64(0):
+            state = np.uint64(77777777777)
+        a = a_cap_rg[k]
+        rp = rp_cap_rg[k]
+        if rp <= 4.0:
+            outcomes[k] = 2
+            continue
+        e = max(0.01, min(1.0 - 1e-12, 1.0 - rp / a))
+        L = np.sqrt(a * (1.0 - e * e))
+        if _schw_rp_from_EL(1.0 - 1.0 / (2.0 * a), L) < 0.0:
+            outcomes[k] = 2
+            continue
+        Lx = L; Ly = 0.0; DP0 = DP_of_a_cap[k]; a0 = a; P0 = P_cap_sec[k]
+        t_el_sec = 0.0; outcome = 3
+        for _ in range(250000):
+            L = np.sqrt(Lx * Lx + Ly * Ly)
+            L_c = np.sqrt(a)
+            if L > L_c:
+                s = L_c / L; Lx *= s; Ly *= s; L = L_c
+            e2 = max(0.0, 1.0 - (L * L) / a)
+            e = np.sqrt(e2)
+            if _schw_rp_from_EL(1.0 - 1.0 / (2.0 * a), L) < 0.0:
+                outcome = 2; break
+            DP = DP0 * (a / a0) ** (3.0 - gamma_star)
+            P_cur = P0 * (a / a0) ** 1.5
+            t_rlx_orb = max(1e-6, (L * L / a) / max(DP, 1e-30))
+            om_e2 = max(1e-12, 1.0 - e2)
+            da_gw = -(128.0 * np.pi / 5.0) * q_rel * (a ** (-1.5)) * (om_e2 ** (-3.5)) * (1.0 + 73.0/24.0 * e2 + 37.0/96.0 * e2 * e2)
+            de_gw = -(608.0 * np.pi / 15.0) * q_rel * e * (a ** (-2.5)) * (om_e2 ** (-2.5)) * (1.0 + 121.0/304.0 * e2)
+            t_gw_e = max(1e-6, (1.0 - e) / max(abs(de_gw), 1e-40))
+            t_gw_a = max(1e-6, a / max(abs(da_gw), 1e-40))
+            t_gw_sec = min(t_gw_e, t_gw_a) * P_cur
+            t_rlx_sec = t_rlx_orb * P_cur
+            t_comb_sec = 1.0 / (1.0 / max(t_gw_sec, 1e-30) + 1.0 / max(t_rlx_sec, 1e-30))
+            if t_gw_sec <= 1e-3 * t_rlx_sec:
+                outcome = 1; break
+            if t_comb_sec >= t_se_sec or a > 10.0 * r_inf_rg or t_el_sec > t_10g_sec:
+                outcome = 3; break
+            N_step = 0.05 * min(t_rlx_orb, min(t_gw_e, 1.0 / max(DP, 1e-30)))
+            N_step = min(1e8, max(1.0, N_step))
+            if a + N_step * da_gw < 6.0:
+                outcome = 1; break
+            a_new = a + N_step * da_gw
+            e_new = max(1e-6, min(1.0 - 1e-12, e + N_step * de_gw))
+            L_new = np.sqrt(a_new * max(1e-12, 1.0 - e_new * e_new))
+            if L > 1e-15:
+                sc = L_new / L; Lx *= sc; Ly *= sc
+            t_el_sec += N_step * P_cur
+            a = a_new; L_c = np.sqrt(a)
+            s_kick = np.sqrt(0.5 * DP * N_step) * L_c
+            state, g1 = _xs_n(state); state, g2 = _xs_n(state)
+            Lx += s_kick * g1; Ly += s_kick * g2
+            L = np.sqrt(Lx * Lx + Ly * Ly)
+            if L > L_c:
+                j_ref = min(1.0, max(0.05, 2.0 - L / L_c))
+                sc = (j_ref * L_c) / L; Lx *= sc; Ly *= sc
+        outcomes[k] = outcome
+    return outcomes
+
+
+def mc_classical_dehnen_pair(Mbh_msun, sigma_override_kms=None, n_a_in=18, n_a_out=5, n_orbits=1000, F_safe=0.025, seed=123):
+    """Run Stage 1's 2D Schwarzschild geodesic MC (at Stage 1's converged F_safe=0.025)
+    directly on the Stage 2 Dehnen gamma=1.5 cluster.
+    Returns (R_mc_r_inf, R_mc_4r_inf) in a single pass with r_inf as an exact grid point."""
+    Mbh = Mbh_msun * M_SUN
+    m_s = 1.0 * M_SUN; m_bh = 10.0 * M_SUN
+    sig0 = (sigma_override_kms * 1e5) if sigma_override_kms is not None else sigma_gultekin09_cms(Mbh_msun)
+    r_inf = G_CGS * Mbh / sig0**2
+    r_a = 4.0 * r_inf
+    rg = G_CGS * Mbh / C_CGS**2
+    r_inf_rg = r_inf / rg
+    q_rel = m_bh / Mbh
+    N_s = 20.0 * Mbh_msun
+    N_bh = 0.01 * N_s / 10.0
+
+    r_min = max(100.0 * rg, 1e-4 * r_inf)
+    r_in = np.geomspace(r_min, r_inf, n_a_in)
+    r_out = np.geomspace(r_inf, 4.0 * r_inf, n_a_out + 1)[1:]
+    r_g = np.concatenate([r_in, r_out])
+
+    n_s = (3.0 / (8.0 * np.pi)) * N_s * r_a / (r_g**1.5 * (r_g + r_a) ** 2.5)
+    n_bh = (3.0 / (8.0 * np.pi)) * N_bh * r_a / (r_g**1.5 * (r_g + r_a) ** 2.5)
+    M_enc = Mbh + N_s * m_s * (r_g / (r_g + r_a)) ** 1.5
+    vc = np.sqrt(G_CGS * M_enc / r_g)
+    P_r = 2.0 * np.pi * r_g / vc
+    sig1d = vc / np.sqrt(2.5)
+    lnL_s = np.log(0.4 * Mbh / m_s)
+    lnL_b = np.log(0.4 * Mbh / m_bh)
+    D_r = (G_CGS**2 * (m_s**2 * lnL_s * n_s + m_bh**2 * lnL_b * n_bh)) / (0.34 * sig1d**3)
+    R_lc = np.minimum(16.0 * rg / r_g, 0.99)
+    DP = D_r * P_r
+    q_r = DP / R_lc
+    alpha_r = (q_r**2 + q_r**4) ** 0.25
+    ln_inv = np.maximum(np.log(1.0 / R_lc), 0.5)
+    dN = 4.0 * np.pi * r_g**3 * n_bh
+    dG_cap = (dN / P_r) * (q_r * R_lc) / (alpha_r * (1.0 - R_lc) + ln_inv) * YR_SEC
+
+    S_arr = np.zeros(len(r_g))
+    for i in range(len(r_g)):
+        s_e, _, _, _, _ = run_mc_S_curve(
+            r_g[i] / rg, n_orbits, 1, 0.0, q_rel, DP[i], 1.5, F_safe,
+            np.uint64(seed + i * 100003), True, r_inf_rg
+        )
+        S_arr[i] = s_e
+    lnr = np.log(r_g)
+    r_mc1 = float(np.trapezoid((dG_cap * S_arr)[:n_a_in], lnr[:n_a_in]))
+    r_mc4 = float(np.trapezoid(dG_cap * S_arr, lnr))
+    return r_mc1, r_mc4
+
+
 # ---------------------------------------------------------------------------
 # 3. Dehnen gamma=1.5 NSC loss-cone BBH supply flux (Cohn-Kulsrud / Merritt)
 # ---------------------------------------------------------------------------
@@ -528,7 +650,8 @@ def eval_hills_emri_rate(
 
 def main():
     t0 = time.time()
-    out_dir = "work/PC-008585/data"
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_dir = os.path.join(base_dir, "data")
     os.makedirs(out_dir, exist_ok=True)
 
     # 1. Run exact restricted 3-body Hill tidal-separation grid
@@ -568,12 +691,38 @@ def main():
           f"mean_e_pl={anchor['mean_e_plunge']:.3f} (ref 0.034), N_H_10Gyr={anchor['N_hills_10Gyr']:.1f} (ref 156), "
           f"Gamma_H={anchor['Gamma_hills_yr']:.3e} yr^-1 (ref 1.56e-8)")
 
-    # Compare against exact Sersante+2026 Hills-to-Classical definition:
-    # Note Sersante+2026 evaluates BOTH Channels in a Dehnen gamma=1.5 NSC over 10 Gyr!
-    # Also compute exact Hills capture with NO 2D geo_fac overshoot (pure Peters+F_E) to check f_cap->EMRI!
-    print("\n  Check Hill 3-body D_val convergence vs integration horizon t_end:")
-    for tscale in [1.0, 2.0]:
-        pass
+    # Diagnostic: Sersante+26 Eq. (16) slowly-evolving cutoff t_comb = 100 Myr at M=4e6 (sigma=88 km/s)
+    print("\n  Check Sersante+26 Eq. (16) t_comb slowly-evolving cutoff at M=4e6:")
+    flux_anc = bbh_loss_cone_flux(4e6, 10.0, 10.0, 0.1, mu_b=1.0, use_evap_cutoff=False, sigma_override_kms=88.0)
+    rng_se = np.random.default_rng(101)
+    n_se = 4000
+    is_pin_se = rng_se.random(n_se) < flux_anc["f_pinhole"]
+    u_se = rng_se.random(n_se)
+    b_se = np.where(is_pin_se, 1.0 / (1.0 - u_se * (1.0 - 1.0 / 8.0)), 1.0)
+    sep_se = rng_se.random(n_se) < np.array([f_sep_interp(b) for b in b_se])
+    b_se_s = b_se[sep_se]
+    D_se = np.array([D_sampler(b, rng_se) for b in b_se_s])
+    Mbh_a = 4e6 * M_SUN; mb_a = 20.0 * M_SUN; rg_a = G_CGS * Mbh_a / C_CGS**2
+    rt_a = 0.1 * AU_CM * (Mbh_a / mb_a) ** (1.0 / 3.0)
+    rp_se_cm = rt_a / b_se_s
+    a_se_cm = (0.1 * AU_CM / np.maximum(D_se, 0.05)) * (Mbh_a / mb_a) ** (2.0 / 3.0)
+    D_cap_se = np.interp(a_se_cm, flux_anc["r_grid"], flux_anc["D_r"])
+    P_cap_se = 2.0 * np.pi * np.sqrt(a_se_cm**3 / (G_CGS * Mbh_a))
+    se_cutoff_diag = []
+    for t_se_myr in [100.0, 1000.0, 10000.0]:
+        o_se = evolve_captured_bhs_se_cutoff(
+            a_se_cm / rg_a, rp_se_cm / rg_a, D_cap_se * P_cap_se, P_cap_se,
+            10.0 / 4e6, 1.5, flux_anc["r_inf_pc"] * PC_CM / rg_a, t_se_myr, seed_base=101 + 777
+        )
+        row_se = {
+            "t_comb_Myr": t_se_myr,
+            "f_cap_emri": float(np.mean(o_se == 1)),
+            "f_cap_dp": float(np.mean(o_se == 2)),
+            "f_cap_se": float(np.mean(o_se == 3)),
+        }
+        se_cutoff_diag.append(row_se)
+        print(f"    t_comb={t_se_myr:7.1f} Myr: f_cap->EMRI={100*row_se['f_cap_emri']:5.1f}%, DP={100*row_se['f_cap_dp']:4.1f}%, SE={100*row_se['f_cap_se']:5.1f}%")
+
     print("\n=== 3. Mass-dependent Hills grid [1e4, 1e7] M_sun ===")
     # Load classical Stage 1 results for exact Hills / Classical ratio!
     s1 = json.load(open(f"{out_dir}/stage1_results.json"))
@@ -633,16 +782,42 @@ def main():
 
     # 3. Mass-dependent Hills grid [1e4, 1e7] M_sun
     cls_anchor_deh = classical_dehnen_rate_yr(4e6, sigma_override_kms=88.0)
-    print(f"  Same-NSC Classical Dehnen check (M=4e6): ours={cls_anchor_deh:.3e} yr^-1 (Sersante+26 ref: 1.344e-7 yr^-1), "
-          f"H/C(mu=1)={anchor['Gamma_hills_yr']/cls_anchor_deh:.3f} (ref: 0.116)")
-    # Exact reservoir-matched scaling factor between Sersante Dehnen (80k BHs, static FP) and
-    # Stage 1 Peebles (M_star(<r_inf)=M_BH, eta_bh=1e-2) at 4e6 M_sun:
-    res_match_4e6 = s1_map[4e6]["R_2D_SchwGeo_yr"] / cls_anchor_deh
-    print(f"  Anchor reservoir match ratio (Stage1_Schw / Dehnen_Cls at 4e6): {res_match_4e6:.4f}")
+    cls_anchor_mc1, cls_anchor_mc4 = mc_classical_dehnen_pair(4e6, sigma_override_kms=88.0, seed=406)
+    print(f"  Same-NSC Classical Dehnen check (M=4e6, sigma=88 km/s): analytic={cls_anchor_deh:.3e}, "
+          f"MC(<=r_inf)={cls_anchor_mc1:.3e}, MC(<=4r_inf)={cls_anchor_mc4:.3e} yr^-1 (Sersante+26 evolving FP ref: 1.344e-7 yr^-1)")
+    print(f"  Uncalibrated H/C(mu=1) at anchor: analytic={anchor['Gamma_hills_yr']/cls_anchor_deh:.3f}, "
+          f"DehnenMC(1r)={anchor['Gamma_hills_yr']/cls_anchor_mc1:.3f}, DehnenMC(4r)={anchor['Gamma_hills_yr']/cls_anchor_mc4:.3f}, "
+          f"S1_MC15={anchor['Gamma_hills_yr']/s1_map[4e6]['R_dehnen15_Schw_yr']:.3f} (ref: 0.116)")
 
-    # Store anchor H/C ratio too
+    # Store anchor H/C ratios and explicit 4-factor decomposition vs Sersante+26
     anchor["R_class_dehnen_matched_yr"] = cls_anchor_deh
+    anchor["R_class_dehnen_mc1_yr"] = cls_anchor_mc1
+    anchor["R_class_dehnen_mc4_yr"] = cls_anchor_mc4
     anchor["Hills_to_Class_same_NSC_mu1"] = anchor["Gamma_hills_yr"] / cls_anchor_deh
+    anchor["Hills_to_Class_deh_mc1_mu1"] = anchor["Gamma_hills_yr"] / cls_anchor_mc1
+    anchor["Hills_to_Class_deh_mc4_mu1"] = anchor["Gamma_hills_yr"] / cls_anchor_mc4
+    anchor["Hills_to_Class_s1mc15_mu1"] = anchor["Gamma_hills_yr"] / s1_map[4e6]["R_dehnen15_Schw_yr"]
+    anchor_decomp = {
+        "ref_frac_rt_10Gyr": 0.0104,
+        "ours_frac_rt_10Gyr": anchor["frac_rt_10Gyr"],
+        "ratio_supply": anchor["frac_rt_10Gyr"] / 0.0104,
+        "ref_f_sep": 0.64,
+        "ours_f_sep": anchor["f_sep"],
+        "ratio_f_sep": anchor["f_sep"] / 0.64,
+        "ref_f_cap_emri": 0.59,
+        "ours_f_cap_emri_10Gyr": anchor["f_cap_emri"],
+        "ours_f_cap_emri_tcomb100Myr": se_cutoff_diag[0]["f_cap_emri"],
+        "ratio_f_cap_emri": anchor["f_cap_emri"] / 0.59,
+        "ref_R_class_yr": 1.344e-7,
+        "ours_R_class_analytic_yr": cls_anchor_deh,
+        "ours_R_class_deh_mc1_yr": cls_anchor_mc1,
+        "ours_R_class_deh_mc4_yr": cls_anchor_mc4,
+        "ours_R_class_s1_mc15_yr": s1_map[4e6]["R_dehnen15_Schw_yr"],
+        "ratio_class_ref_over_analytic": 1.344e-7 / cls_anchor_deh,
+        "ratio_class_ref_over_deh_mc4": 1.344e-7 / cls_anchor_mc4,
+        "ratio_class_ref_over_s1_mc15": 1.344e-7 / s1_map[4e6]["R_dehnen15_Schw_yr"],
+        "se_cutoff_scan": se_cutoff_diag,
+    }
 
     M_grid = [1e4, 3e4, 1e5, 3e5, 1e6, 3e6, 4e6, 1e7]
     rows_fixed = []
@@ -655,17 +830,39 @@ def main():
         r_fix = eval_hills_emri_rate(M, f_sep_interp, D_sampler, 10.0, 10.0, 0.1, mu_b=1.0, n_cap_mc=2500, use_evap_cutoff=True, seed=int(M) % 9999 + 1)
         r_fix_noev = eval_hills_emri_rate(M, f_sep_interp, D_sampler, 10.0, 10.0, 0.1, mu_b=1.0, n_cap_mc=2500, use_evap_cutoff=False, seed=int(M) % 9999 + 1)
         r_cls_deh = classical_dehnen_rate_yr(M)
+        r_cls_mc1, r_cls_mc4 = mc_classical_dehnen_pair(M, seed=int(M) % 9999 + 501)
+        r_s1_mc15 = s1_map[M]["R_dehnen15_Schw_yr"]
+        f_dep = r_fix["frac_rt_10Gyr"]
+        dep_cap_fac = float((1.0 - np.exp(-f_dep)) / f_dep) if f_dep > 1e-8 else 1.0
+
         r_fix["Gamma_hills_dehnen_raw_yr"] = r_fix["Gamma_hills_yr"]
         r_fix["Gamma_hills_noevap_yr"] = r_fix_noev["Gamma_hills_yr"]
+        r_fix["dep_cap_fac"] = dep_cap_fac
+        r_fix["Gamma_hills_depcap_yr"] = r_fix["Gamma_hills_yr"] * dep_cap_fac
         r_fix["R_class_dehnen_matched_yr"] = r_cls_deh
+        r_fix["R_class_dehnen_mc1_yr"] = r_cls_mc1
+        r_fix["R_class_dehnen_mc4_yr"] = r_cls_mc4
         r_fix["R_class_Schw_yr"] = s1_map[M]["R_2D_SchwGeo_yr"]
-        r_fix["R_class_deh15_yr"] = s1_map[M]["R_dehnen15_Schw_yr"]
-        # TRUE apples-to-apples Hills/Classical ratio (EXACT same NSC and M_CO reservoir!)
-        hc_same_nsc = r_fix["Gamma_hills_yr"] / max(r_cls_deh, 1e-30)
-        r_fix["Hills_to_Class_same_NSC_mu1"] = hc_same_nsc
-        # Stage-3 consistent per-galaxy Hills rate anchored to Stage 1's M_CO reservoir (NO 20x mismatch!)
-        r_fix["Gamma_hills_s1matched_yr"] = hc_same_nsc * s1_map[M]["R_2D_SchwGeo_yr"]
-        r_fix["Hills_to_Class_mu1"] = hc_same_nsc
+        r_fix["R_class_deh15_yr"] = r_s1_mc15
+        r_fix["ratio_analytic_to_s1mc15"] = r_cls_deh / max(r_s1_mc15, 1e-30)
+        r_fix["ratio_analytic_to_deh_mc1"] = r_cls_deh / max(r_cls_mc1, 1e-30)
+        r_fix["ratio_deh_mc4_to_s1mc15"] = r_cls_mc4 / max(r_s1_mc15, 1e-30)
+
+        # Primary revised scaling uses Stage 1's converged F_safe=0.025 MC gamma=1.5 classical rate
+        # (eliminating the analytic r_p = 4 r_g Peters bias); analytic and Dehnen-MC ratios retained for sensitivity.
+        hc_analytic = r_fix["Gamma_hills_yr"] / max(r_cls_deh, 1e-30)
+        hc_s1mc15 = r_fix["Gamma_hills_yr"] / max(r_s1_mc15, 1e-30)
+        hc_deh_mc1 = r_fix["Gamma_hills_yr"] / max(r_cls_mc1, 1e-30)
+        hc_deh_mc4 = r_fix["Gamma_hills_yr"] / max(r_cls_mc4, 1e-30)
+        r_fix["Hills_to_Class_same_NSC_mu1"] = hc_analytic
+        r_fix["Hills_to_Class_s1mc15_mu1"] = hc_s1mc15
+        r_fix["Hills_to_Class_deh_mc1_mu1"] = hc_deh_mc1
+        r_fix["Hills_to_Class_deh_mc4_mu1"] = hc_deh_mc4
+        r_fix["Hills_to_Class_s1mc15_depcap_mu1"] = hc_s1mc15 * dep_cap_fac
+        r_fix["Hills_to_Class_deh_mc1_depcap_mu1"] = hc_deh_mc1 * dep_cap_fac
+        r_fix["Gamma_hills_s1matched_analytic_yr"] = hc_analytic * s1_map[M]["R_2D_SchwGeo_yr"]
+        r_fix["Gamma_hills_s1matched_yr"] = hc_s1mc15 * s1_map[M]["R_2D_SchwGeo_yr"]
+        r_fix["Hills_to_Class_mu1"] = hc_s1mc15
         rows_fixed.append(r_fix)
 
         # (b) Log-flat a_BBH in [0.1 AU, min(a_hard, 2.0 AU)] averaged over 5 log-spaced bins (survival-weighted)
@@ -677,39 +874,47 @@ def main():
                 "Gamma_hills_dehnen_raw_yr": r_fix["Gamma_hills_dehnen_raw_yr"],
                 "Gamma_hills_yr": r_fix["Gamma_hills_yr"],
                 "Gamma_hills_s1matched_yr": r_fix["Gamma_hills_s1matched_yr"],
+                "Gamma_hills_s1matched_analytic_yr": r_fix["Gamma_hills_s1matched_analytic_yr"],
                 "f_cap_emri": r_fix["f_cap_emri"], "f_pinhole": r_fix["f_pinhole"],
-                "Hills_to_Class_mu1": hc_same_nsc,
+                "Hills_to_Class_same_NSC_mu1": hc_analytic,
+                "Hills_to_Class_s1mc15_mu1": hc_s1mc15,
+                "Hills_to_Class_mu1": hc_s1mc15,
             }
         else:
             ab_bins = np.geomspace(0.1, a_hi, 5)
             sub = [eval_hills_emri_rate(M, f_sep_interp, D_sampler, 10.0, 10.0, ab, mu_b=1.0, n_cap_mc=1200, use_evap_cutoff=True, seed=int(M)%5000 + j*31) for j, ab in enumerate(ab_bins)]
             g_lf_raw = float(np.mean([s["Gamma_hills_yr"] for s in sub]))
-            hc_lf = g_lf_raw / max(r_cls_deh, 1e-30)
+            hc_lf_an = g_lf_raw / max(r_cls_deh, 1e-30)
+            hc_lf_mc = g_lf_raw / max(r_s1_mc15, 1e-30)
             r_lf = {
                 "Mbh_msun": M, "a_range_AU": [0.1, float(a_hi)], "a_hard_AU": float(a_hard),
                 "Gamma_hills_dehnen_raw_yr": g_lf_raw,
                 "Gamma_hills_yr": g_lf_raw,
-                "Gamma_hills_s1matched_yr": hc_lf * s1_map[M]["R_2D_SchwGeo_yr"],
+                "Gamma_hills_s1matched_yr": hc_lf_mc * s1_map[M]["R_2D_SchwGeo_yr"],
+                "Gamma_hills_s1matched_analytic_yr": hc_lf_an * s1_map[M]["R_2D_SchwGeo_yr"],
                 "f_cap_emri": float(np.mean([s["f_cap_emri"] for s in sub])),
                 "f_pinhole": float(np.mean([s["f_pinhole"] for s in sub])),
-                "Hills_to_Class_mu1": hc_lf,
+                "Hills_to_Class_same_NSC_mu1": hc_lf_an,
+                "Hills_to_Class_s1mc15_mu1": hc_lf_mc,
+                "Hills_to_Class_mu1": hc_lf_mc,
             }
         rows_logflat.append(r_lf)
 
         # (c) Heavier 20+20 M_sun BBHs, a_BBH = 0.25 AU (t_GW ~ 10 Gyr)
         r_hv = eval_hills_emri_rate(M, f_sep_interp, D_sampler, 20.0, 20.0, 0.25, mu_b=1.0, n_cap_mc=1500, use_evap_cutoff=True, seed=int(M) % 8888 + 7)
         r_hv["Hills_to_Class_same_NSC_mu1"] = r_hv["Gamma_hills_yr"] / max(r_cls_deh, 1e-30)
+        r_hv["Hills_to_Class_s1mc15_mu1"] = r_hv["Gamma_hills_yr"] / max(r_s1_mc15, 1e-30)
         rows_heavy.append(r_hv)
 
         # (d) Unequal-mass 15+5 M_sun BBHs (q_b = 1/3), a_BBH = 0.10 AU
         r_un = eval_hills_emri_rate(M, f_sep_interp, D_sampler, 15.0, 5.0, 0.10, mu_b=1.0, n_cap_mc=1500, use_evap_cutoff=True, seed=int(M) % 7777 + 13)
         r_un["Hills_to_Class_same_NSC_mu1"] = r_un["Gamma_hills_yr"] / max(r_cls_deh, 1e-30)
+        r_un["Hills_to_Class_s1mc15_mu1"] = r_un["Gamma_hills_yr"] / max(r_s1_mc15, 1e-30)
         rows_unequal.append(r_un)
 
-        print(f"  M={M:7.1e}: cls_deh={r_cls_deh:.2e} G_H(fix)={r_fix['Gamma_hills_yr']:.2e} "
-              f"f_pin={r_fix['f_pinhole']:.2f} f_cap->E={r_fix['f_cap_emri']:.2f} | "
-              f"H/C(fix,mu=1)={hc_same_nsc:.3f} H/C(lf,mu=1)={r_lf['Hills_to_Class_mu1']:.3f} "
-              f"H_s1matched={r_fix['Gamma_hills_s1matched_yr']:.2e}")
+        print(f"  M={M:7.1e}: cls_an={r_cls_deh:.2e} dehMC1={r_cls_mc1:.2e} dehMC4={r_cls_mc4:.2e} s1MC15={r_s1_mc15:.2e} | "
+              f"an/s1MC={r_cls_deh/r_s1_mc15:.2f} | dep_cap={dep_cap_fac:.3f} | "
+              f"HC_s1MC={hc_s1mc15:.2f} HC_an={hc_analytic:.2f}")
 
     # 4. Convergence check on Hill 3-body trial count (beta=1.0) and captured-BH MC count (M=4e6)
     print("\n=== 4. Stage 2 Convergence checks ===")
@@ -728,6 +933,7 @@ def main():
         "runtime_sec": time.time() - t0,
         "hill_3body_table": hill_table,
         "sersante_anchor": anchor,
+        "sersante_anchor_decomposition": anchor_decomp,
         "mass_grid_fixed_01AU": rows_fixed,
         "mass_grid_logflat": rows_logflat,
         "mass_grid_heavy_20_20": rows_heavy,

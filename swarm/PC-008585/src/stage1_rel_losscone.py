@@ -795,7 +795,8 @@ def compute_mc_emri_rate(
 
 def main():
     t0 = time.time()
-    out_dir = "work/PC-008585/data"
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_dir = os.path.join(base_dir, "data")
     os.makedirs(out_dir, exist_ok=True)
 
     # 0. Verify Kerr IBSO residual R(r)=0, R'(r)=0

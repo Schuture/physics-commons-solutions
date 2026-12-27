@@ -1,5 +1,5 @@
 {
-  "runtime_sec": 22.2389018535614,
+  "runtime_sec": 584.5454525947571,
   "hill_3body_table": [
     {
       "beta": 0.35,
@@ -117,7 +117,52 @@
     "Gamma_hills_yr": 5.3787179570825884e-08,
     "N_hills_10Gyr": 537.8717957082588,
     "R_class_dehnen_matched_yr": 3.781791196718712e-08,
-    "Hills_to_Class_same_NSC_mu1": 1.4222673006773765
+    "R_class_dehnen_mc1_yr": 1.7810552199852248e-08,
+    "R_class_dehnen_mc4_yr": 2.4360710336103602e-08,
+    "Hills_to_Class_same_NSC_mu1": 1.4222673006773765,
+    "Hills_to_Class_deh_mc1_mu1": 3.019961367131115,
+    "Hills_to_Class_deh_mc4_mu1": 2.2079479140274088,
+    "Hills_to_Class_s1mc15_mu1": 6.040842483455423
+  },
+  "sersante_anchor_decomposition": {
+    "ref_frac_rt_10Gyr": 0.0104,
+    "ours_frac_rt_10Gyr": 0.024279246549948612,
+    "ratio_supply": 2.334542937495059,
+    "ref_f_sep": 0.64,
+    "ours_f_sep": 0.5852025219200923,
+    "ratio_f_sep": 0.9143789405001441,
+    "ref_f_cap_emri": 0.59,
+    "ours_f_cap_emri_10Gyr": 0.9464057847724373,
+    "ours_f_cap_emri_tcomb100Myr": 0.47979583156103783,
+    "ratio_f_cap_emri": 1.604077601309216,
+    "ref_R_class_yr": 1.344e-07,
+    "ours_R_class_analytic_yr": 3.781791196718712e-08,
+    "ours_R_class_deh_mc1_yr": 1.7810552199852248e-08,
+    "ours_R_class_deh_mc4_yr": 2.4360710336103602e-08,
+    "ours_R_class_s1_mc15_yr": 8.903920226050833e-09,
+    "ratio_class_ref_over_analytic": 3.5538715124360323,
+    "ratio_class_ref_over_deh_mc4": 5.517080501581825,
+    "ratio_class_ref_over_s1_mc15": 15.094474859149834,
+    "se_cutoff_scan": [
+      {
+        "t_comb_Myr": 100.0,
+        "f_cap_emri": 0.47979583156103783,
+        "f_cap_dp": 0.0,
+        "f_cap_se": 0.5202041684389621
+      },
+      {
+        "t_comb_Myr": 1000.0,
+        "f_cap_emri": 0.7396852403232667,
+        "f_cap_dp": 0.0,
+        "f_cap_se": 0.2603147596767333
+      },
+      {
+        "t_comb_Myr": 10000.0,
+        "f_cap_emri": 0.9438536792854104,
+        "f_cap_dp": 0.0,
+        "f_cap_se": 0.05614632071458953
+      }
+    ]
   },
   "mass_grid_fixed_01AU": [
     {
@@ -148,12 +193,25 @@
       "N_hills_10Gyr": 1323.6443045323474,
       "Gamma_hills_dehnen_raw_yr": 1.3236443045323474e-07,
       "Gamma_hills_noevap_yr": 1.3236443045323474e-07,
+      "dep_cap_fac": 0.0490630064570937,
+      "Gamma_hills_depcap_yr": 6.494196906016586e-09,
       "R_class_dehnen_matched_yr": 6.527700635074412e-09,
+      "R_class_dehnen_mc1_yr": 6.251604102852102e-09,
+      "R_class_dehnen_mc4_yr": 6.314030948140088e-09,
       "R_class_Schw_yr": 8.54492127638106e-09,
       "R_class_deh15_yr": 2.3496800626370087e-09,
+      "ratio_analytic_to_s1mc15": 2.7781231746710557,
+      "ratio_analytic_to_deh_mc1": 1.0441641101515609,
+      "ratio_deh_mc4_to_s1mc15": 2.6871875233319855,
       "Hills_to_Class_same_NSC_mu1": 20.27734386929738,
-      "Gamma_hills_s1matched_yr": 1.7326830705725423e-07,
-      "Hills_to_Class_mu1": 20.27734386929738
+      "Hills_to_Class_s1mc15_mu1": 56.3329589240691,
+      "Hills_to_Class_deh_mc1_mu1": 21.172874717522106,
+      "Hills_to_Class_deh_mc4_mu1": 20.963538433752067,
+      "Hills_to_Class_s1mc15_depcap_mu1": 2.763864327438797,
+      "Hills_to_Class_deh_mc1_depcap_mu1": 1.038804888981023,
+      "Gamma_hills_s1matched_analytic_yr": 1.7326830705725423e-07,
+      "Gamma_hills_s1matched_yr": 4.813606992717784e-07,
+      "Hills_to_Class_mu1": 56.3329589240691
     },
     {
       "Mbh_msun": 30000.0,
@@ -183,12 +241,25 @@
       "N_hills_10Gyr": 1330.7942295746357,
       "Gamma_hills_dehnen_raw_yr": 1.3307942295746356e-07,
       "Gamma_hills_noevap_yr": 1.3307942295746356e-07,
+      "dep_cap_fac": 0.14417666966312748,
+      "Gamma_hills_depcap_yr": 1.9186948002697848e-08,
       "R_class_dehnen_matched_yr": 1.1439824108438682e-08,
+      "R_class_dehnen_mc1_yr": 1.1119384606405025e-08,
+      "R_class_dehnen_mc4_yr": 1.1333138785555067e-08,
       "R_class_Schw_yr": 1.205964095033814e-08,
       "R_class_deh15_yr": 4.166292849629666e-09,
+      "ratio_analytic_to_s1mc15": 2.7458041288325536,
+      "ratio_analytic_to_deh_mc1": 1.0288180968080802,
+      "ratio_deh_mc4_to_s1mc15": 2.720197354000799,
       "Hills_to_Class_same_NSC_mu1": 11.63299555098023,
-      "Gamma_hills_s1matched_yr": 1.4028974952170258e-07,
-      "Hills_to_Class_mu1": 11.63299555098023
+      "Hills_to_Class_s1mc15_mu1": 31.941927214572242,
+      "Hills_to_Class_deh_mc1_mu1": 11.968236342936345,
+      "Hills_to_Class_deh_mc4_mu1": 11.74250359724556,
+      "Hills_to_Class_s1mc15_depcap_mu1": 4.605280688419044,
+      "Hills_to_Class_deh_mc1_depcap_mu1": 1.7255404576657702,
+      "Gamma_hills_s1matched_analytic_yr": 1.4028974952170258e-07,
+      "Gamma_hills_s1matched_yr": 3.852081734695757e-07,
+      "Hills_to_Class_mu1": 31.941927214572242
     },
     {
       "Mbh_msun": 100000.0,
@@ -218,12 +289,25 @@
       "N_hills_10Gyr": 1209.7589989682394,
       "Gamma_hills_dehnen_raw_yr": 1.2097589989682394e-07,
       "Gamma_hills_noevap_yr": 1.2097589989682394e-07,
+      "dep_cap_fac": 0.44500982934898775,
+      "Gamma_hills_depcap_yr": 5.3835464568425846e-08,
       "R_class_dehnen_matched_yr": 1.92322995620211e-08,
+      "R_class_dehnen_mc1_yr": 1.9153626732028045e-08,
+      "R_class_dehnen_mc4_yr": 1.9938617297055174e-08,
       "R_class_Schw_yr": 1.5763492336083183e-08,
       "R_class_deh15_yr": 7.1939868886271985e-09,
+      "ratio_analytic_to_s1mc15": 2.6733854064183773,
+      "ratio_analytic_to_deh_mc1": 1.004107463881057,
+      "ratio_deh_mc4_to_s1mc15": 2.771567088699544,
       "Hills_to_Class_same_NSC_mu1": 6.290246234294342,
-      "Gamma_hills_s1matched_yr": 9.915624830637496e-08,
-      "Hills_to_Class_mu1": 6.290246234294342
+      "Hills_to_Class_s1mc15_mu1": 16.816252485540645,
+      "Hills_to_Class_deh_mc1_mu1": 6.316083193504661,
+      "Hills_to_Class_deh_mc4_mu1": 6.067416716739502,
+      "Hills_to_Class_s1mc15_depcap_mu1": 7.483397648879933,
+      "Hills_to_Class_deh_mc1_depcap_mu1": 2.8107191040955186,
+      "Gamma_hills_s1matched_analytic_yr": 9.915624830637496e-08,
+      "Gamma_hills_s1matched_yr": 2.650828671774597e-07,
+      "Hills_to_Class_mu1": 16.816252485540645
     },
     {
       "Mbh_msun": 300000.0,
@@ -253,12 +337,25 @@
       "N_hills_10Gyr": 1006.5411575654987,
       "Gamma_hills_dehnen_raw_yr": 1.0065411575654987e-07,
       "Gamma_hills_noevap_yr": 1.0065411575654987e-07,
+      "dep_cap_fac": 0.7702537733020124,
+      "Gamma_hills_depcap_yr": 7.752921245986008e-08,
       "R_class_dehnen_matched_yr": 2.7807214944899492e-08,
+      "R_class_dehnen_mc1_yr": 2.6700202096754478e-08,
+      "R_class_dehnen_mc4_yr": 2.9045365296356076e-08,
       "R_class_Schw_yr": 1.8093968711179503e-08,
       "R_class_deh15_yr": 1.0455664815987183e-08,
+      "ratio_analytic_to_s1mc15": 2.659535805162863,
+      "ratio_analytic_to_deh_mc1": 1.0414608415372097,
+      "ratio_deh_mc4_to_s1mc15": 2.777954898854868,
       "Hills_to_Class_same_NSC_mu1": 3.6197122205872776,
-      "Gamma_hills_s1matched_yr": 6.549495966278028e-08,
-      "Hills_to_Class_mu1": 3.6197122205872776
+      "Hills_to_Class_s1mc15_mu1": 9.62675425503744,
+      "Hills_to_Class_deh_mc1_mu1": 3.7697885353753486,
+      "Hills_to_Class_deh_mc4_mu1": 3.4654105648028315,
+      "Hills_to_Class_s1mc15_depcap_mu1": 7.415043789593792,
+      "Hills_to_Class_deh_mc1_depcap_mu1": 2.903693843923529,
+      "Gamma_hills_s1matched_analytic_yr": 6.549495966278028e-08,
+      "Gamma_hills_s1matched_yr": 1.741861902808616e-07,
+      "Hills_to_Class_mu1": 9.62675425503744
     },
     {
       "Mbh_msun": 1000000.0,
@@ -288,12 +385,25 @@
       "N_hills_10Gyr": 780.7447448172169,
       "Gamma_hills_dehnen_raw_yr": 7.807447448172169e-08,
       "Gamma_hills_noevap_yr": 7.807447448172169e-08,
+      "dep_cap_fac": 0.9374893210613383,
+      "Gamma_hills_depcap_yr": 7.319398607409005e-08,
       "R_class_dehnen_matched_yr": 3.6188608770482035e-08,
+      "R_class_dehnen_mc1_yr": 2.7079614329044763e-08,
+      "R_class_dehnen_mc4_yr": 3.2767187377072335e-08,
       "R_class_Schw_yr": 1.662234450122263e-08,
       "R_class_deh15_yr": 1.2356533995960387e-08,
+      "ratio_analytic_to_s1mc15": 2.9287022382095866,
+      "ratio_analytic_to_deh_mc1": 1.3363782929385093,
+      "ratio_deh_mc4_to_s1mc15": 2.651810563365473,
       "Hills_to_Class_same_NSC_mu1": 2.157432328412821,
-      "Gamma_hills_s1matched_yr": 3.586158340095279e-08,
-      "Hills_to_Class_mu1": 2.157432328412821
+      "Hills_to_Class_s1mc15_mu1": 6.318476889008349,
+      "Hills_to_Class_deh_mc1_mu1": 2.883145732174679,
+      "Hills_to_Class_deh_mc4_mu1": 2.3827029638909902,
+      "Hills_to_Class_s1mc15_depcap_mu1": 5.923504608818194,
+      "Hills_to_Class_deh_mc1_depcap_mu1": 2.7029183349773347,
+      "Gamma_hills_s1matched_analytic_yr": 3.586158340095279e-08,
+      "Gamma_hills_s1matched_yr": 1.050278995721102e-07,
+      "Hills_to_Class_mu1": 6.318476889008349
     },
     {
       "Mbh_msun": 3000000.0,
@@ -323,12 +433,25 @@
       "N_hills_10Gyr": 581.0960705419509,
       "Gamma_hills_dehnen_raw_yr": 5.810960705419509e-08,
       "Gamma_hills_noevap_yr": 5.810960705419509e-08,
+      "dep_cap_fac": 0.9830436003016475,
+      "Gamma_hills_depcap_yr": 5.712427733066996e-08,
       "R_class_dehnen_matched_yr": 3.8256034235522904e-08,
+      "R_class_dehnen_mc1_yr": 1.8996481525986904e-08,
+      "R_class_dehnen_mc4_yr": 2.598756799562717e-08,
       "R_class_Schw_yr": 1.1631519870721474e-08,
       "R_class_deh15_yr": 9.894988208816918e-09,
+      "ratio_analytic_to_s1mc15": 3.866203114970355,
+      "ratio_analytic_to_deh_mc1": 2.0138484162548322,
+      "ratio_deh_mc4_to_s1mc15": 2.626336428826765,
       "Hills_to_Class_same_NSC_mu1": 1.5189657844941236,
-      "Gamma_hills_s1matched_yr": 1.766788070528943e-08,
-      "Hills_to_Class_mu1": 1.5189657844941236
+      "Hills_to_Class_s1mc15_mu1": 5.87263024754457,
+      "Hills_to_Class_deh_mc1_mu1": 3.058966839448769,
+      "Hills_to_Class_deh_mc4_mu1": 2.2360540649272367,
+      "Hills_to_Class_s1mc15_depcap_mu1": 5.773051581786569,
+      "Hills_to_Class_deh_mc1_depcap_mu1": 3.00709777505507,
+      "Gamma_hills_s1matched_analytic_yr": 1.766788070528943e-08,
+      "Gamma_hills_s1matched_yr": 6.830761541771464e-08,
+      "Hills_to_Class_mu1": 5.87263024754457
     },
     {
       "Mbh_msun": 4000000.0,
@@ -358,12 +481,25 @@
       "N_hills_10Gyr": 542.438111800783,
       "Gamma_hills_dehnen_raw_yr": 5.424381118007829e-08,
       "Gamma_hills_noevap_yr": 5.424381118007829e-08,
+      "dep_cap_fac": 0.9880422113480855,
+      "Gamma_hills_depcap_yr": 5.359517515031256e-08,
       "R_class_dehnen_matched_yr": 3.754200477785962e-08,
+      "R_class_dehnen_mc1_yr": 1.656014537218586e-08,
+      "R_class_dehnen_mc4_yr": 2.2946289064380217e-08,
       "R_class_Schw_yr": 1.0098120564875874e-08,
       "R_class_deh15_yr": 8.903920226050833e-09,
+      "ratio_analytic_to_s1mc15": 4.216345589892001,
+      "ratio_analytic_to_deh_mc1": 2.2670093730526384,
+      "ratio_deh_mc4_to_s1mc15": 2.5770995788174993,
       "Hills_to_Class_same_NSC_mu1": 1.4448831782171783,
-      "Gamma_hills_s1matched_yr": 1.45906045357981e-08,
-      "Hills_to_Class_mu1": 1.4448831782171783
+      "Hills_to_Class_s1mc15_mu1": 6.092126816385137,
+      "Hills_to_Class_deh_mc1_mu1": 3.2755637079844284,
+      "Hills_to_Class_deh_mc4_mu1": 2.3639469993551843,
+      "Hills_to_Class_s1mc15_depcap_mu1": 6.019278451474142,
+      "Hills_to_Class_deh_mc1_depcap_mu1": 3.236395209448469,
+      "Gamma_hills_s1matched_analytic_yr": 1.45906045357981e-08,
+      "Gamma_hills_s1matched_yr": 6.151903108837054e-08,
+      "Hills_to_Class_mu1": 6.092126816385137
     },
     {
       "Mbh_msun": 10000000.0,
@@ -393,12 +529,25 @@
       "N_hills_10Gyr": 408.6659004593322,
       "Gamma_hills_dehnen_raw_yr": 4.086659004593322e-08,
       "Gamma_hills_noevap_yr": 4.086659004593322e-08,
+      "dep_cap_fac": 0.9961105748277874,
+      "Gamma_hills_depcap_yr": 4.070764250190607e-08,
       "R_class_dehnen_matched_yr": 3.3054471925834005e-08,
+      "R_class_dehnen_mc1_yr": 1.1617759677714025e-08,
+      "R_class_dehnen_mc4_yr": 1.6010036562427962e-08,
       "R_class_Schw_yr": 6.9100516476895094e-09,
       "R_class_deh15_yr": 6.529688134041693e-09,
+      "ratio_analytic_to_s1mc15": 5.062182335096335,
+      "ratio_analytic_to_deh_mc1": 2.8451674714223376,
+      "ratio_deh_mc4_to_s1mc15": 2.4518838011514954,
       "Hills_to_Class_same_NSC_mu1": 1.2363407328856337,
-      "Gamma_hills_s1matched_yr": 8.543178318382029e-09,
-      "Hills_to_Class_mu1": 1.2363407328856337
+      "Hills_to_Class_s1mc15_mu1": 6.258582218173712,
+      "Hills_to_Class_deh_mc1_mu1": 3.5175964368006585,
+      "Hills_to_Class_deh_mc4_mu1": 2.5525606944482644,
+      "Hills_to_Class_s1mc15_depcap_mu1": 6.2342399309519845,
+      "Hills_to_Class_deh_mc1_depcap_mu1": 3.5039150086736806,
+      "Gamma_hills_s1matched_analytic_yr": 8.543178318382029e-09,
+      "Gamma_hills_s1matched_yr": 4.324712636889152e-08,
+      "Hills_to_Class_mu1": 6.258582218173712
     }
   ],
   "mass_grid_logflat": [
@@ -411,10 +560,13 @@
       "a_hard_AU": 174.09902136842717,
       "Gamma_hills_dehnen_raw_yr": 2.0105051287647983e-07,
       "Gamma_hills_yr": 2.0105051287647983e-07,
-      "Gamma_hills_s1matched_yr": 2.6318008455759596e-07,
+      "Gamma_hills_s1matched_yr": 7.311466920213455e-07,
+      "Gamma_hills_s1matched_analytic_yr": 2.6318008455759596e-07,
       "f_cap_emri": 0.9203928820556333,
       "f_pinhole": 0.4988204453215346,
-      "Hills_to_Class_mu1": 30.799591481907466
+      "Hills_to_Class_same_NSC_mu1": 30.799591481907466,
+      "Hills_to_Class_s1mc15_mu1": 85.56505886628838,
+      "Hills_to_Class_mu1": 85.56505886628838
     },
     {
       "Mbh_msun": 30000.0,
@@ -425,10 +577,13 @@
       "a_hard_AU": 103.69053954069638,
       "Gamma_hills_dehnen_raw_yr": 1.7348384860530176e-07,
       "Gamma_hills_yr": 1.7348384860530176e-07,
-      "Gamma_hills_s1matched_yr": 1.8288331228095242e-07,
+      "Gamma_hills_s1matched_yr": 5.021617539556124e-07,
+      "Gamma_hills_s1matched_analytic_yr": 1.8288331228095242e-07,
       "f_cap_emri": 0.9109380044807718,
       "f_pinhole": 0.40091682018225405,
-      "Hills_to_Class_mu1": 15.164905243370827
+      "Hills_to_Class_same_NSC_mu1": 15.164905243370827,
+      "Hills_to_Class_s1mc15_mu1": 41.63985943060206,
+      "Hills_to_Class_mu1": 41.63985943060206
     },
     {
       "Mbh_msun": 100000.0,
@@ -439,10 +594,13 @@
       "a_hard_AU": 58.762222962150034,
       "Gamma_hills_dehnen_raw_yr": 1.3601303953564728e-07,
       "Gamma_hills_yr": 1.3601303953564728e-07,
-      "Gamma_hills_s1matched_yr": 1.1148123496170418e-07,
+      "Gamma_hills_s1matched_yr": 2.980323066361181e-07,
+      "Gamma_hills_s1matched_analytic_yr": 1.1148123496170418e-07,
       "f_cap_emri": 0.8862572914261737,
       "f_pinhole": 0.28529350127711023,
-      "Hills_to_Class_mu1": 7.072115276544383
+      "Hills_to_Class_same_NSC_mu1": 7.072115276544383,
+      "Hills_to_Class_s1mc15_mu1": 18.90648977282222,
+      "Hills_to_Class_mu1": 18.90648977282222
     },
     {
       "Mbh_msun": 300000.0,
@@ -453,10 +611,13 @@
       "a_hard_AU": 34.997822248879196,
       "Gamma_hills_dehnen_raw_yr": 1.0245374352996585e-07,
       "Gamma_hills_yr": 1.0245374352996585e-07,
-      "Gamma_hills_s1matched_yr": 6.666596541393088e-08,
+      "Gamma_hills_s1matched_yr": 1.7730052200409826e-07,
+      "Gamma_hills_s1matched_analytic_yr": 6.666596541393088e-08,
       "f_cap_emri": 0.8456032413870723,
       "f_pinhole": 0.18799316986259343,
-      "Hills_to_Class_mu1": 3.6844302362886694
+      "Hills_to_Class_same_NSC_mu1": 3.6844302362886694,
+      "Hills_to_Class_s1mc15_mu1": 9.798874135034383,
+      "Hills_to_Class_mu1": 9.798874135034383
     },
     {
       "Mbh_msun": 1000000.0,
@@ -467,10 +628,13 @@
       "a_hard_AU": 19.83353392978711,
       "Gamma_hills_dehnen_raw_yr": 7.142289007347995e-08,
       "Gamma_hills_yr": 7.142289007347995e-08,
-      "Gamma_hills_s1matched_yr": 3.2806342227853596e-08,
+      "Gamma_hills_s1matched_yr": 9.608000791018452e-08,
+      "Gamma_hills_s1matched_analytic_yr": 3.2806342227853596e-08,
       "f_cap_emri": 0.7858719105113194,
       "f_pinhole": 0.10493072001224268,
-      "Hills_to_Class_mu1": 1.9736290645065488
+      "Hills_to_Class_same_NSC_mu1": 1.9736290645065488,
+      "Hills_to_Class_s1mc15_mu1": 5.780171858615823,
+      "Hills_to_Class_mu1": 5.780171858615823
     },
     {
       "Mbh_msun": 3000000.0,
@@ -481,10 +645,13 @@
       "a_hard_AU": 11.812529547919038,
       "Gamma_hills_dehnen_raw_yr": 4.4911885268823196e-08,
       "Gamma_hills_yr": 4.4911885268823196e-08,
-      "Gamma_hills_s1matched_yr": 1.3655191824635289e-08,
+      "Gamma_hills_s1matched_yr": 5.2793745167922685e-08,
+      "Gamma_hills_s1matched_analytic_yr": 1.3655191824635289e-08,
       "f_cap_emri": 0.6558841359359435,
       "f_pinhole": 0.05542021713498341,
-      "Hills_to_Class_mu1": 1.173981730367649
+      "Hills_to_Class_same_NSC_mu1": 1.173981730367649,
+      "Hills_to_Class_s1mc15_mu1": 4.538851822865692,
+      "Hills_to_Class_mu1": 4.538851822865692
     },
     {
       "Mbh_msun": 4000000.0,
@@ -495,10 +662,13 @@
       "a_hard_AU": 10.31358237211044,
       "Gamma_hills_dehnen_raw_yr": 3.856431417200222e-08,
       "Gamma_hills_yr": 3.856431417200222e-08,
-      "Gamma_hills_s1matched_yr": 1.0373103309610525e-08,
+      "Gamma_hills_s1matched_yr": 4.373658839297045e-08,
+      "Gamma_hills_s1matched_analytic_yr": 1.0373103309610525e-08,
       "f_cap_emri": 0.6072967581975119,
       "f_pinhole": 0.04624310077379736,
-      "Hills_to_Class_mu1": 1.0272310815629513
+      "Hills_to_Class_same_NSC_mu1": 1.0272310815629513,
+      "Hills_to_Class_s1mc15_mu1": 4.33116124054794,
+      "Hills_to_Class_mu1": 4.33116124054794
     },
     {
       "Mbh_msun": 10000000.0,
@@ -509,10 +679,13 @@
       "a_hard_AU": 6.6942509713663085,
       "Gamma_hills_dehnen_raw_yr": 2.5022758554407787e-08,
       "Gamma_hills_yr": 2.5022758554407787e-08,
-      "Gamma_hills_s1matched_yr": 5.231018494761798e-09,
+      "Gamma_hills_s1matched_yr": 2.648036941874539e-08,
+      "Gamma_hills_s1matched_analytic_yr": 5.231018494761798e-09,
       "f_cap_emri": 0.500855149992955,
       "f_pinhole": 0.02523203619680403,
-      "Hills_to_Class_mu1": 0.7570158316415588
+      "Hills_to_Class_same_NSC_mu1": 0.7570158316415588,
+      "Hills_to_Class_s1mc15_mu1": 3.83215217032416,
+      "Hills_to_Class_mu1": 3.83215217032416
     }
   ],
   "mass_grid_heavy_20_20": [
@@ -542,7 +715,8 @@
       "f_H_emri": 18.342005745071127,
       "Gamma_hills_yr": 9.171002872535565e-08,
       "N_hills_10Gyr": 917.1002872535564,
-      "Hills_to_Class_same_NSC_mu1": 14.049361919660123
+      "Hills_to_Class_same_NSC_mu1": 14.049361919660123,
+      "Hills_to_Class_s1mc15_mu1": 39.030857938348824
     },
     {
       "Mbh_msun": 30000.0,
@@ -570,7 +744,8 @@
       "f_H_emri": 5.836979629719032,
       "Gamma_hills_yr": 8.755469444578548e-08,
       "N_hills_10Gyr": 875.5469444578548,
-      "Hills_to_Class_same_NSC_mu1": 7.653500055232495
+      "Hills_to_Class_same_NSC_mu1": 7.653500055232495,
+      "Hills_to_Class_s1mc15_mu1": 21.015012051677562
     },
     {
       "Mbh_msun": 100000.0,
@@ -598,7 +773,8 @@
       "f_H_emri": 1.508825845257375,
       "Gamma_hills_yr": 7.544129226286875e-08,
       "N_hills_10Gyr": 754.4129226286875,
-      "Hills_to_Class_same_NSC_mu1": 3.9226350452572047
+      "Hills_to_Class_same_NSC_mu1": 3.9226350452572047,
+      "Hills_to_Class_s1mc15_mu1": 10.4867152846959
     },
     {
       "Mbh_msun": 300000.0,
@@ -626,7 +802,8 @@
       "f_H_emri": 0.4051419682987943,
       "Gamma_hills_yr": 6.077129524481914e-08,
       "N_hills_10Gyr": 607.7129524481915,
-      "Hills_to_Class_same_NSC_mu1": 2.1854506237046243
+      "Hills_to_Class_same_NSC_mu1": 2.1854506237046243,
+      "Hills_to_Class_s1mc15_mu1": 5.812284184157959
     },
     {
       "Mbh_msun": 1000000.0,
@@ -654,7 +831,8 @@
       "f_H_emri": 0.09390821921277999,
       "Gamma_hills_yr": 4.695410960638999e-08,
       "N_hills_10Gyr": 469.5410960638999,
-      "Hills_to_Class_same_NSC_mu1": 1.2974831363146806
+      "Hills_to_Class_same_NSC_mu1": 1.2974831363146806,
+      "Hills_to_Class_s1mc15_mu1": 3.7999417653639997
     },
     {
       "Mbh_msun": 3000000.0,
@@ -682,7 +860,8 @@
       "f_H_emri": 0.023213732505386966,
       "Gamma_hills_yr": 3.482059875808045e-08,
       "N_hills_10Gyr": 348.2059875808045,
-      "Hills_to_Class_same_NSC_mu1": 0.910198860229677
+      "Hills_to_Class_same_NSC_mu1": 0.910198860229677,
+      "Hills_to_Class_s1mc15_mu1": 3.519013668662444
     },
     {
       "Mbh_msun": 4000000.0,
@@ -710,7 +889,8 @@
       "f_H_emri": 0.015769713322217736,
       "Gamma_hills_yr": 3.153942664443547e-08,
       "N_hills_10Gyr": 315.3942664443547,
-      "Hills_to_Class_same_NSC_mu1": 0.8401103465586854
+      "Hills_to_Class_same_NSC_mu1": 0.8401103465586854,
+      "Hills_to_Class_s1mc15_mu1": 3.542195554735354
     },
     {
       "Mbh_msun": 10000000.0,
@@ -738,7 +918,8 @@
       "f_H_emri": 0.004246026983997523,
       "Gamma_hills_yr": 2.1230134919987616e-08,
       "N_hills_10Gyr": 212.30134919987614,
-      "Hills_to_Class_same_NSC_mu1": 0.6422772376343735
+      "Hills_to_Class_same_NSC_mu1": 0.6422772376343735,
+      "Hills_to_Class_s1mc15_mu1": 3.2513244865871966
     }
   ],
   "mass_grid_unequal_15_5": [
@@ -768,7 +949,8 @@
       "f_H_emri": 13.215576254199938,
       "Gamma_hills_yr": 1.3215576254199938e-07,
       "N_hills_10Gyr": 1321.5576254199939,
-      "Hills_to_Class_same_NSC_mu1": 20.245377343425442
+      "Hills_to_Class_same_NSC_mu1": 20.245377343425442,
+      "Hills_to_Class_s1mc15_mu1": 56.24415197773056
     },
     {
       "Mbh_msun": 30000.0,
@@ -796,7 +978,8 @@
       "f_H_emri": 4.456552214757343,
       "Gamma_hills_yr": 1.336965664427203e-07,
       "N_hills_10Gyr": 1336.965664427203,
-      "Hills_to_Class_same_NSC_mu1": 11.686942489272882
+      "Hills_to_Class_same_NSC_mu1": 11.686942489272882,
+      "Hills_to_Class_s1mc15_mu1": 32.09005494047408
     },
     {
       "Mbh_msun": 100000.0,
@@ -824,7 +1007,8 @@
       "f_H_emri": 1.2099162308825655,
       "Gamma_hills_yr": 1.2099162308825656e-07,
       "N_hills_10Gyr": 1209.9162308825655,
-      "Hills_to_Class_same_NSC_mu1": 6.291063775191201
+      "Hills_to_Class_same_NSC_mu1": 6.291063775191201,
+      "Hills_to_Class_s1mc15_mu1": 16.81843808744346
     },
     {
       "Mbh_msun": 300000.0,
@@ -852,7 +1036,8 @@
       "f_H_emri": 0.3369181365595173,
       "Gamma_hills_yr": 1.0107544096785519e-07,
       "N_hills_10Gyr": 1010.7544096785518,
-      "Hills_to_Class_same_NSC_mu1": 3.6348638714138772
+      "Hills_to_Class_same_NSC_mu1": 3.6348638714138772,
+      "Hills_to_Class_s1mc15_mu1": 9.667050612918107
     },
     {
       "Mbh_msun": 1000000.0,
@@ -880,7 +1065,8 @@
       "f_H_emri": 0.07751917810301426,
       "Gamma_hills_yr": 7.751917810301425e-08,
       "N_hills_10Gyr": 775.1917810301425,
-      "Hills_to_Class_same_NSC_mu1": 2.142087820912428
+      "Hills_to_Class_same_NSC_mu1": 2.142087820912428,
+      "Hills_to_Class_s1mc15_mu1": 6.2735373955477245
     },
     {
       "Mbh_msun": 3000000.0,
@@ -908,7 +1094,8 @@
       "f_H_emri": 0.018912878624132035,
       "Gamma_hills_yr": 5.673863587239611e-08,
       "N_hills_10Gyr": 567.386358723961,
-      "Hills_to_Class_same_NSC_mu1": 1.4831290541796687
+      "Hills_to_Class_same_NSC_mu1": 1.4831290541796687,
+      "Hills_to_Class_s1mc15_mu1": 5.734078169172472
     },
     {
       "Mbh_msun": 4000000.0,
@@ -936,7 +1123,8 @@
       "f_H_emri": 0.013107217894998253,
       "Gamma_hills_yr": 5.2428871579993e-08,
       "N_hills_10Gyr": 524.2887157999301,
-      "Hills_to_Class_same_NSC_mu1": 1.3965389405872353
+      "Hills_to_Class_same_NSC_mu1": 1.3965389405872353,
+      "Hills_to_Class_s1mc15_mu1": 5.888290803257437
     },
     {
       "Mbh_msun": 10000000.0,
@@ -964,7 +1152,8 @@
       "f_H_emri": 0.003967251926278943,
       "Gamma_hills_yr": 3.967251926278943e-08,
       "N_hills_10Gyr": 396.7251926278943,
-      "Hills_to_Class_same_NSC_mu1": 1.200216398912821
+      "Hills_to_Class_same_NSC_mu1": 1.200216398912821,
+      "Hills_to_Class_s1mc15_mu1": 6.075714252869418
     }
   ],
   "conv_hill_3body": [
