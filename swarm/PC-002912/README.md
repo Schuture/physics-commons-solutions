@@ -1,0 +1,7 @@
+# PC-2912: Shell-model M1 upbend in pf and f5/2pg9/2 nuclei: orbital-diagonal transitions and shell-dependent proton-neutron interference
+
+In 0ħω shell-model Lanczos calculations (gxpf1a, kb3g, jun45; T=1.5 MeV; M1 strength B integrated over 0.1-2.0 MeV, some spaces truncated), same-orbital (diagonal) transitions supply most of B in neutron-rich examples (72.7% in 66Ni, 88.8% in 70Zn, 89.1% in 78Zn, 84.1% in 75Cu, 91.0% in 60Ti with gxpf1a). The proton-neutron interference term goes from +23.6% to +30.6% of B in 43,45Sc and 44Ti to -40.3% to -79.7% in 57,59Sc and 60Ti, but from -19.4% (62Zn) and -10.6% (61Cu) to between +11.3% and +22.1% in 70,78Zn and 75,77Cu; in 70Zn, allowing up to two neutrons into g9/2 raises B from 0.1005 to 2.0303 μN².
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2912
+
+Limits: Only jun45 is usable for proton-neutron f5/2pg9/2 cases, mid-shell truncation uncertainty is estimated at about 15-25%, and the 0-0.1 MeV bin is excluded because of a numerical elastic leakage. The diagonal share is lower in some pure-neutron cases (for example 55.9% in 72Ni), and the Ca jump across N=28 has large statistical errors (0.243 ± 0.199 μN² for 50Ca with gxpf1a). The interpretation of the proton-neutron interaction dependence in terms of isospin is a numerical observation with an analytic heuristic, not a proof.
