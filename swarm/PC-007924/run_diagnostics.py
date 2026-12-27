@@ -7,7 +7,7 @@ Self-contained diagnostics script for PC-007924 (reproduces in ~1-2 min):
   3. Runs controlled spontaneous outlet-lip nucleation (km=30, tw=1.30, ZERO soliton seed,
      exit_lip_amp=0.8 vs control exit_lip_amp=0.0).
   4. Runs Navier wall-slip sensitivity (b/R = 0.0, 0.01, 0.03, 0.10, 0.30).
-Writes submission/PC-007924/diagnostics_summary.json.
+Writes diagnostics_summary.json next to this script.
 """
 import json, os, sys
 import numpy as np

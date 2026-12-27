@@ -1,15 +1,18 @@
 """
 Reproducible digitization of Bougouin et al. (2024) PNAS Fig. 3C (c/U and ell/2R vs <tau_w>/tau_c).
-Reads the cropped open-access PMC11046699 Fig. 3C image (path passed as argv[1] or default
-.tmp/PC-007924/fig03c_crop.png) and writes submission/PC-007924/bougouin_fig3c_digitized.csv.
+Reads the cropped open-access PMC11046699 Fig. 3C image (path passed as argv[1])
+and writes bougouin_fig3c_digitized.csv (default: next to this script, or argv[2]).
 """
-import sys, csv
+import os, sys, csv
 import numpy as np
 from PIL import Image
 from scipy.ndimage import label, center_of_mass
 
-img_path = sys.argv[1] if len(sys.argv) > 1 else ".tmp/PC-007924/fig03c_crop.png"
-out_path = sys.argv[2] if len(sys.argv) > 2 else "submission/PC-007924/bougouin_fig3c_digitized.csv"
+HERE = os.path.dirname(os.path.abspath(__file__))
+if len(sys.argv) < 2:
+    raise SystemExit("Usage: python3 digitize_fig3c.py <fig03c_crop.png> [out.csv]")
+img_path = sys.argv[1]
+out_path = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "bougouin_fig3c_digitized.csv")
 
 im = np.array(Image.open(img_path))
 R, G, B = im[:, :, 0].astype(float), im[:, :, 1].astype(float), im[:, :, 2].astype(float)

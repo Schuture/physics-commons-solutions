@@ -96,7 +96,7 @@ def run_1p5d(tw_bar_ratio=2.9, phi_b=0.405, R=5.15e-3, L_pipe=2.0,
              seed_amp=0.9, seed_pos=-1.5, seed_w=0.6,
              exit_lip_amp=0.0, exit_lip_len=0.35, exit_lip_r=0.08,
              ms1=mu_s1, m2=mu_2, cv=c_v, i0=I_0, Kb=K_bgp, Ps=P_star,
-             c_lam_override=None, verbose=True):
+             c_lam_override=None, darcy_mode="2d", verbose=True):
     t0_wall = time.time()
     tc, gdc, ts_wc, gs_wc = compute_wc_curve(phi_b, ms1, m2, cv, i0, Kb, Ps)
     eta0_loc = eta_S * (phi0 - phi_b)**(-2)
@@ -118,6 +118,7 @@ def run_1p5d(tw_bar_ratio=2.9, phi_b=0.405, R=5.15e-3, L_pipe=2.0,
     r = np.linspace(0.5*dr, 1.0 - 0.5*dr, Nr)
     rf = np.linspace(0.0, 1.0, Nr + 1)
     W_r = (rf[1:]**3 - rf[:-1]**3) / 3.0
+    w_r = rf[1:]**2 - rf[:-1]**2
     Npsi = Nx * Nr
 
     # Exit stick-slip stress multiplier (only active if exit_lip_amp > 0, for nucleation tests!)
@@ -126,6 +127,7 @@ def run_1p5d(tw_bar_ratio=2.9, phi_b=0.405, R=5.15e-3, L_pipe=2.0,
     else:
         lip_mult = np.ones((Nx, Nr))
 
+    rad_mult = 1e4 if darcy_mode == "1d_axial" else 1.0
     rows, cols, vals = [], [], []
     vol = np.zeros(Npsi)
     for i in range(Nx):
@@ -141,10 +143,20 @@ def run_1p5d(tw_bar_ratio=2.9, phi_b=0.405, R=5.15e-3, L_pipe=2.0,
                     diag += 2.0 * c
             for jj, rff in ((j-1, rf[j]), (j+1, rf[j+1])):
                 if 0 <= jj < Nr:
-                    c = 2.0 * rff * dx / dr
+                    c = rad_mult * 2.0 * rff * dx / dr
                     rows.append(idx); cols.append(i*Nr + jj); vals.append(-c); diag += c
             rows.append(idx); cols.append(idx); vals.append(diag)
     M_lap = csc_matrix((vals, (rows, cols)), shape=(Npsi, Npsi))
+
+    Vop_m2 = None
+    if darcy_mode == "mode2_rad":
+        pr_r, pr_c, pr_v = [], [], []
+        for i in range(Nx):
+            for j in range(Nr):
+                for k in range(Nr):
+                    pr_r.append(i * Nr + j); pr_c.append(i * Nr + k); pr_v.append(w_r[k])
+        P_rm = csc_matrix((pr_v, (pr_r, pr_c)), shape=(Npsi, Npsi))
+        Vop_m2 = diags(vol, format='csc') @ (diags(np.ones(Npsi), format='csc') - P_rm)
 
     pt_r, pt_c, pt_v, tw_r, tw_c, tw_v = [], [], [], [], [], []
     for i in range(Nx - 1):
@@ -186,14 +198,24 @@ def run_1p5d(tw_bar_ratio=2.9, phi_b=0.405, R=5.15e-3, L_pipe=2.0,
             gdot = J_2d * Pp / J_sc
             phiJ = phi0 - (phi0 - phi1) * f_v
             phi_st = phi_st_bgp(phiJ, J_2d, Kb)
-            S_sc_v = (1.0 / (phi_v * g0)) * gdot * (phi_v - phi_st)  # O(1)! NO 1/C_D!
+            S_raw_v = (1.0 / (phi_v * g0)) * gdot * (phi_v - phi_st)  # O(1)! NO 1/C_D!
+            if darcy_mode == "mode1_dil":
+                S_sc_v = softplus(S_raw_v, 1e-4)
+                dSeff_dS = dsoftplus(S_raw_v, 1e-4)
+            elif darcy_mode == "mode2_rad":
+                S_sc_v = S_raw_v - (S_raw_v @ w_r)[:, None]
+                dSeff_dS = None
+            else:
+                S_sc_v = S_raw_v
+                dSeff_dS = None
             R_p   = M_lap @ pps.ravel() - vol * S_sc_v.ravel()
             R_tw  = (gdot @ W_r) - uv
             R_pt  = M_pt @ ptv + M_pt_tw @ tv
             R_dpw = np.array([dpwv - 2.0 * dx * np.sum(tv)])
             R_u   = np.array([0.5 * dpwv + (L_nd - Lw_R) * c_lam * uv - L_nd * tw_bar_ratio])
             return (R_p, R_tw, R_pt, R_dpw, R_u), dict(Pp=Pp, dPp=dPp, mu_t=mu_t, J=J_2d, gdot=gdot,
-                                                       phi_st=phi_st, S_sc=S_sc_v, tv=tv, psi=psi_v, P_perc=P_perc)
+                                                       phi_st=phi_st, S_sc=S_sc_v, S_raw=S_raw_v,
+                                                       dSeff_dS=dSeff_dS, tv=tv, psi=psi_v, P_perc=P_perc)
 
         lam_lm = 0.0
         for it in range(max_it):
@@ -218,20 +240,33 @@ def run_1p5d(tw_bar_ratio=2.9, phi_b=0.405, R=5.15e-3, L_pipe=2.0,
             dphist_dJ = dphi_st_dJ_bgp(phiJ, J_2d, Kb)
             dS_dtau = inv_c * (dg_dtau * dph_ - d["gdot"] * dphist_dJ * dJ_dtau)
             dS_dPp  = inv_c * (dg_dPp  * dph_ - d["gdot"] * dphist_dJ * dJ_dPp)
+            if darcy_mode == "mode1_dil":
+                dS_dtau = dS_dtau * d["dSeff_dS"]
+                dS_dPp  = dS_dPp  * d["dSeff_dS"]
             dS_dPr = (dS_dPp * d["dPp"]).ravel()
             dg_dPr = dg_dPp * d["dPp"]
             # Chain rule: d/d(pp_s) = (1/C_D_loc)*d/d(Pr), d/d(sw) = tv*d/d(tw)
             inv_cd = 1.0 / C_D_loc
             rm = r[None, :] * lip_mult
             lm_p = lam_lm * np.maximum(np.abs(vol * dS_dPr * inv_cd) + M_lap.diagonal(), 1.0)
-            J11 = M_lap + diags(-vol * dS_dPr * inv_cd + lm_p, format='csc')
-            J12 = csc_matrix((-vol * (dS_dtau * rm * tv[:, None]).ravel(), (idx_psi, idx_x)), shape=(Npsi, Nx))
-            if use_perc:
-                J13 = csc_matrix((-vol * dS_dPr, (idx_psi, idx_x)), shape=(Npsi, Nx))
-                J14 = csc_matrix((vol * dS_dPr * x_frac_full)[:, None])
+            if darcy_mode == "mode2_rad":
+                J11 = M_lap - Vop_m2 @ diags(dS_dPr * inv_cd, format='csc') + diags(lm_p, format='csc')
+                J12 = -Vop_m2 @ csc_matrix(((dS_dtau * rm * tv[:, None]).ravel(), (idx_psi, idx_x)), shape=(Npsi, Nx))
+                if use_perc:
+                    J13 = -Vop_m2 @ csc_matrix((dS_dPr, (idx_psi, idx_x)), shape=(Npsi, Nx))
+                    J14 = Vop_m2 @ csc_matrix((dS_dPr * x_frac_full)[:, None])
+                else:
+                    J13 = csc_matrix((Npsi, Nx)); J14 = Z_pn
+                J15 = -Vop_m2 @ csc_matrix((dS_dPr * (c_lam / mu_ref))[:, None])
             else:
-                J13 = csc_matrix((Npsi, Nx)); J14 = Z_pn
-            J15 = csc_matrix((-vol * dS_dPr * (c_lam / mu_ref))[:, None])
+                J11 = M_lap + diags(-vol * dS_dPr * inv_cd + lm_p, format='csc')
+                J12 = csc_matrix((-vol * (dS_dtau * rm * tv[:, None]).ravel(), (idx_psi, idx_x)), shape=(Npsi, Nx))
+                if use_perc:
+                    J13 = csc_matrix((-vol * dS_dPr, (idx_psi, idx_x)), shape=(Npsi, Nx))
+                    J14 = csc_matrix((vol * dS_dPr * x_frac_full)[:, None])
+                else:
+                    J13 = csc_matrix((Npsi, Nx)); J14 = Z_pn
+                J15 = csc_matrix((-vol * dS_dPr * (c_lam / mu_ref))[:, None])
             J21 = csc_matrix(((dg_dPr * inv_cd * W_r[None, :]).ravel(), (idx_x, idx_psi)), shape=(Nx, Npsi))
             diag_sw = ((dg_dtau * rm) @ W_r) * tv
             J22 = diags(diag_sw + lam_lm * np.maximum(np.abs(diag_sw), 0.1), format='csc')
@@ -383,9 +418,11 @@ def run_1p5d(tw_bar_ratio=2.9, phi_b=0.405, R=5.15e-3, L_pipe=2.0,
         if not accepted:
             if verbose: print(f"FAILED v5 at dt={dt:.2e}, t={t:.4f}, ep={d_n['e_p']:.2e}, et={d_n['e_t']:.2e}")
             break
+    stopped_early = (t < t_end - 1e-6) and not (tw[np.argmax(tw)] > 5.0 and xc < -Lw_R + 2.5 and t > 0.5)
     if verbose:
-        print(f"Done in {n} steps, t={t:.2f}, {time.time() - t0_wall:.1f}s")
+        print(f"Done in {n} steps, t={t:.2f}, stopped_early={stopped_early}, {time.time() - t0_wall:.1f}s")
     return dict(x=x, r=r, tw=tw, psi=psi, phi=phi, f_st=f_st, d=d, hist=np.array(hist),
+                stopped_early=bool(stopped_early),
                 params=dict(tc=tc, eta0=eta0_loc, Qc0=Qc_loc, Uc0=Uc_loc, C_D=C_D, c_lam=c_lam, L_nd=L_nd))
 
 if __name__ == "__main__":
