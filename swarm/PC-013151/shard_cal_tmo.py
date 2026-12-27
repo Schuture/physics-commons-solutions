@@ -2,21 +2,24 @@
 """Per-seed timeout-guarded CALiPPSO/SLP runner (prevents degenerate HiGHS hangs)."""
 import argparse, csv, json, os, subprocess, sys, time
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+TMP_BASE = os.environ.get("TMPDIR") or os.path.abspath(".tmp")
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
-           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=os.path.abspath(".tmp/PC-013151"))
+           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=TMP_BASE)
 FIELDS = ["proto", "param", "N", "seed", "phi", "phi_nr", "N_nr", "f_rat",
           "Z_nr", "Z_iso", "dZ", "lp_alpha", "jammed_lp", "Q6", "q6_loc",
-          "solver_jammed", "dRdt", "events", "cols", "brks", "wall"]
+          "solver_jammed", "dRdt", "events", "cols", "brks", "wall",
+          "n_hops", "hop_sizes"]
 
-WORKER = r"""
+WORKER = f"""
 import json, os, sys
-sys.path.insert(0, os.path.abspath("submission/PC-013151"))
+sys.path.insert(0, {SCRIPT_DIR!r})
 from verify_and_slp import u01_rng, run_slp
 N, s, rcut, smax, max_it = int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3]), sys.argv[4], int(sys.argv[5])
 sm = None if smax == "None" else float(smax)
 p0 = u01_rng(s, N, 3)
 _, ver = run_slp(p0, dim=3, s_max=sm, rcut_fac=rcut, max_iter=max_it)
-print("JSON:" + json.dumps({k: (int(v) if isinstance(v, bool) else v) for k, v in ver.items()}))
+print("JSON:" + json.dumps({{k: (int(v) if isinstance(v, bool) else v) for k, v in ver.items()}}))
 """
 
 def append_row(path, row):

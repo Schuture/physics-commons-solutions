@@ -6,8 +6,9 @@ import numpy as np
 from scipy.optimize import curve_fit
 from scipy import stats
 
-DATA_DIR = "submission/PC-013151/data"
-FIG_DIR = "submission/PC-013151/figs"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(SCRIPT_DIR, "data")
+FIG_DIR = os.path.join(SCRIPT_DIR, "figs")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 VA_PARAM = "h=0.02_e=1e-10"
@@ -67,8 +68,9 @@ def analyze_convergence():
             s = summarize(phis)
             medd = f"{np.median(diffs):.3e}" if diffs else "-"
             maxd = f"{np.max(diffs):.3e}" if diffs else "-"
+            nhops = sum(1 for x in d.values() if int(float(x.get("n_hops", 0) or 0)) > 0)
             print(f"{p:<20} {s['n']:>3} {s['mean']:>11.6f} {s['se']:>9.6f} {np.mean(frats):>8.4f} {np.mean(dzs):>9.2e} "
-                  f"{nj:>3}/{s['n']:<2} {n_exact:>3}/{len(diffs):<2} {medd:>11} {maxd:>11} {np.mean(walls):>6.2f}s")
+                  f"{nj:>3}/{s['n']:<2} {n_exact:>3}/{len(diffs):<2} {medd:>11} {maxd:>11} {np.mean(walls):>6.2f}s hops={nhops}")
 
 def print_group_table(by_key, groups, title, filt_fn=None):
     print(f"\n================ {title} ================")
@@ -176,12 +178,77 @@ def analyze_results():
     print_group_table(by_key, groups, "VA-max JAMMED-ONLY (jammed_lp == 1, Q6 < 0.30)",
                       filt_fn=lambda r: int(r["jammed_lp"]) == 1 and is_amorphous(r))
 
+    # Explicit VA-max hop & isostaticity audit across every N
     va_params = sorted({k[1] for k in by_key if k[0] == "va_max" and k[1].startswith("h=")})
     vp = VA_PARAM if VA_PARAM in va_params else (va_params[0] if va_params else None)
     if vp:
+        print("\n================ VA-MAX LP-HOP & ISOSTATICITY AUDIT ================")
+        tot_am_jam = 0; tot_exact_iso = 0; max_alpha_am = 0.0; non_iso_rows = []
+        for N in sorted({k[2] for k in by_key if k[0] == "va_max" and k[1] == vp}):
+            rs = list(by_key[("va_max", vp, N)].values())
+            n_tot = len(rs)
+            n_jlp = sum(int(x["jammed_lp"]) for x in rs)
+            n_sj = sum(1 for x in rs if str(x["solver_jammed"]) == "1")
+            n_hop = sum(1 for x in rs if int(float(x.get("n_hops", 0) or 0)) > 0)
+            am_j = [x for x in rs if int(x["jammed_lp"]) == 1 and is_amorphous(x)]
+            am_hop = sum(1 for x in am_j if int(float(x.get("n_hops", 0) or 0)) > 0)
+            tot_am_jam += len(am_j)
+            for x in am_j:
+                max_alpha_am = max(max_alpha_am, float(x["lp_alpha"]))
+                if abs(float(x["dZ"])) < 1e-5:
+                    tot_exact_iso += 1
+                else:
+                    non_iso_rows.append((N, int(x["seed"]), int(x["N_nr"]), float(x["dZ"])))
+            print(f"  N={N:3d}: total={n_tot:3d}, jammed_lp={n_jlp:3d}/{n_tot}, solver_jammed=1:{n_sj:3d}/{n_tot}, "
+                  f"used_hops={n_hop:2d}/{n_tot} | amorphous jam=1: n={len(am_j):3d} (used_hops={am_hop})")
+        print(f"  Isostaticity (amorphous jam=1): {tot_exact_iso}/{tot_am_jam} exact (dZ=0), "
+              f"non-iso={non_iso_rows}, max lp_alpha={max_alpha_am:.3e}")
+
+        # Independent finite-step Lerner ED convergence vs exact VA-max
+        lerner_groups = [k for k in groups if k[0] in ("lerner_ed", "va_stepcap")]
+        if lerner_groups:
+            print("\n================ STEP-CAP & INDEPENDENT LERNER ED CONVERGENCE VS VA-MAX ================")
+            print(f"{'proto':<12} {'param':<18} {'N':>4} {'n':>4} {'n_jam':>6} {'med|dphi|':>11} {'mean|dphi|':>11} {'max|dphi|':>11} {'<=1e-8':>7} {'<=1e-5':>7} {'<=1e-3':>7}")
+            for proto, param, N in lerner_groups:
+                vd = by_key.get(("va_max", vp, N), {})
+                dd = by_key[(proto, param, N)]
+                cm = sorted(set(vd.keys()) & set(dd.keys()))
+                if not cm:
+                    continue
+                diffs = np.array([abs(float(dd[s]["phi"]) - float(vd[s]["phi"])) for s in cm])
+                nj = sum(int(dd[s]["jammed_lp"]) for s in cm)
+                print(f"{proto:<12} {param:<18} {N:>4} {len(cm):>4} {nj:>3}/{len(cm):<2} "
+                      f"{np.median(diffs):>11.3e} {np.mean(diffs):>11.3e} {np.max(diffs):>11.3e} "
+                      f"{np.sum(diffs<=1e-8):>3}/{len(cm):<3} {np.sum(diffs<=1e-5):>3}/{len(cm):<3} {np.sum(diffs<=1e-3):>3}/{len(cm):<3}")
+
+        # Screened LS (phi < 0.650) summary and paired comparison vs LP-jammed amorphous VA-max
+        print("\n================ SCREENED LS (phi < 0.650) VS AMORPHOUS JAMMED VA-MAX ================")
+        for proto, param, N in groups:
+            if proto != "ls":
+                continue
+            dd = by_key[(proto, param, N)]
+            scr = [float(x["phi"]) for x in dd.values() if float(x["phi"]) < 0.650]
+            if not scr:
+                continue
+            ss = summarize(scr)
+            vd = by_key.get(("va_max", vp, N), {})
+            cm = [s for s in sorted(set(vd.keys()) & set(dd.keys()))
+                  if float(dd[s]["phi"]) < 0.650 and is_amorphous(vd[s]) and int(vd[s]["jammed_lp"]) == 1]
+            if len(cm) >= 3:
+                dp = np.array([float(dd[s]["phi"]) - float(vd[s]["phi"]) for s in cm])
+                sp = summarize(dp)
+                tstat, pval = stats.ttest_1samp(dp, 0.0)
+                _, wpval = stats.wilcoxon(dp)
+                print(f"  ls {param:<12} N={N:3d}: scr n={ss['n']:3d} <phi>={ss['mean']:.6f}±{ss['se']:.6f} std={ss['std']:.5f} NVar={ss['var']*N:.5f} | "
+                      f"paired n={len(cm):3d} <dphi>={sp['mean']:+.6f}±{sp['se']:.6f} med={sp['median']:+.6f} frac<0={np.mean(dp<0):.3f} t={tstat:+.2f} pt={pval:.2e} pW={wpval:.2e}")
+            else:
+                print(f"  ls {param:<12} N={N:3d}: scr n={ss['n']:3d} <phi>={ss['mean']:.6f}±{ss['se']:.6f} std={ss['std']:.5f} NVar={ss['var']*N:.5f}")
+
         print_paired(by_key, groups, vp, f"PAIRED ALL SEEDS: proto - VA-max({vp})")
         print_paired(by_key, groups, vp, f"PAIRED AMORPHOUS (both Q6<0.30): proto - VA-max({vp})",
                      filt_both=lambda r1, r2: is_amorphous(r1) and is_amorphous(r2))
+        print_paired(by_key, groups, vp, f"PAIRED AMORPHOUS (proto any jam, VA jam=1): proto - VA-max({vp})",
+                     filt_both=lambda r1, r2: is_amorphous(r1) and is_amorphous(r2) and int(r2["jammed_lp"]) == 1)
         print_paired(by_key, groups, vp, f"PAIRED JAMMED-ONLY (both jam=1 & Q6<0.30): proto - VA-max({vp})",
                      filt_both=lambda r1, r2: int(r1["jammed_lp"]) == 1 and int(r2["jammed_lp"]) == 1 and is_amorphous(r1) and is_amorphous(r2))
 

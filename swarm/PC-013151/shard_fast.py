@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Robust timeout-guarded shard runner writing to its own CSV (never hangs)."""
 import argparse, csv, os, subprocess, sys, time
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SCRIPT_DIR)
 from verify_and_slp import u01_rng, load_config, verify_packing, run_slp
 
-VA_BIN = os.path.abspath(".tmp/PC-013151/va_max")
-OP_BIN = os.path.abspath(".tmp/PC-013151/other_protocols")
+TMP_BASE = os.environ.get("TMPDIR") or os.path.abspath(".tmp")
+VA_BIN = os.environ.get("VA_BIN", os.path.join(TMP_BASE, "bin", "va_max"))
+OP_BIN = os.environ.get("OP_BIN", os.path.join(TMP_BASE, "bin", "other_protocols"))
+CFG_DIR = os.path.join(TMP_BASE, "cfgs")
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
-           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=os.path.abspath(".tmp/PC-013151"))
+           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=TMP_BASE)
 FIELDS = ["proto", "param", "N", "seed", "phi", "phi_nr", "N_nr", "f_rat",
           "Z_nr", "Z_iso", "dZ", "lp_alpha", "jammed_lp", "Q6", "q6_loc",
-          "solver_jammed", "dRdt", "events", "cols", "brks", "wall"]
-os.makedirs(".tmp/PC-013151/cfgs", exist_ok=True)
+          "solver_jammed", "dRdt", "events", "cols", "brks", "wall",
+          "n_hops", "hop_sizes"]
+os.makedirs(CFG_DIR, exist_ok=True)
 
 def append_row(path, row):
     exists = os.path.exists(path)
@@ -52,14 +56,14 @@ def write_init(path, pos, R, dim=3, nf=0):
         for p in pos:
             f.write(f"{p[0]:.17g} {p[1]:.17g} {p[2]:.17g}\n")
 
-def run_va(N, s1, s2, hmax, eps_act, ed_tint, csv_path, tag, tmo=180):
-    proto = "va_max" if ed_tint is None else "ed_finite"
+def run_va(N, s1, s2, hmax, eps_act, ed_tint, csv_path, tag, tmo=180, allow_hops=False):
+    proto = "va_max" if ed_tint is None else "va_stepcap"
     param = f"h={hmax}_e={eps_act:.0e}" if ed_tint is None else f"tint={ed_tint:.0e}"
     done = existing(csv_path)
     for s in range(s1, s2 + 1):
         if (proto, param, N, s) in done:
             continue
-        cfg_f = f".tmp/PC-013151/cfgs/sf_{tag}_N{N}_s{s}.txt"
+        cfg_f = os.path.join(CFG_DIR, f"sf_{tag}_N{N}_s{s}.txt")
         cmd = [VA_BIN, "--N", str(N), "--dim", "3", "--seed", str(s),
                "--hmax", str(hmax), "--eps-act", str(eps_act), "--out", cfg_f]
         if ed_tint is not None:
@@ -71,23 +75,25 @@ def run_va(N, s1, s2, hmax, eps_act, ed_tint, csv_path, tag, tmo=180):
             if os.path.exists(cfg_f): os.remove(cfg_f)
             continue
         n_hop = 0
-        hops = [1e-4, 3e-4, 1e-3, 2e-3, 5e-3]
-        while kv.get("jammed") == "2" and n_hop < len(hops):
-            sm = hops[n_hop]; n_hop += 1
-            if not os.path.exists(cfg_f): break
-            pz, Rz, dz, nfz = load_config(cfg_f)
-            ph, _ = run_slp(pz, dim=dz, s_max=sm, rcut_fac=2.2, max_iter=3)
-            write_init(cfg_f, ph, Rz, dz, nfz)
-            cmd2 = [VA_BIN, "--N", str(N), "--dim", "3", "--init", cfg_f,
-                    "--hmax", str(hmax), "--eps-act", str(eps_act), "--out", cfg_f]
-            if ed_tint is not None: cmd2 += ["--ed-tint", str(ed_tint)]
-            kv2 = parse_kv(safe_run(cmd2, max(30, tmo // 2)))
-            if kv2 is None:
-                break
-            kv["jammed"] = kv2["jammed"]; kv["dRdt"] = kv2["dRdt"]
-            kv["events"] = str(int(kv["events"]) + int(kv2["events"]))
-            kv["cols"] = str(int(kv["cols"]) + int(kv2["cols"]))
-            kv["brks"] = str(int(kv["brks"]) + int(kv2["brks"]))
+        used_hops = []
+        if allow_hops:
+            hops = [1e-4, 3e-4, 1e-3, 2e-3, 5e-3]
+            while kv.get("jammed") == "2" and n_hop < len(hops):
+                sm = hops[n_hop]; n_hop += 1; used_hops.append(f"{sm:g}")
+                if not os.path.exists(cfg_f): break
+                pz, Rz, dz, nfz = load_config(cfg_f)
+                ph, _ = run_slp(pz, dim=dz, s_max=sm, rcut_fac=2.2, max_iter=3)
+                write_init(cfg_f, ph, Rz, dz, nfz)
+                cmd2 = [VA_BIN, "--N", str(N), "--dim", "3", "--init", cfg_f,
+                        "--hmax", str(hmax), "--eps-act", str(eps_act), "--out", cfg_f]
+                if ed_tint is not None: cmd2 += ["--ed-tint", str(ed_tint)]
+                kv2 = parse_kv(safe_run(cmd2, max(30, tmo // 2)))
+                if kv2 is None:
+                    break
+                kv["jammed"] = kv2["jammed"]; kv["dRdt"] = kv2["dRdt"]
+                kv["events"] = str(int(kv["events"]) + int(kv2["events"]))
+                kv["cols"] = str(int(kv["cols"]) + int(kv2["cols"]))
+                kv["brks"] = str(int(kv["brks"]) + int(kv2["brks"]))
         wall = time.time() - t0
         if not os.path.exists(cfg_f):
             continue
@@ -101,12 +107,13 @@ def run_va(N, s1, s2, hmax, eps_act, ed_tint, csv_path, tag, tmo=180):
             "Z_nr": f"{ver['Z_nr']:.6f}", "Z_iso": f"{ver['Z_iso']:.6f}", "dZ": f"{ver['dZ']:+.6f}",
             "lp_alpha": f"{ver['lp_alpha']:.3e}", "jammed_lp": int(ver["jammed_lp"]),
             "Q6": f"{ver['Q6']:.6f}", "q6_loc": f"{ver['q6_loc']:.6f}",
-            "solver_jammed": str(int(kv.get("jammed", "0")) + 10 * n_hop),
+            "solver_jammed": kv.get("jammed", "0"),
             "dRdt": kv.get("dRdt", ""), "events": kv.get("events", ""),
-            "cols": kv.get("cols", ""), "brks": kv.get("brks", ""), "wall": f"{wall:.3f}"
+            "cols": kv.get("cols", ""), "brks": kv.get("brks", ""), "wall": f"{wall:.3f}",
+            "n_hops": n_hop, "hop_sizes": ";".join(used_hops)
         }
         append_row(csv_path, row)
-        print(f"[{tag}] {proto}({param}) N={N} s={s}: phi={row['phi']} rat={row['f_rat']} dZ={row['dZ']} Q6={row['Q6']} jam={row['jammed_lp']} h={n_hop} t={wall:.1f}s", flush=True)
+        print(f"[{tag}] {proto}({param}) N={N} s={s}: phi={row['phi']} rat={row['f_rat']} dZ={row['dZ']} Q6={row['Q6']} jam={row['jammed_lp']} sjam={row['solver_jammed']} h={n_hop} t={wall:.1f}s", flush=True)
 
 def run_cal(N, s1, s2, rcut, smax, csv_path, tag):
     param = f"smax=None_r{rcut}" if smax is None else f"smax={smax}"
@@ -135,7 +142,7 @@ def run_op(mode, N, s1, s2, extra, param, ctol, csv_path, tag, polish=False, tmo
     for s in range(s1, s2 + 1):
         if (mode, param, N, s) in done and (not polish or ("ep_pol", param, N, s) in done):
             continue
-        cfg_f = f".tmp/PC-013151/cfgs/sf_{tag}_{mode}_N{N}_s{s}.txt"
+        cfg_f = os.path.join(CFG_DIR, f"sf_{tag}_{mode}_N{N}_s{s}.txt")
         cmd = [OP_BIN, "--mode", mode, "--N", str(N), "--seed", str(s), "--out", cfg_f] + extra
         t0 = time.time()
         kv = parse_kv(safe_run(cmd, tmo))
@@ -161,7 +168,7 @@ def run_op(mode, N, s1, s2, extra, param, ctol, csv_path, tag, polish=False, tmo
             append_row(csv_path, row)
             print(f"[{tag}] {mode}({param}) N={N} s={s}: phi={row['phi']} rat={row['f_rat']} dZ={row['dZ']} jam={row['jammed_lp']} t={wall:.1f}s", flush=True)
         if polish and ("ep_pol", param, N, s) not in done:
-            cfg_p = f".tmp/PC-013151/cfgs/sf_{tag}_eppol_N{N}_s{s}.txt"
+            cfg_p = os.path.join(CFG_DIR, f"sf_{tag}_eppol_N{N}_s{s}.txt")
             t1 = time.time()
             kv2 = parse_kv(safe_run([VA_BIN, "--N", str(N), "--dim", "3", "--init", cfg_f,
                                      "--eps-act", "1e-10", "--hmax", "0.02", "--out", cfg_p], 120))

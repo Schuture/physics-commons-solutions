@@ -2,19 +2,24 @@
 """Single-threaded shard runner for VA-max / CALiPPSO / EP / Harm / LS writing to its own CSV."""
 import argparse, csv, os, subprocess, time
 import sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SCRIPT_DIR)
 from verify_and_slp import u01_rng, load_config, verify_packing, run_slp
 
-VA_BIN = os.path.abspath(".tmp/PC-013151/va_max")
-OP_BIN = os.path.abspath(".tmp/PC-013151/other_protocols")
+TMP_BASE = os.environ.get("TMPDIR") or os.path.abspath(".tmp")
+VA_BIN = os.environ.get("VA_BIN", os.path.join(TMP_BASE, "bin", "va_max"))
+OP_BIN = os.environ.get("OP_BIN", os.path.join(TMP_BASE, "bin", "other_protocols"))
+CFG_DIR = os.path.join(TMP_BASE, "cfgs")
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
-           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=os.path.abspath(".tmp/PC-013151"))
+           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=TMP_BASE)
 
 FIELDS = ["proto", "param", "N", "seed", "phi", "phi_nr", "N_nr", "f_rat",
           "Z_nr", "Z_iso", "dZ", "lp_alpha", "jammed_lp", "Q6", "q6_loc",
-          "solver_jammed", "dRdt", "events", "cols", "brks", "wall"]
+          "solver_jammed", "dRdt", "events", "cols", "brks", "wall",
+          "n_hops", "hop_sizes"]
 
-os.makedirs(".tmp/PC-013151/cfgs", exist_ok=True)
+os.makedirs(CFG_DIR, exist_ok=True)
 
 def append_row(path, row):
     exists = os.path.exists(path)
@@ -33,13 +38,13 @@ def existing(path):
             s.add((r["proto"], r["param"], int(r["N"]), int(r["seed"])))
     return s
 
-def run_va_shard(N, s1, s2, hmax, eps_act, csv_path, tag):
+def run_va_shard(N, s1, s2, hmax, eps_act, csv_path, tag, allow_hops=False):
     param = f"h={hmax}_e={eps_act:.0e}"
     done = existing(csv_path)
     for s in range(s1, s2 + 1):
         if ("va_max", param, N, s) in done:
             continue
-        cfg_f = f".tmp/PC-013151/cfgs/sh_{tag}_N{N}_s{s}.txt"
+        cfg_f = os.path.join(CFG_DIR, f"sh_{tag}_N{N}_s{s}.txt")
         cmd = [VA_BIN, "--N", str(N), "--dim", "3", "--seed", str(s),
                "--hmax", str(hmax), "--eps-act", str(eps_act), "--out", cfg_f]
         t0 = time.time()
@@ -52,34 +57,36 @@ def run_va_shard(N, s1, s2, hmax, eps_act, csv_path, tag):
         if kv is None:
             print(f"[{tag}] FAIL N={N} s={s}: {out[-200:]}", flush=True)
             continue
-        # If Zeno curved-ridge stall (jammed==2), apply tiny strictly-overlap-free SLP hop(s) and resume exact VA-max
         n_hop = 0
-        hop_sizes = [1e-4, 2e-4, 5e-4, 1e-3, 1e-3, 2e-3, 2e-3, 5e-3]
-        while kv.get("jammed") == "2" and n_hop < len(hop_sizes):
-            sm_hop = hop_sizes[n_hop]
-            n_hop += 1
-            pos_z, R_z, dim_z, nf_z = load_config(cfg_f)
-            pos_h, _ = run_slp(pos_z, dim=dim_z, s_max=sm_hop, rcut_fac=2.2, max_iter=3)
-            with open(cfg_f, "w") as ff:
-                ff.write(f"{N} {dim_z} {R_z:.17g} {nf_z}\n")
-                for rowp in pos_h:
-                    ff.write(f"{rowp[0]:.17g} {rowp[1]:.17g} {rowp[2]:.17g}\n")
-            cmd2 = [VA_BIN, "--N", str(N), "--dim", "3", "--init", cfg_f,
-                    "--hmax", str(hmax), "--eps-act", str(eps_act), "--out", cfg_f]
-            out2 = subprocess.check_output(cmd2, env=ENV, text=True, stderr=subprocess.STDOUT)
-            for line in out2.splitlines():
-                if line.startswith("RESULT "):
-                    kv2 = dict(tok.split("=", 1) for tok in line.split()[1:])
-                    kv["jammed"] = kv2["jammed"]
-                    kv["dRdt"] = kv2["dRdt"]
-                    kv["events"] = str(int(kv["events"]) + int(kv2["events"]))
-                    kv["cols"] = str(int(kv["cols"]) + int(kv2["cols"]))
-                    kv["brks"] = str(int(kv["brks"]) + int(kv2["brks"]))
-            wall = time.time() - t0
+        used_hops = []
+        if allow_hops:
+            hop_sizes = [1e-4, 2e-4, 5e-4, 1e-3, 1e-3, 2e-3, 2e-3, 5e-3]
+            while kv.get("jammed") == "2" and n_hop < len(hop_sizes):
+                sm_hop = hop_sizes[n_hop]
+                n_hop += 1
+                used_hops.append(f"{sm_hop:g}")
+                pos_z, R_z, dim_z, nf_z = load_config(cfg_f)
+                pos_h, _ = run_slp(pos_z, dim=dim_z, s_max=sm_hop, rcut_fac=2.2, max_iter=3)
+                with open(cfg_f, "w") as ff:
+                    ff.write(f"{N} {dim_z} {R_z:.17g} {nf_z}\n")
+                    for rowp in pos_h:
+                        ff.write(f"{rowp[0]:.17g} {rowp[1]:.17g} {rowp[2]:.17g}\n")
+                cmd2 = [VA_BIN, "--N", str(N), "--dim", "3", "--init", cfg_f,
+                        "--hmax", str(hmax), "--eps-act", str(eps_act), "--out", cfg_f]
+                out2 = subprocess.check_output(cmd2, env=ENV, text=True, stderr=subprocess.STDOUT)
+                for line in out2.splitlines():
+                    if line.startswith("RESULT "):
+                        kv2 = dict(tok.split("=", 1) for tok in line.split()[1:])
+                        kv["jammed"] = kv2["jammed"]
+                        kv["dRdt"] = kv2["dRdt"]
+                        kv["events"] = str(int(kv["events"]) + int(kv2["events"]))
+                        kv["cols"] = str(int(kv["cols"]) + int(kv2["cols"]))
+                        kv["brks"] = str(int(kv["brks"]) + int(kv2["brks"]))
+                wall = time.time() - t0
         pos, R, dim, nf = load_config(cfg_f)
         ver = verify_packing(pos, R_reported=R, dim=dim, nfixed=nf, contact_tol=1e-6, quiet=True)
         os.remove(cfg_f)
-        hop_tag = f" [hops={n_hop}]" if n_hop else ""
+        hop_tag = f" [hops={n_hop}:{';'.join(used_hops)}]" if n_hop else ""
         row = {
             "proto": "va_max", "param": param, "N": N, "seed": s,
             "phi": f"{ver['phi']:.10f}", "phi_nr": f"{ver['phi_nr']:.10f}",
@@ -89,10 +96,11 @@ def run_va_shard(N, s1, s2, hmax, eps_act, csv_path, tag):
             "Q6": f"{ver['Q6']:.6f}", "q6_loc": f"{ver['q6_loc']:.6f}",
             "solver_jammed": kv.get("jammed", ""), "dRdt": kv.get("dRdt", ""),
             "events": kv.get("events", ""), "cols": kv.get("cols", ""),
-            "brks": kv.get("brks", ""), "wall": f"{wall:.3f}"
+            "brks": kv.get("brks", ""), "wall": f"{wall:.3f}",
+            "n_hops": n_hop, "hop_sizes": ";".join(used_hops)
         }
         append_row(csv_path, row)
-        print(f"[{tag}] VA N={N} s={s}: phi={row['phi']} rat={row['f_rat']} dZ={row['dZ']} Q6={row['Q6']} jam={row['jammed_lp']} t={wall:.1f}s{hop_tag}", flush=True)
+        print(f"[{tag}] VA N={N} s={s}: phi={row['phi']} rat={row['f_rat']} dZ={row['dZ']} Q6={row['Q6']} jam={row['jammed_lp']} sjam={row['solver_jammed']} hops={n_hop} t={wall:.1f}s{hop_tag}", flush=True)
 
 def run_cal_shard(N, s1, s2, rcut, smax, csv_path, tag):
     param = f"smax=None_r{rcut}" if smax is None else f"smax={smax}"
@@ -121,7 +129,7 @@ def run_op_shard(mode, N, s1, s2, extra, param, ctol, csv_path, tag, polish=Fals
     for s in range(s1, s2 + 1):
         if (mode, param, N, s) in done and (not polish or ("ep_pol", param, N, s) in done):
             continue
-        cfg_f = f".tmp/PC-013151/cfgs/sh_{tag}_{mode}_N{N}_s{s}.txt"
+        cfg_f = os.path.join(CFG_DIR, f"sh_{tag}_{mode}_N{N}_s{s}.txt")
         cmd = [OP_BIN, "--mode", mode, "--N", str(N), "--seed", str(s), "--out", cfg_f] + extra
         t0 = time.time()
         out = subprocess.check_output(cmd, env=ENV, text=True, stderr=subprocess.STDOUT)
@@ -144,7 +152,7 @@ def run_op_shard(mode, N, s1, s2, extra, param, ctol, csv_path, tag, polish=Fals
             append_row(csv_path, row)
             print(f"[{tag}] {mode}({param}) N={N} s={s}: phi={row['phi']} rat={row['f_rat']} dZ={row['dZ']} jam={row['jammed_lp']} t={wall:.1f}s", flush=True)
         if polish and ("ep_pol", param, N, s) not in done:
-            cfg_p = f".tmp/PC-013151/cfgs/sh_{tag}_eppol_N{N}_s{s}.txt"
+            cfg_p = os.path.join(CFG_DIR, f"sh_{tag}_eppol_N{N}_s{s}.txt")
             t1 = time.time()
             out2 = subprocess.check_output([VA_BIN, "--N", str(N), "--dim", "3", "--init", cfg_f,
                                             "--eps-act", "1e-10", "--hmax", "0.02", "--out", cfg_p],
@@ -189,9 +197,10 @@ if __name__ == "__main__":
     ap.add_argument("--theta", type=float, default=0.9)
     ap.add_argument("--tau", type=float, default=2.0)
     ap.add_argument("--polish", action="store_true")
+    ap.add_argument("--allow-hops", action="store_true")
     args = ap.parse_args()
     if args.kind == "va":
-        run_va_shard(args.N, args.s1, args.s2, args.hmax, args.eps_act, args.csv, args.tag)
+        run_va_shard(args.N, args.s1, args.s2, args.hmax, args.eps_act, args.csv, args.tag, allow_hops=args.allow_hops)
     elif args.kind == "cal":
         run_cal_shard(args.N, args.s1, args.s2, args.rcut, args.smax, args.csv, args.tag)
     elif args.kind == "harm":

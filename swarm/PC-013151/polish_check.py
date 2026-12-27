@@ -3,13 +3,17 @@
 at N=64 (seeds 1..5) by polishing strictly overlap-free with exact CALiPPSO (s_max=0.005).
 """
 import csv, os, subprocess, sys, time
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SCRIPT_DIR)
 from verify_and_slp import load_config, verify_packing, run_slp, steinhardt_q6, pairwise_mic_distances
 import numpy as np
 
-OP_BIN = os.path.abspath(".tmp/PC-013151/other_protocols")
+TMP_BASE = os.environ.get("TMPDIR") or os.path.abspath(".tmp")
+OP_BIN = os.environ.get("OP_BIN", os.path.join(TMP_BASE, "bin", "other_protocols"))
+CFG_DIR = os.path.join(TMP_BASE, "cfgs")
+os.makedirs(CFG_DIR, exist_ok=True)
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
-           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=os.path.abspath(".tmp/PC-013151"))
+           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=TMP_BASE)
 
 def full_q6(pos, k_nn=12):
     """Nearest-neighbor Q6 (works even when ctol leaves backbone empty)."""
@@ -27,7 +31,7 @@ def check_one(mode, extra, label, N=64, seeds=(1,2,3,4,5)):
     print(f"\n=== Polish check: {label} (N={N}) ===")
     rows = []
     for s in seeds:
-        f = f".tmp/PC-013151/cfgs/pol_{label}_{s}.txt"
+        f = os.path.join(CFG_DIR, f"pol_{label}_{s}.txt")
         cmd = [OP_BIN, "--mode", mode, "--N", str(N), "--seed", str(s), "--out", f] + extra
         out = subprocess.check_output(cmd, env=ENV, text=True, stderr=subprocess.STDOUT, timeout=60)
         kv = dict(tok.split("=", 1) for tok in [l for l in out.splitlines() if l.startswith("RESULT ")][-1].split()[1:])
@@ -54,7 +58,7 @@ def main():
     all_rows += check_one("ls", ["--gamma", "1.0", "--vmode", "gauss"], "ls_g1")
     all_rows += check_one("ls", ["--gamma", "10.0", "--vmode", "gauss"], "ls_g10")
     all_rows += check_one("ls", ["--gamma", "100.0", "--vmode", "gauss"], "ls_g100")
-    out_csv = "submission/PC-013151/data/polish_check.csv"
+    out_csv = os.path.join(SCRIPT_DIR, "data", "polish_check.csv")
     with open(out_csv, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(all_rows[0].keys()))
         w.writeheader()

@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""Merge shard CSVs into submission/PC-013151/data/results.csv and convergence.csv cleanly."""
+"""Merge shard CSVs into data/results.csv and data/convergence.csv cleanly."""
 import csv, os, shutil
 
-DATA_DIR = "submission/PC-013151/data"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(SCRIPT_DIR, "data")
 FIELDS = ["proto", "param", "N", "seed", "phi", "phi_nr", "N_nr", "f_rat",
           "Z_nr", "Z_iso", "dZ", "lp_alpha", "jammed_lp", "Q6", "q6_loc",
-          "solver_jammed", "dRdt", "events", "cols", "brks", "wall"]
+          "solver_jammed", "dRdt", "events", "cols", "brks", "wall",
+          "n_hops", "hop_sizes"]
 
 SHARDS = [
     "sh_va16.csv", "sh_va32.csv", "sh_va64a.csv", "sh_va64b.csv",
-    "sh_va128a.csv", "sh_va128b.csv", "sh_va256.csv",
+    "sh_va128a.csv", "sh_va256.csv",
     "sh_cal64_22.csv", "sh_cal64_17.csv",
     "sh_op32.csv", "sh_op64.csv", "sh_op128.csv", "sh_op128b.csv",
     "sh_op256.csv", "sh_op256b.csv", "sh_op256c.csv", "sh_op512.csv",
-    "sh_extra.csv",
+    "sh_extra.csv", "sh_stepcap32.csv", "sh_lerner.csv",
 ]
 
 def merge():
-    # Include old results.csv only for va_max N=16 if shard lacks a seed; prefer shards & jammed_lp=1
     best = {}
-    sources = ["results.csv"] + SHARDS
-    for fn in sources:
+    for fn in SHARDS:
         path = os.path.join(DATA_DIR, fn)
         if not os.path.exists(path):
             continue
@@ -28,14 +28,17 @@ def merge():
             for r in csv.DictReader(f):
                 if not r.get("proto") or not r.get("N") or not r.get("seed"):
                     continue
+                # Normalize legacy ed_finite label to va_stepcap (it caps va_max RK4 step size)
+                if r["proto"] == "ed_finite":
+                    r = dict(r)
+                    r["proto"] = "va_stepcap"
                 key = (r["proto"], r["param"], int(r["N"]), int(r["seed"]))
                 jam = int(float(r.get("jammed_lp", 0) or 0))
                 if key not in best:
                     best[key] = (jam, fn, r)
                 else:
                     old_jam, old_fn, _ = best[key]
-                    # Prefer jammed_lp=1 over 0; on tie prefer newer shard over legacy results.csv
-                    if jam > old_jam or (jam == old_jam and old_fn == "results.csv" and fn != "results.csv"):
+                    if jam > old_jam:
                         best[key] = (jam, fn, r)
 
     out_path = os.path.join(DATA_DIR, "results.csv")

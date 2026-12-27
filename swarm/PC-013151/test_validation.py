@@ -12,7 +12,8 @@ from scipy.optimize import minimize
 from scipy.spatial import Voronoi
 from verify_and_slp import u01_rng, pairwise_mic_distances, load_config, verify_packing
 
-VA_BIN = os.path.abspath(".tmp/PC-013151/va_max")
+TMP_BASE = os.environ.get("TMPDIR") or os.path.abspath(".tmp")
+VA_BIN = os.environ.get("VA_BIN", os.path.join(TMP_BASE, "bin", "va_max"))
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
 
 def run_va(args):
@@ -58,7 +59,7 @@ def test_exact_qp_and_stationary_noncontacts():
     """Run va_max.cpp for a few events, then compare next exact infinitesimal step (and check non-contacts stay put!)."""
     print("=== Test 3: Exact QP velocity, dR/dt & non-contact stationarity (N=32) ===")
     for max_ev in [1, 10, 50, 150, 300]:
-        with tempfile.TemporaryDirectory(dir=".tmp/PC-013151") as td:
+        with tempfile.TemporaryDirectory(dir=TMP_BASE) as td:
             f0 = os.path.join(td, "p0.txt")
             f1 = os.path.join(td, "p1.txt")
             kv0 = run_va(["--N", "32", "--dim", "3", "--seed", "1", "--eps-act", "1e-10", "--max-events", str(max_ev), "--out", f0])
@@ -98,7 +99,7 @@ def test_short_chain_exact_match():
     print("  N=2 2D sq  (5 seeds): PASS (< 1e-11)")
     # Verify N=32, 64 final packings with HiGHS LP
     for N, seed in [(32, 1), (64, 1)]:
-        with tempfile.TemporaryDirectory(dir=".tmp/PC-013151") as td:
+        with tempfile.TemporaryDirectory(dir=TMP_BASE) as td:
             f = os.path.join(td, "fin.txt")
             kv = run_va(["--N", str(N), "--dim", "3", "--seed", str(seed), "--eps-act", "1e-10", "--out", f])
             pos, R, dim, nf = load_config(f)
@@ -113,7 +114,7 @@ def test_rlg_2d():
         rng = np.random.default_rng(seed)
         obs = rng.uniform(0.0, 1.0, size=(M, 2))
         pts = np.vstack([obs, [[0.5, 0.5]]])
-        with tempfile.TemporaryDirectory(dir=".tmp/PC-013151") as td:
+        with tempfile.TemporaryDirectory(dir=TMP_BASE) as td:
             fi, fo = os.path.join(td, "i.txt"), os.path.join(td, "o.txt")
             with open(fi, "w") as f:
                 f.write(f"{M+1}\n")

@@ -19,18 +19,22 @@ import argparse, csv, math, os, subprocess, tempfile, time
 import numpy as np
 from verify_and_slp import u01_rng, load_config, verify_packing, run_slp
 
-VA_BIN = os.path.abspath(".tmp/PC-013151/va_max")
-OP_BIN = os.path.abspath(".tmp/PC-013151/other_protocols")
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+TMP_BASE = os.environ.get("TMPDIR") or os.path.abspath(".tmp")
+VA_BIN = os.environ.get("VA_BIN", os.path.join(TMP_BASE, "bin", "va_max"))
+OP_BIN = os.environ.get("OP_BIN", os.path.join(TMP_BASE, "bin", "other_protocols"))
+CFG_DIR = os.path.join(TMP_BASE, "cfgs")
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
-           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=os.path.abspath(".tmp/PC-013151"))
+           MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1", TMPDIR=TMP_BASE)
 
-OUT_DIR = "submission/PC-013151/data"
+OUT_DIR = os.path.join(SCRIPT_DIR, "data")
 os.makedirs(OUT_DIR, exist_ok=True)
-os.makedirs(".tmp/PC-013151/cfgs", exist_ok=True)
+os.makedirs(CFG_DIR, exist_ok=True)
 
 FIELDS = ["proto", "param", "N", "seed", "phi", "phi_nr", "N_nr", "f_rat",
           "Z_nr", "Z_iso", "dZ", "lp_alpha", "jammed_lp", "Q6", "q6_loc",
-          "solver_jammed", "dRdt", "events", "cols", "brks", "wall"]
+          "solver_jammed", "dRdt", "events", "cols", "brks", "wall",
+          "n_hops", "hop_sizes"]
 
 def run_cmd_kv(cmd):
     t0 = time.time()
@@ -63,7 +67,7 @@ def existing_keys(path):
 def eval_va(N, seed, hmax=0.02, eps_act=1e-10, ed_tint=None, out_csv=None, proto="va_max", param=None):
     if param is None:
         param = f"h={hmax}_e={eps_act:.0e}" if ed_tint is None else f"tint={ed_tint:.0e}"
-    cfg_f = f".tmp/PC-013151/cfgs/{proto}_{param}_N{N}_s{seed}.txt"
+    cfg_f = os.path.join(CFG_DIR, f"{proto}_{param}_N{N}_s{seed}.txt")
     cmd = [VA_BIN, "--N", str(N), "--dim", "3", "--seed", str(seed),
            "--hmax", str(hmax), "--eps-act", str(eps_act), "--out", cfg_f]
     if ed_tint is not None:
@@ -81,14 +85,15 @@ def eval_va(N, seed, hmax=0.02, eps_act=1e-10, ed_tint=None, out_csv=None, proto
         "Q6": f"{ver['Q6']:.6f}", "q6_loc": f"{ver['q6_loc']:.6f}",
         "solver_jammed": kv.get("jammed", ""), "dRdt": kv.get("dRdt", ""),
         "events": kv.get("events", ""), "cols": kv.get("cols", ""),
-        "brks": kv.get("brks", ""), "wall": f"{float(kv['_wall']):.3f}"
+        "brks": kv.get("brks", ""), "wall": f"{float(kv['_wall']):.3f}",
+        "n_hops": 0, "hop_sizes": ""
     }
     if out_csv:
         append_row(out_csv, row)
     return row
 
 def eval_op(mode, N, seed, extra_args, param, out_csv, ctol=1e-5):
-    cfg_f = f".tmp/PC-013151/cfgs/{mode}_{param}_N{N}_s{seed}.txt"
+    cfg_f = os.path.join(CFG_DIR, f"{mode}_{param}_N{N}_s{seed}.txt")
     cmd = [OP_BIN, "--mode", mode, "--N", str(N), "--seed", str(seed), "--out", cfg_f] + extra_args
     kv = run_cmd_kv(cmd)
     pos, R, dim, nf = load_config(cfg_f)
@@ -201,9 +206,9 @@ def run_compare(N, s_lo, s_hi, include_slow=True):
         if include_slow and N <= 64:
             for tint in [1e-3, 1e-4]:
                 p = f"tint={tint:.0e}"
-                if ("ed_finite", p, N, s) not in done:
-                    r = eval_va(N, s, hmax=0.02, eps_act=1e-10, ed_tint=tint, out_csv=out, proto="ed_finite", param=p)
-                    print(f"ED({p}) N={N} s={s}: phi={r['phi']} t={r['wall']}s", flush=True)
+                if ("va_stepcap", p, N, s) not in done:
+                    r = eval_va(N, s, hmax=0.02, eps_act=1e-10, ed_tint=tint, out_csv=out, proto="va_stepcap", param=p)
+                    print(f"STEPCAP({p}) N={N} s={s}: phi={r['phi']} t={r['wall']}s", flush=True)
 
 def run_ep_batch(N, s_lo, s_hi):
     out = os.path.join(OUT_DIR, "results.csv")
@@ -215,7 +220,7 @@ def run_ep_batch(N, s_lo, s_hi):
         for s in range(s_lo, s_hi + 1):
             if ("ep", p, N, s) in done and ((theta, tau) != (0.9, 2) or ("ep_pol", p, N, s) in done):
                 continue
-            cfg_f = f".tmp/PC-013151/cfgs/ep_{p}_N{N}_s{s}.txt"
+            cfg_f = os.path.join(CFG_DIR, f"ep_{p}_N{N}_s{s}.txt")
             cmd = [OP_BIN, "--mode", "ep", "--N", str(N), "--seed", str(s),
                    "--theta", str(theta), "--tau", str(tau), "--max-outer", "4000", "--out", cfg_f]
             kv = run_cmd_kv(cmd)
@@ -236,7 +241,7 @@ def run_ep_batch(N, s_lo, s_hi):
                 append_row(out, row)
                 print(f"EP({p}) N={N} s={s}: phi={row['phi']} rat={row['f_rat']} dZ={row['dZ']} jam={row['jammed_lp']} t={row['wall']}s", flush=True)
             if (theta, tau) == (0.9, 2) and ("ep_pol", p, N, s) not in done and N <= 128:
-                cfg_p = f".tmp/PC-013151/cfgs/eppol_{p}_N{N}_s{s}.txt"
+                cfg_p = os.path.join(CFG_DIR, f"eppol_{p}_N{N}_s{s}.txt")
                 kv2 = run_cmd_kv([VA_BIN, "--N", str(N), "--dim", "3", "--init", cfg_f,
                                   "--eps-act", "1e-10", "--hmax", "0.02", "--out", cfg_p])
                 pos2, R2, dim2, nf2 = load_config(cfg_p)

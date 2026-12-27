@@ -88,7 +88,7 @@ struct Config {
     bool verbose = false;
     bool trace = false;
     bool prof = false;
-    bool ed_finite = false;
+    bool ed_finite = false;   // step-size cap mode (caps RK4 step h <= ed_tint * D / (2*dRdt) for step-size convergence testing; NOT an independent Lerner ED solver)
     double ed_tint = 1e-4;
     std::string init_file = "";
     std::string out_config = "";
@@ -429,6 +429,111 @@ struct CompSolver {
         bool jammed = false;
     };
 
+    void caratheodory_reduce(const std::vector<EdgeData>& ed,
+                             const std::vector<int>& verts,
+                             std::vector<int>& B,
+                             std::vector<double>& lam,
+                             CholMat& chol_out,
+                             double& r_out) {
+        if (B.size() <= 1) return;
+        std::vector<double> G;
+        build_gram_sparse(ed, B, N, G, inc, touched);
+        if (chol_out.factor(int(B.size()), G, 1e-18)) return;
+
+        // Snapshot target p* to guarantee Caratheodory reduction preserves p* exactly
+        double r2_orig = eval_p(ed, B, lam, verts);
+        std::vector<Vec3> p_orig(N, {0.0, 0.0, 0.0});
+        for (int v : verts) p_orig[v] = pvec[v];
+        double r_orig = std::sqrt(std::max(0.0, r2_orig));
+
+        while (B.size() > 1) {
+            int k = int(B.size());
+            build_gram_sparse(ed, B, N, G, inc, touched);
+            if (chol_out.factor(k, G, 1e-18)) break;
+
+            // Find an affine null vector z of G (G z ~ 0, 1^T z ~ 0) via inverse iteration
+            CholMat cr;
+            bool fac_ok = false;
+            for (double ridge : {1e-13, 1e-11, 1e-9}) {
+                std::vector<double> Gr = G;
+                for (int a = 0; a < k; ++a) Gr[size_t(a) * k + a] += ridge;
+                if (cr.factor(k, Gr, 1e-24)) { fac_ok = true; break; }
+            }
+            if (!fac_ok) { chol_out.k = 0; break; }
+
+            std::vector<double> z(k), w(k);
+            double zn = 0.0;
+            for (int a = 0; a < k; ++a) {
+                z[a] = ((a & 1) ? 1.0 : -1.0) * (1.0 + 0.013 * (a + 1));
+                zn += z[a] * z[a];
+            }
+            zn = std::sqrt(zn);
+            for (double& v : z) v /= zn;
+            for (int it = 0; it < 6; ++it) {
+                cr.solve(z, w);
+                double wn = 0.0;
+                for (double v : w) wn += v * v;
+                if (wn <= 0.0 || !std::isfinite(wn)) { zn = 0.0; break; }
+                wn = std::sqrt(wn);
+                for (int a = 0; a < k; ++a) z[a] = w[a] / wn;
+            }
+            if (zn <= 0.0) { chol_out.k = 0; break; }
+
+            double gzn2 = 0.0, sz = 0.0, az = 0.0;
+            for (int a = 0; a < k; ++a) {
+                double ga = 0.0;
+                for (int b = 0; b < k; ++b) ga += G[size_t(a) * k + b] * z[b];
+                gzn2 += ga * ga;
+                sz += z[a];
+                az += std::abs(z[a]);
+            }
+            if (std::sqrt(gzn2) > 1e-5 || std::abs(sz) > 1e-4 * std::max(1.0, az)) {
+                chol_out.k = 0;
+                break;
+            }
+
+            // Ensure at least one positive component in z
+            double zmax = -1e300;
+            for (double v : z) zmax = std::max(zmax, v);
+            if (zmax <= 1e-12) for (double& v : z) v = -v;
+
+            double theta = 1e300;
+            int drop = -1;
+            for (int a = 0; a < k; ++a) {
+                if (z[a] > 1e-12) {
+                    double t = lam[a] / z[a];
+                    if (t < theta) { theta = t; drop = a; }
+                }
+            }
+            if (drop < 0) { chol_out.k = 0; break; }
+
+            std::vector<int> nB;
+            std::vector<double> nlam;
+            double s = 0.0;
+            for (int a = 0; a < k; ++a) {
+                double nv = lam[a] - theta * z[a];
+                if (a != drop && nv > 1e-14) {
+                    nB.push_back(B[a]);
+                    nlam.push_back(nv);
+                    s += nv;
+                }
+            }
+            if (nB.empty() || s <= 0.0) { chol_out.k = 0; break; }
+            for (double& v : nlam) v /= s;
+
+            double r2_new = eval_p(ed, nB, nlam, verts);
+            double diff2 = 0.0;
+            for (int v : verts) diff2 += norm2(pvec[v] - p_orig[v]);
+            if (std::sqrt(diff2) > 1e-7 * std::max(1.0, r_orig)) {
+                chol_out.k = 0;
+                break;
+            }
+            B.swap(nB);
+            lam.swap(nlam);
+            r_out = std::sqrt(std::max(0.0, r2_new));
+        }
+    }
+
     CompResult solve_component(const std::vector<EdgeData>& ed,
                                const std::vector<int>& verts,
                                const std::vector<int>& warm_B,
@@ -602,8 +707,10 @@ struct CompSolver {
         double smin = 1e300;
         for (int i = 0; i < m; ++i) smin = std::min(smin, dot_g_p(ed[i]));
         double gap = (r2 - smin) / r;
-        if (converged && gap <= std::max(1e-11, 1e-8 * r)) {
-            res.B = best_B; res.lam = best_lam; res.chol = std::move(best_chol); res.r = r; return res;
+        if (converged && gap <= std::max(1e-13, 1e-11 * r)) {
+            res.B = best_B; res.lam = best_lam; res.chol = std::move(best_chol); res.r = r;
+            if (res.chol.k != int(res.B.size())) caratheodory_reduce(ed, verts, res.B, res.lam, res.chol, res.r);
+            return res;
         }
 
         // Away-Step Frank-Wolfe exact fallback
@@ -633,7 +740,7 @@ struct CompSolver {
                 if (lf[i] > 1e-15 && s > s_aw) { s_aw = s; i_aw = i; }
             }
             gap = (r2 - s_fw) / r;
-            if (gap <= std::max(1e-11, 1e-8 * r)) break;
+            if (gap <= std::max(1e-13, 1e-11 * r)) break;
             bool use_fw = (i_aw < 0) || ((r2 - s_fw) >= (s_aw - r2));
             double gamma_max = 1.0;
             if (use_fw) {
@@ -675,6 +782,8 @@ struct CompSolver {
         if (s > 0.0) for (double& v : res.lam) v /= s;
         res.r = std::sqrt(std::max(0.0, eval_p(ed, res.B, res.lam, verts)));
         res.chol.k = 0;
+        if (res.r <= eps_jam) { res.jammed = true; return res; }
+        caratheodory_reduce(ed, verts, res.B, res.lam, res.chol, res.r);
         if (res.r <= eps_jam) res.jammed = true;
         return res;
     }
@@ -706,6 +815,14 @@ struct VAMaxEngine {
     double nlist_skin = 0.0;
 
     std::vector<Edge> guard_edges;
+    std::vector<std::pair<Edge, double>> sep_edges; // E\B edges with d < D_B and g.v > dRdt (catching up)
+    std::unordered_set<Edge, EdgeHash> init_E_set;  // edges already in E at last QP (prevents redundant coactive edges from triggering false just_touched/early-exit)
+
+    int find_sep(const Edge& e) const {
+        for (size_t i = 0; i < sep_edges.size(); ++i)
+            if (sep_edges[i].first == e) return int(i);
+        return -1;
+    }
 
     long long n_events = 0, n_col = 0, n_brk = 0, n_steps = 0, n_qp_calls = 0;
     long long n_pcg_calls = 0, n_pcg_iters = 0, n_refactors = 0;
@@ -977,10 +1094,40 @@ struct VAMaxEngine {
             std::iota(idx.begin(), idx.end(), 0);
             build_gram_sparse(ed, idx, cfg.N, G, inc_buf, touch_buf);
             const_cast<long long&>(n_refactors)++;
-            if (!ac.chol.factor(k, G, 1e-15)) return false;
-            ac.chol.solve(b, x);
-            if (update_warm) ac.y_warm = x;
-            return true;
+            if (ac.chol.factor(k, G, 1e-22)) {
+                ac.chol.solve(b, x);
+                if (update_warm) ac.y_warm = x;
+                return true;
+            }
+            // Fallback for near-singular or rank-deficient Gram matrix (e.g. near jamming or crystal facet)
+            double bmax = 0.0;
+            for (double v : b) bmax = std::max(bmax, std::abs(v));
+            for (double ridge : {1e-15, 1e-13, 1e-11, 1e-9}) {
+                std::vector<double> Gr = G;
+                for (int i = 0; i < k; ++i) Gr[size_t(i) * k + i] += ridge;
+                CholMat ctmp;
+                if (!ctmp.factor(k, Gr, 1e-24)) continue;
+                ctmp.solve(b, x);
+                std::vector<double> Gx, res(k), dx;
+                matvec_G(ed, x, Gx, ubuf, ac.verts);
+                for (int i = 0; i < k; ++i) res[i] = b[i] - Gx[i];
+                ctmp.solve(res, dx);
+                for (int i = 0; i < k; ++i) x[i] += dx[i];
+                matvec_G(ed, x, Gx, ubuf, ac.verts);
+                double rmax = 0.0;
+                bool ok = true;
+                for (int i = 0; i < k; ++i) {
+                    if (!std::isfinite(x[i])) { ok = false; break; }
+                    rmax = std::max(rmax, std::abs(b[i] - Gx[i]));
+                }
+                if (ok && rmax <= 1e-5 * std::max(1.0, bmax)) {
+                    ac.chol.k = 0;
+                    if (update_warm) ac.y_warm = x;
+                    return true;
+                }
+            }
+            ac.chol.k = 0;
+            return false;
         };
 
         if (ac.chol.k != k) return refactor_and_solve();
@@ -1082,22 +1229,31 @@ struct VAMaxEngine {
         return true;
     }
 
-    bool project_manifold(std::vector<Vec3>& p, const GlobalState& gs, double& D_out, double& max_rel_err) const {
+    bool project_manifold(std::vector<Vec3>& p, const GlobalState& gs,
+                          const std::vector<double>& ref_offsets,
+                          double& D_out, double& max_rel_err) const {
         int nf = cfg.n_fixed;
         int m = int(gs.all_edges.size());
         if (m == 0) return false;
         double dsum = 0.0;
-        for (const auto& e : gs.all_edges) { Vec3 n; double d; edge_geom(p, e, cfg.use_images, n, d); dsum += d; }
+        for (int idx = 0; idx < m; ++idx) {
+            Vec3 n; double d; edge_geom(p, gs.all_edges[idx], cfg.use_images, n, d);
+            dsum += (d - ref_offsets[idx]);
+        }
         double D_tgt = dsum / m;
         max_rel_err = 0.0;
-        for (const auto& e : gs.all_edges) {
-            Vec3 n; double d; edge_geom(p, e, cfg.use_images, n, d);
-            max_rel_err = std::max(max_rel_err, std::abs(d - D_tgt) / D_tgt);
+        for (int idx = 0; idx < m; ++idx) {
+            Vec3 n; double d; edge_geom(p, gs.all_edges[idx], cfg.use_images, n, d);
+            double tgt = D_tgt + ref_offsets[idx];
+            max_rel_err = std::max(max_rel_err, std::abs(d - tgt) / tgt);
         }
-        // Modified Newton using cached Cholesky L (only O(k^2) triangular solves!)
-        for (int it = 0; it < 8; ++it) {
+        // Modified Newton using cached Cholesky L (with automatic refactor & damping on ill-conditioned steps)
+        std::vector<double> prev_cerr(gs.comps.size(), 1e300);
+        for (int it = 0; it < 16; ++it) {
             double err = 0.0;
-            for (const auto& ac : gs.comps) {
+            int offset = 0;
+            for (size_t ci = 0; ci < gs.comps.size(); ++ci) {
+                const auto& ac = gs.comps[ci];
                 int k = int(ac.edges.size());
                 std::vector<EdgeData> ed(k);
                 std::vector<double> rhs(k);
@@ -1105,32 +1261,58 @@ struct VAMaxEngine {
                 for (int a = 0; a < k; ++a) {
                     Vec3 n; double d; edge_geom(p, ac.edges[a], cfg.use_images, n, d);
                     ed[a] = {ac.edges[a], n, d, ac.edges[a].i >= nf, ac.edges[a].j >= nf};
-                    rhs[a] = 0.5 * (D_tgt - d);
-                    cerr = std::max(cerr, std::abs(d - D_tgt) / D_tgt);
+                    double tgt = D_tgt + ref_offsets[offset + a];
+                    rhs[a] = 0.5 * (tgt - d);
+                    cerr = std::max(cerr, std::abs(d - tgt) / tgt);
                 }
                 err = std::max(err, cerr);
-                if (cerr <= 1e-14) continue;
+                if (cerr <= 1e-14) { prev_cerr[ci] = cerr; offset += k; continue; }
+                if (it >= 1 && cerr > 0.5 * prev_cerr[ci]) ac.chol.k = 0;
+                prev_cerr[ci] = cerr;
                 std::vector<double> df;
                 if (ac.chol.k == k) {
                     ac.chol.solve(rhs, df);
                 } else {
                     if (!solve_comp_spd(ac, ed, rhs, df, false, false)) return false;
                 }
-                for (int a = 0; a < k; ++a) {
-                    double w = 0.5 * df[a];
-                    if (ed[a].mi) p[ed[a].e.i] -= ed[a].n * w;
-                    if (ed[a].mj) p[ed[a].e.j] += ed[a].n * w;
+                // Apply update with simple backtracking if ill-conditioned step overshoots
+                std::vector<Vec3> save_v(ac.verts.size());
+                for (size_t vi = 0; vi < ac.verts.size(); ++vi) save_v[vi] = p[ac.verts[vi]];
+                double scale = 1.0;
+                bool improved = false;
+                for (int bt = 0; bt < 5; ++bt) {
+                    for (size_t vi = 0; vi < ac.verts.size(); ++vi) p[ac.verts[vi]] = save_v[vi];
+                    for (int a = 0; a < k; ++a) {
+                        double w = 0.5 * scale * df[a];
+                        if (ed[a].mi) p[ed[a].e.i] -= ed[a].n * w;
+                        if (ed[a].mj) p[ed[a].e.j] += ed[a].n * w;
+                    }
+                    double nerr = 0.0;
+                    for (int a = 0; a < k; ++a) {
+                        Vec3 n; double d; edge_geom(p, ac.edges[a], cfg.use_images, n, d);
+                        double tgt = D_tgt + ref_offsets[offset + a];
+                        nerr = std::max(nerr, std::abs(d - tgt) / tgt);
+                    }
+                    if (nerr <= cerr * (1.0 + 1e-6) || nerr <= 1e-14) { improved = true; break; }
+                    scale *= 0.5;
                 }
+                if (!improved) {
+                    for (size_t vi = 0; vi < ac.verts.size(); ++vi) p[ac.verts[vi]] = save_v[vi];
+                    ac.chol.k = 0;
+                }
+                offset += k;
             }
             if (err <= 1e-14) break;
         }
-        double dmin = 1e300, dmax = 0.0;
-        for (const auto& e : gs.all_edges) {
-            Vec3 n; double d; edge_geom(p, e, cfg.use_images, n, d);
-            dmin = std::min(dmin, d); dmax = std::max(dmax, d);
+        double dmin = 1e300, max_dev = 0.0;
+        for (int idx = 0; idx < m; ++idx) {
+            Vec3 n; double d; edge_geom(p, gs.all_edges[idx], cfg.use_images, n, d);
+            dmin = std::min(dmin, d);
+            double tgt = D_tgt + ref_offsets[idx];
+            max_dev = std::max(max_dev, std::abs(d - tgt) / tgt);
         }
         D_out = dmin;
-        return ((dmax - dmin) / dmin) <= 1e-10;
+        return max_dev <= 1e-10;
     }
 
     bool rk4_step(const std::vector<Vec3>& p0, const std::vector<Vec3>& k1_in,
@@ -1140,6 +1322,20 @@ struct VAMaxEngine {
         int N = cfg.N;
         std::vector<Vec3> k2, k3, k4, pt(N);
         double dR2, dR3, dR4, my; int myi;
+
+        // Compute initial edge distance offsets at p0: d_e(s) - d_e'(s) is an exact ODE invariant!
+        int m = int(gs.all_edges.size());
+        std::vector<double> ref_offsets(m, 0.0);
+        if (m > 0) {
+            double dsum0 = 0.0;
+            for (int idx = 0; idx < m; ++idx) {
+                Vec3 n; double d; edge_geom(p0, gs.all_edges[idx], cfg.use_images, n, d);
+                ref_offsets[idx] = d;
+                dsum0 += d;
+            }
+            double D0_mean = dsum0 / m;
+            for (int idx = 0; idx < m; ++idx) ref_offsets[idx] -= D0_mean;
+        }
 
         for (int i = 0; i < N; ++i) pt[i] = p0[i] + k1_in[i] * (0.5 * h);
         if (!eval_active_vel(pt, gs, k2, dR2, my, myi)) return false;
@@ -1152,7 +1348,7 @@ struct VAMaxEngine {
         for (int i = 0; i < N; ++i)
             p_out[i] = p0[i] + (k1_in[i] + k2[i] * 2.0 + k3[i] * 2.0 + k4[i]) * (h / 6.0);
 
-        if (!project_manifold(p_out, gs, D_out, pre_spread)) return false;
+        if (!project_manifold(p_out, gs, ref_offsets, D_out, pre_spread)) return false;
         if (!eval_active_vel(p_out, gs, v_end, dR_end, min_y_end, min_y_idx)) return false;
         return true;
     }
@@ -1164,10 +1360,30 @@ struct VAMaxEngine {
 
     double min_nonactive_gap(const std::vector<Vec3>& p, double curD,
                              const std::unordered_set<Edge, EdgeHash>& act_set,
-                             Edge& col_edge, bool ignore_guards) {
+                             Edge& col_edge, bool ignore_guards,
+                             const std::vector<Vec3>* v_ptr = nullptr,
+                             double dRdt_val = 0.0) {
         double gmin = 1e300;
         col_edge = {-1, -1, 0, 0, 0};
         int N = cfg.N, nf = cfg.n_fixed;
+        auto eval_cand = [&](const Edge& e, const Vec3& df) {
+            double d = norm3(df);
+            double g = d - curD;
+            if (!sep_edges.empty() && g < 0.0) {
+                int si = find_sep(e);
+                if (si >= 0) {
+                    double g0 = sep_edges[si].second; // < 0
+                    bool still_opening = (g >= g0 - 1e-13 * curD);
+                    if (still_opening && v_ptr != nullptr && d > 0.0) {
+                        double gv = 0.5 * dot3(df * (1.0 / d), (*v_ptr)[e.j] - (*v_ptr)[e.i]);
+                        if (gv < dRdt_val - 1e-10) still_opening = false;
+                    }
+                    if (still_opening) return; // catching up from <eps_act offset, not colliding
+                    g = g - g0; // turned around below g0: genuine collision
+                }
+            }
+            if (g < gmin) { gmin = g; col_edge = e; }
+        };
         if (cfg.use_images) {
             int mz_lo = (cfg.dim == 3) ? -1 : 0, mz_hi = (cfg.dim == 3) ? 1 : 0;
             for (int i = 0; i < N; ++i)
@@ -1179,8 +1395,7 @@ struct VAMaxEngine {
                         if (act_set.count(e)) continue;
                         if (ignore_guards && edge_in_vec(guard_edges, e)) continue;
                         Vec3 df = {p[j].x + mx - p[i].x, p[j].y + my - p[i].y, p[j].z + mz - p[i].z};
-                        double g = norm3(df) - curD;
-                        if (g < gmin) { gmin = g; col_edge = e; }
+                        eval_cand(e, df);
                     }
         } else {
             if (need_nlist_rebuild(p, curD)) rebuild_nlist(p, curD);
@@ -1188,8 +1403,8 @@ struct VAMaxEngine {
                 Edge e = make_edge_mic(p, pr.first, pr.second);
                 if (act_set.count(e)) continue;
                 if (ignore_guards && edge_in_vec(guard_edges, e)) continue;
-                double g = norm3(mic3(p[pr.second] - p[pr.first])) - curD;
-                if (g < gmin) { gmin = g; col_edge = e; }
+                Vec3 df = mic3(p[pr.second] - p[pr.first]);
+                eval_cand(e, df);
             }
         }
         return gmin;
@@ -1307,6 +1522,7 @@ struct VAMaxEngine {
         bool need_qp = true;
         int n_stuck = 0;
         int n_zeno = 0;
+        int zeno_max_nB = 0;
         double zeno_D0 = 0.0;
         std::vector<Edge> force_in_E; // second-order blocking contacts (already in E with g.v=dRdt, g''<0)
         Edge last_col_edge = {-1, -1, 0, 0, 0};
@@ -1387,6 +1603,22 @@ struct VAMaxEngine {
                 warm_B = gs.all_edges;
                 act_set.clear();
                 act_set.insert(gs.all_edges.begin(), gs.all_edges.end());
+                init_E_set.clear();
+                init_E_set.insert(E.begin(), E.end());
+                sep_edges.clear();
+                if (!gs.jammed && !gs.all_edges.empty()) {
+                    double dB_sum = 0.0;
+                    for (const auto& e : gs.all_edges) { Vec3 n; double d; edge_geom(pos, e, cfg.use_images, n, d); dB_sum += d; }
+                    double D_B_mean = dB_sum / gs.all_edges.size();
+                    for (const auto& e : E) {
+                        if (act_set.count(e)) continue;
+                        Vec3 n; double d; edge_geom(pos, e, cfg.use_images, n, d);
+                        double gv = 0.5 * dot3(n, vel[e.j] - vel[e.i]);
+                        if (d < D_B_mean && gv > gs.dRdt + 1e-11) {
+                            sep_edges.push_back({e, d - D_B_mean});
+                        }
+                    }
+                }
                 need_qp = false;
 
                 if (gs.jammed) {
@@ -1439,7 +1671,7 @@ struct VAMaxEngine {
             if (need_nlist_rebuild(p_cand, D_cand)) rebuild_nlist(p_cand, D_cand);
 
             Edge col_e;
-            double gmin = min_nonactive_gap(p_cand, D_cand, act_set, col_e, true);
+            double gmin = min_nonactive_gap(p_cand, D_cand, act_set, col_e, true, &v_end, dR_end);
             bool has_col = (gmin < -1e-13 * D_cand);
             bool has_brk = (min_y < -1e-14);
             bool guard_hit = false;
@@ -1452,7 +1684,7 @@ struct VAMaxEngine {
             t_rk += std::chrono::duration<double>(std::chrono::steady_clock::now() - trk0).count();
 
             if (!has_col && !has_brk) {
-                bool just_touched = (gmin <= cfg.eps_act * 0.5 * D_cand);
+                bool just_touched = (gmin <= cfg.eps_act * 0.5 * D_cand) && !init_E_set.count(col_e);
                 pos.swap(p_cand);
                 if (!cfg.use_images) {
                     for (int i = cfg.n_fixed; i < cfg.N; ++i) {
@@ -1461,6 +1693,14 @@ struct VAMaxEngine {
                     }
                 }
                 D = D_cand; vel.swap(v_end); gs.dRdt = dR_end; ++n_steps;
+                if (!sep_edges.empty()) {
+                    std::vector<std::pair<Edge, double>> keep_sep;
+                    for (const auto& se : sep_edges) {
+                        Vec3 n; double d; edge_geom(pos, se.first, cfg.use_images, n, d);
+                        if (d < D) keep_sep.push_back({se.first, std::max(se.second, d - D)});
+                    }
+                    sep_edges.swap(keep_sep);
+                }
                 if (!guard_edges.empty()) {
                     std::vector<Edge> keep;
                     for (const auto& ge : guard_edges) {
@@ -1475,38 +1715,58 @@ struct VAMaxEngine {
 
             auto tb0 = std::chrono::steady_clock::now();
             double lo = 0.0, hi = h;
-            bool got_hi = false;
             if (has_col) {
-                double g0 = min_nonactive_gap(pos, D, act_set, col_e, !guard_hit);
+                Edge dummy_e;
+                double D0_ref = D;
+                if (!gs.all_edges.empty()) {
+                    double ds = 0.0;
+                    for (const auto& e : gs.all_edges) { Vec3 n; double d; edge_geom(pos, e, cfg.use_images, n, d); ds += d; }
+                    D0_ref = ds / gs.all_edges.size();
+                }
+                double g0 = min_nonactive_gap(pos, D0_ref, act_set, dummy_e, !guard_hit, &vel, gs.dRdt);
                 double glo = g0, ghi = gmin;
+                std::vector<Vec3> p_lo, v_lo, p_hi = p_cand, v_hi = v_end;
+                double D_lo = D, dR_lo = gs.dRdt, my_lo = 1.0;
+                double D_hi = D_cand, dR_hi = dR_end, my_hi = min_y;
+                int myi_lo = -1, myi_hi = min_y_idx;
+                Edge ce_lo = {-1, -1, 0, 0, 0};
+                bool got_lo = false, got_hi = true;
                 int side = 0;
-                for (int bit = 0; bit < 28; ++bit) {
+                double target_pos = std::min(0.25 * cfg.eps_act, 1e-11);
+                for (int bit = 0; bit < 48; ++bit) {
                     double mid = 0.5 * (lo + hi);
                     if (glo > 0.0 && ghi < 0.0) {
                         double alpha = glo / (glo - ghi);
                         if (alpha > 0.01 && alpha < 0.99) mid = lo + alpha * (hi - lo);
                     }
                     std::vector<Vec3> pm, vm; double Dm, ps, dRm, mym; int myim;
-                    if (!rk4_step(pos, vel, gs, mid, pm, Dm, ps, vm, dRm, mym, myim)) { hi = mid; continue; }
+                    if (!rk4_step(pos, vel, gs, mid, pm, Dm, ps, vm, dRm, mym, myim)) { hi = mid; got_hi = false; continue; }
                     if (need_nlist_rebuild(pm, Dm)) rebuild_nlist(pm, Dm);
                     Edge ce;
-                    double gm = min_nonactive_gap(pm, Dm, act_set, ce, !guard_hit);
+                    double gm = min_nonactive_gap(pm, Dm, act_set, ce, !guard_hit, &vm, dRm);
                     if (gm < -1e-14 * Dm) {
                         hi = mid; ghi = gm;
-                        p_cand.swap(pm); v_end.swap(vm); D_cand = Dm; dR_end = dRm; min_y = mym; min_y_idx = myim; got_hi = true;
+                        p_hi.swap(pm); v_hi.swap(vm); D_hi = Dm; dR_hi = dRm; my_hi = mym; myi_hi = myim; got_hi = true;
+                        col_e = ce;
                         if (side == -1) glo *= 0.5;
                         side = -1;
                     } else {
-                        lo = mid; glo = gm;
-                        if (gm <= cfg.eps_act * 0.7 * Dm) {
-                            hi = mid; p_cand.swap(pm); v_end.swap(vm); D_cand = Dm; dR_end = dRm; min_y = mym; min_y_idx = myim; got_hi = true; break;
-                        }
+                        lo = mid; glo = gm; ce_lo = ce;
+                        p_lo.swap(pm); v_lo.swap(vm); D_lo = Dm; dR_lo = dRm; my_lo = mym; myi_lo = myim; got_lo = true;
+                        if (gm <= target_pos * Dm && (ce == col_e || !init_E_set.count(ce))) break;
                         if (side == +1) ghi *= 0.5;
                         side = +1;
                     }
-                    if (hi - lo <= 1e-11 * std::max(h, D)) break;
+                    if (hi - lo <= 1e-13 * std::max(h, D)) break;
                 }
-                if (!got_hi) rk4_step(pos, vel, gs, hi, p_cand, D_cand, pre_spread, v_end, dR_end, min_y, min_y_idx);
+                if (got_lo && glo <= 0.5 * cfg.eps_act * D_lo && (ce_lo == col_e || !init_E_set.count(ce_lo))) {
+                    hi = lo;
+                    p_cand.swap(p_lo); v_end.swap(v_lo); D_cand = D_lo; dR_end = dR_lo; min_y = my_lo; min_y_idx = myi_lo;
+                } else if (got_hi) {
+                    p_cand.swap(p_hi); v_end.swap(v_hi); D_cand = D_hi; dR_end = dR_hi; min_y = my_hi; min_y_idx = myi_hi;
+                } else {
+                    rk4_step(pos, vel, gs, hi, p_cand, D_cand, pre_spread, v_end, dR_end, min_y, min_y_idx);
+                }
                 has_brk = (min_y < -1e-14);
             }
             if (has_brk) {
@@ -1543,18 +1803,28 @@ struct VAMaxEngine {
                 }
                 D = compute_min_dist(pos);
                 if (guard_hit) guard_edges.clear();
-                // Detect tangent / second-order blocking contact (repeated tiny collision steps with negligible dD)
+                // Detect true tangent / Zeno chatter (tiny steps with negligible dD AND no contact-set growth)
+                int cur_nB = int(gs.all_edges.size());
                 if (hi < 1e-7 * D) {
-                    if (n_zeno == 0) zeno_D0 = D;
-                    if (++n_zeno >= 80 && (D - zeno_D0) < 1e-7 * D) {
+                    if (n_zeno == 0) { zeno_D0 = D; zeno_max_nB = cur_nB; }
+                    if (cur_nB > zeno_max_nB) {
+                        // Healthy contact cascade adding new active contacts: not a Zeno stall!
+                        zeno_max_nB = cur_nB;
+                        n_zeno = 1;
+                        zeno_D0 = D;
+                    } else if (++n_zeno >= std::max(120, 2 * cfg.N) && (D - zeno_D0) < 1e-7 * D) {
                         if (cfg.verbose) std::cerr << "ZENO_STALL ev=" << n_events << " phi=" << phi_of(D) << " dRdt=" << gs.dRdt << "\n";
                         gs.jammed = false;
                         n_stuck = 999;
                         break;
                     }
-                    if (col_e.i >= 0 && col_e == last_col_edge) force_in_E.push_back(col_e);
+                    if (hi < 1e-10 * D && col_e.i >= 0 && col_e == last_col_edge) {
+                        Vec3 nc; double dc; edge_geom(pos, col_e, cfg.use_images, nc, dc);
+                        if ((dc - D) / D <= 2.0 * cfg.eps_act) force_in_E.push_back(col_e);
+                    }
                 } else {
                     n_zeno = 0;
+                    zeno_max_nB = 0;
                 }
                 last_col_edge = col_e;
                 ++n_events; ++n_col; ++n_steps; need_qp = true;
