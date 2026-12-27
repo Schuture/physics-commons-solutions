@@ -1,0 +1,22 @@
+n 1, maximum trace error 0, summation error 1.11e-15
+n 7, maximum trace error 1.08e-13, summation error 9.59e-14
+n 19, maximum trace error 1.64e-12, summation error 1.25e-12
+n 42, maximum trace error 1.48e-11, summation error 1.5e-11
+ncell 64, q 0.7853982, marked sum modulus 0.0254057, error 1.49e-14
+ncell 256, q 0.8590292, marked sum modulus 0.0230198, error 7.76e-13
+ncell 8192, q 0.879738, marked sum modulus 0.17127, error 1.42e-11
+a 0.01, above-gap vector rms ratio 1.0001015, relative remainder 0.0001255
+a 0.005, above-gap vector rms ratio 1.0000291, relative remainder 3.56e-05
+a 0.0025, above-gap vector rms ratio 1.0000071, relative remainder 8.662e-06
+cells, weak end terms J,H+2S,2Q+Z, and N times marked power 97 [  363.11266492 -6325.30765048 -4958.4003538 ] 9.300769503425412
+cells, weak end terms J,H+2S,2Q+Z, and N times marked power 194 [  364.68261208 -6075.43045378 -5000.05119071] 9.302975003541924
+cells, weak end terms J,H+2S,2Q+Z, and N times marked power 388 [  364.73446032 -6079.77320527 -5003.04336472] 9.30348093981988
+cells, weak end terms J,H+2S,2Q+Z, and N times marked power 776 [  364.73463982 -6079.66261036 -5003.05254434] 9.30449695955972
+doubling errors [ 1.15658797e-07  7.12596126e-05 -5.91470341e-06]
+cells, weak end terms J,H+2S,2Q+Z, and N times marked power 1552 [  364.7346399  -6079.66268328 -5003.05255014] 9.30652889943346
+doubling errors [ 2.49746615e-11 -2.34943892e-08 -1.86920500e-09]
+cells 291, point values J,H/M [12.24188647 14.49978591], leading terms using cell mean [12.05813603 14.91468846]
+cells 582, point values J,H/M [-12.59758842  12.88010412], leading terms using cell mean [-12.68483596  12.66579079]
+cells 1164, point values J,H/M [11.38015761 16.94387467], leading terms using cell mean [11.33202844 17.04062897]
+cells 2328, point values J,H/M [-13.60085811   7.93188679], leading terms using cell mean [-13.62020884   7.8741447 ]
+ordered trace tests passed

@@ -1,0 +1,121 @@
+N, fixed point iterations, last difference 128 5 5.488773498207866e-19
+maximum center correction                      8.1280134e-05   (< 0.005)
+direct Fourier amplitude per cell, 0<q<1       8.7678217e-16   (< 1e-12)
+center map row sum                             0.029446009   (< 0.32)
+coefficient derivative error row sum           0.080062551   (< 0.18)
+center map row sum                             0.029446009   (< 0.32)
+coefficient derivative error row sum           0.080396238   (< 0.18)
+b,p 0.0 0.024
+simultaneous dc                                0.0053684567   (< 0.32)
+|X|                                            0.0039969993   (< 0.095)
+|dX|                                           0.010845664   (< 0.72)
+|U|                                            0.083257175   (< 0.15)
+|dU|                                           0.039993953   (< 5.8)
+first-order cohomology residual                4.4326836e-15   (< 2e-12)
+p dY12 - limiting response                     0.079771786   (< 0.18)
+conjugated pZ12 vs cumulative-square           8.7570726e-09   (< 1e-05)
+conjugated pZ11 real part                      2.9309888e-10   (< 1e-05)
+p d Im Z11 + 1                                 0.079757326   (< 0.5)
+p d Z12 - limiting response                    0.079771766   (< 0.18)
+closed form for integrated cumulative square   1.110223e-16   (< 1e-12)
+b,p 0.0 0.2699806186678728
+simultaneous dc                                0.0053684567   (< 0.32)
+|X|                                            0.044778127   (< 0.095)
+|dX|                                           0.023049758   (< 0.72)
+|U|                                            0.083965788   (< 0.15)
+|dU|                                           0.040332602   (< 5.8)
+first-order cohomology residual                5.5366893e-16   (< 2e-12)
+p dY12 - limiting response                     0.079824721   (< 0.18)
+conjugated pZ12 vs cumulative-square           8.6752598e-09   (< 1e-05)
+conjugated pZ11 real part                      3.3046192e-09   (< 1e-05)
+p d Im Z11 + 1                                 0.077986901   (< 0.5)
+p d Z12 - limiting response                    0.079825248   (< 0.18)
+closed form for integrated cumulative square   1.110223e-16   (< 1e-12)
+b,p 0.0 0.491
+simultaneous dc                                0.0053684567   (< 0.32)
+|X|                                            0.080752631   (< 0.095)
+|dX|                                           0.039283111   (< 0.72)
+|U|                                            0.085656545   (< 0.15)
+|dU|                                           0.04095644   (< 5.8)
+first-order cohomology residual                2.730545e-16   (< 2e-12)
+p dY12 - limiting response                     0.079947838   (< 0.18)
+conjugated pZ12 vs cumulative-square           8.4835051e-09   (< 1e-05)
+conjugated pZ11 real part                      6.0644545e-09   (< 1e-05)
+p d Im Z11 + 1                                 0.073758489   (< 0.5)
+p d Z12 - limiting response                    0.079948687   (< 0.18)
+closed form for integrated cumulative square   1.110223e-16   (< 1e-12)
+b,p 0.01 0.024
+simultaneous dc                                0.0053684567   (< 0.32)
+|X|                                            0.0039965995   (< 0.095)
+|dX|                                           0.010845664   (< 0.72)
+|U|                                            0.083248841   (< 0.15)
+|dU|                                           0.039993953   (< 5.8)
+first-order cohomology residual                6.0630317e-15   (< 2e-12)
+p dY12 - limiting response                     0.079771869   (< 0.18)
+conjugated pZ12 vs cumulative-square           8.7674268e-09   (< 1e-05)
+conjugated pZ11 real part                      2.8910208e-10   (< 1e-05)
+p d Im Z11 + 1                                 0.079757378   (< 0.5)
+p d Z12 - limiting response                    0.079771878   (< 0.18)
+closed form for integrated cumulative square   1.110223e-16   (< 1e-12)
+b,p 0.01 0.2699806186678728
+simultaneous dc                                0.0053684567   (< 0.32)
+|X|                                            0.044773628   (< 0.095)
+|dX|                                           0.02304973   (< 0.72)
+|U|                                            0.083957352   (< 0.15)
+|dU|                                           0.040332553   (< 5.8)
+first-order cohomology residual                5.9847407e-16   (< 2e-12)
+p dY12 - limiting response                     0.079835336   (< 0.18)
+conjugated pZ12 vs cumulative-square           8.6873364e-09   (< 1e-05)
+conjugated pZ11 real part                      3.2746453e-09   (< 1e-05)
+p d Im Z11 + 1                                 0.077986901   (< 0.5)
+p d Z12 - limiting response                    0.079835317   (< 0.18)
+closed form for integrated cumulative square   1.110223e-16   (< 1e-12)
+b,p 0.01 0.491
+simultaneous dc                                0.0053684567   (< 0.32)
+|X|                                            0.080744448   (< 0.095)
+|dX|                                           0.039282953   (< 0.72)
+|U|                                            0.085647868   (< 0.15)
+|dU|                                           0.040956275   (< 5.8)
+first-order cohomology residual                3.9581012e-16   (< 2e-12)
+p dY12 - limiting response                     0.079982945   (< 0.18)
+conjugated pZ12 vs cumulative-square           8.5066259e-09   (< 1e-05)
+conjugated pZ11 real part                      5.9963146e-09   (< 1e-05)
+p d Im Z11 + 1                                 0.0737636   (< 0.5)
+p d Z12 - limiting response                    0.079982333   (< 0.18)
+closed form for integrated cumulative square   1.110223e-16   (< 1e-12)
+test trace-zero twist, b, contrast, point W 0.0 0.0 0.003
+  p=0.0244879, E_derivative/W²=1.877489, twist cross=0.00088867, eps/p=0.01501
+  p=0.0736125, E_derivative/W²=1.8776648, twist cross=0.00012319, eps/p=0.001661
+  p=0.220887, E_derivative/W²=1.8792518, twist cross=0.00023662, eps/p=0.0001845
+  p=0.417239, E_derivative/W²=1.883894, twist cross=0.00025043, eps/p=5.17e-05
+test trace-zero twist, b, contrast, point W 0.01 2.0 0.0
+  p=0.0245437, E_derivative/W²=1.8069079, twist cross=9.7935e-07, eps/p=2.228e-07
+  p=0.0736311, E_derivative/W²=1.8070959, twist cross=8.8191e-06, eps/p=2.005e-06
+  p=0.220893, E_derivative/W²=1.8090469, twist cross=7.9774e-05, eps/p=1.804e-05
+  p=0.417239, E_derivative/W²=1.8147584, twist cross=0.00028885, eps/p=6.438e-05
+one-defect derivative in bands, b, contrast, point W 0.0 0.0 0.01
+  k=0.290 t= 0.50648 |dc error|=2.85e-14 |off|=0.00037144505 |off error|=6.78e-11
+  k=0.800 t= 1.57484 |dc error|=2.42e-13 |off|=4.3658516e-05 |off error|=2.32e-10
+  k=1.490 t= 2.96657 |dc error|=1.7e-13 |off|=0.00077551144 |off error|=1.41e-09
+  k=2.300 t=-1.69187 |dc error|=2e-13 |off|=0.0016137326 |off error|=9.4e-10
+  k=3.370 t= 0.45084 |dc error|=4.55e-14 |off|=0.0017467501 |off error|=7.99e-10
+  k=4.620 t= 2.95248 |dc error|=3.67e-14 |off|=0.002584564 |off error|=8.11e-10
+  k=5.970 t=-0.62971 |dc error|=1.82e-14 |off|=0.0035203285 |off error|=5.05e-10
+  D endpoints (squared frequencies)
+     D=1.0, E=0.0199694509, derivative=-0.500001097
+     D=-1.0, E=9.8696833, derivative=-0.000504672748
+one-defect derivative in bands, b, contrast, point W 0.01 3.0 0.0
+  k=0.290 t= 0.59715 |dc error|=1.96e-14 |off|=2.0129336e-05 |off error|=6.7e-11
+  k=0.800 t= 1.64744 |dc error|=5.82e-14 |off|=0.00062204898 |off error|=3.96e-10
+  k=1.490 t= 3.06917 |dc error|=1.73e-14 |off|=0.0085717393 |off error|=3.32e-10
+  k=2.300 t=-1.54091 |dc error|=2.51e-14 |off|=0.038173367 |off error|=4.96e-10
+  k=3.370 t= 0.62731 |dc error|=1.96e-14 |off|=0.086995198 |off error|=7.91e-10
+  k=4.620 t=-3.05279 |dc error|=2.11e-14 |off|=0.25258282 |off error|=1.22e-09
+  D endpoints (squared frequencies)
+     D=1.0, E=0, derivative=-0.53
+     D=-1.0, E=8.79242023, derivative=-0.0157528984
+damped-growth and reflectionless inequalities
+  eta=0.02 gamma/eta=1.6321813 H=1.6321813 Im G=1.6185429 dgamma=1.6185429 min(H-ImG)=0.0117
+  eta=0.002 gamma/eta=1.6390316 H=1.6390316 Im G=1.6388912 dgamma=1.6388912 min(H-ImG)=0.00012
+  eta=0.0002 gamma/eta=1.6391011 H=1.6391011 Im G=1.6390997 dgamma=1.6390997 min(H-ImG)=1.2e-06
+All small tests passed.

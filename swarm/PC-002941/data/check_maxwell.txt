@@ -1,0 +1,29 @@
+Schur d contrast residual, min loss, resolvent identity residual 2 -0.71 9.772866314664846e-20 0.0007730265147809364 1.5325430568663798e-17
+cycle d contrast configurations, additivity defect, dual plane, sensitivity, variance 2 -0.71 64 3.064600486752835e-15 3.355096919457695e-15 4.154463171824509e-15 2.255632693588081e-15
+Schur d contrast residual, min loss, resolvent identity residual 2 2.7 4.747234676482815e-18 0.0022437454392434464 2.1945995772219436e-16
+cycle d contrast configurations, additivity defect, dual plane, sensitivity, variance 2 2.7 64 2.161709535054599e-14 3.826365819983659e-15 1.609363110089491e-14 1.0585866310003416e-14
+angular d transverse ellipticity range, integrated matrix spectrum 2 1.3167557373678596 3.2500734505093725 [1.97133378 5.00655644]
+   projection on modulated mode scale, error 0.5 0.37964480314402055
+   projection on modulated mode scale, error 0.125 0.09943746421644903
+   projection on modulated mode scale, error 0.0078125 0.006237904769532296
+   d, lambda, sample contraction in ell^2.01 2 -0.7 0.366890249111502
+   d, lambda, sample contraction in ell^2.01 2 4.0 0.48009551106689763
+   cell off-diagonal scaling 2 [0.1        0.03162278 0.01      ]
+   kernel derivative scaled 2 1.0 0.37332640972172954
+   kernel derivative scaled 2 3.0 0.33496343552039703
+   kernel derivative scaled 2 10.0 0.32314900189049256
+Schur d contrast residual, min loss, resolvent identity residual 3 -0.71 9.225017409139552e-19 0.000739580589298735 1.6001889995442972e-17
+cycle d contrast configurations, additivity defect, dual plane, sensitivity, variance 3 -0.71 64 2.56083614441568e-15 3.0832434554370496e-15 3.818463297869798e-15 1.53248203884914e-15
+Schur d contrast residual, min loss, resolvent identity residual 3 2.7 2.513895037386363e-18 0.0021259048859799414 8.522089564559137e-16
+cycle d contrast configurations, additivity defect, dual plane, sensitivity, variance 3 2.7 64 1.9156551345211884e-14 3.766828941788661e-15 1.6055961825759834e-14 9.8406154251927e-15
+angular d transverse ellipticity range, integrated matrix spectrum 3 0.7005567351769623 4.861937585761364 [ 8.0515692  16.45384193 16.93914098]
+   projection on modulated mode scale, error 0.5 0.3218423950599501
+   projection on modulated mode scale, error 0.125 0.08309800075895893
+   projection on modulated mode scale, error 0.0078125 0.005222635470899957
+   d, lambda, sample contraction in ell^2.01 3 -0.7 0.3116096508254336
+   d, lambda, sample contraction in ell^2.01 3 4.0 0.3866031205538314
+   cell off-diagonal scaling 3 [0.1        0.03162278 0.01      ]
+   kernel derivative scaled 3 1.0 0.5596367646227615
+   kernel derivative scaled 3 3.0 0.4861447653749759
+   kernel derivative scaled 3 10.0 0.46408624252181097
+All bulk Maxwell checks passed.

@@ -1,0 +1,16 @@
+periodic-state variance eig, discrepancy [0.64236975 0.81255388] 1.021405182655144e-14
+periodic-state variance eig, discrepancy [0. 0.] 2.426649757599884e-15
+block d, ratio, average field minimum sv, energy gap and identities 2 1.8 0.6299799954255689 0.0052588951625824835 5.299062048057741e-16
+block d, ratio, average field minimum sv, energy gap and identities 2 4.0 0.3675337097663427 0.2467425090816264 1.3507337208223679e-15
+block d, ratio, average field minimum sv, energy gap and identities 2 0.3 1.3113503236977342 0.09754725872739523 8.699945219046978e-16
+mixed order, final norm, bound 1 0.8284868934053082 0.9102125539703945
+mixed order, final norm, bound 2 0.6481653671674121 0.8999123645587483
+mixed order, final norm, bound 8 0.13323467750529824 0.8979734108615762
+mixed order, final norm, bound 20 0.0 0.8987097865161743
+block d, ratio, average field minimum sv, energy gap and identities 3 1.8 0.7601739108860891 0.022990416137834778 8.224309180714654e-16
+block d, ratio, average field minimum sv, energy gap and identities 3 4.0 0.4985129745171927 0.3672306871308767 2.495389319065656e-15
+block d, ratio, average field minimum sv, energy gap and identities 3 0.3 1.2437004387468744 0.09841576622763674 2.123385328306184e-15
+mixed order, final norm, bound 1 0.8020891788039894 0.8955943159734711
+mixed order, final norm, bound 2 0.6656370650226455 0.8991088275738457
+mixed order, final norm, bound 8 0.19245008972987526 0.8976266141565037
+mixed order, final norm, bound 20 0.0 0.8981740380194803

@@ -1,0 +1,11 @@
+d, smallest dissipation ratio, largest scaled norm 3 1.020223767486164 6.655515076289491
+d, smallest dissipation ratio, largest scaled norm 12 0.9860294608630312 9.01036920219157
+deformation, height, slope bound 0.6 0.6378717177929129
+  maximum Cauchy error 5.496954198995403e-16
+deformation, height, slope bound 1.37 1.4564737556271512
+  maximum Cauchy error 5.771905240799323e-15
+deformation, height, slope bound 1.85 1.9667711298614814
+  maximum Cauchy error 5.3679411226102546e-14
+degree, sup error, certified direction numerical check, witness at center 20 0.4264354705810547 -0.3697197828720531 0.014547535043997861
+degree, sup error, certified direction numerical check, witness at center 80 0.22230151296805922 -0.17772099602239055 0.49818998984446705
+degree, sup error, certified direction numerical check, witness at center 320 0.1114206759863472 -0.08870501014300583 0.7488250754199159

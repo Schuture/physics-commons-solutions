@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "Exact stealth permits both attenuation and transmitting bands under different stationary ergodic laws, with an explicit line law having a strictly positive weak-contrast quartic Lyapunov term throughout 0<k<1/2 and positive exponent almost everywhere at each nonzero point strength or admissible nonzero layer contrast, and with fixed-contrast examples in both dimensions two and three having exponential coherent extinction in stacks and strictly positive real-frequency inverse coherent loss at every sufficiently low dispersion crossing in statistically isotropic mixing media.",
+  "weakest_step": "The most delicate step in the stated isotropic result is uniform control of the outgoing real-axis limit under the changing hierarchy of common label shifts in Sections 30–32 and 63. The line and stack counterexamples are independent of it."
+}

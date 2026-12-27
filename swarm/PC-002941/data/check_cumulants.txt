@@ -1,0 +1,10 @@
+r=2 labels=4 partitions=2 moment residual=0 zero marginal=0 TV max=1 disconnected=0 cumulant=0.382231 connected error=1.6653e-16
+r=3 labels=3 partitions=5 moment residual=1.11e-16 zero marginal=1.11e-16 TV max=1 disconnected=0 cumulant=0.521359 connected error=0
+r=4 labels=3 partitions=15 moment residual=5.551e-16 zero marginal=3.331e-16 TV max=1.4185 disconnected=5.4205e-18 cumulant=-0.157766 connected error=2.2204e-16
+r=5 labels=2 partitions=52 moment residual=2.776e-15 zero marginal=1.11e-15 TV max=3.6432 disconnected=7.843e-17 cumulant=-0.479419 connected error=6.6613e-16
+mixed resolvent order residual, norm vs recursive bound 1 2.9062971731111184e-16 0.00045522880579898647 0.00047990737923289775
+mixed resolvent order residual, norm vs recursive bound 2 4.360118579549975e-16 1.0369834001839837e-06 1.1109583421588453e-06
+mixed resolvent order residual, norm vs recursive bound 3 8.304700452751339e-16 8.204499089125668e-10 2.5321768599852463e-09
+mixed resolvent order residual, norm vs recursive bound 4 1.4347429072797816e-15 3.277984387315815e-11 7.219468532091314e-11
+mixed resolvent order residual, norm vs recursive bound 5 2.1734010095313172e-15 2.369993728800878e-13 4.733798494956142e-13
+All replica and mixed-difference tests passed.

@@ -1,0 +1,20 @@
+volume: n dim log small-ball bound 7 4 -25.74655588594755
+volume: n dim log small-ball bound 9 6 -40.87687542014755
+volume: n dim log small-ball bound 12 9 -63.6837991006001
+volume: n dim log small-ball bound 32 21 -136.47098208505483
+volume: n dim log small-ball bound 64 43 -279.4975925150091
+volume: n dim log small-ball bound 120 81 -524.3624397535372
+b E tau left and right flux minima scaled, tau Im(-G) 0.0 0.13618644728980595 2e-05 0.5657042892069652 0.5662790971961494 3012.757568945931
+b E tau left and right flux minima scaled, tau Im(-G) 0.0 0.13618644728980595 0.002 0.5657042892165808 0.5662790972070306 3012.757568414419
+b E tau left and right flux minima scaled, tau Im(-G) 0.0 0.13618644728980595 0.01 0.5657042894337679 0.5662790974466491 3012.757555610589
+slope, weighted residue, energy residue 4.577505041680751e-07 0.0013790912961211582 0.0013790910036621605
+kernel and determinant scale inequalities passed
+b E tau left and right flux minima scaled, tau Im(-G) 0.005 0.13586335172746852 2e-05 0.5662699160303912 0.5668603505464714 2063.7533523051716
+b E tau left and right flux minima scaled, tau Im(-G) 0.005 0.13586335172746852 0.002 0.5662699160437751 0.5668603505602205 2063.753351940362
+b E tau left and right flux minima scaled, tau Im(-G) 0.005 0.13586335172746852 0.01 0.5662699162559741 0.5668603507989511 2063.753343167763
+slope, weighted residue, energy residue 5.756145560198433e-07 0.0011879264696207199 0.0011879261981746498
+kernel and determinant scale inequalities passed
+projection Jacobian times mean length 3 1.0064901988259125
+projection Jacobian times mean length 5 0.9981817099473255
+projection Jacobian times mean length 9 1.0016207616972213
+projection Jacobian times mean length 15 0.9977405608329347

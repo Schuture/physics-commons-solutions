@@ -1,0 +1,64 @@
+projection, weight test 2 2.220446049250313e-16 0.013280299040073697
+projection, weight test 3 2.220446049250313e-16 0.014511450067368628
+projective approximation error/eps^2 27.541003052981086 log remainder/eps^3 27.892095441515835
+pair d,pol,Gamma1,vertical quadrature relative error 2 E -0.00025744664378886167 6.069045266343664e-11
+  modes per side, slices, two-row reflection calculation, relative error 2 32 (-0.00025932415299033634+5.476515685910397e-10j) 0.007292809312700923
+  modes per side, slices, two-row reflection calculation, relative error 4 128 (-0.0002576791509629976+5.826523169942e-10j) 0.0009031304536075541
+finite slab 2 E s= None
+  flux residual 6.328271240363392e-15 product det residual 1.554312234475219e-14 power identity residual 1.887379141862766e-15
+  center errors for vacuum outside radii 0 through 4 [7.22087106e-04 8.07203788e-07 1.49816224e-09 8.77493724e-13
+ 7.19506754e-16]
+pair d,pol,Gamma1,vertical quadrature relative error 2 scalar 5.766467027318436e-06 2.7604585284279892e-12
+  modes per side, slices, two-row reflection calculation, relative error 2 32 (5.808546050394397e-06-1.397540318720359e-12j) 0.007297193047288754
+  modes per side, slices, two-row reflection calculation, relative error 4 128 (5.771644180499736e-06-1.3820939284209917e-12j) 0.0008978033415010511
+finite slab 2 scalar s= (0.51,)
+  flux residual 4.596323321948148e-14 product det residual 2.4646951146678475e-14 power identity residual 5.651035195342047e-14
+  center errors for vacuum outside radii 0 through 4 [7.43987265e-05 2.01077357e-07 1.00143610e-09 1.61350809e-12
+ 2.48997062e-15]
+static field, d= 2  radius 0.226
+  chi -0.50 mesh 48 effective 0.896631858 alt 0.897130478 diff 0.00049862 residual 1.99e-11
+  chi -0.50 mesh 112 effective 0.899002528 alt 0.899478719 diff 0.00047619016 residual 8.75e-11
+  chi -0.50 mesh 208 effective 0.898333202 alt 0.898817649 diff 0.00048444666 residual 7.27e-11
+     sliced H 8 alt - aligned 0.0004764117600296094 S_C(0) 5.674230495259087e-08 relative gap difference vs last grid 0.01658572464278807
+     sliced H 16 alt - aligned 0.000480003117228738 S_C(0) 5.7601015441257144e-08 relative gap difference vs last grid 0.009172406513717424
+  chi  1.00 mesh 48 effective 1.11530382 alt 1.11592813 diff 0.00062431551 residual 2.01e-11
+  chi  1.00 mesh 112 effective 1.11234778 alt 1.11294164 diff 0.00059386529 residual 9.53e-11
+  chi  1.00 mesh 208 effective 1.11317422 alt 1.11377627 diff 0.00060204937 residual 7.93e-11
+     sliced H 8 alt - aligned 0.0006213734343678742 S_C(0) 9.652643838134989e-08 relative gap difference vs last grid 0.03209714077348913
+     sliced H 16 alt - aligned 0.0006115495308450329 S_C(0) 9.349840267109232e-08 relative gap difference vs last grid 0.015779702375959825
+  chi  7.00 mesh 48 effective 1.2954242 alt 1.29939409 diff 0.0039698855 residual 6.45e-11
+  chi  7.00 mesh 112 effective 1.28468946 alt 1.28850086 diff 0.0038113996 residual 9.54e-11
+  chi  7.00 mesh 208 effective 1.28645108 alt 1.29031008 diff 0.003858996 residual 9.17e-11
+     sliced H 8 alt - aligned 0.004447759270806892 S_C(0) 4.945642757649988e-06 relative gap difference vs last grid 0.15256902020940144
+     sliced H 16 alt - aligned 0.004149493491957766 S_C(0) 4.304575931614492e-06 relative gap difference vs last grid 0.07527798992669332
+pair d,pol,Gamma1,vertical quadrature relative error 3 E -2.0790600187428934e-05 7.232070498019993e-11
+  modes per side, slices, two-row reflection calculation, relative error 2 32 (-2.0843704264617107e-05+8.025392675105163e-12j) 0.002554234957906922
+  modes per side, slices, two-row reflection calculation, relative error 4 128 (-2.0793984694210308e-05+8.898520795528613e-12j) 0.00016279080203597716
+finite slab 3 E s= None
+  flux residual 2.220446049250313e-15 product det residual 1.0769163338864018e-14 power identity residual 3.1086244689504383e-15
+  center errors for vacuum outside radii 0 through 4 [8.61550734e-05 1.59085538e-07 3.55233131e-10 2.37601267e-13
+ 3.51083347e-16]
+pair d,pol,Gamma1,vertical quadrature relative error 3 scalar 9.512603945533349e-07 2.7127189383691075e-12
+  modes per side, slices, two-row reflection calculation, relative error 2 32 (9.536824965780118e-07-8.505517356887665e-15j) 0.0025462029519573333
+  modes per side, slices, two-row reflection calculation, relative error 4 128 (9.514118900311948e-07-1.1239452805652796e-14j) 0.00015925763244648144
+finite slab 3 scalar s= (0.35, -0.41)
+  flux residual 2.864375403532904e-14 product det residual 4.0190073491430667e-14 power identity residual 4.8960835385969403e-14
+  center errors for vacuum outside radii 0 through 4 [1.49811958e-05 3.91624863e-08 1.05737221e-10 5.25202381e-14
+ 5.20740757e-16]
+static field, d= 3  radius 0.226
+  chi -0.50 mesh 20 effective 0.973112344 alt 0.973142934 diff 3.0589646e-05 residual 2.2e-11
+  chi -0.50 mesh 32 effective 0.971481143 alt 0.97151802 diff 3.6877911e-05 residual 3.21e-11
+  chi -0.50 mesh 48 effective 0.97092399 alt 0.97096291 diff 3.8920491e-05 residual 2.74e-11
+     sliced H 3 alt - aligned 3.722485780281726e-05 S_C(0) 3.4642386527905944e-10 relative gap difference vs last grid 0.043566602524426346
+     sliced H 5 alt - aligned 3.7823072059073315e-05 S_C(0) 3.57647594365268e-10 relative gap difference vs last grid 0.028196440560073532
+  chi  1.00 mesh 20 effective 1.03437284 alt 1.03442869 diff 5.5855517e-05 residual 3.28e-11
+  chi  1.00 mesh 32 effective 1.0364707 alt 1.03653321 diff 6.2516919e-05 residual 4.45e-11
+  chi  1.00 mesh 48 effective 1.03718512 alt 1.0372501 diff 6.4980625e-05 residual 3.74e-11
+     sliced H 3 alt - aligned 6.929495913708672e-05 S_C(0) 1.200451192725249e-09 relative gap difference vs last grid 0.06639415974802931
+     sliced H 5 alt - aligned 6.706160075644711e-05 S_C(0) 1.1243177156233796e-09 relative gap difference vs last grid 0.03202455532952064
+  chi  7.00 mesh 20 effective 1.10341879 alt 1.10382317 diff 0.00040438104 residual 6.18e-11
+  chi  7.00 mesh 32 effective 1.10762374 alt 1.10811427 diff 0.00049053521 residual 6.91e-11
+  chi  7.00 mesh 48 effective 1.10886583 alt 1.10939384 diff 0.00052801371 residual 6.31e-11
+     sliced H 3 alt - aligned 0.0007846422236536255 S_C(0) 1.539160803813601e-07 relative gap difference vs last grid 0.4860262191340994
+     sliced H 5 alt - aligned 0.0006832930985562388 S_C(0) 1.1672254151661561e-07 relative gap difference vs last grid 0.2940821041720896
+All checks passed. Truncation error is not certified.

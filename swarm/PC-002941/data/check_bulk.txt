@@ -1,0 +1,27 @@
+d a r/a f/a^d a^(d+1)/f small-ball scalar error ratio 2 0.0001 0.1 0.031415926535897934 0.003183098861837907 0.00039829878805809296
+d a r/a f/a^d a^(d+1)/f small-ball scalar error ratio 2 1e-07 0.017782794100389226 0.0009934588265796101 0.00010065842420897408 6.731496376378784e-07
+d a r/a f/a^d a^(d+1)/f small-ball scalar error ratio 2 1e-10 0.0031622776601683794 3.1415926535897935e-05 3.1830988618379062e-06 9.480004872176638e-10
+d a r/a f/a^d a^(d+1)/f small-ball scalar error ratio 3 0.0001 0.21544346900318823 0.041887902047863815 0.0023873241463784355 0.0013015047630310602
+d a r/a f/a^d a^(d+1)/f small-ball scalar error ratio 3 1e-07 0.06812920690579605 0.001324611768772809 7.549381815673082e-05 6.939700566765456e-06
+d a r/a f/a^d a^(d+1)/f small-ball scalar error ratio 3 1e-10 0.0215443469003188 4.1887902047863705e-05 2.3873241463784417e-06 3.087547251076989e-08
+packet T and Fejer in two variables 4.0 3.2746772110242466 3.2746772110242466 AC limit 6.283185307179586 flat branch 4.0
+packet T and Fejer in two variables 16.0 5.19479305868391 5.19479305868391 AC limit 6.283185307179586 flat branch 16.0
+packet T and Fejer in two variables 64.0 5.924685960934478 5.924685960934478 AC limit 6.283185307179586 flat branch 64.0
+packet T and Fejer in two variables 256.0 6.1718979016402775 6.1718979016402775 AC limit 6.283185307179586 flat branch 256.0
+metric differentiation residuals 2 1.504240104556856e-10 1.09916520329989e-11
+metric differentiation residuals 3 1.5203693309598597e-10 1.8562608891489128e-10
+spectral hole  d N points modes max-amplitude/point 2 32 6144 36 4.5166951042651026e-17
+electrostatic stress 2 self only -1.0314320198715615e-19 total -0.000248744734099355 exact -0.00024874473409940856 finite diff -0.0002487447341157775
+scalar pair radial derivative -0.07957747154594767 -0.07957747154594767
+Maxwell stress of free standing wave, d 2 residual 1.216474837528736e-16
+minimum frame anisotropy, unit vectors 2 0.010575432484876135
+circular test 6.661338147750939e-16
+planar transverse shell min anisotropy ratio 0.4771741671382349
+sub-Nyquist quadratic interpolation error 4.2647017724497675e-14
+spectral hole  d N points modes max-amplitude/point 3 18 69984 32 9.492056755656965e-17
+electrostatic stress 3 self only -2.6199067871754407e-20 total -9.327140362032126e-06 exact -9.327140361847756e-06 finite diff -9.327140362732634e-06
+scalar pair radial derivative -0.019894367886486918 -0.019894367886486918
+Maxwell stress of free standing wave, d 3 residual 2.5188184871183244e-17
+minimum frame anisotropy, unit vectors 3 1.1812740900721663
+sub-Nyquist quadratic interpolation error 2.276338435385959e-13
+All tests passed.

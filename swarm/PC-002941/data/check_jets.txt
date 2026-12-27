@@ -1,0 +1,18 @@
+r, b/h, rank ratio, derivative leading coefficient ratio, right inverse max 3 0.0 0.043802169 1.00151012 0.506022519
+  micro angle derivative, last pivot error, target error -2.469136 1.043e-45 6.778e-85
+r, b/h, rank ratio, derivative leading coefficient ratio, right inverse max 3 0.5 0.043989621 1.00150542 0.506099625
+  micro angle derivative, last pivot error, target error -2.469136 1.043e-45 1.277e-84
+r, b/h, rank ratio, derivative leading coefficient ratio, right inverse max 4 0.0 0.0013973427 1.00150026 8.64713672
+  micro angle derivative, last pivot error, target error -2.469136 8.131e-44 4.455e-82
+r, b/h, rank ratio, derivative leading coefficient ratio, right inverse max 4 0.5 0.0014064433 1.00149762 8.64251925
+  micro angle derivative, last pivot error, target error -2.469136 8.131e-44 2.617e-82
+r, b/h, rank ratio, derivative leading coefficient ratio, right inverse max 5 0.0 0.00077560805 1.00149569 8.0983981
+  micro angle derivative, last pivot error, target error -2.469136 1.948e-42 3.854e-82
+r, b/h, rank ratio, derivative leading coefficient ratio, right inverse max 5 0.5 0.00077999966 1.001494 8.11528061
+  micro angle derivative, last pivot error, target error -2.469136 1.948e-42 4.362e-82
+phase test: r, W, first order bound ratio, quadratic error ratio 3 0.08 0.007777183866314327 8.143925501737303e-05
+phase test: r, W, first order bound ratio, quadratic error ratio 3 0.04 0.014093587205918018 0.00010605418143307664
+phase test: r, W, first order bound ratio, quadratic error ratio 4 0.08 0.0184699700264784 0.0003455797173413166
+phase test: r, W, first order bound ratio, quadratic error ratio 4 0.04 0.01002159200621534 0.00014819252984698205
+phase test: r, W, first order bound ratio, quadratic error ratio 6 0.08 0.005071323966694319 4.408691109816091e-05
+phase test: r, W, first order bound ratio, quadratic error ratio 6 0.04 0.002811555952169418 0.03715827610444163

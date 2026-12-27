@@ -1,0 +1,10 @@
+R=12, E w=0.8715809, E det=0.9693087, E 1/det=1.1198322, normalized variation 0.02809300
+R=24, E w=0.8731141, E det=0.9948178, E 1/det=1.1039688, normalized variation 0.02793197
+R=48, E w=0.8836932, E det=1.0093950, E 1/det=1.0831294, normalized variation 0.02782959
+R=96, E w=0.8863882, E det=1.0038540, E 1/det=1.0824815, normalized variation 0.02781512
+R=192, E w=0.8927527, E det=1.0182276, E 1/det=1.0685691, normalized variation 0.02780050
+R, Green identity residual, current/bound 14 3.969047313034935e-15 0.011158775058119292
+R, Green identity residual, current/bound 22 1.349614864309956e-15 0.0018606492343446824
+R, Green identity residual, current/bound 48 2.999683834659095e-14 0.0011026305928310276
+R, Green identity residual, current/bound 96 2.932203091443597e-14 0.00023379450292548872
+critical variation tests passed

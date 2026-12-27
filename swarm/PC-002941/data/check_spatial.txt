@@ -1,0 +1,27 @@
+all sources high/low inverse identity 1 6.067702601610897e-16
+all sources high/low inverse identity 2 6.963524628474298e-16
+all sources high/low inverse identity 3 5.45659785849432e-16
+exterior input mode, level, words, norm error 0 1 1 0.0
+exterior input mode, level, words, norm error 0 2 3 1.983907040442297e-16
+exterior input mode, level, words, norm error 0 3 29 2.497583881276718e-16
+exterior input mode, level, words, norm error 1 1 1 1.1917435699219914e-16
+exterior input mode, level, words, norm error 1 2 3 3.1526395636484907e-16
+exterior input mode, level, words, norm error 1 3 29 1.6764961749227648e-16
+exterior input mode, level, words, norm error 4 1 1 1.1917435699219914e-16
+exterior input mode, level, words, norm error 4 2 3 3.1526395636484907e-16
+exterior input mode, level, words, norm error 4 3 29 1.6764961749227648e-16
+tangencies delta max sqrt(delta) times chord integral
+0.001 1.590561774538469
+1e-06 1.6221577962135578
+1e-10 1.6232141051853446
+sum |G/(2 pi)|^-4, dimension 2 [np.float64(5.90157858406789), np.float64(5.991368001104773), np.float64(6.0173790349214515)]
+sum |G/(2 pi)|^-4, dimension 3 [np.float64(14.224697219064268), np.float64(15.305519658024846), np.float64(15.899562302696905)]
+scaled reach, outgoing error, incoming modulus, normalized 25 0.011753332140430008 0.006349951735863917 0.09051641938146962
+scaled reach, outgoing error, incoming modulus, normalized 100 0.0025458908792584025 0.0018188363062539466 0.04364727185512349
+scaled reach, outgoing error, incoming modulus, normalized 400 0.00023463715613183313 0.0005193763812041032 0.015080270746718728
+scaled reach, outgoing error, incoming modulus, normalized 1600 0.00025174466905410523 0.0001769878543680997 0.017149300936888198
+scaled reach, outgoing error, incoming modulus, normalized 6400 4.069750975989732e-05 4.699440900985053e-05 0.007015353501579828
+maximum fraction of comparison inequality 0.4951702595844253
+strip height, minimum barrier/height, small-height cost 0.22360679774997896 0.0723360086917354 0.10573712634405638
+strip height, minimum barrier/height, small-height cost 0.07071067811865475 0.06173702854293552 9.401507732715977e-05
+Spatial response checks passed.

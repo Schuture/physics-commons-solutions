@@ -1,0 +1,81 @@
+Green external Fourier d,k,max err 2 0.01 7.381104677948019e-15
+Green external Fourier d,k,max err 2 0.93 1.5700924586837752e-16
+Green external Fourier d,k,max err 2 2.99 1.5011122659325205e-16
+surface harmonic projection and gradient max errors 2.482977809112113e-15 1.9942122201826822e-13
+Maxwell static d 2
+  L,g,H,R 3 6 3 2 aligned 1.2852381639441 alt 1.2890735248394 gap 0.0038353608954 m² 1.2871568537 S 3.677497269e-06 gamma/k² 3.571337536e-07
+  L,g,H,R 5 9 4 2 aligned 1.2852377028544 alt 1.2890734292580 gap 0.0038357264036 m² 1.2871568578 S 3.678197592e-06 gamma/k² 3.572017631e-07
+  L,g,H,R 7 11 5 2 aligned 1.2852377039697 alt 1.2890734291898 gap 0.00383572522 m² 1.2871568604 S 3.678195317e-06 gamma/k² 3.572015414e-07
+  L,g,H,R 9 12 5 2 aligned 1.2852377039692 alt 1.2890734291904 gap 0.0038357252212 m² 1.2871568604 S 3.678195319e-06 gamma/k² 3.572015417e-07
+  L,g,H,R 7 11 5 3 aligned 1.2852377039697 alt 1.2890734291898 gap 0.00383572522 m² 1.2871568604 S 3.678195317e-06 gamma/k² 3.572015414e-07
+  k 0.1200 aligned 1.281711526739 alt 1.285503333081 dynamic gap 0.00379180634 relative -0.01145
+  k 0.0600 aligned 1.284355664604 alt 1.288180385491 dynamic gap 0.00382472089 relative -0.0028689
+  k 0.0300 aligned 1.285017162999 alt 1.288850135170 dynamic gap 0.00383297217 relative -0.00071774
+  k 0.0150 aligned 1.285182566603 alt 1.289017603012 dynamic gap 0.00383503641 relative -0.00017958
+two-row reflection d pol leading finite-difference relative 2 E -0.00031376001144514253 (-0.00031376174344388574+8.524429904941121e-10j) 6.1525015155280535e-06
+d,pol,k,contrast 2 E 0.56 7.0
+  L,g,H,R=4,7,2,1 flux err 3.33e-15 t=(0.8714346482,-0.4871615339) window err 4.615e-07 diagnostic 1.1664842e-07
+  L,g,H,R=6,10,3,2 flux err 2.1e-14 t=(0.8714383821,-0.487155013) window err 1.099e-09 diagnostic 1.1666601e-07
+  L,g,H,R=8,12,3,3 flux err 3.22e-14 t=(0.871438396,-0.4871549882) window err 4.539e-13 diagnostic 1.1666594e-07
+  L,g,H,R=9,13,4,2 flux err 2.26e-14 t=(0.8714383947,-0.4871549905) window err 1.099e-09 diagnostic 1.1666594e-07
+  last two direct calculations absolute t difference 2.7273030658653862e-09
+d,pol,k,contrast 2 E 2.25 40.0
+  L,g,H,R=4,7,2,1 flux err 1.37e-13 t=(0.218465998,-0.5763558297) window err 0.001068 diagnostic 0.00020746879
+  L,g,H,R=6,10,3,2 flux err 7.11e-14 t=(0.2187969574,-0.5764561541) window err 4.352e-07 diagnostic 0.00020758413
+  L,g,H,R=8,12,3,3 flux err 8.88e-14 t=(0.2187976185,-0.5764563267) window err 1.612e-09 diagnostic 0.00020758403
+  L,g,H,R=9,13,4,2 flux err 5.77e-15 t=(0.218797646,-0.5764563342) window err 4.352e-07 diagnostic 0.00020758403
+  last two direct calculations absolute t difference 2.851672238108187e-08
+two-row reflection d pol leading finite-difference relative 2 scalar 7.0278124021203775e-06 (7.027810760901097e-06-2.0879536119959258e-12j) 3.7789524831293154e-07
+d,pol,k,contrast 2 scalar 0.56 7.0
+  L,g,H,R=4,7,2,1 flux err 7.87e-14 t=(-0.9984604966,-0.05166401614) window err 1.3e-07 diagnostic 1.1730785e-09
+  L,g,H,R=6,10,3,2 flux err 6e-15 t=(-0.9984604967,-0.05166401518) window err 2.36e-10 diagnostic 1.1730868e-09
+  L,g,H,R=8,12,3,3 flux err 4.72e-14 t=(-0.9984604967,-0.05166401518) window err 2.662e-12 diagnostic 1.1730868e-09
+  L,g,H,R=9,13,4,2 flux err 2.03e-14 t=(-0.9984604967,-0.0516640152) window err 2.36e-10 diagnostic 1.1730868e-09
+  last two direct calculations absolute t difference 2.0695582045362177e-11
+d,pol,k,contrast 2 scalar 2.625 40.0
+  L,g,H,R=4,7,2,1 flux err 6.87e-13 t=(-0.0455107281,-0.3660356586) window err 0.05138 diagnostic 0.0022178782
+  L,g,H,R=6,10,3,2 flux err 3.77e-13 t=(-0.04558913259,-0.3659333062) window err 0.006007 diagnostic 0.0023837634
+  L,g,H,R=8,12,3,3 flux err 1.67e-13 t=(-0.04558908356,-0.3659333379) window err 0.0002655 diagnostic 0.0023893204
+  L,g,H,R=9,13,4,2 flux err 6.03e-13 t=(-0.04558934351,-0.3659331794) window err 0.006007 diagnostic 0.0023837633
+  last two direct calculations absolute t difference 3.044743545972691e-07
+Green external Fourier d,k,max err 3 0.01 9.261050319883156e-15
+Green external Fourier d,k,max err 3 0.93 2.482534153247273e-16
+Green external Fourier d,k,max err 3 2.99 1.3877787807814457e-16
+surface harmonic projection and gradient max errors 3.108624539930718e-15 2.160844201525427e-13
+Maxwell static d 3
+  L,g,H,R 3 6 3 2 aligned 1.1050992903176 alt 1.1056198482430 gap 0.0005205579254 m² 1.1053598934 S 6.774503345e-08 gamma/k² 7.660970179e-09
+  L,g,H,R 5 9 4 2 aligned 1.1050992757482 alt 1.1056198233692 gap 0.00052054762098 m² 1.1053598818 S 6.774234654e-08 gamma/k² 7.66066641e-09
+  L,g,H,R 7 11 5 2 aligned 1.1050992758600 alt 1.1056198234264 gap 0.00052054756639 m² 1.105359882 S 6.774233231e-08 gamma/k² 7.660664799e-09
+  L,g,H,R 9 12 5 2 aligned 1.1050992758601 alt 1.1056198234265 gap 0.0005205475664 m² 1.105359882 S 6.774233231e-08 gamma/k² 7.6606648e-09
+  L,g,H,R 7 11 5 3 aligned 1.1050992758600 alt 1.1056198234264 gap 0.00052054756639 m² 1.105359882 S 6.774233131e-08 gamma/k² 7.660664686e-09
+  k 0.1200 aligned 1.102316681734 alt 1.102831886335 dynamic gap 0.000515204601 relative -0.010264
+  k 0.0600 aligned 1.104403238554 alt 1.104922446946 dynamic gap 0.000519208392 relative -0.0025726
+  k 0.0300 aligned 1.104925242442 alt 1.105445454430 dynamic gap 0.000520211988 relative -0.00064466
+  k 0.0150 aligned 1.105055766225 alt 1.105576229278 dynamic gap 0.000520463053 relative -0.00016235
+two-row reflection d pol leading finite-difference relative 3 E -2.8005025450893085e-05 (-2.8005105202079545e-05+1.5804360682292764e-11j) 2.9031249558338393e-06
+d,pol,k,contrast 3 E 0.56 7.0
+  L,g,H,R=4,7,2,1 flux err 3.21e-12 t=(0.9999079112,-0.01347544148) window err 6.279e-07 diagnostic 2.4791858e-09
+  L,g,H,R=6,10,3,2 flux err 3.49e-14 t=(0.9999079134,-0.0134752771) window err 2.783e-10 diagnostic 2.478977e-09
+  L,g,H,R=8,12,3,3 flux err 5.31e-14 t=(0.9999079135,-0.01347527115) window err 6.468e-13 diagnostic 2.4789766e-09
+  L,g,H,R=9,13,4,2 flux err 6.26e-14 t=(0.9999079135,-0.01347527161) window err 2.783e-10 diagnostic 2.4789767e-09
+  last two direct calculations absolute t difference 4.6056486221463795e-10
+d,pol,k,contrast 3 E 2.25 40.0
+  L,g,H,R=4,7,2,1 flux err 9.98e-11 t=(0.04984877692,-0.7647546546) window err 0.0006369 diagnostic 7.1415217e-06
+  L,g,H,R=6,10,3,2 flux err 2.16e-13 t=(0.04986136953,-0.7647542839) window err 5.298e-06 diagnostic 7.122548e-06
+  L,g,H,R=8,12,3,3 flux err 6.77e-13 t=(0.0498614612,-0.7647542808) window err 1.161e-08 diagnostic 7.122542e-06
+  L,g,H,R=9,13,4,2 flux err 7.03e-13 t=(0.0498614708,-0.7647542805) window err 5.298e-06 diagnostic 7.1225487e-06
+  last two direct calculations absolute t difference 9.607566204020101e-09
+two-row reflection d pol leading finite-difference relative 3 scalar 1.2813502730627214e-06 (1.2813502363528037e-06-2.8940169531294275e-14j) 3.648151857480987e-08
+d,pol,k,contrast 3 scalar 0.56 7.0
+  L,g,H,R=4,7,2,1 flux err 7.33e-15 t=(-0.9838265351,0.17700599) window err 1.025e-07 diagnostic 6.0747481e-11
+  L,g,H,R=6,10,3,2 flux err 8.26e-14 t=(-0.9838265354,0.1770059879) window err 3.425e-10 diagnostic 6.0748277e-11
+  L,g,H,R=8,12,3,3 flux err 4.6e-14 t=(-0.9838265354,0.1770059879) window err 7.409e-14 diagnostic 6.0748277e-11
+  L,g,H,R=9,13,4,2 flux err 9.53e-14 t=(-0.9838265354,0.1770059879) window err 3.424e-10 diagnostic 6.0748278e-11
+  last two direct calculations absolute t difference 4.8620408125903014e-12
+d,pol,k,contrast 3 scalar 2.125 40.0
+  L,g,H,R=4,7,2,1 flux err 5.05e-13 t=(-0.127557688,0.2839359153) window err 0.004732 diagnostic 0.0017590148
+  L,g,H,R=6,10,3,2 flux err 5.3e-13 t=(-0.1275478608,0.2839341927) window err 5.019e-05 diagnostic 0.0017694373
+  L,g,H,R=8,12,3,3 flux err 1.04e-12 t=(-0.1275478734,0.2839341896) window err 9.897e-06 diagnostic 0.0017694659
+  L,g,H,R=9,13,4,2 flux err 4.17e-13 t=(-0.1275478298,0.2839341985) window err 5.019e-05 diagnostic 0.0017694373
+  last two direct calculations absolute t difference 4.4480485271591226e-08
+All angular-momentum tests passed. Empirical checks only.

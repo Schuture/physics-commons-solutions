@@ -1,0 +1,45 @@
+common derivative majorant, discrete unweighted and weighted sums 0.04000957137103629 0.045804164417782435
+ tail estimates [(8, 0.0005207736153222918), (32, 6.235091208800126e-06), (64, 2.743617009097704e-07), (128, 4.3839992977527e-09), (512, 1.0392492894793934e-14)]
+convolution majorant weighted finite-sum norm, bound 0.04772376235680509 0.04800289700471634
+scaled influence sum t^(-3), t=N^(1/8) 2.0 1.7030559821913094
+scaled influence sum t^(-3), t=N^(1/8) 4.0 0.9100628539791565
+scaled influence sum t^(-3), t=N^(1/8) 8.0 0.7718605799317694
+scaled influence sum t^(-3), t=N^(1/8) 16.0 0.7965692530698958
+scaled influence sum t^(-3), t=N^(1/8) 32.0 0.8532937447751802
+Dirichlet data: width, lambda, point strength 0.0 0.0 0.012
+  p=0.239891 dE/W²=1.8802107 mass ratio=0.920796 cross ratio=0.00609622
+  p=0.283538 dE/W²=1.8803977 mass ratio=0.932114 cross ratio=0.00523213
+  p=0.327182 dE/W²=1.8811189 mass ratio=0.940599 cross ratio=0.00458629
+  p=0.370823 dE/W²=1.8839395 mass ratio=0.947202 cross ratio=0.00409147
+  p=0.414462 dE/W²=1.8837176 mass ratio=0.952484 cross ratio=0.00368693
+    buffer=  1 l2-center-change=1.4234e-05 root-change=1.07522e-09
+    buffer=  4 l2-center-change=7.25396e-07 root-change=4.08722e-11
+    buffer= 16 l2-center-change=2.28961e-08 root-change=7.33774e-13
+    buffer= 64 l2-center-change=2.30619e-10 root-change=5.4956e-15
+    buffer=150 l2-center-change=1.10312e-12 root-change=2.77556e-17
+ eta=0.01 min/max split quotient=0.2869/1.359 norm ratio=1.067 real/damped=0.078696582
+    max one-cell log change * eta / matrix change 0.006899709887311605
+ eta=0.0003 min/max split quotient=0.1861/6.447 norm ratio=1.083 real/damped=0.99154329
+    max one-cell log change * eta / matrix change 0.0004809564170937103
+ eta=1e-06 min/max split quotient=0.1851/47.91 norm ratio=1.083 real/damped=0.99999991
+    max one-cell log change * eta / matrix change 1.628675090331087e-06
+Dirichlet propagation error 3.3306690738754696e-16
+Dirichlet data: width, lambda, point strength 0.01 6.5 0.0
+  p=0.239976 dE/W²=1.6675452 mass ratio=0.993489 cross ratio=0.000497514
+  p=0.283605 dE/W²=1.6687123 mass ratio=0.98929 cross ratio=0.000819941
+  p=0.327232 dE/W²=1.667759 mass ratio=0.983636 cross ratio=0.0012542
+  p=0.370857 dE/W²=1.6673925 mass ratio=0.976347 cross ratio=0.00181581
+  p=0.41448 dE/W²=1.6703554 mass ratio=0.967275 cross ratio=0.00252362
+    buffer=  1 l2-center-change=1.54661e-05 root-change=2.72156e-10
+    buffer=  4 l2-center-change=5.12299e-07 root-change=8.95867e-13
+    buffer= 16 l2-center-change=2.11168e-08 root-change=1.27287e-13
+    buffer= 64 l2-center-change=1.86996e-10 root-change=3.71925e-15
+    buffer=150 l2-center-change=8.79854e-13 root-change=0
+ eta=0.01 min/max split quotient=0.3517/2.056 norm ratio=1.101 real/damped=0.14572514
+    max one-cell log change * eta / matrix change 0.005929391943556825
+ eta=0.0003 min/max split quotient=0.4363/8.075 norm ratio=1.015 real/damped=0.99666331
+    max one-cell log change * eta / matrix change 0.00024313597975939637
+ eta=1e-06 min/max split quotient=0.4365/22.08 norm ratio=1.014 real/damped=0.99999996
+    max one-cell log change * eta / matrix change 8.110579241525868e-07
+Dirichlet propagation error 2.886579864025407e-15
+All localization checks passed.

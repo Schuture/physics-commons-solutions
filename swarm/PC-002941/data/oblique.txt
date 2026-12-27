@@ -1,0 +1,9 @@
+d, angle, max flux and t errors, interior form change, power eigenvalues 2 0.01 2.5757174171303632e-14 0.0009761802542153644 [0.97670607]
+d, angle, max flux and t errors, interior form change, power eigenvalues 2 0.37 3.552713678800501e-14 0.0007100576286962445 [0.98675977]
+d, angle, max flux and t errors, interior form change, power eigenvalues 2 1.07 2.8564681356231715e-14 0.0009758742799161753 [0.99000003]
+d, angle, max flux and t errors, interior form change, power eigenvalues 2 1.47 3.552713678800501e-15 0.0017050636320065993 [0.27441645]
+d, angle, max flux and t errors, interior form change, power eigenvalues 3 0.01 9.528078184162153e-14 0.0003095028903745956 [0.99720957 0.99721059]
+d, angle, max flux and t errors, interior form change, power eigenvalues 3 0.37 5.724539938565986e-14 0.00026102470841209613 [0.99987505 0.99994004]
+d, angle, max flux and t errors, interior form change, power eigenvalues 3 1.07 4.9617930222177084e-14 0.00037007376897529593 [0.98790675 0.99726951]
+d, angle, max flux and t errors, interior form change, power eigenvalues 3 1.47 1.4446612233134545e-13 0.0006241003790047938 [0.43936216 0.70130027]
+oblique finite scattering checks passed

@@ -1,0 +1,21 @@
+d, longitudinal inverse error, frame error, inverse root error 2 1.3322682648247468e-15 8.881784197001252e-16 6.661338147750939e-16
+  angular response min eigenvalue 0.5341150362752963
+  shift [0. 0.] fractions in three determinant bins [0.0346 0.0029 0.0005] median log product -0.5469840828933394
+  shift [0. 1.] fractions in three determinant bins [0.0921 0.011  0.0009] median log product 0.43479065736120565
+  shift [2. 0.] fractions in three determinant bins [0.031  0.0026 0.0002] median log product 4.187433619076456
+  shift [-0.957  0.451] fractions in three determinant bins [0.0894 0.0096 0.0015] median log product 0.598435447914523
+  two-sided static differential error 1.1812748723880984e-06
+d, longitudinal inverse error, frame error, inverse root error 3 3.552718866873515e-15 1.887379141862766e-15 1.887379141862766e-15
+  angular response min eigenvalue 0.6831896265511048
+  shift [0. 0. 0.] fractions in three determinant bins [0.2829 0.153  0.0282] median log product -3.207965784938326
+  shift [0. 0. 1.] fractions in three determinant bins [0.4247 0.2425 0.0537] median log product 8.86985493190359
+  shift [2. 0. 0.] fractions in three determinant bins [0.13   0.0665 0.0169] median log product 39.72015733691256
+  shift [-0.457  0.005  0.111] fractions in three determinant bins [0.506  0.2613 0.0545] median log product -2.84547867168583
+  two-sided static differential error 2.5990155473617976e-06
+  split radial h, log-normalized L1, L2^2 times width, error 0.075 3.283244807999646 6.001897402767044 0.11553867707953354
+  split radial h, log-normalized L1, L2^2 times width, error 0.018 3.52525562805562 6.036881220016555 0.027890062860151603
+  split radial h, log-normalized L1, L2^2 times width, error 0.003 3.666530134933412 6.045269489641665 0.004661522544392308
+  two-mode interaction T, norm, bound 0 1.0 1.0
+  two-mode interaction T, norm, bound 0.2 0.9921574164694745 0.992158981722307
+  two-mode interaction T, norm, bound 3 0.8841243795306716 0.8886260167252696
+  two-mode interaction T, norm, bound 15 0.4482121197607744 0.5541088934988875

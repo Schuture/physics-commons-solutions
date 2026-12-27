@@ -1,0 +1,36 @@
+b, D, R, S [0.0, 0.2533333333, 0.004722222222, 0.003555555556]
+  tangent [0.0, 0.016, -0.192]
+  g, tangent relative and phase absolute errors -0.009 [[5.44997047e-05 5.44970440e-07 5.44970174e-09]
+ [4.55768192e-07 4.55746089e-09 4.55745868e-11]]
+  g, tangent relative and phase absolute errors 0.05 [[5.45547151e-05 5.45520466e-07 5.45520199e-09]
+ [4.59451945e-07 4.59429534e-09 4.59429310e-11]]
+  g, tangent relative and phase absolute errors 0.249 [[5.26429451e-05 5.26400932e-07 5.26400647e-09]
+ [4.93315412e-07 4.93287806e-09 4.93287530e-11]]
+b, D, R, S [0.005, 0.2500333333, 0.004721698583, 0.003143922667]
+  tangent [0.0, 0.016, -0.192]
+  g, tangent relative and phase absolute errors -0.009 [[5.45028184e-05 5.45001575e-07 5.45001309e-09]
+ [4.55796574e-07 4.55774470e-09 4.55774249e-11]]
+  g, tangent relative and phase absolute errors 0.05 [[5.45119331e-05 5.45092671e-07 5.45092404e-09]
+ [4.59017979e-07 4.58995591e-09 4.58995367e-11]]
+  g, tangent relative and phase absolute errors 0.249 [[5.23902512e-05 5.23874176e-07 5.23873893e-09]
+ [4.90966587e-07 4.90939151e-09 4.90938877e-11]]
+b, D, R, S [0.035, 0.2316333333, 0.004697723583, 0.001097056]
+  tangent [0.0, 0.016, -0.192]
+  g, tangent relative and phase absolute errors -0.009 [[5.43459318e-05 5.43432795e-07 5.43432530e-09]
+ [4.54314926e-07 4.54292893e-09 4.54292673e-11]]
+  g, tangent relative and phase absolute errors 0.05 [[5.41176213e-05 5.41149777e-07 5.41149513e-09]
+ [4.55152143e-07 4.55129950e-09 4.55129728e-11]]
+  g, tangent relative and phase absolute errors 0.249 [[5.07486150e-05 5.07458965e-07 5.07458693e-09]
+ [4.77156908e-07 4.77130459e-09 4.77130194e-11]]
+moving, p, first-order residual, nilpotent-shape error/p 0.08 4.958e-69 0.17648647
+moving, p, first-order residual, nilpotent-shape error/p 0.008 1.373e-71 0.17652084
+moving, p, first-order residual, nilpotent-shape error/p 0.0008 7.688e-72 0.17652119
+auxiliary, g,p, maximum error in normalized coefficient / p 0.07 0.07 0.0036796902
+auxiliary, g,p, maximum error in normalized coefficient / p 0.07 0.007 0.0036815681
+auxiliary, g,p, maximum error in normalized coefficient / p 0.07 0.0007 0.0036815869
+auxiliary, g,p, maximum error in normalized coefficient / p -0.01 0.07 0.004321955
+auxiliary, g,p, maximum error in normalized coefficient / p -0.01 0.007 0.004324169
+auxiliary, g,p, maximum error in normalized coefficient / p -0.01 0.0007 0.0043241911
+auxiliary, g,p, maximum error in normalized coefficient / p 0.18 0.07 1.0117023e-09
+auxiliary, g,p, maximum error in normalized coefficient / p 0.18 0.007 1.0117023e-13
+auxiliary, g,p, maximum error in normalized coefficient / p 0.18 0.0007 1.0117023e-17

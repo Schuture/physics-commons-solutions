@@ -1,0 +1,22 @@
+inverse on exact ranges, obstruction, recovery 3.678967924420499e-15 3.5750104302516995e-13
+obstruction matrix norm from I, condition number, residual 0.39702686469127396 1.5435652753953757 1.6837595397426314e-13
+phase scale, norm of smoothed commutator 1.0 0.4059380928609405
+phase scale, norm of smoothed commutator 0.1 0.041059542767415344
+phase scale, norm of smoothed commutator 0.01 0.004109199805353246
+phase scale, norm of smoothed commutator 0.0 9.605577278031868e-14
+length, negative sign tail 3 0.02149240289769201
+length, negative sign tail 6 0.001777345115102718
+length, negative sign tail 12 2.9321027658443996e-06
+length, negative sign tail 24 1.5939245404446764e-10
+length, negative sign tail 48 6.42395330023991e-15
+N, next scale, low tail fraction, quadratic fraction, high fraction 16 64.0 1.0947644252537633e-47 1.0882762050571559e-06 0.000244140625
+N, next scale, low tail fraction, quadratic fraction, high fraction 100 1000.0 1e-78 1.245197084735032e-10 1e-06
+Newton, |r|, |B|, |Q-I| 0 0.05254006881103636 0.0 0.0
+  linear residual, smoothing tail, condition 5.539415097933396e-15 5.1678536783228424e-08 1.1965004366154273
+Newton, |r|, |B|, |Q-I| 1 0.00021922424109229455 0.04633333842568437 0.08334185671549664
+  linear residual, smoothing tail, condition 1.3534850739432305e-16 2.2734474214436893e-11 1.1980677663092856
+Newton, |r|, |B|, |Q-I| 2 2.4058649551018897e-09 0.04643290496495355 0.08333604473906088
+  linear residual, smoothing tail, condition 1.355761721179549e-16 8.2181884022508e-16 1.1980753650638825
+Newton, |r|, |B|, |Q-I| 3 1.2028528050933383e-16 0.04643290442238367 0.0833360439533118
+  linear residual, smoothing tail, condition 1.4266721651628573e-16 7.530387208748352e-16 1.1980753650376499
+Newton, |r|, |B|, |Q-I| 4 9.671375087760294e-17 0.046432904422383674 0.08333604395331189

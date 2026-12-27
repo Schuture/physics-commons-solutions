@@ -1,0 +1,32 @@
+d=1 beta=0.12 CDF norm=1 PDF max=1.00015 bound=2.66846
+d=1 beta=0.05 CDF norm=0.999999999 PDF max=1.00117 bound=2.6532
+   tent sample n=8192 beta=0.05 shift max=0.499621 nearest jump=0.303691 opposite defect=0.736943
+   reciprocal Fourier means of X 0.03488850592879349 0.007123829081883033 0.005739218741816698
+torus d=1 fixed density check: det error=0 mass error=0 min derivative=0.976001
+d=2 beta=0.12 CDF norm=0.999999989 PDF max=1.04858 bound=5.23747
+d=2 beta=0.05 CDF norm=0.999999974 PDF max=1.14723 bound=5.22819
+torus d=2 fixed density check: det error=4.44089e-16 mass error=0 min derivative=0.987927
+d=3 beta=0.12 CDF norm=1.00000001 PDF max=1.6025 bound=15.8338
+d=3 beta=0.05 CDF norm=1.00000044 PDF max=2.52718 bound=21.5495
+torus d=3 fixed density check: det error=6.66134e-16 mass error=0 min derivative=0.991935
+kernel K=0.04 j=0 l1=1.37119, linf/K=0.63662
+kernel K=0.04 j=1 l1=1.77026, linf/K=0.557187
+kernel K=0.04 j=2 l1=2.9667, linf/K=0.949485
+kernel K=0.02 j=0 l1=1.37116, linf/K=0.63662
+kernel K=0.02 j=1 l1=1.77054, linf/K=0.557436
+kernel K=0.02 j=2 l1=2.96627, linf/K=0.949485
+kernel K=0.01 j=0 l1=1.37114, linf/K=0.63662
+kernel K=0.01 j=1 l1=1.77059, linf/K=0.557436
+kernel K=0.01 j=2 l1=2.96633, linf/K=0.949485
+kernel K=0.005 j=0 l1=1.37114, linf/K=0.63662
+kernel K=0.005 j=1 l1=1.77059, linf/K=0.557436
+kernel K=0.005 j=2 l1=2.96637, linf/K=0.949485
+   tent sample n=32768 beta=0.002 shift max=0.49957 nearest jump=0.156414 opposite defect=0.281596
+   reciprocal Fourier means of X 0.0002879517584510865 0.00043457849903087676 0.000942520325787666
+   K=0.011 max correction=0.00507777 min inter-pair gap=0.806689 min intra=0.0178898 its=6 zeros=57 max amplitude=1.9214e-16
+       own= -0.00699962, max/K=0.636329, max speed of centers=0.00071888, half separation err=0.00627299, |dg+1|=0.0772126
+   K=0.003 max correction=0.00265672 min inter-pair gap=0.806689 min intra=0.0178898 its=5 zeros=15 max amplitude=1.5286e-16
+       own= -0.00190883, max/K=0.636275, max speed of centers=0.00071105, half separation err=0.00627299, |dg+1|=0.0772177
+   K=0.0015 max correction=0.00147857 min inter-pair gap=0.806689 min intra=0.0178898 its=5 zeros=7 max amplitude=4.8696e-17
+       own= -0.000954063, max/K=0.636042, max speed of centers=0.000712039, half separation err=0.00627299, |dg+1|=0.0772191
+All uniform-law checks passed.

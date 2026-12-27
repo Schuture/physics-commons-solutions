@@ -1,0 +1,8 @@
+rotation average p error bound 0.002 0.03266092621764405 0.03333335555556593
+rotation average p error bound 0.135 0.030926064301960543 0.03331818538178869
+rotation average p error bound 0.487 0.026102630278107997 0.034465454470863174
+b, scaled derivative discrepancy sum 0.0 0.05579221417186703
+telescoping error 4.293442321279122e-16
+b, scaled derivative discrepancy sum 0.005 0.07035947766504899
+telescoping error 9.127845395752084e-15
+All section-variation tests passed.

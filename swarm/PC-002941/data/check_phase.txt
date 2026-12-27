@@ -1,0 +1,17 @@
+secant phase, normalized gauge errors 7.152448122690996e-18 2.4821852141287987e-18
+secant phase, normalized gauge errors 5.114171419281514e-19 2.2351400383409363e-19
+secant phase, normalized gauge errors 3.030437198788175e-20 3.030437198788175e-20
+b, tau, shortest count, ratio 0.01 30 2 1.97408973889
+b, tau, shortest count, ratio 0.01 90 2 1.99613456185
+b, tau, shortest count, ratio 0.01 200 2 1.99995106757
+b, tau, shortest count, ratio 0.0 30 2 1.99998779666
+b, tau, shortest count, ratio 0.0 90 2 1.99999996252
+b, tau, shortest count, ratio 0.0 200 2 1.99999999999
+harmonic, modulus, interval bound 1 0.877054383580011 0.892543502236027
+harmonic, modulus, interval bound 3 0.19137351660531476 0.28964009953669634
+harmonic, modulus, interval bound 19 0.04911351989794128 0.16677910116533634
+harmonic, modulus, interval bound 1003 0.0010496985154330217 0.12589769022197494
+two periodic shortest gaps, difference 0.009212315200761857 0.00783995572317798 0.001372359477583877
+selected local tests, iid upper bound 10 0.9007346426274672
+selected local tests, iid upper bound 30 0.730786639170665
+selected local tests, iid upper bound 100 0.35153507348669444

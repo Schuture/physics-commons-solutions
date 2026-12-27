@@ -1,0 +1,22 @@
+sites,edges,triangles, incidence error 49 490 1666 0.0
+global cycle dimension, triangle span, periodic winding deficit 442 440 2
+projected triangle rank and projected cycle dimension 31 31
+net count error after circulations 2.842170943040401e-14
+d, mean axial test, second moment, predicted 2 0.002655217945118926 0.4989907212120131 0.5
+lambda, radius, angular derivative, dipole derivative, ratio 7.0 0.2 0.039134007734521054 0.03913180559524197 1.0000562749212714
+lambda, radius, angular derivative, dipole derivative, ratio 7.0 0.1 0.03913194031646139 0.03913180559524197 1.000003442755001
+lambda, radius, angular derivative, dipole derivative, ratio -0.8 0.2 0.028751086659367653 0.028749897988341044 1.0000413452258887
+lambda, radius, angular derivative, dipole derivative, ratio -0.8 0.1 0.028749970705874844 0.028749897988341044 1.000002529314498
+score integration by parts ratio 1.0061722287046564
+d, mean axial test, second moment, predicted 3 -0.0018428437081577265 0.802664140414792 0.8
+lambda, radius, angular derivative, dipole derivative, ratio 7.0 0.2 0.03171510365195437 0.031696762532146 1.0005786433169561
+lambda, radius, angular derivative, dipole derivative, ratio 7.0 0.1 0.0316990263325249 0.031696762532146 1.0000714205552257
+lambda, radius, angular derivative, dipole derivative, ratio -0.8 0.2 0.008551113518407798 0.008553688657688241 0.999698944001413
+lambda, radius, angular derivative, dipole derivative, ratio -0.8 0.1 0.008553371089179326 0.008553688657688241 0.9999628735015239
+score integration by parts ratio 0.9918976185046461
+order, full threshold max, point of max, maximum below .008 0 0.6688216679701463 0.7697788832102208 2.476398232999847e-106
+order, full threshold max, point of max, maximum below .008 1 0.5415885526231493 0.6602799345843423 3.0709762081048314e-104
+order, full threshold max, point of max, maximum below .008 4 1.920798992204461 0.32829598601182275 5.856583653019713e-98
+order, full threshold max, point of max, maximum below .008 8 199.9722996454445 0.1979401663362013 1.3850588175904193e-89
+order, full threshold max, point of max, maximum below .008 16 403468520.3163672 0.10868646635724305 7.746685903022486e-73
+checked tail factors at q = 3,6,30 and s = 1,2,5

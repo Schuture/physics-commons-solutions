@@ -1,0 +1,44 @@
+y=1e-07 scaled ratio 1.2459e-06, comparison residual 1.4e-16
+y=1.468e-06 scaled ratio 1.8288e-05, comparison residual 6.9e-17
+y=2.154e-05 scaled ratio 0.00026843, comparison residual 1.4e-16
+y=0.0003162 scaled ratio 0.0039399, comparison residual 1.4e-16
+y=0.004642 scaled ratio 0.057726, comparison residual 1.4e-16
+y=0.06813 scaled ratio 0.63544, comparison residual 1e-16
+y=1 scaled ratio 0.9558, comparison residual 2.2e-16
+mu=1, H=0.17, delta=0.08, integrated squared norm scaled 0.843873, integrated error scaled 0.0421951, max factor 1.01666
+mu=1, H=0.17, delta=0.4, integrated squared norm scaled 0.841725, integrated error scaled 0.0421047, max factor 1.01666
+mu=1, H=0.17, delta=1, integrated squared norm scaled 0.832926, integrated error scaled 0.0416942, max factor 1.01666
+mu=1, H=0.057, delta=0.08, integrated squared norm scaled 0.844051, integrated error scaled 0.0422011, max factor 1.01666
+mu=1, H=0.057, delta=0.4, integrated squared norm scaled 0.843639, integrated error scaled 0.0421863, max factor 1.01666
+mu=1, H=0.057, delta=1, integrated squared norm scaled 0.842307, integrated error scaled 0.0421304, max factor 1.01666
+mu=1, H=0.011, delta=0.08, integrated squared norm scaled 0.844108, integrated error scaled 0.0422028, max factor 1.01666
+mu=1, H=0.011, delta=0.4, integrated squared norm scaled 0.844053, integrated error scaled 0.0422012, max factor 1.01666
+mu=1, H=0.011, delta=1, integrated squared norm scaled 0.843929, integrated error scaled 0.0421971, max factor 1.01666
+mu=2, H=0.17, delta=0.08, integrated squared norm scaled 0.844118, integrated error scaled 0.0422031, max factor 1.01665
+mu=2, H=0.17, delta=0.4, integrated squared norm scaled 0.844106, integrated error scaled 0.0422027, max factor 1.01666
+mu=2, H=0.17, delta=1, integrated squared norm scaled 0.844083, integrated error scaled 0.0422018, max factor 1.01666
+mu=2, H=0.057, delta=0.08, integrated squared norm scaled 0.844154, integrated error scaled 0.0422049, max factor 1.01649
+mu=2, H=0.057, delta=0.4, integrated squared norm scaled 0.844116, integrated error scaled 0.042203, max factor 1.01665
+mu=2, H=0.057, delta=1, integrated squared norm scaled 0.844109, integrated error scaled 0.0422027, max factor 1.01666
+mu=2, H=0.011, delta=0.08, integrated squared norm scaled 1.086117, integrated error scaled 0.0543264, max factor 1.00993
+mu=2, H=0.011, delta=0.4, integrated squared norm scaled 0.844170, integrated error scaled 0.0422057, max factor 1.0164
+mu=2, H=0.011, delta=1, integrated squared norm scaled 0.844118, integrated error scaled 0.0422031, max factor 1.01664
+Gaussian scale 0.25, integral residual 1.99e-15, inverse loss 0.1994711
+Gaussian scale 1, integral residual 4.44e-16, inverse loss 0.7978846
+Gaussian scale 2, integral residual 1.43e-13, inverse loss 1.5957691
+L=3, H_L=0.000292549707, characteristic values [0.9559945 0.6062837 0.1344455 0.0107382] max diff 0.000889764
+L=6, H_L=0.000137001207, characteristic values [0.9559956 0.606377  0.1347829 0.010879 ] max diff 0.000552376
+L=18, H_L=3.28011149e-05, characteristic values [0.9559968 0.6064706 0.1351196 0.0110192] max diff 0.000215723
+L=36, H_L=1.23055637e-05, characteristic values [0.9559971 0.6064995 0.1352231 0.0110623] max diff 0.00011221
+L=80, H_L=3.84125227e-06, characteristic values [0.9559973 0.6065165 0.1352838 0.0110875] max diff 5.149e-05
+L=200, H_L=9.88121475e-07, characteristic values [0.9559975 0.6065251 0.1353146 0.0111003] max diff 2.0661e-05
+L=500, H_L=2.51662641e-07, characteristic values [0.9559975 0.6065286 0.1353271 0.0111056] max diff 8.139e-06
+mu=1, H=0.04, normalized residue 0.64639279-0.00958429992j, limit 0.64658540, error 0.00959
+mu=1, H=0.015, normalized residue 0.646558375-0.0035932897j, limit 0.64658540, error 0.00359
+mu=1, H=0.004, normalized residue 0.646583475-0.000958176988j, limit 0.64658540, error 0.000958
+mu=1, H=0.001, normalized residue 0.646585276-0.000239543644j, limit 0.64658540, error 0.00024
+mu=2, H=0.04, normalized residue 0.646585377-9.5817444e-05j, limit 0.64658540, error 9.58e-05
+mu=2, H=0.015, normalized residue 0.646585393-3.59315408e-05j, limit 0.64658540, error 3.59e-05
+mu=2, H=0.004, normalized residue 0.646585396-9.58174507e-06j, limit 0.64658540, error 9.58e-06
+mu=2, H=0.001, normalized residue 0.646585396-2.3954387e-06j, limit 0.64658540, error 2.4e-06
+Gaussian limit checks passed

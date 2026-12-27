@@ -1,0 +1,14 @@
+isotropic E H^2 discrepancy 2.220446049250313e-16
+d, r, harmonic average error 2 0.35 0.0004406220333679512
+d, r, harmonic average error 2 0.91 0.0013114231061815331
+pair relative error d 2 [2.22044605e-16 2.17924706e-16 0.00000000e+00]
+d, site, abs errors after subtracting close pair in smooth and short 2 0 1.1935468093407491e-12 6.998846410062421e-13
+d, site, abs errors after subtracting close pair in smooth and short 2 509 3.4343284970675186e-13 1.4956940694371108e-13
+isotropic E H^2 discrepancy 0.00507126377476555
+d, r, harmonic average error 3 0.35 0.00021826777684960663
+d, r, harmonic average error 3 0.91 0.0007996927903164142
+pair relative error d 3 [0.00000000e+00 1.93111960e-16 0.00000000e+00 0.00000000e+00
+ 1.93112232e-16 0.00000000e+00]
+d, site, abs errors after subtracting close pair in smooth and short 3 0 2.271426555199889e-09 3.7009604270110685e-09
+d, site, abs errors after subtracting close pair in smooth and short 3 8189 9.827910954669895e-10 7.30877136589974e-10
+all small Ewald tests passed

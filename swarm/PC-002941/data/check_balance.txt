@@ -1,0 +1,9 @@
+length, bins, lower, largest class, entropy/letter, max discrepancy 12 368 11.130434782608695 36 0.2986265782046758 2.7500000000001457
+length, bins, lower, largest class, entropy/letter, max discrepancy 18 968 270.8099173553719 1400 0.4024570842001861 4.666666666666773
+log2 N, cost proxy/letter, L epsilon if epsilon=L^-4 10 0.926650276247611 9.313225746154785e-10
+log2 N, cost proxy/letter, L epsilon if epsilon=L^-4 20 0.010195829499203297 8.673617379884035e-19
+log2 N, cost proxy/letter, L epsilon if epsilon=L^-4 40 6.210129593486594e-07 7.52316384526264e-37
+log2 N, cost proxy/letter, L epsilon if epsilon=L^-4 80 1.1555243576539173e-15 5.659799424266695e-73
+log2 N, cost proxy/letter, L epsilon if epsilon=L^-4 160 2.003472298323624e-33 3.2033329522929615e-145
+phase spread, |<t>|, cos lower bound 0.01 0.9999832666170682 0.9999500004166653
+phase spread, |<t>|, cos lower bound 0.1 0.9983274931281031 0.9950041652780258

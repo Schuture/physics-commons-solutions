@@ -1,0 +1,18 @@
+B=5, L=148, p=0.184, W=0.012, b=0, scaled diag [0.90806,0.95467], max row off/diag 7.68e-07
+ total/fixed Jacobian det 1, split det ratio 1.00000287, sum perturbation 3.898e-06, max shift 3.921e-07
+B=5, L=148, p=0.43, W=0.012, b=0, scaled diag [0.93029,0.94869], max row off/diag 3.17e-06
+ total/fixed Jacobian det 0.999999999, split det ratio 1.00000826, sum perturbation 1.3724e-05, max shift 1.871e-06
+B=5, L=148, p=0.184, W=-0.012, b=0.01, scaled diag [0.91403,0.96249], max row off/diag 1e-06
+ total/fixed Jacobian det 1, split det ratio 1.00000317, sum perturbation 5.5212e-06, max shift 8.595e-07
+B=5, L=148, p=0.43, W=-0.012, b=0.01, scaled diag [0.93525,0.95507], max row off/diag 3.66e-06
+ total/fixed Jacobian det 1, split det ratio 0.999988762, sum perturbation 2.6601e-05, max shift 3.603e-06
+sensitivity to replacing future, truncated changes with lengths 3..96 [5.08623574e-11 9.54051645e-12 2.21261822e-13 1.45904480e-13
+ 1.09345696e-14 1.09485104e-15]
+terminal angular derivative to spectral normalization ratio 0.9999999990232354 1.0000000007416254
+singular value=1.000, inv avg x sqrt(a)=1, inv^2 avg=1
+singular value=1.400, inv avg x sqrt(a)=1.150571, inv^2 avg=1
+singular value=2.000, inv avg x sqrt(a)=1.260986, inv^2 avg=1
+singular value=13.000, inv avg x sqrt(a)=1.15055, inv^2 avg=1
+singular value=59.000, inv avg x sqrt(a)=0.7907967, inv^2 avg=1
+singular value=240.000, inv avg x sqrt(a)=0.5074066, inv^2 avg=0.999999942
+all angle comparison tests passed

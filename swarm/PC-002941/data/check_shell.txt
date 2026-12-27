@@ -1,0 +1,15 @@
+derivative identity passed, dimension 2
+derivative identity passed, dimension 3
+E=0.1, r=0.0001 scaled factors 0.09303183, 0.09367937
+E=0.1, r=0.010000000000000002 scaled factors 0.5816515, 0.5831983
+E=0.1, r=0.1 scaled factors 1.08485, 1.452363
+E=0.001, r=1e-06 scaled factors 0.01700816, 0.01532151
+E=0.001, r=0.0001 scaled factors 0.8210216, 0.8082035
+E=0.001, r=0.001 scaled factors 1.015012, 1.328509
+E=1e-05, r=1e-08 scaled factors 0.009634103, 0.009317231
+E=1e-05, r=1.0000000000000002e-06 scaled factors 0.9403236, 0.9156312
+E=1e-05, r=1e-05 scaled factors 0.9940435, 1.323878
+sigma, slope Re inverse, positive half maximum 0.3 0.6366197723676006 0.35322300675464235
+sigma, slope Re inverse, positive half maximum 1.0 0.6366197723676007 1.1774100225154747
+sigma, slope Re inverse, positive half maximum 2.0 0.6366197723676007 2.3548200450309493
+dispersion derivative checks passed

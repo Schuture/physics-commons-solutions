@@ -1,0 +1,20 @@
+spatial block commutators 2 144
+   order, inverse commutator error, max weighted entry 2 8.580128537627626e-17 0.015516464361694687
+   summed exponents 0.006000000000000005
+   order, inverse commutator error, max weighted entry 4 2.499410382572726e-15 0.3715997496977268
+   summed exponents 2.0060000000000002
+spatial block commutators 3 216
+   order, inverse commutator error, max weighted entry 3 2.147958457514376e-16 0.0317816797023393
+   summed exponents 0.006000000000000338
+   order, inverse commutator error, max weighted entry 5 3.499659696218594e-15 0.45459208395046713
+   summed exponents 2.0060000000000002
+matrix radial eta=0.0016 log identity=4.5071e-15, error to i*pi=0.34988 Dlog error integral/(eps log^2)=0.065809 norm L1/log=2.9874 eta L2^2=3.1445
+matrix radial eta=1.296e-05 log identity=1.3276e-13, error to i*pi=0.10585 Dlog error integral/(eps log^2)=0.035055 norm L1/log=3.143 eta L2^2=3.1357
+matrix radial eta=2.0736e-08 log identity=2.2163e-11, error to i*pi=0.021324 Dlog error integral/(eps log^2)=0.022029 norm L1/log=3.2274 eta L2^2=3.1399
+matrix radial eta=8.1e-11 log identity=7.8041e-10, error to i*pi=0.0053396 Dlog error integral/(eps log^2)=0.016498 norm L1/log=3.2626 eta L2^2=3.1411
+  cubic clusters 16 angular test 6.140786628249545e-16 tensor variance 6.965878763375675
+  vector high inverse comparison 2 1.9628655398993344e-13 cross weights 1.502286772026996e-14 mass 0.9999999999999984
+  cubic clusters 96 angular test 1.3324246135123116e-14 tensor variance 10.478113660451108
+  vector high inverse comparison 3 1.1960148699623774e-14 cross weights 1.471458344466049e-14 mass 0.9999999999999993
+  noncommuting order 4 residual 1.0721876151873196e-15 off-block 1.118046712713741e-15
+All vector linewidth checks passed.

@@ -1,0 +1,99 @@
+Line, block 16384
+point |W|<.006
+    16 seed slopes, mean, se 4.043268203247488 0.03091301787491371
+   min/max ratio for full sweep, max relative lag change 0.908535824747744 1.0205631804041424 0.001174268791878763
+slab |W|<.006
+    16 seed slopes, mean, se 3.969994252041581 0.019916403453211676
+   min/max ratio for full sweep, max relative lag change 0.9811763959211874 1.0949446544776 0.0008310478597675086
+layers, fixed lambda=100
+    16 seed slopes, mean, se 6.035791937379166 0.022396334666941718
+   ratio to k^6 min and max 0.9578142916434144 1.0383509384784435
+  cells      matched           se         host      se_host         pred
+    256 1.985981e-14 9.075654e-17 3.024048e-06 1.194421e-12 1.897551e-14
+   1024 1.918593e-14 1.637298e-16 1.951913e-08 2.314645e-13 1.897551e-14
+   4096 1.930955e-14 3.092110e-16 6.841286e-08 8.924119e-13 1.897551e-14
+  16384 1.943500e-14 5.853709e-16 1.347196e-08 5.934142e-13 1.897551e-14
+  65536 1.893991e-14 1.022455e-15 7.160273e-09 8.732329e-13 1.897551e-14
+ 262144 1.625399e-14 1.940654e-15 5.003869e-10 5.342771e-13 1.897551e-14
+1048576 1.714306e-14 5.913756e-15 7.299067e-10 1.294096e-12 1.897551e-14
+Stack, block 65536
+low 2D Maxwell
+    16 seed slopes, mean, se 1.962831279989051 0.039441777003605044
+low 3D Maxwell
+    16 seed slopes, mean, se 2.0255735438680427 0.03259029709323301
+low 2D scalar
+    16 seed slopes, mean, se 6.024111132830962 0.029734269998281625
+low 3D scalar
+    16 seed slopes, mean, se 6.088925485334576 0.036077220554636344
+weak 2D Maxwell
+    16 seed slopes, mean, se 3.853289564909428 0.01649117422898821
+weak 3D Maxwell
+    16 seed slopes, mean, se 3.893372772775276 0.01933114785771254
+weak 2D scalar
+    16 seed slopes, mean, se 3.971022281357976 0.02004238145914516
+weak 3D scalar
+    16 seed slopes, mean, se 4.022432576357515 0.017897605435928696
+Stack 2
+    cells  log_matched  log_vacuum    power    real_t    imag_t  normalization_error  se_log_matched  se_log_vacuum  se_power  se_real_t  se_imag_t  se_normalization_error      amp  se_complex
+268435456     7.788057    7.791154 0.000522 -0.000606 -0.001644        -6.753186e-13        0.138451       0.138493  0.000193   0.000809   0.000837            2.526667e-13 0.001752    0.001164
+   highest power, fraction of total from top five 0.059029503503628115 0.7023100874588574
+Stack 3
+     cells  log_matched  log_vacuum    power   real_t    imag_t  normalization_error  se_log_matched  se_log_vacuum  se_power  se_real_t  se_imag_t  se_normalization_error      amp  se_complex
+2147483648     5.373089     5.37141 0.008982 0.003686 -0.002122        -1.284233e-10        0.106407       0.106388   0.00272   0.002805   0.003942            3.891315e-11 0.004253    0.004838
+   highest power, fraction of total from top five 0.7719252608035635 0.5823165136384646
+2D L and sample matched loss 7.593577540747564 7.7880565196988245
+variance predicted and sample, empirical CDF sup gap 6.774138996282346 7.360726620842528 0.05537728254953295
+power moment ratios [0.9661758394370127, 0.9624846187055567, 0.9597928853837367, 0.9577653853615523]
+3D L and sample matched loss 5.32356163669616 5.373089034598635
+variance predicted and sample, empirical CDF sup gap 4.514026139077636 4.347782452322204 0.05513895094413246
+power moment ratios [0.9979705374284171, 1.0019233156720182, 1.002826292829666, 1.0028754925796886]
+Bulk 2 max scaled S in protected probes 1.7754717737760966e-27
+   modes, points 10428 8388608
+scalar dilute limit 0.0158441901315851
+    4 records
+     low_ratio 1.0048489441301978 0.007266585002206064
+     variance_ratio 1.000009706981804 0.00080828070724544
+same_cube dilute limit 0.0158441901315851
+    4 records
+     low_ratio 1.0048547026018098 0.007266581309921275
+     variance_ratio 1.0000150544720157 0.0008082812166497734
+dipole dilute limit 0.0038623457095789057
+    4 records
+     low_ratio 0.9958747718524377 0.0015213645078200903
+     variance_ratio 1.0017672617573574 0.0010519706732159855
+pair_Mie dilute limit 0.0038623457095789057
+    4 records
+     low_ratio 0.9958759650509471 0.001521361843343442
+     variance_ratio 1.0017684628997405 0.0010519722520554399
+Bulk 3 max scaled S in protected probes 9.626958041514167e-27
+   modes, points 1550 50331648
+scalar dilute limit 0.002228089237254155
+    4 records
+     low_ratio 0.9794571620450552 0.016910056829174975
+     variance_ratio 0.999527081231742 0.0007950489536704691
+same_cube dilute limit 0.002228089237254155
+    4 records
+     low_ratio 0.9794575620938122 0.016910073158467247
+     variance_ratio 0.999527518048043 0.0007950487434310899
+dipole dilute limit 0.011040790659447002
+    4 records
+     low_ratio 0.9983813773155418 0.013681937432729468
+     variance_ratio 0.9994638094620645 0.0005992766052512283
+pair_Mie dilute limit 0.011040790659447002
+    4 records
+     low_ratio 0.9988897056470353 0.01368978861437053
+     variance_ratio 0.9999708888806276 0.0005996327695525458
+streamed dimers
+case 0
+ case      cells      matched           se         host      se_host    power  se_power      amp  se_complex       re       im      leading
+    0 1073741824 2.850510e-09 1.686388e-10 3.410965e-09 1.704504e-10 0.018339  0.006604 0.009275    0.016034 0.008418 0.003895 2.684560e-09
+case 1
+ case      cells      matched           se         host      se_host   power  se_power      amp  se_complex       re       im      leading
+    1 1073741824 3.043424e-09 1.849237e-10 3.685915e-09 1.881089e-10 0.02221  0.012658 0.024591    0.017444 0.016931 0.017835 2.684581e-09
+case 2
+ case      cells      matched           se         host      se_host    power  se_power      amp  se_complex        re        im      leading
+    2 1073741824 5.869926e-10 5.414100e-11 6.909794e-10 5.827999e-11 0.340331  0.030369 0.272478    0.061218 -0.095877 -0.255053 5.919510e-10
+paired difference, longest layers - points
+    72 records
+     loss_matched -1.929144583634383e-10 2.6295939265340827e-10
+     loss_host -2.74950296154527e-10 2.6622360113268705e-10

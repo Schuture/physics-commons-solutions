@@ -1,0 +1,27 @@
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 2 False 0.001 [0.89801845] [0.89801845] 1.113335962362363
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 2 False 0.03 [0.89801772] [0.89801772] 1.0405583196331267
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 2 False 0.23 [0.89797512] [0.89797512] 1.0010633290143067
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 2 True 0.001 [-1.65607754  0.98045726  3.63647443] [0.98039689 0.98045726 1.        ] 0.9999608720041179
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 2 True 0.03 [0.90144687 0.98045724 1.07894998] [0.98039686 0.98045724 1.        ] 0.9873980071411511
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 2 True 0.23 [0.97508218 0.98045602 1.00531296] [0.98039514 0.98045602 1.        ] 0.9805783467771017
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 3 False 0.001 [0.98729805] [0.98729805] 1.0128396862190647
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 3 False 0.03 [0.98729801] [0.98729801] 1.004594835510118
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 3 False 0.23 [0.9872958] [0.9872958] 1.0001205938659057
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 3 True 0.001 [0.70712605 0.99782352 1.29071251] [0.99782352 0.99783856 1.        ] 0.9999956579408966
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 3 True 0.03 [0.98913305 0.99782351 1.00870551] [0.99782351 0.99783856 1.        ] 0.9986008828117972
+d, magnetic, s, radial derivative over 2s (broad then near each level), shifted bound ratio 3 True 0.23 [0.99725268 0.99782346 1.00058585] [0.99782346 0.99783853 1.        ] 0.997843957058093
+weighted contour height, real and displaced integrals 0.01 0.34390723579490823 0.34390723579490867
+weighted contour height, real and displaced integrals 0.0001 0.40522887033759525 0.40522887033759397
+weighted contour height, real and displaced integrals 1e-06 0.40584598993638954 0.4058459899361966
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 2 9.0 0.0007 0.13829126564979577 4.122741330574775e-16 -1.1377083306835303e-05 0.16015608955327598
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 2 9.0 0.013 0.13829123399371987 1.2498291533732564e-14 -0.0002278579313259501 0.16008367360756928
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 2 9.0 0.09 0.13828975763889384 6.1898319838803156e-15 -0.005401859830288271 0.15709397249973073
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 2 -0.85 0.0007 3.3443830946681588 3.945995566841451e-15 -2.793888985229973e-05 4.757000168231889
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 2 -0.85 0.013 3.3443819367290506 6.326936558244957e-14 -0.0005601069752516011 4.7525008388620975
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 2 -0.85 0.09 3.344327401564425 1.1380955500615673e-13 -0.012502656413523043 4.5511605110435145
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 3 9.0 0.0007 0.17335439834143906 1.389639862379012e-19 -1.616721305106656e-13 0.25494027881803133
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 3 9.0 0.013 0.17335433000120753 2.497673585441562e-19 -3.509781417883198e-12 0.2545853479755745
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 3 9.0 0.09 0.17335121370074538 1.6320487630185317e-19 -3.780384426788687e-10 0.23940011733749084
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 3 -0.85 0.0007 2.3728192312697627 3.5310246130558006e-13 -4.55719678814383e-05 4.021878824235678
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 3 -0.85 0.013 2.372818606152079 2.465285706508072e-13 -0.0009107762031420382 4.015463559637676
+dense d, contrast, s, coercivity, sy identity err, integration bound excess, slope/2s 3 -0.85 0.09 2.3727891775122147 1.6415823081856775e-13 -0.01724017938758114 3.741601366678055

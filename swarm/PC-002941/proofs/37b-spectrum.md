@@ -1,0 +1,41 @@
+# 37B. Spectrum of the stationary operator and filtered time signals
+
+**Proved.** For the law of Section 34 the **whole stationary operator** $H_p$ of (8.3) has purely absolutely continuous spectrum in the low positive range of Section 34 for **each** $p$. This is a statement about a Hilbert space of functions of the environment and cell coordinate. It does not answer the physical pure point question for individual realizations. In addition we give a decay estimate for the coherent time signal at fixed $p$ with a smooth low-band filter.
+
+Take as test functions $f(\xi,x)$ finite sums of $a(\xi)b(x)$ with $a$ a polynomial in finitely many input variables, using trigonometric polynomials for phases, and $b$ an arbitrary square-integrable function on the unit cell (vector-valued if appropriate). The inputs here are the original independent marks, including the auxiliary inputs before forming $X^0$, with only finitely many levels. This class is dense. Indeed finite-coordinate functions are dense by simple-function approximation from cylinder sets. Continuous functions on each bounded input interval are dense by approximating intervals from inside and outside, and can be approximated uniformly by polynomials, for example by binomial averages on rescaled unit intervals using the variance estimate and uniform continuity. Circle phases admit the analogous approximation by convolution with normalized powers of $1+\cos t$, which concentrate at zero. Set $g=w^{-1}f$. These $g$ form a dense set in the weighted space by bounded invertibility of $w$.
+
+## B1. Spectral absolute continuity
+
+For $z=E+i\eta$ as in Section 36 and any $p$, the diagonal resolvent element $\langle g,(H_p-z)^{-1}g\rangle_w$ is the sum over $j\in\mathbb Z^d$ of
+$$
+         \mathbb E_\xi\left\langle Q_0 F_p,\,
+                            R(z) Q_j F_p\right\rangle ,         \tag{37B.1}
+$$
+where $F_p$ is the physical lift of $f$ by (8.2) and $Q_0$ here denotes the physical cube. The expectation here is over labels, with the cell origin fixed. One way to verify the equality is to apply (36.1) to the lift. Each factor acts on fields of finite expected squared norm per cell, using row sums of block majorants, since the law with fixed origin is invariant under integer shifts. At each fixed height the inverse $S^{-1}$ has a deterministic summable block majorant by the diagonal and off-diagonal estimates of Section 36.3 at $y=0$, also with arbitrary real data. Thus these factors implement stationary multiplication and Fourier multipliers on the lift, and inverse identities pass by absolutely summable cell bounds. More explicitly, for a multiplier of Section 36 use (8.2) first with smooth compact Fourier truncations equal to one on increasing balls multiplying the symbol. The truncated kernels have common summable far-block bounds by a fixed number of integrations by parts as in (36.3). Near cells use strong $L^2$ convergence for inputs restricted to finitely many cells. The stationary symbols converge strongly as well. For the inverses, products with the original bounded factors act as identity on the lifted fields by the same summations. Formula (36.1) holds on stationary space by the algebra there. Finally undo the plane phase by pairing in the zeroth cell. This proves (37B.1).
+
+The terminal estimates of Section 37 apply termwise. The following details address the extra dependence in the tests. In (37B.1) one need only treat one product per end by bilinearity. The fixed profiles, including the plane phase, have bounded cell norms independent of $p$. The extra scalar multipliers $a(\xi)$ at either end are bounded. In the proof of Section 37.1 take $N$ large enough that $l$ exceeds every level used by the two polynomials. Their other arguments are fixed except possibly $\xi_k,\zeta_k$ on $\mathcal J$ in the inverse coordinates of that proof (here $\xi_k$ denotes the specific iid separation input in (28.8)). Substitute the affine and inverse formulas there. These polynomials are then part of the integration weight. They have uniform estimates (34.2) and only change by $O_q(B^{-q})$ for every $q$ under exterior replacement. The finite number of terms and coefficients can depend on the test. Complex conjugation is taken at real inputs before extending a weight. The large-distance and boundary estimates therefore hold for (37B.1) uniformly in $p$ and locally uniformly in $E$, with bounded distances handled by the same derivative estimate as in Section 37.2. In particular the sum has a continuous outgoing limit in $E$ on the stated low open range.
+
+The spectral measure of every such $g$ is consequently absolutely continuous there, by the Poisson test argument of Section 32.1. For every Lebesgue-null Borel set in this range its spectral projection consequently annihilates the dense set, hence is zero, proving the assertion about $H_p$. This also gives another way of seeing why a low undamped stationary eigenfield cannot occur in this example.
+
+## B2. Filtered signal
+
+Let $\varphi$ be a compactly supported energy filter within this low open range with bounds (34.2). Such functions exist by Section 34.2. With $\Lambda$ from Section 34,
+$$
+ \left|\langle g,\varphi(H_p)e^{-it\sqrt{H_p}}g\rangle_w\right|
+                 \le C\exp[-c\Lambda(|t|)] .                   \tag{37B.2}
+$$
+Constants may depend on the filter and the test. For fixed nonzero $p$ and a transverse constant $e$, this also estimates
+$\langle w^{-1} e,\varphi(H_p)e^{-it\sqrt{H_p}}e\rangle_w$
+by using the analytic extra factor $|p|^2/E$ on the support as in Section 32.4.
+
+For the proof integrate the imaginary part of the sum (37B.1) against $\pi^{-1}\varphi(E)e^{-it\sqrt E}$. Take $N=\lceil |t|\rceil$ large. Terms with $|j|>N$ have total bound $C e^{-c\Lambda(N)}$ by (34.1) as extended above, using half the exponent for summation. Here and below $\Lambda$ is increasing for all large arguments by the estimate on $h_1'$ in Section 37.3. For $|j|\le N$ first move the boundary to $\eta=e^{-N}$ at cost $C e^{-N/2}$ per term by the integrable derivative bound of Section 37.2. Then use Section 37.1 with this $N$, and the contour (36.5) with $m=N$. The replacement and area errors are bounded by $C e^{-c N}$ by (37.2), locally uniformly on energy compacts. Taking an imaginary part uses also the conjugate on the real energy axis.
+
+The top term before taking its imaginary part is a function of real $E$ which extends analytically to complex disks about each point in the filter support of radius $c a_l y_m$. It has bound $C/(a_l y_m)$ there. To check, the upper-side $S^a$ has inverse norm $\le C/(a_l y_m)$ and has uniformly bounded energy derivative on a fixed complex neighborhood by Section 36.2 and the Taylor sum estimate. Its inverse continues with twice this bound by the geometric series. The other factors in (36.1) and the continued densities are bounded there. This argument applies uniformly to the remaining integrations, whose domains are independent of $E$. For the conjugate term take the reflected analytic function. After the change of variable $\omega=\sqrt E$ the radius and bound are the same up to fixed constants because the compact interval stays away from zero.
+
+Thus the integrand excluding $e^{-it\omega}$ after this change of variable, with filter and Jacobian included, has derivative of order $r\le N$ bounded by
+$$
+       C^{r+1}r!\,(a_l y_m)^{-1-r}.
+$$
+Use Cauchy estimates, (34.2) for the filter composed with $\omega^2$, and $M_r\le v(N+1)^r$ in the product rule. Integrate by parts $r=\lfloor c' |t|a_l y_m\rfloor$ times with sufficiently small fixed $c'>0$. Since $|t|a_l y_m\ge c\Lambda(|t|)$ for large $|t|$, this gives the desired bound after summing $O((1+N)^d)$ terms. Polynomial prefactors are absorbed by reducing $c$. Bounded times follow from the spectral norm bound. The same proof works for the phase $e^{-itH_p}$ without the square-root change of variable.
+
+**Numerical.** [check_stationary.py](../scripts/check_stationary.py) tests the representation (37B.1) on a finite random weighted ring with all 128 configurations, checks a continuation radius on a matrix, and compares high-order integration by parts with direct quadrature. See [output](../data/check_stationary.txt).

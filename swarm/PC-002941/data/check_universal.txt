@@ -1,0 +1,20 @@
+period, unperturbed Bragg wavenumber 9 0.3490658503988659
+b, |square coefficient|, predicted integrated amplitude per W0^4 0.0 0.001346771007130241 5.845648210848467e-06
+ W0=0.01 width 3.566e-07, area 5.386262e-14, ratio 0.92141400
+ W0=0.0025 width 2.362e-08, area 2.234682e-16, ratio 0.97863996
+ W0=0.000625 width 1.499e-09, area 8.871044e-19, ratio 0.99453936
+ W0=0.00015625 width 9.407e-11, area 3.479494e-21, ratio 0.99862714
+b, |square coefficient|, predicted integrated amplitude per W0^4 0.01 0.0013467682721325174 5.845624468403417e-06
+ W0=-0.01 width 2.644e-07, area 2.961893e-14, ratio 0.50668555
+ W0=-0.0025 width 2.182e-08, area 1.907998e-16, ratio 0.83557809
+ W0=-0.000625 width 1.469e-09, area 8.522371e-19, ratio 0.95545328
+ W0=-0.00015625 width 9.36e-11, area 3.444649e-21, ratio 0.98863042
+p, first identity residual, second normalized remainder (0.25+0.13j) 8.326737976555706e-17 0.06776555057281841
+p, first identity residual, second normalized remainder (0.027+0.002j) 4.983209116947734e-18 0.07125807726490567
+p, first identity residual, second normalized remainder (0.003+0.002j) 9.697529122106794e-19 0.0711254850832472
+flux inequalities passed
+pole width, real integral, harmonic pairing, error 0.3 1.3245744495130034 1.3245744495129927 1.0658141036401503e-14
+pole width, real integral, harmonic pairing, error 0.1 2.051403139381033 2.05140313938103 3.1086244689504383e-15
+pole width, real integral, harmonic pairing, error 0.035 2.4376147304062687 2.437614730406259 9.769962616701378e-15
+pole width, real integral, harmonic pairing, error 0.011 2.6096416498644803 2.609641649869681 5.200728736554083e-12
+all universal checks passed

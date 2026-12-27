@@ -1,0 +1,19 @@
+weights log_M(400), bump half lengths before scaling sum_{1..59999}, upper bound 609.261036635185 4.240917872950125 32.9733989828265
+scale from finite approximation and support upper bound 0.7354202588648149 0.8347019938115648
+moment order, normalized root 2 1.4305127957076995
+moment order, normalized root 8 2.1673911789346443
+moment order, normalized root 16 2.8631653408148723
+moment order, normalized root 40 3.461858889195114
+moment order, normalized root 100 3.523110118749828
+change of label inverse error, determinants, inverse product error 8.326672684688674e-17 0.7060317234423026 1.4163669518054232 1.0308119612046139e-11
+frozen centroid residual 6.938893903907228e-17
+d, discarded samples operator norm squared, trace bound 2 0.07829634210595443 0.07957747154594769
+d, discarded samples operator norm squared, trace bound 3 0.01654129554669825 0.016886863940389633
+height, weighted relative perturbation, inverse, end block 0.005 0.021248293864415135 0.7122106948329152 5.4460102089316087e-17
+height, weighted relative perturbation, inverse, end block 0.05 0.021299628394691746 1.3319329896142518 1.9634379664722e-17
+height, weighted relative perturbation, inverse, end block 0.25 0.021553076947568466 1.478338763480591 5.328305604698317e-18
+order, height, log majorant of the defect 10 0.04464222865629533 -25.94768279665022
+order, height, log majorant of the defect 50 0.023681914987564823 -146.800838844211
+order, height, log majorant of the defect 300 0.011563280750212004 -906.4625485721106
+order, height, log majorant of the defect 500 0.009726388383324595 -1505.2044744875761
+all decay tests passed

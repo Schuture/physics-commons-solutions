@@ -1,0 +1,59 @@
+d,L,points,forbidden on-shell directions,m,T,cut 2 160 51200 11 6 0.26 32
+done 4
+done 8
+done 12
+done 16
+done 20
+done 24
+done 28
+done 32
+small-separation prediction [3.96104753e-03 4.08499779e+07]
+full Ewald [3.63767998e-03 3.69659466e+07]
+ratios and se [0.91836312 0.90491962] [0.0534431  0.06458075]
+close leading [3.63968393e-03 3.69657566e+07]
+ratios and se [0.91886904 0.90491497] [0.0534714  0.06458041]
+max first-order shell residual 1.571208175373244e-14
+rms full amplitude discrepancy from close leading, normalized [2.6837706e-04 2.5221398e-06]
+Ewald refinement RMS change/predicted scale [6.82204830e-14 1.74014569e-15]
+d,L,points,forbidden on-shell directions,m,T,cut 2 400 320000 19 6 0.26 32
+done 4
+done 8
+done 12
+done 16
+done 20
+done 24
+small-separation prediction [3.96104753e-03 4.25699769e+07]
+full Ewald [3.89181289e-03 4.10149365e+07]
+ratios and se [0.98252113 0.96347096] [0.04593983 0.05238028]
+close leading [3.89394627e-03 4.10147123e+07]
+ratios and se [0.98305972 0.96346569] [0.04596439 0.05237996]
+max first-order shell residual 3.9759477582570477e-14
+rms full amplitude discrepancy from close leading, normalized [2.75893025e-04 2.76080643e-06]
+Ewald refinement RMS change/predicted scale [1.58587113e-13 2.45494258e-15]
+d,L,points,forbidden on-shell directions,m,T,cut 3 48 221184 29 6 0.26 32
+done 4
+done 8
+done 12
+done 16
+done 20
+done 24
+small-separation prediction [1.00264016e+02 1.23137502e+15 3.07843756e+14]
+full Ewald [1.03936769e+02 1.26625126e+15 3.23952306e+14]
+ratios and se [1.03663082 1.028323   1.05232703] [0.03843181 0.04406959 0.0404928 ]
+close leading [1.03936653e+02 1.26625080e+15 3.23952500e+14]
+ratios and se [1.03662967 1.02832263 1.05232766] [0.03843177 0.04406957 0.04049283]
+max first-order shell residual 8.085767514674816e-14
+rms full amplitude discrepancy from close leading, normalized [5.76437692e-07 1.90293211e-07 3.20938343e-07]
+Ewald refinement RMS change/predicted scale [2.71010909e-15 8.95785683e-16 1.06520707e-15]
+d,L,points,forbidden on-shell directions,m,T,cut 3 96 1769472 29 6 0.26 32
+done 4
+done 8
+done 12
+small-separation prediction [1.00264016e+02 1.23137502e+15 3.07843756e+14]
+full Ewald [1.03849370e+02 1.28234226e+15 3.31041422e+14]
+ratios and se [1.03575913 1.0413905  1.07535532] [0.05190738 0.05587489 0.06234571]
+close leading [1.03849255e+02 1.28234180e+15 3.31041621e+14]
+ratios and se [1.03575799 1.04139013 1.07535597] [0.05190732 0.05587487 0.06234575]
+max first-order shell residual 2.1112369090070242e-13
+rms full amplitude discrepancy from close leading, normalized [5.68517341e-07 1.88148165e-07 3.26009086e-07]
+Ewald refinement RMS change/predicted scale [8.03404321e-15 1.38462823e-15 1.17204095e-15]

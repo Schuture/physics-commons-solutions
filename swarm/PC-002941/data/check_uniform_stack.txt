@@ -1,0 +1,19 @@
+d=2, k=0, s=[0.], electric kernel [-5.84410137e-05] scalar scaled 1.4215393247653387e-06 first axial sum eigenvalues [-78.95683521]
+d=2, k=0.16, s=[0.56], electric kernel [-7.05769654e-05] scalar scaled 1.7192772985842435e-06 first axial sum eigenvalues [-95.27859782]
+   two-row coefficient [-7.05957736e-05] relative error 0.0002664922376623436 imaginary norm 3.3087224502121103e-18
+d=2, k=1.28, s=[0.5], electric kernel [-6.96930339e-05] scalar scaled 1.8499893151563133e-06 first axial sum eigenvalues [-89.23402171]
+   two-row coefficient [-6.9711528e-05] relative error 0.00026536490888484394 imaginary norm 6.61744490042422e-17
+d=2, k=3.142, s=[0.6], electric kernel [-0.00010017] scalar scaled 5.624810257120147e-06 first axial sum eigenvalues [-91.96179758]
+   two-row coefficient [-0.00010019] relative error 0.0002596368642663015 imaginary norm 2.2917611687927155e-17
+maximum reciprocal minimum modulus on 500 samples 0.016859729436518676
+d=3, k=0, s=[0. 0.], electric kernel [-3.58563535e-07  0.00000000e+00  0.00000000e+00 -3.58563535e-07] scalar scaled 1.4511110976992213e-08 first axial sum eigenvalues [-78.95683521 -78.95683521]
+d=3, k=0.16, s=[0.3959798 0.3959798], electric kernel [-5.68575016e-07 -8.27180613e-24 -9.09898674e-24 -4.32819637e-07] scalar scaled 1.7537947627653327e-08 first axial sum eigenvalues [-125.14165856  -95.17640435]
+   two-row coefficient [-5.68739290e-07  2.24200462e-22  2.04713018e-22 -4.32944539e-07] relative error 0.00028879604356106954 imaginary norm 4.54949337394587e-18
+d=3, k=1.28, s=[0.5        0.66666667], electric kernel [-1.13664668e-06 -7.29417786e-09 -7.29417786e-09 -6.61872511e-07] scalar scaled 2.9458336253995365e-08 first axial sum eigenvalues [-246.86329954 -130.91303572]
+   two-row coefficient [-1.13697382e-06 -7.29596970e-09 -7.29596970e-09 -6.62062106e-07] relative error 0.00028746882360187787 imaginary norm 4.0356311807459556e-17
+d=3, k=3.142, s=[0.6  0.41], electric kernel [-9.38013284e-07  8.79448853e-08  8.79448853e-08 -4.98900537e-07] scalar scaled 4.5828525885545627e-08 first axial sum eigenvalues [-179.27114655  -57.1832212 ]
+   two-row coefficient [-9.38276813e-07  8.79663102e-08  8.79663102e-08 -4.99040536e-07] relative error 0.0002804000748589237 imaginary norm 5.360520731549849e-16
+maximum reciprocal minimum modulus on 500 samples 0.02492510399990396
+gap-zero vector, pole False D -2.220446049250313e-16 log stretch and test drift [0.89       0.36704981]
+gap-zero vector, pole True D 2.7755575615628914e-16 log stretch and test drift [0.89       0.73566455]
+uniform band tests passed

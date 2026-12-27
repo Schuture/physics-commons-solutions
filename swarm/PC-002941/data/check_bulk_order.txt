@@ -1,0 +1,16 @@
+d, vector, order, mass, measured/leading 2 False 2 6.1107e-08 [0.78058325 0.90437042 0.96739969 0.98439695]
+d, vector, order, mass, measured/leading 2 False 3 7.106e-14 [0.70710209 0.86876246 0.95466302 0.97822501]
+d, vector, order, mass, measured/leading 2 True 2 1.7711e-06 [0.78125902 0.90450322 0.96741535 0.98440055]
+d, vector, order, mass, measured/leading 2 True 3 1.3844e-07 [0.7088785  0.86913225 0.95470781 0.97823538]
+d, contraction and coefficient residual 2 1.734723475976807e-17 1.3322676295501878e-15
+d, angular quadrature error, minimum diagonal ratio, maximum neighbor ratio 2 1.1639587947989694e-16 0.8941176470588236 1.2857142857142858
+  finite recovery, d, smallest singular value, error 2 3.5085094737200575 3.2676223177844214e-15
+  finite recovery, d, smallest singular value, error 2 0.2680349963276532 9.619269266067591e-15
+d, vector, order, mass, measured/leading 3 False 2 6.3039e-08 [0.78057849 0.90436949 0.96739958 0.98439692]
+d, vector, order, mass, measured/leading 3 False 3 9.3015e-14 [0.70710634 0.86876334 0.95466313 0.97822504]
+d, vector, order, mass, measured/leading 3 True 2 9.6679e-06 [0.78364135 0.90497025 0.96747039 0.9844132 ]
+d, vector, order, mass, measured/leading 3 True 3 1.9881e-09 [0.70861391 0.86907728 0.95470115 0.97823384]
+d, contraction and coefficient residual 3 1.9081958235744878e-17 9.992007221626409e-16
+d, angular quadrature error, minimum diagonal ratio, maximum neighbor ratio 3 2.1701390684469857e-15 1.9411764705882355 0.809258043335522
+  finite recovery, d, smallest singular value, error 3 2.3629281591298454 3.425649768604535e-15
+  finite recovery, d, smallest singular value, error 3 0.28507092421925867 3.2762456194634404e-15

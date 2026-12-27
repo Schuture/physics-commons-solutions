@@ -1,0 +1,19 @@
+sigma, k, phase difference, relative to leading, largest ratio deviation -0.7 0.16 4.2958463e-6 1.00481101451 0.0061719533
+  absolute resonant response and angle derivative ratios 1.0045008335 1.0056688999
+sigma, k, phase difference, relative to leading, largest ratio deviation -0.7 0.04 6.68211437e-8 1.00029830271 0.00038315559
+  absolute resonant response and angle derivative ratios 1.0002788895 1.0003516122
+sigma, k, phase difference, relative to leading, largest ratio deviation -0.7 0.01 1.04378846e-9 1.00001863469 2.393718e-5
+  absolute resonant response and angle derivative ratios 1.0000174213 1.0000219653
+sigma, k, phase difference, relative to leading, largest ratio deviation -0.7 0.001 1.04376921e-12 1.00000018634 2.3936517e-7
+  absolute resonant response and angle derivative ratios 1.0000001742 1.0000002196
+sigma, k, phase difference, relative to leading, largest ratio deviation 0.003 0.16 1.22024481e-10 1.0000547244 0.0018500747
+  absolute resonant response and angle derivative ratios 0.99998857545 1.0004712755
+sigma, k, phase difference, relative to leading, largest ratio deviation 0.003 0.04 1.9065347e-12 1.00000341436 0.00011536605
+  absolute resonant response and angle derivative ratios 0.99999928873 1.0000294039
+sigma, k, phase difference, relative to leading, largest ratio deviation 0.003 0.01 2.97895093e-14 1.00000021337 7.2093512e-6
+  absolute resonant response and angle derivative ratios 0.99999995556 1.0000018375
+sigma, k, phase difference, relative to leading, largest ratio deviation 0.003 0.001 2.9789503e-17 1.00000000213 7.2092834e-8
+  absolute resonant response and angle derivative ratios 0.99999999956 1.0000000184
+N, sum / N^(1/8) log N, grid cost log, bad exponent power, two boxes sum up to powers 100 11.246826503806982 184.2068074395237 31.622776601683793 1e-14
+N, sum / N^(1/8) log N, grid cost log, bad exponent power, two boxes sum up to powers 1000 8.433930068571646 276.3102111592855 177.82794100389228 1e-21
+N, sum / N^(1/8) log N, grid cost log, bad exponent power, two boxes sum up to powers 10000 6.324555320336759 368.4136148790474 1000.0 1e-28

@@ -1,0 +1,27 @@
+d 2 lowest stiffness, lower bound 0.016004019272953977 0.010284149402563364
+  kap=0.015 eta=0.0 Schur rel=0 positive margin=2.787e-08 inverse ratio=0.209037
+  kap=0.015 eta=0.03 Schur rel=3.331e-16 positive margin=3.806e-08 inverse ratio=0.610314
+  kap=0.015 eta=0.11 Schur rel=3.42e-16 positive margin=6.474e-08 inverse ratio=1.57186
+  kap=0.04 eta=0.0 Schur rel=2.889e-16 positive margin=1.409e-06 inverse ratio=0.464556
+  kap=0.04 eta=0.03 Schur rel=4.024e-16 positive margin=1.603e-06 inverse ratio=0.774701
+  kap=0.04 eta=0.11 Schur rel=1.403e-16 positive margin=2.099e-06 inverse ratio=1.47984
+  d=2, kap=0.01: ratio min 0.4311, on-shell 0.4194, J/scale 6.27919, normalized error factor 0.06279
+  d=2, kap=0.002: ratio min 0.4595, on-shell 0.4194, J/scale 6.28303, normalized error factor 0.01257
+  d=2, kap=0.0004: ratio min 0.4332, on-shell 0.4194, J/scale 6.28318, normalized error factor 0.002513
+coarea d loss ratio 2 0.01 0.9968091726509349
+coarea d loss ratio 2 0.001 0.9996809067568919
+coarea d loss ratio 2 0.0001 0.9999681689721113
+d 3 lowest stiffness, lower bound 0.013300703660796373 0.006642922023417119
+  kap=0.015 eta=0.0 Schur rel=4.799e-16 positive margin=2.787e-08 inverse ratio=0.218646
+  kap=0.015 eta=0.03 Schur rel=1.589e-16 positive margin=3.732e-08 inverse ratio=0.637722
+  kap=0.015 eta=0.11 Schur rel=4.805e-16 positive margin=6.205e-08 inverse ratio=1.63905
+  kap=0.04 eta=0.0 Schur rel=2.983e-16 positive margin=1.409e-06 inverse ratio=0.48286
+  kap=0.04 eta=0.03 Schur rel=2.395e-16 positive margin=1.587e-06 inverse ratio=0.804809
+  kap=0.04 eta=0.11 Schur rel=8.444e-16 positive margin=2.039e-06 inverse ratio=1.53623
+  d=3, kap=0.01: ratio min 0.4311, on-shell 0.4194, J/scale 18.8496, normalized error factor 0.008681
+  d=3, kap=0.002: ratio min 0.4595, on-shell 0.4194, J/scale 20.4768, normalized error factor 0.000509
+  d=3, kap=0.0004: ratio min 0.4332, on-shell 0.4194, J/scale 21.4345, normalized error factor 2.683e-05
+coarea d loss ratio 3 0.01 0.9998213968226177
+coarea d loss ratio 3 0.001 0.9999810134347449
+coarea d loss ratio 3 0.0001 0.9999980936302972
+All cone checks passed.

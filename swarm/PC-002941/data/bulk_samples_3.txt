@@ -1,0 +1,86 @@
+
+d 3 side 32 cubes 32768 points 6291456 a,r,lambda 1e-05 1.4677992676220683e-06 7.0 seed 29410330
+protected reciprocal samples, first 3 in gap
+  |q| 0.19634954 S(q)/a^4 1.10849855e-29
+  |q| 0.68017476 S(q)/a^4 1.26503634e-27
+  |q| 0.58904862 S(q)/a^4 4.98451803e-28
+  |q| 1.9634954 S(q)/a^4 0.659455967
+  |q| 2.9971457 S(q)/a^4 10.1548463
+  |q| 3.7409612 S(q)/a^4 21.5284977
+max |c|/a² 1.0769513299726703
+rms intra-cube scalar correction 2.847539104788448e-08 pair-only spread 0.04720512760611012
+Nonzero reciprocal modes in protected ball 178
+normalized large-volume dilute limits 0.002228089237 0.01104079066
+  scalar       all-mode var 0.00222832407 low power 0.00258520088 ratios 1.000105 1.160277
+  same_cube    all-mode var 0.00222832503 low power 0.00258520155 ratios 1.000106 1.160277
+  dipole       all-mode var 0.0110094688 low power 0.0109133269 ratios 0.997163 0.988455
+  pair_Mie     all-mode var 0.0110150474 low power 0.0109189261 ratios 0.997668 0.988962
+
+d 3 side 64 cubes 262144 points 50331648 a,r,lambda 1e-05 1.4677992676220683e-06 7.0 seed 29410331
+protected reciprocal samples, first 3 in gap
+  |q| 0.09817477 S(q)/a^4 1.69283955e-29
+  |q| 0.68017476 S(q)/a^4 9.34568465e-27
+  |q| 0.58904862 S(q)/a^4 4.72117817e-27
+  |q| 1.9634954 S(q)/a^4 1.6145723
+  |q| 2.9971457 S(q)/a^4 15.823391
+  |q| 3.9110049 S(q)/a^4 18.5562708
+max |c|/a² 1.0817385339927221
+rms intra-cube scalar correction 2.8571343012086034e-08 pair-only spread 0.04715337874672837
+Nonzero reciprocal modes in protected ball 1550
+normalized large-volume dilute limits 0.002228089237 0.01104079066
+  scalar       all-mode var 0.00222344113 low power 0.00223451458 ratios 0.997914 1.002884
+  same_cube    all-mode var 0.0022234421 low power 0.00223451555 ratios 0.997914 1.002884
+  dipole       all-mode var 0.0110249605 low power 0.0106904102 ratios 0.998566 0.968265
+  pair_Mie     all-mode var 0.0110305532 low power 0.010695831 ratios 0.999073 0.968756
+
+d 3 side 64 cubes 262144 points 50331648 a,r,lambda 1e-05 1.4677992676220683e-06 7.0 seed 29410332
+protected reciprocal samples, first 3 in gap
+  |q| 0.09817477 S(q)/a^4 2.86273867e-29
+  |q| 0.68017476 S(q)/a^4 9.62695804e-27
+  |q| 0.58904862 S(q)/a^4 2.99769912e-27
+  |q| 1.9634954 S(q)/a^4 0.151937858
+  |q| 2.9971457 S(q)/a^4 13.0038934
+  |q| 3.9110049 S(q)/a^4 95.0437548
+max |c|/a² 1.094933995423013
+rms intra-cube scalar correction 2.8666229585142983e-08 pair-only spread 0.047189283177571546
+Nonzero reciprocal modes in protected ball 1550
+normalized large-volume dilute limits 0.002228089237 0.01104079066
+  scalar       all-mode var 0.00222682845 low power 0.00221403125 ratios 0.999434 0.993691
+  same_cube    all-mode var 0.00222682942 low power 0.00221403219 ratios 0.999435 0.993691
+  dipole       all-mode var 0.0110439472 low power 0.0111443773 ratios 1.000286 1.009382
+  pair_Mie     all-mode var 0.0110495506 low power 0.0111500542 ratios 1.000793 1.009896
+
+d 3 side 64 cubes 262144 points 50331648 a,r,lambda 1e-05 1.4677992676220683e-06 7.0 seed 29410333
+protected reciprocal samples, first 3 in gap
+  |q| 0.09817477 S(q)/a^4 4.24802949e-30
+  |q| 0.68017476 S(q)/a^4 9.06680159e-27
+  |q| 0.58904862 S(q)/a^4 3.00108228e-27
+  |q| 1.9634954 S(q)/a^4 0.497546977
+  |q| 2.9971457 S(q)/a^4 15.8023352
+  |q| 3.9110049 S(q)/a^4 1.40064403
+max |c|/a² 1.0850821690976908
+rms intra-cube scalar correction 2.862554308414705e-08 pair-only spread 0.047242899848760816
+Nonzero reciprocal modes in protected ball 1550
+normalized large-volume dilute limits 0.002228089237 0.01104079066
+  scalar       all-mode var 0.00223189159 low power 0.00207041973 ratios 1.001707 0.929236
+  same_cube    all-mode var 0.00223189256 low power 0.00207042052 ratios 1.001707 0.929236
+  dipole       all-mode var 0.0110221652 low power 0.0108772076 ratios 0.998313 0.985184
+  pair_Mie     all-mode var 0.0110277563 low power 0.0108827398 ratios 0.998819 0.985685
+
+d 3 side 64 cubes 262144 points 50331648 a,r,lambda 1e-05 1.4677992676220683e-06 7.0 seed 29410334
+protected reciprocal samples, first 3 in gap
+  |q| 0.09817477 S(q)/a^4 5.41152504e-31
+  |q| 0.68017476 S(q)/a^4 9.52192111e-27
+  |q| 0.58904862 S(q)/a^4 3.68622655e-27
+  |q| 1.9634954 S(q)/a^4 0.241566914
+  |q| 2.9971457 S(q)/a^4 26.5529373
+  |q| 3.9110049 S(q)/a^4 154.01741
+max |c|/a² 1.0760499055188937
+rms intra-cube scalar correction 2.862427402739312e-08 pair-only spread 0.047180302754226994
+Nonzero reciprocal modes in protected ball 1550
+normalized large-volume dilute limits 0.002228089237 0.01104079066
+  scalar       all-mode var 0.00222598097 low power 0.00221030629 ratios 0.999054 0.992019
+  same_cube    all-mode var 0.00222598194 low power 0.00221030715 ratios 0.999054 0.992019
+  dipole       all-mode var 0.0110484099 low power 0.011379684 ratios 1.000690 1.030695
+  pair_Mie     all-mode var 0.011054017 low power 0.0113855036 ratios 1.001198 1.031222
+All gap checks passed.

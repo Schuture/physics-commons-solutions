@@ -1,0 +1,10 @@
+p=0.31 W=0.008 b=0.0 L=30 blocks=2 min_margin=0.94309 off.col=5.97e-06 off.row=5.97e-06 sum.err=8.34e-11 sum.shift=8.85e-11 det.ratio=0.9999999957
+p=0.4 W=-0.004 b=0.01 L=58 blocks=2 min_margin=0.92624 off.col=2.74e-06 off.row=2.74e-06 sum.err=2.72e-11 sum.shift=2.8e-11 det.ratio=1.000000014
+p=0.24 W=-0.0016 b=0.01 L=98 blocks=2 min_margin=0.91064 off.col=1.1e-06 off.row=1.1e-06 sum.err=9.03e-13 sum.shift=2.32e-12 det.ratio=1.000000033
+p=0.31 W=0.008 b=0.0 L=30 blocks=5 min_margin=0.95039 off.col=6.15e-06 off.row=9.75e-06 sum.err=7.06e-11 sum.shift=7.4e-11 det.ratio=0.9999999877
+p=0.4 W=-0.004 b=0.01 L=58 blocks=5 min_margin=0.90719 off.col=1.02e-05 off.row=8.22e-06 sum.err=1.57e-11 sum.shift=1.71e-11 det.ratio=0.9999999985
+p=0.24 W=-0.0016 b=0.01 L=98 blocks=5 min_margin=0.90197 off.col=2.32e-06 off.row=1.96e-06 sum.err=3.08e-12 sum.shift=4.07e-12 det.ratio=0.9999999806
+p=0.31 W=0.008 b=0.0 L=30 blocks=12 min_margin=0.92309 off.col=5.54e-06 off.row=4.72e-06 sum.err=1.96e-11 sum.shift=2.09e-11 det.ratio=1.000000025
+p=0.4 W=-0.004 b=0.01 L=58 blocks=12 min_margin=0.90475 off.col=9.73e-06 off.row=7.92e-06 sum.err=1.29e-11 sum.shift=1.47e-11 det.ratio=0.9999999702
+p=0.24 W=-0.0016 b=0.01 L=98 blocks=12 min_margin=0.90510 off.col=2.29e-06 off.row=2.69e-06 sum.err=1.65e-12 sum.shift=4.52e-12 det.ratio=0.9999999684
+exterior checks passed

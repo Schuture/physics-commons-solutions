@@ -1,0 +1,46 @@
+binary-projection Schur test, d 2
+  kap, U/k^4, rel, trunc/k^10, min dissip/Im z 0.18 0.13394731574242294 4.813314544133073e-16 9.494494257196187e-06 1.4725000000000001
+  kap, U/k^4, rel, trunc/k^10, min dissip/Im z 0.09 0.13136874468647533 2.2522586299578603e-16 7.671711940854365e-06 1.4725000000000001
+  kap, U/k^4, rel, trunc/k^10, min dissip/Im z 0.045 0.13074016059844615 2.462929580677642e-16 7.271024606985855e-06 1.4725000000000001
+  kap, U/k^4, rel, trunc/k^10, min dissip/Im z 0.0225 0.13058399116392366 3.593309357391058e-16 7.2881292172462665e-06 1.4725000000000001
+scalar fixed-point shell integral d, outgoing limit 2 (0.1654767001144887+0.2499999999999991j)
+  kap=0.32 err=0.0024804 contraction slope=9.6089e-05 scaled propagator rel=9.6112e-05
+     normalized L1=1.4391 squared L2=1.5599
+  kap=0.16 err=3.8766e-05 contraction slope=1.502e-06 scaled propagator rel=1.502e-06
+     normalized L1=1.2138 squared L2=1.5706
+  kap=0.08 err=6.0572e-07 contraction slope=2.3468e-08 scaled propagator rel=2.3468e-08
+     normalized L1=1.1413 squared L2=1.5708
+  kap=0.04 err=9.4643e-09 contraction slope=3.6679e-10 scaled propagator rel=3.6669e-10
+     normalized L1=1.1055 squared L2=1.5708
+    cap width, max tested cap probability / width^(1/4) 0.03 0.27265902521894125
+    cap width, max tested cap probability / width^(1/4) 0.004 0.08797682436985498
+    cap width, max tested cap probability / width^(1/4) 0.0006 0.026915478266374228
+binary-projection Schur test, d 3
+  kap, U/k^4, rel, trunc/k^10, min dissip/Im z 0.18 0.13410449802446842 5.459054157193748e-16 1.004894661553674e-05 1.4725000000000004
+  kap, U/k^4, rel, trunc/k^10, min dissip/Im z 0.09 0.13153041722074119 2.9337777105223307e-16 7.79672827852189e-06 1.4725000000000004
+  kap, U/k^4, rel, trunc/k^10, min dissip/Im z 0.045 0.13090296701292753 4.701186313676601e-16 7.307273746876861e-06 1.4725000000000004
+  kap, U/k^4, rel, trunc/k^10, min dissip/Im z 0.0225 0.1307470817433063 7.174867304983073e-17 7.382652996698768e-06 1.4725000000000004
+scalar fixed-point shell integral d, outgoing limit 3 (0.13442415227033552+0.07957747154594749j)
+  kap=0.32 err=0.00038536 contraction slope=1.5015e-05 scaled propagator rel=1.503e-05
+     normalized L1=1.5374 squared L2=1.5686
+  kap=0.16 err=3.0136e-06 contraction slope=1.1754e-07 scaled propagator rel=1.1754e-07
+     normalized L1=1.275 squared L2=1.5708
+  kap=0.08 err=2.3544e-08 contraction slope=9.1817e-10 scaled propagator rel=9.1826e-10
+     normalized L1=1.1848 squared L2=1.5708
+  kap=0.04 err=1.8394e-10 contraction slope=7.144e-12 scaled propagator rel=7.1738e-12
+     normalized L1=1.1391 squared L2=1.5708
+    cap width, max tested cap probability / width^(1/4) 0.03 0.18009071548939984
+    cap width, max tested cap probability / width^(1/4) 0.004 0.042447575147941334
+    cap width, max tested cap probability / width^(1/4) 0.0006 0.01221978686870996
+counterterm cancellation on a correlated cyclic law
+  n=1 mean words=0 norm words=1 errors=5.5511e-17 1.7404e-16
+  n=2 mean words=0 norm words=3 errors=4.7103e-16 1.4791e-16
+  n=3 mean words=1 norm words=29 errors=1.9782e-16 3.0512e-16
+  n=4 mean words=2 norm words=508 errors=2.9627e-16 2.6972e-14
+maximum-leaf trees on all surviving words, last test pairings only
+   length, surviving, max branching, max branching/leaves 4 3 0 0.0
+   length, surviving, max branching, max branching/leaves 6 29 0 0.0
+   length, surviving, max branching, max branching/leaves 8 508 4 1.3333333333333333
+   length, surviving, max branching, max branching/leaves 10 12817 5 1.3333333333333333
+   length, surviving, max branching, max branching/leaves 12 4027 6 1.5
+All kinetic expansion checks passed.

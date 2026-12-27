@@ -1,0 +1,21 @@
+d, families, normalized scalar variance and Maxwell coefficient 2 16 0.0158441901315851 0.0038623457095789057
+  a, normalized total pair, error / sqrt(a), d_t error / sqrt(a) 0.001 [ 0.09688418 -0.09568117] [0.01914004 0.01890235] [-0.03870747 -0.03798662]
+  a, normalized total pair, error / sqrt(a), d_t error / sqrt(a) 0.0001 [ 0.09646743 -0.09609113] [0.0188517  0.01877816] [-0.03783518 -0.03761345]
+  a, normalized total pair, error / sqrt(a), d_t error / sqrt(a) 1e-05 [ 0.09633825 -0.09621966] [0.01876209 0.018739  ] [-0.03756605 -0.03749547]
+  a, normalized total pair, error / sqrt(a), d_t error / sqrt(a) 1e-06 [ 0.09629765 -0.09626019] [0.01873391 0.01872662] [-0.03748303 -0.03745669]
+  interpolation and angular truncation error (selected points) 6.581672781780235e-08
+  center vs scalar solver 3.877409121342317e-26
+  max interfamily residual / a^((d-1)/2) 0.04333281119886965
+  max interfamily residual / a^((d-1)/2) 0.013784015196307493
+  max interfamily residual / a^((d-1)/2) 0.0043282950989806885
+d, families, normalized scalar variance and Maxwell coefficient 3 96 0.002228089237254155 0.011040790659447002
+  a, normalized total pair, error / sqrt(a), d_t error / sqrt(a) 0.001 [ 0.08825284 -0.043736  ] [0.01640189 0.00414504] [-0.05035995 -0.0127503 ]
+  a, normalized total pair, error / sqrt(a), d_t error / sqrt(a) 0.0001 [ 0.08789229 -0.04382729] [0.01581292 0.0039788 ] [-0.04792375 -0.01207799]
+  a, normalized total pair, error / sqrt(a), d_t error / sqrt(a) 1e-05 [ 0.08778337 -0.04385474] [0.01555998 0.00390328] [-0.04689439 -0.0117742 ]
+  a, normalized total pair, error / sqrt(a), d_t error / sqrt(a) 1e-06 [ 0.08774961 -0.04386321] [0.01544752 0.00386849] [-0.04644291 -0.0116335 ]
+  interpolation and angular truncation error (selected points) 1.7607415507547852e-07
+  center vs scalar solver 4.362085261510107e-26
+  max interfamily residual / a^((d-1)/2) 0.4313603545677312
+  max interfamily residual / a^((d-1)/2) 0.13846155738342997
+  max interfamily residual / a^((d-1)/2) 0.04385122688673406
+Dilute coefficient checks passed.

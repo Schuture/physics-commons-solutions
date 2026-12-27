@@ -1,0 +1,18 @@
+d and period 2 11
+sites, edges, separation, covering radius, volume error 87 577 1.000928740815091 0.9964756248794341 1.4210854715202004e-14
+rho, count range, integrality error, flow magnitude 8 8.0 16.0 1.5987211554602254e-14 0.49950303329674917
+anchor count, separation 968 0.10842303978193547
+sampling eigenvalues extrema, ||1-gram|| 0.980324178126086 1.0266117745232852 0.026611774523285225
+fixed residual, Fourier gap, displacement bound, gradient bound 1.939479807224432e-18 5.5205092862494686e-17 0.06651045642538841 0.03798503565321899
+fixed, coefficient derivative norm, velocity / (K*a^2) False 0.02469323856272018 0.007397511417009211
+terminal correction Jacobian max row sum, forward determinant 0.011569913461510166 0.9695245653144334
+fixed, coefficient derivative norm, velocity / (K*a^2) True 0.02188499021507799 0.010834452801135874
+d and period 3 7
+sites, edges, separation, covering radius, volume error 253 6007 1.0004019516440839 0.9996907061229645 0.0
+rho, count range, integrality error, flow magnitude 25 23.0 46.0 4.263256414560601e-14 0.4998724259557352
+anchor count, separation 8575 0.0885270412757416
+sampling eigenvalues extrema, ||1-gram|| 0.9826138649226208 1.0229656502114945 0.022965650211494548
+fixed residual, Fourier gap, displacement bound, gradient bound 2.4532694666933987e-18 9.059592510371734e-17 0.03360735824859513 0.030157294898144903
+fixed, coefficient derivative norm, velocity / (K*a^2) False 0.022509972301650853 0.00220888848900842
+terminal correction Jacobian max row sum, forward determinant 0.001587487233756465 0.9927020536736888
+fixed, coefficient derivative norm, velocity / (K*a^2) True 0.022290512055388994 0.002379066075218823
