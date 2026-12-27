@@ -1,16 +1,16 @@
 // su3_bodeker_sphaleron.cpp
-// Clean, fast C++ OpenMP 3D+t lattice SU(3) Bodeker-EFT Langevin & classical-YM
-// sphaleron rate solver with calibrated 3D Wilson-flow cooling and O(a^2)-improved
+// OpenMP 3D+t classical SU(3) inertial Langevin and Hamiltonian
+// sphaleron rate estimator with 3D cooling and O(a^2)-improved
 // topological charge density integration (plus 4D clover cross-check in selftest).
 //
 // Supported modes (--mode):
 //   bodeker     : Inertial damped YM-Langevin (Guin & Sharma arXiv:2604.07256 eq. 6):
 //                 -d_t E_i^c + [D_j, F^{ji}]^c = sigma E_i^c + zeta_i^c
-//                 Integrated with 2nd-order BAOAB (exact Gaussian OU thermostat).
-//   overdamped  : Exact Moore & Tassler (arXiv:1011.1167 sec. III.B) Langevin:
+//                 OU-drift-kick-drift-OU splitting with unprojected noise.
+//   overdamped  : Approximation to Moore & Tassler (arXiv:1011.1167 sec. III.B) Langevin:
 //                 fresh Gaussian E_i^c -> pure Hamiltonian leapfrog for duration t_H,
 //                 corresponding to Langevin time increment Delta tau_L = t_H^2 / 2.
-//   hamiltonian : Pure classical YM (sigma = 0) with exact Gauss-law projection at t=0.
+//   hamiltonian : Pure classical YM (sigma = 0) with iterative Gauss-law projection at each window start.
 //
 // Conventions (lattice spacing a = 1):
 //   U_i(x) in SU(3), U_i = exp(i g a A_i^c T^c), Tr(T^a T^b) = (1/2) delta^{ab}.
@@ -22,7 +22,7 @@
 //   Thus equipartition gives <(EE_i^c)^2> = a_g2T for every (x, i, c).
 //
 // Build:
-//   g++ -O3 -march=native -fopenmp -std=c++17 su3_bodeker_sphaleron.cpp -o su3_bodeker_sphaleron
+//   g++ -O3 -ffp-contract=off -fopenmp -std=c++17 su3_bodeker_sphaleron.cpp -o su3_bodeker_sphaleron
 
 #include <algorithm>
 #include <cmath>
@@ -262,10 +262,9 @@ inline Alg8 adj_rotate(const Mat3& U, const Alg8& v) {
     return out;
 }
 
-// Fast exact matrix exponential exp(i H) for traceless Hermitian 3x3 H:
-//   - For |H| <= 0.25: 6-term Horner Taylor (0.25^7/7! ~ 1.2e-8, after proj_su3 even smaller;
-//     for typical step |H| ~ 0.03: 0.03^7/7! ~ 4e-15!)
-//   - For |H| > 0.25: scaling-and-squaring + 10-term Taylor + proj_su3 (1e-15).
+// Numerical approximation to exp(i H) for traceless Hermitian 3x3 H:
+// Small H: degree 5 or 8 Taylor polynomial in Horner form.
+// Larger H: scaling and squaring with degree 10, followed by SU(3) projection.
 inline Mat3 exp_iH(const Mat3& H) {
     double n2 = frob_norm2(H);
     if (n2 < 1e-32) return Mat3::identity();
@@ -306,9 +305,9 @@ inline Mat3 exp_i_alg(const Alg8& v) {
     return exp_iH(alg_to_mat(v));
 }
 
-// Exact SU(3) logarithm: return traceless Hermitian H (as Alg8) such that U = exp(i H).
-// Fast path for |U - I| <= 0.35 (all cooled links): principal sqrt + Mercator series (1e-15).
-// General path for arbitrary U in SU(3): exact unitary diagonalization via Jacobi on the
+// Numerical SU(3) logarithm: return traceless Hermitian H (as Alg8) such that U = exp(i H).
+// Fast path for |U - I| <= 0.35: principal sqrt + Mercator series.
+// General path: numerical unitary diagonalization via Jacobi on the
 // Hermitian combinations (U + U^dag)/2 and (U - U^dag)/(2i) (handles degenerate sin(theta)!).
 inline Alg8 log_su3_alg(const Mat3& U_in) {
     auto dist_I = [](const Mat3& M) {
@@ -360,7 +359,7 @@ inline Alg8 log_su3_alg(const Mat3& U_in) {
         return out;
     }
 
-    // General exact SU(3) unitary diagonalization using a generic real-linear combination
+    // General SU(3) unitary diagonalization using a generic real-linear combination
     // of Hermitian matrices C = (U + U^dag)/2 and S = (U - U^dag)/(2i) that share the
     // exact same eigenbasis as U! (Generically removes sin(theta) & cos(theta) degeneracies.)
     auto build_H = [&](double a, double b) -> Mat3 {
@@ -452,7 +451,7 @@ struct Lattice {
     inline Alg8& efield(int s, int d) { return E[3 * s + d]; }
     inline const Alg8& efield(int s, int d) const { return E[3 * s + d]; }
 
-    // Sum of the 4 staples S_{s,i} going from s+i back to s (so plaq = U_i(s) * S_{s,i}^dag).
+    // Sum of the 4 staples S_{s,i} going from s to s+i (so plaq = U_i(s) * S_{s,i}^dag).
     inline Mat3 staple_sum(const std::vector<Mat3>& Uf, int s, int i) const {
         Mat3 sum = Mat3::zero();
         int si = fwd(s, i);
@@ -518,7 +517,7 @@ struct Lattice {
         return mx;
     }
 
-    // Gauss projection (Moore 1996 / Ambjorn-Krasnitz): iteratively relax E_i -> E_i - alpha*(G(s+i) - G(s))
+    // Gauss projection: subtract alpha*(G(s) - U_i G(s+i) U_i^dag) iteratively.
     void project_gauss(double tol = 1e-13, int max_it = 20000) {
         std::vector<Alg8> G(V);
         const double alpha = 1.0 / 6.5; // stable relaxation for 3D Laplacian (max eig = 12)
@@ -551,14 +550,12 @@ struct Lattice {
     }
 
     // Fast direct SU(3) Wilson steepest-descent cooling: U_i <- proj_SU3(U_i + alpha * S_i).
-    // Note: in SU(3), staple S_i ~ 4 U_i, so alpha = 0.5*dtau matches dtau of Wilson flow!
+    // The projected-staple option is a heuristic. The spacing study uses cool_fast=0.
     void cool_flow(std::vector<Mat3>& Uf, std::vector<Mat3>& Utmp, double tau_total, double dtau = 0.05, bool fast = true) const {
         if (tau_total <= 0.0) return;
         int nsteps = std::max(1, (int)std::ceil(tau_total / dtau));
         double h = tau_total / nsteps;
         if (fast) {
-            // Check: U + h * S minimizes Tr(U S^dag) along tangent = gradient descent;
-            // exact matching to flow step h: 1 flow step ~ U + 0.5*h*S (since F^c = 2 ImTr(T^c S U^dag)).
             double alpha = 0.5 * h;
             for (int st = 0; st < nsteps; ++st) {
                 #pragma omp parallel for
@@ -631,7 +628,7 @@ struct Lattice {
         ou_E(0.0, sigma_e, rngs);
     }
 
-    // One BAOAB step for inertial Bodeker-Langevin equation (reduces to leapfrog when sigma_a = 0).
+    // Legacy function name. Implements O-A-B-A-O: thermostat, drift, kick, drift, thermostat.
     void step_baoab(double dt, double sigma_a, double a_g2T, std::vector<std::mt19937_64>& rngs) {
         if (sigma_a > 0.0) {
             double c1 = std::exp(-0.5 * sigma_a * dt);
@@ -738,7 +735,7 @@ struct Lattice {
         return out;
     }
 
-    // Compute Delta N_CS between two (cooled) link configs U1 -> U2 using exact SU(3) geodesic
+    // Compute Delta N_CS between two (cooled) link configs U1 -> U2 using numerical SU(3) geodesic
     // interpolation U(s) = exp(i s H) U1 and composite Simpson quadrature on s in [0, 1].
     // Uses exact factor: Delta N_CS = (1 / 8 pi^2) * sum_{x,i} int_0^1 ds H_i^c(x) B_i^c(x; s).
     double delta_ncs_geodesic(const std::vector<Mat3>& U1, const std::vector<Mat3>& U2,
@@ -854,8 +851,8 @@ int run_selftest() {
         return 1;
     }
 
-    // 3. Exact instanton / periodic winding test: embed an exact SU(2) winding-1 map g(x) in SU(3)
-    // and interpolate smoothly from U=I to U=g U g^dag (pure gauge? No, smooth twist in U(1)^0 -> n_CS=1!).
+    // 3. Periodic winding test: embed a smooth SU(2) winding-1 map g(x) in SU(3)
+    // and interpolate from U=I to a pure gauge with winding number one.
     // Specifically, use an analytic periodic 3-torus gauge transformation g(x) with winding number Q = 1
     // in the upper-left SU(2) block: a smooth bump inside [0, L)^3 mapping S^3 -> SU(2) of degree 1!
     for (int Ns : {12, 16, 20}) {
@@ -894,7 +891,7 @@ int run_selftest() {
                     U1[3*s + 1] = mul_dag(gx, g_of(x, y + 1, z));
                     U1[3*s + 2] = mul_dag(gx, g_of(x, y, z + 1));
                 }
-        // Take 6 intermediate slices (to stay smoothly inside principal log branch!)
+        // Use 12 subintervals to stay close to the identity between snapshots.
         std::vector<Mat3> Uprev = U0, Ucur(3 * lat.V);
         double q_unimp = 0.0, q_imp_2pt = 0.0, q_imp_4pt = 0.0, q_4d = 0.0;
         int nsub = 12;
@@ -1003,7 +1000,7 @@ struct Params {
     double dtau_cool = 0.05;     // cooling step size
     int cool_fast = 1;           // 1 = proj_su3 steepest descent, 0 = exp(i h F) flow
     double tau_cal = 0.0;        // if > 0, extra cooling depth to check integer calibration residual
-    int n_confs = 16;            // number of independent trajectories/runs
+    int n_confs = 16;            // number of measurement windows in one Markov chain
     int n_simpson = 1;           // Simpson panels per snapshot interval
     int use_imp_B = 1;
     int mode_E = 1;              // 0=2pt, 1=4pt O(a^4)
@@ -1092,7 +1089,7 @@ int main(int argc, char** argv) {
     for (int t = 0; t < nthreads; ++t) rngs[t].seed((uint64_t)p.seed * 2654435761ULL + t + 1);
     double sigma_therm = (p.mode == "bodeker" && p.sigma_a > 0.0) ? p.sigma_a : 1.0;
     double dt_therm = std::min(0.04, std::max(p.dt, 0.02));
-    // First bring from cold start to thermal equilibrium using robust BAOAB
+    // First bring from cold start to thermal equilibrium using the inertial OU-drift-kick-drift-OU update
     int n_therm_steps = std::max(100, (int)std::round(p.t_therm / dt_therm));
     lat.refresh_E(sigma_e, rngs);
     for (int k = 0; k < n_therm_steps; ++k) {
@@ -1110,7 +1107,7 @@ int main(int argc, char** argv) {
     auto t_meas0 = std::chrono::steady_clock::now();
     double sec_evol = 0.0, sec_cool = 0.0;
     for (int ic = 0; ic < p.n_confs; ++ic) {
-        // Decorrelate between independent configs
+        // Insert a gap between successive measurement windows
         if (ic > 0) {
             int n_decorr = std::max(50, (int)std::round(std::min(10.0, 0.5 * p.t_therm) / dt_therm));
             for (int k = 0; k < n_decorr; ++k) lat.step_baoab(dt_therm, sigma_therm, p.a_g2T, rngs);
@@ -1183,7 +1180,7 @@ int main(int argc, char** argv) {
     double ms_cool_per_snap = 1000.0 * sec_cool / std::max(1, n_obs);
 
     // Compute mean squared displacement C(k * actual_dt_meas) = <(N_CS(m+k) - N_CS(m))^2>
-    // AND jackknife over independent configs!
+    // and a standard error treating windows as independent. This assumption can fail.
     std::vector<int> lags;
     for (int k : {1, 2, 4, 8, 12, 16, 20, 30, 40, 60, 80, 100, 150, 200}) {
         if (k <= n_int) lags.push_back(k);

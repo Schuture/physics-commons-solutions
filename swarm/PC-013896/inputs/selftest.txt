@@ -1,0 +1,9 @@
+=== SU(3) Bodeker-EFT Self-Test ===
+  [1] max |Tr(TaTb)-0.5dab| = 1.11022e-16, max |two_imtr(iTa)-ea| = 2.22045e-16
+  [2] max |UU^dag-I|        = 1.00962e-15, max |exp(i log U)-U|   = 7.66682e-13
+  [3] Winding-1 test Ns=12: unimp=0.864316, imp(2ptE)=0.935185, imp(4ptE)=0.963386, 4D_clover=0.858494
+  [3] Winding-1 test Ns=16: unimp=0.921073, imp(2ptE)=0.966585, imp(4ptE)=0.984467, 4D_clover=0.914794
+  [3] Winding-1 test Ns=20: unimp=0.948684, imp(2ptE)=0.979789, imp(4ptE)=0.991861, 4D_clover=0.942176
+  [4] Hamiltonian conservation (200 steps dt=0.02): |dE/E|=8.00e-06, gauss0=9.31e-14, gauss1=4.60e-12
+  [5] Bodeker equipartition: <E^2>/(a_g2T) = 0.9981 (exact 1.0000), <plaq> = 0.1883 (weak-coup pred 0.1778)
+ALL SELFTESTS PASSED.

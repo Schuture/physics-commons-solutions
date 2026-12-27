@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-Exact perturbative running, decoupling, massive-quark Debye mass (1-loop & 2-loop EQCD
+Perturbatively truncated running, decoupling, massive-quark Debye mass (1-loop & 2-loop EQCD
 from arXiv:1911.09123), Arnold-Yaffe NLL color conductivity (hep-ph/9912306), and
 weak-coupling strong sphaleron rate (Moore-Tassler arXiv:1011.1167) for:
   - Pure-gauge SU(3) (N_f = 0)
-  - Physical N_f = 2+1 QCD (u, d massless; s with running MSbar mass)
-  - Physical SM QCD N_f = 2+1+1(+b+t) (with smooth s, c, b, t thresholds)
+  - Model for N_f = 2+1 QCD (u, d massless; s with running MSbar mass)
+  - Auxiliary QCD scenario N_f = 2+1+1(+b+t) (with smooth s, c, b, t thresholds)
 
-Outputs JSON/CSV tables to submission/PC-013896/pert_tables.csv and pert_summary.json.
+Writes pert_tables.csv and pert_summary.json next to this script.
+Only fixed-three-flavor NLL_sc with the LO mass is used for the main rates.
 """
 import csv
 import json
 import math
+from functools import lru_cache
 from pathlib import Path
 import numpy as np
 from scipy.integrate import quad
@@ -38,6 +40,7 @@ MASS_REF = {
 THRESHOLDS = [("c", 1.27), ("b", 4.18), ("t", 162.5)]
 # Pure-gauge Lambda_MSbar^(0): T_c = 287.4 MeV (2210.05507), T_c/Lambda_0 ~ 1.24 => ~0.232 GeV
 LAMBDA_0_DEFAULT = 0.232  # GeV
+LAMBDA_3 = 0.338  # GeV, fixed throughout the 2+1-flavor comparison
 
 
 def beta_coeffs(nf: int):
@@ -68,7 +71,7 @@ def gamma_m_coeffs(nf: int):
     return g0, g1, g2
 
 
-def rk4_alpha_s(alpha0: float, mu0: float, mu1: float, nf: int, nloops: int = 4, nsteps: int = 200) -> float:
+def rk4_alpha_s(alpha0: float, mu0: float, mu1: float, nf: int, nloops: int = 4) -> float:
     """Integrate MSbar alpha_s from mu0 to mu1 at fixed nf using RK4 in t = ln(mu^2)."""
     if mu0 == mu1:
         return alpha0
@@ -120,7 +123,7 @@ def decouple_up(alpha_nf_below: float, nf_above: int, nloops: int = 4) -> float:
 _ALPHA_LAM_CACHE = {}
 
 def alpha_s_lambda(mu: float, lam: float, nf: int, nloops: int = 4) -> float:
-    """Exact MSbar alpha_s(mu) defined by standard PDG Lambda_MSbar^(nf) convention."""
+    """Truncated MSbar beta function with an asymptotic high-scale seed."""
     key = (round(mu, 11), round(lam, 11), nf, nloops)
     if key in _ALPHA_LAM_CACHE:
         return _ALPHA_LAM_CACHE[key]
@@ -128,7 +131,7 @@ def alpha_s_lambda(mu: float, lam: float, nf: int, nloops: int = 4) -> float:
     L = 2.0 * math.log(mu / lam)
     if L <= 0.3:
         return float("nan")
-    # Standard asymptotic expansion to nloops to seed at large mu, then integrate down exactly
+    # Standard asymptotic expansion to nloops to seed at large mu, then numerically integrate down
     B1 = b1 / b0**2
     B2 = b2 / b0**3
     B3 = b3 / b0**4
@@ -182,7 +185,7 @@ def alpha_s_sm(mu: float, alpha_mz: float = ALPHA_S_MZ, nloops: int = 4) -> tupl
     return res
 
 
-def alpha_s_nf3(mu: float, lam3: float = 0.338, nloops: int = 4) -> float:
+def alpha_s_nf3(mu: float, lam3: float = LAMBDA_3, nloops: int = 4) -> float:
     """Fixed N_f=3 MSbar alpha_s(mu) anchored to FLAG Lambda_MSbar^(3) = 338(12) MeV."""
     return alpha_s_lambda(mu, lam3, 3, nloops=nloops)
 
@@ -199,17 +202,12 @@ def extract_lambda3_from_mz(alpha_mz: float = ALPHA_S_MZ, nloops: int = 4) -> fl
     return brentq(lambda lam: alpha_s_lambda(1.0, lam, 3, nloops=nloops) - a_1gev, 0.15, 0.50, xtol=1e-12)
 
 
-def running_mass(flavor: str, mu: float, mode: str = "SM", lam3: float = 0.338, nloops: int = 3) -> float:
+@lru_cache(maxsize=16384)
+def running_mass(flavor: str, mu: float, mode: str = "SM", lam3: float = LAMBDA_3, nloops: int = 3) -> float:
     """Running MSbar quark mass m_q(mu) using 3-loop anomalous dimension."""
     m0, mu0 = MASS_REF[flavor]
     if mu == mu0:
         return m0
-
-    def get_a_nf(m_scale):
-        if mode == "SM":
-            return alpha_s_sm(m_scale, nloops=4)
-        else:
-            return alpha_s_nf3(m_scale, lam3=lam3, nloops=4), 3
 
     # Integrate d ln m / d ln mu^2 = -sum g_k a_s^{k+1} using coarse RK2 on cached alpha_s (skip if m0/mu < 1e-4 since massless limit applies)
     def step_seg(m_val, mu_a, mu_b, nf):
@@ -328,12 +326,15 @@ def _I_C(x: float) -> float:
         return 0.0
     if x > 40.0:
         return 0.0
-    def f(y):
-        w = math.hypot(y, x)
+    # Resolve the narrow y ~ x peak by changing variables to y = x sinh u.
+    def f(u):
+        ch = math.cosh(u)
+        w = x * ch
         nf = _nF(w)
-        return (nf / (w**3) + nf * (1.0 - nf) / (w**2))
-    val, _ = quad(f, 0.0, max(35.0, x + 30.0), epsabs=1e-13, epsrel=1e-11, limit=200)
-    return (x * x) * val / (2.0 * math.pi**2)
+        return nf / ch**2 + (x / ch) * nf * (1.0 - nf)
+    umax = math.asinh(max(35.0, x + 30.0) / x)
+    val, _ = quad(f, 0.0, umax, epsabs=1e-13, epsrel=1e-11, limit=200)
+    return val / (2.0 * math.pi**2)
 
 
 def _I_D(x: float) -> float:
@@ -426,7 +427,7 @@ def phi_quark_terms(x: float, ln_mu_over_T: float, include_2d: bool = True):
     return p2, p4, p5, p6
 
 
-def debye_mass_sq(T: float, mu: float, g2: float, flavors: list[str], mode: str = "SM", lam3: float = 0.338, order: int = 2):
+def debye_mass_sq(T: float, mu: float, g2: float, flavors: list[str], mode: str = "SM", lam3: float = LAMBDA_3, order: int = 2):
     """Compute m_D^2 / T^2 at LO (order=1) and 2-loop EQCD (order=2, arXiv:1911.09123).
        Returns (mD2_LO/T^2, mD2_NLO/T^2, nf_eff_LO, masses_dict).
     """
@@ -441,6 +442,8 @@ def debye_mass_sq(T: float, mu: float, g2: float, flavors: list[str], mode: str 
     sum_p5 = 0.0
     sum_p6 = 0.0
     masses = {}
+    if order not in (1, 2):
+        raise ValueError("order must be 1 or 2")
     for fl in flavors:
         if fl in ("u", "d"):
             x = 0.0
@@ -449,7 +452,10 @@ def debye_mass_sq(T: float, mu: float, g2: float, flavors: list[str], mode: str 
             mq = running_mass(fl, mu, mode=mode, lam3=lam3)
             masses[fl] = mq
             x = mq / T
-        p2, p4, p5, p6 = phi_quark_terms(x, ln_mu_T, include_2d=(order >= 2))
+        if order == 1:
+            sum_p2 += h_F(x) / 6.0
+            continue
+        p2, p4, p5, p6 = phi_quark_terms(x, ln_mu_T, include_2d=True)
         sum_p2 += p2
         sum_p4 += p4
         sum_p5 += p5
@@ -457,10 +463,11 @@ def debye_mass_sq(T: float, mu: float, g2: float, flavors: list[str], mode: str 
 
     nf_eff = 6.0 * sum_p2
     mD2_lo = g2 * (NC * phi1 + sum_p2)
-    # Note: for heavy quark decoupled from alpha_s (e.g. m_i > mu in SM mode), the vacuum
-    # log in phi4 cancels against alpha_s matching, which uses the active flavors ONLY!
-    # In 1911.09123 Eq. (Phi_def), g is in the FULL Nf theory (with all flavors in 'flavors'),
-    # so for consistency when evaluating 2-loop m_E^2 we run alpha_s in the SAME active scheme.
+    if order == 1:
+        return mD2_lo, None, nf_eff, masses
+    # Diagnostic EQCD variation. In the auxiliary SM scenario the vacuum
+    # logs of flavors above mu are not consistently threshold matched.
+    # No SM two-loop result is used for the fixed-three-flavor estimate.
     mD2_nlo = mD2_lo + g2 * g2 * (NC * NC * phi3 + NC * sum_p4 + CF * sum_p5 + sum_p2 * sum_p6)
     return mD2_lo, mD2_nlo, nf_eff, masses
 
@@ -489,15 +496,12 @@ def solve_gamma_and_sigma(T: float, g2: float, mD_over_T: float, scheme: str = "
         sig = m * m / (3.0 * gam)
         return gam, sig, log_term, eff_log
 
-    # Pure LL self-consistent equation r = a_fac * ln(m / r)
-    # Has real positive solution iff m / a_fac >= e!
-    if m / a_fac <= math.e:
-        return float("nan"), float("nan"), float("nan"), float("nan")
-    # Two roots around r = a_fac; physical root has ln(m/r) > 1, i.e. r < m/e
-    r_max = m / math.e
-    r_lo = 1e-15
-    # Verify f(r_max) > 0
-    gam_ll = brentq(lambda r: r - a_fac * math.log(m / r), r_lo, r_max, xtol=1e-14)
+    if scheme not in ("LL", "NLL_AY"):
+        raise ValueError(f"unknown conductivity prescription: {scheme}")
+    # For r = gamma/T, r - A ln(m/r) increases from -infinity to m
+    # on (0,m]. The solution A*W_0(m/A) exists for every m,A>0.
+    # m/A=e marks log(m/r)=1, not disappearance of a root.
+    gam_ll = brentq(lambda r: r - a_fac * math.log(m / r), 1e-15, m, xtol=1e-14)
     log_term = math.log(m / gam_ll)
     if scheme == "LL":
         eff_log = log_term
@@ -527,12 +531,12 @@ def compute_row(T: float, mu_mult: float, model: str, scheme: str = "NLL_sc", or
         flavors = []
         mode = "Nf0"
     elif model == "Nf2p1":
-        alphas = alpha_s_nf3(mu, lam3=0.338, nloops=4)
+        alphas = alpha_s_nf3(mu, lam3=LAMBDA_3, nloops=4)
         nf_run = 3
         flavors = ["u", "d", "s"]
         mode = "Nf3"
     elif model == "Nf3_massless":
-        alphas = alpha_s_nf3(mu, lam3=0.338, nloops=4)
+        alphas = alpha_s_nf3(mu, lam3=LAMBDA_3, nloops=4)
         nf_run = 3
         flavors = ["u", "d", "u"]  # 3 massless
         mode = "Nf3"
@@ -548,7 +552,7 @@ def compute_row(T: float, mu_mult: float, model: str, scheme: str = "NLL_sc", or
         T, mu, g2, flavors, mode=mode, order=order_mD
     )
     mD_lo = math.sqrt(mD2_lo)
-    mD_nlo = math.sqrt(mD2_nlo) if mD2_nlo > 0 else float("nan")
+    mD_nlo = math.sqrt(mD2_nlo) if order_mD == 2 else None
     mD_use = mD_lo if order_mD == 1 else mD_nlo
 
     gam, sig, log_term, eff_log = solve_gamma_and_sigma(T, g2, mD_use, scheme=scheme)
@@ -605,37 +609,22 @@ def main():
     print(f"[CHECK] Massless limit x=1e-4 vs exact analytic: "
           f"dp2={abs(p2a-p2b):.2e}, dp4={abs(p4a-p4b):.2e}, dp5={abs(p5a-p5b):.2e}, dp6={abs(p6a-p6b):.2e}")
 
-    # 3. Cross-check 2-loop m_E/T vs 2601.08221 Table I (from 1911.09123, mu ~ 2 pi T)
-    # Table I of 2601.08221:
-    #   T=0.230: alpha_s=0.359, m_E/T=2.79
-    #   T=0.300: alpha_s=0.311, m_E/T=2.55
-    #   T=0.365: alpha_s=0.284, m_E/T=2.41
-    #   T=0.430: alpha_s=0.265, m_E/T=2.32
-    #   T=0.570: alpha_s=0.237, m_E/T=2.20
-    print("\n[CHECK] Compare our SM (2+1+1+b+t) alpha_s & 2-loop m_E/T at mu = 2*pi*T vs 2601.08221 Table I (1911.09123):")
-    ref_tbl = [(0.230, 0.359, 2.79), (0.300, 0.311, 2.55), (0.365, 0.284, 2.41), (0.430, 0.265, 2.32), (0.570, 0.237, 2.20)]
-    for T, a_ref, m_ref in ref_tbl:
-        r = compute_row(T, 2.0, "SM", "NLL_sc", order_mD=2)
-        r1 = compute_row(T, 2.0, "SM", "NLL_sc", order_mD=1)
-        print(f"  T={T:.3f} GeV: alpha_s={r['alpha_s']:.3f} (ref {a_ref:.3f}), "
-              f"mD_LO/T={r1['mD_LO_over_T']:.2f}, mE_NLO/T={r['mD_NLO_over_T']:.2f} (ref {m_ref:.2f}), "
-              f"nf_eff={r['nf_eff_LO']:.2f}")
-
-    # Also cache running_mass and alpha_s_lambda
-    _mass_cache = {}
-    orig_rm = running_mass
-    # Keep T_grid fast: use global cache inside alpha_s_lambda? Let's skip slow loops by caching alpha_s_nf3 & nf0!
+    # Validate the LL root even when the logarithm is small.
+    for ratio in [0.5, 1.0, math.e, 10.0]:
+        A = NC / (4.0 * math.pi)
+        gam, _, ell, _ = solve_gamma_and_sigma(1.0, 1.0, A * ratio, "LL")
+        assert abs(gam - A * ell) < 1e-13 and gam > 0.0
 
     # 4. Generate full grid for CSV (compute m_D once per (T, model, mu_mult, order_mD)!)
     T_grid = [
         0.23, 0.30, 0.365, 0.43, 0.50, 0.57, 0.60, 0.80, 1.0, 1.15,
-        1.5, 2.0, 3.0, 5.0, 10.0, 20.0, 50.0, 100.0, 1e3, 1e5, 1e8, 1e10, 1e12, 1e15
+        1.5, 2.0, 2.5, 3.0, 5.0, 10.0, 20.0, 50.0, 100.0, 1e3, 1e5, 1e8, 1e10, 1e12, 1e15
     ]
     rows = []
     for T in T_grid:
         for model in ["Nf0", "Nf2p1", "Nf3_massless", "SM"]:
             for mu_mult in [1.0, 2.0, 4.0]:
-                orders = [1, 2] if mu_mult == 2.0 else [1]
+                orders = [1, 2] if mu_mult == 2.0 and model != "SM" else [1]
                 for ord_mD in orders:
                     base = compute_row(T, mu_mult, model, scheme="NLL_sc", order_mD=ord_mD)
                     rows.append(base)
@@ -663,7 +652,7 @@ def main():
 
     # 5. Print key summary table at mu = 2 pi T (and mu = pi T, 4 pi T band)
     print("\n=== SUMMARY: mu = 2*pi*T (band [pi*T, 4*pi*T]), 1-loop massive m_D, NLL_sc (1011.1167 / 2604.07256) ===")
-    key_T = [0.5, 0.57, 0.6, 1.0, 2.0, 5.0, 10.0, 100.0, 1e5, 1e10, 1e12]
+    key_T = [0.5, 0.57, 0.6, 1.0, 2.0, 3.0, 5.0, 10.0, 100.0, 1e5, 1e10, 1e12]
     print(f"{'T[GeV]':>8s} | {'g(2p1)':>6s} {'g(SM)':>6s} {'g(0)':>6s} | {'nf_SM':>5s} | "
           f"{'sig~0':>6s} {'sig~2p1':>7s} {'sig~SM':>6s} | {'G_0':>10s} {'G_2p1':>10s} {'G_SM':>10s} | "
           f"{'2p1/0':>6s} {'SM/0':>6s} {'SM/0(fg)':>8s}")
@@ -704,67 +693,9 @@ def main():
             "ratio_SM_to_Nf0_fixed_g": ratio_fg,
         })
 
-    # 6. Find breakdown point of strict LL ln(m_D/gamma) > 0 for Nf=0, 2+1, SM
-    print("\n=== STRICT LL (hep-ph/9912306) BREAKDOWN (m_D / (Nc alpha_s T) = e) ===")
-    for model in ["Nf0", "Nf2p1", "SM"]:
-        for mu_mult in [1.0, 2.0, 4.0]:
-            T_vals = np.geomspace(0.5, 1e6, 200)
-            T_crit = None
-            for Tv in T_vals:
-                mu = mu_mult * math.pi * float(Tv)
-                if model == "Nf0":
-                    alphas = alpha_s_nf0(mu, lam0=LAMBDA_0_DEFAULT, nloops=4)
-                    nf_e = 0.0
-                elif model == "Nf2p1":
-                    alphas = alpha_s_nf3(mu, lam3=0.338, nloops=4)
-                    nf_e = 3.0
-                else:
-                    alphas, nf_i = alpha_s_sm(mu, nloops=4)
-                    nf_e = float(nf_i)
-                g2 = 4.0 * math.pi * alphas
-                mD_approx = math.sqrt(g2 * (1.0 + nf_e / 6.0))
-                if mD_approx / (NC * alphas) > math.e:
-                    r = compute_row(float(Tv), mu_mult, model, "NLL_AY", 1)
-                    if not math.isnan(r["ln_mD_over_gamma"]):
-                        T_crit = (float(Tv), r["g"], r["alpha_s"], r["mD_LO_over_T"])
-                        break
-            if T_crit:
-                print(f"  {model:6s} mu={mu_mult:.0f}piT: T_min(LL real) = {T_crit[0]:.2f} GeV, g={T_crit[1]:.3f}, alpha_s={T_crit[2]:.3f}, mD/T={T_crit[3]:.3f}")
-            else:
-                print(f"  {model:6s} mu={mu_mult:.0f}piT: no real root below 1e6 GeV")
-
-    # 7. Compare fixed-g N_f suppression factor across N_f = 0, 3, 4, 5, 6 at representative g
-    print("\n=== FIXED-g PURE DEBYE-MASS + LOG SHIFT FACTOR vs N_f=0 (NLL_sc) ===")
-    for g in [0.4, 0.6, 0.8, 1.0, 1.2]:
-        g2 = g * g
-        m0 = g * math.sqrt(1.0)
-        _, _, lt0, el0 = solve_gamma_and_sigma(1.0, g2, m0, "NLL_sc")
-        line = f"  g={g:.1f}: "
-        for nf in [3, 4, 5, 6]:
-            mf = g * math.sqrt(1.0 + nf / 6.0)
-            _, _, ltf, elf = solve_gamma_and_sigma(1.0, g2, mf, "NLL_sc")
-            rat = (m0**2 / mf**2) * (elf / el0)
-            line += f"Nf={nf}: {rat:.3f} (mD^-2={m0**2/mf**2:.3f}, log={elf/el0:.3f}) | "
-        print(line)
-
-    # 8. Also check 2604.07256's T vs 1/g mapping!
-    print("\n=== CHECK 2604.07256 T vs 1/g MAPPING (Fig. SphRate_vs_coupling_SU3.pdf shows 1/g=0.70 at T~1.15 GeV, 1/g=1.72 at T~1e4 GeV?) ===")
-    for T in [0.57, 1.15, 14.0, 1e4, 8e7, 7e12]:
-        r0 = compute_row(T, 1.0, "Nf0", "NLL_sc", 1, lam0=0.232)
-        r0_2 = compute_row(T, 1.0, "Nf0", "NLL_sc", 1, lam0=0.250)
-        rs = compute_row(T, 1.0, "SM", "NLL_sc", 1)
-        rs2 = compute_row(T, 2.0, "SM", "NLL_sc", 1)
-        print(f"  T={T:8.2g} GeV: 1/g(Nf0,piT,L=232)={1/r0['g']:.3f}, 1/g(SM,piT)={1/rs['g']:.3f}, 1/g(SM,2piT)={1/rs2['g']:.3f}")
-
-    # 9. Quick check of 2308.01287 ancillary fits vs running alpha_s(mu)
-    print("\n=== CHECK 2308.01287 B_0 = T_c / Lambda vs mu = c*pi*T ===")
-    Tc = 0.155
-    lam3 = 0.338
-    for label, mult in [("mu = T (2308.01287)", 1.0 / math.pi), ("mu = pi*T", 1.0), ("mu = 2*pi*T", 2.0), ("mu = 4*pi*T", 4.0)]:
-        print(f"  {label:22s}: B_eff = mu_Tc / Lambda^(3) = {mult*math.pi*Tc/lam3:.2f}  (fit B = 4.3 +/- 1.7)")
-
     with open(out_dir / "pert_summary.json", "w") as f:
-        json.dump(summary, f, indent=2)
+        json.dump(summary, f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"\nWrote {csv_path} ({len(rows)} rows) and pert_summary.json")
 
 
