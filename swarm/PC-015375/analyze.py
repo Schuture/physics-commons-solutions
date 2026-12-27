@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Analyze PC-015375 simulation outputs, print summary tables & scaling fits,
-and generate publication-quality figures under submission/PC-015375/figures/.
+and generate publication-quality figures under figures/.
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -180,8 +180,8 @@ def main():
         if len(Ns) >= 3:
             f_lin = ols_with_se(Ns, Ls)
             f_sqd = ols_with_se(sqDs, Ls)
-            print(f"  Fine L_end(0.20) dt=20 {sname:5s}: N={Ns} L={[round(x,2) for x in Ls]} "
-                  f"L/sqrtD={[round(l/s,3) for l,s in zip(Ls,sqDs)]} (Haar pred={0.2/np.sqrt(np.log(2)):.3f}) | "
+            print(f"  Fine L_end(0.20) dt=20 {sname:5s}: N={Ns} L={[round(float(x),2) for x in Ls]} "
+                  f"L/sqrtD={[round(float(l/s),3) for l,s in zip(Ls,sqDs)]} (Haar pred={0.2/np.sqrt(np.log(2)):.3f}) | "
                   f"R2(N)={f_lin['r2']:.3f}, R2(sqrtD)={f_sqd['r2']:.3f}")
 
     print("\n=== 9. ZERO^L IN BORN-TYPICAL T_0.90 CHECK ===")
@@ -269,10 +269,43 @@ def main():
               f"at_or_after={au_c['at_or_after_2dt_ge_t01']}/{au_c['at_or_after_total']} (2dt>=t01)")
         print("  N=14 DW small-dt G_max(L=2):")
         for r in rc["xxz_N14_DW_small_dt_L2"]:
-            print(f"    dt={r['dt']:4.2f}: gmax(L=2)={r['gmax_L2']:.6f} pair=({r['best_x']},{r['best_y']})")
+            rat_w = r["wx"] / r["wy"] if r["wy"] > 0 else float("inf")
+            print(f"    dt={r['dt']:4.2f}: gmax(L=2)={r['gmax_L2']:.6f} pair=({r['best_x']},{r['best_y']}) "
+                  f"wx={r['wx']:.2e} wy={r['wy']:.2e} wx/wy={rat_w:.1f}")
         print("  N=14 DW dt=1.0 T_0.90(L) counts:")
         for r in rc["xxz_N14_DW_dt1_typ90"]:
             print(f"    L={r['L']}: k90={r['k90']} (end0={r['n_end0']}, end1={r['n_end1']}) cumw={r['cum_weight']:.4f} gmax_90={r['gmax_90']:.4f}")
+        # Also print exact-ED halfE audit count (N=6..12) alongside stored [20,40] proxy count
+        he_b_tot = he_b_l2 = he_a_tot = he_a_for = he_dyn = 0
+        for Ns_e in ["6", "8", "10", "12"]:
+            for sn_e in ["DW", "Neel", "Haar+"]:
+                if Ns_e == "12":
+                    t01_e = rc["ising_halfE_details"]["sizes"]["12"][sn_e]["therm_exact_ed"]["t_01_first"]
+                else:
+                    t01_e = ising["projectors"]["halfE"][Ns_e]["states"][sn_e]["therm"]["t_01_first"]
+                for dts_e in ["1.0", "2.0", "5.0", "20.0"]:
+                    dt_e = float(dts_e)
+                    bd_e = ising["projectors"]["halfE"][Ns_e]["states"][sn_e]["by_dt"][dts_e]
+                    la_e = bd_e["cross_all"]["0.3"]
+                    lmax_e = len(bd_e["gmax_all"])
+                    if la_e is not None:
+                        if la_e * dt_e < t01_e:
+                            he_b_tot += 1
+                            if la_e == 2: he_b_l2 += 1
+                            else: he_dyn += 1
+                        else:
+                            he_a_tot += 1
+                            if 2.0 * dt_e >= t01_e: he_a_for += 1
+                            elif la_e >= 3: he_dyn += 1
+                    elif (lmax_e + 1) * dt_e >= t01_e:
+                        he_a_tot += 1
+                        if 2.0 * dt_e >= t01_e: he_a_for += 1
+                        else: he_dyn += 1
+        he_st = rc["audit_stored_data"]["ising"]["halfE"]
+        print(f"  Stored Ising halfE (N=6..12, 48 entries, eps=0.3):")
+        print(f"    exact N=12 ED: before={he_b_l2}/{he_b_tot} (L=2), at_or_after={he_a_for}/{he_a_tot} (2dt>=t01), dyn={he_dyn}/48")
+        print(f"    stored [20,40]: before={he_st['before_L2']}/{he_st['before_total']} (L=2), "
+              f"at_or_after={he_st['at_or_after_2dt_ge_t01']}/{he_st['at_or_after_total']} (2dt>=t01), dyn={len(he_st['dynamically_decided'])}/48")
         print("  Ising halfE N=12 exact ED thermalization:")
         for sname in ["DW", "Neel", "Haar+"]:
             te = rc["ising_halfE_details"]["sizes"]["12"][sname]["therm_exact_ed"]
@@ -282,6 +315,14 @@ def main():
             for sname in ["DW", "Haar+"]:
                 te = rc["ising_halfE_details"]["sizes"]["14"][sname]["therm_cheb_200"]
                 print(f"    N=14 {sname:5s}: p0={te['p0']:.4f} p_diag[100:200]={te['p_diag_100_200']:.4f} std={te['std_100_200']:.4f} t1e={te['t_1e_first']} t01={te['t_01_first']}")
+        print("  Ising halfE N=12 DW eps-sensitivity (dt=1, 2, 5; exact ED t1e=7.0, t01=12.75):")
+        for dts_s in ["1.0", "2.0", "5.0"]:
+            d_eps = rc["ising_halfE_details"]["sizes"]["12"]["DW"]["by_dt"][dts_s]
+            ga_s, g9_s = d_eps["gmax_all"], d_eps["gmax_90"]
+            dt_f = float(dts_s)
+            pts_a = [f"{e}:{next((i+1 for i,v in enumerate(ga_s) if v>e), None)*dt_f if any(v>e for v in ga_s) else None}" for e in [0.20, 0.25, 0.30, 0.35]]
+            pts_9 = [f"{e}:{next((i+1 for i,v in enumerate(g9_s) if v>e), None)*dt_f if any(v>e for v in g9_s) else None}" for e in [0.20, 0.25, 0.30, 0.35]]
+            print(f"    dt={dt_f:3.1f} t_all: {', '.join(pts_a)} | t_90: {', '.join(pts_9)}")
 
     # ------------------------------------------------------------------
     # Generate Figures
@@ -491,10 +532,13 @@ def make_figures(haar, xxz, ctrl, ising, rc=None):
                                 "(c) Ising $Z_0 > 0$ (single-site)"]):
         for Ns, col in [("6", "tab:blue"), ("8", "tab:orange"), ("10", "tab:green"),
                         ("12", "tab:red"), ("14", "tab:purple")]:
-            if Ns not in ising["projectors"][proj]:
-                continue
             dt_use = "2.0"
-            gm = ising["projectors"][proj][Ns]["states"]["DW"]["by_dt"][dt_use]["gmax_all"]
+            if Ns in ising["projectors"][proj]:
+                gm = ising["projectors"][proj][Ns]["states"]["DW"]["by_dt"][dt_use]["gmax_all"]
+            elif proj == "halfE" and rc is not None and Ns in rc["ising_halfE_details"]["sizes"]:
+                gm = rc["ising_halfE_details"]["sizes"][Ns]["DW"]["by_dt"][dt_use]["gmax_all"]
+            else:
+                continue
             Ls = np.arange(1, len(gm) + 1)
             ax.plot(Ls, gm, "o-", color=col, ms=4, label=f"N={Ns} (DW)")
         ax.axhline(0.3, color="k", ls=":", lw=1)
@@ -541,7 +585,7 @@ def make_figures(haar, xxz, ctrl, ising, rc=None):
             t1e_map[("14", "DW")] = ising_hE["14"]["DW"]["therm_cheb_200"]["t_1e_first"]
             t01_map[("14", "Haar+")] = ising_hE["14"]["Haar+"]["therm_cheb_200"]["t_01_first"]
             t1e_map[("14", "Haar+")] = ising_hE["14"]["Haar+"]["therm_cheb_200"]["t_1e_first"]
-            series_a.insert(0, ("14", "DW", [1.0, 2.0, 5.0], "tab:brown", "P-", "N=14 DW ($t_{1/e}=12.8, t_{0.1}=21.5$)"))
+            series_a.insert(0, ("14", "DW", [1.0, 2.0, 5.0], "tab:brown", "P-", "N=14 DW ($t_{1/e}=12.75, t_{0.1}=21.5$)"))
             series_a.append(("14", "Haar+", [5.0], "tab:cyan", "X", "N=14 Haar+ ($t_{1/e}=6.0, t_{0.1}=16.25$)"))
         for Ns_i, sname, dts_i, col, fmt, lbl in series_a:
             xs, ys, lb_flags = [], [], []
