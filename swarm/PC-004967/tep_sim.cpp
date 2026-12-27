@@ -292,6 +292,7 @@ struct Params {
     std::string out_prefix = "";        // if non-empty, save P(t), chi4(t), MSD(t), dists
     bool dump_curves = false;
     bool eq_check = false;              // compute first-half vs second-half P(t) and P_fwd(t)
+    bool double_check = false;          // if true (and eq_events>=prod_events>0), also emit 2*eq_events window
     double t_max_mult = 8.0;            // max lag = t_max_mult * tau_alpha_est
     int n_lags_per_dec = 12;
     double d_factor = 1.0;              // optional multiplier on elastic kernel strength (1.0=standard)
@@ -334,6 +335,7 @@ static Params parse_args(int argc, char **argv) {
         else if (a == "--out") p.out_prefix = next();
         else if (a == "--dump_curves") p.dump_curves = true;
         else if (a == "--eq_check") p.eq_check = true;
+        else if (a == "--double_check") p.double_check = true;
         else if (a == "--t_max_mult") p.t_max_mult = std::stod(next());
         else if (a == "--d_factor") p.d_factor = std::stod(next());
         else if (a == "--kmode") p.kmode = next();
@@ -1125,6 +1127,15 @@ int main(int argc, char **argv) {
         if (prod_ev == 0) prod_ev = std::min<uint64_t>(p.max_events, (uint64_t)(40 * N));
     }
 
+    int n_passes = (p.double_check && p.eq_events > 0 && p.prod_events > 0 && p.eq_events >= p.prod_events) ? 2 : 1;
+    std::string orig_out_prefix = p.out_prefix;
+    for (int pass = 0; pass < n_passes; ++pass) {
+        if (pass == 1) {
+            uint64_t gap = p.eq_events - p.prod_events;
+            for (uint64_t e = 0; e < gap; ++e) gillespie_step(t, fired, wsum);
+            eq_ev = 2 * p.eq_events;
+            if (!orig_out_prefix.empty()) p.out_prefix = orig_out_prefix + "_2x";
+        }
     // --- Production measurement pass ---
     // Two-pass design? No, single streaming pass! Record lightweight event stream (site, t, ds, psi)?
     // At 3e6 events, (uint16_t site, float dt)? Better: store (int site, double t) = 12 bytes/event -> 36 MB max!
@@ -1652,5 +1663,6 @@ int main(int argc, char **argv) {
         fD << "E,sig\n" << std::setprecision(8);
         for (size_t i = 0; i < E_samples.size(); ++i) fD << E_samples[i] << "," << sig_samples[i] << "\n";
     }
+    } // end pass loop
     return 0;
 }

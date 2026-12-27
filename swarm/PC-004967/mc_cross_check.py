@@ -3,11 +3,14 @@
 Ozawa & Biroli (PRL 2023) original random-sequential Monte Carlo dynamics.
 Runs at L=16, T=0.10 and T=0.08 (fast in pure numpy).
 """
+import argparse
 import json
 import math
 import os
 import subprocess
 import numpy as np
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -116,7 +119,11 @@ def run_mc(L=16, T=0.10, n_eq_sweeps=800, n_prod_sweeps=4000, max_lag_sweeps=150
 
 
 if __name__ == "__main__":
-    bin_path = ".tmp/PC-004967/tep_sim_v2"
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bin", default=os.path.join(SCRIPT_DIR, "tep_sim_v2"))
+    ap.add_argument("--out", default=os.path.join(SCRIPT_DIR, "data", "mc_vs_kmc.json"))
+    args = ap.parse_args()
+    bin_path = args.bin
     results = []
     for T, eq_s, pr_s, ml in [(0.15, 300, 3000, 100), (0.12, 600, 5000, 220)]:
         mc = run_mc(L=16, T=T, n_eq_sweeps=eq_s, n_prod_sweeps=pr_s, max_lag_sweeps=ml, seed=7)
@@ -135,7 +142,7 @@ if __name__ == "__main__":
         }
         results.append(rec)
         print(json.dumps(rec))
-    out_path = "submission/PC-004967/data/mc_vs_kmc.json"
+    out_path = args.out
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w") as f:
         json.dump(results, f, indent=2)

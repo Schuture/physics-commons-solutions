@@ -1,87 +1,77 @@
 #!/usr/bin/env python3
-"""Generate publication-grade summary figures and tables for PC-004967."""
+"""Generate publication-grade summary figures for PC-004967 directly from
+data/summary.json, data/summary_original.json, data/equilibrated_*.jsonl,
+and data/curves/.
+"""
 import glob
 import json
 import math
 import os
-from collections import defaultdict
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-DATA_DIR = "submission/PC-004967/data"
-FIG_DIR = "submission/PC-004967/figures"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(SCRIPT_DIR, "data")
+FIG_DIR = os.path.join(SCRIPT_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 
-def load_all():
-    rows = []
-    for p in sorted(glob.glob(os.path.join(DATA_DIR, "prod_batch*.jsonl"))):
+def load_summary():
+    with open(os.path.join(DATA_DIR, "summary.json")) as f:
+        return json.load(f)
+
+
+def load_original():
+    p = os.path.join(DATA_DIR, "summary_original.json")
+    if os.path.exists(p):
         with open(p) as f:
-            for ln in f:
-                ln = ln.strip()
-                if ln.startswith("{"):
-                    rows.append(json.loads(ln))
-    return rows
+            return json.load(f)
+    return None
 
 
-def agg(rows, series_name, L=None):
-    by_T = defaultdict(list)
-    for r in rows:
-        if r["series"] == series_name and (L is None or r["L"] == L):
-            by_T[r["T"]].append(r)
-    out = []
-    for T in sorted(by_T.keys(), reverse=True):
-        rs = by_T[T]
-        rec = {"T": T, "n": len(rs)}
-        for k in ["tau_alpha", "beta_10_90", "rmse_10_90", "chi4_peak", "alpha2_peak",
-                  "D_hop_tau", "D_onsite_tau", "D_el_tau", "D_tot_tau",
-                  "slope_hop", "slope_el", "slope_tot", "ev_per_site_tau",
-                  "std_sig", "max_dP_halves", "mean_E_eq"]:
-            vals = [x[k] for x in rs if k in x and x[k] is not None and math.isfinite(x[k])
-                    and not (k.startswith(("tau_", "D_")) and x[k] <= 0)]
-            if vals:
-                a = np.array(vals, float)
-                rec[k] = float(a.mean())
-                rec[k + "_se"] = float(a.std(ddof=1) / math.sqrt(len(a))) if len(a) > 1 else 0.0
-            else:
-                rec[k] = float("nan")
-                rec[k + "_se"] = 0.0
-        out.append(rec)
-    return out
+def get_pts(summary, key, T_min=None):
+    pts = [x for x in summary["series"].get(key, [])
+           if x.get("tau_alpha") is not None and math.isfinite(x["tau_alpha"]) and x["tau_alpha"] > 0]
+    if T_min is not None:
+        pts = [x for x in pts if x["T"] >= T_min - 1e-12]
+    pts.sort(key=lambda x: -x["T"])
+    return pts
 
 
-def plot_fig1_persistence(rows):
+def plot_fig1_persistence(summary):
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
     specs = [
-        ("S1_unif_esh", "Baseline uniform\n($\\sigma_Y=1, K=1$)", axes[0]),
-        ("S2_wsig05_z1_esh", "Pure-Eshelby Weibull\n($\\sigma_Y \\sim \\mathrm{Exp}(0.5), z_0=1$)", axes[1]),
-        ("S4_expE0c_esh", "Hybrid core barrier + ceiling\n($E_0 \\sim \\mathrm{Exp}(0.3), \\sigma_{\\rm mec}=2$)", axes[2]),
+        ("S1_unif_esh", "Baseline uniform\n($\\sigma_Y=1, K=1$)", axes[0], None),
+        ("S2_wsig05_z1_esh", "Pure-Eshelby Weibull (equilibrated)\n($\\sigma_Y \\sim \\mathrm{Exp}(0.5), z_0=1, T\\geq 0.05$)", axes[1], 0.05),
+        ("S4_expE0c_esh", "Hybrid core barrier + ceiling (equilibrated)\n($E_0 \\sim \\mathrm{Exp}(0.3), \\sigma_{\\rm mec}=2$)", axes[2], None),
     ]
-    for ser, title, ax in specs:
+    for ser, title, ax, T_min in specs:
         files = sorted(glob.glob(os.path.join(DATA_DIR, "curves", f"{ser}_L64_T*_P.csv")))
-        # Sort by descending T
+        # Exclude _2x curves from fig1
+        files = [fp for fp in files if "_2x_P.csv" not in fp]
         def get_T(fp):
             base = os.path.basename(fp)
             return float(base.split("_T")[1].split("_P.csv")[0])
+        if T_min is not None:
+            files = [fp for fp in files if get_T(fp) >= T_min - 1e-9]
         files.sort(key=get_T, reverse=True)
+        pts = get_pts(summary, f"{ser}_L64")
         cmap = plt.cm.viridis(np.linspace(0.1, 0.9, max(len(files), 1)))
         for fp, c in zip(files, cmap):
             T = get_T(fp)
             arr = np.loadtxt(fp, delimiter=",", skiprows=1)
             t, P = arr[:, 0], arr[:, 1]
-            # Interpolate tau_alpha
             idx = np.where((P[:-1] >= np.e**-1) & (P[1:] <= np.e**-1))[0]
             if len(idx) == 0:
                 continue
             i = idx[0]
             f = (P[i] - np.e**-1) / (P[i] - P[i + 1])
             tau = math.exp(math.log(t[i]) * (1 - f) + math.log(t[i + 1]) * f)
-            recs = [x for x in agg(rows, ser, 64) if abs(x["T"] - T) < 1e-6]
+            recs = [x for x in pts if abs(x["T"] - T) < 1e-6]
             b = recs[0]["beta_10_90"] if recs else float("nan")
             ax.semilogx(t / tau, P, lw=1.8, color=c, label=f"T={T:.3g} ($\\beta$={b:.2f})")
-        # Reference exponential
         x = np.geomspace(1e-3, 10, 200)
         ax.semilogx(x, np.exp(-x), "k--", lw=1.1, alpha=0.6, label="$\\beta=1$ exp.")
         ax.semilogx(x, np.exp(-x**0.6), "r:", lw=1.2, alpha=0.7, label="$\\beta=0.6$ KWW")
@@ -90,70 +80,63 @@ def plot_fig1_persistence(rows):
         ax.set_ylim(0, 1.02)
         ax.set_xlabel("$t / \\tau_\\alpha$")
         ax.set_ylabel("$P(t)$")
-        ax.set_title(title, fontsize=10.5)
+        ax.set_title(title, fontsize=10.0)
         ax.legend(fontsize=7.3, frameon=False, loc="lower left")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig1_persistence_collapse.png"), dpi=160, bbox_inches="tight")
     plt.close(fig)
 
 
-def plot_fig2_beta_and_SE(rows):
+def plot_fig2_beta_and_SE(summary):
     fig, axes = plt.subplots(2, 2, figsize=(11.4, 8.8))
-    palette = {
-        "S1_unif_esh": ("#444444", "o", "Uniform baseline (scalar)"),
-        "S7_tens_unif": ("#888888", "s", "Uniform baseline (tensor)"),
-        "S2_wsig05_z1_esh": ("#d62728", "^", "Weibull $\\sigma_Y$ ($p_1=0.5, z_0=1$)"),
-        "S3_wsig05_z05_esh": ("#ff7f0e", "v", "Weibull $\\sigma_Y$ ($p_1=0.5, z_0=0.5$)"),
-        "S4_expE0c_esh": ("#1f77b4", "D", "Exp $E_0$ + ceil ($\\sigma_{\\rm mec}=2$)"),
-        "S5_gE0c_esh": ("#2ca02c", "P", "Gauss $E_0$ + ceil ($\\sigma_{\\rm mec}=2.5$)"),
-        "S7_tens_gE0c": ("#17becf", "X", "Tensor Gauss $E_0$ + ceil"),
-        "S6_gsig07_esh": ("#9467bd", "*", "Gauss $\\sigma_Y$ ($s=0.7$, soft)"),
-        "S6_lnK10_esh": ("#8c564b", "h", "Lognorm $K$ ($s=1.0$, soft)"),
-    }
+    palette = [
+        ("S1_unif_esh_L64", None, "#444444", "o", "-", "Uniform baseline (scalar)"),
+        ("S7_tens_unif_L64", None, "#888888", "s", "-", "Uniform baseline (tensor)"),
+        ("S2_wsig05_z1_esh_L64", 0.05, "#d62728", "^", "-", "Weibull $\\sigma_Y$ ($z_0=1$, eq., $T\\geq 0.05$)"),
+        ("S4_expE0c_esh_L64", None, "#1f77b4", "D", "-", "Exp $E_0$+ceil ($\\sigma_{\\rm mec}=2$, eq.)"),
+        ("S5_gE0c_esh_L64", None, "#2ca02c", "P", "--", "Gauss $E_0$+ceil (short burn-in)"),
+        ("S7_tens_gE0c_L64", None, "#17becf", "X", "--", "Tensor Gauss $E_0$+ceil (short burn-in)"),
+        ("S6_gsig07_esh_L64", None, "#9467bd", "*", ":", "Gauss $\\sigma_Y$ (soft)"),
+        ("S6_lnK10_esh_L64", None, "#8c564b", "h", ":", "Lognorm $K$ (soft)"),
+    ]
     legend_handles = []
     legend_labels = []
-    for ser, (col, mk, lab) in palette.items():
-        s = agg(rows, ser, 64)
-        s = [x for x in s if math.isfinite(x["tau_alpha"]) and x["tau_alpha"] > 0]
+    for key, T_min, col, mk, ls, lab in palette:
+        s = get_pts(summary, key, T_min=T_min)
         if not s:
             continue
         tau = np.array([x["tau_alpha"] for x in s])
         b = np.array([x["beta_10_90"] for x in s])
-        bse = np.array([x["beta_10_90_se"] for x in s])
+        bse = np.array([x.get("beta_10_90_se") or 0.0 for x in s])
         dh = np.array([x["D_hop_tau"] for x in s])
-        dhse = np.array([x["D_hop_tau_se"] for x in s])
+        dhse = np.array([x.get("D_hop_tau_se") or 0.0 for x in s])
         do = np.array([x["D_onsite_tau"] for x in s])
-        dose = np.array([x["D_onsite_tau_se"] for x in s])
+        dose = np.array([x.get("D_onsite_tau_se") or 0.0 for x in s])
         chi = np.array([x["chi4_peak"] for x in s])
 
-        h = axes[0, 0].errorbar(tau, b, yerr=bse, color=col, marker=mk, ms=5.5, lw=1.5, label=lab)
+        h = axes[0, 0].errorbar(tau, b, yerr=bse, color=col, marker=mk, ls=ls, ms=5.5, lw=1.5, label=lab)
         legend_handles.append(h)
         legend_labels.append(lab)
-        axes[0, 1].errorbar(tau, dh / dh[0], yerr=dhse / dh[0], color=col, marker=mk, ms=5.5, lw=1.5)
-        axes[1, 0].errorbar(tau, do / do[0], yerr=dose / do[0], color=col, marker=mk, ms=5.5, lw=1.5)
-        axes[1, 1].loglog(tau, chi, color=col, marker=mk, ms=5.5, lw=1.5)
+        axes[0, 1].errorbar(tau, dh / dh[0], yerr=dhse / dh[0], color=col, marker=mk, ls=ls, ms=5.5, lw=1.5)
+        axes[1, 0].errorbar(tau, do / do[0], yerr=dose / do[0], color=col, marker=mk, ls=ls, ms=5.5, lw=1.5)
+        axes[1, 1].loglog(tau, chi, color=col, marker=mk, ls=ls, ms=5.5, lw=1.5)
 
-    # Mark L=128 check at T=0.032 for S2 Weibull to contrast with L=64 finite-size burst
-    s2_128 = agg(rows, "FSS_wsig05_T0032_check", 128)
-    if s2_128 and math.isfinite(s2_128[0]["tau_alpha"]):
+    # Mark L=128 check at T=0.032 for S2 Weibull
+    s2_128 = summary.get("fss", {}).get("FSS_wsig05_T0032_check", [])
+    if s2_128 and s2_128[0].get("tau_alpha"):
         h128 = axes[0, 0].plot(s2_128[0]["tau_alpha"], s2_128[0]["beta_10_90"],
                                marker="*", ms=11, color="#d62728", mec="k", mew=0.6, ls="none",
-                               label="Weibull $L=128, T=0.032$")
+                               label="Weibull $L=128, T=0.032$ (short burn-in)")
         legend_handles.append(h128[0])
-        legend_labels.append("Weibull $L=128, T=0.032$")
+        legend_labels.append("Weibull $L=128, T=0.032$ (short burn-in)")
 
-    # Benchmark bands for beta (Sengupta et al. 2013 & Scalliet et al. 2022)
-    band = axes[0, 0].axhspan(0.56, 0.72, color="gold", alpha=0.18, label="Fragile MD band (0.56–0.72)")
-    axes[0, 0].annotate("$T=0.022$ ($L=64$):\n$1.02\\pm0.27$", xy=(3.595e6, 1.02),
-                        xytext=(1.8e7, 0.99), fontsize=6.6, color="#d62728",
-                        arrowprops=dict(arrowstyle="->", color="#d62728", lw=0.7))
+    band = axes[0, 0].axhspan(0.56, 0.72, color="gold", alpha=0.18, label="Published MD band (0.56–0.72)")
     axes[0, 0].set_xscale("log")
-    axes[0, 0].set_ylim(0.45, 1.08)
+    axes[0, 0].set_ylim(0.45, 0.98)
     axes[0, 0].set_xlabel("$\\tau_\\alpha$")
     axes[0, 0].set_ylabel("Stretching exponent $\\beta$ (fit [0.1, 0.9])")
-    axes[0, 0].set_title("(a) KWW persistence stretching")
+    axes[0, 0].set_title("(a) KWW persistence stretching ($L=64$)")
 
-    # Fractional SE guide lines (xi = 0.75 => slope 0.25, xi = 0.83 => slope 0.17)
     xg = np.geomspace(1e1, 1e8, 50)
     axes[0, 1].plot(xg, (xg / xg[0]) ** 0.17, "k--", lw=1.1, alpha=0.6, label="3D KA $\\xi=0.83$ (slope $0.17$)")
     axes[0, 1].set_xscale("log")
@@ -175,70 +158,72 @@ def plot_fig2_beta_and_SE(rows):
 
     for ax in axes.ravel():
         ax.grid(alpha=0.22, which="both")
-    axes[0, 0].legend(handles=[band], labels=["Fragile MD band (0.56–0.72)"], fontsize=7.3, frameon=False, loc="lower left")
+    axes[0, 0].legend(handles=[band], labels=["Published MD band (0.56–0.72)"], fontsize=7.3, frameon=False, loc="lower left")
     axes[0, 1].legend(fontsize=7.3, frameon=False, loc="upper left")
     axes[1, 0].legend(fontsize=7.3, frameon=False, loc="upper left")
     fig.legend(legend_handles, legend_labels, loc="upper center", bbox_to_anchor=(0.5, 0.995),
-               ncol=5, fontsize=7.5, frameon=False)
-    fig.tight_layout(rect=[0, 0, 1, 0.925])
+               ncol=3, fontsize=7.5, frameon=False)
+    fig.tight_layout(rect=[0, 0, 1, 0.91])
     fig.savefig(os.path.join(FIG_DIR, "fig2_beta_SE_chi4.png"), dpi=160, bbox_inches="tight")
     plt.close(fig)
 
 
-def plot_fig3_controls(rows):
+def plot_fig3_controls(summary):
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.1))
-    # Panel (a): Pure-Eshelby Weibull vs mf_shuffled
-    for ser, col, ls, lab in [
-        ("S2_wsig05_z1_esh", "#d62728", "-", "Eshelby"),
-        ("S2_wsig05_z1_mf", "#1f77b4", "--", "MF shuffled"),
+    # Panel (a): Pure-Eshelby Weibull vs mf_shuffled (equilibrated T >= 0.05)
+    for key, col, ls, lab in [
+        ("S2_wsig05_z1_esh_L64", "#d62728", "-", "Eshelby (eq., $T\\geq 0.05$)"),
+        ("S2_wsig05_z1_mf_L64", "#1f77b4", "--", "MF shuffled (eq.)"),
     ]:
-        s = [x for x in agg(rows, ser, 64) if math.isfinite(x["tau_alpha"]) and x["tau_alpha"] > 0]
-        if not s: continue
-        axes[0].errorbar([1/x["T"] for x in s], [x["D_hop_tau"] for x in s],
-                         yerr=[x["D_hop_tau_se"] for x in s], color=col, ls=ls, marker="o", label=lab)
+        s = get_pts(summary, key, T_min=0.05)
+        if not s:
+            continue
+        axes[0].errorbar([1 / x["T"] for x in s], [x["D_hop_tau"] for x in s],
+                         yerr=[x.get("D_hop_tau_se") or 0.0 for x in s], color=col, ls=ls, marker="o", label=lab)
     axes[0].set_xlabel("$1/T$")
     axes[0].set_ylabel("$D_{\\rm hop} \\tau_\\alpha$")
-    axes[0].set_title("(a) Weibull $\\sigma_Y$: Eshelby drives $D_{\\rm hop}\\tau_\\alpha$")
-    axes[0].legend(frameon=False)
+    axes[0].set_title("(a) Weibull $\\sigma_Y$: Eshelby vs MF ($L=64$)")
+    axes[0].legend(frameon=False, fontsize=8.0)
     axes[0].grid(alpha=0.25)
 
-    # Panel (b): Hybrid exp_E0_cap vs mf_shuffled vs none
-    for ser, col, ls, lab in [
-        ("S4_expE0c_esh", "#1f77b4", "-", "Eshelby ($\\sigma_{\\rm mec}=2$)"),
-        ("S4_expE0c_mf", "#ff7f0e", "--", "MF shuffled"),
-        ("S4_expE0c_none", "#2ca02c", ":", "No interaction ($T>0.3$)"),
+    # Panel (b): Hybrid exp_E0_cap vs mf_shuffled vs none (equilibrated)
+    for key, col, ls, lab in [
+        ("S4_expE0c_esh_L64", "#1f77b4", "-", "Eshelby ($\\sigma_{\\rm mec}=2$, eq.)"),
+        ("S4_expE0c_mf_L64", "#ff7f0e", "--", "MF shuffled (eq.)"),
+        ("S4_expE0c_none_L64", "#2ca02c", ":", "No interaction ($T>0.3$)"),
     ]:
-        s = [x for x in agg(rows, ser, 64) if math.isfinite(x["tau_alpha"]) and x["tau_alpha"] > 0]
-        if not s: continue
-        axes[1].semilogy([1/x["T"] for x in s], [x["tau_alpha"] for x in s], color=col, ls=ls, marker="s", label=lab)
+        s = get_pts(summary, key)
+        if not s:
+            continue
+        axes[1].semilogy([1 / x["T"] for x in s], [x["tau_alpha"] for x in s], color=col, ls=ls, marker="s", label=lab)
     axes[1].axvline(1.0 / 0.3, color="#2ca02c", ls=":", alpha=0.5, lw=1.0, label="Trap $T_g=\\bar{E}_0=0.3$")
     axes[1].set_xlabel("$1/T$")
     axes[1].set_ylabel("$\\tau_\\alpha$")
-    axes[1].set_title("(b) Exp $E_0$: stress+ceiling restores ergodicity below $T_g$")
+    axes[1].set_title("(b) Exp $E_0$: stress+ceiling restores ergodicity")
     axes[1].legend(fontsize=7.5, frameon=False)
     axes[1].grid(alpha=0.25)
 
-    # Panel (c): Hybrid gauss_E0_cap vs mf_shuffled vs none (D_onsite*tau)
-    for ser, col, ls, lab in [
-        ("S5_gE0c_esh", "#2ca02c", "-", "Eshelby ($\\sigma_{\\rm mec}=2.5$)"),
-        ("S5_gE0c_mf", "#ff7f0e", "--", "MF shuffled"),
-        ("S5_gE0c_none", "#d62728", ":", "No interaction"),
+    # Panel (c): Hybrid exp_E0_cap D_onsite*tau vs mf_shuffled (equilibrated)
+    for key, col, ls, lab in [
+        ("S4_expE0c_esh_L64", "#1f77b4", "-", "Eshelby ($\\sigma_{\\rm mec}=2$, eq.)"),
+        ("S4_expE0c_mf_L64", "#ff7f0e", "--", "MF shuffled (eq.)"),
     ]:
-        s = [x for x in agg(rows, ser, 64) if math.isfinite(x["tau_alpha"]) and x["tau_alpha"] > 0]
-        if not s: continue
-        axes[2].errorbar([1/x["T"] for x in s], [x["D_onsite_tau"] for x in s],
-                         yerr=[x["D_onsite_tau_se"] for x in s], color=col, ls=ls, marker="^", label=lab)
+        s = get_pts(summary, key)
+        if not s:
+            continue
+        axes[2].errorbar([1 / x["T"] for x in s], [x["D_onsite_tau"] for x in s],
+                         yerr=[x.get("D_onsite_tau_se") or 0.0 for x in s], color=col, ls=ls, marker="^", label=lab)
     axes[2].set_xlabel("$1/T$")
     axes[2].set_ylabel("$D_{\\rm onsite} \\tau_\\alpha$")
-    axes[2].set_title("(c) Gauss $E_0$: Eshelby vs trap")
-    axes[2].legend(fontsize=7.8, frameon=False)
+    axes[2].set_title("(c) Exp $E_0$: $D_{\\rm onsite}\\tau_\\alpha$ Eshelby vs MF")
+    axes[2].legend(fontsize=8.0, frameon=False)
     axes[2].grid(alpha=0.25)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig3_controls_eshelby_vs_mf_none.png"), dpi=160, bbox_inches="tight")
     plt.close(fig)
 
 
-def plot_fig4_fss(rows):
+def plot_fig4_fss(summary):
     fig, axes = plt.subplots(1, 3, figsize=(13.0, 3.9))
     specs = [
         ("FSS_unif_T004", "#444444", "o", "Uniform ($T=0.04$)"),
@@ -247,18 +232,13 @@ def plot_fig4_fss(rows):
         ("FSS_gE0c_T009", "#2ca02c", "P", "Gauss $E_0$+ceil ($T=0.09$)"),
     ]
     for ser, col, mk, lab in specs:
-        Ls, taus, bs, dos, dhs, bse, dose, dhse = [], [], [], [], [], [], [], []
-        for L in [16, 32, 64, 128]:
-            s = agg(rows, ser, L)
-            if not s or not math.isfinite(s[0]["tau_alpha"]):
-                continue
-            r = s[0]
-            Ls.append(L); taus.append(r["tau_alpha"])
-            bs.append(r["beta_10_90"]); bse.append(r["beta_10_90_se"])
-            dos.append(r["D_onsite_tau"]); dose.append(r["D_onsite_tau_se"])
-            dhs.append(r["D_hop_tau"]); dhse.append(r["D_hop_tau_se"])
-        if not Ls:
+        pts = sorted(summary.get("fss", {}).get(ser, []), key=lambda x: x["L"])
+        if not pts:
             continue
+        Ls = [r["L"] for r in pts]
+        bs = [r["beta_10_90"] for r in pts]; bse = [r.get("beta_10_90_se") or 0.0 for r in pts]
+        dos = [r["D_onsite_tau"] for r in pts]; dose = [r.get("D_onsite_tau_se") or 0.0 for r in pts]
+        dhs = [r["D_hop_tau"] for r in pts]; dhse = [r.get("D_hop_tau_se") or 0.0 for r in pts]
         axes[0].errorbar(Ls, bs, yerr=bse, color=col, marker=mk, lw=1.5, label=lab)
         axes[1].errorbar(Ls, dos, yerr=dose, color=col, marker=mk, lw=1.5, label=lab)
         axes[2].errorbar(Ls, dhs, yerr=dhse, color=col, marker=mk, lw=1.5, label=lab)
@@ -278,11 +258,56 @@ def plot_fig4_fss(rows):
     plt.close(fig)
 
 
+def plot_fig5_equilibration(summary, orig):
+    """Compare original short burn-in vs 1x equilibrated vs 2x doubled burn-in at L=64."""
+    fig, axes = plt.subplots(2, 3, figsize=(13.5, 7.2))
+    configs = [
+        ("S2_wsig05_z1_esh_L64", 0.05, "Weibull $\\sigma_Y$ (S2, $L=64$)", axes[0]),
+        ("S4_expE0c_esh_L64", None, "Exp $E_0$ + ceiling (S4, $L=64$)", axes[1]),
+    ]
+    for key, T_min, label, row_ax in configs:
+        p1 = get_pts(summary, key, T_min=T_min)
+        p2 = sorted(summary.get("burnin_2x", {}).get(key, []), key=lambda x: -x["T"])
+        po = get_pts(orig, key, T_min=T_min) if orig else []
+        for pts, col, mk, ls, tag in [
+            (po, "#999999", "x", ":", "Original short burn-in"),
+            (p1, "#1f77b4", "o", "-", "Equilibrated (1x burn-in)"),
+            (p2, "#d62728", "s", "--", "Doubled burn-in (2x)"),
+        ]:
+            if not pts:
+                continue
+            invT = [1.0 / x["T"] for x in pts]
+            row_ax[0].errorbar(invT, [x["tau_alpha"] for x in pts],
+                               yerr=[x.get("tau_alpha_se") or 0.0 for x in pts],
+                               color=col, marker=mk, ls=ls, ms=5.5, lw=1.5, label=tag)
+            row_ax[1].errorbar(invT, [x["beta_10_90"] for x in pts],
+                               yerr=[x.get("beta_10_90_se") or 0.0 for x in pts],
+                               color=col, marker=mk, ls=ls, ms=5.5, lw=1.5, label=tag)
+            row_ax[2].errorbar(invT, [x["D_hop_tau"] for x in pts],
+                               yerr=[x.get("D_hop_tau_se") or 0.0 for x in pts],
+                               color=col, marker=mk, ls=ls, ms=5.5, lw=1.5, label=tag)
+        row_ax[0].set_yscale("log")
+        row_ax[0].set_ylabel("$\\tau_\\alpha$")
+        row_ax[1].set_ylabel("$\\beta_{10\\text{--}90}$")
+        row_ax[2].set_ylabel("$D_{\\rm hop}\\tau_\\alpha$")
+        row_ax[0].set_title(f"{label}: $\\tau_\\alpha$")
+        row_ax[1].set_title(f"{label}: $\\beta$")
+        row_ax[2].set_title(f"{label}: $D_{{\\rm hop}}\\tau_\\alpha$")
+        for ax in row_ax:
+            ax.set_xlabel("$1/T$")
+            ax.grid(alpha=0.25)
+        row_ax[0].legend(fontsize=7.5, frameon=False, loc="upper left")
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG_DIR, "fig5_equilibration_doubling.png"), dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
-    rows = load_all()
-    print(f"Loaded {len(rows)} rows.")
-    plot_fig1_persistence(rows)
-    plot_fig2_beta_and_SE(rows)
-    plot_fig3_controls(rows)
-    plot_fig4_fss(rows)
-    print("Saved 4 figures to", FIG_DIR)
+    summary = load_summary()
+    orig = load_original()
+    plot_fig1_persistence(summary)
+    plot_fig2_beta_and_SE(summary)
+    plot_fig3_controls(summary)
+    plot_fig4_fss(summary)
+    plot_fig5_equilibration(summary, orig)
+    print("Saved 5 figures to", FIG_DIR)
