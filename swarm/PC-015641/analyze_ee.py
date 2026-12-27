@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Analysis utilities for su2higgs_v2 CSV outputs:
-- Exact Horvitz-Thompson (1/m) canonical free-energy F(rbar) = -log P_can(rbar)
-  with 10-block jackknife errors.
-- Two-peak equilibrium observables (rho_S, rho_B, Delta R^2, slab barrier dF,
-  surface tension sigma_3/g_3^4).
-- Round-trip tunneling time tau_RT (sweeps, wall seconds, sweeps*V) and
-  directed first-passage times (lo->hi, hi->lo) with Poisson/jackknife errors.
-- KS / chi2 agreement check between two independent samplers' F(rbar).
-- Condensation diagnostics: binned mean/std of passive (lowk, maxloc) vs M = V*(rbar-rho_S).
+"""Analysis utilities for su2higgs_v6 CSV outputs:
+- Exact canonical free-energy F(rbar) = -log P_can(rbar) with 10-block jackknife errors,
+  supporting:
+    * plain:    exp(W_tot)                          (1-ensemble full-volume / low-k)
+    * ht_ncov:  exp(W_tot) / (mult * ncov)          (exact Horvitz-Thompson on {N_cov >= 1})
+    * rb:       exp(-log_geff)                      (exact Rao-Blackwellized / marginalized over I, x0)
+    * ht_naive: exp(W_tot) / mult                   (diagnostic only: biased by N_cov when N_cov < V)
+- Exact fixed-window-centre single-ensemble free-energy differences F_can^fix(k, A) - F_can^fix(0).
+- Two-peak equilibrium observables, round-trip tunneling times, and chi2 agreement checks.
 """
 import math, re
 import numpy as np
@@ -27,18 +27,57 @@ def parse_log_wall(log_text):
 def load_csv(path):
     return np.genfromtxt(path, delimiter=",", names=True)
 
-def reweight_F(d, edges, nblk=10, use_ht=True):
+def reweight_weights(d, weight_mode="auto"):
+    """Return unnormalized canonical weights and a boolean mask of rows where the weight is valid."""
+    names = d.dtype.names
+    if weight_mode == "auto":
+        if "log_geff" in names and np.any(np.isfinite(d["log_geff"])):
+            weight_mode = "rb"
+        elif "ncov" in names and np.any(np.isfinite(d["ncov"]) & (d["ncov"] > 0)):
+            weight_mode = "ht_ncov"
+        elif "mult" in names:
+            weight_mode = "ht_naive"
+        else:
+            weight_mode = "plain"
+
+    if weight_mode == "rb":
+        ok = np.isfinite(d["log_geff"])
+        lw = np.where(ok, -d["log_geff"], -np.inf)
+    elif weight_mode == "ht_ncov":
+        ok = np.isfinite(d["ncov"]) & (d["ncov"] > 0)
+        lw = np.where(ok, d["W_tot"] - np.log(np.maximum(d["mult"], 1.0)) - np.log(np.maximum(d["ncov"], 1.0)), -np.inf)
+    elif weight_mode == "ht_naive":
+        ok = np.isfinite(d["W_tot"])
+        lw = d["W_tot"] - np.log(np.maximum(d["mult"], 1.0))
+    elif weight_mode == "plain":
+        ok = np.isfinite(d["W_tot"])
+        lw = d["W_tot"].copy()
+    else:
+        raise ValueError(f"Unknown weight_mode: {weight_mode}")
+
+    lw_max = np.max(lw[ok]) if np.any(ok) else 0.0
+    wt = np.where(ok, np.exp(lw - lw_max), 0.0)
+    return wt, ok
+
+def reweight_F(d, edges, nblk=10, use_ht=True, weight_mode=None, row_mask=None):
     """Return centers, F (anchored at min), F_err (jackknife over nblk blocks)."""
-    r = d["rbar"]
-    W = d["W_tot"]
-    lw = W - W.max()
-    wt = np.exp(lw)
-    if use_ht and "mult" in d.dtype.names:
-        wt = wt / np.maximum(d["mult"], 1.0)
-    # Anchor log-sum per bin cleanly using log-shift stability
+    if weight_mode is None:
+        if not use_ht:
+            weight_mode = "plain"
+        elif "ncov" in d.dtype.names and np.any(np.isfinite(d["ncov"]) & (d["ncov"] > 0)):
+            weight_mode = "ht_ncov"
+        else:
+            weight_mode = "ht_naive"
+    wt_all, ok = reweight_weights(d, weight_mode)
+    if row_mask is not None:
+        ok = ok & row_mask
+    r = d["rbar"][ok]
+    wt = wt_all[ok]
     nb = len(edges) - 1
     centers = 0.5 * (edges[:-1] + edges[1:])
     n = (len(r) // nblk) * nblk
+    if n < nblk:
+        return centers, np.full(nb, np.nan), np.full(nb, np.nan)
     r = r[:n]; wt = wt[:n]
     b_idx = np.clip(np.digitize(r, edges) - 1, -1, nb)
 
@@ -70,13 +109,47 @@ def reweight_F(d, edges, nblk=10, use_ht=True):
         if np.any(vb):
             Fb = Fb - np.min(Fb[valid]) if np.all(np.isfinite(Fb[valid])) else Fb - np.min(Fb[vb])
         jks[b] = Fb
-    # Align each jackknife curve to common visited reference mean
     Ferr = np.full(nb, np.nan)
     for k in range(nb):
         vals = jks[:, k]
         if np.all(np.isfinite(vals)):
             Ferr[k] = math.sqrt((nblk - 1) / nblk * np.sum((vals - vals.mean())**2))
     return centers, F, Ferr
+
+def fixed_centre_F(d, ens_idx, extra_mask=None, nblk=10):
+    """Exact canonical free energy F_can^fix(ens=ens_idx, extra_mask) - F_can^fix(ens=0)
+    for a FIXED window centre x0:
+      E_pi[ 1[I=k, A] exp(W_k + eta_k) ] / E_pi[ 1[I=0] exp(W_0 + eta_0) ]
+      = Z_can(1_k(x0=0) & A) / Z_can(1_0(x0=0)).
+    Note: NO 1/m factor is divided out here because we condition on a single ensemble I=k.
+    """
+    m0 = d["ens"] == 0
+    mk = d["ens"] == ens_idx
+    if extra_mask is not None:
+        mk = mk & extra_mask
+    if not (np.any(m0) and np.any(mk)):
+        return None, None
+    lw = d["W_tot"]
+    # Evaluate ratio stably using per-subset max shifts
+    def eval_ratio(sel):
+        s0 = sel & m0; sk = sel & mk
+        if not (np.any(s0) and np.any(sk)):
+            return np.nan
+        l0 = lw[s0]; lk = lw[sk]
+        m_0 = l0.max(); m_k = lk.max()
+        log_z0 = m_0 + math.log(np.sum(np.exp(l0 - m_0)))
+        log_zk = m_k + math.log(np.sum(np.exp(lk - m_k)))
+        return -(log_zk - log_z0)
+    n = (len(d) // nblk) * nblk
+    full = eval_ratio(np.arange(len(d)) < n)
+    blk_id = np.arange(len(d)) // max(1, n // nblk)
+    jks = []
+    for b in range(nblk):
+        sel = (np.arange(len(d)) < n) & (blk_id != b)
+        jks.append(eval_ratio(sel))
+    jks = np.array(jks)
+    err = float(math.sqrt((nblk - 1) / nblk * np.sum((jks - jks.mean())**2))) if np.all(np.isfinite(jks)) else None
+    return float(full), err
 
 def count_rt_series(x, lo, hi):
     st = 0; ups = 0; dns = 0

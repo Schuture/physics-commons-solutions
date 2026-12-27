@@ -22,8 +22,9 @@ free-energy-matched overlap stitching).
 import argparse, json, math, os, subprocess, sys
 import numpy as np
 
-BIN = ".tmp/PC-015641/su2higgs"
-TMP = ".tmp/PC-015641"
+HERE = os.path.dirname(os.path.abspath(__file__))
+BIN = os.environ.get("SU2HIGGS_BIN", os.path.join(HERE, "su2higgs"))
+TMP = os.path.join(HERE, "data")
 
 def run_cmd(args, threads=1):
     env = os.environ.copy()

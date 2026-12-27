@@ -14,9 +14,17 @@
 import math, os, subprocess, tempfile
 import numpy as np
 
-BIN = ".tmp/PC-015641/su2higgs"
-TMP = ".tmp/PC-015641"
+HERE = os.path.dirname(os.path.abspath(__file__))
+TMP = os.environ.get("SU2HIGGS_TMP", tempfile.mkdtemp(prefix="su2higgs_unit_"))
 os.makedirs(TMP, exist_ok=True)
+BIN = os.environ.get("SU2HIGGS_BIN", os.path.join(TMP, "su2higgs"))
+BIN_V6 = os.environ.get("SU2HIGGS_V6_BIN", os.path.join(TMP, "su2higgs_v6"))
+if not os.path.exists(BIN):
+    subprocess.run(["g++", "-O3", "-std=c++17", "-march=native", "-fopenmp",
+                    os.path.join(HERE, "su2higgs.cpp"), "-o", BIN], check=True)
+if not os.path.exists(BIN_V6):
+    subprocess.run(["g++", "-O3", "-std=c++17", "-march=native", "-fopenmp",
+                    os.path.join(HERE, "su2higgs_v6.cpp"), "-o", BIN_V6], check=True)
 
 def run(args, env_threads=3):
     env = os.environ.copy()
@@ -156,6 +164,39 @@ rm, re_ = block_err(d["rbar"], wt)
 zr = (rm - cr_m) / math.hypot(re_, cr_e)
 print(f"  3c. lowk biased reweight: rbar={rm:.5f}+-{re_:.5f} (z={zr:+.2f}) vs canon {cr_m:.5f}+-{cr_e:.5f}")
 assert abs(zr) < 3.5, f"3c failed! z={zr}"
+
+print("\n=== 3d. Partial-coverage N_cov & Rao-Blackwell 1/G_eff check (su2higgs_v6, L=6) ===")
+w0_p = f"{TMP}/w0_part.txt"; w1_p = f"{TMP}/w1_part.txt"
+for path, fn in [(w0_p, lambda r: 0.25*(r-2.8)**2), (w1_p, lambda r: 0.20*(r-3.5)**2)]:
+    with open(path, "w") as f:
+        for r in np.linspace(0.0, 20.0, 41):
+            f.write(f"{r:.6f} {fn(r):.10f}\n")
+cfg_part = f"{TMP}/ee2_part.cfg"
+with open(cfg_part, "w") as f:
+    f.write(f"0 1.0 2.0 -1e30 1e30 -1e30 2.85 {w0_p} 0.0\n")
+    f.write(f"0 1.5 2.5 2.75 1e30 -1e30 1e30 {w1_p} 0.0\n")
+p_cov = subprocess.run([BIN_V6, "--task", "cov_unit", "--L", "6", "--mode", "raw", "--eecfg", cfg_part],
+                       capture_output=True, text=True, check=True)
+print(" ", p_cov.stdout.strip())
+part_csv = f"{TMP}/ee2_part.csv"
+env1 = os.environ.copy(); env1["OMP_NUM_THREADS"] = "1"
+p_run = subprocess.run([
+    BIN_V6, "--task", "ee_run", "--L", str(L), "--mode", "raw",
+    "--betaG", str(bG), "--betaH", str(bH), "--betaR", str(bR),
+    "--eecfg", cfg_part, "--therm", "600", "--sweeps", "24000", "--meas", "2",
+    "--nor", "1", "--nhiggs", "2", "--nshifts", "4", "--nswaps", "4",
+    "--covevery", "2", "--seed", "106", "--out", part_csv
+], capture_output=True, text=True, env=env1, check=True)
+dp = np.genfromtxt(part_csv, delimiter=",", names=True)
+w_naive = np.exp(dp["W_tot"] - dp["W_tot"].max()) / dp["mult"]
+w_ht    = w_naive / dp["ncov"]
+lw_m    = -dp["log_geff"]; w_marg = np.exp(lw_m - lw_m.max())
+for lab, wt in [("naive 1/m (biased)", w_naive), ("exact 1/(m*N_cov)", w_ht), ("exact 1/G_eff", w_marg)]:
+    m_, e_ = block_err(dp["rbar"], wt)
+    z_ = (m_ - cr_m) / math.hypot(e_, cr_e)
+    print(f"  3d. {lab:22s}: rbar={m_:.5f}+-{e_:.5f} (z={z_:+.2f})")
+    if "exact" in lab:
+        assert abs(z_) < 3.5, f"3d {lab} failed! z={z_}"
 
 print("\n=== 4. Two-phase coexistence spot check vs Kajantie 9510020 (x=0.01830, bG=8, bHc=0.3450806, L=8) ===")
 # Quick canonical check starting from cold (broken) vs hot (sym) at bHc

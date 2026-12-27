@@ -5,13 +5,14 @@ excess M = V*(rbar - rho_S) in [M_lo, M_hi] at x_n = 0.01830, beta_G = 8.0,
 beta_H = 0.3450806 (2205.07238 O(a)-improved x=0.0152473, a*g_3^2 = 0.5455087).
 
 Usage:
-  python3 submission/PC-015641/run_scaling.py make_ee --L 24 --mode raw --Mhi 20000
+  python3 run_scaling.py make_ee --L 24 --mode raw --Mhi 20000
 """
 import argparse, math, os
 import numpy as np
 
-TMP = ".tmp/PC-015641"
-os.makedirs(TMP, exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "data")
+os.makedirs(DATA, exist_ok=True)
 
 def write_ee_cfg(path, L, mode, M_hi=16000.0, rho_S=3.10, tag="ee", n_bins=40):
     V = L**3
@@ -48,13 +49,13 @@ def write_ee_cfg(path, L, mode, M_hi=16000.0, rho_S=3.10, tag="ee", n_bins=40):
             rb_lo = -1e30 if mlo < -1e20 else rho_S + mlo / V
             rb_hi = rho_S + mhi / V
             # Adjust w_hi slightly if window exceeds box size (small L)
-            f.write(f"0 {ri:.2f} {ro:.2f} {ol} {oh} {rb_lo} {rb_hi:.6f} {TMP}/W_{tag}_{i}.txt 0.0 {n_bins} {wl:.3f} {wh:.3f}\n")
+            f.write(f"0 {ri:.2f} {ro:.2f} {ol} {oh} {rb_lo} {rb_hi:.6f} data/W_{tag}_{i}.txt 0.0 {n_bins} {wl:.3f} {wh:.3f}\n")
         # Final ensemble: FULL VOLUME over M in [2500, M_hi] (or exact overlap with wins[-1])
         # Note: w_lo/w_hi for full_vol is in rho_bar (which equals rbar for raw, ~rho_S_sm + ... for smeared1)
         if mode == "smeared1":
-            f.write(f"1 0 0 -1e30 1e30 {r_full_lo:.6f} {r_full_hi:.6f} {TMP}/W_{tag}_3.txt 0.0 {n_bins} 1.0 6.0\n")
+            f.write(f"1 0 0 -1e30 1e30 {r_full_lo:.6f} {r_full_hi:.6f} data/W_{tag}_3.txt 0.0 {n_bins} 1.0 6.0\n")
         else:
-            f.write(f"1 0 0 {r_full_lo:.6f} {r_full_hi:.6f} -1e30 1e30 {TMP}/W_{tag}_3.txt 0.0 {n_bins} {r_full_lo:.4f} {r_full_hi:.4f}\n")
+            f.write(f"1 0 0 {r_full_lo:.6f} {r_full_hi:.6f} -1e30 1e30 data/W_{tag}_3.txt 0.0 {n_bins} {r_full_lo:.4f} {r_full_hi:.4f}\n")
     return path
 
 def write_global_cfg(path, L, M_lo=-1500.0, M_hi=16000.0, rho_S=3.10, tag="gl", n_bins=50):
@@ -63,7 +64,7 @@ def write_global_cfg(path, L, M_lo=-1500.0, M_hi=16000.0, rho_S=3.10, tag="gl", 
     hi = rho_S + M_hi / V
     with open(path, "w") as f:
         f.write("# full_vol r_in r_out o_lo o_hi rbar_lo rbar_hi w_file eta n_bins w_lo w_hi\n")
-        f.write(f"1 0 0 {lo:.6f} {hi:.6f} -1e30 1e30 {TMP}/W_{tag}.txt 0.0 {n_bins} {lo:.4f} {hi:.4f}\n")
+        f.write(f"1 0 0 {lo:.6f} {hi:.6f} -1e30 1e30 data/W_{tag}.txt 0.0 {n_bins} {lo:.4f} {hi:.4f}\n")
     return path
 
 def write_lowk_cfg(path, L, q_hi=1.0, M_hi=16000.0, rho_S=3.10, tag="lk", n_bins=40):
@@ -71,7 +72,7 @@ def write_lowk_cfg(path, L, q_hi=1.0, M_hi=16000.0, rho_S=3.10, tag="lk", n_bins
     r_hi = rho_S + M_hi / V
     with open(path, "w") as f:
         f.write("# full_vol r_in r_out o_lo o_hi rbar_lo rbar_hi w_file eta n_bins w_lo w_hi\n")
-        f.write(f"1 0 0 0.0 {q_hi:.4f} -1e30 {r_hi:.6f} {TMP}/W_{tag}.txt 0.0 {n_bins} 0.0 {q_hi:.4f}\n")
+        f.write(f"1 0 0 0.0 {q_hi:.4f} -1e30 {r_hi:.6f} data/W_{tag}.txt 0.0 {n_bins} 0.0 {q_hi:.4f}\n")
     return path
 
 if __name__ == "__main__":

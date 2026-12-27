@@ -6,13 +6,14 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-sys.path.insert(0, "submission/PC-015641")
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 from analyze_ee import load_csv, reweight_F
 
-OUT = "submission/PC-015641"
-TMP = ".tmp/PC-015641"
+OUT = HERE
+TMP = os.path.join(HERE, "data")
 
-def plot_all(summary_json="submission/PC-015641/scaling_results.json"):
+def plot_all(summary_json=os.path.join(HERE, "scaling_results.json")):
     with open(summary_json) as f:
         res = json.load(f)
 

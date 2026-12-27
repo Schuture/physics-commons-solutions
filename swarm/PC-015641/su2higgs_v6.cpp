@@ -11,10 +11,13 @@
 // Joint expanded-ensemble target (exact detailed balance & translation invariance):
 //   pi(U, Phi, i, x0) = Z^{-1} exp(-S[U,Phi] - W_i(O_i(U,Phi; x0)) - eta_i)
 //                       * 1[O_i in [o_lo_i, o_hi_i], rbar in [rbar_lo_i, rbar_hi_i]]
-// Exact Horvitz-Thompson canonical expectation:
-//   E_can[f(U,Phi)] = E_pi[ f * exp(W_I(O_I) + eta_I) / m(U,Phi,x0) ]
-//                   / E_pi[     exp(W_I(O_I) + eta_I) / m(U,Phi,x0) ],
-// where m(U,Phi,x0) = sum_j 1[O_j(x0) in bounds_j] >= 1 everywhere in support.
+// Exact Horvitz-Thompson canonical expectation on the covered support {N_cov >= 1}:
+//   E_can[f(U,Phi)] = E_pi[ f * exp(W_I(O_I) + eta_I) / (m(U,Phi,x0) * N_cov(U,Phi)) ]
+//                   / E_pi[     exp(W_I(O_I) + eta_I) / (m(U,Phi,x0) * N_cov(U,Phi)) ],
+// where m(U,Phi,x0) = sum_j 1[O_j(x0) in bounds_j] and
+//       N_cov(U,Phi) = sum_{x0} 1[m(U,Phi,x0) >= 1] is the number of covered centres.
+// Its exact Rao-Blackwellized (marginalized over I, x0) weight is 1 / G_eff(U,Phi),
+// where G_eff(U,Phi) = sum_{x0,j} exp(-W_j(O_j(x0)) - eta_j) * 1_j(U,Phi; x0).
 
 #include <algorithm>
 #include <array>
@@ -813,6 +816,256 @@ static ObsMode parse_mode(const std::string& s) {
     throw std::runtime_error("Unknown mode: " + s);
 }
 
+// Fast exact separable 3D DFT calculator for O_j(U,Phi; x0) across all x0 in Z_L^3,
+// yielding exact N_cov(U,Phi) and log G_eff(U,Phi) for unbiased canonical reweighting.
+struct CoverageCalc {
+    int L = 0, V = 0, Lh = 0;
+    std::vector<double> cos_mat, sin_mat; // L x L
+    std::vector<std::vector<double>> w_hat_re, w_hat_im; // per local ensemble: size L*L*Lh, scaled by 1/(V*v_w)
+    std::vector<bool> is_full;
+    // Scratch buffers
+    std::vector<double> a_re, a_im, b_re, b_im, r_re, r_im, g_re, g_im;
+    std::vector<double> obs_buf;
+
+    void init(int L_, const std::vector<SubEnsemble>& ens) {
+        L = L_; V = L * L * L; Lh = L / 2 + 1;
+        cos_mat.resize(L * L); sin_mat.resize(L * L);
+        for (int k = 0; k < L; ++k) {
+            for (int x = 0; x < L; ++x) {
+                double ang = 2.0 * PI * k * x / L;
+                cos_mat[k * L + x] = std::cos(ang);
+                sin_mat[k * L + x] = std::sin(ang);
+            }
+        }
+        int sz = L * L * Lh;
+        a_re.assign(sz, 0.0); a_im.assign(sz, 0.0);
+        b_re.assign(sz, 0.0); b_im.assign(sz, 0.0);
+        r_re.assign(sz, 0.0); r_im.assign(sz, 0.0);
+        g_re.assign(sz, 0.0); g_im.assign(sz, 0.0);
+        obs_buf.assign(V, 0.0);
+
+        int M = (int)ens.size();
+        w_hat_re.assign(M, {});
+        w_hat_im.assign(M, {});
+        is_full.assign(M, false);
+        for (int j = 0; j < M; ++j) {
+            is_full[j] = ens[j].full_volume;
+            if (!is_full[j]) {
+                fwd_r2c(ens[j].win, w_hat_re[j], w_hat_im[j]);
+                double inv = 1.0 / ((double)V * ens[j].v_w);
+                for (int idx = 0; idx < sz; ++idx) {
+                    w_hat_re[j][idx] *= inv;
+                    w_hat_im[j][idx] *= -inv; // conjugate for cross-correlation sum_d w(d) rho(x0 + d)
+                }
+            }
+        }
+    }
+
+    void fwd_r2c(const std::vector<double>& in, std::vector<double>& out_re, std::vector<double>& out_im) {
+        int sz = L * L * Lh;
+        out_re.assign(sz, 0.0); out_im.assign(sz, 0.0);
+        // Pass 1: x -> kx (0..Lh-1)
+        for (int z = 0; z < L; ++z) {
+            for (int y = 0; y < L; ++y) {
+                const double* src = &in[(z * L + y) * L];
+                double* dre = &a_re[(z * L + y) * Lh];
+                double* dim = &a_im[(z * L + y) * Lh];
+                for (int kx = 0; kx < Lh; ++kx) {
+                    const double* cm = &cos_mat[kx * L];
+                    const double* sm = &sin_mat[kx * L];
+                    double sr = 0.0, si = 0.0;
+                    for (int x = 0; x < L; ++x) {
+                        sr += src[x] * cm[x];
+                        si -= src[x] * sm[x];
+                    }
+                    dre[kx] = sr; dim[kx] = si;
+                }
+            }
+        }
+        // Pass 2: y -> ky (0..L-1)
+        for (int z = 0; z < L; ++z) {
+            for (int ky = 0; ky < L; ++ky) {
+                const double* cm = &cos_mat[ky * L];
+                const double* sm = &sin_mat[ky * L];
+                double* dre = &b_re[(z * L + ky) * Lh];
+                double* dim = &b_im[(z * L + ky) * Lh];
+                std::fill(dre, dre + Lh, 0.0);
+                std::fill(dim, dim + Lh, 0.0);
+                for (int y = 0; y < L; ++y) {
+                    double c = cm[y], s = sm[y];
+                    const double* sre = &a_re[(z * L + y) * Lh];
+                    const double* sim = &a_im[(z * L + y) * Lh];
+                    for (int kx = 0; kx < Lh; ++kx) {
+                        dre[kx] += sre[kx] * c + sim[kx] * s;
+                        dim[kx] += sim[kx] * c - sre[kx] * s;
+                    }
+                }
+            }
+        }
+        // Pass 3: z -> kz (0..L-1)
+        for (int kz = 0; kz < L; ++kz) {
+            const double* cm = &cos_mat[kz * L];
+            const double* sm = &sin_mat[kz * L];
+            for (int ky = 0; ky < L; ++ky) {
+                double* dre = &out_re[(kz * L + ky) * Lh];
+                double* dim = &out_im[(kz * L + ky) * Lh];
+                std::fill(dre, dre + Lh, 0.0);
+                std::fill(dim, dim + Lh, 0.0);
+                for (int z = 0; z < L; ++z) {
+                    double c = cm[z], s = sm[z];
+                    const double* sre = &b_re[(z * L + ky) * Lh];
+                    const double* sim = &b_im[(z * L + ky) * Lh];
+                    for (int kx = 0; kx < Lh; ++kx) {
+                        dre[kx] += sre[kx] * c + sim[kx] * s;
+                        dim[kx] += sim[kx] * c - sre[kx] * s;
+                    }
+                }
+            }
+        }
+    }
+
+    void inv_c2r(const std::vector<double>& in_re, const std::vector<double>& in_im, std::vector<double>& out) {
+        // Pass 1: kz -> z (+i)
+        for (int z = 0; z < L; ++z) {
+            const double* cm = &cos_mat[z * L];
+            const double* sm = &sin_mat[z * L];
+            for (int ky = 0; ky < L; ++ky) {
+                double* dre = &b_re[(z * L + ky) * Lh];
+                double* dim = &b_im[(z * L + ky) * Lh];
+                std::fill(dre, dre + Lh, 0.0);
+                std::fill(dim, dim + Lh, 0.0);
+                for (int kz = 0; kz < L; ++kz) {
+                    double c = cm[kz], s = sm[kz];
+                    const double* sre = &in_re[(kz * L + ky) * Lh];
+                    const double* sim = &in_im[(kz * L + ky) * Lh];
+                    for (int kx = 0; kx < Lh; ++kx) {
+                        dre[kx] += sre[kx] * c - sim[kx] * s;
+                        dim[kx] += sim[kx] * c + sre[kx] * s;
+                    }
+                }
+            }
+        }
+        // Pass 2: ky -> y (+i)
+        for (int z = 0; z < L; ++z) {
+            for (int y = 0; y < L; ++y) {
+                const double* cm = &cos_mat[y * L];
+                const double* sm = &sin_mat[y * L];
+                double* dre = &a_re[(z * L + y) * Lh];
+                double* dim = &a_im[(z * L + y) * Lh];
+                std::fill(dre, dre + Lh, 0.0);
+                std::fill(dim, dim + Lh, 0.0);
+                for (int ky = 0; ky < L; ++ky) {
+                    double c = cm[ky], s = sm[ky];
+                    const double* sre = &b_re[(z * L + ky) * Lh];
+                    const double* sim = &b_im[(z * L + ky) * Lh];
+                    for (int kx = 0; kx < Lh; ++kx) {
+                        dre[kx] += sre[kx] * c - sim[kx] * s;
+                        dim[kx] += sim[kx] * c + sre[kx] * s;
+                    }
+                }
+            }
+        }
+        // Pass 3: kx -> x (Hermitian symmetry)
+        int kx_hi = (L % 2 == 0) ? (L / 2 - 1) : (L / 2);
+        bool even_L = (L % 2 == 0);
+        for (int z = 0; z < L; ++z) {
+            for (int y = 0; y < L; ++y) {
+                const double* sre = &a_re[(z * L + y) * Lh];
+                const double* sim = &a_im[(z * L + y) * Lh];
+                double* dst = &out[(z * L + y) * L];
+                double dc = sre[0];
+                double nyq = even_L ? sre[L / 2] : 0.0;
+                for (int x = 0; x < L; ++x) {
+                    const double* cm = &cos_mat[x * L];
+                    const double* sm = &sin_mat[x * L];
+                    double acc = 0.0;
+                    for (int kx = 1; kx <= kx_hi; ++kx) {
+                        acc += sre[kx] * cm[kx] - sim[kx] * sm[kx];
+                    }
+                    double v = dc + 2.0 * acc;
+                    if (even_L) v += (x & 1) ? -nyq : nyq;
+                    dst[x] = v;
+                }
+            }
+        }
+    }
+
+    // Compute exact N_cov(U,Phi) and log G_eff(U,Phi) for ensemble list `ens`.
+    void compute(const Lattice& lat, const std::vector<SubEnsemble>& ens, int& ncov_out, double& log_geff_out) {
+        double rbar = lat.sum_R2 / lat.V;
+        int M = (int)ens.size();
+        bool need_fft = false;
+        for (int j = 0; j < M; ++j) {
+            if (!ens[j].full_volume && rbar >= ens[j].rbar_lo && rbar <= ens[j].rbar_hi) {
+                need_fft = true; break;
+            }
+        }
+        int sz = L * L * Lh;
+        if (need_fft) fwd_r2c(lat.rho, r_re, r_im);
+
+        std::vector<uint8_t> covered(V, 0);
+        // Track per-site (or global) log-sum-exp of -W_j(O_j(s)) - eta_j
+        // Store two passes cleanly via per-ensemble obs arrays for active local ensembles
+        std::vector<std::vector<double>> obs_local(M);
+        double max_lw = -std::numeric_limits<double>::infinity();
+        for (int j = 0; j < M; ++j) {
+            const auto& E = ens[j];
+            if (rbar < E.rbar_lo || rbar > E.rbar_hi) continue;
+            if (E.full_volume) {
+                double oj = (lat.mode == ObsMode::LOWK) ? lat.cur_lowk() : (lat.sum_rho / lat.V);
+                if (E.in_bounds(oj, rbar)) {
+                    double lw = -E.weight(oj);
+                    if (lw > max_lw) max_lw = lw;
+                    std::fill(covered.begin(), covered.end(), (uint8_t)1);
+                }
+            } else {
+                const auto& wre = w_hat_re[j];
+                const auto& wim = w_hat_im[j];
+                for (int idx = 0; idx < sz; ++idx) {
+                    g_re[idx] = r_re[idx] * wre[idx] - r_im[idx] * wim[idx];
+                    g_im[idx] = r_re[idx] * wim[idx] + r_im[idx] * wre[idx];
+                }
+                obs_local[j].resize(V);
+                inv_c2r(g_re, g_im, obs_local[j]);
+                const auto& ob = obs_local[j];
+                for (int s = 0; s < V; ++s) {
+                    if (ob[s] >= E.o_lo && ob[s] <= E.o_hi) {
+                        covered[s] = 1;
+                        double lw = -E.weight(ob[s]);
+                        if (lw > max_lw) max_lw = lw;
+                    }
+                }
+            }
+        }
+        int nc = 0;
+        for (int s = 0; s < V; ++s) nc += covered[s];
+        ncov_out = nc;
+        if (nc == 0 || !std::isfinite(max_lw)) {
+            log_geff_out = -std::numeric_limits<double>::infinity();
+            return;
+        }
+        double sum_exp = 0.0;
+        for (int j = 0; j < M; ++j) {
+            const auto& E = ens[j];
+            if (rbar < E.rbar_lo || rbar > E.rbar_hi) continue;
+            if (E.full_volume) {
+                double oj = (lat.mode == ObsMode::LOWK) ? lat.cur_lowk() : (lat.sum_rho / lat.V);
+                if (E.in_bounds(oj, rbar)) {
+                    sum_exp += (double)V * std::exp(-E.weight(oj) - max_lw);
+                }
+            } else {
+                const auto& ob = obs_local[j];
+                for (int s = 0; s < V; ++s) {
+                    if (ob[s] >= E.o_lo && ob[s] <= E.o_hi) {
+                        sum_exp += std::exp(-E.weight(ob[s]) - max_lw);
+                    }
+                }
+            }
+        }
+        log_geff_out = max_lw + std::log(sum_exp);
+    }
+};
+
 // Config line format:
 //   full_vol(0/1) r_in r_out o_lo o_hi rbar_lo rbar_hi w_file(or "none") eta n_bins w_lo w_hi
 // (last 3 optional, defaults 40 o_lo o_hi)
@@ -863,9 +1116,9 @@ static void save_eecfg(const Lattice& lat, const std::string& path) {
 int main(int argc, char** argv) {
     int L = 16;
     double beta_G = 8.0, beta_H = 0.3450806, beta_R = 0.0002724;
-    std::string mode_s = "raw", task = "ee_run", ee_cfg = "", out_path = "", out_cfg = "", snap_path = "";
+    std::string mode_s = "raw", task = "ee_run", ee_cfg = "", aux_eecfg = "", out_path = "", out_cfg = "", snap_path = "";
     int n_therm = 400, n_sweeps = 10000, n_meas = 1, n_or = 1, n_higgs = 1, n_shifts = 4, n_swaps = 2;
-    int threads = 1, n_wl_stages = 0, n_ref_iters = 4, ref_sweeps = 4000, passive_every = 0, init_ens = 0, pg_therm = 0;
+    int threads = 1, n_wl_stages = 0, n_ref_iters = 4, ref_sweeps = 4000, passive_every = 0, cov_every = 0, init_ens = 0, pg_therm = 0;
     double wl_f0 = 0.2, init_r = 1.72, seed_bub_r = -1.0, ref_damp = 0.7;
     double rt_lo = 3.2, rt_hi = 10.0; // thresholds on rbar (or M = V*(rbar-rho_S)) for quick RT stats
     double rho_S = 2.90, M_lo = 0.0, M_hi = 1e9;
@@ -884,6 +1137,8 @@ int main(int argc, char** argv) {
         else if (a == "--mode") mode_s = nx();
         else if (a == "--task") task = nx();
         else if (a == "--eecfg") ee_cfg = nx();
+        else if (a == "--auxeecfg") aux_eecfg = nx();
+        else if (a == "--covevery") cov_every = std::stoi(nx());
         else if (a == "--outcfg") out_cfg = nx();
         else if (a == "--out") out_path = nx();
         else if (a == "--snap") snap_path = nx();
@@ -928,6 +1183,71 @@ int main(int argc, char** argv) {
     ObsMode mode = parse_mode(mode_s);
     Lattice lat(L, beta_G, beta_H, beta_R, mode);
     load_eecfg(lat, ee_cfg, reset_w);
+
+    std::vector<SubEnsemble> cov_ens_aux;
+    const std::vector<SubEnsemble>* cov_ens_ptr = &lat.ens;
+    if (!aux_eecfg.empty()) {
+        Lattice tmp_lat(L, beta_G, beta_H, beta_R, mode);
+        load_eecfg(tmp_lat, aux_eecfg, false);
+        cov_ens_aux = std::move(tmp_lat.ens);
+        cov_ens_ptr = &cov_ens_aux;
+    }
+    CoverageCalc cov_calc;
+    if (cov_every > 0 || task == "cov_unit") cov_calc.init(L, *cov_ens_ptr);
+
+    if (task == "cov_unit") {
+        lat.init_hot(rngs[0], 1.2);
+        // Verify FFT window observables, N_cov, and log_Geff against brute-force direct evaluation
+        int ncov_fft = 0; double lgeff_fft = 0.0;
+        auto t0 = std::chrono::steady_clock::now();
+        cov_calc.compute(lat, *cov_ens_ptr, ncov_fft, lgeff_fft);
+        double dt_ms = 1000.0 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+
+        double rbar = lat.sum_R2 / lat.V;
+        int ncov_dir = 0;
+        double max_lw = -std::numeric_limits<double>::infinity();
+        const auto& Elist = *cov_ens_ptr;
+        int M = (int)Elist.size();
+        std::vector<double> all_lw;
+        for (int oz = 0; oz < L; ++oz)
+            for (int oy = 0; oy < L; ++oy)
+                for (int ox = 0; ox < L; ++ox) {
+                    bool cov = false;
+                    for (int j = 0; j < M; ++j) {
+                        double oj = Elist[j].full_volume
+                            ? ((mode == ObsMode::LOWK) ? lat.cur_lowk() : lat.sum_rho / lat.V)
+                            : 0.0;
+                        if (!Elist[j].full_volume) {
+                            double acc = 0.0;
+                            for (size_t k = 0; k < Elist[j].nz_rel.size(); ++k) {
+                                int r = Elist[j].nz_rel[k];
+                                int dx = r % L, t = r / L, dy = t % L, dz = t / L;
+                                int x = ox + dx; if (x >= L) x -= L;
+                                int y = oy + dy; if (y >= L) y -= L;
+                                int z = oz + dz; if (z >= L) z -= L;
+                                acc += Elist[j].nz_w[k] * lat.rho[(z * L + y) * L + x];
+                            }
+                            oj = acc / Elist[j].v_w;
+                        }
+                        if (Elist[j].in_bounds(oj, rbar)) {
+                            cov = true;
+                            double lw = -Elist[j].weight(oj);
+                            if (lw > max_lw) max_lw = lw;
+                            all_lw.push_back(lw);
+                        }
+                    }
+                    if (cov) ++ncov_dir;
+                }
+        double sum_e = 0.0;
+        for (double lw : all_lw) sum_e += std::exp(lw - max_lw);
+        double lgeff_dir = (ncov_dir > 0) ? (max_lw + std::log(sum_e)) : -std::numeric_limits<double>::infinity();
+        std::cout << std::setprecision(15)
+                  << "COV_UNIT L=" << L << " ncov_fft=" << ncov_fft << " ncov_dir=" << ncov_dir
+                  << " lgeff_fft=" << lgeff_fft << " lgeff_dir=" << lgeff_dir
+                  << " err_lgeff=" << std::abs(lgeff_fft - lgeff_dir)
+                  << " fft_ms=" << std::setprecision(3) << dt_ms << "\n";
+        return (ncov_fft == ncov_dir && std::abs(lgeff_fft - lgeff_dir) < 1e-10) ? 0 : 1;
+    }
 
     auto do_sweep = [&]() {
         lat.sweep_gauge(rngs, false);
@@ -1177,6 +1497,7 @@ int main(int argc, char** argv) {
             ofs.open(out_path);
             ofs << "sweep,ens,x0,y0,z0,rbar,rho_bar,obs,W_tot,mult";
             if (passive_every > 0) ofs << ",lowk,maxloc";
+            if (cov_every > 0) ofs << ",ncov,log_geff";
             ofs << "\n" << std::setprecision(10);
         }
 
@@ -1223,6 +1544,15 @@ int main(int argc, char** argv) {
                     if (passive_every > 0) {
                         if (sw % passive_every == 0) {
                             ofs << "," << lat.passive_lowk() << "," << lat.max_local_rho(3);
+                        } else {
+                            ofs << ",,";
+                        }
+                    }
+                    if (cov_every > 0) {
+                        if (sw % cov_every == 0) {
+                            int ncov_v = 0; double lgeff_v = 0.0;
+                            cov_calc.compute(lat, *cov_ens_ptr, ncov_v, lgeff_v);
+                            ofs << "," << ncov_v << "," << lgeff_v;
                         } else {
                             ofs << ",,";
                         }
