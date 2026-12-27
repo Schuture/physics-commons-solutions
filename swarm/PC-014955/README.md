@@ -1,0 +1,7 @@
+# PC-14955: T=0 eGPE map of single droplets and droplet arrays in trapped microwave-shielded NaCs versus ellipticity and y-trap frequency
+
+In a T = 0 extended Gross-Pitaevskii model with zero-range Re[Q5] LHY term (N = 1200 23Na133Cs, a_d0 = 0, trap (15, ω_y, 53) Hz, ξ ≤ 4.30°), comparison of competing numerical branches puts the crossover from droplet arrays to a single disc droplet at ξ = 3.55°, 3.78°, 3.94°, 4.08° and about 4.30° for ω_y/2π = 15, 21, 27, 35 and 45 Hz, and finds no single-droplet ground state up to 4.30° for ω_y/2π ≥ 60 Hz (sampled values up to 160 Hz). Supersolid arrays occupy limited ξ windows (about 3.40-3.60° at 27 Hz, 3.75-4.00° at 100 Hz), and forward/backward sweeps in 0.05° steps show no resolved hysteresis at the gas-to-array onset at 27 and 45 Hz but hysteresis at 80 and 100 Hz.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-14955
+
+Limits: The boundaries depend strongly on the model: applying the shielding-core cutoff consistently to the dipolar and LHY terms (r_c = 3200 a0) moves the 27 Hz single-droplet boundary below 3.50° and gives a single droplet even at 100 Hz and 4.00°, where the perturbative theory is itself unreliable. Arrays at ω_y ≥ 60 Hz are not supersolid over the whole ξ range, since superfluid fractions fall to small values outside the stated windows. In real-time ramps, the 80 ms tight-trap ramp ends with 7 droplets while the listed ground state has 6, so preparation of the exact equilibrium state is not established.
