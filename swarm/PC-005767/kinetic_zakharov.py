@@ -594,6 +594,380 @@ def run_unit_tests():
     return results
 
 
+def run_kz_2d_vector_packet(
+    kind="vector",
+    W0=6.0e-6,
+    k0x=4.0e-3,
+    dkx=4.0e-4,
+    dky=4.0e-4,
+    noise_frac=1.0e-4,
+    Nx=64,
+    Ny=64,
+    Lx=15707.963267948966,
+    Ly=15707.963267948966,
+    dt=200.0,
+    t_end=3.0e6,
+    tau_T=1.0,
+    mu=MU_PROTON,
+    seed=7,
+    n_snaps=30,
+):
+    """Undriven 2D vector longitudinal (E = -grad psi) or scalar kinetic-Zakharov test
+    for a subsonic wave packet centered at carrier (k0x, 0) with spectral widths (dkx, dky).
+
+    Tests directly whether subsonic MI depends on carrier |k0| or spectral width Delta_k
+    when v_g = 3*k0x*lambda_D*u_e < sqrt(2)*v_ti and W0 << 3*(k0x*lambda_D)^2.
+    """
+    t0 = time.time()
+    kx = 2.0 * np.pi * np.fft.fftfreq(Nx, d=Lx / Nx)[:, None]
+    ky = 2.0 * np.pi * np.fft.fftfreq(Ny, d=Ly / Ny)[None, :]
+    k2 = kx * kx + ky * ky
+    kabs = np.sqrt(k2)
+    kmax_da = (2.0 / 3.0) * min(np.max(np.abs(kx)), np.max(np.abs(ky)))
+    mask_da = kabs <= kmax_da
+    k_safe = np.where(kabs > 0.0, kabs, 1.0)
+    khat_x = np.where(kabs > 0.0, kx / k_safe, 1.0)
+    khat_y = np.where(kabs > 0.0, ky / k_safe, 0.0)
+    lin_half = np.where(mask_da, np.exp(-1.5j * k2 * (0.5 * dt)), 0.0)
+
+    rng = np.random.default_rng(seed)
+    ix0 = int(np.argmin(np.abs(kx[:, 0] - k0x)))
+    k0x_exact = float(kx[ix0, 0])
+    wx = np.exp(-0.5 * ((kx - k0x_exact) / dkx) ** 2) if dkx > 0.0 else (np.abs(kx - k0x_exact) < 1e-9).astype(float)
+    wy = np.exp(-0.5 * (ky / dky) ** 2) if dky > 0.0 else (np.abs(ky) < 1e-9).astype(float)
+    env = np.sqrt(wx * wy) * mask_da
+    amp = env * np.exp(1j * rng.uniform(0.0, 2.0 * np.pi, (Nx, Ny)))
+    amp *= np.sqrt(W0 / np.sum(np.abs(amp) ** 2))
+    noise = np.sqrt(noise_frac * W0 / np.sum(mask_da)) * np.exp(1j * rng.uniform(0.0, 2.0 * np.pi, (Nx, Ny))) * mask_da
+    amp_tot = amp + noise
+    amp_tot *= np.sqrt(W0 / np.sum(np.abs(amp_tot) ** 2))
+
+    if kind == "scalar":
+        E = sfft.ifft2(amp_tot * (Nx * Ny), workers=1)
+        Ex = Ey = None
+    else:
+        E = None
+        Ex = sfft.ifft2(khat_x * amp_tot * (Nx * Ny), workers=1)
+        Ey = sfft.ifft2(khat_y * amp_tot * (Nx * Ny), workers=1)
+
+    poles, residues = get_poles_tau1_K4()
+    M = len(poles)
+    vti = np.sqrt(tau_T / mu)
+    om_q = np.sqrt(2.0) * kabs * vti
+    N_m = np.zeros((M, Nx, Ny), dtype=np.complex128)
+    exp_lam = np.empty((M, Nx, Ny), dtype=np.complex128)
+    gain = np.empty((M, Nx, Ny), dtype=np.complex128)
+    for m in range(M):
+        lam = 1j * poles[m] * om_q
+        el = np.exp(-lam * dt)
+        exp_lam[m] = el
+        g = (residues[m] / poles[m]) * (1.0 - el)
+        g[0, 0] = 0.0
+        g[~mask_da] = 0.0
+        gain[m] = g
+    N_real = np.zeros((Nx, Ny), dtype=np.float64)
+    n_steps = int(np.round(t_end / dt))
+    snap_int = max(1, n_steps // n_snaps)
+
+    def nl_vec(ex, ey, nr, h):
+        fx = sfft.fft2(nr * ex, workers=1)
+        fy = sfft.fft2(nr * ey, workers=1)
+        proj = (khat_x * fx + khat_y * fy) * mask_da
+        px = sfft.ifft2(khat_x * proj, workers=1)
+        py = sfft.ifft2(khat_y * proj, workers=1)
+        ex_m = ex - 0.25j * h * px
+        ey_m = ey - 0.25j * h * py
+        fx = sfft.fft2(nr * ex_m, workers=1)
+        fy = sfft.fft2(nr * ey_m, workers=1)
+        proj = (khat_x * fx + khat_y * fy) * mask_da
+        px = sfft.ifft2(khat_x * proj, workers=1)
+        py = sfft.ifft2(khat_y * proj, workers=1)
+        return ex - 0.5j * h * px, ey - 0.5j * h * py
+
+    def measure(step):
+        if kind == "scalar":
+            E2 = np.abs(E) ** 2
+            Sk = np.abs(sfft.fft2(E, workers=1) / (Nx * Ny)) ** 2
+        else:
+            E2 = np.abs(Ex) ** 2 + np.abs(Ey) ** 2
+            Sk = (np.abs(sfft.fft2(Ex, workers=1)) ** 2 + np.abs(sfft.fft2(Ey, workers=1)) ** 2) / ((Nx * Ny) ** 2)
+        W_cur = float(np.sum(Sk))
+        r_sb = np.sqrt((kx - k0x_exact) ** 2 + ky ** 2)
+        W_sb = float(np.sum(Sk[r_sb > max(2.5 * max(dkx, dky), 0.0006)]))
+        W_hi = float(np.sum(Sk[kabs > 2.0 * k0x_exact]))
+        k_rms = float(np.sqrt(np.sum(k2 * Sk) / W_cur))
+        return dict(
+            t=float(step * dt), W=W_cur, peak_ratio=float(np.max(E2) / W0),
+            max_E2=float(np.max(E2)), N_min=float(np.min(N_real)),
+            f_sb=W_sb / W_cur, f_hi=W_hi / W_cur, k_rms=k_rms,
+        )
+
+    hist = [measure(0)]
+    for step in range(1, n_steps + 1):
+        if kind == "scalar":
+            E = sfft.ifft2(sfft.fft2(E, workers=1) * lin_half, workers=1)
+            E *= np.exp(-0.25j * dt * N_real)
+            Sq = sfft.fft2(np.abs(E) ** 2, workers=1)
+            Sq[~mask_da] = 0.0
+            Nq = np.zeros((Nx, Ny), dtype=np.complex128)
+            for m in range(M):
+                N_m[m] = exp_lam[m] * N_m[m] + gain[m] * Sq
+                Nq += N_m[m]
+            N_real = sfft.ifft2(Nq, workers=1).real
+            E *= np.exp(-0.25j * dt * N_real)
+            E = sfft.ifft2(sfft.fft2(E, workers=1) * lin_half, workers=1)
+        else:
+            Ex = sfft.ifft2(sfft.fft2(Ex, workers=1) * lin_half, workers=1)
+            Ey = sfft.ifft2(sfft.fft2(Ey, workers=1) * lin_half, workers=1)
+            Ex, Ey = nl_vec(Ex, Ey, N_real, 0.5 * dt)
+            Sq = sfft.fft2(np.abs(Ex) ** 2 + np.abs(Ey) ** 2, workers=1)
+            Sq[~mask_da] = 0.0
+            Nq = np.zeros((Nx, Ny), dtype=np.complex128)
+            for m in range(M):
+                N_m[m] = exp_lam[m] * N_m[m] + gain[m] * Sq
+                Nq += N_m[m]
+            N_real = sfft.ifft2(Nq, workers=1).real
+            Ex, Ey = nl_vec(Ex, Ey, N_real, 0.5 * dt)
+            Ex = sfft.ifft2(sfft.fft2(Ex, workers=1) * lin_half, workers=1)
+            Ey = sfft.ifft2(sfft.fft2(Ey, workers=1) * lin_half, workers=1)
+        if step % snap_int == 0 or step == n_steps:
+            hist.append(measure(step))
+
+    return dict(
+        params=dict(kind=kind, W0=W0, k0x=k0x_exact, dkx=dkx, dky=dky, noise_frac=noise_frac,
+                    Nx=Nx, Ny=Ny, Lx=Lx, Ly=Ly, dt=dt, t_end=t_end,
+                    vg_over_sqrt2_vti=float(3.0 * k0x_exact / (np.sqrt(2.0) * vti)),
+                    W0_over_3k02=float(W0 / (3.0 * k0x_exact * k0x_exact))),
+        t0=hist[0], tf=hist[-1],
+        peak_ratio_max=float(max(h["peak_ratio"] for h in hist)),
+        max_E2_peak=float(max(h["max_E2"] for h in hist)),
+        min_N_peak=float(min(h["N_min"] for h in hist)),
+        W_drift_rel=float(abs(hist[-1]["W"] - hist[0]["W"]) / hist[0]["W"]),
+        ts=[h["t"] for h in hist],
+        peak_ratio_ts=[h["peak_ratio"] for h in hist],
+        f_hi_ts=[h["f_hi"] for h in hist],
+        k_rms_ts=[h["k_rms"] for h in hist],
+        elapsed_s=round(time.time() - t0, 2),
+    )
+
+
+def run_kz_2d_vector_driven(
+    Nx=128,
+    Ny=128,
+    Lx=1005.3,
+    Ly=1005.3,
+    dt=2.0,
+    t_end=5.0e4,
+    kind="vector",
+    ion_mode="kinetic",  # "kinetic" (NLD+MI) or "static" (pure subsonic MI, zero NLD)
+    mu=MU_PROTON,
+    tau_T=1.0,
+    gamma0=1.5e-4,
+    k_res=0.05,
+    dk_par=0.015,
+    W0_init=5.0e-5,
+    seed=42,
+    snap_every=500,
+):
+    """Driven 2D vector longitudinal (E = -grad psi) kinetic-Zakharov PDE solver.
+
+    Retains exact longitudinal projection P_L(N*E) and 8-pole thermal-ion response R(zeta_i),
+    enabling direct first-principles verification of simultaneous 2D vector NLD parallel
+    condensation (|k_x| < 0.5*k_res, |k| < 0.85*k_res) and vector MI collapse/cascade.
+    """
+    t0 = time.time()
+    kx = 2.0 * np.pi * np.fft.fftfreq(Nx, d=Lx / Nx)[:, None]
+    ky = 2.0 * np.pi * np.fft.fftfreq(Ny, d=Ly / Ny)[None, :]
+    k2 = kx * kx + ky * ky
+    kabs = np.sqrt(k2)
+    kmax_da = (2.0 / 3.0) * min(np.max(np.abs(kx)), np.max(np.abs(ky)))
+    mask_da = kabs <= kmax_da
+    k_safe = np.where(kabs > 0.0, kabs, 1.0)
+    khat_x = np.where(kabs > 0.0, kx / k_safe, 1.0)
+    khat_y = np.where(kabs > 0.0, ky / k_safe, 0.0)
+
+    wi = np.where(
+        (kx >= k_res - dk_par) & (kx <= k_res + dk_par),
+        gamma0 / (1.0 + (np.abs(ky) / k_res) ** 1.7),
+        0.0,
+    )
+    wll = np.zeros_like(kabs)
+    mk = kabs > 1.0 / 35.0
+    invk = np.zeros_like(kabs)
+    invk[mk] = 1.0 / kabs[mk]
+    wll[mk] = -np.sqrt(np.pi / 8.0) * (invk[mk] ** 3) * np.exp(-0.5 * invk[mk] ** 2)
+    Gamma = wi + wll
+
+    lin_half = np.where(mask_da, np.exp((Gamma - 1.5j * k2) * (0.5 * dt)), 0.0)
+    exp_gh = np.where(mask_da, np.exp(2.0 * Gamma * (0.5 * dt)), 1.0)
+    nz = np.abs(Gamma) > 0
+    w_wi = np.where(nz, wi / np.where(nz, Gamma, 1.0), 0.0)
+    w_ll = np.where(nz, wll / np.where(nz, Gamma, 1.0), 0.0)
+
+    rng = np.random.default_rng(seed)
+    amp0 = np.sqrt(W0_init / np.sum(mask_da)) * np.exp(1j * rng.uniform(0.0, 2.0 * np.pi, (Nx, Ny))) * mask_da
+    if kind == "scalar":
+        E = sfft.ifft2(amp0 * (Nx * Ny), workers=1)
+        E *= np.sqrt(W0_init / np.mean(np.abs(E) ** 2))
+        Ex = Ey = None
+    else:
+        Ex = sfft.ifft2(khat_x * amp0 * (Nx * Ny), workers=1)
+        Ey = sfft.ifft2(khat_y * amp0 * (Nx * Ny), workers=1)
+        sc = np.sqrt(W0_init / np.mean(np.abs(Ex) ** 2 + np.abs(Ey) ** 2))
+        Ex *= sc
+        Ey *= sc
+        E = None
+
+    poles, residues = get_poles_tau1_K4()
+    M = len(poles)
+    vti = np.sqrt(tau_T / mu)
+    om_q = np.sqrt(2.0) * kabs * vti
+    N_m = np.zeros((M, Nx, Ny), dtype=np.complex128)
+    exp_lam = np.empty((M, Nx, Ny), dtype=np.complex128)
+    gain = np.empty((M, Nx, Ny), dtype=np.complex128)
+    for m in range(M):
+        lam = 1j * poles[m] * om_q
+        el = np.exp(-lam * dt)
+        exp_lam[m] = el
+        g = (residues[m] / poles[m]) * (1.0 - el)
+        g[0, 0] = 0.0
+        g[~mask_da] = 0.0
+        gain[m] = g
+    N_real = np.zeros((Nx, Ny), dtype=np.float64)
+
+    m_cond = kabs < 0.85 * k_res
+    m_kxlo = np.broadcast_to(np.abs(kx) < 0.50 * k_res, (Nx, Ny))
+    m_res = np.broadcast_to((kx >= k_res - dk_par) & (kx <= k_res + dk_par), (Nx, Ny))
+    m_high = kabs >= 1.5 * k_res
+
+    def nl_vec(ex, ey, nr, h):
+        fx = sfft.fft2(nr * ex, workers=1)
+        fy = sfft.fft2(nr * ey, workers=1)
+        proj = (khat_x * fx + khat_y * fy) * mask_da
+        px = sfft.ifft2(khat_x * proj, workers=1)
+        py = sfft.ifft2(khat_y * proj, workers=1)
+        ex_m = ex - 0.25j * h * px
+        ey_m = ey - 0.25j * h * py
+        fx = sfft.fft2(nr * ex_m, workers=1)
+        fy = sfft.fft2(nr * ey_m, workers=1)
+        proj = (khat_x * fx + khat_y * fy) * mask_da
+        px = sfft.ifft2(khat_x * proj, workers=1)
+        py = sfft.ifft2(khat_y * proj, workers=1)
+        return ex - 0.5j * h * px, ey - 0.5j * h * py
+
+    n_steps = int(np.round(t_end / dt))
+    dN_in = dN_ll = 0.0
+    ts, Wt, Wc, Wkx, Wr, Wh, Emax2, Nmin = [], [], [], [], [], [], [], []
+    kbins = np.geomspace(2.0 * np.pi / max(Lx, Ly), kmax_da, 36)
+    spec_avg = np.zeros(len(kbins) - 1)
+    n_avg = 0
+    norm2 = (Nx * Ny) ** 2
+
+    for step in range(0, n_steps + 1):
+        if step > 0:
+            if kind == "scalar":
+                Ek = sfft.fft2(E, workers=1)
+                dSk = (np.abs(Ek) ** 2 / norm2) * (exp_gh - 1.0)
+                dSk[~mask_da] = 0.0
+                dN_in += float(np.sum(dSk * w_wi))
+                dN_ll += float(-np.sum(dSk * w_ll))
+                E = sfft.ifft2(Ek * lin_half, workers=1)
+                E *= np.exp(-0.25j * dt * N_real)
+                Sq = sfft.fft2(np.abs(E) ** 2, workers=1)
+                Sq[~mask_da] = 0.0
+                Nq = np.zeros((Nx, Ny), dtype=np.complex128)
+                for m in range(M):
+                    N_m[m] = exp_lam[m] * N_m[m] + gain[m] * Sq
+                    Nq += N_m[m]
+                N_real = sfft.ifft2(Nq, workers=1).real
+                E *= np.exp(-0.25j * dt * N_real)
+                Ek = sfft.fft2(E, workers=1)
+                dSk = (np.abs(Ek) ** 2 / norm2) * (exp_gh - 1.0)
+                dSk[~mask_da] = 0.0
+                dN_in += float(np.sum(dSk * w_wi))
+                dN_ll += float(-np.sum(dSk * w_ll))
+                E = sfft.ifft2(Ek * lin_half, workers=1)
+            else:
+                Ekx = sfft.fft2(Ex, workers=1)
+                Eky = sfft.fft2(Ey, workers=1)
+                dSk = ((np.abs(Ekx) ** 2 + np.abs(Eky) ** 2) / norm2) * (exp_gh - 1.0)
+                dSk[~mask_da] = 0.0
+                dN_in += float(np.sum(dSk * w_wi))
+                dN_ll += float(-np.sum(dSk * w_ll))
+                Ex = sfft.ifft2(Ekx * lin_half, workers=1)
+                Ey = sfft.ifft2(Eky * lin_half, workers=1)
+                Ex, Ey = nl_vec(Ex, Ey, N_real, 0.5 * dt)
+                Sq = sfft.fft2(np.abs(Ex) ** 2 + np.abs(Ey) ** 2, workers=1)
+                Sq[~mask_da] = 0.0
+                if ion_mode == "kinetic":
+                    Nq = np.zeros((Nx, Ny), dtype=np.complex128)
+                    for m in range(M):
+                        N_m[m] = exp_lam[m] * N_m[m] + gain[m] * Sq
+                        Nq += N_m[m]
+                    N_real = sfft.ifft2(Nq, workers=1).real
+                else:
+                    Nq = -Sq / (1.0 + tau_T)
+                    Nq[0, 0] = 0.0
+                    N_real = sfft.ifft2(Nq, workers=1).real
+                Ex, Ey = nl_vec(Ex, Ey, N_real, 0.5 * dt)
+                Ekx = sfft.fft2(Ex, workers=1)
+                Eky = sfft.fft2(Ey, workers=1)
+                dSk = ((np.abs(Ekx) ** 2 + np.abs(Eky) ** 2) / norm2) * (exp_gh - 1.0)
+                dSk[~mask_da] = 0.0
+                dN_in += float(np.sum(dSk * w_wi))
+                dN_ll += float(-np.sum(dSk * w_ll))
+                Ex = sfft.ifft2(Ekx * lin_half, workers=1)
+                Ey = sfft.ifft2(Eky * lin_half, workers=1)
+
+        if step % snap_every == 0 or step == n_steps:
+            if kind == "scalar":
+                Sk = (np.abs(sfft.fft2(E, workers=1)) ** 2) / norm2
+                E2 = np.abs(E) ** 2
+            else:
+                Sk = (np.abs(sfft.fft2(Ex, workers=1)) ** 2 + np.abs(sfft.fft2(Ey, workers=1)) ** 2) / norm2
+                E2 = np.abs(Ex) ** 2 + np.abs(Ey) ** 2
+            ts.append(float(step * dt))
+            Wt.append(float(np.sum(Sk)))
+            Wc.append(float(np.sum(Sk[m_cond])))
+            Wkx.append(float(np.sum(Sk[m_kxlo])))
+            Wr.append(float(np.sum(Sk[m_res])))
+            Wh.append(float(np.sum(Sk[m_high])))
+            Emax2.append(float(np.max(E2)))
+            Nmin.append(float(np.min(N_real)))
+            if step * dt >= 0.4 * t_end:
+                h, _ = np.histogram(kabs.ravel(), bins=kbins, weights=Sk.ravel())
+                spec_avg += h
+                n_avg += 1
+
+    ts_a = np.array(ts)
+    Wt_a = np.array(Wt)
+    Wc_a = np.array(Wc)
+    Wkx_a = np.array(Wkx)
+    Wr_a = np.array(Wr)
+    Wh_a = np.array(Wh)
+    late = ts_a >= 0.4 * t_end
+    bal = (dN_in - dN_ll - (Wt_a[-1] - Wt_a[0])) / max(dN_in, Wt_a[0], 1e-30)
+    return dict(
+        params=dict(Nx=Nx, Ny=Ny, Lx=Lx, Ly=Ly, dt=dt, t_end=t_end, kind=kind, ion_mode=ion_mode,
+                    mu=mu, tau_T=tau_T, gamma0=gamma0, k_res=k_res, dk_par=dk_par, W0_init=W0_init,
+                    vg_over_sqrt2_vti=float(3.0 * k_res / (np.sqrt(2.0) * vti))),
+        W_sat=float(np.mean(Wt_a[late])), W_end=float(Wt_a[-1]),
+        W_cond_sat=float(np.mean(Wc_a[late])), W_kxlo_sat=float(np.mean(Wkx_a[late])),
+        W_res_sat=float(np.mean(Wr_a[late])), W_high_sat=float(np.mean(Wh_a[late])),
+        f_cond_end=float(Wc_a[-1] / Wt_a[-1]), f_kxlo_end=float(Wkx_a[-1] / Wt_a[-1]),
+        f_high_end=float(Wh_a[-1] / Wt_a[-1]),
+        max_E2_peak=float(np.max(Emax2)), min_N_peak=float(np.min(Nmin)),
+        E_inj_cum=float(dN_in), E_ll_cum=float(dN_ll),
+        ll_fraction=float(dN_ll / max(dN_in, 1e-30)),
+        plasmon_balance_rel_err=float(bal),
+        ts=ts, W_tot_ts=Wt, W_cond_ts=Wc, W_kxlo_ts=Wkx, W_high_ts=Wh,
+        Emax2_ts=Emax2, Nmin_ts=Nmin,
+        k_centers=np.sqrt(kbins[:-1] * kbins[1:]).tolist(),
+        spec_avg=(spec_avg / max(n_avg, 1)).tolist(),
+        elapsed_s=round(time.time() - t0, 2),
+    )
+
+
 if __name__ == "__main__":
     t0 = time.time()
     res = run_unit_tests()

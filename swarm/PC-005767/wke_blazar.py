@@ -362,7 +362,11 @@ def run_wke(
     mi_C_rate=1.0,
     mi_k_target_lamD=0.15,
     mi_target_width=0.25,
-    mi_local_mode="condensate",  # "condensate" or "total_lowk"
+    mi_local_mode="condensate",  # "condensate", "total_lowk", or "shell"
+    mi_k_mode="k_perp",          # "k_perp", "k_full", "k_floor", "spectral_width", "baikov_v18", "baikov_v18_res"
+    mi_k_floor=0.0,              # effective k_par*c/omega_pe floor when mi_k_mode="k_floor"
+    mi_dk_par=1e-6,              # parallel width dk_par*c/omega_pe when mi_k_mode="spectral_width"
+    mi_sigma_ln=0.40,            # Gaussian shell log-width
     N=360,
     kmin=1e-8,
     kmax_override=None,
@@ -399,10 +403,34 @@ def run_wke(
     dk = k * dlnk
     k_lamD = k * p["ue_over_c"]
 
+    # Threshold wavenumber k_thr * lambda_D entering subsonic MI threshold W/(n_e T_e) > C_thr * (k_thr * lambda_D)^2
+    if mi_k_mode == "k_perp":
+        k_thr = k.copy()
+    elif mi_k_mode == "k_full":
+        k_thr = np.sqrt(1.0 + k * k)
+    elif mi_k_mode == "k_floor":
+        k_thr = np.sqrt(mi_k_floor * mi_k_floor + k * k)
+    elif mi_k_mode == "spectral_width":
+        k_thr = np.sqrt(mi_dk_par * mi_dk_par + (mi_sigma_ln * k) ** 2)
+    elif mi_k_mode in ("baikov_v18", "baikov_v18_res"):
+        k_thr = np.sqrt(1.0 + k * k)  # placeholder; explicit Baikov threshold used below
+    else:
+        raise ValueError(f"Unknown mi_k_mode {mi_k_mode}")
+    k_thr_lamD = k_thr * p["ue_over_c"]
+
+    # Vafin+18 (arXiv:1803.02990) Section V Eqs. (44)-(48) Baikov (1977) cold-beam frequency mismatch
+    nb20 = n_b / 1e-20
+    ne7 = n_e / 1e-7
+    g6 = gamma_b / 1e6
+    delta_baikov = 8.8e-8 * p["w_pe"] * (nb20 / (ne7 * g6)) ** (1.0 / 3.0)  # |Delta| [s^-1]
+    gamma_L_vec = np.abs(wll) + abs(wc) if False else None  # initialized after wll, wc below
+
     wi_base = np.where(k >= 1.0, p["w_i0"] / (1.0 + k**1.7), 0.0)
     x = C_LIGHT / (k * p["u_e"])
     wll = np.where(x < 35.0, -p["w_pe"] * np.sqrt(np.pi / 8.0) * x**3 * np.exp(-0.5 * np.minimum(x, 35.0) ** 2), 0.0)
     wc = p["w_c"]
+    gamma_L_vec = np.abs(wll) + abs(wc)
+    w_thr_baikov = 4.0 * (gamma_L_vec * gamma_L_vec + delta_baikov * delta_baikov) / (delta_baikov * p["w_pe"])
 
     if with_nld:
         K = build_nld_kernel(k, p, nld_model=nld_model, n_phi=n_phi)
@@ -417,7 +445,7 @@ def run_wke(
         tgt_raw = np.exp(-0.5 * ((np.log(k_lamD) - np.log(mi_k_target_lamD)) / mi_target_width) ** 2)
     tgt_prof = tgt_raw / np.sum(tgt_raw)
     lnk = np.log(k)
-    shell_mat = np.exp(-0.5 * ((lnk[:, None] - lnk[None, :]) / 0.40) ** 2)
+    shell_mat = np.exp(-0.5 * ((lnk[:, None] - lnk[None, :]) / mi_sigma_ln) ** 2)
 
     # Initial thermal noise floor (Vafin+19 Eq. 15)
     dk_par = 1e-6 * p["w_pe"] / C_LIGHT
@@ -547,26 +575,35 @@ def run_wke(
             return lw_cur, 0.0, 0.0
         w = np.exp(np.minimum(lw_cur, 100.0))
         if mi_local_mode == "shell":
-            src_mask = k_lamD < k_split_lamD
+            src_mask = (k >= 1.0) & (k_lamD < k_split_lamD) if mi_k_mode == "baikov_v18_res" else (k_lamD < k_split_lamD)
             w_band = (shell_mat @ w) / p["nT_over_Ub"]
-            if mi_thr_mode == "subsonic":
-                w_thr_vec = mi_C_thr * (k_lamD * k_lamD)
+            if mi_k_mode in ("baikov_v18", "baikov_v18_res"):
+                w_thr_vec = w_thr_baikov
+            elif mi_thr_mode == "subsonic":
+                w_thr_vec = mi_C_thr * (k_thr_lamD * k_thr_lamD)
             else:
-                w_thr_vec = np.maximum(mi_C_thr * (k_lamD * k_lamD), 1.0 / p["mu"])
+                w_thr_vec = np.maximum(mi_C_thr * (k_thr_lamD * k_thr_lamD), 1.0 / p["mu"])
             act_sh = src_mask & (w_band > w_thr_vec) & (w > 1e-30 * max(float(np.sum(w)), 1e-300))
             if not np.any(act_sh):
                 return lw_cur, 0.0, 0.0
-            key = (round(p["mu"], 2), round(p["tau_T"], 4))
-            if key not in _MI_CACHE:
-                _MI_CACHE[key] = prebuild_mi_table(p["mu"], p["tau_T"])
-            lw_grid, lg_tab, _ = _MI_CACHE[key]
             wb_a = w_band[act_sh]
             wt_a = w_thr_vec[act_sh]
-            lw_a = np.clip(np.log10(np.maximum(wb_a, 1e-30)), -12.0, 0.0)
-            g_a = 10.0 ** np.interp(lw_a, lw_grid, lg_tab)
-            g_a = np.where(np.log10(np.maximum(wb_a, 1e-30)) < -12.0, wb_a / (2.0 * (1.0 + p["tau_T"])), g_a)
-            turn_a = np.sqrt(np.maximum(0.0, 1.0 - wt_a / wb_a))
-            g_loc = mi_C_rate * g_a * turn_a * p["w_pe"]
+            if mi_k_mode in ("baikov_v18", "baikov_v18_res"):
+                # Vafin+18 Eq. (44): omega_M = -Gamma_L + |Delta|*sqrt(-1 + 0.25*W_over_nT * w_pe / |Delta|)
+                rad = np.maximum(0.0, 0.25 * wb_a * p["w_pe"] / delta_baikov - 1.0)
+                g_loc = mi_C_rate * np.maximum(0.0, delta_baikov * np.sqrt(rad) - gamma_L_vec[act_sh])
+                if np.max(g_loc) <= 0.0:
+                    return lw_cur, 0.0, 0.0
+            else:
+                key = (round(p["mu"], 2), round(p["tau_T"], 4))
+                if key not in _MI_CACHE:
+                    _MI_CACHE[key] = prebuild_mi_table(p["mu"], p["tau_T"])
+                lw_grid, lg_tab, _ = _MI_CACHE[key]
+                lw_a = np.clip(np.log10(np.maximum(wb_a, 1e-30)), -12.0, 0.0)
+                g_a = 10.0 ** np.interp(lw_a, lw_grid, lg_tab)
+                g_a = np.where(np.log10(np.maximum(wb_a, 1e-30)) < -12.0, wb_a / (2.0 * (1.0 + p["tau_T"])), g_a)
+                turn_a = np.sqrt(np.maximum(0.0, 1.0 - wt_a / wb_a))
+                g_loc = mi_C_rate * g_a * turn_a * p["w_pe"]
             g_max = float(np.max(g_loc))
             dW_exp = w[act_sh] * (1.0 - np.exp(-2.0 * g_loc * dt_step))
             excess_frac = np.maximum(0.0, (wb_a - wt_a) / wb_a)
@@ -581,17 +618,25 @@ def run_wke(
         if mi_local_mode == "condensate":
             src_mask = m_low
         else:
-            src_mask = k_lamD < k_split_lamD
+            src_mask = (k >= 1.0) & (k_lamD < k_split_lamD) if mi_k_mode == "baikov_v18_res" else (k_lamD < k_split_lamD)
         w_src = w * src_mask
         W_cond = float(np.sum(w_src))
         if W_cond <= 0.0:
             return lw_cur, 0.0, 0.0
-        k_eff = float(np.sqrt(np.sum((k * k) * w_src) / W_cond))
         W_over_nT = W_cond / p["nT_over_Ub"]
-        k_eff_lamD = k_eff * p["ue_over_c"]
-        g_mi_norm, _, W_thr_nT = fast_mi_rate(W_over_nT, k_eff_lamD, thr_mode=mi_thr_mode,
-                                              C_thr=mi_C_thr, mu=p["mu"], tau_T=p["tau_T"])
-        g_mi = mi_C_rate * g_mi_norm * p["w_pe"]
+        if mi_k_mode in ("baikov_v18", "baikov_v18_res"):
+            gL_eff = abs(wc)
+            W_thr_nT = 4.0 * (gL_eff * gL_eff + delta_baikov * delta_baikov) / (delta_baikov * p["w_pe"])
+            if W_over_nT <= W_thr_nT:
+                return lw_cur, 0.0, 0.0
+            rad = max(0.0, 0.25 * W_over_nT * p["w_pe"] / delta_baikov - 1.0)
+            g_mi = mi_C_rate * max(0.0, delta_baikov * np.sqrt(rad) - gL_eff)
+        else:
+            k_eff = float(np.sqrt(np.sum((k_thr * k_thr) * w_src) / W_cond))
+            k_eff_lamD = k_eff * p["ue_over_c"]
+            g_mi_norm, _, W_thr_nT = fast_mi_rate(W_over_nT, k_eff_lamD, thr_mode=mi_thr_mode,
+                                                  C_thr=mi_C_thr, mu=p["mu"], tau_T=p["tau_T"])
+            g_mi = mi_C_rate * g_mi_norm * p["w_pe"]
         if g_mi <= 0.0:
             return lw_cur, 0.0, 0.0
         W_thr = W_thr_nT * p["nT_over_Ub"]
@@ -723,7 +768,9 @@ def run_wke(
         settings=dict(with_coll=with_coll, with_nld=with_nld, with_mi=with_mi, with_ql=with_ql,
                       nld_model=nld_model, mi_thr_mode=mi_thr_mode, mi_C_thr=mi_C_thr,
                       mi_C_rate=mi_C_rate, mi_k_target_lamD=mi_k_target_lamD,
-                      mi_local_mode=mi_local_mode, N=N, kmin=kmin, tol=tol, t_end=t_end, n_phi=n_phi),
+                      mi_local_mode=mi_local_mode, mi_k_mode=mi_k_mode, mi_k_floor=mi_k_floor,
+                      mi_dk_par=mi_dk_par, mi_sigma_ln=mi_sigma_ln,
+                      N=N, kmin=kmin, tol=tol, t_end=t_end, n_phi=n_phi),
     )
 
 
@@ -742,6 +789,135 @@ def check_nld_conservation():
         scale = 2.0 * np.sum(np.abs(w * wnl))
         out[m] = float(abs(dWdt) / scale)
     return out
+
+
+def exact_vedenov_rudakov_threshold(k0_over_wpc_list=(0.0, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0),
+                                    sig_over_wpc=0.1, T_e_eV=1.0, tau_T=1.0, mu=MU_PROTON):
+    """Solve exact small-q complex kinetic Vedenov-Rudakov dispersion relation:
+        1 - (W / (6*sigma^2)) * R(u / (sqrt(2)*v_ti)) * [1 + zp * Z(zp)] = 0,
+    where zp = (u - 3*k0) / (3*sqrt(2)*sigma), retaining full thermal-ion Landau
+    damping R(zeta_i) at finite carrier k0.
+    """
+    from scipy.optimize import root
+    p = make_void_params(T_e_eV=T_e_eV, T_i_over_T_e=tau_T)
+    ue_c = p["ue_over_c"]
+    vti = np.sqrt(tau_T / mu)
+
+    def Z(z):
+        return 1j * np.sqrt(np.pi) * wofz(z)
+
+    def R_kin(z):
+        g = 1.0 + z * Z(z)
+        return g / (tau_T + g)
+
+    rows = []
+    sig = sig_over_wpc * ue_c
+    for k0_norm in k0_over_wpc_list:
+        k0 = k0_norm * ue_c
+        vg_r = float(3.0 * k0 / (np.sqrt(2.0) * vti))
+        R_vg = R_kin(vg_r)
+        # Scan real phase velocity u for marginal stability Im[F(u)]=0, Re[F(u)]>0
+        us = np.unique(np.concatenate([
+            np.linspace(3.0 * k0 - 10.0 * 3.0 * np.sqrt(2.0) * sig, 3.0 * k0 + 10.0 * 3.0 * np.sqrt(2.0) * sig, 4000),
+            np.linspace(-3.0 * vti, 3.0 * vti, 2000),
+        ]))
+        F = R_kin(us / (np.sqrt(2.0) * vti)) * (1.0 + ((us - 3.0 * k0) / (3.0 * np.sqrt(2.0) * sig)) * Z((us - 3.0 * k0) / (3.0 * np.sqrt(2.0) * sig)))
+        cross = np.where((F.imag[:-1] * F.imag[1:] <= 0.0) & (F.real[:-1] > 0.0) & (F.real[1:] > 0.0))[0]
+        best_W = np.inf
+        best_u = np.nan
+        for idx in cross:
+            a, b = us[idx], us[idx + 1]
+            fa = F.imag[idx]
+            for _ in range(40):
+                m = 0.5 * (a + b)
+                zp_m = (m - 3.0 * k0) / (3.0 * np.sqrt(2.0) * sig)
+                fm = (R_kin(m / (np.sqrt(2.0) * vti)) * (1.0 + zp_m * Z(zp_m))).imag
+                if fa * fm <= 0.0:
+                    b = m
+                else:
+                    a = m
+                    fa = fm
+            um = 0.5 * (a + b)
+            zp_m = (um - 3.0 * k0) / (3.0 * np.sqrt(2.0) * sig)
+            Fm = R_kin(um / (np.sqrt(2.0) * vti)) * (1.0 + zp_m * Z(zp_m))
+            if Fm.real > 0.0:
+                W_cand = 6.0 * sig * sig / Fm.real
+                if W_cand < best_W:
+                    best_W = float(W_cand)
+                    best_u = float(um)
+        # Verify growing complex root at W = 2.0 * 12 * sig^2
+        W_test = 2.0 * 12.0 * sig * sig
+        def eq(xy):
+            u = xy[0] + 1j * xy[1]
+            zp = (u - 3.0 * k0) / (3.0 * np.sqrt(2.0) * sig)
+            val = 1.0 - (W_test / (6.0 * sig * sig)) * R_kin(u / (np.sqrt(2.0) * vti)) * (1.0 + zp * Z(zp))
+            return [val.real, val.imag]
+        sol = root(eq, [3.0 * k0, 1.5 * sig], method="hybr")
+        grows_2x = bool(sol.success and np.hypot(*eq(sol.x)) < 1e-10 and sol.x[1] > 1e-12)
+        rows.append(dict(
+            k0_c_over_wp=float(k0_norm),
+            sig_c_over_wp=float(sig_over_wpc),
+            vg_over_sqrt2_vti=vg_r,
+            R_vg_real=float(R_vg.real),
+            R_vg_imag=float(R_vg.imag),
+            W_thr_over_12sig2=float(best_W / (12.0 * sig * sig)) if np.isfinite(best_W) else None,
+            W_thr_over_3k02=float(best_W / (3.0 * k0 * k0)) if (k0 > 0 and np.isfinite(best_W)) else None,
+            grows_at_2x_12sig2=grows_2x,
+            ui_over_3sig_at_2x=float(sol.x[1] / (3.0 * sig)) if grows_2x else 0.0,
+        ))
+    return rows
+
+
+def exact_finite_q_vr_growth(k0_over_wpc_list=(0.0, 1.0), mults=(1.2, 1.5, 2.0, 4.0, 10.0),
+                             sig_over_wpc=0.1, T_e_eV=1.0, tau_T=1.0, mu=MU_PROTON):
+    """Exact max_q Im(Omega) of finite-q Wigner-Moyal kinetic broadband MI dispersion:
+        1 - (W / (6*sqrt(2)*q*sig)) * R(Omega/(sqrt(2)*q*vti)) * [Z(z+) - Z(z-)] = 0,
+    benchmarked directly against fast_mi_rate(W, sig, C_thr=12).
+    """
+    from scipy.optimize import root
+    p = make_void_params(T_e_eV=T_e_eV, T_i_over_T_e=tau_T)
+    ue_c = p["ue_over_c"]
+    vti = np.sqrt(tau_T / mu)
+    sig = sig_over_wpc * ue_c
+    W_thr = 6.0 * (1.0 + tau_T) * sig * sig
+
+    def Z(z):
+        return 1j * np.sqrt(np.pi) * wofz(z)
+
+    def R_kin(z):
+        g = 1.0 + z * Z(z)
+        return g / (tau_T + g)
+
+    rows = []
+    for k0_norm in k0_over_wpc_list:
+        k0 = k0_norm * ue_c
+        for mult in mults:
+            W = mult * W_thr
+            q_est = np.sqrt(max(W / 3.0, 1e-30))
+            qs = np.geomspace(0.03 * q_est, 1.3 * q_est, 45)
+            best_g, best_q = 0.0, 0.0
+            for q in qs:
+                g0 = max(np.sqrt(max(0.75 * q * q * W - 2.25 * q**4, 1e-30)) - 2.5 * q * sig, 0.05 * q * sig)
+                def eq(xy):
+                    Om = xy[0] + 1j * xy[1]
+                    zi = Om / (np.sqrt(2.0) * q * vti)
+                    zp = (Om - 3.0 * k0 * q - 1.5 * q * q) / (3.0 * np.sqrt(2.0) * q * sig)
+                    zm = (Om - 3.0 * k0 * q + 1.5 * q * q) / (3.0 * np.sqrt(2.0) * q * sig)
+                    val = 1.0 - (W / (6.0 * np.sqrt(2.0) * q * sig)) * R_kin(zi) * (Z(zp) - Z(zm))
+                    return [val.real, val.imag]
+                for g_try in (g0, 0.2 * W / 4.0, 0.02 * W / 4.0):
+                    sol = root(eq, [3.0 * k0 * q, max(g_try, 1e-12)], method="hybr")
+                    if sol.success and np.hypot(*eq(sol.x)) < 1e-9 and sol.x[1] > 1e-13:
+                        if sol.x[1] > best_g:
+                            best_g, best_q = float(sol.x[1]), float(q)
+                        break
+            g_wke, _, _ = fast_mi_rate(W, sig, thr_mode="subsonic", C_thr=6.0 * (1.0 + tau_T), mu=mu, tau_T=tau_T)
+            rows.append(dict(
+                k0_c_over_wp=float(k0_norm), W_over_Wthr=float(mult),
+                gamma_exact=best_g, q_pk_lamD=best_q, gamma_wke=float(g_wke),
+                ratio_exact_over_wke=float(best_g / max(g_wke, 1e-30)),
+            ))
+    return rows
 
 
 if __name__ == "__main__":
