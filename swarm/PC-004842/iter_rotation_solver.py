@@ -175,25 +175,28 @@ def solve_fvm_conservative_1d(rho, Vp, A_diff, B_conv, S_src, y_bc, use_upwind=F
     return solve_banded((1, 1), ab, rhs)
 
 
-def solve_momentum_integrating_factor(rho, Vp, S_area, m_i, n_i, R2_avg, grad2, grad1,
-                                      chi_phi, V_c, Pi_res, tau_nbi, Omega_ped):
+def solve_momentum_integrating_factor(rho, Vp, m_i, n_i, R2_avg, grad2, grad1,
+                                      chi_phi, V_c, Pi_res_contra, tau_nbi, Omega_ped):
     """
-    Exact integrating-factor solution of the 1st-order toroidal momentum balance:
-      -m_i n_i <R^2> [chi_phi <grad^2> dOmega/drho - V_c <grad> Omega] + Pi_res = T_enc / S_area
-    where T_enc(rho) = int_0^rho tau_nbi V' drho'.
-    Used both for exact analytical verification and cross-checking the FVM solver.
+    Exact integrating-factor solution of the 1st-order flux-surface-averaged
+    toroidal angular momentum balance:
+      V'(rho) * { -m_i n_i <R^2> [chi_phi <|grad rho|^2> dOmega/drho - V_c <|grad rho|> Omega]
+                  + <Pi_res . grad rho> } = T_enc(rho) = int_0^rho tau_nbi V' drho'.
+    The contravariant momentum flux <Pi_phi . grad rho> [N m / m^3] already contains the
+    metric factors <|grad rho|^2> and <|grad rho|>, so its flux-surface integral multiplies
+    V'(rho) (not S_area = V' <|grad rho|>). Dividing <Pi_phi . grad rho> by <|grad rho|>
+    gives the physical surface-averaged flux Pi_phys [N m / m^2 = N/m], which satisfies
+    S_area * Pi_phys = V' * <Pi_phi . grad rho> = T_enc.
     """
-    # Include boundary point rho_ped so Omega(rho_ped) = Omega_ped exactly
-    rg = np.append(rho, RHO_PED)
-    # T_enc on cell-centered rho by cumulative trapezoid from 0
+    # T_enc on cell-centered rho by cumulative midpoint integral from 0
     dr = rho[1] - rho[0]
     T_enc = np.cumsum(tau_nbi * Vp) * dr - 0.5 * tau_nbi * Vp * dr
     D = np.maximum(m_i * n_i * R2_avg * chi_phi * grad2, 1e-30)
     # Rewrite: dOmega/drho - p(rho) Omega = q(rho)
-    #   p(rho) = (V_c <grad>) / (chi_phi <grad^2>)   [negative for inward pinch!]
-    #   q(rho) = (Pi_res - T_enc / S_area) / D
+    #   p(rho) = (V_c <|grad rho|>) / (chi_phi <|grad rho|^2>)   [negative for inward pinch]
+    #   q(rho) = (<Pi_res . grad rho> - T_enc / V') / D
     p_fun = (m_i * n_i * R2_avg * V_c * grad1) / D
-    q_fun = (Pi_res - T_enc / np.maximum(S_area, 1e-30)) / D
+    q_fun = (Pi_res_contra - T_enc / np.maximum(Vp, 1e-30)) / D
     # Integrate backward from rho_ped using exact midpoint trapezoidal rule on P(rho) = int_rho^rho_ped p(s) ds
     # Since d/drho [exp(-int_0^rho p) Omega] = exp(-int_0^rho p) q,
     # Omega(rho) = exp(-P(rho)) Omega_ped - int_rho^rho_ped exp(-P_rel(rho,s)) q(s) ds
@@ -261,10 +264,13 @@ class ITERGeometryAndData:
         w_core = np.exp(-(rho / 0.12) ** 2)
         Vp = np.maximum(w_core * Vp_ana + (1.0 - w_core) * Vp, 1.0)
         # Metric factors for elongated Miller surface:
-        # <|\nabla rho|> ~ (1/a_max) * (1 + kappa^-2)/(2) * ... with sqrt((1+kap^2)/2)/kap
+        # <|\nabla rho|> ~ (1/a_max) * sqrt(0.5*(1 + kappa^-2))
         grad1 = (1.0 / self.a_max) * np.sqrt(0.5 * (1.0 + kap**-2))
         grad2 = (1.0 / self.a_max**2) * 0.5 * (1.0 + kap**-2)
         R2_avg = R0**2 * (1.0 + 1.5 * eps**2)
+        # Flux-surface area S_area = V' <|\nabla rho|> [m^2].
+        # Note: contravariant fluxes <F . \nabla rho> multiply V' directly (not S_area);
+        # physical surface-averaged fluxes F_phys = <F . \nabla rho> / <|\nabla rho|> multiply S_area.
         S_area = Vp * grad1
 
         # Baseline QuaLiKiz profiles (target for calibration)
@@ -386,18 +392,17 @@ def compute_gamma_E_csa(rho, Omega, q, Te_keV, a_max, R0, cal_factor=1.0):
     return cal_factor * (rho / np.maximum(q, 0.5)) * np.abs(dOm) / cs_over_a
 
 
-def residual_stress_profile(g, tau_res_Nm, shape="mid_core"):
+def residual_stress_torque_density(g, tau_res_Nm, shape="mid_core"):
     """
-    Construct radial residual-stress angular momentum flux Pi_res(rho) [N/m] from an
-    equivalent intrinsic torque tau_res_Nm [N m] (sign: tau_res > 0 is co-current,
-    meaning INWARD residual momentum flux Pi_res < 0!).
+    Volumetric intrinsic torque density tau_r(rho) [N m / m^3] integrating to tau_res_Nm [N m]
+    (sign: tau_res > 0 is co-current, meaning inward residual momentum flux <Pi_res . grad rho> < 0).
       - 'mid_core': peaked in mid-core gradient zone rho in [0.25, 0.75] (like AUG #29216 Fig. 10)
-      - 'profile_shear': proportional to curvature of thermal pressure / gradient (R/L_Te - R/L_ne)
+      - 'outer_core': peaked in outer core rho ~ 0.65
       - 'uniform': radially uniform torque density
     """
     if abs(tau_res_Nm) == 0.0:
         return np.zeros(g["N"])
-    rho, Vp, dr, S_area = g["rho"], g["Vp"], g["dr"], g["S_area"]
+    rho, Vp, dr = g["rho"], g["Vp"], g["dr"]
     if shape == "mid_core":
         w = np.exp(-((rho - 0.45) / 0.22) ** 2) * (rho / 0.45) ** 1.0
     elif shape == "outer_core":
@@ -405,14 +410,50 @@ def residual_stress_profile(g, tau_res_Nm, shape="mid_core"):
     else:
         w = np.ones_like(rho)
     w_norm = w / max(float(np.sum(w * Vp) * dr), 1e-30)
-    tau_r = tau_res_Nm * w_norm  # W-like torque density [N m / m^3]
-    # Integrating (1/V') d/drho (S Pi_res) = -tau_r gives S Pi_res = -int_0^rho tau_r V' drho
+    return tau_res_Nm * w_norm
+
+
+def residual_stress_profile(g, tau_res_Nm, shape="mid_core"):
+    """
+    Construct contravariant residual-stress angular momentum flux <Pi_res . grad rho> [N m / m^3]
+    from an equivalent intrinsic torque tau_res_Nm [N m] (sign: tau_res > 0 is co-current,
+    meaning inward flux <Pi_res . grad rho> < 0).
+    Integrating (1/V') d/drho (V' <Pi_res . grad rho>) = -tau_r gives:
+      V' <Pi_res . grad rho> = -int_0^rho tau_r V' drho' = -T_res_enc(rho),
+    so <Pi_res . grad rho> = -T_res_enc / V'.
+    The physical surface-averaged flux in [N m / m^2 = N/m] is <Pi_res . grad rho> / <|grad rho|> = -T_res_enc / S_area.
+    """
+    if abs(tau_res_Nm) == 0.0:
+        return np.zeros(g["N"])
+    Vp, dr = g["Vp"], g["dr"]
+    tau_r = residual_stress_torque_density(g, tau_res_Nm, shape=shape)
     T_res_enc = np.cumsum(tau_r * Vp) * dr - 0.5 * tau_r * Vp * dr
-    return -T_res_enc / np.maximum(S_area, 1e-30)
+    return -T_res_enc / np.maximum(Vp, 1e-30)
 
 
-def eval_chi_and_D(g, Ti, Te, ne, Omega, params: SolverParams, cal_gE=2.15):
-    """Smooth stiff critical-gradient diffusivities + smooth ExB shear quench."""
+def eval_spectrum_quench(gE_arr, ky, gamma, ky0=0.20, alpha_E=1.0, w_quench=0.15, quench_floor=0.20):
+    """
+    Mode-by-mode mixing-length ExB-shear quench factor over an ion-scale linear spectrum gamma(ky):
+      F_E^spec(gE) = f_min + (1 - f_min) * sum[W(ky) * softplus(gamma(ky) - alpha_E*gE, w_q*gamma(ky))]
+                                           / sum[W(ky) * softplus(gamma(ky), w_q*gamma(ky))]
+    with mixing-length weight W(ky) = dky / (ky^2 + ky0^2). Normalized identically to 1 at gE=0.
+    """
+    ky_a = np.asarray(ky, dtype=float)
+    gam_a = np.asarray(gamma, dtype=float)
+    dky = np.gradient(ky_a)
+    W = dky / (ky_a**2 + ky0**2)
+    g_2d = gam_a[None, :]
+    gE_2d = np.asarray(gE_arr, dtype=float)[:, None]
+    g_eff = softplus(g_2d - alpha_E * gE_2d, w_quench * g_2d)
+    g_eff0 = softplus(g_2d, w_quench * g_2d)
+    num = np.sum(W[None, :] * g_eff, axis=1)
+    den = np.sum(W[None, :] * g_eff0, axis=1)
+    return quench_floor + (1.0 - quench_floor) * (num / np.maximum(den, 1e-30))
+
+
+def eval_chi_and_D(g, Ti, Te, ne, Omega, params: SolverParams, cal_gE=2.15,
+                   spec_quench=None, gamma_lin_profile=None):
+    """Smooth stiff critical-gradient diffusivities + smooth ExB shear quench (single-gamma, radial, or multi-ky)."""
     rho, R0, a_max = g["rho"], g["R0"], g["a_max"]
     q = g["q_flat"] if params.use_flat_q else g["q_full"]
     # Log gradients R0/L_X = -(R0 / a_max) * d(ln X)/drho (smoothed near axis)
@@ -430,12 +471,19 @@ def eval_chi_and_D(g, Ti, Te, ne, Omega, params: SolverParams, cal_gE=2.15):
 
     # Smooth ExB shear quench factor (C^infty everywhere, zero hard kink!)
     gE_csa = compute_gamma_E_csa(rho, Omega, q, Te, a_max, R0, cal_factor=cal_gE)
-    g_lin = params.gamma_lin_csa
-    g_eff_ratio = softplus(g_lin - params.alpha_E * gE_csa, params.w_quench * g_lin) / g_lin
-    F_E = params.quench_floor + (1.0 - params.quench_floor) * (np.minimum(g_eff_ratio, 1.5) ** params.quench_power)
-    # Normalize so F_E <= 1 at gE=0 (softplus(g, w*g)/g = 1 + w*log(1+exp(-1/w)) ~ 1.00019)
-    F_E0 = params.quench_floor + (1.0 - params.quench_floor) * ((softplus(g_lin, params.w_quench * g_lin) / g_lin) ** params.quench_power)
-    F_E = F_E / F_E0
+    if spec_quench is not None:
+        F_E = eval_spectrum_quench(
+            gE_csa, spec_quench["ky"], spec_quench["gamma"],
+            ky0=spec_quench.get("ky0", 0.20), alpha_E=params.alpha_E,
+            w_quench=params.w_quench, quench_floor=params.quench_floor,
+        )
+    else:
+        g_lin = gamma_lin_profile if gamma_lin_profile is not None else params.gamma_lin_csa
+        g_eff_ratio = softplus(g_lin - params.alpha_E * gE_csa, params.w_quench * g_lin) / g_lin
+        F_E = params.quench_floor + (1.0 - params.quench_floor) * (np.minimum(g_eff_ratio, 1.5) ** params.quench_power)
+        # Normalize so F_E <= 1 at gE=0 (softplus(g, w*g)/g = 1 + w*log(1+exp(-1/w)) ~ 1.00019)
+        F_E0 = params.quench_floor + (1.0 - params.quench_floor) * ((softplus(g_lin, params.w_quench * g_lin) / g_lin) ** params.quench_power)
+        F_E = F_E / F_E0
 
     # Neoclassical floor (small ion thermal ~0.04-0.12 m^2/s)
     chi_neo = 0.08 * (Te / 10.0) ** (-0.5) * (q / 1.5) ** 2
@@ -468,28 +516,56 @@ def get_prescribed_omega(g, mode: str, pub):
     raise ValueError(f"Unknown prescribed_Omega={mode}")
 
 
-def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2.15):
-    """Solve coupled 1D (T_i, T_e, n_e, Omega_phi) steady state to residual < params.tol."""
-    g = geom_data.eval_grid(params.N_rho)
+def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2.15,
+                  mom_solver: str = "if", init_mode: str = "default", grid_override=None,
+                  spec_quench=None, gamma_lin_profile=None):
+    """
+    Solve coupled 1D (T_i, T_e, n_e, Omega_phi) steady state to residual < params.tol.
+      - mom_solver: 'if' (exact integrating factor, default) or 'fvm' (Scharfetter-Gummel FVM)
+      - init_mode: 'default' (QLK baseline), 'cold' (0.5x T, Omega=0), or 'hot' (1.8x T, Omega=50 krad/s)
+      - grid_override: optional pre-evaluated geometry dict for PCHIP/Miller/inertia robustness checks
+    """
+    g = grid_override if grid_override is not None else geom_data.eval_grid(params.N_rho)
     rho, Vp, dr, grad1, grad2, S_area, R2_avg, R0 = (
         g["rho"], g["Vp"], g["dr"], g["grad1"], g["grad2"], g["S_area"], g["R2_avg"], g["R0"]
     )
-    # Initial guess: smooth baseline QLK profiles
-    Ti = g["Ti_qlk"].copy()
-    Te = g["Te_qlk"].copy()
-    ne = g["ne_qlk"].copy()
+    # Coupled toroidal momentum metric factors: <R^2 |grad rho|^2> and <R^2 |grad rho|>
+    # Default to decoupled <R^2><|grad rho|^2> and <R^2><|grad rho|> unless overridden by exact 2D Miller check.
+    R2_grad2 = g.get("R2_grad2", R2_avg * grad2)
+    R2_grad1 = g.get("R2_grad1", R2_avg * grad1)
+    # Initial guess
+    if init_mode == "cold":
+        Ti = 0.5 * g["Ti_qlk"].copy()
+        Te = 0.5 * g["Te_qlk"].copy()
+        ne = 0.7 * g["ne_qlk"].copy()
+    elif init_mode == "hot":
+        Ti = 1.8 * g["Ti_qlk"].copy()
+        Te = 1.8 * g["Te_qlk"].copy()
+        ne = 1.3 * g["ne_qlk"].copy()
+    else:
+        Ti = g["Ti_qlk"].copy()
+        Te = g["Te_qlk"].copy()
+        ne = g["ne_qlk"].copy()
     if params.prescribed_Omega:
         Omega = get_prescribed_omega(g, params.prescribed_Omega, geom_data.pub)
+    elif init_mode == "cold":
+        Omega = np.zeros_like(rho)
+    elif init_mode == "hot":
+        Omega = np.full_like(rho, 50.0e3)
     else:
         Omega = np.full_like(rho, params.Omega_ped_krad * 1e3)
 
     tau_nbi = params.T_nbi_Nm * g["tau_unit"]
-    Pi_res = residual_stress_profile(g, params.tau_res_Nm, params.res_shape)
+    tau_res_den = residual_stress_torque_density(g, params.tau_res_Nm, params.res_shape)
+    Pi_res_contra = residual_stress_profile(g, params.tau_res_Nm, params.res_shape)
 
     resid_hist = []
     converged = False
     for it in range(params.max_iter):
-        chi_i, chi_e, D_n, V_n, F_E, gE_csa, RLTi, RLTe, RLne = eval_chi_and_D(g, Ti, Te, ne, Omega, params, cal_gE=cal_gE)
+        chi_i, chi_e, D_n, V_n, F_E, gE_csa, RLTi, RLTe, RLne = eval_chi_and_D(
+            g, Ti, Te, ne, Omega, params, cal_gE=cal_gE,
+            spec_quench=spec_quench, gamma_lin_profile=gamma_lin_profile,
+        )
 
         # Fusion alpha power (50-50 D-T)
         ni = g["f_DT"] * ne
@@ -516,16 +592,25 @@ def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2
         Ti_new = np.clip(Ti_new, 0.5 * g["Ti_ped"], 60.0)
         Te_new = np.clip(Te_new, 0.5 * g["Te_ped"], 60.0)
 
-        # Toroidal angular momentum solve (exact integrating factor!)
+        # Toroidal angular momentum solve (integrating factor or conservative FVM cross-check)
         if params.prescribed_Omega:
             Om_new = Omega
         else:
             chi_phi = np.maximum(params.Pr * chi_i, 0.005)
             V_c = -params.C_pinch * chi_phi / R0
-            Om_new = solve_momentum_integrating_factor(
-                rho, Vp, S_area, M_DT, ni_use, R2_avg, grad2, grad1,
-                chi_phi, V_c, Pi_res, tau_nbi, params.Omega_ped_krad * 1e3
-            )
+            if mom_solver == "if":
+                Om_new = solve_momentum_integrating_factor(
+                    rho, Vp, M_DT, ni_use, np.ones_like(rho), R2_grad2, R2_grad1,
+                    chi_phi, V_c, Pi_res_contra, tau_nbi, params.Omega_ped_krad * 1e3
+                )
+            elif mom_solver == "fvm":
+                A_mom_i = Vp * M_DT * ni_use * R2_grad2 * chi_phi
+                B_mom_i = -Vp * M_DT * ni_use * R2_grad1 * V_c
+                Om_new = solve_fvm_conservative_1d(
+                    rho, Vp, A_mom_i, B_mom_i, tau_nbi + tau_res_den, params.Omega_ped_krad * 1e3
+                )
+            else:
+                raise ValueError(f"Unknown mom_solver={mom_solver}")
             Om_new = np.clip(Om_new, -1.5e5, 4.0e5)
 
         r_Ti = float(np.linalg.norm(Ti_new - Ti) / max(np.linalg.norm(Ti), 1e-12))
@@ -546,7 +631,10 @@ def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2
             break
 
     # Final diagnostics & exact global conservation checks
-    chi_i, chi_e, D_n, V_n, F_E, gE_csa, RLTi, RLTe, RLne = eval_chi_and_D(g, Ti, Te, ne, Omega, params, cal_gE=cal_gE)
+    chi_i, chi_e, D_n, V_n, F_E, gE_csa, RLTi, RLTe, RLne = eval_chi_and_D(
+        g, Ti, Te, ne, Omega, params, cal_gE=cal_gE,
+        spec_quench=spec_quench, gamma_lin_profile=gamma_lin_profile,
+    )
     ni = g["f_DT"] * ne
     s_alpha = 0.25 * (ni**2) * bosch_hale_dt(Ti)
     p_alpha = s_alpha * E_ALPHA
@@ -557,25 +645,73 @@ def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2
     P_sep_MW = P_aux_MW + P_alpha_MW - P_rad_MW
     Q_fus = P_fus_MW / max(P_aux_MW, 1e-9)
 
-    # Check global momentum conservation residual from actual Om derivative
+    # Check global & local toroidal momentum conservation with real geometry:
+    # Contravariant fluxes <Pi . grad rho> [N m / m^3] satisfy V' * <Pi_tot . grad rho> = T_enc [N m].
+    # Physical surface-averaged fluxes Pi_phys = <Pi . grad rho> / <|grad rho|> [N m / m^2 = N/m]
+    # satisfy S_area * Pi_phys = V' * <Pi_tot . grad rho> = T_enc [N m].
     chi_phi = np.maximum(params.Pr * chi_i, 0.005)
     V_c = -params.C_pinch * chi_phi / R0
     dOm_drho = np.gradient(Omega, rho)
-    Pi_diff = -M_DT * ni * R2_avg * chi_phi * grad2 * dOm_drho
-    Pi_conv = M_DT * ni * R2_avg * V_c * grad1 * Omega
-    Pi_tot = Pi_diff + Pi_conv + Pi_res
-    T_boundary_calc = float(S_area[-1] * Pi_tot[-1])
+    Pi_diff_contra = -M_DT * ni * R2_grad2 * chi_phi * dOm_drho
+    Pi_conv_contra = M_DT * ni * R2_grad1 * V_c * Omega
+    Pi_tot_contra = Pi_diff_contra + Pi_conv_contra + Pi_res_contra
+    Pi_diff = Pi_diff_contra / grad1
+    Pi_conv = Pi_conv_contra / grad1
+    Pi_res = Pi_res_contra / grad1
+
+    T_enc = np.cumsum(tau_nbi * Vp) * dr - 0.5 * tau_nbi * Vp * dr
+    T_calc = Vp * Pi_tot_contra  # identically equal to S_area * (Pi_diff + Pi_conv + Pi_res)
+    T_rho085_enc = float(np.interp(0.85, rho, T_enc))
+    T_rho085_calc = float(np.interp(0.85, rho, T_calc))
+    # Exact half-cell boundary torque at rho_ped - 0.25*dr (consistent with integrating-factor step)
+    Om_ped_val = float(params.Omega_ped_krad * 1e3)
+    A_mom = Vp * M_DT * ni * R2_grad2 * chi_phi
+    B_mom = Vp * M_DT * ni * R2_grad1 * V_c
+    T_res_enc_arr = -Vp * Pi_res_contra
+    A_m = A_mom[-1] + 0.25 * (A_mom[-1] - A_mom[-2])
+    B_m = B_mom[-1] + 0.25 * (B_mom[-1] - B_mom[-2])
+    T_res_m = T_res_enc_arr[-1] + 0.25 * (T_res_enc_arr[-1] - T_res_enc_arr[-2])
+    dOm_b = (Om_ped_val - Omega[-1]) / (0.5 * dr)
+    Om_b = 0.5 * (Omega[-1] + Om_ped_val)
+    T_boundary_calc = float(-A_m * dOm_b + B_m * Om_b - T_res_m)
+    T_boundary_target = float(params.T_nbi_Nm - 0.25 * tau_nbi[-1] * Vp[-1] * dr)
     T_target = float(params.T_nbi_Nm)
-    # Also compute exact boundary flux of heat using last cell half-step
+    # Face-centered torque conservation across interior faces (rho >= 0.1)
+    dOm_f = np.diff(Omega) / dr
+    Om_f = 0.5 * (Omega[:-1] + Omega[1:])
+    A_f = 0.5 * (A_mom[:-1] + A_mom[1:])
+    B_f = 0.5 * (B_mom[:-1] + B_mom[1:])
+    T_res_f = 0.5 * (T_res_enc_arr[:-1] + T_res_enc_arr[1:])
+    T_face_calc = -A_f * dOm_f + B_f * Om_f - T_res_f
+    T_face_enc = np.cumsum(tau_nbi * Vp)[:-1] * dr
+    m_face = (rho[:-1] + 0.5 * dr) >= 0.10
+    if not params.prescribed_Omega:
+        torque_rho085_rel = float(abs(T_rho085_calc - T_rho085_enc) / max(abs(T_rho085_enc), 1e-6))
+        torque_edge_rel = float(abs(T_boundary_calc - T_boundary_target) / max(abs(T_boundary_target), 1e-6))
+        torque_face_max_rel = float(np.max(np.abs(T_face_calc[m_face] - T_face_enc[m_face]) / np.maximum(np.abs(T_face_enc[m_face]), 1e-6)))
+    else:
+        torque_rho085_rel = None
+        torque_edge_rel = None
+        torque_face_max_rel = None
+    # Also compute exact boundary flux of heat and particles using last cell half-step
     q_i_edge = -ni[-1] * chi_i[-1] * grad2[-1] * KEV * (g["Ti_ped"] - Ti[-1]) / (0.5 * dr)
     q_e_edge = -ne[-1] * chi_e[-1] * grad2[-1] * KEV * (g["Te_ped"] - Te[-1]) / (0.5 * dr)
     P_sep_flux_MW = float((Vp[-1] * (q_i_edge + q_e_edge)) / 1e6)
+    Af_n = Vp[-1] * grad2[-1] * D_n[-1]
+    Bf_n = -Vp[-1] * grad1[-1] * V_n[-1]
+    hb_n = 0.5 * dr
+    Pe_n = float(np.clip(Bf_n * hb_n / max(Af_n, 1e-30), -60.0, 60.0))
+    ber_p = (1.0 - 0.5 * Pe_n + Pe_n**2 / 12.0) if abs(Pe_n) < 1e-5 else Pe_n / np.expm1(Pe_n)
+    ber_m = (1.0 + 0.5 * Pe_n + Pe_n**2 / 12.0) if abs(Pe_n) < 1e-5 else (-Pe_n) / np.expm1(-Pe_n)
+    Gamma_n_edge = float((Af_n / hb_n) * (ber_p * ne[-1] - ber_m * g["ne_ped"]))
+    S_n_total = float(np.sum(g["Sn_tot"] * Vp) * dr)
+    particle_cons_rel = float(abs(Gamma_n_edge - S_n_total) / max(abs(S_n_total), 1e-6))
 
     # Confinement times W_th/P_loss and L_phi/T_nbi
     W_th_J = float(np.sum(1.5 * (ne * Te + ni * Ti) * KEV * Vp) * dr)
     L_phi_Nms = float(np.sum(M_DT * ni * R2_avg * Omega * Vp) * dr)
     tau_E_s = W_th_J / max(P_sep_MW * 1e6, 1.0)
-    tau_phi_s = L_phi_Nms / max(params.T_nbi_Nm, 1e-6) if not params.prescribed_Omega else float("nan")
+    tau_phi_s = L_phi_Nms / max(params.T_nbi_Nm, 1e-6) if not params.prescribed_Omega else None
     m_hol = (rho > 0.25) & (rho < 0.85)
     is_hollow = bool(np.any(dOm_drho[m_hol] > 0.0))
 
@@ -588,6 +724,7 @@ def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2
         chi_i=chi_i, chi_e=chi_e, chi_phi=chi_phi, F_E=F_E, gE_csa=gE_csa,
         RLTi=RLTi, RLTe=RLTe, RLne=RLne,
         Pi_diff=Pi_diff, Pi_conv=Pi_conv, Pi_res=Pi_res,
+        T_calc_Nm=T_calc, T_enc_Nm=T_enc, S_area=S_area,
         P_alpha_MW=P_alpha_MW, P_fus_MW=P_fus_MW, P_aux_MW=P_aux_MW,
         P_rad_MW=P_rad_MW, P_sep_MW=P_sep_MW, P_sep_flux_MW=P_sep_flux_MW,
         Q_fus=Q_fus,
@@ -596,45 +733,164 @@ def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2
         Omega0_krad=float(Omega[0] / 1e3),
         Omega_rho05_krad=float(np.interp(0.5, rho, Omega) / 1e3),
         vtor0_km_s=float(Omega[0] * R0[0] / 1e3),
+        Mach0=float((Omega[0] * R0[0]) / np.sqrt(max(float(Te[0]), 0.1) * KEV / M_DT)),
         gE_rho05=float(np.interp(0.5, rho, gE_csa)),
         dOm_drho_max_krad=float(np.max(np.abs(dOm_drho)) / 1e3),
         max_dOm_drho_pos_krad=float(np.max(dOm_drho[m_hol]) / 1e3),
         hollow_frac=float(np.mean(dOm_drho[m_hol] > 0.0)),
         is_hollow=is_hollow,
         energy_cons_rel=float(abs(P_sep_flux_MW - P_sep_MW) / max(abs(P_sep_MW), 1e-6)),
+        particle_cons_rel=particle_cons_rel,
+        torque_rho085_calc_Nm=T_rho085_calc,
+        torque_rho085_enc_Nm=T_rho085_enc,
+        torque_rho085_rel=torque_rho085_rel,
         torque_edge_Nm=T_boundary_calc,
         torque_target_Nm=T_target,
+        torque_edge_rel=torque_edge_rel,
+        torque_face_max_rel=torque_face_max_rel,
     )
 
 
 def verify_solver():
-    """Analytical MMS/exact ODE verification of momentum & FVM solvers + 2511.03336 ExB shear check."""
-    # 1. Exact closed-form constant-coefficient inward-pinch advection-diffusion ODE:
-    #    -d/dr [A0 dy/dr + B0 y] = S0  with J(0)=0, y(L)=yb (B0 = +c*A0 > 0 => inward pinch V_c = -B0!)
-    #    Integrating once: -(y' + c y) = s*r  (s = S0/A0), y(L) = yb
+    """
+    Analytical MMS/exact ODE verification of momentum & FVM solvers (both unit and
+    ITER-like non-unit metric factors), real CHEASE ITER geometry torque-conservation
+    and IF-vs-FVM cross-verification, plus 2511.03336 ExB shear calibration check.
+    """
+    # 1. Exact closed-form constant-coefficient inward-pinch advection-diffusion ODE
+    #    with ITER-like NON-UNIT metric factors (grad1 = 0.42 m^-1, grad2 = 0.42^2 m^-2,
+    #    V' = 1000.0 m^3, m_i n_i <R^2> = 2e-5 kg/m):
+    #    -(1/V') d/drho [ V' (A_eff dy/drho + B_eff y) ] = S0,  y(L) = yb
+    #    Integrating once: -(A_eff dy/drho + B_eff y) = S0 * rho.
     #    Exact: y(r) = yb*exp(c*(L-r)) + (s/c^2)*[(c*L - 1)*exp(c*(L-r)) - (c*r - 1)]
+    #    where c = B_eff / A_eff and s = S0 / A_eff.
+    #    (Any erroneous extra factor of <|grad rho|> in V' causes >130% error here.)
     errs_fvm, errs_if = [], []
-    A0, B0, S0, L, yb = 1.0, 2.0, 3.0, RHO_PED, 5.0
-    c = B0 / A0; s = S0 / A0
+    m_n_R2 = 2.0e-5
+    chi0, Vc0, g1_c, g2_c, Vp0, S0, L, yb = 1.5, -0.5, 0.42, 0.42**2, 1000.0, 0.05, RHO_PED, 2000.0
+    A_eff = m_n_R2 * chi0 * g2_c
+    B_eff = -m_n_R2 * Vc0 * g1_c
+    c = B_eff / A_eff
+    s_eff = S0 / A_eff
     for N in [32, 64, 128, 256]:
         dr = L / N
         rho = (np.arange(N) + 0.5) * dr
-        Vp = np.ones(N)
-        y_ex = yb * np.exp(c * (L - rho)) + (s / c**2) * ((c * L - 1.0) * np.exp(c * (L - rho)) - (c * rho - 1.0))
-        y_fvm = solve_fvm_conservative_1d(rho, Vp, np.full(N, A0), np.full(N, B0), np.full(N, S0), yb)
+        Vp = np.full(N, Vp0)
+        y_ex = yb * np.exp(c * (L - rho)) + (s_eff / c**2) * ((c * L - 1.0) * np.exp(c * (L - rho)) - (c * rho - 1.0))
+        y_fvm = solve_fvm_conservative_1d(rho, Vp, Vp * A_eff, Vp * B_eff, np.full(N, S0), yb)
         y_if = solve_momentum_integrating_factor(
-            rho, Vp, np.ones(N), 1.0, np.ones(N), np.ones(N), np.ones(N), np.ones(N),
-            np.full(N, A0), np.full(N, -B0), np.zeros(N), np.full(N, S0), yb
+            rho, Vp, 1.0, m_n_R2, np.ones(N), np.full(N, g2_c), np.full(N, g1_c),
+            np.full(N, chi0), np.full(N, Vc0), np.zeros(N), np.full(N, S0), yb
         )
         errs_fvm.append(float(np.linalg.norm(y_fvm - y_ex) / np.linalg.norm(y_ex)))
         errs_if.append(float(np.linalg.norm(y_if - y_ex) / np.linalg.norm(y_ex)))
-    ord_fvm = [float(np.log2(errs_fvm[i] / errs_fvm[i+1])) for i in range(len(errs_fvm)-1)]
-    ord_if = [float(np.log2(errs_if[i] / errs_if[i+1])) for i in range(len(errs_if)-1)]
+    ord_fvm = [float(np.log2(errs_fvm[i] / errs_fvm[i + 1])) for i in range(len(errs_fvm) - 1)]
+    ord_if = [float(np.log2(errs_if[i] / errs_if[i + 1])) for i in range(len(errs_if) - 1)]
 
-    # 2. Check NBI torque kinematics & ExB shear against 2511.03336 Sec. 8
+    # 2. Real CHEASE ITER geometry torque-conservation & IF-vs-FVM cross-verification
+    #    (tests real V', <|grad rho|>, <|grad rho|^2>, <R^2>, NBI deposition, and residual stress)
+    gd = ITERGeometryAndData()
+    real_geom_check = {}
+    for case_lbl, tau_res_test in [("nbi_only_33Nm", 0.0), ("nbi_33Nm_res_m45Nm", -45.0)]:
+        by_N = []
+        for N in [64, 128, 256, 512]:
+            g = gd.eval_grid(N)
+            rho, Vp, dr, grad1, grad2, R2_avg, R0, S_area = (
+                g["rho"], g["Vp"], g["dr"], g["grad1"], g["grad2"], g["R2_avg"], g["R0"], g["S_area"]
+            )
+            ni = g["f_DT"] * g["ne_qlk"]
+            chi_phi = 0.5 + 1.5 * rho**2  # smooth ITER-like diffusivity profile [m^2/s]
+            V_c = -2.0 * chi_phi / R0
+            tau_nbi = T_NBI_NOM * g["tau_unit"]
+            tau_res_den = residual_stress_torque_density(g, tau_res_test, shape="mid_core")
+            Pi_res_contra = residual_stress_profile(g, tau_res_test, shape="mid_core")
+            Om_ped_test = 2.0e3
+
+            Om_if = solve_momentum_integrating_factor(
+                rho, Vp, M_DT, ni, R2_avg, grad2, grad1,
+                chi_phi, V_c, Pi_res_contra, tau_nbi, Om_ped_test
+            )
+            A_mom = Vp * M_DT * ni * R2_avg * chi_phi * grad2
+            B_mom = -Vp * M_DT * ni * R2_avg * V_c * grad1
+            Om_fvm = solve_fvm_conservative_1d(rho, Vp, A_mom, B_mom, tau_nbi + tau_res_den, Om_ped_test)
+
+            # Evaluate torque carried by Om_if via both V'*<Pi.grad rho> and S_area*Pi_phys
+            dOm = np.gradient(Om_if, rho)
+            Pi_diff_c = -M_DT * ni * R2_avg * chi_phi * grad2 * dOm
+            Pi_conv_c = M_DT * ni * R2_avg * V_c * grad1 * Om_if
+            Pi_tot_c = Pi_diff_c + Pi_conv_c + Pi_res_contra
+            T_calc = Vp * Pi_tot_c
+            T_calc_via_S = S_area * (Pi_tot_c / grad1)
+            assert np.allclose(T_calc, T_calc_via_S, rtol=1e-13, atol=1e-13)
+            T_enc = np.cumsum(tau_nbi * Vp) * dr - 0.5 * tau_nbi * Vp * dr
+
+            T50_c, T50_e = float(np.interp(0.50, rho, T_calc)), float(np.interp(0.50, rho, T_enc))
+            T85_c, T85_e = float(np.interp(0.85, rho, T_calc)), float(np.interp(0.85, rho, T_enc))
+            # Half-cell boundary check
+            T_res_arr = -Vp * Pi_res_contra
+            A_m = A_mom[-1] + 0.25 * (A_mom[-1] - A_mom[-2])
+            B_m = -B_mom[-1] - 0.25 * (B_mom[-1] - B_mom[-2])
+            T_res_m = T_res_arr[-1] + 0.25 * (T_res_arr[-1] - T_res_arr[-2])
+            T_b_c = float(-A_m * (Om_ped_test - Om_if[-1]) / (0.5 * dr) + B_m * 0.5 * (Om_if[-1] + Om_ped_test) - T_res_m)
+            T_b_e = float(T_NBI_NOM - 0.25 * tau_nbi[-1] * Vp[-1] * dr)
+            # Face-centered max relative torque residual on rho >= 0.10
+            dOm_f = np.diff(Om_if) / dr
+            Om_f = 0.5 * (Om_if[:-1] + Om_if[1:])
+            T_f_c = -0.5 * (A_mom[:-1] + A_mom[1:]) * dOm_f - 0.5 * (B_mom[:-1] + B_mom[1:]) * Om_f - 0.5 * (T_res_arr[:-1] + T_res_arr[1:])
+            T_f_e = np.cumsum(tau_nbi * Vp)[:-1] * dr
+            mf = (rho[:-1] + 0.5 * dr) >= 0.10
+            face_max_rel = float(np.max(np.abs(T_f_c[mf] - T_f_e[mf]) / np.maximum(np.abs(T_f_e[mf]), 1e-6)))
+            if_vs_fvm = float(np.linalg.norm(Om_if - Om_fvm) / max(np.linalg.norm(Om_if), 1e-12))
+
+            by_N.append(dict(
+                N_rho=N,
+                T_rho050_calc_Nm=T50_c, T_rho050_enc_Nm=T50_e,
+                T_rho050_rel=float(abs(T50_c - T50_e) / max(abs(T50_e), 1e-6)),
+                T_rho085_calc_Nm=T85_c, T_rho085_enc_Nm=T85_e,
+                T_rho085_rel=float(abs(T85_c - T85_e) / max(abs(T85_e), 1e-6)),
+                T_edge_calc_Nm=T_b_c, T_edge_enc_Nm=T_b_e,
+                T_edge_rel=float(abs(T_b_c - T_b_e) / max(abs(T_b_e), 1e-6)),
+                T_face_max_rel=face_max_rel,
+                if_vs_fvm_L2_rel=if_vs_fvm,
+            ))
+        real_geom_check[case_lbl] = by_N
+        # Hard guard: torque conservation at N=256 must hold to < 1e-3 at rho=0.85 and boundary
+        n256 = [x for x in by_N if x["N_rho"] == 256][0]
+        assert n256["T_rho085_rel"] < 1e-3, f"Torque conservation failed at rho=0.85: {n256}"
+        assert n256["T_edge_rel"] < 1e-3, f"Torque conservation failed at boundary: {n256}"
+        assert n256["if_vs_fvm_L2_rel"] < 5e-3, f"IF vs FVM mismatch on real geometry: {n256}"
+
+    # 2b. Exact physical invariance tests on real CHEASE geometry (N=256):
+    #     linear superposition (pedestal + NBI + residual stress), zero-torque Pr-invariance,
+    #     pure-NBI 1/Pr scaling, and zero-source/zero-BC triviality.
+    g256 = gd.eval_grid(256)
+    ni_t = g256["f_DT"] * g256["ne_qlk"]
+    chi_t = 0.5 + 1.5 * g256["rho"] ** 2
+    Vc_t = -2.0 * chi_t / g256["R0"]
+    tau_t = T_NBI_NOM * g256["tau_unit"]
+    Pi_res_t = residual_stress_profile(g256, 15.0, "mid_core")
+    z256 = np.zeros(256)
+    Om_p = solve_momentum_integrating_factor(g256["rho"], g256["Vp"], M_DT, ni_t, g256["R2_avg"], g256["grad2"], g256["grad1"], chi_t, Vc_t, z256, z256, 2.0e3)
+    Om_n = solve_momentum_integrating_factor(g256["rho"], g256["Vp"], M_DT, ni_t, g256["R2_avg"], g256["grad2"], g256["grad1"], chi_t, Vc_t, z256, tau_t, 0.0)
+    Om_r = solve_momentum_integrating_factor(g256["rho"], g256["Vp"], M_DT, ni_t, g256["R2_avg"], g256["grad2"], g256["grad1"], chi_t, Vc_t, Pi_res_t, z256, 0.0)
+    Om_a = solve_momentum_integrating_factor(g256["rho"], g256["Vp"], M_DT, ni_t, g256["R2_avg"], g256["grad2"], g256["grad1"], chi_t, Vc_t, Pi_res_t, tau_t, 2.0e3)
+    Om_p2 = solve_momentum_integrating_factor(g256["rho"], g256["Vp"], M_DT, ni_t, g256["R2_avg"], g256["grad2"], g256["grad1"], 2.0 * chi_t, 2.0 * Vc_t, z256, z256, 2.0e3)
+    Om_n2 = solve_momentum_integrating_factor(g256["rho"], g256["Vp"], M_DT, ni_t, g256["R2_avg"], g256["grad2"], g256["grad1"], 2.0 * chi_t, 2.0 * Vc_t, z256, tau_t, 0.0)
+    Om_0 = solve_momentum_integrating_factor(g256["rho"], g256["Vp"], M_DT, ni_t, g256["R2_avg"], g256["grad2"], g256["grad1"], chi_t, Vc_t, z256, z256, 0.0)
+    invariances = dict(
+        superposition_rel=float(np.linalg.norm((Om_p + Om_n + Om_r) - Om_a) / max(np.linalg.norm(Om_a), 1e-12)),
+        zero_torque_Pr_invariance_rel=float(np.linalg.norm(Om_p2 - Om_p) / max(np.linalg.norm(Om_p), 1e-12)),
+        pure_nbi_inv_Pr_scaling_rel=float(np.linalg.norm(2.0 * Om_n2 - Om_n) / max(np.linalg.norm(Om_n), 1e-12)),
+        zero_source_zero_bc_norm=float(np.linalg.norm(Om_0)),
+    )
+    assert invariances["superposition_rel"] < 1e-13
+    assert invariances["zero_torque_Pr_invariance_rel"] < 1e-13
+    assert invariances["pure_nbi_inv_Pr_scaling_rel"] < 1e-13
+    assert invariances["zero_source_zero_bc_norm"] < 1e-13
+
+    # 3. Check NBI torque kinematics & ExB shear against 2511.03336 Sec. 8
     T_gross = nbi_torque_kinematic_Nm(33.0, 1.0, 5.3)
     T_abs = nbi_torque_kinematic_Nm(30.6, 1.0, 5.3)
-    gd = ITERGeometryAndData()
     g = gd.eval_grid(128)
     gE_q_raw = float(np.interp(0.5, g["rho"], compute_gamma_E_csa(g["rho"], g["Om_qlk_ref"], g["q_full"], g["Te_qlk"], g["a_max"], g["R0"], 1.0)))
     gE_c_raw = float(np.interp(0.5, g["rho"], compute_gamma_E_csa(g["rho"], g["Om_chr_ref"], g["q_full"], g["Te_qlk"], g["a_max"], g["R0"], 1.0)))
@@ -642,6 +898,9 @@ def verify_solver():
     return dict(
         fvm_rel_err=errs_fvm, fvm_orders=ord_fvm,
         if_rel_err=errs_if, if_orders=ord_if,
+        mms_nonunit_grad1=g1_c,
+        real_geometry_torque_check=real_geom_check,
+        physical_invariances=invariances,
         T_nbi_gross_33MW_Nm=T_gross, T_nbi_absorbed_30p6MW_Nm=T_abs,
         gE_rho05_qlk_cyl=gE_q_raw, gE_rho05_chr_cyl=gE_c_raw,
         cal_gE_to_2511=cal_gE,
@@ -654,8 +913,12 @@ if __name__ == "__main__":
     v = verify_solver()
     print(json.dumps(v, indent=2))
     gd = ITERGeometryAndData()
-    res = solve_coupled(gd, SolverParams(prescribed_Omega="qlk"), cal_gE=v["cal_gE_to_2511"])
+    res = solve_coupled(gd, SolverParams(prescribed_Omega="qlk", relax=0.10, max_iter=400), cal_gE=v["cal_gE_to_2511"])
     print(f"Baseline QLK coupled: conv={res['converged']} it={res['iters']} res={res['final_resid']:.2e} "
           f"Ti0={res['Ti0']:.2f} Te0={res['Te0']:.2f} ne0={res['ne0_e20']:.2f}e20 "
           f"P_fus={res['P_fus_MW']:.1f} MW P_aux={res['P_aux_MW']:.1f} MW P_rad={res['P_rad_MW']:.1f} MW "
           f"P_sep={res['P_sep_MW']:.1f} MW (flux={res['P_sep_flux_MW']:.1f}, err={res['energy_cons_rel']:.2e}) Q={res['Q_fus']:.2f}")
+    res_sc = solve_coupled(gd, SolverParams(prescribed_Omega="", relax=0.10, max_iter=400), cal_gE=v["cal_gE_to_2511"])
+    print(f"Self-consistent check: conv={res_sc['converged']} it={res_sc['iters']} res={res_sc['final_resid']:.2e} "
+          f"Om0={res_sc['Omega0_krad']:.2f} krad/s T85={res_sc['torque_rho085_calc_Nm']:.4f}/{res_sc['torque_rho085_enc_Nm']:.4f} Nm "
+          f"(rel={res_sc['torque_rho085_rel']:.2e}) Tedge_rel={res_sc['torque_edge_rel']:.2e}")

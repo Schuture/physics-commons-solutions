@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate publication-quality summary figures for submission/PC-004842/."""
+"""Generate publication-quality summary figures for PC-004842."""
 import json, os
 import numpy as np
 import matplotlib
@@ -57,7 +57,7 @@ def main():
     ax.set_xticks(x); ax.set_xticklabels([f"{v:.3g}" for v in gl])
     ax.set_xlabel("Dominant $\\gamma_{\\rm lin}$ [$c_s/a$] (low-$k_y$ EM $\\rightarrow$ ES)")
     ax.set_ylabel("Magnitude of shift (%)")
-    ax.set_title("Stiffness + $P_\\alpha$ Amplification (Chrystal vs QLK)")
+    ax.set_title("Stiffness + $P_\\alpha$ Amplification (Chrystal vs QLK, $\\alpha_E=1.0$)")
     ax.legend(fontsize=7.2, loc="upper right"); ax.grid(axis="y", alpha=0.25)
 
     fig.tight_layout()
@@ -80,8 +80,8 @@ def main():
     im = ax.imshow(Z_pf, aspect="auto", origin="lower", cmap="viridis")
     for i in range(len(Prs)):
         for j in range(len(Cps)):
-            ax.text(j, i, f"{Z_om[i,j]:.0f}k\n+{Z_pf[i,j]:.1f}%", ha="center", va="center",
-                    fontsize=6.5, color="white" if Z_pf[i,j] < 0.65*Z_pf.max() else "black")
+            ax.text(j, i, f"{Z_om[i,j]:.1f}k\n+{Z_pf[i,j]:.1f}%", ha="center", va="center",
+                    fontsize=6.3, color="white" if Z_pf[i,j] < 0.65*Z_pf.max() else "black")
     ax.set_xticks(range(len(Cps))); ax.set_xticklabels([f"{v:.1f}" for v in Cps])
     ax.set_yticks(range(len(Prs))); ax.set_yticklabels([f"{v:.2g}" for v in Prs])
     ax.set_xlabel("Coriolis pinch $C_p = -R_0 V_c / \\chi_\\phi$")
@@ -114,16 +114,24 @@ def main():
         my = [x["C_pinch"] + off for x in sub if not x["is_hollow"]]
         if hx:
             lb = f"Hollow ($\\Omega_p$={op:.0f})"
-            ax.scatter(hx, hy, c="#d62728", marker=mk, s=46, label=lb if lb not in seen_lbl else None)
+            ax.scatter(hx, hy, c="#d62728", marker=mk, s=46, zorder=3, label=lb if lb not in seen_lbl else None)
             seen_lbl.add(lb)
         if mx:
             lb = f"Mono. ($\\Omega_p$={op:.0f})"
-            ax.scatter(mx, my, c="#1f77b4", marker=mk, s=46, alpha=0.85, label=lb if lb not in seen_lbl else None)
+            ax.scatter(mx, my, c="#1f77b4", marker=mk, s=46, alpha=0.85, zorder=3, label=lb if lb not in seen_lbl else None)
             seen_lbl.add(lb)
+    # Overlay exact continuous bisected hollowing boundaries for Omega_ped = 0, 2, 5 krad/s
+    hc = r.get("robustness_checks", {}).get("hollow_critical_torque_Nm", [])
+    if hc:
+        for op, ls, col in [(0.0, ":", "#555555"), (2.0, "--", "#333333"), (5.0, "-", "#111111")]:
+            sub_c = sorted([x for x in hc if abs(x["Omega_ped_krad"] - op) < 1e-6], key=lambda x: x["C_pinch"])
+            ax.plot([x["tau_res_crit_Nm"] for x in sub_c], [x["C_pinch"] for x in sub_c],
+                    ls=ls, color=col, lw=1.3, zorder=2, label=f"Crit. ($\\Omega_p$={op:.0f})")
     ax.set_xlabel("Counter-current intrinsic torque $\\tau_{\\rm res}$ [N m]")
     ax.set_ylabel("Coriolis pinch $C_p$ (offset by $\\Omega_{\\rm ped}$)")
     ax.set_title("Hollow-Profile Boundary (cf. AUG 2603.04709)")
-    ax.legend(fontsize=6.5, loc="lower left", ncol=2); ax.grid(alpha=0.25)
+    ax.set_ylim(-1.15, 4.55)
+    ax.legend(fontsize=5.9, loc="lower left", ncol=3); ax.grid(alpha=0.25)
 
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "fig2_pr_cp_and_hollowing.png"), dpi=160)
@@ -146,27 +154,34 @@ def main():
 
     ax = axes[1]
     nom = rp["sc_nom_Pr1_Cp2"]; hol = rp["sc_ctr_hollow_tauM45"]
-    ax.plot(rho_q, nom["Pi_diff"], "g-", lw=1.7, label="Diff (nom)")
-    ax.plot(rho_q, nom["Pi_conv"], "m-", lw=1.7, label="Conv (nom)")
-    ax.plot(rho_q, hol["Pi_diff"], "g--", lw=1.5, label="Diff (hollow, -45 Nm)")
-    ax.plot(rho_q, hol["Pi_conv"], "m--", lw=1.5, label="Conv (hollow)")
-    ax.plot(rho_q, hol["Pi_res"], "r-", lw=1.9, label="Residual stress (-45 Nm)")
+    pi_tot_nom = np.array(nom["Pi_diff"]) + np.array(nom["Pi_conv"]) + np.array(nom["Pi_res"])
+    pi_enc_nom = np.array(nom["T_enc_Nm"]) / np.maximum(np.array(nom["S_area"]), 1e-30)
+    ax.plot(rho_q, nom["Pi_diff"], "g-", lw=1.6, label="Diff (nom)")
+    ax.plot(rho_q, nom["Pi_conv"], "m-", lw=1.6, label="Conv (nom)")
+    ax.plot(rho_q, pi_tot_nom, "k-", lw=1.5, label="Total (nom)")
+    ax.plot(rho_q, pi_enc_nom, "c:", lw=2.0, label="$T_{\\rm enc}/S$ (NBI)")
+    ax.plot(rho_q, hol["Pi_diff"], "g--", lw=1.4, label="Diff (hollow, -45 Nm)")
+    ax.plot(rho_q, hol["Pi_conv"], "m--", lw=1.4, label="Conv (hollow)")
+    ax.plot(rho_q, hol["Pi_res"], "r-", lw=1.8, label="Residual stress (-45 Nm)")
     ax.axhline(0, color="k", lw=0.7)
     ax.set_xlabel("$\\rho_{\\rm tor}$"); ax.set_ylabel("Angular momentum flux [N/m]")
-    ax.set_title("Flux Decomposition (cf. AUG 2603.04709 Fig. 10)")
-    ax.set_xlim(0, 0.90); ax.legend(fontsize=7.0); ax.grid(alpha=0.25)
+    ax.set_title("Surface-Averaged Flux Decomposition")
+    ax.set_xlim(0, 0.90); ax.set_ylim(-0.042, 0.108)
+    ax.legend(fontsize=6.2, loc="upper left", ncol=2, framealpha=0.92); ax.grid(alpha=0.25)
 
     ax = axes[2]
     lin = pub["arXiv_2511_03336"]["linear_rho05"]
     ax.plot(lin["ky_es"], lin["gamma_es"], "b-o", ms=3, lw=1.5, label="2511.03336 $\\gamma_{\\rm ES}$ ($\\rho$=0.5)")
     ax.plot(lin["ky_em"], lin["gamma_em"], "r-s", ms=3, lw=1.5, label="2511.03336 $\\gamma_{\\rm EM}$ ($\\rho$=0.5)")
-    ax.axhline(0.014, color="#1f77b4", ls="--", lw=1.4, label="$\\omega_{E\\times B}$ QLK = 0.014")
-    ax.axhline(0.058, color="k", ls="--", lw=1.6, label="$\\omega_{E\\times B}$ Chrystal = 0.058")
+    ax.axhline(0.014, color="#1f77b4", ls="--", lw=1.3, label="$\\omega_{E\\times B}$ QLK = 0.014")
+    gE_nom = rp["sc_nom_Pr1_Cp2"]["gE_rho05"]
+    ax.axhline(gE_nom, color="#2ca02c", ls="-.", lw=1.4, label=f"$\\omega_{{E\\times B}}$ SC nom = {gE_nom:.3f}")
     gE_mtm = rp["sc_hybMTM_Pr0p52"]["gE_rho05"]
-    ax.axhline(gE_mtm, color="#9467bd", ls=":", lw=1.8, label=f"$\\omega_{{E\\times B}}$ 50% MTM Pr=0.52 = {gE_mtm:.3f}")
+    ax.axhline(gE_mtm, color="#9467bd", ls=":", lw=1.7, label=f"$\\omega_{{E\\times B}}$ 50% MTM Pr=0.52 = {gE_mtm:.3f}")
+    ax.axhline(0.058, color="k", ls="--", lw=1.5, label="$\\omega_{E\\times B}$ Chrystal = 0.058")
     ax.set_xlabel("$k_y\\rho_s$"); ax.set_ylabel("$\\gamma, \\omega_{E\\times B}$ [$c_s/a$]")
     ax.set_title("Linear Spectrum vs $E\\times B$ Shear ($\\rho_{\\rm tor}=0.5$)")
-    ax.set_xlim(0, 1.0); ax.set_ylim(0, 0.31); ax.legend(fontsize=7.0, loc="upper left"); ax.grid(alpha=0.25)
+    ax.set_xlim(0, 1.0); ax.set_ylim(0, 0.35); ax.legend(fontsize=6.5, loc="upper left", framealpha=0.92); ax.grid(alpha=0.25)
 
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "fig3_profiles_and_convergence.png"), dpi=160)
