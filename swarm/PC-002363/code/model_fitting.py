@@ -34,7 +34,7 @@ BIN_DM = 0.015
 
 
 def load_datasets(branch="bb", bounded_scale=1.0):
-    """Load verified CSV datasets from submission/PC-002363/data/."""
+    """Load verified CSV datasets from data/."""
     pi_file = "besiii_pipi_nominal.csv" if branch == "bb" else "besiii_pipi_ambiguous.csv"
     df_pi = pd.read_csv(os.path.join(DATA_DIR, pi_file))
     df_kk = pd.read_csv(os.path.join(DATA_DIR, "besiii_ksks_nominal.csv"))

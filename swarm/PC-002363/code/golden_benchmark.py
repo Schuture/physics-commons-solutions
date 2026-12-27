@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Golden JPAC Benchmark & Analyticity/Convergence Verification for PC-002363.
-Reads exclusively from submission/PC-002363/data/ (zero dependency on .tmp/).
+Reads exclusively from data/.
 """
 import json
 import os

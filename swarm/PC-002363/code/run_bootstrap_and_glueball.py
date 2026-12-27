@@ -5,7 +5,7 @@ Spurious-Pole Filtering, and Quantitative Scalar Glueball Concentration Test (1.
 for PC-002363.
 
 Runs strictly on <= 2 CPU cores (OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1,
-ProcessPoolExecutor(max_workers=2)). Reads exclusively from submission/PC-002363/data/.
+ProcessPoolExecutor(max_workers=2)). Reads exclusively from data/.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -16,6 +16,7 @@ os.environ["NUMBA_NUM_THREADS"] = "1"
 import sys
 import json
 import time
+import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
 from scipy.optimize import least_squares
@@ -105,7 +106,7 @@ def _extract_poles_with_phase(mod, theta, fast_grid=True):
         r_Kpi_sq = float(abs(g_ratio) ** 2) if np.isfinite(abs(g_ratio)) else np.nan
         phi_Kpi_deg = float(np.degrees(np.angle(g_ratio))) if np.isfinite(abs(g_ratio)) else np.nan
         # Exact J/psi-rest-frame photon momentum k_gamma = (M_Jpsi^2 - M^2) / (2 M_Jpsi) for E1 Gamma propto k_gamma^3,
-        # and exact unitarity-factorized total radiative BR(J/psi -> gamma R) = pi*(M^2 + sL)/(8*N_Jpsi*dm*M) * |g_gamma|^2
+        # and exact unitarity-factorized total radiative BR(J/psi -> gamma R) = pi*(M^2 + sL)/(4*N_Jpsi*dm*M) * |g_gamma|^2
         k_gam = (M_JPSI ** 2 - M * M) / (2.0 * M_JPSI)
         out.append({
             "M_MeV": pl["M_MeV"],
@@ -139,7 +140,7 @@ def compute_concentration_metrics(poles, m_lo=1200.0, m_hi=2250.0, max_gamma=520
       - ModelA_strict:  W0_E1 * exp(-0.5 * (ln(R / (4/3)) / 0.5)^2) [sharp flavor-blind filter]
       - ModelB_strict:  W0_E1 * exp(-0.5 * (ln(R / 10.0) / 0.5)^2)  [sharp strong-chiral filter]
     """
-    phys = [p for p in poles if m_lo <= p["M_MeV"] <= m_hi and p["Gamma_MeV"] <= max_gamma]
+    phys = [p for p in poles if m_lo <= p["M_MeV"] <= m_hi and (max_gamma is None or p["Gamma_MeV"] <= max_gamma)]
     if not phys:
         return None
 
@@ -204,6 +205,22 @@ def compute_concentration_metrics(poles, m_lo=1200.0, m_hi=2250.0, max_gamma=520
     }
 
 
+WIDTH_CUTS = (
+    ("450", 450.0),
+    ("520", 520.0),
+    ("600", 600.0),
+    ("none", None),
+)
+
+
+def compute_concentration_all_cuts(poles, m_lo=1200.0, m_hi=2250.0):
+    """Evaluate concentration metrics across the width-cut sweep Gamma <= 450, 520, 600 MeV and cut removed."""
+    return {
+        label: compute_concentration_metrics(poles, m_lo=m_lo, m_hi=m_hi, max_gamma=cut)
+        for label, cut in WIDTH_CUTS
+    }
+
+
 def _bootstrap_worker(args):
     """Run a batch of parametric bootstrap replicas for one model on 1 CPU core."""
     model_name, spec, theta_hat, replica_indices, base_seed = args
@@ -249,13 +266,14 @@ def _bootstrap_worker(args):
                 if unw_err > 65.0:
                     is_causal = False
             poles = _extract_poles_with_phase(mod, sol.x, fast_grid=True)
-            conc = compute_concentration_metrics(poles)
+            conc_by_cut = compute_concentration_all_cuts(poles)
             records.append({
                 "rep_id": rep_id,
                 "chi2": chi2_b,
                 "is_causal": is_causal,
                 "poles": poles,
-                "concentration": conc,
+                "concentration": conc_by_cut["520"],
+                "concentration_by_cut": conc_by_cut,
             })
         except Exception:
             continue
@@ -324,78 +342,138 @@ def summarize_bootstrap_clusters(base_poles, records, n_limit=None):
         else:
             band_stats[bname] = {"survival_frac": round(surv, 4), "doublet_frac": round(n_double / n_causal, 4)}
 
-    # Concentration metrics summary across causal replicas
+    # Concentration metrics summary across causal replicas for every width cut
     conc_keys = [
         "W0_raw", "W0_E1", "W_ggam_E1",
         "ModelA_FB_mag", "ModelA_FB_signed",
         "ModelB1_ChMod_mag", "ModelB2_ChStr_mag",
         "ModelA_FB_strict", "ModelB_ChStr_strict",
     ]
-    conc_stats = {}
-    for ck in conc_keys:
-        cmaxs, hhis, neffs, doms = [], [], [], []
+
+    def _summarize_cut(cut_label):
+        out_c = {}
+        n_poles_list = []
         for r in causal_recs:
-            cm = r["concentration"]
-            if cm and ck in cm and np.isfinite(cm[ck]["C_max"]):
-                cmaxs.append(cm[ck]["C_max"])
-                hhis.append(cm[ck]["HHI"])
-                neffs.append(cm[ck]["N_eff"])
-                doms.append(cm[ck]["dominant_M_MeV"])
-        if cmaxs:
-            cmaxs = np.array(cmaxs); hhis = np.array(hhis); neffs = np.array(neffs); doms = np.array(doms)
-            conc_stats[ck] = {
-                "C_max_mean": float(np.mean(cmaxs)), "C_max_std": float(np.std(cmaxs, ddof=1)),
-                "C_max_median": float(np.median(cmaxs)),
-                "C_max_ci68": [float(np.percentile(cmaxs, 16)), float(np.percentile(cmaxs, 84))],
-                "HHI_mean": float(np.mean(hhis)), "HHI_std": float(np.std(hhis, ddof=1)),
-                "N_eff_mean": float(np.mean(neffs)), "N_eff_std": float(np.std(neffs, ddof=1)),
-                "N_eff_ci68": [float(np.percentile(neffs, 16)), float(np.percentile(neffs, 84))],
-                "frac_dom_1710_1770": float(np.mean((doms >= 1600.0) & (doms <= 1875.0))),
-                "frac_dom_2020_2100": float(np.mean((doms > 1875.0) & (doms <= 2250.0))),
-            }
+            cm = r["concentration_by_cut"].get(cut_label)
+            if cm:
+                n_poles_list.append(cm["n_poles_in_window"])
+        out_c["n_poles_in_window_mean"] = float(np.mean(n_poles_list)) if n_poles_list else 0.0
+        for ck in conc_keys:
+            cmaxs, hhis, neffs, doms = [], [], [], []
+            for r in causal_recs:
+                cm = r["concentration_by_cut"].get(cut_label)
+                if cm and ck in cm and np.isfinite(cm[ck]["C_max"]):
+                    cmaxs.append(cm[ck]["C_max"])
+                    hhis.append(cm[ck]["HHI"])
+                    neffs.append(cm[ck]["N_eff"])
+                    doms.append(cm[ck]["dominant_M_MeV"])
+            if cmaxs:
+                cmaxs = np.array(cmaxs); hhis = np.array(hhis); neffs = np.array(neffs); doms = np.array(doms)
+                out_c[ck] = {
+                    "n_valid": int(len(cmaxs)),
+                    "C_max_mean": float(np.mean(cmaxs)), "C_max_std": float(np.std(cmaxs, ddof=1)) if len(cmaxs) > 1 else 0.0,
+                    "C_max_median": float(np.median(cmaxs)),
+                    "C_max_ci68": [float(np.percentile(cmaxs, 16)), float(np.percentile(cmaxs, 84))],
+                    "HHI_mean": float(np.mean(hhis)), "HHI_std": float(np.std(hhis, ddof=1)) if len(hhis) > 1 else 0.0,
+                    "N_eff_mean": float(np.mean(neffs)), "N_eff_std": float(np.std(neffs, ddof=1)) if len(neffs) > 1 else 0.0,
+                    "N_eff_median": float(np.median(neffs)),
+                    "N_eff_ci68": [float(np.percentile(neffs, 16)), float(np.percentile(neffs, 84))],
+                    "frac_dom_le_1875": float(np.mean(doms <= 1875.0)),
+                    "frac_dom_1710_1770": float(np.mean((doms >= 1600.0) & (doms <= 1875.0))),
+                    "frac_dom_2020_2100": float(np.mean((doms > 1875.0) & (doms <= 2250.0))),
+                }
+        return out_c
+
+    conc_by_cut_stats = {label: _summarize_cut(label) for label, _ in WIDTH_CUTS}
+    broad_poles = []
+    for r in causal_recs:
+        bp = [p for p in r["poles"] if 1200.0 <= p["M_MeV"] <= 2250.0 and p["Gamma_MeV"] > 520.0]
+        if bp:
+            broad_poles.append(max(bp, key=lambda x: x["BR_2body_1e5"]))
+    broad_pole_frac = len(broad_poles) / n_causal
+    broad_pole_stats = {"survival_frac": round(broad_pole_frac, 4)}
+    if len(broad_poles) >= 5:
+        bMs = np.array([p["M_MeV"] for p in broad_poles])
+        bGs = np.array([p["Gamma_MeV"] for p in broad_poles])
+        bRs = np.array([p["R_K_over_pi_phys"] for p in broad_poles if np.isfinite(p["R_K_over_pi_phys"])])
+        bB2 = np.array([p["BR_2body_1e5"] for p in broad_poles])
+        broad_pole_stats.update({
+            "M_mean": float(np.mean(bMs)), "M_std": float(np.std(bMs, ddof=1)),
+            "G_mean": float(np.mean(bGs)), "G_std": float(np.std(bGs, ddof=1)),
+            "R_Kpi_median": float(np.median(bRs)) if len(bRs) else np.nan,
+            "BR_2body_median": float(np.median(bB2)),
+        })
 
     return {
         "n_total": n_tot,
         "n_causal": n_causal,
         "causal_frac": round(n_causal / n_tot, 4),
+        "broad_pole_gt520_frac": round(broad_pole_frac, 4),
+        "broad_pole_gt520": broad_pole_stats,
         "bands": band_stats,
-        "concentration": conc_stats,
+        "concentration": conc_by_cut_stats["520"],
+        "concentration_by_cut": conc_by_cut_stats,
     }
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only", nargs="*", default=None,
+                        help="Optional subset of model names to run and merge into existing bootstrap_glueball_results.json")
+    args = parser.parse_args()
+
     t0 = time.time()
     abl_path = os.path.join(DATA_DIR, "ablation_results.json")
     with open(abl_path) as f:
         ablation = json.load(f)
 
-    # Select top representative models spanning all key axes (unconstrained, higher-pole, CDD, scattering-constrained!)
+    # Select ALL 9 Tier-1 + Tier-2 wide-box-causal models (chi2/dof <= 1.40) plus poor-fit CDD diagnostic.
+    # Preserves original seed indices 0..7 verbatim so prior bootstrap results remain bit-for-bit reproducible.
     target_models = [
         "A1_bb_full_NP3",
         "A2_NP5",
         "A2_CDD_NP3",
         "A3_4ch",
         "A4_4pi_CDD_NP4_scat",
+        "A4_4pi_NP4_scat",
+        "A4_4pi_NP5_scat",
+        "A4_4pi_NP6_scat",
+        "A2_NP4",
+        "A2_NP6",
     ]
     target_models = [m for m in target_models if m in ablation]
-    n_boot = 250
-    print(f"Running {n_boot} parametric bootstrap replicas on {len(target_models)} top models: {target_models}", flush=True)
+    out_path = os.path.join(DATA_DIR, "bootstrap_glueball_results.json")
+    existing_boot = {}
+    if args.only and os.path.exists(out_path):
+        with open(out_path) as f:
+            prev = json.load(f)
+        existing_boot = prev.get("bootstrap", {})
+        run_models = [m for m in target_models if m in set(args.only)]
+    else:
+        run_models = list(target_models)
 
-    # First compute exact point-estimate poles (with complex phases) & concentration for ALL ablation models
+    n_boot = 250
+    print(f"Running {n_boot} parametric bootstrap replicas on {len(run_models)} models: {run_models}", flush=True)
+
+    # First compute exact point-estimate poles (with complex phases) & concentration across all cuts for ALL ablation models
     point_concentration = {}
     for mname, mres in ablation.items():
         if mres["spec"].get("model_type") == "bg_hybrid":
             # Use already-extracted poles_S with phase=0 fallback for BW
             ps = [dict(p, phi_Kpi_deg=0.0, W_ggam_E1=0.0) for p in mres["poles_S"]]
-            point_concentration[mname] = {"poles": ps, "concentration": compute_concentration_metrics(ps)}
+            c_all = compute_concentration_all_cuts(ps)
+            point_concentration[mname] = {"poles": ps, "concentration": c_all["520"], "concentration_by_cut": c_all}
         else:
             mod = _build_model_from_spec(mres["spec"])
             ps = _extract_poles_with_phase(mod, np.array(mres["theta"]), fast_grid=False)
-            point_concentration[mname] = {"poles": ps, "concentration": compute_concentration_metrics(ps)}
+            c_all = compute_concentration_all_cuts(ps)
+            point_concentration[mname] = {"poles": ps, "concentration": c_all["520"], "concentration_by_cut": c_all}
 
-    # Split each model's 250 replicas into 2 batches across 2 CPU workers
+    # Split each model's 250 replicas into 2 batches across 2 CPU workers (using canonical index for deterministic seed!)
+    idx_map = {m: i for i, m in enumerate(target_models)}
     tasks = []
-    for idx, mname in enumerate(target_models):
+    for mname in run_models:
+        idx = idx_map[mname]
         mres = ablation[mname]
         spec = mres["spec"]
         theta = mres["theta"]
@@ -403,7 +481,7 @@ def main():
         tasks.append((mname, spec, theta, list(range(0, half)), 7000 + 100 * idx))
         tasks.append((mname, spec, theta, list(range(half, n_boot)), 7000 + 100 * idx))
 
-    collected = {m: [] for m in target_models}
+    collected = {m: [] for m in run_models}
     with ProcessPoolExecutor(max_workers=2) as ex:
         futs = [ex.submit(_bootstrap_worker, t) for t in tasks]
         for fut in as_completed(futs):
@@ -413,16 +491,21 @@ def main():
 
     bootstrap_summary = {}
     for mname in target_models:
+        if mname not in run_models and mname in existing_boot:
+            bootstrap_summary[mname] = existing_boot[mname]
+            continue
         recs = sorted(collected[mname], key=lambda x: x["rep_id"])
         base_poles = point_concentration[mname]["poles"]
+        s60 = summarize_bootstrap_clusters(base_poles, recs, n_limit=60)
         s100 = summarize_bootstrap_clusters(base_poles, recs, n_limit=100)
         s250 = summarize_bootstrap_clusters(base_poles, recs, n_limit=250)
         bootstrap_summary[mname] = {
             "point_estimate": point_concentration[mname],
+            "bootstrap_N60": s60,
             "bootstrap_N100": s100,
             "bootstrap_N250": s250,
         }
-        print(f"\n=== Bootstrap Summary [{mname}] (N=250, causal={s250['n_causal']}/{s250['n_total']}) ===", flush=True)
+        print(f"\n=== Bootstrap Summary [{mname}] (N=250, causal={s250['n_causal']}/{s250['n_total']}, broad>520={s250['broad_pole_gt520_frac']*100:.1f}%) ===", flush=True)
         for bn, bs in s250["bands"].items():
             if bs["survival_frac"] >= 0.15:
                 print(
@@ -431,15 +514,14 @@ def main():
                     f"R_K/pi={bs.get('R_Kpi_median',0):.2f} | BR2={bs.get('BR_2body_median',0):.1f}",
                     flush=True,
                 )
-        for ck in ("W0_raw", "W0_E1", "W_ggam_E1", "ModelA_FB_mag", "ModelB1_ChMod_mag", "ModelB2_ChStr_mag", "ModelA_FB_strict", "ModelB_ChStr_strict"):
-            cs = s250["concentration"].get(ck)
-            if cs:
-                print(
-                    f"  {ck:20s}: C_max={cs['C_max_mean']:.3f}+-{cs['C_max_std']:.3f}, "
-                    f"HHI={cs['HHI_mean']:.3f}+-{cs['HHI_std']:.3f}, N_eff={cs['N_eff_mean']:.2f}+-{cs['N_eff_std']:.2f} "
-                    f"(dom17xx={cs['frac_dom_1710_1770']*100:.0f}%, dom20xx={cs['frac_dom_2020_2100']*100:.0f}%)",
-                    flush=True,
-                )
+        for cut_lbl, _ in WIDTH_CUTS:
+            cc = s250["concentration_by_cut"][cut_lbl]
+            parts = []
+            for ck in ("W0_raw", "W0_E1", "W_ggam_E1", "ModelB_ChStr_strict"):
+                cs = cc.get(ck)
+                if cs:
+                    parts.append(f"{ck}: C={cs['C_max_mean']:.3f} N={cs['N_eff_mean']:.2f} (<=1875:{cs['frac_dom_le_1875']*100:.0f}%)")
+            print(f"  [cut={cut_lbl:>4s}] " + " | ".join(parts), flush=True)
 
     out = {
         "n_boot": n_boot,
@@ -447,7 +529,6 @@ def main():
         "point_concentration_all_models": point_concentration,
         "bootstrap": bootstrap_summary,
     }
-    out_path = os.path.join(DATA_DIR, "bootstrap_glueball_results.json")
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nSaved {out_path} in {time.time()-t0:.1f}s", flush=True)

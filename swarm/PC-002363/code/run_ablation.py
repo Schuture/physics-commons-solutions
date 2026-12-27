@@ -5,7 +5,7 @@ for PC-002363 (BESIII radiative J/psi -> gamma pi0 pi0, gamma K_S K_S + JPAC SIN
 
 Supports exact nested warm-start embedding (guaranteeing monotonic chi^2 across nested
 pole-multiplicity hierarchies) and runs strictly on <= 2 CPU cores.
-Reads exclusively from submission/PC-002363/data/.
+Reads exclusively from data/.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
