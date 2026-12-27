@@ -1,37 +1,48 @@
 #!/usr/bin/env python3
 """
 Part 2 (PC-014924): H^2(G, Z_2) Kitaev-chain anomaly analysis:
-  1. Exact refutation of literal Zhou & Gu (arXiv:2410.19126) Eq. (177):
+  1. Restricted Theorem 1 on literal Zhou & Gu (arXiv:2410.19126) Eq. (177):
        [N_sigma mod 2] = [o_2] in H^2(G, Z_2)
      under its explicit assumption that whether a_g is m-type or q/sigma-type
-     is determined solely by g (a function f: G -> Z_2).
-     - Interpretation A (counting sigma-type legs per vertex a_g, b_h, c_{gh}):
-       N_sigma(g, h) = f(g) + f(h) + f(gh) = (df)(g, h) mod 2 in B^2(G, Z_2),
-       so [N_sigma mod 2] = [0] identically for EVERY group G and EVERY f!
-     - Interpretation B (counting RHS sigma-type summands c_{gh} with multiplicity):
-       fails the 2-cocycle condition for Ising (f(1)=0, f(sigma)=1: d(f(gh))(s,s,s)=1),
-       and when multiplicity is even (q-type C^{n|n}), N_sigma mod 2 = 0 identically!
-  2. Explicit witness with nontrivial [o_2] != 0 in H^2(G, Z_2) for the exact
+     is determined solely by g (a function f: G -> Z_2), restricted to a single
+     outgoing summand K(g, h) = 1 or any (g, h)-independent summand parity
+     K(g, h) == K_0 (mod 2):
+     - Interpretation A (counting all sigma-type strings in Eq. (176),
+       f(g) + f(h) + K(g, h) f(gh) mod 2):
+       * constant odd K_0 = 1 (incl. single outgoing summand K = 1 / trivalent vertex):
+         N_sigma(g, h) = f(g) + f(h) + f(gh) = (df)(g, h) mod 2 in B^2(G, Z_2),
+         so [N_sigma mod 2] = [0] identically for EVERY group G and EVERY f.
+       * constant even K_0 = 0: N_sigma(g, h) = f(g) + f(h) mod 2 fails the
+         2-cocycle condition for every nonzero normalized f.
+     - Interpretation B (counting RHS sigma-type summands only, K(g, h) f(gh) mod 2):
+       * constant odd K_0 = 1: f(gh) mod 2 fails the 2-cocycle condition for every
+         nonzero normalized f; constant even K_0 = 0 gives 0 identically.
+     - Explicit variable-parity counterexample (showing the restriction is necessary
+       as a counting statement): for G = Z_4 x Z_4 with f = 1 away from 0, choosing
+       K(g, h) in {1, 2} produces f(g) + f(h) + K(g, h) f(gh) == g_1 h_2 + df' (mod 2),
+       a 2-cocycle in the nontrivial class [g_1 h_2] in H^2(Z_4 x Z_4, Z_2).
+  2. Explicit witnesses with nontrivial [o_2] != 0 in H^2(G_b, Z_2) for the exact
      sequence (Luo & Tian, arXiv:2610.14847, Main Theorem Eq. (1.3)):
        1 -> Z_2 -> Aut_LR(E) --r--> Aut_LR(C) -> 1
-     Exhaustively search small Abelian super-modular categories C with minimal
-     modular extensions E (e.g. TC x {1,f}, Z_1(Vec_{Z_3}) x {1,f}, Z_1(Vec_{Z_4}) x {1,f},
-     DS x {1,f}, SO(8)_1 x {1,f}, etc.) by exact orthogonal-group computation!
+     - Unitary Abelian scan (19 v-type extensions, all split; consistent with
+       Bulmash & Barkeshli arXiv:2109.10922 Prop. VI.4 & Cor. VI.5).
+     - Corrected semion-fermion witness for G_b = Z_2^T (Bulmash & Barkeshli
+       arXiv:2109.10922 Sec. VI.A Eqs. (94)-(97)): G_f = Z_4^{T,f} with T^2 = (-1)^F
+       (nontrivial omega_2(T, T) = 1, proven forced by {}^T s = s*psi; outside
+       Zhou & Gu's trivial-omega_2 scope).
+     - Explicit TRIVIAL-omega_2 witness: C = U(1)_2 x {1, psi}, E = U(1)_2 x U(1)_{-4}
+       (c_-(E) = 0), G_b = Q_8 (order 8), G_f = Z_2^f x Q_8 (omega_2 = 0), with
+       s_1(i)=s_1(k)=1 (anti-unitary), s_1(j)=s_1(-1)=0 (unitary):
+       ALL fermionic symmetry fractionalization equations verified with eta_psi == +1
+       (omega_2 = 0), [o_2] = [s_1^2] != 0 in H^2(Q_8, Z_2) (0/256 lifts are
+       homomorphisms), matching bulk (n_2 = s_1^2, n_3 = s_1 cup t) verified,
+       while literal Eq. (177) (restricted) gives [0] for all 256 f: Q_8 -> Z_2.
   3. Verify Loo & Wang (arXiv:2412.18528) Eqs. (151)-(155) for G = Z_4 x Z_4
-     (order 16) bulk Majorana-chain fSPT (n_2, n_3):
-       - dn_2 = 0 (all 16^3 = 4,096), [n_2] != 0 (asymmetric on Abelian G).
-       - dn_3 = n_2 cup n_2 mod 2 (all 16^4 = 65,536).
-       - Test O_5[n_2, n_3] cocycle condition (random 6-tuples).
-  4. Construct & verify the corrected H^2-anomalous surface bulk-boundary
-     fusion rule (sigma-type depends on string label a in {0,1} = {m, sigma},
-     NOT g alone!):
+     (order 16, unitary, omega_2 = 0) bulk Majorana-chain fSPT (n_2, n_3).
+  4. Verify the corrected label-dependent H^2 bulk-boundary fusion rule
        a_g x b_h x sigma_bulk^{n_2(g,h)} = C^{p|q} ([a + b + n_2(g,h)]_2)_{gh}
-     verifying:
-       - quantum-dimension conservation for all (a, b, n_2) in {0, 1}^3,
-       - exact per-vertex sigma-parity law a + b + c == n_2(g, h) mod 2,
-       - explicit Clifford-algebra (Majorana matrix) bulk-boundary F-moves
-         and the exact H^2-anomalous surface pentagon equation with Koszul sign
-         (-1)^{n_2(g,h) * n_2(k,l)} = (-1)^{dn_3(g,h,k,l)}!
+     (quantum dimensions, sigma-parity a + b + c == n_2 mod 2, Cl_1 / SVec-Ising
+     super-pentagon, and Majorana Koszul sign (-1)^{dn_3}).
 """
 import itertools, json, os
 import numpy as np
@@ -76,6 +87,16 @@ def make_group_mul(kind):
             for j, (a2, b2) in enumerate(elems):
                 mul[i, j] = idx[(a1 ^ a2, (b1 + b2) % 4)]
         return mul
+    if kind == "Q8":
+        # Elements: 0=1, 1=-1, 2=i, 3=-i, 4=j, 5=-j, 6=k, 7=-k
+        coords = [(0,0,0),(1,0,0),(0,1,0),(1,1,0),(0,0,1),(1,0,1),(0,1,1),(1,1,1)]
+        cidx = {e: i for i, e in enumerate(coords)}
+        mul = np.zeros((8, 8), dtype=np.int64)
+        for i, (a1, b1, c1) in enumerate(coords):
+            for j, (a2, b2, c2) in enumerate(coords):
+                omq = (b1 * b2 + c1 * c2 + c1 * b2) & 1
+                mul[i, j] = cidx[(a1 ^ a2 ^ omq, b1 ^ b2, c1 ^ c2)]
+        return mul
     raise ValueError(kind)
 
 
@@ -100,9 +121,9 @@ def gf2_rank_int(A):
 # ---------------------------------------------------------------------------
 
 def verify_eq177_refutation():
-    print("=== 1. Refutation of literal 2410.19126 Eq. (177) ===")
+    print("=== 1. Restricted Theorem 1 on literal 2410.19126 Eq. (177) + variable-K counterexample ===")
     summary = []
-    for name in ("Z2", "Z4", "Z2xZ2", "S3", "D4", "Z2xZ4"):
+    for name in ("Z2", "Z4", "Z2xZ2", "S3", "D4", "Z2xZ4", "Q8"):
         mul = make_group_mul(name)
         ng = len(mul)
         # Build D_1: C^1(G, Z_2) -> C^2(G, Z_2)
@@ -113,20 +134,22 @@ def verify_eq177_refutation():
                 D1[r, h] ^= 1; D1[r, mul[g, h]] ^= 1; D1[r, g] ^= 1
         r1 = gf2_rank_int(D1)
         # Test ALL 2^ng functions f: G -> Z_2 (at most 2^8 = 256!)
-        # Interpretation A: N_sigma(g, h) = f(g) + f(h) + f(gh) mod 2
+        # Interp A (constant odd K_0=1, incl. K=1 single summand): N_sigma(g, h) = f(g) + f(h) + f(gh) mod 2
+        # Interp A (constant even K_0=0): N_sigma(g, h) = f(g) + f(h) mod 2
+        # Interp B (RHS only, constant odd K_0=1): N_B(g, h) = f(gh) mod 2
         n_checked = 0
-        n_nontriv_A = 0
-        n_noncoc_B = 0
+        n_nontriv_A_odd = 0
+        n_noncoc_A_even = 0
+        n_noncoc_B_odd = 0
         for mask in range(1 << ng):
             f = np.array([(mask >> g) & 1 for g in range(ng)], dtype=np.int64)
             n_checked += 1
             nA = np.array([(f[g] ^ f[h] ^ f[mul[g, h]]) for g in range(ng) for h in range(ng)], dtype=np.int64)
-            # Must be literally D1 @ f mod 2, hence in B^2(G, Z_2)!
             assert np.array_equal(nA, (D1 @ f) & 1)
             if gf2_rank_int(np.hstack([D1, nA[:, None]])) > r1:
-                n_nontriv_A += 1
-            # Interpretation B (RHS only, mult 1): N_B(g, h) = f(gh) mod 2
-            # Check 2-cocycle condition d(N_B)(g, h, k) = f(hk) + f(ghk) + f(ghk) + f(gh) = f(hk) + f(gh) mod 2!
+                n_nontriv_A_odd += 1
+            # For both Interp A (even K_0=0: f(g)+f(h)) and Interp B (odd K_0=1: f(gh)),
+            # dN(g, h, k) = f(hk) + f(gh) mod 2!
             if f[0] == 0 and np.any(f):
                 bad_coc = False
                 for g in range(ng):
@@ -137,19 +160,79 @@ def verify_eq177_refutation():
                         if bad_coc: break
                     if bad_coc: break
                 if bad_coc:
-                    n_noncoc_B += 1
-        assert n_nontriv_A == 0
-        # Count nontrivial f with f(0)=0
+                    n_noncoc_A_even += 1
+                    n_noncoc_B_odd += 1
+        assert n_nontriv_A_odd == 0
         n_nonzero_norm_f = (1 << (ng - 1)) - 1
-        assert n_noncoc_B == n_nonzero_norm_f  # EVERY nonzero normalized f fails 2-cocycle for RHS-only!
-        print(f"  {name:6s} (|G|={ng}): tested all {n_checked} functions f:G->Z_2 | "
-              f"Interp A in B^2: {n_checked}/{n_checked} | Interp B non-cocycle: {n_noncoc_B}/{n_nonzero_norm_f}")
+        assert n_noncoc_A_even == n_nonzero_norm_f
+        assert n_noncoc_B_odd == n_nonzero_norm_f
+        print(f"  {name:6s} (|G|={ng}): all {n_checked} f:G->Z_2 | Interp A (odd K_0) in B^2: {n_checked}/{n_checked} | "
+              f"Interp A (even K_0) & B (odd K_0) non-cocycle: {n_noncoc_B_odd}/{n_nonzero_norm_f}")
         summary.append({
             "group": name, "order": ng, "functions_tested": n_checked,
-            "interp_A_nontrivial_H2": n_nontriv_A,
-            "interp_B_non_cocycle_of_nonzero_norm_f": f"{n_noncoc_B}/{n_nonzero_norm_f}",
+            "interp_A_const_odd_K_nontrivial_H2": n_nontriv_A_odd,
+            "interp_A_const_even_K_non_cocycle_of_nonzero_norm_f": f"{n_noncoc_A_even}/{n_nonzero_norm_f}",
+            "interp_B_const_odd_K_non_cocycle_of_nonzero_norm_f": f"{n_noncoc_B_odd}/{n_nonzero_norm_f}",
         })
-    return summary
+
+    # Verify the variable-parity K(g, h) counterexample on G = Z_4 x Z_4:
+    # With f(0) = 0 and f(g) = 1 for g != 0, choosing K(g, h) in {1, 2} yields
+    # N_sigma(g, h) = f(g) + f(h) + K(g, h) f(gh) == g_1 h_2 + df' (mod 2),
+    # a 2-cocycle in the nontrivial class [g_1 h_2] in H^2(Z_4 x Z_4, Z_2).
+    ng16 = 16
+    g1 = np.array([g >> 2 for g in range(ng16)], dtype=np.int64)
+    g2 = np.array([g & 3 for g in range(ng16)], dtype=np.int64)
+    mul16 = np.zeros((ng16, ng16), dtype=np.int64)
+    for g in range(ng16):
+        for h in range(ng16):
+            mul16[g, h] = (((g1[g] + g1[h]) & 3) << 2) | ((g2[g] + g2[h]) & 3)
+    fp = np.zeros(ng16, dtype=np.int64)
+    fp[(1 << 2) | 1] = 1  # (1, 1)
+    fp[(1 << 2) | 3] = 1  # (1, 3)
+    n2_orig = (g1[:, None] * g2[None, :]) & 1
+    n2_tilde = np.array([[(n2_orig[g, h] ^ fp[g] ^ fp[h] ^ fp[mul16[g, h]]) & 1
+                          for h in range(ng16)] for g in range(ng16)], dtype=np.int64)
+    # Vanishes whenever g=0, h=0, or gh=0
+    for g in range(ng16):
+        for h in range(ng16):
+            if g == 0 or h == 0 or mul16[g, h] == 0:
+                assert n2_tilde[g, h] == 0
+    # 2-cocycle on all 4,096 triples and asymmetric => nontrivial class [g_1 h_2]
+    dn2_bad = 0
+    for g in range(ng16):
+        for h in range(ng16):
+            for k in range(ng16):
+                if (n2_tilde[h, k] ^ n2_tilde[mul16[g, h], k] ^ n2_tilde[g, mul16[h, k]] ^ n2_tilde[g, h]) != 0:
+                    dn2_bad += 1
+    assert dn2_bad == 0 and n2_tilde[4, 1] == 0 and n2_tilde[1, 4] == 1  # asymmetric => nontrivial class [g_1 h_2]
+    f_nonzero = np.array([0 if g == 0 else 1 for g in range(ng16)], dtype=np.int64)
+    K_mat = np.ones((ng16, ng16), dtype=np.int64)
+    for g in range(1, ng16):
+        for h in range(1, ng16):
+            if mul16[g, h] != 0:
+                K_mat[g, h] = 1 if n2_tilde[g, h] == 1 else 2
+    N_varK = np.array([[(f_nonzero[g] + f_nonzero[h] + K_mat[g, h] * f_nonzero[mul16[g, h]]) % 2
+                        for h in range(ng16)] for g in range(ng16)], dtype=np.int64)
+    assert np.array_equal(N_varK, n2_tilde)
+    k1_cnt = int(np.count_nonzero(K_mat == 1))
+    k2_cnt = int(np.count_nonzero(K_mat == 2))
+    print(f"  Variable-parity K(g,h) in {{1,2}} counterexample on Z_4 x Z_4 (f=1 away from 0): "
+          f"K=1 on {k1_cnt} pairs, K=2 on {k2_cnt} pairs | dn2 mismatches={dn2_bad}/4096 | "
+          f"N_sigma == g_1 h_2 + df' (asymmetric: N(e1,e2)={int(N_varK[4,1])}, N(e2,e1)={int(N_varK[1,4])}): PASS")
+    return {
+        "constant_parity_K_exhaustive": summary,
+        "variable_parity_K_counterexample": {
+            "group": "Z_4 x Z_4",
+            "f_definition": "f(0) = 0, f(g) = 1 for all g != 0",
+            "f_prime_support": [[1, 1], [1, 3]],
+            "K_values_allowed": [1, 2],
+            "K_eq_1_pairs": k1_cnt,
+            "K_eq_2_pairs": k2_cnt,
+            "dn2_mismatches_4096": dn2_bad,
+            "nontrivial_asymmetry": {"N(e1,e2)": int(N_varK[4, 1]), "N(e2,e1)": int(N_varK[1, 4])},
+            "cohomology_class": "[g_1 h_2] != 0 in H^2(Z_4 x Z_4, Z_2)",
+        },
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -473,25 +556,50 @@ def search_abelian_o2_witness():
             print(f"  >>> FOUND EXPLICIT [o_2] != 0 WITNESS: {witness['label']}, G order {g_ord} "
                   f"(cyclic={out['witness_is_cyclic']})!")
         return out
-    # Explicit anti-unitary [o_2] != 0 witness (Bulmash & Barkeshli, PRB 105, 155126 (2022),
-    # arXiv:2109.10922, Sec. VI.A Eqs. (94)-(97), p. 18):
-    #   C = U(1)_2 x {1, psi} (semion-fermion), minimal modular extension E = U(1)_2 x U(1)_{-4},
-    #   G_b = Z_2^T (anti-unitary time-reversal, G_f = Z_2^T x Z_2^f, omega_2 = 0)!
-    # Simple objects (a, b) in Z_2 x Z_4, theta(a, b) = exp(2*pi*i * (2*a^2 - b^2) / 8).
-    print("  Checking explicit anti-unitary [o_2] != 0 witness: semion-fermion C = U(1)_2 x {1,psi}, E = U(1)_2 x U(1)_{-4}, G_b = Z_2^T...")
+    # ------------------------------------------------------------------
+    # (A) Corrected anti-unitary [o_2] != 0 witness (Bulmash & Barkeshli,
+    #     PRB 105, 155126 (2022), arXiv:2109.10922, Sec. I & Sec. VI.A Eqs. (94)-(97)):
+    #     C = U(1)_2 x {1, psi} (semion-fermion), E = U(1)_2 x U(1)_{-4} (c_-(E) = 0),
+    #     G_b = Z_2^T, G_f = Z_4^{T,f} with T^2 = (-1)^F (NONTRIVIAL omega_2(T,T) = 1!).
+    #     NOTE: Because omega_2 is nontrivial (forced by {}^T s = s*psi), this witness
+    #     falls outside the trivial-omega_2 scope of Zhou & Gu Sec. III.G!
+    # ------------------------------------------------------------------
+    print("  Checking corrected semion-fermion witness (G_b = Z_2^T, G_f = Z_4^{T,f}, T^2 = (-1)^F, omega_2 != 0)...")
     elems_sf = [(a, b) for a in range(2) for b in range(4)]
-    idx_sf = {e: i for i, e in enumerate(elems_sf)}
     add_sf = lambda x, y: ((x[0] + y[0]) % 2, (x[1] + y[1]) % 4)
     th_sf = lambda e: (2 * e[0] * e[0] - e[1] * e[1]) % 8
     B_sf = lambda x, y: (th_sf(add_sf(x, y)) - th_sf(x) - th_sf(y)) % 8
-    # Verify nondegeneracy of B_sf and fermion psi = (0, 2)
     assert all(e == (0, 0) or any(B_sf(e, f) != 0 for f in elems_sf) for e in elems_sf)
     psi_sf = (0, 2)
     assert add_sf(psi_sf, psi_sf) == (0, 0) and th_sf(psi_sf) == 4
     C_sf = [e for e in elems_sf if B_sf(e, psi_sf) == 0]
     assert C_sf == [(0, 0), (0, 2), (1, 0), (1, 2)]
-    # Enumerate ALL anti-unitary automorphisms M of E fixing psi and sending theta -> -theta mod 8:
-    # Determined by images of s=(1,0) [th=2 -> -2=6] and v=(0,1) [th=7 -> -7=1]
+    # Check unique boson in E is (0,0) (so C is not a Drinfeld center Z_1(S_1), though c_-(E) = 0)
+    E_bosons = [e for e in elems_sf if th_sf(e) == 0]
+    assert E_bosons == [(0, 0)]
+
+    # Verify exact locality-respecting U_T on C = {(a, p) in Z_2 x Z_2} and prove T^2 = (-1)^F is FORCED on Z_2^T!
+    objs_sf = [(0, 0), (1, 0), (0, 1), (1, 1)]  # 1, s, psi, s*psi
+    F_sf = lambda x, y, z: -1.0 if (x[0] & y[0] & z[0]) else 1.0
+    R_sf = lambda x, y: (1j ** (x[0] & y[0])) * ((-1.0) ** (x[1] & y[1]))
+    add_c = lambda x, y: (x[0] ^ y[0], x[1] ^ y[1])
+    actT_c = lambda x: (x[0], x[1] ^ x[0])
+    UT_c = lambda x, y: (-1.0) ** (x[0] * y[1])
+    assert UT_c((0, 1), (0, 1)) == 1.0
+    for x in objs_sf:
+        for y in objs_sf:
+            assert abs(np.conj(R_sf(x, y)) - UT_c(actT_c(y), actT_c(x)) * R_sf(actT_c(x), actT_c(y)) / UT_c(actT_c(x), actT_c(y))) < 1e-12
+            for z in objs_sf:
+                lhs_f = np.conj(F_sf(x, y, z))
+                rhs_f = (UT_c(actT_c(x), actT_c(y)) * UT_c(actT_c(add_c(x, y)), actT_c(z))
+                         * F_sf(actT_c(x), actT_c(y), actT_c(z))
+                         / (UT_c(actT_c(y), actT_c(z)) * UT_c(actT_c(x), actT_c(add_c(y, z)))))
+                assert abs(lhs_f - rhs_f) < 1e-12
+    # kappa_{T, T}(s, s*psi; psi) = UT(s, s*psi)^{-1} * UT(s*psi, s) = -1, while eta_s(T,T)*eta_{s*psi}(T,T) = |eta_s|^2 = +1
+    kap_s_sp = (1.0 / UT_c((1, 0), (1, 1))) * UT_c((1, 1), (1, 0))
+    assert kap_s_sp == -1.0  # forces eta_psi(T, T) = -1 => omega_2(T, T) = 1 (T^2 = (-1)^F)!
+
+    # Enumerate ALL anti-unitary lifts of T to E = U(1)_2 x U(1)_{-4}
     s_cands = [e for e in elems_sf if add_sf(e, e) == (0, 0) and th_sf(e) == (-th_sf((1, 0))) % 8]
     v_cands = [e for e in elems_sf if th_sf(e) == (-th_sf((0, 1))) % 8]
     assert s_cands == [(1, 2)] and v_cands == [(1, 1), (1, 3)]
@@ -502,42 +610,304 @@ def search_abelian_o2_witness():
                 continue
             mp = {e: add_sf((s_im[0] * e[0], s_im[1] * e[0]), (v_im[0] * e[1], v_im[1] * e[1])) for e in elems_sf}
             assert mp[psi_sf] == psi_sf
-            # Check restricted action on C is an involution: T^2|_C == id
             assert all(mp[mp[c]] == c for c in C_sf)
-            # Check T^2 on E equals alpha_psi (e -> e + (B_sf(e, psi)!=0)*psi)
             alpha_sf = {e: (add_sf(e, psi_sf) if B_sf(e, psi_sf) != 0 else e) for e in elems_sf}
             assert all(mp[mp[e]] == alpha_sf[e] for e in elems_sf)
             assert alpha_sf[(0, 1)] == (0, 3) != (0, 1)
             lifts_sf.append({"T_s": list(s_im), "T_v": list(v_im), "T2_equals_alpha_psi": True, "T2_on_v": list(mp[mp[(0, 1)]])})
     assert len(lifts_sf) == 2
-    # Check Eq. (177) on G = Z_2^T = {0, 1} for ALL 4 functions f: Z_2^T -> Z_2:
-    #   Interp A: N_sigma(T, T) = f(1) + f(1) + f(0) = f(0) mod 2 => ALWAYS in B^2(Z_2^T, Z_2) (class [0]!)
-    #   Interp B: N_sigma^RHS(T, T) = f(0) mod 2 => either [0] (if f(0)=0) or [d(1)] = [0] (if f(0)=1, since d(1)(g,h)=1+1+1=1)!
-    for f0 in (0, 1):
-        for f1 in (0, 1):
-            # Interp A = df => class 0 in H^2(Z_2^T, Z_2)
-            assert (f1 ^ f1 ^ f0) == f0
-    print(f"  >>> EXPLICIT [o_2] != 0 WITNESS VERIFIED: C=U(1)_2 x {{1,psi}}, E=U(1)_2 x U(1)_{{-4}}, G_b=Z_2^T, "
-          f"BOTH lifts ({len(lifts_sf)}/2) obey T^2 = alpha_psi != id => [o_2] = 1 != 0 in H^2(Z_2^T, Z_2), "
-          f"while literal Eq. (177) gives [N_sigma mod 2] = 0 for ALL f: Z_2^T -> Z_2!")
+    print(f"  >>> Z_2^T witness verified (CORRECTED to G_f = Z_4^{{T,f}}, T^2 = (-1)^F, omega_2(T,T) = 1 forced): "
+          f"both lifts ({len(lifts_sf)}/2) obey T^2 = alpha_psi != id => [o_2] = 1 != 0 in H^2(Z_2^T, Z_2).")
+
+    # ------------------------------------------------------------------
+    # (B) Explicit TRIVIAL-omega_2 [o_2] != 0 witness:
+    #     C = U(1)_2 x {1, psi}, E = U(1)_2 x U(1)_{-4} (c_-(E) = 0),
+    #     G_b = Q_8 (order 8), G_f = Z_2^f x Q_8 (TRIVIAL omega_2 = 0!),
+    #     anti-unitary grading s_1: Q_8 -> Z_2 sending i, -i, k, -k -> 1 and 1, -1, j, -j -> 0!
+    # ------------------------------------------------------------------
+    print("  Checking explicit TRIVIAL-omega_2 [o_2] != 0 witness: C = U(1)_2 x {1,psi}, G_b = Q_8, G_f = Z_2^f x Q_8 (omega_2 = 0)...")
+    mul_q8 = make_group_mul("Q8")
+    inv_q8 = np.array([0, 1, 3, 2, 5, 4, 7, 6], dtype=np.int64)
+    ng_q8 = 8
+    for g in range(ng_q8):
+        assert mul_q8[g, inv_q8[g]] == 0 and mul_q8[inv_q8[g], g] == 0
+    s1_q8 = np.array([1 if (x // 2) in (1, 3) else 0 for x in range(ng_q8)], dtype=np.int64)
+    for g in range(ng_q8):
+        for h in range(ng_q8):
+            assert s1_q8[mul_q8[g, h]] == (s1_q8[g] ^ s1_q8[h])
+
+    # 1. Verify [s_1^2] != 0 in H^2(Q_8, Z_2)
+    D1_q8 = np.zeros((ng_q8 * ng_q8, ng_q8), dtype=np.int64)
+    for g in range(ng_q8):
+        for h in range(ng_q8):
+            r = g * ng_q8 + h
+            D1_q8[r, h] ^= 1; D1_q8[r, mul_q8[g, h]] ^= 1; D1_q8[r, g] ^= 1
+    r1_q8 = gf2_rank_int(D1_q8)
+    s1_sq_q8 = np.array([(s1_q8[g] * s1_q8[h]) & 1 for g in range(ng_q8) for h in range(ng_q8)], dtype=np.int64)
+    r1_q8_aug = gf2_rank_int(np.hstack([D1_q8, s1_sq_q8[:, None]]))
+    assert r1_q8_aug == r1_q8 + 1
+
+    # 2. Solve dt = s_1^3 (mod 2) with normalized t(0, h) = t(g, 0) = 0 (possible since H^3(Q_8, Z_2) = 0!)
+    D2_q8 = np.zeros((ng_q8 ** 3, ng_q8 ** 2), dtype=np.int64)
+    s1_cu_q8 = np.zeros(ng_q8 ** 3, dtype=np.int64)
+    for g in range(ng_q8):
+        for h in range(ng_q8):
+            for k in range(ng_q8):
+                r = (g * ng_q8 + h) * ng_q8 + k
+                D2_q8[r, h * ng_q8 + k] ^= 1; D2_q8[r, mul_q8[g, h] * ng_q8 + k] ^= 1
+                D2_q8[r, g * ng_q8 + mul_q8[h, k]] ^= 1; D2_q8[r, g * ng_q8 + h] ^= 1
+                s1_cu_q8[r] = (s1_q8[g] * s1_q8[h] * s1_q8[k]) & 1
+    piv_t = {}
+    for r in range(ng_q8 ** 3):
+        mask = 0
+        for c in np.flatnonzero(D2_q8[r]):
+            if (c // ng_q8) != 0 and (c % ng_q8) != 0:
+                mask |= 1 << int(c)
+        rhs_b = int(s1_cu_q8[r])
+        while mask:
+            lsb = mask & -mask
+            if lsb in piv_t:
+                pm, pr = piv_t[lsb]; mask ^= pm; rhs_b ^= pr
+            else:
+                piv_t[lsb] = (mask, rhs_b); break
+        else:
+            assert rhs_b == 0
+    t_vec = np.zeros(ng_q8 ** 2, dtype=np.int64)
+    for lsb in sorted(piv_t.keys(), reverse=True):
+        pm, pr = piv_t[lsb]; c = lsb.bit_length() - 1; val = pr; rest = pm ^ lsb
+        while rest:
+            b = rest & -rest; val ^= int(t_vec[b.bit_length() - 1]); rest ^= b
+        t_vec[c] = val
+    assert np.array_equal((D2_q8 @ t_vec) & 1, s1_cu_q8)
+    t_q8 = t_vec.reshape(ng_q8, ng_q8)
+
+    # 3. Verify ALL fermionic symmetry fractionalization equations on C with eta_psi == +1 (omega_2 = 0)!
+    act_q8 = lambda g, x: (x[0], x[1] ^ (x[0] & int(s1_q8[g])))
+    Ug_q8 = lambda g, x, y: ((-1.0) ** (x[0] * y[1])) if s1_q8[g] else 1.0
+    eta_q8 = lambda a, g, h: 1.0 if a[0] == 0 else (1j ** int(s1_q8[g] * s1_q8[h])) * ((-1.0) ** int(t_q8[g, h]))
+    for g in range(ng_q8):
+        assert Ug_q8(g, (0, 1), (0, 1)) == 1.0
+        for x in objs_sf:
+            for y in objs_sf:
+                r_lhs = np.conj(R_sf(x, y)) if s1_q8[g] else R_sf(x, y)
+                r_rhs = Ug_q8(g, act_q8(g, y), act_q8(g, x)) * R_sf(act_q8(g, x), act_q8(g, y)) / Ug_q8(g, act_q8(g, x), act_q8(g, y))
+                assert abs(r_lhs - r_rhs) < 1e-12
+                for z in objs_sf:
+                    f_lhs = np.conj(F_sf(x, y, z)) if s1_q8[g] else F_sf(x, y, z)
+                    f_rhs = (Ug_q8(g, act_q8(g, x), act_q8(g, y)) * Ug_q8(g, act_q8(g, add_c(x, y)), act_q8(g, z))
+                             * F_sf(act_q8(g, x), act_q8(g, y), act_q8(g, z))
+                             / (Ug_q8(g, act_q8(g, y), act_q8(g, z)) * Ug_q8(g, act_q8(g, x), act_q8(g, add_c(y, z)))))
+                    assert abs(f_lhs - f_rhs) < 1e-12
+    for g in range(ng_q8):
+        gi = int(inv_q8[g])
+        for h in range(ng_q8):
+            assert eta_q8((0, 1), g, h) == 1.0  # TRIVIAL omega_2 = 0!
+            gh = int(mul_q8[g, h])
+            for x in objs_sf:
+                for y in objs_sf:
+                    z = add_c(x, y)
+                    lhs_ue = eta_q8(z, g, h) / (eta_q8(x, g, h) * eta_q8(y, g, h)) * Ug_q8(gh, x, y)
+                    uh = Ug_q8(h, act_q8(gi, x), act_q8(gi, y))
+                    if s1_q8[g]: uh = np.conj(uh)
+                    assert abs(lhs_ue - uh * Ug_q8(g, x, y)) < 1e-12
+            for k in range(ng_q8):
+                for a in objs_sf:
+                    t1 = eta_q8(act_q8(gi, a), h, k)
+                    if s1_q8[g]: t1 = np.conj(t1)
+                    assert abs(t1 * eta_q8(a, g, int(mul_q8[h, k])) - eta_q8(a, g, h) * eta_q8(a, gh, k)) < 1e-12
+
+    # 4. Exhaustively verify ALL 2^8 = 256 lifts Q_8 -> Aut_LR^{+-}(E) = Z_4 fail to be homomorphisms!
+    q8_hom_cnt = 0
+    for mask in range(1 << ng_q8):
+        mp = [((1 if s1_q8[g] else 0) + 2 * ((mask >> g) & 1)) % 4 for g in range(ng_q8)]
+        if all((mp[g] + mp[h]) % 4 == mp[mul_q8[g, h]] for g in range(ng_q8) for h in range(ng_q8)):
+            q8_hom_cnt += 1
+    assert q8_hom_cnt == 0
+
+    # 5. Verify matching 3+1D (Z_2^f x Q_8)-fSPT data n_2 = s_1^2, n_3 = s_1 cup t (omega_2 = 0)!
+    n2_q8 = (s1_q8[:, None] * s1_q8[None, :]) & 1
+    n3_q8 = (s1_q8[:, None, None] * t_q8[None, :, :]) & 1
+    q8_dn2_bad = 0; q8_c1_bad = 0; q8_dn3_bad = 0
+    for g in range(ng_q8):
+        for h in range(ng_q8):
+            for k in range(ng_q8):
+                if (n2_q8[h, k] ^ n2_q8[mul_q8[g, h], k] ^ n2_q8[g, mul_q8[h, k]] ^ n2_q8[g, h]) != 0:
+                    q8_dn2_bad += 1
+                if ((n2_q8[mul_q8[g, h], k] * n2_q8[g, h]) ^ (n2_q8[g, mul_q8[h, k]] * n2_q8[h, k])) != 0:
+                    q8_c1_bad += 1
+                for l in range(ng_q8):
+                    dn3_v = (n3_q8[h, k, l] ^ n3_q8[mul_q8[g, h], k, l] ^ n3_q8[g, mul_q8[h, k], l]
+                             ^ n3_q8[g, h, mul_q8[k, l]] ^ n3_q8[g, h, k]) & 1
+                    if dn3_v != ((n2_q8[g, h] * n2_q8[k, l]) & 1):
+                        q8_dn3_bad += 1
+    assert q8_dn2_bad == 0 and q8_c1_bad == 0 and q8_dn3_bad == 0
+
+    # 6. Exhaustive O_5[n_2, n_3] twisted 5-cocycle check + exact Cartan-Eilenberg chain-map
+    #    certificate proving [O_5] = 0 in H^5(Q_8, U(1)_T) = Z_2!
+    g0_q, g1_q, g2_q, g3_q, g4_q = np.meshgrid(*([np.arange(ng_q8)] * 5), indexing="ij")
+    v0_q = np.zeros_like(g0_q); v1_q = g0_q; v2_q = mul_q8[v1_q, g1_q]
+    v3_q = mul_q8[v2_q, g2_q]; v4_q = mul_q8[v3_q, g3_q]; v5_q = mul_q8[v4_q, g4_q]
+    s1h_q = lambda a, b: s1_q8[mul_q8[inv_q8[a], b]]
+    n2h_q = lambda a, b, c: n2_q8[mul_q8[inv_q8[a], b], mul_q8[inv_q8[b], c]]
+    n3h_q = lambda a, b, c, d: n3_q8[mul_q8[inv_q8[a], b], mul_q8[inv_q8[b], c], mul_q8[inv_q8[c], d]]
+    dn3h_q = lambda a, b, c, d, e: (n2h_q(a, b, c) * n2h_q(c, d, e)) & 1
+    beta4_q8_nz = int(np.count_nonzero(
+        (s1h_q(v0_q, v1_q) * n2h_q(v1_q, v3_q, v4_q) * n2h_q(v1_q, v2_q, v3_q)) & 1
+    ))
+    assert beta4_q8_nz == 0
+    cup1_33_q = (n3h_q(v0_q,v3_q,v4_q,v5_q)*n3h_q(v0_q,v1_q,v2_q,v3_q)
+                 ^ n3h_q(v0_q,v1_q,v4_q,v5_q)*n3h_q(v1_q,v2_q,v3_q,v4_q)
+                 ^ n3h_q(v0_q,v1_q,v2_q,v5_q)*n3h_q(v2_q,v3_q,v4_q,v5_q)) & 1
+    cup2_34_q = np.zeros_like(g0_q)
+    vs_q = [v0_q, v1_q, v2_q, v3_q, v4_q, v5_q]
+    for p0 in range(6):
+        for p1 in range(p0, 6):
+            for p2 in range(p1, 6):
+                if (p0 + 1) + (p2 - p1 + 1) == 4:
+                    fv = [vs_q[m] for m in list(range(0, p0 + 1)) + list(range(p1, p2 + 1))]
+                    gv = [vs_q[m] for m in list(range(p0, p1 + 1)) + list(range(p2, 6))]
+                    if len(fv) == 4 and len(gv) == 5:
+                        cup2_34_q ^= (n3h_q(*fv) * dn3h_q(*gv))
+    cup2_34_q &= 1
+    sign1_q = (cup1_33_q ^ cup2_34_q ^ (dn3h_q(v0_q,v2_q,v3_q,v4_q,v5_q) * dn3h_q(v0_q,v1_q,v2_q,v3_q,v5_q))) & 1
+    ip_q = (dn3h_q(v0_q,v1_q,v2_q,v4_q,v5_q) * dn3h_q(v0_q,v1_q,v2_q,v3_q,v4_q)) & 1
+    im_q = ((dn3h_q(v1_q,v2_q,v3_q,v4_q,v5_q) ^ dn3h_q(v0_q,v2_q,v3_q,v4_q,v5_q)
+             ^ dn3h_q(v0_q,v1_q,v3_q,v4_q,v5_q)) * dn3h_q(v0_q,v1_q,v2_q,v3_q,v5_q)) & 1
+    O5_q8_mod4 = (2 * sign1_q + ip_q - im_q) & 3
+    assert np.all((O5_q8_mod4 == 0) | (O5_q8_mod4 == 2))
+    O5_q8_bit = (O5_q8_mod4 >> 1) & 1
+    O5_q8_ones = int(np.count_nonzero(O5_q8_bit))
+    # Exhaustive twisted 5-cocycle check d_T O_5 == 1 on ALL 8^6 = 262,144 6-tuples
+    q8_dO5_bad = 0
+    for a_q in range(ng_q8):
+        a_arr = np.full_like(g0_q, a_q)
+        lhs_o5 = (O5_q8_bit[g0_q, g1_q, g2_q, g3_q, g4_q]
+                  ^ O5_q8_bit[mul_q8[a_arr, g0_q], g1_q, g2_q, g3_q, g4_q]
+                  ^ O5_q8_bit[a_arr, mul_q8[g0_q, g1_q], g2_q, g3_q, g4_q]
+                  ^ O5_q8_bit[a_arr, g0_q, mul_q8[g1_q, g2_q], g3_q, g4_q]
+                  ^ O5_q8_bit[a_arr, g0_q, g1_q, mul_q8[g2_q, g3_q], g4_q]
+                  ^ O5_q8_bit[a_arr, g0_q, g1_q, g2_q, mul_q8[g3_q, g4_q]]
+                  ^ O5_q8_bit[a_arr, g0_q, g1_q, g2_q, g3_q]) & 1
+        q8_dO5_bad += int(np.count_nonzero(lhs_o5))
+    assert q8_dO5_bad == 0
+    # Restriction to <j> = {0, 1, 4, 5} vanishes identically
+    sub_j = [0, 1, 4, 5]
+    q8_O5_on_j_nz = int(np.count_nonzero(O5_q8_bit[np.ix_(sub_j, sub_j, sub_j, sub_j, sub_j)]))
+    assert q8_O5_on_j_nz == 0
+    # Exact Cartan-Eilenberg 4-periodic resolution P_* of Z over Z[Q_8] & chain map Phi_5: P_5 -> B_5:
+    #   d1: a1->(i-1)e0, a2->(j-1)e0; d2: b1->(1+i)a1-(1+j)a2, b2->(1+k)a1+(i-1)a2;
+    #   d3: c->(i-1)b1+(1-k)b2; d4: e4->(sum_{g in Q_8} g) c.
+    #   In Hom_{Z[Q_8]}(P_*, U(1)_T): delta_5^T(z) = (-2z, 0) (hits U(1)x{0}),
+    #   delta_6^T(u1, u2) = (-2u2, -2u2), so H^5(Q_8, U(1)_T) = Z_2 is detected solely by u2 = O_5(Phi_5(a_2^{(5)}))!
+    sgn_T_q8 = np.array([(-1) ** int(s1_q8[g]) for g in range(ng_q8)], dtype=np.int64)
+    def add_ch(c1, c2, scale=1):
+        for ky, vl in c2.items():
+            nv = c1.get(ky, 0) + scale * vl
+            if nv == 0: c1.pop(ky, None)
+            else: c1[ky] = nv
+    def lmul_ch(g_, ch):
+        out_c = {}
+        for (h_, tp), vl in ch.items():
+            add_ch(out_c, {(int(mul_q8[g_, h_]), tp): vl})
+        return out_c
+    def bar_del_q(ch):
+        out_c = {}
+        for (h_, tp), vl in ch.items():
+            klen = len(tp)
+            if klen == 0: continue
+            add_ch(out_c, {(int(mul_q8[h_, tp[0]]), tp[1:]): vl})
+            for ii in range(klen - 1):
+                pp = int(mul_q8[tp[ii], tp[ii + 1]])
+                if pp != 0:
+                    add_ch(out_c, {(h_, tp[:ii] + (pp,) + tp[ii + 2:]): ((-1) ** (ii + 1)) * vl})
+            add_ch(out_c, {(h_, tp[:-1]): ((-1) ** klen) * vl})
+        return out_c
+    def bar_s_q(ch):
+        out_c = {}
+        for (h_, tp), vl in ch.items():
+            if h_ != 0:
+                add_ch(out_c, {(0, (h_,) + tp): vl})
+        return out_c
+    def apply_alg_q(alg_list, bchs):
+        out_c = {}
+        for tms, bch in zip(alg_list, bchs):
+            for cf, gg in tms:
+                add_ch(out_c, lmul_ch(gg, bch), scale=cf)
+        return out_c
+    ce_ds = [
+        [[[(1, 2), (-1, 0)]], [[(1, 4), (-1, 0)]]],
+        [[[(1, 0), (1, 2)], [(-1, 0), (-1, 4)]], [[(1, 0), (1, 6)], [(1, 2), (-1, 0)]]],
+        [[[(1, 2), (-1, 0)], [(1, 0), (-1, 6)]]],
+        [[[(1, g) for g in range(ng_q8)]]],
+    ]
+    # Verify induced Hom_{Z[Q_8]}(P_*, U(1)_T) coboundary matrices delta_5^T = [[-2],[0]], delta_6^T = [[0,-2],[0,-2]]
+    d5_T = [[sum(cf * int(sgn_T_q8[gg]) for cf, gg in row[0])] for row in ce_ds[0]]
+    d6_T = [[sum(cf * int(sgn_T_q8[gg]) for cf, gg in row[jj]) for jj in range(2)] for row in ce_ds[1]]
+    assert d5_T == [[-2], [0]] and d6_T == [[0, -2], [0, -2]]
+    Phi_q = [[{(0, ()): 1}]]
+    for deg in range(1, 6):
+        cur_p = []
+        for gtms in ce_ds[(deg - 1) % 4]:
+            img_c = apply_alg_q(gtms, Phi_q[-1])
+            assert bar_del_q(img_c) == {}
+            lift_c = bar_s_q(img_c)
+            assert bar_del_q(lift_c) == img_c
+            cur_p.append(lift_c)
+        Phi_q.append(cur_p)
+    o5_phi5_a1 = sum(int(sgn_T_q8[h_]) * cf * int(O5_q8_bit[tp]) for (h_, tp), cf in Phi_q[5][0].items())
+    o5_phi5_a2 = sum(int(sgn_T_q8[h_]) * cf * int(O5_q8_bit[tp]) for (h_, tp), cf in Phi_q[5][1].items())
+    assert (o5_phi5_a2 % 2) == 0  # [O_5] = 0 in H^5(Q_8, U(1)_T) = Z_2!
+    print(f"  >>> TRIVIAL-omega_2 [o_2] != 0 WITNESS VERIFIED: C=U(1)_2 x {{1,psi}}, E=U(1)_2 x U(1)_{{-4}} (c_-=0), "
+          f"G_f = Z_2^f x Q_8 (omega_2 = 0) | all frac eqs PASS (eta_psi == +1) | "
+          f"[o_2]=[s_1^2]!=0 (rank D_1: {r1_q8}->{r1_q8_aug}, 0/256 lifts are homs) | "
+          f"bulk dn_3 == n_2^2 + s_1(n_2 cup_1 n_2) (0/4096), beta_4=0 (0/32768), "
+          f"d_T O_5=1 (0/262144), CE chain-map O_5(Phi_5(a_2^(5)))={o5_phi5_a2}/2==0 mod 1 => [O_5]=0!")
+
     return {
         "unitary_abelian_scan_all_split": True,
-        "antiunitary_witness": {
-            "source": "Bulmash & Barkeshli, PRB 105, 155126 (2022), arXiv:2109.10922, Sec. VI.A Eqs. (94)-(97)",
+        "antiunitary_Z2T_witness_corrected": {
+            "source": "Bulmash & Barkeshli, PRB 105, 155126 (2022), arXiv:2109.10922, Sec. I & Sec. VI.A Eqs. (94)-(97)",
             "C": "U(1)_2 x {1, psi} (semion-fermion)",
-            "E": "U(1)_2 x U(1)_{-4}",
-            "G_b": "Z_2^T (anti-unitary, G_f = Z_2^T x Z_2^f, omega_2 = 0)",
+            "E": "U(1)_2 x U(1)_{-4} (c_- = 0)",
+            "G_b": "Z_2^T (anti-unitary)",
+            "G_f": "Z_4^{T,f} (T^2 = (-1)^F, NONTRIVIAL omega_2(T, T) = 1)",
+            "omega_2_forced_nontrivial_check": True,
+            "within_zhou_gu_trivial_omega2_scope": False,
             "theta_formula": "exp(2*pi*i * (2*a^2 - b^2)/8) on Z_2 x Z_4",
             "C_objects": [list(c) for c in C_sf],
             "lifts": lifts_sf,
             "o2_class_in_H2_Z2T_Z2": 1,
-            "literal_eq177_class_all_f": 0,
+        },
+        "trivial_omega2_Q8_witness": {
+            "C": "U(1)_2 x {1, psi} (semion-fermion; c_-(E) = 0, not a Drinfeld center Z_1(S_1))",
+            "E": "U(1)_2 x U(1)_{-4} (unique boson (0,0))",
+            "G_b": "Q_8 (order 8; s_1(i)=s_1(k)=1 anti-unitary, s_1(j)=s_1(-1)=0 unitary)",
+            "G_f": "Z_2^f x Q_8 (TRIVIAL omega_2 = 0, eta_psi(g, h) === +1)",
+            "within_trivial_omega2_scope": True,
+            "fractionalization_equations_all_verified": True,
+            "t_cochain_dt_eq_s1_cubed_verified": True,
+            "t_matrix_order_1_m1_i_mi_j_mj_k_mk": t_q8.tolist(),
+            "o2_class_formula": "[s_1 cup s_1] != 0 in H^2(Q_8, Z_2)",
+            "H2_Q8_rank_D1": [r1_q8, r1_q8_aug],
+            "lifts_homomorphisms_of_256": q8_hom_cnt,
+            "bulk_dn2_mismatches_512": q8_dn2_bad,
+            "bulk_n2_cup1_n2_nonzero_512": q8_c1_bad,
+            "bulk_dn3_mismatches_4096": q8_dn3_bad,
+            "bulk_beta4_nonzero_32768": beta4_q8_nz,
+            "bulk_O5_minus_ones_of_32768": O5_q8_ones,
+            "bulk_dT_O5_mismatches_262144": q8_dO5_bad,
+            "bulk_O5_restricted_to_j_nonzero_1024": q8_O5_on_j_nz,
+            "bulk_O5_CE_chain_map_a1_a2_halves": [int(o5_phi5_a1), int(o5_phi5_a2)],
+            "bulk_O5_class_in_H5_Q8_U1T": 0,
+            "bulk_O5_vanishing_argument": "Verified directly via exact Cartan-Eilenberg 4-periodic resolution chain map Phi_5: P_5 -> B_5 (delta_5^T=[[-2],[0]], delta_6^T=[[0,-2],[0,-2]], O_5(Phi_5(a_2^(5)))=0 mod 1) and independently by 4-periodicity restriction H^5(Q_8, U(1)_T)=Z_2 -> H^5(<j>, U(1))=Z_4 where O_5|_{<j>}=0.",
+            "literal_eq177_const_odd_K_class_all_256_f": 0,
         },
         "unitary_omega2_shift_note": (
-            "By arXiv:2109.10922 Eq. (128) & Cor. VI.5 (pp. 25-27), for unitary G_b with [omega_2] != 0, "
-            "switching between v-type and sigma-type minimal modular extensions shifts [o_2] by [omega_2] "
-            "(all 8 extensions with only v-type vortices have [o_2]=0 when alpha_psi respects locality, "
-            "explaining why every v-type Abelian scan above split)."
+            "By arXiv:2109.10922 Prop. VI.4, Eq. (128) & Cor. VI.5 (pp. 25-27), for unitary G_b with "
+            "omega_2 = 0, permutation-level lifts to v-type minimal modular extensions always split "
+            "(explaining why all 19 unitary Abelian scans split); a unitary omega_2 = 0 surface with "
+            "[n_2] != 0 (such as Loo & Wang's G = Z_4 x Z_4 with n_2 = g_1 h_2) requires non-Abelian / "
+            "U-symbol-obstructed data."
         ),
     }
 
@@ -823,13 +1193,13 @@ def verify_z4xz4_h2_bulk_and_surface():
 
 
 def main():
-    os.makedirs("submission/PC-014924", exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
     out = {
         "eq177_refutation": verify_eq177_refutation(),
         "o2_nontrivial_witness": search_abelian_o2_witness(),
         "z4xz4_h2_bulk_surface": verify_z4xz4_h2_bulk_and_surface(),
     }
-    path = "submission/PC-014924/h2_anomaly_data.json"
+    path = os.path.join(out_dir, "h2_anomaly_data.json")
     with open(path, "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nSaved {path}")

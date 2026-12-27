@@ -1370,13 +1370,13 @@ def verify_model1b_eCmC():
 
 def main():
     sanity_test_z4()
-    os.makedirs("submission/PC-014924", exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
     out = {
         "model1a_tori": verify_model1a_tori(),
         "model1a_ed": verify_model1a_ed(),
         "model1b_eCmC": verify_model1b_eCmC(),
     }
-    path = "submission/PC-014924/entry_point_data.json"
+    path = os.path.join(out_dir, "entry_point_data.json")
     with open(path, "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nSaved {path}")
