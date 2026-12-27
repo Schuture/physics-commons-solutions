@@ -707,6 +707,65 @@ def decompose_3stage_algebraic(bdg):
     }
 
 
+def protocol_diagnostics_3stage(bdg, n_env=0.0):
+    """Regime-separated Section 5 protocol diagnostics for a 3x3 Model 2 mode
+    (exact xi=0 three-stage baseline or finite-xi BdG).
+
+    Computes:
+      - S^(int)-invariant exterior baseline n_base and excess dn_mix:
+          SR  (|R|^2 > 1): n_base = n_env + (|R|^2 - 1)(1 + n_env),
+                           dn_mix = n_out - n_base = (|R|^2 - 1) h_eff
+          NSR (|R|^2 < 1): n_base = |R|^2 n_env,
+                           dn_mix = n_out - |R|^2 n_env = (1 - |R|^2) h_eff
+      - Raw readout-level (r_in) Xi_raw (shifted by interior mixing S^(int)
+        already at xi = 0)
+      - U_int-de-mixed gauge-invariant 3-stage estimator Xi_3stage = h_eff:
+          SR : (S_{dn,in} <a_out a_dn> - S_{down,in} <a_out^dag a_down>^*) / (R(|R|^2 - 1)) - 1 - n_env
+          NSR: n_env - (S_{down,in}^* <a_out^dag a_down> - S_{dn,in}^* <a_out a_dn>^*) / (R^*(1 - |R|^2))
+    """
+    dec = decompose_3stage_algebraic(bdg)
+    im = {l: i for i, l in enumerate(bdg["in_labels"])}
+    om = {l: i for i, l in enumerate(bdg["out_labels"])}
+    S = bdg["S_prop"][np.ix_([om["out"], om["down"], om["dn"]], [im["p"], im["d"], im["in"]])]
+    S_symp = build_symplectic_from_Sprop(S, [1.0, -1.0, 1.0], [1.0, 1.0, -1.0])
+    sig0 = np.zeros((6, 6), dtype=np.complex128)
+    sig0[0, 3] = sig0[3, 0] = 1.0
+    sig0[1, 4] = sig0[4, 1] = 1.0
+    sig0[2, 5] = sig0[5, 2] = 1.0 + 2.0 * n_env
+    sig = S_symp @ sig0 @ S_symp.T
+
+    n_out = float(np.real(0.5 * (sig[0, 3] - 1.0)))
+    c_od = 0.5 * sig[0, 1]   # <a_out a_down> (identically 0 for thermal/vac inputs)
+    d_od = 0.5 * sig[3, 1]   # <a_out^dag a_down>
+    c_on = 0.5 * sig[0, 2]   # <a_out a_dn>
+    R = S[0, 2]
+    R_sq = dec["R_sq"]
+    s_down = S[1, 2]
+    s_dn = S[2, 2]
+    h_eff = dec["tanh2_zH_eff"] / (1.0 - dec["tanh2_zH_eff"])
+
+    if dec["regime_at_R"] == "SR":
+        n_base = n_env + (R_sq - 1.0) * (1.0 + n_env)
+        dn_mix = n_out - n_base
+        dn_mix_pred = (R_sq - 1.0) * h_eff
+        Xi_raw = c_on / (R * np.conj(s_dn)) - 1.0 - n_env
+        Xi_3stage = (s_dn * c_on - s_down * np.conj(d_od)) / (R * (R_sq - 1.0)) - 1.0 - n_env
+    else:
+        n_base = R_sq * n_env
+        dn_mix = n_out - n_base
+        dn_mix_pred = (1.0 - R_sq) * h_eff
+        Xi_raw = n_env - d_od / (np.conj(R) * s_down)
+        Xi_3stage = n_env - (np.conj(s_down) * d_od - np.conj(s_dn) * np.conj(c_on)) / (np.conj(R) * (1.0 - R_sq))
+
+    return {
+        "regime": dec["regime_at_R"], "R_sq": R_sq, "h_eff": float(h_eff),
+        "n_out": n_out, "n_base": float(n_base),
+        "dn_mix": float(dn_mix), "dn_mix_pred": float(dn_mix_pred),
+        "Xi_raw": complex(Xi_raw), "Xi_3stage": complex(Xi_3stage),
+        "c_out_down": complex(c_od), "d_out_down": complex(d_od), "c_out_dn": complex(c_on),
+    }
+
+
 def test_bdg_solver():
     print("=== Model 2 BdG solver verification ===")
     # Test 1: Nonrotating 1D-like dispersive horizon (v_th0 = 0, no centrifugal)

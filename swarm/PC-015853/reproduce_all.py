@@ -5,8 +5,9 @@ Recomputes all key analytical theorems, limiting checks, differential tests,
 Model 1 representative modes & symplectic identities, Model 2 exact xi=0
 three-stage nondispersive baseline S^(int) S^(ext) S^(H), finite-xi BdG
 scattering matrices across horizon-SR (w=0.28) and horizon-NSR (w=0.40)
-regimes, horizon superradiant threshold m*Omega(r_H), and adiabatic Hawking
-slope, asserting exact agreement with all saved JSON datasets in this folder.
+regimes, horizon superradiant threshold m*Omega(r_H), adiabatic Hawking
+slope, and regime-separated SR/NSR protocol diagnostics (baselines, excesses,
+and Xi_mix), asserting exact agreement with all saved JSON datasets in this folder.
 
 Usage (1 CPU thread):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 reproduce_all.py
@@ -67,7 +68,8 @@ def main():
         print("[PASS] 2. Exact wt=0 singularity handled cleanly with ValueError")
 
     # 3. Verify all 4 analytic theorems against model1_extras.json
-    ext = json.load(open(os.path.join(HERE, "model1_extras.json")))
+    with open(os.path.join(HERE, "model1_extras.json")) as f:
+        ext = json.load(f)
     md_p = m1.solve_mode_robust(1.0 + 1e-5, 1, 1.0, x_in=1e-7, rtol=1e-11, atol=1e-13)
     md_m = m1.solve_mode_robust(1.0 - 1e-5, 1, 1.0, x_in=1e-7, rtol=1e-11, atol=1e-13)
     slope = 2.0 * abs(md_p["T_raw"]) ** 2 / (1.0 * math.log(2.0))
@@ -96,8 +98,10 @@ def main():
     print(f"[PASS] 4. Zero-drain limit (A=0.25): |LN(o|d) - LN_erg| = {abs(rzd['LN_out_down'] - ln_erg):.2e}")
 
     # 5. Cross-check Table 2 of arXiv:2609.00642 and saved thermal/crossover JSON
-    conv = json.load(open(os.path.join(HERE, "model1_convergence.json")))
-    thm = json.load(open(os.path.join(HERE, "model1_thermal.json")))
+    with open(os.path.join(HERE, "model1_convergence.json")) as f:
+        conv = json.load(f)
+    with open(os.path.join(HERE, "model1_thermal.json")) as f:
+        thm = json.load(f)
     t2_ref = {0.0: (1.14, 1.04, 1.33, 1.23, 1.12), 0.5: (1.39, 2.33, 2.44, 0.90, 1.50), 1.0: (2.25, 9.33, 6.06, 0.44, 1.82)}
     for row in conv["prod_n16_T0_beta_sweep"]:
         b = row["beta"]
@@ -123,7 +127,8 @@ def main():
     # 7. Model 2 dispersive BdG polariton vortex: nsr_w040, true 3x3 horizon-SR mixed_SR_w028, parity, adiabatic slope
     p_rot = lambda r: m2.vortex_profile(r, v_in=1.5, v_out=0.1, r_h=20.0, w_h=2.0, v_th0=2.0, r_e=26.0, w_e=2.5)
     p_nr = lambda r: m2.vortex_profile(r, v_in=1.5, v_out=0.1, r_h=20.0, w_h=2.0, v_th0=0.0, r_e=26.0, w_e=2.5)
-    m2a = json.load(open(os.path.join(HERE, "model2_adiabatic_and_matrix.json")))
+    with open(os.path.join(HERE, "model2_adiabatic_and_matrix.json")) as f:
+        m2a = json.load(f)
 
     b_nsr40 = m2.solve_bdg_scattering(0.40, 3, xi=1.0, prof=p_rot, r_in=10.0, r_out=100.0, n_slices=500)
     assert b_nsr40["pu_err"] < 1e-5 and b_nsr40["symp_err"] < 1e-5
@@ -162,7 +167,8 @@ def main():
           f"parity=exact, adiabatic(w_h=4) r_out/exp(-w/TH)={r_o/ex:.3f}")
 
     # 8. Exact xi=0 three-stage baseline vs finite-xi BdG & horizon SR threshold m*Omega(r_H)
-    base = json.load(open(os.path.join(HERE, "model2_xi0_baseline.json")))
+    with open(os.path.join(HERE, "model2_xi0_baseline.json")) as f:
+        base = json.load(f)
     nd40 = m2.solve_nd_3stage(0.40, 3, p_rot, r_in=10.0, r_out=100.0, eps=1e-5)
     nd28 = m2.solve_nd_3stage(0.28, 3, p_rot, r_in=10.0, r_out=100.0, eps=1e-5)
     assert nd40["pu_err"] < 1e-11 and nd28["pu_err"] < 1e-11
@@ -213,6 +219,58 @@ def main():
     assert t0_b15 > t5_b15 > 1.7
     assert abs(base["geometry"]["m3_Omega_rH"] - 3.0 * nd40["Omega_H"]) < 1e-10
     print(f"[PASS] 9. All 7 datasets verified; beta=1.5 LN(o|int): {t0_b15:.4f} (T=0) -> {t5_b15:.4f} (T=5 T_H)")
+
+    # 10. Regime-separated SR and NSR protocol baselines, excesses, and Xi_mix (Model 1 & Model 2)
+    max_m1_proto = 0.0
+    for (w, m, beta, n_env) in [
+        (0.8, 1, 1.0, 0.0), (0.8, 1, 1.0, 0.5),     # SR (|R|^2 > 1)
+        (0.8, -1, 1.0, 0.0), (0.8, -1, 1.0, 0.5),   # NSR (|R|^2 < 1)
+        (1.5, 1, 1.0, 0.0), (1.5, 1, 1.0, 0.5),     # NSR (|R|^2 < 1)
+    ]:
+        md = m1.solve_mode_robust(w, m, beta, x_in=1e-6, rtol=1e-11, atol=1e-13)
+        pd = gc.protocol_diagnostics(md, n_env=n_env)
+        err_dn = abs(pd["dn_mix"] - pd["dn_mix_pred"])
+        err_xi = abs(pd["Xi_mix"] - pd["h"])
+        max_m1_proto = max(max_m1_proto, err_dn, err_xi)
+        assert err_dn < 1e-10 and err_xi < 1e-10
+        assert pd["n_base"] >= 0.0
+        if pd["regime"] == "NSR":
+            assert abs(pd["c_out_down"]) < 1e-14
+            assert abs(pd["Xi_sr_applied"] - (-1.0 - n_env)) < 1e-12
+            if n_env == 0.0:
+                assert pd["n_erg_sr_applied"] < 0.0
+        else:
+            assert abs(pd["d_out_down"]) < 1e-14
+
+    # Model 2: S^(int)-invariant dn_mix^(SR/NSR) and U_int-de-mixed Xi_3stage = h_eff
+    max_m2_xi0_proto = 0.0
+    max_m2_xi1_proto = 0.0
+    for bdg, tag in [(nd28, "SR_xi0"), (b_sr28, "SR_xi1"), (nd40, "NSR_xi0"), (b_nsr40, "NSR_xi1")]:
+        for n_env in (0.0, 0.5):
+            pd2 = m2.protocol_diagnostics_3stage(bdg, n_env=n_env)
+            err_dn = abs(pd2["dn_mix"] - pd2["dn_mix_pred"])
+            err_xi = abs(pd2["Xi_3stage"] - pd2["h_eff"])
+            if "xi0" in tag:
+                max_m2_xi0_proto = max(max_m2_xi0_proto, err_dn, err_xi)
+                assert err_dn < 1e-10 and err_xi < 1e-10
+                # Confirm raw readout-level Xi deviates from h_eff already at xi=0 due to S^(int)
+                assert abs(pd2["Xi_raw"] - pd2["h_eff"]) > 0.3
+            else:
+                max_m2_xi1_proto = max(max_m2_xi1_proto, err_dn, err_xi)
+                assert err_dn < 1e-5 and err_xi < 5e-6
+    # Phase-gauge invariance check on 3-stage diagnostics (independent channel phases)
+    ph_o = np.exp(1j * np.array([0.7, -1.3, 2.1]))
+    ph_i = np.exp(1j * np.array([-0.4, 1.8, -2.5]))
+    for bdg in (nd28, nd40):
+        pd_ref = m2.protocol_diagnostics_3stage(bdg, n_env=0.5)
+        bdg_g = dict(bdg)
+        bdg_g["S_prop"] = np.diag(ph_o) @ bdg["S_prop"] @ np.diag(ph_i.conj())
+        pd_g = m2.protocol_diagnostics_3stage(bdg_g, n_env=0.5)
+        assert abs(pd_g["dn_mix"] - pd_ref["dn_mix"]) < 1e-12
+        assert abs(pd_g["Xi_3stage"] - pd_ref["Xi_3stage"]) < 1e-12
+
+    print(f"[PASS] 10. Protocol SR/NSR diagnostics verified: M1 err={max_m1_proto:.2e}, "
+          f"M2 xi=0 err={max_m2_xi0_proto:.2e}, M2 xi=1 err={max_m2_xi1_proto:.2e} (gauge-invariant)")
     print(f"\nALL CHECKS PASSED in {time.time() - t0:.2f}s")
 
 

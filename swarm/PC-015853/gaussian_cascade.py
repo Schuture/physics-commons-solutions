@@ -350,6 +350,66 @@ def analyze_mode(mode_data, n_env=0.0, n_H_in=0.0, z_sq=0.0, phi_sq=0.0,
     }
 
 
+def protocol_diagnostics(mode_data, n_env=0.0, A=1.0):
+    """Regime-separated Section 5 protocol diagnostics for Model 1 (two-stage cascade):
+      - Superradiant (|R|^2 > 1, wt < 0):
+          n_base = n_erg^(SR) = n_env + (|R|^2 - 1)(1 + n_env)
+          dn_mix = n_out - n_erg^(SR) = (|R|^2 - 1) h
+          Xi_mix = <a_out a_down> / (R t^*) - 1 - n_env = h
+      - Non-superradiant (|R|^2 < 1, wt > 0):
+          n_base = n_bs^(NSR) = |R|^2 n_env
+          dn_mix = n_out - |R|^2 n_env = (1 - |R|^2) h = Gamma h
+          Xi_mix = n_env - <a_out^dag a_down> / (R^* t) = h
+    """
+    res = analyze_mode(mode_data, n_env=n_env, A=A)
+    ana = analytic_observables(mode_data, n_env=n_env, A=A)
+    sig = res["cov"]
+    R = mode_data["R"]
+    t = mode_data["t"]
+    R_sq = float(abs(R) ** 2)
+    h = float(ana["h"])
+    c_od = 0.5 * sig[0, 1]   # <a_out a_down>
+    d_od = 0.5 * sig[3, 1]   # <a_out^dag a_down>
+    c_on = 0.5 * sig[0, 2]   # <a_out a_dn>
+
+    if mode_data["wt"] < 0.0:
+        n_base = n_env + (R_sq - 1.0) * (1.0 + n_env)
+        dn_mix = res["n_out"] - n_base
+        dn_mix_pred = (R_sq - 1.0) * h
+        Xi_mix = c_od / (R * np.conj(t)) - 1.0 - n_env
+        Se = ergoregion_matrix(mode_data)
+        _, sig0 = initial_state(n_env=n_env)
+        LN_base = log_negativity(Se @ sig0 @ Se.T, [0], [1])
+        return {
+            "regime": "SR", "R_sq": R_sq, "h": h, "n_out": res["n_out"],
+            "n_base": float(n_base), "dn_mix": float(dn_mix),
+            "dn_mix_pred": float(dn_mix_pred),
+            "Xi_mix": complex(Xi_mix),
+            "LN_base": float(LN_base),
+            "dLN_mix": float(res["LN_out_down"] - LN_base),
+            "c_out_down": complex(c_od), "d_out_down": complex(d_od),
+        }
+    else:
+        n_base = R_sq * n_env
+        dn_mix = res["n_out"] - n_base
+        dn_mix_pred = (1.0 - R_sq) * h
+        Xi_mix = n_env - d_od / (np.conj(R) * t)
+        Xi_sr_applied = c_od / (R * np.conj(t)) - 1.0 - n_env
+        n_erg_sr_applied = n_env + (R_sq - 1.0) * (1.0 + n_env)
+        return {
+            "regime": "NSR", "R_sq": R_sq, "h": h, "n_out": res["n_out"],
+            "n_base": float(n_base), "dn_mix": float(dn_mix),
+            "dn_mix_pred": float(dn_mix_pred),
+            "Xi_mix": complex(Xi_mix),
+            "Xi_sr_applied": complex(Xi_sr_applied),
+            "n_erg_sr_applied": float(n_erg_sr_applied),
+            "LN_base": 0.0,
+            "dLN_mix": float(res["LN_out_dn"]),
+            "c_out_down": complex(c_od), "d_out_down": complex(d_od),
+            "c_out_dn": complex(c_on),
+        }
+
+
 if __name__ == "__main__":
     import model1_dbt as m1
     print("=== Cross-checking 6x6 symplectic engine vs closed-form analytic formulas ===")

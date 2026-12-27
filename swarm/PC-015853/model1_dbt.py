@@ -218,7 +218,8 @@ def wkb_barrier_action(w, m, beta):
     # integrand wrt ln(x): sqrt(q2) * (1/f) * x
     integrand = np.sqrt(q2) * (rs * rs / (2.0 + xs))
     lnx = np.log(xs)
-    return float(np.trapezoid(integrand, lnx))
+    _trapz = getattr(np, "trapezoid", None) or np.trapz
+    return float(_trapz(integrand, lnx))
 
 
 def hankel_basis(r, w, m):

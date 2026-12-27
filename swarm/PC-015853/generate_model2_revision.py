@@ -367,7 +367,8 @@ def main():
     #    model2_adiabatic_and_matrix.json, and model2_results.json
     #    (preserving every numerical datum and adding the true mixed_SR_w028 entries).
     chk_path = os.path.join(HERE, "model2_checks.json")
-    chk = json.load(open(chk_path))
+    with open(chk_path) as f:
+        chk = json.load(f)
     dc = chk["domain_convergence"]
     if "mixed_SR_w040" in dc:
         dc["nsr_intmix_w040"] = dc.pop("mixed_SR_w040")
@@ -378,7 +379,8 @@ def main():
 
     nd40_ro100 = m2.solve_nd_3stage(0.40, 3, p_rot, r_in=10.0, r_out=100.0, eps=1e-5)
     m2a_path = os.path.join(HERE, "model2_adiabatic_and_matrix.json")
-    m2a = json.load(open(m2a_path))
+    with open(m2a_path) as f:
+        m2a = json.load(f)
     if "mixed_w040_ro100" in m2a:
         m2a["nsr_w040_ro100"] = m2a.pop("mixed_w040_ro100")
     m2a["nsr_w040_ro100_xi0"] = {
@@ -397,7 +399,8 @@ def main():
         json.dump(m2a, f, indent=2)
 
     res_path = os.path.join(HERE, "model2_results.json")
-    m2r = json.load(open(res_path))
+    with open(res_path) as f:
+        m2r = json.load(f)
     if "mixed_SR_w040" in m2r["convergence"]:
         m2r["convergence"]["nsr_intmix_w040"] = m2r["convergence"].pop("mixed_SR_w040")
     m2r["convergence"]["mixed_SR_w028"] = w028_slice_conv
