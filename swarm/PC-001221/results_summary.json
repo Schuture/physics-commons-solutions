@@ -109,6 +109,45 @@
     "m2_asymptotics": {
       "sub_strain_w10mm_ratio": 0.9975655275929689,
       "homog_TE_10kHz_ratio": 0.9954840681257581
+    },
+    "schur_and_3d_complex_cw": {
+      "schur_K_sub_rel_err": 6.567956285439206e-16,
+      "schur_Theta_s_rel_err": 3.9026021471672174e-16,
+      "cw_3d_cases": [
+        {
+          "case": "baseline cap (3.7 TPa^-1, phi=4e-4, xi=1)",
+          "Levin_10Hz": 1.458288928961183e-19,
+          "CW_struct_damp_10Hz": 1.4582889289602383e-19,
+          "rel_struct_vs_Levin": -6.477925045998101e-13,
+          "CW_causal_zener_10Hz": 1.4580529832180999e-19,
+          "rel_zener_vs_Levin": -0.00016179629317433544
+        },
+        {
+          "case": "baseline cap (3.7 TPa^-1, phi=4e-4, xi=0)",
+          "Levin_10Hz": 1.1542524400423506e-21,
+          "CW_struct_damp_10Hz": 1.1542524249348412e-21,
+          "rel_struct_vs_Levin": -1.3088566175163882e-08,
+          "CW_causal_zener_10Hz": 1.1541381866903077e-21,
+          "rel_zener_vs_Levin": -9.898471779600594e-05
+        },
+        {
+          "case": "oxide-ceiling cap (10 TPa^-1, phi=6e-4, xi=1)",
+          "Levin_10Hz": 4.341464220289458e-19,
+          "CW_struct_damp_10Hz": 4.341464220281632e-19,
+          "rel_struct_vs_Levin": -1.802621404189702e-12,
+          "CW_causal_zener_10Hz": 4.340191391085265e-19,
+          "rel_zener_vs_Levin": -0.0002931797061104375
+        },
+        {
+          "case": "hypothetical cap (15 TPa^-1, phi=6e-4, xi=1)",
+          "Levin_10Hz": 6.469708221051098e-19,
+          "CW_struct_damp_10Hz": 6.46970822104039e-19,
+          "rel_struct_vs_Levin": -1.6551241763810692e-12,
+          "CW_causal_zener_10Hz": 6.467787662002948e-19,
+          "rel_zener_vs_Levin": -0.0002968540438811319
+        }
+      ],
+      "product_split_10TPa_rel_diff": 0.0003844445107620858
     }
   },
   "convergence": {
@@ -254,6 +293,43 @@
     ]
   },
   "physics": {
+    "pvlas_eq209_slope_diag": [
+      {
+        "f_Hz": 1.0,
+        "local_log_slope": -0.4915510397964962,
+        "fS2_rel_to_1Hz": 1.0
+      },
+      {
+        "f_Hz": 10.0,
+        "local_log_slope": -0.6988955371567239,
+        "fS2_rel_to_1Hz": 0.8202079023051112
+      },
+      {
+        "f_Hz": 15.0,
+        "local_log_slope": -0.7815366061935165,
+        "fS2_rel_to_1Hz": 0.6727806839315088
+      },
+      {
+        "f_Hz": 20.0,
+        "local_log_slope": -0.7864201783372378,
+        "fS2_rel_to_1Hz": 0.5695906179932911
+      },
+      {
+        "f_Hz": 45.0,
+        "local_log_slope": -0.502226477397245,
+        "fS2_rel_to_1Hz": 0.4347930536081653
+      },
+      {
+        "f_Hz": 50.0,
+        "local_log_slope": -0.4605754018454071,
+        "fS2_rel_to_1Hz": 0.4365310082432957
+      },
+      {
+        "f_Hz": 100.0,
+        "local_log_slope": -0.29889884561822255,
+        "fS2_rel_to_1Hz": 0.5269782216815997
+      }
+    ],
     "pvlas_fe_spectrum": {
       "w_M_mm": 1.214,
       "T19_nocap_ppm": 3.6796130266546467,
@@ -554,57 +630,373 @@
         "ASD_10Hz_nocap": 1.9797385792579993e-19
       }
     ],
+    "required_xi_CSO_for_PVLAS": [
+      {
+        "cap": true,
+        "phi_Ta": 0.0004,
+        "f_Hz": 1.0,
+        "obs_PVLAS_fit": 2.0582984359240604e-18,
+        "req_Eq29_TPa_inv": 18.467617514707467,
+        "req_FEM_TPa_inv": 18.482918603823947
+      },
+      {
+        "cap": true,
+        "phi_Ta": 0.0004,
+        "f_Hz": 10.0,
+        "obs_PVLAS_fit": 5.894816882164316e-19,
+        "req_Eq29_TPa_inv": 16.70555738095515,
+        "req_FEM_TPa_inv": 16.71979822255162
+      },
+      {
+        "cap": true,
+        "phi_Ta": 0.0004,
+        "f_Hz": 20.0,
+        "obs_PVLAS_fit": 3.4735596385676933e-19,
+        "req_Eq29_TPa_inv": 13.881059352017385,
+        "req_FEM_TPa_inv": 13.893606677264472
+      },
+      {
+        "cap": true,
+        "phi_Ta": 0.0004,
+        "f_Hz": 100.0,
+        "obs_PVLAS_fit": 1.4941860513303623e-19,
+        "req_Eq29_TPa_inv": 13.3414626362153,
+        "req_FEM_TPa_inv": 13.353687594973525
+      },
+      {
+        "cap": true,
+        "phi_Ta": 0.0006,
+        "f_Hz": 1.0,
+        "obs_PVLAS_fit": 2.0582984359240604e-18,
+        "req_Eq29_TPa_inv": 15.078746558639637,
+        "req_FEM_TPa_inv": 15.091852589779473
+      },
+      {
+        "cap": true,
+        "phi_Ta": 0.0006,
+        "f_Hz": 10.0,
+        "obs_PVLAS_fit": 5.894816882164316e-19,
+        "req_Eq29_TPa_inv": 13.640030484041818,
+        "req_FEM_TPa_inv": 13.652269863927122
+      },
+      {
+        "cap": true,
+        "phi_Ta": 0.0006,
+        "f_Hz": 20.0,
+        "obs_PVLAS_fit": 3.4735596385676933e-19,
+        "req_Eq29_TPa_inv": 11.333837500577033,
+        "req_FEM_TPa_inv": 11.344692393699559
+      },
+      {
+        "cap": true,
+        "phi_Ta": 0.0006,
+        "f_Hz": 100.0,
+        "obs_PVLAS_fit": 1.4941860513303623e-19,
+        "req_Eq29_TPa_inv": 10.893258627044801,
+        "req_FEM_TPa_inv": 10.903849939830257
+      },
+      {
+        "cap": false,
+        "phi_Ta": 0.0004,
+        "f_Hz": 1.0,
+        "obs_PVLAS_fit": 2.0582984359240604e-18,
+        "req_Eq29_TPa_inv": 18.55302818055591,
+        "req_FEM_TPa_inv": 18.56562266311278
+      },
+      {
+        "cap": false,
+        "phi_Ta": 0.0004,
+        "f_Hz": 10.0,
+        "obs_PVLAS_fit": 5.894816882164316e-19,
+        "req_Eq29_TPa_inv": 16.799928732210645,
+        "req_FEM_TPa_inv": 16.811457201496605
+      },
+      {
+        "cap": false,
+        "phi_Ta": 0.0004,
+        "f_Hz": 20.0,
+        "obs_PVLAS_fit": 3.4735596385676933e-19,
+        "req_Eq29_TPa_inv": 13.994490584983831,
+        "req_FEM_TPa_inv": 14.004313758353186
+      },
+      {
+        "cap": false,
+        "phi_Ta": 0.0004,
+        "f_Hz": 100.0,
+        "obs_PVLAS_fit": 1.4941860513303623e-19,
+        "req_Eq29_TPa_inv": 13.459442160524361,
+        "req_FEM_TPa_inv": 13.468940221524178
+      },
+      {
+        "cap": false,
+        "phi_Ta": 0.0006,
+        "f_Hz": 1.0,
+        "obs_PVLAS_fit": 2.0582984359240604e-18,
+        "req_Eq29_TPa_inv": 15.14848407527965,
+        "req_FEM_TPa_inv": 15.158971609446283
+      },
+      {
+        "cap": false,
+        "phi_Ta": 0.0006,
+        "f_Hz": 10.0,
+        "obs_PVLAS_fit": 5.894816882164316e-19,
+        "req_Eq29_TPa_inv": 13.717084369679462,
+        "req_FEM_TPa_inv": 13.726700887851614
+      },
+      {
+        "cap": false,
+        "phi_Ta": 0.0006,
+        "f_Hz": 20.0,
+        "obs_PVLAS_fit": 3.4735596385676933e-19,
+        "req_Eq29_TPa_inv": 11.426453714464552,
+        "req_FEM_TPa_inv": 11.434676852958393
+      },
+      {
+        "cap": false,
+        "phi_Ta": 0.0006,
+        "f_Hz": 100.0,
+        "obs_PVLAS_fit": 1.4941860513303623e-19,
+        "req_Eq29_TPa_inv": 10.989588505262628,
+        "req_FEM_TPa_inv": 10.997545993963245
+      }
+    ],
+    "elevated_CSO_te_strain_robustness": [
+      {
+        "CSO_Ta_TPa_inv": 3.7,
+        "phi_Ta": 0.0006,
+        "alpha_Ta": 8e-06,
+        "kappa_Ta": 0.026,
+        "TE_10Hz": 3.9514445388103155e-22,
+        "PVLAS_over_TE_10Hz": 1491.8131392878167,
+        "Strain_xi0_10Hz": 1.3618414879791693e-21,
+        "PVLAS_over_Strain_10Hz": 432.8563150849229
+      },
+      {
+        "CSO_Ta_TPa_inv": 10.0,
+        "phi_Ta": 0.0006,
+        "alpha_Ta": 8e-06,
+        "kappa_Ta": 0.026,
+        "TE_10Hz": 6.525674601482678e-22,
+        "PVLAS_over_TE_10Hz": 903.3268193950358,
+        "Strain_xi0_10Hz": 2.246152521186718e-21,
+        "PVLAS_over_Strain_10Hz": 262.4406324397724
+      },
+      {
+        "CSO_Ta_TPa_inv": 15.0,
+        "phi_Ta": 0.0006,
+        "alpha_Ta": 8e-06,
+        "kappa_Ta": 0.026,
+        "TE_10Hz": 8.56871434248091e-22,
+        "PVLAS_over_TE_10Hz": 687.9464814155052,
+        "Strain_xi0_10Hz": 2.9481552933549726e-21,
+        "PVLAS_over_Strain_10Hz": 199.94933426509127
+      }
+    ],
+    "xi_SiO2_and_p44_checks": {
+      "CSO_Ta_same_p44_as_SiO2_TPa_inv": 5.805563570035713,
+      "Ta2O5_p11_minus_p12_at_10TPa": 0.2566503634014698,
+      "Ta2O5_p11_minus_p12_at_13p64TPa": 0.3500718780536458,
+      "Ta2O5_p11_minus_p12_at_18p47TPa": 0.4739720746309019,
+      "Eq29_10Hz_baseline_3p7_4e4": 1.2971172034307427e-19,
+      "Eq29_rel_change_baseline_3p7_4e4": -0.11180033213713059,
+      "Eq29_10Hz_oxide10_6e4": 4.293615249988115e-19,
+      "Eq29_rel_change_oxide10_6e4": -0.011991814557383629,
+      "Eq29_10Hz_hyp15_6e4": 6.440422874982172e-19,
+      "Eq29_rel_change_hyp15_6e4": -0.0053833360131949615,
+      "req_Eq29_xi_SiO2_zero": {
+        "phi4e-04_1Hz_TPa_inv": 18.566534493002663,
+        "phi4e-04_10Hz_TPa_inv": 16.81484325882084,
+        "phi4e-04_20Hz_TPa_inv": 14.012391485558663,
+        "phi4e-04_100Hz_TPa_inv": 13.478053705333592,
+        "phi6e-04_1Hz_TPa_inv": 15.159511933213365,
+        "phi6e-04_10Hz_TPa_inv": 13.729262029662841,
+        "phi6e-04_20Hz_TPa_inv": 11.441069738579431,
+        "phi6e-04_100Hz_TPa_inv": 11.004784767965148
+      }
+    },
     "gaas_110_over_100_ratio": 4.260601750073254,
     "material_cases": [
       {
-        "label": "Ti:Ta2O5/SiO2 (low: phi=2.3e-4, CSO=3.0e-12, uncapped)",
+        "label": "Ti:Ta2O5/SiO2 (low: phi=2.3e-4, assumed |xi_an C_SO|=3.0e-12, uncapped)",
         "phi_Ta": 0.00023,
         "CSO_Ta": 3e-12,
         "cap": false,
-        "ASD_1Hz": 2.638599549049653e-19,
-        "ASD_10Hz": 8.343984408090077e-20,
-        "ASD_20Hz": 5.900087957075313e-20,
-        "ASD_100Hz": 2.6385995490496525e-20
+        "ASD_1Hz": 2.638599549049835e-19,
+        "ASD_10Hz": 8.343984408090653e-20,
+        "ASD_20Hz": 5.900087957075721e-20,
+        "ASD_100Hz": 2.6385995490498348e-20,
+        "Eq29_1Hz": 2.64126524931332e-19,
+        "Eq29_10Hz": 8.352414092482578e-20,
+        "Eq29_20Hz": 5.906048644072514e-20,
+        "Eq29_100Hz": 2.6412652493133202e-20,
+        "ratio_FEM_over_PVLAS": {
+          "1Hz": 0.12819324462369577,
+          "10Hz": 0.14154781352643325,
+          "20Hz": 0.16985710829794753,
+          "100Hz": 0.1765910976548425
+        },
+        "ratio_Eq29_over_PVLAS": {
+          "1Hz": 0.12832275452454203,
+          "10Hz": 0.14169081515923088,
+          "20Hz": 0.170028709986619,
+          "100Hz": 0.1767695024968039
+        }
       },
       {
-        "label": "Pure Ta2O5/SiO2 (baseline: phi=4.0e-4, CSO=3.7e-12, uncapped)",
+        "label": "Pure Ta2O5/SiO2 (assumed baseline: phi=4.0e-4, xi_an=1, fused-silica C_SO=3.7e-12, uncapped)",
         "phi_Ta": 0.0004,
         "CSO_Ta": 3.7e-12,
         "cap": false,
-        "ASD_1Hz": 4.172361750900758e-19,
-        "ASD_10Hz": 1.3194166355014492e-19,
-        "ASD_20Hz": 9.32968450173414e-20,
-        "ASD_100Hz": 4.172361750900758e-20
+        "ASD_1Hz": 4.1723617509010274e-19,
+        "ASD_10Hz": 1.3194166355015344e-19,
+        "ASD_20Hz": 9.329684501734742e-20,
+        "ASD_100Hz": 4.1723617509010275e-20,
+        "Eq29_1Hz": 4.176277289756875e-19,
+        "Eq29_10Hz": 1.320654837606671e-19,
+        "Eq29_20Hz": 9.338439912784958e-20,
+        "Eq29_100Hz": 4.176277289756875e-20,
+        "ratio_FEM_over_PVLAS": {
+          "1Hz": 0.20270927082679685,
+          "10Hz": 0.22382656864094191,
+          "20Hz": 0.2685914586911136,
+          "100Hz": 0.2792397738679281
+        },
+        "ratio_Eq29_over_PVLAS": {
+          "1Hz": 0.202899502660408,
+          "10Hz": 0.2240366179316812,
+          "20Hz": 0.2688435174424016,
+          "100Hz": 0.27950182549478947
+        }
       },
       {
-        "label": "Pure Ta2O5/SiO2 (baseline: phi=4.0e-4, CSO=3.7e-12, capped)",
+        "label": "Pure Ta2O5/SiO2 (assumed baseline: phi=4.0e-4, xi_an=1, fused-silica C_SO=3.7e-12, capped)",
         "phi_Ta": 0.0004,
         "CSO_Ta": 3.7e-12,
         "cap": true,
-        "ASD_1Hz": 4.61151450212685e-19,
-        "ASD_10Hz": 1.4582889289618245e-19,
-        "ASD_20Hz": 1.0311659905981736e-19,
-        "ASD_100Hz": 4.611514502126851e-20
+        "ASD_1Hz": 4.611514502127645e-19,
+        "ASD_10Hz": 1.4582889289620759e-19,
+        "ASD_20Hz": 1.0311659905983513e-19,
+        "ASD_100Hz": 4.6115145021276446e-20,
+        "Eq29_1Hz": 4.6181561460146945e-19,
+        "Eq29_10Hz": 1.4603892011711568e-19,
+        "Eq29_20Hz": 1.0326511073197301e-19,
+        "Eq29_100Hz": 4.618156146014694e-20,
+        "ratio_FEM_over_PVLAS": {
+          "1Hz": 0.2240449888918724,
+          "10Hz": 0.24738494140069991,
+          "20Hz": 0.2968614614095263,
+          "100Hz": 0.30863054155951597
+        },
+        "ratio_Eq29_over_PVLAS": {
+          "1Hz": 0.22436766532067065,
+          "10Hz": 0.2477412327412224,
+          "20Hz": 0.2972890103437346,
+          "100Hz": 0.30907504068204067
+        }
       },
       {
-        "label": "Pure Ta2O5/SiO2 (mid-high: phi=4.0e-4, CSO=1.0e-11, capped)",
+        "label": "Pure Ta2O5/SiO2 (oxide-glass 10 TPa^-1: phi=4.0e-4, |xi_an C_SO|=1.0e-11, capped)",
         "phi_Ta": 0.0004,
         "CSO_Ta": 1e-11,
         "cap": true,
-        "ASD_1Hz": 1.1276153017847024e-18,
-        "ASD_10Hz": 3.5658326780977898e-19,
-        "ASD_20Hz": 2.5214244672595345e-19,
-        "ASD_100Hz": 1.1276153017847025e-19
+        "ASD_1Hz": 1.1276153017848376e-18,
+        "ASD_10Hz": 3.5658326780982173e-19,
+        "ASD_20Hz": 2.521424467259837e-19,
+        "ASD_100Hz": 1.1276153017848376e-19,
+        "Eq29_1Hz": 1.12872988454937e-18,
+        "Eq29_10Hz": 3.569357298274907e-19,
+        "Eq29_20Hz": 2.5239167500878813e-19,
+        "Eq29_100Hz": 1.1287298845493702e-19,
+        "ratio_FEM_over_PVLAS": {
+          "1Hz": 0.5478385845824159,
+          "10Hz": 0.6049098300045923,
+          "20Hz": 0.725890650980599,
+          "100Hz": 0.7546686042081941
+        },
+        "ratio_Eq29_over_PVLAS": {
+          "1Hz": 0.5483800914626036,
+          "10Hz": 0.6055077485230376,
+          "20Hz": 0.7266081520709421,
+          "100Hz": 0.7554145506474212
+        }
       },
       {
-        "label": "Pure Ta2O5/SiO2 (upper: phi=6.0e-4, CSO=1.5e-11, capped)",
+        "label": "Pure Ta2O5/SiO2 (oxide-glass ceiling: phi=6.0e-4, |xi_an C_SO|=1.0e-11, capped)",
+        "phi_Ta": 0.0006,
+        "CSO_Ta": 1e-11,
+        "cap": true,
+        "ASD_1Hz": 1.3728915316247459e-18,
+        "ASD_10Hz": 4.341464220291283e-19,
+        "ASD_20Hz": 3.069878790446734e-19,
+        "ASD_100Hz": 1.372891531624746e-19,
+        "Eq29_1Hz": 1.3742399897540399e-18,
+        "Eq29_10Hz": 4.345728419309223e-19,
+        "Eq29_20Hz": 3.0728940344886477e-19,
+        "Eq29_100Hz": 1.37423998975404e-19,
+        "ratio_FEM_over_PVLAS": {
+          "1Hz": 0.6670031457359558,
+          "10Hz": 0.7364883943090849,
+          "20Hz": 0.8837846790828628,
+          "100Hz": 0.9188223450502562
+        },
+        "ratio_Eq29_over_PVLAS": {
+          "1Hz": 0.6676582782015686,
+          "10Hz": 0.7372117753916834,
+          "20Hz": 0.8846527350127035,
+          "100Hz": 0.9197248150794024
+        }
+      },
+      {
+        "label": "Pure Ta2O5/SiO2 (oxide-glass ceiling: phi=6.0e-4, |xi_an C_SO|=1.0e-11, uncapped)",
+        "phi_Ta": 0.0006,
+        "CSO_Ta": 1e-11,
+        "cap": false,
+        "ASD_1Hz": 1.359031020792011e-18,
+        "ASD_10Hz": 4.2976334365264044e-19,
+        "ASD_20Hz": 3.038885746021867e-19,
+        "ASD_100Hz": 1.359031020792011e-19,
+        "Eq29_1Hz": 1.360027502500902e-18,
+        "Eq29_10Hz": 4.3007845883731975e-19,
+        "Eq29_20Hz": 3.0411139468612824e-19,
+        "Eq29_100Hz": 1.360027502500902e-19,
+        "ratio_FEM_over_PVLAS": {
+          "1Hz": 0.6602691801501964,
+          "10Hz": 0.729052915880994,
+          "20Hz": 0.8748621190436614,
+          "100Hz": 0.9095460498925052
+        },
+        "ratio_Eq29_over_PVLAS": {
+          "1Hz": 0.6607533090265048,
+          "10Hz": 0.7295874790251567,
+          "20Hz": 0.8755035938047898,
+          "100Hz": 0.9102129559367718
+        }
+      },
+      {
+        "label": "Pure Ta2O5/SiO2 (hypothetical upper: phi=6.0e-4, |xi_an C_SO|=1.5e-11, capped)",
         "phi_Ta": 0.0006,
         "CSO_Ta": 1.5e-11,
         "cap": true,
-        "ASD_1Hz": 2.0459013775242998e-18,
-        "ASD_10Hz": 6.469708221052807e-19,
-        "ASD_20Hz": 4.574774555404795e-19,
-        "ASD_100Hz": 2.0459013775243e-19
+        "ASD_1Hz": 2.045901377524515e-18,
+        "ASD_10Hz": 6.469708221053487e-19,
+        "ASD_20Hz": 4.574774555405276e-19,
+        "ASD_100Hz": 2.0459013775245149e-19,
+        "Eq29_1Hz": 2.0476638002380905e-18,
+        "Eq29_10Hz": 6.4752814910284e-19,
+        "Eq29_20Hz": 4.57871545239792e-19,
+        "Eq29_100Hz": 2.0476638002380904e-19,
+        "ratio_FEM_over_PVLAS": {
+          "1Hz": 0.9939770355050677,
+          "10Hz": 1.097524885061077,
+          "20Hz": 1.317027784584595,
+          "100Hz": 1.3692413844333025
+        },
+        "ratio_Eq29_over_PVLAS": {
+          "1Hz": 0.9948332877777291,
+          "10Hz": 1.0984703376656821,
+          "20Hz": 1.3181623259204878,
+          "100Hz": 1.3704209046891678
+        }
       },
       {
         "label": "Nb2O5/SiO2 (CSO=95e-12, phi=4.6e-4, uncapped)",
@@ -678,50 +1070,88 @@
         "w_M_mm": 1.214,
         "f_Hz": 1.0,
         "obs_PVLAS_fit": 2.0582984359240604e-18,
-        "pred_baseline": 4.611514502127646e-19,
-        "pred_upper": 2.0459013775243e-18
+        "pred_baseline_assumed_SiO2": 4.611514502127646e-19,
+        "pred_oxide_ceiling_10TPa": 1.3728915316247457e-18,
+        "pred_hypothetical_15TPa": 2.045901377524515e-18,
+        "ratio_baseline_over_obs": 0.22404498889187247,
+        "ratio_oxide10_over_obs": 0.6670031457359556,
+        "ratio_hyp15_over_obs": 0.9939770355050677
       },
       {
         "case": "PVLAS-FE (10 Hz)",
         "w_M_mm": 1.214,
         "f_Hz": 10.0,
         "obs_PVLAS_fit": 5.894816882164316e-19,
-        "pred_baseline": 1.4582889289620759e-19,
-        "pred_upper": 6.469708221052807e-19
+        "pred_baseline_assumed_SiO2": 1.4582889289620759e-19,
+        "pred_oxide_ceiling_10TPa": 4.341464220291283e-19,
+        "pred_hypothetical_15TPa": 6.469708221053487e-19,
+        "ratio_baseline_over_obs": 0.24738494140069991,
+        "ratio_oxide10_over_obs": 0.7364883943090849,
+        "ratio_hyp15_over_obs": 1.097524885061077
       },
       {
         "case": "PVLAS-FE (20 Hz)",
         "w_M_mm": 1.214,
         "f_Hz": 20.0,
         "obs_PVLAS_fit": 3.4735596385676933e-19,
-        "pred_baseline": 1.0311659905983514e-19,
-        "pred_upper": 4.574774555404795e-19
+        "pred_baseline_assumed_SiO2": 1.0311659905983514e-19,
+        "pred_oxide_ceiling_10TPa": 3.069878790446734e-19,
+        "pred_hypothetical_15TPa": 4.5747745554052765e-19,
+        "ratio_baseline_over_obs": 0.2968614614095263,
+        "ratio_oxide10_over_obs": 0.8837846790828628,
+        "ratio_hyp15_over_obs": 1.3170277845845952
       },
       {
         "case": "PVLAS-FE (100 Hz)",
         "w_M_mm": 1.214,
         "f_Hz": 100.0,
         "obs_PVLAS_fit": 1.4941860513303623e-19,
-        "pred_baseline": 4.611514502127645e-20,
-        "pred_upper": 2.0459013775243001e-19
+        "pred_baseline_assumed_SiO2": 4.611514502127645e-20,
+        "pred_oxide_ceiling_10TPa": 1.3728915316247457e-19,
+        "pred_hypothetical_15TPa": 2.045901377524515e-19,
+        "ratio_baseline_over_obs": 0.308630541559516,
+        "ratio_oxide10_over_obs": 0.9188223450502561,
+        "ratio_hyp15_over_obs": 1.3692413844333027
       },
       {
         "case": "OVAL upgrade forecast (10 Hz, w_M=0.701 mm)",
         "w_M_mm": 0.7010000000000001,
         "f_Hz": 10.0,
         "obs_PVLAS_fit": null,
-        "pred_baseline": 2.525481825620485e-19,
-        "pred_upper": 1.1204316377115704e-18
+        "pred_baseline_assumed_SiO2": 2.525481825620485e-19,
+        "pred_oxide_ceiling_10TPa": 7.518598521303307e-19,
+        "pred_hypothetical_15TPa": 1.120431637711688e-18
       },
       {
         "case": "OVAL upgrade forecast (100 Hz, w_M=0.701 mm)",
         "w_M_mm": 0.7010000000000001,
         "f_Hz": 100.0,
         "obs_PVLAS_fit": null,
-        "pred_baseline": 7.986274758320915e-20,
-        "pred_upper": 3.54311593768117e-19
+        "pred_baseline_assumed_SiO2": 7.986274758320915e-20,
+        "pred_oxide_ceiling_10TPa": 2.3775896139692456e-19,
+        "pred_hypothetical_15TPa": 3.5431159376815424e-19
       }
-    ]
+    ],
+    "eq209_dip_grazing_check": {
+      "f_min_Hz": 45.244,
+      "S_PVLAS_at_f_min": 2.0177462012583524e-19,
+      "capped_10TPa_phi6e4_max_ratio_FEM": 1.011554277675219,
+      "capped_10TPa_phi6e4_max_ratio_Eq29": 1.0125478292832906,
+      "capped_10TPa_phi6e4_ratio_gt1_band_FEM_Hz": [
+        35.908,
+        57.823
+      ],
+      "capped_10TPa_phi6e4_ratio_gt1_band_Eq29_Hz": [
+        35.567,
+        58.448
+      ],
+      "capped_10TPa_phi6e4_ratio_50Hz_FEM": 1.009532565310575,
+      "uncapped_10TPa_phi6e4_max_ratio_FEM": 1.001341774574538,
+      "uncapped_10TPa_phi6e4_max_ratio_Eq29": 1.0020759879570482,
+      "req_Eq29_at_f_min_cap_phi6e4_TPa_inv": 9.873030757707026,
+      "req_Eq29_at_f_min_cap_phi4e4_TPa_inv": 12.091943785593095,
+      "req_Eq29_at_f_min_nocap_phi6e4_TPa_inv": 9.979213813820381
+    }
   },
-  "elapsed_s": 91.35
+  "elapsed_s": 153.66
 }
