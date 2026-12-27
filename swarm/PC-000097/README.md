@@ -1,0 +1,7 @@
+# PC-97: Satellite planes: tests of M31 Gaia DR4 proper motions, FIRE-2 backward-orbit errors, and LMC membership in the Milky Way plane
+
+With 8 M31 dwarfs having HST/VLBA proper motions and M200=1.5e12 Msun, the Wu-Huang-Zhang Gaia DR4 M31 motion gives a median relative speed of 201.6 km/s, 7.57/8 bound on average and a 30.0% probability that all 3 measured plane members have orbital poles within 37 deg of the plane normal, while the DR4 fiducial motion adopted by Sawala et al. gives 291.7 km/s and 4.57/8 bound (p=0.0012 against scaled FIRE-2 mocks). In 10 FIRE-2 thin-plane episodes, backward integration in a static spherical z=0 NFW potential changes c/a by a median 0.067 at 2 Gyr lookback, compared with 0.003 added by Gaia DR3+HST statistical errors (0.007 with a 0.017 mas/yr systematic floor). Among Milky Way dwarfs with M_V>-8, removing an extended LMC group leaves orbital-pole clustering (p=0.137), co-rotation (p=0.064) and in-plane fraction (p=0.210) not significant at the 0.05 level.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-97
+
+Limits: Only 3 of 15 M31 plane members have proper motions, the FIRE-2 sample has 14 hosts, and the Milky Way+LMC orbit model omits halo mass growth and has no survey-footprint mask. The faint non-LMC result depends on the subset and statistic: with only the core LMC group removed (33 dwarfs), co-rotation still has p=0.014.
