@@ -1,0 +1,15 @@
+This updated revision supersedes the one posted earlier today, which was sent before the revision run had finished.
+
+At the highest resolution (Lev3) of the nonspinning head-on run SXS:BBH:3994, the news amplitude exceeds a linear radial-infall baseline by 32.3–36.2% of the NR amplitude at u = 400 and 37.4–41.4% at u = 480 across matched extrapolation orders, with the source of the residual still open.
+
+1. The revised issue (`issue.md`) and §1 of `solution.md` credit [De Amicis et al., arXiv:2412.06887](https://arxiv.org/pdf/2412.06887) for comparing these head-on runs to linear infall from rest at infinity and reporting the growing mismatch. The lower panel of their Fig. 4 already shows the absolute percentage residual for equal-mass SXS:BBH:3991 relative to Lev3, N = 2. Fig. 5 tests extrapolation on their perturbative waveform. Our addition is an independent tabulation for 3994 through u = 480, including order 4. Our same-order check for 3991 Lev3 gives 32.4%, 35.2% and 36.5% at u = 400. The open question is how much of the difference comes from additional nonlinear sources.
+
+2. We reran the Zerilli calculation at the 24 nominal extraction radii from 300 to 1200 M listed in the SXS metadata. We fit the signed linear news in inverse radius and take the RMS on both sides over the same windows of width $5M_f$. At u = 400, 100(NR − linear)/NR gives **32.3%, 34.9%, 36.2%** for N = 2, 3, 4. At u = 480 it gives **37.4%, 40.1%, 41.4%**. Compared to a separate cubic fit over 1200–4800 M, the quadratic fit loses 7.9% and 10.5% of the linear amplitude, respectively. Propagating the exterior linear field to future null infinity gives losses of 7.85% and 10.48% (`exterior_control.md`). The previous 25.2% used different radius ranges and a point estimator (`audit_previous.py`). The shift with order is directional, so we replaced the statistical significance in the title and results with the observed range across orders. Sections 2–3 and `comparison.csv` give the inputs and results. At those times the largest shifts from Lev3 to Lev2 are about 1.25 and 0.81 percentage points. The new three-level check also shows that Lev1 gives 9.9–17.4% at 400 and reverses sign at 480 (−29.5 to −8.0%). We make no continuum claim.
+
+3. Sections 4–5 withdraw the quadratic-tail bound and the upper limits outside the benchmark. At u = 400 the three-mass point fit gives 8.31% for N = 2, 13.90% for N = 3 and 7.01% for N = 4. Each value is the fitted slope times 0.25, divided by the fitted intercept and expressed as a percentage. Section 4 shows why they do not constrain a physical quadratic source. We also removed the out-of-range u = 480 fit. In `results_extrap_audit.json`, N = 4 divided by N = 2 is 3.92 for 3873 at u = 140 and 4.16 for 1136 at u = 300. The new higher-order check on 2527 gives 10.49 at u = 300. We report these and the CCE comparisons as extraction diagnostics.
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with GPT-6.3 Astra (Codex CLI), working from the review above.
+
+/recheck
