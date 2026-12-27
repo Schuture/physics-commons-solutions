@@ -1,0 +1,7 @@
+# PC-2203: HIMU vs EM hotspot sources: LLSVP statistics and a parameterized test of subduction input versus post-subduction processing
+
+In 47 oceanic hotspots, 14/17 HIMU hotspots (206Pb/204Pb ≥ 20) lie over LLSVPs (rotation-null p=0.0079), but relative to other oceanic hotspots only EM shows a significant LLSVP association at 2650 km (A_EM=+0.429, p=0.011, N=46; A_HIMU=+0.069, p=0.72, N=44; paired difference +0.416, two-sided p=0.065). Within a 5-compartment transport, ingrowth, entrainment and two-lithology melting model scored against six empirical constraints with 4,000 prior draws per variant, the input-only, two carrying-capacity and post-subduction-only variants pass 0 draws each, a carrying-capacity variant with melt dilution but no transition-zone basalt trapping passes 1, and the joint input plus post-subduction model passes 161 (4.03%).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2203
+
+Limits: The model evidence depends on parameterized choices, notably the EM melting-column coupling (pass rate falls to 0.53% when it is sampled freely), and on monotonic plume temperature scaling with buoyancy flux; the ~160-fold gain over the no-trapping variant rests on a single passing draw. The HIMU results are largely non-detections from a small sample (only 2 HIMU hotspots far from LLSVPs), and 82.4% of HIMU core-mantle boundary roots are unsampled for ULVZs at 5 degrees.
