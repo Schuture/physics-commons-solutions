@@ -133,126 +133,25 @@ def squeeze_force_confinement_viscosity(D_arr_nm, R_m, eta0_Pas, v_ms,
 
 
 # =============================================================================
-# 3. Viscoelastic / Aging Multi-Mode Confined Squeeze-Film (Cross et al. PNAS 2026)
-#    Physics: Confined IL exhibits sluggish structural relaxation spanning ~2 decades
-#    in time (Cross et al. Fig. 3: tau_relax in ~[1, 100] s, reminiscent of glassy thin films).
-#    In a continuous approach at speed v (D(t) = D_init - v*t) or stepwise protocol,
-#    each structural relaxation mode m (modulus G_m(D) = G_{m,0} * exp(-D / ell_s) or
-#    confinement-enhanced viscosity eta_m(D) = G_m(D)*tau_m(D) with Deborah-number
-#    shear-thinning / hereditary Maxwell stress relaxation):
-#      d sigma_m / dt + sigma_m / tau_m(D) = G_m(D) * (-dD / dt) / D_ref
-#    Wait: let's formulate this cleanly from EXACT linear/nonlinear viscoelastic lubrication!
-#
-#    EXACT HEREDITARY VISCOELASTIC SQUEEZE FILM (Prony/KWW spectrum of confinement modes):
-#    A confined film of thickness D has:
-#      1. Equilibrium short-range double-layer force F_eq(D)/R = A_eq * exp(-(D - D0)/lam_eq)
-#      2. Bulk Newtonian Reynolds drainage F_Newt(D)/R = 6*pi*eta_0*R*(-dD/dt) / (D - b_0)
-#      3. Excess confined structural/viscoelastic normal force F_struct(t)/R governed by a
-#         spectrum of Maxwell relaxation modes m = 1..M_modes (spanning tau_m in [tau_min, tau_max],
-#         representing hierarchical cage/layering rearrangement times in the confined IL):
-#           d F_m / dt + F_m / tau_m(D) = - K_m(D) * (dD / dt)
-#         Wait: let's check BOTH limits of this exact hereditary equation!
-#         - Quasi-static limit (v -> 0, or dwell time tau_dwell >> tau_max):
-#           F_m -> K_m(D) * tau_m(D) * (-dD/dt) -> 0!
-#           So total force F_tot(D) -> F_eq(D) with SHORT decay length lam_eq = 0.50-0.75 nm!
-#         - Fast limit (v * tau_m >> ell_m, i.e. Deborah number De_m = v * tau_m / ell_m >> 1):
-#           The film CANNOT relax before D drops by ell_m! Stress accumulates from larger D:
-#           F_m(D) = int_D^{D_init} K_m(D') * exp(-(D' - D) / (v * tau_m)) dD' !
-#           LOOK AT THAT INTEGRAL!! STOP AND STARE AT THAT EXACT ANALYTICAL INTEGRAL!!
-#           Suppose K_m(D') is short-ranged or power-law (e.g. confined layer stiffness
-#           K_m(D') = K_{m,0} / D'^2 or K_{m,0} * exp(-D' / ell_s) with ell_s ~ 1-2 nm)!
-#           When v * tau_m >> ell_s:
-#             int_D^{D_init} K_{m,0} * exp(-D' / ell_s) * exp(-(D' - D)/(v*tau_m)) dD' ...
-#           WAIT A SECOND!! CHECK THE SIGN OF (D' - D) IN APPROACH vs RETRACTION!!
-#           During APPROACH from D_init DOWN to D(t) = D_init - v*t:
-#             t - t' = (D' - D) / v > 0  (since D' > D is in the PAST!)
-#             Wait: if K_m(D') grows as D' DECREASES (stronger confinement at smaller D'),
-#             then at separation D, the integral over past D' > D gives:
-#             F_m(D) = int_D^{D_init} K_m(D') * exp(-(D' - D)/(v*tau_m)) dD'
-#             Substitute u = D' - D >= 0:
-#             For K_m(D') = K_0 * exp(-D' / ell_s):
-#               F_m(D) = K_0 * exp(-D/ell_s) * int_0^{D_init-D} exp(-u*(1/ell_s + 1/(v*tau_m))) du
-#                      ~ K_0 * exp(-D/ell_s) / (1/ell_s + 1/(v*tau_m)) -> STILL decays as exp(-D/ell_s)!!
-#           HOLD EVERYTHING!! THANK GOODNESS WE DID THAT ANALYTICAL CHECK!!
-#           READ WHAT WE JUST PROVED:
-#           - If K_m(D) decays as exp(-D/ell_s), linear Maxwell memory during APPROACH NEVER makes
-#             the decay length LONGER than ell_s! Instead it makes it saturate at ell_s!
-#           - WHAT *DOES* MAKE THE APPARENT DECAY LENGTH GROW WITH v FROM 0.5 nm TO 12 nm?!
-#             CHECK ALL THREE EXACT WAYS IN CONTINUUM MECHANICS:
-#             (Way 1) **Confinement-dependent relaxation time / effective viscosity** eta_eff(D) ~ eta_0 + eta_s(D)
-#                     PLUS **power-law Reynolds squeeze-film drainage** F_hyd(D)/R = 6*pi*eta_eff(D)*R*v / (D - b(v))!
-#                     WAIT A SECOND!! Look at what happens when you fit an EXPONENTIAL to a POWER LAW
-#                     F/R = C * v / (D - b) + F_eq(D)/R over a FIXED force detection window
-#                     F/R in [F_min, F_max] = [0.03, 3.0] mN/m (Cross et al. Fig. 1 & Fig. 2!!)!
-#                     DO THE MATH RIGHT NOW!!
-#                     Suppose F_tot(D)/R = 6*pi*eta_0*R*v / (D - b) + A_eq*exp(-(D-D0)/lam_eq).
-#                     Where does F_tot(D)/R fall in the measurable window [0.03, 1.0] mN/m?!
-#                     At D_max ~ 6*pi*eta_0*R*v / F_min  (which GROWS LINEARLY WITH v!!)!
-#                     What is the local logarithmic derivative (apparent exponential decay length!)
-#                     of a power law 1/(D - b) evaluated around separation D?!
-#                       lambda_app(D) = - [ d ln(1/(D-b)) / dD ]^{-1} = D - b !!
-#                     OH!! MY!! GOD!!
-#                     AT FAST VELOCITY v, the hydrodynamic/viscoelastic tail stays ABOVE the SFA noise
-#                     floor (0.03 mN/m) out to D ~ 30-50 nm -> fitting exp(-D/lam_app) to 1/(D-b) over
-#                     D in [10, 40] nm gives lambda_app ~ 12 nm!!
-#                     AT SLOW VELOCITY v, the hydrodynamic tail drops BELOW the noise floor by D ~ 8 nm,
-#                     leaving ONLY F_eq(D) with lambda_app = 0.50-0.75 nm!!
-#             (Way 2) **What about Cross et al. Fig. 2B where they SUBTRACTED 6*pi*eta_0*R^2*v / (D - b_far)?!**
-#                     LOOK AT CROSS ET AL. TEXT (lines 680-780 of pmc12912969.txt)!
-#                     In Fig. 2A, for [C4mim][PF6], Cross et al. fitted the far-field (D > 20 nm) with
-#                     eta_0 = 157 mPa.s and a velocity-dependent no-slip plane:
-#                       v = 3.0 nm/s: b = 7.8 +/- 0.5 nm
-#                       v = 0.6 nm/s: b = 6.5 +/- 0.5 nm
-#                     NOW COMPUTE THE DIFFERENCE BETWEEN:
-#                       True confinement-enhanced / viscoelastic squeeze force (e.g., an interfacial
-#                       viscosity layer eta(z) = eta_0(1 + A_eta*exp(-z/ell_eta)), OR a weak
-#                       velocity-dependent slip/stagnant layer shift delta_b, OR a slow structural
-#                       relaxation force F_visco ~ eta_s(D)*R*v/D^p with p > 1)
-#                     MINUS the far-field constant-b Newtonian fit 6*pi*eta_0*R*v / (D - b_far)!!
-#                     Let's calculate the residual of subtracting 1/(D - b_far) from 1/(D - b_true) OR
-#                     from interfacial viscosity eta(z)!!
-#                       Delta(F/R) = 6*pi*eta_0*R*v * [ 1/(D - b_true) - 1/(D - b_far) ]
-#                                  = 6*pi*eta_0*R*v * (b_true - b_far) / [(D - b_true)(D - b_far)] ~ v / (D - b)^2!
-#                     What is the apparent exponential decay length of 1/(D - b)^2 over D in [10, 22] nm?!
-#                       lambda_app(D) = (D - b) / 2 ~ (15 - 7) / 2 = 4.0 nm !!
-#                     AND FOR LOWER v (0.6 nm/s), Delta(F/R) is 5x smaller so it sits above the noise floor
-#                     0.03 mN/m ONLY in D in [8, 15] nm where (D - b)/2 ~ (11 - 6.5)/2 = 2.25 nm (Cross measured 2.5 +/- 0.5 nm)!!
-#                     AND AT v = 0.015 nm/s, Delta(F/R) is 200x smaller (< 0.005 mN/m, below noise floor!),
-#                     leaving PURE F_eq(D) with lambda = 0.50 nm (Cross measured 0.50 +/- 0.05 nm)!!
-#             (Way 3) **Stepwise SFA Protocol (Cross et al. Fig. 1: [C2mim][NTf2] on mica, R=15 mm, K=100-500 N/m)**:
-#                     In stepwise actuation, piezo steps by delta_z and rests for dwell time tau_dwell!
-#                     The cantilever relaxes according to:
-#                       6*pi*eta_eff(D)*R^2/(D-b) * (-dD/dt) + F_eq(D) = K * (z_drive - D)
-#                     with bare hydrodynamic cantilever time tau_cant(D) = 6*pi*eta_0*R^2 / (K*(D - b))!
-#                     WAIT A SECOND!! For [C2mim][NTf2] (eta=37 mPa.s, R=15 mm, K=200 N/m):
-#                       tau_cant(D=10 nm) = 6*pi*0.037*(0.015)^2 / (200 * 1e-8) = 78.5 SECONDS!!
-#                       tau_cant(D=20 nm) = 39.3 SECONDS!!
-#                       tau_cant(D=40 nm) = 19.6 SECONDS!!
-#                     When dwell time tau_dwell is 1-5 s ("high/fast speed"), tau_dwell << tau_cant(D),
-#                     so the cantilever NEVER FINISHES RELAXING at each step — it carries forward a
-#                     CUMULATIVE UNRELAXED HYDRODYNAMIC + VISCOELASTIC DEFLECTION across steps,
-#                     generating a huge repulsive force whose apparent exponential decay length shrinks
-#                     monotonically from ~11 nm down to 0.75 nm as tau_dwell increases from 1 s to 90 s!!
-#                     AND EVEN MORE: what about REVERSIBILITY on approach vs separation (Cross Fig. 1)?!
-#                     On pure viscous drag, retracting reverses the SIGN of F_hyd (making it attractive)!
-#                     WAIT A SECOND!! READ CROSS ET AL. FIG. 1 CAPTION CAREFULLY!!
-#                     "At large separations the interactions are all monotonic repulsive and reversible."
-#                     THAT'S A HUGE EXPERIMENTAL CLUE!!
-#                     If a force is REPULSIVE on BOTH approach AND retraction at large D, it CANNOT be
-#                     purely instantaneous viscous drag (which flips sign when dD/dt flips sign!) —
-#                     UNLESS:
-#                     (a) It is a **slowly relaxing positive normal stress / aging structural excess**
-#                         built up during compression (or trapped/compressed interfacial layers /
-#                         canonical salt excess / pre-compressed viscoelastic memory whose relaxation
-#                         time tau_struct >> reversal time!), OR
-#                     (b) **Cantilever spring-loaded quasi-static hold** where on retraction you step
-#                         outward slowly from contact while still relaxing an earlier positive stress
-#                         / trapped-layer osmotic pressure (our Part 2 canonical trapped-excess force!).
-#
-#    LET'S MODEL AND TEST *ALL* OF THESE HONESTLY AND QUANTITATIVELY! No handwaving — let the exact
-#    equations tell us WHICH mechanism reproduces EVERY feature of Cross et al. (Figs. 1-3) AND
-#    WHICH features require slow structural aging / trapped-layer osmotic stress (reversibility on
-#    retraction) vs bare Newtonian cantilever drag (flips sign on retraction)!
+# 3. Stepwise Cantilever Relaxation & Far-Field Newtonian Subtraction Models
+#    Summary of dynamical mechanisms tested:
+#      (1) Short-range confinement-enhanced viscosity eta_eff(h) = eta_0*[1 + alpha_c*exp(-(h-b0)/ell_c)]:
+#          After subtracting the far-field Newtonian asymptote, the residual decays on the
+#          short cooperative scale (~ell_c/2), giving only 0.90 and 0.75 nm at v = 3.0 and 0.6 nm/s
+#          for alpha_c = 2.5, ell_c = 2.0 nm (and at most 1.04 and 0.87 nm up to alpha_c = 10).
+#      (2) Far-field Newtonian subtraction with an assumed no-slip plane shift delta_b:
+#          Subtracting 6*pi*eta_0*R*v/(D - b_0) from 6*pi*eta_0*R*v/(D - b_0 - delta_b) leaves
+#          Delta(F/R) ~ 6*pi*eta_0*R*v*delta_b/(D - b)^2, whose apparent exponential decay length
+#          over a fixed detection window scales as lambda_app(v) ~ (D_mid - b)/2 ~ (v*delta_b)^(1/2).
+#          This model is strongly sensitive to the assumed delta_b: delta_b = 0.5 nm gives 4.65 nm
+#          at 3.0 nm/s (outside Cross et al.'s 4.0 +/- 0.5 nm) and 2.07 nm at 0.6 nm/s; sweeping
+#          delta_b over [0.25, 1.0] nm spans 3.25-6.69 nm (3.0 nm/s) and 1.54-2.85 nm (0.6 nm/s),
+#          with no single fixed delta_b simultaneously falling inside both reported intervals.
+#      (3) Stepwise SFA cantilever relaxation ([C2mim][NTf2], R = 15 mm, eta = 37 mPa.s, K = 200 N/m):
+#          With b = 5 nm, tau_cant(D) = 6*pi*eta_0*R^2/(K*(D-b)) = 52-157 s at D = 20-10 nm,
+#          generating strong dwell-time/velocity dependence. Pure Newtonian drag reverses sign on
+#          retraction, showing that repulsive reversibility requires an additional positive
+#          slowly-relaxing normal stress (e.g., trapped-layer osmotic or structural-aging stress).
 # =============================================================================
 
 
@@ -419,7 +318,7 @@ def fit_apparent_exponential(D_nm, F_mNm, F_min=0.03, F_max=3.0, D_min=8.5):
 # =============================================================================
 def main():
     t0 = time.time()
-    out_dir = "submission/PC-000545/data"
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
     os.makedirs(out_dir, exist_ok=True)
     results = {}
 
@@ -496,10 +395,126 @@ def main():
               f"nonhyd(visc) lam={fit_nonhyd['lambda_app_nm']:.2f} nm (R2={fit_nonhyd['R2']:.4f}) | "
               f"nonhyd(db=0.5nm) lam={fit_db['lambda_app_nm']:.2f} nm (R2={fit_db['R2']:.4f}) | "
               f"total lam={fit_tot['lambda_app_nm']:.2f} nm")
+    # Sensitivity of Reynolds-subtraction residual to assumed no-slip shift delta_b
+    print("\n  --- dSFA delta_b sensitivity sweep (0.10 to 1.00 nm) ---")
+    db_grid = [0.10, 0.25, 0.35, 0.40, 0.50, 0.75, 1.00]
+    delta_b_sensitivity = []
+    for db in db_grid:
+        db_row = {"delta_b_nm": db, "by_velocity": {}}
+        summary_parts = []
+        for v_nms in v_list:
+            pref_N = 6.0 * np.pi * eta_pf6 * R_dsfa * (v_nms * 1e-9) * 1e12
+            F_res_db = F_eq_pf6 + pref_N / (D_grid - (b0_pf6 + db)) - pref_N / (D_grid - b0_pf6)
+            fit_db = fit_apparent_exponential(D_grid, F_res_db, F_min=0.03, F_max=5.0, D_min=8.0)
+            db_row["by_velocity"][f"v_{v_nms}"] = {
+                "v_nms": v_nms,
+                "lambda_app_nm": fit_db["lambda_app_nm"],
+                "R2": fit_db["R2"],
+                "D_range": fit_db["D_range"],
+            }
+            if v_nms in (3.0, 0.6):
+                summary_parts.append(f"v={v_nms}: {fit_db['lambda_app_nm']:.3f} nm (R2={fit_db['R2']:.3f})")
+        delta_b_sensitivity.append(db_row)
+        print(f"    delta_b={db:4.2f} nm -> " + " | ".join(summary_parts))
+
+    # Fine check across delta_b in [0.25, 1.00] nm on BOTH standard (dD=0.25 nm) and fine (dD=0.02 nm) grids,
+    # plus detection-floor F_min sensitivity (0.01, 0.03, 0.05 mN/m)
+    fine_dbs = np.linspace(0.25, 1.00, 76)
+    lams_3, lams_06 = [], []
+    n_simultaneous_std = 0
+    for db in fine_dbs:
+        p3 = 6.0 * np.pi * eta_pf6 * R_dsfa * (3.0e-9) * 1e12
+        p06 = 6.0 * np.pi * eta_pf6 * R_dsfa * (0.6e-9) * 1e12
+        f3 = fit_apparent_exponential(D_grid, F_eq_pf6 + p3 / (D_grid - (b0_pf6 + db)) - p3 / (D_grid - b0_pf6),
+                                      F_min=0.03, F_max=5.0, D_min=8.0)["lambda_app_nm"]
+        f06 = fit_apparent_exponential(D_grid, F_eq_pf6 + p06 / (D_grid - (b0_pf6 + db)) - p06 / (D_grid - b0_pf6),
+                                       F_min=0.03, F_max=5.0, D_min=8.0)["lambda_app_nm"]
+        lams_3.append(f3)
+        lams_06.append(f06)
+        if (3.5 <= f3 <= 4.5) and (2.0 <= f06 <= 3.0):
+            n_simultaneous_std += 1
+
+    D_fine = np.linspace(8.0, 80.0, 3601)  # dD = 0.02 nm
+    F_eq_fine = f_eq_over_R(D_fine, A_eq_mNm=1.0, lam_eq_nm=0.50, D_onset_nm=6.5, H_vdw_J=0.8e-20) * 1e3
+    fine_sliver_dbs = np.linspace(0.25, 1.00, 751)  # 0.001 nm step
+    lams_3_f, lams_06_f, sliver_matches = [], [], []
+    p3_c = 6.0 * np.pi * eta_pf6 * R_dsfa * (3.0e-9) * 1e12
+    p06_c = 6.0 * np.pi * eta_pf6 * R_dsfa * (0.6e-9) * 1e12
+    for db in fine_sliver_dbs:
+        f3 = fit_apparent_exponential(D_fine, F_eq_fine + p3_c / (D_fine - (b0_pf6 + db)) - p3_c / (D_fine - b0_pf6),
+                                      F_min=0.03, F_max=5.0, D_min=8.0)["lambda_app_nm"]
+        f06 = fit_apparent_exponential(D_fine, F_eq_fine + p06_c / (D_fine - (b0_pf6 + db)) - p06_c / (D_fine - b0_pf6),
+                                       F_min=0.03, F_max=5.0, D_min=8.0)["lambda_app_nm"]
+        lams_3_f.append(f3)
+        lams_06_f.append(f06)
+        if (3.5 <= f3 <= 4.5) and (2.0 <= f06 <= 3.0):
+            sliver_matches.append((float(db), float(f3), float(f06)))
+
+    fmin_sensitivity = []
+    for fmin_v in [0.01, 0.03, 0.05]:
+        f3_05 = fit_apparent_exponential(D_grid, F_eq_pf6 + p3_c / (D_grid - (b0_pf6 + 0.5)) - p3_c / (D_grid - b0_pf6),
+                                         F_min=fmin_v, F_max=5.0, D_min=8.0)["lambda_app_nm"]
+        f06_05 = fit_apparent_exponential(D_grid, F_eq_pf6 + p06_c / (D_grid - (b0_pf6 + 0.5)) - p06_c / (D_grid - b0_pf6),
+                                          F_min=fmin_v, F_max=5.0, D_min=8.0)["lambda_app_nm"]
+        fmin_sensitivity.append({
+            "F_min_mNm": fmin_v, "delta_b_nm": 0.50,
+            "v3.0_lambda_app_nm": float(f3_05), "v0.6_lambda_app_nm": float(f06_05),
+        })
+
+    db_range_summary = {
+        "delta_b_range_nm": [0.25, 1.00],
+        "standard_grid_dD_nm": 0.25,
+        "v3.0_lambda_range_nm": [float(min(lams_3)), float(max(lams_3))],
+        "v0.6_lambda_range_nm": [float(min(lams_06)), float(max(lams_06))],
+        "n_simultaneous_std_grid_76pt": int(n_simultaneous_std),
+        "fine_grid_dD_nm": 0.02,
+        "fine_grid_v3.0_lambda_range_nm": [float(min(lams_3_f)), float(max(lams_3_f))],
+        "fine_grid_v0.6_lambda_range_nm": [float(min(lams_06_f)), float(max(lams_06_f))],
+        "fine_grid_simultaneous_delta_b_sliver_nm": (
+            [sliver_matches[0][0], sliver_matches[-1][0]] if sliver_matches else []
+        ),
+        "fine_grid_simultaneous_edge_values": (
+            {"low_db": sliver_matches[0], "high_db": sliver_matches[-1]} if sliver_matches else {}
+        ),
+        "F_min_sensitivity_at_db05": fmin_sensitivity,
+    }
+    print(f"    Std grid [0.25, 1.00] nm: v=3.0 -> [{min(lams_3):.2f}, {max(lams_3):.2f}] nm, "
+          f"v=0.6 -> [{min(lams_06):.2f}, {max(lams_06):.2f}] nm (std simultaneous={n_simultaneous_std})")
+    if sliver_matches:
+        print(f"    Fine grid (dD=0.02 nm): v=3.0 -> [{min(lams_3_f):.2f}, {max(lams_3_f):.2f}] nm, "
+              f"v=0.6 -> [{min(lams_06_f):.2f}, {max(lams_06_f):.2f}] nm; "
+              f"sliver db in [{sliver_matches[0][0]:.3f}, {sliver_matches[-1][0]:.3f}] nm "
+              f"(lam={sliver_matches[0][1]:.2f}/{sliver_matches[0][2]:.2f} to {sliver_matches[-1][1]:.2f}/{sliver_matches[-1][2]:.2f} nm)")
+
+    # Confinement-viscosity parameter sensitivity at v=3.0 and v=0.6 nm/s
+    print("  --- Confinement-viscosity parameter sensitivity (alpha_c, ell_c) ---")
+    visc_sensitivity = []
+    for ell_c in [1.0, 2.0, 4.0]:
+        for alpha_c in [1.0, 2.5, 5.0, 10.0]:
+            v_res = {}
+            for v_nms in [3.0, 0.6]:
+                F_h = squeeze_force_confinement_viscosity(
+                    D_grid, R_dsfa, eta_pf6, v_nms * 1e-9,
+                    alpha_c=alpha_c, ell_c_nm=ell_c, b0_nm=b0_pf6, nr_quad=240
+                ) * 1e3
+                F_t = F_eq_pf6 + F_h
+                m_f = D_grid >= 30.0
+                pref_N = 6.0 * np.pi * eta_pf6 * R_dsfa * (v_nms * 1e-9) * 1e12
+                bf = float(np.median(D_grid[m_f] - pref_N / np.maximum(F_h[m_f], 1e-12)))
+                fit_v = fit_apparent_exponential(D_grid, F_t - pref_N / (D_grid - bf),
+                                                 F_min=0.03, F_max=5.0, D_min=8.0)
+                v_res[f"v_{v_nms}"] = {"lambda_app_nm": fit_v["lambda_app_nm"], "R2": fit_v["R2"]}
+            visc_sensitivity.append({"ell_c_nm": ell_c, "alpha_c": alpha_c, **v_res})
+            print(f"    ell_c={ell_c:.1f} nm, alpha_c={alpha_c:4.1f} -> "
+                  f"v=3.0: {v_res['v_3.0']['lambda_app_nm']:.3f} nm, v=0.6: {v_res['v_0.6']['lambda_app_nm']:.3f} nm")
+
     results["dsfa_C4mimPF6_subtraction"] = {
         "params": {"R_m": R_dsfa, "eta0_Pas": eta_pf6, "b0_nm": b0_pf6,
                    "alpha_c": alpha_c_val, "ell_c_nm": ell_c_val, "lam_eq_nm": 0.50},
         "scan": dsfa_scan,
+        "delta_b_sensitivity": delta_b_sensitivity,
+        "delta_b_025_to_100_summary": db_range_summary,
+        "confinement_viscosity_sensitivity": visc_sensitivity,
     }
 
     # -------------------------------------------------------------------------

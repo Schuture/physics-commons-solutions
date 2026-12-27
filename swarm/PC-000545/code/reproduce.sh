@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # End-to-end reproduction script for PC-000545
-# Run from workspace root: bash submission/PC-000545/code/reproduce.sh
+# Run from anywhere: bash code/reproduce.sh
 set -euo pipefail
 
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS=1
 
-CODE=submission/PC-000545/code
-DATA=submission/PC-000545/data
-BIN=.tmp/PC-000545/bin/mc_rpm_ewald
-mkdir -p "$DATA" .tmp/PC-000545/bin
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BASE_DIR="$(dirname "$SCRIPT_DIR")"
+CODE="$SCRIPT_DIR"
+DATA="$BASE_DIR/data"
+BUILD_DIR="${TMPDIR:-/tmp}/pc000545_build"
+BIN="$BUILD_DIR/mc_rpm_ewald"
+mkdir -p "$DATA" "$BUILD_DIR"
 
 echo "[1/5] Exact Bulk MSA & OZ+HNC pole census + Cauchy Argument-Principle certification..."
 python3 "$CODE/part1_bulk_oz_poles.py"

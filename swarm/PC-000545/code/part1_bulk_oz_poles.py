@@ -406,7 +406,7 @@ def hnc_eval_f_complex(k_arr, sol, channel="full"):
         c11_s = scale * (S @ rc2)
 
         exp_arg = -(kc * kc) / (4.0 * alpha_ng * alpha_ng)
-        exp_arg = np.clip(exp_arg.real, -500.0, 500.0) + 1j * exp_arg.imag
+        exp_arg = np.clip(exp_arg.real, -500.0, 150.0) + 1j * exp_arg.imag
         exp_g = np.exp(exp_arg)
         # k^2 * phi_L(k) = 4*pi*gamma_B * exp(-k^2/(4*alpha^2))
         k2_phi = 4.0 * np.pi * gamma_B * exp_g
@@ -476,9 +476,10 @@ def find_poles_in_rect(f_func, x_min, x_max, y_min, y_max, nx=35, ny=25):
     """Find all distinct zeros of f(k) in [x_min, x_max] x [y_min, y_max] via grid + Newton/Powell."""
     xs = np.linspace(x_min, x_max, nx)
     ys = np.linspace(y_min, y_max, ny)
-    XX, YY = np.meshgrid(xs, ys, indexing="ij")
-    Kgrid = XX + 1j * YY
-    Fgrid = np.abs(f_func(Kgrid))
+    # Evaluate row-by-row in y so analytic-continuation r_cut adapts cleanly to each Im(k)
+    Fgrid = np.empty((nx, ny), dtype=np.float64)
+    for j, y in enumerate(ys):
+        Fgrid[:, j] = np.abs(f_func(xs + 1j * y))
 
     # Local minima in 3x3 neighborhood + boundary-adjacent seeds
     seeds = []
@@ -488,14 +489,22 @@ def find_poles_in_rect(f_func, x_min, x_max, y_min, y_max, nx=35, ny=25):
             j0, j1 = max(0, j - 1), min(ny, j + 2)
             if Fgrid[i, j] <= np.min(Fgrid[i0:i1, j0:j1]) * 1.0001:
                 seeds.append((xs[i], ys[j]))
-    # Add pure imaginary seeds explicitly
+    # Add pure imaginary and near-imaginary seeds explicitly (catches near-Kirkwood doublets)
     if x_min <= 0.0 <= x_max:
         for y in ys:
             seeds.append((0.0, y))
+            if x_max >= 0.08:
+                seeds.append((0.06, y))
 
     poles = []
+    x_bound = max(200.0, 5.0 * max(abs(x_min), abs(x_max)))
+    y_bound = max(80.0, 5.0 * max(abs(y_min), abs(y_max)))
     def obj(xy):
+        if (not np.isfinite(xy[0])) or (not np.isfinite(xy[1])) or abs(xy[0]) > x_bound or abs(xy[1]) > y_bound:
+            return [1e12, 1e12]
         val = f_func(np.array([xy[0] + 1j * xy[1]]))[0]
+        if not (np.isfinite(val.real) and np.isfinite(val.imag)):
+            return [1e12, 1e12]
         return [val.real, val.imag]
 
     for sx, sy in seeds:
@@ -562,7 +571,7 @@ def compute_pole_residues_msa(poles, gamma_B, rho_star):
 # =============================================================================
 def main():
     t0 = time.time()
-    out_dir = "submission/PC-000545/data"
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
     os.makedirs(out_dir, exist_ok=True)
 
     results = {}
@@ -655,7 +664,7 @@ def main():
             if not p_qq:
                 print(f"  G={gB} a/lD={x}: pole search failed, skipping")
                 continue
-            p_nn = find_poles_in_rect(f_nn, 0.0, 8.0, 0.05, 3.8, nx=20, ny=16)
+            p_nn = find_poles_in_rect(f_nn, 0.0, 8.0, 0.05, 3.8, nx=24, ny=20)
 
             hnc_im, hnc_re, _ = p_qq[0]
             hnc_lam = 1.0 / hnc_re
@@ -722,7 +731,12 @@ def main():
                     f_full, -20.0, 20.0, 1e-4, k_re * 0.92, n_seg=300
                 )
                 if abs(w_below) > 1e-6:
-                    poles = find_poles_in_rect(f_full, 0.0, 4.0, 0.01, k_re, nx=50, ny=50)
+                    extra = find_poles_in_rect(f_full, 0.0, 4.0, 0.01, k_re * 0.96, nx=50, ny=50)
+                    extra += find_poles_in_rect(f_full, 0.0, 1.5, 0.01, k_re * 0.96, nx=30, ny=30)
+                    for px, py, pr in extra:
+                        if not any(abs(px - qx) < 1e-5 and abs(py - qy) < 1e-5 for qx, qy, _ in poles):
+                            poles.append((px, py, pr))
+                    poles.sort(key=lambda p: (p[1], abs(p[0])))
                     k_im, k_re, _ = poles[0]
                     w_below, minf, _ = cauchy_winding_number(
                         f_full, -20.0, 20.0, 1e-4, k_re * 0.92, n_seg=400
@@ -771,7 +785,12 @@ def main():
                 f_full, -20.0, 20.0, 1e-4, k_re * 0.92, n_seg=300
             )
             if abs(w_below) > 1e-6:
-                poles = find_poles_in_rect(f_full, 0.0, 4.0, 0.01, k_re, nx=50, ny=50)
+                extra = find_poles_in_rect(f_full, 0.0, 4.0, 0.01, k_re * 0.96, nx=50, ny=50)
+                extra += find_poles_in_rect(f_full, 0.0, 1.5, 0.01, k_re * 0.96, nx=30, ny=30)
+                for px, py, pr in extra:
+                    if not any(abs(px - qx) < 1e-5 and abs(py - qy) < 1e-5 for qx, qy, _ in poles):
+                        poles.append((px, py, pr))
+                poles.sort(key=lambda p: (p[1], abs(p[0])))
                 k_im, k_re, _ = poles[0]
                 w_below, _, _ = cauchy_winding_number(
                     f_full, -20.0, 20.0, 1e-4, k_re * 0.92, n_seg=400
@@ -857,6 +876,55 @@ def main():
               f"W_below={w0:+.2e}, poles found={len(poles)}")
 
     results["reference_profiles"] = refs
+
+    # -------------------------------------------------------------------------
+    # E. Explicit Summary Bounds by Regime (Full 79 Points vs Concentrated a/lD >= 2.5)
+    # -------------------------------------------------------------------------
+    asym_11 = [r for r in asym_scan if r["type"] == "1:1_asym"]
+    multi_31 = [r for r in asym_scan if r["type"] == "3:1_multivalent"]
+    all_hnc_qq = [r["hnc_lambda_over_a"] for r in rpm_scan] + [r["lambda_over_a"] for r in asym_scan]
+    all_w_hnc = [abs(r["hnc_winding_below"]) for r in rpm_scan] + [abs(r["winding_below"]) for r in asym_scan]
+    all_w_msa = [abs(r["msa_winding_below"]) for r in rpm_scan]
+
+    def regime_bounds(x_min):
+        r_rpm = [r for r in rpm_scan if r["a_over_lD"] >= x_min]
+        r_as = [r for r in asym_scan if r["a_over_lD"] >= x_min]
+        return {
+            "a_over_lD_min": x_min,
+            "n_points": len(r_rpm) + len(r_as),
+            "n_rpm": len(r_rpm),
+            "n_asym_and_31": len(r_as),
+            "all_oscillatory_hnc": all(r["hnc_kIm"] > 0.0 for r in r_rpm) and all(r["kIm"] > 0.0 for r in r_as),
+            "max_hnc_qq_or_full_over_a": float(max([r["hnc_lambda_over_a"] for r in r_rpm] + [r["lambda_over_a"] for r in r_as])),
+            "max_hnc_nn_over_a": float(max(r["hnc_nn_lambda_over_a"] for r in r_rpm)),
+            "max_msa_rpm_over_a": float(max(r["msa_lambda_over_a"] for r in r_rpm)),
+        }
+
+    power_laws = {}
+    for gB in gammas_rpm:
+        sub = [r for r in rpm_scan if r["gamma_B"] == gB and r["a_over_lD"] >= 2.5]
+        xs = np.array([r["a_over_lD"] for r in sub])
+        nu_m = float(np.polyfit(np.log(xs), np.log([r["msa_lambda_over_lD"] for r in sub]), 1)[0])
+        nu_h = float(np.polyfit(np.log(xs), np.log([r["hnc_lambda_over_lD"] for r in sub]), 1)[0])
+        power_laws[f"Gamma_{gB}"] = {"n_points": len(sub), "nu_msa": nu_m, "nu_hnc": nu_h}
+
+    rpm_g8_x1 = [r for r in rpm_scan if abs(r["gamma_B"] - 8.0) < 1e-6 and abs(r["a_over_lD"] - 1.0) < 1e-6]
+    results["summary_bounds"] = {
+        "n_total_state_points": len(rpm_scan) + len(asym_scan),
+        "n_rpm": len(rpm_scan),
+        "n_asym_1_1": len(asym_11),
+        "n_multivalent_3_1": len(multi_31),
+        "max_abs_winding_below_hnc": float(max(all_w_hnc)),
+        "max_abs_winding_below_msa": float(max(all_w_msa)),
+        "all_points_max_hnc_over_a": float(max(all_hnc_qq)),
+        "all_46_rpm_max_hnc_nn_over_a": float(max(r["hnc_nn_lambda_over_a"] for r in rpm_scan)),
+        "all_46_rpm_max_msa_over_a": float(max(r["msa_lambda_over_a"] for r in rpm_scan)),
+        "all_31_max_hnc_over_a": float(max(r["lambda_over_a"] for r in multi_31)),
+        "rpm_G8_x1_hnc_over_a": float(rpm_g8_x1[0]["hnc_lambda_over_a"]) if rpm_g8_x1 else None,
+        "concentrated_x_ge_2.5": regime_bounds(2.5),
+        "x_ge_1.3": regime_bounds(1.3),
+        "power_law_exponents_x_ge_2.5": power_laws,
+    }
 
     with open(os.path.join(out_dir, "part1_bulk_oz_poles.json"), "w") as f:
         json.dump(results, f, indent=2)

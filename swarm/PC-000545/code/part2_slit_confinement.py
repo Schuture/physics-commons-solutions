@@ -513,7 +513,7 @@ def analyze_confined_dielectric():
 # =============================================================================
 def main():
     t0 = time.time()
-    out_dir = "submission/PC-000545/data"
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
     os.makedirs(out_dir, exist_ok=True)
     import sys
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -649,6 +649,8 @@ def main():
               f"Pi_5%={row.get('Pi_trap_5pct') if row.get('Pi_trap_5pct') is not None else np.nan:+.4e} | "
               f"Pi_15%={row.get('Pi_trap_15pct') if row.get('Pi_trap_15pct') is not None else np.nan:+.4e}")
     # Fit apparent exponential decay length of Pi_trap(D) over D in [5, 12]!
+    lam_gc_slit1 = gc_scans["G4_x3.5_sig0.15"]["slit_cos_fit_lam"]
+    row_D8 = [r for r in canon_rows if abs(r["D"] - 8.0) < 1e-9][0]
     canon_fits = {}
     for f_trap in [5, 15, 30]:
         key = f"Pi_trap_{f_trap}pct"
@@ -658,9 +660,49 @@ def main():
             Ps = np.array([p[1] for p in pts])
             slope, _ = np.polyfit(Ds, np.log(Ps), 1)
             r2 = float(np.corrcoef(Ds, np.log(Ps))[0, 1] ** 2)
-            canon_fits[key] = {"apparent_lambda_over_a": float(-1.0 / slope), "log_linear_R2": r2}
-            print(f"  Canonical {key} apparent exp fit (D in [5,12]a): lam_app/a = {-1/slope:.3f} (R^2={r2:.4f})")
-    results["canonical_vs_gc"] = {"D0": 14.0, "rows": canon_rows, "apparent_exp_fits": canon_fits}
+            lam_app = float(-1.0 / slope)
+            ratio_bulk = float(lam_app / lam_msa1)
+            ratio_gc = float(lam_app / lam_gc_slit1)
+            pi_ratio_D8 = float(row_D8[key] / row_D8["Pi_gc"])
+            canon_fits[key] = {
+                "apparent_lambda_over_a": lam_app,
+                "log_linear_R2": r2,
+                "ratio_to_bulk_msa": ratio_bulk,
+                "ratio_to_gc_slit": ratio_gc,
+                "pi_ratio_to_gc_at_D8": pi_ratio_D8,
+            }
+            print(f"  Canonical {key} apparent exp fit (D in [5,12]a): lam_app/a = {lam_app:.4f} "
+                  f"(ratio to bulk MSA = {ratio_bulk:.3f}x, R^2={r2:.4f}, Pi/Pi_GC@D=8 = {pi_ratio_D8:.1f}x)")
+    # Grid-convergence check for canonical trapped-salt apparent decay lengths (dz = 0.025, 0.0125, 0.00625)
+    canon_conv = []
+    for dz_c in [0.025, 0.0125, 0.00625]:
+        r_inf_c = solve_slit_cdft(20.0, rho1, gB1, -0.15, dz=dz_c, mode="gc", tol=1e-11)
+        r_ref_c = solve_slit_cdft(14.0, rho1, gB1, -0.15, dz=dz_c, mode="gc", tol=1e-11)
+        N_tr_c = 0.5 * (r_ref_c["N_tot_per_area"] + 2.0 * (-0.15))
+        Ds_c = [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
+        gc_coions = [0.5 * (solve_slit_cdft(D_v, rho1, gB1, -0.15, dz=dz_c, mode="gc", tol=1e-11)["N_tot_per_area"] - 0.30)
+                     for D_v in Ds_c]
+        c_row = {"dz": dz_c}
+        for f_t in [0.05, 0.15, 0.30]:
+            Ps_c = []
+            for D_v, N_gc_v in zip(Ds_c, gc_coions):
+                N_c = N_gc_v + f_t * (N_tr_c - N_gc_v)
+                r_c = solve_slit_cdft(D_v, rho1, gB1, -0.15, dz=dz_c, mode="canon", N_pair_per_area=N_c, tol=1e-10)
+                Ps_c.append(r_c["beta_P_slit"] - r_inf_c["beta_P_slit"])
+            sl_c, _ = np.polyfit(Ds_c, np.log(Ps_c), 1)
+            c_row[f"lam_trap_{int(f_t*100)}pct_over_a"] = float(-1.0 / sl_c)
+        canon_conv.append(c_row)
+        print(f"  Canonical grid conv dz={dz_c:.5f}: 5%={c_row['lam_trap_5pct_over_a']:.5f}a, "
+              f"15%={c_row['lam_trap_15pct_over_a']:.5f}a, 30%={c_row['lam_trap_30pct_over_a']:.5f}a")
+
+    results["canonical_vs_gc"] = {
+        "D0": 14.0,
+        "exact_bulk_msa_lam": lam_msa1,
+        "gc_slit_cos_fit_lam": lam_gc_slit1,
+        "rows": canon_rows,
+        "apparent_exp_fits": canon_fits,
+        "grid_convergence": canon_conv,
+    }
 
     # Exact MC-matched canonical cDFT checks at the exact ion counts simulated in 3D EW3DC MC:
     # D=8: N_+=127, N_-=97, A=100 => N_-/A=0.97, N_tot/A=2.240 (21.7% trapped vs GC MC, 23.8% vs GC cDFT)

@@ -153,7 +153,7 @@ def matrix_pencil_svd(y, dr, sigma_noise=None, energy_tol=1e-6):
 
 def main():
     t0 = time.time()
-    data_dir = "submission/PC-000545/data"
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
     ref = np.load(os.path.join(data_dir, "ref_aq_rpm_G4_x3.5.npz"))
     r_f, rg_f = ref["r_ang"], ref["r_ang"] * ref["h_qq"]
     a_ang = float(ref["a_ang"])
