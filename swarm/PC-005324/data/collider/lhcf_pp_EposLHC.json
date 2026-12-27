@@ -4,7 +4,7 @@
   "n_hemispheres": 4000,
   "sigma_inel_13TeV_mb": 78.98,
   "f_diff0_13TeV": 0.27,
-  "gen_sec": 163.05,
+  "gen_sec": 120.66,
   "baseline": {
     "dE_deta": [
       168.85,
@@ -57,6 +57,7 @@
         "ramp_factor": 1.0,
         "eff_params": {
           "df_diff": 0.0649,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -88,6 +89,7 @@
         "ramp_factor": 0.6286,
         "eff_params": {
           "df_diff": 0.0408,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -119,6 +121,7 @@
         "ramp_factor": 0.5283,
         "eff_params": {
           "df_diff": 0.0343,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -150,6 +153,137 @@
         "ramp_factor": 0.3535,
         "eff_params": {
           "df_diff": 0.0229,
+          "df_td_only": 0.0,
+          "gamma_nd": 1.0,
+          "delta_lead": 0.0,
+          "eps_swap": 0.0
+        }
+      }
+    },
+    "M1b_pure_td90": {
+      "scale_inv": {
+        "dE_deta": [
+          153.95,
+          174.01,
+          216.12,
+          218.82,
+          169.57,
+          31.27
+        ],
+        "dsig_deta": [
+          6.361,
+          6.621,
+          7.426,
+          5.335,
+          3.535,
+          0.498
+        ],
+        "inel_kn": 0.54,
+        "inel_all": 0.5256,
+        "z_inel_kn": 0.13,
+        "chi2_dE_6bins": 11.54,
+        "chi2_dsig_6bins": 25.31,
+        "chi2_dE_5bins_exclA": 4.09,
+        "ramp_factor": 1.0,
+        "eff_params": {
+          "df_diff": 0.0,
+          "df_td_only": 0.0785,
+          "gamma_nd": 1.0,
+          "delta_lead": 0.0,
+          "eps_swap": 0.0
+        }
+      },
+      "ramp_1e14": {
+        "dE_deta": [
+          159.48,
+          177.58,
+          219.31,
+          221.77,
+          172.81,
+          29.23
+        ],
+        "dsig_deta": [
+          6.59,
+          6.825,
+          7.635,
+          5.464,
+          3.625,
+          0.476
+        ],
+        "inel_kn": 0.5464,
+        "inel_all": 0.5438,
+        "z_inel_kn": 0.34,
+        "chi2_dE_6bins": 13.25,
+        "chi2_dsig_6bins": 26.29,
+        "chi2_dE_5bins_exclA": 2.99,
+        "ramp_factor": 0.6286,
+        "eff_params": {
+          "df_diff": 0.0,
+          "df_td_only": 0.0493,
+          "gamma_nd": 1.0,
+          "delta_lead": 0.0,
+          "eps_swap": 0.0
+        }
+      },
+      "ramp_1e15": {
+        "dE_deta": [
+          160.98,
+          178.55,
+          220.17,
+          222.56,
+          173.69,
+          28.67
+        ],
+        "dsig_deta": [
+          6.652,
+          6.88,
+          7.691,
+          5.499,
+          3.65,
+          0.47
+        ],
+        "inel_kn": 0.5481,
+        "inel_all": 0.5487,
+        "z_inel_kn": 0.39,
+        "chi2_dE_6bins": 13.83,
+        "chi2_dsig_6bins": 26.66,
+        "chi2_dE_5bins_exclA": 2.73,
+        "ramp_factor": 0.5283,
+        "eff_params": {
+          "df_diff": 0.0,
+          "df_td_only": 0.0415,
+          "gamma_nd": 1.0,
+          "delta_lead": 0.0,
+          "eps_swap": 0.0
+        }
+      },
+      "ramp_1e16": {
+        "dE_deta": [
+          163.59,
+          180.23,
+          221.67,
+          223.95,
+          175.22,
+          27.71
+        ],
+        "dsig_deta": [
+          6.759,
+          6.976,
+          7.789,
+          5.56,
+          3.692,
+          0.46
+        ],
+        "inel_kn": 0.551,
+        "inel_all": 0.5573,
+        "z_inel_kn": 0.48,
+        "chi2_dE_6bins": 14.95,
+        "chi2_dsig_6bins": 27.4,
+        "chi2_dE_5bins_exclA": 2.31,
+        "ramp_factor": 0.3535,
+        "eff_params": {
+          "df_diff": 0.0,
+          "df_td_only": 0.0278,
           "gamma_nd": 1.0,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -183,6 +317,7 @@
         "ramp_factor": 1.0,
         "eff_params": {
           "df_diff": 0.0,
+          "df_td_only": 0.0,
           "gamma_nd": 1.15,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -214,6 +349,7 @@
         "ramp_factor": 0.6286,
         "eff_params": {
           "df_diff": 0.0,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0943,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -245,6 +381,7 @@
         "ramp_factor": 0.5283,
         "eff_params": {
           "df_diff": 0.0,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0792,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -276,6 +413,7 @@
         "ramp_factor": 0.3535,
         "eff_params": {
           "df_diff": 0.0,
+          "df_td_only": 0.0,
           "gamma_nd": 1.053,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -309,6 +447,7 @@
         "ramp_factor": 1.0,
         "eff_params": {
           "df_diff": 0.0,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0816,
           "eps_swap": 0.0
@@ -340,6 +479,7 @@
         "ramp_factor": 0.6286,
         "eff_params": {
           "df_diff": 0.0,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0513,
           "eps_swap": 0.0
@@ -371,6 +511,7 @@
         "ramp_factor": 0.5283,
         "eff_params": {
           "df_diff": 0.0,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0431,
           "eps_swap": 0.0
@@ -402,6 +543,7 @@
         "ramp_factor": 0.3535,
         "eff_params": {
           "df_diff": 0.0,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0288,
           "eps_swap": 0.0
@@ -435,6 +577,7 @@
         "ramp_factor": 1.0,
         "eff_params": {
           "df_diff": 0.0665,
+          "df_td_only": 0.0,
           "gamma_nd": 1.1487,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -466,6 +609,7 @@
         "ramp_factor": 0.6286,
         "eff_params": {
           "df_diff": 0.0418,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0935,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -497,6 +641,7 @@
         "ramp_factor": 0.5283,
         "eff_params": {
           "df_diff": 0.0351,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0785,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -528,6 +673,7 @@
         "ramp_factor": 0.3535,
         "eff_params": {
           "df_diff": 0.0235,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0526,
           "delta_lead": 0.0,
           "eps_swap": 0.0
@@ -561,6 +707,7 @@
         "ramp_factor": 1.0,
         "eff_params": {
           "df_diff": 0.0425,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0356,
           "eps_swap": 0.0
@@ -592,6 +739,7 @@
         "ramp_factor": 0.6286,
         "eff_params": {
           "df_diff": 0.0267,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0224,
           "eps_swap": 0.0
@@ -623,6 +771,7 @@
         "ramp_factor": 0.5283,
         "eff_params": {
           "df_diff": 0.0225,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0188,
           "eps_swap": 0.0
@@ -654,6 +803,7 @@
         "ramp_factor": 0.3535,
         "eff_params": {
           "df_diff": 0.015,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0,
           "delta_lead": 0.0126,
           "eps_swap": 0.0
@@ -687,6 +837,7 @@
         "ramp_factor": 1.0,
         "eff_params": {
           "df_diff": 0.0665,
+          "df_td_only": 0.0,
           "gamma_nd": 1.1487,
           "delta_lead": 0.0,
           "eps_swap": 0.15
@@ -718,6 +869,7 @@
         "ramp_factor": 0.6286,
         "eff_params": {
           "df_diff": 0.0418,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0935,
           "delta_lead": 0.0,
           "eps_swap": 0.0943
@@ -749,6 +901,7 @@
         "ramp_factor": 0.5283,
         "eff_params": {
           "df_diff": 0.0351,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0785,
           "delta_lead": 0.0,
           "eps_swap": 0.0792
@@ -780,6 +933,7 @@
         "ramp_factor": 0.3535,
         "eff_params": {
           "df_diff": 0.0235,
+          "df_td_only": 0.0,
           "gamma_nd": 1.0526,
           "delta_lead": 0.0,
           "eps_swap": 0.053

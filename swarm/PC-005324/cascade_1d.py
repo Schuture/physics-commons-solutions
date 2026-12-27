@@ -21,7 +21,6 @@ import json
 import os
 import time
 import numpy as np
-import chromo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -54,14 +53,19 @@ NU_PIDS = np.array([12, -12, 14, -14, 16, -16], dtype=np.int64)
 
 ANCHOR_LOG10_E = np.array([2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.7], dtype=np.float64)
 
-MODEL_MAP = {
-    "EposLHCR": chromo.models.EposLHCR,
-    "EposLHC": chromo.models.EposLHC,
-    "QGSJetIII": chromo.models.QGSJetIII,
-    "QGSJetII04": chromo.models.QGSJetII04,
-    "Sibyll23e": chromo.models.Sibyll23e,
-    "Sibyll23d": chromo.models.Sibyll23d,
-}
+MODEL_NAMES = ["EposLHCR", "EposLHC", "QGSJetIII", "QGSJetII04", "Sibyll23e", "Sibyll23d"]
+
+
+def _get_chromo_model_map():
+    import chromo
+    return chromo, {
+        "EposLHCR": chromo.models.EposLHCR,
+        "EposLHC": chromo.models.EposLHC,
+        "QGSJetIII": chromo.models.QGSJetIII,
+        "QGSJetII04": chromo.models.QGSJetII04,
+        "Sibyll23e": chromo.models.Sibyll23e,
+        "Sibyll23d": chromo.models.Sibyll23d,
+    }
 
 
 def get_model_sigma(gen, model_name: str, default_mb: float) -> float:
@@ -109,8 +113,9 @@ def tabulate_model_kernels(model_name: str, nev_per_anchor: int, seed: int, out_
     across ANCHOR_LOG10_E. Also stores per-anchor diffractive vs ND spectra so physical
     deformations (M1, M2, M3) can be applied consistently at every generation!
     """
+    chromo, model_map = _get_chromo_model_map()
     air = chromo.util.CompositeTarget([("N", 0.78), ("O", 0.22)])
-    cls = MODEL_MAP[model_name]
+    cls = model_map[model_name]
 
     # Fine log10(x) grid in [-8.0, 0.0] (160 bins, width 0.05 dex) for universal kernel storage
     n_x = 160
@@ -138,6 +143,12 @@ def tabulate_model_kernels(model_name: str, nev_per_anchor: int, seed: int, out_
     # Initialize generator once at highest proton energy, then update kinematics (Fortran-safe!)
     kin0 = chromo.kinematics.FixedTarget(10.0 ** ANCHOR_LOG10_E[-1], "proton", air)
     gen = cls(kin0, seed=seed)
+    if hasattr(gen, "_activate_decay_handler") and getattr(gen, "_decay_handler", None) is not None:
+        try:
+            gen._activate_decay_handler(on=False)
+            gen._activate_decay_handler(on=True, seed=seed)
+        except Exception:
+            pass
     try:
         gen.set_stable(111, True)
     except Exception:
@@ -777,7 +788,10 @@ def run_all_cascade_studies(kernel_dir: str, def_json_path: str, out_json: str):
             ("M1_diff_ramp1e15",         dict(df_diff=p_diff, e_thr_ev=1e15)),
             ("M1_diff_ramp1e14",         dict(df_diff=p_diff, e_thr_ev=1e14)),
             ("M1_diff_ramp1e16",         dict(df_diff=p_diff, e_thr_ev=1e16)),
+            ("M1_diff_scaleinv",         dict(df_diff=p_diff, e_thr_ev=0.0)),
             ("M1_diff_g1_only",          dict(df_diff=p_diff, first_only=True)),
+            ("M1_diff_piM3_20pct",       dict(df_diff=p_diff, eps_swap_pi=0.20, e_thr_ev=1e15, e_thr_pi_ev=1e12)),
+            ("M1_diff_piM3_25pct",       dict(df_diff=p_diff, eps_swap_pi=0.25, e_thr_ev=1e15, e_thr_pi_ev=1e12)),
             ("M2a_ND_gamma_ramp1e15",    dict(gamma_nd=p_gam_use, e_thr_ev=1e15)),
             ("M2b_ND_lead_ramp1e15",     dict(delta_lead=p_dl, e_thr_ev=1e15)),
             ("M2b_ND_lead_ramp1e14",     dict(delta_lead=p_dl, e_thr_ev=1e14)),
@@ -822,7 +836,7 @@ def run_all_cascade_studies(kernel_dir: str, def_json_path: str, out_json: str):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tabulate-model", choices=list(MODEL_MAP.keys()), default=None)
+    ap.add_argument("--tabulate-model", choices=MODEL_NAMES, default=None)
     ap.add_argument("--nev", type=int, default=600)
     ap.add_argument("--seed", type=int, default=201)
     ap.add_argument("--anchor-bank", default=None, help="Optional high-stat p-Air .npz bank (with pid) for top 10^9.7 GeV anchor")

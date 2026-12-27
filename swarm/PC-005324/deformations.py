@@ -361,10 +361,25 @@ def score_against_auger(model_name: str, shifts: dict, univ_fits: dict):
     z_opt_stat = float(np.sum(w_stat * r * s_sys) / (1.0 + np.sum(w_stat * s_sys ** 2)))
     chi2_corr_stat = float(np.sum(w_stat * (r - z_opt_stat * s_sys) ** 2) + z_opt_stat ** 2)
 
-    # 2. Exact rank-1 correlated systematic + universal-curve dispersion chi^2 (the physically exact metric!)
+    # 2. Exact rank-1 correlated systematic + universal-curve dispersion consistency metric.
+    # Note: All five Auger Table I targets derive from ONE measured Delta<X_max> shift mapped
+    # through the five inter-model linear regressions, so chi2_corr_sc = z_sys^2 + chi2_perp
+    # decomposes into the single common FD/X_max scale pull (chi2_sys_sc = z_sys^2) plus the
+    # orthogonal inter-variable scaling residual against the 6-model universal lines (chi2_perp_sc),
+    # and is NOT a goodness-of-fit test against five independent measurements.
     w_sc = 1.0 / (s_stat ** 2 + s_curve ** 2)
     z_opt_sc = float(np.sum(w_sc * r * s_sys) / (1.0 + np.sum(w_sc * s_sys ** 2)))
-    chi2_corr_sc = float(np.sum(w_sc * (r - z_opt_sc * s_sys) ** 2) + z_opt_sc ** 2)
+    chi2_sys_sc = float(z_opt_sc ** 2)
+    chi2_perp_sc = float(np.sum(w_sc * (r - z_opt_sc * s_sys) ** 2))
+    chi2_corr_sc = float(chi2_perp_sc + chi2_sys_sc)
+
+    # 2b. Fully correlated rank-1 (stat + syst combined into one common Delta<X_max> nuisance),
+    # leaving only the 6-model linear-regression dispersion s_curve on the diagonal.
+    s_tot_signed = signs * np.hypot(s_stat, s_sys_mag)
+    w_c = 1.0 / (s_curve ** 2)
+    z_tot_r1 = float(np.sum(w_c * r * s_tot_signed) / (1.0 + np.sum(w_c * s_tot_signed ** 2)))
+    chi2_perp_r1 = float(np.sum(w_c * (r - z_tot_r1 * s_tot_signed) ** 2))
+    chi2_rank1_tot = float(chi2_perp_r1 + z_tot_r1 ** 2)
 
     # 3. Diagonal total-error chi^2
     chi2_diag = float(np.sum((r ** 2) / (s_stat ** 2 + s_sys_mag ** 2)))
@@ -386,6 +401,11 @@ def score_against_auger(model_name: str, shifts: dict, univ_fits: dict):
         "z_sys_stat": z_opt_stat,
         "chi2_corr_sc": chi2_corr_sc,
         "z_sys_sc": z_opt_sc,
+        "chi2_sys_sc": chi2_sys_sc,
+        "chi2_perp_sc": chi2_perp_sc,
+        "chi2_rank1_tot": chi2_rank1_tot,
+        "z_tot_rank1": z_tot_r1,
+        "chi2_perp_rank1_tot": chi2_perp_r1,
         "chi2_diag": chi2_diag,
         "cos_sim_5d": cos_sim,
         "dXmax_per_var": dXmax_per_var,
@@ -664,6 +684,57 @@ def analyze_model(model_name: str, bank_path: str, univ_fits: dict):
     joint_results["M2b_plus_M3a_no_diff"] = best_nd_sw
 
     out["joint_mechanisms"] = joint_results
+
+    # 4. Nonparametric bootstrap (B=200) of finite-bank MC sampling uncertainty on M1a, M1b, Joint M1a+M2a
+    rng_b = np.random.default_rng(2026)
+    n_boot = 200
+    obs_g = bank.evaluate(gamma_nd=gam_opt, return_obs=True)["obs"]
+    A0 = np.column_stack([bank.base_obs[v] for v in VARS])
+    Ag = np.column_stack([obs_g[v] for v in VARS])
+    p_m1a = pure_results["M1a_pure_diff"]["best_corr_sc"]["param"]
+    p_m1b = pure_results["M1b_pure_td90"]["best_corr_sc"]["param"]
+    g_m1a = np.linspace(max(0.0, p_m1a - 0.08), p_m1a + 0.08, 33)
+    g_m1b = np.linspace(max(0.0, p_m1b - 0.08), p_m1b + 0.08, 33)
+    g_jnt = np.linspace(max(0.0, dfd_opt - 0.08), dfd_opt + 0.08, 33)
+
+    def _boot_opt_1d(m1, m2, f0, base_m, grid):
+        best = 1e18
+        for df in grid:
+            f = float(np.clip(f0 + df, 0.0, 0.95))
+            sh = {VARS[j]: float(f * m1[j] + (1.0 - f) * m2[j] - base_m[j]) for j in range(5)}
+            c = score_against_auger(model_name, sh, univ_fits)["chi2_corr_sc"]
+            if c < best:
+                best = c
+        return best
+
+    b_m1a, b_m1b, b_jnt, b_diff = [], [], [], []
+    for _ in range(n_boot):
+        idx = rng_b.integers(0, bank.nev, size=bank.nev)
+        d_b, td_b = bank.is_diff[idx], bank.is_td[idx]
+        nd_b = ~d_b
+        a0_b, ag_b = A0[idx], Ag[idx]
+        base_m = a0_b.mean(axis=0)
+        cm1a = _boot_opt_1d(a0_b[d_b].mean(axis=0), a0_b[nd_b].mean(axis=0), float(d_b.mean()), base_m, g_m1a)
+        cm1b = _boot_opt_1d(a0_b[td_b].mean(axis=0), a0_b[~td_b].mean(axis=0), float(td_b.mean()), base_m, g_m1b)
+        cjnt = _boot_opt_1d(ag_b[d_b].mean(axis=0), ag_b[nd_b].mean(axis=0), float(d_b.mean()), base_m, g_jnt)
+        b_m1a.append(cm1a)
+        b_m1b.append(cm1b)
+        b_jnt.append(cjnt)
+        b_diff.append(cm1a - cjnt)
+
+    out["bootstrap_mc_uncertainty"] = {
+        "n_boot": n_boot,
+        "seed": 2026,
+        "M1a_chi2_mean": round(float(np.mean(b_m1a)), 3),
+        "M1a_chi2_sd": round(float(np.std(b_m1a)), 3),
+        "M1b_chi2_mean": round(float(np.mean(b_m1b)), 3),
+        "M1b_chi2_sd": round(float(np.std(b_m1b)), 3),
+        "Joint_M1a_M2a_chi2_mean": round(float(np.mean(b_jnt)), 3),
+        "Joint_M1a_M2a_chi2_sd": round(float(np.std(b_jnt)), 3),
+        "delta_M1a_minus_Joint_mean": round(float(np.mean(b_diff)), 3),
+        "delta_M1a_minus_Joint_sd": round(float(np.std(b_diff)), 3),
+        "delta_M1a_minus_Joint_ci95": [round(float(np.percentile(b_diff, 2.5)), 3), round(float(np.percentile(b_diff, 97.5)), 3)],
+    }
     return out
 
 
@@ -690,9 +761,18 @@ def main():
         "shifts": epos_upgrade_shifts,
         "score_vs_auger_eposlhc": score_against_auger("EposLHC", epos_upgrade_shifts, univ_fits),
     }
+    regen_hints = {
+        "Sibyll23d":  "python3 generate_baselines.py --model Sibyll23d --nev 100000 --bank-nev 15000 --seed 101",
+        "QGSJetII04": "python3 generate_baselines.py --model QGSJetII04 --nev 10000 --bank-nev 10000 --seed 104",
+        "EposLHC":    "python3 generate_baselines.py --model EposLHC --nev 2500 --bank-nev 2500 --seed 105",
+    }
     for mname, bpath in banks:
         if not os.path.exists(bpath):
-            raise FileNotFoundError(f"Required deformation event bank not found: {bpath}")
+            raise FileNotFoundError(
+                f"Required deformation event bank not found: {bpath}\n"
+                f"Regenerate with chromo==0.11.0 via:\n  {regen_hints[mname]}\n"
+                f"or regenerate all three banks via:\n  python3 run_all.py --mode banks-only"
+            )
         print(f"\n=== Analyzing deformations on {mname} ===")
         res = analyze_model(mname, bpath, univ_fits)
         all_res["models"][mname] = res

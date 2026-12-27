@@ -3,18 +3,22 @@
 One-command self-contained master reproduction script for PC-005324.
 
 Modes:
-  --mode analysis-only (default): Runs fully offline & self-contained inside
-           submission/PC-005324/ (zero .tmp/ dependency) using the packaged compact
-           chromo baselines, event banks, 8-decade cascade kernels, and collider tables
-           under submission/PC-005324/data/: re-executes analytic_bounds.py (Theorems 1-4),
-           deformations.py (5D Jacobians & feasibility), cascade_1d.py --run-solve
+  --mode analysis-only (default): Runs fully offline & self-contained inside this
+           directory (no chromo installation required) using the packaged compact
+           chromo 0.11.0 baselines, all three deformation event banks (Sibyll23d,
+           QGSJetII04, EposLHC), 8-decade cascade kernels, and collider tables under
+           data/: re-executes analytic_bounds.py (Theorems 1-4), deformations.py
+           (Jacobians & Auger Table I consistency scoring), cascade_1d.py --run-solve
            (5-model calibration, grid convergence & propagation), and strict JSON
-           aggregation into submission/PC-005324/data/master_results.json (~6-7 min on 1 core).
+           aggregation into data/master_results.json (~8 min on 1 core).
+  --mode banks-only : Regenerates the three deformation event banks (Sibyll23d s101,
+           QGSJetII04 s104, EposLHC s105) using chromo==0.11.0 (~18 min on 1 core)
+           and exits without re-running the downstream analysis.
   --mode fast : Regenerates all 5 chromo 0.11.0 models (Sibyll23d/23e/StarMixed, QGSJetII04,
            EposLHC, EposLHCR) at reduced statistics from scratch (~10-12 min on 1 core)
            and runs the complete analysis pipeline.
-  --mode full : Regenerates full-statistics chromo baselines, compact banks, 8-decade
-           kernels, and collider tests from scratch (~35-40 min on 1 core).
+  --mode full : Regenerates full-statistics chromo 0.11.0 baselines, compact banks,
+           8-decade kernels, and collider tests from scratch (~35-40 min on 1 core).
 """
 import argparse
 import glob
@@ -95,12 +99,29 @@ def aggregate_results(work_dir: str, out_dir: str):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["full", "fast", "analysis-only"], default="analysis-only")
+    ap.add_argument("--mode", choices=["full", "fast", "banks-only", "analysis-only"], default="analysis-only")
     ap.add_argument("--work-dir", default=os.path.join(HERE, "data"))
     ap.add_argument("--out-dir", default=os.path.join(HERE, "data"))
     args = ap.parse_args()
 
     py = sys.executable
+
+    if args.mode == "banks-only":
+        b_dir = os.path.join(args.work_dir, "baselines")
+        k_dir = os.path.join(args.work_dir, "banks")
+        bank_specs = [
+            ("Sibyll23d",  100000, 15000, 101),
+            ("QGSJetII04",  10000, 10000, 104),
+            ("EposLHC",      2500,  2500, 105),
+        ]
+        for model, nev, bnev, seed in bank_specs:
+            run_cmd([
+                py, os.path.join(HERE, "generate_baselines.py"),
+                "--model", model, "--nev", str(nev), "--bank-nev", str(bnev),
+                "--seed", str(seed), "--out-dir", b_dir, "--bank-dir", k_dir,
+            ])
+        return
+
     run_cmd([py, os.path.join(HERE, "analytic_bounds.py"), "--out-dir", args.out_dir])
 
     if args.mode in ("full", "fast"):

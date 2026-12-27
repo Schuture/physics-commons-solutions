@@ -77,6 +77,13 @@ def run_model(model_name: str, nev: int, bank_nev: int, seed: int, out_dir: str,
     kin = chromo.kinematics.FixedTarget(E0_GEV, "proton", air)
     cls = MODEL_MAP[model_name]
     gen = cls(kin, seed=seed)
+    # Seed chromo's Pythia8DecayHandler (used by QGSJet) deterministically when active
+    if hasattr(gen, "_activate_decay_handler") and getattr(gen, "_decay_handler", None) is not None:
+        try:
+            gen._activate_decay_handler(on=False)
+            gen._activate_decay_handler(on=True, seed=seed)
+        except Exception as e:
+            print(f"[{model_name}] warning seeding decay handler: {e}")
     if pi0_stable:
         try:
             gen.set_stable(111, True)  # CONEX convention: pi0 handed undecayed to EM sector

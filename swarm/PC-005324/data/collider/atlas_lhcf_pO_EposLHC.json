@@ -3,7 +3,7 @@
   "nev_pO": 2000,
   "sigma_inel_pO_mb": 488.8,
   "f_diff0_pO": 0.0955,
-  "gen_sec": 149.7,
+  "gen_sec": 194.78,
   "baseline": {
     "A_fid_ATLAS": 0.8895,
     "sigma_fid_pO_mb": 434.8,
@@ -114,6 +114,92 @@
             4.25
           ],
           "ratio_n_to_pi0_E_gt8p5": 1.29
+        },
+        "ramp_factor": 0.2567
+      }
+    },
+    "M1b_pure_td90": {
+      "scale_inv": {
+        "A_fid_ATLAS": 0.8587,
+        "sigma_fid_pO_mb": 419.7,
+        "z_ATLAS_sig_fid": 2.19,
+        "dNch_deta_fid": 4.035,
+        "fwd_eta_gt_8p5": {
+          "a_had_fwd": 0.3996,
+          "a_em_fwd": 0.0416,
+          "z_had_fwd": 0.2712,
+          "z_em_fwd": 0.0702,
+          "dE_n_deta_GeV": [
+            153.73,
+            148.89,
+            179.26,
+            133.27,
+            20.51
+          ],
+          "dE_pi0_deta_GeV": [
+            206.91,
+            176.4,
+            90.0,
+            30.94,
+            3.94
+          ],
+          "ratio_n_to_pi0_E_gt8p5": 1.44
+        },
+        "ramp_factor": 1.0
+      },
+      "ramp_1e15": {
+        "A_fid_ATLAS": 0.8754,
+        "sigma_fid_pO_mb": 427.9,
+        "z_ATLAS_sig_fid": 2.95,
+        "dNch_deta_fid": 4.135,
+        "fwd_eta_gt_8p5": {
+          "a_had_fwd": 0.3707,
+          "a_em_fwd": 0.0437,
+          "z_had_fwd": 0.2834,
+          "z_em_fwd": 0.0737,
+          "dE_n_deta_GeV": [
+            161.38,
+            151.27,
+            173.32,
+            127.02,
+            17.18
+          ],
+          "dE_pi0_deta_GeV": [
+            217.21,
+            185.18,
+            94.48,
+            32.48,
+            4.14
+          ],
+          "ratio_n_to_pi0_E_gt8p5": 1.336
+        },
+        "ramp_factor": 0.4576
+      },
+      "ramp_1e16": {
+        "A_fid_ATLAS": 0.8816,
+        "sigma_fid_pO_mb": 430.9,
+        "z_ATLAS_sig_fid": 3.23,
+        "dNch_deta_fid": 4.171,
+        "fwd_eta_gt_8p5": {
+          "a_had_fwd": 0.36,
+          "a_em_fwd": 0.0444,
+          "z_had_fwd": 0.2879,
+          "z_em_fwd": 0.075,
+          "dE_n_deta_GeV": [
+            164.22,
+            152.14,
+            171.11,
+            124.7,
+            15.95
+          ],
+          "dE_pi0_deta_GeV": [
+            221.03,
+            188.43,
+            96.14,
+            33.05,
+            4.21
+          ],
+          "ratio_n_to_pi0_E_gt8p5": 1.3
         },
         "ramp_factor": 0.2567
       }

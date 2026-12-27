@@ -105,6 +105,12 @@ def run_lhcf_13tev(model_name: str, nev: int, seed: int, def_params: dict):
     """Simulate 13 TeV pp in chromo and evaluate baseline + deformed predictions vs LHCf Arm2."""
     kin = chromo.kinematics.CenterOfMass(13000.0, "proton", "proton")
     gen = MODEL_MAP[model_name](kin, seed=seed)
+    if hasattr(gen, "_activate_decay_handler") and getattr(gen, "_decay_handler", None) is not None:
+        try:
+            gen._activate_decay_handler(on=False)
+            gen._activate_decay_handler(on=True, seed=seed)
+        except Exception:
+            pass
     try:
         gen.set_stable(111, True)
     except Exception:
@@ -153,18 +159,24 @@ def run_lhcf_13tev(model_name: str, nev: int, seed: int, def_params: dict):
                 continue
             hx = hx / sx  # exact hemisphere energy conservation
             kel = float(np.max(hx))
-            is_d = (dgap > 4.0) or (kel > 0.90)
-            ev_data.append((hp.astype(np.int32), hx.astype(np.float64), heta.astype(np.float32), hpt.astype(np.float32), is_d))
+            is_td = kel > 0.90
+            is_d = (dgap > 4.0) or is_td
+            ev_data.append((hp.astype(np.int32), hx.astype(np.float64), heta.astype(np.float32), hpt.astype(np.float32), is_d, is_td))
 
     dt = time.time() - t0
     n_hemi = len(ev_data)
     f_diff0 = float(np.mean([e[4] for e in ev_data]))
+    f_td0 = float(np.mean([e[5] for e in ev_data]))
 
-    def eval_lhcf(df_diff=0.0, gamma_nd=1.0, delta_lead=0.0, eps_swap=0.0):
+    def eval_lhcf(df_diff=0.0, df_td_only=0.0, gamma_nd=1.0, delta_lead=0.0, eps_swap=0.0):
         """Evaluate LHCf observables under given deformation parameters at 13 TeV."""
         f_d = np.clip(f_diff0 + df_diff, 0.0, 0.95)
         w_d = f_d / max(f_diff0, 1e-9)
         w_nd = (1.0 - f_d) / max(1.0 - f_diff0, 1e-9)
+        f_t = np.clip(f_td0 + df_td_only, 0.0, 0.95)
+        w_t = f_t / max(f_td0, 1e-9)
+        w_r = (1.0 - f_t) / max(1.0 - f_td0, 1e-9)
+        use_td = abs(df_td_only) > 1e-12
 
         dE_sum = np.zeros(n_reg, dtype=np.float64)
         dN_sum = np.zeros(n_reg, dtype=np.float64)
@@ -173,8 +185,8 @@ def run_lhcf_13tev(model_name: str, nev: int, seed: int, def_params: dict):
         kn_den = 0.0
         k_all_num = 0.0
 
-        for hp, hx, heta, hpt, is_d in ev_data:
-            w = w_d if is_d else w_nd
+        for hp, hx, heta, hpt, is_d, is_td in ev_data:
+            w = (w_t if is_td else w_r) if use_td else (w_d if is_d else w_nd)
             x = hx
             eta_mod = heta
             if (not is_d) and abs(gamma_nd - 1.0) > 1e-12:
@@ -257,6 +269,7 @@ def run_lhcf_13tev(model_name: str, nev: int, seed: int, def_params: dict):
             rf = ramp_factor_sqrt_s(13000.0, ethr)
             kw = {
                 "df_diff": rf * base_kw.get("df_diff", 0.0),
+                "df_td_only": rf * base_kw.get("df_td_only", 0.0),
                 "gamma_nd": 1.0 + rf * (base_kw.get("gamma_nd", 1.0) - 1.0),
                 "delta_lead": rf * base_kw.get("delta_lead", 0.0),
                 "eps_swap": rf * base_kw.get("eps_swap", 0.0),
@@ -278,6 +291,12 @@ def run_atlas_lhcf_pO_9p62tev(model_name: str, nev: int, seed: int, def_params: 
     """
     kin = chromo.kinematics.CenterOfMass(9620.0, "proton", "O")
     gen = MODEL_MAP[model_name](kin, seed=seed)
+    if hasattr(gen, "_activate_decay_handler") and getattr(gen, "_decay_handler", None) is not None:
+        try:
+            gen._activate_decay_handler(on=False)
+            gen._activate_decay_handler(on=True, seed=seed)
+        except Exception:
+            pass
     try:
         gen.set_stable(111, True)
     except Exception:
@@ -336,17 +355,23 @@ def run_atlas_lhcf_pO_9p62tev(model_name: str, nev: int, seed: int, def_params: 
             continue
         hx = hx / sx
         kel = float(np.max(hx))
-        is_d = (dgap > 4.0) or (kel > 0.90)
-        ev_data.append((hp.astype(np.int32), hx.astype(np.float64), heta.astype(np.float32), hpt.astype(np.float32), is_d, pass_atlas, nch_atlas))
+        is_td = kel > 0.90
+        is_d = (dgap > 4.0) or is_td
+        ev_data.append((hp.astype(np.int32), hx.astype(np.float64), heta.astype(np.float32), hpt.astype(np.float32), is_d, is_td, pass_atlas, nch_atlas))
 
     dt = time.time() - t0
     f_diff0 = float(np.mean([e[4] for e in ev_data]))
+    f_td0 = float(np.mean([e[5] for e in ev_data]))
     e_beam = e_beam_lab
 
-    def eval_pO(df_diff=0.0, gamma_nd=1.0, delta_lead=0.0, eps_swap=0.0):
+    def eval_pO(df_diff=0.0, df_td_only=0.0, gamma_nd=1.0, delta_lead=0.0, eps_swap=0.0):
         f_d = np.clip(f_diff0 + df_diff, 0.0, 0.95)
         w_d = f_d / max(f_diff0, 1e-9)
         w_nd = (1.0 - f_d) / max(1.0 - f_diff0, 1e-9)
+        f_t = np.clip(f_td0 + df_td_only, 0.0, 0.95)
+        w_t = f_t / max(f_td0, 1e-9)
+        w_r = (1.0 - f_t) / max(1.0 - f_td0, 1e-9)
+        use_td = abs(df_td_only) > 1e-12
 
         n_bins = len(PO_FWD_BINS)
         dE_n = np.zeros(n_bins, dtype=np.float64)
@@ -359,8 +384,8 @@ def run_atlas_lhcf_pO_9p62tev(model_name: str, nev: int, seed: int, def_params: 
         a_had_fwd = 0.0
         a_em_fwd = 0.0
 
-        for hp, hx, heta, hpt, is_d, pass_at, nch_at in ev_data:
-            w = w_d if is_d else w_nd
+        for hp, hx, heta, hpt, is_d, is_td, pass_at, nch_at in ev_data:
+            w = (w_t if is_td else w_r) if use_td else (w_d if is_d else w_nd)
             x = hx
             eta_mod = heta
             if (not is_d) and abs(gamma_nd - 1.0) > 1e-12:
@@ -448,6 +473,7 @@ def run_atlas_lhcf_pO_9p62tev(model_name: str, nev: int, seed: int, def_params: 
             rf = ramp_factor_sqrt_s(9620.0, ethr)
             kw = {
                 "df_diff": rf * base_kw.get("df_diff", 0.0),
+                "df_td_only": rf * base_kw.get("df_td_only", 0.0),
                 "gamma_nd": 1.0 + rf * (base_kw.get("gamma_nd", 1.0) - 1.0),
                 "delta_lead": rf * base_kw.get("delta_lead", 0.0),
                 "eps_swap": rf * base_kw.get("eps_swap", 0.0),
@@ -483,6 +509,7 @@ def main():
     j2b = jm.get("M1a_plus_M2b", {}).get("best_params", {"df_diff": 0.15, "delta_lead": 0.15})
     def_params = {
         "M1_pure_diff": {"df_diff": pm.get("M1a_pure_diff", {}).get("best_corr_sc", {}).get("param", 0.22)},
+        "M1b_pure_td90": {"df_td_only": pm.get("M1b_pure_td90", {}).get("best_corr_sc", {}).get("param", 0.08)},
         "M2a_pure_ND_gamma": {"gamma_nd": max(pm.get("M2a_pure_ND_gamma", {}).get("best_corr_sc", {}).get("param", 1.15), 1.15)},
         "M2b_pure_ND_lead": {"delta_lead": pm.get("M2b_pure_ND_lead", {}).get("best_corr_sc", {}).get("param", 0.15)},
         "Joint_M1_M2a": j2a,

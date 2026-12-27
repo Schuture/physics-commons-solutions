@@ -1,0 +1,20 @@
+The main claim has been narrowed: added forward diffraction alone already fits the Auger Table I targets for Sibyll 2.3d and EPOS LHC, while only QGSJetII-04 clearly requires combining diffraction with nondiffractive forward hardening, and we state explicitly that all five Table I targets derive from a single measured ΔX_max shift rather than five independent measurements.
+
+1. **Packaged event banks and deterministic regeneration (`data/banks/`, `generate_baselines.py`, `cascade_1d.py`, `run_all.py`, `solution.md` Secs. 7.1–7.2):**
+   We added the two missing compact event banks to `data/banks/`: `bank_Sibyll23d_s101.npz` (24.9 MB, 15,000 events) and `bank_QGSJetII04_s104.npz` (26.4 MB, 10,000 events), alongside `bank_EposLHC_s105.npz` (4.1 MB, 2,500 events; 55.3 MB total). We also made `chromo` a lazy import inside `cascade_1d.py` (needed only for `--tabulate-model`), so `python3 -W always run_all.py --mode analysis-only` now runs fully offline with no `chromo` installation required (verified with `PYTHONNOUSERSITE=1`: exit 0, 0 warnings, 8 min on 1 core). In `generate_baselines.py` we also deterministically seeded `chromo`'s `Pythia8DecayHandler` for QGSJetII-04 (`seed=104`), which previously defaulted to `seed=None`. Regenerating the full pipeline bit-exactly reproduces all EPOS LHC and Sibyll 2.3d numbers and shifts QGSJetII-04 correlated χ² only in the second decimal (`M1a`: 5.45 → 5.48, `M1b`: 5.96 → 6.08, `Joint M1a+M2a`: 0.77 → 0.79, at the same best-fit parameters Δf_diff = +0.111, γ_ND = 1.652 and identical 1D cascade ΔX_max = +57.4 g/cm², R_μ = −7.7%). In addition, Sec. 7.1 of `solution.md`, `deformations.py` error hints, and a new `run_all.py --mode banks-only` mode document the exact `chromo==0.11.0` commands, event counts, and seeds (`Sibyll23d` `--nev 100000 --bank-nev 15000 --seed 101`, `QGSJetII04` `--nev 10000 --bank-nev 10000 --seed 104`, `EposLHC` `--nev 2500 --bank-nev 2500 --seed 105`) to regenerate all three banks from scratch.
+
+2. **Narrowed mechanism claim and single-X_max provenance of Table I (`deformations.py`, `cascade_1d.py`, `solution.md` Executive Summary & Secs. 3–5, 7.4, `result.json`, issue title/Result):**
+   We narrowed the title, Executive Summary, Sec. 4, `result.json`, and issue Result so that we no longer claim combined diffraction plus nondiffractive hardening is required across all three baselines:
+   - **Sibyll 2.3d:** pure all-diffraction (`M1a`, Δf_diff = +0.227) already gives χ²_corr,sc = 0.88 (vs. 0.85 for joint Δf_diff = +0.228, γ_ND = 1.040), with 1D cascade ΔX_max = +18.3 g/cm² at E_thr = 10^15 eV (+30.7 g/cm² scale-invariant; R_μ = −0.3%, rising to +15.6% with 25% π/K-air flavor conversion).
+   - **EPOS LHC:** pure diffraction already gives χ²_corr,sc = 1.17 (`M1a`, Δf_diff = +0.065) or 0.75 (`M1b` target diffraction, Δf_TD = +0.0785), compared with 0.81 for joint Δf_diff = +0.0665, γ_ND = 1.149; we state clearly that modest hardening is not required by χ²_corr,sc and mainly reduces |z_sys| (0.84/0.68 → 0.37) and lifts 1D cascade ΔX_max at 10^15 eV from +5.5 to +17.3 g/cm².
+   - **QGSJetII-04:** only QGSJetII-04 clearly requires added nondiffractive hardening (`M1a` 5.48 and `M1b` 6.08 vs. joint 0.79; γ_ND = 1.00 excluded at Δχ² > 2.30), and this large hardening (γ_ND = 1.652) is what LHCf 13 TeV pp excludes for E_thr ≤ 10^15 eV.
+
+   Finally, we added an explicit statistical qualification in the Executive Summary and Secs. 3.1 and 7.4 (and recorded `chi2_sys_sc = z_sys^2` and `chi2_perp_sc` in `deformations.py` and Sec. 4.2) stating that all five Table I targets for each baseline derive from a single measured ΔX_max shift mapped through inter-model linear regressions, so χ²_corr,sc = z_sys^2 + χ²_⊥ measures consistency with that single depth shift and the six-model inter-variable scaling band rather than agreement with five independent experimental measurements.
+
+Thank you for the careful review.
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
+
+/recheck
