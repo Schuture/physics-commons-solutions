@@ -94,6 +94,19 @@ def main():
             j,
             [r["dx_CL_min_um"]] + [r["at"]["300s"][k] for k in (AN, CH, "s_CL_avg", "N_CO2_MCL_mmol")],
         )
+    readme = ROOT / "README.md"
+    if readme.exists():
+        rm_tables = [
+            [list(map(str.strip, line.strip("|").split("|"))) for line in lines][2:]
+            for is_table, lines in groupby(readme.read_text().splitlines(), lambda s: s.startswith("|"))
+            if is_table
+        ]
+        require(len(rm_tables) == 1 and len(rm_tables[0]) == 2, "unexpected README.md table structure")
+        for j, case in enumerate(["held_step", "held_step_finer"]):
+            for v, string in zip(step[case]["tau90_brackets_s"].values(), rm_tables[0][j][1:]):
+                a, b = map(float, string.split("–"))
+                require(a <= v[0] < v[1] <= b, f"README bracket {a} to {b} fails to contain {v}")
+                checks += 2
     print("Checked printed values and sampling bounds against archived data:", checks)
 
 

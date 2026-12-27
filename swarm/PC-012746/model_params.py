@@ -302,7 +302,8 @@ def make_case(case: str = "hydrated", **overrides) -> ModelParams:
             name="disch2022_sustainion_74um",
         )
     elif case == "bohn2025":
-        # Bohn et al. (2025) ACS Energy Lett. 10, 975-981: PiperION 40 um, 400 mA/cm^2, 10 min on / 1 min rest
+        # Nominal 23 C, 100% RH, 0.5 M KHCO3 proxy using 40 um PiperION and 400 mA/cm^2 (10 min on / 1 min rest) timing;
+        # Bohn et al. (2025) ACS Energy Lett. 10, 975-981 operated at 50 C and 0.1 M KHCO3 (see solution.md §5.2).
         p = ModelParams(
             L_M=40.0e-6,
             T_op=296.15,

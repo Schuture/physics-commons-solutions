@@ -1,7 +1,7 @@
 {
   "problem_id": "PC-012746",
   "verdict": "partial",
-  "claim": "A transient 1D CO/H2 MEA model gives a partial water balance. In the hydrated 50 µm case, the imposed current at 200 mA cm^-2 and assumed drag (xi_L = 1 with vapor interpolation) set the anode drag term of -20.718 mmol m^-2 s^-1. At 1 ms, including charge transfer reduces the net reaction supply to +10.353 for the original startup and +10.320 after 900 s at 0.01 mA cm^-2. MEA storage rates are -9.794 and -10.304 respectively. Net consumption is near zero around 130 mA cm^-2, but the anode flux reverses between 50 and 60 in longer holds, well below the roughly 130 reported by Heydari et al. Separate refinement at 1000 gives an anode flux near -1.17 and normalized consumption near -0.164 for the 50 µm, 8 M case. The calculation does not validate liquid-product water maps or failure onset.",
+  "claim": "A transient 1D CO/H2 MEA model gives a partial water balance. In the hydrated 50 µm case, the imposed current at 200 mA cm^-2 and assumed drag (xi_L = 1, xi_V = 0.5 with vapor interpolation) set the anode drag term of -20.718 mmol m^-2 s^-1 (pure-liquid limit -20.729). At 1 ms, R5 (+20.712 initialized, +20.697 after 900 s at 0.01 mA cm^-2) does not offset drag because charge transfer consumes 10.358, leaving net reaction supply +10.353 and +10.320 and signed whole-MEA water storage rates -9.794 and -10.304 mmol m^-2 s^-1, respectively. For the conditioned 0.01 to 200 mA cm^-2 step (thickness-weighted CL means), 90% response-time brackets are 0.03225-0.03300 s (CL HCO3-), 0.313-0.321 s (peak CL temperature), 3.90-4.00 s (minimum AEM lambda), and 17.90-18.32 s (CL saturation) on (16,10,12), shifting to 0.03152-0.03226, 0.313-0.321, 3.56-3.65, and 11.89-12.17 s on (32,20,20); the 0.120, 0.355, 2.019, and 5.989 s crossings belong only to the unconditioned initialized startup. Net water consumption is near zero at 120-130 mA cm^-2 in 2400 s holds (approximate agreement with Heydari et al.), but anode flux reverses at 50-60 mA cm^-2 (50-100 in the original 300 s sweep), disagreeing with their ~130 mA cm^-2 reversal. Separate refinement at 1000 mA cm^-2 gives an anode flux near -1.17 and normalized consumption near -0.164 for the 50 µm, 8 M case. For the 40 µm, 23 C, 100% RH, 0.5 M KHCO3 proxy after 10 min at 400 mA cm^-2 and 1 min rest, the model regains 0.0888 µL cm^-2 in CL liquid, CL ionomer, and DM liquid (0.0552 µL cm^-2 in DM liquid); no direct ratio against Bohn et al. (2025, Fig. 3; 2.2 µL cm^-2 low humidity and 2.4 µL cm^-2 high humidity in the GDL at 50 C and 0.1 M KHCO3) is used as a validation error. The calculation does not validate liquid-product water maps or failure onset.",
   "step_budget": {
     "units": "mmol m^-2 s^-1 at 1 ms",
     "xi_L_assumed": 1.0,
@@ -32,6 +32,51 @@
       "anode_in": -20.61234,
       "channel_out": 0.01158,
       "MEA_storage_rate": -10.30351
+    },
+    "tau90_s": {
+      "original_initialized_startup_first_crossings": {
+        "note": "Unconditioned initialized startup, unweighted CL cell means, coarser sampling; not transferable to a conditioned 0.01 to 200 mA cm^-2 step.",
+        "cHCO3_CL_M": 0.119544,
+        "T_CL_max_C": 0.354564,
+        "lam_min": 2.019107,
+        "s_CL_avg": 5.988596
+      },
+      "held_0.01_to_200_brackets_16_10_12": {
+        "HCO3_CL_M": [
+          0.032253,
+          0.032996
+        ],
+        "T_CL_max_C": [
+          0.313167,
+          0.320368
+        ],
+        "lam_min": [
+          3.904532,
+          3.994303
+        ],
+        "s_CL": [
+          17.905773,
+          18.317454
+        ]
+      },
+      "held_0.01_to_200_brackets_32_20_20": {
+        "HCO3_CL_M": [
+          0.031528,
+          0.032254
+        ],
+        "T_CL_max_C": [
+          0.313167,
+          0.320368
+        ],
+        "lam_min": [
+          3.565176,
+          3.647145
+        ],
+        "s_CL": [
+          11.893154,
+          12.166596
+        ]
+      }
     }
   },
   "steady_comparison": {
@@ -163,6 +208,17 @@
       "net_cons_over_stoich": 4.911e-06
     }
   },
+  "bohn_proxy_rest": {
+    "protocol_proxy": "40 µm PiperION-like proxy at 23 C, 100% RH, 0.5 M KHCO3; 600 s at 400 mA cm^-2 followed by 60 s at 0.01 mA cm^-2",
+    "region": "CL liquid + CL ionomer + DM liquid (excluding membrane, vapor, and channel)",
+    "units": "µL cm^-2",
+    "DM_liquid_1min": 0.055209,
+    "CL_liquid_and_ionomer_1min": 0.033601,
+    "total_CL_DM_1min": 0.08881,
+    "doubled_drag_total_1min": 0.092439,
+    "KOH_0.1M_total_1min": 0.093461,
+    "comparison_note": "No direct ratio against Bohn et al. (2025) is reported as a validation error. Publisher text for Bohn et al. (ACS Energy Lett. 10, 975-981, 2025, Fig. 3) associates 2.2 µL cm^-2 (low humidity) and 2.4 µL cm^-2 (high humidity) with the GDL at 50 C in 0.1 M KHCO3; temperature, humidity, electrolyte, cycling, and region differences preclude using a direct ratio as a validation error or as evidence for a unique refill mechanism."
+  },
   "still_open": [
     "Transient water maps in liquid-product MEAs with independently measured transport properties.",
     "Spatially matched imaging validation and onset predictions without fitting.",
@@ -179,6 +235,8 @@
   "weakest_step": "Transport parameters include assumptions. The equations describe CO and H2. Comparisons with imaging are limited to trends and scalar proxies under differing protocols. The timing of CL saturation depends on the grid and on the initial water inventory.",
   "verification": "Layer and MEA budgets, an explicit low-current hold, a mesh and integrator comparison at 1 ms, longer holds on three grids, and current-specific refinement with a grading and initialization check. The original P1-P5 data contain 26 distinct successful trajectories.",
   "key_files": [
+    "ISSUE.md",
+    "README.md",
     "RESPONSE.md",
     "data/convergence.json",
     "data/crossing_check.json",
@@ -205,6 +263,7 @@
     "reproduce_all.sh",
     "requirements.txt",
     "rerun_baselines.py",
+    "result.json",
     "run_onset_conv.py",
     "run_refinement.py",
     "run_transients.py",
@@ -215,7 +274,7 @@
     "verify_results.py",
     "verify_tables.py"
   ],
-  "repro_cmd": "bash submission/reproduce_all.sh review",
-  "repro_all_with_legacy": "bash submission/reproduce_all.sh all",
-  "check_saved_data": "python3 submission/verify_results.py"
+  "repro_cmd": "bash reproduce_all.sh review",
+  "repro_all_with_legacy": "bash reproduce_all.sh all",
+  "check_saved_data": "python3 verify_results.py"
 }

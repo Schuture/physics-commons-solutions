@@ -185,6 +185,16 @@ def check_step(protocols, result):
             v = z[key]
             i = next(i for i, x in enumerate(v) if (x - v[0]) / (v[-1] - v[0]) >= 0.90)
             require(z["t_s"][i - 1 : i + 1] == times, "90% sampling bracket")
+        tau_key = (
+            "held_0.01_to_200_brackets_16_10_12"
+            if name == "held_step"
+            else "held_0.01_to_200_brackets_32_20_20"
+        )
+        for key, times in case["tau90_brackets_s"].items():
+            saved_t = result["step_budget"]["tau90_s"][tau_key][key]
+            require(saved_t[0] <= times[0] < times[1] <= saved_t[1], f"result.json bracket {saved_t} vs {times}")
+            close(times[0], saved_t[0], 1e-4)
+            close(times[1], saved_t[1], 1e-4)
         print(
             "  90% brackets (s)",
             {key: [round(x, 5) for x in ts] for key, ts in case["tau90_brackets_s"].items()},
@@ -432,7 +442,7 @@ def check_history(result):
     print("Largest start and tolerance differences on 1600 cells", maxima)
 
 
-def check_protocols(d):
+def check_protocols(d, result):
     """Rebuild the reported relative audit from the raw trajectories once each."""
     values = []
 
@@ -480,9 +490,24 @@ def check_protocols(d):
         return z[key][z["t_s"].index(660.0)] - z[key][z["t_s"].index(600.0)]
 
     dm = refill("inv_L_DM_uL_cm2")
-    tot = dm + refill("inv_L_CL_uL_cm2") + refill("inv_I_CL_uL_cm2")
+    cl = refill("inv_L_CL_uL_cm2") + refill("inv_I_CL_uL_cm2")
+    tot = dm + cl
     close(tot, r["dV_cath_CL_DM_1min_uL_cm2"])
-    print(f"P2 rest, DM {dm:.6g}, total {tot:.6g} µL cm^-2, scalar ratio {2.2 / tot:.4g}")
+    bohn = result["bohn_proxy_rest"]
+    close(dm, bohn["DM_liquid_1min"], 1e-5)
+    close(cl, bohn["CL_liquid_and_ionomer_1min"], 1e-5)
+    close(tot, bohn["total_CL_DM_1min"], 1e-5)
+    close(
+        d["P2_bohn2025"]["bohn2025_piperion_40um_xi4"]["dV_cath_CL_DM_1min_uL_cm2"],
+        bohn["doubled_drag_total_1min"],
+        1e-5,
+    )
+    close(
+        d["P2_bohn2025"]["bohn2025_piperion_40um_0.1MKOH"]["dV_cath_CL_DM_1min_uL_cm2"],
+        bohn["KOH_0.1M_total_1min"],
+        1e-5,
+    )
+    print(f"P2 rest (23 C, 100% RH, 0.5 M KHCO3 proxy): DM {dm:.6g}, CL {cl:.6g}, total {tot:.6g} µL cm^-2")
     onset = [x for x in load("onset_and_sensitivity")["onset_map"] if x["ok"]]
     print(
         "Onset trajectories, minimum λ and activity",
@@ -492,12 +517,13 @@ def check_protocols(d):
     )
 
 
-def check_other_tables(d):
+def check_other_tables(d, result):
     """Independently select time windows, initial conditions and grid endpoints."""
     z = d["P1_current_steps"]["sharp_steps_0_200_0"]["hydrated_50um"]
     tr = z["trajectory"]
     stop = tr["t_s"].index(300.0)
     tau = []
+    tau_old = result["step_budget"]["tau90_s"]["original_initialized_startup_first_crossings"]
     for field, summary in (
         ("cHCO3_CL_M", "tau90_ion_HCO3_s"),
         ("T_CL_max_C", "tau90_T_s"),
@@ -507,6 +533,7 @@ def check_other_tables(d):
         x = tr[field]
         t = next(t for t, y in zip(tr["t_s"], x) if (y - x[0]) / (x[stop] - x[0]) >= 0.9)
         close(t, z[summary])
+        close(t, tau_old[field], 1e-4)
         tau.append(t)
     print("P1b startup first sampled 90% times", tau)
     z = d["P1_current_steps"]["disch2022_sustainion_74um"]
@@ -606,8 +633,8 @@ def main():
     check_sweep(summary)
     check_high(summary)
     check_history(summary)
-    check_protocols(protocols)
-    check_other_tables(protocols)
+    check_protocols(protocols, summary)
+    check_other_tables(protocols, summary)
     check_controls()
     print("Saved numerical checks passed.")
 
