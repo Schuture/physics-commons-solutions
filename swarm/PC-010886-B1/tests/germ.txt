@@ -1,0 +1,6 @@
+8 spins 10 edges, all 65536 conditional Walsh moments nonnegative
+tested 126 even determinant/covariance inequalities, max ratio 0.00027250
+tested 896 odd determinant/covariance inequalities, max ratio 0.00523123
+D 0.52 E 1.41 coefficient -0.369999999 target -0.370000000
+D 0.70 E 1.57 coefficient -0.170000000 target -0.170000000
+D 0.60 E 1.74 coefficient -0.539999999 target -0.540000000

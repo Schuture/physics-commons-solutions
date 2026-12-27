@@ -1,0 +1,11 @@
+folds, pin losses, increasing decompositions OK 32 b / row 930829/369229 1273675/409243
+plane prefixes, second moment, prediction error 0 1 0.0 0.0
+plane prefixes, second moment, prediction error 1 3 0.013641 0.13664
+plane prefixes, second moment, prediction error 2 11 0.039206 0.169914
+plane prefixes, second moment, prediction error 3 41 0.08642 0.143483
+plane prefixes, second moment, prediction error 4 153 0.172195 0.087094
+plane prefixes, second moment, prediction error 5 571 0.324688 0.028232
+first-visit leftover conditional variance 0.26217326850240624
+prefix terminal changes and martingale variance identity OK
+finite lower-tail, shift and convolution bounds OK
+cap and cone examples and nested-interval recurrence OK

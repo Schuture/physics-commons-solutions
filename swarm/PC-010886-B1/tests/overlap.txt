@@ -1,0 +1,4 @@
+disjoint splitting (conjecture), cases 4000 PASS
+n 5 exterior events 4 visits 625 color checks 800 gluing 324 wired bounds 352953425/354001777 15347/17341 PASS
+disjoint splitting (conjecture), cases 13824 PASS
+n 6 exterior events 5 visits 1296 color checks 2304 gluing 1134 wired bounds 108185/113593 27061/39125 PASS

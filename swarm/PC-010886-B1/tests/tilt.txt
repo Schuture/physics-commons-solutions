@@ -1,0 +1,11 @@
+delay average with rounded translations passed
+tilted finite patch and radial transform passed
+tilted lattice integral, tilt scale, relative at n=80/160, amplitude, rate [0. 0.] 0.5 1.00167997 1.00082699 1.04219061 1.0
+tilted lattice integral, tilt scale, relative at n=80/160, amplitude, rate [0. 0.] 0.25 1.00083165 1.00040522 1.01044927 1.0
+tilted lattice integral, tilt scale, relative at n=80/160, amplitude, rate [0.5 0. ] 0.5 1.00027114 1.00013411 0.91349487 1.12175076
+tilted lattice integral, tilt scale, relative at n=80/160, amplitude, rate [0.5 0. ] 0.25 1.00014385 1.00007041 0.89925229 1.11896509
+tilted lattice integral, tilt scale, relative at n=80/160, amplitude, rate [1. 1.] 0.5 0.9993863 0.99969539 0.57715568 1.74400355
+tilted lattice integral, tilt scale, relative at n=80/160, amplitude, rate [1. 1.] 0.25 0.99969003 0.99984724 0.57733783 1.73505314
+tilted lattice integral, tilt scale, relative at n=80/160, amplitude, rate [ 1.  -0.5] 0.5 0.9994932 0.99974869 0.66955816 1.50919514
+tilted lattice integral, tilt scale, relative at n=80/160, amplitude, rate [ 1.  -0.5] 0.25 0.99974135 0.99987276 0.66742605 1.5023108
+frequency split passed

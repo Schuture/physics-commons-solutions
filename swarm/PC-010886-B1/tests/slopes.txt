@@ -1,0 +1,4 @@
+convolution (100 terms, rational) and 4 trial discounted tails passed
+Laplace slope and integration check for exponent 1.032
+Laplace slope and integration check for exponent 2.827
+Laplace slope and integration check for exponent 3.5

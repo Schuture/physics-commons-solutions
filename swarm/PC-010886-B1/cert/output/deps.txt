@@ -1,0 +1,354 @@
+CubicInput.Collar.transmission
+CubicInput.Collar.local_cross
+CubicInput.Collar.Current.local_spin
+CubicInput.Collar.limits
+CubicInput.Collar.true_annulus
+CubicInput.Collar.static_input
+Cubic.Spatial.Static.actual
+Cubic.Window.perturbation
+CubicInput.Corridor.lower
+Cubic.Plus.plus_limit
+Cubic.Plus.criticalBeta_eq_onset
+ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState.tendsto_boxTupleMoment
+ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalState_nonempty
+CubicInput.axial_eq
+CubicInput.Collar.at_onset
+CubicInput.Collar.project_pin
+Cubic.beta_exists
+Cubic.HasPower
+#[Real, And, Filter.Eventually, LT.lt, Real.instLT, OfNat.ofNat, Zero.toOfNat0, Real.instZero, nhdsWithin, UniformSpace.toTopologicalSpace, PseudoMetricSpace.toUniformSpace, Real.pseudoMetricSpace, Set.Ioi, Real.instPreorder, Filter.Tendsto, Cubic.powerIndex, nhds]
+Cubic.onset
+#[InfSet.sInf, Real, Real.instInfSet, Cubic.orderedCouplings]
+Cubic.spontaneous
+#[Real, Cubic.rightMag, OfNat.ofNat, Zero.toOfNat0, Real.instZero]
+Cubic.Plus.Site
+#[Fin, OfNat.ofNat, Nat, instOfNatNat, Int]
+Cubic.Plus.BoxConfig
+#[Nat, Subtype, Cubic.Plus.Site, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, Cubic.Plus.box, Bool]
+Cubic.Plus.box
+#[Nat, Fintype.piFinset, Fin, OfNat.ofNat, instOfNatNat, instDecidableEqFin, Fin.fintype, Int, Finset.Icc, Int.instPreorder, Int.instLocallyFiniteOrder, Neg.neg, Int.instNegInt, Nat.cast, instNatCastInt]
+Cubic.Plus.localSpin
+#[Nat, Cubic.Plus.Boundary, Cubic.Plus.BoxConfig, Cubic.Plus.Site, dite, Real, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, Cubic.Plus.box, Finset.decidableMem, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, ite, Eq, Bool, Subtype.mk, Bool.true, instDecidableEqBool, One.toOfNat1, Real.instOne, Neg.neg, Real.instNeg, Not, Cubic.Plus.localSpin.match_1, Unit, Zero.toOfNat0, Real.instZero]
+Cubic.Plus.weight
+#[Nat, Real, Cubic.Plus.Boundary, Cubic.Plus.BoxConfig, Real.exp, HMul.hMul, instHMul, Real.instMul, Finset.sum, Subtype, Cubic.Plus.Site, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, Cubic.Plus.box, Real.instAddCommMonoid, Finset.univ, Finset.Subtype.fintype, Cubic.Plus.localSpin, Subtype.val, Fin, OfNat.ofNat, instOfNatNat, Fin.fintype, HAdd.hAdd, instHAdd, Real.instAdd, Int, Pi.instAdd, Int.instAdd, Pi.single, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, instDecidableEqFin, instOfNat, ite, HSub.hSub, instHSub, Pi.instSub, Int.instSub, Finset.decidableMem, Fintype.decidablePiFintype, Int.instDecidableEq, Zero.toOfNat0, Real.instZero]
+Cubic.Plus.boxExpectation
+#[Nat, Real, Cubic.Plus.Boundary, Cubic.Plus.BoxConfig, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Finset.sum, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Subtype, Cubic.Plus.Site, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, Cubic.Plus.box, Bool, Subtype.instDecidableEq, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, Finset.Subtype.fintype, Bool.fintype, HMul.hMul, instHMul, Real.instMul, Cubic.Plus.weight]
+Cubic.Plus.criticalBeta
+#[InfSet.sInf, Real, Real.instInfSet, Set.ofPred, And, LE.le, Real.instLE, OfNat.ofNat, Zero.toOfNat0, Real.instZero, Exists, GT.gt, Real.instLT, Filter.Tendsto, Nat, Cubic.Plus.boxExpectation, Cubic.Plus.Boundary.plus, Cubic.Plus.BoxConfig, Cubic.Plus.localSpin, Cubic.Plus.Site, Pi.instZero, Fin, instOfNatNat, Int, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, Filter.atTop, Nat.instPreorder, nhds, UniformSpace.toTopologicalSpace, PseudoMetricSpace.toUniformSpace, Real.pseudoMetricSpace]
+Cubic.Plus.s
+#[Bool, ite, Real, Eq, Bool.true, instDecidableEqBool, OfNat.ofNat, One.toOfNat1, Real.instOne, Neg.neg, Real.instNeg]
+Cubic.Plus.unitVec
+#[Fin, OfNat.ofNat, Nat, instOfNatNat, Pi.single, Int, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, instDecidableEqFin, instOfNat]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.Site
+#[Fin, OfNat.ofNat, Nat, instOfNatNat, Int]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.SpinConfiguration
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Bool]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.box
+#[Nat, Fintype.piFinset, Fin, OfNat.ofNat, instOfNatNat, instDecidableEqFin, Fin.fintype, Int, Finset.Icc, Int.instPreorder, Int.instLocallyFiniteOrder, Neg.neg, Int.instNegInt, Nat.cast, instNatCastInt]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.spinValue
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.SpinConfiguration, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, ite, Real, Eq, Bool, Bool.true, instDecidableEqBool, OfNat.ofNat, One.toOfNat1, Real.instOne, Neg.neg, Real.instNeg]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.localSpin
+#[Nat, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary, ConstructiveQFT.Model.Ising3D.ScalingLimit.BoxConfig, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, dite, Real, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, ConstructiveQFT.Model.Ising3D.ScalingLimit.box, Finset.decidableMem, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, ite, Eq, Bool, Subtype.mk, Bool.true, instDecidableEqBool, One.toOfNat1, Real.instOne, Neg.neg, Real.instNeg, Not, ConstructiveQFT.Model.Ising3D.ScalingLimit.localSpin.match_1, Unit, Zero.toOfNat0, Real.instZero]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.weight
+#[Nat, Real, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary, ConstructiveQFT.Model.Ising3D.ScalingLimit.BoxConfig, Real.exp, HMul.hMul, instHMul, Real.instMul, Finset.sum, Subtype, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, ConstructiveQFT.Model.Ising3D.ScalingLimit.box, Real.instAddCommMonoid, Finset.univ, Finset.Subtype.fintype, ConstructiveQFT.Model.Ising3D.ScalingLimit.localSpin, Subtype.val, Fin, OfNat.ofNat, instOfNatNat, Fin.fintype, HAdd.hAdd, instHAdd, Real.instAdd, Int, Pi.instAdd, Int.instAdd, Pi.single, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, instDecidableEqFin, instOfNat, ite, HSub.hSub, instHSub, Pi.instSub, Int.instSub, Finset.decidableMem, Fintype.decidablePiFintype, Int.instDecidableEq, Zero.toOfNat0, Real.instZero]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.boxExpectation
+#[Nat, Real, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary, ConstructiveQFT.Model.Ising3D.ScalingLimit.BoxConfig, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Finset.sum, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Subtype, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, ConstructiveQFT.Model.Ising3D.ScalingLimit.box, Bool, Subtype.instDecidableEq, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, Finset.Subtype.fintype, Bool.fintype, HMul.hMul, instHMul, Real.instMul, ConstructiveQFT.Model.Ising3D.ScalingLimit.weight]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.boxCylinderProbability
+#[Real, Nat, Finset, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool, ConstructiveQFT.Model.Ising3D.ScalingLimit.boxExpectation, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.free, ConstructiveQFT.Model.Ising3D.ScalingLimit.BoxConfig, ite, Exists, ConstructiveQFT.Model.Ising3D.ScalingLimit.box, Subtype.val, Eq, Subtype.mk, Fintype.decidableForallFintype, exists_prop_decidable, Finset.decidableMem, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, instDecidableEqBool, Finset.Subtype.fintype, One.toOfNat1, Real.instOne, Zero.toOfNat0, Real.instZero]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState
+#[Real, MeasureTheory.ProbabilityMeasure, ConstructiveQFT.Model.Ising3D.ScalingLimit.SpinConfiguration, MeasurableSpace.pi, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Bool, Bool.instMeasurableSpace, Finset, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Filter.Tendsto, Nat, ConstructiveQFT.Model.Ising3D.ScalingLimit.boxCylinderProbability, Filter.atTop, Nat.instPreorder, nhds, UniformSpace.toTopologicalSpace, PseudoMetricSpace.toUniformSpace, Real.pseudoMetricSpace, ENNReal.toReal, DFunLike.coe, MeasureTheory.Measure, Set, ENNReal, MeasureTheory.Measure.instFunLike, MeasureTheory.ProbabilityMeasure.toMeasure, Set.ofPred, Eq, Subtype.val]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalBeta
+#[InfSet.sInf, Real, Real.instInfSet, Set.ofPred, And, LE.le, Real.instLE, OfNat.ofNat, Zero.toOfNat0, Real.instZero, Exists, GT.gt, Real.instLT, Filter.Tendsto, Nat, ConstructiveQFT.Model.Ising3D.ScalingLimit.boxExpectation, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.plus, ConstructiveQFT.Model.Ising3D.ScalingLimit.BoxConfig, ConstructiveQFT.Model.Ising3D.ScalingLimit.localSpin, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Pi.instZero, Fin, instOfNatNat, Int, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, Filter.atTop, Nat.instPreorder, nhds, UniformSpace.toTopologicalSpace, PseudoMetricSpace.toUniformSpace, Real.pseudoMetricSpace]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState
+#[Subtype, MeasureTheory.ProbabilityMeasure, ConstructiveQFT.Model.Ising3D.ScalingLimit.SpinConfiguration, MeasurableSpace.pi, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Bool, Bool.instMeasurableSpace, ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState, ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalBeta]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.spinCorrelation
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, MeasureTheory.integral, ConstructiveQFT.Model.Ising3D.ScalingLimit.SpinConfiguration, Real, Real.normedAddCommGroup, InnerProductSpace.toNormedSpace, Real.instRCLike, NormedAddCommGroup.toSeminormedAddCommGroup, RCLike.toInnerProductSpaceReal, MeasurableSpace.pi, Bool, Bool.instMeasurableSpace, MeasureTheory.ProbabilityMeasure.toMeasure, Subtype.val, MeasureTheory.ProbabilityMeasure, ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState, ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalBeta, HMul.hMul, instHMul, Real.instMul, ConstructiveQFT.Model.Ising3D.ScalingLimit.spinValue, OfNat.ofNat, Zero.toOfNat0, Pi.instZero, Fin, Nat, instOfNatNat, Int, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.axialCorrelation
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState, Nat, ConstructiveQFT.Model.Ising3D.ScalingLimit.spinCorrelation, Pi.single, Fin, OfNat.ofNat, instOfNatNat, Int, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, instDecidableEqFin, Fin.instOfNat, ConstructiveQFT.Model.Ising3D.ScalingLimit.axialCorrelation._proof_1, Nat.cast, instNatCastInt]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.latticeRadius
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Finset.sup, Nat, Fin, OfNat.ofNat, instOfNatNat, Lattice.toSemilatticeSup, Nat.instLattice, Nat.instOrderBot, Finset.univ, Fin.fintype, Int.natAbs]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.sgn
+#[Bool, ite, Real, Eq, Bool.true, instDecidableEqBool, OfNat.ofNat, One.toOfNat1, Real.instOne, Neg.neg, Real.instNeg]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.hamiltonian
+#[Fintype, Real, Bool, HAdd.hAdd, instHAdd, Real.instAdd, Finset.sum, Real.instAddCommMonoid, Finset.univ, HMul.hMul, instHMul, Real.instMul, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.sgn]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.average
+#[Fintype, Real, Bool, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Finset.sum, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Classical.propDecidable, Eq, Bool.fintype, HMul.hMul, instHMul, Real.instMul, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.mass, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.part]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.correlation
+#[Fintype, Real, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.average, Bool, HMul.hMul, instHMul, Real.instMul, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.sgn]
+CubicInput.criticalMoments
+#[QFTModel.Ising3D.CriticalState, Nat, Fin, QFTModel.Ising3D.Site, MeasureTheory.integral, QFTModel.Ising3D.SpinConfiguration, Real, Real.normedAddCommGroup, InnerProductSpace.toNormedSpace, Real.instRCLike, NormedAddCommGroup.toSeminormedAddCommGroup, RCLike.toInnerProductSpaceReal, MeasurableSpace.pi, Bool, Bool.instMeasurableSpace, MeasureTheory.ProbabilityMeasure.toMeasure, Subtype.val, MeasureTheory.ProbabilityMeasure, QFTModel.Ising3D.IsFreeBoundaryState, QFTModel.Ising3D.criticalBeta, Finset.prod, Real.instCommMonoid, Finset.univ, Fin.fintype, QFTModel.Ising3D.spinValue]
+Cubic.Spatial.Moments
+#[Nat, Fin, Cubic.Plus.Site, Real]
+Cubic.Spatial.axial
+#[Cubic.Spatial.Moments, Nat, OfNat.ofNat, instOfNatNat, Matrix.vecCons, Cubic.Plus.Site, Zero.toOfNat0, Pi.instZero, Fin, Int, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, Pi.single, instDecidableEqFin, Fin.instOfNat, Cubic.Spatial.axial._proof_1, Nat.cast, instNatCastInt, Matrix.vecEmpty]
+Cubic.Spatial.diagonal
+#[Nat, Fin, OfNat.ofNat, instOfNatNat, Nat.cast, Int, instNatCastInt, HMul.hMul, instHMul, instMulNat]
+Cubic.Spatial.DiagonalLimits
+#[Cubic.Spatial.Moments, And, Exists, Real, LT.lt, Real.instLT, OfNat.ofNat, Zero.toOfNat0, Real.instZero, Filter.Tendsto, Nat, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Cubic.Spatial.axial, HMul.hMul, instHMul, instMulNat, instOfNatNat, Filter.atTop, Nat.instPreorder, nhds, UniformSpace.toTopologicalSpace, PseudoMetricSpace.toUniformSpace, Real.pseudoMetricSpace, Fin, Function.Injective, Cubic.Spatial.diagonal, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Real.instMonoid]
+Cubic.Spatial.g
+#[Cubic.Spatial.Moments, Nat, Cubic.Spatial.axial, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Nat.instMonoid, OfNat.ofNat, instOfNatNat]
+Cubic.Spatial.nested
+#[Cubic.Spatial.Moments, Nat, HDiv.hDiv, Real, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, HSub.hSub, instHSub, Real.instSub, OfNat.ofNat, instOfNatNat, Cubic.Spatial.diagonal, Cubic.Spatial.both, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Nat.instMonoid, HMul.hMul, instHMul, Real.instMul, Cubic.Spatial.outer, Cubic.Spatial.inner, Cubic.Spatial.g, HAdd.hAdd, instHAdd, instAddNat]
+Cubic.Spatial.inner
+#[Nat, Matrix.vecCons, OfNat.ofNat, instOfNatNat, HSub.hSub, instHSub, instSubNat, HAdd.hAdd, instHAdd, instAddNat, Matrix.vecEmpty]
+Cubic.Spatial.outer
+#[Nat, Matrix.vecCons, OfNat.ofNat, instOfNatNat, HMul.hMul, instHMul, instMulNat, Matrix.vecEmpty]
+Cubic.Spatial.both
+#[Nat, Matrix.vecCons, OfNat.ofNat, instOfNatNat, HMul.hMul, instHMul, instMulNat, HSub.hSub, instHSub, instSubNat, HAdd.hAdd, instHAdd, instAddNat, Matrix.vecEmpty]
+Cubic.Spatial.Annulus
+#[Cubic.Spatial.Moments, Nat, Real, Exists, And, GE.ge, Real.instLE, OfNat.ofNat, One.toOfNat1, Real.instOne, Filter.Eventually, LE.le, HAdd.hAdd, instHAdd, instAddNat, HMul.hMul, instHMul, Real.instMul, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Real.instMonoid, instOfNatAtLeastTwo, Real.instNatCast, Cubic.Spatial.Annulus._proof_1, Cubic.Spatial.nested, Filter.atTop, Nat.instPreorder]
+Cubic.Spatial.dyadicVol
+#[Cubic.Window.Profile, Nat, Cubic.Window.volume, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Nat.instMonoid, OfNat.ofNat, instOfNatNat]
+Cubic.Spatial.Lower
+#[Cubic.Spatial.Moments, Nat, Real, Exists, And, GT.gt, Real.instLT, OfNat.ofNat, Zero.toOfNat0, Real.instZero, LT.lt, LE.le, Real.instLE, GE.ge, One.toOfNat1, Real.instOne, Filter.Eventually, Cubic.Spatial.g, HMul.hMul, instHMul, Real.instMul, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Real.instMonoid, Cubic.spontaneous, HAdd.hAdd, instHAdd, Real.instAdd, Cubic.onset, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, instOfNatNat, Filter.atTop, Nat.instPreorder]
+Cubic.Spatial.Upper
+#[Cubic.Spatial.Moments, Nat, Real, Exists, And, GT.gt, Real.instLT, OfNat.ofNat, Zero.toOfNat0, Real.instZero, GE.ge, Real.instLE, One.toOfNat1, Real.instOne, Filter.Eventually, LE.le, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Real.instMonoid, Cubic.spontaneous, HAdd.hAdd, instHAdd, Real.instAdd, Cubic.onset, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, instOfNatNat, HMul.hMul, instHMul, Real.instMul, Cubic.Spatial.g, Filter.atTop, Nat.instPreorder]
+Cubic.Spatial.Static.mk
+Cubic.Spatial.Decreases.mk
+Cubic.Spatial.Growth.mk
+Cubic.Window.Point
+#[Cubic.Plus.Site]
+Cubic.Window.Axis
+#[Fin, OfNat.ofNat, Nat, instOfNatNat]
+Cubic.Window.Profile
+#[Nat, Real]
+Cubic.Window.Edge
+#[Prod, Cubic.Window.Point, Cubic.Window.Axis]
+Cubic.Window.ArrayJ
+#[Cubic.Window.Edge, Real]
+Cubic.Window.head
+#[Cubic.Window.Edge, HAdd.hAdd, Cubic.Window.Point, Cubic.Plus.Site, instHAdd, Pi.instAdd, Fin, OfNat.ofNat, Nat, instOfNatNat, Int, Int.instAdd, Prod.fst, Cubic.Window.Axis, Cubic.Plus.unitVec, Prod.snd]
+Cubic.Window.spin
+#[Cubic.Window.Point, Cubic.Window.Spin, Cubic.Plus.s]
+Cubic.Window.bond
+#[Cubic.Window.Edge, Cubic.Window.Spin, HMul.hMul, Real, instHMul, Real.instMul, Cubic.Window.spin, Prod.fst, Cubic.Window.Point, Cubic.Window.Axis, Cubic.Window.head]
+Cubic.Window.rad
+#[Cubic.Window.Point, Finset.sup, Nat, Fin, OfNat.ofNat, instOfNatNat, Lattice.toSemilatticeSup, Nat.instLattice, Nat.instOrderBot, Finset.univ, Fin.fintype, Int.natAbs, HSub.hSub, Int, instHSub, Int.instSub]
+Cubic.Window.cube
+#[Cubic.Window.Point, Nat, Finset.image, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, HAdd.hAdd, instHAdd, Pi.instAdd, Int.instAdd, Cubic.Plus.box]
+Cubic.Window.inn
+#[Cubic.Window.Point, Nat, Finset.filter, LT.lt, instLTNat, Cubic.Window.rad, Nat.decLt, Cubic.Window.cube]
+Cubic.Window.edges
+#[Cubic.Window.Point, Nat, Finset.filter, Cubic.Window.Edge, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, Cubic.Window.cube, Cubic.Window.head, Finset.decidableMem, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, SProd.sprod, Cubic.Window.Axis, Prod, Finset.instSProd, Finset.univ]
+Cubic.Window.fill
+#[Finset, Cubic.Window.Point, Cubic.Window.Spin, Cubic.Window.Signs, dite, Bool, Membership.mem, SetLike.instMembership, Finset.instSetLike, Finset.decidableMem, Fintype.decidablePiFintype, Fin, OfNat.ofNat, Nat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, Subtype.mk, Not]
+Cubic.Window.energy
+#[Finset, Cubic.Window.Edge, Cubic.Window.ArrayJ, Cubic.Window.Spin, Finset.sum, Real, Real.instAddCommMonoid, HMul.hMul, instHMul, Real.instMul, Cubic.Window.bond]
+Cubic.Window.raw
+#[Finset, Cubic.Window.Point, Cubic.Window.Edge, Cubic.Window.ArrayJ, Cubic.Window.Spin, Cubic.Window.Obs, Finset.sum, Cubic.Window.Signs, Real, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool, Subtype.instDecidableEq, Fintype.decidablePiFintype, Fin, OfNat.ofNat, Nat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, Finset.Subtype.fintype, Bool.fintype, HMul.hMul, instHMul, Real.instMul, Cubic.Window.fill, Real.exp, Cubic.Window.energy]
+Cubic.Window.law
+#[Finset, Cubic.Window.Point, Cubic.Window.Edge, Cubic.Window.ArrayJ, Cubic.Window.Spin, Cubic.Window.Obs, HDiv.hDiv, Real, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Cubic.Window.raw, OfNat.ofNat, One.toOfNat1, Pi.instOne, Real.instOne]
+Cubic.Window.mean
+#[Cubic.Window.ArrayJ, Cubic.Window.Point, Nat, Cubic.Window.Spin, Cubic.Window.law, Cubic.Window.inn, Cubic.Window.edges]
+Cubic.Window.cov
+#[Cubic.Window.Obs, Real, HSub.hSub, instHSub, Real.instSub, HMul.hMul, instHMul, Pi.instMul, Cubic.Window.Spin, Real.instMul]
+Cubic.Window.Near
+#[Cubic.Window.ArrayJ, Real, Cubic.Window.Edge, LE.le, Real.instLE, abs, Real.lattice, Real.instAddGroup, HSub.hSub, instHSub, Real.instSub]
+Cubic.Window.q
+#[Nat, Real, HPow.hPow, instHPow, Real.instPow, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Nat.cast, Real.instNatCast]
+Cubic.Window.volume
+#[Cubic.Window.Profile, Nat, HMul.hMul, Real, instHMul, Real.instMul, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Real.instMonoid, Nat.cast, Real.instNatCast, OfNat.ofNat, instOfNatNat]
+Cubic.Window.SpinBound
+#[Cubic.Window.ArrayJ, Nat, Real, Cubic.Window.Point, Cubic.Window.Spin, LE.le, Real.instLE, abs, Real.lattice, Real.instAddGroup, Cubic.Window.mean, Cubic.Window.spin]
+Cubic.Window.BondBound
+#[Cubic.Window.ArrayJ, Nat, Real, Cubic.Window.Point, Cubic.Window.Spin, Cubic.Window.Axis, LE.le, Real.instLE, abs, Real.lattice, Real.instAddGroup, HSub.hSub, instHSub, Real.instSub, Cubic.Window.mean, Cubic.Window.bond, Prod.mk]
+Cubic.Window.Inputs.mk
+Cubic.Window.Stable.mk
+Cubic.Window.Conclusion
+#[Real, Cubic.Window.Profile, Nat, LE.le, instLENat, OfNat.ofNat, instOfNatNat, Real.instLE, Zero.toOfNat0, Real.instZero, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Cubic.Window.volume, And, Cubic.Window.ArrayJ, Cubic.Window.Near, Cubic.Window.Stable, Cubic.spontaneous, HAdd.hAdd, instHAdd, Real.instAdd, HMul.hMul, instHMul, Real.instMul]
+CubicInput.Collar.m
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState, Nat, Real.sqrt, ConstructiveQFT.Model.Ising3D.ScalingLimit.axialCorrelation]
+CubicInput.Collar.profile
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState, Nat, ite, Real, LE.le, instLENat, OfNat.ofNat, instOfNatNat, Nat.decLe, CubicInput.Collar.gap, CubicInput.Collar.Point, Zero.toOfNat0, Pi.instZero, Fin, Int, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, CubicInput.Collar.head, Prod.mk, CubicInput.Collar.Axis, Fin.instOfNat, CubicInput.Collar.profile._proof_1, One.toOfNat1, Real.instOne]
+CubicInput.Collar.gap
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState, CubicInput.Collar.Point, Nat, HSub.hSub, Real, instHSub, Real.instSub, CubicInput.Collar.predPair, Bool.true, CubicInput.Collar.G]
+CubicInput.Collar.G
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState, CubicInput.Collar.Point, MeasureTheory.integral, ConstructiveQFT.Model.Ising3D.ScalingLimit.SpinConfiguration, Real, Real.normedAddCommGroup, InnerProductSpace.toNormedSpace, Real.instRCLike, NormedAddCommGroup.toSeminormedAddCommGroup, RCLike.toInnerProductSpaceReal, MeasurableSpace.pi, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Bool, Bool.instMeasurableSpace, MeasureTheory.ProbabilityMeasure.toMeasure, Subtype.val, MeasureTheory.ProbabilityMeasure, ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState, ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalBeta, CubicInput.Collar.pair]
+CubicInput.Collar.predPair
+#[CubicInput.Collar.Point, Nat, CubicInput.Collar.Spin, CubicInput.Collar.mean, CubicInput.Collar.uniform, ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalBeta, CubicInput.Collar.pair]
+CubicInput.Collar.head
+#[CubicInput.Collar.Edge, HAdd.hAdd, CubicInput.Collar.Point, CubicInput.Collar.Axis, Int, instHAdd, Pi.instAdd, Fin, OfNat.ofNat, Nat, instOfNatNat, Int.instAdd, Prod.fst, Pi.single, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, instDecidableEqFin, Prod.snd, instOfNat]
+CubicInput.Collar.pair
+#[Bool, HMul.hMul, Real, instHMul, Real.instMul, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.sgn]
+CubicInput.Collar.inBand
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Nat, And, LT.lt, instLTNat, ConstructiveQFT.Model.Ising3D.ScalingLimit.latticeRadius, HSub.hSub, instHSub, Pi.instSub, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instSub]
+CubicInput.Collar.Band.mk
+CubicInput.Collar.cross
+#[Fintype, Real, HSub.hSub, instHSub, Real.instSub, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.average, OfNat.ofNat, Zero.toOfNat0, Pi.instZero, Real.instZero, Bool, HMul.hMul, instHMul, Real.instMul, CubicInput.Collar.pair]
+CubicInput.Collar.diag
+#[Nat, Fin, OfNat.ofNat, instOfNatNat, Nat.cast, Int, instNatCastInt]
+CubicInput.Collar.diagonalTest
+#[Fintype, Real, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Nat, CubicInput.Collar.cross, HSub.hSub, instHSub, Pi.instSub, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instSub, CubicInput.Collar.diag, HAdd.hAdd, instHAdd, Pi.instAdd, Int.instAdd]
+CubicInput.Collar.shellGain
+#[Fintype, Real, Nat, CubicInput.Collar.delta, Finset.filter, Eq, instDecidableEqNat, Finset.univ, CubicInput.Collar.pair]
+CubicInput.Collar.delta
+#[Fintype, Real, Finset, Bool, HSub.hSub, instHSub, Real.instSub, UniqueCFT.Mixing.project, Bool.true, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.average, OfNat.ofNat, Zero.toOfNat0, Pi.instZero, Real.instZero]
+CubicInput.Collar.bounds
+#[Real, And, LE.le, Real.instLE, HMul.hMul, instHMul, Real.instMul]
+CubicInput.Collar.Transmission
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState, Nat, Real, And, LE.le, instLENat, OfNat.ofNat, instOfNatNat, HAdd.hAdd, instHAdd, instAddNat, HMul.hMul, instHMul, instMulNat, Real.instLE, One.toOfNat1, Real.instOne, GE.ge, Fintype, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Zero.toOfNat0, Real.instZero, CubicInput.Collar.Band, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Nat.instMonoid, CubicInput.Collar.shellGain, HSub.hSub, instHSub, instSubNat, CubicInput.Collar.bounds, CubicInput.Collar.diagonalTest, Real.instMul, ConstructiveQFT.Model.Ising3D.ScalingLimit.axialCorrelation, CubicInput.Collar.cross]
+CubicInput.Collar.Current.LocalSpin
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState, Nat, Real, Fintype, DecidableEq, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, LE.le, Real.instLE, OfNat.ofNat, Zero.toOfNat0, Real.instZero, LT.lt, instLTNat, instOfNatNat, UniqueCFT.Contact.Intact, HMul.hMul, instHMul, instMulNat, UniqueCFT.Contact.Outside, And, instLENat, ConstructiveQFT.Model.Ising3D.ScalingLimit.latticeRadius, HSub.hSub, instHSub, Pi.instSub, Fin, Int, Int.instSub, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.correlation, Pi.instZero, Real.instMul, ConstructiveQFT.Model.Ising3D.ScalingLimit.axialCorrelation, CubicInput.Collar.Current.arm, CubicInput.Collar.Current.region, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, CubicInput.Collar.m]
+CubicInput.Collar.Current.arm
+#[Fintype, Real, Finset, UniqueCFT.Mixing.pinnedAverage, OfNat.ofNat, Zero.toOfNat0, Pi.instZero, Real.instZero, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool.true, Bool, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.sgn]
+CubicInput.Collar.Current.region
+#[DecidableEq, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Nat, Finset.image, CubicInput.Collar.cube]
+CubicInput.Collar.LocalCross
+#[Nat, Real, Fintype, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, LE.le, Real.instLE, OfNat.ofNat, Zero.toOfNat0, Real.instZero, LT.lt, instLTNat, instOfNatNat, UniqueCFT.Contact.Intact, HMul.hMul, instHMul, instMulNat, UniqueCFT.Contact.Outside, instLENat, ConstructiveQFT.Model.Ising3D.ScalingLimit.latticeRadius, HSub.hSub, instHSub, Pi.instSub, Fin, Int, Int.instSub, CubicInput.Collar.cross, Real.instMul]
+UniqueCFT.Contact.Intact.mk
+UniqueCFT.Contact.Outside
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Nat, LE.le, instLENat, ConstructiveQFT.Model.Ising3D.ScalingLimit.latticeRadius, HSub.hSub, instHSub, Pi.instSub, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instSub, Ne]
+UniqueCFT.Mixing.project
+#[Fintype, Real, Finset, Bool, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, UniqueCFT.Contact.observed, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Subtype.val, OfNat.ofNat, One.toOfNat1, Real.instOne]
+UniqueCFT.Mixing.pinnedAverage
+#[Fintype, Real, Finset, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Finset.sum, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Classical.propDecidable, Eq, Bool.fintype, HMul.hMul, instHMul, Real.instMul, UniqueCFT.Mixing.pinnedMass, UniqueCFT.Mixing.pinnedPart]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.mass
+#[Fintype, Real, Bool, Real.exp, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.hamiltonian]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.part
+#[Fintype, Real, Finset.sum, Bool, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Classical.propDecidable, Eq, Bool.fintype, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.mass]
+UniqueCFT.Mixing.pinnedMass
+#[Fintype, Real, Finset, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool, ite, Set, Set.instMembership, UniqueCFT.Mixing.patternEvent, Classical.propDecidable, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.mass, OfNat.ofNat, Zero.toOfNat0, Real.instZero]
+UniqueCFT.Mixing.pinnedPart
+#[Fintype, Real, Finset, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool, Finset.sum, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Classical.propDecidable, Eq, Bool.fintype, UniqueCFT.Mixing.pinnedMass]
+Cubic.Plus.localSpin.match_1
+#[Cubic.Plus.Boundary, Unit, Cubic.Plus.Boundary.free, Cubic.Plus.Boundary.plus, Cubic.Plus.Boundary.casesOn, Unit.unit]
+Cubic.Plus.Boundary.rec
+ConstructiveQFT.Model.Ising3D.ScalingLimit.localSpin.match_1
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary, Unit, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.free, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.plus, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.casesOn, Unit.unit]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.rec
+QFTModel.Ising3D.Site
+#[Fin, OfNat.ofNat, Nat, instOfNatNat, Int]
+QFTModel.Ising3D.SpinConfiguration
+#[QFTModel.Ising3D.Site, Bool]
+QFTModel.Ising3D.CriticalState
+#[Subtype, MeasureTheory.ProbabilityMeasure, QFTModel.Ising3D.SpinConfiguration, MeasurableSpace.pi, QFTModel.Ising3D.Site, Bool, Bool.instMeasurableSpace, QFTModel.Ising3D.IsFreeBoundaryState, QFTModel.Ising3D.criticalBeta]
+QFTModel.Ising3D.spinValue
+#[QFTModel.Ising3D.SpinConfiguration, QFTModel.Ising3D.Site, ite, Real, Eq, Bool, Bool.true, instDecidableEqBool, OfNat.ofNat, One.toOfNat1, Real.instOne, Neg.neg, Real.instNeg]
+CubicInput.Moments
+#[Nat, Fin, QFTModel.Ising3D.Site, Real]
+Cubic.Window.Spin
+#[Cubic.Window.Point, Bool]
+Cubic.Window.Obs
+#[Cubic.Window.Spin, Real]
+Cubic.Window.Signs
+#[Finset, Cubic.Window.Point, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool]
+Cubic.Window.uniform
+#[Real, Cubic.Window.Edge]
+CubicInput.Collar.Point
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.Site]
+CubicInput.Collar.Spin
+#[CubicInput.Collar.Point, Bool]
+CubicInput.Collar.Obs
+#[CubicInput.Collar.Spin, Real]
+CubicInput.Collar.Signs
+#[Finset, CubicInput.Collar.Point, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool]
+CubicInput.Collar.fill
+#[Finset, CubicInput.Collar.Point, CubicInput.Collar.Spin, CubicInput.Collar.Signs, dite, Bool, Membership.mem, SetLike.instMembership, Finset.instSetLike, Finset.decidableMem, Fintype.decidablePiFintype, Fin, OfNat.ofNat, Nat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, Subtype.mk, Not]
+CubicInput.Collar.spin
+#[CubicInput.Collar.Point, CubicInput.Collar.Spin, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.sgn]
+CubicInput.Collar.bond
+#[CubicInput.Collar.Edge, CubicInput.Collar.Spin, HMul.hMul, Real, instHMul, Real.instMul, CubicInput.Collar.spin, Prod.fst, CubicInput.Collar.Point, CubicInput.Collar.Axis, CubicInput.Collar.head]
+CubicInput.Collar.energy
+#[Finset, CubicInput.Collar.Edge, CubicInput.Collar.ArrayJ, CubicInput.Collar.Spin, Finset.sum, Real, Real.instAddCommMonoid, HMul.hMul, instHMul, Real.instMul, CubicInput.Collar.bond]
+CubicInput.Collar.raw
+#[Finset, CubicInput.Collar.Point, CubicInput.Collar.Edge, CubicInput.Collar.ArrayJ, CubicInput.Collar.Spin, CubicInput.Collar.Obs, Finset.sum, CubicInput.Collar.Signs, Real, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool, Subtype.instDecidableEq, Fintype.decidablePiFintype, Fin, OfNat.ofNat, Nat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, Finset.Subtype.fintype, Bool.fintype, HMul.hMul, instHMul, Real.instMul, CubicInput.Collar.fill, Real.exp, CubicInput.Collar.energy]
+CubicInput.Collar.law
+#[Finset, CubicInput.Collar.Point, CubicInput.Collar.Edge, CubicInput.Collar.ArrayJ, CubicInput.Collar.Spin, CubicInput.Collar.Obs, HDiv.hDiv, Real, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, CubicInput.Collar.raw, OfNat.ofNat, One.toOfNat1, Pi.instOne, Real.instOne]
+CubicInput.Collar.cube
+#[CubicInput.Collar.Point, Nat, Finset.image, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, HAdd.hAdd, instHAdd, Pi.instAdd, Int.instAdd, ConstructiveQFT.Model.Ising3D.ScalingLimit.box]
+CubicInput.Collar.inn
+#[CubicInput.Collar.Point, Nat, Finset.filter, LT.lt, instLTNat, CubicInput.Collar.rad, Nat.decLt, CubicInput.Collar.cube]
+CubicInput.Collar.rad
+#[CubicInput.Collar.Point, Finset.sup, Nat, Fin, OfNat.ofNat, instOfNatNat, Lattice.toSemilatticeSup, Nat.instLattice, Nat.instOrderBot, Finset.univ, Fin.fintype, Int.natAbs, HSub.hSub, Int, instHSub, Int.instSub]
+CubicInput.Collar.edges
+#[CubicInput.Collar.Point, Nat, Finset.filter, CubicInput.Collar.Edge, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, CubicInput.Collar.cube, CubicInput.Collar.head, Finset.decidableMem, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, SProd.sprod, CubicInput.Collar.Axis, Prod, Finset.instSProd, Finset.univ]
+CubicInput.Collar.mean
+#[CubicInput.Collar.ArrayJ, CubicInput.Collar.Point, Nat, CubicInput.Collar.Spin, CubicInput.Collar.law, CubicInput.Collar.inn, CubicInput.Collar.edges]
+CubicInput.Collar.uniform
+#[Real, CubicInput.Collar.Edge]
+CubicInput.Collar.Profile
+#[Nat, Real]
+CubicInput.Collar.ArrayJ
+#[CubicInput.Collar.Edge, Real]
+CubicInput.Collar.Edge
+#[Prod, CubicInput.Collar.Point, CubicInput.Collar.Axis]
+CubicInput.Collar.Axis
+#[Fin, OfNat.ofNat, Nat, instOfNatNat]
+UniqueCFT.Mixing.patternEvent
+#[Finset, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool, Set.ofPred, Eq, Subtype.val]
+Cubic.Plus.Boundary.casesOn
+#[Cubic.Plus.Boundary, Cubic.Plus.Boundary.free, Cubic.Plus.Boundary.plus, Cubic.Plus.Boundary.rec]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.casesOn
+#[ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.free, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.plus, ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.rec]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.BoxConfig
+#[Nat, Subtype, ConstructiveQFT.Model.Ising3D.ScalingLimit.Site, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, ConstructiveQFT.Model.Ising3D.ScalingLimit.box, Bool]
+CubicInput.axial
+#[CubicInput.Moments, Nat, OfNat.ofNat, instOfNatNat, Matrix.vecCons, QFTModel.Ising3D.Site, Zero.toOfNat0, Pi.instZero, Fin, Int, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, Pi.single, instDecidableEqFin, Fin.instOfNat, CubicInput.axial._proof_1, Nat.cast, instNatCastInt, Matrix.vecEmpty]
+Cubic.powerIndex
+#[Real, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Real.log]
+ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary
+ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.free
+ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.plus
+ConstructiveQFT.Model.Ising3D.ScalingLimit.axialCorrelation._proof_1
+Cubic.Plus.Boundary
+Cubic.Plus.Boundary.free
+Cubic.Plus.Boundary.plus
+Cubic.Spatial.Annulus._proof_1
+Cubic.Spatial.Decreases
+Cubic.Spatial.Growth
+Cubic.Spatial.Interior
+#[Cubic.Window.Profile, Exists, Nat, Real, And, GT.gt, Real.instLT, OfNat.ofNat, Zero.toOfNat0, Real.instZero, LE.le, instLENat, instOfNatNat, HMul.hMul, instHMul, instMulNat, Cubic.Window.BondBound, Cubic.Window.uniform, Cubic.onset, Real.instMul]
+Cubic.Spatial.RelativeGrowth
+#[Cubic.Window.Profile, Real, Nat, LE.le, instLENat, OfNat.ofNat, instOfNatNat, Real.instLE, Cubic.Window.volume, HMul.hMul, instHMul, Real.instMul, Cubic.Window.q]
+Cubic.Spatial.Static
+Cubic.Spatial.Testing
+#[Cubic.Window.Profile, Real, LT.lt, Real.instLT, OfNat.ofNat, One.toOfNat1, Real.instOne, Zero.toOfNat0, Real.instZero, Nat, LE.le, instLENat, instOfNatNat, Cubic.Spatial.RelativeGrowth, Cubic.Window.BondBound, Cubic.Window.uniform, Cubic.onset, HMul.hMul, instHMul, Real.instMul, Exists, Cubic.Window.Inputs]
+Cubic.Spatial.axial._proof_1
+Cubic.Window.Inputs
+Cubic.Window.Osc
+#[Cubic.Window.ArrayJ, Nat, Cubic.Window.Profile, Real, Cubic.Window.Point, Cubic.Window.Spin, Cubic.Window.Axis, Cubic.Window.Edge, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, Cubic.Window.edges, HDiv.hDiv, instHDiv, Nat.instDiv, OfNat.ofNat, instOfNatNat, LE.le, Real.instLE, abs, Real.lattice, Real.instAddGroup, HSub.hSub, instHSub, Real.instSub, Cubic.Window.cov, Cubic.Window.mean, Cubic.Window.bond, Prod.mk, HMul.hMul, instHMul, Real.instMul, HPow.hPow, instHPow, NPow.toPow, Monoid.toNPow, Real.instMonoid, Cubic.Window.scale, Cubic.Window.q]
+Cubic.Window.Relative
+#[Cubic.Window.ArrayJ, Nat, Real, Cubic.Window.Point, Cubic.Window.Spin, Cubic.Window.Obs, Cubic.Window.free, Cubic.Window.orbit, Cubic.Window.shell, LE.le, Real.instLE, abs, Real.lattice, Real.instAddGroup, Cubic.Window.cov, HMul.hMul, instHMul, Real.instMul]
+Cubic.Window.Stable
+Cubic.Window.flip
+#[Cubic.Window.Spin, Cubic.Window.Point, Bool.not]
+Cubic.Window.free
+#[Cubic.Window.ArrayJ, Cubic.Window.Point, Nat, Cubic.Window.law, Cubic.Window.cube, Cubic.Window.edges, Bool.true]
+Cubic.Window.orbit
+#[Finset, Cubic.Window.Point, Cubic.Window.Spin, ite, Real, Or, Cubic.Window.same, Cubic.Window.flip, instDecidableOr, Classical.propDecidable, OfNat.ofNat, One.toOfNat1, Real.instOne, Zero.toOfNat0, Real.instZero]
+Cubic.Window.same
+#[Finset, Cubic.Window.Point, Cubic.Window.Spin, Membership.mem, SetLike.instMembership, Finset.instSetLike, Eq, Bool]
+Cubic.Window.scale
+#[Cubic.Window.Point, Cubic.Window.Edge, HAdd.hAdd, Nat, instHAdd, instAddNat, Cubic.Window.rad, Prod.fst, Cubic.Window.Axis, OfNat.ofNat, instOfNatNat]
+Cubic.Window.shell
+#[Cubic.Window.Point, Nat, Finset.filter, Eq, Cubic.Window.rad, instDecidableEqNat, Cubic.Window.cube]
+CubicInput.Collar.Band
+CubicInput.Collar.profile._proof_1
+CubicInput.axial._proof_1
+QFTModel.Ising3D.Boundary
+QFTModel.Ising3D.Boundary.casesOn
+#[QFTModel.Ising3D.Boundary, QFTModel.Ising3D.Boundary.free, QFTModel.Ising3D.Boundary.plus, QFTModel.Ising3D.Boundary.rec]
+QFTModel.Ising3D.Boundary.free
+QFTModel.Ising3D.Boundary.plus
+QFTModel.Ising3D.Boundary.rec
+QFTModel.Ising3D.BoxConfig
+#[Nat, Subtype, QFTModel.Ising3D.Site, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, QFTModel.Ising3D.box, Bool]
+QFTModel.Ising3D.IsFreeBoundaryState
+#[Real, MeasureTheory.ProbabilityMeasure, QFTModel.Ising3D.SpinConfiguration, MeasurableSpace.pi, QFTModel.Ising3D.Site, Bool, Bool.instMeasurableSpace, Finset, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Filter.Tendsto, Nat, QFTModel.Ising3D.boxCylinderProbability, Filter.atTop, Nat.instPreorder, nhds, UniformSpace.toTopologicalSpace, PseudoMetricSpace.toUniformSpace, Real.pseudoMetricSpace, ENNReal.toReal, DFunLike.coe, MeasureTheory.Measure, Set, ENNReal, MeasureTheory.Measure.instFunLike, MeasureTheory.ProbabilityMeasure.toMeasure, Set.ofPred, Eq, Subtype.val]
+QFTModel.Ising3D.box
+#[Nat, Fintype.piFinset, Fin, OfNat.ofNat, instOfNatNat, instDecidableEqFin, Fin.fintype, Int, Finset.Icc, Int.instPreorder, Int.instLocallyFiniteOrder, Neg.neg, Int.instNegInt, Nat.cast, instNatCastInt]
+QFTModel.Ising3D.boxCylinderProbability
+#[Real, Nat, Finset, QFTModel.Ising3D.Site, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool, QFTModel.Ising3D.boxExpectation, QFTModel.Ising3D.Boundary.free, QFTModel.Ising3D.BoxConfig, ite, Exists, QFTModel.Ising3D.box, Subtype.val, Eq, Subtype.mk, Fintype.decidableForallFintype, exists_prop_decidable, Finset.decidableMem, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, instDecidableEqBool, Finset.Subtype.fintype, One.toOfNat1, Real.instOne, Zero.toOfNat0, Real.instZero]
+QFTModel.Ising3D.boxExpectation
+#[Nat, Real, QFTModel.Ising3D.Boundary, QFTModel.Ising3D.BoxConfig, HDiv.hDiv, instHDiv, DivInvMonoid.toDiv, Real.instDivInvMonoid, Finset.sum, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Subtype, QFTModel.Ising3D.Site, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, QFTModel.Ising3D.box, Bool, Subtype.instDecidableEq, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, Finset.Subtype.fintype, Bool.fintype, HMul.hMul, instHMul, Real.instMul, QFTModel.Ising3D.weight]
+QFTModel.Ising3D.criticalBeta
+#[InfSet.sInf, Real, Real.instInfSet, Set.ofPred, And, LE.le, Real.instLE, OfNat.ofNat, Zero.toOfNat0, Real.instZero, Exists, GT.gt, Real.instLT, Filter.Tendsto, Nat, QFTModel.Ising3D.boxExpectation, QFTModel.Ising3D.Boundary.plus, QFTModel.Ising3D.BoxConfig, QFTModel.Ising3D.localSpin, QFTModel.Ising3D.Site, Pi.instZero, Fin, instOfNatNat, Int, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, Filter.atTop, Nat.instPreorder, nhds, UniformSpace.toTopologicalSpace, PseudoMetricSpace.toUniformSpace, Real.pseudoMetricSpace]
+QFTModel.Ising3D.localSpin
+#[Nat, QFTModel.Ising3D.Boundary, QFTModel.Ising3D.BoxConfig, QFTModel.Ising3D.Site, dite, Real, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, QFTModel.Ising3D.box, Finset.decidableMem, Fintype.decidablePiFintype, Fin, OfNat.ofNat, instOfNatNat, Int, Int.instDecidableEq, Fin.fintype, ite, Eq, Bool, Subtype.mk, Bool.true, instDecidableEqBool, One.toOfNat1, Real.instOne, Neg.neg, Real.instNeg, Not, QFTModel.Ising3D.localSpin.match_1, Unit, Zero.toOfNat0, Real.instZero]
+QFTModel.Ising3D.localSpin.match_1
+#[QFTModel.Ising3D.Boundary, Unit, QFTModel.Ising3D.Boundary.free, QFTModel.Ising3D.Boundary.plus, QFTModel.Ising3D.Boundary.casesOn, Unit.unit]
+QFTModel.Ising3D.weight
+#[Nat, Real, QFTModel.Ising3D.Boundary, QFTModel.Ising3D.BoxConfig, Real.exp, HMul.hMul, instHMul, Real.instMul, Finset.sum, Subtype, QFTModel.Ising3D.Site, Membership.mem, Finset, SetLike.instMembership, Finset.instSetLike, QFTModel.Ising3D.box, Real.instAddCommMonoid, Finset.univ, Finset.Subtype.fintype, QFTModel.Ising3D.localSpin, Subtype.val, Fin, OfNat.ofNat, instOfNatNat, Fin.fintype, HAdd.hAdd, instHAdd, Real.instAdd, Int, Pi.instAdd, Int.instAdd, Pi.single, MulZeroClass.toZero, instMulZeroClassOfSemiring, Int.instSemiring, instDecidableEqFin, instOfNat, ite, HSub.hSub, instHSub, Pi.instSub, Int.instSub, Finset.decidableMem, Fintype.decidablePiFintype, Int.instDecidableEq, Zero.toOfNat0, Real.instZero]
+UniqueCFT.Contact.Intact
+UniqueCFT.Contact.observed
+#[Fintype, Real, Finset, Subtype, Membership.mem, SetLike.instMembership, Finset.instSetLike, Bool, Finset.sum, Real.instAddCommMonoid, Finset.univ, Pi.instFintype, Classical.propDecidable, Eq, Bool.fintype, ite, Subtype.val, Fintype.decidablePiFintype, instDecidableEqBool, Finset.Subtype.fintype, HMul.hMul, instHMul, Real.instMul, ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.mass, OfNat.ofNat, Zero.toOfNat0, Pi.instZero, Real.instZero]

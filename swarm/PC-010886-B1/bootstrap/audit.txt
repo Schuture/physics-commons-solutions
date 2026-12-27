@@ -1,0 +1,14 @@
+Tensor controls and 6 children checked at 27 points each
+11.json crossing nodes 203 block coefficients 181 OK
+15.json crossing nodes 444 block coefficients 428 OK
+17.json crossing nodes 615 block coefficients 609 OK
+19.json crossing nodes 825 block coefficients 835 OK
+23.json crossing nodes 1378 block coefficients 1833 OK
+25.json crossing nodes 1729 block coefficients 3416 OK
+27.json crossing nodes 2135 block coefficients 4097 OK
+29.json crossing nodes 2600 block coefficients 4863 OK
+33.json crossing nodes 3723 block coefficients 6670 OK
+35.json crossing nodes 4389 block coefficients 7721 OK
+37.json crossing nodes 5130 block coefficients 10143 OK
+41.json crossing nodes 6853 block coefficients 13025 OK
+43.json crossing nodes 7843 block coefficients 14651 OK

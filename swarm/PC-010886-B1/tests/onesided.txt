@@ -1,0 +1,5 @@
+record profile, potentials, shifts and escape estimates passed
+integral bounds passed J(.42) 1646436903/859375000 J(1) 8353168/2165625 P integral factor 4672/693
+d 0 required error lower bound 46537595459/156250000000
+d 587/1000 required error lower bound 9934199/10000000
+PASS excluding D >= 500000000

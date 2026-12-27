@@ -1,0 +1,119 @@
+Shared module: Init
+Factoring UniqueCFT.Entropy.Planar.Correction.scalar_window at 154756 via UniqueCFT.Entropy.Planar.Correction.scalar_window_factored at 37189, identical type
+Reused [Nat.gcd, Nat.shiftLeft_eq, ByteArray.mk, Nat.mod_zero, False, Prod.rec, Quot.sound, Or.rec, Nat.ble, Int.NonNeg, And.rec, HEq.refl, String, Nat.mul_add_div, Nat.zero_div, Nat.div_add_mod, Classical.choice, Quot.ind, Nat.shiftRight, Option.some, Exists, Eq.rec, Nat.gcd_succ, Nat.rec, Quot.lift, Fin.mk, Subtype, Array.rec, Nat.beq, Fin.rec, Nat.div_lt_self, Prod.mk, Nat.div_le_self, Nonempty.rec, PUnit.rec, Int.ofNat, Option.rec, Nat.div, List.rec, Int, Nat.le.rec, Int.le, Nat.mod_eq_of_lt, Nat.le.step, Nonempty.intro, Nat.div_eq_sub_div, Nat.one_and_eq_mod_two, Nat.mod_lt, List.cons, Subtype.mk, Array, Nat.div_zero, Nat.mod_add_div, HEq.rec, Bool.true, Nat.land, Option.none, List, Int.NonNeg.rec, And, Unit, Iff, Nat.le, Int.sub, PUnit, Int.subNatNat, Nat.mod_eq_sub_mod, Nat, And.intro, True, Iff.intro, propext, Exists.intro, Int.NonNeg.mk, Nat.pow, Bool.rec, Bool, Nat.gcd_zero_left, Nat.le_div_iff_mul_le, Nat.mod, Nat.succ_div_of_dvd, Nonempty, Nat.log2, Nat.zero, Eq.refl, HEq, ByteArray.rec, Nat.le.refl, Nat.log2_zero, False.rec, PUnit.unit, Nat.shiftLeft, Or.inl, Nat.sub, Char, Or, Nat.gcd_rec, Nat.mul, Quot, Int.negSucc, Nat.div_eq_of_lt, ByteArray, Nat.le_log2, Array.mk, Prod, Bool.false, UInt8, Fin, Int.add, Subtype.rec, eagerReduce, Nat.succ, Eq, Not, Int.neg, String.ofList, Nat.add, Exists.rec, Or.inr, Nat.lt, Int.negOfNat, Int.rec, Quot.mk, True.intro, Char.ofNat, List.nil, Option]
+Renaming 203542 declarations.
+Starting pinned kernel replay of 203542 declarations.
+At declaration 2000 (CLMX437.Function.Injective.addZeroClass._proof_3), cumulative heartbeats 562909789
+At declaration 4000 (CLMX437.RelIso.map_rel_iff), cumulative heartbeats 569779420
+At declaration 6000 (CLMX437._private.Init.Data.List.Count.0.List.findIdx.go.match_1.splitter), cumulative heartbeats 581750023
+At declaration 8000 (CLMX437.Rat.addLeftCancelSemigroup), cumulative heartbeats 590012717
+At declaration 10000 (CLMX437.Order.max_of_succ_le), cumulative heartbeats 595218016
+At declaration 12000 (CLMX437.Filter.comk._proof_1), cumulative heartbeats 600166512
+At declaration 14000 (CLMX437.Algebra.toModule), cumulative heartbeats 605915174
+At declaration 16000 (CLMX437._private.Mathlib.Order.CompleteLattice.Basic.0.biSup_le_eq_sup._simp_1_2), cumulative heartbeats 611888277
+At declaration 18000 (CLMX437.Real.instRCLike._proof_3), cumulative heartbeats 619414703
+At declaration 20000 (CLMX437.secondCountable_of_proper), cumulative heartbeats 629166929
+At declaration 22000 (CLMX437.Mathlib.Tactic.Ring.Common.inv_mul), cumulative heartbeats 637965725
+At declaration 24000 (CLMX437.Pi.smulWithZero._proof_1), cumulative heartbeats 649775447
+At declaration 26000 (CLMX437.MeasureTheory.OuterMeasure.instSupSet._proof_3), cumulative heartbeats 664592110
+At declaration 28000 (CLMX437._private.Mathlib.Data.Finset.Disjoint.0.Finset.disjoint_singleton_left._simp_1_3), cumulative heartbeats 681191485
+At declaration 30000 (CLMX437.IsRCLikeNormedField.out), cumulative heartbeats 719444989
+At declaration 32000 (CLMX437.Order.le_succ_iff_eq_or_le), cumulative heartbeats 733215358
+At declaration 34000 (CLMX437.nonempty_linearIndependent_set), cumulative heartbeats 746079797
+At declaration 36000 (CLMX437.local_compact_nhds), cumulative heartbeats 765059710
+At declaration 38000 (CLMX437._private.Init.Data.List.Lemmas.0.List.mem_reverse._simp_1_1), cumulative heartbeats 777410449
+At declaration 40000 (CLMX437._private.Mathlib.Analysis.Calculus.TangentCone.Basic.0.UniqueDiffWithinAt.mono_nhds._simp_1_1), cumulative heartbeats 807903349
+At declaration 42000 (CLMX437.MultilinearMap.curryFinFinset), cumulative heartbeats 830193802
+At declaration 44000 (CLMX437.LinearMap.toAddMonoidHom'._proof_1), cumulative heartbeats 848693231
+At declaration 46000 (CLMX437.Ideal.exists_le_maximal), cumulative heartbeats 868305171
+At declaration 48000 (CLMX437.integralClosure._proof_2), cumulative heartbeats 894168712
+Long check CLMX437.FractionalIdeal.eq_one_div_of_mul_eq_one_right, 1040 ms
+At declaration 50000 (CLMX437.CategoryTheory.FinCategory.fintypeHom._autoParam), cumulative heartbeats 926980253
+At declaration 52000 (CLMX437.CategoryTheory.Functor.corepresentableByUliftFunctorEquiv._proof_3), cumulative heartbeats 945099144
+At declaration 54000 (CLMX437.ContinuousLinearMap.pi), cumulative heartbeats 993120982
+At declaration 56000 (CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.pinMean_other), cumulative heartbeats 1038181604
+At declaration 58000 (CLMX437.AddCommute.zero_right), cumulative heartbeats 1063214826
+At declaration 60000 (CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.Grid.LocalObs.comp₂), cumulative heartbeats 1102201442
+At declaration 62000 (CLMX437._private.Mathlib.Analysis.Convex.Gauge.0.gauge_smul_of_nonneg._simp_1_3), cumulative heartbeats 1159360786
+At declaration 64000 (CLMX437.RightDerivMeasurableAux.B), cumulative heartbeats 1205355582
+At declaration 66000 (CLMX437.denseRange_subtypeVal), cumulative heartbeats 1227132830
+At declaration 68000 (CLMX437.DifferentiableAt.continuousAt), cumulative heartbeats 1268002612
+At declaration 70000 (CLMX437.MeasureTheory.convolution_mono_right_of_nonneg), cumulative heartbeats 1324322616
+At declaration 72000 (CLMX437.ENNReal.toReal_prod), cumulative heartbeats 1366286305
+At declaration 74000 (CLMX437._private.IsingI.Moments.0.IsingI.normalized_at_mesh), cumulative heartbeats 1404586410
+At declaration 76000 (CLMX437._private.Mathlib.Data.Finset.Lattice.Fold.0.Finset.inf_lt_iff.match_1_5), cumulative heartbeats 1451131171
+At declaration 78000 (CLMX437.Unitization.snd_inr), cumulative heartbeats 1495234594
+At declaration 80000 (CLMX437.UniqueCFT.RadialRP.hankel_derivative), cumulative heartbeats 1531155907
+At declaration 82000 (CLMX437.WeakDual.CharacterSpace.equivAlgHom._proof_1), cumulative heartbeats 1578273996
+At declaration 84000 (CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.shiftProbe_apply), cumulative heartbeats 1643909182
+At declaration 86000 (CLMX437._private.Mathlib.Analysis.Distribution.SchwartzSpace.Basic.0.SchwartzMap.denseRange_toLpCLM._simp_1_4), cumulative heartbeats 1696177295
+At declaration 88000 (CLMX437.QFTInfra.WickRotationReconstruction.toOS._proof_5), cumulative heartbeats 1784727068
+At declaration 90000 (CLMX437.reindexSchwartz._proof_5), cumulative heartbeats 1895073158
+Long check CLMX437.OSReconstruction.osiiOriginalOSHilbertShift_rational_eq_nnrpow, 1012 ms
+Long check CLMX437.OSReconstruction.osiiOriginalOSHilbertShift_single_eq_nnrpow, 1030 ms
+At declaration 92000 (CLMX437.GaussianField.DyninMityaginSpace.extensionLM._proof_1), cumulative heartbeats 2077246864
+At declaration 94000 (CLMX437.IsMulCentral.casesOn), cumulative heartbeats 2252057555
+At declaration 96000 (CLMX437.Ideal.instAddCommGroupCotangent._proof_5), cumulative heartbeats 2337705748
+At declaration 98000 (CLMX437.Module.Flat.iff_rTensor_preserves_injective_linearMap'), cumulative heartbeats 2420898100
+At declaration 100000 (CLMX437.Real.deriv_tan_sub_id), cumulative heartbeats 2517133270
+At declaration 102000 (CLMX437.OSReconstruction.OSIIChapterV.Section43ProductTimeApproximateIdentity.TranslatedSpatialCanonicalFieldData.toContinuousTranslationFieldData), cumulative heartbeats 2607868450
+At declaration 104000 (CLMX437.OSReconstruction.OSIIFullTimeStageVladimirovGrowthData.continuous_mixedBoundaryBilinearMap_right), cumulative heartbeats 2738296197
+Long check CLMX437.OSReconstruction.OSIIAxisPairRotatedSourcePacket.compensatedFrozen_branch_congr_of_eq_off_selected, 3278 ms
+At declaration 106000 (CLMX437._private.OSReconstruction.Wightman.Reconstruction.WickRotation.OSToWightmanOSIIChapterVIUniformE0PrimeDegree.0.OSReconstruction.selectedBlockAxisPairHilbertNormSq_arityLinearMajorant_le._proof_1_2), cumulative heartbeats 2861954870
+At declaration 108000 (CLMX437.Units.mapEquiv), cumulative heartbeats 2995194945
+At declaration 110000 (CLMX437.Ideal.quotientAlgebra), cumulative heartbeats 3127232292
+At declaration 112000 (CLMX437._private.OSReconstruction.Wightman.Reconstruction.ForwardTubeDistributions.0.forwardConeAbs_smul._proof_1_1), cumulative heartbeats 3178245325
+At declaration 114000 (CLMX437._private.IsingI.Boundary.0.IsingI.forwardDirection_iff._simp_1_2), cumulative heartbeats 3349053729
+At declaration 116000 (CLMX437._private.UniqueCFT.Lattice.Contact.Step.0.UniqueCFT.Contact.StepBound.persistence._proof_1_1), cumulative heartbeats 3413166604
+At declaration 118000 (CLMX437._private.Cubic.Local.0.Cubic.Locality.analytic_delta), cumulative heartbeats 3476287666
+At declaration 120000 (CLMX437.UniqueCFT.Entropy.Sweep.Inner.Far.Column.Valid), cumulative heartbeats 3504578169
+At declaration 122000 (CLMX437.UniqueCFT.Geometry.Crown.Layout.Separated._proof_1), cumulative heartbeats 3547098229
+At declaration 124000 (CLMX437.IsVAddApply.vadd_apply._autoParam), cumulative heartbeats 3590276439
+At declaration 126000 (CLMX437.UniqueCFT.Entropy.Sweep.Shoulder.Corner.Pivot.move_graph), cumulative heartbeats 3641065272
+Long check CLMX437._private.UniqueCFT.Lattice.Inner.Rectangle.Small.0.UniqueCFT.Entropy.Sweep.Inner.Polygon.Rectangle.small._proof_1_6, 1790 ms
+Long check CLMX437._private.UniqueCFT.Lattice.Inner.Rectangle.Small.0.UniqueCFT.Entropy.Sweep.Inner.Polygon.Rectangle.small._proof_1_7, 1748 ms
+Long check CLMX437._private.UniqueCFT.Entropy.Inner.Rectangle.Shrink.0.UniqueCFT.Entropy.Sweep.Inner.Polygon.Rectangle.shrink._proof_1_11, 1005 ms
+Long check CLMX437._private.UniqueCFT.Entropy.Inner.Rectangle.Shrink.0.UniqueCFT.Entropy.Sweep.Inner.Polygon.Rectangle.shrink._proof_1_12, 1009 ms
+At declaration 128000 (CLMX437.UniqueCFT.Entropy.Sweep.Shoulder.wedge._proof_1), cumulative heartbeats 3732117926
+At declaration 130000 (CLMX437.UniqueCFT.GNS.Spectrum.Wick.timeMirror), cumulative heartbeats 3832144734
+At declaration 132000 (CLMX437.UniqueCFT.Sharp.band_signal_tendsto), cumulative heartbeats 3872474532
+At declaration 134000 (CLMX437.UniqueCFT.Diamond.Domain.Magnetic.Plane.Gap.lattice), cumulative heartbeats 3931897758
+At declaration 136000 (CLMX437.le_algebraMap_of_spectrum_le), cumulative heartbeats 4083115254
+At declaration 138000 (CLMX437.UniqueCFT.GNS.Spectrum.reflectionTest_twice), cumulative heartbeats 4201432548
+At declaration 140000 (CLMX437.UniqueCFT.Entropy.PulseWord.Algebra.Chart.rowGap_integrable), cumulative heartbeats 4327934130
+At declaration 142000 (CLMX437.UniqueCFT.Geometry.Pulse.Layer.Lip.const), cumulative heartbeats 4486640321
+At declaration 144000 (CLMX437.UniqueCFT.PlaneTrace.joint_bounds), cumulative heartbeats 4567319273
+At declaration 146000 (CLMX437.UniqueCFT.Entropy.PulseWord.Algebra.FiniteChain.Panel.diagonalMap_mem), cumulative heartbeats 4743265449
+At declaration 148000 (CLMX437.UniqueCFT.Entropy.Pressure.FlatBudget.width), cumulative heartbeats 4945692247
+At declaration 150000 (CLMX437.UniqueCFT.Entropy.Planar.Correction.joint_annihilator), cumulative heartbeats 5015685302
+At declaration 152000 (CLMX437.UniqueCFT.StripWindow.Buffer.coord), cumulative heartbeats 5087444703
+At declaration 154000 (CLMX437.UniqueCFT.Entropy.Pulse.Capped.moving_mono), cumulative heartbeats 5278014628
+At declaration 156000 (CLMX437.UniqueCFT.Entropy.Sweep.UpperContact.bulk_eq), cumulative heartbeats 5327527846
+At declaration 158000 (CLMX437.UniqueCFT.Signed.Physical.det), cumulative heartbeats 5415807008
+At declaration 160000 (CLMX437.UniqueCFT.Geometry.Sector.Transfer.Panel.left_le), cumulative heartbeats 5505760527
+At declaration 162000 (CLMX437.UniqueCFT.Geometry.FourArc.Tiny.three), cumulative heartbeats 5586870041
+At declaration 164000 (CLMX437.UniqueCFT.Geometry.Collar.Chart.den_identity), cumulative heartbeats 5632833385
+At declaration 166000 (CLMX437.UniqueCFT.Observation.Spin.AlignedGrid.Report.ReadsLocal.even), cumulative heartbeats 5705868231
+At declaration 168000 (CLMX437.UniqueCFT.Observation.Collision.Signals.rawD.eq_1), cumulative heartbeats 5809713282
+At declaration 170000 (CLMX437.UniqueCFT.Entropy.Sweep.Curve.Gate.rest), cumulative heartbeats 5872365847
+At declaration 172000 (CLMX437.UniqueCFT.Geometry.Collar.Band.largeSide_margin), cumulative heartbeats 5993707172
+Long check CLMX437.UniqueCFT.Entropy.Sweep.ArcLoop.Reverse.Size.trial_opening, 14561 ms
+At declaration 174000 (CLMX437._private.UniqueCFT.Lattice.Loop.Splice.Curve.0.UniqueCFT.Entropy.Sweep.Splice.cross_eq), cumulative heartbeats 6117359135
+At declaration 176000 (CLMX437.DependsOn), cumulative heartbeats 6172532059
+At declaration 178000 (CLMX437.UniqueCFT.Selection.PowerControl.b), cumulative heartbeats 6234448011
+At declaration 180000 (CLMX437._private.UniqueCFT.Lattice.Report.Speed.Zone.0.UniqueCFT.Report.Radial.Zone.inner_radius._proof_1_1), cumulative heartbeats 6309807104
+At declaration 182000 (CLMX437.Complex.hasSum_taylorSeries_neg_log'), cumulative heartbeats 6461597888
+At declaration 184000 (CLMX437.UniqueCFT.Selection.ReadsAtScale.separates), cumulative heartbeats 6602755706
+At declaration 186000 (CLMX437.MvPowerSeries.coeff_trunc'), cumulative heartbeats 6761886387
+Long check CLMX437.UniqueCFT.Rigidity.Arc.bad_chart, 2247 ms
+At declaration 188000 (CLMX437.ENat.self_le_mul_right), cumulative heartbeats 6815113071
+At declaration 190000 (CLMX437.UniqueCFT.Rigidity.Approx.Triangular.appendEquations.eq_1), cumulative heartbeats 6880543761
+At declaration 192000 (CLMX437.UniqueCFT.Report.Null.Marker.lower._proof_7), cumulative heartbeats 7082557630
+At declaration 194000 (CLMX437.UniqueCFT.Rigidity.Ward.twist_vector), cumulative heartbeats 7382674485
+At declaration 196000 (CLMX437.Polynomial.coeff_mul_C), cumulative heartbeats 7684785222
+At declaration 198000 (CLMX437.UniqueCFT.Rigidity.Velocity.Pass.residual.eq_1), cumulative heartbeats 7746361716
+Long check CLMX437.UniqueCFT.Selection.AngularProbe.loops, 2901 ms
+At declaration 200000 (CLMX437.Cubic.Lower.lower_heated), cumulative heartbeats 7821309887
+Non-identical recursors regenerated by the pinned kernel: 28
+Pinned kernel accepted CLMX437.Cubic.beta_exists
+Saved B1Proof

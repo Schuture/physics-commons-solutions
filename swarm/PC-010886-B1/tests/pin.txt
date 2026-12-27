@@ -1,0 +1,2 @@
+4 vertices 5 edges. Ordered checks on pins 1280 dJ 1280 cuts 256 exchanges 1024 field loss 32 PASS
+5 vertices 6 edges. Ordered checks on pins 4800 dJ 3750 cuts 800 exchanges 3125 field loss 64 PASS

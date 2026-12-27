@@ -1,0 +1,2 @@
+sites 4 cos t 399/401 induced deletions 65 -log Phi coefficients ['187/53', '533705/219102'] PASS
+sites 6 cos t 12/13 induced deletions 665 -log Phi coefficients ['92925/16516', '2533219425/545556512'] PASS

@@ -1,0 +1,23 @@
+158. ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary, parameters 0, indices 0, recursive false
+    0 ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.free with 0 fields
+    1 ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.plus with 0 fields
+162. Cubic.Plus.Boundary, parameters 0, indices 0, recursive false
+    0 Cubic.Plus.Boundary.free with 0 fields
+    1 Cubic.Plus.Boundary.plus with 0 fields
+166. Cubic.Spatial.Decreases, parameters 1, indices 0, recursive false
+    0 Cubic.Spatial.Decreases.mk with 2 fields
+167. Cubic.Spatial.Growth, parameters 1, indices 0, recursive false
+    0 Cubic.Spatial.Growth.mk with 3 fields
+170. Cubic.Spatial.Static, parameters 3, indices 0, recursive false
+    0 Cubic.Spatial.Static.mk with 6 fields
+173. Cubic.Window.Inputs, parameters 7, indices 0, recursive false
+    0 Cubic.Window.Inputs.mk with 12 fields
+176. Cubic.Window.Stable, parameters 6, indices 0, recursive false
+    0 Cubic.Window.Stable.mk with 5 fields
+183. CubicInput.Collar.Band, parameters 7, indices 0, recursive false
+    0 CubicInput.Collar.Band.mk with 5 fields
+186. QFTModel.Ising3D.Boundary, parameters 0, indices 0, recursive false
+    0 QFTModel.Ising3D.Boundary.free with 0 fields
+    1 QFTModel.Ising3D.Boundary.plus with 0 fields
+200. UniqueCFT.Contact.Intact, parameters 5, indices 0, recursive false
+    0 UniqueCFT.Contact.Intact.mk with 3 fields

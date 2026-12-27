@@ -1,0 +1,12 @@
+7 spins, 6 bonds
+ tilt 2 pinned log cost 0.42176156 vs 0.45309674, frozen-boundary derivative cost 0.83364576 remote response 0.41920946
+ tilt 3 pinned log cost 0.55438968 vs 0.59614842, frozen-boundary derivative cost 0.49929644 remote response 0.20725075
+ tilt 4 pinned log cost 0.6143663 vs 0.65974422, frozen-boundary derivative cost 0.34450358 remote response 0.11884071
+ tilt 6 pinned log cost 0.66904963 vs 0.71668854, frozen-boundary derivative cost 0.20761745 remote response 0.052989035
+ tilt 7 pinned log cost 0.68365113 vs 0.73169034, frozen-boundary derivative cost 0.17248348 remote response 0.038903104
+8 spins, 10 bonds
+ tilt 2 pinned log cost 0.45642306 vs 1.1079616, frozen-boundary derivative cost 0.85633994 remote response 0.6585522
+ tilt 3 pinned log cost 0.58981709 vs 1.4485062, frozen-boundary derivative cost 0.48799529 remote response 0.22808176
+ tilt 4 pinned log cost 0.64713914 vs 1.5943722, frozen-boundary derivative cost 0.32013745 remote response 0.10041302
+ tilt 6 pinned log cost 0.69595008 vs 1.7162887, frozen-boundary derivative cost 0.17591557 remote response 0.031394349
+ tilt 7 pinned log cost 0.7080915 vs 1.7458957, frozen-boundary derivative cost 0.14053259 remote response 0.020359873

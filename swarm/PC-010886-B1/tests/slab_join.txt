@@ -1,0 +1,4 @@
+transverse decrements passed
+length, displacement and segment costs passed
+layers, half width, smallest slack ratio 5 0 3.3965
+layers, half width, smallest slack ratio 7 1 32.8884

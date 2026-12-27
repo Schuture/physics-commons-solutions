@@ -1,0 +1,4 @@
+width 4 two-cut examples 4 wired pair 3993/74425
+  cluster tilt identities, Holder, summed moments and density bounds PASS
+width 5 two-cut examples 12 wired pair 102487/6015575
+  cluster tilt identities, Holder, summed moments and density bounds PASS

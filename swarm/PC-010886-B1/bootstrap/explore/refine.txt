@@ -1,0 +1,4 @@
+2 absolute error 0.0
+4 absolute error 4.444453717816698e-33
+9 absolute error 6.877051386035038e-32
+21 absolute error 5.68534519583112e-31

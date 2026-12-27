@@ -1,0 +1,33 @@
+width 2 outer / inner 0.121175935
+ tilt factor 1 normalized gain 0 outer pin error 0.121175935
+ tilt factor 2 normalized gain 0.56159157485 outer pin error 0.119619624
+ tilt factor 3 normalized gain 0.78894946834 outer pin error 0.039295916
+ tilt factor 6 normalized gain 0.92593692053 outer pin error 0.00529446192
+ tilt factor 10 normalized gain 0.96081861988 outer pin error 0.00137019091
+ tilt factor 100 normalized gain 0.99662785725 outer pin error 8.7055659e-06
+ tilt factor 10000 normalized gain 0.99996679845 outer pin error 8.34415695e-10
+ s 0.2 scaled squared norm 4.39046616
+ s 0.05 scaled squared norm 4.16577288
+ s 0.0078125 scaled squared norm 4.05440945
+width 3 outer / inner 0.306686061
+ tilt factor 1 normalized gain 0 outer pin error 0.306686061
+ tilt factor 2 normalized gain 0.77497052889 outer pin error 0.0604511743
+ tilt factor 3 normalized gain 0.90000208033 outer pin error 0.0115897891
+ tilt factor 6 normalized gain 0.96175133125 outer pin error 0.00127232551
+ tilt factor 10 normalized gain 0.97881621218 outer pin error 0.000361393742
+ tilt factor 100 normalized gain 0.99807534889 outer pin error 2.93603662e-06
+ tilt factor 10000 normalized gain 0.99998094516 outer pin error 2.88965677e-10
+ s 0.2 scaled squared norm 4.39046616
+ s 0.05 scaled squared norm 4.16577288
+ s 0.0078125 scaled squared norm 4.05440945
+width 4 outer / inner 0.466392257
+ tilt factor 1 normalized gain 0 outer pin error 0.466392257
+ tilt factor 2 normalized gain 0.85575122059 outer pin error 0.0254628313
+ tilt factor 3 normalized gain 0.92889700166 outer pin error 0.00447980731
+ tilt factor 6 normalized gain 0.97059549493 outer pin error 0.00061546649
+ tilt factor 10 normalized gain 0.98344069554 outer pin error 0.000190712051
+ tilt factor 100 normalized gain 0.99847232694 outer pin error 1.64767811e-06
+ tilt factor 10000 normalized gain 0.99998485492 outer pin error 1.62692884e-10
+ s 0.2 scaled squared norm 4.39046616
+ s 0.05 scaled squared norm 4.16577288
+ s 0.0078125 scaled squared norm 4.05440945

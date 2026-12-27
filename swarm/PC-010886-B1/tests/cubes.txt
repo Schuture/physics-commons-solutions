@@ -1,0 +1,8 @@
+3 sites, quadrature 10 maximum errors in row, weighted bond, J, root 1.7e-16 1.1e-16 1.7e-16 5.6e-17
+improved polarized bound 21 tests passed
+cycle tests 9 passed
+negative pair determinants 3 passed
+4 sites, quadrature 10 maximum errors in row, weighted bond, J, root 1.7e-16 1.1e-16 4.4e-16 4.4e-16
+improved polarized bound 60 tests passed
+cycle tests 16 passed
+negative pair determinants 6 passed

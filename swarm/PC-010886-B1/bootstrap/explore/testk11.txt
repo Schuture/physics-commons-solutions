@@ -1,0 +1,32 @@
+  id shape (12,) leaves 1 depth 0
+  ('block', 0) shape (22, 12) leaves 6 depth 4
+  ('block', 2) shape (23, 12) leaves 5 depth 4
+  ('block', 4) shape (24, 12) leaves 5 depth 4
+  ('block', 6) shape (25, 12) leaves 1 depth 0
+  ('block', 8) shape (26, 12) leaves 3 depth 2
+  ('block', 10) shape (27, 12) leaves 1 depth 0
+  ('single', 0) shape (12, 12) leaves 5 depth 4
+  ('single', 2) shape (12, 12) leaves 5 depth 4
+  ('single', 4) shape (12, 12) leaves 4 depth 3
+  ('single', 6) shape (12, 12) leaves 4 depth 3
+  ('single', 8) shape (12, 12) leaves 3 depth 2
+  ('single', 10) shape (12, 12) leaves 3 depth 2
+  ('single', 12) shape (12, 12) leaves 3 depth 2
+  ('single', 14) shape (12, 12) leaves 3 depth 2
+  ('single', 16) shape (12, 12) leaves 3 depth 2
+  ('single', 18) shape (12, 12) leaves 3 depth 2
+  ('single', 20) shape (12, 12) leaves 2 depth 1
+  ('single', 22) shape (12, 12) leaves 2 depth 1
+  ('single', 24) shape (12, 12) leaves 2 depth 1
+  ('single', 26) shape (12, 12) leaves 2 depth 1
+Box ('large', 28) [(0.78125, 0.796875), (0.0, 0.004310344827586207), (1.0, 1.02)] depth 9 leaves 6
+Traceback (most recent call last):
+  Filesubmission/bootstrap/check_positive.py", line 122, in <module>
+    a,b=verify(row,single)
+  Filesubmission/bootstrap/check_positive.py", line 110, in verify
+    check(('large',L),P.large(B,k),(0,1),(0,Q(1,L+1)))
+  Filesubmission/bootstrap/check_positive.py", line 104, in check
+    totals.append(positive(R,[*box,p],tag,verbose))
+  Filesubmission/bootstrap/check_positive.py", line 78, in positive
+    raise ArithmeticError("strict positivity not certified")
+ArithmeticError: strict positivity not certified

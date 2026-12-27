@@ -1,0 +1,38 @@
+  id shape (16,) leaves 1 depth 0
+  ('block', 0) shape (30, 16) leaves 8 depth 4
+  ('block', 2) shape (31, 16) leaves 7 depth 6
+  ('block', 4) shape (32, 16) leaves 6 depth 4
+  ('block', 6) shape (33, 16) leaves 7 depth 6
+  ('block', 8) shape (34, 16) leaves 6 depth 5
+  ('block', 10) shape (35, 16) leaves 6 depth 4
+  ('block', 12) shape (36, 16) leaves 5 depth 4
+  ('block', 14) shape (37, 16) leaves 1 depth 0
+  ('single', 0) shape (16, 16) leaves 1 depth 0
+  ('single', 2) shape (16, 16) leaves 1 depth 0
+  ('single', 4) shape (16, 16) leaves 1 depth 0
+  ('single', 6) shape (16, 16) leaves 2 depth 1
+  ('single', 8) shape (16, 16) leaves 3 depth 2
+  ('single', 10) shape (16, 16) leaves 6 depth 5
+  ('single', 12) shape (16, 16) leaves 6 depth 5
+  ('single', 14) shape (16, 16) leaves 3 depth 2
+  ('single', 16) shape (16, 16) leaves 10 depth 7
+  ('single', 18) shape (16, 16) leaves 3 depth 2
+  ('single', 20) shape (16, 16) leaves 3 depth 2
+  ('single', 22) shape (16, 16) leaves 3 depth 2
+  ('single', 24) shape (16, 16) leaves 2 depth 1
+  ('single', 26) shape (16, 16) leaves 2 depth 1
+  ('single', 28) shape (16, 16) leaves 2 depth 1
+  ('single', 30) shape (16, 16) leaves 2 depth 1
+  ('single', 32) shape (16, 16) leaves 2 depth 1
+  ('single', 34) shape (16, 16) leaves 2 depth 1
+Box ('large', 36) [(0.99951171875, 1.0), (0.013513513513513514, 0.02027027027027027), (1.02, 1.025)] depth 13 leaves 12
+Traceback (most recent call last):
+  Filesubmission/bootstrap/check_positive.py", line 122, in <module>
+    a,b=verify(row,single)
+  Filesubmission/bootstrap/check_positive.py", line 110, in verify
+    check(('large',L),P.large(B,k),(0,1),(0,Q(1,L+1)))
+  Filesubmission/bootstrap/check_positive.py", line 104, in check
+    totals.append(positive(R,[*box,p],tag,verbose))
+  Filesubmission/bootstrap/check_positive.py", line 78, in positive
+    raise ArithmeticError("strict positivity not certified")
+ArithmeticError: strict positivity not certified

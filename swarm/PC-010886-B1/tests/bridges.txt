@@ -1,0 +1,2 @@
+4 sites, 5 edges. Pin bounds, mixed comparisons, FK configurations, curvature cases [90, 22, 192, 186] PASS
+6 sites, 7 edges. Pin bounds, mixed comparisons, FK configurations, curvature cases [945, 298, 1920, 1905] PASS

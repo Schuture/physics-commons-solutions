@@ -1,0 +1,51 @@
+Box id [(1.0289, 1.02893)] depth 0 leaves 0
+Box ('block', 0) [(3.874349825032552, 3.8770144388834638), (1.0289, 1.02893)] depth 14 leaves 13
+Box ('block', 2) [(9.890625, 9.931640625), (1.0289, 1.02893)] depth 10 leaves 17
+Box ('block', 4) [(5.0177001953125, 5.01800537109375), (1.0289, 1.02893)] depth 17 leaves 4
+Box ('block', 6) [(7.023193359375, 7.0255126953125), (1.0289, 1.02893)] depth 14 leaves 2
+Box ('block', 8) [(10.546875, 10.6171875), (1.0289, 1.028915)] depth 10 leaves 6
+Box ('block', 10) [(12.9921875, 13.05859375), (1.0289, 1.02893)] depth 9 leaves 9
+Box ('block', 12) [(13.0, 13.03125), (1.0289, 1.02893)] depth 10 leaves 0
+Box ('block', 14) [(15.027923583984375, 15.028152465820312), (1.0289, 1.028901875)] depth 21 leaves 5
+  ('block', 16) shape (88, 38) leaves 47 depth 17
+Box ('block', 18) [(19.025390625, 19.0269775390625), (1.0289, 1.02893)] depth 14 leaves 1
+  ('block', 20) shape (90, 38) leaves 40 depth 15
+Box ('block', 22) [(23.026729583740234, 23.026750564575195), (1.02892625, 1.02893)] depth 23 leaves 10
+Box ('block', 24) [(25.030441284179688, 25.030479431152344), (1.02892994140625, 1.02893)] depth 28 leaves 15
+  ('block', 26) shape (93, 38) leaves 30 depth 15
+  ('block', 28) shape (94, 38) leaves 35 depth 17
+  ('block', 30) shape (95, 38) leaves 10 depth 9
+  ('block', 32) shape (96, 38) leaves 18 depth 17
+  ('block', 34) shape (97, 38) leaves 17 depth 16
+  ('block', 36) shape (98, 38) leaves 7 depth 6
+  ('block', 38) shape (99, 38) leaves 4 depth 3
+  ('block', 40) shape (100, 38) leaves 1 depth 0
+  ('block', 42) shape (101, 38) leaves 1 depth 0
+  ('single', 0) shape (38, 38) leaves 1 depth 0
+  ('single', 2) shape (38, 38) leaves 1 depth 0
+  ('single', 4) shape (38, 38) leaves 1 depth 0
+  ('single', 6) shape (38, 38) leaves 1 depth 0
+  ('single', 8) shape (38, 38) leaves 1 depth 0
+  ('single', 10) shape (38, 38) leaves 1 depth 0
+  ('single', 12) shape (38, 38) leaves 1 depth 0
+  ('single', 14) shape (38, 38) leaves 10 depth 9
+  ('single', 16) shape (38, 38) leaves 10 depth 9
+  ('single', 18) shape (38, 38) leaves 3 depth 2
+  ('single', 20) shape (38, 38) leaves 3 depth 2
+  ('single', 22) shape (38, 38) leaves 10 depth 9
+  ('single', 24) shape (38, 38) leaves 3 depth 2
+  ('single', 26) shape (38, 38) leaves 9 depth 8
+  ('single', 28) shape (38, 38) leaves 4 depth 3
+  ('single', 30) shape (38, 38) leaves 2 depth 1
+  ('single', 32) shape (38, 38) leaves 3 depth 2
+  ('single', 34) shape (38, 38) leaves 4 depth 3
+  ('single', 36) shape (38, 38) leaves 4 depth 3
+  ('single', 38) shape (38, 38) leaves 4 depth 3
+  ('single', 40) shape (38, 38) leaves 11 depth 10
+  ('single', 42) shape (38, 38) leaves 13 depth 12
+  ('single', 44) shape (38, 38) leaves 5 depth 4
+  ('single', 46) shape (38, 38) leaves 5 depth 4
+  ('single', 48) shape (38, 38) leaves 5 depth 4
+  ('single', 50) shape (38, 38) leaves 5 depth 4
+Box ('large', 52) [(0.787353515625, 0.7874755859375), (0.003795695754716981, 0.0038325471698113208), (1.0289, 1.02893)] depth 22 leaves 12
+Rejected candidate. Failures 13 ['id', ('block', 0), ('block', 2), ('block', 4), ('block', 6), ('block', 8), ('block', 10), ('block', 12), ('block', 14), ('block', 18), ('block', 22), ('block', 24), ('large', 52)]

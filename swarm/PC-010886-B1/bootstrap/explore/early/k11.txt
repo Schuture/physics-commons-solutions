@@ -1,0 +1,5 @@
+0 826 margin 0.00010208 worst -0.01001 ('tail', 832, np.float64(1041.232819), np.float64(0.0)) extra 9
+1 835 margin 9.986e-05 worst -0.0021867 ('tail', 130, np.float64(169.088959), np.float64(0.0)) extra 9
+2 844 margin 9.9669e-05 worst -0.00049809 ('tail', 130, np.float64(166.418187), np.float64(0.0)) extra 6
+3 850 margin 9.9639e-05 worst -5.3207e-05 ('tail', 130, np.float64(165.111118), np.float64(0.0)) extra 4
+4 854 margin 9.9638e-05 worst 6.1693e-05 ('tail', 130, np.float64(165.759089), np.float64(0.0)) extra 0

@@ -1,0 +1,5 @@
+remaining cuts 3 mass 61712/226493297 prefix factor at most 3854214397/3850386049
+remaining cuts 2 mass 4660663/1218723920 prefix factor at most 15285387/15234049
+remaining cuts 1 mass 2039771/65086164 prefix factor at most 1
+exact first-hit prefix checks 8 PASS
+lattice paths 72 largest spine 54 PASS

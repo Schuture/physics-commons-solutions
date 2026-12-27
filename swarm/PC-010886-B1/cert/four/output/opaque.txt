@@ -1,0 +1,15 @@
+QFTModel.Ising3D.QuantumFieldTheory.RepresentsFieldMoments
+QFTModel.Ising3D.FieldLaw
+QFTInfra.OsterwalderSchraderAxiom.coincidenceLocus
+QFTModel.Ising3D.QuantumFieldTheory.MomentDistribution
+QFTModel.Ising3D.QuantumFieldTheory.MomentDistribution._proof_1
+QFTInfra.Foundation.Test
+QFTModel.Ising3D.QuantumFieldTheory.IsConformallyCovariant._proof_1
+QFTModel.Ising3D.NormalizationTest
+QFTModel.Ising3D.normalization
+QFTModel.Ising3D.QuantumFieldTheory.IsVanishingMesh
+QFTModel.Ising3D.QuantumFieldTheory.IsSubsequentialScalingLimit
+QFTModel.Ising3D.QuantumFieldTheory.IsScaleCovariant
+UniqueCFT.lawProfile
+UniqueCFT.FixedOn
+UniqueCFT.LawProfile

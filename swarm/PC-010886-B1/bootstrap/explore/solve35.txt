@@ -1,0 +1,35 @@
+submission/bootstrap/whiten8.py:104: OptimizeWarning: Unrecognized options detected: {'threads': 1}. These will be passed to HiGHS verbatim.
+  res=linprog(np.r_[np.zeros(use),-1],A_ub=np.c_[-A,np.ones(len(A))],
+condition 881357117543.6567 [3.14089e-08 1.41370e-08 9.87242e-09 4.56714e-09 1.36443e-09 4.13910e-10]
+0 7230 margin 0.00094471 worst -0.24713 ('block', 16, np.float64(19.03962), np.float64(0.0)) extra 180
+1 4047 margin 0.00022284 worst -5.788 ('block', 16, np.float64(21.168499), np.float64(0.0)) extra 173
+2 1907 margin 8.8521e-05 worst -8.6151 ('block', 0, np.float64(17.0), np.float64(1.0)) extra 352
+3 1017 margin 8.6327e-06 worst -9.8747 ('tail', 32, np.float64(63.552191), np.float64(1.0)) extra 422
+4 946 margin 1.0398e-06 worst -10.841 ('block', 16, np.float64(27.934288), np.float64(0.0)) extra 411
+5 870 margin 2.3268e-07 worst -9.5452 large extra 342
+6 822 margin 5.5826e-08 worst -5.7063 large extra 336
+ change of basis 42799778.798757024
+7 831 margin 6.221e-06 worst -0.016001 large extra 373
+8 916 margin 2.2979e-06 worst -0.36568 ('tail', 36, np.float64(43.0), np.float64(1.0)) extra 373
+9 900 margin 9.8783e-07 worst -0.65729 ('tail', 24, np.float64(43.0), np.float64(0.0)) extra 348
+ change of basis 65595589.04601273
+10 917 margin 0.0003933 worst -2.3437 ('block', 28, np.float64(35.843157), np.float64(1.0)) extra 343
+11 937 margin 3.9943e-05 worst -0.85962 ('tail', 8, np.float64(43.0), np.float64(1.0)) extra 364
+12 1044 margin 1.0976e-05 worst -0.85209 ('tail', 48, np.float64(62.709477), np.float64(0.0)) extra 282
+13 1060 margin 5.5253e-06 worst -0.50406 large extra 227
+14 1026 margin 1.7411e-06 worst -0.18906 ('tail', 38, np.float64(87.89368), np.float64(0.0)) extra 220
+15 1027 margin 7.2283e-07 worst -1.7523 large extra 255
+ change of basis 2726046130.9611425
+16 1027 margin 1.1069e-06 worst -0.020245 ('tail', 4, np.float64(63.184465), np.float64(1.0)) extra 377
+17 995 margin 2.6267e-07 worst -0.007576 ('tail', 0, np.float64(448.99752), np.float64(0.0)) extra 233
+ change of basis 5517645.034954756
+18 935 margin 0.00024633 worst -0.13556 ('tail', 4, np.float64(43.0), np.float64(0.0)) extra 240
+19 1006 margin 5.0506e-05 worst -0.63796 large extra 217
+20 945 margin 2.5118e-05 worst -0.91046 ('tail', 0, np.float64(1000000.0), np.float64(0.0)) extra 265
+21 1070 margin 1.8539e-05 worst -0.012464 ('tail', 0, np.float64(1368.226047), np.float64(1.0)) extra 144
+22 930 margin 1.5891e-05 worst -0.0058221 large extra 92
+23 962 margin 1.4815e-05 worst -0.0011012 large extra 57
+24 980 margin 1.4618e-05 worst -0.00019692 large extra 26
+25 993 margin 1.4583e-05 worst -9.2733e-06 ('block', 2, np.float64(9.990036), np.float64(0.0)) extra 6
+26 997 margin 1.4575e-05 worst -1.2297e-05 ('block', 16, np.float64(26.528053), np.float64(0.0)) extra 3
+27 1000 margin 1.4575e-05 worst 5.4913e-06 ('block', 2, np.float64(17.101068), np.float64(0.0)) extra 0

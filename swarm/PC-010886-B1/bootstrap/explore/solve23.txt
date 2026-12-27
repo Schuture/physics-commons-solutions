@@ -1,0 +1,25 @@
+submission/bootstrap/whiten3.py:94: OptimizeWarning: Unrecognized options detected: {'threads': 1}. These will be passed to HiGHS verbatim.
+  res=linprog(np.r_[np.zeros(use),-1],A_ub=np.c_[-A,np.ones(len(A))],
+condition 39124072.971893 [1.39878e-04 7.98475e-05 5.75133e-05 3.24166e-05 1.06993e-05 3.48397e-06]
+0 2458 margin 0.00027932 worst -0.16926 ('block', 0, np.float64(8.289109), np.float64(0.0)) extra 82
+1 574 margin 0.00020623 worst -4.4524 ('block', 2, np.float64(14.538376), np.float64(1.0)) extra 140
+2 492 margin 4.6528e-05 worst -4.6913 ('block', 20, np.float64(24.568751), np.float64(1.0)) extra 129
+3 324 margin 1.0789e-05 worst -11.23 large extra 125
+4 295 margin 4.3687e-06 worst -2.4465 large extra 171
+5 342 margin 3.0116e-06 worst -1.3626 ('tail', 10, np.float64(27.0), np.float64(0.0)) extra 131
+6 369 margin 2.5055e-06 worst -1.3531 ('tail', 26, np.float64(34.885113), np.float64(0.0)) extra 150
+7 431 margin 2.2133e-06 worst -0.68257 large extra 134
+8 420 margin 1.9765e-06 worst -0.68554 ('tail', 16, np.float64(27.0), np.float64(0.0)) extra 81
+9 368 margin 1.9093e-06 worst -0.30909 large extra 73
+10 375 margin 1.8618e-06 worst -0.024734 ('tail', 20, np.float64(29.925398), np.float64(0.0)) extra 53
+11 375 margin 1.8513e-06 worst -0.0083815 ('tail', 26, np.float64(28.661134), np.float64(0.0)) extra 40
+12 363 margin 1.8476e-06 worst -0.0093055 ('tail', 10, np.float64(31.935012), np.float64(0.0)) extra 36
+13 367 margin 1.8466e-06 worst -0.0021639 ('tail', 10, np.float64(32.245153), np.float64(0.0)) extra 33
+14 381 margin 1.8462e-06 worst -0.0009199 ('tail', 0, np.float64(31.13169), np.float64(0.0)) extra 20
+15 381 margin 1.846e-06 worst -0.00023272 ('tail', 0, np.float64(31.033658), np.float64(0.0)) extra 22
+16 386 margin 1.846e-06 worst -0.00072857 large extra 15
+17 392 margin 1.846e-06 worst -0.00020096 large extra 8
+18 394 margin 1.846e-06 worst -3.5731e-05 large extra 6
+19 398 margin 1.846e-06 worst -7.3318e-06 large extra 3
+20 401 margin 1.846e-06 worst -6.5373e-07 large extra 2
+21 401 margin 1.846e-06 worst 8.2073e-07 ('block', 8, np.float64(9.023885), np.float64(1.0)) extra 0

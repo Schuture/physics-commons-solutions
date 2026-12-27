@@ -1,0 +1,6 @@
+0 1866 margin 0.00010171 worst -0.010451 ('tail', 254, np.float64(318.838013), np.float64(0.0)) extra 64
+1 1930 margin 9.947e-05 worst -0.0023707 ('tail', 218, np.float64(283.036973), np.float64(0.0)) extra 43
+2 1973 margin 9.9276e-05 worst -0.0005444 ('tail', 218, np.float64(278.361096), np.float64(0.0)) extra 24
+3 1997 margin 9.9246e-05 worst -6.5158e-05 ('tail', 218, np.float64(276.079053), np.float64(0.0)) extra 10
+4 2007 margin 9.9245e-05 worst 2.7763e-05 ('tail', 0, np.float64(215.879117), np.float64(0.0)) extra 2
+5 2009 margin 9.9245e-05 worst 5.8438e-05 ('tail', 218, np.float64(277.211018), np.float64(0.0)) extra 0

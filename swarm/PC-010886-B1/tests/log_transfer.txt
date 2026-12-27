@@ -1,0 +1,5 @@
+walk identities through n=49, integral bound 1313/864
+rational contraction bound 124/125
+T path length 3 beta 0.2200, all transfer checks passed
+T path length 4 beta 0.2290, all transfer checks passed
+T path length 5 beta 0.2200, all transfer checks passed

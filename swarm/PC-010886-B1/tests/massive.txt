@@ -1,0 +1,7 @@
+massive shell upper estimate 744847/838950 < 1
+mass-residue and squared-length gaps exceed exp(-120031000) in the limit
+toy modes 1 ratio 1 weighted tail 0
+toy modes 2 ratio 0.75 weighted tail 0
+toy modes 3 ratio 0.90620536 weighted tail 0.064761905
+toy modes 11 ratio 0.99551743 weighted tail 0.0024951172
+tail cutoff tests 27

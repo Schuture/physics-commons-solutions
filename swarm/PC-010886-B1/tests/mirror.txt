@@ -1,0 +1,5 @@
+delta 17/10000000 grid 2000 cutoff 16 coefficients 3 18
+main term lower times 10^9, rounded down 50561151
+error upper times 10^9, rounded up 50130560
+slack lower times 10^9, rounded down 430591
+Strict contradiction passed.

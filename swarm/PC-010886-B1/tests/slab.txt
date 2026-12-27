@@ -1,0 +1,6 @@
+sites 4 partitions 8 slabs 2 summed moment/endpoint weight 2 PASS
+sites 4 partitions 12 slabs 0 summed moment/endpoint weight 0 PASS
+sites 6 partitions 32 slabs 4 summed moment/endpoint weight 4 PASS
+sites 6 partitions 74 slabs 1 summed moment/endpoint weight 1271/500 PASS
+sites 8 partitions 128 slabs 6 summed moment/endpoint weight 6 PASS
+sites 8 partitions 456 slabs 2 summed moment/endpoint weight 25663/5000 PASS

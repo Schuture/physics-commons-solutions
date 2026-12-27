@@ -1,0 +1,75 @@
+lean-4.33.1-linux.tar.zst: OK
+Reader.lean: OK
+Cache.lean: OK
+Rebuild.lean: OK
+power.ndjson.xz: OK
+critical-derivation.tar.gz: OK
+Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)
+power.ndjson: OK
+Parsed 206496 declarations
+Factoring UniqueCFT.Entropy.Planar.Correction.scalar_window at 154756 via UniqueCFT.Entropy.Planar.Correction.scalar_window_factored at 37189, identical type
+Reachable declarations 203795, initial imports 0
+Axiom propext : forall {a : Prop} {b : Prop}, (Iff a b) -> (Eq.{1} Prop a b)
+Axiom Classical.choice : forall {α : Sort.{u}}, (Nonempty.{u} α) -> α
+Axiom Quot.sound : forall {α : Sort.{u}} {r : α -> α -> Prop} {a : α} {b : α}, (r a b) -> (Eq.{u} (Quot.{u} α r) (Quot.mk.{u} α r a) (Quot.mk.{u} α r b))
+Kernel 5000  ite_eq_right_iff
+Kernel 10000  List.range'
+Kernel 15000  _private.Init.Data.List.Pairwise.0.List.pairwise_flatten._simp_1_8
+Kernel 20000  LindelofSpace.isLindelof_univ
+Kernel 25000  Seminorm.ball_finset_sup_eq_iInter
+Kernel 30000  Int.emod_add_cancel_right
+Kernel 35000  Set.eval_image_pi
+Kernel 40000  ContinuousLinearMap.uncurryLeft._proof_1
+Kernel 45000  Convex.inter
+Kernel 50000  CategoryTheory.Limits.HasKernels.has_limit._autoParam
+Kernel 55000  _private.NonzeroQFT.TorusBoxConditionalEnergy.0.ConstructiveQFT.Model.Ising3D.ScalingLimit.torusBox_exp_dirichlet_eq._simp_1_3
+Kernel 60000  ConstructiveQFT.Model.Ising3D.ScalingLimit.RandomCurrent.FoldedGraph.escape
+Kernel 65000  MeasureTheory.integral_pos_iff_support_of_nonneg_ae
+Kernel 70000  ContinuousLinearMap.toSeminormedRing._proof_17
+Kernel 75000  Function.Periodic.comp
+Kernel 80000  _private.Mathlib.Algebra.Group.Prod.0.Units.embedProduct._simp_1
+Kernel 85000  map_coe_Ioo_atBot._auto_1
+Kernel 90000  _private.OSReconstruction.SCV.Osgood.0.SCV.osgood_lemma_prod._simp_1_5
+Kernel 95000  OSReconstruction.OSIIChapterV.HilbertTaylorGramData.scalarTail_small_uniform_of_norm_scalarGram_le
+Kernel 100000  _private.Mathlib.Algebra.BigOperators.Group.Finset.Basic.0.Finset.sum_insert_of_eq_zero_if_notMem._proof_1_2
+Kernel 105000  OSReconstruction.OSIIStep4FullSchwartzAngularContinuationData.carrier
+Kernel 110000  isOrthochronous_iff
+Kernel 115000  SignType.instCommGroupWithZero._proof_9
+Kernel 120000  UniqueCFT.Geometry.FourArc.wing
+Kernel 125000  UniqueCFT.Entropy.Sweep.Flux.Arm.K_one
+Kernel 130000  _private.UniqueCFT.Field.Ordered.Tilt.0.UniqueCFT.OrderedTest.integral_zero_of_power_pairings._simp_1_1
+Kernel 135000  UniqueCFT.Sampling.tendsto_readout_product
+Kernel 140000  UniqueCFT.Entropy.PulseWord.Algebra.Trial.mem_right
+Kernel 145000  _private.UniqueCFT.Lattice.Strip.Window.Canonical.0.UniqueCFT.Entropy.Planar.Patch.density_unique._proof_1_1
+Kernel 150000  UniqueCFT.Entropy.PulseWord.Algebra.FromBelow.inside
+Kernel 155000  UniqueCFT.Geometry.Pulse.Short.Tracks.settle
+Kernel 160000  UniqueCFT.Modular.Sector.DiskLaw.all_radius
+Kernel 165000  UniqueCFT.Observation.PhysicalMixing.mesh
+Kernel 170000  UniqueCFT.Geometry.Collar.Probe.Short.history
+Kernel 175000  UniqueCFT.Entropy.Sweep.Splice.Inward.Track.pad.eq_1
+Kernel 180000  UniqueCFT.Report.Update.Realizes.fixed_reverse
+Kernel 185000  UniqueCFT.Radial.vacuum._proof_4
+Kernel 190000  Ideal.top_pow
+Kernel 195000  UniqueCFT.Report.Arc.taper.congr_simp
+Kernel 200000  Cubic.Lower.Stage.Fine.pairs
+Checked 200255 kernel submissions, 0 recursors differ.
+Accepted Cubic.beta_exists
+Accepted CubicInput.Collar.transmission
+Accepted CubicInput.Collar.local_cross
+Accepted CubicInput.Collar.Current.local_spin
+Accepted CubicInput.Collar.limits
+Accepted CubicInput.Collar.true_annulus
+Accepted CubicInput.Collar.static_input
+Accepted Cubic.Spatial.Static.actual
+Accepted Cubic.Window.perturbation
+Accepted CubicInput.Corridor.lower
+Accepted Cubic.Plus.plus_limit
+Accepted Cubic.Plus.criticalBeta_eq_onset
+Accepted ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState.tendsto_boxTupleMoment
+Accepted ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalState_nonempty
+Accepted CubicInput.axial_eq
+Accepted CubicInput.Collar.at_onset
+Accepted CubicInput.Collar.project_pin
+Listed 201 items
+Empty-environment replay complete
+Completed in check-4.33.1

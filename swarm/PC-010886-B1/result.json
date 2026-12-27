@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "For the nearest-neighbour Ising model on Z^3 there exist 1.029 < p < 1.4999979 and p < Y <= 2-p/3 such that the critical pair is regularly varying at infinity with index -p uniformly in direction, the disordered lengths xi_exp and xi_2, ordered m_+ and disordered chi are regularly varying at zero offset with respective indices -1/Y, -1/Y, p/(2Y) and -(3-p)/Y, and chi(beta_c-t)/(xi_exp(beta_c-t)^3 m_+(beta_c+t)^2) tends to a finite positive limit as t decreases to zero.",
+  "weakest_step": "For regular variation, the second-derivative bound (L5) in scaling/gains.md and the collision estimate in scaling/grid.md, J4. For strict Y > p, the transport of loss in moving.md. For logarithmic existence, the summed FK cut and change of exposure order in (C10)–(C14)."
+}

@@ -1,0 +1,3 @@
+bootstrap/check_positive.py matched exit 0
+bootstrap/audit.py matched exit 0
+Output differences 0

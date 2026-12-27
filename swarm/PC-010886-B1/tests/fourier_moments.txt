@@ -1,0 +1,5 @@
+Field Hessian and Fourier norm checks 2 3 max modulus 2.441297
+Field Hessian and Fourier norm checks 3 2 max modulus 1.810800
+3d absolute Fourier sums, q 0.5 S=2,4,8,16,32 3.46003 7.07817 7.7652 7.78267 7.78325
+3d absolute Fourier sums, q 2 S=2,4,8,16,32 3.73012 7.69036 8.56407 8.59414 8.59519
+3d absolute Fourier sums, q 3.2 S=2,4,8,16,32 4.08978 8.35636 9.53617 9.58417 9.58585

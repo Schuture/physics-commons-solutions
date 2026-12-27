@@ -1,0 +1,3 @@
+vertices 12 connected subsets 78 disjoint pairs 395 shells [3, 3] one alone insufficient [2, 1] weighted exchange 7075/8957952 PASS
+vertices 13 connected subsets 463 disjoint pairs 3930 shells [64, 64] one alone insufficient [0, 0] weighted exchange 6337513573/2794005854784 PASS
+vertices 13 connected subsets 157 disjoint pairs 1287 shells [42, 42] one alone insufficient [0, 0] weighted exchange 26385606/3869959681 PASS

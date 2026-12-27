@@ -1,0 +1,3 @@
+symmetric singleton positions and winding/walk clusters 107 total exposed face sites 606772 PASS
+probe placement and obstacle clearances 2610 PASS
+two shells keep both marks away PASS

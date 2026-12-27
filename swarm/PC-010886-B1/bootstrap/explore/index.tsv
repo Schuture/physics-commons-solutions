@@ -1,0 +1,36 @@
+path	a	b	order	M	L	in final cover	log (for review only)
+advanced/w10_k43.json	1028972	1029000	43	25	60	False	Box ('block', 16) [(17.02691650390625, 17.027191162109375), (1.028972, 1.029)] depth 17 leaves 3
+advanced/w11_k43.json	1028972	1029000	43	25	60	False	Box ('block', 16) [(17.0263671875, 17.02691650390625), (1.028972, 1.029)] depth 16 leaves 2
+advanced/w11_k43b.json	1028972	1029000	43	24	58	False	Box ('block', 0) [(3.8638779660441083, 3.864256818959554), (1.028999125, 1.029)] depth 22 leaves 24
+advanced/w12_k43.json	1028972	1029000	43	25	60	False	Box ('block', 16) [(17.0263671875, 17.02691650390625), (1.028972, 1.029)] depth 16 leaves 2
+advanced/w12_k43b.json	1028972	1029000	43	24	58	False	Box ('block', 0) [(3.8638779660441083, 3.864256818959554), (1.028999125, 1.029)] depth 22 leaves 24
+advanced/w13_k43.json	1028972	1029000	43	25	60	True	complete
+advanced/w13_k43b.json	1028972	1029000	43	24	58	False	complete
+advanced/w7.json	1028650	1028730	29	17	44	True	complete
+advanced/w7_k31.json	1028730	1028790	31	18	46	False	Box ('block', 2) [(5.5477294921875, 5.54827880859375), (1.02873, 1.028731875)] depth 21 leaves 6
+advanced/w7_k33.json	1028790	1028835	33	19	48	False	complete
+advanced/w7_k33b.json	1028730	1028840	33	19	48	True	complete
+advanced/w7_k35.json	1028840	1028900	35	20	50	False	Box ('block', 0) [(2.3192838541666667, 2.48200671875), (1.02884, 1.0289)] depth 8 leaves 2
+advanced/w8_k35.json	1028840	1028900	35	20	50	True	complete
+advanced/w8_k37.json	1028900	1028930	37	21	52	False	Box id [(1.0289, 1.02893)] depth 0 leaves 0
+advanced/w9_k37.json	1028900	1028935	37	22	54	True	complete
+advanced/w9_k39b.json	1028935	1028965	39	23	56	False	complete
+advanced/w9_k41c.json	1028935	1028972	41	24	58	True	complete
+early/high11.json	1000000	1020000	11	5	28	True	complete
+early/high15.json	1020000	1025000	15	7	36	True	complete
+early/high19.json	1027000	1028000	19	9	44	True	complete
+early/new17.json	1026000	1027000	17	8	40	False	untested
+early/new19.json	1027900	1028000	19	9	44	False	untested
+early/w22111.json	1028000	1028250	21	11	52	False	Box ('large', 52) [(0.703125, 0.71875), (0.01650943396226415, 0.01768867924528302), (1.028, 1.02825)] depth 10 leaves 7
+early/w22111b.json	1028000	1028250	21	11	500	False	complete
+early/w22312.json	1028000	1028450	23	12	56	False	Box ('large', 56) [(0.0625, 0.09375), (0.0, 0.0005482456140350877), (1.028, 1.02845)] depth 10 leaves 1
+early/w32312.json	1028000	1028450	23	12	34	True	complete
+early/w3p1028575k25m15.json	1028450	1028575	25	15	40	True	complete
+early/w4p1028650k27m16.json	1028575	1028650	27	16	42	False	Box ('block', 0) [(7.407060127766927, 7.415277203369141), (1.028575, 1.02865)] depth 12 leaves 17
+early/w4p1028725k29m17.json	1028650	1028725	29	17	44	False	Box ('block', 0) [(3.8500243489583332, 3.9196671549479167), (1.02865, 1.028725)] depth 9 leaves 7
+early/w5p1028650k27m16.json	1028575	1028650	27	16	42	True	complete
+k11.json	1000000	1020000	11	5	28	False	Box ('large', 28) [(0.78125, 0.796875), (0.0, 0.004310344827586207), (1.0, 1.02)] depth 9 leaves 6
+k15.json	1020000	1025000	15	7	36	False	Box ('large', 36) [(0.99951171875, 1.0), (0.013513513513513514, 0.02027027027027027), (1.02, 1.025)] depth 13 leaves 12
+k17.json	1025000	1027000	17	8	40	True	complete
+k19.json	1027000	1028000	19	9	44	False	Box ('large', 44) [(0.875, 0.87890625), (0.011111111111111112, 0.013888888888888888), (1.027, 1.028)] depth 11 leaves 7
+solve39.json	1028935	1028965	39	23	56	False	complete

@@ -1,0 +1,9 @@
+width 2 beta 0.12 first loss and room 0.00508241169 0.0294957337
+width 2 beta 0.2 first loss and room 0.0307260749 0.132996434
+width 2 beta 0.25 first loss and room 0.0700833689 0.281841455
+width 2 beta 0.3 first loss and room 0.137353436 0.545493117
+width 3 beta 0.12 first loss and room 0.0248922583 0.0752141708
+width 3 beta 0.2 first loss and room 0.330404896 0.888284763
+width 3 beta 0.25 first loss and room 0.9739849 3.24068348
+width 3 beta 0.3 first loss and room 1.20880222 6.32099205
+angular separation checks 8016

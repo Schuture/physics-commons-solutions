@@ -1,0 +1,97 @@
+CLMX437.Cubic.beta_exists :
+  ∃ b, CLMX437.Cubic.HasPower (fun t => CLMX437.Cubic.spontaneous (CLMX437.HAdd.hAdd CLMX437.Cubic.onset t)) b
+'CLMX437.Cubic.beta_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.CubicInput.Collar.transmission (ν : CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState) :
+  ∃ e f k₀ C, CLMX437.CubicInput.Collar.Transmission ν e f k₀ C
+'CLMX437.CubicInput.Collar.transmission' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.CubicInput.Collar.local_cross (ν : CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState) :
+  ∃ K C,
+    CLMX437.LE.le (CLMX437.OfNat.ofNat 1) K ∧
+      CLMX437.LE.le (CLMX437.OfNat.ofNat 1) C ∧ CLMX437.CubicInput.Collar.LocalCross K C
+'CLMX437.CubicInput.Collar.local_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.CubicInput.Collar.Current.local_spin (ν : CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState) :
+  ∃ K C,
+    CLMX437.LE.le (CLMX437.OfNat.ofNat 1) K ∧
+      CLMX437.LE.le (CLMX437.OfNat.ofNat 1) C ∧ CLMX437.CubicInput.Collar.Current.LocalSpin ν K C
+'CLMX437.CubicInput.Collar.Current.local_spin' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.CubicInput.Collar.limits (ν : CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState) :
+  CLMX437.Cubic.Spatial.DiagonalLimits (CLMX437.CubicInput.criticalMoments ν)
+'CLMX437.CubicInput.Collar.limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.CubicInput.Collar.true_annulus {ν : CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState}
+  {e f k₀ : Nat} {C : CLMX437.Real} (h : CLMX437.CubicInput.Collar.Transmission ν e f k₀ C) :
+  CLMX437.Cubic.Spatial.Annulus (CLMX437.CubicInput.criticalMoments ν)
+    (CLMX437.Cubic.Spatial.dyadicVol (CLMX437.CubicInput.Collar.profile ν))
+'CLMX437.CubicInput.Collar.true_annulus' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.CubicInput.Collar.static_input (ν : CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState) :
+  CLMX437.Cubic.Spatial.Static (CLMX437.CubicInput.criticalMoments ν) (CLMX437.CubicInput.Collar.m ν)
+    (CLMX437.CubicInput.Collar.profile ν)
+'CLMX437.CubicInput.Collar.static_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.Cubic.Spatial.Static.actual {S : CLMX437.Cubic.Spatial.Moments} {m d : CLMX437.Cubic.Window.Profile}
+  (h : CLMX437.Cubic.Spatial.Static S m d) (hs : CLMX437.Cubic.Spatial.DiagonalLimits S)
+  (ha :
+    (∀ (j : Nat), CLMX437.LE.le (CLMX437.OfNat.ofNat 1) j → CLMX437.LT.lt (CLMX437.OfNat.ofNat 0) (d j)) →
+      CLMX437.Cubic.Spatial.Annulus S (CLMX437.Cubic.Spatial.dyadicVol d)) :
+  CLMX437.Cubic.Spatial.Growth (CLMX437.Cubic.Spatial.dyadicVol d) ∧
+    CLMX437.Cubic.Spatial.Annulus S (CLMX437.Cubic.Spatial.dyadicVol d) ∧
+      ∃ p a k C, CLMX437.Cubic.Window.Inputs CLMX437.Cubic.onset m d p a k C
+'CLMX437.Cubic.Spatial.Static.actual' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.Cubic.Window.perturbation {c p ell k₀ C k : CLMX437.Real} {m d : CLMX437.Cubic.Window.Profile}
+  (h : CLMX437.Cubic.Window.Inputs c m d p ell k₀ C) (hk : CLMX437.LT.lt (CLMX437.OfNat.ofNat 1) k)
+  (hk₀ : CLMX437.LT.lt k k₀) (hkl : CLMX437.LT.lt k ell) :
+  ∃ η B,
+    CLMX437.LT.lt (CLMX437.OfNat.ofNat 0) η ∧
+      CLMX437.LE.le (CLMX437.OfNat.ofNat 1) B ∧ CLMX437.Cubic.Window.Conclusion c m d k η B
+'CLMX437.Cubic.Window.perturbation' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.CubicInput.Corridor.lower (ν : CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState)
+  {p ell k₀ C B : CLMX437.Real} {e f kmin : Nat}
+  (h :
+    CLMX437.Cubic.Window.Inputs CLMX437.Cubic.onset (CLMX437.CubicInput.Collar.m ν)
+      (CLMX437.CubicInput.Collar.profile ν) p ell k₀ C)
+  (hT : CLMX437.CubicInput.Collar.Transmission ν e f kmin B) :
+  CLMX437.Cubic.Spatial.Lower (CLMX437.CubicInput.criticalMoments ν)
+    (CLMX437.Cubic.Spatial.dyadicVol (CLMX437.CubicInput.Collar.profile ν))
+'CLMX437.CubicInput.Corridor.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.Cubic.Plus.plus_limit {K : CLMX437.Real} (hK : CLMX437.LE.le (CLMX437.OfNat.ofNat 0) K) :
+  CLMX437.Filter.Tendsto
+    (fun r =>
+      CLMX437.Cubic.Plus.boxExpectation r K CLMX437.Cubic.Plus.Boundary.plus fun τ =>
+        CLMX437.Cubic.Plus.localSpin CLMX437.Cubic.Plus.Boundary.plus τ (CLMX437.OfNat.ofNat 0))
+    CLMX437.Filter.atTop (CLMX437.nhds (CLMX437.Cubic.spontaneous K))
+'CLMX437.Cubic.Plus.plus_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.Cubic.Plus.criticalBeta_eq_onset : CLMX437.Cubic.Plus.criticalBeta = CLMX437.Cubic.onset
+'CLMX437.Cubic.Plus.criticalBeta_eq_onset' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState.tendsto_boxTupleMoment {β : CLMX437.Real}
+  {ν : CLMX437.MeasureTheory.ProbabilityMeasure CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.SpinConfiguration}
+  (hν : CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState β ν) {n : Nat}
+  (z : Fin n → CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.Site) :
+  CLMX437.Filter.Tendsto
+    (fun r =>
+      CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.boxExpectation r β
+        CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.free fun σ =>
+        CLMX437.Finset.univ.prod fun i =>
+          CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.localSpin
+            CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.free σ (z i))
+    CLMX437.Filter.atTop
+    (CLMX437.nhds
+      (CLMX437.MeasureTheory.integral ν.toMeasure fun σ =>
+        CLMX437.Finset.univ.prod fun i => CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.spinValue σ (z i)))
+'CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState.tendsto_boxTupleMoment' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalState_nonempty :
+  Nonempty CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState
+'CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalState_nonempty' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+CLMX437.CubicInput.axial_eq (ν : CLMX437.QFTModel.Ising3D.CriticalState) (r : Nat) :
+  CLMX437.CubicInput.axial (CLMX437.CubicInput.criticalMoments ν) r =
+    CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.axialCorrelation ν r
+'CLMX437.CubicInput.axial_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.CubicInput.Collar.at_onset :
+  CLMX437.ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalBeta = CLMX437.Cubic.onset
+'CLMX437.CubicInput.Collar.at_onset' depends on axioms: [propext, Classical.choice, Quot.sound]
+CLMX437.CubicInput.Collar.project_pin.{u_1} {V : Type u_1} [CLMX437.Fintype V] (K : V → V → CLMX437.Real)
+  (S : CLMX437.Finset V) (F : (V → Bool) → CLMX437.Real) (σ : V → Bool) :
+  CLMX437.UniqueCFT.Mixing.project K S F σ =
+    CLMX437.UniqueCFT.Mixing.pinnedAverage K (CLMX437.OfNat.ofNat 0) S (fun x => σ (CLMX437.Subtype.val x)) F
+'CLMX437.CubicInput.Collar.project_pin' depends on axioms: [propext, Classical.choice, Quot.sound]

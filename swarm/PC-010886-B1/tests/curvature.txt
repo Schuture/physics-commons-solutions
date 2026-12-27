@@ -1,0 +1,9 @@
+width 131072 / 262144 bounded 2 symmetric 2
+width 65536 / 262144 bounded 13 symmetric 6
+width 32768 / 262144 bounded 57 symmetric 12
+width 16384 / 262144 bounded 143 symmetric 18
+width 8192 / 262144 bounded 400 symmetric 44
+width 4096 / 262144 bounded 1779 symmetric 108
+width 2048 / 262144 bounded 10942 symmetric 248
+width 1024 / 262144 bounded 49434 symmetric 374
+covered units 18014398509481984 of 18014398509481984 leaves 63582 PASS B >= N/10

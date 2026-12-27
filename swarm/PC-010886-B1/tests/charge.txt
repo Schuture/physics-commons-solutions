@@ -1,0 +1,5 @@
+3 sites, exponent 1 , norm, contact and area tests passed
+4 sites, exponent 2 , norm, contact and area tests passed
+5 sites, exponent 4 , norm, contact and area tests passed
+symmetric second differences and sum by parts passed
+trace descendant on scalar, positive norm passed

@@ -1,0 +1,14 @@
+p=1.00 Gram, shrunken, contraction margin eigenvalues 0.00048188 6.3681e-05 0.00021628  P/K error 3.33e-10
+  reconstruction error 9.8e-15, largest new primary below top spin 1.7e-13
+  residual of 15 odd crossing coefficients 3.8e-15
+p=1.10 Gram, shrunken, contraction margin eigenvalues 0.00046416 5.7927e-05 0.00019924  P/K error 4.22e-10
+  reconstruction error 1.4e-14, largest new primary below top spin 0.293
+  residual of 15 odd crossing coefficients 4.9e-15
+p=1.49 Gram, shrunken, contraction margin eigenvalues 0.00035092 3.5216e-05 0.00012457  P/K error 8.44e-10
+  reconstruction error 3.9e-14, largest new primary below top spin 5.95
+  residual of 15 odd crossing coefficients 1.2e-14
+maximum trace error 8.9e-15
+l=2 vector identity error 3.3e-12
+l=4 vector identity error 1.7e-10
+l=6 vector identity error 7.2e-10
+l=8 vector identity error 1.6e-09

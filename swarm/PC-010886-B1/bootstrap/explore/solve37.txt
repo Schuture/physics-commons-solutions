@@ -1,0 +1,43 @@
+condition 3636154746074.12 [1.02039e-08 4.66261e-09 3.33355e-09 1.42277e-09 4.25268e-10 1.31410e-10]
+submission/bootstrap/whiten9.py:84: OptimizeWarning: Unrecognized options detected: {'threads': 1}. These will be passed to HiGHS verbatim.
+  res=linprog(np.r_[np.zeros(use),-1],A_ub=np.c_[-A,np.ones(len(A))],
+0 9102 margin 0.0002556 worst -0.31868 ('block', 20, 21.051582, 1028935) extra 216
+1 2200 margin 9.1501e-05 worst -5.9056 ('block', 26, 32.44881, 1028900) extra 498
+2 1394 margin 1.8825e-05 worst -14.972 ('block', 0, 39.602627, 1028900) extra 473
+3 1229 margin 3.2034e-06 worst -12.497 ('block', 32, 35.421611, 1028900) extra 598
+4 1310 margin 5.3018e-07 worst -11.94 ('tail', 28, 47.683593, 1028900) extra 446
+ change of basis 2968624.106388619
+5 1255 margin 1.8292e-06 worst -0.021871 ('tail', 52, 76.47328, 1028900) extra 441
+6 984 margin 3.5828e-07 worst -0.057585 ('block', 12, 17.0, 1028900) extra 433
+ change of basis 12164002.049513409
+7 1029 margin 0.00034771 worst -2.7775 large extra 518
+8 1134 margin 3.5641e-05 worst -2.1321 ('tail', 46, 187.655622, 1028935) extra 398
+9 1041 margin 8.1938e-06 worst -0.46014 large extra 329
+10 1002 margin 5.8442e-06 worst -0.70231 ('tail', 0, 1000000.0, 1028900) extra 482
+11 1244 margin 2.3942e-06 worst -2.2098 large extra 330
+12 1136 margin 8.6759e-07 worst -0.73374 ('tail', 42, 47.245787, 1028900) extra 515
+ change of basis 129493635.53669865
+13 1342 margin 9.5368e-05 worst -0.46253 ('tail', 38, 47.031789, 1028900) extra 282
+14 1039 margin 6.4951e-06 worst -0.53985 ('tail', 0, 88.180061, 1028935) extra 386
+15 1185 margin 1.0592e-06 worst -0.01072 large extra 245
+16 1016 margin 2.3227e-07 worst -0.79446 ('block', 12, 47.0, 1028900) extra 486
+ change of basis 28093204.32094231
+17 1244 margin 4.1703e-05 worst -0.34548 ('tail', 52, 122.471376, 1028935) extra 344
+18 1219 margin 8.167e-06 worst -0.19723 large extra 282
+19 1182 margin 1.6925e-06 worst -0.99876 ('block', 8, 22.0, 1028900) extra 231
+20 1123 margin 3.3554e-07 worst -0.018414 ('tail', 36, 107.151885, 1028900) extra 253
+ change of basis 7636334.991432912
+21 1203 margin 0.00013948 worst -0.31524 ('tail', 52, 144.012487, 1028900) extra 209
+22 926 margin 4.4254e-05 worst -0.17146 ('tail', 14, 60.533953, 1028935) extra 227
+23 1051 margin 2.5134e-05 worst -0.028215 ('block', 2, 9.519417, 1028900) extra 143
+24 1022 margin 2.0776e-05 worst -0.024382 ('block', 2, 9.731931, 1028900) extra 109
+25 1049 margin 1.8464e-05 worst -0.0092906 ('block', 2, 9.861174, 1028900) extra 82
+26 1073 margin 1.7603e-05 worst -0.0037796 ('block', 2, 9.911946, 1028935) extra 49
+27 1099 margin 1.7254e-05 worst -0.0019491 ('block', 10, 12.719956, 1028900) extra 36
+28 1124 margin 1.7153e-05 worst -0.00084815 ('block', 10, 12.821109, 1028900) extra 15
+29 1129 margin 1.7105e-05 worst -0.00042493 ('block', 10, 12.893591, 1028900) extra 5
+30 1134 margin 1.7086e-05 worst -0.00021129 ('block', 10, 12.941445, 1028900) extra 4
+31 1134 margin 1.7075e-05 worst -0.00010097 ('block', 10, 12.970317, 1028900) extra 2
+32 1136 margin 1.707e-05 worst -3.9861e-05 ('block', 10, 12.986256, 1028900) extra 1
+33 1137 margin 1.7067e-05 worst 3.6964e-07 ('block', 10, 12.99404, 1028900) extra 1
+34 1138 margin 1.7067e-05 worst 5.1872e-06 ('block', 28, 29.026796, 1028900) extra 0

@@ -1,0 +1,10 @@
+deleted down to 0b111 max excursion 3969/21025 integrated bound passed
+ordered segments Y6 passed, both orders
+deleted down to 0b1110000 max excursion 3969/21025 integrated bound passed
+ordered segments Y6 passed, both orders
+n 7 predictor derivative and positive-residual checks 34
+deleted down to 0b11 max excursion 146684363752521/323114609701321 integrated bound passed
+ordered segments Y6 passed, both orders
+deleted down to 0b11110000 max excursion 23344891985508849/54606369039523249 integrated bound passed
+ordered segments Y6 passed, both orders
+n 8 predictor derivative and positive-residual checks 34

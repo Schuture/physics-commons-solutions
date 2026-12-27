@@ -1,0 +1,9 @@
+delay and atom derivative 5 0 3078000/79271
+delay and atom derivative 5 1/1000 462564375/11889953
+delay and atom derivative 5 -1/1000 41893125/1081013
+delay and atom derivative 20 0 12312000/79271
+delay and atom derivative 20 1/1000 1850257500/11889953
+delay and atom derivative 20 -1/1000 167572500/1081013
+Fourier contraction on translation patches OK
+radial Fourier integral OK
+directional exponent and amplitude OK

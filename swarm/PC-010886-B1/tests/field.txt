@@ -1,0 +1,4 @@
+n 4 m(0) 0.1923192270432519 chi_tr(0) 1.5742980980674486
+  F3 field and covariance monotonicity checks 64 localized bounds 64 PASS
+n 6 m(0) 0.19044853435406495 chi_tr(0) 1.5616616624310191
+  F3 field and covariance monotonicity checks 144 localized bounds 384 PASS

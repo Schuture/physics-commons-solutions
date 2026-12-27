@@ -1,0 +1,8 @@
+sites 4 all 16 sets, mark pairs 16 two-layer, Gaussian, full and mixed hits, tilt and Jensen PASS
+ rho, exp(trace cost), exp(volume/2), fourth trace bound scale 0.1 1.00902015 1.05009306 0.00010208
+ rho, exp(trace cost), exp(volume/2), fourth trace bound scale 0.15 1.01795193 1.06970794 0.00054632
+ rho, exp(trace cost), exp(volume/2), fourth trace bound scale 0.2 1.03679777 1.1010189 0.00173743
+sites 6 all 64 sets, mark pairs 36 two-layer, Gaussian, full and mixed hits, tilt and Jensen PASS
+ rho, exp(trace cost), exp(volume/2), fourth trace bound scale 0.1 1.00561847 1.03832167 0.00010399
+ rho, exp(trace cost), exp(volume/2), fourth trace bound scale 0.15 1.01553311 1.06939914 0.00060896
+ rho, exp(trace cost), exp(volume/2), fourth trace bound scale 0.2 1.02895941 1.09399154 0.00182443

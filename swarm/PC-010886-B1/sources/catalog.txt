@@ -1,0 +1,103 @@
+2026-12-25 /2612.07744v3 Bilinear-Stiefel Boundary-Fidelity Curvature Identity, Dual (c, x_phi) 2D CFT Diagnostics Across Five Universality Classes, Yang--Lee Edge, and Mixed-Precision Complex-Temperature Ising CTMRG
+2026-12-25 /2612.07805v1 Target Location and the Cost of Estimating Ising Marginals
+2026-12-25 /2612.07802v1 Directional disorder correlations and winding coefficients of the Ising model on a finite cylinder
+2026-12-25 /2612.07776v1 Integer thresholds and the Lee–Yang edge of the cubic Ising model
+2026-12-25 /2612.06834v1 Differential Transcendence of Lattice Polygon Models, Off-Criticality Parafermionic Obstructions, and Linear-versus-Nonlinear Exponent Boundaries
+2026-12-25 /2612.07715v1 Coupling Signs and Update Frequencies in Ising Glauber Dynamics
+2026-12-25 /2612.07019v1 Particles Proven to Scatter in 3D Ising Field Theory
+2026-12-25 /2612.07015v1 Stable Particles and Scattering States Proven in the 3D Ising Scaling Limit
+2026-12-25 /2612.07009v1 3D Ising Field Theory Proven Unique with a Mass Gap Above the Curie Point
+2026-12-25 /2612.07532v1 When Belief Propagation Converges to the Wrong Decision: Face closure and marginal probabilities in Ising graph covers
+2026-12-25 /2612.07502v1 Conditional thermal phase odds in a compensated Ising model
+2026-12-25 /2612.07494v1 Positive preimages and terminal-noise obstructions for quantum Gibbs states
+2026-12-25 /2612.07444v1 The bulk alternating six-arm exponent of critical FK-Ising and an interior three-curve estimate for multiple SLE
+2026-12-25 /2612.07443v1 Uniqueness of the infinite cluster without invariance in one direction
+2026-12-25 /2612.07439v1 Uniform ground states on finite tori and an undecidable magnetization limit
+2026-12-25 /2612.07438v1 Spin-glass order and percolation of two-replica clusters in the half-plane
+2026-12-25 /2612.07437v1 A stochastic order for Gaussian Ising cut energies across the Nishimori tilt
+2026-12-25 /2612.07485v1 Lee–Yang Zeros, Mixing Times, and Optimal Update Frequencies for Ising Glauber Dynamics
+2026-12-25 /2612.07432v1 Gibbs states of Ising models with random ferromagnetic couplings
+2026-12-25 /2612.07436v1 The bulk alternating four-arm exponent of critical FK-Ising
+2026-12-25 /2612.07435v1 The free state of semi-infinite and layered Ising models
+2026-12-24 /2612.07162v1 Beyond Free Fermions: Differential Transcendence of the Six-Vertex Free Energy, Magnetic-Field 2D Ising Susceptibility, and Generic AQFT Observables
+2026-12-24 /2612.07240v1 Gaussian equivalence for extensive-rank matrix denoising
+2026-12-24 /2612.07189v1 The Surprising Frontier of Fairness and Efficiency for Mixed Manna
+2026-12-24 /2612.06831v2 Natural Boundaries and Differential Transcendence of Planar Ising Susceptibilities: All Positive Anisotropic Square Couplings and the Isotropic Triangular and Honeycomb Lattices
+2026-12-24 /2612.05594v1 Algebraic Collapse and On-Chip Residency on Modern GPUs: 17.4 Trillion Attempted Site Updates/Sec Zero-RNG Reversible Spin Glasses, 3.18 PFLOPS NVFP4 Ising Machines, Non-Abelian Pose Sync, and Weight-7/8 QLDPC Search
+2026-12-24 /2612.07092v1 Exact jump locality in KMS-symmetric Ising dynamics: sharp support thresholds and covariance separation
+2026-12-24 /2612.07075v1 Local field control of irreversible Ising dynamics: current cycles and spatial obstructions
+2026-12-24 /2612.06879v1 Full replica symmetry breaking at zero temperature and below the critical temperature for near-Sherrington–Kirkpatrick mixtures
+2026-12-24 /2612.06876v1 Exponential decay and mass of the critical planar three-state Potts model in a magnetic field
+2026-12-24 /2612.06872v1 The critical point of the McCoy–Wu random Ising model
+2026-12-24 /2612.06867v1 Pfaffian boundary correlations in the critical planar φ⁴ model with deep wells
+2026-12-24 /2612.06865v1 An interface of the critical three-state Potts model with fixed and free boundary arcs
+2026-12-24 /2612.06862v1 Continuity of the magnetization in Ising chains heavier than the inverse square
+2026-12-24 /2612.06860v1 The critical Potts and random-cluster models on the torus: finite-size spectrum and homology of clusters
+2026-12-23 /2612.06798v1 Thompson's Group V V V as a Phase of Ising-Weighted Graph Covers
+2026-12-23 /2612.06770v1 Counting Belief Propagation Fixed Points on Ising-Weighted Graph Covers
+2026-12-23 /2612.06472v1 Critical Zeros of Ising Antiferromagnets on Random Lifts with the Same Limiting Pressure
+2026-12-23 /2612.06440v1 Structural Transitions and Slow Rewiring in Ising-Weighted Graph Covers
+2026-12-23 /2612.06282v1 TAP states at upper deviations of the free energy: existence, localization and marginal stability in Ising spin glasses
+2026-12-23 /2612.06271v1 Overlap Lee–Yang zeros for signed Ising models
+2026-12-23 /2612.06270v1 Exact CSS decoding and Ising marginal maximization at bounded pathwidth
+2026-12-23 /2612.06266v1 Exponential decay of squared correlations in Gaussian Ising spin glasses
+2026-12-23 /2612.06296v5 Boundary singularities and differential transcendence of the high-temperature square-lattice Ising susceptibility
+2026-12-23 /2612.06263v1 Planar field-Ising and 3- and 4-state Potts polynomials, and the third replica moment of the 2D Edwards–Anderson model, are VNP-hard
+2026-12-23 /2612.06261v1 The critical density in one-dimensional inverse-square percolation
+2026-12-23 /2612.06285v1 Differential transcendence of the anisotropic square-lattice Ising susceptibility
+2026-12-22 /2612.06248v1 Cycles, Surfaces, and Phase Diagrams of Ising-Weighted Graph Covers
+2026-12-22 /2612.06217v1 Two Entropy Scales and Phase Coexistence in Ising-Weighted Graph Covers
+2026-12-22 /2612.06108v2 The Ising Model All in One: Lee–Yang Zeros, Strong Spatial Mixing, Spectral Independence, Counting, Optimal Mixing, and Perfect Sampling
+2026-12-22 /2612.06063v1 Critical intervals from field moments of the Ising model
+2026-12-22 /2612.05582v1 Cluster Structures and Deformed W W W -Algebras II: Quantization and Current Realizations
+2026-12-22 /2612.05625v1 Universal E 8 E_8 E 8 ​ interface bound states and emergent qubit dynamics at an Ising domain wall
+2026-12-22 /2612.05760v1 Vertical and reentrant ferromagnetic boundaries below the Nishimori point
+2026-12-22 /2612.05729v1 Sublinear information across a planar Ising annulus
+2026-12-22 /2612.05717v1 Positive-temperature spin-glass order on the three-dimensional Migdal-Kadanoff lattice
+2026-12-22 /2612.05710v1 Exponential boundary decay at almost every uniform field in the finite-range two-dimensional random-field Ising model
+2026-12-21 /2612.05622v1 Uniform absolute convergence of high-field expansions for cubic Ising spin correlations
+2026-12-21 /2612.05390v1 Automaticity and Arithmetic Obstructions for the Ising Susceptibility in Arbitrary Dimension
+2026-12-21 /2612.05312v1 Relaxation Beyond the Diffusive Scale for the Critical Two-Dimensional Ising Model
+2026-12-21 /2612.05163v1 The backbone exponent of planar random-cluster models
+2026-12-21 /2612.05174v1 Planar Ising and perfect-matching polynomials need n^(9/8) operations
+2026-12-21 /2612.05172v1 peapods: A Rust-Accelerated Monte Carlo Package for Ising and XY Spin Systems
+2026-12-21 /2612.05171v1 Critical and near-critical influence bounds for ferromagnetic Ising models
+2026-12-21 /2612.05148v1 Rapid mixing of path-integral Monte Carlo for the two-dimensional transverse-field Ising model throughout the disordered phase and in every nonzero longitudinal field
+2026-12-21 /2612.05140v1 The Sharp Separator Constant in Simon's Inequality for the Potts and Random-Cluster Models Is q k − 1 / k q^{k-1}/k q k − 1 / k for Every Real q > 2 q>2 q > 2
+2026-12-20 /2612.04854v1 Two finite certificates for the critical coupling of the simple-cubic Ising model
+2026-12-20 /2612.04762v1 Degree-Uniform Boundedness and Dynamical Lang Bounds for Unicritical Polynomials from Vojta's Conjecture
+2026-12-20 /2612.04749v1 Polynomial one-arm decay for the critical Ising model in dimension three
+2026-12-20 /2612.04548v2 Glauber Dynamics for the Critical 3D Ising Model Mixes in Polynomial Time
+2026-12-19 /2612.04100v2 3D Ising Critical Exponents Match Across the Phase Transition, as Widom and Kadanoff Predicted
+2026-12-19 /2612.04098v2 The Spontaneous Magnetization of the 3D Ising Model Vanishes with Exponent Δ/(3−E)
+2026-12-19 /2612.03680v2 Ising Spin-Glass Overlaps Are Universal, and Disorder Chaos Strikes at One Bond per Spin
+2026-12-19 /2612.03684v2 Any Random Magnetic Field Lowers the 3D Ising Critical Temperature
+2026-12-18 /2612.03999v1 Nonmonogenic number fields arising from binary forms
+2026-12-18 /2612.03982v2 Exact support frontiers for KMS-symmetric Ising Gibbs samplers
+2026-12-18 /2612.03932v1 Two conditioning limits for the FK-Ising incipient infinite cluster
+2026-12-18 /2612.03887v3 Cluster Algebras, Fusion Products, and the X = M X=M X = M Conjecture
+2026-12-17 /2612.03498v1 Inverse susceptibility and a circular arc for the cubic Ising model
+2026-12-17 /2612.03604v1 Discretising a Frank copula can inflate linear correlation
+2026-12-17 /2612.03251v1 From the 3D Lattice Ising Model to the Ising CFT. II. A Unique Conformal Field Theory
+2026-12-17 /2612.03280v1 Thermal Critical Exponents and Hyperscaling Proved for 3D Ising Magnets
+2026-12-17 /2612.03270v3 Any Magnetic Field Opens a 3D Ising Mass Gap and Pins Down Critical Exponents
+2026-12-16 /2612.02845v1 The Positive Orthogonal Grassmannian II: Positive Geometry and Canonical Forms of Planar Ising Models
+2026-12-16 /2612.02821v1 Random currents and logarithmic critical behaviour of the four-dimensional Ising model
+2026-12-16 /2612.02399v2 Construction of the three-dimensional Ising conformal field theory
+2026-12-15 /2612.02410v2 Strict relative bubble growth and spin decay in the three-dimensional Ising model
+2026-12-15 /2612.02333v3 Uniform lattice bounds towards the continuum for three-dimensional Wilson SU(2) gauge theory: a single seed statement at fixed physical size — conditional theorems, reductions, no-go results and numerical evidence
+2026-12-15 /2612.02172v1 From the 3D Lattice Ising Model to the Ising CFT. I. A Non-Gaussian Interacting Quantum Field Theory
+2026-12-15 /2612.02303v2 Strict infrared decay, non-Gaussianity and rotational invariance in the critical three-dimensional Ising model
+2026-12-14 /2612.02142v2 An FPTAS for the Critical Ising Model
+2026-12-14 /2612.01832v1 Fourth cumulants at every scale in the critical three-dimensional Ising mode
+2026-12-14 /2612.01941v1 SLE boundary hitting probabilities at algebraic cross-ratios: torsion packets and the FK-Ising curve
+2026-12-12 /2612.01421v1 A one-bubble inequality and non-Gaussian limits of the critical three-dimensional Ising model
+2026-12-07 /2612.00632v2 New Cluster Phenomena and Cluster Structures (I): Quiver Representations, Quantum Exchanges, and Operator Algebras, Nodal Bundles, Azumaya Algebras, and Finite Generation
+2026-11-28 /2611.01247v1 A thermodynamic promenade through design theory
+2026-11-26 /2611.01100v1 Ising spins with Hadamard couplings
+2026-11-19 /2611.00640v1 Vertex operator algebras from Flohr's second family realising doubles of near-group categories Z n + n \mathbb{Z}_n+n Z n ​ + n for even n n n
+2026-11-15 /2611.00468v2 Homological percolation in characteristic two: the Ising gauge case
+2026-11-15 /2611.00445v1 Solutions of the set-theoretic quantum Yang--Baxter equation arising from posets
+2026-11-10 /2611.00259v1 The Rising-Sea Theses: Twelve Theses on Mathematics and Machine Reasoning
+2026-11-10 /2611.00198v1 Complex and real counterexamples to an inequality arising from Drury's conjecture
+2026-10-08 /2610.00154v1 Parisi formula for Ising and Spherical Perceptrons

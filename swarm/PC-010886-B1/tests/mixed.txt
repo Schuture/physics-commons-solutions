@@ -1,0 +1,6 @@
+4 vertices 1024 identities passed
+residual identities and principal minors 256 passed on this graph
+gluing two copies checked 4
+5 vertices 4000 identities passed
+residual identities and principal minors 800 passed on this graph
+gluing two copies checked 4

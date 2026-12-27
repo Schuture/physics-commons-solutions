@@ -1,0 +1,10 @@
+frequency grid 343 symbol and spanning tests passed
+toy p 1.02 relative ratio at 3/2 ['1.04193', '1.0196', '1.01068', '1.00342'] scaled Laplacian factor 1.0000163
+  Riesz power 1.02 constant 12.7102307 quadrature relative error 6.66e-16
+  Riesz power 2.04 constant 20.2140888 quadrature relative error 7.33e-15
+toy p 1.2 relative ratio at 3/2 ['1.04197', '1.0196', '1.01068', '1.00342'] scaled Laplacian factor 1.0000024
+  Riesz power 1.2 constant 13.9140919 quadrature relative error 5.44e-15
+  Riesz power 2.4 constant 27.4991535 quadrature relative error 1.52e-14
+toy p 1.45 relative ratio at 3/2 ['1.04203', '1.0196', '1.01068', '1.00342'] scaled Laplacian factor 1.0000017
+  Riesz power 1.45 constant 15.4429452 quadrature relative error 8.22e-15
+  Riesz power 2.9 constant 131.198224 quadrature relative error 1.47e-13

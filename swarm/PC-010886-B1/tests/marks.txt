@@ -1,0 +1,7 @@
+remaining bonds 6 thinning inequalities 16 max correction / (theta times linear) 0.392009
+remaining bonds 7 thinning inequalities 16 max correction / (theta times linear) 0.392009
+remaining bonds 8 thinning inequalities 32 max correction / (theta times linear) 0.392009
+remaining bonds 9 thinning inequalities 32 max correction / (theta times linear) 0.36268272
+remaining bonds 10 thinning inequalities 32 max correction / (theta times linear) 0.36089561
+common part and signed remainders passed
+convolution, moments and uniform length shifts passed

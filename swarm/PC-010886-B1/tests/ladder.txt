@@ -1,0 +1,9 @@
+columns 2 union configurations 9 product ratio 1247637841/1075840000 PASS
+columns 3 union configurations 44 product ratio 573916425121/430336000000 PASS
+columns 4 union configurations 224 product ratio 458579650066980481/289357926400000000 PASS
+length 4 floor product ratio 1 floor lower bound 1
+length 8 floor product ratio 4 floor lower bound 1
+length 16 floor product ratio 35 floor lower bound 2
+length 32 floor product ratio 1925 floor lower bound 5
+length 64 floor product ratio 5789874 floor lower bound 24
+length 128 floor product ratio 52334129596190 floor lower bound 584

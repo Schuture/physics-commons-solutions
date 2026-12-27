@@ -1,0 +1,17 @@
+four-colour tests 5 largest R1 R2 / (T (R1+R2)) 2/3
+vertices 4 edges [(0, 1), (1, 2), (2, 3), (3, 0), (1, 3)] exp(couplings) 5/4 3/2 7/6 6/5 4/3
+  moment/current partition agreement; visits, intersections, erasures: 256 ordered quartets
+  DSS Hessian, Griffiths, erasure monotonicity, hits and mixed-graph comparison passed
+  U = (1, 1, 1, 1) G(U,U) = 1840898/247065 J/G² = 1040883236433/1694452723202
+  prediction vs. deletion and visits, bulk erasure and both bubble tests passed
+  U = (1, 2, 3, 1) G(U,U) = 421899/16471 J/G² = 126896885681/177998766201
+  prediction vs. deletion and visits, bulk erasure and both bubble tests passed
+  PASS
+vertices 6 edges [(0, 1), (2, 3), (4, 5), (0, 2), (1, 3), (2, 4), (3, 5)] exp(couplings) 5/4 5/4 5/4 5/4 5/4 5/4 5/4
+  moment/current partition agreement; visits, intersections, erasures: 1296 ordered quartets
+  DSS Hessian, Griffiths, erasure monotonicity, hits and mixed-graph comparison passed
+  U = (1, 1, 1, 1, 1, 1) G(U,U) = 4491082500/432921337 J/G² = 30292977650375467/75972996282136875
+  prediction vs. deletion and visits, bulk erasure and both bubble tests passed
+  U = (1, 2, 3, 1, 2, 3) G(U,U) = 2173305537296/48920111081 J/G² = 8015500477605301498561/18450222493911934558561
+  prediction vs. deletion and visits, bulk erasure and both bubble tests passed
+  PASS

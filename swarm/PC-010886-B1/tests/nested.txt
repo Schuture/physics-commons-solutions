@@ -1,0 +1,4 @@
+size 6 tanh(K) 1/3 weighted tests 432 maximum fraction 0.22150749
+size 40 tanh(K) 1/2 weighted tests 6 maximum fraction 0.354507505
+size 40 tanh(K) 9/10 weighted tests 6 maximum fraction 0.217012198
+size 40 tanh(K) 99/100 weighted tests 6 maximum fraction 0.126890318

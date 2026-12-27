@@ -1,0 +1,47 @@
+  id shape (34,) leaves 1 depth 0
+  ('block', 0) shape (72, 34) leaves 38 depth 11
+  ('block', 2) shape (73, 34) leaves 32 depth 11
+  ('block', 4) shape (74, 34) leaves 32 depth 11
+  ('block', 6) shape (75, 34) leaves 21 depth 9
+  ('block', 8) shape (76, 34) leaves 22 depth 8
+  ('block', 10) shape (77, 34) leaves 16 depth 9
+  ('block', 12) shape (78, 34) leaves 17 depth 11
+  ('block', 14) shape (79, 34) leaves 16 depth 9
+  ('block', 16) shape (80, 34) leaves 19 depth 13
+  ('block', 18) shape (81, 34) leaves 13 depth 8
+  ('block', 20) shape (82, 34) leaves 15 depth 9
+  ('block', 22) shape (83, 34) leaves 20 depth 14
+  ('block', 24) shape (84, 34) leaves 18 depth 12
+  ('block', 26) shape (85, 34) leaves 12 depth 9
+  ('block', 28) shape (86, 34) leaves 14 depth 11
+  ('block', 30) shape (87, 34) leaves 12 depth 10
+  ('block', 32) shape (88, 34) leaves 6 depth 5
+  ('block', 34) shape (89, 34) leaves 3 depth 2
+  ('block', 36) shape (90, 34) leaves 1 depth 0
+  ('block', 38) shape (91, 34) leaves 1 depth 0
+  ('single', 0) shape (34, 34) leaves 1 depth 0
+  ('single', 2) shape (34, 34) leaves 1 depth 0
+  ('single', 4) shape (34, 34) leaves 1 depth 0
+  ('single', 6) shape (34, 34) leaves 1 depth 0
+  ('single', 8) shape (34, 34) leaves 1 depth 0
+  ('single', 10) shape (34, 34) leaves 1 depth 0
+  ('single', 12) shape (34, 34) leaves 1 depth 0
+  ('single', 14) shape (34, 34) leaves 1 depth 0
+  ('single', 16) shape (34, 34) leaves 1 depth 0
+  ('single', 18) shape (34, 34) leaves 2 depth 1
+  ('single', 20) shape (34, 34) leaves 4 depth 3
+  ('single', 22) shape (34, 34) leaves 3 depth 2
+  ('single', 24) shape (34, 34) leaves 4 depth 2
+  ('single', 26) shape (34, 34) leaves 4 depth 2
+  ('single', 28) shape (34, 34) leaves 5 depth 3
+  ('single', 30) shape (34, 34) leaves 6 depth 3
+  ('single', 32) shape (34, 34) leaves 5 depth 3
+  ('single', 34) shape (34, 34) leaves 7 depth 3
+  ('single', 36) shape (34, 34) leaves 8 depth 4
+  ('single', 38) shape (34, 34) leaves 10 depth 5
+  ('single', 40) shape (34, 34) leaves 15 depth 9
+  ('single', 42) shape (34, 34) leaves 8 depth 4
+  ('single', 44) shape (34, 34) leaves 9 depth 5
+  ('single', 46) shape (34, 34) leaves 10 depth 5
+  ('large', 48) shape (34, 34, 34) leaves 57 depth 18
+PASS 1028730 1028840 order 33 M 19 L 48 polynomials 46 leaves 495 depth 18

@@ -1,0 +1,19 @@
+Exact recursion through degree 5 all cells passed
+spin-containing log coefficients
+(0, 2) 256337/1458
+(0, 4) -9359796875/2125764
+(1, 2) -458240/729
+(1, 4) 28471520576/531441
+(2, 2) 3262976/6561
+(3, 2) 16947904/6561
+common-cell shift ((2, 8, 3), (3, 8, 4)) probability 0.85144043 log-cost 35.930619
+common-cell shift ((0, 0, 0), (1, 0, 0)) probability 0.87982178 log-cost 35.930619
+common-cell shift ((0, 0, 0), (0, 0, 0)) probability 0.90914917 log-cost 35.930619
+exponent sum 3.040 depth 8 ratio 0.9746183698
+exponent sum 3.040 depth 16 ratio 0.9515742337
+exponent sum 3.040 depth 24 ratio 0.9293590704
+exponent sum 3.040 depth 64 ratio 0.8275620886
+exponent sum 3.260 depth 8 ratio 0.9749955515
+exponent sum 3.260 depth 16 ratio 0.9531532354
+exponent sum 3.260 depth 24 ratio 0.9330732397
+exponent sum 3.260 depth 64 ratio 0.8655205976

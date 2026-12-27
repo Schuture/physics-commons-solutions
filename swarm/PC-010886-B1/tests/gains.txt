@@ -1,0 +1,3 @@
+5 vertices, third cumulant PSD tests 15 and covariance differences, distances, conditioning, perturbation PASS
+6 vertices, third cumulant PSD tests 18 and covariance differences, distances, conditioning, perturbation PASS
+Fourier comparison PASS

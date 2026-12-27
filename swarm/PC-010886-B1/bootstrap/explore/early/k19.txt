@@ -1,0 +1,13 @@
+0 2002 margin 2.0497e-07 worst -0.00016062 ('tail', 0, np.float64(24.490312), np.float64(0.0)) extra 48
+1 2050 margin 1.4993e-07 worst -8.4693e-05 ('tail', 84, np.float64(95.041779), np.float64(0.0)) extra 39
+2 2089 margin 1.3392e-07 worst -0.0015668 ('tail', 84, np.float64(97.756943), np.float64(0.0)) extra 33
+3 2122 margin 1.2755e-07 worst -4.7411e-05 ('tail', 0, np.float64(22.042213), np.float64(0.0)) extra 22
+4 2144 margin 1.2636e-07 worst -0.00028695 ('tail', 84, np.float64(96.22573), np.float64(0.0)) extra 14
+5 2158 margin 1.2617e-07 worst -6.865e-05 ('tail', 84, np.float64(96.797083), np.float64(0.0)) extra 9
+6 2167 margin 1.2616e-07 worst -1.684e-05 ('tail', 84, np.float64(96.512837), np.float64(0.0)) extra 8
+7 2175 margin 1.2616e-07 worst -4.3831e-06 ('tail', 84, np.float64(96.369663), np.float64(0.0)) extra 4
+8 2179 margin 1.2616e-07 worst -9.8498e-07 ('tail', 84, np.float64(96.297786), np.float64(0.0)) extra 5
+9 2184 margin 1.2615e-07 worst -1.0003e-06 ('tail', 84, np.float64(96.441339), np.float64(0.0)) extra 4
+10 2188 margin 1.2615e-07 worst -1.5489e-07 ('tail', 84, np.float64(96.477105), np.float64(0.0)) extra 2
+11 2190 margin 1.2616e-07 worst -1.4479e-07 ('tail', 84, np.float64(96.333742), np.float64(0.0)) extra 2
+12 2192 margin 1.2615e-07 worst 5.6433e-08 ('tail', 84, np.float64(96.494971), np.float64(0.0)) extra 0

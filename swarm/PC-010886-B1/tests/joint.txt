@@ -1,0 +1,2 @@
+trial 0 third cumulants 30 cross ratios 1024 wired correlation 0.6988009592326139 orbit error 0.3110698994639588 PASS
+trial 1 third cumulants 30 cross ratios 1024 wired correlation 0.309462915601023 orbit error 0.012891560760047258 PASS

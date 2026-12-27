@@ -1,0 +1,8 @@
+log(1/t) 8 doubled-temperature ratios xi 0.64150943 m 1.2646687 chi 0.42224323
+log(1/t) 16 doubled-temperature ratios xi 0.62699251 m 1.2678381 chi 0.39620019
+log(1/t) 32 doubled-temperature ratios xi 0.62991958 m 1.2674893 chi 0.401554
+log(1/t) 64 doubled-temperature ratios xi 0.63444856 m 1.2669342 chi 0.40991837
+log(1/t) 100 doubled-temperature ratios xi 0.63635264 m 1.2667021 chi 0.41346861
+input scaled mass 1.03 upper from n=96 1.037014
+input scaled mass 1.9 upper from n=96 1.907014
+input scaled mass 3 upper from n=96 3.007014

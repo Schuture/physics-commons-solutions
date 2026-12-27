@@ -1,0 +1,61 @@
+1. CubicInput.exposeFixed
+    (∀ P : (QFTModel.Ising3D.CriticalState → Prop), ((∀ ν : QFTModel.Ising3D.CriticalState, (∀ p : QFTModel.Ising3D.NormalizationTest, (∀ μ : QFTModel.Ising3D.FieldLaw, (∀ G : (Set UniqueCFT.LawProfile), ((UniqueCFT.FixedOn p G) → ((QFTModel.Ising3D.QuantumFieldTheory.IsSubsequentialScalingLimit (Subtype.val ν) p CubicInput.spacing μ) → ((Membership.mem G (UniqueCFT.lawProfile μ)) → (P ν)))))))) → (∀ ν : QFTModel.Ising3D.CriticalState, (P ν))))
+
+2. UniqueCFT.FixedOn.dimension
+    (∀ ν : QFTModel.Ising3D.CriticalState, (∀ p : QFTModel.Ising3D.NormalizationTest, (∀ μ : QFTModel.Ising3D.FieldLaw, (∀ a : (Nat → Real), (∀ G : (Set UniqueCFT.LawProfile), ((UniqueCFT.FixedOn p G) → ((QFTModel.Ising3D.QuantumFieldTheory.IsSubsequentialScalingLimit (Subtype.val ν) p a μ) → ((Membership.mem G (UniqueCFT.lawProfile μ)) → (Exists (fun Δ : Real => (And (QFTModel.Ising3D.QuantumFieldTheory.IsScaleCovariant μ Δ) (And (LT.lt (HDiv.hDiv (OfNat.ofNat 1) (OfNat.ofNat 2)) Δ) (LT.lt Δ (HDiv.hDiv (OfNat.ofNat 3) (OfNat.ofNat 4)))))))))))))))
+
+3. UniqueCFT.conformal_of_scale_limit
+    (∀ ν : QFTModel.Ising3D.CriticalState, (∀ p : QFTModel.Ising3D.NormalizationTest, (∀ μ : QFTModel.Ising3D.FieldLaw, (∀ Δ : Real, (∀ K : QFTModel.Ising3D.QuantumFieldTheory.CorrelationKernel, (∀ a : (Nat → Real), ((QFTModel.Ising3D.QuantumFieldTheory.IsSubsequentialScalingLimit (Subtype.val ν) p a μ) → ((QFTModel.Ising3D.QuantumFieldTheory.IsScaleCovariant μ Δ) → ((QFTModel.Ising3D.QuantumFieldTheory.RepresentsSeparatedMoments μ K) → (QFTModel.Ising3D.QuantumFieldTheory.IsConformallyCovariant Δ K))))))))))
+
+4. QFTModel.Ising3D.QuantumFieldTheory.EuclideanField.subsequential_limit_has_correlation_kernel
+    (∀ ν : QFTModel.Ising3D.CriticalState, (∀ p : QFTModel.Ising3D.NormalizationTest, (∀ a : (Nat → Real), (∀ μ : QFTModel.Ising3D.FieldLaw, ((QFTModel.Ising3D.QuantumFieldTheory.IsSubsequentialScalingLimit (Subtype.val ν) p a μ) → (Exists (fun K : QFTModel.Ising3D.QuantumFieldTheory.CorrelationKernel => (QFTModel.Ising3D.QuantumFieldTheory.RepresentsSeparatedMoments μ K))))))))
+
+5. UniqueCFT.exists_positive_two_point
+    (∀ ν : QFTModel.Ising3D.CriticalState, (∀ p : QFTModel.Ising3D.NormalizationTest, (∀ a : (Nat → Real), (∀ μ : QFTModel.Ising3D.FieldLaw, (∀ K : QFTModel.Ising3D.QuantumFieldTheory.CorrelationKernel, ((QFTModel.Ising3D.QuantumFieldTheory.IsSubsequentialScalingLimit (Subtype.val ν) p a μ) → ((QFTModel.Ising3D.QuantumFieldTheory.RepresentsSeparatedMoments μ K) → (Exists (fun x : (QFTInfra.Foundation.Point (OfNat.ofNat 2)) => (Exists (fun y : (QFTInfra.Foundation.Point (OfNat.ofNat 2)) => (And (Ne x y) (LT.lt (OfNat.ofNat 0) (K (OfNat.ofNat 2) (Matrix.vecCons x (Matrix.vecCons y Matrix.vecEmpty))))))))))))))))
+
+6. UniqueCFT.Sampling.tendsto_lattice_moment
+    (∀ ν : QFTModel.Ising3D.CriticalState, (∀ p : QFTModel.Ising3D.NormalizationTest, (∀ mesh : (Nat → Real), (∀ μ : QFTModel.Ising3D.FieldLaw, (∀ K : QFTModel.Ising3D.QuantumFieldTheory.CorrelationKernel, ((QFTModel.Ising3D.QuantumFieldTheory.IsSubsequentialScalingLimit (Subtype.val ν) p mesh μ) → ((QFTModel.Ising3D.QuantumFieldTheory.RepresentsSeparatedMoments μ K) → (∀ k : Nat, (∀ x : (QFTInfra.Foundation.Config (OfNat.ofNat 2) k), ((∀ i : (Fin (OfNat.ofNat 3)), (Function.Injective (fun a : (Fin k) => (x a i)))) → (∀ z : (Nat → ((Fin k) → QFTModel.Ising3D.Site)), ((Filter.Tendsto (fun n : Nat => (UniqueCFT.sampleTuple (mesh n) (z n))) Filter.atTop (nhds x)) → (Filter.Tendsto (fun n : Nat => (UniqueCFT.spinMomentDensity ν p (mesh n) (z n))) Filter.atTop (nhds (K k x)))))))))))))))
+
+7. CubicInput.mesh
+    (QFTModel.Ising3D.QuantumFieldTheory.IsVanishingMesh CubicInput.spacing)
+
+8. CubicInput.spacing
+    (Nat → Real)
+ := (fun n : Nat => (Inv.inv (HAdd.hAdd (Nat.cast n) (OfNat.ofNat 1))))
+
+9. UniqueCFT.sampleTuple
+    (∀ n : Nat, (Real → (((Fin n) → QFTModel.Ising3D.Site) → (QFTInfra.Foundation.Config (OfNat.ofNat 2) n))))
+ := (fun n : Nat => (fun a : Real => (fun z : ((Fin n) → QFTModel.Ising3D.Site) => (fun i : (Fin n) => (QFTModel.Ising3D.latticePoint a (z i))))))
+
+10. UniqueCFT.spinMomentDensity
+    (∀ n : Nat, (QFTModel.Ising3D.CriticalState → (QFTModel.Ising3D.NormalizationTest → (Real → (((Fin n) → QFTModel.Ising3D.Site) → Real)))))
+ := (fun n : Nat => (fun ν : QFTModel.Ising3D.CriticalState => (fun p : QFTModel.Ising3D.NormalizationTest => (fun a : Real => (fun z : ((Fin n) → QFTModel.Ising3D.Site) => (HDiv.hDiv (MeasureTheory.integral (MeasureTheory.ProbabilityMeasure.toMeasure (Subtype.val ν)) (fun σ : QFTModel.Ising3D.SpinConfiguration => (Finset.prod Finset.univ (fun i : (Fin n) => (QFTModel.Ising3D.spinValue σ (z i)))))) (HPow.hPow (QFTModel.Ising3D.normalization (Subtype.val ν) p a) n)))))))
+
+11. QFTModel.Ising3D.latticePoint
+    (Real → (QFTModel.Ising3D.Site → (QFTInfra.Foundation.Point (OfNat.ofNat 2))))
+ := (fun a : Real => (fun x : QFTModel.Ising3D.Site => (fun i : (Fin (HAdd.hAdd (OfNat.ofNat 2) (OfNat.ofNat 1))) => (HMul.hMul a (Int.cast (x i))))))
+
+12. QFTModel.Ising3D.QuantumFieldTheory.IsConformallyCovariant
+    (Real → (QFTModel.Ising3D.QuantumFieldTheory.CorrelationKernel → Prop))
+ := (fun Δ : Real => (fun K : QFTModel.Ising3D.QuantumFieldTheory.CorrelationKernel => (∀ n : Nat, (∀ x : (QFTInfra.Foundation.Config (OfNat.ofNat 2) n), ((Function.Injective x) → (And (∀ Q : (Matrix (Fin (OfNat.ofNat 3)) (Fin (OfNat.ofNat 3)) Real), (∀ v : (QFTInfra.Foundation.Point (OfNat.ofNat 2)), (∀ r : Real, ((Eq (HMul.hMul (Matrix.transpose Q) Q) (OfNat.ofNat 1)) → ((LT.lt (OfNat.ofNat 0) r) → (Eq (K n (fun i : (Fin n) => (HAdd.hAdd (HSMul.hSMul r (Matrix.mulVec Q (x i))) v))) (HMul.hMul (HPow.hPow r (HMul.hMul (Neg.neg (Nat.cast n)) Δ)) (K n x)))))))) ((∀ i : (Fin n), (Ne (x i) (OfNat.ofNat 0))) → (Eq (K n (fun i : (Fin n) => (HSMul.hSMul (Inv.inv (HPow.hPow (QFTModel.Ising3D.QuantumFieldTheory.radius (x i)) (OfNat.ofNat 2))) (x i)))) (HMul.hMul (Finset.prod Finset.univ (fun i : (Fin n) => (HPow.hPow (QFTModel.Ising3D.QuantumFieldTheory.radius (x i)) (HMul.hMul (OfNat.ofNat 2) Δ)))) (K n x))))))))))
+
+13. QFTModel.Ising3D.QuantumFieldTheory.CorrelationKernel
+    Type
+ := (∀ n : Nat, ((QFTInfra.Foundation.Config (OfNat.ofNat 2) n) → Real))
+
+14. QFTModel.Ising3D.QuantumFieldTheory.radius
+    ((QFTInfra.Foundation.Point (OfNat.ofNat 2)) → Real)
+ := (fun x : (QFTInfra.Foundation.Point (OfNat.ofNat 2)) => (Real.sqrt (Finset.sum Finset.univ (fun j : (Fin (HAdd.hAdd (OfNat.ofNat 2) (OfNat.ofNat 1))) => (HPow.hPow (x j) (OfNat.ofNat 2))))))
+
+15. QFTModel.Ising3D.QuantumFieldTheory.RepresentsSeparatedMoments
+    (QFTModel.Ising3D.FieldLaw → (QFTModel.Ising3D.QuantumFieldTheory.CorrelationKernel → Prop))
+ := (fun μ : QFTModel.Ising3D.FieldLaw => (fun K : QFTModel.Ising3D.QuantumFieldTheory.CorrelationKernel => (Exists (fun M : QFTModel.Ising3D.QuantumFieldTheory.MomentDistribution => (And (QFTModel.Ising3D.QuantumFieldTheory.RepresentsFieldMoments μ M) (∀ n : Nat, (And (ContDiffOn Real (WithTop.some Top.top) (K n) (Set.ofPred (fun x : (QFTInfra.Foundation.Config (OfNat.ofNat 2) n) => (Function.Injective x)))) (∀ f : (QFTInfra.Foundation.Test (OfNat.ofNat 2) n), ((HasCompactSupport (DFunLike.coe f)) → ((Disjoint (tsupport (DFunLike.coe f)) (QFTInfra.OsterwalderSchraderAxiom.coincidenceLocus (OfNat.ofNat 2) n)) → (let integrand := (fun x : (QFTInfra.Foundation.Config (OfNat.ofNat 2) n) => (HMul.hMul (Complex.ofReal (K n x)) (DFunLike.coe f x))) IN (And (MeasureTheory.Integrable integrand MeasureTheory.MeasureSpace.volume) (Eq (DFunLike.coe (M n) f) (MeasureTheory.integral MeasureTheory.MeasureSpace.volume (fun x : (QFTInfra.Foundation.Config (OfNat.ofNat 2) n) => (integrand x))))))))))))))))
+
+16. QFTInfra.Foundation.Config
+    (Nat → (Nat → Type))
+ := (fun d : Nat => (fun n : Nat => ((Fin n) → (QFTInfra.Foundation.Point d))))
+
+17. QFTInfra.Foundation.Point
+    (Nat → Type)
+ := (fun d : Nat => ((Fin (HAdd.hAdd d (OfNat.ofNat 1))) → Real))
+

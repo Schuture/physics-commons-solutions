@@ -1,0 +1,2 @@
+0 2376 margin 2.8659e-09 worst -1.5141e-05 ('tail', 4, np.float64(26.082673), np.float64(0.0)) extra 64
+LP failed (HiGHS Status 0: Not Set)

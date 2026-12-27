@@ -1,0 +1,5 @@
+projection and row bounds 6305 largest ratios [1.  1.  0.5]
+bilinear moment ratios 0.9999999999999991 0.06103178844118807
+exponential loss Jensen max 0.9999930261827229
+block norm bound 3.3977676755745083
+PASS

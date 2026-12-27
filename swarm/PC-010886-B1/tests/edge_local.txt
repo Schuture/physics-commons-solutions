@@ -1,0 +1,6 @@
+4 sites, log convex comparison, Hessian localization and doubling through 16 passed
+floating root reconstruction on 4 supports passed
+6 sites, log convex comparison, Hessian localization and doubling through 16 passed
+floating root reconstruction on 6 supports passed
+7 sites, log convex comparison, Hessian localization and doubling through 16 passed
+floating root reconstruction on 7 supports passed

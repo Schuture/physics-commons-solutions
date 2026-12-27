@@ -1,0 +1,6 @@
+harmonic majorant passed
+exact determinants, ratios and amplitudes passed
+two-mode extraction length and max ratio error 6 0.00282
+two-mode extraction length and max ratio error 12 2.45e-05
+two-mode extraction length and max ratio error 18 2.13e-07
+complex saddles and analytic square roots passed

@@ -1,0 +1,4 @@
+sites 4 test vectors 17 max defect-sum over J 1.0
+  local third-cumulant derivative, mixed fields and cubic bound PASS
+sites 6 test vectors 65 max defect-sum over J 1.0
+  local third-cumulant derivative, mixed fields and cubic bound PASS

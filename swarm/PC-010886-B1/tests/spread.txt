@@ -1,0 +1,21 @@
+rational residue and constant-function identities passed for k through 22
+width beta min/max of tilted product and convolution ratios 2 0.13 0.99012 1.008587
+positive Fourier representation and Poisson differences passed
+width beta min/max of tilted product and convolution ratios 2 0.22 0.990104 1.009353
+positive Fourier representation and Poisson differences passed
+width beta min/max of tilted product and convolution ratios 2 0.3 0.990485 1.009307
+positive Fourier representation and Poisson differences passed
+width beta min/max of tilted product and convolution ratios 3 0.13 0.973785 1.025154
+positive Fourier representation and Poisson differences passed
+width beta min/max of tilted product and convolution ratios 3 0.22 0.976526 1.023827
+positive Fourier representation and Poisson differences passed
+width beta min/max of tilted product and convolution ratios 3 0.3 0.974575 1.026089
+positive Fourier representation and Poisson differences passed
+k, positive integral, changed variables, pole contribution on s<=k 1 0.27522996 0.27522996 0.08631219
+k, positive integral, changed variables, pole contribution on s<=k 2 0.24827319 0.24827319 0.16668441
+k, positive integral, changed variables, pole contribution on s<=k 4 0.25326114 0.25326114 0.31057618
+k, positive integral, changed variables, pole contribution on s<=k 6 0.25645315 0.25645314 0.43443740
+vertical-contour sign and subtractions passed
+limiting pole difference 0.26504247
+largest sampled imaginary part / test scale 4.004469
+tilted moment comparisons passed

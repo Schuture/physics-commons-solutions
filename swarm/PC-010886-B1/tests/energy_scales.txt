@@ -1,0 +1,7 @@
+ring 10 subtracted discrepancy 3.809435967e-08 ratio bound 9.831863926e-02 all checks passed
+ring 12 subtracted discrepancy 1.583703834e-09 ratio bound 2.268766643e-02 all checks passed
+model Y 1.13 dilation passed, error / top 5.668136, top / sum 1.360202e-11
+model Y 1.41 dilation passed, error / top 2.265742, top / sum 0.0003339359
+model Y 1.50 dilation passed, error / top 1.972839, top / sum 0.02083333
+model Y 1.54 dilation passed, error / top 1.874472, top / sum 0.05799196
+model Y 1.62 dilation passed, error / top 1.716868, top / sum 0.1533069

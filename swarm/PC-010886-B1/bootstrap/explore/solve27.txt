@@ -1,0 +1,40 @@
+condition 1008681706.3297302 [1.07566e-05 5.22055e-06 3.79690e-06 1.94794e-06 6.27286e-07 1.97472e-07]
+submission/bootstrap/whiten5.py:99: OptimizeWarning: Unrecognized options detected: {'threads': 1}. These will be passed to HiGHS verbatim.
+  res=linprog(np.r_[np.zeros(use),-1],A_ub=np.c_[-A,np.ones(len(A))],
+0 4216 margin 7.0058e-05 worst -0.028679 large extra 113
+1 676 margin 5.2841e-05 worst -7.5372 ('block', 18, np.float64(26.553869), np.float64(1.0)) extra 191
+2 480 margin 3.6255e-05 worst -7.2479 large extra 342
+3 618 margin 1.9509e-05 worst -7.384 large extra 203
+4 473 margin 5.9694e-06 worst -5.2844 large extra 282
+5 554 margin 2.0527e-06 worst -8.1637 ('tail', 40, np.float64(53.378528), np.float64(0.0)) extra 220
+6 568 margin 6.5856e-07 worst -5.3373 ('block', 14, np.float64(32.744656), np.float64(0.0)) extra 276
+7 621 margin 3.3907e-07 worst -2.5364 ('tail', 40, np.float64(67.022966), np.float64(0.0)) extra 240
+8 540 margin 2.4728e-07 worst -2.7253 ('tail', 26, np.float64(37.635423), np.float64(1.0)) extra 258
+9 559 margin 1.5124e-07 worst -1.2074 ('tail', 36, np.float64(60.907689), np.float64(0.0)) extra 218
+10 537 margin 8.2618e-08 worst -1.8977 ('tail', 24, np.float64(37.957023), np.float64(1.0)) extra 231
+11 562 margin 6.0143e-08 worst -0.96482 large extra 207
+12 559 margin 4.9739e-08 worst -0.85091 ('tail', 24, np.float64(35.0), np.float64(1.0)) extra 206
+13 583 margin 4.5255e-08 worst -2.5327 ('tail', 0, np.float64(35.0), np.float64(0.0)) extra 195
+14 610 margin 3.852e-08 worst -0.30095 ('block', 2, np.float64(31.364743), np.float64(0.0)) extra 168
+15 594 margin 3.3717e-08 worst -0.079281 large extra 123
+16 585 margin 3.1539e-08 worst -0.096172 ('block', 4, np.float64(32.15233), np.float64(0.0)) extra 99
+17 592 margin 3.1052e-08 worst -0.019498 large extra 86
+18 611 margin 3.093e-08 worst -0.25027 ('block', 4, np.float64(31.556612), np.float64(0.0)) extra 87
+19 648 margin 3.0861e-08 worst -0.023752 ('block', 4, np.float64(32.7602), np.float64(0.0)) extra 64
+20 661 margin 3.0806e-08 worst -0.0048745 large extra 99
+21 707 margin 3.0771e-08 worst -0.0037883 large extra 64
+22 692 margin 3.0761e-08 worst -0.00081447 large extra 50
+23 704 margin 3.0757e-08 worst -0.00021452 large extra 37
+24 733 margin 3.0754e-08 worst -0.00019509 large extra 40
+25 748 margin 3.0754e-08 worst -5.8044e-05 large extra 24
+26 772 margin 3.0754e-08 worst -2.6595e-05 large extra 20
+27 776 margin 3.0754e-08 worst -9.708e-06 large extra 21
+28 797 margin 3.0754e-08 worst -2.3972e-06 large extra 19
+29 816 margin 3.0754e-08 worst -6.9271e-07 large extra 6
+30 822 margin 3.0754e-08 worst -2.6203e-07 large extra 6
+31 828 margin 3.0754e-08 worst -2.3818e-07 large extra 9
+32 837 margin 3.0754e-08 worst -4.2548e-08 large extra 6
+33 843 margin 3.0754e-08 worst -1.6016e-08 large extra 3
+34 846 margin 3.0754e-08 worst 1.1543e-08 large extra 3
+35 849 margin 3.0754e-08 worst 4.0858e-09 ('tail', 32, np.float64(35.105133), np.float64(0.0)) extra 2
+36 851 margin 3.0754e-08 worst 1.2621e-08 ('block', 12, np.float64(22.085962), np.float64(0.0)) extra 0

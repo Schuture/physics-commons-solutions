@@ -1,0 +1,6 @@
+lattice quartet cases {'inactive': 17550}
+including random and near-collision cases {'inactive': 20054, 'active': 1911, 'outside': 493, 'two pairs': 1092}
+sampled lower values {'inactive': '0.00542883', 'active': '0.00037566', 'two pairs': '0.000231658'}
+worst finite-difference relative error 0.00128949
+chord average 1.0000000000000 quadratic-weight energy 1.5000000000000
+averaged Yukawa fourth derivatives passed

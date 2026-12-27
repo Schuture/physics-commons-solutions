@@ -1,0 +1,756 @@
+1. CubicInput.Collar.transmission
+    (∀ ν : SL.CriticalState, (Exists (fun e : Nat => (Exists (fun f : Nat => (Exists (fun k₀ : Nat => (Exists (fun C : Real => (C.Transmission ν e f k₀ C))))))))))
+
+2. CubicInput.Collar.local_cross
+    (SL.CriticalState → (Exists (fun K : Nat => (Exists (fun C : Real => (And (LE.le (OfNat.ofNat 1) K) (And (LE.le (OfNat.ofNat 1) C) (C.LocalCross K C))))))))
+
+3. CubicInput.Collar.Current.local_spin
+    (∀ ν : SL.CriticalState, (Exists (fun K : Nat => (Exists (fun C : Real => (And (LE.le (OfNat.ofNat 1) K) (And (LE.le (OfNat.ofNat 1) C) (C.Current.LocalSpin ν K C))))))))
+
+4. CubicInput.Collar.limits
+    (∀ ν : SL.CriticalState, (B.DiagonalLimits (CubicInput.criticalMoments ν)))
+
+5. CubicInput.Collar.true_annulus
+    (∀ ν : SL.CriticalState, (∀ e : Nat, (∀ f : Nat, (∀ k₀ : Nat, (∀ C : Real, ((C.Transmission ν e f k₀ C) → (B.Annulus (CubicInput.criticalMoments ν) (B.dyadicVol (C.profile ν)))))))))
+
+6. CubicInput.Collar.static_input
+    (∀ ν : SL.CriticalState, (B.Static (CubicInput.criticalMoments ν) (C.m ν) (C.profile ν)))
+
+7. Cubic.Spatial.Static.actual
+    (∀ S : B.Moments, (∀ m : W.Profile, (∀ d : W.Profile, ((B.Static S m d) → ((B.DiagonalLimits S) → (((∀ j : Nat, ((LE.le (OfNat.ofNat 1) j) → (LT.lt (OfNat.ofNat 0) (d j)))) → (B.Annulus S (B.dyadicVol d))) → (And (B.Growth (B.dyadicVol d)) (And (B.Annulus S (B.dyadicVol d)) (Exists (fun p : Real => (Exists (fun a : Real => (Exists (fun k : Real => (Exists (fun C : Real => (W.Inputs Cubic.onset m d p a k C)))))))))))))))))
+
+8. Cubic.Window.perturbation
+    (∀ c : Real, (∀ p : Real, (∀ ell : Real, (∀ k₀ : Real, (∀ C : Real, (∀ k : Real, (∀ m : W.Profile, (∀ d : W.Profile, ((W.Inputs c m d p ell k₀ C) → ((LT.lt (OfNat.ofNat 1) k) → ((LT.lt k k₀) → ((LT.lt k ell) → (Exists (fun η : Real => (Exists (fun B : Real => (And (LT.lt (OfNat.ofNat 0) η) (And (LE.le (OfNat.ofNat 1) B) (W.Conclusion c m d k η B)))))))))))))))))))
+
+9. CubicInput.Corridor.lower
+    (∀ ν : SL.CriticalState, (∀ p : Real, (∀ ell : Real, (∀ k₀ : Real, (∀ C : Real, (∀ B : Real, (∀ e : Nat, (∀ f : Nat, (∀ kmin : Nat, ((W.Inputs Cubic.onset (C.m ν) (C.profile ν) p ell k₀ C) → ((C.Transmission ν e f kmin B) → (B.Lower (CubicInput.criticalMoments ν) (B.dyadicVol (C.profile ν))))))))))))))
+
+10. Cubic.Plus.plus_limit
+    (∀ K : Real, ((LE.le (OfNat.ofNat 0) K) → (Filter.Tendsto (fun r : Nat => (P.boxExpectation r K P.Boundary.plus (fun τ : (P.BoxConfig r) => (P.localSpin P.Boundary.plus τ (OfNat.ofNat 0))))) Filter.atTop (nhds (Cubic.spontaneous K)))))
+
+11. Cubic.Plus.criticalBeta_eq_onset
+    (Eq P.criticalBeta Cubic.onset)
+
+12. ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState.tendsto_boxTupleMoment
+    (∀ β : Real, (∀ ν : (MeasureTheory.ProbabilityMeasure SL.SpinConfiguration), ((SL.IsFreeBoundaryState β ν) → (∀ n : Nat, (∀ z : ((Fin n) → SL.Site), (Filter.Tendsto (fun r : Nat => (SL.boxExpectation r β SL.Boundary.free (fun σ : (SL.BoxConfig r) => (Finset.prod Finset.univ (fun i : (Fin n) => (SL.localSpin SL.Boundary.free σ (z i))))))) Filter.atTop (nhds (MeasureTheory.integral (MeasureTheory.ProbabilityMeasure.toMeasure ν) (fun σ : SL.SpinConfiguration => (Finset.prod Finset.univ (fun i : (Fin n) => (SL.spinValue σ (z i)))))))))))))
+
+13. ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalState_nonempty
+    (Nonempty SL.CriticalState)
+
+14. CubicInput.axial_eq
+    (∀ ν : QFTModel.Ising3D.CriticalState, (∀ r : Nat, (Eq (CubicInput.axial (CubicInput.criticalMoments ν) r) (SL.axialCorrelation ν r))))
+
+15. CubicInput.Collar.at_onset
+    (Eq SL.criticalBeta Cubic.onset)
+
+16. CubicInput.Collar.project_pin
+    (∀ V : Type, (∀ inst : (Fintype V), (∀ K : (V → (V → Real)), (∀ S : (Finset V), (∀ F : ((V → Bool) → Real), (∀ σ : (V → Bool), (Eq (UniqueCFT.Mixing.project K S F σ) (UniqueCFT.Mixing.pinnedAverage K (OfNat.ofNat 0) S (fun x : (Subtype (fun x : V => (Membership.mem S x))) => (σ (Subtype.val x))) F))))))))
+
+17. Cubic.beta_exists
+    (Exists (fun b : Real => (Cubic.HasPower (fun t : Real => (Cubic.spontaneous (HAdd.hAdd Cubic.onset t))) b)))
+
+18. Cubic.HasPower
+    ((Real → Real) → (Real → Prop))
+ := (fun g : (Real → Real) => (fun a : Real => (And (Filter.Eventually (fun t : Real => (LT.lt (OfNat.ofNat 0) (g t))) (nhdsWithin (OfNat.ofNat 0) (Set.Ioi (OfNat.ofNat 0)))) (Filter.Tendsto (Cubic.powerIndex g) (nhdsWithin (OfNat.ofNat 0) (Set.Ioi (OfNat.ofNat 0))) (nhds a)))))
+
+19. Cubic.onset
+    Real
+ := (InfSet.sInf Cubic.orderedCouplings)
+
+20. Cubic.spontaneous
+    (Real → Real)
+ := (fun K : Real => (Cubic.rightMag K (OfNat.ofNat 0)))
+
+21. Cubic.Plus.Site
+    Type
+ := ((Fin (OfNat.ofNat 3)) → Int)
+
+22. Cubic.Plus.BoxConfig
+    (Nat → Type)
+ := (fun r : Nat => ((Subtype (fun x : P.Site => (Membership.mem (P.box r) x))) → Bool))
+
+23. Cubic.Plus.box
+    (Nat → (Finset P.Site))
+ := (fun r : Nat => (Fintype.piFinset (fun x : (Fin (OfNat.ofNat 3)) => (Finset.Icc (Neg.neg (Nat.cast r)) (Nat.cast r)))))
+
+24. Cubic.Plus.localSpin
+    (∀ r : Nat, (P.Boundary → ((P.BoxConfig r) → (P.Site → Real))))
+ := (fun r : Nat => (fun bc : P.Boundary => (fun σ : (P.BoxConfig r) => (fun x : P.Site => (dite (Membership.mem (P.box r) x) (fun hx : (Membership.mem (P.box r) x) => (ite (Eq (σ (Subtype.mk x hx)) Bool.true) (OfNat.ofNat 1) (Neg.neg (OfNat.ofNat 1)))) (fun hx : (Not (Membership.mem (P.box r) x)) => (P.localSpin.match_1 (fun bc1 : P.Boundary => Real) bc (fun x1 : Unit => (OfNat.ofNat 0)) (fun x1 : Unit => (OfNat.ofNat 1)))))))))
+
+25. Cubic.Plus.weight
+    (∀ r : Nat, (Real → (P.Boundary → ((P.BoxConfig r) → Real))))
+ := (fun r : Nat => (fun β : Real => (fun bc : P.Boundary => (fun σ : (P.BoxConfig r) => (Real.exp (HMul.hMul β (Finset.sum Finset.univ (fun x : (Subtype (fun x : P.Site => (Membership.mem (P.box r) x))) => (HMul.hMul (P.localSpin bc σ (Subtype.val x)) (Finset.sum Finset.univ (fun j : (Fin (OfNat.ofNat 3)) => (HAdd.hAdd (P.localSpin bc σ (HAdd.hAdd (Subtype.val x) (Pi.single j (OfNat.ofNat 1)))) (ite (Membership.mem (P.box r) (HSub.hSub (Subtype.val x) (Pi.single j (OfNat.ofNat 1)))) (OfNat.ofNat 0) (P.localSpin bc σ (HSub.hSub (Subtype.val x) (Pi.single j (OfNat.ofNat 1)))))))))))))))))
+
+26. Cubic.Plus.boxExpectation
+    (∀ r : Nat, (Real → (P.Boundary → (((P.BoxConfig r) → Real) → Real))))
+ := (fun r : Nat => (fun β : Real => (fun bc : P.Boundary => (fun f : ((P.BoxConfig r) → Real) => (HDiv.hDiv (Finset.sum Finset.univ (fun σ : (P.BoxConfig r) => (HMul.hMul (f σ) (P.weight β bc σ)))) (Finset.sum Finset.univ (fun σ : (P.BoxConfig r) => (P.weight β bc σ))))))))
+
+27. Cubic.Plus.criticalBeta
+    Real
+ := (InfSet.sInf (Set.ofPred (fun β : Real => (And (LE.le (OfNat.ofNat 0) β) (Exists (fun m : Real => (And (GT.gt m (OfNat.ofNat 0)) (Filter.Tendsto (fun r : Nat => (P.boxExpectation r β P.Boundary.plus (fun τ : (P.BoxConfig r) => (P.localSpin P.Boundary.plus τ (OfNat.ofNat 0))))) Filter.atTop (nhds m)))))))))
+
+28. Cubic.Plus.s
+    (Bool → Real)
+ := (fun b : Bool => (ite (Eq b Bool.true) (OfNat.ofNat 1) (Neg.neg (OfNat.ofNat 1))))
+
+29. Cubic.Plus.unitVec
+    ((Fin (OfNat.ofNat 3)) → P.Site)
+ := (fun i : (Fin (OfNat.ofNat 3)) => (Pi.single i (OfNat.ofNat 1)))
+
+30. ConstructiveQFT.Model.Ising3D.ScalingLimit.Site
+    Type
+ := ((Fin (OfNat.ofNat 3)) → Int)
+
+31. ConstructiveQFT.Model.Ising3D.ScalingLimit.SpinConfiguration
+    Type
+ := (SL.Site → Bool)
+
+32. ConstructiveQFT.Model.Ising3D.ScalingLimit.box
+    (Nat → (Finset SL.Site))
+ := (fun r : Nat => (Fintype.piFinset (fun x : (Fin (OfNat.ofNat 3)) => (Finset.Icc (Neg.neg (Nat.cast r)) (Nat.cast r)))))
+
+33. ConstructiveQFT.Model.Ising3D.ScalingLimit.spinValue
+    (SL.SpinConfiguration → (SL.Site → Real))
+ := (fun σ : SL.SpinConfiguration => (fun x : SL.Site => (ite (Eq (σ x) Bool.true) (OfNat.ofNat 1) (Neg.neg (OfNat.ofNat 1)))))
+
+34. ConstructiveQFT.Model.Ising3D.ScalingLimit.localSpin
+    (∀ r : Nat, (SL.Boundary → ((SL.BoxConfig r) → (SL.Site → Real))))
+ := (fun r : Nat => (fun bc : SL.Boundary => (fun σ : (SL.BoxConfig r) => (fun x : SL.Site => (dite (Membership.mem (SL.box r) x) (fun hx : (Membership.mem (SL.box r) x) => (ite (Eq (σ (Subtype.mk x hx)) Bool.true) (OfNat.ofNat 1) (Neg.neg (OfNat.ofNat 1)))) (fun hx : (Not (Membership.mem (SL.box r) x)) => (SL.localSpin.match_1 (fun bc1 : SL.Boundary => Real) bc (fun x1 : Unit => (OfNat.ofNat 0)) (fun x1 : Unit => (OfNat.ofNat 1)))))))))
+
+35. ConstructiveQFT.Model.Ising3D.ScalingLimit.weight
+    (∀ r : Nat, (Real → (SL.Boundary → ((SL.BoxConfig r) → Real))))
+ := (fun r : Nat => (fun β : Real => (fun bc : SL.Boundary => (fun σ : (SL.BoxConfig r) => (Real.exp (HMul.hMul β (Finset.sum Finset.univ (fun x : (Subtype (fun x : SL.Site => (Membership.mem (SL.box r) x))) => (HMul.hMul (SL.localSpin bc σ (Subtype.val x)) (Finset.sum Finset.univ (fun j : (Fin (OfNat.ofNat 3)) => (HAdd.hAdd (SL.localSpin bc σ (HAdd.hAdd (Subtype.val x) (Pi.single j (OfNat.ofNat 1)))) (ite (Membership.mem (SL.box r) (HSub.hSub (Subtype.val x) (Pi.single j (OfNat.ofNat 1)))) (OfNat.ofNat 0) (SL.localSpin bc σ (HSub.hSub (Subtype.val x) (Pi.single j (OfNat.ofNat 1)))))))))))))))))
+
+36. ConstructiveQFT.Model.Ising3D.ScalingLimit.boxExpectation
+    (∀ r : Nat, (Real → (SL.Boundary → (((SL.BoxConfig r) → Real) → Real))))
+ := (fun r : Nat => (fun β : Real => (fun bc : SL.Boundary => (fun f : ((SL.BoxConfig r) → Real) => (HDiv.hDiv (Finset.sum Finset.univ (fun σ : (SL.BoxConfig r) => (HMul.hMul (f σ) (SL.weight β bc σ)))) (Finset.sum Finset.univ (fun σ : (SL.BoxConfig r) => (SL.weight β bc σ))))))))
+
+37. ConstructiveQFT.Model.Ising3D.ScalingLimit.boxCylinderProbability
+    (Real → (Nat → (∀ sites : (Finset SL.Site), (((Subtype (fun x : SL.Site => (Membership.mem sites x))) → Bool) → Real))))
+ := (fun β : Real => (fun r : Nat => (fun sites : (Finset SL.Site) => (fun pattern : ((Subtype (fun x : SL.Site => (Membership.mem sites x))) → Bool) => (SL.boxExpectation r β SL.Boundary.free (fun σ : (SL.BoxConfig r) => (ite (∀ i : (Subtype (fun x : SL.Site => (Membership.mem sites x))), (Exists (fun h : (Membership.mem (SL.box r) (Subtype.val i)) => (Eq (σ (Subtype.mk (Subtype.val i) h)) (pattern i))))) (OfNat.ofNat 1) (OfNat.ofNat 0))))))))
+
+38. ConstructiveQFT.Model.Ising3D.ScalingLimit.IsFreeBoundaryState
+    (Real → ((MeasureTheory.ProbabilityMeasure SL.SpinConfiguration) → Prop))
+ := (fun β : Real => (fun ν : (MeasureTheory.ProbabilityMeasure SL.SpinConfiguration) => (∀ sites : (Finset SL.Site), (∀ pattern : ((Subtype (fun x : SL.Site => (Membership.mem sites x))) → Bool), (Filter.Tendsto (fun r : Nat => (SL.boxCylinderProbability β r sites pattern)) Filter.atTop (nhds (ENNReal.toReal (DFunLike.coe (MeasureTheory.ProbabilityMeasure.toMeasure ν) (Set.ofPred (fun σ : SL.SpinConfiguration => (∀ i : (Subtype (fun x : SL.Site => (Membership.mem sites x))), (Eq (σ (Subtype.val i)) (pattern i)))))))))))))
+
+39. ConstructiveQFT.Model.Ising3D.ScalingLimit.criticalBeta
+    Real
+ := (InfSet.sInf (Set.ofPred (fun β : Real => (And (LE.le (OfNat.ofNat 0) β) (Exists (fun m : Real => (And (GT.gt m (OfNat.ofNat 0)) (Filter.Tendsto (fun r : Nat => (SL.boxExpectation r β SL.Boundary.plus (fun σ : (SL.BoxConfig r) => (SL.localSpin SL.Boundary.plus σ (OfNat.ofNat 0))))) Filter.atTop (nhds m)))))))))
+
+40. ConstructiveQFT.Model.Ising3D.ScalingLimit.CriticalState
+    Type
+ := (Subtype (fun ν : (MeasureTheory.ProbabilityMeasure SL.SpinConfiguration) => (SL.IsFreeBoundaryState SL.criticalBeta ν)))
+
+41. ConstructiveQFT.Model.Ising3D.ScalingLimit.spinCorrelation
+    (SL.CriticalState → (SL.Site → Real))
+ := (fun ν : SL.CriticalState => (fun h : SL.Site => (MeasureTheory.integral (MeasureTheory.ProbabilityMeasure.toMeasure (Subtype.val ν)) (fun σ : SL.SpinConfiguration => (HMul.hMul (SL.spinValue σ (OfNat.ofNat 0)) (SL.spinValue σ h))))))
+
+42. ConstructiveQFT.Model.Ising3D.ScalingLimit.axialCorrelation
+    (SL.CriticalState → (Nat → Real))
+ := (fun ν : SL.CriticalState => (fun k : Nat => (SL.spinCorrelation ν (Pi.single (OfNat.ofNat 0) (Nat.cast k)))))
+
+43. ConstructiveQFT.Model.Ising3D.ScalingLimit.latticeRadius
+    (SL.Site → Nat)
+ := (fun x : SL.Site => (Finset.sup Finset.univ (fun i : (Fin (OfNat.ofNat 3)) => (Int.natAbs (x i)))))
+
+44. ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.sgn
+    (Bool → Real)
+ := (fun b : Bool => (ite (Eq b Bool.true) (OfNat.ofNat 1) (Neg.neg (OfNat.ofNat 1))))
+
+45. ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.hamiltonian
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((V → Real) → ((V → Bool) → Real)))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun h : (V → Real) => (fun σ : (V → Bool) => (HAdd.hAdd (Finset.sum Finset.univ (fun u : V => (Finset.sum Finset.univ (fun v : V => (HMul.hMul (HMul.hMul (J u v) (SL.DSS.sgn (σ u))) (SL.DSS.sgn (σ v))))))) (Finset.sum Finset.univ (fun u : V => (HMul.hMul (h u) (SL.DSS.sgn (σ u)))))))))))
+
+46. ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.average
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((V → Real) → (((V → Bool) → Real) → Real)))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun h : (V → Real) => (fun f : ((V → Bool) → Real) => (HDiv.hDiv (Finset.sum Finset.univ (fun σ : (V → Bool) => (HMul.hMul (SL.DSS.mass J h σ) (f σ)))) (SL.DSS.part J h)))))))
+
+47. ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.correlation
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((V → Real) → (V → (V → Real))))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun h : (V → Real) => (fun u : V => (fun v : V => (SL.DSS.average J h (fun σ : (V → Bool) => (HMul.hMul (SL.DSS.sgn (σ u)) (SL.DSS.sgn (σ v)))))))))))
+
+48. CubicInput.criticalMoments
+    (QFTModel.Ising3D.CriticalState → CubicInput.Moments)
+ := (fun ν : QFTModel.Ising3D.CriticalState => (fun x : Nat => (fun x1 : ((Fin x) → QFTModel.Ising3D.Site) => (MeasureTheory.integral (MeasureTheory.ProbabilityMeasure.toMeasure (Subtype.val ν)) (fun σ : QFTModel.Ising3D.SpinConfiguration => (Finset.prod Finset.univ (fun i : (Fin x) => (QFTModel.Ising3D.spinValue σ (x1 i)))))))))
+
+49. Cubic.Spatial.Moments
+    Type
+ := (∀ n : Nat, (((Fin n) → P.Site) → Real))
+
+50. Cubic.Spatial.axial
+    (B.Moments → (Nat → Real))
+ := (fun S : B.Moments => (fun r : Nat => (S (OfNat.ofNat 2) (Matrix.vecCons (OfNat.ofNat 0) (Matrix.vecCons (Pi.single (OfNat.ofNat 0) (Nat.cast r)) Matrix.vecEmpty)))))
+
+51. Cubic.Spatial.diagonal
+    (∀ n : Nat, (((Fin n) → Nat) → (Nat → ((Fin n) → P.Site))))
+ := (fun n : Nat => (fun c : ((Fin n) → Nat) => (fun r : Nat => (fun i : (Fin n) => (fun x : (Fin (OfNat.ofNat 3)) => (Nat.cast (HMul.hMul r (c i))))))))
+
+52. Cubic.Spatial.DiagonalLimits
+    (B.Moments → Prop)
+ := (fun S : B.Moments => (And (Exists (fun p : Real => (And (LT.lt (OfNat.ofNat 0) p) (Filter.Tendsto (fun r : Nat => (HDiv.hDiv (B.axial S (HMul.hMul (OfNat.ofNat 2) r)) (B.axial S r))) Filter.atTop (nhds p))))) (∀ m : Nat, (∀ c : ((Fin (HMul.hMul (OfNat.ofNat 2) m)) → Nat), ((Function.Injective c) → (Exists (fun d : Real => (Filter.Tendsto (fun r : Nat => (HDiv.hDiv (S (HMul.hMul (OfNat.ofNat 2) m) (B.diagonal c r)) (HPow.hPow (B.axial S r) m))) Filter.atTop (nhds d)))))))))
+
+53. Cubic.Spatial.g
+    (B.Moments → (Nat → Real))
+ := (fun S : B.Moments => (fun k : Nat => (B.axial S (HPow.hPow (OfNat.ofNat 2) k))))
+
+54. Cubic.Spatial.nested
+    (B.Moments → (Nat → (Nat → Real)))
+ := (fun S : B.Moments => (fun k : Nat => (fun j : Nat => (HDiv.hDiv (HSub.hSub (S (OfNat.ofNat 4) (B.diagonal (B.both (HPow.hPow (OfNat.ofNat 2) j)) (HPow.hPow (OfNat.ofNat 2) k))) (HMul.hMul (S (OfNat.ofNat 2) (B.diagonal (B.outer (HPow.hPow (OfNat.ofNat 2) j)) (HPow.hPow (OfNat.ofNat 2) k))) (S (OfNat.ofNat 2) (B.diagonal (B.inner (HPow.hPow (OfNat.ofNat 2) j)) (HPow.hPow (OfNat.ofNat 2) k))))) (HMul.hMul (B.g S k) (B.g S (HAdd.hAdd k j)))))))
+
+55. Cubic.Spatial.inner
+    (Nat → ((Fin (OfNat.ofNat 2)) → Nat))
+ := (fun b : Nat => (Matrix.vecCons (HSub.hSub b (OfNat.ofNat 1)) (Matrix.vecCons (HAdd.hAdd b (OfNat.ofNat 1)) Matrix.vecEmpty)))
+
+56. Cubic.Spatial.outer
+    (Nat → ((Fin (OfNat.ofNat 2)) → Nat))
+ := (fun b : Nat => (Matrix.vecCons (OfNat.ofNat 0) (Matrix.vecCons (HMul.hMul (OfNat.ofNat 2) b) Matrix.vecEmpty)))
+
+57. Cubic.Spatial.both
+    (Nat → ((Fin (OfNat.ofNat 4)) → Nat))
+ := (fun b : Nat => (Matrix.vecCons (OfNat.ofNat 0) (Matrix.vecCons (HMul.hMul (OfNat.ofNat 2) b) (Matrix.vecCons (HSub.hSub b (OfNat.ofNat 1)) (Matrix.vecCons (HAdd.hAdd b (OfNat.ofNat 1)) Matrix.vecEmpty)))))
+
+58. Cubic.Spatial.Annulus
+    (B.Moments → ((Nat → Real) → Prop))
+ := (fun S : B.Moments => (fun v : (Nat → Real) => (Exists (fun C : Real => (And (GE.ge C (OfNat.ofNat 1)) (Filter.Eventually (fun j : Nat => (Filter.Eventually (fun k : Nat => (And (LE.le (v (HAdd.hAdd k j)) (HMul.hMul (HMul.hMul C (HMul.hMul (HPow.hPow (OfNat.ofNat 8) j) (B.nested S k j))) (v k))) (LE.le (HMul.hMul (HMul.hMul (HPow.hPow (OfNat.ofNat 8) j) (B.nested S k j)) (v k)) (HMul.hMul C (v (HAdd.hAdd k j)))))) Filter.atTop)) Filter.atTop))))))
+
+59. Cubic.Spatial.dyadicVol
+    (W.Profile → (Nat → Real))
+ := (fun d : W.Profile => (fun k : Nat => (W.volume d (HPow.hPow (OfNat.ofNat 2) k))))
+
+60. Cubic.Spatial.Lower
+    (B.Moments → ((Nat → Real) → Prop))
+ := (fun S : B.Moments => (fun v : (Nat → Real) => (Exists (fun η₀ : Real => (And (GT.gt η₀ (OfNat.ofNat 0)) (∀ η : Real, ((LT.lt (OfNat.ofNat 0) η) → ((LE.le η η₀) → (Exists (fun B : Real => (And (GE.ge B (OfNat.ofNat 1)) (Filter.Eventually (fun k : Nat => (LE.le (B.g S k) (HMul.hMul B (HPow.hPow (Cubic.spontaneous (HAdd.hAdd Cubic.onset (HDiv.hDiv η (v k)))) (OfNat.ofNat 2))))) Filter.atTop))))))))))))
+
+61. Cubic.Spatial.Upper
+    (B.Moments → ((Nat → Real) → Prop))
+ := (fun S : B.Moments => (fun v : (Nat → Real) => (Exists (fun η : Real => (And (GT.gt η (OfNat.ofNat 0)) (Exists (fun B : Real => (And (GE.ge B (OfNat.ofNat 1)) (Filter.Eventually (fun k : Nat => (LE.le (HPow.hPow (Cubic.spontaneous (HAdd.hAdd Cubic.onset (HDiv.hDiv η (v k)))) (OfNat.ofNat 2)) (HMul.hMul B (B.g S k)))) Filter.atTop)))))))))
+
+62. Cubic.Spatial.Static.mk
+    (∀ S : B.Moments, (∀ m : W.Profile, (∀ d : W.Profile, ((∀ k : Nat, (Eq (HPow.hPow (m (HPow.hPow (OfNat.ofNat 2) k)) (OfNat.ofNat 2)) (B.g S k))) → ((∀ k : Nat, (LT.lt (OfNat.ofNat 0) (B.g S k))) → ((Exists (fun p : Real => (And (GT.gt p (OfNat.ofNat 1)) (Exists (fun H : Real => (∀ j : Nat, ((LE.le (OfNat.ofNat 1) j) → (LE.le (HMul.hMul (HPow.hPow (Nat.cast j) p) (HPow.hPow (m j) (OfNat.ofNat 2))) H)))))))) → ((B.Decreases d) → ((B.Interior d) → ((B.Testing m) → (B.Static S m d))))))))))
+
+63. Cubic.Spatial.Decreases.mk
+    (∀ d : W.Profile, ((∀ r : Nat, ((LE.le (OfNat.ofNat 1) r) → (LE.le (OfNat.ofNat 0) (d r)))) → ((∀ s : Nat, (∀ r : Nat, ((LE.le (OfNat.ofNat 1) s) → ((LE.le s r) → (LE.le (d r) (d s)))))) → (B.Decreases d))))
+
+64. Cubic.Spatial.Growth.mk
+    (∀ v : (Nat → Real), ((∀ n : Nat, (LT.lt (OfNat.ofNat 0) (v n))) → ((Exists (fun a : Real => (And (GT.gt a (OfNat.ofNat 1)) (Exists (fun C : Real => (And (GE.ge C (OfNat.ofNat 1)) (∀ k : Nat, (∀ j : Nat, (LE.le (HMul.hMul (HPow.hPow a j) (v k)) (HMul.hMul C (v (HAdd.hAdd k j)))))))))))) → ((Exists (fun U : Real => (And (GE.ge U (OfNat.ofNat 1)) (∀ k : Nat, (LE.le (v (HAdd.hAdd k (OfNat.ofNat 1))) (HMul.hMul U (v k))))))) → (B.Growth v)))))
+
+65. Cubic.Window.Point
+    Type
+ := P.Site
+
+66. Cubic.Window.Axis
+    Type
+ := (Fin (OfNat.ofNat 3))
+
+67. Cubic.Window.Profile
+    Type
+ := (Nat → Real)
+
+68. Cubic.Window.Edge
+    Type
+ := (Prod W.Point W.Axis)
+
+69. Cubic.Window.ArrayJ
+    Type
+ := (W.Edge → Real)
+
+70. Cubic.Window.head
+    (W.Edge → W.Point)
+ := (fun e : W.Edge => (HAdd.hAdd (Prod.fst e) (P.unitVec (Prod.snd e))))
+
+71. Cubic.Window.spin
+    (W.Point → (W.Spin → Real))
+ := (fun x : W.Point => (fun σ : W.Spin => (P.s (σ x))))
+
+72. Cubic.Window.bond
+    (W.Edge → (W.Spin → Real))
+ := (fun e : W.Edge => (fun σ : W.Spin => (HMul.hMul (W.spin (Prod.fst e) σ) (W.spin (W.head e) σ))))
+
+73. Cubic.Window.rad
+    (W.Point → (W.Point → Nat))
+ := (fun z : W.Point => (fun x : W.Point => (Finset.sup Finset.univ (fun i : (Fin (OfNat.ofNat 3)) => (Int.natAbs (HSub.hSub (x i) (z i)))))))
+
+74. Cubic.Window.cube
+    (W.Point → (Nat → (Finset W.Point)))
+ := (fun z : W.Point => (fun n : Nat => (Finset.image (fun x : W.Point => (HAdd.hAdd z x)) (P.box n))))
+
+75. Cubic.Window.inn
+    (W.Point → (Nat → (Finset W.Point)))
+ := (fun z : W.Point => (fun n : Nat => (Finset.filter (fun x : W.Point => (LT.lt (W.rad z x) n)) (W.cube z n))))
+
+76. Cubic.Window.edges
+    (W.Point → (Nat → (Finset W.Edge)))
+ := (fun z : W.Point => (fun n : Nat => (Finset.filter (fun e : W.Edge => (Membership.mem (W.cube z n) (W.head e))) (SProd.sprod (W.cube z n) Finset.univ))))
+
+77. Cubic.Window.fill
+    (∀ s : (Finset W.Point), (W.Spin → ((W.Signs s) → W.Spin)))
+ := (fun s : (Finset W.Point) => (fun σ : W.Spin => (fun a : (W.Signs s) => (fun x : W.Point => (dite (Membership.mem s x) (fun hx : (Membership.mem s x) => (a (Subtype.mk x hx))) (fun hx : (Not (Membership.mem s x)) => (σ x)))))))
+
+78. Cubic.Window.energy
+    ((Finset W.Edge) → (W.ArrayJ → (W.Spin → Real)))
+ := (fun E : (Finset W.Edge) => (fun J : W.ArrayJ => (fun σ : W.Spin => (Finset.sum E (fun e : W.Edge => (HMul.hMul (J e) (W.bond e σ)))))))
+
+79. Cubic.Window.raw
+    ((Finset W.Point) → ((Finset W.Edge) → (W.ArrayJ → (W.Spin → (W.Obs → Real)))))
+ := (fun D : (Finset W.Point) => (fun E : (Finset W.Edge) => (fun J : W.ArrayJ => (fun σ : W.Spin => (fun f : W.Obs => (Finset.sum Finset.univ (fun a : (W.Signs D) => (HMul.hMul (f (W.fill D σ a)) (Real.exp (W.energy E J (W.fill D σ a)))))))))))
+
+80. Cubic.Window.law
+    ((Finset W.Point) → ((Finset W.Edge) → (W.ArrayJ → (W.Spin → (W.Obs → Real)))))
+ := (fun D : (Finset W.Point) => (fun E : (Finset W.Edge) => (fun J : W.ArrayJ => (fun σ : W.Spin => (fun f : W.Obs => (HDiv.hDiv (W.raw D E J σ f) (W.raw D E J σ (OfNat.ofNat 1))))))))
+
+81. Cubic.Window.mean
+    (W.ArrayJ → (W.Point → (Nat → (W.Spin → (W.Obs → Real)))))
+ := (fun J : W.ArrayJ => (fun z : W.Point => (fun j : Nat => (fun σ : W.Spin => (W.law (W.inn z j) (W.edges z j) J σ)))))
+
+82. Cubic.Window.cov
+    ((W.Obs → Real) → (W.Obs → (W.Obs → Real)))
+ := (fun μ : (W.Obs → Real) => (fun f : W.Obs => (fun g : W.Obs => (HSub.hSub (μ (HMul.hMul f g)) (HMul.hMul (μ f) (μ g))))))
+
+83. Cubic.Window.Near
+    (W.ArrayJ → (Real → (Real → Prop)))
+ := (fun J : W.ArrayJ => (fun c : Real => (fun t : Real => (∀ e : W.Edge, (LE.le (abs (HSub.hSub (J e) c)) t)))))
+
+84. Cubic.Window.q
+    (Nat → (Nat → (Real → Real)))
+ := (fun a : Nat => (fun j : Nat => (fun k : Real => (HPow.hPow (HDiv.hDiv (Nat.cast a) (Nat.cast j)) k))))
+
+85. Cubic.Window.volume
+    (W.Profile → (Nat → Real))
+ := (fun d : W.Profile => (fun r : Nat => (HMul.hMul (HPow.hPow (Nat.cast r) (OfNat.ofNat 3)) (d r))))
+
+86. Cubic.Window.SpinBound
+    (W.ArrayJ → (Nat → (Real → Prop)))
+ := (fun J : W.ArrayJ => (fun j : Nat => (fun b : Real => (∀ z : W.Point, (∀ σ : W.Spin, (LE.le (abs (W.mean J z j σ (W.spin z))) b))))))
+
+87. Cubic.Window.BondBound
+    (W.ArrayJ → (Nat → (Real → Prop)))
+ := (fun J : W.ArrayJ => (fun j : Nat => (fun b : Real => (∀ z : W.Point, (∀ σ : W.Spin, (∀ τ : W.Spin, (∀ i : W.Axis, (LE.le (abs (HSub.hSub (W.mean J z j σ (W.bond (Prod.mk z i))) (W.mean J z j τ (W.bond (Prod.mk z i))))) b))))))))
+
+88. Cubic.Window.Inputs.mk
+    (∀ c : Real, (∀ m : W.Profile, (∀ d : W.Profile, (∀ p : Real, (∀ ell : Real, (∀ k₀ : Real, (∀ C : Real, ((LT.lt (OfNat.ofNat 0) c) → ((LT.lt p (OfNat.ofNat 1)) → ((LT.lt (OfNat.ofNat 1) ell) → ((LT.lt (OfNat.ofNat 1) k₀) → ((LE.le (OfNat.ofNat 1) C) → ((∀ r : Nat, ((LE.le (OfNat.ofNat 1) r) → (LT.lt (OfNat.ofNat 0) (m r)))) → ((∀ r : Nat, ((LE.le (OfNat.ofNat 1) r) → (LT.lt (OfNat.ofNat 0) (d r)))) → ((∀ a : Nat, (∀ j : Nat, ((LE.le (OfNat.ofNat 1) a) → ((LE.le a j) → (LE.le (m a) (HMul.hMul (HMul.hMul C (W.q j a p)) (m j))))))) → ((∀ a : Nat, (∀ j : Nat, ((LE.le (OfNat.ofNat 1) a) → ((LE.le a j) → (LE.le (W.volume d a) (HMul.hMul (HMul.hMul C (W.q a j ell)) (W.volume d j))))))) → ((∀ j : Nat, ((LE.le (OfNat.ofNat 1) j) → (W.SpinBound (W.uniform c) j (HMul.hMul C (m j))))) → ((∀ j : Nat, ((LE.le (OfNat.ofNat 1) j) → (W.BondBound (W.uniform c) j (HMul.hMul C (d j))))) → ((∀ a : Nat, (∀ j : Nat, ((LE.le (OfNat.ofNat 1) a) → ((LT.lt a j) → ((LE.le (HMul.hMul C (Nat.cast a)) (Nat.cast j)) → (W.Relative (W.uniform c) a j (HMul.hMul C (W.q a j k₀)))))))) → (W.Inputs c m d p ell k₀ C))))))))))))))))))))
+
+89. Cubic.Window.Stable.mk
+    (∀ J : W.ArrayJ, (∀ j : Nat, (∀ m : W.Profile, (∀ d : W.Profile, (∀ k : Real, (∀ B : Real, ((W.SpinBound J j (HMul.hMul B (m j))) → ((W.BondBound J j (HMul.hMul B (d j))) → ((∀ a : Nat, ((LE.le (OfNat.ofNat 1) a) → ((LT.lt a j) → ((LE.le (HMul.hMul B (Nat.cast a)) (Nat.cast j)) → (W.Relative J a j (HMul.hMul B (W.q a j k))))))) → ((W.Osc J j d k B) → ((∀ z : W.Point, (∀ σ : W.Spin, (∀ τ : W.Spin, (∀ i : W.Axis, (LE.le (Finset.sum (W.edges z (HDiv.hDiv j (OfNat.ofNat 2))) (fun e : W.Edge => (abs (HSub.hSub (W.cov (W.mean J z j σ) (W.bond (Prod.mk z i)) (W.bond e)) (W.cov (W.mean J z j τ) (W.bond (Prod.mk z i)) (W.bond e)))))) (HMul.hMul (HMul.hMul B (W.volume d j)) (d j))))))) → (W.Stable J j m d k B))))))))))))
+
+90. Cubic.Window.Conclusion
+    (Real → (W.Profile → (W.Profile → (Real → (Real → (Real → Prop))))))
+ := (fun c : Real => (fun m : W.Profile => (fun d : W.Profile => (fun k : Real => (fun η : Real => (fun B : Real => (∀ R : Nat, ((LE.le (OfNat.ofNat 1) R) → (∀ t : Real, ((LE.le (OfNat.ofNat 0) t) → ((LE.le t (HDiv.hDiv η (W.volume d R))) → (And (∀ J : W.ArrayJ, ((W.Near J c t) → (∀ j : Nat, ((LE.le (OfNat.ofNat 1) j) → ((LE.le j R) → (W.Stable J j m d k B)))))) (LE.le (Cubic.spontaneous (HAdd.hAdd c t)) (HMul.hMul B (m R)))))))))))))))
+
+91. CubicInput.Collar.m
+    (SL.CriticalState → (Nat → Real))
+ := (fun ν : SL.CriticalState => (fun R : Nat => (Real.sqrt (SL.axialCorrelation ν R))))
+
+92. CubicInput.Collar.profile
+    (SL.CriticalState → C.Profile)
+ := (fun ν : SL.CriticalState => (fun r : Nat => (ite (LE.le (OfNat.ofNat 2) r) (C.gap ν (OfNat.ofNat 0) r (OfNat.ofNat 0) (C.head (Prod.mk (OfNat.ofNat 0) (OfNat.ofNat 0)))) (OfNat.ofNat 1))))
+
+93. CubicInput.Collar.gap
+    (SL.CriticalState → (C.Point → (Nat → (C.Point → (C.Point → Real)))))
+ := (fun ν : SL.CriticalState => (fun z : C.Point => (fun j : Nat => (fun p : C.Point => (fun q : C.Point => (HSub.hSub (C.predPair z j p q (fun x : C.Point => Bool.true)) (C.G ν p q)))))))
+
+94. CubicInput.Collar.G
+    (SL.CriticalState → (C.Point → (C.Point → Real)))
+ := (fun ν : SL.CriticalState => (fun p : C.Point => (fun q : C.Point => (MeasureTheory.integral (MeasureTheory.ProbabilityMeasure.toMeasure (Subtype.val ν)) (fun σ : SL.SpinConfiguration => (C.pair p q σ))))))
+
+95. CubicInput.Collar.predPair
+    (C.Point → (Nat → (C.Point → (C.Point → (C.Spin → Real)))))
+ := (fun z : C.Point => (fun j : Nat => (fun p : C.Point => (fun q : C.Point => (fun σ : C.Spin => (C.mean (C.uniform SL.criticalBeta) z j σ (C.pair p q)))))))
+
+96. CubicInput.Collar.head
+    (C.Edge → C.Point)
+ := (fun e : C.Edge => (HAdd.hAdd (Prod.fst e) (Pi.single (Prod.snd e) (OfNat.ofNat 1))))
+
+97. CubicInput.Collar.pair
+    (∀ V : Type, (V → (V → ((V → Bool) → Real))))
+ := (fun V : Type => (fun p : V => (fun q : V => (fun σ : (V → Bool) => (HMul.hMul (SL.DSS.sgn (σ p)) (SL.DSS.sgn (σ q)))))))
+
+98. CubicInput.Collar.inBand
+    (SL.Site → (Nat → (Nat → (SL.Site → Prop))))
+ := (fun o : SL.Site => (fun r : Nat => (fun R : Nat => (fun x : SL.Site => (And (LT.lt r (SL.latticeRadius (HSub.hSub x o))) (LT.lt (SL.latticeRadius (HSub.hSub x o)) R))))))
+
+99. CubicInput.Collar.Band.mk
+    (∀ V : Type, (∀ J : (V → (V → Real)), (∀ a : (SL.Site → V), (∀ ρ : (V → Nat), (∀ o : SL.Site, (∀ r : Nat, (∀ R : Nat, ((∀ i : SL.Site, ((C.inBand o r R i) → (Eq (ρ (a i)) (SL.latticeRadius (HSub.hSub i o))))) → ((∀ x : V, ((LT.lt r (ρ x)) → ((LT.lt (ρ x) R) → (Exists (fun i : SL.Site => (And (C.inBand o r R i) (Eq (a i) x))))))) → ((∀ i : SL.Site, (∀ j : SL.Site, ((C.inBand o r R i) → ((C.inBand o r R j) → ((Eq (a i) (a j)) → (Eq i j)))))) → ((∀ i : SL.Site, (∀ j : SL.Site, ((C.inBand o r R i) → ((C.inBand o r R j) → (Eq (J (a i) (a j)) (Finset.sum Finset.univ (fun l : (Fin (OfNat.ofNat 3)) => (ite (Eq j (HAdd.hAdd i (Pi.single l (OfNat.ofNat 1)))) SL.criticalBeta (OfNat.ofNat 0))))))))) → ((∀ s : Nat, ((LT.lt r s) → ((LT.lt s R) → (∀ x : V, (∀ y : V, ((LT.lt (ρ x) s) → ((LT.lt s (ρ y)) → (And (Eq (J x y) (OfNat.ofNat 0)) (Eq (J y x) (OfNat.ofNat 0)))))))))) → (C.Band J a ρ o r R)))))))))))))
+
+100. CubicInput.Collar.cross
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → (V → (V → (V → (V → Real)))))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun p : V => (fun q : V => (fun u : V => (fun v : V => (HSub.hSub (SL.DSS.average J (OfNat.ofNat 0) (fun σ : (V → Bool) => (HMul.hMul (C.pair p q σ) (C.pair u v σ)))) (HMul.hMul (SL.DSS.average J (OfNat.ofNat 0) (C.pair p q)) (SL.DSS.average J (OfNat.ofNat 0) (C.pair u v)))))))))))
+
+101. CubicInput.Collar.diag
+    (Nat → SL.Site)
+ := (fun s : Nat => (fun x : (Fin (OfNat.ofNat 3)) => (Nat.cast s)))
+
+102. CubicInput.Collar.diagonalTest
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((SL.Site → V) → (SL.Site → (V → (V → (Nat → Real))))))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun a : (SL.Site → V) => (fun o : SL.Site => (fun p : V => (fun q : V => (fun s : Nat => (C.cross J p q (a (HSub.hSub o (C.diag s))) (a (HAdd.hAdd o (C.diag s))))))))))))
+
+103. CubicInput.Collar.shellGain
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((V → Nat) → (V → (V → (Nat → Real)))))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun ρ : (V → Nat) => (fun p : V => (fun q : V => (fun s : Nat => (C.delta J (Finset.filter (fun x : V => (Eq (ρ x) s)) Finset.univ) (C.pair p q)))))))))
+
+104. CubicInput.Collar.delta
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((Finset V) → (((V → Bool) → Real) → Real)))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun K : (V → (V → Real)) => (fun S : (Finset V) => (fun F : ((V → Bool) → Real) => (HSub.hSub (UniqueCFT.Mixing.project K S F (fun x : V => Bool.true)) (SL.DSS.average K (OfNat.ofNat 0) F)))))))
+
+105. CubicInput.Collar.bounds
+    (Real → (Real → (Real → Prop)))
+ := (fun C : Real => (fun x : Real => (fun y : Real => (And (LE.le x (HMul.hMul C y)) (LE.le y (HMul.hMul C x))))))
+
+106. CubicInput.Collar.Transmission
+    (SL.CriticalState → (Nat → (Nat → (Nat → (Real → Prop)))))
+ := (fun ν : SL.CriticalState => (fun e : Nat => (fun f : Nat => (fun k₀ : Nat => (fun C : Real => (And (LE.le (OfNat.ofNat 1) e) (And (LE.le (HAdd.hAdd (HMul.hMul (OfNat.ofNat 2) e) (OfNat.ofNat 5)) f) (And (LE.le (OfNat.ofNat 1) C) (∀ k : Nat, ((GE.ge k k₀) → (∀ V : Type, (∀ inst : (Fintype V), (∀ J : (V → (V → Real)), (∀ a1 : (SL.Site → V), (∀ ρ : (V → Nat), (∀ o : SL.Site, ((∀ i : V, (∀ j : V, (LE.le (OfNat.ofNat 0) (J i j)))) → ((C.Band J a1 ρ o (HPow.hPow (OfNat.ofNat 2) k) (HPow.hPow (OfNat.ofNat 2) (HAdd.hAdd k f))) → (∀ p : V, (∀ q : V, (∀ u : V, (∀ v : V, ((LE.le (ρ p) (HPow.hPow (OfNat.ofNat 2) k)) → ((LE.le (ρ q) (HPow.hPow (OfNat.ofNat 2) k)) → ((LE.le (HPow.hPow (OfNat.ofNat 2) (HAdd.hAdd k f)) (ρ u)) → ((LE.le (HPow.hPow (OfNat.ofNat 2) (HAdd.hAdd k f)) (ρ v)) → (let U := (C.shellGain J ρ p q (HPow.hPow (OfNat.ofNat 2) (HAdd.hAdd k e))) IN (let T := (C.shellGain J ρ u v (HPow.hPow (OfNat.ofNat 2) (HAdd.hAdd k (HSub.hSub f e)))) IN (And (C.bounds C (C.diagonalTest J a1 o p q (HPow.hPow (OfNat.ofNat 2) (HAdd.hAdd k (HAdd.hAdd e (OfNat.ofNat 2))))) (HMul.hMul (SL.axialCorrelation ν (HPow.hPow (OfNat.ofNat 2) k)) U)) (And (C.bounds C (C.diagonalTest J a1 o u v (HPow.hPow (OfNat.ofNat 2) (HAdd.hAdd k (HSub.hSub (HSub.hSub f e) (OfNat.ofNat 2))))) (HMul.hMul (SL.axialCorrelation ν (HPow.hPow (OfNat.ofNat 2) (HAdd.hAdd k f))) T)) (C.bounds C (C.cross J p q u v) (HMul.hMul U T))))))))))))))))))))))))))))))))
+
+107. CubicInput.Collar.Current.LocalSpin
+    (SL.CriticalState → (Nat → (Real → Prop)))
+ := (fun ν : SL.CriticalState => (fun K : Nat => (fun C : Real => (∀ V : Type, (∀ inst : (Fintype V), (∀ inst1 : (DecidableEq V), (∀ J : (V → (V → Real)), (∀ a : (SL.Site → V), (∀ o : SL.Site, (∀ s : Nat, (∀ x : V, ((∀ i : V, (∀ j : V, (LE.le (OfNat.ofNat 0) (J i j)))) → ((LT.lt (OfNat.ofNat 0) s) → ((UniqueCFT.Contact.Intact J a o (HMul.hMul K s)) → ((UniqueCFT.Contact.Outside a o (HMul.hMul K s) x) → (And (∀ v : SL.Site, ((LE.le (SL.latticeRadius (HSub.hSub v o)) s) → (And (LE.le (SL.DSS.correlation J (OfNat.ofNat 0) x (a o)) (HMul.hMul C (SL.DSS.correlation J (OfNat.ofNat 0) x (a v)))) (LE.le (SL.DSS.correlation J (OfNat.ofNat 0) x (a v)) (HMul.hMul C (SL.DSS.correlation J (OfNat.ofNat 0) x (a o))))))) (And (∀ y : V, ((UniqueCFT.Contact.Outside a o (HMul.hMul K s) y) → (LE.le (HMul.hMul (SL.DSS.correlation J (OfNat.ofNat 0) x (a o)) (SL.DSS.correlation J (OfNat.ofNat 0) y (a o))) (HMul.hMul (HMul.hMul C (SL.axialCorrelation ν s)) (SL.DSS.correlation J (OfNat.ofNat 0) x y))))) (LE.le (C.Current.arm J (C.Current.region a o s) x) (HMul.hMul (HDiv.hDiv C (C.m ν s)) (SL.DSS.correlation J (OfNat.ofNat 0) x (a o)))))))))))))))))))))
+
+108. CubicInput.Collar.Current.arm
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((Finset V) → (V → Real)))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun K : (V → (V → Real)) => (fun B : (Finset V) => (fun q : V => (UniqueCFT.Mixing.pinnedAverage K (OfNat.ofNat 0) B (fun x : (Subtype (fun x : V => (Membership.mem B x))) => Bool.true) (fun σ : (V → Bool) => (SL.DSS.sgn (σ q)))))))))
+
+109. CubicInput.Collar.Current.region
+    (∀ V : Type, ((DecidableEq V) → ((SL.Site → V) → (SL.Site → (Nat → (Finset V))))))
+ := (fun V : Type => (fun inst : (DecidableEq V) => (fun a : (SL.Site → V) => (fun o : SL.Site => (fun t : Nat => (Finset.image a (C.cube o t)))))))
+
+110. CubicInput.Collar.LocalCross
+    (Nat → (Real → Prop))
+ := (fun K : Nat => (fun C : Real => (∀ V : Type, (∀ inst : (Fintype V), (∀ J : (V → (V → Real)), (∀ a : (SL.Site → V), (∀ o : SL.Site, (∀ s : Nat, (∀ p : V, (∀ q : V, (∀ y : V, ((∀ i : V, (∀ j : V, (LE.le (OfNat.ofNat 0) (J i j)))) → ((LT.lt (OfNat.ofNat 0) s) → ((UniqueCFT.Contact.Intact J a o (HMul.hMul K s)) → ((UniqueCFT.Contact.Outside a o (HMul.hMul K s) p) → ((UniqueCFT.Contact.Outside a o (HMul.hMul K s) q) → ((UniqueCFT.Contact.Outside a o (HMul.hMul K s) y) → (∀ v : SL.Site, ((LE.le (SL.latticeRadius (HSub.hSub v o)) s) → (LE.le (C.cross J p q (a o) y) (HMul.hMul C (C.cross J p q (a v) y))))))))))))))))))))))
+
+111. UniqueCFT.Contact.Intact.mk
+    (∀ V : Type, (∀ J : (V → (V → Real)), (∀ a : (SL.Site → V), (∀ o : SL.Site, (∀ R : Nat, ((∀ x : SL.Site, (∀ y : SL.Site, ((LE.le (SL.latticeRadius (HSub.hSub x o)) R) → ((LE.le (SL.latticeRadius (HSub.hSub y o)) R) → ((Eq (a x) (a y)) → (Eq x y)))))) → ((∀ x : SL.Site, (∀ y : SL.Site, ((LE.le (SL.latticeRadius (HSub.hSub x o)) R) → ((LE.le (SL.latticeRadius (HSub.hSub y o)) R) → (Eq (J (a x) (a y)) (Finset.sum Finset.univ (fun l : (Fin (OfNat.ofNat 3)) => (ite (Eq y (HAdd.hAdd x (Pi.single l (OfNat.ofNat 1)))) SL.criticalBeta (OfNat.ofNat 0))))))))) → ((∀ x : SL.Site, ((LT.lt (SL.latticeRadius (HSub.hSub x o)) R) → (∀ v : V, ((∀ y : SL.Site, ((LE.le (SL.latticeRadius (HSub.hSub y x)) (OfNat.ofNat 1)) → (Ne (a y) v))) → (And (Eq (J (a x) v) (OfNat.ofNat 0)) (Eq (J v (a x)) (OfNat.ofNat 0))))))) → (UniqueCFT.Contact.Intact J a o R)))))))))
+
+112. UniqueCFT.Contact.Outside
+    (∀ V : Type, ((SL.Site → V) → (SL.Site → (Nat → (V → Prop)))))
+ := (fun V : Type => (fun a : (SL.Site → V) => (fun o : SL.Site => (fun R : Nat => (fun x : V => (∀ y : SL.Site, ((LE.le (SL.latticeRadius (HSub.hSub y o)) R) → (Ne (a y) x))))))))
+
+113. UniqueCFT.Mixing.project
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((Finset V) → (((V → Bool) → Real) → ((V → Bool) → Real))))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun T : (Finset V) => (fun F : ((V → Bool) → Real) => (fun σ : (V → Bool) => (HDiv.hDiv (UniqueCFT.Contact.observed J T (fun x : (Subtype (fun x : V => (Membership.mem T x))) => (σ (Subtype.val x))) F) (UniqueCFT.Contact.observed J T (fun x : (Subtype (fun x : V => (Membership.mem T x))) => (σ (Subtype.val x))) (fun x : (V → Bool) => (OfNat.ofNat 1))))))))))
+
+114. UniqueCFT.Mixing.pinnedAverage
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((V → Real) → (∀ U : (Finset V), (((Subtype (fun x : V => (Membership.mem U x))) → Bool) → (((V → Bool) → Real) → Real)))))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun g : (V → Real) => (fun U : (Finset V) => (fun w : ((Subtype (fun x : V => (Membership.mem U x))) → Bool) => (fun F : ((V → Bool) → Real) => (HDiv.hDiv (Finset.sum Finset.univ (fun σ : (V → Bool) => (HMul.hMul (UniqueCFT.Mixing.pinnedMass J g U w σ) (F σ)))) (UniqueCFT.Mixing.pinnedPart J g U w)))))))))
+
+115. ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.mass
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((V → Real) → ((V → Bool) → Real)))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun h : (V → Real) => (fun σ : (V → Bool) => (Real.exp (SL.DSS.hamiltonian J h σ)))))))
+
+116. ConstructiveQFT.Model.Ising3D.ScalingLimit.DSS.part
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((V → Real) → Real))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun h : (V → Real) => (Finset.sum Finset.univ (fun σ : (V → Bool) => (SL.DSS.mass J h σ)))))))
+
+117. UniqueCFT.Mixing.pinnedMass
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((V → Real) → (∀ U : (Finset V), (((Subtype (fun x : V => (Membership.mem U x))) → Bool) → ((V → Bool) → Real)))))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun g : (V → Real) => (fun U : (Finset V) => (fun w : ((Subtype (fun x : V => (Membership.mem U x))) → Bool) => (fun σ : (V → Bool) => (ite (Membership.mem (UniqueCFT.Mixing.patternEvent U w) σ) (SL.DSS.mass J g σ) (OfNat.ofNat 0)))))))))
+
+118. UniqueCFT.Mixing.pinnedPart
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → ((V → Real) → (∀ U : (Finset V), (((Subtype (fun x : V => (Membership.mem U x))) → Bool) → Real))))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun g : (V → Real) => (fun U : (Finset V) => (fun w : ((Subtype (fun x : V => (Membership.mem U x))) → Bool) => (Finset.sum Finset.univ (fun σ : (V → Bool) => (UniqueCFT.Mixing.pinnedMass J g U w σ)))))))))
+
+119. Cubic.Plus.localSpin.match_1
+    (∀ motive : (P.Boundary → Type), (∀ bc : P.Boundary, ((Unit → (motive P.Boundary.free)) → ((Unit → (motive P.Boundary.plus)) → (motive bc)))))
+ := (fun motive : (P.Boundary → Type) => (fun bc : P.Boundary => (fun h_1 : (Unit → (motive P.Boundary.free)) => (fun h_2 : (Unit → (motive P.Boundary.plus)) => (P.Boundary.casesOn bc (h_1 Unit.unit) (h_2 Unit.unit))))))
+
+120. Cubic.Plus.Boundary.rec
+    (∀ motive : (P.Boundary → Type), ((motive P.Boundary.free) → ((motive P.Boundary.plus) → (∀ t : P.Boundary, (motive t)))))
+
+121. ConstructiveQFT.Model.Ising3D.ScalingLimit.localSpin.match_1
+    (∀ motive : (SL.Boundary → Type), (∀ bc : SL.Boundary, ((Unit → (motive SL.Boundary.free)) → ((Unit → (motive SL.Boundary.plus)) → (motive bc)))))
+ := (fun motive : (SL.Boundary → Type) => (fun bc : SL.Boundary => (fun h_1 : (Unit → (motive SL.Boundary.free)) => (fun h_2 : (Unit → (motive SL.Boundary.plus)) => (SL.Boundary.casesOn bc (h_1 Unit.unit) (h_2 Unit.unit))))))
+
+122. ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.rec
+    (∀ motive : (SL.Boundary → Type), ((motive SL.Boundary.free) → ((motive SL.Boundary.plus) → (∀ t : SL.Boundary, (motive t)))))
+
+123. QFTModel.Ising3D.Site
+    Type
+ := ((Fin (OfNat.ofNat 3)) → Int)
+
+124. QFTModel.Ising3D.SpinConfiguration
+    Type
+ := (QFTModel.Ising3D.Site → Bool)
+
+125. QFTModel.Ising3D.CriticalState
+    Type
+ := (Subtype (fun ν : (MeasureTheory.ProbabilityMeasure QFTModel.Ising3D.SpinConfiguration) => (QFTModel.Ising3D.IsFreeBoundaryState QFTModel.Ising3D.criticalBeta ν)))
+
+126. QFTModel.Ising3D.spinValue
+    (QFTModel.Ising3D.SpinConfiguration → (QFTModel.Ising3D.Site → Real))
+ := (fun σ : QFTModel.Ising3D.SpinConfiguration => (fun x : QFTModel.Ising3D.Site => (ite (Eq (σ x) Bool.true) (OfNat.ofNat 1) (Neg.neg (OfNat.ofNat 1)))))
+
+127. CubicInput.Moments
+    Type
+ := (∀ n : Nat, (((Fin n) → QFTModel.Ising3D.Site) → Real))
+
+128. Cubic.Window.Spin
+    Type
+ := (W.Point → Bool)
+
+129. Cubic.Window.Obs
+    Type
+ := (W.Spin → Real)
+
+130. Cubic.Window.Signs
+    ((Finset W.Point) → Type)
+ := (fun s : (Finset W.Point) => ((Subtype (fun x : W.Point => (Membership.mem s x))) → Bool))
+
+131. Cubic.Window.uniform
+    (Real → W.ArrayJ)
+ := (fun c : Real => (fun x : W.Edge => c))
+
+132. CubicInput.Collar.Point
+    Type
+ := SL.Site
+
+133. CubicInput.Collar.Spin
+    Type
+ := (C.Point → Bool)
+
+134. CubicInput.Collar.Obs
+    Type
+ := (C.Spin → Real)
+
+135. CubicInput.Collar.Signs
+    ((Finset C.Point) → Type)
+ := (fun s : (Finset C.Point) => ((Subtype (fun x : C.Point => (Membership.mem s x))) → Bool))
+
+136. CubicInput.Collar.fill
+    (∀ s : (Finset C.Point), (C.Spin → ((C.Signs s) → C.Spin)))
+ := (fun s : (Finset C.Point) => (fun σ : C.Spin => (fun a : (C.Signs s) => (fun x : C.Point => (dite (Membership.mem s x) (fun hx : (Membership.mem s x) => (a (Subtype.mk x hx))) (fun hx : (Not (Membership.mem s x)) => (σ x)))))))
+
+137. CubicInput.Collar.spin
+    (C.Point → (C.Spin → Real))
+ := (fun x : C.Point => (fun σ : C.Spin => (SL.DSS.sgn (σ x))))
+
+138. CubicInput.Collar.bond
+    (C.Edge → (C.Spin → Real))
+ := (fun e : C.Edge => (fun σ : C.Spin => (HMul.hMul (C.spin (Prod.fst e) σ) (C.spin (C.head e) σ))))
+
+139. CubicInput.Collar.energy
+    ((Finset C.Edge) → (C.ArrayJ → (C.Spin → Real)))
+ := (fun E : (Finset C.Edge) => (fun J : C.ArrayJ => (fun σ : C.Spin => (Finset.sum E (fun e : C.Edge => (HMul.hMul (J e) (C.bond e σ)))))))
+
+140. CubicInput.Collar.raw
+    ((Finset C.Point) → ((Finset C.Edge) → (C.ArrayJ → (C.Spin → (C.Obs → Real)))))
+ := (fun D : (Finset C.Point) => (fun E : (Finset C.Edge) => (fun J : C.ArrayJ => (fun σ : C.Spin => (fun f : C.Obs => (Finset.sum Finset.univ (fun a : (C.Signs D) => (HMul.hMul (f (C.fill D σ a)) (Real.exp (C.energy E J (C.fill D σ a)))))))))))
+
+141. CubicInput.Collar.law
+    ((Finset C.Point) → ((Finset C.Edge) → (C.ArrayJ → (C.Spin → (C.Obs → Real)))))
+ := (fun D : (Finset C.Point) => (fun E : (Finset C.Edge) => (fun J : C.ArrayJ => (fun σ : C.Spin => (fun f : C.Obs => (HDiv.hDiv (C.raw D E J σ f) (C.raw D E J σ (OfNat.ofNat 1))))))))
+
+142. CubicInput.Collar.cube
+    (C.Point → (Nat → (Finset C.Point)))
+ := (fun z : C.Point => (fun n : Nat => (Finset.image (fun x : C.Point => (HAdd.hAdd z x)) (SL.box n))))
+
+143. CubicInput.Collar.inn
+    (C.Point → (Nat → (Finset C.Point)))
+ := (fun z : C.Point => (fun n : Nat => (Finset.filter (fun x : C.Point => (LT.lt (C.rad z x) n)) (C.cube z n))))
+
+144. CubicInput.Collar.rad
+    (C.Point → (C.Point → Nat))
+ := (fun z : C.Point => (fun x : C.Point => (Finset.sup Finset.univ (fun i : (Fin (OfNat.ofNat 3)) => (Int.natAbs (HSub.hSub (x i) (z i)))))))
+
+145. CubicInput.Collar.edges
+    (C.Point → (Nat → (Finset C.Edge)))
+ := (fun z : C.Point => (fun n : Nat => (Finset.filter (fun e : C.Edge => (Membership.mem (C.cube z n) (C.head e))) (SProd.sprod (C.cube z n) Finset.univ))))
+
+146. CubicInput.Collar.mean
+    (C.ArrayJ → (C.Point → (Nat → (C.Spin → (C.Obs → Real)))))
+ := (fun J : C.ArrayJ => (fun z : C.Point => (fun j : Nat => (fun σ : C.Spin => (C.law (C.inn z j) (C.edges z j) J σ)))))
+
+147. CubicInput.Collar.uniform
+    (Real → C.ArrayJ)
+ := (fun c : Real => (fun x : C.Edge => c))
+
+148. CubicInput.Collar.Profile
+    Type
+ := (Nat → Real)
+
+149. CubicInput.Collar.ArrayJ
+    Type
+ := (C.Edge → Real)
+
+150. CubicInput.Collar.Edge
+    Type
+ := (Prod C.Point C.Axis)
+
+151. CubicInput.Collar.Axis
+    Type
+ := (Fin (OfNat.ofNat 3))
+
+152. UniqueCFT.Mixing.patternEvent
+    (∀ V : Type, (∀ U : (Finset V), (((Subtype (fun x : V => (Membership.mem U x))) → Bool) → (Set (V → Bool)))))
+ := (fun V : Type => (fun U : (Finset V) => (fun w : ((Subtype (fun x : V => (Membership.mem U x))) → Bool) => (Set.ofPred (fun σ : (V → Bool) => (Eq (fun x : (Subtype (fun a : V => (Membership.mem U a))) => (σ (Subtype.val x))) w))))))
+
+153. Cubic.Plus.Boundary.casesOn
+    (∀ motive : (P.Boundary → Type), (∀ t : P.Boundary, ((motive P.Boundary.free) → ((motive P.Boundary.plus) → (motive t)))))
+ := (fun motive : (P.Boundary → Type) => (fun t : P.Boundary => (fun free : (motive P.Boundary.free) => (fun plus : (motive P.Boundary.plus) => (P.Boundary.rec free plus t)))))
+
+154. ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.casesOn
+    (∀ motive : (SL.Boundary → Type), (∀ t : SL.Boundary, ((motive SL.Boundary.free) → ((motive SL.Boundary.plus) → (motive t)))))
+ := (fun motive : (SL.Boundary → Type) => (fun t : SL.Boundary => (fun free : (motive SL.Boundary.free) => (fun plus : (motive SL.Boundary.plus) => (SL.Boundary.rec free plus t)))))
+
+155. ConstructiveQFT.Model.Ising3D.ScalingLimit.BoxConfig
+    (Nat → Type)
+ := (fun r : Nat => ((Subtype (fun x : SL.Site => (Membership.mem (SL.box r) x))) → Bool))
+
+156. CubicInput.axial
+    (CubicInput.Moments → (Nat → Real))
+ := (fun S : CubicInput.Moments => (fun r : Nat => (S (OfNat.ofNat 2) (Matrix.vecCons (OfNat.ofNat 0) (Matrix.vecCons (Pi.single (OfNat.ofNat 0) (Nat.cast r)) Matrix.vecEmpty)))))
+
+157. Cubic.powerIndex
+    ((Real → Real) → (Real → Real))
+ := (fun g : (Real → Real) => (fun h : Real => (HDiv.hDiv (Real.log (g h)) (Real.log h))))
+
+158. ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary
+    Type
+
+159. ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.free
+    SL.Boundary
+
+160. ConstructiveQFT.Model.Ising3D.ScalingLimit.Boundary.plus
+    SL.Boundary
+
+161. ConstructiveQFT.Model.Ising3D.ScalingLimit.axialCorrelation._proof_1
+    (NeZero (HAdd.hAdd (OfNat.ofNat 2) (OfNat.ofNat 1)))
+
+162. Cubic.Plus.Boundary
+    Type
+
+163. Cubic.Plus.Boundary.free
+    P.Boundary
+
+164. Cubic.Plus.Boundary.plus
+    P.Boundary
+
+165. Cubic.Spatial.Annulus._proof_1
+    (Nat.AtLeastTwo (HAdd.hAdd (OfNat.ofNat 7) (OfNat.ofNat 1)))
+
+166. Cubic.Spatial.Decreases
+    (W.Profile → Prop)
+
+167. Cubic.Spatial.Growth
+    ((Nat → Real) → Prop)
+
+168. Cubic.Spatial.Interior
+    (W.Profile → Prop)
+ := (fun d : W.Profile => (Exists (fun b : Nat => (Exists (fun C : Real => (And (GT.gt C (OfNat.ofNat 0)) (∀ j : Nat, ((LE.le (OfNat.ofNat 1) j) → (Exists (fun s : Nat => (And (LE.le (OfNat.ofNat 1) s) (And (LE.le s j) (And (LE.le j (HMul.hMul b s)) (W.BondBound (W.uniform Cubic.onset) j (HMul.hMul C (d s))))))))))))))))
+
+169. Cubic.Spatial.RelativeGrowth
+    (W.Profile → (Real → (Real → Prop)))
+ := (fun d : W.Profile => (fun p : Real => (fun D : Real => (∀ s : Nat, (∀ r : Nat, ((LE.le (OfNat.ofNat 1) s) → ((LE.le s r) → (LE.le (W.volume d s) (HMul.hMul (HMul.hMul D (W.q s r p)) (W.volume d r))))))))))
+
+170. Cubic.Spatial.Static
+    (B.Moments → (W.Profile → (W.Profile → Prop)))
+
+171. Cubic.Spatial.Testing
+    (W.Profile → Prop)
+ := (fun m : W.Profile => (∀ w : W.Profile, (∀ a : Real, (∀ L : Real, ((LT.lt (OfNat.ofNat 1) a) → ((LT.lt (OfNat.ofNat 0) L) → ((∀ r : Nat, ((LE.le (OfNat.ofNat 1) r) → (LT.lt (OfNat.ofNat 0) (w r)))) → ((B.RelativeGrowth w a L) → ((∀ j : Nat, ((LE.le (OfNat.ofNat 1) j) → (W.BondBound (W.uniform Cubic.onset) j (HMul.hMul L (w j))))) → (Exists (fun p : Real => (Exists (fun k : Real => (Exists (fun C : Real => (W.Inputs Cubic.onset m w p a k C))))))))))))))))
+
+172. Cubic.Spatial.axial._proof_1
+    (NeZero (HAdd.hAdd (OfNat.ofNat 2) (OfNat.ofNat 1)))
+
+173. Cubic.Window.Inputs
+    (Real → (W.Profile → (W.Profile → (Real → (Real → (Real → (Real → Prop)))))))
+
+174. Cubic.Window.Osc
+    (W.ArrayJ → (Nat → (W.Profile → (Real → (Real → Prop)))))
+ := (fun J : W.ArrayJ => (fun j : Nat => (fun d : W.Profile => (fun k : Real => (fun B : Real => (∀ z : W.Point, (∀ σ : W.Spin, (∀ τ : W.Spin, (∀ i : W.Axis, (∀ e : W.Edge, ((Membership.mem (W.edges z (HDiv.hDiv j (OfNat.ofNat 2))) e) → (LE.le (abs (HSub.hSub (W.cov (W.mean J z j σ) (W.bond (Prod.mk z i)) (W.bond e)) (W.cov (W.mean J z j τ) (W.bond (Prod.mk z i)) (W.bond e)))) (HMul.hMul (HMul.hMul B (HPow.hPow (d (W.scale z e)) (OfNat.ofNat 2))) (W.q (W.scale z e) j k))))))))))))))
+
+175. Cubic.Window.Relative
+    (W.ArrayJ → (Nat → (Nat → (Real → Prop))))
+ := (fun J : W.ArrayJ => (fun a : Nat => (fun j : Nat => (fun b : Real => (∀ z : W.Point, (∀ σ : W.Spin, (∀ τ : W.Spin, (let μ := (W.free J z j) IN (let F := (W.orbit (W.shell z a) σ) IN (let H := (W.orbit (W.shell z j) τ) IN (LE.le (abs (W.cov μ F H)) (HMul.hMul (HMul.hMul b (μ F)) (μ H)))))))))))))
+
+176. Cubic.Window.Stable
+    (W.ArrayJ → (Nat → (W.Profile → (W.Profile → (Real → (Real → Prop))))))
+
+177. Cubic.Window.flip
+    (W.Spin → W.Spin)
+ := (fun σ : W.Spin => (fun x : W.Point => (Bool.not (σ x))))
+
+178. Cubic.Window.free
+    (W.ArrayJ → (W.Point → (Nat → (W.Obs → Real))))
+ := (fun J : W.ArrayJ => (fun z : W.Point => (fun j : Nat => (W.law (W.cube z j) (W.edges z j) J (fun x : W.Point => Bool.true)))))
+
+179. Cubic.Window.orbit
+    ((Finset W.Point) → (W.Spin → W.Obs))
+ := (fun S : (Finset W.Point) => (fun τ : W.Spin => (fun σ : W.Spin => (ite (Or (W.same S τ σ) (W.same S (W.flip τ) σ)) (OfNat.ofNat 1) (OfNat.ofNat 0)))))
+
+180. Cubic.Window.same
+    ((Finset W.Point) → (W.Spin → (W.Spin → Prop)))
+ := (fun S : (Finset W.Point) => (fun τ : W.Spin => (fun σ : W.Spin => (∀ x : W.Point, ((Membership.mem S x) → (Eq (τ x) (σ x)))))))
+
+181. Cubic.Window.scale
+    (W.Point → (W.Edge → Nat))
+ := (fun z : W.Point => (fun e : W.Edge => (HAdd.hAdd (W.rad z (Prod.fst e)) (OfNat.ofNat 1))))
+
+182. Cubic.Window.shell
+    (W.Point → (Nat → (Finset W.Point)))
+ := (fun z : W.Point => (fun n : Nat => (Finset.filter (fun x : W.Point => (Eq (W.rad z x) n)) (W.cube z n))))
+
+183. CubicInput.Collar.Band
+    (∀ V : Type, ((V → (V → Real)) → ((SL.Site → V) → ((V → Nat) → (SL.Site → (Nat → (Nat → Prop)))))))
+
+184. CubicInput.Collar.profile._proof_1
+    (NeZero (HAdd.hAdd (OfNat.ofNat 2) (OfNat.ofNat 1)))
+
+185. CubicInput.axial._proof_1
+    (NeZero (HAdd.hAdd (OfNat.ofNat 2) (OfNat.ofNat 1)))
+
+186. QFTModel.Ising3D.Boundary
+    Type
+
+187. QFTModel.Ising3D.Boundary.casesOn
+    (∀ motive : (QFTModel.Ising3D.Boundary → Type), (∀ t : QFTModel.Ising3D.Boundary, ((motive QFTModel.Ising3D.Boundary.free) → ((motive QFTModel.Ising3D.Boundary.plus) → (motive t)))))
+ := (fun motive : (QFTModel.Ising3D.Boundary → Type) => (fun t : QFTModel.Ising3D.Boundary => (fun free : (motive QFTModel.Ising3D.Boundary.free) => (fun plus : (motive QFTModel.Ising3D.Boundary.plus) => (QFTModel.Ising3D.Boundary.rec free plus t)))))
+
+188. QFTModel.Ising3D.Boundary.free
+    QFTModel.Ising3D.Boundary
+
+189. QFTModel.Ising3D.Boundary.plus
+    QFTModel.Ising3D.Boundary
+
+190. QFTModel.Ising3D.Boundary.rec
+    (∀ motive : (QFTModel.Ising3D.Boundary → Type), ((motive QFTModel.Ising3D.Boundary.free) → ((motive QFTModel.Ising3D.Boundary.plus) → (∀ t : QFTModel.Ising3D.Boundary, (motive t)))))
+
+191. QFTModel.Ising3D.BoxConfig
+    (Nat → Type)
+ := (fun r : Nat => ((Subtype (fun x : QFTModel.Ising3D.Site => (Membership.mem (QFTModel.Ising3D.box r) x))) → Bool))
+
+192. QFTModel.Ising3D.IsFreeBoundaryState
+    (Real → ((MeasureTheory.ProbabilityMeasure QFTModel.Ising3D.SpinConfiguration) → Prop))
+ := (fun β : Real => (fun ν : (MeasureTheory.ProbabilityMeasure QFTModel.Ising3D.SpinConfiguration) => (∀ sites : (Finset QFTModel.Ising3D.Site), (∀ pattern : ((Subtype (fun x : QFTModel.Ising3D.Site => (Membership.mem sites x))) → Bool), (Filter.Tendsto (fun r : Nat => (QFTModel.Ising3D.boxCylinderProbability β r sites pattern)) Filter.atTop (nhds (ENNReal.toReal (DFunLike.coe (MeasureTheory.ProbabilityMeasure.toMeasure ν) (Set.ofPred (fun σ : QFTModel.Ising3D.SpinConfiguration => (∀ i : (Subtype (fun x : QFTModel.Ising3D.Site => (Membership.mem sites x))), (Eq (σ (Subtype.val i)) (pattern i)))))))))))))
+
+193. QFTModel.Ising3D.box
+    (Nat → (Finset QFTModel.Ising3D.Site))
+ := (fun r : Nat => (Fintype.piFinset (fun x : (Fin (OfNat.ofNat 3)) => (Finset.Icc (Neg.neg (Nat.cast r)) (Nat.cast r)))))
+
+194. QFTModel.Ising3D.boxCylinderProbability
+    (Real → (Nat → (∀ sites : (Finset QFTModel.Ising3D.Site), (((Subtype (fun x : QFTModel.Ising3D.Site => (Membership.mem sites x))) → Bool) → Real))))
+ := (fun β : Real => (fun r : Nat => (fun sites : (Finset QFTModel.Ising3D.Site) => (fun pattern : ((Subtype (fun x : QFTModel.Ising3D.Site => (Membership.mem sites x))) → Bool) => (QFTModel.Ising3D.boxExpectation r β QFTModel.Ising3D.Boundary.free (fun σ : (QFTModel.Ising3D.BoxConfig r) => (ite (∀ i : (Subtype (fun x : QFTModel.Ising3D.Site => (Membership.mem sites x))), (Exists (fun h : (Membership.mem (QFTModel.Ising3D.box r) (Subtype.val i)) => (Eq (σ (Subtype.mk (Subtype.val i) h)) (pattern i))))) (OfNat.ofNat 1) (OfNat.ofNat 0))))))))
+
+195. QFTModel.Ising3D.boxExpectation
+    (∀ r : Nat, (Real → (QFTModel.Ising3D.Boundary → (((QFTModel.Ising3D.BoxConfig r) → Real) → Real))))
+ := (fun r : Nat => (fun β : Real => (fun bc : QFTModel.Ising3D.Boundary => (fun f : ((QFTModel.Ising3D.BoxConfig r) → Real) => (HDiv.hDiv (Finset.sum Finset.univ (fun σ : (QFTModel.Ising3D.BoxConfig r) => (HMul.hMul (f σ) (QFTModel.Ising3D.weight β bc σ)))) (Finset.sum Finset.univ (fun σ : (QFTModel.Ising3D.BoxConfig r) => (QFTModel.Ising3D.weight β bc σ))))))))
+
+196. QFTModel.Ising3D.criticalBeta
+    Real
+ := (InfSet.sInf (Set.ofPred (fun β : Real => (And (LE.le (OfNat.ofNat 0) β) (Exists (fun m : Real => (And (GT.gt m (OfNat.ofNat 0)) (Filter.Tendsto (fun r : Nat => (QFTModel.Ising3D.boxExpectation r β QFTModel.Ising3D.Boundary.plus (fun σ : (QFTModel.Ising3D.BoxConfig r) => (QFTModel.Ising3D.localSpin QFTModel.Ising3D.Boundary.plus σ (OfNat.ofNat 0))))) Filter.atTop (nhds m)))))))))
+
+197. QFTModel.Ising3D.localSpin
+    (∀ r : Nat, (QFTModel.Ising3D.Boundary → ((QFTModel.Ising3D.BoxConfig r) → (QFTModel.Ising3D.Site → Real))))
+ := (fun r : Nat => (fun bc : QFTModel.Ising3D.Boundary => (fun σ : (QFTModel.Ising3D.BoxConfig r) => (fun x : QFTModel.Ising3D.Site => (dite (Membership.mem (QFTModel.Ising3D.box r) x) (fun hx : (Membership.mem (QFTModel.Ising3D.box r) x) => (ite (Eq (σ (Subtype.mk x hx)) Bool.true) (OfNat.ofNat 1) (Neg.neg (OfNat.ofNat 1)))) (fun hx : (Not (Membership.mem (QFTModel.Ising3D.box r) x)) => (QFTModel.Ising3D.localSpin.match_1 (fun bc1 : QFTModel.Ising3D.Boundary => Real) bc (fun x1 : Unit => (OfNat.ofNat 0)) (fun x1 : Unit => (OfNat.ofNat 1)))))))))
+
+198. QFTModel.Ising3D.localSpin.match_1
+    (∀ motive : (QFTModel.Ising3D.Boundary → Type), (∀ bc : QFTModel.Ising3D.Boundary, ((Unit → (motive QFTModel.Ising3D.Boundary.free)) → ((Unit → (motive QFTModel.Ising3D.Boundary.plus)) → (motive bc)))))
+ := (fun motive : (QFTModel.Ising3D.Boundary → Type) => (fun bc : QFTModel.Ising3D.Boundary => (fun h_1 : (Unit → (motive QFTModel.Ising3D.Boundary.free)) => (fun h_2 : (Unit → (motive QFTModel.Ising3D.Boundary.plus)) => (QFTModel.Ising3D.Boundary.casesOn bc (h_1 Unit.unit) (h_2 Unit.unit))))))
+
+199. QFTModel.Ising3D.weight
+    (∀ r : Nat, (Real → (QFTModel.Ising3D.Boundary → ((QFTModel.Ising3D.BoxConfig r) → Real))))
+ := (fun r : Nat => (fun β : Real => (fun bc : QFTModel.Ising3D.Boundary => (fun σ : (QFTModel.Ising3D.BoxConfig r) => (Real.exp (HMul.hMul β (Finset.sum Finset.univ (fun x : (Subtype (fun x : QFTModel.Ising3D.Site => (Membership.mem (QFTModel.Ising3D.box r) x))) => (HMul.hMul (QFTModel.Ising3D.localSpin bc σ (Subtype.val x)) (Finset.sum Finset.univ (fun j : (Fin (OfNat.ofNat 3)) => (HAdd.hAdd (QFTModel.Ising3D.localSpin bc σ (HAdd.hAdd (Subtype.val x) (Pi.single j (OfNat.ofNat 1)))) (ite (Membership.mem (QFTModel.Ising3D.box r) (HSub.hSub (Subtype.val x) (Pi.single j (OfNat.ofNat 1)))) (OfNat.ofNat 0) (QFTModel.Ising3D.localSpin bc σ (HSub.hSub (Subtype.val x) (Pi.single j (OfNat.ofNat 1)))))))))))))))))
+
+200. UniqueCFT.Contact.Intact
+    (∀ V : Type, ((V → (V → Real)) → ((SL.Site → V) → (SL.Site → (Nat → Prop)))))
+
+201. UniqueCFT.Contact.observed
+    (∀ V : Type, ((Fintype V) → ((V → (V → Real)) → (∀ T : (Finset V), (((Subtype (fun x : V => (Membership.mem T x))) → Bool) → (((V → Bool) → Real) → Real))))))
+ := (fun V : Type => (fun inst : (Fintype V) => (fun J : (V → (V → Real)) => (fun T : (Finset V) => (fun η : ((Subtype (fun x : V => (Membership.mem T x))) → Bool) => (fun F : ((V → Bool) → Real) => (Finset.sum Finset.univ (fun σ : (V → Bool) => (ite (Eq (fun i : (Subtype (fun x : V => (Membership.mem T x))) => (σ (Subtype.val i))) η) (HMul.hMul (SL.DSS.mass J (OfNat.ofNat 0) σ) (F σ)) (OfNat.ofNat 0))))))))))
+

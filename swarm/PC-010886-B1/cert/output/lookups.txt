@@ -1,0 +1,4 @@
+UniqueCFT.FixedOn.dimension thm 38518424
+CubicInput.mesh thm 51374591
+CubicInput.direct thm 51376586
+Cubic.beta_exists thm 24927651

@@ -1,0 +1,37 @@
+series, path, shortcut, asymmetric plane 1/4 passed
+t 1/4 height 1 n 1 ratio x 10^6 floor 58870
+t 1/4 height 1 n 2 ratio x 10^6 floor 58902
+t 1/4 height 1 n 4 ratio x 10^6 floor 58967
+t 1/4 height 1 n 16 ratio x 10^6 floor 59355
+t 1/4 height 1 n 64 ratio x 10^6 floor 60908
+t 1/4 height 2 n 1 ratio x 10^6 floor 3893
+t 1/4 height 2 n 2 ratio x 10^6 floor 3894
+t 1/4 height 2 n 4 ratio x 10^6 floor 3898
+t 1/4 height 2 n 16 ratio x 10^6 floor 3921
+t 1/4 height 2 n 64 ratio x 10^6 floor 4013
+series, path, shortcut, asymmetric plane 1/2 passed
+t 1/2 height 1 n 1 ratio x 10^6 floor 212537
+t 1/2 height 1 n 2 ratio x 10^6 floor 221940
+t 1/2 height 1 n 4 ratio x 10^6 floor 240720
+t 1/2 height 1 n 16 ratio x 10^6 floor 352651
+t 1/2 height 1 n 64 ratio x 10^6 floor 787776
+t 1/2 height 2 n 1 ratio x 10^6 floor 61116
+t 1/2 height 2 n 2 ratio x 10^6 floor 63180
+t 1/2 height 2 n 4 ratio x 10^6 floor 67306
+t 1/2 height 2 n 16 ratio x 10^6 floor 92053
+t 1/2 height 2 n 64 ratio x 10^6 floor 190865
+series, path, shortcut, asymmetric plane 2/3 passed
+t 2/3 height 1 n 1 ratio x 10^6 floor 431796
+t 2/3 height 1 n 2 ratio x 10^6 floor 527360
+t 2/3 height 1 n 4 ratio x 10^6 floor 714274
+t 2/3 height 1 n 16 ratio x 10^6 floor 1726633
+t 2/3 height 1 n 64 ratio x 10^6 floor 4375283
+t 2/3 height 2 n 1 ratio x 10^6 floor 210712
+t 2/3 height 2 n 2 ratio x 10^6 floor 249913
+t 2/3 height 2 n 4 ratio x 10^6 floor 327958
+t 2/3 height 2 n 16 ratio x 10^6 floor 786421
+t 2/3 height 2 n 64 ratio x 10^6 floor 2462223
+binary g 1/8 last ratio floor in millionths 1300216
+binary g 1/16 last ratio floor in millionths 1352864
+binary g 1/32 last ratio floor in millionths 1354266
+exact tests passed

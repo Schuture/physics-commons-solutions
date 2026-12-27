@@ -1,0 +1,20 @@
+n 6
+  field 0.0 ghost covariance 0.0775291274 log cross 0.310740106
+  field 0.4 ghost covariance 0.0488863693 log cross 0.212534863
+  field 1.0 ghost covariance 0.00795009187 log cross 0.0405104344
+  field 3.0 ghost covariance 3.2164295e-06 log cross 1.75554682e-05
+  field 8.0 ghost covariance 6.68909372e-15 log cross 3.66373598e-14
+  precision 0.12 osc ratio 0.81075247 covariance ratio 0.84315504 >= 0.83156489
+  precision 0.6 osc ratio 0.38375796 covariance ratio 0.48576050 >= 0.39763144
+  precision 1.25 osc ratio 0.15550928 covariance ratio 0.26644811 >= 0.14641475
+  precision 3 osc ratio 0.01731987 covariance ratio 0.07347740 >= 0.00994039
+n 6
+  field 0.0 ghost covariance 0.517092754 log cross 2.28945305
+  field 0.4 ghost covariance 0.319565694 log cross 1.92058106
+  field 1.0 ghost covariance 0.0585162145 log cross 0.796880956
+  field 3.0 ghost covariance 0.000417618665 log cross 0.00941065554
+  field 8.0 ghost covariance 1.83368198e-08 log cross 4.15851593e-07
+  precision 0.12 osc ratio 0.89110501 covariance ratio 0.83589519 >= 0.81790263
+  precision 0.6 osc ratio 0.55292230 covariance ratio 0.46460234 >= 0.36602269
+  precision 1.25 osc ratio 0.30673122 covariance ratio 0.24407294 >= 0.12320879
+  precision 3 osc ratio 0.08226280 covariance ratio 0.06247010 >= 0.00656962

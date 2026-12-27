@@ -1,0 +1,12 @@
+weight 5/4 mixed J, conditional absolute deviations and second derivative -0.0010833347729088181 PASS
+weight 8/5 mixed J, conditional absolute deviations and second derivative -0.011634061339801487 PASS
+patch side 8 cells 64 max normalized count 8.0
+patch side 16 cells 256 max normalized count 16.0
+patch side 64 cells 2176 max normalized count 28.0
+patch side 256 cells 11008 max normalized count 31.0
+patch side 1024 cells 47488 max normalized count 31.75
+patch side 4096 cells 194560 max normalized count 31.9375
+linear elimination depth 3 fixed 2 pending 3 PASS
+linear elimination depth 7 fixed 6 pending 3 PASS
+linear elimination depth 10 fixed 15 pending 3 PASS
+linear elimination depth 16 fixed 19 pending 3 PASS

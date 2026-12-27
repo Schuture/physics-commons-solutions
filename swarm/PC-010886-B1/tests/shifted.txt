@@ -1,0 +1,11 @@
+Laplace-mode bounds checked
+p=1.5 predictor at 1.07 I_Z=19.197976 I_P=0.924654
+p=1.5 predictor at 0.93 I_Z=15.181925 I_P=1.408255
+trial shift 0.020 gap 0.240513 ratio^4 1.0689e+08
+trial shift 0.040 gap 0.223502 ratio^4 4.94684e+07
+trial shift 0.060 gap 0.206555 ratio^4 3.60622e+07
+trial shift 0.070 gap 0.198087 ratio^4 3.34525e+07
+trial shift 0.080 gap 0.189612 ratio^4 3.22526e+07
+trial shift 0.100 gap 0.172615 ratio^4 3.28824e+07
+trial shift 0.120 gap 0.155500 ratio^4 3.72e+07
+trial shift 0.150 gap 0.129470 ratio^4 5.37684e+07

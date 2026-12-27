@@ -1,0 +1,6 @@
+rational checks passed for shell window, tetrahedron, barrier, RP and contraction
+lattice quartets 17550 numbers by count of exposed eligible indices [0, 0, 252, 7240, 10058]
+random and near-collision quartets passing contact 2640 eligible curvatures 8937
+smallest sampled negative Laplacian in units Psi/d_i^2 0.0539046
+finite difference checks 2812 worst relative error 1.6e-06
+Yukawa fourth derivative test passed

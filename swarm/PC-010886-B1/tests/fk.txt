@@ -1,0 +1,12 @@
+FK vertices 7 edges 6 disjoint exchanges 924
+LMX triples 6223 largest squared ratio excluding 2 1
+wiring joint bounds 6223 Schur maximum squared fraction 165498696771737/821978627884020
+cuts 630 ties 506 max fraction 1
+FK vertices 8 edges 10 disjoint exchanges 6968
+LMX triples 704 largest squared ratio excluding 2 8670893554686001/8488197246453961
+wiring joint bounds 704 Schur maximum squared fraction 88112853936780216979162335825/551246708481519974189490748672
+cuts 912 ties 0 max fraction 5449477115/5658734614
+FK vertices 8 edges 12 disjoint exchanges 14856
+LMX triples 640 largest squared ratio excluding 2 1
+wiring joint bounds 640 Schur maximum squared fraction 1583246707546699469176320265231389053/9723725875966901500212141946819392000
+cuts 576 ties 0 max fraction 94836735/98782417

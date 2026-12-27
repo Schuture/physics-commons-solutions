@@ -1,0 +1,14 @@
+PASS 1000000 1020000 order 11 M 5 L 28 polynomials 22 leaves 76 depth 9
+PASS 1020000 1025000 order 15 M 7 L 36 polynomials 28 leaves 108 depth 7
+PASS 1025000 1027000 order 17 M 8 L 40 polynomials 31 leaves 114 depth 7
+PASS 1027000 1028000 order 19 M 9 L 44 polynomials 34 leaves 203 depth 17
+PASS 1028000 1028450 order 23 M 12 L 34 polynomials 32 leaves 376 depth 19
+PASS 1028450 1028575 order 25 M 15 L 40 polynomials 38 leaves 434 depth 22
+PASS 1028575 1028650 order 27 M 16 L 42 polynomials 40 leaves 715 depth 24
+PASS 1028650 1028730 order 29 M 17 L 44 polynomials 42 leaves 391 depth 15
+PASS 1028730 1028840 order 33 M 19 L 48 polynomials 46 leaves 495 depth 18
+PASS 1028840 1028900 order 35 M 20 L 50 polynomials 48 leaves 600 depth 15
+PASS 1028900 1028935 order 37 M 22 L 54 polynomials 52 leaves 595 depth 16
+PASS 1028935 1028972 order 41 M 24 L 58 polynomials 56 leaves 701 depth 15
+PASS 1028972 1029000 order 43 M 25 L 60 polynomials 58 leaves 624 depth 18
+Covered 1 <= p <= 1029/1000

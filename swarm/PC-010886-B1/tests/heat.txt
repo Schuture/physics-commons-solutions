@@ -1,0 +1,5 @@
+central exp(2K) 3/2 U 0.001220609809 T 0.008419335283 cross/(UT) 0.000823018072 diag/T 0.021554493958
+abs derivative 0.001751583995 bound 0.06154206426 positive cross 8.458e-09
+central exp(2K) 7/5 U 0.001157930755 T 0.008419336421 cross/(UT) 0.00082490327 diag/T 0.021554460252
+abs derivative 0.001873240708 bound 0.059039247835 positive cross 8.042e-09
+relative pinned gain after cooling 0.9486493937
