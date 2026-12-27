@@ -1,241 +1,327 @@
-# PC-010191: Intermediate phase-space turbulence in a weakly trapped Lieb–Liniger gas
+# PC-010191 · Rapidity structure in a trapped Lieb–Liniger gas
 
-**Verdict:** `partial` (definitively resolves the collisionless $c=\infty$ analytic/quantum mechanism, the full finite-$c$ repulsive Lieb–Liniger diffusive vs. Euler GHD phase-space cascade and parameter dependence across $(c, \ell, V_0, \sigma_\lambda)$, the exact Batchelor shear-diffusion sink scaling correcting the heuristic hard-rod scaling of `arXiv:2307.05379`, and the exact quantum TG / weak-coupling NLS finite-$\ell$ deviations; leaves open direct microscopic quantum simulation of finite-$\gamma \sim O(1)$ trapped Lieb–Liniger bosons with $N \gtrsim 500$ atoms against diffusive GHD and late-time dynamics up to $t \sim t_{\rm Diff} \propto \ell^2$.)
+**Collisionless peak centres can be trapped for $V_0>\lambda_B^2/2$. This orbit criterion does not establish a spectral threshold.**
 
----
+## 1. Scope of the result
 
-## 1. Summary of Findings
+**Partial result.** The calculation distinguishes three questions. Which initial orbits are trapped? How much fine structure reaches the *spatially integrated* rapidity spectrum? Does diffusion-corrected generalized hydrodynamics (GHD) predict the dynamics of the interacting quantum gas?
 
-We study a one-dimensional repulsive Lieb–Liniger Bose gas in a weak smooth trap $V(x)$ starting from a cold Bragg-pulse state of two counter-propagating clouds at rapidities $\pm \lambda_B$ with width $\sigma_\lambda$ (units $\hbar = 1, 2m = 1$, so $\gamma = c/\bar\rho$, $v^{\rm bare}(\lambda) = 2\lambda$, $\varepsilon^{\rm bare}(\lambda) = \lambda^2$). Using an exact spectral-advection / conservative De Nardis–Doyon–Medenjak (DDM) diffusive GHD solver verified to machine precision against exact TBA identities, exact Liouville backward characteristics ($c=\infty$), exact quantum dual free fermions ($c=\infty$), classical hard-rod controls, and paired classical-field NLS/TWA simulations ($\gamma = 0.05, 0.10$), we obtain five quantitative conclusions:
+* For **collisionless Euler evolution** in a cosine potential, the minimum-to-maximum energy difference is $2V_0$. With spatially uniform launches, a positive fraction of launch positions gives trapped orbits at $|\lambda|=\lambda_B$ for $2V_0>\lambda_B^2$. The equality is marginal. A Gaussian of nonzero width smooths this onset. At $\lambda_B=1,\ \sigma_\lambda=0.1$, the trapped fractions at $V_0=0.4,0.5,0.6$ are $2.86\%,11.81\%,24.16\%$.
+* For the **finite-$c$ GHD equation with diffusion**, the high-frequency extent can be greater at smaller trap amplitude. For example, at $c=0.2,\ \ell=20,\ \tau=2$ the last $10^{-4}$ amplitude crossing is $70.8$ at $V_0=0.3$ and $36.8$ at $V_0=1$. Broadening the filling peaks at nearly fixed density reduces an early maximum of this diagnostic (§5). The spectra give no stable evidence for an exponent of $-2$. Neither a last crossing nor the presence of trapped orbits establishes a power law.
+* **The finite-$c$ rapidity spectra, including the length fit, describe numerical solutions of GHD.** The six periods in the fit contain just $0.126$ to $5.026$ particles on average. They do not establish the long length scale required by the question. Separate short GHD runs at $c=0.2,\ \ell=1600$ contain $113.87$ particles per period (§5.3). A microscopic finite-repulsion test, including the size of any deviation from diffusive GHD, remains open.
 
-1. **No universal $k_\lambda^{-2}$ cusp spectrum; separatrix dichotomy in $V_0 / \lambda_B^2$.**
-   In a smooth periodic trap $V(x) = V_0\cos(2\pi x/\ell)$, fine-scale broadband structure in $\hat\rho(\lambda, t) = \int dx\,\rho(x,\lambda,t)$ develops **if and only if** the initial clouds cross the separatrix $E_s = V_0$ (i.e., $V_0 \gtrsim \lambda_B^2$ up to $O(\sigma_\lambda\lambda_B)$).
-   - For **sub-separatrix traps** ($V_0 = 0.1, 0.3 < \lambda_B^2 = 1$), action-angle phase mixing yields a Gaussian $m=0$ component plus **traveling shear-echo harmonic packets** centered at $k_\lambda^{(m)}(\tau) = 2\pi m\tau/\lambda_B$ ($\tau = t/t_{\rm Eul} = 2\lambda_B t/\ell$), with deep spectral valleys in between and no broadband power law.
-   - For **separatrix-crossing traps** ($V_0 = 1.0, 2.5$), exponential filament stretching at the unstable saddle ($\gamma_{\rm sep,\tau} = \pi\sqrt{2V_0}/\lambda_B$) produces proliferating fold caustics. At $c=\infty$ (exact Liouville), the upper envelope of $|\mathfrak{F}[\hat\rho](k_\lambda,\tau)|$ flattens continuously from slope $\alpha \approx 1.4\text{--}1.5$ at $\tau = 1\text{--}2$ down to $\alpha \approx 0.41\text{--}0.59$ at $\tau = 5\text{--}10$ (toward the fold-caustic exponent $1/2$), exceeding the exact $t\to\infty$ phase-mixed steady-state separatrix singularity $\hat\rho_\infty(\lambda)$ by $>100\times$ at $k_\lambda = 160$. Thus the transient apparent $k^{-2}$ reported at $\tau=1\text{--}2$ in `arXiv:2307.05379` is a finite-time crossover into a dissipation knee rather than a true cusp exponent.
-   - **Trap geometry:** In a pure harmonic trap $V(x) = \frac{1}{2}V_2 x^2$, the $c=\infty$ gas rotates rigidly (strictly Gaussian for all $\tau$). Even at finite $c=0.2$, state-dependent $v^{\rm eff}$ induces weak entropy growth ($S: 0.1207 \to 0.1302$ over $\tau=0..6$) but $|\mathfrak{F}[\hat\rho](80)| \le 6\times 10^{-9}$ — no cusps or broadband spectrum. In a single-well quartic trap $U(y) = \frac{1}{2}y^2 + \frac{1}{4}\alpha y^4$ ($\alpha=0.5, 2.0$, no separatrix) at $c=\infty$, frequency shear is purely algebraic and high-$k_\lambda$ power remains orders of magnitude weaker than in the separatrix case.
+## 2. Preparation and diagnostic
 
-2. **Analytic Batchelor shear-diffusion sink scale (verified in both Lieb–Liniger and hard rods).**
-   In a pure potential trap $V(x)$, diffusive GHD contains no $\partial_\lambda^2$ term; smoothing in $\lambda$ occurs solely through **shear-enhanced spatial diffusion**. For rapidities varying on scale $k_\lambda^{-1} \ll c$, the nonlocal DDM operator reduces to its diagonal part $D_{\rm eff}(k_\lambda) \to D_{\rm diag}(\lambda)$ (crossover at $k_\lambda c \approx 2\text{--}4$, numerically confirmed across $c=0.05\text{--}5.0$). Balancing exponential saddle stretching $\dot k_y = -(2\pi^2 V_0/\lambda_B)k_\lambda$, $\dot k_\lambda = -k_y/\lambda_B$ (so $k_y = -\gamma_{\rm sep,\tau}\lambda_B k_\lambda = -\pi\sqrt{2V_0}\,k_\lambda$) against spatial diffusion $(D_{\rm eff}/(2\lambda_B\ell))k_y^2$ yields the Batchelor sink wavenumber
-   $$k_{\rm sink}^{\rm sep}(\varepsilon) = \sqrt{\frac{4\ell\ln(1/\varepsilon)}{\pi D_{\rm eff}\sqrt{2V_0}}} \propto \ell^{1/2} V_0^{-1/4} D_{\rm eff}^{-1/2},$$
-   independent of $\lambda_B$, with spatial filament width $\delta x_{\rm sink} = \sqrt{D_{\rm eff}\ell / (4\pi\sqrt{2V_0})} \propto \ell^{1/2}$ (at $\varepsilon=e^{-1}$).
-   - **Lieb–Liniger $\ell$-scaling** ($c=0.5, V_0=1, \sigma_\lambda=0.1$, 40-fold span $\ell = 2,5,10,20,40,80$, `192x384` at $\ell=80$): envelope crossing $k_{-4} \propto \ell^{0.448\pm 0.018}$ ($R^2 = 0.9936$) at $\tau=1$ and $\ell^{0.420\pm 0.016}$ ($R^2 = 0.9944$) at $\tau=3$; the ratio $k_{-4,\rm obs}/k_{-4,\rm th}[D(1)]$ is constant ($0.571\text{--}0.621$) across $\ell = 10, 40, 80$.
-   - **Trap-strength $V_0$-scaling** ($c=0.2, \ell=20$, $V_0=1\to 2$): $k_{-4}$ scales as $V_0^{-0.271}$ ($\tau=1$) and $V_0^{-0.314}$ ($\tau=3$), consistent with $-1/4$ (whereas $\tau=2$ is shifted to $+0.032$ by transient beat/re-phasing of the two clouds).
-   - **Interaction $c$-dependence (non-monotonic Lorentzian structure):** Because $T(\lambda-\mu) = c/[\pi((\lambda-\mu)^2+c^2)]$, intra-cloud diffusion dominates for $c \ll \lambda_B$ (99.96% of $D_{\rm diag}(1)$ at $c=0.05$), inter-cloud diffusion peaks at $c = 2\lambda_B$, and total diffusion vanishes as $c^{-2}$ as $c\to\infty$. At fixed $\ell=10, A=0.7$, $k_{-4}(\tau=1)$ varies non-monotonically across $c=[0.1, 0.2, 0.5, 1.0, 2.0]$ as $[35.4, 30.1, 38.5, 49.4, 67.6]$, with $D_{\rm diag}^{-0.558\pm 0.218}$ for $c\ge 0.5$ ($\tau=1$) and $-0.484\pm 0.276$ ($\tau=2$).
-   - **Hard-rod control (`arXiv:2307.05379`):** For classical hard rods ($d = 0.25, 0.5, 1.0$, $\bar\rho = 0.2, \ell = 40$), $k_{-4} \propto d^{-0.891\pm 0.053}$ ($R^2 = 0.9965$, $\tau=1$), $d^{-0.875\pm 0.031}$ ($\tau=2$), and $d^{-0.858\pm 0.010}$ ($\tau=3$), with $k_{-4,\rm obs}/k_{-4,\rm th} \in [0.887, 1.124]$ (parameter-free order-unity agreement!). Thus $\Lambda_{\rm sink} \propto d\sqrt{\bar\rho}$, correcting the heuristic $\Lambda_{\rm sink} \sim d^2\bar\rho$ stated in `arXiv:2307.05379` (consistent with its own Fig. 2, where doubling $d$ from $0.5$ to $1.0$ shifts the knee by $\approx 2\times$).
+Use $\hbar=2m=1$, bare energy $\lambda^2$, bare velocity $2\lambda$ and interaction parameter $\gamma=c/\bar\rho$. Model the trap by one periodic cell
 
-3. **Dependence on initial peak width $\sigma_\lambda$ and Pauli blocking.**
-   - At fixed density $\bar\rho \approx 0.062\text{--}0.063$ ($c=0.5, \ell=10, V_0=1.0$), increasing $\sigma_\lambda = 0.1, 0.2, 0.4$ monotonically lowers the initial cutoff ($k_{-4}(0) = 42.2, 21.7, 10.5$) and **eliminates the transient overshoot** ($k_{-4}(0.5) = 65.3, 37.9, 21.0$), while the late diffusive sink cutoff converges to the same $\sigma_\lambda$-independent scale ($k_{-4}(3.0) = 35.0, 34.6, 31.6$).
-   - At fixed filling peak $A=0.7$ ($\bar\rho \propto \sigma_\lambda$), halving $\sigma_\lambda$ to $0.05$ halves $D_{\rm eff}$ and raises $k_{-4}$ by $\approx\sqrt{2}$ ($58.4$ vs. $38.5$ at $\tau=1$, $44.3$ vs. $35.0$ at $\tau=3$).
-   - For cold degenerate Fermi-sea Bragg peaks ($A=0.95$, $k_F=0.18$, edge width $T_{\rm edge}=0.03$, Pauli-blocked core $1-n=0.05$), sharp edges initially reach $k_{-4}(0)=85.3, k_{-5}(0)=143.6$, yet diffusion concentrated at the edges where $n(1-n)$ peaks rapidly suppresses $k_{-4}$ to $55.0$ ($\tau=0.5$), $29.2$ ($\tau=1$), and $24.7$ ($\tau=2$).
+$$
+ y=x/\ell\in[-1/2,1/2),\qquad U(y)=V_0\cos(2\pi y),\qquad
+ \tau=2\lambda_Bt/\ell .
+$$
 
-4. **Finite-$\ell$ deviations from Euler/GHD in exact quantum TG ($c=\infty$) and weak-coupling NLS ($\gamma \ll 1$).**
-   - In exact quantum Tonks–Girardeau evolution (dual free fermions in $V_0\cos(2\pi x/\ell)$, $\ell=40\text{--}640$), the unsmoothed rapidity $L^2$ deviation from exact Liouville Euler GHD decays as $\ell^{-0.738\pm 0.070}$ ($\tau=1$) and $\ell^{-0.735\pm 0.043}$ ($\tau=2$) due to rapid quantum Airy/Moyal fringes, while the coarse-grained ($\sigma_k=0.08$) deviation obeys exact $O(\hbar^2/\ell^2)$ Moyal scaling: $\ell^{-1.973\pm 0.020}$ ($R^2=0.9998$, $\tau=1$) and $\ell^{-2.020\pm 0.080}$ ($R^2=0.9969$, $\tau=2$) over $\ell=80\text{--}640$.
-   - In paired (common-random-number, $M=256$) classical-field NLS simulations ($\ell=80, V_0=1.0, c=0.05, 0.10, \bar\rho=1.0$, $\gamma = 0.05, 0.10$), weak repulsive interactions strongly damp high-$k_\lambda$ filamentation relative to the $c=0$ free quantum evolution: $\mathrm{rms}|F(c)|/\mathrm{rms}|F(0)|$ over $k_\lambda \in [15,35]$ drops to $0.791\text{--}0.591$ ($c=0.05$) and $0.590\text{--}0.355$ ($c=0.10$) at $\tau=1,2$. Widening $\sigma_\lambda$ from $0.1$ to $0.3$ reduces the interaction-induced momentum-profile difference $d_{nk}$ by $\approx 2\text{--}3\times$ ($0.292\to 0.097$ at $c=0.05, \tau=2$).
-   - **Scaling caveat on beyond-diffusion GHD:** Balancing the third-order quantum Moyal term $\frac{1}{24}V'''\partial_\lambda^3 W$ against $\gamma_{\rm sep}$ yields $\delta\lambda_Q \sim V_0^{1/6}\ell^{-2/3}$, so $\delta\lambda_Q/\delta\lambda_{\rm sink} \sim D_{\rm eff}^{-1/2} V_0^{-1/12}\ell^{-1/6}$ shrinks as $\ell\to\infty$ at fixed $c, V_0$ (and $\epsilon_{\rm 3rd} \propto \ell^{-1/2}$ over $t\sim t_{\rm Eul}$), whereas cumulative error over $t_{\rm Diff}\propto \ell^2$ scales as $O(\ell^{1/2})$ and small $D_{\rm eff}$ ($c\to\infty$ or very dilute gas) allows quantum interference to beat diffusion.
+The peak-to-trough depth is $2V_0$ and the largest force is $2\pi V_0/\ell$. Increasing $\ell$ at fixed $V_0$ makes the force weaker without changing the collisionless energy barrier. Some depths in the sweep are comparable to or greater than the launch kinetic energy.
 
-5. **Numerical pitfall identified:** Low-resolution shock-capturing advection (WENO5 on `64x128`) produces massive spurious entropy growth on exact collisionless TG ($\Delta S = +0.072$, $+83\%$, and $\Delta E/E = 2.5\%$) and mimics diffusive smoothing (`|F|(80)` suppressed by orders of magnitude). Our Strang-split spectral advection + conservative DDM solver eliminates advection dissipation/dispersion completely and self-certifies resolution via the Nyquist ratios `nyq_l` and `nyq_y` ($\le 10^{-6}$ to $10^{-13}$ on production runs).
+The initial Bethe **filling** is uniform in $y$,
 
----
+$$
+ n_0(\lambda)= A\sum_{s=\pm1}\exp[-(\lambda-s\lambda_B)^2/(2\sigma_\lambda^2)].
+$$
 
-## 2. Literature Triage
+Unless varied, $\lambda_B=1,\ \sigma_\lambda=0.1,\ A=0.7$. This models two populations after a pulse. It specifies no coherent interference between them. The root density $\rho$ follows from dressing (§6). It is proportional to $n$ at $c=\infty$ and generally differs in shape at finite $c$.
 
-Opened sources directly inspected:
-- **L. Biagetti, G. Cecile, and J. De Nardis**, *Three-stage thermalisation of a quasi-integrable system*, Phys. Rev. Research **6**, 023083 (2024), [`arXiv:2307.05379`](https://arxiv.org/abs/2307.05379) (source `Letter.tex` and Figs. `plots_FT_V1_2.pdf`, `plots_FT_V1_d=0.pdf`, `plots_FT_V1_HR_1.pdf`). Studies **classical hard rods** (constant shift $T=-d/(2\pi)$, classical statistics) in periodic $V(x)=V_0\cos(2\pi x/\ell)$ and $m(x)$; reports $k_\theta^{-2}$ decay up to $k_\theta \sim 1/\Lambda_{\rm sink}$ with heuristic $\Lambda_{\rm sink}\sim d^2\bar\rho$ and explicitly leaves Lieb–Liniger open.
-- **A. Bastianello, A. De Luca, B. Doyon, and J. De Nardis**, *Thermalisation of a trapped one-dimensional Bose gas via diffusion*, Phys. Rev. Lett. **125**, 240604 (2020), [`arXiv:2007.04861`](https://arxiv.org/abs/2007.04861) (`Diff-thermal_v5.tex`). Establishes diffusive GHD with force term for trapped Lieb–Liniger and proves thermal LDA fixed points; studies smooth thermal quenches, not Bragg-pulse cusps or rapidity Fourier spectra.
-- **R. S. Watson, S. A. Simmons, and K. V. Kheruntsyan**, *Benchmarks of generalized hydrodynamics for 1D Bose gases*, Phys. Rev. Research **5**, L022024 (2023), [`arXiv:2208.06614`](https://arxiv.org/abs/2208.06614) (`GHD_arXiv_v3.tex`, `GHD_Supplemental_arXiv_v3.tex`). Benchmarks GHD vs. SPGPE/TWA/iMPS for shocks, dips, and double-well/Bragg Newton's cradles; notes thermalization-rate mismatch for Bragg pulses (attributed to approximate initial-state mapping), without analyzing cusps or $k_\lambda$ spectra.
-- **B. Doyon, S. Gopalakrishnan, F. Møller, J. Schmiedmayer, and R. Vasseur**, *Generalized Hydrodynamics: A Perspective*, Phys. Rev. X **15**, 010501 (2025), [`arXiv:2311.03438`](https://arxiv.org/abs/2311.03438) (`main.tex`, l. 686). Explicitly notes that turbulent-like effects in trapped integrable systems *"are still largely to be investigated."*
-- **A. Urilyon, L. Biagetti, J. Kethepalli, and J. De Nardis**, *Simulating generalised fluids via interacting wave packets evolution*, Phys. Rev. B **113**, 014314 (2026), [`arXiv:2505.21000`](https://arxiv.org/abs/2505.21000) (`main_v2.tex`, ll. 615–750). Uses classical attractive/repulsive hard-rod wave packets ($\mathfrak{a}=\pm 1$) in cosine, harmonic, quartic, and long-range traps; notes harmonic/quartic traps become difficult for finite-difference NS-GHD and documents persistent long-range two-point correlations, but does not simulate quantum Lieb–Liniger in a trap or analyze rapidity Fourier spectra/cusps.
-- **Related 2025–2026 caveat on beyond-Euler GHD:** **F. Hübner, L. Biagetti, J. De Nardis, and B. Doyon**, *Diffusive hydrodynamics from long-range correlations*, Phys. Rev. Lett. **134**, 187101 (2025), [`arXiv:2408.04502`](https://arxiv.org/abs/2408.04502), and *Diffusive hydrodynamics of hard rods from microscopics*, SciPost Phys. Core **9**, 010 (2026), [`arXiv:2503.07794`](https://arxiv.org/abs/2503.07794) (abstracts opened on arXiv), show that beyond linear response the standard Navier–Stokes/DDM diffusive gradient term is replaced by time-reversible coupled evolution of one-point densities and ballistic long-range two-point correlations (reducing to standard Navier–Stokes near equilibrium). Here we study the exact diffusion-corrected (DDM) GHD equation posed in PC-010191; neither paper treats trapped Lieb–Liniger Bragg-pulse cusps.
+Write $h(\lambda)=\int dy\,\rho(y,\lambda)=\hat\rho(\lambda)/\ell$ and use the normalized **amplitude**
 
-Additional search: OpenAlex citation scan of DOI `10.1103/PhysRevResearch.6.023083` (all 24 citing works through Dec 2026, including 2025–2026 PRX/PRL/PRB/SciPost/JSTAT papers and thesis `arXiv:2509.20445`) plus keyword queries on OpenAlex and web found no paper settling PC-010191.
+$$
+ R(k)=\frac{\left|\int d\lambda\,h(\lambda)e^{ik\lambda}\right|}
+ {\int d\lambda\,h(\lambda)},\qquad k=k_\lambda .
+$$
 
----
+The GHD files store `rhat` $=h$ and `F` $=|\int h e^{ik\lambda}d\lambda|/(2\pi)$. Thus $R=F/F(0)$ and $\bar\rho=2\pi F(0)$. For sampled $k_j$, set $M_j=\max_{i\ge j}R(k_i)$. The diagnostic $k_{-p}$ linearly interpolates $\log M$ between the last sample at or above $10^{-p}$ and the next sample. A crossing that reaches the grid boundary is censored. This definition differs from the uninterpolated grid indices in the snapshot metadata. A single separated peak can set $k_{-p}$. We therefore also give the root mean square $B_{a:b}=(\operatorname{mean}_{a\le k_j\le b} R(k_j)^2)^{1/2}$ or counts of modes in a fixed band. These bands are descriptive. In the collisionless calculation $80\le k\le160$ probes well beyond the initial Gaussian envelope. For GHD we use $40\le k\le80$ to keep the diagnostic inside the common frequency range of the $128\times256$ trap runs. We compare like bands at fixed preparation and time.
 
-## 3. Model, Diffusive GHD Equations, and Exact Identities
+## 3. Collisionless orbits and the new trap sweep
 
-We set $\hbar = 1, 2m = 1$, so
-$$\hat H = \int dx\,\Big[\partial_x\psi^\dagger\partial_x\psi + c\,\psi^\dagger\psi^\dagger\psi\psi + V(x)\psi^\dagger\psi\Big], \qquad \gamma = \frac{c}{\bar\rho},$$
-with bare momentum $p^{\rm bare}(\lambda)=\lambda$, bare energy $\varepsilon^{\rm bare}(\lambda)=\lambda^2$, bare velocity $v^{\rm bare}(\lambda)=2\lambda$, and Lieb–Liniger scattering kernel $T(\lambda-\mu) = \frac{c}{\pi((\lambda-\mu)^2+c^2)}$ ($\int_{\mathbb R} T(u)\,du = 1$; hard-rod control: $T_{\rm HR}=-d/(2\pi)$ with $1-n\to 1$; Tonks–Girardeau control: $T=0$).
+### 3.1 What the threshold measures
 
-At each $x$, $k'_\lambda = 1 + 2\pi\int d\mu\,T(\lambda-\mu)\rho_\mu$, $n_\lambda = 2\pi\rho_\lambda/k'_\lambda$, $(1-Tn)\varepsilon' = 2\lambda$, $v^{\rm eff}_\lambda = \varepsilon'_\lambda/k'_\lambda$, and $(1-Tn)T^{\rm dr} = T$. In rescaled coordinates $y = x/\ell \in [-1/2, 1/2)$, $\tau = t/t_{\rm Eul} = 2\lambda_B t/\ell$, $U(y) = V(\ell y)$, the diffusive GHD equation (`arXiv:2007.04861` Eq. (5)) is
-$$\partial_\tau \rho_\lambda + \partial_y\!\left(\frac{v^{\rm eff}_\lambda}{2\lambda_B}\rho_\lambda + \frac{J^{\rm diff}_\lambda}{2\lambda_B\ell}\right) - \frac{U'(y)}{2\lambda_B}\partial_\lambda\rho_\lambda = 0,$$
-where the DDM diffusive flux $J^{\rm diff} = -\mathfrak{D}\partial_y\rho$ satisfies
-$$(1 - nT)J^{\rm diff}_\lambda = -\frac{1}{2}\int d\mu\,\frac{(2\pi T^{\rm dr}_{\lambda,\mu})^2}{2\pi k'_\lambda}|v^{\rm eff}_\lambda - v^{\rm eff}_\mu|\big[\rho_\mu(1-n_\mu)\partial_y n_\lambda - \rho_\lambda(1-n_\lambda)\partial_y n_\mu\big].$$
-(Note: our derivation uses the Yang–Yang identity $\epsilon = w - T\ln(1+e^{-\epsilon}) = w + T\ln(1-n)$, so $\partial_y w = -(1-Tn)[\partial_y n/(n(1-n))]$, correcting the sign typo on the $\ln(1-n)$ term in `arXiv:2007.04861` Eq. (S4).)
+At $c=\infty$ the Liouville characteristics satisfy
+$\dot y=\lambda/\lambda_B$, $\dot\lambda=-U'(y)/(2\lambda_B)$.
+They conserve $E=\lambda^2+U(y)$. The saddle at $y=0,\lambda=0$ has $E_s=V_0$ for every $V_0>0$. The trapped, oscillating trajectories satisfy
 
-We exploit the exact matrix inverse identity $(I - nK\Delta\lambda)^{-1} = I + nK^{\rm dr}\Delta\lambda$ (verified algebraically from $(I - K\Delta\lambda n)K^{\rm dr}=K$), eliminating a second batched $N_\lambda\times N_\lambda$ linear solve, and exact parity symmetry $\rho(-y,-\lambda,\tau)=\rho(y,\lambda,\tau)$ for even periodic $U(y)$ (mirroring indices $m=1,\dots,N_\lambda-1$; keeping the unmatched endpoint $m=0$ at $\lambda=-\Lambda_{\max}$ unflipped).
+$$
+ E<E_s\quad\Longleftrightarrow\quad
+ |\lambda_0|<a(y_0),\qquad a(y)=\sqrt{2V_0}\,|\sin(\pi y)|.
+$$
 
-Exact unit tests (`reproduce_checks.py`):
-- `max|kp - kp_th| = 2.22e-15`, `max|n - n_th| = 8.88e-16`
-- Energy-flux identity `max|int veff rho - 2 int lam rho| = 1.03e-16`
-- Thermal stationarity `max|J_diff[rho_th, exact dn/dy]| = 1.68e-16`
-- Particle conservation `max|int J_diff dlam| = 1.04e-18`
-- Yang–Yang entropy production: `dS/dt (from J_diff) = 1.52638394e-04` vs. exact PSD integral `1.52638394e-04` (`rel_err = 5.33e-16`)
-- Dilute large-$c$ limit ($c=100$, non-separable state) vs. hard rods ($d=2/c=0.02$): `rel L2(J) = 3.13e-2` (residual from $n\approx 0.03$ Pauli blocking)
-- Parity vs. full (`32x64`, `tau=0.3`): `max|drho| = 1.29e-07`
+At the minimum $y_0=\pm 1/2$ the initial energy at a peak centre is $\lambda_B^2-V_0$. Equating it to $+V_0$ gives $V_*=\lambda_B^2/2$. At equality only peak-centre launches at the minimum lie on the separatrix, a set of zero spatial measure. At larger $V_0$ some peak-centre launches are trapped and some are rotating. A given collisionless trajectory stays on its own energy contour.
 
----
+For a delta peak and uniform $y_0$ the trapped fraction is zero up to $V_*$ and $(2/\pi)\arccos(\lambda_B/\sqrt{2V_0})$ above it. For the two Gaussians let $\Phi$ be the standard normal CDF. Symmetry gives the common trapped fraction
 
-## 4. Analytic Mechanisms
+$$
+ P_{\rm tr}=\int_{-1/2}^{1/2}\!\!
+ \left[\Phi\left(\frac{a(y)-\lambda_B}{\sigma_\lambda}\right)
+ -\Phi\left(\frac{-a(y)-\lambda_B}{\sigma_\lambda}\right)\right]dy .
+$$
 
-### 4.1 Sub-separatrix Echo Packets vs. Separatrix Fold Caustics ($c = \infty$)
-By Liouville area preservation, for spatially uniform $\rho_0(\lambda_0)$:
-$$\mathfrak{F}[\hat\rho](k_\lambda,\tau) = \frac{1}{2\pi}\int_{-1/2}^{1/2} dy_0 \int d\lambda_0\,\rho_0(\lambda_0)\,e^{ik_\lambda \Lambda_\tau(y_0,\lambda_0)}.$$
-- **Sub-separatrix ($V_0 < \lambda_B^2$, $\lambda_B^2 - V_0 \gg \sigma_\lambda\lambda_B$):** In action-angle variables $(I,\varphi)$, $\mathfrak{F}[\hat\rho](k_\lambda,\tau) = \sum_{m\in\mathbb Z}\int dI\,c_m(I)e^{-im\Omega(I)\tau}J_m(k_\lambda;I)$ with smooth $\Omega(I) \approx 2\pi\bar\lambda/\lambda_B$. The $m=0$ term decays as $e^{-k_\lambda^2\sigma_\lambda^2/2}$, while the $m\neq 0$ terms form **traveling Gaussian-enveloped packets** centered at $k_\lambda^{(m)}(\tau) = 2\pi m\tau/\lambda_B$.
-  Verified in exact `512x1024` Liouville data (`nls_paired_liouv.npz`, `V0=0.1, 0.3`, $\lambda_B=1, \sigma_\lambda=0.1$):
-  - `V0=0.1, tau=5.0`: `k_peak = 43.8` (`2pi*tau=31.4`), `|F|(10,20,40,80,160) = 6.39e-2, 6.31e-3, 1.26e-2, 9.44e-4, 1.08e-5` (dip at `k=20`, bump at `k=40`!).
-  - `V0=0.3, tau=10.0`: `k_peak = 64.0` (`2pi*tau=62.8`), `|F|(10,20,40,80,160) = 1.35e-2, 9.28e-4, 3.95e-3, 5.11e-3, 1.91e-3` (15× dip at `k=20`, sharp peak at `k=64`!).
-  - Earlier `512x1024` test at `tau=20.0, V0=0.1`: `|F|(10,20,40,80,160,320) = 6.75e-2, 1.71e-2, 6.84e-5, 3.60e-5, 2.88e-3, 1.68e-4` (80× jump from `k=80` to `k=160`, matching $2\pi\cdot 20 = 125.7$!).
-- **Separatrix crossing ($V_0 \gtrsim \lambda_B^2$):** Linearizing near the unstable saddle $(y,\lambda)=(0,0)$ gives $\ddot y = \frac{2\pi^2 V_0}{\lambda_B^2}y$, Lyapunov exponent $\gamma_{\rm sep,\tau} = \pi\sqrt{2V_0}/\lambda_B$ ($4.443$ at $V_0=\lambda_B=1$). Fold caustics proliferate across the whorl; each fold contributes $|k_\lambda|^{-1/2}$ smoothed by filament width $\sigma(t)$. Exact `512x1024` Liouville (`V0=1.0, sig=0.1`) gives upper-envelope slope on $k\in[20,200]$ flattening from `1.47` (`R^2=0.920`, `tau=1`) and `1.38` (`R^2=0.891`, `tau=2`) to `0.59` (`R^2=0.596`, `tau=5`) and `0.41` (`R^2=0.361`, `tau=10`). By contrast, the exact $t\to\infty$ phase-mixed steady state $\hat\rho_\infty(\lambda)=\int dy\,c_0(\lambda^2+V_0\cos 2\pi y)$ (`c0(V0-1e-8)=c0(V0+1e-8)=0.069708`) has Fourier amplitude `max|F|(10,20,40,80,160,320) = 1.201e-2, 2.862e-3, 1.554e-4, 2.877e-5, 8.381e-6, 3.237e-6` — **211× smaller** than the finite-time `tau=10` filamentation amplitude `1.77e-3` at `k=160`.
-- **Single-well quartic trap ($U(y)=\frac{1}{2}y^2+\frac{1}{4}\alpha y^4$, `256x512`, $\sigma_y=0.3, \sigma_\lambda=0.1$):**
-  - $\alpha=0.0$ (pure harmonic): `|F|(80) <= 2.8e-17` for all $\tau \le 20$.
-  - $\alpha=0.5$: at $\tau=10$, `|F|(10..160) = 2.76e-2, 6.59e-3, 7.49e-4, 6.28e-6, 5.84e-11` (super-exponential).
-  - $\alpha=2.0$: at $\tau=10$, `|F|(10..160) = 6.89e-3, 1.77e-3, 9.53e-4, 8.26e-5, 7.81e-7`.
+The width of the crossover in $V_0$ is of order $\lambda_B\sigma_\lambda$ from expanding $\lambda^2/2$ at the peak. The low-rapidity tails give $P_{\rm tr}>0$ for every positive amplitude. The $V_*$ criterion concerns the peak centres only. For example, at $V_0=0.4$ the integral gives $0.20\%$, $2.86\%$ and $9.39\%$ trapped as $\sigma_\lambda$ increases from $0.05$ to $0.1$ to $0.2$. At $V_0=0.5$ the corresponding fractions are $8.31\%$, $11.81\%$ and $16.86\%$. `verify_orbits.py` checks both orders of integration.
 
-### 4.2 Nonlocal-to-Diagonal Diffusion Crossover & Batchelor Scale
-Evaluating $\mathrm{Re}\big[(\mathfrak{D}_\rho f)(\lambda_B)/f(\lambda_B)\big]/D_{\rm diag}(\lambda_B)$ for $f(\lambda)=e^{-(\lambda-1)^2/(2\cdot 0.15^2)}e^{ik_\lambda\lambda}$ (`reproduce_checks.py` Sec. [2]):
+### 3.2 Evolution check
 
-| $c$ | $\bar\rho$ | $\gamma=c/\bar\rho$ | $D_{\rm diag}(1)$ | Intra / Inter | $k=5$ | $k=10$ | $k=20$ | $k=40$ | $k=80$ | $k=160$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.05 | 0.0925 | 0.54 | 1.901e-1 | 1.90e-1 / 7.38e-5 | -0.075 | 0.244 | 0.834 | 1.145 | 1.111 | 1.037 |
-| 0.20 | 0.0712 | 2.81 | 7.178e-2 | 7.12e-2 / 5.57e-4 | 0.205 | 0.752 | 1.227 | 1.081 | 1.017 | 1.006 |
-| 1.00 | 0.0598 | 16.72 | 1.074e-2 | 5.51e-3 / 5.22e-3 | 0.690 | 1.041 | 1.102 | 1.018 | 1.004 | 1.001 |
-| 5.00 | 0.0570 | 87.66 | 3.592e-3 | 2.31e-4 / 3.36e-3 | 0.960 | 1.007 | 1.012 | 1.002 | 1.001 | 1.000 |
+We evolved the normalized Gaussian pair on rotating and oscillating pendulum orbits. $P_{\rm turn}(1)$ counts the fraction of **all** particles that have reached their first velocity reversal by $\tau=1$. It is smaller than $P_{\rm tr}$ because trajectories near the saddle can take a long time to turn. The two right columns use the evolving total rapidity profile, including both orbit classes. All fractions below are on a scale of 0 to 1.
 
-For $k_\lambda c \gg 1$, off-diagonal integrals average out by Riemann–Lebesgue and the operator acts locally as $D_{\rm diag}(\lambda)\partial_y^2$. In rescaled variables $(y=x/\ell, \lambda, \tau=2\lambda_B t/\ell)$, the linearized saddle flow is $\dot y = \lambda/\lambda_B$, $\dot\lambda = (2\pi^2 V_0/\lambda_B)y$, so wavevectors obey $\dot k_y = -(2\pi^2 V_0/\lambda_B)k_\lambda$, $\dot k_\lambda = -k_y/\lambda_B$. Along the unstable mode $k_\lambda(\tau)\propto e^{\gamma_{\rm sep,\tau}\tau}$ with $\gamma_{\rm sep,\tau}=\pi\sqrt{2V_0}/\lambda_B$, we have $k_y(\tau) = -\gamma_{\rm sep,\tau}\lambda_B k_\lambda(\tau) = -\pi\sqrt{2V_0}\,k_\lambda(\tau)$. Integrating the diffusive damping rate $(D_{\rm eff}/(2\lambda_B\ell))k_y(s)^2$ from $-\infty$ to $\tau$ gives $\frac{D_{\rm eff}\gamma_{\rm sep,\tau}\lambda_B}{4\ell}k_\lambda^2 = \frac{D_{\rm eff}\pi\sqrt{2V_0}}{4\ell}k_\lambda^2$, hence the $e^{-k_\lambda^2/k_{\rm sink}^2} = \varepsilon$ cutoff
-$$k_{\rm sink}^{\rm sep}(\varepsilon) = \sqrt{\frac{4\ell\ln(1/\varepsilon)}{\pi D_{\rm eff}\sqrt{2V_0}}},$$
-independent of $\lambda_B$ (equivalently $\delta x_{\rm sink} = \sqrt{D_{\rm eff}\ell / (4\pi\sqrt{2V_0})}$ at $\varepsilon=e^{-1}$). (For non-separatrix bulk shear $S = U''$, $\dot k_y = -(S/(2\lambda_B))k_\lambda$ gives $k_y \sim -(S\tau/(2\lambda_B))k_\lambda$, yielding $k_{\rm sink}^{\rm bulk} \propto \ell^{1/2}\lambda_B^{3/2} V_0^{-1} D_{\rm eff}^{-1/2}\tau^{-3/2}$ at fixed $\tau$ — same $\ell^{1/2}D_{\rm eff}^{-1/2}$ scaling, steeper $V_0^{-1}$ exponent.)
-
----
-
-## 5. Numerical Method and Convergence Table
-
-Our solver (`ll_ghd_spectral.py`) uses Strang splitting per step $\Delta\tau$:
-1. Exact unitary 1D FFT shift in $\lambda$ by $\Delta\tau/2$.
-2. Spatial advection by $\Delta\tau/2$ splitting $v^{\rm eff}(y,\lambda) = \bar v(\lambda) + \delta v(y,\lambda)$: exact FFT shift for $\bar v(\lambda)$ (unconditionally stable regardless of $\Lambda_{\max}$ and $N_y$), adaptive RK4 spectral flux divergence for the small spatial fluctuation $\delta v$.
-3. Second-order midpoint diffusion step with precomputed face kernels $W_f$, exact $(I+nK^{\rm dr}\Delta\lambda)$ inverse, and adaptive diffusive CFL substepping using the exact $2\pi/k'_f$ Jacobian factor.
-4. Reverse half-steps in $y$ and $\lambda$.
-
-**Convergence table (`LL c=0.5, ell=10.0, V0=1.0, sig=0.1, A=0.7`) vs. reference `192x384`:**
-
-| Run | $\tau$ | $|\Delta\mathrm{Ku}|$ | $|\Delta S|$ | $\mathrm{rel}\,L^2(\hat\rho)$ | $\mathrm{rel}\,L^2(|F|_{[5,50]})$ | $\Delta E/E_0$ | `nyq_l` |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `64x128, dt=0.01, kdr=4, cons` | 1.0 | 1.53e-5 | 4.87e-5 | 2.14e-3 | 6.31e-3 | 2.0e-4 | 4.0e-6 |
-| `64x128, dt=0.01, kdr=4, cons` | 3.0 | 2.35e-4 | 7.29e-6 | 8.64e-4 | 8.32e-3 | 1.4e-4 | 8.2e-7 |
-| `128x256, dt=0.01, kdr=4, cons` | 1.0 | 2.13e-6 | 6.29e-7 | 5.12e-4 | 9.50e-4 | 2.1e-4 | 1.0e-9 |
-| `128x256, dt=0.01, kdr=4, cons` | 3.0 | 3.48e-5 | 3.24e-6 | 2.37e-4 | 1.30e-3 | 1.4e-4 | 2.0e-10 |
-| `128x256, dt=0.005, kdr=4, cons` | 1.0 | 8.75e-5 | 1.07e-5 | 9.30e-4 | 3.58e-3 | 6.9e-5 | 8.2e-10 |
-| `128x256, dt=0.005, kdr=4, cons` | 3.0 | 4.71e-5 | 9.77e-6 | 3.00e-4 | 2.75e-3 | 5.8e-5 | 3.5e-10 |
-| `128x256, dt=0.01, kdr=1, cons` | 1.0 | 2.24e-4 | 3.14e-5 | 1.47e-3 | 7.97e-3 | 1.4e-4 | 1.0e-9 |
-| `128x256, dt=0.01, kdr=1, cons` | 3.0 | 3.92e-4 | 2.04e-5 | 4.36e-4 | 5.82e-3 | 5.9e-5 | 2.0e-10 |
-| `128x256, dt=0.01, kdr=4, spec` | 1.0 | 1.92e-6 | 6.00e-7 | 5.17e-4 | 7.49e-4 | 2.1e-4 | 6.0e-10 |
-| `128x256, dt=0.01, kdr=4, spec` | 3.0 | 2.77e-5 | 2.58e-6 | 3.44e-4 | 1.03e-3 | 1.5e-4 | 6.3e-11 |
-| `192x384, dt=0.01, kdr=4, cons` | 1.0 | 0 | 0 | 0 | 0 | 2.1e-4 | 4.3e-13 |
-| `192x384, dt=0.01, kdr=4, cons` | 3.0 | 0 | 0 | 0 | 0 | 1.5e-4 | 4.7e-13 |
-
-(Reference values at `192x384`: $\mathrm{Ku}(1.0)=-1.49089$, $S(1.0)=0.159461$, $\mathrm{Ku}(3.0)=-1.13646$, $S(3.0)=0.191708$; maximum `rel L2(rhat)` across grid, $\Delta\tau/2$, `kdr=1`, and spectral vs. FD2 diffusion is $\le 2.1\times 10^{-3}$ at `64x128` and $\le 1.5\times 10^{-3}$ at `128x256`; halving $\Delta\tau$ cuts $\Delta E/E_0$ by $\approx 3\times$ to $5.8\times 10^{-5}$. All `128x256` and `192x384` production runs maintain `nyq_l` between $10^{-13}$ and $10^{-5}$.)
-
----
-
-## 6. Main Diffusive GHD Parameter Sweeps
-
-Define $k_{-p}$ as the largest wavenumber where the monotone upper envelope of $|F(k_\lambda)|/|F(0)|$ equals $10^{-p}$ (`compute_summary.py`).
-
-### 6.1 Trap smoothness $\ell$ (`LL c=0.5, V0=1.0, sig=0.1, A=0.7`; `192x384` for $\ell=80$, `128x256` for $\ell=2..40$)
-- $\tau=0.5$: $k_{-4} = [30.3, 45.7, 65.3, 79.9, 88.1, 88.5]$ (exponent $0.300\pm 0.050$, $R^2=0.9007$; early growth still developing at large $\ell$).
-- $\tau=1.0$: $k_{-4} = [20.2, 28.6, 38.5, 52.2, 70.7, 108.3]$ (exponent **$0.448\pm 0.018$**, $R^2=0.9936$); $k_{-5}$ exponent **$0.462\pm 0.023$** ($R^2=0.9905$).
-- $\tau=2.0$: $k_{-4} = [19.1, 24.4, 32.4, 39.9, 67.3, 87.3]$ (exponent $0.425\pm 0.035$, $R^2=0.9734$).
-- $\tau=3.0$: $k_{-4} = [19.3, 26.1, 35.0, 45.5, 65.5, 89.5]$ (exponent **$0.420\pm 0.016$**, $R^2=0.9944$).
-- Ratio $k_{-4,\rm obs}/k_{-4,\rm th}[D(1)]$ at $\tau=1.0$: `38.5/61.9 = 0.621` ($\ell=10$), `70.7/123.9 = 0.571` ($\ell=40$), `108.3/175.2 = 0.618` ($\ell=80$). (The constant $O(0.6)$ factor reflects the $\approx 2\text{--}3\times$ trap density enhancement where the separatrix crosses the compressed fluid, since $\sqrt{1/2.5}\approx 0.63$, plus the lower spectral amplitude at $k\sim 10$ relative to $F(0)$.)
-- Upper-envelope slopes for `LL_c0.5_ell80_192x384` ($\tau=1.0$): `a[10-60]=1.14` ($R^2=0.633$), `a[15-80]=2.26` ($R^2=0.891$), `a[30-100]=3.31` ($R^2=0.847$) — steadily steepening downward curvature into the Batchelor Gaussian cutoff rather than a constant $k^{-2}$ power law.
-
-### 6.2 Hard-rod control (`HR d=0.25, 0.5, 1.0, bar_rho=0.2, ell=40, V0=1.0, sig=0.1, 128x256`)
-(We use $\bar\rho=0.2$ so $d\bar\rho$ stays below close packing $1$ during trap compression.)
-- $\tau=1.0$: $k_{-3} = [108.5, 59.8, 30.7]$ (exp **$-0.912\pm 0.030$**, $R^2=0.9989$), $k_{-4} = [140.8, 80.9, 40.9]$ (exp **$-0.891\pm 0.053$**, $R^2=0.9965$).
-- $\tau=2.0$: $k_{-4} = [122.8, 64.5, 36.5]$ (exp **$-0.875\pm 0.031$**, $R^2=0.9987$).
-- $\tau=3.0$: $k_{-4} = [104.9, 57.2, 31.9]$ (exp **$-0.858\pm 0.010$**, $R^2=0.9999$).
-- Prefactor check at $\tau=1.0$ with $D_{\rm eff}=0.5d^2\bar\rho\langle|\Delta v^{\rm bare}|\rangle/(1-d\bar\rho) = 0.5d^2\bar\rho\langle|\Delta v^{\rm eff}|\rangle$: `obs/th = [0.887, 1.047, 1.124]` (parameter-free order-unity agreement!).
-- Note: `HR_d0.25_rho0.2_ell40` reaches `nyq_l = 3.0e-4` at $\tau=1.0$ (mildly near the `128x256` Nyquist limit $k_{\rm Nyq}=143.6$), while $d=0.5, 1.0$ have `nyq_l <= 3.5e-7`.
-
-### 6.3 Interaction $c$ (`LL ell=10, V0=1.0, sig=0.1, A=0.7, 128x256`)
-$c=[0.1, 0.2, 0.5, 1.0, 2.0]$ ($D_{\rm diag}(1) = [0.1310, 0.0718, 0.0216, 0.0108, 0.0088]$):
-- $\tau=0.5$: $k_{-4} = [38.3, 36.1, 65.3, 65.4, 65.4]$ (at $c\ge 0.5$, diffusion has not yet arrested the initial $\tau=0.5$ burst).
-- $\tau=1.0$: $k_{-4} = [35.4, 30.1, 38.5, 49.4, 67.6]$ (minimum at $c=0.2$; $c\ge 0.5$ slope vs. $D_{\rm diag}$: $-0.558\pm 0.218$, $R^2=0.8677$).
-- $\tau=2.0$: $k_{-4} = [34.0, 31.1, 32.4, 38.1, 54.1]$ ($c\ge 0.5$ slope vs. $D_{\rm diag}$: $-0.484\pm 0.276$).
-- $\tau=3.0$: $k_{-4} = [36.2, 35.2, 35.0, 33.5, 45.7]$.
-
-### 6.4 Trap strength $V_0$ (`LL c=0.2, ell=20, sig=0.1, 128x256`)
-- `V0=0.1` (no separatrix): $\mathrm{Ku}$ stays in $[-1.962, -1.943]$, $S: 0.1078\to 0.1125$, $k_{-4}$ rises $44.6\to 78.8$ as the weak shear-echo packet shifts outward (`dE/E = 5.3e-7`).
-- `V0=0.3` (no separatrix): $\mathrm{Ku}: -1.962\to -1.814$, $S: 0.1078\to 0.1445$, $k_{-4}: 44.6\to 70.8\to 58.1$.
-- `V0=1.0` (separatrix): $\mathrm{Ku}: -1.962\to -0.818\to -1.137$, $S: 0.1078\to 0.2021$, $k_{-4}: 44.6\to 41.0\to 36.8\to 45.0$.
-- `V0=2.0` (separatrix): $\mathrm{Ku}: -1.962\to -0.810\to -0.901$, $S: 0.1078\to 0.2198$, $k_{-4}: 44.9\to 34.0\to 37.7\to 36.2$.
-- `log(k2/k1)/log(2)` ($V_0=1\to 2$): `-0.271` ($\tau=1$), `+0.032` ($\tau=2$), `-0.314` ($\tau=3$), compared to separatrix theory `-0.25`.
-
-### 6.5 Initial peak width $\sigma_\lambda$, Pauli blocking, and pure harmonic trap
-Fixed-density sweep (`LL c=0.5, ell=10, V0=1.0`):
-- `sig=0.05` ($A=0.7, N_0=0.0296$): $k_{-4}(0, 0.5, 1, 2, 3) = [85.3, 118.8, 58.4, 46.4, 44.3]$.
-- `sig=0.10` ($A=0.7, N_0=0.0628$): $k_{-4} = [42.2, 65.3, 38.5, 32.4, 35.0]$.
-- `sig=0.20` ($A=0.355, N_0=0.0629$): $k_{-4} = [21.7, 37.9, 33.7, 32.1, 34.6]$.
-- `sig=0.40` ($A=0.178, N_0=0.0617$): $k_{-4} = [10.5, 21.0, 29.7, 30.9, 31.6]$.
-(Fixed-$A=0.7$ runs at $\sigma_\lambda=0.2, 0.4, 0.8$ also confirm smooth suppression; e.g., at $\sigma_\lambda=0.8$, $k_{-4}(0..3) = [6.6, 9.7, 11.5, 18.1, 7.9]$ and `D/A` reaches $0.554$ with `rmin > 0`.)
-
-Degenerate Fermi-sea Bragg peaks (`LL c=0.5, ell=10, A=0.95, kF=0.18, T_edge=0.03`): $k_{-4}(0, 0.5, 1, 2, 3) = [85.3, 55.0, 29.2, 24.7, 25.8]$ (`nyq_l <= 2.3e-5`, `dE <= 4.6e-4`).
-
-Pure harmonic trap (`LL c=0.2, ell=10, U=0.5 y^2, sig_y=0.35, sig_l=0.1, 128x256, non-periodic`): at $\tau=0, 2, 4, 6$, $S=[0.12073, 0.12527, 0.12857, 0.13021]$, $k_{-4}=[44.0, 25.1, 39.8, 28.3]$, `|F|(80) <= 6.14e-9`, `dE <= 1.7e-5` (no cusps or broadband cascade).
-
----
-
-## 7. Deviations from Euler/Diffusive GHD: Microscopic Controls
-
-### 7.1 Exact quantum Tonks–Girardeau ($c = \infty$) vs. exact Liouville Euler GHD
-Evolving all occupied dual free-fermion plane-wave orbitals via Strang FFT split-step (`tg_quantum_exact.py`, $V_0=1.0, \sigma_\lambda=0.1, A=0.7$, $\ell \in \{40, 80, 160, 320, 640\}$, $N=256..2048$, $M_{\rm orb}=16..274$):
-
-| $\ell$ | $\Delta k=2\pi/\ell$ | $L^2_{\rm raw}(\tau=1)$ | $L^2_{\rm sm}(\tau=1)$ | $L^2_{\rm raw}(\tau=2)$ | $L^2_{\rm sm}(\tau=2)$ |
+| $V_0$ | Cold trapped | $P_{\rm tr}$ | $P_{\rm turn}(1)$ | $B_{80:160}(1)$ | $B_{80:160}(2)$ |
 |---:|---:|---:|---:|---:|---:|
-| 40 | 0.1571 | 3.203e-1 | 1.861e-1 | 4.996e-1 | 2.913e-1 |
-| 80 | 0.0785 | 1.535e-1 | 5.801e-2 | 2.936e-1 | 1.191e-1 |
-| 160 | 0.0393 | 1.290e-1 | 1.431e-2 | 2.091e-1 | 3.703e-2 |
-| 320 | 0.0196 | 5.901e-2 | 3.586e-3 | 1.174e-1 | 8.021e-3 |
-| 640 | 0.0098 | 3.998e-2 | 9.642e-4 | 6.181e-2 | 1.865e-3 |
+| 0.10 | 0 | $2.55\times10^{-9}$ | $1.37\times10^{-13}$ | 4.72e−9 | 7.66e−6 |
+| 0.30 | 0 | 0.00208 | 0.00044 | 6.44e−5 | 8.59e−4 |
+| 0.40 | 0 | 0.02864 | 0.01611 | 3.53e−4 | 3.61e−3 |
+| 0.45 | 0 | 0.06519 | 0.04594 | 6.37e−4 | 4.00e−3 |
+| 0.50 | 0 | 0.11809 | 0.09534 | 9.55e−4 | 3.30e−3 |
+| 0.55 | 0.19498 | 0.17998 | 0.15762 | 1.31e−3 | 2.58e−3 |
+| 0.60 | 0.26772 | 0.24162 | 0.22208 | 1.73e−3 | 2.88e−3 |
+| 0.70 | 0.35902 | 0.34254 | 0.32953 | 2.26e−3 | 3.52e−3 |
+| 0.80 | 0.41957 | 0.41115 | 0.40242 | 2.58e−3 | 3.15e−3 |
+| 0.90 | 0.46456 | 0.45957 | 0.45342 | 3.15e−3 | 3.73e−3 |
+| 1.00 | 0.50000 | 0.49658 | 0.49212 | 2.87e−3 | 3.76e−3 |
 
-Power-law fits (`compute_summary.py` Sec. 8):
-- `tau=1`: $L^2_{\rm raw} \propto \ell^{-0.738\pm 0.070}$ ($R^2=0.9738$); $L^2_{\rm sm} \propto \ell^{-1.973\pm 0.020}$ ($R^2=0.9998$, $\ell=80..640$).
-- `tau=2`: $L^2_{\rm raw} \propto \ell^{-0.735\pm 0.043}$ ($R^2=0.9898$); $L^2_{\rm sm} \propto \ell^{-2.020\pm 0.080}$ ($R^2=0.9969$, $\ell=80..640$).
-The coarse-grained deviation obeys exact $O(\hbar^2/\ell^2)$ Moyal scaling, while fine-scale quantum interference fringes decay much more slowly ($\sim \ell^{-0.74}$) and grow from $\tau=1$ to $\tau=2$.
+![Collisionless trapped fractions and band amplitudes for the two-peak preparation](figures/orbits.png)
 
-### 7.2 Paired weak-coupling classical-field NLS benchmark ($\gamma = 0.05, 0.10$)
-Using identical initial complex Gaussian random fields ($M=256$, $N=1024$, $\ell=80, V_0=1.0, \bar\rho=1.0$) to cancel Monte Carlo shot noise (`nls_benchmark.py`, `data/nls_paired_liouv.npz`), we compare interacting NLS ($c=0.05, 0.10$) to exact free evolution ($c=0$):
-- $\sigma_\lambda=0.1, c=0.05$: $d_{nk} = 0.1827$ (`sm=0.1149`), $\mathrm{rms}|F(c)|/\mathrm{rms}|F(0)|_{[15,35]} = 0.791$ ($\tau=1$); $d_{nk}=0.2917$ (`sm=0.1894`), ratio $0.591$ ($\tau=2$).
-- $\sigma_\lambda=0.1, c=0.10$: $d_{nk} = 0.2526$ (`sm=0.1916`), ratio $0.590$ ($\tau=1$); $d_{nk}=0.3341$ (`sm=0.2185`), ratio $0.355$ ($\tau=2$).
-- $\sigma_\lambda=0.3, c=0.05$: $d_{nk} = 0.0741$ (`sm=0.0514`), ratio $0.760$ ($\tau=1$); $d_{nk}=0.0969$ (`sm=0.0516`), ratio $0.607$ ($\tau=2$).
-- $\sigma_\lambda=0.3, c=0.10$: $d_{nk} = 0.1239$ (`sm=0.0915`), ratio $0.805$ ($\tau=1$); $d_{nk}=0.1493$ (`sm=0.0876`), ratio $0.407$ ($\tau=2$).
-Thus even weak repulsion damps the fine-scale spectrum by $2\text{--}3\times$ over two Euler times, and increasing peak width $\sigma_\lambda$ by $3\times$ cuts the interaction-induced deviation by $2\text{--}3\times$. (Caveat: the bare momentum spectrum $|\tilde\psi_k|^2$ differs from the Bethe rapidity density by $O(\gamma)$ plus coherent Bragg-interference terms, so this is a qualitative/semi-quantitative microscopic control rather than a direct $\gamma\sim O(1)$ test of diffusive GHD.)
+*Figure 1.* The dashed vertical line marks the cold peak-centre condition. In A the teal line comes from the CDF, circles from the trapped orbit integral and triangles from time evolution at width 0.1. In B the filled markers give the collisionless Euler spectrum and the open squares show the periodic free-fermion control of §7.1, with colors denoting the same times. Lines between sampled amplitudes guide the eye.
 
----
+Trapping and first turns increase across the sweep. The spectrum has a different dependence. At $\tau=2$ the band amplitude at $0.45$ exceeds that at $0.55$. At $0.55$ the trapped and rotating contributions separately have band RMS values $0.00251$ and $0.00334$, each normalized to the mass of the **whole** cloud. Their signed transforms partly cancel, leaving $0.00258$ in total. At $0.45$ the corresponding values are $0.00206$ and $0.00349$, with less cancellation. The cross term in the squared RMS, $2\langle C_{\rm tr}C_{\rm rot}\rangle_{80:160}$, changes from $-4.59\times10^{-7}$ at $0.45$ to $-1.08\times10^{-5}$ at $0.55$.
 
-## 8. Limitations, What Remains Open, and Weakest Step
+Away from the saddle, variation of the orbital frequency can produce separated peaks by phase mixing. Near the saddle the linearized motion has growth rate $\pi\sqrt{2V_0}/\lambda_B$ in $\tau$, which can stretch a phase-space distribution. Neither effect fixes the amount of structure surviving spatial projection. Even in this collisionless limit we infer no sharp spectral transition.
 
-- **What remains open:**
-  1. Direct microscopic **quantum** simulation of finite-$\gamma \sim O(1)$ trapped Lieb–Liniger bosons ($N \gtrsim 500$) during the intermediate window $\tau \in [0.5, 5]$ to directly measure genuine quantum deviations from *diffusive* GHD (beyond our exact $c=\infty$ TG, weak-coupling $\gamma=0.05, 0.10$ classical-field NLS, and hard-rod controls).
-  2. Evolution all the way to the diffusive thermalization time $t \sim t_{\rm Diff} \propto \ell^2$ at large $\ell \ge 80$, where cumulative beyond-diffusion corrections can grow as $O(\ell^{1/2})$ and long-range two-point correlations persist (`arXiv:2505.21000`).
-  3. Direct test of the exact prefactor of $k_{\rm sink}^{\rm sep}$ when density compression in the trap is accounted for locally, and explicit $V_0$-scaling across a wider separatrix-crossing range ($V_0 \in [1, 8]$).
-  4. Whether a strict continuum cusp ever appears in $\hat\rho(\lambda, t)$ at finite $t$ for *non-Gaussian* singular initial data (e.g., strictly zero-temperature Fermi edges $T_{\rm edge}=0$).
-- **Weakest step:** Relating our weak-coupling NLS ($\gamma = 0.05, 0.10$, bare momentum $|\tilde\psi_k|^2$) and exact quantum TG ($c=\infty$) deviations to *finite-$\gamma$ interacting quantum* deviations from diffusive GHD; our solver itself is converged to $\le 2\times 10^{-3}$ in $\mathrm{rel}\,L^2(\hat\rho)$ and $\le 10^{-5}$ in `nyq_l` on all cited finite-$c$ production runs (with the mild caveat that `HR_d0.25_rho0.2_ell40` reaches `nyq_l = 3.0e-4` at $\tau=1.0$).
+**Numerical check.** `collisionless.py` evaluates the Liouville solution by orbit quadrature at $\tau=0,1,2,5,10$ and $k_j=j\pi/2.8\le200$. It sums the signed contributions before taking the modulus. Increasing the quadrature orders by a nominal factor of $1.35$ changed the signed spectrum by less than $6\times10^{-14}$ in absolute units at $\tau=1,2$ and by at most $4.5\times10^{-9}$ over all times, with the largest change at $\tau=10$. Across both resolutions the trapped zero mode agrees with the separate CDF integral within $2\times10^{-13}$. The mass and the initial spectrum $\cos(k\lambda_B)\exp[-k^2\sigma_\lambda^2/2]$ agree within $4\times10^{-13}$. An independent backward RK4 calculation (256 × 512 grid, 100 steps to $\tau=1$) at $V_0=0.4,0.5,0.6$ differs by at most $1.3\times10^{-7}$ over these modes. Launching a peak centre at the minimum gives its first turn at $\tau=0.7961$ at $V_0=0.55$ and $0.6801$ at $0.60$. These are numerical comparisons. See `DERIVATIONS.md` and `data/review/liouville.csv`.
 
----
+### 3.3 Cusps and finite spectral windows
 
-## 9. Exact Reproduction Commands
+A slope near $-2$ over a short interval would be consistent with a derivative jump but would not identify one. For the smooth Gaussian Liouville problem the finite-time projection is smooth by differentiation of the transported density under the spatial integral (`DERIVATIONS.md`). Very sharp finite-time structure is compatible with this regularity.
 
-Fast full verification of all TBA identities, nonlocal diffusion crossover, steady-state spectrum, paired NLS/Liouville data, convergence/scaling tables, and bit-for-bit sample re-evolution (~20 s, 1 CPU core):
+To retain the original diagnostic, keep samples with $20\le k\le200$ and $R>10^{-13}$, split their log-wavenumber span into nine equal bins, then regress the maximum $\log R$ in each bin on its mean $\log k$. Empty bins are omitted. At $V_0=1$ the **negative** of the fitted slope is
+
+| $\tau$ | Original mesh | Orbit quadrature | $R^2$ of orbit fit |
+|---:|---:|---:|---:|
+| 1 | 1.474 | 1.474 | 0.920 |
+| 2 | 1.379 | 1.398 | 0.889 |
+| 5 | 0.587 | 0.589 | 0.603 |
+| 10 | 0.405 | 0.423 | 0.356 |
+
+The old values come from `data/nls_paired_liouv.npz`. The new calculation resolves the orbit integrals directly. At $\tau=10$ using eight or ten bins gives $0.405$ or $0.305$, respectively. The weak late fits do not support an asymptotic exponent.
+
+## 4. Trap dependence in diffusion-corrected GHD
+
+The collisionless criterion has no direct finite-$c$ analogue in this calculation. Even on an Euler characteristic, $dE/d\tau=U'(y)(v^{\rm eff}-2\lambda)/(2\lambda_B)$, generally nonzero. Diffusion also redistributes the density. We withdraw the restriction of broadband structure to one side of a separatrix.
+
+Here $c=0.2,\ \sigma_\lambda=0.1,\ A=0.7,\ \tau=2$. The count is the number of modes in $40\le k\le80$ with $R\ge10^{-4}$ divided by the number sampled in the band. The $V_0=2$ run used a wider rapidity interval, approximately $[-3.1664,3.1664)$, hence the different mode count. All other rows use $[-2.8,2.8)$.
+
+| $\ell$ | $V_0$ | $N_y\times N_\lambda$ | $k_{-3}$ | $k_{-4}$ | Modes | $B_{40:80}$ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 20 | 0.1 | 128 × 256 | 48.13 | 71.89 | 23/36 | 1.33e−3 |
+| 20 | 0.3 | 128 × 256 | 50.12 | 70.79 | 22/36 | 9.71e−4 |
+| 20 | 0.4 | 128 × 256 | 42.20 | 61.04 | 15/36 | 3.47e−4 |
+| 20 | 0.5 | 128 × 256 | 38.29 | 53.11 | 7/36 | 1.01e−4 |
+| 20 | 0.6 | 128 × 256 | 38.73 | 47.39 | 5/36 | 1.56e−4 |
+| 20 | 0.9 | 128 × 256 | 29.52 | 40.55 | 1/36 | 2.32e−5 |
+| 20 | 1.0 | 128 × 256 | 28.50 | 36.85 | 0/36 | 1.81e−5 |
+| 20 | 2.0 | 128 × 256 | 27.82 | 37.69 | 0/40 | 1.69e−5 |
+| 80 | 0.3 | 128 × 256 | 73.19 | 119.35 | 35/36 | 5.34e−3 |
+| 80 | 1.0 | 128 × 256 | 52.76 | 66.43 | 22/36 | 6.70e−4 |
+| 80 | 0.3 | 192 × 384 | 73.17 | 119.14 | 35/36 | 5.33e−3 |
+| 80 | 1.0 | 192 × 384 | 50.16 | 64.87 | 21/36 | 6.46e−4 |
+
+![GHD rapidity spectra at two trap strengths and two periods](figures/trap_spectra.png)
+
+*Figure 2.* Thin lines connect the sampled amplitudes at $\tau=2$. Heavy lines show the maximum over all modes at or above each wavenumber. Dots on the dashed line mark $k_{-4}$. The grey strip is the band used for the count and RMS. Panel A uses $128\times256$ and B uses $192\times384$.
+
+The $\ell=20$ values for $V_0=0.1,0.3,1,2$ come from the submitted `data/final_suite` profiles. The intermediate strengths and both $\ell=80$ comparisons use fresh integrations. The new $128\times256$ result for $V_0=1,\ell=80$ also checks the archived trajectory at the common times.
+
+At $V_0=0.3,\ell=80$ the coarse $k_{-4}$ lies close to the rapidity Nyquist frequency $143.62$. Refining to $192\times384$ raises that frequency to $215.42$ and reduces the largest normalized amplitude among the last $N_\lambda/32$ modes from $6.24\times10^{-5}$ to $1.71\times10^{-6}$. The relative $L^2$ difference of the interpolated profiles at $\tau=2$ is $0.00339$ (§6.2). The last crossing changes little, but the more stringent $k_{-5}$ moves from $143.23$ to $159.81$. At $V_0=1$ the profile difference is $0.00171$ and $k_{-4}$ changes from $66.43$ to $64.87$.
+
+At $\tau=2$ the weaker trap in the $0.3$ versus $1$ comparison also has the higher $k_{-3}$ and fixed-band RMS. The ordering of $k_{-4}$ changes with time. On the $128\times256$ grid at $\ell=80,\tau=0.5$, the values are $45.95$ and $72.94$, respectively. Diagnostic choice matters too. At $\ell=20,\tau=2$ the change $V_0=0.5\to0.6$ reduces the last crossing from $53.11$ to $47.39$ and the count from seven to five, while the band RMS rises from $1.01\times10^{-4}$ to $1.56\times10^{-4}$. These comparisons give no general monotonic relation or criterion for a broadband range.
+
+## 5. Particles per period, length and peak width
+
+### 5.1 The length fit is a property of the equation
+
+The stored `N0` integrates over **rescaled** position. In a cosine cell,
+$$
+ N_{\rm period}=\int_0^\ell dx\int d\lambda\,\rho
+ = \ell \int_{-1/2}^{1/2}dy\int d\lambda\,\rho=\ell\bar\rho .
+$$
+It is the expected population of a period, so fractional values are meaningful as a density diagnostic. Equivalently it is the period divided by the mean spacing $1/\bar\rho$. The requirement that the trap change slowly over many spacings needs $N_{\rm period}\gg1$, with the variation length $1/(2\pi/\ell)$ smaller than a full period by $2\pi$.
+
+For $c=0.5,\ V_0=1,\ \sigma_\lambda=0.1$, $\bar\rho=0.0628270$ and the mean spacing is about $15.9$. The grid is $128\times256$ through $\ell=40$ and $192\times384$ at 80.
+
+| $\ell$ | $N_{\rm period}$ | $k_{-4}(0.5)$ | $k_{-4}(1)$ | $k_{-4}(2)$ | $k_{-4}(3)$ |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 0.126 | 30.29 | 20.25 | 19.08 | 19.27 |
+| 5 | 0.314 | 45.65 | 28.62 | 24.36 | 26.06 |
+| 10 | 0.628 | 65.32 | 38.46 | 32.36 | 35.04 |
+| 20 | 1.257 | 79.91 | 52.19 | 39.88 | 45.48 |
+| 40 | 2.513 | 88.05 | 70.72 | 67.33 | 65.48 |
+| 80 | 5.026 | 88.46 | 108.28 | 87.26 | 89.49 |
+
+![GHD density in position and rapidity, integrated profiles and normalized spectra at four times](figures/phase_space.png)
+
+*Figure 3.* The $c=0.5,\ell=80$ GHD solution on the finer grid. Top to bottom are the root density, its spatial average and the Fourier amplitude. Orange points mark $k_{-4}$. The common color scale displays negative numerical residuals as zero. The profiles and spectra use the signed numerical data. The thin bands at $\tau=0.5,1$ are less distinct by $\tau=3$.
+
+The original two-dimensional snapshots also show a transient in **both** coordinates. At $\tau=0,0.5,3$ the grid RMS of $\partial_y\rho$ is $0,0.998,0.397$ and that of $\partial_\lambda\rho$ is $0.224,0.284,0.153$. The projected $B_{40:80}$ is $5.50\times10^{-5}$ initially, $3.02\times10^{-3}$ at $\tau=1$ and $5.61\times10^{-4}$ at $\tau=3$. These are finite-time increases and decreases. They do not establish a distinct turbulent stage or isolate the effect of diffusion from phase mixing.
+
+All six lengths start at $k_{-4}=42.19$. An unweighted fit of $\log k_{-4}$ against $\log\ell$ at $\tau=1$ gives $0.448\pm0.018$ ($R^2=0.9936$). The uncertainty is the regression standard error for six deterministic points. It excludes numerical and model errors. The exponents at $\tau=0.5,2,3$ are $0.300,0.425,0.420$. At $\tau=1$ changing the threshold to $10^{-3}$ or $10^{-5}$ gives $0.410$ or $0.462$. This is a finite-range trend of the PDE.
+
+At $c=0.2,\ \sigma_\lambda=0.1$ the trap sweep has $\bar\rho=0.0711693$ and $N_{\rm period}=1.423$ at $\ell=20$, $5.694$ at $\ell=80$. The fixed-$A$ interaction sweep at $\ell=10$ has counts $0.810,0.712,0.628,0.598,0.583$ for $c=0.1,0.2,0.5,1,2$ respectively. The convergence runs at $c=0.5,\ell=10$ have $0.628$. The smooth Fermi-edge example has $1.382$. The harmonic control has no period and integrates to $0.581$ particles over its simulated interval. `data/review/ghd.csv` gives the individual values, using the initial profile even for runs without a stored `N0`.
+
+### 5.2 Initial widths
+
+For $c=0.5,\ell=10,V_0=1$ we vary the **filling** width. The last three rows hold the mean density approximately fixed by adjusting $A$. The first is a separate, more dilute comparison.
+
+| $\sigma_\lambda$ | $A$ | $\bar\rho$ | $N_{\rm period}$ | $k_{-4}(0)$ | $k_{-4}(0.5)$ | $k_{-4}(1)$ | $k_{-4}(2)$ | $k_{-4}(3)$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.05 | 0.700 | 0.02965 | 0.296 | 85.34 | 118.81 | 58.41 | 46.42 | 44.28 |
+| 0.10 | 0.700 | 0.06283 | 0.628 | 42.19 | 65.32 | 38.46 | 32.36 | 35.04 |
+| 0.20 | 0.355 | 0.06291 | 0.629 | 21.65 | 37.87 | 33.71 | 32.08 | 34.59 |
+| 0.40 | 0.178 | 0.06168 | 0.617 | 10.49 | 21.00 | 29.73 | 30.90 | 31.59 |
+
+The dilute $0.05$ run has $R$ as large as $9.09\times10^{-5}$ among the last eight rapidity modes at $\tau=0.5$, so its early $118.81$ is sensitive to resolution. At width $0.1$ the cutoff at $\tau=0.5$ exceeds the initial value and all later sampled values. At width $0.4$ it still rises from its initial value but increases throughout the sampled times. Thus the **early overshoot relative to later samples** is absent at the broadest width. The time spacing leaves room for unsampled extrema. The data at $\tau=3$ neither establish a width-independent limit nor reach a demonstrated thermal state.
+
+At $c=0.5,\ell=80,\tau=1$ the finite-$c$ slopes also depend on the window. With eight log bins the fitted decay exponents on $[10,60]$, $[15,80]$, $[30,100]$ are $1.14,2.26,3.31$ respectively ($R^2=0.633,0.891,0.847$). Selecting the middle window alone would overstate the evidence for cusps.
+
+### 5.3 A longer period
+
+To separate the particle-count issue from the short-period fit, we also evolved the same $c=0.2$ initial filling at $\ell=1600$ for two strengths straddling the **collisionless** peak-centre condition. The initial mean population is $113.87$ per period. The potential varies on a length $\ell/(2\pi)$ of about $18.12$ mean spacings. The initial $k_{-4}$ is $44.65$ in both runs.
+
+| $V_0$ | $N_y\times N_\lambda$ | $k_{-4}(0.5)$ | $B_{40:80}(0.5)$ | $k_{-4}(1)$ | $B_{40:80}(1)$ |
+|---:|---:|---:|---:|---:|---:|
+| 0.3 | 128 × 256 | 46.49 | 1.818e−4 | 77.26 | 2.362e−3 |
+| 0.3 | 192 × 384 | 46.49 | 1.818e−4 | 77.25 | 2.362e−3 |
+| 0.6 | 128 × 256 | 57.17 | 8.189e−4 | 141.84* | 6.991e−3 |
+| 0.6 | 192 × 384 | 57.17 | 8.187e−4 | 149.76 | 6.989e−3 |
+| 0.6 | 256 × 512 | 57.17 | 8.187e−4 | 149.63 | 6.989e−3 |
+
+The asterisk marks an **unresolved tail** on the coarse grid. At $V_0=0.6,\tau=1$ the coarse last crossing lies almost at the grid boundary. The largest amplitudes near the rapidity and spatial Nyquist limits are $2.24\times10^{-4}$ and $8.57\times10^{-3}$ in the respective normalizations of `data/README.md`. The minimum numerical density is $-0.00386$. At $192\times384$ the same diagnostics give $1.67\times10^{-6}$, $8.64\times10^{-4}$ and $-0.000354$. The fixed-band RMS changes by less than $0.02\%$ between these two grids.
+
+A further refinement at $V_0=0.6$ from $192\times384$ to $256\times512$ changes the $\tau=1$ last crossing by $0.13$, with a relative profile difference of $0.00249$. The minimum density on the finest grid is $-1.35\times10^{-5}$.
+
+On the $192\times384$ grid we separately halved $\Delta\tau$ from $0.01$ to $0.005$, holding the diffusion-kernel update interval at $0.04$ (four versus eight steps). At $\tau=1$ the crossing changes from $149.76$ to $149.75$, the relative $L^2$ profile difference is $0.000400$, and the relative energy drift decreases from $1.49\times10^{-5}$ to $9.88\times10^{-7}$. These checks leave sensitivity to the kernel update interval itself.
+
+Holding $\tau=1$ fixed illustrates why the short-period ordering need not persist. For $V_0=0.3,0.6$ the $\ell=20$ values of $k_{-4}$ are $65.58,56.12$, whereas at $\ell=1600$ the $192\times384$ values are $77.25,149.76$. The RMS on $40\le k\le80$ also changes ordering, from $3.03\times10^{-4},2.69\times10^{-4}$ to $2.36\times10^{-3},6.99\times10^{-3}$. At fixed rescaled time the spatial diffusion term in the model carries a factor $1/\ell$ (§6.1).
+
+These short runs end at $\tau=1$ and are excluded from the length fit. A longer period improves the **initial** scale separation. It does not establish that fine spatial gradients stay within the regime of hydrodynamics or that the quantum gas follows the predicted spectrum.
+
+## 6. GHD model and numerical sensitivity
+
+### 6.1 Equation and algorithm
+
+For the repulsive Lieb–Liniger interaction $c>0$ put $T_{\lambda\mu}=c/[\pi((\lambda-\mu)^2+c^2)]$. Products with $T$ integrate over the repeated rapidity, and $n$ acts by multiplication. Define
+$$
+ k'=1+2\pi T\rho,\qquad n=2\pi\rho/k',\qquad
+ (1-Tn)\varepsilon'=2\lambda,\qquad
+ v^{\rm eff}=\varepsilon'/k',\qquad T^{\rm dr}=(1-Tn)^{-1}T .
+$$
+Here $k'$ denotes dressed momentum derivative, distinct from the Fourier variable $k$. We use the forced diffusion model of [Bastianello et al., Eq. (3)](https://arxiv.org/pdf/2007.04861), written with a rescaled spatial current $J$,
+
+$$
+ \partial_\tau\rho+
+ \partial_y\!\left(\frac{v^{\rm eff}\rho}{2\lambda_B}
+        +\frac{J}{2\lambda_B\ell}\right)
+ -\frac{U'(y)}{2\lambda_B}\partial_\lambda\rho=0 .
+$$
+
+With $P_\lambda=\rho_\lambda(1-n_\lambda)$ the implemented flux is
+$$
+ [(1-nT)J]_\lambda=-\frac{\pi}{k'_\lambda}\int d\mu\,
+ (T^{\rm dr}_{\lambda\mu})^2 |v^{\rm eff}_\lambda-v^{\rm eff}_\mu|
+ (P_\mu\partial_y n_\lambda-P_\lambda\partial_y n_\mu).
+$$
+
+Diffusion acts in space. Advection in the potential couples spatial and rapidity gradients. In particular the diffusive current integrates out of the equation for $h$ over a period, but changes the $y$ dependence entering the force term. At $c=\infty$ the kernel vanishes and this model reduces to the collisionless equation in §3.
+
+`ll_ghd_spectral.py` splits force, spatial advection and diffusion. It translates along rapidity and by the spatial mean velocity using FFTs, advances the remaining velocity by RK4, and evaluates a conservative face flux with explicit midpoint substeps for diffusion. The inverse identity $(1-nT)^{-1}=1+nT^{\rm dr}$ follows by multiplication. Dressing uses the nonnegative part of the numerical density, with filling clipped into the physical range. The evolved density can have small negative excursions. The solver exploits inversion symmetry, subject to the unpaired endpoint on an even rapidity grid. In the $c=0.5,\ell=80$ example in §5.1 the minimum signed density is $-1.71\times10^{-5}$ at $\tau=0.5$ and $-6.86\times10^{-6}$ at $\tau=1$. The default $\Delta\tau=0.01$ and dressed diffusion kernels refreshed every fourth step are numerical approximations. Small mass drift or small Nyquist components alone do not certify convergence.
+
+### 6.2 Checks on the numerical scale
+
+The table compares the integrated profile at $c=0.5,\ell=10,V_0=1,\sigma_\lambda=0.1$ with the $192\times384$ result at the same nominal step. Relative $L^2$ uses linear interpolation to the reference grid. The two columns for $k_{-4}$ test the observable directly.
+
+| Grid or variation | Relative $L^2$ at 1 | Relative $L^2$ at 3 | $k_{-4}(1)$ | $k_{-4}(3)$ |
+|---|---:|---:|---:|---:|
+| $64\times128$ | 2.14e−3 | 8.64e−4 | 38.910 | 35.138 |
+| $128\times256$ | 5.12e−4 | 2.37e−4 | 38.459 | 35.044 |
+| Same, $\Delta\tau=0.005$ | 9.30e−4 | 3.00e−4 | 38.449 | 35.034 |
+| Same base grid, refresh every step | 1.47e−3 | 4.36e−4 | 38.440 | 35.020 |
+| Same base grid, spectral diffusion | 5.17e−4 | 3.44e−4 | 38.343 | 35.006 |
+| $192\times384$ reference | — | — | 38.393 | 35.023 |
+
+Halving the step at $128\times256$ reduces the relative energy drift at $\tau=1$ from $2.05\times10^{-4}$ to $6.92\times10^{-5}$, although it also changes the physical interval between kernel refreshes. The reference itself has finite time and grid errors. This check does not give a uniform error bound on the trap sweep. `reproduce_checks.py` separately tests the dressing, vanishing thermal diffusive current, particle conservation and entropy-production identity.
+
+### 6.3 Interpretation of the length fit
+
+An illustrative estimate uses the **bare** saddle of §3, plus a constant scalar spatial diffusivity $D$ in place of the dressed operator. For a growing wavevector there, $k_y=-\pi\sqrt{2V_0}\,k_\lambda$ and $k_\lambda$ grows at rate $g=\pi\sqrt{2V_0}/\lambda_B$. During a sufficiently long exponential stretch, integrating $D k_y^2/(2\lambda_B\ell)$ gives a damping exponent $D\pi\sqrt{2V_0}\,k_\lambda^2/(4\ell)$. Setting this to $\log(1/\epsilon)$ gives the heuristic scale
+
+$$
+ k_{\rm damp}=\sqrt{\frac{4\ell\log(1/\epsilon)}{\pi D\sqrt{2V_0}}}.
+$$
+
+A local damping factor and the last crossing of a projected, initially structured spectrum measure different quantities. At finite $c$ the velocity and diffusion kernel vary with the state. At $c=\infty$ the actual diffusivity is zero. The estimate motivates comparison to a square root of $\ell$. These runs do not calibrate its prefactor, derive a $V_0$ exponent for $k_{-4}$ or establish a universal sink scale.
+
+## 7. Controls and relation to the quantum question
+
+### 7.1 Free-fermion limit
+
+A separate finite-ring quantum control uses periodic free fermions with initial occupations $n_0(p_j)$ at $p_j=2\pi j/\ell$. The observable is the dual fermion momentum distribution. It is distinct from the physical boson momentum distribution. The periodic fermion calculation specifies the boundary conditions directly and does not enforce a fixed boson number sector.
+
+The cosine potential gives a one-body matrix with diagonal $p_j^2$ and nearest off-diagonals $V_0/2$. `tg_control.py` diagonalizes this truncated matrix, then computes the normalized discrete probabilities
+$$
+ Q_j=\frac{\sum_i n_0(p_i)|[\exp(-itH)]_{ji}|^2}{\sum_i n_0(p_i)}.
+$$
+This replaces the earlier transcribed error arrays. As a check on the new $c=\infty$ sweep, use $R_Q(k)=|\sum_j Q_j e^{ikp_j}|$ on the same $k$ values as §3.2. With $\ell=640$ (mean fermion count $35.75$), the band amplitudes are
+
+| $V_0$ | $B^Q_{80:160}(1)$ | $B^{\rm Euler}_{80:160}(1)$ | $B^Q_{80:160}(2)$ | $B^{\rm Euler}_{80:160}(2)$ |
+|---:|---:|---:|---:|---:|
+| 0.4 | 3.53e−4 | 3.53e−4 | 3.59e−3 | 3.61e−3 |
+| 0.5 | 9.28e−4 | 9.55e−4 | 3.67e−3 | 3.30e−3 |
+| 0.6 | 1.75e−3 | 1.73e−3 | 3.10e−3 | 2.88e−3 |
+| 0.9 | 3.06e−3 | 3.15e−3 | 3.73e−3 | 3.73e−3 |
+| 1.0 | 3.01e−3 | 2.87e−3 | 3.93e−3 | 3.76e−3 |
+
+For the original size comparison at $V_0=1$, sample the continuum Liouville projection at $p_j$ by backward characteristics and normalize these samples to unit sum, $H_j=h(p_j)/\sum_i h(p_i)$. Report $\|Q-H\|_2/\|H\|_2$ before and after Gaussian smoothing of both arrays with width $0.08$ in rapidity. Sampling the continuum on a sparse grid matters, especially at $\ell=40$, where the unsmoothed continuum density of unit integral gives a quadrature mass of $0.926$ at $\tau=2$ before normalization.
+
+| $\ell$ | Raw at 1 | Smoothed at 1 | Raw at 2 | Smoothed at 2 |
+|---:|---:|---:|---:|---:|
+| 40 | 0.3251 | 0.2260 | 0.4608 | 0.3123 |
+| 80 | 0.1537 | 0.05836 | 0.2914 | 0.1173 |
+| 160 | 0.1292 | 0.01446 | 0.2094 | 0.03559 |
+| 320 | 0.05894 | 0.003432 | 0.1173 | 0.007836 |
+| 640 | 0.03995 | 0.0008548 | 0.06234 | 0.001639 |
+
+Raising the momentum cutoff from $2.8$ to $3.4$ (rounded up to the next mode) changes $Q$ by less than $6\times10^{-10}$ in $L^1$. Doubling the angular integration order from 256 to 512 changes the reported errors by less than $2\times10^{-11}$. The independent FFT split-step check at $\ell=80,\tau=2$ gives an $L^1$ difference from diagonalization of $2.78\times10^{-4}$ at $\Delta\tau=0.005$ and $6.95\times10^{-5}$ at $0.0025$. The finite-size differences depend strongly on smoothing. These are comparisons to collisionless Euler evolution and cannot measure finite-repulsion deviations from diffusive GHD.
+
+### 7.2 Other controls
+
+Classical hard rods provide a comparison with the setting of [Biagetti, Cecile and De Nardis](https://arxiv.org/pdf/2307.05379), who studied an intermediate spectral regime in that model. The archived rod calculations use $\bar\rho=0.2,\ell=40$, or eight rods per period on average. For rod lengths $0.25,0.5,1$ the nominal $k_{-4}(1)$ values are $140.77,80.92,40.94$. The first lies very close to the grid limit $143.62$. We do not use these three points to infer a rod-length law or to revise the interpretation of the hard-rod work.
+
+For a separate classical-field check, `nls_control.py` pairs the same random initial fields across couplings in $i\partial_t\psi=(-\partial_x^2+U+2c|\psi|^2)\psi$. We used 256 realizations (seed 42), 1024 spatial points, $\Delta\tau=0.002$, $V_0=1$, $\ell=80$ and mean density one, so the norm per period is 80. The two Gaussian widths here describe initial **bare momentum** weights before normalizing each realization. At $\tau=2$ the relative $L^2$ differences of the ensemble mean momentum profiles from their paired $c=0$ controls are $0.302$ and $0.354$ for $c=0.05,0.1$ at width $0.1$, and $0.086$ and $0.130$ at width $0.3$. These are descriptive comparisons from one seeded ensemble, with no sampling uncertainty estimate. They do not measure deviations of the Bethe rapidity distribution from GHD.
+
+## 8. What remains open
+
+The solver addresses a continuum model of a two-peak state. The problem asks about a single quantum gas with **finite repulsion**, scale separation, and an intermediate stage distinct from early advection and late diffusion. The extent to which that system follows these spectra as the width and trap strength change remains undetermined. This includes resolving the microscopic evolution of the projected rapidity density, separating any discrepancy from preparation and finite-size effects, and following the system to the diffusive time scale. The smooth-data argument in §3 gives no conclusion for a discontinuous zero-temperature filling. Earlier [GHD benchmarks for one-dimensional Bose gases](https://arxiv.org/abs/2208.06614) motivate distinguishing preparations, observables and resolution in making such a comparison.
+
+## 9. Reproduction
+
+Use Python 3.10 or later, NumPy and SciPy. Matplotlib is needed only to redraw the figures. Run from the directory containing this file. The first command limits numerical library threading. The numerical checks validate the saved arrays, their normalization, spectral transforms and input states, then compare both CSV tables with recomputed values.
+
 ```bash
-TMPDIR=.tmp/PC-010191 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  python3 submission/PC-010191/reproduce_checks.py --rerun-sample
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python3 reproduce_checks.py --rerun-sample
+python3 compute_summary.py --write
 ```
 
-Core modules included in `submission/PC-010191/`:
-- `ll_ghd_fast.py`: TBA dressing, exact inverse identity $(I - nK\Delta\lambda)^{-1} = I + nK^{\rm dr}\Delta\lambda$, WENO5/CD4 controls, Yang–Yang entropy, Bragg initialization.
-- `ll_ghd_spectral.py`: Strang-split spectral advection ($\bar v(\lambda) + \delta v(y,\lambda)$ split) + conservative/spectral DDM diffusion with parity symmetry and adaptive diffusive CFL.
-- `tg_quantum_exact.py`: exact dual free-fermion FFT split-step evolution for quantum Tonks–Girardeau ($c=\infty$).
-- `nls_benchmark.py`: paired complex-Gaussian classical-field NLS/TWA ensemble evolution.
-- `compute_summary.py`: computes Tables 1–7 and 9 directly from `data/` (note: Sec. 8 transcribes the five `tg_quantum_exact.py` output rows directly rather than reading a saved `.npz`, since only $\ell=80,320,640$ spectra were persisted in `data/nls_tgq.npz`).
-- `data/`: compact `.npz` files (`ll_main_AB.npz`, `final_suite/*.npz`, `nls_paired_liouv.npz`, `nls_tgq.npz`, `rho_inf_tg.npz`; ~3.7 MB total).
+`--rerun-sample` adds the small GHD replay, a checkpoint restart test, an independent backward RK4 projection in the original coordinates, and the quantum split-step comparison. To regenerate the primary data, run
+
+```bash
+python3 collisionless.py
+python3 tg_control.py --run
+python3 run_ghd.py
+python3 nls_control.py --run
+python3 compute_summary.py --write
+python3 make_figures.py
+```
+
+See [the numerical record guide](data/README.md) for array conventions, optional checkpoints and archive contents. The full GHD replays take considerably longer than reading the saved profiles. `python3 run_ghd.py --list` shows the new cases. Names can be passed individually, for example `python3 run_ghd.py V0.3_ell80_n128`. Use `--original --list` for the older input parameters and `--original NAME` to replay an archived case into a separate directory. `python3 reproduce_checks.py --rerun-orbits` recomputes both Liouville quadratures and checks them against the saved data without overwriting them.

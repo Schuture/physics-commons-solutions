@@ -1,17 +1,11 @@
 #!/usr/bin/env python3
-"""Exact quantum Tonks-Girardeau (c = inf) evolution via dual free fermions (FFT split-step)
-compared directly with exact collisionless Liouville (Euler GHD) backward characteristics!
+"""Split-step approximation for the periodic free-fermion control at c=infinity.
 
-Hamiltonian (hbar=1, 2m=1): h = -d_x^2 + V0 cos(2 pi x / ell), periodic on [-ell/2, ell/2).
-We construct the exact initial one-body density matrix rho_1(x, x', 0) = int (dlam / 2pi) n0(lam) exp(i lam (x - x'))
-on a periodic box of length ell (quantized momenta k_j = 2 pi j / ell), weighted by n0(k_j).
-Because h is single-particle, each Bloch/plane-wave orbital psi_j(x, 0) = ell^{-1/2} exp(i k_j x)
-evolves independently via Strang FFT split-step!
-The exact rapidity distribution (dual free-fermion momentum distribution) is:
-  rho_hat_Q(k_m, t) = (1 / ell) sum_j n0(k_j) |<k_m | U(t) | k_j>|^2.
-Note: at finite ell, quantum Moyal terms (hbar^2 V''' d_lam^3 W / 24 + ...) produce genuine
-non-hydrodynamic deviations from exact collisionless Euler GHD!
-"""
+The one-particle Hamiltonian is -d_x^2 + V0 cos(2 pi x/ell). Initial plane
+waves at k_j=2 pi j/ell have weights n0(k_j). We return unit-normalized
+one-body momentum densities, sum_j n0(k_j)|U_mj|^2/(sum_j n0(k_j) * dk).
+The results include discretization and splitting errors. See tg_control.py
+for the tridiagonal Hamiltonian calculation and comparisons in the text."""
 import numpy as np
 
 
@@ -45,11 +39,7 @@ def evolve_tg_quantum(ell, V0, lam_B=1.0, sig=0.1, A=0.7, tau_list=(0.0, 1.0, 2.
 
     def measure(tau_val):
         psik = np.fft.fft(psi, axis=1) / np.sqrt(N)  # normalized sum |psik|^2 = 1
-        # rho_hat(k_m) = (1 / ell) * sum_j w_j |psik_{j,m}|^2, so int rho_hat dk = N_part / ell = bar_rho
-        # Return normalized to unit integral for direct comparison with Liouville!
         prob_k = (w_occ[:, None] * (np.abs(psik) ** 2)).sum(axis=0)  # sum over m = N_part
-        rho_hat_k = prob_k / (ell * dk)  # wait: sum_m rho_hat_k * dk = N_part / ell = bar_rho!
-        # Normalize to unit integral:
         rhat_norm = prob_k / (N_part * dk)
         return np.fft.fftshift(rhat_norm)
 

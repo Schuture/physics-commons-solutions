@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""
-Exact fast version of the Lieb-Liniger / Hard-Rod / TG diffusive GHD solver:
-1. Uses exact identity (I - n K dl)^{-1} = I + n K^dr dl (zero second linear solve!).
-2. Uses exact parity symmetry rho(-y, -lam) = rho(y, lam) when U(-y) = U(y) (2x faster, zero approx!).
-3. Uses batched BLAS matmul instead of slow einsum.
-4. Supports arbitrary smooth trap U(y) (periodic cosine, harmonic, quartic) and optional
-   frozen-Kdr SSP-RK3 or fixed-point advection solver.
-5. Also provides exact energy-flux, particle-number, entropy, and Fourier diagnostics.
-"""
+"""Dressing and flux routines for the LL, hard-rod and TG model equations.
+
+The identity (I - n K dl)^(-1) = I + n K^dr dl saves a second solve.
+The archived production runs use these routines inside ll_ghd_spectral.py.
+The alternate finite-difference time integrator below is retained for comparison."""
 import numpy as np
 
 

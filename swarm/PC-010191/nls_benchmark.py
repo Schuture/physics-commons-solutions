@@ -1,17 +1,12 @@
 #!/usr/bin/env python3
-"""Microscopic classical field (NLS / Gross-Pitaevskii) benchmark for the weakly interacting
-quantum Lieb-Liniger gas (gamma = c / n_bar << 1, hbar = 1, 2m = 1):
+"""Classical-field nonlinear Schrodinger (NLS) comparison.
+
     i d_t psi = (-d_x^2 + 2 c |psi|^2 + V(x)) psi.
-We prepare a smooth stochastic Bragg-split state with homogeneous density n_bar and
-momentum distribution matching two Gaussians at +-lam_B with width sig_lam (note: at weak
-coupling gamma << 1 and lam_B^2 >> c * n_bar, the momentum distribution |psi_k|^2 approximates
-the rapidity distribution rho_hat(lam) up to O(gamma) corrections!).
-WAIT: check carefully! A coherent single realization of random phases with |psi_k|^2 = g(k)
-gives a Gaussian random field whose ensemble average has density n_bar and momentum density g(k).
-Evolving an ensemble of M realizations via Strang FFT split-step and averaging |psi_k(t)|^2
-gives a true microscopic 1D Bose-field simulation (exact TWA / classical-field limit with ALL
-dispersion, interference, and beyond-hydrodynamic gradient terms!).
-"""
+
+A Gaussian random field is rescaled to fixed norm for each realization.
+The measured observable is the bare momentum distribution. This model
+does not give a quantum Bethe rapidity distribution or a direct estimate
+of the finite-c error of diffusive GHD."""
 import numpy as np
 
 
@@ -28,12 +23,9 @@ def run_nls_ensemble(ell=80.0, V0=1.0, c=0.05, n_bar=1.0, lam_B=1.0, sig=0.1,
     else:
         V = V_harm * (x ** 2)
 
-    # Target momentum spectrum g(k) normalized so sum_k g(k) = N * n_bar (total atoms)
+    # Before the norm correction, E[sum |psi|^2] = N*n_bar.
     g = np.exp(-0.5 * ((k - lam_B) / sig) ** 2) + np.exp(-0.5 * ((k + lam_B) / sig) ** 2)
     g *= (n_bar * N) / np.sum(g)
-    # Also ensure real-space initial density fluctuations match incoherent Bragg-split gas
-    # Each realization: psi_k = sqrt(g(k)) * exp(i * phi_k), with Rayleigh amplitude option
-    # (Rayleigh gives exact thermal/Wigner Gaussian statistics!).
     t_Eul = ell / (2.0 * lam_B)
     dt = dt_tau * t_Eul
     expK = np.exp(-1j * (k ** 2) * dt)
@@ -54,8 +46,6 @@ def run_nls_ensemble(ell=80.0, V0=1.0, c=0.05, n_bar=1.0, lam_B=1.0, sig=0.1,
         amp = np.sqrt(0.5 * g)[None, :] * (rng.standard_normal((bm, N)) + 1j * rng.standard_normal((bm, N)))
         # Fix exact total norm per realization to n_bar * ell (canonical)
         psi = np.fft.ifft(amp, axis=1) * np.sqrt(N)  # sum |psi|^2 dx = sum |amp|^2 / N * ell
-        # Wait: check FFT convention: psi = (1/sqrt(N)) sum a_k exp(i k x) => sum|psi|^2 = sum|a_k|^2
-        # numpy ifft divides by N, so ifft * sqrt(N) has sum |psi|^2 = sum |a_k|^2 = N * n_bar => mean |psi|^2 = n_bar!
         norm_cur = np.mean(np.abs(psi) ** 2, axis=1, keepdims=True)
         psi *= np.sqrt(n_bar / norm_cur)
 
@@ -94,7 +84,7 @@ def run_nls_ensemble(ell=80.0, V0=1.0, c=0.05, n_bar=1.0, lam_B=1.0, sig=0.1,
 if __name__ == "__main__":
     import time
     t0 = time.time()
-    # Quick self-test at c=0 (exact free gas!) vs c=0.05 (gamma=0.05)
+    # Quick self-test at c=0 (linear equation) vs c=0.05 (gamma=0.05)
     for c in [0.0, 0.05]:
         k, x, nk, nx, E = run_nls_ensemble(ell=40.0, V0=1.0, c=c, n_bar=1.0, sig=0.1,
                                            N=512, M=32, tau_list=(0.0, 1.0, 2.0), dt_tau=0.002)

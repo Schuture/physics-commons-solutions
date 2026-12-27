@@ -1,44 +1,21 @@
 #!/usr/bin/env python3
-"""
-High-precision Strang-split Spectral-Advection + Conservative-DDM-Diffusion GHD solver
-for the repulsive 1D Lieb-Liniger gas (plus exact TG and classical Hard-Rod controls).
+"""Split-step spectral advection and spatial diffusion for forced GHD.
 
-Why this beats WENO5 dramatically here:
-- Zero numerical dissipation and zero numerical dispersion for all resolved modes (k < pi/dl)!
-- Exact unitary lambda-advection via 1D FFT shift (a(y) = -U'(y)/(2 lam_B) is independent of lam & rho).
-- Exact y-advection via RK2/RK4 spectral flux divergence (with constant-mean FFT shift optional).
-- Exact conservative DDM diffusion step d_y(J_diff) with exact inverse (I - n K dl)^{-1} = I + n K^dr dl.
-- Exact parity symmetry rho(-y, -lam) = rho(y, lam) when U(-y) = U(y) cuts linear-solve cost in HALF!
-- Instant self-diagnostic: Nyquist energy ratio F(k_Nyq)/F(0) proves unambiguously whether a run
-  is physically resolved (F(k_Nyq)/F(0) << 1) vs under-resolved / hitting the grid cutoff!
-
-Units: hbar = 1, 2m = 1 (gamma = c / n_bar, v^bare = 2 lam, eps^bare = lam^2,
-T(lam) = c / (pi (lam^2 + c^2))).
-"""
+FFT translations treat the uniform part of each advection substep. The
+position-dependent velocity, diffusion, operator splitting, wavenumber
+truncation and kernel reuse introduce discretization error. Nyquist ratios
+are warning indicators. Use explicit refinement to test the quantities of
+interest. Units are hbar=1, 2m=1, v_bare=2*lambda."""
 import time
 import numpy as np
 import ll_ghd_fast as base
 
 
-def _expand_parity(half, Nl):
-    """Given rho on first Ny//2 rows y in [-0.5, 0), reconstruct full (Ny, Nl) using
-    exact symmetry rho(-y, -lam) = rho(y, lam).
-    For y_j = -0.5 + j/Ny: -y_j = 0.5 - j/Ny = y_{Ny-j} (mod Ny); -lam_m = lam_{(-m) mod Nl}.
-    Row j=0 is y=-0.5 (self-symmetric mod 1: rho(-0.5, -lam) = rho(-0.5, lam)).
-    """
-    Ny2 = half.shape[0]
-    Ny = 2 * Ny2
-    full = np.empty((Ny, Nl), dtype=half.dtype)
-    full[:Ny2] = half
-    # For j in 1..Ny2-1: row Ny-j is half[j, (-m) % Nl]
-    # For j = Ny2 (y=0): also self-symmetric; wait: half holds j=0..Ny2-1, so row Ny2 needs separate!
-    raise NotImplementedError("Use Ny2 = Ny//2 + 1 (indices 0..Ny//2 inclusive)")
-
-
 def tba_state_parity(rho, lam, dl, K, model="LL", need_Tdr=False, use_fp=True):
-    """Compute (kp, n, veff, Kdr) using exact parity rho(-y, -lam) = rho(y, lam).
+    """Compute (kp, n, veff, Kdr) using inversion parity rho(-y, -lam) = rho(y, lam).
     Requires Ny even, y = linspace(-0.5, 0.5, Ny, endpoint=False), lam = linspace(-lmax, lmax, Nl, endpoint=False).
-    Unique rows: j = 0, 1, ..., Ny//2 (Ny//2 + 1 rows; saves ~48% of LU time with ZERO approximation!).
+    Unique rows: j = 0, 1, ..., Ny//2 (Ny//2 + 1 rows).
+    The unmatched rapidity endpoint and real FFT projection limit discrete accuracy.
     """
     Ny, Nl = rho.shape
     if model == "TG":
@@ -113,14 +90,19 @@ def evolve_spectral(rho0, y, dy, lam, dl, U_y, Uprime_y, ell, lam_B=1.0, model="
                     tau_max=3.0, dt=0.01, diffusive=True, snap_taus=(0.0, 1.0, 2.0, 3.0),
                     use_parity=True, kdr_refresh=1, dealias=False, diff_mode="cons",
                     save_full_taus=(), verbose=False, label="", substeps_diff=1,
-                    keep_nonneg=False, exact_veff_in_y=True):
+                    keep_nonneg=False, exact_veff_in_y=True,
+                    resume=None, checkpoint=None):
     """Strang-split spectral advection + conservative DDM diffusion.
     Each step dt:
-      1) lambda-advection by dt/2 (exact 1D FFT shift!)
+      1) lambda-advection by dt/2 (FFT shift)
       2) y-advection by dt/2 (RK4 using spectral d_y, with exact TG FFT shift if model=='TG')
       3) diffusion by dt (if diffusive; optional substeps_diff sub-steps with fixed Kdr, or RK2)
       4) y-advection by dt/2
       5) lambda-advection by dt/2
+
+    Optional resume=(step, rho) and checkpoint(step,rho,snaps) operate only
+    at diffusion-kernel refresh boundaries, so no cached operator is needed.
+    Initial mass and energy always refer to rho0.
     """
     t0 = time.time()
     Ny, Nl = rho0.shape
@@ -153,8 +135,8 @@ def evolve_spectral(rho0, y, dy, lam, dl, U_y, Uprime_y, ell, lam_B=1.0, model="
         if model == "TG":
             return np.fft.irfft(np.fft.rfft(r, axis=0) * shift_y_tg_half, n=Ny, axis=0)
         hdt = 0.5 * dt
-        # Split veff = vbar(lam) + dv(y, lam): exact FFT shift for vbar (unconditionally stable!),
-        # RK4 only for the tiny spatial fluctuation dv (CFL < 0.2 even at large Ny and lmax!).
+        # Split veff = vbar(lam) + dv(y, lam): exact FFT shift for vbar,
+        # Apply RK4 with adaptive substeps to the spatial fluctuation dv.
         st_c0 = np.maximum(r, 0.0)
         _, _, veff0, _ = tba_fn(st_c0, lam, dl, K, model=model, need_Tdr=False, use_fp=True)
         vbar = np.mean(veff0, axis=0, keepdims=True) * inv_2lb  # (1, Nl)
@@ -342,9 +324,15 @@ def evolve_spectral(rho0, y, dy, lam, dl, U_y, Uprime_y, ell, lam_B=1.0, model="
         if verbose:
             print(f"  [{label}] t={tv:4.2f} ({time.time()-t0:5.1f}s) Ku={ku:+.4f} S={S:.5f} D/A={entry['diff_over_adv']:.3f} k(-3/-4)={k_m3:5.1f}/{k_m4:5.1f} nyq(l,y)=({nyq_ratio:.1e},{nyq_y_ratio:.1e}) dE={entry['E_err']:.1e} rmin={entry['rho_min']:+.1e}", flush=True)
 
-    if 0 in snap_map:
+    start = 0
+    if resume is not None:
+        start, state = resume
+        if start % kdr_refresh or not 0 < start < nsteps or state.shape != rho0.shape:
+            raise ValueError("invalid refresh boundary or restart array")
+        rho = state.copy()
+    if 0 in snap_map and start == 0:
         take_snap(snap_map[0], rho, save_full=(0 in full_set))
-    for step in range(1, nsteps + 1):
+    for step in range(start+1, nsteps + 1):
         upd = ((step - 1) % kdr_refresh == 0)
         rho = advect_l_half(rho)
         rho = advect_y_half(rho)
@@ -356,4 +344,6 @@ def evolve_spectral(rho0, y, dy, lam, dl, U_y, Uprime_y, ell, lam_B=1.0, model="
             break
         if step in snap_map:
             take_snap(snap_map[step], rho, save_full=(step in full_set))
+        if checkpoint is not None and step < nsteps and step % kdr_refresh == 0:
+            checkpoint(step, rho, snaps)
     return {"N0": N0, "E0": E0, "snaps": snaps, "elapsed": time.time() - t0}
