@@ -14,7 +14,9 @@ None
 
 ### Result
 
-For finite-level plants with strictly causal input-field modulation ($D_K=0$) and fixed plant-independent controller initialization, the Type-1 BAE no-creation result requires the whole feedback record to be unchanged by $W_g$ whenever $Y_h$ is unchanged. With feedback from $Y_h$ alone, or with additional records independently unaffected by $W_g$, the open-loop test $h^\top g=0$, $C_h\mathcal R_g=0$ is necessary and sufficient for evasion at the specified directions in a well-posed loop. With $Y_h$ alone, the output carries a plant signal iff $C_h\ne0$. The separate Type-2 no-creation result tests both $W_1$ and $P_2$ under the smooth-controller assumptions of Theorem 2(4). Theorem 2 also rules out creating plant IO-DFS or strict QND by input modulation under the stated full-output assumptions.
+For finite-level plants with strictly causal input-field modulation ($D_K=0$) and fixed plant-independent controller initialization, the Type-1 BAE no-creation result requires the whole feedback record to be unchanged by $W_g$ whenever $Y_h$ is unchanged. With feedback from $Y_h$ alone, or with additional records independently unaffected by $W_g$ in the closed loop, the open-loop test $h^\top g=0$, $C_h\mathcal R_g=0$ is necessary and sufficient for evasion at the specified directions in a well-posed loop. With $Y_h$ alone, the output carries a plant signal iff $C_h\ne0$. Creation with a responsive auxiliary record remains open.
+
+The separate Type-2 no-creation result tests both $W_1$ and $P_2$ under the smooth-controller assumptions of Theorem 2(4). Theorem 2 also rules out creating plant IO-DFS or strict QND by input modulation under the stated full-output assumptions.
 
 Ideal instantaneous single-port Wiseman-Milburn homodyne feedback with freely tunable $F,H_c$ realizes a QND variable visible in the measured output and nontrivial BAE iff $L$ is non-scalar. A strict logical IO-DFS of dimension at least two is attainable iff some $M_H(\theta)$ has a repeated eigenvalue. A non-normal qubit coupling, including one with nonzero trace, permits measured QND and BAE for every $H$ even with $H_c=0$.
 

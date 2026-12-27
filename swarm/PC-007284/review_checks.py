@@ -85,6 +85,8 @@ def mediated_record_check():
     """No direct feedthrough into the record, but the auxiliary port still responds."""
     h, aux, g = (sp.eye(4)[:, j] for j in (0, 1, 3))
     R = h.T.col_join(aux.T)
+    J = sp.zeros(2).row_join(I).col_join((-I).row_join(sp.zeros(2)))
+    zero(R * J * R.T)
     zero(R * g)
     L1 = sp.kronecker_product(Z, I)
     L2 = sp.kronecker_product(I, (X - sp.I * Y) / 2)
@@ -128,6 +130,7 @@ def projection_check():
     # The first output is Q1 and the displacement is along P2 (index 3).
     # Span the three rows using words, then check closure and PB_g=0.
     rows = [target, noise(0, target), noise(2, noise(0, target))]
+    assert rows == [basis[0], basis[2], basis[1]]
     rank = sp.Matrix.hstack(*(row.reshape(16, 1) for row in rows)).rank()
     assert rank == 3
     for O in basis:
@@ -151,21 +154,64 @@ def trace_terms_check():
     n = sp.Matrix(sp.symbols("n1:4", real=True))
     N = m.cross(n)
     MH, MA = a * I + pauli(m), b * I + pauli(n)
+    M = MH + sp.I * MA
+    zero(comm(M, M.H) - 4 * pauli(N))
     zero((MA * MH + MH * MA) / 2 -
          ((a * b + n.dot(m)) * I + pauli(a * n + b * m)))
     K = b * I + s * pauli(m)
+    zero((K * MH + MH * K) / 2 -
+         ((a * b + s * m.dot(m)) * I + (b + s * a) * pauli(m)))
+    zero(sp.I * comm(MA, K) / 2 - s * pauli(N))
     F = MA - K
-    _, Lrot, Hcl = feedback(pauli(h), MH + sp.I * MA, sp.S.One, F)
+    _, Lrot, Hcl = feedback(pauli(h), M, sp.S.One, F)
     v = h + a * n - s * a * m + s * N
     zero(Lrot - ((a + sp.I * b) * I + (1 + sp.I * s) * pauli(m)))
     zero(comm(Lrot, Lrot.H))
     zero(comm(Lrot, MH))
     zero(Hcl - ((n - s * m).dot(m) * I + pauli(v)))
+    # Compare with removing z I from the plant coupling. The measured
+    # record still contains the offset 2a dt, hence the extra 2a F.
+    z = a + sp.I * b
+    R = M - z * I
+
+    def shift(B):
+        return (z * B.H - sp.conjugate(z) * B) / (2 * sp.I)
+
+    zero(shift(R) - pauli(b * m - a * n))
+    zero(shift(R - sp.I * F) - shift(R) - a * F)
+    _, reduced_L, reduced_H = feedback(pauli(h) + shift(R) + 2 * a * F,
+                                       R, sp.S.One, F)
+    zero(reduced_L - (Lrot - z * I))
+    zero(reduced_H - Hcl - shift(reduced_L))
+    zero(comm(shift(reduced_L), MH))
     # Test the two orthogonal components which must vanish for [Hcl,MH]=0.
     assert sp.expand(N.dot(v) - (N.dot(h) + s * N.dot(N))) == 0
     D = N.dot(m.cross(h)) + a * N.dot(N)
     assert sp.expand(N.dot(m.cross(v)) - D) == 0
+    assert sp.expand(N.dot(m.cross(h - (b * m - a * n))) - D) == 0
     assert sp.expand(N.dot((-m).cross(h + (-a) * (-n))) + D) == 0
+    return "PASS"
+
+
+def rotation_check():
+    """Check the angle equation and the trace shift without choosing a plane."""
+    c, t, r, j = sp.symbols("c t ell_R ell_I", real=True)
+    p = sp.Matrix(sp.symbols("p1:4", real=True))
+    q = sp.Matrix(sp.symbols("q1:4", real=True))
+    h = sp.Matrix(sp.symbols("h1:4", real=True))
+    N = p.cross(q)
+    m, n = c * p + t * q, -t * p + c * q
+    a, b = r * c + j * t, j * c - r * t
+    # Retain c^2+t^2 as a factor so both polynomial identities are exact
+    # before specializing to c=cos(theta), t=sin(theta).
+    zero(m.cross(n) - (c**2 + t**2) * N)
+    zero(a * n - b * m - (c**2 + t**2) * (r * q - j * p))
+    D = N.dot(m.cross(h)) + a * N.dot(N)
+    assert sp.expand(N.dot(m.cross(h + r * q - j * p)) - D) == 0
+    d0 = N.dot(p.cross(h)) + r * N.dot(N)
+    d90 = N.dot(q.cross(h)) + j * N.dot(N)
+    assert sp.expand(D - c * d0 - t * d90) == 0
+    assert sp.expand(D.subs({c: -c, t: -t}) + D) == 0
     return "PASS"
 
 
@@ -293,6 +339,7 @@ def run_checks():
         "type1_mediated_auxiliary": mediated_record_check(),
         "type1_projection": projection_check(),
         "wm_pauli_expansion": trace_terms_check(),
+        "wm_rotation": rotation_check(),
         "wm_shifted_non_normal": shifted_example(),
         "wm_shifted_normal": normal_trace_check(),
         "wm_angle_cases": angle_cases(),

@@ -13,7 +13,12 @@
       "direct_norm": "0",
       "auxiliary_word_norm": "2"
     },
+    "type1_projection": {
+      "closed_row_rank_uncoupled": 3,
+      "ZZ_drift_word_norm": "4"
+    },
     "wm_pauli_expansion": "PASS",
+    "wm_rotation": "PASS",
     "wm_shifted_non_normal": {
       "s": -1,
       "D_0": 1,
@@ -220,6 +225,18 @@
       "lin_dfs_dim": 0,
       "non_abelian": false,
       "qnd_strict_exists": true
+    }
+  },
+  "exact_noHc_blocks": {
+    "d3_noHc": {
+      "open_commutator_rank": 8,
+      "max_ad_H_order_used": 1,
+      "closed_reducing_block_dimension": 2
+    },
+    "d4_noHc": {
+      "open_commutator_rank": 15,
+      "max_ad_H_order_used": 1,
+      "closed_reducing_block_dimension": 2
     }
   },
   "tv_ex4_heis_norm": 2.8284271247461903,

@@ -8,7 +8,7 @@ The table summarizes the results for $2\le d<\infty$. DFS denotes a strict input
 
 | Feedback and actuation | DFS | QND | BAE |
 | --- | --- | --- | --- |
-| Strictly causal input modulation, $D_K=0$ (Thm. 2) | No creation for plant observables | No creation of strict QND for plant observables | Type-1 no creation of evasion for $Y_h$ alone or with unaffected auxiliary records. Creation using responsive extra records remains open. Type-2 no creation for smooth controllers tested against both $W_1$ and $P_2$. |
+| Strictly causal input modulation, $D_K=0$ (Thm. 2) | No creation for plant observables | No creation of strict QND for plant observables | Type-1 no creation of evasion for feedback from $Y_h$ alone or with auxiliary records unaffected by $W_g$ in the closed loop. Creation using responsive extra records remains open. Type-2 no creation for smooth controllers tested against both $W_1$ and $P_2$. |
 | Instantaneous single-port Wiseman-Milburn homodyne feedback, arbitrary $F,H_c$ (Thm. 3) | Iff some $M_H(\theta)$ has a repeated eigenvalue | Iff $L$ is non-scalar | Iff $L$ is non-scalar |
 | Same, qubit with $H_c=0$ (Thm. 3) | Iff $L$ is normal | Always for non-normal $L$, including nonzero trace. For non-scalar normal $L$, iff $[H,L_0]=0$. No signal for scalar $L$. | Same as measured QND |
 | Type-1 coherent feedback (Thm. 4) | Two controller copies give $r=2$ | A $(d+1)$-level controller gives linear visibility | No creation of plant-visible BAE with one port, finite controller and scalar closed-loop scattering |
@@ -34,7 +34,7 @@ $$
 dO = \mathcal{L}(O)\,dt + \sum_{j=1}^{n_w}\bigl([L_j^\dagger, O]\,dA_j + [O, L_j]\,dA_j^\dagger\bigr), \qquad \mathcal{L}(O) = i[H, O] + \frac{1}{2}\sum_{j=1}^{n_w}\bigl(L_j^\dagger[O, L_j] + [L_j^\dagger, O]L_j\bigr).
 $$
 
-(For general unitary scattering $S$ acting on $\mathcal{H}_{\mathrm{sys}} \otimes \mathbb{C}^{n_w}$, the exact QSDE is $dO = \mathcal{L}(O)\,dt + \mathrm{Tr}((S^\dagger O S - O)\,d\Lambda^\top) + [L^\dagger, O] S\,dA + dA^\dagger S^\dagger [O, L]$, and $dA_{\mathrm{out}} = L\,dt + S\,dA$, as in Dong-Liang-Zhang 2026 Eq. (3).)
+(For general unitary scattering $S$ acting on $\mathcal{H}_{\mathrm{sys}} \otimes \mathbb{C}^{n_w}$, the exact QSDE is $dO = \mathcal{L}(O)\,dt + \mathrm{Tr}((S^\dagger O S - O)\,d\Lambda^\top) + [L^\dagger, O] S\,dA + dA^\dagger S^\dagger [O, L]$, and $dA_{\mathrm{out}} = L\,dt + S\,dA$, as in [Dong, Liang and Zhang, Eq. (3)](https://arxiv.org/pdf/2604.24243).)
 
 Define real input and output quadratures $W = (W_1^\top, W_2^\top)^\top$ and $Y = (Y_1^\top, Y_2^\top)^\top$ via
 
@@ -198,7 +198,9 @@ $$
 
 The classical controller takes a commuting record $y=M Y^{\mathrm{out}}$ ($MJM^\top=0$). A model is $dx_K=f_K(x_K)\,dt+g_K(x_K)\,dy$, $u=h_K(x_K)$ with $x_K(0)$ deterministic and independent of $\rho_0$. We use well-posed, strictly causal loops ($D_K=0$) with unique adapted solutions, the same controller initialization in each comparison and the usual nondemolition relation between the past record and current plant. We assume the projected equations used in (3) are well posed with common auxiliary inputs. The displacement $\int u\,dt$ has finite variation. The signal $u$ itself can be stochastic. For strict full-output invisibility in (1)–(2) we take the controlled HP dilation with predictable Weyl displacements specified in the proof. For the measured history in such a dilation see [Gough, Prop. 6](https://arxiv.org/pdf/1701.06355).
 
-In **Type-1**, the tested output is $Y_h=h^\top Y$ and (3) below restricts what may be used for feedback. In **Type-2**, feedback uses $y=M Y_1^{\mathrm{out}}$ and evaluation is on $z=M_1 Y_2^{\mathrm{out}}$, with shot noise $Q_2=M_1 W_2$ and back-action noise $P_2=M_2 W_2$. Here the subscripts 1 and 2 in Type-2 denote port groups. In both cases use jointly measurable readouts. In particular, for a tested row $h^\top$ and feedback rows $M$ this requires $MJh=0$. The displayed differential for $Y$ specifies the selected output increments at the plant, including the known displacements. In the language of [Yamamoto, §§IV–V](https://arxiv.org/pdf/1406.6466), the Type-1 test on the **entire** measured vector takes $Y_h=y$. Asking only for one component of a larger record to be unaffected is a different test.
+In **Type-1**, the tested output is $Y_h=h^\top Y$ and (3) below restricts what may be used for feedback. In **Type-2**, feedback uses $y=M Y_1^{\mathrm{out}}$ and evaluation is on $z=M_1 Y_2^{\mathrm{out}}$, with shot noise $Q_2=M_1 W_2$ and back-action noise $P_2=M_2 W_2$. Here the subscripts 1 and 2 in Type-2 denote port groups. We take $M_2=M_1J_2$, where $J_2$ is the quadrature commutation matrix $J$ restricted to the second group, and normalize the independent measurement rows to be orthonormal.
+
+In both cases use jointly measurable readouts. In particular, for a tested row $h^\top$ and feedback rows $M$ this requires $MJh=0$. The displayed differential for $Y$ specifies the selected output increments at the plant, including the known displacements. In the language of [Yamamoto, §§IV–V](https://arxiv.org/pdf/1406.6466), the Type-1 test on the **entire** measured vector asks for every row of $y$ to be unaffected at once. Testing one component of a larger record leaves the other rows unconstrained.
 
 ### Theorem 2 (Strictly causal input-field modulation under specified record assumptions)
 
@@ -206,14 +208,14 @@ Consider a finite-level plant $(I_{n_w},\{L_j\},H)$ with the strictly causal, we
 
 1. **Type-1 and Type-2 IO-DFS.** A closed-loop strict or linear-output IO-DFS of plant observables is already an open-loop IO-DFS under the corresponding test.
 2. **Type-1 and Type-2 strict QND.** A plant observable that is a closed-loop strict QND variable is already an open-loop strict QND variable.
-3. **Type-1 BAE with an unaffected feedback record.** Let $h^\top g=0$. Suppose $y=T Y_h$, or more generally that the controller reads this and auxiliary records that are themselves unchanged by every $W_g$ displacement in the closed loop. For this class, $Y_h$ is BAE with respect to $W_g$ in closed loop iff $C_h\mathcal R_g=0$ in open loop. In particular, for a single port with the tested homodyne record $Y_\theta$ as the only readout, the condition is $[L,L^\dagger]=[H,L_\theta]=0$. The no-creation implication for evasion needs only that invariance of $Y_h$ entail invariance of **every** record driving $u$. It does not apply to an additional output that can respond to $W_g$ independently of $Y_h$.
+3. **Type-1 BAE with an unaffected feedback record.** Let $h^\top g=0$. Suppose $y=T Y_h$ for a fixed column $T$, or $y=(T Y_h,y_{\rm aux})$ with all auxiliary records unchanged by every $W_g$ displacement in the closed loop. For this class, $Y_h$ is BAE with respect to $W_g$ in closed loop iff $C_h\mathcal R_g=0$ in open loop. In particular, for a single port with the tested homodyne record $Y_\theta$ as the only readout, the condition is $[L,L^\dagger]=[H,L_\theta]=0$. The no-creation implication for evasion needs only that invariance of $Y_h$ entail invariance of **every** record driving $u$. It does not apply to an additional output that can respond to $W_g$ independently of $Y_h$.
 4. **Type-2 BAE with smooth controllers.** Use the $C^\infty$ Itô controller above, measuring port group 1 and testing $z=M_1Y_2^{\mathrm{out}}$ against **both** $W_1$ and the conjugates $P_2=M_2W_2$ of the tested rows. There is no creation of BAE. The required open-loop condition is
 
    $$
    C_{2,M_1}\mathcal R_{1,M}=C_{2,M_1}\mathcal R_{1,\perp}=C_{2,M_1}\mathcal R_{2,M_2}=0,
    $$
 
-   where the first two spaces together cover all directions of $W_1$. When this holds, a fixed controller preserves BAE iff its modulation in the tested directions is unchanged by those perturbations. The zero modulation is one such choice.
+   where $C_{2,M_1}$ stacks the tested signal rows. Use the reachable spaces of §1 for the rows of $M$ on group 1, their Euclidean orthogonal complement on that group and the rows of $M_2$ on group 2, respectively. This covers all directions of $W_1$. When this condition holds, a fixed controller preserves BAE iff its modulation in the tested directions is unchanged by those perturbations. The zero modulation is one such choice.
 
 **Proof.**
 
@@ -221,7 +223,7 @@ Consider a finite-level plant $(I_{n_w},\{L_j\},H)$ with the strictly causal, we
 
 For strict invisibility, the initial signal alone would be insufficient. We use the full-field test of §1. The factorization in Proposition 1 persists for the modulated plant, since the controller in the input picture acts through field displacements and has no direct plant Hamiltonian. Its output algebra therefore still has system coefficients in $\mathcal A_{\rm noise}$. In particular an open-loop invisible $O\in D$ cannot become strictly visible. This proves (2).
 
-For the reverse invisibility implication in (1), use the controlled HP implementation of a causal displacement. We spell out the field assumption here. On a finite horizon $T$ take the full output algebra $\mathfrak F_v=U_v(T)^\dagger(I\otimes\mathcal B(\mathcal F_{[0,T]}))U_v(T)$, including the measured history. Here $U_v$ denotes the modulated evolution and $U_0$ the free plant. Use predictable Weyl displacements with their adapted products defined by strong limits of simple controls. This assumption on the dilation is needed for the strict full-output statement. It is separate from reading only selected homodyne records in (3)–(4).
+For the reverse invisibility implication in (1), use the controlled HP implementation of a causal displacement. We spell out the field assumption here. On a finite horizon $T$ take the full output algebra $\mathfrak F_v=U_v(T)^\dagger(I\otimes\mathcal B(\mathcal F_{[0,T]}))U_v(T)$, including the measured history. Here $U_v$ denotes the modulated evolution and $U_0$ the free plant. We assume the predictable Weyl displacements admit strong product approximation by simple controls, including for the relative evolution below. In that product the simple controls approximate the actual feedback signal in the filtration of the actual measured history. This assumption on the dilation is used for the strict full-output statement, separately from the tests on selected homodyne records in (3)–(4).
 
 Let $E_O(B)=\mathrm{Tr}_P((O\otimes I)B)$. Closed-loop invisibility for all field inputs means $E_O(B)=0$ for $B\in\mathfrak F_v$. Then $E_O((I\otimes A)B(I\otimes A'))=0$ for arbitrary field operators $A,A'$. The relative unitary $V=U_v(T)^\dagger U_0(T)$ is a strong limit of unitaries of the form
 
@@ -229,7 +231,7 @@ $$
 V_n=\sum_k B_k(I\otimes A_k),\qquad B_k\in\mathfrak F_v .
 $$
 
-To see this, write a step of the modulated evolution as the common plant step after a Weyl displacement. In $U_v^\dagger U_0$ the two plant steps cancel, leaving the inverse displacement on the new slice controlled by the **past measured output**. Equivalently, in HP notation the step factors give $(I+dD)^\dagger (I+dG_P)^\dagger(I+dG_P)=(I+dD)^\dagger$, where $dD$ generates the displacement and $dG_P$ the plant. Transport by the previous $U_v$ takes the control into the past record algebra, which is contained in $\mathfrak F_v$ by nondemolition. For a simple control, each such step is a sum of past record projections times input Weyl operators on the new slice. In the product with later steps on the left, each input Weyl operator moves to the right past all earlier projections by adaptedness. This gives the displayed form, then the assumed limit.
+To see this, write a step of the modulated evolution as the common plant step after a Weyl displacement. In $U_v^\dagger U_0$ the two plant steps cancel, leaving the inverse displacement on the new slice controlled by the **past measured output**. Equivalently, in HP notation the step factors give $(I+dD)^\dagger (I+dG_P)^\dagger(I+dG_P)=(I+dD)^\dagger$, where $dD$ generates the displacement and $dG_P$ the plant. Thus the left multiplier on $V(t)$ is $U_v(t)^\dagger(I+dD)^\dagger U_v(t)$. The fresh field increment commutes with $U_v(t)$, while conjugating the control takes it into the past record algebra, contained in $\mathfrak F_v$ by nondemolition. Approximate this multiplier using simple controls from that fixed history. Each step is then a sum of past record projections times input Weyl operators on the new slice. In the product with later steps on the left, each input Weyl operator moves to the right past all earlier projections by adaptedness. This gives the displayed form, then the assumed limit.
 
 For every $B\in\mathfrak F_v$ it follows that $E_O(V_n^\dagger B V_n)=0$, since $B_k^\dagger B B_l\in\mathfrak F_v$. Passing to matrix elements in the limit gives $E_O(V^\dagger B V)=0$. But $V^\dagger\mathfrak F_v V$ is precisely the open-loop output algebra. Proposition 1 therefore gives $O\in D$. This uses the full output and arbitrary field inputs. In particular, a change in first-moment visibility alone would not decide strict QND or DFS.
 
@@ -450,7 +452,15 @@ $$
 
 This is continuous. Under $\theta\mapsto\theta+\pi$, $\mathbf m,\mathbf n,a$ all change sign and $\mathbf N$ stays fixed. Thus $D(\theta+\pi)=-D(\theta)$, so there is a root in $[0,\pi)$, including $\theta=0$ if the endpoint value vanishes. Equivalently, $D(\theta)=D(0)\cos\theta+D(\pi/2)\sin\theta$, so either every angle works or one can take $(\cos\theta,\sin\theta)$ perpendicular to $(D(0),D(\pi/2))$ up to sign.
 
-As a sign check, writing $\ell_0=\ell_R+i\ell_I$ gives $a\mathbf n-b\mathbf m=\ell_R\mathbf q-\ell_I\mathbf p$. This is precisely the Hamiltonian vector shift of §1 on removing the scalar part of $L$. Thus the in-plane projection prescription works with the shifted Hamiltonian vector.
+Writing $\ell_0=\ell_R+i\ell_I$ gives $a\mathbf n-b\mathbf m=\ell_R\mathbf q-\ell_I\mathbf p$. Since adding a multiple of $\mathbf m$ inside the cross product has no effect, the angle equation equivalently uses the in-plane projection of $\mathbf h+\ell_R\mathbf q-\ell_I\mathbf p$.
+
+The correction for removing a scalar from the **open-loop dissipator** in §1 has the opposite sign. To check this, put $z=a+ib$, $R=M-zI$ and $G(B)=(zB^\dagger-z^* B)/(2i)$. Then $G(R)=(b\mathbf m-a\mathbf n)\cdot\boldsymbol\sigma$. If using the traceless coupling $R$ with Hamiltonian $H+G(R)$, the measured current still contains the offset $2a\,dt$, which drives the same feedback kick. Indeed $G(R-iF)=G(R)+aF$, so
+
+$$
+H+G(R)+2aF+\tfrac12(FR+R^\dagger F)=H_{\rm cl}+G(R-iF).
+$$
+
+The $2aF$ term here is part of feeding back the original record. The construction above uses $M$ directly and $H_c=0$.
 
 At a root the Pauli vector of $H_{\rm cl}$ is parallel to $\mathbf m$ or zero. Thus $[H_{\rm cl},M_H]=0$ and $L_{\rm cl}$ is normal. The observable $O=\mathbf m\cdot\boldsymbol\sigma/\|\mathbf m\|$ commutes with $H_{\rm cl},L_{\rm cl},L_{\rm cl}^\dagger$ and has $\mathrm{Tr}(O\,2M_H)=4\|\mathbf m\|>0$. Hence it is a static visible QND variable, and $Y_\theta$ evades $W_{\theta+\pi/2}$ by Theorem 1. For $L=\sqrt{\gamma}\,\sigma_-$, $\sigma_-=(\sigma_x-i\sigma_y)/2$, and $H=(\omega_\parallel\sigma_\theta+\Delta\sigma_z)/2$ with $\sigma_\theta=\cos\theta\,\sigma_x-\sin\theta\,\sigma_y$, this gives $K=(\Delta/\sqrt{\gamma})\sigma_\theta$ as in the traceless example.
 
@@ -666,7 +676,7 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 
 - **Theorem 2(3).** `record_check` verifies the commuting readouts and static plant signal in §3 and integrates both control paths exactly. At $t=1$ the auxiliary shift is $1$, the control shift is $1/2$, and the target shifts are $0$ in open loop, $0$ with phase modulation and $1/6$ with amplitude modulation. `mediated_record_check` checks a second example with $Mg=0$ but a nonzero auxiliary response word of Frobenius norm 2.
 - **Projection in Theorem 2(3).** `projection_check` uses two local lowering couplings, target amplitude on port 1 and phase disturbance on port 2. For $H=0$, the signal and its noise words span the three first-qubit Pauli matrices tensored with $I$. That span closes under drift modulo scalars and all noise maps and annihilates $B_g$. For $H=\sigma_z\otimes\sigma_z$ the same target gives $C_h A B_g X=-2\sigma_y\otimes\sigma_y$, of norm 4. This checks the drift obstruction with a non-static signal.
-- **Theorem 3(5).** `trace_terms_check` expands the original matrix expression for arbitrary rotated Pauli vectors and both real scalar parts, and checks the two transverse components and the sign change. `shifted_example` obtains commutator norms $2\sqrt2$ and $0$ at the old and corrected angles, respectively. It checks normality, the commutators of the QND observable and its visibility $4\sqrt2$. `angle_cases` also tests $D(0),D(\pi/2)$ equal to $(6,-6)$, $(0,0)$ and $(0,-3)$, all with nonzero trace. `normal_trace_check` verifies the scalar-signal Hamiltonian shift for a normal example.
+- **Theorem 3(5).** `trace_terms_check` expands the original matrix expression for arbitrary rotated Pauli vectors and both real scalar parts, and checks the two transverse components. It also checks the Hamiltonian identity when removing the scalar while retaining the feedback from the current offset. `rotation_check` verifies the trace shift and the sine and cosine coefficients of $D(\theta)$ symbolically, including the sign change. `shifted_example` obtains commutator norms $2\sqrt2$ and $0$ at the old and corrected angles, respectively. It checks normality, the commutators of the QND observable and its visibility $4\sqrt2$. `angle_cases` also tests $D(0),D(\pi/2)$ equal to $(6,-6)$, $(0,0)$ and $(0,-3)$, all with nonzero trace. `normal_trace_check` verifies the scalar-signal Hamiltonian shift for a normal example.
 
 ### 6.2 Finite-level and coherent feedback examples
 
@@ -680,6 +690,8 @@ The entries below give $(\dim_{\mathbb C}\mathcal A,\dim_{\mathbb C}\mathcal A',
 | `d4_noHc` | $H_c=0$ | $(16,1,0)$ | $(2,8,6)$ |
 | $L=J_-$, `d4_Jm_asymm` | CHC | $(16,1,0)$ | $(3,6,3)$ |
 | $L=\sigma_-^{(1)}$, `d4_sm1_XXYY` | CHC | $(16,1,0)$ | $(2,8,6)$ |
+
+For `d3_noHc` and `d4_noHc` the verifier also checks the construction in Theorem 3(6) with rational arithmetic. `check_reducing_block` writes the real and imaginary parts of the data as integer multiples of $1/10$. It stacks the equations $[G,O]=0$ for $G=L,[H,L]$ and their adjoints. Their ranks are $8$ and $15$, respectively, leaving only scalar $O$ in the open-loop commutant. With $\theta=0$, it computes $L_{\rm cl},H_{\rm cl}$ directly from $H,L,F$ and verifies that both are block diagonal across the first two basis states and the remainder, with $L_{\rm cl}=I_2$ on the first block.
 
 For the joint QND construction with $d=2,3,4$ the largest commutator error per dimension is $7.34\times10^{-17}$, $2.85\times10^{-16}$ and $1.78\times10^{-16}$. In the $d=2$ master-equation check, two preparations have integrated output expectations $1.500000$ and $1.779124$ at $T=0.5$. The drift of the joint QND expectation is below $2\times10^{-16}$ for both.
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Self-contained symbolic and numerical verification for PC-007284.
+"""Symbolic and numerical verification for PC-007284.
 
 Checks:
 0. Exact review cases for Type-1 record dependence and trace-inclusive homodyne feedback.
 1. Exact SymPy identities for Wiseman-Milburn homodyne feedback (FME dual == SLH),
    examples of single-qubit QND/BAE creation with H_c = 0, normal-L full IO-DFS,
-   and single-channel finite-level Kleinecke-Shirokov BAE <=> QND identity.
+   and the finite-dimensional double-commutator trace identity.
 2. Noise-algebra Artin-Wedderburn structural table for d=2, d=3, d=4 (two qubits),
    including contrast with Ticozzi-Viola (2008) Example 4 Schrödinger-picture DFS
    and d=3, d=4 examples of plants with trivial open-loop commutant obtaining strict quantum
@@ -13,17 +13,16 @@ Checks:
 3. Type-1 CF feedback reduction (including S_12 != 0), Type-1 CF
    QND construction (d_K = d + 1, |Phi^+>) and Type-1 CF strict quantum
    IO-DFS construction (d_K = d^2, 3-copy S_3 standard irrep (2,1)) verified for
-   d = 2, 3, 4 (and master-equation evolution for d = 2 with true S_3 logical Paulis).
+   d = 2, 3 for DFS and d = 2, 3, 4 for QND, with master-equation tests at d = 2.
 4. Type-1 CF partial trace, diagnostic commutator objective, and Kerr cavity
    truncation convergence N=12..24. The optimization alone gives no BAE criterion.
-5. Type-2 CF positive constructions (S = +/-1, L_K = 0) and BAE obstruction
-   (L1 = sm, L2 = 2 sm).
-6. Direct-detection (photon-counting / jump) WM feedback SLH (V, V L, H) examples.
-7. Discrete-time SME trajectory test of single-qubit WM homodyne feedback (H_c = 0)
-   under a coherent pulse in W_{theta+pi/2}: open-loop vs tau = 0 (with dt convergence)
+5. Type-2 CF constructions (both scattering signs checked) and BAE obstruction
+   (L1 = sm, L2 = 2 sm). Direct-detection feedback examples on vacuum input.
+6. Discrete-time SME trajectory test of single-qubit WM homodyne feedback (H_c = 0)
+   under a coherent pulse in W_{theta+pi/2}: open-loop vs tau = 0 (several dt)
    vs finite bandwidth tau > 0, plus an RK4 master-equation check.
-   (Also printed under Section 7: Type-2 MF cancellation check on L1 = 2 sp, L2 = sx, H = sz
-   and S_12 != 0 feedback-reduction check.)
+7. Type-2 MF cancellation check on L1 = 2 sp, L2 = sx, H = sz and
+   S_12 != 0 feedback-reduction check.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
@@ -166,6 +165,42 @@ def noise_algebra_info(H, Ls, tol=1e-9):
     )
 
 
+def check_reducing_block(H, L, F):
+    """Exact check of the d=3,4 decimal examples in Theorem 3(6), theta=0."""
+    def exact(A):
+        # The data for these two examples have at most one decimal place.
+        def entry(z):
+            a, b = round(10 * z.real), round(10 * z.imag)
+            assert abs(z - (a + 1j * b) / 10) < 1e-14
+            return (sp.Integer(a) + sp.I * b) / 10
+        return sp.Matrix([[entry(z) for z in row] for row in A])
+
+    H, L, F = map(exact, (H, L, F))
+    d = H.rows
+    assert H == H.H and F == F.H
+    # Each block of equations tests [G,O]=0 on row-major vectorizations.
+    # Stop as soon as the identity spans the kernel.
+    equations = sp.zeros(0, d * d)
+    G = L
+    for k in range(d * d):
+        for B in (G, G.H):
+            equations = equations.col_join(sp.kronecker_product(B, sp.eye(d)) -
+                                           sp.kronecker_product(sp.eye(d), B.T))
+        rank = equations.rank()
+        if rank == d * d - 1:
+            break
+        G = H * G - G * H
+    assert rank == d * d - 1
+    Lcl = (L - sp.I * F).applyfunc(sp.expand)
+    Hcl = (H + (F * L + L.H * F) / 2).applyfunc(sp.expand)
+    for B in (Lcl, Hcl):
+        assert B[:2, 2:] == sp.zeros(2, d - 2)
+        assert B[2:, :2] == sp.zeros(d - 2, 2)
+    assert Lcl[:2, :2] == sp.eye(2)
+    return {"open_commutator_rank": int(rank), "max_ad_H_order_used": k,
+            "closed_reducing_block_dimension": 2}
+
+
 def simp(M):
     return sp.simplify(M.applyfunc(lambda e: sp.expand_complex(e.rewrite(sp.exp))))
 
@@ -252,7 +287,7 @@ def main():
     assert sp.simplify(ax * sx_s / 2 + sp.Rational(1, 2) * (F_z * M_z + M_z.H * F_z) - ax * sx_s / 2) == sp.zeros(2, 2)
     print("PASS 1c: Single qubit L=sz, H=ax*sx/2, theta=pi/2, F=-sz -> Lcl=0, Hcl=H (full 2D IO-DFS, H_c=0).")
 
-    # Symbolic check of Kleinecke-Shirokov trace identity for arbitrary 2x2 Hermitian A, B
+    # Symbolic check of double-commutator trace identity for arbitrary 2x2 Hermitian A, B
     a1, a2, a3, b1, b2, b3 = sp.symbols("a1 a2 a3 b1 b2 b3", real=True)
     As = a1 * sx_s + a2 * sy_s + a3 * sz_s
     Bs = b1 * sx_s + b2 * sy_s + b3 * sz_s
@@ -260,7 +295,7 @@ def main():
     lhs = sp.simplify(sp.trace(C_ab.H * C_ab))
     rhs = sp.simplify(sp.trace(Bs * scomm(As, scomm(As, Bs))))
     assert sp.simplify(lhs - rhs) == 0
-    print("PASS 1d: Kleinecke-Shirokov trace identity Tr([A,B]^+[A,B]) == Tr(B[A,[A,B]]) verified.")
+    print("PASS 1d: double-commutator trace identity Tr([A,B]^+[A,B]) == Tr(B[A,[A,B]]) verified.")
     summary["sympy_checks"] = "ALL_PASS"
 
     # =========================================================
@@ -309,6 +344,8 @@ def main():
     # d=4 local decay with XX+YY (WM+CHC)
     H2c = 0.5 * (kron(sx, sx) + kron(sy, sy))
     L2c = kron(sm, I2)
+    assert np.allclose(np.linalg.eigvalsh((Jm + Jm.conj().T) / 2), [-1, 0, 0, 1])
+    assert np.allclose(np.linalg.eigvalsh((L2c + L2c.conj().T) / 2), [-.5, -.5, .5, .5])
     # d=4 collective dephasing with X1 + XX (WM no H_c)
     H2d = 0.5 * kron(sx, I2) + 0.7 * kron(sx, sx)
 
@@ -371,6 +408,10 @@ def main():
     assert not table["d4_TV_ex4_closed"]["non_abelian"] and tv_heis_norm > 2.0
     assert not table["d2_type2_cf_open"]["qnd_strict_exists"] and table["d2_type2_cf_closed"]["qnd_strict_exists"]
     summary["noise_algebra_table"] = table
+    summary["exact_noHc_blocks"] = {
+        "d3_noHc": check_reducing_block(H3, L3, F3),
+        "d4_noHc": check_reducing_block(H4, L4, F4),
+    }
     summary["tv_ex4_heis_norm"] = tv_heis_norm
     summary["min_eig_gaps"] = {"d2_sm": float(min_gap_sm), "d3_generic": float(min_gap_d3)}
 
@@ -516,7 +557,7 @@ def main():
         ptrK = np.einsum("ikjk->ij", C_cl)
         expected = np.sum(np.abs(QK) ** 2) * comm(LP, LP.conj().T)
         assert np.linalg.norm(ptrK - expected) < 1e-11
-    print("PASS 4a: Partial-trace identity Tr_K([Lcl, Lcl^+]) == ||Q_K||_F^2 [L_P, L_P^+] exact.")
+    print("PASS 4a: Partial-trace identity Tr_K([Lcl, Lcl^+]) == ||Q_K||_F^2 [L_P, L_P^+] within tolerance.")
 
     # Quick optimization check for Type-1 CF with S_K = I on qubit (L=sm, H=sx/2)
     def opt_type1_bae(HP, LP, dK, use_S22=False, seed=0):
@@ -583,7 +624,7 @@ def main():
         assert e12 < 1e-12 and e112 < 1e-12 and eH < 1e-11
         kerr_res[f"N={N}"] = {"err_L1L2": e12, "err_L1L1L2": e112, "err_ana_L1HL1": eH, "norm_L1HL1_first8": nH_fixed}
         print(f"  Kerr N={N}: err_12={e12:.2e}, err_112={e112:.2e}, err_ana={eH:.2e}, ||[L1,[H,L1]]||_0:8={nH_fixed:.6f}")
-    # Verify exact cutoff independence on first 8 levels
+    # Compare the first 8 levels at the two endpoint cutoffs
     assert abs(kerr_res["N=12"]["norm_L1HL1_first8"] - kerr_res["N=24"]["norm_L1HL1_first8"]) < 1e-12
     summary["type1_cf_bae"] = {"opt_sm_S22_I": b_sm_I, "opt_sm_S22_U": b_sm_U}
     summary["kerr"] = kerr_res
@@ -630,27 +671,28 @@ def main():
     print(f"PASS 5a: Type-2 CF constructions verified; obstruction (L1=sm, L2=2 sm) min ||[Lcl,Lcl^+]||_F = {min_t2_norm:.4f} >= 2.0")
 
     # Jump feedback SLH = (V, V L, H)
-    def jump_norms(O, V, L, H):
+    def jump_norms(O, V, L):
+        """Norms of the dissipator and the three field coefficients, excluding i[H,O]."""
         dAp = V.conj().T @ O @ V @ L - L @ O
         dA = L.conj().T @ V.conj().T @ O @ V - O @ L.conj().T
         dLam = V.conj().T @ O @ V - O
         Dcl = L.conj().T @ V.conj().T @ O @ V @ L - 0.5 * (L.conj().T @ L @ O + O @ L.conj().T @ L)
         return tuple(float(np.linalg.norm(x)) for x in (Dcl, dA, dAp, dLam))
 
-    j_qnd = jump_norms(sz, -1j * sx, sm, np.zeros((2, 2)))
+    j_qnd = jump_norms(sz, -1j * sx, sm)
     assert j_qnd[0] == 0 and j_qnd[1] == 0 and j_qnd[2] == 0 and j_qnd[3] > 2.0
-    j_dfs = max(max(jump_norms(p, sx, sx, 0.5 * sx)[:3]) for p in [sx, sy, sz])
+    j_dfs = max(max(jump_norms(p, sx, sx)[:3]) for p in [sx, sy, sz])
     assert j_dfs == 0
     P0, P1 = np.diag([1.0, 0.0]), np.diag([0.0, 1.0])
     H_j2, L_j2, V_j2 = kron(P0, sz), kron(sm, I2), kron(sx, I2)
     j2_open = noise_algebra_info(H_j2, [L_j2])
-    j2_max = max(max(jump_norms(kron(P1, p), V_j2, L_j2, H_j2)[:3]) for p in [sx, sy, sz])
+    j2_max = max(max(jump_norms(kron(P1, p), V_j2, L_j2)[:3]) for p in [sx, sy, sz])
     assert not j2_open["non_abelian"] and j2_max == 0
     assert np.allclose(sm.conj().T @ sm, P0)
     assert np.linalg.norm((V_j2 @ L_j2) @ kron(P1, I2)) == 0
     assert max(np.linalg.norm(comm(H_j2, kron(P1, p))) for p in [sx, sy, sz]) == 0
     summary["jump_checks"] = {"qnd_gauge_norm": j_qnd[3], "vac_1q": j_dfs, "vac_2q": j2_max}
-    print(f"PASS 5b: Jump feedback QND (dLam={j_qnd[3]:.4f}), 1Q vac-DFS (err={j_dfs}), 2Q vac-DFS r=2 (err={j2_max}).")
+    print(f"PASS 5b: Vacuum jump feedback QND (dLam={j_qnd[3]:.4f}), 1Q vac-DFS (err={j_dfs}), 2Q vac-DFS r=2 (err={j2_max}).")
     summary["type2_cf_obstruction_min_norm"] = min_t2_norm
     summary["jump_2q_open"] = j2_open
 
@@ -728,13 +770,13 @@ def main():
     ]:
         dy, dsv = sim_sme(tau, eps=2.0, T=1.0, dt=dt_s, seed=42)
         bw_table.append({"case": label, "tau": tau, "dt": dt_s, "dY": dy, "max_dSig": dsv})
-        print(f"  {label:10s} (dt={dt_s:.0e}): |Delta Y_th|={dy:.3e}, max|Delta <sig_th>|={dsv:.3e}")
+        print(f"  {label:10s} (dt={dt_s:.0e}): |Delta Y_th|={dy:.3e}, sampled max|Delta <sig_th>|={dsv:.3e}")
 
     dt_conv = []
     for dt_s in [1e-3, 2e-4, 5e-5, 1e-5]:
         dy, dsv = sim_sme(0.0, eps=2.0, T=0.5, dt=dt_s, seed=7)
         dt_conv.append({"dt": dt_s, "dY": dy, "max_dSig": dsv})
-        print(f"  tau=0 dt-conv dt={dt_s:.0e}: |Delta Y_th|={dy:.3e}, max|Delta <sig_th>|={dsv:.3e}")
+        print(f"  tau=0 step check dt={dt_s:.0e}: |Delta Y_th|={dy:.3e}, sampled max|Delta <sig_th>|={dsv:.3e}")
 
     # RK4 ME comparison
     r0a, r0b, rfa, rfb = rho0.copy(), rho0.copy(), rho0.copy(), rho0.copy()
@@ -843,7 +885,7 @@ def main():
         "S_unitarity_error": float(np.linalg.norm(S_red.conj().T @ S_red - np.eye(dK))),
         "model_matrix_00_error": float(err_H),
     }
-    print("PASS 7b: S_12 != 0 feedback-reduced S_red unitary, Q_K partial-trace exact, Tr([H,L]^+ L^2)=0 exact.")
+    print("PASS 7b: S_12 != 0 feedback-reduced S_red unitary, partial trace and Tr([H,L]^+ L^2)=0 within tolerance.")
 
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results_summary.json")
     with open(out_path, "w", encoding="utf-8") as f:
