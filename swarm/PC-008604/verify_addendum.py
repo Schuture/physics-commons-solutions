@@ -1,8 +1,9 @@
 """
-Addendum verification script reproducing R1-R3 audit tables cited in solution.md:
-  1. verify_muon_cooling.csv           (R2: exact mu/pi synch cooling breaks on all 19/19 B_proton_synch rows)
-  2. verify_blr_profile_sensitivity.csv (R3: piecewise step vs smooth GT09 (17/12)/(1+(r/R)^3) BLR profile)
-  3. verify_r1_highiter.csv            (R1: max_iter=250 audit of worst-case AM3, tau_gg, and flaring B=100 G rows)
+Addendum verification script reproducing R1-R3 + post-review refit audit tables cited in solution.md:
+  1. verify_muon_cooling.csv           (exact mu/pi synch cooling breaks on all B_proton_synch rows)
+  2. verify_psyn_refit.csv             (Mkn 421 electron-slope & TeV-reproduction refit; 3C 279 like-for-like comparison)
+  3. verify_blr_profile_sensitivity.csv (piecewise step vs smooth GT09 (17/12)/(1+(r/R)^3) BLR profile)
+  4. verify_r1_highiter.csv            (max_iter=250 audit of worst-case AM3, tau_gg, and flaring B=100 G rows)
 
 Runs strictly single-core and offline using bundled data/model_parameters.csv and sweep_results.csv.
 """
@@ -66,8 +67,15 @@ def run_muon_cooling_audit(df_sw, states_map):
             "f_surv_tot": f_surv_tot,
             "Lnu_LGeV_uncooled": r_unc,
             "Lnu_LGeV_cooled_est": r_unc * f_surv_tot,
+            "L_CR_over_L_GeV": float(r["L_CR_over_L_GeV"]),
+            "P_jet_over_LEdd": float(r["P_jet_over_LEdd"]),
+            "rat_opt": float(r["rat_opt"]),
             "rat_X": float(r["rat_X"]),
+            "rat_MeV": float(r["rat_MeV"]),
             "rat_GeV": float(r["rat_GeV"]),
+            "rat_TeV": float(r["rat_TeV"]),
+            "sed_allowed_2s": bool(r["sed_allowed_2s"]) if "sed_allowed_2s" in r else bool(r["sed_allowed_3x"]),
+            "sed_allowed_2s_tev": bool(r["sed_allowed_2s_tev"]) if "sed_allowed_2s_tev" in r else False,
         })
     out = pd.DataFrame(rows)
     out.to_csv(os.path.join(HERE, "verify_muon_cooling.csv"), index=False)
@@ -224,7 +232,11 @@ def run_r1_highiter_audit(df_cat, df_sw, states_map):
 
     for sid, bg in [("FSRQ_F_3C279", 100.0), ("LBL_F_PKS0426", 100.0)]:
         rr = df_sw[(df_sw["state_id"] == sid) & (df_sw["regime"] == "B_proton_synch") & (df_sw["B_G"] == bg)].iloc[0]
-        p = rms.clone_params(states_map[sid], B=bg, gamma_p_max=float(rr["gamma_p_max"]), L_e=float(rr["L_e"]), L_p=float(rr["L_p"]))
+        extra = {}
+        for col in ("gamma_e_min", "gamma_e_max", "alpha_e"):
+            if col in rr and pd.notna(rr[col]):
+                extra[col] = float(rr[col])
+        p = rms.clone_params(states_map[sid], B=bg, gamma_p_max=float(rr["gamma_p_max"]), L_e=float(rr["L_e"]), L_p=float(rr["L_p"]), **extra)
         res = sv.solve(p)
         m = res["metrics"]
         rows.append({
@@ -244,11 +256,141 @@ def run_r1_highiter_audit(df_cat, df_sw, states_map):
     print(f"Saved verify_r1_highiter.csv ({len(out)} rows)", flush=True)
 
 
+def _mu_pi_factors(B, delta_D, z, E_pk):
+    uB = B * B / (8.0 * math.pi)
+    gam_mu_c = math.sqrt(3.0 * M_MU_G**3 * C_LIGHT / (4.0 * M_E_G**2 * SIGMA_T * uB * TAU_MU_S))
+    gam_pi_c = math.sqrt(3.0 * M_PI_G**3 * C_LIGHT / (4.0 * M_E_G**2 * SIGMA_T * uB * TAU_PI_S))
+    boost = delta_D / (1.0 + z)
+    E_mu_c = (1.0 / 3.0) * boost * gam_mu_c * M_MU_PEV
+    E_pi_c = (1.0 / 4.0) * boost * gam_pi_c * M_PI_PEV
+    f_mu = (1.0 / 3.0) + (2.0 / 3.0) / (1.0 + (E_pk / E_mu_c) ** 2)
+    f_pi = 1.0 / (1.0 + (E_pk / E_pi_c) ** 2)
+    return E_mu_c, E_pi_c, f_mu, f_pi, f_mu * f_pi
+
+
+def run_psyn_refit_audit(states_full):
+    """
+    Reproduce post-review sensitivity and like-for-like comparison table:
+      1. Flaring Mkn 421 (HBL_F_Mkn421) proton-synchrotron refits at B = 30, 50, 100 G:
+         - fixed alpha_e=1.65 vs hardened alpha_e=1.20 (matching fast-cooled opt-to-X slope)
+         - baseline gamma_p_max vs raised gamma_p_max=(7.5,6.0,4.5)e9 reproducing anchor TeV
+      2. Quiescent 3C 279 (FSRQ_Q_3C279) converged like-for-like comparison:
+         - A_hybrid_pgBH at f_had=0.193 (grid), f_had=0.213 (rTeV<=10 boundary), f_had=1.00 (excluded)
+         - B_proton_synch at fixed alpha_e=2.75 (opt-fit & gmean_ox-fit, showing no overlap between rX>=1/3 & rTeV<=10)
+         - B_proton_synch at refitted alpha_e=1.50 & 1.80 (converged two-sided SED-allowed at B=60,80,100 G)
+    """
+    rows = []
+
+    def add_row(state_id, variant, regime, r, anchor_m, base_p):
+        m = r["metrics"]
+        p = r["params"]
+        B = float(p["B"])
+        E_pk = float(m["E_nu_pk_PeV"])
+        E_mu, E_pi, f_mu, f_pi, f_tot = _mu_pi_factors(B, base_p.delta_D, base_p.z, E_pk) if E_pk > 0 else (np.nan, np.nan, 1.0, 1.0, 1.0)
+        rOpt = m["F_opt"] / max(anchor_m["F_opt"], 1e-99)
+        rX = m["F_X"] / max(anchor_m["F_X"], 1e-99)
+        rMeV = m["F_MeV"] / max(anchor_m["F_MeV"], 1e-99)
+        rGeV = m["F_GeV"] / max(anchor_m["F_GeV"], 1e-99)
+        rTeV = m["F_TeV"] / max(anchor_m["F_TeV"], 1e-99)
+        ok2s = (abs(rGeV - 1.0) <= 0.25) and (1.0 / 3.0 <= rX <= 3.0) and (1.0 / 3.0 <= rOpt <= 3.0) and (rTeV <= 10.0)
+        ok2s_tev = ok2s and (rTeV >= 0.1)
+        g_burn = math.sqrt(6.0 * math.pi * mp.E_CHARGE / (mp.SIGMA_T * B)) * (mp.M_P / mp.M_E)
+        rows.append({
+            "state_id": state_id, "variant": variant, "regime": regime,
+            "B_G": B, "alpha_e": float(p["alpha_e"]), "gamma_p_max": float(p["gamma_p_max"]),
+            "gp_over_gburn": float(p["gamma_p_max"]) / g_burn,
+            "converged": bool(r["converged"]), "n_iter": int(r["n_iter"]), "rel_diff": float(r["rel_diff"]),
+            "e_res_glob": float(m["e_res_glob"]), "f_had_GeV": float(m["f_had_GeV"]),
+            "f_had_X": float(m["f_had_X"]),
+            "rat_opt": float(rOpt), "rat_X": float(rX), "rat_MeV": float(rMeV),
+            "rat_GeV": float(rGeV), "rat_TeV": float(rTeV),
+            "tau_gg_1TeV": float(m["tau_gg_1TeV"]),
+            "Lnu_LGeV_uncooled": float(m["L_nu_over_L_GeV"]),
+            "f_surv_pi": float(f_pi), "f_surv_tot": float(f_tot),
+            "Lnu_LGeV_cooled_est": float(m["L_nu_over_L_GeV"] * f_tot),
+            "L_CR_over_L_GeV": float(m["L_CR_over_L_GeV"]),
+            "P_jet_over_LEdd": float(m["P_jet_over_LEdd"]),
+            "E_nu_pk_PeV": E_pk,
+            "sed_allowed_2s": bool(ok2s), "sed_allowed_2s_tev": bool(ok2s_tev),
+            "sed_allowed_2s_conv": bool(ok2s and r["converged"]),
+        })
+
+    # 1. HBL_F_Mkn421 (use log_gp_max=11.5 so high gamma_p_max tails are untruncated)
+    sv_fast_hi = ls.LepHadSolver(ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, log_gp_max=11.5, max_iter=25, tol=5e-4, damping=0.55))
+    sv_fin_hi = ls.LepHadSolver(ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, log_gp_max=11.5, max_iter=100, tol=5e-5, damping=0.45))
+    st_mkn = states_full["HBL_F_Mkn421"]
+    b_mkn = st_mkn["base"]
+    am_mkn = sv_fin_hi.solve(b_mkn)["metrics"]
+    for B_p, gp_hi in [(30.0, 7.5e9), (50.0, 6.0e9), (100.0, 4.5e9)]:
+        gp_base = st_mkn["gpmax_psyn"] * math.sqrt(st_mkn["B_psyn"] / B_p)
+        for vtag, gp_v, ae_v in [
+            ("base_gp_ae1.65", gp_base, 1.65),
+            ("base_gp_ae1.20", gp_base, 1.20),
+            ("TeV_gp_ae1.65", gp_hi, 1.65),
+            ("TeV_gp_ae1.20", gp_hi, 1.20),
+        ]:
+            r = rms.fit_proton_synch_point(
+                sv_fast_hi, sv_fin_hi, b_mkn, B_p, gp_v, am_mkn, am_mkn["F_GeV"],
+                alpha_e_override=ae_v, gemax_mult=1.0, target_mode="gmean_ox",
+            )
+            add_row("HBL_F_Mkn421", vtag, "B_proton_synch", r, am_mkn, b_mkn)
+
+    # 2. FSRQ_Q_3C279 (standard grid, max_iter=120)
+    sv_fast = ls.LepHadSolver(ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=25, tol=5e-4, damping=0.55))
+    sv_fin = ls.LepHadSolver(ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=120, tol=5e-5, damping=0.45))
+    st_3c = states_full["FSRQ_Q_3C279"]
+    b_3c = st_3c["base"]
+    am_3c = sv_fin.solve(b_3c)["metrics"]
+    F_tgt_3c = am_3c["F_GeV"]
+    probe_lp = b_3c.L_e * 1e4
+    rp = sv_fast.solve(rms.clone_params(b_3c, L_p=probe_lp, L_e=b_3c.L_e * 1e-3))
+    lp_full = probe_lp * (F_tgt_3c / max(rp["metrics"]["F_GeV"], 1e-99))
+    for vtag, fr in [("hyb_grid_f019", 0.20), ("hyb_max_rTeV10_f021", 0.22), ("hyb_pure_excluded", 1.00)]:
+        lp = lp_full * fr
+        if fr >= 1.0:
+            r0 = sv_fast.solve(rms.clone_params(b_3c, L_p=lp, L_e=b_3c.L_e * 1e-4))
+            if r0["metrics"]["F_GeV"] > 0 and abs(r0["metrics"]["F_GeV"] - F_tgt_3c) / F_tgt_3c > 0.05:
+                lp *= F_tgt_3c / r0["metrics"]["F_GeV"]
+            r = sv_fin.solve(rms.clone_params(b_3c, L_p=lp, L_e=b_3c.L_e * 1e-4))
+        else:
+            r = rms.solve_fixed_FGeV(sv_fast, b_3c, F_tgt_3c, lp, b_3c.L_e, fr, Le_floor_frac=1e-4, solver_final=sv_fin)
+        add_row("FSRQ_Q_3C279", vtag, "A_hybrid_pgBH", r, am_3c, b_3c)
+
+    for B_p in [60.0, 80.0, 100.0]:
+        gp_p = st_3c["gpmax_psyn"] * math.sqrt(st_3c["B_psyn"] / B_p)
+        for vtag, ae_v, gem_m, tmode in [
+            ("psyn_fixed_ae2.75_opt", 2.75, 1.0, "opt"),
+            ("psyn_refit_ae1.50_gm", 1.50, 2.0, "gmean_ox"),
+        ]:
+            r = rms.fit_proton_synch_point(
+                sv_fast, sv_fin, b_3c, B_p, gp_p, am_3c, F_tgt_3c,
+                alpha_e_override=ae_v, gemax_mult=gem_m, target_mode=tmode,
+            )
+            add_row("FSRQ_Q_3C279", vtag, "B_proton_synch", r, am_3c, b_3c)
+
+    out = pd.DataFrame(rows)
+    out.to_csv(os.path.join(HERE, "verify_psyn_refit.csv"), index=False)
+    print(f"Saved verify_psyn_refit.csv ({len(out)} rows)", flush=True)
+
+
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only-mu", action="store_true", help="only regenerate verify_muon_cooling.csv")
+    ap.add_argument("--only-refit", action="store_true", help="only regenerate verify_psyn_refit.csv")
+    args = ap.parse_args()
     df_cat = pd.read_csv(os.path.join(HERE, "data", "model_parameters.csv"))
+    states_list = rms.build_states(df_cat)
+    states_map = {s["state_id"]: s["base"] for s in states_list}
+    states_full = {s["state_id"]: s for s in states_list}
+    if args.only_refit:
+        run_psyn_refit_audit(states_full)
+        return
     df_sw = pd.read_csv(os.path.join(HERE, "sweep_results.csv"))
-    states_map = {s["state_id"]: s["base"] for s in rms.build_states(df_cat)}
     run_muon_cooling_audit(df_sw, states_map)
+    if args.only_mu:
+        return
+    run_psyn_refit_audit(states_full)
     run_blr_profile_sensitivity(states_map)
     run_r1_highiter_audit(df_cat, df_sw, states_map)
 

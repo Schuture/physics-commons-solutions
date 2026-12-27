@@ -171,11 +171,12 @@ def clone_params(p: ls.BlazarParams, **kw):
     return ls.BlazarParams(**d)
 
 
-def solve_fixed_FGeV(solver, base_p, F_target, L_p, Le_ref, fr_guess, Le_floor_frac=1e-4):
+def solve_fixed_FGeV(solver, base_p, F_target, L_p, Le_ref, fr_guess, Le_floor_frac=1e-4, solver_final=None):
     """
     Hold F_GeV (0.1-100 GeV) within ~5% of F_target by adjusting L_e using
     warm-start linear subtraction: Le_new = Le * (F_target - F_had) / F_lep.
-    Converges in 1-2 solver calls instead of 5-7 blind bisections!
+    Uses `solver` for fast inner probes and `solver_final` (if supplied) for
+    the final tightly-converged evaluation.
     """
     Le_lo = Le_ref * Le_floor_frac
     Le_cur = max(Le_lo, Le_ref * max(0.01, 1.0 - min(fr_guess, 0.99)))
@@ -197,7 +198,51 @@ def solve_fixed_FGeV(solver, base_p, F_target, L_p, Le_ref, fr_guess, Le_floor_f
         fac = max(0.02, min(50.0, needed_lep / f_lep))
         Le_cur = max(Le_lo, min(Le_ref * 20.0, Le_cur * fac))
         res = solver.solve(clone_params(base_p, L_p=L_p, L_e=Le_cur))
+    if solver_final is not None:
+        res = solver_final.solve(clone_params(base_p, L_p=L_p, L_e=Le_cur))
     return res
+
+
+def fit_proton_synch_point(sv_fast, sv_final, base, B_p, gp_p, anchor_m, F_target,
+                           alpha_e_override=None, gemax_mult=1.0, target_mode="gmean_ox"):
+    """
+    Fit a proton-synchrotron solution at magnetic field B_p while rescaling
+    primary-electron Lorentz factors as sqrt(B_0 / B_p) (preserving the
+    synchrotron peak frequency nu_c ~ B * gamma_e^2) and simultaneously
+    matching both the 0.1-100 GeV anchor flux and the low-energy (optical/X-ray)
+    anchor spectrum before running a final converged solve.
+    """
+    sc = math.sqrt(base.B / B_p)
+    ge_min_s = max(1.5, base.gamma_e_min * sc)
+    ge_max_s = max(ge_min_s * 10.0, base.gamma_e_max * sc * gemax_mult)
+    ae = base.alpha_e if alpha_e_override is None else alpha_e_override
+    Le_cur = base.L_e * (0.25 if base.blazar_class == "HBL" else 0.03)
+    Lp_cur = base.L_e * (2.0 if base.blazar_class == "HBL" else 20.0 * (60.0 / max(B_p, 1.0)))
+    for _ in range(5):
+        p_cur = clone_params(
+            base, B=B_p, gamma_e_min=ge_min_s, gamma_e_max=ge_max_s,
+            alpha_e=ae, gamma_p_max=gp_p, L_e=Le_cur, L_p=Lp_cur,
+        )
+        rp = sv_fast.solve(p_cur)
+        m = rp["metrics"]
+        if (not np.isfinite(m["F_GeV"])) or m["F_GeV"] <= 0:
+            break
+        rOpt = m["F_opt"] / max(anchor_m["F_opt"], 1e-99)
+        rX = m["F_X"] / max(anchor_m["F_X"], 1e-99)
+        rGeV = m["F_GeV"] / max(F_target, 1e-99)
+        err_e = math.sqrt(max(rOpt, 1e-30) * max(rX, 1e-30)) if target_mode == "gmean_ox" else rOpt
+        if abs(rGeV - 1.0) < 0.03 and abs(err_e - 1.0) < 0.05:
+            break
+        Lp_cur *= (F_target / max(m["F_GeV"], 1e-99)) ** 0.85
+        if err_e > 0:
+            Le_cur *= (1.0 / err_e) ** 0.85
+        Le_cur = max(base.L_e * 1e-6, min(base.L_e * 50.0, Le_cur))
+        Lp_cur = max(base.L_e * 1e-4, min(base.L_e * 1e5, Lp_cur))
+    p_fin = clone_params(
+        base, B=B_p, gamma_e_min=ge_min_s, gamma_e_max=ge_max_s,
+        alpha_e=ae, gamma_p_max=gp_p, L_e=Le_cur, L_p=Lp_cur,
+    )
+    return sv_final.solve(p_fin)
 
 
 def extract_row(state_id, cls, activity, regime, res, anchor_m, F_target):
@@ -222,14 +267,26 @@ def extract_row(state_id, cls, activity, regime, res, anchor_m, F_target):
     rat_GeV = m["F_GeV"] / max(F_target, 1e-99)
     rat_TeV = m["F_TeV"] / max(anchor_m["F_TeV"], 1e-99)
     rat_opt = m["F_opt"] / max(anchor_m["F_opt"], 1e-99)
-    # Conservative SED-allowed criterion: GeV within 20%, X-ray not overshot >3x, opt not overshot >3x (no X-ray valley violation!)
-    sed_allowed = (abs(rat_GeV - 1.0) <= 0.25) and (rat_X <= 3.0) and (rat_opt <= 3.0) and (rat_TeV <= 10.0)
+    # Two-sided SED consistency criterion: GeV within +-25%, optical and X-ray
+    # both within a factor of 3 above AND below the anchor (1/3 <= rat <= 3),
+    # and TeV not overshot >10x. Also track stricter lower-TeV (>=0.1), converged,
+    # and 5-band (including 1/3 <= rat_MeV <= 3) flags explicitly.
+    sed_allowed_2s = (
+        (abs(rat_GeV - 1.0) <= 0.25)
+        and (1.0 / 3.0 <= rat_X <= 3.0)
+        and (1.0 / 3.0 <= rat_opt <= 3.0)
+        and (rat_TeV <= 10.0)
+    )
+    sed_allowed_2s_tev = sed_allowed_2s and (rat_TeV >= 0.1)
+    sed_allowed_2s_conv = sed_allowed_2s and bool(res["converged"])
+    sed_allowed_all5 = sed_allowed_2s_tev and (1.0 / 3.0 <= rat_MeV <= 3.0)
     return {
         "state_id": state_id, "class": cls, "activity": activity, "regime": regime,
         "B_G": p["B"], "R_blob_cm": p["R_blob"], "Gamma_b": p["Gamma_b"],
+        "gamma_e_min": p["gamma_e_min"], "gamma_e_max": p["gamma_e_max"], "alpha_e": p["alpha_e"],
         "gamma_p_max": p["gamma_p_max"], "L_e": p["L_e"], "L_p": p["L_p"],
         "baryonic_loading": m["baryonic_loading"],
-        "converged": res["converged"], "n_iter": res["n_iter"], "e_res_glob": m["e_res_glob"],
+        "converged": res["converged"], "n_iter": res["n_iter"], "rel_diff": res["rel_diff"], "e_res_glob": m["e_res_glob"],
         "F_opt": m["F_opt"], "F_X": m["F_X"], "F_MeV": m["F_MeV"], "F_GeV": m["F_GeV"], "F_TeV": m["F_TeV"],
         "F_nu_all": m["F_nu_all"], "F_nu_mu": m["F_nu_mu"], "E_nu_pk_PeV": m["E_nu_pk_PeV"],
         "f_had_GeV": m["f_had_GeV"], "f_had_gam_all": m["f_had_gam_all"],
@@ -246,21 +303,42 @@ def extract_row(state_id, cls, activity, regime, res, anchor_m, F_target):
         "R_EM_nu": R_EM_nu, "zeta_GeV": zeta_GeV, "zeta_XMeV": zeta_XMeV,
         "calor_bound_Lnu_LGeV": bound_Lnu_LGeV,
         "rat_X": rat_X, "rat_MeV": rat_MeV, "rat_GeV": rat_GeV, "rat_TeV": rat_TeV, "rat_opt": rat_opt,
-        "sed_allowed_3x": bool(sed_allowed),
+        "sed_allowed_3x": bool(sed_allowed_2s),
+        "sed_allowed_2s": bool(sed_allowed_2s),
+        "sed_allowed_2s_tev": bool(sed_allowed_2s_tev),
+        "sed_allowed_2s_conv": bool(sed_allowed_2s_conv),
+        "sed_allowed_all5": bool(sed_allowed_all5),
     }
+
+
+def add_two_sided_flags(df):
+    """Apply consistent symmetric two-sided SED flags across every row."""
+    ok2s = (
+        (df["rat_GeV"].sub(1.0).abs() <= 0.25)
+        & (df["rat_X"] >= 1.0 / 3.0) & (df["rat_X"] <= 3.0)
+        & (df["rat_opt"] >= 1.0 / 3.0) & (df["rat_opt"] <= 3.0)
+        & (df["rat_TeV"] <= 10.0)
+    )
+    df["sed_allowed_3x"] = ok2s.astype(bool)
+    df["sed_allowed_2s"] = ok2s.astype(bool)
+    df["sed_allowed_2s_tev"] = (ok2s & (df["rat_TeV"] >= 0.1)).astype(bool)
+    df["sed_allowed_2s_conv"] = (ok2s & df["converged"].astype(bool)).astype(bool)
+    df["sed_allowed_all5"] = (df["sed_allowed_2s_tev"] & (df["rat_MeV"] >= 1.0 / 3.0) & (df["rat_MeV"] <= 3.0)).astype(bool)
+    return df
 
 
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--part", type=int, default=-1, help="-1=all, 0=states[0:4], 1=states[4:]")
+    ap.add_argument("--part", type=int, default=-1, help="-1=all, 0=states[0:3], 1=states[3:]")
     ap.add_argument("--merge", action="store_true", help="merge part0 and part1 outputs")
+    ap.add_argument("--patch-3c279", action="store_true", help="recompute only updated FSRQ_Q_3C279 A/B rows into sweep_part0.csv")
     args = ap.parse_args()
 
     if args.merge:
         df0 = pd.read_csv(os.path.join(HERE, "sweep_part0.csv"))
         df1 = pd.read_csv(os.path.join(HERE, "sweep_part1.csv"))
-        df_raw = pd.concat([df0, df1], ignore_index=True)
+        df_raw = add_two_sided_flags(pd.concat([df0, df1], ignore_index=True))
         df_raw.to_csv(os.path.join(HERE, "sweep_results_raw.csv"), index=False)
         # Keep only numerically clean, finite, sub-runaway points in primary sweep_results.csv
         good_mask = (
@@ -282,14 +360,20 @@ def main():
         np.savez_compressed(os.path.join(HERE, "sweep_representative_seds.npz"), **merged)
         summary = []
         for (sid, reg), g in df_out.groupby(["state_id", "regime"]):
-            g_ok = g[g["sed_allowed_3x"]]
+            g_ok = g[g["sed_allowed_2s"]]
+            g_okc = g[g["sed_allowed_2s_conv"]]
             g_pure = g.sort_values("f_had_GeV").iloc[-1]
             g_mid = g.iloc[(g["f_had_GeV"] - 0.5).abs().argmin()]
             summary.append({
                 "state_id": sid, "regime": reg, "n_pts": int(len(g)),
+                "n_converged": int(g["converged"].sum()),
                 "max_f_had_allowed_3x": float(g_ok["f_had_GeV"].max()) if len(g_ok) else 0.0,
                 "max_Lnu_LGeV_allowed_3x": float(g_ok["L_nu_over_L_GeV"].max()) if len(g_ok) else 0.0,
                 "max_LCR_LGeV_allowed_3x": float(g_ok["L_CR_over_L_GeV"].max()) if len(g_ok) else 0.0,
+                "max_f_had_allowed_2s_conv": float(g_okc["f_had_GeV"].max()) if len(g_okc) else 0.0,
+                "max_Lnu_LGeV_allowed_2s_conv": float(g_okc["L_nu_over_L_GeV"].max()) if len(g_okc) else 0.0,
+                "min_Lnu_LGeV_allowed_2s_conv": float(g_okc[g_okc["f_had_GeV"] > 0]["L_nu_over_L_GeV"].min()) if len(g_okc[g_okc["f_had_GeV"] > 0]) else 0.0,
+                "max_LCR_LGeV_allowed_2s_conv": float(g_okc["L_CR_over_L_GeV"].max()) if len(g_okc) else 0.0,
                 "f50_Lnu_LGeV": float(g_mid["L_nu_over_L_GeV"]),
                 "f50_LCR_LGeV": float(g_mid["L_CR_over_L_GeV"]),
                 "f50_LX_LGeV": float(g_mid["L_X_over_L_GeV"]),
@@ -313,43 +397,107 @@ def main():
         csv_path = os.path.join(ROOT, ".tmp/xrod_model_parameters.csv")
     df = pd.read_csv(csv_path)
     states = build_states(df)
+    if args.patch_3c279:
+        st = states[0]  # FSRQ_Q_3C279
+        sid, cls, act, base = st["state_id"], st["class"], st["activity"], st["base"]
+        sv_fast = ls.LepHadSolver(ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=25, tol=5e-4, damping=0.55))
+        sv_std = ls.LepHadSolver(ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=50, tol=5e-5, damping=0.55))
+        sv_hi = ls.LepHadSolver(ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=100, tol=5e-5, damping=0.45))
+        df0_old = pd.read_csv(os.path.join(HERE, "sweep_part0.csv"))
+        s0_old = dict(np.load(os.path.join(HERE, "sweep_seds_part0.npz")))
+        res0 = sv_hi.solve(base)
+        anchor_m = res0["metrics"]
+        F_target = anchor_m["F_GeV"]
+        new_rows = [extract_row(sid, cls, act, "A_hybrid_pgBH", res0, anchor_m, F_target)]
+        s0_old[f"{sid}_E"] = res0["E_obs_eV"]
+        s0_old[f"{sid}_lep_tot"] = res0["nuFnu_tot"]
+        probe_lp = base.L_e * 1e4
+        rp_p = sv_std.solve(clone_params(base, L_p=probe_lp, L_e=base.L_e * 1e-3))
+        lp_full = probe_lp * (F_target / max(rp_p["metrics"]["F_GeV"], 1e-99))
+        saved_mid = False
+        for fr in [0.01, 0.05, 0.20, 0.55, 1.00]:
+            lp = lp_full * fr
+            if fr >= 1.00:
+                res = sv_fast.solve(clone_params(base, L_p=lp, L_e=base.L_e * 1e-4))
+                if res["metrics"]["F_GeV"] > 0 and abs(res["metrics"]["F_GeV"] - F_target) / F_target > 0.08:
+                    lp = lp * (F_target / res["metrics"]["F_GeV"])
+                res = sv_hi.solve(clone_params(base, L_p=lp, L_e=base.L_e * 1e-4))
+            else:
+                res = solve_fixed_FGeV(sv_fast, base, F_target, lp, base.L_e, fr, Le_floor_frac=1e-4, solver_final=sv_hi)
+            row = extract_row(sid, cls, act, "A_hybrid_pgBH", res, anchor_m, F_target)
+            new_rows.append(row)
+            if (not saved_mid) and row["f_had_GeV"] >= 0.18:
+                s0_old[f"{sid}_A_hybrid_pgBH_tot"] = res["nuFnu_tot"]
+                s0_old[f"{sid}_A_hybrid_pgBH_lep"] = res["nuFnu_lep"]
+                s0_old[f"{sid}_A_hybrid_pgBH_had"] = res["nuFnu_had"]
+                s0_old[f"{sid}_A_hybrid_pgBH_nu"] = res["nuFnu_nu_all"]
+                s0_old[f"{sid}_A_hybrid_pgBH_tau"] = res["tau_gg"]
+                saved_mid = True
+            print(f"  [patch] 3C279 A fr={fr:4.2f} conv={row['converged']} f_had={row['f_had_GeV']:.3f} rOpt={row['rat_opt']:.2f} rX={row['rat_X']:.2f} rG={row['rat_GeV']:.2f} rT={row['rat_TeV']:.2f} Lnu/LG={row['L_nu_over_L_GeV']:.4f} ok2s={row['sed_allowed_2s']}", flush=True)
+        for B_p in [60.0, 80.0, 100.0]:
+            gp_p = st["gpmax_psyn"] * math.sqrt(st["B_psyn"] / B_p)
+            rp = fit_proton_synch_point(
+                sv_fast, sv_hi, base, B_p, gp_p, anchor_m, F_target,
+                alpha_e_override=1.5, gemax_mult=2.0, target_mode="gmean_ox",
+            )
+            row = extract_row(sid, cls, act, "B_proton_synch", rp, anchor_m, F_target)
+            new_rows.append(row)
+            if abs(B_p - 80.0) < 0.1:
+                s0_old[f"{sid}_B_proton_synch_tot"] = rp["nuFnu_tot"]
+                s0_old[f"{sid}_B_proton_synch_lep"] = rp["nuFnu_lep"]
+                s0_old[f"{sid}_B_proton_synch_had"] = rp["nuFnu_had"]
+                s0_old[f"{sid}_B_proton_synch_nu"] = rp["nuFnu_nu_all"]
+                s0_old[f"{sid}_B_proton_synch_tau"] = rp["tau_gg"]
+            print(f"  [patch] 3C279 B={B_p:5.1f} conv={row['converged']} f_had={row['f_had_GeV']:.3f} rOpt={row['rat_opt']:.2f} rX={row['rat_X']:.2f} rG={row['rat_GeV']:.2f} rT={row['rat_TeV']:.2f} Lnu/LG={row['L_nu_over_L_GeV']:.4f} ok2s={row['sed_allowed_2s']}", flush=True)
+        keep = ~((df0_old["state_id"] == "FSRQ_Q_3C279") & (df0_old["regime"].isin(["A_hybrid_pgBH", "B_proton_synch"])))
+        df_new = pd.concat([pd.DataFrame(new_rows), df0_old[keep]], ignore_index=True)
+        df_new = add_two_sided_flags(df_new)
+        df_new.to_csv(os.path.join(HERE, "sweep_part0.csv"), index=False)
+        np.savez_compressed(os.path.join(HERE, "sweep_seds_part0.npz"), **s0_old)
+        print(f"Patched sweep_part0.csv ({len(df_new)} rows)", flush=True)
+        return
+
     if args.part == 0:
         states = states[:3]
     elif args.part == 1:
         states = states[3:]
-    cfg = ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=50, tol=5e-5, damping=0.55)
-    solver = ls.LepHadSolver(cfg)
+    cfg_fast = ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=25, tol=5e-4, damping=0.55)
+    cfg_std = ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=50, tol=5e-5, damping=0.55)
+    cfg_hi = ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=100, tol=5e-5, damping=0.45)
+    sv_fast = ls.LepHadSolver(cfg_fast)
+    sv_std = ls.LepHadSolver(cfg_std)
+    sv_hi = ls.LepHadSolver(cfg_hi)
 
     all_rows = []
     saved_seds = {}
 
     for st in states:
         sid, cls, act, base = st["state_id"], st["class"], st["activity"], st["base"]
+        solver = sv_hi if sid == "FSRQ_Q_3C279" else sv_std
         print(f"\n=== State {sid} ({cls}, {act}) ===", flush=True)
         t_st = time.time()
         res0 = solver.solve(base)
         anchor_m = res0["metrics"]
         F_target = anchor_m["F_GeV"]
-        print(f"  Anchor pure-lep: F_GeV={F_target:.2e}, F_X={anchor_m['F_X']:.2e}, F_MeV={anchor_m['F_MeV']:.2e}, tau10={anchor_m['tau_gg_10GeV']:.2e}, Pj/Ledd={anchor_m['P_jet_over_LEdd']:.3g}", flush=True)
+        print(f"  Anchor pure-lep: conv={res0['converged']} it={res0['n_iter']} F_GeV={F_target:.2e}, F_X={anchor_m['F_X']:.2e}, F_MeV={anchor_m['F_MeV']:.2e}, tau10={anchor_m['tau_gg_10GeV']:.2e}, Pj/Ledd={anchor_m['P_jet_over_LEdd']:.3g}", flush=True)
         all_rows.append(extract_row(sid, cls, act, "A_hybrid_pgBH", res0, anchor_m, F_target))
-        if sid in ("FSRQ_Q_3C279", "FSRQ_Q_PKS2345", "LBL_Q_PKS0426", "HBL_Q_Mkn421"):
+        if sid in ("FSRQ_Q_3C279", "FSRQ_Q_PKS2345", "LBL_Q_PKS0426", "HBL_Q_Mkn421", "HBL_F_Mkn421"):
             saved_seds[f"{sid}_E"] = res0["E_obs_eV"]
             saved_seds[f"{sid}_lep_tot"] = res0["nuFnu_tot"]
 
         def run_regime(regime, reg_base):
+            reg_sv = sv_std if regime == "C_opaque_core" else solver
             Le_ref = base.L_e
             if regime != "A_hybrid_pgBH":
-                # Pure-leptonic anchor for modified R_blob
-                r_l = solver.solve(clone_params(reg_base, L_p=0.0))
+                r_l = sv_std.solve(clone_params(reg_base, L_p=0.0))
                 if r_l["metrics"]["F_GeV"] > 0:
                     Le_ref = base.L_e * math.sqrt(F_target / r_l["metrics"]["F_GeV"])
             probe_lp = base.L_e * (1e3 if regime == "C_opaque_core" else 1e4)
-            rp = solver.solve(clone_params(reg_base, L_p=probe_lp, L_e=base.L_e * 1e-3))
+            rp = sv_std.solve(clone_params(reg_base, L_p=probe_lp, L_e=base.L_e * 1e-3))
             fg_p = rp["metrics"]["F_GeV"]
-            # Estimate lp_full cleanly with 1 safeguard update if strong tau_gg nonlinearity
             lp_full = probe_lp * (F_target / max(fg_p, 1e-99))
             if regime == "C_opaque_core":
-                rp2 = solver.solve(clone_params(reg_base, L_p=lp_full, L_e=base.L_e * 1e-3))
+                rp2 = sv_std.solve(clone_params(reg_base, L_p=lp_full, L_e=base.L_e * 1e-3))
                 if rp2["metrics"]["F_GeV"] > 0:
                     lp_full *= (F_target / rp2["metrics"]["F_GeV"]) ** 0.85
             fracs = [0.01, 0.05, 0.20, 0.55, 1.00]
@@ -357,52 +505,67 @@ def main():
             for fr in fracs:
                 lp = lp_full * fr
                 if fr >= 1.00:
-                    res = solver.solve(clone_params(reg_base, L_p=lp, L_e=base.L_e * 1e-4))
+                    res = sv_fast.solve(clone_params(reg_base, L_p=lp, L_e=base.L_e * 1e-4))
                     if res["metrics"]["F_GeV"] > 0 and abs(res["metrics"]["F_GeV"] - F_target) / F_target > 0.08:
-                        lp_exact = lp * (F_target / res["metrics"]["F_GeV"])
-                        res = solver.solve(clone_params(reg_base, L_p=lp_exact, L_e=base.L_e * 1e-4))
+                        lp = lp * (F_target / res["metrics"]["F_GeV"])
+                    res = reg_sv.solve(clone_params(reg_base, L_p=lp, L_e=base.L_e * 1e-4))
                 else:
-                    res = solve_fixed_FGeV(solver, reg_base, F_target, lp, Le_ref, fr, Le_floor_frac=1e-4)
+                    res = solve_fixed_FGeV(sv_fast, reg_base, F_target, lp, Le_ref, fr, Le_floor_frac=1e-4, solver_final=reg_sv)
                 row = extract_row(sid, cls, act, regime, res, anchor_m, F_target)
                 all_rows.append(row)
-                if (not saved_mid) and row["f_had_GeV"] >= 0.30 and sid in ("FSRQ_Q_3C279", "LBL_Q_PKS0426", "HBL_Q_Mkn421"):
+                if (not saved_mid) and row["f_had_GeV"] >= 0.18 and sid in ("FSRQ_Q_3C279", "LBL_Q_PKS0426", "HBL_Q_Mkn421", "HBL_F_Mkn421"):
                     saved_seds[f"{sid}_{regime}_tot"] = res["nuFnu_tot"]
                     saved_seds[f"{sid}_{regime}_lep"] = res["nuFnu_lep"]
                     saved_seds[f"{sid}_{regime}_had"] = res["nuFnu_had"]
                     saved_seds[f"{sid}_{regime}_nu"] = res["nuFnu_nu_all"]
                     saved_seds[f"{sid}_{regime}_tau"] = res["tau_gg"]
                     saved_mid = True
-                print(f"    {regime:15s} fr={fr:4.2f} f_had={row['f_had_GeV']:.3f} rG={row['rat_GeV']:.2f} Lnu/LG={row['L_nu_over_L_GeV']:.3e} LCR/LG={row['L_CR_over_L_GeV']:.2e} LX/LG={row['L_X_over_L_GeV']:.3f} tau10={row['tau_gg_10GeV']:.2e} Pj/Ledd={row['P_jet_over_LEdd']:.2e} ok={row['sed_allowed_3x']}", flush=True)
+                print(f"    {regime:15s} fr={fr:4.2f} conv={str(row['converged']):5s} f_had={row['f_had_GeV']:.3f} rOpt={row['rat_opt']:.2f} rX={row['rat_X']:.2f} rG={row['rat_GeV']:.2f} rT={row['rat_TeV']:.2f} Lnu/LG={row['L_nu_over_L_GeV']:.3e} LCR/LG={row['L_CR_over_L_GeV']:.2e} ok2s={row['sed_allowed_2s']}", flush=True)
 
         run_regime("A_hybrid_pgBH", base)
 
-        F_opt_tgt = anchor_m["F_opt"]
-        for B_p in [30.0, st["B_psyn"], 100.0]:
-            gp_p = st["gpmax_psyn"] * math.sqrt(st["B_psyn"] / B_p)
-            p_ps = clone_params(base, B=B_p, gamma_p_max=gp_p, L_p=base.L_e * 50.0, L_e=base.L_e * 0.05)
-            rp = solver.solve(p_ps)
-            Le_cur = p_ps.L_e * (F_opt_tgt / max(rp["metrics"]["F_opt"], 1e-99)) if rp["metrics"]["F_opt"] > 0 else p_ps.L_e
-            Lp_cur = p_ps.L_p * (F_target / max(rp["metrics"]["F_GeV"], 1e-99)) if rp["metrics"]["F_GeV"] > 0 else p_ps.L_p
-            for _ in range(2):
-                p_cur = clone_params(base, B=B_p, gamma_p_max=gp_p, L_e=Le_cur, L_p=Lp_cur)
-                rp = solver.solve(p_cur)
-                if rp["metrics"]["F_GeV"] > 0 and abs(rp["metrics"]["F_GeV"] - F_target) / F_target > 0.08:
-                    Lp_cur *= (F_target / rp["metrics"]["F_GeV"]) ** 0.9
-                if rp["metrics"]["F_opt"] > 0 and abs(rp["metrics"]["F_opt"] - F_opt_tgt) / max(F_opt_tgt, 1e-99) > 0.15:
-                    Le_cur *= (F_opt_tgt / rp["metrics"]["F_opt"]) ** 0.9
-                if rp["metrics"]["F_GeV"] > 0 and abs(rp["metrics"]["F_GeV"] - F_target) / F_target <= 0.08:
-                    break
-            p_cur = clone_params(base, B=B_p, gamma_p_max=gp_p, L_e=Le_cur, L_p=Lp_cur)
-            rp = solver.solve(p_cur)
-            row = extract_row(sid, cls, act, "B_proton_synch", rp, anchor_m, F_target)
-            all_rows.append(row)
-            if abs(B_p - st["B_psyn"]) < 0.1 and sid in ("FSRQ_Q_3C279", "LBL_Q_PKS0426", "HBL_Q_Mkn421"):
-                saved_seds[f"{sid}_B_proton_synch_tot"] = rp["nuFnu_tot"]
-                saved_seds[f"{sid}_B_proton_synch_lep"] = rp["nuFnu_lep"]
-                saved_seds[f"{sid}_B_proton_synch_had"] = rp["nuFnu_had"]
-                saved_seds[f"{sid}_B_proton_synch_nu"] = rp["nuFnu_nu_all"]
-                saved_seds[f"{sid}_B_proton_synch_tau"] = rp["tau_gg"]
-            print(f"    B_proton_synch  B={B_p:5.1f} f_had={row['f_had_GeV']:.3f} rG={row['rat_GeV']:.2f} Lnu/LG={row['L_nu_over_L_GeV']:.3e} LCR/LG={row['L_CR_over_L_GeV']:.2e} LX/LG={row['L_X_over_L_GeV']:.3f} tau10={row['tau_gg_10GeV']:.2e} Pj/Ledd={row['P_jet_over_LEdd']:.2e} ok={row['sed_allowed_3x']}", flush=True)
+        # Regime B: Proton-synchrotron.
+        # For quiescent 3C 279, high-B EC X-ray suppression requires refitting the
+        # fast-cooled primary-electron synchrotron slope (alpha_e=1.5, gemax_mult=2.0)
+        # across B = 60, 80, 100 G to pass the same two-sided spectral test as hybrid;
+        # fixed-alpha_e=2.75 diagnostics are recorded in verify_psyn_refit.csv.
+        if sid == "FSRQ_Q_3C279":
+            for B_p in [60.0, 80.0, 100.0]:
+                gp_p = st["gpmax_psyn"] * math.sqrt(st["B_psyn"] / B_p)
+                rp = fit_proton_synch_point(
+                    sv_fast, solver, base, B_p, gp_p, anchor_m, F_target,
+                    alpha_e_override=1.5, gemax_mult=2.0, target_mode="gmean_ox",
+                )
+                row = extract_row(sid, cls, act, "B_proton_synch", rp, anchor_m, F_target)
+                all_rows.append(row)
+                if abs(B_p - 80.0) < 0.1:
+                    saved_seds[f"{sid}_B_proton_synch_tot"] = rp["nuFnu_tot"]
+                    saved_seds[f"{sid}_B_proton_synch_lep"] = rp["nuFnu_lep"]
+                    saved_seds[f"{sid}_B_proton_synch_had"] = rp["nuFnu_had"]
+                    saved_seds[f"{sid}_B_proton_synch_nu"] = rp["nuFnu_nu_all"]
+                    saved_seds[f"{sid}_B_proton_synch_tau"] = rp["tau_gg"]
+                print(f"    B_proton_synch  B={B_p:5.1f} conv={str(row['converged']):5s} f_had={row['f_had_GeV']:.3f} rOpt={row['rat_opt']:.2f} rX={row['rat_X']:.2f} rG={row['rat_GeV']:.2f} rT={row['rat_TeV']:.2f} Lnu/LG={row['L_nu_over_L_GeV']:.3e} LCR/LG={row['L_CR_over_L_GeV']:.2e} ok2s={row['sed_allowed_2s']}", flush=True)
+        else:
+            F_opt_tgt = anchor_m["F_opt"]
+            for B_p in [30.0, st["B_psyn"], 100.0]:
+                gp_p = st["gpmax_psyn"] * math.sqrt(st["B_psyn"] / B_p)
+                p_ps = clone_params(base, B=B_p, gamma_p_max=gp_p, L_p=base.L_e * 50.0, L_e=base.L_e * 0.05)
+                rp = sv_std.solve(p_ps)
+                Le_cur = p_ps.L_e * (F_opt_tgt / max(rp["metrics"]["F_opt"], 1e-99)) if rp["metrics"]["F_opt"] > 0 else p_ps.L_e
+                Lp_cur = p_ps.L_p * (F_target / max(rp["metrics"]["F_GeV"], 1e-99)) if rp["metrics"]["F_GeV"] > 0 else p_ps.L_p
+                for _ in range(2):
+                    p_cur = clone_params(base, B=B_p, gamma_p_max=gp_p, L_e=Le_cur, L_p=Lp_cur)
+                    rp = sv_std.solve(p_cur)
+                    if rp["metrics"]["F_GeV"] > 0 and abs(rp["metrics"]["F_GeV"] - F_target) / F_target > 0.08:
+                        Lp_cur *= (F_target / rp["metrics"]["F_GeV"]) ** 0.9
+                    if rp["metrics"]["F_opt"] > 0 and abs(rp["metrics"]["F_opt"] - F_opt_tgt) / max(F_opt_tgt, 1e-99) > 0.15:
+                        Le_cur *= (F_opt_tgt / rp["metrics"]["F_opt"]) ** 0.9
+                    if rp["metrics"]["F_GeV"] > 0 and abs(rp["metrics"]["F_GeV"] - F_target) / F_target <= 0.08:
+                        break
+                rp = sv_std.solve(clone_params(base, B=B_p, gamma_p_max=gp_p, L_e=Le_cur, L_p=Lp_cur))
+                row = extract_row(sid, cls, act, "B_proton_synch", rp, anchor_m, F_target)
+                all_rows.append(row)
+                print(f"    B_proton_synch  B={B_p:5.1f} conv={str(row['converged']):5s} f_had={row['f_had_GeV']:.3f} rOpt={row['rat_opt']:.2f} rX={row['rat_X']:.2f} rG={row['rat_GeV']:.2f} rT={row['rat_TeV']:.2f} Lnu/LG={row['L_nu_over_L_GeV']:.3e} LCR/LG={row['L_CR_over_L_GeV']:.2e} ok2s={row['sed_allowed_2s']}", flush=True)
 
         p_opq = clone_params(base, R_blob=base.R_blob * st["R_opaque_scale"], gamma_p_max=base.gamma_p_max)
         run_regime("C_opaque_core", p_opq)

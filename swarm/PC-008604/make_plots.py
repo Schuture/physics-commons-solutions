@@ -20,15 +20,17 @@ def main():
     plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.25})
 
     # Fig 1: L_nu/L_GeV and L_CR_esc/L_GeV vs f_had_GeV across classes & regimes
-    fig, axes = plt.subplots(2, 3, figsize=(14, 8), sharex=True)
+    fig, axes = plt.subplots(2, 4, figsize=(16, 8), sharex=True)
     panels = [("FSRQ_Q_3C279", "FSRQ Quiescent (3C 279)"),
               ("LBL_Q_PKS0426", "LBL Quiescent (PKS 0426-380)"),
-              ("HBL_Q_Mkn421", "HBL Quiescent (Mkn 421)")]
+              ("HBL_Q_Mkn421", "HBL Quiescent (Mkn 421)"),
+              ("HBL_F_Mkn421", "HBL Flaring (Mkn 421)")]
     styles = {
         "A_hybrid_pgBH": ("#1f77b4", "o-", "Hybrid pγ+BH"),
         "C_opaque_core": ("#d62728", "s--", "γ-Opaque Core"),
         "B_proton_synch": ("#2ca02c", "^", "p-Synchrotron (B=30–100 G)"),
     }
+    ok_col = "sed_allowed_2s_conv" if "sed_allowed_2s_conv" in df_sw.columns else "sed_allowed_3x"
     for col, (sid, title) in enumerate(panels):
         sub = df_sw[df_sw["state_id"] == sid]
         for reg, (clr, fmt, lbl) in styles.items():
@@ -39,18 +41,20 @@ def main():
             if len(gpos):
                 axes[0, col].plot(gpos["f_had_GeV"], gpos["L_nu_over_L_GeV"], fmt, color=clr, label=lbl, lw=1.8, ms=6)
                 axes[1, col].plot(gpos["f_had_GeV"], gpos["L_CR_over_L_GeV"], fmt, color=clr, label=lbl, lw=1.8, ms=6)
-                ok = gpos[gpos["sed_allowed_3x"]]
+                ok = gpos[gpos[ok_col]]
                 if len(ok):
                     axes[0, col].plot(ok["f_had_GeV"], ok["L_nu_over_L_GeV"], "o", mfc="none", mec="k", ms=10, mew=1.2)
+                    axes[1, col].plot(ok["f_had_GeV"], ok["L_CR_over_L_GeV"], "o", mfc="none", mec="k", ms=10, mew=1.2)
         axes[0, col].set_yscale("log")
         axes[1, col].set_yscale("log")
         axes[0, col].set_title(title, fontweight="bold")
         axes[1, col].set_xlabel(r"$f_{\mathrm{had},\gamma}$ (0.1–100 GeV)")
-        axes[0, col].set_ylim(1e-6, 1e2)
+        axes[0, col].set_ylim(1e-5, 1e2)
         axes[1, col].set_ylim(1e-1, 1e7)
+    axes[0, 0].plot([], [], "o", mfc="none", mec="k", ms=9, mew=1.2, label="Converged, 2-sided SED-allowed")
     axes[0, 0].set_ylabel(r"$L_{\nu,\mathrm{all}} / L_{\gamma,\mathrm{GeV}}$")
     axes[1, 0].set_ylabel(r"$L_{\mathrm{CR,esc}} / L_{\gamma,\mathrm{GeV}}$")
-    axes[0, 0].legend(fontsize=8, loc="lower right")
+    axes[0, 0].legend(fontsize=7.5, loc="lower right")
     fig.suptitle("PC-008604: Neutrino and Escaping CR Output vs Hadronic γ-Ray Fraction (Fixed GeV Flux)", fontweight="bold")
     fig.tight_layout(rect=[0, 0, 1, 0.96])
     fig.savefig(os.path.join(HERE, "fig1_mechanism_scaling.png"), dpi=160)

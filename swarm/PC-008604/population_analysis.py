@@ -381,6 +381,7 @@ def main():
                     "L_CR_iso_max_2LAC_27pct": sc["r_cr"] * L_c * min(1.0, 27.0 / max(pct_pop, 1e-99)),
                     "L_CR_iso_max_ACT_5pct": sc["r_cr"] * L_c * min(1.0, 5.0 / max(pct_pop, 1e-99)),
                     "f_had_SED_max_3x": float([x["max_f_had_allowed_3x"] for x in sw_sum if x["state_id"] == sid and x["regime"] == reg][0]),
+                    "f_had_SED_max_2s_conv": float([x["max_f_had_allowed_2s_conv"] for x in sw_sum if x["state_id"] == sid and x["regime"] == reg][0]),
                 })
             else:
                 g_sub = df_sw[(df_sw["state_id"] == sid) & (df_sw["regime"] == reg) & (df_sw["rat_GeV"] > 0.25) & (df_sw["rat_GeV"] < 4.0)]
@@ -408,6 +409,7 @@ def main():
                     "L_CR_iso_max_2LAC_27pct": sc27["r_cr"] * L_c,
                     "L_CR_iso_max_ACT_5pct": sc5["r_cr"] * L_c,
                     "f_had_SED_max_3x": float([x["max_f_had_allowed_3x"] for x in sw_sum if x["state_id"] == sid and x["regime"] == reg][0]),
+                    "f_had_SED_max_2s_conv": float([x["max_f_had_allowed_2s_conv"] for x in sw_sum if x["state_id"] == sid and x["regime"] == reg][0]),
                 })
 
     df_bounds = pd.DataFrame(bound_rows)
