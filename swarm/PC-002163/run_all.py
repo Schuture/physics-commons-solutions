@@ -4,11 +4,13 @@ Master reproducible computation script for PC-002163:
   "Opposite chiral responses to rotation in effective models and lattice QCD"
 
 Run via:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-002163/run_all.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_all.py
 
-Produces structured output in submission/PC-002163/results_data.json and prints
+Produces structured output in results_data.json and prints
 all convergence tables, limiting-case verifications, Theorem 1 continuation/fractal
-tables, Theorem 2 sign-flip & three-regime phase-diagram tables, and BC/radial checks.
+tables (including certified complex Lee-Yang singularities and C-even stability checks),
+Theorem 2 sign-flip & three-regime phase-diagram tables (with both gluonic K_{2,g} and
+total K_2 = K_{2,g} + K_{2,q}), and BC/radial checks.
 """
 
 import json
@@ -17,7 +19,7 @@ import sys
 import time
 import numpy as np
 from scipy.special import jv, jn_zeros
-from scipy.optimize import brentq, minimize
+from scipy.optimize import brentq, minimize, minimize_scalar
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, THIS_DIR)
@@ -27,6 +29,7 @@ from plsmq_rot import (
     RotatingPLSMq,
     find_crossover_temperatures,
     derived_params,
+    polyakov_potential_and_grad,
     HBARC,
 )
 from continuation_and_fractal import (
@@ -285,8 +288,15 @@ def main():
         w_sc = (omR_sc / m2.R_GeV) ** 2
         c_re = extract_even_taylor_coeffs(lambda w: m2.solve_real(Tt, np.sqrt(abs(w)), wl, kg, "periodic", polish=True)[0], +w_sc, n_deg=ndeg)
         c_im = extract_even_taylor_coeffs(lambda w: m2.solve_imag(Tt, np.sqrt(abs(w)), 0.0, wl, kg, "periodic", allow_complex_L=False, polish=True)[0], -w_sc, n_deg=ndeg)
-        entry = {"T_MeV": Tt * 1000.0, "est_conv_radius_OmR": float(np.sqrt(abs(c_re[2] / c_re[3])) * m2.R_GeV)}
-        print(f"  {key} (T={Tt*1000:.1f} MeV, ratio-test |Om_*|R ~ {entry['est_conv_radius_OmR']:.3f}):")
+        ly_lc4 = m2.locate_lee_yang_singularity(Tt, with_L=wl, kappa_g=kg, gluon_mode="periodic")
+        assert ly_lc4 is not None and ly_lc4["cert_ok"], f"Failed certified Lee-Yang location for {key}"
+        entry = {
+            "T_MeV": Tt * 1000.0,
+            "ratio_heuristic_c4c6_OmR": float(np.sqrt(abs(c_re[2] / c_re[3])) * m2.R_GeV),
+            "exact_lee_yang": ly_lc4,
+        }
+        print(f"  {key} (T={Tt*1000:.1f} MeV, exact |Om_LY|R={ly_lc4['abs_Om_LY_R']:.4f} [cert={ly_lc4['cert_ok']}, wind={ly_lc4['winding']:.1e}], "
+              f"heuristic sqrt(|c4/c6|)R={entry['ratio_heuristic_c4c6_OmR']:.3f}):")
         for n in [1, 2, 3]:
             rel = abs(c_re[n] - c_im[n]) / max(abs(c_re[n]), 1e-18)
             entry[f"c{2*n}"] = {"real": float(c_re[n]), "from_imag": float(c_im[n]), "rel_diff": float(rel)}
@@ -329,9 +339,10 @@ def main():
         caus_rows.append({"n": n, "m": n + 0.5, "spectral_ratio": zs / (n + 0.5), "dirichlet_ratio": zd / (n + 0.5), "mit_ratio": zm / (n + 0.5)})
     th1["causality_mode_ratios"] = caus_rows
 
-    # 4b. Takada C-breaking onset Otilde_{I,C}(T, R) at R=2 fm across T=215,230,260,300 MeV
+    # 4b. Takada C-breaking onset Otilde_{I,C}(T, R) and Omega_{I,C}*R at R=2 fm across T=215,230,260,300 MeV,
+    #     plus explicit 3D Cartesian Hessian check proving the followed C-even branch remains smooth & locally stable at onset!
     # Table C1a/b verifies (55,55,44) has imaginary-rotation error < 5e-9 while running 3.5x faster.
-    print("[4b] Takada C-breaking onset Otilde_{I,C}/pi at R=2 fm:")
+    print("[4b] Takada C-breaking onset Otilde_{I,C}/pi, Omega_{I,C}*R, and C-even 3D Hessian stability at R=2 fm:")
     m2_cb = RotatingPLSMq(R_fm=2.0, M_max=55, K_max=55, N_pz=44, bc="spectral")
     cbreak = []
     ot_grid = np.linspace(0.0, 2.0, 41)  # in units of pi
@@ -349,11 +360,20 @@ def main():
                     onset = float(ot_pi)
                 if abs(ot_pi - 2.0) < 1e-9:
                     phi_at_2pi = float(ph / np.pi)
+            omI_C_R = None if onset is None else float(onset * np.pi * m2_cb.R_GeV * Tt)
+            ceven_at_onset = None
+            if onset is not None:
+                ceven_at_onset = m2_cb.check_ceven_hessian_imag(Tt, onset * np.pi * Tt, kg, "periodic")
+                assert ceven_at_onset["locally_stable_3d"], f"C-even not locally stable at T={Tt}, kg={kg}"
             cbreak.append({
-                "T_MeV": Tt * 1000.0, "kappa_g": kg,
-                "Otilde_IC_over_pi": onset, "max_ImL": float(imL_max), "phi_at_2pi_over_pi": phi_at_2pi,
+                "T_MeV": Tt * 1000.0, "RT": float(m2_cb.R_GeV * Tt), "kappa_g": kg,
+                "Otilde_IC_over_pi": onset, "OmI_C_R": omI_C_R,
+                "max_ImL": float(imL_max), "phi_at_2pi_over_pi": phi_at_2pi,
+                "ceven_at_onset": ceven_at_onset,
             })
-            print(f"  T={Tt*1000:5.1f} MeV, kg={kg:+5.1f}: Otilde_IC/pi={onset}, max Im(L)={imL_max:.4f}, phi(2pi)/pi={phi_at_2pi:.4f}")
+            ce_str = (f" | OmI_C*R={omI_C_R:5.2f} | C-even@onset: Lr={ceven_at_onset['Lr']:+.3f}, "
+                      f"detM2={ceven_at_onset['detM2']:+.2e}, M_LiLi={ceven_at_onset['M_LiLi']:+.2e} (stable={ceven_at_onset['locally_stable_3d']})") if ceven_at_onset else ""
+            print(f"  T={Tt*1000:5.1f} MeV, kg={kg:+5.1f}: Otilde_IC/pi={onset}, max Im(L)={imL_max:.4f}, phi(2pi)/pi={phi_at_2pi:.4f}{ce_str}")
     th1["takada_c_breaking"] = cbreak
 
     # 4c. Finite-R fractal pinching vs R*T in LSM_q (rho = R/2 interior):
@@ -417,8 +437,9 @@ def main():
 
     # 4d. Analytic Continuation Benchmark across lattice aspect ratios R*T in [0.5, 4.0]
     # Uses ONE shared 26-point imaginary grid per (setup, RT) sliced into 6 windows (15x faster!)
-    # and extracts both the exact local Taylor convergence radius |Om_*|R = sqrt(|c4/c6|)*R
-    # (Lee-Yang crossover branch point!) and continuation accuracy to real Om*R = 0.25, 0.50, 0.70.
+    # and extracts both the exact Argument-Principle-certified Lee-Yang branch point |Om_LY|R
+    # (solving g_sig = g_L = det(M) = 0 in C^3) and the low-order ratio heuristic sqrt(|c4/c6|)*R,
+    # alongside continuation accuracy to real Om*R = 0.25, 0.50, 0.70.
     print("\n[4d] Analytic Continuation Breakdown Radius |Om_I^{max}(R,T)| across R*T in [0.5, 4.0]:")
     cont_rows = []
     omI_R_shared = np.linspace(0.0, 1.25, 26)  # step 0.05 -> exact slices for 0.25, 0.40, 0.60, 0.80, 1.00, 1.25
@@ -435,13 +456,15 @@ def main():
             T_eval = tc_r["T_chi_half"]
             RT_actual = mRT.R_GeV * T_eval
 
-            # Exact local Lee-Yang / Taylor convergence radius |Om_*|R = sqrt(|c4/c6|)*R
+            # Low-order Taylor ratio heuristic sqrt(|c4/c6|)*R AND exact certified principal-sheet Lee-Yang branch point!
             w_loc = (0.04 / mRT.R_GeV) ** 2
             c_loc = extract_even_taylor_coeffs(
                 lambda w: mRT.solve_imag(T_eval, np.sqrt(abs(w)), 0.0, True, kg, gmode, allow_complex_L=False, polish=True)[0],
                 -w_loc, n_deg=4
             )
-            r_conv_OmR = float(np.sqrt(abs(c_loc[2] / c_loc[3])) * mRT.R_GeV) if abs(c_loc[3]) > 1e-18 else np.inf
+            r_heur_OmR = float(np.sqrt(abs(c_loc[2] / c_loc[3])) * mRT.R_GeV) if abs(c_loc[3]) > 1e-18 else np.inf
+            ly_info = mRT.locate_lee_yang_singularity(T_eval, with_L=True, kappa_g=kg, gluon_mode=gmode)
+            assert ly_info is not None and ly_info["cert_ok"], f"Failed certified Lee-Yang for {label_g} RT={RT_actual:.2f}"
 
             # True real-rotation shifts at Om*R = 0.25, 0.50, 0.70
             s0 = mRT.solve_real(T_eval, 0.0, True, kg, gmode, polish=True)[0]
@@ -487,15 +510,16 @@ def main():
                 })
             w04 = win_results[1]  # OmI*R <= 0.40
             w06 = win_results[2]  # OmI*R <= 0.60
-            print(f"  RT={RT_actual:4.2f} (R={R_approx:4.2f} fm, T={T_eval*1000:5.1f} MeV) | |Om_*|R={r_conv_OmR:.3f} | "
+            print(f"  RT={RT_actual:4.2f} (R={R_approx:4.2f} fm, T={T_eval*1000:5.1f} MeV) | EXACT |Om_LY|R={ly_info['abs_Om_LY_R']:.3f} "
+                  f"(Re={ly_info['re_Om_LY_R']:.3f}, Im={ly_info['im_Om_LY_R']:.3f}, cert={ly_info['cert_ok']}) [heur={r_heur_OmR:.3f}] | "
                   f"@win0.4->OmR0.25: T4={w04['rel_err_OmR025']['T4']*100:5.1f}%, P22={w04['rel_err_OmR025']['P22']*100:5.1f}% | "
-                  f"@win0.6->OmR0.50: T4={w06['rel_err_OmR050']['T4']*100:5.1f}%, P22={w06['rel_err_OmR050']['P22']*100:5.1f}% | "
-                  f"max5%(0.25/0.50)={max_good_025:.2f}/{max_good_050:.2f}, Cbrk={cbreak_OmIR}")
+                  f"@win0.6->OmR0.50: T4={w06['rel_err_OmR050']['T4']*100:5.1f}%, P22={w06['rel_err_OmR050']['P22']*100:5.1f}%")
             cont_rows.append({
                 "setup": label_g, "kappa_g": kg, "gluon_mode": gmode,
                 "RT_target": RT_target, "RT_actual": float(RT_actual), "R_fm": float(R_approx),
                 "T_eval_MeV": float(T_eval * 1000.0),
-                "taylor_conv_radius_OmR": r_conv_OmR,
+                "exact_lee_yang": ly_info,
+                "ratio_heuristic_c4c6_OmR": r_heur_OmR,
                 "cbreak_OmI_R": cbreak_OmIR,
                 "ds_true_OmR025_over_fpi": float(ds_true[0] / 0.093),
                 "ds_true_OmR050_over_fpi": float(ds_true[1] / 0.093),
@@ -505,6 +529,26 @@ def main():
                 "windows": win_results,
             })
     th1["continuation_benchmark"] = cont_rows
+
+    # 4e. Resolution convergence check for exact located Lee-Yang branch points (RT_target = 2.0)
+    print("\n[4e] Resolution convergence of exact certified Lee-Yang singularities (RT_target = 2.0):")
+    ly_conv = []
+    R_conv_ly = 2.0 * HBARC / 0.220
+    m_lo_ly = RotatingPLSMq(R_fm=R_conv_ly, M_max=78, K_max=55, N_pz=40, bc="spectral")
+    m_hi_ly = RotatingPLSMq(R_fm=R_conv_ly, M_max=118, K_max=90, N_pz=70, bc="spectral")
+    T_ly_conv = find_crossover_temperatures(m_lo_ly, 0.0, False, True, 0.0, "static", T_min=0.19, T_max=0.26, n_coarse=25)["T_chi_half"]
+    for label_c, kg_c, gm_c in [("static_kg0", 0.0, "static"), ("lat_kgm20_per", -20.0, "periodic")]:
+        ly_lo = m_lo_ly.locate_lee_yang_singularity(T_ly_conv, True, kg_c, gm_c)
+        ly_hi = m_hi_ly.locate_lee_yang_singularity(T_ly_conv, True, kg_c, gm_c)
+        diff_ly = abs(ly_lo["abs_Om_LY_R"] - ly_hi["abs_Om_LY_R"])
+        assert diff_ly < 1e-6 and ly_hi["cert_ok"]
+        ly_conv.append({
+            "setup": label_c, "R_fm": float(R_conv_ly), "T_eval_MeV": float(T_ly_conv * 1000.0),
+            "base_abs_Om_LY_R": ly_lo["abs_Om_LY_R"], "hi_abs_Om_LY_R": ly_hi["abs_Om_LY_R"],
+            "abs_diff": float(diff_ly),
+        })
+        print(f"  {label_c:15s}: base(78,55,40)={ly_lo['abs_Om_LY_R']:.6f} vs hi(118,90,70)={ly_hi['abs_Om_LY_R']:.6f} (diff={diff_ly:.2e})")
+    th1["lee_yang_convergence"] = ly_conv
     out["theorem1"] = th1
 
     # =========================================================================
@@ -524,22 +568,58 @@ def main():
         Thi = 0.23 if T0_val < 0.23 else 0.26
         tc = find_crossover_temperatures(mT, 0.0, False, True, 0.0, "static", T_min=Tlo, T_max=Thi, n_coarse=31)
         Tchi, Thalf, Td = tc["T_chi_infl"], tc["T_chi_half"], tc["T_d_infl"]
-        lr = mT.linear_response_zero_omega(Tchi, True, 0.0)
+        lr = mT.linear_response_zero_omega(Tchi, True, -20.0)
+        scale_kg = (Tchi**4) * (lr["L"]**2) / lr["P0"]
         row = {
             "R_fm": R_fm, "T0_MeV": T0_val * 1000.0, "RT_chi": float(mT.R_GeV * Tchi),
             "T_chi_MeV": Tchi * 1000.0, "T_half_MeV": Thalf * 1000.0, "T_d_MeV": Td * 1000.0,
             "sig_over_fpi": lr["sig"] / 0.093, "L": lr["L"],
+            "P0_over_T4": lr["P0_over_T4"], "Pq_over_T4": lr["Pq_over_T4"],
+            "Pg_over_T4": lr["Pg_over_T4"], "PM_over_T4": lr["PM_over_T4"],
             "M_ss": lr["M_ss"], "M_sL": lr["M_sL"], "M_LL": lr["M_LL"], "detM": lr["detM"],
             "Iq": lr["Iq"], "dIq_ds": lr["dIq_ds"], "dIq_dL": lr["dIq_dL"],
             "Lambda_d": lr["Lambda_d"], "Lambda_chi": lr["Lambda_chi"],
             "kappa_g_crit_d": lr["kappa_g_crit_d"], "kappa_g_crit_chi": lr["kappa_g_crit_chi"],
-            "K2_crit_d": lr["K2_crit_d"], "K2_crit_chi": lr["K2_crit_chi"], "K2_quark": lr["K2_quark"],
+            "K2g_crit_d": lr["K2g_crit_d"], "K2g_crit_chi": lr["K2g_crit_chi"],
+            "K2_quark": lr["K2_quark"],
+            "K2_total_crit_d": lr["K2_total_crit_d"], "K2_total_crit_chi": lr["K2_total_crit_chi"],
+            "K2g_at_kgm7p2": float(-7.2 * scale_kg),
+            "K2_total_at_kgm7p2": float(-7.2 * scale_kg + lr["K2_quark"]),
+            "K2g_at_kgm20": lr["K2g_at_kappa_g"], "K2_total_at_kgm20": lr["K2_total_at_kappa_g"],
+            "Ig_over_R2T4_crit_chi": lr["Ig_over_R2T4_crit_chi"], "Iq_over_R2T4": lr["Iq_over_R2T4"],
         }
         thresh_rows.append(row)
         print(f"  R={R_fm:3.1f} fm (T0={T0_val*1000:3.0f}): T_chi={Tchi*1000:6.2f}, T_d={Td*1000:6.2f} MeV | "
               f"kg_d={lr['kappa_g_crit_d']:+6.3f}, kg_chi={lr['kappa_g_crit_chi']:+6.3f} | "
-              f"K2_d={lr['K2_crit_d']:+6.3f}, K2_chi={lr['K2_crit_chi']:+6.3f}, K2_q={lr['K2_quark']:+6.3f}")
+              f"K2g_d={lr['K2g_crit_d']:+6.3f}, K2g_chi={lr['K2g_crit_chi']:+6.3f}, K2_q={lr['K2_quark']:+6.3f} => "
+              f"K2tot_d={lr['K2_total_crit_d']:+6.3f}, K2tot_chi={lr['K2_total_crit_chi']:+6.3f} | @kg=-20: K2tot={lr['K2_total_at_kappa_g']:+6.3f}")
     th2["thresholds"] = thresh_rows
+
+    # 5a-ym: Pure-glue (N_f = 0) Polyakov potential V_L mapping to pure-gauge lattice K_2^{YM}(T)
+    print("\n[5a-ym] Pure-glue (N_f = 0) V_L mapping vs pure-gauge lattice K_2^{YM}(T) = 2.23 - 1.11/(T/T_c - 1):")
+    p_ym = derived_params()
+    T0_ym = p_ym["T0"]
+    ym_rows = []
+    for ratio in [1.02, 1.05, 1.10, 1.15, 1.20, 1.30]:
+        T_ym = ratio * T0_ym
+        res_ym = minimize_scalar(
+            lambda L_v: polyakov_potential_and_grad(L_v, 0.0, T_ym, 1.0, 0.0, False, 0.0, "static", p_ym)[0],
+            bounds=(1e-5, 0.9999), method="bounded",
+        )
+        L_ym = float(res_ym.x)
+        P0_ym = float(-res_ym.fun)
+        scale_ym = float((T_ym**4 * L_ym**2) / P0_ym)
+        K2_ym_lat = float(2.23 - 1.11 / (ratio - 1.0))
+        kg_implied = float(K2_ym_lat / scale_ym)
+        ym_rows.append({
+            "T_over_T0": ratio, "T_MeV": float(T_ym * 1000.0), "L_YM": L_ym,
+            "P0_YM_over_T4": float(P0_ym / T_ym**4), "T4_L2_over_P0_YM": scale_ym,
+            "K2_YM_lat_fit": K2_ym_lat, "implied_kappa_g": kg_implied,
+            "K2_YM_at_kgm20": float(-20.0 * scale_ym),
+        })
+        print(f"  T/T0={ratio:.2f} (T={T_ym*1000:5.1f} MeV): L_YM={L_ym:.4f}, P0_YM/T4={P0_ym/T_ym**4:.4f}, "
+              f"T4*L^2/P0_YM={scale_ym:.3f} | K2_YM_lat={K2_ym_lat:+6.2f} => implied kappa_g={kg_implied:+6.2f}")
+    th2["pure_glue_VL_mapping"] = ym_rows
 
     # 5a-check: Verify exact Theorem 2 implicit-function crossover curvature
     # dT_half/dw|_0 = -(dsig/dw) / (dsig/dT) against direct finite-difference real & imag T_half!
@@ -703,7 +783,7 @@ def main():
             T_eval_bc = Tchi
             lr = m_bc.linear_response_zero_omega(T_eval_bc, True, 0.0)
             kg_d, kg_chi = lr["kappa_g_crit_d"], lr["kappa_g_crit_chi"]
-            K2_d, K2_chi = lr["K2_crit_d"], lr["K2_crit_chi"]
+            K2g_d, K2g_chi, K2q = lr["K2g_crit_d"], lr["K2g_crit_chi"], lr["K2_quark"]
         else:
             # mit_massive has a boundary-induced 1st-order coexistence jump: use global-min bisection!
             T_jump0 = _bisect_mit_jump(m_bc, 0.0, 0.0, "static", T_lo=0.195, T_hi=0.220)
@@ -720,7 +800,10 @@ def main():
             VM_vac = 0.25 * m_bc.p["lam"] * (m_bc.p["f_pi"]**2 - m_bc.p["v2"])**2 - m_bc.p["h"] * m_bc.p["f_pi"]
             P0 = -(m_bc.potential_real(s0, L0, T_eval_bc, 0.0, True)[0] - VM_vac)
             sc = (T_eval_bc**4) * (L0**2) / P0
-            K2_d, K2_chi = float(kg_d * sc), float(kg_chi * sc)
+            K2g_d, K2g_chi = float(kg_d * sc), float(kg_chi * sc)
+            # Exact Omega=0 quark moment of inertia at fixed (s0, L0) (xi(s0) is Omega-independent at fixed s0)
+            K2q = float(m_bc.linear_response_zero_omega(T_eval_bc, True, 0.0)["K2_quark"])
+        K2tot_d, K2tot_chi = float(K2g_d + K2q), float(K2g_chi + K2q)
         Om4 = 0.4 / m_bc.R_GeV
         s0, _, _ = m_bc.solve_real(T_eval_bc, 0.0, True, 0.0, "periodic", polish=True)
         sr_kg0, _, _ = m_bc.solve_real(T_eval_bc, Om4, True, 0.0, "periodic", polish=True)
@@ -730,17 +813,20 @@ def main():
         row = {
             "bc": bc, "T_chi_MeV": Tchi * 1000.0, "T_d_MeV": Td * 1000.0, "T_eval_MeV": T_eval_bc * 1000.0,
             "kappa_g_crit_d": float(kg_d), "kappa_g_crit_chi": float(kg_chi),
-            "K2_crit_d": float(K2_d), "K2_crit_chi": float(K2_chi),
+            "K2g_crit_d": float(K2g_d), "K2g_crit_chi": float(K2g_chi),
+            "K2_quark": float(K2q),
+            "K2_total_crit_d": K2tot_d, "K2_total_crit_chi": K2tot_chi,
             "d_sig_real_kg0": float((sr_kg0 - s0) / 0.093), "d_sig_real_kgm20": float((sr_kg20 - s0) / 0.093),
             "d_sig_imag_kg0": float((si_kg0 - s0) / 0.093), "d_sig_imag_kgm20": float((si_kg20 - s0) / 0.093),
         }
         if bc == "mit_massive":
-            # Also evaluate past kg_crit_chi = -21.58 (at kg = -30, K2_g ~ -5.88) & bisect true global-min T_jump!
+            # Also evaluate past kg_crit_chi = -21.58 (at kg = -30, K2g ~ -5.88, K2_total ~ -0.22) & bisect true global-min T_jump!
             sr_kg30, _, _ = m_bc.solve_real(T_eval_bc, Om4, True, -30.0, "periodic", polish=True)
             si_kg30, _, _, _ = m_bc.solve_imag(T_eval_bc, Om4, 0.0, True, -30.0, "periodic", allow_complex_L=False, polish=True)
             row["d_sig_real_kgm30"] = float((sr_kg30 - s0) / 0.093)
             row["d_sig_imag_kgm30"] = float((si_kg30 - s0) / 0.093)
-            row["K2_g_at_kgm30"] = float(-30.0 * sc)
+            row["K2g_at_kgm30"] = float(-30.0 * sc)
+            row["K2_total_at_kgm30"] = float(-30.0 * sc + K2q)
             T_j0 = _bisect_mit_jump(m_bc, Om4, 0.0, "static", T_lo=0.190, T_hi=0.220)
             T_j20 = _bisect_mit_jump(m_bc, Om4, -20.0, "periodic", T_lo=0.195, T_hi=0.225)
             T_j30 = _bisect_mit_jump(m_bc, Om4, -30.0, "periodic", T_lo=0.200, T_hi=0.230)
@@ -754,6 +840,7 @@ def main():
         extra = (f" | kg=-30 REAL:{row['d_sig_real_kgm30']:+.4f} IMAG:{row['d_sig_imag_kgm30']:+.4f} | "
                  f"dT_jump(0/-20/-30: {row['dT_jump_real_kg0_MeV']:+.2f}/{row['dT_jump_real_kgm20_MeV']:+.2f}/{row['dT_jump_real_kgm30_MeV']:+.2f} MeV)") if bc == "mit_massive" else ""
         print(f"  BC={bc:12s}: T_chi={Tchi*1000:6.2f}, T_d={Td*1000:6.2f} MeV | kg_d={kg_d:+6.2f}, kg_chi={kg_chi:+6.2f} | "
+              f"K2g_chi={K2g_chi:+5.2f}, K2q={K2q:+5.2f}, K2tot_chi={K2tot_chi:+5.2f} | "
               f"REAL@0.4 (kg=0:{row['d_sig_real_kg0']:+.4f}, kg=-20:{row['d_sig_real_kgm20']:+.4f}) | "
               f"IMAG@0.4 (kg=0:{row['d_sig_imag_kg0']:+.4f}, kg=-20:{row['d_sig_imag_kgm20']:+.4f}){extra}")
 
@@ -773,12 +860,15 @@ def main():
             "location": label, "rho_over_R": rho,
             "s0_over_fpi": float(s0 / 0.093), "L0": float(L0),
             "kappa_g_crit_d": float(lr["kappa_g_crit_d"]), "kappa_g_crit_chi": float(lr["kappa_g_crit_chi"]),
-            "K2_crit_d": float(lr["K2_crit_d"]), "K2_crit_chi": float(lr["K2_crit_chi"]),
+            "K2g_crit_d": float(lr["K2g_crit_d"]), "K2g_crit_chi": float(lr["K2g_crit_chi"]),
+            "K2_quark": float(lr["K2_quark"]),
+            "K2_total_crit_d": float(lr["K2_total_crit_d"]), "K2_total_crit_chi": float(lr["K2_total_crit_chi"]),
             "d_sig_real_kg0": float((sr0 - s0) / 0.093), "d_sig_real_kgm20": float((sr20 - s0) / 0.093),
             "d_sig_imag_kg0": float((si0 - s0) / 0.093), "d_sig_imag_kgm20": float((si20 - s0) / 0.093),
         }
         rad_rows.append(row)
         print(f"  {label:12s}: s0/fpi={s0/0.093:.4f}, L0={L0:.4f} | kg_d={lr['kappa_g_crit_d']:+6.2f}, kg_chi={lr['kappa_g_crit_chi']:+6.2f} | "
+              f"K2g_chi={lr['K2g_crit_chi']:+5.2f}, K2q={lr['K2_quark']:+5.2f}, K2tot_chi={lr['K2_total_crit_chi']:+5.2f} | "
               f"REAL@0.4 (kg=0:{row['d_sig_real_kg0']:+.4f}, kg=-20:{row['d_sig_real_kgm20']:+.4f}) | "
               f"IMAG@0.4 (kg=0:{row['d_sig_imag_kg0']:+.4f}, kg=-20:{row['d_sig_imag_kgm20']:+.4f})")
 

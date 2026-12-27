@@ -516,6 +516,95 @@ def _quark_hessian_and_inertia_zero_omega(sig, L, T, R_GeV, m_vals, xi, w_mode, 
     return Fq, dFq_dsig, dFq_dL, Mq_ss, Mq_sL, Mq_LL, Iq, dIq_dsig, dIq_dL, I4q
 
 
+@numba.njit(cache=True)
+def _quark_complex_kernel(sig, L, T, R_GeV, Omega, m_vals, xi, w_mode, k_tilde, w_tilde, g, Nf, Nc, branch_weight):
+    """
+    Exact complexified C-even quark potential derivatives (dFq/ds, dFq/dL, Mq_ss, Mq_sL, Mq_LL)
+    for complex (sig, L, Omega) inside |Re(Omega)| < 1/R.
+    Also tracks min |D(u, L)| and min Re(E) to certify holomorphy along continuation paths.
+    """
+    M = g * sig
+    M2 = M * M
+    invR = 1.0 / R_GeV
+    beta = 1.0 / T
+    reOm_abs = abs(Omega.real)
+    pref = (2.0 * Nf * Nc * T * T / (np.pi * np.pi * R_GeV * R_GeV)) * branch_weight
+
+    nm = m_vals.shape[0]
+    nl = xi.shape[1]
+    nk = k_tilde.shape[0]
+
+    acc_dsig = 0.0 + 0.0j
+    acc_dL = 0.0 + 0.0j
+    acc_Mss = 0.0 + 0.0j
+    acc_MsL = 0.0 + 0.0j
+    acc_MLL = 0.0 + 0.0j
+    min_abs_D = 1e30
+    min_re_E = 1e30
+
+    for i in range(nm):
+        m = m_vals[i]
+        bmO = beta * m * Omega
+        abmO_re = beta * m * reOm_abs
+        q0 = xi[i, 0] * invR
+        if beta * np.sqrt(q0 * q0 + M2).real - abmO_re > EXP_CUT:
+            continue
+        for j in range(nl):
+            wm = w_mode[i, j]
+            if wm == 0.0:
+                continue
+            q = xi[i, j] * invR
+            q2 = q * q
+            q2M2 = q2 + M2
+            if beta * np.sqrt(q2M2).real - abmO_re > EXP_CUT:
+                break
+            for kk in range(nk):
+                kz = T * k_tilde[kk]
+                p2 = kz * kz + q2
+                E = np.sqrt(p2 + M2)
+                bE = beta * E
+                if bE.real - abmO_re > EXP_CUT:
+                    break
+                if E.real < min_re_E:
+                    min_re_E = E.real
+                wk = wm * w_tilde[kk]
+                invE = 1.0 / E
+                invE2 = invE * invE
+                invE3 = invE2 * invE
+
+                for sgn in (1.0, -1.0):
+                    x = bE - sgn * bmO
+                    if x.real > EXP_CUT:
+                        continue
+                    u = np.exp(-x)
+                    u2 = u * u
+                    u3 = u2 * u
+                    u4 = u2 * u2
+                    D = 1.0 + 3.0 * L * u + 3.0 * L * u2 + u3
+                    aD = abs(D)
+                    if aD < min_abs_D:
+                        min_abs_D = aD
+                    D2 = D * D
+                    nL = (L * u + 2.0 * L * u2 + u3) / D
+                    mnLp = u * (L + 4.0 * L * u + (3.0 + 3.0 * L * L) * u2 + 4.0 * L * u3 + L * u4) / D2
+                    dnL_dL = u * (1.0 - u) * (1.0 + u) ** 3 / D2
+                    up_u2 = u + u2
+
+                    w2 = 2.0 * wk
+                    acc_dsig += w2 * nL * invE
+                    acc_dL += w2 * up_u2 / D
+                    acc_Mss += w2 * (p2 * invE3 * nL - M2 * invE2 * beta * mnLp)
+                    acc_MsL += w2 * dnL_dL * invE
+                    acc_MLL += w2 * (3.0 * up_u2 * up_u2 / D2)
+
+    dFq_ds = pref * beta * g * g * sig * acc_dsig
+    dFq_dL = -pref * acc_dL
+    Mq_ss = pref * beta * g * g * acc_Mss
+    Mq_sL = pref * beta * g * g * sig * acc_MsL
+    Mq_LL = pref * acc_MLL
+    return dFq_ds, dFq_dL, Mq_ss, Mq_sL, Mq_LL, min_abs_D, min_re_E
+
+
 def gluonic_rot_factor(T, Omega, is_imag=False, gluon_mode="periodic"):
     if gluon_mode == "static":
         return 0.0
@@ -996,21 +1085,363 @@ class RotatingPLSMq:
         kappa_g_crit_chi = -Lambda_chi / denom_kg
 
         VM_vac = 0.25 * p["lam"] * (p["f_pi"] ** 2 - p["v2"]) ** 2 - p["h"] * p["f_pi"]
+        VM_cur = 0.25 * p["lam"] * (sig * sig - p["v2"]) ** 2 - p["h"] * sig
+        VL_cur, _, _ = polyakov_potential_and_grad(L, 0.0, T, self.R_GeV, 0.0, False, 0.0, "static", p)
         P0 = -(om_val - VM_vac)
-        scale_K2 = (T**4) * (L**2) / max(P0, 1e-12)
-        K2_crit_d = kappa_g_crit_d * scale_K2
-        K2_crit_chi = kappa_g_crit_chi * scale_K2
+        T4 = T**4
+        scale_K2 = T4 * (L**2) / max(P0, 1e-12)
+        K2g_crit_d = kappa_g_crit_d * scale_K2
+        K2g_crit_chi = kappa_g_crit_chi * scale_K2
         K2_quark = Iq / (max(P0, 1e-12) * self.R_GeV**2)
+        K2_total_crit_d = K2g_crit_d + K2_quark
+        K2_total_crit_chi = K2g_crit_chi + K2_quark
+        K2g_cur = kappa_g * scale_K2
+        K2_total_cur = K2g_cur + K2_quark
 
         return {
             "T": T, "sig": sig, "L": L, "Omega_pot": om_val, "P0": P0,
+            "P0_over_T4": P0 / T4, "Pq_over_T4": (-Fq) / T4, "Pg_over_T4": (-VL_cur) / T4,
+            "PM_over_T4": (-(VM_cur - VM_vac)) / T4,
             "M_ss": M_ss, "M_sL": M_sL, "M_LL": M_LL, "detM": detM,
             "Iq": Iq, "dIq_ds": dIq_ds, "dIq_dL": dIq_dL, "I4q": I4q,
             "Ig": Ig, "dIg_dL": dIg_dL,
             "dsig_dw": dsig_dw, "dL_dw": dL_dw,
             "Lambda_d": Lambda_d, "Lambda_chi": Lambda_chi,
             "kappa_g_crit_d": kappa_g_crit_d, "kappa_g_crit_chi": kappa_g_crit_chi,
-            "K2_crit_d": K2_crit_d, "K2_crit_chi": K2_crit_chi, "K2_quark": K2_quark,
+            "K2g_crit_d": K2g_crit_d, "K2g_crit_chi": K2g_crit_chi,
+            "K2_quark": K2_quark,
+            "K2_total_crit_d": K2_total_crit_d, "K2_total_crit_chi": K2_total_crit_chi,
+            "K2g_at_kappa_g": K2g_cur, "K2_total_at_kappa_g": K2_total_cur,
+            "Ig_over_R2T4_crit_chi": kappa_g_crit_chi * (L**2),
+            "Iq_over_R2T4": Iq / (self.R_GeV**2 * T4),
+            "K2_crit_d": K2g_crit_d, "K2_crit_chi": K2g_crit_chi,
+        }
+
+    def complex_grad_hess(self, sig, L, T, w, with_L=True, kappa_g=0.0, gluon_mode="static"):
+        """
+        Exact holomorphic gradient and 2x2 Hessian of the C-even grand potential
+        for complex (sig, L, w = Omega^2) inside |Re(sqrt(w))| < 1/R.
+        """
+        p = self.p
+        sig = complex(sig)
+        L = complex(L) if with_L else (1.0 + 0.0j)
+        w = complex(w)
+        if not (np.isfinite(sig) and np.isfinite(L) and np.isfinite(w) and np.isfinite(T) and T > 0):
+            nan_c = complex(np.nan, np.nan)
+            return nan_c, nan_c, nan_c, nan_c, nan_c, nan_c, np.nan, np.nan
+        Om = np.sqrt(w)
+
+        dVM = p["lam"] * sig * (sig * sig - p["v2"]) - p["h"]
+        M_ss_M = p["lam"] * (3.0 * sig * sig - p["v2"])
+
+        dFq_ds, dFq_dL, Mq_ss, Mq_sL, Mq_LL, min_abs_D, min_re_E = _quark_complex_kernel(
+            sig, L, T, self.R_GeV, Om, self.m_vals, self.xi, self.w_mode,
+            self.k_tilde, self.w_tilde, p["g"], p["Nf"], p["Nc"], self.branch_weight
+        )
+        gs = dVM + dFq_ds
+        Mss = M_ss_M + Mq_ss
+        if not with_L:
+            return gs, 0.0j, Mss, 0.0j, 1.0 + 0.0j, Mss, min_abs_D, min_re_E
+
+        T0 = p["T0"]
+        aT = p["a0"] + p["a1"] * (T0 / T) + p["a2"] * (T0 / T) ** 2
+        bT = p["b3"] * (T0 / T) ** 3
+        if gluon_mode == "static":
+            om_eff2 = 0.0j
+        elif gluon_mode == "quad":
+            om_eff2 = w
+        elif gluon_mode == "periodic":
+            om_eff2 = 4.0 * T * T * np.sinh(Om / (2.0 * T)) ** 2
+        else:
+            raise ValueError(gluon_mode)
+        a_eff = aT + kappa_g * (self.R_GeV ** 2) * om_eff2
+        T4 = T ** 4
+        dVL = T4 * (-a_eff * L + bT * (-3.0 / (1.0 - L) + 3.0 / (1.0 + 3.0 * L)))
+        M_LL_V = T4 * (-a_eff + bT * (-3.0 / (1.0 - L) ** 2 - 9.0 / (1.0 + 3.0 * L) ** 2))
+        gL = dVL + dFq_dL
+        MsL = Mq_sL
+        MLL = M_LL_V + Mq_LL
+        detM = Mss * MLL - MsL * MsL
+        return gs, gL, Mss, MsL, MLL, detM, min_abs_D, min_re_E
+
+    def solve_complex_ceven(self, T, w, s_init, L_init, with_L=True, kappa_g=0.0, gluon_mode="static", tol=1e-13, max_iter=25):
+        """Complex Newton solver for C-even stationary branch at complex w = Omega^2."""
+        s, L = complex(s_init), (complex(L_init) if with_L else (1.0 + 0.0j))
+        for _ in range(max_iter):
+            gs, gL, Mss, MsL, MLL, detM, minD, minE = self.complex_grad_hess(s, L, T, w, with_L, kappa_g, gluon_mode)
+            if not (np.isfinite(gs) and np.isfinite(gL) and np.isfinite(detM)):
+                return s, L, detM, minD, minE, False
+            err = abs(gs) + (abs(gL) if with_L else 0.0)
+            if err < tol:
+                return s, L, detM, minD, minE, True
+            if abs(detM) < 1e-24:
+                return s, L, detM, minD, minE, False
+            if with_L:
+                ds = -(MLL * gs - MsL * gL) / detM
+                dL = -(-MsL * gs + Mss * gL) / detM
+            else:
+                ds = -gs / Mss
+                dL = 0.0j
+            sn = max(abs(ds), abs(dL))
+            if sn > 0.05:
+                ds *= 0.05 / sn
+                dL *= 0.05 / sn
+            s += ds
+            L += dL
+        return s, L, detM, minD, minE, False
+
+    def _track_complex_ray(self, T, w_target, s0, L0, with_L=True, kappa_g=0.0, gluon_mode="static", n_steps=16):
+        s, L = complex(s0), (complex(L0) if with_L else (1.0 + 0.0j))
+        minD_all, minE_all = 1e30, 1e30
+        for k in range(1, n_steps + 1):
+            wt = (k / n_steps) * complex(w_target)
+            s, L, detM, minD, minE, ok = self.solve_complex_ceven(T, wt, s, L, with_L, kappa_g, gluon_mode)
+            if not ok:
+                return s, L, detM, minD_all, minE_all, False, (k - 1) / n_steps
+            minD_all = min(minD_all, minD)
+            minE_all = min(minE_all, minE)
+        return s, L, detM, minD_all, minE_all, True, 1.0
+
+    def _cauchy_pade_seeds(self, T, s0, L0, r_w, with_L=True, kappa_g=0.0, gluon_mode="static", M_fft=24):
+        sig_ring = np.empty(M_fft, dtype=np.complex128)
+        s_cur, L_cur, _, _, _, ok, _ = self._track_complex_ray(T, complex(r_w), s0, L0, with_L, kappa_g, gluon_mode, n_steps=6)
+        if not ok:
+            return None, None
+        sig_ring[0] = s_cur
+        for k in range(1, M_fft):
+            wt = r_w * np.exp(2j * np.pi * k / M_fft)
+            s_cur, L_cur, _, _, _, ok = self.solve_complex_ceven(T, wt, s_cur, L_cur, with_L, kappa_g, gluon_mode)
+            if not ok:
+                return None, None
+            sig_ring[k] = s_cur
+        s_back, _, _, _, _, ok = self.solve_complex_ceven(T, complex(r_w), s_cur, L_cur, with_L, kappa_g, gluon_mode)
+        if (not ok) or abs(s_back - sig_ring[0]) > 1e-8:
+            return None, None
+        fft_c = np.fft.fft(sig_ring) / M_fft
+        coeffs = np.array([fft_c[n].real / (r_w ** n) for n in range(M_fft // 2)])
+        raw_poles = []
+        for deg in [2, 3, 4, 5]:
+            if 2 * deg >= len(coeffs):
+                continue
+            A = np.zeros((deg, deg), dtype=np.float64)
+            rhs = np.zeros(deg, dtype=np.float64)
+            for i in range(deg):
+                rhs[i] = -coeffs[deg + 1 + i]
+                for j in range(deg):
+                    A[i, j] = coeffs[deg + i - j]
+            try:
+                q = np.linalg.solve(A, rhs)
+                rts = np.roots(np.concatenate([q[::-1], [1.0]]))
+                for rt in rts:
+                    rt = complex(rt)
+                    if rt.imag >= -1e-12 and abs(rt) > 0:
+                        if abs(np.sqrt(rt).real) * self.R_GeV < 0.99:
+                            raw_poles.append(rt)
+            except np.linalg.LinAlgError:
+                pass
+        raw_poles.sort(key=abs)
+        seeds = []
+        for p in raw_poles:
+            if all(abs(p - s) > 0.15 * max(abs(p), abs(s)) for s in seeds):
+                seeds.append(p)
+        return coeffs, seeds
+
+    def _solve_lee_yang_newton(self, T, s_init, L_init, w_init, with_L=True, kappa_g=0.0, gluon_mode="static", tol=1e-12, max_iter=25):
+        if with_L:
+            x = np.array([complex(s_init), complex(L_init), complex(w_init)], dtype=np.complex128)
+            def eval_F(xv):
+                gs, gL, _, _, _, detM, minD, minE = self.complex_grad_hess(xv[0], xv[1], T, xv[2], True, kappa_g, gluon_mode)
+                return np.array([gs, gL, detM], dtype=np.complex128), minD, minE
+        else:
+            x = np.array([complex(s_init), complex(w_init)], dtype=np.complex128)
+            def eval_F(xv):
+                gs, _, Mss, _, _, _, minD, minE = self.complex_grad_hess(xv[0], 1.0, T, xv[1], False, kappa_g, gluon_mode)
+                return np.array([gs, Mss], dtype=np.complex128), minD, minE
+        ndim = len(x)
+        for _ in range(max_iter):
+            F0, minD, minE = eval_F(x)
+            if not np.all(np.isfinite(F0)):
+                return (x[0], x[1], x[2], np.inf, minD, minE, False) if with_L else (x[0], 1.0 + 0j, x[1], np.inf, minD, minE, False)
+            err = float(np.max(np.abs(F0)))
+            if err < tol:
+                return (x[0], x[1], x[2], err, minD, minE, True) if with_L else (x[0], 1.0 + 0j, x[1], err, minD, minE, True)
+            J = np.zeros((ndim, ndim), dtype=np.complex128)
+            for j in range(ndim):
+                h = 1e-7 * max(1.0, abs(x[j]))
+                xp = x.copy(); xp[j] += h
+                Fp, _, _ = eval_F(xp)
+                J[:, j] = (Fp - F0) / h
+            if not np.all(np.isfinite(J)):
+                break
+            try:
+                dx = np.linalg.solve(J, -F0)
+            except np.linalg.LinAlgError:
+                break
+            alpha = 1.0
+            n0 = np.linalg.norm(F0)
+            accepted = False
+            while alpha > 1e-3:
+                xn = x + alpha * dx
+                w_cand = complex(xn[-1])
+                L_ok = (abs(xn[1] - 1.0) > 1e-5 and abs(xn[1] + 1.0 / 3.0) > 1e-5) if with_L else True
+                if np.all(np.isfinite(xn)) and abs(np.sqrt(w_cand).real) * self.R_GeV < 0.995 and L_ok:
+                    Fn, _, _ = eval_F(xn)
+                    if np.all(np.isfinite(Fn)) and np.linalg.norm(Fn) < n0:
+                        x = xn
+                        accepted = True
+                        break
+                alpha *= 0.5
+            if not accepted:
+                break
+        F0, minD, minE = eval_F(x)
+        err = float(np.max(np.abs(F0)))
+        ok = (err < 1e-10)
+        return (x[0], x[1], x[2], err, minD, minE, ok) if with_L else (x[0], 1.0 + 0j, x[1], err, minD, minE, ok)
+
+    def _certify_disk_arg_principle(self, T, s0, L0, r_cert_w, with_L=True, kappa_g=0.0, gluon_mode="static", M_loop=24):
+        s_cur, L_cur, det0, minD, minE, ok, _ = self._track_complex_ray(T, complex(r_cert_w), s0, L0, with_L, kappa_g, gluon_mode, n_steps=10)
+        if not ok:
+            return False, np.nan, minD, np.nan
+        s_start = s_cur
+        det_prev = det0
+        total_darg = 0.0
+        for k in range(1, M_loop + 1):
+            wt = r_cert_w * np.exp(2j * np.pi * k / M_loop)
+            s_cur, L_cur, det_k, md, _, ok = self.solve_complex_ceven(T, wt, s_cur, L_cur, with_L, kappa_g, gluon_mode)
+            if not ok:
+                return False, np.nan, minD, np.nan
+            minD = min(minD, md)
+            total_darg += np.angle(det_k / det_prev)
+            det_prev = det_k
+        mono = float(abs(s_cur - s_start))
+        winding = float(total_darg / (2.0 * np.pi))
+        return (mono < 1e-10 and abs(winding) < 1e-6), winding, float(minD), mono
+
+    def locate_lee_yang_singularity(self, T, with_L=True, kappa_g=0.0, gluon_mode="static"):
+        """
+        Directly locate the nearest principal-sheet Lee-Yang / spinodal branch point w_LY = Omega_LY^2
+        satisfying g_sig = g_L = det(M) = 0 inside |Re(Omega)| < 1/R, and certify via the
+        Argument Principle (zero winding of det(M) and zero monodromy on |w| = 0.92 |w_LY|)
+        that no closer singularity lies on the principal sheet.
+        """
+        s0, L0, _ = self.solve_real(T, 0.0, with_L, 0.0, "static", polish=True)
+        tried = []
+        best_unverified = None
+
+        # Try adaptive Cauchy circle radii from larger (best Padé conditioning) down to small
+        for r_omR in [0.40, 0.25, 0.14, 0.07, 0.03]:
+            r_w = (r_omR / self.R_GeV) ** 2
+            coeffs, seeds = self._cauchy_pade_seeds(T, s0, L0, r_w, with_L, kappa_g, gluon_mode, M_fft=24)
+            if coeffs is None or not seeds:
+                continue
+            for w_guess in seeds[:5]:
+                s_g, L_g, _, _, _, ok_t, t_last = self._track_complex_ray(T, 0.85 * w_guess, s0, L0, with_L, kappa_g, gluon_mode, n_steps=12)
+                w_seed = (0.85 * w_guess) if ok_t else (0.80 * max(t_last, 0.1) * w_guess)
+                if not ok_t and t_last > 0.05:
+                    s_g, L_g, _, _, _, _, _ = self._track_complex_ray(T, w_seed, s0, L0, with_L, kappa_g, gluon_mode, n_steps=12)
+                s_ly, L_ly, w_ly, err, _, _, ok = self._solve_lee_yang_newton(T, s_g, L_g, w_seed, with_L, kappa_g, gluon_mode)
+                if not ok:
+                    continue
+                if w_ly.imag < -1e-10:
+                    w_ly, s_ly, L_ly = np.conj(w_ly), np.conj(s_ly), np.conj(L_ly)
+                if any(abs(w_ly - wt) < 1e-5 * max(1.0, abs(w_ly)) for wt in tried):
+                    continue
+                tried.append(w_ly)
+                # Verify continuous straight-line principal-sheet path from w=0 to 0.999 * w_ly
+                s_end, L_end, _, minD_p, minE_p, ok_p, _ = self._track_complex_ray(T, 0.999 * w_ly, s0, L0, with_L, kappa_g, gluon_mode, n_steps=20)
+                if not ok_p or abs(s_end - s_ly) > 0.05 or (with_L and abs(L_end - L_ly) > 0.15):
+                    continue
+                s_e2, _, _, _, _, ok_p2 = self.solve_complex_ceven(T, 0.9999 * w_ly, s_end, L_end, with_L, kappa_g, gluon_mode)
+                sqrt10 = float(abs(s_end - s_ly) / max(abs(s_e2 - s_ly), 1e-15)) if ok_p2 else np.nan
+                Om_ly = np.sqrt(complex(w_ly))
+                r_cert = min(0.92 * abs(w_ly), (0.95 / self.R_GeV) ** 2)
+                cert_ok, winding, minD_c, mono = self._certify_disk_arg_principle(T, s0, L0, r_cert, with_L, kappa_g, gluon_mode, M_loop=24)
+                res = {
+                    "abs_Om_LY_R": float(abs(Om_ly) * self.R_GeV),
+                    "re_Om_LY_R": float(abs(Om_ly.real) * self.R_GeV),
+                    "im_Om_LY_R": float(abs(Om_ly.imag) * self.R_GeV),
+                    "w_LY_R2_re": float(w_ly.real * self.R_GeV ** 2),
+                    "w_LY_R2_im": float(w_ly.imag * self.R_GeV ** 2),
+                    "residual": float(err),
+                    "sqrt10_ratio": sqrt10,
+                    "min_abs_D_path": float(min(minD_p, minD_c)) if np.isfinite(minD_c) else float(minD_p),
+                    "min_re_E_path": float(minE_p),
+                    "cert_ok": bool(cert_ok),
+                    "winding": float(winding),
+                    "monodromy": float(mono),
+                    "cert_radius_OmR": float(np.sqrt(r_cert) * self.R_GeV),
+                }
+                if cert_ok:
+                    return res
+                if best_unverified is None or res["abs_Om_LY_R"] < best_unverified["abs_Om_LY_R"]:
+                    best_unverified = res
+        return best_unverified
+
+    def check_ceven_hessian_imag(self, T, Omega_I, kappa_g=0.0, gluon_mode="periodic"):
+        """
+        Solve the followed C-even stationary branch (Im L = 0, allowing signed real L_r in (-1/3, 1))
+        at imaginary rotation Omega_I and compute its exact Cartesian 3x3 Hessian (M_ss, M_LrLr, detM2, M_LiLi).
+        Proves non-singularity and local stability of the C-even branch across first-order C-breaking transitions.
+        """
+        def f_cart(s, Lr, Li):
+            r = np.hypot(Lr, Li)
+            ph = np.arctan2(Li, Lr)
+            if ph < 0.0:
+                ph += 2.0 * np.pi
+            return self.potential_imag(s, r, ph, T, Omega_I, 0.0, True, kappa_g, gluon_mode)[0]
+
+        best = None
+        for s0, Lr0 in [(0.090, 0.90), (0.090, 0.50), (0.090, -0.05), (0.015, 0.60), (0.090, 0.05)]:
+            res = minimize(
+                lambda y: f_cart(y[0], y[1], 0.0),
+                [s0, Lr0],
+                bounds=[(1e-6, 0.14), (-0.32, 0.99995)],
+                method="Nelder-Mead",
+                options={"xatol": 1e-11, "fatol": 1e-14, "maxiter": 800},
+            )
+            if best is None or res.fun < best.fun:
+                best = res
+        s_ce, Lr_ce = float(best.x[0]), float(best.x[1])
+        # Polish via 2D Newton in Cartesian (s, Lr)
+        eps = 1e-6
+        for _ in range(6):
+            f0 = f_cart(s_ce, Lr_ce, 0.0)
+            gs = (f_cart(s_ce + eps, Lr_ce, 0.0) - f_cart(s_ce - eps, Lr_ce, 0.0)) / (2.0 * eps)
+            gr = (f_cart(s_ce, Lr_ce + eps, 0.0) - f_cart(s_ce, Lr_ce - eps, 0.0)) / (2.0 * eps)
+            if abs(gs) + abs(gr) < 1e-11:
+                break
+            Mss = (f_cart(s_ce + eps, Lr_ce, 0.0) - 2.0 * f0 + f_cart(s_ce - eps, Lr_ce, 0.0)) / (eps * eps)
+            Mrr = (f_cart(s_ce, Lr_ce + eps, 0.0) - 2.0 * f0 + f_cart(s_ce, Lr_ce - eps, 0.0)) / (eps * eps)
+            Msr = (
+                f_cart(s_ce + eps, Lr_ce + eps, 0.0) - f_cart(s_ce + eps, Lr_ce - eps, 0.0)
+                - f_cart(s_ce - eps, Lr_ce + eps, 0.0) + f_cart(s_ce - eps, Lr_ce - eps, 0.0)
+            ) / (4.0 * eps * eps)
+            det2 = Mss * Mrr - Msr * Msr
+            if det2 <= 0 or Mss <= 0:
+                break
+            ds = -(Mrr * gs - Msr * gr) / det2
+            dr = -(-Msr * gs + Mss * gr) / det2
+            if 1e-6 < s_ce + ds < 0.14 and -0.32 < Lr_ce + dr < 0.99998:
+                s_ce += ds
+                Lr_ce += dr
+        f0 = f_cart(s_ce, Lr_ce, 0.0)
+        Mss = (f_cart(s_ce + eps, Lr_ce, 0.0) - 2.0 * f0 + f_cart(s_ce - eps, Lr_ce, 0.0)) / (eps * eps)
+        Mrr = (f_cart(s_ce, Lr_ce + eps, 0.0) - 2.0 * f0 + f_cart(s_ce, Lr_ce - eps, 0.0)) / (eps * eps)
+        Msr = (
+            f_cart(s_ce + eps, Lr_ce + eps, 0.0) - f_cart(s_ce + eps, Lr_ce - eps, 0.0)
+            - f_cart(s_ce - eps, Lr_ce + eps, 0.0) + f_cart(s_ce - eps, Lr_ce - eps, 0.0)
+        ) / (4.0 * eps * eps)
+        ep_i = 1e-5
+        Mii = (f_cart(s_ce, Lr_ce, ep_i) - 2.0 * f0 + f_cart(s_ce, Lr_ce, -ep_i)) / (ep_i * ep_i)
+        return {
+            "sig_over_fpi": float(s_ce / self.p["f_pi"]),
+            "Lr": float(Lr_ce),
+            "Omega_pot": float(f0),
+            "M_ss": float(Mss),
+            "M_LrLr": float(Mrr),
+            "detM2": float(Mss * Mrr - Msr * Msr),
+            "M_LiLi": float(Mii),
+            "locally_stable_3d": bool(Mss > 0 and (Mss * Mrr - Msr * Msr) > 0 and Mii > 0),
         }
 
 

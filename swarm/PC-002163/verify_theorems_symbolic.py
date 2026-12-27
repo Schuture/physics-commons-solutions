@@ -22,6 +22,16 @@ def verify_all():
     N = L * u + 2 * L * u**2 + u**3
     nL = N / D
 
+    # 0. Theorem 1a: Root modulus of D(u, L) = (1 + u)(1 + (3L - 1)u + u^2) on L in [-1/3, 1]
+    L_real = sp.Symbol("L_real", real=True)
+    D_real = 1 + 3 * L_real * u + 3 * L_real * u**2 + u**3
+    quad_fac = 1 + (3 * L_real - 1) * u + u**2
+    assert sp.expand((1 + u) * quad_fac - D_real) == 0
+    disc_quad = sp.factor((3 * L_real - 1) ** 2 - 4)
+    assert sp.simplify(disc_quad - 3 * (L_real - 1) * (3 * L_real + 1)) == 0
+    print("[PASS] 0.  D(u, L) = (1+u)(1+(3L-1)u+u^2), disc =", disc_quad,
+          "<= 0 on L in [-1/3, 1] with root product 1 => all roots have |u| = 1!")
+
     # 1a. -nL'(x) = u * dnL/du > 0
     m_nLp = sp.simplify(u * sp.diff(nL, u))
     num1 = sp.expand(sp.simplify(m_nLp * D**2))
