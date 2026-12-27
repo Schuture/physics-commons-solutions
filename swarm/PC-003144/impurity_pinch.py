@@ -33,7 +33,7 @@ import json
 import os
 import time
 import numpy as np
-from scipy import linalg, special
+from scipy import linalg, optimize, special
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "data")
@@ -415,7 +415,7 @@ def solve_impurity_kinetic(theta, phi, omega, ky_rhos, Z, A_mass,
                            bgk_conserving=True,
                            include_flr=True, include_parallel=True,
                            include_omega_E=True, include_weight_N=True,
-                           n_xpar=12, n_xperp=8):
+                           n_xpar=12, n_xperp=8, hyp_coeff=1e-4):
     """Exact linearized trace-impurity gyrokinetic solver along field line theta (NO 1/Z expansion).
 
     Integrates over velocity space using Gauss-Hermite (x_par) and Gauss-Laguerre (x_perp^2).
@@ -476,7 +476,7 @@ def solve_impurity_kinetic(theta, phi, omega, ky_rhos, Z, A_mass,
     u_hat = np.zeros((3, N), dtype=np.complex128)  # parallel velocity moment <x_par J0 g>
 
     # Small hyperviscosity in theta ODE prevents odd-even oscillation for large x_par
-    hyp_z = 1j * 1e-4 * D4
+    hyp_z = 1j * hyp_coeff * D4
 
     for ix, (xpar, wx) in enumerate(zip(xp_nodes, xp_w)):
         # Coriolis drift (Angioni & Peeters 2008): -2 w_aZ (a/R) (2 U_Z x_par)
@@ -595,6 +595,68 @@ def solve_impurity_kinetic(theta, phi, omega, ky_rhos, Z, A_mass,
         "N_th": N_th,
         "ephi_Te": ephi_Te,
     }
+
+
+def solve_impurity_hermite_es(theta, phi, omega, ky_rhos, Z, A_mass,
+                              R_over_a=R0_CMOD / A_CMOD, q=2.0, s=0.8,
+                              kappa=1.5, eps=0.15, Ti_over_Te=1.0,
+                              a_LTZ=1.5, ephi_Te=None,
+                              include_flr=True, include_es_force=True, M_H=8):
+    """Hermite-moment kinetic solver retaining exact parallel electrostatic force -0.5*psi_E'*d/dx_par.
+
+    Used to quantify the conservative bias of the passing-particle approximation in solve_impurity_kinetic
+    at finite Z*e*Delta(phi_E)/T_i (converges to Mollen O(1/Z) to ~0.01 at Z=200, K=1.5).
+    """
+    N = len(theta)
+    D1, D4, _ = build_diff_matrices(theta)
+    inv_k = 1.0 / kappa
+    tau_Z = Ti_over_Te
+    m_ratio = A_mass / 2.0
+    w_aZ = ky_rhos * tau_Z * inv_k / Z
+    v_tZ = np.sqrt(2.0 * tau_Z / m_ratio)
+    rho_Z = np.sqrt(2.0 * tau_Z * m_ratio) / Z
+    D_curv = np.cos(theta) + s * theta * np.sin(theta)
+    kperp = ky_rhos * np.sqrt(1.0 + (s * theta / kappa)**2) if kappa != 1.0 else ky_rhos * np.sqrt(1.0 + (s * theta)**2)
+    if ephi_Te is None:
+        ephi_Te = np.zeros(N, dtype=np.float64)
+    N_th, _ = impurity_poloidal_weight(theta, ephi_Te, Z, A_mass, tau_Z, eps, 0.0)
+    psi_E = Z * ephi_Te / tau_Z
+    dpsi = D1 @ psi_E
+    w_E = -w_aZ * (1.0 / (R_over_a * eps)) * s * theta * dpsi
+    c_par = 1j * v_tZ / (q * R_over_a)
+    w_D0 = -2.0 * w_aZ * (1.0 / R_over_a) * D_curv
+    D_up = D1
+    D_dn = D1 - np.diag(dpsi) if include_es_force else D1
+    hyp = 1j * 1e-4 * D4
+
+    y_nodes, y_w = np.polynomial.laguerre.laggauss(8)
+    dn = np.zeros((3, N), dtype=np.complex128)
+    for yperp, wy in zip(y_nodes, y_w):
+        J0 = special.j0(kperp * rho_Z * np.sqrt(yperp)) if include_flr else np.ones(N)
+        A = np.zeros((M_H * N, M_H * N), dtype=np.complex128)
+        B = np.zeros((M_H * N, 3), dtype=np.complex128)
+        for m in range(M_H):
+            r0, r1 = m * N, (m + 1) * N
+            A[r0:r1, r0:r1] = np.diag(omega - w_E - w_D0 * (m + 0.5 + 0.5 * yperp)) + hyp
+            if m >= 1:
+                A[r0:r1, (m - 1) * N:m * N] += c_par * np.sqrt(0.5 * m) * D_up
+            if m + 1 < M_H:
+                A[r0:r1, (m + 1) * N:(m + 2) * N] += c_par * np.sqrt(0.5 * (m + 1)) * D_dn
+            if m >= 2:
+                A[r0:r1, (m - 2) * N:(m - 1) * N] += np.diag(-w_D0 * 0.5 * np.sqrt(m * (m - 1)))
+            if m + 2 < M_H:
+                A[r0:r1, (m + 2) * N:(m + 3) * N] += np.diag(-w_D0 * 0.5 * np.sqrt((m + 1) * (m + 2)))
+        B[0:N, 0] = w_aZ * J0 * phi
+        B[0:N, 1] = w_aZ * (yperp - 1.0) * J0 * phi
+        B[2 * N:3 * N, 1] = w_aZ * (1.0 / np.sqrt(2.0)) * J0 * phi
+        B[0:N, 2] = omega * J0 * phi
+        C = np.linalg.solve(A, B)
+        for k in range(3):
+            dn[k] += wy * J0 * C[0:N, k]
+
+    f = lambda a: float(np.trapezoid(N_th * (-np.imag(a * np.conj(phi))), theta))
+    D_c = f(dn[0]); DT_c = f(dn[1]); Vp_c = f(dn[2])
+    return float((DT_c / D_c) * (R_over_a * a_LTZ) + (Vp_c / D_c) * R_over_a)
 
 
 def mollen_analytic_RvD(theta, phi, omega, ky_rhos, Z, A_mass,
@@ -741,8 +803,34 @@ def run_verification():
     print(f"  [6] Kazakov linear vs nonlinear quasineutrality (f_H=0.05, alpha_T=10): "
           f"max(e*phi_E/Te)={np.max(np.abs(y_nl)):.4f}, max|lin-nl|={max_diff:.5f}")
     assert max_diff < 5e-3
+    # (7) Independent composite Gauss-Legendre velocity quadrature vs Gauss-Hermite/Laguerre (sym ITG check)
+    t_p, w_p = np.polynomial.legendre.leggauss(40)
+    xp_gl = 5.0 * t_p; wx_gl = 5.0 * w_p * np.exp(-xp_gl**2) / np.sqrt(np.pi)
+    t_r, w_r = np.polynomial.legendre.leggauss(24)
+    xr_gl = 2.5 * (t_r + 1.0); wr_gl = 2.5 * w_r * 2.0 * xr_gl * np.exp(-xr_gl**2)
+    th_v = np.linspace(-3.0 * np.pi, 3.0 * np.pi, 81)
+    phi_v = np.exp(-0.8 * th_v**2)
+    w_v = complex(-0.4, 0.2)
+    r_gh = solve_impurity_kinetic(th_v, phi_v, w_v, 0.4, Z=18, A_mass=40, q=1.5, s=0.8, kappa=1.5, eps=0.126, Ti_over_Te=0.763, a_LTZ=1.268)
+    D1_v, D4_v, _ = build_diff_matrices(th_v)
+    wa_v = 0.4 * 0.763 / (1.5 * 18.0); vt_v = np.sqrt(2.0 * 0.763 / 20.0); rz_v = np.sqrt(2.0 * 0.763 * 20.0) / 18.0
+    Dc_v = np.cos(th_v) + 0.8 * th_v * np.sin(th_v); kp_v = 0.4 * np.sqrt(1.0 + (0.8 * th_v / 1.5)**2)
+    Ra_v = R0_CMOD / A_CMOD; pc_v = 1j * vt_v / (1.5 * Ra_v)
+    dn_v = np.zeros((3, len(th_v)), dtype=np.complex128)
+    for xpar, wx in zip(xp_gl, wx_gl):
+        Ab_v = pc_v * xpar * D1_v + 1j * 1e-4 * D4_v
+        for xperp, wy in zip(xr_gl, wr_gl):
+            wt = wx * wy; x2 = xpar**2 + xperp**2; J0 = special.j0(kp_v * rz_v * xperp)
+            wDZ = -2.0 * wa_v / Ra_v * (xpar**2 + 0.5 * xperp**2) * Dc_v
+            Gv = np.linalg.solve(Ab_v + np.diag(w_v - wDZ), np.column_stack([wa_v*J0*phi_v, wa_v*(x2-1.5)*J0*phi_v, w_v*J0*phi_v]))
+            for k in range(3): dn_v[k] += wt * J0 * Gv[:, k]
+    fv = lambda a: float(np.trapezoid(-np.imag(a * np.conj(phi_v)), th_v))
+    rv_gl = (fv(dn_v[1]) / fv(dn_v[0])) * (Ra_v * 1.268) + (fv(dn_v[2]) / fv(dn_v[0])) * Ra_v
+    quad_indep_diff = abs(r_gh["Rv_tot_D"] - rv_gl)
+    print(f"  [7] Independent Gauss-Legendre velocity quadrature diff = {quad_indep_diff:.2e}")
+    assert quad_indep_diff < 1e-4
     return {"itg_crit_49_18": crit, "lfs_curv": r_lfs["Rv_tot_D"], "hfs_curv": r_hfs["Rv_tot_D"],
-            "amp_invariance": diff_amp, "kazakov_lin_nl_diff": max_diff}
+            "amp_invariance": diff_amp, "kazakov_lin_nl_diff": max_diff, "quad_indep_diff": quad_indep_diff}
 
 
 # ---------------------------------------------------------------------------
@@ -1098,7 +1186,11 @@ def run_all():
         aln0 = float(np.interp(rp_u, f6g["rho_p"], f6g["aLne_H"]))
         alte0 = float(np.interp(rp_u, f6g["rho_p"], f6g["aLTe_H"]))
         alti0 = float(np.interp(rp_u, f6g["rho_p"], f6g["aLTi_H"]))
-        vals_sym, vals_icrf, vals_w = [], [], []
+        vals_sym, vals_icrf, vals_icrf_lfs, vals_w = [], [], [], []
+        vals_gsym, vals_glfs = [], []
+        th_g = np.linspace(-3.0 * np.pi, 3.0 * np.pi, 81)
+        phi_g = np.exp(-0.8 * th_g**2)
+        w_g = complex(-0.40, 0.20)
         for _ in range(60):
             ne_s = max(ne0 + rng.normal(0, sig1("ne") * 1e20), 0.5e20)
             Te_s = max(Te0 + rng.normal(0, sig1("Te")), 0.3)
@@ -1117,22 +1209,43 @@ def run_all():
             rs = solve_impurity_kinetic(bm_s["theta"], bm_s["phi"], bm_s["omega"], 0.40, Z=18, A_mass=40,
                                         R_over_a=R_over_a, q=q_s, s=s_s, kappa=1.50, eps=eps,
                                         Ti_over_Te=Ti_s/Te_s, a_LTZ=alti_s)
-            ep, _, _, _ = compute_icrf_potential(bm_s["theta"], eps=eps, f_H=0.05, alpha_T=rng.uniform(2.0, 12.0),
+            aT_s = rng.uniform(2.0, 12.0)
+            ep, _, _, _ = compute_icrf_potential(bm_s["theta"], eps=eps, f_H=0.05, alpha_T=aT_s,
                                                  Zeff=z_s, Ti_over_Te=Ti_s/Te_s)
             ri = solve_impurity_kinetic(bm_s["theta"], bm_s["phi"], bm_s["omega"], 0.40, Z=18, A_mass=40,
                                         R_over_a=R_over_a, q=q_s, s=s_s, kappa=1.50, eps=eps,
                                         Ti_over_Te=Ti_s/Te_s, a_LTZ=alti_s, ephi_Te=ep)
-            vals_sym.append(rs["Rv_tot_D"]); vals_icrf.append(ri["Rv_tot_D"]); vals_w.append(bm_s["omega"].real)
-        vs, vi = np.array(vals_sym), np.array(vals_icrf)
+            ep_l, _, _, _ = compute_icrf_potential(bm_s["theta"], eps=eps, f_H=0.05, alpha_T=aT_s,
+                                                   r_c_over_r=1.05, Zeff=z_s, Ti_over_Te=Ti_s/Te_s)
+            ril = solve_impurity_kinetic(bm_s["theta"], bm_s["phi"], bm_s["omega"], 0.40, Z=18, A_mass=40,
+                                         R_over_a=R_over_a, q=q_s, s=s_s, kappa=1.50, eps=eps,
+                                         Ti_over_Te=Ti_s/Te_s, a_LTZ=alti_s, ephi_Te=ep_l)
+            rgs = solve_impurity_kinetic(th_g, phi_g, w_g, 0.40, Z=18, A_mass=40,
+                                         R_over_a=R_over_a, q=q_s, s=s_s, kappa=1.50, eps=eps,
+                                         Ti_over_Te=Ti_s/Te_s, a_LTZ=alti_s)
+            rgl = solve_impurity_kinetic(th_g, phi_g, w_g, 0.40, Z=18, A_mass=40,
+                                         R_over_a=R_over_a, q=q_s, s=s_s, kappa=1.50, eps=eps,
+                                         Ti_over_Te=Ti_s/Te_s, a_LTZ=alti_s, ephi_Te=ep_l)
+            vals_sym.append(rs["Rv_tot_D"]); vals_icrf.append(ri["Rv_tot_D"]); vals_icrf_lfs.append(ril["Rv_tot_D"])
+            vals_gsym.append(rgs["Rv_tot_D"]); vals_glfs.append(rgl["Rv_tot_D"]); vals_w.append(bm_s["omega"].real)
+        vs, vi, vil = np.array(vals_sym), np.array(vals_icrf), np.array(vals_icrf_lfs)
+        vgs, vgl = np.array(vals_gsym), np.array(vals_glfs)
         tem_frac = float(np.mean(np.array(vals_w) > 0))
         unc_summary[f"rho_{rp_u:.3f}"] = {
             "sym_p10_50_90": [float(x) for x in np.percentile(vs, [10, 50, 90])],
             "icrf_p10_50_90": [float(x) for x in np.percentile(vi, [10, 50, 90])],
+            "icrf_lfs_p10_50_90": [float(x) for x in np.percentile(vil, [10, 50, 90])],
+            "icrf_lfs_max": float(np.max(vil)),
+            "gauss_sym_p10_50_90": [float(x) for x in np.percentile(vgs, [10, 50, 90])],
+            "gauss_lfs_p10_50_90": [float(x) for x in np.percentile(vgl, [10, 50, 90])],
+            "gauss_lfs_max": float(np.max(vgl)),
             "tem_frac": tem_frac,
             "expt": float(np.interp(rp_u, f9["rho_p"], f9["Rv_D_expt"])),
         }
         print(f"  rp={rp_u:.3f}: sym={np.percentile(vs,50):+.2f} [{np.percentile(vs,10):+.2f},{np.percentile(vs,90):+.2f}] | "
-              f"icrf(aT=2..12)={np.percentile(vi,50):+.2f} [{np.percentile(vi,10):+.2f},{np.percentile(vi,90):+.2f}] | "
+              f"on-ax={np.percentile(vi,50):+.2f} [{np.percentile(vi,10):+.2f},{np.percentile(vi,90):+.2f}] | "
+              f"LFS={np.percentile(vil,50):+.2f} [{np.percentile(vil,10):+.2f},{np.percentile(vil,90):+.2f}] (max={np.max(vil):+.2f}) | "
+              f"Gauss_LFS={np.percentile(vgl,50):+.2f} [{np.percentile(vgl,10):+.2f},{np.percentile(vgl,90):+.2f}] (max={np.max(vgl):+.2f}) | "
               f"TEM_frac={tem_frac:.2f} | expt={unc_summary[f'rho_{rp_u:.3f}']['expt']:+.2f}")
 
     # ------------------------------------------------------------------
@@ -1165,7 +1278,7 @@ def run_all():
     #     broadened rho_p = 0.45 (gamma_eff = max(gamma, 0.20*|w_r|), modeling nonlinear decorrelation)
     # ------------------------------------------------------------------
     print("\n=== CONVERGENCE CHECKS (broadened rho_p=0.45, gamma_eff=0.20*|w_r|, ICRF f_H=0.05 aT=10) ===")
-    conv = {"N_theta": [], "theta_max": [], "vel_quad": [], "N_ky": []}
+    conv = {"N_theta": [], "theta_max": [], "theta_max_fixed_dth": [], "vel_quad": [], "N_ky": [], "N_theta_prescribed": [], "N_theta_raw_eigenmode": []}
     for nth in [41, 61, 81, 121, 161]:
         bm_t = solve_ballooning_itg_tem(ky_rhos=0.40, N_theta=nth, **mode_c)
         w_t = complex(bm_t["omega"].real, max(bm_t["omega"].imag, 0.20 * abs(bm_t["omega"].real)))
@@ -1177,6 +1290,31 @@ def run_all():
         conv["N_theta"].append({"N_theta": nth, "omega_r": bm_t["omega"].real, "gamma_raw": bm_t["omega"].imag, "Rv_tot_D": rt["Rv_tot_D"]})
         print(f"  N_theta={nth:3d}: w_raw=({bm_t['omega'].real:+.4f},{bm_t['omega'].imag:.4f}) Rv_tot/D={rt['Rv_tot_D']:+.4f}")
 
+    # Prescribed Gaussian grid convergence up to continuum N_theta=401 (consistent cfg_c inputs, f_H=0.05, aT=15, Zeff=1.5)
+    for nth in [81, 101, 161, 241, 401]:
+        th_p = np.linspace(-3.0 * np.pi, 3.0 * np.pi, nth)
+        phi_p = np.exp(-0.8 * th_p**2)
+        w_p = complex(-0.40, 0.20)
+        ep_on_p, _, _, _ = compute_icrf_potential(th_p, eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0,
+                                                  Bc_over_B0=1.0, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])
+        ep_lfs_p, _, _, _ = compute_icrf_potential(th_p, eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0,
+                                                   r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])
+        r_sym_p = solve_impurity_kinetic(th_p, phi_p, w_p, 0.40, Z=18, A_mass=40, R_over_a=R_over_a,
+                                         q=cfg_c["q"], s=cfg_c["s"], kappa=1.50, eps=cfg_c["eps"],
+                                         Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
+        r_on_p = solve_impurity_kinetic(th_p, phi_p, w_p, 0.40, Z=18, A_mass=40, R_over_a=R_over_a,
+                                        q=cfg_c["q"], s=cfg_c["s"], kappa=1.50, eps=cfg_c["eps"],
+                                        Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_on_p)
+        r_lfs_p = solve_impurity_kinetic(th_p, phi_p, w_p, 0.40, Z=18, A_mass=40, R_over_a=R_over_a,
+                                         q=cfg_c["q"], s=cfg_c["s"], kappa=1.50, eps=cfg_c["eps"],
+                                         Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_lfs_p)
+        conv["N_theta_prescribed"].append({
+            "N_theta": nth, "sym": r_sym_p["Rv_tot_D"],
+            "onaxis_15_15": r_on_p["Rv_tot_D"], "lfstan_15_15": r_lfs_p["Rv_tot_D"],
+        })
+        print(f"  Prescribed Gauss N_theta={nth:3d}: sym={r_sym_p['Rv_tot_D']:+.4f}, "
+              f"on-axis(15,1.5)={r_on_p['Rv_tot_D']:+.4f}, LFS-tan(15,1.5)={r_lfs_p['Rv_tot_D']:+.4f}")
+
     for tmax in [2.0*np.pi, 3.0*np.pi, 4.0*np.pi, 5.0*np.pi]:
         bm_t = solve_ballooning_itg_tem(ky_rhos=0.40, N_theta=101, theta_max=tmax, **mode_c)
         w_t = complex(bm_t["omega"].real, max(bm_t["omega"].imag, 0.20 * abs(bm_t["omega"].real)))
@@ -1187,6 +1325,24 @@ def run_all():
                                     Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_t)
         conv["theta_max"].append({"theta_max_pi": float(tmax/np.pi), "Rv_tot_D": rt["Rv_tot_D"]})
         print(f"  theta_max={tmax/np.pi:.1f}pi: w_raw=({bm_t['omega'].real:+.4f},{bm_t['omega'].imag:.4f}) Rv_tot/D={rt['Rv_tot_D']:+.4f}")
+
+    # Proper fixed-dtheta (= pi/20) domain-size convergence (separates tail truncation from grid coarsening)
+    for m_pi in [2, 3, 4, 5]:
+        nth_f = 40 * m_pi + 1
+        tmax_f = m_pi * np.pi
+        bm_f = solve_ballooning_itg_tem(ky_rhos=0.40, N_theta=nth_f, theta_max=tmax_f, **mode_c)
+        w_f = complex(bm_f["omega"].real, max(bm_f["omega"].imag, 0.20 * abs(bm_f["omega"].real)))
+        ep_f, _, _, _ = compute_icrf_potential(bm_f["theta"], eps=cfg_c["eps"], f_H=0.05, alpha_T=10.0,
+                                               Zeff=cfg_c["Zeff"], Ti_over_Te=cfg_c["Ti_over_Te"])
+        rf = solve_impurity_kinetic(bm_f["theta"], bm_f["phi"], w_f, 0.40, Z=18, A_mass=40,
+                                    R_over_a=R_over_a, q=cfg_c["q"], s=cfg_c["s"], kappa=1.50, eps=cfg_c["eps"],
+                                    Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_f)
+        rg_f = solve_impurity_kinetic(bm_f["theta"], np.exp(-0.8 * bm_f["theta"]**2), complex(-0.40, 0.20), 0.40,
+                                      Z=18, A_mass=40, R_over_a=R_over_a, q=cfg_c["q"], s=cfg_c["s"], kappa=1.50,
+                                      eps=cfg_c["eps"], Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
+        conv["theta_max_fixed_dth"].append({"theta_max_pi": m_pi, "N_theta": nth_f,
+                                            "eig_broad_Rv_D": rf["Rv_tot_D"], "gauss_sym_Rv_D": rg_f["Rv_tot_D"]})
+        print(f"  fixed-dth theta_max={m_pi}pi (N={nth_f:3d}): eig_broad={rf['Rv_tot_D']:+.4f}, gauss_sym={rg_f['Rv_tot_D']:+.5f}")
 
     w_cb = complex(bm_c["omega"].real, max(bm_c["omega"].imag, 0.20 * abs(bm_c["omega"].real)))
     for nxp, nyp in [(6, 4), (10, 6), (12, 8), (18, 12), (24, 16)]:
@@ -1204,36 +1360,42 @@ def run_all():
         print(f"  N_ky={nky:2d}: spec Rv_tot/D={sp_k['Rv_tot_D']:+.4f} (ky_dom={sp_k['ky_dom']:.2f})")
 
     # ------------------------------------------------------------------
-    # (H) Controlled Broadened Test (gamma_eff = max(gamma, 0.25*|w_r|) + well-ballooned ITG)
-    #     Separates Kazakov ICRF shift cleanly from marginal-gamma pole artifacts
+    # (H) Controlled Prescribed-Mode Test (w = +/-0.4 + 0.2i, phi = exp(-0.8 theta^2))
+    #     Consistent cfg_c inputs (s = cfg_c["s"] = 0.809, Ti/Te = 0.763, a/L_TZ = 1.268, N_theta = 81)
     # ------------------------------------------------------------------
-    print("\n=== BENCHMARK H: Nonlinearly Broadened (gamma_eff = max(gamma, 0.35*|w_r|)) Clean ICRF & TEM Comparison ===")
+    print("\n=== BENCHMARK H: Prescribed Gaussian Mode (w = +/-0.4 + 0.2i, phi = exp(-0.8 th^2)) ===")
     broad_rows = []
-    # Check well-ballooned ITG (use a_LTi + 15% heat-flux-matched within Fig.6 1-sigma, or broadened w_r=-0.40, g=0.20)
     w_itg_b = complex(-0.40, 0.20)
     w_tem_b = complex(+0.40, 0.20)
     phi_b = np.exp(-0.8 * bm_c["theta"]**2)
+    s_nom = cfg_c["s"]
+    K_060 = 18.0 * 0.060 / cfg_c["Ti_over_Te"]
+    K_085 = 18.0 * 0.085 / cfg_c["Ti_over_Te"]
     for label, w_u, fH_v, aT_v, ze_v, ep_override, s_v in [
-        ("Symmetric ITG (w=-0.4+0.2i)",         w_itg_b, 0.0,  1.0,  2.2, None, 0.81),
-        ("ICRF f_H=0.05, aT=10, on-axis Bc=B0", w_itg_b, 0.05, 10.0, 2.2, None, 0.81),
-        ("ICRF f_H=0.05, aT=10, LFS r_c/r=1.05",w_itg_b, 0.05, 10.0, 2.2, "lfs", 0.81),
-        ("ICRF f_H=0.05, aT=15, Zeff=1.5",      w_itg_b, 0.05, 15.0, 1.5, None, 0.81),
-        ("ICRF f_H=0.05, aT=15, s=1.3",         w_itg_b, 0.05, 15.0, 1.5, None, 1.30),
-        ("ICRF f_H=0.10, aT=15, Zeff=1.5",      w_itg_b, 0.10, 15.0, 1.5, None, 0.81),
-        ("ICRF f_H=0.15, aT=15, Zeff=1.5",      w_itg_b, 0.15, 15.0, 1.5, None, 0.81),
-        ("ICRF f_H=0.15, aT=15, LFS r_c/r=1.05",w_itg_b, 0.15, 15.0, 1.5, "lfs", 0.81),
-        ("Sinusoidal e*phi/Te=0.060 (K=1.35)",  w_itg_b, 0.0,  1.0,  2.2, 0.060, 0.81),
-        ("Sinusoidal e*phi/Te=0.085 (K=1.91)",  w_itg_b, 0.0,  1.0,  2.2, 0.085, 0.81),
-        ("Symmetric TEM (w=+0.4+0.2i)",         w_tem_b, 0.0,  1.0,  2.2, None, 0.81),
-        ("TEM + ICRF f_H=0.05, aT=10",          w_tem_b, 0.05, 10.0, 2.2, None, 0.81),
-        ("Mixed 50% ITG + 50% TEM",             None,    0.0,  1.0,  2.2, None, 0.81),
+        ("Symmetric ITG (w=-0.4+0.2i)",                       w_itg_b, 0.0,  1.0,  2.2, None,  s_nom),
+        ("ICRF f_H=0.05, aT=10, Zeff=2.2, on-axis Bc=B0",     w_itg_b, 0.05, 10.0, 2.2, None,  s_nom),
+        ("ICRF f_H=0.05, aT=15, Zeff=2.2, on-axis Bc=B0",     w_itg_b, 0.05, 15.0, 2.2, None,  s_nom),
+        ("ICRF f_H=0.05, aT=15, Zeff=1.5, on-axis Bc=B0",     w_itg_b, 0.05, 15.0, 1.5, None,  s_nom),
+        ("ICRF f_H=0.05, aT=10, Zeff=2.2, LFS r_c/r=1.05",    w_itg_b, 0.05, 10.0, 2.2, "lfs", s_nom),
+        ("ICRF f_H=0.05, aT=15, Zeff=2.2, LFS r_c/r=1.05",    w_itg_b, 0.05, 15.0, 2.2, "lfs", s_nom),
+        ("ICRF f_H=0.05, aT=10, Zeff=1.5, LFS r_c/r=1.05",    w_itg_b, 0.05, 10.0, 1.5, "lfs", s_nom),
+        ("ICRF f_H=0.05, aT=15, Zeff=1.5, LFS r_c/r=1.05",    w_itg_b, 0.05, 15.0, 1.5, "lfs", s_nom),
+        ("ICRF f_H=0.05, aT=15, Zeff=1.5, on-axis, s=1.3",    w_itg_b, 0.05, 15.0, 1.5, None,  1.30),
+        ("ICRF f_H=0.10, aT=15, Zeff=1.5, on-axis Bc=B0",     w_itg_b, 0.10, 15.0, 1.5, None,  s_nom),
+        ("ICRF f_H=0.15, aT=15, Zeff=1.5, on-axis Bc=B0",     w_itg_b, 0.15, 15.0, 1.5, None,  s_nom),
+        ("ICRF f_H=0.15, aT=15, Zeff=1.5, LFS r_c/r=1.05",    w_itg_b, 0.15, 15.0, 1.5, "lfs", s_nom),
+        (f"Sinusoidal e*phi/Te=0.060 (K={K_060:.2f})",         w_itg_b, 0.0,  1.0,  2.2, 0.060, s_nom),
+        (f"Sinusoidal e*phi/Te=0.085 (K={K_085:.2f})",         w_itg_b, 0.0,  1.0,  2.2, 0.085, s_nom),
+        ("Symmetric TEM (w=+0.4+0.2i)",                       w_tem_b, 0.0,  1.0,  2.2, None,  s_nom),
+        ("TEM + ICRF f_H=0.05, aT=10, on-axis",               w_tem_b, 0.05, 10.0, 2.2, None,  s_nom),
+        ("Mixed 50% ITG + 50% TEM",                           None,    0.0,  1.0,  2.2, None,  s_nom),
     ]:
         if w_u is None:
             r1 = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40,
-                                        R_over_a=R_over_a, q=cfg_c["q"], s=0.81, kappa=1.5, eps=cfg_c["eps"],
+                                        R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.5, eps=cfg_c["eps"],
                                         Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
             r2 = solve_impurity_kinetic(bm_c["theta"], phi_b, w_tem_b, 0.40, Z=18, A_mass=40,
-                                        R_over_a=R_over_a, q=cfg_c["q"], s=0.81, kappa=1.5, eps=cfg_c["eps"],
+                                        R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.5, eps=cfg_c["eps"],
                                         Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
             rv_t = 0.5 * (r1["Rv_T_D"] + r2["Rv_T_D"])
             rv_p = 0.5 * (r1["Rv_p_D"] + r2["Rv_p_D"])
@@ -1259,12 +1421,12 @@ def run_all():
             ep_amp = float(0.5 * (np.max(ep) - np.min(ep)))
             nzr = rr["nZ_max_min"]
         broad_rows.append({"case": label, "ephi_amp": ep_amp, "nZ_r": nzr, "Rv_T_D": rv_t, "Rv_p_D": rv_p, "Rv_tot_D": rv_tot, "Rv_mollen": rv_an})
-        print(f"  {label:38s}: ep={ep_amp:.4f} nZ_r={nzr:.2f} | Rv_T={rv_t:+.2f} Rv_p={rv_p:+.2f} tot={rv_tot:+.2f} (an={rv_an:+.2f})")
+        print(f"  {label:48s}: ep={ep_amp:.4f} nZ_r={nzr:.2f} | Rv_T={rv_t:+.2f} Rv_p={rv_p:+.2f} tot={rv_tot:+.2f} (an={rv_an:+.2f})")
 
-    # Minimal sinusoidal e*phi_10/Te & f_H needed in broadened ITG to match expt +1.71
+    # Minimal sinusoidal e*phi_10/Te & LFS-tangent f_H thresholds across (alpha_T, Zeff)
     def f_ep_b(amp):
         rr = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40,
-                                    R_over_a=R_over_a, q=cfg_c["q"], s=0.81, kappa=1.5, eps=cfg_c["eps"],
+                                    R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.5, eps=cfg_c["eps"],
                                     Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"],
                                     ephi_Te=amp * np.cos(bm_c["theta"]))
         return rr["Rv_tot_D"] - expt_c
@@ -1274,31 +1436,468 @@ def run_all():
         if f_ep_b(md) > 0: hi_b = md
         else: lo_b = md
     ep_req_broad = 0.5 * (lo_b + hi_b)
-    # Corresponding exact LFS-tangent Kazakov minority-fraction root (alpha_T=15, Zeff=1.5, r_c/r=1.05)
-    # and on-axis linear extrapolation estimate (note: on-axis twin peaks never reverse sign!)
-    def f_fH_lfs(fh):
-        ep_l, _, _, _ = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=float(fh), alpha_T=15.0,
-                                               r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])
-        rr = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40,
-                                    R_over_a=R_over_a, q=cfg_c["q"], s=0.81, kappa=1.5, eps=cfg_c["eps"],
-                                    Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_l)
-        return rr["Rv_tot_D"] - expt_c
-    lo_f, hi_f = 0.0, 0.35
-    for _ in range(30):
-        md = 0.5 * (lo_f + hi_f)
-        if f_fH_lfs(md) > 0: hi_f = md
-        else: lo_f = md
-    fH_req_lfs_tangent = 0.5 * (lo_f + hi_f)
+
+    print("  --- LFS-tangent (r_c/r=1.05) f_H thresholds to match expt +1.71 (prescribed Gaussian mode) ---")
+    fH_threshold_rows = []
+    for aT_t, Ze_t in [(15.0, 1.5), (15.0, 2.2), (10.0, 1.5), (10.0, 2.2), (5.0, 1.5), (5.0, 2.2)]:
+        def f_fH_case(fh):
+            ep_l, _, _, _ = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=float(fh), alpha_T=aT_t,
+                                                   r_c_over_r=1.05, Zeff=Ze_t, Ti_over_Te=cfg_c["Ti_over_Te"])
+            rr = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40,
+                                        R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.5, eps=cfg_c["eps"],
+                                        Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_l)
+            return rr["Rv_tot_D"] - expt_c
+        lo_f, hi_f = 0.0, 0.70
+        for _ in range(32):
+            md = 0.5 * (lo_f + hi_f)
+            if f_fH_case(md) > 0: hi_f = md
+            else: lo_f = md
+        fh_req = 0.5 * (lo_f + hi_f)
+        ep_r, fD_r, _, _ = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=fh_req, alpha_T=aT_t,
+                                                  r_c_over_r=1.05, Zeff=Ze_t, Ti_over_Te=cfg_c["Ti_over_Te"])
+        rr_r = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40,
+                                      R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.5, eps=cfg_c["eps"],
+                                      Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_r)
+        fH_threshold_rows.append({
+            "alpha_T": aT_t, "Zeff": Ze_t, "r_c_over_r": 1.05,
+            "fH_req": float(fh_req), "ratio_vs_005": float(fh_req / 0.05),
+            "f_D": float(fD_r), "ephi_amp": float(0.5 * (np.max(ep_r) - np.min(ep_r))),
+            "nZ_max_min": float(rr_r["nZ_max_min"]),
+        })
+        print(f"    alpha_T={aT_t:4.1f}, Zeff={Ze_t:.1f}: f_H_req={fh_req:.4f} ({fh_req/0.05:.2f}x), "
+              f"f_D={fD_r:.3f}, ep_amp={0.5*(np.max(ep_r)-np.min(ep_r)):.4f}, nZ_r={rr_r['nZ_max_min']:.2f}")
+    fH_req_lfs_tangent = fH_threshold_rows[0]["fH_req"]
+
+    # Consistent f_H scan curves for Fig. 3(b) (prescribed Gaussian mode, exact cfg_c inputs)
+    fH_scan_grid = np.linspace(0.0, 0.30, 16)
+    fH_scan_curves = {}
+    for key_c, geom_c, aT_c, Ze_c in [
+        ("lfs_aT15_Z15", {"r_c_over_r": 1.05}, 15.0, 1.5),
+        ("lfs_aT15_Z22", {"r_c_over_r": 1.05}, 15.0, 2.2),
+        ("lfs_aT10_Z22", {"r_c_over_r": 1.05}, 10.0, 2.2),
+        ("onax_aT15_Z15", {"Bc_over_B0": 1.0}, 15.0, 1.5),
+    ]:
+        vals_c = []
+        for fh_v in fH_scan_grid:
+            ep_c, _, _, _ = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=float(fh_v),
+                                                   alpha_T=aT_c, Zeff=Ze_c, Ti_over_Te=cfg_c["Ti_over_Te"], **geom_c)
+            rr_c = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40,
+                                          R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.5, eps=cfg_c["eps"],
+                                          Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_c)
+            vals_c.append(rr_c["Rv_tot_D"])
+        fH_scan_curves[key_c] = np.array(vals_c, dtype=np.float64)
+
+    # Eigenmode solver check at the most favorable prescribed threshold (f_H=0.161, aT=15, Zeff=1.5, LFS r_c/r=1.05)
+    ep_eig161, _, _, _ = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=fH_req_lfs_tangent,
+                                                alpha_T=15.0, r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])
+    r_eig161_nom = solve_impurity_kinetic(bm_c["theta"], bm_c["phi"], bm_c["omega"], 0.40, Z=18, A_mass=40,
+                                          R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.5, eps=cfg_c["eps"],
+                                          Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_eig161)
+    r_eig161_broad = solve_impurity_kinetic(bm_c["theta"], bm_c["phi"], w_cb, 0.40, Z=18, A_mass=40,
+                                            R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.5, eps=cfg_c["eps"],
+                                            Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"], ephi_Te=ep_eig161)
+    cfg_sc161 = build_cmod_profile_cfg(f6p, f6g, "H", rp_c, q0_H, qa_H, 1.5, f_H=fH_req_lfs_tangent, kappa=1.50)
+    cfg_sc161["q"] = cfg_c["q"]; cfg_sc161["s"] = s_nom
+    bm_sc161 = solve_ballooning_itg_tem(ky_rhos=0.40, R_over_a=R_over_a, q=cfg_sc161["q"], s=s_nom, kappa=1.5,
+                                        eps=cfg_sc161["eps"], a_Lne=cfg_sc161["a_Lne"], a_LTe=cfg_sc161["a_LTe"],
+                                        a_LTi=cfg_sc161["a_LTi"], Ti_over_Te=cfg_sc161["Ti_over_Te"],
+                                        nu_ei_norm=cfg_sc161["nu_ei_norm"], f_D=cfg_sc161["f_D"])
+    r_eig161_sc_sym = solve_impurity_kinetic(bm_sc161["theta"], bm_sc161["phi"], bm_sc161["omega"], 0.40, Z=18, A_mass=40,
+                                             R_over_a=R_over_a, q=cfg_sc161["q"], s=s_nom, kappa=1.5, eps=cfg_sc161["eps"],
+                                             Ti_over_Te=cfg_sc161["Ti_over_Te"], a_LTZ=cfg_sc161["a_LTi"])
+    r_eig161_sc_lfs = solve_impurity_kinetic(bm_sc161["theta"], bm_sc161["phi"], bm_sc161["omega"], 0.40, Z=18, A_mass=40,
+                                             R_over_a=R_over_a, q=cfg_sc161["q"], s=s_nom, kappa=1.5, eps=cfg_sc161["eps"],
+                                             Ti_over_Te=cfg_sc161["Ti_over_Te"], a_LTZ=cfg_sc161["a_LTi"], ephi_Te=ep_eig161)
+    eig161_check = {
+        "f_H": float(fH_req_lfs_tangent), "alpha_T": 15.0, "Zeff": 1.5, "r_c_over_r": 1.05,
+        "nominal_eig_sym": float(ablation[2]["Rv_tot_D"]),
+        "nominal_eig_lfs": float(r_eig161_nom["Rv_tot_D"]),
+        "nominal_eig_omega_r": float(bm_c["omega"].real), "nominal_eig_gamma": float(bm_c["omega"].imag),
+        "broadened_eig_lfs": float(r_eig161_broad["Rv_tot_D"]),
+        "selfcons_fD": float(cfg_sc161["f_D"]), "selfcons_nu_ei": float(cfg_sc161["nu_ei_norm"]),
+        "selfcons_eig_omega_r": float(bm_sc161["omega"].real), "selfcons_eig_gamma": float(bm_sc161["omega"].imag),
+        "selfcons_eig_sym": float(r_eig161_sc_sym["Rv_tot_D"]),
+        "selfcons_eig_lfs": float(r_eig161_sc_lfs["Rv_tot_D"]),
+    }
+    print(f"  => Eigenmode at f_H={fH_req_lfs_tangent:.4f} (aT=15, Zeff=1.5, LFS r_c/r=1.05): "
+          f"nominal eig={r_eig161_nom['Rv_tot_D']:+.2f} (w={bm_c['omega'].real:+.3f}+{bm_c['omega'].imag:.4f}i), "
+          f"broadened eig={r_eig161_broad['Rv_tot_D']:+.2f}, "
+          f"self-consistent (fD={cfg_sc161['f_D']:.3f}, nu={cfg_sc161['nu_ei_norm']:.3f}) eig={r_eig161_sc_lfs['Rv_tot_D']:+.2f} "
+          f"(sym={r_eig161_sc_sym['Rv_tot_D']:+.2f}, w={bm_sc161['omega'].real:+.3f}+{bm_sc161['omega'].imag:.4f}i)")
+
+    # Resolution robustness of raw rho_p=0.45 eigenmode geometry ordering & exact fH_req check
+    for nth in [81, 121, 161]:
+        bm_e = solve_ballooning_itg_tem(ky_rhos=0.40, N_theta=nth, **mode_c)
+        ep_on_e, _, _, _ = compute_icrf_potential(bm_e["theta"], eps=cfg_c["eps"], f_H=0.05, alpha_T=10.0,
+                                                  Bc_over_B0=1.0, Zeff=2.2, Ti_over_Te=cfg_c["Ti_over_Te"])
+        ep_lf_e, _, _, _ = compute_icrf_potential(bm_e["theta"], eps=cfg_c["eps"], f_H=0.05, alpha_T=10.0,
+                                                  r_c_over_r=1.05, Zeff=2.2, Ti_over_Te=cfg_c["Ti_over_Te"])
+        ep_161_e, _, _, _ = compute_icrf_potential(bm_e["theta"], eps=cfg_c["eps"], f_H=fH_req_lfs_tangent, alpha_T=15.0,
+                                                   r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])
+        kw_e = dict(R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.50, eps=cfg_c["eps"],
+                    Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
+        re0 = solve_impurity_kinetic(bm_e["theta"], bm_e["phi"], bm_e["omega"], 0.40, Z=18, A_mass=40, **kw_e)["Rv_tot_D"]
+        reon = solve_impurity_kinetic(bm_e["theta"], bm_e["phi"], bm_e["omega"], 0.40, Z=18, A_mass=40, ephi_Te=ep_on_e, **kw_e)["Rv_tot_D"]
+        relf = solve_impurity_kinetic(bm_e["theta"], bm_e["phi"], bm_e["omega"], 0.40, Z=18, A_mass=40, ephi_Te=ep_lf_e, **kw_e)["Rv_tot_D"]
+        re161 = solve_impurity_kinetic(bm_e["theta"], bm_e["phi"], bm_e["omega"], 0.40, Z=18, A_mass=40, ephi_Te=ep_161_e, **kw_e)["Rv_tot_D"]
+        conv["N_theta_raw_eigenmode"].append({
+            "N_theta": nth, "omega_r": bm_e["omega"].real, "gamma": bm_e["omega"].imag,
+            "sym": re0, "onaxis_5_10": reon, "lfstan_5_10": relf, "lfstan_161_15_15": re161,
+        })
+        print(f"    Raw eigenmode N_theta={nth:3d}: sym={re0:+.2f}, on-ax(5%,10)={reon:+.2f}, LFS(5%,10)={relf:+.2f}, LFS(fH_req)={re161:+.2f}")
+
+    # Mode-structure vs resonance-geometry comparison (f_H=0.05, alpha_T=10, Zeff=2.2)
+    print("  --- Mode-structure vs resonance-geometry comparison (f_H=0.05, alpha_T=10, Zeff=2.2) ---")
+    cfg69_g = build_cmod_profile_cfg(f6p, f6g, "H", 0.694, q0_H, qa_H, 2.2, f_H=0.05, kappa=1.50)
+    cfg69_g["q"] = q0_H + qa_H * cfg69_g["r_over_a"]**exp_H
+    cfg69_g["s"] = exp_H * qa_H * cfg69_g["r_over_a"]**exp_H / cfg69_g["q"]
+    bm69_g = solve_ballooning_itg_tem(ky_rhos=0.40, R_over_a=R_over_a, q=cfg69_g["q"], s=cfg69_g["s"], kappa=1.50,
+                                      eps=cfg69_g["eps"], a_Lne=cfg69_g["a_Lne"], a_LTe=cfg69_g["a_LTe"],
+                                      a_LTi=cfg69_g["a_LTi"], Ti_over_Te=cfg69_g["Ti_over_Te"],
+                                      nu_ei_norm=cfg69_g["nu_ei_norm"], f_D=cfg69_g["f_D"])
+    geom_cmp_rows = []
+    for g_lbl, th_g, phi_g, w_g, c_g in [
+        ("Prescribed narrow Gaussian exp(-0.8 th^2)", bm_c["theta"], phi_b, w_itg_b, cfg_c),
+        ("Prescribed wider Gaussian exp(-0.15 th^2)", bm_c["theta"], np.exp(-0.15 * bm_c["theta"]**2), w_itg_b, cfg_c),
+        ("Weiland eigenmode rho_p=0.45 (raw)",        bm_c["theta"], bm_c["phi"], bm_c["omega"], cfg_c),
+        ("Weiland eigenmode rho_p=0.45 (broadened)",  bm_c["theta"], bm_c["phi"], w_cb, cfg_c),
+        ("Weiland eigenmode rho_p=0.694 (raw)",       bm69_g["theta"], bm69_g["phi"], bm69_g["omega"], cfg69_g),
+    ]:
+        p2 = np.abs(phi_g)**2
+        nrm = float(np.trapezoid(p2, th_g))
+        th_rms_pi = float(np.sqrt(np.trapezoid(p2 * th_g**2, th_g) / nrm) / np.pi)
+        f_pi2 = float(np.trapezoid(p2 * (np.abs(th_g) <= 0.5 * np.pi), th_g) / nrm)
+        f_gt_pi = float(np.trapezoid(p2 * (np.abs(th_g) > np.pi), th_g) / nrm)
+        ep_on_g, _, _, _ = compute_icrf_potential(th_g, eps=c_g["eps"], f_H=0.05, alpha_T=10.0, Bc_over_B0=1.0, Zeff=2.2, Ti_over_Te=c_g["Ti_over_Te"])
+        ep_lfs_g, _, _, _ = compute_icrf_potential(th_g, eps=c_g["eps"], f_H=0.05, alpha_T=10.0, r_c_over_r=1.05, Zeff=2.2, Ti_over_Te=c_g["Ti_over_Te"])
+        ep_hfs_g, _, _, _ = compute_icrf_potential(th_g, eps=c_g["eps"], f_H=0.05, alpha_T=10.0, r_c_over_r=-0.5, Zeff=2.2, Ti_over_Te=c_g["Ti_over_Te"])
+        kw_g = dict(R_over_a=R_over_a, q=c_g["q"], s=c_g["s"], kappa=1.50, eps=c_g["eps"], Ti_over_Te=c_g["Ti_over_Te"], a_LTZ=c_g["a_LTi"])
+        r0_g = solve_impurity_kinetic(th_g, phi_g, w_g, 0.40, Z=18, A_mass=40, **kw_g)
+        ron_g = solve_impurity_kinetic(th_g, phi_g, w_g, 0.40, Z=18, A_mass=40, ephi_Te=ep_on_g, **kw_g)
+        rlf_g = solve_impurity_kinetic(th_g, phi_g, w_g, 0.40, Z=18, A_mass=40, ephi_Te=ep_lfs_g, **kw_g)
+        rhf_g = solve_impurity_kinetic(th_g, phi_g, w_g, 0.40, Z=18, A_mass=40, ephi_Te=ep_hfs_g, **kw_g)
+        ma_on_g = mollen_analytic_RvD(th_g, phi_g, w_g, 0.40, Z=18, A_mass=40, R_over_a=R_over_a, q=c_g["q"], s=c_g["s"], kappa=1.50, eps=c_g["eps"], Ti_over_Te=c_g["Ti_over_Te"], ephi_Te=ep_on_g)
+        ma_lf_g = mollen_analytic_RvD(th_g, phi_g, w_g, 0.40, Z=18, A_mass=40, R_over_a=R_over_a, q=c_g["q"], s=c_g["s"], kappa=1.50, eps=c_g["eps"], Ti_over_Te=c_g["Ti_over_Te"], ephi_Te=ep_lfs_g)
+        geom_cmp_rows.append({
+            "mode_case": g_lbl, "omega_r": float(w_g.real), "gamma": float(w_g.imag),
+            "theta_rms_pi": th_rms_pi, "frac_lt_pi2": f_pi2, "frac_gt_pi": f_gt_pi,
+            "Rv_sym": r0_g["Rv_tot_D"], "Rv_onaxis": ron_g["Rv_tot_D"], "Rv_lfstan": rlf_g["Rv_tot_D"], "Rv_hfs05": rhf_g["Rv_tot_D"],
+            "d_onaxis": ron_g["Rv_tot_D"] - r0_g["Rv_tot_D"], "d_lfstan": rlf_g["Rv_tot_D"] - r0_g["Rv_tot_D"],
+            "mollen_RvE_onaxis": ma_on_g["Rv_E"], "mollen_RvE_lfstan": ma_lf_g["Rv_E"],
+        })
+        print(f"    {g_lbl:43s}: th_rms={th_rms_pi:.2f}pi (<pi/2:{f_pi2:.2f}, >pi:{f_gt_pi:.2f}) | "
+              f"sym={r0_g['Rv_tot_D']:+6.2f}, on-ax={ron_g['Rv_tot_D']:+6.2f} ({ron_g['Rv_tot_D']-r0_g['Rv_tot_D']:+.2f}), "
+              f"LFS={rlf_g['Rv_tot_D']:+6.2f} ({rlf_g['Rv_tot_D']-r0_g['Rv_tot_D']:+.2f}) | E_on={ma_on_g['Rv_E']:+.2f}, E_lfs={ma_lf_g['Rv_E']:+.2f}")
+
+    # Full k_y spectral scan & ML-weighted spectral average at rho_p = 0.45
+    print("  --- Full k_y spectral scan at rho_p = 0.45 (sym vs on-axis vs LFS-tan at f_H=0.05 & 0.161) ---")
+    ky_spec_rows = []
+    w_ml_arr = []
+    for ky_v in [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50, 0.60, 0.75]:
+        bm_k = solve_ballooning_itg_tem(ky_rhos=ky_v, **mode_c)
+        if not bm_k["unstable"]:
+            continue
+        th_k, phi_k, w_k = bm_k["theta"], bm_k["phi"], bm_k["omega"]
+        p2_k = np.abs(phi_k)**2; nrm_k = float(np.trapezoid(p2_k, th_k))
+        th_rms_k = float(np.sqrt(np.trapezoid(p2_k * th_k**2, th_k) / nrm_k) / np.pi)
+        f_pi2_k = float(np.trapezoid(p2_k * (np.abs(th_k) <= 0.5 * np.pi), th_k) / nrm_k)
+        k2_k = float(np.trapezoid(p2_k * bm_k["kperp2"], th_k) / nrm_k)
+        w_ml_k = max(w_k.imag, 0.0) / max(k2_k, 1e-6)
+        kw_k = dict(R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.50, eps=cfg_c["eps"],
+                    Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
+        ep_on10_k = compute_icrf_potential(th_k, eps=cfg_c["eps"], f_H=0.05, alpha_T=10.0, Bc_over_B0=1.0, Zeff=2.2, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+        ep_lf10_k = compute_icrf_potential(th_k, eps=cfg_c["eps"], f_H=0.05, alpha_T=10.0, r_c_over_r=1.05, Zeff=2.2, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+        ep_lf15_k = compute_icrf_potential(th_k, eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0, r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+        ep_161_k = compute_icrf_potential(th_k, eps=cfg_c["eps"], f_H=fH_req_lfs_tangent, alpha_T=15.0, r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+        rk0 = solve_impurity_kinetic(th_k, phi_k, w_k, ky_v, Z=18, A_mass=40, **kw_k)["Rv_tot_D"]
+        rkon = solve_impurity_kinetic(th_k, phi_k, w_k, ky_v, Z=18, A_mass=40, ephi_Te=ep_on10_k, **kw_k)["Rv_tot_D"]
+        rklf10 = solve_impurity_kinetic(th_k, phi_k, w_k, ky_v, Z=18, A_mass=40, ephi_Te=ep_lf10_k, **kw_k)["Rv_tot_D"]
+        rklf15 = solve_impurity_kinetic(th_k, phi_k, w_k, ky_v, Z=18, A_mass=40, ephi_Te=ep_lf15_k, **kw_k)["Rv_tot_D"]
+        rk161 = solve_impurity_kinetic(th_k, phi_k, w_k, ky_v, Z=18, A_mass=40, ephi_Te=ep_161_k, **kw_k)["Rv_tot_D"]
+        w_ml_arr.append(w_ml_k)
+        ky_spec_rows.append({
+            "ky_rhos": ky_v, "omega_r": float(w_k.real), "gamma": float(w_k.imag), "w_ML": float(w_ml_k),
+            "theta_rms_pi": th_rms_k, "frac_lt_pi2": f_pi2_k,
+            "Rv_sym": rk0, "Rv_onaxis_5_10_22": rkon, "Rv_lfstan_5_10_22": rklf10,
+            "Rv_lfstan_5_15_15": rklf15, "Rv_lfstan_161_15_15": rk161,
+        })
+        print(f"    ky={ky_v:.2f}: w_ML={w_ml_k:.3f} th_rms={th_rms_k:.2f}pi (<pi/2:{f_pi2_k:.2f}) | "
+              f"sym={rk0:+6.2f}, on10={rkon:+6.2f}, lfs10={rklf10:+6.2f}, lfs15Z15={rklf15:+6.2f}, lfs161={rk161:+7.2f}")
+    W_k = np.array(w_ml_arr); W_k = W_k / np.sum(W_k)
+    ky_spec_avg = {
+        "Rv_sym": float(sum(w * r["Rv_sym"] for w, r in zip(W_k, ky_spec_rows))),
+        "Rv_onaxis_5_10_22": float(sum(w * r["Rv_onaxis_5_10_22"] for w, r in zip(W_k, ky_spec_rows))),
+        "Rv_lfstan_5_10_22": float(sum(w * r["Rv_lfstan_5_10_22"] for w, r in zip(W_k, ky_spec_rows))),
+        "Rv_lfstan_5_15_15": float(sum(w * r["Rv_lfstan_5_15_15"] for w, r in zip(W_k, ky_spec_rows))),
+        "Rv_lfstan_161_15_15": float(sum(w * r["Rv_lfstan_161_15_15"] for w, r in zip(W_k, ky_spec_rows))),
+    }
+    print(f"    ML spectral avg: sym={ky_spec_avg['Rv_sym']:+.2f}, on10={ky_spec_avg['Rv_onaxis_5_10_22']:+.2f}, "
+          f"lfs10={ky_spec_avg['Rv_lfstan_5_10_22']:+.2f}, lfs15Z15={ky_spec_avg['Rv_lfstan_5_15_15']:+.2f}, "
+          f"lfs161={ky_spec_avg['Rv_lfstan_161_15_15']:+.2f}")
+
+    # Prescribed-mode sensitivity (width c, omega, shear s) & B5+ vs O8+ background impurity check
+    print("  --- Prescribed-mode sensitivity (LFS-tan r_c/r=1.05, aT=15, Zeff=1.5) & B5+ check ---")
+    ep_05_lfs_s = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0, r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+    ep_05_on_s = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0, Bc_over_B0=1.0, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+    presc_sens_rows = []
+    for s_lbl, c_w, w_u, s_u in [
+        ("baseline (c=0.8, w=-0.4+0.2i, s=0.809)",  0.80, complex(-0.40, 0.20), s_nom),
+        ("narrow (c=1.5, w=-0.4+0.2i, s=0.809)",    1.50, complex(-0.40, 0.20), s_nom),
+        ("medium (c=0.4, w=-0.4+0.2i, s=0.809)",    0.40, complex(-0.40, 0.20), s_nom),
+        ("broad (c=0.15, w=-0.4+0.2i, s=0.809)",    0.15, complex(-0.40, 0.20), s_nom),
+        ("weak gamma (c=0.8, w=-0.4+0.1i)",         0.80, complex(-0.40, 0.10), s_nom),
+        ("strong gamma (c=0.8, w=-0.4+0.3i)",       0.80, complex(-0.40, 0.30), s_nom),
+        ("low shear (c=0.8, w=-0.4+0.2i, s=0.40)",  0.80, complex(-0.40, 0.20), 0.40),
+        ("high shear (c=0.8, w=-0.4+0.2i, s=1.20)", 0.80, complex(-0.40, 0.20), 1.20),
+    ]:
+        phi_s = np.exp(-c_w * bm_c["theta"]**2)
+        kw_s = dict(R_over_a=R_over_a, q=cfg_c["q"], s=s_u, kappa=1.50, eps=cfg_c["eps"],
+                    Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
+        rs0 = solve_impurity_kinetic(bm_c["theta"], phi_s, w_u, 0.40, Z=18, A_mass=40, **kw_s)["Rv_tot_D"]
+        rson = solve_impurity_kinetic(bm_c["theta"], phi_s, w_u, 0.40, Z=18, A_mass=40, ephi_Te=ep_05_on_s, **kw_s)["Rv_tot_D"]
+        rslf = solve_impurity_kinetic(bm_c["theta"], phi_s, w_u, 0.40, Z=18, A_mass=40, ephi_Te=ep_05_lfs_s, **kw_s)["Rv_tot_D"]
+        def f_s_root(fh):
+            ep_sr = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=float(fh), alpha_T=15.0, r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+            return solve_impurity_kinetic(bm_c["theta"], phi_s, w_u, 0.40, Z=18, A_mass=40, ephi_Te=ep_sr, **kw_s)["Rv_tot_D"] - expt_c
+        lo_s, hi_s = 0.0, 0.50
+        for _ in range(28):
+            md_s = 0.5 * (lo_s + hi_s)
+            if f_s_root(md_s) > 0: hi_s = md_s
+            else: lo_s = md_s
+        fhr_s = 0.5 * (lo_s + hi_s)
+        presc_sens_rows.append({"case": s_lbl, "c_width": c_w, "omega_r": float(w_u.real), "gamma": float(w_u.imag), "s": float(s_u),
+                                "Rv_sym": rs0, "Rv_onaxis_5": rson, "Rv_lfstan_5": rslf, "fH_req_lfs_aT15_Z15": float(fhr_s)})
+        print(f"    {s_lbl:42s}: sym={rs0:+6.2f}, on(5%)={rson:+6.2f}, LFS(5%)={rslf:+6.2f}, fH_req={fhr_s:.4f}")
+
+    # Background impurity B5+ vs O8+ check at Zeff=2.2 (f_B = (Zeff-1)/20 = 0.06)
+    boron_chk = {}
+    for b_tag, fh_b, aT_b in [("fH005_aT10", 0.05, 10.0), ("fH005_aT15", 0.05, 15.0), ("fH201_aT15", 0.2014, 15.0)]:
+        ep_o8 = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=fh_b, alpha_T=aT_b, r_c_over_r=1.05, Zeff=2.2, f_B=0.0, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+        ep_b5 = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=fh_b, alpha_T=aT_b, r_c_over_r=1.05, Zeff=2.2, f_B=0.06, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+        kw_b = dict(R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.50, eps=cfg_c["eps"], Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
+        ro8 = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_o8, **kw_b)["Rv_tot_D"]
+        rb5 = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_b5, **kw_b)["Rv_tot_D"]
+        boron_chk[b_tag] = {"O8_Rv_D": float(ro8), "B5_Rv_D": float(rb5), "diff_B5_minus_O8": float(rb5 - ro8)}
+        print(f"    B5+ vs O8+ ({b_tag}, Zeff=2.2, LFS): O8={ro8:+.4f}, B5={rb5:+.4f}, diff={rb5-ro8:+.4f}")
+
+    # Parity-breaking E x B tilt + rotodiffusion check & continuous r_c/r=0.95 optimum check
+    kw_chk = dict(R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.50, eps=cfg_c["eps"], Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
+    phi_phase = np.exp(-0.8 * bm_c["theta"]**2 + 0.5j * bm_c["theta"])
+    r_tilt_um2 = solve_impurity_kinetic(bm_c["theta"], phi_phase, w_itg_b, 0.40, Z=18, A_mass=40, M_D=0.10, u_prime=-2.0, **kw_chk)["Rv_tot_D"]
+    r_tilt_up2 = solve_impurity_kinetic(bm_c["theta"], phi_phase, w_itg_b, 0.40, Z=18, A_mass=40, M_D=0.10, u_prime=+2.0, **kw_chk)["Rv_tot_D"]
+    ep_rc95 = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0, r_c_over_r=0.95, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+    r_rc95 = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_rc95, **kw_chk)["Rv_tot_D"]
+
+    # Parallel electrostatic force (electrostatic trapping) conservative-bias check via Hermite-moment solver
+    print("  --- Parallel electrostatic force (Hermite M_H=8) conservative-bias check ---")
+    herm_es_chk = {}
+    for h_lbl, h_geom, h_fh, h_aT, h_Ze in [
+        ("onaxis_5_15_15", {"Bc_over_B0": 1.0},  0.05, 15.0, 1.5),
+        ("lfstan_5_10_22", {"r_c_over_r": 1.05}, 0.05, 10.0, 2.2),
+        ("lfstan_5_15_15", {"r_c_over_r": 1.05}, 0.05, 15.0, 1.5),
+        ("lfstan_161_15_15", {"r_c_over_r": 1.05}, fH_req_lfs_tangent, 15.0, 1.5),
+    ]:
+        ep_h = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=h_fh, alpha_T=h_aT, Zeff=h_Ze,
+                                      Ti_over_Te=cfg_c["Ti_over_Te"], **h_geom)[0]
+        r_hp = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_h, **kw_chk)["Rv_tot_D"]
+        r_he = solve_impurity_hermite_es(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_h, M_H=8, **kw_chk)
+        herm_es_chk[h_lbl] = {"passing_Rv_D": float(r_hp), "hermite_es_Rv_D": float(r_he), "diff_es_minus_pass": float(r_he - r_hp)}
+        print(f"    {h_lbl:18s}: passing={r_hp:+.3f}, Hermite_ES={r_he:+.3f} (diff={r_he-r_hp:+.3f})")
+    # Required f_H with exact parallel electrostatic force across (alpha_T, Zeff) in LFS-tangent geometry
+    for aT_h, Ze_h, hi_init in [(15.0, 1.5, 0.35), (15.0, 2.2, 0.40), (10.0, 2.2, 0.50), (5.0, 2.2, 0.80)]:
+        def f_fH_herm(fh, aT_v=aT_h, Ze_v=Ze_h):
+            ep_hm = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=float(fh), alpha_T=aT_v,
+                                           r_c_over_r=1.05, Zeff=Ze_v, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+            return solve_impurity_hermite_es(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_hm, M_H=8, **kw_chk) - expt_c
+        key_h = f"fH_req_aT{int(aT_h)}_Z{int(round(Ze_h*10))}_lfs"
+        herm_es_chk[key_h] = float(optimize.brentq(f_fH_herm, 0.05, hi_init, xtol=1e-5))
+    # Verify Hermite_ES against Mollen O(1/Z) at Z=200, K=1.5
+    th_m200 = np.linspace(-np.pi, np.pi, 161); phi_m200 = np.exp(-0.8 * th_m200**2)
+    ep_m200 = (1.5 / 200.0) * np.cos(th_m200)
+    rv_h200 = solve_impurity_hermite_es(th_m200, phi_m200, complex(-0.8, 0.4), 0.4, Z=200, A_mass=400,
+                                        q=2.0, s=0.8, kappa=1.5, eps=0.15, Ti_over_Te=1.0, a_LTZ=0.0,
+                                        ephi_Te=ep_m200, include_flr=False, M_H=8)
+    rv_m200 = mollen_analytic_RvD(th_m200, phi_m200, complex(-0.8, 0.4), 0.4, Z=200, A_mass=400,
+                                  q=2.0, s=0.8, kappa=1.5, eps=0.15, Ti_over_Te=1.0, ephi_Te=ep_m200)["Rv_tot_D"]
+    herm_es_chk["mollen_Z200_K15_diff"] = float(abs(rv_h200 - rv_m200))
+    print(f"    Hermite_ES f_H_req (LFS r_c/r=1.05): (15,1.5)={herm_es_chk['fH_req_aT15_Z15_lfs']:.4f}, "
+          f"(15,2.2)={herm_es_chk['fH_req_aT15_Z22_lfs']:.4f}, (10,2.2)={herm_es_chk['fH_req_aT10_Z22_lfs']:.4f}, "
+          f"(5,2.2)={herm_es_chk['fH_req_aT5_Z22_lfs']:.4f}; Z=200 K=1.5 diff vs Mollen={herm_es_chk['mollen_Z200_K15_diff']:.4f}")
+
+    # Hyperviscosity hyp_z=0 check at N_theta=401 & exact-FSA quasineutrality check at f_H=0.05
+    th_401 = np.linspace(-3.0 * np.pi, 3.0 * np.pi, 401); phi_401 = np.exp(-0.8 * th_401**2)
+    ep_401_lf = compute_icrf_potential(th_401, eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0, r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+    rv_h1 = solve_impurity_kinetic(th_401, phi_401, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_401_lf, hyp_coeff=1e-4, **kw_chk)["Rv_tot_D"]
+    rv_h0 = solve_impurity_kinetic(th_401, phi_401, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_401_lf, hyp_coeff=0.0, **kw_chk)["Rv_tot_D"]
+    hyp_z0_diff = float(abs(rv_h1 - rv_h0))
+    # Exact-FSA nonlinear quasineutrality (enforcing <n_s>_FSA = n_s0) at f_H=0.05, aT=15, Zeff=1.5 LFS-tan
+    th_q = np.linspace(-np.pi, np.pi, 256, endpoint=False); jac_q = 1.0 + cfg_c["eps"] * np.cos(th_q)
+    _, fD_q, fR_q, dnh_q = compute_icrf_potential(th_q, eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0, r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])
+    fH_q = 0.05 + dnh_q; tau_q = cfg_c["Ti_over_Te"]
+    c_e_q, c_D_q, c_R_q = 1.0, fD_q, 8.0 * fR_q; y_q = np.zeros_like(th_q)
+    for _ in range(15):
+        for _ in range(25):
+            em = c_e_q * np.exp(np.clip(y_q, -5, 5)); eD = c_D_q * np.exp(np.clip(-y_q / tau_q, -20, 20))
+            eR = c_R_q * np.exp(np.clip(-8.0 * y_q / tau_q, -20, 20))
+            dy_q = -(eD + eR + fH_q - em) / (-(eD + 8.0 * eR) / tau_q - em)
+            y_q = np.clip(y_q + dy_q, -1, 1)
+            if np.max(np.abs(dy_q)) < 1e-13: break
+        c_e_q = 1.0 / (np.sum(jac_q * np.exp(y_q)) / np.sum(jac_q))
+        c_D_q = fD_q / (np.sum(jac_q * np.exp(-y_q / tau_q)) / np.sum(jac_q))
+        c_R_q = 8.0 * fR_q / (np.sum(jac_q * np.exp(-8.0 * y_q / tau_q)) / np.sum(jac_q))
+    y_q = y_q - np.sum(jac_q * y_q) / np.sum(jac_q)
+    ep_fsa = np.interp((bm_c["theta"] + np.pi) % (2.0 * np.pi) - np.pi, th_q, y_q, period=2.0 * np.pi)
+    rv_fsa = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_fsa, **kw_chk)["Rv_tot_D"]
+    exact_fsa_diff = float(abs(rv_fsa - herm_es_chk["lfstan_5_15_15"]["passing_Rv_D"]))
+
+    # Elongation kappa in [1.2, 1.8] sensitivity at rho_p=0.45 (LFS-tan, aT=15, Zeff=1.5)
+    kappa_chk = {}
+    for kap_v in [1.2, 1.5, 1.8]:
+        kw_kp = dict(R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=kap_v, eps=cfg_c["eps"], Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
+        rv_kp5 = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_05_lfs_s, **kw_kp)["Rv_tot_D"]
+        lo_k, hi_k = 0.0, 0.35
+        for _ in range(22):
+            md_k = 0.5 * (lo_k + hi_k)
+            ep_mk = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=md_k, alpha_T=15.0, r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+            if solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=18, A_mass=40, ephi_Te=ep_mk, **kw_kp)["Rv_tot_D"] > expt_c: hi_k = md_k
+            else: lo_k = md_k
+        kappa_chk[f"kappa_{kap_v:.1f}"] = {"Rv_lfs_5": float(rv_kp5), "fH_req": float(0.5 * (lo_k + hi_k))}
+
+    # Poloidal-asymmetry feedback (f_D(theta) & common omega_E(theta)) inside background 5-field Weiland eigenmode
+    def solve_weiland_bg_phiE(ep_bg):
+        th_b = bm_c["theta"]; D1_b, D4_b, dth_b = build_diff_matrices(th_b); N_b = len(th_b)
+        tau_b = cfg_c["Ti_over_Te"]; eps_b = cfg_c["eps"]; invk_b = 1.0 / 1.5; ky_b = 0.40
+        Dc_b = np.cos(th_b) + s_nom * th_b * np.sin(th_b)
+        bi_b = (ky_b**2) * (1.0 + (s_nom * th_b / 1.5)**2) * tau_b
+        ft_b = np.sqrt(2.0 * eps_b / (1.0 + eps_b)); nue_b = cfg_c["nu_ei_norm"] / max(eps_b, 1e-3)
+        fD_b = cfg_c["f_D"] * np.exp(-ep_bg * (1.0 + 1.0 / tau_b))
+        wE_b = -(ky_b * invk_b) * (1.0 / (R_over_a * eps_b)) * s_nom * th_b * (D1_b @ ep_bg)
+        wse_b = ky_b * cfg_c["a_Lne"] * invk_b; wste_b = ky_b * cfg_c["a_LTe"] * invk_b; wsti_b = ky_b * cfg_c["a_LTi"] * invk_b
+        wde_b = 2.0 * ky_b * (1.0 / R_over_a) * invk_b * Dc_b; wdi_b = -tau_b * wde_b
+        qd_b = (1.0 - ft_b) + fD_b * bi_b; cni_b = fD_b / qd_b; cnet_b = -ft_b / qd_b
+        kp_b = (-1j / (cfg_c["q"] * R_over_a)) * D1_b; hp_b = -1j * 1e-3 * ky_b * D4_b
+        M_b = np.zeros((5 * N_b, 5 * N_b), dtype=np.complex128); dg = np.diag
+        M_b[0:N_b, 0:N_b] = dg((5.0/3.0)*wdi_b + wE_b + (wse_b - wde_b)*cni_b) + hp_b
+        M_b[0:N_b, N_b:2*N_b] = dg(wdi_b); M_b[0:N_b, 2*N_b:3*N_b] = kp_b; M_b[0:N_b, 3*N_b:4*N_b] = dg((wse_b - wde_b)*cnet_b)
+        M_b[N_b:2*N_b, 0:N_b] = dg((10.0/9.0)*wdi_b + (wsti_b - (2.0/3.0)*wse_b)*cni_b)
+        M_b[N_b:2*N_b, N_b:2*N_b] = dg((5.0/3.0)*wdi_b + wE_b) + hp_b; M_b[N_b:2*N_b, 3*N_b:4*N_b] = dg((wsti_b - (2.0/3.0)*wse_b)*cnet_b)
+        M_b[2*N_b:3*N_b, 0:N_b] = kp_b @ dg(cni_b + (5.0/3.0)*tau_b); M_b[2*N_b:3*N_b, N_b:2*N_b] = kp_b * tau_b
+        M_b[2*N_b:3*N_b, 2*N_b:3*N_b] = dg(wE_b) + hp_b; M_b[2*N_b:3*N_b, 3*N_b:4*N_b] = kp_b @ dg(cnet_b)
+        M_b[3*N_b:4*N_b, 0:N_b] = dg((wse_b - wde_b + 1j*nue_b)*cni_b)
+        M_b[3*N_b:4*N_b, 3*N_b:4*N_b] = dg((5.0/3.0)*wde_b + wE_b - 1j*nue_b + (wse_b - wde_b + 1j*nue_b)*cnet_b) + hp_b
+        M_b[3*N_b:4*N_b, 4*N_b:5*N_b] = dg(wde_b)
+        M_b[4*N_b:5*N_b, 0:N_b] = dg((wste_b - (2.0/3.0)*wse_b - 1j*(2.0/3.0)*nue_b)*cni_b)
+        M_b[4*N_b:5*N_b, 3*N_b:4*N_b] = dg((10.0/9.0)*wde_b + (wste_b - (2.0/3.0)*wse_b - 1j*(2.0/3.0)*nue_b)*cnet_b)
+        M_b[4*N_b:5*N_b, 4*N_b:5*N_b] = dg((5.0/3.0)*wde_b + wE_b - 1j*nue_b) + hp_b
+        for b_i in range(5):
+            for ed_i in (0, N_b - 1):
+                M_b[b_i*N_b + ed_i, :] = 0.0; M_b[b_i*N_b + ed_i, b_i*N_b + ed_i] = -20.0j
+        ev_b, ec_b = linalg.eig(M_b)
+        for ix_b in np.argsort(-ev_b.imag)[:40]:
+            wb = ev_b[ix_b]; vb = ec_b[:, ix_b]; pb = cni_b * vb[0:N_b] + cnet_b * vb[3*N_b:4*N_b]
+            if np.max(np.abs(pb)) < 1e-12: continue
+            pb = pb / np.max(np.abs(pb))
+            if max(np.abs(pb[0]), np.abs(pb[-1]), np.abs(pb[1]), np.abs(pb[-2])) > 0.35: continue
+            if np.sum(np.abs(D1_b @ pb)**2) / max(np.sum(np.abs(pb)**2), 1e-30) > 0.25 / (dth_b**2): continue
+            im_b = int(np.argmax(np.abs(pb)))
+            if abs(th_b[im_b]) > 0.75 * np.pi: continue
+            pb = pb * np.exp(-1j * np.angle(pb[im_b]))
+            return complex(wb), pb
+        return complex(0.0, 0.0), np.exp(-0.5 * th_b**2)
+
+    bg_phiE_chk = {}
+    ep_lf10_bg = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=0.05, alpha_T=10.0, r_c_over_r=1.05, Zeff=2.2, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+    for bg_tag, ep_bg_v in [("onaxis_5_10_22", ep_10), ("lfstan_5_10_22", ep_lf10_bg), ("lfstan_161_15_15", ep_eig161)]:
+        w_bg_v, phi_bg_v = solve_weiland_bg_phiE(ep_bg_v)
+        rv_bg_v = solve_impurity_kinetic(bm_c["theta"], phi_bg_v, w_bg_v, 0.40, Z=18, A_mass=40, ephi_Te=ep_bg_v, **kw_chk)["Rv_tot_D"]
+        bg_phiE_chk[bg_tag] = {"omega_r": float(w_bg_v.real), "gamma": float(w_bg_v.imag), "Rv_tot_D": float(rv_bg_v)}
+
+    # Finite-beta & alpha_MHD diagnostics at rho_p = 0.45
+    mu0 = 4.0 * np.pi * 1e-7
+    pe_45 = cfg_c["ne_m3"] * cfg_c["Te_keV"] * 1e3 * E_C
+    pi_45 = cfg_c["ne_m3"] * cfg_c["f_D"] * cfg_c["Ti_keV"] * 1e3 * E_C
+    beta_e_45 = 2.0 * mu0 * pe_45 / (BT_CMOD**2)
+    beta_tot_45 = 2.0 * mu0 * (pe_45 + pi_45) / (BT_CMOD**2)
+    a_Lp_45 = (cfg_c["a_Lne"] + cfg_c["a_LTe"]) * pe_45 / (pe_45 + pi_45) + (cfg_c["a_Lne"] + cfg_c["a_LTi"]) * pi_45 / (pe_45 + pi_45)
+    alpha_mhd_45 = cfg_c["q"]**2 * R_over_a * beta_tot_45 * a_Lp_45
+
+    # Kinetic ITG/TEM dispersion check with energy-dependent trapped-electron collisionality nu_eff/x^3
+    xp_k, wx_k = np.polynomial.hermite.hermgauss(24); wx_k = wx_k / np.sqrt(np.pi)
+    yp_k, wy_k = np.polynomial.laguerre.laggauss(12)
+    tx_k, wtx_k = np.polynomial.legendre.leggauss(48)
+    xe_k = 2.75 * (tx_k + 1.0); wxe_k = 2.75 * wtx_k * (4.0 / np.sqrt(np.pi)) * (xe_k**2) * np.exp(-xe_k**2)
+    th_k161 = np.linspace(-3.0 * np.pi, 3.0 * np.pi, 161); phi_k25 = np.exp(-0.25 * th_k161**2)
+    p2_k25 = phi_k25**2; nrm_k25 = float(np.trapezoid(p2_k25, th_k161))
+    Davg_k25 = float(np.trapezoid(p2_k25 * (np.cos(th_k161) + s_nom * th_k161 * np.sin(th_k161)), th_k161) / nrm_k25)
+    kp2_k25 = float(np.trapezoid(p2_k25 * (0.40**2) * (1.0 + (s_nom * th_k161 / 1.5)**2), th_k161) / nrm_k25)
+    kpar_k25 = float(np.sqrt(np.trapezoid(np.gradient(phi_k25, th_k161)**2, th_k161) / nrm_k25) / (cfg_c["q"] * R_over_a))
+    tau_k = cfg_c["Ti_over_Te"]; invk_k = 1.0 / 1.5; ft_k = np.sqrt(2.0 * cfg_c["eps"] / (1.0 + cfg_c["eps"]))
+    J02_k = special.j0(np.sqrt(2.0 * kp2_k25 * tau_k * yp_k))**2
+    XP_k = xp_k[:, None]; YP_k = yp_k[None, :]; X2_k = XP_k**2 + YP_k
+    wse_k = 0.40 * cfg_c["a_Lne"] * invk_k; wste_k = 0.40 * cfg_c["a_LTe"] * invk_k
+    wsti_k = 0.40 * cfg_c["a_LTi"] * invk_k
+    wdi_k = -tau_k * 2.0 * 0.40 * (1.0 / R_over_a) * invk_k * Davg_k25
+    wdet_k = 0.80 * 2.0 * 0.40 * (1.0 / R_over_a) * invk_k
+    kpvti_k = kpar_k25 * np.sqrt(2.0 * tau_k)
+
+    def kin_disp_v3(w_c, nu_ei_v):
+        Ri = np.sum((wx_k[:, None] * wy_k[None, :]) * J02_k[None, :] * (w_c + tau_k * wse_k + tau_k * wsti_k * (X2_k - 1.5))
+                    / (w_c - wdi_k * (XP_k**2 + 0.5 * YP_k) - kpvti_k * XP_k))
+        nux = (nu_ei_v / max(cfg_c["eps"], 1e-3)) / np.maximum(xe_k**3, 1e-4)
+        Ret = np.sum(wxe_k * (w_c - wse_k - wste_k * (xe_k**2 - 1.5)) / (w_c - wdet_k * (xe_k**2) + 1j * nux))
+        return 1.0 - ft_k * Ret + (cfg_c["f_D"] / tau_k) * (1.0 - Ri)
+
+    nu_ei_brag_45 = cfg_c["nu_ei_norm"] / (3.0 * np.sqrt(np.pi) / 4.0)
+    kin_v3_chk = {}
+    for nu_lbl, nu_v in [("nu0", 0.0), ("nu0005", 0.005), ("nu0010", 0.010), ("nu_brag", nu_ei_brag_45), ("nu_gyro", cfg_c["nu_ei_norm"])]:
+        res_nu = {}
+        for br_k, gs_k in [("ITG", [(-0.23, 0.015), (-0.15, 0.008)]), ("TEM", [(+0.28, 0.05), (+0.20, 0.015)])]:
+            best_k = None
+            for gr_k, gi_k in gs_k:
+                sk = optimize.root(lambda v: [kin_disp_v3(complex(v[0], max(v[1], 1e-5)), nu_v).real,
+                                              kin_disp_v3(complex(v[0], max(v[1], 1e-5)), nu_v).imag], [gr_k, gi_k], tol=1e-11)
+                if sk.success and sk.x[1] > 1e-4 and ((br_k == "ITG" and sk.x[0] < 0) or (br_k == "TEM" and sk.x[0] > 0)):
+                    if abs(kin_disp_v3(complex(sk.x[0], sk.x[1]), nu_v)) < 1e-6:
+                        if best_k is None or sk.x[1] > best_k.imag:
+                            best_k = complex(sk.x[0], sk.x[1])
+            res_nu[br_k] = [float(best_k.real), float(best_k.imag)] if best_k is not None else None
+        kin_v3_chk[nu_lbl] = res_nu
+
+    # Ca charge-state sensitivity (Ca16+..Ca20+) at f_H=0.05, aT=15, Zeff=1.5 LFS-tangent
+    ep_lf15_ca = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0,
+                                        r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])[0]
+    ca_states_chk = {}
+    for Z_ca in [16, 17, 18, 19, 20]:
+        r_ca_lf = solve_impurity_kinetic(bm_c["theta"], phi_b, w_itg_b, 0.40, Z=Z_ca, A_mass=40, ephi_Te=ep_lf15_ca, **kw_chk)["Rv_tot_D"]
+        ca_states_chk[f"Ca{Z_ca}+"] = float(r_ca_lf)
+
+    extra_checks = {
+        "phase_tilt_k05_MD01_um2": float(r_tilt_um2),
+        "phase_tilt_k05_MD01_up2": float(r_tilt_up2),
+        "rc095_fH005_aT15_Z15": float(r_rc95),
+        "hyp_z0_diff_N401": hyp_z0_diff,
+        "exact_fsa_diff_fH005": exact_fsa_diff,
+        "kappa_sensitivity": kappa_chk,
+        "bg_phiE_feedback_rho045": bg_phiE_chk,
+        "hermite_es_force_check": herm_es_chk,
+        "kinetic_v3_dispersion_check": kin_v3_chk,
+        "ca16_to_ca20_lfs_fH005": ca_states_chk,
+        "beta_e_45": float(beta_e_45),
+        "beta_tot_45": float(beta_tot_45),
+        "alpha_mhd_45": float(alpha_mhd_45),
+    }
+    print(f"    Kinetic v^-3 check: nu_gyro={kin_v3_chk['nu_gyro']}, nu0={kin_v3_chk['nu0']}; Ca16..20 LFS(5%,15,Z1.5)={ca_states_chk}")
+    print(f"    Extra checks: phase-tilt k0=0.5 M_D=0.10 u'=-2/+2 -> {r_tilt_um2:+.3f}/{r_tilt_up2:+.3f}; r_c/r=0.95 -> {r_rc95:+.3f}; beta_e={beta_e_45*100:.2f}%, beta_tot={beta_tot_45*100:.2f}%, alpha_MHD={alpha_mhd_45:.3f}")
+
     ep_u, _, _, _ = compute_icrf_potential(bm_c["theta"], eps=cfg_c["eps"], f_H=0.05, alpha_T=15.0,
-                                         Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])
+                                           Zeff=1.5, Ti_over_Te=cfg_c["Ti_over_Te"])
     ep_u_amp = 0.5 * (np.max(ep_u) - np.min(ep_u))
     fH_req_onaxis_linear_est = 0.05 * (ep_req_broad / max(ep_u_amp, 1e-6))
-    print(f"  => Broadened ITG requires e*phi_10/Te = {ep_req_broad:.4f} (K = {18*ep_req_broad/cfg_c['Ti_over_Te']:.2f}) to hit expt {expt_c:+.2f}!")
-    print(f"  => Exact LFS-tangent Kazakov root (aT=15, Zeff=1.5, r_c/r=1.05): f_H = {fH_req_lfs_tangent:.4f} ({fH_req_lfs_tangent/0.05:.2f}x measured!)")
-    print(f"  => (Naive linear scaling of on-axis amp={ep_u_amp:.4f} gives {fH_req_onaxis_linear_est:.3f}, though on-axis never reverses sign.)")
+    print(f"  => Prescribed Gaussian ITG requires e*phi_10/Te = {ep_req_broad:.4f} (K = {18*ep_req_broad/cfg_c['Ti_over_Te']:.2f}) to hit expt {expt_c:+.2f}!")
+    print(f"  => Most favorable LFS-tangent root (aT=15, Zeff=1.5, r_c/r=1.05): f_H = {fH_req_lfs_tangent:.4f} ({fH_req_lfs_tangent/0.05:.2f}x measured)")
 
     # Dimensional estimate of Palade (2023) nonlinear polarization drift ratio
-    # rho_s = c_s / Omega_D at Te=1.5 keV, B=5.4 T
+    # rho_s = c_s / Omega_D at Te=1.86 keV (rho_p=0.45), B=5.4 T
     cs_45 = np.sqrt(cfg_c["Te_keV"] * 1e3 * E_C / M_D_KG)
     rho_s_45 = cs_45 * M_D_KG / (E_C * BT_CMOD)
     rho_star_45 = rho_s_45 / A_CMOD
@@ -1308,13 +1907,13 @@ def run_all():
     print(f"  => Palade (2023) nonlinear polarization ratio: rho*={rho_star_45:.4f}, b_Ca={b_Z_45:.4f}, |e phi~/Te|_ML~{ephi_ml_est:.4f}, ratio~{palade_ratio:.2e}")
 
     # ITG -> TEM transition scan in nu_ei_norm at rho_p = 0.45
-    print("  --- ITG -> TEM transition scan in nu_ei / (cs/a) at rho_p = 0.45 (s=0.81, ky=0.40) ---")
+    print(f"  --- ITG -> TEM transition scan in nu_ei / (cs/a) at rho_p = 0.45 (s={s_nom:.3f}, ky=0.40) ---")
     nu_scan = []
     for nu_m in [0.0, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, cfg_c["nu_ei_norm"]]:
         bm_n = solve_ballooning_itg_tem(ky_rhos=0.40, **dict(mode_c, nu_ei_norm=float(nu_m)))
         w_n = complex(bm_n["omega"].real, max(bm_n["omega"].imag, 0.15 * abs(bm_n["omega"].real)))
         rn = solve_impurity_kinetic(bm_n["theta"], bm_n["phi"], w_n, 0.40, Z=18, A_mass=40,
-                                    R_over_a=R_over_a, q=cfg_c["q"], s=0.81, kappa=1.5, eps=cfg_c["eps"],
+                                    R_over_a=R_over_a, q=cfg_c["q"], s=s_nom, kappa=1.5, eps=cfg_c["eps"],
                                     Ti_over_Te=cfg_c["Ti_over_Te"], a_LTZ=cfg_c["a_LTi"])
         nu_scan.append({"nu_ei_norm": float(nu_m), "omega_r": bm_n["omega"].real, "gamma": bm_n["omega"].imag, "Rv_tot_D": rn["Rv_tot_D"]})
         print(f"    nu_ei={nu_m:.4f}: w=({bm_n['omega'].real:+.3f},{bm_n['omega'].imag:.3f}) Rv_tot/D={rn['Rv_tot_D']:+.2f}")
@@ -1331,6 +1930,10 @@ def run_all():
     save_rows(os.path.join(RES, "ablation_rho045.csv"), ablation)
     save_rows(os.path.join(RES, "z_scaling_rho045.csv"), z_scale)
     save_rows(os.path.join(RES, "broadened_test_rho045.csv"), broad_rows)
+    save_rows(os.path.join(RES, "fH_threshold_rho045.csv"), fH_threshold_rows)
+    save_rows(os.path.join(RES, "geometry_mode_comparison.csv"), geom_cmp_rows)
+    save_rows(os.path.join(RES, "ky_spectral_geometry_rho045.csv"), ky_spec_rows)
+    save_rows(os.path.join(RES, "prescribed_sensitivity_rho045.csv"), presc_sens_rows)
     save_rows(os.path.join(RES, "nu_transition_rho045.csv"), nu_scan)
     np.savez(os.path.join(RES, "phase_diagrams.npz"),
              fH_grid=fH_grid, aT_grid=aT_grid, phase_icrf=phase_icrf, phase_ephi=phase_ephi,
@@ -1338,8 +1941,16 @@ def run_all():
              rh_int=rh_int, nZ_fig10=nZ_fig10, nZ_expt_int=nZ_expt_int,
              nZ_sym_int=nZ_sym_int, nZ_icrf12_int=nZ_icrf12_int, nZ_tglf_int=nZ_tglf_int,
              theta_c=bm_c["theta"], phi_c_abs=np.abs(bm_c["phi"]),
-             ephi_10_c=ep_10)
+             ephi_10_c=ep_10,
+             fH_scan_grid=fH_scan_grid,
+             fH_scan_lfs_aT15_Z15=fH_scan_curves["lfs_aT15_Z15"],
+             fH_scan_lfs_aT15_Z22=fH_scan_curves["lfs_aT15_Z22"],
+             fH_scan_lfs_aT10_Z22=fH_scan_curves["lfs_aT10_Z22"],
+             fH_scan_onax_aT15_Z15=fH_scan_curves["onax_aT15_Z15"])
 
+    ep_on10_241, _, _, _ = compute_icrf_potential(np.linspace(-np.pi, np.pi, 241), eps=cfg_c["eps"],
+                                                  f_H=0.05, alpha_T=10.0, Bc_over_B0=1.0, Zeff=2.2,
+                                                  Ti_over_Te=cfg_c["Ti_over_Te"])
     summary = {
         "runtime_s": float(time.time() - t0),
         "verification": ver,
@@ -1352,13 +1963,23 @@ def run_all():
             "K_req_broad": float(18.0 * ep_req_broad / cfg_c["Ti_over_Te"]),
             "ephi_kazakov_fH005_aT15_Z15": float(ep_u_amp),
             "fH_req_lfs_tangent_aT15_Z15": float(fH_req_lfs_tangent),
+            "fH_thresholds_lfs_tangent": fH_threshold_rows,
+            "eigenmode_at_fH161_check": eig161_check,
+            "geometry_mode_comparison": geom_cmp_rows,
+            "ky_spectral_geometry": {"rows": ky_spec_rows, "ml_spectral_avg": ky_spec_avg},
+            "prescribed_sensitivity": presc_sens_rows,
+            "boron_vs_oxygen_check": boron_chk,
+            "extra_robustness_checks": extra_checks,
             "fH_req_onaxis_linear_est": float(fH_req_onaxis_linear_est),
             "palade_nonlin_ratio": float(palade_ratio),
             "rho_star_45": float(rho_star_45),
             "b_Ca_45": float(b_Z_45),
         },
         "rho045_baseline": {"q": cfg_c["q"], "s": cfg_c["s"], "eps": cfg_c["eps"],
-                            "expt": expt_c, "TGLF": tglf_c, "nu_ei": cfg_c["nu_ei_norm"]},
+                            "Ti_over_Te": cfg_c["Ti_over_Te"], "a_LTi": cfg_c["a_LTi"],
+                            "expt": expt_c, "TGLF": tglf_c,
+                            "nu_ei": cfg_c["nu_ei_norm"], "nu_ei_brag": float(nu_ei_brag_45),
+                            "max_abs_ephi_onaxis_5_10_22": float(np.max(np.abs(ep_on10_241)))},
         "max_abs_ephi_fH005_aT12": float(max(r["ephi_12"] for r in radial_rows)),
         "min_ephi_req_rho040_050": float(min(r["ephi_req_Te"] for r in radial_rows if 0.38 <= r["rho_p"] <= 0.52)),
     }

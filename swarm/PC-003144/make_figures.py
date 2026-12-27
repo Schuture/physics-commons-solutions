@@ -106,22 +106,30 @@ def main():
     ax.legend(fontsize=6.4, loc="upper center", ncol=2); ax.grid(True, alpha=0.25)
 
     ax = axs[1]
-    sel = [0, 1, 2, 3, 7, 8, 9, 10]
-    y_lbl = [
-        "Sym ITG", "ICRF on-ax (5%,10)", "ICRF LFS (5%,10)", "ICRF on-ax (5%,15)",
-        "ICRF LFS (15%,15)", "Sin $e\\phi/T_e$=0.06", "Sin $e\\phi/T_e$=0.085", "Sym TEM"
+    br_map = {c: v for c, v in zip(br["case"], br["Rv_tot_D"])}
+    sel_specs = [
+        ("Symmetric ITG (w=-0.4+0.2i)",                    "Sym ITG",                   "C0"),
+        ("ICRF f_H=0.05, aT=10, Zeff=2.2, on-axis Bc=B0",  "On-ax (5%, 10, Z=2.2)",     "C4"),
+        ("ICRF f_H=0.05, aT=15, Zeff=1.5, on-axis Bc=B0",  "On-ax (5%, 15, Z=1.5)",     "C4"),
+        ("ICRF f_H=0.05, aT=10, Zeff=2.2, LFS r_c/r=1.05", "LFS tan (5%, 10, Z=2.2)",   "C2"),
+        ("ICRF f_H=0.05, aT=15, Zeff=1.5, LFS r_c/r=1.05", "LFS tan (5%, 15, Z=1.5)",   "C2"),
+        ("ICRF f_H=0.15, aT=15, Zeff=1.5, LFS r_c/r=1.05", "LFS tan (15%, 15, Z=1.5)",  "C2"),
+        (next(c for c in br["case"] if c.startswith("Sinusoidal e*phi/Te=0.060")), "Sin $e\\phi/T_e$=0.06", "C3"),
+        (next(c for c in br["case"] if c.startswith("Sinusoidal e*phi/Te=0.085")), "Sin $e\\phi/T_e$=0.085", "C3"),
+        ("Symmetric TEM (w=+0.4+0.2i)",                    "Sym TEM",                   "C1"),
     ]
-    vals = [br["Rv_tot_D"][i] for i in sel]
-    cols = ["C0", "C4", "C2", "C4", "C2", "C3", "C3", "C1"]
-    yp = np.arange(len(sel))
+    y_lbl = [s[1] for s in sel_specs]
+    vals = [br_map[s[0]] for s in sel_specs]
+    cols = [s[2] for s in sel_specs]
+    yp = np.arange(len(sel_specs))
     ax.barh(yp, vals, color=cols, alpha=0.85, edgecolor="k", lw=0.5)
     ax.axvline(1.71, color="g", ls="--", lw=1.8, label="Expt +1.71 ($\\rho_p=0.45$)")
     ax.axvline(-6.66, color="r", ls=":", lw=1.4, label="TGLF -6.66")
     ax.axvline(0, color="gray", lw=0.7)
-    ax.set_yticks(yp); ax.set_yticklabels(y_lbl, fontsize=7.6)
-    ax.set_xlabel("$R V_Z / D_Z$ (broadened $\\omega = \\pm 0.4 + 0.2i$)")
-    ax.set_title("(b) Controlled mechanism test ($\\rho_p=0.45$)")
-    ax.legend(fontsize=6.8, loc="lower right"); ax.grid(True, alpha=0.25, axis="x")
+    ax.set_yticks(yp); ax.set_yticklabels(y_lbl, fontsize=7.4)
+    ax.set_xlabel("$R V_Z / D_Z$ (prescribed Gaussian $\\omega = \\pm 0.4 + 0.2i$)")
+    ax.set_title("(b) Prescribed-mode mechanism test ($\\rho_p=0.45$)")
+    ax.legend(fontsize=6.6, loc="lower right"); ax.grid(True, alpha=0.25, axis="x")
 
     ax = axs[2]
     xz = np.arange(len(zs["species"]))
@@ -142,54 +150,50 @@ def main():
     plt.close()
 
     # ------------------------------------------------------------------
-    # Fig 3: Kazakov phi_E(theta) geometry, (s, ephi/Te) phase diagram, nu_ei TEM transition
+    # Fig 3: Kazakov phi_E(theta) geometry, prescribed-mode f_H scan, nu_ei TEM transition
     # ------------------------------------------------------------------
-    fig, axs = plt.subplots(1, 3, figsize=(15.0, 4.4))
+    fig, axs = plt.subplots(1, 3, figsize=(15.4, 4.5))
     th_p = np.linspace(-np.pi, np.pi, 241)
-    eps45 = 0.865 * 0.45 * ip.A_CMOD / ip.R0_CMOD
-    ep_on, _, _, _ = ip.compute_icrf_potential(th_p, eps=eps45, f_H=0.05, alpha_T=10.0, Bc_over_B0=1.0, Ti_over_Te=0.80, Zeff=2.2)
-    ep_lfs, _, _, _ = ip.compute_icrf_potential(th_p, eps=eps45, f_H=0.05, alpha_T=10.0, r_c_over_r=1.05, Ti_over_Te=0.80, Zeff=2.2)
-    ep_sin = 0.0071 * np.cos(th_p)
+    r45 = summ["rho045_baseline"]
+    eps45 = r45["eps"]
+    tite45 = r45["Ti_over_Te"]
+    ep_on, _, _, _ = ip.compute_icrf_potential(th_p, eps=eps45, f_H=0.05, alpha_T=10.0, Bc_over_B0=1.0, Ti_over_Te=tite45, Zeff=2.2)
+    ep_lfs, _, _, _ = ip.compute_icrf_potential(th_p, eps=eps45, f_H=0.05, alpha_T=10.0, r_c_over_r=1.05, Ti_over_Te=tite45, Zeff=2.2)
+    ep_sin = 0.5 * (np.max(ep_lfs) - np.min(ep_lfs)) * np.cos(th_p)
     ax = axs[0]
     ax.plot(th_p / np.pi, ep_on * 1e3, "C4-", lw=2.0, label="On-axis $B_c=B_0$ (twin peaks)")
     ax.plot(th_p / np.pi, ep_lfs * 1e3, "C2-", lw=2.0, label="LFS-tangent $r_c/r=1.05$")
-    ax.plot(th_p / np.pi, ep_sin * 1e3, "k:", lw=1.4, label="Sinusoidal $7.1\\times 10^{-3}\\cos\\theta$")
+    ax.plot(th_p / np.pi, ep_sin * 1e3, "k:", lw=1.4, label=f"Sinusoidal {0.5*(np.max(ep_lfs)-np.min(ep_lfs))*1e3:.2f}$\\times 10^{{-3}}\\cos\\theta$")
     ax.axhline(0, color="gray", lw=0.6)
     ax.set_xlabel("Poloidal angle $\\theta / \\pi$ (0 = LFS, $\\pm 1$ = HFS)")
     ax.set_ylabel("$e\\varphi_E / T_e$ ($\\times 10^{-3}$)")
     ax.set_title("(a) Exact Kazakov potential ($f_H\\!=\\!0.05, \\alpha_T\\!=\\!10$)")
     ax.legend(fontsize=7.2, loc="lower center"); ax.grid(True, alpha=0.25)
 
-    # Panel (b): LFS-tangent f_H scan + sinusoidal req! (super clear physics!)
+    # Panel (b): Consistent cfg_c f_H scan curves from impurity_pinch.py (prescribed Gaussian mode)
     ax = axs[1]
-    th_b = np.linspace(-3*np.pi, 3*np.pi, 101)
-    phi_b = np.exp(-0.8 * th_b**2)
-    q45 = 0.95 + 4.4 * (0.865 * 0.45)**2.2
-    s45 = 2.2 * 4.4 * (0.865 * 0.45)**2.2 / q45
-    fH_arr = np.linspace(0.0, 0.22, 12)
-    rv_lfs, rv_on = [], []
-    for fh in fH_arr:
-        e1, _, _, _ = ip.compute_icrf_potential(th_b, eps=eps45, f_H=float(fh), alpha_T=15.0, r_c_over_r=1.05, Zeff=1.5, Ti_over_Te=0.80)
-        e2, _, _, _ = ip.compute_icrf_potential(th_b, eps=eps45, f_H=float(fh), alpha_T=15.0, Bc_over_B0=1.0, Zeff=1.5, Ti_over_Te=0.80)
-        r1 = ip.solve_impurity_kinetic(th_b, phi_b, complex(-0.4, 0.2), 0.40, Z=18, A_mass=40, q=q45, s=s45, kappa=1.5, eps=eps45, Ti_over_Te=0.80, a_LTZ=1.27, ephi_Te=e1)
-        r2 = ip.solve_impurity_kinetic(th_b, phi_b, complex(-0.4, 0.2), 0.40, Z=18, A_mass=40, q=q45, s=s45, kappa=1.5, eps=eps45, Ti_over_Te=0.80, a_LTZ=1.27, ephi_Te=e2)
-        rv_lfs.append(r1["Rv_tot_D"]); rv_on.append(r2["Rv_tot_D"])
-    ax.plot(fH_arr * 100, rv_lfs, "C2-o", ms=4.5, lw=2.0, label="LFS-tangent ($r_c/r=1.05, \\alpha_T=15$)")
-    ax.plot(fH_arr * 100, rv_on, "C4-s", ms=4.5, lw=2.0, label="On-axis ($B_c=B_0, \\alpha_T=15$)")
-    ax.axvline(5.0, color="C1", ls="--", lw=1.4, label="C-Mod $f_H \\approx 5\\%$")
+    fH_pct = npz["fH_scan_grid"] * 100.0
+    ax.plot(fH_pct, npz["fH_scan_lfs_aT15_Z15"], "C2-o", ms=4.2, lw=2.0, label="LFS tan ($\\alpha_T\\!=\\!15, Z_{\\rm eff}\\!=\\!1.5$): 16.1%")
+    ax.plot(fH_pct, npz["fH_scan_lfs_aT15_Z22"], "C0-^", ms=4.2, lw=1.8, label="LFS tan ($\\alpha_T\\!=\\!15, Z_{\\rm eff}\\!=\\!2.2$): 20.1%")
+    ax.plot(fH_pct, npz["fH_scan_lfs_aT10_Z22"], "C1-d", ms=4.2, lw=1.8, label="LFS tan ($\\alpha_T\\!=\\!10, Z_{\\rm eff}\\!=\\!2.2$): 27.3%")
+    ax.plot(fH_pct, npz["fH_scan_onax_aT15_Z15"], "C4-s", ms=4.0, lw=1.8, label="On-axis ($\\alpha_T\\!=\\!15, Z_{\\rm eff}\\!=\\!1.5$)")
+    ax.axvline(5.0, color="gray", ls="--", lw=1.3, label="C-Mod $f_H \\approx 5\\%$")
     ax.axhline(1.71, color="g", ls="--", lw=1.6, label="Expt +1.71 ($\\rho_p=0.45$)")
     ax.axhline(0, color="gray", lw=0.6)
+    ax.set_xlim(0.0, 30.0); ax.set_ylim(-6.6, 7.5)
+    ax.text(0.8, -6.25, "$\\alpha_T\\!=\\!5, Z_{\\rm eff}\\!=\\!2.2$: $f_H\\!=\\!49.6\\%$  |  Eigenmode at $f_H\\!=\\!16.1\\%$: $-32$",
+            fontsize=6.4, bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.7", alpha=0.92))
     ax.set_xlabel("H-minority fraction $f_H = n_{H0}/n_{e0}$ (%)")
-    ax.set_ylabel("$R V_Z / D_Z$ ($\\mathrm{Ca}^{18+}, Z_{\\rm eff}=1.5$)")
-    ax.set_title("(b) Minority fraction needed to reverse pinch")
-    ax.legend(fontsize=6.9, loc="upper left"); ax.grid(True, alpha=0.25)
+    ax.set_ylabel("$R V_Z / D_Z$ ($\\mathrm{Ca}^{18+}$, prescribed Gaussian)")
+    ax.set_title("(b) Prescribed-mode $f_H$ needed to match +1.71")
+    ax.legend(fontsize=6.3, loc="upper left"); ax.grid(True, alpha=0.25)
 
     ax = axs[2]
     ax.plot(nu_s["nu_ei_norm"], nu_s["Rv_tot_D"], "C0-o", ms=5, lw=2.0, label="$R V_Z / D_Z$ ($\\mathrm{Ca}^{18+}$)")
     ax.axvspan(0.0, 0.014, color="C1", alpha=0.14, label="TEM dominant ($\\omega_r > 0$)")
     ax.axhline(1.71, color="g", ls="--", lw=1.5, label="Expt +1.71")
-    ax.axvline(0.179, color="r", ls=":", lw=1.5, label="C-Mod Brag. $\\nu_{ei}=0.18$")
-    ax.axvline(0.235, color="k", ls="--", lw=1.2, label="GYRO $\\nu_{ei}=0.235$")
+    ax.axvline(r45["nu_ei_brag"], color="r", ls=":", lw=1.5, label=f"C-Mod Brag. $\\nu_{{ei}}={r45['nu_ei_brag']:.3f}$")
+    ax.axvline(r45["nu_ei"], color="k", ls="--", lw=1.2, label=f"GYRO $\\nu_{{ei}}={r45['nu_ei']:.3f}$")
     ax.axhline(0, color="gray", lw=0.6)
     ax.set_xlabel("$\\nu_{ei} / (c_s / a)$ at $\\rho_p=0.45$")
     ax.set_ylabel("$R V_Z / D_Z$")
@@ -227,18 +231,19 @@ def main():
     ax = axs[1]
     u45 = summ["uncertainty_lhs"]["rho_0.450"]
     u69 = summ["uncertainty_lhs"]["rho_0.694"]
-    cats = ["$\\rho_p=0.45$\nsym", "$\\rho_p=0.45$\nICRF", "$\\rho_p=0.694$\nsym", "$\\rho_p=0.694$\nICRF"]
-    meds = [u45["sym_p10_50_90"][1], u45["icrf_p10_50_90"][1], u69["sym_p10_50_90"][1], u69["icrf_p10_50_90"][1]]
-    los = [meds[0]-u45["sym_p10_50_90"][0], meds[1]-u45["icrf_p10_50_90"][0], meds[2]-u69["sym_p10_50_90"][0], meds[3]-u69["icrf_p10_50_90"][0]]
-    his = [u45["sym_p10_50_90"][2]-meds[0], u45["icrf_p10_50_90"][2]-meds[1], u69["sym_p10_50_90"][2]-meds[2], u69["icrf_p10_50_90"][2]-meds[3]]
-    xp = np.arange(4)
-    ax.errorbar(xp, meds, yerr=[los, his], fmt="o", color="C0", ecolor="C0", elinewidth=2.2, capsize=5, ms=7, label="LHS median [p10, p90] ($N=60$)")
-    ax.plot([0.0, 1.0], [u45["expt"], u45["expt"]], "g--", lw=2.0, label="Expt $\\rho_p=0.45$ (+1.71)")
-    ax.plot([2.0, 3.0], [u69["expt"], u69["expt"]], "g:", lw=2.2, label="Expt $\\rho_p=0.694$ (-1.00)")
+    cats = ["$\\rho_p=0.45$\nsym", "$\\rho_p=0.45$\non-axis", "$\\rho_p=0.45$\nLFS-tan", "$\\rho_p=0.694$\nsym", "$\\rho_p=0.694$\nLFS-tan"]
+    triples = [u45["sym_p10_50_90"], u45["icrf_p10_50_90"], u45["icrf_lfs_p10_50_90"], u69["sym_p10_50_90"], u69["icrf_lfs_p10_50_90"]]
+    meds = [t[1] for t in triples]
+    los = [t[1] - t[0] for t in triples]
+    his = [t[2] - t[1] for t in triples]
+    xp = np.arange(len(cats))
+    ax.errorbar(xp, meds, yerr=[los, his], fmt="o", color="C0", ecolor="C0", elinewidth=2.2, capsize=5, ms=7, label="Median [p10, p90] ($N=60$)")
+    ax.plot([0.0, 2.0], [u45["expt"], u45["expt"]], "g--", lw=2.0, label="Expt $\\rho_p=0.45$ (+1.71)")
+    ax.plot([3.0, 4.0], [u69["expt"], u69["expt"]], "g:", lw=2.2, label="Expt $\\rho_p=0.694$ (-1.00)")
     ax.axhline(0, color="gray", lw=0.7)
-    ax.set_xticks(xp); ax.set_xticklabels(cats, fontsize=8.5)
+    ax.set_xticks(xp); ax.set_xticklabels(cats, fontsize=8.0)
     ax.set_ylabel("$R V_Z / D_Z$")
-    ax.set_title("(b) Fig. 6 $1\\sigma$ + $(q, s, Z_{\\rm eff}, \\alpha_T)$ LHS propagation")
+    ax.set_title("(b) Fig. 6 $1\\sigma$ + $(q, s, Z_{\\rm eff}, \\alpha_T)$ propagation")
     ax.legend(fontsize=7.3, loc="lower right"); ax.grid(True, alpha=0.25)
     plt.tight_layout()
     plt.savefig(os.path.join(FIGS, "fig4_convergence_lhs.png"), dpi=160)
