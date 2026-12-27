@@ -14,9 +14,10 @@ Exact 3D analytical & numerical checks for PC-011858:
   3. Checks grid convergence across N_rho = 400, 800, 1600, 3200.
   4. Sweeps EOS stiffness alpha_pc, slowing exponent beta_u, residual motility u_min,
      and compares with 3D O(grad^4) Active Cahn-Hilliard solver (Burekovic et al. 2026).
-  5. Writes compact JSON summary to submission/PC-011858/theory_summary.json.
+  5. Writes compact JSON summary to theory_summary.json.
 """
 import json
+import os
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.integrate import cumulative_trapezoid
@@ -185,9 +186,10 @@ def main():
                 print(f"  a={apc:.1f} lo={lo:3.0f} u_min={um:.2f}: phiV={r['phiV']:.4f} phiL={r['phiL']:.5f} sigV={r['sigV_B26']:+.4f} sigCW={r['sigCW_B26']:+.4f} i3/i1={r['i3_over_i1']:+.4f}")
     out["u_min_scan"] = uscan
 
-    with open("submission/PC-011858/theory_summary.json", "w") as f:
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "theory_summary.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-011858/theory_summary.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

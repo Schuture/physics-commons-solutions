@@ -43,8 +43,8 @@ def solve_Ograd4(mu0p_fn, K_fn, lam_fn, zeta_fn, nu_fn, rmin, rmax, n_grid=400, 
         if x < rmin or x > rmax:
             return [0.0, 0.0]
         K, Kp, lb, nb, _ = coefs(x)
-        # Prevent overflow in steep regions
-        val = (2.0 * nb * y[0] - (Kp + 2.0 * lb) * y[1]) / K
+        # Exact formal adjoint of w-ODE: K*psi'' + (K' + 2*lb)*psi' + 2*nb*psi = 0
+        val = (-2.0 * nb * y[0] - (Kp + 2.0 * lb) * y[1]) / K
         return [y[1], val]
 
     # Rescale psi ODE by integrating log-derivative or normalizing periodically so no overflow!
@@ -67,6 +67,8 @@ def solve_Ograd4(mu0p_fn, K_fn, lam_fn, zeta_fn, nu_fn, rmin, rmax, n_grid=400, 
         return {"ok": False, "reason": "no_spinodal"}
     rho_s1 = rgrid[neg_idx[0]]
     rho_s2 = rgrid[neg_idx[-1]]
+    if rho_s1 <= rmin + 1e-3 or rho_s2 >= rmax - 1e-3:
+        return {"ok": False, "reason": "spinodal_at_boundary"}
 
     # Use phase-space integration: solve psi^(1) from rmin->rmax and psi^(2) from rmax->rmin
     # Use small-step RK4 with fixed grid to avoid Radau stalling on weird functions
