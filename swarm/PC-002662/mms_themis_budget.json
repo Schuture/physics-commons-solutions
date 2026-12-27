@@ -1,0 +1,2584 @@
+{
+  "events": [
+    {
+      "event": "MMS_20170706",
+      "mission": "MMS",
+      "X_GSM_RE": -24.15,
+      "Y_GSM_RE": 1.38,
+      "Z_GSM_RE": 4.45,
+      "R_xy_RE": 24.19,
+      "B0_rms_nT": 9.39,
+      "Bz_mean_nT": -0.57,
+      "Bz_over_Btot": 0.321,
+      "n0_cm3": 0.3236,
+      "Ti_eV": 4675.3,
+      "Te_eV": 698.3,
+      "vA_km_s": 360.1,
+      "vx_max_km_s": 976.9,
+      "vi_mean_over_vA": 1.845,
+      "energy_density_nPa": {
+        "U_bulk": 0.12976,
+        "U_thi": 0.34745,
+        "U_the": 0.03933,
+        "U_nt_elec_30_300": 8e-06,
+        "U_nt_ion_30_300": 0.000763,
+        "U_B": 0.03509,
+        "n_nt_elec_cm3": 1e-06
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.10168,
+        "H_i": 0.40071,
+        "H_e": 0.07488,
+        "Q_nt": 0.00086,
+        "S_tot": 0.04661,
+        "S_wave_0p05": 0.01317,
+        "S_wave_par_0p05": 0.00675,
+        "K_i_x": -0.09825,
+        "H_i_x": -0.38753,
+        "H_e_x": -0.05998,
+        "Q_nt_x": -0.00083,
+        "S_tot_x": -0.01854
+      },
+      "flux_shares": {
+        "frac_K_i": 0.1628,
+        "frac_H_i": 0.6414,
+        "frac_H_e": 0.1199,
+        "frac_Q_nt": 0.0014,
+        "frac_S_tot": 0.0746
+      },
+      "poynting": {
+        "fs_Hz": 32.0,
+        "n_valid_eval_pts": 9600,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.04661,
+          "S_tot_x_mean_mWm2": -0.01854,
+          "S_conv_mean_mWm2": 0.02046,
+          "S_nonconv_mean_mWm2": 0.03497,
+          "frac_nonconv_of_Stot": 0.7502
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.04661,
+            "S_mean_mean_mWm2": 0.01388,
+            "S_wave_mean_mWm2": 0.0239,
+            "S_wave_par_abs_mWm2": 0.0121,
+            "S_wave_par_net_mWm2": 0.00723,
+            "S_wave_perp_mWm2": 0.01863,
+            "frac_wave_of_Stot": 0.5127,
+            "frac_par_of_Swave": 0.5065,
+            "dE_perp_mVm": 6.8702,
+            "dB_perp_nT": 4.1456,
+            "KAW_dE_over_dB_vA": 4.602
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.04661,
+            "S_mean_mean_mWm2": 0.02258,
+            "S_wave_mean_mWm2": 0.01317,
+            "S_wave_par_abs_mWm2": 0.00675,
+            "S_wave_par_net_mWm2": 0.00233,
+            "S_wave_perp_mWm2": 0.00998,
+            "frac_wave_of_Stot": 0.2826,
+            "frac_par_of_Swave": 0.5126,
+            "dE_perp_mVm": 6.2505,
+            "dB_perp_nT": 3.0013,
+            "KAW_dE_over_dB_vA": 5.784
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.04661,
+            "S_mean_mean_mWm2": 0.03008,
+            "S_wave_mean_mWm2": 0.0064,
+            "S_wave_par_abs_mWm2": 0.0034,
+            "S_wave_par_net_mWm2": 0.00105,
+            "S_wave_perp_mWm2": 0.00469,
+            "frac_wave_of_Stot": 0.1372,
+            "frac_par_of_Swave": 0.531,
+            "dE_perp_mVm": 5.6828,
+            "dB_perp_nT": 2.0118,
+            "KAW_dE_over_dB_vA": 7.845
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.04661,
+            "S_mean_mean_mWm2": 0.0337,
+            "S_wave_mean_mWm2": 0.00318,
+            "S_wave_par_abs_mWm2": 0.00189,
+            "S_wave_par_net_mWm2": 0.00058,
+            "S_wave_perp_mWm2": 0.00219,
+            "frac_wave_of_Stot": 0.0681,
+            "frac_par_of_Swave": 0.5963,
+            "dE_perp_mVm": 5.287,
+            "dB_perp_nT": 1.3375,
+            "KAW_dE_over_dB_vA": 10.978
+          }
+        ]
+      }
+    },
+    {
+      "event": "MMS_20170726",
+      "mission": "MMS",
+      "X_GSM_RE": -23.0,
+      "Y_GSM_RE": 8.94,
+      "Z_GSM_RE": 2.19,
+      "R_xy_RE": 24.67,
+      "B0_rms_nT": 11.07,
+      "Bz_mean_nT": 1.33,
+      "Bz_over_Btot": 0.392,
+      "n0_cm3": 0.1102,
+      "Ti_eV": 4083.7,
+      "Te_eV": 7956.0,
+      "vA_km_s": 727.7,
+      "vx_max_km_s": 587.6,
+      "vi_mean_over_vA": 0.469,
+      "energy_density_nPa": {
+        "U_bulk": 0.01444,
+        "U_thi": 0.11733,
+        "U_the": 0.08303,
+        "U_nt_elec_30_300": 0.001923,
+        "U_nt_ion_30_300": 0.004583,
+        "U_B": 0.04879,
+        "n_nt_elec_cm3": 0.000222
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.00713,
+        "H_i": 0.0763,
+        "H_e": 0.63925,
+        "Q_nt": 0.00339,
+        "S_tot": 0.14667,
+        "S_wave_0p05": 0.04164,
+        "S_wave_par_0p05": 0.02311,
+        "K_i_x": -0.00122,
+        "H_i_x": -0.01561,
+        "H_e_x": -0.03292,
+        "Q_nt_x": 0.00026,
+        "S_tot_x": -0.02433
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0082,
+        "frac_H_i": 0.0874,
+        "frac_H_e": 0.7325,
+        "frac_Q_nt": 0.0039,
+        "frac_S_tot": 0.1681
+      },
+      "poynting": {
+        "fs_Hz": 32.0,
+        "n_valid_eval_pts": 9120,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.14667,
+          "S_tot_x_mean_mWm2": -0.02433,
+          "S_conv_mean_mWm2": 0.01771,
+          "S_nonconv_mean_mWm2": 0.13579,
+          "frac_nonconv_of_Stot": 0.9258
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.14667,
+            "S_mean_mean_mWm2": 0.06028,
+            "S_wave_mean_mWm2": 0.07187,
+            "S_wave_par_abs_mWm2": 0.03779,
+            "S_wave_par_net_mWm2": -0.00652,
+            "S_wave_perp_mWm2": 0.05387,
+            "frac_wave_of_Stot": 0.49,
+            "frac_par_of_Swave": 0.5257,
+            "dE_perp_mVm": 18.5487,
+            "dB_perp_nT": 5.1589,
+            "KAW_dE_over_dB_vA": 4.941
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.14667,
+            "S_mean_mean_mWm2": 0.08816,
+            "S_wave_mean_mWm2": 0.04164,
+            "S_wave_par_abs_mWm2": 0.02311,
+            "S_wave_par_net_mWm2": -0.0018,
+            "S_wave_perp_mWm2": 0.03022,
+            "frac_wave_of_Stot": 0.2839,
+            "frac_par_of_Swave": 0.5549,
+            "dE_perp_mVm": 16.7067,
+            "dB_perp_nT": 3.763,
+            "KAW_dE_over_dB_vA": 6.101
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.14667,
+            "S_mean_mean_mWm2": 0.10463,
+            "S_wave_mean_mWm2": 0.02581,
+            "S_wave_par_abs_mWm2": 0.01491,
+            "S_wave_par_net_mWm2": -0.00127,
+            "S_wave_perp_mWm2": 0.01812,
+            "frac_wave_of_Stot": 0.176,
+            "frac_par_of_Swave": 0.5778,
+            "dE_perp_mVm": 15.3062,
+            "dB_perp_nT": 2.84,
+            "KAW_dE_over_dB_vA": 7.406
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.14667,
+            "S_mean_mean_mWm2": 0.11538,
+            "S_wave_mean_mWm2": 0.013,
+            "S_wave_par_abs_mWm2": 0.00746,
+            "S_wave_par_net_mWm2": -0.00089,
+            "S_wave_perp_mWm2": 0.00925,
+            "frac_wave_of_Stot": 0.0887,
+            "frac_par_of_Swave": 0.5734,
+            "dE_perp_mVm": 14.2221,
+            "dB_perp_nT": 1.644,
+            "KAW_dE_over_dB_vA": 11.888
+          }
+        ]
+      }
+    },
+    {
+      "event": "MMS_20170801",
+      "mission": "MMS",
+      "X_GSM_RE": -22.47,
+      "Y_GSM_RE": 8.34,
+      "Z_GSM_RE": 2.59,
+      "R_xy_RE": 23.97,
+      "B0_rms_nT": 12.88,
+      "Bz_mean_nT": -3.0,
+      "Bz_over_Btot": 0.427,
+      "n0_cm3": 0.7836,
+      "Ti_eV": 2506.2,
+      "Te_eV": 312.2,
+      "vA_km_s": 317.3,
+      "vx_max_km_s": 697.3,
+      "vi_mean_over_vA": 1.698,
+      "energy_density_nPa": {
+        "U_bulk": 0.23246,
+        "U_thi": 0.48241,
+        "U_the": 0.05088,
+        "U_nt_elec_30_300": 1.1e-05,
+        "U_nt_ion_30_300": 0.000718,
+        "U_B": 0.06598,
+        "n_nt_elec_cm3": 1e-06
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.14637,
+        "H_i": 0.47232,
+        "H_e": 0.05474,
+        "Q_nt": 0.00065,
+        "S_tot": 0.02976,
+        "S_wave_0p05": 0.00784,
+        "S_wave_par_0p05": 0.00449,
+        "K_i_x": -0.13904,
+        "H_i_x": -0.44433,
+        "H_e_x": -0.04604,
+        "Q_nt_x": -0.00061,
+        "S_tot_x": -0.0152
+      },
+      "flux_shares": {
+        "frac_K_i": 0.208,
+        "frac_H_i": 0.6711,
+        "frac_H_e": 0.0778,
+        "frac_Q_nt": 0.0009,
+        "frac_S_tot": 0.0423
+      },
+      "poynting": {
+        "fs_Hz": 32.0,
+        "n_valid_eval_pts": 8640,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.02976,
+          "S_tot_x_mean_mWm2": -0.0152,
+          "S_conv_mean_mWm2": 0.03435,
+          "S_nonconv_mean_mWm2": 0.0222,
+          "frac_nonconv_of_Stot": 0.7458
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.02976,
+            "S_mean_mean_mWm2": 0.0127,
+            "S_wave_mean_mWm2": 0.01828,
+            "S_wave_par_abs_mWm2": 0.01104,
+            "S_wave_par_net_mWm2": -0.00325,
+            "S_wave_perp_mWm2": 0.01192,
+            "frac_wave_of_Stot": 0.6141,
+            "frac_par_of_Swave": 0.6038,
+            "dE_perp_mVm": 2.7227,
+            "dB_perp_nT": 7.9026,
+            "KAW_dE_over_dB_vA": 1.086
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.02976,
+            "S_mean_mean_mWm2": 0.01967,
+            "S_wave_mean_mWm2": 0.00784,
+            "S_wave_par_abs_mWm2": 0.00449,
+            "S_wave_par_net_mWm2": 0.00063,
+            "S_wave_perp_mWm2": 0.00572,
+            "frac_wave_of_Stot": 0.2634,
+            "frac_par_of_Swave": 0.5732,
+            "dE_perp_mVm": 2.3201,
+            "dB_perp_nT": 3.7538,
+            "KAW_dE_over_dB_vA": 1.948
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.02976,
+            "S_mean_mean_mWm2": 0.02321,
+            "S_wave_mean_mWm2": 0.00363,
+            "S_wave_par_abs_mWm2": 0.00207,
+            "S_wave_par_net_mWm2": 0.00021,
+            "S_wave_perp_mWm2": 0.00262,
+            "frac_wave_of_Stot": 0.1219,
+            "frac_par_of_Swave": 0.5719,
+            "dE_perp_mVm": 1.8791,
+            "dB_perp_nT": 2.4808,
+            "KAW_dE_over_dB_vA": 2.387
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.02976,
+            "S_mean_mean_mWm2": 0.02658,
+            "S_wave_mean_mWm2": 0.00153,
+            "S_wave_par_abs_mWm2": 0.00084,
+            "S_wave_par_net_mWm2": 9e-05,
+            "S_wave_perp_mWm2": 0.00114,
+            "frac_wave_of_Stot": 0.0514,
+            "frac_par_of_Swave": 0.548,
+            "dE_perp_mVm": 1.5438,
+            "dB_perp_nT": 1.4948,
+            "KAW_dE_over_dB_vA": 3.255
+          }
+        ]
+      }
+    },
+    {
+      "event": "MMS_20170711",
+      "mission": "MMS",
+      "X_GSM_RE": -21.55,
+      "Y_GSM_RE": 4.11,
+      "Z_GSM_RE": 3.79,
+      "R_xy_RE": 21.94,
+      "B0_rms_nT": 8.26,
+      "Bz_mean_nT": -1.21,
+      "Bz_over_Btot": 0.337,
+      "n0_cm3": 0.1248,
+      "Ti_eV": 4813.7,
+      "Te_eV": 1075.1,
+      "vA_km_s": 509.8,
+      "vx_max_km_s": 435.6,
+      "vi_mean_over_vA": 0.537,
+      "energy_density_nPa": {
+        "U_bulk": 0.00945,
+        "U_thi": 0.15643,
+        "U_the": 0.03056,
+        "U_nt_elec_30_300": 8.9e-05,
+        "U_nt_ion_30_300": 0.001223,
+        "U_B": 0.02713,
+        "n_nt_elec_cm3": 8e-06
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.00341,
+        "H_i": 0.07111,
+        "H_e": 0.06085,
+        "Q_nt": 0.00056,
+        "S_tot": 0.03967,
+        "S_wave_0p05": 0.00239,
+        "S_wave_par_0p05": 0.00135,
+        "K_i_x": -0.00209,
+        "H_i_x": -0.03,
+        "H_e_x": 0.00143,
+        "Q_nt_x": -0.00018,
+        "S_tot_x": -0.01622
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0194,
+        "frac_H_i": 0.4049,
+        "frac_H_e": 0.3466,
+        "frac_Q_nt": 0.0032,
+        "frac_S_tot": 0.2259
+      },
+      "poynting": {
+        "fs_Hz": 32.0,
+        "n_valid_eval_pts": 9600,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.03967,
+          "S_tot_x_mean_mWm2": -0.01622,
+          "S_conv_mean_mWm2": 0.00882,
+          "S_nonconv_mean_mWm2": 0.03544,
+          "frac_nonconv_of_Stot": 0.8933
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.03967,
+            "S_mean_mean_mWm2": 0.03279,
+            "S_wave_mean_mWm2": 0.00531,
+            "S_wave_par_abs_mWm2": 0.00296,
+            "S_wave_par_net_mWm2": -0.0013,
+            "S_wave_perp_mWm2": 0.00399,
+            "frac_wave_of_Stot": 0.134,
+            "frac_par_of_Swave": 0.5576,
+            "dE_perp_mVm": 5.446,
+            "dB_perp_nT": 1.9836,
+            "KAW_dE_over_dB_vA": 5.385
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.03967,
+            "S_mean_mean_mWm2": 0.03449,
+            "S_wave_mean_mWm2": 0.00239,
+            "S_wave_par_abs_mWm2": 0.00135,
+            "S_wave_par_net_mWm2": -6e-05,
+            "S_wave_perp_mWm2": 0.00171,
+            "frac_wave_of_Stot": 0.0602,
+            "frac_par_of_Swave": 0.5671,
+            "dE_perp_mVm": 5.0636,
+            "dB_perp_nT": 1.0752,
+            "KAW_dE_over_dB_vA": 9.237
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.03967,
+            "S_mean_mean_mWm2": 0.03532,
+            "S_wave_mean_mWm2": 0.00145,
+            "S_wave_par_abs_mWm2": 0.0008,
+            "S_wave_par_net_mWm2": 3e-05,
+            "S_wave_perp_mWm2": 0.00106,
+            "frac_wave_of_Stot": 0.0365,
+            "frac_par_of_Swave": 0.5502,
+            "dE_perp_mVm": 4.8294,
+            "dB_perp_nT": 0.6236,
+            "KAW_dE_over_dB_vA": 15.19
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.03967,
+            "S_mean_mean_mWm2": 0.03574,
+            "S_wave_mean_mWm2": 0.00094,
+            "S_wave_par_abs_mWm2": 0.00048,
+            "S_wave_par_net_mWm2": -1e-05,
+            "S_wave_perp_mWm2": 0.00071,
+            "frac_wave_of_Stot": 0.0236,
+            "frac_par_of_Swave": 0.5116,
+            "dE_perp_mVm": 4.5385,
+            "dB_perp_nT": 0.3742,
+            "KAW_dE_over_dB_vA": 23.79
+          }
+        ]
+      }
+    },
+    {
+      "event": "MMS_20170528",
+      "mission": "MMS",
+      "X_GSM_RE": -19.32,
+      "Y_GSM_RE": -11.8,
+      "Z_GSM_RE": 0.81,
+      "R_xy_RE": 22.64,
+      "B0_rms_nT": 16.46,
+      "Bz_mean_nT": -0.83,
+      "Bz_over_Btot": 0.285,
+      "n0_cm3": 0.1158,
+      "Ti_eV": 2673.4,
+      "Te_eV": 5189.5,
+      "vA_km_s": 1055.0,
+      "vx_max_km_s": 478.5,
+      "vi_mean_over_vA": 0.193,
+      "energy_density_nPa": {
+        "U_bulk": 0.00599,
+        "U_thi": 0.0798,
+        "U_the": 0.07887,
+        "U_nt_elec_30_300": 0.001077,
+        "U_nt_ion_30_300": 0.005552,
+        "U_B": 0.10778,
+        "n_nt_elec_cm3": 0.000121
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.00236,
+        "H_i": 0.03302,
+        "H_e": 0.359,
+        "Q_nt": 0.00203,
+        "S_tot": 0.36003,
+        "S_wave_0p05": 0.04165,
+        "S_wave_par_0p05": 0.02124,
+        "K_i_x": 0.00056,
+        "H_i_x": 0.00957,
+        "H_e_x": 0.03126,
+        "Q_nt_x": 0.00075,
+        "S_tot_x": 0.0323
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0031,
+        "frac_H_i": 0.0436,
+        "frac_H_e": 0.4746,
+        "frac_Q_nt": 0.0027,
+        "frac_S_tot": 0.4759
+      },
+      "poynting": {
+        "fs_Hz": 32.0,
+        "n_valid_eval_pts": 7680,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.36003,
+          "S_tot_x_mean_mWm2": 0.0323,
+          "S_conv_mean_mWm2": 0.02648,
+          "S_nonconv_mean_mWm2": 0.33906,
+          "frac_nonconv_of_Stot": 0.9417
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.36003,
+            "S_mean_mean_mWm2": 0.26565,
+            "S_wave_mean_mWm2": 0.08659,
+            "S_wave_par_abs_mWm2": 0.03443,
+            "S_wave_par_net_mWm2": 0.0065,
+            "S_wave_perp_mWm2": 0.07151,
+            "frac_wave_of_Stot": 0.2405,
+            "frac_par_of_Swave": 0.3976,
+            "dE_perp_mVm": 29.0784,
+            "dB_perp_nT": 4.1881,
+            "KAW_dE_over_dB_vA": 6.581
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.36003,
+            "S_mean_mean_mWm2": 0.27426,
+            "S_wave_mean_mWm2": 0.04165,
+            "S_wave_par_abs_mWm2": 0.02124,
+            "S_wave_par_net_mWm2": 0.00734,
+            "S_wave_perp_mWm2": 0.03073,
+            "frac_wave_of_Stot": 0.1157,
+            "frac_par_of_Swave": 0.5099,
+            "dE_perp_mVm": 27.3792,
+            "dB_perp_nT": 2.8296,
+            "KAW_dE_over_dB_vA": 9.172
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.36003,
+            "S_mean_mean_mWm2": 0.28815,
+            "S_wave_mean_mWm2": 0.02025,
+            "S_wave_par_abs_mWm2": 0.01261,
+            "S_wave_par_net_mWm2": 0.00406,
+            "S_wave_perp_mWm2": 0.01337,
+            "frac_wave_of_Stot": 0.0563,
+            "frac_par_of_Swave": 0.6225,
+            "dE_perp_mVm": 25.9369,
+            "dB_perp_nT": 1.837,
+            "KAW_dE_over_dB_vA": 13.383
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.36003,
+            "S_mean_mean_mWm2": 0.29557,
+            "S_wave_mean_mWm2": 0.01199,
+            "S_wave_par_abs_mWm2": 0.00737,
+            "S_wave_par_net_mWm2": 0.00187,
+            "S_wave_perp_mWm2": 0.00798,
+            "frac_wave_of_Stot": 0.0333,
+            "frac_par_of_Swave": 0.6151,
+            "dE_perp_mVm": 24.9515,
+            "dB_perp_nT": 1.1653,
+            "KAW_dE_over_dB_vA": 20.297
+          }
+        ]
+      }
+    },
+    {
+      "event": "THC_20090227",
+      "mission": "THEMIS",
+      "conjunction": "2009-02-27",
+      "X_GSM_RE": -16.69,
+      "Y_GSM_RE": -1.6,
+      "Z_GSM_RE": -2.19,
+      "R_xy_RE": 16.77,
+      "B0_rms_nT": 8.91,
+      "Bz_mean_nT": 4.62,
+      "Bz_over_Btot": 0.552,
+      "n0_cm3": 0.5099,
+      "Ti_eV": 2439.3,
+      "Te_eV": 473.6,
+      "vA_km_s": 272.0,
+      "vx_max_km_s": 436.7,
+      "vi_mean_over_vA": 0.567,
+      "energy_density_nPa": {
+        "U_bulk": 0.01337,
+        "U_thi": 0.35468,
+        "U_the": 0.08611,
+        "U_nt_elec_30_300": 8.5e-05,
+        "U_nt_ion_30_300": 0.019626,
+        "U_B": 0.03155,
+        "n_nt_elec_cm3": 1.4e-05
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.00415,
+        "H_i": 0.07881,
+        "H_e": 0.02918,
+        "Q_nt": 0.00631,
+        "S_tot": 0.02189,
+        "S_wave_0p05": 0.00114,
+        "S_wave_par_0p05": 0.00052,
+        "K_i_x": 0.00365,
+        "H_i_x": 0.03482,
+        "H_e_x": 0.00907,
+        "Q_nt_x": 0.0043,
+        "S_tot_x": 0.00379
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0296,
+        "frac_H_i": 0.5616,
+        "frac_H_e": 0.2079,
+        "frac_Q_nt": 0.0449,
+        "frac_S_tot": 0.156
+      },
+      "poynting": {
+        "fs_Hz": 4.0,
+        "n_valid_eval_pts": 3962,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.02189,
+          "S_tot_x_mean_mWm2": 0.00379,
+          "S_conv_mean_mWm2": 0.00906,
+          "S_nonconv_mean_mWm2": 0.02167,
+          "frac_nonconv_of_Stot": 0.9896
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.02189,
+            "S_mean_mean_mWm2": 0.01915,
+            "S_wave_mean_mWm2": 0.00215,
+            "S_wave_par_abs_mWm2": 0.00092,
+            "S_wave_par_net_mWm2": 0.00013,
+            "S_wave_perp_mWm2": 0.00177,
+            "frac_wave_of_Stot": 0.0983,
+            "frac_par_of_Swave": 0.4265,
+            "dE_perp_mVm": 1.4948,
+            "dB_perp_nT": 1.8381,
+            "KAW_dE_over_dB_vA": 2.99
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.02189,
+            "S_mean_mean_mWm2": 0.02012,
+            "S_wave_mean_mWm2": 0.00114,
+            "S_wave_par_abs_mWm2": 0.00052,
+            "S_wave_par_net_mWm2": 2e-05,
+            "S_wave_perp_mWm2": 0.00089,
+            "frac_wave_of_Stot": 0.0522,
+            "frac_par_of_Swave": 0.4537,
+            "dE_perp_mVm": 1.3841,
+            "dB_perp_nT": 1.1789,
+            "KAW_dE_over_dB_vA": 4.316
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.02189,
+            "S_mean_mean_mWm2": 0.02074,
+            "S_wave_mean_mWm2": 0.00057,
+            "S_wave_par_abs_mWm2": 0.00027,
+            "S_wave_par_net_mWm2": -4e-05,
+            "S_wave_perp_mWm2": 0.00044,
+            "frac_wave_of_Stot": 0.0259,
+            "frac_par_of_Swave": 0.4848,
+            "dE_perp_mVm": 1.2848,
+            "dB_perp_nT": 0.7765,
+            "KAW_dE_over_dB_vA": 6.083
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.02189,
+            "S_mean_mean_mWm2": 0.02109,
+            "S_wave_mean_mWm2": 0.00027,
+            "S_wave_par_abs_mWm2": 0.00016,
+            "S_wave_par_net_mWm2": -3e-05,
+            "S_wave_perp_mWm2": 0.00019,
+            "frac_wave_of_Stot": 0.0124,
+            "frac_par_of_Swave": 0.5839,
+            "dE_perp_mVm": 1.208,
+            "dB_perp_nT": 0.5025,
+            "KAW_dE_over_dB_vA": 8.838
+          }
+        ],
+        "themis_efi_dot0_good_frac": 0.896
+      },
+      "temporal_epoch": [
+        {
+          "phase": "pre_front",
+          "t_rel_s": [
+            -300,
+            -60
+          ],
+          "n_pts": 81,
+          "n_efi_valid": 838,
+          "Bz_nT": 2.7,
+          "vx_km_s": -49.5,
+          "U_nt_elec_nPa": 1e-05,
+          "U_nt_ion_nPa": 0.01054,
+          "frac_K_i": 0.0032,
+          "frac_H_i": 0.6183,
+          "frac_H_e": 0.1163,
+          "frac_Q_nt": 0.0145,
+          "frac_S_tot": 0.2478,
+          "S_wave_mWm2": 0.00011,
+          "S_wave_par_mWm2": 5e-05
+        },
+        {
+          "phase": "approach",
+          "t_rel_s": [
+            -60,
+            0
+          ],
+          "n_pts": 20,
+          "n_efi_valid": 240,
+          "Bz_nT": 5.05,
+          "vx_km_s": 64.7,
+          "U_nt_elec_nPa": 1e-05,
+          "U_nt_ion_nPa": 0.01853,
+          "frac_K_i": 0.0193,
+          "frac_H_i": 0.6723,
+          "frac_H_e": 0.1663,
+          "frac_Q_nt": 0.0257,
+          "frac_S_tot": 0.1165,
+          "S_wave_mWm2": 0.00116,
+          "S_wave_par_mWm2": 0.00034
+        },
+        {
+          "phase": "DF_front",
+          "t_rel_s": [
+            0,
+            60
+          ],
+          "n_pts": 21,
+          "n_efi_valid": 176,
+          "Bz_nT": 8.9,
+          "vx_km_s": 318.8,
+          "U_nt_elec_nPa": 9e-05,
+          "U_nt_ion_nPa": 0.02962,
+          "frac_K_i": 0.0464,
+          "frac_H_i": 0.5461,
+          "frac_H_e": 0.1641,
+          "frac_Q_nt": 0.0595,
+          "frac_S_tot": 0.1839,
+          "S_wave_mWm2": 0.00706,
+          "S_wave_par_mWm2": 0.00173
+        },
+        {
+          "phase": "turbulent_wake",
+          "t_rel_s": [
+            60,
+            240
+          ],
+          "n_pts": 60,
+          "n_efi_valid": 439,
+          "Bz_nT": 3.53,
+          "vx_km_s": 290.2,
+          "U_nt_elec_nPa": 6e-05,
+          "U_nt_ion_nPa": 0.01933,
+          "frac_K_i": 0.0642,
+          "frac_H_i": 0.6133,
+          "frac_H_e": 0.1729,
+          "frac_Q_nt": 0.0588,
+          "frac_S_tot": 0.0908,
+          "S_wave_mWm2": 0.0012,
+          "S_wave_par_mWm2": 0.00067
+        },
+        {
+          "phase": "recovery",
+          "t_rel_s": [
+            240,
+            600
+          ],
+          "n_pts": 122,
+          "n_efi_valid": 1241,
+          "Bz_nT": 6.57,
+          "vx_km_s": 132.6,
+          "U_nt_elec_nPa": 0.00017,
+          "U_nt_ion_nPa": 0.03227,
+          "frac_K_i": 0.0256,
+          "frac_H_i": 0.535,
+          "frac_H_e": 0.2821,
+          "frac_Q_nt": 0.0564,
+          "frac_S_tot": 0.1008,
+          "S_wave_mWm2": 0.00168,
+          "S_wave_par_mWm2": 0.00093
+        }
+      ]
+    },
+    {
+      "event": "MMS_20190831",
+      "mission": "MMS",
+      "X_GSM_RE": -12.93,
+      "Y_GSM_RE": 13.32,
+      "Z_GSM_RE": 0.43,
+      "R_xy_RE": 18.56,
+      "B0_rms_nT": 23.47,
+      "Bz_mean_nT": -0.58,
+      "Bz_over_Btot": 0.371,
+      "n0_cm3": 0.4276,
+      "Ti_eV": 6323.9,
+      "Te_eV": 1457.3,
+      "vA_km_s": 783.1,
+      "vx_max_km_s": 1114.9,
+      "vi_mean_over_vA": 0.839,
+      "energy_density_nPa": {
+        "U_bulk": 0.21165,
+        "U_thi": 0.58871,
+        "U_the": 0.1382,
+        "U_nt_elec_30_300": 0.0,
+        "U_nt_ion_30_300": 0.0,
+        "U_B": 0.21926,
+        "n_nt_elec_cm3": 0.0
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.19551,
+        "H_i": 0.77298,
+        "H_e": 0.36302,
+        "Q_nt": 0.0,
+        "S_tot": 0.52512,
+        "S_wave_0p05": 0.14772,
+        "S_wave_par_0p05": 0.07016,
+        "K_i_x": -0.17253,
+        "H_i_x": -0.6512,
+        "H_e_x": -0.26363,
+        "Q_nt_x": 0.0,
+        "S_tot_x": -0.24779
+      },
+      "flux_shares": {
+        "frac_K_i": 0.1053,
+        "frac_H_i": 0.4163,
+        "frac_H_e": 0.1955,
+        "frac_Q_nt": 0.0,
+        "frac_S_tot": 0.2828
+      },
+      "poynting": {
+        "fs_Hz": 32.0,
+        "n_valid_eval_pts": 8191,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.52512,
+          "S_tot_x_mean_mWm2": -0.24779,
+          "S_conv_mean_mWm2": 0.13869,
+          "S_nonconv_mean_mWm2": 0.4174,
+          "frac_nonconv_of_Stot": 0.7949
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.52512,
+            "S_mean_mean_mWm2": 0.24986,
+            "S_wave_mean_mWm2": 0.23174,
+            "S_wave_par_abs_mWm2": 0.10723,
+            "S_wave_par_net_mWm2": 0.02077,
+            "S_wave_perp_mWm2": 0.18835,
+            "frac_wave_of_Stot": 0.4413,
+            "frac_par_of_Swave": 0.4627,
+            "dE_perp_mVm": 31.4953,
+            "dB_perp_nT": 9.2922,
+            "KAW_dE_over_dB_vA": 4.328
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.52512,
+            "S_mean_mean_mWm2": 0.3529,
+            "S_wave_mean_mWm2": 0.14772,
+            "S_wave_par_abs_mWm2": 0.07016,
+            "S_wave_par_net_mWm2": 0.00173,
+            "S_wave_perp_mWm2": 0.11792,
+            "frac_wave_of_Stot": 0.2813,
+            "frac_par_of_Swave": 0.4749,
+            "dE_perp_mVm": 28.2536,
+            "dB_perp_nT": 7.9201,
+            "KAW_dE_over_dB_vA": 4.556
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.52512,
+            "S_mean_mean_mWm2": 0.40069,
+            "S_wave_mean_mWm2": 0.06519,
+            "S_wave_par_abs_mWm2": 0.03706,
+            "S_wave_par_net_mWm2": 0.00485,
+            "S_wave_perp_mWm2": 0.04644,
+            "frac_wave_of_Stot": 0.1241,
+            "frac_par_of_Swave": 0.5684,
+            "dE_perp_mVm": 25.914,
+            "dB_perp_nT": 4.8134,
+            "KAW_dE_over_dB_vA": 6.875
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.52512,
+            "S_mean_mean_mWm2": 0.42408,
+            "S_wave_mean_mWm2": 0.03277,
+            "S_wave_par_abs_mWm2": 0.01918,
+            "S_wave_par_net_mWm2": 0.00271,
+            "S_wave_perp_mWm2": 0.02282,
+            "frac_wave_of_Stot": 0.0624,
+            "frac_par_of_Swave": 0.5853,
+            "dE_perp_mVm": 23.3907,
+            "dB_perp_nT": 3.3738,
+            "KAW_dE_over_dB_vA": 8.854
+          }
+        ]
+      }
+    },
+    {
+      "event": "THE_20090227",
+      "mission": "THEMIS",
+      "conjunction": "2009-02-27",
+      "X_GSM_RE": -11.08,
+      "Y_GSM_RE": -1.8,
+      "Z_GSM_RE": -2.38,
+      "R_xy_RE": 11.23,
+      "B0_rms_nT": 22.93,
+      "Bz_mean_nT": 6.98,
+      "Bz_over_Btot": 0.372,
+      "n0_cm3": 0.5828,
+      "Ti_eV": 3595.1,
+      "Te_eV": 726.8,
+      "vA_km_s": 655.1,
+      "vx_max_km_s": 320.4,
+      "vi_mean_over_vA": 0.154,
+      "energy_density_nPa": {
+        "U_bulk": 0.00906,
+        "U_thi": 0.53588,
+        "U_the": 0.148,
+        "U_nt_elec_30_300": 0.000187,
+        "U_nt_ion_30_300": 0.0465,
+        "U_B": 0.2092,
+        "n_nt_elec_cm3": 2.9e-05
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.00269,
+        "H_i": 0.08349,
+        "H_e": 0.05622,
+        "Q_nt": 0.01381,
+        "S_tot": 0.03929,
+        "S_wave_0p05": 0.00223,
+        "S_wave_par_0p05": 0.00125,
+        "K_i_x": 0.00216,
+        "H_i_x": 0.03285,
+        "H_e_x": 0.01851,
+        "Q_nt_x": 0.00953,
+        "S_tot_x": 0.02034
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0138,
+        "frac_H_i": 0.427,
+        "frac_H_e": 0.2876,
+        "frac_Q_nt": 0.0706,
+        "frac_S_tot": 0.201
+      },
+      "poynting": {
+        "fs_Hz": 4.0,
+        "n_valid_eval_pts": 2561,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.03929,
+          "S_tot_x_mean_mWm2": 0.02034,
+          "S_conv_mean_mWm2": 0.03612,
+          "S_nonconv_mean_mWm2": 0.02941,
+          "frac_nonconv_of_Stot": 0.7485
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.03929,
+            "S_mean_mean_mWm2": 0.03314,
+            "S_wave_mean_mWm2": 0.0043,
+            "S_wave_par_abs_mWm2": 0.00225,
+            "S_wave_par_net_mWm2": -0.00151,
+            "S_wave_perp_mWm2": 0.00322,
+            "frac_wave_of_Stot": 0.1095,
+            "frac_par_of_Swave": 0.5219,
+            "dE_perp_mVm": 1.8582,
+            "dB_perp_nT": 2.5897,
+            "KAW_dE_over_dB_vA": 1.095
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.03929,
+            "S_mean_mean_mWm2": 0.03584,
+            "S_wave_mean_mWm2": 0.00223,
+            "S_wave_par_abs_mWm2": 0.00125,
+            "S_wave_par_net_mWm2": -0.00069,
+            "S_wave_perp_mWm2": 0.00159,
+            "frac_wave_of_Stot": 0.0567,
+            "frac_par_of_Swave": 0.5594,
+            "dE_perp_mVm": 1.5266,
+            "dB_perp_nT": 1.6452,
+            "KAW_dE_over_dB_vA": 1.416
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.03929,
+            "S_mean_mean_mWm2": 0.03688,
+            "S_wave_mean_mWm2": 0.00126,
+            "S_wave_par_abs_mWm2": 0.00065,
+            "S_wave_par_net_mWm2": -0.00039,
+            "S_wave_perp_mWm2": 0.00095,
+            "frac_wave_of_Stot": 0.0321,
+            "frac_par_of_Swave": 0.5192,
+            "dE_perp_mVm": 1.3172,
+            "dB_perp_nT": 1.1071,
+            "KAW_dE_over_dB_vA": 1.816
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.03929,
+            "S_mean_mean_mWm2": 0.03777,
+            "S_wave_mean_mWm2": 0.00054,
+            "S_wave_par_abs_mWm2": 0.00029,
+            "S_wave_par_net_mWm2": -0.00011,
+            "S_wave_perp_mWm2": 0.0004,
+            "frac_wave_of_Stot": 0.0136,
+            "frac_par_of_Swave": 0.5339,
+            "dE_perp_mVm": 1.0126,
+            "dB_perp_nT": 0.7388,
+            "KAW_dE_over_dB_vA": 2.092
+          }
+        ],
+        "themis_efi_dot0_good_frac": 0.548
+      },
+      "temporal_epoch": [
+        {
+          "phase": "pre_front",
+          "t_rel_s": [
+            -300,
+            -60
+          ],
+          "n_pts": 79,
+          "n_efi_valid": 0,
+          "Bz_nT": 2.25,
+          "vx_km_s": -40.4,
+          "U_nt_elec_nPa": 2e-05,
+          "U_nt_ion_nPa": 0.03153,
+          "frac_K_i": 0.0034,
+          "frac_H_i": 0.7191,
+          "frac_H_e": 0.2326,
+          "frac_Q_nt": 0.045,
+          "frac_S_tot": null,
+          "S_wave_mWm2": null,
+          "S_wave_par_mWm2": null
+        },
+        {
+          "phase": "approach",
+          "t_rel_s": [
+            -60,
+            0
+          ],
+          "n_pts": 19,
+          "n_efi_valid": 38,
+          "Bz_nT": 2.29,
+          "vx_km_s": 137.1,
+          "U_nt_elec_nPa": 6e-05,
+          "U_nt_ion_nPa": 0.07568,
+          "frac_K_i": 0.0249,
+          "frac_H_i": 0.67,
+          "frac_H_e": 0.1577,
+          "frac_Q_nt": 0.0731,
+          "frac_S_tot": 0.0744,
+          "S_wave_mWm2": 0.00402,
+          "S_wave_par_mWm2": 0.00237
+        },
+        {
+          "phase": "DF_front",
+          "t_rel_s": [
+            0,
+            60
+          ],
+          "n_pts": 20,
+          "n_efi_valid": 210,
+          "Bz_nT": 15.73,
+          "vx_km_s": 358.4,
+          "U_nt_elec_nPa": 0.00039,
+          "U_nt_ion_nPa": 0.15588,
+          "frac_K_i": 0.0295,
+          "frac_H_i": 0.3208,
+          "frac_H_e": 0.262,
+          "frac_Q_nt": 0.1405,
+          "frac_S_tot": 0.2472,
+          "S_wave_mWm2": 0.01149,
+          "S_wave_par_mWm2": 0.00691
+        },
+        {
+          "phase": "turbulent_wake",
+          "t_rel_s": [
+            60,
+            240
+          ],
+          "n_pts": 60,
+          "n_efi_valid": 677,
+          "Bz_nT": 9.59,
+          "vx_km_s": 107.0,
+          "U_nt_elec_nPa": 0.00039,
+          "U_nt_ion_nPa": 0.07678,
+          "frac_K_i": 0.0204,
+          "frac_H_i": 0.3668,
+          "frac_H_e": 0.3589,
+          "frac_Q_nt": 0.0993,
+          "frac_S_tot": 0.1546,
+          "S_wave_mWm2": 0.00341,
+          "S_wave_par_mWm2": 0.00178
+        },
+        {
+          "phase": "recovery",
+          "t_rel_s": [
+            240,
+            600
+          ],
+          "n_pts": 118,
+          "n_efi_valid": 1440,
+          "Bz_nT": 11.33,
+          "vx_km_s": 57.8,
+          "U_nt_elec_nPa": 0.00029,
+          "U_nt_ion_nPa": 0.04079,
+          "frac_K_i": 0.0043,
+          "frac_H_i": 0.4448,
+          "frac_H_e": 0.3905,
+          "frac_Q_nt": 0.0403,
+          "frac_S_tot": 0.1201,
+          "S_wave_mWm2": 0.00055,
+          "S_wave_par_mWm2": 0.00029
+        }
+      ]
+    },
+    {
+      "event": "THD_20090227",
+      "mission": "THEMIS",
+      "conjunction": "2009-02-27",
+      "X_GSM_RE": -11.06,
+      "Y_GSM_RE": -2.76,
+      "Z_GSM_RE": -2.15,
+      "R_xy_RE": 11.4,
+      "B0_rms_nT": 18.89,
+      "Bz_mean_nT": 5.49,
+      "Bz_over_Btot": 0.379,
+      "n0_cm3": 0.5666,
+      "Ti_eV": 3879.0,
+      "Te_eV": 895.0,
+      "vA_km_s": 547.5,
+      "vx_max_km_s": 202.8,
+      "vi_mean_over_vA": 0.167,
+      "energy_density_nPa": {
+        "U_bulk": 0.00616,
+        "U_thi": 0.53428,
+        "U_the": 0.16686,
+        "U_nt_elec_30_300": 0.000169,
+        "U_nt_ion_30_300": 0.034721,
+        "U_B": 0.14204,
+        "n_nt_elec_cm3": 2.7e-05
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.00106,
+        "H_i": 0.07931,
+        "H_e": 0.06133,
+        "Q_nt": 0.00735,
+        "S_tot": 0.02596,
+        "S_wave_0p05": 0.00144,
+        "S_wave_par_0p05": 0.00061,
+        "K_i_x": 0.00039,
+        "H_i_x": 0.0136,
+        "H_e_x": 0.01187,
+        "Q_nt_x": 0.0023,
+        "S_tot_x": 0.00879
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0061,
+        "frac_H_i": 0.4532,
+        "frac_H_e": 0.3504,
+        "frac_Q_nt": 0.042,
+        "frac_S_tot": 0.1483
+      },
+      "poynting": {
+        "fs_Hz": 4.0,
+        "n_valid_eval_pts": 2501,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.02596,
+          "S_tot_x_mean_mWm2": 0.00879,
+          "S_conv_mean_mWm2": 0.01694,
+          "S_nonconv_mean_mWm2": 0.02177,
+          "frac_nonconv_of_Stot": 0.8385
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.02596,
+            "S_mean_mean_mWm2": 0.02073,
+            "S_wave_mean_mWm2": 0.00328,
+            "S_wave_par_abs_mWm2": 0.00126,
+            "S_wave_par_net_mWm2": -0.00022,
+            "S_wave_perp_mWm2": 0.0028,
+            "frac_wave_of_Stot": 0.1263,
+            "frac_par_of_Swave": 0.3831,
+            "dE_perp_mVm": 1.8539,
+            "dB_perp_nT": 2.1076,
+            "KAW_dE_over_dB_vA": 1.607
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.02596,
+            "S_mean_mean_mWm2": 0.02205,
+            "S_wave_mean_mWm2": 0.00144,
+            "S_wave_par_abs_mWm2": 0.00061,
+            "S_wave_par_net_mWm2": -5e-05,
+            "S_wave_perp_mWm2": 0.00118,
+            "frac_wave_of_Stot": 0.0554,
+            "frac_par_of_Swave": 0.4206,
+            "dE_perp_mVm": 1.7231,
+            "dB_perp_nT": 1.1431,
+            "KAW_dE_over_dB_vA": 2.753
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.02596,
+            "S_mean_mean_mWm2": 0.02236,
+            "S_wave_mean_mWm2": 0.00073,
+            "S_wave_par_abs_mWm2": 0.00034,
+            "S_wave_par_net_mWm2": -3e-05,
+            "S_wave_perp_mWm2": 0.00057,
+            "frac_wave_of_Stot": 0.0281,
+            "frac_par_of_Swave": 0.4714,
+            "dE_perp_mVm": 1.6607,
+            "dB_perp_nT": 0.6819,
+            "KAW_dE_over_dB_vA": 4.448
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.02596,
+            "S_mean_mean_mWm2": 0.02278,
+            "S_wave_mean_mWm2": 0.00036,
+            "S_wave_par_abs_mWm2": 0.0002,
+            "S_wave_par_net_mWm2": -0.0,
+            "S_wave_perp_mWm2": 0.00025,
+            "frac_wave_of_Stot": 0.0137,
+            "frac_par_of_Swave": 0.5757,
+            "dE_perp_mVm": 1.5998,
+            "dB_perp_nT": 0.461,
+            "KAW_dE_over_dB_vA": 6.338
+          }
+        ],
+        "themis_efi_dot0_good_frac": 0.53
+      },
+      "temporal_epoch": [
+        {
+          "phase": "pre_front",
+          "t_rel_s": [
+            -300,
+            -60
+          ],
+          "n_pts": 79,
+          "n_efi_valid": 0,
+          "Bz_nT": 1.9,
+          "vx_km_s": -53.1,
+          "U_nt_elec_nPa": 3e-05,
+          "U_nt_ion_nPa": 0.04112,
+          "frac_K_i": 0.0075,
+          "frac_H_i": 0.7355,
+          "frac_H_e": 0.1957,
+          "frac_Q_nt": 0.0613,
+          "frac_S_tot": null,
+          "S_wave_mWm2": null,
+          "S_wave_par_mWm2": null
+        },
+        {
+          "phase": "approach",
+          "t_rel_s": [
+            -60,
+            0
+          ],
+          "n_pts": 19,
+          "n_efi_valid": 34,
+          "Bz_nT": 3.99,
+          "vx_km_s": 11.6,
+          "U_nt_elec_nPa": 6e-05,
+          "U_nt_ion_nPa": 0.06591,
+          "frac_K_i": 0.0174,
+          "frac_H_i": 0.5205,
+          "frac_H_e": 0.1668,
+          "frac_Q_nt": 0.059,
+          "frac_S_tot": 0.2362,
+          "S_wave_mWm2": 0.02421,
+          "S_wave_par_mWm2": 0.00553
+        },
+        {
+          "phase": "DF_front",
+          "t_rel_s": [
+            0,
+            60
+          ],
+          "n_pts": 20,
+          "n_efi_valid": 240,
+          "Bz_nT": 14.81,
+          "vx_km_s": 241.1,
+          "U_nt_elec_nPa": 0.0005,
+          "U_nt_ion_nPa": 0.11455,
+          "frac_K_i": 0.0115,
+          "frac_H_i": 0.2805,
+          "frac_H_e": 0.435,
+          "frac_Q_nt": 0.0944,
+          "frac_S_tot": 0.1786,
+          "S_wave_mWm2": 0.00433,
+          "S_wave_par_mWm2": 0.00175
+        },
+        {
+          "phase": "turbulent_wake",
+          "t_rel_s": [
+            60,
+            240
+          ],
+          "n_pts": 60,
+          "n_efi_valid": 608,
+          "Bz_nT": 6.8,
+          "vx_km_s": 87.3,
+          "U_nt_elec_nPa": 0.00038,
+          "U_nt_ion_nPa": 0.04817,
+          "frac_K_i": 0.0053,
+          "frac_H_i": 0.4589,
+          "frac_H_e": 0.4239,
+          "frac_Q_nt": 0.0394,
+          "frac_S_tot": 0.0725,
+          "S_wave_mWm2": 0.00116,
+          "S_wave_par_mWm2": 0.00065
+        },
+        {
+          "phase": "recovery",
+          "t_rel_s": [
+            240,
+            600
+          ],
+          "n_pts": 118,
+          "n_efi_valid": 1419,
+          "Bz_nT": 7.89,
+          "vx_km_s": 14.9,
+          "U_nt_elec_nPa": 0.00022,
+          "U_nt_ion_nPa": 0.02223,
+          "frac_K_i": 0.001,
+          "frac_H_i": 0.3801,
+          "frac_H_e": 0.4847,
+          "frac_Q_nt": 0.0165,
+          "frac_S_tot": 0.1176,
+          "S_wave_mWm2": 0.00061,
+          "S_wave_par_mWm2": 0.00029
+        }
+      ]
+    },
+    {
+      "event": "THE_20090317",
+      "mission": "THEMIS",
+      "conjunction": "2009-03-17",
+      "X_GSM_RE": -11.02,
+      "Y_GSM_RE": 2.02,
+      "Z_GSM_RE": -1.28,
+      "R_xy_RE": 11.2,
+      "B0_rms_nT": 13.54,
+      "Bz_mean_nT": 12.61,
+      "Bz_over_Btot": 0.965,
+      "n0_cm3": 0.2461,
+      "Ti_eV": 3593.4,
+      "Te_eV": 913.4,
+      "vA_km_s": 595.6,
+      "vx_max_km_s": 169.6,
+      "vi_mean_over_vA": 0.091,
+      "energy_density_nPa": {
+        "U_bulk": 0.00136,
+        "U_thi": 0.21809,
+        "U_the": 0.12273,
+        "U_nt_elec_30_300": 0.003277,
+        "U_nt_ion_30_300": 0.027337,
+        "U_B": 0.07299,
+        "n_nt_elec_cm3": 0.000494
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.00028,
+        "H_i": 0.01972,
+        "H_e": 0.02588,
+        "Q_nt": 0.00466,
+        "S_tot": 0.01382,
+        "S_wave_0p05": 0.0003,
+        "S_wave_par_0p05": 0.00014,
+        "K_i_x": -0.00015,
+        "H_i_x": 0.00024,
+        "H_e_x": -0.0051,
+        "Q_nt_x": -0.00064,
+        "S_tot_x": 0.00133
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0044,
+        "frac_H_i": 0.3063,
+        "frac_H_e": 0.4021,
+        "frac_Q_nt": 0.0724,
+        "frac_S_tot": 0.2147
+      },
+      "poynting": {
+        "fs_Hz": 4.0,
+        "n_valid_eval_pts": 7200,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.01382,
+          "S_tot_x_mean_mWm2": 0.00133,
+          "S_conv_mean_mWm2": 0.00785,
+          "S_nonconv_mean_mWm2": 0.01203,
+          "frac_nonconv_of_Stot": 0.8706
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.01382,
+            "S_mean_mean_mWm2": 0.01226,
+            "S_wave_mean_mWm2": 0.00061,
+            "S_wave_par_abs_mWm2": 0.00026,
+            "S_wave_par_net_mWm2": 4e-05,
+            "S_wave_perp_mWm2": 0.00048,
+            "frac_wave_of_Stot": 0.044,
+            "frac_par_of_Swave": 0.4248,
+            "dE_perp_mVm": 1.1547,
+            "dB_perp_nT": 0.7373,
+            "KAW_dE_over_dB_vA": 2.63
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.01382,
+            "S_mean_mean_mWm2": 0.01276,
+            "S_wave_mean_mWm2": 0.0003,
+            "S_wave_par_abs_mWm2": 0.00014,
+            "S_wave_par_net_mWm2": 0.0,
+            "S_wave_perp_mWm2": 0.00023,
+            "frac_wave_of_Stot": 0.0217,
+            "frac_par_of_Swave": 0.4539,
+            "dE_perp_mVm": 0.9473,
+            "dB_perp_nT": 0.4882,
+            "KAW_dE_over_dB_vA": 3.258
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.01382,
+            "S_mean_mean_mWm2": 0.01297,
+            "S_wave_mean_mWm2": 0.00015,
+            "S_wave_par_abs_mWm2": 7e-05,
+            "S_wave_par_net_mWm2": 1e-05,
+            "S_wave_perp_mWm2": 0.00012,
+            "frac_wave_of_Stot": 0.0112,
+            "frac_par_of_Swave": 0.4484,
+            "dE_perp_mVm": 0.7557,
+            "dB_perp_nT": 0.2908,
+            "KAW_dE_over_dB_vA": 4.363
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.01382,
+            "S_mean_mean_mWm2": 0.01317,
+            "S_wave_mean_mWm2": 7e-05,
+            "S_wave_par_abs_mWm2": 4e-05,
+            "S_wave_par_net_mWm2": 0.0,
+            "S_wave_perp_mWm2": 5e-05,
+            "frac_wave_of_Stot": 0.0049,
+            "frac_par_of_Swave": 0.5358,
+            "dE_perp_mVm": 0.629,
+            "dB_perp_nT": 0.1824,
+            "KAW_dE_over_dB_vA": 5.789
+          }
+        ],
+        "themis_efi_dot0_good_frac": 1.0
+      },
+      "temporal_epoch": [
+        {
+          "phase": "pre_front",
+          "t_rel_s": [
+            -300,
+            -60
+          ],
+          "n_pts": 79,
+          "n_efi_valid": 960,
+          "Bz_nT": 10.21,
+          "vx_km_s": -73.4,
+          "U_nt_elec_nPa": 0.00078,
+          "U_nt_ion_nPa": 0.05523,
+          "frac_K_i": 0.0129,
+          "frac_H_i": 0.5385,
+          "frac_H_e": 0.217,
+          "frac_Q_nt": 0.1296,
+          "frac_S_tot": 0.102,
+          "S_wave_mWm2": 0.00041,
+          "S_wave_par_mWm2": 0.00019
+        },
+        {
+          "phase": "approach",
+          "t_rel_s": [
+            -60,
+            0
+          ],
+          "n_pts": 19,
+          "n_efi_valid": 240,
+          "Bz_nT": 14.16,
+          "vx_km_s": 75.3,
+          "U_nt_elec_nPa": 0.00313,
+          "U_nt_ion_nPa": 0.10673,
+          "frac_K_i": 0.0038,
+          "frac_H_i": 0.1962,
+          "frac_H_e": 0.3667,
+          "frac_Q_nt": 0.1212,
+          "frac_S_tot": 0.3121,
+          "S_wave_mWm2": 0.00271,
+          "S_wave_par_mWm2": 0.00105
+        },
+        {
+          "phase": "DF_front",
+          "t_rel_s": [
+            0,
+            60
+          ],
+          "n_pts": 20,
+          "n_efi_valid": 240,
+          "Bz_nT": 18.38,
+          "vx_km_s": 80.0,
+          "U_nt_elec_nPa": 0.01294,
+          "U_nt_ion_nPa": 0.05766,
+          "frac_K_i": 0.0022,
+          "frac_H_i": 0.1242,
+          "frac_H_e": 0.4966,
+          "frac_Q_nt": 0.0709,
+          "frac_S_tot": 0.3061,
+          "S_wave_mWm2": 0.00249,
+          "S_wave_par_mWm2": 0.00118
+        },
+        {
+          "phase": "turbulent_wake",
+          "t_rel_s": [
+            60,
+            240
+          ],
+          "n_pts": 60,
+          "n_efi_valid": 720,
+          "Bz_nT": 18.22,
+          "vx_km_s": 5.6,
+          "U_nt_elec_nPa": 0.01341,
+          "U_nt_ion_nPa": 0.06082,
+          "frac_K_i": 0.0013,
+          "frac_H_i": 0.136,
+          "frac_H_e": 0.4742,
+          "frac_Q_nt": 0.0777,
+          "frac_S_tot": 0.3108,
+          "S_wave_mWm2": 0.00054,
+          "S_wave_par_mWm2": 0.00028
+        },
+        {
+          "phase": "recovery",
+          "t_rel_s": [
+            240,
+            600
+          ],
+          "n_pts": 118,
+          "n_efi_valid": 1440,
+          "Bz_nT": 15.83,
+          "vx_km_s": 16.7,
+          "U_nt_elec_nPa": 0.00442,
+          "U_nt_ion_nPa": 0.01908,
+          "frac_K_i": 0.0004,
+          "frac_H_i": 0.221,
+          "frac_H_e": 0.5141,
+          "frac_Q_nt": 0.0347,
+          "frac_S_tot": 0.2298,
+          "S_wave_mWm2": 5e-05,
+          "S_wave_par_mWm2": 2e-05
+        }
+      ]
+    },
+    {
+      "event": "THA_20090227",
+      "mission": "THEMIS",
+      "conjunction": "2009-02-27",
+      "X_GSM_RE": -10.96,
+      "Y_GSM_RE": -1.96,
+      "Z_GSM_RE": -3.29,
+      "R_xy_RE": 11.14,
+      "B0_rms_nT": 37.1,
+      "Bz_mean_nT": 4.14,
+      "Bz_over_Btot": 0.151,
+      "n0_cm3": 0.4645,
+      "Ti_eV": 2827.9,
+      "Te_eV": 567.8,
+      "vA_km_s": 1187.4,
+      "vx_max_km_s": 247.8,
+      "vi_mean_over_vA": 0.097,
+      "energy_density_nPa": {
+        "U_bulk": 0.00628,
+        "U_thi": 0.29406,
+        "U_the": 0.09137,
+        "U_nt_elec_30_300": 0.000134,
+        "U_nt_ion_30_300": 0.033441,
+        "U_B": 0.54771,
+        "n_nt_elec_cm3": 2.2e-05
+      },
+      "energy_flux_mWm2": {
+        "K_i": 0.00127,
+        "H_i": 0.05635,
+        "H_e": 0.04479,
+        "Q_nt": 0.00777,
+        "S_tot": 0.18654,
+        "S_wave_0p05": 0.00249,
+        "S_wave_par_0p05": 0.0018,
+        "K_i_x": 0.00093,
+        "H_i_x": 0.03696,
+        "H_e_x": 0.01646,
+        "Q_nt_x": 0.00544,
+        "S_tot_x": 0.00674
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0043,
+        "frac_H_i": 0.1899,
+        "frac_H_e": 0.1509,
+        "frac_Q_nt": 0.0262,
+        "frac_S_tot": 0.6287
+      },
+      "poynting": {
+        "fs_Hz": 4.0,
+        "n_valid_eval_pts": 829,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.18654,
+          "S_tot_x_mean_mWm2": 0.00674,
+          "S_conv_mean_mWm2": 0.05021,
+          "S_nonconv_mean_mWm2": 0.17545,
+          "frac_nonconv_of_Stot": 0.9406
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.18654,
+            "S_mean_mean_mWm2": 0.19073,
+            "S_wave_mean_mWm2": 0.00426,
+            "S_wave_par_abs_mWm2": 0.00295,
+            "S_wave_par_net_mWm2": 0.00011,
+            "S_wave_perp_mWm2": 0.00254,
+            "frac_wave_of_Stot": 0.0229,
+            "frac_par_of_Swave": 0.6914,
+            "dE_perp_mVm": 4.2101,
+            "dB_perp_nT": 2.1326,
+            "KAW_dE_over_dB_vA": 1.663
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.18654,
+            "S_mean_mean_mWm2": 0.18457,
+            "S_wave_mean_mWm2": 0.00249,
+            "S_wave_par_abs_mWm2": 0.0018,
+            "S_wave_par_net_mWm2": 0.00011,
+            "S_wave_perp_mWm2": 0.00139,
+            "frac_wave_of_Stot": 0.0134,
+            "frac_par_of_Swave": 0.7235,
+            "dE_perp_mVm": 3.9182,
+            "dB_perp_nT": 1.292,
+            "KAW_dE_over_dB_vA": 2.554
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.18654,
+            "S_mean_mean_mWm2": 0.18397,
+            "S_wave_mean_mWm2": 0.00123,
+            "S_wave_par_abs_mWm2": 0.00089,
+            "S_wave_par_net_mWm2": -1e-05,
+            "S_wave_perp_mWm2": 0.0007,
+            "frac_wave_of_Stot": 0.0066,
+            "frac_par_of_Swave": 0.7201,
+            "dE_perp_mVm": 3.7914,
+            "dB_perp_nT": 0.7377,
+            "KAW_dE_over_dB_vA": 4.328
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.18654,
+            "S_mean_mean_mWm2": 0.18298,
+            "S_wave_mean_mWm2": 0.00063,
+            "S_wave_par_abs_mWm2": 0.00043,
+            "S_wave_par_net_mWm2": -1e-05,
+            "S_wave_perp_mWm2": 0.00036,
+            "frac_wave_of_Stot": 0.0034,
+            "frac_par_of_Swave": 0.6911,
+            "dE_perp_mVm": 3.6376,
+            "dB_perp_nT": 0.3612,
+            "KAW_dE_over_dB_vA": 8.481
+          }
+        ],
+        "themis_efi_dot0_good_frac": 0.224
+      },
+      "temporal_epoch": [
+        {
+          "phase": "pre_front",
+          "t_rel_s": [
+            -300,
+            -60
+          ],
+          "n_pts": 79,
+          "n_efi_valid": 286,
+          "Bz_nT": 5.88,
+          "vx_km_s": 133.8,
+          "U_nt_elec_nPa": 0.0001,
+          "U_nt_ion_nPa": 0.05106,
+          "frac_K_i": 0.005,
+          "frac_H_i": 0.1903,
+          "frac_H_e": 0.1154,
+          "frac_Q_nt": 0.0385,
+          "frac_S_tot": 0.6507,
+          "S_wave_mWm2": 0.00195,
+          "S_wave_par_mWm2": 0.00165
+        },
+        {
+          "phase": "approach",
+          "t_rel_s": [
+            -60,
+            0
+          ],
+          "n_pts": 19,
+          "n_efi_valid": 119,
+          "Bz_nT": 9.08,
+          "vx_km_s": 113.0,
+          "U_nt_elec_nPa": 0.00027,
+          "U_nt_ion_nPa": 0.03421,
+          "frac_K_i": 0.0022,
+          "frac_H_i": 0.2563,
+          "frac_H_e": 0.1881,
+          "frac_Q_nt": 0.0194,
+          "frac_S_tot": 0.534,
+          "S_wave_mWm2": 0.00198,
+          "S_wave_par_mWm2": 0.00122
+        },
+        {
+          "phase": "DF_front",
+          "t_rel_s": [
+            0,
+            60
+          ],
+          "n_pts": 20,
+          "n_efi_valid": 237,
+          "Bz_nT": 8.84,
+          "vx_km_s": 32.8,
+          "U_nt_elec_nPa": 0.00033,
+          "U_nt_ion_nPa": 0.04925,
+          "frac_K_i": 0.0006,
+          "frac_H_i": 0.2049,
+          "frac_H_e": 0.2568,
+          "frac_Q_nt": 0.0204,
+          "frac_S_tot": 0.5172,
+          "S_wave_mWm2": 0.00197,
+          "S_wave_par_mWm2": 0.00132
+        },
+        {
+          "phase": "turbulent_wake",
+          "t_rel_s": [
+            60,
+            240
+          ],
+          "n_pts": 60,
+          "n_efi_valid": 71,
+          "Bz_nT": 6.53,
+          "vx_km_s": 119.8,
+          "U_nt_elec_nPa": 0.00023,
+          "U_nt_ion_nPa": 0.05042,
+          "frac_K_i": 0.0089,
+          "frac_H_i": 0.2361,
+          "frac_H_e": 0.2136,
+          "frac_Q_nt": 0.0447,
+          "frac_S_tot": 0.4967,
+          "S_wave_mWm2": 0.00278,
+          "S_wave_par_mWm2": 0.00213
+        },
+        {
+          "phase": "recovery",
+          "t_rel_s": [
+            240,
+            600
+          ],
+          "n_pts": 75,
+          "n_efi_valid": 116,
+          "Bz_nT": 6.64,
+          "vx_km_s": 15.6,
+          "U_nt_elec_nPa": 0.00025,
+          "U_nt_ion_nPa": 0.04634,
+          "frac_K_i": 0.0044,
+          "frac_H_i": 0.2466,
+          "frac_H_e": 0.215,
+          "frac_Q_nt": 0.0301,
+          "frac_S_tot": 0.504,
+          "S_wave_mWm2": 0.00525,
+          "S_wave_par_mWm2": 0.00358
+        }
+      ]
+    },
+    {
+      "event": "THD_20090215",
+      "mission": "THEMIS",
+      "conjunction": "2009-02-15",
+      "X_GSM_RE": -9.59,
+      "Y_GSM_RE": -0.6,
+      "Z_GSM_RE": -2.95,
+      "R_xy_RE": 9.61,
+      "B0_rms_nT": 26.6,
+      "Bz_mean_nT": 17.09,
+      "Bz_over_Btot": 0.649,
+      "n0_cm3": 0.3455,
+      "Ti_eV": 2029.6,
+      "Te_eV": 3151.1,
+      "vA_km_s": 987.1,
+      "vx_max_km_s": 56.6,
+      "vi_mean_over_vA": 0.032,
+      "energy_density_nPa": {
+        "U_bulk": 0.00041,
+        "U_thi": 0.19394,
+        "U_the": 0.24855,
+        "U_nt_elec_30_300": 0.019161,
+        "U_nt_ion_30_300": 0.191175,
+        "U_B": 0.28151,
+        "n_nt_elec_cm3": 0.002635
+      },
+      "energy_flux_mWm2": {
+        "K_i": 2e-05,
+        "H_i": 0.01082,
+        "H_e": 0.14155,
+        "Q_nt": 0.00998,
+        "S_tot": 0.07223,
+        "S_wave_0p05": 0.00241,
+        "S_wave_par_0p05": 0.00168,
+        "K_i_x": 0.0,
+        "H_i_x": 0.00091,
+        "H_e_x": 0.02317,
+        "Q_nt_x": 0.00119,
+        "S_tot_x": 0.02452
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0001,
+        "frac_H_i": 0.0461,
+        "frac_H_e": 0.6034,
+        "frac_Q_nt": 0.0425,
+        "frac_S_tot": 0.3079
+      },
+      "poynting": {
+        "fs_Hz": 4.0,
+        "n_valid_eval_pts": 4923,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.07223,
+          "S_tot_x_mean_mWm2": 0.02452,
+          "S_conv_mean_mWm2": 0.01232,
+          "S_nonconv_mean_mWm2": 0.06657,
+          "frac_nonconv_of_Stot": 0.9217
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.07223,
+            "S_mean_mean_mWm2": 0.05835,
+            "S_wave_mean_mWm2": 0.00436,
+            "S_wave_par_abs_mWm2": 0.0029,
+            "S_wave_par_net_mWm2": -0.00056,
+            "S_wave_perp_mWm2": 0.00269,
+            "frac_wave_of_Stot": 0.0603,
+            "frac_par_of_Swave": 0.6668,
+            "dE_perp_mVm": 3.6629,
+            "dB_perp_nT": 1.9881,
+            "KAW_dE_over_dB_vA": 1.866
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.07223,
+            "S_mean_mean_mWm2": 0.05929,
+            "S_wave_mean_mWm2": 0.00241,
+            "S_wave_par_abs_mWm2": 0.00168,
+            "S_wave_par_net_mWm2": -0.00028,
+            "S_wave_perp_mWm2": 0.00138,
+            "frac_wave_of_Stot": 0.0334,
+            "frac_par_of_Swave": 0.6987,
+            "dE_perp_mVm": 3.3216,
+            "dB_perp_nT": 1.2846,
+            "KAW_dE_over_dB_vA": 2.62
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.07223,
+            "S_mean_mean_mWm2": 0.06123,
+            "S_wave_mean_mWm2": 0.00157,
+            "S_wave_par_abs_mWm2": 0.00113,
+            "S_wave_par_net_mWm2": -0.00029,
+            "S_wave_perp_mWm2": 0.00085,
+            "frac_wave_of_Stot": 0.0218,
+            "frac_par_of_Swave": 0.7155,
+            "dE_perp_mVm": 2.975,
+            "dB_perp_nT": 0.9655,
+            "KAW_dE_over_dB_vA": 3.122
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.07223,
+            "S_mean_mean_mWm2": 0.06306,
+            "S_wave_mean_mWm2": 0.00081,
+            "S_wave_par_abs_mWm2": 0.00058,
+            "S_wave_par_net_mWm2": -0.00014,
+            "S_wave_perp_mWm2": 0.00045,
+            "frac_wave_of_Stot": 0.0112,
+            "frac_par_of_Swave": 0.7193,
+            "dE_perp_mVm": 2.719,
+            "dB_perp_nT": 0.5723,
+            "KAW_dE_over_dB_vA": 4.813
+          }
+        ],
+        "themis_efi_dot0_good_frac": 0.695
+      },
+      "temporal_epoch": [
+        {
+          "phase": "pre_front",
+          "t_rel_s": [
+            -300,
+            -60
+          ],
+          "n_pts": 79,
+          "n_efi_valid": 253,
+          "Bz_nT": 6.12,
+          "vx_km_s": -21.5,
+          "U_nt_elec_nPa": 0.0023,
+          "U_nt_ion_nPa": 0.07425,
+          "frac_K_i": 0.0002,
+          "frac_H_i": 0.1409,
+          "frac_H_e": 0.4519,
+          "frac_Q_nt": 0.0434,
+          "frac_S_tot": 0.3636,
+          "S_wave_mWm2": 0.00056,
+          "S_wave_par_mWm2": 0.00032
+        },
+        {
+          "phase": "approach",
+          "t_rel_s": [
+            -60,
+            0
+          ],
+          "n_pts": 19,
+          "n_efi_valid": 192,
+          "Bz_nT": 14.32,
+          "vx_km_s": 12.5,
+          "U_nt_elec_nPa": 0.00974,
+          "U_nt_ion_nPa": 0.17127,
+          "frac_K_i": 0.0005,
+          "frac_H_i": 0.06,
+          "frac_H_e": 0.5924,
+          "frac_Q_nt": 0.0468,
+          "frac_S_tot": 0.3003,
+          "S_wave_mWm2": 0.01105,
+          "S_wave_par_mWm2": 0.00792
+        },
+        {
+          "phase": "DF_front",
+          "t_rel_s": [
+            0,
+            60
+          ],
+          "n_pts": 20,
+          "n_efi_valid": 216,
+          "Bz_nT": 18.63,
+          "vx_km_s": 44.3,
+          "U_nt_elec_nPa": 0.01439,
+          "U_nt_ion_nPa": 0.21154,
+          "frac_K_i": 0.0001,
+          "frac_H_i": 0.0168,
+          "frac_H_e": 0.5113,
+          "frac_Q_nt": 0.0282,
+          "frac_S_tot": 0.4436,
+          "S_wave_mWm2": 0.02531,
+          "S_wave_par_mWm2": 0.0189
+        },
+        {
+          "phase": "turbulent_wake",
+          "t_rel_s": [
+            60,
+            240
+          ],
+          "n_pts": 60,
+          "n_efi_valid": 720,
+          "Bz_nT": 22.05,
+          "vx_km_s": -7.4,
+          "U_nt_elec_nPa": 0.01778,
+          "U_nt_ion_nPa": 0.25551,
+          "frac_K_i": 0.0,
+          "frac_H_i": 0.0207,
+          "frac_H_e": 0.6798,
+          "frac_Q_nt": 0.0424,
+          "frac_S_tot": 0.257,
+          "S_wave_mWm2": 0.00282,
+          "S_wave_par_mWm2": 0.00173
+        },
+        {
+          "phase": "recovery",
+          "t_rel_s": [
+            240,
+            600
+          ],
+          "n_pts": 118,
+          "n_efi_valid": 1440,
+          "Bz_nT": 24.46,
+          "vx_km_s": -0.5,
+          "U_nt_elec_nPa": 0.02177,
+          "U_nt_ion_nPa": 0.27928,
+          "frac_K_i": 0.0,
+          "frac_H_i": 0.029,
+          "frac_H_e": 0.6991,
+          "frac_Q_nt": 0.0602,
+          "frac_S_tot": 0.2116,
+          "S_wave_mWm2": 0.00065,
+          "S_wave_par_mWm2": 0.00041
+        }
+      ]
+    },
+    {
+      "event": "THA_20090215",
+      "mission": "THEMIS",
+      "conjunction": "2009-02-15",
+      "X_GSM_RE": -8.62,
+      "Y_GSM_RE": 0.27,
+      "Z_GSM_RE": -3.39,
+      "R_xy_RE": 8.63,
+      "B0_rms_nT": 40.93,
+      "Bz_mean_nT": 17.48,
+      "Bz_over_Btot": 0.481,
+      "n0_cm3": 0.491,
+      "Ti_eV": 1718.2,
+      "Te_eV": 2562.0,
+      "vA_km_s": 1274.0,
+      "vx_max_km_s": 76.4,
+      "vi_mean_over_vA": 0.024,
+      "energy_density_nPa": {
+        "U_bulk": 0.00046,
+        "U_thi": 0.18311,
+        "U_the": 0.21418,
+        "U_nt_elec_30_300": 0.025564,
+        "U_nt_ion_30_300": 0.244765,
+        "U_B": 0.66646,
+        "n_nt_elec_cm3": 0.00341
+      },
+      "energy_flux_mWm2": {
+        "K_i": 4e-05,
+        "H_i": 0.00969,
+        "H_e": 0.09724,
+        "Q_nt": 0.00959,
+        "S_tot": 0.168,
+        "S_wave_0p05": 0.00198,
+        "S_wave_par_0p05": 0.00124,
+        "K_i_x": 1e-05,
+        "H_i_x": 0.00221,
+        "H_e_x": 0.00877,
+        "Q_nt_x": 0.00175,
+        "S_tot_x": 0.02765
+      },
+      "flux_shares": {
+        "frac_K_i": 0.0001,
+        "frac_H_i": 0.0341,
+        "frac_H_e": 0.3417,
+        "frac_Q_nt": 0.0337,
+        "frac_S_tot": 0.5904
+      },
+      "poynting": {
+        "fs_Hz": 4.0,
+        "n_valid_eval_pts": 4744,
+        "method_A_frozen_in": {
+          "S_tot_mean_mWm2": 0.168,
+          "S_tot_x_mean_mWm2": 0.02765,
+          "S_conv_mean_mWm2": 0.0144,
+          "S_nonconv_mean_mWm2": 0.16082,
+          "frac_nonconv_of_Stot": 0.9573
+        },
+        "method_B_cutoffs": [
+          {
+            "f_c_Hz": 0.02,
+            "S_tot_rms_mWm2": 0.168,
+            "S_mean_mean_mWm2": 0.15477,
+            "S_wave_mean_mWm2": 0.00482,
+            "S_wave_par_abs_mWm2": 0.00318,
+            "S_wave_par_net_mWm2": -0.00182,
+            "S_wave_perp_mWm2": 0.00295,
+            "frac_wave_of_Stot": 0.0287,
+            "frac_par_of_Swave": 0.6603,
+            "dE_perp_mVm": 4.3445,
+            "dB_perp_nT": 1.4922,
+            "KAW_dE_over_dB_vA": 2.285
+          },
+          {
+            "f_c_Hz": 0.05,
+            "S_tot_rms_mWm2": 0.168,
+            "S_mean_mean_mWm2": 0.15611,
+            "S_wave_mean_mWm2": 0.00198,
+            "S_wave_par_abs_mWm2": 0.00124,
+            "S_wave_par_net_mWm2": -0.00054,
+            "S_wave_perp_mWm2": 0.00129,
+            "frac_wave_of_Stot": 0.0118,
+            "frac_par_of_Swave": 0.6266,
+            "dE_perp_mVm": 3.6716,
+            "dB_perp_nT": 0.8149,
+            "KAW_dE_over_dB_vA": 3.537
+          },
+          {
+            "f_c_Hz": 0.1,
+            "S_tot_rms_mWm2": 0.168,
+            "S_mean_mean_mWm2": 0.15868,
+            "S_wave_mean_mWm2": 0.00113,
+            "S_wave_par_abs_mWm2": 0.00076,
+            "S_wave_par_net_mWm2": -0.00022,
+            "S_wave_perp_mWm2": 0.00069,
+            "frac_wave_of_Stot": 0.0067,
+            "frac_par_of_Swave": 0.6698,
+            "dE_perp_mVm": 3.2993,
+            "dB_perp_nT": 0.5784,
+            "KAW_dE_over_dB_vA": 4.478
+          },
+          {
+            "f_c_Hz": 0.2,
+            "S_tot_rms_mWm2": 0.168,
+            "S_mean_mean_mWm2": 0.16037,
+            "S_wave_mean_mWm2": 0.00062,
+            "S_wave_par_abs_mWm2": 0.00041,
+            "S_wave_par_net_mWm2": -0.0001,
+            "S_wave_perp_mWm2": 0.00038,
+            "frac_wave_of_Stot": 0.0037,
+            "frac_par_of_Swave": 0.6658,
+            "dE_perp_mVm": 3.0113,
+            "dB_perp_nT": 0.3805,
+            "KAW_dE_over_dB_vA": 6.212
+          }
+        ],
+        "themis_efi_dot0_good_frac": 0.677
+      },
+      "temporal_epoch": [
+        {
+          "phase": "pre_front",
+          "t_rel_s": [
+            -300,
+            -60
+          ],
+          "n_pts": 79,
+          "n_efi_valid": 142,
+          "Bz_nT": 9.65,
+          "vx_km_s": 21.7,
+          "U_nt_elec_nPa": 0.00211,
+          "U_nt_ion_nPa": 0.06129,
+          "frac_K_i": 0.0002,
+          "frac_H_i": 0.045,
+          "frac_H_e": 0.143,
+          "frac_Q_nt": 0.0137,
+          "frac_S_tot": 0.7981,
+          "S_wave_mWm2": 0.00314,
+          "S_wave_par_mWm2": 0.0019
+        },
+        {
+          "phase": "approach",
+          "t_rel_s": [
+            -60,
+            0
+          ],
+          "n_pts": 19,
+          "n_efi_valid": 185,
+          "Bz_nT": 17.61,
+          "vx_km_s": 40.0,
+          "U_nt_elec_nPa": 0.01357,
+          "U_nt_ion_nPa": 0.23844,
+          "frac_K_i": 0.0003,
+          "frac_H_i": 0.0319,
+          "frac_H_e": 0.3603,
+          "frac_Q_nt": 0.0451,
+          "frac_S_tot": 0.5623,
+          "S_wave_mWm2": 0.0246,
+          "S_wave_par_mWm2": 0.01504
+        },
+        {
+          "phase": "DF_front",
+          "t_rel_s": [
+            0,
+            60
+          ],
+          "n_pts": 20,
+          "n_efi_valid": 219,
+          "Bz_nT": 24.89,
+          "vx_km_s": 6.3,
+          "U_nt_elec_nPa": 0.03884,
+          "U_nt_ion_nPa": 0.37066,
+          "frac_K_i": 0.0001,
+          "frac_H_i": 0.0156,
+          "frac_H_e": 0.3571,
+          "frac_Q_nt": 0.0348,
+          "frac_S_tot": 0.5925,
+          "S_wave_mWm2": 0.00875,
+          "S_wave_par_mWm2": 0.00601
+        },
+        {
+          "phase": "turbulent_wake",
+          "t_rel_s": [
+            60,
+            240
+          ],
+          "n_pts": 60,
+          "n_efi_valid": 720,
+          "Bz_nT": 22.3,
+          "vx_km_s": 5.7,
+          "U_nt_elec_nPa": 0.02848,
+          "U_nt_ion_nPa": 0.38685,
+          "frac_K_i": 0.0,
+          "frac_H_i": 0.0214,
+          "frac_H_e": 0.4207,
+          "frac_Q_nt": 0.0502,
+          "frac_S_tot": 0.5077,
+          "S_wave_mWm2": 0.00181,
+          "S_wave_par_mWm2": 0.00106
+        },
+        {
+          "phase": "recovery",
+          "t_rel_s": [
+            240,
+            600
+          ],
+          "n_pts": 118,
+          "n_efi_valid": 1440,
+          "Bz_nT": 23.81,
+          "vx_km_s": -1.3,
+          "U_nt_elec_nPa": 0.03824,
+          "U_nt_ion_nPa": 0.37865,
+          "frac_K_i": 0.0,
+          "frac_H_i": 0.0164,
+          "frac_H_e": 0.4284,
+          "frac_Q_nt": 0.0352,
+          "frac_S_tot": 0.5199,
+          "S_wave_mWm2": 0.00048,
+          "S_wave_par_mWm2": 0.00032
+        }
+      ]
+    }
+  ],
+  "radial_zones": {
+    "MidTail_Exhaust": {
+      "n_events": 5,
+      "events": [
+        "MMS_20170706",
+        "MMS_20170726",
+        "MMS_20170801",
+        "MMS_20170711",
+        "MMS_20170528"
+      ],
+      "X_GSM_range_RE": [
+        -24.15,
+        -19.32
+      ],
+      "Bz_over_Btot_mean_CI95": [
+        0.3524,
+        0.3097,
+        0.3991
+      ],
+      "frac_K_i_mean_CI95": [
+        0.0803,
+        0.0084,
+        0.1612
+      ],
+      "frac_H_i_mean_CI95": [
+        0.3697,
+        0.1334,
+        0.6119
+      ],
+      "frac_H_e_mean_CI95": [
+        0.3503,
+        0.14,
+        0.5584
+      ],
+      "frac_Q_nt_mean_CI95": [
+        0.0024,
+        0.0015,
+        0.0033
+      ],
+      "frac_S_tot_mean_CI95": [
+        0.1974,
+        0.0804,
+        0.3528
+      ],
+      "Swave_over_Stot_0p05_CI95": [
+        0.2012,
+        0.1158,
+        0.2793
+      ],
+      "Swave_par_over_Swave_0p05_CI95": [
+        0.5435,
+        0.52,
+        0.5671
+      ],
+      "KAW_ratio_0p05_CI95": [
+        6.4484,
+        4.16,
+        8.5838
+      ],
+      "dE_perp_0p05_mVm_CI95": [
+        11.544,
+        4.2036,
+        20.9757
+      ],
+      "U_nt_elec_nPa_CI95": [
+        0.0006,
+        0.0,
+        0.0014
+      ],
+      "U_nt_ion_nPa_CI95": [
+        0.0026,
+        0.0008,
+        0.0045
+      ]
+    },
+    "Transition_Zone": {
+      "n_events": 2,
+      "events": [
+        "THC_20090227",
+        "MMS_20190831"
+      ],
+      "X_GSM_range_RE": [
+        -16.69,
+        -12.93
+      ],
+      "Bz_over_Btot_mean_CI95": [
+        0.4615,
+        0.371,
+        0.552
+      ],
+      "frac_K_i_mean_CI95": [
+        0.0675,
+        0.0296,
+        0.1053
+      ],
+      "frac_H_i_mean_CI95": [
+        0.4889,
+        0.4163,
+        0.5616
+      ],
+      "frac_H_e_mean_CI95": [
+        0.2017,
+        0.1955,
+        0.2079
+      ],
+      "frac_Q_nt_mean_CI95": [
+        0.0225,
+        0.0,
+        0.0449
+      ],
+      "frac_S_tot_mean_CI95": [
+        0.2194,
+        0.156,
+        0.2828
+      ],
+      "Swave_over_Stot_0p05_CI95": [
+        0.1668,
+        0.0522,
+        0.2813
+      ],
+      "Swave_par_over_Swave_0p05_CI95": [
+        0.4643,
+        0.4537,
+        0.4749
+      ],
+      "KAW_ratio_0p05_CI95": [
+        4.436,
+        4.316,
+        4.556
+      ],
+      "dE_perp_0p05_mVm_CI95": [
+        14.8188,
+        1.3841,
+        28.2536
+      ],
+      "U_nt_elec_nPa_CI95": [
+        0.0001,
+        0.0001,
+        0.0001
+      ],
+      "U_nt_ion_nPa_CI95": [
+        0.0196,
+        0.0196,
+        0.0196
+      ]
+    },
+    "Flow_Braking": {
+      "n_events": 6,
+      "events": [
+        "THE_20090227",
+        "THD_20090227",
+        "THE_20090317",
+        "THA_20090227",
+        "THD_20090215",
+        "THA_20090215"
+      ],
+      "X_GSM_range_RE": [
+        -11.08,
+        -8.62
+      ],
+      "Bz_over_Btot_mean_CI95": [
+        0.4995,
+        0.31,
+        0.6986
+      ],
+      "frac_K_i_mean_CI95": [
+        0.0048,
+        0.0018,
+        0.0086
+      ],
+      "frac_H_i_mean_CI95": [
+        0.2428,
+        0.116,
+        0.3746
+      ],
+      "frac_H_e_mean_CI95": [
+        0.356,
+        0.2578,
+        0.4753
+      ],
+      "frac_Q_nt_mean_CI95": [
+        0.0479,
+        0.0351,
+        0.0617
+      ],
+      "frac_S_tot_mean_CI95": [
+        0.3485,
+        0.2035,
+        0.5
+      ],
+      "Swave_over_Stot_0p05_CI95": [
+        0.0321,
+        0.0178,
+        0.0463
+      ],
+      "Swave_par_over_Swave_0p05_CI95": [
+        0.5805,
+        0.4876,
+        0.6709
+      ],
+      "KAW_ratio_0p05_CI95": [
+        2.6897,
+        2.1488,
+        3.1741
+      ],
+      "dE_perp_0p05_mVm_CI95": [
+        2.5181,
+        1.6272,
+        3.388
+      ],
+      "U_nt_elec_nPa_CI95": [
+        0.0081,
+        0.0007,
+        0.0165
+      ],
+      "U_nt_ion_nPa_CI95": [
+        0.0963,
+        0.0336,
+        0.1697
+      ]
+    }
+  },
+  "cutoff_sensitivity": [
+    {
+      "zone": "MidTail_Exhaust",
+      "f_c_Hz": 0.02,
+      "n_events": 5,
+      "S_wave_mean_mWm2": 0.04119,
+      "S_wave_par_abs_mWm2": 0.01966,
+      "frac_wave_of_Stot": 0.3983,
+      "frac_par_of_Swave": 0.5182,
+      "KAW_ratio": 4.519
+    },
+    {
+      "zone": "MidTail_Exhaust",
+      "f_c_Hz": 0.05,
+      "n_events": 5,
+      "S_wave_mean_mWm2": 0.02134,
+      "S_wave_par_abs_mWm2": 0.01139,
+      "frac_wave_of_Stot": 0.2012,
+      "frac_par_of_Swave": 0.5435,
+      "KAW_ratio": 6.448
+    },
+    {
+      "zone": "MidTail_Exhaust",
+      "f_c_Hz": 0.1,
+      "n_events": 5,
+      "S_wave_mean_mWm2": 0.01151,
+      "S_wave_par_abs_mWm2": 0.00676,
+      "frac_wave_of_Stot": 0.1056,
+      "frac_par_of_Swave": 0.5707,
+      "KAW_ratio": 9.242
+    },
+    {
+      "zone": "MidTail_Exhaust",
+      "f_c_Hz": 0.2,
+      "n_events": 5,
+      "S_wave_mean_mWm2": 0.00613,
+      "S_wave_par_abs_mWm2": 0.00361,
+      "frac_wave_of_Stot": 0.053,
+      "frac_par_of_Swave": 0.5689,
+      "KAW_ratio": 14.042
+    },
+    {
+      "zone": "Transition_Zone",
+      "f_c_Hz": 0.02,
+      "n_events": 2,
+      "S_wave_mean_mWm2": 0.11695,
+      "S_wave_par_abs_mWm2": 0.05408,
+      "frac_wave_of_Stot": 0.2698,
+      "frac_par_of_Swave": 0.4446,
+      "KAW_ratio": 3.659
+    },
+    {
+      "zone": "Transition_Zone",
+      "f_c_Hz": 0.05,
+      "n_events": 2,
+      "S_wave_mean_mWm2": 0.07443,
+      "S_wave_par_abs_mWm2": 0.03534,
+      "frac_wave_of_Stot": 0.1668,
+      "frac_par_of_Swave": 0.4643,
+      "KAW_ratio": 4.436
+    },
+    {
+      "zone": "Transition_Zone",
+      "f_c_Hz": 0.1,
+      "n_events": 2,
+      "S_wave_mean_mWm2": 0.03288,
+      "S_wave_par_abs_mWm2": 0.01867,
+      "frac_wave_of_Stot": 0.075,
+      "frac_par_of_Swave": 0.5266,
+      "KAW_ratio": 6.479
+    },
+    {
+      "zone": "Transition_Zone",
+      "f_c_Hz": 0.2,
+      "n_events": 2,
+      "S_wave_mean_mWm2": 0.01652,
+      "S_wave_par_abs_mWm2": 0.00967,
+      "frac_wave_of_Stot": 0.0374,
+      "frac_par_of_Swave": 0.5846,
+      "KAW_ratio": 8.846
+    },
+    {
+      "zone": "Flow_Braking",
+      "f_c_Hz": 0.02,
+      "n_events": 6,
+      "S_wave_mean_mWm2": 0.0036,
+      "S_wave_par_abs_mWm2": 0.00213,
+      "frac_wave_of_Stot": 0.0653,
+      "frac_par_of_Swave": 0.5581,
+      "KAW_ratio": 1.858
+    },
+    {
+      "zone": "Flow_Braking",
+      "f_c_Hz": 0.05,
+      "n_events": 6,
+      "S_wave_mean_mWm2": 0.00181,
+      "S_wave_par_abs_mWm2": 0.00112,
+      "frac_wave_of_Stot": 0.0321,
+      "frac_par_of_Swave": 0.5805,
+      "KAW_ratio": 2.69
+    },
+    {
+      "zone": "Flow_Braking",
+      "f_c_Hz": 0.1,
+      "n_events": 6,
+      "S_wave_mean_mWm2": 0.00101,
+      "S_wave_par_abs_mWm2": 0.00064,
+      "frac_wave_of_Stot": 0.0177,
+      "frac_par_of_Swave": 0.5907,
+      "KAW_ratio": 3.759
+    },
+    {
+      "zone": "Flow_Braking",
+      "f_c_Hz": 0.2,
+      "n_events": 6,
+      "S_wave_mean_mWm2": 0.0005,
+      "S_wave_par_abs_mWm2": 0.00032,
+      "frac_wave_of_Stot": 0.0084,
+      "frac_par_of_Swave": 0.6203,
+      "KAW_ratio": 5.621
+    }
+  ]
+}

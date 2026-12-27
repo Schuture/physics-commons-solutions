@@ -1,0 +1,339 @@
+{
+  "theorem1_poynting_kaw": {
+    "S_conv_dot_B_symbolic": "0",
+    "S_conv_equals_B2_vperp_over_mu0": true,
+    "KAW_MHD_limit": 1,
+    "KAW_impedance_curve": [
+      {
+        "k_perp_rho_i": 0.0,
+        "Te_over_Ti": 0.25,
+        "R_KAW": 1.0
+      },
+      {
+        "k_perp_rho_i": 0.5,
+        "Te_over_Ti": 0.25,
+        "R_KAW": 1.1456
+      },
+      {
+        "k_perp_rho_i": 1.0,
+        "Te_over_Ti": 0.25,
+        "R_KAW": 1.4996
+      },
+      {
+        "k_perp_rho_i": 2.0,
+        "Te_over_Ti": 0.25,
+        "R_KAW": 2.4468
+      },
+      {
+        "k_perp_rho_i": 3.0,
+        "Te_over_Ti": 0.25,
+        "R_KAW": 3.4915
+      },
+      {
+        "k_perp_rho_i": 5.0,
+        "Te_over_Ti": 0.25,
+        "R_KAW": 5.6408
+      }
+    ]
+  },
+  "theorem2_betatron_fp_diffusion": {
+    "FP_powerlaw_eigenvalue_symbolic": "nu*q*(q - 1)",
+    "detailed_balance_Ito_lnmu_drift_symbolic": "(B*sqrt(mc2)*mu + E_star*sqrt(2*B*mu + mc2) + mc2**(3/2) - mc2*sqrt(2*B*mu + mc2))/(2*B*sqrt(mc2)*mu + E_star*sqrt(2*B*mu + mc2) + mc2**(3/2) - mc2*sqrt(2*B*mu + mc2))",
+    "detailed_balance_identity_residual": "0",
+    "kappa_params": {
+      "Te_ps_keV": 1.0,
+      "kappa": 5.0,
+      "mean_E_check_keV": 1.5
+    },
+    "adiabatic_vs_turbulent_seeding": [
+      {
+        "compression_C": 8.0,
+        "E0_for_30keV_keV": 3.8456,
+        "E0_for_100keV_keV": 13.544,
+        "E0_for_300keV_keV": 46.401,
+        "adiabatic_seed_frac_30_300": 0.071757,
+        "adiabatic_seed_frac_100_300": 0.001885,
+        "adiabatic_seed_E_per_electron_keV": 3.33269,
+        "turb_boost_by_sigma_mu": {
+          "sigma_0.5": {
+            "seed_frac_30_300": 0.123354,
+            "seed_frac_100_300": 0.007995,
+            "seed_E_per_electron_keV": 6.59286,
+            "frac_boost_30_300_vs_ad": 1.719,
+            "frac_boost_100_300_vs_ad": 4.241,
+            "energy_boost_vs_ad": 1.978,
+            "exact_powerlaw_tail_boost_q6": 42.52
+          },
+          "sigma_0.8": {
+            "seed_frac_30_300": 0.198135,
+            "seed_frac_100_300": 0.028052,
+            "seed_E_per_electron_keV": 12.85642,
+            "frac_boost_30_300_vs_ad": 2.761,
+            "frac_boost_100_300_vs_ad": 14.88,
+            "energy_boost_vs_ad": 3.858,
+            "exact_powerlaw_tail_boost_q6": 14764.78
+          },
+          "sigma_1.0": {
+            "seed_frac_30_300": 0.256774,
+            "seed_frac_100_300": 0.053423,
+            "seed_E_per_electron_keV": 19.13714,
+            "frac_boost_30_300_vs_ad": 3.578,
+            "frac_boost_100_300_vs_ad": 28.339,
+            "energy_boost_vs_ad": 5.742,
+            "exact_powerlaw_tail_boost_q6": 3269017.37
+          },
+          "sigma_1.2": {
+            "seed_frac_30_300": 0.313375,
+            "seed_frac_100_300": 0.086018,
+            "seed_E_per_electron_keV": 26.43986,
+            "frac_boost_30_300_vs_ad": 4.367,
+            "frac_boost_100_300_vs_ad": 45.629,
+            "energy_boost_vs_ad": 7.933,
+            "exact_powerlaw_tail_boost_q6": 2403038944.05
+          }
+        }
+      },
+      {
+        "compression_C": 12.0,
+        "E0_for_30keV_keV": 2.5669,
+        "E0_for_100keV_keV": 9.068,
+        "E0_for_300keV_keV": 31.375,
+        "adiabatic_seed_frac_30_300": 0.157554,
+        "adiabatic_seed_frac_100_300": 0.007132,
+        "adiabatic_seed_E_per_electron_keV": 7.96416,
+        "turb_boost_by_sigma_mu": {
+          "sigma_0.5": {
+            "seed_frac_30_300": 0.220079,
+            "seed_frac_100_300": 0.021985,
+            "seed_E_per_electron_keV": 12.99626,
+            "frac_boost_30_300_vs_ad": 1.397,
+            "frac_boost_100_300_vs_ad": 3.083,
+            "energy_boost_vs_ad": 1.632,
+            "exact_powerlaw_tail_boost_q6": 42.52
+          },
+          "sigma_0.8": {
+            "seed_frac_30_300": 0.297675,
+            "seed_frac_100_300": 0.056087,
+            "seed_E_per_electron_keV": 21.34765,
+            "frac_boost_30_300_vs_ad": 1.889,
+            "frac_boost_100_300_vs_ad": 7.864,
+            "energy_boost_vs_ad": 2.68,
+            "exact_powerlaw_tail_boost_q6": 14764.78
+          },
+          "sigma_1.0": {
+            "seed_frac_30_300": 0.350755,
+            "seed_frac_100_300": 0.089801,
+            "seed_E_per_electron_keV": 28.60615,
+            "frac_boost_30_300_vs_ad": 2.226,
+            "frac_boost_100_300_vs_ad": 12.591,
+            "energy_boost_vs_ad": 3.592,
+            "exact_powerlaw_tail_boost_q6": 3269017.37
+          },
+          "sigma_1.2": {
+            "seed_frac_30_300": 0.395437,
+            "seed_frac_100_300": 0.12623,
+            "seed_E_per_electron_keV": 36.01502,
+            "frac_boost_30_300_vs_ad": 2.51,
+            "frac_boost_100_300_vs_ad": 17.699,
+            "energy_boost_vs_ad": 4.522,
+            "exact_powerlaw_tail_boost_q6": 2403038944.05
+          }
+        }
+      },
+      {
+        "compression_C": 18.0,
+        "E0_for_30keV_keV": 1.7127,
+        "E0_for_100keV_keV": 6.063,
+        "E0_for_300keV_keV": 21.122,
+        "adiabatic_seed_frac_30_300": 0.287146,
+        "adiabatic_seed_frac_100_300": 0.02311,
+        "adiabatic_seed_E_per_electron_keV": 16.27332,
+        "turb_boost_by_sigma_mu": {
+          "sigma_0.5": {
+            "seed_frac_30_300": 0.345169,
+            "seed_frac_100_300": 0.052168,
+            "seed_E_per_electron_keV": 22.98332,
+            "frac_boost_30_300_vs_ad": 1.202,
+            "frac_boost_100_300_vs_ad": 2.257,
+            "energy_boost_vs_ad": 1.412,
+            "exact_powerlaw_tail_boost_q6": 42.52
+          },
+          "sigma_0.8": {
+            "seed_frac_30_300": 0.409219,
+            "seed_frac_100_300": 0.100403,
+            "seed_E_per_electron_keV": 32.70932,
+            "frac_boost_30_300_vs_ad": 1.425,
+            "frac_boost_100_300_vs_ad": 4.345,
+            "energy_boost_vs_ad": 2.01,
+            "exact_powerlaw_tail_boost_q6": 14764.78
+          },
+          "sigma_1.0": {
+            "seed_frac_30_300": 0.446408,
+            "seed_frac_100_300": 0.138286,
+            "seed_E_per_electron_keV": 39.95155,
+            "frac_boost_30_300_vs_ad": 1.555,
+            "frac_boost_100_300_vs_ad": 5.984,
+            "energy_boost_vs_ad": 2.455,
+            "exact_powerlaw_tail_boost_q6": 3269017.37
+          },
+          "sigma_1.2": {
+            "seed_frac_30_300": 0.471041,
+            "seed_frac_100_300": 0.172775,
+            "seed_E_per_electron_keV": 46.31084,
+            "frac_boost_30_300_vs_ad": 1.64,
+            "frac_boost_100_300_vs_ad": 7.476,
+            "energy_boost_vs_ad": 2.846,
+            "exact_powerlaw_tail_boost_q6": 2403038944.05
+          }
+        }
+      },
+      {
+        "compression_C": 25.0,
+        "E0_for_30keV_keV": 1.2337,
+        "E0_for_100keV_keV": 4.373,
+        "E0_for_300keV_keV": 15.294,
+        "adiabatic_seed_frac_30_300": 0.41278,
+        "adiabatic_seed_frac_100_300": 0.052439,
+        "adiabatic_seed_E_per_electron_keV": 26.26795,
+        "turb_boost_by_sigma_mu": {
+          "sigma_0.5": {
+            "seed_frac_30_300": 0.455972,
+            "seed_frac_100_300": 0.093996,
+            "seed_E_per_electron_keV": 33.90132,
+            "frac_boost_30_300_vs_ad": 1.105,
+            "frac_boost_100_300_vs_ad": 1.792,
+            "energy_boost_vs_ad": 1.291,
+            "exact_powerlaw_tail_boost_q6": 42.52
+          },
+          "sigma_0.8": {
+            "seed_frac_30_300": 0.497984,
+            "seed_frac_100_300": 0.148468,
+            "seed_E_per_electron_keV": 43.61892,
+            "frac_boost_30_300_vs_ad": 1.206,
+            "frac_boost_100_300_vs_ad": 2.831,
+            "energy_boost_vs_ad": 1.661,
+            "exact_powerlaw_tail_boost_q6": 14764.78
+          },
+          "sigma_1.0": {
+            "seed_frac_30_300": 0.516239,
+            "seed_frac_100_300": 0.184105,
+            "seed_E_per_electron_keV": 49.82906,
+            "frac_boost_30_300_vs_ad": 1.251,
+            "frac_boost_100_300_vs_ad": 3.511,
+            "energy_boost_vs_ad": 1.897,
+            "exact_powerlaw_tail_boost_q6": 3269017.37
+          },
+          "sigma_1.2": {
+            "seed_frac_30_300": 0.520808,
+            "seed_frac_100_300": 0.211826,
+            "seed_E_per_electron_keV": 54.42519,
+            "frac_boost_30_300_vs_ad": 1.262,
+            "frac_boost_100_300_vs_ad": 4.039,
+            "energy_boost_vs_ad": 2.072,
+            "exact_powerlaw_tail_boost_q6": 2403038944.05
+          }
+        }
+      }
+    ],
+    "quasilinear_nu0_calibration": [
+      {
+        "dE_perp_mVm": 2.0,
+        "B_nT": 15.0,
+        "E_perp_keV": 5.0,
+        "nu_raw_s_inv": 0.05333,
+        "nu0_eta0p03_s_inv": 0.0016,
+        "nu0_eta0p05_s_inv": 0.00267
+      },
+      {
+        "dE_perp_mVm": 2.0,
+        "B_nT": 25.0,
+        "E_perp_keV": 5.0,
+        "nu_raw_s_inv": 0.032,
+        "nu0_eta0p03_s_inv": 0.00096,
+        "nu0_eta0p05_s_inv": 0.0016
+      },
+      {
+        "dE_perp_mVm": 4.0,
+        "B_nT": 15.0,
+        "E_perp_keV": 5.0,
+        "nu_raw_s_inv": 0.21333,
+        "nu0_eta0p03_s_inv": 0.0064,
+        "nu0_eta0p05_s_inv": 0.01067
+      },
+      {
+        "dE_perp_mVm": 4.0,
+        "B_nT": 25.0,
+        "E_perp_keV": 5.0,
+        "nu_raw_s_inv": 0.128,
+        "nu0_eta0p03_s_inv": 0.00384,
+        "nu0_eta0p05_s_inv": 0.0064
+      },
+      {
+        "dE_perp_mVm": 6.0,
+        "B_nT": 15.0,
+        "E_perp_keV": 5.0,
+        "nu_raw_s_inv": 0.48,
+        "nu0_eta0p03_s_inv": 0.0144,
+        "nu0_eta0p05_s_inv": 0.024
+      },
+      {
+        "dE_perp_mVm": 6.0,
+        "B_nT": 25.0,
+        "E_perp_keV": 5.0,
+        "nu_raw_s_inv": 0.288,
+        "nu0_eta0p03_s_inv": 0.00864,
+        "nu0_eta0p05_s_inv": 0.0144
+      },
+      {
+        "dE_perp_mVm": 8.0,
+        "B_nT": 15.0,
+        "E_perp_keV": 5.0,
+        "nu_raw_s_inv": 0.85333,
+        "nu0_eta0p03_s_inv": 0.0256,
+        "nu0_eta0p05_s_inv": 0.04267
+      },
+      {
+        "dE_perp_mVm": 8.0,
+        "B_nT": 25.0,
+        "E_perp_keV": 5.0,
+        "nu_raw_s_inv": 0.512,
+        "nu0_eta0p03_s_inv": 0.01536,
+        "nu0_eta0p05_s_inv": 0.0256
+      }
+    ]
+  },
+  "theorem3_dipole_belt_inventory": {
+    "integral_cos7_lam_symbolic": "32/35",
+    "V_full_coeff_times_pi_RE3_dL3": "64/105",
+    "V_L4p5_6p5_full_m3": 9.087414363198354e+22,
+    "V_L4p5_6p5_above_Earth_m3": 9.084398894550543e+22,
+    "V_L4p5_7p5_above_Earth_m3": 1.6375729619933913e+23,
+    "equatorial_35deg_volume_fraction": 0.917,
+    "outer_belt_30_300keV_inventory_TJ": [
+      {
+        "regime": "quiet_low",
+        "U_seed_30_300_nPa": 0.01,
+        "E_inventory_full_L4p5_6p5_TJ": 0.908,
+        "E_inventory_eq35deg_L4p5_6p5_TJ": 0.833
+      },
+      {
+        "regime": "quiet_typical",
+        "U_seed_30_300_nPa": 0.03,
+        "E_inventory_full_L4p5_6p5_TJ": 2.725,
+        "E_inventory_eq35deg_L4p5_6p5_TJ": 2.499
+      },
+      {
+        "regime": "moderate_substorm",
+        "U_seed_30_300_nPa": 0.1,
+        "E_inventory_full_L4p5_6p5_TJ": 9.084,
+        "E_inventory_eq35deg_L4p5_6p5_TJ": 8.331
+      },
+      {
+        "regime": "strong_storm_seed",
+        "U_seed_30_300_nPa": 0.3,
+        "E_inventory_full_L4p5_6p5_TJ": 27.253,
+        "E_inventory_eq35deg_L4p5_6p5_TJ": 24.992
+      }
+    ]
+  }
+}
