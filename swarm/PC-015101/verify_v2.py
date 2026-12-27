@@ -16,7 +16,8 @@ Tests:
      + Clos/Benes routing + parallel CCX_1 + H_r (via Lemma 7.2) in BOTH char 2 and odd char!
   3. Reversible subproduct-tree B_i / B_i^{-1} strictly over {CX_*, Init_Z} with exact
      ancilla restoration to 0 (kappa=8, s=4 and kappa=16, s=8).
-  4. Exact asymptotic parameter checker for u_0 = 50..1000 verifying every BGV26 inequality.
+  4. Exact asymptotic parameter checker using the exact [BGV26, Prop. 3.3] filling constant
+     mu(u, n, d) = (u * n * (n/d)^u)^eta across eta = 1, 1.5, 2, 3, 5, 10, 50, 100.
 """
 
 from __future__ import annotations
@@ -525,6 +526,88 @@ def test_frp_css_code():
             lhs_b.append(s1)
             rhs_b.append(apply_Mstar(s2))
         assert lhs_b == rhs_b
+        # Check CX_{-M} = (I x Mul_{-1}) o CX_M o (I x Mul_{-1})
+        x1_t, x2_t = F_qp.rand_elem(rng), F_qp.rand_elem(rng)
+        assert F_qp.neg(F_qp.add(F_qp.neg(x2_t), apply_M(x1_t))) == F_qp.sub(x2_t, apply_M(x1_t))
+
+    # Verify Fact 3.14 / Lemmas 5.2, 5.7, 5.18 inner-product compatibility:
+    # (a) For every c in F_{q_m} (in particular c in F_{r'}), M_c^* == M_c w.r.t. prod_ip,
+    #     so H_prod^{x2} CX^c_{1,2} (H_prod^dag)^{x2} = CX^{-c}_{2,1};
+    #     while for a in F_{q'} \ F_{q_m}, M_a^* != M_a (showing why F_{r'}-defined H_X, H_Z, E^t are essential).
+    for _ in range(15):
+        c_qm = F_qp.embed_base(F_qm.rand_elem(rng))
+        u_t, w_t = F_qp.rand_elem(rng), F_qp.rand_elem(rng)
+        assert prod_ip(w_t, F_qp.mul(c_qm, u_t)) == prod_ip(F_qp.mul(c_qm, w_t), u_t)
+    # Find an element a in F_{q'} \ F_{q_m} where M_a^* != M_a:
+    a_non_qm = (F_qm.zero, F_qm.one, F_qm.zero)
+    assert any(
+        prod_ip(w_t, F_qp.mul(a_non_qm, u_t)) != prod_ip(F_qp.mul(a_non_qm, w_t), u_t)
+        for u_t, w_t in [(F_qp.rand_elem(rng), F_qp.rand_elem(rng)) for _ in range(20)]
+    )
+
+    # (b) Verify V^{perp, prod} == V^{perp, std} for F_{r'}-defined code C_Z AND for
+    #     concatenated code phi^{-1}(C_Z) over F_{q_m}^3 (Lemma 7.15' preservation of F_{r'}-definition)!
+    #     For our 1D code C_Z = ev_{E1}(F_{q'}[X]^{<l1}), dual C_Z^{perp,std} has basis
+    #     bp_E_raw * ev_{E1}(X^j) (0 <= j < n0 - l1) with ALL entries in F_13!
+    bp_E_raw = lagrange_weights(E1, F_qp)
+    for w in bp_E_raw:
+        assert w[1] == F_qm.zero and w[2] == F_qm.zero and w[0][1] == 0
+    for _ in range(15):
+        f_z = [F_qp.rand_elem(rng) for _ in range(l1)]
+        g_d = [F_qp.rand_elem(rng) for _ in range(n0 - l1)]
+        cw_z = [gpoly_eval(f_z, e, F_qp) for e in E1]
+        cw_d = [F_qp.mul(we, gpoly_eval(g_d, e, F_qp)) for e, we in zip(E1, bp_E_raw)]
+        # Standard F_{q'} dot product == 0
+        std_ip = F_qp.zero
+        for a, b in zip(cw_z, cw_d):
+            std_ip = F_qp.add(std_ip, F_qp.mul(a, b))
+        assert std_ip == F_qp.zero
+        # Product inner product <cw_d, cw_z>_prod == 0
+        assert sum(prod_ip(a, b) for a, b in zip(cw_d, cw_z)) % p == 0
+        # Unpacked over F_{q_m} via phi^{-1} (3 coordinates per F_{q'} symbol): F_{q_m}-trace ip == 0!
+        unpacked_ip = sum(
+            F_qm.tr_to_fp(F_qm.mul(cw_d[idx][s], cw_z[idx][s]))
+            for idx in range(n0) for s in range(3)
+        ) % p
+        assert unpacked_ip == 0
+
+    # (c) Verify CodeSwitch matrix E^t in GL_{n_0}(F_{r'}) has all entries in F_{r'} and maps
+    #     (x, g, 0) -> Enc^{coeff}(x) exactly (Lemma 5.7 compatibility)!
+    E_mat_fp = [[0] * n0 for _ in range(n0)]
+    for col in range(k1):
+        for row, e in enumerate(E1_fp):
+            E_mat_fp[row][col] = pow(e, col, p)
+    for j in range(l1 - k1):
+        poly_col = [0] * j + m1_fp
+        for row, e in enumerate(E1_fp):
+            val = 0
+            for c in reversed(poly_col):
+                val = (val * e + c) % p
+            E_mat_fp[row][k1 + j] = val
+    for j in range(n0 - l1):
+        for row, e in enumerate(E1_fp):
+            E_mat_fp[row][l1 + j] = pow(e, l1 + j, p)
+    E_inv_fp = fp_mat_inv(E_mat_fp, p)  # asserts invertibility in GL_{n0}(F_13)!
+    for _ in range(10):
+        x_msg = [F_qp.rand_elem(rng) for _ in range(k1)]
+        g_msg = [F_qp.rand_elem(rng) for _ in range(l1 - k1)]
+        vec_in = x_msg + g_msg + [F_qp.zero] * (n0 - l1)
+        cw = []
+        for row in range(n0):
+            acc = F_qp.zero
+            for col in range(n0):
+                if E_mat_fp[row][col]:
+                    acc = F_qp.add(acc, F_qp.mul(F_qp.embed_base(F_qm.embed_base(E_mat_fp[row][col])), vec_in[col]))
+            cw.append(acc)
+        # Apply E_inv_fp and recover x_msg in first k1 entries!
+        rec = []
+        for row in range(k1):
+            acc = F_qp.zero
+            for col in range(n0):
+                if E_inv_fp[row][col]:
+                    acc = F_qp.add(acc, F_qp.mul(F_qp.embed_base(F_qm.embed_base(E_inv_fp[row][col])), cw[col]))
+            rec.append(acc)
+        assert rec == x_msg
 
     # Verify CCX_1 (l1=l2=4, l3=7) in Enc^{ev_A} via T = ev_{A1} and T^{-1}:
     # AND verify Z-stabilizer orthogonality in <.,.>_prod!
@@ -619,6 +702,9 @@ def test_frp_css_code():
         assert l_lo - kt + 1 >= (kt + 1) // 2
         assert n_test - l_hi + 1 >= (kt + 1) // 2
         assert ((kt + 1) // 2 - 1) + (kt - 1) < l_lo
+        # Verify unequal-k_t Lemma 6.11 hypercube embedding: 2*kt <= 2^{s_t} < 4*kt
+        s_t = (kt - 1).bit_length() + 1 if kt > 1 else 1
+        assert 2 * kt <= (1 << s_t) <= 4 * kt
     # Verify exact 2k_t + 6 circular-shift Item 2(f) implementation of M in GL_{k_t}(F_{r'})
     # (odd p=13 with 2 partner blocks b'_s, b''_s; char 2 with 3-step Swap; plus 2-step (0,Mx)->(Mx,0) shortcut)
     for pf, kt in ((13, 5), (2, 5)):
@@ -681,7 +767,7 @@ def test_frp_css_code():
             assert n_std == (2 * kt + 3 if pf == 2 else 2 * kt + 6)
             regs_sc, n_sc = run_shift_mat(xv, True)
             assert regs_sc == [exp, [0] * kt, [0] * kt] and n_sc == 2 * kt + 2
-    print("[PASS] Test 1: F_{r'}-defined CSS code (r'=13, k=3, n=12, l=4, q'=13^6): H_prod/B (beta=1 & beta!=1), X_a/Z_b^{prod}, CX_M/M^*, CCX_1/T, 2D (3,5) irred, and 2k_t+6 shift-matrix exact!")
+    print("[PASS] Test 1: F_{r'}-defined CSS code (r'=13, k=3, n=12, l=4, q'=13^6): H_prod/B (beta=1 & beta!=1), X_a/Z_b^{prod}, CX_M/M^*, Fact 3.14 & V^{perp,prod}=V^{perp,std}, E^t in GL_{n0}(F_{r'}), CCX_1/T, 2D (3,5) irred, and 2k_t+6 shift-matrix exact!")
 
 
 # ---------------------------------------------------------------------------
@@ -1315,18 +1401,18 @@ def test_reversible_subproduct_tree():
 
 
 # ---------------------------------------------------------------------------
-# TEST 4: Asymptotic parameter checker (u_0 = 50..1000)
+# TEST 4: Asymptotic parameter checker with exact [BGV26, Prop. 3.3] filling constant
+#         mu(u, n, d) = (u * n * (n/d)^u)^eta across eta = 1..100
 # ---------------------------------------------------------------------------
 
+def logsumexp2(a: float, b: float) -> float:
+    if a < b:
+        a, b = b, a
+    return a + math.log2(1.0 + 2.0 ** (b - a))
+
+
 def test_asymptotic_params():
-    eta_prop33 = 100  # large representative absolute constant for Prop 3.3 eta
-    u_min = eta_prop33 + 40
-    xi_min = eta_prop33 + 12
-    xi_run = eta_prop33 + 25
-    C_bgv = 128  # b_bar = 6 * 4^u; 6*(u+2)*4^u <= 128^u for u >= 2
-    max_space_ratio_exp = 0.0
-    max_depth_ratio_exp = 0.0
-    max_ft_loss_exp = 0.0
+    C_bgv = 128  # (6*u + 13) * 4^u <= 128^u for all u >= 1
 
     def count_primes(lo, hi):
         sieve = bytearray(b"\x01") * (hi + 1)
@@ -1343,105 +1429,177 @@ def test_asymptotic_params():
     assert p10 < 10 and p11 < 11 and p12 >= 12 and p14 >= 14
     print(f"  Primes in [n0/4, 2n0/7]: u0=10 -> {p10}, u0=11 -> {p11}, u0=12 -> {p12}, u0=14 -> {p14}")
 
-    def check_u0(u0, eta_gap, print_row=False):
-        nonlocal max_space_ratio_exp, max_depth_ratio_exp, max_ft_loss_exp
-        assert u0 - math.log2(28.0 * u0 * math.log(2.0)) > math.log2(10.0 * u0)
-        us = [u0]
-        while us[-1] > u_min:
-            nxt = (us[-1] + 1) // 2 + 4
-            assert nxt < us[-1]
-            us.append(nxt)
-        m = len(us) - 1
-        assert m <= math.ceil(math.log2(max(2, u0 - 10))) + 1
-        assert sum(u - 10 for u in us) <= 2 * (u0 - 10)
-        # Check b_bar = 6 * 4^u absorbs into eta_min (2^{10+2u}) and lambda_bar_run (2^{16+4u})
-        for ui in us:
-            log_bbar = math.log2(6.0) + 2 * ui
-            assert log_bbar + math.log2(50.0) <= 9 + 2 * ui
-            log_eta_min = (10 + 2 * ui) + 3 * math.log2(ui) + (5 + eta_prop33) * u0 + 3 * ui
-            assert math.log2(3.0) + log_eta_min <= xi_min * u0
-            # b_bar * n^2 * (n * eta_min + 50 u^2 n^5 mu) <= lambda_max = d_{u-2}/4
-            log_lhs = log_bbar + 2 * u0 + max(u0 + log_eta_min, math.log2(50.0) + 3 * math.log2(ui) + (5 + eta_prop33) * u0 + 3 * ui)
-            log_lmax = (ui - 2) * (u0 - 3) - 2.0
-            log_lbar_16 = (ui - 2) * (u0 - 3) - (16 + 4 * ui + 3 * math.log2(ui) + (9 + eta_prop33) * u0 + 3 * ui)
-            assert log_lhs + log_lbar_16 <= log_lmax
-            assert (ui - xi_run) * u0 <= log_lbar_16
-        # Check per-level recursion and VERBATIM BGV26 Eq. (75) with T^{(i)} cancellation!
-        xi_prime = xi_min + us[-1] + 10 * m + 20 + math.ceil(2 * eta_gap)
-        log_Nbar = 2 * u0 * (u0 - 2) - us[-1] * u0 - 2 * m
-        log_lrun_cur = (u0 - xi_prime) * u0
-        log_lin_cur = (us[0] - 2) * (u0 - 3) - 2.0
-        log_eta0 = (10 + 2 * us[0]) + 3 * math.log2(us[0]) + (5 + eta_prop33) * u0 + 3 * us[0]
-        log_lout_cur = log_eta0 + log_lrun_cur
-        assert log_lrun_cur <= log_lout_cur
-        for i in range(m):
-            ui, uip1 = us[i], us[i + 1]
-            assert 2 * uip1 - ui >= 8
-            log_kappa = (ui - uip1) * u0
-            log_d_over_kappa = (2 * uip1 - ui) * (u0 - 2)
-            log_barQ_slack = 14 + 3 * math.log2(log_kappa + 4)
-            assert log_d_over_kappa >= log_barQ_slack
-            # Conservative T^{(i)} = O(u_{i+1}^7 u_0^4 log(u_0) n_0^3)
-            log_T = 10 + 7 * math.log2(uip1) + 4 * math.log2(u0) + math.log2(math.log2(u0)) + 3 * u0
-            log_54T = math.log2(54.0) + log_T
-            assert log_54T <= 5 * u0
-            log_eta_min = (10 + 2 * uip1) + 3 * math.log2(uip1) + (5 + eta_prop33) * u0 + 3 * uip1
-            assert log_54T <= log_eta_min
-            log_lrun_step = (uip1 - xi_run) * u0
-            log_lrun_next = log_lrun_step + log_lrun_cur - log_54T
-            # Verbatim BGV26 Eq. (75): (9 n_0^{xi_run} + eta_min) * T^{(i)} * lambda_run^{(i+1)} + n_0^{u_{i+1}} * lambda_out^{(i)}
-            assert log_eta_min <= xi_run * u0
-            log_term1 = math.log2(9.0 + 2.0 ** (log_eta_min - xi_run * u0)) + xi_run * u0 + log_T + log_lrun_next
-            # Confirm T^{(i)} cancels identically!
-            log_term1_exact = math.log2(9.0 + 2.0 ** (log_eta_min - xi_run * u0)) - math.log2(54.0) + uip1 * u0 + log_lrun_cur
-            assert abs(log_term1 - log_term1_exact) <= 1e-12 * max(1.0, abs(log_term1_exact))
-            log_term2 = uip1 * u0 + log_lout_cur
-            assert log_term1 <= log_term2  # <= 10/54 * term2
-            log_lout_cur = log_term2 + math.log2(1.0 + 2.0 ** (log_term1 - log_term2))
-            assert log_lout_cur <= log_term2 + 1.0
-            log_lrun_cur = log_lrun_next
-            log_lin_cur = (uip1 - 2) * (u0 - 3) - 2.0 + log_lin_cur - math.log2(12.0)
-        # Bottom BGV26 Lemma 7.19 with kappa_m = t_0 d_m <= 2 * u_0 * n_0^{u_m}
-        log_km = 1.0 + math.log2(u0) + us[-1] * u0
-        log_N = sum(us) * (u0 + math.log2(C_bgv)) + 3 * log_km + 4.0
-        log_nfin = sum(us) * u0 + log_km
-        assert log_nfin <= log_N
-        log_lrun_fin = log_lrun_cur - math.log2(6.0 * (32.0 * log_km + 256.0))
-        log_lout_fin = log_km + log_lout_cur
-        log_lin_fin = log_lin_cur - 1.0  # lambda_in - lambda_run >= lambda_in / 2
-        if u0 > xi_prime + 10:
-            assert log_lrun_cur <= log_lin_cur - 1.0
-            assert log_lrun_fin <= log_lout_fin <= log_lin_fin
-            gap_req_log2 = eta_gap * math.sqrt(log_Nbar)
-            gap_req_loge = eta_gap * math.sqrt(log_Nbar * math.log(2.0))
-            assert log_lin_fin - log_lout_fin >= max(gap_req_log2, gap_req_loge)
-            assert log_N - log_lout_fin >= max(gap_req_log2, gap_req_loge)
-        space_overhead_log = log_N - log_Nbar
-        depth_overhead_log = 4 * math.log2(log_Nbar) + (m + 1) * 4 * u0 + 2 * math.log2(u0) + 20
-        ft_loss_log = log_N - log_lrun_fin
-        if print_row:
-            s_rat = space_overhead_log / (math.sqrt(log_Nbar) * math.log2(math.log2(log_Nbar)))
-            d_rat = depth_overhead_log / (math.sqrt(log_Nbar) * math.log2(math.log2(log_Nbar)))
-            f_rat = ft_loss_log / (math.sqrt(log_Nbar) * math.log2(math.log2(log_Nbar)))
-            max_space_ratio_exp = max(max_space_ratio_exp, s_rat)
-            max_depth_ratio_exp = max(max_depth_ratio_exp, d_rat)
-            max_ft_loss_exp = max(max_ft_loss_exp, f_rat)
-            print(f"  u0={u0:4d} m={m:2d} log2|N_bar|={log_Nbar:9.0f} "
-                  f"eps_space={space_overhead_log/log_Nbar:.5f} "
-                  f"eps_depth={depth_overhead_log/log_Nbar:.5f} "
-                  f"eps_ft={ft_loss_log/log_Nbar:.5f}")
-        return m, log_Nbar
+    # Confirm that the OLD constants (xi_min = ceil(eta)+12, xi_run = ceil(eta)+25) FAIL under
+    # the exact Prop 3.3 mu(u, n, d) = (u * n * (n/d)^u)^eta at eta=2 (eta_min) and eta=3 (both)!
+    for eta_fail in (2, 3):
+        u0_f = 1000
+        log_mu_f = eta_fail * (math.log2(u0_f) + u0_f + 3 * u0_f)
+        log_eta_min_f = (10 + 2 * u0_f) + 2 * math.log2(u0_f) + 5 * u0_f + log_mu_f
+        log_lbar_f = (u0_f - 2) * (u0_f - 3) - (16 + 4 * u0_f + 2 * math.log2(u0_f) + 9 * u0_f + log_mu_f)
+        assert log_eta_min_f > (math.ceil(eta_fail) + 12) * u0_f
+        if eta_fail == 3:
+            assert (u0_f - (math.ceil(eta_fail) + 25)) * u0_f > log_lbar_f
 
-    for u0 in (400, 500, 1000, 2000, 5000):
-        check_u0(u0, eta_gap=0, print_row=False)
-        check_u0(u0, eta_gap=50, print_row=True)
-    # Explicit eta_gap = 10000 sqrt(2) check (old ceil(eta_gap) failed at u0=2000, ceil(2*eta_gap) passes!)
-    m2k, logNb2k = check_u0(2000, eta_gap=10000, print_row=False)
+    def run_sweep(eta_prop33, u0_list, eta_gap_print=50, print_rows=False):
+        eb = math.ceil(eta_prop33)
+        xi_min = 5 * eb + 12
+        xi_run = 5 * eb + 25
+        u_min = 10 * eb + 60  # ensures u_m >= ceil((u_min+1)/2) + 4 = 5*eb + 35 = xi_run + 10
+        max_space_ratio_exp = 0.0
+        max_depth_ratio_exp = 0.0
+        max_ft_loss_exp = 0.0
+        max_dist_ratio_sqrt = 0.0
+
+        def check_u0(u0, eta_gap, print_row=False):
+            nonlocal max_space_ratio_exp, max_depth_ratio_exp, max_ft_loss_exp, max_dist_ratio_sqrt
+            assert u0 >= u_min
+            assert u0 - math.log2(28.0 * u0 * math.log(2.0)) > math.log2(10.0 * u0)
+            us = [u0]
+            while us[-1] > u_min:
+                nxt = (us[-1] + 1) // 2 + 4
+                assert nxt < us[-1]
+                us.append(nxt)
+            m = len(us) - 1
+            assert us[-1] >= xi_run + 10  # guarantees lambda_run = n0^{u_i - xi_run} >= n0^{10} >> 1 at every level
+            assert m <= math.ceil(math.log2(max(2, u0 - 10))) + 1
+            assert sum(u - 10 for u in us) <= 2 * (u0 - 10)
+            # Check Lemma 6.16' with b_bar = 6 * 4^u and exact Prop 3.3 mu(u_i, n_0, n_0/8) = (u_i * n_0 * 8^{u_i})^eta
+            for ui in us:
+                log_mu = eta_prop33 * (math.log2(ui) + u0 + 3 * ui)
+                assert log_mu < 5 * eb * u0  # analytic bound mu < n0^{5*ceil(eta)}
+                log_bbar = math.log2(6.0) + 2 * ui
+                # Space factor (6*u_i + 13) * 4^{u_i} <= 128^{u_i}
+                assert math.log2(6 * ui + 13) + 2 * ui <= math.log2(C_bgv) * ui
+                # Step 1 & 3 ErrCorr output: b_bar * n_0^2 * 10 * n_0 * (1 + 2*mu*u_i) * (1 + u_i*n_0^2) <= eta_min
+                log_ec_out = (
+                    log_bbar + 2 * u0 + math.log2(10.0) + u0
+                    + logsumexp2(0.0, 1.0 + log_mu + math.log2(ui))
+                    + logsumexp2(0.0, math.log2(ui) + 2 * u0)
+                )
+                log_eta_min = (10 + 2 * ui) + 2 * math.log2(ui) + 5 * u0 + log_mu
+                assert log_ec_out <= log_eta_min
+                assert math.log2(3.0) + log_eta_min <= xi_min * u0
+                # Step 2 output: b_bar * n_0^2 * (n_0 * eta_min + 50 * u_i^2 * n_0^5 * mu) * bar_lambda_run <= lambda_max
+                log_step2 = log_bbar + 2 * u0 + logsumexp2(
+                    u0 + log_eta_min,
+                    math.log2(50.0) + 2 * math.log2(ui) + 5 * u0 + log_mu,
+                )
+                log_lmax = (ui - 2) * (u0 - 3) - 2.0
+                log_lbar_16 = (ui - 2) * (u0 - 3) - (16 + 4 * ui + 2 * math.log2(ui) + 9 * u0 + log_mu)
+                assert log_step2 + log_lbar_16 <= log_lmax
+                # ErrCorr Eq. (27): 2*lambda_max + 4*n_0*(1 + mu*u_i)*(1 + u_i*n_0^2)*bar_lambda_run < d_{u_i - 2}
+                log_ec_term = (
+                    math.log2(4.0) + u0
+                    + logsumexp2(0.0, log_mu + math.log2(ui))
+                    + logsumexp2(0.0, math.log2(ui) + 2 * u0)
+                    + log_lbar_16
+                )
+                assert logsumexp2(1.0 + log_lmax, log_ec_term) < (ui - 2) * (u0 - 3)
+                # Lemma 7.15' requires lambda_min(bar_lambda_run) <= lambda_max / 3
+                assert log_eta_min + log_lbar_16 <= log_lmax - math.log2(3.0)
+                # Chosen step budget n_0^{u_i - xi_run} lies in [n_0^{10}, bar_lambda_run]
+                assert 10 * u0 <= (ui - xi_run) * u0 <= log_lbar_16
+            # Per-level recursion and VERBATIM BGV26 Eq. (75) with T^{(i)} cancellation
+            xi_prime = xi_min + us[-1] + 10 * m + 20 + math.ceil(2 * eta_gap)
+            assert xi_prime >= xi_run
+            log_Nbar = 2 * u0 * (u0 - 2) - us[-1] * u0 - 2 * m
+            log_lrun_cur = (u0 - xi_prime) * u0
+            log_lin_cur = (us[0] - 2) * (u0 - 3) - 2.0
+            log_mu0 = eta_prop33 * (math.log2(us[0]) + u0 + 3 * us[0])
+            log_eta0 = (10 + 2 * us[0]) + 2 * math.log2(us[0]) + 5 * u0 + log_mu0
+            log_lout_cur = log_eta0 + log_lrun_cur
+            assert log_lrun_cur <= log_lout_cur
+            for i in range(m):
+                ui, uip1 = us[i], us[i + 1]
+                assert 2 * uip1 - ui >= 8
+                log_kappa = (ui - uip1) * u0
+                log_d_over_kappa = (2 * uip1 - ui) * (u0 - 2)
+                log_barQ_slack = 14 + 2 * math.log2(log_kappa + 4)
+                assert log_d_over_kappa >= log_barQ_slack
+                # Conservative T^{(i)} = O(u_{i+1}^6 u_0^4 log(u_0) n_0^3)
+                log_T = 10 + 6 * math.log2(uip1) + 4 * math.log2(u0) + math.log2(math.log2(u0)) + 3 * u0
+                log_54T = math.log2(54.0) + log_T
+                assert log_T + 2.0 <= 4 * u0  # 4 * T^{(i)} <= n_0^4
+                assert log_54T <= 5 * u0      # 54 * T^{(i)} <= n_0^5
+                log_mu_ip1 = eta_prop33 * (math.log2(uip1) + u0 + 3 * uip1)
+                log_eta_min = (10 + 2 * uip1) + 2 * math.log2(uip1) + 5 * u0 + log_mu_ip1
+                assert log_54T <= log_eta_min
+                # Eq. (58): (eta_min + T^{(i)}) * lambda_run <= lambda_max
+                log_lrun_step = (uip1 - xi_run) * u0
+                log_lmax_ip1 = (uip1 - 2) * (u0 - 3) - 2.0
+                assert logsumexp2(log_eta_min, log_T) + log_lrun_step <= log_lmax_ip1
+                # Verbatim BGV26 Eqs. (73) & (75) with T^{(i)} cancellation
+                log_lrun_next = log_lrun_step + log_lrun_cur - log_54T
+                assert log_eta_min <= xi_run * u0
+                log_term1 = math.log2(9.0 + 2.0 ** (log_eta_min - xi_run * u0)) + xi_run * u0 + log_T + log_lrun_next
+                log_term1_exact = math.log2(9.0 + 2.0 ** (log_eta_min - xi_run * u0)) - math.log2(54.0) + uip1 * u0 + log_lrun_cur
+                assert abs(log_term1 - log_term1_exact) <= 1e-12 * max(1.0, abs(log_term1_exact))
+                log_term2 = uip1 * u0 + log_lout_cur
+                assert log_term1 <= log_term2  # <= 10/54 * term2
+                log_lout_cur = logsumexp2(log_term1, log_term2)
+                assert log_lout_cur <= log_term2 + 1.0
+                log_lrun_cur = log_lrun_next
+                log_lin_cur = log_lmax_ip1 + log_lin_cur - math.log2(12.0)
+            # Bottom BGV26 Lemma 7.19 with kappa_m = t_0 d_m <= 2 * u_0 * n_0^{u_m}
+            log_km = 1.0 + math.log2(u0) + us[-1] * u0
+            log_N = sum(us) * (u0 + math.log2(C_bgv)) + 3 * log_km + 4.0
+            log_nfin = sum(us) * u0 + log_km
+            log_dfin = sum(us) * (u0 - 3)
+            assert log_nfin <= log_N
+            log_lrun_fin = log_lrun_cur - math.log2(6.0 * (32.0 * log_km + 256.0))
+            log_lout_fin = log_km + log_lout_cur
+            log_lin_fin = log_lin_cur - 1.0  # lambda_in - lambda_run >= lambda_in / 2
+            if u0 > xi_prime + 10:
+                assert log_lrun_cur <= log_lin_cur - 1.0
+                assert log_lrun_fin <= log_lout_fin <= log_lin_fin
+                gap_req_log2 = eta_gap * math.sqrt(log_Nbar)
+                gap_req_loge = eta_gap * math.sqrt(log_Nbar * math.log(2.0))
+                assert log_lin_fin - log_lout_fin >= max(gap_req_log2, gap_req_loge)
+                assert log_N - log_lout_fin >= max(gap_req_log2, gap_req_loge)
+            space_overhead_log = log_N - log_Nbar
+            depth_overhead_log = 4 * math.log2(log_Nbar) + (m + 1) * 4 * u0 + 2 * math.log2(u0) + 20
+            ft_loss_log = log_N - log_lrun_fin
+            dist_loss_log = log_N - log_dfin
+            if print_row:
+                denom = math.sqrt(log_Nbar) * math.log2(math.log2(log_Nbar))
+                max_space_ratio_exp = max(max_space_ratio_exp, space_overhead_log / denom)
+                max_depth_ratio_exp = max(max_depth_ratio_exp, depth_overhead_log / denom)
+                max_ft_loss_exp = max(max_ft_loss_exp, ft_loss_log / denom)
+                max_dist_ratio_sqrt = max(max_dist_ratio_sqrt, dist_loss_log / math.sqrt(log_Nbar))
+                print(
+                    f"  eta={eta_prop33:3} u0={u0:5d} m={m:2d} u_m={us[-1]:4d} log2|N_bar|={log_Nbar:10.0f} "
+                    f"eps_space={space_overhead_log/log_Nbar:.5f} "
+                    f"eps_depth={depth_overhead_log/log_Nbar:.5f} "
+                    f"eps_ft={ft_loss_log/log_Nbar:.5f}"
+                )
+            return m, log_Nbar
+
+        for u0 in u0_list:
+            check_u0(u0, eta_gap=0, print_row=False)
+            check_u0(u0, eta_gap=eta_gap_print, print_row=print_rows)
+        return check_u0, (max_space_ratio_exp, max_depth_ratio_exp, max_ft_loss_exp, max_dist_ratio_sqrt)
+
+    # Sweep small, medium, and large representative absolute constants eta for Prop. 3.3
+    for eta_val in (1, 1.5, 2, 3, 5, 10):
+        run_sweep(eta_val, (400, 500, 1000, 2000, 5000, 10000), print_rows=(eta_val == 3))
+    run_sweep(50, (1000, 2000, 5000, 10000), print_rows=False)
+    check_100, ratios_100 = run_sweep(100, (1500, 2000, 5000, 10000, 20000), print_rows=True)
+    # Explicit eta_gap = 10000 sqrt(2) check at eta = 100
+    m2k, logNb2k = check_100(2000, eta_gap=10000, print_row=False)
     assert math.ceil(10000) * 2000 < 10000 * math.sqrt(logNb2k)
     assert math.ceil(2 * 10000) * 2000 >= 10000 * math.sqrt(logNb2k)
-    check_u0(25000, eta_gap=10000, print_row=False)
-    print(f"  eta_gap=10000 at u0=2000 (m={m2k}): ceil(2*gap)*u0={math.ceil(2*10000)*2000} >= {10000*math.sqrt(logNb2k):.0f} (passes; old ceil(gap)*u0={10000*2000} failed!)")
-    print(f"[PASS] Test 4: All asymptotic inequalities (eta=100, b_bar=6*4^u, 2^(16+4u), Eq.75 exact, eta_gap=0/50/10000) hold! max ratios to sqrt(log)*loglog: space={max_space_ratio_exp:.2f}, depth={max_depth_ratio_exp:.2f}, ft={max_ft_loss_exp:.2f}")
+    check_100(25000, eta_gap=10000, print_row=False)
+    print(
+        f"  eta_gap=10000 at eta=100, u0=2000 (m={m2k}): "
+        f"ceil(2*gap)*u0={math.ceil(2*10000)*2000} >= {10000*math.sqrt(logNb2k):.0f} "
+        f"(passes; old ceil(gap)*u0={10000*2000} failed!)"
+    )
+    print(
+        f"[PASS] Test 4: Exact Prop. 3.3 mu=(u*n*(n/d)^u)^eta (old constants fail at eta=2,3; "
+        f"new xi_min=5*ceil(eta)+12, xi_run=5*ceil(eta)+25, u_min=10*ceil(eta)+60 pass for eta=1..100, "
+        f"b_bar=6*4^u, 2^(16+4u), Eq.27/58/73/75 exact, eta_gap=0/50/10000)! "
+        f"eta=100 max ratios to sqrt(log)*loglog: space={ratios_100[0]:.2f}, depth={ratios_100[1]:.2f}, ft={ratios_100[2]:.2f}"
+    )
 
 
 if __name__ == "__main__":
