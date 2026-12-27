@@ -14,20 +14,18 @@ Implements (Hartree atomic units: e^2/(4*pi*eps_0) = a_B = Ha = m = hbar = 1):
    spin-summed pair-distribution function g(x; r_s, zeta), verified against
    S(0)=0 and the virial theorem.
 3. Skinner-Fogler variational fluid energy (Valenti et al. App. A) and
-   quantum Hansen-Verlet boundary S(k_max) = 1.5, plus Yang et al. (2024,
+   Hansen-Verlet criterion calibrated at r_s=30.1, plus Yang et al. (2024,
    arXiv:2410.07445) global Pade correlation functional for r_s <= 30.
-4. Phase-boundary extraction: energy crossings, bare vs gate-screened Maxwell
-   constructions (e_i + pi*d*n^2), Delta n_0, Delta n_M, Delta mu, bulk
-   moduli B_FL, B_WC, inverse compressibilities chi_i^{-1}, and exact
-   sigma_c^sharp = (7*zeta(3)/pi^2)*d^2*(Delta n_M)^2 along BOTH edges.
-5. Matus & Holder (2026, arXiv:2607.18477) defect parameters (l_sc, k_*, alpha,
-   vacancy elastic tail, dislocation logarithmic stiffness) plus classical
-   relaxed vacancy and interstitial energies vs d/a (cross-checked as d->inf).
+4. Lindemann boundary points along both edges and the Hansen-Verlet estimate.
+   See refine_boundary_and_defects.py for the linearized density contrasts.
+5. Small-cell classical defect estimates. For the finite-size extrapolation
+   and matched-density protocol see defect_scaling.py.
 """
 
 import json
 import math
-import os
+from functools import lru_cache
+from pathlib import Path
 import mpmath as mp
 import numpy as np
 from scipy import integrate, optimize, special
@@ -55,7 +53,8 @@ def v_sc_and_derivs(r, d):
     for k in range(2000):
         fac = (2 * k + 1) * c
         arg = fac * r
-        mask = arg < 700.0
+        # Keep the leading term even at very weak interaction.
+        mask = arg < (700.0 if k == 0 else 70.0)
         if not np.any(mask):
             break
         am = arg[mask]
@@ -207,6 +206,7 @@ class WCDynamicalMatrix:
         return K
 
 
+@lru_cache(maxsize=512)
 def wc_phonons_and_lindemann(r_s, d, N_bz=16):
     """
     Compute harmonic zero-point energy E_SemiCl/N, Lindemann gamma, Upsilon(d/a),
@@ -242,7 +242,6 @@ def wc_phonons_and_lindemann(r_s, d, N_bz=16):
     q_small = 1e-4 / max(dm.a, 1.0 if np.isinf(d) else d)
     K_q = dm.K_matrix(np.array([q_small, 0.0]))
     # Transverse: K_yy = (C_s / (2*n)) * q^2  => C_s = 2*n * K_yy / q^2
-    # Wait: check sign & factor of 2 against Matus & Holder Eq. (5)-(8) and Bonsall-Maradudin!
     C_s_dyn = 2.0 * dm.n * K_q[1, 1] / (q_small ** 2)
     if np.isinf(d):
         # For Coulomb, K_xx = 2*pi*n*q + (C_s + C_b_eff)/(2*n)*q^2
@@ -263,24 +262,11 @@ def wc_phonons_and_lindemann(r_s, d, N_bz=16):
 
 
 def wc_elastic_moduli_strain(r_s, d):
-    """
-    Independent check of C_s and C_b via homogeneous strain of classical energy density
-    e_Cl(n) = n * delta E_Cl(n, d).
-    - Bulk modulus B_Cl = n^2 * d^2(delta E_Cl)/dn^2? Wait:
-      E/A = n * e_el(n). Under A -> A*(1+eps), n -> n/(1+eps), total E = N * e_el(n/(1+eps)).
-      d^2(E/N)/deps^2 = (1/A_0) d^2E/deps^2 = n * d^2 e_el/deps^2.
-      Elastic energy density: (1/2) C_b (div u)^2 = (1/2) C_b eps^2.
-      So C_b = n * d^2 e_el(n/(1+eps))/deps^2 |_{eps=0} = n^2 * (n e_el'' + 2 e_el') = n^2 * d^2(n e_el)/dn^2!
-    - Pure shear: a_x -> (1+gamma) a_x, a_y -> a_y/(1+gamma) (area-preserving).
-      u_x = gamma x, u_y = -gamma y => u_xx = gamma, u_yy = -gamma, u_xy = 0.
-      In Matus & Holder Eq. (4): (1/2) C_s (u_xx^2 + u_yy^2 - (1/2)(u_xx+u_yy)^2) * 2?
-      Let's check Matus & Holder Eq. (4):
-        C_ijkl d_i u_j d_k u_l = (C_b/2)(d_i u_i)^2 + (C_s/2)[(d_i u_j)^2 + d_i u_j d_j u_i - (d_i u_i)^2].
-      Action has (1/2) C_ijkl d_i u_j d_k u_l!
-      Plug u_x = gamma x, u_y = -gamma y: (d_i u_i) = 0, (d_i u_j)^2 = 2 gamma^2, d_i u_j d_j u_i = 2 gamma^2.
-      So elastic energy density = (1/2) * (C_s/2) * 4 gamma^2 = C_s gamma^2!
-      Hence C_s = (1/2) * d^2 e_Cl(gamma)/dgamma^2 |_{gamma=0}!
-      (And check wave: u_y(x) => d_x u_y != 0, (1/2)*(C_s/2)*(d_x u_y)^2 = (C_s/4)*(d_x u_y)^2 => omega^2 = (C_s/2)/(n) * k^2! EXACT MATCH to Matus & Holder Eq. (5)!)
+    """Classical C_s=2*mu and B_Cl from area-preserving shear and dilation.
+
+    Under dilation by sqrt(1+eps), differentiate energy per original
+    area. Use the neutral-cell background. The explicit Hartree term
+    must subsequently be restored for the total compressional response.
     """
     n, a, a1, a2, b1, b2 = tri_basis(r_s)
 
@@ -327,6 +313,26 @@ def wc_elastic_moduli_strain(r_s, d):
     f_m = (1.0 - h) * e_cl_strained(-h, 0.0)
     C_b_st = (f_p - 2.0 * e0 + f_m) / (h ** 2)
     return float(C_s_st), float(C_b_st)
+
+
+def classical_moduli(r_s, d):
+    """Return C_s, 2*B_Cl and C_b,total, keeping the small total resolved.
+
+    For strong screening take the strain derivatives of the *pair* sum
+    analytically. This avoids cancellation between large background
+    terms. The angular averages are exact on each sixfold shell.
+    """
+    n, a, a1, a2, _, _ = tri_basis(r_s)
+    if d / r_s <= .75:
+        cutoff = 1. + 46. * (2*d)/(math.pi*a)
+        _, R = _lattice_vectors(a1, a2, math.ceil(cutoff/math.sqrt(.75))+1)
+        R = R[R <= cutoff*a]
+        _, vp, vpp = v_sc_and_derivs(R, d)
+        Cs = n/8 * float(np.sum(R**2*vpp + 3*R*vp))
+        total = n/4 * float(np.sum(R**2*vpp - R*vp))
+        return Cs, total - 4*math.pi*n*n*d, total
+    Cs, B = wc_elastic_moduli_strain(r_s, d)
+    return Cs, 2*B, (None if math.isinf(d) else 2*B + 4*math.pi*n*n*d)
 
 
 # ---------------------------------------------------------------------------
@@ -398,7 +404,6 @@ _GG_B4 = -3.0 * _GG_B0 * (
 
 
 def _gg_f1(v):
-    v = np.asarray(v, dtype=np.float64)
     num = _GG_B1 * v ** 0.5 + _GG_B2 * v + _GG_B3 * v ** 1.5 + _GG_B4 * v ** 2 + _GG_B5 * v ** 2.5 + _GG_B6 * v ** 3
     den = (v ** 2 + _GG_B0 ** 2) ** 2.5
     return num / den
@@ -406,8 +411,7 @@ def _gg_f1(v):
 
 def _gg_fcut(x, dpar):
     dx2 = dpar * x * x
-    # avoid overflow
-    ex = np.where(dx2 < 700.0, np.exp(-np.minimum(dx2, 700.0)), 0.0)
+    ex = math.exp(-dx2) if np.isscalar(dx2) else np.exp(-dx2)
     return 1.0 - ex * (1.0 + dx2 + 0.5 * dx2 ** 2 + (dx2 ** 3) / 6.0)
 
 
@@ -447,6 +451,8 @@ def gg_build_gc(rs, zeta):
     s_scale = math.sqrt(2.0) * rs * phi ** 2
 
     def g_osc(x):
+        if np.isscalar(x):
+            return (m1 / (x + 1.0)) * math.exp(-m2 * x) * math.cos(m3 * x + m4)
         return (m1 / (x + 1.0)) * np.exp(-m2 * x) * np.cos(m3 * x + m4)
 
     # Evaluate sum-rule integrals with quad (split to handle oscillations cleanly)
@@ -511,7 +517,7 @@ _G_CACHE = {}
 
 
 def get_g_on_quad(rs_var, zeta=0.0):
-    key = (round(rs_var, 4), zeta)
+    key = (rs_var, zeta)  # exact keys avoid dependence on evaluation order
     if key not in _G_CACHE:
         g_fn, info = gg_build_gc(rs_var, zeta)
         g_vals = g_fn(_X_QUAD)
@@ -519,11 +525,9 @@ def get_g_on_quad(rs_var, zeta=0.0):
     return _G_CACHE[key]
 
 
-def fl_var_energy(r_s, d, rs_var, zeta=0.0):
-    """Skinner-Fogler variational energy per electron for physical (r_s, d) using Coulomb psi(rs_var)."""
-    _, t_coul, _ = amgb_vtot_and_t(rs_var, zeta)
-    t_var = ((rs_var / r_s) ** 2) * t_coul
-    g_vals, _ = get_g_on_quad(rs_var, zeta)
+@lru_cache(maxsize=64)
+def physical_potential(r_s, d):
+    """Kernel on fixed quadrature nodes, independent of trial density."""
     r_phys = r_s * _X_QUAD / math.sqrt(2.0)
     if np.isinf(d):
         V = 1.0 / r_phys
@@ -538,7 +542,7 @@ def fl_var_energy(r_s, d, rs_var, zeta=0.0):
         if np.any(~large):
             # V_sc(r) = 1/r - (1/d) int_0^inf (2/(e^{2t}+1)) J0(t*r/d) dt
             # For r/d <= 0.1, expand J0(t*r/d) = 1 - (t*r/d)^2/4 + (t*r/d)^4/64!
-            # Wait: int_0^inf 2/(e^{2t}+1) dt = ln(2).
+            # int_0^inf 2/(e^{2t}+1) dt = ln(2).
             # int_0^inf 2 t^2/(e^{2t}+1) dt = (1/4) int_0^inf s^2/(e^s+1) ds = (1/4)*(3/2)*zeta(3) = (3/8)*zeta(3).
             # int_0^inf 2 t^4/(e^{2t}+1) dt = (1/16)*(15/16)*24*zeta(5) = (45/32)*zeta(5).
             rd_s = r_phys[~large] / d
@@ -546,6 +550,15 @@ def fl_var_energy(r_s, d, rs_var, zeta=0.0):
                 math.log(2.0) - (3.0 / 32.0) * 1.202056903159594 * (rd_s ** 2)
                 + (45.0 / 2048.0) * 1.03692775514337 * (rd_s ** 4)
             )
+    return V
+
+
+def fl_var_energy(r_s, d, rs_var, zeta=0.0):
+    """Skinner-Fogler variational energy per electron for physical (r_s, d) using Coulomb psi(rs_var)."""
+    _, t_coul, _ = amgb_vtot_and_t(rs_var, zeta)
+    t_var = ((rs_var / r_s) ** 2) * t_coul
+    g_vals, _ = get_g_on_quad(rs_var, zeta)
+    V = physical_potential(r_s, d)
     v_var = 0.5 * float(np.sum(_W_QUAD * _X_QUAD * (g_vals - 1.0) * V))
     # Tail correction for x > 200 (only matters for large d/r_s, where V ~ 1/r): negligible for g-1 ~ r^{-7/2}
     return t_var + v_var
@@ -625,33 +638,14 @@ def yy_eps_tot_p0(rs, d):
 # ---------------------------------------------------------------------------
 # 5. Classical relaxed vacancy and interstitial energies in triangular WC
 # ---------------------------------------------------------------------------
-def relaxed_defect_energy(d_over_a, defect="vacancy", N_shell=5):
+def relaxed_defect_ewald(d_over_a, defect="vacancy", M=8, force_ewald=True):
+    """Finite-cell relaxation by direct or Ewald summation.
+
+    E_relaxed subtracts the bulk chemical potential times the number
+    change at fixed area with a neutralizing background in each cell.
+    For finite d the common capacitor correction is applied separately
+    in check_defect_crossover.py. This routine never rescales the cell.
     """
-    Compute classical vacancy or interstitial formation energy (in units of 1/a)
-    on a triangular lattice of spacing a = 1 with fixed outer boundary (inner
-    shell relaxed by BFGS), for dual-gate distance d = d_over_a * a.
-    Wait: for unscreened Coulomb (d = inf), use finite-cluster with uniform
-    rigid neutralizing shift (standard Fisher-Halperin-Morf 1979 definition:
-      E_v = E(N-1, relaxed) - E(N, perfect) + mu_Cl,
-      E_i = E(N+1, relaxed) - E(N, perfect) - mu_Cl,
-    where mu_Cl = d(N e_Cl)/dN = e_Cl + n de_Cl/dn = 3/2 * e_Cl for 1/r,
-    and for finite d, mu_Cl = e_Cl + n de_Cl/dn computed directly from wc_classical_energy!
-    Note: to avoid boundary effects on the constant potential for d=inf, compute
-    energy difference inside the cluster with fixed outer shell and add exact
-    constant background offset corresponding to removing/adding 1 particle at fixed area!
-    For fixed N+1 or N-1 in an infinite neutralizing background of density n:
-      Removing 1 electron at origin leaves a charge +1 interacting with the uniform
-      background (-1 per unit area). For V_sc(r) with finite d, int V_sc(r) d^2r = 2*pi*d,
-      so the electron-background energy of 1 electron is -2*pi*n*d (exact!).
-      At the thermodynamic limit, delta E_total = sum_{j!=0} V(r_j^rel) - sum_{j!=0} V(R_j) + (1/2) sum_{i!=j} [V(r_ij^rel) - V(R_ij)] ...
-    Cleaner (exact!): put N electrons on a periodic simulation cell (supercell M x M)
-    with M = 6 (N = 36), 8 (N = 64), 10 (N = 100), 12 (N = 144) and relax ALL positions!
-    For finite d/a <= 3, periodic minimum-image sum with V_sc(r) is exponentially exact
-    (no Ewald needed for M >= 8, since pi*(M/2)/d_a > 6)!
-    For large d/a (and d=inf), include the image sum or Ewald on the supercell!
-    Let's do exact supercell relaxation with periodic Ewald for d=inf and finite d!
-    """
-    M = N_shell  # reuse arg as supercell linear size M (N = M^2)
     a = 1.0
     n = 2.0 / (math.sqrt(3.0) * a * a)
     r_s = 1.0 / math.sqrt(math.pi * n)
@@ -661,41 +655,32 @@ def relaxed_defect_energy(d_over_a, defect="vacancy", N_shell=5):
     L1 = M * a1
     L2 = M * a2
     A_cell = M * M * (0.5 * math.sqrt(3.0) * a * a)
-    # Reciprocal vectors of supercell
     B1 = (2.0 * math.pi / A_cell) * np.array([L2[1], -L2[0]])
     B2 = (2.0 * math.pi / A_cell) * np.array([-L1[1], L1[0]])
 
-    # Build perfect sites
     sites = np.array([i * a1 + j * a2 for i in range(M) for j in range(M)], dtype=np.float64)
     if defect == "vacancy":
-        # remove site 0
         pos0 = sites[1:].copy()
         N_def = M * M - 1
     elif defect == "interstitial_tri":
-        # add particle at center of triangle (0, a1, a2) = (a1+a2)/3
-        extra = (a1 + a2) / 3.0
-        pos0 = np.vstack([sites, extra[None, :]])
+        pos0 = np.vstack([sites, ((a1 + a2) / 3.0)[None, :]])
         N_def = M * M + 1
     elif defect == "interstitial_cen":
-        # centered/bridge interstitial at a1/2 (slightly perturbed to allow symmetry breaking)
-        extra = 0.5 * a1 + np.array([0.001, 0.002])
-        pos0 = np.vstack([sites, extra[None, :]])
+        # Centered (2-fold bridge) interstitial; tiny kick breaks symmetry if unstable
+        pos0 = np.vstack([sites, (0.5 * a1 + np.array([0.001, 0.002]))[None, :]])
         N_def = M * M + 1
     else:
         raise ValueError(defect)
 
-    # For finite d with fast decay (d/a <= 1.5 and M >= 8), real-space periodic sum over 3x3 images is machine exact!
-    # In general, use Ewald on the supercell (exact for BOTH finite d and d = inf!).
-    use_real = (not np.isinf(d)) and (d <= 0.25 * M)
+    # Finite-radius legacy sum at small d. Check the cutoff separately.
+    use_real = (not force_ewald) or ((not np.isinf(d)) and d <= 0.35)
     if use_real:
-        # Supercell real-space image shifts
         shifts = np.array([s1 * L1 + s2 * L2 for s1 in (-1, 0, 1) for s2 in (-1, 0, 1)])
-        r_cut = min(0.49 * M * math.sqrt(3.0) / 2.0, 32.0 * 2.0 * d / math.pi)
+        r_cut = min(0.49 * M * math.sqrt(3.0) / 2.0, 34.0 * 2.0 * d / math.pi)
         def energy_and_grad(x_flat):
             P = x_flat.reshape(-1, 2)
             N = P.shape[0]
-            # Pairwise displacements wrapped by nearest image
-            diff = P[:, None, :] - P[None, :, :]  # (N, N, 2)
+            diff = P[:, None, :] - P[None, :, :]
             E = 0.0
             grad = np.zeros_like(P)
             for sh in shifts:
@@ -710,66 +695,41 @@ def relaxed_defect_energy(d_over_a, defect="vacancy", N_shell=5):
                 f_vec = (Vp / rm)[:, None] * dsh[mask]
                 ii, _ = np.nonzero(mask)
                 np.add.at(grad, ii, f_vec)
-            # Background cancellation (fixed area A_cell, charge density n = M^2/A_cell, N particles):
-            # E_bg = - (N^2 / (2 A_cell)) * v_sc(0)  [Wait: at fixed chemical potential vs fixed area!
-            #   Exact defect formation energy at fixed BACKGROUND density n_0 = M^2/A_cell:
-            #   Let Q_def = N - M^2 = +-1.
-            #   E_tot(N) = (1/2) sum_{i!=j} V(r_ij) - N * n_0 * v(0) + (1/2) A_cell * n_0^2 * v(0)
-            #            = (1/2) sum_{i!=j} V(r_ij) - (M^2 - 2*Q_def...): wait:
-            #   For perfect: N=M^2, E_perf = (1/2) sum V - (1/2) M^2 n_0 v(0).
-            #   For N = M^2 + q: E_def = (1/2) sum V - (M^2 + q) n_0 v(0) + (1/2) M^2 n_0 v(0)
-            #                         = (1/2) sum V - (1/2) (M^2 + 2q) n_0 v(0)!
-            #   Wait: notice that adding q = +1 electron adds extra uniform-bg capacitor energy (1/2) q^2 v(0)/A_cell!
-            #   So at fixed uniform background density n_0, E_def - E_perf has -(q) n_0 v(0), which leaves
-            #   a net charge q whose electrostatic energy (1/2) q^2 v(0)/A_cell vanishes as A_cell -> inf for d finite!
-            #   AND we also subtract q * mu_Cl (chemical potential of the lattice at n_0)!
-            #   Wait: let's check both fixed-n_0 neutral defect energy (E_def_neut = E(N, A=N/n_0) - N*e_Cl(n_0), NO extra bg charge!)
-            #   and fixed-A defect energy! In Matus & Holder Eq. (17) / Fisher-Halperin-Morf 1979,
-            #   the vacancy formation energy at fixed density (in a neutral crystal with a distant surface/reservoir!)
-            #   uses a compensating uniform background of density N/A_cell = n_0 + q/A_cell!
-            #   Let's check: E_def_bg = (1/2) sum V - (1/2) (N^2 / A_cell) v(0), and
-            #     E_vac_form = [E_def_bg(N=M^2-1, A_cell) - (M^2-1) e_Cl(n_0)]  (WAIT: check!).
-            #   No! At fixed A_cell, creating 1 vacancy and moving the electron to the bulk reservoir (at area 1/n_0):
-            #     Delta E = E_def_bg(M^2-1, A_cell) + e_Cl(n_0) - E_perf(M^2, A_cell) = E_def_bg - E_perf + e_Cl(n_0)!
-            #   Wait: in the N->inf limit at fixed A_cell, E_def_bg(M^2-1, A_cell) uses background density (M^2-1)/A_cell,
-            #   so the difference between (M^2-1) background and M^2 background is the capacitor term (1/2) q^2 v(0)/A_cell -> 0!
-            #   For Coulomb (d=inf), E_def_bg(M^2-1, A_cell) gives the exact neutralizing-background energy (sum V - N^2/A_cell * v_SR(0)),
-            #   which reproduces Fisher-Halperin-Morf (1979) E_vac ~ 0.175 e^2/(eps a) ~ 0.25? Let's check exact FHM number!
-            q_bg = -0.5 * (N * N / A_cell) * (2.0 * math.pi * d)
-            return E + q_bg, grad.ravel()
+            # Subtract uniform neutralizing background for N particles in area A_cell
+            return E - 0.5 * (N * N / A_cell) * (2.0 * math.pi * d), grad.ravel()
     else:
-        # Supercell Ewald! Choose eta so real space decays in 1 shell, reciprocal space in ~10 shells
-        eta = 5.0 / (A_cell / (M * M))  # = 5 / a_cell_1
+        eta = 5.0 / (A_cell / (M * M))
         sqrt_eta = math.sqrt(eta)
-        # Real-space shifts (1 shell suffices since sqrt(5)*M/2 > 10 for M>=9!)
         shifts = np.array([s1 * L1 + s2 * L2 for s1 in (-1, 0, 1) for s2 in (-1, 0, 1)])
-        nG = max(12, int(math.ceil(2.5 * sqrt_eta * M)) )
+        # Need 2*G*d up to ~32 => G_max >= 16/d
+        G_need = max(6.0 * 2.0 * sqrt_eta, 0.0 if np.isinf(d) else 18.0 / d)
+        b_min = min(np.linalg.norm(B1), np.linalg.norm(B2)) * math.sqrt(3.0) / 2.0
+        nG = min(65, max(12, int(math.ceil(G_need / b_min)) + 2))
         m = np.arange(-nG, nG + 1)
         m1, m2 = np.meshgrid(m, m, indexing="ij")
         m1, m2 = m1.ravel(), m2.ravel()
         nz = (m1 != 0) | (m2 != 0)
         Gvecs = m1[nz, None] * B1[None, :] + m2[nz, None] * B2[None, :]
         gn = np.linalg.norm(Gvecs, axis=1)
-        # Keep only G where erfc(G/(2 sqrt_eta)) or img > 1e-13
-        g_keep = (gn / (2.0 * sqrt_eta) < 6.0) | ((not np.isinf(d)) and (2.0 * gn * d < 32.0))
-        Gvecs = Gvecs[g_keep]
-        gn = gn[g_keep]
+        if np.isinf(d):
+            keep = (gn / (2.0 * sqrt_eta)) < 6.0
+        else:
+            keep = ((gn / (2.0 * sqrt_eta)) < 6.0) | ((2.0 * gn * d) < 34.0)
+        Gvecs = Gvecs[keep]
+        gn = gn[keep]
         if np.isinf(d):
             img = 0.0
         else:
             arg = 2.0 * gn * d
             img = np.where(arg < 700.0, 2.0 / (np.exp(np.minimum(arg, 700.0)) + 1.0), 0.0)
         v_lr_G = (2.0 * math.pi / gn) * (special.erfc(gn / (2.0 * sqrt_eta)) - img)
-        # Self + G=0 terms:
         v_lr_0 = -2.0 * sqrt_eta / math.sqrt(math.pi) + (0.0 if np.isinf(d) else math.log(2.0) / d)
         v_sr_0 = 2.0 * math.sqrt(math.pi / eta)
 
         def energy_and_grad(x_flat):
             P = x_flat.reshape(-1, 2)
             N = P.shape[0]
-            # Wrap into first cell? No need, Ewald is periodic!
             diff = P[:, None, :] - P[None, :, :]
-            # Real-space SR sum
             E_sr = 0.0
             grad = np.zeros_like(P)
             r_cut = 6.0 / sqrt_eta
@@ -785,82 +745,65 @@ def relaxed_defect_energy(d_over_a, defect="vacancy", N_shell=5):
                 f_vec = (fp / rm)[:, None] * dsh[mask]
                 ii, _ = np.nonzero(mask)
                 np.add.at(grad, ii, f_vec)
-            # Reciprocal-space LR sum using structure factor rho_G = sum_j exp(-i G.r_j)
-            # E_lr = (1/(2 A_cell)) sum_{G!=0} v_lr(G) |rho_G|^2 - (N^2/(2 A_cell)) v_sr_0 + (N/2) v_lr_0
-            # grad_j E_lr = (1/A_cell) sum_{G!=0} v_lr(G) * Im[ rho_G^* exp(-i G.r_j) ] * (-G)
-            #             = -(1/A_cell) sum_{G!=0} v_lr(G) G [ cos(G.r_j) S_G - sin(G.r_j) C_G ]
-            # Check: |rho_G|^2 = C_G^2 + S_G^2, dC_G/dr_j = -G sin(G.r_j), dS_G/dr_j = -G cos(G.r_j)
-            # => (1/2) d(|rho|^2)/dr_j = -G (C_G sin(G.r_j) + S_G cos(G.r_j)) -> wait:
-            # rho_G = sum exp(-i G.r) = C - i S, C = sum cos, S = sum sin
-            # dC/dr = -G sin, dS/dr = +G cos => C dC + S dS = G (S cos - C sin)!
-            # Test at G, r_j! Exact!
-            phase = P @ Gvecs.T  # (N, nG)
+            phase = P @ Gvecs.T
             cp = np.cos(phase)
             sp = np.sin(phase)
             CG = cp.sum(axis=0)
             SG = sp.sum(axis=0)
             E_lr = (0.5 / A_cell) * float(np.sum(v_lr_G * (CG ** 2 + SG ** 2)))
-            w_G = (v_lr_G / A_cell)  # (nG,)
-            # dE/dr_j = sum_G w_G * (SG*cos(G.r_j) - CG*sin(G.r_j)) * G
-            coeff = (cp * (w_G * SG)[None, :] - sp * (w_G * CG)[None, :])  # (N, nG)
+            w_G = v_lr_G / A_cell
+            coeff = cp * (w_G * SG)[None, :] - sp * (w_G * CG)[None, :]
             grad += coeff @ Gvecs
             E_const = 0.5 * N * v_lr_0 - 0.5 * (N * N / A_cell) * v_sr_0
             return E_sr + E_lr + E_const, grad.ravel()
 
-    # Evaluate perfect crystal energy (cross-check against wc_classical_energy!)
     E_perf, _ = energy_and_grad(sites.ravel())
-    e_perf_ref = M * M * wc_classical_energy(r_s, d)
-    # Optimize defect positions
-    res = optimize.minimize(energy_and_grad, pos0.ravel(), jac=True, method="L-BFGS-B", options={"gtol": 1e-8, "maxiter": 500})
+    e_ref = wc_classical_energy(r_s, d)
+    res = optimize.minimize(energy_and_grad, pos0.ravel(), jac=True, method="L-BFGS-B", options={"gtol": 1e-10, "ftol": 1e-15, "maxiter": 1000})
     E_def = float(res.fun)
-    # Defect creation energy at fixed compensating background density:
-    #   E_form = E_def(N_def, A_cell) - (N_def / (M^2)) * E_perf(M^2, A_cell)
-    # Wait: check! Removing 1 electron and placing it in the bulk (at constant area per electron A_cell/M^2):
-    #   Delta E = E_def(M^2-1, A_cell) - E_perf(M^2, A_cell) + e_Cl(n_0)
-    #           = E_def(M^2-1, A_cell) - (M^2 - 1) * e_Cl(n_0)!
-    # Check FHM (1979) / Cockayne & Elser (1991) Eq. (2.1):
-    #   Removing 1 particle at fixed box area A and adjusting background density by -1/A
-    #   gives E_v = E(N-1, A) - (N-1)/N * E(N, A) = 0.088... or 0.141?
-    #   WAIT: at fixed N and expanding A -> A*(1 + 1/N) gives mu_Cl = e_Cl + n de_Cl/dn = 3/2 * e_Cl!
-    #   Subtracting the uniform-bg compression energy (1/2)*(1/N)*n^2 d^2e/dn^2 vanishes as N->inf!
-    #   So E_v(fixed bg n_0, reservoir at chemical potential mu_Cl) = E(N-1, A) - E(N, A) + mu_Cl!
-    #   Wait: notice E(N-1, A) with bg (N-1)/A differs from E(N-1, A) with bg N/A by an O(1) term for Coulomb?
-    #   Let's check! In a triangular WC with N-1 particles, scaling the box to area (N-1)/n_0 gives
-    #     E(N-1, (N-1)/n_0) - (N-1)*e_Cl(n_0) = E_v^(fixed-density)!
-    #   Compute E_def(N_def, A_cell) - (N_def/M^2)*E_perf(M^2, A_cell) AND E_def(N_def, A_cell_scaled) - N_def*e_Cl(n_0)!
-    #   At fixed density n_0, scaling A -> (N_def/M^2)*A_cell means r_ij scales by sqrt(N_def/M^2)!
-    #   In fact, for pure Coulomb (1/r), E_scale(N_def) = sqrt(M^2/N_def) * E_def(N_def, A_cell)!
-    #   Let's return BOTH definitions so we can compare directly with Cockayne-Elser (1991) & Candido et al. (2001)!
-    e_cl_unit = E_perf / (M * M)
-    E_form_fixedA = E_def - (N_def / float(M * M)) * E_perf
-    # Exact fixed-density (reservoir + neutralizing lattice!) formation energy:
-    # Scale positions by sqrt(N_def / M^2) to keep mean density strictly equal to n_0!
-    scale = math.sqrt(N_def / float(M * M))
-    # For pure Coulomb, E_fixedn = E_def / scale - N_def * e_cl_unit!
-    # For general d, evaluate at the rescaled cell directly (1 line: shift d -> d/scale? Better: compute directly!).
-    if np.isinf(d):
-        E_form_fixedn = E_def / scale - N_def * e_cl_unit
-    else:
-        # Just use derivative: E(N_def, scale^2 * A_cell) - E_def(N_def, A_cell) ~ (N_def/M^2 - 1) * (-P_Cl * A_cell)
-        # where P_Cl = n^2 * de_Cl/dn!
-        # Let's compute mu_Cl numerically directly (exact!)
-        dn_eps = 1e-4 * n
-        rs_p = 1.0 / math.sqrt(math.pi * (n + dn_eps))
-        rs_m = 1.0 / math.sqrt(math.pi * (n - dn_eps))
-        mu_cl = ((n + dn_eps) * wc_classical_energy(rs_p, d) - (n - dn_eps) * wc_classical_energy(rs_m, d)) / (2.0 * dn_eps)
-        E_form_fixedn = E_def - E_perf + (M * M - N_def) * mu_cl
+    # Formation energy at fixed area, with the neutral background
+    # appropriate to each particle count. mu_cl includes -2*pi*n*d.
+    # The field E_relaxed below preserves the original convention.
+    dn_eps = 1e-4 * n
+    rs_p = 1.0 / math.sqrt(math.pi * (n + dn_eps))
+    rs_m = 1.0 / math.sqrt(math.pi * (n - dn_eps))
+    mu_cl = ((n + dn_eps) * wc_classical_energy(rs_p, d) - (n - dn_eps) * wc_classical_energy(rs_m, d)) / (2.0 * dn_eps)
+    E_neutral = E_def - E_perf + (M * M - N_def) * mu_cl
+    # Energy of the initial geometry in the same convention.
+    E_unrel, _ = energy_and_grad(pos0.ravel())
+    E_unrel_fn = E_unrel - E_perf + (M * M - N_def) * mu_cl
     return {
-        "defect": defect, "d_over_a": d_over_a, "M": M, "N_def": N_def,
-        "e_perf_err": e_cl_unit - wc_classical_energy(r_s, d),
-        "E_fixedA": float(E_form_fixedA),
-        "E_fixedn": float(E_form_fixedn),
-        "converged": bool(res.success),
+        "defect": defect, "d_over_a": None if np.isinf(d) else float(d_over_a), "M": M,
+        "method": "real" if use_real else "ewald",
+        "cell_energy": E_def, "bulk_cell_energy": E_perf,
+        "perf_err": float(E_perf / (M * M) - e_ref),
+        "E_unrel": float(E_unrel_fn),
+        "E_relaxed": float(E_neutral),
+        "relax_gain": float(E_unrel_fn - E_neutral),
         "grad_inf": float(np.max(np.abs(res.jac))),
+        "converged": bool(res.success),
     }
 
 
+def relaxed_defect_energy(d_over_a, defect="vacancy", N_shell=5):
+    """Legacy small-cell output. E_fixedn is used only at d=infinity.
+
+    For Coulomb interactions rescaling all distances by b rescales
+    the energy by 1/b. See defect_scaling.py for the finite-d protocol.
+    """
+    M = N_shell
+    row = relaxed_defect_ewald(d_over_a, defect, M)
+    N = M*M + (-1 if defect == "vacancy" else 1)
+    b = math.sqrt(N/(M*M))
+    e = row['cell_energy']
+    ref = N*row['bulk_cell_energy']/(M*M)
+    return dict(defect=defect, d_over_a=row['d_over_a'], M=M, N_def=N,
+                e_perf_err=row['perf_err'], E_fixedA=e-ref,
+                E_fixedn=e/b-ref if math.isinf(d_over_a) else None,
+                converged=row['converged'], grad_inf=row['grad_inf'])
+
+
 def main():
-    os.makedirs("submission/PC-012363/data", exist_ok=True)
     out = {}
 
     print("=== 1. Benchmark WC classical energy & elastic moduli vs literature ===")
@@ -871,7 +814,9 @@ def main():
     n1 = 1.0 / math.pi
     a1 = ((4.0 / 3.0) ** 0.25) / math.sqrt(n1)
     # Bonsall-Maradudin (1977) mu_shear = 0.245065 * n^(3/2) => C_s = 2*mu = 0.49013 * n^(3/2)
-    print(f"Coulomb r_s=1: e_Cl={e_coul:.10f} (Madelung C0=-1.106103), e_ZPE={wc_inf['e_zpe']:.8f} (BM~0.7945/rs^1.5)")
+    out['coulomb_reference'] = dict(classical=e_coul,
+        Cs_over_n32=wc_inf['C_s']/n1**1.5, B_over_n32=Cb_st/n1**1.5)
+    print(f"Coulomb r_s=1: e_Cl={e_coul:.10f}, e_ZPE={wc_inf['e_zpe']:.8f}")
     print(f"  C_s dyn={wc_inf['C_s']:.8f}, strain={Cs_st:.8f}, C_s/n^1.5={wc_inf['C_s']/n1**1.5:.8f}, C_s/(n^2*a)={wc_inf['C_s']/(n1**2*a1):.8f}")
     print(f"  C_b strain={Cb_st:.8f}, C_b/n^1.5={Cb_st/n1**1.5:.8f} (expect 3/4*sqrt(pi)*C0={0.75*math.sqrt(math.pi)*e_coul:.8f})")
     print(f"  Upsilon(inf)={wc_inf['upsilon']:.8f}, gamma(rs=30.1)={wc_inf['gamma']/30.1**0.25:.6f}")
@@ -886,10 +831,10 @@ def main():
             "Cb_dyn": wc_d["C_b_dyn"], "Cb_strain": cb_s,
         })
         print(f"  rd={rd:.1f}: Cs dyn={wc_d['C_s']:.8f} vs str={cs_s:.8f} (diff={wc_d['C_s']-cs_s:+.2e}); "
-              f"Cb dyn={wc_d['C_b_dyn']:.8f} vs str={cb_s:.8f} (diff={wc_d['C_b_dyn']-cb_s:+.2e})")
+              f"Cb dyn={wc_d['C_b_dyn']:.8f} vs 2B={2*cb_s:.8f} (diff={wc_d['C_b_dyn']-2*cb_s:+.2e})")
     out["moduli_crosscheck"] = mod_chk
 
-    # Pre-check ewald vs real dynamical matrix at rd = 0.74 vs 0.76
+    # Example dynamical matrices on either side of the method switch.
     dm_r = WCDynamicalMatrix(1.0, 0.74)
     dm_e = WCDynamicalMatrix(1.0, 0.76)
     print(f"  dm cross-check K(0.5,0.3): real(0.74)={dm_r.K_matrix([0.5,0.3]).ravel().round(6)}, ewald(0.76)={dm_e.K_matrix([0.5,0.3]).ravel().round(6)}")
@@ -966,117 +911,16 @@ def main():
         print(f"  HV d={d_val:5.1f}: max rs_var* = {max_rv:.3f} at r_s = {rs_scan[im]:.1f} (threshold 30.1)")
     out["hv_max_rsvar"] = hv_curve
 
-    # Also find the Skinner-Fogler ENERGY crossing dome (WC vs FL paramagnetic!)
-    print("\n=== 4. WC vs FL (Skinner-Fogler) energy crossings & thermodynamic quantities ===")
+    print("\n=== 4. Lindemann boundary points for the thermodynamic estimates ===")
+    # Only the boundary coordinates are used as inputs in the separate
+    # refinement step. Keep the same N_bz for all density derivatives there.
     def analyze_point(rs, d, label):
-        n = 1.0 / (math.pi * rs ** 2)
-        a = ((4.0 / 3.0) ** 0.25) / math.sqrt(n)
+        a = rs*da_to_rd
         wc = wc_phonons_and_lindemann(rs, d, N_bz=16)
-        e_fl, rv_opt = fl_var_minimize(rs, d, 0.0)
-        # Compute chemical potential mu = d(n*e)/dn and inverse compressibility chi^{-1} = d^2(n*e)/dn^2 = B/n^2
-        # Use central finite differences in n (fixed d!)
-        dn = 0.01 * n
-        def e_wc_dens(nn):
-            rr = 1.0 / math.sqrt(math.pi * nn)
-            w = wc_phonons_and_lindemann(rr, d, N_bz=12)
-            return nn * w["e_wc"]
-        def e_fl_dens(nn):
-            rr = 1.0 / math.sqrt(math.pi * nn)
-            ef, _ = fl_var_minimize(rr, d, 0.0)
-            return nn * ef
-        f_wc_0 = n * wc["e_wc"]
-        f_wc_p, f_wc_m = e_wc_dens(n + dn), e_wc_dens(n - dn)
-        mu_wc = (f_wc_p - f_wc_m) / (2.0 * dn)
-        inv_chi_wc = (f_wc_p - 2.0 * f_wc_0 + f_wc_m) / (dn ** 2)
+        return dict(label=label, d=None if math.isinf(d) else d,
+                    r_s=rs, a=a, d_over_a=None if math.isinf(d) else d/a,
+                    gamma=wc['gamma'], e_wc=wc['e_wc'])
 
-        f_fl_0 = n * e_fl
-        f_fl_p, f_fl_m = e_fl_dens(n + dn), e_fl_dens(n - dn)
-        mu_fl = (f_fl_p - f_fl_m) / (2.0 * dn)
-        inv_chi_fl = (f_fl_p - 2.0 * f_fl_0 + f_fl_m) / (dn ** 2)
-
-        # Bare (unscreened-tangent) density jump estimate:
-        # At crossing f_wc(n*) = f_fl(n*), Taylor expand f_i(n) = f* + mu_i*(n-n*) + 0.5*inv_chi_i*(n-n*)^2
-        # Screened Maxwell construction uses tilde_f_i = f_i + pi*d*n^2, so inv_chi_tilde = inv_chi_i + 2*pi*d!
-        dmu = mu_fl - mu_wc
-        v0 = 0.0 if np.isinf(d) else 2.0 * math.pi * d
-        ic_wc_t = inv_chi_wc + v0
-        ic_fl_t = inv_chi_fl + v0
-        # Exact linearized screened Maxwell construction (equal chemical potential and equal grand potential):
-        # Solve: mu_fl + ic_fl_t * dn1 = mu_wc + ic_wc_t * dn2
-        # and f_fl(n1) - f_wc(n2) = mu_tilde * (dn1 - dn2)
-        if not np.isinf(d) and ic_wc_t > 0 and ic_fl_t > 0:
-            # Using mean ic_t for quick analytical check plus exact quadratic solve:
-            ic_mean = 0.5 * (ic_wc_t + ic_fl_t)
-            # If f_fl(n*) = f_wc(n*), then (f_fl - f_wc) = 0, so (n1-n2) = -dmu / ic_mean (to leading order)!
-            dn_M = abs(dmu) / ic_mean
-            # Exact solve if dmu != 0 assuming f_fl - f_wc = df0:
-            df0 = f_fl_0 - f_wc_0
-            # Set mu_tilde = mu_wc + ic_wc_t * dn2 = mu_fl + ic_fl_t * dn1
-            # Grand potential match: df0 - (mu_tilde - mu_fl)^2/(2*ic_fl_t) + (mu_tilde - mu_wc)^2/(2*ic_wc_t) = 0
-            A_q = 0.5 * (1.0 / ic_wc_t - 1.0 / ic_fl_t)
-            B_q = (mu_fl / ic_fl_t - mu_wc / ic_wc_t)
-            C_q = df0 - 0.5 * mu_fl ** 2 / ic_fl_t + 0.5 * mu_wc ** 2 / ic_wc_t
-            if abs(A_q) < 1e-12:
-                mu_t = -C_q / B_q if abs(B_q) > 0 else 0.5 * (mu_fl + mu_wc)
-            else:
-                disc = max(0.0, B_q ** 2 - 4.0 * A_q * C_q)
-                r1 = (-B_q + math.sqrt(disc)) / (2.0 * A_q)
-                r2 = (-B_q - math.sqrt(disc)) / (2.0 * A_q)
-                mu_t = r1 if abs(r1 - 0.5 * (mu_fl + mu_wc)) < abs(r2 - 0.5 * (mu_fl + mu_wc)) else r2
-            dn1_ex = (mu_t - mu_fl) / ic_fl_t
-            dn2_ex = (mu_t - mu_wc) / ic_wc_t
-            dn_M_ex = abs(dn2_ex - dn1_ex)
-        else:
-            dn_M = None
-            dn_M_ex = None
-
-        # Matus-Holder elastic parameters (Hartree atomic units: eps = 1/(4*pi), e = 1 => e^2/eps = 4*pi)
-        Cs = wc["C_s"]
-        Cb = wc["C_b_dyn"]
-        # Fallback to strain Cb if d = inf
-        if Cb is None:
-            _, Cb = wc_elastic_moduli_strain(rs, d)
-        l_sc = (Cs + Cb) / (4.0 * math.pi * n ** 2)
-        if np.isinf(d):
-            alpha_mh = 0.0
-            k_star = 0.0
-            vac_fac = 1.0
-        else:
-            alpha_mh = Cs / (Cs + Cb + 4.0 * math.pi * n ** 2 * d)
-            k_star = math.sqrt(3.0 * (d + l_sc) / (d ** 2 * l_sc)) if (d + l_sc) > 0 and l_sc > 0 else None
-            vac_fac = d / (d + l_sc)
-        # Single-vacancy elastic tail energy (Matus & Holder Eq. 17) with a_core = a:
-        # In Ha units: (d/(d+l_sc))^2 * Cs / (12*pi * n^2 * a^2)
-        E_vac_tail = (vac_fac ** 2) * Cs / (12.0 * math.pi * (n ** 2) * (a ** 2))
-        sigma_c_sharp = None if dn_M_ex is None else I0_EXACT * (d ** 2) * (dn_M_ex ** 2)
-        # Also evaluate Yang et al. (2024) fluid energy for r_s <= 30
-        e_fl_yy = yy_eps_tot_p0(rs, d) if rs <= 30.0 else None
-        # Characteristic microscopic surface-tension scale: Cs / a (or e_M * n * a = (1/rs) * n * a)
-        sig_scale_Cs = Cs / a
-        return {
-            "label": label, "d": None if np.isinf(d) else float(d), "r_s": float(rs), "a": float(a), "d_over_a": None if np.isinf(d) else float(d / a),
-            "rd": None if np.isinf(d) else float(d / rs), "n": float(n),
-            "e_wc": wc["e_wc"], "e_cl": wc["e_cl"], "e_zpe": wc["e_zpe"], "gamma": wc["gamma"],
-            "e_fl_var": e_fl, "rs_var_opt": rv_opt, "e_fl_yy": e_fl_yy, "e_diff_wc_minus_fl": wc["e_wc"] - e_fl,
-            "mu_wc": mu_wc, "mu_fl": mu_fl, "dmu": dmu,
-            "inv_chi_wc": inv_chi_wc, "inv_chi_fl": inv_chi_fl,
-            "B_wc_over_n": n * inv_chi_wc, "B_fl_over_n": n * inv_chi_fl,
-            "v_sc_0": v0, "inv_chi_wc_plus_v0": ic_wc_t, "inv_chi_fl_plus_v0": ic_fl_t,
-            "dn_M": dn_M_ex, "dn_M_over_n": None if dn_M_ex is None else dn_M_ex / n,
-            "sigma_c_sharp": sigma_c_sharp,
-            "sigma_c_over_Cs_per_a": None if sigma_c_sharp is None else sigma_c_sharp / sig_scale_Cs,
-            "sigma_c_dmu_log_est": None if (np.isinf(d) or inv_chi_fl <= 0) else (dmu ** 2) / (4.0 * math.pi ** 2) * math.log(max(1.1, 2.0 * math.pi * d / inv_chi_fl)),
-            "Cs": Cs, "Cb": Cb, "Cs_over_n2a": Cs / (n ** 2 * a), "Cb_over_n2a": Cb / (n ** 2 * a),
-            "l_sc": l_sc, "l_sc_over_d": None if np.isinf(d) else l_sc / d, "l_sc_over_a": l_sc / a,
-            "k_star": k_star, "k_star_a": None if k_star is None else k_star * a,
-            "k_star_d": None if k_star is None else k_star * d,
-            "alpha_mh": alpha_mh, "vac_factor": vac_fac, "E_vac_tail_a": E_vac_tail * a,
-            "E_vac_tail_Ha": E_vac_tail,
-        }
-
-    # First map the approximate Lindemann phase boundary (high-density & reentrant low-density!)
-    # AND evaluate at Valenti et al. DMC boundary points (approximate from d=inf, d=100, d=60, d=40, d=35)
-    # Wait: compute BOTH the exact Lindemann boundary points AND the exact energy-crossing points (if any)!
     boundary_pts = []
     # Check Lindemann r_s*(d) roots for selected d values:
     print("  Evaluating along Lindemann boundary (matched at r_s*(inf) = 30.1):")
@@ -1084,12 +928,8 @@ def main():
         if np.isinf(d_val):
             pt = analyze_point(30.1, float("inf"), "upper_inf")
             boundary_pts.append(pt)
-            print(f"    d=inf, rs=30.1: e_wc={pt['e_wc']:.6f}, e_fl={pt['e_fl_var']:.6f}, dmu={pt['dmu']:+.2e}, "
-                  f"ic_fl={pt['inv_chi_fl']:+.2f}, ic_wc={pt['inv_chi_wc']:+.2f}, l_sc/a={pt['l_sc_over_a']:+.3f}")
             continue
         # Find both roots of d_star(d/a) == d_val along lind_curve
-        da_arr = np.array([r["d_over_a"] for r in lind_curve])
-        ds_arr = np.array([r["d_star"] for r in lind_curve])
         def g_root(log_da):
             da = math.exp(log_da)
             rd = da * da_to_rd
@@ -1111,32 +951,16 @@ def main():
             edge = "reentrant" if (len(roots) == 2 and idx == 1) else "upper"
             pt = analyze_point(rs_r, d_val, f"{edge}_d{int(d_val)}")
             boundary_pts.append(pt)
-            print(f"    d={d_val:5.1f} ({edge:9s}), rs={rs_r:6.2f}, d/a={da_r:.3f}: "
-                  f"dmu={pt['dmu']:+.2e}, ic_fl={pt['inv_chi_fl']:+.2f}, ic_wc={pt['inv_chi_wc']:+.2f}, "
-                  f"dnM/n={pt['dn_M_over_n']:.4f}, sig_c={pt['sigma_c_sharp']:.2e}, "
-                  f"l_sc/d={pt['l_sc_over_d']:+.3f}, alpha={pt['alpha_mh']:.4f}")
+            print(f"    d={d_val:5.1f} ({edge:9s}), rs={rs_r:6.2f}, d/a={da_r:.3f}")
     out["lindemann_boundary_analysis"] = boundary_pts
 
-    # Also check actual asymptotic d/r_s << 1 scaling of e_Cl, C_s, C_b, l_sc, k_*!
-    print("\n=== 5. Exact small d/r_s (deep reentrant) scaling check ===")
-    reent = []
-    for rd in [0.8, 0.5, 0.3, 0.2, 0.15]:
-        d_val = 40.0
-        rs_val = d_val / rd
-        n_v = 1.0 / (math.pi * rs_val ** 2)
-        a_v = ((4.0 / 3.0) ** 0.25) / math.sqrt(n_v)
-        cs_s, cb_s = wc_elastic_moduli_strain(rs_val, d_val)
-        l_sc = (cs_s + cb_s) / (4.0 * math.pi * n_v ** 2)
-        # Asymptotic nearest-neighbor pair interaction V_sc(a) ~ (2/d)*K0(pi*a/(2d))
-        va, vap, vapp = v_sc_and_derivs(np.array([a_v]), d_val)
-        reent.append({
-            "rd": rd, "d_over_a": d_val / a_v, "rs": rs_val,
-            "Cs": cs_s, "Cb": cb_s, "Cb_over_Cs": cb_s / cs_s,
-            "l_sc_over_d": l_sc / d_val, "V_a": float(va[0]),
-            "Cs_over_a2Vpp": cs_s / (n_v * a_v ** 2 * float(vapp[0])),
-        })
-        print(f"  rd={rd:.2f} (d/a={d_val/a_v:.3f}, rs={rs_val:.1f}): Cs={cs_s:.3e}, Cb={cb_s:.3e}, Cb/Cs={cb_s/cs_s:.3f}, l_sc/d={l_sc/d_val:.3e}")
-    out["deep_reentrant_scaling"] = reent
+    print("\n=== 5. Fluid energy comparison at r_s=30 ===")
+    out['fluid_comparison'] = []
+    for d_val in (40., 60., 100., 200.):
+        sf = fl_var_minimize(30., d_val)[0]
+        yy = yy_eps_tot_p0(30., d_val)
+        out['fluid_comparison'].append(dict(d=d_val, sf=sf, yy=yy, diff=sf-yy))
+        print(f"    d={d_val:5.1f}, SF - Yang = {sf-yy:+.6e}")
 
     print("\n=== 6. Classical relaxed vacancy & interstitial energies vs d/a ===")
     defects = []
@@ -1148,18 +972,14 @@ def main():
         defects.append(di)
         print(f"  d=inf, M={M:2d}: vac fixedA={dv['E_fixedA']:.5f} fixedn={dv['E_fixedn']:.5f} (perf_err={dv['e_perf_err']:+.1e}) | "
               f"int fixedA={di['E_fixedA']:.5f} fixedn={di['E_fixedn']:.5f}")
-    # Gate-distance dependence at M = 8 (N = 64; check M=10 at d/a = 0.5, 1.0)
-    for da in [0.3, 0.5, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0]:
-        dv = relaxed_defect_energy(da, "vacancy", N_shell=8)
-        di_t = relaxed_defect_energy(da, "interstitial_tri", N_shell=8)
-        di_c = relaxed_defect_energy(da, "interstitial_cen", N_shell=8)
-        defects.extend([dv, di_t, di_c])
-        print(f"  d/a={da:3.1f}, M=8: vac(fn)={dv['E_fixedn']:.5f}, int_tri(fn)={di_t['E_fixedn']:.5f}, int_cen(fn)={di_c['E_fixedn']:.5f}")
+    # Finite-d baseline energies are computed in the other scripts.
     out["classical_defects"] = defects
 
-    with open("submission/PC-012363/data/phase_boundary_defects.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-012363/data/phase_boundary_defects.json")
+    target = Path(__file__).resolve().parent / "data" / "phase_boundary_defects.json"
+    target.parent.mkdir(exist_ok=True)
+    with target.open("w") as f:
+        json.dump(out, f, indent=2, allow_nan=False)
+    print(f"\nSaved {target}")
 
 
 if __name__ == "__main__":

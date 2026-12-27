@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 Standalone reproducible script for:
-1. Capacitor-free relaxed classical vacancy vs interstitial energies across
-   d/a in [0.15, 5.0] at M = 6, 8, 10, pinpointing the vacancy-interstitial
-   crossover d_vi/a ~ 0.23-0.24 on the reentrant edge.
+1. Small-cell baseline for classical vacancy and interstitial energies
+   (M = 6, 8, 10). The common background correction does not eliminate
+   elastic size dependence. See defect_scaling.py for the extrapolation.
 2. Exact c_RPA = -0.5675142209 verification against large-lambda asymptotics.
 3. Yang et al. (2024, arXiv:2410.07445) p=0 fluid vs harmonic WC crossings
    for d = 60, 100, 200, inf (r_s <= 30).
@@ -52,7 +52,7 @@ def main():
             "v_minus_i_M10": None if ev10 is None else ev10 - ei10,
         })
 
-    # Verify tri vs cen converge identically at d/a = 0.15, M = 8 with tight ftol/gtol
+    # Compare two initial conditions at this one distance and size.
     sh8_015 = math.pi * n_unit * 0.15 / (8 ** 2)
     i8_cen_015 = rbd.relaxed_defect_ewald(0.15, "interstitial_cen", M=8, force_ewald=False)
     i8_tri_015 = rbd.relaxed_defect_ewald(0.15, "interstitial_tri", M=8, force_ewald=False)
@@ -106,7 +106,7 @@ def main():
             "c_rpa_exact": c_rpa,
             "c_rpa_table": c_rpa_table,
             "yy_wc_crossings": yy_cross,
-        }, f, indent=2)
+        }, f, indent=2, allow_nan=False)
     print(f"Saved {out_path}")
 
 
