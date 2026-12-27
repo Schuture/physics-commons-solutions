@@ -16,12 +16,17 @@ solid-lowermost-mantle control across four boundary/mixing regimes:
   - M2b_pinned: Asymptotic Labrosse et al. (2024) pinned-adiabat limit
                 (T_m = T_b / eta_2), evaluated both with Arrhenius mantle
                 viscosity and with a constant-viscosity / Ra-capped mantle.
-  - M3_strat:   Compositionally stratified / conductive BMO (Laneuville 2018)
-                with exact internal energy conservation.
+  - M3_strat:   Compositionally stratified / conductive BMO (Laneuville et al.
+                2018, Eq. 7, purely conductive limit F_conv = 0): solves the
+                time-dependent 1D spherical moving-boundary heat conduction PDE
+                with internal radiogenic heating and exact Stefan crystallization
+                at T(r_b, t) = T_L(r_b, xi_b), coupled implicitly to the core at
+                r = R_c and optionally to an overlying well-mixed BMO layer when
+                0 < h_strat_frac < 1, with machine-precision energy conservation.
 
 Single-core execution:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-      python3 submission/PC-001262/bmo_core_model.py
+      python3 bmo_core_model.py
 """
 from __future__ import annotations
 
@@ -295,6 +300,7 @@ class Params:
     # Radiogenic heating
     f_h: float = 0.58              # mantle fraction of BSE radiogenic heating (Jaupart 2015)
     D_rad: float = 1.0             # solid/liquid HPE partition coeff (1=homog, 0.01-0.1=incompat)
+    E_hpe_0: float = 1.0           # primordial BMO HPE enrichment c_b,0 / c_m,0 (1=homogeneous)
     c_k_core_ppm: float = 0.0      # core 40K (ppm)
     k_c: float = 70.0              # core thermal conductivity (W/m/K)
 
@@ -328,6 +334,8 @@ class Params:
     B_pile_crit: float = 0.5       # Effective buoyancy number shutting off phase-change BC
     f_pile_enable: bool = False    # Enable dense FeO-rich basal cumulate blanketing
     h_strat_frac: float = 1.0      # Fraction of BMO acting as conductive layer in M3_strat
+    m3_n_cells: int = 32           # Radial finite-volume shells for M3_strat conduction PDE
+    m3_init_mode: str = "adiabat"  # Initial M3_strat T(r,0): "adiabat", "steady_cond", "isothermal"
     m2b_fixed_eta_m: Optional[float] = None  # Optional fixed viscosity (matches const-Ra StagYY)
     T_melt_cap: Optional[float] = None       # Optional upper-mantle melting cap for M2b (K)
     pile_R_cond: float = 0.0       # Extra conductive resistance if pile covers BOMB (m/W/m/K handled below)
@@ -498,53 +506,10 @@ def compute_bmo_state_rhs(
             f_enh_used = float("nan")
 
         elif p.bmo_regime == "M3_strat":
-            # Compositionally stratified / conductive BMO: exact energy conservation!
-            # Heat leaving core is capped by conduction across h_strat; remaining BMO
-            # cooling/freezing balances Q_top - Q_cmb - Q_R_b identically.
-            phi_val = float("inf")
-            f_enh_used = 0.0
-            Q_top, delta_2 = lower_tbl_flux(T_b, T_m, r_b, es, p, f_total_enhance=1.0)
-            h_strat = max(p.h_strat_frac * h_b, 1.0e3)
-            # Conductive cap across stratified layer (T_cmb - T_b)
-            Q_cond_cap = 4.0 * math.pi * R_C * r_b * p.k_b * max(T_cmb - T_b, 0.0) / h_strat
-            # Core loses at most Q_cond_cap (and cannot gain heat unless Q_R_b > Q_top)
-            Q_cmb = min(Q_cond_cap, max(Q_top - Q_R_b, -50.0e12))
-            dTcmb_dt = (Q_R_c - Q_cmb) / C_c_eff
-            dTm_dt = (Q_R_m + Q_top - Q_P) / C_m
-            # BMO exact heat balance: Q_top - Q_cmb - Q_R_b = Q_S_b + Q_L_b + Q_G_b
-            # Since BMO is conductive/stratified, Q_S_b = C_S_b * (-0.5*(dTcmb_dt + dTb_dt)) ~ C_S_b*(-dTcmb_dt)
-            Q_S_b = bt["C_S_b"] * (-dTcmb_dt)
-            Q_LG_needed = Q_top - Q_cmb - Q_R_b - Q_S_b
-            denom_LG = 4.0 * math.pi * r_b**2 * (p.rho_b * T_b * p.delta_S_m + bt["drho_xi_b"] * bt["dpsi"])
-            dh_dt = -Q_LG_needed / max(denom_LG, 1.0e20)
-            dxi_dt = bt["C_xi"] * dh_dt
-            if dh_dt < 0.0:
-                dM_dt = 4.0 * math.pi * r_b**2 * p.rho_b * dh_dt
-                df_hpe_dt = p.D_rad * f_hpe_b_cl * (dM_dt / max(M_b, 1.0e15))
-            else:
-                dM_dt = 4.0 * math.pi * r_b**2 * p.rho_b * dh_dt
-                df_hpe_dt = (1.0 - f_hpe_b_cl) * (dM_dt / max(M_s, 1.0e15))
-            Q_L_b = 4.0 * math.pi * r_b**2 * p.rho_b * T_b * p.delta_S_m * (-dh_dt)
-            Q_G_b = 4.0 * math.pi * r_b**2 * bt["drho_xi_b"] * bt["dpsi"] * (-dh_dt)
-            Q_S_c = es.C_core_sens * (-dTcmb_dt)
-            Q_L_c = C_L_c * (-dTcmb_dt)
-            Q_G_c = C_G_c * (-dTcmb_dt)
-            E_S_c = Q_S_c / T_cmb - es.C_core_sens * (-dTcmb_dt) * (es.inv_Tnorm_C_c / T_cmb)
-            E_R_c = Q_R_c * (1.0 / T_cmb - es.inv_Tnorm_mean_c / T_cmb)
-            E_L_c = Q_L_c * (1.0 / T_cmb - 1.0 / max(T_icb, T_cmb))
-            E_G_c = Q_G_c / T_cmb
-            E_k = p.k_c * es.Ek_geom_c
-            return np.array([dTcmb_dt, dTm_dt, dh_dt, dxi_dt, df_hpe_dt]), {
-                "Q_P": Q_P, "Q_top": Q_top, "Q_cmb": Q_cmb, "Q_R_m": Q_R_m, "Q_R_b": Q_R_b,
-                "Q_R_c": Q_R_c, "Q_S_c": Q_S_c, "Q_L_c": Q_L_c, "Q_G_c": Q_G_c,
-                "Q_S_b": Q_S_b, "Q_L_b": Q_L_b, "Q_G_b": Q_G_b, "Q_S_m": C_m * (-dTm_dt),
-                "C_b_eff": bt["C_b_eff"], "C_c_eff": C_c_eff,
-                "chi_c": C_c_eff / (C_c_eff + bt["C_b_eff"]),
-                "T_b": T_b, "r_ic": r_ic, "xi_c": xi_c,
-                "E_Phi": E_S_c + E_R_c + E_L_c + E_G_c - E_k, "E_k": E_k,
-                "Phi": phi_val, "f_enh": f_enh_used, "eta_m": eta_m,
-                "delta_1": delta_1, "delta_2": delta_2, "bmo_alive": 1.0,
-            }
+            raise ValueError(
+                "M3_strat solves the time-dependent 1D spherical conduction PDE and must be "
+                "integrated via run_simulation() (not single-state ODE RHS)."
+            )
         else:
             raise ValueError(f"Unknown bmo_regime: {p.bmo_regime}")
 
@@ -631,16 +596,403 @@ def _rk4_step(t: float, y: np.ndarray, dt: float, es: EarthStructure, p: Params,
     return yn
 
 
+def _solve_tridiag(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) -> np.ndarray:
+    """Thomas algorithm for a 1D tridiagonal linear system."""
+    n = len(b)
+    cp = np.empty(n)
+    dp = np.empty(n)
+    cp[0] = c[0] / b[0]
+    dp[0] = d[0] / b[0]
+    for i in range(1, n):
+        denom = b[i] - a[i] * cp[i - 1]
+        if i < n - 1:
+            cp[i] = c[i] / denom
+        dp[i] = (d[i] - a[i] * dp[i - 1]) / denom
+    x = np.empty(n)
+    x[-1] = dp[-1]
+    for i in range(n - 2, -1, -1):
+        x[i] = dp[i] - cp[i] * x[i + 1]
+    return x
+
+
+def _run_m3_pde_simulation(p: Params, dt_myr: float, es: EarthStructure) -> Dict[str, np.ndarray]:
+    """
+    Time-dependent 1D spherical moving-boundary conduction PDE for M3_strat
+    (Laneuville et al., 2018, Eq. 7, purely conductive limit F_conv = 0).
+
+    Uses an exact-energy-conserving ALE finite-volume Crank-Nicolson discretization
+    on r in [R_C, r_s(t)], where r_s(t) = R_C + h_strat_frac * h_b(t), implicitly
+    coupled to the core thermal capacitor at r = R_C and to the freezing liquidus
+    interface T(r_b, t) = T_L(r_b, xi_b) (plus an overlying well-mixed adiabatic
+    layer [r_s(t), r_b(t)] when 0 < h_strat_frac < 1).
+    """
+    dt_out = dt_myr * 1.0e6 * SEC_PER_YR
+    n_steps = int(round(T_TOTAL_GYR * SEC_PER_GYR / dt_out))
+    n_cells = max(int(p.m3_n_cells), 8)
+    f_st = min(max(float(p.h_strat_frac), 1.0e-3), 1.0)
+    theta = 0.5  # Crank-Nicolson
+
+    zeta_f = np.linspace(0.0, 1.0, n_cells + 1)
+    zeta_c = 0.5 * (zeta_f[:-1] + zeta_f[1:])
+
+    T_cmb = float(p.T_cmb_0)
+    T_m = float(p.T_m_0)
+    h_b = float(p.h_b_0) if p.has_bmo else 0.0
+    xi_b = float(p.xi_b_0)
+    alive = p.has_bmo and (h_b > p.h_b_min)
+    if alive:
+        M_b0, _, _ = es.bmo_mass_and_psi(R_C + h_b, p.rho_b, p.g_b)
+        f_hpe_b = min(0.90, p.E_hpe_0 * M_b0 / es.M_mantle_total)
+    else:
+        f_hpe_b = 0.0
+
+    ag_cp = p.alpha_b * p.g_b / p.c_p_b
+    T_L0 = p.T_cmb_0 * math.exp(-ag_cp * p.h_b_0)
+    rho_cp = p.rho_b * p.c_p_b
+
+    def T_liq(hb_v: float, xib_v: float) -> float:
+        return T_L0 - p.m_p * p.rho_b * p.g_b * (hb_v - p.h_b_0) + p.m_xi * (xib_v - p.xi_b_0)
+
+    def upper_conv_state(hb_v: float, xib_v: float) -> Tuple[float, float, float, float]:
+        r_b = R_C + hb_v
+        h_s = f_st * hb_v
+        r_s = R_C + h_s
+        h_c = hb_v - h_s
+        Tb = T_liq(hb_v, xib_v)
+        eta_c = math.exp(-ag_cp * h_c)
+        Ts = Tb / eta_c
+        V_conv = (4.0 / 3.0) * math.pi * (r_b**3 - r_s**3)
+        return Tb, Ts, V_conv, 0.5 * (Ts + Tb)
+
+    def calc_geom(hs_v: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        rf = R_C + zeta_f * hs_v
+        rc = 0.5 * (rf[:-1] + rf[1:])
+        V = (4.0 / 3.0) * math.pi * (rf[1:]**3 - rf[:-1]**3)
+        return rf, rc, V
+
+    def conductances(rf: np.ndarray, rc: np.ndarray) -> Tuple[float, float, np.ndarray]:
+        G_bot = 4.0 * math.pi * p.k_b * R_C * rc[0] / (rc[0] - R_C)
+        G_top = 4.0 * math.pi * p.k_b * rc[-1] * rf[-1] / (rf[-1] - rc[-1])
+        G_int = 4.0 * math.pi * p.k_b * rc[:-1] * rc[1:] / (rc[1:] - rc[:-1])
+        return G_bot, G_top, G_int
+
+    if alive:
+        h_s0 = f_st * h_b
+        r_c0 = R_C + zeta_c * h_s0
+        Tb0_i, Ts0_i, _, _ = upper_conv_state(h_b, xi_b)
+        if p.m3_init_mode == "adiabat":
+            T_prof = p.T_cmb_0 * np.exp(-ag_cp * (r_c0 - R_C))
+        elif p.m3_init_mode == "steady_cond":
+            r_s0 = R_C + h_s0
+            T_prof = p.T_cmb_0 + (Ts0_i - p.T_cmb_0) * (1.0 / R_C - 1.0 / r_c0) / (1.0 / R_C - 1.0 / r_s0)
+        elif p.m3_init_mode == "isothermal":
+            T_prof = np.full(n_cells, p.T_cmb_0)
+        else:
+            raise ValueError(f"Unknown m3_init_mode: {p.m3_init_mode}")
+    else:
+        T_prof = np.full(n_cells, T_cmb)
+
+    keys_diag = [
+        "Q_P", "Q_top", "Q_cmb", "Q_cond_top", "Q_R_m", "Q_R_b", "Q_R_c",
+        "Q_S_c", "Q_L_c", "Q_G_c", "Q_S_b", "Q_L_b", "Q_G_b", "Q_S_m",
+        "C_b_eff", "C_c_eff", "chi_c", "T_b", "T_max_bmo", "r_ic", "xi_c",
+        "E_Phi", "E_k", "Phi", "f_enh", "eta_m", "delta_1", "delta_2", "bmo_alive",
+    ]
+    out = {k: np.empty(n_steps + 1) for k in ["t_gyr", "T_cmb", "T_m", "h_b", "xi_b", "f_hpe_b"] + keys_diag}
+
+    # Record initial state i = 0
+    r_ic0 = es.solve_r_ic(T_cmb)
+    C_c0, C_Lc0, C_Gc0, _, xi_c0, T_icb0 = es.core_effective_terms(r_ic0, T_cmb)
+    Q_Rc0 = specific_h_core(0.0, p.c_k_core_ppm) * es.M_core
+    Q_Rtot0 = specific_h_mantle(0.0, p.f_h) * es.M_mantle_total
+    E_k_val = p.k_c * es.Ek_geom_c
+
+    out["t_gyr"][0] = 0.0
+    out["T_cmb"][0] = T_cmb
+    out["T_m"][0] = T_m
+    out["h_b"][0] = h_b if alive else 0.0
+    out["xi_b"][0] = xi_b
+    out["f_hpe_b"][0] = f_hpe_b
+    out["r_ic"][0] = r_ic0
+    out["xi_c"][0] = xi_c0
+    out["C_c_eff"][0] = C_c0
+    out["Q_R_c"][0] = Q_Rc0
+    out["E_k"][0] = E_k_val
+    out["Phi"][0] = float("inf")
+    out["bmo_alive"][0] = 1.0 if alive else 0.0
+
+    if alive:
+        r_b0 = R_C + h_b
+        bt0 = bmo_thermodynamics(h_b, xi_b, T_cmb, es, p)
+        rf0_i, rc0_i, _ = calc_geom(f_st * h_b)
+        Gb0_i, Gt0_i, _ = conductances(rf0_i, rc0_i)
+        Q_cmb0 = Gb0_i * (T_cmb - T_prof[0])
+        Q_ctop0 = Gt0_i * (T_prof[-1] - Ts0_i)
+        Q_P0, d1_0, eta_m0 = upper_tbl_flux(T_m, r_b0, es, p, bmo_alive=True)
+        Q_top0, d2_0 = lower_tbl_flux(Tb0_i, T_m, r_b0, es, p, f_total_enhance=1.0)
+        Q_Rb0 = f_hpe_b * Q_Rtot0
+        Q_Rm0 = (1.0 - f_hpe_b) * Q_Rtot0
+        cool0 = (Q_cmb0 - Q_Rc0) / C_c0
+        Q_Sc0 = es.C_core_sens * cool0
+        Q_Lc0 = C_Lc0 * cool0
+        Q_Gc0 = C_Gc0 * cool0
+        E_Sc0 = Q_Sc0 / T_cmb - es.C_core_sens * cool0 * (es.inv_Tnorm_C_c / T_cmb)
+        E_Rc0 = Q_Rc0 * (1.0 / T_cmb - es.inv_Tnorm_mean_c / T_cmb)
+        E_Lc0 = Q_Lc0 * (1.0 / T_cmb - 1.0 / max(T_icb0, T_cmb))
+        E_Gc0 = Q_Gc0 / T_cmb
+        out["Q_P"][0] = Q_P0; out["Q_top"][0] = Q_top0; out["Q_cmb"][0] = Q_cmb0
+        out["Q_cond_top"][0] = Q_ctop0; out["Q_R_m"][0] = Q_Rm0; out["Q_R_b"][0] = Q_Rb0
+        out["Q_S_c"][0] = Q_Sc0; out["Q_L_c"][0] = Q_Lc0; out["Q_G_c"][0] = Q_Gc0
+        out["Q_S_b"][0] = Q_ctop0 - Q_cmb0 - Q_Rb0
+        out["Q_L_b"][0] = Q_top0 - Q_ctop0; out["Q_G_b"][0] = 0.0
+        out["Q_S_m"][0] = Q_P0 - Q_Rm0 - Q_top0
+        out["C_b_eff"][0] = bt0["C_b_eff"]; out["chi_c"][0] = C_c0 / (C_c0 + bt0["C_b_eff"])
+        out["T_b"][0] = Tb0_i; out["T_max_bmo"][0] = float(np.max(T_prof))
+        out["E_Phi"][0] = E_Sc0 + E_Rc0 + E_Lc0 + E_Gc0 - E_k_val
+        out["f_enh"][0] = 0.0; out["eta_m"][0] = eta_m0; out["delta_1"][0] = d1_0; out["delta_2"][0] = d2_0
+    else:
+        _, d0 = compute_bmo_state_rhs(0.0, np.array([T_cmb, T_m, 0.0, xi_b, 0.0]), es, p, 0.0)
+        for k in keys_diag:
+            if k == "Q_cond_top":
+                out[k][0] = d0["Q_top"]
+            elif k == "T_max_bmo":
+                out[k][0] = T_cmb
+            else:
+                out[k][0] = d0[k]
+
+    E_in_cum = 0.0
+    E_rel_cum = 0.0
+    p_dead = Params(**{**asdict(p), "has_bmo": False, "h_b_0": 0.0, "bmo_regime": "M1_tbl"})
+
+    for step in range(n_steps):
+        t0 = step * dt_out
+        t_mid = t0 + 0.5 * dt_out
+        t1 = (step + 1) * dt_out
+
+        if not alive:
+            y = np.array([T_cmb, T_m, 0.0, xi_b, 0.0])
+            n_sub = 4
+            dt_sub = dt_out / n_sub
+            for s_idx in range(n_sub):
+                ts = t0 + s_idx * dt_sub
+                _, ds0 = compute_bmo_state_rhs(ts, y, es, p_dead, 0.0)
+                y = _rk4_step(ts, y, dt_sub, es, p_dead, 0.0)
+                _, ds1 = compute_bmo_state_rhs(ts + dt_sub, y, es, p_dead, 0.0)
+                E_in_cum += 0.5 * dt_sub * (
+                    (ds0["Q_P"] - ds0["Q_R_m"] - ds0["Q_R_c"])
+                    + (ds1["Q_P"] - ds1["Q_R_m"] - ds1["Q_R_c"])
+                )
+                E_rel_cum += 0.5 * dt_sub * (
+                    (ds0["Q_S_m"] + ds0["Q_S_c"] + ds0["Q_L_c"] + ds0["Q_G_c"])
+                    + (ds1["Q_S_m"] + ds1["Q_S_c"] + ds1["Q_L_c"] + ds1["Q_G_c"])
+                )
+            T_cmb, T_m = float(y[0]), float(y[1])
+            _, d1 = compute_bmo_state_rhs(t1, y, es, p_dead, 0.0)
+            out["t_gyr"][step + 1] = t1 / SEC_PER_GYR
+            out["T_cmb"][step + 1] = T_cmb; out["T_m"][step + 1] = T_m
+            out["h_b"][step + 1] = 0.0; out["xi_b"][step + 1] = xi_b; out["f_hpe_b"][step + 1] = 0.0
+            for k in keys_diag:
+                if k == "Q_cond_top":
+                    out[k][step + 1] = d1["Q_top"]
+                elif k == "T_max_bmo":
+                    out[k][step + 1] = T_cmb
+                else:
+                    out[k][step + 1] = d1[k]
+            continue
+
+        # --- Alive step: coupled CN ALE-FV PDE with secant root-finding on h1 ---
+        hs0 = f_st * h_b
+        rf0, rc0, V0 = calc_geom(hs0)
+        Tb0, Ts0, V_conv0, Tbar_c0 = upper_conv_state(h_b, xi_b)
+        Q_R_c_mid = specific_h_core(t_mid, p.c_k_core_ppm) * es.M_core
+        Q_R_tot_mid = specific_h_mantle(t_mid, p.f_h) * es.M_mantle_total
+
+        def eval_for_h1(h1_try: float, Tm_est: float, Tc_est: float):
+            h1_c = max(h1_try, 0.5 * p.h_b_min)
+            h_mid = 0.5 * (h_b + h1_c)
+            r_b_mid = R_C + h_mid
+            M_b_mid, dpsi_mid, _ = es.bmo_mass_and_psi(r_b_mid, p.rho_b, p.g_b)
+            area_mid = 4.0 * math.pi * r_b_mid**2
+            dM = area_mid * p.rho_b * (h1_c - h_b)
+            d_feo_eff = 1.0 if xi_b >= p.xi_eut else p.D_FeO
+            if dM < 0.0:
+                C_xi = -area_mid * p.rho_b * xi_b * (1.0 - d_feo_eff) / max(M_b_mid, 1.0e15)
+                xi1_c = min(max(xi_b + C_xi * (h1_c - h_b), 0.0), p.xi_eut)
+                xi_mid_t = 0.5 * (xi_b + xi1_c)
+                d_feo_eff = 1.0 if xi_mid_t >= p.xi_eut else p.D_FeO
+                C_xi = -area_mid * p.rho_b * xi_mid_t * (1.0 - d_feo_eff) / max(M_b_mid, 1.0e15)
+                xi1_c = min(max(xi_b + C_xi * (h1_c - h_b), 0.0), p.xi_eut)
+                fh1_c = min(max(f_hpe_b * math.exp(p.D_rad * (dM / max(M_b_mid, 1.0e15))), 0.0), 1.0)
+            else:
+                xi1_c = xi_b
+                M_s_tmp, _, _, _ = es.mantle_shell_props(r_b_mid)
+                fh1_c = min(max(f_hpe_b + (1.0 - f_hpe_b) * (dM / max(M_s_tmp, 1.0e15)), 0.0), 1.0)
+
+            xi_mid = 0.5 * (xi_b + xi1_c)
+            fh_mid = min(max(0.5 * (f_hpe_b + fh1_c), 0.0), 1.0)
+            d_feo_eff = 1.0 if xi_mid >= p.xi_eut else p.D_FeO
+            drho_xi = p.rho_b * p.beta_FeO * xi_mid * (1.0 - d_feo_eff)
+
+            Tb_mid, _, _, _ = upper_conv_state(h_mid, xi_mid)
+            Tb1, Ts1, V_conv1, Tbar_c1 = upper_conv_state(h1_c, xi1_c)
+
+            M_s_mid, _, _, _ = es.mantle_shell_props(r_b_mid)
+            C_m_mid = M_s_mid * p.cp_1
+            Tc_mid = 0.5 * (T_cmb + Tc_est)
+            r_ic_mid = es.solve_r_ic(Tc_mid)
+            C_c_eff, C_Lc, C_Gc, _, xi_c_mid, T_icb_mid = es.core_effective_terms(r_ic_mid, Tc_mid)
+
+            Q_R_b_mid = fh_mid * Q_R_tot_mid
+            Q_R_m_mid = (1.0 - fh_mid) * Q_R_tot_mid
+            Tm_mid = 0.5 * (T_m + Tm_est)
+            Q_P_mid, d1_mid, eta_m_mid = upper_tbl_flux(Tm_mid, r_b_mid, es, p, bmo_alive=True)
+            Q_top_mid, d2_mid = lower_tbl_flux(Tb_mid, Tm_mid, r_b_mid, es, p, f_total_enhance=1.0)
+            Tm1_c = T_m + dt_out * (Q_R_m_mid + Q_top_mid - Q_P_mid) / C_m_mid
+
+            hs1 = f_st * h1_c
+            rf1, rc1, V1 = calc_geom(hs1)
+            dV_swept = (4.0 / 3.0) * math.pi * (rf1**3 - rf0**3)
+            V_strat_mid = 0.5 * (float(np.sum(V0)) + float(np.sum(V1)))
+            V_conv_avg = 0.5 * (V_conv0 + V_conv1)
+            Q_R_strat = Q_R_b_mid * (V_strat_mid / (V_strat_mid + V_conv_avg))
+            Q_R_conv = Q_R_b_mid - Q_R_strat
+
+            rf_g = 0.5 * (rf0 + rf1)
+            rc_g = 0.5 * (rc0 + rc1)
+            G_bot, G_top, G_int = conductances(rf_g, rc_g)
+            V_q = 0.5 * (V0 + V1)
+            Q_R_cells = Q_R_strat * (V_q / float(np.sum(V_q)))
+
+            Ts_eff = theta * Ts1 + (1.0 - theta) * Ts0
+            Tb_eff = theta * Tb1 + (1.0 - theta) * Tb0
+
+            Msys = n_cells + 1
+            a = np.zeros(Msys); b = np.zeros(Msys); c = np.zeros(Msys); d = np.zeros(Msys)
+            b[0] = C_c_eff / dt_out + theta * G_bot
+            c[0] = -theta * G_bot
+            d[0] = (C_c_eff / dt_out) * T_cmb + Q_R_c_mid - (1.0 - theta) * G_bot * (T_cmb - T_prof[0])
+
+            b[1:] = rho_cp * V1 / dt_out
+            d[1:] = rho_cp * V0 * T_prof / dt_out + Q_R_cells
+            a[1] -= theta * G_bot; b[1] += theta * G_bot
+            d[1] += (1.0 - theta) * G_bot * (T_cmb - T_prof[0])
+
+            adv = rho_cp * dV_swept[1:-1] / dt_out
+            b[1:-1] += theta * G_int - theta * 0.5 * adv
+            c[1:-1] -= theta * G_int + theta * 0.5 * adv
+            d[1:-1] -= (1.0 - theta) * G_int * (T_prof[:-1] - T_prof[1:])
+            d[1:-1] += (1.0 - theta) * 0.5 * adv * (T_prof[:-1] + T_prof[1:])
+            a[2:] -= theta * G_int - theta * 0.5 * adv
+            b[2:] += theta * G_int + theta * 0.5 * adv
+            d[2:] += (1.0 - theta) * G_int * (T_prof[:-1] - T_prof[1:])
+            d[2:] -= (1.0 - theta) * 0.5 * adv * (T_prof[:-1] + T_prof[1:])
+
+            b[-1] += theta * G_top
+            d[-1] += theta * G_top * Ts1 - (1.0 - theta) * G_top * (T_prof[-1] - Ts0)
+            d[-1] += (rho_cp * dV_swept[-1] / dt_out) * Ts_eff
+
+            X = _solve_tridiag(a, b, c, d)
+            Tc1_c = float(X[0])
+            Tp1_c = X[1:]
+
+            Q_cmb_step = G_bot * (theta * (Tc1_c - Tp1_c[0]) + (1.0 - theta) * (T_cmb - T_prof[0]))
+            Q_ctop_step = G_top * (theta * (Tp1_c[-1] - Ts1) + (1.0 - theta) * (T_prof[-1] - Ts0))
+
+            dV_rb = (4.0 / 3.0) * math.pi * ((R_C + h1_c)**3 - (R_C + h_b)**3)
+            dV_rs = dV_swept[-1]
+            Q_S_conv = -(rho_cp * (V_conv1 * Tbar_c1 - V_conv0 * Tbar_c0) - rho_cp * dV_rb * Tb_eff + rho_cp * dV_rs * Ts_eff) / dt_out
+            Q_L_b = area_mid * p.rho_b * Tb_mid * p.delta_S_m * (-(h1_c - h_b) / dt_out)
+            Q_G_b = area_mid * drho_xi * dpsi_mid * (-(h1_c - h_b) / dt_out)
+            F_res = Q_L_b + Q_G_b + Q_S_conv + Q_ctop_step + Q_R_conv - Q_top_mid
+            return F_res, (
+                h1_c, xi1_c, fh1_c, Tm1_c, Tc1_c, Tp1_c, Tb1, Q_P_mid, Q_top_mid,
+                Q_cmb_step, Q_ctop_step, Q_R_m_mid, Q_R_b_mid, Q_S_conv, Q_L_b, Q_G_b,
+                C_m_mid, C_c_eff, C_Lc, C_Gc, xi_c_mid, T_icb_mid, r_ic_mid,
+                V1, dV_rs, Ts_eff, d1_mid, d2_mid, eta_m_mid,
+            )
+
+        h_a = h_b
+        Fa, pack = eval_for_h1(h_a, T_m, T_cmb)
+        h_c_guess = max(h_b - 500.0, 0.5 * p.h_b_min)
+        Fb, pack = eval_for_h1(h_c_guess, pack[3], pack[4])
+        for _ in range(12):
+            if abs(Fb) < 1.0e3:
+                break
+            denom_s = Fb - Fa
+            if abs(denom_s) < 1.0e-30:
+                break
+            h_next = h_c_guess - Fb * (h_c_guess - h_a) / denom_s
+            h_next = max(min(h_next, h_b + 50.0e3), 0.5 * p.h_b_min)
+            h_a, Fa = h_c_guess, Fb
+            h_c_guess = h_next
+            Fb, pack = eval_for_h1(h_c_guess, pack[3], pack[4])
+
+        (h1, xi1, fh1, Tm1, Tc1, Tp1, Tb1, Q_P_mid, Q_top_mid,
+         Q_cmb_step, Q_ctop_step, Q_R_m_mid, Q_R_b_mid, Q_S_conv, Q_L_b, Q_G_b,
+         C_m_mid, C_c_eff, C_Lc, C_Gc, xi_c_mid, T_icb_mid, r_ic_mid,
+         V1, dV_rs, Ts_eff, d1_mid, d2_mid, eta_m_mid) = pack
+
+        dE_strat = rho_cp * (float(np.sum(V1 * Tp1)) - float(np.sum(V0 * T_prof))) - rho_cp * dV_rs * Ts_eff
+        Q_S_strat = -dE_strat / dt_out
+        Q_S_b = Q_S_strat + Q_S_conv
+        Q_S_m = C_m_mid * (-(Tm1 - T_m) / dt_out)
+        cool_c = -(Tc1 - T_cmb) / dt_out
+        Q_S_c = es.C_core_sens * cool_c
+        Q_L_c = C_Lc * cool_c
+        Q_G_c = C_Gc * cool_c
+
+        Tc_mid = 0.5 * (T_cmb + Tc1)
+        E_S_c = Q_S_c / Tc_mid - es.C_core_sens * cool_c * (es.inv_Tnorm_C_c / Tc_mid)
+        E_R_c = Q_R_c_mid * (1.0 / Tc_mid - es.inv_Tnorm_mean_c / Tc_mid)
+        E_L_c = Q_L_c * (1.0 / Tc_mid - 1.0 / max(T_icb_mid, Tc_mid))
+        E_G_c = Q_G_c / Tc_mid
+        E_Phi = E_S_c + E_R_c + E_L_c + E_G_c - E_k_val
+
+        E_in_cum += dt_out * (Q_P_mid - Q_R_m_mid - Q_R_b_mid - Q_R_c_mid)
+        E_rel_cum += dt_out * (Q_S_m + Q_S_b + Q_L_b + Q_G_b + Q_S_c + Q_L_c + Q_G_c)
+
+        T_cmb, T_m, h_b, xi_b, f_hpe_b, T_prof = Tc1, Tm1, h1, xi1, fh1, Tp1
+        if h_b <= p.h_b_min:
+            alive = False
+            h_b = 0.0
+            f_hpe_b = 0.0
+
+        bt_now = bmo_thermodynamics(h_b, xi_b, T_cmb, es, p) if alive else {"C_b_eff": 0.0}
+        out["t_gyr"][step + 1] = t1 / SEC_PER_GYR
+        out["T_cmb"][step + 1] = T_cmb; out["T_m"][step + 1] = T_m
+        out["h_b"][step + 1] = h_b; out["xi_b"][step + 1] = xi_b; out["f_hpe_b"][step + 1] = f_hpe_b
+        out["Q_P"][step + 1] = Q_P_mid; out["Q_top"][step + 1] = Q_top_mid
+        out["Q_cmb"][step + 1] = Q_cmb_step; out["Q_cond_top"][step + 1] = Q_ctop_step
+        out["Q_R_m"][step + 1] = Q_R_m_mid; out["Q_R_b"][step + 1] = Q_R_b_mid; out["Q_R_c"][step + 1] = Q_R_c_mid
+        out["Q_S_c"][step + 1] = Q_S_c; out["Q_L_c"][step + 1] = Q_L_c; out["Q_G_c"][step + 1] = Q_G_c
+        out["Q_S_b"][step + 1] = Q_S_b; out["Q_L_b"][step + 1] = Q_L_b; out["Q_G_b"][step + 1] = Q_G_b
+        out["Q_S_m"][step + 1] = Q_S_m
+        out["C_b_eff"][step + 1] = bt_now["C_b_eff"]; out["C_c_eff"][step + 1] = C_c_eff
+        out["chi_c"][step + 1] = C_c_eff / (C_c_eff + bt_now["C_b_eff"])
+        out["T_b"][step + 1] = Tb1 if alive else T_cmb
+        out["T_max_bmo"][step + 1] = float(np.max(T_prof)) if alive else T_cmb
+        out["r_ic"][step + 1] = es.solve_r_ic(T_cmb); out["xi_c"][step + 1] = xi_c_mid
+        out["E_Phi"][step + 1] = E_Phi; out["E_k"][step + 1] = E_k_val
+        out["Phi"][step + 1] = float("inf"); out["f_enh"][step + 1] = 0.0 if alive else 1.0
+        out["eta_m"][step + 1] = eta_m_mid; out["delta_1"][step + 1] = d1_mid; out["delta_2"][step + 1] = d2_mid
+        out["bmo_alive"][step + 1] = 1.0 if alive else 0.0
+
+    out["energy_rel_err"] = np.array([abs(E_in_cum - E_rel_cum) / max(abs(E_in_cum), 1.0)])
+    return out
+
+
 def run_simulation(p: Params, dt_myr: float = 2.5, es: Optional[EarthStructure] = None,
                    adaptive_substeps: bool = True, max_substeps: int = 32) -> Dict[str, np.ndarray]:
     if es is None:
         es = EarthStructure()
+    if p.has_bmo and p.bmo_regime == "M3_strat":
+        return _run_m3_pde_simulation(p, dt_myr=dt_myr, es=es)
     dt_out = dt_myr * 1.0e6 * SEC_PER_YR
     n_steps = int(round(T_TOTAL_GYR * SEC_PER_GYR / dt_out))
 
     if p.has_bmo and p.h_b_0 > p.h_b_min:
         M_b0, _, _ = es.bmo_mass_and_psi(R_C + p.h_b_0, p.rho_b, p.g_b)
-        f_hpe_b0 = M_b0 / es.M_mantle_total
+        f_hpe_b0 = min(0.90, p.E_hpe_0 * M_b0 / es.M_mantle_total)
     else:
         f_hpe_b0 = 0.0
 
@@ -877,11 +1229,11 @@ def run_validation(out_dir: str) -> Dict:
     val["V4_f_crit_analytic"] = float(f_crit)
     val["V4_R0_at_f_crit"] = float(s_crit["R_0"])
 
-    # V5: dt convergence table (for M1_tbl with D_rad=0.05 and M2a_pc with f_pc=3.0, plus M3_strat)
+    # V5: dt convergence table (for M1_tbl with D_rad=0.05, M2a_pc with f_pc=3.0, and M3_strat PDE)
     dt_table = []
     p_conv = Params(bmo_regime="M2a_pc", f_pc_total=3.0, T_cmb_0=5400.0, T_m_0=2250.0, h_b_0=600e3, D_FeO=0.5, D_rad=0.1)
     p_conv_m1 = Params(bmo_regime="M1_tbl", T_cmb_0=5400.0, T_m_0=2250.0, h_b_0=600e3, D_FeO=0.5, D_rad=0.05)
-    p_conv_m3 = Params(bmo_regime="M3_strat", T_cmb_0=5400.0, T_m_0=2250.0, h_b_0=600e3, D_FeO=0.5, D_rad=1.0)
+    p_conv_m3 = Params(bmo_regime="M3_strat", T_cmb_0=5400.0, T_m_0=2250.0, h_b_0=600e3, D_FeO=0.5, D_rad=1.0, k_b=8.0, m3_n_cells=32)
     for dt_myr in [20.0, 10.0, 5.0, 2.5, 1.25, 0.625, 0.3125]:
         sm1 = summarize_pair(p_conv_m1, dt_myr=dt_myr, es=es)
         sm2 = summarize_pair(p_conv, dt_myr=dt_myr, es=es)
@@ -898,6 +1250,10 @@ def run_validation(out_dir: str) -> Dict:
             "M2a_Tcmb_now": sm2["T_cmb_now_bmo"],
             "M2a_eerr": sm2["energy_err_bmo"],
             "M3_t_freeze": sm3["t_freeze_gyr"],
+            "M3_R_life": sm3["R_life_mean"],
+            "M3_R_same": sm3["R_same_mean"],
+            "M3_Tcmb_now": sm3["T_cmb_now_bmo"],
+            "M3_minQ_TW": sm3["min_Qcmb_life_TW"],
             "M3_eerr": sm3["energy_err_bmo"],
         })
     val["V5_dt_convergence"] = dt_table
@@ -933,6 +1289,152 @@ def run_validation(out_dir: str) -> Dict:
         })
     val["V6_grid_convergence"] = grid_table
 
+    # V7: M3_strat analytical steady spherical-shell conduction with internal heating q0
+    Rc_v, Rb_v = R_C, R_C + 600.0e3
+    kb_v, Tc_v, Tb_v, q0_v = 8.0, 5400.0, 5000.0, 1.5e-8
+    fc_v = Tc_v + q0_v * Rc_v**2 / (6.0 * kb_v)
+    fb_v = Tb_v + q0_v * Rb_v**2 / (6.0 * kb_v)
+    A_v = (fc_v - fb_v) / (1.0 / Rc_v - 1.0 / Rb_v)
+    B_v = fc_v - A_v / Rc_v
+    Q_cmb_ex = -4.0 * math.pi * Rc_v**2 * kb_v * (-q0_v * Rc_v / (3.0 * kb_v) - A_v / Rc_v**2)
+    V_tot_v = (4.0 / 3.0) * math.pi * (Rb_v**3 - Rc_v**3)
+    m3_steady_bench = []
+    for nc in [16, 32, 64, 128]:
+        zf = np.linspace(0.0, 1.0, nc + 1)
+        rf = Rc_v + zf * (Rb_v - Rc_v)
+        rc = 0.5 * (rf[:-1] + rf[1:])
+        V = (4.0 / 3.0) * math.pi * (rf[1:]**3 - rf[:-1]**3)
+        Gb = 4.0 * math.pi * kb_v * Rc_v * rc[0] / (rc[0] - Rc_v)
+        Gt = 4.0 * math.pi * kb_v * rc[-1] * Rb_v / (Rb_v - rc[-1])
+        Gi = 4.0 * math.pi * kb_v * rc[:-1] * rc[1:] / (rc[1:] - rc[:-1])
+        a_s = np.zeros(nc); b_s = np.zeros(nc); c_s = np.zeros(nc); d_s = q0_v * V
+        b_s[0] += Gb; d_s[0] += Gb * Tc_v
+        b_s[-1] += Gt; d_s[-1] += Gt * Tb_v
+        b_s[:-1] += Gi; c_s[:-1] -= Gi
+        a_s[1:] -= Gi; b_s[1:] += Gi
+        T_num = _solve_tridiag(a_s, b_s, c_s, d_s)
+        T_ex = -q0_v / (6.0 * kb_v) * rc**2 + A_v / rc + B_v
+        Q_c_num = Gb * (Tc_v - T_num[0])
+        Q_t_num = Gt * (T_num[-1] - Tb_v)
+        m3_steady_bench.append({
+            "n_cells": nc,
+            "max_T_err_K": float(np.max(np.abs(T_num - T_ex))),
+            "Q_cmb_rel_err": float(abs(Q_c_num - Q_cmb_ex) / abs(Q_cmb_ex)),
+            "flux_balance_rel_err": float(abs((Q_t_num - Q_c_num) - q0_v * V_tot_v) / (q0_v * V_tot_v)),
+        })
+    val["V7_M3_analytical_steady"] = m3_steady_bench
+
+    # V8: M3_strat spatial grid convergence (moving-boundary PDE, dt=2.5 Myr)
+    m3_spatial = []
+    for nc in [16, 32, 64, 128]:
+        pm3 = Params(bmo_regime="M3_strat", T_cmb_0=5400.0, T_m_0=2250.0, h_b_0=600e3, D_FeO=0.5, D_rad=1.0, k_b=8.0, m3_n_cells=nc)
+        sm3 = summarize_pair(pm3, dt_myr=2.5, es=es)
+        m3_spatial.append({
+            "n_cells": nc,
+            "t_freeze_gyr": sm3["t_freeze_gyr"],
+            "R_life_mean": sm3["R_life_mean"],
+            "R_same_mean": sm3["R_same_mean"],
+            "min_Qcmb_TW": sm3["min_Qcmb_life_TW"],
+            "T_cmb_now": sm3["T_cmb_now_bmo"],
+            "energy_err": sm3["energy_err_bmo"],
+        })
+    val["V8_M3_spatial_convergence"] = m3_spatial
+
+    # V9: Independent Landau-coordinate Method-of-Lines (scipy Radau) cross-check on M3_strat PDE
+    M_mol = 48
+    dz_mol = 1.0 / M_mol
+    zeta_mol = np.linspace(dz_mol, 1.0 - dz_mol, M_mol - 1)
+    p_mol = Params(bmo_regime="M3_strat", T_cmb_0=5400.0, T_m_0=2250.0, h_b_0=600e3, D_FeO=0.5, D_rad=1.0, k_b=8.0, m3_n_cells=M_mol)
+    ag_cp_m = p_mol.alpha_b * p_mol.g_b / p_mol.c_p_b
+    TL0_m = p_mol.T_cmb_0 * math.exp(-ag_cp_m * p_mol.h_b_0)
+    kappa_b_m = p_mol.k_b / (p_mol.rho_b * p_mol.c_p_b)
+    Mb0_m, _, _ = es.bmo_mass_and_psi(R_C + p_mol.h_b_0, p_mol.rho_b, p_mol.g_b)
+    y0_mol = np.concatenate((
+        [p_mol.T_cmb_0, p_mol.T_m_0, p_mol.h_b_0, p_mol.xi_b_0, Mb0_m / es.M_mantle_total],
+        p_mol.T_cmb_0 * np.exp(-ag_cp_m * (zeta_mol * p_mol.h_b_0)),
+    ))
+
+    def mol_rhs(t_gyr, y):
+        t_s = t_gyr * SEC_PER_GYR
+        Tc, Tm, hb, xib, fh = y[0], y[1], y[2], y[3], y[4]
+        r_b = R_C + hb
+        Tb = TL0_m - p_mol.m_p * p_mol.rho_b * p_mol.g_b * (hb - p_mol.h_b_0) + p_mol.m_xi * (xib - p_mol.xi_b_0)
+        Tf = np.empty(M_mol + 1); Tf[0] = Tc; Tf[1:M_mol] = y[5:]; Tf[M_mol] = Tb
+        dTdz0 = (-3.0 * Tf[0] + 4.0 * Tf[1] - Tf[2]) / (2.0 * dz_mol)
+        dTdz1 = (3.0 * Tf[M_mol] - 4.0 * Tf[M_mol - 1] + Tf[M_mol - 2]) / (2.0 * dz_mol)
+        Q_c = -4.0 * math.pi * R_C**2 * p_mol.k_b * (dTdz0 / hb)
+        Q_ct = -4.0 * math.pi * r_b**2 * p_mol.k_b * (dTdz1 / hb)
+        r_ic = es.solve_r_ic(Tc)
+        Cc, _, _, _, _, _ = es.core_effective_terms(r_ic, Tc)
+        QRc = specific_h_core(t_s, p_mol.c_k_core_ppm) * es.M_core
+        QRt = specific_h_mantle(t_s, p_mol.f_h) * es.M_mantle_total
+        fh_cl = min(max(fh, 0.0), 1.0)
+        QRb = fh_cl * QRt; QRm = (1.0 - fh_cl) * QRt
+        Ms, _, _, _ = es.mantle_shell_props(r_b)
+        QP, _, _ = upper_tbl_flux(Tm, r_b, es, p_mol, bmo_alive=True)
+        Qtop, _ = lower_tbl_flux(Tb, Tm, r_b, es, p_mol, f_total_enhance=1.0)
+        Mb, dpsi, _ = es.bmo_mass_and_psi(r_b, p_mol.rho_b, p_mol.g_b)
+        dfeo = 1.0 if xib >= p_mol.xi_eut else p_mol.D_FeO
+        drho_xi = p_mol.rho_b * p_mol.beta_FeO * xib * (1.0 - dfeo)
+        area_b = 4.0 * math.pi * r_b**2
+        denom_LG = area_b * (p_mol.rho_b * Tb * p_mol.delta_S_m + drho_xi * dpsi)
+        dh_dt = -(Qtop - Q_ct) / max(denom_LG, 1.0e20)
+        dxi_dt = (-area_b * p_mol.rho_b * xib * (1.0 - dfeo) / max(Mb, 1.0e15)) * dh_dt if (dh_dt < 0.0 and xib < p_mol.xi_eut) else 0.0
+        dM_dt = area_b * p_mol.rho_b * dh_dt
+        dfh_dt = p_mol.D_rad * fh_cl * (dM_dt / max(Mb, 1.0e15)) if dh_dt < 0.0 else (1.0 - fh_cl) * (dM_dt / max(Ms, 1.0e15))
+        r_i = R_C + zeta_mol * hb
+        dTdz = (Tf[2:] - Tf[:-2]) / (2.0 * dz_mol)
+        d2Tdz2 = (Tf[2:] - 2.0 * Tf[1:M_mol] + Tf[:-2]) / (dz_mol * dz_mol)
+        qRb = QRb / ((4.0 / 3.0) * math.pi * (r_b**3 - R_C**3))
+        dTi_dt = (kappa_b_m / hb**2) * (d2Tdz2 + (2.0 * hb / r_i) * dTdz) + (zeta_mol * dh_dt / hb) * dTdz + qRb / (p_mol.rho_b * p_mol.c_p_b)
+        return np.concatenate(([(QRc - Q_c) / Cc, (QRm + Qtop - QP) / (Ms * p_mol.cp_1), dh_dt, dxi_dt, dfh_dt], dTi_dt)) * SEC_PER_GYR
+
+    def ev_m3(t_gyr, y):
+        return y[2] - p_mol.h_b_min
+    ev_m3.terminal = True
+    ev_m3.direction = -1
+    sol_mol = solve_ivp(mol_rhs, (0.0, 4.5), y0_mol, method="Radau", events=ev_m3, rtol=1e-8, atol=1e-8, max_step=0.02)
+    tf_mol = float(sol_mol.t_events[0][0]) if len(sol_mol.t_events[0]) > 0 else 4.5
+    Q_mol = np.array([
+        -4.0 * math.pi * R_C**2 * p_mol.k_b * ((-3.0 * sol_mol.y[0, k] + 4.0 * sol_mol.y[5, k] - sol_mol.y[6, k]) / (2.0 * dz_mol * sol_mol.y[2, k]))
+        for k in range(len(sol_mol.t))
+    ])
+    meanQ_mol = float(np.trapezoid(Q_mol, sol_mol.t) / (sol_mol.t[-1] - sol_mol.t[0]))
+    r_fv_cmp = run_simulation(p_mol, dt_myr=1.25, es=es)
+    al_fv = r_fv_cmp["bmo_alive"] > 0.5
+    tf_fv = float(r_fv_cmp["t_gyr"][al_fv][-1])
+    meanQ_fv = float(np.trapezoid(r_fv_cmp["Q_cmb"][al_fv], r_fv_cmp["t_gyr"][al_fv]) / (r_fv_cmp["t_gyr"][al_fv][-1] - r_fv_cmp["t_gyr"][al_fv][0]))
+    val["V9_M3_Landau_MOL_crosscheck"] = {
+        "Radau_MOL_t_freeze_gyr": tf_mol,
+        "ALE_FV_CN_t_freeze_gyr": tf_fv,
+        "t_freeze_diff_Myr": abs(tf_mol - tf_fv) * 1000.0,
+        "Radau_MOL_meanQ_TW": meanQ_mol / 1e12,
+        "ALE_FV_CN_meanQ_TW": meanQ_fv / 1e12,
+        "meanQ_rel_diff": abs(meanQ_mol - meanQ_fv) / abs(meanQ_mol),
+        "Radau_MOL_minQ_TW": float(np.min(Q_mol) / 1e12),
+        "ALE_FV_CN_minQ_TW": float(np.min(r_fv_cmp["Q_cmb"][al_fv]) / 1e12),
+        "Radau_MOL_maxQ_TW": float(np.max(Q_mol) / 1e12),
+        "ALE_FV_CN_maxQ_TW": float(np.max(r_fv_cmp["Q_cmb"][al_fv]) / 1e12),
+        "Radau_MOL_Tcmb_at_freeze_K": float(sol_mol.y[0, -1]),
+        "ALE_FV_CN_Tcmb_at_freeze_K": float(r_fv_cmp["T_cmb"][al_fv][-1]),
+    }
+
+    # V10: M3_strat convergence to well-mixed M1_tbl as h_strat_frac -> 0 and k_b -> large
+    s_m1_ref = summarize_pair(Params(bmo_regime="M1_tbl", T_cmb_0=5400.0, T_m_0=2250.0, h_b_0=600e3, D_rad=1.0), dt_myr=2.5, es=es)
+    s_m3_thin = summarize_pair(Params(bmo_regime="M3_strat", T_cmb_0=5400.0, T_m_0=2250.0, h_b_0=600e3, D_rad=1.0, h_strat_frac=0.02), dt_myr=2.5, es=es)
+    s_m3_hik = summarize_pair(Params(bmo_regime="M3_strat", T_cmb_0=5400.0, T_m_0=2250.0, h_b_0=600e3, D_rad=1.0, k_b=64.0), dt_myr=2.5, es=es)
+    val["V10_M3_to_M1_limit"] = {
+        "M1_tbl_R_life": s_m1_ref["R_life_mean"],
+        "M1_tbl_R_same": s_m1_ref["R_same_mean"],
+        "M1_tbl_t_freeze": s_m1_ref["t_freeze_gyr"],
+        "M3_hstrat0p02_R_life": s_m3_thin["R_life_mean"],
+        "M3_hstrat0p02_R_same": s_m3_thin["R_same_mean"],
+        "M3_hstrat0p02_t_freeze": s_m3_thin["t_freeze_gyr"],
+        "M3_kb64_R_life": s_m3_hik["R_life_mean"],
+        "M3_kb64_R_same": s_m3_hik["R_same_mean"],
+        "M3_kb64_t_freeze": s_m3_hik["t_freeze_gyr"],
+    }
+
     with open(os.path.join(out_dir, "validation.json"), "w") as f:
         json.dump(val, f, indent=2)
     return val
@@ -956,8 +1458,11 @@ def run_experiments(out_dir: str) -> Dict:
         ("M2a_f4_pile",         Params(**{**base_kw, "D_FeO": 0.30}, bmo_regime="M2a_pc", f_pc_total=4.0, D_rad=1.0, f_pile_enable=True, B_pile_crit=0.15)),
         ("M2b_pinned_fixeta",   Params(**base_kw, bmo_regime="M2b_pinned", D_rad=1.0, m2b_fixed_eta_m=1.0e21)),
         ("M2b_pinned_arrh",     Params(**base_kw, bmo_regime="M2b_pinned", D_rad=1.0, T_melt_cap=3000.0)),
-        ("M3_strat_Drad1",      Params(**base_kw, bmo_regime="M3_strat", D_rad=1.0)),
-        ("M3_strat_h0p2",       Params(**base_kw, bmo_regime="M3_strat", D_rad=1.0, h_strat_frac=0.2)),
+        ("M3_strat_Drad1",      Params(**base_kw, bmo_regime="M3_strat", D_rad=1.0, k_b=8.0)),
+        ("M3_strat_kb4",        Params(**base_kw, bmo_regime="M3_strat", D_rad=1.0, k_b=4.0)),
+        ("M3_strat_kb16",       Params(**base_kw, bmo_regime="M3_strat", D_rad=1.0, k_b=16.0)),
+        ("M3_strat_Drad0p05",   Params(**base_kw, bmo_regime="M3_strat", D_rad=0.05, k_b=8.0)),
+        ("M3_strat_h0p2",       Params(**base_kw, bmo_regime="M3_strat", D_rad=1.0, k_b=8.0, h_strat_frac=0.2)),
         ("M2a_f3_hbmin10",      Params(**base_kw, bmo_regime="M2a_pc", f_pc_total=3.0, D_rad=0.1, h_b_min=10.0e3)),
         ("M2a_f3_hbmin50",      Params(**base_kw, bmo_regime="M2a_pc", f_pc_total=3.0, D_rad=0.1, h_b_min=50.0e3)),
         ("M2a_f3_xieut0p70",    Params(**base_kw, bmo_regime="M2a_pc", f_pc_total=3.0, D_rad=0.1, xi_eut=0.70)),
@@ -1244,6 +1749,8 @@ def main():
     print(f"  V3 sensible chi rel err:   {val['V3_sensible_chi_rel_err']:.3e}")
     print(f"  V4 R_0 at f_crit ({val['V4_f_crit_analytic']:.4f}): {val['V4_R0_at_f_crit']:.6f}")
     print(f"  V5b Radau vs RK4(0.3125Myr) t_freeze diff: {val['V5b_t_freeze_diff_Myr']:.3f} Myr")
+    v9 = val["V9_M3_Landau_MOL_crosscheck"]
+    print(f"  V9  M3 Landau-MOL vs ALE-FV CN t_freeze diff: {v9['t_freeze_diff_Myr']:.3f} Myr (meanQ rel diff: {v9['meanQ_rel_diff']:.4%})")
 
     if "--validation-and-maps-only" in sys.argv:
         print("Running 2D phase maps only (ensembles handled by run_ensembles_fast.py)...")
