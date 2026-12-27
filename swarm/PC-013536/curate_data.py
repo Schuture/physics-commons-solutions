@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Curate strict mass-spectrometry eluted human self vs bona fide pathogen
-HLA-I peptides from extracted IEDB tables.
+"""Filter extracted IEDB records by method and organism keywords.
 
-Removes:
-- 'unidentified' (spliced/non-canonical human dark-immunopeptidome artifacts!)
-- synthetic, environmental, bovine/murine/vertebrate, or ambiguous entries
-- non-MS assays from the MS tiers (while keeping foreign_nonms separately for
-  the cross-assay bias audit!)
-- peptides whose sequence ALSO appears in human self (ambiguous/conserved
-  coincidences are logged and reported explicitly!).
+Mark exact 9-mer matches to the human MS reference. Downstream analyses
+apply their own overlap exclusions. Keep non-MS comparators separate.
 """
 import os
 import sys
 import pandas as pd
 
-WORK_DIR = sys.argv[1] if len(sys.argv) > 1 else "work/PC-013536"
+WORK_DIR = sys.argv[1] if len(sys.argv) > 1 else "."
+
+
+def write_curated(frame, path):
+    # Fixed gzip timestamp, newline convention and encoding for snapshot comparison.
+    frame.to_csv(path, sep="\t", index=False, encoding="utf-8", lineterminator="\n",
+                 compression={"method": "gzip", "mtime": 0})
 
 VIRUS_KW = [
     "virus", "viridae", "virales", "hiv", "sars", "coronavirus", "influenza",
@@ -130,7 +130,7 @@ def main():
     n_shared = int(d9["is_shared_with_human"].sum())
     print(f"Within-study 9-mers shared verbatim with human self (same allele): {n_shared}")
 
-    # Save curated matched (all lengths 8-11, for cohorts that have >=10 human and >=4 pathogen at len=9 OR len=10)
+    # Retain all lengths 8-11 for cohorts passing the 9-mer thresholds.
     keep_cohorts = []
     for (rid, al), grp in d9.groupby(["ref_id", "allele"]):
         nh = (grp["tax_grp"] == "human").sum()
@@ -139,7 +139,7 @@ def main():
             keep_cohorts.append((rid, al))
     keep_set = set(keep_cohorts)
     dm_out = dm_c[[ (r, a) in keep_set for r, a in zip(dm_c["ref_id"], dm_c["allele"]) ]].copy()
-    # Also note exact human overlap across ALL benign human 9-mers!
+    # Human comparator includes eligible cross-study and matched 9-mers.
     cs = pd.read_csv(os.path.join(WORK_DIR, "cross_study_9mer.tsv.gz"), sep="\t", low_memory=False)
     cs["tax_grp"] = [classify_clean(s, o) for s, o in zip(cs["species"], cs["src_org"])]
     cs_hum = cs[(cs["source_set"] == "human_ms_benign") & (cs["tax_grp"] == "human") & cs["assay_method"].apply(is_strict_ms)].copy()
@@ -147,7 +147,7 @@ def main():
     dm_out["in_human_ms_self"] = [ (tg != "human") and (seq in global_hum_seqs) for tg, seq in zip(dm_out["tax_grp"], dm_out["seq"]) ]
 
     out_m = os.path.join(WORK_DIR, "matched_ms_peptides_curated.tsv.gz")
-    dm_out.to_csv(out_m, sep="\t", index=False, compression="gzip")
+    write_curated(dm_out, out_m)
     print(f"\nSaved {out_m}: {len(dm_out)} rows, {len(keep_set)} matched (ref_id, allele) cohorts:")
     for rid, al in sorted(keep_cohorts):
         g = d9[(d9["ref_id"] == rid) & (d9["allele"] == al)]
@@ -181,7 +181,7 @@ def main():
 
     cs_out = pd.concat([cs_hum, cs_fms, cs_fnm], ignore_index=True)
     out_c = os.path.join(WORK_DIR, "cross_study_9mer_curated.tsv.gz")
-    cs_out.to_csv(out_c, sep="\t", index=False, compression="gzip")
+    write_curated(cs_out, out_c)
     print(f"Saved {out_c}: {len(cs_out)} rows")
 
 

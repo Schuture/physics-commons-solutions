@@ -1,21 +1,9 @@
 #!/usr/bin/env python3
-"""Final bug-free, self-contained statistical analysis & figure generator for PC-013536:
-"Do presented self and foreign peptides separate in T-cell recognition space?"
+"""Offline PC-013536 analysis of IEDB ligands in sequence-based recognition proxies.
 
-Fixes every methodological pitfall audited during exploration:
-- Scales amino-acid descriptor tables once globally before applying sqrt(w_pos);
-  classifiers NEVER apply per-column StandardScaler after positional weighting.
-- Evaluates pure TCR-facing core (P4-P8, zero anchor/flank columns) everywhere
-  alongside PDB-contact-weighted (P1-P9, 95.4% at P4-P8), anchors (P2,P9),
-  flanks (P1,P3), full uniform (P1-P9), and VDJdb-calibrated weights.
-- Uses strict 1:1 per-cohort balancing + stratified permutation nulls for pooled
-  Tier-1 supervised models (eliminating prevalence-fingerprint leakage).
-- Uses equal-size (m vs m) pools for NN distance ratios (d_f2s/d_s2s, d_f2f/d_s2s)
-  and balanced k-NN purity (eliminating finite-sample NN bias).
-- Uses unpaired importance-weighted anchor matching for Tier-2 (checking AncChk ~ 0.50).
-- Excludes Lamas 1999 (PMID 10513815, stabilization assay) from primary Tier-1.
-- Separates and audits Liang 2026 T. gondii (PMID 42402043, 14.0% canonical motif),
-  spliced/unidentified entries, and non-MS binding assays (Tier 4).
+Run as python3 run_final_analysis.py . in the directory containing the inputs.
+See solution.md for the study design and limits of the tests. For source
+comparisons use check_matched_proteome_mmd.py, which draws at the observed sizes.
 
 Outputs:
   results/final_summary.json
@@ -52,8 +40,9 @@ warnings.filterwarnings("ignore")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scales import AA_ORDER, AA_IDX, load_all_scales, seqs_to_idx
 
-WORK_DIR = sys.argv[1] if len(sys.argv) > 1 else "work/PC-013536"
+WORK_DIR = sys.argv[1] if len(sys.argv) > 1 else "."
 OUT_DIR = os.path.join(WORK_DIR, "results")
+# The standalone matched-protein script imports this module and writes here.
 os.makedirs(OUT_DIR, exist_ok=True)
 RNG = np.random.default_rng(20261227)
 
@@ -248,8 +237,10 @@ def mmd2_unbiased(K, y):
     n1, n0 = len(i1), len(i0)
     if n1 < 2 or n0 < 2:
         return np.nan
-    s11 = (K[np.ix_(i1, i1)].sum() - np.trace(K[np.ix_(i1, i1)])) / (n1 * (n1 - 1))
-    s00 = (K[np.ix_(i0, i0)].sum() - np.trace(K[np.ix_(i0, i0)])) / (n0 * (n0 - 1))
+    # Reuse the same block for its sum and trace in the permutation loop.
+    block1, block0 = K[np.ix_(i1, i1)], K[np.ix_(i0, i0)]
+    s11 = (block1.sum() - np.trace(block1)) / (n1 * (n1 - 1))
+    s00 = (block0.sum() - np.trace(block0)) / (n0 * (n0 - 1))
     s10 = K[np.ix_(i1, i0)].mean()
     return float(s11 + s00 - 2.0 * s10)
 
@@ -331,7 +322,7 @@ def boot_auc(y, score, n_boot=1000, rng=RNG):
 
 
 def cv_eval(X, y, groups, model="logreg", n_splits=5, n_perm=0, strata=None, rng=RNG):
-    """ZERO-LEAKAGE CV with NO post-weighting StandardScaler!"""
+    """Pooled out-of-fold AUC for group splits, with optional label permutations."""
     ns = min(n_splits, len(np.unique(groups)))
     if ns < 2 or len(np.unique(y)) < 2:
         return None
@@ -453,10 +444,10 @@ def main():
     # =========================================================================
     # 1. TIER-1 PER-COHORT (STRICT P4-P8, PDB45, ANCHORS, PROTEOME NULL, GC)
     # =========================================================================
-    print("=== 1. TIER-1 PER-COHORT (8 MODERN INFECTED-CELL LC-MS COHORTS, 2015-2024) ===", flush=True)
+    print("=== 1. TIER-1 PER-COHORT (STUDY AND ALLELE MATCHED MS RECORDS) ===", flush=True)
     t1_rows = []
     t1_dict = {}
-    gc_p, gc_e, mz_e, mz_p, lbls = [], [], [], [], []
+    gc_p, gc_e, mz_e, lbls = [], [], [], []
     dv_sub_list = []
     dv_bal_list = []
 
@@ -511,7 +502,8 @@ def main():
         # Equal-pool NN in pure P4-P8 BLOSUM62
         nn_p48 = equal_pool_nn(D_p48, yy, n_draws=100, n_perm=200)
 
-        # Exact UniProt source proteome null (for pure P4-P8!)
+        # Sampled UniProt parent windows. These descriptive reference draws
+        # have a different size from the eluted sets. See the companion script.
         f_accs = sorted({a for a in gf["acc"].dropna() if a in source_seqs})
         h_accs = sorted({a for a in gh["acc"].dropna() if a in source_seqs})
         prot_null = None
@@ -533,7 +525,9 @@ def main():
                 hp = [h_km[i] for i in RNG.choice(len(h_km), min(200, len(h_km)), replace=False)]
                 m_prot_p48 = mmd_test(pairwise_dist(hp + fp, sc, w_p48, "blosum62"), np.array([0]*len(hp)+[1]*len(fp)), n_perm=500)
                 m_prot_pdb = mmd_test(pairwise_dist(hp + fp, sc, w_pdb, "blosum62"), np.array([0]*len(hp)+[1]*len(fp)), n_perm=500)
-                # Anchor-matched source proteome (unpaired P2/P9 matching!)
+                # Historical with-replacement calculation retained solely for
+                # reproducibility of the output and downstream RNG sequence.
+                # It is superseded by results/matched_proteome_mmd.json.
                 f_by = {}; h_by = {}
                 for k in f_km: f_by.setdefault((k[1], k[8]), []).append(k)
                 for k in h_km: h_by.setdefault((k[1], k[8]), []).append(k)
@@ -555,8 +549,8 @@ def main():
                 }
                 if not is_para:
                     gc_p.append(fgc_p - hgc_p); gc_e.append(gc_diff_e)
-                    mz_e.append(m_p48["z"]); mz_p.append(m_prot_p48["z"])
-                    lbls.append(f"{allele.replace('HLA-','')}\n({sp.split()[-1][:8]})")
+                    mz_e.append(m_p48["z"])
+                    lbls.append(allele.removeprefix("HLA-"))
 
         print(f"  {c:20s} PMID={pmid:8s} {sp[:14]:14s} nf={len(gf):2d} nh={len(gh_sub):3d} | "
               f"P48 MMD-BL={m_p48['z']:+.2f}(p={m_p48['p']:.3f}) At={m_at48['z']:+.2f}->GCr={m_at48_gcr['z']:+.2f}(p={m_at48_gcr['p']:.3f}) | "
@@ -880,10 +874,9 @@ def main():
     x = np.arange(len(rnames))
     axes[0].bar(x - 0.18, zs_bl, 0.35, label="BLOSUM62", color="#2b5c8f")
     axes[0].bar(x + 0.18, zs_at, 0.35, label="Atchley-2005", color="#d97a29")
-    axes[0].axhline(1.645, ls="--", color="gray", lw=1, label="z = 1.65 (p ≈ 0.05)")
     axes[0].set_xticks(x); axes[0].set_xticklabels(rlabels, fontsize=8.5)
     axes[0].set_ylabel("Stratified MMD² z-score")
-    axes[0].set_title("A. Tier-1 Viral (7 cohorts): Region Decomposition")
+    axes[0].set_title("A. Seven viral cohorts by peptide region")
     axes[0].legend(frameon=False, fontsize=8)
 
     dkeys = ["drop_NONE", "drop_26768311", "drop_38923358", "drop_36656713", "drop_31217245"]
@@ -893,38 +886,41 @@ def main():
     xd = np.arange(len(dkeys))
     axes[1].bar(xd - 0.18, z_p48, 0.35, label="TCR core P4–P8", color="#2b5c8f")
     axes[1].bar(xd + 0.18, z_anc, 0.35, label="Anchors P2, P9", color="#c44e52")
-    axes[1].axhline(1.645, ls="--", color="gray", lw=1)
     axes[1].axhline(0, color="k", lw=0.6)
     axes[1].set_xticks(xd); axes[1].set_xticklabels(dlabels, fontsize=8)
     axes[1].set_ylabel("Stratified BLOSUM62 MMD² z-score")
-    axes[1].set_title("B. Leave-One-Study-Out Sensitivity")
+    axes[1].set_title("B. Sensitivity to omitting each study")
     axes[1].legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig1_tier1_loso_regions.png"), dpi=160)
     plt.close(fig)
 
-    # Fig 2: Codon-GC Mechanism (source proteome vs eluted, and |GC_diff| vs P4-P8 MMD z)
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.2))
+    # Fig 2: composition proxy. Show only the eluted z-scores in panel B.
+    # The raw 200-vs-200 z-scores use different sample sizes.
+    fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.3))
     axes[0].scatter(gc_p, gc_e, s=75, color="#2b5c8f", edgecolor="k", zorder=3)
     lim = [min(gc_p + gc_e) - 0.015, max(gc_p + gc_e) + 0.015]
     axes[0].plot(lim, lim, "--", color="gray", lw=1, label="y = x")
     axes[0].axhline(0, color="lightgray", lw=0.8); axes[0].axvline(0, color="lightgray", lw=0.8)
     for xp, yp, lb in zip(gc_p, gc_e, lbls):
-        axes[0].annotate(lb.replace("\n", " "), (xp, yp), xytext=(4, 4), textcoords="offset points", fontsize=7.5)
-    axes[0].set_xlabel("Source-proteome codon GC123 diff (virus − human)")
-    axes[0].set_ylabel("Eluted 9-mer codon GC123 diff (virus − human)")
-    axes[0].set_title(f"A. Proteome GC Tracks Eluted GC (r = {r_gc:.3f}, p = {p_gc:.4f})")
+        offset = {"A*11:01": (-42, 6), "B*35:01": (-21, -11), "A*03:01": (-42, 0),
+                  "A*02:01": (-43, -1), "C*12:02": (-24, 11), "A*01:01": (-23, 9)}.get(lb, (6, 5))
+        axes[0].annotate(lb, (xp, yp), xytext=offset, textcoords="offset points", fontsize=8)
+    axes[0].set_xlabel("Parent-window GC proxy (viral − human)")
+    axes[0].set_ylabel("Eluted 9-mer GC proxy (viral − human)")
+    axes[0].set_title(f"A. Composition shifts across cohorts (r = {r_gc:.3f})")
     axes[0].legend(frameon=False, fontsize=8)
 
-    axes[1].scatter(np.abs(gc_p), mz_e, s=75, color="#d97a29", edgecolor="k", zorder=3, label="Eluted MS (P4–P8)")
-    axes[1].scatter(np.abs(gc_p), mz_p, s=55, marker="^", color="#6c757d", alpha=0.85, label="Raw source proteome")
+    axes[1].scatter(np.abs(gc_p), mz_e, s=40, color="#d97a29", edgecolor="k", zorder=3)
     for xp, yp, lb in zip(np.abs(gc_p), mz_e, lbls):
-        axes[1].annotate(lb.replace("\n", " "), (xp, yp), xytext=(4, 4), textcoords="offset points", fontsize=7.5)
-    axes[1].axhline(1.645, ls="--", color="gray", lw=1)
-    axes[1].set_xlabel("|Source-proteome GC123 diff|")
-    axes[1].set_ylabel("BLOSUM62 MMD² z-score (P4–P8)")
-    axes[1].set_title(f"B. Separation vs Proteome GC Gap (r = {r_mz:.3f})")
-    axes[1].legend(frameon=False, fontsize=8)
+        offset = {"A*11:01": (-40, -8), "A*01:01": (-40, 6), "A*03:01": (6, 5),
+                  "C*12:02": (-16, 10), "B*35:01": (6, -5)}.get(lb, (6, 3))
+        axes[1].annotate(lb, (xp, yp), xytext=offset, textcoords="offset points", fontsize=8)
+    axes[1].axhline(0, color="lightgray", lw=0.8)
+    axes[1].margins(x=0.1, y=0.1)
+    axes[1].set_xlabel("Absolute difference in parent-window GC proxy")
+    axes[1].set_ylabel("Eluted P4–P8 BLOSUM62 MMD² z-score")
+    axes[1].set_title(f"B. Separation and composition (r = {r_mz:.3f})")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig2_codon_gc_mechanism.png"), dpi=160)
     plt.close(fig)
@@ -939,8 +935,8 @@ def main():
     axes[0].axvline(0.5, ls="--", color="k", lw=1)
     axes[0].set_yticks(yv); axes[0].set_yticklabels([f"{a.replace('HLA-','')} (n={n})" for a, n in zip(df2_v["allele"], df2_v["n_foreign"])], fontsize=8.5)
     axes[0].set_xlim(0.35, 0.80)
-    axes[0].set_xlabel("Cluster-disjoint ROC-AUC (anchor-matched human)")
-    axes[0].set_title("A. Tier-2 Viral MS: Anchor-Matched Multi-Allele")
+    axes[0].set_xlabel("Cluster-disjoint ROC-AUC")
+    axes[0].set_title("A. Viral MS with anchor-weighted human sampling")
     axes[0].legend(frameon=False, fontsize=8, loc="lower right")
 
     lkeys = sorted(lopo.keys(), key=lambda s: lopo[s]["auc_vir_bact"])
@@ -955,13 +951,13 @@ def main():
               .replace("Fusobacterium nucleatum", "F. nucleatum")
               .replace("Influenza A virus", "Influenza A")
               .replace("Influenza B virus", "Influenza B")
-              .replace("Toxoplasma gondii", "T. gondii*") + f" (n={lopo[s]['n_test_for']})" for s in lkeys]
+              .replace("Toxoplasma gondii", "T. gondii") + f" (n={lopo[s]['n_test_for']})" for s in lkeys]
     axes[1].errorbar(vals, yl, xerr=errs, fmt="o", color="#2b5c8f", capsize=3, ms=6)
     axes[1].axvline(0.5, ls="--", color="k", lw=1)
     axes[1].set_yticks(yl); axes[1].set_yticklabels(short, fontsize=8.2)
     axes[1].set_xlim(0.20, 0.88)
     axes[1].set_xlabel("Held-out Pathogen ROC-AUC (P4–P8 Atchley LR, 95% CI)")
-    axes[1].set_title("B. HLA-A*02:01 MS: Leave-One-Pathogen-Out CV")
+    axes[1].set_title("B. HLA-A*02:01 by held-out pathogen")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig3_tier2_lopo_anchor.png"), dpi=160)
     plt.close(fig)
@@ -985,7 +981,7 @@ def main():
     axes[0].set_xticks(xa); axes[0].set_xticklabels([l for _, l in arms], fontsize=7.2, rotation=18, ha="right")
     axes[0].set_ylim(0.4, 1.0)
     axes[0].set_ylabel("Cluster-disjoint ROC-AUC")
-    axes[0].set_title("A. HLA-A*02:01 Cross-Assay & Motif Bias Audit")
+    axes[0].set_title("A. HLA-A*02:01 by comparator and assay")
     axes[0].legend(frameon=False, fontsize=8)
 
     feats_b = ["kd_hydro", "aromatic", "bulky_FWYMLI", "volume", "charge_pH74"]
@@ -998,7 +994,7 @@ def main():
     axes[1].axhline(0, color="k", lw=0.7)
     axes[1].set_xticks(xf); axes[1].set_xticklabels(flbls, fontsize=8.2)
     axes[1].set_ylabel("Cliff's δ (P4–P8, viral − human)")
-    axes[1].set_title("B. Assay-Induced Physicochemical Shift (Canon. n=200)")
+    axes[1].set_title("B. P4–P8 shifts by assay (canonical subset, n=200)")
     axes[1].legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig4_cross_assay_bias_audit.png"), dpi=160)

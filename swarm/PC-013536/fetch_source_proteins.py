@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Fetch UniProt FASTA sequences for the exact source proteins (mol_parent_iri)
-of matched within-study self & foreign HLA-I 9-mer MS-eluted peptides, enabling
-exact organism + source-protein + anchor-motif matched null controls!
+"""Optional online provenance step for the UniProtKB parent-protein sample.
+
+The analysis itself reads the bundled snapshot. Rebuild in a fresh directory
+to avoid mixing releases in the cache.
 """
 import gzip
 import json
@@ -11,9 +12,10 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+import numpy as np
 import pandas as pd
 
-WORK_DIR = sys.argv[1] if len(sys.argv) > 1 else "work/PC-013536"
+WORK_DIR = sys.argv[1] if len(sys.argv) > 1 else "."
 ACC_RE = re.compile(r"([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})(?:-\d+)?$")
 
 
@@ -23,7 +25,7 @@ def extract_acc(iri):
     s = iri.strip()
     if "uniprot" not in s.lower() and not ACC_RE.search(s):
         return None
-    tail = s.rsplit("/", 1)[-1].split(":")[ -1].strip()
+    tail = s.rsplit("/", 1)[-1].split(":")[-1].strip()
     m = ACC_RE.match(tail)
     return m.group(1) if m else None
 
@@ -33,9 +35,10 @@ def fetch_batch(accs, retries=3):
     url = "https://rest.uniprot.org/uniprotkb/stream?format=fasta&query=" + urllib.parse.quote(f"({q})")
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "PC-013536-reproduction/1.0"})
             with urllib.request.urlopen(req, timeout=45) as r:
-                txt = r.read().decode("utf-8", errors="ignore")
+                release = r.headers.get("X-UniProt-Release", "unknown")
+                txt = r.read().decode("utf-8")
             seqs = {}
             cur_acc, buf = None, []
             for line in txt.splitlines():
@@ -49,30 +52,39 @@ def fetch_batch(accs, retries=3):
                     buf.append(line.strip().upper())
             if cur_acc and buf:
                 seqs[cur_acc] = "".join(buf)
-            return seqs
+            missing = set(accs) - set(seqs)
+            if missing:
+                raise ValueError(f"Missing {len(missing)} requested accessions: {sorted(missing)[:5]}")
+            return {a: seqs[a] for a in accs}, release
         except Exception as e:
             if attempt == retries - 1:
-                print(f"  batch failed ({len(accs)} accs): {e}", flush=True)
-                return {}
+                raise RuntimeError(f"Batch failed ({len(accs)} accessions): {e}") from e
             time.sleep(2.0 * (attempt + 1))
-    return {}
 
 
-def main():
-    df = pd.read_csv(os.path.join(WORK_DIR, "matched_ms_peptides_curated.tsv.gz"), sep="\t")
+def requested_accessions(df):
+    """Reconstruct the original draw, including the order of first appearance."""
     df9 = df[df["len"] == 9].copy()
     df9["acc"] = df9["mol_parent_iri"].apply(extract_acc)
 
-    # Fetch ALL unique foreign source protein accessions (plus matched-size sample of human source proteins)
+    # Keep the posted org_cls filter. Toxoplasma is other_nonhuman in this
+    # column, so the source-protein comparisons here apply to viruses only.
     for_accs = sorted(df9[df9["org_cls"].isin(["virus", "bacteria", "parasite", "fungus"])]["acc"].dropna().unique())
     hum_accs_all = df9[df9["org_cls"] == "human"]["acc"].dropna().unique()
-    # Cap human at 3000 diverse proteins (deterministic sample) to keep download fast (<1 min)
-    rng = __import__("numpy").random.default_rng(42)
+    rng = np.random.default_rng(42)
     if len(hum_accs_all) > 3000:
         hum_accs = sorted(rng.choice(hum_accs_all, size=3000, replace=False))
     else:
         hum_accs = sorted(hum_accs_all)
+    return for_accs, hum_accs
+
+
+def main():
+    df = pd.read_csv(os.path.join(WORK_DIR, "matched_ms_peptides_curated.tsv.gz"), sep="\t")
+    for_accs, hum_accs = requested_accessions(df)
     all_accs = sorted(set(for_accs) | set(hum_accs))
+    if not for_accs or not hum_accs:
+        raise ValueError("Expected both human and foreign parent accessions")
     print(f"Fetching UniProt sequences: foreign={len(for_accs)}, human={len(hum_accs)}, total={len(all_accs)}", flush=True)
 
     out_path = os.path.join(WORK_DIR, "source_proteins.json.gz")
@@ -84,16 +96,27 @@ def main():
     print(f"Already cached: {len(cached)}, to fetch: {len(todo)}", flush=True)
 
     bs = 100
+    releases = set()
     for i in range(0, len(todo), bs):
         batch = todo[i:i + bs]
-        res = fetch_batch(batch)
+        res, release = fetch_batch(batch)
+        releases.add(release)
+        if len(releases) > 1:
+            raise RuntimeError("UniProtKB release changed during download")
+        if i == 0:
+            print(f"UniProtKB release: {release}", flush=True)
         cached.update(res)
         if (i // bs + 1) % 5 == 0 or i + bs >= len(todo):
             print(f"  fetched {min(i+bs, len(todo))}/{len(todo)} (total seqs: {len(cached)})", flush=True)
         time.sleep(0.15)
 
-    with gzip.open(out_path, "wt") as f:
-        json.dump(cached, f)
+    if set(cached) != set(all_accs):
+        raise ValueError("Unexpected accession set. Rebuild in a fresh directory.")
+    payload = json.dumps(cached, sort_keys=True, separators=(",", ":")).encode("ascii")
+    with open(out_path + ".part", "wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as f:
+            f.write(payload)
+    os.replace(out_path + ".part", out_path)
     f_hit = sum(a in cached for a in for_accs)
     h_hit = sum(a in cached for a in hum_accs)
     print(f"Saved {out_path}: foreign hits={f_hit}/{len(for_accs)}, human hits={h_hit}/{len(hum_accs)}", flush=True)
