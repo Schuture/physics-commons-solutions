@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 """
 PC-009916: Dependence of zero-emissions temperature commitment on prior warming
-across the 9 TIPMIP Phase 1 Earth System Models.
+across 10 TIPMIP Phase 1 Earth System Models (9 ESMs with raw annual time series
+and full carbon/physical diagnostics from eikekoehn/TIPMIP_carbon_cycle, plus
+CNRM-ESM2-2 digitized from Jones et al. 2026 Figs. 3-4).
 
-Reproduces all tables, uncertainty estimates, two-layer EBM decompositions,
-Williams et al. (2025) normalized diagnostics, carbon-budget attributions,
-and numerical convergence tests from the compact datasets in ./data/.
+Reproduces all 10-model and 9-model tables, uncertainty estimates, baseline
+sensitivities, exact apple-to-apple LOWESS comparison, 8-model digitization/
+reconstruction validation, 9-model two-layer EBM decompositions, Williams et al.
+(2025) normalized diagnostics, carbon-budget attributions, and numerical
+convergence tests from the compact datasets in ./data/.
 
 Usage:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-        python3 submission/PC-009916/analyze_tipmip_zec.py
+        python3 analyze_tipmip_zec.py
 """
 import json
 import os
 import numpy as np
 from scipy.linalg import expm
 from scipy.optimize import least_squares
-from scipy.stats import binomtest, pearsonr, spearmanr
+from scipy.stats import binomtest, pearsonr, spearmanr, ttest_1samp, wilcoxon, t as tdist
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, "data")
@@ -27,7 +31,7 @@ SEC_PER_YR = 365.25 * 86400.0
 GTC_PER_PPM = 2.124
 N2O_PI_PPB = 270.0  # Fixed preindustrial N2O for pure-CO2 forcing
 
-# Models in canonical order
+# 9 ESMs with full raw annual + carbon/physical diagnostics in tipmip_annual_data.json
 MODELS = [
     "ACCESS-ESM1-5",
     "CESM2",
@@ -39,6 +43,51 @@ MODELS = [
     "NorESM2-LM",
     "UKESM1-2",
 ]
+MODELS_10 = MODELS + ["CNRM-ESM2-2"]
+
+# 8 ESMs overlapping between tipmip_annual_data.json and Jones et al. (2026) Figs. 3-4
+JONES_OVERLAP_8 = {
+    "ACCESS-ESM1-5": (500, 500),
+    "CESM2": (300, 300),
+    "EC-Earth3-ESM-1": (300, 300),
+    "GFDL-ESM2M": (500, 500),
+    "GISSE2.1-G-CC2": (300, 300),
+    "MIROC-ES2L": (300, 300),
+    "NorESM2-LM": (300, 300),
+    "UKESM1-2": (501, 501),
+}
+
+
+def lowess_1d(y, frac=0.20, it=3):
+    """Exact Cleveland (1979) LOWESS matching statsmodels.lowess(..., frac=0.20, it=3)."""
+    y = np.asarray(y, dtype=float)
+    n = len(y)
+    x = np.arange(n, dtype=float)
+    r = min(n - 1, max(2, int(frac * n + 1e-10)))
+    h = np.array([np.sort(np.abs(x - xi))[r] for xi in x])
+    w = np.clip(np.abs((x[:, None] - x[None, :]) / np.maximum(h[:, None], 1e-12)), 0.0, 1.0)
+    w = (1.0 - w ** 3) ** 3
+    yest = np.zeros(n)
+    delta = np.ones(n)
+    for _ in range(it + 1):
+        for i in range(n):
+            wi = delta * w[i]
+            b0 = np.sum(wi)
+            b1 = np.sum(wi * x)
+            b2 = np.sum(wi * y)
+            b3 = np.sum(wi * x * y)
+            b4 = np.sum(wi * x * x)
+            den = b0 * b4 - b1 * b1
+            yest[i] = ((b4 * b2 - b1 * b3) + (b0 * b3 - b1 * b2) * x[i]) / den
+        if it == 0:
+            break
+        res = y - yest
+        s = np.median(np.abs(res))
+        if s < 1e-12:
+            break
+        delta = np.clip(res / (6.0 * s), -1.0, 1.0)
+        delta = (1.0 - delta ** 2) ** 2
+    return yest
 
 # Evaluation horizons (elapsed years after cessation)
 EVAL_YEARS_ALL9 = [10, 20, 30, 50, 100, 150, 200, 250]
@@ -356,9 +405,12 @@ def summarize_ensemble(vals):
 
 
 def main():
-    tip = json.load(open(os.path.join(DATA_DIR, "tipmip_annual_data.json")))
-    cmip = json.load(open(os.path.join(DATA_DIR, "cmip6_abrupt4xco2.json")))
-    uk = json.load(open(os.path.join(DATA_DIR, "ukesm12_multigwl.json")))
+    with open(os.path.join(DATA_DIR, "tipmip_annual_data.json")) as fp:
+        tip = json.load(fp)
+    with open(os.path.join(DATA_DIR, "cmip6_abrupt4xco2.json")) as fp:
+        cmip = json.load(fp)
+    with open(os.path.join(DATA_DIR, "ukesm12_multigwl.json")) as fp:
+        uk = json.load(fp)
 
     # ------------------------------------------------------------------
     # 1. Calibrate CMIP6 abrupt-4xCO2 two-layer EBMs (+ 150-yr convergence)
@@ -537,10 +589,11 @@ def main():
     print("\n=== 3. MULTI-MODEL SUMMARY: ZEC(2C), ZEC(4C), dZEC(4C-2C), S(dZEC/dT0) ===")
     summary_horizons = {}
     for y in EVAL_YEARS_ALL9 + EVAL_YEARS_8 + EVAL_YEARS_LONG3:
-        s2 = summarize_ensemble([data_m[m]["zec2"][y] for m in MODELS])
-        s4 = summarize_ensemble([data_m[m]["zec4"][y] for m in MODELS])
-        sdz = summarize_ensemble([data_m[m]["dzec"][y] for m in MODELS])
-        snorm = summarize_ensemble([data_m[m]["dzec_norm"][y] for m in MODELS])
+        paired_m = [m for m in MODELS if np.isfinite(data_m[m]["dzec"][y])]
+        s2 = summarize_ensemble([data_m[m]["zec2"][y] for m in paired_m])
+        s4 = summarize_ensemble([data_m[m]["zec4"][y] for m in paired_m])
+        sdz = summarize_ensemble([data_m[m]["dzec"][y] for m in paired_m])
+        snorm = summarize_ensemble([data_m[m]["dzec_norm"][y] for m in paired_m])
         # Pooled IV SD of ensemble mean (assuming independent internal variability across models)
         ivs = [data_m[m]["iv_sd"][y]["dzec_sd_slide"] for m in MODELS if np.isfinite(data_m[m]["dzec"][y])]
         iv_mean_sd = float(np.sqrt(np.sum(np.square(ivs))) / len(ivs)) if ivs else np.nan
@@ -1067,6 +1120,761 @@ def main():
             print(f"  {scheme:10s} dt={1.0/sub:6.4f} yr: max|T-Tref|={max_T_err:.3e} K | max|dZEC250-ref|={max_dz_err:.3e} K")
 
     # ------------------------------------------------------------------
+    # 12. 10-Model Extension Including CNRM-ESM2-2 (Digitized from Jones et al. 2026 Figs. 3-4)
+    # ------------------------------------------------------------------
+    print("\n=== 12. 10-MODEL EXTENSION: ADDING CNRM-ESM2-2 (JONES ET AL. 2026 FIGS. 3-4) ===")
+    with open(os.path.join(DATA_DIR, "cnrm_esm2_2_jones2026_digitized.json")) as fp:
+        cnrm_raw = json.load(fp)
+    cd = cnrm_raw["cnrm_esm2_2"]
+    al = cd["f03b_alignment"]
+    f4_2 = np.array(cd["f04c_2C_K"], dtype=float)       # length 301 (elapsed yr 0..300)
+    f4_4 = np.array(cd["f04c_4C_K"], dtype=float)
+    r_3b = np.array(cd["f03b_ramp_dGMSAT_K"], dtype=float)  # length 201 (t=0..200)
+    b2_c, Tst2_c = float(al["b2_yr"]), float(al["T_branch2_start_K"])
+    b4_c, Tst4_c = float(al["b4_yr"]), float(al["T_branch4_start_K"])
+
+    def interp_ramp(t_val):
+        return float(np.interp(t_val, np.arange(len(r_3b), dtype=float), r_3b))
+
+    def cnrm_reconstruct(b2_val, b4_val, tst2_val, tst4_val):
+        # Stitched 31c baseline: 15 ramp years [b-15..b-1] + 16 branch years [0..15]
+        base2_31c = (15.0 * np.mean([interp_ramp(b2_val - k) for k in range(1, 16)])
+                     + 16.0 * np.mean(tst2_val + f4_2[:16])) / 31.0
+        base4_31c = (15.0 * np.mean([interp_ramp(b4_val - k) for k in range(1, 16)])
+                     + 16.0 * np.mean(tst4_val + f4_4[:16])) / 31.0
+        base2_31b = float(np.mean([interp_ramp(b2_val - k) for k in range(1, 32)]))
+        base4_31b = float(np.mean([interp_ramp(b4_val - k) for k in range(1, 32)]))
+        base2_20f = float(np.mean(tst2_val + f4_2[:20]))
+        base4_20f = float(np.mean(tst4_val + f4_4[:20]))
+        return {
+            "31c": (float(base2_31c), float(base4_31c)),
+            "31b": (base2_31b, base4_31b),
+            "20f": (base2_20f, base4_20f),
+            "f04_lowess_t0": (float(tst2_val), float(tst4_val)),
+        }
+
+    cnrm_bases = cnrm_reconstruct(b2_c, b4_c, Tst2_c, Tst4_c)
+    cnrm_T0_2, cnrm_T0_4 = cnrm_bases["31c"]
+    cnrm_dT0 = cnrm_T0_4 - cnrm_T0_2
+
+    # CNRM curves at every integer year 0..300 under primary reconstructed 31c
+    cnrm_zec2_all = (Tst2_c + f4_2) - cnrm_T0_2
+    cnrm_zec4_all = (Tst4_c + f4_4) - cnrm_T0_4
+    cnrm_dzec_all = cnrm_zec4_all - cnrm_zec2_all
+
+    # CNRM baseline-dependence table
+    cnrm_base_sens = {}
+    print("  CNRM-ESM2-2 baseline dependence (reconstructed from Jones et al. 2026 Figs. 3b & 4c):")
+    for bname, (bb2, bb4) in cnrm_bases.items():
+        z2_b = (Tst2_c + f4_2) - bb2
+        z4_b = (Tst4_c + f4_4) - bb4
+        dz_b = z4_b - z2_b
+        negs_20_285 = [int(y) for y in range(20, 286) if dz_b[y] <= 0.0]
+        negs_20_250 = [int(y) for y in range(20, 251) if dz_b[y] <= 0.0]
+        min_idx = 20 + int(np.argmin(dz_b[20:286]))
+        cnrm_base_sens[bname] = {
+            "T0_2_K": bb2, "T0_4_K": bb4,
+            "by_year": {str(y): {"zec2": float(z2_b[y]), "zec4": float(z4_b[y]), "dzec": float(dz_b[y])}
+                        for y in [10, 20, 30, 50, 100, 150, 200, 250, 280]},
+            "min_dzec_20_285_K": float(dz_b[min_idx]),
+            "min_dzec_year": int(min_idx),
+            "years_le0_in_20_250": negs_20_250,
+            "years_le0_in_20_285": negs_20_285,
+        }
+        rng_s = f"{negs_20_250[0]}-{negs_20_250[-1]} (n={len(negs_20_250)})" if negs_20_250 else "NONE"
+        print(f"    {bname:14s}: y50={dz_b[50]:+.3f}, y100={dz_b[100]:+.3f}, y150={dz_b[150]:+.3f}, "
+              f"y200={dz_b[200]:+.3f}, y250={dz_b[250]:+.3f}, y280={dz_b[280]:+.3f} | min={dz_b[min_idx]:+.3f} (yr {min_idx}), <=0 in 20-250: {rng_s}")
+
+    # Blind 8-model validation of LOWESS(frac=0.20, it=3) -> 31c stitched reconstruction & piControl IV scaling
+    val8_horizons = EVAL_YEARS_ALL9 + EVAL_YEARS_8
+    val8_errs = {y: [] for y in val8_horizons}
+    val8_31b_errs = {y: [] for y in [50, 150, 250]}
+    val8_20f_errs = {y: [] for y in [50, 150, 250]}
+    pi_lowess_ratios = {y: [] for y in val8_horizons}
+    pi_lowess_sds = {}
+    for m, (n2_j, n4_j) in JONES_OVERLAP_8.items():
+        dm = data_m[m]
+        lr = lowess_1d(dm["tr"][: dm["b4"] + 1], frac=0.20, it=3)
+        l2 = lowess_1d(dm["t2"][: min(len(dm["t2"]), n2_j)], frac=0.20, it=3)
+        l4 = lowess_1d(dm["t4"][: min(len(dm["t4"]), n4_j)], frac=0.20, it=3)
+        rb2 = (np.sum(lr[dm["b2"] - 15 : dm["b2"]]) + np.sum(l2[:16])) / 31.0
+        rb4 = (np.sum(lr[dm["b4"] - 15 : dm["b4"]]) + np.sum(l4[:16])) / 31.0
+        rb2_31b = float(np.mean(lr[dm["b2"] - 31 : dm["b2"]]))
+        rb4_31b = float(np.mean(lr[dm["b4"] - 31 : dm["b4"]]))
+        rb2_20f = float(np.mean(l2[:20]))
+        rb4_20f = float(np.mean(l4[:20]))
+        tb2_31b = float(np.mean(dm["t2_s"][dm["b2"] - 31 : dm["b2"]]))
+        tb4_31b = float(np.mean(dm["t4_s"][dm["b4"] - 31 : dm["b4"]]))
+        tb2_20f = float(np.mean(dm["t2_s"][dm["b2"] : dm["b2"] + 20]))
+        tb4_20f = float(np.mean(dm["t4_s"][dm["b4"] : dm["b4"] + 20]))
+        lpi = lowess_1d(dm["tp"][: min(len(dm["tp"]), 450)], frac=0.20, it=3)
+        lpi_sd = float(np.std(lpi, ddof=1))
+        pi_lowess_sds[m] = lpi_sd
+        for y in val8_horizons:
+            if np.isfinite(dm["dzec"][y]) and y < len(l2) and y < len(l4):
+                rec_dz = (l4[y] - rb4) - (l2[y] - rb2)
+                val8_errs[y].append(float(rec_dz - dm["dzec"][y]))
+            if np.isfinite(dm["iv_sd"][y]["dzec_sd_slide"]):
+                pi_lowess_ratios[y].append(dm["iv_sd"][y]["dzec_sd_slide"] / lpi_sd)
+        for y in [50, 150, 250]:
+            t_31b = (np.mean(dm["t4_s"][dm["b4"] + y - 15 : dm["b4"] + y + 16]) - tb4_31b) - (np.mean(dm["t2_s"][dm["b2"] + y - 15 : dm["b2"] + y + 16]) - tb2_31b)
+            r_31b = (l4[y] - rb4_31b) - (l2[y] - rb2_31b)
+            val8_31b_errs[y].append(float(r_31b - t_31b))
+            t_20f = (np.mean(dm["t4_s"][dm["b4"] + y - 10 : dm["b4"] + y + 11]) - tb4_20f) - (np.mean(dm["t2_s"][dm["b2"] + y - 10 : dm["b2"] + y + 11]) - tb2_20f)
+            r_20f = (l4[y] - rb4_20f) - (l2[y] - rb2_20f)
+            val8_20f_errs[y].append(float(r_20f - t_20f))
+
+    val8_summary = {}
+    cnrm_pi_lowess_sd = float(cd["f03b_piControl"]["sd_lowess_K"])
+    cnrm_iv_est = {}
+    print("  8-model blind validation of LOWESS->31c reconstruction & CNRM IV calibration:")
+    for y in val8_horizons:
+        ea = np.array(val8_errs[y])
+        rms_y = float(np.sqrt(np.mean(ea ** 2)))
+        rat = np.array(pi_lowess_ratios[y])
+        est_iv = float(cnrm_pi_lowess_sd * np.mean(rat))
+        cnrm_iv_est[str(y)] = {
+            "dzec_sd_calibrated_K": est_iv,
+            "ratio_mean_8mod": float(np.mean(rat)),
+            "ratio_sd_8mod": float(np.std(rat, ddof=1)),
+        }
+        val8_summary[str(y)] = {
+            "n": int(len(ea)),
+            "bias_K": float(np.mean(ea)),
+            "rms_K": rms_y,
+            "max_abs_K": float(np.max(np.abs(ea))),
+            "propagated_10mod_mean_err_K": rms_y / 10.0,
+        }
+        print(f"    yr {y:3d} (n={len(ea)}): bias={np.mean(ea):+.4f} K, RMS={rms_y:.4f} K (10-mod mean err={rms_y/10:.4f} K) | CNRM cal IV SD={est_iv:.3f} K")
+
+    # 10-model summary across all horizons
+    print("\n  10-MODEL MULTI-MODEL SUMMARY (9 raw-annual ESMs + figure-reconstructed CNRM-ESM2-2):")
+    summary_horizons_10 = {}
+    for y in EVAL_YEARS_ALL9 + EVAL_YEARS_8 + EVAL_YEARS_LONG3:
+        paired_m = [m for m in MODELS if np.isfinite(data_m[m]["dzec"][y])]
+        v2 = [data_m[m]["zec2"][y] for m in paired_m]
+        v4 = [data_m[m]["zec4"][y] for m in paired_m]
+        vdz = [data_m[m]["dzec"][y] for m in paired_m]
+        vnm = [data_m[m]["dzec_norm"][y] for m in paired_m]
+        ivs = [data_m[m]["iv_sd"][y]["dzec_sd_slide"] for m in paired_m]
+        if y <= 284:
+            v2.append(float(cnrm_zec2_all[y]))
+            v4.append(float(cnrm_zec4_all[y]))
+            vdz.append(float(cnrm_dzec_all[y]))
+            vnm.append(float(cnrm_dzec_all[y] / cnrm_dT0))
+            ivs_10 = ivs + [cnrm_iv_est[str(y)]["dzec_sd_calibrated_K"]]
+        else:
+            ivs_10 = ivs
+        s2 = summarize_ensemble(v2)
+        s4 = summarize_ensemble(v4)
+        sdz = summarize_ensemble(vdz)
+        snm = summarize_ensemble(vnm)
+        iv_mean_10 = float(np.sqrt(np.sum(np.square(ivs_10))) / len(ivs_10)) if ivs_10 else np.nan
+        dz_fin = [x for x in vdz if np.isfinite(x)]
+        loo = [float(np.mean(dz_fin[:i] + dz_fin[i + 1 :])) for i in range(len(dz_fin))] if len(dz_fin) >= 3 else [np.nan]
+        summary_horizons_10[str(y)] = {
+            "ZEC_2C": s2, "ZEC_4C": s4, "dZEC": sdz, "dZEC_per_K": snm,
+            "iv_sd_ensemble_mean_incl_cnrm_cal": iv_mean_10,
+            "loo_mean_range": [min(loo), max(loo)],
+            "includes_cnrm": bool(y <= 284),
+        }
+        print(f"    yr {y:3d} (n={sdz['n']:2d}): ZEC2={s2['mean']:+.3f}±{s2['sd']:.3f} | ZEC4={s4['mean']:+.3f}±{s4['sd']:.3f} | "
+              f"dZEC={sdz['mean']:+.3f}±{sdz['sd']:.3f} (med={sdz['median']:+.3f}, [{sdz['min']:+.2f},{sdz['max']:+.2f}], "
+              f"LOO=[{min(loo):+.3f},{max(loo):+.3f}], IV10={iv_mean_10:.3f}, pos={sdz['n_pos']}/{sdz['n']}, p={sdz['p_binom_gt0']:.4f}) | "
+              f"S={snm['mean']:+.3f}±{snm['sd']:.3f}")
+
+    # Every-integer-year sign check (both 9-model raw-annual and 10-model including CNRM-ESM2-2)
+    int_sign_9 = {}
+    int_sign_10 = {}
+    for y in range(20, 486):
+        dz9_y = []
+        for m in MODELS:
+            dm = data_m[m]
+            z2 = eval_zec_at_year(dm["t2_s"], dm["b2"], dm["base2_31c"], y, half_w=15)
+            z4 = eval_zec_at_year(dm["t4_s"], dm["b4"], dm["base4_31c"], y, half_w=15)
+            if np.isfinite(z2) and np.isfinite(z4):
+                dz9_y.append((m, float(z4 - z2)))
+        neg9 = [m for m, v in dz9_y if v <= 0.0]
+        int_sign_9[y] = {"n": len(dz9_y), "n_pos": len(dz9_y) - len(neg9), "neg_models": neg9}
+        dz10_y = list(dz9_y)
+        if y <= 284:
+            dz10_y.append(("CNRM-ESM2-2", float(cnrm_dzec_all[y])))
+        neg10 = [m for m, v in dz10_y if v <= 0.0]
+        int_sign_10[y] = {"n": len(dz10_y), "n_pos": len(dz10_y) - len(neg10), "neg_models": neg10}
+
+    all_pos_9_23_254 = all(int_sign_9[y]["n"] == 9 and int_sign_9[y]["n_pos"] == 9 for y in range(23, 255))
+    all_pos_9_255_284 = all(int_sign_9[y]["n"] == 8 and int_sign_9[y]["n_pos"] == 8 for y in range(255, 285))
+    all_pos_3_285_484 = all(int_sign_9[y]["n"] == 3 and int_sign_9[y]["n_pos"] == 3 for y in range(285, 485))
+    neg_10_23_254 = [y for y in range(23, 255) if int_sign_10[y]["n_pos"] < 10]
+    all_pos_10_255_284 = all(int_sign_10[y]["n"] == 9 and int_sign_10[y]["n_pos"] == 9 for y in range(255, 285))
+    print(f"  Integer-year sign check: 9-mod 9/9 yr 23-254={all_pos_9_23_254}, 8/8 yr 255-284={all_pos_9_255_284}, 3/3 yr 285-484={all_pos_3_285_484}")
+    print(f"  Integer-year sign check: 10-mod non-10/10 in yr 23-254 = {neg_10_23_254} (9/10 due to CNRM-ESM2-2); 9/9 in yr 255-284 = {all_pos_10_255_284}")
+
+    # 10-model protocol/baseline sensitivity (31c, 31b, 20f) AND exact apple-to-apple LOWESS(frac=0.20, it=3)
+    sens_out_10 = {}
+    for label, bm, hw, c_key in [
+        ("31c_eval31_nodrift (PRIMARY)", "31c", 15, "31c"),
+        ("31b_eval31_nodrift", "31b", 15, "31b"),
+        ("20f_eval21_nodrift (Gibbs2026-like)", "20f", 10, "20f"),
+    ]:
+        out_b = {}
+        for y in (50, 150, 250):
+            vals = []
+            for m in MODELS:
+                dm = data_m[m]
+                b2, b4 = dm["b2"], dm["b4"]
+                def gb(ts, b):
+                    if bm == "31c": return np.mean(ts[b - 15 : b + 16])
+                    if bm == "31b": return np.mean(ts[b - 31 : b])
+                    if bm == "20f": return np.mean(ts[b : b + 20])
+                z2 = np.mean(dm["t2_s"][b2 + y - hw : b2 + y + hw + 1]) - gb(dm["t2_s"], b2)
+                z4 = np.mean(dm["t4_s"][b4 + y - hw : b4 + y + hw + 1]) - gb(dm["t4_s"], b4)
+                vals.append(float(z4 - z2))
+            vals.append(cnrm_base_sens[c_key]["by_year"][str(y)]["dzec"])
+            out_b[str(y)] = summarize_ensemble(vals)
+        sens_out_10[label] = out_b
+        print(f"  [10-mod def] {label:36s}: y50={out_b['50']['mean']:+.3f}±{out_b['50']['sd']:.3f} ({out_b['50']['n_pos']}/10) | "
+              f"y150={out_b['150']['mean']:+.3f}±{out_b['150']['sd']:.3f} ({out_b['150']['n_pos']}/10) | "
+              f"y250={out_b['250']['mean']:+.3f}±{out_b['250']['sd']:.3f} [{out_b['250']['min']:+.2f},{out_b['250']['max']:+.2f}] ({out_b['250']['n_pos']}/10)")
+
+    # Exact apple-to-apple 10-model LOWESS (frac=0.20, it=3, branch-start baseline = Jones et al. 2026 Fig. 4c)
+    lowess_10_per_model = {}
+    for m in MODELS:
+        dm = data_m[m]
+        l2 = lowess_1d(dm["t2"][: min(len(dm["t2"]), 300)], frac=0.20, it=3)
+        l4 = lowess_1d(dm["t4"][: min(len(dm["t4"]), 300)], frac=0.20, it=3)
+        lowess_10_per_model[m] = (l2 - l2[0], l4 - l4[0])
+    lowess_10_per_model["CNRM-ESM2-2"] = (f4_2[:300], f4_4[:300])
+
+    lowess_10_summary = {}
+    print("  Exact apple-to-apple 10-model Jones et al. (2026) Fig. 4c LOWESS(frac=0.20, it=3) comparison:")
+    for y in [30, 50, 100, 150, 200, 250]:
+        dz10_l = [float(lowess_10_per_model[m][1][y] - lowess_10_per_model[m][0][y]) for m in MODELS_10]
+        dz9_l = dz10_l[:9]
+        s10 = summarize_ensemble(dz10_l)
+        s9 = summarize_ensemble(dz9_l)
+        lowess_10_summary[str(y)] = {"all10": s10, "raw9": s9, "cnrm_dzec": dz10_l[-1]}
+        print(f"    yr {y:3d}: 10-mod={s10['mean']:+.3f}±{s10['sd']:.3f} [{s10['min']:+.2f},{s10['max']:+.2f}] pos={s10['n_pos']}/10 (CNRM={dz10_l[-1]:+.3f}) | 9-mod={s9['mean']:+.3f}±{s9['sd']:.3f}")
+
+    # 12b. Tikhonov Deconvolution Sensitivity Check (LOWESS(0.20) -> 31c boxcar)
+    def build_lowess_matrix(n_len, frac=0.20):
+        xx = np.arange(n_len, dtype=float)
+        rr = min(n_len - 1, max(2, int(frac * n_len + 1e-10)))
+        Lmat = np.zeros((n_len, n_len))
+        for i in range(n_len):
+            hh = np.sort(np.abs(xx - xx[i]))[rr]
+            ww = np.clip(np.abs((xx - xx[i]) / max(hh, 1e-12)), 0.0, 1.0)
+            ww = (1.0 - ww ** 3) ** 3
+            b0 = np.sum(ww); b1 = np.sum(ww * xx); b4 = np.sum(ww * xx * xx)
+            Lmat[i, :] = ww * ((b4 - b1 * xx) + (b0 * xx - b1) * xx[i]) / (b0 * b4 - b1 * b1)
+        return Lmat
+
+    L300 = build_lowess_matrix(300, 0.20)
+    D2 = np.zeros((298, 300))
+    for i in range(298):
+        D2[i, i : i + 3] = [1.0, -2.0, 1.0]
+    B31 = np.zeros((300, 300))
+    for i in range(15, 285):
+        B31[i, i - 15 : i + 16] = 1.0 / 31.0
+    bshift_cnrm_31c = (Tst4_c - cnrm_T0_4) - (Tst2_c - cnrm_T0_2)
+    deconv_check = {}
+    rng_dec = np.random.default_rng(42)
+    for alpha in [5.0, 20.0]:
+        K_dec = B31 @ np.linalg.solve(L300.T @ L300 + alpha * (D2.T @ D2), L300.T)
+        er_raw, er_dec = [], []
+        for m in JONES_OVERLAP_8:
+            dm = data_m[m]
+            if len(dm["t2"]) < 300 or len(dm["t4"]) < 300:
+                continue
+            t2_3, t4_3 = dm["t2"][:300], dm["t4"][:300]
+            l2_n = lowess_1d(t2_3, 0.20, 3) + rng_dec.normal(0.0, 0.003, 300)
+            l4_n = lowess_1d(t4_3, 0.20, 3) + rng_dec.normal(0.0, 0.003, 300)
+            d2_h, d4_h = K_dec @ l2_n, K_dec @ l4_n
+            for y in [50, 100, 150, 200, 250]:
+                td = float(np.mean(t4_3[y - 15 : y + 16]) - np.mean(t2_3[y - 15 : y + 16]))
+                er_raw.append(float((l4_n[y] - l2_n[y]) - td))
+                er_dec.append(float((d4_h[y] - d2_h[y]) - td))
+        dz_dec_cnrm = (K_dec @ (f4_4[:300] - f4_2[:300])) + bshift_cnrm_31c
+        negs_dec = [int(y) for y in range(20, 255) if dz_dec_cnrm[y] <= 0.0]
+        deconv_check[f"alpha_{int(alpha)}"] = {
+            "val7_raw_lowess_rms_K": float(np.sqrt(np.mean(np.square(er_raw)))),
+            "val7_deconv_rms_K": float(np.sqrt(np.mean(np.square(er_dec)))),
+            "cnrm_dzec_by_year": {str(y): float(dz_dec_cnrm[y]) for y in [50, 100, 150, 200, 250]},
+            "cnrm_min_120_160_K": float(np.min(dz_dec_cnrm[120:161])),
+            "cnrm_years_le0_20_254": negs_dec,
+        }
+        print(f"  [Deconv alpha={int(alpha):2d}] 7-mod RMS raw={np.sqrt(np.mean(np.square(er_raw))):.4f} -> dec={np.sqrt(np.mean(np.square(er_dec))):.4f} K | "
+              f"CNRM y50={dz_dec_cnrm[50]:+.3f}, y100={dz_dec_cnrm[100]:+.3f}, y150={dz_dec_cnrm[150]:+.3f}, y200={dz_dec_cnrm[200]:+.3f}, y250={dz_dec_cnrm[250]:+.3f} | <=0: {negs_dec[0]}-{negs_dec[-1]}")
+
+    # 12c. Independent f03_b-only cross-check RMS vs primary CNRM-ESM2-2 31c
+    f03b_only_summary = {}
+    for lbl, info in cnrm_raw["cnrm_f03b_only_crosscheck"].items():
+        diffs = [info["dzec_by_year"][str(y)] - float(cnrm_dzec_all[y]) for y in [50, 100, 150, 200, 250, 280]]
+        f03b_only_summary[lbl] = {
+            "b2_yr": info["b2_yr"], "b4_yr": info["b4_yr"],
+            "dzec_by_year": info["dzec_by_year"],
+            "rms_vs_primary_K": float(np.sqrt(np.mean(np.square(diffs)))),
+        }
+
+    # 12d. Spread Variance Decomposition (Total SD vs piControl IV Noise Floor -> Forced Inter-Model SD) + Bootstrap 95% CIs
+    print("  10-model spread variance decomposition (Total SD vs piControl IV Floor -> Forced SD) & Bootstrap 95% CIs:")
+    rng_bs = np.random.default_rng(2026009916)
+    spread_decomp_10 = {}
+    for y in EVAL_YEARS_ALL9 + EVAL_YEARS_8:
+        v9 = [data_m[m]["dzec"][y] for m in MODELS if np.isfinite(data_m[m]["dzec"][y])]
+        iv9 = [data_m[m]["iv_sd"][y]["dzec_sd_slide"] for m in MODELS if np.isfinite(data_m[m]["dzec"][y])]
+        v10 = np.array(v9 + [float(cnrm_dzec_all[y])], dtype=float)
+        iv10 = np.array(iv9 + [cnrm_iv_est[str(y)]["dzec_sd_calibrated_K"]], dtype=float)
+        n = len(v10)
+        var_tot = float(np.var(v10, ddof=1))
+        var_iv = float(np.mean(iv10 ** 2))
+        var_forced = max(0.0, var_tot - var_iv)
+        sd_tot = float(np.sqrt(var_tot))
+        rms_iv = float(np.sqrt(var_iv))
+        sd_forced = float(np.sqrt(var_forced))
+        frac_forced = float(var_forced / var_tot) if var_tot > 0 else 0.0
+        idx = rng_bs.integers(0, n, size=(10000, n))
+        bs = v10[idx]
+        m_ci = [float(x) for x in np.percentile(bs.mean(axis=1), [2.5, 97.5])]
+        s_ci = [float(x) for x in np.percentile(bs.std(axis=1, ddof=1), [2.5, 97.5])]
+        v9a, iv9a = np.array(v9), np.array(iv9)
+        sd_forced_raw = float(np.sqrt(max(0.0, np.var(v9a, ddof=1) - np.mean(iv9a ** 2))))
+        spread_decomp_10[str(y)] = {
+            "n": n, "mean_K": float(v10.mean()), "mean_boot95_CI": m_ci,
+            "sd_total_K": sd_tot, "sd_boot95_CI": s_ci,
+            "rms_iv_single_member_K": rms_iv,
+            "sd_forced_debiased_K": sd_forced,
+            "forced_variance_fraction": frac_forced,
+            "sd_forced_raw_subensemble_K": sd_forced_raw,
+        }
+        print(f"    yr {y:3d} (n={n:2d}): mean={v10.mean():+.3f} [{m_ci[0]:+.3f},{m_ci[1]:+.3f}] | "
+              f"SD_tot={sd_tot:.3f} [{s_ci[0]:.3f},{s_ci[1]:.3f}] | RMS_IV={rms_iv:.3f} | "
+              f"SD_forced={sd_forced:.3f} ({100*frac_forced:4.1f}% var; raw-sub={sd_forced_raw:.3f})")
+
+    # 12e. Multi-century growth rates (yr 50-250), GWL-confounding check, exact 2^n permutation / t-test, and integer-year 95% t-CI
+    growth_10 = {}
+    dT0_vec, dz250_vec = [], []
+    for m in MODELS_10:
+        if m != "CNRM-ESM2-2":
+            dm = data_m[m]
+            d_m = {y: float(dm["dzec"][y]) for y in [50, 100, 150, 200, 250]}
+            dT0_m = float(dm["T0_4"] - dm["T0_2"])
+        else:
+            d_m = {y: float(cnrm_dzec_all[y]) for y in [50, 100, 150, 200, 250]}
+            dT0_m = float(cnrm_dT0)
+        slp_cy = float(np.polyfit([50, 100, 150, 200, 250], [d_m[50], d_m[100], d_m[150], d_m[200], d_m[250]], 1)[0]) * 100.0
+        growth_10[m] = {
+            "rate_0_100_K_cy": d_m[100],
+            "rate_100_250_K_cy": (d_m[250] - d_m[100]) / 1.5,
+            "ols_50_250_K_cy": slp_cy,
+            "ratio_y250_over_y50": d_m[250] / d_m[50],
+            "dT0_K": dT0_m,
+        }
+        dT0_vec.append(dT0_m)
+        dz250_vec.append(d_m[250])
+    r_dt0_10, p_dt0_10 = pearsonr(dT0_vec, dz250_vec)
+    growth_10_summary = {
+        "per_model": growth_10,
+        "ols_50_250_K_cy": summarize_ensemble([growth_10[m]["ols_50_250_K_cy"] for m in MODELS_10]),
+        "rate_100_250_K_cy": summarize_ensemble([growth_10[m]["rate_100_250_K_cy"] for m in MODELS_10]),
+        "ratio_y250_over_y50": summarize_ensemble([growth_10[m]["ratio_y250_over_y50"] for m in MODELS_10]),
+        "corr_dT0_vs_dZEC250": {"n": 10, "r": float(r_dt0_10), "p": float(p_dt0_10)},
+    }
+
+    multi_test_10 = {}
+    for y in EVAL_YEARS_ALL9 + EVAL_YEARS_8:
+        v_y = np.array([data_m[m]["dzec"][y] for m in MODELS if np.isfinite(data_m[m]["dzec"][y])] + [float(cnrm_dzec_all[y])])
+        n_y = len(v_y)
+        t_st, p_tt = ttest_1samp(v_y, 0.0)
+        _, p_wx = wilcoxon(v_y)
+        signs = ((np.arange(1 << n_y)[:, None] >> np.arange(n_y)) & 1) * 2 - 1
+        p_pm = float(np.mean(np.abs((signs * v_y[None, :]).mean(axis=1)) >= abs(np.mean(v_y)) - 1e-15))
+        multi_test_10[str(y)] = {"n": n_y, "t_stat": float(t_st), "p_ttest": float(p_tt), "p_perm_exact": p_pm, "p_wilcoxon": float(p_wx)}
+
+    # Check every-integer-year 95% t-CI of the 10-model (n=10/9) ensemble mean over yr 20..284
+    min_lo_20_254 = (1e9, -1, 0.0)
+    min_mean_130_150 = (1e9, -1, 0.0)
+    all_tci_pos_20_284 = True
+    for y in range(20, 285):
+        vs = []
+        for m in MODELS:
+            dm = data_m[m]
+            z2 = eval_zec_at_year(dm["t2_s"], dm["b2"], dm["base2_31c"], y, half_w=15)
+            z4 = eval_zec_at_year(dm["t4_s"], dm["b4"], dm["base4_31c"], y, half_w=15)
+            if np.isfinite(z2) and np.isfinite(z4):
+                vs.append(float(z4 - z2))
+        vs.append(float(cnrm_dzec_all[y]))
+        va = np.array(vs)
+        mu = float(va.mean())
+        lo = mu - float(tdist.ppf(0.975, len(va) - 1)) * float(va.std(ddof=1) / np.sqrt(len(va)))
+        if lo <= 0.0:
+            all_tci_pos_20_284 = False
+        if y <= 254 and lo < min_lo_20_254[0]:
+            min_lo_20_254 = (lo, y, mu)
+        if 130 <= y <= 150 and mu < min_mean_130_150[0]:
+            min_mean_130_150 = (mu, y, lo)
+    tci_check_10 = {
+        "all_95_tCI_pos_20_284": all_tci_pos_20_284,
+        "min_lo_20_254_K": min_lo_20_254[0], "min_lo_20_254_yr": min_lo_20_254[1],
+        "min_mean_130_150_K": min_mean_130_150[0], "min_mean_130_150_yr": min_mean_130_150[1],
+        "min_mean_130_150_lo_K": min_mean_130_150[2],
+    }
+    print(f"  10-mod century growth: OLS(50-250)={growth_10_summary['ols_50_250_K_cy']['mean']:+.3f}±{growth_10_summary['ols_50_250_K_cy']['sd']:.3f} K/cy "
+          f"({growth_10_summary['ols_50_250_K_cy']['n_pos']}/10 > 0), r(100-250) {growth_10_summary['rate_100_250_K_cy']['n_pos']}/10 > 0 | "
+          f"corr(dT0,dZEC250)={r_dt0_10:+.3f} (p={p_dt0_10:.4f}) | all 95% t-CI>0 (20-284)={all_tci_pos_20_284}")
+
+    # 12f. Monte Carlo propagation of CNRM-ESM2-2 end-to-end PNG uncertainty into 10-model metrics
+    #      & quadratic-detrended piControl IV / UKESM1-2 3-member 2K vs 4K IV damping check
+    rng_mc = np.random.default_rng(9916)
+    e2e_h = cnrm_raw["end_to_end_png_only_validation_6models"]["by_horizon"]
+    cnrm_mc_prop = {}
+    for y in [50, 100, 150, 200, 250]:
+        v9_y = np.array([data_m[m]["dzec"][y] for m in MODELS], dtype=float)
+        sig_y = float(e2e_h[str(y)]["rms_K"])
+        draws = float(cnrm_dzec_all[y]) + rng_mc.normal(0.0, sig_y, size=50000)
+        M_mc = np.column_stack([np.tile(v9_y, (50000, 1)), draws])
+        means_mc = M_mc.mean(axis=1)
+        sds_mc = M_mc.std(axis=1, ddof=1)
+        meds_mc = np.median(M_mc, axis=1)
+        mins_mc = M_mc.min(axis=1)
+        cnrm_mc_prop[str(y)] = {
+            "cnrm_sigma_e2e_K": sig_y,
+            "mean_mc_sd_K": float(means_mc.std()),
+            "sd_mc_sd_K": float(sds_mc.std()),
+            "median_mc_sd_K": float(meds_mc.std()),
+            "min_mc_95_CI": [float(np.percentile(mins_mc, 2.5)), float(np.percentile(mins_mc, 97.5))],
+            "prob_all10_pos": float(np.mean(np.all(M_mc > 0.0, axis=1))),
+        }
+
+    # Quadratic-detrended piControl IV sensitivity (9 raw-annual ESMs) & UKESM1-2 3-member 2K vs 4K SDs
+    def iv_sd_quad(tas_pi, lag):
+        t_idx = np.arange(len(tas_pi), dtype=float)
+        arr_q = tas_pi - np.polyval(np.polyfit(t_idx, tas_pi, 2), t_idx)
+        diffs = [np.mean(arr_q[t0 + lag - 15 : t0 + lag + 16]) - np.mean(arr_q[t0 - 15 : t0 + 16])
+                 for t0 in range(15, len(arr_q) - lag - 15)]
+        return float(np.sqrt(2.0) * np.std(diffs, ddof=1)) if len(diffs) >= 2 else np.nan
+
+    quad_iv_9 = {}
+    for y in [50, 250]:
+        iv_q = [iv_sd_quad(data_m[m]["tp"], y if len(data_m[m]["tp"]) >= y + 62 else len(data_m[m]["tp"]) - 62) for m in MODELS]
+        v9_y = np.array([data_m[m]["dzec"][y] for m in MODELS], dtype=float)
+        rms_q = float(np.sqrt(np.mean(np.square(iv_q))))
+        var_tot_9 = float(np.var(v9_y, ddof=1))
+        var_f_q = max(0.0, var_tot_9 - rms_q ** 2)
+        quad_iv_9[str(y)] = {
+            "rms_iv_quad_K": rms_q,
+            "sd_forced_quad_K": float(np.sqrt(var_f_q)),
+            "forced_var_frac_quad": float(var_f_q / var_tot_9),
+        }
+
+    uk_iv_by_y = {}
+    s2_uk = [np.array(d["tas_K"], dtype=float) for d in uk["suites"]["2.0K"].values()]
+    s4_uk = [np.array(d["tas_K"], dtype=float) for d in uk["suites"]["4.0K"].values()]
+    for y in [30, 50, 100, 150, 200, 250]:
+        z2_u = [float(np.mean(r[y - 10 : y + 10]) - np.mean(r[:20])) for r in s2_uk]
+        z4_u = [float(np.mean(r[y - 10 : y + 10]) - np.mean(r[:20])) for r in s4_uk]
+        uk_iv_by_y[str(y)] = {
+            "sd_2K": float(np.std(z2_u, ddof=1)),
+            "sd_4K": float(np.std(z4_u, ddof=1)),
+            "pair_sd": float(np.hypot(np.std(z2_u, ddof=1), np.std(z4_u, ddof=1))),
+            "piControl_raw_sd": float(data_m["UKESM1-2"]["iv_sd"][y]["dzec_sd_slide"]),
+            "piControl_quad_sd": iv_sd_quad(data_m["UKESM1-2"]["tp"], y),
+        }
+
+    # 12e. Distributional robustness of 10-model spread (IQR, 10% trimmed mean,
+    #      non-parametric Hodges-Lehmann & exact Walsh CI, and Jones-9 vs Raw-9 subsets)
+    dist_rob_10 = {}
+    for y in [30, 50, 100, 150, 200, 250, 280]:
+        vals_10 = [float(data_m[m]["dzec"][y]) for m in MODELS if np.isfinite(data_m[m]["dzec"][y])] + [float(cnrm_dzec_all[y])]
+        vals_j9 = [float(data_m[m]["dzec"][y]) for m in MODELS if m != "IPSL-CM6-ESMCO2" and np.isfinite(data_m[m]["dzec"][y])] + [float(cnrm_dzec_all[y])]
+        a = np.sort(np.array(vals_10, dtype=float))
+        n_a = len(a)
+        q25, q50, q75 = np.percentile(a, [25.0, 50.0, 75.0])
+        walsh = np.sort([(a[i] + a[j]) / 2.0 for i in range(n_a) for j in range(i, n_a)])
+        k_w = 8 if n_a == 10 else 5  # exact two-sided Wilcoxon alpha<=0.05 (95.1% for n=10, 96.1% for n=9)
+        dist_rob_10[str(y)] = {
+            "n": n_a,
+            "iqr_K": float(q75 - q25),
+            "q25_K": float(q25),
+            "q75_K": float(q75),
+            "trimmed_mean_drop_minmax_K": float(np.mean(a[1:-1])),
+            "trimmed_sd_drop_minmax_K": float(np.std(a[1:-1], ddof=1)),
+            "hodges_lehmann_K": float(np.median(walsh)),
+            "walsh_ci_exact_K": [float(walsh[k_w]), float(walsh[-(k_w + 1)])],
+            "walsh_ci_coverage": 0.9512 if n_a == 10 else 0.9609,
+            "skewness": float(np.mean(((a - np.mean(a)) / np.std(a, ddof=0)) ** 3)),
+            "jones9_mean_K": float(np.mean(vals_j9)),
+            "jones9_sd_K": float(np.std(vals_j9, ddof=1)),
+        }
+
+    # 12f. CNRM-ESM2-2 integer branch-year sensitivity & exact LOWESS(0.20) vs 31c transfer function
+    cnrm_timing_sens = {}
+    for lbl, b2v, b4v in [
+        ("primary_99p4_194p8", b2_c, b4_c),
+        ("integer_99_195", 99.0, 195.0),
+        ("integer_100_195", 100.0, 195.0),
+        ("integer_99_194", 99.0, 194.0),
+        ("shift_m1_m1", b2_c - 1.0, b4_c - 1.0),
+        ("shift_p1_p1", b2_c + 1.0, b4_c + 1.0),
+        ("shift_m1_p1", b2_c - 1.0, b4_c + 1.0),
+        ("shift_p1_m1", b2_c + 1.0, b4_c - 1.0),
+    ]:
+        bb2, bb4 = cnrm_reconstruct(b2v, b4v, Tst2_c, Tst4_c)["31c"]
+        dz_v = (Tst4_c + f4_4 - bb4) - (Tst2_c + f4_2 - bb2)
+        negs_v = [int(t) for t in range(20, 255) if dz_v[t] <= 0.0]
+        cnrm_timing_sens[lbl] = {
+            "b2_yr": float(b2v), "b4_yr": float(b4v),
+            "T0_2_K": bb2, "T0_4_K": bb4,
+            "by_year": {str(y): float(dz_v[y]) for y in [50, 100, 150, 200, 250, 280]},
+            "years_le0_in_20_254": negs_v,
+        }
+
+    t_tf = np.arange(300, dtype=float)
+    lowess_vs_31c_tf = {}
+    for per in [60, 80, 100, 120, 150, 200]:
+        s_per = np.cos(2.0 * np.pi * (t_tf - 150.0) / float(per))
+        g_low = float(lowess_1d(s_per, frac=0.20, it=3)[150])
+        g_box = float(np.convolve(s_per, np.ones(31) / 31.0, mode="same")[150])
+        lowess_vs_31c_tf[str(per)] = {
+            "gain_31c": g_box,
+            "gain_lowess020": g_low,
+            "ratio_lowess_over_31c": g_low / g_box,
+        }
+
+    # 12g. Cross-model ZEC_2 vs ZEC_4 correlation & variance cancellation (10 models)
+    #      and 9-model EBM leave-one-out / surrogate-exclusion stability
+    var_cancel_10 = {}
+    for y in [30, 50, 100, 150, 200, 250, 280]:
+        paired_m = [m for m in MODELS if np.isfinite(data_m[m]["dzec"][y])]
+        z2_a = np.array([data_m[m]["zec2"][y] for m in paired_m] + [float(cnrm_zec2_all[y])], dtype=float)
+        z4_a = np.array([data_m[m]["zec4"][y] for m in paired_m] + [float(cnrm_zec4_all[y])], dtype=float)
+        dz_a = z4_a - z2_a
+        sd2, sd4, sdd = float(np.std(z2_a, ddof=1)), float(np.std(z4_a, ddof=1)), float(np.std(dz_a, ddof=1))
+        r_24, p_24 = pearsonr(z2_a, z4_a)
+        sd_uncorr = float(np.hypot(sd2, sd4))
+        var_cancel_10[str(y)] = {
+            "n": int(len(dz_a)),
+            "sd_zec2_K": sd2, "sd_zec4_K": sd4, "sd_dzec_K": sdd,
+            "smaller_than_both": bool(sdd < min(sd2, sd4)),
+            "r_zec2_zec4": float(r_24), "p_zec2_zec4": float(p_24),
+            "uncorr_sd_K": sd_uncorr,
+            "variance_reduction_frac": float(1.0 - (sdd ** 2) / (sd_uncorr ** 2)),
+        }
+
+    ebm_loo_stab = {}
+    sub7_nosurr = [m for m in MODELS if m not in ("NorESM2-LM", "GFDL-ESM2M")]
+    exact5_cmip = ["ACCESS-ESM1-5", "CESM2", "MIROC-ES2L", "NorESM2-LM", "UKESM1-2"]
+    for vlbl, dec_obj in [("Variant_A", dec_A), ("Variant_A150", dec_A150)]:
+        th = {m: float(dec_obj[m]["by_year"][250]["d_thm"]) for m in MODELS}
+        cr = {m: float(dec_obj[m]["by_year"][250]["d_crb"]) for m in MODELS}
+        nl = {m: float(dec_obj[m]["by_year"][250]["d_nonlog"]) for m in MODELS}
+        rs = {m: float(dec_obj[m]["by_year"][250]["d_resid"]) for m in MODELS}
+        loo_th = [float(np.mean([th[m2] for m2 in MODELS if m2 != m])) for m in MODELS]
+        loo_cr = [float(np.mean([cr[m2] for m2 in MODELS if m2 != m])) for m in MODELS]
+        loo_nl = [float(np.mean([nl[m2] for m2 in MODELS if m2 != m])) for m in MODELS]
+        ebm_loo_stab[vlbl] = {
+            "loo_d_thm_range_K": [min(loo_th), max(loo_th)],
+            "loo_d_crb_range_K": [min(loo_cr), max(loo_cr)],
+            "loo_d_nonlog_range_K": [min(loo_nl), max(loo_nl)],
+            "thm_gt_crb_all9_loo": bool(all(a > b for a, b in zip(loo_th, loo_cr))),
+            "excl_NorESM_GFDL_n7": {
+                "d_thm_K": float(np.mean([th[m] for m in sub7_nosurr])),
+                "d_crb_K": float(np.mean([cr[m] for m in sub7_nosurr])),
+                "d_resid_K": float(np.mean([rs[m] for m in sub7_nosurr])),
+            },
+            "exact_sibling_cmip6_n5": {
+                "d_thm_K": float(np.mean([th[m] for m in exact5_cmip])),
+                "d_crb_K": float(np.mean([cr[m] for m in exact5_cmip])),
+                "d_resid_K": float(np.mean([rs[m] for m in exact5_cmip])),
+            },
+        }
+
+    # 12h. Long-run composition shift vs within-model yr 250->480 growth, continuous
+    #      exponential/logarithmic temporal fits, CV(t), model-independent CNRM CO2 RF check,
+    #      and UKESM1-2 5-GWL piecewise secant slopes
+    long3_m = ["ACCESS-ESM1-5", "EC-Earth3-ESM-1", "UKESM1-2"]
+    other7_m = [m for m in MODELS_10 if m not in long3_m]
+
+    def dz_m_y(m, y):
+        return float(cnrm_dzec_all[y]) if m == "CNRM-ESM2-2" else float(data_m[m]["dzec"][y])
+
+    comp_shift = {}
+    for y in [50, 100, 150, 200, 250]:
+        v3 = [dz_m_y(m, y) for m in long3_m]
+        v7 = [dz_m_y(m, y) for m in other7_m]
+        comp_shift[str(y)] = {
+            "long3_mean_K": float(np.mean(v3)), "long3_sd_K": float(np.std(v3, ddof=1)),
+            "other7_mean_K": float(np.mean(v7)), "other7_sd_K": float(np.std(v7, ddof=1)),
+            "diff_long3_minus_other7_K": float(np.mean(v3) - np.mean(v7)),
+        }
+    within3_250_480 = {}
+    for m in long3_m:
+        d250, d300, d480 = dz_m_y(m, 250), dz_m_y(m, 300), dz_m_y(m, 480)
+        within3_250_480[m] = {
+            "y250_K": d250, "y300_K": d300, "y480_K": d480,
+            "gain_250_to_480_K": d480 - d250, "rel_gain_250_to_480_frac": (d480 / d250) - 1.0,
+        }
+    m3_250 = float(np.mean([within3_250_480[m]["y250_K"] for m in long3_m]))
+    m3_480 = float(np.mean([within3_250_480[m]["y480_K"] for m in long3_m]))
+    within3_250_480["mean_3models"] = {
+        "y250_K": m3_250, "y480_K": m3_480,
+        "gain_250_to_480_K": m3_480 - m3_250, "rel_gain_250_to_480_frac": (m3_480 / m3_250) - 1.0,
+    }
+
+    ts10 = np.arange(20, 255, dtype=float)
+    mu10_t = np.array([
+        np.mean([eval_zec_at_year(data_m[m]["t4_s"], data_m[m]["b4"], data_m[m]["base4_31c"], int(t), 15)
+                 - eval_zec_at_year(data_m[m]["t2_s"], data_m[m]["b2"], data_m[m]["base2_31c"], int(t), 15) for m in MODELS]
+                + [float(cnrm_dzec_all[int(t)])])
+        for t in ts10
+    ])
+    ts3 = np.arange(20, 485, dtype=float)
+    mu3_t = np.array([
+        np.mean([eval_zec_at_year(data_m[m]["t4_s"], data_m[m]["b4"], data_m[m]["base4_31c"], int(t), 15)
+                 - eval_zec_at_year(data_m[m]["t2_s"], data_m[m]["b2"], data_m[m]["base2_31c"], int(t), 15) for m in long3_m])
+        for t in ts3
+    ])
+
+    def fit_exp_log(ts, yv, p0):
+        res_e = least_squares(lambda p: p[0] * (1.0 - np.exp(-ts / p[1])) - yv, p0, bounds=([0.0, 5.0], [5.0, 2000.0]))
+        Ae, taue = float(res_e.x[0]), float(res_e.x[1])
+        rmse_e = float(np.sqrt(np.mean(res_e.fun ** 2)))
+        b_l, a_l = np.polyfit(np.log(ts), yv, 1)
+        rmse_l = float(np.sqrt(np.mean((a_l + b_l * np.log(ts) - yv) ** 2)))
+        return {"exp_A_K": Ae, "exp_tau_yr": taue, "exp_rmse_K": rmse_e,
+                "log_a_K": float(a_l), "log_b_K": float(b_l), "log_rmse_K": rmse_l}
+
+    temp_evol_10 = {
+        "composition_shift_long3_vs_other7": comp_shift,
+        "within_long3_growth_250_to_480": within3_250_480,
+        "cv_sd_over_mean": {
+            str(y): float(summary_horizons_10[str(y)]["dZEC"]["sd"] / summary_horizons_10[str(y)]["dZEC"]["mean"])
+            for y in [30, 50, 100, 150, 200, 250, 280, 300, 400, 480]
+        },
+        "fit_10models_t20_254": fit_exp_log(ts10, mu10_t, [0.55, 120.0]),
+        "fit_long3_t20_484": fit_exp_log(ts3, mu3_t, [0.80, 160.0]),
+    }
+
+    # Model-independent Meinshausen (2020) yr-250 CO2 drawdown RF difference (CNRM vs 9 raw ESMs)
+    rf_draw_cmp = {}
+    for m in MODELS:
+        cb = cb_table[m]
+        Cpi = data_m[m]["C_pi"]
+        C02, C04 = cb["C0_2_ppm"], cb["C0_4_ppm"]
+        C250_2, C250_4 = C02 + cb["dC_2_ppm"], C04 + cb["dC_4_ppm"]
+        dF2 = float(rf_meinshausen2020_co2(C250_2, Cpi) - rf_meinshausen2020_co2(C02, Cpi))
+        dF4 = float(rf_meinshausen2020_co2(C250_4, Cpi) - rf_meinshausen2020_co2(C04, Cpi))
+        dF4_sf = float(rf_meinshausen2020_co2(C04 * (C250_2 / C02), Cpi) - rf_meinshausen2020_co2(C04, Cpi))
+        rf_draw_cmp[m] = {"dF_draw_2C_Wm2": dF2, "dF_draw_4C_Wm2": dF4, "ddF_draw_Wm2": dF4 - dF2,
+                          "ddF_nonlog_Wm2": dF4_sf - dF2, "ddF_sinksat_Wm2": dF4 - dF4_sf}
+    f2_c = float(cd["f04_co2_samples"]["f_draw_2C_y250"])
+    f4_c = float(cd["f04_co2_samples"]["f_draw_4C_y250"])
+    Cpi_c = 284.3
+    dC4_250 = float(cd["f04_co2_samples"]["abs_dCO2_ppm"]["250"][0])  # ~ -131.2 ppm
+    C04_c = abs(dC4_250) / f4_c
+    # C02_c from Fig. 4a/4b (533.6 ppm) vs Fig. 3a-aligned (520.2 ppm)
+    C02_c = 533.6
+    dF2_c = float(rf_meinshausen2020_co2(C02_c * (1.0 - f2_c), Cpi_c) - rf_meinshausen2020_co2(C02_c, Cpi_c))
+    dF4_c = float(rf_meinshausen2020_co2(C04_c * (1.0 - f4_c), Cpi_c) - rf_meinshausen2020_co2(C04_c, Cpi_c))
+    dF4_csf = float(rf_meinshausen2020_co2(C04_c * (1.0 - f2_c), Cpi_c) - rf_meinshausen2020_co2(C04_c, Cpi_c))
+    rf_draw_cmp["CNRM-ESM2-2_fig4_est"] = {
+        "C0_2_est_ppm": C02_c, "C0_4_est_ppm": C04_c, "f_draw_2C": f2_c, "f_draw_4C": f4_c,
+        "dF_draw_2C_Wm2": dF2_c, "dF_draw_4C_Wm2": dF4_c, "ddF_draw_Wm2": dF4_c - dF2_c,
+        "ddF_nonlog_Wm2": dF4_csf - dF2_c, "ddF_sinksat_Wm2": dF4_c - dF4_csf,
+    }
+
+    # UKESM1-2 5-GWL piecewise secant slopes S_250
+    gwls_uk = [1.5, 2.0, 3.0, 4.0, 5.0]
+    uk_pw_slopes = {}
+    for i in range(len(gwls_uk) - 1):
+        g0, g1 = gwls_uk[i], gwls_uk[i + 1]
+        dz_g = float(uk_out[f"{g1}K"]["Z250_mean"] - uk_out[f"{g0}K"]["Z250_mean"])
+        se_g = float(np.hypot(uk_out[f"{g1}K"]["Z250_sd"], uk_out[f"{g0}K"]["Z250_sd"]) / np.sqrt(3.0))
+        uk_pw_slopes[f"{g0}_to_{g1}K"] = {"dZEC_250_K": dz_g, "se_K": se_g, "slope_S250_K_per_K": dz_g / (g1 - g0)}
+    uk_pw_slopes["2.0_to_4.0K"] = {
+        "dZEC_250_K": float(uk_out["4.0K"]["Z250_mean"] - uk_out["2.0K"]["Z250_mean"]),
+        "slope_S250_K_per_K": float((uk_out["4.0K"]["Z250_mean"] - uk_out["2.0K"]["Z250_mean"]) / 2.0),
+    }
+
+    # 12i. Model-family independence sensitivity (shared CAM/CLM, Met Office UM, NEMO lineages)
+    fam_defs = {
+        "9_families_merge_CESM_NorESM": [
+            ["ACCESS-ESM1-5"], ["CESM2", "NorESM2-LM"], ["CNRM-ESM2-2"],
+            ["EC-Earth3-ESM-1"], ["GFDL-ESM2M"], ["GISSE2.1-G-CC2"],
+            ["IPSL-CM6-ESMCO2"], ["MIROC-ES2L"], ["UKESM1-2"],
+        ],
+        "8_families_also_merge_UM": [
+            ["ACCESS-ESM1-5", "UKESM1-2"], ["CESM2", "NorESM2-LM"], ["CNRM-ESM2-2"],
+            ["EC-Earth3-ESM-1"], ["GFDL-ESM2M"], ["GISSE2.1-G-CC2"],
+            ["IPSL-CM6-ESMCO2"], ["MIROC-ES2L"],
+        ],
+        "6_families_also_merge_NEMO": [
+            ["ACCESS-ESM1-5", "UKESM1-2"], ["CESM2", "NorESM2-LM"],
+            ["CNRM-ESM2-2", "EC-Earth3-ESM-1", "IPSL-CM6-ESMCO2"],
+            ["GFDL-ESM2M"], ["GISSE2.1-G-CC2"], ["MIROC-ES2L"],
+        ],
+    }
+    fam_sens = {}
+    for fname, groups in fam_defs.items():
+        fam_sens[fname] = {}
+        for y in [50, 100, 150, 200, 250]:
+            fv = [float(np.mean([dz_m_y(m, y) for m in g])) for g in groups]
+            fam_sens[fname][str(y)] = summarize_ensemble(fv)
+
+    # 12j. Two-layer EBM eigen-timescales (tau_fast, tau_slow) & asymptotic thermal realization
+    ebm_eigen = {}
+    for vlbl, fp_dict, dec_obj in [("Variant_A", ebm_cmip, dec_A), ("Variant_A150", ebm_cmip_150, dec_A150)]:
+        pm_eig = {}
+        for m in MODELS:
+            p = fp_dict[m]
+            lam, gam, Cml, Cd, eps = p["lam"], p["gam"], p["C_ml"], p["C_deep"], p["eps"]
+            A_mat = np.array([[(lam - eps * gam) / Cml, (eps * gam) / Cml], [gam / Cd, -gam / Cd]])
+            ev = np.sort(np.linalg.eigvals(A_mat).real)
+            dm = dec_obj[m]
+            dz_inf = ((-dm["F0_4"] / lam) - dm["T0_4_ebm"]) - ((-dm["F0_2"] / lam) - dm["T0_2_ebm"])
+            dz_250 = float(dm["by_year"][250]["d_thm"])
+            dz_480 = float(dm["by_year"][480]["d_thm"]) if 480 in dm["by_year"] else None
+            pm_eig[m] = {
+                "tau_fast_yr": float(-1.0 / ev[0]),
+                "tau_slow_yr": float(-1.0 / ev[1]),
+                "dT_thm_y250_K": dz_250,
+                "dT_thm_inf_K": float(dz_inf),
+                "realized_frac_y250": float(dz_250 / dz_inf),
+                "realized_frac_y480": (None if dz_480 is None else float(dz_480 / dz_inf)),
+            }
+        ebm_eigen[vlbl] = {
+            "per_model": pm_eig,
+            "tau_fast_mean_sd": [float(np.mean([pm_eig[m]["tau_fast_yr"] for m in MODELS])),
+                                 float(np.std([pm_eig[m]["tau_fast_yr"] for m in MODELS], ddof=1))],
+            "tau_slow_mean_sd": [float(np.mean([pm_eig[m]["tau_slow_yr"] for m in MODELS])),
+                                 float(np.std([pm_eig[m]["tau_slow_yr"] for m in MODELS], ddof=1))],
+            "dT_thm_inf_mean_K": float(np.mean([pm_eig[m]["dT_thm_inf_K"] for m in MODELS])),
+            "ratio_of_means_y250": float(np.mean([pm_eig[m]["dT_thm_y250_K"] for m in MODELS]) / np.mean([pm_eig[m]["dT_thm_inf_K"] for m in MODELS])),
+        }
+
+    # 12k. Inter-horizon rank-order predictability (yr 30..200 vs yr 250/280) across 10 ESMs
+    v250_10 = np.array([dz_m_y(m, 250) for m in MODELS_10], dtype=float)
+    rank_pred_10 = {"vs_y250_n10": {}, "vs_y280_n9": {}}
+    for t_h in [30, 50, 100, 150, 200]:
+        vt_10 = np.array([dz_m_y(m, t_h) for m in MODELS_10], dtype=float)
+        r_p, p_p = pearsonr(vt_10, v250_10)
+        rho_s, p_s = spearmanr(vt_10, v250_10)
+        rank_pred_10["vs_y250_n10"][str(t_h)] = {
+            "pearson_r": float(r_p), "pearson_p": float(p_p),
+            "spearman_rho": float(rho_s), "spearman_p": float(p_s),
+        }
+    m9_280 = [m for m in MODELS_10 if m != "GFDL-ESM2M"]
+    v280_9 = np.array([dz_m_y(m, 280) for m in m9_280], dtype=float)
+    for t_h in [50, 100, 150, 200, 250]:
+        vt_9 = np.array([dz_m_y(m, t_h) for m in m9_280], dtype=float)
+        r_p, p_p = pearsonr(vt_9, v280_9)
+        rho_s, p_s = spearmanr(vt_9, v280_9)
+        rank_pred_10["vs_y280_n9"][str(t_h)] = {
+            "pearson_r": float(r_p), "pearson_p": float(p_p),
+            "spearman_rho": float(rho_s), "spearman_p": float(p_s),
+        }
+
+    # ------------------------------------------------------------------
     # Save compact full results JSON
     # ------------------------------------------------------------------
     def clean_decomp(dec):
@@ -1097,6 +1905,7 @@ def main():
 
     payload = {
         "models": MODELS,
+        "models_10": MODELS_10,
         "cmip6_ebm_fits": ebm_cmip,
         "cmip6_fit_window_conv": ebm_conv_window,
         "common_ebm_params": common_params,
@@ -1141,6 +1950,67 @@ def main():
         "decomposition_A_per_model": clean_decomp(dec_A),
         "decomposition_B_per_model": clean_decomp(dec_B),
         "convergence_ebm_dt": conv_table,
+        "cnrm_esm2_2_summary": {
+            "source_provenance": cnrm_raw["provenance"],
+            "alignment": al,
+            "T0_2_K": cnrm_T0_2,
+            "T0_4_K": cnrm_T0_4,
+            "dT0_K": cnrm_dT0,
+            "piControl_lowess_sd_K": cnrm_pi_lowess_sd,
+            "iv_sd_calibrated": cnrm_iv_est,
+            "co2_drawdown_fig4": cd["f04_co2_samples"],
+            "baseline_sensitivity": cnrm_base_sens,
+            "by_year_31c": {
+                str(y): {
+                    "zec2": float(cnrm_zec2_all[y]),
+                    "zec4": float(cnrm_zec4_all[y]),
+                    "dzec": float(cnrm_dzec_all[y]),
+                    "dzec_norm": float(cnrm_dzec_all[y] / cnrm_dT0),
+                }
+                for y in EVAL_YEARS_ALL9 + EVAL_YEARS_8
+            },
+        },
+        "summary_horizons_10models": summary_horizons_10,
+        "protocol_sensitivity_10models": sens_out_10,
+        "lowess_10models_fig4c": lowess_10_summary,
+        "cnrm_reconstruction_validation_8models": {
+            "lowess_to_31c_by_horizon": val8_summary,
+            "lowess_to_31b_rms_y50_150_250": [float(np.sqrt(np.mean(np.square(val8_31b_errs[y])))) for y in [50, 150, 250]],
+            "lowess_to_20f_rms_y50_150_250": [float(np.sqrt(np.mean(np.square(val8_20f_errs[y])))) for y in [50, 150, 250]],
+            "piControl_lowess_sd_8models": pi_lowess_sds,
+            "pure_png_digitization_8models": cnrm_raw["png_digitization_validation_8models"],
+            "end_to_end_png_only_6models": cnrm_raw["end_to_end_png_only_validation_6models"],
+            "tikhonov_deconv_sensitivity": deconv_check,
+            "cnrm_f03b_only_crosscheck": f03b_only_summary,
+        },
+        "spread_variance_decomposition_10models": spread_decomp_10,
+        "century_growth_10models": growth_10_summary,
+        "multi_test_inference_10models": multi_test_10,
+        "integer_year_mean_tCI_check_10models": tci_check_10,
+        "cnrm_mc_uncertainty_propagation_10models": cnrm_mc_prop,
+        "quad_detrended_iv_sensitivity_9models": quad_iv_9,
+        "ukesm12_iv_damping_2K_vs_4K": uk_iv_by_y,
+        "distributional_robustness_10models": dist_rob_10,
+        "cnrm_timing_and_transfer_check": {
+            "branch_year_sensitivity": cnrm_timing_sens,
+            "lowess020_vs_31c_transfer_function": lowess_vs_31c_tf,
+        },
+        "zec2_zec4_variance_cancellation_10models": var_cancel_10,
+        "ebm_loo_and_subset_stability_9models": ebm_loo_stab,
+        "temporal_evolution_and_composition_10models": temp_evol_10,
+        "model_independent_co2_rf_drawdown_y250": rf_draw_cmp,
+        "ukesm12_piecewise_gwl_slopes_y250": uk_pw_slopes,
+        "model_family_independence_sensitivity": fam_sens,
+        "ebm_eigen_timescales_9models": ebm_eigen,
+        "interhorizon_rank_stability_10models": rank_pred_10,
+        "integer_year_sign_check": {
+            "raw9_all_pos_23_254": all_pos_9_23_254,
+            "raw9_all_pos_255_284_n8": all_pos_9_255_284,
+            "long3_all_pos_285_484": all_pos_3_285_484,
+            "all10_nonpos_years_in_23_254": neg_10_23_254,
+            "all10_all_pos_255_284_n9": all_pos_10_255_284,
+            "all10_nonpos_detail_20_254": {str(y): int_sign_10[y] for y in range(20, 255) if int_sign_10[y]["n_pos"] < 10},
+        },
     }
     with open(OUT_JSON, "w") as fp:
         json.dump(payload, fp, indent=2)
