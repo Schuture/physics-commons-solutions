@@ -102,3 +102,14 @@ if __name__ == "__main__":
     ]:
         ex = exact_rt_sigma(k1, 5e5, 5e5, e1, 1e20, 30.0)
         print(f"  {label:30s}: exact={ex:.6e}  num={num:.6e}  rel_err={abs(num-ex)/ex:.3e}")
+
+    print("\n=== Two-transition pyrolite column-buoyancy check (PREM 389 = 260 post-spinel + 129 garnet, hp=300 km, dT=400 K) ===")
+    m260 = phase_barrier_metrics(dT=400.0, hp_km=300.0, drho660=260.0, gamma660=-2.5e6)
+    m389 = phase_barrier_metrics(dT=400.0, hp_km=300.0, drho660=389.0, gamma660=-2.5e6)
+    print(f"  Thermal buoyancy column:           {m260['th_col']:.4e} kg/m^2")
+    print(f"  Single post-spinel (260, -2.5):   +{m260['bar660']:.4e} kg/m^2  (P660={m260['P660']:.3f})")
+    print(f"  Full PREM endothermic (389, -2.5):+{m389['bar660']:.4e} kg/m^2  (P660={m389['P660']:.3f})")
+    for g_gt in (1.3e6, 1.5e6, 1.8e6):
+        boost_gt = -129.0 * g_gt * 400.0 / (4381.0 * G)
+        net_bar = m260["bar660"] + boost_gt
+        print(f"  260 (-2.5) + 129 (+{g_gt*1e-6:.1f} MPa/K): {boost_gt:+.4e} -> net={net_bar:.4e} kg/m^2 (P_net={net_bar/m260['th_col']:.3f})")

@@ -80,6 +80,11 @@ typedef struct {
     double d410;                /* 410 km depth, m */
     double gamma410;            /* Clapeyron slope, Pa/K (>0) */
     double drho410;             /* density jump, kg/m^3 (>0) */
+    double d_gt;                /* optional majorite-garnet transition depth, m (default 700 km) */
+    double gamma_gt;            /* optional majorite-garnet Clapeyron slope, Pa/K (>0) */
+    double drho_gt;             /* optional majorite-garnet density jump, kg/m^3 (0 = disabled) */
+    double dw_gt;               /* optional majorite-garnet half-width in depth, m */
+    double rho_lm_660;          /* background lower-mantle density just below 660 km, kg/m^3 (PREM 4381) */
     double dw_phase;            /* phase transition half-width in depth, m */
     int no_phase;               /* disable phase buoyancy */
     int no_latent;              /* disable phase latent heat */
@@ -131,7 +136,7 @@ static double rho_ref_of_d(const Params *p, double d) {
     double s660 = 0.5 * (1.0 + tanh((d - p->d660) / (25.0 * KM)));
     double rho_um = 3350.0 + 0.47 * (d / KM);
     double rho_tz = 3723.0 + 1.076 * ((d - p->d410) / KM);
-    double rho_lm = 4381.0 + 0.56 * ((d - p->d660) / KM);
+    double rho_lm = p->rho_lm_660 + 0.56 * ((d - p->d660) / KM);
     return rho_um * (1.0 - s410) + rho_tz * s410 * (1.0 - s660) + rho_lm * s660;
 }
 
@@ -182,22 +187,25 @@ static double drho_comp_at_d(const Params *p, double d) {
     return f * dr;
 }
 
-/* Compute ambient adiabatic profile Ta(d) and equilibrium phase temperatures T410, T660 */
+/* Compute ambient adiabatic profile Ta(d) and equilibrium phase temperatures T410, T660, Tgt */
 static void build_ambient(const Params *p, double *Ta, double *dT_lith_init,
-                          double *T410_out, double *T660_out, double *rho410_out, double *rho660_out) {
+                          double *T410_out, double *T660_out, double *rho410_out, double *rho660_out,
+                          double *Tgt_out, double *rhogt_out) {
     /* High-res 1D integration from d=0 to zmax */
     int M = 2640;
     double dd = p->zmax / M;
     double *da = (double *)malloc((M + 1) * sizeof(double));
     double *tarr = (double *)malloc((M + 1) * sizeof(double));
     double rho410 = 3633.0; /* avg(3543, 3723) */
-    double rho660 = 4186.5; /* avg(3992, 4381) */
+    double rho660 = 0.5 * (3992.0 + p->rho_lm_660); /* 4186.5 for PREM 4381 */
+    double rhogt  = rho_ref_of_d(p, p->d_gt);
     da[0] = 0.0;
     tarr[0] = p->Tp0;
 
-    /* Pass 1: estimate T410 and T660 iteratively (2 passes suffice) */
+    /* Pass 1: estimate T410, T660, and optional Tgt iteratively */
     double T410 = p->Tp0 + 180.0;
     double T660 = p->Tp0 + 320.0;
+    double Tgt  = p->Tp0 + 340.0;
     for (int it = 0; it < 4; it++) {
         tarr[0] = p->Tp0;
         for (int k = 0; k < M; k++) {
@@ -214,6 +222,11 @@ static void build_ambient(const Params *p, double *Ta, double *dT_lith_init,
                         + (p->gamma660 * p->gamma660 * p->drho660 * T / (rho660 * rho660)) * gp660;
                 lat_num += (p->gamma410 * p->drho410 * T / (rho410 * rho410)) * rho410 * G_ACC * gp410
                          + (p->gamma660 * p->drho660 * T / (rho660 * rho660)) * rho660 * G_ACC * gp660;
+                if (p->drho_gt > 0.0) {
+                    double gpgt = dgamma_dpi(d, T, p->d_gt, Tgt, rhogt, p->gamma_gt, p->dw_gt);
+                    cp_eff  += (p->gamma_gt * p->gamma_gt * p->drho_gt * T / (rhogt * rhogt)) * gpgt;
+                    lat_num += (p->gamma_gt * p->drho_gt * T / (rhogt * rhogt)) * rhogt * G_ACC * gpgt;
+                }
             }
             /* Note: use cp_eff carefully with ad term too (adiabatic + latent coupled) */
             double dTdd = (ad * CP_REF + lat_num) / cp_eff;
@@ -222,10 +235,13 @@ static void build_ambient(const Params *p, double *Ta, double *dT_lith_init,
         }
         int i410 = (int)(p->d410 / dd);
         int i660 = (int)(p->d660 / dd);
+        int igt  = (int)(p->d_gt / dd);
         if (i410 > M) i410 = M;
         if (i660 > M) i660 = M;
+        if (igt  > M) igt  = M;
         T410 = tarr[i410];
         T660 = tarr[i660];
+        Tgt  = tarr[igt];
     }
 
     double dz = p->zmax / p->nz;
@@ -245,6 +261,8 @@ static void build_ambient(const Params *p, double *Ta, double *dT_lith_init,
     *T660_out = T660;
     *rho410_out = rho410;
     *rho660_out = rho660;
+    if (Tgt_out) *Tgt_out = Tgt;
+    if (rhogt_out) *rhogt_out = rhogt;
     free(da);
     free(tarr);
 }
@@ -690,7 +708,8 @@ static void advect_rhs(const Params *p, const double *T, const double *ur, const
 /* Implicit backward-Euler diffusion + explicit source (adiabatic + phase latent heat + viscous heating) */
 static void step_diff_and_sources(const Params *p, double dt, double *T, const double *Ta,
                                   const double *ur, const double *uz, const double *eta_c,
-                                  double T410, double T660, double rho410, double rho660) {
+                                  double T410, double T660, double rho410, double rho660,
+                                  double Tgt, double rhogt) {
     int nr = p->nr, nz = p->nz;
     double dr = p->rmax / nr, dz = p->zmax / nz;
     int m = nr * nz;
@@ -734,6 +753,11 @@ static void step_diff_and_sources(const Params *p, double dt, double *T, const d
                  * for gamma660<0 and wc>0, this is POSITIVE (exothermic warming!) */
                 src -= (p->gamma410 * p->drho410 * Tc / (rho410 * rho410)) * rho410 * G_ACC * gp410 * wc
                      + (p->gamma660 * p->drho660 * Tc / (rho660 * rho660)) * rho660 * G_ACC * gp660 * wc;
+                if (p->drho_gt > 0.0) {
+                    double gpgt = dgamma_dpi(d, Tc, p->d_gt, Tgt, rhogt, p->gamma_gt, p->dw_gt);
+                    cp_eff += (p->gamma_gt * p->gamma_gt * p->drho_gt * Tc / (rhogt * rhogt)) * gpgt;
+                    src    -= (p->gamma_gt * p->drho_gt * Tc / (rhogt * rhogt)) * rhogt * G_ACC * gpgt * wc;
+                }
             }
             if (!p->no_visc_heat) {
                 double err = (ur[(i + 1) * nz + j] - ur[i * nz + j]) / dr;
@@ -805,6 +829,7 @@ static void step_diff_and_sources(const Params *p, double dt, double *T, const d
 
 static void compute_eta_and_drho(const Params *p, const double *T, const double *Ta, const double *C,
                                  double T410, double T660, double rho410, double rho660,
+                                 double Tgt, double rhogt,
                                  double *eta_c, double *eta_v, double *drho) {
     int nr = p->nr, nz = p->nz;
     double dr = p->rmax / nr, dz = p->zmax / nz;
@@ -823,6 +848,11 @@ static void compute_eta_and_drho(const Params *p, const double *T, const double 
                 double g660 = gamma_phase(d, T[idx], p->d660, T660, rho660, p->gamma660, p->dw_phase);
                 double g660a = gamma_phase(d, Ta[j], p->d660, T660, rho660, p->gamma660, p->dw_phase);
                 dr_ph = p->drho410 * (g410 - g410a) + p->drho660 * (g660 - g660a);
+                if (p->drho_gt > 0.0) {
+                    double ggt  = gamma_phase(d, T[idx], p->d_gt, Tgt, rhogt, p->gamma_gt, p->dw_gt);
+                    double ggta = gamma_phase(d, Ta[j],  p->d_gt, Tgt, rhogt, p->gamma_gt, p->dw_gt);
+                    dr_ph += p->drho_gt * (ggt - ggta);
+                }
             }
             drho[idx] = dr_th + dr_c + dr_ph;
             eta_c[idx] = eta_of(p, d, T[idx], Ta[j], C[idx]);
@@ -927,6 +957,11 @@ static void init_defaults(Params *p) {
     p->d410 = 410.0 * KM;
     p->gamma410 = 3.0e6;
     p->drho410 = 180.0;
+    p->d_gt = 700.0 * KM;
+    p->gamma_gt = 1.5e6;
+    p->drho_gt = 0.0;
+    p->dw_gt = 35.0 * KM;
+    p->rho_lm_660 = 4381.0;
     p->dw_phase = 15.0 * KM;
     p->no_phase = 0; p->no_latent = 0; p->no_adiab = 0; p->no_visc_heat = 0;
 
@@ -992,6 +1027,11 @@ static void parse_args(Params *p, int argc, char **argv) {
         else if (!strcmp(k, "drho660")) p->drho660 = atof(v);
         else if (!strcmp(k, "gamma410")) p->gamma410 = atof(v);
         else if (!strcmp(k, "drho410")) p->drho410 = atof(v);
+        else if (!strcmp(k, "d_gt_km")) p->d_gt = atof(v) * KM;
+        else if (!strcmp(k, "gamma_gt")) p->gamma_gt = atof(v);
+        else if (!strcmp(k, "drho_gt")) p->drho_gt = atof(v);
+        else if (!strcmp(k, "dw_gt_km")) p->dw_gt = atof(v) * KM;
+        else if (!strcmp(k, "rho_lm_660")) p->rho_lm_660 = atof(v);
         else if (!strcmp(k, "dw_phase_km")) p->dw_phase = atof(v) * KM;
         else if (!strcmp(k, "no_phase")) p->no_phase = atoi(v);
         else if (!strcmp(k, "no_latent")) p->no_latent = atoi(v);
@@ -1136,12 +1176,12 @@ static void run_benchmarks(const Params *p) {
                "eta_um=%.3e eta_d=%.3e sigma_num=%.6e max_div=%.2e\n",
                nr, nz, p->rmax / KM, p->zmax / KM, h1 / KM, k1, p->eta_um, p->bench_eta_d, sigma_num, max_div);
     } else if (p->bench_mode == 3) {
-        /* 1D phase buoyancy column (at fixed Tref=T660 / T410) & exact latent heat jump */
+        /* 1D phase buoyancy column (at fixed Tref=T660 / T410 / optional Tgt) & exact latent heat jump */
         double *Ta = (double *)malloc((size_t)nz * sizeof(double));
         double *dT_l = (double *)malloc((size_t)nz * sizeof(double));
-        double T410, T660, rho410, rho660;
-        build_ambient(p, Ta, dT_l, &T410, &T660, &rho410, &rho660);
-        double int_ph660 = 0.0, int_ph410 = 0.0;
+        double T410, T660, rho410, rho660, Tgt, rhogt;
+        build_ambient(p, Ta, dT_l, &T410, &T660, &rho410, &rho660, &Tgt, &rhogt);
+        double int_ph660 = 0.0, int_ph410 = 0.0, int_phgt = 0.0;
         int M = 10000;
         double dd = p->zmax / M;
         for (int k = 0; k < M; k++) {
@@ -1152,6 +1192,11 @@ static void run_benchmarks(const Params *p) {
                       - gamma_phase(d, T410,         p->d410, T410, rho410, p->gamma410, p->dw_phase);
             int_ph660 += p->drho660 * g6 * dd;
             int_ph410 += p->drho410 * g4 * dd;
+            if (p->drho_gt > 0.0) {
+                double gg = gamma_phase(d, Tgt + 300.0, p->d_gt, Tgt, rhogt, p->gamma_gt, p->dw_gt)
+                          - gamma_phase(d, Tgt,         p->d_gt, Tgt, rhogt, p->gamma_gt, p->dw_gt);
+                int_phgt += p->drho_gt * gg * dd;
+            }
         }
         double ana_ph660 = -p->drho660 * p->gamma660 * 300.0 / (rho660 * G_ACC);
         double ana_ph410 = -p->drho410 * p->gamma410 * 300.0 / (rho410 * G_ACC);
@@ -1173,6 +1218,11 @@ static void run_benchmarks(const Params *p) {
                T410, T660, int_ph660, ana_ph660, fabs(int_ph660 - ana_ph660) / fabs(ana_ph660),
                int_ph410, ana_ph410, fabs(int_ph410 - ana_ph410) / fabs(ana_ph410),
                dT_lat_num, dT_lat_ana);
+        if (p->drho_gt > 0.0) {
+            double ana_phgt = -p->drho_gt * p->gamma_gt * 300.0 / (rhogt * G_ACC);
+            printf("BENCH_PHASE_GT Tgt=%.2f rhogt=%.1f phgt_num=%.4e phgt_ana=%.4e rel=%.3e\n",
+                   Tgt, rhogt, int_phgt, ana_phgt, fabs(int_phgt - ana_phgt) / fabs(ana_phgt));
+        }
         free(Ta); free(dT_l);
     }
 
@@ -1221,8 +1271,8 @@ int main(int argc, char **argv) {
 
     double *Ta = (double *)malloc((size_t)nz * sizeof(double));
     double *dT_lith = (double *)malloc((size_t)nz * sizeof(double));
-    double T410, T660, rho410, rho660;
-    build_ambient(&p, Ta, dT_lith, &T410, &T660, &rho410, &rho660);
+    double T410, T660, rho410, rho660, Tgt, rhogt;
+    build_ambient(&p, Ta, dT_lith, &T410, &T660, &rho410, &rho660, &Tgt, &rhogt);
 
     double *T    = (double *)malloc(nc * sizeof(double));
     double *Ttmp = (double *)malloc(nc * sizeof(double));
@@ -1363,7 +1413,7 @@ int main(int argc, char **argv) {
     clock_t t_wall0 = clock();
 
     for (int step = 0; step <= p.max_steps; step++) {
-        compute_eta_and_drho(&p, T, Ta, C, T410, T660, rho410, rho660, eta_c, eta_v, drho);
+        compute_eta_and_drho(&p, T, Ta, C, T410, T660, rho410, rho660, Tgt, rhogt, eta_c, eta_v, drho);
         double max_div = 0.0, div00 = 0.0;
         solve_stokes(&p, eta_c, eta_v, drho, ur, uz, pres, &max_div, &div00);
 
@@ -1509,14 +1559,14 @@ int main(int argc, char **argv) {
         if (t >= p.t_end - 1.0 || step == p.max_steps) break;
 
         /* Strang-split thermal step: (dt/2) diff/src + dt RK2 TVD adv + (dt/2) diff/src */
-        step_diff_and_sources(&p, 0.5 * dt, T, Ta, ur, uz, eta_c, T410, T660, rho410, rho660);
+        step_diff_and_sources(&p, 0.5 * dt, T, Ta, ur, uz, eta_c, T410, T660, rho410, rho660, Tgt, rhogt);
 
         advect_rhs(&p, T, ur, uz, rhs1);
         for (size_t q = 0; q < nc; q++) Ttmp[q] = T[q] + dt * rhs1[q];
         advect_rhs(&p, Ttmp, ur, uz, rhs2);
         for (size_t q = 0; q < nc; q++) T[q] = T[q] + 0.5 * dt * (rhs1[q] + rhs2[q]);
 
-        step_diff_and_sources(&p, 0.5 * dt, T, Ta, ur, uz, eta_c, T410, T660, rho410, rho660);
+        step_diff_and_sources(&p, 0.5 * dt, T, Ta, ur, uz, eta_c, T410, T660, rho410, rho660, Tgt, rhogt);
 
         /* Advect markers with RK2 (midpoint) using bilinear staggered velocities */
         for (int k = 0; k < nmk; k++) {
