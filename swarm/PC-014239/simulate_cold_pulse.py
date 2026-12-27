@@ -21,7 +21,7 @@ import os
 import time
 import numpy as np
 import pandas as pd
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import PchipInterpolator, CubicHermiteSpline
 from scipy.linalg import solve_banded
 from scipy.optimize import curve_fit
 
@@ -409,6 +409,110 @@ def make_smooth_east_profiles():
     return Te0_fn, make_Ti0_fn, ne_fn_factory, An_override_factory, make_Te_bc(0.74), make_Te_bc(0.59), float(ne_base[0]), popt.tolist(), rmse_Te
 
 
+def make_east_alt_reconstructions():
+    """Alternative EAST #75609 density reconstructions matching Fig. 3's a/Ln knots:
+      1. ne_hermite_factory: Cubic Hermite spline in ln(ne) matching BOTH all 5 Fig. 3 ne knots
+         and all 5 Fig. 3 a/Ln knots identically (plus symmetry a/Ln(0)=0).
+      2. ne_int_aLn_factory: Self-consistent ne(rho, t) obtained by integrating PCHIP of Fig. 3's
+         a/Ln(rho, t) from rho=0.08 anchored at ne(0.08, t), preserving monotone a/Ln in (0.28, 0.49).
+      Also returns exact Fundamental-Theorem-of-Calculus interval consistency diagnostics.
+    """
+    R_m, a_m = 1.87, 0.45
+    rhos = np.array([0.08, 0.28, 0.49, 0.72, 0.86])
+    R_vals = np.array([1.90, 2.00, 2.10, 2.20, 2.25])
+    ne_rhos_0 = np.concatenate([[0.0], rhos])
+    t_grid = np.linspace(-5.0, 105.0, 221)
+
+    ne_raw = {}; aLn_raw = {}
+    for rr in rhos:
+        dfn = pd.read_csv(os.path.join(DATA, f"east_fig3_ne_rho{rr:.2f}.csv"))
+        dfa = pd.read_csv(os.path.join(DATA, f"east_fig3_aLn_rho{rr:.2f}.csv"))
+        vn = pd.Series(dfn.iloc[:, 1].values).rolling(5, center=True, min_periods=1).mean().values * 1e19
+        va = pd.Series(dfa.iloc[:, 1].values).rolling(5, center=True, min_periods=1).mean().values
+        ne_raw[rr] = np.interp(t_grid, dfn.t_ms.values, vn)
+        aLn_raw[rr] = np.interp(t_grid, dfa.t_ms.values, va)
+
+    ne_base_all = np.array([ne_raw[0.08][t_grid < 0].mean() * 1.005] + [ne_raw[rr][t_grid < 0].mean() for rr in rhos])
+    aLn_base_all = np.array([0.0] + [aLn_raw[rr][t_grid < 0].mean() for rr in rhos])
+    ne_mat = np.vstack([ne_raw[0.08] * 1.005] + [ne_raw[rr] for rr in rhos])
+    aLn_mat = np.vstack([np.zeros_like(t_grid)] + [aLn_raw[rr] for rr in rhos])
+    ramp = np.where(t_grid <= 0.0, 0.0, 1.0 - np.exp(-np.maximum(t_grid, 0.0) / 0.8))
+    ne_ramped = ne_base_all[:, None] + (ne_mat - ne_base_all[:, None]) * ramp[None, :]
+    aLn_ramped = aLn_base_all[:, None] + (aLn_mat - aLn_base_all[:, None]) * ramp[None, :]
+
+    # Fundamental Theorem of Calculus audit on pre-puff profiles
+    ftc = []
+    ne_pre = ne_base_all[1:]; aLn_pre = aLn_base_all[1:]
+    for k in range(len(rhos) - 1):
+        dln_ne = float(np.log(ne_pre[k + 1] / ne_pre[k]))
+        drho = float(rhos[k + 1] - rhos[k])
+        dR_a = float((R_vals[k + 1] - R_vals[k]) / a_m)
+        ftc.append({
+            "interval": f"[{rhos[k]:.2f},{rhos[k+1]:.2f}]",
+            "dln_ne": dln_ne,
+            "trap_aLn_drho": float(0.5 * (aLn_pre[k] + aLn_pre[k + 1]) * drho),
+            "secant_R_Ln_rho": float(-(R_m / a_m) * dln_ne / drho),
+            "secant_R_Ln_Ra": float(-(R_m / a_m) * dln_ne / dR_a),
+            "paper_R_Ln_left": float(-(R_m / a_m) * aLn_pre[k]),
+            "paper_R_Ln_right": float(-(R_m / a_m) * aLn_pre[k + 1]),
+        })
+    base_int_aLn = PchipInterpolator(ne_rhos_0, aLn_base_all, extrapolate=True).antiderivative()
+    ne_int_knots = ne_pre[0] * np.exp(base_int_aLn(rhos) - base_int_aLn(0.08))
+    int_knot_err_pct = ((ne_int_knots / ne_pre) - 1.0) * 100.0
+    ftc_info = {
+        "intervals": ftc,
+        "total_008_072_dln_ne": float(np.log(ne_pre[3] / ne_pre[0])),
+        "total_008_072_int_aLn": float(base_int_aLn(0.72) - base_int_aLn(0.08)),
+        "int_aLn_knot_err_pct": {f"rho_{r:.2f}": float(e) for r, e in zip(rhos, int_knot_err_pct)},
+    }
+
+    def ne_hermite_factory(scale_fac=1.0, use_pulse=True, pulse_amp=1.0, ne_knot_scale=None):
+        nb = ne_base_all.copy()
+        nm = ne_ramped.copy()
+        if ne_knot_scale is not None:
+            s = np.asarray(ne_knot_scale, dtype=np.float64)
+            nb = nb * s
+            nm = nm * s[:, None]
+        nm = nb[:, None] + pulse_amp * (nm - nb[:, None])
+        am = aLn_base_all[:, None] + pulse_amp * (aLn_ramped - aLn_base_all[:, None])
+        base_itp = CubicHermiteSpline(ne_rhos_0, np.log(nb), aLn_base_all, extrapolate=True)
+        itps = [CubicHermiteSpline(ne_rhos_0, np.log(nm[:, j]), am[:, j], extrapolate=True) for j in range(len(t_grid))]
+        cache = {}
+        def ne_fn(rho, t_ms):
+            key = (len(rho), float(rho[-1]))
+            if key not in cache:
+                cache[key] = (np.exp(base_itp(rho)), np.vstack([np.exp(itp(rho)) for itp in itps]))
+            b_arr, d_arr = cache[key]
+            if not use_pulse or t_ms <= 0:
+                return np.maximum(scale_fac * b_arr, 1e17)
+            j = int(np.clip(np.searchsorted(t_grid, t_ms), 1, len(t_grid) - 1))
+            w = (t_ms - t_grid[j - 1]) / (t_grid[j] - t_grid[j - 1])
+            return np.maximum(scale_fac * ((1.0 - w) * d_arr[j - 1] + w * d_arr[j]), 1e17)
+        return ne_fn
+
+    def ne_int_aLn_factory(scale_fac=1.0, use_pulse=True, pulse_amp=1.0):
+        nm = ne_base_all[:, None] + pulse_amp * (ne_ramped - ne_base_all[:, None])
+        am = aLn_base_all[:, None] + pulse_amp * (aLn_ramped - aLn_base_all[:, None])
+        base_itp = PchipInterpolator(ne_rhos_0, aLn_base_all, extrapolate=True).antiderivative()
+        itps = [PchipInterpolator(ne_rhos_0, am[:, j], extrapolate=True).antiderivative() for j in range(len(t_grid))]
+        cache = {}
+        def ne_fn(rho, t_ms):
+            key = (len(rho), float(rho[-1]))
+            if key not in cache:
+                b = ne_base_all[1] * np.exp(base_itp(rho) - base_itp(0.08))
+                arr = np.vstack([nm[1, j] * np.exp(itps[j](rho) - itps[j](0.08)) for j in range(len(t_grid))])
+                cache[key] = (b, arr)
+            b_arr, d_arr = cache[key]
+            if not use_pulse or t_ms <= 0:
+                return np.maximum(scale_fac * b_arr, 1e17)
+            j = int(np.clip(np.searchsorted(t_grid, t_ms), 1, len(t_grid) - 1))
+            w = (t_ms - t_grid[j - 1]) / (t_grid[j] - t_grid[j - 1])
+            return np.maximum(scale_fac * ((1.0 - w) * d_arr[j - 1] + w * d_arr[j]), 1e17)
+        return ne_fn
+
+    return ne_hermite_factory, ne_int_aLn_factory, ftc_info
+
+
 def summarize_sim(sim, obs_rho=0.08, t_win=60.0):
     i_obs = int(np.argmin(np.abs(sim["rho"] - obs_rho)))
     dTe_pct = (sim["Te"][:, i_obs] - sim["Te"][0, i_obs]) / sim["Te"][0, i_obs] * 100.0
@@ -421,9 +525,12 @@ def summarize_sim(sim, obs_rho=0.08, t_win=60.0):
     i_66 = int(np.argmin(np.abs(sim["rho_f"] - 0.66)))
     i_15 = int(np.argmin(np.abs(sim["t_ms"] - 15.0)))
     i_28 = int(np.argmin(np.abs(sim["t_ms"] - min(28.0, sim["t_ms"][-1]))))
+    m28_35 = (sim["t_ms"] >= 28.0) & (sim["t_ms"] <= 35.0)
+    mean_28_35 = float(dTe_pct[m28_35].mean()) if np.any(m28_35) else None
     gam0 = np.maximum(sim["gam"][0], 1e-6)
     return {
         "max_dTe_pct": float(dTe_pct[mw][imax]),
+        "mean_28_35_pct": mean_28_35,
         "max_dTe0_eV": float(dTe_0_eV[mw].max()),
         "max_dTe0_pct": float(dTe_0_pct[mw].max()),
         "t_peak_ms": float(sim["t_ms"][mw][imax]),
@@ -743,7 +850,10 @@ def run_aditya_gaspuff(qlk, fluid_cal):
         print(f"  [Snapshot {nm:24s}] chi_e mid: {snaps[nm]['chi_e_before_mid']:.2f}->{snaps[nm]['chi_e_after_mid']:.2f} ({red_pct:+.1f}%), "
               f"peak rho: {snaps[nm]['gam_peak_rho_before']:.2f}->{snaps[nm]['gam_peak_rho_after']:.2f}, OOB nu*={snaps[nm]['oob_nustar_frac']:.2f}")
 
-    # Time-dependent ADITYA-U: measured 1 ms density ramp before->after, decaying over 8 ms
+    # Time-dependent ADITYA-U: static before/after profiles (Fig. 1c) with ASSUMED temporal
+    # evolution (exponential rise tau=0.5 ms to match ~1 ms central line-averaged rise,
+    # assumed 8 ms exponential decay, linear profile interpolation, and assumed 25% edge Te drop
+    # with 0.5 ms rise / 6 ms decay; these temporal forms are modeling choices, not measured).
     def ne_aditya(rho, t_ms):
         if t_ms <= 0:
             return neb_itp(rho)
@@ -783,11 +893,14 @@ def run_convergence(qlk):
     ref_prof = ref["Te"][int(np.argmin(np.abs(ref["t_ms"] - 30.0)))]
     rows = []
     for Nr, dt_ms in [(25, 0.25), (45, 0.25), (70, 0.25), (45, 1.0), (45, 0.5), (45, 0.1), (120, 0.05)]:
-        sim = simulate_1d_transport(
-            a_m, R_m, B0_T, I_p, 0.59, Te0_fn, ne_fn_fac(1.0, True), Ti0_fn=Ti0_fn,
-            q0=1.0, q95=5.55, Zeff=1.8, t_end_ms=60.0, dt_ms=dt_ms, N_r=Nr,
-            Te_bc_fn=Te_bc_59, chi_bg_const=0.35, qlk=qlk, ohmic_mode="fixed", dndt_mode="enthalpy",
-        )
+        if (Nr, dt_ms) == (120, 0.05):
+            sim = ref
+        else:
+            sim = simulate_1d_transport(
+                a_m, R_m, B0_T, I_p, 0.59, Te0_fn, ne_fn_fac(1.0, True), Ti0_fn=Ti0_fn,
+                q0=1.0, q95=5.55, Zeff=1.8, t_end_ms=60.0, dt_ms=dt_ms, N_r=Nr,
+                Te_bc_fn=Te_bc_59, chi_bg_const=0.35, qlk=qlk, ohmic_mode="fixed", dndt_mode="enthalpy",
+            )
         sm = summarize_sim(sim, obs_rho=0.08, t_win=60.0)
         p30 = np.interp(ref["rho"], sim["rho"], sim["Te"][int(np.argmin(np.abs(sim["t_ms"] - 30.0)))])
         l2 = float(np.sqrt(np.mean((p30 - ref_prof) ** 2)))
