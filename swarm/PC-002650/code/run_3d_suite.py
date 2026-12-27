@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""PC-002650: 3D free-orientation compressible Hall-MHD suite (3 cores OpenMP)."""
+"""PC-002650: Exploratory 3D free-orientation compressible Hall-MHD suite."""
 import json, math, os, subprocess, time
 import sys
-sys.path.insert(0, ".tmp/pc002650")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from analyze_3d import analyze_slice
 
-BIN = ".tmp/pc002650/hall_mhd_3d"
+BIN = sys.argv[1] if len(sys.argv) > 1 else "./hall_mhd_3d"
+OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 ENV = dict(os.environ, OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
-           NUMEXPR_NUM_THREADS="1", OMP_NUM_THREADS="3")
+           NUMEXPR_NUM_THREADS="1", OMP_NUM_THREADS=os.environ.get("OMP_NUM_THREADS", "2"))
 
 # All runs: strictly SO(2)-invariant converging uz pinch at (Lx/2, Ly/2, 0), ZERO imposed X-line angle!
 # alpha0 = 0 => B1 along +x (0 deg), B2 along +theta deg; alpha = measured_deg - alpha0.
@@ -28,7 +29,7 @@ def wrap_alpha(ang_deg, alpha0):
 
 results = {}
 for tag, nx, ny, nz, Lx, Ly, Lz, b, r, th, beta1, alpha0, eta, rus, drho, tend in RUNS:
-    out = f".tmp/pc002650/r3d_{tag}"
+    out = os.path.join(OUT_DIR, f"r3d_{tag}")
     cmd = [
         BIN, "--test=run", f"--nx={nx}", f"--ny={ny}", f"--nz={nz}",
         f"--Lx={Lx}", f"--Ly={Ly}", f"--Lz={Lz}",
@@ -65,7 +66,8 @@ for tag, nx, ny, nz, Lx, Ly, Lz, b, r, th, beta1, alpha0, eta, rus, drho, tend i
                    "b": b, "r": r, "theta": th, "beta1": beta1, "alpha0": alpha0, "eta": eta, "rus": rus, "t_end": tend},
         "mid": mid, "end": end,
     }
-    with open(".tmp/pc002650/runs_3d.json", "w") as f:
+    os.makedirs(OUT_DIR, exist_ok=True)
+    with open(os.path.join(OUT_DIR, "runs_3d.json"), "w") as f:
         json.dump(results, f, indent=2)
 
-print("\nALL 3D DONE -> .tmp/pc002650/runs_3d.json")
+print(f"\nALL 3D DONE -> {os.path.join(OUT_DIR, 'runs_3d.json')}")

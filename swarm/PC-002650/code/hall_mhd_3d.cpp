@@ -40,7 +40,7 @@ struct Params {
     double pert_wxy = 2.0, pert_wz = 1.5;
     double pert_z0 = 0.0;     // optional z offset of pinch (0 for unbiased 3D; z_s for 2D test)
     std::string test = "run"; // eq, whistler, ideal, run
-    std::string out_prefix = ".tmp/pc002650/out";
+    std::string out_prefix = "out";
     int n_sub_max = 32;
     int force_sub = 0;        // >0 forces exact Hall subcycle count (for convergence test)
     int mode2d = 0;           // 1 => quasi-2D (ny=1 or uniform in y)

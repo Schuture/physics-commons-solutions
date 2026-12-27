@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PC-002650 Phase A: Exact analytical + numerical comparison of X-line orientation criteria."""
-import json, math
+import json, math, os, sys
 import numpy as np
 import sympy as sp
 
@@ -235,6 +235,24 @@ for k in ["bisect", "Sonnerup", "SD", "CS", "L18txt", "tear_thick", "tear_thin",
     print(f"    {k:12s}: alpha={res_l18[k]:6.2f} deg  ->  theta_L18={ang_l18:7.2f} deg")
 print(f"    dia_ratio@bisect = {res_l18['dia_ratio_at_bisect']:.3f}, swisdak_global = {res_l18['swisdak_global']:.3f}")
 
+# Benchmark vs Schreier et al. (2010, Phys. Plasmas 17, 110704, arXiv:1009.1650)
+print("\n=== 2b. Benchmark vs Schreier et al. (2010, arXiv:1009.1650) ===")
+# B1 = (1, 0, sqrt(2)) => |B1|=sqrt(3); B2 = (-1, 0, 2*sqrt(2)) => |B2|=3; rho1=4, rho2=1, T=1, Pa=5.5
+b_sch = math.sqrt(3.0)
+r_sch = 0.25
+th_sch = math.acos(1.0 / math.sqrt(3.0))  # 54.7356 deg (Sonnerup boundary: cos(theta) = B1/B2)
+beta1_sch = 8.0 / 3.0                     # p1 = Pa - B1^2/2 = 4.0, B1^2/2 = 1.5 => beta1 = 8/3
+res_sch, _ = eval_criteria_curves(b_sch, r_sch, th_sch, beta1=beta1_sch, Ti_Te=1.0, delta_di=0.5, uniform_T=True, mi_me=25.0)
+bis_sch = res_sch["bisect"]
+cs_bnd_sch = 0.5 * math.degrees(math.asin(0.5 * math.sin(th_sch)))
+print(f"  b={b_sch:.4f}, r={r_sch:.4f}, theta={math.degrees(th_sch):.2f} deg, beta1={beta1_sch:.4f} (same-side regime: r=0.25 < 1 < b^2=3)")
+print("  Predicted angles (deg from B1; Schreier+10 quoted: SD=34.3, CS=31.7, 3D Hall-MHD=35.9 +/- 8.5, z-axis=35.26):")
+for k in ["bisect", "Sonnerup", "SD", "CS", "tear_thick", "tear_thin", "SD_dia"]:
+    v = res_sch[k]
+    sh = v - bis_sch if not math.isnan(v) else float("nan")
+    print(f"    {k:12s}: alpha={v:6.2f} deg  (shift from bisect: {sh:+6.2f} deg)")
+print(f"    CS sharp bound at theta={math.degrees(th_sch):.2f} deg: {cs_bnd_sch:.2f} deg")
+
 # ============================================================
 # 4. Compare 1D exact shooting/FD Delta' vs Liu+18 analytic Delta'
 # ============================================================
@@ -293,6 +311,62 @@ for al_deg in [15, 25, 35, 41.44, 50, 60, 70]:
     dp_num = exact_fd_delta_prime(b_l18, th_l18, al_r, k, delta=1.0)
     print(f"  alpha={al_deg:5.2f} deg: Delta'_ana*d = {dp_ana:6.3f}, Delta'_exact*d = {dp_num:6.3f}, ratio = {dp_num/dp_ana:.3f}")
 
+
+def exact_shooting_tearing_peak(b_val, r_val, th_deg, beta1, delta_di=0.8, Ti_Te=5.0, uniform_T=False, mi_me=25.0):
+    """Compare thick-sheet oblique tearing peak alpha using analytic Eq. (3) vs exact 1D RK4 shooting Delta'(k,alpha)."""
+    th_r = math.radians(th_deg)
+    p1 = 0.5 * beta1; p2 = p1 + 0.5 * (1.0 - b_val ** 2); p_tot = p1 + 0.5
+    fe = 1.0 / (1.0 + Ti_Te)
+    als = np.linspace(0.12 * th_r, 0.88 * th_r, 39)
+    ks = np.linspace(0.15, 0.90, 16)
+    g_ana, g_ex = [], []
+    for al in als:
+        B1L = math.sin(al); B2L = b_val * math.sin(th_r - al)
+        ts = (B1L - B2L) / (B1L + B2L)
+        BM_zs = b_val * math.sin(th_r) / (B1L + B2L)
+        p_zs = p_tot - 0.5 * BM_zs ** 2
+        if uniform_T and abs(r_val - p2 / p1) < 1e-2:
+            n_zs = p_zs / p1; Te_zs = fe * p1
+        else:
+            n_zs = 0.5 * (1.0 + r_val) + 0.5 * (r_val - 1.0) * ts; Te_zs = fe * p_zs / n_zs
+        de_zs = (1.0 / math.sqrt(mi_me)) / math.sqrt(max(n_zs, 1e-12))
+        vthe_zs = math.sqrt(max(2.0 * Te_zs * mi_me, 0.0))
+        ls_inv = 2.0 * B1L * B2L / (delta_di * b_val * math.sin(th_r))
+        pref = (de_zs ** 2) * vthe_zs * ls_inv / (delta_di ** 2)
+        kc_d = math.sqrt(2.0 * (B1L ** 2 + B2L ** 2)) / (B1L + B2L)
+        best_a = max((max(0.0, 4.0 * (B1L ** 2 + B2L ** 2) / (kd * (B1L + B2L) ** 2) - 2.0 * kd) * kd)
+                     for kd in ks if kd < kc_d)
+        best_e = 0.0
+        for kd in ks:
+            dp_e = exact_fd_delta_prime(b_val, th_r, al, kd, delta=1.0, Zmax=10.0)
+            if not math.isnan(dp_e) and dp_e > 0.0 and dp_e * kd > best_e:
+                best_e = dp_e * kd
+        g_ana.append(pref * best_a); g_ex.append(pref * best_e)
+    deg = np.degrees(als)
+    def qpeak(arr):
+        i = int(np.argmax(arr))
+        if 0 < i < len(arr) - 1:
+            y0, y1, y2 = arr[i - 1], arr[i], arr[i + 1]
+            den = y0 - 2.0 * y1 + y2
+            if den < -1e-18:
+                return float(deg[i] + 0.5 * (y0 - y2) / den * (deg[1] - deg[0]))
+        return float(deg[i])
+    return qpeak(g_ana), qpeak(g_ex)
+
+
+if "--exact-tearing" in sys.argv:
+    print("\n=== 3b. Exact 1D Shooting vs Analytic Eq. (3) Thick-Sheet Oblique Tearing Peaks ===")
+    for nm, bv, rv, thd, b1, dd, tt, ut in [
+        ("L18",   b_l18, 1.0 / 3.0, math.degrees(th_l18), beta1_l18, 0.8, 5.0, True),
+        ("Sch10", b_sch, 0.25,      math.degrees(th_sch), beta1_sch, 0.5, 1.0, True),
+        ("E1b",   1.5,   0.20,      90.0,                 1.90,      0.5, 5.0, False),
+        ("E2",    2.0,   4.00,      90.0,                 4.00,      0.5, 5.0, False),
+        ("E3",    3.0,   4.00,      90.0,                 10.0,      0.5, 5.0, False),
+        ("E4",    2.0,   1.00,      90.0,                 4.00,      0.5, 5.0, False),
+    ]:
+        pa, pe = exact_shooting_tearing_peak(bv, rv, thd, b1, dd, tt, ut)
+        print(f"  {nm:6s} (bis={0.5*thd:5.2f}): Eq3={pa:5.2f} deg -> Exact={pe:5.2f} deg (shift={pe-pa:+5.2f} deg)")
+
 # ============================================================
 # 5. Global 3D phase map across (b, r, theta)
 # ============================================================
@@ -347,6 +421,9 @@ for x in opp_rows[:5]:
     print(f"{x['b']:4.1f} {x['r']:5.2f} {x['theta']:4d} {x['beta1']:5.2f} | {x['bisect']:5.1f} {fmt(x['Sonnerup'])} {fmt(x['SD'])} {fmt(x['CS'])} {fmt(x['tear_thick'])} {fmt(x['tear_thin'])} {fmt(x['SD_dia'])} | {x['max_dev_SD_CS']:8.2f}")
 
 # Save full phase map
-with open(".tmp/pc002650/phase_map.json", "w") as f:
+pos_args = [a for a in sys.argv[1:] if not a.startswith("--")]
+out_path = pos_args[0] if pos_args else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "phase_map.json")
+os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+with open(out_path, "w") as f:
     json.dump({"near5_counts": near5, "total": tot, "rows": rows}, f, indent=2)
-print("\nSaved .tmp/pc002650/phase_map.json")
+print(f"\nSaved {out_path}")
