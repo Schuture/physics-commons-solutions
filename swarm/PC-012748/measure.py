@@ -38,6 +38,78 @@ def ratio(num, den):
     return num / den if num is not None and den is not None and den > 0 else None
 
 
+def radius_v_nm(m):
+    return 0.5 * A * (3. * m / math.pi)**(1. / 3.) * 1.e9
+
+
+def threshold_totals(row, m_min, by_constituents=False):
+    """Vacancy inventory and cluster count above a minimum cluster size.
+
+    Default (by_constituents=False) counts bare V_m with m >= max(2, m_min) and
+    mixed He_p V_m with p >= 1 and m >= m_min, plus the corresponding lumped
+    tails. Setting by_constituents=True requires m >= max(2, m_min) for bare
+    clusters and p + m >= m_min (with p, m >= 1) for mixed clusters.
+    """
+    m_bare_min = max(2, m_min)
+    mb, nb, mh, nh = [], [], [], []
+    for key in list(row)[list(row).index("I1"):]:
+        if key in AUX:
+            break
+        if key.startswith("V") and key[1:].isdigit():
+            m = int(key[1:])
+            if m >= m_bare_min:
+                c = float(row[key])
+                nb.append(c)
+                mb.append(m * c)
+        elif key.startswith("He") and "V" in key:
+            p_s, m_s = key[2:].split("V")
+            p, m = int(p_s), int(m_s)
+            ok = (p + m >= m_min) if by_constituents else (m >= m_min)
+            if ok:
+                c = float(row[key])
+                nh.append(c)
+                mh.append(m * c)
+    mv_b0, n_b0 = math.fsum(mb), math.fsum(nb)
+    mv_h0, n_h0 = math.fsum(mh), math.fsum(nh)
+    t_nv, t_mv = float(row["tail_NV"]), float(row["tail_MV"])
+    t_nhv, t_vhv, t_hehv = float(row["tail_NHV"]), float(row["tail_VHV"]), float(row["tail_HeHV"])
+    mv_b, n_b = mv_b0 + t_mv, n_b0 + t_nv
+    mv_h, n_h = mv_h0 + t_vhv, n_h0 + t_nhv
+    mv_tot, mv_notail = mv_b + mv_h, mv_b0 + mv_h0
+    n_tot = n_b + n_h
+    return dict(
+        M_bare=mv_b, M_HV=mv_h, M_tot=mv_tot, M_tot_notail=mv_notail,
+        S=OMEGA * mv_tot, N_bare=n_b, N_HV=n_h, N_tot=n_tot,
+        tail_V=t_mv + t_vhv, tail_frac=ratio(t_mv + t_vhv, mv_tot),
+        he_over_ub=max(0., t_hehv - t_nhv) / 8.,
+        resolved=mv_tot > float(row["atol"]),
+    )
+
+
+def threshold_pair(c_row, p_row, m_min, by_constituents=False):
+    tc = threshold_totals(c_row, m_min, by_constituents=by_constituents)
+    tp = threshold_totals(p_row, m_min, by_constituents=by_constituents)
+    he_appm, eb = BINDINGS[p_row["kind"]]
+    if eb < 0:
+        eb = 1.73 - 2.59 + 2.5 * math.log(2.)
+    return dict(
+        T0=int(p_row["T0"]), f=float(p_row["f"]), kind=p_row["kind"],
+        he_appm_dpa=he_appm, Eb_eV=eb if he_appm else None,
+        t_end=float(p_row["t_end"]), delay_s=p_row["delay_s"],
+        cutoff=m_min, r_min_nm=None if by_constituents else radius_v_nm(m_min),
+        M_bare_p=tp["M_bare"], M_HV_p=tp["M_HV"], M_tot_p=tp["M_tot"],
+        M_bare_c=tc["M_bare"], M_HV_c=tc["M_HV"], M_tot_c=tc["M_tot"],
+        S_p=tp["S"], S_c=tc["S"],
+        R_S=ratio(tp["M_tot"], tc["M_tot"]),
+        R_S_notail=ratio(tp["M_tot_notail"], tc["M_tot_notail"]),
+        N_tot_p=tp["N_tot"], N_tot_c=tc["N_tot"],
+        R_N=ratio(tp["N_tot"], tc["N_tot"]),
+        tail_frac_p=tp["tail_frac"], tail_frac_c=tc["tail_frac"],
+        he_over_ub_p=tp["he_over_ub"], he_over_ub_c=tc["he_over_ub"],
+        resolved=1 if (tp["resolved"] and tc["resolved"]) else 0,
+    )
+
+
 def bins(row):
     """Yield explicit bins and lumped tails, including mean sizes for tails."""
     def radius(n):

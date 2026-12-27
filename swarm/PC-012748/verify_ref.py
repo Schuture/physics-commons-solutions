@@ -12,8 +12,8 @@ import argparse
 import math
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.sparse import csr_matrix, csc_matrix
-from measure import read, write, endpoint, measure, DATA, STATES
+from scipy.sparse import csr_matrix, csc_matrix, bmat
+from measure import read, write, endpoint, measure, threshold_totals, DATA, STATES
 from resolve import CORE, OTHER_T, BINDINGS
 
 PI = math.pi
@@ -265,12 +265,23 @@ def kinetics(
             "N_HV_strict": hv[1:,1:].sum(), "swelling": Omega_a*(mv+mhv)
         }
 
-    return rhs, jac, totals, ntot
+    def threshold_mv(y):
+        v_all = y[N_I:N_I+N_V]
+        hv = y[t_CI-N_He*N_VH:t_CI].reshape(N_He, N_VH).sum(axis=0)
+        out = {}
+        for m_min in range(1, N_VH + 1):
+            m_b = max(2, m_min)
+            mv_b = float(np.arange(m_b, N_V + 1) @ v_all[m_b - 1:] + y[t_MV])
+            mv_h = float(np.arange(m_min, N_VH + 1) @ hv[m_min - 1:] + y[t_VHV])
+            out[m_min] = mv_b + mv_h
+        return out
+
+    return rhs, jac, totals, threshold_mv, ntot
 
 
 def comparison(case):
     he, eb = BINDINGS[case.kind]
-    rhs, jac, totals, n = kinetics(T0=case.T, he_appm_dpa=he, Eb_He1V1=eb)
+    rhs, jac, totals, threshold_mv, n = kinetics(T0=case.T, he_appm_dpa=he, Eb_He1V1=eb)
     rows = read(STATES / (case.name+".csv"))
     width, K = 1.e-6, 4.2e-8
     zero = np.zeros(n)
@@ -292,9 +303,25 @@ def comparison(case):
                 (field=="swelling" and val>0) or val>1.) else None
         return out
 
+    thresh_rows = []
+    def record_thresh(label, target, pred, start):
+        if case not in CORE:
+            return
+        mv_bdf = threshold_mv(pred)
+        for m_min in range(1, 13):
+            ref = threshold_totals(target, m_min)["M_tot"]
+            x = mv_bdf[m_min]
+            thresh_rows.append(dict(
+                case=case.name, sample=label, initial=start, t=target["t_end"],
+                m_min=m_min, M_tot_BDF=x, M_tot_LSODA=ref,
+                M_tot_err=abs(x/ref - 1.) if ref > 1. else None))
+
     times = [200.] if case.duration == 200 else [200.,1000.]
+    out_rows = []
     for t,y in zip(times,solve(zero, K, times)):
-        yield record(f"continuous_{int(t)}",endpoint(rows,int(t),0),y,"zero")
+        tgt = endpoint(rows,int(t),0)
+        out_rows.append(record(f"continuous_{int(t)}",tgt,y,"zero"))
+        record_thresh(f"continuous_{int(t)}",tgt,y,"zero")
     for i in [1]+list(map(int,times)):
         if i == 1:
             prev, start = zero, "zero"
@@ -307,24 +334,158 @@ def comparison(case):
         samples.sort(key=lambda r:float(r["delay_s"]))
         predicted = solve(after_on,0.,[float(r["delay_s"]) for r in samples])
         for r, y in zip(samples,predicted):
-            yield record(f"cycle_{i}_{r['delay_s']}",r,y,start)
+            lbl = f"cycle_{i}_{r['delay_s']}"
+            out_rows.append(record(lbl,r,y,start))
+            if i in (200, 1000) and math.isclose(float(r["delay_s"]), 1.0 - width):
+                record_thresh(lbl,r,y,start)
+    return out_rows, thresh_rows
+
+
+def cycle_average_200(case):
+    """Exact augmented-ODE cycle-200 time average of M_V(t; m_min) for m_min=1..12."""
+    he, eb = BINDINGS[case.kind]
+    rhs0, jac0, totals, threshold_mv, n = kinetics(T0=case.T, he_appm_dpa=he, Eb_He1V1=eb)
+    N_I, N_V, N_Hp, N_He, N_VH = 24, 24, 8, 8, 12
+    nsp = N_I + N_V + N_Hp + N_He * N_VH
+    t_MV, t_VHV = nsp + 3, nsp + 6
+    P = np.zeros((12, n))
+    for m_min in range(1, 13):
+        mb = max(2, m_min)
+        for m in range(mb, N_V + 1):
+            P[m_min - 1, N_I + (m - 1)] = float(m)
+        P[m_min - 1, t_MV] = 1.0
+        for p in range(1, N_He + 1):
+            for m in range(m_min, N_VH + 1):
+                P[m_min - 1, N_I + N_V + N_Hp + (p - 1) * N_VH + (m - 1)] = float(m)
+        P[m_min - 1, t_VHV] = 1.0
+    P_sp = csr_matrix(P)
+    Z12 = csr_matrix((12, 12))
+    Zn12 = csr_matrix((n, 12))
+
+    def aug_rhs(t, z, Kval):
+        y = z[:n]
+        return np.concatenate((rhs0(t, y, Kval), P @ y))
+
+    def aug_jac(t, z, Kval):
+        return bmat([[jac0(t, z[:n], Kval), Zn12], [P_sp, Z12]], format="csc")
+
+    rows = read(STATES / (case.name + ".csv"))
+    width, K, off = 1.e-6, 4.2e-8, 1.0 - 1.e-6
+    prev_p = endpoint(rows, 199, 1)
+    y199_p = np.array([float(prev_p[k]) for k in case.columns[:n]])
+    z0_p = np.concatenate((y199_p, np.zeros(12)))
+    integ_p = {}
+    for rt in (1.e-8, 1.e-9):
+        s_on = solve_ivp(aug_rhs, (0., width), z0_p, method="BDF", jac=aug_jac,
+                         args=(K / width,), rtol=rt, atol=0.01)
+        s_off = solve_ivp(aug_rhs, (0., off), s_on.y[:, -1], method="BDF", jac=aug_jac,
+                          args=(0.,), rtol=rt, atol=0.01)
+        if not (s_on.success and s_off.success):
+            raise RuntimeError((case.name, "cycle_avg_p", rt))
+        integ_p[rt] = s_off.y[n:, -1]
+
+    prev_c = endpoint(rows, 199, 0)
+    y199_c = np.array([float(prev_c[k]) for k in case.columns[:n]])
+    sc = solve_ivp(aug_rhs, (0., 1.0), np.concatenate((y199_c, np.zeros(12))),
+                   method="BDF", jac=aug_jac, args=(K,), rtol=1.e-9, atol=0.01)
+    if not sc.success:
+        raise RuntimeError((case.name, "cycle_avg_c"))
+    mc_avg = sc.y[n:, -1]
+    rc200, rp200 = endpoint(rows, 200, 0), endpoint(rows, 200, 1)
+    out = []
+    for m_min in range(1, 13):
+        mp_a = float(integ_p[1.e-9][m_min - 1])
+        mc_a = float(mc_avg[m_min - 1])
+        mc_200 = threshold_totals(rc200, m_min)["M_tot"]
+        mp_200 = threshold_totals(rp200, m_min)["M_tot"]
+        tol_diff = abs(integ_p[1.e-9][m_min - 1] / integ_p[1.e-8][m_min - 1] - 1.0)
+        out.append(dict(
+            case=case.name, kind=case.kind, m_min=m_min,
+            M_p_end=mp_200, M_c_200=mc_200, R_end=mp_200 / mc_200,
+            M_p_avg=mp_a, M_c_avg=mc_a,
+            R_avg_vs_200=mp_a / mc_200, R_avg_vs_cavg=mp_a / mc_a,
+            tol_diff=float(tol_diff),
+        ))
+    return out
+
+
+def full_200_check(case):
+    """Integrate all 200 pulsed cycles and continuous 200 s from zero in BDF."""
+    he, eb = BINDINGS[case.kind]
+    rhs, jac, totals, threshold_mv, n = kinetics(T0=case.T, he_appm_dpa=he, Eb_He1V1=eb)
+    rows = read(STATES / (case.name + ".csv"))
+    width, K, off = 1.e-6, 4.2e-8, 1.0 - 1.e-6
+    y = np.zeros(n)
+    for i in range(1, 201):
+        s_on = solve_ivp(rhs, (0., width), y, method="BDF", jac=jac,
+                         args=(K / width,), rtol=1.e-7, atol=0.1, t_eval=[width])
+        if not s_on.success:
+            raise RuntimeError((case.name, i, "on", s_on.message))
+        s_off = solve_ivp(rhs, (0., off), s_on.y[:, -1], method="BDF", jac=jac,
+                          args=(0.,), rtol=1.e-7, atol=0.1, t_eval=[off])
+        if not s_off.success:
+            raise RuntimeError((case.name, i, "off", s_off.message))
+        y = s_off.y[:, -1]
+    sc = solve_ivp(rhs, (0., 200.), np.zeros(n), method="BDF", jac=jac,
+                   args=(K,), rtol=1.e-7, atol=0.1, t_eval=[200.])
+    if not sc.success:
+        raise RuntimeError((case.name, "cont", sc.message))
+    yc = sc.y[:, -1]
+    rp, rc = endpoint(rows, 200, 1), endpoint(rows, 200, 0)
+    tp_bdf, tc_bdf = threshold_mv(y), threshold_mv(yc)
+    out = []
+    for m_min in range(1, 13):
+        mp_ls = threshold_totals(rp, m_min)["M_tot"]
+        mc_ls = threshold_totals(rc, m_min)["M_tot"]
+        mp_b, mc_b = tp_bdf[m_min], tc_bdf[m_min]
+        r_ls, r_b = mp_ls / mc_ls, mp_b / mc_b
+        out.append(dict(
+            case=case.name, m_min=m_min,
+            M_p_BDF=mp_b, M_p_LSODA=mp_ls, M_p_err=abs(mp_b / mp_ls - 1.),
+            M_c_BDF=mc_b, M_c_LSODA=mc_ls, M_c_err=abs(mc_b / mc_ls - 1.),
+            R_S_BDF=r_b, R_S_LSODA=r_ls, R_S_err=abs(r_b / r_ls - 1.),
+        ))
+    return out
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("names",nargs="*")
+    parser.add_argument("--full200", action="store_true",
+                        help="also run full 200-cycle end-to-end BDF from zero for CORE")
     args = parser.parse_args()
-    out = []
+    out, thresh = [], []
     for case in CORE + OTHER_T:
         if args.names and case.name not in args.names:
             continue
         print("BDF check",case.name,flush=True)
-        out.extend(comparison(case))
+        o, t = comparison(case)
+        out.extend(o)
+        thresh.extend(t)
     for k in out[0]:
         if k.endswith("_err"):
             print(k, max([r[k] for r in out if r[k] is not None],default=None))
+    if thresh:
+        print("threshold M_tot_err max", max(r["M_tot_err"] for r in thresh if r["M_tot_err"] is not None))
     if not args.names:
         write(DATA / "bdf_check.csv", out)
+        write(DATA / "bdf_thresholds.csv", thresh)
+        cyc = []
+        for case in CORE:
+            print("Cycle-200 average BDF:", case.name, flush=True)
+            cyc.extend(cycle_average_200(case))
+        print("cycle_avg max tol_diff", max(r["tol_diff"] for r in cyc))
+        write(DATA / "cycle_avg.csv", cyc)
+    if args.full200:
+        full = []
+        for case in CORE:
+            if args.names and case.name not in args.names:
+                continue
+            print("Full 200-cycle BDF from zero:", case.name, flush=True)
+            full.extend(full_200_check(case))
+        print("full200 R_S_err max", max(r["R_S_err"] for r in full))
+        if not args.names:
+            write(DATA / "bdf_full200.csv", full)
 
 if __name__ == "__main__":
     main()

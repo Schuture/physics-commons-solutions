@@ -119,6 +119,8 @@ def run(case, reuse=False):
     checkpoints = {1, nshots}
     if case.f == 1.:
         checkpoints.update({10, 100, 199, 200, 999})
+        if case.T == 573 and case.prefix == "" and case.kind in ("dft", "xol"):
+            checkpoints.update({25, 26, 89, 90, 212, 213, 301, 302})
     meta = ["T0","kind","f","rtol","atol","pulsed","cycle","delay_s","t_end",
             "dpa","n_steps","n_exact","n_macro","min_y"]
     print("Integrating", case.name, nshots, "shots", flush=True)
@@ -197,12 +199,25 @@ def run(case, reuse=False):
     finally:
         model.close()
 
-CORE = [Case("noHe"), Case("dft",duration=1000), Case("xol",duration=1000)]
+CORE = [Case("noHe",duration=1000), Case("dft",duration=1000), Case("xol",duration=1000)]
 OTHER_T = [Case("dft",T=773,rtol=1e-6,atol=1.), Case("dft",T=373,rtol=1e-6,atol=1.)]
 FREQ = [Case("dft",f=f,rtol=1e-5,atol=10.) for f in (0.1,0.5,2,5)]
-CHECKS = [Case(k,prefix="loose_",rtol=1e-5,atol=10.) for k in BINDINGS]
-GRIDS = [Case(k,prefix="larger_",grid=(32,32,8,16),rtol=1e-5,atol=10.) for k in BINDINGS]
-GROUPS = {"core": CORE, "temperatures": OTHER_T, "frequency": FREQ, "checks": CHECKS, "grids": GRIDS}
+CHECKS = [Case("noHe",prefix="loose_",rtol=1e-5,atol=10.),
+          Case("dft",prefix="loose_",duration=1000,rtol=1e-5,atol=10.),
+          Case("xol",prefix="loose_",duration=1000,rtol=1e-5,atol=10.)]
+GRIDS = [Case("noHe",prefix="larger_",grid=(32,32,8,16),rtol=1e-5,atol=10.),
+         Case("dft",prefix="larger_",duration=1000,grid=(32,32,8,16),rtol=1e-5,atol=10.),
+         Case("xol",prefix="larger_",duration=1000,grid=(32,32,8,16),rtol=1e-5,atol=10.),
+         Case("dft",prefix="he12_",grid=(32,32,12,16),rtol=1e-5,atol=10.),
+         Case("xol",prefix="he12_",grid=(32,32,12,16),rtol=1e-5,atol=10.)]
+ABLATIONS = ([Case(k,prefix="noVcl_",rtol=1e-6,atol=1.,options="f_V_cl=0") for k in BINDINGS] +
+             [Case(k,prefix="immobV24_",rtol=1e-6,atol=1.,options="mobile_V24=0") for k in BINDINGS])
+EB_SCAN_VALS = (1.10, 1.25, 1.35, 1.45, 1.55, 1.65, 1.80, 2.00, 5.00)
+BINDING_SCAN = [Case("dft",prefix=f"eb{int(round(eb*100))}_",rtol=1e-6,atol=1.,
+                     options=f"Eb_He1V1={eb:g}") for eb in EB_SCAN_VALS]
+GROUPS = {"core": CORE, "temperatures": OTHER_T, "frequency": FREQ,
+          "checks": CHECKS, "grids": GRIDS, "ablations": ABLATIONS,
+          "binding_scan": BINDING_SCAN}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

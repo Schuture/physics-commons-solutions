@@ -32,7 +32,7 @@ def build():
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=("check","build","all","bdf","tables","core","diagnostics"))
+    parser.add_argument("action", choices=("check","build","all","bdf","bdf-full","tables","core","diagnostics"))
     parser.add_argument("--reuse", action="store_true", help="resume within an unchanged setup")
     args=parser.parse_args()
     action=args.action
@@ -45,9 +45,11 @@ def main():
     if action in ("all","diagnostics"):
         call(py,"run_review.py",*extra)
     if action=="all":
-        call(py,"resolve.py",*extra,"checks","temperatures","grids","frequency")
-    if action in ("all","bdf"):
+        call(py,"resolve.py",*extra,"checks","temperatures","grids","frequency","ablations","binding_scan")
+    if action=="bdf":
         call(py,"verify_ref.py")
+    if action in ("all","bdf-full"):
+        call(py,"verify_ref.py","--full200")
     if action in ("all","tables"):
         call(py,"analyze_results.py","--write")
     if action in ("all","check","tables"):

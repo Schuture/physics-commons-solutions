@@ -1,14 +1,15 @@
 {
   "id": "PC-012748",
   "verdict": "partial",
-  "title": "Fe–9Cr model at 573 K, 1 μs pulses at 1 Hz for 200 s — end-of-cycle swelling reversal with 2.30 eV He1V1 binding",
-  "claim": "At 573 K with 200 rectangular 1 microsecond pulses at 1 Hz, mean 4.2e-8 dpa/s, 8.4e-6 dpa total and fixed dislocation density 1.5e15 m^-2, the modeled end-of-cycle clustered-vacancy volume ratio (pulsed/continuous) is 8.171e-6 without He. With 8.8 appm He/dpa the ratio is 7.684 at 2.30 eV He1V1 binding and 0.769 at 0.873 eV. Only 2.30 eV reverses suppression at 200 s in this comparison. The proxy includes He1V1 and does not establish macroscopic strain.",
-  "sampling": "The 1 Hz endpoints are just before the next shot, 0.999999 s after the trailing edge. At 1 and 10 ms after pulse 200 the He-free ratios against the full-dose steady reference are 2.94 and 1.77 with LSODA, or 3.10 and 1.87 with the original controller and force_exact=1. He-free vacancy losses at 200 s are dominated by sinks. Recombination accounts for 0.628% pulsed and 0.432% steady. Dissociation can also lower the proxy without destroying vacancies.",
-  "controller_replays": "At 573 K the He-free 200 s ratio becomes 7.943e-6 resolving each cycle at the original tolerances and 8.174e-6 with rtol=1e-6, atol=1. The 1000 s end-of-cycle bare vacancy cluster number ratios are 2.903e-6 (2.30 eV) and 2.946e-6 (0.873 eV) at the original tolerances with force_exact=1. The submitted He-bearing swelling ratios were 7.510 and 0.761 at 200 s, then 26.12 and 1.492 at 1000 s. Those macro rows are diagnostic only.",
+  "title": "Fe–9Cr model at 573 K, 1 μs pulses at 1 Hz for 200 s — end-of-cycle clustered-vacancy inventory (including small complexes) with 2.30 eV He1V1 binding",
+  "claim": "At 573 K with 200 rectangular 1 microsecond pulses at 1 Hz, mean 4.2e-8 dpa/s, 8.4e-6 dpa total and fixed dislocation density 1.5e15 m^-2, the modeled end-of-cycle inclusive clustered-vacancy inventory ratio (pulsed/continuous, counting bare V_m with m>=2 and He_pV_m with p,m>=1 plus tails) is 8.171e-6 without He, 7.684 with 8.8 appm He/dpa at 2.30 eV He1V1 binding, and 0.769 at 0.873 eV. This inclusive inventory includes very small complexes (He1V1, V2, V3) and is not macroscopic void swelling. The sign change from <1 without He to >1 with 2.30 eV He at 200 s depends on counting those complexes: excluding He_pV_1 (m_min=2) lowers the 2.30 eV ratio to 3.028; requiring m>=3 vacancies lowers it to 0.918 (no reversal, while no-He is 8.338e-6 and 0.873 eV is 0.429); requiring m>=4 removes steady-source V3 and gives a He-free ratio of 1.505 (no suppression to reverse, with 647.1 at 2.30 eV and 9904 at 0.873 eV). Adding He increases the absolute pulsed and continuous clustered-vacancy inventories at every resolved threshold m_min=1..12, and raises the pulsed/continuous ratio for m_min=1..6; for m_min>=7 (2.30 eV) and m_min>=8 (both bindings), the He-free ratio exceeds the He-bearing ratio as continuous bare clusters collapse above V6.",
+  "threshold_dependence": "Requiring m>=m_min vacancies (bare m>=max(2,m_min), mixed m>=m_min, plus tails) at 573 K, 1 Hz, 200 s shows that continuous bare inventory is 98.0% source-injected mobile V3 and 2.0% V2. Excluding He_pV_1 and He_pV_2 drops 2.30 eV below 1 at m_min=3 (0.918; it crosses unity between cycles 212 and 213, whereas m_min=1 and 2 cross at cycles 26 and 90, and 0.873 eV crosses at cycle 302 for m_min=1..2); scanning Eb(He1V1) over 0.873..5.00 eV places the 200 s m_min=1 unity crossing between 1.45 and 1.55 eV (0.809 to 1.047) while even 5.00 eV (zero dissociation) stays at 0.918 for m_min=3 with R_HV>=415.2 throughout; excluding V3 pushes the He-free control above 1 from shot 1 onward (1.466 at 1 s, 1.505 at 200 s, 1.510 at 1000 s; 3.720 at m_min=5 where bare clusters become immobile). All clusters up to m=12 have spherical diameters <=0.65 nm, below typical TEM cavity visibility (~1 nm, ~44 vacancies).",
+  "sampling": "The 1 Hz endpoints are just before the next shot, 0.999999 s after the trailing edge. At 1 and 10 ms after pulse 200 the He-free inclusive ratios against the full-dose steady reference are 2.94 and 1.77 with LSODA, or 3.10 and 1.87 with the original controller and force_exact=1. Exact cycle-200 time averaging via augmented-ODE BDF (data/cycle_avg.csv, tol_diff <= 1.6e-7) removes He-free suppression at every cutoff m_min=1..12 (giving 1.058 without He, 8.726 at 2.30 eV, and 1.828 at 0.873 eV at m_min=1). He-free vacancy losses at 200 s are dominated by sinks. Recombination accounts for 0.628% pulsed and 0.432% steady. Dissociation can also lower the inclusive inventory without destroying vacancies.",
+  "controller_replays": "At 573 K the He-free 200 s inclusive ratio becomes 7.943e-6 resolving each cycle at the original tolerances and 8.174e-6 with rtol=1e-6, atol=1. The 1000 s end-of-cycle bare vacancy cluster number ratios are 2.903e-6 (2.30 eV) and 2.946e-6 (0.873 eV) at the original tolerances with force_exact=1. The submitted He-bearing inclusive ratios were 7.510 and 0.761 at 200 s, then 26.12 and 1.492 at 1000 s. Those macro rows are diagnostic only.",
   "closest_prior_result": "He et al. (2024), J. Nucl. Mater. 601, 155325, Sec. 3.1.1 and Fig. 8, doi:10.1016/j.jnucmat.2024.155325, find the opposite He-V behavior at 573 and 773 K. They report no net V-He accumulation under pulsing at any frequency studied, but accumulation under steady irradiation. The disagreement remains unresolved.",
-  "still_open": "Substantial fluence, the 0.01 to 1 dpa duration and spacing sweep, spatial interactions among cascades and existing defects, evolving sinks, global uncertainty quantification and validation against physical swelling.",
-  "verification": "Reconstruct the tables with python3 run_suite.py check. The revised estimates use separate LSODA integrations for every burst and gap. The original controller is replayed with and without extrapolation in data/controller_checks.csv. Independent Python BDF checks compare the continuous trajectories from zero, the first cycle and selected later cycles starting from saved states.",
-  "weakest_step": "The homogenized source, reaction network and binding law are model choices. A finite-volume stochastic comparison with the same rates has not been established.",
+  "still_open": "Substantial fluence, the 0.01 to 1 dpa duration and spacing sweep, spatial interactions among cascades and existing defects, evolving sinks, global uncertainty quantification and validation against physical cavity swelling.",
+  "verification": "Reconstruct all 23 tables including data/thresholds.csv, data/threshold_sensitivity.csv, data/threshold_variants.csv, data/threshold_ablations.csv, data/threshold_history.csv and data/binding_scan.csv with python3 run_suite.py check. The revised estimates use separate LSODA integrations for every burst and gap. Independent Python BDF checks compare 58 states in data/bdf_check.csv, 144 thresholded vacancy inventories (m_min=1..12 at 200 and 1000 s) in data/bdf_thresholds.csv (max rel diff 2.02e-7), 36 exact cycle-200 time averages in data/cycle_avg.csv (max tol diff 1.57e-7), and full 200-cycle end-to-end BDF trajectories from zero in data/bdf_full200.csv (36 ratios across m_min=1..12, max rel diff 1.05e-6). Grid checks include N_He=12 (32x32x12x16 at 200 s, max rel diff 3.57e-7) and 32x32x8x16 at 1000 s.",
+  "weakest_step": "The homogenized source (including direct V2/V3 clustering fractions), reaction network and binding law are model choices. A finite-volume stochastic comparison with the same rates has not been established.",
   "searches": [
     "He et al. (2024), Secs. 2-3, Figs. 4, 8, 11, Tables 1-4 and Appendix B, https://www.osti.gov/servlets/purl/2901375",
     "Fu and Willaime (2008), Table 2, reaction 3 in alpha-Fe, https://doi.org/10.1016/j.crhy.2007.09.018",
@@ -16,13 +17,19 @@
     "Nordlund et al. (2018), Eq. 7 and Table 1, https://www.osti.gov/servlets/purl/1427709",
     "Marian and Hoang (2012), the tungsten study cited as reference 45 in He et al., https://www.sciencedirect.com/science/article/abs/pii/S002231151200308X"
   ],
-  "longer_exposure": "At 573 K, 1 Hz and 1000 s (4.2e-5 dpa), LSODA gives end-of-cycle bare vacancy cluster density ratios of 2.989e-6 at both binding energies to this precision. The swelling ratios are 26.73 at 2.30 eV and 1.508 at 0.873 eV.",
+  "longer_exposure": "At 573 K, 1 Hz and 1000 s (4.2e-5 dpa), LSODA gives end-of-cycle bare vacancy cluster density ratios of 2.989e-6 for No He, 2.30 eV and 0.873 eV to this precision. The inclusive clustered-vacancy inventory ratios are 8.090e-6 (No He), 26.73 (2.30 eV) and 1.508 (0.873 eV).",
   "endpoints": {
     "s1_noHe_T573_f1_puls": {
       "t_pulsed": 200.0,
       "dpa": 8.4e-06,
       "sw_pc": 8.170918e-06,
       "Vcl_pc": 3.018465e-06
+    },
+    "s1_noHe_T573_f1_1000_puls": {
+      "t_pulsed": 1000.0,
+      "dpa": 4.2e-05,
+      "sw_pc": 8.090077e-06,
+      "Vcl_pc": 2.988522e-06
     },
     "s1_dft_T573_f1_puls": {
       "t_pulsed": 200.0,
@@ -52,5 +59,15 @@
       "Vcl_pc": 2.988522e-06,
       "HV_pc": 40524.03
     }
+  },
+  "thresholds_200s": {
+    "m_1": {"noHe": 8.170918e-06, "dft": 7.683862, "xol": 0.7688586},
+    "m_2": {"noHe": 8.170918e-06, "dft": 3.028081, "xol": 0.7688581},
+    "m_3": {"noHe": 8.337882e-06, "dft": 0.917838, "xol": 0.4290494},
+    "m_4": {"noHe": 1.505013, "dft": 647.0891, "xol": 9903.751},
+    "m_5": {"noHe": 3.719555, "dft": 622.7614, "xol": 5614.734},
+    "m_6": {"noHe": 3.926584, "dft": 608.1628, "xol": 1613.693},
+    "m_7": {"noHe": 13416.38, "dft": 761.8559, "xol": 30502.13},
+    "m_8": {"noHe": 87184.15, "dft": 785.428, "xol": 31990.51}
   }
 }

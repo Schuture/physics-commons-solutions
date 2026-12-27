@@ -13,7 +13,7 @@ def draw():
     densities = read(DATA/"phase.csv")
     fig, (a,b) = plt.subplots(1,2,figsize=(11,4.3))
     fig.subplots_adjust(left=.084,right=.981,bottom=.18,top=.75,wspace=.29)
-    a.set_title("Clustered-vacancy volume relative to steady",fontsize=11,loc="left",pad=11)
+    a.set_title("Inclusive clustered-vacancy ratio (bare ≥ 2, He–V ≥ 1)",fontsize=10.5,loc="left",pad=11)
     b.set_title("He₁V₁ concentration (m⁻³)",fontsize=11,loc="left",pad=11)
     a.axhline(1,ls="--",lw=1,color="#475569")
     a.set_ylim(1e-6,1.2e3)
