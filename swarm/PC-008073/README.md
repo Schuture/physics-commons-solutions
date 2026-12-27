@@ -1,0 +1,7 @@
+# PC-8073: Pulsar dipole decay: model-dependent ATNF and kinematic-age fits favor slow exponential decay over constant or rapid unfloored fields
+
+Assuming force-free spin-down and alignment (n=3), a constant birth rate, stationary spatially averaged radio visibility and unfloored exponential decay, joint fits to 2,220 ATNF v2.9.0 pulsars and 35 kinematic-age pulsars with a pair-production death valley give e-folding times of about 27–35 Myr on the full sample (19–43 Myr across subsample fits), preferred over a constant field by ΔBIC≈70 and 111 in the two isotropic-prior visibility models. The age likelihood conditional on P, Pdot and obliquity alone gives τ_O ≥ 12.4 Myr (95%) for this law, with ΔlnL=-7.22 at 8.3 Myr relative to a constant field, and strongly disfavors the tested steep power law (β=1.8: ΔlnL=-262 to -1188) and Hall decay at 0.46 Myr (ΔlnL=-693).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8073
+
+Limits: The inference depends on the model, with no full 3D Galactic survey simulation, and some fits are not fully optimized on flat likelihood ridges (a nested V3 fit at 19.4 Myr beats the quoted 34.6 Myr stop by 1.75 in lnL). Core-floored rapid decay remains compatible with the kinematic ages for a large enough core fraction and is disfavored only through the population fit over the tested grid. The submitted text's attribution of the earlier 8.3 Myr result to omitting a death line is not adopted here, since its own no-death-line fits also prefer about 30 Myr.
