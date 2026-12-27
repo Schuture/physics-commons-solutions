@@ -6,7 +6,7 @@ violate optical distance duality?").
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-      python3 submission/PC-008167/make_figures.py
+      python3 make_figures.py
 """
 
 import json
@@ -69,20 +69,26 @@ def fig1_parameter_space(res):
     ax.plot(ma_f, g_f_47, color="#E377C2", lw=1.4, ls="-.",
             label="COBE/FIRAS 95% (prim. $B_0=47$ pG, LZ+HI)")
 
-    # Required curves (optimized over ALL domain sizes s in (0, inf))
-    ax.plot(ma, sc["void_1nG_caseI_z005"], color="#D62728", lw=2.2,
-            label="Req. Case I ($P_{a\\gamma}\\geq0.6$, $z=0.05$, void 1 nG, opt. $s$)")
-    ax.plot(ma, sc["void_1nG_r7p4_z005"], color="#FF7F0E", lw=2.0, ls="--",
-            label="Req. Case II ($r_0=7.4$, $^{56}$Ni EM decay budget, 1 nG, opt. $s$)")
-    ax.plot(ma, sc["void_1nG_r140_z005"], color="#2CA02C", lw=1.8, ls="-.",
-            label="Req. Case II ($r_0=140$, total C/O fusion ceiling, 1 nG, opt. $s$)")
-    ax.plot(ma, sc["fil_50nG_caseI_z005"], color="#9467BD", lw=1.6, ls=":",
-            label="Req. Case I (filaments 50 nG, $n_e=10^{-5}$, $f=0.05$, opt. $s$)")
+    # Required curves (exact non-linearized, evolving-density, optimized over physical s <= D_c(0.05))
+    ax.plot(ma, sc["void_1nG_caseI_z005"], color="#D62728", lw=2.1,
+            label="Req. Case I ($P_{a\\gamma}\\geq0.60$, $z=0.05$, void 1 nG, opt. $s$)")
+    ax.plot(ma, sc["void_1nG_caseI_ceil_z005"], color="#D62728", lw=1.6, ls="--",
+            label="Req. Case I ceil. ($P_{a\\gamma}\\geq0.40$, $r_0=1$, void 1 nG)")
+    ax.plot(ma, sc["void_1nG_r7p42_z005"], color="#FF7F0E", lw=2.0, ls="-.",
+            label="Req. Case II ($r_0=7.42$, $^{56}$Ni EM decay budget, void 1 nG)")
+    ax.plot(ma, sc["void_1nG_r140_z005"], color="#2CA02C", lw=1.7, ls=":",
+            label="Req. Case II ($r_0=140$, total C/O fusion ceiling, void 1 nG)")
+    ax.plot(ma, sc["fil_50nG_caseI_z005"], color="#9467BD", lw=1.6, ls="--",
+            label="Req. Case I (expanding filaments 50 nG, $n_{e,0}=10^{-5}$, $f=0.05$)")
+    ax.plot(ma, sc["sheet_10nG_caseI_z005"], color="#17BECF", lw=1.6, ls="-.",
+            label="Req. Case I (expanding sheets 10 nG, $n_{e,0}=3\\times10^{-8}$, $f=0.40$)")
 
     # Vertical markers
     wp_v = omega_p_ev(N_E_VOID_CM3)
+    wp_v_005 = wp_v * (1.05**1.5)
+    ax.axvspan(wp_v, wp_v_005, color="#FFD700", alpha=0.22, lw=0)
     ax.axvline(wp_v, color="#333333", lw=0.8, ls=":", alpha=0.6)
-    ax.text(wp_v * 1.15, 1.5e-15, "$\\omega_p^{\\rm void}$", fontsize=8, rotation=90, va="bottom")
+    ax.text(wp_v * 1.22, 1.5e-15, "$\\omega_p^{\\rm void}$ (0–0.05)", fontsize=8, rotation=90, va="bottom")
     ax.axvline(1e-11, color="#555555", lw=0.8, ls="--", alpha=0.6)
     ax.text(1.15e-11, 1.5e-15, "Host ISM res.", fontsize=8, rotation=90, va="bottom")
     ax.axvline(3.7e-6, color="#555555", lw=0.8, ls="--", alpha=0.6)
@@ -94,9 +100,9 @@ def fig1_parameter_space(res):
     ax.set_ylim(1e-15, 1e-8)
     ax.set_xlabel(r"ALP mass $m_a$ [eV]")
     ax.set_ylabel(r"ALP–photon coupling $g_{a\gamma}$ [GeV$^{-1}$]")
-    ax.set_title("PC-008167: Universal Optimal-$s$ No-Go Map for 20% SN Ia Brightening")
+    ax.set_title("PC-008167: Exact Evolving-Density Optimal-$s$ Coupling Map ($z=0.05$)")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2,
-              frameon=True, framealpha=0.95, fontsize=8.0)
+              frameon=True, framealpha=0.95, fontsize=7.6)
     ax.grid(True, which="both", ls=":", alpha=0.25)
     fig.savefig(os.path.join(FIG_DIR, "fig1_parameter_space_nogo.png"))
     plt.close(fig)
@@ -213,10 +219,10 @@ def fig3_diagnostics(res):
     z_star = 0.02
     from alp_propagation import delta_ag_ev, MPC_TO_EV_INV, C_KM_S, H0_FID
     ma_lz = l1_ssc["m_a_eV"]
-    Hn_eV = ((C_KM_S / H0_FID) / (3.0 * (1.0 + z_star) * float(E_lcdm(z_star)))) * MPC_TO_EV_INV
+    Hn_eV = ((C_KM_S / H0_FID) / (3.0 * float(E_lcdm(z_star)))) * MPC_TO_EV_INV
     for g, col, lbl in [(3.6e-12, "#D62728", "L1 $g=3.6\\times10^{-12}$, 1 nG"),
                         (6.3e-13, "#2CA02C", "L1 $g=6.3\\times10^{-13}$, 1 nG")]:
-        dag = delta_ag_ev(g, 1e-9)
+        dag = delta_ag_ev(g, 1e-9 * (1.0 + z_star)**2)
         om = firas["omega_eV"] * (1.0 + z_star)
         dD = ma_lz**2 / (2.0 * om * Hn_eV)
         pl = 0.5 * (1.0 - np.exp(-2.0 * np.pi * dag**2 / dD))
@@ -235,19 +241,21 @@ def fig3_diagnostics(res):
     # (c) L2 super-coherent cancellation scatter vs observed Hubble residual RMS
     ax = axes[2]
     l2 = res["loopholes"]["L2_void_plasma_cancellation"]
-    labels_l2 = ["$s=1211$ Mpc\n($g=6.3\\times10^{-13}$)",
-                 "$s=212$ Mpc\n($g=3.6\\times10^{-12}$)",
-                 "$s=10$ Mpc\n($g=3.6\\times10^{-12}$)"]
+    labels_l2 = ["$s=1211$ Mpc\n$6.3\\times10^{-13}$\n$r_0=0.85$",
+                 "$s=212$ Mpc\n$3.6\\times10^{-12}$\n$r_0=0.85$",
+                 "$s=212$ Mpc\n$3.6\\times10^{-12}$\n$r_0=7.42$",
+                 "$s=10$ Mpc\n$3.6\\times10^{-12}$\n$r_0=0.85$"]
     x2 = np.arange(len(l2))
     s005 = [d["z005_dm_std"] for d in l2]
     s050 = [d["z050_dm_std"] for d in l2]
     ax.bar(x2 - 0.18, s005, width=0.34, color="#9467BD", label="$z=0.05$ sightline $\\sigma_{\\Delta m}$")
     ax.bar(x2 + 0.18, s050, width=0.34, color="#17BECF", label="$z=0.50$ sightline $\\sigma_{\\Delta m}$")
     ax.axhline(0.10, color="#D62728", ls="--", lw=1.2, label="Max allowed extra $\\sigma\\sim0.10$ mag")
-    ax.set_xticks(x2); ax.set_xticklabels(labels_l2, fontsize=7.5)
+    ax.set_xticks(x2); ax.set_xticklabels(labels_l2, fontsize=7.0)
+    ax.set_ylim(0.0, 0.205)
     ax.set_ylabel(r"Sightline scatter $\sigma_{\Delta m}$ [mag]")
     ax.set_title("(c) L2 Void-Cancellation Scatter")
-    ax.legend(fontsize=7.3, loc="upper right")
+    ax.legend(fontsize=7.3, loc="upper left")
     ax.grid(True, axis="y", ls=":", alpha=0.3)
 
     fig.tight_layout()
@@ -286,16 +294,19 @@ def fig4_convergence(res):
     ax.set_title("(b) Continuous Turbulent Field Convergence")
     ax.legend(); ax.grid(True, which="both", ls=":", alpha=0.3)
 
-    # (c) Landau-Zener DOP853 vs analytic
+    # (c) Landau-Zener & Evolving-density ODE vs. analytic / transfer matrix
     ax = axes[1, 0]
     lz = cv["landau_zener_span"]
     hs = [r["half_span"] for r in lz]
     er = [r["abs_err"] for r in lz]
-    ax.loglog(hs, er, "D-", color="#FF7F0E", label="$|P_{\\rm DOP853} - P_{\\rm LZ}|$")
-    ax.set_xlabel("Domain half-span [$\\times \\max(w_{\\rm res}, \\ell_{\\rm osc})$]")
+    ax.loglog(hs, er, "D-", color="#FF7F0E", label="$|P_{\\rm DOP853} - P_{\\rm LZ}|$ vs. span")
+    ev = cv["evolving_N_sub_vs_DOP853"]
+    ax.loglog([r["n_sub_total"] for r in ev], [r["abs_diff"] for r in ev], "o--", color="#1F77B4",
+              label="$|P_{\\rm TM}(N_{\\rm sub}) - P_{\\rm DOP853}|$ (evolving $n_e$)")
+    ax.set_xlabel("Half-span [$\\times w$] or sub-steps $N_{\\rm sub}$")
     ax.set_ylabel("Absolute error")
-    ax.set_title("(c) Landau-Zener ODE vs. Analytic")
-    ax.legend(); ax.grid(True, which="both", ls=":", alpha=0.3)
+    ax.set_title("(c) ODE vs. Analytic LZ & Evolving TM")
+    ax.legend(fontsize=7.5); ax.grid(True, which="both", ls=":", alpha=0.3)
 
     # (d) FIRAS z-grid convergence
     ax = axes[1, 1]

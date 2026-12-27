@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Quantitative No-Go Theorem & Likelihood Analysis for PC-008167:
+Multi-Observable Exclusion & Likelihood Analysis for PC-008167:
 "Can photon-axion conversion brighten supernovae enough to violate optical
 distance duality?"
 
@@ -14,14 +14,15 @@ Computes:
      Case II (non-photon primary ALP emission, energy budget & thermal
      Primakoff optical luminosity) production limits across WD, SN Ia ejecta,
      CSM, host ISM, and host CGM environments.
-  4. Universal optimal-domain-size scan across (m_a, g_{a gamma}) in
-     [1e-18, 1e-4] eV x [1e-16, 1e-8] GeV^-1 for voids, sheets, and cosmic
-     filaments, certified against conservative (ICM-independent) and stringent
-     (cluster X-ray) astrophysical bounds, COBE/FIRAS 43-channel CMB monopole
-     residuals (primordial + dark ages + neutral H + late-time seeded z_B),
-     quasar/cosmic opacity, direct Pantheon+ + DESI DR2 likelihood, SN Ia
-     color (with SALT2 beta*c feedback!) & NIR H0 (Galbany et al. 2023),
-     sightline scatter, and linear polarization.
+  4. Exact non-linearized, evolving-density optimal-domain-size scan across
+     (m_a, g_{a gamma}) in [1e-18, 1e-4] eV x [1e-16, 1e-8] GeV^-1 for voids,
+     sheets, and expanding/collapsed cosmic filaments resolving every plasma
+     resonance band [omega_p(0), omega_p(0.05)], compared against conservative
+     (ICM-independent) and stringent (cluster X-ray) astrophysical bounds,
+     COBE/FIRAS 43-channel CMB monopole residuals (primordial + dark ages +
+     neutral H + late-time seeded z_B), quasar/cosmic opacity, direct
+     Pantheon+ + DESI DR2 likelihood, SN Ia color (with SALT2 beta*c feedback)
+     & NIR H0 (Galbany et al. 2023), sightline scatter, and linear polarization.
   5. Dedicated deep-dive quantitative tests of all 6 subtle loopholes:
        (L1) IGM MSW Landau-Zener resonance at m_a ~ omega_p^{IGM}(z_*)
        (L2) Super-coherent plasma cancellation m_a ~ omega_p^{void}
@@ -40,7 +41,7 @@ Computes:
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-      python3 submission/PC-008167/constraints_analysis.py
+      python3 constraints_analysis.py
 """
 
 import argparse
@@ -48,18 +49,19 @@ import json
 import os
 import time
 import numpy as np
-from scipy.linalg import cho_factor, cho_solve
-from scipy.optimize import minimize
+from scipy.linalg import cho_factor, cho_solve, expm
+from scipy.optimize import minimize, brentq
 
 from alp_propagation import (
     ALPHA_EM, CM_TO_EV_INV, C_KM_S, GEV_INV_TO_EV_INV, G_TO_EV2,
     H0_EV_PER_KMS_MPC, H0_FID, KPC_TO_EV_INV, K_TO_EV, MPC_TO_EV_INV,
     M_E_EV, N_E_IGM_AVG_CM3, N_E_SHEET_CM3, N_E_VOID_CM3, N_H0_CM3,
-    OM_FID, P0_single_domain, P_ag_cell_integral, T_CMB0_EV,
-    comoving_distance_mpc, dark_photon_4state_max_conv, delta_ag_ev,
-    delta_hi_ev, delta_cmb_ev, E_lcdm, landau_zener_exact_check,
-    omega_p_ev, optimal_s_La_inv, P_ag_firas_exact, propagate_3state_mc,
-    propagate_broadband_mc, solve_recombination_xe,
+    OM_FID, P0_single_domain, P_ag_cell_integral, P_ag_evolving_multidomain,
+    T_CMB0_EV, comoving_distance_mpc, dark_photon_4state_max_conv, delta_ag_ev,
+    delta_hi_ev, delta_cmb_ev, E_lcdm, exact_static_max_P_over_s,
+    landau_zener_exact_check, max_P_ag_over_s_evolving, omega_p_ev,
+    optimal_s_La_inv, P_ag_firas_exact, propagate_3state_mc,
+    propagate_broadband_mc, single_domain_ode_check, solve_recombination_xe,
 )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -430,76 +432,192 @@ def compute_production_table():
 
 
 # ---------------------------------------------------------------------------
-# Universal optimal-s parameter-space scan
+# Exact evolving-density, non-linearized optimal-s parameter-space scan
 # ---------------------------------------------------------------------------
 def scan_parameter_space(firas, recomb_data, n_ma=90, n_g=80):
     """
-    Scan (m_a, g_{a gamma}) in [1e-18, 1e-4] eV x [1e-16, 1e-8] GeV^-1.
-    At every point, optimize domain size s over (0, inf) for maximum optical
-    conversion probability P_{a->gamma}(z=0.5, omega=2.5 eV), and evaluate:
-      - Required g_{a gamma} for Case I (r0=0.80, P_ag >= 0.67*0.9 ~ 0.60, or exact 0.20/(0.8-0.5)=0.667 -> L_a <= 200 Mpc by z=0.05)
-      - Required g_{a gamma} for Case II (r0=7.4 decay budget -> P_ag >= 0.029; r0=40 -> P_ag >= 0.0051; r0=140 total-fusion ceiling -> P_ag >= 0.00143)
-      - FIRAS 43-channel bound (with primordial B=1 nG, s=1 Mpc, full Peebles recomb + neutral H!)
+    Scan (m_a, g_{a gamma}) in [1e-18, 1e-4] eV x [1e-16, 1e-8] GeV^-1 using the
+    EXACT, non-linearized, evolving-density multi-domain propagator
+    (max_P_ag_over_s_evolving) over all physical domain sizes s in (0, D_c(z)]
+    on a dense mass grid resolving every environment's plasma resonance band
+    [omega_p(0), omega_p(0)*(1+z)^1.5]:
+      - Voids (n_e0 = 1.6e-8 cm^-3):    [4.70, 5.05]e-15 eV
+      - Sheets (n_e0 = 3.0e-8 cm^-3):   [6.43, 6.92]e-15 eV
+      - Filaments (n_e0 = 1e-5 cm^-3):  [1.17, 1.26]e-13 eV
+      - Filaments (n_e0 = 2e-6 cm^-3):  [5.25, 5.65]e-14 eV
+    Also computes:
+      - Constant-density (collapsed/virialized) exact non-linearized filament test
+      - Sensitivity checks for 3D-isotropic B (iso_3d) and B-band (rest 2.686 eV, obs 2.82 eV)
+      - Diagnostic comparison at m_a = omega_p(0) between old static linearized,
+        exact static non-linearized (s <= D_c), and exact evolving-density propagation
+      - Exact 43-channel COBE/FIRAS 95% C.L. limits for primordial B-fields.
     """
-    ma_grid = np.geomspace(1e-18, 1e-4, n_ma)
-    g_grid = np.geomspace(1e-16, 1e-8, n_g)
+    z_tgt = 0.05
+    dc_005 = float(comoving_distance_mpc(z_tgt))
 
-    # Precompute for each m_a the minimum g_{a gamma} needed to reach target P_ag at z=0.05 (Hubble flow)
-    # and at z=0.5 (BAO/SN) in voids (B=1 nG, n_e=1.6e-8) optimized over ALL s in (0, inf)
-    # Using exact inequality: rate <= (3/2) * (2 dag^2 / k) * f_star
-    # For Case I saturation at z=0.05: require L_a <= 200 Mpc (rate >= 5e-3 Mpc^-1)
-    # For Case II at z=0.05 with r0: require P_ag >= 0.20 / (r0 - 0.5) => rate * D_c(0.05) >= -ln(1 - 1.5*P_req)
-    dc_005 = float(comoving_distance_mpc(0.05))
-    dc_050 = float(comoving_distance_mpc(0.50))
+    # Build resonance-resolving mass grid spanning [1e-18, 1e-4] eV (61 pts per resonance band)
+    pts = [np.geomspace(1e-18, 1e-4, 75)]
+    for ne_ref in (N_E_VOID_CM3, N_E_SHEET_CM3, 2e-6, 1e-5):
+        wp0 = float(omega_p_ev(ne_ref))
+        wp1 = wp0 * (1.0 + z_tgt)**1.5
+        pts.append(np.geomspace(0.5 * wp0, 2.0 * wp1, 21))
+        pts.append(np.linspace(0.95 * wp0, 1.05 * wp1, 61))
+    ma_grid = np.unique(np.concatenate(pts))
 
-    def min_g_for_rate(ma_arr, target_rate_Mpcinv, B0_G, ne0_cm3, f_fill=1.0, omega_eV=2.5):
+    # Legacy static weak-mixing linearized formula (retained ONLY for far-off-resonance
+    # g > 1e-6 high-mass extrapolation and for explicit diagnostic comparison at m_a = wp)
+    def min_g_static_linearized(ma_arr, target_rate_Mpcinv, B0_G, ne0_cm3, f_fill=1.0, omega_eV=2.5):
         u_star = 1.1655611852072114
         f_star = np.sin(u_star)**2 / u_star
         dg = -omega_p_ev(ne0_cm3)**2 / (2.0 * omega_eV)
-        out = np.empty_like(ma_arr)
-        for i, ma in enumerate(ma_arr):
+        ma_a = np.atleast_1d(np.asarray(ma_arr, dtype=float))
+        out = np.empty_like(ma_a)
+        for i, ma in enumerate(ma_a):
             da = -ma**2 / (2.0 * omega_eV)
             d_mis = abs(dg - da)
-            # Solve: f_fill * 1.5 * (2 dag^2 / sqrt(4 dag^2 + d_mis^2)) * f_star * MPC = target_rate
-            # Let c = 3.0 * f_fill * f_star * MPC / target_rate, x = dag > 0:
-            # c * x^2 = sqrt(4 x^2 + d_mis^2) => c^2 x^4 - 4 x^2 - d_mis^2 = 0
             c = 3.0 * f_fill * f_star * MPC_TO_EV_INV / target_rate_Mpcinv
             x2 = (4.0 + np.sqrt(16.0 + 4.0 * c**2 * d_mis**2)) / (2.0 * c**2)
-            dag_req = np.sqrt(x2)
-            # dag = 0.5 * g_GeVinv * 1e-9 * B0 * G_TO_EV2
-            out[i] = 2.0 * dag_req / (GEV_INV_TO_EV_INV * B0_G * G_TO_EV2)
+            out[i] = 2.0 * np.sqrt(x2) / (GEV_INV_TO_EV_INV * B0_G * G_TO_EV2)
         return out
 
-    # Target rates at z=0.05 (so brightening covers SH0ES HF + BAO+SN!) and z=0.50
-    def rate_req_from_r0(r0, dc):
-        p_req = 0.20 / (r0 - 0.5)
-        if p_req >= 2.0 / 3.0:
-            return 1.0 / dc  # conservative: need >= 1 e-fold (actually >= 2-3 e-folds for P->0.60)
-        return -np.log(1.0 - 1.5 * p_req) / dc
+    # Exact non-linearized, evolving-density optimal-s solver across ma_arr for multiple P_req targets
+    def solve_exact_curves(ma_arr, B0_G, ne0_cm3, f_fill, P_targets, omega0=2.5,
+                           iso_3d=False, evolve_density=True, n_sub_total=160):
+        g_coarse = np.geomspace(1e-14, 1e-6, 33)  # 0.25 dex grid, covers all plotted/relevant g
+        P_mat = np.zeros((len(g_coarse), len(ma_arr)))
+        S_mat = np.zeros((len(g_coarse), len(ma_arr)))
+        for ig, gv in enumerate(g_coarse):
+            P_mat[ig], S_mat[ig] = max_P_ag_over_s_evolving(
+                z_tgt, gv, ma_arr, omega0_eV=omega0, B0_G=B0_G, ne0_cm3=ne0_cm3,
+                f_fill=f_fill, n_sub_total=n_sub_total, iso_3d=iso_3d,
+                evolve_density=evolve_density
+            )
+        results = {}
+        for key, P_req in P_targets.items():
+            # Fallback rate for far-off-resonance high-m_a points where g_req > 1e-6 GeV^-1
+            rate_fb = (-np.log(max(1.0 - 1.5 * P_req, 1e-6)) / dc_005) if P_req < 0.66 else (2.30 / dc_005)
+            g_fb = min_g_static_linearized(ma_arr, rate_fb, B0_G, ne0_cm3, f_fill=f_fill, omega_eV=omega0)
+            g_lo = np.full(len(ma_arr), g_coarse[0])
+            g_hi = np.full(len(ma_arr), g_coarse[-1])
+            valid = np.zeros(len(ma_arr), dtype=bool)
+            for im in range(len(ma_arr)):
+                idx = np.where(P_mat[:, im] >= P_req)[0]
+                if len(idx) > 0:
+                    i0 = idx[0]
+                    valid[im] = True
+                    g_hi[im] = g_coarse[i0]
+                    g_lo[im] = g_coarse[i0 - 1] if i0 > 0 else g_coarse[0] * 0.1
+            idx_v = np.where(valid)[0]
+            g_req = g_fb.copy()
+            s_opt = np.full(len(ma_arr), 1.0)
+            if len(idx_v) > 0:
+                lo_v = g_lo[idx_v].copy()
+                hi_v = g_hi[idx_v].copy()
+                ma_v = ma_arr[idx_v]
+                s_v = S_mat[np.clip(np.searchsorted(g_coarse, hi_v), 0, len(g_coarse) - 1), idx_v]
+                for _ in range(12):
+                    mid = np.sqrt(lo_v * hi_v)
+                    pm, sm = max_P_ag_over_s_evolving(
+                        z_tgt, mid, ma_v, omega0_eV=omega0, B0_G=B0_G, ne0_cm3=ne0_cm3,
+                        f_fill=f_fill, n_sub_total=n_sub_total, iso_3d=iso_3d,
+                        evolve_density=evolve_density
+                    )
+                    hit = pm >= P_req
+                    hi_v = np.where(hit, mid, hi_v)
+                    lo_v = np.where(hit, lo_v, mid)
+                    s_v = np.where(hit, sm, s_v)
+                g_req[idx_v] = hi_v
+                s_opt[idx_v] = s_v
+            results[key] = (g_req, s_opt)
+        return results
 
-    # For Case I saturation (P_ag >= 0.60, r0 = 0.83): require tau = 2.30 (L_a = dc/2.3)
-    rate_c1_005 = 2.30 / dc_005
-    rate_c1_050 = 2.30 / dc_050
-    rate_r7_005 = rate_req_from_r0(7.4, dc_005)
-    rate_r40_005 = rate_req_from_r0(40.0, dc_005)
-    rate_r140_005 = rate_req_from_r0(140.0, dc_005)
-    rate_r140_050 = rate_req_from_r0(140.0, dc_050)
+    # Target conversion probabilities at z=0.05:
+    # - Case I benchmark (P >= 0.60, matching r0 = 0.833 for R=1.20)
+    # - Case I U(3) coherent source-conversion ceiling (f <= 1/2 => r0 <= 1.0 => P >= 0.40 for R=1.20)
+    # - Case II 56Ni EM decay budget (r0 = 7.4208 => P >= 0.20 / 6.9208 = 0.028898)
+    # - Case II total C/O fusion ceiling (r0 = 139.67 => P >= 0.20 / 139.17 = 0.001437)
+    r0_ni = 7.420800943112463
+    r0_fus = 139.67276678153692
+    P_c1 = 0.60
+    P_c1_ceil = 0.40
+    P_r7 = 0.20 / (r0_ni - 0.5)
+    P_r140 = 0.20 / (r0_fus - 0.5)
+
+    void_1nG = solve_exact_curves(
+        ma_grid, 1e-9, N_E_VOID_CM3, 1.0,
+        {"caseI": P_c1, "caseI_ceil": P_c1_ceil, "r7p42": P_r7, "r140": P_r140},
+        omega0=2.5, iso_3d=False, evolve_density=True
+    )
+    void_47pG = solve_exact_curves(
+        ma_grid, 4.7e-11, N_E_VOID_CM3, 1.0,
+        {"caseI": P_c1, "caseI_ceil": P_c1_ceil, "r7p42": P_r7},
+        omega0=2.5, iso_3d=False, evolve_density=True
+    )
+    fil_50nG = solve_exact_curves(
+        ma_grid, 5e-8, 1e-5, 0.05,
+        {"caseI": P_c1, "caseI_ceil": P_c1_ceil, "r7p42": P_r7},
+        omega0=2.5, iso_3d=False, evolve_density=True
+    )
+    sheet_10nG = solve_exact_curves(
+        ma_grid, 1e-8, N_E_SHEET_CM3, 0.40,
+        {"caseI": P_c1, "caseI_ceil": P_c1_ceil, "r7p42": P_r7},
+        omega0=2.5, iso_3d=False, evolve_density=True
+    )
+
+    # Resonance-band sensitivity checks for voids (3D-isotropic B, rest-frame B-band 2.686 eV, obs B-band 2.82 eV)
+    wp_v = float(omega_p_ev(N_E_VOID_CM3))
+    ma_void_band = np.unique(np.concatenate([
+        np.geomspace(1e-18, 0.8 * wp_v, 15),
+        np.linspace(0.95 * wp_v, 1.05 * wp_v * (1.0 + z_tgt)**1.5, 61),
+        np.geomspace(1.25 * wp_v * (1.0 + z_tgt)**1.5, 1e-12, 15),
+    ]))
+    void_1nG_iso3d = solve_exact_curves(
+        ma_void_band, 1e-9, N_E_VOID_CM3, 1.0,
+        {"caseI": P_c1, "caseI_ceil": P_c1_ceil, "r7p42": P_r7},
+        omega0=2.5, iso_3d=True, evolve_density=True
+    )
+    void_1nG_restB = solve_exact_curves(
+        ma_void_band, 1e-9, N_E_VOID_CM3, 1.0,
+        {"caseI": P_c1, "caseI_ceil": P_c1_ceil, "r7p42": P_r7},
+        omega0=2.82 / (1.0 + z_tgt), iso_3d=False, evolve_density=True
+    )
+    void_1nG_obsB = solve_exact_curves(
+        ma_void_band, 1e-9, N_E_VOID_CM3, 1.0,
+        {"caseI": P_c1, "caseI_ceil": P_c1_ceil, "r7p42": P_r7},
+        omega0=2.82, iso_3d=False, evolve_density=True
+    )
+
+    # Constant-density (collapsed/virialized, non-expanding) 50 nG filament exact non-linearized check
+    wp_fil = float(omega_p_ev(1e-5))
+    ma_fil_band = np.unique(np.concatenate([
+        np.geomspace(1e-16, 0.8 * wp_fil, 15),
+        np.linspace(0.96 * wp_fil, 1.04 * wp_fil, 25),
+        wp_fil * (1.0 + np.linspace(-0.004, 0.004, 33)),
+        np.geomspace(1.25 * wp_fil, 1e-11, 15),
+    ]))
+    fil_50nG_const = solve_exact_curves(
+        ma_fil_band, 5e-8, 1e-5, 0.05,
+        {"caseI": P_c1, "caseI_ceil": P_c1_ceil, "r7p42": P_r7},
+        omega0=2.5, iso_3d=False, evolve_density=False
+    )
 
     curves = {
         "ma_eV": ma_grid.tolist(),
         "g_cons_limit": g_limit_conservative(ma_grid).tolist(),
         "g_str_limit": g_limit_stringent_icm(ma_grid).tolist(),
-        "void_1nG_caseI_z005": min_g_for_rate(ma_grid, rate_c1_005, 1e-9, N_E_VOID_CM3).tolist(),
-        "void_1nG_caseI_z050": min_g_for_rate(ma_grid, rate_c1_050, 1e-9, N_E_VOID_CM3).tolist(),
-        "void_1nG_r7p4_z005": min_g_for_rate(ma_grid, rate_r7_005, 1e-9, N_E_VOID_CM3).tolist(),
-        "void_1nG_r40_z005": min_g_for_rate(ma_grid, rate_r40_005, 1e-9, N_E_VOID_CM3).tolist(),
-        "void_1nG_r140_z005": min_g_for_rate(ma_grid, rate_r140_005, 1e-9, N_E_VOID_CM3).tolist(),
-        "void_1nG_r140_z050": min_g_for_rate(ma_grid, rate_r140_050, 1e-9, N_E_VOID_CM3).tolist(),
-        "void_47pG_caseI_z005": min_g_for_rate(ma_grid, rate_c1_005, 4.7e-11, N_E_VOID_CM3).tolist(),
-        "fil_50nG_caseI_z005": min_g_for_rate(ma_grid, rate_c1_005, 5e-8, 1e-5, f_fill=0.05).tolist(),
-        "fil_20nG_d10_caseI_z005": min_g_for_rate(ma_grid, rate_c1_005, 2e-8, 2e-6, f_fill=0.05).tolist(),
-        "sheet_10nG_caseI_z005": min_g_for_rate(ma_grid, rate_c1_005, 1e-8, N_E_SHEET_CM3, f_fill=0.40).tolist(),
-        "fil_100nG_lowne_caseI_z005": min_g_for_rate(ma_grid, rate_c1_005, 1e-7, 1e-6, f_fill=0.10).tolist(),
+        "void_1nG_caseI_z005": void_1nG["caseI"][0].tolist(),
+        "void_1nG_caseI_ceil_z005": void_1nG["caseI_ceil"][0].tolist(),
+        "void_1nG_r7p42_z005": void_1nG["r7p42"][0].tolist(),
+        "void_1nG_r140_z005": void_1nG["r140"][0].tolist(),
+        "void_47pG_caseI_z005": void_47pG["caseI"][0].tolist(),
+        "void_47pG_caseI_ceil_z005": void_47pG["caseI_ceil"][0].tolist(),
+        "void_47pG_r7p42_z005": void_47pG["r7p42"][0].tolist(),
+        "fil_50nG_caseI_z005": fil_50nG["caseI"][0].tolist(),
+        "fil_50nG_caseI_ceil_z005": fil_50nG["caseI_ceil"][0].tolist(),
+        "fil_50nG_r7p42_z005": fil_50nG["r7p42"][0].tolist(),
+        "sheet_10nG_caseI_z005": sheet_10nG["caseI"][0].tolist(),
+        "sheet_10nG_caseI_ceil_z005": sheet_10nG["caseI_ceil"][0].tolist(),
+        "sheet_10nG_r7p42_z005": sheet_10nG["r7p42"][0].tolist(),
     }
 
     # Compute exact grid-convergent COBE/FIRAS 95% C.L. upper limit on g_{a gamma}(m_a)
@@ -550,39 +668,118 @@ def scan_parameter_space(firas, recomb_data, n_ma=90, n_g=80):
     curves["g_firas_nohi_1nG_1Mpc_95"] = g_firas_nohi_95
     curves["g_firas_47pG_1Mpc_95"] = g_firas_47pG_95
 
-    # Quantitative closure summary: check non-resonant (m_a <= 1e-15 or m_a >= 1e-13)
-    # and resonant-band (1e-15 < m_a < 1e-13) ratios!
-    def check_closure(key, lim_key):
-        ma_a = np.array(curves["ma_eV"])
-        g_req = np.array(curves[key])
-        g_lim = np.array(curves[lim_key])
-        ratio = g_req / g_lim  # > 1 means EXCLUDED!
-        # Split into non-cancellation (|m_a - wp_void|/wp_void > 0.2) and near-cancellation
-        wp_v = float(omega_p_ev(N_E_VOID_CM3))
-        m_hi = ma_a >= 1e-13
-        m_lo = ma_a <= 3e-15
-        m_win = (ma_a > 3e-15) & (ma_a < 1e-13)
+    # Build detailed closure certificates including exact off-resonance bounds, open mass
+    # intervals (where g_req < g_lim), and max P_{a->gamma} / R / min r0 at the bound itself.
+    def make_cert(ma_arr, g_req, s_opt, lim_name, B0_G, ne0_cm3, f_fill, r0_ref,
+                  omega0=2.5, iso_3d=False, evolve_density=True):
+        g_lim = g_limit_conservative(ma_arr) if lim_name == "cons" else g_limit_stringent_icm(ma_arr)
+        ratio = g_req / g_lim
+        im_min = int(np.argmin(ratio))
+        wp0 = float(omega_p_ev(ne0_cm3))
+        wp1 = wp0 * ((1.0 + z_tgt)**1.5 if evolve_density else 1.0)
+        m_lo = ma_arr <= 0.8 * wp0
+        m_hi = ma_arr >= 1.25 * wp1
+        open_idx = np.where(ratio < 1.0)[0]
+        open_interval = [float(ma_arr[open_idx[0]]), float(ma_arr[open_idx[-1]])] if len(open_idx) > 0 else None
+        # Compute max P_ag achieved right at g_lim across the resonance band
+        res_mask = (ma_arr >= 0.8 * wp0) & (ma_arr <= 1.25 * wp1)
+        g_bnd = float(g_lim[im_min])
+        p_bnd, s_bnd = max_P_ag_over_s_evolving(
+            z_tgt, g_bnd, ma_arr[res_mask], omega0_eV=omega0, B0_G=B0_G,
+            ne0_cm3=ne0_cm3, f_fill=f_fill, iso_3d=iso_3d, evolve_density=evolve_density
+        )
+        ib = int(np.argmax(p_bnd))
+        p_max_bnd = float(p_bnd[ib])
         return {
-            "min_ratio_all": float(np.min(ratio)),
-            "ma_at_min_all": float(ma_a[np.argmin(ratio)]),
-            "min_ratio_low_mass": float(np.min(ratio[m_lo])),
-            "min_ratio_high_mass": float(np.min(ratio[m_hi])),
-            "min_ratio_window": float(np.min(ratio[m_win])),
-            "ma_at_min_window": float(ma_a[m_win][np.argmin(ratio[m_win])]),
+            "min_ratio_all": float(ratio[im_min]),
+            "ma_at_min_all": float(ma_arr[im_min]),
+            "s_opt_at_min_Mpc": float(s_opt[im_min]),
+            "min_ratio_offres_low": float(np.min(ratio[m_lo])) if np.any(m_lo) else None,
+            "min_ratio_offres_high": float(np.min(ratio[m_hi])) if np.any(m_hi) else None,
+            "open_ma_interval_eV": open_interval,
+            "g_bound_GeVinv": g_bnd,
+            "max_P_at_bound": p_max_bnd,
+            "ma_at_max_P_bound": float(ma_arr[res_mask][ib]),
+            "s_at_max_P_bound_Mpc": float(s_bnd[ib]),
+            "max_R_at_bound_for_r0": float(1.0 + p_max_bnd * (r0_ref - 0.5)),
+            "min_r0_for_20pct_at_bound": float(0.5 + 0.20 / max(p_max_bnd, 1e-30)),
         }
 
     closure = {
-        "void_1nG_caseI_z005_vs_cons": check_closure("void_1nG_caseI_z005", "g_cons_limit"),
-        "void_1nG_caseI_z005_vs_str": check_closure("void_1nG_caseI_z005", "g_str_limit"),
-        "void_1nG_r7p4_z005_vs_cons": check_closure("void_1nG_r7p4_z005", "g_cons_limit"),
-        "void_1nG_r7p4_z005_vs_str": check_closure("void_1nG_r7p4_z005", "g_str_limit"),
-        "void_1nG_r140_z005_vs_cons": check_closure("void_1nG_r140_z005", "g_cons_limit"),
-        "void_1nG_r140_z005_vs_str": check_closure("void_1nG_r140_z005", "g_str_limit"),
-        "void_47pG_caseI_z005_vs_cons": check_closure("void_47pG_caseI_z005", "g_cons_limit"),
-        "fil_50nG_caseI_z005_vs_cons": check_closure("fil_50nG_caseI_z005", "g_cons_limit"),
-        "sheet_10nG_caseI_z005_vs_cons": check_closure("sheet_10nG_caseI_z005", "g_cons_limit"),
+        "void_1nG_caseI_z005_vs_cons": make_cert(ma_grid, *void_1nG["caseI"], "cons", 1e-9, N_E_VOID_CM3, 1.0, 0.833333),
+        "void_1nG_caseI_z005_vs_str": make_cert(ma_grid, *void_1nG["caseI"], "str", 1e-9, N_E_VOID_CM3, 1.0, 0.833333),
+        "void_1nG_caseI_ceil_z005_vs_cons": make_cert(ma_grid, *void_1nG["caseI_ceil"], "cons", 1e-9, N_E_VOID_CM3, 1.0, 1.0),
+        "void_1nG_caseI_ceil_z005_vs_str": make_cert(ma_grid, *void_1nG["caseI_ceil"], "str", 1e-9, N_E_VOID_CM3, 1.0, 1.0),
+        "void_1nG_r7p42_z005_vs_cons": make_cert(ma_grid, *void_1nG["r7p42"], "cons", 1e-9, N_E_VOID_CM3, 1.0, r0_ni),
+        "void_1nG_r7p42_z005_vs_str": make_cert(ma_grid, *void_1nG["r7p42"], "str", 1e-9, N_E_VOID_CM3, 1.0, r0_ni),
+        "void_1nG_r140_z005_vs_str": make_cert(ma_grid, *void_1nG["r140"], "str", 1e-9, N_E_VOID_CM3, 1.0, r0_fus),
+        "void_1nG_iso3d_caseI_vs_cons": make_cert(ma_void_band, *void_1nG_iso3d["caseI"], "cons", 1e-9, N_E_VOID_CM3, 1.0, 0.833333, iso_3d=True),
+        "void_1nG_iso3d_caseI_ceil_vs_cons": make_cert(ma_void_band, *void_1nG_iso3d["caseI_ceil"], "cons", 1e-9, N_E_VOID_CM3, 1.0, 1.0, iso_3d=True),
+        "void_1nG_iso3d_r7p42_vs_str": make_cert(ma_void_band, *void_1nG_iso3d["r7p42"], "str", 1e-9, N_E_VOID_CM3, 1.0, r0_ni, iso_3d=True),
+        "void_1nG_restB_caseI_vs_cons": make_cert(ma_void_band, *void_1nG_restB["caseI"], "cons", 1e-9, N_E_VOID_CM3, 1.0, 0.833333, omega0=2.82 / (1.0 + z_tgt)),
+        "void_1nG_restB_caseI_ceil_vs_cons": make_cert(ma_void_band, *void_1nG_restB["caseI_ceil"], "cons", 1e-9, N_E_VOID_CM3, 1.0, 1.0, omega0=2.82 / (1.0 + z_tgt)),
+        "void_1nG_restB_r7p42_vs_str": make_cert(ma_void_band, *void_1nG_restB["r7p42"], "str", 1e-9, N_E_VOID_CM3, 1.0, r0_ni, omega0=2.82 / (1.0 + z_tgt)),
+        "void_1nG_obsB_caseI_vs_cons": make_cert(ma_void_band, *void_1nG_obsB["caseI"], "cons", 1e-9, N_E_VOID_CM3, 1.0, 0.833333, omega0=2.82),
+        "void_1nG_obsB_caseI_ceil_vs_cons": make_cert(ma_void_band, *void_1nG_obsB["caseI_ceil"], "cons", 1e-9, N_E_VOID_CM3, 1.0, 1.0, omega0=2.82),
+        "void_1nG_obsB_r7p42_vs_str": make_cert(ma_void_band, *void_1nG_obsB["r7p42"], "str", 1e-9, N_E_VOID_CM3, 1.0, r0_ni, omega0=2.82),
+        "void_47pG_caseI_z005_vs_cons": make_cert(ma_grid, *void_47pG["caseI"], "cons", 4.7e-11, N_E_VOID_CM3, 1.0, 0.833333),
+        "void_47pG_caseI_ceil_z005_vs_cons": make_cert(ma_grid, *void_47pG["caseI_ceil"], "cons", 4.7e-11, N_E_VOID_CM3, 1.0, 1.0),
+        "void_47pG_r7p42_z005_vs_cons": make_cert(ma_grid, *void_47pG["r7p42"], "cons", 4.7e-11, N_E_VOID_CM3, 1.0, r0_ni),
+        "fil_50nG_evolving_caseI_vs_cons": make_cert(ma_grid, *fil_50nG["caseI"], "cons", 5e-8, 1e-5, 0.05, 0.833333),
+        "fil_50nG_evolving_caseI_ceil_vs_cons": make_cert(ma_grid, *fil_50nG["caseI_ceil"], "cons", 5e-8, 1e-5, 0.05, 1.0),
+        "fil_50nG_evolving_r7p42_vs_cons": make_cert(ma_grid, *fil_50nG["r7p42"], "cons", 5e-8, 1e-5, 0.05, r0_ni),
+        "fil_50nG_evolving_r7p42_vs_str": make_cert(ma_grid, *fil_50nG["r7p42"], "str", 5e-8, 1e-5, 0.05, r0_ni),
+        "fil_50nG_const_caseI_vs_cons": make_cert(ma_fil_band, *fil_50nG_const["caseI"], "cons", 5e-8, 1e-5, 0.05, 0.833333, evolve_density=False),
+        "fil_50nG_const_caseI_ceil_vs_cons": make_cert(ma_fil_band, *fil_50nG_const["caseI_ceil"], "cons", 5e-8, 1e-5, 0.05, 1.0, evolve_density=False),
+        "fil_50nG_const_r7p42_vs_str": make_cert(ma_fil_band, *fil_50nG_const["r7p42"], "str", 5e-8, 1e-5, 0.05, r0_ni, evolve_density=False),
+        "sheet_10nG_caseI_z005_vs_cons": make_cert(ma_grid, *sheet_10nG["caseI"], "cons", 1e-8, N_E_SHEET_CM3, 0.40, 0.833333),
+        "sheet_10nG_caseI_ceil_z005_vs_cons": make_cert(ma_grid, *sheet_10nG["caseI_ceil"], "cons", 1e-8, N_E_SHEET_CM3, 0.40, 1.0),
+        "sheet_10nG_caseI_z005_vs_str": make_cert(ma_grid, *sheet_10nG["caseI"], "str", 1e-8, N_E_SHEET_CM3, 0.40, 0.833333),
+        "sheet_10nG_r7p42_z005_vs_str": make_cert(ma_grid, *sheet_10nG["r7p42"], "str", 1e-8, N_E_SHEET_CM3, 0.40, r0_ni),
     }
-    return {"curves": curves, "closure_certificates": closure}
+
+    # Diagnostic comparison at exact m_a = omega_p(0): old static linearized vs exact static non-linearized (s <= D_c)
+    def solve_static_exact_g(P_req, ma, B0_G, ne0_cm3, f_fill):
+        gs = np.geomspace(1e-15, 1e-7, 161)
+        for i, gv in enumerate(gs):
+            p, s = exact_static_max_P_over_s(dc_005, gv, ma, omega0_eV=2.5, B0_G=B0_G, ne0_cm3=ne0_cm3, f_fill=f_fill)
+            if p >= P_req:
+                lo = gs[i - 1] if i > 0 else gv * 0.1
+                hi = gv; s_best = s
+                for _ in range(20):
+                    mid = np.sqrt(lo * hi)
+                    pm, sm = exact_static_max_P_over_s(dc_005, mid, ma, omega0_eV=2.5, B0_G=B0_G, ne0_cm3=ne0_cm3, f_fill=f_fill)
+                    if pm >= P_req:
+                        hi = mid; s_best = sm
+                    else:
+                        lo = mid
+                return float(hi), float(s_best)
+        return 1e-7, dc_005
+
+    rate_c1 = 2.30 / dc_005
+    rate_r7 = -np.log(1.0 - 1.5 * P_r7) / dc_005
+    wp_s = float(omega_p_ev(N_E_SHEET_CM3))
+    diag_rows = []
+    for lbl, rate_l, P_req, ma0, B0, ne0, ff, glim, cert_key in [
+        ("Void 1 nG, Case I (P>=0.60) vs cons", rate_c1, P_c1, wp_v, 1e-9, N_E_VOID_CM3, 1.0, 3.6e-12, "void_1nG_caseI_z005_vs_cons"),
+        ("Void 1 nG, Case I (P>=0.60) vs str", rate_c1, P_c1, wp_v, 1e-9, N_E_VOID_CM3, 1.0, 6.3e-13, "void_1nG_caseI_z005_vs_str"),
+        ("Void 47 pG, Case I (P>=0.60) vs cons", rate_c1, P_c1, wp_v, 4.7e-11, N_E_VOID_CM3, 1.0, 3.6e-12, "void_47pG_caseI_z005_vs_cons"),
+        ("Void 1 nG, Case II (r0=7.42) vs str", rate_r7, P_r7, wp_v, 1e-9, N_E_VOID_CM3, 1.0, 6.3e-13, "void_1nG_r7p42_z005_vs_str"),
+        ("Filament 50 nG, f=0.05, Case I vs cons", rate_c1, P_c1, wp_fil, 5e-8, 1e-5, 0.05, 3.6e-12, "fil_50nG_evolving_caseI_vs_cons"),
+        ("Sheet 10 nG, f=0.40, Case I vs cons", rate_c1, P_c1, wp_s, 1e-8, N_E_SHEET_CM3, 0.40, 3.6e-12, "sheet_10nG_caseI_z005_vs_cons"),
+    ]:
+        g_sl = float(min_g_static_linearized(np.array([ma0]), rate_l, B0, ne0, f_fill=ff)[0])
+        g_se, s_se = solve_static_exact_g(P_req, ma0, B0, ne0, ff)
+        diag_rows.append({
+            "case": lbl,
+            "omega_p0_eV": ma0,
+            "ratio_static_linearized_at_wp0": float(g_sl / glim),
+            "ratio_static_exact_nonlin_at_wp0": float(g_se / glim),
+            "s_static_exact_Mpc": s_se,
+            "ratio_evolving_exact_min": float(closure[cert_key]["min_ratio_all"]),
+        })
+
+    return {"curves": curves, "closure_certificates": closure, "resonance_method_comparison": diag_rows}
 
 
 # ---------------------------------------------------------------------------
@@ -596,10 +793,12 @@ def analyze_loopholes(cosmo, firas, recomb_data):
     # --- Loophole 1: IGM MSW Landau-Zener Resonance ---
     # Tune m_a = omega_p_void * (1 + z_*)^1.5 with z_* = 0.02 (just below SH0ES HF z>=0.023,
     # above calibrators z<=0.01!).
+    # Exact density scale height along physical path l: |d ln n_e / dl| = 3 * H(z_*),
+    # so H_n = c / (3 * H_0 * E(z_*)), and B(z_*) = B_0 * (1 + z_*)^2.
     z_star = 0.02
     ne0 = N_E_VOID_CM3
     ma_lz = float(omega_p_ev(ne0) * (1.0 + z_star)**1.5)
-    Hn_Mpc = (C_KM_S / H0_FID) / (3.0 * (1.0 + z_star) * float(E_lcdm(z_star)))
+    Hn_Mpc = (C_KM_S / H0_FID) / (3.0 * float(E_lcdm(z_star)))
     Hn_eVinv = Hn_Mpc * MPC_TO_EV_INV
     l1_cases = []
     for label, g, B_G, r0 in [
@@ -608,7 +807,7 @@ def analyze_loopholes(cosmo, firas, recomb_data):
         ("g=5.0e-13, B=10 nG (enhanced sheet B)", 5.0e-13, 1e-8, 0.90),
         ("g=3.6e-12, B=0.047 nG (Jedamzik+19 PMF)", 3.6e-12, 4.7e-11, 1.0e4),
     ]:
-        dag = delta_ag_ev(g, B_G)
+        dag = delta_ag_ev(g, B_G * (1.0 + z_star)**2)
         def p_lz(omega_eV):
             dD = ma_lz**2 / (2.0 * omega_eV * Hn_eVinv)
             gam = 2.0 * np.pi * dag**2 / dD
@@ -617,8 +816,8 @@ def analyze_loopholes(cosmo, firas, recomb_data):
         # Rest-frame B-band (2.82 eV), V-band (2.25 eV), J-band (1.02 eV), H-band (0.75 eV)
         om_B, om_V, om_J, om_H = 2.82, 2.25, 1.02, 0.75
         pB = p_lz(om_B)
-        # Set r0 to match raw B-band brightening R=1.20 (or use given r0 if <0.20)
-        r0_eff = max(0.5 + 0.20 / max(pB, 1e-12), 0.5) if label.startswith("g=3.6e-12, B=0.047") else (0.5 + 0.20 / max(pB, 1e-12))
+        # Set r0 to match raw B-band brightening R=1.20
+        r0_eff = 0.5 + 0.20 / max(pB, 1e-12)
         R_B = 1.0 + pB * (r0_eff - 0.5)
         R_V = 1.0 + p_lz(om_V) * (r0_eff - 0.5)
         R_J = 1.0 + p_lz(om_J) * (r0_eff - 0.5)
@@ -635,7 +834,6 @@ def analyze_loopholes(cosmo, firas, recomb_data):
             db = -2.5 * np.log10(1.0 + pB * (r_try - 0.5))
             dv = -2.5 * np.log10(1.0 + p_lz(om_V) * (r_try - 0.5))
             return (db - 3.1 * (db - dv)) - (-0.20)
-        from scipy.optimize import brentq
         r0_salt = None; dc_BV_salt = None; H0_H_salt = None; H0_J_salt = None
         if salt_res(1000.0) < 0.0 and salt_res(0.5) > 0.0:
             r0_salt = float(brentq(salt_res, 0.5, 1000.0))
@@ -663,38 +861,44 @@ def analyze_loopholes(cosmo, firas, recomb_data):
         H0_H = 67.36 * 10.0**(-dm_H / 5.0)
         # Resonance width
         width_Mpc = (2.0 * dag / (ma_lz**2 / (2.0 * om_B * Hn_eVinv))) / MPC_TO_EV_INV
-        # Also check actual L1 model at z_* = 0.010 (just below Pantheon+ zHD>0.01 cut!) for g=3.6e-12, 1 nG
+        # Also check actual L1 model at z_* = 0.010 (just below Pantheon+ zHD>0.01 cut!) and z_* = 0.10
         if "NuSTAR SSC" in label:
-            z_s01 = 0.010
-            ma_01 = float(omega_p_ev(ne0) * (1.0 + z_s01)**1.5)
-            Hn_01 = ((C_KM_S / H0_FID) / (3.0 * (1.0 + z_s01) * float(E_lcdm(z_s01)))) * MPC_TO_EV_INV
-            def p_lz_01(omega_eV):
-                dD = ma_01**2 / (2.0 * omega_eV * Hn_01)
-                return float(1.0 - np.exp(-min(2.0 * np.pi * dag**2 / dD, 700.0)))
-            pB_01 = p_lz_01(om_B)
-            r0_01_raw = 0.5 + 0.20 / max(pB_01, 1e-12)
-            def eta_01_raw(za):
-                oa = om_B * (1.0 + z_s01) / (1.0 + np.asarray(za, dtype=float))
-                return 1.0 / np.sqrt(1.0 + np.array([p_lz_01(o) for o in oa]) * (r0_01_raw - 0.5))
-            def sr01(rt):
-                db = -2.5 * np.log10(1.0 + pB_01 * (rt - 0.5))
-                dv = -2.5 * np.log10(1.0 + p_lz_01(om_V) * (rt - 0.5))
-                return (db - 3.1 * (db - dv)) - (-0.20)
-            r0_01_salt = float(brentq(sr01, 0.5, 1000.0))
-            def eta_01_salt(za):
-                oa = om_B * (1.0 + z_s01) / (1.0 + np.asarray(za, dtype=float))
-                ov = om_V * (1.0 + z_s01) / (1.0 + np.asarray(za, dtype=float))
-                db = -2.5 * np.log10(1.0 + np.array([p_lz_01(o) for o in oa]) * (r0_01_salt - 0.5))
-                dv = -2.5 * np.log10(1.0 + np.array([p_lz_01(o) for o in ov]) * (r0_01_salt - 0.5))
-                return 10.0**((db - 3.1 * (db - dv)) / 5.0)
-            c2_01_raw, _ = cosmo.chi2_with_eta_fn(eta_01_raw, use_priors=True)
-            c2_01_salt, _ = cosmo.chi2_with_eta_fn(eta_01_salt, use_priors=True)
-            out["L1_zstar_0p010_SSC"] = {
-                "z_star": z_s01, "m_a_eV": ma_01, "P_LZ_B": pB_01,
-                "r0_raw": r0_01_raw, "r0_salt": r0_01_salt,
-                "dchi2_raw_vs_alpha_eps": float(c2_01_raw - chi2_ae),
-                "dchi2_salt_vs_alpha_eps": float(c2_01_salt - chi2_ae),
-            }
+            for z_s_tag, z_s_val in [("L1_zstar_0p010_SSC", 0.010), ("L1_zstar_0p100_SSC", 0.100)]:
+                ma_s = float(omega_p_ev(ne0) * (1.0 + z_s_val)**1.5)
+                Hn_s = ((C_KM_S / H0_FID) / (3.0 * float(E_lcdm(z_s_val)))) * MPC_TO_EV_INV
+                dag_s = delta_ag_ev(g, B_G * (1.0 + z_s_val)**2)
+                def p_lz_s(omega_eV):
+                    dD = ma_s**2 / (2.0 * omega_eV * Hn_s)
+                    return float(1.0 - np.exp(-min(2.0 * np.pi * dag_s**2 / dD, 700.0)))
+                pB_s = p_lz_s(om_B)
+                r0_s_raw = 0.5 + 0.20 / max(pB_s, 1e-12)
+                def eta_s_raw(za):
+                    za_a = np.asarray(za, dtype=float)
+                    oa = om_B * (1.0 + z_s_val) / (1.0 + za_a)
+                    pa = np.array([p_lz_s(o) if zz > z_s_val else 0.0 for o, zz in zip(oa, za_a)])
+                    return 1.0 / np.sqrt(1.0 + pa * (r0_s_raw - 0.5))
+                def sr_s(rt):
+                    db = -2.5 * np.log10(1.0 + pB_s * (rt - 0.5))
+                    dv = -2.5 * np.log10(1.0 + p_lz_s(om_V) * (rt - 0.5))
+                    return (db - 3.1 * (db - dv)) - (-0.20)
+                r0_s_salt = float(brentq(sr_s, 0.5, 1000.0))
+                def eta_s_salt(za):
+                    za_a = np.asarray(za, dtype=float)
+                    oa = om_B * (1.0 + z_s_val) / (1.0 + za_a)
+                    ov = om_V * (1.0 + z_s_val) / (1.0 + za_a)
+                    pb = np.array([p_lz_s(o) if zz > z_s_val else 0.0 for o, zz in zip(oa, za_a)])
+                    pv = np.array([p_lz_s(o) if zz > z_s_val else 0.0 for o, zz in zip(ov, za_a)])
+                    db = -2.5 * np.log10(1.0 + pb * (r0_s_salt - 0.5))
+                    dv = -2.5 * np.log10(1.0 + pv * (r0_s_salt - 0.5))
+                    return 10.0**((db - 3.1 * (db - dv)) / 5.0)
+                c2_s_raw, _ = cosmo.chi2_with_eta_fn(eta_s_raw, use_priors=True)
+                c2_s_salt, _ = cosmo.chi2_with_eta_fn(eta_s_salt, use_priors=True)
+                out[z_s_tag] = {
+                    "z_star": z_s_val, "m_a_eV": ma_s, "P_LZ_B": pB_s,
+                    "r0_raw": r0_s_raw, "r0_salt": r0_s_salt,
+                    "dchi2_raw_vs_alpha_eps": float(c2_s_raw - chi2_ae),
+                    "dchi2_salt_vs_alpha_eps": float(c2_s_salt - chi2_ae),
+                }
         l1_cases.append({
             "label": label,
             "g_GeVinv": g, "B_G": B_G, "m_a_eV": ma_lz,
@@ -719,12 +923,226 @@ def analyze_loopholes(cosmo, firas, recomb_data):
         })
     out["L1_IGM_MSW_resonance"] = l1_cases
 
+    # Exact coherent single-domain evolving-density transfer-matrix check at the optimal
+    # void resonance peak m_a = 4.872e-15 eV (z_* = 0.0247) and at z_* = 0.010
+    # (m_a = 4.768e-15 eV, just below the Pantheon+ zHD > 0.01 cut), directly linking
+    # Section 5's open/thin-margin resonance band to color, redshift shape, and polarization.
+    ma_peak = 4.872e-15
+    ma_z010 = float(omega_p_ev(N_E_VOID_CM3) * (1.01**1.5))
+    l1_exact = []
+    for lbl, g_ex, ma_ex, r0_ex in [
+        ("Void 1 nG g=3.6e-12 (SSC bound), z*=0.025, r0=0.88 (R_2.5=1.20)", 3.6e-12, ma_peak, 0.88),
+        ("Void 1 nG g=3.6e-12 (SSC bound), z*=0.025, r0=1.05 (L1 LZ)", 3.6e-12, ma_peak, 1.05),
+        ("Void 1 nG g=6.3e-13 (Cluster X-ray bound), z*=0.025, r0=7.42 (56Ni)", 6.3e-13, ma_peak, 7.420800943112463),
+        ("Void 1 nG g=3.6e-12 (SSC bound), z*=0.010, r0=1.27 (R_B=1.20)", 3.6e-12, ma_z010, 1.2707),
+    ]:
+        def p_exact_rest(z_vec, om_emit):
+            out_p = np.zeros(len(z_vec))
+            for idx_z, zv in enumerate(z_vec):
+                ns_z = max(400, min(2000, int(zv * 6000)))
+                out_p[idx_z] = P_ag_evolving_multidomain(
+                    float(zv), g_ex, ma_ex, omega0_eV=om_emit / (1.0 + float(zv)),
+                    B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, f_fill=1.0,
+                    n_sub_total=ns_z, evolve_density=True
+                )
+            return out_p
+
+        pB_005 = float(p_exact_rest([0.05], 2.82)[0])
+        pV_005 = float(p_exact_rest([0.05], 2.25)[0])
+        p25_005 = float(P_ag_evolving_multidomain(0.05, g_ex, ma_ex, omega0_eV=2.5, s_Mpc=1e5, n_sub_total=800))
+        RB = 1.0 + pB_005 * (r0_ex - 0.5)
+        RV = 1.0 + pV_005 * (r0_ex - 0.5)
+        dmB = -2.5 * np.log10(RB)
+        dmV = -2.5 * np.log10(RV)
+        dc_ex = dmB - dmV
+        dm_salt = dmB - 3.1 * dc_ex
+        Pi_005 = abs(pB_005 * (r0_ex - 0.5)) / RB
+        pB_sn = p_exact_rest(cosmo.zHD, 2.82)
+        pV_sn = p_exact_rest(cosmo.zHD, 2.25)
+        eta_raw = 1.0 / np.sqrt(1.0 + pB_sn * (r0_ex - 0.5))
+        db_sn = -2.5 * np.log10(1.0 + pB_sn * (r0_ex - 0.5))
+        dv_sn = -2.5 * np.log10(1.0 + pV_sn * (r0_ex - 0.5))
+        eta_salt = 10.0**((db_sn - 3.1 * (db_sn - dv_sn)) / 5.0)
+        c2_raw, _ = cosmo.chi2_with_eta_fn(lambda z: eta_raw, use_priors=True)
+        c2_salt, _ = cosmo.chi2_with_eta_fn(lambda z: eta_salt, use_priors=True)
+        l1_exact.append({
+            "label": lbl, "g_GeVinv": g_ex, "m_a_eV": ma_ex, "r0": r0_ex,
+            "P_z005_2p5eV": p25_005, "P_z005_restB": pB_005, "R_z005_restB": float(RB),
+            "dm_B_z005": float(dmB), "dc_BV_z005": float(dc_ex),
+            "dm_SALT2_z005": float(dm_salt), "Pi_single_dom_z005": float(Pi_005),
+            "dchi2_raw_vs_alpha_eps": float(c2_raw - chi2_ae),
+            "dchi2_salt_vs_alpha_eps": float(c2_salt - chi2_ae),
+        })
+    out["L1_exact_coherent_crossing"] = l1_exact
+
+    # Full 2D profile-likelihood scan over (m_a, r_0) across the ENTIRE void resonance
+    # band [4.65, 5.42]e-15 eV (using actual Pantheon+ calibrator redshifts z_cal from
+    # pantheon_catalog_stats.npz), minimizing jointly over (Omega_m, H_0, r_d, M_B, r_0)
+    # for both flat-r_0 SALT2 and arbitrary colour-cancelling r_0(omega) ("raw") modes.
+    cat_d = np.load(os.path.join(DATA_DIR, "pantheon_catalog_stats.npz"), allow_pickle=False)
+    z_cal_rows = cat_d["zHD"][cat_d["is_cal"] == 1]
+    wp0_v = float(omega_p_ev(N_E_VOID_CM3))
+    ma_prof = np.linspace(0.99 * wp0_v, wp0_v * (1.10**1.5), 45)
+    m_hf08 = (cosmo.zHD > 0.023) & (cosmo.zHD < 0.08)
+    m_hf15 = (cosmo.zHD > 0.023) & (cosmo.zHD < 0.15)
+    ones_sn = np.ones_like(cosmo.mb)
+    Cinv_1 = cho_solve(cosmo.scho, ones_sn)
+    sum_Cinv = float(ones_sn @ Cinv_1)
+    sig_mb2, mb_pr = 0.027**2, -19.253
+    rd_pr, sig_rd2 = 147.09, 0.26**2
+    invE_f = 1.0 / E_lcdm(cosmo.zg, om=0.295, o_r=0.0)
+    Iz_f = np.zeros_like(cosmo.zg)
+    Iz_f[1:] = np.cumsum(0.5 * (invE_f[:-1] + invE_f[1:]) * np.diff(cosmo.zg))
+    mu_fid = 25.0 + 5.0 * np.log10((C_KM_S / 69.2) * (1.0 + cosmo.zHEL) * np.interp(cosmo.zHD, cosmo.zg, Iz_f))
+
+    def sn_chi2_fid(log_eta):
+        r = cosmo.mb - (mu_fid + log_eta)
+        Cinv_r = cho_solve(cosmo.scho, r)
+        mb_b = (float(ones_sn @ Cinv_r) + mb_pr / sig_mb2) / (sum_Cinv + 1.0 / sig_mb2)
+        dr = r - mb_b
+        return float(dr @ (Cinv_r - mb_b * Cinv_1)) + (mb_b - mb_pr)**2 / sig_mb2
+
+    def exact_chi2_eta_fast(eta_vec):
+        if np.any(eta_vec <= 0.0):
+            return 1e12
+        log_eta = 5.0 * np.log10(eta_vec)
+        def obj(p):
+            om, h0, rd = p
+            if not (0.15 < om < 0.45 and 55.0 < h0 < 85.0 and 130.0 < rd < 165.0):
+                return 1e12
+            rb = cosmo.dval - cosmo._bao_pred(om, h0, rd)
+            c2 = float(rb @ cho_solve(cosmo.dcho, rb)) + (rd - rd_pr)**2 / sig_rd2
+            invE = 1.0 / E_lcdm(cosmo.zg, om=om, o_r=0.0)
+            Iz = np.zeros_like(cosmo.zg)
+            Iz[1:] = np.cumsum(0.5 * (invE[:-1] + invE[1:]) * np.diff(cosmo.zg))
+            mu0 = 25.0 + 5.0 * np.log10((C_KM_S / h0) * (1.0 + cosmo.zHEL) * np.interp(cosmo.zHD, cosmo.zg, Iz)) + log_eta
+            r = cosmo.mb - mu0
+            Cinv_r = cho_solve(cosmo.scho, r)
+            mb_b = (float(ones_sn @ Cinv_r) + mb_pr / sig_mb2) / (sum_Cinv + 1.0 / sig_mb2)
+            dr = r - mb_b
+            return c2 + float(dr @ (Cinv_r - mb_b * Cinv_1)) + (mb_b - mb_pr)**2 / sig_mb2
+        res = minimize(obj, [0.295, 69.2, 147.09], method="Nelder-Mead",
+                       options={"xatol": 1e-4, "fatol": 1e-3, "maxiter": 400})
+        return float(res.fun)
+
+    def p_mat_rest(z_vec, g_val, om_emit):
+        P = np.zeros((len(z_vec), len(ma_prof)))
+        for idx_z, zv in enumerate(z_vec):
+            zf = float(zv)
+            if zf <= 0.0:
+                continue
+            ns = max(200, min(1200, int(zf * 4000)))
+            P[idx_z, :] = P_ag_evolving_multidomain(
+                zf, g_val, ma_prof, omega0_eV=om_emit / (1.0 + zf),
+                B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, f_fill=1.0,
+                n_sub_total=ns, evolve_density=True
+            )
+        return P
+
+    l1_prof = []
+    for g_pr, glbl, r0_cap in [
+        (3.6e-12, "Void 1 nG g=3.6e-12 (SSC bound), r0<=7.42", 7.420800943112463),
+        (6.3e-13, "Void 1 nG g=6.3e-13 (Cluster X-ray bound), r0<=7.42", 7.420800943112463),
+        (6.3e-13, "Void 1 nG g=6.3e-13 (Cluster X-ray bound), r0<=140", 139.67276678153692),
+    ]:
+        PBs = p_mat_rest(cosmo.zHD, g_pr, 2.82)
+        PVs = p_mat_rest(cosmo.zHD, g_pr, 2.25)
+        PBc = p_mat_rest(z_cal_rows, g_pr, 2.82)
+        PVc = p_mat_rest(z_cal_rows, g_pr, 2.25)
+        avg_rel_PB = np.mean(PBs[m_hf15, :], axis=0) - np.mean(PBc, axis=0)
+        ia = int(np.argmax(avg_rel_PB))
+        entry = {
+            "label": glbl, "g_GeVinv": g_pr, "r0_cap": r0_cap,
+            "max_HF_rel_P_B": float(avg_rel_PB[ia]),
+            "ma_at_max_HF_rel_P_B": float(ma_prof[ia]),
+            "max_HF_R_at_r0_cap": float(1.0 + avg_rel_PB[ia] * (r0_cap - 0.5)),
+            "modes": {},
+        }
+        r0_grid = np.concatenate([[0.5], 0.5 + np.geomspace(0.05, r0_cap - 0.5, 36)])
+        for mode in ("raw", "salt2"):
+            for tag, rmin in (("unconstrained", None), ("R_HF_ge_1p18", 1.18)):
+                cands = []
+                for j in range(len(ma_prof)):
+                    pBs, pVs, pBc, pVc = PBs[:, j], PVs[:, j], PBc[:, j], PVc[:, j]
+                    def eval_dm(r0_v):
+                        RBs = np.maximum(1.0 + pBs * (r0_v - 0.5), 1e-10)
+                        RVs = np.maximum(1.0 + pVs * (r0_v - 0.5), 1e-10)
+                        RBc = np.maximum(1.0 + pBc * (r0_v - 0.5), 1e-10)
+                        RVc = np.maximum(1.0 + pVc * (r0_v - 0.5), 1e-10)
+                        dmBs, dmVs = -2.5 * np.log10(RBs), -2.5 * np.log10(RVs)
+                        dmBc, dmVc = -2.5 * np.log10(RBc), -2.5 * np.log10(RVc)
+                        dm_rel = (dmBs - np.mean(dmBc)) if mode == "raw" else ((dmBs - 3.1 * (dmBs - dmVs)) - np.mean(dmBc - 3.1 * (dmBc - dmVc)))
+                        R_hf = float(np.mean(10.0**(-dm_rel[m_hf15] / 2.5)))
+                        return dm_rel, R_hf, dmBs, dmVs, dmBc, dmVc, RBs
+                    r0_try_list = list(r0_grid)
+                    if rmin is not None:
+                        _, r_hi = eval_dm(r0_cap)[:2]
+                        if r_hi < rmin:
+                            continue
+                        # Find exact threshold r0 where R_hf == rmin using brentq
+                        for idx_r in range(1, len(r0_grid)):
+                            if eval_dm(r0_grid[idx_r])[1] >= rmin and eval_dm(r0_grid[idx_r - 1])[1] < rmin:
+                                r_thr = float(brentq(lambda rv: eval_dm(rv)[1] - rmin, r0_grid[idx_r - 1], r0_grid[idx_r], xtol=1e-4))
+                                r0_try_list.append(r_thr)
+                                break
+                    best_j = (1e12, None)
+                    for r0_v in r0_try_list:
+                        dm_rel, R_hf = eval_dm(r0_v)[:2]
+                        if rmin is not None and R_hf < rmin - 1e-4:
+                            continue
+                        c2_f = sn_chi2_fid(dm_rel)
+                        if c2_f < best_j[0]:
+                            best_j = (c2_f, r0_v)
+                    if best_j[1] is not None:
+                        cands.append((best_j[0], j, best_j[1]))
+                if not cands:
+                    entry["modes"][f"{mode}_{tag}"] = {"feasible": False}
+                    continue
+                cands.sort(key=lambda x: x[0])
+                best_m = (1e12, None)
+                for _, j, r0_c in cands[:6]:
+                    pBs, pVs, pBc, pVc = PBs[:, j], PVs[:, j], PBc[:, j], PVc[:, j]
+                    lo = max(0.5, r0_c * 0.85 if r0_c > 0.55 else 0.5)
+                    hi = min(r0_cap, r0_c * 1.15 if r0_c > 0.5 else 0.65)
+                    r_ref_pts = np.unique(np.concatenate([[r0_c], np.linspace(lo, hi, 5)]))
+                    for r0_t in r_ref_pts:
+                        RBs = np.maximum(1.0 + pBs * (r0_t - 0.5), 1e-10)
+                        RVs = np.maximum(1.0 + pVs * (r0_t - 0.5), 1e-10)
+                        RBc = np.maximum(1.0 + pBc * (r0_t - 0.5), 1e-10)
+                        RVc = np.maximum(1.0 + pVc * (r0_t - 0.5), 1e-10)
+                        dmBs, dmVs = -2.5 * np.log10(RBs), -2.5 * np.log10(RVs)
+                        dmBc, dmVc = -2.5 * np.log10(RBc), -2.5 * np.log10(RVc)
+                        dm_rel = (dmBs - np.mean(dmBc)) if mode == "raw" else ((dmBs - 3.1 * (dmBs - dmVs)) - np.mean(dmBc - 3.1 * (dmBc - dmVc)))
+                        R_hf = float(np.mean(10.0**(-dm_rel[m_hf15] / 2.5)))
+                        if rmin is not None and R_hf < rmin - 1e-4:
+                            continue
+                        c2_t = exact_chi2_eta_fast(10.0**(dm_rel / 5.0))
+                        if c2_t < best_m[0]:
+                            dc_rel = float(np.mean(dmBs[m_hf08] - dmVs[m_hf08]) - np.mean(dmBc - dmVc))
+                            Pi_hf = float(np.mean(np.abs(pBs[m_hf15] * (r0_t - 0.5)) / RBs[m_hf15]))
+                            best_m = (c2_t, float(ma_prof[j]), float(r0_t), R_hf, dc_rel, Pi_hf)
+                c2b, mab, r0b, Rhfb, dcb, Pib = best_m
+                entry["modes"][f"{mode}_{tag}"] = {
+                    "feasible": True,
+                    "min_chi2": float(c2b),
+                    "dchi2_vs_alpha_eps": float(c2b - chi2_ae),
+                    "dchi2_vs_lcdm": float(c2b - chi2_lcdm),
+                    "m_a_eV": mab,
+                    "r0": r0b,
+                    "R_HF_mean": Rhfb,
+                    "dc_BV_HF_minus_cal": dcb,
+                    "Pi_HF_mean": Pib,
+                }
+        l1_prof.append(entry)
+    out["L1_void_resonance_profile_likelihood"] = l1_prof
+
     # --- Loophole 2: Super-coherent void plasma cancellation (m_a = omega_p_void) ---
     ma_vc = float(omega_p_ev(N_E_VOID_CM3))
     l2_cases = []
     for label, g, s_Mpc, r0 in [
         ("g=6.3e-13, B=1 nG, s=1211 Mpc (opt)", 6.3e-13, 1211.3, 0.85),
         ("g=3.6e-12, B=1 nG, s=212 Mpc (opt)", 3.6e-12, 212.0, 0.85),
+        ("g=3.6e-12, B=1 nG, s=212 Mpc (r0=7.42 56Ni)", 3.6e-12, 212.0, 7.420800943112463),
         ("g=3.6e-12, B=1 nG, s=10 Mpc (multi-dom)", 3.6e-12, 10.0, 0.85),
     ]:
         # MC at z=0.05 and z=0.5 (with full 3D cell_3d random B orientation => exact scatter!)
@@ -809,6 +1227,27 @@ def analyze_loopholes(cosmo, firas, recomb_data):
             l3_entry["broadband_pol_z050"] = bb_sh
         l3_cases.append(l3_entry)
     out["L3_filaments_and_sheets"] = l3_cases
+
+    # Dedicated resonant sheet & filament broadband polarization / scatter / zero-hit MC checks
+    # directly closing the open resonance bands identified in Section 5.
+    wp_fil50 = float(omega_p_ev(1e-5))
+    l3_res_mc = []
+    for lbl, z_m, g_m, ma_m, B_m, s_m, ne_m, ff_m, r0_m, ev_m, nsub_m in [
+        ("Evolving sheet 10nG, g=3.6e-12, s=20 Mpc, z=0.05", 0.05, 3.6e-12, 6.671e-15, 1e-8, 20.0, N_E_SHEET_CM3, 0.40, 0.85, True, 16),
+        ("Evolving sheet 10nG, g=3.6e-12, s=20 Mpc, z=0.50", 0.50, 3.6e-12, 6.671e-15, 1e-8, 20.0, N_E_SHEET_CM3, 0.40, 0.85, True, 4),
+        ("Evolving sheet 10nG, g=6.3e-13, s=110 Mpc, z=0.05", 0.05, 6.3e-13, 6.790e-15, 1e-8, 110.0, N_E_SHEET_CM3, 0.40, 1.20, True, 64),
+        ("Collapsed const-ne filament 50nG, g=3.6e-12, s=6.3 Mpc, z=0.05", 0.05, 3.6e-12, wp_fil50, 5e-8, 6.28, 1e-5, 0.05, 0.85, False, 1),
+        ("Collapsed const-ne filament 50nG, g=3.6e-12, s=6.3 Mpc, z=0.50", 0.50, 3.6e-12, wp_fil50, 5e-8, 6.28, 1e-5, 0.05, 0.85, False, 1),
+        ("Collapsed const-ne filament 50nG, g=6.3e-13, s=36 Mpc, z=0.05", 0.05, 6.3e-13, wp_fil50, 5e-8, 36.0, 1e-5, 0.05, 1.20, False, 1),
+        ("Evolving filament 50nG, g=3.6e-12, s=1.0 Mpc, z=0.05 (r0=3.1)", 0.05, 3.6e-12, 1.240e-13, 5e-8, 1.0, 1e-5, 0.05, 3.10, True, 4),
+    ]:
+        bb = propagate_broadband_mc(
+            z_m, g_m, ma_m, om_B_band, B0_G=B_m, s_Mpc=s_m, n_e0_cm3=ne_m,
+            f_fill=ff_m, n_mc=400, seed=99, r0_init=r0_m, evolve_density=ev_m, n_sub=nsub_m
+        )
+        l3_res_mc.append({"label": lbl, "z": z_m, "g_GeVinv": g_m, "m_a_eV": ma_m,
+                          "s_Mpc": s_m, "r0": r0_m, "evolve_density": ev_m, **bb})
+    out["L3_resonant_structures_mc"] = l3_res_mc
 
     # --- Loophole 4: Late-time seeded B-fields (z_B = 2, 5, 10) ---
     l4_cases = []
@@ -968,6 +1407,90 @@ def run_convergence_suite(firas, recomb_data):
         disc_rows.append({"case": name, "P_continuum": pc, "P_discrete": pd, "abs_diff": abs(pc - pd)})
     conv["continuum_vs_discrete"] = disc_rows
 
+    # 7. Exact evolving-density propagator convergence (N_sub vs DOP853, 5-dom vs 3x3 MC, grid refinement)
+    ma_pk = 4.872e-15
+    p_ode_ref = single_domain_ode_check(0.05, 3.6e-12, ma_pk, omega0_eV=2.5, B0_G=1e-9, ne0_cm3=N_E_VOID_CM3)
+    ev_sub_rows = []
+    for nsub in [80, 160, 400, 800, 1600]:
+        ptm = P_ag_evolving_multidomain(0.05, 3.6e-12, ma_pk, omega0_eV=2.5, B0_G=1e-9,
+                                        ne0_cm3=N_E_VOID_CM3, s_Mpc=300.0, n_sub_total=nsub)
+        ev_sub_rows.append({"n_sub_total": nsub, "P_tm": float(ptm), "P_ode": float(p_ode_ref),
+                            "abs_diff": float(abs(ptm - p_ode_ref))})
+    conv["evolving_N_sub_vs_DOP853"] = ev_sub_rows
+
+    p_5d_exact = P_ag_evolving_multidomain(0.05, 3.6e-12, ma_pk, omega0_eV=2.5, B0_G=1e-9,
+                                           ne0_cm3=N_E_VOID_CM3, s_Mpc=44.0, n_sub_total=400)
+    mc_5d = propagate_3state_mc(0.05, 3.6e-12, ma_pk, 2.5, B0_G=1e-9, s_Mpc=44.0,
+                                n_e0_cm3=N_E_VOID_CM3, n_mc=4000, n_sub=80, seed=1, field_mode="cell")
+    conv["evolving_5dom_vs_MC"] = {
+        "P_exact": float(p_5d_exact),
+        "P_mc": float(mc_5d["P_ag_mean"]),
+        "P_mc_se": float(mc_5d["P_ag_se"]),
+        "z_score": float((mc_5d["P_ag_mean"] - p_5d_exact) / mc_5d["P_ag_se"]),
+    }
+
+    wp_v = float(omega_p_ev(N_E_VOID_CM3))
+    ma_base = np.linspace(0.95 * wp_v, 1.05 * wp_v * (1.05**1.5), 61)
+    ma_fine = np.linspace(0.95 * wp_v, 1.05 * wp_v * (1.05**1.5), 241)
+    N_fine = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 28, 36, 45, 60, 75, 100, 125, 170, 220,
+              300, 400, 600, 800, 1400, 2000, 4000, 6000, 12000, 20000, 50000, 100000]
+    grid_ref = []
+    for g_chk in [3.6e-12, 6.3e-13]:
+        p_b, _ = max_P_ag_over_s_evolving(0.05, g_chk, ma_base, n_sub_total=160)
+        p_f, _ = max_P_ag_over_s_evolving(0.05, g_chk, ma_fine, N_list=N_fine, n_sub_total=320)
+        grid_ref.append({
+            "g_GeVinv": g_chk,
+            "P_max_base": float(np.max(p_b)),
+            "P_max_fine": float(np.max(p_f)),
+            "rel_diff": float(abs(np.max(p_f) - np.max(p_b)) / max(np.max(p_f), 1e-30)),
+        })
+    conv["evolving_ma_s_grid_refinement"] = grid_ref
+
+    # Continuous Kolmogorov turbulent field check at void resonance peak (confirms coherent
+    # single-domain cell bound is a conservative upper envelope on continuous turbulence)
+    kolm_res = []
+    for g_k, r0_k in [(3.6e-12, 0.88), (6.3e-13, 7.420800943112463)]:
+        mc_k = propagate_3state_mc(0.05, g_k, ma_pk, 2.5, B0_G=1e-9, s_Mpc=200.0,
+                                   n_e0_cm3=N_E_VOID_CM3, n_mc=300, n_sub=8, seed=7,
+                                   field_mode="kolmogorov", kolm_n_modes=128, r0_init=r0_k)
+        kolm_res.append({
+            "g_GeVinv": g_k, "s_Mpc": 200.0, "r0": r0_k,
+            "P_ag_mean": mc_k["P_ag_mean"], "P_ag_se": mc_k["P_ag_se"],
+            "dm_mean": mc_k["dm_mean"], "Pi_mean": mc_k["Pi_mean"],
+        })
+    conv["evolving_kolmogorov_resonance_check"] = kolm_res
+
+    # Independent scipy.linalg.expm 3x3 cross-check across void, sheet, and filament peaks
+    dc005 = float(comoving_distance_mpc(0.05))
+    zg_ex = np.linspace(0.0, 0.05, 2000)
+    dcg_ex = comoving_distance_mpc(zg_ex)
+    expm_rows = []
+    for lbl, g_e, ma_e, B0_e, ne0_e in [
+        ("Void 1 nG peak", 3.6e-12, 4.872e-15, 1e-9, N_E_VOID_CM3),
+        ("Sheet 10 nG peak", 6.3e-13, 6.75e-15, 1e-8, N_E_SHEET_CM3),
+        ("Filament 50 nG peak", 3.6e-12, 1.24e-13, 5e-8, 1e-5),
+    ]:
+        ns_e = 400
+        ys_e = np.linspace(0.0, dc005, ns_e + 1)
+        ym_e = 0.5 * (ys_e[:-1] + ys_e[1:])
+        zm_e = np.interp(ym_e, dcg_ex, zg_ex)
+        dl_e = ((dc005 / ns_e) / (1.0 + zm_e)) * MPC_TO_EV_INV
+        U = np.eye(3, dtype=np.complex128)
+        c_p, s_p = np.cos(0.73), np.sin(0.73)
+        for j in range(ns_e):
+            om_j = 2.5 * (1.0 + zm_e[j])
+            dg_j = -float(omega_p_ev(ne0_e * (1.0 + zm_e[j])**3))**2 / (2.0 * om_j)
+            da_j = -ma_e**2 / (2.0 * om_j)
+            dag_j = float(delta_ag_ev(g_e, B0_e * (1.0 + zm_e[j])**2))
+            M = np.array([[dg_j, 0.0, dag_j * s_p], [0.0, dg_j, dag_j * c_p],
+                          [dag_j * s_p, dag_j * c_p, da_j]], dtype=float)
+            U = expm(1j * M * dl_e[j]) @ U
+        p_ex = float(abs(U[0, 2])**2 + abs(U[1, 2])**2)
+        p_tm = float(P_ag_evolving_multidomain(0.05, g_e, ma_e, omega0_eV=2.5, B0_G=B0_e,
+                                               ne0_cm3=ne0_e, s_Mpc=1e5, f_fill=1.0, n_sub_total=ns_e))
+        expm_rows.append({"case": lbl, "P_expm3x3": p_ex, "P_tm": p_tm, "abs_diff": float(abs(p_ex - p_tm))})
+    conv["evolving_expm3x3_crosscheck"] = expm_rows
+
     return conv
 
 
@@ -989,6 +1512,7 @@ def compute_pantheon_catalog_stats(fit_ae):
     m_cal = is_cal == 1
     m_hf08 = (is_cal == 0) & (in_hf == 1) & (zHD < 0.08)
     m_hf15 = (is_cal == 0) & (in_hf == 1)
+    m_all023_08 = (is_cal == 0) & (zHD > 0.023) & (zHD < 0.08)
     m_all08 = (is_cal == 0) & (zHD > 0.01) & (zHD < 0.08)
     m_idx = (is_cal == 0) & (zHD > 0.01)
     m_z023 = (is_cal == 0) & (zHD > 0.023)
@@ -998,6 +1522,7 @@ def compute_pantheon_catalog_stats(fit_ae):
     c_hf15_w, se_hf15_w = wmean(c_val[m_hf15], c_err[m_hf15])
     c_cal_u, se_cal_u = umean(c_val[m_cal])
     c_hf08_u, se_hf08_u = umean(c_val[m_hf08])
+    c_all023_08_u, se_all023_08_u = umean(c_val[m_all023_08])
     c_all08_u, se_all08_u = umean(c_val[m_all08])
 
     # Residuals against fitted LCDM+alpha+eps
@@ -1023,6 +1548,7 @@ def compute_pantheon_catalog_stats(fit_ae):
         "n_cal_unique_cid": int(len(np.unique(cid[m_cal]))),
         "n_hf08": int(m_hf08.sum()),
         "n_hf15": int(m_hf15.sum()),
+        "n_all_023_008": int(m_all023_08.sum()),
         "n_all_001_008": int(m_all08.sum()),
         "color_sigma_floor": 0.03,
         "c_cal_weighted": [c_cal_w, se_cal_w],
@@ -1030,6 +1556,7 @@ def compute_pantheon_catalog_stats(fit_ae):
         "c_hf15_weighted": [c_hf15_w, se_hf15_w],
         "dc_hf08_minus_cal_weighted": [c_hf08_w - c_cal_w, float(np.hypot(se_hf08_w, se_cal_w))],
         "dc_hf08_minus_cal_unweighted": [c_hf08_u - c_cal_u, float(np.hypot(se_hf08_u, se_cal_u))],
+        "dc_all023_08_minus_cal_unweighted": [c_all023_08_u - c_cal_u, float(np.hypot(se_all023_08_u, se_cal_u))],
         "dc_all08_minus_cal_unweighted": [c_all08_u - c_cal_u, float(np.hypot(se_all08_u, se_cal_u))],
         "gal_lowb_mean": [ml, sel, int((ab < 30.0).sum())],
         "gal_highb_mean": [mh, seh, int((ab >= 30.0).sum())],
@@ -1070,11 +1597,11 @@ def main():
     print("[2/5] Computing Case I / Case II production limits & SN Ia energy budget...")
     prod = compute_production_table()
 
-    print("[3/5] Scanning (m_a, g_{a gamma}) with optimal s and 43-channel COBE/FIRAS...")
+    print("[3/5] Scanning (m_a, g_{a gamma}) with exact evolving-density optimal s and 43-channel COBE/FIRAS...")
     scan = scan_parameter_space(firas, recomb_data)
     for k, v in scan["closure_certificates"].items():
-        print(f"      {k:34s}: min_ratio_all={v['min_ratio_all']:.3f} (m_a={v['ma_at_min_all']:.2e}), "
-              f"low={v['min_ratio_low_mass']:.3f}, high={v['min_ratio_high_mass']:.3e}")
+        print(f"      {k:38s}: min_all={v['min_ratio_all']:6.3f} (m_a={v['ma_at_min_all']:.2e}, s={v['s_opt_at_min_Mpc']:5.1f}), "
+              f"off_lo={v['min_ratio_offres_low']:6.2f}, off_hi={v['min_ratio_offres_high']:6.2f}, maxP@bnd={v['max_P_at_bound']:.4f}")
 
     print("[4/5] Analyzing all 6 subtle loopholes...")
     loopholes = analyze_loopholes(cosmo, firas, recomb_data)

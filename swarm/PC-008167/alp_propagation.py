@@ -565,27 +565,39 @@ def propagate_3state_mc(z, g_GeVinv, m_a_eV, omega0_eV, B0_G=1e-9, s_Mpc=1.0,
 
 def propagate_broadband_mc(z, g_GeVinv, m_a_eV, omega_band_eV, B0_G=1e-9, s_Mpc=10.0,
                            n_e0_cm3=N_E_VOID_CM3, f_fill=1.0, n_mc=400, seed=55,
-                           h0=H0_FID, om=OM_FID, r0_init=0.85):
+                           h0=H0_FID, om=OM_FID, r0_init=0.85, evolve_density=True,
+                           n_sub=1):
     """
     Propagate the SAME random-domain magnetic-field realizations across multiple
     frequencies in an optical bandpass (e.g. B-band: 2.5-3.1 eV) to compute the
     band-averaged flux ratio R, magnitude shift dm, monochromatic polarization,
-    and broadband Stokes linear polarization Pi_band = <|Q_band, U_band| / I_band>.
+    broadband Stokes linear polarization Pi_band = <|Q_band, U_band| / I_band>,
+    and zero-hit fraction frac_zero.
+    Supports continuous sub-stepping (n_sub) inside each magnetic domain and
+    either expanding (evolve_density=True) or collapsed constant-density
+    (evolve_density=False) environments.
     """
     rng = np.random.default_rng(seed)
     dc = float(comoving_distance_mpc(z, h0=h0, om=om))
     n_dom = max(1, int(round(dc / s_Mpc)))
-    zg_tab = np.linspace(0.0, z, max(600, n_dom + 1))
+    n_seg = n_dom * n_sub
+    zg_tab = np.linspace(0.0, z, max(600, n_seg + 1))
     dc_tab = comoving_distance_mpc(zg_tab, h0=h0, om=om)
-    y_mid = (np.arange(n_dom) + 0.5) * (dc / n_dom)
+    y_mid = (np.arange(n_seg) + 0.5) * (dc / n_seg)
     z_mid = np.interp(y_mid, dc_tab, zg_tab)[::-1]
-    dl_eVinv = ((dc / n_dom) / (1.0 + z_mid)) * MPC_TO_EV_INV
-    B_seg = B0_G * (1.0 + z_mid)**2
+    dl_eVinv = ((dc / n_seg) / (1.0 + z_mid)) * MPC_TO_EV_INV
+    if evolve_density:
+        B_seg = B0_G * (1.0 + z_mid)**2
+        ne_seg = n_e0_cm3 * (1.0 + z_mid)**3
+    else:
+        B_seg = np.full_like(z_mid, B0_G)
+        ne_seg = np.full_like(z_mid, n_e0_cm3)
     dag_seg = delta_ag_ev(g_GeVinv, B_seg)
-    ne_seg = n_e0_cm3 * (1.0 + z_mid)**3
     phi_dom = rng.uniform(0.0, 2.0 * np.pi, size=(n_mc, n_dom))
+    phi_seg = np.repeat(phi_dom, n_sub, axis=1)
     if f_fill < 1.0:
-        active = rng.uniform(0.0, 1.0, size=(n_mc, n_dom)) < f_fill
+        active_dom = rng.uniform(0.0, 1.0, size=(n_mc, n_dom)) < f_fill
+        active = np.repeat(active_dom, n_sub, axis=1)
     else:
         active = None
 
@@ -600,10 +612,10 @@ def propagate_broadband_mc(z, g_GeVinv, m_a_eV, omega_band_eV, B0_G=1e-9, s_Mpc=
         U0 = np.zeros((n_mc, 3), dtype=np.complex128); U0[:, 0] = 1.0
         U1 = np.zeros((n_mc, 3), dtype=np.complex128); U1[:, 1] = 1.0
         U2 = np.zeros((n_mc, 3), dtype=np.complex128); U2[:, 2] = 1.0
-        for j in range(n_dom):
+        for j in range(n_seg):
             dg, da, l = dg_s[j], da_s[j], dl_eVinv[j]
             dag = dag_seg[j] if active is None else dag_seg[j] * active[:, j]
-            c = np.cos(phi_dom[:, j]); s = np.sin(phi_dom[:, j])
+            c = np.cos(phi_seg[:, j]); s = np.sin(phi_seg[:, j])
             d_diff = 0.5 * (dg - da)
             Om = np.sqrt(d_diff * d_diff + dag * dag)
             ph_p = np.exp(1j * dg * l)
@@ -638,6 +650,7 @@ def propagate_broadband_mc(z, g_GeVinv, m_a_eV, omega_band_eV, B0_G=1e-9, s_Mpc=
         "dm_std": float(np.std(dm, ddof=1)),
         "Pi_mono_mean": float(np.mean(Pi_mono)),
         "Pi_band_mean": Pi_band,
+        "frac_zero": float(np.mean(np.abs(dm) < 1e-4)),
         "n_dom": n_dom,
     }
 
@@ -728,9 +741,14 @@ def dark_photon_4state_max_conv(g_ag_GeVinv, g_agp_GeVinv, chi_mix,
 
 def optimal_s_La_inv(g_GeVinv, B_perp_G, omega_eV, m_a_eV, n_e_cm3, f_fill=1.0):
     """
-    Exact universal upper bound on the isotropic cell-model conversion rate
-    L_a^{-1}(s) = (3/2) P_0(s) / s over ALL domain sizes s in (0, inf):
+    Static (z=0), weak-mixing linearized rate ceiling on L_a^{-1}(s) = (3/2) f_fill P_0(s)/s
+    over unconstrained s in (0, inf):
       max_u [sin^2(u)/u] = 0.72461135 at u_* = 1.16556119 (tan u_* = 2 u_*).
+
+    NOTE: Valid ONLY in the off-resonance weak-mixing multi-domain regime
+    (f_fill * P_0 << 2/3 and s_opt << D_c(z)). Near the plasma resonance
+    m_a ~ omega_p(z), use P_ag_evolving_multidomain / max_P_ag_over_s_evolving
+    (or exact_static_max_P_over_s for non-expanding collapsed structures).
     """
     u_star = 1.1655611852072114
     f_star = np.sin(u_star)**2 / u_star
@@ -742,9 +760,282 @@ def optimal_s_La_inv(g_GeVinv, B_perp_G, omega_eV, m_a_eV, n_e_cm3, f_fill=1.0):
         return 0.0, np.inf, 0.0
     s_opt_Mpc = (2.0 * u_star / k) / MPC_TO_EV_INV
     P0_opt = (2.0 * dag / k)**2 * np.sin(u_star)**2
-    # Linearized rate upper bound (exact for P0 << 2/3)
     rate_upper_Mpcinv = f_fill * 1.5 * (2.0 * dag**2 / k) * f_star * MPC_TO_EV_INV
     return float(rate_upper_Mpcinv), float(s_opt_Mpc), float(P0_opt)
+
+
+def P_ag_evolving_multidomain(z, g_GeVinv, m_a_eV, omega0_eV=2.5, B0_G=1e-9,
+                              ne0_cm3=N_E_VOID_CM3, s_Mpc=1000.0, f_fill=1.0,
+                              n_sub_total=200, iso_3d=False, offset_frac=0.0,
+                              evolve_density=True, h0=H0_FID, om=OM_FID):
+    """
+    Exact, non-linearized ensemble-averaged conversion probability <P_{a->gamma}(z)>
+    for N independent random-azimuth magnetic domains of comoving size s_Mpc covering
+    [0, D_c(z)], with continuously evolving n_e(z) = ne0*(1+z)^3, B(z) = B0*(1+z)^2,
+    and omega(z) = omega0*(1+z) integrated inside every domain via the exact 2x2
+    unitary transfer matrix.
+
+    Because independent uniform azimuthal angles phi_d in [0, 2*pi) eliminate photon-ALP
+    coherences and equalize (x, y) photon polarizations between domains, the exact
+    recursion gives
+        <P_{a->gamma}(z)> = (2/3) * [1 - prod_{d=1}^N (1 - (3/2) * f_fill * P_{0,d})]
+    with zero linearization error for ALL N >= 1 (reducing identically to f_fill * P_{0,1}
+    in [0, 1] for a single coherent domain s_Mpc >= D_c(z), and capturing strong-conversion
+    overshoot P_{0,d} > 2/3 faithfully).
+
+    Vectorized over paired arrays (g_GeVinv, m_a_eV). If iso_3d=True, averages P_{0,d}
+    over isotropic 3D field orientations mu = cos(theta) in [0, 1] with
+    B_perp = sqrt(3/2) * B0 * sqrt(1 - mu^2) via 12-point Gauss-Legendre quadrature.
+    """
+    is_scalar = (np.ndim(g_GeVinv) == 0) and (np.ndim(m_a_eV) == 0)
+    ma_arr = np.atleast_1d(np.asarray(m_a_eV, dtype=float))
+    g_arr = np.broadcast_to(np.atleast_1d(np.asarray(g_GeVinv, dtype=float)), ma_arr.shape)
+    M = len(ma_arr)
+    if z <= 0.0:
+        out = np.zeros(M, dtype=float)
+        return float(out[0]) if is_scalar else out
+
+    dc = float(comoving_distance_mpc(z, h0=h0, om=om))
+    if s_Mpc >= dc:
+        edges_y = np.array([0.0, dc])
+    else:
+        if offset_frac <= 1e-12:
+            n_dom = max(1, int(round(dc / s_Mpc)))
+            edges_y = np.linspace(0.0, dc, n_dom + 1)
+        else:
+            pts = np.arange(offset_frac * s_Mpc, dc - 1e-12, s_Mpc)
+            edges_y = np.concatenate([[0.0], pts, [dc]])
+    n_dom = len(edges_y) - 1
+
+    zg_tab = np.linspace(0.0, z, 2000)
+    dc_tab = comoving_distance_mpc(zg_tab, h0=h0, om=om)
+
+    if iso_3d:
+        gl_x, gl_w = np.polynomial.legendre.leggauss(12)
+        mu_q = 0.5 * (gl_x + 1.0)
+        w_q = 0.5 * gl_w
+        b_mult = np.sqrt(1.5 * (1.0 - mu_q**2))
+    else:
+        b_mult = np.array([1.0])
+        w_q = np.array([1.0])
+    n_q = len(b_mult)
+
+    prod_fac = np.ones(M, dtype=float)
+    ma2_half = -0.5 * (ma_arr**2)
+    dag_unit = delta_ag_ev(g_arr, B0_G)
+
+    for d in range(n_dom):
+        y0, y1 = edges_y[d], edges_y[d + 1]
+        dy_dom = y1 - y0
+        ns = max(4, int(np.ceil(n_sub_total * dy_dom / dc)))
+        ys = np.linspace(y0, y1, ns + 1)
+        ym = 0.5 * (ys[:-1] + ys[1:])
+        zm = np.interp(ym, dc_tab, zg_tab)
+        dl = ((dy_dom / ns) / (1.0 + zm)) * MPC_TO_EV_INV
+        om_s = omega0_eV * (1.0 + zm)
+        if evolve_density:
+            ne_s = ne0_cm3 * (1.0 + zm)**3
+            b_z2 = (1.0 + zm)**2
+        else:
+            ne_s = np.full_like(zm, ne0_cm3)
+            b_z2 = np.ones_like(zm)
+        dg_step = -omega_p_ev(ne_s)**2 / (2.0 * om_s)
+
+        v0 = np.zeros((n_q, M), dtype=np.complex128)
+        v1 = np.ones((n_q, M), dtype=np.complex128)
+        for j in range(ns):
+            da_j = ma2_half / om_s[j]
+            d_diff = 0.5 * (dg_step[j] - da_j)[None, :]
+            dag_j = b_mult[:, None] * (dag_unit * b_z2[j])[None, :]
+            Om = np.hypot(d_diff, dag_j)
+            l = dl[j]
+            co = np.cos(Om * l)
+            si = np.where(Om > 0.0, np.sin(Om * l) / np.where(Om > 0.0, Om, 1.0), l)
+            nv0 = (co + 1j * d_diff * si) * v0 + (1j * dag_j * si) * v1
+            nv1 = (1j * dag_j * si) * v0 + (co - 1j * d_diff * si) * v1
+            v0, v1 = nv0, nv1
+        P0_d = w_q @ (v0.real**2 + v0.imag**2)
+        prod_fac *= (1.0 - 1.5 * f_fill * P0_d)
+
+    out = (2.0 / 3.0) * (1.0 - prod_fac)
+    return float(out[0]) if is_scalar else out
+
+
+def max_P_ag_over_s_evolving(z, g_GeVinv, m_a_eV, omega0_eV=2.5, B0_G=1e-9,
+                             ne0_cm3=N_E_VOID_CM3, f_fill=1.0, N_list=None,
+                             n_sub_total=160, iso_3d=False, evolve_density=True,
+                             h0=H0_FID, om=OM_FID):
+    """
+    Maximize the exact, non-linearized evolving-density conversion probability
+    <P_{a->gamma}(z)> over physical domain sizes s in (0, D_c(z)] (from N=1 single
+    coherent domain up to N=1e5 sub-kpc domains).
+    For N <= 250 uses full continuous sub-stepping inside every domain; for N > 250
+    (where n_e varies by < 0.06% across one domain at z=0.05) evaluates the exact
+    non-linearized multi-domain product on a 400-bin midpoint grid.
+    Returns (P_max_arr, s_opt_Mpc_arr).
+    """
+    ma_arr = np.atleast_1d(np.asarray(m_a_eV, dtype=float))
+    g_arr = np.broadcast_to(np.atleast_1d(np.asarray(g_GeVinv, dtype=float)), ma_arr.shape)
+    M = len(ma_arr)
+    dc = float(comoving_distance_mpc(z, h0=h0, om=om))
+    if N_list is None:
+        N_list = [1, 2, 3, 4, 6, 8, 12, 18, 28, 45, 75, 125, 220,
+                  400, 800, 2000, 6000, 20000, 100000]
+
+    best = np.zeros(M, dtype=float)
+    best_s = np.zeros(M, dtype=float)
+
+    zg_tab = np.linspace(0.0, z, 2000)
+    dc_tab = comoving_distance_mpc(zg_tab, h0=h0, om=om)
+    K = 400
+    ye = np.linspace(0.0, dc, K + 1)
+    ym = 0.5 * (ye[:-1] + ye[1:])
+    zm = np.interp(ym, dc_tab, zg_tab)
+    om_k = omega0_eV * (1.0 + zm)
+    if evolve_density:
+        ne_k = ne0_cm3 * (1.0 + zm)**3
+        B_k = B0_G * (1.0 + zm)**2
+    else:
+        ne_k = np.full_like(zm, ne0_cm3)
+        B_k = np.full_like(zm, B0_G)
+    dg_k = -omega_p_ev(ne_k)**2 / (2.0 * om_k)
+    da_km = -0.5 * (ma_arr[None, :]**2) / om_k[:, None]
+    d_diff_km = dg_k[:, None] - da_km
+    dag_km_base = delta_ag_ev(g_arr[None, :], B_k[:, None])
+
+    if iso_3d:
+        gl_x, gl_w = np.polynomial.legendre.leggauss(12)
+        mu_q = 0.5 * (gl_x + 1.0)
+        w_q = 0.5 * gl_w
+        b_mult = np.sqrt(1.5 * (1.0 - mu_q**2))
+    else:
+        b_mult = np.array([1.0])
+        w_q = np.array([1.0])
+
+    for N in N_list:
+        s = dc / N
+        if N <= 250:
+            p = P_ag_evolving_multidomain(
+                z, g_arr, ma_arr, omega0_eV=omega0_eV, B0_G=B0_G, ne0_cm3=ne0_cm3,
+                s_Mpc=s, f_fill=f_fill, n_sub_total=max(n_sub_total, 2 * N),
+                iso_3d=iso_3d, evolve_density=evolve_density, h0=h0, om=om
+            )
+        else:
+            Lm = (s / (1.0 + zm)) * MPC_TO_EV_INV
+            P0_m = np.zeros((K, M))
+            for bm, wq in zip(b_mult, w_q):
+                dg2 = 2.0 * dag_km_base * bm
+                kk = np.hypot(dg2, d_diff_km)
+                P0_m += wq * np.where(kk > 0.0, (dg2 / kk)**2 * np.sin(0.5 * kk * Lm[:, None])**2, 0.0)
+            n_per_bin = N / K
+            arg = 1.0 - 1.5 * f_fill * P0_m
+            if np.all(arg > 0.0):
+                p = (2.0 / 3.0) * (1.0 - np.exp(np.sum(n_per_bin * np.log(arg), axis=0)))
+            else:
+                sgn = np.prod(np.where(arg < 0.0, (-1.0)**round(n_per_bin), 1.0), axis=0)
+                p = (2.0 / 3.0) * (1.0 - sgn * np.exp(np.sum(n_per_bin * np.log(np.maximum(np.abs(arg), 1e-300)), axis=0)))
+        upd = p > best
+        best[upd] = p[upd]
+        best_s[upd] = s
+
+    # Also evaluate the exact per-mass analytic small-domain optimum s_opt(m_a) = 2*u_*/k_mid
+    # wherever s_opt < dc / 250 (eliminating any upper-N cutoff at high m_a where l_osc << kpc).
+    u_star = 1.1655611852072114
+    k_mid = np.hypot(2.0 * dag_km_base[K // 2], d_diff_km[K // 2])  # (M,)
+    s_opt_vec = np.where(k_mid > 0.0, (2.0 * u_star / np.where(k_mid > 0.0, k_mid, 1.0)) / MPC_TO_EV_INV, dc)
+    mask_small = s_opt_vec < (dc / 250.0)
+    if np.any(mask_small):
+        s_sm = s_opt_vec[mask_small]                               # (M_s,)
+        N_sm = dc / s_sm                                           # (M_s,)
+        Lm_sm = (s_sm[None, :] / (1.0 + zm)[:, None]) * MPC_TO_EV_INV
+        P0_sm = np.zeros((K, int(np.sum(mask_small))))
+        for bm, wq in zip(b_mult, w_q):
+            dg2 = 2.0 * dag_km_base[:, mask_small] * bm
+            kk = np.hypot(dg2, d_diff_km[:, mask_small])
+            P0_sm += wq * np.where(kk > 0.0, (dg2 / kk)**2 * np.sin(0.5 * kk * Lm_sm)**2, 0.0)
+        arg_sm = np.clip(1.0 - 1.5 * f_fill * P0_sm, 1e-300, 1.0)
+        p_sm = (2.0 / 3.0) * (1.0 - np.exp(np.sum((N_sm[None, :] / K) * np.log(arg_sm), axis=0)))
+        idx_sm = np.where(mask_small)[0]
+        upd_sm = p_sm > best[idx_sm]
+        best[idx_sm[upd_sm]] = p_sm[upd_sm]
+        best_s[idx_sm[upd_sm]] = s_sm[upd_sm]
+    return best, best_s
+
+
+def exact_static_max_P_over_s(dc_Mpc, g_GeVinv, m_a_eV, omega0_eV=2.5,
+                              B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, f_fill=1.0):
+    """
+    Exact non-linearized maximum of <P_{a->gamma}> = (2/3)*[1 - (1 - 1.5*f_fill*P0(s))^N]
+    for a static (constant physical density n_e, B, omega) environment over all
+    physical domain sizes s = D_c/N <= D_c (plus coherent peak if k*D_c/2 >= pi/2).
+    """
+    dag = delta_ag_ev(g_GeVinv, B0_G)
+    dg = -omega_p_ev(ne0_cm3)**2 / (2.0 * omega0_eV)
+    da = -m_a_eV**2 / (2.0 * omega0_eV)
+    k = float(np.hypot(2.0 * dag, dg - da))
+    if k == 0.0:
+        return 0.0, float(dc_Mpc)
+    amp = (2.0 * dag / k)**2
+    L_tot = dc_Mpc * MPC_TO_EV_INV
+    N_pi2 = k * L_tot / np.pi
+    N_ustar = k * L_tot / (2.0 * 1.1655611852072114)
+    cands = {1, 2, 3, 4, 5, 6, 8, 10}
+    for Nc in (N_pi2, N_ustar, 0.5 * N_pi2, 2.0 * N_pi2):
+        if Nc >= 1.0:
+            for dN in range(-5, 6):
+                if int(round(Nc)) + dN >= 1:
+                    cands.add(int(round(Nc)) + dN)
+    for Nv in np.unique(np.round(np.geomspace(1.0, max(1000.0, 5.0 * max(N_pi2, 1.0)), 300)).astype(int)):
+        cands.add(int(Nv))
+    best_p = 0.0
+    best_s = float(dc_Mpc)
+    for N in cands:
+        L = L_tot / N
+        P0 = amp * np.sin(0.5 * k * L)**2
+        p = (2.0 / 3.0) * (1.0 - (1.0 - 1.5 * f_fill * P0)**N)
+        if p > best_p:
+            best_p = float(p)
+            best_s = float(dc_Mpc / N)
+    if 0.5 * k * L_tot >= 0.5 * np.pi:
+        p_1dom = float(f_fill * amp)
+        if p_1dom > best_p:
+            best_p = p_1dom
+            best_s = float((np.pi / k) / MPC_TO_EV_INV)
+    return best_p, best_s
+
+
+def single_domain_ode_check(z, g_GeVinv, m_a_eV, omega0_eV=2.5, B0_G=1e-9,
+                            ne0_cm3=N_E_VOID_CM3, h0=H0_FID, om=OM_FID,
+                            rtol=1e-10, atol=1e-12):
+    """
+    Independent DOP853 ODE integration of the evolving-density 2-state Schrodinger
+    equation across a single coherent domain from y=0 to D_c(z) (cross-checking
+    P_ag_evolving_multidomain at N=1).
+    """
+    dc = float(comoving_distance_mpc(z, h0=h0, om=om))
+    zg_tab = np.linspace(0.0, z, 4000)
+    dc_tab = comoving_distance_mpc(zg_tab, h0=h0, om=om)
+
+    def rhs(y_mpc, state):
+        zz = float(np.interp(y_mpc, dc_tab, zg_tab))
+        dl_dy = (1.0 / (1.0 + zz)) * MPC_TO_EV_INV
+        om_z = omega0_eV * (1.0 + zz)
+        ne_z = ne0_cm3 * (1.0 + zz)**3
+        dg = -float(omega_p_ev(ne_z))**2 / (2.0 * om_z)
+        da = -m_a_eV**2 / (2.0 * om_z)
+        dag = float(delta_ag_ev(g_GeVinv, B0_G * (1.0 + zz)**2))
+        d = dg - da
+        Ar, Ai, ar, ai = state
+        return [
+            dl_dy * (-d * Ai - dag * ai),
+            dl_dy * (d * Ar + dag * ar),
+            dl_dy * (-dag * Ai),
+            dl_dy * (dag * Ar),
+        ]
+
+    sol = solve_ivp(rhs, (0.0, dc), [0.0, 0.0, 1.0, 0.0],
+                    method="DOP853", rtol=rtol, atol=atol)
+    return float(sol.y[0, -1]**2 + sol.y[1, -1]**2)
 
 
 if __name__ == "__main__":
