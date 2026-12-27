@@ -17,7 +17,9 @@ or transition scale), dimensionless healing length xi = hbar / (m* c_s L).
 """
 import math
 import numpy as np
+from scipy.integrate import solve_ivp
 from scipy.linalg import expm
+from scipy.optimize import brentq
 
 import gaussian_cascade as gc
 
@@ -399,6 +401,310 @@ def analyze_bdg_mode(bdg, n_env=0.0, n_H_in=0.0, z_sq=0.0, phi_sq=0.0,
         res["R_in_out_sq"] = float(abs(bdg["S_prop"][jo, ii]) ** 2)
     res["S_prop"] = bdg["S_prop"]
     return res
+
+
+def build_symplectic_from_Sprop(S_prop, in_norms, out_norms):
+    """Build canonical 2K x 2K Bogoliubov symplectic matrix from a K x K
+    pseudo-unitary scattering matrix S_prop satisfying
+    S_prop^dag diag(out_norms) S_prop = diag(in_norms)."""
+    K = len(in_norms)
+    S_symp = np.zeros((2 * K, 2 * K), dtype=np.complex128)
+    for j in range(K):
+        for i in range(K):
+            val = S_prop[j, i]
+            if out_norms[j] > 0 and in_norms[i] > 0:
+                S_symp[j, i] = val
+                S_symp[j + K, i + K] = np.conj(val)
+            elif out_norms[j] > 0 and in_norms[i] < 0:
+                S_symp[j, i + K] = val
+                S_symp[j + K, i] = np.conj(val)
+            elif out_norms[j] < 0 and in_norms[i] > 0:
+                S_symp[j + K, i] = val
+                S_symp[j, i + K] = np.conj(val)
+            else:
+                S_symp[j + K, i + K] = val
+                S_symp[j, i] = np.conj(val)
+    return S_symp
+
+
+def nondispersive_matrix_A(r, w, m, prof, include_centrifugal=True, flat_vrp=False):
+    """Exact xi -> 0 limit of Model 2's BdG ODE:
+      D_r^2 psi - (d_r^2 - V_cent) psi = 0,  D_r = -i wt(r) + v_r d_r + 0.5 v_r',
+    written as a canonical current-conserving 2x2 first-order system
+    [psi; pi]' = A(r) [psi; pi] with pi = psi' - v_r D_r psi and conserved
+    current J = Im(psi^* pi) = y^dag [[0, -i/2], [i/2, 0]] y.
+    """
+    vr, vrp, vth = prof(r)
+    if flat_vrp:
+        vrp = 0.0
+    wt = w - m * vth / r
+    Vcent = (m * m - 0.25) / (r * r) if include_centrifugal else 0.0
+    f = 1.0 - vr * vr
+    A00 = (-1.0j * vr * wt + 0.5 * vr * vrp) / f
+    A01 = 1.0 / f
+    A10 = Vcent - (wt * wt + 0.25 * vrp * vrp) / f
+    A11 = (-1.0j * vr * wt - 0.5 * vr * vrp) / f
+    return np.array([[A00, A01], [A10, A11]], dtype=np.complex128)
+
+
+def nondispersive_eigenmodes(r, w, m, prof, include_centrifugal=True):
+    """Flat-asymptote eigenmodes of the xi=0 acoustic ODE at r (|v_r| != 1),
+    normalized to |J| = 1."""
+    vr, _, vth = prof(r)
+    wt = w - m * vth / r
+    A = nondispersive_matrix_A(r, w, m, prof, include_centrifugal=include_centrifugal,
+                               flat_vrp=True)
+    evals, evecs = np.linalg.eig(A)
+    J2 = np.array([[0.0, -0.5j], [0.5j, 0.0]], dtype=np.complex128)
+    modes = []
+    for i in range(2):
+        lam = evals[i]
+        vec = evecs[:, i].copy()
+        j_val = float(np.real(vec.conj() @ J2 @ vec))
+        k = float(np.imag(lam))
+        w_com = wt - vr * k
+        is_prop = abs(np.real(lam)) < 1e-8
+        if is_prop:
+            vec /= math.sqrt(abs(j_val))
+            j_normed = float(np.real(vec.conj() @ J2 @ vec))
+            q_sign = 1 if w_com > 0 else -1
+            vg = (k + vr * w_com) / w_com
+            modes.append({
+                "lam": lam, "k": k, "vec": vec, "j": j_normed,
+                "q": q_sign, "vg": vg, "w_com": w_com, "is_prop": True,
+            })
+        else:
+            modes.append({
+                "lam": lam, "k": k, "vec": vec, "j": j_val,
+                "q": 0, "vg": 0.0, "w_com": w_com, "is_prop": False,
+            })
+    return modes
+
+
+def horizon_frobenius_nd(x, r_H, w, m, prof, include_centrifugal=True):
+    """2nd-order Frobenius expansion of the regular (exponent 0) and singular
+    (exponent i*wt_H/kappa) solutions at r = r_H + x (x > 0 exterior, x < 0 interior),
+    normalized to |J| = 1."""
+    _, kap, vth_h = prof(r_H)
+    wt_H = w - m * vth_h / r_H
+    if abs(wt_H) < 1e-12:
+        raise ValueError("Exact horizon superradiant threshold wt_H = 0 is a pole of z_H.")
+    # Richardson-extrapolated Taylor coefficients of x*A(r_H + x) = R + x*A0 + x^2*A1 + O(x^3)
+    dx = 1e-4
+    Ap = nondispersive_matrix_A(r_H + dx, w, m, prof, include_centrifugal)
+    Am = nondispersive_matrix_A(r_H - dx, w, m, prof, include_centrifugal)
+    Ap2 = nondispersive_matrix_A(r_H + 2.0 * dx, w, m, prof, include_centrifugal)
+    Am2 = nondispersive_matrix_A(r_H - 2.0 * dx, w, m, prof, include_centrifugal)
+    S1 = 0.5 * dx * (Ap - Am)
+    S2 = 0.5 * (2.0 * dx) * (Ap2 - Am2)
+    R = (4.0 * S1 - S2) / 3.0
+    A1 = (S2 - S1) / (3.0 * dx * dx)
+    D1 = 0.5 * (Ap + Am)
+    D2 = 0.5 * (Ap2 + Am2)
+    A0 = (4.0 * D1 - D2) / 3.0
+
+    s_sing = 1.0j * wt_H / kap
+    v_reg0 = np.array([1.0, -1.0j * wt_H + 0.5 * kap], dtype=np.complex128) / math.sqrt(abs(wt_H))
+    v_sing0 = np.array([1.0, +1.0j * wt_H + 0.5 * kap], dtype=np.complex128) / math.sqrt(abs(wt_H))
+    v_reg1 = np.linalg.solve(1.0 * np.eye(2) - R, A0 @ v_reg0)
+    v_reg2 = np.linalg.solve(2.0 * np.eye(2) - R, A0 @ v_reg1 + A1 @ v_reg0)
+    v_sing1 = np.linalg.solve((s_sing + 1.0) * np.eye(2) - R, A0 @ v_sing0)
+    v_sing2 = np.linalg.solve((s_sing + 2.0) * np.eye(2) - R, A0 @ v_sing1 + A1 @ v_sing0)
+
+    y_reg = v_reg0 + x * v_reg1 + (x * x) * v_reg2
+    y_sing = (abs(x) ** s_sing) * (v_sing0 + x * v_sing1 + (x * x) * v_sing2)
+    J2 = np.array([[0.0, -0.5j], [0.5j, 0.0]], dtype=np.complex128)
+    y_reg /= math.sqrt(abs(float(np.real(y_reg.conj() @ J2 @ y_reg))))
+    y_sing /= math.sqrt(abs(float(np.real(y_sing.conj() @ J2 @ y_sing))))
+    return y_reg, y_sing, wt_H, kap
+
+
+def solve_nd_3stage(w, m, prof, r_in=10.0, r_out=100.0, eps=1e-5,
+                    include_centrifugal=True, rtol=1e-12, atol=1e-14):
+    """Solve the exact zero-dispersion (xi -> 0) limit of Model 2's draining-vortex
+    profile as the three-stage nondispersive cascade:
+        S_3stage = S^(int) @ S^(ext) @ S^(H),
+    where:
+      - S^(H)   is the Kruskal/Unruh horizon Hawking squeezer at r = r_H (|v_r(r_H)|=1)
+                with tanh^2(z_H) = exp(-2*pi*|wt_H|/kappa), wt_H = w - m*Omega(r_H);
+      - S^(ext) is the exterior acoustic scattering matrix on [r_H^+, r_out];
+      - S^(int) is the interior 2x2 Bogoliubov scattering matrix U_int on [r_in, r_H^-].
+
+    Returns a dictionary compatible with analyze_bdg_mode(), plus all three stage
+    matrices and horizon-evaluated (2-stage) entanglement values.
+    """
+    r_H = float(brentq(lambda r: prof(r)[0] + 1.0, r_in, r_out))
+    _, kap_H, vth_H = prof(r_H)
+    Om_H = vth_H / r_H
+
+    def rhs_s_ext(s, y):
+        x = math.exp(s)
+        return x * (nondispersive_matrix_A(r_H + x, w, m, prof, include_centrifugal) @ y)
+
+    def rhs_s_int(s, y):
+        x = -math.exp(s)
+        return x * (nondispersive_matrix_A(r_H + x, w, m, prof, include_centrifugal) @ y)
+
+    y_reg_p, y_sing_p, wt_H, kap = horizon_frobenius_nd(+eps, r_H, w, m, prof, include_centrifugal)
+    y_reg_m, y_sing_m, _, _ = horizon_frobenius_nd(-eps, r_H, w, m, prof, include_centrifugal)
+    s0 = math.log(eps)
+
+    sol_ep = solve_ivp(rhs_s_ext, (s0, math.log(r_out - r_H)), y_reg_p,
+                       method="DOP853", rtol=rtol, atol=atol)
+    sol_es = solve_ivp(rhs_s_ext, (s0, math.log(r_out - r_H)), y_sing_p,
+                       method="DOP853", rtol=rtol, atol=atol)
+    modes_out = nondispersive_eigenmodes(r_out, w, m, prof, include_centrifugal)
+    md_out = [md for md in modes_out if md["is_prop"] and md["vg"] > 0][0]
+    md_in = [md for md in modes_out if md["is_prop"] and md["vg"] < 0][0]
+    E_out = np.column_stack([md_out["vec"], md_in["vec"]])
+    T_ext = np.linalg.inv(E_out) @ np.column_stack([sol_ep.y[:, -1], sol_es.y[:, -1]])
+
+    R_ext = T_ext[0, 0] / T_ext[1, 0]
+    t_ext = 1.0 / T_ext[1, 0]
+    t_up_to_out = T_ext[0, 1] - T_ext[0, 0] * T_ext[1, 1] / T_ext[1, 0]
+    Rtilde_ext = -T_ext[1, 1] / T_ext[1, 0]
+
+    sol_im_reg = solve_ivp(rhs_s_int, (s0, math.log(r_H - r_in)), y_reg_m,
+                           method="DOP853", rtol=rtol, atol=atol)
+    sol_im_sing = solve_ivp(rhs_s_int, (s0, math.log(r_H - r_in)), y_sing_m,
+                            method="DOP853", rtol=rtol, atol=atol)
+    modes_in = nondispersive_eigenmodes(r_in, w, m, prof, include_centrifugal)
+    md_down = [md for md in modes_in if md["is_prop"] and md["q"] > 0][0]
+    md_dn = [md for md in modes_in if md["is_prop"] and md["q"] < 0][0]
+    E_in = np.column_stack([md_down["vec"], md_dn["vec"]])
+    # U_int maps [reg_H(-), sing_H(-)] -> [down(r_in, q=+1), dn(r_in, q=-1)]
+    U_int = np.linalg.inv(E_in) @ np.column_stack([sol_im_reg.y[:, -1], sol_im_sing.y[:, -1]])
+
+    # Exact Kruskal analytic continuation across x=0 in upper/lower half-plane
+    th = math.exp(-math.pi * abs(wt_H) / kap)
+    sh = th / math.sqrt(1.0 - th * th)
+    ch = 1.0 / math.sqrt(1.0 - th * th)
+
+    if wt_H > 0.0:
+        S_H = np.array([[ch, sh, 0.0], [sh, ch, 0.0], [0.0, 0.0, 1.0]], dtype=np.complex128)
+        out_norms_2 = [1.0, 1.0, -1.0]
+        g_int = float(abs(U_int[0, 1]) ** 2)
+    else:
+        S_H = np.array([[sh, ch, 0.0], [ch, sh, 0.0], [0.0, 0.0, 1.0]], dtype=np.complex128)
+        out_norms_2 = [1.0, -1.0, 1.0]
+        g_int = float(abs(U_int[0, 0]) ** 2)
+
+    S_ext = np.array([
+        [t_up_to_out, 0.0, R_ext],
+        [Rtilde_ext,  0.0, t_ext],
+        [0.0,         1.0, 0.0],
+    ], dtype=np.complex128)
+    S_int = np.eye(3, dtype=np.complex128)
+    S_int[1:, 1:] = U_int
+    S_2stage = S_ext @ S_H
+    S_prop = S_int @ S_2stage
+
+    in_norms = [1.0, -1.0, 1.0]
+    out_norms = [1.0, 1.0, -1.0]
+    eta_in = np.diag(in_norms)
+    eta_out = np.diag(out_norms)
+    pu_err = float(np.max(np.abs(S_prop.conj().T @ eta_out @ S_prop - eta_in)))
+    S_symp = build_symplectic_from_Sprop(S_prop, in_norms, out_norms)
+    symp_err = gc.check_symplectic(S_symp)
+
+    # Also compute 2-stage (horizon-evaluated at r_H^-) LNs for direct comparison
+    S_symp2 = build_symplectic_from_Sprop(S_2stage, in_norms, out_norms_2)
+    _, sig0 = gc.initial_state(0.0)
+    sig2 = S_symp2 @ sig0 @ S_symp2.T
+    neg_idx_2 = 2 if wt_H > 0.0 else 1
+    pos_idx_2 = 1 if wt_H > 0.0 else 2
+
+    return {
+        "w": float(w), "m": int(m), "xi": 0.0, "mu0": 0.0,
+        "r_H": r_H, "kappa": float(kap), "T_H": float(kap / (2.0 * math.pi)),
+        "Omega_H": float(Om_H), "wt_H": float(wt_H),
+        "horizon_regime": "NSR" if wt_H > 0.0 else "SR",
+        "boltz_H": float(th * th), "g_int": g_int,
+        "in_labels": ["p", "d", "in"], "out_labels": ["out", "down", "dn"],
+        "in_norms": in_norms, "out_norms": out_norms,
+        "S_prop": S_prop, "S_symp": S_symp,
+        "S_2stage": S_2stage, "S_ext": S_ext, "S_int": S_int, "S_H": S_H, "U_int": U_int,
+        "pu_err": pu_err, "symp_err": symp_err,
+        "out_k": [md_out["k"], md_down["k"], md_dn["k"]],
+        "out_vg": [md_out["vg"], md_down["vg"], md_dn["vg"]],
+        "R_in_out_sq": float(abs(R_ext) ** 2),
+        "LN_2stage_o_neg": gc.log_negativity(sig2, [0], [neg_idx_2]),
+        "LN_2stage_o_pos": gc.log_negativity(sig2, [0], [pos_idx_2]),
+        "LN_2stage_o_int": gc.log_negativity(sig2, [0], [1, 2]),
+    }
+
+
+def decompose_3stage_algebraic(bdg):
+    """Algebraic 3-stage factorization S_prop = S^(int) @ S^(ext) @ S^(H) for any
+    3x3 pseudo-unitary matrix in U(2,1) with in_labels=['p','d','in'],
+    out_labels=['out','down','dn'], and |R|^2 != 1.
+
+    Extracts gauge-invariant effective 3-stage parameters:
+      - regime_at_R: 'SR' if |R|^2 > 1 else 'NSR'
+      - R_sq: |S_{out,in}|^2
+      - g_int_eff: effective interior squeezing gain sinh^2(z_int)
+      - r_out = |S_{out,d}|^2 / |S_{out,p}|^2
+      - r_dn  = |S_{dn,p}|^2 / |S_{dn,d}|^2
+      - r_down = |S_{down,d}|^2 / |S_{down,p}|^2
+      - tanh2_zH_eff: effective horizon Boltzmann ratio (r_out for NSR, 1/r_out for SR)
+      - S2_ratios: the 3 row ratios after factoring out U_int (all equal tanh2_zH_eff)
+      - S2_leak: residual |S2_{2,2}|^2 after factoring out U_int (identically ~0)
+    """
+    im = {l: i for i, l in enumerate(bdg["in_labels"])}
+    om = {l: i for i, l in enumerate(bdg["out_labels"])}
+    S_raw = bdg["S_prop"]
+    # Reorder canonically to [p, d, in] -> [out, down, dn]
+    S = S_raw[np.ix_([om["out"], om["down"], om["dn"]], [im["p"], im["d"], im["in"]])]
+    S2 = np.abs(S) ** 2
+    R_sq = float(S2[0, 2])
+    s_down_in = S[1, 2]
+    s_dn_in = S[2, 2]
+    r_out = float(S2[0, 1] / S2[0, 0])
+    r_dn = float(S2[2, 0] / S2[2, 1])
+    r_down = float(S2[1, 1] / S2[1, 0])
+
+    if R_sq < 1.0:
+        regime = "NSR"
+        t_abs = math.sqrt(1.0 - R_sq)
+        a = s_down_in / t_abs
+        c = s_dn_in / t_abs
+        U_int = np.array([[a, np.conj(c)], [c, np.conj(a)]], dtype=np.complex128)
+        g_int = float(abs(c) ** 2)
+        tanh2_zH = r_out
+    else:
+        regime = "SR"
+        t_abs = math.sqrt(R_sq - 1.0)
+        b = s_down_in / t_abs
+        d = s_dn_in / t_abs
+        U_int = np.array([[b, np.conj(d)], [d, np.conj(b)]], dtype=np.complex128)
+        g_int = float(abs(b) ** 2)
+        tanh2_zH = 1.0 / r_out
+
+    S_int_inv = np.eye(3, dtype=np.complex128)
+    S_int_inv[1:, 1:] = np.linalg.inv(U_int)
+    S_2 = S_int_inv @ S
+    S2_sq = np.abs(S_2) ** 2
+    if regime == "NSR":
+        ratios = [float(S2_sq[0, 1] / S2_sq[0, 0]),
+                  float(S2_sq[1, 1] / S2_sq[1, 0]),
+                  float(S2_sq[2, 0] / S2_sq[2, 1])]
+    else:
+        ratios = [float(S2_sq[0, 0] / S2_sq[0, 1]),
+                  float(S2_sq[1, 0] / S2_sq[1, 1]),
+                  float(S2_sq[2, 1] / S2_sq[2, 0])]
+    return {
+        "regime_at_R": regime,
+        "R_sq": R_sq,
+        "S_down_in_sq": float(S2[1, 2]),
+        "S_dn_in_sq": float(S2[2, 2]),
+        "g_int_eff": g_int,
+        "r_out": r_out,
+        "r_dn": r_dn,
+        "r_down": r_down,
+        "tanh2_zH_eff": float(tanh2_zH),
+        "S2_ratios": ratios,
+        "S2_leak": float(S2_sq[2, 2]),
+    }
 
 
 def test_bdg_solver():
