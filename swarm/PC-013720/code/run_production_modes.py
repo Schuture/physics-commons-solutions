@@ -11,7 +11,7 @@ Recomputes:
   C. Miao, Zhou & Li (2024) arXiv:2305.08401 soft/stiff CSS c_s^2=1 surrogates
   D. Full convergence & EOS-matching sensitivity tables (one resolution beyond relied on!).
 
-Saves checkpoints to work/PC-013720/results/production_modes_v2.json.
+Saves checkpoints to data/production_modes_v2.json.
 """
 import os, sys, json, time
 sys.path.insert(0, os.path.dirname(__file__))
@@ -30,7 +30,7 @@ from eob_inspiral import analytic_estimates
 BASE = os.path.join(os.path.dirname(__file__), "..")
 SLY4_PATH = os.path.join(BASE, "eos", "sly4.dat")
 C500_PATH = os.path.join(BASE, "eos", "counsell_500.dat")
-OUT_PATH = os.path.join(BASE, "results", "production_modes_v2.json")
+OUT_PATH = os.path.join(BASE, "data", "production_modes_v2.json")
 os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
 
 
@@ -252,7 +252,9 @@ def extract_pole_cauchy(star, f_guess_hz: float, mode_type: str = "i",
             q_method = "secant_MST"
         else:
             zc = z_bw; W_a = W_bw; q_method = "analytic_BW_MST"
-        pref = (15.0**2 / (2.0 * np.pi)) * (2.0 / 12.0)
+        # Exact Eq. (12)=(13) of Zhong et al. (2026) arXiv:2611.22417 / Eq. (27) of Miao et al. (2025)
+        # arXiv:2506.23176: with |W_a| = 2*gamma_a, denominator is 4*pi (not 2*pi as misprinted in Eq. 14).
+        pref = (15.0**2 / (4.0 * np.pi)) * (2.0 / 12.0)
         Q_sc = float(np.sqrt(pref * abs(W_a) / (star.M * star.R**2 * zc.real**4)))
         rec["qnm"] = {
             "method": q_method,
@@ -282,7 +284,7 @@ def extract_pole_cauchy(star, f_guess_hz: float, mode_type: str = "i",
                 if gnz(w_a * (1 - fr)) * gnz(w_a * (1 + fr)) < 0:
                     wnz = brentq(gnz, w_a * (1 - fr), w_a * (1 + fr), xtol=1e-11 * w_a, rtol=1e-10)
                     _, _, n0 = near_zone_k2_and_An(star, wnz)
-                    dh = 1e-5 * wnz
+                    dh = (1e-7 if mode_type == "i" else 1e-5) * wnz
                     dden = (near_zone_k2_and_An(star, wnz + dh)[1] - near_zone_k2_and_An(star, wnz - dh)[1]) / (2.0 * dh)
                     Om0 = np.sqrt(star.M / star.R**3)
                     res_k2 = (4.0 / 15.0) * (star.M / star.R)**5 * (n0 / (dden * Om0))
@@ -358,9 +360,9 @@ def main():
     # 0. Zhong et al. (2026) 2611.22417 validation (gamma=1.9, 2.0; de=80,160,240)
     # =========================================================================
     print("=== 0. Zhong et al. (2026) 2611.22417 Benchmark ===", flush=True)
-    K_MAP = {1.9: 76.30344487998, 2.0: 190.8685337972}
-    for gam, de, fg in [(1.9, 80, 861.82), (1.9, 160, 1203.42), (1.9, 240, 1451.78),
-                        (2.0, 80, 850.50), (2.0, 160, 1206.19), (2.0, 240, 1473.21)]:
+    K_MAP = {1.9: 90.0, 2.0: 200.0}
+    for gam, de, fg in [(1.9, 80, 834.4), (1.9, 120, 1026.8), (1.9, 160, 1194.9), (1.9, 200, 1341.0), (1.9, 240, 1468.5),
+                        (2.0, 80, 827.5), (2.0, 120, 1015.9), (2.0, 160, 1185.4), (2.0, 200, 1336.1), (2.0, 240, 1467.7)]:
         t0 = time.time()
         eos = EnergyPolytropeCSS(gamma=gam, K_km=K_MAP[gam], eps_t_MeV=400.0, delta_eps_MeV=de, cs2_q=0.6)
         st, _ = fast_find_star(eos, 1.4)

@@ -1,5 +1,5 @@
 """Job 2: Full relativistic EOB dynamical-tide evolutions (Gao & Steinhoff 2026, 2611.14243)
-reading converged mode spectra from work/PC-013720/results/production_modes.json.
+reading converged mode spectra from data/production_modes_v2.json.
 
 Runs:
   1. Validation: Gao & Steinhoff (2026) 1.20+1.50 Msun DDLZ1_PT (52 -> 1336 Hz)
@@ -16,8 +16,8 @@ from eos import MSUN_S
 from eob_inspiral import EOBDynamicalTideSystem, ModeSpec, phase_shift_between, analytic_estimates, MSUN_ERG
 
 BASE = os.path.join(os.path.dirname(__file__), "..")
-MODES_PATH = os.path.join(BASE, "results", "production_modes_v2.json")
-OUT_PATH = os.path.join(BASE, "results", "production_eob.json")
+MODES_PATH = os.path.join(BASE, "data", "production_modes_v2.json")
+OUT_PATH = os.path.join(BASE, "data", "production_eob.json")
 
 
 def final_mode_energy_erg(sys_eob: EOBDynamicalTideSystem, sol, mode_idx: int) -> float:
