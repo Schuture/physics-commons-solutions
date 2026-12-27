@@ -1,0 +1,679 @@
+"""
+PC-005785 Part B (optimized exact): Collective Collisionless Electron-Ion Thermal
+Equilibration in Jet-Producing RIAFs (Anisotropy-Driven Microinstabilities +
+Quiescent Relativistic Balescu-Lenard Screening vs Relativistic Coulomb & Inflow).
+
+Exact mathematical optimizations (zero loss of accuracy):
+  - Strictly parallel modes (k_perp = 0: parallel EMIC, parallel Firehose, parallel
+    e-Whistler): ONLY |n|=1 harmonics contribute identically (nmax=1 is EXACT!).
+  - Purely growing Mirror threshold gamma_max(A_i) >= gamma_crit is EXACTLY equivalent
+    to min_{(k_perp, k_par)} Re[Schur_y(w = i * gamma_crit)] <= 0 (1 eval per k-point,
+    no inner brentq needed during bisection!).
+  - Full 2-core multiprocessing across grid points & electron-whistler scan.
+
+Usage:
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-005785/run_partB_equilibration.py
+"""
+import os
+import json
+import time
+import ctypes
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+from scipy.optimize import brentq
+
+from coulomb_equilibration import (
+    MU_PE, mj_enthalpy, mj_internal_energy_per_mc2,
+    stepney_guilbert_factor, coulomb_rate_over_omega_in
+)
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+LIB_PATH = os.path.join(SCRIPT_DIR, "librelvlasov.so")
+OUT_JSON = os.path.join(SCRIPT_DIR, "partB_results.json")
+
+_LIB = None
+
+def get_lib():
+    global _LIB
+    if _LIB is None:
+        lib = ctypes.CDLL(LIB_PATH)
+        p = ctypes.POINTER(ctypes.c_double)
+        lib.c_species_chi.argtypes = [
+            ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_int, p
+        ]
+        lib.c_dispersion_full.argtypes = [
+            ctypes.c_double, ctypes.c_double,
+            ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_int,
+            p, p, p
+        ]
+        lib.c_bimj_pressures.argtypes = [
+            ctypes.c_double, ctypes.c_double, ctypes.c_int, ctypes.c_int, ctypes.c_double, p, p
+        ]
+        _LIB = lib
+    return _LIB
+
+
+def bimj_physical_anisotropy(th_par, th_perp, n_ep=48, n_y=32, cut=24.0):
+    """
+    Exact physical pressure moments P_par/(n m c^2), P_perp/(n m c^2) and physical
+    anisotropy Delta = P_perp / P_par - 1 of the relativistic bi-Maxwell-Juttner
+    distribution via c_bimj_pressures (compiled in librelvlasov.so).
+    """
+    lib = get_lib()
+    pp, pr = ctypes.c_double(), ctypes.c_double()
+    lib.c_bimj_pressures(float(th_par), float(th_perp), int(n_ep), int(n_y), float(cut),
+                         ctypes.byref(pp), ctypes.byref(pr))
+    p_par = float(pp.value)
+    p_perp = float(pr.value)
+    return {
+        "P_par_mc2": p_par,
+        "P_perp_mc2": p_perp,
+        "P_par_over_nTpar": float(p_par / max(th_par, 1e-30)),
+        "Delta_phys": float(p_perp / max(p_par, 1e-30) - 1.0),
+    }
+
+
+def disp_full(mu, sigma_i, thi_par, thi_perp, the_par, the_perp, omega, kperp, kpar,
+              n_ep=36, n_y=20, nmax_i=14, nmax_e=10, cut=22.0, real_i0=0):
+    lib = get_lib()
+    D = np.empty(18, dtype=np.float64)
+    ci = np.empty(18, dtype=np.float64)
+    ce = np.empty(18, dtype=np.float64)
+    p = ctypes.POINTER(ctypes.c_double)
+    lib.c_dispersion_full(
+        float(mu), float(sigma_i),
+        float(thi_par), float(thi_perp), float(the_par), float(the_perp),
+        float(omega.real), float(omega.imag), float(kperp), float(kpar),
+        int(n_ep), int(n_y), int(nmax_i), int(nmax_e), float(cut), int(real_i0),
+        D.ctypes.data_as(p), ci.ctypes.data_as(p), ce.ctypes.data_as(p)
+    )
+    return (
+        (D[0::2] + 1j * D[1::2]).reshape(3, 3),
+        (ci[0::2] + 1j * ci[1::2]).reshape(3, 3),
+        (ce[0::2] + 1j * ce[1::2]).reshape(3, 3),
+    )
+
+
+def poynting_powers(mu, sigma_i, thi_par, thi_perp, the_par, the_perp, w, kperp, kpar,
+                    n_ep=36, n_y=20, nmax_i=14, nmax_e=10, cut=22.0):
+    D, ci, ce = disp_full(mu, sigma_i, thi_par, thi_perp, the_par, the_perp, w, kperp, kpar,
+                          n_ep=n_ep, n_y=n_y, nmax_i=nmax_i, nmax_e=nmax_e, cut=cut)
+    rD = np.max(np.abs(D), axis=1) + 1e-300
+    _, S, Vh = np.linalg.svd(D / rD[:, None])
+    E = Vh[-1].conj()
+    E /= np.linalg.norm(E)
+    kvec = np.array([kperp, 0.0, kpar], dtype=np.complex128)
+    B = np.cross(kvec, E) / w
+    W_EM = 0.5 * (np.vdot(E, E).real + np.vdot(B, B).real)
+    Pi = float(np.imag(w * np.vdot(E, ci @ E)))
+    Pe = float(np.imag(w * np.vdot(E, ce @ E)))
+    Wdot = float(2.0 * w.imag * W_EM)
+    perr = abs(Pi + Pe + Wdot) / (abs(Pi) + abs(Pe) + abs(Wdot) + 1e-30)
+    if abs(w.real) > 1e-6:
+        _, _, cer = disp_full(mu, sigma_i, thi_par, thi_perp, the_par, the_perp,
+                              w.real + 0j, kperp, kpar, n_ep=n_ep, n_y=n_y, nmax_i=nmax_i, nmax_e=nmax_e, cut=cut, real_i0=1)
+        Pe_res = float(np.real(w.real * np.vdot(E, ((cer - cer.conj().T) / (2j)) @ E)))
+    else:
+        Pe_res = Pe
+    return {
+        "sv": float(S[-1] / S[0]),
+        "poynt": float(perr),
+        "Pi": Pi,
+        "Pe": Pe,
+        "Wdot": Wdot,
+        "eta_e": float(Pe / (-Pi)) if Pi < -1e-30 else 0.0,
+        "eta_e_res": float(Pe_res / (-Pi)) if Pi < -1e-30 else 0.0,
+        "eta_EM": float(Wdot / (-Pi)) if Pi < -1e-30 else 0.0,
+    }
+
+
+def _secant(func, z0, max_it=35, tol=1e-10, max_step=0.15, min_re=0.0):
+    z1 = z0 * (1.0 + 1e-4) + 1e-4j * max(abs(z0), 1e-2)
+    f0 = func(z0)
+    f1 = func(z1)
+    for _ in range(max_it):
+        df = f1 - f0
+        if not np.isfinite(df) or abs(df) < 1e-35:
+            break
+        dz = -f1 * (z1 - z0) / df
+        if not np.isfinite(dz):
+            break
+        lim = max_step * max(abs(z1), 0.05)
+        if abs(dz) > lim:
+            dz *= lim / abs(dz)
+        z2 = z1 + dz
+        if min_re is not None and z2.real < min_re:
+            z2 = complex(min_re, z2.imag)
+        f2 = func(z2)
+        z0, f0 = z1, f1
+        z1, f1 = z2, f2
+        if abs(dz) < tol * max(abs(z1), 1e-3):
+            return z1, True
+    return z1, False
+
+
+def _schur_y_real(mu, sigma_i, thi_par, thi_perp, the_par, the_perp, gamma, kperp, kpar,
+                  n_ep=36, n_y=20, nmax_i=14, nmax_e=10, cut=22.0):
+    D, _, _ = disp_full(mu, sigma_i, thi_par, thi_perp, the_par, the_perp, 1j * gamma, kperp, kpar,
+                        n_ep=n_ep, n_y=n_y, nmax_i=nmax_i, nmax_e=nmax_e, cut=cut)
+    idx = [0, 2]
+    A = D[np.ix_(idx, idx)]
+    b = D[idx, 1]
+    ra = np.max(np.abs(A), axis=1) + 1e-300
+    x = np.linalg.solve(A / ra[:, None], b / ra)
+    return float(np.real(D[1, 1] - (D[1, 0] * x[0] + D[1, 2] * x[1])))
+
+
+def max_emic_growth(beta_i, sigma_i, TiTe, A_i, angle_deg=0.0, n_k=14, n_ep=32, n_y=18, cut=22.0, eval_poynt=True):
+    thi_par = 0.5 * beta_i * sigma_i
+    thi_perp = thi_par * (1.0 + A_i)
+    the = MU_PE * thi_par / TiTe
+    di = np.sqrt(sigma_i)
+    kpar_grid = np.geomspace(0.08, 1.4, n_k) / di
+    tan_th = np.tan(np.deg2rad(angle_deg))
+    is_par = (angle_deg < 1e-3)
+
+    best_g = 0.0
+    best_info = None
+    w_prev = complex(min(0.85, max(0.08, A_i / (A_i + 1.0) * 0.85)), 0.025)
+
+    for kp_z in kpar_grid:
+        kp_x = 0.0 if is_par else kp_z * tan_th
+        nm_i = 1 if is_par else max(8, int(np.ceil(kp_x * np.sqrt(cut * thi_perp * (2.0 + cut * thi_par)) + 8)))
+        nm_e = 1 if is_par else max(8, int(np.ceil(kp_x * np.sqrt(cut * the * (2.0 + cut * the)) / MU_PE + 8)))
+
+        def f_mode(w):
+            D, _, _ = disp_full(MU_PE, sigma_i, thi_par, thi_perp, the, the, w, kp_x, kp_z,
+                                n_ep=n_ep, n_y=n_y, nmax_i=nm_i, nmax_e=nm_e, cut=cut)
+            if is_par:
+                return D[0, 0] - 1j * D[0, 1]
+            rD = np.max(np.abs(D), axis=1) + 1e-300
+            return np.linalg.det(D / rD[:, None])
+
+        w_sol, ok = _secant(f_mode, w_prev, max_it=30, tol=1e-9, max_step=0.15, min_re=0.005)
+        if not ok or w_sol.imag <= 1e-6 or w_sol.real >= 0.99:
+            w_sol, ok = _secant(f_mode, complex(min(0.75, kp_z * di * 0.65), 0.02), max_it=30, tol=1e-9, max_step=0.15, min_re=0.005)
+        if ok and w_sol.imag > 1e-6 and 0.005 < w_sol.real < 0.99:
+            w_prev = w_sol
+            if w_sol.imag > best_g:
+                if not is_par:
+                    pw_chk = poynting_powers(MU_PE, sigma_i, thi_par, thi_perp, the, the, w_sol, kp_x, kp_z,
+                                             n_ep=n_ep, n_y=n_y, nmax_i=nm_i, nmax_e=nm_e, cut=cut)
+                    if pw_chk["poynt"] > 1e-3 or pw_chk["Pi"] >= 0.0:
+                        continue
+                best_g = float(w_sol.imag)
+                best_info = (w_sol, kp_x, kp_z, nm_i, nm_e)
+
+    if best_info is None:
+        return 0.0, None
+    if not eval_poynt:
+        return best_g, None
+    w_sol, kp_x, kp_z, nm_i, nm_e = best_info
+    pw = poynting_powers(MU_PE, sigma_i, thi_par, thi_perp, the, the, w_sol, kp_x, kp_z,
+                         n_ep=max(n_ep, 36), n_y=max(n_y, 20), nmax_i=nm_i, nmax_e=nm_e, cut=cut)
+    pw.update({"w_r": float(w_sol.real), "gamma": float(w_sol.imag),
+               "kpar_di": float(kp_z * di), "kperp_di": float(kp_x * di), "angle_deg": float(angle_deg)})
+    return best_g, pw
+
+
+def mirror_is_unstable_at(beta_i, sigma_i, TiTe, A_i, gamma_crit=3e-3, n_kp=7, n_ang=5, n_ep=32, n_y=18, cut=22.0):
+    """Exact fast check: gamma_max(A_i) >= gamma_crit iff min_{k} Re[Schur_y(i*gamma_crit)] <= 0!"""
+    thi_par = 0.5 * beta_i * sigma_i
+    thi_perp = thi_par * (1.0 + A_i)
+    the = MU_PE * thi_par / TiTe
+    rho_i = np.sqrt(2.0 * thi_par * mj_enthalpy(thi_par))
+    kpri_grid = np.geomspace(0.18, 1.4, n_kp)
+    ratio_grid = np.geomspace(0.08, 0.65, n_ang)
+    for kpri in kpri_grid:
+        kp_x = kpri / rho_i
+        nm_i = max(12, int(np.ceil(kp_x * np.sqrt(cut * thi_perp * (2.0 + cut * thi_par)) + 10)))
+        nm_e = max(10, int(np.ceil(kp_x * np.sqrt(cut * the * (2.0 + cut * the)) / MU_PE + 8)))
+        for rat in ratio_grid:
+            val = _schur_y_real(MU_PE, sigma_i, thi_par, thi_perp, the, the, gamma_crit, kp_x, kp_x * rat,
+                                n_ep=n_ep, n_y=n_y, nmax_i=nm_i, nmax_e=nm_e, cut=cut)
+            if val <= 0.0:
+                return True
+    return False
+
+
+def max_mirror_growth(beta_i, sigma_i, TiTe, A_i, n_kp=9, n_ang=6, n_ep=36, n_y=20, cut=22.0):
+    thi_par = 0.5 * beta_i * sigma_i
+    thi_perp = thi_par * (1.0 + A_i)
+    the = MU_PE * thi_par / TiTe
+    rho_i = np.sqrt(2.0 * thi_par * mj_enthalpy(thi_par))
+    kpri_grid = np.geomspace(0.15, 1.5, n_kp)
+    ratio_grid = np.geomspace(0.08, 0.68, n_ang)
+    best_g = 0.0
+    best_pt = None
+    for kpri in kpri_grid:
+        kp_x = kpri / rho_i
+        nm_i = max(14, int(np.ceil(kp_x * np.sqrt(cut * thi_perp * (2.0 + cut * thi_par)) + 12)))
+        nm_e = max(10, int(np.ceil(kp_x * np.sqrt(cut * the * (2.0 + cut * the)) / MU_PE + 10)))
+        for rat in ratio_grid:
+            kp_z = kp_x * rat
+            # Skip immediately if not faster than best_g!
+            g_chk = max(1e-5, best_g)
+            f_chk = _schur_y_real(MU_PE, sigma_i, thi_par, thi_perp, the, the, g_chk, kp_x, kp_z,
+                                  n_ep=n_ep, n_y=n_y, nmax_i=nm_i, nmax_e=nm_e, cut=cut)
+            if f_chk >= 0.0:
+                continue
+            g_hi = max(0.04, g_chk * 1.8)
+            f_hi = _schur_y_real(MU_PE, sigma_i, thi_par, thi_perp, the, the, g_hi, kp_x, kp_z,
+                                 n_ep=n_ep, n_y=n_y, nmax_i=nm_i, nmax_e=nm_e, cut=cut)
+            while f_hi < 0.0 and g_hi < 0.9:
+                g_hi *= 2.0
+                f_hi = _schur_y_real(MU_PE, sigma_i, thi_par, thi_perp, the, the, g_hi, kp_x, kp_z,
+                                     n_ep=n_ep, n_y=n_y, nmax_i=nm_i, nmax_e=nm_e, cut=cut)
+            if f_hi <= 0.0:
+                continue
+            gm = brentq(lambda g: _schur_y_real(MU_PE, sigma_i, thi_par, thi_perp, the, the, g, kp_x, kp_z,
+                                                n_ep=n_ep, n_y=n_y, nmax_i=nm_i, nmax_e=nm_e, cut=cut),
+                        g_chk, g_hi, xtol=1e-8)
+            if gm > best_g:
+                best_g = float(gm)
+                best_pt = (gm, kp_x, kp_z, nm_i, nm_e)
+
+    if best_pt is None:
+        return 0.0, None
+    gm, kp_x, kp_z, nm_i, nm_e = best_pt
+    pw = poynting_powers(MU_PE, sigma_i, thi_par, thi_perp, the, the, 1j * gm, kp_x, kp_z,
+                         n_ep=n_ep, n_y=n_y, nmax_i=nm_i, nmax_e=nm_e, cut=cut)
+    pw.update({"w_r": 0.0, "gamma": float(gm),
+               "kperp_rhoi": float(kp_x * rho_i), "kpar_over_kperp": float(kp_z / kp_x)})
+    return best_g, pw
+
+
+def max_firehose_growth(beta_i, sigma_i, TiTe, neg_A_i, n_k=14, n_ep=32, n_y=18, cut=22.0, eval_poynt=True):
+    thi_par = 0.5 * beta_i * sigma_i
+    thi_perp = thi_par * (1.0 - neg_A_i)
+    if thi_perp <= 1e-4 * thi_par:
+        return 0.0, None
+    the = MU_PE * thi_par / TiTe
+    di = np.sqrt(sigma_i)
+    kpar_grid = np.geomspace(0.08, 1.2, n_k) / di
+    best_g = 0.0
+    best_info = None
+    w_prev = complex(0.3, 0.03)
+    for kp_z in kpar_grid:
+        def f_fh(w):
+            D, _, _ = disp_full(MU_PE, sigma_i, thi_par, thi_perp, the, the, w, 0.0, kp_z,
+                                n_ep=n_ep, n_y=n_y, nmax_i=1, nmax_e=1, cut=cut)
+            return D[0, 0] + 1j * D[0, 1]
+        w_sol, ok = _secant(f_fh, w_prev, max_it=30, tol=1e-9, max_step=0.15, min_re=0.005)
+        if not ok or w_sol.imag <= 1e-6 or w_sol.real > 2.5:
+            w_sol, ok = _secant(f_fh, complex(0.35, 0.04), max_it=30, tol=1e-9, max_step=0.15, min_re=0.005)
+        if ok and w_sol.imag > 1e-6 and 0.005 < w_sol.real < 2.5:
+            w_prev = w_sol
+            if w_sol.imag > best_g:
+                best_g = float(w_sol.imag)
+                best_info = (w_sol, kp_z)
+    if best_info is None:
+        return 0.0, None
+    if not eval_poynt:
+        return best_g, None
+    w_sol, kp_z = best_info
+    pw = poynting_powers(MU_PE, sigma_i, thi_par, thi_perp, the, the, w_sol, 0.0, kp_z,
+                         n_ep=max(n_ep, 36), n_y=max(n_y, 20), nmax_i=1, nmax_e=1, cut=cut)
+    pw.update({"w_r": float(w_sol.real), "gamma": float(w_sol.imag), "kpar_di": float(kp_z * di)})
+    return best_g, pw
+
+
+def _ewhistler_one(args):
+    theta_e, beta_e, gamma_crit = args
+    lib = get_lib()
+    p = ctypes.POINTER(ctypes.c_double)
+    sigma_e = 2.0 * theta_e / beta_e
+    he = mj_enthalpy(theta_e)
+    wc_e_eff = MU_PE / he
+    de_rel = np.sqrt(sigma_e * he) / MU_PE
+    wp_e2 = MU_PE * MU_PE / sigma_e  # = mu / sigma_i
+
+    def max_g_ew(A_e):
+        kpar_grid = np.geomspace(0.15, 1.8, 12) / de_rel
+        best_g = 0.0
+        w_prev = complex(0.32 * wc_e_eff, 0.025 * wc_e_eff)
+        out = np.empty(18)
+        for kp_z in kpar_grid:
+            def f_wh(w):
+                # Strictly parallel e-Whistler (nmax_e=1 exact, cold ion term -wpi^2/(w*(w-wci)) exact!)
+                lib.c_species_chi(-1.0, 1.0 / MU_PE, theta_e, theta_e * (1.0 + A_e), wp_e2,
+                                  w.real, w.imag, 0.0, kp_z, 32, 18, 1, 22.0, 0, out.ctypes.data_as(p))
+                ce_xx = complex(out[0], out[1])
+                ce_xy = complex(out[2], out[3])
+                # Cold ion RH response: chi_i,xx + i chi_i,xy = -wpi^2 / (w*(w + wci))
+                wpi2 = MU_PE / sigma_e
+                ci_rh = -wpi2 / (w * (w + 1.0))
+                return 1.0 - (kp_z / w)**2 + ce_xx + 1j * ce_xy + ci_rh
+
+            w_sol, ok = _secant(f_wh, w_prev, max_it=30, tol=1e-9, max_step=0.15, min_re=0.01 * wc_e_eff)
+            if not ok or w_sol.imag <= 1e-6 * wc_e_eff or w_sol.real > 1.2 * wc_e_eff:
+                w_sol, ok = _secant(f_wh, complex(0.28 * wc_e_eff, 0.025 * wc_e_eff), max_it=30, tol=1e-9, max_step=0.15, min_re=0.01 * wc_e_eff)
+            if ok and w_sol.imag > 1e-6 * wc_e_eff and w_sol.real < 1.2 * wc_e_eff:
+                w_prev = w_sol
+                if w_sol.imag > best_g:
+                    best_g = float(w_sol.imag)
+        return best_g / wc_e_eff
+
+    # Bisect A_e in [0.02, 4.0]
+    a_lo, a_hi = 0.02, min(4.0, max(0.6, 2.5 / (beta_e**0.5)))
+    if max_g_ew(a_lo) >= gamma_crit:
+        ae = a_lo
+    else:
+        while max_g_ew(a_hi) < gamma_crit and a_hi < 6.0:
+            a_hi = min(6.0, a_hi * 1.8)
+            if a_hi >= 6.0:
+                break
+        if max_g_ew(a_hi) < gamma_crit:
+            ae = None
+        else:
+            for _ in range(11):
+                mid = 0.5 * (a_lo + a_hi)
+                if max_g_ew(mid) >= gamma_crit:
+                    a_hi = mid
+                else:
+                    a_lo = mid
+            ae = 0.5 * (a_lo + a_hi)
+    phys_e = bimj_physical_anisotropy(theta_e, theta_e * (1.0 + ae)) if ae is not None else None
+    return {
+        "theta_e": float(theta_e),
+        "beta_e": float(beta_e),
+        "h_e": float(he),
+        "A_e_param_crit": float(ae) if ae is not None else None,
+        "Delta_e_crit": float(phys_e["Delta_phys"]) if phys_e is not None else None,
+        "P_e_par_over_nTpar": float(phys_e["P_par_over_nTpar"]) if phys_e is not None else None,
+        "beta_e_par_phys": float(beta_e * phys_e["P_par_over_nTpar"]) if phys_e is not None else None,
+    }
+
+
+def bisect_bool(pred_fn, a_lo, a_hi, a_cap=6.0, iters=11):
+    if pred_fn(a_lo):
+        return a_lo
+    while not pred_fn(a_hi) and a_hi < a_cap:
+        a_hi = min(a_cap, a_hi * 1.8)
+        if a_hi >= a_cap:
+            break
+    if not pred_fn(a_hi):
+        return None
+    for _ in range(iters):
+        mid = 0.5 * (a_lo + a_hi)
+        if pred_fn(mid):
+            a_hi = mid
+        else:
+            a_lo = mid
+    return 0.5 * (a_lo + a_hi)
+
+
+def compute_balescu_lenard_ratio(theta_i, theta_e, ln_lambda=20.0, n_u=160):
+    lib = get_lib()
+    p = ctypes.POINTER(ctypes.c_double)
+    sigma_i = 1.0
+    kDi2 = (1.0 / sigma_i) / theta_i
+    kDe2 = (MU_PE / sigma_i) / theta_e
+    kD2_tot = kDi2 + kDe2
+    kmax2 = np.exp(2.0 * ln_lambda) * kD2_tot
+
+    vti = min(0.95, np.sqrt(2.0 * theta_i))
+    u_grid = np.unique(np.concatenate([
+        np.linspace(1e-5 * vti, 6.0 * vti, n_u),
+        np.geomspace(min(0.99, 6.0 * vti), 0.9995, n_u // 3)
+    ]))
+    u_grid = u_grid[u_grid < 0.9998]
+
+    k_ref = 1.0
+    tchi_i_im = np.zeros_like(u_grid)
+    tchi_e_im = np.zeros_like(u_grid)
+    Ik_arr = np.zeros_like(u_grid)
+    out_i = np.empty(18)
+    out_e = np.empty(18)
+    for j, u in enumerate(u_grid):
+        wr = u * k_ref
+        lib.c_species_chi(+1.0, 1.0, theta_i, theta_i, 1.0 / sigma_i,
+                          wr, 0.0, 1e-8, k_ref, 40, 24, 1, 24.0, 1, out_i.ctypes.data_as(p))
+        lib.c_species_chi(-1.0, 1.0 / MU_PE, theta_e, theta_e, MU_PE / sigma_i,
+                          wr, 0.0, 1e-8, k_ref, 40, 24, 1, 24.0, 1, out_e.ctypes.data_as(p))
+        zi = complex(out_i[16], out_i[17])
+        ze = complex(out_e[16], out_e[17])
+        tchi_i_im[j] = max(0.0, zi.imag)
+        tchi_e_im[j] = max(0.0, ze.imag)
+        A = zi.real + ze.real
+        B = max(1e-30, zi.imag + ze.imag)
+        magZ = np.hypot(A, B)
+        Ik_arr[j] = 0.5 * np.log(kmax2 / max(magZ, 1e-300)) - (A / (2.0 * B)) * (0.5 * np.pi - np.arctan(A / B))
+
+    prod = tchi_i_im * tchi_e_im
+    ratio = float(np.trapezoid(prod * Ik_arr, u_grid) / max(np.trapezoid(prod * ln_lambda, u_grid), 1e-300))
+    return {
+        "theta_i": float(theta_i),
+        "theta_e": float(theta_e),
+        "TiTe": float(theta_i * MU_PE / theta_e),
+        "ln_lambda": float(ln_lambda),
+        "BL_over_binary": ratio,
+        "delta_ln_lambda": float((ratio - 1.0) * ln_lambda),
+    }
+
+
+def _solve_grid_point(args):
+    beta_i, sigma_i, TiTe, gamma_crit = args
+    thi_par = 0.5 * beta_i * sigma_i
+    the = MU_PE * thi_par / TiTe
+
+    # 1a. Parallel EMIC (theta_k = 0 deg) marginal threshold (nmax=1 exact!)
+    a_emic_par = bisect_bool(
+        lambda a: max_emic_growth(beta_i, sigma_i, TiTe, a, angle_deg=0.0, n_k=12, eval_poynt=False)[0] >= gamma_crit,
+        0.02, min(4.0, max(0.4, 2.2 / (beta_i**0.4))), a_cap=5.5, iters=11
+    )
+    emic_par_pw = None
+    delta_emic_par = None
+    beta_par_emic = None
+    if a_emic_par is not None:
+        p_ep = bimj_physical_anisotropy(thi_par, thi_par * (1.0 + a_emic_par))
+        delta_emic_par = p_ep["Delta_phys"]
+        beta_par_emic = beta_i * p_ep["P_par_over_nTpar"]
+        _, emic_par_pw = max_emic_growth(beta_i, sigma_i, TiTe, a_emic_par * 1.15, angle_deg=0.0, n_k=14, eval_poynt=True)
+
+    # 1b. Oblique EMIC (theta_k = 30 deg) on its OWN marginal threshold gamma_30(A_obl) = gamma_crit,
+    #     evaluated at matched supercriticality 1.15 * A_obl30 (eliminating the gamma->0^+ Poynting artifact!)
+    a_emic_obl = None
+    delta_emic_obl = None
+    emic_obl_pw = None
+    if a_emic_par is not None and a_emic_par < 4.5:
+        a_emic_obl = bisect_bool(
+            lambda a: max_emic_growth(beta_i, sigma_i, TiTe, a, angle_deg=30.0, n_k=10, eval_poynt=False)[0] >= gamma_crit,
+            a_emic_par, min(5.2, max(a_emic_par * 1.5, 0.5)), a_cap=5.5, iters=10
+        )
+        if a_emic_obl is not None:
+            p_eo = bimj_physical_anisotropy(thi_par, thi_par * (1.0 + a_emic_obl))
+            delta_emic_obl = p_eo["Delta_phys"]
+            _, emic_obl_pw = max_emic_growth(beta_i, sigma_i, TiTe, a_emic_obl * 1.15, angle_deg=30.0, n_k=14, eval_poynt=True)
+
+    # 2. Mirror marginal threshold (exact fast 1-eval check!)
+    a_mir = bisect_bool(
+        lambda a: mirror_is_unstable_at(beta_i, sigma_i, TiTe, a, gamma_crit=gamma_crit),
+        max(0.01, 0.5 / beta_i), min(4.0, max(0.5, 2.5 / beta_i)), a_cap=5.5, iters=11
+    )
+    mir_pw = None
+    delta_mir = None
+    if a_mir is not None:
+        p_m = bimj_physical_anisotropy(thi_par, thi_par * (1.0 + a_mir))
+        delta_mir = p_m["Delta_phys"]
+        _, mir_pw = max_mirror_growth(beta_i, sigma_i, TiTe, a_mir * 1.15, n_kp=9, n_ang=6)
+
+    # 3. Parallel Firehose marginal threshold (nmax=1 exact!)
+    a_fh = None
+    delta_fh_neg = None
+    fh_pw = None
+    if beta_i >= 1.4:
+        a_fh = bisect_bool(
+            lambda na: max_firehose_growth(beta_i, sigma_i, TiTe, na, n_k=12, eval_poynt=False)[0] >= gamma_crit,
+            max(0.01, 0.5 / beta_i), min(0.95, max(0.25, 2.4 / beta_i)), a_cap=0.97, iters=10
+        )
+        if a_fh is not None:
+            p_f = bimj_physical_anisotropy(thi_par, thi_par * (1.0 - a_fh))
+            delta_fh_neg = -p_f["Delta_phys"]  # positive 1 - P_perp/P_par
+            if a_fh * 1.1 < 0.96:
+                _, fh_pw = max_firehose_growth(beta_i, sigma_i, TiTe, a_fh * 1.10, n_k=14, eval_poynt=True)
+
+    # Dominant fastest-growing A_i > 0 instability (lower physical Delta_i threshold wins!)
+    if delta_emic_par is not None and (delta_mir is None or delta_emic_par < delta_mir):
+        dom_pos = "EMIC_par"
+        delta_dom = delta_emic_par
+        a_dom = a_emic_par
+        eta_dom = emic_par_pw["eta_e"] if emic_par_pw else 0.0
+        eta_dom_res = emic_par_pw["eta_e_res"] if emic_par_pw else 0.0
+    elif delta_mir is not None:
+        dom_pos = "Mirror"
+        delta_dom = delta_mir
+        a_dom = a_mir
+        eta_dom = mir_pw["eta_e"] if mir_pw else 0.0
+        eta_dom_res = mir_pw["eta_e_res"] if mir_pw else 0.0
+    else:
+        dom_pos = "None"
+        delta_dom = None
+        a_dom = None
+        eta_dom = 0.0
+        eta_dom_res = 0.0
+
+    # Exact anisotropic internal energy factor p_{i,par} / u_i = (2/3) / (1 + (2/3)*Delta_i)
+    # since Q_aniso = (P_perp - P_par) * (dB/dt)/B = Delta_i * P_par * f_B * s * Omega_K
+    # and u_i = 0.5*P_par + P_perp = 1.5*(1 + 2*Delta_i/3)*P_par!
+    f_B = 0.3
+    s_shear = 1.5
+    alpha_hr2 = 0.1 * (0.4 ** 2)  # 0.016
+    if delta_dom is not None:
+        fac_dom = (2.0 / 3.0) / (1.0 + (2.0 / 3.0) * delta_dom) * f_B * s_shear * delta_dom
+        nu_dom_over_OmK = fac_dom * eta_dom
+        nu_dom_over_Omin = nu_dom_over_OmK / alpha_hr2
+        nu_ub_over_Omin = fac_dom / alpha_hr2
+    else:
+        nu_dom_over_OmK = 0.0
+        nu_dom_over_Omin = 0.0
+        nu_ub_over_Omin = 0.0
+
+    # Separate growth-rate-matched oblique-EMIC (30 deg) resonant channel rate
+    if delta_emic_obl is not None and emic_obl_pw is not None:
+        fac_obl = (2.0 / 3.0) / (1.0 + (2.0 / 3.0) * delta_emic_obl) * f_B * s_shear * delta_emic_obl
+        nu_obl30_over_Omin = (fac_obl * emic_obl_pw["eta_e"]) / alpha_hr2
+        nu_obl30_res_over_Omin = (fac_obl * emic_obl_pw["eta_e_res"]) / alpha_hr2
+    else:
+        nu_obl30_over_Omin = 0.0
+        nu_obl30_res_over_Omin = 0.0
+
+    coul_sgra_in, _ = coulomb_rate_over_omega_in(1e-8, 10.0, thi_par, the)
+    coul_m87_in, _ = coulomb_rate_over_omega_in(1e-6, 10.0, thi_par, the)
+
+    return {
+        "beta_i": float(beta_i),
+        "sigma_i": float(sigma_i),
+        "TiTe": float(TiTe),
+        "theta_i": float(thi_par),
+        "theta_e": float(the),
+        "A_param_EMIC_par": float(a_emic_par) if a_emic_par is not None else None,
+        "A_param_EMIC_obl30": float(a_emic_obl) if a_emic_obl is not None else None,
+        "A_param_Mirror": float(a_mir) if a_mir is not None else None,
+        "A_param_Firehose_neg": float(a_fh) if a_fh is not None else None,
+        "Delta_crit_EMIC_par": float(delta_emic_par) if delta_emic_par is not None else None,
+        "Delta_crit_EMIC_obl30": float(delta_emic_obl) if delta_emic_obl is not None else None,
+        "Delta_crit_Mirror": float(delta_mir) if delta_mir is not None else None,
+        "Delta_crit_Firehose_neg": float(delta_fh_neg) if delta_fh_neg is not None else None,
+        "beta_i_par_phys_at_EMIC": float(beta_par_emic) if beta_par_emic is not None else None,
+        "dominant_pos_mode": dom_pos,
+        "Delta_dom": float(delta_dom) if delta_dom is not None else None,
+        "emic_par": emic_par_pw,
+        "emic_obl30": emic_obl_pw,
+        "mirror": mir_pw,
+        "firehose": fh_pw,
+        "eta_dom": float(eta_dom),
+        "eta_dom_res": float(eta_dom_res),
+        "nu_aniso_dom_over_OmK": float(nu_dom_over_OmK),
+        "nu_aniso_dom_over_Omin": float(nu_dom_over_Omin),
+        "nu_aniso_obl30_over_Omin": float(nu_obl30_over_Omin),
+        "nu_aniso_obl30_res_over_Omin": float(nu_obl30_res_over_Omin),
+        "nu_aniso_UB_over_Omin": float(nu_ub_over_Omin),
+        "nu_Coul_SgrA_over_Omin": float(coul_sgra_in),
+        "nu_Coul_M87_over_Omin": float(coul_m87_in),
+        "dom_over_Coul_SgrA": float(nu_dom_over_Omin / max(coul_sgra_in, 1e-30)),
+        "obl30_over_Coul_SgrA": float(nu_obl30_over_Omin / max(coul_sgra_in, 1e-30)),
+        "dom_over_Coul_M87": float(nu_dom_over_Omin / max(coul_m87_in, 1e-30)),
+    }
+
+
+def run_all_partB():
+    t0 = time.time()
+    results = {}
+
+    print("[B1] Exact quiescent relativistic Balescu-Lenard collective ratio...")
+    bl_list = []
+    for (ti, te) in [(1e-4, 0.018), (0.01, 1.8), (0.01, 18.0), (0.02, 1.0), (0.05, 5.0), (0.05, 30.0)]:
+        bl = compute_balescu_lenard_ratio(ti, te, ln_lambda=20.0, n_u=160)
+        bl_list.append(bl)
+        print(f"  BL th_i={ti:.1e}, th_e={te:5.2f} (Ti/Te={bl['TiTe']:5.1f}): Q_BL/Q_Coul = {bl['BL_over_binary']:.5f} (Delta lnL = {bl['delta_ln_lambda']:+.3f})")
+    results["quiescent_balescu_lenard"] = bl_list
+
+    print("\n[B2] Relativistic electron whistler marginal thresholds A_{e,crit}(beta_e, theta_e)...")
+    ew_tasks = [(th_e, beta_e, 3e-3) for th_e in [0.01, 0.5, 2.0, 10.0, 30.0] for beta_e in [0.5, 2.0, 5.0, 15.0]]
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        ew_list = list(ex.map(_ewhistler_one, ew_tasks))
+    for r in ew_list:
+        print(f"  e-Whistler th_e={r['theta_e']:5.2f}, beta_e={r['beta_e']:4.1f}: Delta_e={r['Delta_e_crit']:.4f} (param A_e={r['A_e_param_crit']:.4f}, beta_par={r['beta_e_par_phys']:.2f})" if r["Delta_e_crit"] else f"  e-Whistler th_e={r['theta_e']:5.2f}, beta_e={r['beta_e']:4.1f}: >6")
+    results["electron_whistler_thresholds"] = ew_list
+
+    print("\n[B3] Part B convergence suite (+1 size beyond baseline)...")
+    conv_b = {"quadrature": [], "k_grid": [], "gamma_crit_sensitivity": []}
+    for (nep, ny) in [(24, 14), (36, 20), (48, 28), (64, 36)]:
+        gm, mpw = max_mirror_growth(5.0, 0.01, 10.0, 0.6, n_kp=9, n_ang=6, n_ep=nep, n_y=ny)
+        ge, epw = max_emic_growth(5.0, 0.01, 10.0, 0.6, angle_deg=30.0, n_k=14, n_ep=nep, n_y=ny)
+        conv_b["quadrature"].append({
+            "n_ep": nep, "n_y": ny,
+            "gamma_mirror": gm, "eta_mirror": mpw["eta_e"] if mpw else 0.0, "poynt_mirror": mpw["poynt"] if mpw else 1.0,
+            "gamma_emic30": ge, "eta_emic30": epw["eta_e"] if epw else 0.0, "poynt_emic30": epw["poynt"] if epw else 1.0,
+        })
+        print(f"  Quad ({nep:2d},{ny:2d}): g_mir={gm:.6f} (eta={mpw['eta_e']:.5f}, p={mpw['poynt']:.1e}) | g_emic30={ge:.6f} (eta={epw['eta_e']:.5f}, p={epw['poynt']:.1e})")
+
+    for (nkp, nang) in [(6, 4), (9, 6), (14, 9), (20, 12)]:
+        gm, mpw = max_mirror_growth(5.0, 0.01, 10.0, 0.6, n_kp=nkp, n_ang=nang, n_ep=36, n_y=20)
+        conv_b["k_grid"].append({"n_kp": nkp, "n_ang": nang, "gamma_mirror": gm, "eta_mirror": mpw["eta_e"] if mpw else 0.0})
+        print(f"  k-grid ({nkp:2d}x{nang:2d}): g_mir={gm:.6f}, eta_mir={mpw['eta_e']:.5f}")
+
+    for gc in [1e-3, 3e-3, 1e-2]:
+        a_e = bisect_bool(lambda a: max_emic_growth(5.0, 0.01, 10.0, a, angle_deg=0.0, n_k=12, eval_poynt=False)[0] >= gc, 0.05, 2.0)
+        a_m = bisect_bool(lambda a: mirror_is_unstable_at(5.0, 0.01, 10.0, a, gamma_crit=gc), 0.1, 2.0)
+        conv_b["gamma_crit_sensitivity"].append({"gamma_crit": gc, "A_crit_EMIC": a_e, "A_crit_Mirror": a_m})
+        print(f"  gamma_crit={gc:.0e}: A_EMIC={a_e:.4f}, A_Mirror={a_m:.4f}")
+    results["convergence"] = conv_b
+
+    print("\n[B4] Full (beta_i, sigma_i, T_i/T_e) microinstability & equilibration map...")
+    grid_tasks = []
+    for TiTe in [1.0, 3.0, 10.0, 30.0]:
+        for beta_i in [0.5, 1.5, 5.0, 15.0, 40.0]:
+            for sigma_i in [1e-4, 1e-2, 0.1, 0.5]:
+                if 0.5 * beta_i * sigma_i > 0.30:
+                    continue
+                grid_tasks.append((beta_i, sigma_i, TiTe, 3e-3))
+    print(f"  Total Part B grid points: {len(grid_tasks)}")
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        grid_res = list(ex.map(_solve_grid_point, grid_tasks))
+
+    print("\n  --- Key Equilibration & Dominance Map Highlights (Physical Delta_i = P_perp/P_par - 1) ---")
+    for r in grid_res:
+        if r["sigma_i"] in [1e-4, 1e-2, 0.1] and r["beta_i"] in [0.5, 1.5, 5.0, 15.0]:
+            ae_s = f"{r['Delta_crit_EMIC_par']:.3f}" if r["Delta_crit_EMIC_par"] else "None"
+            ao_s = f"{r['Delta_crit_EMIC_obl30']:.3f}" if r["Delta_crit_EMIC_obl30"] else "None"
+            am_s = f"{r['Delta_crit_Mirror']:.3f}" if r["Delta_crit_Mirror"] else "None"
+            af_s = f"{r['Delta_crit_Firehose_neg']:.3f}" if r["Delta_crit_Firehose_neg"] else "None"
+            g_o = r["emic_obl30"]["gamma"] if r["emic_obl30"] else 0.0
+            e_o = r["emic_obl30"]["eta_e"] if r["emic_obl30"] else 0.0
+            print(f"  Ti/Te={r['TiTe']:4.1f} b={r['beta_i']:4.1f} sig={r['sigma_i']:.0e} (th_e={r['theta_e']:5.2f}): dom={r['dominant_pos_mode']:8s} dE={ae_s:>5s} dEo={ao_s:>5s} dM={am_s:>5s} dF={af_s:>5s} | eta_d={r['eta_dom']:.4f} eta_o30={e_o:.4f}(g={g_o:.1e}) | nu_d={r['nu_aniso_dom_over_Omin']:.2e} nu_o30={r['nu_aniso_obl30_over_Omin']:.2e}")
+
+    results["instability_equilibration_grid"] = grid_res
+    results["elapsed_sec"] = float(time.time() - t0)
+    with open(OUT_JSON, "w") as f:
+        json.dump(results, f, indent=2)
+    print(f"\n[DONE Part B] Saved {OUT_JSON} in {results['elapsed_sec']:.1f} s.")
+
+
+if __name__ == "__main__":
+    run_all_partB()
