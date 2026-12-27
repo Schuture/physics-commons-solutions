@@ -231,6 +231,10 @@ def eval_ide_background(a, wb, wc, h, kernel='Qc', xi=0.0, w=-1.0, wa=0.0,
             Oc, Ode = eval_ide_piecewise(a, Oc0, Ode0, kernel, xi1, xi, z_t, w, a_on=a_on)
         else:
             Oc, Ode = eval_ide_analytic(a, Oc0, Ode0, kernel, xi, w, a_on=a_on)
+    elif abs(xi) < 1e-14 and (xi1 is None or abs(xi1) < 1e-14):
+        # Exact closed-form uncoupled CPL: rho_de(a) = rho_de0 * a^(-3(1+w+wa)) * exp(-3*wa*(1-a))
+        Oc = Oc0 * a ** (-3.0)
+        Ode = Ode0 * a ** (-3.0 * (1.0 + w + wa)) * np.exp(-3.0 * wa * (1.0 - a))
     else:
         # Fast scalar backward RK4 in x = ln(a) from x=0 to x_min = min(ln(a))
         x_min = float(np.min(np.log(a)))
@@ -650,14 +654,14 @@ def solve_growth_ide(wb, wc, h, kernel='Qc', xi=0.0, w=-1.0, wa=0.0,
     }
 
 
-def eh98_sigma8_transfer_ratio(wb, wc_early, h, wb_ref=0.02237, wc_ref=0.1200, h_ref=0.6736, n_s=0.965):
+def eh98_sigma8_transfer_ratio(wb, wc_early, h, wb_ref=0.02237, wc_ref=0.1200, h_ref=0.6736, n_s=0.965, n_s_ref=0.965):
     """Eisenstein & Hu (1998) zero-baryon+baryon-suppression transfer integral ratio for sigma_8.
 
-    Gives sigma_8_init(wb, wc_early, h) / sigma_8_init(wb_ref, wc_ref, h_ref) at fixed primordial A_s
+    Gives sigma_8_init(wb, wc_early, h, n_s) / sigma_8_init(wb_ref, wc_ref, h_ref, n_s_ref) at fixed primordial A_s
     (before multiplying by late-time growth ratio D(0)/D_ref(0)).
     Note: k is integrated in h/Mpc over R = 8 h^-1 Mpc!
     """
-    def _eh_sigma_R(wb_i, wc_i, h_i):
+    def _eh_sigma_R(wb_i, wc_i, h_i, ns_i):
         wm = wb_i + wc_i
         Om = wm / h_i ** 2
         fb = wb_i / wm
@@ -675,29 +679,21 @@ def eh98_sigma8_transfer_ratio(wb, wc_early, h, wb_ref=0.02237, wc_ref=0.1200, h
         # Top-hat window W(k R), R = 8 h^-1 Mpc
         x = kh * 8.0
         W = np.where(x < 1e-3, 1.0 - x ** 2 / 10.0, 3.0 * (np.sin(x) - x * np.cos(x)) / x ** 3)
-        # P(k) propto k^n_s * T(k)^2 (and note: fixed A_s gives phi_prim ~ k^-3, delta_k ~ k^2 * T(k) * phi / Om_m)
-        # More carefully: at fixed primordial curvature A_s at k_pivot=0.05 Mpc^-1,
-        # P(k) = (8 pi^2 / 25) * A_s * (k / k_pivot)^(n_s - 1) * (k^4 / (H0^4 * Om_m^2)) * T(k)^2 * g_rad(a_eq)^2
-        # For constant D(a)/a normalization from early MD (where a_init=1e-3 is already well past eq),
-        # D_ODE(0) gives the ratio of delta(0)/delta(a_init), while delta(a_init)/R_prim = (2/5) k^2/(a_init H_init^2) * a_init * T(k)
-        # = (2/5) k^2 / (omega_m * (100/c)^2) * T(k)! Wait: H_init^2 * a_init^3 = H0^2 * Om_m = (100/c)^2 * omega_m!
-        # So delta(a_init) / R_prim depends on (k_mpc^2 / wm) * T(k) * (k_mpc / 0.05)^((n_s-1)/2)!
-        # Let's check units: Delta^2(k) = (4/25) A_s (k_mpc/0.05)^(n_s-1) * (k_mpc / (100/c))^4 / wm^2 * T(k)^2 * D(0)^2!
-        integrand = (k_mpc / 0.05) ** (n_s - 1.0) * (k_mpc ** 4 / wm ** 2) * Tk ** 2 * W ** 2
+        integrand = (k_mpc / 0.05) ** (ns_i - 1.0) * (k_mpc ** 4 / wm ** 2) * Tk ** 2 * W ** 2
         return np.sqrt(np.trapezoid(integrand, np.log(kh)))
 
-    return _eh_sigma_R(wb, wc_early, h) / _eh_sigma_R(wb_ref, wc_ref, h_ref)
+    return _eh_sigma_R(wb, wc_early, h, n_s) / _eh_sigma_R(wb_ref, wc_ref, h_ref, n_s_ref)
 
 
 def compute_sigma8_and_S8(growth_res, wb, wc_early, h,
                           sigma8_ref=0.8111, D0_ref=None,
                           wb_ref=0.02237, wc_ref=0.1200, h_ref=0.6736,
-                          n_s=0.965, As_ratio=1.0, z_lens=0.5):
+                          n_s=0.965, n_s_ref=0.965, As_ratio=1.0, z_lens=0.5):
     """Compute sigma_8(z=0), S_8(z=0), f*sigma_8(z_eval), and effective lensing amplitude S_8(z_lens)."""
     if D0_ref is None:
         ref = solve_growth_ide(wb_ref, wc_ref, h_ref, xi=0.0, w=-1.0, prescription='geodesic')
         D0_ref = ref['D0']
-    tf_ratio = eh98_sigma8_transfer_ratio(wb, wc_early, h, wb_ref, wc_ref, h_ref, n_s=n_s)
+    tf_ratio = eh98_sigma8_transfer_ratio(wb, wc_early, h, wb_ref, wc_ref, h_ref, n_s=n_s, n_s_ref=n_s_ref)
     sig8_0 = sigma8_ref * np.sqrt(As_ratio) * tf_ratio * (growth_res['D0'] / D0_ref)
     Om0 = growth_res['Om0']
     S8_0 = sig8_0 * np.sqrt(Om0 / 0.3)

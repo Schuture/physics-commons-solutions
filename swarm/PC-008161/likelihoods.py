@@ -26,7 +26,19 @@ from dark_sector_models import (
     eval_ide_background,
 )
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+def _find_repo_root():
+    here = os.path.dirname(os.path.abspath(__file__))
+    for cand in (
+        os.path.abspath(os.path.join(here, '..')),
+        os.path.abspath(os.path.join(here, '..', '..')),
+        os.getcwd(),
+    ):
+        if os.path.isdir(os.path.join(cand, '.tmp', 'data', 'desi_dr2')):
+            return cand
+    return os.path.abspath(os.path.join(here, '..'))
+
+
+REPO_ROOT = _find_repo_root()
 DESI_DIR = os.path.join(REPO_ROOT, '.tmp', 'data', 'desi_dr2')
 PP_DIR = os.path.join(REPO_ROOT, '.tmp', 'data', 'pantheon_plus')
 BAO_DATA_DIR = os.path.join(REPO_ROOT, '.tmp', 'src', 'bao_data')

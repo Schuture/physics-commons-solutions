@@ -75,8 +75,24 @@ def main():
         rk_rows.append({'n_rk': nrk, 'Oc_star': float(Oc[0]), 'Ode_star': float(Ode[0]), 'E2_star': float(E2[0])})
         print(f"  n_rk={nrk:4d}: Oc(a*)={Oc[0]:.10f} Ode(a*)={Ode[0]:.10f} E2(a*)={E2[0]:.8f}")
 
+    print("\n=== Convergence Check 5: Qc (w=-1, a_on=0, c_EDE=0) candidate convergence ===")
+    qc0_rows = []
+    for rtol, a_init in [(1e-5, 3e-3), (1e-7, 1e-3), (1e-9, 1e-3), (1e-9, 1.0 / 1091.0), (1e-9, 3e-4)]:
+        g_ref_i = solve_growth_ide(0.02237, 0.1200, 0.6736, xi=0.0, w=-1.0,
+                                   a_init=a_init, rtol=rtol, atol=rtol * 1e-2,
+                                   z_eval=(0.0, 0.38, 0.5, 0.51, 0.698, 1.48))
+        g = solve_growth_ide(0.022320, 0.14450, 0.72560, kernel='Qc', xi=-0.02595, w=-1.0,
+                             a_on=0.0, prescription='geodesic', a_init=a_init, rtol=rtol, atol=rtol * 1e-2,
+                             z_eval=(0.0, 0.38, 0.5, 0.51, 0.698, 1.48))
+        sb = compute_sigma8_and_S8(g, 0.022320, 0.12055, 0.72560, D0_ref=g_ref_i['D0'], z_lens=0.5)
+        c2f = lk_ref.chi2_fs8(sb['fs8_z'][[1, 3, 4, 5]])
+        row = {'rtol': rtol, 'a_init': float(a_init), 'sigma8': sb['sigma8'], 'S8': sb['S8'], 'chi2_fs8': c2f}
+        qc0_rows.append(row)
+        print(f"  Qc(a_on=0) rtol={rtol:.0e} a_init={a_init:.5f}: sig8={sb['sigma8']:.6f} S8={sb['S8']:.6f} chi2_fs8={c2f:.4f}")
+
     with open(os.path.join(OUT_DIR, 'convergence_results.json'), 'w') as f:
-        json.dump({'quadrature': quad_rows, 'growth_ode': ode_rows, 'multistart': opt_rows, 'rk4_cpl': rk_rows}, f, indent=2)
+        json.dump({'quadrature': quad_rows, 'growth_ode': ode_rows, 'multistart': opt_rows,
+                   'rk4_cpl': rk_rows, 'qc_aon0_growth': qc0_rows}, f, indent=2)
     print("\nSaved convergence_results.json")
 
 
